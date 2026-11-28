@@ -21,6 +21,8 @@ def preparer_moteur(D):
     C = M / 'src' / 'courante'; P = M / 'public' / 'courante'; P.mkdir(parents=True, exist_ok=True)
     shutil.copy(D / 'plans.tsx', C / 'plans.tsx'); shutil.copy(D / 'minutage.json', C / 'minutage.json')
     shutil.copy(D / 'voix_finale.wav', P / 'voix.wav')
+    if (P / 'medias').exists(): shutil.rmtree(P / 'medias')
+    if (D / 'medias').is_dir(): shutil.copytree(D / 'medias', P / 'medias')
     style = D.parent.parent / 'style'
     if (C / 'style').exists(): shutil.rmtree(C / 'style')
     (C / 'style').mkdir()

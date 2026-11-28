@@ -172,6 +172,38 @@ const CATEGORIES = [
 	['sketchs', '🎭', 'Sketchs', 'Deux personnages, une situation absurde, deux voix'],
 	['savais', '⚡', 'Le saviez-vous ?', 'Une anecdote en 20 secondes, pile pour faire réagir']];
 const TONS = [['tout_public', '😇', 'Tout public', 'Aucun gros mot, regardable en famille'], ['piquant', '😏', 'Un peu piquant', 'Taquin, quelques allusions, jamais vulgaire'], ['decale', '🤪', 'Très décalé', 'Gros mots permis, humour gênant, rien d’explicite']];
+const STYLES = [
+	['dessin', '🎨', 'Dessin animé', 'Des personnages dessinés qui jouent l’histoire'],
+	['reel', '🎞', 'Images réelles', 'La voix sur de vraies photos et vidéos'],
+	['quiz', '❓', 'Quiz et défis', 'Questions, compte à rebours, réponse'],
+	['histoire_ecran', '📖', 'Histoire à l’écran', 'La phrase en gros, sur une vidéo apaisante'],
+	['sms', '💬', 'Conversation SMS', 'Une histoire racontée en messages'],
+	['vraifaux', '✅', 'Vrai ou faux ?', 'Une affirmation, 3 secondes, la réponse'],
+	['top', '🏆', 'Top 5', 'Du 5 au 1, le meilleur à la fin'],
+	['chiffres', '📏', 'L’échelle et les chiffres', 'Des nombres qui donnent le vertige'],
+	['carte', '🗺', 'Carte animée', 'Une histoire sur une carte qui bouge'],
+	['avantapres', '⏳', 'Avant / Après', 'Deux époques, l’une au-dessus de l’autre'],
+	['expression', '🗣', 'L’origine des expressions', '« Pourquoi on dit… ? »'],
+	['pov', '👀', 'POV', '« POV : tu es… », à la première personne']];
+const IMAGES_REELLES = ['reel', 'histoire_ecran', 'top', 'avantapres', 'expression', 'pov'];
+const sty = (id) => STYLES.find((c) => c[0] === id);
+const pastilleSty = (id) => { const c = sty(id); return c ? `<span title="${h(c[2])}">${c[1]}</span> ` : ''; };
+async function basculerStyle(id) { const L = new Set(E.styles || []); L.has(id) ? L.delete(id) : L.add(id); E.styles = [...L]; afficher(); await poster('/api/categories', {styles: E.styles}); }
+function choixStyles() {
+	const L = E.styles || [];
+	return `<p class="fil" style="margin:0">Les styles de tes vidéos (un ou plusieurs ; aucun = Claude mélange) :</p>
+	<div class="cats">${STYLES.map(([id, e, n, d]) => `<button class="cat ${L.includes(id) ? 'on' : ''}" onclick="basculerStyle('${id}')"><b>${e} ${h(n)}${L.includes(id) ? ' ✓' : ''}</b><small>${h(d)}</small></button>`).join('')}</div>`;
+}
+const besoinPixabay = () => !E.cle_pixabay?.enregistree && (!(E.styles || []).length || (E.styles || []).some((x) => IMAGES_REELLES.includes(x)));
+async function enregistrerClePixabay(id) {
+	const v = $('#' + id).value.trim(); if (!v) return $('#' + id).focus();
+	const r = await fetch('/api/cle', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({cle: v, service: 'pixabay'})}); const j = await r.json().catch(() => ({}));
+	$('#' + id).value = ''; messageCleP = r.ok ? '✓ Clé Pixabay enregistrée.' : '⚠️ ' + (j.erreur || 'Impossible d’enregistrer la clé.'); await charger();
+}
+let messageCleP = '';
+const carteCleP = (id) => `<div class="carte"><h2>🖼 Ta clé Pixabay (gratuite)</h2>${E.cle_pixabay?.enregistree ? '<p>✓ Ta clé Pixabay est enregistrée. Tu peux la remplacer :</p>' : `<p class="sous">Les styles avec de vraies images (Images réelles, Top 5, Avant / Après, POV…) prennent des photos et des vidéos libres de droits sur Pixabay. Pour ta clé : crée un compte gratuit sur <b>pixabay.com</b>, puis va sur <b>pixabay.com/api/docs</b> : ta clé est écrite dans la page. Copie-la ici.</p>`}
+	<div class="ligne" style="margin:0"><input id="${id}" type="password" autocomplete="off" placeholder="Colle ta clé Pixabay ici" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')enregistrerClePixabay('${id}')"><button class="btn" onclick="enregistrerClePixabay('${id}')">Enregistrer</button></div>
+	${messageCleP ? `<p class="${messageCleP.startsWith('⚠️') ? 'erreur' : 'reponse'}">${h(messageCleP)}</p>` : ''}</div>`;
 const cat = (id) => CATEGORIES.find((c) => c[0] === id);
 const pastilleCat = (id) => { const c = cat(id); return c ? `<span title="${h(c[2])}">${c[1]}</span> ` : ''; };
 let categorieIdees = '';
@@ -364,9 +396,9 @@ const P = {
 		const I = (E.idees || []).filter((i) => !i.utilisee && (!categorieIdees || i.categorie === categorieIdees));
 		const nomCat = categorieIdees ? cat(categorieIdees)[1] + ' ' + cat(categorieIdees)[2] : '';
 		return `<div class="puces"><button class="${categorieIdees ? '' : 'on'}" onclick="categorieIdees='';afficher()">Toutes</button>${mes.map((id) => `<button class="${categorieIdees === id ? 'on' : ''}" onclick="categorieIdees='${id}';afficher()">${cat(id)[1]} ${h(cat(id)[2])}</button>`).join('')}</div>
-			<div class="grille">${I.slice(0, 9).map((i) => `<button class="choix" onclick="demander('nouvelle_video',{idee:'${h(i.id)}',categorie:'${h(i.categorie || '')}'})"><b>${pastilleCat(i.categorie)}${h(i.titre)}</b><small>${h(i.format || '')}</small><br><small>${h(i.accroche || '')}</small>${i.pourquoi_maintenant ? `<br><small style="color:var(--or)">🔥 ${h(i.pourquoi_maintenant)}</small>` : ''}</button>`).join('') || `<div class="vide">${categorieIdees ? 'Pas encore d’idée dans cette catégorie : clique sur « Propose-moi des idées ».' : 'Clique sur « Propose-moi des idées ».'}</div>`}</div>
-			<div class="ligne"><button class="btn" onclick="demander('autres_idees',{categorie:categorieIdees||null})">✨ Propose-moi des idées${nomCat ? ' « ' + h(nomCat) + ' »' : ''}</button><button class="btn second" onclick="demander('tendances',{categorie:categorieIdees||null})" title="Claude cherche ce qui fait parler en ce moment, dans le thème de ta chaîne">🔥 Ce qui marche en ce moment</button></div>
-			<div class="ligne"><input id="sujet" placeholder="Mon sujet à moi : ex. l'homme qui a vendu la tour Eiffel" style="flex:1;min-width:220px"><select id="sujet_cat"><option value="">Catégorie : Claude choisit</option>${CATEGORIES.map(([id, e, n]) => `<option value="${id}" ${categorieIdees === id ? 'selected' : ''}>${e} ${h(n)}</option>`).join('')}</select><button class="btn second" onclick="const v=$('#sujet').value.trim();if(v)demander('nouvelle_video',{sujet:v,categorie:$('#sujet_cat').value||null})">C'est mon sujet</button></div>${attente(['autres_idees', 'tendances', 'nouvelle_video'])}`;
+			<div class="grille">${I.slice(0, 9).map((i) => `<button class="choix" onclick="demander('nouvelle_video',{idee:'${h(i.id)}',categorie:'${h(i.categorie || '')}',style:'${h(i.style || '')}'})"><b>${pastilleCat(i.categorie)}${h(i.titre)}</b><small>${i.style && sty(i.style) ? sty(i.style)[1] + ' ' + h(sty(i.style)[2]) + ' · ' : ''}${h(i.format || '')}</small><br><small>${h(i.accroche || '')}</small>${i.pourquoi_maintenant ? `<br><small style="color:var(--or)">🔥 ${h(i.pourquoi_maintenant)}</small>` : ''}</button>`).join('') || `<div class="vide">${categorieIdees ? 'Pas encore d’idée dans cette catégorie : clique sur « Propose-moi des idées ».' : 'Clique sur « Propose-moi des idées ».'}</div>`}</div>
+			<div class="ligne"><select id="style_idees" title="Le style des idées"><option value="">Style : Claude mélange</option>${STYLES.map(([id, e, n]) => `<option value="${id}">${e} ${h(n)}</option>`).join('')}</select><button class="btn" onclick="demander('autres_idees',{categorie:categorieIdees||null,style:$('#style_idees').value||null})">✨ Propose-moi des idées${nomCat ? ' « ' + h(nomCat) + ' »' : ''}</button><button class="btn second" onclick="demander('tendances',{categorie:categorieIdees||null})" title="Claude cherche ce qui fait parler en ce moment, dans le thème de ta chaîne">🔥 Ce qui marche en ce moment</button></div>
+			<div class="ligne"><input id="sujet" placeholder="Mon sujet à moi : ex. l'homme qui a vendu la tour Eiffel" style="flex:1;min-width:220px"><select id="sujet_cat"><option value="">Catégorie : Claude choisit</option>${CATEGORIES.map(([id, e, n]) => `<option value="${id}" ${categorieIdees === id ? 'selected' : ''}>${e} ${h(n)}</option>`).join('')}</select><select id="sujet_style"><option value="">Style : Claude choisit</option>${STYLES.map(([id, e, n]) => `<option value="${id}">${e} ${h(n)}</option>`).join('')}</select><button class="btn second" onclick="const v=$('#sujet').value.trim();if(v)demander('nouvelle_video',{sujet:v,categorie:$('#sujet_cat').value||null,style:$('#sujet_style').value||null})">C'est mon sujet</button></div>${attente(['autres_idees', 'tendances', 'nouvelle_video'])}${besoinPixabay() ? carteCleP('clep_idees') : ''}`;
 	},
 	chaine() {
 		const c = E.chaine || {}, b = c.bios || {};
@@ -374,6 +406,7 @@ const P = {
 		return `<h1>Ma chaîne</h1><div class="carte"><div class="ligne" style="margin:0">${c.image ? `<img src="${fichier(c.image)}" style="width:72px;height:72px;border-radius:50%">` : ''}<div><h2 style="margin:0">${h(nom)}</h2><small class="fil">${h(c.pseudo || '')}</small></div></div></div>
 			${['youtube', 'tiktok', 'instagram'].map((r) => b[r] ? `<div class="pub"><label>${r === 'youtube' ? 'YouTube' : r === 'tiktok' ? 'TikTok' : 'Instagram'}<button class="btn second petit" onclick="copier(this, ${h(JSON.stringify(b[r]))})">Copier</button></label><div class="val">${h(b[r])}</div></div>` : '').join('') || '<div class="vide">Les présentations apparaîtront ici.</div>'}
 			<div class="carte" style="margin-top:16px"><h2>🎬 Mes catégories et mon ton</h2>${choixCategories()}</div>
+			<div class="carte"><h2>🎨 Mes styles de vidéo</h2>${choixStyles()}</div>
 			${P.objectif()}`;
 	},
 	objectif() {
@@ -389,7 +422,7 @@ const P = {
 		if (!v) return `<h1>Vidéo en cours</h1><div class="carte vide">Aucune vidéo en cours. Va dans « Idées » pour en commencer une.</div>`;
 		videoCourante = v.id;
 		const autres = aFaire().aValider.filter((x) => x.id !== v.id);
-		let s = `<button class="retour" onclick="aller('videos')">← Mes vidéos</button><h1>${h(v.titre || 'Nouvelle vidéo')}</h1><p class="sous">${h(v.format || '')}</p>` + etapes(['L\'histoire', 'Le texte', 'La voix', 'La vidéo', 'La publication'], v.etape || 1);
+		let s = `<button class="retour" onclick="aller('videos')">← Mes vidéos</button><h1>${h(v.titre || 'Nouvelle vidéo')}</h1><p class="sous">${v.style && sty(v.style) ? sty(v.style)[1] + ' ' + h(sty(v.style)[2]) + ' · ' : ''}${h(v.format || '')}</p>` + etapes(['L\'histoire', 'Le texte', 'La voix', 'La vidéo', 'La publication'], v.etape || 1);
 		const changer = (et) => `<details style="margin-top:10px"><summary class="fil" style="cursor:pointer">Demander un changement</summary><textarea id="chg${et}" placeholder="Qu'est-ce que tu veux changer ?"></textarea><div class="ligne"><button class="btn second petit" onclick="const m=$('#chg${et}').value.trim();if(m)demander('changer',{video:'${v.id}',etape:${et},message:m})">Envoyer</button></div></details>`;
 		if ((v.etape || 1) === 1) s += `<div class="carte"><h2>L'histoire et son style</h2><p class="sous">Ton histoire racontée de 3 façons. Lis-les, et garde celle qui te parle.</p><div class="grille">
 			${(v.histoires || []).map((x, i) => `<div class="choix ${v.histoire_choisie === i ? 'garde' : ''}"><b>${h(x.ton)}${x.conseille ? '<span class="badge">conseillé</span>' : ''}</b><small style="white-space:pre-wrap;display:block;max-height:240px;overflow:auto">${h(x.texte)}</small><div class="ligne"><button class="btn petit" onclick="demander('garder_histoire',{video:'${v.id}',index:${i}})">Je prends ce style</button></div></div>`).join('') || '<div class="vide">Claude écrit les trois versions…</div>'}
@@ -458,7 +491,7 @@ const P = {
 		const jAuj = jourDuPlan() || 1, visibles = planTout ? jours : jours.filter((x) => x >= jAuj && x < jAuj + 7), passes = jours.filter((x) => x < jAuj);
 		s += `<div class="carte">${!planTout && passes.length ? `<p class="fil" style="margin:0 0 8px">${passes.length} jour${passes.length > 1 ? 's' : ''} passé${passes.length > 1 ? 's' : ''} masqué${passes.length > 1 ? 's' : ''}.</p>` : ''}${visibles.map((j) => { const du = L.map((x, i) => [x, i]).filter(([x]) => (Number(x.jour) || 1) === j); const afaire = du.filter(([x]) => !x.faite);
 			return `<div class="${j === jourDuPlan() ? 'jour-aujourdhui' : ''}" style="border-top:1px solid var(--trait);padding:10px 0"><div class="ligne" style="margin:0 0 6px"><b style="flex:1">${j === jourDuPlan() ? 'Aujourd’hui · ' : ''}Jour ${j}${E.plan_debut ? ` · ${h(dateDu(j))}` : ''}</b>${afaire.length > 1 ? `<button class="btn second petit" onclick="faireJour(${j})">Lancer les ${afaire.length} vidéos du jour</button>` : ''}</div>
-			${du.map(([x, i]) => `<div class="ligne" style="margin:4px 0"><span class="heure">🕒 ${h(x.heure || '—')}</span><span style="flex:1;min-width:180px">${pastilleCat(x.categorie)}${h(x.titre)} <small class="fil">· ${h(x.format || '')}</small></span>${x.faite ? `<span class="badge" style="cursor:pointer" onclick="aller('video','${h(x.faite)}')">faite</span>` : `<button class="btn second petit" onclick="faireDuPlan(${i})">Faire cette vidéo</button>`}</div>`).join('')}</div>`; }).join('') || '<div class="vide">Pas encore de plan.</div>'}${jours.length > visibles.length || planTout ? `<div class="ligne"><button class="btn second" onclick="planTout=!planTout;afficher()">${planTout ? 'Voir seulement les 7 prochains jours' : 'Voir les 30 jours'}</button></div>` : ''}${attente('nouvelle_video')}</div>`;
+			${du.map(([x, i]) => `<div class="ligne" style="margin:4px 0"><span class="heure">🕒 ${h(x.heure || '—')}</span><span style="flex:1;min-width:180px">${pastilleCat(x.categorie)}${pastilleSty(x.style)}${h(x.titre)} <small class="fil">· ${h(x.format || '')}</small></span>${x.faite ? `<span class="badge" style="cursor:pointer" onclick="aller('video','${h(x.faite)}')">faite</span>` : `<button class="btn second petit" onclick="faireDuPlan(${i})">Faire cette vidéo</button>`}</div>`).join('')}</div>`; }).join('') || '<div class="vide">Pas encore de plan.</div>'}${jours.length > visibles.length || planTout ? `<div class="ligne"><button class="btn second" onclick="planTout=!planTout;afficher()">${planTout ? 'Voir seulement les 7 prochains jours' : 'Voir les 30 jours'}</button></div>` : ''}${attente('nouvelle_video')}</div>`;
 		return s;
 	},
 	pilote() {
@@ -517,7 +550,7 @@ const P = {
 		return `<h1>Dépenses</h1><p class="sous">Seules les voix coûtent de l'argent (ElevenLabs). Rien n'est dépensé sans ton accord.</p><div class="carte"><h2>Total estimé : ${tot.toFixed(2)} €</h2>${(E.comptes || []).length > 1 ? `<p class="fil">Tous comptes confondus : ${(E.depenses_tous || 0).toFixed(2)} €</p>` : ''}${D.slice().reverse().map((d) => `<div>${h(d.video)} — ${h(d.quoi)} — ${h(d.caracteres)} caractères — ~${(d.euros_estimes || 0).toFixed(2)} €</div>`).join('') || '<div class="fil">Aucune dépense.</div>'}</div>`;
 	},
 	aide() {
-		return `<h1>Aide</h1>${carteCle('cle_aide')}<div class="carte"><h2>Comment ça marche</h2><p>Cette page est ton tableau de commande. Claude, ouvert dans ton terminal, fait le travail : chaque fois que tu cliques, il reçoit ta demande, la traite, et le résultat apparaît ici tout seul.</p>
+		return `<h1>Aide</h1>${carteCle('cle_aide')}${carteCleP('clep_aide')}<div class="carte"><h2>Comment ça marche</h2><p>Cette page est ton tableau de commande. Claude, ouvert dans ton terminal, fait le travail : chaque fois que tu cliques, il reçoit ta demande, la traite, et le résultat apparaît ici tout seul.</p>
 			<p>Pour ouvrir Clap : double-clique sur <b>« Lancer Clap »</b> dans son dossier. La page s'ouvre, et une petite fenêtre « Clap » reste ouverte : Claude y travaille en coulisses. Tu peux la réduire, mais ne la ferme pas tant que tu utilises Clap.</p><p>Si rien ne bouge pendant longtemps : ferme la fenêtre « Clap », puis relance « Lancer Clap ». Tes demandes ne sont pas perdues.</p><p>Seules les voix sont payantes : Claude t'annonce le prix et attend ton accord avant chacune.</p><p>Pour publier depuis ton téléphone, va dans « Sur mon téléphone » et scanne le code. Pour que Claude fasse tout seul les vidéos de ton plan chaque jour, va dans « Pilote auto ».</p><p>Plusieurs chaînes ? Clique sur le nom du compte en haut à droite pour passer de l'une à l'autre ou en ajouter une. Chaque compte a ses vidéos, son plan, sa voix et ses goûts.</p></div>`;
 	},
 };

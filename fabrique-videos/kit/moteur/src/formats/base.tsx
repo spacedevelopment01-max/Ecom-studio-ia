@@ -1,0 +1,61 @@
+// Les briques communes des formats « hors dessin animé » : polices, ressorts, fonds, étiquettes, compte à rebours.
+// Chaque format est un composant à placer dans un plan (plans.tsx) ; son temps est celui du plan (0 = début du plan).
+import React from 'react';
+import {AbsoluteFill, Easing, interpolate, spring, staticFile, useCurrentFrame} from 'remotion';
+
+export const FPS = 30;
+export const INTER = 'Inter, system-ui, sans-serif';
+export const LILITA = 'Lilita, Inter, sans-serif';
+export const media = (src: string) => staticFile('courante/' + src.replace(/^\/+/, ''));
+export const useT = () => useCurrentFrame() / FPS;
+/** un ressort de 0 à 1 qui démarre à `debut` secondes (rebond léger) */
+export const ressort = (t: number, debut = 0, raideur = 150, amorti = 14) =>
+	spring({frame: Math.round((t - debut) * FPS), fps: FPS, config: {stiffness: raideur, damping: amorti}});
+export const entre = (t: number, a: number, b: number, de = 0, vers = 1) =>
+	interpolate(t, [a, b], [de, vers], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
+export const nombreFr = (n: number, decimales = 0) => n.toLocaleString('fr-FR', {minimumFractionDigits: decimales, maximumFractionDigits: decimales});
+
+export const PALETTES: Record<string, [string, string, string]> = {
+	nuit: ['#0f1535', '#1c2560', '#7c8cff'], feu: ['#2a0c10', '#6b1424', '#ff5d5d'], ocean: ['#04202e', '#0b4a63', '#3fd0e0'],
+	foret: ['#0c2216', '#1d4d32', '#5fd38d'], soleil: ['#3a1d05', '#8a4708', '#ffc23f'], violet: ['#1d0b2e', '#4a1a6e', '#c27cff'],
+	creme: ['#f7efe1', '#f1dcc0', '#d9773b'],
+};
+export const Fond: React.FC<{palette?: string; motif?: boolean}> = ({palette = 'nuit', motif = true}) => {
+	const [a, b, c] = PALETTES[palette] || PALETTES.nuit;
+	const t = useT();
+	return (
+		<AbsoluteFill style={{background: `radial-gradient(1400px 1100px at 50% 18%, ${b} 0%, ${a} 70%)`}}>
+			{motif && <AbsoluteFill style={{opacity: 0.12, backgroundImage: `radial-gradient(${c} 2px, transparent 2.5px)`, backgroundSize: '54px 54px', backgroundPosition: `0 ${t * 12}px`}} />}
+		</AbsoluteFill>
+	);
+};
+/** petite étiquette arrondie (« QUESTION 2/5 », « POV », « 1925 »…) */
+export const Etiquette: React.FC<{texte: string; couleur?: string; fond?: string; taille?: number; style?: React.CSSProperties}> = ({texte, couleur = '#0b1020', fond = '#ffd23f', taille = 38, style}) => (
+	<div style={{display: 'inline-block', background: fond, color: couleur, fontFamily: INTER, fontWeight: 900, fontSize: taille, letterSpacing: 2, textTransform: 'uppercase', padding: `${taille * 0.32}px ${taille * 0.75}px`, borderRadius: 999, boxShadow: '0 10px 30px rgba(0,0,0,.35)', ...style}}>{texte}</div>
+);
+/** compte à rebours en anneau : de `duree` à 0, à partir de `debut` (secondes du plan) */
+export const CompteARebours: React.FC<{debut: number; duree: number; taille?: number; couleur?: string}> = ({debut, duree, taille = 210, couleur = '#ffd23f'}) => {
+	const t = useT();
+	if (t < debut - 0.2 || t > debut + duree + 0.4) return null;
+	const reste = Math.max(0, debut + duree - t), p = Math.min(1, Math.max(0, (t - debut) / duree));
+	const r = taille / 2 - 14, c = 2 * Math.PI * r, k = ressort(t, debut - 0.2);
+	const n = Math.ceil(reste), pulse = 1 + 0.08 * Math.max(0, 1 - ((t - debut) % 1) * 4);
+	return (
+		<div style={{width: taille, height: taille, position: 'relative', transform: `scale(${k * (reste > 0 ? pulse : 1)})`}}>
+			<svg width={taille} height={taille}>
+				<circle cx={taille / 2} cy={taille / 2} r={r} fill="rgba(0,0,0,.55)" stroke="rgba(255,255,255,.18)" strokeWidth={14} />
+				<circle cx={taille / 2} cy={taille / 2} r={r} fill="none" stroke={n <= 1 ? '#ff5d5d' : couleur} strokeWidth={14} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * p} transform={`rotate(-90 ${taille / 2} ${taille / 2})`} />
+			</svg>
+			<div style={{position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontFamily: INTER, fontWeight: 900, fontSize: taille * 0.42, color: '#fff'}}>{reste > 0 ? n : '⏱'}</div>
+		</div>
+	);
+};
+/** grand titre moderne (blanc, ombre), centré */
+export const GrosTitre: React.FC<{texte: string; debut?: number; taille?: number; couleur?: string; y?: number; police?: string}> = ({texte, debut = 0, taille = 92, couleur = '#fff', y = 330, police = INTER}) => {
+	const t = useT(), k = ressort(t, debut);
+	return (
+		<AbsoluteFill style={{alignItems: 'center', paddingTop: y, pointerEvents: 'none'}}>
+			<div style={{width: 960, textAlign: 'center', fontFamily: police, fontWeight: 900, fontSize: taille, lineHeight: 1.08, color: couleur, textShadow: '0 6px 0 rgba(0,0,0,.35), 0 18px 40px rgba(0,0,0,.45)', transform: `translateY(${(1 - k) * 60}px) scale(${0.9 + 0.1 * k})`, opacity: Math.min(1, k * 1.4)}}>{texte}</div>
+		</AbsoluteFill>
+	);
+};

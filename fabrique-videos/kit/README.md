@@ -48,6 +48,9 @@ description, couverture, boutons Copier), noter tes **résultats** pour que les 
 compte en haut à droite pour passer de l'une à l'autre ou en ajouter une (chacune a ses vidéos, son plan, sa voix et ses goûts).
 
 Et aussi :
+- **12 styles de vidéo**, pas seulement le dessin animé : images réelles, quiz et défis, histoire à l'écran, conversation
+  SMS, vrai ou faux, top 5, l'échelle et les chiffres, carte animée, avant / après, l'origine des expressions, POV. Les
+  vraies images viennent de Pixabay (libres de droits, gratuites : il te faut juste une clé gratuite, à coller dans la page).
 - **Catégories et ton** : ta chaîne parle d'humour absurde, d'histoire vraie, de « Pourquoi… », d'animaux, de mystères…
   (une ou plusieurs), sur un ton tout public, un peu piquant ou très décalé. Claude s'y tient pour tes idées et ton plan.
 - **Pilote automatique** : chaque jour à l'heure choisie, Claude fabrique seul les vidéos du jour de ton plan, dans un
@@ -89,6 +92,10 @@ connexions : accepte pour les réseaux privés seulement. Ne l'active pas sur un
 - La police **Lilita One** est sous licence SIL Open Font License (`moteur/public/OFL-Lilita.txt`).
 - Le dessin des codes à scanner utilise « QR Code Generator » de Kazuhiko Arase (licence MIT, `app/qrcode.js`). QR Code est
   une marque déposée de DENSO WAVE INCORPORATED.
+- La police **Inter** est sous licence SIL Open Font License (`moteur/public/polices/OFL-Inter.txt`). Les cartes utilisent
+  d3-geo et topojson-client (licence ISC) et les contours du monde de world-atlas (licence ISC, données Natural Earth).
+- Les photos et vidéos de **Pixabay** sont sous la licence de contenu Pixabay : utilisables gratuitement, y compris pour des
+  vidéos monétisées, sans obligation de citer ; on ne revend pas les fichiers seuls.
 - Les musiques et bruitages du kit sont fabriqués par le code de Clap : tu peux les utiliser dans tes vidéos, y compris monétisées.
 - Les voix ElevenLabs : vérifie que ton abonnement ElevenLabs autorise l'usage commercial avant de monétiser tes vidéos.
 - Les faits sont vérifiés par Claude, mais tu restes responsable de ce que tu publies.

@@ -67,6 +67,15 @@ idées, plan, tendances), en les alternant ; chaque idée et chaque entrée du p
 règle générale d'« Écrire » : en « tout public », aucun gros mot ; en « très décalé », gros mots et humour gênant permis, mais
 jamais rien de sexuellement explicite.
 
+## Les styles de vidéo (lire `recettes/styles.md`)
+
+Une vidéo n'est pas forcément un dessin animé : chaque vidéo a un `style` (dessin, reel, quiz, histoire_ecran, sms, vraifaux,
+top, chiffres, carte, avantapres, expression, pov). Le compte peut préférer certains styles (`styles` dans son état) :
+propose surtout ceux-là. Chaque idée et chaque entrée du plan porte son `style`. Les formats sont prêts dans
+`moteur/src/formats/` (exemple complet : `exemples/styles/vitrine.tsx`) ; les vraies images viennent de `outils/medias.py`
+(Pixabay, gratuit, clé rangée par la page dans `donnees/cle-pixabay.txt`). Sans clé Pixabay, n'utilise pas les styles à
+images réelles et dis-lui en une phrase où la coller (Aide › Ma clé Pixabay).
+
 ## La mémoire des goûts
 
 Chaque fois que l'utilisateur corrige ou précise quelque chose (« pas de bonjour », « plus de rythme », « tu me copies »,
@@ -83,8 +92,8 @@ Ce qu'il a dit une fois ne se redemande pas et ne se refait pas.
 | `garder_nom` {index} / `autres_noms` | `chaine.nom_choisi` = index, écris `chaine.bios` {youtube, tiktok, instagram} (5 hashtags max), étape 4 (ne fabrique aucun extrait de voix : la page lui laisse le choix). / 5 nouveaux noms. |
 | `proposer_voix` | **c'est l'accord pour les extraits** (le prix est affiché sur le bouton) : voir « La voix de la chaîne ». Écris `voix_proposees`. |
 | `garder_voix` {id} | voir « La voix de la chaîne ». Vérifie d'abord que cette voix est bien dans son compte ElevenLabs (`python3 outils/voix.py --voix-du-compte`, gratuit) ; sinon, dis-lui en une phrase comment l'ajouter (site ElevenLabs › Voices › Library, chercher « Paul ») ou propose l'une de ses voix. `voix_choisie` = id, `reglages.json` du compte mis à jour, étape 5, propose 6 idées dans `idees`. |
-| `autres_idees` {categorie?} | ajoute 6 idées (`idees` = [{id, titre, format, accroche, categorie}]) : toutes de `categorie` si elle est donnée, sinon variées dans les catégories du compte. |
-| `nouvelle_video` {idee \| sujet, categorie?, plan?, jour?, heure?} | crée la vidéo (`etat.py video <id> '{"titre":…,"format":…,"categorie":…}'` ; sans catégorie donnée, choisis celle qui va le mieux au sujet) ; si elle vient du plan, écris `publier` = {jour, heure} dans la vidéo et `plan[<plan>].faite` = id de la vidéo. Plusieurs demandes peuvent arriver d'un coup (« Lancer les vidéos du jour ») : traite-les une par une, chacune avec le même soin. Ensuite : vérifie les faits, écris 3 versions (`histoires` = [{ton, texte, conseille}]) : drôle, sérieux, mystérieux. Étape 1. |
+| `autres_idees` {categorie?, style?} | ajoute 6 idées (`idees` = [{id, titre, format, accroche, categorie, style}]) : toutes de `categorie` et de `style` s'ils sont donnés, sinon variées dans les catégories et les styles du compte. |
+| `nouvelle_video` {idee \| sujet, categorie?, style?, plan?, jour?, heure?} | crée la vidéo (`etat.py video <id> '{"titre":…,"format":…,"categorie":…,"style":…}'` ; sans catégorie ou style donnés, choisis ceux qui vont le mieux au sujet) ; si elle vient du plan, écris `publier` = {jour, heure} dans la vidéo et `plan[<plan>].faite` = id de la vidéo. Plusieurs demandes peuvent arriver d'un coup (« Lancer les vidéos du jour ») : traite-les une par une, chacune avec le même soin. Ensuite : vérifie les faits, écris 3 versions (`histoires` = [{ton, texte, conseille}]) : drôle, sérieux, mystérieux. Étape 1. |
 | `garder_histoire` {video, index} | écris le texte final phrase par phrase avec ce qu'on verra (`texte` = [{phrase, image}]), les sources (`faits`), calcule le prix de la voix (`python3 outils/voix.py <dossier>`) dans `prix_voix`. Étape 2. |
 | `garder_texte` {video} | **c'est l'accord écrit pour payer la voix annoncée** : `outils/voix.py <dossier> --oui`, puis `outils/prepare.py <dossier>`. Lis `controle.txt` : s'il manque ou se répète des mots, dis-le. Écris `voix` = {fichier, controle}. Étape 3. |
 | `garder_voix_video` {video} | dessine et monte (voir « Fabriquer la vidéo »), écris `video` = {fichier, planche, couverture, note}. Étape 4. |
@@ -92,7 +101,7 @@ Ce qu'il a dit une fois ne se redemande pas et ne se refait pas.
 | `changer` {video, etape, message} | refais l'étape demandée en tenant compte du message. Une nouvelle voix coûte de nouveau : annonce le prix et attends un « oui » écrit (message ou terminal). |
 | `message` {message} | réponds (champ `reponse` de la demande) et fais ce qui est demandé. Si c'est une remarque de goût, retiens-la. |
 | `gout` {texte, tous} | `outils/etat.py gout "<texte>" --compte <compte>` (avec `--tous` si `tous` est vrai), puis applique-le dès maintenant. |
-| `plan_30_jours` {par_jour} | lis `recettes/horaires.md`. Écris `horaires` = {par_jour, heures: ["12h30", …] (autant que par_jour), pourquoi (2 ou 3 phrases simples : pourquoi ces heures, et que ce sont des points de départ), source: "point de départ" ou "tes statistiques"}, `plan_debut` = date de demain (AAAA-MM-JJ), et `plan` = 30 × par_jour entrées [{jour, heure, titre, format, categorie}] : alterne les catégories du compte et les formats dans la journée et d'un jour à l'autre, la vidéo la plus forte du jour à la meilleure heure, aucun sujet déjà traité, sujets vérifiables. Garde les entrées déjà faites (`faite`). |
+| `plan_30_jours` {par_jour} | lis `recettes/horaires.md`. Écris `horaires` = {par_jour, heures: ["12h30", …] (autant que par_jour), pourquoi (2 ou 3 phrases simples : pourquoi ces heures, et que ce sont des points de départ), source: "point de départ" ou "tes statistiques"}, `plan_debut` = date de demain (AAAA-MM-JJ), et `plan` = 30 × par_jour entrées [{jour, heure, titre, format, categorie, style}] : alterne les catégories, les styles du compte et les formats dans la journée et d'un jour à l'autre, la vidéo la plus forte du jour à la meilleure heure, aucun sujet déjà traité, sujets vérifiables. Garde les entrées déjà faites (`faite`). |
 | `horaires` {heures} | l'utilisateur choisit ses heures : range-les dans `horaires.heures` (format « 18h30 »), `source` = "tes heures", recale l'heure des vidéos du plan pas encore faites. Si une heure te paraît risquée (2 vidéos à moins de 3 h d'écart), dis-le une fois, sans insister. |
 | `ajuster_horaires` {texte} | lis son texte et les captures de `donnees/comptes/<compte>/statistiques/` (s'il y en a), suis `recettes/horaires.md`, écris les nouvelles `horaires` (`source` = "tes statistiques") et recale le plan. S'il n'y a ni texte ni capture, explique où trouver ses statistiques (réponse de la demande). |
 | `resultats` {video, vues, fin, depart, heure} | range-les dans `videos.<id>.resultats`. Écris `videos.<id>.analyse` : une phrase sur ce que ça dit (départ à la seconde X = la phrase qui y est dite ; comparaison avec les vidéos précédentes) et ce que tu changes pour la prochaine. À partir de 3 vidéos notées, ajoute aux goûts ce qui marche le mieux pour cette chaîne. À partir de 6 vidéos notées publiées à des heures différentes, compare les heures et propose d'ajuster `horaires` (sans le faire seul). |
@@ -135,6 +144,9 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
    dessins de `moteur/src/dessins.tsx` et `moteur/src/commun.tsx`, et de nouveaux dessins SVG si besoin (dans le fichier
    de la vidéo). Exporte `PLANS: [debut, fin, Composant][]`. Imports : `../scene`, `../dessins`, `../commun`.
    Les exemples complets de `exemples/` montrent comment faire.
+   **Si le style n'est pas `dessin`** : utilise les formats de `moteur/src/formats/` (import `../formats`) et de vraies images
+   (`outils/medias.py`), comme le montre `exemples/styles/vitrine.tsx`, et mets `"sousTitres"` dans `config.json` selon le
+   style (voir `recettes/styles.md`).
    **Mascotte** : si le compte en a une (`style/mascotte.tsx`), importe-la (`import {Mascotte} from './style/mascotte'`) et
    fais-la apparaître dans chaque vidéo (narratrice dans un coin, ou personnage de l'histoire), avec les couleurs du `style`.
 3. Écris `<dossier>/config.json` : {"duree": fin du dernier plan, "couverture": temps de l'image de couverture (l'image la plus forte), "musique": {"fichier": …, "volume": 0.12 à 0.18}

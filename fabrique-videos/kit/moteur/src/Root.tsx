@@ -1,6 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Composition, Still, delayRender, continueRender, staticFile} from 'remotion';
-import {Film, DUREE} from './Film';
+import {Film, DUREE, chargerPolices} from './Film';
 import {APERCU} from './courante/apercu';
 import {Planche, PLANCHE_L, PLANCHE_H} from './Planche';
 import {Compilation, calculerCompil, CompilProps} from './Compilation';
@@ -8,8 +8,7 @@ import {Compilation, calculerCompil, CompilProps} from './Compilation';
 const Apercu: React.FC = () => {
 	const [h] = useState(() => delayRender('police'));
 	useEffect(() => {
-		const ff = new FontFace('Lilita', `url(${staticFile('Lilita.woff2')})`);
-		ff.load().then(() => { (document.fonts as any).add(ff); continueRender(h); }).catch(() => continueRender(h));
+		chargerPolices().then(() => continueRender(h));
 	}, [h]);
 	return <APERCU />;
 };

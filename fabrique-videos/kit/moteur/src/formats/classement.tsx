@@ -1,0 +1,45 @@
+// Top 5 à rebours : un écran par place, le numéro 1 gardé pour la fin.
+import React from 'react';
+import {AbsoluteFill, Img, OffthreadVideo} from 'remotion';
+import {INTER, useT, ressort, entre, Fond, Etiquette, media} from './base';
+
+/** l'écran d'ouverture : « Top 5 des … » */
+export const IntroClassement: React.FC<{titre: string; sous?: string; palette?: string}> = ({titre, sous, palette = 'feu'}) => {
+	const t = useT(), k = ressort(t, 0), k2 = ressort(t, 0.4);
+	return (
+		<AbsoluteFill>
+			<Fond palette={palette} />
+			<AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', fontFamily: INTER, textAlign: 'center'}}>
+				<div style={{fontWeight: 900, fontSize: 300, lineHeight: 0.9, color: '#ffd23f', transform: `scale(${k}) rotate(${(1 - k) * -8}deg)`, textShadow: '0 16px 0 rgba(0,0,0,.35)'}}>TOP 5</div>
+				<div style={{marginTop: 30, width: 940, fontWeight: 900, fontSize: 78, lineHeight: 1.1, color: '#fff', opacity: k2, transform: `translateY(${(1 - k2) * 40}px)`}}>{titre}</div>
+				{sous && <div style={{marginTop: 24, fontWeight: 600, fontSize: 44, color: 'rgba(255,255,255,.85)', opacity: k2}}>{sous}</div>}
+			</AbsoluteFill>
+		</AbsoluteFill>
+	);
+};
+/** une place du classement : grand numéro, titre, et une image ou une vidéo (facultative) */
+export const Place: React.FC<{rang: number; titre: string; sous?: string; src?: string; emoji?: string; total?: number; palette?: string}> = ({rang, titre, sous, src, emoji, total = 5, palette = 'feu'}) => {
+	const t = useT(), kn = ressort(t, 0, 180, 12), kc = ressort(t, 0.25), kt = ressort(t, 0.45);
+	const video = src && /\.(mp4|webm|mov)$/i.test(src);
+	return (
+		<AbsoluteFill>
+			<Fond palette={palette} />
+			<AbsoluteFill style={{alignItems: 'center', paddingTop: 120, fontFamily: INTER}}>
+				<div style={{display: 'flex', gap: 14}}>
+					{Array.from({length: total}, (_, i) => total - i).map((n) => (
+						<div key={n} style={{width: 74, height: 74, borderRadius: 20, display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: 38, background: n === rang ? '#ffd23f' : n < rang ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.3)', color: n === rang ? '#111' : 'rgba(255,255,255,.75)'}}>{n}</div>
+					))}
+				</div>
+				<div style={{marginTop: 34, width: 900, height: 900, borderRadius: 46, overflow: 'hidden', position: 'relative', background: 'rgba(0,0,0,.35)', boxShadow: '0 30px 70px rgba(0,0,0,.5)', transform: `scale(${0.8 + 0.2 * kc})`, opacity: Math.min(1, kc * 1.5)}}>
+					{src ? (video ? <OffthreadVideo src={media(src)} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} /> : <Img src={media(src)} style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${1.04 + t * 0.015})`}} />)
+						: <div style={{width: '100%', height: '100%', display: 'grid', placeItems: 'center', fontSize: 380}}>{emoji || '⭐'}</div>}
+					<div style={{position: 'absolute', left: 30, top: 10, fontWeight: 900, fontSize: 260, color: '#fff', lineHeight: 1, textShadow: '0 10px 0 rgba(0,0,0,.45)', transform: `scale(${kn})`, transformOrigin: '0 0'}}>#{rang}</div>
+				</div>
+				<div style={{marginTop: 46, width: 940, textAlign: 'center', transform: `translateY(${(1 - kt) * 40}px)`, opacity: Math.min(1, kt * 1.4)}}>
+					<div style={{fontWeight: 900, fontSize: 72, color: '#fff', lineHeight: 1.08}}>{titre}</div>
+					{sous && <div style={{marginTop: 16, fontWeight: 600, fontSize: 44, color: 'rgba(255,255,255,.85)'}}>{sous}</div>}
+				</div>
+			</AbsoluteFill>
+		</AbsoluteFill>
+	);
+};

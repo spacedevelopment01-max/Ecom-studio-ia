@@ -197,6 +197,7 @@ const routes = {
 		const fc = path.join(D, 'cle-elevenlabs.txt');
 		e.cle = {enregistree: !!process.env.ELEVENLABS_API_KEY || fs.existsSync(fc), source: fs.existsSync(fc) ? 'page' : process.env.ELEVENLABS_API_KEY ? 'variable' : null};
 		e.chef = {actif: chef.actif, connecte: chef.connecte, travail: chef.travail, derniere: chef.derniere, depuis: chef.depuis};
+		e.cle_pixabay = {enregistree: !!process.env.PIXABAY_API_KEY || fs.existsSync(path.join(D, 'cle-pixabay.txt'))};
 		e.telephone = etatTel();
 		try { e.version = fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch {}
 		envoyer(res, 200, JSON.stringify(e));
@@ -242,7 +243,13 @@ const routes = {
 	// La clé ElevenLabs collée dans la page : vérifiée auprès d'ElevenLabs (gratuit), rangée sur cet ordinateur seulement,
 	// jamais renvoyée à la page.
 	async 'POST /api/cle'(req, res) {
-		const {cle} = await corpsJson(req); const c = String(cle || '').trim();
+		const {cle, service} = await corpsJson(req); const c = String(cle || '').trim();
+		if (service === 'pixabay') {
+			if (!/^[A-Za-z0-9-]{20,80}$/.test(c)) return envoyer(res, 400, JSON.stringify({erreur: 'Ça ne ressemble pas à une clé Pixabay : copie-la en entier.'}));
+			let ok = null; try { const r = await fetch('https://pixabay.com/api/?key=' + encodeURIComponent(c) + '&q=test&per_page=3', {headers: {'User-Agent': 'curl/8.5.0'}, signal: AbortSignal.timeout(8000)}); ok = r.ok; } catch {}
+			if (ok === false) return envoyer(res, 400, JSON.stringify({erreur: 'Pixabay refuse cette clé : vérifie que tu l’as copiée en entier.'}));
+			fs.writeFileSync(path.join(D, 'cle-pixabay.txt'), c, {mode: 0o600}); return envoyer(res, 200, JSON.stringify({ok: true, verifiee: ok}));
+		}
 		if (!/^[A-Za-z0-9_-]{20,200}$/.test(c)) return envoyer(res, 400, JSON.stringify({erreur: 'Ça ne ressemble pas à une clé ElevenLabs : copie-la en entier, sans espace.'}));
 		let verifiee = null;
 		try { const r = await fetch('https://api.elevenlabs.io/v1/user/subscription', {headers: {'xi-api-key': c}, signal: AbortSignal.timeout(8000)});
@@ -252,11 +259,13 @@ const routes = {
 		envoyer(res, 200, JSON.stringify({ok: true, verifiee}));
 	},
 	async 'POST /api/categories'(req, res) {
-		const {compte, categories, ton} = await corpsJson(req);
+		const {compte, categories, ton, styles} = await corpsJson(req);
 		const ok = ['humour', 'histoire', 'pourquoi', 'etsi', 'science', 'animaux', 'mysteres', 'marques', 'sketchs', 'savais'];
 		modifier(compteDe(compte), (e) => {
 			if (Array.isArray(categories)) e.categories = categories.filter((c) => ok.includes(c)).slice(0, 10);
 			if (['tout_public', 'piquant', 'decale'].includes(ton)) e.ton_chaine = ton;
+			const okS = ['dessin', 'reel', 'quiz', 'histoire_ecran', 'sms', 'vraifaux', 'top', 'chiffres', 'carte', 'avantapres', 'expression', 'pov'];
+			if (Array.isArray(styles)) e.styles = styles.filter((c) => okS.includes(c)).slice(0, 12);
 		}); envoyer(res, 200, '{}');
 	},
 	async 'POST /api/preference'(req, res) {

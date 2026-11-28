@@ -7,18 +7,20 @@ import minutage from './courante/minutage.json';
 import config from './courante/config.json';
 
 const FPS = 30;
-type Config = {duree: number; musique?: {fichier: string; volume: number} | null; sons: [number, string, number?][]};
+type Config = {duree: number; musique?: {fichier: string; volume: number} | null; sons: [number, string, number?][]; sousTitres?: 'bas' | 'centre' | 'aucun'};
 const C = config as unknown as Config;
 export const DUREE = Math.round(C.duree * FPS);
 const fr = (s: number) => Math.round(s * FPS);
 
 type Mot = {w: string; s: number; e: number};
 const MOTS = (minutage as {mots: Mot[]}).mots.map((m) => ({...m, w: m.w.replace(/[«»]/g, '')})).filter((m) => m.w.trim());
+const MODE = C.sousTitres || 'bas';
+const PAR_GROUPE = MODE === 'centre' ? 7 : 3;
 const GROUPES: Mot[][] = [];
 let g: Mot[] = [];
 MOTS.forEach((m, i) => {
 	g.push(m);
-	if (/[.,!?…:]$/.test(m.w) || g.length >= 3 || (MOTS[i + 1] && MOTS[i + 1].s - m.e > 0.35)) { GROUPES.push(g); g = []; }
+	if (/[.!?…]$/.test(m.w) || (MODE !== 'centre' && /[,:]$/.test(m.w)) || g.length >= PAR_GROUPE || (MOTS[i + 1] && MOTS[i + 1].s - m.e > 0.35)) { GROUPES.push(g); g = []; }
 });
 if (g.length) GROUPES.push(g);
 
@@ -27,6 +29,19 @@ const SousTitres: React.FC = () => {
 	const idx = GROUPES.findIndex((gr, i) => t >= gr[0].s - 0.05 && t < (GROUPES[i + 1] ? Math.min(GROUPES[i + 1][0].s - 0.05, gr[gr.length - 1].e + 0.6) : gr[gr.length - 1].e + 0.6));
 	if (idx < 0) return null;
 	const gr = GROUPES[idx];
+	if (MODE === 'centre') {
+		// « Histoires à l'écran » : la phrase en gros au milieu, sur une carte claire
+		const kc = interpolate(t, [gr[0].s - 0.05, gr[0].s + 0.15], [0.92, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
+		return (
+			<AbsoluteFill style={{justifyContent: 'center', alignItems: 'center'}}>
+				<div style={{transform: `scale(${kc})`, maxWidth: 940, background: 'rgba(255,255,255,.95)', borderRadius: 34, padding: '34px 44px', boxShadow: '0 24px 60px rgba(0,0,0,.45)', textAlign: 'center', lineHeight: 1.22}}>
+					{gr.map((m, i) => (
+						<span key={i} style={{fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: 74, color: t >= m.s - 0.03 ? '#111' : '#9aa0aa', margin: '0 10px', display: 'inline-block'}}>{m.w}</span>
+					))}
+				</div>
+			</AbsoluteFill>
+		);
+	}
 	const k = interpolate(t, [gr[0].s - 0.05, gr[0].s + 0.12], [0.75, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.back(2.5))});
 	return (
 		<AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'center', paddingTop: 1395}}>
@@ -41,11 +56,16 @@ const SousTitres: React.FC = () => {
 	);
 };
 
+// Lilita (titres du dessin animé) et Inter (textes des autres formats), chargées une seule fois.
+let polices: Promise<void> | null = null;
+export const chargerPolices = () => polices || (polices = Promise.all([
+	['Lilita', 'Lilita.woff2', '400'], ...['400', '600', '800', '900'].flatMap((w) => [['Inter', `polices/Inter-${w}.woff2`, w], ['Inter', `polices/Inter-ext-${w}.woff2`, w]]),
+].map(([nom, f, w]) => new FontFace(nom, `url(${staticFile(f)})`, {weight: w}).load().then((ff) => { (document.fonts as any).add(ff); }).catch(() => {}))).then(() => {}));
+
 export const Film: React.FC = () => {
 	const [h] = useState(() => delayRender('police'));
 	useEffect(() => {
-		const ff = new FontFace('Lilita', `url(${staticFile('Lilita.woff2')})`);
-		ff.load().then(() => { (document.fonts as any).add(ff); continueRender(h); }).catch(() => continueRender(h));
+		chargerPolices().then(() => continueRender(h));
 	}, [h]);
 	const mus = C.musique === undefined ? {fichier: 'sons/marche.wav', volume: 0.16} : C.musique;
 	return (
@@ -55,7 +75,7 @@ export const Film: React.FC = () => {
 					<P />
 				</Sequence>
 			))}
-			<SousTitres />
+			{MODE !== 'aucun' && <SousTitres />}
 			<Audio src={staticFile('courante/voix.wav')} />
 			{mus && <Audio src={staticFile(mus.fichier)} volume={(f) => interpolate(f, [0, 15, DUREE - 60, DUREE], [0, mus.volume, mus.volume, 0], {extrapolateRight: 'clamp'})} />}
 			{C.sons.map(([s, n, v], i) => (
