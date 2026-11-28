@@ -82,6 +82,8 @@ export const handlers: Record<string, Handler> = {
   "syna.logo.graphistes": async (ctx) => (await import("../src/lib/syna-agent/logo-graphistes-tache")).runLogoGraphistesJob(ctx),
   /** Les trois angles de SINA : trois stratèges séparées, un juge à part, un lecteur qui ne sait rien. */
   "syna.angles": async (ctx) => differe(async () => (await import("../src/lib/syna-agent/angles-chain")).runSinaAnglesJob(ctx)),
+  /** Les angles, méthode retenue le 28 novembre 2026 (réglage sina.angles.v2) : recherche, vérification, création, vérification. */
+  "syna.angles.v2": async (ctx) => (await import("../src/lib/syna-agent/angles-v2/chaine")).runSinaAnglesV2Job(ctx),
   // SINA (#492), étape 7 : site codé d'après la maquette choisie (payant, plafonné au devis).
   "syna.mockup.code": async (ctx) => (await import("../src/lib/syna-agent/mockup-code/job")).runMockupCodeJob(ctx),
   // SINA (#492), étape 6 : thème sur mesure monté à la marque du client (textes et photos, payant, plafonné au devis).

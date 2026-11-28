@@ -23,6 +23,7 @@ import type { SinaPosts } from "./posts-plan";
 import type { SinaLogo } from "./logos";
 import type { BrandKit } from "./brand-kit";
 import type { SinaAngles } from "./angles";
+import { anglesV2Allume } from "./angles-v2/reglage";
 import { ANGLE_ROLE_LABEL, roleOf, shownAngles } from "./angle-roles";
 import type { ActivityPlan } from "./activity";
 import type { SinaThemes } from "./themes";
@@ -205,6 +206,13 @@ export type Journey = {
   angles?: SinaAngles;
   /** L'angle choisi par le client (id ; `ids` ne contient que lui : forme gardée pour ce qui la lit déjà). */
   angleChoice?: { id: string; ids?: string[]; at: number };
+  /**
+   * Le client a choisi de ne pas faire d'angle marketing (méthode retenue le 28 novembre 2026) : l'étape des angles est
+   * passée (« skipped »), SINA continue avec sa marque seule ; il peut demander ses angles plus tard. `mots` : ses mots.
+   */
+  sansAngle?: { at: number; mots: string };
+  /** L'explication de ce qu'est un angle marketing a été donnée (avant toute dépense, méthode retenue). */
+  anglesExpliques?: { at: number };
   /** Étape 5 : le plan de l'activité tel qu'affiché au client (coordonnées, stratégie, offre, produits). */
   activity?: ActivityPlan;
   /** Étape 6 : thèmes montrés au client (site composé dans chacun) et thème qu'il a choisi. */
@@ -554,8 +562,30 @@ export function themeStepContext(j: Journey): string[] {
   return [st === "doing" ? "Étape 6 — ton site est en cours de création (tâche de fond) : n'annonce rien avant sa fin." : st === "review" ? `Étape 6 — son site est créé : montre-le-lui, écoute ses retouches, et valide seulement quand il le dit (custom.choose).${j.site ? ` Le compte rendu entier de la création t'a été donné avec le résultat de la tâche (dans le fil). CE QUI RESTE À RÉGLER : ${JSON.stringify(resteDuSite(j.site.report))}` : ""}` : "Étape 6 — le site n'est pas encore créé."];
 }
 
+/**
+ * L'étape des angles est-elle derrière le client ? Un angle choisi (validée), ou le choix de ne pas en faire (méthode
+ * retenue le 28 novembre 2026) : le site, l'activité et les publications avancent alors avec sa marque seule.
+ */
+export const etapeDesAnglesPassee = (j: Journey): boolean => j.steps[4]?.status === "done" || (j.steps[4]?.status === "skipped" && !!j.sansAngle);
+
+/** Étape des angles, méthode retenue le 28 novembre 2026 : expliquer avant toute dépense, puis le choix d'en faire ou non. */
+export function anglesV2StepContext(j: Journey): string[] {
+  const a = j.angles?.methode === "v2" ? j.angles : undefined;
+  if (j.sansAngle && !a) return [`Étape des angles : le client a choisi de ne pas faire d'angle marketing (« ${j.sansAngle.mots} »). Tu continues avec sa marque seule ; ne lui reparle pas des angles, sauf s'il les demande : alors angles.propose (payant, la carte annonce le prix).`];
+  if (!a?.shown?.length) return [
+    fixe("Étape des angles (méthode retenue). AVANT TOUTE DÉPENSE, appelle angles.expliquer (gratuit) : il te rend l'explication de ce qu'est un angle marketing, appliquée à son activité, et le coût probable. Dis-la-lui en mots simples, sans exemple d'un autre projet, puis laisse-lui le choix, en une question avec deux boutons : faire ses trois angles, ou ne pas en faire. Il fait ses angles : angles.propose (la carte d'accord annonce le prix probable, un seul accord pour toute l'étape ; la création prend une dizaine de minutes en arrière-plan). Il n'en veut pas : angles.passer, avec ses mots ; tu continues avec sa marque seule et il pourra te les demander plus tard. Ne choisis jamais à sa place."),
+    fixe("Il n'y a plus d'angle « sûr », « d'émotion » ni « audacieux », ni de produit vedette par angle : trois stratégies globales, trois clientèles différentes, la même marque et la même offre. Tu ne crées aucun angle toi-même : seul angles.propose les crée. Tu es la seule à parler au client : dis « je cherche », « je vérifie », « je relis », jamais le nom d'un modèle ni d'un relecteur."),
+  ];
+  const shown = shownAngles(a);
+  return [
+    `Étape des angles — proposition n° ${a.round ?? 1} : ses trois stratégies sont affichées en cartes dans le fil. ${shown.map((x) => `${x.id} « ${x.title} » : clientèle « ${(x.strategie?.clientele ?? x.audience).slice(0, 220)} » ; accroche « ${x.message} » ; signature « ${x.strategie?.signature ?? ""} » ; conditions : ${x.proofsToConfirm.join(" ; ") || "aucune"}`).join(" | ")}.`,
+    "Présente-les en trois phrases courtes au plus, sans recopier les cartes : pour chacune, la clientèle visée et ce qui la ferait craquer. Ne réécris jamais une accroche ni une signature. Dis en une phrase que les conditions de chaque carte seront tenues avant que quoi que ce soit soit écrit. Puis demande laquelle il choisit : UNE stratégie, autour de laquelle toute la suite se construit (site, textes, publications, publicités, e-mails) → angles.choose {angleId}. Ne choisis jamais à sa place. S'il veut une nouvelle proposition : angles.propose {redo: ses mots} (payant, la recherche n'est pas refaite). S'il n'en veut finalement aucune : angles.passer.",
+  ];
+}
+
 /** Étape des angles : trois angles (un sûr, un d'émotion, un audacieux), écrits par trois stratèges séparées et jugés à part. */
 export function anglesStepContext(j: Journey): string[] {
+  if (anglesV2Allume()) return anglesV2StepContext(j);
   const a = j.angles;
   if (!a?.shown?.length) {
     const st = j.identities?.study;
