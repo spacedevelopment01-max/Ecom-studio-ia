@@ -76,10 +76,28 @@ propose surtout ceux-là. Chaque idée et chaque entrée du plan porte son `styl
 (Pixabay, gratuit, clé rangée par la page dans `donnees/cle-pixabay.txt`). Sans clé Pixabay, n'utilise pas les styles à
 images réelles et dis-lui en une phrase où la coller (Aide › Ma clé Pixabay).
 
+## Le contrôleur (aucune erreur ne part)
+
+Quand Clap est lancé par « Lancer Clap », **chaque vidéo finie (étape 4 et plus) est contrôlée avant d'être montrée comme
+prête ou publiée**. Tu n'as rien à lancer : le chef d'orchestre s'en charge dès qu'aucune demande n'attend.
+1. `outils/verifier.py --compte <compte> --video <id>` (gratuit, sans IA) : durée choisie, voix complète par rapport à
+   `texte.txt`, silences des pauses, première image, écran noir, image figée, son, textes de publication, ouverture des quiz.
+   Il prépare aussi `controle/planche-<n>.jpg` : une image par seconde, avec le temps écrit dessus.
+2. Un second Claude, qui n'a pas fabriqué la vidéo, la relit (faits revérifiés sur le web, planches image par image, quiz,
+   fautes, goûts) et écrit `relecture.json`.
+3. S'il trouve un problème, Clap crée tout seul une demande `changer` avec `"source": "controleur"` et la liste des problèmes.
+   **Corrige-les tous**, refais le rendu final, relance `outils/verifier.py` jusqu'à ce qu'il ne trouve plus rien de grave,
+   et laisse la vidéo à son étape. Ne paie pas de nouvelle voix pour une correction : si c'est le seul moyen, explique-le dans
+   le mot de fin. Après 2 tours sans succès, la vidéo attend l'utilisateur (« À revoir »).
+- **Avant de finir toute vidéo** (à la main comme avec le pilote), lance toi-même `outils/verifier.py` et corrige ce qu'il trouve :
+  la vidéo passe plus vite.
+- Une vidéo non contrôlée, ou modifiée depuis son contrôle, **ne part jamais** sur les réseaux.
+- Ne touche jamais au champ `controle` d'une vidéo : il appartient au contrôleur.
+
 ## La publication automatique (Upload-Post)
 
 Si l'utilisateur l'a activée (page « Publication auto » : sa clé Upload-Post, son profil, ses réseaux, son accord écrit), c'est
-**Clap lui-même** (le serveur) qui envoie chaque vidéo finie à l'heure prévue, avec `publication` (titre, description, texte
+**Clap lui-même** (le serveur) qui envoie chaque vidéo finie **et validée par le contrôleur** à l'heure prévue, avec `publication` (titre, description, texte
 TikTok et Instagram, commentaire épinglé) : toi, tu n'envoies rien. Soigne donc les textes de `publication` dès `garder_video`
 (le titre YouTube fait 100 caractères au plus, le texte TikTok porte les hashtags) et donne une heure (`publier`) à chaque vidéo.
 
@@ -105,7 +123,7 @@ Ce qu'il a dit une fois ne se redemande pas et ne se refait pas.
 | `garder_texte` {video} | **c'est l'accord écrit pour payer la voix annoncée** : `outils/voix.py <dossier> --oui`, puis `outils/prepare.py <dossier>`. Lis `controle.txt` : s'il manque ou se répète des mots, dis-le. Écris `voix` = {fichier, controle}. Étape 3. |
 | `garder_voix_video` {video} | dessine et monte (voir « Fabriquer la vidéo »), écris `video` = {fichier, planche, couverture, note}. Étape 4. |
 | `garder_video` {video} | écris `publication` = {titre, description, tiktok, commentaire} (5 hashtags max) et marque l'idée utilisée. Si la vidéo n'a pas encore d'heure (`publier`), donne-lui la prochaine heure libre des `horaires`. Étape 5. |
-| `changer` {video, etape, message} | refais l'étape demandée en tenant compte du message. Une nouvelle voix coûte de nouveau : annonce le prix et attends un « oui » écrit (message ou terminal). |
+| `changer` {video, etape, message, source?} | refais l'étape demandée en tenant compte du message (si `source` = "controleur" : voir « Le contrôleur »). Une nouvelle voix coûte de nouveau : annonce le prix et attends un « oui » écrit (message ou terminal). |
 | `message` {message} | réponds (champ `reponse` de la demande) et fais ce qui est demandé. Si c'est une remarque de goût, retiens-la. |
 | `gout` {texte, tous} | `outils/etat.py gout "<texte>" --compte <compte>` (avec `--tous` si `tous` est vrai), puis applique-le dès maintenant. |
 | `plan_30_jours` {par_jour} | lis `recettes/horaires.md`. Écris `horaires` = {par_jour, heures: ["12h30", …] (autant que par_jour), pourquoi (2 ou 3 phrases simples : pourquoi ces heures, et que ce sont des points de départ), source: "point de départ" ou "tes statistiques"}, `plan_debut` = date de demain (AAAA-MM-JJ), et `plan` = 30 × par_jour entrées [{jour, heure, titre, format, categorie, style}] : alterne les catégories, les styles du compte et les formats dans la journée et d'un jour à l'autre, la vidéo la plus forte du jour à la meilleure heure, aucun sujet déjà traité, sujets vérifiables. Garde les entrées déjà faites (`faite`). |
@@ -152,6 +170,8 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
 - Deux fichiers par vidéo : `texte.txt` (propre, pour les sous-titres) et `texte_joue.txt` (avec les indications de jeu entre
   crochets en anglais, ex. [deadpan], [shouting]). Varie le ton d'une vidéo à l'autre (`recettes/tons.md`).
 - Un mot mal prononcé s'écrit comme il se dit dans `texte_joue.txt` seulement (`recettes/prononciation.md`).
+- **Quiz et vrai ou faux** : le premier plan est toujours l'ouverture « Tu fais N/N ? » (`<IntroQuiz>`, voir `recettes/styles.md`),
+  avec le vrai nombre de questions, et la voix le dit dès la première phrase.
 - **Laisser le temps de répondre** : la voix est lue d'une traite. Dès qu'une vidéo pose une question au spectateur (quiz,
   vrai ou faux, « à ton avis ? », compte à rebours), écris `<dossier>/pauses.json` **avant** `prepare.py` :
   `[{"apres": "les derniers mots de la question", "duree": 3.5}]`. `prepare.py` insère alors un vrai silence dans la voix et
@@ -181,6 +201,8 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
 4. Brouillon : `python3 outils/rendu.py <dossier> --brouillon`, puis **regarde `controle.jpg`** : personnages au-dessus des
    sous-titres, titres non coupés, rien de vide, première image forte. Corrige, puis `python3 outils/rendu.py <dossier>`.
 5. Ne montre jamais une vidéo que tu n'as pas vérifiée image par image sur la planche.
+6. Lance `python3 outils/verifier.py --compte <compte> --video <id>` et corrige tout ce qu'il signale de « bloquant » ou
+   « a_corriger » avant d'écrire `video` dans l'état.
 
 ## Les sketchs (deux voix ou plus)
 

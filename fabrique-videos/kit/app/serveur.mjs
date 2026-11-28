@@ -101,7 +101,7 @@ async function routeTel(req, res, jeton) {
 	if (reste === '/api/etat') {
 		const comptes = liste().comptes.map((c) => { const e = lire(c.id);
 			const videos = (e.ordre_videos || []).map((i) => e.videos[i]).filter((v) => v && v.video?.fichier && (v.etape || 1) >= 4)
-				.map((v) => ({id: v.id, titre: v.titre, etape: v.etape, video: v.video, publication: v.publication || null, publier: v.publier || null, publiee: v.publiee || null, resultats: v.resultats || null}));
+				.map((v) => ({id: v.id, titre: v.titre, etape: v.etape, video: v.video, publication: v.publication || null, publier: v.publier || null, publiee: v.publiee || null, resultats: v.resultats || null, controle: v.controle ? {statut: v.controle.statut, valide: controleOk(c.id, v)} : null}));
 			return {id: c.id, nom: nomDe(c, e), plan_debut: e.plan_debut || null, videos, objectif: e.objectif || null}; });
 		return envoyer(res, 200, JSON.stringify({comptes}));
 	}
@@ -144,20 +144,14 @@ function suivre(m, ctx) {
 	}
 }
 const PYN = WIN ? 'python' : 'python3';
-function traiter(d) {
+// Lance Claude en coulisses avec une consigne ; rend {resultat, erreur, deconnecte} quand il a fini.
+function claudeTache(consigne, id) {
 	return new Promise((ok) => {
-		const ctx = {id: d.id}; chef.travail = {id: d.id, type: d.type, compte: d.compte, video: d.video || null}; chef.depuis = new Date().toISOString(); chef.derniere = 'lit ta demande';
-		modifier(d.compte, (e) => { const x = e.demandes.find((y) => y.id === d.id); if (x && x.statut === 'en_attente') x.statut = 'en_cours'; });
-		const consigne = `Tu travailles en coulisses pour Clap : l'utilisateur ne voit pas ce que tu écris ici, il ne voit que la page. Traite UNE seule demande, exactement comme le dit CLAUDE.md, puis arrête-toi (pas de boucle avec attendre.py).
-1. Relis donnees/gouts.md et donnees/comptes/${d.compte}/gouts.md (s'ils existent) : ils passent avant tout.
-2. Fais le travail de la demande ci-dessous, dans le compte « ${d.compte} » : ajoute --compte ${d.compte} à chaque commande outils/etat.py. Utilise « ${PYN} » pour lancer les outils.
-3. Termine par : ${PYN} outils/etat.py --compte ${d.compte} faite ${d.id} "un mot court et clair pour l'utilisateur" — ou, si ça n'a pas marché : ${PYN} outils/etat.py --compte ${d.compte} erreur ${d.id} "explication simple et ce qu'il peut faire".
-Si tu as besoin de son avis ou d'un accord qu'il n'a pas déjà donné (une dépense en plus), ne dépense rien : pose ta question en une phrase dans le mot de fin ; il te répondra par la page.
-La demande : ${JSON.stringify(d)}`;
+		const ctx = {id};
 		// --settings : les autorisations de Clap (ses outils, la recherche web) sont données au lancement ; sans cela, Claude
 		// en coulisses ne les lit pas tant que le dossier n'a jamais été ouvert « de confiance », et tout lui est refusé.
 		const p = lancer('claude', ['-p', '--settings', '.claude/settings.json', '--permission-mode', 'acceptEdits', '--output-format', 'stream-json', '--verbose']);
-		const limite = setTimeout(() => { journal('trop long, arrêt', d.id); p.kill(); }, 75 * 60000);
+		const limite = setTimeout(() => { journal('trop long, arrêt', id); p.kill(); }, 75 * 60000);
 		let tampon = '';
 		p.stdout.on('data', (b) => { tampon += b; let i; while ((i = tampon.indexOf('\n')) >= 0) { const l = tampon.slice(0, i); tampon = tampon.slice(i + 1); try { suivre(JSON.parse(l), ctx); } catch {} } });
 		p.stderr.on('data', (b) => journal('claude :', String(b).trim().slice(0, 500)));
@@ -165,16 +159,122 @@ La demande : ${JSON.stringify(d)}`;
 		let fini = false;
 		const fin = () => {
 			if (fini) return; fini = true; clearTimeout(limite);
-			const deconnecte = ctx.erreur && /log ?in|auth|credential|oauth/i.test(ctx.resultat || '');
-			modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
-				if (deconnecte) y.statut = 'en_attente';
-				else { y.statut = 'erreur'; y.reponse = y.reponse || 'Claude n’a pas pu finir cette demande. Réessaie ; si ça recommence, ferme la fenêtre Clap et relance « Lancer Clap ».'; } });
-			if (deconnecte) chef.connecte = false;
-			chef.travail = null; chef.derniere = ''; ok();
+			ctx.deconnecte = (ctx.erreur && /log ?in|auth|credential|oauth/i.test(ctx.resultat || '')) || ctx.introuvable;
+			if (ctx.deconnecte) chef.connecte = false;
+			ok(ctx);
 		};
-		p.on('error', (e) => { journal('claude introuvable :', String(e)); chef.connecte = false; fin(); });
+		p.on('error', (e) => { journal('claude introuvable :', String(e)); ctx.introuvable = true; fin(); });
 		p.on('close', fin);
 	});
+}
+async function traiter(d) {
+	chef.travail = {id: d.id, type: d.type, compte: d.compte, video: d.video || null}; chef.depuis = new Date().toISOString(); chef.derniere = 'lit ta demande';
+	modifier(d.compte, (e) => { const x = e.demandes.find((y) => y.id === d.id); if (x && x.statut === 'en_attente') x.statut = 'en_cours'; });
+	const consigne = `Tu travailles en coulisses pour Clap : l'utilisateur ne voit pas ce que tu écris ici, il ne voit que la page. Traite UNE seule demande, exactement comme le dit CLAUDE.md, puis arrête-toi (pas de boucle avec attendre.py).
+1. Relis donnees/gouts.md et donnees/comptes/${d.compte}/gouts.md (s'ils existent) : ils passent avant tout.
+2. Fais le travail de la demande ci-dessous, dans le compte « ${d.compte} » : ajoute --compte ${d.compte} à chaque commande outils/etat.py. Utilise « ${PYN} » pour lancer les outils.
+3. Termine par : ${PYN} outils/etat.py --compte ${d.compte} faite ${d.id} "un mot court et clair pour l'utilisateur" — ou, si ça n'a pas marché : ${PYN} outils/etat.py --compte ${d.compte} erreur ${d.id} "explication simple et ce qu'il peut faire".
+Si tu as besoin de son avis ou d'un accord qu'il n'a pas déjà donné (une dépense en plus), ne dépense rien : pose ta question en une phrase dans le mot de fin ; il te répondra par la page.
+La demande : ${JSON.stringify(d)}`;
+	const ctx = await claudeTache(consigne, d.id);
+	modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
+		if (ctx.deconnecte) y.statut = 'en_attente';
+		else { y.statut = 'erreur'; y.reponse = y.reponse || 'Claude n’a pas pu finir cette demande. Réessaie ; si ça recommence, ferme la fenêtre Clap et relance « Lancer Clap ».'; } });
+	chef.travail = null; chef.derniere = '';
+}
+// ——— le contrôleur : chaque vidéo finie est relue avant d'être montrée comme prête ou publiée ———
+// 1. outils/verifier.py (sans IA, gratuit) : durée, voix complète, pauses, écran noir, image figée, son, textes.
+// 2. Un second Claude, qui n'a pas fabriqué la vidéo, la relit : faits, images seconde par seconde, quiz, fautes.
+// S'il y a des problèmes, Clap demande lui-même la correction au fabricant (2 tours au plus), puis recontrôle.
+const TOURS_MAX = 2;
+const fichierVideo = (c, v) => v.video?.fichier && !/brouillon/.test(v.video.fichier) ? path.join(dossier(c), v.video.fichier) : null;
+function signature(c, v) {
+	const f = fichierVideo(c, v); if (!f) return null;
+	let m; try { m = String(Math.round(fs.statSync(f).mtimeMs)); } catch { return null; }
+	return {video: m, textes: crypto.createHash('sha1').update(JSON.stringify(v.publication || null)).digest('hex').slice(0, 12)};
+}
+/** la vidéo peut partir : contrôlée (ou acceptée par l'utilisateur) et pas modifiée depuis */
+function controleOk(c, v) {
+	const k = v.controle, s = signature(c, v);
+	return !!(k && s && (k.statut === 'ok' || k.statut === 'acceptee') && k.sig_video === s.video && k.sig_textes === s.textes);
+}
+function aControler() {
+	for (const cpt of liste().comptes) {
+		const e = lire(cpt.id);
+		const occupees = new Set((e.demandes || []).filter((d) => d.video && (d.statut === 'en_attente' || d.statut === 'en_cours')).map((d) => d.video));
+		for (const v of Object.values(e.videos || {})) {
+			if ((v.etape || 1) < 4 || v.publiee || occupees.has(v.id)) continue;
+			if (v.publication_auto && v.publication_auto.statut !== 'erreur') continue;
+			const s = signature(cpt.id, v); if (!s) continue;
+			const k = v.controle;
+			if (k && k.statut !== 'a_refaire' && k.sig_video === s.video && k.sig_textes === s.textes) {
+				// le fabricant n'a rien changé après la demande de correction (il a échoué ou posé une question)
+				if (k.statut === 'correction') modifier(cpt.id, (x) => { const vv = x.videos?.[v.id]; if (vv?.controle?.statut === 'correction') vv.controle.statut = 'bloquee'; });
+				continue;
+			}
+			if (k && k.statut === 'erreur' && k.sig_video === s.video && k.sig_textes === s.textes) continue;
+			return {c: cpt.id, v, s, partiel: !!(k && (k.statut === 'ok' || k.statut === 'acceptee') && k.sig_video === s.video)};
+		}
+	}
+	return null;
+}
+function outil(args, minutes = 15) {
+	return new Promise((ok) => { let err = '';
+		const p = spawn(PY, args, {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
+		const t = setTimeout(() => p.kill(), minutes * 60000);
+		p.stderr.on('data', (b) => (err += b)); p.stdout.on('data', () => {});
+		p.on('error', (e) => { clearTimeout(t); ok({code: -1, err: String(e)}); }); p.on('close', (code) => { clearTimeout(t); ok({code, err}); }); });
+}
+function consigneRelecture(c, v, partiel) {
+	const dv = `donnees/comptes/${c}/videos/${v.id}`;
+	const fiche = {id: v.id, titre: v.titre, style: v.style, categorie: v.categorie, duree: v.duree, etape: v.etape, publication: v.publication || null, faits: v.faits || null};
+	return `Tu es le CONTRÔLEUR de Clap. Tu n'as pas fabriqué cette vidéo : un autre l'a faite, et elle peut partir seule sur les réseaux. Ton rôle : trouver toute erreur avant qu'un spectateur la voie. Tu ne corriges rien toi-même et tu ne modifies aucun fichier, sauf ton rapport. Tu ne lances aucun outil payant (jamais outils/voix.py).
+La vidéo : ${dv}/ (compte « ${c} »). Sa fiche : ${JSON.stringify(fiche)}
+${partiel ? `La vidéo elle-même a déjà été contrôlée et validée ; seuls les textes de publication ont changé. Contrôle uniquement la publication (point 5 ci-dessous), en t'aidant de ${dv}/texte.txt.` : `À lire :
+- ${dv}/verification.json : le contrôle automatique déjà fait (durée, voix complète, pauses, écran noir, son). Ses problèmes sont déjà comptés : ne les répète pas.
+- ${dv}/controle/planche-*.jpg : une image par seconde de la vidéo, le temps écrit en jaune en haut à gauche. Regarde-les TOUTES, une par une.
+- ${dv}/texte.txt (ce que dit la voix), ${dv}/phrases.txt (le moment de chaque phrase), ${dv}/plans.tsx, ${dv}/config.json, ${dv}/pauses.json s'il existe.
+- donnees/gouts.md et donnees/comptes/${c}/gouts.md s'ils existent : les goûts de l'utilisateur sont des règles. Et dans donnees/comptes/${c}/etat.json : categories et ton_chaine.
+Cherche :
+1. Les faits : chaque chiffre, date, nom ou affirmation du texte et des images, vérifié par une recherche sur le web (deux sources sérieuses). Un fait faux, ou douteux présenté comme certain = bloquant.
+2. L'image : texte coupé ou qui sort de l'écran, texte qui en cache un autre, sous-titres qui cachent l'essentiel, faute d'orthographe dans un texte affiché, écran vide, image qui ne va pas avec ce que dit la voix à ce moment-là (compare le temps des planches avec phrases.txt), personnage ou objet coupé bizarrement, visage d'une personne réelle reconnaissable.
+3. Quiz et vrai ou faux : l'ouverture « Tu fais N/N ? » est là, et N est le vrai nombre de questions ; la bonne réponse n'est ni dite ni montrée avant la fin du compte à rebours ; chaque réponse donnée comme juste est juste.
+4. Le texte : faute, phrase qu'on ne comprend pas, ton contraire aux goûts, aux catégories ou au ton de la chaîne, contenu interdit par CLAUDE.md (partie « Écrire »).`}
+5. La publication (si elle existe dans la fiche) : faute, titre qui promet autre chose que la vidéo, titre de plus de 100 caractères, plus de 5 hashtags, hashtags hors sujet.
+Écris ton rapport, et seulement lui, dans ${dv}/relecture.json :
+{"ok": true ou false, "resume": "une phrase simple pour l'utilisateur", "problemes": [{"gravite": "bloquant" ou "a_corriger" ou "a_regarder", "quoi": "le problème, en français simple", "moment": "12 s" (s'il se voit à un moment précis), "correction": "ce que le fabricant doit faire"}]}
+"ok" vaut true seulement s'il n'y a aucun problème « bloquant » ni « a_corriger ». Sois exigeant mais juste : une simple question de goût va en « a_regarder ». Puis arrête-toi.`;
+}
+async function controler({c, v, s, partiel}) {
+	const dv = path.join(dossier(c), 'videos', v.id), tours = v.controle?.tours || 0, echecs = v.controle?.echecs || 0;
+	const maj = (o) => modifier(c, (x) => { const vv = x.videos?.[v.id]; if (vv) vv.controle = {...(vv.controle || {}), ...o}; });
+	maj({statut: 'en_cours', depuis: new Date().toISOString(), sig_video: s.video, sig_textes: s.textes, tours, problemes: [], resume: ''});
+	chef.travail = {id: 'controle', type: 'controle', compte: c, video: v.id}; chef.depuis = new Date().toISOString(); chef.derniere = 'contrôle la vidéo';
+	try {
+		const r = await outil([path.join(RACINE, 'outils', 'verifier.py'), '--compte', c, '--video', v.id]);
+		const ver = r.code === 0 ? json(path.join(dv, 'verification.json'), null) : null;
+		if (!ver) { journal('contrôle automatique impossible', c, v.id, r.err.slice(-400)); return maj({statut: 'erreur', resume: 'Le contrôle automatique n’a pas pu se faire. Clique « Recontrôler » ; si ça recommence, relance Clap.'}); }
+		try { fs.unlinkSync(path.join(dv, 'relecture.json')); } catch {}
+		chef.derniere = 'relit la vidéo (faits, images, textes)';
+		const ctx = await claudeTache(consigneRelecture(c, v, partiel), 'controle-' + v.id);
+		const rel = json(path.join(dv, 'relecture.json'), null);
+		if (!rel || !Array.isArray(rel.problemes)) {
+			if (ctx.deconnecte) return maj({statut: 'a_refaire'});
+			return maj(echecs + 1 >= 2 ? {statut: 'erreur', echecs: echecs + 1, resume: 'Le relecteur n’a pas pu finir. Clique « Recontrôler ».'} : {statut: 'a_refaire', echecs: echecs + 1});
+		}
+		const P = [...(partiel ? ver.problemes.filter((p) => /publication|titre|hashtag/.test(p.quoi)) : ver.problemes).map((p) => ({...p, source: 'auto'})),
+			...rel.problemes.map((p) => ({gravite: ['bloquant', 'a_corriger', 'a_regarder'].includes(p.gravite) ? p.gravite : 'a_corriger', quoi: String(p.quoi || ''), moment: p.moment || '', correction: p.correction || '', source: 'relecteur'}))];
+		const graves = P.filter((p) => p.gravite === 'bloquant' || p.gravite === 'a_corriger');
+		const base = {problemes: P, resume: String(rel.resume || ''), planches: ver.planches || [], date: new Date().toISOString(), echecs: 0};
+		journal('contrôle', c, v.id, graves.length ? graves.length + ' problème(s)' : 'ok');
+		if (!graves.length && rel.ok !== false) return maj({...base, statut: 'ok'});
+		if (tours >= TOURS_MAX) return maj({...base, statut: 'bloquee', tours});
+		const etape = Math.min(5, v.etape || 4);
+		const message = `Le contrôleur a trouvé ${graves.length} problème(s) dans cette vidéo. Corrige-les tous :\n` + graves.map((p, i) => `${i + 1}. ${p.moment ? '[' + p.moment + '] ' : ''}${p.quoi}${p.correction ? ' → ' + p.correction : ''}`).join('\n')
+			+ `\nPuis refais le rendu final, relance « ${PYN} outils/verifier.py --compte ${c} --video ${v.id} » jusqu'à ce qu'il ne trouve plus rien de grave, et laisse la vidéo à l'étape ${etape}. Ne refais pas la voix, sauf si c'est le seul moyen : alors ne la paie pas, explique pourquoi dans le mot de fin.`;
+		modifier(c, (x) => { x.demandes.push({type: 'changer', video: v.id, etape, message, source: 'controleur', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c});
+			const vv = x.videos?.[v.id]; if (vv) vv.controle = {...(vv.controle || {}), ...base, statut: 'correction', tours: tours + 1}; });
+	} finally { chef.travail = null; chef.derniere = ''; }
 }
 async function boucleChef() {
 	let pilote = 0;
@@ -183,7 +283,9 @@ async function boucleChef() {
 			if (Date.now() - pilote > 60000) { pilote = Date.now(); try { execFileSync(PY, [path.join(RACINE, 'outils', 'attendre.py'), '0'], {cwd: RACINE, stdio: 'ignore', timeout: 30000}); } catch {} }
 			if (!chef.connecte) { chef.connecte = await connecte(); if (!chef.connecte) { await pause(10000); continue; } }
 			const d = enAttente()[0];
-			if (d) await traiter(d); else await pause(1500);
+			if (d) { await traiter(d); continue; }
+			const k = aControler();
+			if (k) await controler(k); else await pause(1500);
 		} catch (e) { journal('chef :', String(e)); await pause(3000); }
 	}
 }
@@ -209,6 +311,7 @@ async function publierVideo(c, id, {maintenant = false, manuel = false} = {}) {
 	if (!pa.profil || !(pa.reseaux || []).length) throw new Error('Choisis d’abord ton profil Upload-Post et tes réseaux (page « Publication auto »).');
 	if (!v.video?.fichier || /brouillon/.test(v.video.fichier)) throw new Error('La vidéo n’est pas encore finie.');
 	if (!v.publication) throw new Error('Les textes de publication ne sont pas encore prêts.');
+	if (!controleOk(c, v)) throw new Error('Cette vidéo n’est pas encore passée par le contrôleur (ou elle a changé depuis). Clap la publiera dès qu’elle sera validée.');
 	const f = path.join(dossier(c), v.video.fichier); if (!fs.existsSync(f)) throw new Error('Le fichier de la vidéo est introuvable.');
 	const P = v.publication, prevue = maintenant ? null : heurePrevue(e, v);
 	const futur = prevue && new Date(prevue).getTime() > Date.now() + 2 * 60000;
@@ -241,7 +344,7 @@ async function suivrePublications() {
 		const e = lire(cpt.id), pa = e.publication_auto || {};
 		for (const v of Object.values(e.videos || {})) {
 			const p = v.publication_auto;
-			if (pa.actif && !p && !v.publiee && (v.etape || 1) >= 5 && v.publication && v.video?.fichier && !/brouillon/.test(v.video.fichier)) {
+			if (pa.actif && !p && !v.publiee && (v.etape || 1) >= 5 && v.publication && controleOk(cpt.id, v)) {
 				try { await publierVideo(cpt.id, v.id); } catch {}
 				continue;
 			}
@@ -282,6 +385,8 @@ const routes = {
 		const fc = path.join(D, 'cle-elevenlabs.txt');
 		e.cle = {enregistree: !!process.env.ELEVENLABS_API_KEY || fs.existsSync(fc), source: fs.existsSync(fc) ? 'page' : process.env.ELEVENLABS_API_KEY ? 'variable' : null};
 		e.chef = {actif: chef.actif, connecte: chef.connecte, travail: chef.travail, derniere: chef.derniere, depuis: chef.depuis};
+		// une vidéo validée puis modifiée doit être recontrôlée : la page l'affiche « en attente du contrôle »
+		for (const v of Object.values(e.videos || {})) if (v.controle) v.controle.valide = controleOk(c, v);
 		e.cle_uploadpost = {enregistree: !!cleUP()};
 		e.cle_pixabay = {enregistree: !!process.env.PIXABAY_API_KEY || fs.existsSync(path.join(D, 'cle-pixabay.txt'))};
 		e.telephone = etatTel();
@@ -382,6 +487,15 @@ const routes = {
 		const {compte, video, maintenant} = await corpsJson(req); const c = compteDe(compte);
 		try { const r = await publierVideo(c, video, {maintenant: !!maintenant, manuel: true}); envoyer(res, 200, JSON.stringify(r)); }
 		catch (e) { envoyer(res, 400, JSON.stringify({erreur: String(e.message || e)})); }
+	},
+	// « Recontrôler » (on repart de zéro) ou « Je la garde quand même » (l'utilisateur accepte la vidéo telle qu'elle est).
+	async 'POST /api/controle'(req, res) {
+		const {compte, video, action} = await corpsJson(req); const c = compteDe(compte);
+		const r = modifier(c, (e) => { const v = e.videos?.[video]; if (!v) return false;
+			if (action === 'accepter') { const s = signature(c, v); if (!s) return false; v.controle = {...(v.controle || {}), statut: 'acceptee', sig_video: s.video, sig_textes: s.textes, acceptee: new Date().toISOString()}; }
+			else v.controle = {statut: 'a_refaire', tours: 0, echecs: 0};
+			return true; });
+		envoyer(res, r ? 200 : 400, '{}');
 	},
 	async 'POST /api/preference'(req, res) {
 		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee'].includes(cle)) return envoyer(res, 400, '{}');

@@ -70,6 +70,22 @@ export const VraiFaux: React.FC<{affirmation: string; reponse: boolean; reflexio
 		</AbsoluteFill>
 	);
 };
+/** l'ouverture obligatoire des quiz et des « Vrai ou faux » : le défi, avec le vrai nombre de questions, dès l'image 0.
+ *  La voix dit la même chose dans sa première phrase (« Tu fais 5 sur 5 ? »). Jamais de pourcentage inventé. */
+export const IntroQuiz: React.FC<{total: number; defi?: string; theme?: string; reflexion?: number; palette?: string}> = ({total, defi, theme, reflexion = 3, palette = 'violet'}) => {
+	const t = useT(), k = ressort(t, -0.05, 200, 12), k2 = ressort(t, 0.35), pulse = 1 + 0.04 * Math.sin(t * 6);
+	return (
+		<AbsoluteFill>
+			<Fond palette={palette} />
+			<AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', fontFamily: INTER, textAlign: 'center'}}>
+				{theme && <Etiquette texte={theme} style={{transform: `scale(${k2})`, marginBottom: 40}} />}
+				<div style={{fontWeight: 900, fontSize: 92, color: '#fff', lineHeight: 1.05, width: 940, opacity: Math.min(1, k * 1.6)}}>{defi || 'Tu fais'}</div>
+				<div style={{fontWeight: 900, fontSize: 300, lineHeight: 1, color: '#ffd23f', marginTop: 10, transform: `scale(${Math.max(0.2, k) * pulse}) rotate(${(1 - k) * -10}deg)`, textShadow: '0 16px 0 rgba(0,0,0,.35)'}}>{total}/{total}<span style={{color: '#fff'}}> ?</span></div>
+				<div style={{marginTop: 34, fontWeight: 700, fontSize: 48, color: 'rgba(255,255,255,.9)', opacity: k2, transform: `translateY(${(1 - k2) * 30}px)`}}>{total} questions · {reflexion} secondes pour répondre</div>
+			</AbsoluteFill>
+		</AbsoluteFill>
+	);
+};
 /** l'écran de fin des quiz : faire commenter */
 export const FinQuiz: React.FC<{texte?: string; sous?: string; palette?: string}> = ({texte = 'Combien tu en as eu ?', sous = 'Dis-le en commentaire 👇', palette = 'violet'}) => {
 	const t = useT(), k = ressort(t, 0), k2 = ressort(t, 0.5);

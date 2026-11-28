@@ -64,6 +64,7 @@ function carte(c, v) {
 		.filter(([k]) => p[k]).map(([k, n]) => `<div class="texte"><label>${n}<button onclick='copier(this, ${h(JSON.stringify(p[k]))})'>Copier</button></label>${h(p[k])}</div>`).join('');
 	const e = envoi[v.id];
 	return `<div class="carte"><h3>${h(v.titre || v.id)}</h3>${quand(c, v) ? `<div class="quand">📅 À publier ${h(quand(c, v))}</div>` : ''}
+		${v.publiee || v.controle?.valide ? '' : '<div class="quand" style="color:#ff9b9b">🔍 Pas encore validée par le contrôleur : attends avant de la publier.</div>'}
 		<video controls playsinline preload="metadata" poster="${v.video.couverture ? fichier(c.id, v.video.couverture) : ''}" src="${fichier(c.id, v.video.fichier)}"></video>
 		<a class="btn" href="${fichier(c.id, v.video.fichier)}" download>Enregistrer la vidéo</a>
 		${iphone ? '<div class="astuce">Sur iPhone : touche « Enregistrer la vidéo », puis le bouton Partager › « Enregistrer la vidéo » pour la mettre dans tes Photos.</div>' : ''}

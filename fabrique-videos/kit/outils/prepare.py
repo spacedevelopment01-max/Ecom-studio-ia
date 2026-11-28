@@ -28,6 +28,7 @@ def pauses(d, m):
     (le temps de répondre à un quiz, un suspense…) et décale les mots qui suivent. Les pauses se placent dans l'ordre du texte."""
     import re, wave
     pp = d / 'pauses.json'
+    (d / 'pauses_inserees.json').unlink(missing_ok=True)
     if not pp.exists(): return
     norm = lambda w: re.sub(r"[^\w']", '', w.lower())
     W = [norm(x['w']) for x in m['mots']]
@@ -51,6 +52,7 @@ def pauses(d, m):
         x['s'] = round(x['s'] + dec, 3); x['e'] = round(x['e'] + dec, 3)
     m['duree'] = round(m['duree'] + sum(du for _, du in ins), 3)
     for t, du in ins: print(f'Pause de {du:g} s ajoutée à {t:.2f} s')
+    (d / 'pauses_inserees.json').write_text(json.dumps([{'t': t, 'duree': du} for t, du in sorted(ins)]), encoding='utf-8')
 
 def main():
     d = pathlib.Path(sys.argv[1]); args = sys.argv[2:]
