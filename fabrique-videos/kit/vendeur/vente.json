@@ -1,0 +1,10 @@
+{
+ "organization_id": "A_REMPLIR : l'identifiant de ton organisation Polar",
+ "benefit_createur": "A_REMPLIR : l'identifiant de l'avantage « clés de licence » du produit Clap Créateur",
+ "benefit_pilote": "A_REMPLIR : l'identifiant de l'avantage « clés de licence » du produit Clap Pilote",
+ "url_achat": "A_REMPLIR : la page où l'on achète Clap",
+ "url_pilote": "A_REMPLIR : la page où l'on passe de Créateur à Pilote",
+ "url_espace": "https://polar.sh/A_REMPLIR/portal",
+ "maj": "A_REMPLIR : l'adresse de maj.json en ligne",
+ "adresse_fichiers": "A_REMPLIR : l'adresse du dossier en ligne qui contient les paquets"
+}

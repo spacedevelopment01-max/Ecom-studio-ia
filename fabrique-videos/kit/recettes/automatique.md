@@ -1,0 +1,52 @@
+# La partie automatique (Clap Pilote)
+
+Ce fichier n'existe que dans Clap Pilote. Il complète `CLAUDE.md`.
+
+## Le pilote automatique
+
+Sur un compte où l'utilisateur l'a activé (`pilote` = {actif, plafond_mois, heure, accord}), `outils/attendre.py` crée chaque
+jour, à l'heure choisie, une demande `pilote_jour` {jour}. Son accord écrit est dans `pilote.accord` : il vaut pour toutes les
+voix du plan **tant que le plafond du mois n'est pas atteint**.
+- Fais chaque vidéo du jour du plan (`plan` où `jour` = ce jour et pas `faite`), l'une après l'autre, **avec le même soin
+  qu'à la main** : faits vérifiés, la version d'histoire que tu aurais conseillée, texte relu par `outils/ecriture.py`, voix avec
+  `python3 outils/voix.py <dossier> --oui --pilote` (l'outil refuse tout seul si le plafond est dépassé), préparation, dessin,
+  brouillon, **planche vérifiée image par image**, rendu final, textes de publication. Remplis l'état comme pour les clics
+  (`histoires`, `histoire_choisie`, `texte`, `voix`, `video`, `publication`, `publier`), avec `pilote` = true dans la vidéo, et
+  `plan[i].faite` = id. Étape 5.
+- **Rattrapage** (`pilote_jour` avec `"rattrapage": true`) : ce jour-là, l'ordinateur était éteint ou Clap fermé à l'heure
+  du pilote. Fais ses vidéos de la même façon, mais leur heure prévue est passée : donne à chacune (`publier` = {jour, heure})
+  la prochaine heure libre parmi les `horaires`, au plus une vidéo de rattrapage en plus par jour, jamais deux vidéos à moins
+  de 2 h d'écart, quitte à les étaler sur les jours suivants.
+- **La suite du plan** (`plan_suite` {de, a, par_jour}) : Clap la demande tout seul quand il reste moins de 4 jours de plan.
+  Ajoute au `plan` les jours `de` à `a` (par_jour vidéos par jour, aux heures de `horaires`), comme pour `plan_30_jours`, sans
+  toucher aux jours existants ni à `plan_debut` : aucun sujet déjà traité ou déjà prévu, sujets pris dans le territoire du
+  compte, et tiens compte de ce qui a marché (`analyse` des vidéos, goûts du compte). Réponse : « Ton plan continue jusqu'au… ».
+- **Les statistiques** (`bilan_stats` {videos}) : Clap lit tout seul les vues de chaque vidéo publiée par Post for Me
+  (`videos.<id>.stats.par_reseau` = {vues, likes, commentaires, partages, abonnes_gagnes, pourcentage_regarde,
+  duree_moyenne_s, vue_en_entier}, selon ce que chaque réseau donne) et te demande un bilan une fois par jour. Pour chaque
+  vidéo : range dans `resultats` ce qui s'y trouve (`vues` = le total), écris `analyse` comme pour la demande `resultats`
+  (compare avec les vidéos précédentes : catégorie, style, accroche, durée, heure), et mets `analyse_auto` = la date du jour.
+  À partir de 3 vidéos analysées, ajoute aux goûts du compte ce qui marche le mieux. Ne devine jamais un chiffre qui manque.
+- **Les heures** (à chaque `bilan_stats`, après l'analyse) : `python3 outils/horaires.py --compte <compte> verifier` (14 jours
+  après un changement, l'outil compare les vues et revient tout seul aux anciennes heures si c'est pire), puis
+  `python3 outils/horaires.py --compte <compte> etat`. Si un changement est permis et que les chiffres montrent une vraie
+  différence entre les heures (pas une seule vidéo qui a mieux marché), change-les :
+  `python3 outils/horaires.py --compte <compte> changer "14h30,19h30" --raison "Tes vidéos de 19 h font 40 % de vues en plus que
+  celles de 12 h 30."` (une phrase simple, avec le chiffre). L'outil fait respecter les garde-fous (12 vidéos analysées sur
+  14 jours, un changement toutes les 2 semaines, 2 h au plus, entre 7 h et 23 h, 3 h d'écart, heures choisies à la main
+  intouchables sans permission) et recale le plan à venir : n'écris jamais `horaires` toi-même dans ce cas. Si toutes les
+  vidéos sortent à la même heure, tu peux essayer une heure voisine pour comparer. Dis le changement dans la réponse.
+- Si l'outil de voix refuse (plafond) ou si une vidéo ne te satisfait pas après correction : arrête-toi, laisse la vidéo à
+  son étape, et écris l'explication avec `etat.py erreur`. Ne dépasse jamais le plafond, même de quelques centimes.
+- Sans pilote actif, `--pilote` n'est jamais utilisé : chaque voix attend « Je garde ce texte ».
+
+## La publication automatique (Post for Me)
+
+Si l'utilisateur l'a activée (page « Publication auto » : sa clé Post for Me, les comptes cochés, son accord écrit), c'est
+**Clap lui-même** (le serveur) qui envoie chaque vidéo finie **et validée par le contrôleur** à l'heure prévue, par Post for Me
+(un service qui ne fait que publier), avec `publication` : le `titre` devient le titre YouTube et TikTok, la `description` le
+texte YouTube et LinkedIn, le texte `tiktok` celui de TikTok, Instagram, Facebook, Threads, X et Bluesky. Le `commentaire`
+reste à épingler à la main (il est prêt à copier). Toi, tu n'envoies rien. Soigne donc ces textes dès `garder_video` (titre de
+100 caractères au plus, texte TikTok de 2 200 au plus avec ses hashtags, 270 utiles pour X) et donne une heure (`publier`) à
+chaque vidéo.
+

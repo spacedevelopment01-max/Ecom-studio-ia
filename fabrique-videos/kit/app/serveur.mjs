@@ -9,6 +9,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {execFileSync, spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {creerLicence} from './licence.mjs';
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RACINE = path.resolve(ICI, '..');
 const D = path.join(RACINE, 'donnees');
@@ -281,7 +282,8 @@ async function boucleChef() {
 	let pilote = 0;
 	for (;;) {
 		try {
-			if (Date.now() - pilote > 60000) { pilote = Date.now(); try { execFileSync(PY, [path.join(RACINE, 'outils', 'attendre.py'), '0'], {cwd: RACINE, stdio: 'ignore', timeout: 30000}); } catch {} }
+			if (Date.now() - pilote > 60000) { pilote = Date.now(); try { execFileSync(PY, [path.join(RACINE, 'outils', 'attendre.py'), '0', ...(AUTO ? ['--pilote'] : [])], {cwd: RACINE, stdio: 'ignore', timeout: 30000}); } catch {} }
+			if (!licenceOk()) { await pause(5000); continue; }
 			if (!chef.connecte) { chef.connecte = await connecte(); if (!chef.connecte) { await pause(10000); continue; } }
 			const d = enAttente()[0];
 			if (d) { await traiter(d); continue; }
@@ -291,172 +293,6 @@ async function boucleChef() {
 	}
 }
 
-// ——— la publication automatique, par Post for Me (un service qui ne fait que publier, avec ses propres autorisations
-// déjà accordées par TikTok, YouTube et Meta : 10 $ par mois, comptes illimités, 1 000 publications par mois) ———
-const PFM = (process.env.POSTFORME_API || 'https://api.postforme.dev').replace(/\/$/, '');
-const RESEAUX_OK = new Set(['tiktok', 'tiktok_business', 'youtube', 'instagram', 'facebook', 'threads', 'x', 'bluesky', 'linkedin']);
-const RESEAUX_RELIER = ['tiktok', 'youtube', 'instagram', 'facebook', 'threads'];   // reliables d'un clic depuis Clap
-const NOM_RESEAU = {tiktok: 'TikTok', tiktok_business: 'TikTok', youtube: 'YouTube', instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads', x: 'X', bluesky: 'Bluesky', linkedin: 'LinkedIn'};
-const FICHIER_CLE_PFM = path.join(D, 'cle-postforme.txt');
-const clePFM = () => process.env.POSTFORME_API_KEY || (fs.existsSync(FICHIER_CLE_PFM) ? fs.readFileSync(FICHIER_CLE_PFM, 'utf8').trim() : '');
-async function pfm(chemin, {method = 'GET', corps, cle = clePFM(), delai = 30000} = {}) {
-	const r = await fetch(PFM + chemin, {method, headers: {Authorization: 'Bearer ' + cle, ...(corps ? {'Content-Type': 'application/json'} : {})}, body: corps ? JSON.stringify(corps) : undefined, signal: AbortSignal.timeout(delai)});
-	return {r, j: await r.json().catch(() => ({}))};
-}
-/** les réponses de Post for Me, dites simplement (ses propres messages sont en anglais) */
-function messagePFM(r, j) {
-	if (r.status === 401) return 'Post for Me refuse ta clé : colle-la de nouveau (page « Publication auto »).';
-	if (r.status === 402) return 'Ton abonnement Post for Me n’est pas actif : regarde sur postforme.dev.';
-	if (r.status === 403) return 'Post for Me refuse cette action pour ton compte : regarde sur postforme.dev.';
-	if (r.status === 404) return 'Post for Me ne trouve plus un de tes comptes : ouvre la page « Publication auto » et coche de nouveau tes réseaux.';
-	if (r.status === 429) return 'Trop de demandes envoyées d’un coup à Post for Me : réessaie dans quelques minutes.';
-	const m = j?.message || j?.error?.message || (typeof j?.error === 'string' ? j.error : '');
-	return m ? `Post for Me a refusé (son message, en anglais : « ${String(Array.isArray(m) ? m.join(' ; ') : m).slice(0, 200)} »).` : `Post for Me a répondu ${r.status} : réessaie dans un moment.`;
-}
-const texteErreur = (x) => !x ? '' : typeof x === 'string' ? x : String(x.message || x.error || JSON.stringify(x)).slice(0, 200);
-const FUSEAU = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris'; } catch { return 'Europe/Paris'; } })();
-/** l'heure prévue de la vidéo, en date locale « AAAA-MM-JJTHH:MM:00 », ou null */
-function heurePrevue(e, v) {
-	const p = v.publier; if (!p) return null;
-	const m = String(p.heure || '').match(/(\d{1,2})\s*[h:]\s*(\d{0,2})/); if (!m) return null;
-	let d; if (p.jour && e.plan_debut) { d = new Date(e.plan_debut + 'T12:00:00'); d.setDate(d.getDate() + Number(p.jour) - 1); } else d = new Date();
-	const j = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-	return `${j}T${m[1].padStart(2, '0')}:${(m[2] || '00').padStart(2, '0')}:00`;
-}
-async function publierVideo(c, id, {maintenant = false, manuel = false} = {}) {
-	const cle = clePFM(); if (!cle) throw new Error('Colle d’abord ta clé Post for Me (page « Publication auto »).');
-	const e = lire(c), v = e.videos?.[id], pa = e.publication_auto || {};
-	if (!v) throw new Error('Vidéo introuvable.');
-	const comptesP = pa.service === 'postforme' ? (pa.comptes || []).filter((a) => RESEAUX_OK.has(a.platform)) : [];
-	if (!comptesP.length) throw new Error('Choisis d’abord tes réseaux (page « Publication auto »).');
-	if (!v.video?.fichier || /brouillon/.test(v.video.fichier)) throw new Error('La vidéo n’est pas encore finie.');
-	if (!v.publication) throw new Error('Les textes de publication ne sont pas encore prêts.');
-	if (!controleOk(c, v)) throw new Error('Cette vidéo n’est pas encore passée par le contrôleur (ou elle a changé depuis). Clap la publiera dès qu’elle sera validée.');
-	const f = path.join(dossier(c), v.video.fichier); if (!fs.existsSync(f)) throw new Error('Le fichier de la vidéo est introuvable.');
-	const P = v.publication, prevue = maintenant ? null : heurePrevue(e, v);
-	const futur = !!(prevue && new Date(prevue).getTime() > Date.now() + 2 * 60000);
-	const essai = (v.publication_auto?.essais || 0) + 1, quand = new Date().toISOString(), ref = `clap/${c}/${id}/${essai}`;
-	let etat;
-	try {
-		// Si un envoi précédent a été coupé en route, Post for Me a peut-être déjà la publication : on ne la double pas.
-		let {r, j} = await pfm('/v1/social-posts?external_id=' + encodeURIComponent(ref));
-		let post = r.ok ? (j.data || [])[0] : null;
-		if (!post) {
-			// 1. le fichier part chez Post for Me
-			({r, j} = await pfm('/v1/media/create-upload-url', {method: 'POST'}));
-			if (!r.ok || !j.upload_url || !j.media_url) throw new Error(messagePFM(r, j));
-			const put = await fetch(j.upload_url, {method: 'PUT', headers: {'Content-Type': 'video/mp4'}, body: fs.readFileSync(f), signal: AbortSignal.timeout(20 * 60000)});
-			if (!put.ok) throw new Error('L’envoi de la vidéo vers Post for Me a échoué : vérifie ta connexion à Internet, puis réessaie.');
-			// 2. un texte et des réglages par réseau
-			const legende = String(P.tiktok || P.description || P.titre || v.titre || '');
-			const titre = String(P.titre || v.titre || '').slice(0, 100);
-			const duree = Number(json(path.join(dossier(c), 'videos', id, 'verification.json'), {}).duree) || 0;
-			const tiktok = {caption: legende.slice(0, 2200), title: titre, privacy_status: 'public', allow_comment: true, allow_duet: true, allow_stitch: true, is_ai_generated: true};
-			const corps = {caption: legende, social_accounts: comptesP.map((a) => a.id), media: [{url: j.media_url}], external_id: ref,
-				scheduled_at: futur ? new Date(prevue).toISOString() : null,
-				platform_configurations: {
-					tiktok, tiktok_business: tiktok,
-					youtube: {title: titre, description: String(P.description || legende).slice(0, 5000), privacy_status: 'public', made_for_kids: false, localizations: null},
-					instagram: {caption: legende.slice(0, 2200), placement: 'reels', share_to_feed: true},
-					facebook: {caption: legende, placement: duree >= 3 && duree <= 90 ? 'reels' : 'timeline'},
-					threads: {caption: legende.slice(0, 500)}, x: {caption: legende.slice(0, 270)}, bluesky: {caption: legende.slice(0, 300)},
-					linkedin: {caption: String(P.description || legende).slice(0, 3000)}}};
-			({r, j} = await pfm('/v1/social-posts', {method: 'POST', corps, delai: 5 * 60000}));
-			if (!r.ok) throw new Error(messagePFM(r, j));
-			post = j;
-		}
-		etat = {statut: futur ? 'programmee' : 'envoyee', post_id: post.id || null, prevue: futur ? prevue : null, ref,
-			reseaux: comptesP.map((a) => a.platform), comptes: comptesP, resultats: [], quand, essais: essai, manuel, message: ''};
-	} catch (err) {
-		etat = {statut: 'erreur', message: String(err.name === 'TimeoutError' ? 'Post for Me met trop longtemps à répondre : réessaie dans un moment.' : err.message || err), quand, essais: essai, manuel};
-	}
-	modifier(c, (x) => { const vv = x.videos?.[id]; if (vv) vv.publication_auto = etat; });
-	journal('publication', c, id, etat.statut, etat.message || etat.post_id || '');
-	if (etat.statut === 'erreur') throw new Error(etat.message);
-	return etat;
-}
-/** toutes les 30 s : les vidéos validées à envoyer, et l'état de celles déjà confiées à Post for Me */
-async function suivrePublications() {
-	if (!clePFM()) return;
-	for (const cpt of liste().comptes) {
-		const e = lire(cpt.id), pa = e.publication_auto || {};
-		for (const v of Object.values(e.videos || {})) {
-			const p = v.publication_auto;
-			if (pa.actif && pa.service === 'postforme' && !p && !v.publiee && (v.etape || 1) >= 5 && v.publication && controleOk(cpt.id, v)) {
-				try { await publierVideo(cpt.id, v.id); } catch {}
-				continue;
-			}
-			if (!p || !p.post_id || !p.ref || !(p.statut === 'envoyee' || p.statut === 'programmee')) continue;
-			if (p.statut === 'programmee' && p.prevue && new Date(p.prevue).getTime() > Date.now()) continue;
-			try {
-				const a = await pfm('/v1/social-posts/' + encodeURIComponent(p.post_id), {delai: 15000});
-				if (!a.r.ok || a.j.status !== 'processed') continue;
-				const b = await pfm('/v1/social-post-results?post_id=' + encodeURIComponent(p.post_id) + '&limit=50', {delai: 15000});
-				if (!b.r.ok) continue;
-				const parCompte = Object.fromEntries((p.comptes || []).map((x) => [x.id, x.platform]));
-				const res = (b.j.data || []).map((x) => ({reseau: parCompte[x.social_account_id] || 'réseau', ok: !!x.success, message: x.success ? '' : texteErreur(x.error), lien: x.platform_data?.url || null}));
-				if (!res.length) continue;
-				modifier(cpt.id, (x) => { const vv = x.videos?.[v.id]; if (!vv) return;
-					const ok = res.some((y) => y.ok);
-					vv.publication_auto = {...vv.publication_auto, statut: ok ? 'publiee' : 'erreur', resultats: res, message: ok ? '' : (res.find((y) => !y.ok)?.message || 'La publication a échoué.')};
-					if (ok) vv.publiee = vv.publiee || new Date().toISOString(); });
-			} catch {}
-		}
-	}
-}
-// ——— les statistiques, lues toutes seules chez Post for Me (réseaux reliés avec l'accès aux statistiques) ———
-const nb = (...L) => { for (const x of L) if (typeof x === 'number' && isFinite(x)) return x; return null; };
-function chiffres(m) {
-	if (!m || typeof m !== 'object') return null;
-	const pm = m.public_metrics || {}, om = m.organic_metrics || {};
-	const r = {vues: nb(m.view_count, m.video_views, m.views, m.media_views, om.impression_count, pm.impression_count),
-		likes: nb(m.like_count, m.likes, m.reactions_total, pm.like_count), commentaires: nb(m.comment_count, m.comments, pm.reply_count),
-		partages: nb(m.share_count, m.shares, pm.retweet_count), abonnes_gagnes: nb(m.subscribersGained, m.new_followers, m.follows),
-		pourcentage_regarde: nb(m.averageViewPercentage), vue_en_entier: nb(m.full_video_watched_rate),
-		duree_moyenne_s: nb(m.averageViewDuration, m.average_time_watched, typeof m.ig_reels_avg_watch_time === 'number' ? m.ig_reels_avg_watch_time / 1000 : null, typeof m.video_avg_time_watched === 'number' ? m.video_avg_time_watched / 1000 : null)};
-	for (const k of Object.keys(r)) if (r[k] === null) delete r[k];
-	return Object.keys(r).length ? r : null;
-}
-const H = 3600e3;
-async function suivreStats() {
-	if (!clePFM()) return;
-	for (const cpt of liste().comptes) {
-		const e = lire(cpt.id);
-		for (const v of Object.values(e.videos || {})) {
-			const p = v.publication_auto;
-			if (!p || p.statut !== 'publiee' || !p.post_id || !(p.comptes || []).length || !v.publiee) continue;
-			const age = Date.now() - new Date(v.publiee).getTime();
-			if (age > 21 * 24 * H || (v.stats?.maj && Date.now() - new Date(v.stats.maj).getTime() < 6 * H)) continue;
-			const par = {}, erreurs = {};
-			for (const a of p.comptes) {
-				if (!(p.resultats || []).some((x) => x.ok && x.reseau === a.platform)) continue;
-				try {
-					const {r, j} = await pfm(`/v1/social-account-feeds/${encodeURIComponent(a.id)}?social_post_id=${encodeURIComponent(p.post_id)}&expand=metrics&limit=5`, {delai: 30000});
-					if (!r.ok) { erreurs[a.platform] = r.status; continue; }
-					const it = (j.data || []).find((x) => x.social_post_id === p.post_id) || (j.data || [])[0];
-					const c = chiffres(it?.metrics); if (c) par[a.platform] = c;
-				} catch {}
-			}
-			const total = Object.values(par).reduce((t, c) => t + (c.vues || 0), 0);
-			modifier(cpt.id, (x) => { const vv = x.videos?.[v.id]; if (!vv) return;
-				vv.stats = {...(vv.stats || {}), maj: new Date().toISOString(), ...(Object.keys(par).length ? {par_reseau: {...(vv.stats?.par_reseau || {}), ...par}, vues_total: total} : {}), erreurs};
-				if (Object.keys(erreurs).length) x.stats_auto = {manque: [...new Set([...(x.stats_auto?.manque || []), ...Object.keys(erreurs)])], date: new Date().toISOString()};
-				else if (Object.keys(par).length && x.stats_auto) x.stats_auto.manque = (x.stats_auto.manque || []).filter((k) => !par[k]); });
-		}
-		// Une fois par jour : Claude lit les chiffres des vidéos publiées depuis plus de 48 h et en tire des leçons.
-		modifier(cpt.id, (x) => {
-			const aLire = Object.values(x.videos || {}).filter((vv) => vv.stats?.par_reseau && !vv.analyse_auto && vv.publiee && Date.now() - new Date(vv.publiee).getTime() > 48 * H).map((vv) => vv.id);
-			const dernier = (x.demandes || []).filter((d) => d.type === 'bilan_stats').map((d) => d.quand).sort().pop();
-			if (!aLire.length || (x.demandes || []).some((d) => d.type === 'bilan_stats' && (d.statut === 'en_attente' || d.statut === 'en_cours')) || (dernier && Date.now() - new Date(dernier).getTime() < 20 * H)) return;
-			x.demandes.push({type: 'bilan_stats', videos: aLire.slice(0, 12), id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: cpt.id, source: 'automatique'});
-		});
-	}
-}
-let statsEnCours = false;
-const lancerStats = () => { if (statsEnCours) return; statsEnCours = true; suivreStats().catch((e) => journal('statistiques :', String(e))).finally(() => (statsEnCours = false)); };
-setTimeout(lancerStats, 90e3); setInterval(lancerStats, H);
-let suiviEnCours = false;
-setInterval(() => { if (suiviEnCours) return; suiviEnCours = true; suivrePublications().catch((e) => journal('publications :', String(e))).finally(() => (suiviEnCours = false)); }, 30000);
 
 // ——— la page de l'ordinateur ———
 const routes = {
@@ -478,7 +314,8 @@ const routes = {
 		e.chef = {actif: chef.actif, connecte: chef.connecte, travail: chef.travail, derniere: chef.derniere, depuis: chef.depuis};
 		// une vidéo validée puis modifiée doit être recontrôlée : la page l'affiche « en attente du contrôle »
 		for (const v of Object.values(e.videos || {})) if (v.controle) v.controle.valide = controleOk(c, v);
-		e.cle_postforme = {enregistree: !!clePFM()};
+		e.cle_postforme = {enregistree: !!AUTO?.clePFM()};
+		e.licence = LIC.etat(); e.offre = e.licence.etat === 'ok' ? e.licence.offre : null; e.auto = !!AUTO; e.maj = etatMaj();
 		e.cle_pixabay = {enregistree: !!process.env.PIXABAY_API_KEY || fs.existsSync(path.join(D, 'cle-pixabay.txt'))};
 		e.telephone = etatTel();
 		try { e.version = fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch {}
@@ -499,28 +336,6 @@ const routes = {
 		if (action === 'choisir') { const l = liste(); if (!l.comptes.some((x) => x.id === id)) return envoyer(res, 404, '{}'); l.actif = id; ecrireJson(path.join(D, 'comptes.json'), l); return envoyer(res, 200, JSON.stringify({id})); }
 		envoyer(res, 400, '{}');
 	},
-	// Le pilote automatique : ce clic est l'accord écrit de l'utilisateur pour dépenser jusqu'au plafond, chaque mois, sur ce compte.
-	async 'POST /api/pilote'(req, res) {
-		const {compte, actif, plafond_mois, heure} = await corpsJson(req); const c = compteDe(compte);
-		const p = modifier(c, (e) => {
-			const plafond = Math.max(0, Math.min(500, Number(String(plafond_mois).replace(',', '.')) || 0));
-			const avant = !!e.pilote?.actif;
-			e.pilote = {...(e.pilote || {}), actif: !!actif && plafond > 0, plafond_mois: plafond, heure: String(heure || e.pilote?.heure || '7h00').slice(0, 5)};
-			if (e.pilote.actif && !avant) e.pilote.depuis = new Date().toISOString();   // le rattrapage ne remonte jamais avant ce jour
-			if (e.pilote.actif) e.pilote.accord = {date: new Date().toISOString(), texte: `J'autorise Claude à fabriquer seul les vidéos de mon plan et à dépenser jusqu'à ${plafond.toFixed(2).replace('.', ',')} € de voix par mois sur ce compte, sans me redemander.`};
-			return e.pilote; });
-		envoyer(res, 200, JSON.stringify(p));
-	},
-	// Les heures ajustées par Claude : la case « Laisser Claude ajuster mes heures » et « Revenir aux anciennes heures ».
-	async 'POST /api/horaires/auto'(req, res) {
-		const {compte, actif} = await corpsJson(req);
-		modifier(compteDe(compte), (e) => { e.horaires_auto = {...(e.horaires_auto || {}), actif: !!actif}; }); envoyer(res, 200, '{}');
-	},
-	async 'POST /api/horaires/revenir'(req, res) {
-		const {compte} = await corpsJson(req);
-		try { execFileSync(PY, [path.join(RACINE, 'outils', 'horaires.py'), '--compte', compteDe(compte), 'revenir', '--client'], {cwd: RACINE, encoding: 'utf8', env: ENV_CLAUDE}); envoyer(res, 200, '{}'); }
-		catch (e) { envoyer(res, 400, JSON.stringify({erreur: String(e.stderr || e.message).trim().split('\n').pop()})); }
-	},
 	async 'POST /api/objectif'(req, res) {
 		const {compte, cible, abonnes} = await corpsJson(req); const c = compteDe(compte);
 		const o = modifier(c, (e) => {
@@ -538,12 +353,7 @@ const routes = {
 	// jamais renvoyée à la page.
 	async 'POST /api/cle'(req, res) {
 		const {cle, service} = await corpsJson(req); const c = String(cle || '').trim();
-		if (service === 'postforme') {
-			if (!/^[A-Za-z0-9._-]{16,400}$/.test(c)) return envoyer(res, 400, JSON.stringify({erreur: 'Ça ne ressemble pas à une clé Post for Me : copie-la en entier.'}));
-			let ok = null; try { const {r} = await pfm('/v1/social-accounts?limit=1', {cle: c, delai: 10000}); ok = r.ok; if (r.status === 401 || r.status === 403) ok = false; } catch {}
-			if (ok === false) return envoyer(res, 400, JSON.stringify({erreur: 'Post for Me refuse cette clé : vérifie que tu l’as copiée en entier.'}));
-			fs.writeFileSync(FICHIER_CLE_PFM, c, {mode: 0o600}); return envoyer(res, 200, JSON.stringify({ok: true, verifiee: ok}));
-		}
+		if (service === 'postforme') return AUTO ? AUTO.enregistrerCle(c, res) : envoyer(res, 403, JSON.stringify({erreur: 'La publication automatique fait partie de Clap Pilote.'}));
 		if (service === 'pixabay') {
 			if (!/^[A-Za-z0-9-]{20,80}$/.test(c)) return envoyer(res, 400, JSON.stringify({erreur: 'Ça ne ressemble pas à une clé Pixabay : copie-la en entier.'}));
 			let ok = null; try { const r = await fetch('https://pixabay.com/api/?key=' + encodeURIComponent(c) + '&q=test&per_page=3', {headers: {'User-Agent': 'curl/8.5.0'}, signal: AbortSignal.timeout(8000)}); ok = r.ok; } catch {}
@@ -569,39 +379,6 @@ const routes = {
 			if (Array.isArray(styles)) e.styles = styles.filter((c) => okS.includes(c)).slice(0, 12);
 		}); envoyer(res, 200, '{}');
 	},
-	// Les comptes de réseaux que l'utilisateur a reliés chez Post for Me.
-	async 'GET /api/postforme/comptes'(req, res) {
-		if (!clePFM()) return envoyer(res, 400, JSON.stringify({erreur: 'Pas de clé Post for Me.'}));
-		try { const {r, j} = await pfm('/v1/social-accounts?limit=100', {delai: 15000});
-			if (!r.ok) return envoyer(res, 400, JSON.stringify({erreur: messagePFM(r, j)}));
-			const comptes = (j.data || []).map((a) => ({id: String(a.id || ''), platform: String(a.platform || ''), nom: String(a.username || a.platform || ''), actif: a.status !== 'disconnected', pris: RESEAUX_OK.has(a.platform)})).filter((a) => a.id);
-			envoyer(res, 200, JSON.stringify({comptes, relier: RESEAUX_RELIER}));
-		} catch { envoyer(res, 400, JSON.stringify({erreur: 'Post for Me ne répond pas : vérifie ta connexion à Internet.'})); }
-	},
-	// « Relier mon TikTok » : Post for Me donne une adresse où l'utilisateur autorise la publication sur son compte.
-	async 'POST /api/postforme/relier'(req, res) {
-		const {platform} = await corpsJson(req);
-		if (!RESEAUX_RELIER.includes(platform)) return envoyer(res, 400, JSON.stringify({erreur: 'Ce réseau se relie depuis le site de Post for Me.'}));
-		try { const {r, j} = await pfm('/v1/social-accounts/auth-url', {method: 'POST', corps: {platform, permissions: ['posts', 'feeds'], ...(platform === 'instagram' ? {platform_data: {instagram: {connection_type: 'instagram'}}} : {})}, delai: 15000});
-			envoyer(res, r.ok && j.url ? 200 : 400, JSON.stringify(r.ok && j.url ? {url: j.url} : {erreur: messagePFM(r, j)}));
-		} catch { envoyer(res, 400, JSON.stringify({erreur: 'Post for Me ne répond pas : vérifie ta connexion à Internet.'})); }
-	},
-	// Ce clic est l'accord écrit de l'utilisateur pour que Clap publie seul ses vidéos finies, à l'heure prévue.
-	async 'POST /api/publication-auto'(req, res) {
-		const {compte, actif, comptes} = await corpsJson(req); const c = compteDe(compte);
-		const r = modifier(c, (e) => {
-			const L = (Array.isArray(comptes) ? comptes : []).filter((a) => a && RESEAUX_OK.has(a.platform) && /^[A-Za-z0-9_-]{4,64}$/.test(String(a.id))).map((a) => ({id: String(a.id), platform: a.platform, nom: String(a.nom || '').slice(0, 80)})).slice(0, 20);
-			const pa = {...(e.publication_auto || {}), actif: !!actif && L.length > 0, comptes: L, service: 'postforme'}; delete pa.profil; delete pa.reseaux;
-			if (pa.actif) pa.accord = {date: new Date().toISOString(), texte: `J'autorise Clap à publier seul, en mon nom, mes vidéos validées par le contrôleur sur ${L.map((a) => (NOM_RESEAU[a.platform] || a.platform) + ' (' + a.nom + ')').join(', ')}, à l'heure prévue, avec leurs textes, sans les revoir une par une.`};
-			e.publication_auto = pa; return pa; });
-		envoyer(res, 200, JSON.stringify(r));
-	},
-	// « Publier maintenant » ou « à l'heure prévue », vidéo par vidéo (accord donné par ce clic).
-	async 'POST /api/publier'(req, res) {
-		const {compte, video, maintenant} = await corpsJson(req); const c = compteDe(compte);
-		try { const r = await publierVideo(c, video, {maintenant: !!maintenant, manuel: true}); envoyer(res, 200, JSON.stringify(r)); }
-		catch (e) { envoyer(res, 400, JSON.stringify({erreur: String(e.message || e)})); }
-	},
 	// « Recontrôler » (on repart de zéro) ou « Je la garde quand même » (l'utilisateur accepte la vidéo telle qu'elle est).
 	async 'POST /api/controle'(req, res) {
 		const {compte, video, action} = await corpsJson(req); const c = compteDe(compte);
@@ -617,12 +394,68 @@ const routes = {
 	},
 	async 'GET /api/agenda.ics'(req, res, u) { const c = compteDe(u.searchParams.get('compte')); envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="clap-${c}.ics"`}); },
 };
+// ——— la licence et l'offre : Clap Créateur, ou Clap Pilote avec la partie automatique (app/auto.mjs) ———
+const LIC = creerLicence({RACINE, D, json, ecrireJson, journal});
+const licenceOk = () => LIC.etat().etat === 'ok';
+let AUTO = null;
+async function chargerAuto() {
+	const l = LIC.etat();
+	if (AUTO && !(l.etat === 'ok' && l.offre === 'pilote')) { AUTO.arreter(); AUTO = null; return; }
+	if (AUTO || l.etat !== 'ok' || l.offre !== 'pilote' || !fs.existsSync(path.join(ICI, 'auto.mjs'))) return;
+	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes});
+}
+await LIC.verifier(true).catch(() => {});
+await chargerAuto();
+setInterval(() => LIC.verifier().then(chargerAuto).catch(() => {}), 6 * 3600e3);
+// ——— « Mettre à jour » : réservé aux licences valables ; la liste des versions est à l'adresse « maj » de licence-config ———
+const VERSION_ACTUELLE = () => { try { return fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch { return '?'; } };
+const plusRecente = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+const maj = {liste: null, lue: 0, travail: null};
+async function listeMaj(force = false) {
+	const url = LIC.CONFIG?.maj; if (!url) return null;
+	if (!force && maj.liste && Date.now() - maj.lue < 6 * 3600e3) return maj.liste;
+	try { const r = await fetch(url, {signal: AbortSignal.timeout(15000), headers: {'Cache-Control': 'no-cache'}}); if (r.ok) { maj.liste = await r.json(); maj.lue = Date.now(); } } catch {}
+	return maj.liste;
+}
+function etatMaj() {
+	const l = LIC.etat(), paquetVoulu = l.offre === 'pilote' ? 'pilote' : 'createur', M = maj.liste, actuelle = VERSION_ACTUELLE();
+	const manqueAuto = l.offre === 'pilote' && !fs.existsSync(path.join(ICI, 'auto.mjs'));   // passé de Créateur à Pilote
+	const p = M?.paquets?.[paquetVoulu];
+	return {actuelle, derniere: M?.version || null, notes: M?.notes || '', possible: !!LIC.CONFIG?.maj, paquet: paquetVoulu,
+		disponible: !!(p && (plusRecente(M.version, actuelle) || manqueAuto)), passage_pilote: manqueAuto, travail: maj.travail};
+}
+listeMaj().catch(() => {}); setInterval(() => listeMaj().catch(() => {}), 6 * 3600e3);
+Object.assign(routes, {
+	async 'GET /api/maj'(req, res) { await listeMaj(true); envoyer(res, 200, JSON.stringify(etatMaj())); },
+	async 'POST /api/maj'(req, res) {
+		const e = etatMaj(), p = maj.liste?.paquets?.[e.paquet];
+		if (!e.disponible || !p?.url || !p?.sha256) return envoyer(res, 400, JSON.stringify({erreur: 'Aucune mise à jour à installer.'}));
+		if (maj.travail?.statut === 'en_cours') return envoyer(res, 200, JSON.stringify(etatMaj()));
+		maj.travail = {statut: 'en_cours', message: 'Téléchargement de la nouvelle version…', depuis: new Date().toISOString()};
+		let sortie = '';
+		const pr = spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), p.url, p.sha256], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
+		pr.stdout.on('data', (b) => { sortie += b; const l = String(b).trim().split('\n').pop(); if (l) maj.travail.message = l; });
+		pr.stderr.on('data', (b) => (sortie += b));
+		pr.on('close', (code) => { maj.travail = code === 0 ? {statut: 'faite', message: 'Nouvelle version installée. Ferme la fenêtre Clap et relance « Lancer Clap » pour en profiter.'}
+			: {statut: 'erreur', message: (sortie.trim().split('\n').pop() || 'La mise à jour n’a pas marché.') + ' Relance « Lancer Clap » et réessaie ; si ça recommence, écris au vendeur.'}; journal('mise à jour', code, sortie.slice(-500)); });
+		envoyer(res, 200, JSON.stringify(etatMaj()));
+	},
+});
+const OUVERT_SANS_LICENCE = new Set(['GET /api/etat', 'POST /api/licence', 'POST /api/licence/liberer', 'POST /api/licence/verifier']);
+Object.assign(routes, {
+	async 'POST /api/licence'(req, res) { const {cle} = await corpsJson(req); const r = await LIC.activer(cle); if (r.ok) await chargerAuto(); envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
+	async 'POST /api/licence/verifier'(req, res) { await LIC.verifier(true); await chargerAuto(); envoyer(res, 200, JSON.stringify(LIC.etat())); },
+	async 'POST /api/licence/liberer'(req, res) { const r = await LIC.liberer(); await chargerAuto(); envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
+});
+
 http.createServer(async (req, res) => {
 	const u = new URL(req.url, 'http://x');
 	try {
 		if (u.pathname === '/' || u.pathname === '/index.html') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'page.html')), TYPES['.html']);
 		if (u.pathname === '/qrcode.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'qrcode.js')), TYPES['.js']);
-		const r = routes[`${req.method} ${u.pathname}`]; if (r) return await r(req, res, u);
+		const cleRoute = `${req.method} ${u.pathname}`;
+		if (!licenceOk() && u.pathname.startsWith('/api/') && !OUVERT_SANS_LICENCE.has(cleRoute)) return envoyer(res, 403, JSON.stringify({erreur: 'Active d’abord ta licence Clap.'}));
+		const r = routes[cleRoute]; if (r) return await r(req, res, u);
 		if (u.pathname.startsWith('/fichiers/')) { const [c, ...reste] = u.pathname.slice(10).split('/').map(decodeURIComponent); return servirFichier(req, res, path.join(D, 'comptes', sansDanger(c)), reste); }
 		if (u.pathname.startsWith('/musiques/')) return servirFichier(req, res, path.join(RACINE, 'moteur', 'public', 'musiques'), [decodeURIComponent(u.pathname.slice(10))]);
 		if (u.pathname.startsWith('/sons/')) return servirFichier(req, res, path.join(RACINE, 'moteur', 'public', 'sons'), [decodeURIComponent(u.pathname.slice(6))]);

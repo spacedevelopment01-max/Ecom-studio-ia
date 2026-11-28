@@ -4,6 +4,17 @@ Clap fabrique de petites vidéos animées verticales (TikTok, YouTube Shorts, Re
 absurdes, « Et si… », « Pourquoi… », sketchs. Tu choisis sur une page, Claude écrit, vérifie les faits, fait la voix,
 dessine, monte et prépare la publication.
 
+## Les deux offres
+
+- **Clap Créateur** : Claude fabrique tes vidéos et tu valides chaque étape (les 12 styles, l'écriture travaillée, le
+  contrôleur, plusieurs chaînes, la page téléphone).
+- **Clap Pilote** : tout Créateur, plus la partie automatique : pilote chaque jour, publication sur les réseaux, lecture des
+  vues, amélioration et heures ajustées toutes seules. On passe de Créateur à Pilote en payant la différence : la nouvelle
+  clé s'entre dans Aide › Ma licence, et le bouton « Installer Clap Pilote » fait le reste.
+
+Au premier lancement, Clap te demande ta **clé de licence** (dans l'e-mail reçu après l'achat). Elle marche sur 2
+ordinateurs. Les nouvelles versions s'installent d'un clic : Aide › Mettre à jour (tes chaînes et tes vidéos ne bougent pas).
+
 ## Ce qu'il te faut
 
 - Un ordinateur **Mac, Windows ou Linux**.

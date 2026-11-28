@@ -244,6 +244,35 @@ function carteHeuresAuto() {
 		${d ? `<div class="reponse" style="margin-top:10px">🕒 ${d.annule ? `Le ${date(d.annule.date)} : retour aux heures ${h(d.avant.join(', '))}. ${h(d.annule.raison)}` : `Le ${date(d.date)}, Claude a changé tes heures : ${h(d.avant.join(', '))} → <b>${h(d.apres.join(', '))}</b>.<br>Pourquoi : ${h(d.raison)}${d.resultat ? `<br>Résultat : ${h(d.resultat.vues_apres)} vues en moyenne, contre ${h(d.resultat.vues_avant)} avant.` : '<br><span class="fil">Il vérifiera dans 2 semaines si c’est mieux.</span>'}
 			<div class="ligne" style="margin:8px 0 0"><button class="btn second petit" onclick="if(confirm('Revenir à ${h(d.avant.join(', '))} ?'))poster('/api/horaires/revenir',{})">Revenir aux anciennes heures</button></div>`}</div>` : ''}</div>`;
 }
+let messageLicence = '';
+async function activerLicence() {
+	const v = ($('#cle_lic')?.value || '').trim(); if (!v) return $('#cle_lic')?.focus();
+	messageLicence = 'Vérification de ta clé…'; afficher();
+	const r = await fetch('/api/licence', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({cle: v})}); const j = await r.json().catch(() => ({}));
+	messageLicence = r.ok ? '✓ Clap est activé. Bienvenue !' : '⚠️ ' + (j.erreur || 'L’activation n’a pas marché.'); if (r.ok) page = 'accueil'; await charger();
+}
+async function verifierLicence() { messageLicence = 'Vérification…'; afficher(); await fetch('/api/licence/verifier', {method: 'POST'}); messageLicence = ''; await charger(); }
+async function libererLicence() {
+	if (!confirm('Retirer Clap de cet ordinateur ? Ta clé redevient libre pour un autre ordinateur. Tes vidéos restent ici.')) return;
+	const r = await fetch('/api/licence/liberer', {method: 'POST'}); const j = await r.json().catch(() => ({}));
+	if (!r.ok) alert(j.erreur || 'Ça n’a pas marché.'); await charger();
+}
+const NOM_OFFRE = {createur: 'Clap Créateur', pilote: 'Clap Pilote'};
+function carteMaj() {
+	const M = E.maj; if (!M?.possible) return '';
+	const t = M.travail;
+	return `<div class="carte"><h2>⬆️ Mettre à jour</h2><p>Ta version : <b>Clap ${h(M.actuelle)}</b>${M.derniere ? ` · dernière version : <b>${h(M.derniere)}</b>` : ''}</p>
+		${t?.statut === 'en_cours' ? `<div class="attente"><div class="spin"></div>${h(t.message)}</div>` : t?.statut === 'faite' ? `<p class="reponse">✅ ${h(t.message)}</p>` : t?.statut === 'erreur' ? `<p class="erreur">⚠️ ${h(t.message)}</p>` : ''}
+		${M.disponible && t?.statut !== 'en_cours' && t?.statut !== 'faite' ? `${M.notes ? `<p class="fil" style="white-space:pre-wrap">${h(M.notes)}</p>` : ''}<div class="ligne"><button class="btn" onclick="lancerMaj()">${M.passage_pilote ? 'Installer Clap Pilote' : 'Mettre à jour maintenant'}</button></div><p class="fil">Tes chaînes, tes vidéos et tes réglages ne bougent pas.</p>`
+			: !t ? '<p class="fil">Tu as la dernière version.</p>' : ''}</div>`;
+}
+async function lancerMaj() { await fetch('/api/maj', {method: 'POST'}); await charger(); const t = setInterval(async () => { await charger(); if (E.maj?.travail?.statut !== 'en_cours') clearInterval(t); }, 2000); }
+function carteLicence() {
+	const L = E.licence || {}; if (!L.requise) return '';
+	return `<div class="carte"><h2>🔑 Ma licence</h2><p>${h(NOM_OFFRE[L.offre] || 'Clap')}${L.nom || L.email ? ` · au nom de <b>${h(L.nom || L.email)}</b>` : ''} · clé se terminant par ${h(L.fin || '')}</p>
+		<div class="ligne" style="margin:0">${L.offre !== 'pilote' && L.url_pilote ? `<a class="btn second petit" href="${h(L.url_pilote)}" target="_blank" rel="noopener">Passer à Clap Pilote</a>` : ''}<input id="cle_lic" autocomplete="off" placeholder="Entrer une nouvelle clé" style="flex:1;min-width:200px"><button class="btn second petit" onclick="activerLicence()">Activer</button><button class="btn second petit" onclick="libererLicence()">Retirer Clap de cet ordinateur</button></div>
+		${messageLicence ? `<p class="${messageLicence.startsWith('⚠️') ? 'erreur' : 'reponse'}">${h(messageLicence)}</p>` : ''}<p class="fil">Ta clé marche sur 2 ordinateurs. Pour changer d'ordinateur, retire d'abord Clap de l'ancien.</p></div>`;
+}
 const comptesChoisis = () => (comptesF?.comptes || []).filter((a) => a.pris && choixF.has(a.id)).map((a) => ({id: a.id, platform: a.platform, nom: a.nom}));
 async function publierMaintenant(id, maintenant) {
 	const r = await fetch('/api/publier', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({compte: E.compte, video: id, maintenant})}); const j = await r.json().catch(() => ({}));
@@ -444,6 +473,7 @@ const P = {
 		if (aPublier.length) s += `<div class="carte"><h2>📲 À publier (${aPublier.length})</h2>${aPublier.map((v) => `<div class="tache">${vignette(v)}<div class="quoi"><b>${h(v.titre || v.id)}</b><small>${v.publier ? (Number(v.publier.jour) < j ? '⚠️ prévue ' : '') + h(quandPublier(v.publier)) : 'Dès que tu veux'}</small></div><div class="ligne" style="margin:0"><button class="btn second petit" onclick="aller('video','${h(v.id)}')">Voir</button><button class="btn petit" onclick="poster('/api/publiee',{video:'${h(v.id)}',publiee:true})">✓ Je l'ai publiée</button></div></div>`).join('')}</div>`;
 		if (att.length) s += `<div class="carte"><h2>⏳ Claude travaille (${att.length})</h2>${att.map((d) => `<div class="tache"><div class="spin"></div><div class="quoi"><b>Claude ${h(LIBELLES[d.type] || 'travaille')}</b><small>${d.video && E.videos?.[d.video] ? h(E.videos[d.video].titre) + ' · ' : ''}${d.statut === 'en_cours' ? (E.chef?.travail?.id === d.id && E.chef.derniere ? 'en ce moment : ' + h(E.chef.derniere) : 'en cours') : 'en file d’attente'} ${depuis(d.quand)}</small></div>${d.statut === 'en_attente' ? `<button class="btn second petit" onclick="annuler('${d.id}')">Annuler</button>` : ''}</div>`).join('')}${att.some((d) => d.statut === 'en_attente' && Date.now() - new Date(d.quand).getTime() > 60000) ? `<p class="fil">${rienNeBouge()}</p>` : ''}</div>`;
 		if (prevus.length) s += `<div class="carte"><h2>📅 Au programme aujourd'hui</h2>${prevus.map(([x, i]) => `<div class="tache"><span class="heure">🕒 ${h(x.heure || '—')}</span><div class="quoi"><b>${h(x.titre)}</b><small>${h(x.format || '')}</small></div>${E.pilote?.actif ? '<span class="fil">🚀 le pilote s’en occupe</span>' : `<button class="btn second petit" onclick="faireDuPlan(${i})">Faire cette vidéo</button>`}</div>`).join('')}</div>`;
+		if (E.maj?.disponible && !E.maj.travail) s += `<div class="carte" style="border-color:var(--accent)"><b>⬆️ ${E.maj.passage_pilote ? 'Clap Pilote est prêt à être installé' : 'Une nouvelle version de Clap est disponible (' + h(E.maj.derniere) + ')'}</b><div class="ligne"><button class="btn petit" onclick="aller('aide')">Voir</button></div></div>`;
 		if (!aValider.length && !aPublier.length && !att.length) s += `<div class="carte vide">🎉 Rien ne t'attend. Lance une nouvelle vidéo, ou laisse le pilote s'en occuper.<div class="ligne" style="justify-content:center"><button class="btn" onclick="aller('idees')">＋ Nouvelle vidéo</button>${E.pilote?.actif ? '' : '<button class="btn second" onclick="aller(\'pilote\')">🚀 Pilote automatique</button>'}</div></div>`;
 		return s;
 	},
@@ -584,7 +614,7 @@ const P = {
 		if (p.actif) s += `<div class="carte"><h2>✅ Le pilote est activé</h2><p>Chaque jour à <b>${h(p.heure || '7h00')}</b>, Claude lance les ${n} vidéo${n > 1 ? 's' : ''} du jour. Plafond : <b>${euros(p.plafond_mois)}</b> de voix par mois sur ce compte.</p>
 			<div class="jauge" style="height:10px"><i style="width:${Math.min(100, (100 * depenseMois()) / p.plafond_mois)}%"></i></div><p class="fil">Dépensé ce mois-ci : ${euros(depenseMois())} sur ${euros(p.plafond_mois)}. Arrivé au plafond, Claude s'arrête et te demande.</p>
 			<p class="fil">Ton accord, enregistré le ${new Date(p.accord?.date || Date.now()).toLocaleDateString('fr-FR')} : « ${h(p.accord?.texte || '')} »</p>
-			<div class="ligne">${j !== null && j <= 30 ? `<button class="btn" onclick="demander('pilote_jour',{jour:${Math.max(1, j)}})">Lancer maintenant les vidéos du jour ${Math.max(1, j)}${j < 1 ? ' (prévues demain)' : ''}</button>` : ''}<button class="btn second" onclick="poster('/api/pilote',{actif:false,plafond_mois:${Number(p.plafond_mois) || 0}})">Arrêter le pilote</button>${attente('pilote_jour')}</div></div>`;
+			<div class="ligne">${j !== null && j >= 1 ? `<button class="btn" onclick="demander('pilote_jour',{jour:${Math.max(1, j)}})">Lancer maintenant les vidéos du jour ${Math.max(1, j)}${j < 1 ? ' (prévues demain)' : ''}</button>` : ''}<button class="btn second" onclick="poster('/api/pilote',{actif:false,plafond_mois:${Number(p.plafond_mois) || 0}})">Arrêter le pilote</button>${attente('pilote_jour')}</div></div>`;
 		else s += `<div class="carte"><h2>Activer le pilote</h2>
 			<div class="grille"><div><small class="fil">Plafond de dépense de voix par mois (€)</small><input id="pl_plafond" inputmode="decimal" value="${h(p.plafond_mois || conseil)}"></div><div><small class="fil">Heure de lancement chaque jour</small><input id="pl_heure" value="${h(p.heure || '7h00')}"></div></div>
 			<p class="fil">Pour ${n} vidéo${n > 1 ? 's' : ''} par jour, compte environ ${euros(30 * n * coutVoix())} par mois : ${euros(conseil)} laisse un peu de marge.</p>
@@ -660,8 +690,22 @@ const P = {
 		const D = E.depenses || []; const tot = D.reduce((a, d) => a + (d.euros_estimes || 0), 0);
 		return `<h1>Dépenses</h1><p class="sous">Seules les voix coûtent de l'argent (ElevenLabs). Rien n'est dépensé sans ton accord.</p><div class="carte"><h2>Total estimé : ${tot.toFixed(2)} €</h2>${(E.comptes || []).length > 1 ? `<p class="fil">Tous comptes confondus : ${(E.depenses_tous || 0).toFixed(2)} €</p>` : ''}${D.slice().reverse().map((d) => `<div>${h(d.video)} — ${h(d.quoi)} — ${h(d.caracteres)} caractères — ~${(d.euros_estimes || 0).toFixed(2)} €</div>`).join('') || '<div class="fil">Aucune dépense.</div>'}</div>`;
 	},
+	licence() {
+		const L = E.licence || {}, titre = {absente: 'Active ton Clap', autre_ordinateur: 'Active Clap sur cet ordinateur', refusee: 'Ta licence n’est plus valable', a_verifier: 'Clap doit vérifier ta licence'}[L.etat] || 'Ta licence';
+		return `<h1>🎬 ${titre}</h1><div class="carte" style="max-width:640px">
+			${L.message ? `<p class="${L.etat === 'refusee' ? 'erreur' : 'reponse'}">${h(L.message)}</p>` : `<p class="sous">Colle la clé de licence reçue par e-mail après ton achat. Elle marche sur 2 ordinateurs.</p>`}
+			${L.etat === 'a_verifier' ? `<div class="ligne"><button class="btn" onclick="verifierLicence()">Vérifier maintenant</button></div>` : `<div class="ligne" style="margin:0"><input id="cle_lic" autocomplete="off" placeholder="Ta clé de licence" style="flex:1;min-width:240px" onkeydown="if(event.key==='Enter')activerLicence()"><button class="btn" onclick="activerLicence()">Activer</button></div>`}
+			${messageLicence ? `<p class="${messageLicence.startsWith('⚠️') ? 'erreur' : 'reponse'}">${h(messageLicence)}</p>` : ''}
+			<p class="fil" style="margin-top:14px">${L.url_espace ? `Ta clé, tes ordinateurs et tes factures : <a href="${h(L.url_espace)}" target="_blank" rel="noopener">ton espace client</a>.` : 'Ta clé est dans l’e-mail reçu après ton achat.'}${L.url_achat ? ` Pas encore de clé ? <a href="${h(L.url_achat)}" target="_blank" rel="noopener">Acheter Clap</a>.` : ''}</p></div>`;
+	},
+	pilotePlus() {
+		const L = E.licence || {};
+		return `<h1>🚀 Disponible avec Clap Pilote</h1><div class="carte" style="max-width:700px"><p class="sous">Avec Clap Pilote, tout se fait seul, de A à Z :</p>
+			<p>• chaque jour, Claude fabrique les vidéos de ton plan, et rattrape un jour où l'ordinateur était éteint ;<br>• Clap les publie sur TikTok, YouTube, Instagram, Facebook… à l'heure prévue ;<br>• il lit les vues de chaque vidéo, Claude en tire des leçons et ajuste même tes heures de publication ;<br>• ton plan se prolonge tout seul, mois après mois.</p>
+			${L.url_pilote ? `<div class="ligne"><a class="btn" href="${h(L.url_pilote)}" target="_blank" rel="noopener">Passer à Clap Pilote</a></div><p class="fil">Tu ne paies que la différence. Ta nouvelle clé s'entre dans Aide › Ma licence.</p>` : ''}</div>`;
+	},
 	aide() {
-		return `<h1>Aide</h1>${carteCle('cle_aide')}${carteCleP('clep_aide')}<div class="carte"><h2>Comment ça marche</h2><p>Cette page est ton tableau de commande. Claude, ouvert dans ton terminal, fait le travail : chaque fois que tu cliques, il reçoit ta demande, la traite, et le résultat apparaît ici tout seul.</p>
+		return `<h1>Aide</h1>${carteMaj()}${carteLicence()}${carteCle('cle_aide')}${carteCleP('clep_aide')}<div class="carte"><h2>Comment ça marche</h2><p>Cette page est ton tableau de commande. Claude, ouvert dans ton terminal, fait le travail : chaque fois que tu cliques, il reçoit ta demande, la traite, et le résultat apparaît ici tout seul.</p>
 			<p>Pour ouvrir Clap : double-clique sur <b>« Lancer Clap »</b> dans son dossier. La page s'ouvre, et une petite fenêtre « Clap » reste ouverte : Claude y travaille en coulisses. Tu peux la réduire, mais ne la ferme pas tant que tu utilises Clap.</p><p>Si rien ne bouge pendant longtemps : ferme la fenêtre « Clap », puis relance « Lancer Clap ». Tes demandes ne sont pas perdues.</p><p>Seules les voix sont payantes : Claude t'annonce le prix et attend ton accord avant chacune.</p><p>Pour publier depuis ton téléphone, va dans « Sur mon téléphone » et scanne le code. Pour que Claude fasse tout seul les vidéos de ton plan chaque jour, va dans « Pilote auto ».</p><p>Plusieurs chaînes ? Clique sur le nom du compte en haut à droite pour passer de l'une à l'autre ou en ajouter une. Chaque compte a ses vidéos, son plan, sa voix et ses goûts.</p></div>`;
 	},
 };
@@ -670,6 +714,7 @@ function afficher() {
 	document.querySelectorAll('nav button[data-p], .barre button[data-p]').forEach((b) => b.classList.toggle('on', b.dataset.p === page));
 	const att = enAttente(), af = aFaire();
 	document.body.classList.toggle('mise-en-route', (E.mise_en_route?.etape || 1) < 5);
+	const zoneMsg = document.getElementById('msg')?.closest('.carte'); if (zoneMsg) zoneMsg.hidden = !!(E.licence?.requise && E.licence.etat !== 'ok');
 	$('#l_accueil').textContent = (E.mise_en_route?.etape || 1) < 5 ? 'Mise en route' : 'Aujourd’hui';
 	const nb = (id, n) => { const el = document.getElementById(id); if (el) { el.hidden = !n; el.textContent = n; } };
 	nb('n_accueil', af.total); nb('n_videos', af.aValider.length);
@@ -682,13 +727,13 @@ function afficher() {
 	const c = E.chaine || {}, cr = E.credits;
 	$('#compte').innerHTML = `<b>${h((E.comptes || []).find((x) => x.id === E.compte)?.nom || c.noms?.[c.nom_choisi]?.nom || c.nom || 'Ta chaîne')}</b><br>${(E.ordre_videos || []).length} vidéo(s)` + (cr && cr.limite ? `<div style="margin-top:8px">Crédits voix : ${Math.max(0, cr.limite - cr.utilises).toLocaleString('fr-FR')} car.<div class="jauge"><i style="width:${Math.max(0, Math.min(100, 100 - (100 * cr.utilises) / cr.limite))}%"></i></div><small>≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300)} vidéos de 45 s${Number(E.horaires?.par_jour) > 1 ? ` · ≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300 / Number(E.horaires.par_jour))} jours à ${E.horaires.par_jour} par jour` : ''}</small></div>` : '') + (E.objectif && Object.keys(E.objectif.abonnes || {}).length ? (() => { const r = objectifResume(E.objectif); return `<div style="margin-top:8px">🎯 ${r.meilleur.toLocaleString('fr-FR')} / ${Number(E.objectif.cible).toLocaleString('fr-FR')} abonnés<div class="jauge"><i style="width:${Math.min(100, (100 * r.meilleur) / E.objectif.cible)}%"></i></div></div>`; })() : '')
 		+ (E.pilote?.actif ? `<div style="margin-top:8px">🚀 Pilote activé</div>` : '')
-		+ (E.version ? `<div style="margin-top:8px;font-size:11px">Clap ${h(E.version)}</div>` : '');
+		+ (E.version ? `<div style="margin-top:8px;font-size:11px">${h(NOM_OFFRE[E.offre] || 'Clap')} ${h(E.version)}${E.licence?.requise && (E.licence.nom || E.licence.email) ? `<br>Licence de ${h(E.licence.nom || E.licence.email)}` : ''}</div>` : '');
 	const dern = (E.demandes || []).filter((d) => d.type === 'message').slice(-1)[0];
 	$('#dernier').innerHTML = dern ? (dern.reponse ? `<div class="${dern.statut === 'erreur' ? 'erreur' : 'reponse'}" style="margin-top:10px"><span class="fil">Tu as demandé : « ${h(dern.message || '')} »</span><br>Claude : ${h(dern.reponse)}</div>` : `<div style="margin-top:10px">${attente('message')}</div>`) : '';
 	const actif = document.activeElement; const garder = actif && (actif.tagName === 'TEXTAREA' || actif.tagName === 'INPUT') && actif.id !== 'msg' ? {id: actif.id, v: actif.value} : null;
 	const audiosEnCours = [...document.querySelectorAll('audio,video')].some((m) => !m.paused);
 	if (audiosEnCours || Date.now() - pauseFichier < 60000) return;
-	const html = (E.chef?.actif && E.chef.connecte === false ? `<div class="carte erreur" style="border-left-width:3px"><b>🔑 Ton compte Claude n'est pas connecté</b><p style="margin:6px 0 0">Ferme la fenêtre « Clap », puis relance <b>« Lancer Clap »</b> : il te propose de te reconnecter (une page de ton navigateur, un clic sur « Autoriser »). Tes demandes attendent, rien n'est perdu.</p></div>` : '') + (P[page] || P.accueil)();
+	const html = (E.chef?.actif && E.chef.connecte === false ? `<div class="carte erreur" style="border-left-width:3px"><b>🔑 Ton compte Claude n'est pas connecté</b><p style="margin:6px 0 0">Ferme la fenêtre « Clap », puis relance <b>« Lancer Clap »</b> : il te propose de te reconnecter (une page de ton navigateur, un clic sur « Autoriser »). Tes demandes attendent, rien n'est perdu.</p></div>` : '') + (E.licence?.requise && E.licence.etat !== 'ok' ? P.licence() : (page === 'pilote' || page === 'auto') && E.offre && E.offre !== 'pilote' ? P.pilotePlus() : (P[page] || P.accueil)());
 	if (html !== dernierHtml) {
 		// les lecteurs vidéo et audio gardent leur position : rien ne saute quand la page se met à jour
 		const pos = {}; document.querySelectorAll('#contenu video, #contenu audio').forEach((m) => { if (m.currentTime) pos[m.getAttribute('src')] = m.currentTime; });
