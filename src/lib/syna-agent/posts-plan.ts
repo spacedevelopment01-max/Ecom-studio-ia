@@ -205,15 +205,19 @@ export function planIssues(p: Project, groups: PostGroup[], o: { angleIds: strin
 }
 
 /** Les angles choisis par le client (le premier est le principal), tels que la stratège les lit. */
-export function chosenAngles(j: Journey): { id: string; title: string; emotion: string; message: string; audience: string; story: string; main: boolean }[] {
+/** L'identifiant des publications d'un client qui n'a pas voulu d'angle marketing (méthode retenue, 28 novembre 2026). */
+export const SANS_ANGLE_ID = "marque";
+export function chosenAngles(j: Journey): { id: string; title: string; emotion: string; message: string; audience: string; story: string; main: boolean; sansAngle?: boolean }[] {
   const ids = j.angleChoice?.ids ?? (j.angleChoice ? [j.angleChoice.id] : []);
+  // Pas d'angle (son choix) : ses publications parlent de sa marque et de sa fiche, sans clientèle visée ni accroche d'angle.
+  if (!ids.length && j.sansAngle) return [{ id: SANS_ANGLE_ID, title: "Sa marque, sans angle marketing", emotion: "", message: "", audience: "", story: "", main: true, sansAngle: true }];
   return ids.map((id, i) => { const a = j.angles?.list.find((x) => x.id === id); return a ? { id, title: a.title, emotion: a.emotion, message: a.message, audience: a.audience, story: a.story, main: i === 0 } : null; }).filter((x): x is NonNullable<typeof x> => !!x);
 }
 
 export function postsPlanPrompt(brief: string, angles: ReturnType<typeof chosenAngles>, products: string[], o: { look?: string | null; people: boolean; guidance?: string | null; previous?: PostGroup[]; models?: string | null }): string {
   return [brief, "",
     o.models ?? "",
-    `ANGLES CHOISIS PAR LE CLIENT (angleId exact) :\n${angles.map((a) => `- ${a.id}${a.main ? " (angle principal)" : ""} · « ${a.title} » · émotion : ${a.emotion} · accroche : ${a.message} · pour : ${a.audience}${a.story ? ` · ce qu'on raconte : ${a.story}` : ""}`).join("\n")}`,
+    angles.some((a) => a.sansAngle) ? `PAS D'ANGLE MARKETING (choix du client) : angleId = « ${SANS_ANGLE_ID} » pour chaque groupe. Les publications parlent de sa marque et de son offre, d'après sa fiche, sans viser une clientèle particulière ni reprendre une accroche d'angle.` : `ANGLES CHOISIS PAR LE CLIENT (angleId exact) :\n${angles.map((a) => `- ${a.id}${a.main ? " (angle principal)" : ""} · « ${a.title} » · émotion : ${a.emotion} · accroche : ${a.message} · pour : ${a.audience}${a.story ? ` · ce qu'on raconte : ${a.story}` : ""}`).join("\n")}`,
     products.length ? `PRODUITS DU CATALOGUE (nom exact pour « product ») : ${products.join(" ; ")}` : "AUCUN PRODUIT AU CATALOGUE : product = null partout.",
     o.look ? `DIRECTION ARTISTIQUE DE SA PLANCHE DE MARQUE (les photos en sont la suite) : ${o.look}` : "",
     o.people ? "PERSONNES : autorisées, inventées, jamais une personne réelle." : "PERSONNES : aucune dans les photos (le client ne l'a pas autorisé).",

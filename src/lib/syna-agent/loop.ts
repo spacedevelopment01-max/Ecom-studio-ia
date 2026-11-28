@@ -45,7 +45,8 @@ import { authorizedBudget, addMessage, createRun, debutDuFil, FIL_MAX, filDeConv
 import { budgetState, jobSpentMicro, replyAllowanceMicro, trackJob, authorizeBudgetPct, DEFAULT_BUDGET_PCT } from "./budget";
 import { attachmentsOf, attachmentImages, describeAttachment, journeyImages } from "./attachments";
 import { projectSnapshot } from "./snapshot";
-import { SYNA_SYSTEM } from "./prompt";
+import { systemeDeSina } from "./prompt";
+import { anglesV2Allume } from "./angles-v2/reglage";
 import { JOURNEY_STEPS, stepReady, currentStep, guideDeLEtape, journeyContext, journeyOf, planchesIncompletes, planchesMontrees, PHASES, phaseOf, phaseStatus, updateJourney } from "./journey";
 import { anglesViewOf } from "./angles";
 import { sinaModels } from "./models";
@@ -764,7 +765,7 @@ async function reason(user: User, r: SynaRun, jobId: string, step: number, deps:
     task: "agent_conversation", userId: user.id, projectId: r.project_id, jobId,
     // Mémoire d'une heure : un client qui réfléchit, ou une création en arrière-plan, ne fait plus tout repayer.
     memoireLongue: true,
-    system: SYNA_SYSTEM, promptKey: "syna-agent-2",
+    system: systemeDeSina(anglesV2Allume()), promptKey: "syna-agent-2",
     // La même liste d'outils avant et après la création du projet (relevé de Nadia, 22 novembre 2026 : la liste changeait à
     // la 2e réponse et toutes les notices étaient réécrites en mémoire) ; un outil qui demande un projet est refusé sans
     // rien payer tant qu'il n'existe pas.
