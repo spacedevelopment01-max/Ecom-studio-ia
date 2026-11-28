@@ -55,6 +55,21 @@ voix du plan **tant que le plafond du mois n'est pas atteint**.
   brouillon, **planche vérifiée image par image**, rendu final, textes de publication. Remplis l'état comme pour les clics
   (`histoires`, `histoire_choisie`, `texte`, `voix`, `video`, `publication`, `publier`), avec `pilote` = true dans la vidéo, et
   `plan[i].faite` = id. Étape 5.
+- **Rattrapage** (`pilote_jour` avec `"rattrapage": true`) : ce jour-là, l'ordinateur était éteint ou Clap fermé à l'heure
+  du pilote. Fais ses vidéos de la même façon, mais leur heure prévue est passée : donne à chacune (`publier` = {jour, heure})
+  la prochaine heure libre parmi les `horaires`, au plus une vidéo de rattrapage en plus par jour, jamais deux vidéos à moins
+  de 2 h d'écart, quitte à les étaler sur les jours suivants.
+- **La suite du plan** (`plan_suite` {de, a, par_jour}) : Clap la demande tout seul quand il reste moins de 4 jours de plan.
+  Ajoute au `plan` les jours `de` à `a` (par_jour vidéos par jour, aux heures de `horaires`), comme pour `plan_30_jours`, sans
+  toucher aux jours existants ni à `plan_debut` : aucun sujet déjà traité ou déjà prévu, sujets pris dans le territoire du
+  compte, et tiens compte de ce qui a marché (`analyse` des vidéos, goûts du compte). Réponse : « Ton plan continue jusqu'au… ».
+- **Les statistiques** (`bilan_stats` {videos}) : Clap lit tout seul les vues de chaque vidéo publiée par Post for Me
+  (`videos.<id>.stats.par_reseau` = {vues, likes, commentaires, partages, abonnes_gagnes, pourcentage_regarde,
+  duree_moyenne_s, vue_en_entier}, selon ce que chaque réseau donne) et te demande un bilan une fois par jour. Pour chaque
+  vidéo : range dans `resultats` ce qui s'y trouve (`vues` = le total), écris `analyse` comme pour la demande `resultats`
+  (compare avec les vidéos précédentes : catégorie, style, accroche, durée, heure), et mets `analyse_auto` = la date du jour.
+  À partir de 3 vidéos analysées, ajoute aux goûts du compte ce qui marche le mieux ; à partir de 6, si les heures comptent,
+  propose d'ajuster `horaires` dans la réponse (sans le faire seul). Ne devine jamais un chiffre qui manque.
 - Si l'outil de voix refuse (plafond) ou si une vidéo ne te satisfait pas après correction : arrête-toi, laisse la vidéo à
   son étape, et écris l'explication avec `etat.py erreur`. Ne dépasse jamais le plafond, même de quelques centimes.
 - Sans pilote actif, `--pilote` n'est jamais utilisé : chaque voix attend « Je garde ce texte ».
@@ -133,7 +148,9 @@ Ce qu'il a dit une fois ne se redemande pas et ne se refait pas.
 | `horaires` {heures} | l'utilisateur choisit ses heures : range-les dans `horaires.heures` (format « 18h30 »), `source` = "tes heures", recale l'heure des vidéos du plan pas encore faites. Si une heure te paraît risquée (2 vidéos à moins de 3 h d'écart), dis-le une fois, sans insister. |
 | `ajuster_horaires` {texte} | lis son texte et les captures de `donnees/comptes/<compte>/statistiques/` (s'il y en a), suis `recettes/horaires.md`, écris les nouvelles `horaires` (`source` = "tes statistiques") et recale le plan. S'il n'y a ni texte ni capture, explique où trouver ses statistiques (réponse de la demande). |
 | `resultats` {video, vues, fin, depart, heure} | range-les dans `videos.<id>.resultats`. Écris `videos.<id>.analyse` : une phrase sur ce que ça dit (départ à la seconde X = la phrase qui y est dite ; comparaison avec les vidéos précédentes) et ce que tu changes pour la prochaine. À partir de 3 vidéos notées, ajoute aux goûts ce qui marche le mieux pour cette chaîne. À partir de 6 vidéos notées publiées à des heures différentes, compare les heures et propose d'ajuster `horaires` (sans le faire seul). |
-| `pilote_jour` {jour} | voir « Le pilote automatique ». Réponse : « Tes 3 vidéos du jour sont prêtes » (ou ce qui a bloqué). |
+| `pilote_jour` {jour, rattrapage?} | voir « Le pilote automatique ». Réponse : « Tes 3 vidéos du jour sont prêtes » (ou ce qui a bloqué). |
+| `plan_suite` {de, a, par_jour} | voir « Le pilote automatique » (la suite du plan). |
+| `bilan_stats` {videos} | voir « Le pilote automatique » (les statistiques). |
 | `lire_resultats` {video?, fichiers} | lis les captures (chemins relatifs au dossier du compte). Si c'est une vidéo : range `vues`, `fin` (% regardé jusqu'au bout), `depart` (seconde où les gens partent le plus, si la courbe le montre) dans `videos.<id>.resultats` et écris l'`analyse` comme pour `resultats`. Si ce sont des abonnés (sans vidéo) : mets à jour `objectif.abonnes` {youtube, tiktok, instagram} et ajoute un point à `objectif.historique` [{date, abonnes}]. Ne devine jamais un chiffre illisible : dis lequel manque. |
 | `tendances` {categorie?} | cherche sur le web (recherche, au moins 2 sources récentes) ce qui fait parler **cette semaine** dans le thème de la chaîne : anniversaires d'événements, actualité, sujets qui circulent. Ajoute 6 idées à `idees` (avec leur `categorie`, celle demandée s'il y en a une) et `pourquoi_maintenant` (une phrase : pourquoi maintenant, avec la date de ce que tu as trouvé). Tout le monde voit les mêmes tendances : garde le fait, mais trouve l'angle de ce compte (son territoire, son ton), jamais le titre de l'actualité. Jamais d'actualité tragique traitée en humour, jamais de politique si ses goûts l'excluent, jamais un fait non vérifié. |
 | `compilation` {videos, format} | `python3 outils/compilation.py donnees/comptes/<compte>/compilations/<id> <dossiers des vidéos…> --format <format> --titres "…" …`. Écris `compilations` (liste) += {id, titre, videos, fichier (`compilations/<id>/compilation.mp4`), couverture, duree, publication: {titre, description}} : le titre accroche toute la série, la description reprend `chapitres.txt` tel quel (YouTube en fait des chapitres). |

@@ -60,7 +60,9 @@ Et aussi :
 - **Catégories et ton** : ta chaîne parle d'humour absurde, d'histoire vraie, de « Pourquoi… », d'animaux, de mystères…
   (une ou plusieurs), sur un ton tout public, un peu piquant ou très décalé. Claude s'y tient pour tes idées et ton plan.
 - **Pilote automatique** : chaque jour à l'heure choisie, Claude fabrique seul les vidéos du jour de ton plan, dans un
-  plafond de dépense par mois que tu fixes par écrit. Tu n'as plus qu'à les regarder et les publier.
+  plafond de dépense par mois que tu fixes par écrit. Le plan se prolonge tout seul de 30 jours avant sa fin, et un jour
+  manqué (ordinateur éteint) est rattrapé. Avec la publication automatique, Clap lit aussi tout seul les vues de chaque
+  vidéo, et Claude en tire des leçons pour les suivantes.
 - **Des vidéos qui retiennent** : chaque style a sa propre façon d'écrire (un quiz, une conversation SMS, un top ne
   s'écrivent pas comme une histoire), avec une accroche travaillée pour les 2 premières secondes. Le texte est relu avant la
   voix, pour corriger gratuitement.

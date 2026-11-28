@@ -404,6 +404,57 @@ async function suivrePublications() {
 		}
 	}
 }
+// ——— les statistiques, lues toutes seules chez Post for Me (réseaux reliés avec l'accès aux statistiques) ———
+const nb = (...L) => { for (const x of L) if (typeof x === 'number' && isFinite(x)) return x; return null; };
+function chiffres(m) {
+	if (!m || typeof m !== 'object') return null;
+	const pm = m.public_metrics || {}, om = m.organic_metrics || {};
+	const r = {vues: nb(m.view_count, m.video_views, m.views, m.media_views, om.impression_count, pm.impression_count),
+		likes: nb(m.like_count, m.likes, m.reactions_total, pm.like_count), commentaires: nb(m.comment_count, m.comments, pm.reply_count),
+		partages: nb(m.share_count, m.shares, pm.retweet_count), abonnes_gagnes: nb(m.subscribersGained, m.new_followers, m.follows),
+		pourcentage_regarde: nb(m.averageViewPercentage), vue_en_entier: nb(m.full_video_watched_rate),
+		duree_moyenne_s: nb(m.averageViewDuration, m.average_time_watched, typeof m.ig_reels_avg_watch_time === 'number' ? m.ig_reels_avg_watch_time / 1000 : null, typeof m.video_avg_time_watched === 'number' ? m.video_avg_time_watched / 1000 : null)};
+	for (const k of Object.keys(r)) if (r[k] === null) delete r[k];
+	return Object.keys(r).length ? r : null;
+}
+const H = 3600e3;
+async function suivreStats() {
+	if (!clePFM()) return;
+	for (const cpt of liste().comptes) {
+		const e = lire(cpt.id);
+		for (const v of Object.values(e.videos || {})) {
+			const p = v.publication_auto;
+			if (!p || p.statut !== 'publiee' || !p.post_id || !(p.comptes || []).length || !v.publiee) continue;
+			const age = Date.now() - new Date(v.publiee).getTime();
+			if (age > 21 * 24 * H || (v.stats?.maj && Date.now() - new Date(v.stats.maj).getTime() < 6 * H)) continue;
+			const par = {}, erreurs = {};
+			for (const a of p.comptes) {
+				if (!(p.resultats || []).some((x) => x.ok && x.reseau === a.platform)) continue;
+				try {
+					const {r, j} = await pfm(`/v1/social-account-feeds/${encodeURIComponent(a.id)}?social_post_id=${encodeURIComponent(p.post_id)}&expand=metrics&limit=5`, {delai: 30000});
+					if (!r.ok) { erreurs[a.platform] = r.status; continue; }
+					const it = (j.data || []).find((x) => x.social_post_id === p.post_id) || (j.data || [])[0];
+					const c = chiffres(it?.metrics); if (c) par[a.platform] = c;
+				} catch {}
+			}
+			const total = Object.values(par).reduce((t, c) => t + (c.vues || 0), 0);
+			modifier(cpt.id, (x) => { const vv = x.videos?.[v.id]; if (!vv) return;
+				vv.stats = {...(vv.stats || {}), maj: new Date().toISOString(), ...(Object.keys(par).length ? {par_reseau: {...(vv.stats?.par_reseau || {}), ...par}, vues_total: total} : {}), erreurs};
+				if (Object.keys(erreurs).length) x.stats_auto = {manque: [...new Set([...(x.stats_auto?.manque || []), ...Object.keys(erreurs)])], date: new Date().toISOString()};
+				else if (Object.keys(par).length && x.stats_auto) x.stats_auto.manque = (x.stats_auto.manque || []).filter((k) => !par[k]); });
+		}
+		// Une fois par jour : Claude lit les chiffres des vidéos publiées depuis plus de 48 h et en tire des leçons.
+		modifier(cpt.id, (x) => {
+			const aLire = Object.values(x.videos || {}).filter((vv) => vv.stats?.par_reseau && !vv.analyse_auto && vv.publiee && Date.now() - new Date(vv.publiee).getTime() > 48 * H).map((vv) => vv.id);
+			const dernier = (x.demandes || []).filter((d) => d.type === 'bilan_stats').map((d) => d.quand).sort().pop();
+			if (!aLire.length || (x.demandes || []).some((d) => d.type === 'bilan_stats' && (d.statut === 'en_attente' || d.statut === 'en_cours')) || (dernier && Date.now() - new Date(dernier).getTime() < 20 * H)) return;
+			x.demandes.push({type: 'bilan_stats', videos: aLire.slice(0, 12), id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: cpt.id, source: 'automatique'});
+		});
+	}
+}
+let statsEnCours = false;
+const lancerStats = () => { if (statsEnCours) return; statsEnCours = true; suivreStats().catch((e) => journal('statistiques :', String(e))).finally(() => (statsEnCours = false)); };
+setTimeout(lancerStats, 90e3); setInterval(lancerStats, H);
 let suiviEnCours = false;
 setInterval(() => { if (suiviEnCours) return; suiviEnCours = true; suivrePublications().catch((e) => journal('publications :', String(e))).finally(() => (suiviEnCours = false)); }, 30000);
 
@@ -453,7 +504,9 @@ const routes = {
 		const {compte, actif, plafond_mois, heure} = await corpsJson(req); const c = compteDe(compte);
 		const p = modifier(c, (e) => {
 			const plafond = Math.max(0, Math.min(500, Number(String(plafond_mois).replace(',', '.')) || 0));
+			const avant = !!e.pilote?.actif;
 			e.pilote = {...(e.pilote || {}), actif: !!actif && plafond > 0, plafond_mois: plafond, heure: String(heure || e.pilote?.heure || '7h00').slice(0, 5)};
+			if (e.pilote.actif && !avant) e.pilote.depuis = new Date().toISOString();   // le rattrapage ne remonte jamais avant ce jour
 			if (e.pilote.actif) e.pilote.accord = {date: new Date().toISOString(), texte: `J'autorise Claude à fabriquer seul les vidéos de mon plan et à dépenser jusqu'à ${plafond.toFixed(2).replace('.', ',')} € de voix par mois sur ce compte, sans me redemander.`};
 			return e.pilote; });
 		envoyer(res, 200, JSON.stringify(p));
@@ -519,7 +572,7 @@ const routes = {
 	async 'POST /api/postforme/relier'(req, res) {
 		const {platform} = await corpsJson(req);
 		if (!RESEAUX_RELIER.includes(platform)) return envoyer(res, 400, JSON.stringify({erreur: 'Ce réseau se relie depuis le site de Post for Me.'}));
-		try { const {r, j} = await pfm('/v1/social-accounts/auth-url', {method: 'POST', corps: {platform, ...(platform === 'instagram' ? {platform_data: {instagram: {connection_type: 'instagram'}}} : {})}, delai: 15000});
+		try { const {r, j} = await pfm('/v1/social-accounts/auth-url', {method: 'POST', corps: {platform, permissions: ['posts', 'feeds'], ...(platform === 'instagram' ? {platform_data: {instagram: {connection_type: 'instagram'}}} : {})}, delai: 15000});
 			envoyer(res, r.ok && j.url ? 200 : 400, JSON.stringify(r.ok && j.url ? {url: j.url} : {erreur: messagePFM(r, j)}));
 		} catch { envoyer(res, 400, JSON.stringify({erreur: 'Post for Me ne répond pas : vérifie ta connexion à Internet.'})); }
 	},
