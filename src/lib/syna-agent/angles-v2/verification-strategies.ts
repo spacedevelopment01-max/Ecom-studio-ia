@@ -45,13 +45,23 @@ export const RELECTEUR_SYSTEM = `Tu relis trois stratégies marketing écrites p
 Réponds uniquement par l'objet JSON demandé.`;
 
 /** La demande au relecteur : les faits du client, la vérification de l'étude, la réponse du créatif, et ce que le Studio sait. */
-export function demandeAuRelecteur(o: { faits: string; verification: string; texte: string; mixte: boolean; personnesPermises: boolean }): string {
-  return [
+export function demandeAuRelecteur(o: { faits: string; verification: string; texte: string; mixte: boolean; personnesPermises: boolean; /** La demande coupée à cette taille (le devis) : la vérification de l'étude raccourcie d'abord, jamais les stratégies. */ maxCaracteres?: number }): string {
+  const demande = (verification: string) => [
     "# Les faits donnés par le client (la seule source de vérité sur son produit et son entreprise)", o.faits, "",
     `# Ce que le Studio sait : la marque s'adresse ${o.mixte ? "aux femmes et aux hommes" : "à une clientèle que le client n'a pas dite mixte"} ; ${o.personnesPermises ? "le client a donné son accord écrit pour montrer des personnes" : "le client n'a fourni ni photo de personne ni accord écrit pour en montrer"}.`, "",
-    o.verification, "",
+    verification, "",
+    ...(decouperLesStrategies(o.texte) ? ["# Les parties de chaque stratégie sont déjà recopiées par le Studio : laisse titre, clientele, psychologie, pourquoi, emotion, positionnement, signature, accroche et campagne VIDES ; rends seulement les contrôles et les conditions, courts.", ""] : []),
     "# Les trois stratégies à relire (texte du créatif, tel quel)", o.texte,
   ].join("\n");
+  const entiere = demande(o.verification);
+  if (!o.maxCaracteres || entiere.length <= o.maxCaracteres) return entiere;
+  // Trop longue pour la réserve : les dernières lignes de la vérification sont retirées (le texte du créatif reste entier).
+  const place = Math.max(0, o.maxCaracteres - (entiere.length - o.verification.length) - 120);
+  const lignes = o.verification.split("\n"), garde: string[] = [];
+  for (const l of lignes) { if ([...garde, l].join("\n").length > place) break; garde.push(l); }
+  const r = demande(`${garde.join("\n")}\n(La suite de la vérification n'est pas reprise ici, faute de place : rien de ce qui n'y figure n'est confirmé.)`);
+  if (r.length > o.maxCaracteres) throw new Error("demande au relecteur trop longue pour sa réserve");
+  return r;
 }
 
 const souple = (s: string) => s.toLowerCase().normalize("NFC").replace(/[’‘`´]/g, "'").replace(/[«»“”"]/g, "").replace(/\*\*|__/g, "").replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();

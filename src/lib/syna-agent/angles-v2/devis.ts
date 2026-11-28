@@ -10,7 +10,7 @@
 import { getJsonSetting } from "../../settings";
 import { EUR } from "../../billing";
 import { priceFor, usdToEur } from "../../ai/config";
-import { estimateCallMicro, jsonCallMaxMicro } from "../../ai/llm";
+import { callCostBoundMicro, estimateCallMicro } from "../../ai/llm";
 import { borneDeLaDemande } from "../../ai/reponse-differee";
 import { ANGLES_V2_MODELS, sinaModels } from "../models";
 import { RECHERCHE } from "./recherche";
@@ -39,11 +39,33 @@ export const jetonsParRecherche = () => Math.max(8_000, getJsonSetting<number>("
 /** Recherches comptées dans la borne : celles demandées, plus une marge (un essai en a compté 17 pour 16 demandées). */
 export const RECHERCHES_DE_LA_BORNE = RECHERCHE.maxToolCalls + 4;
 
-/** Les appels de vérification : entrée et sortie habituelles, entrée et sortie au plus. */
+/**
+ * Les appels de vérification : entrée et sortie habituelles, entrée et sortie au plus. Bornés à ce que la tâche demande
+ * vraiment (un verdict court par élément, des conditions brèves) : la réserve de chaque appel, ajoutée à tout ce qui peut
+ * déjà avoir été dépensé au pire, tient toujours sous l'arrêt au double du probable annoncé (`reservesAuPire`). La demande
+ * envoyée est coupée par le code à `inputMax` (CARACTERES_PAR_JETON) ; la sortie, réservée à 8 000 jetons (le plancher de
+ * toute demande au modèle), n'est jamais redemandée plus longue (`sansRelanceCoupee`) ; une réparation de forme est une
+ * reprise du Studio, jamais comptée au client.
+ */
 export const VERIFICATIONS = {
-  etude: { tier: "craft", input: 12_000, output: 3_000, inputMax: 30_000, max: 8_000 },
-  strategies: { tier: "strong", input: 9_000, output: 6_000, inputMax: 24_000, max: 16_000, effort: "high" },
+  etude: { tier: "craft", input: 12_000, output: 3_000, inputMax: 16_000, max: 8_000 },
+  strategies: { tier: "strong", input: 9_000, output: 6_000, inputMax: 10_000, max: 8_000, effort: "high" },
 } as const;
+/** Signes par jeton, au plus bas (le français en compte plutôt 3,5 à 4) : la demande coupée à `inputMax` jetons au plus. */
+export const CARACTERES_PAR_JETON = 3;
+/** L'entrée au plus de la création : la demande du propriétaire, les faits, l'étude (16 000 jetons de sortie au plus) et sa vérification. */
+export const ENTREE_DE_LA_CREATION = 26_000;
+/** Les étapes, dans l'ordre où elles partent. */
+export const ETAPES_DU_DEVIS = ["recherche", "verificationEtude", "creation", "verificationStrategies"] as const;
+/**
+ * À chaque étape : tout ce qui peut avoir été dépensé au pire jusque-là, réserve de l'étape comprise, face à l'arrêt de la
+ * tâche (le double du probable annoncé). `marge` négative : la tâche s'arrêterait avant cette étape.
+ */
+export function reservesAuPire(d: DevisDesAngles): { etape: (typeof ETAPES_DU_DEVIS)[number]; cumulMicro: number; arretMicro: number; margeMicro: number }[] {
+  const arret = 2 * d.probableMicro;
+  let cumul = 0;
+  return ETAPES_DU_DEVIS.filter((e) => d.parties[e].maxMicro > 0).map((etape) => { cumul += d.parties[etape].maxMicro; return { etape, cumulMicro: cumul, arretMicro: arret, margeMicro: arret - cumul }; });
+}
 
 export type DevisDesAngles = { maxMicro: number; probableMicro: number; parties: Record<"recherche" | "verificationEtude" | "creation" | "verificationStrategies", { maxMicro: number; probableMicro: number }> };
 
@@ -61,10 +83,11 @@ export function devisDesAnglesV2(o: { avecRecherche: boolean }): DevisDesAngles 
       maxMicro: borneDeLaDemande(ANGLES_V2_MODELS.recherche.model, { entree: 4_000 + RECHERCHE.maxToolCalls * jetonsParRecherche(), sortieMax: RECHERCHE.maxOutputTokens, appelsMax: RECHERCHES_DE_LA_BORNE }),
       probableMicro: rechercheProbableMicro(),
     } : zero;
-    const creation = { maxMicro: borneDeLaDemande(ANGLES_V2_MODELS.creation.model, { entree: 40_000, sortieMax: 32_000 }), probableMicro: Math.ceil(MESURES_DES_ANGLES.creation.micro * k) };
+    const creation = { maxMicro: borneDeLaDemande(ANGLES_V2_MODELS.creation.model, { entree: ENTREE_DE_LA_CREATION, sortieMax: 32_000 }), probableMicro: Math.ceil(MESURES_DES_ANGLES.creation.micro * k) };
     const verif = (v: (typeof VERIFICATIONS)[keyof typeof VERIFICATIONS], effort: string) => {
       const m = s[v.tier];
-      const max = jsonCallMaxMicro(m.provider, m.model, v.inputMax, v.max, v.max + 6_000, effort)?.maxMicro, probable = estimateCallMicro(m.provider, m.model, v.input, v.output);
+      // La réserve du client : UN appel (une réponse coupée n'est pas redemandée ; une réparation est à la charge du Studio).
+      const max = callCostBoundMicro(m.provider, m.model, v.inputMax, v.max, effort), probable = estimateCallMicro(m.provider, m.model, v.input, v.output);
       if (max == null || probable == null) throw new Error("tarif manquant");
       return { maxMicro: max, probableMicro: probable };
     };

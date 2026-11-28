@@ -342,6 +342,21 @@ describe("angles, méthode retenue", async () => {
     expect(J.anglesV2StepContext({ steps: {}, start: {} } as never).join(" ")).toMatch(/AVANT TOUTE DÉPENSE, appelle angles\.expliquer/);
   });
 
+  it("l'arrêt au double tient à chaque étape : la réserve au pire, ajoutée à tout ce qui a pu être dépensé, reste dessous", () => {
+    for (const avecRecherche of [true, false]) {
+      const d = DV.devisDesAnglesV2({ avecRecherche })!;
+      const etapes = DV.reservesAuPire(d);
+      expect(etapes.map((x) => x.etape)).toEqual(avecRecherche ? ["recherche", "verificationEtude", "creation", "verificationStrategies"] : ["creation", "verificationStrategies"]);
+      for (const x of etapes) expect(x.cumulMicro, `${avecRecherche ? "premier passage" : "nouvelle proposition"} : ${x.etape}`).toBeLessThanOrEqual(2 * d.probableMicro);
+      // Le probable n'est pas remonté pour tenir : il reste la somme des probables mesurés ou estimés.
+      expect(d.probableMicro).toBe(Object.values(d.parties).reduce((t, p) => t + p.probableMicro, 0));
+    }
+    // Les réglages figés restent : 16 000 jetons pour la recherche, 32 000 pour la création.
+    expect(R.RECHERCHE.maxOutputTokens).toBe(16_000);
+    // Les vérifications ne redemandent jamais une réponse coupée plus longue (une seule réserve par appel).
+    expect(fs.readFileSync("src/lib/syna-agent/angles-v2/chaine.ts", "utf8")).toContain("maxTokens: v.max, maxOutputTokens: v.max, sansRelanceCoupee: true");
+  });
+
   // ---------------------------------------------------------------- l'épreuve scellée
 
   it("angles-methode-retenue : les mots du propriétaire sont ceux de l'épreuve", async () => {
