@@ -26,7 +26,7 @@ import { sinaModels } from "../models";
 import { paysDuProjet } from "../pays-du-projet";
 import type { SinaAngle, SinaAngles } from "../angles";
 import { consigneCreative, consigneDeRecherche, demandesDuProprietaire, faitsPourLaCreation, ficheDesAngles, sansInterdits } from "./consignes";
-import { devisDesAnglesV2, VERIFICATIONS } from "./devis";
+import { CARACTERES_PAR_JETON, devisDesAnglesV2, VERIFICATIONS } from "./devis";
 import { dernierTour, ecrireDossier, lireDossier, verificationEnClair, type StrategieV2 } from "./dossier";
 import { corpsDeLaRecherche, etudeDeLaReponse } from "./recherche";
 import { VerificateurSchema, VERIFICATEUR_SYSTEM, verifierLEtude } from "./verification-etude";
@@ -51,7 +51,8 @@ function vraiesIA(ctx: JobContext, who: { userId: string; projectId: string }, c
       const v = VERIFICATIONS[d.etape], m = s[v.tier], effort = d.etape === "strategies" ? VERIFICATIONS.strategies.effort : m.effort;
       return withTrace(scope(`angles-v2-verification-${d.etape}`), () => llmJson({
         task: "strategy", userId: who.userId, projectId: who.projectId, jobId: ctx.job.id, system: d.system, prompt: d.prompt, promptKey: `syna-angles-v2-verification-${d.etape}`,
-        maxTokens: v.max, maxOutputTokens: v.max + 6000, usageKey: d.usageKey, teteUnique: true,
+        // Bornée au devis : la sortie réservée n'est jamais redemandée plus longue (arrêt au double tenu à chaque étape).
+        maxTokens: v.max, maxOutputTokens: v.max, sansRelanceCoupee: true, usageKey: d.usageKey, teteUnique: true,
         routing: { difficulty: v.tier === "strong" ? "complex" : "standard", prefer: { ...m, effort } },
       }, d.schema));
     },
@@ -104,7 +105,7 @@ export async function runSinaAnglesV2Job(ctx: JobContext) {
   // 2. La vérification documentaire, par un autre : le code relit les pages, un modèle à part juge ce qui ne se compare pas.
   ctx.progress(0.45, L("Je vérifie les chiffres et les citations de l'étude sur leurs pages", "Checking the study's figures on their pages"));
   const verification = lireDossier(p.id).verification ?? await ctx.step("angles-v2:verification-etude", async () => {
-    const v = await verifierLEtude(etude, (prompt) => ai.juger({ etape: "etude", usageKey: `${p.id}:angles-v2:verification-etude`, system: VERIFICATEUR_SYSTEM, prompt, schema: VerificateurSchema }));
+    const v = await verifierLEtude(etude, (prompt) => ai.juger({ etape: "etude", usageKey: `${p.id}:angles-v2:verification-etude`, system: VERIFICATEUR_SYSTEM, prompt, schema: VerificateurSchema }), (VERIFICATIONS.etude.inputMax * CARACTERES_PAR_JETON) - VERIFICATEUR_SYSTEM.length);
     ecrireDossier(p.id, (d) => { d.verification = v; });
     return v;
   });
@@ -124,7 +125,7 @@ export async function runSinaAnglesV2Job(ctx: JobContext) {
   const faits = faitsPourLaCreation(fiche), mixte = marqueMixte(`${fiche.clientele} ${fiche.offre}`), personnesPermises = peopleAllowed(p.id);
   const relu = await ctx.step(`angles-v2:verification-strategies:${a.round}`, () => ai.juger({
     etape: "strategies", usageKey: `${p.id}:angles-v2:verification-strategies:${a.round}`, system: RELECTEUR_SYSTEM, schema: RelecteurSchema,
-    prompt: sansInterdits(demandeAuRelecteur({ faits, verification: enClair, texte: creation.texte, mixte, personnesPermises }), fiche.interdits),
+    prompt: sansInterdits(demandeAuRelecteur({ faits, verification: enClair, texte: creation.texte, mixte, personnesPermises, maxCaracteres: (VERIFICATIONS.strategies.inputMax * CARACTERES_PAR_JETON) - RELECTEUR_SYSTEM.length }), fiche.interdits),
   }));
   const { strategies, issues } = strategiesVerifiees(relu, creation.texte, { faits, mixte, personnesPermises });
   if (strategies.some((s) => !s.clientele || !s.accroche)) throw new UserFacingError(L("Une de tes trois stratégies n'a pas pu être relue en entier. Je ne la montre pas à moitié : dis-moi si tu veux que je reprenne.", "One of the three strategies could not be fully checked."));

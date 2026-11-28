@@ -44,14 +44,24 @@ Recherche et création par le modèle de la création (« La recherche par sol p
 essayée avec lui ; son coût est une **estimation** (volumes mesurés avec l'autre modèle, au tarif relevé, non officiel, de
 2 $ et 10 $ le million de jetons), à mesurer à l'essai réel.
 
-| Partie | Probable | Plafond (en coulisses) |
-|---|---|---|
-| Recherche (estimée) | 0,42 € | 0,77 € |
-| Vérification de l'étude | 0,05 € | 0,57 € |
-| Création (mesurée : 0,13 à 0,15 €) | 0,14 € | 0,36 € |
-| Vérification des stratégies | 0,13 € | 1,53 € |
-| **Total, premier passage** | **0,74 €** | 3,22 € |
-| Nouvelle proposition (sans recherche) | 0,27 € | 1,89 € |
+| Étape | Probable | Réserve au pire | Au pire jusque-là | Marge sous l'arrêt (1,47 €) |
+|---|---|---|---|---|
+| Recherche (estimée) | 0,42 € | 0,77 € | 0,77 € | 0,71 € |
+| Vérification de l'étude | 0,05 € | 0,11 € | 0,88 € | 0,60 € |
+| Création (mesurée : 0,13 à 0,15 €) | 0,14 € | 0,34 € | 1,21 € | 0,26 € |
+| Vérification des stratégies | 0,13 € | 0,19 € | 1,40 € | 0,07 € |
+| **Total, premier passage** | **0,74 €** | **1,40 €** | | |
+
+Nouvelle proposition (sans recherche) : probable 0,27 €, arrêt au double 0,55 € ; création 0,34 € au pire (marge 0,21 €),
+puis vérification des stratégies, 0,53 € au pire en tout (marge 0,02 €).
+
+Correction du 28 novembre 2026 (défaut trouvé avant tout appel) : les deux vérifications réservaient 0,57 € et 1,53 €, si
+bien que la chaîne se serait toujours arrêtée avant la dernière. Elles sont maintenant bornées à ce qu'elles demandent
+vraiment : la demande coupée par le code (16 000 et 10 000 jetons d'entrée au plus), la sortie réservée à 8 000 jetons
+(le plancher de toute demande au modèle) et jamais redemandée plus longue ; une réparation de forme reste à la charge du
+Studio. Le relecteur des stratégies ne recopie plus les parties que le code a déjà découpées. Les réglages de la
+recherche et de la création ne changent pas ; le probable annoncé non plus. Un test vérifie, étape par étape, que tout ce
+qui peut avoir été dépensé au pire reste sous l'arrêt au double, au premier passage comme pour une nouvelle proposition.
 
 En part du budget d'IA du mois (coût probable seul) :
 
@@ -64,8 +74,6 @@ En part du budget d'IA du mois (coût probable seul) :
 | 99 € validé, 1er mois / ensuite | 41,25 € / 33,00 € | 1,8 % / 2,2 % | 0,7 % / 0,8 % |
 | 169 € validé, 1er mois / ensuite | 70,42 € / 56,33 € | 1,0 % / 1,3 % | 0,4 % / 0,5 % |
 
-L'arrêt au double tient : chaque appel est contrôlé seul avant de partir (au plus 0,77 € pour la recherche), et la tâche
-s'arrête avant l'appel qui ferait dépasser 1,47 € (le double de 0,74 €).
 
 ## Ce qui sera retiré quand la nouvelle chaîne sera prouvée
 
