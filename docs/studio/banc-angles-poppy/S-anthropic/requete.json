@@ -8,6 +8,7 @@
   "corps": {
     "model": "claude-opus-5-5",
     "max_tokens": 32000,
+    "stream": true,
     "thinking": {
       "type": "adaptive"
     },
