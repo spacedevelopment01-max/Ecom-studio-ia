@@ -1,0 +1,27 @@
+{
+  "identifiant": "resp_08e623498c5ce265006b0b2be30bc087d1bda7541cdeff3a3f",
+  "modele_reel": "gpt-6.2-astra",
+  "statut": "cancelled",
+  "incomplet": null,
+  "erreur": null,
+  "duree_s": 62,
+  "outils_utilises": [],
+  "usage": {
+    "input_tokens": 12595,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 0
+      },
+      "cached_tokens": 12544
+    },
+    "output_tokens": 1918,
+    "output_tokens_details": {
+      "reasoning_tokens": 1918
+    },
+    "total_tokens": 14513
+  },
+  "cout_usd": 0.0821,
+  "cout_eur": 0.0706
+}
