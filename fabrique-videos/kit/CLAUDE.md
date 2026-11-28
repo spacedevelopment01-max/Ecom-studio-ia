@@ -76,6 +76,13 @@ propose surtout ceux-là. Chaque idée et chaque entrée du plan porte son `styl
 (Pixabay, gratuit, clé rangée par la page dans `donnees/cle-pixabay.txt`). Sans clé Pixabay, n'utilise pas les styles à
 images réelles et dis-lui en une phrase où la coller (Aide › Ma clé Pixabay).
 
+## La publication automatique (Upload-Post)
+
+Si l'utilisateur l'a activée (page « Publication auto » : sa clé Upload-Post, son profil, ses réseaux, son accord écrit), c'est
+**Clap lui-même** (le serveur) qui envoie chaque vidéo finie à l'heure prévue, avec `publication` (titre, description, texte
+TikTok et Instagram, commentaire épinglé) : toi, tu n'envoies rien. Soigne donc les textes de `publication` dès `garder_video`
+(le titre YouTube fait 100 caractères au plus, le texte TikTok porte les hashtags) et donne une heure (`publier`) à chaque vidéo.
+
 ## La mémoire des goûts
 
 Chaque fois que l'utilisateur corrige ou précise quelque chose (« pas de bonjour », « plus de rythme », « tu me copies »,

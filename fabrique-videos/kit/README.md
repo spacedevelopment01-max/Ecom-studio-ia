@@ -55,6 +55,9 @@ Et aussi :
   (une ou plusieurs), sur un ton tout public, un peu piquant ou très décalé. Claude s'y tient pour tes idées et ton plan.
 - **Pilote automatique** : chaque jour à l'heure choisie, Claude fabrique seul les vidéos du jour de ton plan, dans un
   plafond de dépense par mois que tu fixes par écrit. Tu n'as plus qu'à les regarder et les publier.
+- **Publication automatique** : relie Clap à Upload-Post (un service qui a déjà l'accord des réseaux) et tes vidéos finies
+  partent toutes seules sur TikTok, YouTube Shorts, Instagram, Facebook, X, Threads, LinkedIn, Pinterest, Bluesky… à l'heure
+  prévue. Gratuit jusqu'à 10 vidéos par mois sans TikTok ; environ 24 $ par mois avec TikTok (prix d'Upload-Post).
 - **Sur mon téléphone** : tu scannes un code, et ton téléphone affiche tes vidéos prêtes, à enregistrer, avec les textes
   à copier, un bouton « Je l'ai publiée » et l'envoi de tes statistiques. Plus des rappels dans ton agenda à l'heure de
   chaque publication.

@@ -108,6 +108,7 @@ nav .fermer{display:none}
 		<button class="apres" data-p="plan">📅 Plan 30 jours</button>
 		<button class="apres" data-p="pilote">🚀 Pilote auto</button>
 		<button class="apres" data-p="telephone">📲 Sur mon téléphone</button>
+		<button class="apres" data-p="auto">🤖 Publication auto</button>
 		<div class="groupe apres">Ma chaîne</div>
 		<button class="apres" data-p="chaine">📺 Ma chaîne et objectif</button>
 		<button class="apres" data-p="style">🎨 Mon style</button>
@@ -200,7 +201,25 @@ async function enregistrerClePixabay(id) {
 	const r = await fetch('/api/cle', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({cle: v, service: 'pixabay'})}); const j = await r.json().catch(() => ({}));
 	$('#' + id).value = ''; messageCleP = r.ok ? '✓ Clé Pixabay enregistrée.' : '⚠️ ' + (j.erreur || 'Impossible d’enregistrer la clé.'); await charger();
 }
-let messageCleP = '';
+let messageCleP = '', messageCleU = '', profilsUP = null, choixUP = null;
+const RESEAUX = [['tiktok', 'TikTok'], ['youtube', 'YouTube Shorts'], ['instagram', 'Instagram Reels'], ['facebook', 'Facebook'], ['x', 'X'], ['threads', 'Threads'], ['linkedin', 'LinkedIn'], ['pinterest', 'Pinterest'], ['bluesky', 'Bluesky'], ['telegram', 'Telegram'], ['discord', 'Discord'], ['google_business', 'Google Business'], ['mastodon', 'Mastodon']];
+const nomReseau = (k) => (RESEAUX.find((r) => r[0] === k) || [k, k])[1];
+async function enregistrerCleU(id) {
+	const v = $('#' + id).value.trim(); if (!v) return $('#' + id).focus();
+	const r = await fetch('/api/cle', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({cle: v, service: 'uploadpost'})}); const j = await r.json().catch(() => ({}));
+	$('#' + id).value = ''; messageCleU = r.ok ? '✓ Clé Upload-Post enregistrée.' : '⚠️ ' + (j.erreur || 'Impossible d’enregistrer la clé.'); profilsUP = null; await charger(); chargerProfilsUP();
+}
+async function chargerProfilsUP() {
+	profilsUP = 'chargement'; afficher();
+	try { const r = await fetch('/api/upload-post/profils'); const j = await r.json(); profilsUP = r.ok ? j : {erreur: j.erreur}; } catch { profilsUP = {erreur: 'Clap ne répond pas.'}; }
+	const pa = E.publication_auto || {}; choixUP = choixUP || {profil: pa.profil || (profilsUP.profils?.[0]?.nom || ''), reseaux: new Set(pa.reseaux || [])}; afficher();
+}
+async function publierMaintenant(id, maintenant) {
+	const r = await fetch('/api/publier', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({compte: E.compte, video: id, maintenant})}); const j = await r.json().catch(() => ({}));
+	if (!r.ok) alert(j.erreur || 'La publication n’a pas pu partir.'); charger();
+}
+const etatPubAuto = (p) => !p ? '' : p.statut === 'programmee' ? `🗓 Programmée sur ${h((p.reseaux || []).map(nomReseau).join(', '))}${p.prevue ? ' pour le ' + h(new Date(p.prevue).toLocaleString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})) : ''}`
+	: p.statut === 'envoyee' ? '⏳ En cours d’envoi sur tes réseaux…' : p.statut === 'publiee' ? `✓ Publiée par Clap : ${h((p.resultats || []).map((x) => nomReseau(x.reseau) + (x.ok ? ' ✓' : ' ✗')).join(' · '))}` : `⚠️ ${h(p.message || 'La publication a échoué.')}`;
 const carteCleP = (id) => `<div class="carte"><h2>🖼 Ta clé Pixabay (gratuite)</h2>${E.cle_pixabay?.enregistree ? '<p>✓ Ta clé Pixabay est enregistrée. Tu peux la remplacer :</p>' : `<p class="sous">Les styles avec de vraies images (Images réelles, Top 5, Avant / Après, POV…) prennent des photos et des vidéos libres de droits sur Pixabay. Pour ta clé : crée un compte gratuit sur <b>pixabay.com</b>, puis va sur <b>pixabay.com/api/docs</b> : ta clé est écrite dans la page. Copie-la ici.</p>`}
 	<div class="ligne" style="margin:0"><input id="${id}" type="password" autocomplete="off" placeholder="Colle ta clé Pixabay ici" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')enregistrerClePixabay('${id}')"><button class="btn" onclick="enregistrerClePixabay('${id}')">Enregistrer</button></div>
 	${messageCleP ? `<p class="${messageCleP.startsWith('⚠️') ? 'erreur' : 'reponse'}">${h(messageCleP)}</p>` : ''}</div>`;
@@ -437,6 +456,8 @@ const P = {
 			s += `<div class="carte"><h2>La publication</h2>${v.publier ? `<p class="reponse" style="margin:0 0 12px">📅 À publier ${h(quandPublier(v.publier))}, sur TikTok, YouTube Shorts et Instagram.</p>` : ''}<div class="deux">${v.video?.fichier ? `<div><video controls src="${fichier(v.video.fichier)}"></video><div class="ligne"><a class="btn second petit" download href="${fichier(v.video.fichier)}">Télécharger la vidéo</a>${v.video.couverture ? `<a class="btn second petit" download href="${fichier(v.video.couverture)}">Télécharger la couverture</a>` : ''}</div></div>` : '<div></div>'}<div>
 			${[['titre', 'Titre'], ['description', 'Description'], ['tiktok', 'Texte TikTok et Instagram'], ['commentaire', 'Commentaire épinglé']].map(([k, n]) => p[k] ? `<div class="pub"><label>${n}<button class="btn second petit" onclick="copier(this, ${h(JSON.stringify(p[k]))})">Copier</button></label><div class="val">${h(p[k])}</div></div>` : '').join('') || '<div class="vide">Claude prépare les textes de publication…</div>'}
 			</div></div>${attente('garder_video', v.id)}${changer(5)}</div>
+			${E.cle_uploadpost?.enregistree && (E.publication_auto?.reseaux || []).length ? `<div class="carte"><h2>📤 Sur tes réseaux</h2>${v.publication_auto ? `<p>${etatPubAuto(v.publication_auto)}</p>` : `<p class="fil">${h((E.publication_auto.reseaux || []).map(nomReseau).join(', '))}</p>`}
+				${!v.publication_auto || v.publication_auto.statut === 'erreur' ? `<div class="ligne"><button class="btn" onclick="publierMaintenant('${v.id}',true)">Publier maintenant</button>${v.publier ? `<button class="btn second" onclick="publierMaintenant('${v.id}',false)">Programmer ${h(quandPublier(v.publier))}</button>` : ''}</div><p class="fil">Ce clic vaut ton accord pour cette vidéo.</p>` : ''}</div>` : ''}
 			<div class="carte"><div class="ligne" style="margin:0">${v.publiee ? `<span class="badge" style="margin:0">✓ Publiée le ${new Date(v.publiee).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'})}</span><button class="btn second petit" onclick="poster('/api/publiee',{video:'${v.id}',publiee:false})">Annuler</button>` : `<button class="btn" onclick="poster('/api/publiee',{video:'${v.id}',publiee:true})">✓ Je l'ai publiée</button><span class="fil">Ou depuis ton téléphone, page « Sur mon téléphone ».</span>`}</div></div>
 			<div class="carte"><h2>Résultats</h2><p class="sous">Après 48 heures, envoie une capture d'écran des statistiques de la vidéo : Claude lit les chiffres pour toi et s'en sert pour améliorer les prochaines.</p>
 			<div class="ligne" style="margin:0 0 12px"><label class="btn" style="cursor:pointer">📊 Envoyer une capture de mes statistiques<input type="file" onclick="pauseFichier=Date.now()" accept="image/png,image/jpeg,image/webp" hidden onchange="envoyerImage(this,'${v.id}')"></label>${attente('lire_resultats', v.id)}</div>
@@ -536,6 +557,33 @@ const P = {
 		<div class="carte"><h2>Mes musiques à moi</h2>${Pe.map((f) => ligne('/perso/' + encodeURIComponent(f), f, 'Ajoutée par toi', 'perso/' + f)).join('') || '<p class="fil">Aucune pour l\'instant.</p>'}
 		<p class="fil">Pour en ajouter : dépose des fichiers MP3 ou WAV dans le dossier <b>donnees/musiques</b> de Clap. Seulement des musiques que tu as le droit d'utiliser (par exemple la bibliothèque audio de YouTube) : certaines musiques dites « gratuites » déclenchent quand même des réclamations.</p></div>`;
 	},
+	auto() {
+		const pa = E.publication_auto || {}, ok = E.cle_uploadpost?.enregistree;
+		if (ok && profilsUP === null) setTimeout(chargerProfilsUP, 0);
+		let s = `<h1>Publication automatique</h1><p class="sous">Clap publie tout seul tes vidéos finies sur tes réseaux, à l'heure prévue, avec leurs textes. Il passe par <b>Upload-Post</b>, un service qui a déjà l'accord des réseaux : TikTok, YouTube Shorts, Instagram Reels, Facebook, X, Threads, LinkedIn, Pinterest, Bluesky, Telegram, Discord, Google Business, Mastodon.</p>
+		<div class="carte"><h2>Ce que ça coûte (prix d'Upload-Post, à vérifier sur leur site)</h2><p class="fil">• <b>Gratuit</b> : 10 vidéos par mois, <b>sans TikTok</b>.<br>• <b>Basic</b> : environ 24 $ par mois (16 $ par mois à l'année), TikTok compris, 5 comptes reliés.<br>Ce n'est pas Clap qui encaisse : c'est ton abonnement chez Upload-Post.</p></div>`;
+		s += `<div class="carte"><h2>1. Ta clé Upload-Post</h2>${ok ? '<p>✓ Ta clé est enregistrée. Tu peux la remplacer :</p>' : `<p class="sous">Crée un compte sur <b>upload-post.com</b>, crée un <b>profil</b>, relies-y tes réseaux (TikTok, Instagram, YouTube…), puis copie ta <b>clé d'API</b> depuis leur tableau de bord et colle-la ici.</p>`}
+			<div class="ligne" style="margin:0"><input id="cle_up" type="password" autocomplete="off" placeholder="Colle ta clé Upload-Post ici" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')enregistrerCleU('cle_up')"><button class="btn" onclick="enregistrerCleU('cle_up')">Enregistrer</button></div>
+			${messageCleU ? `<p class="${messageCleU.startsWith('⚠️') ? 'erreur' : 'reponse'}">${h(messageCleU)}</p>` : ''}<p class="fil">Elle reste sur ton ordinateur.</p></div>`;
+		if (!ok) return s;
+		const P = profilsUP;
+		s += `<div class="carte"><h2>2. Ton profil et tes réseaux</h2>`;
+		if (!P || P === 'chargement') s += '<div class="attente"><div class="spin"></div>Clap demande tes profils à Upload-Post…</div>';
+		else if (P.erreur) s += `<div class="erreur">⚠️ ${h(P.erreur)}</div><button class="btn second petit" onclick="chargerProfilsUP()">Réessayer</button>`;
+		else if (!(P.profils || []).length) s += '<p>Tu n’as pas encore de profil sur Upload-Post : crée-en un sur leur site et relie tes réseaux, puis <a href="#" onclick="chargerProfilsUP();return false">actualise</a>.</p>';
+		else {
+			const pr = P.profils.find((x) => x.nom === choixUP.profil) || P.profils[0]; choixUP.profil = pr.nom;
+			s += `${P.profils.length > 1 ? `<div class="ligne" style="margin:0 0 12px"><select onchange="choixUP.profil=this.value;choixUP.reseaux=new Set();afficher()">${P.profils.map((x) => `<option value="${h(x.nom)}" ${x.nom === pr.nom ? 'selected' : ''}>${h(x.affiche)}</option>`).join('')}</select></div>` : `<p class="fil">Profil : <b>${h(pr.affiche)}</b></p>`}
+			${pr.reseaux.length ? `<p class="fil">Coche les réseaux où publier :</p><div class="cats">${pr.reseaux.map((k) => `<button class="cat ${choixUP.reseaux.has(k) ? 'on' : ''}" onclick="choixUP.reseaux.has('${k}')?choixUP.reseaux.delete('${k}'):choixUP.reseaux.add('${k}');afficher()"><b>${h(nomReseau(k))}${choixUP.reseaux.has(k) ? ' ✓' : ''}</b>${pr.aReconnecter.includes(k) ? '<small style="color:var(--rouge)">à reconnecter sur Upload-Post</small>' : ''}</button>`).join('')}</div>` : '<p>Aucun réseau relié à ce profil : relie-les sur le site d’Upload-Post, puis <a href="#" onclick="chargerProfilsUP();return false">actualise</a>.</p>'}
+			<label class="fil" style="display:flex;gap:10px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="up_accord" style="width:auto;margin-top:3px" ${pa.actif ? 'checked' : ''}> J'autorise Clap à publier seul mes vidéos finies sur ces réseaux, à l'heure prévue, avec leurs textes.</label>
+			<div class="ligne">${pa.actif ? `<button class="btn" onclick="poster('/api/publication-auto',{actif:true,profil:choixUP.profil,reseaux:[...choixUP.reseaux]})">Enregistrer les changements</button><button class="btn second" onclick="poster('/api/publication-auto',{actif:false,profil:choixUP.profil,reseaux:[...choixUP.reseaux]})">Arrêter la publication automatique</button>` : `<button class="btn" onclick="if(!$('#up_accord').checked)return alert('Coche la case pour donner ton accord.');if(!choixUP.reseaux.size)return alert('Coche au moins un réseau.');poster('/api/publication-auto',{actif:true,profil:choixUP.profil,reseaux:[...choixUP.reseaux]})">Activer la publication automatique</button>`}</div>
+			${pa.actif ? `<p class="reponse">✅ Activée : chaque vidéo finie part toute seule sur ${h((pa.reseaux || []).map(nomReseau).join(', '))}, à son heure prévue (ou tout de suite si elle n'en a pas).</p>` : ''}`;
+		}
+		s += `</div>`;
+		const V = Object.values(E.videos || {}).filter((v) => v.publication_auto).sort((a, b) => String(b.publication_auto.quand).localeCompare(String(a.publication_auto.quand)));
+		if (V.length) s += `<div class="carte"><h2>Les dernières publications</h2>${V.slice(0, 12).map((v) => `<div class="tache">${vignette(v)}<div class="quoi"><b>${h(v.titre || v.id)}</b><small>${etatPubAuto(v.publication_auto)}</small></div><button class="btn second petit" onclick="aller('video','${h(v.id)}')">Voir</button></div>`).join('')}</div>`;
+		return s + `<div class="carte"><h2>Bon à savoir</h2><p class="fil">• L'ordinateur doit être allumé et Clap ouvert pour envoyer les vidéos ; une fois envoyées, Upload-Post les publie à l'heure prévue même si ton ordinateur est éteint.<br>• Avec le pilote automatique, tout se fait seul : Claude fabrique les vidéos du jour, Clap les publie.<br>• Tu peux aussi publier vidéo par vidéo, depuis sa page.</p></div>`;
+	},
 	gouts() {
 		const G = E.gouts || [], T = E.gouts_tous || [], nom = (E.comptes || []).find((c) => c.id === E.compte)?.nom || 'ce compte';
 		const liste = (L, vide) => L.map((g) => `<div style="padding:6px 0;border-top:1px solid var(--trait)">• ${h(g)}</div>`).join('') || `<div class="fil">${vide}</div>`;
@@ -566,7 +614,7 @@ function afficher() {
 	surveiller();
 	$('#statut').className = 'pastille' + (att.length ? ' travail' : '');
 	$('#statut').textContent = att.length ? `⏳ Claude a ${att.length} demande${att.length > 1 ? 's' : ''} en cours` : '● Prêt';
-	$('#fil').textContent = 'Clap · ' + ({accueil: (E.mise_en_route?.etape || 1) < 5 ? 'Mise en route' : 'Aujourd’hui', chaine: 'Ma chaîne', idees: 'Idées', video: 'Vidéo ouverte', videos: 'Mes vidéos', plan: 'Plan 30 jours', pilote: 'Pilote automatique', telephone: 'Sur mon téléphone', style: 'Mon style', musiques: 'Musiques', gouts: 'Mes goûts', depenses: 'Dépenses', aide: 'Aide'}[page] || '');
+	$('#fil').textContent = 'Clap · ' + ({accueil: (E.mise_en_route?.etape || 1) < 5 ? 'Mise en route' : 'Aujourd’hui', chaine: 'Ma chaîne', idees: 'Idées', video: 'Vidéo ouverte', videos: 'Mes vidéos', plan: 'Plan 30 jours', pilote: 'Pilote automatique', telephone: 'Sur mon téléphone', auto: 'Publication auto', style: 'Mon style', musiques: 'Musiques', gouts: 'Mes goûts', depenses: 'Dépenses', aide: 'Aide'}[page] || '');
 	const sel = $('#selecteur'); const ae = document.activeElement; if (!(ae && ae.tagName === 'INPUT' && sel.contains(ae))) sel.innerHTML = selecteur();
 	const c = E.chaine || {}, cr = E.credits;
 	$('#compte').innerHTML = `<b>${h((E.comptes || []).find((x) => x.id === E.compte)?.nom || c.noms?.[c.nom_choisi]?.nom || c.nom || 'Ta chaîne')}</b><br>${(E.ordre_videos || []).length} vidéo(s)` + (cr && cr.limite ? `<div style="margin-top:8px">Crédits voix : ${Math.max(0, cr.limite - cr.utilises).toLocaleString('fr-FR')} car.<div class="jauge"><i style="width:${Math.max(0, Math.min(100, 100 - (100 * cr.utilises) / cr.limite))}%"></i></div><small>≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300)} vidéos de 45 s${Number(E.horaires?.par_jour) > 1 ? ` · ≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300 / Number(E.horaires.par_jour))} jours à ${E.horaires.par_jour} par jour` : ''}</small></div>` : '') + (E.objectif && Object.keys(E.objectif.abonnes || {}).length ? (() => { const r = objectifResume(E.objectif); return `<div style="margin-top:8px">🎯 ${r.meilleur.toLocaleString('fr-FR')} / ${Number(E.objectif.cible).toLocaleString('fr-FR')} abonnés<div class="jauge"><i style="width:${Math.min(100, (100 * r.meilleur) / E.objectif.cible)}%"></i></div></div>`; })() : '')

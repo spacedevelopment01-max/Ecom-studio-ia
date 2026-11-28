@@ -180,6 +180,83 @@ async function boucleChef() {
 	}
 }
 
+// ——— la publication automatique, par Upload-Post (le service a déjà l'accord des réseaux) ———
+const UP = process.env.UPLOADPOST_API || 'https://api.upload-post.com';
+const RESEAUX_VIDEO = new Set(['tiktok', 'instagram', 'youtube', 'facebook', 'x', 'threads', 'linkedin', 'pinterest', 'bluesky', 'telegram', 'discord', 'google_business', 'mastodon']);
+const RESEAUX_TEXTE = new Set(['slack', 'nostr', 'lemmy', 'devto', 'hashnode', 'whop', 'listmonk', 'wordpress', 'reddit']);
+const cleUP = () => process.env.UPLOADPOST_API_KEY || (fs.existsSync(path.join(D, 'cle-uploadpost.txt')) ? fs.readFileSync(path.join(D, 'cle-uploadpost.txt'), 'utf8').trim() : '');
+const FUSEAU = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris'; } catch { return 'Europe/Paris'; } })();
+/** l'heure prévue de la vidéo, en date locale « AAAA-MM-JJTHH:MM:00 », ou null */
+function heurePrevue(e, v) {
+	const p = v.publier; if (!p) return null;
+	const m = String(p.heure || '').match(/(\d{1,2})\s*[h:]\s*(\d{0,2})/); if (!m) return null;
+	let d; if (p.jour && e.plan_debut) { d = new Date(e.plan_debut + 'T12:00:00'); d.setDate(d.getDate() + Number(p.jour) - 1); } else d = new Date();
+	const j = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+	return `${j}T${m[1].padStart(2, '0')}:${(m[2] || '00').padStart(2, '0')}:00`;
+}
+async function publierVideo(c, id, {maintenant = false, manuel = false} = {}) {
+	const cle = cleUP(); if (!cle) throw new Error('Colle d’abord ta clé Upload-Post (page « Publication auto »).');
+	const e = lire(c), v = e.videos?.[id], pa = e.publication_auto || {};
+	if (!v) throw new Error('Vidéo introuvable.');
+	if (!pa.profil || !(pa.reseaux || []).length) throw new Error('Choisis d’abord ton profil Upload-Post et tes réseaux (page « Publication auto »).');
+	if (!v.video?.fichier || /brouillon/.test(v.video.fichier)) throw new Error('La vidéo n’est pas encore finie.');
+	if (!v.publication) throw new Error('Les textes de publication ne sont pas encore prêts.');
+	const f = path.join(dossier(c), v.video.fichier); if (!fs.existsSync(f)) throw new Error('Le fichier de la vidéo est introuvable.');
+	const P = v.publication, prevue = maintenant ? null : heurePrevue(e, v);
+	const futur = prevue && new Date(prevue).getTime() > Date.now() + 2 * 60000;
+	const fd = new FormData();
+	fd.append('user', pa.profil);
+	for (const r of pa.reseaux) fd.append('platform[]', r);
+	fd.append('video', new Blob([fs.readFileSync(f)], {type: 'video/mp4'}), path.basename(f));
+	fd.append('title', String(P.titre || v.titre || '').slice(0, 100));
+	if (P.tiktok) { fd.append('tiktok_title', P.tiktok); fd.append('instagram_title', P.tiktok); fd.append('threads_title', P.tiktok); fd.append('x_title', String(P.tiktok).slice(0, 270)); }
+	if (P.titre) fd.append('youtube_title', String(P.titre).slice(0, 100));
+	if (P.description) { fd.append('description', P.description); fd.append('youtube_description', P.description); fd.append('facebook_description', P.description); fd.append('linkedin_description', P.description); }
+	if (P.commentaire) fd.append('first_comment', P.commentaire);
+	fd.append('privacyStatus', 'public'); fd.append('privacy_level', 'PUBLIC_TO_EVERYONE');
+	fd.append('external_id', `${c}/${id}`);
+	if (futur) { fd.append('scheduled_date', prevue); fd.append('timezone', FUSEAU); } else fd.append('async_upload', 'true');
+	const essai = (v.publication_auto?.essais || 0) + 1;
+	const r = await fetch(UP + '/api/upload', {method: 'POST', headers: {Authorization: 'Apikey ' + cle, 'Idempotency-Key': `clap-${c}-${id}-${essai}`}, body: fd, signal: AbortSignal.timeout(10 * 60000)});
+	const j = await r.json().catch(() => ({}));
+	const etat = r.ok ? {statut: futur ? 'programmee' : 'envoyee', job_id: j.job_id || null, request_id: j.request_id || null, prevue: futur ? prevue : null, reseaux: pa.reseaux, quand: new Date().toISOString(), essais: essai, manuel}
+		: {statut: 'erreur', message: r.status === 429 ? 'Ton forfait Upload-Post a atteint sa limite de vidéos du mois.' : r.status === 403 ? (j.message || 'Upload-Post refuse : ce réseau n’est peut-être pas compris dans ton forfait (TikTok n’est pas dans la formule gratuite).') : (j.message || j.error || `Upload-Post a répondu ${r.status}.`), quand: new Date().toISOString(), essais: essai, manuel};
+	modifier(c, (x) => { if (x.videos?.[id]) x.videos[id].publication_auto = etat; });
+	journal('publication', c, id, etat.statut, etat.message || etat.job_id || etat.request_id || '');
+	if (!r.ok) throw new Error(etat.message);
+	return etat;
+}
+/** toutes les 30 s : les vidéos finies à programmer, et l'état des envois en cours */
+async function suivrePublications() {
+	const cle = cleUP(); if (!cle) return;
+	for (const cpt of liste().comptes) {
+		const e = lire(cpt.id), pa = e.publication_auto || {};
+		for (const v of Object.values(e.videos || {})) {
+			const p = v.publication_auto;
+			if (pa.actif && !p && !v.publiee && (v.etape || 1) >= 5 && v.publication && v.video?.fichier && !/brouillon/.test(v.video.fichier)) {
+				try { await publierVideo(cpt.id, v.id); } catch {}
+				continue;
+			}
+			if (p && (p.statut === 'envoyee' || p.statut === 'programmee') && (p.request_id || p.job_id)) {
+				if (p.statut === 'programmee' && p.prevue && new Date(p.prevue).getTime() > Date.now()) continue;
+				try {
+					const q = p.request_id ? 'request_id=' + encodeURIComponent(p.request_id) : 'job_id=' + encodeURIComponent(p.job_id);
+					const r = await fetch(UP + '/api/uploadposts/status?' + q, {headers: {Authorization: 'Apikey ' + cle}, signal: AbortSignal.timeout(15000)}); const j = await r.json().catch(() => ({}));
+					if (!r.ok && r.status !== 404) continue;
+					const fini = j.status === 'completed' || j.status === 'failed';
+					if (!fini) continue;
+					const res = (j.results || []).map((x) => ({reseau: x.platform, ok: !!x.success, message: x.message || '', lien: x.post_url || null}));
+					modifier(cpt.id, (x) => { const vv = x.videos?.[v.id]; if (!vv) return;
+						vv.publication_auto = {...vv.publication_auto, statut: res.some((y) => y.ok) ? 'publiee' : 'erreur', resultats: res, message: res.some((y) => y.ok) ? '' : (res[0]?.message || 'La publication a échoué.')};
+						if (res.some((y) => y.ok)) vv.publiee = vv.publiee || new Date().toISOString(); });
+				} catch {}
+			}
+		}
+	}
+}
+let suiviEnCours = false;
+setInterval(() => { if (suiviEnCours) return; suiviEnCours = true; suivrePublications().catch((e) => journal('publications :', String(e))).finally(() => (suiviEnCours = false)); }, 30000);
+
 // ——— la page de l'ordinateur ———
 const routes = {
 	async 'GET /api/etat'(req, res, u) {
@@ -197,6 +274,7 @@ const routes = {
 		const fc = path.join(D, 'cle-elevenlabs.txt');
 		e.cle = {enregistree: !!process.env.ELEVENLABS_API_KEY || fs.existsSync(fc), source: fs.existsSync(fc) ? 'page' : process.env.ELEVENLABS_API_KEY ? 'variable' : null};
 		e.chef = {actif: chef.actif, connecte: chef.connecte, travail: chef.travail, derniere: chef.derniere, depuis: chef.depuis};
+		e.cle_uploadpost = {enregistree: !!cleUP()};
 		e.cle_pixabay = {enregistree: !!process.env.PIXABAY_API_KEY || fs.existsSync(path.join(D, 'cle-pixabay.txt'))};
 		e.telephone = etatTel();
 		try { e.version = fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch {}
@@ -244,6 +322,12 @@ const routes = {
 	// jamais renvoyée à la page.
 	async 'POST /api/cle'(req, res) {
 		const {cle, service} = await corpsJson(req); const c = String(cle || '').trim();
+		if (service === 'uploadpost') {
+			if (!/^[A-Za-z0-9._-]{16,400}$/.test(c)) return envoyer(res, 400, JSON.stringify({erreur: 'Ça ne ressemble pas à une clé Upload-Post : copie-la en entier.'}));
+			let ok = null; try { const r = await fetch(UP + '/api/uploadposts/me', {headers: {Authorization: 'Apikey ' + c}, signal: AbortSignal.timeout(10000)}); ok = r.ok; if (r.status === 401) ok = false; } catch {}
+			if (ok === false) return envoyer(res, 400, JSON.stringify({erreur: 'Upload-Post refuse cette clé : vérifie que tu l’as copiée en entier.'}));
+			fs.writeFileSync(path.join(D, 'cle-uploadpost.txt'), c, {mode: 0o600}); return envoyer(res, 200, JSON.stringify({ok: true, verifiee: ok}));
+		}
 		if (service === 'pixabay') {
 			if (!/^[A-Za-z0-9-]{20,80}$/.test(c)) return envoyer(res, 400, JSON.stringify({erreur: 'Ça ne ressemble pas à une clé Pixabay : copie-la en entier.'}));
 			let ok = null; try { const r = await fetch('https://pixabay.com/api/?key=' + encodeURIComponent(c) + '&q=test&per_page=3', {headers: {'User-Agent': 'curl/8.5.0'}, signal: AbortSignal.timeout(8000)}); ok = r.ok; } catch {}
@@ -267,6 +351,28 @@ const routes = {
 			const okS = ['dessin', 'reel', 'quiz', 'histoire_ecran', 'sms', 'vraifaux', 'top', 'chiffres', 'carte', 'avantapres', 'expression', 'pov'];
 			if (Array.isArray(styles)) e.styles = styles.filter((c) => okS.includes(c)).slice(0, 12);
 		}); envoyer(res, 200, '{}');
+	},
+	async 'GET /api/upload-post/profils'(req, res) {
+		const c = cleUP(); if (!c) return envoyer(res, 400, JSON.stringify({erreur: 'Pas de clé Upload-Post.'}));
+		try { const r = await fetch(UP + '/api/uploadposts/users', {headers: {Authorization: 'Apikey ' + c}, signal: AbortSignal.timeout(15000)}); const j = await r.json();
+			envoyer(res, r.ok ? 200 : 400, JSON.stringify(r.ok ? {profils: (j.profiles || []).map((p) => ({nom: p.username, affiche: p.display_name || p.username, reseaux: Object.keys(p.social_accounts || {}).filter((k) => p.social_accounts[k] && !RESEAUX_TEXTE.has(k)), aReconnecter: Object.keys(p.social_accounts || {}).filter((k) => p.social_accounts[k]?.reauth_required)})), plan: j.plan} : {erreur: j.message || 'Upload-Post ne répond pas.'}));
+		} catch (e) { envoyer(res, 400, JSON.stringify({erreur: 'Upload-Post ne répond pas : vérifie ta connexion à Internet.'})); }
+	},
+	// Ce clic est l'accord écrit de l'utilisateur pour que Clap publie seul ses vidéos finies, à l'heure prévue.
+	async 'POST /api/publication-auto'(req, res) {
+		const {compte, actif, profil, reseaux} = await corpsJson(req); const c = compteDe(compte);
+		const r = modifier(c, (e) => {
+			const L = (Array.isArray(reseaux) ? reseaux : []).filter((x) => RESEAUX_VIDEO.has(x));
+			e.publication_auto = {...(e.publication_auto || {}), actif: !!actif && !!profil && L.length > 0, profil: String(profil || ''), reseaux: L};
+			if (e.publication_auto.actif) e.publication_auto.accord = {date: new Date().toISOString(), texte: `J'autorise Clap à publier seul mes vidéos finies sur ${L.join(', ')}, à l'heure prévue, avec leurs textes.`};
+			return e.publication_auto; });
+		envoyer(res, 200, JSON.stringify(r));
+	},
+	// « Publier maintenant » ou « à l'heure prévue », vidéo par vidéo (accord donné par ce clic).
+	async 'POST /api/publier'(req, res) {
+		const {compte, video, maintenant} = await corpsJson(req); const c = compteDe(compte);
+		try { const r = await publierVideo(c, video, {maintenant: !!maintenant, manuel: true}); envoyer(res, 200, JSON.stringify(r)); }
+		catch (e) { envoyer(res, 400, JSON.stringify({erreur: String(e.message || e)})); }
 	},
 	async 'POST /api/preference'(req, res) {
 		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee'].includes(cle)) return envoyer(res, 400, '{}');
