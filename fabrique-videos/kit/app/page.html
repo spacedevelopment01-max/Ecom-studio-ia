@@ -210,20 +210,27 @@ async function enregistrerClePixabay(id) {
 	const r = await fetch('/api/cle', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({cle: v, service: 'pixabay'})}); const j = await r.json().catch(() => ({}));
 	$('#' + id).value = ''; messageCleP = r.ok ? '✓ Clé Pixabay enregistrée.' : '⚠️ ' + (j.erreur || 'Impossible d’enregistrer la clé.'); await charger();
 }
-let messageCleP = '', messageCleZ = '', comptesZ = null, choixZ = null;
-const RESEAUX = [['tiktok', 'TikTok'], ['youtube', 'YouTube Shorts'], ['instagram', 'Instagram Reels'], ['facebook', 'Facebook'], ['twitter', 'X'], ['threads', 'Threads'], ['linkedin', 'LinkedIn'], ['bluesky', 'Bluesky'], ['pinterest', 'Pinterest'], ['reddit', 'Reddit'], ['googlebusiness', 'Google Business'], ['snapchat', 'Snapchat']];
+let messageCleP = '', messageCleF = '', comptesF = null, choixF = null, messageRelier = '';
+const RESEAUX = [['tiktok', 'TikTok'], ['tiktok_business', 'TikTok'], ['youtube', 'YouTube Shorts'], ['instagram', 'Instagram Reels'], ['facebook', 'Facebook'], ['threads', 'Threads'], ['x', 'X'], ['bluesky', 'Bluesky'], ['linkedin', 'LinkedIn'], ['pinterest', 'Pinterest']];
 const nomReseau = (k) => (RESEAUX.find((r) => r[0] === k) || [k, k])[1];
-async function enregistrerCleZ(id) {
+async function enregistrerCleF(id) {
 	const v = $('#' + id).value.trim(); if (!v) return $('#' + id).focus();
-	const r = await fetch('/api/cle', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({cle: v, service: 'zernio'})}); const j = await r.json().catch(() => ({}));
-	$('#' + id).value = ''; messageCleZ = r.ok ? '✓ Clé Zernio enregistrée.' : '⚠️ ' + (j.erreur || 'Impossible d’enregistrer la clé.'); comptesZ = null; await charger(); chargerComptesZ();
+	const r = await fetch('/api/cle', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({cle: v, service: 'postforme'})}); const j = await r.json().catch(() => ({}));
+	$('#' + id).value = ''; messageCleF = r.ok ? '✓ Clé Post for Me enregistrée.' : '⚠️ ' + (j.erreur || 'Impossible d’enregistrer la clé.'); comptesF = null; await charger(); chargerComptesF();
 }
-async function chargerComptesZ() {
-	comptesZ = 'chargement'; afficher();
-	try { const r = await fetch('/api/zernio/comptes'); const j = await r.json(); comptesZ = r.ok ? j : {erreur: j.erreur}; } catch { comptesZ = {erreur: 'Clap ne répond pas.'}; }
-	choixZ = choixZ || new Set((E.publication_auto?.comptes || []).map((a) => a.id)); afficher();
+async function chargerComptesF() {
+	comptesF = 'chargement'; afficher();
+	try { const r = await fetch('/api/postforme/comptes'); const j = await r.json(); comptesF = r.ok ? j : {erreur: j.erreur}; } catch { comptesF = {erreur: 'Clap ne répond pas.'}; }
+	choixF = choixF || new Set(E.publication_auto?.service === 'postforme' ? (E.publication_auto.comptes || []).map((a) => a.id) : []); afficher();
 }
-const comptesChoisis = () => (comptesZ?.comptes || []).filter((a) => a.pris && choixZ.has(a.id)).map((a) => ({id: a.id, platform: a.platform, nom: a.nom}));
+async function relier(platform) {
+	const f = window.open('', '_blank');
+	const r = await fetch('/api/postforme/relier', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({platform})}); const j = await r.json().catch(() => ({}));
+	if (r.ok && j.url) { if (f) f.location = j.url; else location.href = j.url; messageRelier = `Une page ${nomReseau(platform)} s’est ouverte : accepte, puis reviens ici et clique « Actualiser ».`; }
+	else { if (f) f.close(); messageRelier = '⚠️ ' + (j.erreur || 'Impossible d’ouvrir la connexion.'); }
+	afficher();
+}
+const comptesChoisis = () => (comptesF?.comptes || []).filter((a) => a.pris && choixF.has(a.id)).map((a) => ({id: a.id, platform: a.platform, nom: a.nom}));
 async function publierMaintenant(id, maintenant) {
 	const r = await fetch('/api/publier', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({compte: E.compte, video: id, maintenant})}); const j = await r.json().catch(() => ({}));
 	if (!r.ok) alert(j.erreur || 'La publication n’a pas pu partir.'); charger();
@@ -496,7 +503,7 @@ const P = {
 			s += `<div class="carte"><h2>La publication</h2>${carteControle(v)}${v.publier ? `<p class="reponse" style="margin:0 0 12px">📅 À publier ${h(quandPublier(v.publier))}, sur TikTok, YouTube Shorts et Instagram.</p>` : ''}<div class="deux">${v.video?.fichier ? `<div><video controls src="${fichier(v.video.fichier)}"></video><div class="ligne"><a class="btn second petit" download href="${fichier(v.video.fichier)}">Télécharger la vidéo</a>${v.video.couverture ? `<a class="btn second petit" download href="${fichier(v.video.couverture)}">Télécharger la couverture</a>` : ''}</div></div>` : '<div></div>'}<div>
 			${[['titre', 'Titre'], ['description', 'Description'], ['tiktok', 'Texte TikTok et Instagram'], ['commentaire', 'Commentaire épinglé']].map(([k, n]) => p[k] ? `<div class="pub"><label>${n}<button class="btn second petit" onclick="copier(this, ${h(JSON.stringify(p[k]))})">Copier</button></label><div class="val">${h(p[k])}</div></div>` : '').join('') || '<div class="vide">Claude prépare les textes de publication…</div>'}
 			</div></div>${attente('garder_video', v.id)}${changer(5)}</div>
-			${E.cle_zernio?.enregistree && (E.publication_auto?.comptes || []).length ? `<div class="carte"><h2>📤 Sur tes réseaux</h2>${v.publication_auto ? `<p>${etatPubAuto(v.publication_auto)}</p>` : `<p class="fil">${h((E.publication_auto.comptes || []).map((a) => nomReseau(a.platform)).join(', '))}</p>`}
+			${E.cle_postforme?.enregistree && E.publication_auto?.service === 'postforme' && (E.publication_auto?.comptes || []).length ? `<div class="carte"><h2>📤 Sur tes réseaux</h2>${v.publication_auto ? `<p>${etatPubAuto(v.publication_auto)}</p>` : `<p class="fil">${h((E.publication_auto.comptes || []).map((a) => nomReseau(a.platform)).join(', '))}</p>`}
 				${ctl(v) !== 'ok' ? '<p class="fil">Clap la publiera dès que le contrôleur l’aura validée.</p>' : ''}${ctl(v) === 'ok' && (!v.publication_auto || v.publication_auto.statut === 'erreur') ? `<div class="ligne"><button class="btn" onclick="publierMaintenant('${v.id}',true)">Publier maintenant</button>${v.publier ? `<button class="btn second" onclick="publierMaintenant('${v.id}',false)">Programmer ${h(quandPublier(v.publier))}</button>` : ''}</div><p class="fil">Ce clic vaut ton accord pour cette vidéo.</p>` : ''}</div>` : ''}
 			<div class="carte"><div class="ligne" style="margin:0">${v.publiee ? `<span class="badge" style="margin:0">✓ Publiée le ${new Date(v.publiee).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'})}</span><button class="btn second petit" onclick="poster('/api/publiee',{video:'${v.id}',publiee:false})">Annuler</button>` : `<button class="btn" onclick="poster('/api/publiee',{video:'${v.id}',publiee:true})">✓ Je l'ai publiée</button><span class="fil">Ou depuis ton téléphone, page « Sur mon téléphone ».</span>`}</div></div>
 			<div class="carte"><h2>Résultats</h2><p class="sous">Après 48 heures, envoie une capture d'écran des statistiques de la vidéo : Claude lit les chiffres pour toi et s'en sert pour améliorer les prochaines.</p>
@@ -598,32 +605,33 @@ const P = {
 		<p class="fil">Pour en ajouter : dépose des fichiers MP3 ou WAV dans le dossier <b>donnees/musiques</b> de Clap. Seulement des musiques que tu as le droit d'utiliser (par exemple la bibliothèque audio de YouTube) : certaines musiques dites « gratuites » déclenchent quand même des réclamations.</p></div>`;
 	},
 	auto() {
-		const pa = E.publication_auto || {}, ok = E.cle_zernio?.enregistree;
-		if (ok && comptesZ === null) setTimeout(chargerComptesZ, 0);
-		let s = `<h1>Publication automatique</h1><p class="sous">Clap publie tout seul tes vidéos, une fois validées par le contrôleur, sur tes réseaux, à l'heure prévue, avec leurs textes. Il passe par <b>Zernio</b>, un service qui ne fait que publier et qui a déjà l'accord des réseaux : TikTok, YouTube Shorts, Instagram Reels, Facebook, X, Threads, LinkedIn, Bluesky.</p>
-		<div class="carte"><h2>Ce que ça coûte (prix de Zernio, d'après leur site en novembre 2026)</h2><p class="fil">• <b>Gratuit pour 2 comptes</b> (par exemple ton TikTok et ton Instagram), publications sans limite, sans carte bancaire.<br>• Du 3e au 10e compte : environ 6 $ par compte et par mois.<br>• X est facturé à part par Zernio (environ 1,5 centime de dollar par publication).<br>Ce n'est pas Clap qui encaisse : c'est ton compte chez Zernio.</p></div>`;
-		s += `<div class="carte"><h2>1. Ta clé Zernio</h2>${ok ? '<p>✓ Ta clé est enregistrée. Tu peux la remplacer :</p>' : `<p class="sous">Crée un compte gratuit sur <b>zernio.com</b>, relies-y tes réseaux (TikTok, Instagram, YouTube…), puis crée une <b>clé d'API</b> dans leurs réglages et colle-la ici.</p>`}
-			<div class="ligne" style="margin:0"><input id="cle_ze" type="password" autocomplete="off" placeholder="Colle ta clé Zernio ici" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')enregistrerCleZ('cle_ze')"><button class="btn" onclick="enregistrerCleZ('cle_ze')">Enregistrer</button></div>
-			${messageCleZ ? `<p class="${messageCleZ.startsWith('⚠️') ? 'erreur' : 'reponse'}">${h(messageCleZ)}</p>` : ''}<p class="fil">Elle reste sur ton ordinateur.</p></div>`;
+		const pa = E.publication_auto || {}, ok = E.cle_postforme?.enregistree;
+		if (ok && comptesF === null) setTimeout(chargerComptesF, 0);
+		let s = `<h1>Publication automatique</h1><p class="sous">Clap publie tout seul tes vidéos, une fois validées par le contrôleur, sur tes réseaux, à l'heure prévue, avec leurs textes. Il passe par <b>Post for Me</b>, un service qui ne fait que publier et qui a déjà l'accord des réseaux : TikTok, YouTube Shorts, Instagram Reels, Facebook, Threads, X, Bluesky, LinkedIn.</p>
+		<div class="carte"><h2>Ce que ça coûte (prix de Post for Me, d'après leur site en novembre 2026)</h2><p class="fil">• <b>10 $ par mois</b>, tous tes réseaux et toutes tes chaînes compris, jusqu'à 1 000 publications par mois (une vidéo sur 3 réseaux compte au plus pour 3). Exemple : 8 vidéos par jour sur 4 réseaux restent en dessous.<br>• Si un mois tu dépasses, rien n'est coupé : Post for Me te passe à la formule au-dessus le mois suivant.<br>Ce n'est pas Clap qui encaisse : c'est ton abonnement chez Post for Me.</p></div>`;
+		s += `<div class="carte"><h2>1. Ta clé Post for Me</h2>${ok ? '<p>✓ Ta clé est enregistrée. Tu peux la remplacer :</p>' : `<p class="sous">Crée un compte sur <b>postforme.dev</b> et prends l'abonnement. Crée un projet en mode <b>Quickstart</b> (tu utilises ainsi leurs autorisations déjà accordées par les réseaux : rien à attendre), puis crée une <b>clé d'API</b> dans ce projet et colle-la ici.</p>`}
+			<div class="ligne" style="margin:0"><input id="cle_pfm" type="password" autocomplete="off" placeholder="Colle ta clé Post for Me ici" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')enregistrerCleF('cle_pfm')"><button class="btn" onclick="enregistrerCleF('cle_pfm')">Enregistrer</button></div>
+			${messageCleF ? `<p class="${messageCleF.startsWith('⚠️') ? 'erreur' : 'reponse'}">${h(messageCleF)}</p>` : ''}<p class="fil">Elle reste sur ton ordinateur.</p></div>`;
 		if (!ok) return s;
-		const Z = comptesZ;
+		const Z = comptesF;
 		s += `<div class="carte"><h2>2. Tes réseaux</h2>`;
-		if (!Z || Z === 'chargement') s += '<div class="attente"><div class="spin"></div>Clap demande tes réseaux à Zernio…</div>';
-		else if (Z.erreur) s += `<div class="erreur">⚠️ ${h(Z.erreur)}</div><button class="btn second petit" onclick="chargerComptesZ()">Réessayer</button>`;
-		else if (!(Z.comptes || []).length) s += '<p>Aucun réseau relié chez Zernio pour l’instant : relie-les sur zernio.com, puis <a href="#" onclick="chargerComptesZ();return false">actualise</a>.</p>';
+		if (!Z || Z === 'chargement') s += '<div class="attente"><div class="spin"></div>Clap demande tes réseaux à Post for Me…</div>';
+		else if (Z.erreur) s += `<div class="erreur">⚠️ ${h(Z.erreur)}</div><button class="btn second petit" onclick="chargerComptesF()">Réessayer</button>`;
 		else {
-			s += `<p class="fil">Coche les comptes où publier les vidéos de cette chaîne :</p><div class="cats">${Z.comptes.map((a) => a.pris ? `<button class="cat ${choixZ.has(a.id) ? 'on' : ''}" onclick="choixZ.has('${h(a.id)}')?choixZ.delete('${h(a.id)}'):choixZ.add('${h(a.id)}');afficher()"><b>${h(nomReseau(a.platform))}${choixZ.has(a.id) ? ' ✓' : ''}</b><small>${h(a.nom)}${a.utilisateur && a.utilisateur !== a.nom ? ' · ' + h(a.utilisateur) : ''}</small>${a.actif ? '' : '<small style="color:var(--rouge);display:block">à reconnecter sur zernio.com</small>'}</button>`
+			s += `<p class="fil" style="margin-top:0">Relie un réseau d'un clic : une page du réseau s'ouvre, tu acceptes, puis tu reviens ici.</p><div class="ligne" style="margin:0 0 6px">${(Z.relier || []).map((k) => `<button class="btn second petit" onclick="relier('${k}')">+ Relier ${h(nomReseau(k))}</button>`).join('')}<button class="btn second petit" onclick="chargerComptesF()">🔄 Actualiser</button></div>
+			${messageRelier ? `<p class="${messageRelier.startsWith('⚠️') ? 'erreur' : 'reponse'}">${h(messageRelier)}</p>` : ''}<p class="fil">X, Bluesky et LinkedIn se relient depuis le site de Post for Me.</p>`;
+			if (!(Z.comptes || []).length) s += '<p>Aucun réseau relié pour l’instant.</p>';
+			else s += `<p class="fil">Coche les comptes où publier les vidéos de cette chaîne :</p><div class="cats">${Z.comptes.map((a) => a.pris ? `<button class="cat ${choixF.has(a.id) ? 'on' : ''}" onclick="choixF.has('${h(a.id)}')?choixF.delete('${h(a.id)}'):choixF.add('${h(a.id)}');afficher()"><b>${h(nomReseau(a.platform))}${choixF.has(a.id) ? ' ✓' : ''}</b><small>${h(a.nom)}</small>${a.actif ? '' : '<small style="color:var(--rouge);display:block">déconnecté : relie-le de nouveau</small>'}</button>`
 				: `<button class="cat" disabled style="opacity:.5"><b>${h(nomReseau(a.platform))}</b><small>${h(a.nom)} · pas encore pris en charge par Clap</small></button>`).join('')}</div>
-			<p class="fil"><a href="#" onclick="chargerComptesZ();return false">Actualiser</a> si tu viens de relier un réseau chez Zernio.</p>
-			<label class="fil" style="display:flex;gap:10px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="ze_accord" style="width:auto;margin-top:3px" ${pa.actif ? 'checked' : ''}> J'autorise Clap à publier seul, en mon nom, mes vidéos validées par le contrôleur sur ces comptes, à l'heure prévue, avec leurs textes, sans les revoir une par une.</label>
-			<div class="ligne">${pa.actif ? `<button class="btn" onclick="if(!comptesChoisis().length)return alert('Coche au moins un compte.');poster('/api/publication-auto',{actif:true,comptes:comptesChoisis()})">Enregistrer les changements</button><button class="btn second" onclick="poster('/api/publication-auto',{actif:false,comptes:comptesChoisis()})">Arrêter la publication automatique</button>` : `<button class="btn" onclick="if(!$('#ze_accord').checked)return alert('Coche la case pour donner ton accord.');if(!comptesChoisis().length)return alert('Coche au moins un compte.');poster('/api/publication-auto',{actif:true,comptes:comptesChoisis()})">Activer la publication automatique</button>`}</div>
-			${pa.actif ? `<p class="reponse">✅ Activée : chaque vidéo validée part toute seule sur ${h((pa.comptes || []).map((a) => nomReseau(a.platform)).join(', '))}, à son heure prévue (ou tout de suite si elle n'en a pas).</p>` : ''}
-			${(pa.profil || pa.reseaux) && !pa.comptes ? '<p class="erreur">⚠️ Clap passe maintenant par Zernio : coche tes comptes et active de nouveau la publication automatique.</p>' : ''}`;
+			<label class="fil" style="display:flex;gap:10px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="pfm_accord" style="width:auto;margin-top:3px" ${pa.actif && pa.service === 'postforme' ? 'checked' : ''}> J'autorise Clap à publier seul, en mon nom, mes vidéos validées par le contrôleur sur ces comptes, à l'heure prévue, avec leurs textes, sans les revoir une par une.</label>
+			<div class="ligne">${pa.actif && pa.service === 'postforme' ? `<button class="btn" onclick="if(!comptesChoisis().length)return alert('Coche au moins un compte.');poster('/api/publication-auto',{actif:true,comptes:comptesChoisis()})">Enregistrer les changements</button><button class="btn second" onclick="poster('/api/publication-auto',{actif:false,comptes:comptesChoisis()})">Arrêter la publication automatique</button>` : `<button class="btn" onclick="if(!$('#pfm_accord').checked)return alert('Coche la case pour donner ton accord.');if(!comptesChoisis().length)return alert('Coche au moins un compte.');poster('/api/publication-auto',{actif:true,comptes:comptesChoisis()})">Activer la publication automatique</button>`}</div>
+			${pa.actif && pa.service === 'postforme' ? `<p class="reponse">✅ Activée : chaque vidéo validée part toute seule sur ${h((pa.comptes || []).map((a) => nomReseau(a.platform)).join(', '))}, à son heure prévue (ou tout de suite si elle n'en a pas).</p>` : ''}
+			${pa.actif && pa.service !== 'postforme' ? '<p class="erreur">⚠️ Clap passe maintenant par Post for Me : coche tes comptes et active de nouveau la publication automatique.</p>' : ''}`;
 		}
 		s += `</div>`;
 		const V = Object.values(E.videos || {}).filter((v) => v.publication_auto).sort((a, b) => String(b.publication_auto.quand).localeCompare(String(a.publication_auto.quand)));
 		if (V.length) s += `<div class="carte"><h2>Les dernières publications</h2>${V.slice(0, 12).map((v) => `<div class="tache">${vignette(v)}<div class="quoi"><b>${h(v.titre || v.id)}</b><small>${etatPubAuto(v.publication_auto)}</small></div><button class="btn second petit" onclick="aller('video','${h(v.id)}')">Voir</button></div>`).join('')}</div>`;
-		return s + `<div class="carte"><h2>Bon à savoir</h2><p class="fil">• Une vidéo n'est jamais publiée avant d'avoir été validée par le contrôleur.<br>• L'ordinateur doit être allumé et Clap ouvert pour envoyer les vidéos ; une fois envoyées, Zernio les publie à l'heure prévue même si ton ordinateur est éteint.<br>• Avec le pilote automatique, tout se fait seul : Claude fabrique les vidéos du jour, le contrôleur les relit, Clap les publie.<br>• Tu peux aussi publier vidéo par vidéo, depuis sa page.</p></div>`;
+		return s + `<div class="carte"><h2>Bon à savoir</h2><p class="fil">• Une vidéo n'est jamais publiée avant d'avoir été validée par le contrôleur.<br>• L'ordinateur doit être allumé et Clap ouvert pour envoyer les vidéos ; une fois envoyées, Post for Me les publie à l'heure prévue même si ton ordinateur est éteint.<br>• Sur TikTok, les vidéos portent la mention « contenu créé par IA » (la voix est faite par une IA : c'est la règle de TikTok).<br>• Le commentaire épinglé se met à la main (les réseaux ne laissent pas l'épingler automatiquement) : il est prêt à copier sur la page de la vidéo et sur ton téléphone.<br>• Avec le pilote automatique, tout se fait seul : Claude fabrique les vidéos du jour, le contrôleur les relit, Clap les publie.</p></div>`;
 	},
 	gouts() {
 		const G = E.gouts || [], T = E.gouts_tous || [], nom = (E.comptes || []).find((c) => c.id === E.compte)?.nom || 'ce compte';

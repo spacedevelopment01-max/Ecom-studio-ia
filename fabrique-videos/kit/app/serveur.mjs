@@ -291,29 +291,29 @@ async function boucleChef() {
 	}
 }
 
-// ——— la publication automatique, par Zernio (un service qui ne fait que publier, et qui a déjà l'accord des réseaux) ———
-const ZE = (process.env.ZERNIO_API || 'https://zernio.com/api').replace(/\/$/, '');
-const RESEAUX_OK = new Set(['tiktok', 'youtube', 'instagram', 'facebook', 'threads', 'linkedin', 'bluesky', 'twitter']);
-const NOM_RESEAU = {tiktok: 'TikTok', youtube: 'YouTube', instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads', linkedin: 'LinkedIn', bluesky: 'Bluesky', twitter: 'X'};
-const FICHIER_CLE_ZE = path.join(D, 'cle-zernio.txt');
-const cleZE = () => process.env.ZERNIO_API_KEY || (fs.existsSync(FICHIER_CLE_ZE) ? fs.readFileSync(FICHIER_CLE_ZE, 'utf8').trim() : '');
-async function ze(chemin, {method = 'GET', corps, cle = cleZE(), entetes = {}, delai = 30000} = {}) {
-	const r = await fetch(ZE + chemin, {method, headers: {Authorization: 'Bearer ' + cle, ...(corps ? {'Content-Type': 'application/json'} : {}), ...entetes}, body: corps ? JSON.stringify(corps) : undefined, signal: AbortSignal.timeout(delai)});
+// ——— la publication automatique, par Post for Me (un service qui ne fait que publier, avec ses propres autorisations
+// déjà accordées par TikTok, YouTube et Meta : 10 $ par mois, comptes illimités, 1 000 publications par mois) ———
+const PFM = (process.env.POSTFORME_API || 'https://api.postforme.dev').replace(/\/$/, '');
+const RESEAUX_OK = new Set(['tiktok', 'tiktok_business', 'youtube', 'instagram', 'facebook', 'threads', 'x', 'bluesky', 'linkedin']);
+const RESEAUX_RELIER = ['tiktok', 'youtube', 'instagram', 'facebook', 'threads'];   // reliables d'un clic depuis Clap
+const NOM_RESEAU = {tiktok: 'TikTok', tiktok_business: 'TikTok', youtube: 'YouTube', instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads', x: 'X', bluesky: 'Bluesky', linkedin: 'LinkedIn'};
+const FICHIER_CLE_PFM = path.join(D, 'cle-postforme.txt');
+const clePFM = () => process.env.POSTFORME_API_KEY || (fs.existsSync(FICHIER_CLE_PFM) ? fs.readFileSync(FICHIER_CLE_PFM, 'utf8').trim() : '');
+async function pfm(chemin, {method = 'GET', corps, cle = clePFM(), delai = 30000} = {}) {
+	const r = await fetch(PFM + chemin, {method, headers: {Authorization: 'Bearer ' + cle, ...(corps ? {'Content-Type': 'application/json'} : {})}, body: corps ? JSON.stringify(corps) : undefined, signal: AbortSignal.timeout(delai)});
 	return {r, j: await r.json().catch(() => ({}))};
 }
-/** les réponses de Zernio, dites simplement (ses propres messages sont en anglais) */
-function messageZernio(r, j) {
-	const t = JSON.stringify(j || {});
-	if (r.status === 401) return 'Zernio refuse ta clé : colle-la de nouveau (page « Publication auto »).';
-	if (/ACCOUNT_DISCONNECTED/.test(t)) return 'Un de tes réseaux s’est déconnecté chez Zernio : reconnecte-le sur zernio.com, puis réessaie.';
-	if (/ACCOUNT_NOT_ENABLED_FOR_POSTING/.test(t)) return 'Un de tes comptes n’est pas autorisé à publier chez Zernio : regarde sur zernio.com.';
-	if (r.status === 402 || /PROFILE_OVER_LIMIT|free_tier/.test(t)) return 'Zernio : tu dépasses les 2 comptes gratuits. Passe à leur formule payante, ou décoche des réseaux.';
-	if (r.status === 404) return 'Zernio ne trouve plus un de tes comptes : ouvre la page « Publication auto » et coche de nouveau tes réseaux.';
-	if (r.status === 422) return 'Un réseau limite ce compte en ce moment : regarde sur zernio.com.';
-	if (r.status === 429) return 'Un réseau a atteint sa limite de publications pour aujourd’hui : réessaie demain.';
+/** les réponses de Post for Me, dites simplement (ses propres messages sont en anglais) */
+function messagePFM(r, j) {
+	if (r.status === 401) return 'Post for Me refuse ta clé : colle-la de nouveau (page « Publication auto »).';
+	if (r.status === 402) return 'Ton abonnement Post for Me n’est pas actif : regarde sur postforme.dev.';
+	if (r.status === 403) return 'Post for Me refuse cette action pour ton compte : regarde sur postforme.dev.';
+	if (r.status === 404) return 'Post for Me ne trouve plus un de tes comptes : ouvre la page « Publication auto » et coche de nouveau tes réseaux.';
+	if (r.status === 429) return 'Trop de demandes envoyées d’un coup à Post for Me : réessaie dans quelques minutes.';
 	const m = j?.message || j?.error?.message || (typeof j?.error === 'string' ? j.error : '');
-	return m ? `Zernio a refusé (son message, en anglais : « ${String(m).slice(0, 200)} »).` : `Zernio a répondu ${r.status} : réessaie dans un moment.`;
+	return m ? `Post for Me a refusé (son message, en anglais : « ${String(Array.isArray(m) ? m.join(' ; ') : m).slice(0, 200)} »).` : `Post for Me a répondu ${r.status} : réessaie dans un moment.`;
 }
+const texteErreur = (x) => !x ? '' : typeof x === 'string' ? x : String(x.message || x.error || JSON.stringify(x)).slice(0, 200);
 const FUSEAU = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris'; } catch { return 'Europe/Paris'; } })();
 /** l'heure prévue de la vidéo, en date locale « AAAA-MM-JJTHH:MM:00 », ou null */
 function heurePrevue(e, v) {
@@ -323,89 +323,82 @@ function heurePrevue(e, v) {
 	const j = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 	return `${j}T${m[1].padStart(2, '0')}:${(m[2] || '00').padStart(2, '0')}:00`;
 }
-const resultatsZE = (L) => (L || []).map((x) => ({reseau: x.platform, ok: x.status === 'published', statut: x.status, message: x.errorMessage || x.error || '', lien: x.platformPostUrl || null}));
 async function publierVideo(c, id, {maintenant = false, manuel = false} = {}) {
-	const cle = cleZE(); if (!cle) throw new Error('Colle d’abord ta clé Zernio (page « Publication auto »).');
+	const cle = clePFM(); if (!cle) throw new Error('Colle d’abord ta clé Post for Me (page « Publication auto »).');
 	const e = lire(c), v = e.videos?.[id], pa = e.publication_auto || {};
 	if (!v) throw new Error('Vidéo introuvable.');
-	const comptesZ = (pa.comptes || []).filter((a) => RESEAUX_OK.has(a.platform));
-	if (!comptesZ.length) throw new Error('Choisis d’abord tes réseaux (page « Publication auto »).');
+	const comptesP = pa.service === 'postforme' ? (pa.comptes || []).filter((a) => RESEAUX_OK.has(a.platform)) : [];
+	if (!comptesP.length) throw new Error('Choisis d’abord tes réseaux (page « Publication auto »).');
 	if (!v.video?.fichier || /brouillon/.test(v.video.fichier)) throw new Error('La vidéo n’est pas encore finie.');
 	if (!v.publication) throw new Error('Les textes de publication ne sont pas encore prêts.');
 	if (!controleOk(c, v)) throw new Error('Cette vidéo n’est pas encore passée par le contrôleur (ou elle a changé depuis). Clap la publiera dès qu’elle sera validée.');
 	const f = path.join(dossier(c), v.video.fichier); if (!fs.existsSync(f)) throw new Error('Le fichier de la vidéo est introuvable.');
 	const P = v.publication, prevue = maintenant ? null : heurePrevue(e, v);
 	const futur = !!(prevue && new Date(prevue).getTime() > Date.now() + 2 * 60000);
-	const essai = (v.publication_auto?.essais || 0) + 1, quand = new Date().toISOString();
+	const essai = (v.publication_auto?.essais || 0) + 1, quand = new Date().toISOString(), ref = `clap/${c}/${id}/${essai}`;
 	let etat;
 	try {
-		// 1. le fichier part chez Zernio
-		let {r, j} = await ze('/v1/media/presign', {method: 'POST', corps: {filename: `${id}.mp4`, contentType: 'video/mp4', size: fs.statSync(f).size}});
-		if (!r.ok || !j.uploadUrl || !j.publicUrl) throw new Error(messageZernio(r, j));
-		const put = await fetch(j.uploadUrl, {method: 'PUT', headers: {'Content-Type': 'video/mp4'}, body: fs.readFileSync(f), signal: AbortSignal.timeout(20 * 60000)});
-		if (!put.ok) throw new Error('L’envoi de la vidéo vers Zernio a échoué : vérifie ta connexion à Internet, puis réessaie.');
-		// 2. un texte et des réglages par réseau
-		const legende = String(P.tiktok || P.description || P.titre || v.titre || '');
-		const duree = Number(json(path.join(dossier(c), 'videos', id, 'verification.json'), {}).duree) || 0;
-		const com = P.commentaire ? {firstComment: String(P.commentaire)} : {};
-		const platforms = [];
-		for (const a of comptesZ) {
-			const x = {platform: a.platform, accountId: a.id};
-			if (a.platform === 'youtube') { x.customContent = String(P.description || legende).slice(0, 5000); x.platformSpecificData = {title: String(P.titre || v.titre || '').slice(0, 100), visibility: 'public', madeForKids: false, ...com}; }
-			else if (a.platform === 'tiktok') {
-				// TikTok exige le niveau de confidentialité proposé à ce créateur : on le lui demande avant.
-				const ci = await ze(`/v1/accounts/${encodeURIComponent(a.id)}/tiktok/creator-info`).catch(() => ({r: {ok: false}, j: {}}));
-				const niveaux = (ci.j.privacyLevels || []).map((n) => n?.value || n);
-				x.customContent = legende.slice(0, 2200);
-				x.platformSpecificData = {privacyLevel: niveaux.includes('PUBLIC_TO_EVERYONE') || !niveaux.length ? 'PUBLIC_TO_EVERYONE' : niveaux[0], allowComment: true, allowDuet: true, allowStitch: true, contentPreviewConfirmed: true, expressConsentGiven: true};
-			}
-			else if (a.platform === 'instagram') { x.customContent = legende.slice(0, 2200); x.platformSpecificData = {shareToFeed: true, ...com}; }
-			else if (a.platform === 'facebook') { x.customContent = legende; x.platformSpecificData = {...(duree >= 3 && duree <= 60 ? {contentType: 'reel', title: String(P.titre || v.titre || '').slice(0, 100)} : {}), ...com}; }
-			else if (a.platform === 'twitter') x.customContent = legende.slice(0, 270);
-			else if (a.platform === 'threads') x.customContent = legende.slice(0, 500);
-			else if (a.platform === 'bluesky') x.customContent = legende.slice(0, 300);
-			else if (a.platform === 'linkedin') x.customContent = String(P.description || legende).slice(0, 3000);
-			platforms.push(x);
+		// Si un envoi précédent a été coupé en route, Post for Me a peut-être déjà la publication : on ne la double pas.
+		let {r, j} = await pfm('/v1/social-posts?external_id=' + encodeURIComponent(ref));
+		let post = r.ok ? (j.data || [])[0] : null;
+		if (!post) {
+			// 1. le fichier part chez Post for Me
+			({r, j} = await pfm('/v1/media/create-upload-url', {method: 'POST'}));
+			if (!r.ok || !j.upload_url || !j.media_url) throw new Error(messagePFM(r, j));
+			const put = await fetch(j.upload_url, {method: 'PUT', headers: {'Content-Type': 'video/mp4'}, body: fs.readFileSync(f), signal: AbortSignal.timeout(20 * 60000)});
+			if (!put.ok) throw new Error('L’envoi de la vidéo vers Post for Me a échoué : vérifie ta connexion à Internet, puis réessaie.');
+			// 2. un texte et des réglages par réseau
+			const legende = String(P.tiktok || P.description || P.titre || v.titre || '');
+			const titre = String(P.titre || v.titre || '').slice(0, 100);
+			const duree = Number(json(path.join(dossier(c), 'videos', id, 'verification.json'), {}).duree) || 0;
+			const tiktok = {caption: legende.slice(0, 2200), title: titre, privacy_status: 'public', allow_comment: true, allow_duet: true, allow_stitch: true, is_ai_generated: true};
+			const corps = {caption: legende, social_accounts: comptesP.map((a) => a.id), media: [{url: j.media_url}], external_id: ref,
+				scheduled_at: futur ? new Date(prevue).toISOString() : null,
+				platform_configurations: {
+					tiktok, tiktok_business: tiktok,
+					youtube: {title: titre, description: String(P.description || legende).slice(0, 5000), privacy_status: 'public', made_for_kids: false, localizations: null},
+					instagram: {caption: legende.slice(0, 2200), placement: 'reels', share_to_feed: true},
+					facebook: {caption: legende, placement: duree >= 3 && duree <= 90 ? 'reels' : 'timeline'},
+					threads: {caption: legende.slice(0, 500)}, x: {caption: legende.slice(0, 270)}, bluesky: {caption: legende.slice(0, 300)},
+					linkedin: {caption: String(P.description || legende).slice(0, 3000)}}};
+			({r, j} = await pfm('/v1/social-posts', {method: 'POST', corps, delai: 5 * 60000}));
+			if (!r.ok) throw new Error(messagePFM(r, j));
+			post = j;
 		}
-		const corps = {content: legende, mediaItems: [{url: j.publicUrl, type: 'video'}], platforms, externalId: `${c}/${id}`, ...(futur ? {scheduledFor: prevue, timezone: FUSEAU} : {publishNow: true})};
-		({r, j} = await ze('/v1/posts', {method: 'POST', corps, entetes: {'Idempotency-Key': `clap-${c}-${id}-${essai}`}, delai: 15 * 60000}));
-		let post = j.post || {};
-		if (r.status === 409 && j.details?.existingPostId) post = {_id: j.details.existingPostId, status: 'scheduled'};   // déjà envoyée
-		else if (!(r.ok || r.status === 207)) throw new Error(messageZernio(r, j));
-		const res = resultatsZE(j.platformResults || post.platforms);
-		const st = post.status;
-		etat = {statut: st === 'published' || st === 'partial' ? 'publiee' : st === 'failed' ? 'erreur' : futur ? 'programmee' : 'envoyee', post_id: post._id || null, prevue: futur ? prevue : null,
-			reseaux: comptesZ.map((a) => a.platform), resultats: res, quand, essais: essai, manuel, message: st === 'failed' ? (res.find((x) => !x.ok)?.message || 'La publication a échoué.') : ''};
+		etat = {statut: futur ? 'programmee' : 'envoyee', post_id: post.id || null, prevue: futur ? prevue : null, ref,
+			reseaux: comptesP.map((a) => a.platform), comptes: comptesP, resultats: [], quand, essais: essai, manuel, message: ''};
 	} catch (err) {
-		etat = {statut: 'erreur', message: String(err.name === 'TimeoutError' ? 'Zernio met trop longtemps à répondre : réessaie dans un moment.' : err.message || err), quand, essais: essai, manuel};
+		etat = {statut: 'erreur', message: String(err.name === 'TimeoutError' ? 'Post for Me met trop longtemps à répondre : réessaie dans un moment.' : err.message || err), quand, essais: essai, manuel};
 	}
-	modifier(c, (x) => { const vv = x.videos?.[id]; if (!vv) return; vv.publication_auto = etat; if (etat.statut === 'publiee') vv.publiee = vv.publiee || new Date().toISOString(); });
+	modifier(c, (x) => { const vv = x.videos?.[id]; if (vv) vv.publication_auto = etat; });
 	journal('publication', c, id, etat.statut, etat.message || etat.post_id || '');
 	if (etat.statut === 'erreur') throw new Error(etat.message);
 	return etat;
 }
-/** toutes les 30 s : les vidéos validées à envoyer, et l'état de celles déjà confiées à Zernio */
+/** toutes les 30 s : les vidéos validées à envoyer, et l'état de celles déjà confiées à Post for Me */
 async function suivrePublications() {
-	if (!cleZE()) return;
+	if (!clePFM()) return;
 	for (const cpt of liste().comptes) {
 		const e = lire(cpt.id), pa = e.publication_auto || {};
 		for (const v of Object.values(e.videos || {})) {
 			const p = v.publication_auto;
-			if (pa.actif && !p && !v.publiee && (v.etape || 1) >= 5 && v.publication && controleOk(cpt.id, v)) {
+			if (pa.actif && pa.service === 'postforme' && !p && !v.publiee && (v.etape || 1) >= 5 && v.publication && controleOk(cpt.id, v)) {
 				try { await publierVideo(cpt.id, v.id); } catch {}
 				continue;
 			}
-			if (!p || !p.post_id || !(p.statut === 'envoyee' || p.statut === 'programmee')) continue;
+			if (!p || !p.post_id || !p.ref || !(p.statut === 'envoyee' || p.statut === 'programmee')) continue;
 			if (p.statut === 'programmee' && p.prevue && new Date(p.prevue).getTime() > Date.now()) continue;
 			try {
-				const {r, j} = await ze('/v1/posts/' + encodeURIComponent(p.post_id), {delai: 15000});
-				if (!r.ok) continue;
-				const post = j.post || j, st = post.status;
-				if (!['published', 'partial', 'failed', 'cancelled'].includes(st)) continue;
-				const res = resultatsZE(post.platforms);
+				const a = await pfm('/v1/social-posts/' + encodeURIComponent(p.post_id), {delai: 15000});
+				if (!a.r.ok || a.j.status !== 'processed') continue;
+				const b = await pfm('/v1/social-post-results?post_id=' + encodeURIComponent(p.post_id) + '&limit=50', {delai: 15000});
+				if (!b.r.ok) continue;
+				const parCompte = Object.fromEntries((p.comptes || []).map((x) => [x.id, x.platform]));
+				const res = (b.j.data || []).map((x) => ({reseau: parCompte[x.social_account_id] || 'réseau', ok: !!x.success, message: x.success ? '' : texteErreur(x.error), lien: x.platform_data?.url || null}));
+				if (!res.length) continue;
 				modifier(cpt.id, (x) => { const vv = x.videos?.[v.id]; if (!vv) return;
-					const ok = st === 'published' || st === 'partial';
-					vv.publication_auto = {...vv.publication_auto, statut: ok ? 'publiee' : 'erreur', resultats: res, message: ok ? '' : st === 'cancelled' ? 'La publication a été annulée sur Zernio.' : (res.find((y) => !y.ok)?.message || 'La publication a échoué.')};
+					const ok = res.some((y) => y.ok);
+					vv.publication_auto = {...vv.publication_auto, statut: ok ? 'publiee' : 'erreur', resultats: res, message: ok ? '' : (res.find((y) => !y.ok)?.message || 'La publication a échoué.')};
 					if (ok) vv.publiee = vv.publiee || new Date().toISOString(); });
 			} catch {}
 		}
@@ -434,7 +427,7 @@ const routes = {
 		e.chef = {actif: chef.actif, connecte: chef.connecte, travail: chef.travail, derniere: chef.derniere, depuis: chef.depuis};
 		// une vidéo validée puis modifiée doit être recontrôlée : la page l'affiche « en attente du contrôle »
 		for (const v of Object.values(e.videos || {})) if (v.controle) v.controle.valide = controleOk(c, v);
-		e.cle_zernio = {enregistree: !!cleZE()};
+		e.cle_postforme = {enregistree: !!clePFM()};
 		e.cle_pixabay = {enregistree: !!process.env.PIXABAY_API_KEY || fs.existsSync(path.join(D, 'cle-pixabay.txt'))};
 		e.telephone = etatTel();
 		try { e.version = fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch {}
@@ -482,11 +475,11 @@ const routes = {
 	// jamais renvoyée à la page.
 	async 'POST /api/cle'(req, res) {
 		const {cle, service} = await corpsJson(req); const c = String(cle || '').trim();
-		if (service === 'zernio') {
-			if (!/^[A-Za-z0-9._-]{16,400}$/.test(c)) return envoyer(res, 400, JSON.stringify({erreur: 'Ça ne ressemble pas à une clé Zernio : copie-la en entier.'}));
-			let ok = null; try { const {r} = await ze('/v1/accounts', {cle: c, delai: 10000}); ok = r.ok; if (r.status === 401 || r.status === 403) ok = false; } catch {}
-			if (ok === false) return envoyer(res, 400, JSON.stringify({erreur: 'Zernio refuse cette clé : vérifie que tu l’as copiée en entier.'}));
-			fs.writeFileSync(FICHIER_CLE_ZE, c, {mode: 0o600}); return envoyer(res, 200, JSON.stringify({ok: true, verifiee: ok}));
+		if (service === 'postforme') {
+			if (!/^[A-Za-z0-9._-]{16,400}$/.test(c)) return envoyer(res, 400, JSON.stringify({erreur: 'Ça ne ressemble pas à une clé Post for Me : copie-la en entier.'}));
+			let ok = null; try { const {r} = await pfm('/v1/social-accounts?limit=1', {cle: c, delai: 10000}); ok = r.ok; if (r.status === 401 || r.status === 403) ok = false; } catch {}
+			if (ok === false) return envoyer(res, 400, JSON.stringify({erreur: 'Post for Me refuse cette clé : vérifie que tu l’as copiée en entier.'}));
+			fs.writeFileSync(FICHIER_CLE_PFM, c, {mode: 0o600}); return envoyer(res, 200, JSON.stringify({ok: true, verifiee: ok}));
 		}
 		if (service === 'pixabay') {
 			if (!/^[A-Za-z0-9-]{20,80}$/.test(c)) return envoyer(res, 400, JSON.stringify({erreur: 'Ça ne ressemble pas à une clé Pixabay : copie-la en entier.'}));
@@ -513,21 +506,29 @@ const routes = {
 			if (Array.isArray(styles)) e.styles = styles.filter((c) => okS.includes(c)).slice(0, 12);
 		}); envoyer(res, 200, '{}');
 	},
-	// Les comptes de réseaux que l'utilisateur a reliés chez Zernio.
-	async 'GET /api/zernio/comptes'(req, res) {
-		if (!cleZE()) return envoyer(res, 400, JSON.stringify({erreur: 'Pas de clé Zernio.'}));
-		try { const {r, j} = await ze('/v1/accounts', {delai: 15000});
-			if (!r.ok) return envoyer(res, 400, JSON.stringify({erreur: messageZernio(r, j)}));
-			const comptes = (j.accounts || []).map((a) => ({id: String(a._id || a.id || ''), platform: String(a.platform || ''), nom: String(a.displayName || a.username || a.name || a.platform || ''), utilisateur: String(a.username || ''), actif: a.isActive !== false, pris: RESEAUX_OK.has(a.platform)})).filter((a) => a.id);
-			envoyer(res, 200, JSON.stringify({comptes}));
-		} catch { envoyer(res, 400, JSON.stringify({erreur: 'Zernio ne répond pas : vérifie ta connexion à Internet.'})); }
+	// Les comptes de réseaux que l'utilisateur a reliés chez Post for Me.
+	async 'GET /api/postforme/comptes'(req, res) {
+		if (!clePFM()) return envoyer(res, 400, JSON.stringify({erreur: 'Pas de clé Post for Me.'}));
+		try { const {r, j} = await pfm('/v1/social-accounts?limit=100', {delai: 15000});
+			if (!r.ok) return envoyer(res, 400, JSON.stringify({erreur: messagePFM(r, j)}));
+			const comptes = (j.data || []).map((a) => ({id: String(a.id || ''), platform: String(a.platform || ''), nom: String(a.username || a.platform || ''), actif: a.status !== 'disconnected', pris: RESEAUX_OK.has(a.platform)})).filter((a) => a.id);
+			envoyer(res, 200, JSON.stringify({comptes, relier: RESEAUX_RELIER}));
+		} catch { envoyer(res, 400, JSON.stringify({erreur: 'Post for Me ne répond pas : vérifie ta connexion à Internet.'})); }
+	},
+	// « Relier mon TikTok » : Post for Me donne une adresse où l'utilisateur autorise la publication sur son compte.
+	async 'POST /api/postforme/relier'(req, res) {
+		const {platform} = await corpsJson(req);
+		if (!RESEAUX_RELIER.includes(platform)) return envoyer(res, 400, JSON.stringify({erreur: 'Ce réseau se relie depuis le site de Post for Me.'}));
+		try { const {r, j} = await pfm('/v1/social-accounts/auth-url', {method: 'POST', corps: {platform, ...(platform === 'instagram' ? {platform_data: {instagram: {connection_type: 'instagram'}}} : {})}, delai: 15000});
+			envoyer(res, r.ok && j.url ? 200 : 400, JSON.stringify(r.ok && j.url ? {url: j.url} : {erreur: messagePFM(r, j)}));
+		} catch { envoyer(res, 400, JSON.stringify({erreur: 'Post for Me ne répond pas : vérifie ta connexion à Internet.'})); }
 	},
 	// Ce clic est l'accord écrit de l'utilisateur pour que Clap publie seul ses vidéos finies, à l'heure prévue.
 	async 'POST /api/publication-auto'(req, res) {
 		const {compte, actif, comptes} = await corpsJson(req); const c = compteDe(compte);
 		const r = modifier(c, (e) => {
 			const L = (Array.isArray(comptes) ? comptes : []).filter((a) => a && RESEAUX_OK.has(a.platform) && /^[A-Za-z0-9_-]{4,64}$/.test(String(a.id))).map((a) => ({id: String(a.id), platform: a.platform, nom: String(a.nom || '').slice(0, 80)})).slice(0, 20);
-			const pa = {...(e.publication_auto || {}), actif: !!actif && L.length > 0, comptes: L}; delete pa.profil; delete pa.reseaux;
+			const pa = {...(e.publication_auto || {}), actif: !!actif && L.length > 0, comptes: L, service: 'postforme'}; delete pa.profil; delete pa.reseaux;
 			if (pa.actif) pa.accord = {date: new Date().toISOString(), texte: `J'autorise Clap à publier seul, en mon nom, mes vidéos validées par le contrôleur sur ${L.map((a) => (NOM_RESEAU[a.platform] || a.platform) + ' (' + a.nom + ')').join(', ')}, à l'heure prévue, avec leurs textes, sans les revoir une par une.`};
 			e.publication_auto = pa; return pa; });
 		envoyer(res, 200, JSON.stringify(r));
