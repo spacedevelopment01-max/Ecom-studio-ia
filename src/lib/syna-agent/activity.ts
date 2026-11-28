@@ -82,6 +82,8 @@ export type ActivityPlan = {
   none: CompanyField[];
   missing: { key: CompanyField; question: string; required: boolean }[];
   angle: { id: string; title: string; goal: string; message: string; story: string; show: string; cta: string; others: string[] } | null;
+  /** Le client a choisi de ne pas faire d'angle (méthode retenue, 28 novembre 2026) : rien ne manque pour autant. */
+  sansAngle?: boolean;
   keyMessages: string[];
   objections: { objection: string; answer: string }[];
   offer: { price: string | null; facts: string[] };
@@ -130,7 +132,7 @@ export function activityPlan(projectId: string, j: Journey): ActivityPlan {
   const pr = p.product.price;
   const price = pr?.amount != null && pr.status === "confirmed" ? `${(pr.amount / 100).toFixed(2).replace(".", ",").replace(/,00$/, "")} ${pr.currency === "EUR" ? "€" : pr.currency}` : null;
   return {
-    company, none, missing,
+    company, none, missing, ...(j.sansAngle && !a ? { sansAngle: true } : {}),
     angle: a ? { id: a.id, title: a.title, goal: a.goal, message: a.message, story: a.story, show: a.show, cta: a.cta, others: ids.slice(1).map((id) => j.angles!.list.find((x) => x.id === id)?.title ?? id) } : null,
     keyMessages: (a?.arguments?.length ? a.arguments : raw?.arguments ?? []).slice(0, 5).map((x: string) => String(x).slice(0, 300)),
     objections: (a?.objections?.length ? a.objections : raw?.objections ?? []).slice(0, 5).map((o: any) => ({ objection: String(o.objection).slice(0, 300), answer: String(o.answer).slice(0, 400) })),
@@ -148,7 +150,7 @@ export function activityGaps(plan: ActivityPlan): string[] {
   if (plan.services) { if (!plan.services.length) gaps.push(L("aucune prestation enregistrée", "no service recorded")); }
   else if (!plan.products.length) gaps.push(L("aucun produit créé dans l'onglet Produits", "no product created"));
   for (const x of plan.products.filter((x) => x.price == null)) gaps.push(L(`prix manquant pour « ${x.title} »`, `missing price for ${x.title}`));
-  if (!plan.angle) gaps.push(L("aucun angle choisi (étape 4)", "no angle chosen"));
+  if (!plan.angle && !plan.sansAngle) gaps.push(L("aucun angle choisi (étape 4)", "no angle chosen"));
   return gaps;
 }
 

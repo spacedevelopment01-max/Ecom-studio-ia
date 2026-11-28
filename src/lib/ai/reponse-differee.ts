@@ -1,0 +1,223 @@
+/**
+ * LA DEMANDE DÉPOSÉE (Responses API d'OpenAI en arrière-plan, 28 novembre 2026, méthode des angles retenue par le
+ * propriétaire : docs/studio/METHODE-ANGLES-RETENUE.md). Une recherche approfondie ou une création longue prend 4 à
+ * 6 minutes ; le relais réseau coupe toute connexion de plus de 5 minutes. La demande est donc DÉPOSÉE une seule fois
+ * (`background: true`, donc `store: true`), puis relue par de courtes lectures gratuites, toutes les 30 secondes.
+ *
+ * Mêmes garde-fous que les autres appels d'IA (llm.ts, web-search.ts) : droits du compte, modèle confirmé et tarifs
+ * connus, coût MAXIMAL calculé par l'appelant, plafond de la tâche, réservation avant le dépôt, idempotence par clé,
+ * facturation exacte de l'usage constaté (jetons, et recherches comptées à l'appel), trace dans le journal des appels.
+ *
+ * LA DEMANDE N'EST JAMAIS RENVOYÉE (CLAUDE.md : « Un appel au résultat incertain n'est jamais relancé tout seul ») :
+ *  - l'identifiant de la réponse est gardé comme reçu dès le dépôt (`saveProviderReceipt`) ;
+ *  - une lecture coupée se refait (rien n'est renvoyé ni repayé) ;
+ *  - après une coupure du travailleur (ou une attente trop longue), la même clé reprend la LECTURE de la même réponse ;
+ *  - un dépôt dont on ne sait pas s'il est parti (erreur réseau, 5xx) : coût maximal retenu, aucune relance.
+ */
+import { claimOperationRecovery, EUR, existingOperation, finishOperationRecovery, operationPending, reconcileReservation, recordUsage, release, requestHash, reserve, saveOperationResult, saveProviderReceipt, settleUncertain } from "../billing";
+import { PermanentError, UserFacingError } from "../jobs";
+import { L } from "../i18n-server";
+import { getJsonSetting } from "../settings";
+import { assertAiAllowed } from "./access";
+import { activeProviderKey, FX_SAFETY, requirePrice, usdToEur, type TaskId } from "./config";
+import { bearer } from "./gateway";
+import { modelStatus, textModel } from "./text-models";
+import { ProviderHttpError } from "./text-providers";
+import { assertUnderCostCap, chargeDuStudio, recordCall, redact } from "./trace";
+
+const OPENAI = "https://api.openai.com/v1";
+
+/** Réglages du dépôt et de la relecture (remplaçables par les tests : aucun appel réel). */
+export const depotDeps: {
+  fetch: typeof fetch;
+  attendre: (ms: number) => Promise<void>;
+  /** Une lecture toutes les 30 s (méthode figée des essais du 28 novembre 2026). */
+  intervalleMs: number;
+  /** Au-delà, la tâche s'arrête en gardant l'identifiant : une reprise RELIT la même réponse, sans rien renvoyer. */
+  patienceMs: number;
+  /** Lectures coupées d'affilée tolérées avant d'arrêter (l'identifiant reste gardé). */
+  lecturesRatees: number;
+} = { fetch: (...a) => fetch(...a), attendre: (ms) => new Promise<void>((r) => setTimeout(r, ms)), intervalleMs: 30_000, patienceMs: 45 * 60_000, lecturesRatees: 10 };
+
+const EN_COURS = new Set(["queued", "in_progress"]);
+
+/** Ce que le Studio garde d'une réponse (sans la réflexion du modèle) : son texte, ses citations, ses recherches. */
+export type ReponseGardee = {
+  id: string; status: string; model: string;
+  usage: { input: number; cachedInput: number; output: number; reasoning: number };
+  texte: string;
+  citations: { url: string; titre: string; debut: number; fin: number }[];
+  recherches: { statut: string; type: string; requete: string | null; url: string | null; sources: string[] }[];
+  incomplet: string | null;
+};
+
+/** La forme gardée d'une réponse brute de la Responses API. */
+export function reponseGardee(j: any): ReponseGardee {
+  let texte = "";
+  const citations: ReponseGardee["citations"] = [], recherches: ReponseGardee["recherches"] = [];
+  for (const o of j?.output ?? []) {
+    if (o?.type === "web_search_call") {
+      const a = o.action ?? {};
+      const q = a.query ?? (Array.isArray(a.queries) ? a.queries.join(" | ") : null);
+      recherches.push({ statut: String(o.status ?? ""), type: String(a.type ?? ""), requete: q ? String(q) : null, url: a.url ? String(a.url) : null, sources: (a.sources ?? []).map((s: any) => String(s?.url ?? "")).filter(Boolean) });
+    }
+    if (o?.type === "message") for (const c of o.content ?? []) if (c?.type === "output_text") {
+      const base = texte.length;
+      texte += c.text ?? "";
+      for (const an of c.annotations ?? []) if (an?.type === "url_citation" && an.url) citations.push({ url: String(an.url), titre: String(an.title ?? ""), debut: base + Number(an.start_index ?? 0), fin: base + Number(an.end_index ?? 0) });
+    }
+  }
+  const u = j?.usage ?? {};
+  return {
+    id: String(j?.id ?? ""), status: String(j?.status ?? ""), model: String(j?.model ?? ""),
+    usage: { input: Number(u.input_tokens ?? 0), cachedInput: Number(u.input_tokens_details?.cached_tokens ?? 0), output: Number(u.output_tokens ?? 0), reasoning: Number(u.output_tokens_details?.reasoning_tokens ?? 0) },
+    texte, citations, recherches, incomplet: j?.incomplete_details?.reason ? String(j.incomplete_details.reason) : null,
+  };
+}
+
+/** Coût réel d'une réponse (µ€, coefficient compris) : jetons au tarif du modèle, recherches au tarif de l'outil. */
+export function coutDeLaReponse(model: string, r: Pick<ReponseGardee, "usage" | "recherches">): number {
+  const p = requirePrice("openai", model);
+  if (p.unit !== "tokens") throw new PermanentError(L("Tarif « jetons » attendu pour ce modèle.", "A per-token price is expected for this model."));
+  const lu = Math.min(r.usage.cachedInput, r.usage.input), tarifLu = p.cachedInputPerM ?? p.inputPerM;
+  let usd = ((r.usage.input - lu) * p.inputPerM + lu * tarifLu + r.usage.output * p.outputPerM) / 1e6;
+  if (r.recherches.length) {
+    const s = requirePrice("openai", "web_search");
+    if (s.unit !== "call") throw new PermanentError(L("Tarif de la recherche web incohérent.", "Inconsistent web search price."));
+    usd += r.recherches.length * s.perCall;
+  }
+  const markup = Math.max(1, getJsonSetting<number>("billing.markup", 1));
+  return Math.round(usd * usdToEur() * EUR * markup);
+}
+
+/**
+ * Borne du coût d'une demande déposée (µ€) : entrée bornée, sortie au plafond envoyé, recherches au plus `appelsMax`, au
+ * tarif du modèle, avec la marge de change. Bloquée si le modèle n'est pas confirmé ou si un tarif manque.
+ */
+export function borneDeLaDemande(model: string, o: { entree: number; sortieMax: number; appelsMax?: number }): number {
+  const m = textModel("openai", model);
+  if (!m || !modelStatus(m).confirmed) throw new UserFacingError(L(`Modèle ${model} non confirmé dans l'administration (identifiant, tarif, limites) : rien n'est lancé.`, `Model ${model} isn't confirmed in the admin settings: nothing is started.`));
+  const p = requirePrice("openai", model);
+  if (p.unit !== "tokens") throw new PermanentError(L("Tarif « jetons » attendu pour ce modèle.", "A per-token price is expected for this model."));
+  if (o.sortieMax > m.limits.maxOutput) throw new PermanentError(L(`Limite de sortie invalide pour ${model}.`, `Invalid output limit for ${model}.`));
+  if (o.entree > m.limits.flatPriceUpTo) throw new UserFacingError(L("Demande trop longue pour ce modèle : rien n'est lancé.", "Request too long for this model: nothing is started."));
+  let usd = (o.entree * p.inputPerM + o.sortieMax * p.outputPerM) / 1e6;
+  if (o.appelsMax) {
+    const s = requirePrice("openai", "web_search");
+    if (s.unit !== "call") throw new PermanentError(L("Tarif de la recherche web incohérent.", "Inconsistent web search price."));
+    usd += o.appelsMax * s.perCall;
+  }
+  const markup = Math.max(1, getJsonSetting<number>("billing.markup", 1));
+  return Math.ceil(usd * usdToEur() * FX_SAFETY * EUR * markup);
+}
+
+export type DemandeDeposee = {
+  userId: string; projectId: string | null; jobId?: string | null;
+  task: TaskId; usageKey: string; promptKey: string;
+  /** Corps Responses complet SAUF `background` et `store`, posés ici. */
+  corps: Record<string, unknown> & { model: string };
+  /** Coût maximal (borne de la demande), réservé avant le dépôt. */
+  maxMicro: number;
+};
+
+/** La tâche s'arrête en gardant l'identifiant de la réponse : une reprise la RELIT, rien n'est renvoyé. */
+export class ReponseEncoreEnCours extends PermanentError {
+  constructor(readonly reponseId: string, why: string) {
+    super(L(`Ma recherche est toujours en cours chez le fournisseur (${why}). Je ne la relance pas : je relis la même réponse quand tu me dis de reprendre, sans rien compter deux fois.`, `My research is still running at the provider (${why}). I won't restart it: I'll read the same answer when you tell me to resume, without counting anything twice.`));
+    this.name = "ReponseEncoreEnCours";
+  }
+}
+
+async function lire(key: string, id: string): Promise<any> {
+  const r = await depotDeps.fetch(`${OPENAI}/responses/${encodeURIComponent(id)}`, { method: "GET", headers: bearer(key) });
+  if (!r.ok) throw new ProviderHttpError(r.status, `lecture de ${id} refusée (HTTP ${r.status})`);
+  return r.json();
+}
+
+/** Relit la réponse toutes les `intervalleMs`, jusqu'à sa fin ou la patience. Rien n'est jamais renvoyé. */
+async function releverJusquAuBout(key: string, id: string, premiere: any | null): Promise<any> {
+  let j = premiere, ratees = 0;
+  const debut = Date.now();
+  while (!j || EN_COURS.has(String(j?.status))) {
+    if (Date.now() - debut > depotDeps.patienceMs) throw new ReponseEncoreEnCours(id, L(`toujours en cours après ${Math.round(depotDeps.patienceMs / 60_000)} minutes`, "still running"));
+    await depotDeps.attendre(depotDeps.intervalleMs);
+    try { j = await lire(key, id); ratees = 0; }
+    catch (e) {
+      // Lecture refusée net (identifiant inconnu, clé refusée) : on s'arrête, l'identifiant reste gardé.
+      if (e instanceof ProviderHttpError && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) throw new ReponseEncoreEnCours(id, L(`lecture refusée (HTTP ${e.status})`, `read refused (HTTP ${e.status})`));
+      if (++ratees > depotDeps.lecturesRatees) throw new ReponseEncoreEnCours(id, L("lectures coupées par le réseau", "reads cut by the network"));
+    }
+  }
+  return j;
+}
+
+/**
+ * Dépose une demande (une seule fois), la relit jusqu'au bout et la facture au réel. Une demande déjà acquise sous la même
+ * clé est rendue sans rien payer ; une demande déjà déposée (reçu gardé) est relue, jamais renvoyée.
+ */
+export async function demandeDeposee(d: DemandeDeposee): Promise<ReponseGardee> {
+  const operation = { task: d.task, projectId: d.projectId, usageKey: d.usageKey, requestHash: requestHash(d.corps) };
+  const previous = existingOperation(d.userId, operation);
+  if (previous?.result) return JSON.parse(previous.result) as ReponseGardee;
+  const key = activeProviderKey("openai");
+  if (!key) throw new UserFacingError(L("La clé OpenAI est absente ou désactivée dans l'administration : rien n'est lancé.", "The OpenAI key is missing or disabled in the admin settings: nothing is started."));
+  const recu = (() => { try { return previous?.provider_receipt ? JSON.parse(previous.provider_receipt) as { reponse?: string } : null; } catch { return null; } })();
+  const studio = chargeDuStudio();
+  const trace = { userId: d.userId, projectId: d.projectId, jobId: d.jobId, task: d.task, provider: "openai", requestedModel: d.corps.model, unit: "tokens" as const, effort: String((d.corps.reasoning as { effort?: string } | undefined)?.effort ?? "") || null, usageKey: d.usageKey, promptKey: d.promptKey, callTry: 0 };
+  const started = Date.now();
+  let reservation: string, id: string, premiere: any = null, reprise = false;
+  if (previous) {
+    // Déjà déposée : on RELIT la même réponse (lecture seule), sans nouvelle réservation ni nouveau dépôt.
+    if (!recu?.reponse || !claimOperationRecovery(previous.id)) operationPending();
+    reservation = previous.id; id = recu.reponse; reprise = true;
+  } else {
+    assertAiAllowed(d.userId, d.projectId, studio);
+    assertUnderCostCap(d.maxMicro, studio);
+    reservation = reserve(d.userId, d.maxMicro, { ...operation, provider: "openai", model: d.corps.model, jobId: d.jobId, studio });
+    try {
+      const r = await depotDeps.fetch(`${OPENAI}/responses`, { method: "POST", headers: { "content-type": "application/json", ...bearer(key) }, body: JSON.stringify({ ...d.corps, background: true, store: true }) });
+      const text = await r.text();
+      if (!r.ok) { let msg = text.slice(0, 300); try { msg = String(JSON.parse(text)?.error?.message ?? msg).slice(0, 300); } catch {} throw new ProviderHttpError(r.status, msg); }
+      premiere = JSON.parse(text);
+      id = String(premiere?.id ?? "");
+      if (!id) throw new Error("dépôt sans identifiant");
+    } catch (e) {
+      const code = e instanceof ProviderHttpError ? e.status : null, refuse = code != null && code >= 400 && code < 500 && code !== 408 && code !== 429;
+      const why = redact(`${code != null ? `HTTP ${code} — ` : ""}${String((e as Error)?.message ?? e)}`).slice(0, 200);
+      if (refuse) release(reservation, `refus du fournisseur (${code})`); else settleUncertain(reservation, why.slice(0, 160));
+      recordCall({ ...trace, latencyMs: Date.now() - started, httpAttempts: 1, status: "error", errorKind: why });
+      if (refuse) throw new PermanentError(L(`Demande refusée par le fournisseur : ${why}`, `Request rejected by the provider: ${why}`));
+      throw Object.assign(new PermanentError(L(`Résultat incertain du dépôt (${why}) : coût maximal retenu par prudence, aucune relance automatique.`, `Uncertain result of the deposit (${why}): maximum cost kept, no automatic retry.`)), { uncertain: true as const, nature: "texte" as const });
+    }
+    // L'identifiant gardé dès le dépôt : après une coupure, la réponse est relue au lieu d'être redemandée.
+    saveProviderReceipt(reservation, { reponse: id });
+  }
+  let j: any;
+  // La lecture est réservée à ce travail le temps du relevé, puis libérée : une reprise peut relire la même réponse.
+  try { j = await releverJusquAuBout(key, id, premiere); }
+  finally { finishOperationRecovery(reservation); }
+  const r = reponseGardee(j);
+  if (r.status === "failed" || r.status === "cancelled") {
+    // Rien d'exploitable : le coût réel n'est connu que si l'usage est rendu ; sinon le maximum reste retenu.
+    if (r.usage.input || r.usage.output) { try { const c = coutDeLaReponse(d.corps.model, r); recordUsage({ userId: d.userId, projectId: d.projectId, jobId: d.jobId, task: d.task, provider: "openai", model: d.corps.model, unit: "tokens", inputUnits: r.usage.input, outputUnits: r.usage.output, quantity: r.recherches.length, costMicro: c, estimated: false, idempotencyKey: d.usageKey }, { reservationId: reservation }); } catch { settleUncertain(reservation, `réponse ${r.status}`); } }
+    else settleUncertain(reservation, `réponse ${r.status} sans usage`);
+    recordCall({ ...trace, servedModel: r.model, latencyMs: Date.now() - started, httpAttempts: 1, status: "error", errorKind: `réponse ${r.status} : ${redact(String(j?.error?.message ?? "sans détail")).slice(0, 160)}` });
+    throw Object.assign(new PermanentError(L(`La réponse du fournisseur est en échec (${r.status}) : je ne la relance pas d'office.`, `The provider's response failed (${r.status}): I won't restart it on my own.`)), { uncertain: true as const, nature: "texte" as const });
+  }
+  let costMicro: number;
+  try {
+    costMicro = coutDeLaReponse(d.corps.model, r);
+    if (previous?.status === "uncertain") reconcileReservation(reservation, costMicro);
+    else {
+      const b = recordUsage({ userId: d.userId, projectId: d.projectId, jobId: d.jobId, task: d.task, provider: "openai", model: d.corps.model, unit: "tokens", inputUnits: r.usage.input, outputUnits: r.usage.output, quantity: r.recherches.length, costMicro, estimated: false, idempotencyKey: d.usageKey }, { reservationId: reservation });
+      recordCall({ ...trace, servedModel: r.model, inputTokens: Math.max(0, r.usage.input - r.usage.cachedInput), cacheReadTokens: r.usage.cachedInput, cacheWriteTokens: 0, outputTokens: r.usage.output, quantity: r.recherches.length, latencyMs: Date.now() - started, httpAttempts: 1, stopReason: r.incomplet ?? r.status, costMicro, estimated: false, usageEventId: b.eventId, billingDedup: b.dedup, status: "ok", details: { depose: true, reprise, recherches: r.recherches.length } });
+    }
+  } catch (e) {
+    settleUncertain(reservation, `comptabilisation impossible : ${String((e as Error)?.message ?? e).slice(0, 120)}`);
+    throw Object.assign(new PermanentError(redact(String((e as Error)?.message ?? e))), { uncertain: true as const, nature: "texte" as const });
+  }
+  saveOperationResult(reservation, r);
+  // Gardée chez nous : la copie du fournisseur est effacée (un effacement raté ne change rien).
+  try { await depotDeps.fetch(`${OPENAI}/responses/${encodeURIComponent(id)}`, { method: "DELETE", headers: bearer(key) }); } catch { /* effacement facultatif */ }
+  return r;
+}

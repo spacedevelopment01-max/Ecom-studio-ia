@@ -28,7 +28,7 @@ import { listProducts } from "../../products/catalog";
 import { loadProject, notify } from "../../projects";
 import { CostCapReached } from "../../ai/trace";
 import { jobSpentMicro } from "../budget";
-import { journeyOf, setStep, updateJourney } from "../journey";
+import { etapeDesAnglesPassee, journeyOf, setStep, updateJourney } from "../journey";
 import type { AgentTool, CostEstimate, ToolContext } from "../types";
 import { project } from "../tools/common";
 import { clientImages, photothequeDe, photothequeDeLaPlanche, sectionSkeleton, type PhotoReprise, productSlotSection, COPY_REVIEW_CAP_MICRO, MAX_COPY_FIXES, MAX_PHOTO_FIXES, PHOTO_REVIEW_CAP_MICRO, runCustomBrandJob, SECTION_TEXT_CAP_MICRO, SITE_PLAN_CAP_MICRO, type CustomBrandPayload } from "./brand";
@@ -266,7 +266,8 @@ export const siteCreateTool: AgentTool<CreateArgs> = {
   run: (ctx, a) => {
     const p = project(ctx);
     const j = journeyOf(ctx.conversationId);
-    if (j.steps[4]?.status !== "done") return { ok: false, summary: L("L'angle doit être choisi avant le site.", "Choose the angle first.") };
+    // L'angle choisi, ou le choix de ne pas en faire : le site se fait alors sur sa marque et sa fiche (méthode retenue).
+    if (!etapeDesAnglesPassee(j)) return { ok: false, summary: L("L'angle doit être choisi avant le site (ou ton choix de ne pas en faire).", "Choose the angle first.") };
     if (j.steps[5]?.status !== "done") return { ok: false, summary: L("L'activité (produits ou prestations, coordonnées) doit être validée avant le site.", "Validate the activity first."), hint: "Finis d'abord l'étape de l'activité avec le client." };
     if (pendingJob(p.id, SINA_SITE_JOB)) return { ok: false, summary: L("Ton site est déjà en cours de création : attends-le.", "Your site is already being created.") };
     const refus = refusPreuves(ctx) ?? refusPhotosProduits(ctx) ?? refusRefaire(ctx, a.refaire);

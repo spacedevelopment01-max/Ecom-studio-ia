@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { L } from "../../i18n-server";
 import type { AgentTool } from "../types";
-import { journeyOf, setStep, updateJourney } from "../journey";
+import { etapeDesAnglesPassee, journeyOf, setStep, updateJourney } from "../journey";
 import { activityGaps, activityPlan, companyLater, companyNone, saveCompany, COMPANY_FIELDS } from "../activity";
 import { project } from "./common";
 
@@ -16,7 +16,7 @@ const planTool: AgentTool<Record<string, never>> = {
   run: (ctx) => {
     const p = project(ctx);
     const j = journeyOf(ctx.conversationId);
-    if (j.steps[4]?.status !== "done") return { ok: false, summary: L("L'angle marketing (étape 4) doit être choisi avant l'activité complète.", "Choose the angle first (step 4).") };
+    if (!etapeDesAnglesPassee(j)) return { ok: false, summary: L("L'angle marketing (étape 4) doit être choisi avant l'activité complète (ou ton choix de ne pas en faire).", "Choose the angle first (step 4).") };
     const plan = activityPlan(p.id, j);
     const gaps = activityGaps(plan);
     updateJourney(ctx.conversationId, (x) => { x.activity = plan; if (x.steps[5]?.status !== "done") setStep(x, 5, gaps.length ? "doing" : "review"); });
@@ -82,7 +82,7 @@ export const ECRITURES_DE_L_ACTIVITE = new Set(["activity.company", "catalogue.c
  */
 export function carteActiviteAJour(projectId: string, conversationId: string): string | null {
   const j = journeyOf(conversationId);
-  if (j.steps[4]?.status !== "done" || j.steps[5]?.status === "done" || !j.activity) return null;
+  if (!etapeDesAnglesPassee(j) || j.steps[5]?.status === "done" || !j.activity) return null;
   const plan = activityPlan(projectId, j), gaps = activityGaps(plan);
   updateJourney(conversationId, (x) => { x.activity = plan; setStep(x, 5, gaps.length ? "doing" : "review"); });
   return gaps.length

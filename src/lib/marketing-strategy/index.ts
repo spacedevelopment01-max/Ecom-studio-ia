@@ -99,8 +99,15 @@ export function strategyContextFor(s: ActiveStrategy | null): string {
     ? `\n<strategie_marketing_active version="${s.version}" id="${s.id}" angle="${s.angleId}">\n${JSON.stringify(s.angle)}\nCette stratégie est le fil conducteur de cette création et de ses déclinaisons. La portée du moteur reste conservée : un angle de communication de services ne réécrit pas le site général. Les cibles et motivations sont des hypothèses créatives, jamais des personnes ou résultats validés. Préserver les faits, le nom, le logo, les retouches et l’identité. Varier les textes par rôle sans répéter le slogan. Aucun fait nouveau, marque externe ou humain sans autorisation.\n</strategie_marketing_active>`
     : "";
 }
+/**
+ * Le client a choisi, avec SINA, de ne pas faire d'angle marketing (méthode retenue du 28 novembre 2026) : son site et sa
+ * communication se font sur sa marque et sa fiche, sans angle actif.
+ */
+export function sansAngleChoisi(projectId: string): boolean {
+  try { return all<{ state_json: string | null }>("SELECT state_json FROM agent_conversations WHERE project_id=?", projectId).some((r) => { const p = json<any>(r.state_json ?? "{}", {})?.parcours; return !!p?.sansAngle && !p?.angleChoice; }); } catch { return false; }
+}
 export function assertStrategyChosen(projectId: string) {
-  if (!serviceStrategyProject(projectId) && !activeStrategy(projectId))
+  if (!serviceStrategyProject(projectId) && !activeStrategy(projectId) && !sansAngleChoisi(projectId))
     throw new HttpError(
       409,
       "Choisissez explicitement un angle marketing avant de construire votre thème. La recherche sourcée et les démonstrations restent consultables sans activation.",
