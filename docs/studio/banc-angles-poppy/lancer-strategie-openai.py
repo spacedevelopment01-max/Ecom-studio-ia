@@ -1,10 +1,10 @@
-"""Comparaison stratégique, côté OpenAI : même dossier, même demande, AUCUNE recherche web.
+"""Comparaison stratégique, côté OpenAI (GPT-6.2 Sol, à la demande du propriétaire) : même dossier, même demande, AUCUNE recherche web.
 Usage : python3 docs/studio/banc-angles-poppy/lancer-strategie-openai.py [--voir]
 Le côté Anthropic est lancé par « Les essais complets » avec exactement le même texte (S-consigne-strategie.txt)."""
 import json, os, sys, time, urllib.request, urllib.error
 ICI = os.path.dirname(os.path.abspath(__file__))
-PRIX = {"input": 8.0, "cached": 0.4, "output": 40.0}; USD_EUR = 0.86
-corps = {"model": "gpt-6.2-astra", "input": open(os.path.join(ICI, "S-consigne-strategie.txt"), encoding="utf-8").read(),
+PRIX = {"input": 2.0, "cached": 0.2, "output": 10.0}  # tarif non officiel relevé dans text-models.ts, à confirmer sur la facture; USD_EUR = 0.86
+corps = {"model": "gpt-6.2-sol", "input": open(os.path.join(ICI, "S-consigne-strategie.txt"), encoding="utf-8").read(),
          "reasoning": {"effort": "high"}, "max_output_tokens": 16000, "store": False}
 d = os.path.join(ICI, "S-openai"); os.makedirs(d, exist_ok=True)
 json.dump(corps, open(os.path.join(d, "requete.json"), "w"), ensure_ascii=False, indent=2)
