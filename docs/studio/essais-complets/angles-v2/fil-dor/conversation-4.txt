@@ -1,0 +1,9 @@
+   · jobs.wait fait : Tâche terminée : je relis le résultat.
+
+SINA : Tes trois angles sont prêts, en cartes juste au-dessus. Le premier parle aux personnes qui gardent une pièce à laquelle elles tiennent et qui ont envie de la porter de nouveau. Le deuxième vise celles que les coupes standard gênent au quotidien et qui veulent un vêtement qu'on oublie une fois sur soi. Le troisième s'adresse à celles qui savent précisément ce qu'elles veulent porter et qui seront fières de voir leur idée exister. Chaque carte a ses conditions, et je les respecterai toutes avant d'écrire quoi que ce soit.
+  ❓ Lequel de ces trois angles choisis-tu pour construire toute la suite ?  [Le premier : retrouver une pièce à laquelle on tient | Le deuxième : un vêtement qui se fait oublier | Le troisième : porter son idée]
+
+— état : waiting_user · étape 3 · budget engagé 2.5887641031182946 % · 610 s
+23:47:46
+
+[exited with code 0]
