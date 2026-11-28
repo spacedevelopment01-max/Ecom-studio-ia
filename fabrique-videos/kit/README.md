@@ -32,10 +32,12 @@ Sois au clair avant de te lancer : Clap ne contient pas ces abonnements.
 
 ## Utiliser
 
-Double-clique sur **« Lancer Clap »** : la page s'ouvre dans ton navigateur et Claude démarre dans une fenêtre (laisse-la
-ouverte, c'est là qu'il travaille). La première fois, Claude te demande de te connecter à ton compte Claude, et la page te
-demande ta clé ElevenLabs (tu la colles dans un champ, elle reste sur ton ordinateur). Si un jour rien ne bouge, écris
-**/suite** dans la fenêtre de Claude.
+Double-clique sur **« Lancer Clap »** : la page s'ouvre dans ton navigateur, et une petite fenêtre « Clap » reste ouverte
+(tu peux la réduire) : Claude y travaille en coulisses, tu n'as rien à y lire ni à y taper. Pour arrêter Clap, ferme-la.
+
+**La première fois seulement**, cette fenêtre te propose de relier Clap à ton compte Claude : ton navigateur s'ouvre, tu te
+connectes et tu cliques sur « Autoriser ». Puis la page te demande ta clé ElevenLabs (tu la colles dans un champ, elle reste
+sur ton ordinateur).
 
 Pour les habitués du terminal : `bash installer.sh`, puis `claude` dans ce dossier et `/clap`.
 

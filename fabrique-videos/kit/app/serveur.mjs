@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import {execFileSync} from 'node:child_process';
+import {execFileSync, spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RACINE = path.resolve(ICI, '..');
@@ -16,7 +16,10 @@ const PORT = Number(process.env.PORT || 4317), PORT_TEL = PORT + 1;
 const VIDE = {chaine: {}, mise_en_route: {etape: 1}, idees: [], videos: {}, ordre_videos: [], demandes: []};
 const PY = process.platform === 'win32' ? 'python' : 'python3';
 const comptesPy = (...a) => execFileSync(PY, [path.join(RACINE, 'outils', 'comptes.py'), ...a], {encoding: 'utf8'}).trim().split('\n').pop();
-try { comptesPy('preparer'); } catch (e) { console.error('Rangement des comptes impossible :', String(e)); }
+const CHEF = process.argv.includes('--chef'), WIN = process.platform === 'win32';
+const JOURNAL = path.join(RACINE, 'donnees', 'chef.log');
+const journal = (...m) => { try { fs.mkdirSync(path.dirname(JOURNAL), {recursive: true}); fs.appendFileSync(JOURNAL, `[${new Date().toISOString()}] ${m.join(' ')}\n`); } catch {} };
+try { comptesPy('preparer'); } catch (e) { journal('Rangement des comptes impossible :', String(e)); }
 
 // Lit un fichier texte en UTF-8 ; s'il vient d'une ancienne version sous Windows (autre format), le lit quand même.
 const lireTexte = (p) => { const b = fs.readFileSync(p); try { return new TextDecoder('utf-8', {fatal: true}).decode(b); } catch { return new TextDecoder('windows-1252').decode(b); } };
@@ -111,6 +114,72 @@ async function routeTel(req, res, jeton) {
 }
 if (json(TEL, {}).actif) demarrerTel();
 
+// ——— le chef d'orchestre : Claude travaille en coulisses, une demande à la fois (lancé par « Lancer Clap ») ———
+const chef = {actif: CHEF, connecte: null, travail: null, derniere: '', depuis: null};
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const lancer = (cmd, args) => spawn(cmd, args, {cwd: RACINE, shell: WIN, windowsHide: true, env: {...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8'}});
+function connecte() {
+	return new Promise((ok) => { let o = ''; const p = lancer('claude', ['auth', 'status', '--json']);
+		p.stdout.on('data', (b) => (o += b)); p.on('error', () => ok(false)); p.on('close', () => { try { ok(!!JSON.parse(o).loggedIn); } catch { ok(false); } }); });
+}
+function enAttente() {
+	const L = [];
+	for (const c of liste().comptes) for (const d of lire(c.id).demandes || []) if (d.statut === 'en_attente') L.push({...d, compte: d.compte || c.id});
+	return L.sort((a, b) => String(a.quand).localeCompare(String(b.quand)));
+}
+const ACTIONS = [[/voix\.py.*--oui/, 'enregistre la voix'], [/voix\.py/, 'calcule le prix de la voix'], [/prepare\.py/, 'prépare la voix'], [/rendu\.py.*--brouillon/, 'fait un brouillon de la vidéo'],
+	[/rendu\.py/, 'monte la vidéo'], [/compilation\.py/, 'assemble la vidéo longue'], [/apercu\.py/, 'dessine'], [/etat\.py/, 'met la page à jour']];
+function suivre(m, ctx) {
+	if (m.type === 'assistant') for (const c of m.message?.content || []) {
+		if (c.type !== 'tool_use') continue;
+		const cmd = String(c.input?.command || '');
+		chef.derniere = c.name === 'WebSearch' ? 'cherche sur Internet' : c.name === 'WebFetch' ? 'lit une page web' : c.name === 'Write' || c.name === 'Edit' ? 'écrit' + (/plans\.tsx/.test(c.input?.file_path || '') ? ' les dessins' : '') : c.name === 'Read' ? 'relit ses notes' : (ACTIONS.find(([r]) => r.test(cmd)) || [, 'travaille'])[1];
+	}
+	if (m.type === 'result') { ctx.resultat = String(m.result || ''); ctx.erreur = !!m.is_error; journal('fin de demande', ctx.id, m.is_error ? 'ERREUR' : 'ok', String(m.result || '').slice(0, 300)); }
+}
+const PYN = WIN ? 'python' : 'python3';
+function traiter(d) {
+	return new Promise((ok) => {
+		const ctx = {id: d.id}; chef.travail = {id: d.id, type: d.type, compte: d.compte, video: d.video || null}; chef.depuis = new Date().toISOString(); chef.derniere = 'lit ta demande';
+		modifier(d.compte, (e) => { const x = e.demandes.find((y) => y.id === d.id); if (x && x.statut === 'en_attente') x.statut = 'en_cours'; });
+		const consigne = `Tu travailles en coulisses pour Clap : l'utilisateur ne voit pas ce que tu écris ici, il ne voit que la page. Traite UNE seule demande, exactement comme le dit CLAUDE.md, puis arrête-toi (pas de boucle avec attendre.py).
+1. Relis donnees/gouts.md et donnees/comptes/${d.compte}/gouts.md (s'ils existent) : ils passent avant tout.
+2. Fais le travail de la demande ci-dessous, dans le compte « ${d.compte} » : ajoute --compte ${d.compte} à chaque commande outils/etat.py. Utilise « ${PYN} » pour lancer les outils.
+3. Termine par : ${PYN} outils/etat.py --compte ${d.compte} faite ${d.id} "un mot court et clair pour l'utilisateur" — ou, si ça n'a pas marché : ${PYN} outils/etat.py --compte ${d.compte} erreur ${d.id} "explication simple et ce qu'il peut faire".
+Si tu as besoin de son avis ou d'un accord qu'il n'a pas déjà donné (une dépense en plus), ne dépense rien : pose ta question en une phrase dans le mot de fin ; il te répondra par la page.
+La demande : ${JSON.stringify(d)}`;
+		const p = lancer('claude', ['-p', '--permission-mode', 'acceptEdits', '--output-format', 'stream-json', '--verbose']);
+		const limite = setTimeout(() => { journal('trop long, arrêt', d.id); p.kill(); }, 75 * 60000);
+		let tampon = '';
+		p.stdout.on('data', (b) => { tampon += b; let i; while ((i = tampon.indexOf('\n')) >= 0) { const l = tampon.slice(0, i); tampon = tampon.slice(i + 1); try { suivre(JSON.parse(l), ctx); } catch {} } });
+		p.stderr.on('data', (b) => journal('claude :', String(b).trim().slice(0, 500)));
+		p.stdin.on('error', () => {}); p.stdin.end(consigne);
+		let fini = false;
+		const fin = () => {
+			if (fini) return; fini = true; clearTimeout(limite);
+			const deconnecte = ctx.erreur && /log ?in|auth|credential|oauth/i.test(ctx.resultat || '');
+			modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
+				if (deconnecte) y.statut = 'en_attente';
+				else { y.statut = 'erreur'; y.reponse = y.reponse || 'Claude n’a pas pu finir cette demande. Réessaie ; si ça recommence, ferme la fenêtre Clap et relance « Lancer Clap ».'; } });
+			if (deconnecte) chef.connecte = false;
+			chef.travail = null; chef.derniere = ''; ok();
+		};
+		p.on('error', (e) => { journal('claude introuvable :', String(e)); chef.connecte = false; fin(); });
+		p.on('close', fin);
+	});
+}
+async function boucleChef() {
+	let pilote = 0;
+	for (;;) {
+		try {
+			if (Date.now() - pilote > 60000) { pilote = Date.now(); try { execFileSync(PY, [path.join(RACINE, 'outils', 'attendre.py'), '0'], {cwd: RACINE, stdio: 'ignore', timeout: 30000}); } catch {} }
+			if (!chef.connecte) { chef.connecte = await connecte(); if (!chef.connecte) { await pause(10000); continue; } }
+			const d = enAttente()[0];
+			if (d) await traiter(d); else await pause(1500);
+		} catch (e) { journal('chef :', String(e)); await pause(3000); }
+	}
+}
+
 // ——— la page de l'ordinateur ———
 const routes = {
 	async 'GET /api/etat'(req, res, u) {
@@ -127,6 +196,7 @@ const routes = {
 		try { e.musiques_perso = fs.readdirSync(path.join(D, 'musiques')).filter((f) => /\.(mp3|wav|m4a|ogg)$/i.test(f)); } catch { e.musiques_perso = []; }
 		const fc = path.join(D, 'cle-elevenlabs.txt');
 		e.cle = {enregistree: !!process.env.ELEVENLABS_API_KEY || fs.existsSync(fc), source: fs.existsSync(fc) ? 'page' : process.env.ELEVENLABS_API_KEY ? 'variable' : null};
+		e.chef = {actif: chef.actif, connecte: chef.connecte, travail: chef.travail, derniere: chef.derniere, depuis: chef.depuis};
 		e.telephone = etatTel();
 		try { e.version = fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch {}
 		envoyer(res, 200, JSON.stringify(e));
@@ -199,4 +269,22 @@ http.createServer(async (req, res) => {
 		if (u.pathname.startsWith('/perso/')) return servirFichier(req, res, path.join(D, 'musiques'), [decodeURIComponent(u.pathname.slice(7))]);
 		envoyer(res, 404, 'introuvable', 'text/plain');
 	} catch (err) { envoyer(res, 400, JSON.stringify({erreur: String(err.message || err)})); }
-}).listen(PORT, '127.0.0.1', () => console.log(`Clap est ouvert : http://localhost:${PORT}`));
+}).on('error', (e) => {
+	if (e.code === 'EADDRINUSE') { console.log('Clap est déjà ouvert : http://localhost:' + PORT); if (CHEF) ouvrirNavigateur(); setTimeout(() => process.exit(0), 1500); }
+	else { console.log('Clap ne peut pas démarrer : ' + e.message); journal(String(e)); }
+}).listen(PORT, '127.0.0.1', () => {
+	if (CHEF) {
+		console.log('');
+		console.log('  Clap est ouvert dans ton navigateur : http://localhost:' + PORT);
+		console.log('  Laisse cette fenêtre ouverte (tu peux la réduire) : Claude y travaille en coulisses.');
+		console.log('  Pour arrêter Clap, ferme cette fenêtre.');
+		console.log('');
+		ouvrirNavigateur(); boucleChef();
+		try { if (fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) || process.env.ELEVENLABS_API_KEY) execFileSync(PY, [path.join(RACINE, 'outils', 'voix.py'), '--credits'], {cwd: RACINE, stdio: 'ignore', timeout: 30000}); } catch {}
+	} else console.log(`Clap est ouvert : http://localhost:${PORT}`);
+});
+function ouvrirNavigateur() {
+	const url = 'http://localhost:' + PORT;
+	try { if (WIN) spawn('cmd', ['/c', 'start', '', url], {detached: true, stdio: 'ignore', windowsHide: true}).unref();
+		else spawn(process.platform === 'darwin' ? 'open' : 'xdg-open', [url], {detached: true, stdio: 'ignore'}).on('error', () => {}).unref(); } catch {}
+}

@@ -24,3 +24,4 @@ moteur/src/courante/style/*.tsx
 systeme/
 donnees/cle-elevenlabs.txt
 donnees/serveur.log
+donnees/chef.log

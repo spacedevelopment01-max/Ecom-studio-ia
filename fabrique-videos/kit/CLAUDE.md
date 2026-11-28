@@ -7,9 +7,16 @@ si lui te tutoie, explique ce qui change pour lui et jamais le code.
 
 ## Démarrer une séance (/clap)
 
-L'utilisateur double-clique sur « Lancer Clap » : la page est déjà démarrée et tu reçois /clap tout seul. Les outils
-de Clap (Node, Python, FFmpeg) sont dans `systeme/` et déjà sur ton PATH. Sous Windows, remplace `python3` par `python`
-dans toutes les commandes de ce fichier.
+**Le cas normal : en coulisses.** L'utilisateur double-clique sur « Lancer Clap » : la page démarre, et un chef d'orchestre
+(`app/serveur.mjs --chef`) te lance pour **une seule demande à la fois**, avec une consigne qui la contient. Fais-la comme le
+dit ce fichier, termine par `etat.py faite` (ou `erreur`), puis arrête-toi : pas de boucle avec `attendre.py`. L'utilisateur
+ne voit pas ce que tu écris : tout ce qu'il doit lire passe par la page (le mot de fin, les champs de l'état). S'il te faut
+son avis ou un accord qu'il n'a pas déjà donné, pose la question en une phrase dans le mot de fin et ne dépense rien.
+
+**À la main** (pour les habitués) : `claude` dans ce dossier, puis /clap, et les étapes ci-dessous.
+
+Les outils de Clap (Node, Python, FFmpeg) sont dans `systeme/` et déjà sur ton PATH. Sous Windows, remplace `python3` par
+`python` dans toutes les commandes de ce fichier.
 
 1. `python3 outils/comptes.py preparer` (crée le premier compte, ou range une ancienne installation ; sans risque).
 2. Si la page ne répond pas déjà (`curl -s http://localhost:4317/api/etat`), lance-la en arrière-plan : `node app/serveur.mjs`.

@@ -239,6 +239,11 @@ document.addEventListener('click', (ev) => { if (menuComptes && !ev.composedPath
 function etapes(liste, active) {
 	return '<div class="etapes">' + liste.map((n, i) => `<div class="etape ${i + 1 < active ? 'faite' : i + 1 === active ? 'active' : ''}"><div class="rond">${i + 1 < active ? '✓' : i + 1}</div>${h(n)}</div>`).join('') + '</div>';
 }
+function rienNeBouge() {
+	if (!E.chef?.actif) return 'Rien ne bouge ? Dans le terminal, écris <b>/suite</b> à Claude.';
+	if (E.chef.travail) return 'Claude finit d’abord une autre demande : la tienne suit.';
+	return 'Rien ne bouge ? Ferme la fenêtre « Clap », puis relance <b>« Lancer Clap »</b>.';
+}
 function depuis(q) { const m = Math.floor((Date.now() - new Date(q).getTime()) / 60000); return m < 1 ? 'à l’instant' : m < 60 ? `depuis ${m} min` : `depuis ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; }
 function attente(type, video) {
 	const ok = (x) => (!type || x.type === type || (Array.isArray(type) && type.includes(x.type))) && (!video || !x.video || x.video === video);
@@ -246,7 +251,7 @@ function attente(type, video) {
 	const err = (E?.demandes || []).filter((x) => x.statut === 'erreur' && ok(x)).slice(-1)[0];
 	if (!d) return err ? `<div class="erreur">⚠️ ${h(err.reponse || 'Ça n’a pas marché.')}</div>` : '';
 	const vieux = d.statut === 'en_attente' && Date.now() - new Date(d.quand).getTime() > 60000;
-	return `<div class="attente"><div class="spin"></div>Claude ${d.statut === 'en_cours' ? (LIBELLES[d.type] || 'travaille') : 'a reçu ta demande'}… <span class="fil">${depuis(d.quand)}</span>${d.statut === 'en_attente' ? ` <button class="btn second petit" onclick="annuler('${d.id}')">Annuler</button>` : ''}</div>${vieux ? '<div class="fil">Rien ne bouge ? Dans le terminal, écris <b>/suite</b> à Claude.</div>' : ''}`;
+	return `<div class="attente"><div class="spin"></div>Claude ${d.statut === 'en_cours' ? (LIBELLES[d.type] || 'travaille') : 'a reçu ta demande'}… <span class="fil">${E.chef?.travail?.id === d.id && E.chef.derniere ? 'en ce moment : ' + h(E.chef.derniere) + ' · ' : ''}${depuis(d.quand)}</span>${d.statut === 'en_attente' ? ` <button class="btn second petit" onclick="annuler('${d.id}')">Annuler</button>` : ''}</div>${vieux ? `<div class="fil">${rienNeBouge()}</div>` : ''}`;
 }
 const LIBELLES = {verifier_kit: 'vérifie ton installation', chaine_existe: 'cherche des noms', autres_noms: 'cherche d’autres noms', garder_nom: 'écrit tes présentations', garder_voix: 'prépare tes premières idées',
 	autres_idees: 'cherche des idées', tendances: 'cherche ce qui marche en ce moment', nouvelle_video: 'écrit ton histoire de 3 façons', garder_histoire: 'écrit le texte et prépare les images',
@@ -299,7 +304,7 @@ const P = {
 			<button class="raccourci" onclick="aller('plan')"><b>📅 Mon plan</b><small>${(E.plan || []).length ? `${(E.plan || []).filter((x) => x.faite).length} / ${(E.plan || []).length} vidéos faites` : 'Pas encore préparé'}</small></button></div>`;
 		if (aValider.length) s += `<div class="carte"><h2>👉 À toi de jouer (${aValider.length})</h2>${aValider.map((v) => `<div class="tache">${vignette(v)}<div class="quoi"><b>${h(v.titre || v.id)}</b><small>${h(ETAPE_TOI[v.etape || 1])}${v.etape === 2 && v.prix_voix ? ' · voix : environ ' + h(v.prix_voix) : ''}</small></div><button class="btn petit" onclick="aller('video','${h(v.id)}')">Ouvrir</button></div>`).join('')}</div>`;
 		if (aPublier.length) s += `<div class="carte"><h2>📲 À publier (${aPublier.length})</h2>${aPublier.map((v) => `<div class="tache">${vignette(v)}<div class="quoi"><b>${h(v.titre || v.id)}</b><small>${v.publier ? (Number(v.publier.jour) < j ? '⚠️ prévue ' : '') + h(quandPublier(v.publier)) : 'Dès que tu veux'}</small></div><div class="ligne" style="margin:0"><button class="btn second petit" onclick="aller('video','${h(v.id)}')">Voir</button><button class="btn petit" onclick="poster('/api/publiee',{video:'${h(v.id)}',publiee:true})">✓ Je l'ai publiée</button></div></div>`).join('')}</div>`;
-		if (att.length) s += `<div class="carte"><h2>⏳ Claude travaille (${att.length})</h2>${att.map((d) => `<div class="tache"><div class="spin"></div><div class="quoi"><b>Claude ${h(LIBELLES[d.type] || 'travaille')}</b><small>${d.video && E.videos?.[d.video] ? h(E.videos[d.video].titre) + ' · ' : ''}${d.statut === 'en_cours' ? 'en cours' : 'en attente'} ${depuis(d.quand)}</small></div>${d.statut === 'en_attente' ? `<button class="btn second petit" onclick="annuler('${d.id}')">Annuler</button>` : ''}</div>`).join('')}${att.some((d) => d.statut === 'en_attente' && Date.now() - new Date(d.quand).getTime() > 60000) ? '<p class="fil">Rien ne bouge ? Dans le terminal, écris <b>/suite</b> à Claude.</p>' : ''}</div>`;
+		if (att.length) s += `<div class="carte"><h2>⏳ Claude travaille (${att.length})</h2>${att.map((d) => `<div class="tache"><div class="spin"></div><div class="quoi"><b>Claude ${h(LIBELLES[d.type] || 'travaille')}</b><small>${d.video && E.videos?.[d.video] ? h(E.videos[d.video].titre) + ' · ' : ''}${d.statut === 'en_cours' ? (E.chef?.travail?.id === d.id && E.chef.derniere ? 'en ce moment : ' + h(E.chef.derniere) : 'en cours') : 'en file d’attente'} ${depuis(d.quand)}</small></div>${d.statut === 'en_attente' ? `<button class="btn second petit" onclick="annuler('${d.id}')">Annuler</button>` : ''}</div>`).join('')}${att.some((d) => d.statut === 'en_attente' && Date.now() - new Date(d.quand).getTime() > 60000) ? `<p class="fil">${rienNeBouge()}</p>` : ''}</div>`;
 		if (prevus.length) s += `<div class="carte"><h2>📅 Au programme aujourd'hui</h2>${prevus.map(([x, i]) => `<div class="tache"><span class="heure">🕒 ${h(x.heure || '—')}</span><div class="quoi"><b>${h(x.titre)}</b><small>${h(x.format || '')}</small></div>${E.pilote?.actif ? '<span class="fil">🚀 le pilote s’en occupe</span>' : `<button class="btn second petit" onclick="faireDuPlan(${i})">Faire cette vidéo</button>`}</div>`).join('')}</div>`;
 		if (!aValider.length && !aPublier.length && !att.length) s += `<div class="carte vide">🎉 Rien ne t'attend. Lance une nouvelle vidéo, ou laisse le pilote s'en occuper.<div class="ligne" style="justify-content:center"><button class="btn" onclick="aller('idees')">＋ Nouvelle vidéo</button>${E.pilote?.actif ? '' : '<button class="btn second" onclick="aller(\'pilote\')">🚀 Pilote automatique</button>'}</div></div>`;
 		return s;
@@ -475,7 +480,7 @@ const P = {
 	},
 	aide() {
 		return `<h1>Aide</h1>${carteCle('cle_aide')}<div class="carte"><h2>Comment ça marche</h2><p>Cette page est ton tableau de commande. Claude, ouvert dans ton terminal, fait le travail : chaque fois que tu cliques, il reçoit ta demande, la traite, et le résultat apparaît ici tout seul.</p>
-			<p>Pour ouvrir Clap : double-clique sur <b>« Lancer Clap »</b> dans son dossier. La page s'ouvre, et Claude travaille dans la fenêtre noire : laisse-la ouverte.</p><p>Si rien ne bouge, écris <b>/suite</b> dans la fenêtre noire.</p><p>Seules les voix sont payantes : Claude t'annonce le prix et attend ton accord avant chacune.</p><p>Pour publier depuis ton téléphone, va dans « Sur mon téléphone » et scanne le code. Pour que Claude fasse tout seul les vidéos de ton plan chaque jour, va dans « Pilote auto ».</p><p>Plusieurs chaînes ? Clique sur le nom du compte en haut à droite pour passer de l'une à l'autre ou en ajouter une. Chaque compte a ses vidéos, son plan, sa voix et ses goûts.</p></div>`;
+			<p>Pour ouvrir Clap : double-clique sur <b>« Lancer Clap »</b> dans son dossier. La page s'ouvre, et une petite fenêtre « Clap » reste ouverte : Claude y travaille en coulisses. Tu peux la réduire, mais ne la ferme pas tant que tu utilises Clap.</p><p>Si rien ne bouge pendant longtemps : ferme la fenêtre « Clap », puis relance « Lancer Clap ». Tes demandes ne sont pas perdues.</p><p>Seules les voix sont payantes : Claude t'annonce le prix et attend ton accord avant chacune.</p><p>Pour publier depuis ton téléphone, va dans « Sur mon téléphone » et scanne le code. Pour que Claude fasse tout seul les vidéos de ton plan chaque jour, va dans « Pilote auto ».</p><p>Plusieurs chaînes ? Clique sur le nom du compte en haut à droite pour passer de l'une à l'autre ou en ajouter une. Chaque compte a ses vidéos, son plan, sa voix et ses goûts.</p></div>`;
 	},
 };
 function afficher() {
@@ -501,7 +506,7 @@ function afficher() {
 	const actif = document.activeElement; const garder = actif && (actif.tagName === 'TEXTAREA' || actif.tagName === 'INPUT') && actif.id !== 'msg' ? {id: actif.id, v: actif.value} : null;
 	const audiosEnCours = [...document.querySelectorAll('audio,video')].some((m) => !m.paused);
 	if (audiosEnCours || Date.now() - pauseFichier < 60000) return;
-	$('#contenu').innerHTML = (P[page] || P.accueil)();
+	$('#contenu').innerHTML = (E.chef?.actif && E.chef.connecte === false ? `<div class="carte erreur" style="border-left-width:3px"><b>🔑 Ton compte Claude n'est pas connecté</b><p style="margin:6px 0 0">Ferme la fenêtre « Clap », puis relance <b>« Lancer Clap »</b> : il te propose de te reconnecter (une page de ton navigateur, un clic sur « Autoriser »). Tes demandes attendent, rien n'est perdu.</p></div>` : '') + (P[page] || P.accueil)();
 	if (garder) { const el = document.getElementById(garder.id); if (el) { el.value = garder.v; el.focus(); } }
 	dessinerQr(); rappels();
 }

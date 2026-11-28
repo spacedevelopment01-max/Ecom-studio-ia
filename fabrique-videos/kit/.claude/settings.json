@@ -39,7 +39,19 @@
    "Bash(mkdir:*)",
    "Bash(cp:*)",
    "WebSearch",
-   "WebFetch"
+   "WebFetch",
+   "Bash(ls:*)",
+   "Bash(cat:*)",
+   "Bash(head:*)",
+   "Bash(tail:*)",
+   "Bash(wc:*)",
+   "Bash(grep:*)",
+   "Bash(find:*)",
+   "Bash(mv:*)",
+   "Bash(sort:*)",
+   "Bash(echo:*)",
+   "Bash(date:*)",
+   "Bash(diff:*)"
   ]
  }
 }
