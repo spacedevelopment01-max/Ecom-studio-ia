@@ -1,0 +1,9 @@
+
+CLIENT : Je veux mes trois angles
+
+SINA : Je vais étudier ton marché et te préparer trois angles pour trois clientèles différentes. La carte qui s'affiche te montre le prix : rien ne démarre avant que tu la confirmes.
+   (confirmation)
+
+🟧 CARTE D'ACCORD : cost
+
+— état : waiting_confirmation · étape 3 · budget engagé 0.35484418604651163 % · 8 s
