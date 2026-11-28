@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Les comptes de l'utilisateur (une chaîne = un compte). Chaque compte a son dossier donnees/comptes/<id>/ :
-etat.json (ce que la page affiche), gouts.md (goûts de cette chaîne), depenses.json, reglages.json (sa voix),
+etat.json (ce que la page affiche), gouts.md (goûts de cette chaîne), depenses.json, reglages.json (sa voix), territoire.json,
 videos/, statistiques/, voix/. Ce qui est commun à tous les comptes reste dans donnees/ : gouts.md (goûts valables
 partout), credits.json (crédits ElevenLabs), reglages.json (réglages de départ d'un nouveau compte).
 
@@ -32,12 +32,48 @@ def dossier(id=None):
         sys.exit(f"Compte inconnu : {id!r}. Comptes : {[c['id'] for c in l['comptes']]}")
     return D / 'comptes' / id
 
+# Le territoire du compte : tiré au hasard une fois pour toutes. Deux clients de Clap qui ont les mêmes réglages
+# ne chassent pas leurs histoires au même endroit (voir recettes/ecriture.md, partie 4).
+REGIONS = ['Japon', 'Chine', 'Corée', 'Inde', 'Asie du Sud-Est', 'Australie et Océanie', 'Russie et Sibérie', 'Europe de l’Est',
+    'Scandinavie et Islande', 'Îles Britanniques', 'Allemagne et Autriche', 'Italie', 'Espagne et Portugal', 'France des provinces',
+    'Paris', 'Grèce et Balkans', 'Empire ottoman et Turquie', 'Moyen-Orient et Perse', 'Égypte et Afrique du Nord',
+    'Afrique de l’Ouest', 'Afrique de l’Est', 'Afrique australe', 'Canada et Grand Nord', 'Far West et États-Unis',
+    'Mexique et Amérique centrale', 'Caraïbes', 'Amérique du Sud', 'Antarctique et océans']
+EPOQUES = ['Préhistoire', 'Antiquité', 'Moyen Âge', 'Renaissance', 'XVIIe et XVIIIe siècles', 'XIXe siècle',
+    'Belle Époque (1880-1914)', 'Années 1920 à 1940', 'Années 1950 à 1970', 'Années 1980 et 1990', 'Depuis 2000']
+DOMAINES = ['médecine et remèdes', 'inventions et brevets ratés', 'animaux', 'sport et jeux', 'arnaques et escrocs célèbres',
+    'cuisine et aliments', 'mode et beauté', 'transports et voyages', 'argent et commerce', 'espace et ciel',
+    'records et exploits', 'lois et procès absurdes', 'métiers disparus', 'rois, reines et cours', 'sciences et expériences',
+    'musique et spectacles', 'cinéma et télévision', 'explorateurs', 'architecture et villes', 'école et enfance',
+    'nature et météo', 'armées et ruses (sans drame)', 'jeux, jouets et loisirs', 'langue et mots', 'objets du quotidien']
+
+def territoire(id):
+    """Crée le territoire du compte s'il n'existe pas encore, en évitant ceux des autres comptes de cet ordinateur."""
+    f = D / 'comptes' / id / 'territoire.json'
+    if f.exists(): return json.loads(lire_texte(f))
+    import secrets
+    pris = {'regions': set(), 'epoques': set(), 'domaines': set()}
+    for g in (D / 'comptes').glob('*/territoire.json'):
+        try:
+            t = json.loads(lire_texte(g))
+            for k in pris: pris[k] |= set(t.get(k, []))
+        except Exception: pass
+    alea = secrets.SystemRandom()
+    def tirer(liste, n, k):
+        libres = [x for x in liste if x not in pris[k]]
+        return alea.sample(libres if len(libres) >= n else liste, n)
+    t = {'graine': secrets.token_hex(6), 'regions': tirer(REGIONS, 4, 'regions'), 'epoques': tirer(EPOQUES, 3, 'epoques'),
+         'domaines': tirer(DOMAINES, 4, 'domaines'), 'cree': time.strftime('%Y-%m-%d'),
+         'explication': "Tiré au hasard pour ce compte : ses histoires viennent d'abord d'ici (recettes/ecriture.md, partie 4)."}
+    f.parent.mkdir(parents=True, exist_ok=True); ecrire_json(f, t); return t
+
 def _nouveau_dossier(nom, l):
     base = slug(nom); id = base; n = 2
     while (D / 'comptes' / id).exists() or any(c['id'] == id for c in l['comptes']): id = f'{base}-{n}'; n += 1
     d = D / 'comptes' / id; d.mkdir(parents=True)
     for s in SOUS: (d / s).mkdir(exist_ok=True)
     if (D / 'reglages.json').exists(): shutil.copy(D / 'reglages.json', d / 'reglages.json')
+    territoire(id)
     return id, d
 
 def creer(nom):
@@ -69,6 +105,8 @@ def preparer():
     if l['comptes']:
         for c in l['comptes']:
             for s in SOUS: (D / 'comptes' / c['id'] / s).mkdir(parents=True, exist_ok=True)
+            try: territoire(c['id'])
+            except Exception: pass
         if l.get('actif') not in [c['id'] for c in l['comptes']]: l['actif'] = l['comptes'][0]['id']; ecrire_liste(l)
         return l['actif']
     ancien = D / 'etat.json'

@@ -230,7 +230,7 @@ function consigneRelecture(c, v, partiel) {
 	const fiche = {id: v.id, titre: v.titre, style: v.style, categorie: v.categorie, duree: v.duree, etape: v.etape, publication: v.publication || null, faits: v.faits || null};
 	return `Tu es le CONTRÔLEUR de Clap. Tu n'as pas fabriqué cette vidéo : un autre l'a faite, et elle peut partir seule sur les réseaux. Ton rôle : trouver toute erreur avant qu'un spectateur la voie. Tu ne corriges rien toi-même et tu ne modifies aucun fichier, sauf ton rapport. Tu ne lances aucun outil payant (jamais outils/voix.py).
 La vidéo : ${dv}/ (compte « ${c} »). Sa fiche : ${JSON.stringify(fiche)}
-${partiel ? `La vidéo elle-même a déjà été contrôlée et validée ; seuls les textes de publication ont changé. Contrôle uniquement la publication (point 5 ci-dessous), en t'aidant de ${dv}/texte.txt.` : `À lire :
+${partiel ? `La vidéo elle-même a déjà été contrôlée et validée ; seuls les textes de publication ont changé. Contrôle uniquement la publication (point 6 ci-dessous), en t'aidant de ${dv}/texte.txt.` : `À lire :
 - ${dv}/verification.json : le contrôle automatique déjà fait (durée, voix complète, pauses, écran noir, son). Ses problèmes sont déjà comptés : ne les répète pas.
 - ${dv}/controle/planche-*.jpg : une image par seconde de la vidéo, le temps écrit en jaune en haut à gauche. Regarde-les TOUTES, une par une.
 - ${dv}/texte.txt (ce que dit la voix), ${dv}/phrases.txt (le moment de chaque phrase), ${dv}/plans.tsx, ${dv}/config.json, ${dv}/pauses.json s'il existe.
@@ -239,8 +239,9 @@ Cherche :
 1. Les faits : chaque chiffre, date, nom ou affirmation du texte et des images, vérifié par une recherche sur le web (deux sources sérieuses). Un fait faux, ou douteux présenté comme certain = bloquant.
 2. L'image : texte coupé ou qui sort de l'écran, texte qui en cache un autre, sous-titres qui cachent l'essentiel, faute d'orthographe dans un texte affiché, écran vide, image qui ne va pas avec ce que dit la voix à ce moment-là (compare le temps des planches avec phrases.txt), personnage ou objet coupé bizarrement, visage d'une personne réelle reconnaissable.
 3. Quiz et vrai ou faux : l'ouverture « Tu fais N/N ? » est là, et N est le vrai nombre de questions ; la bonne réponse n'est ni dite ni montrée avant la fin du compte à rebours ; chaque réponse donnée comme juste est juste.
-4. Le texte : faute, phrase qu'on ne comprend pas, ton contraire aux goûts, aux catégories ou au ton de la chaîne, contenu interdit par CLAUDE.md (partie « Écrire »).`}
-5. La publication (si elle existe dans la fiche) : faute, titre qui promet autre chose que la vidéo, titre de plus de 100 caractères, plus de 5 hashtags, hashtags hors sujet.
+4. Le texte : faute, phrase qu'on ne comprend pas, ton contraire aux goûts, aux catégories ou au ton de la chaîne, contenu interdit par CLAUDE.md (partie « Écrire »).
+5. L'accroche et la rétention (règles : recettes/ecriture.md) : dans les 2 premières secondes (planche 1, temps 0 et 1 s), la voix démarre, l'image est déjà l'histoire et un texte à l'écran dit l'enjeu ; quelque chose de nouveau à l'écran toutes les 2 à 4 s ; le mot fort de chaque phrase se voit quand il est dit ; la logique d'écriture du style est suivie. Ce qui se corrige sans nouvelle voix (images, textes à l'écran, rythme du montage) = « a_corriger » ; ce qui demanderait de changer les mots dits = « a_regarder ».`}
+6. La publication (si elle existe dans la fiche) : faute, titre qui promet autre chose que la vidéo, titre de plus de 100 caractères, plus de 5 hashtags, hashtags hors sujet.
 Écris ton rapport, et seulement lui, dans ${dv}/relecture.json :
 {"ok": true ou false, "resume": "une phrase simple pour l'utilisateur", "problemes": [{"gravite": "bloquant" ou "a_corriger" ou "a_regarder", "quoi": "le problème, en français simple", "moment": "12 s" (s'il se voit à un moment précis), "correction": "ce que le fabricant doit faire"}]}
 "ok" vaut true seulement s'il n'y a aucun problème « bloquant » ni « a_corriger ». Sois exigeant mais juste : une simple question de goût va en « a_regarder ». Puis arrête-toi.`;
@@ -377,6 +378,7 @@ const routes = {
 		e.depenses = json(path.join(dossier(c), 'depenses.json'), []);
 		e.depenses_tous = l.comptes.reduce((t, x) => t + json(path.join(dossier(x.id), 'depenses.json'), []).reduce((a, d) => a + (d.euros_estimes || 0), 0), 0);
 		e.gouts = gouts(path.join(dossier(c), 'gouts.md'));
+		e.territoire = json(path.join(dossier(c), 'territoire.json'), null);
 		e.gouts_tous = gouts(path.join(D, 'gouts.md'));
 		e.credits = json(path.join(D, 'credits.json'), e.credits);
 		e.prix_1000 = json(path.join(dossier(c), 'reglages.json'), json(path.join(D, 'reglages.json'), {})).prix_pour_1000_caracteres;

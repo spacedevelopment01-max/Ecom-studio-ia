@@ -12,7 +12,7 @@ gravite : « bloquant » (la vidéo ne doit pas partir), « a_corriger », « a_
 import json, os, re, shutil, subprocess, sys, time, difflib, pathlib
 import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import systeme, comptes
+import systeme, comptes, ecriture
 RACINE = systeme.RACINE; M = RACINE / 'moteur'
 DUREES = {'tres_courte': (12, 30), 'courte': (25, 52), 'moyenne': (40, 82), 'longue': (80, 185)}
 NOM_DUREE = {'tres_courte': '15 à 25 s', 'courte': '30 à 45 s', 'moyenne': '45 à 75 s', 'longue': '1 min 30 à 3 min'}
@@ -140,6 +140,15 @@ def main():
         P.append({'gravite': 'a_corriger', 'quoi': f'la vidéo dure {mmss(duree)} alors que la durée choisie est {NOM_DUREE[voulu]}'})
     if duree > 180: P.append({'gravite': 'bloquant', 'quoi': f'la vidéo dure {mmss(duree)} : plus de 3 min, refusée en Shorts et en Reels'})
     verifier_voix(d, P)
+    try:
+        mj = json.loads(comptes.lire_texte(d / 'mots.json')) if (d / 'mots.json').exists() else []
+        if mj and mj[0]['s'] > 0.5: P.append({'gravite': 'a_corriger', 'quoi': f"la voix commence à {mmss(mj[0]['s'])} : elle doit partir dès la première image", 'moment': '0 s'})
+    except Exception: pass
+    # l'écriture (accroche, fin, doublons) : à ce stade la voix est payée, donc ce sont des remarques pour le relecteur
+    try:
+        for p in ecriture.controler(c, vid, apres_voix=True):
+            P.append({'gravite': 'a_regarder', 'quoi': 'écriture : ' + p['quoi']})
+    except SystemExit: pass
     pauses = verifier_pauses(d, style, P)
     verifier_image(V, P)
     verifier_son(V, pauses, P)
