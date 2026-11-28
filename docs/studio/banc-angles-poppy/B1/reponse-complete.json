@@ -1,0 +1,1131 @@
+{
+  "id": "resp_044138c3fc543c9c016b0ae78cc96087d1a7b7d6d4f74864f5",
+  "object": "response",
+  "created_at": 1795876748,
+  "status": "completed",
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "developer"
+  },
+  "completed_at": 1795876899,
+  "error": null,
+  "frequency_penalty": 0.0,
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": 16000,
+  "max_tool_calls": 16,
+  "model": "gpt-6.2-astra",
+  "moderation": null,
+  "output": [
+    {
+      "id": "rs_044138c3fc543c9c016b0ae78ebe9887d1ab2233b90a17d382",
+      "type": "reasoning",
+      "content": [],
+      "encrypted_content": "gAAAAABrCugjhf0ctotnJrbKolhn4sL6AxkgV3IZuX8Dg__pqO3CHixuqfWY8p86dg35oWgpjAGpDpfEGWlXNX_P0eQLmz6EqFFEpJHw7gJGY232p07Jw1iuB0vLDBJ58NGw9tnzgsNrn1lkVxwfN3KrtMSolxdEOajm8H-LXHBmNK8o_cO1A8KzVRD1PEShb82KsvArpmHLagd4khYzVyVNM-1f14_VnmHotwpx-fRb-iWkrlW_Bj8OuEmApwXO0zKM7O_IK3XN1kY4ea7A8zVZUwdAp4rq16NtcyttD-Q-349qSuMD0Nlms3xbt1QzCnNZKtOQagrw3LjKAFE5W12qn9td9Bl_YhI3RmqHiHf4LTsnQfUowHUYs7cFAjGK7IHQFuiabU_vMizJYV6cNaWGixCTQ3C9IwrCrC7rlsvw5yh6um9nMJmbQ6PaNqproIzm3Dh4oUlDYjhYCt4vf2G7MsWrRYuE5bOctugkg9YJK4nK2j8c1YOgTsKSvjyngAykVpZ2aX8RNXtL7GuFBC5Eb6p29ct_KWeV-yOPr8Dl5ZdiphZYAp9xXfJyfNQ_9la4GNMp05jRGBGwP-dTPPKXNHeBN_XIm-d_ko8K6E-Id5u9QgYGFnNezy_QuuXey_vxofDRxeZwMSESi3HgnIcslL7aDGflPMPfNtofgB_NJtO3HQcQY-kDifgViwgOsWgNOAPBZ_reN7MdHZoi8DNfUhTTX8eqFAjwH3tc6HQzEqvkL4C_kGk69CMVToSe88fRLt4vehLtsLMf9k2QisdKWqlmvmciJug_QRjTXaIY7gH7hTs3XlCZRvdfUlJqyYr8qjJ_U-vdnzf3ELtSip3EzEwKn9C3X9DZcnCvumNiWaESSQfpoqrutYtiuQ0TgAlNGVwK_S1Mw1sE4n4HUfN6654qErdzp9zpa45Y2_fq1ZGdPHmtjr7M6dm7RuFYMk0ADkCDM0Tdjex7vSePZoYMC-8UTek5yxYvbbf32jSiqqQtlNP_GnwbeOYLYBlVarsFb3iq0inwv8pKPxqEPZHMV9IiGy3JDhsFomkCz-lbVqM7N1DtsBmQcZtxmfnpYaa-x8lhb8ybz-dKTUmihWODyBhzLH47jgdtrgvFWO3xOblg2EHi8d3kgG5OkmdYy2tWP3uMqQHdeGMX1o7gefHGcmLKfKCkVTDew3uGjfNiFQChUbevPq2Pa7U3MstvHMV2joQrI_A6s9uUpqKRt6uKk51gdtECN5ZuYHcXT9lM-ulvnhS1Ig7pHD_AYjSD7y1i0eVbKCGcDEllS4VBJpdJSTODQklMmAtPj9W3TpIKxsg4u5aBcY2ycrKVurbTgi8YVZCPV15ywBzUULCbIYb8sG1ykKolt-2pXHzCS7WsnvSOuOy6fuvhpKLPctky1q2qSM3V_rldgPxFvxqSxRdzgm6v38AZN-xUJd30m1_TQ_fY4MjsVAQTMNQCgCoLcDf8MTLcuIGD6hkUUONfbM4-THx-kp5RZwpVgjfDtZm3yC6DHMssKnI65NPbh2p8jwZVD3670xqHsIOClZ3-S3TSY-h9iC8KM685RfYJvSUqsk6fAoZ6_93ZaO-46VDNe1RpOQ1P2_PJFeoE1rf4vPZT5XaqqAbg-vWiCbPxvWYejfu3QW8gucy1MPQ054RR5PxNdl2-wJI-FaXhMJPLCrKGUynr2Qq-ckTKY4H4ZXUyzIcU3RZbjPBlEtvujgoUmkcIZhacENZgcUkmj3nzvlan7RYDqt7KF6JOG22zKofU7AXmBbviHhnJrC6wGnNi_RYJKW8IopztH5n_1UKAcAH0qWkwYN_9mA_bR8ptGkWEbS7bzanL13Gfl3BgcDrxc1gjjS__hoHj4mgAZNhdIMy-mjCj80zX52p8_aGh85KPzZ2iDKqxPaPkv9SIawemagWWaaJF7MCbQUNPp545zczbdnP4zW8f1W_ukAWmH0_vHZh2elWGed6TYcuoGa_ZIuVj1xdc3iLeV8h0-nqQYEoJLOns31CAjVhxcUOgmTH6qu_YvrLkXcEtOITCf3mnqrWbWycjyv23OC5oqEFPrY1GLZ0rRXndA0rJahtRrIXUre3f2o8v9IP-3nljYwvYX5hX5SDbrA9sMTTuNhikVasISJ4vAVlriCfiHW4a2EP_ZYG7ujnWyqPud3pIny4Or_EgGufuZl5jf-6XihpyoM22rPwSSbWJVXiTHxrY-lDa5cTVgnMBJQ73-3X1w6HVZe3wyWsnneSjVZNm_qGD7LkZMDqLjWMeoSRQDBNiagSt28AlQYeHkUEN9Uv4AudC6soywjGJ2gc4m7gOCVTkLZQlWEKXk1zXk849f2bH6_GQR9k1qrxAKs6mjqrKDHHGSebx4tG7EPAmFOx3J1obgkHpX6NcMnzUd4CMt1XxjxIuJsnVV-qd_LbnKio7iXneCcCaLUEIP5uQm7M3aNkb7Bcttb7XMgp3257TBWpJAm_Ke7NGxn287lIesr6HJN_eUqj-Aq8Dg8QVFYkWH106-2B7LtngiG24LUu1a0V7YL7Zux0CJ1ccou_if8_KjrbxqM5v55IiwwkfR_ZN4OYUQZScEs124Y5HJhXEH_7El3x83Ty-HExL-zJbwYzG__ypPEruEW8G2-F7v0yLw19BtAkNK9_5B_d59vf-DnRdsBJSKaWlI-R5MhHXn0O3aO2I663HsPb2Grh3TtcKYA436qHN4REmGWJfTMQTWSKT0phY1U0ELa5WVx6VnIBjos0s6ocfNznCJHr9Y5uhRiQwXXjIH-Fgpj17mpnrvykhJqRb8f9_6dQGOn20evF-t6VelDtD9pVkmB4XD43WbRMFigxuaRL8qA1CcC87cBI7ZtLuvSb6-WEhBCrLnoPzNBX_997LEKWK_XEhImmESbBI4-14O7Lsu5rhiA==",
+      "summary": []
+    },
+    {
+      "id": "ws_044138c3fc543c9c016b0ae7900a9887d1b47b8a630c03d618",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "forum chien harnais ne supporte pas passer la t\u00eate mettre harnais promenade t\u00eate pattes avis fran\u00e7ais",
+          "chien harnais se retourne recule sort harnais refuge double attache adoption France association l\u00e9vrier harnais trois points promenade",
+          "harnais chien poils longs noeuds aisselles pluie deuxi\u00e8me harnais qui s\u00e8che avis forum chien harnais boue chien roule se salit",
+          "harnais chien fran\u00e7ais avis clients harnais randonn\u00e9e poign\u00e9e franchissement marche longe attache dorsale chiot r\u00e9glable harnais Decathlon Ruffwear Animalin TrueLove France avis"
+        ],
+        "query": "forum chien harnais ne supporte pas passer la t\u00eate mettre harnais promenade t\u00eate pattes avis fran\u00e7ais",
+        "sources": [
+          {
+            "type": "url",
+            "url": "https://www.associationpatounesceleste.com/securite"
+          },
+          {
+            "type": "url",
+            "url": "https://www.association-celestia.com/adopter/les-rapatriements/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.decathlon.fr/tous-les-sports/sports-canins/harnais-sacs-a-dos-chien"
+          },
+          {
+            "type": "url",
+            "url": "https://zoolie.fr/chien/harnais/"
+          },
+          {
+            "type": "url",
+            "url": "https://info.fr/forum/animaux/aide-pour-mettre-le-harnais-a-mon-chien/"
+          },
+          {
+            "type": "url",
+            "url": "https://binette-et-jardin.ouest-france.fr/dossier-4501-chien-ne-supporte-pas-harnais.html"
+          },
+          {
+            "type": "url",
+            "url": "https://www.polytrans.fr/harnais-pour-chien-leger-flagline-ruffwear.html"
+          },
+          {
+            "type": "url",
+            "url": "https://dog-trotter.fr/products/harnais-anti-traction-chien"
+          },
+          {
+            "type": "url",
+            "url": "https://nobodysdog.e-monsite.com/pages/adoptions/conditions-d-adoption.html"
+          },
+          {
+            "type": "url",
+            "url": "https://www.polytrans.fr/chiens/sellerie/harnais/14083-front-range-harnais-sport-et-promenade-pour-chien.html"
+          },
+          {
+            "type": "url",
+            "url": "https://www.naturedechien.fr/wp-content/uploads/2026/07/La-Collection-de-Fiches-Pedagogiques-Nature-de-Chien.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://harnaisantitraction.fr/meilleur-harnais-anti-traction/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.apagi.fr/media/filer_public/c2/a7/c2a76a87-3070-4ec6-b79e-4e9013f66241/reglement_general_des_benevoles-2024.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.kibbs.fr/harnais-anti-traction-avis-chien/"
+          },
+          {
+            "type": "url",
+            "url": "https://michellevrolijk.nl/EboekPbH%20Frans.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.levriers-sans-frontieres.com/wp-content/uploads/2023/12/Notice-des-adoptants-2024.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.unpoilpositive.fr/wp-content/uploads/2025/09/E-book-accueil-chiot-chien_Un-poil-positive_septembre-2025.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/1vqm72b/harnais_pour_gros_chien/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/1y3ji35/harnais_de_soutien_pour_train_arri%C3%A8re/"
+          },
+          {
+            "type": "url",
+            "url": "https://saarloosiensdefrance.fr/images/replacement/adoption-adulte.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.youtube.com/watch?v=nc7rMLu77P4"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/1rxu306/chienne_qui_navance_plus_en_promenade_en_laisse/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/montreal/comments/1ipa191"
+          },
+          {
+            "type": "url",
+            "url": "https://www.youtube.com/watch?v=-1kq00ueDLE"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/1mvsrun"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/1q8mnj2/harnais_vs_collier/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/1venj9k/licol_halti/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/1tul5i2/je_dois_changer_le_harnais_de_mon_chien_quel/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/18at2ri"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/1tvn74b/conseils_harnais/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/1vlj24k/chien_qui_grogne_quand_on_enl%C3%A8ve_son_harnais/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/1ou8m0v"
+          },
+          {
+            "type": "url",
+            "url": "https://www.lemonde.fr/planete/article/2026/06/06/les-chiens-difficiles-un-casse-tete-pour-la-spa-beaucoup-se-sentent-trahis-par-l-homme-et-on-ne-peut-pas-le-leur-reprocher_6698080_3244.html"
+          },
+          {
+            "type": "url",
+            "url": "https://www.lemonde.fr/m-perso/article/2026/09/20/devenir-famille-d-accueil-pour-chat-chien-ou-lapin-je-surveillais-le-niveau-des-croquettes-sur-mon-telephone_6778385_4497916.html"
+          },
+          {
+            "type": "url",
+            "url": "https://elpais.com/escaparate/comparativas/mejor-arnes-para-perros.html"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ws_044138c3fc543c9c016b0ae799756c87d1be012cde1cbf2ee6",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "harnais chien avis client \"manteau\" harnais par dessus manteau hiver deux harnais r\u00e9glages avis chien France",
+          "harnais chien arthrose des mains boucles difficult\u00e9 ouvrir avis dog harness arthritis hands buckles owner review dexterity France harnais",
+          "harnais chien entre deux tailles cou poitrine teckel bouledogue harnais taille avis zooplus France morphologie Perfect Fit harnais modulaire trois parties France chien chiot \u00e9change",
+          "chien harnais achet\u00e9 deuxi\u00e8me quand l'autre est mouill\u00e9 harnais chien avis second harnais pendant lavage chien harnais boue odeur retour client fran\u00e7ais"
+        ],
+        "query": "harnais chien avis client \"manteau\" harnais par dessus manteau hiver deux harnais r\u00e9glages avis chien France",
+        "sources": [
+          {
+            "type": "url",
+            "url": "https://harnaisantitraction.fr/blog/quelle-taille-de-harnais-choisir/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.actu-chiens.com/guide-d-achat/quel-harnais-choisir-pour-votre-chien-les-criteres-selon-sa-morphologie-et-ses-besoins-450"
+          },
+          {
+            "type": "url",
+            "url": "https://l-atelier-des-belles-truffes.fr/products/harnais-basique-copie"
+          },
+          {
+            "type": "url",
+            "url": "https://www.wienerandco.com/fr/teckelwijzer/welke-maat-teckeltuig"
+          },
+          {
+            "type": "url",
+            "url": "https://www.barxdogs.eu/fr/pages/size-guide"
+          },
+          {
+            "type": "url",
+            "url": "https://pattes-et-tresors.com/pages/guide-des-tailles-harnais"
+          },
+          {
+            "type": "url",
+            "url": "https://i-dog.eu/wp-content/uploads/2022/10/BROCHURE-HARNAIS-STYLE-UPKA.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.wienerandco.com/fr/teckelwijzer/tuig-wassen-en-onderhouden"
+          },
+          {
+            "type": "url",
+            "url": "https://www.pateo.fr/guide-des-tailles/chien/"
+          },
+          {
+            "type": "url",
+            "url": "https://pelvitpet.com/products/pelux-polar%E2%84%A2-le-manteau-avec-harnais-integre-bf-2"
+          },
+          {
+            "type": "url",
+            "url": "https://www.kadopoly.fr/accessoire-pour-chien/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.okeypets.com/fr/dog-harness-care-guide-for-brands-retailers.html"
+          },
+          {
+            "type": "url",
+            "url": "https://cdn.public.zooplus.net/media/seller-assets-prod/3345/3798/fr_FR/CONDITIONS%20GENERALES%20DE%20VENTE.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://harnaisantitraction.fr/blog/entretien-harnais-anti-traction/"
+          },
+          {
+            "type": "url",
+            "url": "https://online.laroygroup.com/Manuals/5414365477387_manual_FRA.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://i-dog.eu/wp-content/uploads/2021/09/Conseil-guide-des-tailles.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.cleanrun.com/images/productfiles/Perfect-Fit-Harness-Selection-Guide.pdf?srsltid=AfmBOoq5ZJWH5Ojtb1UVHYimta-7EvnbBZdOT3gZ49LTu8ADLdzJYCNO"
+          },
+          {
+            "type": "url",
+            "url": "https://www.bitiba.fr/pictures/product/NOTICE%2059357-v3%20-%20Valide.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.youtube.com/watch?v=aX7HPzlpkKM"
+          },
+          {
+            "type": "url",
+            "url": "https://www.youtube.com/watch?v=zBaBLE6r3zY"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/1tul5i2/je_dois_changer_le_harnais_de_mon_chien_quel/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/1q8mnj2/harnais_vs_collier/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ws_044138c3fc543c9c016b0ae7a0d32087d1816f7fcafb6db84d",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "harnais chien avis boucles difficiles \u00e0 ouvrir mes doigts boucles dures harnais zooplus harnais chien doigts arthrose avis fran\u00e7ais",
+          "site:zooplus.fr feedback harnais chien enfiler la t\u00eate taille frotte aisselles harnais chiot avis harnais Julius Trixie Curli",
+          "site:decathlon.fr harnais chien outdoor 500 bleu prix aide franchir poign\u00e9es lavage harnais sangle harnais chien 100 prix",
+          "site:animalinboutique.fr harnais animalin classic prix attache avant Animalin harnais anti traction chien classic"
+        ],
+        "query": "harnais chien avis boucles difficiles \u00e0 ouvrir mes doigts boucles dures harnais zooplus harnais chien doigts arthrose avis fran\u00e7ais",
+        "sources": [
+          {
+            "type": "url",
+            "url": "https://www.animalinboutique.fr/marche-en-laisse/3452-harnais-animalin-classic-noir-de-xxs-a-xxl.html"
+          },
+          {
+            "type": "url",
+            "url": "https://www.animalinboutique.fr/nos-modeles/3452-27435-harnais-animalin-classic-noir-de-xxs-a-xxl.html"
+          },
+          {
+            "type": "url",
+            "url": "https://www.decathlon.fr/p/harnais-chien-outdoor-500-bleu/_/R-p-347664"
+          },
+          {
+            "type": "url",
+            "url": "https://www.animalinboutique.fr/nos-modeles/3509-27795-classic-noisette-6-tailles-harnais-de-marche-en-laisse.html"
+          },
+          {
+            "type": "url",
+            "url": "https://www.zooplus.fr/feedback/shop/chiens/laisses_colliers_chien/chien_harnais/chien_harnais_souple/280141"
+          },
+          {
+            "type": "url",
+            "url": "https://www.zooplus.fr/feedback/shop/chiens/cage_transport_voiture_chien/ceintures_securite_chien/15681"
+          },
+          {
+            "type": "url",
+            "url": "https://www.zooplus.fr/feedback/shop/chiens/laisses_colliers_chien/chien_harnais/harnais_y/1229490"
+          },
+          {
+            "type": "url",
+            "url": "https://www.decathlon.fr/tous-les-sports/sports-canins/harnais-balade-chien?modal=newsletter"
+          },
+          {
+            "type": "url",
+            "url": "https://www.direct-vet.fr/colliers-laisses-et-harnais-chien/harnais-true-love-anti-traction.html"
+          },
+          {
+            "type": "url",
+            "url": "https://www.fernpaw.store/fr/progulki-i-avto/shleyka-antiryvok-s-ruchkoy/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.caninaccess.com/carnet-canin/collier-harnais-chien-differences-usage/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.zooplus.fr/feedback/shop/chiens/laisses_colliers_chien/curli/harnais_curli/1371556"
+          },
+          {
+            "type": "url",
+            "url": "https://www.cnr-bea.fr/wp-content/uploads/2022/09/Rapport-CNR-BEA-Pratiques-et-outils-d%C3%A9ducation-canine.pdf?pid=456"
+          },
+          {
+            "type": "url",
+            "url": "https://m.media-amazon.com/images/I/51pPs20ZtxL.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.zoopsy.com/catalogue-accessoires-comportement-2021.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.zooplus.com/pictures/product/HALTI%20Harness%20Training%20Guide.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.julius-k9.com/catalog/2016-cat-fr.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.zooplus.fr/pictures/product/Pages%20from%20Beaphar%20Gentle%20Leader%20Booklet_FR.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/1tvn74b/conseils_harnais/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.youtube.com/watch?v=VzaCvtT7_gY"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/1q8mnj2/harnais_vs_collier/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.youtube.com/watch?v=_UCAyQ6Jk3k"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ws_044138c3fc543c9c016b0ae7a7d20487d1b6b10d118444af3d",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "site:mycurli.com fr harnais curli clasp air mesh step-in une seule main Curli veste prix",
+          "site:ruffwear.eu fr Flagline harnais poign\u00e9e soutien sangle ventrale prix euro Flagline harnais pour chien",
+          "site:nonstopdogwear.com fr harnais traction Freemotion harness 5.0 canicross prix",
+          "site:centerforpetsafety.org certified harness dog safety harness crash test walking harness car"
+        ],
+        "query": "site:mycurli.com fr harnais curli clasp air mesh step-in une seule main Curli veste prix",
+        "sources": [
+          {
+            "type": "url",
+            "url": "https://shop.mycurli.com/Product/?lang=fr&productCode=0101-0202-4-800-07"
+          },
+          {
+            "type": "url",
+            "url": "https://shop.mycurli.com/Product/?productCode=0101-0202-4-800-08&webshop=US"
+          },
+          {
+            "type": "url",
+            "url": "https://www.mycurli.com/wp-content/public-files/10.2%20Sales%20%26%20Marketing%20Support/10.2.3%20Product%20Knowledge%20%26%20Training/10.2.3.2%20Factsheets/10.2.3.2.1%20Factsheets%20Harnesses/10.2.3.2.1.8%20Factsheet%20curli%20Vest%20Harness%20Limited%20Editions/10.2.3.2.1.8.3%20Factsheet%20Vest%20Harness%20Limited%20Edition%202025/Factsheet%20Vest%20Harness%20Limited%20Edition%202025%20FR.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://shop.mycurli.com/Harness/Small/?webshop=BE"
+          },
+          {
+            "type": "url",
+            "url": "https://www.nonstopdogwear.com/fr/products/freemotion-harness-5"
+          },
+          {
+            "type": "url",
+            "url": "https://ruffwear.eu/fr/collections/dog-harnesses"
+          },
+          {
+            "type": "url",
+            "url": "https://www.nonstopdogwear.com/fr/products/freemotion-harness-5?variant=46537868869881"
+          },
+          {
+            "type": "url",
+            "url": "https://www.mycurli.com/wp-content/public-files/10.2%20Sales%20%26%20Marketing%20Support/10.2.3%20Product%20Knowledge%20%26%20Training/10.2.3.2%20Factsheets/10.2.3.2.1%20Factsheets%20Harnesses/10.2.3.2.1.8%20Factsheet%20curli%20Vest%20Harness%20Limited%20Editions/10.2.3.2.1.8.2%20Factsheet%20Vest%20Harness%20Limited%20Edition%202024/Factsheet%20curli%20Vest%20Harness%20Limited%20Edition%202024%20EN.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://ruffwear.eu/fr/products/dog-harness-flagline"
+          },
+          {
+            "type": "url",
+            "url": "https://www.nonstopdogwear.com/fr/products/freemotion-harness"
+          },
+          {
+            "type": "url",
+            "url": "https://www.centerforpetsafety.org/wp-content/uploads/2015/10/Subaru-CPS-Pet-Travel-Seat-Pilot-Study-Press-Release-FINAL1.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.nonstopdogwear.com/pages/creator/andys-shop"
+          },
+          {
+            "type": "url",
+            "url": "https://www.nonstopdogwear.com/fr/products/canix-kit-blue-gray"
+          },
+          {
+            "type": "url",
+            "url": "https://ruffwear.eu/fr/pages/choosing-the-right-dog-harness"
+          },
+          {
+            "type": "url",
+            "url": "https://shop.mycurli.com/Harness/Small/?webshop=KR"
+          },
+          {
+            "type": "url",
+            "url": "https://www.mycurli.com/wp-content/public-files/10.2%20Sales%20%26%20Marketing%20Support/10.2.3%20Product%20Knowledge%20%26%20Training/10.2.3.2%20Factsheets/10.2.3.2.1%20Factsheets%20Harnesses/10.2.3.2.1.14%20Factsheet%20curli%20Vest%20Harness%20The%20Glow/Factsheet%20curli%20Vest%20Harness%20The%20Glow%20EN.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.centerforpetsafety.org/wp-content/uploads/2013/07/2013_cps_harness_study_summary_final.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rs_044138c3fc543c9c016b0ae7ace1c487d191674139a9fb2209",
+      "type": "reasoning",
+      "content": [],
+      "encrypted_content": "gAAAAABrCugjuDuF24zzPRLQuucILnV74lK8kWliPfJ7uCzzqA_pL2aZvdqDbrynOfLE5j8KihBW-opgwrzMfz5DZ7sUyk6AR4dvpUBCeabzn6RHwQ8fuxmdB6qiSrWgQUdL8XU4ymZoh6fBEDAqYhUkzVTFujNXdmHIcG8oepo04CZVYMpzZVdb557eA9Je_lSt1BTuLeK36yK9nnehllPWWHnc3NUsPaTll-WtBC2kC-ZsyZWzLPUHZeDmiI_L6HZTou8pNdOKXIFcDaf5LZMsYNrOuIl2-Ayv3JftME7gWN-CrG2KZex1g9qeqkD0P0--7cJjtKcgn7RIs2oAV4cM-fdPoZFsj9ZfKnpP6Dj1aIUHdwPNSIubtGUthH1UPCExG2YERkfrRpC9JN5AWDcSEy0K43x0_XSm3taUSH3Dx2w5WUdFq-CY2Wps4njQD7Bs1GN-CZlo5snrz7xOrFsIpJ-4nwOYFPLEOWt9fdnCdmr5Lskmkw0TctFPUXcRC_-aTkRohEI8VnISQrPmvoswI56RUSze9H9o0jrLgGlIlNC0B_GYFRYKIHIWqVEZkbMB-m0gw8iFWtYAN9J78G3z_AeQWHHQuRWWFPTWS-RufcVQRNJYD_DcPmvN-w4TNSCoGpYttjPHuE5Vm0nO4Cw1Hw6mRH8F4y-C2VDnF4dK0HkhH9ApA0UAZkSwStqyuCsxfVaZ8ZQHjXRg6JStkwrBG5HaeglMa0LaIk-8mPC0rpxWSOFl6DDzoVd3yqJ2kJiy6GIBqq9dc1-E-C7Tkzu724M0eyBwWxCKltQ4D0BpMXv2nq0WFQiXmWoPtjIE4FLXAQL-YYA6lPKUxjfbmQjpyquhBj0iYCNnwiahkxYialFI_gDt5twtzv-R2ZPTZLxtN_COG-VDpZpG-0959awVrXxA8aP2jxtqTQg6fTLjy0AI6oZ4dNDgklaLVOMfY9VV824E-M1uiJwWWHC3nYCIN00DWYIVxh7oE7ZgKZDwyBEesyvlewWsMAjtW4LrJZ9aNxoUwusx9RUh1cvGWPFrj0D6QgWM4KLwWdCgLQEUtGp0mKudu4alLxHUv5P275JmpdplKnWA68VjNKQvbTqc5TBL0lHwyNUVXp1c53R_66y4V8EQJb24DsYZSeltwTMe6sHOgc0teWGaQTM86wq-pKBvnO-rdizjAAIhfxC8iAjVlf90My4inEo2SDbzMfXcLOn5Isccfy6bYDDKGfbRAJlgNiFSa-ScZDR8zpcgxtVAXDpOuGAQAi8DcL3aZ5-GIXXFvAzwsmDw0W06a71EgPlClR1OCDXfSc7Se-g2w0LF9G1VUo6k6pO92HgPQiDLrjQoMUGlLeReeCsINErOS_Xx7HTcDGNLvl_aZchbCI3o2KILBgBvw02qlxcem5NnF3MppAQQbNg_I9kmpqeNQF-olENUXkyge9Ur6Mx1vqlr4RvoszC3kY2lcaNHQJwjnoogXK1LlqS1O2q9-io4kx9POFx1gZTtj81CExSYpBHZgDzSNXFKaIrA36EFmLkHkNu4Haqs5Bv9-dhxiBCoyZqK-fGJ5Ez4xRknl25R3r-ZcCjMPVuZj-1flZwbfEVu-ZShFfne2WKNKLAm6HK2f5rYIuk-ZvLlTbMyttt86CzHVD-svlp3DfUyKMxEQq7i1t-K7kIuI4u2Fu_8BmP-nWi4y08JXC-wDn60QtvCK3AY4nTAWZ-teTb7d4Ti7HDFSBHvhindNd616MO1vn5bsFAJEfHOIxoT18RVy-Qfl0shGeW4NHVufq6rNRPCOR6I5wF-MB4Zpw9bWhtdYHdeBtEt6x3wXIL6q01msEef_tsLD6iMY9rCRRPNRKqRYpEk8ufW1Kkc_yEExHmdx6G80Su4ID16KsJakrYX5EIuqaO9AGqM2meOZ2DKhSK_lWMV-yOTcBwgO5qEv5kZgPnxXMkqiPfI5YwhimawbGsYCMwZkaYl2q7mww7jHM3rko69zVEEX5vRN6Z8KUudV5ErUz32-3HLb_1aFDKzwgRjoEVqoww8xbNByNCZnlZL_GX17nYg0dRPJjKh6LB5yBxWD_VSAKahJB-S2-osKbVyihZXJXgU2MdgVNTf6onwKvj7bBQmM4ecB508UL0JZ-tbJ9YiyLiTNmU7_dgiMQHtMe_v2pT_8E6G_JV0j6FGs8gY2Qck4ffh8hcqLVInpp8clC9kexwOdeVSqsrLlnVtjKB3H4C9dX1iWCX6Gn_TdHsnsjcuN0mSM9CRzohGh_HdQfcOVnWRxRIC1UmKmZMBWp80Nyf_Bh27r40gdyW5k32pUwhHA1dTA-qsaAtAvJgSONzfaEIvJN2K4BScGEcS1wXalWdZbfe4UpNdkv4trvDz9WaeoHiqAlZvOrYtSilELn6zlATsY4SBh6cJOSMEqFqN3qGbhf7gwriEcaRLvgS21kbSN6iGCbeVge3jkbdWlwQJnmcSAuI0r14aBWqhADSlukbRXjnz8P6LgrqCq_doYiq1cpLBHSsJd2I6K8mPDfSo4Bx0GLnxjteXvVk5MXTGYKfkv_ewWj9hDcJxsf4X_mH74gkK_Fs24hHtuyQpgxxj5cpqIqpVTHGvHeWuFKhtNL53ByEtd7DhN0TmuFPQFawxNtXcGdiSSfQpFH61UQr-DSc7ciArHDJJcTs7cHBpHa7QMHCE-aX7FdNAdxThY1EZJKfxjI21krlSXktm-MRoXgiuN_lQYFOu8LD8dGqcNYCvwIUnfd9oFm8btTiHHWvZ63l2r69GmiBLIvACYYiILSlBoStocQ0cCiyVZY691yfC8nCB-CltSYENYddpK9Kx_lGv-LR9KyVMuXZXOcWfBFWGv_w9fS7_236YgU9m7dc4nkdcSCKp1LLCSbUmN-7C-dzZg6jJseSLcuYjJmo_SJm7zJo48Pe-C9_kHT0ZBoGQRQEb5hQSt4uXTtbYwNx2xNJvVJMQCgtPO74IL7NhKAqr_n-C46ttP91VJALqu1iLBCReHEsAzYD8Yf2-0-1-md5RL7plL-vPGCLnQQlyS-IHD7__kvEf-C55DmeKMXa_ieu9y3OALrP5c_TBYYHdOhUkgfVFwJzIoTsp1s7-rxbeicW6pqZEc3WeknNGBCo7sMvVqW-1WyWSbT7aVCIAc_ATLsZTU5PJZlQf4jnIEzNmv_vwRHZRbahonSIwKsv8GnqRPqP-DUF7AgxMc-FqjunhSsJxcrFx5rrJqw2deb6HwLisaf_wH3hUrxMapuMdcnSMBY_setcT_nBUI97Z5-DmMHz1xwMQGD2RPr0AmGqD6NTw6oHzXHPS6t9h8gUY1h_6CJP_CGSsq7ZkCnt6nFqY7Wgva2CNt565JWGcCgGCNZ_0tL4JyQGYUo4B9SXgsHIsqff4nNx92u77TP2jMfpy2G7FeaFlSgxDZxBO5iTVpTnmo7QjsW6mLTOgnXGrNhnmxfC7Hf7iLuLDJ2sCEmf-EKaBkoI_KYxMNjiowigxjevgmcqw6Z8WnCl3fFHJLDAY4samojfMT3QVUroZ5RWrWZpHHzFVyBgsNaoI7APR4u8ci1Qhy1AZR71GTSKdJcvpGGRajvqhtCZ45wDvsgJF-i-ungKSVwxzy_Z0hninyVRcXg8ycLqRiGrO0eZq411q2U0vK2i4hq2BRJ_ro3q2LIxosdpJsRx2a6Tj8PTJdTIENZrN_Z3i4wuTLhx_2qQ1UvUt4cYjs1UiPtX7b9Dt7BS_fhd3FrD4kYJ4U_mzmCeaHlYAey18wozLWwCCvdC2ZOOSuI-30vjpUPen3KDjLorKCKX2wVebxbYWFmNHOe1nzpdnPaNeOmd9Aoc7Nzr8HoitAI0IS_ciwe_5scsFdu5qVm1pVH_SEskC06nKSLDN1LuY-wHpEROI4F-H1Lz791Qim8-Z3u_tFPG9dMUiiWKhFbbokMFm-sH5vPPxeBk6ip2RccdWKQTHSErEok-uDjvdEDGn9LMjyizZngd9jNVMeVGmE5Dmqg8Wui9A2hz-Rgnfj5aqOvivIY7g__EilKsqBaZbRL840xyZf23mmJdZKDVoJBHPOpaHpqg0uZi_jZ3eFj3ACbK_nELbostZx_J4ghSUx43a6ISPEHPpZaGCW8bvLH4cLUPiWVlOP9LZsR0kybeIxtLJ29k-7SA_Fy9xBXv5tUWi4-RoX8SEXDVkq1QeBbVhCBiFIZ6Ka5YuuItig3cUzisb61sNMa0QeCDMJJbbB01etMvIb15hjYB9U_qrVfOOUFDqM9TWLjH-XI18j4t9AlN3JBBrdueEHEqtrhDWq930iwKHou_q3py7R0sOT82MJbEoV12iv88k2jlvDalLfUzB5E3KUmuVfDsIiOOWwWoFk8WWnynnSmGwAtZP330Usqfndp6MpLEEI-Wp06zdBVbH4MznsNK3wubR078DBj87ed5VQklryhOJJjmtTbw3WnbXeBkY5iJyRPr1qX3TiErgyynRNYfLiAt7IhAcjecbzzQwymUmWs36WYFLbKl8YyBkGO5gtdcGV1YaPyyOsy34Kck2LzMtTIEi5o_wK3AtNJNqa6FoTsYMzuO1jOKPqCFUiZw3PrFOn1g8ksEOXj7dRXpacW_HnwJhkqiJy0JJAS51raMXYuLm-t7vMqrJ6vb38_ULbFMdjJMcg0xtFMMX6vdUXxkYvwPTOjCL9_sLiOME8AFrgYD7e5I21Sx1aaOY3jutD0VB5mbrHCQne78-luqOUJNq4IiZy_PmQ6VfqYpBEuYEfbwwLlECLaaXyDCMmSN9K-rnKeEuIX7FxFT_fY53o5zh1oJf8D0MWPSQPh06JsVJTWPmFv4PLF9vQo1UfeiSyq-0AZmBLYNLoPmUohufT0Y49V21uv_-AZUqRL1NcugYA34jg5AY7ZEZBXe_ILsS_xP12JEu6zG-msk5XBRvN9U_ZKyT0ahfyCMxbFpF-Od6dWyCpm2UqrsdYt076xHd88jhvEC-3u7eEC03jkyIgDEbi05d6i-lIFjhHw9RpepO4XN6eMTYnkS2U2C7UYU_HoBiJ2WXjwrSQMVe9ZwTA5mWKjKDajomWzTyXMIoY_NhNwxEjU2MX-1D2IJid1u2Ow==",
+      "summary": []
+    },
+    {
+      "id": "ws_044138c3fc543c9c016b0ae7ad890087d195d5ab3268750870",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "open_page",
+        "url": "https://www.zooplus.fr/feedback/shop/chiens/laisses_colliers_chien/chien_harnais/chien_harnais_souple/280141"
+      }
+    },
+    {
+      "id": "rs_044138c3fc543c9c016b0ae7b0d7e887d198eaf05d5a6ddb34",
+      "type": "reasoning",
+      "content": [],
+      "encrypted_content": "gAAAAABrCugjgt7-rWtd1Hx_qxK6_IAK3JdQGPlBIflt1r6IRnB2tggFGFq5KSKbeJsCmmF92a04LRPK67MHR_zfw6vtlmyg_ilbAgs8H8hcZG4JoeBG25-XR_ldzYjCU3cTkVFzE6z9VTvhmZQCZ4h4W-WyIsRTLhQvoHemlmLVTlzonixpFf4Nh9jqCusOPBVMeR2MMsnTJKk_Z2VZktMhTlxkNbszQ6mkvWcxlq3kjoj9q_WuyoV45igz-gFgT1Gg76p77iuXSXahbEhuY6lAJ93Bec3xYpE3XdorECsQEmgQu1NOI-wExjxg7rIWkx9YUzpNGy25XEzJIbk6zq26xQhr4oma7VRJhhxmSSHuod8XxCiw_tLhMMMfVCE7oGMbgNdOAntCX2eY2f6hbikTZdNOp7LUdRT2pUf7_YTfFDo2dPvf17A8oySCuiNg8QTw2jWOidQnAGF8fwP3xGYow08uIZmvYIBo3jG3RHkFIkbOG0f_zrpCElm9aVxjoM7jvuyHQD88YIKekxVE9kGj-DpckSCjYGAKeZoVosD--DhEKomQHPtoSQQBgRNGaKZV-HEVtqkk01_Ju0MtGAsIwWhyfA9ASEbtn1krQ98n6inhB8VLIAIJX2rgc2YdBApS1KcUbEMZR6sgppdXI--oOLj4CFqX5LMa6O_XM_GkMh_Kv35V5FAbp3roLpS_N1LYy7ZBJcDRunMItvAzmsnoZwezQXTbvXrXuv7xN5gXs9myrJCIMH_DTJp6mtg7q0OCKVAqoYJ-H3fRC2KsCH8NXUIJs6C_qy6r2Omx-ZEWI7NGIR69pc1hgelKf0xrYJfDvu12EkP1-KFZBAiLT4_EL4Wy6NiweIvjqQfpdwMMdAIIj9IzCxxmq8C0wcD3Y1MN79EyuL4qowjEykQegjL7KGG-M-v9tp04EWQZtjzFk7YfS63uKy-tcRffanP3jM3CzvR0nEWJ0V8WdAEjsdTq4nchHEWAtzbRo7bDhvNO7GSWCqOzp7P0niFSBe9HWtJn2vsFHL10cEu6L6CfAi1Fer2pgoIBs3hTweZ2y-NGuGr0Bknqw78POCEwsjdJlT1fEu-3Jg1uGXueEsEdY7lBWDpjlTxe8SDzbegJOQJYyFKG7PRPZiL3wkC2CxGcD6dNT3apKod0DgJSp1XohtiyOgP_V3O21ghdzD1s6Qrq1E1pK2e1XeoXI26jLStNYCz4LvQdo_nisfq9kmpoOUX_HQoqVFXBQZgU2KKilWNMOPeMB7JlsMINgSHAdBkDlpsHrBoYALz7Zv29bzRjEYnloWJuibHxu0vmWBcI-Ks_YorG8HjOm-t1uGQ7HygoXPEzFtpFSECBgYG4KIZUGbur9CNCJIwnw2InF1q5Z7d2s1ctewrO801ykvvOLhKluDsc1qYQ9i2iHClMmAQCt2YvvE2pCgzmEpAQd_DZ73N2z-PgtBqXejvNyELfd19h70AUbnA_WCYMTp6NjotWehYQwMhd84BZKOxhWUfV6lCZUv6eGoFw87b3lbhibRAxZaSe0h8dh4iOqHeKLhpEMWvJ9xINSS1FWKYLT5fKSJ7MYR7-ermLv3PRtE_pdBHc7cMVQTXJDEgrjOPGWBbT4V2p2PL1zvCV56LZd-7jyzRjeh7sEx8vobFh74P3VOYKhXVenyKqiIsCWu5CA8WkZJNHgpMswIu8zzKuylZM1N-UZJ8Df010qJn8PXmnk9kMfSTf1cDGgfo-smKBjhZ27M550FJtU2RwClgCWMuhVdgng2XsVbS2qM3CwKf4EaYwoyCgZe91aJEHsrCq7CbsKUOB6dByhdPysMX_Na1k4PcSrdYsGt-TfXyr2LrJQF5adZ73nLD3YNlDKuYw_g7h_ChgYCDKXSJx158vEEN1tmK_arNPpqb_39Wk5koLilx1iqBFLBv8EDo84ju-EdsaaDua7FXvuTAmSIGgNxDyLrg_7AU2su082jOJilG4Elo-YGN42upic3_JKBpznkENjPa1RTJ0il2ZknQyUQBer9ysNdEaH2bpoN4aKqoOlQArFJ2f1vpF8oLog3r7w8HYcSvjpFiBYR5Tay9yCGEuYLe-C14NdwY4hzpk86jI-VkHeDrFULzh-UYxeaRqqn78dr1HOim0EYTbmv60nTYQjkeeKZg5DQRQbXz5nMA2z_BlT51SJ_jNTkvwwElDsrPB7X06lB2nyjU0Lw7OPoszSdNKZwiRmQQY7Dsjr6YeOCTB1ecbMZfCmJxa5r5E6fC_Cki45ySQuoa6PF5L-iv0gek9Dj9M4hdUXdNthzY4r0aTpyMaZnyQtiMerWnSu0SrEE3s31B7Q-iqIlux4tFMQ0ITIl6TTNZxkUcVkVnO6x36kZ50KE5ImxAy8owTbFPnLO07gG9dUpeHozC-JLE37slO0nvI3AFj-BDd1NG8f7zlQksVGN8_JSrndx0vjsQVqWQd5FGHeC8wqZcrjAfSZTRqCHJgawfR5TV_w6TB-NvwahvkjLCxIe4UvPvJzUTGV4QXfhhajkdn7z7scUTuCo23wEP2Eu4N8OWL3KWcCJfSzf_rtmtjynYiYyJrew6W6K8xuWiMvcvtf9WyTw6TbOkzcvNSMrnWucgvFhWfXlk7Z7PLHXneyppPKvRftXSfFEflacyr4vU_3tUWcvKx4ZNkj85EHv1rKF1-WpVtnHXF7oLSS0rpPidr15H6dLA1uFyG_AgLP9Xf1ikYvOx-uSzeoGAsLIv2QcVNzuWVV8q5jw9kWTQZai8YYYWQfWbN2VH1Y_cFQHdiTRUP2l3OxBZeIp0XI-IknOmJyPpMASovJBPHRjIrxwmlt0FkazSKGyaZ1vH--imbA5EbJEBY8oJb5cBzQ23C9TusttrsdtI8vN6YZ0zIMTJwVI41yKnOReLzJMBBh9zqcrL7H7TTOdI1xV1iEmGA0efI1VuG96uDEYSjd00KqCOqFQ9SpotQ_-rMO8PRh1KlIkeRDq5_m0EtIdPDkRiBVtNR42QQAIqLlNpQa6LPi0633_eGFGlABXxL6AwOdPe0mhwsfMSAiMI_grSfW52YDNv62OSiNcYLqy5KgkX8tcbrAuQAfl7oLU1re_95x7_0wGvks4DlffN2rJR9jc7AzTorrvHJLxTS71LLrVQDCdK2lbAwoW0cYZILWgsUYYAOMSs8BknBopiEKNYDgUcqA7-vix0OXfTiVyRlPUSoUjY278UOt05CSIb278W6rcMeIg-0aQmdC5FGfW25d9uv0x5OeZb1TRwJNMoFr1GQ-qQLQUmsnJOD7BJjwSGQGa_CImJ4Ov6P2DUjSHj116ytkVDjoAGqqMHR9w4_a2WePQpMFzj7fsINacAFUn3SzbHK5VzIWrsIZYjaU3HDDtblP86ieYk3D-JJ4oZSFIjks5QXTxB1GCu_XdS7ZNI-ul_ATeAS2-zcPCCkNiJ2_0WpTgB_I0fj-O7Cj0-REBAJseSIXrLZtaEutlgQrDif4FSTMfml0pp6sQtHL8SqDuxCkR3sJSbJ_AXFmGEPXJelSF10I67J6Tcnmr_LXsa7kKTUmmwWpJNMJTT6bAWYlpWZfHvSnrIl6UgI8xsWcBWrCmExOYzDEJW5-8tgfA4XO0yyBpas3w03NMbqEooWEXR-7XEX0-dVIi93Ja6qpCSKXW3PNiWvFcIZAH-7IMgOJ-lEgxYpum75eg_lppNhUSra68cldnlJWntoR8zhcAUoWxr7IszZmKmNFvjubAUa3Egk3CArZoq-F5HRjsODsvyfJ5keVqt6_MbbO3abQZ7sZDCluhifm1zvQAifrOPemDeQ_nUQ-BvcNJTwcmFumiBnt_t8KiVwJxxCd_7LGC0DQdKIL1w6SRr5CsVG9ycJnygzxWcrWfr5uVzVePxc8S7VEoQxC1cDPF_CkRYW3cYx-97XNtRaCO3Or6POF5oejHqJzPkhC0q49gtguRiWQReW8J4ZoWpk6SMEce3plBWOO4ZX8Zt1OoTopmuOXOG9kF6NwyCz5HXj4rHF8vOyTrEAvXxJuxsQf3oAHCspVd9hilq3w3Qwi8R99XpdFRJgLwf7QrBvWJyEMnXvVBtQeOi1ZdPB8zuv0SDQrr9SysH9IE2xfzso3EO4jAuJk6ZxALvlZW0LX53muYi0AgjlO_S8mCiLlrxLMMHya_dXt7ZyIY9wHLnwE721juK-y-oMwbEJsIvzyYXbwUOVwWNqR9UX-sjc0N_3nUHynlcGR8D2Zg51J7KHrIkErCEE3Qp4y-C7qg==",
+      "summary": []
+    },
+    {
+      "id": "ws_044138c3fc543c9c016b0ae7b271b887d199dffb32a219bbe9",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "harnais chien avis \"au cou\" \"poitrail\" trop grand cou poitrail trop petit zooplus harnais avis chien cou trop grand France",
+          "harnais chien animalis martin sellier harnais nylon r\u00e9glable noir en H prix harnais Trixie premium H zooplus.fr prix harnais H",
+          "marque fran\u00e7aise harnais pour chien motifs harnais marque fran\u00e7aise harnais pour chien imprim\u00e9 prix bandit harnais chien motifs site bandit chien harnais",
+          "dog sitter mettre le harnais \u00e0 l'envers chien garde harnais pet sitter consignes montrer mettre harnais rencontre France promeneur chien harnais comment le mettre"
+        ],
+        "query": "harnais chien avis \"au cou\" \"poitrail\" trop grand cou poitrail trop petit zooplus harnais avis chien cou trop grand France",
+        "sources": [
+          {
+            "type": "url",
+            "url": "https://www.french-bandit.com/collections/accessoires-chiens/harnais"
+          },
+          {
+            "type": "url",
+            "url": "https://www.french-bandit.com/collections/tous-harnais-chien"
+          },
+          {
+            "type": "url",
+            "url": "https://www.botanic.com/produit/558478/harnais-reglable-noir-50/70cm-martin-sellier.html"
+          },
+          {
+            "type": "url",
+            "url": "https://www.lacompagniedesanimaux.com/chien/accessoires-chien/harnais-chien/harnais-en-h-chien.html"
+          },
+          {
+            "type": "url",
+            "url": "https://www.zooplus.fr/shop/top_marques/french_bandit"
+          },
+          {
+            "type": "url",
+            "url": "https://www.bonpoint.com/pages/bonpoint-x-bandit"
+          },
+          {
+            "type": "url",
+            "url": "https://www.achatmoinscher.com/comparateur-de-prix-Harnais-pour-chiens/"
+          },
+          {
+            "type": "url",
+            "url": "https://tumblepetapp.com/fr/sitters/dog-walker"
+          },
+          {
+            "type": "url",
+            "url": "https://www.santevet.com/articles/comment-mettre-le-harnais-pour-chien"
+          },
+          {
+            "type": "url",
+            "url": "https://www.exotus.fr/harnais-pour-chien/6407-5597-harnais-confort-en-nylon-noir.html"
+          },
+          {
+            "type": "url",
+            "url": "https://kobaka.fr/wp-content/uploads/2024/06/Catalogue-Sept-2025-10_compressed.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.galaxus.fr/fr/s15/product/trixie-harnais-premium-h-s-xs-chien-collier-laisse-18780694"
+          },
+          {
+            "type": "url",
+            "url": "https://www.martinsellier.com/catalogues/2023/fr.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.french-bandit.com/products/harnais-chien-bleu-blanc-rouge"
+          },
+          {
+            "type": "url",
+            "url": "https://www.canihunt.com/wp-content/uploads/2024/CANIHUNT-catalogue-2024.pdf?srsltid=AfmBOor95zYacaquv_8zm4JrZbC-ld_xsSJfA9Vc8nI8eWa5nV1fZuuH"
+          },
+          {
+            "type": "url",
+            "url": "https://www.besoinscanins.fr/_files/ugd/676a2a_33b1f1eaf32d4292aad103330d0c4bdf.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.naturedechien.fr/wp-content/uploads/2026/07/La-Collection-de-Fiches-Pedagogiques-Nature-de-Chien.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://tranquilipattes.fr/wp-content/uploads/2026/01/202601_CGV_Tranquilipattes.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.youtube.com/channel/UCNuozy722aiD3ba0oGRSteQ"
+          },
+          {
+            "type": "url",
+            "url": "https://www.youtube.com/channel/UCP7z6Z6rR43TE42wxGJrR2Q"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/18lbkmi"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/1t7j2tv/harnais_de_balade_course_peu_de_traction/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/1tul5i2/je_dois_changer_le_harnais_de_mon_chien_quel/"
+          },
+          {
+            "type": "url",
+            "url": "https://fr.wikipedia.org/wiki/Harnais"
+          },
+          {
+            "type": "url",
+            "url": "https://www.lemonde.fr/planete/article/2026/06/06/les-chiens-difficiles-un-casse-tete-pour-la-spa-beaucoup-se-sentent-trahis-par-l-homme-et-on-ne-peut-pas-le-leur-reprocher_6698080_3244.html"
+          },
+          {
+            "type": "url",
+            "url": "https://fr.wikipedia.org/wiki/Canicross"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/1tvn74b/conseils_harnais/"
+          },
+          {
+            "type": "url",
+            "url": "https://fr.wikipedia.org/wiki/Promeneur_de_chien"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rs_044138c3fc543c9c016b0ae7bc046c87d1959bde62749245ae",
+      "type": "reasoning",
+      "content": [],
+      "encrypted_content": "gAAAAABrCugjTXAaA9tMuqFxqfjKKXZSePOuiK8XU_iRgKmwLtCBjmw6s1EMjF0zN4SwdvZevJq-1aw4KfbTSV4NX__mJ90EkvZ_5JzAOIHVf6fl9yI7DAi4d0v9iqNT09lWrYGpKINy3ikqg6pBhgmX8souXyyh5j5itKsyoi9WZJidk1SduCLlzsFP-PpugF5yWVdSMluRtktCXY__ttoRz6x-XhrhzCaZc30X4fgMDAvczrl76Ipdiv5z33d0_CCjfzFl1bAuZo367KnDCQf-9Gf51BdhtKP1CreLMXqBGQBQUGnjIxJAk3QWgYzVCnO8kTp-fN-nG-BnbJcBo9Ut-wHnqASxp22gN8AiZNbDMRGWNHWm9GpbHJgK52IITUYct0j3kfUIFQLR-XWk7VA5MPQhvt9ZLqMFHIzFznmRvOCYkbC_9toOk98S2T9D46iZkn3ZVTZBlwAy2-ppC1G9X-oAqRHYU1Tn9YfuG_OmpMiKvAJKKQBSXbXBLMxoQyioBYRozzbJupns--qR6JJ0yKb8RTlrvR1Sb-tm2b36g-twyoFplOB8OJ5qC0_Xz-FrniaHfP6EFw-NNPhbm6NtX1-l7K7kIdR6j9Dpq5O3bJRSYLsViWE4kLhDYJme0HoaupSC3g59HisL4aJB7YEjO1lYx43zxacSmzvfCeQk9me4Hhbkpfa3OF3uPvTG5r2oGt6QY_TGyAMGsSui3yK-LZLkrUqMxZYyApz1BcU2zQLuO9inlkCtd2lwcf0STNTMtXEbQZ1UDZhINtW8CVnf_1SiE_2KlWCMq_Jatkxf7dQ6hVCy63sh6Jw7-NjySLdY4wKVduTchF65RC20smJ_GXO2k7xUgTnb1VTciE2SvCf31IZu5jzVQSdAcVjA3MtvzYVSylF5YVi6LS5KIHTTpBzyhNAZB42u0UsBkX3OZPe-EqLTkeOdPlzG23fKhWZPGhxj4Aq6IeoVCaPlUlNA7afNAs01Jwf8u7SG012HYikkH7SfnGkjhoSjzi57_baSWL9GDATvTDzKM5rT8NZHU4FRwb4iqJk8ZD-nnMey3vhv4CxcXYQB3O6OsJhdr_biQ-z2R44LsS1gTT7nGBNz4WBq0Swog_u6pWmA9JJqzhVJGXcwBQlGfM3zAXQjldRfn7ihH9XL7T1_W1ps4s0tRrticmPQ6bADPLylmOhHdudFFfwlUcVNcUUvk78qCCOVVHBC6ICavjQt2Z3-6HqnFQYKFeb37nvVw8Z0cYtso2Pv1xjKGQm1L1Z4GZT3H7kmD-6VA7vXm0SMHc8piCvwFIS1e5POJXPe4G5pI_KOi79LdHn5RkfPCvOGoHEBN0B10VQjNJv5k2eryGYOtYbTax_zKv5_tdZpA_-Qr9j21lpQy3fnOGuaDP68Lpu1dGpsVODvVCIrweM6Up8v5Lc1O1wT6oajggYsgwwiDVE2G8N52CTIFXdZRx7lfL95UIrHUl6_GqQZ_4a6GLJUNZyAMRO2r3j3MYduE_ixNpRIt5QO9evtliP8GfMj76xVYaqXRPTFH-lQg2jAxhABNwBLlfUrnEogZoeHigALzGZkZ8wJy3TXuMMs3O4hR1C-WjpWi4G0JfRLikEt9VS80Qgt1IGUHzcc3FAnO2bBZDCCCZylIiMStkMgbD8C9t0EXW0aLb9pPERGqvKXcd1hTgKqQ30SGXbTfpwPHtYR1o-P8k1rKIP4DHdfcwSDmqDsxknp2VjPPKBdFCfIQKDNRhQn-HJgw7yjyuexSN-gIhDYYpjUEN2tVwEuT4rzuvyvGCnOCDu_9m212fiak6LA1dhQGGCYcE6Oo7mkql9P1EGKmqVA4XGFsVHSR8AoLj9_LhRus2geSn7MUlXnofGlNTHEAieSijpJtXYBl0NzKvML3Hen3No4Ci8iZGi1PT6B_MLJ9Hwxx5iAuX9_1iPmgDshZ2taQmYmH-UbjjSsooFM5WRs1mZiK-0ASl3dFPiMlvJVCsEoUTvOUnk6_q1cK9NuUI8XHF4Cwf5-r8aE-E6byg94SeEyqaqQxLx8F4DzOQ-Q2a7nRXyNGvZsYJHQpO7ehZ44rNzdZ3x-jiiLXzlckQ3nO9a6LJtWOgtRcflE-O6x3uIQ09tK9Za5Zug4OLV3FK4Xzwf2BVoA2cRtmHBOkvPeEVKpJ3MEnwUuOECY-N3D9V87JI0lec-o7hY589FGJF3k7Fq3rXCzYv9erz8PY_aWtg1vVW04jmgLqqSY4Bb_gtDVo1DcVP6Z80u8x6kqmEtzt6z6FXQsm_hj4WmbGONP3srFxVX4YnqOpql03amOlVIRaaL4anIgK7_2zhHDxOPZINMCzo6KRIxiZBD7zOERrUQPX4BCaJpcwUnnOX3MUs-9v0ZADYyZx2seByAZbk35QEZHbvywDo_HrqPbrbDo9xelx1Q9Eg4XPCfzLUEZ-ekgwe3f37e2GkcdigGukjoX3HBSAxYALmQNHkGxzWRVf42kNk0YTI_AtaAnoolB4kcIqrSjTeyWeiXxzpQk4dF5KGXqN6iila73mji6NzB7bjtGbsTZUZQNzXLBsmJv2uiTo9KHdARo6ANA5hpwWhM9QRKVMcF-KMSbSbn7jYmOYA_sqxME1P-tmSdOZLHkt8GQD8fusoBdd54ba-Q_VmCfxqORS_ZQnoY7bxgxONo1W86oXQM-y79vhxDCbY38s5hDLGBuJq5vnoiFHBqAGqaA9NDpK-1D5B7vYfLV0CHxUi3HeJDXx2DT20bUs3UzXa9AVrfEqJjr88US6HtjT16GhB9sgxcKdnwwgoJ7TMjmONOyScroCH1QrQUsTSqEdJiRcTtXhho6M-g0yYQzCagALyX7_ZDtv7mqTw_cAIhF_dMag7DLKpNf3rE_3PEM5obp2b0xoxzIf7i2F8BNZOn98cZYujMoD12_F8W41YGnNjg-JffeYbYg29FFPMHeiFNEIBnN_-voyEdd5lAgIFnaT6R1pl8DuQ_RKwPdmtv4M0fNCiyqTJXv2p-EvQuCt9Wi8bPhSrUTpAaVIk6PfNuGaSgfGHrdHFEq5ctLn2ToFZcZmkR1xx5frokm_6T0gf-FWbchWD4Kx7E21MRi4NbA_Vwp8dPw0cRkYGz4krXZ8atHnj-k9J-sr5FPjoNyLz0iNcy2nAJnvVf1e1A3wxHDT7w62fm701QZ3TncCVAJBjlz-InNVKoNmLh3JW1r5jxWnHy0jEErCFU2Ql6VIQYLJNaMNbPkWnUCDozeYDfL5IdsrE_fFOQcjFt1ls2Dl3McHWm8CnQYI0Ioq0icUO525H19izPgVqWAxqM5XjtRY_zYM8VLBTh4lJzWO8tNKk4IodZYYwxYq49EvNG_odRUtPTUW3TotT2xOfpjDyNenPG8E1AUAErwmoekd2nawVUsPMLDbTkdHyqWDzPuIJRa1UsoTjAR_6zlNfrawsRV7DmOJGTAJtBLVNFwX_azbr0GSNZ7Ewrnnr6REYFrO6GbBl92JEd15KXBHZMfgqXZDVWvuteo2cHs5R13WKcofrI_0YJ9b0tY4O-TCyEaACbPnnPFqgJgzQwmkXH4u_tqtD3zLLC6O5G0MR2kMbUEfqI7pcEBoBlJqWdR3ad4989Zas6hi1sT_bSaOTQwxkWFu2ooP4pxoqiXkB2-mgeWKcsyjQWem1_K9dzZlhcTURNJT6xNDbYk9nuVz_YcNTs4jdyX3IzTAQGhNJkTDhkZIpVav9ZOL0AGSBGsvOg2fJGBGMIeJnfmYCDfjimks2fs9rOtOnOY11KSJh13luyBvCUmjSrsjkf_BMUXVrVuW55b5byUjIZGM4uBX8lVypjRerEWIlg8VsfwA_rg4SfZRgTnBaGoTNOx9J6Y7azxm5WZWOYwhl7pccTHkR8r8SYBouumwGRA_JM24O4dqVFbtfnij_6E0oIhPZ_8muV46cABM4kj_fjYdFYvh1NsGZyXir5VCrTHnbFpjro3cs3vjufJtDhpkO6g19_xthUcoQ6-PnBUVebaphKBX3JhGbP1MsDdRPMnOzSrojfLNV3J_NY6yYLQGsZy9pyiGh5y4gawxoM63pjQBhG4wpGLamS3pJk8bI0WieVC46S3RdZlQ-zNO710o10DQgGA-ZBUOu2MHfag93s27X4qX2XHQ_EMaJia_QXssgIehm-4fSLSBQ8bSul_49SZfaPcyRBx_99klvCL8KceELd8LRODwHjFBYdso0FHVaAlLzCcpmBItkbWSE2TVQiCP7L--aOivWDmQFv6qFnbPwACnT4jFRD-53LjrhZSlfSW2eFhCKzZMHBHU9H30wKJdbE4FODEuwbO-4-MwgfAKFwl3Uc8_7r20iyEZC15T5Jn8W9iOBkLSUhIFrxh8QDWZ4nNYvxVv1FbPYxHP65NvYeUbfZ8i-wUg61D_cgGwt8yb_DMhFVQ5tXMvUvYBSXBFs7lupsE0hPZdFUcEg97cwXxbpl-UQZrhlBwi7_aAgdSklBATcez7AcchRDJNtW_ruf-DEwuYkyqjEeNtTTX5RFS-VyAa4r-AWtB_62e34-BpzoTRrCL9JfeXVWJgDetGQsfkDNfj4mqE4fA2ivsZ-ltwSG10W8PsM23-SxJEnnPGv4GvsyLMfqmF15LqMvJSp1DYb3UfD5pwcpyxLXP-uTf3IMrxOuwrrR4yDpGATFgXGOsP6pyrAVj7gQwxDwEOA_qAqy55fx1XT1naD9iacPZ5xj65llGMOCAuBkEK-s_AGCGZ1LUT1fPKZgB0Y7LKxgz1U3F94CcH_Qgz8vDsx2R1VJljNPcu8gvx_ku2YhWI8UZi96c23YILwat-DqU5y1rx16X9pzQILbpAXgnf_rY1KQKg1QmV-ecM0wzCJ_amPYDogZSp8U0b-M1crKMcOkAr2cY8bYHGSI5MgEjAWevGiYIY9UJdINO0r2zOyffizOtffGEPlu6Ia97yh9cdZmDQ7mFuO25QW_zIpXsUjCTrxf7vnYgwGEN3SOITab0HSYaPg5_3s43Z0ggpg0mOq_QN1lvKxwZNN3TgSmLVzDEweWO074bSmEIKSrO972N0Ewz6PkxqHJPSXVeRLv1oUSNwS6Wm8C1G5FW32SgbHtVEoyw-998j907YFV074rnXQZ9HFBS6yRqJj1w_NnZ-Z2wwz4eayLzMzZ0xQMy2hagH9pRPnoI1iy5Un7gujKwi5DQdysrRhw0g5aiJq9v3YREoBLM4Ed6pUrhuYEpcuAT9MnbWeLsESXO6gEpIzTww3rC7cW3YfPXfSZuIYTxmJCJ9KzPtAb0v0HD8ZISOMINwQLbzidEhLxFPv20LbHqlwH05vXHKeMNAkvDSiJnpXjou--bgdo_IanpaJ5XSn26yk_4vE5967BOLTBgR36XN-u9lIBjJDissovdvAxLEY_IS_de4GV2JDTQdI6JPEzrWT56LM-vdZHxj1UWC_mgQ5sEoi2VbguCHX8ZVvzqn3wyqzHQgwH8JEGCpvRjFXWFkx6GeBAy81F5rXkQyPJge7pFEwhL8CfzLfDPcOUs0S8NRv_LrCwJUyCAsr0zvqyp70VhCsmMTqqAATq04qoJC4oqaoXCvVKRSbhCIVcapPCicqNAvugVGv-xLCag64Ttd4ktS3uo49SGQuaZHVq5JMkyzf9l_w4qwNFOy2AoxiDO9ThGPXtt4uQaRqWAUMdFMmXgBvnvR1Zn0GJWjNe2c46yPPU1qI5ZOWNcIac2O5nMo2VHy-2CeMxD7m57dVSSt7KKAsHe1hPsxqeLK5_wheSBQxRvapI5nMBjCm-g3aXdiXG0lfk9lftIU4Bqpzn88RAQ55HufOM8Ok0A768jiCJbPrrZG19j43ncYLWwjf4bKj9biuzAUfYqb93YROJPzQw8kkVw1jVWa-hWAFafLBas--tD7tIhExgNvlQZbFLqVsG6OS5QbrnFSGiWZnzThzgGCcC3rgaM0os68bkcVYWIkfkd9gZOEqSAMbUbi-Q70O8kZns_ERyO6t9UW40VrsCh4xZOjE6sKCsdiGxRxJ0cMimZK7oNpjiCRLzWg1X0Y3JOHaS6UP8Td0VGJQKFbeNp-9raAV326wcosaaa2a9ZiVTvotKjPk0vIShUALDx6FdmnrJvhRjBJgKZD85p1AlhnDxidGKdzyxdUb2MrmspqVZF14AQy81nQiP6FQpkNlJtNAFE7jIoFSGGj06SjlnzmZk0xngM5HML51b_HaF9TrXdIW00QREtBEOyN9xAm6du7iW2wTt5n9wCnRrnybcJx35_waKRTtmki-5gBTZpALkGbtkqrp_MNw1j-i137P9xZx4uU7Tf8rGvM5s7dXApF205FfR_X3yhgDUQmpx7Nt-RJM5p65QAXeq1c8z_qfrO0e-YdArxvdKvbHb1n3c6xMGgqHoNoeIsGZr75VrKesbPtaXndcIh485heYGpk8SKcIOPXcaUEqWS11Uy4mHUNy9h9MIjM01JQ8LF-iqWlADkl0DcM8chNY6Por67sAIbEYIyOEBKwgQawPjffjjWrVGQvxNDuz7Zkz5SwqO1GCTFmZ0KRCyiasSTAmtDD9T8_nghOmklhLv1wjVO3p3tGgdXYcidNZu2xaZcrpM1BKayYKsA0OCqsIWOX9XMpr8cjic44RHQeP-55AEV4jXsmSIXgPCvXQU=",
+      "summary": []
+    },
+    {
+      "id": "ws_044138c3fc543c9c016b0ae7bf364887d1bd2aedcfa8d8f2d1",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "harnais porte alliances chien c\u00e9r\u00e9monie mariage avis chien a port\u00e9 alliances mariage t\u00e9moignage harnais mariage chien site croci porte alliances harnais",
+          "France chien harnais cou trop large poitrine trop juste avis harnais \"cou\" \"poitrail\" teckel avis Zooplus harnais retour"
+        ],
+        "query": "harnais porte alliances chien c\u00e9r\u00e9monie mariage avis chien a port\u00e9 alliances mariage t\u00e9moignage harnais mariage chien site croci porte alliances harnais",
+        "sources": [
+          {
+            "type": "url",
+            "url": "https://www.decathlon.fr/p/harnais-chien-outdoor-500-bleu/_/R-p-347664"
+          },
+          {
+            "type": "url",
+            "url": "https://communaute.mariages.net/forum/notre-chien-nous-apporte-les-alliances--t87208"
+          },
+          {
+            "type": "url",
+            "url": "https://www.lacompagniedesanimaux.com/croci-ceremony-harnais-porte-alliances-m.html"
+          },
+          {
+            "type": "url",
+            "url": "https://www.vogue.fr/galerie/mariage-ella-rose-mcfadin-et-james-hanbury-williams-france-ariege-chien"
+          },
+          {
+            "type": "url",
+            "url": "https://www.zooplus.fr/feedback/shop/chiens/laisses_colliers_chien/chien_harnais/harnais_y/1533517"
+          },
+          {
+            "type": "url",
+            "url": "https://communaute.mariages.net/forum/porte-alliance-chien--t652182"
+          },
+          {
+            "type": "url",
+            "url": "https://www.zooplus.fr/shop/chiens/sport_canin/laisse_chien_jogging/harnais/515735?variantId=515735.0"
+          },
+          {
+            "type": "url",
+            "url": "https://fr.scamdoc.com/view/1278700"
+          },
+          {
+            "type": "url",
+            "url": "https://www.zooplus.fr/shop/chiens/laisses_colliers_chien/chien_harnais/harnais_y/1533515?activeVariant=1533515.3&ga=A&pi=1533515&pn=web_pdp&pr=bundles_container_v4&rri=0db0c901-1323-490b-bd1b-9baf55a95edd&si=4&strategy=product_apriori_diff_categories&zootopia_rec=true"
+          },
+          {
+            "type": "url",
+            "url": "https://www.1cheval.com/membre/forum/salon/sujet-2647161-9-organisation-mariage-help"
+          },
+          {
+            "type": "url",
+            "url": "https://www.zooplus.fr/shop/chiens/laisses_colliers_chien/chien_harnais/ceinture_securite/2229795?activeVariant=2229795.1&ga=A&pi=2229795&pn=web_pdp&pr=bundles_container_v4&rri=2636446d-a966-4602-9cb5-9a5405499d17&si=4&strategy=product_apriori_diff_categories&zootopia_rec=true"
+          },
+          {
+            "type": "url",
+            "url": "https://www.chiensguides-alienor.org/wp-content/uploads/2025/09/2504-Version-accessible.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.zooplus.fr/shop/chiens/laisses_colliers_chien/chien_harnais/harnais_y/1533217?activeVariant=1533217.1"
+          },
+          {
+            "type": "url",
+            "url": "https://www.zooplus.fr/shop/chiens/laisses_colliers_chien/chien_harnais/lots_harais/1129959?+collier=&activeVariant=1129959.1&mkt_source=450822&product_id=1129959.1&spd06_a=25576641d90c23c3e223ae09458fd5b3&spd06_af_assettype_id=12&spd06_af_creative_id=2973&spd06_af_id=726803&spd06_af_placement_id=1&spd06_atom=12923&spd06_b_id=18&spd06_bamt=8ce963fd28c815ed&spd06_bid_type=2&spd06_cat_id=14292&spd06_cobrand=1&spd06_dv=da62d79521601d611782b1cbc94f06a86431bd74bbf781ab&spd06_mid=158729&spd06_mname=zooplus&spd06_oid=21738805598&spd06_pos=1&spd06_ppr=f1a112d139b6ff1d&spd06_rf=af1"
+          },
+          {
+            "type": "url",
+            "url": "https://ffslc.fr/wp-content/uploads/2018/09/nume%CC%81ro-3.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://julius-k9.com/pdf/FR_Powerharness_adjustment.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.zoopsy.com/catalogue-accessoires-comportement-2021.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.animaxy.fr/img/cms/Cliquez%20ici%20pour%20t%C3%A9l%C3%A9charger%20le%20guide%20des%20tailles%20WINHYEPET3POINTS.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://i-dog.eu/wp-content/uploads/2021/09/Conseil-guide-des-tailles.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.youtube.com/watch?v=_UCAyQ6Jk3k"
+          },
+          {
+            "type": "url",
+            "url": "https://www.youtube.com/watch?v=uvGiKYb25rc"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/18at2ri"
+          },
+          {
+            "type": "url",
+            "url": "https://www.reddit.com/r/chiens/comments/1vlj24k/chien_qui_grogne_quand_on_enl%C3%A8ve_son_harnais/"
+          },
+          {
+            "type": "url",
+            "url": "https://i-dog.eu/wp-content/uploads/2022/10/BROCHURE-HARNAIS-STYLE-UPKA.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rs_044138c3fc543c9c016b0ae7c6cb5487d1b012d0d5d42a4545",
+      "type": "reasoning",
+      "content": [],
+      "encrypted_content": "gAAAAABrCugjhT0RtWwSo8PFNKC4Ywr_irpJ9sKX5-Hn0cD9Te6rbIxCneCDSgrX9_X88JtDMShxUjTo7MlXlPOpxaHuPAn9XrGthGcnI2J9iHMtnAx9X7LSr4SsjCcGGTuqvkQef3SdRQbZV8R9nZVzarWY1O6qw7mi5O5niOtNdRAvhdqtxk_GFfQq5JVj5qTTPH-d_aa4JQkC7a7XnBn3SOPmw5ZLRtIdfT6zU4cYzK37sK6_vK_jT3Z9A0TfA0mrNlziIuTJpuIioTwfigvISWdy_OtYKZlBmCN6J8ABCRtS6EmeflJ4QIAfnX2QFxUGaiKoSa9Dc1wZdDn-NflU7nPi0XmqiAES2FcERI-5SSe0kjOYs_ol8EMTNrvdX9NdUgSm7dVyftNR6TEoiwQ5qcSTSey0QT860MFzam9xrXYxgZ_CmbK6rUPvZERV3FkVOaikzpSSqvXgl80RnkgCoZozGD04Ow7FNTevkXR780jE1gsSngpFKR_VaBBoq1zB1hoTJ3FFU5szT5Iub1QzoDj4IlTg1PnZJlbmxzNyb9wcFabdUfOAhUdY2JBwqlQz6gr8g8ioB4RutC-bqB2RZZXLIjgkJIR1bQMJz5PazQmEQ-2HjQUgvX2Lq_SG8Ll0lYXYonevsEQwX_tnvRrsjtkt59ii7g0VQaZYGbXQd15W5a8-zQSnMOcF4q2gxBhdVqKEoGoZz3a5Z_OWvlcHbgehLzR9f4DoWHmtghTn6DBRp64B31DElWLKg3UqqJLaQajUKh11IsNeZYmTetn3B9laspIRbmkUCGTlsTb4TcBgurbxFDbKC50jWxYHKbH3mvxCK_EE4yk4NQJkqNndA7Rd_RMMX7I1MN_z9n5E8x748IEEAFbIOTmtY5ohbpAoOXBwfeQq5cEv2Nw4xugOUIMKFtr9P-opv6zqk_xp9zVFDNslkijiD9TyzGmSXMSTEkAH0VTJQjC5fkBMjx0ThtulqT4EuTSJppbk1gnv8MWjShdh4g5ow_PUy-DYuju6pFz5MU-EmW1bGhi8utx-4xAH_sXDdLesDrPEWA8uLKAWR6twZh758-IUUuishUtyceSwql8S_2ogjCTHWMeYB3PhjXyOoh-bBJvM6dYaq-FcUUwCYPJIGtGvFXu3-DX2S3ysU8yioath9qfF9wuChZSveT3PTkzs5natYsaf6_tYv_TpJnc_815xHCDyPqknFm3BY_p93nErcd_0O-SpWrqaOS4th9kvNHTfBel_3lXlIBEuG0xWHzo5KBv7ryh7E0xE0cZxKwrPG2ARFGAJZxPgYQ2XxZP8jY35LtU6oc5h46Wu9vl2nsXbXezRrE9XLMx2bdckenzB1Ujwd9VKeMVnZj-pC193EkNewkEpFIEjhIt62v8gHizZj9nPh9nZIsk66ckhWzSJFV59V8KtnCE15xIbWvR-6q4cx7MKMd8q8aM7HvwmqWzgxuDwiRMVBBA4YT4rH0gYYCKJdsyNdbtDjfNdj58bj1CzM6ry69I5YQ5Xob5rbTbZ8-lEyyXm5B75qzoOkG1oC7fxzSt1ntdsCGJ7QNHVuTZai-xBNXaTrwGXxo-QgYOjrKzxpy6Vpxn48iUPMlwrjG9cwE7EP9SAFa8EDfDyEObSdwMRgtqTjj277AT-MSHex_mAVCF0aYWYe5toB4IH1Vk_MoFwtrmLslDjEfetjM-C96RbOHZtWu0TsQtDbqFDdWqzvwYygbA_LmGmA29uRo65fsMwTAMuLGwj4SWfd0rWAVEv3-C5YXyeurjuLDafh0gVPf-ikDxYqECSNQlAedjqC4Zb2NGtRkYVQr7HxQg2VaI7MFMdBgbDhfrfkwZS4nqVaR5yN9ef8_G-nI7FB7HxiQVzOAW2vDHw31tlEO75mt0_OjJskxZFzp95YHYs3YGQYdreqSsTJ9Gfu8IVscz-N3814Xhi87nYsmwiGwtLnjBKhaaudkkfSAtUVZSyL_IzbUXNl8jdWW4OWwSGu5C1bCb9Ym8FR9c8Zo_cl7P_MwGUn2j0FJupcOSL7QBA1aITUs5TjDhw59WXMEUpJPFj-uWlV9V4ZYil0WBn-gOh9uLeDQAURs3psR2cVsH2NR6mjuKh-XtUNkHGeOD-U6JCH4A9wTIGTKx9vKs2RnsEpqCqx5Ow8dsZTjTzndvTugKLAgQFnvW1tuoG6Lh5AKM1G5u5bj290inUhMgXM7nrIWjSBpIRYf-drOa2vc6dQqhOlcmQQo3X_vsPvfzA42zSrY4kND1QWSiQfwrFPWl7CXH7EvNzTL8eXixSVdfHTVcQdDJdpjreNiVYaBt-31kcRmHjfOBtYr3E7OGfgjTozOBTDZDjUajLiB_e95T3TqIvUPQCaD7tYtqqAuvW_av9JmV7pFm6Q7ZMYxH2gWY5O__YpXwPci_RBLqDij1owtct6WniLS3K90eUdFg-YG-BJMh_qsO3aWmiqMXWIRRQYmqy2CqAh9RGhEaXVOuzJiRcOpa4PjQffkk1SYbDHjjSyBvT6vY-CNUIiRNbQpGJsVMGIFQLUaVykZ00PJCfwB7pOHVZSVfCBt0axq7odA57e8t6mxMeT5vnOT7LJkdOCDFU9gvnaGMiz4O6xwBtLJG1CKo5Xfiry3uBL4820JO3wZnzPyr9Q7JE1Bu1H23hoxuaj6iud33598B92c_DBb-SpBAWbycQ7m5AoJis0HMZ0IxwlYBFqhhPZQrb48UwIsmlrZwMcvyA8l2mkGhhG3ErOwraSY4Q9rBhboVBMR1DObGcbPDkRrfqs9u65bQtXYwtYaIPw1Z_Cc6l9Tn4qwd7cihUsUqajNJo4ipIfHdYCCpCZ5rS1jQRyEwihnGGVfR755pTgVdAkuMwWcj0KOfk1SA9AWGwUQ88tX4XKNhkyE8HBg1C-2mpmWJ38o-8ZIx09Tgu8YEcKK5nxFtkunSd8ZthMuxB8Jgcpm3BDm23sCDLOvqAMwE5lHN5lMKY8jDOmtRwCNQrtn41i1P0545c8Xr_mZoU23NhJH-rGTOgWQ5Uu-aUrCwzfcAs40PEoVTczxaYtkJhnmUhd0J3Jr-TDuwTGbkwRXQsK_be14Agvhv_hl0CdTbvl3cIglcucOSEXFpcRD-k20KJScAozWYbO1yg_khbovsELI_OfpLkzPtIWH_FFlO1NDRY5lV8z_yyqvnN4NmUdjwThFzLCDLPrmbTjpg02uDUuqQ7HI-4i_QGG7WGmW8Af3_stvKQO3b_p8AOSSkengVBkmLyAkMhGQ2pwOIQPZQuugDMq9RnwGsfF9FkWhAtEe_e83YK3RjbkApAaRQuDp_nI0zYCjAFtcEJ8tqRK8tva8oHGAVk0QptKDsarRKmr9WhATG_kZQkp_i-tQMvS5wcMMX68WKOxc4YwyhcJhAzNf8YRtGb8YttgfhdDyANB05XK8Z82joD6Azj78nWBOpSc5gcMVexRpUVhL1Rs-b2YZi562EER_ahF3qQ7DBhCsHbL1FLXS9q9VWx8qgzpWkTzPrEhMhYWnh049SzpUmqsOgvbJscKvoHPz6awb-NdGfOnYQBXiE7XAbhC22M796Rl5v84Tog8Eyy3rRMFQcmlKy2cQquOkYbXlRjFioazpSxGWPBFcl-_AdsazuigHcpagi487jZoEmkfeNzPX-3mtBKRD7-WxkEdh-ohD9SMUokCzA0oQHb51uUsa3_bG08XazLM0TaKITkij_JVyVPEb8X8oIGRIRhMPbBvej0LVYbMrCnkJ_HpFN2cN_6R__kKHNwk6Kbpt_YfjEgniJ3yuXaFBSZc9oHDAjHFpoYaldb8yHvAssuY_wNE4_7Z6aB_sEJhLanm1WuXEvjBfYtUXbnAzpxp6xW9-9ronpYOW70QpX2elq5_nvyE3qdN38R2F4Fi__D3vVGn7lV2AgexQcWxz6IhWjRD-lIHhIJtlVpgArp3X4W8CWuK7XMBupxLGiB1JAoGKWL4i0AnNzdKeN7TWdcRMxllpDtez78HP8_j2OQSNCDFVyFeDWxfYFe8xwQUK_0XamlG6TZRF4mq66Pqd7eJBr9hjHBXhmO62jrpJY0su0dCaGnC0WiqHUWwTGmJLKxxI-5jOnqIcgD6RmHcARVrWA1JDE6p0stNS-CMVoxc2Yu9XjDSaeRplnG5JMGq7VbFnU9wr0e5x-G4F4-fcDxhSVwy7Cshuzr_cKnfZOQYg_n-tU7du-5Hx1POh982t4GfOKCe4ou6nyBBSwY8P10EKLGGO9Fo67PfvyML1tquMjomSAGCEZEmwqO7ot-p3Y4PtjplajjQ3O09md_sPI3Tv2wO61sHLBFFDsM7aO0x-k66vYPO95_HGNG-Zh_nQix9hHrNCkeHxk3FXW_A10lf62H9MoIU5lt1vDL4gzjF2jFhJyv2Vz8Ddt8HIFpYlsgOMQoD1z9Ymh_YRW9x7um0W30fM-Yo1DQfMTszm-u1Kex9gBO90QGJY3zBKEX3c7DBVQdWNFQasDHWEeqWVllYg1AB98o-uIeguRrFFtf8kck7sOF0RyEw-4X2w1YefW_C0vj_0n9uV5UR7VR-amZoFIYxn9AHmhqjsYHMiuAxLyxqFpzE99HZT8nEf_6I2kM9tN5OwnaYnldGtnRDsqzlecf2mU7N7PevDzbR7ix4MDgWlv5OaTgrYjYTNK4xBofoSHpLYPFHgibXUeBetAhcBJdoHjIDqDmkFSKvBktiAbOTbj_arXAMIjlmzC0gaSjglkbuXKMA3K2dlhucUybYfeHFrQ87TlqaE-WTNf1NOPBRjvJVqsoWojM0KvPf_9URVuE8gpRpcS6CUgKfFJvs_VxForhWSSmo2zwtHZ_p40IqSXwkhE7dEt-k9GKFhBkvn5O9D_9L93JI2ViyU3z3wMNlP4_SOeTD987UU1QGqE23GXwp5p25w6IMaoX3wI3rmnendvXqkigwqYNmk6yukgo7F6F3x8ZLopRvDb6kt2ZDB0D8uM7_Ia7YpVsOsSmZlUXzOljl1e3_htLrez6BRrN986ua3QRD00AZymTDGV5_p9HLyyPdDMGZcqHukN06SzMKjuXBjq3mgqMtgLdBR1P1n3CoNtQOcA-tm6onSE1iA-awo-KYmhBOtYVsf_ApFe5vCplecGZ9Y1DP7jNXacVspDMLlKFTWzBy1bEPv4PMNHKZGfGdbOPQvuqk0kdGD2W3nNfhTcurai4VmYtNFPSGdtZpMk6NMXYg_ZaQOU1V83oRoDf9HOxGqndzhkC7QssNgXjrNiBi-KLEvENSilpqpcFqPU_LsSQ5XuydRnHOuGQlf4Peau8uS8Tapqm5u3TTzf0EYe33aeE4_w1Z0GWX96QyiRPDrRfFMnzKPukw0FifQu53lk90Fdkfk4dwcyllYP7mnOJx_2c7KconombN7dEf1NnL4yuRmnoaoW5jfWygfT89bWWs8iMFbF3_pqdHRmdD64qauzsVTdU4zg8hTZdAn2q4MDsN8bqw2PcAzutRXuPEWGg_3RhDoHXI35mQC0qhzxCs5LbAFrRVyRSh_goSDhFqG3iZzVyw5HycIufuu98YdUjZ5n-YG1NJLi2_EHs_9fCQmHObchGd_1h88WN9xU3UwDHGYSSi330MtGwg8QyYq30KI5Ej69OfTtOaWSn6vo6tiY7ET4CKjh1BHhKBQSIGDCMKFHYsvaD1oqElEGRCiZJ4el5aLN5uSBDBDpw9pDbnWztyF1qS8UeViAfwBiGB7qyQqcWUUHWXMbdKAWUtGakeIBqFL29UYm06mfblgY5McHOLTvb8H1EQNE33-gdVZDxFmsscj4Z497ZEp-oDoUiVkPr7I7CQc5su097asqQYElZvGnzIgtGBJNDnjLOod1aBT0vD48HPyUTIm4zMGJSPSN9jcWPSYpNmiEbPhDZNUS9yAIISCPautEMsIWMkRIDGa6yankQhWgxkyps7fCsFzprlxC6fF_ztcerzoEqIJ1Nqkv4iOOaC_TpbMrHjy6ZlknY_axImBchqK0UbWaNrXwxaA5JdoyFJk8KXI7BIHQOIAwN7OYEn7-liVv-EgOy5HMYKdLUh0PNW76ggQwTDUMj5ZpCfqlRxifEiwjRBT00SdBk9OJraNKEVE00zWB7h5mrfGfufxkYiPkJvxw=",
+      "summary": []
+    },
+    {
+      "id": "ws_044138c3fc543c9c016b0ae7c866d887d1b5eab0db8d1012a4",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "site:facco.fr barom\u00e8tre FACCO Odoxa 2026 2025 2026 France chiens foyers chien France 2025"
+        ],
+        "query": "site:facco.fr barom\u00e8tre FACCO Odoxa 2026 2025 2026 France chiens foyers chien France 2025",
+        "sources": [
+          {
+            "type": "url",
+            "url": "https://www.zooplus.fr/feedback/shop/chiens/laisses_colliers_chien/chien_harnais/harnais_y/1533517"
+          },
+          {
+            "type": "url",
+            "url": "https://www.facco.fr/chiffres-cles/les-chiffres-de-la-population-animale-2/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.facco.fr/combien-danimaux-familiers-partagent-le-quotidien-des-francais/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.facco.fr/wp-content/uploads/2025/05/2025-rapport-annuel-facco-BD.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.facco.fr/wp-content/uploads/2025/06/2025-06-facco-chiffres-odoxa.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.facco.fr/wp-content/uploads/2025/06/RAPPORT-ACTIVITE-FACCO-2025-BD_compressed.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.facco.fr/combien-depensons-nous-pour-nos-chiens-et-chats/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.facco.fr/barometre-facco-odoxa-2024-2025-chiffres-1-5/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.facco.fr/informations-presse-facco/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.facco.fr/wp-content/uploads/2024/05/barometre-facco-odoxa-2024-communique-presse.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.facco.fr/barometre-facco-odoxa-2024-2025-chiffres-3-5/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.facco.fr/wp-content/uploads/2024/05/RAPPORT-ACTIVITE-FACCO-2024.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.facco.fr/category/barometre-facco-odoxa/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.facco.fr/barometre-facco-odoxa-2024-2025-chiffres-2-5/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.facco.fr/actualites-facco/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.facco.fr/barometre-facco-odoxa-2024-2025-chiffres-5-5/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.facco.fr/media/barometre-facco-odoxa-2025/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.facco.fr/chien-ou-chat/"
+          },
+          {
+            "type": "url",
+            "url": "https://www.facco.fr/wp-content/uploads/2023/05/RAPPORT-ACTIVITE-FACCO-2023-WEB.pdf"
+          },
+          {
+            "type": "url",
+            "url": "https://www.decathlon.fr/p/harnais-chien-outdoor-500-bleu/_/R-p-347664"
+          },
+          {
+            "type": "url",
+            "url": "https://communaute.mariages.net/forum/porte-alliance-chien--t652182"
+          },
+          {
+            "type": "url",
+            "url": "https://www.associationpatounesceleste.com/securite"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rs_044138c3fc543c9c016b0ae7cfaae087d182686efdc6373677",
+      "type": "reasoning",
+      "content": [],
+      "encrypted_content": "gAAAAABrCugj0c0MsK-ICoTR8Dub113zyPmOoyXmn4d9MJArY6q7R1axwAWYxe5pIO7zAsLKxFmph_ZYeExrUupFBmT-Y10eZPg3HdSO9wKE7QeoZWOhiNcZ1NddrYnRltcqkLRnKtlRKBj9sWBUqxBRipBewXhTh47XDJNhLzY3Qi89LEaSunubCImCTEO4ETZQz4h3MFk5NwiCncDLhblbNvCXZ1XfMJlDCINswQiceNdwbI0w721yMzGysgJxu0HvZNDU7RHmGocFr6xc4wdGbnRF-RWd-eN4TRJm4o5FINdpIIA3u9VQxj8-ahpBGQlkzR5X36aLlkbIkGGezTF9s7meHhuyhO4tIxlPumpYPJCR_LQXTZG6Maf5fEKL9Jab6Q6R3O0zD9WkW11UwA6z4vam2fkDl4zLbTXC4_KGb99-Csv43uOE84AhucdsOhe8fMiibo1yXMrfU5-R7QyK9jxucG_o4Gw8sJ7D6lp_JdmtmV74v4LWQYIYnssNUjJ8AuQ2j1y4OnpmuqrzTXnhEMcPLNiLskOKjhvgCFcphMXku4_fICcZ6v2WlLnqO9J_Jfwygz_7XpMkxd4fRlXAsAPKWQc8V_MYGzS-J_r_n811nYj2vxEMB9uQ40giUYSr5mwff6_H4M7lgekNuNNWW0eVpkk1AK8vcoDUvsFHGtu2oAF4u_muuR0jDcAZ54fB6cdWq2AzNpF9mhtaBfAgAhkLA65S-ldh05suQLpAH2SB9DA31aowOrl7CR4CzvZ1RGGf_2tzO6ZhBpf6wZMycZkxKZh4WL8811Te2L2MSudY6yPD9UU4Ab638tv_DZVYx-bZBEAwP20PxJ8yUGaO6Z3cT7ku44YnTPktATu5oTTu2qyBNsssVRpqr88ySoVirr88c48vwX932iQLYJ7MlDuqhhPaTpiuP_q6PP6OKj_rhBZbvr_P6jGUzC-9xg-AixOxrTJ0CcoVE-BLl-LP5KEDxZf3G_eQoXI8fc3mUD-AAUdyUe4HyILG8M3YwxcIJsRwSX2tlVWFAYCCp9GWCP3S4nnWjxiu8L5QH9lkVtQzZOlpVyt3M66g1tPlmzOA04z2KMoP-4Dia7tnBUM6FsX3ySnitfzSKrtKINLCmuIJ9Dj9oOQD42yqKXZZQxDdg93k9fAHeES4RghYUOIaALfowoNJXJudYICnPn1uU795lVt-th242_IxtrIlXEcF3Stshi4UTrB9NOLY1wbbujaUKw3NPit2M-KbcpBSoqBI2nBzYFpzdT046_-gQ_fv4TAjRe7BmykXGIRhPI7T_CQQG9RBY5JH-40E_wGlSf29aZG4UH5OYw96HfH6S3mUwC8zPd4qvVBDpmKT7q-GpfMBKgocbMTsOomOHYrUxhZ4cKvWubeUcQzVlbaIdohxG_4ZUeCfSiQ9AcgN7kqyyARLZavYA6psEhDRrsbzaSAUO2cPEmFXD20ZGFlb4ewtBB-nU5WOcSO7mYe7ea_bI_cg1P2X0Xutblmo2mpDd3ZgGIGqmtoN1H1N-ieh--tdKRyBHDVn7hAODEeDwCLa7xEPZCcRJf5fJPhwBdgKCKPOezwkvCRbVne-2kXSUigIXXUgGiNcGhcw_-0hbzXy4__VY-YyrGuP7exPAaw8jGmXeTS35uBfDY8D9WfXDIQj4Rz653_FMweKME18iUO5RcSvoeeMUtXreNj1gFJQ1PkUCNiNg4KFW0uyhVUio408Ad7zwC_X8bdkvMTw2KvrtU5nir4BY-qzugqQrS3VGXAo_PD0BUJRfAR5wyIEFFK86225vjuyGX1-FkOZFzDO5zaYvRE59rnphOSRElAIPtVLEGbiXbDZaOfMZTOpG-L0rwws-KYarjWAMOntZWH6kInxidD0Gz-2pQ-ICDtwqZOFjkEbkVPw_x4iSzc4MbkQoxJ4wSSLBGslRpsvq4Z8B2l63DVwINmRUNjvmeG4Yv9l-gXvL3fxUd7a5WAnzgUgnXh7u6BHG9bklRtecQBQJqxCvNPnOjUlbPVsxYtt4MwWNOdwNHaXGNMFaCvcOkG8lKe4VaAl0jfIgqXE2v2r_EMD4KVCVvgLimvStwj3r1SE0wmc2xVECLOIin9DiNqXfuxAM3iCfP162VqP4zUTZQtLUkUBO0W6VpAoJ1UfD_20bsQvgbHds301FtDrpqaeidBLQEImATtKrASHE4ViH_8ve6CmPwfvkzWE7EkbU00mGcTjc2mir3dpE2vhzwdQ6bWoPvmumpaleEJmmBImFXe6p4ip1cEEQP4JiRDq_u11-ncbcQRMHpahYCMzD300Og10rXKj9AcyV76vWcndNxptcxeuuXwMaDq1FHYl5riOb-WvbFji2YA3mDT65pQC3xTsubUuU1C4h0-6AKzku9xOsEH1NZS1gMlKJZOGroOci7krosEtKZ_VWjPJTBdQpY3P8YYfsvvuXBajImkAnmv_fPjp6pq06SHLyaKs6WT8kTgjJMO5ztF-d3-r7Ni2heFkKiFGZkcxs_tUHd0QHN_3yrGRcZcZlTzzMjvNntZASCBRcNeTxHFAmZ4T4zqLUSUK7bMH08TLE59F89Sg45RMOtlm6rqPDR5XeqQpp0G_IE3-M2KJvdp7XE4bHJYerC4-zschLshzd0o__YQJqS4TVTY8FXXxCu3mBl0CTa8vUO4uKQqe4e5UUjgzqiNraTxFmWH_n8ff4cT2z9pyfpEwGdKpWEFtYVPWOyJk0TkkCWnfB_rALDTU-0zEOMtSxaZ60gIc5oM7FyN__P6NSbwzBw-pt3PR74L0GRJ5hLBAgRi6gJFQSfLP84b1fIL6knQXxP3e_sFpImQPnAN3RT7zQtqLqdRbSzR27Eg8T8U1Bf-5B-CZ4SsI9KbmMphmZqGIRzuAphkzcCvi8aK_nwtt0IBG8Ee5oJxSTDDCeuo3abxxlIekfY8AGEWSw3kyCTTPL8K8_AbfnuBepdty5_43jDmV09J1R0sVWCw11GbS7lbwphd8yaydp68BhzWEQIJRHNTeuq_ljMvjpstbZ2MI-BJ3_50d7Y9WEguRlStTEdxB7ldmH9FulNNL-prQItGJGq4o-LJEyTh4Sa_PwbEZmbsDKskc3dyVkmaDe1gll4LaY1hSszdK7KVpf_2L2puYp1qbwXXMzgUt6sicmzmCeP_AqNymmDftMfM4QFGI61wD37o2o2HqzbGR1v22Pse8I8GG6-gne3Fg0fDg4K4W2dfmQCnV3Vp_AsgFz-6FvlKHbcBVHUZ5ZrpIBFpST1CCEFgRx_L0nG4oAGdBVW74Fi1sUPXKKmSTnwSoJx0GW3ARMs0_PCD5fpEQ_n-a_Z8XRdLukAoNyHnDjfsu1xDmb_Kjgt8CRs_a2vIJ9cysRsy3aB68jEC3vtqW9No7BxYIzrcL4hH5wbGzsAGevzk6iYQ8tz9JsUigv5fT3Isskma9D8BJCthvF23q1LAPvJ1CSMdhm3NeaaLDmdY1RGCh12ayOyi3imc74qq6i-f4GPfTY7pXdyjbYuHzXNCPRVUr5omUk8IL2z5Db59MMZkzdeR8cxl-YqvbHu1bozKKwDwSdYfcTU1oBIdk6fNrQ_Ltm_Q10YQTfMhBO4Y4MUM4bLKmKsac_xWpjnBnMrdaVaRo5JdawM4tGr-CtlZcy2j89E3K4qmoEtjRFZKpoKDHHPJFxFnZZQXS3-rE0HPY8pnM3CoBFKk4XYkEPYvia1bLSsCjmbb_6KfpcshxeJT8DbI_BVHIgaYpX0S7f9s1TEbZq6MICEzgwITq-WgpA9cH6xDZY_Ttxz4lS9F5elAdHzQ13PZAHkROYBPLVgHWyhUsRjV04R3vT7-rKPgQSCoPWEC5RDi12FferkLH9WLX8nyUCC1Cjlc30HA3IBSlzoVeG-w7HfkvcLwFGOSns7CryPUm_hozMvep48OMb3bja2k4zCX7STD4xsIKK6XsjqrBJnUi33ITNXImOQfJcT-sbcNmGW1HjwOxA3XwJ6g18NbijcNVpIHDTEISuomG99hMEqoKhO5XEoF_V0W9sJv0NO7fQ7LZEgLXVWurlwFlNdd5zq6WBFOATDN_7pREbwyJtnu8Ytjt9PKPg04hFCueYel-fGVCLapp7Ccu_FVcjzj_6yQ7XEJcuIars_04hQTHAO9I703tCjckdKC7-xzOfqpQ5SxD6KWAwSe7It7PNsZA4U6z4QMF2m0B5ty2H6h_Eem7r3FAjCH-j12LpFziDG7cpyeFj3TjDzB6h0l3azapd1MfqpF21yLGBNTQPmG4vxo74rWD3pkmmTXK1GxEnm9Yy8ezhtLT1bw_alYUZlwEbLJQPLPuVwEJJZlM38RBCe68mLqR6yiXZwW0bTXSvYGs36cMLAJgRe4-aA8sgBnCTQ91oYglNFTVUMvA77ljJpRsfakDzlL9pEgUK_UPKaS9VMFnEPZxOA6GB1U5avtPwtFzPJy5EEYq4lpplubclY9hqge-rbRMEjvORnYHiz3KV0vOKWnqsn3MElcyeT7FDLIzG-UVxpUVfIAuI1Zs575fCRyKj3ed7lFXANUdfHtRa8LF9AbseYizpt8KlGuQO-uoPpyPh8ohRDHgOqElVyxVGXyGdnWnQabOj3FSvtEBzELtse49cMkamOd0OYh4LxDfhTtwQoTAGcAmlov7z_pnxrTLp3QnJnH_6rRl7itDD9ROAl30r0zirhTIdAZC35gZXrCssIA_1_vp2pI5kdK4N2T6cSMKJuoOTwSjdExB15FKqy2w5MlJfI1AGCQ8-gL_w2B2PnEj5hqVTYl9MWdHPa0SaQHh6_sl36gm8Mgb7IvtY_fACHA6DzLpQKytGzh9rrtYxF0bE0GbZjPOibS-r20BeCCG3Rmq3SoBIRBqL7sR5jWiQoQ7WEP2Kj-DtksW8teGcEEcHGYsy_AdK3wF_aUPYnwn4ZGf4uQ2Rh-yqmjutr0Ytw58bv9WiMTY-HYcJsqtuKCcnqmysbBH-ABv8MANnFMMcKbyJubjTOqtSXrg-2_48b8pVJ8DKQuFdr492D0YoFX9HPGKVLjbZ-XHM2gFNG2qVMaLj4Uwke9ixPyk2H69xK5rRXOpjYc7CjacW8vJmHtdfCqQalNIKdWa7gQhoPW4t6wXDwGnc3ZQwAZYHKvPvBKh1tffHoQvN_BqCyoVHsyjvZYc_nQeaaDgQ5b56JioPaDQ62bWXnJIhNpM-OyGoWWKKKYNGQ6YNRPEwmm4-s89MfhatQ3neKg=",
+      "summary": []
+    },
+    {
+      "id": "ws_044138c3fc543c9c016b0ae7d071d887d19671b769c08a8178",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "find_in_page",
+        "pattern": "27,99",
+        "url": "https://www.decathlon.fr/p/harnais-chien-outdoor-500-bleu/_/R-p-347664"
+      }
+    },
+    {
+      "id": "rs_044138c3fc543c9c016b0ae7d292a087d18c04a5920bce9a74",
+      "type": "reasoning",
+      "content": [],
+      "encrypted_content": "gAAAAABrCugjaYdJPGi7SIklYosjFbkfJMB8uPM-ISMnwCMkut6cJFf38Xzm6hIo6riAG7wSCS8yXc4c4BgzKHawYvHqOe-GQUXeLuoQSpOLaKCVgBdXtvHWaXiHKeHLa8UiRqZCr39RjZzVPUZHtqignqNyPG3Qgv5fzvv4OkTM42LWHmDOtSp71_214QrOnqJLYPIddtyADoVCHyXxgd2lV6asGynCir1OwlfSVsx054tqSTPly2-gPetBh9u6EV7UO2hEoeecY6JC6qvYWv2Xh5-9_Wy2Hh8Vv66744vDaJOkQC7pB730sDA3l37vWcmim7N-CEzQ9WU3rBCN1pOv6Hzf4u2H1lerh6zGHnROFYVpGhmXJYqXTtfHrZgcdud79aaqzaSsG3HcDL2WOY9xNJ3VFRq3uByMNR648m21AT_bfzAqnAvBq67kYz114F66F6gX5zXOecRFKJ7EaHds11cB99y9Z7EXAO4OMvWbZvZ_8tmD7jTsGzxwFU3mmqsz4LULajyegiby9LiV_QPatW9iHy2ytbpgCfffkcij3dJlFfEGCmYfxNmcEj-8P3aMm8eDODxhqzfdXxXThMXX_m9D1PT_QQ-oahIrtfBBwqB1e9NbyKk90hc6oDb6MfkpjYRJA1DxzSrOjf_vGpVOqHfRJ1ObMCsz193PRSLgSbyXbCf_VTRkU5so6TuXOUBPl-8ivUX6plb4aWbOdfDn1pNQ_ePTq_Be39icKqxWlQwMCdyaVLg8JpqvO4NR9GxFZ_2v8WXHjbgeTRKOyAByzvvwcYFFDJXXmeJ1D1RKKZJbyWuBbxjopsmXfbfWjbR3VLLoGwwf6U7f1bOAxQHsO45uoBmXCOFVaZieR2V17hbQCYsv62ntS5OSr-U9uIxd6LNqJNA62HwZwmQPp9wpOYx7BY617DuZeN2gBNJ5GQUTcShG1gSGwbHhHG2xBGxUcNfw8Qqb6slpSuTEO1aui_8Gd7_vMla03Xz5bA6j26K3i1nFMSfDzgjVTvOYEGcG5VupPLhc8mswKvptqowepBH8Xx1R4LqggSSODFYnRLMc6N0SjC2or80uo0uUjxPZHujjDe7yfyo3w5gWY3kqghu-GTCdwK2mqMEfYLUOmyYGQPCVzh7WycAECLZ0wqQ9HtsMJpI6dLeOg5IAovlfTfsY0OAe68HQingKNYqsj2TYNr93U_FmjXGtS8fZE3KB9X0lvyZOorxr3vPwQSlu0ruPJ3YPU-WgeJqSQDxCgNdSpg4r1_cdarj3SqbpGb-QGHKa7HA9PPfBWL8AEL6mz_FneV0V7qqfpmnSNjThvIlvqltGGu4wq3Hgqh4gPlGwPCFaRN-Npo8poDYyUYL-o6cZCf2ptYRY9m_x-IPaIO6pb_Uqjbau0utoKVz-LrRjdfrnQDYotWIUgpS5bMblHtWRwV4-CB-MV2J_6Qri0yLg9cHnTvkf95bTxMdh3ZJgl-kr6BOVUPJGl2IvK7eqXhs9ETN8UEfzPGByyVlmsuWaAB1OnQBMydBpGbeZ9uzLImt2TtFDAWdONRh5_LRdPXQim1AqNkfcyBUPFjqST4WZmG5ad25L8X2FMq1BC0CM0tcyClRptKcaPz2pNkjSnMOxzJFFRzjy9u7D2UBJE7Kozhsb0NIh6OpbnHLeYbliUQ99szN_EHg-xFgBVKt657DOwUxkr5MbYD1OPjQzlmwQbaK5mDLWNNu9UJqIlVfzNW_1FiWtDrkKUWnlbzUAv-KQaYK2qXhMM9_DjGIe6H0Ohasc5SHNcDld8u1wPZiytxGGNfJCWvIPyHf2F7YmF4FDwa-MxVCpZiBWr3CnnPRCm9d4jI_YSgzGww1ODLFAXd66oPnMR9uRHKV-5c0ZSl6Q8xs5oEiqqhN36VHS21qbFX2Fo5-UAEAGbHJxXUY_4VZGj_4J9OXiHt9VFET7fgEte9sRMEpoOJyFI3z-5fb-JkAOfw0Le6HZin1hSJP1EpRFwe0r8qkbAyoKKoqsjCnqiOL3xzx6Lbf_1gVGKG-jgbjktKl2rO2xBxdiqRLOd55kg8rKThGHjH09xvhPE5b82NSxE1QH2x_U8C4FdxcfgNJ8pgU2nRVDdpZsjOM7z9fzhKUQ0LzjIlHEz5VRDwpWkDq2fVkOrsehVXRCfiaKeVPHJvbxRPWmABnKccVaA6yNhVsBhKI8Oyrq0hN9jYwvFOsNPmP9YduA2sEkXnLqN6KNAEnbw_xpLi9745IUqJ8dJRHHD8R4xACuOWLn5eLJ6_7t9pLFzHUv0TXVm548WWPHJF_-eTxY1Zh-e13PXwEtFdQN7UpxFvgdzC1j6su92C6qCqpyg2eBJj9IzA_TZPrrAliIY4IKYm4FeKnHat2YpFh_qxfG7idt7xC9Pc5Ys6jljHFcDpBCyS2kqiCG6xn9XdUWHkdajHX2_zK4sRUOySFwtAKh5f2HB365AeA6pa3quznJXXMOhuevN16jScEk8Duc7VGzrAlGQaE4ZV3fjN1p-pF-tSw7TnbTLvKyas6LjF6oPiCagjx0Qq-HMUZ-un_3hGzpr4tekue10f95W5cZeg8TVKns63OcUnJ8QjO_arv01Gpr91jvLCDuUtVEJ4QmbIUKGvxU2QckkhvWbfGJMdksQ1471REA3H-R9lbqnP3f2aMuqS4i0euMG9U6tmBy1LgYlspKkdUFB9Erndh6npUb7FKtIWFCph-edXpD8wzwFhAEt4gJgJ7ObpYHoDHrqcsvw7r9sdAcWU2vUy29HsC0ajw2QC33P7Lr1oPAYps7MeVemUD-WsyJKhXRRB0XgYMZ9uBQ4RJLT9H7cgfHTmatB9DAJDMZGqR36qAdl-0TgyyrT441oTPkYd2c9ysN04BYYroZ_JYTQze3WnxvF2wScMlIR1j82RGXnTeI0jcQJRysm6tU43iEuHYcsKYmFHqGhY7-QwE9sr4cxY8bbl6UzjtGxLozsp0DiF0LiyQ6kFPyvEjoTUCqXeDcQI6aSoN9zJqs4RU_ADM4EbN4N_MIhqfnGI9hAdZik7H443swlX3NysZgQrJDwD1e9X32g2x5j6wNJm_4FwyJVMZv6RjwvlhBpoTIl59WNXihGluaKhU8UFxWcLUp_xpkQRvmWXPqusOZwGyQMZ9IoGtmoa1JGJtWc9XYOpg1ntNKyFahM1k1i-bk4iO_Xmbnlmjq-lYs5q4m0bKxjf4eL--FaWrvRAU9gY6kODuylP7SB-GLOF4bakAjSMAISBPmvjI5YcO3Xm9JGnq-sRGyx-X-ygaWwfNtGuLAGPlERjLAwsQAZDiZrxCBVopK7uBAKKzQrK686CYZ2wH8BccRHXEyh2EhAMiw3amx3ahqWKMy4846Ll3NZrxLy5evdjCWMtaNuMbi3_OmHDjj3AsSYUXlJTc8VnWjB9rFTFMj2805rwF76sOEzGlzCqREhIJfjanQ7BRIUz2UM1muZLWEPqjAdjTKKMJ0CCRM6jjStLPE38V2McQlmXDarsY7Cye6h413jIVufafQX0Gc1V5o77MYAQqgYnKynvvfInOak816mOKLCF-YdiD_uf-ehIfCnp-h_6WSzCHl0ZRUgQIr8sTnIluSns239Q7MRqj1tYaTc_KG5iTRn1IpVIW7wv3k1ZGu77NvbLG2gf4GapyPhr1jntCBkOe6a8CV2ZCsuRsAyrVkTza32RMxkOCQVpXoArSYARYLU_BqX1BevLWP3o8NU8vt8K6z8CqPAsyAGuelBQx8lSgV6JwN5q4gJmrVtxOKavI5AS3BZFuBTRpwNjDzbVCMb6GpM3ztt1WRFEJGoqZLnHNfIWrPGvsr1Fcwm_qOK2eDhDLEkukk_evrQ0KEW6BT_LaicBQrt6HT96UXCu94R5FYBF-LKJtkGBidXBKIb5cXvDEim7u30PxjTnTxsyjjZoRuTzKRwwkgKhbBSj1HU3i_MviYgGdA69K1gUKjGzC5N_XPIuqSSgNpP7nLEWnsa0AcYvF8CmfKfTg80dJSZj71N4yoj6_IOLGE3fJf5BZDO1fJOm-sSAywbZevlas6lyYA2YrTPYeKGdaO6iFZYP7qUlnXuxi7iAGMazhTqtkHBJh7Q36Gx-bDkFvLSbWHmL44_inEn6th9Ns0OD0UeRr-YmDjmvYhLhUD-r-YqkYqoHzbZd2EvxYvEna3zPyVhXFfetnDB-zVT8BilatE9WiLjQxlG57EKcGMhwDo8k8umZfTor1ZXmDKxuWHtJvLCAETjJ1bvAFt3FnabDYBtz99DfvCbSdvhaJdKcQgAQvJZ0TUfWTL39SPN87ghhxpWj9C_gZNxD4vwdsXMME47G8nNWX_Ma2OP9VlHdtXGPiLJT_bkbLGJ5ePAHHCzMIGye6TigGRx5AjMhUXli0GORuBKTQRDKKWsEqVexyLzElHL4RmXiN6S1HrN6w9uKVFvEq7jcMohiennMei_yxxKenuKbmbyOmrac5lPZFFOpnUewmIEsZsbpW34TKwkzsI_IhVAonzmrtZrYFgqT0mnCwMRyLYsOwKNVOCvbFRRh4hU0cxTJihDFAbknd-kUUjRxCPqzGlEK7Ri3DOMVNGgEYDq7J9N5pFAvhJAePehudx6pXhYDS6IRAB5MIFc8YKAZJIbEBvBxFBP3a7QLzkdyG2hhvXMacNSI_8x8jYtHxSxFrB3-ltDkOixwWNCI8Sti4qE53L2it1t5YH0yV_LZzbuRC0_0xM4MSIJR4MhLxuktjWgNnxiaR2XPEPrvcDAwAI6H0kXkouA1zKkFEt6XtrQnj-f2uJl1aECsMyaGKh5XIft0_mRrUm3ev0Be069pbgak6mgRdJI5IYVv0MOtAuoBoAMB_xvRfl3R4weINdth8EZ7I-etmZzRHcYWsfs510RIR3_jq4mJX3b_qb1kxRUV47DnkdUks4DgI7eY7T-XjTa7e3hhGG9RgXx0N-dHSYW4IV1BPmLw85qVm9vcf4yZ8deRbhhha-3g9Pz4tjMzHbjyi1SLhmCcWWsvJpvwdDJBAi6ZvRO9R6F9GL71-c84Wk5ncBFEz1PJG6ZY0CoaniELeytj_tbGY8IL_0BfmFgk1YTfizSlR6stlYsw150XlF-EDyuIruF57iCcRF8APnvwiltnMLawv4Hysy0BUwjlZENoiuetfF5E72yENmZbXwm2lqkYK_Y1nyN__w-E_m7SYQLD_cIuIHxPUa7ddb7-wUL4XmsvknfiM7tDx-BIS6uuQMwL1ug2A5NEmdzBPA4JejFs2qtNZdy533Qw936m_BIDWJbzgb_ef0Se_65Kwin1ut5qsQqIPCWl11d30F1CTwncGhq1OOyKRWhm2hi-HdJ1ztMv4qU1euCUyWkAQnqlBZ_c81kR_aufxZJJs0bL3cVAbQcsQhVdymmqcQcnFh_A9Io3Z1XdRXvyQtYA1b2OsYRjvuW3Kf7xoStcPzMh3pctIGngmqFjM4FzHlUmG53dbx5yodBocZyWR7XPG-NtSfb5rAFXYK0ZGzpmiUdUbz9tDNrTFdTyyV0l9cpQZBWPR1kX_J0l7N-hYFQkA0ZVFPmLkxN9AkyWipuyjSbfVfrHAOrwxrYQR7yvo782orJObVO4mky85cgf9o1QAHxBnamqwq76W4pkPr0XaiSLJEQXo6WbBHlEo0XjwMBvfrAPUqonKob0Jvr_w5LxyOVjo065zRSEPuDpm1i1EUW7fAL9TFECFICNGo0Z3frLvxMWU3INKbxrC2AVoLEKgSyjdVOggE6okrzkTTUYUWQqNUdctECRzTlA9CVtbTk1-6W-_IKbRF58EDY_ZiZOBJB2C9zIlvOEs=",
+      "summary": []
+    },
+    {
+      "id": "msg_044138c3fc543c9c016b0ae7d7535487d19b9b2c40f5292e64",
+      "type": "message",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [
+            {
+              "type": "url_citation",
+              "end_index": 754,
+              "start_index": 640,
+              "title": "Avis clients sur Harnais TIAKI N\u00e9opr\u00e8ne, gris pour chien | zooplus",
+              "url": "https://www.zooplus.fr/feedback/shop/chiens/laisses_colliers_chien/chien_harnais/harnais_y/1533517"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 1756,
+              "start_index": 1640,
+              "title": "Combien d\u2019animaux familiers partagent le quotidien des Fran\u00e7ais ? - Facco",
+              "url": "https://www.facco.fr/combien-danimaux-familiers-partagent-le-quotidien-des-francais/?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 2284,
+              "start_index": 2161,
+              "title": "Harnais r\u00e9glable noir 50/70cm Martin Sellier | botanic\u00ae",
+              "url": "https://www.botanic.com/produit/558478/harnais-reglable-noir-50/70cm-martin-sellier.html?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 2755,
+              "start_index": 2643,
+              "title": "CURLI - POUR LES MAITRES QUI VEULENT LE MEILLEUR POUR LEURS ANIMAUX",
+              "url": "https://shop.mycurli.com/Product/?lang=fr&productCode=0101-0202-4-800-07&utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 3159,
+              "start_index": 3014,
+              "title": "Harnais ANIMALIN Classic, Harnais antitraction, AnimalinBoutique.fr",
+              "url": "https://www.animalinboutique.fr/nos-modeles/3452-27435-harnais-animalin-classic-noir-de-xxs-a-xxl.html?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 3554,
+              "start_index": 3445,
+              "title": "Harnais pour chien solides & styl\u00e9s - French Bandit",
+              "url": "https://www.french-bandit.com/collections/accessoires-chiens/harnais?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 4064,
+              "start_index": 3977,
+              "title": "Harnais Pour Chien Flagline\u2122 | S\u00e9curis\u00e9, L\u00e9ger, Poign\u00e9e Rembourr\u00e9e | Ruffwear UK",
+              "url": "https://ruffwear.eu/fr/products/dog-harness-flagline?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 4658,
+              "start_index": 4549,
+              "title": "Harnais pour chien solides & styl\u00e9s - French Bandit",
+              "url": "https://www.french-bandit.com/collections/accessoires-chiens/harnais?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 6965,
+              "start_index": 6851,
+              "title": "Avis clients sur Harnais TIAKI N\u00e9opr\u00e8ne, gris pour chien | zooplus",
+              "url": "https://www.zooplus.fr/feedback/shop/chiens/laisses_colliers_chien/chien_harnais/harnais_y/1533517"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 7560,
+              "start_index": 7450,
+              "title": "Je dois changer le harnais de mon chien : quel budget pr\u00e9voir ? : r/chiens",
+              "url": "https://www.reddit.com/r/chiens/comments/1tul5i2/je_dois_changer_le_harnais_de_mon_chien_quel/"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 8282,
+              "start_index": 8167,
+              "title": "Harnais anti-traction pour chien de la marque True Love - Direct-Vet",
+              "url": "https://www.direct-vet.fr/colliers-laisses-et-harnais-chien/harnais-true-love-anti-traction.html"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 8980,
+              "start_index": 8865,
+              "title": "Harnais anti-traction pour chien de la marque True Love - Direct-Vet",
+              "url": "https://www.direct-vet.fr/colliers-laisses-et-harnais-chien/harnais-true-love-anti-traction.html"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 9601,
+              "start_index": 9477,
+              "title": "Avis clients sur Harnais souple Feel Free pour chien | zooplus",
+              "url": "https://www.zooplus.fr/feedback/shop/chiens/laisses_colliers_chien/chien_harnais/chien_harnais_souple/280141"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 10217,
+              "start_index": 10124,
+              "title": "Les rapatriements - Association C\u00e9lestia",
+              "url": "https://www.association-celestia.com/adopter/les-rapatriements/"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 10837,
+              "start_index": 10747,
+              "title": "Harnais l\u00e9ger pour chien Flagline\u2122 Ruffwear",
+              "url": "https://www.polytrans.fr/harnais-pour-chien-leger-flagline-ruffwear.html"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 11530,
+              "start_index": 11415,
+              "title": "Chien qui grogne quand on enl\u00e8ve son harnais : r/chiens",
+              "url": "https://www.reddit.com/r/chiens/comments/1vlj24k/chien_qui_grogne_quand_on_enl%C3%A8ve_son_harnais/"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 12164,
+              "start_index": 12082,
+              "title": "Bon harnais ?",
+              "url": "https://www.reddit.com/r/chiens/comments/18lbkmi?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 12856,
+              "start_index": 12760,
+              "title": "Porte alliance chien - C\u00e9r\u00e9monie de mariage - Forum Mariages.net",
+              "url": "https://communaute.mariages.net/forum/porte-alliance-chien--t652182"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 13942,
+              "start_index": 13828,
+              "title": "Avis clients sur Harnais TIAKI N\u00e9opr\u00e8ne, gris pour chien | zooplus",
+              "url": "https://www.zooplus.fr/feedback/shop/chiens/laisses_colliers_chien/chien_harnais/harnais_y/1533517"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 14736,
+              "start_index": 14626,
+              "title": "Je dois changer le harnais de mon chien : quel budget pr\u00e9voir ? : r/chiens",
+              "url": "https://www.reddit.com/r/chiens/comments/1tul5i2/je_dois_changer_le_harnais_de_mon_chien_quel/"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 15468,
+              "start_index": 15353,
+              "title": "Harnais anti-traction pour chien de la marque True Love - Direct-Vet",
+              "url": "https://www.direct-vet.fr/colliers-laisses-et-harnais-chien/harnais-true-love-anti-traction.html"
+            }
+          ],
+          "logprobs": [],
+          "text": "# 15. Premier banc d\u2019essai : Poppy \u2014 le harnais pour chien\n\n**Je recommande de tester trois situations d\u2019achat : le chien pour lequel le S serre mais le M flotte ; le deuxi\u00e8me harnais achet\u00e9 parce que le premier est encore mouill\u00e9 ; et la personne qui renonce \u00e0 un mod\u00e8le parce qu\u2019elle n\u2019arrive pas \u00e0 ouvrir la boucle.** Ces situations correspondent \u00e0 trois d\u00e9cisions diff\u00e9rentes : **choisir sans se tromper, acheter un deuxi\u00e8me exemplaire, remplacer un produit pourtant encore en bon \u00e9tat**. Toutes trois apparaissent dans des t\u00e9moignages r\u00e9els. Seule la deuxi\u00e8me peut \u00eatre explor\u00e9e sans pr\u00e9sumer d\u2019une caract\u00e9ristique technique de Poppy. ([zooplus.fr](https://www.zooplus.fr/feedback/shop/chiens/laisses_colliers_chien/chien_harnais/harnais_y/1533517))\n\n## 1. Ce que l\u2019on sait de Poppy \u2014 et du march\u00e9\n\n**Fait \u00e9tabli par le brief :** Poppy est une marque de test proposant des harnais, des laisses et des colliers pour chiens. Le dossier porte uniquement sur le harnais. Sa coupe, ses tailles, sa fermeture, ses mat\u00e9riaux, ses usages pr\u00e9vus et son prix ne sont pas connus. Aucun avis cit\u00e9 ci-dessous ne concerne Poppy.\n\n**P\u00e9rim\u00e8tre de recherche :** offre accessible en France, avis publi\u00e9s sur des distributeurs fran\u00e7ais, discussions francophones et consignes d\u2019associations. Certains avis de Zooplus France sont traduits et identifi\u00e9s comme tels. Le barom\u00e8tre FACCO\u2013Odoxa 2025\u20132026 estime la population canine fran\u00e7aise \u00e0 **9,6 millions de chiens** : c\u2019est un ordre de grandeur du public potentiel, pas un chiffre de ventes de harnais. Les t\u00e9moignages ci-dessous permettent d\u2019identifier des motifs d\u2019achat, pas d\u2019en mesurer la fr\u00e9quence. ([facco.fr](https://www.facco.fr/combien-danimaux-familiers-partagent-le-quotidien-des-francais/?utm_source=openai))\n\n### Quels produits l\u2019acheteur compare-t-il r\u00e9ellement ?\n\n| Offre concurrente observ\u00e9e | Ce que le client peut concr\u00e8tement choisir |\n|---|---|\n| **Promenade simple \u2014 Martin Sellier** | Un harnais en nylon uni, r\u00e9glable, \u00e0 boucle rapide. Le mod\u00e8le noir 50\u201370 cm est affich\u00e9 \u00e0 **22,99 \u20ac** chez Botanic. C\u2019est un point de comparaison pour l\u2019acheteur qui veut simplement remplacer son \u00e9quipement quotidien. ([botanic.com](https://www.botanic.com/produit/558478/harnais-reglable-noir-50/70cm-martin-sellier.html?utm_source=openai)) |\n| **Enfilage et sorties quotidiennes \u2014 Curli et Decathlon** | Curli propose un gilet \u00e0 enfiler par les pattes, avec une version Air-Mesh marron affich\u00e9e de **24,99 \u00e0 29,99 \u20ac** selon la taille. Decathlon propose sur son mod\u00e8le 500, **d\u00e8s 27,99 \u20ac**, un enfilage par la t\u00eate ou par la patte. Le geste \u00e0 faire dans l\u2019entr\u00e9e est d\u00e9j\u00e0 un terrain de concurrence. ([shop.mycurli.com](https://shop.mycurli.com/Product/?lang=fr&productCode=0101-0202-4-800-07&utm_source=openai)) |\n| **Apprentissage de la marche \u2014 Animalin Classic** | Deux anneaux, au poitrail et sur le dos, et une poign\u00e9e. Prix affich\u00e9 : **38 \u00e0 74 \u20ac** selon la taille. La marque distingue les usages des deux anneaux ; elle ne vend pas seulement une forme de harnais. ([animalinboutique.fr](https://www.animalinboutique.fr/nos-modeles/3452-27435-harnais-animalin-classic-noir-de-xxs-a-xxl.html?utm_source=openai)) |\n| **Style \u2014 French Bandit** | Des harnais en H d\u00e9clin\u00e9s notamment en l\u00e9opard, tartan ou motif marin ; plusieurs mod\u00e8les sont affich\u00e9s **\u00e0 partir de 63 \u20ac**. Un positionnement \u00ab joli harnais \u00bb placerait donc Poppy face \u00e0 une offre d\u00e9j\u00e0 identifiable, sans raison de pr\u00e9f\u00e9rence \u00e9tablie. ([french-bandit.com](https://www.french-bandit.com/collections/accessoires-chiens/harnais?utm_source=openai)) |\n| **Franchissement ou traction sportive \u2014 deux achats distincts** | Le **Ruffwear Flagline** associe poign\u00e9e et panneau de r\u00e9partition de charge pour aider le chien \u00e0 franchir un obstacle. Le **Non-stop Dogwear Freemotion 5.0** est con\u00e7u pour que le chien **tracte**, notamment en canicross. \u00ab Sportif \u00bb est trop vague : aider un chien \u00e0 passer un rocher et le faire courir en traction ne d\u00e9signent pas le m\u00eame produit. ([ruffwear.eu](https://ruffwear.eu/fr/products/dog-harness-flagline?utm_source=openai)) |\n\n**Distinction utile pour le dossier produit :** H, Y ou T d\u00e9crivent une g\u00e9om\u00e9trie ; \u00ab par les pattes \u00bb d\u00e9crit l\u2019enfilage ; \u00ab attache avant \u00bb indique o\u00f9 se fixe la laisse. Ces informations ne sont pas interchangeables. De m\u00eame, un harnais \u00ab trois points \u00bb demand\u00e9 par une association pour limiter le risque de fuite ne signifie pas simplement \u00ab trois anneaux pour la laisse \u00bb. Enfin, un harnais de promenade n\u2019est pas, de ce seul fait, un dispositif de retenue en cas de collision. ([french-bandit.com](https://www.french-bandit.com/collections/accessoires-chiens/harnais?utm_source=openai))\n\n## 2. Les inconnues qui bloquent le choix des angles\n\n| \u00c0 obtenir de Poppy | Ce qu\u2019on ne peut pas annoncer avant v\u00e9rification |\n|---|---|\n| Photos de face, de profil et du dessous ; vid\u00e9o de pose **et de retrait** ; emplacement des ouvertures | \u00ab Sans passer par la t\u00eate \u00bb, \u00ab sans lever les pattes \u00bb, \u00ab facile \u00e0 mettre \u00bb. Il faut pouvoir montrer le geste exact. |\n| Mesures r\u00e9elles de chaque taille ; zones r\u00e9glables ou fixes ; essais sur plusieurs proportions cou\u2013poitrail | \u00ab Adapt\u00e9 aux chiens entre deux tailles \u00bb, \u00ab convient aux poitrails larges \u00bb, \u00ab accompagne la croissance \u00bb, \u00ab se porte sur un manteau \u00bb. |\n| Type de boucle ; effort pour l\u2019ouvrir et la fermer ; essais par plusieurs personnes ; fiabilit\u00e9 de la fermeture | \u00ab Manipulable d\u2019une main \u00bb, \u00ab facile avec des doigts raides \u00bb. Une boucle qui s\u2019ouvre facilement doit aussi rester ferm\u00e9e \u00e0 l\u2019usage. |\n| Mati\u00e8res, doublures, coutures, consignes de lavage et mesures de s\u00e9chage | \u00ab S\u00e8che vite \u00bb, \u00ab passe en machine \u00bb, \u00ab ne frotte pas \u00bb. **Le sc\u00e9nario du harnais de rechange ne n\u00e9cessite aucune de ces promesses.** |\n| Position et fonction des attaches ; construction des sangles et de la poign\u00e9e \u00e9ventuelle ; usages et essais document\u00e9s | Anti-traction, pr\u00e9vention de la fuite, aide au soul\u00e8vement, canicross ou protection automobile. Ne pas les sugg\u00e9rer non plus par les images. |\n| Prix, disponibilit\u00e9 par taille, d\u00e9lais et conditions d\u2019\u00e9change | Rentabilit\u00e9 d\u2019une offre de deuxi\u00e8me harnais, promesse d\u2019\u00e9change ou de livraison avant une adoption ou un \u00e9v\u00e9nement. |\n\n## 3. Dix situations d\u2019achat issues de la recherche\n\nLes intitul\u00e9s sont des **angles propos\u00e9s pour Poppy**, pas des citations de clients. Chaque ligne distingue le fait observ\u00e9 de son exploitation possible.\n\n| Angle et client\u00e8le | Ce que r\u00e9v\u00e8le la source | Opportunit\u00e9 ou condition pour Poppy |\n|---|---|---|\n| **1. Le S serre, le M flotte.** Acheteurs en ligne apr\u00e8s un premier essai rat\u00e9. | Dans un avis allemand traduit sur Zooplus, le S ferme mais serre la chienne ; le M convient au ventre mais flotte devant, m\u00eame au minimum. La cliente aime pourtant le mod\u00e8le. Le probl\u00e8me n\u2019est pas son go\u00fbt : **aucune des deux tailles ne r\u00e9sout les deux contraintes**. ([zooplus.fr](https://www.zooplus.fr/feedback/shop/chiens/laisses_colliers_chien/chien_harnais/harnais_y/1533517)) | Cr\u00e9er une aide au choix qui sache aussi r\u00e9pondre \u00ab cette coupe ne conviendra probablement pas \u00bb. **Condition :** mesures et essayages Poppy r\u00e9els. |\n| **2. La balade du soir n\u2019attend pas que le harnais du matin s\u00e8che.** Foyers dont le chien se baigne ou sort plusieurs fois par jour. | Sur r/chiens, une personne qui poss\u00e8de deux harnais et dont le chien se baigne en ruisseau et en mer conseille explicitement d\u2019en avoir deux pour en garder un sec apr\u00e8s pluie, baignade ou lavage. ([reddit.com](https://www.reddit.com/r/chiens/comments/1tul5i2/je_dois_changer_le_harnais_de_mon_chien_quel/)) | Positionner Poppy comme **harnais de relais**, sans demander au client de jeter celui qu\u2019il aime. Angle de situation testable d\u00e8s maintenant ; aucune all\u00e9gation de s\u00e9chage rapide. |\n| **3. Le chien peut le porter, mais son humain peut-il l\u2019ouvrir ?** Acheteurs qui manquent de force dans les doigts ou partagent les promenades. | Sur Direct\u2011Vet, une cliente rapporte qu\u2019une amie doit prendre une pince pour ouvrir le harnais True Love. Sur un autre mod\u00e8le, un avis Zooplus indique que m\u00eame la fille de l\u2019acheteur n\u2019a pas r\u00e9ussi \u00e0 ouvrir la fermeture. Deux produits, m\u00eame obstacle au retour de promenade. ([direct-vet.fr](https://www.direct-vet.fr/colliers-laisses-et-harnais-chien/harnais-true-love-anti-traction.html)) | Filmer la fermeture **et surtout l\u2019ouverture** en gros plan. Angle commercial uniquement si la manipulation est r\u00e9ellement valid\u00e9e aupr\u00e8s du public concern\u00e9. |\n| **4. Il veut sortir, mais pas passer la t\u00eate dedans.** Propri\u00e9taires qui remplacent un harnais encore utilisable. | Une cliente de Direct\u2011Vet appr\u00e9cie l\u2019ouverture au cou du nouveau mod\u00e8le pr\u00e9cis\u00e9ment parce que son terrier n\u2019aimait pas enfiler l\u2019ancien par la t\u00eate. Dans le m\u00eame avis, elle reste r\u00e9serv\u00e9e sur l\u2019attache avant : la fonction qui l\u2019a convaincue n\u2019est pas celle mise en avant dans le nom \u00ab anti-traction \u00bb. ([direct-vet.fr](https://www.direct-vet.fr/colliers-laisses-et-harnais-chien/harnais-true-love-anti-traction.html)) | Si la construction Poppy le permet, montrer une pose sans passage par la t\u00eate. Ne pas promettre que le chien n\u2019aura plus peur. |\n| **5. Le m\u00eame chien a deux tailles selon la m\u00e9t\u00e9o.** Propri\u00e9taires de petits chiens \u00e9quip\u00e9s l\u2019hiver. | Une cliente allemande explique que son bichon havanais porte le Feel Free en **M sans v\u00eatement et en L sur sa combinaison de neige**. Autre avis, autre mod\u00e8le : une propri\u00e9taire ne parvient m\u00eame pas \u00e0 glisser un tee-shirt sous le harnais \u00e0 son r\u00e9glage maximal. ([zooplus.fr](https://www.zooplus.fr/feedback/shop/chiens/laisses_colliers_chien/chien_harnais/chien_harnais_souple/280141)) | Ajouter au guide la question \u00ab sur le chien seul ou sur son v\u00eatement habituel ? \u00bb. Ne conseiller ni superposition ni taille sup\u00e9rieure sans essai du mod\u00e8le Poppy. |\n| **6. Samedi, je vais chercher mon chien : quel harnais l\u2019association acceptera-t-elle ?** Adoptants avant un rapatriement. | C\u00e9lestia exige un harnais trois points pour ses rapatriements. Les Patounes C\u00e9lestes demandent aussi un trois-points dans leurs consignes d\u2019adoption de l\u00e9vriers. Ici, l\u2019achat a une **date butoir** et le choix d\u00e9pend d\u2019un tiers. ([association-celestia.com](https://www.association-celestia.com/adopter/les-rapatriements/)) | Opportunit\u00e9 de prescription, **pas un angle \u00e0 lancer aujourd\u2019hui**. V\u00e9rifier la construction et les exigences de l\u2019association concern\u00e9e. Ne jamais promettre \u00ab impossible de s\u2019\u00e9chapper \u00bb. |\n| **7. Il marche encore volontiers ; c\u2019est la marche du coffre qui pose probl\u00e8me.** Propri\u00e9taires de chiens vieillissants. | Sur Polytrans, un acheteur du Flagline cite sp\u00e9cifiquement les marches et le coffre. Un autre l\u2019a achet\u00e9 pour aider sa chienne dans des passages de montagne. La m\u00eame fonction r\u00e9pond \u00e0 deux vies tr\u00e8s diff\u00e9rentes. ([polytrans.fr](https://www.polytrans.fr/harnais-pour-chien-leger-flagline-ruffwear.html)) | Ne pas cibler indistinctement les \u00ab aventuriers \u00bb. Le franchissement quotidien est un angle distinct, **r\u00e9serv\u00e9 \u00e0 un harnais con\u00e7u et test\u00e9 pour l\u2019assistance**. Monter dans le coffre ne signifie pas \u00eatre prot\u00e9g\u00e9 pendant le trajet. |\n| **8. Ce week-end, ce sont les beaux-parents qui le sortent.** Foyers qui d\u00e9l\u00e8guent la garde. | Sur r/chiens, une personne raconte que ses beaux-parents ont \u00e9t\u00e9 surpris par la r\u00e9action du chien au retrait du harnais, faute d\u2019avoir \u00e9t\u00e9 pr\u00e9venus. Le t\u00e9moignage \u00e9tablit un probl\u00e8me de **transmission de la routine**, pas un achat d\u00e9j\u00e0 r\u00e9alis\u00e9. ([reddit.com](https://www.reddit.com/r/chiens/comments/1vlj24k/chien_qui_grogne_quand_on_enl%C3%A8ve_son_harnais/)) | Tester une courte fiche partageable : pose, retrait, particularit\u00e9s du chien. C\u2019est d\u2019abord une opportunit\u00e9 de **service** ; l\u2019intention d\u2019acheter un harnais pour ce motif reste \u00e0 v\u00e9rifier. |\n| **9. Le chiot a grandi avant que le harnais soit us\u00e9.** Primo-\u00e9quip\u00e9s et foyers attentifs au budget. | Un propri\u00e9taire raconte avoir donn\u00e9 \u00e0 sa m\u00e8re le harnais devenu trop petit de son premier chien ; elle s\u2019en sert pour les siens. \u00c0 l\u2019inverse, une personne ayant achet\u00e9 un harnais pour un chiot de trois mois le trouve d\u00e9j\u00e0 juste et difficile \u00e0 enfiler. ([reddit.com](https://www.reddit.com/r/chiens/comments/18lbkmi?utm_source=openai)) | Tester un rappel de prise de mesures ou un projet de reprise. Ne pas annoncer que Poppy \u00ab grandit avec lui \u00bb sans conna\u00eetre la plage de r\u00e9glage, ni promettre une reprise inexistante. |\n| **10. Le chien participe au mariage, mais personne ne veut improviser le jour J.** Couples qui pr\u00e9parent leur c\u00e9r\u00e9monie. | Sur Mariages.net, une future mari\u00e9e explique avoir achet\u00e9 un porte-alliances \u00e0 fixer au harnais de son berger australien. Croci commercialise m\u00eame un harnais porte-alliances d\u00e9di\u00e9. **Le concurrent peut donc \u00eatre un simple accessoire fix\u00e9 sur le harnais que le couple poss\u00e8de d\u00e9j\u00e0.** ([communaute.mariages.net](https://communaute.mariages.net/forum/porte-alliance-chien--t652182)) | Niche \u00e9v\u00e9nementielle \u00e0 tester si l\u2019apparence r\u00e9elle de Poppy s\u2019y pr\u00eate. Ne pas pr\u00e9senter Poppy comme porte-alliances sans dispositif appropri\u00e9. |\n\n## 4. Les trois angles \u00e0 retenir, et comment les d\u00e9partager\n\n**1 \u2014 Priorit\u00e9 pour la fiche produit : \u00ab Le S serre, le M flotte. \u00bb**  \nC\u2019est le meilleur point de d\u00e9part pour aider \u00e0 la d\u00e9cision : il intervient quand la personne veut d\u00e9j\u00e0 acheter, mais h\u00e9site \u00e0 recommencer apr\u00e8s un mauvais essai. Et il existe une vraie raison de ne pas copier un conseil g\u00e9n\u00e9rique : **i\u2011Dog recommande la taille inf\u00e9rieure \u00e0 la limite de deux tailles pour son UPKA, tandis que Ruffwear indique la sup\u00e9rieure pour son Flagline**. La bonne r\u00e9ponse appartient au mod\u00e8le, pas \u00e0 la cat\u00e9gorie. **Test propos\u00e9 :** comparer une fiche classique \u00e0 une fiche montrant o\u00f9 mesurer, deux chiens aux proportions diff\u00e9rentes et un cas o\u00f9 d\u00e9conseiller l\u2019achat. Juger le test sur les commandes **conserv\u00e9es apr\u00e8s essayage**, pas seulement sur la conversion. ([zooplus.fr](https://www.zooplus.fr/feedback/shop/chiens/laisses_colliers_chien/chien_harnais/harnais_y/1533517))\n\n**2 \u2014 Priorit\u00e9 pour une premi\u00e8re campagne : \u00ab L\u2019un s\u00e8che. L\u2019autre sort. \u00bb**  \nC\u2019est l\u2019id\u00e9e la plus exploitable avant de conna\u00eetre les d\u00e9tails du harnais. Elle r\u00e9pond \u00e0 l\u2019objection \u00ab j\u2019en ai d\u00e9j\u00e0 un \u00bb sans pr\u00e9tendre que Poppy est meilleur : **le premier harnais peut \u00eatre excellent et n\u00e9anmoins indisponible \u00e0 19 heures**. Le signal consommateur est explicite mais isol\u00e9 ; il m\u00e9rite un test, pas un lancement massif. **Test propos\u00e9 :** au m\u00eame prix et sans remise, comparer une sc\u00e8ne de promenade classique \u00e0 celle du retour de baignade puis du d\u00e9part suivant. Mesurer les achats aupr\u00e8s de propri\u00e9taires d\u00e9j\u00e0 \u00e9quip\u00e9s et demander si Poppy sera un remplacement ou un deuxi\u00e8me harnais. ([reddit.com](https://www.reddit.com/r/chiens/comments/1tul5i2/je_dois_changer_le_harnais_de_mon_chien_quel/))\n\n**3 \u2014 Priorit\u00e9 pour l\u2019essai physique : \u00ab Montrez-moi comment il s\u2019ouvre. \u00bb**  \nC\u2019est l\u2019angle qui d\u00e9place le plus utilement le regard du chien vers la personne qui le sort. Les t\u00e9moignages portent sur un geste pr\u00e9cis et se recoupent sur deux mod\u00e8les. **Test propos\u00e9 :** faire ouvrir et refermer un \u00e9chantillon, sans aide, par plusieurs personnes ayant des forces de pr\u00e9hension diff\u00e9rentes ; observer les \u00e9checs et v\u00e9rifier s\u00e9par\u00e9ment la tenue de la fermeture. Si les r\u00e9sultats sont bons, montrer le geste r\u00e9el en vid\u00e9o. S\u2019ils sont mauvais, **abandonner l\u2019angle**, plut\u00f4t que de rebaptiser la boucle \u00ab ergonomique \u00bb. ([direct-vet.fr](https://www.direct-vet.fr/colliers-laisses-et-harnais-chien/harnais-true-love-anti-traction.html))\n\n**D\u00e9cision pour Poppy :** tester d\u00e8s maintenant le **motif du deuxi\u00e8me harnais** ; demander en premier au fournisseur **la grille de mesures et un \u00e9chantillon manipulable**. Ces deux \u00e9l\u00e9ments permettront de trancher les deux autres priorit\u00e9s. En attendant, laisser de c\u00f4t\u00e9 l\u2019anti-fugue, l\u2019anti-traction et l\u2019aide au soul\u00e8vement : les besoins sont r\u00e9els, mais rien dans le brief ne montre que Poppy y r\u00e9pond."
+        }
+      ],
+      "phase": "final_answer",
+      "role": "assistant"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0.0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "high",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "store": false,
+  "temperature": 1.0,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": "required",
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 7
+    }
+  },
+  "tools": [
+    {
+      "type": "web_search",
+      "return_token_budget": "default",
+      "search_content_types": [
+        "text"
+      ],
+      "search_context_size": "high",
+      "user_location": {
+        "type": "approximate",
+        "city": null,
+        "country": "US",
+        "region": null,
+        "timezone": null
+      }
+    }
+  ],
+  "top_logprobs": 0,
+  "top_p": 1.0,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 77276,
+    "input_tokens_details": {
+      "cache_write_tokens": 4602,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 4602
+      },
+      "cached_tokens": 0
+    },
+    "output_tokens": 5287,
+    "output_tokens_details": {
+      "reasoning_tokens": 1561
+    },
+    "total_tokens": 82563
+  },
+  "user": null,
+  "metadata": {}
+}
