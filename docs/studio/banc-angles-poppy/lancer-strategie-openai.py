@@ -7,7 +7,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 PRIX = {"input": 2.0, "cached": 0.2, "output": 10.0}
 USD_EUR = 0.86
 corps = {"model": "gpt-6.2-sol", "input": open(os.path.join(ICI, "S-consigne-strategie.txt"), encoding="utf-8").read(),
-         "reasoning": {"effort": "high"}, "max_output_tokens": 16000, "store": False}
+         "reasoning": {"effort": "max"}, "max_output_tokens": 32000, "store": False}
 d = os.path.join(ICI, "S-openai"); os.makedirs(d, exist_ok=True)
 json.dump(corps, open(os.path.join(d, "requete.json"), "w"), ensure_ascii=False, indent=2)
 if "--voir" in sys.argv: print("requête écrite, rien envoyé"); sys.exit()
