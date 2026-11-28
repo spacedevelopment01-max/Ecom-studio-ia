@@ -4,6 +4,8 @@ cd "$(dirname "$0")"
 if [ ! -f systeme/env.sh ]; then echo "Clap n'est pas encore installé : double-clique d'abord sur « Installer Clap »."; read -r -p "Entrée pour fermer. " _; exit 1; fi
 source systeme/env.sh
 export PYTHONUTF8=1 PYTHONIOENCODING=utf-8
+# Claude travaille avec le forfait Claude de l'utilisateur, jamais avec une clé d'API facturée à l'usage
+unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_USE_BEDROCK CLAUDE_CODE_USE_VERTEX
 connecte() { claude auth status --json 2>/dev/null | grep -q '"loggedIn": *true'; }
 clear 2>/dev/null || true
 if ! connecte; then

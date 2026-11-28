@@ -15,6 +15,8 @@ dessine, monte et prépare la publication.
 
 Sois au clair avant de te lancer : Clap ne contient pas ces abonnements.
 - **Ton abonnement Claude** (Claude Code fait tout le travail). Prix sur https://claude.com/pricing.
+  Clap utilise ton forfait (Pro ou Max), jamais l'API facturée à l'usage. Ton forfait a des limites d'utilisation : si
+  tu fabriques beaucoup de vidéos par jour, Claude peut devoir attendre que ta limite se recharge.
 - **Ton abonnement ElevenLabs** (les voix). Prix sur https://elevenlabs.io/pricing. Clap compte environ 0,30 € pour
   1000 caractères, soit environ 0,40 € pour une vidéo de 45 secondes : c'est une estimation, ton forfait réel décide.
 - Tout le reste (dessins, musiques, montage, sous-titres) est gratuit et tourne sur ton ordinateur.

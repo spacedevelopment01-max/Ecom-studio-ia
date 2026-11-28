@@ -6,6 +6,11 @@ if not exist "systeme\env.cmd" goto pas_installe
 call "systeme\env.cmd"
 set "PYTHONUTF8=1"
 set "PYTHONIOENCODING=utf-8"
+rem Claude travaille avec le forfait Claude de l'utilisateur, jamais avec une clé d'API facturée à l'usage
+set "ANTHROPIC_API_KEY="
+set "ANTHROPIC_AUTH_TOKEN="
+set "CLAUDE_CODE_USE_BEDROCK="
+set "CLAUDE_CODE_USE_VERTEX="
 cls
 call :connecte
 if not errorlevel 1 goto ouvrir

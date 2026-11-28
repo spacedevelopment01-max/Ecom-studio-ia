@@ -117,7 +117,10 @@ if (json(TEL, {}).actif) demarrerTel();
 // ——— le chef d'orchestre : Claude travaille en coulisses, une demande à la fois (lancé par « Lancer Clap ») ———
 const chef = {actif: CHEF, connecte: null, travail: null, derniere: '', depuis: null};
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-const lancer = (cmd, args) => spawn(cmd, args, {cwd: RACINE, shell: WIN, windowsHide: true, env: {...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8'}});
+// Claude travaille toujours avec le forfait Claude de l'utilisateur, jamais avec une clé d'API facturée à l'usage :
+// on retire ces variables si l'ordinateur en a.
+const ENV_CLAUDE = (() => { const e = {...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8'}; delete e.ANTHROPIC_API_KEY; delete e.ANTHROPIC_AUTH_TOKEN; delete e.CLAUDE_CODE_USE_BEDROCK; delete e.CLAUDE_CODE_USE_VERTEX; return e; })();
+const lancer = (cmd, args) => spawn(cmd, args, {cwd: RACINE, shell: WIN, windowsHide: true, env: ENV_CLAUDE});
 function connecte() {
 	return new Promise((ok) => { let o = ''; const p = lancer('claude', ['auth', 'status', '--json']);
 		p.stdout.on('data', (b) => (o += b)); p.on('error', () => ok(false)); p.on('close', () => { try { ok(!!JSON.parse(o).loggedIn); } catch { ok(false); } }); });
