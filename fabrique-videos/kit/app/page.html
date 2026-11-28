@@ -30,6 +30,7 @@ h1{font-size:22px;margin:4px 0 6px}h2{font-size:17px;margin:0 0 10px}.sous{color
 .choix{background:var(--carte);border:1px solid var(--trait);border-radius:14px;padding:14px;text-align:left;color:var(--texte);transition:.15s}
 .choix:hover{border-color:var(--accent);transform:translateY(-2px)}.choix.garde{border-color:var(--or);box-shadow:0 0 0 2px rgba(255,210,63,.25)}
 .choix b{display:block;margin-bottom:4px}.choix small{color:var(--doux)}
+.heure{display:inline-block;font-size:13px;background:#0e1430;border:1px solid var(--trait);border-radius:99px;padding:3px 10px;min-width:64px;text-align:center}
 .badge{display:inline-block;font-size:11px;background:rgba(95,211,141,.15);color:var(--vert);border:1px solid rgba(95,211,141,.4);padding:1px 8px;border-radius:99px;margin-left:6px}
 .btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:9px 16px;font-weight:600}.btn:hover{background:#6676ff}
 .btn.second{background:var(--carte2);border:1px solid var(--trait);color:var(--texte)}.btn.petit{padding:5px 10px;font-size:13px}
@@ -96,6 +97,13 @@ const enAttente = () => (E?.demandes || []).filter((d) => d.statut === 'en_atten
 async function annuler(id) { await fetch('/api/annuler', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id})}); charger(); }
 function copier(btn, t) { navigator.clipboard.writeText(t); btn.textContent = '✓ Copié'; setTimeout(() => (btn.textContent = 'Copier'), 1500); }
 
+let parJour = null;
+const euros = (x) => x.toFixed(2).replace('.', ',') + ' €';
+function coutVoix() { const V = (E.depenses || []).filter((d) => d.quoi === 'voix' && d.euros_estimes); return V.length ? V.reduce((a, d) => a + d.euros_estimes, 0) / V.length : 1.3 * (E.prix_1000 || 0.3); }
+function dateDu(jour) { const d = new Date(E.plan_debut + 'T12:00:00'); d.setDate(d.getDate() + Number(jour) - 1); return d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}); }
+function quandPublier(p) { return p ? [p.jour && E.plan_debut ? dateDu(p.jour) : p.date || '', p.heure ? 'à ' + p.heure : ''].filter(Boolean).join(' ') : ''; }
+function faireDuPlan(i) { const x = E.plan[i]; return demander('nouvelle_video', {sujet: x.titre, format: x.format, plan: i, jour: x.jour, heure: x.heure}); }
+async function faireJour(j) { for (const [x, i] of E.plan.map((x, i) => [x, i])) if ((Number(x.jour) || 1) === j && !x.faite) await faireDuPlan(i); }
 function etapes(liste, active) {
 	return '<div class="etapes">' + liste.map((n, i) => `<div class="etape ${i + 1 < active ? 'faite' : i + 1 === active ? 'active' : ''}"><div class="rond">${i + 1 < active ? '✓' : i + 1}</div>${h(n)}</div>`).join('') + '</div>';
 }
@@ -153,23 +161,36 @@ const P = {
 		if (v.etape === 4) s += `<div class="carte"><h2>La vidéo</h2>${v.video?.fichier ? `<div class="deux"><video controls src="${fichier(v.video.fichier)}"></video><div>${v.video.planche ? `<img src="${fichier(v.video.planche)}" style="width:100%;border-radius:10px">` : ''}${v.video.couverture ? `<p class="fil" style="margin:10px 0 4px">Couverture</p><img src="${fichier(v.video.couverture)}" style="width:120px;border-radius:10px">` : ''}<p class="fil">${h(v.video.note || '')}</p></div></div>` : '<div class="vide">Claude dessine et monte la vidéo… (quelques minutes)</div>'}
 			<div class="ligne"><button class="btn" onclick="demander('garder_video',{video:'${v.id}'})">Je garde la vidéo → la publication</button>${attente(['garder_video', 'changer', 'garder_voix_video'])}</div>${changer(4)}</div>`;
 		if (v.etape >= 5) { const p = v.publication || {};
-			s += `<div class="carte"><h2>La publication</h2><div class="deux">${v.video?.fichier ? `<div><video controls src="${fichier(v.video.fichier)}"></video><div class="ligne"><a class="btn second petit" download href="${fichier(v.video.fichier)}">Télécharger la vidéo</a>${v.video.couverture ? `<a class="btn second petit" download href="${fichier(v.video.couverture)}">Télécharger la couverture</a>` : ''}</div></div>` : '<div></div>'}<div>
+			s += `<div class="carte"><h2>La publication</h2>${v.publier ? `<p class="reponse" style="margin:0 0 12px">📅 À publier ${h(quandPublier(v.publier))}, sur TikTok, YouTube Shorts et Instagram.</p>` : ''}<div class="deux">${v.video?.fichier ? `<div><video controls src="${fichier(v.video.fichier)}"></video><div class="ligne"><a class="btn second petit" download href="${fichier(v.video.fichier)}">Télécharger la vidéo</a>${v.video.couverture ? `<a class="btn second petit" download href="${fichier(v.video.couverture)}">Télécharger la couverture</a>` : ''}</div></div>` : '<div></div>'}<div>
 			${[['titre', 'Titre'], ['description', 'Description'], ['tiktok', 'Texte TikTok et Instagram'], ['commentaire', 'Commentaire épinglé']].map(([k, n]) => p[k] ? `<div class="pub"><label>${n}<button class="btn second petit" onclick="copier(this, ${h(JSON.stringify(p[k]))})">Copier</button></label><div class="val">${h(p[k])}</div></div>` : '').join('') || '<div class="vide">Claude prépare les textes de publication…</div>'}
 			</div></div>${attente('garder_video')}${changer(5)}</div>
 			<div class="carte"><h2>Résultats</h2><p class="sous">Après 48 heures, note tes chiffres : Claude s'en sert pour améliorer les prochaines vidéos.</p>
-			<div class="grille"><div><small class="fil">Vues</small><input id="r_vues" value="${h(v.resultats?.vues || '')}" inputmode="numeric"></div><div><small class="fil">% regardé jusqu'au bout</small><input id="r_fin" value="${h(v.resultats?.fin || '')}" inputmode="numeric"></div><div><small class="fil">Seconde où les gens partent le plus</small><input id="r_depart" value="${h(v.resultats?.depart || '')}" inputmode="numeric"></div></div>
-			<div class="ligne"><button class="btn second" onclick="demander('resultats',{video:'${v.id}',vues:$('#r_vues').value,fin:$('#r_fin').value,depart:$('#r_depart').value})">Enregistrer mes résultats</button>${attente('resultats')}</div>${v.analyse ? `<div class="reponse">${h(v.analyse)}</div>` : ''}</div>`; }
+			<div class="grille"><div><small class="fil">Vues</small><input id="r_vues" value="${h(v.resultats?.vues || '')}" inputmode="numeric"></div><div><small class="fil">% regardé jusqu'au bout</small><input id="r_fin" value="${h(v.resultats?.fin || '')}" inputmode="numeric"></div><div><small class="fil">Seconde où les gens partent le plus</small><input id="r_depart" value="${h(v.resultats?.depart || '')}" inputmode="numeric"></div><div><small class="fil">Heure où tu l'as publiée</small><input id="r_heure" value="${h(v.resultats?.heure || v.publier?.heure || '')}"></div></div>
+			<div class="ligne"><button class="btn second" onclick="demander('resultats',{video:'${v.id}',vues:$('#r_vues').value,fin:$('#r_fin').value,depart:$('#r_depart').value,heure:$('#r_heure').value})">Enregistrer mes résultats</button>${attente('resultats')}</div>${v.analyse ? `<div class="reponse">${h(v.analyse)}</div>` : ''}</div>`; }
 		return s;
 	},
 	videos() {
 		const L = (E.ordre_videos || []).map((i) => E.videos[i]).filter(Boolean);
-		return `<h1>Mes vidéos</h1><div class="vignettes">${L.map((v) => `<div class="vignette" onclick="aller('video','${v.id}')"><b>${h(v.titre || v.id)}</b><small>Étape ${v.etape || 1} sur 5 · ${h(v.cree || '')}</small></div>`).join('') || '<div class="vide">Aucune vidéo pour l\'instant.</div>'}</div>`;
+		return `<h1>Mes vidéos</h1><div class="vignettes">${L.map((v) => `<div class="vignette" onclick="aller('video','${v.id}')"><b>${h(v.titre || v.id)}</b><small>Étape ${v.etape || 1} sur 5 · ${h(v.cree || '')}</small>${v.publier ? `<small>📅 ${h(quandPublier(v.publier))}</small>` : ''}</div>`).join('') || '<div class="vide">Aucune vidéo pour l\'instant.</div>'}</div>`;
 	},
 	plan() {
-		const L = E.plan || [];
-		return `<h1>Plan 30 jours</h1><p class="sous">Une vidéo par jour, en alternant les formats pour que ta chaîne reste variée.</p><div class="carte">
-			${L.map((x, i) => `<div class="ligne" style="margin:0;padding:8px 0;border-top:1px solid var(--trait)"><b style="width:60px">J${h(x.jour || i + 1)}</b><span style="flex:1;min-width:180px">${h(x.titre)} <small class="fil">· ${h(x.format || '')}</small></span>${x.faite ? '<span class="badge">faite</span>' : `<button class="btn second petit" onclick="demander('nouvelle_video',{sujet:${h(JSON.stringify(x.titre))}})">Faire cette vidéo</button>`}</div>`).join('') || '<div class="vide">Pas encore de plan.</div>'}
-			<div class="ligne"><button class="btn" onclick="demander('plan_30_jours')">${L.length ? 'Refaire mon plan' : 'Prépare mon plan 30 jours'}</button>${attente('plan_30_jours')}</div></div>`;
+		const L = E.plan || [], H = E.horaires || {}, n = parJour || Number(H.par_jour) || 1;
+		const cout = coutVoix(), mois = 30 * n;
+		const reste = E.credits?.limite ? Math.max(0, E.credits.limite - E.credits.utilises) : null;
+		const jours = [...new Set(L.map((x) => Number(x.jour) || 1))].sort((a, b) => a - b);
+		let s = `<h1>Plan 30 jours</h1><p class="sous">Ton programme de publication : quoi publier, quel jour, à quelle heure. Les formats alternent pour que ta chaîne reste variée.</p>
+		<div class="carte"><h2>Combien de vidéos par jour ?</h2><div class="ligne" style="margin-top:4px">${[1, 2, 3, 4].map((k) => `<button class="btn ${k === n ? '' : 'second'} petit" onclick="parJour=${k};afficher()">${k} par jour</button>`).join('')}</div>
+			<p class="fil" style="margin-top:10px">${mois} vidéos par mois · environ ${euros(mois * cout)} de voix (seule dépense, toujours avec ton accord)${reste !== null ? ` · tes crédits ElevenLabs actuels couvrent environ ${Math.floor(reste / 1300 / n)} jours à ce rythme` : ''}.</p>
+			${n >= 3 ? '<p class="fil">À 3 ou 4 par jour, Claude garde le même soin pour chaque vidéo : compte un peu plus de temps de fabrication, et des sujets variés dans la journée.</p>' : ''}
+			<div class="ligne"><button class="btn" onclick="demander('plan_30_jours',{par_jour:${n}})">${L.length ? 'Refaire mon plan' : 'Prépare mon plan 30 jours'} (${n} par jour)</button>${attente('plan_30_jours')}</div></div>`;
+		s += `<div class="carte"><h2>Mes heures de publication</h2>${H.heures?.length ? `<div class="ligne" style="margin-top:4px">${H.heures.map((x) => `<span class="heure">🕒 ${h(x)}</span>`).join('')}${H.source ? `<span class="badge">${h(H.source)}</span>` : ''}</div>${H.pourquoi ? `<p class="fil" style="margin-top:10px;white-space:pre-wrap">${h(H.pourquoi)}</p>` : ''}` : '<p class="fil">Claude te donne tes heures en même temps que le plan.</p>'}
+			<p class="fil">Après 2 semaines, tes propres statistiques disent quand tes abonnés sont là. Colle-les ici, ou mets des captures d'écran dans le dossier <b>donnees/statistiques</b> de Bobine, et Claude ajuste tes heures.</p>
+			<div class="ligne"><input id="stats" placeholder="Ex. : YouTube dit que mes spectateurs sont surtout là entre 19h et 22h" style="flex:1;min-width:220px"><button class="btn second" onclick="demander('ajuster_horaires',{texte:$('#stats').value.trim()})">Ajuste mes heures</button></div>
+			<div class="ligne"><input id="mesheures" placeholder="Ou choisis-les toi-même : ex. 7h30, 12h30, 19h" style="flex:1;min-width:220px"><button class="btn second" onclick="const v=$('#mesheures').value.trim();if(v)demander('horaires',{heures:v})">Garder mes heures</button>${attente(['ajuster_horaires', 'horaires'])}</div></div>`;
+		s += `<div class="carte">${jours.map((j) => { const du = L.map((x, i) => [x, i]).filter(([x]) => (Number(x.jour) || 1) === j); const afaire = du.filter(([x]) => !x.faite);
+			return `<div style="border-top:1px solid var(--trait);padding:10px 0"><div class="ligne" style="margin:0 0 6px"><b style="flex:1">Jour ${j}${E.plan_debut ? ` · ${h(dateDu(j))}` : ''}</b>${afaire.length > 1 ? `<button class="btn second petit" onclick="faireJour(${j})">Lancer les ${afaire.length} vidéos du jour</button>` : ''}</div>
+			${du.map(([x, i]) => `<div class="ligne" style="margin:4px 0"><span class="heure">🕒 ${h(x.heure || '—')}</span><span style="flex:1;min-width:180px">${h(x.titre)} <small class="fil">· ${h(x.format || '')}</small></span>${x.faite ? `<span class="badge" style="cursor:pointer" onclick="aller('video','${h(x.faite)}')">faite</span>` : `<button class="btn second petit" onclick="faireDuPlan(${i})">Faire cette vidéo</button>`}</div>`).join('')}</div>`; }).join('') || '<div class="vide">Pas encore de plan.</div>'}${attente('nouvelle_video')}</div>`;
+		return s;
 	},
 	gouts() {
 		const G = E.gouts || [];
@@ -194,7 +215,7 @@ function afficher() {
 	$('#statut').textContent = att.length ? `⏳ Claude a ${att.length} demande${att.length > 1 ? 's' : ''} en cours` : '● Prêt';
 	$('#fil').textContent = 'Bobine · ' + ({accueil: 'Accueil', chaine: 'Ma chaîne', idees: 'Idées', video: 'Vidéo en cours', videos: 'Mes vidéos', plan: 'Plan 30 jours', gouts: 'Mes goûts', depenses: 'Dépenses', aide: 'Aide'}[page] || '');
 	const c = E.chaine || {}, cr = E.credits;
-	$('#compte').innerHTML = `<b>${h(c.noms?.[c.nom_choisi]?.nom || c.nom || 'Ta chaîne')}</b><br>${(E.ordre_videos || []).length} vidéo(s)` + (cr && cr.limite ? `<div style="margin-top:8px">Crédits voix : ${Math.max(0, cr.limite - cr.utilises).toLocaleString('fr-FR')} car.<div class="jauge"><i style="width:${Math.max(0, Math.min(100, 100 - (100 * cr.utilises) / cr.limite))}%"></i></div><small>≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300)} vidéos de 45 s</small></div>` : '') + (E.version ? `<div style="margin-top:8px;font-size:11px">Bobine ${h(E.version)}</div>` : '');
+	$('#compte').innerHTML = `<b>${h(c.noms?.[c.nom_choisi]?.nom || c.nom || 'Ta chaîne')}</b><br>${(E.ordre_videos || []).length} vidéo(s)` + (cr && cr.limite ? `<div style="margin-top:8px">Crédits voix : ${Math.max(0, cr.limite - cr.utilises).toLocaleString('fr-FR')} car.<div class="jauge"><i style="width:${Math.max(0, Math.min(100, 100 - (100 * cr.utilises) / cr.limite))}%"></i></div><small>≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300)} vidéos de 45 s${Number(E.horaires?.par_jour) > 1 ? ` · ≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300 / Number(E.horaires.par_jour))} jours à ${E.horaires.par_jour} par jour` : ''}</small></div>` : '') + (E.version ? `<div style="margin-top:8px;font-size:11px">Bobine ${h(E.version)}</div>` : '');
 	const dern = (E.demandes || []).filter((d) => d.reponse).slice(-1)[0];
 	$('#dernier').innerHTML = dern ? `<span class="${dern.statut === 'erreur' ? 'erreur' : 'reponse'}">Claude : ${h(dern.reponse)}</span>` : '';
 	const actif = document.activeElement; const garder = actif && (actif.tagName === 'TEXTAREA' || actif.tagName === 'INPUT') && actif.id !== 'msg' ? {id: actif.id, v: actif.value} : null;

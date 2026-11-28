@@ -9,3 +9,5 @@ moteur/public/courante/
 moteur/public/sons/*.wav
 dist/
 donnees/videos/*/couverture.jpg
+donnees/statistiques/*
+!donnees/statistiques/.garder

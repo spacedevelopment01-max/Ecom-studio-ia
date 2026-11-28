@@ -20,6 +20,7 @@ http.createServer((req, res) => {
 		const e = lire();
 		try { e.depenses = JSON.parse(fs.readFileSync(path.join(RACINE, 'donnees', 'depenses.json'), 'utf8')); } catch { e.depenses = []; }
 		try { e.gouts = fs.readFileSync(path.join(RACINE, 'donnees', 'gouts.md'), 'utf8').split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2)); } catch { e.gouts = []; }
+		try { e.prix_1000 = JSON.parse(fs.readFileSync(path.join(RACINE, 'donnees', 'reglages.json'), 'utf8')).prix_pour_1000_caracteres; } catch {}
 		try { e.version = fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch {}
 		return envoyer(res, 200, JSON.stringify(e));
 	}
@@ -27,7 +28,7 @@ http.createServer((req, res) => {
 		let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
 			try {
 				const d = JSON.parse(b); const e = lire();
-				const dem = {id: 'd' + Date.now().toString(36), statut: 'en_attente', quand: new Date().toISOString(), ...d};
+				const dem = {id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), statut: 'en_attente', quand: new Date().toISOString(), ...d};
 				e.demandes.push(dem); ecrire(e); envoyer(res, 200, JSON.stringify(dem));
 			} catch (err) { envoyer(res, 400, JSON.stringify({erreur: String(err)})); }
 		});

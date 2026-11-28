@@ -32,7 +32,7 @@ export ELEVENLABS_API_KEY="ta-clé"     # à mettre dans ~/.zshrc ou ~/.bashrc p
 3. Suis les étapes sur la page. Si un jour rien ne bouge, tape **/suite** dans le terminal.
 
 Ce que la page sait faire : créer ta chaîne (nom, présentations), choisir ta voix, proposer des idées et un **plan de
-30 jours**, fabriquer chaque vidéo en 5 étapes avec « je garde » à chaque fois, préparer la publication (titre,
+30 jours** (1 à 4 vidéos par jour, avec le jour et l'heure de publication de chacune), fabriquer chaque vidéo en 5 étapes avec « je garde » à chaque fois, préparer la publication (titre,
 description, couverture, boutons Copier), noter tes **résultats** pour que les vidéos suivantes s'améliorent, retenir
 **tes goûts** pour toujours, et suivre tes **crédits** de voix.
 
