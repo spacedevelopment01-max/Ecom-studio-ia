@@ -1125,6 +1125,57 @@ async function poserDansLaTuile(x: SKRSContext2D, png: Buffer, b: Boite, marge: 
   x.save(); x.beginPath(); x.rect(r.interieur[0], r.interieur[1], r.interieur[2] - r.interieur[0], r.interieur[3] - r.interieur[1]); x.clip();
   dessiner(x, i, r.x, r.y, r.w, r.h); x.restore();
 }
+/**
+ * La place d'une version dans une case refaite, à la taille de son dessin sur l'aperçu (`dessin`, dans la tuile `source`) :
+ * contenue dans la boîte du dessin, jamais déformée ; centrée dans la nouvelle case `cible` (aperçu, à l'échelle 1), au même
+ * milieu vertical que sur l'aperçu ; jamais au-delà de la case moins MARGE_MIN_DE_TUILE.
+ */
+export function poseCommeLApercu(w: number, h: number, cible: Boite, source: Boite, dessin: Boite): { x: number; y: number; w: number; h: number } {
+  const W = cible[2] - cible[0], H = cible[3] - cible[1];
+  const dw = Math.min(dessin[2] - dessin[0], W * (1 - 2 * MARGE_MIN_DE_TUILE)), dh = Math.min(dessin[3] - dessin[1], H * (1 - 2 * MARGE_MIN_DE_TUILE));
+  const k = Math.min(dw / w, dh / h), pw = w * k, ph = h * k;
+  const my = cible[1] + ((dessin[1] + dessin[3]) / 2 - source[1]);
+  const y = Math.min(Math.max(my - ph / 2, cible[1] + H * MARGE_MIN_DE_TUILE), cible[3] - H * MARGE_MIN_DE_TUILE - ph);
+  return { x: cible[0] + (W - pw) / 2, y, w: pw, h: ph };
+}
+/**
+ * La boîte de ce qui se voit d'une version (fond retiré) : les colonnes et les lignes dont au moins 2 % des points sont
+ * opaques (alpha de 128 ou plus) ; un reste de fond presque transparent ou un point isolé n'en élargit jamais la boîte.
+ */
+export async function boiteVisible(png: Buffer): Promise<Boite | null> {
+  const r = await rgba(png), cols = new Array<number>(r.w).fill(0), rows = new Array<number>(r.h).fill(0);
+  for (let y = 0; y < r.h; y++) for (let xx = 0; xx < r.w; xx++) if (r.data[(y * r.w + xx) * 4 + 3] >= 128) { cols[xx]++; rows[y]++; }
+  const xs = cols.flatMap((n, i) => (n >= Math.max(1, r.h * 0.02) ? [i] : [])), ys = rows.flatMap((n, i) => (n >= Math.max(1, r.w * 0.02) ? [i] : []));
+  return xs.length && ys.length ? [xs[0], ys[0], xs.at(-1)! + 1, ys.at(-1)! + 1] : null;
+}
+async function poserCommeLApercu(x: SKRSContext2D, png: Buffer, cible: Boite, source: Boite, dessin: Boite) {
+  const i = await img(png), v = (await boiteVisible(png)) ?? [0, 0, i.width, i.height];
+  // Ce qui se voit de la version prend la place du dessin de l'aperçu ; ses bords transparents débordent sans rien montrer.
+  const p = poseCommeLApercu(v[2] - v[0], v[3] - v[1], cible, source, dessin), k = p.w / (v[2] - v[0]);
+  dessiner(x, i, Math.round((p.x - v[0] * k) * S), Math.round((p.y - v[1] * k) * S), Math.round(i.width * k * S), Math.round(i.height * k * S));
+}
+/**
+ * Le dessin d'une tuile est-il sa carte elle-même (un aplat qui remplit la tuile, comme l'inversé sur fond sombre) ? Oui
+ * quand il couvre au moins 90 % de la tuile dans les deux sens et que le pourtour intérieur de sa boîte est d'une seule
+ * couleur, loin du fond de la tuile. Rend sa couleur, le rayon de ses coins (aperçu, échelle 1) et la boîte de ce qu'il
+ * porte (mesurée sur l'aplat) ; null sinon.
+ */
+export function carteDuDessin(data: Buffer, W: number, tuile: Boite, dessin: Boite): { couleur: string; rayon: number; dessin: Boite | null } | null {
+  const tw = tuile[2] - tuile[0], th = tuile[3] - tuile[1], dw = dessin[2] - dessin[0], dh = dessin[3] - dessin[1];
+  if (dw < tw * 0.9 || dh < th * 0.9) return null;
+  const interieur: Boite = [dessin[0] + 6, dessin[1] + 6, dessin[2] - 6, dessin[3] - 6];
+  const couleur = fondDe(data, W, interieur), c = rgbDe(couleur);
+  // Le pourtour intérieur est-il uni ? Au moins 90 % de ses points à 24 niveaux au plus de sa couleur.
+  let n = 0, p = 0;
+  const point = (px: number, py: number) => { const i = (py * W + px) * 3; n++; if (Math.max(Math.abs(data[i] - c[0]), Math.abs(data[i + 1] - c[1]), Math.abs(data[i + 2] - c[2])) <= 24) p++; };
+  for (let px = interieur[0] + 2; px < interieur[2] - 2; px += 2) { point(px, interieur[1] + 2); point(px, interieur[3] - 3); }
+  for (let py = interieur[1] + 2; py < interieur[3] - 2; py += 2) { point(interieur[0] + 2, py); point(interieur[2] - 3, py); }
+  if (!n || p / n < 0.9 || Math.abs(luminance(couleur) - luminance(fondDe(data, W, tuile))) < 0.25) return null;
+  // Le rayon des coins : la diagonale du coin haut gauche jusqu'au premier point de l'aplat.
+  let r = 0;
+  for (let k = 0; k < Math.min(dw, dh) / 2; k++) { const i = ((dessin[1] + k) * W + dessin[0] + k) * 3; if (Math.max(Math.abs(data[i] - c[0]), Math.abs(data[i + 1] - c[1]), Math.abs(data[i + 2] - c[2])) <= 24) { r = Math.round(k / (1 - Math.SQRT1_2)); break; } }
+  return { couleur, rayon: Math.min(r, Math.min(dw, dh) / 2), dessin: boiteDuDessin(data, W, interieur, couleur, 40) };
+}
 /** Une version posée seule dans sa tuile, sur fond transparent (canevas de la tuile et d'un pourtour) : pour les contrôles. */
 export async function rendreDansLaTuile(png: Buffer, tuile: Boite, marge: number, pourtour = 16): Promise<{ png: Buffer; interieur: Boite }> {
   const b: Boite = [pourtour, pourtour, pourtour + tuile[2] - tuile[0], pourtour + tuile[3] - tuile[1]];
@@ -1542,7 +1593,17 @@ export async function assemblerLaPlanche(o: AssemblageEntree): Promise<Buffer> {
         } else {
           x.fillStyle = f; arrondi(x, b[0], b[1], b[2] - b[0], b[3] - b[1], 20 * S); x.fill();
           // Un dessin pâle (un monochrome clair sur sa carte) compte aussi : un point à plus de 24 niveaux de la carte.
-          const ink = boiteDuDessin(d0, info.width, [t[0] + 3, t[1] + 3, t[2] - 3, t[3] - 3], f);
+          const dessin = boiteDuDessin(d0, info.width, [t[0] + 3, t[1] + 3, t[2] - 3, t[3] - 3], f);
+          // UN DESSIN QUI EST LA CARTE ELLE-MÊME (27 novembre 2026, essai réel de Havane, point 12 : l'inversé sur fond sombre,
+          // dont l'aperçu remplit toute la tuile de son aplat sombre, posé à sa taille dans une case plus large, laissait une
+          // bande claire de chaque côté). Sa carte est redessinée à la largeur de la nouvelle case, de la couleur de l'aplat,
+          // avec les mêmes marges que sur l'aperçu ; puis le dessin qu'elle porte, à sa taille, centré.
+          const carte = dessin ? carteDuDessin(d0, info.width, t, dessin) : null;
+          if (carte) {
+            const c = X([cible[0] + (dessin![0] - t[0]), cible[1] + (dessin![1] - t[1]), cible[2] - (t[2] - dessin![2]), cible[3] - (t[3] - dessin![3])]);
+            x.fillStyle = carte.couleur; arrondi(x, c[0], c[1], c[2] - c[0], c[3] - c[1], carte.rayon * S); x.fill();
+          }
+          const ink = carte ? carte.dessin : dessin;
           if (ink) {
             const e = X([Math.max(t[0], ink[0] - 2), Math.max(t[1], ink[1] - 2), Math.min(t[2], ink[2] + 2), Math.min(t[3], ink[3] + 2)]), w = e[2] - e[0], h = e[3] - e[1];
             const k = Math.min(1, (b[2] - b[0]) / w, (b[3] - b[1]) / h);
@@ -1555,8 +1616,14 @@ export async function assemblerLaPlanche(o: AssemblageEntree): Promise<Buffer> {
         if (enHd) x.drawImage(await img(enHd), b[0], b[1], b[2] - b[0], b[3] - b[1]);
         else {
           x.fillStyle = f; arrondi(x, b[0], b[1], b[2] - b[0], b[3] - b[1], 20 * S); x.fill();
+          // À LA TAILLE DE SON DESSIN SUR L'APERÇU (27 novembre 2026, essai réel de Havane : dans la rangée refaite, le favicon
+          // en haute définition, posé avec la marge fixe de sa tuile, était deux fois plus petit que sur l'aperçu, et l'icône
+          // plus grande) : la version tient dans la boîte du dessin de sa tuile de l'aperçu, centrée dans sa nouvelle case, à la
+          // même hauteur. Sans dessin mesurable : la marge de sa tuile, comme avant.
+          const dessin = meme ? null : boiteDuDessin(d0, info.width, [t[0] + 3, t[1] + 3, t[2] - 3, t[3] - 3], f);
+          if (dessin) await poserCommeLApercu(x, o.versions[v], cible, t, dessin);
           // Chaque version tient entière dans sa tuile, avec sa marge : réduite si besoin, jamais déformée ni coupée.
-          await poserDansLaTuile(x, o.versions[v], b, MARGES[v] ?? 0.14);
+          else await poserDansLaTuile(x, o.versions[v], b, MARGES[v] ?? 0.14);
         }
       }
       // La légende de l'aperçu, reposée sous sa nouvelle case, centrée, à sa hauteur.

@@ -743,10 +743,20 @@ function motsVisiblesJustes(lignes: readonly string[], phrase: readonly string[]
  * entière, puis sans l'emplacement (ce qui précède le premier « : »), ses lignes coupées sur « / ». `texte` : ce qui est
  * dit dans la raison d'un refus.
  */
-export function jugerLaPhraseLue(lue: PhraseLue, phrase: readonly string[]): { juste: boolean; cachee: boolean; texte: string; emplacement: string } {
+/**
+ * LA PHRASE ÉCRITE DEUX FOIS AU MÊME ENDROIT (27 novembre 2026, essai réel de la maroquinerie, planche A, essai 1 : la boîte
+ * porte la phrase sous le logo ET sur sa face, et le relecteur a mis les deux dans un seul emplacement). Ses lignes sont la
+ * phrase entière, exacte, plusieurs fois de suite : chaque fois est comparée lettre pour lettre, rien n'est mal écrit.
+ */
+function phraseRepetee(lignes: readonly string[], phrase: readonly string[]): boolean {
+  const n = phrase.length, fois = lignes.length / n;
+  if (!n || fois < 2 || !Number.isInteger(fois)) return false;
+  return Array.from({ length: fois }, (_x, k) => lignes.slice(k * n, (k + 1) * n)).every((morceau) => ligneJuste(morceau, phrase));
+}
+export function jugerLaPhraseLue(lue: PhraseLue, phrase: readonly string[]): { juste: boolean; cachee: boolean; texte: string; emplacement: string; /** Les lignes lues seules, sans l'emplacement. */ lu: string } {
   const juger = (lignes: string[], cachee: boolean) => {
     const marques = lignes.some((l) => /\[[^\]]*\]|…|\.\.\./u.test(l));
-    if (!cachee && !marques) return { juste: ligneJuste(lignes, phrase), cache: false };
+    if (!cachee && !marques) return { juste: ligneJuste(lignes, phrase) || phraseRepetee(lignes, phrase), cache: false };
     const v = motsVisiblesJustes(lignes, phrase);
     // Des marques sans rien de caché (« [illisible] ») : des lettres visibles fausses.
     return { juste: v.juste && (cachee || v.cache), cache: cachee || v.cache };
@@ -754,21 +764,22 @@ export function jugerLaPhraseLue(lue: PhraseLue, phrase: readonly string[]): { j
   if (typeof lue !== "string") {
     const lignes = lue.lignes.flatMap((l) => l.split(/\r?\n/u)).map((l) => l.trim()).filter(Boolean), emplacement = (lue.emplacement ?? "").trim();
     const r = juger(lignes, !!lue.cachee);
-    return { juste: r.juste, cachee: r.cache, texte: `${emplacement ? `${emplacement} : ` : ""}${lignes.join(" / ")}`, emplacement };
+    return { juste: r.juste, cachee: r.cache, texte: `${emplacement ? `${emplacement} : ` : ""}${lignes.join(" / ")}`, emplacement, lu: lignes.join(" / ") };
   }
   const coupe = (t: string) => t.split(/\s*[\r\n]+\s*|\s+\/\s*|\s*\/\s+/u).map((l) => l.trim()).filter(Boolean);
   const entiere = juger(coupe(lue), false);
-  if (entiere.juste) return { juste: true, cachee: entiere.cache, texte: lue, emplacement: "" };
+  if (entiere.juste) return { juste: true, cachee: entiere.cache, texte: lue, emplacement: "", lu: lue };
   // L'emplacement peut lui-même porter un « : » (« 07 Format 1:1 : … ») : chaque « : » est essayé, dans l'ordre.
   const deuxPoints = [...lue.matchAll(/:/gu)].map((m) => m.index!);
-  if (!deuxPoints.length) return { juste: false, cachee: entiere.cache, texte: lue, emplacement: "" };
-  let dernier = { juste: false, cache: entiere.cache }, emplacement = "";
+  if (!deuxPoints.length) return { juste: false, cachee: entiere.cache, texte: lue, emplacement: "", lu: lue };
+  let dernier = { juste: false, cache: entiere.cache }, emplacement = "", lu = lue;
   for (const i of deuxPoints) {
     dernier = juger(coupe(lue.slice(i + 1)), false);
     emplacement = lue.slice(0, i).trim();
+    lu = lue.slice(i + 1).trim();
     if (dernier.juste) break;
   }
-  return { juste: dernier.juste, cachee: dernier.cache, texte: lue, emplacement };
+  return { juste: dernier.juste, cachee: dernier.cache, texte: lue, emplacement, lu };
 }
 // ---------------------------------------------------------------- 5 ter. le signe parasite isolé, une petite finition
 
@@ -967,6 +978,39 @@ function ouSontLesPersonnes(v: RelectureDeLaPlanche): string[] {
   return passage ? [passage] : [];
 }
 
+/**
+ * UN AUTRE TEXTE FAIT DES PRODUITS DU CLIENT, PAS LA PHRASE DU LOGO (27 novembre 2026, essai réel de la maroquinerie,
+ * planche A, essai 2 : la phrase choisie est aussi la liste de ses produits ; une colonne de l'ouverture qui les liste un par
+ * ligne et le titre de référencement qui les reprend, justes, étaient comptés comme la phrase mal écrite). Seulement quand
+ * chaque mot de la phrase est un mot des produits de la fiche : un texte lu dont CHAQUE mot de la phrase se retrouve, lettre
+ * pour lettre (la casse et les séparateurs mis à part), et dont tous les mots sont, lettre pour lettre, ceux de la phrase, du
+ * nom ou des produits de la fiche, est un autre texte juste. Une lettre fausse, un mot de la phrase manquant, un mot
+ * étranger, une lettre illisible ou une partie cachée font toujours compter la phrase mal écrite.
+ */
+export function texteDesProduitsJuste(lu: string, o: Pick<AttenduDeLaPlanche, "nom" | "phrase" | "produits">): boolean {
+  const phrase = o.phrase ?? [];
+  if (!phrase.length || !o.produits?.length || /\[[^\]]*\]|…|\.\.\.|[?\uFFFD]/u.test(lu)) return false;
+  const motsDeLaPhrase = motsDuTexte(phrase.join(" "));
+  if (!motsDeLaPhrase.length || !motsDeLaPhrase.every((m) => nomDeProduitPermis(m, o.produits))) return false;
+  const permis = new Set([...motsDeLaPhrase, ...motsDuTexte(o.nom), ...motsDuTexte(o.produits.join(" "))]);
+  const lus = motsDuTexte(lu);
+  return lus.length > 0 && lus.every((m) => permis.has(m)) && motsDeLaPhrase.every((m) => lus.includes(m));
+}
+/**
+ * LE DOMAINE LU (27 novembre 2026, essai réel de la maroquinerie, planche A, essai 1) : le bloc 10 de la disposition porte
+ * le nom de domaine suggéré, puis la mention de sa disponibilité, et le relecteur recopie les deux lignes ensemble. La
+ * mention exacte y est une fois, et chaque autre ligne est le domaine seul, exact : c'est juste. Toute autre ligne, une
+ * lettre fausse ou une mention absente font refuser.
+ */
+export function domaineLuJuste(lu: string, d: DomaineDeLaPlanche): boolean {
+  const m = mentionDuDomaine(d);
+  if (lettreALettre(lu) === lettreALettre(m)) return true;
+  if (!d.domaine) return false;
+  const lignes = lu.split(/\s*[\r\n]+\s*|\s+\/\s+/u).map((l) => l.trim()).filter(Boolean);
+  if (lignes.length < 2) return false;
+  const mentions = lignes.filter((l) => lettreALettre(l) === lettreALettre(m));
+  return mentions.length === 1 && lignes.every((l) => lettreALettre(l) === lettreALettre(m) || l === d.domaine);
+}
 const lettreALettre = (t: string) => t.normalize("NFC").replace(/\s+/g, " ").replace(/\s*[—–-]\s*(?=disponible|à vérifier)/u, " — ").trim();
 /**
  * Les raisons du refus d'une planche : le code compare le nom, le copyright (l'année) et le domaine lettre pour lettre ; le
@@ -996,8 +1040,8 @@ export function lectureDeLaPlanche(v: RelectureDeLaPlanche, o: AttenduDeLaPlanch
   const c = copyright(o.annee, o.nom);
   if (lettreALettre(v.copyrightLu) !== lettreALettre(c)) r.push(`le copyright doit être exactement « ${c} »${v.copyrightLu ? ` (lu : « ${v.copyrightLu} »)` : ""}`);
   const m = mentionDuDomaine(o.domaine);
-  if (lettreALettre(v.domaineLu) !== lettreALettre(m)) r.push(`le bloc 10 doit dire exactement « ${m} »${v.domaineLu ? ` (lu : « ${v.domaineLu} »)` : ""}`);
-  const cachees: string[] = [];
+  if (!domaineLuJuste(v.domaineLu, o.domaine)) r.push(`le bloc 10 doit dire exactement « ${m} »${v.domaineLu ? ` (lu : « ${v.domaineLu} »)` : ""}`);
+  const cachees: string[] = [], autresTextes: string[] = [];
   if (phrase) {
     // La phrase choisie par le client, comparée lettre pour lettre par le code à chaque endroit où le relecteur la lit :
     // ses lignes seulement, jamais l'emplacement ; cachée en partie par un objet, ses seuls mots visibles.
@@ -1009,7 +1053,8 @@ export function lectureDeLaPlanche(v: RelectureDeLaPlanche, o: AttenduDeLaPlanch
       const j = jugerLaPhraseLue(typeof lue === "string" ? lue.trim() : lue, phrase);
       if (vus.has(j.texte)) continue;
       vus.add(j.texte);
-      if (!j.juste) r.push(`la phrase choisie par le client est mal écrite (« ${j.texte} » au lieu de ${dite})`);
+      if (!j.juste && !j.cachee && texteDesProduitsJuste(j.lu, o)) autresTextes.push(`texte fait des produits du client, pas la phrase du logo, mots justes : « ${j.texte} »`);
+      else if (!j.juste) r.push(`la phrase choisie par le client est mal écrite (« ${j.texte} » au lieu de ${dite})`);
       else if (j.cachee) cachees.push(`phrase cachée en partie par un objet de la scène, mots visibles justes : « ${j.texte} »`);
     }
     const microSurLaPhrase = (v.microTextes ?? []).filter((f) => touchePhrase(f, phrase));
@@ -1029,7 +1074,7 @@ export function lectureDeLaPlanche(v: RelectureDeLaPlanche, o: AttenduDeLaPlanch
   const ecartes = [...(v.microTextes ?? []).filter((f) => !touchePhrase(f, phrase)), ...v.fautes.filter(decoratif)].map((f) => `micro-texte décoratif, non jugé : « ${f} »`)
     .concat(v.promesses.filter((p) => !promesseMesurable(p)).map((p) => `mot qualitatif, pas une promesse : « ${p} »`))
     .concat(v.promesses.filter((p) => promesseMesurable(p) && vraie(p)).map((p) => `mention vraie donnée par le client, pas une promesse : « ${p} »`))
-    .concat(cachees, v.fautes.filter((f) => !decoratif(f) && cacheeSeulement(f)).map((f) => `phrase seulement cachée en partie par un objet, pas une faute : « ${f} »`))
+    .concat(cachees, autresTextes, v.fautes.filter((f) => !decoratif(f) && cacheeSeulement(f)).map((f) => `phrase seulement cachée en partie par un objet, pas une faute : « ${f} »`))
     .concat(finitions.map(finitionNotee));
   if (fautes.length) r.push(`fautes : ${fautes.map((f) => `« ${f} »`).join(", ")}`);
   if (promesses.length) r.push(`promesses ou chiffres inventés : ${promesses.map((f) => `« ${f} »`).join(", ")}`);

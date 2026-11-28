@@ -89,7 +89,8 @@ describe("le script de l'essai des esquisses (appels simulés)", async () => {
     // La planche des gardées : 12 cases, aucune marque ; la complète : les deux tours (24 cases), les écartées barrées de rouge.
     const contact = fs.readFileSync(path.join(dir, "planche-contact.png")), complete = fs.readFileSync(path.join(dir, "planche-contact-complete.png"));
     expect((await sharp(contact).metadata()).height).toBe(3 * 272 + 16);
-    expect((await sharp(complete).metadata()).height).toBe(4 * 272 + 16);
+    // Le bandeau est posé sous chaque esquisse, jamais sur elle.
+    expect((await sharp(complete).metadata()).height).toBe(4 * (256 + 78 + 16) + 16);
     expect(await rouges(contact)).toBe(0);
     expect(await rouges(complete)).toBeGreaterThan(4 * 256 * 60);
     // Chaque gardée avec son numéro et sa phrase ; la douteuse n'est jamais proposée telle quelle.
