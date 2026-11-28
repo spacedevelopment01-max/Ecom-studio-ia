@@ -1,0 +1,21 @@
+{
+  "model": "gpt-6.2-astra",
+  "input": "Mon entreprise s'appelle Poppy. Je commercialise des harnais, des laisses et des colliers pour chiens.\n\nJe souhaite comprendre précisément mon marché et découvrir les différentes raisons pour lesquelles les propriétaires de chiens achètent ces produits.\n\nEffectue une véritable recherche approfondie sur Internet. Identifie les différentes clientèles, leurs motivations d'achat, leurs frustrations, leurs désirs, leurs habitudes, leurs objections et les situations qui déclenchent un achat.\n\nÉtudie les avis clients, les discussions entre propriétaires de chiens, les forums, les marketplaces, les concurrents, les produits alternatifs et les stratégies commerciales existantes.\n\nNe te limite pas aux problèmes rencontrés par les consommateurs. Recherche également les motivations liées au plaisir, à l'esthétique, à l'affection, à la passion et aux habitudes de vie.\n\nJe veux découvrir de véritables opportunités commerciales et des clientèles auxquelles je n'aurais pas nécessairement pensé.\n\nIdentifie les caractéristiques que mes produits doivent posséder pour répondre à chaque motivation.\n\nNe suppose aucune caractéristique technique non confirmée.\n\nPrésente-moi les résultats de tes recherches, tes sources et les angles marketing potentiels.\n",
+  "reasoning": {
+    "effort": "high"
+  },
+  "tools": [
+    {
+      "type": "web_search",
+      "search_context_size": "high",
+      "external_web_access": true
+    }
+  ],
+  "tool_choice": "required",
+  "include": [
+    "web_search_call.action.sources"
+  ],
+  "max_tool_calls": 16,
+  "max_output_tokens": 16000,
+  "store": false
+}
