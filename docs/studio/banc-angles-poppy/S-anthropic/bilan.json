@@ -1,0 +1,14 @@
+{
+  "modele_demande": "claude-opus-5-5",
+  "modele_utilise": null,
+  "statut_http": null,
+  "erreur": "TypeError: fetch failed",
+  "raison_arret": null,
+  "jetons_entree": 0,
+  "jetons_sortie_reflexion_comprise": 0,
+  "usage_brut": {},
+  "duree_secondes": 300.907,
+  "cout_dollars": 0,
+  "cout_euros": 0,
+  "tarif": "Studio : 4 $ / 20 $ par million de jetons (entrée / sortie), 1 $ = 0,86 €"
+}
