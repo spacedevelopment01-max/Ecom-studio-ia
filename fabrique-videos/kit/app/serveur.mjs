@@ -19,6 +19,8 @@ http.createServer((req, res) => {
 	if (u.pathname === '/api/etat') {
 		const e = lire();
 		try { e.depenses = JSON.parse(fs.readFileSync(path.join(RACINE, 'donnees', 'depenses.json'), 'utf8')); } catch { e.depenses = []; }
+		try { e.gouts = fs.readFileSync(path.join(RACINE, 'donnees', 'gouts.md'), 'utf8').split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2)); } catch { e.gouts = []; }
+		try { e.version = fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch {}
 		return envoyer(res, 200, JSON.stringify(e));
 	}
 	if (u.pathname === '/api/demande' && req.method === 'POST') {
@@ -28,6 +30,13 @@ http.createServer((req, res) => {
 				const dem = {id: 'd' + Date.now().toString(36), statut: 'en_attente', quand: new Date().toISOString(), ...d};
 				e.demandes.push(dem); ecrire(e); envoyer(res, 200, JSON.stringify(dem));
 			} catch (err) { envoyer(res, 400, JSON.stringify({erreur: String(err)})); }
+		});
+		return;
+	}
+	if (u.pathname === '/api/annuler' && req.method === 'POST') {
+		let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
+			try { const {id} = JSON.parse(b); const e = lire(); for (const d of e.demandes) if (d.id === id && d.statut === 'en_attente') d.statut = 'annulee'; ecrire(e); envoyer(res, 200, '{}'); }
+			catch (err) { envoyer(res, 400, JSON.stringify({erreur: String(err)})); }
 		});
 		return;
 	}
@@ -42,4 +51,4 @@ http.createServer((req, res) => {
 		res.writeHead(200, {'Content-Length': st.size, 'Content-Type': type, 'Accept-Ranges': 'bytes'}); return fs.createReadStream(p).pipe(res);
 	}
 	envoyer(res, 404, 'introuvable', 'text/plain');
-}).listen(PORT, () => console.log(`Bobine est ouvert : http://localhost:${PORT}`));
+}).listen(PORT, '127.0.0.1', () => console.log(`Bobine est ouvert : http://localhost:${PORT}`));

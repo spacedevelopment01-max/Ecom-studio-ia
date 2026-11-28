@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Rend la vidéo d'un dossier : bash outils/rendu.sh donnees/videos/<id> [--brouillon]
 # Le dossier contient plans.tsx, config.json, minutage.json, voix_finale.wav.
-# Résultat : video.mp4 (son à -14 LUFS) et controle.jpg (planche d'images pour vérifier).
+# Résultat : video.mp4 (son à -14 LUFS), controle.jpg (planche pour vérifier) et couverture.jpg (image de couverture,
+# prise au temps "couverture" de config.json, 1 s par défaut).
 set -euo pipefail
 D="$(cd "$1" && pwd)"; RACINE="$(cd "$(dirname "$0")/.." && pwd)"; M="$RACINE/moteur"
 cp "$D/plans.tsx" "$M/src/courante/plans.tsx"; cp "$D/config.json" "$M/src/courante/config.json"; cp "$D/minutage.json" "$M/src/courante/minutage.json"
@@ -20,4 +21,6 @@ DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$V")
 mkdir -p "$D/images"; i=0
 for t in $(python3 -c "d=$DUR; print(' '.join(f'{d*k/12:.2f}' for k in range(12)))"); do ffmpeg -v error -y -ss "$t" -i "$V" -frames:v 1 -vf scale=240:-1 "$D/images/$(printf %02d $i).png"; i=$((i+1)); done
 ffmpeg -v error -y -pattern_type glob -i "$D/images/*.png" -vf tile=6x2 "$D/controle.jpg"
-echo "Vidéo : $V ($DUR s) — planche : $D/controle.jpg"
+COUV=$(python3 -c "import json;print(json.load(open('$D/config.json')).get('couverture',1.0))")
+ffmpeg -v error -y -ss "$COUV" -i "$V" -frames:v 1 -q:v 2 "$D/couverture.jpg"
+echo "Vidéo : $V ($DUR s) — planche : $D/controle.jpg — couverture : $D/couverture.jpg"

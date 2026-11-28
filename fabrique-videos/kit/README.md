@@ -28,8 +28,13 @@ export ELEVENLABS_API_KEY="ta-clé"     # à mettre dans ~/.zshrc ou ~/.bashrc p
 ## Utiliser
 
 1. Ouvre un terminal dans ce dossier et lance `claude`.
-2. Écris : **« Lance Bobine »**. Claude ouvre la page http://localhost:4317.
-3. Suis les étapes sur la page. Si un jour rien ne bouge, écris « suite » à Claude dans le terminal.
+2. Tape **/bobine**. Claude ouvre la page http://localhost:4317.
+3. Suis les étapes sur la page. Si un jour rien ne bouge, tape **/suite** dans le terminal.
+
+Ce que la page sait faire : créer ta chaîne (nom, présentations), choisir ta voix, proposer des idées et un **plan de
+30 jours**, fabriquer chaque vidéo en 5 étapes avec « je garde » à chaque fois, préparer la publication (titre,
+description, couverture, boutons Copier), noter tes **résultats** pour que les vidéos suivantes s'améliorent, retenir
+**tes goûts** pour toujours, et suivre tes **crédits** de voix.
 
 Claude t'annonce le prix de chaque voix et attend ton accord avant de dépenser quoi que ce soit.
 
@@ -41,6 +46,8 @@ Claude t'annonce le prix de chaque voix et attend ton accord avant de dépenser 
 - `outils/` : voix, préparation de la voix, rendu, suivi des demandes. `donnees/` : ta chaîne et tes vidéos.
 
 ## Licences — à lire
+
+- **Bobine** : voir `LICENCE.md` (usage illimité pour tes vidéos, revente interdite).
 
 - **Remotion** (le moteur vidéo) est gratuit pour un particulier ou une entreprise de 3 personnes au plus. Au-delà, il faut
   une licence Remotion (https://www.remotion.dev/license). Elle n'est pas comprise dans Bobine.

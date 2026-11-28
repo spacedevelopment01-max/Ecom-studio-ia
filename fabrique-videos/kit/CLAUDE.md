@@ -5,14 +5,24 @@ en SVG montés avec Remotion, voix ElevenLabs, sous-titres mot par mot. L'utilis
 (http://localhost:4317) ; toi, tu fais le travail. Il n'est pas forcément développeur : parle simple, en français, tutoie-le
 si lui te tutoie, explique ce qui change pour lui et jamais le code.
 
-## Démarrer une séance
+## Démarrer une séance (l'utilisateur tape /bobine)
 
 1. Si `donnees/etat.json` n'existe pas : `cp donnees/etat-depart.json donnees/etat.json`.
 2. Lance la page en arrière-plan : `node app/serveur.mjs` (port 4317) et dis à l'utilisateur d'ouvrir http://localhost:4317.
+   **Relis `donnees/gouts.md`** : ce sont les goûts de l'utilisateur, ils passent avant tes habitudes et avant les recettes.
+   Si la clé est définie, mets les crédits à jour : `python3 outils/voix.py --credits` (gratuit).
 3. Boucle de travail : lance `python3 outils/attendre.py` (il rend la main dès que l'utilisateur clique). Pour chaque demande
    affichée : `python3 outils/etat.py travail <id>`, fais le travail, écris le résultat avec `outils/etat.py`, puis
    `python3 outils/etat.py faite <id> "un mot court pour l'utilisateur"`. Recommence. Si l'utilisateur écrit dans le terminal,
    réponds-lui directement puis reprends la boucle.
+4. Si une étape échoue (outil en erreur, fournisseur qui refuse, fait introuvable) : `python3 outils/etat.py erreur <id> "explication
+   simple et ce qu'il peut faire"`. Ne relance jamais tout seul un appel payant qui a échoué.
+
+## La mémoire des goûts
+
+Chaque fois que l'utilisateur corrige ou précise quelque chose (« pas de bonjour », « plus de rythme », « tu me copies »,
+« on dit pé, pas pète », « jamais de politique »…), retiens-le pour toujours : `python3 outils/etat.py gout "règle courte"`.
+Ce qu'il a dit une fois ne se redemande pas et ne se refait pas.
 
 ## Les demandes que la page envoie (champ `type`)
 
@@ -26,10 +36,15 @@ si lui te tutoie, explique ce qui change pour lui et jamais le code.
 | `nouvelle_video` {idee \| sujet} | crée la vidéo (`etat.py video <id> '{"titre":…,"format":…}'`), vérifie les faits, écris 3 versions (`histoires` = [{ton, texte, conseille}]) : drôle, sérieux, mystérieux. Étape 1. |
 | `garder_histoire` {video, index} | écris le texte final phrase par phrase avec ce qu'on verra (`texte` = [{phrase, image}]), les sources (`faits`), calcule le prix de la voix (`python3 outils/voix.py <dossier>`) dans `prix_voix`. Étape 2. |
 | `garder_texte` {video} | **c'est l'accord écrit pour payer la voix annoncée** : `outils/voix.py <dossier> --oui`, puis `outils/prepare.py <dossier>`. Lis `controle.txt` : s'il manque ou se répète des mots, dis-le. Écris `voix` = {fichier, controle}. Étape 3. |
-| `garder_voix_video` {video} | dessine et monte (voir « Fabriquer la vidéo »), écris `video` = {fichier, planche, note}. Étape 4. |
+| `garder_voix_video` {video} | dessine et monte (voir « Fabriquer la vidéo »), écris `video` = {fichier, planche, couverture, note}. Étape 4. |
 | `garder_video` {video} | écris `publication` = {titre, description, tiktok, commentaire} (5 hashtags max) et marque l'idée utilisée. Étape 5. |
 | `changer` {video, etape, message} | refais l'étape demandée en tenant compte du message. Une nouvelle voix coûte de nouveau : annonce le prix et attends un « oui » écrit (message ou terminal). |
-| `message` {message} | réponds (champ `reponse` de la demande) et fais ce qui est demandé. |
+| `message` {message} | réponds (champ `reponse` de la demande) et fais ce qui est demandé. Si c'est une remarque de goût, retiens-la. |
+| `gout` {texte} | `outils/etat.py gout "<texte>"`, puis applique-le dès maintenant. |
+| `plan_30_jours` | écris `plan` = 30 entrées [{jour, titre, format}] : alterne les formats, varie les tons, aucun sujet déjà traité, sujets vérifiables. |
+| `resultats` {video, vues, fin, depart} | range-les dans `videos.<id>.resultats`. Écris `videos.<id>.analyse` : une phrase sur ce que ça dit (départ à la seconde X = la phrase qui y est dite ; comparaison avec les vidéos précédentes) et ce que tu changes pour la prochaine. À partir de 3 vidéos notées, ajoute aux goûts ce qui marche le mieux pour cette chaîne. |
+
+Les demandes au statut `annulee` sont ignorées (l'utilisateur a cliqué « Annuler »).
 
 Chaque vidéo a son dossier `donnees/videos/<id>/` (id court, sans accent : `cochon-falaise`). Les chemins écrits dans
 l'état sont relatifs à `donnees/` (ex. `videos/cochon-falaise/video.mp4`).
@@ -59,15 +74,24 @@ l'état sont relatifs à `donnees/` (ex. `videos/cochon-falaise/video.mp4`).
    dessins de `moteur/src/dessins.tsx` et `moteur/src/commun.tsx`, et de nouveaux dessins SVG si besoin (dans le fichier
    de la vidéo). Exporte `PLANS: [debut, fin, Composant][]`. Imports : `../scene`, `../dessins`, `../commun`.
    Les exemples complets de `exemples/` montrent comment faire.
-3. Écris `<dossier>/config.json` : {"duree": fin du dernier plan, "musique": {"fichier": "sons/marche.wav", "volume": 0.16}
+3. Écris `<dossier>/config.json` : {"duree": fin du dernier plan, "couverture": temps de l'image de couverture (l'image la plus forte), "musique": {"fichier": "sons/marche.wav", "volume": 0.16}
    ou null, "sons": [[temps, "pop" | "tampon" | "boing" | "ping" | "ampoule" | "caisse" | "clic" | "rafale", volume?], …]}.
 4. Brouillon : `bash outils/rendu.sh <dossier> --brouillon`, puis **regarde `controle.jpg`** : personnages au-dessus des
    sous-titres, titres non coupés, rien de vide, première image forte. Corrige, puis `bash outils/rendu.sh <dossier>`.
 5. Ne montre jamais une vidéo que tu n'as pas vérifiée image par image sur la planche.
 
+## Les sketchs (deux voix ou plus)
+
+Écris `<dossier>/dialogue.json` = [{"voix": id, "texte": "[indication] réplique"}, …] au lieu de `texte_joue.txt`, et
+`texte.txt` avec toutes les répliques dans l'ordre. `outils/voix.py` envoie le dialogue par morceaux de 7 répliques (au-delà,
+le modèle répète et mélange). Après `prepare.py`, vérifie dans `controle.txt` que l'ordre des répliques est bon.
+Un seul personnage est dessiné ; celui qu'on entend au téléphone n'apparaît pas.
+
 ## La voix de la chaîne
 
-Par défaut : Paul (identifiant `MBIQRZjHPU6xEjGuB3b8`), modèle `eleven_v4`. Pour proposer des voix, utilise la
+Par défaut : Paul (identifiant `MBIQRZjHPU6xEjGuB3b8`), modèle `eleven_v4`. Si ElevenLabs répond que la voix n'est pas sur le
+compte, liste celles de l'utilisateur (`python3 outils/voix.py --voix-du-compte`) ou fais-lui ajouter Paul depuis la bibliothèque
+d'ElevenLabs. Pour proposer des voix, utilise la
 bibliothèque de l'utilisateur (`GET https://api.elevenlabs.io/v1/voices` avec sa clé) : choisis 6 voix de conteur en
 français, fabrique un court extrait de chacune **seulement avec son accord** (environ 1 centime chacun), range-les dans
 `donnees/voix/` et écris `voix_proposees` = [{id, nom, description, extrait, conseille}].

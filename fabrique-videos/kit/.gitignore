@@ -7,3 +7,5 @@ donnees/videos/*/*.wav
 donnees/videos/*/images/
 moteur/public/courante/
 moteur/public/sons/*.wav
+dist/
+donnees/videos/*/couverture.jpg
