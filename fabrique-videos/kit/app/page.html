@@ -146,6 +146,17 @@ const enAttente = () => (E?.demandes || []).filter((d) => d.statut === 'en_atten
 async function annuler(id) { await fetch('/api/annuler', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id, compte: E?.compte})}); charger(); }
 function copier(btn, t) { navigator.clipboard.writeText(t); btn.textContent = '✓ Copié'; setTimeout(() => (btn.textContent = 'Copier'), 1500); }
 
+async function enregistrerCle(id) {
+	const v = $('#' + id).value.trim(); if (!v) return $('#' + id).focus();
+	const r = await fetch('/api/cle', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({cle: v})}); const j = await r.json().catch(() => ({}));
+	$('#' + id).value = ''; messageCle = r.ok ? (j.verifiee === false ? 'Clé enregistrée, mais ElevenLabs n’a pas pu la vérifier maintenant.' : '✓ Clé enregistrée et vérifiée auprès d’ElevenLabs.') : '⚠️ ' + (j.erreur || 'Impossible d’enregistrer la clé.');
+	if (r.ok) { messageCle = ''; const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `<b>🔑 ${j.verifiee === false ? 'Clé enregistrée' : 'Clé enregistrée et vérifiée'}</b><div style="margin-top:4px">${j.verifiee === false ? 'ElevenLabs n’a pas pu la vérifier maintenant : Claude réessaiera à la première voix.' : 'Bobine peut maintenant fabriquer les voix.'}</div>`; $('#toasts').appendChild(t); setTimeout(() => t.remove(), 8000); }
+	await charger();
+}
+let messageCle = '';
+const carteCle = (id) => `<div class="carte"><h2>🔑 Ta clé ElevenLabs</h2>${E.cle?.enregistree ? `<p>✓ Ta clé est enregistrée${E.cle.source === 'page' ? ' sur cet ordinateur' : ''}. Tu peux la remplacer :</p>` : `<p class="sous">Bobine en a besoin pour fabriquer les voix. Pour la trouver : connecte-toi sur <b>elevenlabs.io</b>, clique sur ton profil, puis « API Keys » › « Create API Key », et copie-la.</p>`}
+	<div class="ligne" style="margin:0"><input id="${id}" type="password" autocomplete="off" placeholder="Colle ta clé ici" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')enregistrerCle('${id}')"><button class="btn" onclick="enregistrerCle('${id}')">Enregistrer</button></div>
+	${messageCle ? `<p class="${messageCle.startsWith('⚠️') ? 'erreur' : 'reponse'}">${h(messageCle)}</p>` : ''}<p class="fil">Elle reste sur ton ordinateur : Bobine ne l'affiche jamais et ne l'envoie qu'à ElevenLabs.</p></div>`;
 let parJour = null, pauseFichier = 0, filtreVideos = null, planTout = false;
 window.addEventListener('focus', () => setTimeout(() => (pauseFichier = 0), 1500));
 const poster = async (url, corps) => { const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({compte: E?.compte, ...corps})}); const j = await r.json().catch(() => ({})); await charger(); return j; };
@@ -282,7 +293,7 @@ const P = {
 		const {aValider, aPublier} = aFaire(), att = enAttente(), j = jourDuPlan();
 		const dateJ = new Date().toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'});
 		const prevus = j ? (E.plan || []).map((x, i) => [x, i]).filter(([x]) => Number(x.jour) === j && !x.faite) : [];
-		let s = `<h1>Aujourd'hui</h1><p class="sous" style="text-transform:none">${h(dateJ.charAt(0).toUpperCase() + dateJ.slice(1))}${aValider.length + aPublier.length ? ` · ${aValider.length + aPublier.length} chose${aValider.length + aPublier.length > 1 ? 's' : ''} t'attend${aValider.length + aPublier.length > 1 ? 'ent' : ''}` : ' · tout est à jour'}</p>
+		let s = (E.cle?.enregistree ? '' : carteCle('cle1')) + `<h1>Aujourd'hui</h1><p class="sous" style="text-transform:none">${h(dateJ.charAt(0).toUpperCase() + dateJ.slice(1))}${aValider.length + aPublier.length ? ` · ${aValider.length + aPublier.length} chose${aValider.length + aPublier.length > 1 ? 's' : ''} t'attend${aValider.length + aPublier.length > 1 ? 'ent' : ''}` : ' · tout est à jour'}</p>
 		<div class="raccourcis"><button class="raccourci" onclick="aller('idees')"><b>＋ Nouvelle vidéo</b><small>Une idée de Claude ou ton sujet</small></button>
 			<button class="raccourci" onclick="aller('telephone')"><b>📲 Publier depuis mon téléphone</b><small>Scanne le code, tout est prêt</small></button>
 			<button class="raccourci" onclick="aller('plan')"><b>📅 Mon plan</b><small>${(E.plan || []).length ? `${(E.plan || []).filter((x) => x.faite).length} / ${(E.plan || []).length} vidéos faites` : 'Pas encore préparé'}</small></button></div>`;
@@ -296,6 +307,7 @@ const P = {
 	miseEnRoute() {
 		const m = E.mise_en_route || {etape: 1}, c = E.chaine || {}, k = m.kit || {};
 		let s = `<h1>Bienvenue 👋</h1><p class="sous">On prépare ta chaîne en 5 étapes, puis on fabrique ta première vidéo.</p>` + etapes(['Ton kit', 'Ta chaîne', 'Nom et comptes', 'Ta voix', 'Ta première vidéo'], m.etape);
+		if (!E.cle?.enregistree) s += carteCle('cle1');
 		if (m.etape === 1) s += `<div class="carte"><h2>Ton kit</h2><p class="sous">Claude vérifie que tout est installé sur ton ordinateur.</p>
 			${['Node', 'Python', 'FFmpeg', 'Moteur vidéo', 'Transcription', 'Clé ElevenLabs'].map((n, i) => { const v = [k.node, k.python, k.ffmpeg, k.moteur, k.transcription, k.cle][i]; return `<div>${v === true ? '✅' : v === false ? '❌' : '⏳'} ${n}</div>`; }).join('')}
 			<div class="ligne"><button class="btn" onclick="demander('verifier_kit')">Vérifier mon kit</button>${attente('verifier_kit')}</div></div>`;
@@ -462,7 +474,7 @@ const P = {
 		return `<h1>Dépenses</h1><p class="sous">Seules les voix coûtent de l'argent (ElevenLabs). Rien n'est dépensé sans ton accord.</p><div class="carte"><h2>Total estimé : ${tot.toFixed(2)} €</h2>${(E.comptes || []).length > 1 ? `<p class="fil">Tous comptes confondus : ${(E.depenses_tous || 0).toFixed(2)} €</p>` : ''}${D.slice().reverse().map((d) => `<div>${h(d.video)} — ${h(d.quoi)} — ${h(d.caracteres)} caractères — ~${(d.euros_estimes || 0).toFixed(2)} €</div>`).join('') || '<div class="fil">Aucune dépense.</div>'}</div>`;
 	},
 	aide() {
-		return `<h1>Aide</h1><div class="carte"><h2>Comment ça marche</h2><p>Cette page est ton tableau de commande. Claude, ouvert dans ton terminal, fait le travail : chaque fois que tu cliques, il reçoit ta demande, la traite, et le résultat apparaît ici tout seul.</p>
+		return `<h1>Aide</h1>${carteCle('cle_aide')}<div class="carte"><h2>Comment ça marche</h2><p>Cette page est ton tableau de commande. Claude, ouvert dans ton terminal, fait le travail : chaque fois que tu cliques, il reçoit ta demande, la traite, et le résultat apparaît ici tout seul.</p>
 			<p>Si rien ne bouge, retourne dans le terminal et tape <b>/suite</b>.</p><p>Pour démarrer une séance : ouvre un terminal dans le dossier de Bobine, lance <b>claude</b>, puis tape <b>/bobine</b>.</p><p>Seules les voix sont payantes : Claude t'annonce le prix et attend ton accord avant chacune.</p><p>Pour publier depuis ton téléphone, va dans « Sur mon téléphone » et scanne le code. Pour que Claude fasse tout seul les vidéos de ton plan chaque jour, va dans « Pilote auto ».</p><p>Plusieurs chaînes ? Clique sur le nom du compte en haut à droite pour passer de l'une à l'autre ou en ajouter une. Chaque compte a ses vidéos, son plan, sa voix et ses goûts.</p></div>`;
 	},
 };

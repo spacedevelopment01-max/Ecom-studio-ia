@@ -10,8 +10,10 @@ Règle : on ne coupe QUE dans les vrais silences (jamais d'après la transcripti
 """
 import json, sys, subprocess, pathlib, shutil
 OUT = pathlib.Path(__file__).resolve().parent
-PY = sys.executable or 'python3'
-FF = shutil.which('ffmpeg') or 'ffmpeg'
+sys.path.insert(0, str(OUT))
+import systeme
+PY = systeme.python()
+FF = systeme.ffmpeg()
 def run(*a): subprocess.run([FF if x == 'ffmpeg' else PY if x == 'python3' else x for x in a], check=True)
 def langue(d):
     # la vidéo (reglages.json dans son dossier, ex. une traduction) passe avant le compte, puis le kit

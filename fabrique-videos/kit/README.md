@@ -9,7 +9,7 @@ dessine, monte et prépare la publication.
 - Un ordinateur **Mac, Windows ou Linux**.
 - **Claude Code** (il faut un abonnement Claude : https://claude.com/pricing).
 - Un compte **ElevenLabs** pour les voix (https://elevenlabs.io/pricing).
-- Node 18 ou plus, Python 3.9 ou plus, FFmpeg. Le script d'installation les vérifie et te dit comment les installer.
+- Rien d'autre à installer avant : « Installer Bobine » s'occupe de tout (Node, Python, Claude Code, la transcription).
 
 ## Ce que ça te coûte chaque mois, en plus de Bobine
 
@@ -21,28 +21,23 @@ Sois au clair avant de te lancer : Bobine ne contient pas ces abonnements.
 
 ## Installer (une seule fois)
 
-**Mac ou Linux** : dans un terminal ouvert dans ce dossier,
+1. Décompresse le fichier et range le dossier `bobine` où tu veux (par exemple dans Documents).
+2. Double-clique sur **« Installer Bobine »** (`Installer Bobine.command` sur Mac, `Installer Bobine.bat` sur Windows) et
+   attends le message « C'est prêt » : 5 à 15 minutes, environ 1 Go téléchargé la première fois. Rien à installer avant,
+   aucun mot de passe : tout ce qu'il faut (Node, Python, Claude Code, la transcription) est rangé dans le dossier de Bobine.
 
-```bash
-bash installer.sh
-export ELEVENLABS_API_KEY="ta-clé"     # à mettre dans ~/.zshrc ou ~/.bashrc pour ne pas la retaper
-```
-
-**Windows** : clic droit sur `installer.ps1` › « Exécuter avec PowerShell ». S'il manque quelque chose (Node, Python,
-FFmpeg, Git), le script te donne la commande `winget` à taper, puis tu le relances. Pour ta clé ElevenLabs, dans PowerShell :
-
-```powershell
-setx ELEVENLABS_API_KEY "ta-clé"       # puis ferme et rouvre PowerShell
-```
-
-L'installation met en place le moteur vidéo, l'outil de transcription (environ 500 Mo la première fois), les bruitages et
-6 musiques libres de droits. Ta clé reste dans ton ordinateur, jamais dans un fichier du kit.
+**La première fois seulement**, ton ordinateur se méfie d'un fichier téléchargé :
+- sur **Mac** : « développeur non identifié » › fais **clic droit › Ouvrir**, puis « Ouvrir » ;
+- sur **Windows** : « Windows a protégé votre ordinateur » › clique sur **Informations complémentaires › Exécuter quand même**.
 
 ## Utiliser
 
-1. Ouvre un terminal dans ce dossier et lance `claude`.
-2. Tape **/bobine**. Claude ouvre la page http://localhost:4317.
-3. Suis les étapes sur la page. Si un jour rien ne bouge, tape **/suite** dans le terminal.
+Double-clique sur **« Lancer Bobine »** : la page s'ouvre dans ton navigateur et Claude démarre dans une fenêtre (laisse-la
+ouverte, c'est là qu'il travaille). La première fois, Claude te demande de te connecter à ton compte Claude, et la page te
+demande ta clé ElevenLabs (tu la colles dans un champ, elle reste sur ton ordinateur). Si un jour rien ne bouge, écris
+**/suite** dans la fenêtre de Claude.
+
+Pour les habitués du terminal : `bash installer.sh`, puis `claude` dans ce dossier et `/bobine`.
 
 Ce que la page sait faire : créer ta chaîne (nom, présentations), choisir ta voix, proposer des idées et un **plan de
 30 jours** (1 à 4 vidéos par jour, avec le jour et l'heure de publication de chacune), fabriquer chaque vidéo en 5 étapes avec « je garde » à chaque fois, préparer la publication (titre,

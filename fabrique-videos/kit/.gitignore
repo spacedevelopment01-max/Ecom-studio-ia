@@ -21,3 +21,6 @@ moteur/public/musiques/
 donnees/musiques/
 donnees/telephone.json
 moteur/src/courante/style/*.tsx
+systeme/
+donnees/cle-elevenlabs.txt
+donnees/serveur.log

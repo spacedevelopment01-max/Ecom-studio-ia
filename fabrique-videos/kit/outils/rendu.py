@@ -12,9 +12,10 @@ ou {"fichier": "perso/<nom>"} (musiques déposées par l'utilisateur dans donnee
 import json, os, shutil, subprocess, sys, pathlib
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 M = RACINE / 'moteur'
-def outil(nom): return shutil.which(nom) or shutil.which(nom + '.cmd') or nom
+sys.path.insert(0, str(RACINE / 'outils'))
+import systeme
 def run(*a, **k): subprocess.run([str(x) for x in a], check=True, **k)
-def duree(v): return float(subprocess.run([outil('ffprobe'), '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(v)], capture_output=True, text=True, check=True).stdout.strip())
+duree = systeme.duree
 
 def preparer_moteur(D):
     C = M / 'src' / 'courante'; P = M / 'public' / 'courante'; P.mkdir(parents=True, exist_ok=True)
@@ -39,7 +40,7 @@ def main():
     if len(sys.argv) < 2: print(__doc__); sys.exit(1)
     D = pathlib.Path(sys.argv[1]).resolve(); brouillon = '--brouillon' in sys.argv
     cfg = preparer_moteur(D)
-    npx = outil('npx'); ffmpeg = outil('ffmpeg')
+    npx = systeme.npx(); ffmpeg = systeme.ffmpeg()
     run(npx, 'tsc', '--noEmit', '-p', '.', cwd=M)
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
     if brouillon:
@@ -50,12 +51,13 @@ def main():
         run(npx, 'remotion', 'render', 'src/index.ts', 'Video', brut, *nav, '--concurrency=4', '--crf=18', '--log=error', cwd=M)
         run(ffmpeg, '-v', 'error', '-y', '-i', brut, '-c:v', 'copy', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', V)
         brut.unlink()
-    d = duree(V); I = D / 'images'
+    d = duree(V); I = M / 'public' / 'courante' / 'planche'
     if I.exists(): shutil.rmtree(I)
-    I.mkdir()
+    I.mkdir(parents=True)
     for k in range(12):
-        run(ffmpeg, '-v', 'error', '-y', '-ss', f'{d * k / 12:.2f}', '-i', V, '-frames:v', '1', '-vf', 'scale=240:-1', I / f'{k:02d}.png')
-    run(ffmpeg, '-v', 'error', '-y', '-framerate', '1', '-i', I / '%02d.png', '-vf', 'tile=6x2', '-frames:v', '1', D / 'controle.jpg')
+        run(ffmpeg, '-v', 'error', '-y', '-ss', f'{d * k / 12:.2f}', '-i', V, '-frames:v', '1', '-vf', 'scale=240:-2', I / f'{k:02d}.png')
+    # la planche 6 x 2 est assemblée par le moteur vidéo (le FFmpeg fourni avec lui n'a pas l'effet « mosaïque »)
+    run(npx, 'remotion', 'still', 'src/index.ts', 'Planche', D / 'controle.jpg', *nav, '--image-format=jpeg', '--log=error', cwd=M)
     run(ffmpeg, '-v', 'error', '-y', '-ss', str(cfg.get('couverture', 1.0)), '-i', V, '-frames:v', '1', '-q:v', '2', D / 'couverture.jpg')
     print(f'Vidéo : {V} ({d:.1f} s) — planche : {D / "controle.jpg"} — couverture : {D / "couverture.jpg"}')
 

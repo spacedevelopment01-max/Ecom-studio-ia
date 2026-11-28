@@ -11,11 +11,13 @@ Narration : le dossier contient texte_joue.txt (texte avec indications de jeu en
 Sketch à plusieurs voix : le dossier contient dialogue.json = [{"voix": "<id>", "texte": "[indication] réplique"}, …] ;
 il est envoyé par morceaux de 7 répliques (au-delà, le modèle mélange et répète) puis recollé dans voix.mp3.
 Options : --voix <id>, --modele <modèle> (par défaut : reglages.json du dossier de la vidéo, sinon du compte, sinon du kit).
-La clé se lit dans la variable d'environnement ELEVENLABS_API_KEY ; elle n'est jamais affichée ni écrite.
+La clé se lit dans la variable ELEVENLABS_API_KEY ou dans donnees/cle-elevenlabs.txt (rangée par la page) ; elle n'est jamais affichée.
 """
 import json, os, sys, time, urllib.request, urllib.error, pathlib, subprocess, shutil
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RACINE / 'outils'))
+import systeme
 API = 'https://api.elevenlabs.io/v1'
 def compte_de(dossier):
     # donnees/comptes/<compte>/videos/<id> -> donnees/comptes/<compte>
@@ -27,8 +29,12 @@ def reglages(dossier=None):
         if p.exists(): r.update(json.loads(p.read_text()))
     return r
 def cle():
+    # La clé : la variable ELEVENLABS_API_KEY, ou le fichier rangé par la page (donnees/cle-elevenlabs.txt). Jamais affichée.
     c = os.environ.get('ELEVENLABS_API_KEY')
-    if not c: print("ELEVENLABS_API_KEY absente : l'utilisateur doit la définir (voir README)."); sys.exit(2)
+    if not c:
+        f = RACINE / 'donnees' / 'cle-elevenlabs.txt'
+        c = f.read_text().strip() if f.exists() else ''
+    if not c: print("Clé ElevenLabs absente : l'utilisateur la colle dans la page (Mise en route, ou Aide › Ma clé ElevenLabs)."); sys.exit(2)
     return c
 def appel(chemin, corps=None):
     req = urllib.request.Request(API + chemin, data=json.dumps(corps).encode() if corps is not None else None,
@@ -93,7 +99,7 @@ def main():
             f = dossier / f'morceau_{k // 7}.mp3'; f.write_bytes(appel('/text-to-dialogue', corps)); morceaux.append(f)
             print('Morceau', k // 7, 'reçu')
         liste = dossier / 'morceaux.txt'; liste.write_text(''.join(f"file '{m.name}'\n" for m in morceaux))
-        subprocess.run([shutil.which('ffmpeg') or 'ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(liste), '-c', 'copy', str(dossier / 'voix.mp3')], check=True)
+        subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(liste), '-c', 'copy', str(dossier / 'voix.mp3')], check=True)
         noter(dossier, n, prix, 'dialogue'); print('Voix enregistrée :', dossier / 'voix.mp3'); return
     texte = (dossier / 'texte_joue.txt').read_text(); n = len(texte); prix = n / 1000 * tarif
     print(f"Texte : {n} caractères. Prix estimé : environ {prix:.2f} €. Voix {voix}, modèle {modele}.")

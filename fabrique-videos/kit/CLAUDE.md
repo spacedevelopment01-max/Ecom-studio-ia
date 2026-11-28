@@ -5,12 +5,16 @@ en SVG montés avec Remotion, voix ElevenLabs, sous-titres mot par mot. L'utilis
 (http://localhost:4317) ; toi, tu fais le travail. Il n'est pas forcément développeur : parle simple, en français, tutoie-le
 si lui te tutoie, explique ce qui change pour lui et jamais le code.
 
-## Démarrer une séance (l'utilisateur tape /bobine)
+## Démarrer une séance (/bobine)
 
-Sous Windows, remplace `python3` par `python` dans toutes les commandes de ce fichier.
+L'utilisateur double-clique sur « Lancer Bobine » : la page est déjà démarrée et tu reçois /bobine tout seul. Les outils
+de Bobine (Node, Python, FFmpeg) sont dans `systeme/` et déjà sur ton PATH. Sous Windows, remplace `python3` par `python`
+dans toutes les commandes de ce fichier.
 
 1. `python3 outils/comptes.py preparer` (crée le premier compte, ou range une ancienne installation ; sans risque).
-2. Lance la page en arrière-plan : `node app/serveur.mjs` (port 4317) et dis à l'utilisateur d'ouvrir http://localhost:4317.
+2. Si la page ne répond pas déjà (`curl -s http://localhost:4317/api/etat`), lance-la en arrière-plan : `node app/serveur.mjs`.
+   Dis à l'utilisateur, en une phrase, que Bobine est ouvert dans son navigateur (http://localhost:4317) et qu'il laisse
+   cette fenêtre ouverte.
    **Relis `donnees/gouts.md`** (goûts valables pour tous ses comptes) et, avant chaque demande, le `gouts.md` du compte
    concerné : ils passent avant tes habitudes et avant les recettes.
    Si la clé est définie, mets les crédits à jour : `python3 outils/voix.py --credits` (gratuit).
@@ -59,7 +63,7 @@ Ce qu'il a dit une fois ne se redemande pas et ne se refait pas.
 
 | type | ce que tu fais |
 |---|---|
-| `verifier_kit` | vérifie node, python3, ffmpeg, `moteur/node_modules`, `python3 -c "import faster_whisper"`, la variable `ELEVENLABS_API_KEY` (sans jamais afficher sa valeur). Écris `mise_en_route.kit` = {node,python,ffmpeg,moteur,transcription,cle} (vrai/faux). Si tout est vrai : `mise_en_route.etape` = 2. Sinon explique quoi installer (voir README). |
+| `verifier_kit` | vérifie node, python3, ffmpeg, `moteur/node_modules`, `python3 -c "import faster_whisper"`, la clé ElevenLabs : variable `ELEVENLABS_API_KEY` **ou** fichier `donnees/cle-elevenlabs.txt` rangé par la page (vérifie seulement qu'elle existe, sans jamais l'afficher ni la lire à voix haute). Écris `mise_en_route.kit` = {node,python,ffmpeg,moteur,transcription,cle} (vrai/faux). Si tout est vrai : `mise_en_route.etape` = 2. Sinon explique simplement quoi faire (relancer « Installer Bobine », ou coller sa clé dans la page). |
 | `chaine_existe` {valeur} | `chaine.existe` = valeur. Si oui : demande le nom de la chaîne dans le terminal ou en réponse, puis étape 4. Si non : propose 5 noms (`chaine.noms` = [{nom, raison, pseudo, conseille}]), étape 3. |
 | `garder_nom` {index} / `autres_noms` | `chaine.nom_choisi` = index, écris `chaine.bios` {youtube, tiktok, instagram} (5 hashtags max), étape 4. / 5 nouveaux noms. |
 | `garder_voix` {id} | voir « La voix de la chaîne ». `voix_choisie` = id, `reglages.json` du compte mis à jour, étape 5, propose 6 idées dans `idees`. |
@@ -93,7 +97,8 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
 
 - **Seule la voix est payante.** Jamais d'appel payant sans accord écrit : le bouton « Je garde ce texte » vaut accord pour le
   prix affiché ; toute autre voix (essai, refaite) se demande avant. Un appel qui échoue ne se relance jamais tout seul.
-- La clé ElevenLabs reste dans la variable d'environnement : ne l'affiche jamais, ne l'écris jamais dans un fichier.
+- La clé ElevenLabs est dans la variable `ELEVENLABS_API_KEY` ou dans `donnees/cle-elevenlabs.txt` (la page l'y range) :
+  ne l'affiche jamais, ne la copie jamais ailleurs, ne la mets jamais dans un message. `outils/voix.py` la lit tout seul.
 
 ## Écrire (lire `recettes/methode.md`, `recettes/formats.md`, `recettes/tons.md`)
 

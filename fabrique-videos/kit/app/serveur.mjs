@@ -123,6 +123,8 @@ const routes = {
 		e.prix_1000 = json(path.join(dossier(c), 'reglages.json'), json(path.join(D, 'reglages.json'), {})).prix_pour_1000_caracteres;
 		e.musiques = json(path.join(RACINE, 'moteur', 'public', 'musiques', 'liste.json'), []);
 		try { e.musiques_perso = fs.readdirSync(path.join(D, 'musiques')).filter((f) => /\.(mp3|wav|m4a|ogg)$/i.test(f)); } catch { e.musiques_perso = []; }
+		const fc = path.join(D, 'cle-elevenlabs.txt');
+		e.cle = {enregistree: !!process.env.ELEVENLABS_API_KEY || fs.existsSync(fc), source: fs.existsSync(fc) ? 'page' : process.env.ELEVENLABS_API_KEY ? 'variable' : null};
 		e.telephone = etatTel();
 		try { e.version = fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch {}
 		envoyer(res, 200, JSON.stringify(e));
@@ -165,6 +167,18 @@ const routes = {
 	async 'POST /api/envoyer'(req, res, u) { const r = await recevoirImage(req, u); if (u.searchParams.get('lire') !== 'non') demandeLecture(r, 'ordinateur'); envoyer(res, 200, JSON.stringify(r)); },
 	async 'POST /api/telephone'(req, res) { const {actif, nouveau_code} = await corpsJson(req); if (nouveau_code) { arreterTel(true); demarrerTel(); } else if (actif) demarrerTel(); else arreterTel(false); setTimeout(() => envoyer(res, 200, JSON.stringify(etatTel())), 150); },
 	async 'POST /api/publiee'(req, res) { const {compte, video, publiee} = await corpsJson(req); modifier(compteDe(compte), (e) => { const v = e.videos?.[video]; if (v) v.publiee = publiee === false ? null : new Date().toISOString(); }); envoyer(res, 200, '{}'); },
+	// La clé ElevenLabs collée dans la page : vérifiée auprès d'ElevenLabs (gratuit), rangée sur cet ordinateur seulement,
+	// jamais renvoyée à la page.
+	async 'POST /api/cle'(req, res) {
+		const {cle} = await corpsJson(req); const c = String(cle || '').trim();
+		if (!/^[A-Za-z0-9_-]{20,200}$/.test(c)) return envoyer(res, 400, JSON.stringify({erreur: 'Ça ne ressemble pas à une clé ElevenLabs : copie-la en entier, sans espace.'}));
+		let verifiee = null;
+		try { const r = await fetch('https://api.elevenlabs.io/v1/user/subscription', {headers: {'xi-api-key': c}, signal: AbortSignal.timeout(8000)});
+			if (r.status === 401) return envoyer(res, 400, JSON.stringify({erreur: 'ElevenLabs refuse cette clé : vérifie que tu l’as copiée en entier.'}));
+			verifiee = r.ok; } catch { verifiee = null; }
+		fs.writeFileSync(path.join(D, 'cle-elevenlabs.txt'), c, {mode: 0o600});
+		envoyer(res, 200, JSON.stringify({ok: true, verifiee}));
+	},
 	async 'POST /api/preference'(req, res) {
 		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee'].includes(cle)) return envoyer(res, 400, '{}');
 		modifier(compteDe(compte), (e) => { if (valeur === null || valeur === undefined) delete e[cle]; else e[cle] = String(valeur).slice(0, 200); }); envoyer(res, 200, '{}');
