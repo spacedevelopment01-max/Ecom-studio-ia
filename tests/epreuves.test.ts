@@ -3263,3 +3263,39 @@ describe("les versions identiques sans logo compact ni logo empilé : aucune aut
     }
   });
 });
+
+describe("l'épreuve du nom écrit en entier, exactement, sur les esquisses (27 novembre 2026, aucun appel)", async () => {
+  const E = await import("@/lib/syna-agent/esquisses");
+  const O = await import("../scripts/syna-recette/essai-esquisses-outil");
+  const X = "tests/fixtures/maroquinerie-esquisses";
+  epreuve("esquisse-sans-le-nom-en-entier-jamais-gardee", async () => {
+    const lire = (f: string) => E.RelectureEsquissesSchema.parse(JSON.parse(fs.readFileSync(`${X}/${f}`, "utf8")));
+    const V1 = lire("relecture-1-verdict.json"), V2 = lire("relecture-2-verdict.json");
+    const essai = JSON.parse(fs.readFileSync(`${X}/esquisses.json`, "utf8")) as { nom: string; metier: { metier: string; court: string; piste: "savoir-faire" | "univers" }; gardees: { numero: number; modele: string; tour: number; case: number; piste: string }[] };
+    const nom = essai.nom;
+    // Le code compare, pour tout client : seul le nom exact passe.
+    expect(E.raisonDuNomLu("Écume", "Écume")).toBeNull();
+    expect(E.raisonDuNomLu("écume", "Écume")).toBeNull();
+    for (const lu of ["", "aucun", "—", "É", "Ecume", "Écum", "Écumes", "Écume savonnerie"]) expect(E.raisonDuNomLu(lu, "Écume"), lu).not.toBeNull();
+    expect(E.RELECTEUR_DES_ESQUISSES).toContain("une initiale ou un monogramme seul n'est pas le nom");
+    // Les verdicts réels, rejoués par la recherche du Studio (planches synthétiques, relecteur rejoué).
+    const dessin = (cx: number, cy: number) => [{ input: { create: { width: 80, height: 80, channels: 3 as const, background: "#E0703A" } }, left: cx - 40, top: cy - 100 }, ...Array.from({ length: 5 }, (_v, i) => ({ input: { create: { width: 44, height: 80, channels: 3 as const, background: "#1F3D5B" } }, left: cx - 150 + i * 62, top: cy + 10 }))];
+    const planche = () => sharp({ create: { width: 1536, height: 1024, channels: 3, background: "#FFFFFF" } }).composite([0, 1].flatMap((r) => [0, 1, 2].flatMap((c) => dessin(256 + c * 512, 256 + r * 512)))).png().toBuffer();
+    const rejouer = (v: Record<number, typeof V1>) => E.rechercheDesEsquisses({ planche: async () => ({ png: await planche(), requestId: null, usage: null, coutMicro: 1 }), relire: async (_i, _n, tour) => v[tour], aLaChargeDuStudio: (fn) => fn() }, { nom, metier: essai.metier });
+    const r = await rejouer({ 1: V1, 2: V2 });
+    expect(r.correctesDesLesPlanches).toBe(11);
+    expect(r.remplacees.map((x) => x.raison)).toEqual(["nom mal écrit : « HAANE »"]);
+    expect(r.esquisses.map((e) => [e.numero, e.modele, e.tour, e.index + 1])).toEqual(essai.gardees.map((g) => [g.numero, g.modele, g.tour, g.case]));
+    expect(r.refusees.filter((x) => x.tour === 2 && (x.index === 3 || x.index === 5)).map((x) => !!x.enPlus)).toEqual([true, true]);
+    // Au remplacement, une esquisse qui ne montre que son initiale n'est jamais gardée.
+    const mono = { esquisses: V2.esquisses.map((e) => (e.numero === 2 ? { ...e, nomLu: "H" } : e)) };
+    const m = await rejouer({ 1: V1, 2: mono });
+    expect(m.esquisses.some((e) => e.tour === 2 && e.index === 1)).toBe(false);
+    expect(m.refusees.find((x) => x.tour === 2 && x.index === 1)?.raison).toMatch(/^le nom n'est pas écrit en entier/);
+    // La planche-contact complète : le bandeau sous l'esquisse, jamais sur elle.
+    const png = await sharp({ create: { width: 512, height: 512, channels: 3, background: "#FFFFFF" } }).composite([{ input: { create: { width: 300, height: 40, channels: 3, background: "#111111" } }, left: 106, top: 440 }]).png().toBuffer();
+    const c = await O.plancheContactComplete([{ tour: 2, modele: "gpt-image-2.6-flare", index: 3, png, raison: "écartée" }], 1);
+    const { data, info } = await sharp(c).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    expect(data[((16 + Math.round((460 / 512) * 256)) * info.width + 16 + 128) * 3]).toBeLessThan(140);
+  });
+});

@@ -178,6 +178,8 @@ export async function sansFondDuLogoEnHd(png: Buffer): Promise<{ ok: true; png: 
  */
 export async function refaireLesLogosEnHdDeLaPlanche(o: {
   ai: LogosEnHdAi; nom: string; personnes: boolean; logo: Buffer; tuiles: ReadonlyMap<string, Buffer>; versions?: readonly VersionEnHd[];
+  /** Les lignes de la phrase du logo, exactes : les textes de l'aperçu qui en sont presque restent stables (`textesDeLApercuStables`). */
+  phrase?: readonly string[];
   /** Enveloppe chaque appel (les points de reprise de la tâche) ; sans elle, l'appel part tel quel. */
   etape?: <X>(cle: string, fn: () => Promise<X>) => Promise<X>;
   /** Range l'image brute reçue et rend de quoi la relire (la tâche la garde comme média) ; sans lui, gardée en mémoire. */
@@ -201,7 +203,7 @@ export async function refaireLesLogosEnHdDeLaPlanche(o: {
     },
     aLaChargeDuStudio: (fn) => aLaChargeDuStudio(fn),
     sansFond: sansFondDuLogoEnHd,
-  }, { nom: o.nom, personnes: o.personnes, logo: logoSurBlanc, tuiles: o.tuiles, versions: o.versions });
+  }, { nom: o.nom, personnes: o.personnes, logo: logoSurBlanc, tuiles: o.tuiles, versions: o.versions, ...(o.phrase?.length ? { phrase: o.phrase } : {}) });
 }
 
 // ---------------------------------------------------------------- la tâche
@@ -794,7 +796,7 @@ export async function refaireLesLogosEnHdEnVrai(o: {
   const decoupe = await decouperLesApercus(assetData(demo), ev.laquelle, versions.map((v) => LOGOS_EN_HD[v].tuile));
   const det = await logoDetoure(assetData(logoAsset), o.route.palette.dark);
   const res = await refaireLesLogosEnHdDeLaPlanche({
-    ai: o.ai, nom: o.route.name.trim(), personnes: o.personnes, logo: det.ok ? det.png : assetData(logoAsset), tuiles: decoupe.apercus, versions,
+    ai: o.ai, nom: o.route.name.trim(), personnes: o.personnes, logo: det.ok ? det.png : assetData(logoAsset), tuiles: decoupe.apercus, versions, phrase: lignesDuTexte(o.phrase ?? o.route.slogan ?? ""),
     etape: (cle, fn) => o.ctx.step(`brand:envrai:${cle}`, fn),
     garderLaBrute: async (png, d, tour, recu) => (await saveAsset({ ...o.who, data: png, name: `planche-en-vrai-${d.element}-hd-${tour}-brut.png`, mime: "image/png", role: "planche-en-vrai-brut", origin: "generated", status: "ready", meta: { plancheEnVrai: { element: d.element, tour, texteEnvoye: d.texte, recu, brut: true, logoEnHd: true } } })).id,
     lireLaBrute: (id) => assetData(getAsset(id)!),

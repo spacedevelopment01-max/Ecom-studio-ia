@@ -228,7 +228,7 @@ export const RELECTEUR_DES_ESQUISSES = `Tu es le relecteur d'un studio de créat
 - numero : son numéro ;
 - entiere : l'esquisse est entière (rien de coupé, aucune lettre ni aucun signe tronqué au bord) ;
 - morceauDeVoisine : on voit un bout d'une autre esquisse (un fragment de lettre ou de dessin qui n'appartient pas à celle-ci) ;
-- nomLu : le nom de la marque tel qu'il est écrit dans l'esquisse, lettre pour lettre, accents compris (vide s'il n'y est pas) ;
+- nomLu : le nom de la marque tel qu'il est écrit en toutes lettres dans l'esquisse, lettre pour lettre, accents compris ; une initiale ou un monogramme seul n'est pas le nom : si l'esquisse ne montre que lui, recopie seulement ses lettres ; vide si aucun nom n'est écrit ;
 - ok : l'esquisse peut devenir une vraie marque commerciale (un dessin net, lisible, une idée graphique claire) ;
 - pourquoi : une phrase simple qui dit ce qui ne va pas, ou ce qui fait sa force ;
 - piste : la piste graphique en quelques mots (par exemple « un R dont la boucle dessine une voiture ») ;
@@ -240,6 +240,25 @@ export const demandeAuRelecteurDesEsquisses = (nom: string, n: number) => `Marqu
 const normNom = (t: string) => t.normalize("NFC").replace(/[’']/g, "'").toLocaleLowerCase("fr").replace(/\s+/g, " ").trim();
 /** Le nom lu est-il le nom exact (casse et espaces mis à part ; accents compris) ? */
 export const nomExact = (lu: string, nom: string) => normNom(lu) === normNom(nom);
+/** Ce qu'un relecteur écrit parfois au lieu de laisser la case vide : aucun nom n'est lu. */
+const NOM_ABSENT = /^(?:aucun|aucune|vide|n[ée]ant|rien|sans nom|pas de nom|absent|non|n\/?a|none|-+|—|–|\/|\?|\(vide\)|\(aucun\)|\(aucune\))$/;
+/**
+ * LE NOM ÉCRIT EN ENTIER, EXACTEMENT (27 novembre 2026, le chef d'orchestre : « une esquisse sans le nom écrit en entier,
+ * exactement, n'est jamais gardée »), au premier tour comme aux remplacements : le code compare le nom lu au nom exact ;
+ * tout le reste fait écarter l'esquisse. Rend la raison du refus, ou null quand le nom est écrit en entier, exactement.
+ *  - rien de lu (vide, « aucun », un tiret…) : « le nom n'y est pas » ;
+ *  - une initiale ou un monogramme seul (deux lettres au plus) : « le nom n'est pas écrit en entier » ;
+ *  - tout autre texte (une lettre en moins ou en trop, un accent, un mot de plus) : « nom mal écrit ».
+ */
+export function raisonDuNomLu(lu: string | null | undefined, nom: string): string | null {
+  const brut = (lu ?? "").trim();
+  if (nomExact(brut, nom)) return null;
+  const n = normNom(brut).replace(/[«»"“”.]/g, "").trim();
+  if (!n || NOM_ABSENT.test(n)) return "le nom n'y est pas";
+  const lettres = n.replace(/[^\p{L}\p{N}]/gu, "");
+  if (lettres.length <= 2 && lettres.length < normNom(nom).replace(/[^\p{L}\p{N}]/gu, "").length) return `le nom n'est pas écrit en entier : seulement « ${brut} » (une initiale ou un monogramme seul n'est pas le nom)`;
+  return `nom mal écrit : « ${brut} »`;
+}
 
 export type Candidate = { modele: string; index: number; png: Buffer; requestId: string | null };
 /**
@@ -260,7 +279,9 @@ export function appliquerLaRelecture(nom: string, candidates: Candidate[], r: Re
     if (!v.entiere) return refus(`pas entière${v.pourquoi ? ` : ${v.pourquoi}` : ""}`);
     if (v.morceauDeVoisine) return refus("un morceau de la voisine");
     // Une arche, un médaillon ou un badge rond sont permis pour un logo (25 novembre 2026) : jamais une raison d'écarter.
-    if (!nomExact(v.nomLu, nom)) return refus(v.nomLu ? `nom mal écrit : « ${v.nomLu} »` : "le nom n'y est pas");
+    // Le nom écrit en entier, exactement, comparé par le code, à chaque tour (premier tour et remplacements).
+    const raisonDuNom = raisonDuNomLu(v.nomLu, nom);
+    if (raisonDuNom) return refus(raisonDuNom);
     if (!v.ok) return refus(v.pourquoi || "pas au niveau d'une vraie marque");
     // La phrase sous le nom, toutes ses lignes : gardée avec l'esquisse ; proposée telle quelle seulement si l'orthographe
     // de chaque ligne est sûre.

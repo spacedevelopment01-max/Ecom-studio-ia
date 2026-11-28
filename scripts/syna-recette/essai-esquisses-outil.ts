@@ -106,29 +106,35 @@ export const raisonCourte = (r: string): string[] => {
 /** `enPlus` : correcte, mais pas nécessaire (les 6 de son modèle étaient déjà là) : un bandeau gris « EN PLUS », pas rouge. */
 export type CaseDecoupee = { tour: number; modele: string; index: number; png: Buffer | null; numero?: number; raison?: string; enPlus?: boolean };
 
+/** La hauteur du bandeau posé SOUS chaque esquisse de la planche-contact complète (jamais sur elle). */
+export const BANDEAU_SOUS_L_ESQUISSE = 78;
 /**
  * La planche-contact COMPLÈTE, pour le propriétaire : toutes les esquisses découpées, dans l'ordre des planches ; les gardées
  * avec leur numéro (celui que le client voit), les écartées voilées, barrées d'un bandeau rouge « ÉCARTÉE » et de leur
  * raison courte. Une case vide à la découpe garde sa place, avec sa raison.
+ * Le bandeau est posé SOUS l'esquisse, jamais sur elle (27 novembre 2026, essai de la maroquinerie : posé sur le bas de la
+ * case, il cachait le nom écrit sous le monogramme, et des esquisses au nom entier semblaient n'avoir que leur initiale).
+ * Chaque esquisse se voit donc en entier, telle que le relecteur l'a reçue.
  */
 export async function plancheContactComplete(cases: CaseDecoupee[], colonnes = 6, cote = 256): Promise<Buffer> {
   const sharp = (await import("sharp")).default;
   const { LOGO_MODELS } = await import("../../src/lib/ai/logo-policy");
-  const n = Math.max(1, cases.length), lignes = Math.ceil(n / colonnes), pas = cote + 16;
-  const W = colonnes * pas + 16, H = lignes * pas + 16;
+  const bande = BANDEAU_SOUS_L_ESQUISSE, haut = cote + bande;
+  const n = Math.max(1, cases.length), lignes = Math.ceil(n / colonnes), pasX = cote + 16, pasY = haut + 16;
+  const W = colonnes * pasX + 16, H = lignes * pasY + 16;
   const tuiles = await Promise.all(cases.map(async (c, i) => {
-    const x = 16 + (i % colonnes) * pas, y = 16 + Math.floor(i / colonnes) * pas;
+    const x = 16 + (i % colonnes) * pasX, y = 16 + Math.floor(i / colonnes) * pasY;
     const fond = c.png ? await sharp(c.png).resize(cote, cote, { fit: "contain", background: "#FFFFFF" }).png().toBuffer()
       : await sharp({ create: { width: cote, height: cote, channels: 3, background: "#FFFFFF" } }).png().toBuffer();
     // Ce que le propriétaire lit : la planche (1 ou 2, dans l'ordre des modèles de recherche) et la case, jamais un nom de modèle.
     const origine = `${c.tour > 1 ? `remplacement ${c.tour - 1} · ` : ""}planche ${(LOGO_MODELS.recherche as readonly string[]).indexOf(c.modele) + 1 || "?"} · case ${c.index + 1}`;
     let svg: string;
     if (c.numero != null) {
-      svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${cote}" height="${cote}"><rect x="6" y="6" width="44" height="34" rx="8" fill="#111111"/><text x="28" y="30" font-family="sans-serif" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">${c.numero}</text><text x="${cote - 6}" y="${cote - 8}" font-family="sans-serif" font-size="11" fill="#666666" text-anchor="end">${echapper(origine)}</text></svg>`;
+      svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${cote}" height="${haut}"><rect x="0" y="${cote}" width="${cote}" height="${bande}" fill="#FFFFFF"/><rect x="6" y="6" width="44" height="34" rx="8" fill="#111111"/><text x="28" y="30" font-family="sans-serif" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">${c.numero}</text><text x="${cote / 2}" y="${cote + 30}" font-family="sans-serif" font-size="16" font-weight="700" fill="#111111" text-anchor="middle">GARDÉE</text><text x="${cote / 2}" y="${cote + 54}" font-family="sans-serif" font-size="12" fill="#666666" text-anchor="middle">${echapper(origine)}</text></svg>`;
     } else {
       const r = raisonCourte(c.raison ?? "écartée");
       const teinte = c.enPlus ? "#6B6B6B" : "#C62828", titre = c.enPlus ? "EN PLUS" : "ÉCARTÉE";
-      svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${cote}" height="${cote}"><rect width="${cote}" height="${cote}" fill="#FFFFFF" fill-opacity="0.45"/><rect x="2" y="2" width="${cote - 4}" height="${cote - 4}" fill="none" stroke="${teinte}" stroke-width="4"/>${c.enPlus ? "" : `<line x1="0" y1="0" x2="${cote}" y2="${cote}" stroke="#C62828" stroke-width="3" stroke-opacity="0.55"/>`}<rect x="0" y="${cote - 78}" width="${cote}" height="78" fill="${teinte}"/><text x="${cote / 2}" y="${cote - 54}" font-family="sans-serif" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="middle">${titre}</text>${r.map((l, k) => `<text x="${cote / 2}" y="${cote - 34 + k * 16}" font-family="sans-serif" font-size="13" fill="#FFFFFF" text-anchor="middle">${echapper(l)}</text>`).join("")}<text x="${cote - 6}" y="16" font-family="sans-serif" font-size="11" fill="${teinte}" text-anchor="end">${echapper(origine)}</text></svg>`;
+      svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${cote}" height="${haut}"><rect width="${cote}" height="${cote}" fill="#FFFFFF" fill-opacity="0.35"/><rect x="2" y="2" width="${cote - 4}" height="${haut - 4}" fill="none" stroke="${teinte}" stroke-width="4"/>${c.enPlus ? "" : `<line x1="0" y1="0" x2="${cote}" y2="${cote}" stroke="#C62828" stroke-width="3" stroke-opacity="0.55"/>`}<rect x="0" y="${cote}" width="${cote}" height="${bande}" fill="${teinte}"/><text x="${cote / 2}" y="${cote + 24}" font-family="sans-serif" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="middle">${titre}</text>${r.map((l, k) => `<text x="${cote / 2}" y="${cote + 44 + k * 16}" font-family="sans-serif" font-size="13" fill="#FFFFFF" text-anchor="middle">${echapper(l)}</text>`).join("")}<text x="${cote - 6}" y="16" font-family="sans-serif" font-size="11" fill="${teinte}" text-anchor="end">${echapper(origine)}</text></svg>`;
     }
     return [{ input: fond, left: x, top: y }, { input: Buffer.from(svg), left: x, top: y }];
   }));
