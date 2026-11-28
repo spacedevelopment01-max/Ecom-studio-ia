@@ -346,11 +346,12 @@ const routes = {
 		envoyer(res, 200, JSON.stringify({ok: true, verifiee}));
 	},
 	async 'POST /api/categories'(req, res) {
-		const {compte, categories, ton, styles} = await corpsJson(req);
+		const {compte, categories, ton, styles, duree} = await corpsJson(req);
 		const ok = ['humour', 'histoire', 'pourquoi', 'etsi', 'science', 'animaux', 'mysteres', 'marques', 'sketchs', 'savais'];
 		modifier(compteDe(compte), (e) => {
 			if (Array.isArray(categories)) e.categories = categories.filter((c) => ok.includes(c)).slice(0, 10);
 			if (['tout_public', 'piquant', 'decale'].includes(ton)) e.ton_chaine = ton;
+			if (['tres_courte', 'courte', 'moyenne', 'longue'].includes(duree)) e.duree_videos = duree;
 			const okS = ['dessin', 'reel', 'quiz', 'histoire_ecran', 'sms', 'vraifaux', 'top', 'chiffres', 'carte', 'avantapres', 'expression', 'pov'];
 			if (Array.isArray(styles)) e.styles = styles.filter((c) => okS.includes(c)).slice(0, 12);
 		}); envoyer(res, 200, '{}');

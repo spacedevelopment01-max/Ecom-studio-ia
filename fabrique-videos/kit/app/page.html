@@ -186,6 +186,14 @@ const STYLES = [
 	['avantapres', '⏳', 'Avant / Après', 'Deux époques, l’une au-dessus de l’autre'],
 	['expression', '🗣', 'L’origine des expressions', '« Pourquoi on dit… ? »'],
 	['pov', '👀', 'POV', '« POV : tu es… », à la première personne']];
+const DUREES = [['tres_courte', '⚡', 'Très courte', '15 à 25 s', 20], ['courte', '🎯', 'Courte', '30 à 45 s', 38], ['moyenne', '🎬', 'Moyenne', '45 à 75 s', 60], ['longue', '📺', 'Longue', '1 min 30 à 3 min', 135]];
+const prixDuree = (secondes) => euros(Math.max(0.05, (secondes * 30 / 1000) * (E.prix_1000 || 0.3)));
+async function choisirDuree(id) { E.duree_videos = id; afficher(); await poster('/api/categories', {duree: id}); }
+function choixDuree() {
+	const d = E.duree_videos || 'courte';
+	return `<div class="cats">${DUREES.map(([id, e, n, t, sec]) => `<button class="cat ${d === id ? 'on' : ''}" onclick="choisirDuree('${id}')"><b>${e} ${h(n)}${d === id ? ' ✓' : ''}</b><small>${h(t)} · voix : environ ${prixDuree(sec)}${id === 'courte' ? ' · conseillé' : ''}</small></button>`).join('')}</div>`;
+}
+const selectDuree = (id) => `<select id="${id}" title="La durée de la vidéo" onchange="garderListe(this)"><option value="">Durée : comme d'habitude</option>${DUREES.map(([k, e, n, t]) => `<option value="${k}" ${choixListe[id] === k ? 'selected' : ''}>${e} ${h(n)} (${h(t)})</option>`).join('')}</select>`;
 const IMAGES_REELLES = ['reel', 'histoire_ecran', 'top', 'avantapres', 'expression', 'pov'];
 const sty = (id) => STYLES.find((c) => c[0] === id);
 const pastilleSty = (id) => { const c = sty(id); return c ? `<span title="${h(c[2])}">${c[1]}</span> ` : ''; };
@@ -226,6 +234,8 @@ const carteCleP = (id) => `<div class="carte"><h2>🖼 Ta clé Pixabay (gratuite
 const cat = (id) => CATEGORIES.find((c) => c[0] === id);
 const pastilleCat = (id) => { const c = cat(id); return c ? `<span title="${h(c[2])}">${c[1]}</span> ` : ''; };
 let categorieIdees = '';
+const choixListe = {duree_idees: '', style_idees: '', sujet_cat: '', sujet_style: ''};
+const garderListe = (el) => { choixListe[el.id] = el.value; };
 async function basculerCat(id) { const L = new Set(E.categories || []); L.has(id) ? L.delete(id) : L.add(id); E.categories = [...L]; afficher(); await poster('/api/categories', {categories: E.categories}); }
 async function choisirTon(id) { E.ton_chaine = id; afficher(); await poster('/api/categories', {ton: id}); }
 function choixCategories() {
@@ -283,7 +293,7 @@ function dessinerQr() {
 	const q = qrcode(0, 'M'); q.addData(E.telephone.adresse); q.make(); z.innerHTML = q.createSvgTag({cellSize: 6, margin: 2, scalable: true}); z.dataset.pour = E.telephone.adresse;
 }
 const euros = (x) => x.toFixed(2).replace('.', ',') + ' €';
-function coutVoix() { const V = (E.depenses || []).filter((d) => d.quoi === 'voix' && d.euros_estimes); return V.length ? V.reduce((a, d) => a + d.euros_estimes, 0) / V.length : 1.3 * (E.prix_1000 || 0.3); }
+function coutVoix() { const sec = (DUREES.find((x) => x[0] === (E.duree_videos || 'courte')) || [, , , , 38])[4]; return (sec * 30 / 1000) * (E.prix_1000 || 0.3); }
 function dateDu(jour) { const d = new Date(E.plan_debut + 'T12:00:00'); d.setDate(d.getDate() + Number(jour) - 1); return d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}); }
 function quandPublier(p) { return p ? [p.jour && E.plan_debut ? dateDu(p.jour) : p.date || '', p.heure ? 'à ' + p.heure : ''].filter(Boolean).join(' ') : ''; }
 function faireDuPlan(i) { const x = E.plan[i]; return demander('nouvelle_video', {sujet: x.titre, format: x.format, plan: i, jour: x.jour, heure: x.heure}); }
@@ -415,9 +425,9 @@ const P = {
 		const I = (E.idees || []).filter((i) => !i.utilisee && (!categorieIdees || i.categorie === categorieIdees));
 		const nomCat = categorieIdees ? cat(categorieIdees)[1] + ' ' + cat(categorieIdees)[2] : '';
 		return `<div class="puces"><button class="${categorieIdees ? '' : 'on'}" onclick="categorieIdees='';afficher()">Toutes</button>${mes.map((id) => `<button class="${categorieIdees === id ? 'on' : ''}" onclick="categorieIdees='${id}';afficher()">${cat(id)[1]} ${h(cat(id)[2])}</button>`).join('')}</div>
-			<div class="grille">${I.slice(0, 9).map((i) => `<button class="choix" onclick="demander('nouvelle_video',{idee:'${h(i.id)}',categorie:'${h(i.categorie || '')}',style:'${h(i.style || '')}'})"><b>${pastilleCat(i.categorie)}${h(i.titre)}</b><small>${i.style && sty(i.style) ? sty(i.style)[1] + ' ' + h(sty(i.style)[2]) + ' · ' : ''}${h(i.format || '')}</small><br><small>${h(i.accroche || '')}</small>${i.pourquoi_maintenant ? `<br><small style="color:var(--or)">🔥 ${h(i.pourquoi_maintenant)}</small>` : ''}</button>`).join('') || `<div class="vide">${categorieIdees ? 'Pas encore d’idée dans cette catégorie : clique sur « Propose-moi des idées ».' : 'Clique sur « Propose-moi des idées ».'}</div>`}</div>
-			<div class="ligne"><select id="style_idees" title="Le style des idées"><option value="">Style : Claude mélange</option>${STYLES.map(([id, e, n]) => `<option value="${id}">${e} ${h(n)}</option>`).join('')}</select><button class="btn" onclick="demander('autres_idees',{categorie:categorieIdees||null,style:$('#style_idees').value||null})">✨ Propose-moi des idées${nomCat ? ' « ' + h(nomCat) + ' »' : ''}</button><button class="btn second" onclick="demander('tendances',{categorie:categorieIdees||null})" title="Claude cherche ce qui fait parler en ce moment, dans le thème de ta chaîne">🔥 Ce qui marche en ce moment</button></div>
-			<div class="ligne"><input id="sujet" placeholder="Mon sujet à moi : ex. l'homme qui a vendu la tour Eiffel" style="flex:1;min-width:220px"><select id="sujet_cat"><option value="">Catégorie : Claude choisit</option>${CATEGORIES.map(([id, e, n]) => `<option value="${id}" ${categorieIdees === id ? 'selected' : ''}>${e} ${h(n)}</option>`).join('')}</select><select id="sujet_style"><option value="">Style : Claude choisit</option>${STYLES.map(([id, e, n]) => `<option value="${id}">${e} ${h(n)}</option>`).join('')}</select><button class="btn second" onclick="const v=$('#sujet').value.trim();if(v)demander('nouvelle_video',{sujet:v,categorie:$('#sujet_cat').value||null,style:$('#sujet_style').value||null})">C'est mon sujet</button></div>${attente(['autres_idees', 'tendances', 'nouvelle_video'])}${besoinPixabay() ? carteCleP('clep_idees') : ''}`;
+			<div class="grille">${I.slice(0, 9).map((i) => `<button class="choix" onclick="demander('nouvelle_video',{idee:'${h(i.id)}',categorie:'${h(i.categorie || '')}',style:'${h(i.style || '')}',duree:$('#duree_idees')?.value||null})"><b>${pastilleCat(i.categorie)}${h(i.titre)}</b><small>${i.style && sty(i.style) ? sty(i.style)[1] + ' ' + h(sty(i.style)[2]) + ' · ' : ''}${h(i.format || '')}</small><br><small>${h(i.accroche || '')}</small>${i.pourquoi_maintenant ? `<br><small style="color:var(--or)">🔥 ${h(i.pourquoi_maintenant)}</small>` : ''}</button>`).join('') || `<div class="vide">${categorieIdees ? 'Pas encore d’idée dans cette catégorie : clique sur « Propose-moi des idées ».' : 'Clique sur « Propose-moi des idées ».'}</div>`}</div>
+			<div class="ligne">${selectDuree('duree_idees')}<select id="style_idees" title="Le style des idées" onchange="garderListe(this)"><option value="">Style : Claude mélange</option>${STYLES.map(([id, e, n]) => `<option value="${id}" ${choixListe.style_idees === id ? 'selected' : ''}>${e} ${h(n)}</option>`).join('')}</select><button class="btn" onclick="demander('autres_idees',{categorie:categorieIdees||null,style:$('#style_idees').value||null})">✨ Propose-moi des idées${nomCat ? ' « ' + h(nomCat) + ' »' : ''}</button><button class="btn second" onclick="demander('tendances',{categorie:categorieIdees||null})" title="Claude cherche ce qui fait parler en ce moment, dans le thème de ta chaîne">🔥 Ce qui marche en ce moment</button></div>
+			<div class="ligne"><input id="sujet" placeholder="Mon sujet à moi : ex. l'homme qui a vendu la tour Eiffel" style="flex:1;min-width:220px"><select id="sujet_cat" onchange="garderListe(this)"><option value="">Catégorie : Claude choisit</option>${CATEGORIES.map(([id, e, n]) => `<option value="${id}" ${(choixListe.sujet_cat || categorieIdees) === id ? 'selected' : ''}>${e} ${h(n)}</option>`).join('')}</select><select id="sujet_style" onchange="garderListe(this)"><option value="">Style : Claude choisit</option>${STYLES.map(([id, e, n]) => `<option value="${id}" ${choixListe.sujet_style === id ? 'selected' : ''}>${e} ${h(n)}</option>`).join('')}</select><button class="btn second" onclick="const v=$('#sujet').value.trim();if(v)demander('nouvelle_video',{sujet:v,categorie:$('#sujet_cat').value||null,style:$('#sujet_style').value||null,duree:$('#duree_idees')?.value||null})">C'est mon sujet</button></div>${attente(['autres_idees', 'tendances', 'nouvelle_video'])}${besoinPixabay() ? carteCleP('clep_idees') : ''}`;
 	},
 	chaine() {
 		const c = E.chaine || {}, b = c.bios || {};
@@ -426,6 +436,7 @@ const P = {
 			${['youtube', 'tiktok', 'instagram'].map((r) => b[r] ? `<div class="pub"><label>${r === 'youtube' ? 'YouTube' : r === 'tiktok' ? 'TikTok' : 'Instagram'}<button class="btn second petit" onclick="copier(this, ${h(JSON.stringify(b[r]))})">Copier</button></label><div class="val">${h(b[r])}</div></div>` : '').join('') || '<div class="vide">Les présentations apparaîtront ici.</div>'}
 			<div class="carte" style="margin-top:16px"><h2>🎬 Mes catégories et mon ton</h2>${choixCategories()}</div>
 			<div class="carte"><h2>🎨 Mes styles de vidéo</h2>${choixStyles()}</div>
+			<div class="carte"><h2>⏱ La durée de mes vidéos</h2><p class="fil" style="margin:0">Claude la suit pour tes idées, ton plan et le pilote automatique. Tu peux en choisir une autre pour une vidéo précise, dans « Idées ».</p>${choixDuree()}</div>
 			${P.objectif()}`;
 	},
 	objectif() {
@@ -503,7 +514,7 @@ const P = {
 		<div class="carte"><h2>Combien de vidéos par jour ?</h2><div class="ligne" style="margin-top:4px">${[1, 2, 3, 4].map((k) => `<button class="btn ${k === n ? '' : 'second'} petit" onclick="parJour=${k};afficher()">${k} par jour</button>`).join('')}</div>
 			<p class="fil" style="margin-top:10px">${mois} vidéos par mois · environ ${euros(mois * cout)} de voix (seule dépense, toujours avec ton accord)${reste !== null ? ` · tes crédits ElevenLabs actuels couvrent environ ${Math.floor(reste / 1300 / n)} jours à ce rythme` : ''}.</p>
 			${n >= 3 ? '<p class="fil">À 3 ou 4 par jour, Claude garde le même soin pour chaque vidéo : compte un peu plus de temps de fabrication, et des sujets variés dans la journée.</p>' : ''}
-			<p class="fil">Catégories du plan : ${(E.categories || []).length ? E.categories.map((id) => cat(id) ? cat(id)[1] + ' ' + h(cat(id)[2]) : '').join(' · ') : 'un mélange varié'} — <a href="#" onclick="aller('chaine');return false">changer</a></p>
+			<p class="fil">Durée des vidéos : ${(() => { const d = DUREES.find((x) => x[0] === (E.duree_videos || 'courte')); return d[1] + ' ' + h(d[2]) + ' (' + h(d[3]) + ')'; })()} · Catégories du plan : ${(E.categories || []).length ? E.categories.map((id) => cat(id) ? cat(id)[1] + ' ' + h(cat(id)[2]) : '').join(' · ') : 'un mélange varié'} — <a href="#" onclick="aller('chaine');return false">changer</a></p>
 			<div class="ligne"><button class="btn" onclick="demander('plan_30_jours',{par_jour:${n}})">${L.length ? 'Refaire mon plan' : 'Prépare mon plan 30 jours'} (${n} par jour)</button>${attente('plan_30_jours')}</div></div>`;
 		s += `<div class="carte"><h2>Mes heures de publication</h2>${H.heures?.length ? `<div class="ligne" style="margin-top:4px">${H.heures.map((x) => `<span class="heure">🕒 ${h(x)}</span>`).join('')}${H.source ? `<span class="badge">${h(H.source)}</span>` : ''}</div>${H.pourquoi ? `<p class="fil" style="margin-top:10px;white-space:pre-wrap">${h(H.pourquoi)}</p>` : ''}` : '<p class="fil">Claude te donne tes heures en même temps que le plan.</p>'}
 			<p class="fil">Après 2 semaines, tes propres statistiques disent quand tes abonnés sont là. Colle-les ici, ou mets des captures d'écran dans le dossier <b>donnees/comptes/${h(E.compte)}/statistiques</b> de Clap, et Claude ajuste tes heures.</p>
@@ -629,7 +640,7 @@ function afficher() {
 	if (garder) { const el = document.getElementById(garder.id); if (el) { el.value = garder.v; el.focus(); } }
 	dessinerQr(); rappels();
 }
-charger(); setInterval(() => { const a = document.activeElement; if (!(a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT'))) charger(); }, 2500);
+charger(); setInterval(() => { const a = document.activeElement; if (!(a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT' || a.tagName === 'SELECT'))) charger(); }, 2500);
 </script>
 </body>
 </html>

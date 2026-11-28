@@ -53,6 +53,8 @@ Et aussi :
 - **12 styles de vidéo**, pas seulement le dessin animé : images réelles, quiz et défis, histoire à l'écran, conversation
   SMS, vrai ou faux, top 5, l'échelle et les chiffres, carte animée, avant / après, l'origine des expressions, POV. Les
   vraies images viennent de Pixabay (libres de droits, gratuites : il te faut juste une clé gratuite, à coller dans la page).
+- **La durée des vidéos** : très courte (15 à 25 s), courte (30 à 45 s), moyenne (45 à 75 s) ou longue (1 min 30 à 3 min),
+  pour toute la chaîne ou pour une vidéo précise ; le prix de la voix s'adapte.
 - **Catégories et ton** : ta chaîne parle d'humour absurde, d'histoire vraie, de « Pourquoi… », d'animaux, de mystères…
   (une ou plusieurs), sur un ton tout public, un peu piquant ou très décalé. Claude s'y tient pour tes idées et ton plan.
 - **Pilote automatique** : chaque jour à l'heure choisie, Claude fabrique seul les vidéos du jour de ton plan, dans un

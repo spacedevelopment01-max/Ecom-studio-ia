@@ -100,7 +100,7 @@ Ce qu'il a dit une fois ne se redemande pas et ne se refait pas.
 | `proposer_voix` | **c'est l'accord pour les extraits** (le prix est affiché sur le bouton) : voir « La voix de la chaîne ». Écris `voix_proposees`. |
 | `garder_voix` {id} | voir « La voix de la chaîne ». Vérifie d'abord que cette voix est bien dans son compte ElevenLabs (`python3 outils/voix.py --voix-du-compte`, gratuit) ; sinon, dis-lui en une phrase comment l'ajouter (site ElevenLabs › Voices › Library, chercher « Paul ») ou propose l'une de ses voix. `voix_choisie` = id, `reglages.json` du compte mis à jour, étape 5, propose 6 idées dans `idees`. |
 | `autres_idees` {categorie?, style?} | ajoute 6 idées (`idees` = [{id, titre, format, accroche, categorie, style}]) : toutes de `categorie` et de `style` s'ils sont donnés, sinon variées dans les catégories et les styles du compte. |
-| `nouvelle_video` {idee \| sujet, categorie?, style?, plan?, jour?, heure?} | crée la vidéo (`etat.py video <id> '{"titre":…,"format":…,"categorie":…,"style":…}'` ; sans catégorie ou style donnés, choisis ceux qui vont le mieux au sujet) ; si elle vient du plan, écris `publier` = {jour, heure} dans la vidéo et `plan[<plan>].faite` = id de la vidéo. Plusieurs demandes peuvent arriver d'un coup (« Lancer les vidéos du jour ») : traite-les une par une, chacune avec le même soin. Ensuite : vérifie les faits, écris 3 versions (`histoires` = [{ton, texte, conseille}]) : drôle, sérieux, mystérieux. Étape 1. |
+| `nouvelle_video` {idee \| sujet, categorie?, style?, duree?, plan?, jour?, heure?} | crée la vidéo (`etat.py video <id> '{"titre":…,"format":…,"categorie":…,"style":…}'` ; sans catégorie ou style donnés, choisis ceux qui vont le mieux au sujet) ; si elle vient du plan, écris `publier` = {jour, heure} dans la vidéo et `plan[<plan>].faite` = id de la vidéo. Plusieurs demandes peuvent arriver d'un coup (« Lancer les vidéos du jour ») : traite-les une par une, chacune avec le même soin. Ensuite : vérifie les faits, écris 3 versions (`histoires` = [{ton, texte, conseille}]) : drôle, sérieux, mystérieux. Étape 1. |
 | `garder_histoire` {video, index} | écris le texte final phrase par phrase avec ce qu'on verra (`texte` = [{phrase, image}]), les sources (`faits`), calcule le prix de la voix (`python3 outils/voix.py <dossier>`) dans `prix_voix`. Étape 2. |
 | `garder_texte` {video} | **c'est l'accord écrit pour payer la voix annoncée** : `outils/voix.py <dossier> --oui`, puis `outils/prepare.py <dossier>`. Lis `controle.txt` : s'il manque ou se répète des mots, dis-le. Écris `voix` = {fichier, controle}. Étape 3. |
 | `garder_voix_video` {video} | dessine et monte (voir « Fabriquer la vidéo »), écris `video` = {fichier, planche, couverture, note}. Étape 4. |
@@ -135,7 +135,16 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
 ## Écrire (lire `recettes/methode.md`, `recettes/formats.md`, `recettes/tons.md`)
 
 - La première seconde contient déjà le fait le plus fou ou la question choc. Aucune introduction.
-- Une relance toutes les 10 à 15 s, une promesse tenue à la fin, une chute qui boucle sur le début. 30 à 75 s.
+- Une relance toutes les 10 à 15 s, une promesse tenue à la fin, une chute qui boucle sur le début.
+- **La durée** : celle de la demande (`duree`), sinon `duree_videos` du compte, sinon « courte ». Environ 30 caractères de texte
+  lu par seconde (en comptant les silences) : vise ce nombre de caractères dans `texte_joue.txt`, et vérifie la durée réelle
+  après `prepare.py` (`minutage.json`).
+  - `tres_courte` : 15 à 25 s (450 à 750 caractères). Une seule info, l'accroche et la chute, aucune relance.
+  - `courte` : 30 à 45 s (900 à 1300 caractères). Le format par défaut.
+  - `moyenne` : 45 à 75 s (1300 à 2200 caractères). Deux ou trois relances.
+  - `longue` : 1 min 30 à 3 min (2700 à 5400 caractères). Une histoire en parties, une relance toutes les 15 s, jamais plus
+    de 3 min (la limite de YouTube Shorts et d'Instagram).
+  Écris la durée visée dans la vidéo (`duree`) dès `nouvelle_video`.
 - Tutoiement. Humour, vulgarité légère possible ; rien de sexuellement explicite, rien d'humiliant pour une personne réelle,
   aucune moquerie sur les victimes d'un drame.
 - **Vérité** : chaque fait est vérifié par une recherche (au moins deux sources sérieuses). Ce qui n'est pas prouvé s'écrit
