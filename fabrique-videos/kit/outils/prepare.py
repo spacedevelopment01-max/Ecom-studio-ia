@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prépare la voix pour le montage : transcription, contrôle mot à mot, blancs raccourcis, minutage.
 
-  python3 outils/prepare.py donnees/videos/<id> [--vitesse 1.1]
+  python3 outils/prepare.py donnees/comptes/<compte>/videos/<id> [--vitesse 1.1]
 
 Entrées : texte.txt (le texte propre, sans indications) et voix.mp3.
 Sorties : voix_finale.wav, minutage.json (chaque mot avec son temps), controle.txt (écarts entre le texte et ce qui est dit).

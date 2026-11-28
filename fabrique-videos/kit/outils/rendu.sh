@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rend la vidéo d'un dossier : bash outils/rendu.sh donnees/videos/<id> [--brouillon]
+# Rend la vidéo d'un dossier : bash outils/rendu.sh donnees/comptes/<compte>/videos/<id> [--brouillon]
 # Le dossier contient plans.tsx, config.json, minutage.json, voix_finale.wav.
 # Résultat : video.mp4 (son à -14 LUFS), controle.jpg (planche pour vérifier) et couverture.jpg (image de couverture,
 # prise au temps "couverture" de config.json, 1 s par défaut).

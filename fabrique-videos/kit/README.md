@@ -34,7 +34,8 @@ export ELEVENLABS_API_KEY="ta-clé"     # à mettre dans ~/.zshrc ou ~/.bashrc p
 Ce que la page sait faire : créer ta chaîne (nom, présentations), choisir ta voix, proposer des idées et un **plan de
 30 jours** (1 à 4 vidéos par jour, avec le jour et l'heure de publication de chacune), fabriquer chaque vidéo en 5 étapes avec « je garde » à chaque fois, préparer la publication (titre,
 description, couverture, boutons Copier), noter tes **résultats** pour que les vidéos suivantes s'améliorent, retenir
-**tes goûts** pour toujours, et suivre tes **crédits** de voix.
+**tes goûts** pour toujours, suivre tes **crédits** de voix, et gérer **plusieurs chaînes** : clique sur le nom du
+compte en haut à droite pour passer de l'une à l'autre ou en ajouter une (chacune a ses vidéos, son plan, sa voix et ses goûts).
 
 Claude t'annonce le prix de chaque voix et attend ton accord avant de dépenser quoi que ce soit.
 

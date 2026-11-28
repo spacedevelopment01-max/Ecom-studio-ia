@@ -14,6 +14,6 @@ echo "Transcription (environ 500 Mo la première fois)…"
 python3 -m pip install --quiet faster-whisper numpy 2>/dev/null || python3 -m pip install --quiet --user faster-whisper numpy
 python3 -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')" && ok "faster-whisper et son modèle"
 echo "Bruitages et musique…"; if [ -f moteur/public/sons/pop.wav ]; then ok "déjà là"; else (cd outils && python3 sons.py ../moteur/public/sons >/dev/null && python3 musique_marche.py ../moteur/public/sons/marche.wav 120 >/dev/null) && ok "fabriqués"; fi
-[ -f donnees/etat.json ] || cp donnees/etat-depart.json donnees/etat.json
+python3 outils/comptes.py preparer >/dev/null && ok "Ton premier compte est prêt"
 [ -n "${ELEVENLABS_API_KEY:-}" ] && ok "Clé ElevenLabs trouvée" || echo "  ⚠️  Pense à ta clé ElevenLabs : export ELEVENLABS_API_KEY=\"ta-clé\" (voir README)"
 echo; echo "C'est prêt. Lance « claude » dans ce dossier, puis tape : /bobine"

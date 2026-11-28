@@ -6,14 +6,12 @@ python3 - <<'PY'
 import zipfile, pathlib, fnmatch
 v = pathlib.Path('VERSION').read_text().strip(); n = f'bobine-{v}'
 EXCLURE = ['dist/*', 'moteur/node_modules*', 'moteur/public/courante/*', 'moteur/public/sons/*.wav', 'donnees/etat.json',
-           'donnees/depenses.json', 'donnees/gouts.md', 'donnees/voix/*', 'donnees/videos/*', 'donnees/statistiques/*', 'emballer.sh', '*.tmp', '.gitignore']
+           'donnees/depenses.json', 'donnees/gouts.md', 'donnees/voix/*', 'donnees/videos/*', 'donnees/statistiques/*', 'donnees/comptes/*', 'donnees/comptes.json', 'donnees/credits.json', 'exemples/video-test/*', 'emballer.sh', '*.tmp', '.gitignore']
 pathlib.Path('dist').mkdir(exist_ok=True); z = pathlib.Path('dist') / f'{n}.zip'
 with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as f:
     for p in sorted(pathlib.Path('.').rglob('*')):
         r = p.as_posix()
         if p.is_dir() or any(fnmatch.fnmatch(r, e) for e in EXCLURE) or r.startswith('moteur/node_modules'): continue
         f.write(p, f'{n}/{r}')
-    f.writestr(f'{n}/donnees/videos/.garder', '')
-    f.writestr(f'{n}/donnees/statistiques/.garder', '')
 print(f'Archive prête : {z} ({z.stat().st_size // 1024} Ko)')
 PY

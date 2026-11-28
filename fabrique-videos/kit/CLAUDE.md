@@ -7,9 +7,10 @@ si lui te tutoie, explique ce qui change pour lui et jamais le code.
 
 ## Démarrer une séance (l'utilisateur tape /bobine)
 
-1. Si `donnees/etat.json` n'existe pas : `cp donnees/etat-depart.json donnees/etat.json`.
+1. `python3 outils/comptes.py preparer` (crée le premier compte, ou range une ancienne installation ; sans risque).
 2. Lance la page en arrière-plan : `node app/serveur.mjs` (port 4317) et dis à l'utilisateur d'ouvrir http://localhost:4317.
-   **Relis `donnees/gouts.md`** : ce sont les goûts de l'utilisateur, ils passent avant tes habitudes et avant les recettes.
+   **Relis `donnees/gouts.md`** (goûts valables pour tous ses comptes) et, avant chaque demande, le `gouts.md` du compte
+   concerné : ils passent avant tes habitudes et avant les recettes.
    Si la clé est définie, mets les crédits à jour : `python3 outils/voix.py --credits` (gratuit).
 3. Boucle de travail : lance `python3 outils/attendre.py` (il rend la main dès que l'utilisateur clique). Pour chaque demande
    affichée : `python3 outils/etat.py travail <id>`, fais le travail, écris le résultat avec `outils/etat.py`, puis
@@ -18,10 +19,23 @@ si lui te tutoie, explique ce qui change pour lui et jamais le code.
 4. Si une étape échoue (outil en erreur, fournisseur qui refuse, fait introuvable) : `python3 outils/etat.py erreur <id> "explication
    simple et ce qu'il peut faire"`. Ne relance jamais tout seul un appel payant qui a échoué.
 
+## Plusieurs comptes (plusieurs chaînes)
+
+L'utilisateur peut avoir plusieurs chaînes ; il passe de l'une à l'autre en haut de la page. Chaque compte a son dossier
+`donnees/comptes/<compte>/` : `etat.json`, `gouts.md`, `depenses.json`, `reglages.json` (sa voix), `videos/`, `statistiques/`, `voix/`.
+- **Chaque demande porte son `compte`.** Ajoute `--compte <compte>` à **chaque** commande `outils/etat.py` de cette demande,
+  et travaille uniquement dans `donnees/comptes/<compte>/`. L'utilisateur peut changer de compte pendant que tu travailles :
+  ne te fie jamais au compte ouvert sur la page.
+- `outils/attendre.py` surveille tous les comptes. Traite les demandes dans l'ordre où elles arrivent, une à la fois.
+- Chaque compte a sa voix (`reglages.json` du compte), son ton, ses idées et son plan. Ne propose pas sur un compte un sujet
+  déjà traité sur un autre de ses comptes, sauf s'il le demande (les plateformes n'aiment pas les vidéos en double).
+- Les crédits ElevenLabs sont communs (`donnees/credits.json`).
+
 ## La mémoire des goûts
 
 Chaque fois que l'utilisateur corrige ou précise quelque chose (« pas de bonjour », « plus de rythme », « tu me copies »,
-« on dit pé, pas pète », « jamais de politique »…), retiens-le pour toujours : `python3 outils/etat.py gout "règle courte"`.
+« on dit pé, pas pète », « jamais de politique »…), retiens-le pour toujours : `python3 outils/etat.py gout "règle courte" --compte <compte>`. Si c'est une règle
+qui vaut pour toutes ses chaînes (prononciation, manière de travailler, « pas de politique »), ajoute `--tous`.
 Ce qu'il a dit une fois ne se redemande pas et ne se refait pas.
 
 ## Les demandes que la page envoie (champ `type`)
@@ -31,7 +45,7 @@ Ce qu'il a dit une fois ne se redemande pas et ne se refait pas.
 | `verifier_kit` | vérifie node, python3, ffmpeg, `moteur/node_modules`, `python3 -c "import faster_whisper"`, la variable `ELEVENLABS_API_KEY` (sans jamais afficher sa valeur). Écris `mise_en_route.kit` = {node,python,ffmpeg,moteur,transcription,cle} (vrai/faux). Si tout est vrai : `mise_en_route.etape` = 2. Sinon explique quoi installer (voir README). |
 | `chaine_existe` {valeur} | `chaine.existe` = valeur. Si oui : demande le nom de la chaîne dans le terminal ou en réponse, puis étape 4. Si non : propose 5 noms (`chaine.noms` = [{nom, raison, pseudo, conseille}]), étape 3. |
 | `garder_nom` {index} / `autres_noms` | `chaine.nom_choisi` = index, écris `chaine.bios` {youtube, tiktok, instagram} (5 hashtags max), étape 4. / 5 nouveaux noms. |
-| `garder_voix` {id} | voir « La voix de la chaîne ». `voix_choisie` = id, `reglages.json` mis à jour, étape 5, propose 6 idées dans `idees`. |
+| `garder_voix` {id} | voir « La voix de la chaîne ». `voix_choisie` = id, `reglages.json` du compte mis à jour, étape 5, propose 6 idées dans `idees`. |
 | `autres_idees` | ajoute 6 idées (`idees` = [{id, titre, format, accroche}]) variées : histoires vraies, « Et si… », « Pourquoi… ». |
 | `nouvelle_video` {idee \| sujet, plan?, jour?, heure?} | crée la vidéo (`etat.py video <id> '{"titre":…,"format":…}'`) ; si elle vient du plan, écris `publier` = {jour, heure} dans la vidéo et `plan[<plan>].faite` = id de la vidéo. Plusieurs demandes peuvent arriver d'un coup (« Lancer les vidéos du jour ») : traite-les une par une, chacune avec le même soin. Ensuite : vérifie les faits, écris 3 versions (`histoires` = [{ton, texte, conseille}]) : drôle, sérieux, mystérieux. Étape 1. |
 | `garder_histoire` {video, index} | écris le texte final phrase par phrase avec ce qu'on verra (`texte` = [{phrase, image}]), les sources (`faits`), calcule le prix de la voix (`python3 outils/voix.py <dossier>`) dans `prix_voix`. Étape 2. |
@@ -40,16 +54,16 @@ Ce qu'il a dit une fois ne se redemande pas et ne se refait pas.
 | `garder_video` {video} | écris `publication` = {titre, description, tiktok, commentaire} (5 hashtags max) et marque l'idée utilisée. Si la vidéo n'a pas encore d'heure (`publier`), donne-lui la prochaine heure libre des `horaires`. Étape 5. |
 | `changer` {video, etape, message} | refais l'étape demandée en tenant compte du message. Une nouvelle voix coûte de nouveau : annonce le prix et attends un « oui » écrit (message ou terminal). |
 | `message` {message} | réponds (champ `reponse` de la demande) et fais ce qui est demandé. Si c'est une remarque de goût, retiens-la. |
-| `gout` {texte} | `outils/etat.py gout "<texte>"`, puis applique-le dès maintenant. |
+| `gout` {texte, tous} | `outils/etat.py gout "<texte>" --compte <compte>` (avec `--tous` si `tous` est vrai), puis applique-le dès maintenant. |
 | `plan_30_jours` {par_jour} | lis `recettes/horaires.md`. Écris `horaires` = {par_jour, heures: ["12h30", …] (autant que par_jour), pourquoi (2 ou 3 phrases simples : pourquoi ces heures, et que ce sont des points de départ), source: "point de départ" ou "tes statistiques"}, `plan_debut` = date de demain (AAAA-MM-JJ), et `plan` = 30 × par_jour entrées [{jour, heure, titre, format}] : alterne les formats dans la journée et d'un jour à l'autre, la vidéo la plus forte du jour à la meilleure heure, aucun sujet déjà traité, sujets vérifiables. Garde les entrées déjà faites (`faite`). |
 | `horaires` {heures} | l'utilisateur choisit ses heures : range-les dans `horaires.heures` (format « 18h30 »), `source` = "tes heures", recale l'heure des vidéos du plan pas encore faites. Si une heure te paraît risquée (2 vidéos à moins de 3 h d'écart), dis-le une fois, sans insister. |
-| `ajuster_horaires` {texte} | lis son texte et les captures de `donnees/statistiques/` (s'il y en a), suis `recettes/horaires.md`, écris les nouvelles `horaires` (`source` = "tes statistiques") et recale le plan. S'il n'y a ni texte ni capture, explique où trouver ses statistiques (réponse de la demande). |
+| `ajuster_horaires` {texte} | lis son texte et les captures de `donnees/comptes/<compte>/statistiques/` (s'il y en a), suis `recettes/horaires.md`, écris les nouvelles `horaires` (`source` = "tes statistiques") et recale le plan. S'il n'y a ni texte ni capture, explique où trouver ses statistiques (réponse de la demande). |
 | `resultats` {video, vues, fin, depart, heure} | range-les dans `videos.<id>.resultats`. Écris `videos.<id>.analyse` : une phrase sur ce que ça dit (départ à la seconde X = la phrase qui y est dite ; comparaison avec les vidéos précédentes) et ce que tu changes pour la prochaine. À partir de 3 vidéos notées, ajoute aux goûts ce qui marche le mieux pour cette chaîne. À partir de 6 vidéos notées publiées à des heures différentes, compare les heures et propose d'ajuster `horaires` (sans le faire seul). |
 
 Les demandes au statut `annulee` sont ignorées (l'utilisateur a cliqué « Annuler »).
 
-Chaque vidéo a son dossier `donnees/videos/<id>/` (id court, sans accent : `cochon-falaise`). Les chemins écrits dans
-l'état sont relatifs à `donnees/` (ex. `videos/cochon-falaise/video.mp4`).
+Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, sans accent : `cochon-falaise`). Les chemins
+écrits dans l'état sont relatifs au dossier du compte (ex. `videos/cochon-falaise/video.mp4`).
 
 ## L'argent
 
@@ -96,5 +110,5 @@ compte, liste celles de l'utilisateur (`python3 outils/voix.py --voix-du-compte`
 d'ElevenLabs. Pour proposer des voix, utilise la
 bibliothèque de l'utilisateur (`GET https://api.elevenlabs.io/v1/voices` avec sa clé) : choisis 6 voix de conteur en
 français, fabrique un court extrait de chacune **seulement avec son accord** (environ 1 centime chacun), range-les dans
-`donnees/voix/` et écris `voix_proposees` = [{id, nom, description, extrait, conseille}].
+`donnees/comptes/<compte>/voix/` et écris `voix_proposees` = [{id, nom, description, extrait, conseille}].
 Vérifie la liste des modèles (`GET /v1/models`) : si un modèle plus récent existe, propose un essai comparatif.

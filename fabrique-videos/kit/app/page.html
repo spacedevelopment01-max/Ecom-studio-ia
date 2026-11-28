@@ -49,8 +49,16 @@ video{width:100%;max-width:340px;border-radius:14px;border:1px solid var(--trait
 .vignette{background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:10px;cursor:pointer}.vignette b{display:block;font-size:14px}.vignette small{color:var(--doux)}
 .erreur{background:rgba(255,107,107,.1);border-left:3px solid var(--rouge);padding:8px 12px;border-radius:8px;margin:6px 0}
 .jauge{height:6px;background:#0e1430;border-radius:99px;overflow:hidden;margin-top:6px}.jauge i{display:block;height:100%;background:linear-gradient(90deg,var(--vert),var(--or))}
+.selecteur{position:relative}
+.selecteur>button{display:flex;gap:8px;align-items:center;background:var(--carte2);border:1px solid var(--trait);color:var(--texte);padding:6px 12px;border-radius:99px;font-size:13px;max-width:260px}
+.selecteur>button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-comptes{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:300px;max-width:calc(100vw - 32px);background:var(--carte);border:1px solid var(--trait);border-radius:14px;padding:8px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.menu-comptes .un{display:flex;gap:8px;align-items:center;width:100%;background:none;border:0;color:var(--texte);padding:9px 10px;border-radius:10px;text-align:left}
+.menu-comptes .un:hover,.menu-comptes .un.on{background:var(--carte2)}.menu-comptes .un small{color:var(--doux);margin-left:auto;white-space:nowrap}
+.rond-c{font-style:normal;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:12px;flex:none;color:#0b1020}
 .reponse{background:rgba(124,140,255,.08);border-left:3px solid var(--accent);padding:8px 12px;border-radius:8px;margin:6px 0;color:var(--texte)}
-@media (max-width:760px){.app{grid-template-columns:1fr}nav{position:static;height:auto;display:flex;overflow-x:auto;gap:4px;padding:10px}nav .logo,nav .compte{display:none}nav button{white-space:nowrap;width:auto}main{padding:16px}.deux{grid-template-columns:1fr}}
+main{min-width:0}
+@media (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.haut>.fil{display:none}.haut .ligne{width:100%}.menu-comptes{left:0;right:auto}.selecteur>button{max-width:220px}nav{position:static;height:auto;display:flex;overflow-x:auto;gap:4px;padding:10px}nav .logo,nav .compte{display:none}nav button{white-space:nowrap;width:auto}main{padding:16px}.deux{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -69,7 +77,7 @@ video{width:100%;max-width:340px;border-radius:14px;border:1px solid var(--trait
 		<div class="compte" id="compte"></div>
 	</nav>
 	<main>
-		<div class="haut"><div class="fil" id="fil"></div><div class="pastille" id="statut">Connexion…</div></div>
+		<div class="haut"><div class="fil" id="fil"></div><div class="ligne" style="margin:0;gap:8px"><div class="selecteur" id="selecteur"></div><div class="pastille" id="statut">Connexion…</div></div></div>
 		<div id="contenu"></div>
 		<div class="carte" style="margin-top:24px">
 			<h2>💬 Demander quelque chose à Claude</h2>
@@ -79,22 +87,23 @@ video{width:100%;max-width:340px;border-radius:14px;border:1px solid var(--trait
 	</main>
 </div>
 <script>
+let compteChoisi = (() => { try { return localStorage.getItem('bobine_compte'); } catch { return null; } })(), menuComptes = false;
 let E = null, page = localStorage.getItem('bobine_page') || 'accueil', videoCourante = localStorage.getItem('bobine_video') || null;
 const $ = (s) => document.querySelector(s);
 const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const fichier = (p) => '/fichiers/' + p;
+const fichier = (p) => '/fichiers/' + encodeURIComponent(E.compte || '') + '/' + p;
 async function charger() {
-	try { E = await (await fetch('/api/etat')).json(); afficher(); } catch { $('#statut').textContent = 'Page déconnectée — relance le serveur'; }
+	try { E = await (await fetch('/api/etat' + (compteChoisi ? '?compte=' + encodeURIComponent(compteChoisi) : ''))).json(); compteChoisi = E.compte; afficher(); } catch { $('#statut').textContent = 'Page déconnectée — relance le serveur'; }
 }
 async function demander(type, donnees = {}) {
-	await fetch('/api/demande', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({type, ...donnees})});
+	await fetch('/api/demande', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({type, ...donnees, compte: E?.compte})});
 	charger();
 }
 function envoyerMessage() { const m = $('#msg').value.trim(); if (!m) return; demander('message', {message: m, video: videoCourante}); $('#msg').value = ''; }
 function aller(p, v) { page = p; if (v) videoCourante = v; localStorage.setItem('bobine_page', p); if (videoCourante) localStorage.setItem('bobine_video', videoCourante); afficher(); scrollTo(0, 0); }
 document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => aller(b.dataset.p)));
 const enAttente = () => (E?.demandes || []).filter((d) => d.statut === 'en_attente' || d.statut === 'en_cours');
-async function annuler(id) { await fetch('/api/annuler', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id})}); charger(); }
+async function annuler(id) { await fetch('/api/annuler', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id, compte: E?.compte})}); charger(); }
 function copier(btn, t) { navigator.clipboard.writeText(t); btn.textContent = '✓ Copié'; setTimeout(() => (btn.textContent = 'Copier'), 1500); }
 
 let parJour = null;
@@ -104,6 +113,32 @@ function dateDu(jour) { const d = new Date(E.plan_debut + 'T12:00:00'); d.setDat
 function quandPublier(p) { return p ? [p.jour && E.plan_debut ? dateDu(p.jour) : p.date || '', p.heure ? 'à ' + p.heure : ''].filter(Boolean).join(' ') : ''; }
 function faireDuPlan(i) { const x = E.plan[i]; return demander('nouvelle_video', {sujet: x.titre, format: x.format, plan: i, jour: x.jour, heure: x.heure}); }
 async function faireJour(j) { for (const [x, i] of E.plan.map((x, i) => [x, i])) if ((Number(x.jour) || 1) === j && !x.faite) await faireDuPlan(i); }
+const COULEURS = ['#7c8cff', '#ffd23f', '#5fd38d', '#ff8a65', '#b06bff', '#4dd0e1', '#ff6b9a'];
+const PETITS = /^(ma|mon|mes|la|le|les|l|de|des|du|d|et|chaine|chaîne|the|my)$/i;
+const initiales = (n) => { const m = String(n || '?').split(/[\s'’-]+/).filter((x) => x && !PETITS.test(x)); if (!m.length) return String(n || '?').slice(0, 2); return (m.length > 1 ? m[0][0] + m[1][0] : m[0].slice(0, 2)).toUpperCase(); };
+const pastilleCompte = (c, i) => `<i class="rond-c" style="background:${COULEURS[i % COULEURS.length]}">${h(initiales(c.nom))}</i>`;
+async function changerCompte(id) {
+	menuComptes = false; if (id === E.compte) return afficher();
+	await fetch('/api/compte', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'choisir', id})});
+	compteChoisi = id; try { localStorage.setItem('bobine_compte', id); } catch {}
+	videoCourante = null; if (page === 'video') page = 'videos'; await charger(); scrollTo(0, 0);
+}
+async function creerCompte() {
+	const nom = $('#nouveau_compte').value.trim(); if (!nom) return $('#nouveau_compte').focus();
+	const r = await (await fetch('/api/compte', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'creer', nom})})).json();
+	if (r.id) { compteChoisi = r.id; try { localStorage.setItem('bobine_compte', r.id); } catch {} menuComptes = false; videoCourante = null; page = 'accueil'; await charger(); }
+}
+function selecteur() {
+	const L = E.comptes || [], i = Math.max(0, L.findIndex((c) => c.id === E.compte)), c = L[i] || {nom: 'Ma chaîne'};
+	const autres = L.filter((x) => x.id !== E.compte && x.en_cours).length;
+	return `<button onclick="menuComptes=!menuComptes;afficher()" title="Changer de compte">${pastilleCompte(c, i)}<span>${h(c.nom)}</span>${autres ? '<span style="color:var(--or)">⏳</span>' : ''} ▾</button>
+	${menuComptes ? `<div class="menu-comptes"><div class="fil" style="padding:4px 10px 6px">Mes comptes</div>
+		${L.map((x, j) => `<button class="un ${x.id === E.compte ? 'on' : ''}" onclick="changerCompte('${h(x.id)}')">${pastilleCompte(x, j)}<span>${h(x.nom)}</span><small>${x.en_cours ? '⏳ ' : ''}${x.videos} vidéo${x.videos > 1 ? 's' : ''}${x.id === E.compte ? ' · ouvert' : ''}</small></button>`).join('')}
+		<div style="border-top:1px solid var(--trait);margin-top:6px;padding:10px 6px 4px"><div class="fil" style="margin-bottom:6px">Ajouter un compte (une autre chaîne)</div>
+		<div class="ligne" style="margin:0"><input id="nouveau_compte" placeholder="Ex. : ma chaîne cuisine" style="flex:1;min-width:0" onkeydown="if(event.key==='Enter')creerCompte()"><button class="btn petit" onclick="creerCompte()">Ajouter</button></div>
+		<p class="fil" style="margin:8px 0 0">Chaque compte a ses vidéos, son plan, sa voix et ses goûts. Claude continue le travail des autres comptes pendant que tu changes.</p></div></div>` : ''}`;
+}
+document.addEventListener('click', (ev) => { if (menuComptes && !ev.composedPath().includes($('#selecteur'))) { menuComptes = false; afficher(); } });
 function etapes(liste, active) {
 	return '<div class="etapes">' + liste.map((n, i) => `<div class="etape ${i + 1 < active ? 'faite' : i + 1 === active ? 'active' : ''}"><div class="rond">${i + 1 < active ? '✓' : i + 1}</div>${h(n)}</div>`).join('') + '</div>';
 }
@@ -184,7 +219,7 @@ const P = {
 			${n >= 3 ? '<p class="fil">À 3 ou 4 par jour, Claude garde le même soin pour chaque vidéo : compte un peu plus de temps de fabrication, et des sujets variés dans la journée.</p>' : ''}
 			<div class="ligne"><button class="btn" onclick="demander('plan_30_jours',{par_jour:${n}})">${L.length ? 'Refaire mon plan' : 'Prépare mon plan 30 jours'} (${n} par jour)</button>${attente('plan_30_jours')}</div></div>`;
 		s += `<div class="carte"><h2>Mes heures de publication</h2>${H.heures?.length ? `<div class="ligne" style="margin-top:4px">${H.heures.map((x) => `<span class="heure">🕒 ${h(x)}</span>`).join('')}${H.source ? `<span class="badge">${h(H.source)}</span>` : ''}</div>${H.pourquoi ? `<p class="fil" style="margin-top:10px;white-space:pre-wrap">${h(H.pourquoi)}</p>` : ''}` : '<p class="fil">Claude te donne tes heures en même temps que le plan.</p>'}
-			<p class="fil">Après 2 semaines, tes propres statistiques disent quand tes abonnés sont là. Colle-les ici, ou mets des captures d'écran dans le dossier <b>donnees/statistiques</b> de Bobine, et Claude ajuste tes heures.</p>
+			<p class="fil">Après 2 semaines, tes propres statistiques disent quand tes abonnés sont là. Colle-les ici, ou mets des captures d'écran dans le dossier <b>donnees/comptes/${h(E.compte)}/statistiques</b> de Bobine, et Claude ajuste tes heures.</p>
 			<div class="ligne"><input id="stats" placeholder="Ex. : YouTube dit que mes spectateurs sont surtout là entre 19h et 22h" style="flex:1;min-width:220px"><button class="btn second" onclick="demander('ajuster_horaires',{texte:$('#stats').value.trim()})">Ajuste mes heures</button></div>
 			<div class="ligne"><input id="mesheures" placeholder="Ou choisis-les toi-même : ex. 7h30, 12h30, 19h" style="flex:1;min-width:220px"><button class="btn second" onclick="const v=$('#mesheures').value.trim();if(v)demander('horaires',{heures:v})">Garder mes heures</button>${attente(['ajuster_horaires', 'horaires'])}</div></div>`;
 		s += `<div class="carte">${jours.map((j) => { const du = L.map((x, i) => [x, i]).filter(([x]) => (Number(x.jour) || 1) === j); const afaire = du.filter(([x]) => !x.faite);
@@ -193,18 +228,21 @@ const P = {
 		return s;
 	},
 	gouts() {
-		const G = E.gouts || [];
-		return `<h1>Mes goûts</h1><p class="sous">Tout ce que tu as dit une fois, Claude le retient pour toujours et le relit avant chaque vidéo.</p><div class="carte">
-			${G.map((g) => `<div style="padding:6px 0;border-top:1px solid var(--trait)">• ${h(g)}</div>`).join('') || '<div class="fil">Rien pour l\'instant : chaque remarque que tu fais s\'ajoutera ici.</div>'}
-			<div class="ligne"><input id="gout" placeholder="Ex. : jamais de musique triste, toujours tutoyer, pas de politique…" style="flex:1;min-width:220px"><button class="btn second" onclick="const v=$('#gout').value.trim();if(v)demander('gout',{texte:v})">Ajouter</button>${attente('gout')}</div></div>`;
+		const G = E.gouts || [], T = E.gouts_tous || [], nom = (E.comptes || []).find((c) => c.id === E.compte)?.nom || 'ce compte';
+		const liste = (L, vide) => L.map((g) => `<div style="padding:6px 0;border-top:1px solid var(--trait)">• ${h(g)}</div>`).join('') || `<div class="fil">${vide}</div>`;
+		return `<h1>Mes goûts</h1><p class="sous">Tout ce que tu as dit une fois, Claude le retient pour toujours et le relit avant chaque vidéo.</p>
+			<div class="carte"><h2>Pour ${h(nom)}</h2>${liste(G, 'Rien pour l\'instant : chaque remarque que tu fais sur ce compte s\'ajoutera ici.')}</div>
+			${(E.comptes || []).length > 1 || T.length ? `<div class="carte"><h2>Pour tous mes comptes</h2>${liste(T, 'Rien pour l\'instant.')}</div>` : ''}
+			<div class="carte"><div class="ligne" style="margin:0"><input id="gout" placeholder="Ex. : jamais de musique triste, toujours tutoyer, pas de politique…" style="flex:1;min-width:220px"><button class="btn second" onclick="const v=$('#gout').value.trim();if(v)demander('gout',{texte:v,tous:$('#gout_tous')?.checked||false})">Ajouter</button></div>
+			${(E.comptes || []).length > 1 ? '<label class="fil" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="gout_tous" style="width:auto"> Valable pour tous mes comptes</label>' : ''}${attente('gout')}</div>`;
 	},
 	depenses() {
 		const D = E.depenses || []; const tot = D.reduce((a, d) => a + (d.euros_estimes || 0), 0);
-		return `<h1>Dépenses</h1><p class="sous">Seules les voix coûtent de l'argent (ElevenLabs). Rien n'est dépensé sans ton accord.</p><div class="carte"><h2>Total estimé : ${tot.toFixed(2)} €</h2>${D.slice().reverse().map((d) => `<div>${h(d.video)} — ${h(d.quoi)} — ${h(d.caracteres)} caractères — ~${(d.euros_estimes || 0).toFixed(2)} €</div>`).join('') || '<div class="fil">Aucune dépense.</div>'}</div>`;
+		return `<h1>Dépenses</h1><p class="sous">Seules les voix coûtent de l'argent (ElevenLabs). Rien n'est dépensé sans ton accord.</p><div class="carte"><h2>Total estimé : ${tot.toFixed(2)} €</h2>${(E.comptes || []).length > 1 ? `<p class="fil">Tous comptes confondus : ${(E.depenses_tous || 0).toFixed(2)} €</p>` : ''}${D.slice().reverse().map((d) => `<div>${h(d.video)} — ${h(d.quoi)} — ${h(d.caracteres)} caractères — ~${(d.euros_estimes || 0).toFixed(2)} €</div>`).join('') || '<div class="fil">Aucune dépense.</div>'}</div>`;
 	},
 	aide() {
 		return `<h1>Aide</h1><div class="carte"><h2>Comment ça marche</h2><p>Cette page est ton tableau de commande. Claude, ouvert dans ton terminal, fait le travail : chaque fois que tu cliques, il reçoit ta demande, la traite, et le résultat apparaît ici tout seul.</p>
-			<p>Si rien ne bouge, retourne dans le terminal et tape <b>/suite</b>.</p><p>Pour démarrer une séance : ouvre un terminal dans le dossier de Bobine, lance <b>claude</b>, puis tape <b>/bobine</b>.</p><p>Seules les voix sont payantes : Claude t'annonce le prix et attend ton accord avant chacune.</p></div>`;
+			<p>Si rien ne bouge, retourne dans le terminal et tape <b>/suite</b>.</p><p>Pour démarrer une séance : ouvre un terminal dans le dossier de Bobine, lance <b>claude</b>, puis tape <b>/bobine</b>.</p><p>Seules les voix sont payantes : Claude t'annonce le prix et attend ton accord avant chacune.</p><p>Plusieurs chaînes ? Clique sur le nom du compte en haut à droite pour passer de l'une à l'autre ou en ajouter une. Chaque compte a ses vidéos, son plan, sa voix et ses goûts.</p></div>`;
 	},
 };
 function afficher() {
@@ -214,8 +252,9 @@ function afficher() {
 	$('#statut').className = 'pastille' + (att.length ? ' travail' : '');
 	$('#statut').textContent = att.length ? `⏳ Claude a ${att.length} demande${att.length > 1 ? 's' : ''} en cours` : '● Prêt';
 	$('#fil').textContent = 'Bobine · ' + ({accueil: 'Accueil', chaine: 'Ma chaîne', idees: 'Idées', video: 'Vidéo en cours', videos: 'Mes vidéos', plan: 'Plan 30 jours', gouts: 'Mes goûts', depenses: 'Dépenses', aide: 'Aide'}[page] || '');
+	const sel = $('#selecteur'); const ae = document.activeElement; if (!(ae && ae.tagName === 'INPUT' && sel.contains(ae))) sel.innerHTML = selecteur();
 	const c = E.chaine || {}, cr = E.credits;
-	$('#compte').innerHTML = `<b>${h(c.noms?.[c.nom_choisi]?.nom || c.nom || 'Ta chaîne')}</b><br>${(E.ordre_videos || []).length} vidéo(s)` + (cr && cr.limite ? `<div style="margin-top:8px">Crédits voix : ${Math.max(0, cr.limite - cr.utilises).toLocaleString('fr-FR')} car.<div class="jauge"><i style="width:${Math.max(0, Math.min(100, 100 - (100 * cr.utilises) / cr.limite))}%"></i></div><small>≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300)} vidéos de 45 s${Number(E.horaires?.par_jour) > 1 ? ` · ≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300 / Number(E.horaires.par_jour))} jours à ${E.horaires.par_jour} par jour` : ''}</small></div>` : '') + (E.version ? `<div style="margin-top:8px;font-size:11px">Bobine ${h(E.version)}</div>` : '');
+	$('#compte').innerHTML = `<b>${h((E.comptes || []).find((x) => x.id === E.compte)?.nom || c.noms?.[c.nom_choisi]?.nom || c.nom || 'Ta chaîne')}</b><br>${(E.ordre_videos || []).length} vidéo(s)` + (cr && cr.limite ? `<div style="margin-top:8px">Crédits voix : ${Math.max(0, cr.limite - cr.utilises).toLocaleString('fr-FR')} car.<div class="jauge"><i style="width:${Math.max(0, Math.min(100, 100 - (100 * cr.utilises) / cr.limite))}%"></i></div><small>≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300)} vidéos de 45 s${Number(E.horaires?.par_jour) > 1 ? ` · ≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300 / Number(E.horaires.par_jour))} jours à ${E.horaires.par_jour} par jour` : ''}</small></div>` : '') + (E.version ? `<div style="margin-top:8px;font-size:11px">Bobine ${h(E.version)}</div>` : '');
 	const dern = (E.demandes || []).filter((d) => d.reponse).slice(-1)[0];
 	$('#dernier').innerHTML = dern ? `<span class="${dern.statut === 'erreur' ? 'erreur' : 'reponse'}">Claude : ${h(dern.reponse)}</span>` : '';
 	const actif = document.activeElement; const garder = actif && (actif.tagName === 'TEXTAREA' || actif.tagName === 'INPUT') && actif.id !== 'msg' ? {id: actif.id, v: actif.value} : null;

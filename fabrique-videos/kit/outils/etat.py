@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Lit et modifie donnees/etat.json, que la page affiche. Écrit toujours le fichier en entier, proprement.
+"""Lit et modifie l'état d'un compte (donnees/comptes/<id>/etat.json), que la page affiche. Écrit toujours le fichier en entier.
+Ajoute --compte <id> (celui de la demande) à chaque commande ; sans lui, c'est le compte ouvert sur la page.
 
   python3 outils/etat.py voir                              -> affiche l'état
   python3 outils/etat.py demandes                          -> demandes en attente
@@ -9,10 +10,17 @@
   python3 outils/etat.py faite <id_demande> ["réponse"]     -> marque une demande comme traitée (avec un mot pour l'utilisateur)
   python3 outils/etat.py travail <id_demande>              -> marque une demande « en cours » (la page affiche « Claude travaille… »)
   python3 outils/etat.py erreur <id_demande> "explication" -> la demande a échoué ; la page affiche l'explication en rouge
-  python3 outils/etat.py gout "phrase"                     -> retient un goût de l'utilisateur dans donnees/gouts.md
+  python3 outils/etat.py gout "phrase" [--tous]            -> retient un goût pour ce compte, ou pour tous ses comptes (--tous)
 """
 import json, sys, pathlib, time, os
-F = pathlib.Path(__file__).resolve().parent.parent / 'donnees' / 'etat.json'
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import comptes
+A = sys.argv[1:]
+COMPTE = None
+if '--compte' in A: i = A.index('--compte'); COMPTE = A[i + 1]; del A[i:i + 2]
+TOUS = '--tous' in A
+if TOUS: A.remove('--tous')
+F = comptes.dossier(COMPTE) / 'etat.json'
 VIDE = {'chaine': {}, 'mise_en_route': {'etape': 1}, 'idees': [], 'videos': {}, 'ordre_videos': [], 'demandes': []}
 def lire():
     return json.loads(F.read_text()) if F.exists() else json.loads(json.dumps(VIDE))
@@ -23,7 +31,7 @@ def poser(e, chemin, valeur):
     for c in cles[:-1]: o = o.setdefault(c, {})
     o[cles[-1]] = valeur
 if __name__ == '__main__':
-    a = sys.argv[1:]; e = lire()
+    a = A; e = lire()
     if not a or a[0] == 'voir': print(json.dumps(e, ensure_ascii=False, indent=1))
     elif a[0] == 'demandes': print(json.dumps([d for d in e['demandes'] if d['statut'] in ('en_attente', 'en_cours')], ensure_ascii=False, indent=1))
     elif a[0] == 'ecrire':
@@ -42,8 +50,8 @@ if __name__ == '__main__':
                 if len(a) > 2: d['reponse'] = a[2]
         ecrire(e); print('ok')
     elif a[0] == 'gout':
-        g = F.parent / 'gouts.md'
-        txt = g.read_text() if g.exists() else "# Les goûts de l'utilisateur (Claude les relit avant chaque tâche)\n\n"
+        g = (comptes.D if TOUS else F.parent) / 'gouts.md'
+        txt = g.read_text() if g.exists() else ("# Les goûts de l'utilisateur, pour tous ses comptes" if TOUS else "# Les goûts de l'utilisateur pour ce compte") + " (Claude les relit avant chaque tâche)\n\n"
         if ('- ' + a[1]) not in txt: g.write_text(txt.rstrip('\n') + '\n- ' + a[1] + '\n')
         print('ok')
     else: print(__doc__)

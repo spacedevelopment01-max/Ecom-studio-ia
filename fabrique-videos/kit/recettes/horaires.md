@@ -29,6 +29,6 @@ La même vidéo peut sortir à la même heure sur TikTok, YouTube Shorts et Inst
 - **YouTube** : YouTube Studio › Statistiques › Audience › « Quand vos spectateurs sont sur YouTube ».
 - **TikTok** : Outils pour créateurs › Statistiques › Abonnés › activité des abonnés (heures).
 - **Instagram** (compte professionnel) : Tableau de bord professionnel › Statistiques › Audience › heures les plus actives.
-Il peut copier ce qu'il voit dans la page, ou déposer des captures d'écran dans `donnees/statistiques/` (lis-les).
+Il peut copier ce qu'il voit dans la page, ou déposer des captures d'écran dans `donnees/comptes/<compte>/statistiques/` (lis-les).
 Prends les 1 à 4 heures les plus chargées, applique les règles ci-dessus, et explique en une phrase ce qui change.
 Ses résultats notés (vues, % regardé, heure) servent aussi : à partir de 6 vidéos à des heures différentes, compare.

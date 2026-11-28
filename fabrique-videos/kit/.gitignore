@@ -9,5 +9,11 @@ moteur/public/courante/
 moteur/public/sons/*.wav
 dist/
 donnees/videos/*/couverture.jpg
-donnees/statistiques/*
-!donnees/statistiques/.garder
+donnees/comptes/
+donnees/comptes.json
+donnees/credits.json
+exemples/video-test/*.wav
+exemples/video-test/images/
+exemples/video-test/couverture.jpg
+exemples/video-test/brouillon.mp4
+exemples/video-test/video.mp4
