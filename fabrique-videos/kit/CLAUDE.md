@@ -80,8 +80,9 @@ Ce qu'il a dit une fois ne se redemande pas et ne se refait pas.
 |---|---|
 | `verifier_kit` | vérifie node, python3, ffmpeg, `moteur/node_modules`, `python3 -c "import faster_whisper"`, la clé ElevenLabs : variable `ELEVENLABS_API_KEY` **ou** fichier `donnees/cle-elevenlabs.txt` rangé par la page (vérifie seulement qu'elle existe, sans jamais l'afficher ni la lire à voix haute). Écris `mise_en_route.kit` = {node,python,ffmpeg,moteur,transcription,cle} (vrai/faux). Si tout est vrai : `mise_en_route.etape` = 2. Sinon explique simplement quoi faire (relancer « Installer Clap », ou coller sa clé dans la page). |
 | `chaine_existe` {valeur, categories, ton} | `chaine.existe` = valeur (les catégories et le ton sont déjà rangés par la page). Si oui : demande le nom de la chaîne dans le mot de fin, puis étape 4. Si non : propose 5 noms qui disent ses catégories (`chaine.noms` = [{nom, raison, pseudo, conseille}]), étape 3. |
-| `garder_nom` {index} / `autres_noms` | `chaine.nom_choisi` = index, écris `chaine.bios` {youtube, tiktok, instagram} (5 hashtags max), étape 4. / 5 nouveaux noms. |
-| `garder_voix` {id} | voir « La voix de la chaîne ». `voix_choisie` = id, `reglages.json` du compte mis à jour, étape 5, propose 6 idées dans `idees`. |
+| `garder_nom` {index} / `autres_noms` | `chaine.nom_choisi` = index, écris `chaine.bios` {youtube, tiktok, instagram} (5 hashtags max), étape 4 (ne fabrique aucun extrait de voix : la page lui laisse le choix). / 5 nouveaux noms. |
+| `proposer_voix` | **c'est l'accord pour les extraits** (le prix est affiché sur le bouton) : voir « La voix de la chaîne ». Écris `voix_proposees`. |
+| `garder_voix` {id} | voir « La voix de la chaîne ». Vérifie d'abord que cette voix est bien dans son compte ElevenLabs (`python3 outils/voix.py --voix-du-compte`, gratuit) ; sinon, dis-lui en une phrase comment l'ajouter (site ElevenLabs › Voices › Library, chercher « Paul ») ou propose l'une de ses voix. `voix_choisie` = id, `reglages.json` du compte mis à jour, étape 5, propose 6 idées dans `idees`. |
 | `autres_idees` {categorie?} | ajoute 6 idées (`idees` = [{id, titre, format, accroche, categorie}]) : toutes de `categorie` si elle est donnée, sinon variées dans les catégories du compte. |
 | `nouvelle_video` {idee \| sujet, categorie?, plan?, jour?, heure?} | crée la vidéo (`etat.py video <id> '{"titre":…,"format":…,"categorie":…}'` ; sans catégorie donnée, choisis celle qui va le mieux au sujet) ; si elle vient du plan, écris `publier` = {jour, heure} dans la vidéo et `plan[<plan>].faite` = id de la vidéo. Plusieurs demandes peuvent arriver d'un coup (« Lancer les vidéos du jour ») : traite-les une par une, chacune avec le même soin. Ensuite : vérifie les faits, écris 3 versions (`histoires` = [{ton, texte, conseille}]) : drôle, sérieux, mystérieux. Étape 1. |
 | `garder_histoire` {video, index} | écris le texte final phrase par phrase avec ce qu'on verra (`texte` = [{phrase, image}]), les sources (`faits`), calcule le prix de la voix (`python3 outils/voix.py <dossier>`) dans `prix_voix`. Étape 2. |
@@ -158,7 +159,9 @@ Un seul personnage est dessiné ; celui qu'on entend au téléphone n'apparaît 
 Par défaut : Paul (identifiant `MBIQRZjHPU6xEjGuB3b8`), modèle `eleven_v4`. Si ElevenLabs répond que la voix n'est pas sur le
 compte, liste celles de l'utilisateur (`python3 outils/voix.py --voix-du-compte`) ou fais-lui ajouter Paul depuis la bibliothèque
 d'ElevenLabs. Pour proposer des voix, utilise la
-bibliothèque de l'utilisateur (`GET https://api.elevenlabs.io/v1/voices` avec sa clé) : choisis 6 voix de conteur en
-français, fabrique un court extrait de chacune **seulement avec son accord** (environ 1 centime chacun), range-les dans
+bibliothèque de l'utilisateur (`python3 outils/voix.py --voix-du-compte`) : choisis 6 voix de conteur en français, fabrique
+un court extrait de chacune (100 caractères au plus, environ 3 centimes chacun) **seulement après la demande `proposer_voix`**
+ou un accord écrit dans un message. Pour chaque extrait : un dossier `donnees/comptes/<compte>/voix/<id>/` avec un
+`texte_joue.txt` (une phrase de conteur dans le thème de la chaîne), puis `python3 outils/voix.py <ce dossier> --oui --voix <id>`. Range-les dans
 `donnees/comptes/<compte>/voix/` et écris `voix_proposees` = [{id, nom, description, extrait, conseille}].
 Vérifie la liste des modèles (`GET /v1/models`) : si un modèle plus récent existe, propose un essai comparatif.
