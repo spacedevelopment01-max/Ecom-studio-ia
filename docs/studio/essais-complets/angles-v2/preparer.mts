@@ -32,7 +32,7 @@ setJsonSetting("ai.textModels", adm);
 const client = clientDeLEssai(process.env);
 let projectId = process.env.PROJET ?? "";
 let userId = "";
-if (process.env.MODE === "fildor") {
+if (process.env.MODE === "fildor" && !process.env.PROJET) {
   const { account, project } = await import(R + "tests/conversation209-fixtures");
   const u = await account();
   projectId = project(u, typeDuProjet(client)) as string;
@@ -57,8 +57,19 @@ updateJourney(cid, (x) => {
     offer: { value: `${client.metier} : ${client.produits.join(", ")}`, status: "answered", source: "client", at },
     ...reponsesFacultatives(client, at),
   } as never;
-  if (process.env.MODE === "fildor" && !x.identities?.list?.length) {
-    x.identities = { list: [{ key: "A", name: client.nom, slogan: "" }], issues: [], comparison: "", at, round: 1 } as never;
+  if (process.env.MODE === "fildor" && (!x.identities?.list?.length || !(x.identities.list[0] as { fonts?: unknown }).fonts)) {
+    // Identité minimale, de la même forme que celle des essais (enregistrerLeParcours) : le nom, des couleurs neutres
+    // et les polices par défaut du Studio, sans logo ni planche (aucun visuel inventé).
+    const identite = {
+      key: "A", name: client.nom, nameStyle: "", nameWhy: "", nameAnchor: "", nameTest: "", nameExpression: "", nameCandidates: [],
+      slogan: "", sloganTone: "", promise: "", territory: "", ground: "blanc",
+      palette: { dark: "#1C2A24", primary: "#1C2A24", secondary: "#E8E4DC", accent: "#1C2A24", light: "#F9F8F4" }, paletteFamily: "",
+      fonts: { heading: "inter_n7", body: "inter_n4" }, fontStyle: "", tone: { adjectives: [], avoid: [] }, logoStyle: "lettrage", logoIdea: "", why: "",
+      board: { idea: { belief: "", confession: "", confessionSupport: 0, enemy: "", proof: "", cost: "" }, nameCheck: "non_verifie", lines: [], toProve: [],
+        voice: { sliders: [], thisNotThat: [], houseWords: [], bannedWords: [] }, signs: [],
+        wordmark: { case: "asis", tracking: 0, align: "gauche", dot: false, symbolPlace: "gauche" }, object: { kind: "carte", front: [client.nom], back: [] }, images: {} },
+    };
+    x.identities = { list: [identite], issues: [], comparison: "", at, round: 1 } as never;
     x.identityChoice = { key: "A", mix: {}, at } as never;
   }
   setStep(x, 0, "done"); setStep(x, 1, "done"); setStep(x, 2, "done"); setStep(x, 3, "done");

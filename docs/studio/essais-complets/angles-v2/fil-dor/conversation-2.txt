@@ -1,0 +1,9 @@
+
+CLIENT : Je veux mes trois angles
+
+SINA : Je vais étudier ton marché et te préparer trois angles pour trois clientèles différentes. La carte qui s'affiche te montre le prix probable, environ 2,5 % de ton budget IA du mois, et rien ne démarre avant que tu cliques sur « Confirmer ».
+   (confirmation)
+
+🟧 CARTE D'ACCORD : cost
+
+— état : waiting_confirmation · étape 3 · budget engagé 0.13536404798570895 % · 8 s

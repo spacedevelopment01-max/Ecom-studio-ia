@@ -1,0 +1,10 @@
+
+CLIENT : Ma marque me plaît. On passe à la suite ?
+
+SINA : 
+   · angles.expliquer fait : Un angle marketing, c'est une façon de donner envie de « Fil d'Or » à un type de clients précis, en partant de ce qu'ils désirent, de ce qui leur manque, de ce qui les touche et de ce qui les décide à acheter. Ta marque et ton offre restent les mêmes : ce qui change d'un angle à l'autre, c'est la personne à qui tu parles, et la raison pour laquelle elle a envie de toi. Pour toi, la réflexion porte
+
+SINA : Avec plaisir, on passe aux angles. Un angle, c'est une façon de donner envie de Fil d'Or à un type de clients précis, en partant de ce qu'ils désirent, de ce qui leur manque et de ce qui les décide. Ta marque et tes prestations restent les mêmes : seule change la personne à qui tu parles, et la raison pour laquelle elle a envie de venir chez toi. Je peux étudier ton marché et te proposer trois angles pour trois clientèles différentes. Tu en choisis un, et ton site, tes textes, tes publications et tes publicités se construisent autour de lui. Ça prend une dizaine de minutes et environ 2,5 % de ton budget IA du mois. Tu peux aussi t'en passer : je continue avec ta marque seule, et tu pourras me les demander plus tard.
+  ❓ Tu veux que je prépare tes trois angles ?  [Je veux mes trois angles | Je ne veux pas d'angle]
+
+— état : waiting_user · étape 3 · budget engagé 0.09654944037189754 % · 8 s

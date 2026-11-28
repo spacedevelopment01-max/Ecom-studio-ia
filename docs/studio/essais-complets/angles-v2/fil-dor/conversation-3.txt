@@ -1,0 +1,4 @@
+   (approved)
+   · angles.propose fait : Création de tes trois angles lancée (une dizaine de minutes : je fais une vraie recherche sur ton marché, je vérifie ce qu'elle dit, j'imagine trois façons de vendre ta marque, puis je les relis). Je reprends quand c'est prêt.
+
+— état : waiting_jobs (création en arrière-plan, le client peut parler) · étape 3 · budget engagé 2.716527027337686 % · 4 s
