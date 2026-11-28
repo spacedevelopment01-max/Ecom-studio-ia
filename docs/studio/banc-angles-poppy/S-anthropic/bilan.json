@@ -1,0 +1,30 @@
+{
+  "modele_demande": "claude-opus-5-5",
+  "modele_utilise": "claude-opus-5-5",
+  "statut_http": 200,
+  "erreur": null,
+  "raison_arret": "max_tokens",
+  "jetons_entree": 21526,
+  "jetons_sortie_reflexion_comprise": 32000,
+  "usage_brut": {
+    "input_tokens": 21526,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 32000,
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard",
+    "output_tokens_details": {
+      "thinking_tokens": 32000
+    }
+  },
+  "duree_secondes": 319.83,
+  "cout_dollars": 0.7261,
+  "cout_euros": 0.6244,
+  "tarif": "Studio : 4 $ / 20 $ par million de jetons (entrée / sortie), 1 $ = 0,86 €",
+  "mode": "flux (stream), un seul envoi"
+}
