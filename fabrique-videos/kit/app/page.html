@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bobine</title>
+<script src="qrcode.js"></script>
 <style>
 :root{--fond:#0b1020;--carte:#141b33;--carte2:#1a2342;--trait:#2a3562;--texte:#e8ecff;--doux:#9aa6d6;--accent:#7c8cff;--accent2:#a6b1ff;--or:#ffd23f;--vert:#5fd38d;--rouge:#ff6b6b}
 *{box-sizing:border-box}html,body{margin:0;background:radial-gradient(1200px 800px at 70% -10%,#1d2654 0%,var(--fond) 60%);color:var(--texte);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100%}
@@ -46,7 +47,7 @@ textarea{min-height:70px}
 video{width:100%;max-width:340px;border-radius:14px;border:1px solid var(--trait);background:#000}
 .deux{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:18px}
 .vignettes{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
-.vignette{background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:10px;cursor:pointer}.vignette b{display:block;font-size:14px}.vignette small{color:var(--doux)}
+.vignette{background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:10px;cursor:pointer}.vignette b{display:block;font-size:14px}.vignette small{color:var(--doux);display:block}
 .erreur{background:rgba(255,107,107,.1);border-left:3px solid var(--rouge);padding:8px 12px;border-radius:8px;margin:6px 0}
 .jauge{height:6px;background:#0e1430;border-radius:99px;overflow:hidden;margin-top:6px}.jauge i{display:block;height:100%;background:linear-gradient(90deg,var(--vert),var(--or))}
 .selecteur{position:relative}
@@ -56,6 +57,11 @@ video{width:100%;max-width:340px;border-radius:14px;border:1px solid var(--trait
 .menu-comptes .un{display:flex;gap:8px;align-items:center;width:100%;background:none;border:0;color:var(--texte);padding:9px 10px;border-radius:10px;text-align:left}
 .menu-comptes .un:hover,.menu-comptes .un.on{background:var(--carte2)}.menu-comptes .un small{color:var(--doux);margin-left:auto;white-space:nowrap}
 .rond-c{font-style:normal;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:12px;flex:none;color:#0b1020}
+.qr{background:#fff;border-radius:14px;padding:10px;width:220px;height:220px}.qr svg,.qr img{width:100%;height:100%}
+.rappel{position:fixed;right:16px;bottom:16px;z-index:30;max-width:340px;background:var(--carte);border:1px solid var(--or);border-radius:14px;padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.mini{display:inline-block;font-size:11px;border-radius:99px;padding:1px 8px;margin-left:6px;border:1px solid var(--trait);color:var(--doux)}
+.cases label{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--trait)}.cases input{width:auto}
+select{background:#0e1430;border:1px solid var(--trait);color:var(--texte);border-radius:10px;padding:9px;font:inherit}
 .reponse{background:rgba(124,140,255,.08);border-left:3px solid var(--accent);padding:8px 12px;border-radius:8px;margin:6px 0;color:var(--texte)}
 main{min-width:0}
 @media (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.haut>.fil{display:none}.haut .ligne{width:100%}.menu-comptes{left:0;right:auto}.selecteur>button{max-width:220px}nav{position:static;height:auto;display:flex;overflow-x:auto;gap:4px;padding:10px}nav .logo,nav .compte{display:none}nav button{white-space:nowrap;width:auto}main{padding:16px}.deux{grid-template-columns:1fr}}
@@ -71,6 +77,10 @@ main{min-width:0}
 		<button data-p="video">🎬 Vidéo en cours</button>
 		<button data-p="videos">🗂 Mes vidéos</button>
 		<button data-p="plan">📅 Plan 30 jours</button>
+		<button data-p="pilote">🚀 Pilote auto</button>
+		<button data-p="telephone">📲 Sur mon téléphone</button>
+		<button data-p="style">🎨 Mon style</button>
+		<button data-p="musiques">🎵 Musiques</button>
 		<button data-p="gouts">🧠 Mes goûts</button>
 		<button data-p="depenses">💶 Dépenses</button>
 		<button data-p="aide">❓ Aide</button>
@@ -106,7 +116,53 @@ const enAttente = () => (E?.demandes || []).filter((d) => d.statut === 'en_atten
 async function annuler(id) { await fetch('/api/annuler', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id, compte: E?.compte})}); charger(); }
 function copier(btn, t) { navigator.clipboard.writeText(t); btn.textContent = '✓ Copié'; setTimeout(() => (btn.textContent = 'Copier'), 1500); }
 
-let parJour = null;
+let parJour = null, pauseFichier = 0;
+window.addEventListener('focus', () => setTimeout(() => (pauseFichier = 0), 1500));
+const poster = async (url, corps) => { const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({compte: E?.compte, ...corps})}); const j = await r.json().catch(() => ({})); await charger(); return j; };
+async function envoyerImage(input, video) {
+	pauseFichier = 0; const f = input.files[0]; if (!f) return; input.disabled = true;
+	try { const r = await fetch(`/api/envoyer?compte=${encodeURIComponent(E.compte)}&video=${encodeURIComponent(video || '')}`, {method: 'POST', headers: {'Content-Type': f.type || 'image/png'}, body: f});
+		if (!r.ok) alert((await r.json()).erreur || 'Envoi impossible'); } catch { alert('Envoi impossible'); }
+	input.value = ''; input.disabled = false; charger();
+}
+const moisCourant = () => new Date().toISOString().slice(0, 7);
+const depenseMois = () => (E.depenses || []).filter((d) => String(d.date || '').startsWith(moisCourant())).reduce((a, d) => a + (d.euros_estimes || 0), 0);
+function jourDuPlan() { if (!E.plan_debut) return null; const d0 = new Date(E.plan_debut + 'T00:00:00'), d = new Date(); d.setHours(0, 0, 0, 0); return Math.round((d - d0) / 864e5) + 1; }
+const PLATEFORMES = {youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram'};
+function objectifResume(o) {
+	if (!o) return null; const a = o.abonnes || {}; const meilleur = Math.max(0, ...Object.values(a).map(Number));
+	const H = (o.historique || []).map((x) => ({d: new Date(x.date), n: Math.max(0, ...Object.values(x.abonnes || {}).map(Number))})).filter((x) => x.n >= 0);
+	let estimation = '';
+	if (H.length >= 2) { const a0 = H[0], a1 = H[H.length - 1], jours = (a1.d - a0.d) / 864e5, rythme = (a1.n - a0.n) / Math.max(1, jours);
+		if (rythme > 0 && a1.n < o.cible) { const d = new Date(a1.d.getTime() + ((o.cible - a1.n) / rythme) * 864e5); estimation = `À ce rythme (+${(Math.round(rythme * 10) / 10).toLocaleString('fr-FR')} par jour), tu atteins ${o.cible.toLocaleString('fr-FR')} vers le ${d.toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'})}. C'est une estimation, pas une promesse.`; } }
+	return {meilleur, estimation};
+}
+// ——— rappels à l'heure de publication (sur l'ordinateur, page ouverte) ———
+const deja = new Set();
+function rappels() {
+	let actif = false; try { actif = localStorage.getItem('bobine_rappels') === 'oui'; } catch {}
+	if (!actif || !E?.plan_debut) return;
+	const maintenant = new Date(), j = jourDuPlan();
+	for (const v of Object.values(E.videos || {})) {
+		const p = v.publier; if (!p || v.publiee || Number(p.jour) !== j) continue;
+		const m = String(p.heure || '').match(/(\d{1,2})\D*(\d{0,2})/); if (!m) continue;
+		const t = new Date(); t.setHours(Number(m[1]), Number(m[2] || 0), 0, 0); const ecart = (maintenant - t) / 6e4;
+		const cle = E.compte + v.id + j; if (ecart < 0 || ecart > 30 || deja.has(cle)) continue; deja.add(cle);
+		try { new Notification('C\'est l\'heure de publier 📲', {body: v.titre}); } catch {}
+		const r = document.createElement('div'); r.className = 'rappel';
+		r.innerHTML = `<b>📲 C'est l'heure de publier</b><p style="margin:6px 0 10px">${h(v.titre)}</p><div class="ligne" style="margin:0"><button class="btn petit" onclick="this.closest('.rappel').remove();aller('video','${h(v.id)}')">Voir la vidéo</button><button class="btn second petit" onclick="this.closest('.rappel').remove()">Plus tard</button></div>`;
+		document.body.appendChild(r);
+	}
+}
+async function activerRappels(oui) {
+	if (oui && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
+	try { localStorage.setItem('bobine_rappels', oui ? 'oui' : 'non'); } catch {} afficher();
+}
+function dessinerQr() {
+	const z = document.getElementById('qr'); if (!z || !E.telephone?.adresse || typeof qrcode === 'undefined') return;
+	if (z.dataset.pour === E.telephone.adresse) return;
+	const q = qrcode(0, 'M'); q.addData(E.telephone.adresse); q.make(); z.innerHTML = q.createSvgTag({cellSize: 6, margin: 2, scalable: true}); z.dataset.pour = E.telephone.adresse;
+}
 const euros = (x) => x.toFixed(2).replace('.', ',') + ' €';
 function coutVoix() { const V = (E.depenses || []).filter((d) => d.quoi === 'voix' && d.euros_estimes); return V.length ? V.reduce((a, d) => a + d.euros_estimes, 0) / V.length : 1.3 * (E.prix_1000 || 0.3); }
 function dateDu(jour) { const d = new Date(E.plan_debut + 'T12:00:00'); d.setDate(d.getDate() + Number(jour) - 1); return d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}); }
@@ -170,14 +226,22 @@ const P = {
 	},
 	choixIdees() {
 		const I = (E.idees || []).filter((i) => !i.utilisee);
-		return `<div class="grille">${I.slice(0, 9).map((i) => `<button class="choix" onclick="demander('nouvelle_video',{idee:'${h(i.id)}'})"><b>${h(i.titre)}</b><small>${h(i.format || '')}</small><br><small>${h(i.accroche || '')}</small></button>`).join('') || '<div class="vide">Clique sur « Propose-moi des idées ».</div>'}</div>
-			<div class="ligne"><button class="btn" onclick="demander('autres_idees')">✨ Propose-moi des idées</button><input id="sujet" placeholder="Mon sujet à moi : ex. l'homme qui a vendu la tour Eiffel" style="flex:1;min-width:220px"><button class="btn second" onclick="const v=$('#sujet').value.trim();if(v)demander('nouvelle_video',{sujet:v})">C'est mon sujet</button></div>${attente(['autres_idees', 'nouvelle_video'])}`;
+		return `<div class="grille">${I.slice(0, 9).map((i) => `<button class="choix" onclick="demander('nouvelle_video',{idee:'${h(i.id)}'})"><b>${h(i.titre)}</b><small>${h(i.format || '')}</small><br><small>${h(i.accroche || '')}</small>${i.pourquoi_maintenant ? `<br><small style="color:var(--or)">🔥 ${h(i.pourquoi_maintenant)}</small>` : ''}</button>`).join('') || '<div class="vide">Clique sur « Propose-moi des idées ».</div>'}</div>
+			<div class="ligne"><button class="btn" onclick="demander('autres_idees')">✨ Propose-moi des idées</button><button class="btn second" onclick="demander('tendances')" title="Claude cherche ce qui fait parler en ce moment, dans le thème de ta chaîne">🔥 Ce qui marche en ce moment</button><input id="sujet" placeholder="Mon sujet à moi : ex. l'homme qui a vendu la tour Eiffel" style="flex:1;min-width:220px"><button class="btn second" onclick="const v=$('#sujet').value.trim();if(v)demander('nouvelle_video',{sujet:v})">C'est mon sujet</button></div>${attente(['autres_idees', 'tendances', 'nouvelle_video'])}`;
 	},
 	chaine() {
 		const c = E.chaine || {}, b = c.bios || {};
 		const nom = c.noms?.[c.nom_choisi]?.nom || c.nom || 'Pas encore choisi';
 		return `<h1>Ma chaîne</h1><div class="carte"><div class="ligne" style="margin:0">${c.image ? `<img src="${fichier(c.image)}" style="width:72px;height:72px;border-radius:50%">` : ''}<div><h2 style="margin:0">${h(nom)}</h2><small class="fil">${h(c.pseudo || '')}</small></div></div></div>
-			${['youtube', 'tiktok', 'instagram'].map((r) => b[r] ? `<div class="pub"><label>${r === 'youtube' ? 'YouTube' : r === 'tiktok' ? 'TikTok' : 'Instagram'}<button class="btn second petit" onclick="copier(this, ${h(JSON.stringify(b[r]))})">Copier</button></label><div class="val">${h(b[r])}</div></div>` : '').join('') || '<div class="vide">Les présentations apparaîtront ici.</div>'}`;
+			${['youtube', 'tiktok', 'instagram'].map((r) => b[r] ? `<div class="pub"><label>${r === 'youtube' ? 'YouTube' : r === 'tiktok' ? 'TikTok' : 'Instagram'}<button class="btn second petit" onclick="copier(this, ${h(JSON.stringify(b[r]))})">Copier</button></label><div class="val">${h(b[r])}</div></div>` : '').join('') || '<div class="vide">Les présentations apparaîtront ici.</div>'}
+			${P.objectif()}`;
+	},
+	objectif() {
+		const o = E.objectif || {cible: 1000, abonnes: {}}, r = objectifResume(E.objectif);
+		return `<div class="carte" style="margin-top:16px"><h2>🎯 Mon objectif</h2>${['youtube', 'tiktok', 'instagram'].filter((k) => o.abonnes?.[k] !== undefined).map((k) => `<div style="margin:8px 0"><div class="ligne" style="margin:0;justify-content:space-between"><span>${PLATEFORMES[k]}</span><b>${Number(o.abonnes[k]).toLocaleString('fr-FR')} / ${Number(o.cible).toLocaleString('fr-FR')}</b></div><div class="jauge" style="height:10px"><i style="width:${Math.min(100, (100 * o.abonnes[k]) / o.cible)}%"></i></div></div>`).join('') || '<p class="fil">Note tes abonnés de temps en temps : tu verras ta progression et la date estimée de ton objectif.</p>'}
+			${r?.estimation ? `<p class="reponse">${h(r.estimation)}</p>` : ''}
+			<div class="grille" style="margin-top:10px"><div><small class="fil">Objectif (abonnés)</small><input id="ob_cible" inputmode="numeric" value="${h(o.cible)}"></div>${['youtube', 'tiktok', 'instagram'].map((k) => `<div><small class="fil">Abonnés ${PLATEFORMES[k]}</small><input id="ob_${k}" inputmode="numeric" value="${h(o.abonnes?.[k] ?? '')}"></div>`).join('')}</div>
+			<div class="ligne"><button class="btn second" onclick="poster('/api/objectif',{cible:$('#ob_cible').value,abonnes:{youtube:$('#ob_youtube').value,tiktok:$('#ob_tiktok').value,instagram:$('#ob_instagram').value}})">Mettre à jour</button><label class="btn second" style="cursor:pointer">📊 Ou envoie une capture<input type="file" onclick="pauseFichier=Date.now()" accept="image/png,image/jpeg,image/webp" hidden onchange="envoyerImage(this,'')"></label>${attente('lire_resultats')}</div></div>`;
 	},
 	idees() { return `<h1>Idées</h1><p class="sous">Choisis un sujet et Claude démarre une nouvelle vidéo.</p><div class="carte">${P.choixIdees()}</div>`; },
 	video() {
@@ -199,14 +263,30 @@ const P = {
 			s += `<div class="carte"><h2>La publication</h2>${v.publier ? `<p class="reponse" style="margin:0 0 12px">📅 À publier ${h(quandPublier(v.publier))}, sur TikTok, YouTube Shorts et Instagram.</p>` : ''}<div class="deux">${v.video?.fichier ? `<div><video controls src="${fichier(v.video.fichier)}"></video><div class="ligne"><a class="btn second petit" download href="${fichier(v.video.fichier)}">Télécharger la vidéo</a>${v.video.couverture ? `<a class="btn second petit" download href="${fichier(v.video.couverture)}">Télécharger la couverture</a>` : ''}</div></div>` : '<div></div>'}<div>
 			${[['titre', 'Titre'], ['description', 'Description'], ['tiktok', 'Texte TikTok et Instagram'], ['commentaire', 'Commentaire épinglé']].map(([k, n]) => p[k] ? `<div class="pub"><label>${n}<button class="btn second petit" onclick="copier(this, ${h(JSON.stringify(p[k]))})">Copier</button></label><div class="val">${h(p[k])}</div></div>` : '').join('') || '<div class="vide">Claude prépare les textes de publication…</div>'}
 			</div></div>${attente('garder_video')}${changer(5)}</div>
-			<div class="carte"><h2>Résultats</h2><p class="sous">Après 48 heures, note tes chiffres : Claude s'en sert pour améliorer les prochaines vidéos.</p>
+			<div class="carte"><div class="ligne" style="margin:0">${v.publiee ? `<span class="badge" style="margin:0">✓ Publiée le ${new Date(v.publiee).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'})}</span><button class="btn second petit" onclick="poster('/api/publiee',{video:'${v.id}',publiee:false})">Annuler</button>` : `<button class="btn" onclick="poster('/api/publiee',{video:'${v.id}',publiee:true})">✓ Je l'ai publiée</button><span class="fil">Ou depuis ton téléphone, page « Sur mon téléphone ».</span>`}</div></div>
+			<div class="carte"><h2>Résultats</h2><p class="sous">Après 48 heures, envoie une capture d'écran des statistiques de la vidéo : Claude lit les chiffres pour toi et s'en sert pour améliorer les prochaines.</p>
+			<div class="ligne" style="margin:0 0 12px"><label class="btn" style="cursor:pointer">📊 Envoyer une capture de mes statistiques<input type="file" onclick="pauseFichier=Date.now()" accept="image/png,image/jpeg,image/webp" hidden onchange="envoyerImage(this,'${v.id}')"></label>${attente('lire_resultats')}</div>
+			<details><summary class="fil" style="cursor:pointer">Ou tape tes chiffres toi-même</summary>
 			<div class="grille"><div><small class="fil">Vues</small><input id="r_vues" value="${h(v.resultats?.vues || '')}" inputmode="numeric"></div><div><small class="fil">% regardé jusqu'au bout</small><input id="r_fin" value="${h(v.resultats?.fin || '')}" inputmode="numeric"></div><div><small class="fil">Seconde où les gens partent le plus</small><input id="r_depart" value="${h(v.resultats?.depart || '')}" inputmode="numeric"></div><div><small class="fil">Heure où tu l'as publiée</small><input id="r_heure" value="${h(v.resultats?.heure || v.publier?.heure || '')}"></div></div>
-			<div class="ligne"><button class="btn second" onclick="demander('resultats',{video:'${v.id}',vues:$('#r_vues').value,fin:$('#r_fin').value,depart:$('#r_depart').value,heure:$('#r_heure').value})">Enregistrer mes résultats</button>${attente('resultats')}</div>${v.analyse ? `<div class="reponse">${h(v.analyse)}</div>` : ''}</div>`; }
+			<div class="ligne"><button class="btn second" onclick="demander('resultats',{video:'${v.id}',vues:$('#r_vues').value,fin:$('#r_fin').value,depart:$('#r_depart').value,heure:$('#r_heure').value})">Enregistrer mes résultats</button>${attente('resultats')}</div></details>${v.resultats?.vues ? `<p class="fil">${h(v.resultats.vues)} vues · ${h(v.resultats.fin || '?')} % regardé jusqu'au bout${v.resultats.depart ? ' · départ surtout vers ' + h(v.resultats.depart) + ' s' : ''}</p>` : ''}${v.analyse ? `<div class="reponse">${h(v.analyse)}</div>` : ''}</div>
+			<div class="carte"><h2>🌍 La même vidéo dans une autre langue</h2><p class="sous">Claude traduit et adapte le texte (les blagues aussi), choisit une voix de cette langue, et réutilise les dessins. Seule la nouvelle voix coûte : son prix s'affiche avant, rien n'est dépensé sans ton accord. Idéal pour ouvrir une deuxième chaîne.</p>
+			<div class="ligne" style="margin:0"><select id="tr_langue">${[['en', 'Anglais'], ['es', 'Espagnol'], ['pt', 'Portugais'], ['de', 'Allemand'], ['it', 'Italien']].map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
+			<select id="tr_compte">${(E.comptes || []).map((c) => `<option value="${h(c.id)}" ${c.id === E.compte ? 'selected' : ''}>Sur ${h(c.nom)}</option>`).join('')}</select>
+			<button class="btn second" onclick="demander('traduire',{video:'${v.id}',langue:$('#tr_langue').value,vers_compte:$('#tr_compte').value})">Traduire cette vidéo</button></div>
+			${(E.comptes || []).length < 2 ? '<p class="fil">Pour une chaîne dans une autre langue, crée d\'abord un compte (en haut à droite).</p>' : ''}${attente('traduire')}${(v.traductions || []).map((t) => `<p class="fil">→ ${h(t.langue)} : ${h(t.titre || t.video)} (${h(t.compte_nom || t.compte)})</p>`).join('')}</div>`; }
 		return s;
 	},
 	videos() {
 		const L = (E.ordre_videos || []).map((i) => E.videos[i]).filter(Boolean);
-		return `<h1>Mes vidéos</h1><div class="vignettes">${L.map((v) => `<div class="vignette" onclick="aller('video','${v.id}')"><b>${h(v.titre || v.id)}</b><small>Étape ${v.etape || 1} sur 5 · ${h(v.cree || '')}</small>${v.publier ? `<small>📅 ${h(quandPublier(v.publier))}</small>` : ''}</div>`).join('') || '<div class="vide">Aucune vidéo pour l\'instant.</div>'}</div>`;
+		const finies = L.filter((v) => v.video?.fichier && (v.etape || 1) >= 4 && !String(v.video.fichier).includes('brouillon'));
+		const C = E.compilations || [];
+		return `<h1>Mes vidéos</h1><div class="vignettes">${L.map((v) => `<div class="vignette" onclick="aller('video','${v.id}')"><b>${h(v.titre || v.id)}</b><small>Étape ${v.etape || 1} sur 5 · ${h(v.cree || '')}</small>${v.publier ? `<small>📅 ${h(quandPublier(v.publier))}</small>` : ''}${v.publiee ? '<small style="color:var(--vert)">✓ publiée</small>' : ''}${v.pilote ? '<small>🚀 faite par le pilote</small>' : ''}</div>`).join('') || '<div class="vide">Aucune vidéo pour l\'instant.</div>'}</div>
+		<div class="carte" style="margin-top:18px"><h2>🎞 Une vidéo longue pour YouTube</h2><p class="sous">Claude assemble tes vidéos courtes en une vidéo de plusieurs minutes, au format YouTube classique, avec les chapitres et les textes de publication. Les vidéos longues comptent pour gagner de l'argent sur YouTube. Gratuit : aucune nouvelle voix.</p>
+		${finies.length >= 2 ? `<div class="cases">${finies.map((v) => `<label><input type="checkbox" class="pour_compil" value="${h(v.id)}" checked> ${h(v.titre || v.id)}</label>`).join('')}</div>
+		<div class="ligne"><select id="compil_format"><option value="horizontal">Format YouTube (horizontal)</option><option value="vertical">Format vertical</option></select><button class="btn" onclick="const ids=[...document.querySelectorAll('.pour_compil:checked')].map(x=>x.value);if(ids.length<2)return alert('Choisis au moins 2 vidéos.');demander('compilation',{videos:ids,format:$('#compil_format').value})">Assembler ces vidéos</button>${attente('compilation')}</div>
+		<p class="fil">Conseil : 8 vidéos ou plus donnent une vidéo de plus de 8 minutes.</p>` : '<p class="fil">Il faut au moins 2 vidéos finies.</p>'}
+		${C.map((c) => `<div class="carte" style="margin:14px 0 0"><h2>${h(c.titre || 'Vidéo longue')}</h2><p class="fil">${h(c.duree || '')} · ${(c.videos || []).length} vidéos</p><div class="deux"><div>${c.fichier ? `<video controls src="${fichier(c.fichier)}" style="max-width:100%"></video><div class="ligne"><a class="btn second petit" download href="${fichier(c.fichier)}">Télécharger</a>${c.couverture ? `<a class="btn second petit" download href="${fichier(c.couverture)}">Couverture</a>` : ''}</div>` : '<div class="vide">Claude assemble…</div>'}</div><div>
+			${[['titre', 'Titre'], ['description', 'Description avec chapitres']].map(([k, n]) => c.publication?.[k] ? `<div class="pub"><label>${n}<button class="btn second petit" onclick="copier(this, ${h(JSON.stringify(c.publication[k]))})">Copier</button></label><div class="val">${h(c.publication[k])}</div></div>` : '').join('')}</div></div></div>`).join('')}</div>`;
 	},
 	plan() {
 		const L = E.plan || [], H = E.horaires || {}, n = parJour || Number(H.par_jour) || 1;
@@ -227,6 +307,48 @@ const P = {
 			${du.map(([x, i]) => `<div class="ligne" style="margin:4px 0"><span class="heure">🕒 ${h(x.heure || '—')}</span><span style="flex:1;min-width:180px">${h(x.titre)} <small class="fil">· ${h(x.format || '')}</small></span>${x.faite ? `<span class="badge" style="cursor:pointer" onclick="aller('video','${h(x.faite)}')">faite</span>` : `<button class="btn second petit" onclick="faireDuPlan(${i})">Faire cette vidéo</button>`}</div>`).join('')}</div>`; }).join('') || '<div class="vide">Pas encore de plan.</div>'}${attente('nouvelle_video')}</div>`;
 		return s;
 	},
+	pilote() {
+		const p = E.pilote || {}, H = E.horaires || {}, n = Number(H.par_jour) || 1, j = jourDuPlan();
+		const conseil = Math.ceil(30 * n * coutVoix() * 1.15);
+		let s = `<h1>Pilote automatique</h1><p class="sous">Chaque jour, Claude fabrique seul les vidéos du jour de ton plan : l'histoire, le texte, la voix, la vidéo et les textes de publication. Tu n'as plus qu'à les regarder et les publier.</p>`;
+		if (!(E.plan || []).length) return s + `<div class="carte"><p>Prépare d'abord ton plan : le pilote fabrique les vidéos qui y sont prévues.</p><button class="btn" onclick="aller('plan')">Préparer mon plan 30 jours</button></div>`;
+		if (p.actif) s += `<div class="carte"><h2>✅ Le pilote est activé</h2><p>Chaque jour à <b>${h(p.heure || '7h00')}</b>, Claude lance les ${n} vidéo${n > 1 ? 's' : ''} du jour. Plafond : <b>${euros(p.plafond_mois)}</b> de voix par mois sur ce compte.</p>
+			<div class="jauge" style="height:10px"><i style="width:${Math.min(100, (100 * depenseMois()) / p.plafond_mois)}%"></i></div><p class="fil">Dépensé ce mois-ci : ${euros(depenseMois())} sur ${euros(p.plafond_mois)}. Arrivé au plafond, Claude s'arrête et te demande.</p>
+			<p class="fil">Ton accord, enregistré le ${new Date(p.accord?.date || Date.now()).toLocaleDateString('fr-FR')} : « ${h(p.accord?.texte || '')} »</p>
+			<div class="ligne">${j >= 1 && j <= 30 ? `<button class="btn" onclick="demander('pilote_jour',{jour:${j}})">Lancer maintenant les vidéos du jour ${j}</button>` : ''}<button class="btn second" onclick="poster('/api/pilote',{actif:false,plafond_mois:${Number(p.plafond_mois) || 0}})">Arrêter le pilote</button>${attente('pilote_jour')}</div></div>`;
+		else s += `<div class="carte"><h2>Activer le pilote</h2>
+			<div class="grille"><div><small class="fil">Plafond de dépense de voix par mois (€)</small><input id="pl_plafond" inputmode="decimal" value="${h(p.plafond_mois || conseil)}"></div><div><small class="fil">Heure de lancement chaque jour</small><input id="pl_heure" value="${h(p.heure || '7h00')}"></div></div>
+			<p class="fil">Pour ${n} vidéo${n > 1 ? 's' : ''} par jour, compte environ ${euros(30 * n * coutVoix())} par mois : ${euros(conseil)} laisse un peu de marge.</p>
+			<label class="fil" style="display:flex;gap:10px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="pl_accord" style="width:auto;margin-top:3px"> J'autorise Claude à fabriquer seul les vidéos de mon plan et à dépenser jusqu'à ce plafond de voix par mois sur ce compte, sans me redemander.</label>
+			<div class="ligne"><button class="btn" onclick="if(!$('#pl_accord').checked)return alert('Coche la case pour donner ton accord.');poster('/api/pilote',{actif:true,plafond_mois:$('#pl_plafond').value,heure:$('#pl_heure').value})">Activer le pilote</button></div></div>`;
+		return s + `<div class="carte"><h2>Bon à savoir</h2><p class="fil">• L'ordinateur doit être allumé et Bobine ouvert (Claude lancé avec /bobine). Sinon, les vidéos du jour se lancent dès que tu le rouvres.<br>• Claude garde le même soin : faits vérifiés, vidéo relue image par image avant de te la montrer.<br>• Une vidéo ratée se refait depuis sa page, comme d'habitude (une nouvelle voix se demande toujours).<br>• Tu peux arrêter le pilote quand tu veux.</p></div>`;
+	},
+	telephone() {
+		const T = E.telephone || {}; let rap = false; try { rap = localStorage.getItem('bobine_rappels') === 'oui'; } catch {}
+		setTimeout(dessinerQr, 0);
+		return `<h1>Sur mon téléphone</h1><p class="sous">Les Shorts se publient depuis le téléphone : scanne le code avec l'appareil photo, et tu retrouves tes vidéos prêtes, à enregistrer, avec les textes à copier et un bouton « Je l'ai publiée ».</p>
+		<div class="carte">${T.actif ? `${T.adresse ? `<div class="deux" style="grid-template-columns:240px 1fr"><div class="qr" id="qr"></div><div><h2>Scanne ce code</h2><p class="fil">Ton téléphone doit être sur le même Wi-Fi que cet ordinateur. Adresse : <b style="word-break:break-all">${h(T.adresse)}</b></p><p class="fil">Ce code est secret : ne le partage pas. Si tu l'as montré à quelqu'un, change-le.</p>
+			<div class="ligne"><button class="btn second petit" onclick="poster('/api/telephone',{nouveau_code:true})">Changer le code secret</button><button class="btn second petit" onclick="poster('/api/telephone',{actif:false})">Désactiver</button></div></div></div>` : '<p>L\'ordinateur n\'est relié à aucun réseau Wi-Fi : connecte-le, puis reviens ici.</p>'}`
+			: `<h2>Activer la page téléphone</h2><p class="fil">Bobine ouvre une seconde porte, seulement sur le Wi-Fi de ta maison et protégée par un code secret, qui ne montre que tes vidéos prêtes. Ton ordinateur peut te demander d'autoriser « node » à recevoir des connexions : accepte, pour les réseaux privés seulement.</p><button class="btn" onclick="poster('/api/telephone',{actif:true})">Activer</button>`}</div>
+		<div class="carte"><h2>🔔 Les rappels de publication</h2><p class="fil">Ajoute à ton agenda un rappel à l'heure de chaque vidéo de ton plan : il sonne sur ton téléphone, même quand l'ordinateur est éteint. Ouvre ce fichier sur ton téléphone (le plus simple : depuis la page téléphone) ou envoie-le-toi par e-mail.</p>
+			<div class="ligne"><a class="btn second" href="/api/agenda.ics?compte=${encodeURIComponent(E.compte)}" download>Télécharger les rappels (${(E.plan || []).length} vidéos)</a></div>
+			<label class="fil" style="display:flex;gap:10px;align-items:center;margin-top:14px"><input type="checkbox" style="width:auto" ${rap ? 'checked' : ''} onchange="activerRappels(this.checked)"> Me prévenir aussi sur cet ordinateur à l'heure de publication (quand cette page est ouverte)</label></div>`;
+	},
+	style() {
+		const S = E.style || {}, M = S.mascotte, Pr = S.propositions || [];
+		return `<h1>Mon style</h1><p class="sous">Une mascotte et des couleurs propres à ta chaîne, pour qu'on la reconnaisse au premier coup d'œil. Claude les dessine lui-même : gratuit.</p>
+		${M ? `<div class="carte"><h2>Ta mascotte : ${h(M.nom)}</h2><div class="deux" style="grid-template-columns:200px 1fr">${M.image ? `<img src="${fichier(M.image)}" style="width:100%;border-radius:12px">` : '<div></div>'}<div><p>${h(M.description || '')}</p>${S.couleurs ? `<div class="ligne">${S.couleurs.map((c) => `<span style="width:34px;height:34px;border-radius:8px;background:${h(c)};border:1px solid var(--trait)"></span>`).join('')}</div>` : ''}<p class="fil">Elle apparaît dans chaque nouvelle vidéo de ce compte.</p></div></div></div>` : ''}
+		${Pr.length ? `<div class="carte"><h2>${M ? 'Autres propositions' : 'Choisis ta mascotte'}</h2><div class="grille">${Pr.map((x, i) => `<div class="choix ${M && M.nom === x.nom ? 'garde' : ''}">${x.image ? `<img src="${fichier(x.image)}" style="width:100%;border-radius:10px;margin-bottom:8px">` : ''}<b>${h(x.nom)}</b><small>${h(x.description || '')}</small><div class="ligne"><button class="btn petit" onclick="demander('garder_style',{index:${i}})">Je garde ${h(x.nom)}</button></div></div>`).join('')}</div>${attente('garder_style')}</div>` : ''}
+		<div class="carte"><h2>${M || Pr.length ? 'D\'autres idées' : 'Créer ma mascotte'}</h2><div class="ligne" style="margin:0"><input id="style_idee" placeholder="Ton idée (facultatif) : ex. un hibou détective, un chevalier maladroit…" style="flex:1;min-width:220px"><button class="btn" onclick="demander('creer_style',{idee:$('#style_idee').value.trim()})">Propose-moi 3 mascottes</button></div>${attente('creer_style')}</div>`;
+	},
+	musiques() {
+		const L = E.musiques || [], Pe = E.musiques_perso || [], pref = E.musique_preferee;
+		const ligne = (src, nom, pour, valeur) => `<div class="ligne" style="margin:0;padding:10px 0;border-top:1px solid var(--trait)"><div style="flex:1;min-width:200px"><b>${h(nom)}</b>${pref === valeur ? '<span class="badge">ma préférée</span>' : ''}<br><small class="fil">${h(pour || '')}</small></div><audio controls preload="none" src="${src}" style="height:36px;max-width:100%"></audio><button class="btn second petit" onclick="poster('/api/preference',{cle:'musique_preferee',valeur:${h(JSON.stringify(pref === valeur ? null : valeur))}})">${pref === valeur ? 'Retirer' : 'Ma préférée'}</button></div>`;
+		return `<h1>Musiques</h1><p class="sous">Créées par le code pour Bobine : libres de droits, sans risque de réclamation sur YouTube. Claude choisit la musique selon le ton de chaque vidéo ; si tu en préfères une pour ce compte, il la prendra le plus souvent.</p>
+		<div class="carte">${L.map((m) => ligne('/' + m.fichier, m.nom, m.pour, m.fichier)).join('') || '<div class="vide">Les musiques se fabriquent à l\'installation (relance installer).</div>'}</div>
+		<div class="carte"><h2>Mes musiques à moi</h2>${Pe.map((f) => ligne('/perso/' + encodeURIComponent(f), f, 'Ajoutée par toi', 'perso/' + f)).join('') || '<p class="fil">Aucune pour l\'instant.</p>'}
+		<p class="fil">Pour en ajouter : dépose des fichiers MP3 ou WAV dans le dossier <b>donnees/musiques</b> de Bobine. Seulement des musiques que tu as le droit d'utiliser (par exemple la bibliothèque audio de YouTube) : certaines musiques dites « gratuites » déclenchent quand même des réclamations.</p></div>`;
+	},
 	gouts() {
 		const G = E.gouts || [], T = E.gouts_tous || [], nom = (E.comptes || []).find((c) => c.id === E.compte)?.nom || 'ce compte';
 		const liste = (L, vide) => L.map((g) => `<div style="padding:6px 0;border-top:1px solid var(--trait)">• ${h(g)}</div>`).join('') || `<div class="fil">${vide}</div>`;
@@ -242,7 +364,7 @@ const P = {
 	},
 	aide() {
 		return `<h1>Aide</h1><div class="carte"><h2>Comment ça marche</h2><p>Cette page est ton tableau de commande. Claude, ouvert dans ton terminal, fait le travail : chaque fois que tu cliques, il reçoit ta demande, la traite, et le résultat apparaît ici tout seul.</p>
-			<p>Si rien ne bouge, retourne dans le terminal et tape <b>/suite</b>.</p><p>Pour démarrer une séance : ouvre un terminal dans le dossier de Bobine, lance <b>claude</b>, puis tape <b>/bobine</b>.</p><p>Seules les voix sont payantes : Claude t'annonce le prix et attend ton accord avant chacune.</p><p>Plusieurs chaînes ? Clique sur le nom du compte en haut à droite pour passer de l'une à l'autre ou en ajouter une. Chaque compte a ses vidéos, son plan, sa voix et ses goûts.</p></div>`;
+			<p>Si rien ne bouge, retourne dans le terminal et tape <b>/suite</b>.</p><p>Pour démarrer une séance : ouvre un terminal dans le dossier de Bobine, lance <b>claude</b>, puis tape <b>/bobine</b>.</p><p>Seules les voix sont payantes : Claude t'annonce le prix et attend ton accord avant chacune.</p><p>Pour publier depuis ton téléphone, va dans « Sur mon téléphone » et scanne le code. Pour que Claude fasse tout seul les vidéos de ton plan chaque jour, va dans « Pilote auto ».</p><p>Plusieurs chaînes ? Clique sur le nom du compte en haut à droite pour passer de l'une à l'autre ou en ajouter une. Chaque compte a ses vidéos, son plan, sa voix et ses goûts.</p></div>`;
 	},
 };
 function afficher() {
@@ -251,17 +373,20 @@ function afficher() {
 	const att = enAttente();
 	$('#statut').className = 'pastille' + (att.length ? ' travail' : '');
 	$('#statut').textContent = att.length ? `⏳ Claude a ${att.length} demande${att.length > 1 ? 's' : ''} en cours` : '● Prêt';
-	$('#fil').textContent = 'Bobine · ' + ({accueil: 'Accueil', chaine: 'Ma chaîne', idees: 'Idées', video: 'Vidéo en cours', videos: 'Mes vidéos', plan: 'Plan 30 jours', gouts: 'Mes goûts', depenses: 'Dépenses', aide: 'Aide'}[page] || '');
+	$('#fil').textContent = 'Bobine · ' + ({accueil: 'Accueil', chaine: 'Ma chaîne', idees: 'Idées', video: 'Vidéo en cours', videos: 'Mes vidéos', plan: 'Plan 30 jours', pilote: 'Pilote automatique', telephone: 'Sur mon téléphone', style: 'Mon style', musiques: 'Musiques', gouts: 'Mes goûts', depenses: 'Dépenses', aide: 'Aide'}[page] || '');
 	const sel = $('#selecteur'); const ae = document.activeElement; if (!(ae && ae.tagName === 'INPUT' && sel.contains(ae))) sel.innerHTML = selecteur();
 	const c = E.chaine || {}, cr = E.credits;
-	$('#compte').innerHTML = `<b>${h((E.comptes || []).find((x) => x.id === E.compte)?.nom || c.noms?.[c.nom_choisi]?.nom || c.nom || 'Ta chaîne')}</b><br>${(E.ordre_videos || []).length} vidéo(s)` + (cr && cr.limite ? `<div style="margin-top:8px">Crédits voix : ${Math.max(0, cr.limite - cr.utilises).toLocaleString('fr-FR')} car.<div class="jauge"><i style="width:${Math.max(0, Math.min(100, 100 - (100 * cr.utilises) / cr.limite))}%"></i></div><small>≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300)} vidéos de 45 s${Number(E.horaires?.par_jour) > 1 ? ` · ≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300 / Number(E.horaires.par_jour))} jours à ${E.horaires.par_jour} par jour` : ''}</small></div>` : '') + (E.version ? `<div style="margin-top:8px;font-size:11px">Bobine ${h(E.version)}</div>` : '');
+	$('#compte').innerHTML = `<b>${h((E.comptes || []).find((x) => x.id === E.compte)?.nom || c.noms?.[c.nom_choisi]?.nom || c.nom || 'Ta chaîne')}</b><br>${(E.ordre_videos || []).length} vidéo(s)` + (cr && cr.limite ? `<div style="margin-top:8px">Crédits voix : ${Math.max(0, cr.limite - cr.utilises).toLocaleString('fr-FR')} car.<div class="jauge"><i style="width:${Math.max(0, Math.min(100, 100 - (100 * cr.utilises) / cr.limite))}%"></i></div><small>≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300)} vidéos de 45 s${Number(E.horaires?.par_jour) > 1 ? ` · ≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300 / Number(E.horaires.par_jour))} jours à ${E.horaires.par_jour} par jour` : ''}</small></div>` : '') + (E.objectif && Object.keys(E.objectif.abonnes || {}).length ? (() => { const r = objectifResume(E.objectif); return `<div style="margin-top:8px">🎯 ${r.meilleur.toLocaleString('fr-FR')} / ${Number(E.objectif.cible).toLocaleString('fr-FR')} abonnés<div class="jauge"><i style="width:${Math.min(100, (100 * r.meilleur) / E.objectif.cible)}%"></i></div></div>`; })() : '')
+		+ (E.pilote?.actif ? `<div style="margin-top:8px">🚀 Pilote activé</div>` : '')
+		+ (E.version ? `<div style="margin-top:8px;font-size:11px">Bobine ${h(E.version)}</div>` : '');
 	const dern = (E.demandes || []).filter((d) => d.reponse).slice(-1)[0];
 	$('#dernier').innerHTML = dern ? `<span class="${dern.statut === 'erreur' ? 'erreur' : 'reponse'}">Claude : ${h(dern.reponse)}</span>` : '';
 	const actif = document.activeElement; const garder = actif && (actif.tagName === 'TEXTAREA' || actif.tagName === 'INPUT') && actif.id !== 'msg' ? {id: actif.id, v: actif.value} : null;
 	const audiosEnCours = [...document.querySelectorAll('audio,video')].some((m) => !m.paused);
-	if (audiosEnCours) return;
+	if (audiosEnCours || Date.now() - pauseFichier < 60000) return;
 	$('#contenu').innerHTML = (P[page] || P.accueil)();
 	if (garder) { const el = document.getElementById(garder.id); if (el) { el.value = garder.v; el.focus(); } }
+	dessinerQr(); rappels();
 }
 charger(); setInterval(() => { const a = document.activeElement; if (!(a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT'))) charger(); }, 2500);
 </script>

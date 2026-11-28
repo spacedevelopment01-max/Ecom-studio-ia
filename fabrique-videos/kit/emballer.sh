@@ -6,7 +6,7 @@ python3 - <<'PY'
 import zipfile, pathlib, fnmatch
 v = pathlib.Path('VERSION').read_text().strip(); n = f'bobine-{v}'
 EXCLURE = ['dist/*', 'moteur/node_modules*', 'moteur/public/courante/*', 'moteur/public/sons/*.wav', 'donnees/etat.json',
-           'donnees/depenses.json', 'donnees/gouts.md', 'donnees/voix/*', 'donnees/videos/*', 'donnees/statistiques/*', 'donnees/comptes/*', 'donnees/comptes.json', 'donnees/credits.json', 'exemples/video-test/*', 'emballer.sh', '*.tmp', '.gitignore']
+           'donnees/depenses.json', 'donnees/gouts.md', 'donnees/voix/*', 'donnees/videos/*', 'donnees/statistiques/*', 'donnees/comptes/*', 'donnees/comptes.json', 'donnees/credits.json', 'exemples/video-test/*', 'donnees/musiques/*', 'donnees/telephone.json', 'moteur/public/musiques/*', 'moteur/src/courante/style/*.tsx', 'emballer.sh', '*.tmp', '.gitignore']
 pathlib.Path('dist').mkdir(exist_ok=True); z = pathlib.Path('dist') / f'{n}.zip'
 with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as f:
     for p in sorted(pathlib.Path('.').rglob('*')):

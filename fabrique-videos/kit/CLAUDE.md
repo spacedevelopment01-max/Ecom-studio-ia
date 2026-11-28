@@ -7,6 +7,8 @@ si lui te tutoie, explique ce qui change pour lui et jamais le code.
 
 ## Démarrer une séance (l'utilisateur tape /bobine)
 
+Sous Windows, remplace `python3` par `python` dans toutes les commandes de ce fichier.
+
 1. `python3 outils/comptes.py preparer` (crée le premier compte, ou range une ancienne installation ; sans risque).
 2. Lance la page en arrière-plan : `node app/serveur.mjs` (port 4317) et dis à l'utilisateur d'ouvrir http://localhost:4317.
    **Relis `donnees/gouts.md`** (goûts valables pour tous ses comptes) et, avant chaque demande, le `gouts.md` du compte
@@ -30,6 +32,21 @@ L'utilisateur peut avoir plusieurs chaînes ; il passe de l'une à l'autre en ha
 - Chaque compte a sa voix (`reglages.json` du compte), son ton, ses idées et son plan. Ne propose pas sur un compte un sujet
   déjà traité sur un autre de ses comptes, sauf s'il le demande (les plateformes n'aiment pas les vidéos en double).
 - Les crédits ElevenLabs sont communs (`donnees/credits.json`).
+
+## Le pilote automatique
+
+Sur un compte où l'utilisateur l'a activé (`pilote` = {actif, plafond_mois, heure, accord}), `outils/attendre.py` crée chaque
+jour, à l'heure choisie, une demande `pilote_jour` {jour}. Son accord écrit est dans `pilote.accord` : il vaut pour toutes les
+voix du plan **tant que le plafond du mois n'est pas atteint**.
+- Fais chaque vidéo du jour du plan (`plan` où `jour` = ce jour et pas `faite`), l'une après l'autre, **avec le même soin
+  qu'à la main** : faits vérifiés, la version d'histoire que tu aurais conseillée, texte, voix avec
+  `python3 outils/voix.py <dossier> --oui --pilote` (l'outil refuse tout seul si le plafond est dépassé), préparation, dessin,
+  brouillon, **planche vérifiée image par image**, rendu final, textes de publication. Remplis l'état comme pour les clics
+  (`histoires`, `histoire_choisie`, `texte`, `voix`, `video`, `publication`, `publier`), avec `pilote` = true dans la vidéo, et
+  `plan[i].faite` = id. Étape 5.
+- Si l'outil de voix refuse (plafond) ou si une vidéo ne te satisfait pas après correction : arrête-toi, laisse la vidéo à
+  son étape, et écris l'explication avec `etat.py erreur`. Ne dépasse jamais le plafond, même de quelques centimes.
+- Sans pilote actif, `--pilote` n'est jamais utilisé : chaque voix attend « Je garde ce texte ».
 
 ## La mémoire des goûts
 
@@ -59,6 +76,13 @@ Ce qu'il a dit une fois ne se redemande pas et ne se refait pas.
 | `horaires` {heures} | l'utilisateur choisit ses heures : range-les dans `horaires.heures` (format « 18h30 »), `source` = "tes heures", recale l'heure des vidéos du plan pas encore faites. Si une heure te paraît risquée (2 vidéos à moins de 3 h d'écart), dis-le une fois, sans insister. |
 | `ajuster_horaires` {texte} | lis son texte et les captures de `donnees/comptes/<compte>/statistiques/` (s'il y en a), suis `recettes/horaires.md`, écris les nouvelles `horaires` (`source` = "tes statistiques") et recale le plan. S'il n'y a ni texte ni capture, explique où trouver ses statistiques (réponse de la demande). |
 | `resultats` {video, vues, fin, depart, heure} | range-les dans `videos.<id>.resultats`. Écris `videos.<id>.analyse` : une phrase sur ce que ça dit (départ à la seconde X = la phrase qui y est dite ; comparaison avec les vidéos précédentes) et ce que tu changes pour la prochaine. À partir de 3 vidéos notées, ajoute aux goûts ce qui marche le mieux pour cette chaîne. À partir de 6 vidéos notées publiées à des heures différentes, compare les heures et propose d'ajuster `horaires` (sans le faire seul). |
+| `pilote_jour` {jour} | voir « Le pilote automatique ». Réponse : « Tes 3 vidéos du jour sont prêtes » (ou ce qui a bloqué). |
+| `lire_resultats` {video?, fichiers} | lis les captures (chemins relatifs au dossier du compte). Si c'est une vidéo : range `vues`, `fin` (% regardé jusqu'au bout), `depart` (seconde où les gens partent le plus, si la courbe le montre) dans `videos.<id>.resultats` et écris l'`analyse` comme pour `resultats`. Si ce sont des abonnés (sans vidéo) : mets à jour `objectif.abonnes` {youtube, tiktok, instagram} et ajoute un point à `objectif.historique` [{date, abonnes}]. Ne devine jamais un chiffre illisible : dis lequel manque. |
+| `tendances` | cherche sur le web (recherche, au moins 2 sources récentes) ce qui fait parler **cette semaine** dans le thème de la chaîne : anniversaires d'événements, actualité, sujets qui circulent. Ajoute 6 idées à `idees` avec `pourquoi_maintenant` (une phrase : pourquoi maintenant, avec la date de ce que tu as trouvé). Jamais d'actualité tragique traitée en humour, jamais de politique si ses goûts l'excluent, jamais un fait non vérifié. |
+| `compilation` {videos, format} | `python3 outils/compilation.py donnees/comptes/<compte>/compilations/<id> <dossiers des vidéos…> --format <format> --titres "…" …`. Écris `compilations` (liste) += {id, titre, videos, fichier (`compilations/<id>/compilation.mp4`), couverture, duree, publication: {titre, description}} : le titre accroche toute la série, la description reprend `chapitres.txt` tel quel (YouTube en fait des chapitres). |
+| `traduire` {video, langue, vers_compte} | crée la vidéo `<id>-<langue>` dans `donnees/comptes/<vers_compte>/videos/` : traduis et **adapte** le texte (jeux de mots, références, unités), vérifie qu'il dit la même chose, écris `texte.txt`, `texte_joue.txt`, et un `reglages.json` dans le dossier de la vidéo : {"langue": "<langue>", "voix": {"id": <voix native de cette langue, prise dans ses voix ElevenLabs>, "modele": "eleven_v4"}}. Copie `plans.tsx` et `config.json`, **traduis tous les textes affichés** dans `plans.tsx`. État de `vers_compte` : vidéo à l'étape 2 avec `texte`, `prix_voix`, `traduction_de`. La suite se fait par les clics habituels (« Je garde ce texte » = accord pour la voix) ; à l'étape 4, recale les plans sur le nouveau `phrases.txt`. Ajoute {langue, video, compte, compte_nom, titre} à `traductions` de la vidéo d'origine. |
+| `creer_style` {idee?} | dessine 3 mascottes très différentes (personnage, animal ou objet qui dit quelque chose du thème de la chaîne, ou son idée à lui), chacune dans `donnees/comptes/<compte>/style/propositions/<n>.tsx` (composant SVG `Mascotte` avec les props {x, y, s, f, humeur?: 'neutre' \| 'choc' \| 'rire'}, yeux et bouche animés ; **fichier autonome qui n'importe que `react`**) et un `apercu<n>.tsx` qui la montre en grand dans un décor simple (`export const APERCU`, avec `import {Mascotte} from './style/propositions/<n>'`). Fais les images : `python3 outils/apercu.py <apercu.tsx> <style/propositions/<n>.png> --compte donnees/comptes/<compte>`. Regarde-les. Écris `style.propositions` = [{nom, description, fichier, image}] et `style.couleurs` (3 à 5 couleurs proposées). |
+| `garder_style` {index} | copie la proposition en `donnees/comptes/<compte>/style/mascotte.tsx` ; `style.mascotte` = la proposition. Dès la vidéo suivante, la mascotte est dans chaque vidéo de ce compte (voir « Fabriquer la vidéo »). |
 
 Les demandes au statut `annulee` sont ignorées (l'utilisateur a cliqué « Annuler »).
 
@@ -90,10 +114,16 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
    dessins de `moteur/src/dessins.tsx` et `moteur/src/commun.tsx`, et de nouveaux dessins SVG si besoin (dans le fichier
    de la vidéo). Exporte `PLANS: [debut, fin, Composant][]`. Imports : `../scene`, `../dessins`, `../commun`.
    Les exemples complets de `exemples/` montrent comment faire.
-3. Écris `<dossier>/config.json` : {"duree": fin du dernier plan, "couverture": temps de l'image de couverture (l'image la plus forte), "musique": {"fichier": "sons/marche.wav", "volume": 0.16}
+   **Mascotte** : si le compte en a une (`style/mascotte.tsx`), importe-la (`import {Mascotte} from './style/mascotte'`) et
+   fais-la apparaître dans chaque vidéo (narratrice dans un coin, ou personnage de l'histoire), avec les couleurs du `style`.
+3. Écris `<dossier>/config.json` : {"duree": fin du dernier plan, "couverture": temps de l'image de couverture (l'image la plus forte), "musique": {"fichier": …, "volume": 0.12 à 0.18}
    ou null, "sons": [[temps, "pop" | "tampon" | "boing" | "ping" | "ampoule" | "caisse" | "clic" | "rafale", volume?], …]}.
-4. Brouillon : `bash outils/rendu.sh <dossier> --brouillon`, puis **regarde `controle.jpg`** : personnages au-dessus des
-   sous-titres, titres non coupés, rien de vide, première image forte. Corrige, puis `bash outils/rendu.sh <dossier>`.
+   **Musique** : choisis-la selon le ton dans `moteur/public/musiques/liste.json` (`sons/marche.wav` comique, `musiques/mystere.wav`,
+   `musiques/joyeuse.wav`, `musiques/epique.wav`, `musiques/nostalgie.wav`, `musiques/suspense.wav`), ou une musique de
+   l'utilisateur (`perso/<fichier>` = `donnees/musiques/<fichier>`). Si le compte a une `musique_preferee`, prends-la le plus
+   souvent. Varie d'une vidéo à l'autre quand le ton change. Sujet triste ou grave : musique douce, ou aucune.
+4. Brouillon : `python3 outils/rendu.py <dossier> --brouillon`, puis **regarde `controle.jpg`** : personnages au-dessus des
+   sous-titres, titres non coupés, rien de vide, première image forte. Corrige, puis `python3 outils/rendu.py <dossier>`.
 5. Ne montre jamais une vidéo que tu n'as pas vérifiée image par image sur la planche.
 
 ## Les sketchs (deux voix ou plus)

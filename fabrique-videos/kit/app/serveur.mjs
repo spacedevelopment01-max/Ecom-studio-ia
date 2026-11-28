@@ -1,14 +1,18 @@
 // La page de commande, sur http://localhost:4317 . Aucun module à installer : Node suffit.
 // Chaque compte (chaîne) a son dossier donnees/comptes/<id>/ ; Claude lit les demandes et y écrit ses résultats.
+// « Sur mon téléphone » (si l'utilisateur l'active) : une seconde porte sur le réseau de la maison (port 4318), qui ne
+// sert QUE la page téléphone, protégée par un code secret dans l'adresse.
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RACINE = path.resolve(ICI, '..');
 const D = path.join(RACINE, 'donnees');
-const PORT = Number(process.env.PORT || 4317);
+const PORT = Number(process.env.PORT || 4317), PORT_TEL = PORT + 1;
 const VIDE = {chaine: {}, mise_en_route: {etape: 1}, idees: [], videos: {}, ordre_videos: [], demandes: []};
 const PY = process.platform === 'win32' ? 'python' : 'python3';
 const comptesPy = (...a) => execFileSync(PY, [path.join(RACINE, 'outils', 'comptes.py'), ...a], {encoding: 'utf8'}).trim().split('\n').pop();
@@ -21,14 +25,93 @@ const dossier = (c) => path.join(D, 'comptes', c);
 const compteDe = (c) => { const l = liste(); return l.comptes.some((x) => x.id === c) ? c : l.actif; };
 const lire = (c) => json(path.join(dossier(c), 'etat.json'), structuredClone(VIDE));
 const ecrire = (c, e) => ecrireJson(path.join(dossier(c), 'etat.json'), e);
+const modifier = (c, f) => { const e = lire(c); const r = f(e); ecrire(c, e); return r; };
 const gouts = (p) => { try { return fs.readFileSync(p, 'utf8').split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2)); } catch { return []; } };
 const nomDe = (c, e) => { const ch = e.chaine || {}; return ch.noms?.[ch.nom_choisi]?.nom || ch.nom || c.nom; };
-const corps = (req) => new Promise((ok, ko) => { let b = ''; req.on('data', (x) => (b += x)); req.on('end', () => { try { ok(JSON.parse(b || '{}')); } catch (e) { ko(e); } }); });
+const nouvelId = () => 'd' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex');
+const corps = (req, max = 1e6) => new Promise((ok, ko) => { const b = []; let n = 0; req.on('data', (x) => { n += x.length; if (n > max) { ko(new Error('trop gros')); req.destroy(); } else b.push(x); }); req.on('end', () => ok(Buffer.concat(b))); });
+const corpsJson = async (req) => JSON.parse((await corps(req)).toString('utf8') || '{}');
+const sansDanger = (s) => String(s || '').replace(/[^a-z0-9-]/gi, '');
 
-const TYPES = {'.html': 'text/html; charset=utf-8', '.mp4': 'video/mp4', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2'};
-const envoyer = (res, code, contenu, type = 'application/json') => { res.writeHead(code, {'Content-Type': type, 'Cache-Control': 'no-store'}); res.end(contenu); };
+const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp4': 'video/mp4', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.woff2': 'font/woff2', '.ics': 'text/calendar; charset=utf-8', '.txt': 'text/plain; charset=utf-8'};
+const envoyer = (res, code, contenu, type = 'application/json', plus = {}) => { res.writeHead(code, {'Content-Type': type, 'Cache-Control': 'no-store', ...plus}); res.end(contenu); };
+function servirFichier(req, res, base, morceaux) {
+	const p = path.normalize(path.join(base, ...morceaux));
+	if (!p.startsWith(base + path.sep) || !fs.existsSync(p) || !fs.statSync(p).isFile()) return envoyer(res, 404, 'introuvable', 'text/plain');
+	const st = fs.statSync(p); const type = TYPES[path.extname(p).toLowerCase()] || 'application/octet-stream';
+	const r = req.headers.range;
+	if (r) { const [a, z] = r.replace('bytes=', '').split('-'); const s = Number(a), f = z ? Number(z) : st.size - 1;
+		res.writeHead(206, {'Content-Range': `bytes ${s}-${f}/${st.size}`, 'Accept-Ranges': 'bytes', 'Content-Length': f - s + 1, 'Content-Type': type});
+		return fs.createReadStream(p, {start: s, end: f}).pipe(res); }
+	res.writeHead(200, {'Content-Length': st.size, 'Content-Type': type, 'Accept-Ranges': 'bytes'}); fs.createReadStream(p).pipe(res);
+}
+
+// ——— l'agenda : un rappel par vidéo prévue, à importer dans le calendrier du téléphone ———
+function agenda(c) {
+	const e = lire(c), nom = nomDe(liste().comptes.find((x) => x.id === c) || {nom: c}, e);
+	const echap = (s) => String(s).replace(/[\;,]/g, (x) => '\\' + x).replace(/\n/g, '\\n');
+	const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Bobine//FR', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${echap('Bobine · ' + nom)}`];
+	const maintenant = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+	if (e.plan_debut) for (const [i, x] of (e.plan || []).entries()) {
+		const m = String(x.heure || '').match(/(\d{1,2})\s*[h:]\s*(\d{0,2})/); if (!m) continue;
+		const d = new Date(e.plan_debut + 'T12:00:00'); d.setDate(d.getDate() + Number(x.jour || 1) - 1);
+		const j = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+		const t = `${m[1].padStart(2, '0')}${(m[2] || '00').padStart(2, '0')}00`;
+		L.push('BEGIN:VEVENT', `UID:bobine-${c}-${e.plan_debut}-${i}@bobine`, `DTSTAMP:${maintenant}`, `DTSTART:${j}T${t}`, 'DURATION:PT15M',
+			`SUMMARY:${echap('📲 À publier : ' + x.titre)}`, `DESCRIPTION:${echap(nom + ' · ' + (x.format || '') + '\nLa vidéo et ses textes sont dans Bobine, page « Sur mon téléphone ».')}`,
+			'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${echap('À publier : ' + x.titre)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
+	}
+	L.push('END:VCALENDAR'); return L.join('\r\n') + '\r\n';
+}
+// ——— recevoir une capture d'écran (statistiques) ———
+async function recevoirImage(req, u) {
+	const c = compteDe(u.searchParams.get('compte')); const video = sansDanger(u.searchParams.get('video'));
+	const ext = {'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp'}[String(req.headers['content-type']).split(';')[0]];
+	if (!ext) throw new Error('Envoie une capture d’écran en PNG, JPG ou WEBP.');
+	const b = await corps(req, 20e6);
+	const rel = (video && lire(c).videos?.[video] ? `videos/${video}/statistiques/` : 'statistiques/') + new Date().toISOString().replace(/[:.]/g, '-') + ext;
+	fs.mkdirSync(path.dirname(path.join(dossier(c), rel)), {recursive: true}); fs.writeFileSync(path.join(dossier(c), rel), b);
+	return {compte: c, video, fichier: rel};
+}
+const demandeLecture = (r, source) => modifier(r.compte, (e) => { const d = {type: 'lire_resultats', video: r.video || null, fichiers: [r.fichier], id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: r.compte, source}; e.demandes.push(d); return d; });
+
+// ——— la page téléphone (port 4318, seulement si activée) ———
+const TEL = path.join(D, 'telephone.json');
+let serveurTel = null;
+const adresseLocale = () => { for (const l of Object.values(os.networkInterfaces())) for (const a of l || []) if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254')) return a.address; return null; };
+function etatTel() { const t = json(TEL, {}); const ip = adresseLocale(); return {actif: !!serveurTel, adresse: serveurTel && ip ? `http://${ip}:${PORT_TEL}/t/${t.jeton}/` : null, reseau: !!ip}; }
+function demarrerTel() {
+	if (serveurTel) return; const t = json(TEL, {}); if (!t.jeton) { t.jeton = crypto.randomBytes(9).toString('base64url'); }
+	t.actif = true; ecrireJson(TEL, t);
+	serveurTel = http.createServer((req, res) => routeTel(req, res, t.jeton).catch((err) => envoyer(res, 400, JSON.stringify({erreur: String(err.message || err)}))));
+	serveurTel.on('error', (e) => { console.error('Page téléphone impossible :', e.message); serveurTel = null; });
+	serveurTel.listen(PORT_TEL, '0.0.0.0');
+}
+function arreterTel(nouveauCode) { if (serveurTel) { serveurTel.close(); serveurTel = null; } const t = json(TEL, {}); t.actif = false; if (nouveauCode) delete t.jeton; ecrireJson(TEL, t); }
+async function routeTel(req, res, jeton) {
+	const u = new URL(req.url, 'http://x'); const m = u.pathname.match(/^\/t\/([^/]+)(\/.*)?$/);
+	if (!m || m[1].length !== jeton.length || !crypto.timingSafeEqual(Buffer.from(m[1]), Buffer.from(jeton))) return envoyer(res, 404, 'introuvable', 'text/plain');
+	const reste = m[2] || '/';
+	if (reste === '/') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'telephone.html')), TYPES['.html']);
+	if (reste === '/api/etat') {
+		const comptes = liste().comptes.map((c) => { const e = lire(c.id);
+			const videos = (e.ordre_videos || []).map((i) => e.videos[i]).filter((v) => v && v.video?.fichier && (v.etape || 1) >= 4)
+				.map((v) => ({id: v.id, titre: v.titre, etape: v.etape, video: v.video, publication: v.publication || null, publier: v.publier || null, publiee: v.publiee || null, resultats: v.resultats || null}));
+			return {id: c.id, nom: nomDe(c, e), plan_debut: e.plan_debut || null, videos, objectif: e.objectif || null}; });
+		return envoyer(res, 200, JSON.stringify({comptes}));
+	}
+	if (reste === '/api/publiee' && req.method === 'POST') { const {compte, video, publiee} = await corpsJson(req); const c = compteDe(compte);
+		modifier(c, (e) => { const v = e.videos?.[video]; if (v) v.publiee = publiee === false ? null : new Date().toISOString(); }); return envoyer(res, 200, '{}'); }
+	if (reste === '/api/envoyer' && req.method === 'POST') { const r = await recevoirImage(req, u); demandeLecture(r, 'telephone'); return envoyer(res, 200, JSON.stringify(r)); }
+	if (reste === '/agenda.ics') { const c = compteDe(u.searchParams.get('compte')); return envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="bobine-${c}.ics"`}); }
+	if (reste.startsWith('/fichiers/')) { const [c, ...r] = reste.slice(10).split('/').map(decodeURIComponent); return servirFichier(req, res, path.join(D, 'comptes', sansDanger(c)), r); }
+	envoyer(res, 404, 'introuvable', 'text/plain');
+}
+if (json(TEL, {}).actif) demarrerTel();
+
+// ——— la page de l'ordinateur ———
 const routes = {
-	async '/api/etat'(req, res, u) {
+	async 'GET /api/etat'(req, res, u) {
 		const c = compteDe(u.searchParams.get('compte')), e = lire(c), l = liste();
 		e.compte = c;
 		e.comptes = l.comptes.map((x) => { const ex = x.id === c ? e : lire(x.id); return {id: x.id, nom: nomDe(x, ex), videos: (ex.ordre_videos || []).length, en_cours: (ex.demandes || []).filter((d) => d.statut === 'en_attente' || d.statut === 'en_cours').length}; });
@@ -38,44 +121,66 @@ const routes = {
 		e.gouts_tous = gouts(path.join(D, 'gouts.md'));
 		e.credits = json(path.join(D, 'credits.json'), e.credits);
 		e.prix_1000 = json(path.join(dossier(c), 'reglages.json'), json(path.join(D, 'reglages.json'), {})).prix_pour_1000_caracteres;
+		e.musiques = json(path.join(RACINE, 'moteur', 'public', 'musiques', 'liste.json'), []);
+		try { e.musiques_perso = fs.readdirSync(path.join(D, 'musiques')).filter((f) => /\.(mp3|wav|m4a|ogg)$/i.test(f)); } catch { e.musiques_perso = []; }
+		e.telephone = etatTel();
 		try { e.version = fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch {}
 		envoyer(res, 200, JSON.stringify(e));
 	},
-	async '/api/demande'(req, res) {
-		const d = await corps(req); const c = compteDe(d.compte); const e = lire(c);
-		const dem = {...d, id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), statut: 'en_attente', quand: new Date().toISOString(), compte: c};
-		e.demandes.push(dem); ecrire(c, e); envoyer(res, 200, JSON.stringify(dem));
+	async 'POST /api/demande'(req, res) {
+		const d = await corpsJson(req); const c = compteDe(d.compte);
+		const dem = modifier(c, (e) => { const x = {...d, id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c}; e.demandes.push(x); return x; });
+		envoyer(res, 200, JSON.stringify(dem));
 	},
-	async '/api/annuler'(req, res) {
-		const {id, compte} = await corps(req); const c = compteDe(compte); const e = lire(c);
-		for (const d of e.demandes) if (d.id === id && d.statut === 'en_attente') d.statut = 'annulee';
-		ecrire(c, e); envoyer(res, 200, '{}');
+	async 'POST /api/annuler'(req, res) {
+		const {id, compte} = await corpsJson(req);
+		modifier(compteDe(compte), (e) => { for (const d of e.demandes) if (d.id === id && d.statut === 'en_attente') d.statut = 'annulee'; }); envoyer(res, 200, '{}');
 	},
-	async '/api/compte'(req, res) {
-		const {action, id, nom} = await corps(req);
+	async 'POST /api/compte'(req, res) {
+		const {action, id, nom} = await corpsJson(req);
 		if (action === 'creer') { const n = String(nom || '').trim().slice(0, 60); if (!n) return envoyer(res, 400, JSON.stringify({erreur: 'Donne un nom au compte.'})); return envoyer(res, 200, JSON.stringify({id: comptesPy('creer', n)})); }
 		if (action === 'choisir') { const l = liste(); if (!l.comptes.some((x) => x.id === id)) return envoyer(res, 404, '{}'); l.actif = id; ecrireJson(path.join(D, 'comptes.json'), l); return envoyer(res, 200, JSON.stringify({id})); }
 		envoyer(res, 400, '{}');
 	},
+	// Le pilote automatique : ce clic est l'accord écrit de l'utilisateur pour dépenser jusqu'au plafond, chaque mois, sur ce compte.
+	async 'POST /api/pilote'(req, res) {
+		const {compte, actif, plafond_mois, heure} = await corpsJson(req); const c = compteDe(compte);
+		const p = modifier(c, (e) => {
+			const plafond = Math.max(0, Math.min(500, Number(String(plafond_mois).replace(',', '.')) || 0));
+			e.pilote = {...(e.pilote || {}), actif: !!actif && plafond > 0, plafond_mois: plafond, heure: String(heure || e.pilote?.heure || '7h00').slice(0, 5)};
+			if (e.pilote.actif) e.pilote.accord = {date: new Date().toISOString(), texte: `J'autorise Claude à fabriquer seul les vidéos de mon plan et à dépenser jusqu'à ${plafond.toFixed(2).replace('.', ',')} € de voix par mois sur ce compte, sans me redemander.`};
+			return e.pilote; });
+		envoyer(res, 200, JSON.stringify(p));
+	},
+	async 'POST /api/objectif'(req, res) {
+		const {compte, cible, abonnes} = await corpsJson(req); const c = compteDe(compte);
+		const o = modifier(c, (e) => {
+			const o = e.objectif || {cible: 1000, abonnes: {}, historique: []};
+			if (cible) o.cible = Math.max(1, Number(cible) || 1000);
+			if (abonnes) { for (const k of ['youtube', 'tiktok', 'instagram']) if (abonnes[k] !== undefined && abonnes[k] !== '') o.abonnes[k] = Math.max(0, Number(String(abonnes[k]).replace(/\s/g, '')) || 0);
+				const jour = new Date().toISOString().slice(0, 10); o.historique = (o.historique || []).filter((h) => h.date !== jour); o.historique.push({date: jour, abonnes: {...o.abonnes}}); }
+			e.objectif = o; return o; });
+		envoyer(res, 200, JSON.stringify(o));
+	},
+	async 'POST /api/envoyer'(req, res, u) { const r = await recevoirImage(req, u); if (u.searchParams.get('lire') !== 'non') demandeLecture(r, 'ordinateur'); envoyer(res, 200, JSON.stringify(r)); },
+	async 'POST /api/telephone'(req, res) { const {actif, nouveau_code} = await corpsJson(req); if (nouveau_code) { arreterTel(true); demarrerTel(); } else if (actif) demarrerTel(); else arreterTel(false); setTimeout(() => envoyer(res, 200, JSON.stringify(etatTel())), 150); },
+	async 'POST /api/publiee'(req, res) { const {compte, video, publiee} = await corpsJson(req); modifier(compteDe(compte), (e) => { const v = e.videos?.[video]; if (v) v.publiee = publiee === false ? null : new Date().toISOString(); }); envoyer(res, 200, '{}'); },
+	async 'POST /api/preference'(req, res) {
+		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee'].includes(cle)) return envoyer(res, 400, '{}');
+		modifier(compteDe(compte), (e) => { if (valeur === null || valeur === undefined) delete e[cle]; else e[cle] = String(valeur).slice(0, 200); }); envoyer(res, 200, '{}');
+	},
+	async 'GET /api/agenda.ics'(req, res, u) { const c = compteDe(u.searchParams.get('compte')); envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="bobine-${c}.ics"`}); },
 };
 http.createServer(async (req, res) => {
 	const u = new URL(req.url, 'http://x');
 	try {
 		if (u.pathname === '/' || u.pathname === '/index.html') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'page.html')), TYPES['.html']);
-		if (routes[u.pathname] && (u.pathname === '/api/etat' || req.method === 'POST')) return await routes[u.pathname](req, res, u);
-		if (u.pathname.startsWith('/fichiers/')) {
-			// /fichiers/<compte>/<chemin dans le dossier du compte>
-			const [c, ...reste] = u.pathname.slice(10).split('/').map(decodeURIComponent);
-			const base = path.join(D, 'comptes', String(c).replace(/[^a-z0-9-]/g, ''));
-			const p = path.normalize(path.join(base, ...reste));
-			if (!p.startsWith(base + path.sep) || !fs.existsSync(p) || !fs.statSync(p).isFile()) return envoyer(res, 404, 'introuvable', 'text/plain');
-			const st = fs.statSync(p); const type = TYPES[path.extname(p)] || 'application/octet-stream';
-			const r = req.headers.range;
-			if (r) { const [a, z] = r.replace('bytes=', '').split('-'); const s = Number(a), f = z ? Number(z) : st.size - 1;
-				res.writeHead(206, {'Content-Range': `bytes ${s}-${f}/${st.size}`, 'Accept-Ranges': 'bytes', 'Content-Length': f - s + 1, 'Content-Type': type});
-				return fs.createReadStream(p, {start: s, end: f}).pipe(res); }
-			res.writeHead(200, {'Content-Length': st.size, 'Content-Type': type, 'Accept-Ranges': 'bytes'}); return fs.createReadStream(p).pipe(res);
-		}
+		if (u.pathname === '/qrcode.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'qrcode.js')), TYPES['.js']);
+		const r = routes[`${req.method} ${u.pathname}`]; if (r) return await r(req, res, u);
+		if (u.pathname.startsWith('/fichiers/')) { const [c, ...reste] = u.pathname.slice(10).split('/').map(decodeURIComponent); return servirFichier(req, res, path.join(D, 'comptes', sansDanger(c)), reste); }
+		if (u.pathname.startsWith('/musiques/')) return servirFichier(req, res, path.join(RACINE, 'moteur', 'public', 'musiques'), [decodeURIComponent(u.pathname.slice(10))]);
+		if (u.pathname.startsWith('/sons/')) return servirFichier(req, res, path.join(RACINE, 'moteur', 'public', 'sons'), [decodeURIComponent(u.pathname.slice(6))]);
+		if (u.pathname.startsWith('/perso/')) return servirFichier(req, res, path.join(D, 'musiques'), [decodeURIComponent(u.pathname.slice(7))]);
 		envoyer(res, 404, 'introuvable', 'text/plain');
-	} catch (err) { envoyer(res, 400, JSON.stringify({erreur: String(err)})); }
+	} catch (err) { envoyer(res, 400, JSON.stringify({erreur: String(err.message || err)})); }
 }).listen(PORT, '127.0.0.1', () => console.log(`Bobine est ouvert : http://localhost:${PORT}`));

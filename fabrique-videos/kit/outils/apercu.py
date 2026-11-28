@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Fabrique une image fixe (1080x1920) à partir d'un fichier .tsx, pour montrer une mascotte ou un style sans faire de vidéo.
+
+  python3 outils/apercu.py <fichier.tsx> <sortie.png> [--compte donnees/comptes/<compte>]
+
+Le fichier exporte  export const APERCU: React.FC = () => …  (une scène fixe, comme un plan à l'image 0).
+Il peut importer '../dessins', '../commun', '../scene', et './style/…' ou './style/propositions/…' (les dessins du compte,
+copiés avec --compte). Une mascotte est un fichier autonome : elle n'importe que 'react' (ainsi elle marche partout).
+Gratuit : rien n'est envoyé à aucun service.
+"""
+import shutil, subprocess, sys, os, pathlib
+RACINE = pathlib.Path(__file__).resolve().parent.parent; M = RACINE / 'moteur'; C = M / 'src' / 'courante'
+VIDE = "import React from 'react';\nimport {AbsoluteFill} from 'remotion';\nexport const APERCU: React.FC = () => <AbsoluteFill style={{background: '#1a2342'}} />;\n"
+def outil(n): return shutil.which(n) or shutil.which(n + '.cmd') or n
+if len(sys.argv) < 3: print(__doc__); sys.exit(1)
+src, out = pathlib.Path(sys.argv[1]).resolve(), pathlib.Path(sys.argv[2]).resolve()
+if '--compte' in sys.argv:
+    style = pathlib.Path(sys.argv[sys.argv.index('--compte') + 1]).resolve() / 'style'
+    if (C / 'style').exists(): shutil.rmtree(C / 'style')
+    (C / 'style').mkdir()
+    if style.is_dir():
+        for f in style.glob('*.tsx'):
+            if not f.name.startswith('apercu'): shutil.copy(f, C / 'style' / f.name)
+        if (style / 'propositions').is_dir():
+            (C / 'style' / 'propositions').mkdir()
+            for f in (style / 'propositions').glob('*.tsx'):
+                if not f.name.startswith('apercu'): shutil.copy(f, C / 'style' / 'propositions' / f.name)
+shutil.copy(src, C / 'apercu.tsx')
+try:
+    subprocess.run([outil('npx'), 'tsc', '--noEmit', '-p', '.'], cwd=M, check=True)
+    nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
+    subprocess.run([outil('npx'), 'remotion', 'still', 'src/index.ts', 'Apercu', str(out), *nav, '--log=error'], cwd=M, check=True)
+    print('Aperçu :', out)
+finally:
+    (C / 'apercu.tsx').write_text("// Remplacé par outils/apercu.py le temps d'une image d'aperçu (mascotte, style d'une chaîne). Ne pas modifier.\n" + VIDE)

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>Bobine · Mes vidéos à publier</title>
+<style>
+:root{--fond:#0b1020;--carte:#141b33;--carte2:#1a2342;--trait:#2a3562;--texte:#e8ecff;--doux:#9aa6d6;--accent:#7c8cff;--or:#ffd23f;--vert:#5fd38d}
+*{box-sizing:border-box}html,body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(11,16,32,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--trait);padding:12px 16px calc(10px) }
+header b{font-size:18px}header small{color:var(--doux);display:block}
+.onglets{display:flex;gap:6px;overflow-x:auto;margin-top:10px}.onglets button{flex:none;background:var(--carte2);border:1px solid var(--trait);color:var(--texte);border-radius:99px;padding:6px 12px;font:inherit;font-size:14px}
+.onglets button.on{background:var(--accent);border-color:var(--accent)}
+main{padding:14px 16px 60px;max-width:560px;margin:0 auto}
+h2{font-size:16px;margin:22px 0 10px;color:var(--doux);font-weight:600}
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:16px;padding:14px;margin-bottom:14px}
+.carte h3{margin:0 0 4px;font-size:17px}.quand{color:var(--or);font-size:14px;margin-bottom:10px}
+video{width:100%;max-height:70vh;border-radius:12px;background:#000;display:block}
+.btn{display:block;width:100%;text-align:center;background:var(--accent);color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:600;text-decoration:none;margin-top:8px}
+.btn.second{background:var(--carte2);border:1px solid var(--trait);color:var(--texte)}.btn.vert{background:var(--vert);color:#0b1020}
+.texte{background:#0e1430;border:1px solid var(--trait);border-radius:10px;padding:10px;margin-top:8px;white-space:pre-wrap;font-size:14px}
+.texte label{display:flex;justify-content:space-between;align-items:center;color:var(--doux);font-size:13px;margin-bottom:4px}
+.texte button{background:var(--carte2);border:1px solid var(--trait);color:var(--texte);border-radius:8px;padding:4px 10px;font:inherit;font-size:13px}
+.astuce{color:var(--doux);font-size:13px;margin-top:6px}.vide{color:var(--doux);text-align:center;padding:24px}
+.jauge{height:8px;background:#0e1430;border-radius:99px;overflow:hidden;margin-top:6px}.jauge i{display:block;height:100%;background:linear-gradient(90deg,var(--vert),var(--or))}
+.ok{color:var(--vert);font-size:14px;margin-top:8px}
+details summary{cursor:pointer;color:var(--doux);margin:18px 0 8px}
+</style>
+</head>
+<body>
+<header><b>🎞 Bobine</b><small>Tes vidéos prêtes, à publier depuis ton téléphone</small><div class="onglets" id="onglets"></div></header>
+<main id="contenu"><div class="vide">Chargement…</div></main>
+<script>
+const BASE = location.pathname.replace(/\/?$/, '/');
+let ouvert = false, D = null, compte = (() => { try { return localStorage.getItem('bobine_tel_compte'); } catch { return null; } })(), envoi = {};
+const $ = (s) => document.querySelector(s);
+const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const fichier = (c, p) => BASE + 'fichiers/' + encodeURIComponent(c) + '/' + p;
+const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+function quand(c, v) {
+	const p = v.publier; if (!p) return '';
+	let j = p.date || '';
+	if (p.jour && c.plan_debut) { const d = new Date(c.plan_debut + 'T12:00:00'); d.setDate(d.getDate() + Number(p.jour) - 1); j = d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}); }
+	return [j, p.heure ? 'à ' + p.heure : ''].filter(Boolean).join(' ');
+}
+function cle(c, v) { const p = v.publier || {}; const m = String(p.heure || '').match(/(\d+)\D*(\d*)/); return (Number(p.jour) || 99) * 10000 + (m ? Number(m[1]) * 100 + Number(m[2] || 0) : 9999); }
+function copier(btn, t) {
+	const fini = () => { btn.textContent = '✓ Copié'; setTimeout(() => (btn.textContent = 'Copier'), 1500); };
+	if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(fini);
+	const z = document.createElement('textarea'); z.value = t; z.setAttribute('readonly', ''); z.style.position = 'fixed'; z.style.opacity = '0'; document.body.appendChild(z);
+	z.focus(); z.setSelectionRange(0, t.length); try { document.execCommand('copy'); fini(); } catch {} z.remove();
+}
+async function publiee(c, id, oui) { await fetch(BASE + 'api/publiee', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({compte: c, video: id, publiee: oui})}); charger(); }
+async function envoyerStats(c, id, input) {
+	const f = input.files[0]; if (!f) return; envoi[id] = 'envoi'; afficher();
+	try { const r = await fetch(BASE + `api/envoyer?compte=${encodeURIComponent(c)}&video=${encodeURIComponent(id)}`, {method: 'POST', headers: {'Content-Type': f.type || 'image/png'}, body: f});
+		envoi[id] = r.ok ? 'ok' : 'erreur'; } catch { envoi[id] = 'erreur'; }
+	afficher();
+}
+function carte(c, v) {
+	const p = v.publication || {};
+	const textes = [['titre', 'Titre (YouTube)'], ['description', 'Description (YouTube)'], ['tiktok', 'Texte TikTok et Instagram'], ['commentaire', 'Commentaire à épingler']]
+		.filter(([k]) => p[k]).map(([k, n]) => `<div class="texte"><label>${n}<button onclick='copier(this, ${h(JSON.stringify(p[k]))})'>Copier</button></label>${h(p[k])}</div>`).join('');
+	const e = envoi[v.id];
+	return `<div class="carte"><h3>${h(v.titre || v.id)}</h3>${quand(c, v) ? `<div class="quand">📅 À publier ${h(quand(c, v))}</div>` : ''}
+		<video controls playsinline preload="metadata" poster="${v.video.couverture ? fichier(c.id, v.video.couverture) : ''}" src="${fichier(c.id, v.video.fichier)}"></video>
+		<a class="btn" href="${fichier(c.id, v.video.fichier)}" download>Enregistrer la vidéo</a>
+		${iphone ? '<div class="astuce">Sur iPhone : touche « Enregistrer la vidéo », puis le bouton Partager › « Enregistrer la vidéo » pour la mettre dans tes Photos.</div>' : ''}
+		${v.video.couverture ? `<a class="btn second" href="${fichier(c.id, v.video.couverture)}" download>Enregistrer la couverture</a>` : ''}
+		${textes || '<div class="astuce">Les textes de publication ne sont pas encore prêts.</div>'}
+		${v.publiee ? `<div class="ok">✓ Publiée le ${new Date(v.publiee).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'})}</div>
+			<label class="btn second" style="cursor:pointer">📊 Envoyer une capture de mes statistiques<input type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="envoyerStats('${h(c.id)}','${h(v.id)}',this)"></label>
+			<div class="astuce">${e === 'envoi' ? 'Envoi…' : e === 'ok' ? '✓ Reçue : Claude lit tes chiffres et te dit ce qu’il change pour la prochaine.' : e === 'erreur' ? 'L’envoi n’a pas marché : réessaie.' : 'Une capture des statistiques de la vidéo (vues, % regardé) : Claude lit les chiffres pour toi.'}</div>
+			<button class="btn second" onclick="publiee('${h(c.id)}','${h(v.id)}',false)">Je ne l'ai pas encore publiée</button>`
+			: `<button class="btn vert" onclick="publiee('${h(c.id)}','${h(v.id)}',true)">✓ Je l'ai publiée</button>`}</div>`;
+}
+function afficher() {
+	if (!D) return;
+	const C = D.comptes; if (!C.some((c) => c.id === compte)) compte = C[0]?.id;
+	$('#onglets').innerHTML = C.length > 1 ? C.map((c) => `<button class="${c.id === compte ? 'on' : ''}" onclick="compte='${h(c.id)}';try{localStorage.setItem('bobine_tel_compte',compte)}catch{};afficher();scrollTo(0,0)">${h(c.nom)}</button>`).join('') : '';
+	const c = C.find((x) => x.id === compte); if (!c) return ($('#contenu').innerHTML = '<div class="vide">Aucun compte.</div>');
+	const afaire = c.videos.filter((v) => !v.publiee).sort((a, b) => cle(c, a) - cle(c, b)), faites = c.videos.filter((v) => v.publiee);
+	const o = c.objectif, total = o ? Object.values(o.abonnes || {}).reduce((a, b) => a + Number(b || 0), 0) : 0;
+	const actif = document.activeElement; if (actif && actif.tagName === 'VIDEO' && !actif.paused) return;
+	if ([...document.querySelectorAll('video')].some((x) => !x.paused)) return;
+	$('#contenu').innerHTML = (o ? `<div class="carte"><b>🎯 Objectif ${h(o.cible)} abonnés</b><div class="jauge"><i style="width:${Math.min(100, (100 * Math.max(...Object.values(o.abonnes || {0: 0}).map(Number))) / o.cible)}%"></i></div><div class="astuce">${['youtube', 'tiktok', 'instagram'].filter((k) => o.abonnes?.[k] !== undefined).map((k) => `${{youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram'}[k]} : ${Number(o.abonnes[k]).toLocaleString('fr-FR')}`).join(' · ')}</div></div>` : '')
+		+ `<h2>À publier (${afaire.length})</h2>` + (afaire.map((v) => carte(c, v)).join('') || '<div class="vide">Rien à publier pour l’instant. Les vidéos finies apparaissent ici toutes seules.</div>')
+		+ `<a class="btn second" href="${BASE}agenda.ics?compte=${encodeURIComponent(c.id)}">🔔 Ajouter les rappels de publication à mon agenda</a><div class="astuce">Un rappel à l'heure de chaque vidéo du plan, même quand l'ordinateur est éteint.</div>`
+		+ (faites.length ? `<details ${ouvert ? 'open' : ''} ontoggle="ouvert=this.open"><summary>Déjà publiées (${faites.length})</summary>${faites.map((v) => carte(c, v)).join('')}</details>` : '');
+}
+async function charger() { try { D = await (await fetch(BASE + 'api/etat')).json(); afficher(); } catch { $('#contenu').innerHTML = '<div class="vide">Bobine ne répond pas. Vérifie que l’ordinateur est allumé, que Bobine est ouvert et que ton téléphone est sur le même Wi-Fi.</div>'; } }
+charger(); setInterval(charger, 15000);
+</script>
+</body>
+</html>

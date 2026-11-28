@@ -8,9 +8,18 @@ Sorties : voix_finale.wav, minutage.json (chaque mot avec son temps), controle.t
 remplacements.json (facultatif) : [[["trois","degrés"],["3","degrés"]], ...] pour écrire les nombres en chiffres dans les sous-titres.
 Règle : on ne coupe QUE dans les vrais silences (jamais d'après la transcription), et on accélère au plus de 1,12.
 """
-import json, sys, subprocess, pathlib
+import json, sys, subprocess, pathlib, shutil
 OUT = pathlib.Path(__file__).resolve().parent
-def run(*a): subprocess.run(a, check=True)
+PY = sys.executable or 'python3'
+FF = shutil.which('ffmpeg') or 'ffmpeg'
+def run(*a): subprocess.run([FF if x == 'ffmpeg' else PY if x == 'python3' else x for x in a], check=True)
+def langue(d):
+    # la vidéo (reglages.json dans son dossier, ex. une traduction) passe avant le compte, puis le kit
+    for p in (d / 'reglages.json', d.parent.parent / 'reglages.json', OUT.parent / 'donnees' / 'reglages.json'):
+        if p.exists():
+            l = json.loads(p.read_text()).get('langue')
+            if l: return l
+    return 'fr'
 
 def main():
     d = pathlib.Path(sys.argv[1]); args = sys.argv[2:]
@@ -18,8 +27,8 @@ def main():
     K = min(K, 1.12)
     run('ffmpeg', '-v', 'error', '-y', '-i', str(d / 'voix.mp3'), '-ar', '44100', '-ac', '1', str(d / 'voix.wav'))
     run('ffmpeg', '-v', 'error', '-y', '-i', str(d / 'voix.mp3'), '-ar', '16000', '-ac', '1', str(d / 'v16.wav'))
-    run('python3', str(OUT / 'mots.py'), str(d / 'v16.wav'), str(d / 'mots.json'))
-    rapport = subprocess.run(['python3', str(OUT / 'controle.py'), str(d / 'texte.txt'), str(d / 'mots.json')], capture_output=True, text=True).stdout
+    run('python3', str(OUT / 'mots.py'), str(d / 'v16.wav'), str(d / 'mots.json'), langue(d))
+    rapport = subprocess.run([PY, str(OUT / 'controle.py'), str(d / 'texte.txt'), str(d / 'mots.json')], capture_output=True, text=True).stdout
     (d / 'controle.txt').write_text(rapport); print(rapport)
     run('python3', str(OUT / 'silences.py'), str(d / 'texte.txt'), str(d / 'mots.json'), str(d / 'voix.wav'), str(d), str(K), '0.5', '0.36')
     run('ffmpeg', '-v', 'error', '-y', '-i', str(d / 'voix_court.wav'), '-af', f'atempo={K}', str(d / 'voix_finale.wav'))

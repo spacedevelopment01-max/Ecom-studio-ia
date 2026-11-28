@@ -6,24 +6,37 @@ dessine, monte et prépare la publication.
 
 ## Ce qu'il te faut
 
-- Un ordinateur Mac ou Linux (Windows : avec WSL).
-- **Claude Code** (abonnement Claude).
-- Un compte **ElevenLabs** pour les voix (le seul coût : environ 10 centimes pour 30 secondes de voix).
-- Node 18 ou plus, Python 3.10 ou plus, FFmpeg. Le script d'installation les vérifie.
+- Un ordinateur **Mac, Windows ou Linux**.
+- **Claude Code** (il faut un abonnement Claude : https://claude.com/pricing).
+- Un compte **ElevenLabs** pour les voix (https://elevenlabs.io/pricing).
+- Node 18 ou plus, Python 3.9 ou plus, FFmpeg. Le script d'installation les vérifie et te dit comment les installer.
+
+## Ce que ça te coûte chaque mois, en plus de Bobine
+
+Sois au clair avant de te lancer : Bobine ne contient pas ces abonnements.
+- **Ton abonnement Claude** (Claude Code fait tout le travail). Prix sur https://claude.com/pricing.
+- **Ton abonnement ElevenLabs** (les voix). Prix sur https://elevenlabs.io/pricing. Bobine compte environ 0,30 € pour
+  1000 caractères, soit environ 0,40 € pour une vidéo de 45 secondes : c'est une estimation, ton forfait réel décide.
+- Tout le reste (dessins, musiques, montage, sous-titres) est gratuit et tourne sur ton ordinateur.
 
 ## Installer (une seule fois)
 
+**Mac ou Linux** : dans un terminal ouvert dans ce dossier,
+
 ```bash
 bash installer.sh
-```
-
-Il installe le moteur vidéo, l'outil de transcription (environ 500 Mo la première fois) et fabrique les bruitages.
-
-Ta clé ElevenLabs se met dans une variable d'environnement, jamais dans un fichier du kit :
-
-```bash
 export ELEVENLABS_API_KEY="ta-clé"     # à mettre dans ~/.zshrc ou ~/.bashrc pour ne pas la retaper
 ```
+
+**Windows** : clic droit sur `installer.ps1` › « Exécuter avec PowerShell ». S'il manque quelque chose (Node, Python,
+FFmpeg, Git), le script te donne la commande `winget` à taper, puis tu le relances. Pour ta clé ElevenLabs, dans PowerShell :
+
+```powershell
+setx ELEVENLABS_API_KEY "ta-clé"       # puis ferme et rouvre PowerShell
+```
+
+L'installation met en place le moteur vidéo, l'outil de transcription (environ 500 Mo la première fois), les bruitages et
+6 musiques libres de droits. Ta clé reste dans ton ordinateur, jamais dans un fichier du kit.
 
 ## Utiliser
 
@@ -37,14 +50,36 @@ description, couverture, boutons Copier), noter tes **résultats** pour que les 
 **tes goûts** pour toujours, suivre tes **crédits** de voix, et gérer **plusieurs chaînes** : clique sur le nom du
 compte en haut à droite pour passer de l'une à l'autre ou en ajouter une (chacune a ses vidéos, son plan, sa voix et ses goûts).
 
-Claude t'annonce le prix de chaque voix et attend ton accord avant de dépenser quoi que ce soit.
+Et aussi :
+- **Pilote automatique** : chaque jour à l'heure choisie, Claude fabrique seul les vidéos du jour de ton plan, dans un
+  plafond de dépense par mois que tu fixes par écrit. Tu n'as plus qu'à les regarder et les publier.
+- **Sur mon téléphone** : tu scannes un code, et ton téléphone affiche tes vidéos prêtes, à enregistrer, avec les textes
+  à copier, un bouton « Je l'ai publiée » et l'envoi de tes statistiques. Plus des rappels dans ton agenda à l'heure de
+  chaque publication.
+- **Tes résultats sans rien taper** : une capture d'écran de tes statistiques suffit, Claude lit les chiffres. Une jauge
+  suit ton objectif d'abonnés (1000 par défaut) avec la date estimée.
+- **Ce qui marche en ce moment** : Claude cherche ce qui fait parler cette semaine dans le thème de ta chaîne.
+- **Vidéo longue** : tes vidéos courtes assemblées en une vidéo YouTube de plusieurs minutes, avec chapitres. Gratuit.
+- **Autres langues** : la même vidéo en anglais, espagnol, portugais, allemand ou italien, pour une deuxième chaîne.
+- **Mon style** : une mascotte et des couleurs propres à ta chaîne. **Musiques** : 6 musiques libres de droits, et les
+  tiennes si tu en as.
+
+Claude t'annonce le prix de chaque voix et attend ton accord avant de dépenser quoi que ce soit (sauf dans le plafond du
+pilote automatique, si tu l'actives).
+
+## La page téléphone, en sécurité
+
+Elle n'est ouverte que si tu l'actives, seulement sur le Wi-Fi de ta maison, et protégée par un code secret dans
+l'adresse. Elle ne montre que tes vidéos prêtes. Ton ordinateur peut te demander d'autoriser « node » à recevoir des
+connexions : accepte pour les réseaux privés seulement. Ne l'active pas sur un Wi-Fi public.
 
 ## Ce qu'il y a dedans
 
 - `app/` : la page de commande. `CLAUDE.md` : les consignes de Claude. `recettes/` : la méthode (garder les gens
   jusqu'au bout, varier les tons, vérifier les faits, prononciation, dessin).
 - `moteur/` : le moteur vidéo (Remotion) et la bibliothèque de dessins. `exemples/` : huit vidéos complètes à imiter.
-- `outils/` : voix, préparation de la voix, rendu, suivi des demandes. `donnees/` : ta chaîne et tes vidéos.
+- `outils/` : voix, préparation de la voix, rendu, vidéo longue, musiques, suivi des demandes. `donnees/` : tes comptes,
+  tes vidéos, tes musiques à toi (`donnees/musiques/`).
 
 ## Licences — à lire
 
@@ -53,5 +88,8 @@ Claude t'annonce le prix de chaque voix et attend ton accord avant de dépenser 
 - **Remotion** (le moteur vidéo) est gratuit pour un particulier ou une entreprise de 3 personnes au plus. Au-delà, il faut
   une licence Remotion (https://www.remotion.dev/license). Elle n'est pas comprise dans Bobine.
 - La police **Lilita One** est sous licence SIL Open Font License (`moteur/public/OFL-Lilita.txt`).
+- Le dessin des codes à scanner utilise « QR Code Generator » de Kazuhiko Arase (licence MIT, `app/qrcode.js`). QR Code est
+  une marque déposée de DENSO WAVE INCORPORATED.
+- Les musiques et bruitages du kit sont fabriqués par le code de Bobine : tu peux les utiliser dans tes vidéos, y compris monétisées.
 - Les voix ElevenLabs : vérifie que ton abonnement ElevenLabs autorise l'usage commercial avant de monétiser tes vidéos.
 - Les faits sont vérifiés par Claude, mais tu restes responsable de ce que tu publies.

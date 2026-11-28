@@ -17,3 +17,7 @@ exemples/video-test/images/
 exemples/video-test/couverture.jpg
 exemples/video-test/brouillon.mp4
 exemples/video-test/video.mp4
+moteur/public/musiques/
+donnees/musiques/
+donnees/telephone.json
+moteur/src/courante/style/*.tsx
