@@ -193,8 +193,9 @@ export async function demandeDeposee(d: DemandeDeposee): Promise<ReponseGardee> 
     saveProviderReceipt(reservation, { reponse: id });
   }
   let j: any;
+  // La lecture est réservée à ce travail le temps du relevé, puis libérée : une reprise peut relire la même réponse.
   try { j = await releverJusquAuBout(key, id, premiere); }
-  finally { if (reprise) finishOperationRecovery(reservation); }
+  finally { finishOperationRecovery(reservation); }
   const r = reponseGardee(j);
   if (r.status === "failed" || r.status === "cancelled") {
     // Rien d'exploitable : le coût réel n'est connu que si l'usage est rendu ; sinon le maximum reste retenu.

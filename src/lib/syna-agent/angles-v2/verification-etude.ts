@@ -127,5 +127,8 @@ export async function verifierLEtude(etude: EtudeGardee, juger: (prompt: string)
     }
     lignes.push({ affirmation: x.a.texte, url: x.a.url, verdict, portee: v?.portee ?? "", note, parLeCode });
   }
+  // Dans l'ordre de l'étude.
+  const rang = (l: LigneVerifiee) => etude.affirmations.findIndex((a) => a.texte === l.affirmation && a.url === l.url);
+  lignes.sort((x, y) => rang(x) - rang(y));
   return { lignes, at: Date.now(), ...(panne && !verdicts.size && aJuger.length ? { nonFaite: "vérificateur indisponible" } : {}) };
 }

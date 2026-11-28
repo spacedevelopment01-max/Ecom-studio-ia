@@ -63,7 +63,7 @@ export function recopieMotPourMot(passage: string, texte: string): boolean {
 
 const CADEAU = /(?<![\p{L}])(cadeaux?|à offrir|pour offrir|offrir à|offert(e|s|es)? à|faire plaisir à quelqu'un)(?![\p{L}])/iu;
 const IMPERATIFS = /^(découvre|découvrez|offre|offrez|choisis|choisissez|commande|commandez|viens|venez|essaie|essayez|profite|profitez|achète|achetez|craque|craquez|laisse|laissez|ose|osez|prends|prenez|fais|faites|trouve|trouvez|donne|donnez|réserve|réservez|rejoins|rejoignez|imagine|imaginez|regarde|regardez|vis|vivez|cours|courez|adopte|adoptez|redécouvre|redécouvrez|sois|soyez|ne\s+\p{L}+\s+plus|n'attends|n'attendez)(?![\p{L}])/iu;
-const MIXTE = /(femmes?\s+et\s+(les\s+)?hommes?|hommes?\s+et\s+(les\s+)?femmes?|mixtes?|unisexes?|pour\s+tous|les\s+deux|tout\s+le\s+monde)/iu;
+const MIXTE = /(femmes?\s+et\s+(les\s+|des\s+)?hommes?|hommes?\s+et\s+(les\s+|des\s+)?femmes?|mixtes?|unisexes?|pour\s+tous|les\s+deux|tout\s+le\s+monde)/iu;
 /** La marque s'adresse-t-elle aux deux ? (d'après les mots du client sur sa clientèle et son offre) */
 export const marqueMixte = (mots: string) => MIXTE.test(mots);
 const SEULEMENT_ELLES = /(?<![\p{L}])(femmes?|elles|mères|filles|clientes)(?![\p{L}])/iu, SEULEMENT_EUX = /(?<![\p{L}])(hommes?|pères|garçons|messieurs)(?![\p{L}])/iu;

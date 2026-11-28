@@ -174,9 +174,6 @@ export const DEFAULT_PRICES: Record<string, Price> = {
   // (https://developers.openai.com/api/docs/pricing), lue le 22 novembre 2026 (docs/studio/couts/02-couts-des-modeles-de-texte.md) :
   // 8 $ en entrée, 0,40 $ en entrée déjà lue (cache), 40 $ en sortie, par million de jetons.
   "openai:gpt-6.2-astra": { unit: "tokens", inputPerM: 8, cachedInputPerM: 0.4, outputPerM: 40 },
-  // L'outil de recherche web de la Responses API, compté à l'appel : 0,01 $ par recherche, le tarif compté dans les essais
-  // des angles du 28 novembre 2026 (docs/studio/METHODE-ANGLES-RETENUE.md). À confirmer dans l'administration.
-  "openai:web_search": { unit: "call", perCall: 0.01 },
   "openai:gpt-image-2.5-sunburst": { unit: "tokens", inputPerM: 5, outputPerM: 30, imageInputPerM: 8, imageOutputPerM: 30 },
   // GPT Image 2.6 (docs/studio/couts/03-couts-des-images.md, page officielle des prix lue le 22 novembre 2026) : 30 $ le
   // million en sortie image, 8 $ en entrée image, 5 $ en entrée texte, comptés aux jetons réels avec la formule officielle

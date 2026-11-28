@@ -3263,3 +3263,95 @@ describe("les versions identiques sans logo compact ni logo empilé : aucune aut
     }
   });
 });
+
+describe("l'épreuve de la méthode des angles retenue (appels simulés, aucun appel réel)", async () => {
+  const { getJsonSetting, setJsonSetting, setSetting } = await import("@/lib/settings");
+  const { one } = await import("@/lib/db");
+  const { runWithLang } = await import("@/lib/i18n-server");
+  const { claimNext, completeJob, JobContext } = await import("@/lib/jobs");
+  const { account } = await import("./conversation209-fixtures");
+  const { threadFor } = await import("@/lib/syna-agent/thread");
+  const { getTool } = await import("@/lib/syna-agent/registry");
+  const J = await import("@/lib/syna-agent/journey");
+  const F = await import("@/lib/syna-agent/faits-a-montrer");
+  const M = await import("@/lib/syna-agent/models");
+  const D = await import("@/lib/ai/reponse-differee");
+  const C = await import("@/lib/syna-agent/angles-v2/chaine");
+  const K = await import("@/lib/syna-agent/angles-v2/consignes");
+  const VS = await import("@/lib/syna-agent/angles-v2/verification-strategies");
+  const VE = await import("@/lib/syna-agent/angles-v2/verification-etude");
+  const { series } = await import("./sina-routes-fixtures");
+  const fr = <T,>(fn: () => Promise<T> | T) => runWithLang({ ui: "fr", content: "fr" }, async () => fn());
+  const call = async (name: string, ctx: any, args: unknown) => { ctx.projectId = one<{ project_id: string | null }>("SELECT project_id FROM agent_conversations WHERE id=?", ctx.conversationId)?.project_id ?? null; const t = getTool(name)!; return fr(() => t.run(ctx, t.args.parse(args))); };
+
+  epreuve("angles-methode-retenue", async () => {
+    const avant = { v2: getJsonSetting<unknown>("sina.angles.v2", false), prix: getJsonSetting<Record<string, unknown>>("ai.prices", {}), modeles: getJsonSetting<Record<string, unknown>>("ai.textModels", {}) };
+    setJsonSetting("sina.angles.v2", true);
+    setSetting("provider.openai.apiKey", "sk-faux-pour-les-tests", true);
+    setJsonSetting("ai.prices", { ...avant.prix, "openai:gpt-6.2-sol": { unit: "tokens", inputPerM: 2, cachedInputPerM: 0.2, outputPerM: 10 }, "openai:web_search": { unit: "call", perCall: 0.01 } });
+    setJsonSetting("ai.textModels", { ...avant.modeles, "openai:gpt-6.2-sol": { confirmedAt: Date.now() } });
+    try {
+      const fil = async () => {
+        const user = await account();
+        const cid = threadFor(user, null), ctx: any = { user, conversationId: cid, runId: `r-${Math.random()}`, projectId: null, attachment: () => null };
+        await call("start.answer", ctx, { answers: [{ field: "business", value: "products" }, { field: "offer", value: "Des bougies coulées à la main." }] });
+        await call("start.answer", ctx, { answers: [{ field: "existing", value: "Rien." }, { field: "audience", value: "Des gens qui aiment les soirées calmes." }, { field: "image", value: "Doux." }, { field: "setup", value: "3 produits" }, { field: "market", value: "En ligne, France." }, { field: "price", value: "24 € la bougie" }, { field: "difference", value: "Cire coulée à la main." }, { field: "taste", status: "none" }, { field: "photos", value: "Aucune." }, { field: "language", value: "Français" }, { field: "contact", status: "later" }, { field: "platform", value: "shopify" }] });
+        await (await import("./faits-fixtures")).avecLesFaitsDemandes(ctx, () => call("start.confirm", ctx, {}));
+        F.enregistrerLesFaits(cid, [{ sujet: "annee", etat: "donne", valeur: "2020" }, { sujet: "ville", etat: "ne_montre_pas", valeur: "Saint-Quidec" }]);
+        J.updateJourney(cid, (x) => { x.identities = { list: series(3), issues: [], comparison: "", at: Date.now(), round: 1 } as never; x.identityChoice = { key: "A", mix: {}, at: Date.now() }; for (const n of [1, 2, 3]) J.setStep(x, n, "done"); J.setStep(x, 4, "todo"); });
+        return { cid, ctx };
+      };
+      // 1. L'explication avant toute dépense, puis le choix de ne pas en faire : SINA continue avec la marque seule.
+      const a = await fil();
+      expect((await call("angles.propose", a.ctx, {})).ok).toBe(false);
+      const e = await call("angles.expliquer", a.ctx, {});
+      expect(e.summary).toMatch(/Un angle marketing, c'est une façon de donner envie[\s\S]*Tu peux aussi ne pas en faire/);
+      expect(e.summary).toMatch(/environ [\d,.]+\s%\sde ton budget IA du mois/u);
+      expect((await call("angles.passer", a.ctx, { mots: "Je ne veux pas d'angle" })).ok).toBe(true);
+      expect(J.journeyOf(a.cid).steps[4].status).toBe("skipped");
+      expect(J.etapeDesAnglesPassee(J.journeyOf(a.cid))).toBe(true);
+      // 2. Ses angles : la recherche reçoit sa fiche et ses faits ; la création, la demande créative mot pour mot et rien d'autre.
+      const b = await fil();
+      await call("angles.expliquer", b.ctx, {});
+      const deposes: any[] = [];
+      const partie = (n: number) => [`## ${n}. Stratégie ${n}`, `**Clientèle recherchée.** Clientèle ${n}.`, "**Psychologie et motivation profonde.** P.", "**Pourquoi elle choisirait la marque.** Q.", "**Émotion à provoquer.** E.", "**Positionnement global.** G.", `**Signature :** « S${n}. »`, `**Accroche :** « A${n}. »`, "**Campagne — « C ».** Une affiche."].join("\n\n");
+      const texte = [1, 2, 3].map(partie).join("\n\n");
+      const rep = (t: string) => ({ id: "resp_x", status: "completed", model: M.ANGLES_V2_MODELS.creation.model, usage: { input: 1, cachedInput: 0, output: 1, reasoning: 0 }, texte: t, citations: [], recherches: [], incomplet: null });
+      C.anglesV2Deps.ai = (() => ({
+        deposer: async (d: any) => { deposes.push(d); return rep(d.etape === "recherche" ? "# Étude\n\nUn constat." : texte); },
+        juger: async (d: any) => d.schema.parse(d.etape === "etude" ? { lignes: [] } : { strategies: [0, 1, 2].map(() => ({ controles: Object.fromEntries(Object.keys(VS.REGLES).map((r) => [r, { ok: true, detail: "" }])), conditions: [] })) }),
+      })) as never;
+      VE.pagesDeps.lire = async () => ({ texte: null, pourquoi: "illisible" as const });
+      const lancer = async (args: unknown) => { expect((await call("angles.propose", b.ctx, args)).ok).toBe(true); const job = claimNext([C.SINA_ANGLES_V2_JOB])!; completeJob(job.id, await fr(() => C.runSinaAnglesV2Job(new JobContext(job)))); };
+      await lancer({});
+      const [recherche, creation] = deposes;
+      expect(recherche.etape).toBe("recherche");
+      expect(recherche.corps.model).toBe(M.ANGLES_V2_MODELS.creation.model);
+      for (const x of ["Des bougies coulées à la main.", "24 € la bougie", "« 2020 »", "Des gens qui aiment les soirées calmes."]) expect(recherche.corps.input).toContain(x);
+      for (const d of deposes) expect(d.corps.input).not.toContain("Saint-Quidec");
+      const creative = K.demandesDuProprietaire().creative;
+      expect(creation.corps.input.startsWith(`${creative}\n\n=== CE QUE L'ON SAIT DE `)).toBe(true);
+      // Après la demande du propriétaire : seulement les faits, l'étude et sa vérification, aucune autre consigne.
+      expect(creation.corps.input.slice(creative.length)).toMatch(/^\n\n=== CE QUE L'ON SAIT DE [^\n]+ ===\n\n[^\n]+\n\n=== DOSSIER DOCUMENTAIRE ===\n\n--- ÉTUDE DE MARCHÉ ---\n\n# Étude\n\nUn constat\.\n\n--- VÉRIFICATION DE L'ÉTUDE ---\n\n# Vérification de l'étude\n\n[^\n]+\n$/);
+      expect(Object.keys(creation.corps).sort()).toEqual(["input", "max_output_tokens", "model", "reasoning"]);
+      // 3. Une nouvelle proposition ne refait jamais la recherche.
+      await lancer({ redo: "D'autres clientèles, s'il te plaît." });
+      expect(deposes.map((d) => d.etape)).toEqual(["recherche", "creation", "creation"]);
+      // 4. Jamais de renvoi : après une coupure, la même réponse est relue.
+      let posts = 0, etat = "in_progress";
+      const sauve = { ...D.depotDeps };
+      Object.assign(D.depotDeps, { attendre: async () => {}, patienceMs: 0, fetch: async (_u: string, init: any) => { if (init?.method === "POST") { posts++; return new Response(JSON.stringify({ id: "resp_y", status: "queued" })); } return new Response(JSON.stringify({ id: "resp_y", status: etat, model: M.ANGLES_V2_MODELS.creation.model, usage: { input_tokens: 10, output_tokens: 10 }, output: [] })); } });
+      try {
+        const user = await account();
+        const d = { userId: user.id, projectId: null, task: "strategy" as const, usageKey: "epreuve-angles", promptKey: "x", corps: { model: M.ANGLES_V2_MODELS.creation.model, input: "x" }, maxMicro: 100_000 };
+        await expect(D.demandeDeposee(d)).rejects.toBeInstanceOf(D.ReponseEncoreEnCours);
+        etat = "completed"; D.depotDeps.patienceMs = 60_000;
+        await D.demandeDeposee(d);
+        expect(posts).toBe(1);
+      } finally { Object.assign(D.depotDeps, sauve); }
+    } finally {
+      C.anglesV2Deps.ai = undefined; VE.pagesDeps.lire = undefined;
+      setJsonSetting("sina.angles.v2", avant.v2); setJsonSetting("ai.prices", avant.prix); setJsonSetting("ai.textModels", avant.modeles);
+    }
+  });
+});
