@@ -52,15 +52,15 @@ function servirFichier(req, res, base, morceaux) {
 function agenda(c) {
 	const e = lire(c), nom = nomDe(liste().comptes.find((x) => x.id === c) || {nom: c}, e);
 	const echap = (s) => String(s).replace(/[\;,]/g, (x) => '\\' + x).replace(/\n/g, '\\n');
-	const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Bobine//FR', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${echap('Bobine · ' + nom)}`];
+	const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Clap//FR', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${echap('Clap · ' + nom)}`];
 	const maintenant = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
 	if (e.plan_debut) for (const [i, x] of (e.plan || []).entries()) {
 		const m = String(x.heure || '').match(/(\d{1,2})\s*[h:]\s*(\d{0,2})/); if (!m) continue;
 		const d = new Date(e.plan_debut + 'T12:00:00'); d.setDate(d.getDate() + Number(x.jour || 1) - 1);
 		const j = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
 		const t = `${m[1].padStart(2, '0')}${(m[2] || '00').padStart(2, '0')}00`;
-		L.push('BEGIN:VEVENT', `UID:bobine-${c}-${e.plan_debut}-${i}@bobine`, `DTSTAMP:${maintenant}`, `DTSTART:${j}T${t}`, 'DURATION:PT15M',
-			`SUMMARY:${echap('📲 À publier : ' + x.titre)}`, `DESCRIPTION:${echap(nom + ' · ' + (x.format || '') + '\nLa vidéo et ses textes sont dans Bobine, page « Sur mon téléphone ».')}`,
+		L.push('BEGIN:VEVENT', `UID:clap-${c}-${e.plan_debut}-${i}@clap`, `DTSTAMP:${maintenant}`, `DTSTART:${j}T${t}`, 'DURATION:PT15M',
+			`SUMMARY:${echap('📲 À publier : ' + x.titre)}`, `DESCRIPTION:${echap(nom + ' · ' + (x.format || '') + '\nLa vidéo et ses textes sont dans Clap, page « Sur mon téléphone ».')}`,
 			'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${echap('À publier : ' + x.titre)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
 	}
 	L.push('END:VCALENDAR'); return L.join('\r\n') + '\r\n';
@@ -105,7 +105,7 @@ async function routeTel(req, res, jeton) {
 	if (reste === '/api/publiee' && req.method === 'POST') { const {compte, video, publiee} = await corpsJson(req); const c = compteDe(compte);
 		modifier(c, (e) => { const v = e.videos?.[video]; if (v) v.publiee = publiee === false ? null : new Date().toISOString(); }); return envoyer(res, 200, '{}'); }
 	if (reste === '/api/envoyer' && req.method === 'POST') { const r = await recevoirImage(req, u); demandeLecture(r, 'telephone'); return envoyer(res, 200, JSON.stringify(r)); }
-	if (reste === '/agenda.ics') { const c = compteDe(u.searchParams.get('compte')); return envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="bobine-${c}.ics"`}); }
+	if (reste === '/agenda.ics') { const c = compteDe(u.searchParams.get('compte')); return envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="clap-${c}.ics"`}); }
 	if (reste.startsWith('/fichiers/')) { const [c, ...r] = reste.slice(10).split('/').map(decodeURIComponent); return servirFichier(req, res, path.join(D, 'comptes', sansDanger(c)), r); }
 	envoyer(res, 404, 'introuvable', 'text/plain');
 }
@@ -185,7 +185,7 @@ const routes = {
 		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee'].includes(cle)) return envoyer(res, 400, '{}');
 		modifier(compteDe(compte), (e) => { if (valeur === null || valeur === undefined) delete e[cle]; else e[cle] = String(valeur).slice(0, 200); }); envoyer(res, 200, '{}');
 	},
-	async 'GET /api/agenda.ics'(req, res, u) { const c = compteDe(u.searchParams.get('compte')); envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="bobine-${c}.ics"`}); },
+	async 'GET /api/agenda.ics'(req, res, u) { const c = compteDe(u.searchParams.get('compte')); envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="clap-${c}.ics"`}); },
 };
 http.createServer(async (req, res) => {
 	const u = new URL(req.url, 'http://x');
@@ -199,4 +199,4 @@ http.createServer(async (req, res) => {
 		if (u.pathname.startsWith('/perso/')) return servirFichier(req, res, path.join(D, 'musiques'), [decodeURIComponent(u.pathname.slice(7))]);
 		envoyer(res, 404, 'introuvable', 'text/plain');
 	} catch (err) { envoyer(res, 400, JSON.stringify({erreur: String(err.message || err)})); }
-}).listen(PORT, '127.0.0.1', () => console.log(`Bobine est ouvert : http://localhost:${PORT}`));
+}).listen(PORT, '127.0.0.1', () => console.log(`Clap est ouvert : http://localhost:${PORT}`));

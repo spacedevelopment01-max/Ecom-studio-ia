@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<title>Bobine · Mes vidéos à publier</title>
+<title>Clap · Mes vidéos à publier</title>
 <style>
 :root{--fond:#0b1020;--carte:#141b33;--carte2:#1a2342;--trait:#2a3562;--texte:#e8ecff;--doux:#9aa6d6;--accent:#7c8cff;--or:#ffd23f;--vert:#5fd38d}
 *{box-sizing:border-box}html,body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -29,7 +29,7 @@ details summary{cursor:pointer;color:var(--doux);margin:18px 0 8px}
 </style>
 </head>
 <body>
-<header><b>🎞 Bobine</b><small>Tes vidéos prêtes, à publier depuis ton téléphone</small><div class="onglets" id="onglets"></div></header>
+<header><b>🎞 Clap</b><small>Tes vidéos prêtes, à publier depuis ton téléphone</small><div class="onglets" id="onglets"></div></header>
 <main id="contenu"><div class="vide">Chargement…</div></main>
 <script>
 const BASE = location.pathname.replace(/\/?$/, '/');
@@ -89,7 +89,7 @@ function afficher() {
 		+ `<a class="btn second" href="${BASE}agenda.ics?compte=${encodeURIComponent(c.id)}">🔔 Ajouter les rappels de publication à mon agenda</a><div class="astuce">Un rappel à l'heure de chaque vidéo du plan, même quand l'ordinateur est éteint.</div>`
 		+ (faites.length ? `<details ${ouvert ? 'open' : ''} ontoggle="ouvert=this.open"><summary>Déjà publiées (${faites.length})</summary>${faites.map((v) => carte(c, v)).join('')}</details>` : '');
 }
-async function charger() { try { D = await (await fetch(BASE + 'api/etat')).json(); afficher(); } catch { $('#contenu').innerHTML = '<div class="vide">Bobine ne répond pas. Vérifie que l’ordinateur est allumé, que Bobine est ouvert et que ton téléphone est sur le même Wi-Fi.</div>'; } }
+async function charger() { try { D = await (await fetch(BASE + 'api/etat')).json(); afficher(); } catch { $('#contenu').innerHTML = '<div class="vide">Clap ne répond pas. Vérifie que l’ordinateur est allumé, que Clap est ouvert et que ton téléphone est sur le même Wi-Fi.</div>'; } }
 charger(); setInterval(charger, 15000);
 </script>
 </body>

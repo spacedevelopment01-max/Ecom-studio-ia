@@ -1,7 +1,7 @@
-"""Trouve les outils dont Bobine a besoin, où qu'ils soient (Mac, Windows, Linux).
+"""Trouve les outils dont Clap a besoin, où qu'ils soient (Mac, Windows, Linux).
 
 FFmpeg : la variable BOBINE_FFMPEG, sinon celui de l'ordinateur, sinon celui fourni avec le moteur vidéo (Remotion),
-qui suffit à Bobine : on n'a donc rien à installer de plus.
+qui suffit à Clap : on n'a donc rien à installer de plus.
 """
 import glob, os, shutil, pathlib, sys
 RACINE = pathlib.Path(__file__).resolve().parent.parent

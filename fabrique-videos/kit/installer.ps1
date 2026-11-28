@@ -1,6 +1,6 @@
-﻿# Installe Bobine tout seul sous Windows : rien à installer avant, aucun droit d'administrateur.
-# Lancé par « Installer Bobine.bat ». Ce qu'il télécharge (Node, Python, Git, Claude Code, la transcription) va dans le
-# dossier « systeme » de Bobine ; ce qui existe déjà sur l'ordinateur est réutilisé. On peut le relancer sans risque.
+﻿# Installe Clap tout seul sous Windows : rien à installer avant, aucun droit d'administrateur.
+# Lancé par « Installer Clap.bat ». Ce qu'il télécharge (Node, Python, Git, Claude Code, la transcription) va dans le
+# dossier « systeme » de Clap ; ce qui existe déjà sur l'ordinateur est réutilisé. On peut le relancer sans risque.
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -16,9 +16,9 @@ function Somme($f) { return (Get-FileHash -Algorithm SHA256 $f).Hash.ToLower() }
 $ARCH = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "arm64" } else { "x64" }
 
 try {
-Write-Host "Installation de Bobine : 5 à 15 minutes, environ 1 Go à télécharger la première fois. Ne ferme pas cette fenêtre."
+Write-Host "Installation de Clap : 5 à 15 minutes, environ 1 Go à télécharger la première fois. Ne ferme pas cette fenêtre."
 Write-Host ""
-# Les outils de Bobine passent avant ceux de l'ordinateur ; le lanceur relit ce fichier.
+# Les outils de Clap passent avant ceux de l'ordinateur ; le lanceur relit ce fichier.
 @'
 @echo off
 set "S=%~dp0"
@@ -106,10 +106,10 @@ New-Item -ItemType Directory -Force -Path donnees/musiques | Out-Null
 Ok "Bruitages et 6 musiques"
 $script:etape = "ton premier compte"
 & $py outils/comptes.py preparer | Out-Null; Ok "Ton premier compte"
-Write-Host ""; Write-Host "C'est prêt. Double-clique sur « Lancer Bobine » (tu peux fermer cette fenêtre)." -ForegroundColor Green
+Write-Host ""; Write-Host "C'est prêt. Double-clique sur « Lancer Clap » (tu peux fermer cette fenêtre)." -ForegroundColor Green
 } catch {
   Write-Host ""; Write-Host "Ça n'a pas marché pendant : $script:etape." -ForegroundColor Red
-  Write-Host "Vérifie ta connexion à Internet et relance « Installer Bobine ». Si ça recommence, fais une capture de cette fenêtre."
+  Write-Host "Vérifie ta connexion à Internet et relance « Installer Clap ». Si ça recommence, fais une capture de cette fenêtre."
   Write-Host ("Détail : " + $_.Exception.Message)
   exit 1
 }

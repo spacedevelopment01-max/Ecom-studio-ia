@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# Installe Bobine tout seul (Mac et Linux) : rien à installer avant, aucun mot de passe administrateur.
-# Ce qu'il télécharge (Node, Python, Claude Code, la transcription) va dans le dossier « systeme » de Bobine ;
+# Installe Clap tout seul (Mac et Linux) : rien à installer avant, aucun mot de passe administrateur.
+# Ce qu'il télécharge (Node, Python, Claude Code, la transcription) va dans le dossier « systeme » de Clap ;
 # ce qui existe déjà sur l'ordinateur (Node, Claude Code) est réutilisé. On peut le relancer sans risque.
 set -euo pipefail
 cd "$(dirname "$0")"
 ICI="$(pwd)"; SYS="$ICI/systeme"; mkdir -p "$SYS/bin"
 etape="la préparation"
-trap 'echo; echo "❌ Ça n’a pas marché pendant : $etape."; echo "Vérifie ta connexion à Internet et relance « Installer Bobine ». Si ça recommence, fais une capture de cette fenêtre."; exit 1' ERR
+trap 'echo; echo "❌ Ça n’a pas marché pendant : $etape."; echo "Vérifie ta connexion à Internet et relance « Installer Clap ». Si ça recommence, fais une capture de cette fenêtre."; exit 1' ERR
 ok() { printf '  ✅ %s\n' "$1"; }
-case "$(uname -s)" in Darwin) OS=darwin ;; Linux) OS=linux ;; *) echo "Sous Windows, double-clique sur « Installer Bobine.bat »."; exit 1 ;; esac
+case "$(uname -s)" in Darwin) OS=darwin ;; Linux) OS=linux ;; *) echo "Sous Windows, double-clique sur « Installer Clap.bat »."; exit 1 ;; esac
 case "$(uname -m)" in arm64|aarch64) ARCH=arm64 ;; x86_64|amd64) ARCH=x64 ;; *) echo "Processeur non reconnu : $(uname -m)"; exit 1 ;; esac
 somme() { if command -v shasum >/dev/null; then shasum -a 256 "$1" | cut -d' ' -f1; else sha256sum "$1" | cut -d' ' -f1; fi; }
 telecharger() { curl -fL --retry 3 --progress-bar -o "$2" "$1"; }
 [ "$OS" = darwin ] && xattr -dr com.apple.quarantine "$ICI" 2>/dev/null || true
-echo "Installation de Bobine : 5 à 15 minutes, environ 1 Go à télécharger la première fois. Ne ferme pas cette fenêtre."
+echo "Installation de Clap : 5 à 15 minutes, environ 1 Go à télécharger la première fois. Ne ferme pas cette fenêtre."
 echo
 
-# Les outils de Bobine passent avant ceux de l'ordinateur ; le lanceur relit ce fichier.
+# Les outils de Clap passent avant ceux de l'ordinateur ; le lanceur relit ce fichier.
 cat > "$SYS/env.sh" <<'ENV'
 S="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 export PATH="$S/bin:$S/python/bin:$S/node/bin:$S/claude/bin:$PATH"
@@ -76,6 +76,6 @@ if [ ! -f moteur/public/sons/pop.wav ]; then (cd outils && python3 sons.py ../mo
 mkdir -p donnees/musiques; ok "Bruitages et 6 musiques"
 etape="ton premier compte"
 python3 outils/comptes.py preparer >/dev/null; ok "Ton premier compte"
-chmod +x "Lancer Bobine.command" "Installer Bobine.command" 2>/dev/null || true
+chmod +x "Lancer Clap.command" "Installer Clap.command" 2>/dev/null || true
 trap - ERR
-echo; echo "🎉 C'est prêt. Double-clique sur « Lancer Bobine » (tu peux fermer cette fenêtre)."
+echo; echo "🎉 C'est prêt. Double-clique sur « Lancer Clap » (tu peux fermer cette fenêtre)."

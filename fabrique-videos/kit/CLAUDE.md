@@ -1,19 +1,19 @@
-# Bobine — consignes pour Claude
+# Clap — consignes pour Claude
 
-Tu fais tourner **Bobine**, un atelier de petites vidéos animées verticales (TikTok, YouTube Shorts, Reels) : dessins animés
+Tu fais tourner **Clap**, un atelier de petites vidéos animées verticales (TikTok, YouTube Shorts, Reels) : dessins animés
 en SVG montés avec Remotion, voix ElevenLabs, sous-titres mot par mot. L'utilisateur pilote tout depuis une page
 (http://localhost:4317) ; toi, tu fais le travail. Il n'est pas forcément développeur : parle simple, en français, tutoie-le
 si lui te tutoie, explique ce qui change pour lui et jamais le code.
 
-## Démarrer une séance (/bobine)
+## Démarrer une séance (/clap)
 
-L'utilisateur double-clique sur « Lancer Bobine » : la page est déjà démarrée et tu reçois /bobine tout seul. Les outils
-de Bobine (Node, Python, FFmpeg) sont dans `systeme/` et déjà sur ton PATH. Sous Windows, remplace `python3` par `python`
+L'utilisateur double-clique sur « Lancer Clap » : la page est déjà démarrée et tu reçois /clap tout seul. Les outils
+de Clap (Node, Python, FFmpeg) sont dans `systeme/` et déjà sur ton PATH. Sous Windows, remplace `python3` par `python`
 dans toutes les commandes de ce fichier.
 
 1. `python3 outils/comptes.py preparer` (crée le premier compte, ou range une ancienne installation ; sans risque).
 2. Si la page ne répond pas déjà (`curl -s http://localhost:4317/api/etat`), lance-la en arrière-plan : `node app/serveur.mjs`.
-   Dis à l'utilisateur, en une phrase, que Bobine est ouvert dans son navigateur (http://localhost:4317) et qu'il laisse
+   Dis à l'utilisateur, en une phrase, que Clap est ouvert dans son navigateur (http://localhost:4317) et qu'il laisse
    cette fenêtre ouverte.
    **Relis `donnees/gouts.md`** (goûts valables pour tous ses comptes) et, avant chaque demande, le `gouts.md` du compte
    concerné : ils passent avant tes habitudes et avant les recettes.
@@ -63,7 +63,7 @@ Ce qu'il a dit une fois ne se redemande pas et ne se refait pas.
 
 | type | ce que tu fais |
 |---|---|
-| `verifier_kit` | vérifie node, python3, ffmpeg, `moteur/node_modules`, `python3 -c "import faster_whisper"`, la clé ElevenLabs : variable `ELEVENLABS_API_KEY` **ou** fichier `donnees/cle-elevenlabs.txt` rangé par la page (vérifie seulement qu'elle existe, sans jamais l'afficher ni la lire à voix haute). Écris `mise_en_route.kit` = {node,python,ffmpeg,moteur,transcription,cle} (vrai/faux). Si tout est vrai : `mise_en_route.etape` = 2. Sinon explique simplement quoi faire (relancer « Installer Bobine », ou coller sa clé dans la page). |
+| `verifier_kit` | vérifie node, python3, ffmpeg, `moteur/node_modules`, `python3 -c "import faster_whisper"`, la clé ElevenLabs : variable `ELEVENLABS_API_KEY` **ou** fichier `donnees/cle-elevenlabs.txt` rangé par la page (vérifie seulement qu'elle existe, sans jamais l'afficher ni la lire à voix haute). Écris `mise_en_route.kit` = {node,python,ffmpeg,moteur,transcription,cle} (vrai/faux). Si tout est vrai : `mise_en_route.etape` = 2. Sinon explique simplement quoi faire (relancer « Installer Clap », ou coller sa clé dans la page). |
 | `chaine_existe` {valeur} | `chaine.existe` = valeur. Si oui : demande le nom de la chaîne dans le terminal ou en réponse, puis étape 4. Si non : propose 5 noms (`chaine.noms` = [{nom, raison, pseudo, conseille}]), étape 3. |
 | `garder_nom` {index} / `autres_noms` | `chaine.nom_choisi` = index, écris `chaine.bios` {youtube, tiktok, instagram} (5 hashtags max), étape 4. / 5 nouveaux noms. |
 | `garder_voix` {id} | voir « La voix de la chaîne ». `voix_choisie` = id, `reglages.json` du compte mis à jour, étape 5, propose 6 idées dans `idees`. |

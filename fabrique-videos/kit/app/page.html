@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bobine</title>
+<title>Clap</title>
 <script src="qrcode.js"></script>
 <style>
 :root{--fond:#0b1020;--carte:#141b33;--carte2:#1a2342;--trait:#2a3562;--texte:#e8ecff;--doux:#9aa6d6;--accent:#7c8cff;--accent2:#a6b1ff;--or:#ffd23f;--vert:#5fd38d;--rouge:#ff6b6b}
@@ -93,7 +93,7 @@ nav .fermer{display:none}
 <body>
 <div class="app">
 	<nav>
-		<div class="logo"><i>🎞</i><div><b>Bobine</b><small>vidéos animées</small></div></div>
+		<div class="logo"><i>🎞</i><div><b>Clap</b><small>vidéos animées</small></div></div>
 		<button class="fermer btn second" onclick="document.body.classList.remove('menu-ouvert')">✕ Fermer le menu</button>
 		<button data-p="accueil">🏠 <span id="l_accueil">Aujourd'hui</span><span class="compteur" id="n_accueil" hidden></span></button>
 		<div class="verrou">Les autres pages s'ouvrent dès que ta chaîne est prête.</div>
@@ -150,13 +150,13 @@ async function enregistrerCle(id) {
 	const v = $('#' + id).value.trim(); if (!v) return $('#' + id).focus();
 	const r = await fetch('/api/cle', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({cle: v})}); const j = await r.json().catch(() => ({}));
 	$('#' + id).value = ''; messageCle = r.ok ? (j.verifiee === false ? 'Clé enregistrée, mais ElevenLabs n’a pas pu la vérifier maintenant.' : '✓ Clé enregistrée et vérifiée auprès d’ElevenLabs.') : '⚠️ ' + (j.erreur || 'Impossible d’enregistrer la clé.');
-	if (r.ok) { messageCle = ''; const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `<b>🔑 ${j.verifiee === false ? 'Clé enregistrée' : 'Clé enregistrée et vérifiée'}</b><div style="margin-top:4px">${j.verifiee === false ? 'ElevenLabs n’a pas pu la vérifier maintenant : Claude réessaiera à la première voix.' : 'Bobine peut maintenant fabriquer les voix.'}</div>`; $('#toasts').appendChild(t); setTimeout(() => t.remove(), 8000); }
+	if (r.ok) { messageCle = ''; const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `<b>🔑 ${j.verifiee === false ? 'Clé enregistrée' : 'Clé enregistrée et vérifiée'}</b><div style="margin-top:4px">${j.verifiee === false ? 'ElevenLabs n’a pas pu la vérifier maintenant : Claude réessaiera à la première voix.' : 'Clap peut maintenant fabriquer les voix.'}</div>`; $('#toasts').appendChild(t); setTimeout(() => t.remove(), 8000); }
 	await charger();
 }
 let messageCle = '';
-const carteCle = (id) => `<div class="carte"><h2>🔑 Ta clé ElevenLabs</h2>${E.cle?.enregistree ? `<p>✓ Ta clé est enregistrée${E.cle.source === 'page' ? ' sur cet ordinateur' : ''}. Tu peux la remplacer :</p>` : `<p class="sous">Bobine en a besoin pour fabriquer les voix. Pour la trouver : connecte-toi sur <b>elevenlabs.io</b>, clique sur ton profil, puis « API Keys » › « Create API Key », et copie-la.</p>`}
+const carteCle = (id) => `<div class="carte"><h2>🔑 Ta clé ElevenLabs</h2>${E.cle?.enregistree ? `<p>✓ Ta clé est enregistrée${E.cle.source === 'page' ? ' sur cet ordinateur' : ''}. Tu peux la remplacer :</p>` : `<p class="sous">Clap en a besoin pour fabriquer les voix. Pour la trouver : connecte-toi sur <b>elevenlabs.io</b>, clique sur ton profil, puis « API Keys » › « Create API Key », et copie-la.</p>`}
 	<div class="ligne" style="margin:0"><input id="${id}" type="password" autocomplete="off" placeholder="Colle ta clé ici" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')enregistrerCle('${id}')"><button class="btn" onclick="enregistrerCle('${id}')">Enregistrer</button></div>
-	${messageCle ? `<p class="${messageCle.startsWith('⚠️') ? 'erreur' : 'reponse'}">${h(messageCle)}</p>` : ''}<p class="fil">Elle reste sur ton ordinateur : Bobine ne l'affiche jamais et ne l'envoie qu'à ElevenLabs.</p></div>`;
+	${messageCle ? `<p class="${messageCle.startsWith('⚠️') ? 'erreur' : 'reponse'}">${h(messageCle)}</p>` : ''}<p class="fil">Elle reste sur ton ordinateur : Clap ne l'affiche jamais et ne l'envoie qu'à ElevenLabs.</p></div>`;
 let parJour = null, pauseFichier = 0, filtreVideos = null, planTout = false;
 window.addEventListener('focus', () => setTimeout(() => (pauseFichier = 0), 1500));
 const poster = async (url, corps) => { const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({compte: E?.compte, ...corps})}); const j = await r.json().catch(() => ({})); await charger(); return j; };
@@ -409,7 +409,7 @@ const P = {
 			${n >= 3 ? '<p class="fil">À 3 ou 4 par jour, Claude garde le même soin pour chaque vidéo : compte un peu plus de temps de fabrication, et des sujets variés dans la journée.</p>' : ''}
 			<div class="ligne"><button class="btn" onclick="demander('plan_30_jours',{par_jour:${n}})">${L.length ? 'Refaire mon plan' : 'Prépare mon plan 30 jours'} (${n} par jour)</button>${attente('plan_30_jours')}</div></div>`;
 		s += `<div class="carte"><h2>Mes heures de publication</h2>${H.heures?.length ? `<div class="ligne" style="margin-top:4px">${H.heures.map((x) => `<span class="heure">🕒 ${h(x)}</span>`).join('')}${H.source ? `<span class="badge">${h(H.source)}</span>` : ''}</div>${H.pourquoi ? `<p class="fil" style="margin-top:10px;white-space:pre-wrap">${h(H.pourquoi)}</p>` : ''}` : '<p class="fil">Claude te donne tes heures en même temps que le plan.</p>'}
-			<p class="fil">Après 2 semaines, tes propres statistiques disent quand tes abonnés sont là. Colle-les ici, ou mets des captures d'écran dans le dossier <b>donnees/comptes/${h(E.compte)}/statistiques</b> de Bobine, et Claude ajuste tes heures.</p>
+			<p class="fil">Après 2 semaines, tes propres statistiques disent quand tes abonnés sont là. Colle-les ici, ou mets des captures d'écran dans le dossier <b>donnees/comptes/${h(E.compte)}/statistiques</b> de Clap, et Claude ajuste tes heures.</p>
 			<div class="ligne"><input id="stats" placeholder="Ex. : YouTube dit que mes spectateurs sont surtout là entre 19h et 22h" style="flex:1;min-width:220px"><button class="btn second" onclick="demander('ajuster_horaires',{texte:$('#stats').value.trim()})">Ajuste mes heures</button></div>
 			<div class="ligne"><input id="mesheures" placeholder="Ou choisis-les toi-même : ex. 7h30, 12h30, 19h" style="flex:1;min-width:220px"><button class="btn second" onclick="const v=$('#mesheures').value.trim();if(v)demander('horaires',{heures:v})">Garder mes heures</button>${attente(['ajuster_horaires', 'horaires'])}</div></div>`;
 		const jAuj = jourDuPlan() || 1, visibles = planTout ? jours : jours.filter((x) => x >= jAuj && x < jAuj + 7), passes = jours.filter((x) => x < jAuj);
@@ -432,7 +432,7 @@ const P = {
 			<p class="fil">Pour ${n} vidéo${n > 1 ? 's' : ''} par jour, compte environ ${euros(30 * n * coutVoix())} par mois : ${euros(conseil)} laisse un peu de marge.</p>
 			<label class="fil" style="display:flex;gap:10px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="pl_accord" style="width:auto;margin-top:3px"> J'autorise Claude à fabriquer seul les vidéos de mon plan et à dépenser jusqu'à ce plafond de voix par mois sur ce compte, sans me redemander.</label>
 			<div class="ligne"><button class="btn" onclick="if(!$('#pl_accord').checked)return alert('Coche la case pour donner ton accord.');poster('/api/pilote',{actif:true,plafond_mois:$('#pl_plafond').value,heure:$('#pl_heure').value})">Activer le pilote</button></div></div>`;
-		return s + `<div class="carte"><h2>Bon à savoir</h2><p class="fil">• L'ordinateur doit être allumé et Bobine ouvert (Claude lancé avec /bobine). Sinon, les vidéos du jour se lancent dès que tu le rouvres.<br>• Claude garde le même soin : faits vérifiés, vidéo relue image par image avant de te la montrer.<br>• Une vidéo ratée se refait depuis sa page, comme d'habitude (une nouvelle voix se demande toujours).<br>• Tu peux arrêter le pilote quand tu veux.</p></div>`;
+		return s + `<div class="carte"><h2>Bon à savoir</h2><p class="fil">• L'ordinateur doit être allumé et Clap ouvert (Claude lancé avec /clap). Sinon, les vidéos du jour se lancent dès que tu le rouvres.<br>• Claude garde le même soin : faits vérifiés, vidéo relue image par image avant de te la montrer.<br>• Une vidéo ratée se refait depuis sa page, comme d'habitude (une nouvelle voix se demande toujours).<br>• Tu peux arrêter le pilote quand tu veux.</p></div>`;
 	},
 	telephone() {
 		const T = E.telephone || {}; let rap = false; try { rap = localStorage.getItem('bobine_rappels') === 'oui'; } catch {}
@@ -440,7 +440,7 @@ const P = {
 		return `<h1>Sur mon téléphone</h1><p class="sous">Les Shorts se publient depuis le téléphone : scanne le code avec l'appareil photo, et tu retrouves tes vidéos prêtes, à enregistrer, avec les textes à copier et un bouton « Je l'ai publiée ».</p>
 		<div class="carte">${T.actif ? `${T.adresse ? `<div class="deux" style="grid-template-columns:240px 1fr"><div class="qr" id="qr"></div><div><h2>Scanne ce code</h2><p class="fil">Ton téléphone doit être sur le même Wi-Fi que cet ordinateur. Adresse : <b style="word-break:break-all">${h(T.adresse)}</b></p><p class="fil">Ce code est secret : ne le partage pas. Si tu l'as montré à quelqu'un, change-le.</p>
 			<div class="ligne"><button class="btn second petit" onclick="poster('/api/telephone',{nouveau_code:true})">Changer le code secret</button><button class="btn second petit" onclick="poster('/api/telephone',{actif:false})">Désactiver</button></div></div></div>` : '<p>L\'ordinateur n\'est relié à aucun réseau Wi-Fi : connecte-le, puis reviens ici.</p>'}`
-			: `<h2>Activer la page téléphone</h2><p class="fil">Bobine ouvre une seconde porte, seulement sur le Wi-Fi de ta maison et protégée par un code secret, qui ne montre que tes vidéos prêtes. Ton ordinateur peut te demander d'autoriser « node » à recevoir des connexions : accepte, pour les réseaux privés seulement.</p><button class="btn" onclick="poster('/api/telephone',{actif:true})">Activer</button>`}</div>
+			: `<h2>Activer la page téléphone</h2><p class="fil">Clap ouvre une seconde porte, seulement sur le Wi-Fi de ta maison et protégée par un code secret, qui ne montre que tes vidéos prêtes. Ton ordinateur peut te demander d'autoriser « node » à recevoir des connexions : accepte, pour les réseaux privés seulement.</p><button class="btn" onclick="poster('/api/telephone',{actif:true})">Activer</button>`}</div>
 		<div class="carte"><h2>🔔 Les rappels de publication</h2><p class="fil">Ajoute à ton agenda un rappel à l'heure de chaque vidéo de ton plan : il sonne sur ton téléphone, même quand l'ordinateur est éteint. Ouvre ce fichier sur ton téléphone (le plus simple : depuis la page téléphone) ou envoie-le-toi par e-mail.</p>
 			<div class="ligne"><a class="btn second" href="/api/agenda.ics?compte=${encodeURIComponent(E.compte)}" download>Télécharger les rappels (${(E.plan || []).length} vidéos)</a></div>
 			<label class="fil" style="display:flex;gap:10px;align-items:center;margin-top:14px"><input type="checkbox" style="width:auto" ${rap ? 'checked' : ''} onchange="activerRappels(this.checked)"> Me prévenir aussi sur cet ordinateur à l'heure de publication (quand cette page est ouverte)</label></div>`;
@@ -455,10 +455,10 @@ const P = {
 	musiques() {
 		const L = E.musiques || [], Pe = E.musiques_perso || [], pref = E.musique_preferee;
 		const ligne = (src, nom, pour, valeur) => `<div class="ligne" style="margin:0;padding:10px 0;border-top:1px solid var(--trait)"><div style="flex:1;min-width:200px"><b>${h(nom)}</b>${pref === valeur ? '<span class="badge">ma préférée</span>' : ''}<br><small class="fil">${h(pour || '')}</small></div><audio controls preload="none" src="${src}" style="height:36px;max-width:100%"></audio><button class="btn second petit" onclick="poster('/api/preference',{cle:'musique_preferee',valeur:${h(JSON.stringify(pref === valeur ? null : valeur))}})">${pref === valeur ? 'Retirer' : 'Ma préférée'}</button></div>`;
-		return `<h1>Musiques</h1><p class="sous">Créées par le code pour Bobine : libres de droits, sans risque de réclamation sur YouTube. Claude choisit la musique selon le ton de chaque vidéo ; si tu en préfères une pour ce compte, il la prendra le plus souvent.</p>
+		return `<h1>Musiques</h1><p class="sous">Créées par le code pour Clap : libres de droits, sans risque de réclamation sur YouTube. Claude choisit la musique selon le ton de chaque vidéo ; si tu en préfères une pour ce compte, il la prendra le plus souvent.</p>
 		<div class="carte">${L.map((m) => ligne('/' + m.fichier, m.nom, m.pour, m.fichier)).join('') || '<div class="vide">Les musiques se fabriquent à l\'installation (relance installer).</div>'}</div>
 		<div class="carte"><h2>Mes musiques à moi</h2>${Pe.map((f) => ligne('/perso/' + encodeURIComponent(f), f, 'Ajoutée par toi', 'perso/' + f)).join('') || '<p class="fil">Aucune pour l\'instant.</p>'}
-		<p class="fil">Pour en ajouter : dépose des fichiers MP3 ou WAV dans le dossier <b>donnees/musiques</b> de Bobine. Seulement des musiques que tu as le droit d'utiliser (par exemple la bibliothèque audio de YouTube) : certaines musiques dites « gratuites » déclenchent quand même des réclamations.</p></div>`;
+		<p class="fil">Pour en ajouter : dépose des fichiers MP3 ou WAV dans le dossier <b>donnees/musiques</b> de Clap. Seulement des musiques que tu as le droit d'utiliser (par exemple la bibliothèque audio de YouTube) : certaines musiques dites « gratuites » déclenchent quand même des réclamations.</p></div>`;
 	},
 	gouts() {
 		const G = E.gouts || [], T = E.gouts_tous || [], nom = (E.comptes || []).find((c) => c.id === E.compte)?.nom || 'ce compte';
@@ -475,7 +475,7 @@ const P = {
 	},
 	aide() {
 		return `<h1>Aide</h1>${carteCle('cle_aide')}<div class="carte"><h2>Comment ça marche</h2><p>Cette page est ton tableau de commande. Claude, ouvert dans ton terminal, fait le travail : chaque fois que tu cliques, il reçoit ta demande, la traite, et le résultat apparaît ici tout seul.</p>
-			<p>Si rien ne bouge, retourne dans le terminal et tape <b>/suite</b>.</p><p>Pour démarrer une séance : ouvre un terminal dans le dossier de Bobine, lance <b>claude</b>, puis tape <b>/bobine</b>.</p><p>Seules les voix sont payantes : Claude t'annonce le prix et attend ton accord avant chacune.</p><p>Pour publier depuis ton téléphone, va dans « Sur mon téléphone » et scanne le code. Pour que Claude fasse tout seul les vidéos de ton plan chaque jour, va dans « Pilote auto ».</p><p>Plusieurs chaînes ? Clique sur le nom du compte en haut à droite pour passer de l'une à l'autre ou en ajouter une. Chaque compte a ses vidéos, son plan, sa voix et ses goûts.</p></div>`;
+			<p>Pour ouvrir Clap : double-clique sur <b>« Lancer Clap »</b> dans son dossier. La page s'ouvre, et Claude travaille dans la fenêtre noire : laisse-la ouverte.</p><p>Si rien ne bouge, écris <b>/suite</b> dans la fenêtre noire.</p><p>Seules les voix sont payantes : Claude t'annonce le prix et attend ton accord avant chacune.</p><p>Pour publier depuis ton téléphone, va dans « Sur mon téléphone » et scanne le code. Pour que Claude fasse tout seul les vidéos de ton plan chaque jour, va dans « Pilote auto ».</p><p>Plusieurs chaînes ? Clique sur le nom du compte en haut à droite pour passer de l'une à l'autre ou en ajouter une. Chaque compte a ses vidéos, son plan, sa voix et ses goûts.</p></div>`;
 	},
 };
 function afficher() {
@@ -486,16 +486,16 @@ function afficher() {
 	$('#l_accueil').textContent = (E.mise_en_route?.etape || 1) < 5 ? 'Mise en route' : 'Aujourd’hui';
 	const nb = (id, n) => { const el = document.getElementById(id); if (el) { el.hidden = !n; el.textContent = n; } };
 	nb('n_accueil', af.total); nb('n_videos', af.aValider.length);
-	document.title = (af.total ? `(${af.total}) ` : '') + (att.length ? '⏳ ' : '') + 'Bobine';
+	document.title = (af.total ? `(${af.total}) ` : '') + (att.length ? '⏳ ' : '') + 'Clap';
 	surveiller();
 	$('#statut').className = 'pastille' + (att.length ? ' travail' : '');
 	$('#statut').textContent = att.length ? `⏳ Claude a ${att.length} demande${att.length > 1 ? 's' : ''} en cours` : '● Prêt';
-	$('#fil').textContent = 'Bobine · ' + ({accueil: (E.mise_en_route?.etape || 1) < 5 ? 'Mise en route' : 'Aujourd’hui', chaine: 'Ma chaîne', idees: 'Idées', video: 'Vidéo ouverte', videos: 'Mes vidéos', plan: 'Plan 30 jours', pilote: 'Pilote automatique', telephone: 'Sur mon téléphone', style: 'Mon style', musiques: 'Musiques', gouts: 'Mes goûts', depenses: 'Dépenses', aide: 'Aide'}[page] || '');
+	$('#fil').textContent = 'Clap · ' + ({accueil: (E.mise_en_route?.etape || 1) < 5 ? 'Mise en route' : 'Aujourd’hui', chaine: 'Ma chaîne', idees: 'Idées', video: 'Vidéo ouverte', videos: 'Mes vidéos', plan: 'Plan 30 jours', pilote: 'Pilote automatique', telephone: 'Sur mon téléphone', style: 'Mon style', musiques: 'Musiques', gouts: 'Mes goûts', depenses: 'Dépenses', aide: 'Aide'}[page] || '');
 	const sel = $('#selecteur'); const ae = document.activeElement; if (!(ae && ae.tagName === 'INPUT' && sel.contains(ae))) sel.innerHTML = selecteur();
 	const c = E.chaine || {}, cr = E.credits;
 	$('#compte').innerHTML = `<b>${h((E.comptes || []).find((x) => x.id === E.compte)?.nom || c.noms?.[c.nom_choisi]?.nom || c.nom || 'Ta chaîne')}</b><br>${(E.ordre_videos || []).length} vidéo(s)` + (cr && cr.limite ? `<div style="margin-top:8px">Crédits voix : ${Math.max(0, cr.limite - cr.utilises).toLocaleString('fr-FR')} car.<div class="jauge"><i style="width:${Math.max(0, Math.min(100, 100 - (100 * cr.utilises) / cr.limite))}%"></i></div><small>≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300)} vidéos de 45 s${Number(E.horaires?.par_jour) > 1 ? ` · ≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300 / Number(E.horaires.par_jour))} jours à ${E.horaires.par_jour} par jour` : ''}</small></div>` : '') + (E.objectif && Object.keys(E.objectif.abonnes || {}).length ? (() => { const r = objectifResume(E.objectif); return `<div style="margin-top:8px">🎯 ${r.meilleur.toLocaleString('fr-FR')} / ${Number(E.objectif.cible).toLocaleString('fr-FR')} abonnés<div class="jauge"><i style="width:${Math.min(100, (100 * r.meilleur) / E.objectif.cible)}%"></i></div></div>`; })() : '')
 		+ (E.pilote?.actif ? `<div style="margin-top:8px">🚀 Pilote activé</div>` : '')
-		+ (E.version ? `<div style="margin-top:8px;font-size:11px">Bobine ${h(E.version)}</div>` : '');
+		+ (E.version ? `<div style="margin-top:8px;font-size:11px">Clap ${h(E.version)}</div>` : '');
 	const dern = (E.demandes || []).filter((d) => d.type === 'message').slice(-1)[0];
 	$('#dernier').innerHTML = dern ? (dern.reponse ? `<div class="${dern.statut === 'erreur' ? 'erreur' : 'reponse'}" style="margin-top:10px"><span class="fil">Tu as demandé : « ${h(dern.message || '')} »</span><br>Claude : ${h(dern.reponse)}</div>` : `<div style="margin-top:10px">${attente('message')}</div>`) : '';
 	const actif = document.activeElement; const garder = actif && (actif.tagName === 'TEXTAREA' || actif.tagName === 'INPUT') && actif.id !== 'msg' ? {id: actif.id, v: actif.value} : null;

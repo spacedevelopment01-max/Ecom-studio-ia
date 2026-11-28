@@ -1,6 +1,6 @@
-# Bobine — l'atelier de vidéos animées
+# Clap — l'atelier de vidéos animées
 
-Bobine fabrique de petites vidéos animées verticales (TikTok, YouTube Shorts, Reels) avec Claude : histoires vraies et
+Clap fabrique de petites vidéos animées verticales (TikTok, YouTube Shorts, Reels) avec Claude : histoires vraies et
 absurdes, « Et si… », « Pourquoi… », sketchs. Tu choisis sur une page, Claude écrit, vérifie les faits, fait la voix,
 dessine, monte et prépare la publication.
 
@@ -9,22 +9,22 @@ dessine, monte et prépare la publication.
 - Un ordinateur **Mac, Windows ou Linux**.
 - **Claude Code** (il faut un abonnement Claude : https://claude.com/pricing).
 - Un compte **ElevenLabs** pour les voix (https://elevenlabs.io/pricing).
-- Rien d'autre à installer avant : « Installer Bobine » s'occupe de tout (Node, Python, Claude Code, la transcription).
+- Rien d'autre à installer avant : « Installer Clap » s'occupe de tout (Node, Python, Claude Code, la transcription).
 
-## Ce que ça te coûte chaque mois, en plus de Bobine
+## Ce que ça te coûte chaque mois, en plus de Clap
 
-Sois au clair avant de te lancer : Bobine ne contient pas ces abonnements.
+Sois au clair avant de te lancer : Clap ne contient pas ces abonnements.
 - **Ton abonnement Claude** (Claude Code fait tout le travail). Prix sur https://claude.com/pricing.
-- **Ton abonnement ElevenLabs** (les voix). Prix sur https://elevenlabs.io/pricing. Bobine compte environ 0,30 € pour
+- **Ton abonnement ElevenLabs** (les voix). Prix sur https://elevenlabs.io/pricing. Clap compte environ 0,30 € pour
   1000 caractères, soit environ 0,40 € pour une vidéo de 45 secondes : c'est une estimation, ton forfait réel décide.
 - Tout le reste (dessins, musiques, montage, sous-titres) est gratuit et tourne sur ton ordinateur.
 
 ## Installer (une seule fois)
 
-1. Décompresse le fichier et range le dossier `bobine` où tu veux (par exemple dans Documents).
-2. Double-clique sur **« Installer Bobine »** (`Installer Bobine.command` sur Mac, `Installer Bobine.bat` sur Windows) et
+1. Décompresse le fichier et range le dossier `clap` où tu veux (par exemple dans Documents).
+2. Double-clique sur **« Installer Clap »** (`Installer Clap.command` sur Mac, `Installer Clap.bat` sur Windows) et
    attends le message « C'est prêt » : 5 à 15 minutes, environ 1 Go téléchargé la première fois. Rien à installer avant,
-   aucun mot de passe : tout ce qu'il faut (Node, Python, Claude Code, la transcription) est rangé dans le dossier de Bobine.
+   aucun mot de passe : tout ce qu'il faut (Node, Python, Claude Code, la transcription) est rangé dans le dossier de Clap.
 
 **La première fois seulement**, ton ordinateur se méfie d'un fichier téléchargé :
 - sur **Mac** : « développeur non identifié » › fais **clic droit › Ouvrir**, puis « Ouvrir » ;
@@ -32,12 +32,12 @@ Sois au clair avant de te lancer : Bobine ne contient pas ces abonnements.
 
 ## Utiliser
 
-Double-clique sur **« Lancer Bobine »** : la page s'ouvre dans ton navigateur et Claude démarre dans une fenêtre (laisse-la
+Double-clique sur **« Lancer Clap »** : la page s'ouvre dans ton navigateur et Claude démarre dans une fenêtre (laisse-la
 ouverte, c'est là qu'il travaille). La première fois, Claude te demande de te connecter à ton compte Claude, et la page te
 demande ta clé ElevenLabs (tu la colles dans un champ, elle reste sur ton ordinateur). Si un jour rien ne bouge, écris
 **/suite** dans la fenêtre de Claude.
 
-Pour les habitués du terminal : `bash installer.sh`, puis `claude` dans ce dossier et `/bobine`.
+Pour les habitués du terminal : `bash installer.sh`, puis `claude` dans ce dossier et `/clap`.
 
 Ce que la page sait faire : créer ta chaîne (nom, présentations), choisir ta voix, proposer des idées et un **plan de
 30 jours** (1 à 4 vidéos par jour, avec le jour et l'heure de publication de chacune), fabriquer chaque vidéo en 5 étapes avec « je garde » à chaque fois, préparer la publication (titre,
@@ -78,13 +78,13 @@ connexions : accepte pour les réseaux privés seulement. Ne l'active pas sur un
 
 ## Licences — à lire
 
-- **Bobine** : voir `LICENCE.md` (usage illimité pour tes vidéos, revente interdite).
+- **Clap** : voir `LICENCE.md` (usage illimité pour tes vidéos, revente interdite).
 
 - **Remotion** (le moteur vidéo) est gratuit pour un particulier ou une entreprise de 3 personnes au plus. Au-delà, il faut
-  une licence Remotion (https://www.remotion.dev/license). Elle n'est pas comprise dans Bobine.
+  une licence Remotion (https://www.remotion.dev/license). Elle n'est pas comprise dans Clap.
 - La police **Lilita One** est sous licence SIL Open Font License (`moteur/public/OFL-Lilita.txt`).
 - Le dessin des codes à scanner utilise « QR Code Generator » de Kazuhiko Arase (licence MIT, `app/qrcode.js`). QR Code est
   une marque déposée de DENSO WAVE INCORPORATED.
-- Les musiques et bruitages du kit sont fabriqués par le code de Bobine : tu peux les utiliser dans tes vidéos, y compris monétisées.
+- Les musiques et bruitages du kit sont fabriqués par le code de Clap : tu peux les utiliser dans tes vidéos, y compris monétisées.
 - Les voix ElevenLabs : vérifie que ton abonnement ElevenLabs autorise l'usage commercial avant de monétiser tes vidéos.
 - Les faits sont vérifiés par Claude, mais tu restes responsable de ce que tu publies.
