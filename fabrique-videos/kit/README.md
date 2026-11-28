@@ -48,6 +48,8 @@ description, couverture, boutons Copier), noter tes **résultats** pour que les 
 compte en haut à droite pour passer de l'une à l'autre ou en ajouter une (chacune a ses vidéos, son plan, sa voix et ses goûts).
 
 Et aussi :
+- **Catégories et ton** : ta chaîne parle d'humour absurde, d'histoire vraie, de « Pourquoi… », d'animaux, de mystères…
+  (une ou plusieurs), sur un ton tout public, un peu piquant ou très décalé. Claude s'y tient pour tes idées et ton plan.
 - **Pilote automatique** : chaque jour à l'heure choisie, Claude fabrique seul les vidéos du jour de ton plan, dans un
   plafond de dépense par mois que tu fixes par écrit. Tu n'as plus qu'à les regarder et les publier.
 - **Sur mon téléphone** : tu scannes un code, et ton téléphone affiche tes vidéos prêtes, à enregistrer, avec les textes

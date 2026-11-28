@@ -251,6 +251,14 @@ const routes = {
 		fs.writeFileSync(path.join(D, 'cle-elevenlabs.txt'), c, {mode: 0o600});
 		envoyer(res, 200, JSON.stringify({ok: true, verifiee}));
 	},
+	async 'POST /api/categories'(req, res) {
+		const {compte, categories, ton} = await corpsJson(req);
+		const ok = ['humour', 'histoire', 'pourquoi', 'etsi', 'science', 'animaux', 'mysteres', 'marques', 'sketchs', 'savais'];
+		modifier(compteDe(compte), (e) => {
+			if (Array.isArray(categories)) e.categories = categories.filter((c) => ok.includes(c)).slice(0, 10);
+			if (['tout_public', 'piquant', 'decale'].includes(ton)) e.ton_chaine = ton;
+		}); envoyer(res, 200, '{}');
+	},
 	async 'POST /api/preference'(req, res) {
 		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee'].includes(cle)) return envoyer(res, 400, '{}');
 		modifier(compteDe(compte), (e) => { if (valeur === null || valeur === undefined) delete e[cle]; else e[cle] = String(valeur).slice(0, 200); }); envoyer(res, 200, '{}');

@@ -85,6 +85,9 @@ nav .fermer{display:none}
 .etat-v{display:block;margin-top:4px;font-size:13px}.etat-v.toi{color:var(--or)}.etat-v.ok{color:var(--vert)}
 .jour-aujourdhui{background:rgba(124,140,255,.08);border-radius:12px;padding:10px!important;border:1px solid var(--accent)!important}
 .demande-claude input{flex:1;min-width:200px}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:8px 0 4px}
+.cat{background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:10px 12px;text-align:left;color:var(--texte);font:inherit}
+.cat b{display:block;font-size:15px}.cat small{color:var(--doux);font-size:13px}.cat.on{border-color:var(--accent);background:rgba(124,140,255,.14);box-shadow:0 0 0 2px rgba(124,140,255,.25)}
 .barre{display:none}
 .retour{display:inline-block;color:var(--doux);font-size:14px;margin-bottom:6px;cursor:pointer;background:none;border:0;padding:0}
 @media (max-width:760px){.barre{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:rgba(10,14,30,.97);border-top:1px solid var(--trait);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}.barre button{flex:1;background:none;border:0;color:var(--doux);font-size:20px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0}.barre button span{font-size:11px}.barre button.on{color:var(--texte)}nav{display:none!important}body.menu-ouvert nav{display:block!important;position:fixed!important;inset:0;z-index:55;overflow:auto;height:auto!important;background:var(--fond)!important}body.menu-ouvert nav .fermer{display:block}body.menu-ouvert nav button{width:100%!important}main{padding-bottom:90px!important}.app{grid-template-columns:minmax(0,1fr)}.haut>.fil{display:none}.haut .ligne{width:100%}.menu-comptes{left:0;right:auto}.selecteur>button{max-width:220px}nav{position:static;height:auto;display:flex;overflow-x:auto;gap:4px;padding:10px}nav .logo,nav .compte{display:none}nav button{white-space:nowrap;width:auto}main{padding:16px}.deux{grid-template-columns:1fr}}
@@ -157,6 +160,30 @@ let messageCle = '';
 const carteCle = (id) => `<div class="carte"><h2>🔑 Ta clé ElevenLabs</h2>${E.cle?.enregistree ? `<p>✓ Ta clé est enregistrée${E.cle.source === 'page' ? ' sur cet ordinateur' : ''}. Tu peux la remplacer :</p>` : `<p class="sous">Clap en a besoin pour fabriquer les voix. Pour la trouver : connecte-toi sur <b>elevenlabs.io</b>, clique sur ton profil, puis « API Keys » › « Create API Key », et copie-la.</p>`}
 	<div class="ligne" style="margin:0"><input id="${id}" type="password" autocomplete="off" placeholder="Colle ta clé ici" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter')enregistrerCle('${id}')"><button class="btn" onclick="enregistrerCle('${id}')">Enregistrer</button></div>
 	${messageCle ? `<p class="${messageCle.startsWith('⚠️') ? 'erreur' : 'reponse'}">${h(messageCle)}</p>` : ''}<p class="fil">Elle reste sur ton ordinateur : Clap ne l'affiche jamais et ne l'envoie qu'à ElevenLabs.</p></div>`;
+const CATEGORIES = [
+	['humour', '😂', 'Humour absurde', 'Un délire complètement fou, avec un vrai fait caché dedans'],
+	['histoire', '📜', 'Histoire vraie', 'Les ratés, les morts absurdes et les secrets de l’Histoire'],
+	['pourquoi', '🤔', 'Pourquoi…', 'Le corps, le quotidien : les questions qu’on n’ose pas poser'],
+	['etsi', '🌍', 'Et si…', 'Un scénario impossible, expliqué pour de vrai'],
+	['science', '🔬', 'Science étonnante', 'Les faits qui font dire « non ?! »'],
+	['animaux', '🐾', 'Animaux incroyables', 'Les bêtes les plus bizarres et leurs super-pouvoirs'],
+	['mysteres', '🕵️', 'Mystères et légendes', 'Énigmes jamais résolues, légendes qui font frissonner'],
+	['marques', '💰', 'Marques et business', 'Les plus gros flops et les coups de génie des marques'],
+	['sketchs', '🎭', 'Sketchs', 'Deux personnages, une situation absurde, deux voix'],
+	['savais', '⚡', 'Le saviez-vous ?', 'Une anecdote en 20 secondes, pile pour faire réagir']];
+const TONS = [['tout_public', '😇', 'Tout public', 'Aucun gros mot, regardable en famille'], ['piquant', '😏', 'Un peu piquant', 'Taquin, quelques allusions, jamais vulgaire'], ['decale', '🤪', 'Très décalé', 'Gros mots permis, humour gênant, rien d’explicite']];
+const cat = (id) => CATEGORIES.find((c) => c[0] === id);
+const pastilleCat = (id) => { const c = cat(id); return c ? `<span title="${h(c[2])}">${c[1]}</span> ` : ''; };
+let categorieIdees = '';
+async function basculerCat(id) { const L = new Set(E.categories || []); L.has(id) ? L.delete(id) : L.add(id); E.categories = [...L]; afficher(); await poster('/api/categories', {categories: E.categories}); }
+async function choisirTon(id) { E.ton_chaine = id; afficher(); await poster('/api/categories', {ton: id}); }
+function choixCategories() {
+	const L = E.categories || [];
+	return `<p class="fil" style="margin:0">Tes catégories (une ou plusieurs) : Claude s'y tient pour tes idées et ton plan.</p>
+	<div class="cats">${CATEGORIES.map(([id, e, n, d]) => `<button class="cat ${L.includes(id) ? 'on' : ''}" onclick="basculerCat('${id}')"><b>${e} ${h(n)}${L.includes(id) ? ' ✓' : ''}</b><small>${h(d)}</small></button>`).join('')}</div>
+	<p class="fil" style="margin:14px 0 0">Le ton de ta chaîne :</p>
+	<div class="cats">${TONS.map(([id, e, n, d]) => `<button class="cat ${(E.ton_chaine || '') === id ? 'on' : ''}" onclick="choisirTon('${id}')"><b>${e} ${h(n)}${(E.ton_chaine || '') === id ? ' ✓' : ''}</b><small>${h(d)}</small></button>`).join('')}</div>`;
+}
 let parJour = null, pauseFichier = 0, filtreVideos = null, planTout = false;
 window.addEventListener('focus', () => setTimeout(() => (pauseFichier = 0), 1500));
 const poster = async (url, corps) => { const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({compte: E?.compte, ...corps})}); const j = await r.json().catch(() => ({})); await charger(); return j; };
@@ -316,9 +343,10 @@ const P = {
 		if (m.etape === 1) s += `<div class="carte"><h2>Ton kit</h2><p class="sous">Claude vérifie que tout est installé sur ton ordinateur.</p>
 			${['Node', 'Python', 'FFmpeg', 'Moteur vidéo', 'Transcription', 'Clé ElevenLabs'].map((n, i) => { const v = [k.node, k.python, k.ffmpeg, k.moteur, k.transcription, k.cle][i]; return `<div>${v === true ? '✅' : v === false ? '❌' : '⏳'} ${n}</div>`; }).join('')}
 			<div class="ligne"><button class="btn" onclick="demander('verifier_kit')">Vérifier mon kit</button>${attente('verifier_kit')}</div></div>`;
+		if (m.etape === 2) s += `<div class="carte"><h2>De quoi parlera ta chaîne ?</h2>${choixCategories()}</div>`;
 		if (m.etape === 2) s += `<div class="carte"><h2>Ta chaîne</h2><p class="sous">Tu as déjà une chaîne sur YouTube, TikTok ou Instagram ?</p><div class="grille">
-			<button class="choix ${c.existe === true ? 'garde' : ''}" onclick="demander('chaine_existe',{valeur:true})"><b>Oui, j'en ai une</b><small>On la garde et on la remplit.</small></button>
-			<button class="choix ${c.existe === false ? 'garde' : ''}" onclick="demander('chaine_existe',{valeur:false})"><b>Pas encore</b><small>On la crée ensemble : nom, présentation, image.</small></button></div>${attente('chaine_existe')}</div>`;
+			<button class="choix ${c.existe === true ? 'garde' : ''}" onclick="demander('chaine_existe',{valeur:true,categories:E.categories||[],ton:E.ton_chaine||null})"><b>Oui, j'en ai une</b><small>On la garde et on la remplit.</small></button>
+			<button class="choix ${c.existe === false ? 'garde' : ''}" onclick="demander('chaine_existe',{valeur:false,categories:E.categories||[],ton:E.ton_chaine||null})"><b>Pas encore</b><small>On la crée ensemble : nom, présentation, image.</small></button></div>${attente('chaine_existe')}</div>`;
 		if (m.etape === 3) s += `<div class="carte"><h2>Le nom de ta chaîne</h2><p class="sous">Choisis parmi mes propositions (tu pourras changer plus tard).</p><div class="grille">
 			${(c.noms || []).map((n, i) => `<button class="choix ${c.nom_choisi === i ? 'garde' : ''}" onclick="demander('garder_nom',{index:${i}})"><b>${h(n.nom)}${n.conseille ? '<span class="badge">conseillé</span>' : ''}</b><small>${h(n.raison)}</small><br><small>@${h(n.pseudo || '')}</small></button>`).join('') || '<div class="vide">Claude prépare des propositions…</div>'}
 			</div><div class="ligne"><button class="btn second" onclick="demander('autres_noms')">Aucun ne me plaît</button>${attente(['autres_noms', 'garder_nom'])}</div></div>`;
@@ -328,15 +356,20 @@ const P = {
 		return s;
 	},
 	choixIdees() {
-		const I = (E.idees || []).filter((i) => !i.utilisee);
-		return `<div class="grille">${I.slice(0, 9).map((i) => `<button class="choix" onclick="demander('nouvelle_video',{idee:'${h(i.id)}'})"><b>${h(i.titre)}</b><small>${h(i.format || '')}</small><br><small>${h(i.accroche || '')}</small>${i.pourquoi_maintenant ? `<br><small style="color:var(--or)">🔥 ${h(i.pourquoi_maintenant)}</small>` : ''}</button>`).join('') || '<div class="vide">Clique sur « Propose-moi des idées ».</div>'}</div>
-			<div class="ligne"><button class="btn" onclick="demander('autres_idees')">✨ Propose-moi des idées</button><button class="btn second" onclick="demander('tendances')" title="Claude cherche ce qui fait parler en ce moment, dans le thème de ta chaîne">🔥 Ce qui marche en ce moment</button><input id="sujet" placeholder="Mon sujet à moi : ex. l'homme qui a vendu la tour Eiffel" style="flex:1;min-width:220px"><button class="btn second" onclick="const v=$('#sujet').value.trim();if(v)demander('nouvelle_video',{sujet:v})">C'est mon sujet</button></div>${attente(['autres_idees', 'tendances', 'nouvelle_video'])}`;
+		const mes = (E.categories || []).length ? E.categories : CATEGORIES.map((c) => c[0]);
+		const I = (E.idees || []).filter((i) => !i.utilisee && (!categorieIdees || i.categorie === categorieIdees));
+		const nomCat = categorieIdees ? cat(categorieIdees)[1] + ' ' + cat(categorieIdees)[2] : '';
+		return `<div class="puces"><button class="${categorieIdees ? '' : 'on'}" onclick="categorieIdees='';afficher()">Toutes</button>${mes.map((id) => `<button class="${categorieIdees === id ? 'on' : ''}" onclick="categorieIdees='${id}';afficher()">${cat(id)[1]} ${h(cat(id)[2])}</button>`).join('')}</div>
+			<div class="grille">${I.slice(0, 9).map((i) => `<button class="choix" onclick="demander('nouvelle_video',{idee:'${h(i.id)}',categorie:'${h(i.categorie || '')}'})"><b>${pastilleCat(i.categorie)}${h(i.titre)}</b><small>${h(i.format || '')}</small><br><small>${h(i.accroche || '')}</small>${i.pourquoi_maintenant ? `<br><small style="color:var(--or)">🔥 ${h(i.pourquoi_maintenant)}</small>` : ''}</button>`).join('') || `<div class="vide">${categorieIdees ? 'Pas encore d’idée dans cette catégorie : clique sur « Propose-moi des idées ».' : 'Clique sur « Propose-moi des idées ».'}</div>`}</div>
+			<div class="ligne"><button class="btn" onclick="demander('autres_idees',{categorie:categorieIdees||null})">✨ Propose-moi des idées${nomCat ? ' « ' + h(nomCat) + ' »' : ''}</button><button class="btn second" onclick="demander('tendances',{categorie:categorieIdees||null})" title="Claude cherche ce qui fait parler en ce moment, dans le thème de ta chaîne">🔥 Ce qui marche en ce moment</button></div>
+			<div class="ligne"><input id="sujet" placeholder="Mon sujet à moi : ex. l'homme qui a vendu la tour Eiffel" style="flex:1;min-width:220px"><select id="sujet_cat"><option value="">Catégorie : Claude choisit</option>${CATEGORIES.map(([id, e, n]) => `<option value="${id}" ${categorieIdees === id ? 'selected' : ''}>${e} ${h(n)}</option>`).join('')}</select><button class="btn second" onclick="const v=$('#sujet').value.trim();if(v)demander('nouvelle_video',{sujet:v,categorie:$('#sujet_cat').value||null})">C'est mon sujet</button></div>${attente(['autres_idees', 'tendances', 'nouvelle_video'])}`;
 	},
 	chaine() {
 		const c = E.chaine || {}, b = c.bios || {};
 		const nom = c.noms?.[c.nom_choisi]?.nom || c.nom || 'Pas encore choisi';
 		return `<h1>Ma chaîne</h1><div class="carte"><div class="ligne" style="margin:0">${c.image ? `<img src="${fichier(c.image)}" style="width:72px;height:72px;border-radius:50%">` : ''}<div><h2 style="margin:0">${h(nom)}</h2><small class="fil">${h(c.pseudo || '')}</small></div></div></div>
 			${['youtube', 'tiktok', 'instagram'].map((r) => b[r] ? `<div class="pub"><label>${r === 'youtube' ? 'YouTube' : r === 'tiktok' ? 'TikTok' : 'Instagram'}<button class="btn second petit" onclick="copier(this, ${h(JSON.stringify(b[r]))})">Copier</button></label><div class="val">${h(b[r])}</div></div>` : '').join('') || '<div class="vide">Les présentations apparaîtront ici.</div>'}
+			<div class="carte" style="margin-top:16px"><h2>🎬 Mes catégories et mon ton</h2>${choixCategories()}</div>
 			${P.objectif()}`;
 	},
 	objectif() {
@@ -412,6 +445,7 @@ const P = {
 		<div class="carte"><h2>Combien de vidéos par jour ?</h2><div class="ligne" style="margin-top:4px">${[1, 2, 3, 4].map((k) => `<button class="btn ${k === n ? '' : 'second'} petit" onclick="parJour=${k};afficher()">${k} par jour</button>`).join('')}</div>
 			<p class="fil" style="margin-top:10px">${mois} vidéos par mois · environ ${euros(mois * cout)} de voix (seule dépense, toujours avec ton accord)${reste !== null ? ` · tes crédits ElevenLabs actuels couvrent environ ${Math.floor(reste / 1300 / n)} jours à ce rythme` : ''}.</p>
 			${n >= 3 ? '<p class="fil">À 3 ou 4 par jour, Claude garde le même soin pour chaque vidéo : compte un peu plus de temps de fabrication, et des sujets variés dans la journée.</p>' : ''}
+			<p class="fil">Catégories du plan : ${(E.categories || []).length ? E.categories.map((id) => cat(id) ? cat(id)[1] + ' ' + h(cat(id)[2]) : '').join(' · ') : 'un mélange varié'} — <a href="#" onclick="aller('chaine');return false">changer</a></p>
 			<div class="ligne"><button class="btn" onclick="demander('plan_30_jours',{par_jour:${n}})">${L.length ? 'Refaire mon plan' : 'Prépare mon plan 30 jours'} (${n} par jour)</button>${attente('plan_30_jours')}</div></div>`;
 		s += `<div class="carte"><h2>Mes heures de publication</h2>${H.heures?.length ? `<div class="ligne" style="margin-top:4px">${H.heures.map((x) => `<span class="heure">🕒 ${h(x)}</span>`).join('')}${H.source ? `<span class="badge">${h(H.source)}</span>` : ''}</div>${H.pourquoi ? `<p class="fil" style="margin-top:10px;white-space:pre-wrap">${h(H.pourquoi)}</p>` : ''}` : '<p class="fil">Claude te donne tes heures en même temps que le plan.</p>'}
 			<p class="fil">Après 2 semaines, tes propres statistiques disent quand tes abonnés sont là. Colle-les ici, ou mets des captures d'écran dans le dossier <b>donnees/comptes/${h(E.compte)}/statistiques</b> de Clap, et Claude ajuste tes heures.</p>
@@ -420,7 +454,7 @@ const P = {
 		const jAuj = jourDuPlan() || 1, visibles = planTout ? jours : jours.filter((x) => x >= jAuj && x < jAuj + 7), passes = jours.filter((x) => x < jAuj);
 		s += `<div class="carte">${!planTout && passes.length ? `<p class="fil" style="margin:0 0 8px">${passes.length} jour${passes.length > 1 ? 's' : ''} passé${passes.length > 1 ? 's' : ''} masqué${passes.length > 1 ? 's' : ''}.</p>` : ''}${visibles.map((j) => { const du = L.map((x, i) => [x, i]).filter(([x]) => (Number(x.jour) || 1) === j); const afaire = du.filter(([x]) => !x.faite);
 			return `<div class="${j === jourDuPlan() ? 'jour-aujourdhui' : ''}" style="border-top:1px solid var(--trait);padding:10px 0"><div class="ligne" style="margin:0 0 6px"><b style="flex:1">${j === jourDuPlan() ? 'Aujourd’hui · ' : ''}Jour ${j}${E.plan_debut ? ` · ${h(dateDu(j))}` : ''}</b>${afaire.length > 1 ? `<button class="btn second petit" onclick="faireJour(${j})">Lancer les ${afaire.length} vidéos du jour</button>` : ''}</div>
-			${du.map(([x, i]) => `<div class="ligne" style="margin:4px 0"><span class="heure">🕒 ${h(x.heure || '—')}</span><span style="flex:1;min-width:180px">${h(x.titre)} <small class="fil">· ${h(x.format || '')}</small></span>${x.faite ? `<span class="badge" style="cursor:pointer" onclick="aller('video','${h(x.faite)}')">faite</span>` : `<button class="btn second petit" onclick="faireDuPlan(${i})">Faire cette vidéo</button>`}</div>`).join('')}</div>`; }).join('') || '<div class="vide">Pas encore de plan.</div>'}${jours.length > visibles.length || planTout ? `<div class="ligne"><button class="btn second" onclick="planTout=!planTout;afficher()">${planTout ? 'Voir seulement les 7 prochains jours' : 'Voir les 30 jours'}</button></div>` : ''}${attente('nouvelle_video')}</div>`;
+			${du.map(([x, i]) => `<div class="ligne" style="margin:4px 0"><span class="heure">🕒 ${h(x.heure || '—')}</span><span style="flex:1;min-width:180px">${pastilleCat(x.categorie)}${h(x.titre)} <small class="fil">· ${h(x.format || '')}</small></span>${x.faite ? `<span class="badge" style="cursor:pointer" onclick="aller('video','${h(x.faite)}')">faite</span>` : `<button class="btn second petit" onclick="faireDuPlan(${i})">Faire cette vidéo</button>`}</div>`).join('')}</div>`; }).join('') || '<div class="vide">Pas encore de plan.</div>'}${jours.length > visibles.length || planTout ? `<div class="ligne"><button class="btn second" onclick="planTout=!planTout;afficher()">${planTout ? 'Voir seulement les 7 prochains jours' : 'Voir les 30 jours'}</button></div>` : ''}${attente('nouvelle_video')}</div>`;
 		return s;
 	},
 	pilote() {
