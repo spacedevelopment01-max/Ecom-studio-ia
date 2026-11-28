@@ -152,6 +152,13 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
 - Deux fichiers par vidéo : `texte.txt` (propre, pour les sous-titres) et `texte_joue.txt` (avec les indications de jeu entre
   crochets en anglais, ex. [deadpan], [shouting]). Varie le ton d'une vidéo à l'autre (`recettes/tons.md`).
 - Un mot mal prononcé s'écrit comme il se dit dans `texte_joue.txt` seulement (`recettes/prononciation.md`).
+- **Laisser le temps de répondre** : la voix est lue d'une traite. Dès qu'une vidéo pose une question au spectateur (quiz,
+  vrai ou faux, « à ton avis ? », compte à rebours), écris `<dossier>/pauses.json` **avant** `prepare.py` :
+  `[{"apres": "les derniers mots de la question", "duree": 3.5}]`. `prepare.py` insère alors un vrai silence dans la voix et
+  décale tout ce qui suit. Ensuite, cale le compte à rebours sur ce silence : dans `phrases.txt`, la fin de la question = le
+  début du compte à rebours (`compteA` de `<Quiz>` et `<VraiFaux>`, en secondes depuis le début du plan), et la réponse ne
+  doit jamais être dite ni montrée avant la fin du compte à rebours. Ajouter ou changer une pause ne coûte rien : pas de
+  nouvelle voix, il suffit de relancer `prepare.py` puis le rendu.
 
 ## Fabriquer la vidéo (lire `recettes/dessin.md`)
 

@@ -5,9 +5,10 @@ import {INTER, useT, ressort, entre, Fond, Etiquette, CompteARebours} from './ba
 
 const LETTRES = ['A', 'B', 'C', 'D'];
 /** une question à choix : les réponses arrivent, le compte à rebours tourne, puis la bonne s'allume */
-export const Quiz: React.FC<{question: string; choix: string[]; bonne: number; reflexion?: number; numero?: number; total?: number; explication?: string; palette?: string; debutChoix?: number}> = ({question, choix, bonne, reflexion = 3, numero, total, explication, palette = 'violet', debutChoix = 1.2}) => {
+export const Quiz: React.FC<{question: string; choix: string[]; bonne: number; reflexion?: number; numero?: number; total?: number; explication?: string; palette?: string; debutChoix?: number; compteA?: number}> = ({question, choix, bonne, reflexion = 3, numero, total, explication, palette = 'violet', debutChoix = 1.2, compteA}) => {
 	const t = useT();
-	const finChoix = debutChoix + choix.length * 0.25, revele = finChoix + reflexion;
+	// compteA : la seconde (dans le plan) où commence le compte à rebours = le début de la pause de la voix
+	const finChoix = compteA ?? debutChoix + choix.length * 0.25, revele = finChoix + reflexion;
 	const kq = ressort(t, 0);
 	return (
 		<AbsoluteFill>
@@ -37,8 +38,8 @@ export const Quiz: React.FC<{question: string; choix: string[]; bonne: number; r
 	);
 };
 /** « Vrai ou faux ? » : une affirmation, deux gros boutons, le compte à rebours, puis le tampon */
-export const VraiFaux: React.FC<{affirmation: string; reponse: boolean; reflexion?: number; explication?: string; numero?: number; total?: number; palette?: string}> = ({affirmation, reponse, reflexion = 3, explication, numero, total, palette = 'nuit'}) => {
-	const t = useT(), revele = 1.4 + reflexion, apres = t >= revele;
+export const VraiFaux: React.FC<{affirmation: string; reponse: boolean; reflexion?: number; explication?: string; numero?: number; total?: number; palette?: string; compteA?: number}> = ({affirmation, reponse, reflexion = 3, explication, numero, total, palette = 'nuit', compteA = 1.4}) => {
+	const t = useT(), revele = compteA + reflexion, apres = t >= revele;
 	const ka = ressort(t, 0), kb = ressort(t, 0.8), ks = ressort(t, revele, 260, 12);
 	const bouton = (vrai: boolean) => {
 		const juste = vrai === reponse;
@@ -58,7 +59,7 @@ export const VraiFaux: React.FC<{affirmation: string; reponse: boolean; reflexio
 				</div>
 				<div style={{marginTop: 56, width: 930, display: 'flex', gap: 30}}>{bouton(true)}{bouton(false)}</div>
 				<div style={{marginTop: 56, height: 230, display: 'grid', placeItems: 'center'}}>
-					{!apres ? <CompteARebours debut={1.4} duree={reflexion} /> : explication ? <div style={{width: 920, textAlign: 'center', fontSize: 46, fontWeight: 600, lineHeight: 1.3, color: '#fff', opacity: entre(t, revele + 0.4, revele + 0.8)}}>{explication}</div> : null}
+					{!apres ? <CompteARebours debut={compteA} duree={reflexion} /> : explication ? <div style={{width: 920, textAlign: 'center', fontSize: 46, fontWeight: 600, lineHeight: 1.3, color: '#fff', opacity: entre(t, revele + 0.4, revele + 0.8)}}>{explication}</div> : null}
 				</div>
 			</AbsoluteFill>
 			{apres && (

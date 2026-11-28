@@ -245,6 +245,7 @@ function choixCategories() {
 	<p class="fil" style="margin:14px 0 0">Le ton de ta chaîne :</p>
 	<div class="cats">${TONS.map(([id, e, n, d]) => `<button class="cat ${(E.ton_chaine || '') === id ? 'on' : ''}" onclick="choisirTon('${id}')"><b>${e} ${h(n)}${(E.ton_chaine || '') === id ? ' ✓' : ''}</b><small>${h(d)}</small></button>`).join('')}</div>`;
 }
+let dernierHtml = '';
 let parJour = null, pauseFichier = 0, filtreVideos = null, planTout = false;
 window.addEventListener('focus', () => setTimeout(() => (pauseFichier = 0), 1500));
 const poster = async (url, corps) => { const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({compte: E?.compte, ...corps})}); const j = await r.json().catch(() => ({})); await charger(); return j; };
@@ -636,7 +637,13 @@ function afficher() {
 	const actif = document.activeElement; const garder = actif && (actif.tagName === 'TEXTAREA' || actif.tagName === 'INPUT') && actif.id !== 'msg' ? {id: actif.id, v: actif.value} : null;
 	const audiosEnCours = [...document.querySelectorAll('audio,video')].some((m) => !m.paused);
 	if (audiosEnCours || Date.now() - pauseFichier < 60000) return;
-	$('#contenu').innerHTML = (E.chef?.actif && E.chef.connecte === false ? `<div class="carte erreur" style="border-left-width:3px"><b>🔑 Ton compte Claude n'est pas connecté</b><p style="margin:6px 0 0">Ferme la fenêtre « Clap », puis relance <b>« Lancer Clap »</b> : il te propose de te reconnecter (une page de ton navigateur, un clic sur « Autoriser »). Tes demandes attendent, rien n'est perdu.</p></div>` : '') + (P[page] || P.accueil)();
+	const html = (E.chef?.actif && E.chef.connecte === false ? `<div class="carte erreur" style="border-left-width:3px"><b>🔑 Ton compte Claude n'est pas connecté</b><p style="margin:6px 0 0">Ferme la fenêtre « Clap », puis relance <b>« Lancer Clap »</b> : il te propose de te reconnecter (une page de ton navigateur, un clic sur « Autoriser »). Tes demandes attendent, rien n'est perdu.</p></div>` : '') + (P[page] || P.accueil)();
+	if (html !== dernierHtml) {
+		// les lecteurs vidéo et audio gardent leur position : rien ne saute quand la page se met à jour
+		const pos = {}; document.querySelectorAll('#contenu video, #contenu audio').forEach((m) => { if (m.currentTime) pos[m.getAttribute('src')] = m.currentTime; });
+		$('#contenu').innerHTML = html; dernierHtml = html;
+		document.querySelectorAll('#contenu video, #contenu audio').forEach((m) => { const t = pos[m.getAttribute('src')]; if (t) m.currentTime = t; });
+	}
 	if (garder) { const el = document.getElementById(garder.id); if (el) { el.value = garder.v; el.focus(); } }
 	dessinerQr(); rappels();
 }

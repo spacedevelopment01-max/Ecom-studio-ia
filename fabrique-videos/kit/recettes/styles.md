@@ -31,11 +31,11 @@ surtout ceux-là, en les alternant. Les formats sont des composants prêts à re
   date, un lieu, un chiffre ; `<POV texte="tu es boulanger en 1789" />` pour le style POV.
 
 ## Ce que chaque format attend (les détails sont dans `moteur/src/formats/*.tsx`)
-- **Quiz** : `<Quiz numero question choix={[…]} bonne={index} reflexion={3} explication="…" />`, puis `<FinQuiz />` (« Combien tu
-  en as eu ? Dis-le en commentaire »). La voix lit la question, se tait pendant le compte à rebours, puis donne la réponse :
-  écris le texte en conséquence et cale les plans sur `phrases.txt`.
-- **Vrai ou faux** : `<VraiFaux affirmation reponse={true|false} reflexion={3} explication="…" />`. Des affirmations qui
-  surprennent vraiment, toutes vérifiées.
+- **Quiz** : `<Quiz numero question choix={[…]} bonne={index} reflexion={3} compteA={fin de la question dans le plan} explication="…" />`,
+  puis `<FinQuiz />` (« Combien tu en as eu ? Dis-le en commentaire »). La voix lit la question, **se tait pendant le compte à
+  rebours** (un `pauses.json` de `reflexion` + 0,5 s après chaque question, voir CLAUDE.md), puis donne la réponse.
+- **Vrai ou faux** : `<VraiFaux affirmation reponse={true|false} reflexion={3} compteA={fin de l'affirmation dans le plan} explication="…" />`,
+  avec une pause dans la voix après chaque affirmation (`pauses.json`). Des affirmations qui surprennent vraiment, toutes vérifiées.
 - **SMS** : `<Conversation contact avatar="emoji" messages={[{de: 'moi'|'lui', texte, t}]} />`. Une histoire qui monte, une chute ;
   personnages **toujours inventés** (jamais une vraie personne, jamais une vraie marque qui répond). La voix peut lire les
   messages (deux voix : `dialogue.json`) ou se taire (musique seule, `"sousTitres": "aucun"`).

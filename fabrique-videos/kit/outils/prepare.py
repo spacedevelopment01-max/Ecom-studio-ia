@@ -23,6 +23,35 @@ def langue(d):
             if l: return l
     return 'fr'
 
+def pauses(d, m):
+    """pauses.json = [{"apres": "les derniers mots avant la pause", "duree": 3}] : insère un vrai silence dans voix_finale.wav
+    (le temps de répondre à un quiz, un suspense…) et décale les mots qui suivent. Les pauses se placent dans l'ordre du texte."""
+    import re, wave
+    pp = d / 'pauses.json'
+    if not pp.exists(): return
+    norm = lambda w: re.sub(r"[^\w']", '', w.lower())
+    W = [norm(x['w']) for x in m['mots']]
+    ins, depuis = [], 0
+    for p in json.loads(pp.read_text(encoding='utf-8')):
+        cible = [norm(w) for w in str(p.get('apres', '')).split() if norm(w)]
+        trouve = next((i + len(cible) - 1 for i in range(depuis, len(W) - len(cible) + 1) if cible and W[i:i + len(cible)] == cible), None)
+        if trouve is None: print(f"⚠️ Pause introuvable : « {p.get('apres')} » (vérifie les mots exacts dans minutage.json)"); continue
+        depuis = trouve + 1
+        fin = m['mots'][trouve]['e']; suite = m['mots'][trouve + 1]['s'] if trouve + 1 < len(m['mots']) else fin + 0.2
+        ins.append((round((fin + suite) / 2, 3), float(p.get('duree', 3))))
+    if not ins: return
+    f = d / 'voix_finale.wav'
+    with wave.open(str(f)) as w: prm = w.getparams(); data = w.readframes(w.getnframes())
+    taille = prm.sampwidth * prm.nchannels
+    for t, du in sorted(ins, reverse=True):
+        k = int(t * prm.framerate) * taille; data = data[:k] + b'\0' * (int(du * prm.framerate) * taille) + data[k:]
+    with wave.open(str(f), 'wb') as w: w.setparams(prm); w.writeframes(data)
+    for x in m['mots']:
+        dec = sum(du for t, du in ins if x['s'] >= t)
+        x['s'] = round(x['s'] + dec, 3); x['e'] = round(x['e'] + dec, 3)
+    m['duree'] = round(m['duree'] + sum(du for _, du in ins), 3)
+    for t, du in ins: print(f'Pause de {du:g} s ajoutée à {t:.2f} s')
+
 def main():
     d = pathlib.Path(sys.argv[1]); args = sys.argv[2:]
     K = float(args[args.index('--vitesse') + 1]) if '--vitesse' in args else 1.1
@@ -47,6 +76,7 @@ def main():
             else: M.append(B[i]); i += 1
         m['mots'] = M
     m['mots'] = [{'w': x['w'], 's': x['s'], 'e': x['e']} for x in m['mots'] if x['w'].strip('«»')]
+    pauses(d, m)
     (d / 'minutage.json').write_text(json.dumps(m, ensure_ascii=False), encoding='utf-8')
     print('Durée de la voix :', m['duree'], 's')
     lignes, l, s = [], '', None
