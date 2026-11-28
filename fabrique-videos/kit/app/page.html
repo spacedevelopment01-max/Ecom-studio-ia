@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bobine</title>
+<style>
+:root{--fond:#0b1020;--carte:#141b33;--carte2:#1a2342;--trait:#2a3562;--texte:#e8ecff;--doux:#9aa6d6;--accent:#7c8cff;--accent2:#a6b1ff;--or:#ffd23f;--vert:#5fd38d;--rouge:#ff6b6b}
+*{box-sizing:border-box}html,body{margin:0;background:radial-gradient(1200px 800px at 70% -10%,#1d2654 0%,var(--fond) 60%);color:var(--texte);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100%}
+a{color:var(--accent2)}button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+nav{border-right:1px solid var(--trait);padding:18px 12px;position:sticky;top:0;height:100vh;background:rgba(10,14,30,.6)}
+.logo{display:flex;gap:10px;align-items:center;margin:0 6px 22px}.logo b{font-size:18px}.logo small{display:block;color:var(--doux);font-size:12px}
+.logo i{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#6f7cff,#b06bff);display:grid;place-items:center;font-style:normal;font-size:18px}
+nav button{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;color:var(--doux);padding:9px 10px;border-radius:9px}
+nav button.on,nav button:hover{background:var(--carte2);color:var(--texte)}
+nav .compte{margin-top:20px;padding:10px;border:1px solid var(--trait);border-radius:10px;color:var(--doux);font-size:13px}
+main{padding:22px 28px 80px;max-width:1100px}
+.haut{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px;flex-wrap:wrap}
+.fil{color:var(--doux);font-size:13px}.pastille{background:var(--carte2);border:1px solid var(--trait);padding:6px 12px;border-radius:99px;font-size:13px}
+.pastille.travail{border-color:var(--or);color:var(--or)}
+h1{font-size:22px;margin:4px 0 6px}h2{font-size:17px;margin:0 0 10px}.sous{color:var(--doux);margin:0 0 16px}
+.etapes{display:flex;gap:0;margin:8px 0 26px;overflow-x:auto}
+.etape{flex:1;min-width:120px;text-align:center;position:relative;color:var(--doux);font-size:13px}
+.etape .rond{width:30px;height:30px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;background:var(--carte2);border:2px solid var(--trait);font-weight:700}
+.etape.faite .rond{background:var(--vert);border-color:var(--vert);color:#0b1020}.etape.active .rond{background:var(--accent);border-color:var(--accent2);color:#fff;box-shadow:0 0 0 6px rgba(124,140,255,.18)}
+.etape.active{color:var(--texte)}.etape:not(:last-child)::after{content:"";position:absolute;top:15px;left:calc(50% + 20px);right:calc(-50% + 20px);height:2px;background:var(--trait)}
+.carte{background:linear-gradient(180deg,var(--carte2),var(--carte));border:1px solid var(--trait);border-radius:16px;padding:18px;margin-bottom:16px}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.choix{background:var(--carte);border:1px solid var(--trait);border-radius:14px;padding:14px;text-align:left;color:var(--texte);transition:.15s}
+.choix:hover{border-color:var(--accent);transform:translateY(-2px)}.choix.garde{border-color:var(--or);box-shadow:0 0 0 2px rgba(255,210,63,.25)}
+.choix b{display:block;margin-bottom:4px}.choix small{color:var(--doux)}
+.badge{display:inline-block;font-size:11px;background:rgba(95,211,141,.15);color:var(--vert);border:1px solid rgba(95,211,141,.4);padding:1px 8px;border-radius:99px;margin-left:6px}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:9px 16px;font-weight:600}.btn:hover{background:#6676ff}
+.btn.second{background:var(--carte2);border:1px solid var(--trait);color:var(--texte)}.btn.petit{padding:5px 10px;font-size:13px}
+.ligne{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+input,textarea{width:100%;background:#0e1430;border:1px solid var(--trait);color:var(--texte);border-radius:10px;padding:10px;font:inherit}
+textarea{min-height:70px}
+.texte-table{width:100%;border-collapse:collapse}.texte-table td{border-top:1px solid var(--trait);padding:9px 8px;vertical-align:top}.texte-table td:first-child{width:55%}
+.texte-table td small{color:var(--doux)}
+.vide{color:var(--doux);text-align:center;padding:30px}
+.attente{display:flex;gap:10px;align-items:center;color:var(--or)}.spin{width:16px;height:16px;border:2px solid var(--or);border-top-color:transparent;border-radius:50%;animation:t 1s linear infinite}@keyframes t{to{transform:rotate(360deg)}}
+.pub{margin-bottom:12px}.pub label{display:flex;justify-content:space-between;color:var(--doux);font-size:13px;margin-bottom:4px}
+.pub div.val{background:#0e1430;border:1px solid var(--trait);border-radius:10px;padding:10px;white-space:pre-wrap}
+video{width:100%;max-width:340px;border-radius:14px;border:1px solid var(--trait);background:#000}
+.deux{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:18px}
+.vignettes{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.vignette{background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:10px;cursor:pointer}.vignette b{display:block;font-size:14px}.vignette small{color:var(--doux)}
+.reponse{background:rgba(124,140,255,.08);border-left:3px solid var(--accent);padding:8px 12px;border-radius:8px;margin:6px 0;color:var(--texte)}
+@media (max-width:760px){.app{grid-template-columns:1fr}nav{position:static;height:auto;display:flex;overflow-x:auto;gap:4px;padding:10px}nav .logo,nav .compte{display:none}nav button{white-space:nowrap;width:auto}main{padding:16px}.deux{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+	<nav>
+		<div class="logo"><i>🎞</i><div><b>Bobine</b><small>vidéos animées</small></div></div>
+		<button data-p="accueil">🏠 Accueil</button>
+		<button data-p="chaine">📺 Ma chaîne</button>
+		<button data-p="idees">💡 Idées</button>
+		<button data-p="video">🎬 Vidéo en cours</button>
+		<button data-p="videos">🗂 Mes vidéos</button>
+		<button data-p="depenses">💶 Dépenses</button>
+		<button data-p="aide">❓ Aide</button>
+		<div class="compte" id="compte"></div>
+	</nav>
+	<main>
+		<div class="haut"><div class="fil" id="fil"></div><div class="pastille" id="statut">Connexion…</div></div>
+		<div id="contenu"></div>
+		<div class="carte" style="margin-top:24px">
+			<h2>💬 Demander quelque chose à Claude</h2>
+			<textarea id="msg" placeholder="Ex. : « refais l'histoire plus drôle », « change la voix », « je veux une vidéo sur… »"></textarea>
+			<div class="ligne"><button class="btn" onclick="envoyerMessage()">Envoyer</button><span class="fil" id="dernier"></span></div>
+		</div>
+	</main>
+</div>
+<script>
+let E = null, page = localStorage.getItem('bobine_page') || 'accueil', videoCourante = localStorage.getItem('bobine_video') || null;
+const $ = (s) => document.querySelector(s);
+const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const fichier = (p) => '/fichiers/' + p;
+async function charger() {
+	try { E = await (await fetch('/api/etat')).json(); afficher(); } catch { $('#statut').textContent = 'Page déconnectée — relance le serveur'; }
+}
+async function demander(type, donnees = {}) {
+	await fetch('/api/demande', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({type, ...donnees})});
+	charger();
+}
+function envoyerMessage() { const m = $('#msg').value.trim(); if (!m) return; demander('message', {message: m, video: videoCourante}); $('#msg').value = ''; }
+function aller(p, v) { page = p; if (v) videoCourante = v; localStorage.setItem('bobine_page', p); if (videoCourante) localStorage.setItem('bobine_video', videoCourante); afficher(); scrollTo(0, 0); }
+document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => aller(b.dataset.p)));
+const enAttente = () => (E?.demandes || []).filter((d) => d.statut !== 'faite');
+function copier(btn, t) { navigator.clipboard.writeText(t); btn.textContent = '✓ Copié'; setTimeout(() => (btn.textContent = 'Copier'), 1500); }
+
+function etapes(liste, active) {
+	return '<div class="etapes">' + liste.map((n, i) => `<div class="etape ${i + 1 < active ? 'faite' : i + 1 === active ? 'active' : ''}"><div class="rond">${i + 1 < active ? '✓' : i + 1}</div>${h(n)}</div>`).join('') + '</div>';
+}
+function attente(type) {
+	const d = enAttente().find((x) => !type || x.type === type || (Array.isArray(type) && type.includes(x.type)));
+	return d ? `<div class="attente"><div class="spin"></div>Claude ${d.statut === 'en_cours' ? 'travaille' : 'a reçu ta demande'}…</div>` : '';
+}
+
+const P = {
+	accueil() {
+		const m = E.mise_en_route || {etape: 1}, c = E.chaine || {}, k = m.kit || {};
+		let s = `<h1>Bienvenue 👋</h1><p class="sous">On prépare ta chaîne en 5 étapes, puis on fabrique ta première vidéo.</p>` + etapes(['Ton kit', 'Ta chaîne', 'Nom et comptes', 'Ta voix', 'Ta première vidéo'], m.etape);
+		if (m.etape === 1) s += `<div class="carte"><h2>Ton kit</h2><p class="sous">Claude vérifie que tout est installé sur ton ordinateur.</p>
+			${['Node', 'Python', 'FFmpeg', 'Moteur vidéo', 'Transcription', 'Clé ElevenLabs'].map((n, i) => { const v = [k.node, k.python, k.ffmpeg, k.moteur, k.transcription, k.cle][i]; return `<div>${v === true ? '✅' : v === false ? '❌' : '⏳'} ${n}</div>`; }).join('')}
+			<div class="ligne"><button class="btn" onclick="demander('verifier_kit')">Vérifier mon kit</button>${attente('verifier_kit')}</div></div>`;
+		if (m.etape === 2) s += `<div class="carte"><h2>Ta chaîne</h2><p class="sous">Tu as déjà une chaîne sur YouTube, TikTok ou Instagram ?</p><div class="grille">
+			<button class="choix ${c.existe === true ? 'garde' : ''}" onclick="demander('chaine_existe',{valeur:true})"><b>Oui, j'en ai une</b><small>On la garde et on la remplit.</small></button>
+			<button class="choix ${c.existe === false ? 'garde' : ''}" onclick="demander('chaine_existe',{valeur:false})"><b>Pas encore</b><small>On la crée ensemble : nom, présentation, image.</small></button></div>${attente('chaine_existe')}</div>`;
+		if (m.etape === 3) s += `<div class="carte"><h2>Le nom de ta chaîne</h2><p class="sous">Choisis parmi mes propositions (tu pourras changer plus tard).</p><div class="grille">
+			${(c.noms || []).map((n, i) => `<button class="choix ${c.nom_choisi === i ? 'garde' : ''}" onclick="demander('garder_nom',{index:${i}})"><b>${h(n.nom)}${n.conseille ? '<span class="badge">conseillé</span>' : ''}</b><small>${h(n.raison)}</small><br><small>@${h(n.pseudo || '')}</small></button>`).join('') || '<div class="vide">Claude prépare des propositions…</div>'}
+			</div><div class="ligne"><button class="btn second" onclick="demander('autres_noms')">Aucun ne me plaît</button>${attente(['autres_noms', 'garder_nom'])}</div></div>`;
+		if (m.etape === 4) s += `<div class="carte"><h2>Ta voix</h2><p class="sous">Des voix de conteur. Écoute-les et choisis celle qui racontera tes histoires.</p>
+			${(E.voix_proposees || []).map((v) => `<div class="choix ${E.voix_choisie === v.id ? 'garde' : ''}" style="margin-bottom:10px"><b>${h(v.nom)}${v.conseille ? '<span class="badge">conseillé</span>' : ''}</b><small>${h(v.description)}</small>${v.extrait ? `<audio controls src="${fichier(v.extrait)}" style="width:100%;margin-top:8px"></audio>` : ''}<div class="ligne"><button class="btn petit" onclick="demander('garder_voix',{id:'${h(v.id)}'})">Je garde cette voix</button></div></div>`).join('') || '<div class="vide">Claude prépare des voix à écouter…</div>'}${attente('garder_voix')}</div>`;
+		if (m.etape >= 5) s += `<div class="carte"><h2>Ta première vidéo</h2><p class="sous">Choisis un sujet : une de mes idées, ou ton sujet à toi.</p>${P.choixIdees()}</div>`;
+		return s;
+	},
+	choixIdees() {
+		const I = (E.idees || []).filter((i) => !i.utilisee);
+		return `<div class="grille">${I.slice(0, 9).map((i) => `<button class="choix" onclick="demander('nouvelle_video',{idee:'${h(i.id)}'})"><b>${h(i.titre)}</b><small>${h(i.format || '')}</small><br><small>${h(i.accroche || '')}</small></button>`).join('') || '<div class="vide">Clique sur « Propose-moi des idées ».</div>'}</div>
+			<div class="ligne"><button class="btn" onclick="demander('autres_idees')">✨ Propose-moi des idées</button><input id="sujet" placeholder="Mon sujet à moi : ex. l'homme qui a vendu la tour Eiffel" style="flex:1;min-width:220px"><button class="btn second" onclick="const v=$('#sujet').value.trim();if(v)demander('nouvelle_video',{sujet:v})">C'est mon sujet</button></div>${attente(['autres_idees', 'nouvelle_video'])}`;
+	},
+	chaine() {
+		const c = E.chaine || {}, b = c.bios || {};
+		const nom = c.noms?.[c.nom_choisi]?.nom || c.nom || 'Pas encore choisi';
+		return `<h1>Ma chaîne</h1><div class="carte"><div class="ligne" style="margin:0">${c.image ? `<img src="${fichier(c.image)}" style="width:72px;height:72px;border-radius:50%">` : ''}<div><h2 style="margin:0">${h(nom)}</h2><small class="fil">${h(c.pseudo || '')}</small></div></div></div>
+			${['youtube', 'tiktok', 'instagram'].map((r) => b[r] ? `<div class="pub"><label>${r === 'youtube' ? 'YouTube' : r === 'tiktok' ? 'TikTok' : 'Instagram'}<button class="btn second petit" onclick="copier(this, ${h(JSON.stringify(b[r]))})">Copier</button></label><div class="val">${h(b[r])}</div></div>` : '').join('') || '<div class="vide">Les présentations apparaîtront ici.</div>'}`;
+	},
+	idees() { return `<h1>Idées</h1><p class="sous">Choisis un sujet et Claude démarre une nouvelle vidéo.</p><div class="carte">${P.choixIdees()}</div>`; },
+	video() {
+		const v = E.videos?.[videoCourante] || E.videos?.[E.ordre_videos?.[0]];
+		if (!v) return `<h1>Vidéo en cours</h1><div class="carte vide">Aucune vidéo en cours. Va dans « Idées » pour en commencer une.</div>`;
+		videoCourante = v.id;
+		let s = `<h1>${h(v.titre || 'Nouvelle vidéo')}</h1><p class="sous">${h(v.format || '')}</p>` + etapes(['L\'histoire', 'Le texte', 'La voix', 'La vidéo', 'La publication'], v.etape || 1);
+		const changer = (et) => `<details style="margin-top:10px"><summary class="fil" style="cursor:pointer">Demander un changement</summary><textarea id="chg${et}" placeholder="Qu'est-ce que tu veux changer ?"></textarea><div class="ligne"><button class="btn second petit" onclick="const m=$('#chg${et}').value.trim();if(m)demander('changer',{video:'${v.id}',etape:${et},message:m})">Envoyer</button></div></details>`;
+		if ((v.etape || 1) === 1) s += `<div class="carte"><h2>L'histoire et son style</h2><p class="sous">Ton histoire racontée de 3 façons. Lis-les, et garde celle qui te parle.</p><div class="grille">
+			${(v.histoires || []).map((x, i) => `<div class="choix ${v.histoire_choisie === i ? 'garde' : ''}"><b>${h(x.ton)}${x.conseille ? '<span class="badge">conseillé</span>' : ''}</b><small style="white-space:pre-wrap;display:block;max-height:240px;overflow:auto">${h(x.texte)}</small><div class="ligne"><button class="btn petit" onclick="demander('garder_histoire',{video:'${v.id}',index:${i}})">Je prends ce style</button></div></div>`).join('') || '<div class="vide">Claude écrit les trois versions…</div>'}
+			</div>${attente(['garder_histoire', 'nouvelle_video'])}${changer(1)}</div>`;
+		if (v.etape === 2) s += `<div class="carte"><h2>Le texte et ce qu'on verra</h2><table class="texte-table">${(v.texte || []).map((l) => `<tr><td>${h(l.phrase)}</td><td><small>🎨 ${h(l.image)}</small></td></tr>`).join('') || '<tr><td class="vide">Claude prépare le texte…</td></tr>'}</table>
+			${v.faits ? `<p class="fil" style="margin-top:12px">📚 ${h(v.faits)}</p>` : ''}<div class="ligne"><button class="btn" onclick="demander('garder_texte',{video:'${v.id}'})">Je garde ce texte → la voix</button>${v.prix_voix ? `<span class="fil">Prix de la voix : environ ${h(v.prix_voix)}</span>` : ''}${attente(['garder_texte', 'changer'])}</div>${changer(2)}</div>`;
+		if (v.etape === 3) s += `<div class="carte"><h2>La voix</h2>${v.voix?.fichier ? `<audio controls src="${fichier(v.voix.fichier)}" style="width:100%"></audio><p class="fil">${h(v.voix.controle || '')}</p>` : '<div class="vide">Claude enregistre la voix…</div>'}
+			<div class="ligne"><button class="btn" onclick="demander('garder_voix_video',{video:'${v.id}'})">Je garde la voix → la vidéo</button>${attente(['garder_voix_video', 'changer', 'garder_texte'])}</div>${changer(3)}</div>`;
+		if (v.etape === 4) s += `<div class="carte"><h2>La vidéo</h2>${v.video?.fichier ? `<div class="deux"><video controls src="${fichier(v.video.fichier)}"></video><div>${v.video.planche ? `<img src="${fichier(v.video.planche)}" style="width:100%;border-radius:10px">` : ''}<p class="fil">${h(v.video.note || '')}</p></div></div>` : '<div class="vide">Claude dessine et monte la vidéo… (quelques minutes)</div>'}
+			<div class="ligne"><button class="btn" onclick="demander('garder_video',{video:'${v.id}'})">Je garde la vidéo → la publication</button>${attente(['garder_video', 'changer', 'garder_voix_video'])}</div>${changer(4)}</div>`;
+		if (v.etape >= 5) { const p = v.publication || {};
+			s += `<div class="carte"><h2>La publication</h2><div class="deux">${v.video?.fichier ? `<div><video controls src="${fichier(v.video.fichier)}"></video><div class="ligne"><a class="btn second petit" download href="${fichier(v.video.fichier)}">Télécharger la vidéo</a></div></div>` : '<div></div>'}<div>
+			${[['titre', 'Titre'], ['description', 'Description'], ['tiktok', 'Texte TikTok et Instagram'], ['commentaire', 'Commentaire épinglé']].map(([k, n]) => p[k] ? `<div class="pub"><label>${n}<button class="btn second petit" onclick="copier(this, ${h(JSON.stringify(p[k]))})">Copier</button></label><div class="val">${h(p[k])}</div></div>` : '').join('') || '<div class="vide">Claude prépare les textes de publication…</div>'}
+			</div></div>${attente('garder_video')}${changer(5)}</div>`; }
+		return s;
+	},
+	videos() {
+		const L = (E.ordre_videos || []).map((i) => E.videos[i]).filter(Boolean);
+		return `<h1>Mes vidéos</h1><div class="vignettes">${L.map((v) => `<div class="vignette" onclick="aller('video','${v.id}')"><b>${h(v.titre || v.id)}</b><small>Étape ${v.etape || 1} sur 5 · ${h(v.cree || '')}</small></div>`).join('') || '<div class="vide">Aucune vidéo pour l\'instant.</div>'}</div>`;
+	},
+	depenses() {
+		const D = E.depenses || []; const tot = D.reduce((a, d) => a + (d.euros_estimes || 0), 0);
+		return `<h1>Dépenses</h1><p class="sous">Seules les voix coûtent de l'argent (ElevenLabs). Rien n'est dépensé sans ton accord.</p><div class="carte"><h2>Total estimé : ${tot.toFixed(2)} €</h2>${D.slice().reverse().map((d) => `<div>${h(d.video)} — ${h(d.quoi)} — ${h(d.caracteres)} caractères — ~${(d.euros_estimes || 0).toFixed(2)} €</div>`).join('') || '<div class="fil">Aucune dépense.</div>'}</div>`;
+	},
+	aide() {
+		return `<h1>Aide</h1><div class="carte"><h2>Comment ça marche</h2><p>Cette page est ton tableau de commande. Claude, ouvert dans ton terminal, fait le travail : chaque fois que tu cliques, il reçoit ta demande, la traite, et le résultat apparaît ici tout seul.</p>
+			<p>Si rien ne bouge, retourne dans le terminal et écris simplement <b>« suite »</b> à Claude.</p><p>Seules les voix sont payantes : Claude t'annonce le prix et attend ton accord avant chacune.</p></div>`;
+	},
+};
+function afficher() {
+	if (!E) return;
+	document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.p === page));
+	const att = enAttente();
+	$('#statut').className = 'pastille' + (att.length ? ' travail' : '');
+	$('#statut').textContent = att.length ? `⏳ Claude a ${att.length} demande${att.length > 1 ? 's' : ''} en cours` : '● Prêt';
+	$('#fil').textContent = 'Bobine · ' + ({accueil: 'Accueil', chaine: 'Ma chaîne', idees: 'Idées', video: 'Vidéo en cours', videos: 'Mes vidéos', depenses: 'Dépenses', aide: 'Aide'}[page] || '');
+	const c = E.chaine || {}; $('#compte').innerHTML = `<b>${h(c.noms?.[c.nom_choisi]?.nom || c.nom || 'Ta chaîne')}</b><br>${(E.ordre_videos || []).length} vidéo(s)`;
+	const dern = (E.demandes || []).filter((d) => d.reponse).slice(-1)[0];
+	$('#dernier').innerHTML = dern ? `<span class="reponse">Claude : ${h(dern.reponse)}</span>` : '';
+	const actif = document.activeElement; const garder = actif && (actif.tagName === 'TEXTAREA' || actif.tagName === 'INPUT') && actif.id !== 'msg' ? {id: actif.id, v: actif.value} : null;
+	const audiosEnCours = [...document.querySelectorAll('audio,video')].some((m) => !m.paused);
+	if (audiosEnCours) return;
+	$('#contenu').innerHTML = (P[page] || P.accueil)();
+	if (garder) { const el = document.getElementById(garder.id); if (el) { el.value = garder.v; el.focus(); } }
+}
+charger(); setInterval(() => { const a = document.activeElement; if (!(a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT'))) charger(); }, 2500);
+</script>
+</body>
+</html>

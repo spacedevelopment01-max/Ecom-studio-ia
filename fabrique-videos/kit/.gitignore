@@ -1,0 +1,9 @@
+moteur/node_modules
+donnees/etat.json
+donnees/depenses.json
+donnees/videos/*/brouillon.mp4
+donnees/videos/*/brut.mp4
+donnees/videos/*/*.wav
+donnees/videos/*/images/
+moteur/public/courante/
+moteur/public/sons/*.wav

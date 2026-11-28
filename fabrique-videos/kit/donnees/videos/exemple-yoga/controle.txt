@@ -1,0 +1,3 @@
+attendu 144 entendu 156 ressemblance 0.83
+  replace | pet cest | paix c est
+  replace | larbitre cest | l arbitre c est
