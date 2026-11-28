@@ -94,12 +94,15 @@ prête ou publiée**. Tu n'as rien à lancer : le chef d'orchestre s'en charge d
 - Une vidéo non contrôlée, ou modifiée depuis son contrôle, **ne part jamais** sur les réseaux.
 - Ne touche jamais au champ `controle` d'une vidéo : il appartient au contrôleur.
 
-## La publication automatique (Upload-Post)
+## La publication automatique (Zernio)
 
-Si l'utilisateur l'a activée (page « Publication auto » : sa clé Upload-Post, son profil, ses réseaux, son accord écrit), c'est
-**Clap lui-même** (le serveur) qui envoie chaque vidéo finie **et validée par le contrôleur** à l'heure prévue, avec `publication` (titre, description, texte
-TikTok et Instagram, commentaire épinglé) : toi, tu n'envoies rien. Soigne donc les textes de `publication` dès `garder_video`
-(le titre YouTube fait 100 caractères au plus, le texte TikTok porte les hashtags) et donne une heure (`publier`) à chaque vidéo.
+Si l'utilisateur l'a activée (page « Publication auto » : sa clé Zernio, les comptes cochés, son accord écrit), c'est
+**Clap lui-même** (le serveur) qui envoie chaque vidéo finie **et validée par le contrôleur** à l'heure prévue, par Zernio
+(un service qui ne fait que publier), avec `publication` : le `titre` devient le titre YouTube, la `description` le texte
+YouTube et LinkedIn, le texte `tiktok` celui de TikTok, Instagram, Facebook, X, Threads et Bluesky, le `commentaire` le
+premier commentaire (YouTube, Instagram, Facebook). Toi, tu n'envoies rien. Soigne donc ces textes dès `garder_video` (titre
+de 100 caractères au plus, texte TikTok de 2 200 au plus avec ses hashtags, 270 utiles pour X) et donne une heure (`publier`)
+à chaque vidéo.
 
 ## La mémoire des goûts
 

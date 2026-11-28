@@ -19,6 +19,8 @@ Sois au clair avant de te lancer : Clap ne contient pas ces abonnements.
   tu fabriques beaucoup de vidéos par jour, Claude peut devoir attendre que ta limite se recharge.
 - **Ton abonnement ElevenLabs** (les voix). Prix sur https://elevenlabs.io/pricing. Clap compte environ 0,30 € pour
   1000 caractères, soit environ 0,40 € pour une vidéo de 45 secondes : c'est une estimation, ton forfait réel décide.
+- **Si tu veux la publication automatique : Zernio**, gratuit pour 2 comptes de réseaux, puis environ 6 $ par compte
+  et par mois (prix sur https://zernio.com/pricing).
 - Tout le reste (dessins, musiques, montage, sous-titres) est gratuit et tourne sur ton ordinateur.
 
 ## Installer (une seule fois)
@@ -67,9 +69,10 @@ Et aussi :
 - **Le contrôleur** : avant qu'une vidéo soit montrée comme prête ou publiée, Clap la fait vérifier par un second Claude qui
   ne l'a pas fabriquée (faits revérifiés, chaque seconde de l'image, voix complète, silences des quiz, fautes). S'il trouve une
   erreur, Claude la corrige tout seul, puis la vidéo est recontrôlée. Une vidéo non validée ne part jamais sur tes réseaux.
-- **Publication automatique** : relie Clap à Upload-Post (un service qui a déjà l'accord des réseaux) et tes vidéos finies
-  partent toutes seules sur TikTok, YouTube Shorts, Instagram, Facebook, X, Threads, LinkedIn, Pinterest, Bluesky… à l'heure
-  prévue. Gratuit jusqu'à 10 vidéos par mois sans TikTok ; environ 24 $ par mois avec TikTok (prix d'Upload-Post).
+- **Publication automatique** : relie Clap à Zernio (un service qui ne fait que publier et qui a déjà l'accord des
+  réseaux) et tes vidéos validées partent toutes seules sur TikTok, YouTube Shorts, Instagram Reels, Facebook, X, Threads,
+  LinkedIn et Bluesky, à l'heure prévue. Gratuit pour 2 comptes, puis environ 6 $ par compte et par mois (prix de Zernio en
+  novembre 2026).
 - **Sur mon téléphone** : tu scannes un code, et ton téléphone affiche tes vidéos prêtes, à enregistrer, avec les textes
   à copier, un bouton « Je l'ai publiée » et l'envoi de tes statistiques. Plus des rappels dans ton agenda à l'heure de
   chaque publication.

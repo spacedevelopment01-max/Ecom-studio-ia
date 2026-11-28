@@ -291,11 +291,29 @@ async function boucleChef() {
 	}
 }
 
-// ——— la publication automatique, par Upload-Post (le service a déjà l'accord des réseaux) ———
-const UP = process.env.UPLOADPOST_API || 'https://api.upload-post.com';
-const RESEAUX_VIDEO = new Set(['tiktok', 'instagram', 'youtube', 'facebook', 'x', 'threads', 'linkedin', 'pinterest', 'bluesky', 'telegram', 'discord', 'google_business', 'mastodon']);
-const RESEAUX_TEXTE = new Set(['slack', 'nostr', 'lemmy', 'devto', 'hashnode', 'whop', 'listmonk', 'wordpress', 'reddit']);
-const cleUP = () => process.env.UPLOADPOST_API_KEY || (fs.existsSync(path.join(D, 'cle-uploadpost.txt')) ? fs.readFileSync(path.join(D, 'cle-uploadpost.txt'), 'utf8').trim() : '');
+// ——— la publication automatique, par Zernio (un service qui ne fait que publier, et qui a déjà l'accord des réseaux) ———
+const ZE = (process.env.ZERNIO_API || 'https://zernio.com/api').replace(/\/$/, '');
+const RESEAUX_OK = new Set(['tiktok', 'youtube', 'instagram', 'facebook', 'threads', 'linkedin', 'bluesky', 'twitter']);
+const NOM_RESEAU = {tiktok: 'TikTok', youtube: 'YouTube', instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads', linkedin: 'LinkedIn', bluesky: 'Bluesky', twitter: 'X'};
+const FICHIER_CLE_ZE = path.join(D, 'cle-zernio.txt');
+const cleZE = () => process.env.ZERNIO_API_KEY || (fs.existsSync(FICHIER_CLE_ZE) ? fs.readFileSync(FICHIER_CLE_ZE, 'utf8').trim() : '');
+async function ze(chemin, {method = 'GET', corps, cle = cleZE(), entetes = {}, delai = 30000} = {}) {
+	const r = await fetch(ZE + chemin, {method, headers: {Authorization: 'Bearer ' + cle, ...(corps ? {'Content-Type': 'application/json'} : {}), ...entetes}, body: corps ? JSON.stringify(corps) : undefined, signal: AbortSignal.timeout(delai)});
+	return {r, j: await r.json().catch(() => ({}))};
+}
+/** les réponses de Zernio, dites simplement (ses propres messages sont en anglais) */
+function messageZernio(r, j) {
+	const t = JSON.stringify(j || {});
+	if (r.status === 401) return 'Zernio refuse ta clé : colle-la de nouveau (page « Publication auto »).';
+	if (/ACCOUNT_DISCONNECTED/.test(t)) return 'Un de tes réseaux s’est déconnecté chez Zernio : reconnecte-le sur zernio.com, puis réessaie.';
+	if (/ACCOUNT_NOT_ENABLED_FOR_POSTING/.test(t)) return 'Un de tes comptes n’est pas autorisé à publier chez Zernio : regarde sur zernio.com.';
+	if (r.status === 402 || /PROFILE_OVER_LIMIT|free_tier/.test(t)) return 'Zernio : tu dépasses les 2 comptes gratuits. Passe à leur formule payante, ou décoche des réseaux.';
+	if (r.status === 404) return 'Zernio ne trouve plus un de tes comptes : ouvre la page « Publication auto » et coche de nouveau tes réseaux.';
+	if (r.status === 422) return 'Un réseau limite ce compte en ce moment : regarde sur zernio.com.';
+	if (r.status === 429) return 'Un réseau a atteint sa limite de publications pour aujourd’hui : réessaie demain.';
+	const m = j?.message || j?.error?.message || (typeof j?.error === 'string' ? j.error : '');
+	return m ? `Zernio a refusé (son message, en anglais : « ${String(m).slice(0, 200)} »).` : `Zernio a répondu ${r.status} : réessaie dans un moment.`;
+}
 const FUSEAU = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris'; } catch { return 'Europe/Paris'; } })();
 /** l'heure prévue de la vidéo, en date locale « AAAA-MM-JJTHH:MM:00 », ou null */
 function heurePrevue(e, v) {
@@ -305,42 +323,70 @@ function heurePrevue(e, v) {
 	const j = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 	return `${j}T${m[1].padStart(2, '0')}:${(m[2] || '00').padStart(2, '0')}:00`;
 }
+const resultatsZE = (L) => (L || []).map((x) => ({reseau: x.platform, ok: x.status === 'published', statut: x.status, message: x.errorMessage || x.error || '', lien: x.platformPostUrl || null}));
 async function publierVideo(c, id, {maintenant = false, manuel = false} = {}) {
-	const cle = cleUP(); if (!cle) throw new Error('Colle d’abord ta clé Upload-Post (page « Publication auto »).');
+	const cle = cleZE(); if (!cle) throw new Error('Colle d’abord ta clé Zernio (page « Publication auto »).');
 	const e = lire(c), v = e.videos?.[id], pa = e.publication_auto || {};
 	if (!v) throw new Error('Vidéo introuvable.');
-	if (!pa.profil || !(pa.reseaux || []).length) throw new Error('Choisis d’abord ton profil Upload-Post et tes réseaux (page « Publication auto »).');
+	const comptesZ = (pa.comptes || []).filter((a) => RESEAUX_OK.has(a.platform));
+	if (!comptesZ.length) throw new Error('Choisis d’abord tes réseaux (page « Publication auto »).');
 	if (!v.video?.fichier || /brouillon/.test(v.video.fichier)) throw new Error('La vidéo n’est pas encore finie.');
 	if (!v.publication) throw new Error('Les textes de publication ne sont pas encore prêts.');
 	if (!controleOk(c, v)) throw new Error('Cette vidéo n’est pas encore passée par le contrôleur (ou elle a changé depuis). Clap la publiera dès qu’elle sera validée.');
 	const f = path.join(dossier(c), v.video.fichier); if (!fs.existsSync(f)) throw new Error('Le fichier de la vidéo est introuvable.');
 	const P = v.publication, prevue = maintenant ? null : heurePrevue(e, v);
-	const futur = prevue && new Date(prevue).getTime() > Date.now() + 2 * 60000;
-	const fd = new FormData();
-	fd.append('user', pa.profil);
-	for (const r of pa.reseaux) fd.append('platform[]', r);
-	fd.append('video', new Blob([fs.readFileSync(f)], {type: 'video/mp4'}), path.basename(f));
-	fd.append('title', String(P.titre || v.titre || '').slice(0, 100));
-	if (P.tiktok) { fd.append('tiktok_title', P.tiktok); fd.append('instagram_title', P.tiktok); fd.append('threads_title', P.tiktok); fd.append('x_title', String(P.tiktok).slice(0, 270)); }
-	if (P.titre) fd.append('youtube_title', String(P.titre).slice(0, 100));
-	if (P.description) { fd.append('description', P.description); fd.append('youtube_description', P.description); fd.append('facebook_description', P.description); fd.append('linkedin_description', P.description); }
-	if (P.commentaire) fd.append('first_comment', P.commentaire);
-	fd.append('privacyStatus', 'public'); fd.append('privacy_level', 'PUBLIC_TO_EVERYONE');
-	fd.append('external_id', `${c}/${id}`);
-	if (futur) { fd.append('scheduled_date', prevue); fd.append('timezone', FUSEAU); } else fd.append('async_upload', 'true');
-	const essai = (v.publication_auto?.essais || 0) + 1;
-	const r = await fetch(UP + '/api/upload', {method: 'POST', headers: {Authorization: 'Apikey ' + cle, 'Idempotency-Key': `clap-${c}-${id}-${essai}`}, body: fd, signal: AbortSignal.timeout(10 * 60000)});
-	const j = await r.json().catch(() => ({}));
-	const etat = r.ok ? {statut: futur ? 'programmee' : 'envoyee', job_id: j.job_id || null, request_id: j.request_id || null, prevue: futur ? prevue : null, reseaux: pa.reseaux, quand: new Date().toISOString(), essais: essai, manuel}
-		: {statut: 'erreur', message: r.status === 429 ? 'Ton forfait Upload-Post a atteint sa limite de vidéos du mois.' : r.status === 403 ? (j.message || 'Upload-Post refuse : ce réseau n’est peut-être pas compris dans ton forfait (TikTok n’est pas dans la formule gratuite).') : (j.message || j.error || `Upload-Post a répondu ${r.status}.`), quand: new Date().toISOString(), essais: essai, manuel};
-	modifier(c, (x) => { if (x.videos?.[id]) x.videos[id].publication_auto = etat; });
-	journal('publication', c, id, etat.statut, etat.message || etat.job_id || etat.request_id || '');
-	if (!r.ok) throw new Error(etat.message);
+	const futur = !!(prevue && new Date(prevue).getTime() > Date.now() + 2 * 60000);
+	const essai = (v.publication_auto?.essais || 0) + 1, quand = new Date().toISOString();
+	let etat;
+	try {
+		// 1. le fichier part chez Zernio
+		let {r, j} = await ze('/v1/media/presign', {method: 'POST', corps: {filename: `${id}.mp4`, contentType: 'video/mp4', size: fs.statSync(f).size}});
+		if (!r.ok || !j.uploadUrl || !j.publicUrl) throw new Error(messageZernio(r, j));
+		const put = await fetch(j.uploadUrl, {method: 'PUT', headers: {'Content-Type': 'video/mp4'}, body: fs.readFileSync(f), signal: AbortSignal.timeout(20 * 60000)});
+		if (!put.ok) throw new Error('L’envoi de la vidéo vers Zernio a échoué : vérifie ta connexion à Internet, puis réessaie.');
+		// 2. un texte et des réglages par réseau
+		const legende = String(P.tiktok || P.description || P.titre || v.titre || '');
+		const duree = Number(json(path.join(dossier(c), 'videos', id, 'verification.json'), {}).duree) || 0;
+		const com = P.commentaire ? {firstComment: String(P.commentaire)} : {};
+		const platforms = [];
+		for (const a of comptesZ) {
+			const x = {platform: a.platform, accountId: a.id};
+			if (a.platform === 'youtube') { x.customContent = String(P.description || legende).slice(0, 5000); x.platformSpecificData = {title: String(P.titre || v.titre || '').slice(0, 100), visibility: 'public', madeForKids: false, ...com}; }
+			else if (a.platform === 'tiktok') {
+				// TikTok exige le niveau de confidentialité proposé à ce créateur : on le lui demande avant.
+				const ci = await ze(`/v1/accounts/${encodeURIComponent(a.id)}/tiktok/creator-info`).catch(() => ({r: {ok: false}, j: {}}));
+				const niveaux = (ci.j.privacyLevels || []).map((n) => n?.value || n);
+				x.customContent = legende.slice(0, 2200);
+				x.platformSpecificData = {privacyLevel: niveaux.includes('PUBLIC_TO_EVERYONE') || !niveaux.length ? 'PUBLIC_TO_EVERYONE' : niveaux[0], allowComment: true, allowDuet: true, allowStitch: true, contentPreviewConfirmed: true, expressConsentGiven: true};
+			}
+			else if (a.platform === 'instagram') { x.customContent = legende.slice(0, 2200); x.platformSpecificData = {shareToFeed: true, ...com}; }
+			else if (a.platform === 'facebook') { x.customContent = legende; x.platformSpecificData = {...(duree >= 3 && duree <= 60 ? {contentType: 'reel', title: String(P.titre || v.titre || '').slice(0, 100)} : {}), ...com}; }
+			else if (a.platform === 'twitter') x.customContent = legende.slice(0, 270);
+			else if (a.platform === 'threads') x.customContent = legende.slice(0, 500);
+			else if (a.platform === 'bluesky') x.customContent = legende.slice(0, 300);
+			else if (a.platform === 'linkedin') x.customContent = String(P.description || legende).slice(0, 3000);
+			platforms.push(x);
+		}
+		const corps = {content: legende, mediaItems: [{url: j.publicUrl, type: 'video'}], platforms, externalId: `${c}/${id}`, ...(futur ? {scheduledFor: prevue, timezone: FUSEAU} : {publishNow: true})};
+		({r, j} = await ze('/v1/posts', {method: 'POST', corps, entetes: {'Idempotency-Key': `clap-${c}-${id}-${essai}`}, delai: 15 * 60000}));
+		let post = j.post || {};
+		if (r.status === 409 && j.details?.existingPostId) post = {_id: j.details.existingPostId, status: 'scheduled'};   // déjà envoyée
+		else if (!(r.ok || r.status === 207)) throw new Error(messageZernio(r, j));
+		const res = resultatsZE(j.platformResults || post.platforms);
+		const st = post.status;
+		etat = {statut: st === 'published' || st === 'partial' ? 'publiee' : st === 'failed' ? 'erreur' : futur ? 'programmee' : 'envoyee', post_id: post._id || null, prevue: futur ? prevue : null,
+			reseaux: comptesZ.map((a) => a.platform), resultats: res, quand, essais: essai, manuel, message: st === 'failed' ? (res.find((x) => !x.ok)?.message || 'La publication a échoué.') : ''};
+	} catch (err) {
+		etat = {statut: 'erreur', message: String(err.name === 'TimeoutError' ? 'Zernio met trop longtemps à répondre : réessaie dans un moment.' : err.message || err), quand, essais: essai, manuel};
+	}
+	modifier(c, (x) => { const vv = x.videos?.[id]; if (!vv) return; vv.publication_auto = etat; if (etat.statut === 'publiee') vv.publiee = vv.publiee || new Date().toISOString(); });
+	journal('publication', c, id, etat.statut, etat.message || etat.post_id || '');
+	if (etat.statut === 'erreur') throw new Error(etat.message);
 	return etat;
 }
-/** toutes les 30 s : les vidéos finies à programmer, et l'état des envois en cours */
+/** toutes les 30 s : les vidéos validées à envoyer, et l'état de celles déjà confiées à Zernio */
 async function suivrePublications() {
-	const cle = cleUP(); if (!cle) return;
+	if (!cleZE()) return;
 	for (const cpt of liste().comptes) {
 		const e = lire(cpt.id), pa = e.publication_auto || {};
 		for (const v of Object.values(e.videos || {})) {
@@ -349,20 +395,19 @@ async function suivrePublications() {
 				try { await publierVideo(cpt.id, v.id); } catch {}
 				continue;
 			}
-			if (p && (p.statut === 'envoyee' || p.statut === 'programmee') && (p.request_id || p.job_id)) {
-				if (p.statut === 'programmee' && p.prevue && new Date(p.prevue).getTime() > Date.now()) continue;
-				try {
-					const q = p.request_id ? 'request_id=' + encodeURIComponent(p.request_id) : 'job_id=' + encodeURIComponent(p.job_id);
-					const r = await fetch(UP + '/api/uploadposts/status?' + q, {headers: {Authorization: 'Apikey ' + cle}, signal: AbortSignal.timeout(15000)}); const j = await r.json().catch(() => ({}));
-					if (!r.ok && r.status !== 404) continue;
-					const fini = j.status === 'completed' || j.status === 'failed';
-					if (!fini) continue;
-					const res = (j.results || []).map((x) => ({reseau: x.platform, ok: !!x.success, message: x.message || '', lien: x.post_url || null}));
-					modifier(cpt.id, (x) => { const vv = x.videos?.[v.id]; if (!vv) return;
-						vv.publication_auto = {...vv.publication_auto, statut: res.some((y) => y.ok) ? 'publiee' : 'erreur', resultats: res, message: res.some((y) => y.ok) ? '' : (res[0]?.message || 'La publication a échoué.')};
-						if (res.some((y) => y.ok)) vv.publiee = vv.publiee || new Date().toISOString(); });
-				} catch {}
-			}
+			if (!p || !p.post_id || !(p.statut === 'envoyee' || p.statut === 'programmee')) continue;
+			if (p.statut === 'programmee' && p.prevue && new Date(p.prevue).getTime() > Date.now()) continue;
+			try {
+				const {r, j} = await ze('/v1/posts/' + encodeURIComponent(p.post_id), {delai: 15000});
+				if (!r.ok) continue;
+				const post = j.post || j, st = post.status;
+				if (!['published', 'partial', 'failed', 'cancelled'].includes(st)) continue;
+				const res = resultatsZE(post.platforms);
+				modifier(cpt.id, (x) => { const vv = x.videos?.[v.id]; if (!vv) return;
+					const ok = st === 'published' || st === 'partial';
+					vv.publication_auto = {...vv.publication_auto, statut: ok ? 'publiee' : 'erreur', resultats: res, message: ok ? '' : st === 'cancelled' ? 'La publication a été annulée sur Zernio.' : (res.find((y) => !y.ok)?.message || 'La publication a échoué.')};
+					if (ok) vv.publiee = vv.publiee || new Date().toISOString(); });
+			} catch {}
 		}
 	}
 }
@@ -389,7 +434,7 @@ const routes = {
 		e.chef = {actif: chef.actif, connecte: chef.connecte, travail: chef.travail, derniere: chef.derniere, depuis: chef.depuis};
 		// une vidéo validée puis modifiée doit être recontrôlée : la page l'affiche « en attente du contrôle »
 		for (const v of Object.values(e.videos || {})) if (v.controle) v.controle.valide = controleOk(c, v);
-		e.cle_uploadpost = {enregistree: !!cleUP()};
+		e.cle_zernio = {enregistree: !!cleZE()};
 		e.cle_pixabay = {enregistree: !!process.env.PIXABAY_API_KEY || fs.existsSync(path.join(D, 'cle-pixabay.txt'))};
 		e.telephone = etatTel();
 		try { e.version = fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch {}
@@ -437,11 +482,11 @@ const routes = {
 	// jamais renvoyée à la page.
 	async 'POST /api/cle'(req, res) {
 		const {cle, service} = await corpsJson(req); const c = String(cle || '').trim();
-		if (service === 'uploadpost') {
-			if (!/^[A-Za-z0-9._-]{16,400}$/.test(c)) return envoyer(res, 400, JSON.stringify({erreur: 'Ça ne ressemble pas à une clé Upload-Post : copie-la en entier.'}));
-			let ok = null; try { const r = await fetch(UP + '/api/uploadposts/me', {headers: {Authorization: 'Apikey ' + c}, signal: AbortSignal.timeout(10000)}); ok = r.ok; if (r.status === 401) ok = false; } catch {}
-			if (ok === false) return envoyer(res, 400, JSON.stringify({erreur: 'Upload-Post refuse cette clé : vérifie que tu l’as copiée en entier.'}));
-			fs.writeFileSync(path.join(D, 'cle-uploadpost.txt'), c, {mode: 0o600}); return envoyer(res, 200, JSON.stringify({ok: true, verifiee: ok}));
+		if (service === 'zernio') {
+			if (!/^[A-Za-z0-9._-]{16,400}$/.test(c)) return envoyer(res, 400, JSON.stringify({erreur: 'Ça ne ressemble pas à une clé Zernio : copie-la en entier.'}));
+			let ok = null; try { const {r} = await ze('/v1/accounts', {cle: c, delai: 10000}); ok = r.ok; if (r.status === 401 || r.status === 403) ok = false; } catch {}
+			if (ok === false) return envoyer(res, 400, JSON.stringify({erreur: 'Zernio refuse cette clé : vérifie que tu l’as copiée en entier.'}));
+			fs.writeFileSync(FICHIER_CLE_ZE, c, {mode: 0o600}); return envoyer(res, 200, JSON.stringify({ok: true, verifiee: ok}));
 		}
 		if (service === 'pixabay') {
 			if (!/^[A-Za-z0-9-]{20,80}$/.test(c)) return envoyer(res, 400, JSON.stringify({erreur: 'Ça ne ressemble pas à une clé Pixabay : copie-la en entier.'}));
@@ -468,20 +513,23 @@ const routes = {
 			if (Array.isArray(styles)) e.styles = styles.filter((c) => okS.includes(c)).slice(0, 12);
 		}); envoyer(res, 200, '{}');
 	},
-	async 'GET /api/upload-post/profils'(req, res) {
-		const c = cleUP(); if (!c) return envoyer(res, 400, JSON.stringify({erreur: 'Pas de clé Upload-Post.'}));
-		try { const r = await fetch(UP + '/api/uploadposts/users', {headers: {Authorization: 'Apikey ' + c}, signal: AbortSignal.timeout(15000)}); const j = await r.json();
-			envoyer(res, r.ok ? 200 : 400, JSON.stringify(r.ok ? {profils: (j.profiles || []).map((p) => ({nom: p.username, affiche: p.display_name || p.username, reseaux: Object.keys(p.social_accounts || {}).filter((k) => p.social_accounts[k] && !RESEAUX_TEXTE.has(k)), aReconnecter: Object.keys(p.social_accounts || {}).filter((k) => p.social_accounts[k]?.reauth_required)})), plan: j.plan} : {erreur: j.message || 'Upload-Post ne répond pas.'}));
-		} catch (e) { envoyer(res, 400, JSON.stringify({erreur: 'Upload-Post ne répond pas : vérifie ta connexion à Internet.'})); }
+	// Les comptes de réseaux que l'utilisateur a reliés chez Zernio.
+	async 'GET /api/zernio/comptes'(req, res) {
+		if (!cleZE()) return envoyer(res, 400, JSON.stringify({erreur: 'Pas de clé Zernio.'}));
+		try { const {r, j} = await ze('/v1/accounts', {delai: 15000});
+			if (!r.ok) return envoyer(res, 400, JSON.stringify({erreur: messageZernio(r, j)}));
+			const comptes = (j.accounts || []).map((a) => ({id: String(a._id || a.id || ''), platform: String(a.platform || ''), nom: String(a.displayName || a.username || a.name || a.platform || ''), utilisateur: String(a.username || ''), actif: a.isActive !== false, pris: RESEAUX_OK.has(a.platform)})).filter((a) => a.id);
+			envoyer(res, 200, JSON.stringify({comptes}));
+		} catch { envoyer(res, 400, JSON.stringify({erreur: 'Zernio ne répond pas : vérifie ta connexion à Internet.'})); }
 	},
 	// Ce clic est l'accord écrit de l'utilisateur pour que Clap publie seul ses vidéos finies, à l'heure prévue.
 	async 'POST /api/publication-auto'(req, res) {
-		const {compte, actif, profil, reseaux} = await corpsJson(req); const c = compteDe(compte);
+		const {compte, actif, comptes} = await corpsJson(req); const c = compteDe(compte);
 		const r = modifier(c, (e) => {
-			const L = (Array.isArray(reseaux) ? reseaux : []).filter((x) => RESEAUX_VIDEO.has(x));
-			e.publication_auto = {...(e.publication_auto || {}), actif: !!actif && !!profil && L.length > 0, profil: String(profil || ''), reseaux: L};
-			if (e.publication_auto.actif) e.publication_auto.accord = {date: new Date().toISOString(), texte: `J'autorise Clap à publier seul mes vidéos finies sur ${L.join(', ')}, à l'heure prévue, avec leurs textes.`};
-			return e.publication_auto; });
+			const L = (Array.isArray(comptes) ? comptes : []).filter((a) => a && RESEAUX_OK.has(a.platform) && /^[A-Za-z0-9_-]{4,64}$/.test(String(a.id))).map((a) => ({id: String(a.id), platform: a.platform, nom: String(a.nom || '').slice(0, 80)})).slice(0, 20);
+			const pa = {...(e.publication_auto || {}), actif: !!actif && L.length > 0, comptes: L}; delete pa.profil; delete pa.reseaux;
+			if (pa.actif) pa.accord = {date: new Date().toISOString(), texte: `J'autorise Clap à publier seul, en mon nom, mes vidéos validées par le contrôleur sur ${L.map((a) => (NOM_RESEAU[a.platform] || a.platform) + ' (' + a.nom + ')').join(', ')}, à l'heure prévue, avec leurs textes, sans les revoir une par une.`};
+			e.publication_auto = pa; return pa; });
 		envoyer(res, 200, JSON.stringify(r));
 	},
 	// « Publier maintenant » ou « à l'heure prévue », vidéo par vidéo (accord donné par ce clic).
