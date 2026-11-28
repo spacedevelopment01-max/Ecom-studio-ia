@@ -11,15 +11,17 @@ partout), credits.json (crédits ElevenLabs), reglages.json (réglages de dépar
   python3 outils/comptes.py dossier [<id>]    -> chemin du dossier du compte (par défaut le compte ouvert)
 """
 import json, os, re, shutil, sys, time, unicodedata, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from systeme import lire_texte
 D = pathlib.Path(__file__).resolve().parent.parent / 'donnees'
 LISTE = D / 'comptes.json'
 SOUS = ('videos', 'statistiques', 'voix')
 
 def lire_liste():
-    try: return json.loads(LISTE.read_text())
+    try: return json.loads(lire_texte(LISTE))
     except Exception: return {'actif': None, 'comptes': []}
 def ecrire_json(p, o):
-    p = pathlib.Path(p); tmp = p.with_suffix('.tmp'); tmp.write_text(json.dumps(o, ensure_ascii=False, indent=1)); os.replace(tmp, p)
+    p = pathlib.Path(p); tmp = p.with_suffix('.tmp'); tmp.write_text(json.dumps(o, ensure_ascii=False, indent=1), encoding='utf-8'); os.replace(tmp, p)
 def ecrire_liste(l): ecrire_json(LISTE, l)
 def slug(nom):
     s = unicodedata.normalize('NFKD', nom).encode('ascii', 'ignore').decode().lower()
@@ -40,18 +42,29 @@ def _nouveau_dossier(nom, l):
 
 def creer(nom):
     l = lire_liste(); id, d = _nouveau_dossier(nom, l)
-    e = json.loads((D / 'etat-depart.json').read_text())
+    e = json.loads((D / 'etat-depart.json').read_text(encoding='utf-8'))
     # Le kit est déjà vérifié sur cet ordinateur : le nouveau compte commence directement à « Ta chaîne ».
     for c in l['comptes']:
         try:
-            k = json.loads((D / 'comptes' / c['id'] / 'etat.json').read_text()).get('mise_en_route', {}).get('kit')
+            k = json.loads(lire_texte(D / 'comptes' / c['id'] / 'etat.json')).get('mise_en_route', {}).get('kit')
             if k and all(k.values()): e['mise_en_route'] = {'etape': 2, 'kit': k}; break
         except Exception: pass
     ecrire_json(d / 'etat.json', e)
     l['comptes'].append({'id': id, 'nom': nom.strip() or 'Ma chaîne', 'cree': time.strftime('%Y-%m-%d')}); l['actif'] = id
     ecrire_liste(l); return id
 
+def reparer_encodage():
+    # Les versions 2.2 et avant, sous Windows, écrivaient certains fichiers dans l'ancien format de Windows (les accents
+    # devenaient des « ? » sur la page). On les remet en UTF-8, sans rien perdre.
+    if not D.exists(): return
+    for f in D.rglob('*'):
+        if not f.is_file() or f.suffix.lower() not in ('.json', '.md', '.txt') or f.name == 'cle-elevenlabs.txt': continue
+        b = f.read_bytes()
+        try: b.decode('utf-8')
+        except UnicodeDecodeError: f.write_text(b.decode('cp1252', errors='replace'), encoding='utf-8')
+
 def preparer():
+    reparer_encodage()
     l = lire_liste()
     if l['comptes']:
         for c in l['comptes']:
@@ -61,7 +74,7 @@ def preparer():
     ancien = D / 'etat.json'
     if not ancien.exists(): return creer('Ma chaîne')
     # Ancienne installation (un seul compte) : tout est rangé dans le premier compte, rien n'est perdu.
-    e = json.loads(ancien.read_text()); ch = e.get('chaine', {})
+    e = json.loads(lire_texte(ancien)); ch = e.get('chaine', {})
     try: nom = ch['noms'][ch['nom_choisi']]['nom']
     except Exception: nom = ch.get('nom') or 'Ma chaîne'
     id, d = _nouveau_dossier(nom, l)

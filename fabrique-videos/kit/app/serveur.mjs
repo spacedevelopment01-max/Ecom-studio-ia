@@ -18,7 +18,9 @@ const PY = process.platform === 'win32' ? 'python' : 'python3';
 const comptesPy = (...a) => execFileSync(PY, [path.join(RACINE, 'outils', 'comptes.py'), ...a], {encoding: 'utf8'}).trim().split('\n').pop();
 try { comptesPy('preparer'); } catch (e) { console.error('Rangement des comptes impossible :', String(e)); }
 
-const json = (p, defaut) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return defaut; } };
+// Lit un fichier texte en UTF-8 ; s'il vient d'une ancienne version sous Windows (autre format), le lit quand même.
+const lireTexte = (p) => { const b = fs.readFileSync(p); try { return new TextDecoder('utf-8', {fatal: true}).decode(b); } catch { return new TextDecoder('windows-1252').decode(b); } };
+const json = (p, defaut) => { try { return JSON.parse(lireTexte(p)); } catch { return defaut; } };
 const ecrireJson = (p, o) => { fs.mkdirSync(path.dirname(p), {recursive: true}); fs.writeFileSync(p + '.tmp', JSON.stringify(o, null, 1)); fs.renameSync(p + '.tmp', p); };
 const liste = () => json(path.join(D, 'comptes.json'), {actif: null, comptes: []});
 const dossier = (c) => path.join(D, 'comptes', c);
@@ -26,7 +28,7 @@ const compteDe = (c) => { const l = liste(); return l.comptes.some((x) => x.id =
 const lire = (c) => json(path.join(dossier(c), 'etat.json'), structuredClone(VIDE));
 const ecrire = (c, e) => ecrireJson(path.join(dossier(c), 'etat.json'), e);
 const modifier = (c, f) => { const e = lire(c); const r = f(e); ecrire(c, e); return r; };
-const gouts = (p) => { try { return fs.readFileSync(p, 'utf8').split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2)); } catch { return []; } };
+const gouts = (p) => { try { return lireTexte(p).split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2)); } catch { return []; } };
 const nomDe = (c, e) => { const ch = e.chaine || {}; return ch.noms?.[ch.nom_choisi]?.nom || ch.nom || c.nom; };
 const nouvelId = () => 'd' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex');
 const corps = (req, max = 1e6) => new Promise((ok, ko) => { const b = []; let n = 0; req.on('data', (x) => { n += x.length; if (n > max) { ko(new Error('trop gros')); req.destroy(); } else b.push(x); }); req.on('end', () => ok(Buffer.concat(b))); });

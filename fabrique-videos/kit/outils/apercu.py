@@ -32,4 +32,4 @@ try:
     subprocess.run([outil('npx'), 'remotion', 'still', 'src/index.ts', 'Apercu', str(out), *nav, '--log=error'], cwd=M, check=True)
     print('Aperçu :', out)
 finally:
-    (C / 'apercu.tsx').write_text("// Remplacé par outils/apercu.py le temps d'une image d'aperçu (mascotte, style d'une chaîne). Ne pas modifier.\n" + VIDE)
+    (C / 'apercu.tsx').write_text("// Remplacé par outils/apercu.py le temps d'une image d'aperçu (mascotte, style d'une chaîne). Ne pas modifier.\n" + VIDE, encoding='utf-8')

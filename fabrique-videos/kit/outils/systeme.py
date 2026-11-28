@@ -21,3 +21,9 @@ def duree(fichier):
     import subprocess
     return float(subprocess.run([ffprobe(), '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(fichier)],
                                 capture_output=True, text=True, check=True).stdout.strip())
+
+def lire_texte(p):
+    """Lit un fichier texte en UTF-8 ; s'il vient d'une ancienne version sous Windows (autre format), le lit quand même."""
+    b = pathlib.Path(p).read_bytes()
+    try: return b.decode('utf-8')
+    except UnicodeDecodeError: return b.decode('cp1252', errors='replace')

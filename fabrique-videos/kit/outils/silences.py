@@ -1,7 +1,7 @@
 # silences.py <texte propre> <mots whisper.json> <voix.wav> <dossier sortie> <K> [silence min] [silence gardé]
 # ne coupe QUE dans le vrai silence (mesuré au son, par tranches de 20 ms) : un silence plus long que <min> est ramené à <gardé>
 import json,re,difflib,wave,sys,numpy as np
-S=open(sys.argv[1]).read().split(); W=json.load(open(sys.argv[2])); out=sys.argv[4]; K=float(sys.argv[5])
+S=open(sys.argv[1], encoding='utf-8').read().split(); W=json.load(open(sys.argv[2], encoding='utf-8')); out=sys.argv[4]; K=float(sys.argv[5])
 SMIN=float(sys.argv[6]) if len(sys.argv)>6 else 0.6; GARDE=float(sys.argv[7]) if len(sys.argv)>7 else 0.45
 w=wave.open(sys.argv[3]);sr=w.getframerate();x=np.frombuffer(w.readframes(w.getnframes()),dtype=np.int16).astype(np.float32)
 h=int(0.02*sr); n=len(x)//h
@@ -36,5 +36,5 @@ for i in range(len(S)):
     if T[i] is None:
         p=next((T[k] for k in range(i-1,-1,-1) if T[k]),(0,0)); q=next((T[k] for k in range(i+1,len(S)) if T[k]),(p[1]+0.3,p[1]+0.6))
         T[i]=(p[1],max(p[1]+0.05,min(q[0],p[1]+0.3)))
-json.dump({'duree':round(len(y)/sr/K,3),'mots':[{'w':S[i],'s':round(nt(T[i][0])/K,3),'e':round(nt(T[i][1])/K,3),'seg':0} for i in range(len(S))]},open(out+'/minutage.json','w'),ensure_ascii=False)
+json.dump({'duree':round(len(y)/sr/K,3),'mots':[{'w':S[i],'s':round(nt(T[i][0])/K,3),'e':round(nt(T[i][1])/K,3),'seg':0} for i in range(len(S))]},open(out+'/minutage.json','w',encoding='utf-8'),ensure_ascii=False)
 print('coupes',len(cuts),'seuil',round(seuil),'court',round(len(y)/sr,2),'final',round(len(y)/sr/K,2))

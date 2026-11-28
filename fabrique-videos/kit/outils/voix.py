@@ -26,14 +26,14 @@ def reglages(dossier=None):
     # la vidéo (reglages.json dans son dossier, ex. une traduction avec une autre voix) passe avant le compte, puis le kit
     r = {}
     for p in reversed(([pathlib.Path(dossier) / 'reglages.json', compte_de(dossier) / 'reglages.json'] if dossier else []) + [RACINE / 'donnees' / 'reglages.json']):
-        if p.exists(): r.update(json.loads(p.read_text()))
+        if p.exists(): r.update(json.loads(systeme.lire_texte(p)))
     return r
 def cle():
     # La clé : la variable ELEVENLABS_API_KEY, ou le fichier rangé par la page (donnees/cle-elevenlabs.txt). Jamais affichée.
     c = os.environ.get('ELEVENLABS_API_KEY')
     if not c:
         f = RACINE / 'donnees' / 'cle-elevenlabs.txt'
-        c = f.read_text().strip() if f.exists() else ''
+        c = f.read_text(encoding='utf-8').strip() if f.exists() else ''
     if not c: print("Clé ElevenLabs absente : l'utilisateur la colle dans la page (Mise en route, ou Aide › Ma clé ElevenLabs)."); sys.exit(2)
     return c
 def appel(chemin, corps=None):
@@ -53,11 +53,11 @@ def appel(chemin, corps=None):
 def plafond(dossier, prix):
     # Pilote automatique : l'utilisateur a autorisé par écrit un plafond de dépense par mois pour ce compte.
     c = compte_de(dossier)
-    try: p = json.loads((c / 'etat.json').read_text()).get('pilote') or {}
+    try: p = json.loads(systeme.lire_texte(c / 'etat.json')).get('pilote') or {}
     except Exception: p = {}
     if not p.get('actif'): print("Le pilote automatique n'est pas activé sur ce compte : pas de voix sans l'accord de l'utilisateur."); sys.exit(4)
     mois = time.strftime('%Y-%m')
-    try: deja = sum(d.get('euros_estimes', 0) for d in json.loads((c / 'depenses.json').read_text()) if str(d.get('date', '')).startswith(mois))
+    try: deja = sum(d.get('euros_estimes', 0) for d in json.loads(systeme.lire_texte(c / 'depenses.json')) if str(d.get('date', '')).startswith(mois))
     except Exception: deja = 0
     if deja + prix > float(p.get('plafond_mois', 0)):
         print(f"Plafond du pilote atteint : {deja:.2f} € déjà dépensés ce mois-ci, plafond {float(p.get('plafond_mois', 0)):.2f} €. "
@@ -66,9 +66,9 @@ def plafond(dossier, prix):
 
 def noter(dossier, n, prix, quoi='voix'):
     dep = compte_de(dossier) / 'depenses.json'
-    L = json.loads(dep.read_text()) if dep.exists() else []
+    L = json.loads(systeme.lire_texte(dep)) if dep.exists() else []
     L.append({'video': dossier.name, 'quoi': quoi, 'caracteres': n, 'euros_estimes': round(prix, 2), 'date': time.strftime('%Y-%m-%d')})
-    dep.write_text(json.dumps(L, ensure_ascii=False, indent=1))
+    dep.write_text(json.dumps(L, ensure_ascii=False, indent=1), encoding='utf-8')
 
 def main():
     args = sys.argv[1:]
@@ -77,7 +77,7 @@ def main():
     if args[0] == '--credits':
         s = json.loads(appel('/user/subscription'))
         info = {'utilises': s.get('character_count'), 'limite': s.get('character_limit'), 'renouvellement': s.get('next_character_count_reset_unix')}
-        (RACINE / 'donnees' / 'credits.json').write_text(json.dumps(info))
+        (RACINE / 'donnees' / 'credits.json').write_text(json.dumps(info), encoding='utf-8')
         print(f"Crédits : {info['utilises']} caractères utilisés sur {info['limite']}."); return
     if args[0] == '--voix-du-compte':
         for v in json.loads(appel('/voices')).get('voices', []):
@@ -88,7 +88,7 @@ def main():
     tarif = r.get('prix_pour_1000_caracteres', 0.30)
     dialogue = dossier / 'dialogue.json'
     if dialogue.exists():
-        L = json.loads(dialogue.read_text()); n = sum(len(x['texte']) for x in L); prix = n / 1000 * tarif
+        L = json.loads(dialogue.read_text(encoding='utf-8')); n = sum(len(x['texte']) for x in L); prix = n / 1000 * tarif
         print(f"Dialogue : {len(L)} répliques, {n} caractères, en {(len(L) + 6) // 7} morceaux. Prix estimé : environ {prix:.2f} €.")
         if '--oui' not in args: print("Rien n'a été dépensé. Relancer avec --oui après l'accord écrit de l'utilisateur."); return
         if '--pilote' in args: plafond(dossier, prix)
@@ -98,10 +98,10 @@ def main():
                      'language_code': r.get('langue', 'fr'), 'settings': {'stability': 0.0}}
             f = dossier / f'morceau_{k // 7}.mp3'; f.write_bytes(appel('/text-to-dialogue', corps)); morceaux.append(f)
             print('Morceau', k // 7, 'reçu')
-        liste = dossier / 'morceaux.txt'; liste.write_text(''.join(f"file '{m.name}'\n" for m in morceaux))
+        liste = dossier / 'morceaux.txt'; liste.write_text(''.join(f"file '{m.name}'\n" for m in morceaux), encoding='utf-8')
         subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(liste), '-c', 'copy', str(dossier / 'voix.mp3')], check=True)
         noter(dossier, n, prix, 'dialogue'); print('Voix enregistrée :', dossier / 'voix.mp3'); return
-    texte = (dossier / 'texte_joue.txt').read_text(); n = len(texte); prix = n / 1000 * tarif
+    texte = (dossier / 'texte_joue.txt').read_text(encoding='utf-8'); n = len(texte); prix = n / 1000 * tarif
     print(f"Texte : {n} caractères. Prix estimé : environ {prix:.2f} €. Voix {voix}, modèle {modele}.")
     if '--oui' not in args: print("Rien n'a été dépensé. Relancer avec --oui après l'accord écrit de l'utilisateur."); return
     if '--pilote' in args: plafond(dossier, prix)

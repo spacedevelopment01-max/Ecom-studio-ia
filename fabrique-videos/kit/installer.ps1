@@ -26,10 +26,12 @@ set "PATH=%S%bin;%S%python\Scripts;%S%node;%S%claude;%PATH%"
 set "HF_HOME=%S%modeles"
 set "UV_PYTHON_INSTALL_DIR=%S%pythons"
 set "UV_CACHE_DIR=%S%cache"
+set "PYTHONUTF8=1"
+set "PYTHONIOENCODING=utf-8"
 if exist "%S%git\bin\bash.exe" set "CLAUDE_CODE_GIT_BASH_PATH=%S%git\bin\bash.exe"
 '@ | Set-Content -Encoding ASCII "$SYS\env.cmd"
 $env:PATH = "$SYS\bin;$SYS\python\Scripts;$SYS\node;$SYS\claude;$env:PATH"
-$env:HF_HOME = "$SYS\modeles"; $env:UV_PYTHON_INSTALL_DIR = "$SYS\pythons"; $env:UV_CACHE_DIR = "$SYS\cache"
+$env:PYTHONUTF8 = "1"; $env:PYTHONIOENCODING = "utf-8"; $env:HF_HOME = "$SYS\modeles"; $env:UV_PYTHON_INSTALL_DIR = "$SYS\pythons"; $env:UV_CACHE_DIR = "$SYS\cache"
 
 $script:etape = "Node (le moteur de la page et des vidéos)"
 $nodeOk = $false

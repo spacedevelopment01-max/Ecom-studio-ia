@@ -8,6 +8,8 @@ Pilote automatique : pour un compte où il est activé, il crée chaque jour, à
 « pilote_jour » des vidéos du jour (si l'ordinateur et Claude sont ouverts).
 """
 import datetime, json, os, sys, time, pathlib, random, string
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from systeme import lire_texte
 D = pathlib.Path(__file__).resolve().parent.parent / 'donnees'
 
 def pilote(c, e):
@@ -29,14 +31,14 @@ def pilote(c, e):
 fin = time.time() + float(sys.argv[1] if len(sys.argv) > 1 else 540)
 while True:
     att = []
-    try: liste = json.loads((D / 'comptes.json').read_text()).get('comptes', [])
+    try: liste = json.loads(lire_texte(D / 'comptes.json')).get('comptes', [])
     except Exception: liste = []
     for c in liste:
         f = D / 'comptes' / c['id'] / 'etat.json'
-        try: e = json.loads(f.read_text())
+        try: e = json.loads(lire_texte(f))
         except Exception: continue
         if pilote(c, e):
-            tmp = f.with_suffix('.tmp'); tmp.write_text(json.dumps(e, ensure_ascii=False, indent=1)); os.replace(tmp, f)
+            tmp = f.with_suffix('.tmp'); tmp.write_text(json.dumps(e, ensure_ascii=False, indent=1), encoding='utf-8'); os.replace(tmp, f)
         att += [{**d, 'compte': d.get('compte') or c['id'], 'nom_du_compte': c.get('nom')} for d in e.get('demandes', []) if d.get('statut') == 'en_attente']
     if att: print(json.dumps(sorted(att, key=lambda d: d.get('quand', '')), ensure_ascii=False, indent=1)); sys.exit(0)
     if time.time() >= fin: break

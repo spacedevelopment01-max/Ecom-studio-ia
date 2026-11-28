@@ -121,4 +121,4 @@ if __name__ == '__main__':
         while j < total: out[j:j + len(boucle)] += boucle; j += L
         out = out[:total]; fondu = int(R * 3); out[-fondu:] *= np.linspace(1, 0, fondu)
         ecrire(dos / f'{nom}.wav', out); liste.append({'fichier': f'musiques/{nom}.wav', 'nom': titre, 'pour': pour}); print('ok', nom)
-    (dos / 'liste.json').write_text(json.dumps(liste, ensure_ascii=False, indent=1))
+    (dos / 'liste.json').write_text(json.dumps(liste, ensure_ascii=False, indent=1), encoding='utf-8')

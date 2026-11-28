@@ -33,7 +33,7 @@ def main():
         shutil.copy(v, P / f'{k:03d}.mp4'); du = systeme.duree(v)
         videos.append({'src': f'courante/compil/{k:03d}.mp4', 'duree': round(du - 0.02, 3)})
         chap.append(f'{hms(t)} {titres[k] if k < len(titres) else d.name}'); t += du
-    props = sortie / 'props.json'; props.write_text(json.dumps({'videos': videos, 'format': fmt}))
+    props = sortie / 'props.json'; props.write_text(json.dumps({'videos': videos, 'format': fmt}), encoding='utf-8')
     brut = sortie / 'brut.mp4'
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
     subprocess.run([systeme.npx(), 'remotion', 'render', 'src/index.ts', 'Compilation', str(brut), f'--props={props}', *nav,
@@ -41,7 +41,7 @@ def main():
     ff = systeme.ffmpeg()
     subprocess.run([ff, '-v', 'error', '-y', '-i', str(brut), '-c:v', 'copy', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', str(sortie / 'compilation.mp4')], check=True)
     brut.unlink(); props.unlink(); shutil.rmtree(P)
-    (sortie / 'chapitres.txt').write_text('\n'.join(chap) + '\n')
+    (sortie / 'chapitres.txt').write_text('\n'.join(chap) + '\n', encoding='utf-8')
     subprocess.run([ff, '-v', 'error', '-y', '-ss', '2', '-i', str(sortie / 'compilation.mp4'), '-frames:v', '1', '-q:v', '2', str(sortie / 'couverture.jpg')], check=True)
     print(f'Compilation : {sortie / "compilation.mp4"} ({hms(t)}) — chapitres :\n' + '\n'.join(chap))
 

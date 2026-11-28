@@ -19,7 +19,7 @@ def langue(d):
     # la vidéo (reglages.json dans son dossier, ex. une traduction) passe avant le compte, puis le kit
     for p in (d / 'reglages.json', d.parent.parent / 'reglages.json', OUT.parent / 'donnees' / 'reglages.json'):
         if p.exists():
-            l = json.loads(p.read_text()).get('langue')
+            l = json.loads(p.read_text(encoding='utf-8')).get('langue')
             if l: return l
     return 'fr'
 
@@ -31,13 +31,13 @@ def main():
     run('ffmpeg', '-v', 'error', '-y', '-i', str(d / 'voix.mp3'), '-ar', '16000', '-ac', '1', str(d / 'v16.wav'))
     run('python3', str(OUT / 'mots.py'), str(d / 'v16.wav'), str(d / 'mots.json'), langue(d))
     rapport = subprocess.run([PY, str(OUT / 'controle.py'), str(d / 'texte.txt'), str(d / 'mots.json')], capture_output=True, text=True).stdout
-    (d / 'controle.txt').write_text(rapport); print(rapport)
+    (d / 'controle.txt').write_text(rapport, encoding='utf-8'); print(rapport)
     run('python3', str(OUT / 'silences.py'), str(d / 'texte.txt'), str(d / 'mots.json'), str(d / 'voix.wav'), str(d), str(K), '0.5', '0.36')
     run('ffmpeg', '-v', 'error', '-y', '-i', str(d / 'voix_court.wav'), '-af', f'atempo={K}', str(d / 'voix_finale.wav'))
-    m = json.loads((d / 'minutage.json').read_text())
+    m = json.loads((d / 'minutage.json').read_text(encoding='utf-8'))
     rp = d / 'remplacements.json'
     if rp.exists():
-        R = json.loads(rp.read_text()); B = m['mots']; M = []; i = 0
+        R = json.loads(rp.read_text(encoding='utf-8')); B = m['mots']; M = []; i = 0
         while i < len(B):
             for a, b in R:
                 if [x['w'] for x in B[i:i + len(a)]] == a:
@@ -47,13 +47,13 @@ def main():
             else: M.append(B[i]); i += 1
         m['mots'] = M
     m['mots'] = [{'w': x['w'], 's': x['s'], 'e': x['e']} for x in m['mots'] if x['w'].strip('«»')]
-    (d / 'minutage.json').write_text(json.dumps(m, ensure_ascii=False))
+    (d / 'minutage.json').write_text(json.dumps(m, ensure_ascii=False), encoding='utf-8')
     print('Durée de la voix :', m['duree'], 's')
     lignes, l, s = [], '', None
     for x in m['mots']:
         if s is None: s = x['s']
         l += x['w'] + ' '
         if x['w'][-1] in '.?…:!,»': lignes.append(f"{s:6.2f}-{x['e']:6.2f} {l}"); l, s = '', None
-    (d / 'phrases.txt').write_text('\n'.join(lignes)); print('\n'.join(lignes))
+    (d / 'phrases.txt').write_text('\n'.join(lignes), encoding='utf-8'); print('\n'.join(lignes))
 
 if __name__ == '__main__': main()

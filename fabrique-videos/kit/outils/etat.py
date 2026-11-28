@@ -23,9 +23,9 @@ if TOUS: A.remove('--tous')
 F = comptes.dossier(COMPTE) / 'etat.json'
 VIDE = {'chaine': {}, 'mise_en_route': {'etape': 1}, 'idees': [], 'videos': {}, 'ordre_videos': [], 'demandes': []}
 def lire():
-    return json.loads(F.read_text()) if F.exists() else json.loads(json.dumps(VIDE))
+    return json.loads(comptes.lire_texte(F)) if F.exists() else json.loads(json.dumps(VIDE))
 def ecrire(e):
-    tmp = F.with_suffix('.tmp'); tmp.write_text(json.dumps(e, ensure_ascii=False, indent=1)); os.replace(tmp, F)
+    tmp = F.with_suffix('.tmp'); tmp.write_text(json.dumps(e, ensure_ascii=False, indent=1), encoding='utf-8'); os.replace(tmp, F)
 def poser(e, chemin, valeur):
     cles = chemin.split('.'); o = e
     for c in cles[:-1]: o = o.setdefault(c, {})
@@ -51,7 +51,7 @@ if __name__ == '__main__':
         ecrire(e); print('ok')
     elif a[0] == 'gout':
         g = (comptes.D if TOUS else F.parent) / 'gouts.md'
-        txt = g.read_text() if g.exists() else ("# Les goûts de l'utilisateur, pour tous ses comptes" if TOUS else "# Les goûts de l'utilisateur pour ce compte") + " (Claude les relit avant chaque tâche)\n\n"
-        if ('- ' + a[1]) not in txt: g.write_text(txt.rstrip('\n') + '\n- ' + a[1] + '\n')
+        txt = comptes.lire_texte(g) if g.exists() else ("# Les goûts de l'utilisateur, pour tous ses comptes" if TOUS else "# Les goûts de l'utilisateur pour ce compte") + " (Claude les relit avant chaque tâche)\n\n"
+        if ('- ' + a[1]) not in txt: g.write_text(txt.rstrip('\n') + '\n- ' + a[1] + '\n', encoding='utf-8')
         print('ok')
     else: print(__doc__)

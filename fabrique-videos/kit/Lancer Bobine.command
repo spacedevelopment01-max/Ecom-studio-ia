@@ -3,6 +3,7 @@
 cd "$(dirname "$0")"
 if [ ! -f systeme/env.sh ]; then echo "Bobine n'est pas encore installé : double-clique d'abord sur « Installer Bobine »."; read -r -p "Entrée pour fermer. " _; exit 1; fi
 source systeme/env.sh
+export PYTHONUTF8=1 PYTHONIOENCODING=utf-8
 if ! curl -s -o /dev/null http://localhost:4317/api/etat; then
   node app/serveur.mjs > donnees/serveur.log 2>&1 &
   SERVEUR=$!; trap 'kill $SERVEUR 2>/dev/null' EXIT

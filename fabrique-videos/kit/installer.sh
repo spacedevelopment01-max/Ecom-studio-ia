@@ -20,7 +20,7 @@ echo
 cat > "$SYS/env.sh" <<'ENV'
 S="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 export PATH="$S/bin:$S/python/bin:$S/node/bin:$S/claude/bin:$PATH"
-export HF_HOME="$S/modeles" UV_PYTHON_INSTALL_DIR="$S/pythons" UV_CACHE_DIR="$S/cache"
+export HF_HOME="$S/modeles" UV_PYTHON_INSTALL_DIR="$S/pythons" UV_CACHE_DIR="$S/cache" PYTHONUTF8=1 PYTHONIOENCODING=utf-8
 ENV
 source "$SYS/env.sh"
 

@@ -27,13 +27,13 @@ def preparer_moteur(D):
     if style.is_dir():
         for f in style.glob('*.tsx'):
             if not f.name.startswith('apercu'): shutil.copy(f, C / 'style' / f.name)
-    cfg = json.loads((D / 'config.json').read_text())
+    cfg = json.loads((D / 'config.json').read_text(encoding='utf-8'))
     mus = cfg.get('musique')
     if mus and str(mus.get('fichier', '')).startswith('perso/'):
         src = RACINE / 'donnees' / 'musiques' / mus['fichier'][6:]
         if not src.exists(): sys.exit(f"Musique introuvable : {src}")
         dst = P / ('musique' + src.suffix.lower()); shutil.copy(src, dst); mus['fichier'] = 'courante/' + dst.name
-    (C / 'config.json').write_text(json.dumps(cfg, ensure_ascii=False))
+    (C / 'config.json').write_text(json.dumps(cfg, ensure_ascii=False), encoding='utf-8')
     return cfg
 
 def main():
