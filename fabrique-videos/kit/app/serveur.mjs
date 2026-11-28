@@ -138,7 +138,10 @@ function suivre(m, ctx) {
 		const cmd = String(c.input?.command || '');
 		chef.derniere = c.name === 'WebSearch' ? 'cherche sur Internet' : c.name === 'WebFetch' ? 'lit une page web' : c.name === 'Write' || c.name === 'Edit' ? 'écrit' + (/plans\.tsx/.test(c.input?.file_path || '') ? ' les dessins' : '') : c.name === 'Read' ? 'relit ses notes' : (ACTIONS.find(([r]) => r.test(cmd)) || [, 'travaille'])[1];
 	}
-	if (m.type === 'result') { ctx.resultat = String(m.result || ''); ctx.erreur = !!m.is_error; journal('fin de demande', ctx.id, m.is_error ? 'ERREUR' : 'ok', String(m.result || '').slice(0, 300)); }
+	if (m.type === 'result') {
+		ctx.resultat = String(m.result || ''); ctx.erreur = !!m.is_error; journal('fin de demande', ctx.id, m.is_error ? 'ERREUR' : 'ok', String(m.result || '').slice(0, 300));
+		for (const r of m.permission_denials || []) journal('OUTIL REFUSÉ', ctx.id, r.tool_name, JSON.stringify(r.tool_input || {}).slice(0, 200));
+	}
 }
 const PYN = WIN ? 'python' : 'python3';
 function traiter(d) {
@@ -151,7 +154,9 @@ function traiter(d) {
 3. Termine par : ${PYN} outils/etat.py --compte ${d.compte} faite ${d.id} "un mot court et clair pour l'utilisateur" — ou, si ça n'a pas marché : ${PYN} outils/etat.py --compte ${d.compte} erreur ${d.id} "explication simple et ce qu'il peut faire".
 Si tu as besoin de son avis ou d'un accord qu'il n'a pas déjà donné (une dépense en plus), ne dépense rien : pose ta question en une phrase dans le mot de fin ; il te répondra par la page.
 La demande : ${JSON.stringify(d)}`;
-		const p = lancer('claude', ['-p', '--permission-mode', 'acceptEdits', '--output-format', 'stream-json', '--verbose']);
+		// --settings : les autorisations de Clap (ses outils, la recherche web) sont données au lancement ; sans cela, Claude
+		// en coulisses ne les lit pas tant que le dossier n'a jamais été ouvert « de confiance », et tout lui est refusé.
+		const p = lancer('claude', ['-p', '--settings', '.claude/settings.json', '--permission-mode', 'acceptEdits', '--output-format', 'stream-json', '--verbose']);
 		const limite = setTimeout(() => { journal('trop long, arrêt', d.id); p.kill(); }, 75 * 60000);
 		let tampon = '';
 		p.stdout.on('data', (b) => { tampon += b; let i; while ((i = tampon.indexOf('\n')) >= 0) { const l = tampon.slice(0, i); tampon = tampon.slice(i + 1); try { suivre(JSON.parse(l), ctx); } catch {} } });
