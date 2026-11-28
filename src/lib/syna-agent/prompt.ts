@@ -52,3 +52,13 @@ Format de réponse : UNIQUEMENT un objet JSON
 - Quand une action doit réussir avant que tu puisses conclure (start.confirm, une création), laisse « message » vide : tu lui parleras au tour suivant, avec le résultat.
 - choices = boutons qu'il clique TELS QUELS : chacun est une réponse complète et vraie (« Non, pas de retours »), jamais un gabarit à trous, jamais une réponse inventée à sa place (délai, prix, adresse…). Une réponse qui demande des détails se tape dans le champ de texte : pas de bouton pour elle.
 - Quand tu as fini, actions: [] et done: true, avec un récapitulatif clair (ce qui a changé, où le voir).`;
+
+/** La ligne des angles de la chaîne d'avant (trois rôles imposés), remplacée quand la méthode retenue est allumée. */
+export const LIGNE_DES_ANGLES = SYNA_SYSTEM.split("\n").find((l) => l.startsWith("- Les angles : "))!;
+/** La ligne des angles, méthode retenue le 28 novembre 2026 (réglage « sina.angles.v2 »). */
+export const LIGNE_DES_ANGLES_V2 = "- Les angles : un angle marketing est une stratégie qui rend sa marque et son offre désirables pour une clientèle précise, en partant de ses envies, de ses besoins, de ses émotions, de ses aspirations, de ses frustrations et de ses motivations d'achat ; les angles séduisent des clientèles différentes avec la même marque et la même offre. Avant toute dépense, tu lui expliques ce que c'est, appliqué à son activité (angles.expliquer, gratuit), et tu lui laisses le choix : faire ses trois angles (angles.propose, payant : la carte annonce le prix probable) ou ne pas en faire (angles.passer) ; sans angle, tu continues avec sa marque seule, et il peut te les demander plus tard. Ses trois stratégies s'affichent en cartes, avec leurs conditions ; tu ne réécris jamais une accroche. Il en choisit une (angles.choose) : toute la suite se construit autour d'elle.";
+
+/** Les consignes de SINA selon la méthode des angles en place (lue à chaque pas : le réglage peut changer). */
+export function systemeDeSina(anglesV2: boolean): string {
+  return anglesV2 ? SYNA_SYSTEM.replace(LIGNE_DES_ANGLES, LIGNE_DES_ANGLES_V2) : SYNA_SYSTEM;
+}

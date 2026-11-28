@@ -141,7 +141,8 @@ export const TEXT_MODELS: TextModel[] = [
     tier: "strong",
     vision: true,
     structured: true,
-    effort: { kind: "openai_reasoning", values: ["low", "medium", "high"], default: "medium" },
+    // « max » accepté par le modèle : essais réels des angles du 28 novembre 2026 (deux réponses complètes en « max »).
+    effort: { kind: "openai_reasoning", values: ["low", "medium", "high", "max"], default: "medium" },
     // Limites prudentes, sous le seuil du tarif long (272 000 jetons d'entrée), tant que les vraies ne sont pas confirmées.
     limits: { context: 272_000, maxOutput: 64_000, flatPriceUpTo: 272_000 },
     latency: 3,

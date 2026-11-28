@@ -1099,7 +1099,7 @@ export async function reassemblerLEssaiEnVrai(o: {
   }
   const gardesHd = new Map<VersionEnHd, Buffer>(), refusesHd: VersionEnHd[] = [];
   if (versionsHd.length && !arret) {
-    const r = await logosEnHdDeLEssai({ client, decoupe, logo, nom, personnes, versions: versionsHd, aiLogos: dejaRecus ? rejeuDesLogosEnHd(o.dossier) : o.aiLogos, ecrire });
+    const r = await logosEnHdDeLEssai({ client, decoupe, logo, nom, personnes, phrase: lignesDuTexte(donnees.phrase), versions: versionsHd, aiLogos: dejaRecus ? rejeuDesLogosEnHd(o.dossier) : o.aiLogos, ecrire });
     for (const [v, p] of r.gardees) gardesHd.set(v, p);
     refusesHd.push(...versionsHd.filter((v) => !r.gardees.has(v) && r.tentees.includes(v)));
     logosEnHd = { versions: versionsHd, devis: r.devis, depenseMicro: r.depenseMicro, gardees: [...r.gardees.keys()], refusees: refusesHd, surLaPlanche: [] };
@@ -1280,7 +1280,7 @@ export function rejeuDesLogosEnHd(dossier: string): (q: Qui) => LogosEnHdAi {
   });
 }
 async function logosEnHdDeLEssai(o: {
-  client: ClientDeLEssai; decoupe: import("../../src/lib/syna-agent/planche-en-vrai").Decoupe; logo: Buffer; nom: string; personnes: boolean;
+  client: ClientDeLEssai; decoupe: import("../../src/lib/syna-agent/planche-en-vrai").Decoupe; logo: Buffer; nom: string; personnes: boolean; phrase?: string[];
   versions: VersionEnHd[]; aiLogos?: (q: Qui) => LogosEnHdAi; ecrire: (f: string, c: string | Buffer) => string;
 }): Promise<{ devis: { maxMicro: number; probableMicro: number }; depenseMicro: number; gardees: Map<VersionEnHd, Buffer>; tentees: VersionEnHd[]; arret?: string }> {
   const T = await import("../../src/lib/syna-agent/planche-en-vrai-tache");
@@ -1317,7 +1317,7 @@ async function logosEnHdDeLEssai(o: {
   await runWithLang({ ui: "fr", content: "fr" }, () => runForUser(u.id, () => withTrace({ jobId, projectId, costCapMicro: 0, studioCapMicro: devis.maxMicro }, async () => {
     try {
       // Tout à la charge du Studio (accord du propriétaire pour l'essai d'Écume) : le premier tour comme la reprise.
-      const res = await aLaChargeDuStudio(() => T.refaireLesLogosEnHdDeLaPlanche({ ai, nom: o.nom, personnes: o.personnes, logo: o.logo, tuiles: o.decoupe.apercus, versions: o.versions }));
+      const res = await aLaChargeDuStudio(() => T.refaireLesLogosEnHdDeLaPlanche({ ai, nom: o.nom, personnes: o.personnes, logo: o.logo, tuiles: o.decoupe.apercus, versions: o.versions, phrase: o.phrase }));
       for (const [v, r] of res) {
         tentees.push(v);
         o.ecrire(`logos-hd/${v}-raisons.json`, `${JSON.stringify(r.essais.map((e) => ({ tour: e.tour, raisons: e.raisons })), null, 2)}\n`);

@@ -243,13 +243,30 @@ d'eux ne doit se retrouver dans une consigne envoyée à l'IA ni peser sur une d
   d'ambiance, ce n'est pas ton produit »), jamais sur les emplacements produit ni posés comme son produit. Une fois la
   planche de marque faite, le mélange de deux identités n'est plus proposé. L'onglet Marque donne tout à télécharger
   (zip) et chaque code couleur à copier. Détail : `docs/studio/PLANCHE-EN-VRAI.md`.
-- **Trois angles** : un angle, c'est « aller chercher une typologie de client différente, avec des envies et des
-  besoins différents, mais qui recherche le même produit ; c'est juste qu'il n'est pas mis en avant et en valeur de la
-  même façon sur le site et la communication » (ses mots du 16 novembre). Donc trois angles = trois types de clients
-  différents, jamais deux pour le même ; un type de client est une situation, jamais un âge seul ni une crainte que
-  tous partagent ; un produit ou une prestation vedette et un argument différents par angle (leçon :
-  `docs/sina-savoir/angles-marketing.md`). Un sûr, un d'émotion, un audacieux, avec celui que SINA recommande. Le client en choisit un ;
-  les autres restent en réserve pour ses publications et ses publicités, sans nombre d'angles par forfait.
+- **Les angles marketing** (méthode retenue le 28 novembre 2026, ses mots : « Parfait donc incorpore cette façon de faire
+  dans sina […] je veux aussi que le client puisse choisir de ne pas choisir d'angle marketing avant même de les faires et
+  bien-sûr leur expliquer ce que veux dire angle marketing pour faire leur choix », puis son accord écrit : « Oui, remplace
+  la partie Trois angles de CLAUDE.md par la méthode retenue du 28 novembre : ma définition de l'angle marketing, trois
+  stratégies globales pour trois clientèles différentes, sans « sûr, émotion, audacieux » ni produit vedette par angle, et
+  le client peut choisir de ne pas en faire. »). **Sa définition** : « Un angle marketing est une stratégie permettant de
+  rendre une marque et son offre désirables auprès d'une typologie de clientèle précise, en s'appuyant sur ses envies, ses
+  besoins, ses émotions, ses aspirations, ses frustrations et ses motivations d'achat. Les différents angles doivent
+  chercher à séduire des clientèles différentes avec la même marque et la même offre commerciale. » Monoproduit : la
+  réflexion porte sur son produit ; multiproduit : sur toute la marque ; services : sur son activité ; jamais un angle
+  par produit. **Avant toute dépense**, SINA explique ce qu'est un angle marketing avec son activité à lui (jamais un
+  exemple d'essai) et lui laisse le choix : ses trois angles (coût probable sur la carte) ou aucun ; sans angle, SINA
+  continue avec sa marque seule, et il peut les demander plus tard. **S'il en fait** : trois stratégies globales pour
+  trois clientèles différentes (clientèle, psychologie et motivation, pourquoi cette marque, émotion, positionnement,
+  signature, accroche, un exemple de campagne), avec les conditions de la vérification ; ni « sûr, émotion, audacieux »
+  imposés, ni produit vedette par angle ; il en choisit une et toute la suite (site, textes, publications, publicités,
+  direction photo, e-mails) se construit autour. **La chaîne**, en quatre étapes : recherche (réglage figé, en
+  arrière-plan, relue, jamais renvoyée, avec la fiche et les faits du client) ; vérification documentaire par un autre
+  (confirmé, partiel, absent, non vérifiable, faux) ; création avec la demande créative du propriétaire mot pour mot, les
+  faits et l'étude vérifiée, et aucune règle de plus ; vérification après coup par un autre modèle, qui note les
+  conditions sans réécrire les accroches (aucun angle cadeau, aucun ordre au lecteur, rien d'inventé, aucune promesse
+  sans preuve, aucun double sens, aucune personne sans photo ou accord, aucun faux témoignage, clientèle mixte quand la
+  marque l'est). L'étude et les angles sont gardés et réutilisés ; on ne refait jamais la recherche. Détail :
+  `docs/studio/METHODE-ANGLES-RETENUE.md` (branche `claude/chef-orchestre-sina`, puis recopiée ici avec la construction).
 - **Site** : SINA le conçoit pour cette marque, pas en copier-coller, et il doit être bon du premier coup. Des
   sections à la hauteur des meilleurs sites ; de la variété d'un client à l'autre (menus, boutons) ; un signe pris sur
   le produit ou le métier. Ouverture en grande photo pleine avec le titre dessus ; jamais deux parties de même

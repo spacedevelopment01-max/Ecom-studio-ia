@@ -18,7 +18,7 @@ import { listProducts } from "../../products/catalog";
 import type { AngleId } from "../../marketing-strategy";
 import type { AgentTool } from "../types";
 import { journeyOf, setStep, stepAvailable, updateJourney } from "../journey";
-import { POST_SUBJECT_LABEL, POSTS_PLAN_JOB, chosenAngles, postsPlanMaxMicro, postsPlanTypicalMicro, type PostGroup } from "../posts-plan";
+import { POST_SUBJECT_LABEL, POSTS_PLAN_JOB, chosenAngles, SANS_ANGLE_ID, postsPlanMaxMicro, postsPlanTypicalMicro, type PostGroup } from "../posts-plan";
 import { project } from "./common";
 import { bornerMotsDiese, estUnOrdre } from "../../social-v2/fin-de-legende";
 
@@ -83,7 +83,8 @@ const createTool: AgentTool<CreateArgs> = {
       const date = new Date(Date.now() + (i + 1) * 86_400_000).toISOString().slice(0, 10);
       const product = g.product ? products.find((x) => x.data.title.trim().toLowerCase() === g.product!.trim().toLowerCase()) : undefined;
       const one = createOnePost(p, {
-        angleId: g.angleId as AngleId, kind: "image", date, time: "11:30", timezone, lang,
+        // Sans angle (son choix) : aucune stratégie d'angle n'est posée sur la publication.
+        angleId: g.angleId === SANS_ANGLE_ID ? undefined : g.angleId as AngleId, kind: "image", date, time: "11:30", timezone, lang,
         platforms: q.networks.map((platform) => ({ platform })),
         headline: g.title, caption: g.caption, request: g.visual,
         subject: product ? { kind: "product", key: product.id } : null,

@@ -1238,13 +1238,49 @@ export const demandeAuRelecteurDesLogosEnHd = (o: { nom: string; versions: reado
  * le code), d'autres couleurs, un ajout, un texte coupé, une note sous 8. Un texte circulaire illisible sur l'aperçu est un
  * micro-texte décoratif : jamais jugé.
  */
-export function raisonsDuRefusDuLogoEnHd(v: LogoEnHdRelu | undefined): string[] {
+/** Deux mots presque pareils : la casse mise à part, une lettre de différence (deux pour un mot de huit lettres ou plus). */
+function motProche(a: string, b: string): boolean {
+  const x = a.toLocaleLowerCase("fr"), y = b.toLocaleLowerCase("fr");
+  if (x === y) return true;
+  if (y.length < 4 || Math.abs(x.length - y.length) > 2) return false;
+  let prec = Array.from({ length: y.length + 1 }, (_v, j) => j);
+  for (let i = 1; i <= x.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= y.length; j++) cur[j] = Math.min(prec[j] + 1, cur[j - 1] + 1, prec[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+    prec = cur;
+  }
+  return prec[y.length] <= (y.length >= 8 ? 2 : 1);
+}
+/**
+ * LES TEXTES DE L'APERÇU, STABLES D'UN TOUR À L'AUTRE (27 novembre 2026, essai réel de la maroquinerie, badge refait en haute
+ * définition : au premier tour, le relecteur a lu sur l'aperçu la phrase du logo exacte ; au second, la même phrase avec une
+ * lettre en moins, et la reprise aurait été jugée sur ce mot faux). Le nom de la marque et la phrase du logo sont connus du
+ * Studio, exacts : un texte lu sur l'aperçu qui est presque l'un d'eux (mot pour mot, une lettre près, deux pour un mot
+ * long, la casse mise à part) est remplacé par lui, exact. Les textes lus sur la version refaite ne sont jamais corrigés.
+ */
+export function textesDeLApercuStables(textes: readonly string[], connus: { nom?: string; phrase?: readonly string[] } = {}): string[] {
+  const phrase = (connus.phrase ?? []).map((l) => l.trim()).filter(Boolean);
+  const candidats = [connus.nom?.trim() ?? "", phrase.join(" "), ...phrase].filter(Boolean);
+  return textes.map((t) => {
+    const lus = motsDe(t);
+    for (const c of candidats) {
+      const voulus = motsDe(c);
+      if (voulus.length !== lus.length || !voulus.every((w, i) => motProche(lus[i], w))) continue;
+      // Chaque mot lu à une lettre près devient le mot exact, dans la casse lue (capitales comprises) ; un mot juste reste tel quel.
+      const casse = (lu: string, w: string) => (lu === lu.toLocaleUpperCase("fr") ? w.toLocaleUpperCase("fr") : lu === lu.toLocaleLowerCase("fr") ? w.toLocaleLowerCase("fr") : w);
+      const justes = lus.map((w, i) => (w.toLocaleLowerCase("fr") === voulus[i].toLocaleLowerCase("fr") ? w : casse(w, voulus[i])));
+      return justes.every((w, i) => w === lus[i]) ? t : justes.join(" ");
+    }
+    return t;
+  });
+}
+export function raisonsDuRefusDuLogoEnHd(v: LogoEnHdRelu | undefined, connus: { nom?: string; phrase?: readonly string[] } = {}): string[] {
   if (!v) return ["le relecteur ne l'a pas relue"];
   const r: string[] = [];
   if (!v.memeForme) r.push("sa forme n'est pas celle de l'aperçu");
   if (!v.memesLettres) r.push("ses lettres ne sont pas celles de l'aperçu");
   if (v.texteCirculaire === "different") r.push("son texte circulaire n'est pas celui de l'aperçu");
-  const t = comparerLesTextes(v.textesDeLApercu, v.textesLus);
+  const t = comparerLesTextes(textesDeLApercuStables(v.textesDeLApercu, connus), v.textesLus);
   if (t.manquants.length || t.enTrop.length) r.push(`ses textes ne sont pas ceux de l'aperçu, lettre pour lettre${t.manquants.length ? ` (manquent : ${t.manquants.slice(0, 8).map((w) => `« ${w} »`).join(", ")})` : ""}${t.enTrop.length ? ` (en trop ou mal écrits : ${t.enTrop.slice(0, 8).map((w) => `« ${w} »`).join(", ")})` : ""}`);
   if (!v.memesCouleurs) r.push("ses couleurs ne sont pas celles de l'aperçu");
   if (v.ajout) r.push("quelque chose a été ajouté qui n'est pas sur l'aperçu");
@@ -1272,7 +1308,7 @@ export type ResultatDuLogoEnHd = { version: VersionEnHd; ok: boolean; png: Buffe
  * début de son texte, puis relue ; refusée deux fois, elle n'est pas gardée (l'agrandissement de l'aperçu reste). Une
  * version sans tuile n'est pas tentée. Une panne n'est jamais relancée toute seule : l'erreur remonte.
  */
-export async function refaireLesLogosEnHd(deps: LogosEnHdDeps, o: { nom: string; personnes: boolean; logo: Buffer; tuiles: ReadonlyMap<string, Buffer>; versions?: readonly VersionEnHd[] }): Promise<Map<VersionEnHd, ResultatDuLogoEnHd>> {
+export async function refaireLesLogosEnHd(deps: LogosEnHdDeps, o: { nom: string; personnes: boolean; logo: Buffer; tuiles: ReadonlyMap<string, Buffer>; versions?: readonly VersionEnHd[]; /** Les lignes de la phrase du logo, exactes (`textesDeLApercuStables`). */ phrase?: readonly string[] }): Promise<Map<VersionEnHd, ResultatDuLogoEnHd>> {
   const res = new Map<VersionEnHd, ResultatDuLogoEnHd>();
   const versions = (o.versions ?? VERSIONS_EN_HD).filter((v) => o.tuiles.has(LOGOS_EN_HD[v].tuile));
   const unTour = async (liste: VersionEnHd[], tour: number) => {
@@ -1289,7 +1325,7 @@ export async function refaireLesLogosEnHd(deps: LogosEnHdDeps, o: { nom: string;
     const verdicts = items.length ? await deps.relire(items.map((v) => ({ version: v, apercu: o.tuiles.get(LOGOS_EN_HD[v].tuile)!, image: faites.get(v)!.brute })), demandeAuRelecteurDesLogosEnHd({ nom: o.nom, versions: items }), tour) : { versions: [] };
     for (const v of liste) {
       const f = faites.get(v)!, verdict = verdicts.versions.find((x) => x.version === v);
-      const raisons = f.png ? raisonsDuRefusDuLogoEnHd(verdict) : [f.raison!];
+      const raisons = f.png ? raisonsDuRefusDuLogoEnHd(verdict, { nom: o.nom, phrase: o.phrase }) : [f.raison!];
       const essai: EssaiDuLogoEnHd = { tour, texte: f.texte, brute: f.brute, raisons, ...(verdict ? { verdict } : {}) };
       res.set(v, { version: v, ok: !raisons.length, png: raisons.length ? null : f.png, essais: [...(res.get(v)?.essais ?? []), essai], ...(raisons.length ? { raison: raisons.join(" ; ") } : {}) });
     }

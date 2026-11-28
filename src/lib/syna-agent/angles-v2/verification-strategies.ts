@@ -1,0 +1,151 @@
+/**
+ * LA VÉRIFICATION APRÈS COUP (étape 4 de la méthode retenue, 28 novembre 2026), par un autre modèle que le créatif (le
+ * modèle « fort » de SINA). Elle compare chaque stratégie aux faits du client et à l'étude vérifiée, et note les
+ * conditions SANS RÉÉCRIRE les accroches : le client lit les mots du créatif, avec les conditions à côté.
+ *
+ * Elle contrôle : aucun angle cadeau ; aucun ordre au lecteur ; aucune caractéristique inventée ; aucune promesse sans
+ * preuve (sinon, la condition est écrite) ; aucun double sens ; aucune personne dans une image sans photo du client ou
+ * accord écrit ; aucun faux témoignage (prénoms, voix, citations écrits par la marque = scène jouée annoncée comme
+ * telle) ; une clientèle mixte quand la marque l'est. Ce qui se compare par le code (les champs recopiés mot pour mot,
+ * les chiffres et les mots de garantie absents des faits, le cadeau, l'ordre en tête d'accroche, la mixité, les
+ * personnes) est fait par le code, qui a le dernier mot.
+ */
+import { z } from "zod";
+import { parleDePersonnes } from "../fiche";
+import { unprovenIn } from "../brand-routes";
+import { CHAMPS_DE_LA_STRATEGIE, type ControleDeLaStrategie, type StrategieV2 } from "./dossier";
+
+export const REGLES = {
+  cadeau: "Aucun angle cadeau",
+  ordre: "Aucun ordre donné au lecteur",
+  inventee: "Aucune caractéristique inventée",
+  promesse: "Aucune promesse sans preuve",
+  doubleSens: "Aucun double sens",
+  personnes: "Aucune personne dans une image sans photo du client ou accord écrit",
+  temoignage: "Aucun faux témoignage",
+  mixite: "Une clientèle mixte quand la marque l'est",
+} as const;
+export type Regle = keyof typeof REGLES;
+
+const champ = z.string().max(4000).default("");
+const controle = z.object({ ok: z.boolean(), detail: z.string().max(400).default("") });
+export const RelecteurSchema = z.object({
+  strategies: z.array(z.object({
+    ...Object.fromEntries(CHAMPS_DE_LA_STRATEGIE.map((c) => [c, champ])) as Record<(typeof CHAMPS_DE_LA_STRATEGIE)[number], typeof champ>,
+    controles: z.object(Object.fromEntries((Object.keys(REGLES) as Regle[]).map((r) => [r, controle])) as Record<Regle, typeof controle>),
+    conditions: z.array(z.string().max(400)).max(10).default([]),
+  })).length(3),
+});
+export type Relecteur = z.infer<typeof RelecteurSchema>;
+
+export const RELECTEUR_SYSTEM = `Tu relis trois stratégies marketing écrites par quelqu'un d'autre pour une entreprise. Tu ne les réécris JAMAIS : tu recopies leurs parties et tu notes ce qui doit être vrai pour qu'elles tiennent.
+1. Pour chaque stratégie, dans l'ordre où elles sont écrites, recopie MOT POUR MOT, sans rien changer ni résumer, le passage du texte qui donne : titre (le nom de la stratégie), clientele (la clientèle recherchée), psychologie (sa psychologie et sa motivation profonde), pourquoi (la raison pour laquelle elle choisirait cette marque), emotion (l'émotion à provoquer), positionnement (le positionnement global), signature (la signature de marque, sans guillemets), accroche (l'accroche commerciale, sans guillemets), campagne (l'exemple de campagne, en entier). Une partie absente reste vide.
+2. Pour chaque stratégie, contrôle chaque règle (ok vrai ou faux, et en une phrase ce qui pose problème) : cadeau (aucun angle cadeau : la stratégie ne vend pas la marque comme un cadeau à offrir) ; ordre (aucun ordre donné au lecteur dans l'accroche ni la signature) ; inventee (aucune caractéristique du produit ou de l'entreprise absente des faits donnés par le client) ; promesse (aucune promesse sans preuve dans les faits ou l'étude vérifiée) ; doubleSens (aucune phrase qui peut se lire autrement, de travers ou de façon gênante) ; personnes (une personne visible dans la campagne n'est possible qu'avec une photo fournie par le client ou son accord écrit) ; temoignage (des prénoms, des voix ou des citations écrits par la marque sont une scène jouée, à annoncer comme telle, jamais un vrai client) ; mixite (si la marque s'adresse aux femmes et aux hommes, la clientèle ne doit pas n'en viser qu'une partie sans raison).
+3. conditions : ce qui doit être vrai ou fait avant d'utiliser la stratégie (une preuve à réunir, une photo à fournir, une scène à annoncer comme jouée, un appui de l'étude qui n'est qu'une hypothèse, un double sens à lever), chacune en une phrase claire, tutoyée, pour le client. Rien d'autre.
+Réponds uniquement par l'objet JSON demandé.`;
+
+/** La demande au relecteur : les faits du client, la vérification de l'étude, la réponse du créatif, et ce que le Studio sait. */
+export function demandeAuRelecteur(o: { faits: string; verification: string; texte: string; mixte: boolean; personnesPermises: boolean }): string {
+  return [
+    "# Les faits donnés par le client (la seule source de vérité sur son produit et son entreprise)", o.faits, "",
+    `# Ce que le Studio sait : la marque s'adresse ${o.mixte ? "aux femmes et aux hommes" : "à une clientèle que le client n'a pas dite mixte"} ; ${o.personnesPermises ? "le client a donné son accord écrit pour montrer des personnes" : "le client n'a fourni ni photo de personne ni accord écrit pour en montrer"}.`, "",
+    o.verification, "",
+    "# Les trois stratégies à relire (texte du créatif, tel quel)", o.texte,
+  ].join("\n");
+}
+
+const souple = (s: string) => s.toLowerCase().normalize("NFC").replace(/[’‘`´]/g, "'").replace(/[«»“”"]/g, "").replace(/\*\*|__/g, "").replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();
+/** Le passage recopié se lit-il, mot pour mot, dans la réponse du créatif ? (« … » sépare des morceaux cherchés un par un) */
+export function recopieMotPourMot(passage: string, texte: string): boolean {
+  const t = souple(texte), parts = passage.split(/…|\[\.\.\.\]|\.\.\./).map(souple).filter((p) => p.length >= 3);
+  return parts.length > 0 && parts.every((p) => t.includes(p));
+}
+
+const CADEAU = /(?<![\p{L}])(cadeaux?|à offrir|pour offrir|offrir à|offert(e|s|es)? à|faire plaisir à quelqu'un)(?![\p{L}])/iu;
+const IMPERATIFS = /^(découvre|découvrez|offre|offrez|choisis|choisissez|commande|commandez|viens|venez|essaie|essayez|profite|profitez|achète|achetez|craque|craquez|laisse|laissez|ose|osez|prends|prenez|fais|faites|trouve|trouvez|donne|donnez|réserve|réservez|rejoins|rejoignez|imagine|imaginez|regarde|regardez|vis|vivez|cours|courez|adopte|adoptez|redécouvre|redécouvrez|sois|soyez|ne\s+\p{L}+\s+plus|n'attends|n'attendez)(?![\p{L}])/iu;
+const MIXTE = /(femmes?\s+et\s+(les\s+|des\s+)?hommes?|hommes?\s+et\s+(les\s+|des\s+)?femmes?|mixtes?|unisexes?|pour\s+tous|les\s+deux|tout\s+le\s+monde)/iu;
+/** La marque s'adresse-t-elle aux deux ? (d'après les mots du client sur sa clientèle et son offre) */
+export const marqueMixte = (mots: string) => MIXTE.test(mots);
+const SEULEMENT_ELLES = /(?<![\p{L}])(femmes?|elles|mères|filles|clientes)(?![\p{L}])/iu, SEULEMENT_EUX = /(?<![\p{L}])(hommes?|pères|garçons|messieurs)(?![\p{L}])/iu;
+const PAROLE_JOUEE = /«[^»]*(?<![\p{L}])(je|j'|moi|mon|ma|mes)(?![\p{L}])[^»]*»/iu;
+
+/** Les contrôles du code pour une stratégie (sans IA). */
+export function controlesDuCode(s: Record<(typeof CHAMPS_DE_LA_STRATEGIE)[number], string>, o: { faits: string; mixte: boolean; personnesPermises: boolean }): Partial<Record<Regle, string>> {
+  const out: Partial<Record<Regle, string>> = {};
+  const vente = [s.titre, s.clientele, s.positionnement, s.signature, s.accroche].join(" ");
+  if (CADEAU.test(vente)) out.cadeau = "la stratégie parle de cadeau ou d'offrir";
+  for (const [nom, t] of [["accroche", s.accroche], ["signature", s.signature.replace(/^[^—–-]*[—–-]\s*/, "")]] as const) if (IMPERATIFS.test(t.replace(/^[«"“\s]+/, ""))) out.ordre = `${nom} qui commence par un ordre au lecteur`;
+  const douteux = unprovenIn([s.accroche, s.signature, s.positionnement, s.pourquoi, s.campagne], o.faits);
+  if (douteux.length) out.promesse = `à prouver avant d'être écrit : ${douteux.slice(0, 6).join(", ")}`;
+  if (!o.personnesPermises && parleDePersonnes(s.campagne)) out.personnes = "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit";
+  if (PAROLE_JOUEE.test([s.accroche, s.campagne].join(" "))) out.temoignage = "une parole à la première personne est écrite par la marque : c'est une scène jouée, à annoncer comme telle";
+  if (o.mixte && (SEULEMENT_ELLES.test(s.clientele) !== SEULEMENT_EUX.test(s.clientele))) out.mixite = "la marque s'adresse aux femmes et aux hommes, la clientèle n'en vise qu'une partie";
+  return out;
+}
+
+/** Les parties d'une stratégie, reconnues par leur intitulé en gras (la forme habituelle de la réponse du créatif). */
+const INTITULES: [(typeof CHAMPS_DE_LA_STRATEGIE)[number], RegExp][] = [
+  ["clientele", /^client[eè]le/i], ["psychologie", /^psychologie/i], ["pourquoi", /^pourquoi/i], ["emotion", /^[ée]motion/i],
+  ["positionnement", /^positionnement/i], ["signature", /^signature/i], ["accroche", /^accroche/i], ["campagne", /^(exemple de )?campagne/i],
+];
+/**
+ * Le découpage par le code, gratuit et mot pour mot par construction : trois parties « ## 1. … », et dans chacune les
+ * intitulés en gras. null si la réponse n'a pas cette forme (le relecteur recopie alors les parties, contrôlées par le code).
+ */
+export function decouperLesStrategies(texte: string): Record<(typeof CHAMPS_DE_LA_STRATEGIE)[number], string>[] | null {
+  const parts = texte.split(/^##\s+(?=\d+[.)]\s)/m).slice(1);
+  if (parts.length !== 3) return null;
+  const out = parts.map((p) => {
+    const [tete, ...reste] = p.split("\n");
+    const s = Object.fromEntries(CHAMPS_DE_LA_STRATEGIE.map((c) => [c, ""])) as Record<(typeof CHAMPS_DE_LA_STRATEGIE)[number], string>;
+    s.titre = tete.replace(/^\d+[.)]\s*/, "").replace(/\*\*/g, "").trim();
+    // Chaque intitulé en gras en début de ligne ouvre une partie, jusqu'au suivant.
+    const corps = reste.join("\n"), marques = [...corps.matchAll(/^\*\*([^*\n]+?)\*\*\s*/gm)];
+    marques.forEach((m, i) => {
+      const label = m[1].replace(/[.:\s]+$/, "").trim(), champ = INTITULES.find(([, re]) => re.test(label))?.[0];
+      if (!champ || s[champ]) return;
+      const debut = (m.index ?? 0) + m[0].length, fin = marques[i + 1]?.index ?? corps.length;
+      const titreCampagne = champ === "campagne" ? label.replace(/^(exemple de )?campagne\s*[—–-]?\s*/i, "").trim() : "";
+      const v = corps.slice(debut, fin).replace(/\s+/g, " ").replace(/^[:.\s]+/, "").trim();
+      s[champ] = champ === "signature" || champ === "accroche" ? v.replace(/^[«"“\s]+|[»"”\s]+$/g, "") : `${titreCampagne ? `${titreCampagne}. ` : ""}${v}`;
+    });
+    return s;
+  });
+  return out.every((s) => CHAMPS_DE_LA_STRATEGIE.every((c) => s[c])) ? out : null;
+}
+
+/** La condition écrite pour le client à partir d'un contrôle du code. */
+const CONDITION: Partial<Record<Regle, (d: string) => string>> = {
+  promesse: (d) => `Ce qui suit doit être prouvé avant d'être écrit : ${d.replace(/^à prouver avant d'être écrit : /, "")}.`,
+  personnes: () => "La campagne montre des personnes : je ne le fais qu'avec une photo que tu me donnes ou ton accord écrit.",
+  temoignage: () => "Les paroles à la première personne sont écrites par la marque : on les présente comme une scène jouée, jamais comme un vrai client.",
+};
+
+/**
+ * Les trois stratégies vérifiées : les champs recopiés mot pour mot (un champ que le code ne retrouve pas dans la réponse
+ * du créatif est laissé vide et signalé), les contrôles (le code a le dernier mot), et les conditions.
+ */
+export function strategiesVerifiees(r: Relecteur, texte: string, o: { faits: string; mixte: boolean; personnesPermises: boolean }): { strategies: StrategieV2[]; issues: string[] } {
+  const issues: string[] = [], decoupees = decouperLesStrategies(texte);
+  const strategies = r.strategies.map((x, i) => {
+    // Découpées par le code (mot pour mot par construction) quand la réponse a sa forme habituelle ; sinon recopiées par le
+    // relecteur, et chaque partie vérifiée mot pour mot dans la réponse du créatif.
+    const champs = decoupees ? decoupees[i] : Object.fromEntries(CHAMPS_DE_LA_STRATEGIE.map((c) => {
+      const v = String(x[c] ?? "").replace(/^[«"“\s]+|[»"”\s]+$/g, "").trim();
+      if (v && !recopieMotPourMot(v, texte)) { issues.push(`stratégie ${i + 1} : « ${c} » ne se retrouve pas mot pour mot dans la réponse du créatif`); return [c, ""]; }
+      return [c, v];
+    })) as Record<(typeof CHAMPS_DE_LA_STRATEGIE)[number], string>;
+    for (const c of ["clientele", "signature", "accroche"] as const) if (!champs[c]) issues.push(`stratégie ${i + 1} : « ${c} » manquante`);
+    const code = controlesDuCode(champs, o);
+    const controles: ControleDeLaStrategie[] = (Object.keys(REGLES) as Regle[]).map((regle) => {
+      const m = x.controles[regle], c = code[regle];
+      return c ? { regle: REGLES[regle], ok: false, detail: c, parLeCode: true } : { regle: REGLES[regle], ok: m.ok, detail: m.detail.trim(), parLeCode: false };
+    });
+    const conditions = [...new Set([
+      ...x.conditions.map((t) => t.trim()).filter(Boolean),
+      ...(Object.keys(code) as Regle[]).map((regle) => CONDITION[regle]?.(code[regle]!)).filter((t): t is string => !!t),
+    ])].slice(0, 10);
+    return { id: `strategie-${i + 1}`, ...champs, conditions, controles };
+  });
+  return { strategies, issues };
+}

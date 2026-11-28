@@ -514,8 +514,30 @@ function realAi(ctx: JobContext, who: { userId: string; projectId: string; /** P
 
 // ---------------------------------------------------------------- contrôles gratuits des temps de la chaîne
 
-const loose = (s: string) => s.toLowerCase().replace(/[’‘`´]/g, "'").replace(/[«»“”"]/g, "").replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();
-const sameUrl = (a: string, b: string) => a.replace(/[#?].*$/, "").replace(/\/+$/, "") === b.replace(/[#?].*$/, "").replace(/\/+$/, "");
+/**
+ * Un texte comparé « mot pour mot », sans ce qui ne change aucun mot : la casse, les guillemets, la forme des apostrophes et
+ * des tirets, les espaces. Aussi, depuis l'essai réel de la maroquinerie (27 novembre 2026, aucune parole de client gardée) :
+ * la forme Unicode des accents (une page en lettres décomposées, NFD, ne se lisait jamais comme la parole recopiée), les
+ * caractères invisibles (trait d'union conditionnel, espace sans chasse), les ligatures œ et æ, et l'espace de la
+ * typographie française avant « ! ? ; : % » (« super ! » sur la page, « super! » recopié). Appliqué aux deux côtés : aucun
+ * mot différent ne passe.
+ */
+export const loose = (s: string) => s.normalize("NFC").toLowerCase()
+  .replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]/g, "").replace(/œ/g, "oe").replace(/æ/g, "ae")
+  .replace(/[’‘‛ʼ′`´]/g, "'").replace(/[«»“”„‟"]/g, " ").replace(/[‐‑‒–—]/g, "-")
+  .replace(/\s+([!?;:%])/g, "$1").replace(/\s+/g, " ").trim();
+/**
+ * La même page, quelle que soit la façon dont son adresse est écrite : sans ancre ni paramètres, sans « / » final, sans
+ * « www. », http ou https, nom de domaine sans casse, lettres accentuées encodées (« %C3%A9 ») ou non. Une parole citée avec
+ * l'adresse de sa page écrite autrement que dans la recherche était écartée « hors extrait » sans avoir été comparée.
+ */
+const cleDeLAdresse = (u: string) => {
+  const sans = u.trim().replace(/[#?].*$/, "").replace(/\/+$/, "");
+  let d = sans;
+  try { d = decodeURI(sans); } catch { /* adresse mal encodée : comparée telle quelle */ }
+  return d.replace(/^https?:\/\//i, "").replace(/^([^/]*)/, (h) => h.toLowerCase().replace(/^www\./, "")).normalize("NFC");
+};
+export const sameUrl = (a: string, b: string) => cleDeLAdresse(a) === cleDeLAdresse(b);
 
 /**
  * Paroles de clients réellement lues : seules restent celles dont le texte se retrouve MOT POUR MOT dans l'extrait de

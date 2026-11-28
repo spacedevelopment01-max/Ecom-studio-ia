@@ -15,6 +15,8 @@ import { clientFacts } from "./brand-routes";
 import type { Journey } from "./journey";
 import { shownAngles, type AngleRole } from "./angle-roles";
 import type { ClientType } from "../ads-v2/types";
+import type { AngleId } from "../marketing-strategy/types";
+import type { StrategieV2 } from "./angles-v2/dossier";
 
 export type SinaAngle = {
   id: string; title: string; audience: string; motivation: string; message: string; emotion: string;
@@ -39,14 +41,18 @@ export type SinaAngle = {
   featured?: string; argument?: string;
   /** Note du juge, sur 10. */
   note?: number;
+  /** Méthode retenue le 28 novembre 2026 : la stratégie globale telle que le créatif l'a écrite, avec ses conditions. */
+  strategie?: StrategieV2;
 };
 export type SinaAngles = {
   list: SinaAngle[]; recommendedId: string | null; recommendation: string; sourceCount: number; at: number;
   /** juges : relus par le juge des angles ; non_juges : il n'a pas pu les relire (dit au client). */
   judged?: "juges" | "non_juges";
   redone?: string[];
-  /** Les TROIS angles montrés au client, avec leur rôle : sûr, émotion, audacieux. */
-  shown?: { id: string; role: AngleRole }[];
+  /** Les TROIS angles montrés au client, avec leur rôle : sûr, émotion, audacieux (aucun rôle dans la méthode retenue). */
+  shown?: { id: string; role?: AngleRole }[];
+  /** « v2 » : la méthode retenue le 28 novembre 2026 (recherche, vérification, création libre, vérification après coup). */
+  methode?: "v2";
   /** Angles écrits et gardés par le juge, en réserve pour les publications et les publicités, jamais montrés comme choix. */
   reserve?: string[];
   /** Ce que le contrôle n'a pas pu valider (dit honnêtement au client). */
@@ -66,8 +72,9 @@ export function anglesViewOf(j: Journey) {
   const a = j.angles;
   if (!a?.shown?.length) return null;
   return {
-    list: shownAngles(a), roles: Object.fromEntries(a.shown.map((x) => [x.id, x.role])) as Record<string, AngleRole>,
+    list: shownAngles(a), roles: Object.fromEntries(a.shown.filter((x) => x.role).map((x) => [x.id, x.role])) as Record<string, AngleRole>,
     recommendedId: a.recommendedId, recommendation: a.recommendation ?? "", clients: a.clients ?? null, quoteCount: a.quoteCount ?? 0, sourceCount: a.sourceCount, chosen: j.angleChoice?.id ?? null,
+    ...(a.methode === "v2" ? { methode: "v2" as const } : {}),
   };
 }
 export type AnglesView = NonNullable<ReturnType<typeof anglesViewOf>>;
@@ -108,8 +115,25 @@ export function brandStudyOf(j: Journey): Study | null {
 
 const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url.slice(0, 60); } };
 
+/**
+ * La stratégie de la méthode retenue telle que la lisent le site, les publications, les publicités et les e-mails (l'angle
+ * actif du projet) : la clientèle, sa motivation, l'émotion, le positionnement, la signature, l'accroche et la campagne,
+ * mot pour mot ; les conditions de la vérification en limites (rien n'est écrit avant d'être prouvé).
+ */
+export function marketingStrategieOf(a: SinaAngle, s: StrategieV2, facts: string): MarketingAngle {
+  return {
+    id: s.id as AngleId, title: s.titre, audience: s.clientele, situation: "", notPriority: "",
+    tension: "", motivation: s.psychologie, benefit: s.emotion, promise: s.positionnement, rationale: s.pourquoi,
+    proofs: facts.split("\n").filter(Boolean).slice(0, 40), objections: [], limits: s.conditions,
+    tone: s.emotion, messages: [s.accroche, s.signature].filter(Boolean), exclusions: [], visualDirection: s.campagne,
+    examples: { hero: s.accroche, subtext: s.positionnement, cta: "", advertisement: s.campagne },
+    source: "creative_hypothesis", sources: [],
+  };
+}
+
 /** L'angle tel que le lisent le site, les publications et les publicités (l'angle actif du projet). */
 export function marketingAngleOf(a: SinaAngle, role: AngleRole, facts: string): MarketingAngle {
+  if (a.strategie) return marketingStrategieOf(a, a.strategie, facts);
   return {
     id: role, title: a.title, audience: a.client ? `${a.client.name} : ${a.person || a.audience}` : a.person || a.audience, situation: a.moment ?? "", notPriority: "",
     tension: a.before ?? "", motivation: a.after || a.motivation, benefit: a.after ?? "", promise: a.promise || a.message, rationale: a.why,
@@ -126,11 +150,12 @@ export function marketingAngleOf(a: SinaAngle, role: AngleRole, facts: string): 
  * angles gardés par le juge restent en réserve pour les publications et les publicités.
  */
 export function chooseAngle(projectId: string, j: Journey, angleId: string, idempotencyKey: string): { ok: boolean; error?: string } {
-  const a = j.angles?.list.find((x) => x.id === angleId), role = j.angles?.shown?.find((x) => x.id === angleId)?.role;
-  if (!a || !role) return { ok: false, error: "angle inconnu" };
+  const a = j.angles?.list.find((x) => x.id === angleId), shown = j.angles?.shown?.find((x) => x.id === angleId), role = shown?.role;
+  if (!a || !shown || (!role && !a.strategie)) return { ok: false, error: "angle inconnu" };
   try {
-    const active = activateSinaAngle(projectId, marketingAngleOf(a, role, angleFacts(j, projectId)), idempotencyKey);
-    return { ok: active.angleId === role };
+    const m = a.strategie ? marketingStrategieOf(a, a.strategie, angleFacts(j, projectId)) : marketingAngleOf(a, role!, angleFacts(j, projectId));
+    const active = activateSinaAngle(projectId, m, idempotencyKey);
+    return { ok: active.angleId === m.id };
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
 }
 

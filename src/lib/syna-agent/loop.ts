@@ -45,7 +45,8 @@ import { authorizedBudget, addMessage, createRun, debutDuFil, FIL_MAX, filDeConv
 import { budgetState, jobSpentMicro, replyAllowanceMicro, trackJob, authorizeBudgetPct, DEFAULT_BUDGET_PCT } from "./budget";
 import { attachmentsOf, attachmentImages, describeAttachment, journeyImages } from "./attachments";
 import { projectSnapshot } from "./snapshot";
-import { SYNA_SYSTEM } from "./prompt";
+import { systemeDeSina } from "./prompt";
+import { anglesV2Allume } from "./angles-v2/reglage";
 import { JOURNEY_STEPS, stepReady, currentStep, guideDeLEtape, journeyContext, journeyOf, planchesIncompletes, planchesMontrees, PHASES, phaseOf, phaseStatus, updateJourney } from "./journey";
 import { anglesViewOf } from "./angles";
 import { sinaModels } from "./models";
@@ -760,6 +761,8 @@ async function reason(user: User, r: SynaRun, jobId: string, step: number, deps:
   const b = budgetState(user.id, r.project_id, r.conversation_id);
   const snapshot = r.project_id ? await projectSnapshot(toolContext(user, r)) : L("Aucun projet rattaché (brouillon) : il est créé dès que l'activité et l'offre du client sont connues (start.answer).", "No project linked yet (draft): it is created once the business and offer are known.");
   const choix = (() => { const j = journeyOf(r.conversation_id); return modelFor(currentStep(j), { customTheme: !!j.customChosenAt, judge: needsJudgement(history), keyMoment: conv.momentsForts ? momentOf(history, currentStep(j)) : null }); })();
+  // Les consignes de SINA selon la méthode des angles en place (réglage « sina.angles.v2 », lu à chaque pas).
+  const SYNA_SYSTEM = systemeDeSina(anglesV2Allume());
   const call: LlmCall = {
     task: "agent_conversation", userId: user.id, projectId: r.project_id, jobId,
     // Mémoire d'une heure : un client qui réfléchit, ou une création en arrière-plan, ne fait plus tout repayer.
