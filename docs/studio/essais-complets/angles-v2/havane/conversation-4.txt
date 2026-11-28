@@ -1,0 +1,10 @@
+23:24:53
+   · jobs.wait fait : Tâche terminée : je relis le résultat.
+
+SINA : Tes trois angles sont prêts ; ils ont coûté environ 1,4 % de ton budget IA. « L'allure » parle à ceux qui ont déjà leurs vêtements préférés et craquent pour la pièce en cuir qui rend leur tenue vraiment à eux. « Le geste » vise les amateurs de cuir et de fait main, et les curieux qui retournent un objet pour voir comment il est cousu. « L'appartenance » s'adresse aux Toulousains de cœur, surtout ceux qui vivent ailleurs, pour qui un objet fait main à Toulouse garde un lien avec leur ville. Mon étude n'a pas confirmé ces trois clientèles : ce sont des pistes à tester. Avant d'écrire quoi que ce soit, je respecterai les conditions de la carte que tu choisis.
+  ❓ Quel angle choisis-tu ? Ton site, tes textes, tes publications et tes publicités se construiront autour de lui.  [L'allure | Le geste | L'appartenance]
+
+— état : waiting_user · étape 3 · budget engagé 2.0071906976744187 % · 582 s
+23:34:35
+
+[exited with code 0]

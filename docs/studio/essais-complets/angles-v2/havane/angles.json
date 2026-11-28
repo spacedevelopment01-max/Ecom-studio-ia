@@ -1,0 +1,318 @@
+{
+  "methode": "v2",
+  "list": [
+    {
+      "id": "strategie-1",
+      "title": "L’allure — La pièce qui fait la tenue",
+      "audience": "Les personnes qui ont déjà leurs vêtements favoris et choisissent leurs accessoires au coup de cœur. Elles se demandent moins « De quel sac ai-je besoin ? » que « Qu’est-ce qui ferait que cette tenue me ressemble vraiment ? »",
+      "motivation": "Elles ne veulent pas changer de style. Elles veulent retrouver le plaisir de s’habiller avec ce qu’elles ont déjà. Le déclic, c’est de voir une tenue familière prendre le caractère qu’elles cherchaient, sans avoir l’impression de se déguiser.",
+      "message": "Même tenue. Pas la même allure.",
+      "emotion": "Le plaisir immédiat de se projeter : « C’est exactement l’allure que j’aime. »",
+      "proofsToConfirm": [
+        "Confirme que « Havane » est bien le nom de ta marque, et non une teinte : tes teintes sont naturel, cognac et noir.",
+        "Fournis une photo de la personne qui porte la tenue, ou son accord écrit pour la montrer.",
+        "Considère le coup de cœur vestimentaire comme une hypothèse à tester : l'étude qui l'appuie n'a pas pu être vérifiée.",
+        "La campagne montre des personnes : je ne le fais qu'avec une photo que tu me donnes ou ton accord écrit."
+      ],
+      "arguments": [],
+      "sources": [],
+      "goal": "Havane, la maroquinerie qui donne du caractère au vestiaire qu’on a déjà. Le site et les publicités partent des silhouettes et des accords de teintes : le cabas change la composition d’une tenue, la ceinture en souligne la ligne, le portefeuille devient le détail de style qu’on prend plaisir à sortir.",
+      "why": "En voyant un cabas Havane porté avec une tenue proche de la sienne, la personne comprend d’un coup ce que sa teinte et son volume apporteraient à l’ensemble. Elle ne se dit plus seulement « Il est beau », mais **« Je sais déjà avec quoi je le porterais. »**",
+      "story": "« Même tenue ». Un carrousel s’ouvre sur une silhouette en jean et chemise blanche. À l’image suivante, même personne, même pose, même lumière : seul le cabas Havane est entré dans le cadre. L’accroche apparaît sur le diptyque. La série reprend le principe avec la ceinture, puis resserre le cadrage sur la main pour le portefeuille. La publicité montre l’effet de la pièce au lieu de le commenter.",
+      "show": "« Même tenue ». Un carrousel s’ouvre sur une silhouette en jean et chemise blanche. À l’image suivante, même personne, même pose, même lumière : seul le cabas Havane est entré dans le cadre. L’accroche apparaît sur le diptyque. La série reprend le principe avec la ceinture, puis resserre le cadrage sur la main pour le portefeuille. La publicité montre l’effet de la pièce au lieu de le commenter.",
+      "organicExample": "« Même tenue ». Un carrousel s’ouvre sur une silhouette en jean et chemise blanche. À l’image suivante, même personne, même pose, même lumière : seul le cabas Havane est entré dans le cadre. L’accroche apparaît sur le diptyque. La série reprend le principe avec la ceinture, puis resserre le cadrage sur la main pour le portefeuille. La publicité montre l’effet de la pièce au lieu de le commenter.",
+      "cta": "",
+      "promise": "Havane, la maroquinerie qui donne du caractère au vestiaire qu’on a déjà. Le site et les publicités partent des silhouettes et des accords de teintes : le cabas change la composition d’une tenue, la ceinture en souligne la ligne, le portefeuille devient le détail de style qu’on prend plaisir à sortir.",
+      "client": {
+        "name": "L’allure — La pièce qui fait la tenue",
+        "who": "Les personnes qui ont déjà leurs vêtements favoris et choisissent leurs accessoires au coup de cœur. Elles se demandent moins « De quel sac ai-je besoin ? » que « Qu’est-ce qui ferait que cette tenue me ressemble vraiment ? »",
+        "wants": "Elles ne veulent pas changer de style. Elles veulent retrouver le plaisir de s’habiller avec ce qu’elles ont déjà. Le déclic, c’est de voir une tenue familière prendre le caractère qu’elles cherchaient, sans avoir l’impression de se déguiser.",
+        "needs": ""
+      },
+      "strategie": {
+        "id": "strategie-1",
+        "titre": "L’allure — La pièce qui fait la tenue",
+        "clientele": "Les personnes qui ont déjà leurs vêtements favoris et choisissent leurs accessoires au coup de cœur. Elles se demandent moins « De quel sac ai-je besoin ? » que « Qu’est-ce qui ferait que cette tenue me ressemble vraiment ? »",
+        "psychologie": "Elles ne veulent pas changer de style. Elles veulent retrouver le plaisir de s’habiller avec ce qu’elles ont déjà. Le déclic, c’est de voir une tenue familière prendre le caractère qu’elles cherchaient, sans avoir l’impression de se déguiser.",
+        "pourquoi": "En voyant un cabas Havane porté avec une tenue proche de la sienne, la personne comprend d’un coup ce que sa teinte et son volume apporteraient à l’ensemble. Elle ne se dit plus seulement « Il est beau », mais **« Je sais déjà avec quoi je le porterais. »**",
+        "emotion": "Le plaisir immédiat de se projeter : « C’est exactement l’allure que j’aime. »",
+        "positionnement": "Havane, la maroquinerie qui donne du caractère au vestiaire qu’on a déjà. Le site et les publicités partent des silhouettes et des accords de teintes : le cabas change la composition d’une tenue, la ceinture en souligne la ligne, le portefeuille devient le détail de style qu’on prend plaisir à sortir.",
+        "signature": "Havane. Le cuir donne le ton.",
+        "accroche": "Même tenue. Pas la même allure.",
+        "campagne": "« Même tenue ». Un carrousel s’ouvre sur une silhouette en jean et chemise blanche. À l’image suivante, même personne, même pose, même lumière : seul le cabas Havane est entré dans le cadre. L’accroche apparaît sur le diptyque. La série reprend le principe avec la ceinture, puis resserre le cadrage sur la main pour le portefeuille. La publicité montre l’effet de la pièce au lieu de le commenter.",
+        "conditions": [
+          "Confirme que « Havane » est bien le nom de ta marque, et non une teinte : tes teintes sont naturel, cognac et noir.",
+          "Fournis une photo de la personne qui porte la tenue, ou son accord écrit pour la montrer.",
+          "Considère le coup de cœur vestimentaire comme une hypothèse à tester : l'étude qui l'appuie n'a pas pu être vérifiée.",
+          "La campagne montre des personnes : je ne le fais qu'avec une photo que tu me donnes ou ton accord écrit."
+        ],
+        "controles": [
+          {
+            "regle": "Aucun angle cadeau",
+            "ok": true,
+            "detail": "Aucun angle cadeau.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucun ordre donné au lecteur",
+            "ok": true,
+            "detail": "L'accroche et la signature ne donnent aucun ordre.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucune caractéristique inventée",
+            "ok": false,
+            "detail": "Le nom « Havane » ne figure pas dans les faits, et il ne correspond à aucune teinte donnée (naturel, cognac, noir).",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucune promesse sans preuve",
+            "ok": true,
+            "detail": "L'effet sur l'allure est montré, pas chiffré ni garanti.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucun double sens",
+            "ok": true,
+            "detail": "Aucune lecture de travers relevée.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucune personne dans une image sans photo du client ou accord écrit",
+            "ok": false,
+            "detail": "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit",
+            "parLeCode": true
+          },
+          {
+            "regle": "Aucun faux témoignage",
+            "ok": true,
+            "detail": "Aucun prénom ni aucune citation de client.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Une clientèle mixte quand la marque l'est",
+            "ok": true,
+            "detail": "La clientèle est décrite sans distinction de genre.",
+            "parLeCode": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "strategie-2",
+      "title": "Le geste — Le coup de cœur vient de près",
+      "audience": "Les amateurs de cuir, de denim et d’objets faits main, mais aussi les curieux qui retournent spontanément un objet pour regarder comment il est assemblé. Ils n’ont pas besoin de connaître le nom d’une couture pour avoir envie de la regarder de près.",
+      "motivation": "Voir quelqu’un bien faire un geste leur procure un plaisir en soi. Posséder l’objet prolonge ce plaisir : ils savent précisément ce qui les a touchés dans sa fabrication, même si personne d’autre ne le remarque.",
+      "message": "Le coup de cœur est cousu main.",
+      "emotion": "Une admiration qui devient attachement : « Maintenant que j’ai vu comment c’est fait, je ne regarde plus cet objet de la même façon. »",
+      "proofsToConfirm": [
+        "Confirme que « Havane » est bien le nom de ta marque.",
+        "Filme tes propres mains, ou obtiens l'accord écrit de la personne filmée.",
+        "Considère l'attrait des amateurs de cuir et de denim comme une hypothèse : l'étude ne l'a pas confirmé.",
+        "La campagne montre des personnes : je ne le fais qu'avec une photo que tu me donnes ou ton accord écrit."
+      ],
+      "arguments": [],
+      "sources": [],
+      "goal": "Havane, la maroquinerie pour celles et ceux qui aiment autant le geste que son résultat. Les images de marque commencent là où les photos de mode s’arrêtent : tout près de l’objet. Le fil, les mains et le son de l’atelier donnent aux trois pièces un même langage.",
+      "why": "La couture main au point sellier donne à cette admiration quelque chose de concret. Le déclic arrive quand la personne relie le fil qu’elle voit se tendre à la couture qu’elle aimerait retrouver sur son propre portefeuille, sa ceinture ou son cabas.",
+      "story": "« Au bout du fil ». Un film de quinze secondes s’ouvre en très gros plan sur le fil qu’on tire à la main. Pas de musique, seulement le son du geste. Un raccord montre la couture terminée au même endroit, puis le cadre s’élargit : c’est une ceinture Havane. L’accroche clôt le film, suivie de la mention « Cousu main au point sellier ». Deux autres films révèlent, de la même façon, le portefeuille et le cabas.",
+      "show": "« Au bout du fil ». Un film de quinze secondes s’ouvre en très gros plan sur le fil qu’on tire à la main. Pas de musique, seulement le son du geste. Un raccord montre la couture terminée au même endroit, puis le cadre s’élargit : c’est une ceinture Havane. L’accroche clôt le film, suivie de la mention « Cousu main au point sellier ». Deux autres films révèlent, de la même façon, le portefeuille et le cabas.",
+      "organicExample": "« Au bout du fil ». Un film de quinze secondes s’ouvre en très gros plan sur le fil qu’on tire à la main. Pas de musique, seulement le son du geste. Un raccord montre la couture terminée au même endroit, puis le cadre s’élargit : c’est une ceinture Havane. L’accroche clôt le film, suivie de la mention « Cousu main au point sellier ». Deux autres films révèlent, de la même façon, le portefeuille et le cabas.",
+      "cta": "",
+      "promise": "Havane, la maroquinerie pour celles et ceux qui aiment autant le geste que son résultat. Les images de marque commencent là où les photos de mode s’arrêtent : tout près de l’objet. Le fil, les mains et le son de l’atelier donnent aux trois pièces un même langage.",
+      "client": {
+        "name": "Le geste — Le coup de cœur vient de près",
+        "who": "Les amateurs de cuir, de denim et d’objets faits main, mais aussi les curieux qui retournent spontanément un objet pour regarder comment il est assemblé. Ils n’ont pas besoin de connaître le nom d’une couture pour avoir envie de la regarder de près.",
+        "wants": "Voir quelqu’un bien faire un geste leur procure un plaisir en soi. Posséder l’objet prolonge ce plaisir : ils savent précisément ce qui les a touchés dans sa fabrication, même si personne d’autre ne le remarque.",
+        "needs": ""
+      },
+      "strategie": {
+        "id": "strategie-2",
+        "titre": "Le geste — Le coup de cœur vient de près",
+        "clientele": "Les amateurs de cuir, de denim et d’objets faits main, mais aussi les curieux qui retournent spontanément un objet pour regarder comment il est assemblé. Ils n’ont pas besoin de connaître le nom d’une couture pour avoir envie de la regarder de près.",
+        "psychologie": "Voir quelqu’un bien faire un geste leur procure un plaisir en soi. Posséder l’objet prolonge ce plaisir : ils savent précisément ce qui les a touchés dans sa fabrication, même si personne d’autre ne le remarque.",
+        "pourquoi": "La couture main au point sellier donne à cette admiration quelque chose de concret. Le déclic arrive quand la personne relie le fil qu’elle voit se tendre à la couture qu’elle aimerait retrouver sur son propre portefeuille, sa ceinture ou son cabas.",
+        "emotion": "Une admiration qui devient attachement : « Maintenant que j’ai vu comment c’est fait, je ne regarde plus cet objet de la même façon. »",
+        "positionnement": "Havane, la maroquinerie pour celles et ceux qui aiment autant le geste que son résultat. Les images de marque commencent là où les photos de mode s’arrêtent : tout près de l’objet. Le fil, les mains et le son de l’atelier donnent aux trois pièces un même langage.",
+        "signature": "Havane. Le goût du geste.",
+        "accroche": "Le coup de cœur est cousu main.",
+        "campagne": "« Au bout du fil ». Un film de quinze secondes s’ouvre en très gros plan sur le fil qu’on tire à la main. Pas de musique, seulement le son du geste. Un raccord montre la couture terminée au même endroit, puis le cadre s’élargit : c’est une ceinture Havane. L’accroche clôt le film, suivie de la mention « Cousu main au point sellier ». Deux autres films révèlent, de la même façon, le portefeuille et le cabas.",
+        "conditions": [
+          "Confirme que « Havane » est bien le nom de ta marque.",
+          "Filme tes propres mains, ou obtiens l'accord écrit de la personne filmée.",
+          "Considère l'attrait des amateurs de cuir et de denim comme une hypothèse : l'étude ne l'a pas confirmé.",
+          "La campagne montre des personnes : je ne le fais qu'avec une photo que tu me donnes ou ton accord écrit."
+        ],
+        "controles": [
+          {
+            "regle": "Aucun angle cadeau",
+            "ok": true,
+            "detail": "Aucun angle cadeau.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucun ordre donné au lecteur",
+            "ok": true,
+            "detail": "L'accroche et la signature ne donnent aucun ordre.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucune caractéristique inventée",
+            "ok": false,
+            "detail": "Le nom « Havane » n'est pas dans les faits. La couture main au point sellier, elle, est bien donnée.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucune promesse sans preuve",
+            "ok": true,
+            "detail": "La mention « Cousu main au point sellier » repose sur les faits.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucun double sens",
+            "ok": true,
+            "detail": "Aucune lecture de travers relevée.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucune personne dans une image sans photo du client ou accord écrit",
+            "ok": false,
+            "detail": "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit",
+            "parLeCode": true
+          },
+          {
+            "regle": "Aucun faux témoignage",
+            "ok": true,
+            "detail": "Aucun prénom ni aucune citation de client.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Une clientèle mixte quand la marque l'est",
+            "ok": true,
+            "detail": "« Celles et ceux » : la clientèle n'est pas restreinte.",
+            "parLeCode": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "strategie-3",
+      "title": "L’appartenance — Toulouse qu’on garde avec soi",
+      "audience": "Les Toulousains de cœur, notamment ceux qui vivent ailleurs : anciens habitants, personnes qui y ont étudié ou pour qui la ville reste liée à un moment fondateur de leur vie.",
+      "motivation": "Ils ne cherchent pas forcément à afficher d’où ils viennent. Ils veulent garder une place, dans leur vie actuelle, à un endroit où ils se sont sentis chez eux. Une rue familière peut les toucher davantage qu’une vue du Capitole.",
+      "message": "J’ai quitté Toulouse. Pas tout à fait.",
+      "emotion": "La tendresse d’une reconnaissance intime : « Même ailleurs, c’est encore un peu chez moi. »",
+      "proofsToConfirm": [
+        "Confirme que « Havane » est bien le nom de ta marque.",
+        "Fournis une photo de l'actrice, ou son accord écrit pour la montrer.",
+        "Annonce clairement que la scène et la voix off sont jouées, et non celles d'une vraie cliente.",
+        "Considère la demande des anciens Toulousains comme une hypothèse à tester : l'étude ne l'a pas confirmée.",
+        "La campagne montre des personnes : je ne le fais qu'avec une photo que tu me donnes ou ton accord écrit."
+      ],
+      "arguments": [],
+      "sources": [],
+      "goal": "Havane, la maroquinerie des Toulousains de cœur. L’univers raconte la ville vécue plutôt que la ville visitée : rues de quartier, trajets familiers, souvenirs de départ et de retour. Le cabas, le portefeuille et la ceinture apparaissent dans des scènes ordinaires, à Toulouse comme ailleurs.",
+      "why": "Les pièces sont réellement faites à Toulouse. La ville n’est donc pas un décor ajouté à la publicité : c’est de là que vient l’objet qu’on prendra le matin, qu’on portera ou qu’on sortira au comptoir d’un café. **L’achat donne une place à Toulouse dans les gestes d’aujourd’hui.**",
+      "story": "« Pas tout à fait ». Dans un café à Lille, une femme sort son portefeuille Havane. En voix off : « J’ai quitté Toulouse. » Une image très brève interrompt la scène : la lumière sur les briques de son ancienne rue à Saint-Cyprien, à l’heure où elle rentrait. Retour au comptoir : « Pas tout à fait. » Dernier plan sur le portefeuille, avec la mention « Havane — Fait main à Toulouse ». La série suit d’autres personnes et d’autres trajectoires, avec le cabas ou la ceinture au cœur de la même histoire : ce qui reste de chez soi quand on vit ailleurs.",
+      "show": "« Pas tout à fait ». Dans un café à Lille, une femme sort son portefeuille Havane. En voix off : « J’ai quitté Toulouse. » Une image très brève interrompt la scène : la lumière sur les briques de son ancienne rue à Saint-Cyprien, à l’heure où elle rentrait. Retour au comptoir : « Pas tout à fait. » Dernier plan sur le portefeuille, avec la mention « Havane — Fait main à Toulouse ». La série suit d’autres personnes et d’autres trajectoires, avec le cabas ou la ceinture au cœur de la même histoire : ce qui reste de chez soi quand on vit ailleurs.",
+      "organicExample": "« Pas tout à fait ». Dans un café à Lille, une femme sort son portefeuille Havane. En voix off : « J’ai quitté Toulouse. » Une image très brève interrompt la scène : la lumière sur les briques de son ancienne rue à Saint-Cyprien, à l’heure où elle rentrait. Retour au comptoir : « Pas tout à fait. » Dernier plan sur le portefeuille, avec la mention « Havane — Fait main à Toulouse ». La série suit d’autres personnes et d’autres trajectoires, avec le cabas ou la ceinture au cœur de la même histoire : ce qui reste de chez soi quand on vit ailleurs.",
+      "cta": "",
+      "promise": "Havane, la maroquinerie des Toulousains de cœur. L’univers raconte la ville vécue plutôt que la ville visitée : rues de quartier, trajets familiers, souvenirs de départ et de retour. Le cabas, le portefeuille et la ceinture apparaissent dans des scènes ordinaires, à Toulouse comme ailleurs.",
+      "client": {
+        "name": "L’appartenance — Toulouse qu’on garde avec soi",
+        "who": "Les Toulousains de cœur, notamment ceux qui vivent ailleurs : anciens habitants, personnes qui y ont étudié ou pour qui la ville reste liée à un moment fondateur de leur vie.",
+        "wants": "Ils ne cherchent pas forcément à afficher d’où ils viennent. Ils veulent garder une place, dans leur vie actuelle, à un endroit où ils se sont sentis chez eux. Une rue familière peut les toucher davantage qu’une vue du Capitole.",
+        "needs": ""
+      },
+      "strategie": {
+        "id": "strategie-3",
+        "titre": "L’appartenance — Toulouse qu’on garde avec soi",
+        "clientele": "Les Toulousains de cœur, notamment ceux qui vivent ailleurs : anciens habitants, personnes qui y ont étudié ou pour qui la ville reste liée à un moment fondateur de leur vie.",
+        "psychologie": "Ils ne cherchent pas forcément à afficher d’où ils viennent. Ils veulent garder une place, dans leur vie actuelle, à un endroit où ils se sont sentis chez eux. Une rue familière peut les toucher davantage qu’une vue du Capitole.",
+        "pourquoi": "Les pièces sont réellement faites à Toulouse. La ville n’est donc pas un décor ajouté à la publicité : c’est de là que vient l’objet qu’on prendra le matin, qu’on portera ou qu’on sortira au comptoir d’un café. **L’achat donne une place à Toulouse dans les gestes d’aujourd’hui.**",
+        "emotion": "La tendresse d’une reconnaissance intime : « Même ailleurs, c’est encore un peu chez moi. »",
+        "positionnement": "Havane, la maroquinerie des Toulousains de cœur. L’univers raconte la ville vécue plutôt que la ville visitée : rues de quartier, trajets familiers, souvenirs de départ et de retour. Le cabas, le portefeuille et la ceinture apparaissent dans des scènes ordinaires, à Toulouse comme ailleurs.",
+        "signature": "Havane. Toulouse avec soi.",
+        "accroche": "J’ai quitté Toulouse. Pas tout à fait.",
+        "campagne": "« Pas tout à fait ». Dans un café à Lille, une femme sort son portefeuille Havane. En voix off : « J’ai quitté Toulouse. » Une image très brève interrompt la scène : la lumière sur les briques de son ancienne rue à Saint-Cyprien, à l’heure où elle rentrait. Retour au comptoir : « Pas tout à fait. » Dernier plan sur le portefeuille, avec la mention « Havane — Fait main à Toulouse ». La série suit d’autres personnes et d’autres trajectoires, avec le cabas ou la ceinture au cœur de la même histoire : ce qui reste de chez soi quand on vit ailleurs.",
+        "conditions": [
+          "Confirme que « Havane » est bien le nom de ta marque.",
+          "Fournis une photo de l'actrice, ou son accord écrit pour la montrer.",
+          "Annonce clairement que la scène et la voix off sont jouées, et non celles d'une vraie cliente.",
+          "Considère la demande des anciens Toulousains comme une hypothèse à tester : l'étude ne l'a pas confirmée.",
+          "La campagne montre des personnes : je ne le fais qu'avec une photo que tu me donnes ou ton accord écrit."
+        ],
+        "controles": [
+          {
+            "regle": "Aucun angle cadeau",
+            "ok": true,
+            "detail": "Aucun angle cadeau.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucun ordre donné au lecteur",
+            "ok": true,
+            "detail": "L'accroche et la signature ne donnent aucun ordre.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucune caractéristique inventée",
+            "ok": false,
+            "detail": "Le nom « Havane » n'est pas dans les faits. La fabrication à Toulouse, elle, est bien donnée.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucune promesse sans preuve",
+            "ok": true,
+            "detail": "La mention « Fait main à Toulouse » repose sur les faits.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucun double sens",
+            "ok": true,
+            "detail": "« Pas tout à fait » reste compréhensible dans le film ; seule, l'accroche peut sembler hésitante.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucune personne dans une image sans photo du client ou accord écrit",
+            "ok": false,
+            "detail": "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit",
+            "parLeCode": true
+          },
+          {
+            "regle": "Aucun faux témoignage",
+            "ok": false,
+            "detail": "La voix off « J'ai quitté Toulouse » est écrite par la marque : c'est une scène jouée, pas une cliente.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Une clientèle mixte quand la marque l'est",
+            "ok": true,
+            "detail": "La série prévoit d'autres personnes ; la clientèle n'est pas restreinte.",
+            "parLeCode": false
+          }
+        ]
+      }
+    }
+  ],
+  "shown": [
+    {
+      "id": "strategie-1"
+    },
+    {
+      "id": "strategie-2"
+    },
+    {
+      "id": "strategie-3"
+    }
+  ],
+  "recommendedId": null,
+  "recommendation": "",
+  "sourceCount": 0,
+  "quoteCount": 0,
+  "at": 1795908841705,
+  "judged": "juges",
+  "issues": [],
+  "round": 1,
+  "chainJobId": "hvgrn4j9rdrweakj"
+}
