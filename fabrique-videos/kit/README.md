@@ -62,7 +62,9 @@ Et aussi :
 - **Pilote automatique** : chaque jour à l'heure choisie, Claude fabrique seul les vidéos du jour de ton plan, dans un
   plafond de dépense par mois que tu fixes par écrit. Le plan se prolonge tout seul de 30 jours avant sa fin, et un jour
   manqué (ordinateur éteint) est rattrapé. Avec la publication automatique, Clap lit aussi tout seul les vues de chaque
-  vidéo, et Claude en tire des leçons pour les suivantes.
+  vidéo, et Claude en tire des leçons pour les suivantes. Il peut aussi ajuster tes heures de publication d'après tes vues,
+  avec des garde-fous (au plus toutes les 2 semaines, 2 h au plus, retour en arrière si les vues baissent) et un bouton
+  pour revenir aux anciennes heures.
 - **Des vidéos qui retiennent** : chaque style a sa propre façon d'écrire (un quiz, une conversation SMS, un top ne
   s'écrivent pas comme une histoire), avec une accroche travaillée pour les 2 premières secondes. Le texte est relu avant la
   voix, pour corriger gratuitement.

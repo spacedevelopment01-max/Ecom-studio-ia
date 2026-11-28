@@ -68,8 +68,16 @@ voix du plan **tant que le plafond du mois n'est pas atteint**.
   duree_moyenne_s, vue_en_entier}, selon ce que chaque réseau donne) et te demande un bilan une fois par jour. Pour chaque
   vidéo : range dans `resultats` ce qui s'y trouve (`vues` = le total), écris `analyse` comme pour la demande `resultats`
   (compare avec les vidéos précédentes : catégorie, style, accroche, durée, heure), et mets `analyse_auto` = la date du jour.
-  À partir de 3 vidéos analysées, ajoute aux goûts du compte ce qui marche le mieux ; à partir de 6, si les heures comptent,
-  propose d'ajuster `horaires` dans la réponse (sans le faire seul). Ne devine jamais un chiffre qui manque.
+  À partir de 3 vidéos analysées, ajoute aux goûts du compte ce qui marche le mieux. Ne devine jamais un chiffre qui manque.
+- **Les heures** (à chaque `bilan_stats`, après l'analyse) : `python3 outils/horaires.py --compte <compte> verifier` (14 jours
+  après un changement, l'outil compare les vues et revient tout seul aux anciennes heures si c'est pire), puis
+  `python3 outils/horaires.py --compte <compte> etat`. Si un changement est permis et que les chiffres montrent une vraie
+  différence entre les heures (pas une seule vidéo qui a mieux marché), change-les :
+  `python3 outils/horaires.py --compte <compte> changer "14h30,19h30" --raison "Tes vidéos de 19 h font 40 % de vues en plus que
+  celles de 12 h 30."` (une phrase simple, avec le chiffre). L'outil fait respecter les garde-fous (12 vidéos analysées sur
+  14 jours, un changement toutes les 2 semaines, 2 h au plus, entre 7 h et 23 h, 3 h d'écart, heures choisies à la main
+  intouchables sans permission) et recale le plan à venir : n'écris jamais `horaires` toi-même dans ce cas. Si toutes les
+  vidéos sortent à la même heure, tu peux essayer une heure voisine pour comparer. Dis le changement dans la réponse.
 - Si l'outil de voix refuse (plafond) ou si une vidéo ne te satisfait pas après correction : arrête-toi, laisse la vidéo à
   son étape, et écris l'explication avec `etat.py erreur`. Ne dépasse jamais le plafond, même de quelques centimes.
 - Sans pilote actif, `--pilote` n'est jamais utilisé : chaque voix attend « Je garde ce texte ».

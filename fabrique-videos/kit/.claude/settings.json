@@ -3,6 +3,7 @@
   "defaultMode": "acceptEdits",
   "allow": [
    "Bash(python3 outils/etat.py:*)",
+   "Bash(python3 outils/horaires.py:*)",
    "Bash(python3 outils/medias.py:*)",
    "Bash(python3 outils/ecriture.py:*)",
    "Bash(python3 outils/verifier.py:*)",
@@ -20,6 +21,7 @@
    "Bash(python3 outils/controle.py:*)",
    "Bash(python3 outils/silences.py:*)",
    "Bash(python outils/etat.py:*)",
+   "Bash(python outils/horaires.py:*)",
    "Bash(python outils/medias.py:*)",
    "Bash(python outils/ecriture.py:*)",
    "Bash(python outils/verifier.py:*)",

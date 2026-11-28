@@ -511,6 +511,16 @@ const routes = {
 			return e.pilote; });
 		envoyer(res, 200, JSON.stringify(p));
 	},
+	// Les heures ajustées par Claude : la case « Laisser Claude ajuster mes heures » et « Revenir aux anciennes heures ».
+	async 'POST /api/horaires/auto'(req, res) {
+		const {compte, actif} = await corpsJson(req);
+		modifier(compteDe(compte), (e) => { e.horaires_auto = {...(e.horaires_auto || {}), actif: !!actif}; }); envoyer(res, 200, '{}');
+	},
+	async 'POST /api/horaires/revenir'(req, res) {
+		const {compte} = await corpsJson(req);
+		try { execFileSync(PY, [path.join(RACINE, 'outils', 'horaires.py'), '--compte', compteDe(compte), 'revenir', '--client'], {cwd: RACINE, encoding: 'utf8', env: ENV_CLAUDE}); envoyer(res, 200, '{}'); }
+		catch (e) { envoyer(res, 400, JSON.stringify({erreur: String(e.stderr || e.message).trim().split('\n').pop()})); }
+	},
 	async 'POST /api/objectif'(req, res) {
 		const {compte, cible, abonnes} = await corpsJson(req); const c = compteDe(compte);
 		const o = modifier(c, (e) => {
