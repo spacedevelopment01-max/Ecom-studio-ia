@@ -81,6 +81,9 @@ Et aussi :
   voix, pour corriger gratuitement.
 - **Des histoires à toi** : chaque chaîne reçoit un territoire tiré au hasard (régions, époques, domaines) où Claude cherche
   d'abord ses histoires. Il évite les histoires déjà vues partout et celles de tes autres chaînes.
+- **La vidéo longue toute seule** : dès qu'une chaîne a 8 minutes de vidéos finies dans le même thème, Clap les assemble
+  en une vidéo longue pour YouTube (format paysage, chapitres). Avec Clap Pilote, elle part toute seule sur YouTube le
+  lendemain ; avec Clap Créateur, tu la postes toi-même.
 - **Le contrôleur** : avant qu'une vidéo soit montrée comme prête ou publiée, Clap la fait vérifier par un second Claude qui
   ne l'a pas fabriquée (faits revérifiés, chaque seconde de l'image, voix complète, silences des quiz, fautes). S'il trouve une
   erreur, Claude la corrige tout seul, puis la vidéo est recontrôlée. Une vidéo non validée ne part jamais sur tes réseaux.

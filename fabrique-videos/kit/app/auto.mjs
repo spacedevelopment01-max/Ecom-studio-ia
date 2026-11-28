@@ -89,13 +89,50 @@ export function installer(ctx) {
 		return etat;
 	}
 	/** toutes les 30 s : les vidéos validées à envoyer, et l'état de celles déjà confiées à Post for Me */
+	/** la vidéo longue (compilation faite toute seule) : sur les comptes YouTube cochés seulement, le lendemain à la première heure */
+	function prochaineHeure(e) {
+		const h = (e.horaires?.heures || [])[0] || '18h30', m = String(h).match(/(\d{1,2})\s*[h:]\s*(\d{0,2})/);
+		const d = new Date(); d.setDate(d.getDate() + 1);
+		const j = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+		return `${j}T${(m?.[1] || '18').padStart(2, '0')}:${(m?.[2] || '30').padStart(2, '0')}:00`;
+	}
+	async function publierCompilation(c, cid) {
+		const e = lire(c), x = (e.compilations || []).find((y) => y.id === cid), pa = e.publication_auto || {};
+		const yt = (pa.comptes || []).filter((a) => a.platform === 'youtube');
+		if (!x?.fichier || !x.publication || !yt.length) return;
+		const f = path.join(dossier(c), x.fichier); if (!fs.existsSync(f)) return;
+		const prevue = prochaineHeure(e), essai = (x.publication_auto?.essais || 0) + 1, ref = `clap/${c}/compil/${cid}/${essai}`, quand = new Date().toISOString();
+		let etat;
+		try {
+			let {r, j} = await pfm('/v1/social-posts?external_id=' + encodeURIComponent(ref));
+			let post = r.ok ? (j.data || [])[0] : null;
+			if (!post) {
+				({r, j} = await pfm('/v1/media/create-upload-url', {method: 'POST'}));
+				if (!r.ok || !j.upload_url || !j.media_url) throw new Error(messagePFM(r, j));
+				const put = await fetch(j.upload_url, {method: 'PUT', headers: {'Content-Type': 'video/mp4'}, body: fs.readFileSync(f), signal: AbortSignal.timeout(40 * 60000)});
+				if (!put.ok) throw new Error('L’envoi de la vidéo longue vers Post for Me a échoué : réessaie plus tard.');
+				const P = x.publication, desc = String(P.description || '').slice(0, 5000);
+				({r, j} = await pfm('/v1/social-posts', {method: 'POST', delai: 5 * 60000, corps: {caption: desc || String(P.titre || ''), social_accounts: yt.map((a) => a.id), media: [{url: j.media_url}], external_id: ref,
+					scheduled_at: new Date(prevue).toISOString(), platform_configurations: {youtube: {title: String(P.titre || x.titre || '').slice(0, 100), description: desc, privacy_status: 'public', made_for_kids: false, localizations: null}}}}));
+				if (!r.ok) throw new Error(messagePFM(r, j));
+				post = j;
+			}
+			etat = {statut: 'programmee', post_id: post.id || null, prevue, ref, reseaux: ['youtube'], comptes: yt, resultats: [], quand, essais: essai, message: ''};
+		} catch (err) { etat = {statut: 'erreur', message: String(err.message || err), quand, essais: essai}; }
+		modifier(c, (z) => { const y = (z.compilations || []).find((w) => w.id === cid); if (y) y.publication_auto = etat; });
+		journal('publication vidéo longue', c, cid, etat.statut, etat.message || '');
+	}
 	async function suivrePublications() {
 		if (!clePFM()) return;
 		for (const cpt of liste().comptes) {
 			const e = lire(cpt.id), pa = e.publication_auto || {};
-			for (const v of Object.values(e.videos || {})) {
+			for (const x of e.compilations || []) {
+				if (x.auto && pa.actif && pa.service === 'postforme' && !x.publication_auto && !x.publiee && x.fichier && x.publication) { try { await publierCompilation(cpt.id, x.id); } catch {} }
+			}
+			const suivis = [...Object.values(e.videos || {}).map((v) => ({v, type: 'video'})), ...(e.compilations || []).filter((x) => x.publication_auto).map((x) => ({v: x, type: 'compil'}))];
+			for (const {v, type} of suivis) {
 				const p = v.publication_auto;
-				if (pa.actif && pa.service === 'postforme' && !p && !v.publiee && (v.etape || 1) >= 5 && v.publication && controleOk(cpt.id, v)) {
+				if (type === 'video' && pa.actif && pa.service === 'postforme' && !p && !v.publiee && (v.etape || 1) >= 5 && v.publication && controleOk(cpt.id, v)) {
 					try { await publierVideo(cpt.id, v.id); } catch {}
 					continue;
 				}
@@ -109,7 +146,7 @@ export function installer(ctx) {
 					const parCompte = Object.fromEntries((p.comptes || []).map((x) => [x.id, x.platform]));
 					const res = (b.j.data || []).map((x) => ({reseau: parCompte[x.social_account_id] || 'réseau', ok: !!x.success, message: x.success ? '' : texteErreur(x.error), lien: x.platform_data?.url || null}));
 					if (!res.length) continue;
-					modifier(cpt.id, (x) => { const vv = x.videos?.[v.id]; if (!vv) return;
+					modifier(cpt.id, (x) => { const vv = type === 'video' ? x.videos?.[v.id] : (x.compilations || []).find((y) => y.id === v.id); if (!vv) return;
 						const ok = res.some((y) => y.ok);
 						vv.publication_auto = {...vv.publication_auto, statut: ok ? 'publiee' : 'erreur', resultats: res, message: ok ? '' : (res.find((y) => !y.ok)?.message || 'La publication a échoué.')};
 						if (ok) vv.publiee = vv.publiee || new Date().toISOString(); });

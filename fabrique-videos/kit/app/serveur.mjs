@@ -389,8 +389,8 @@ const routes = {
 		envoyer(res, r ? 200 : 400, '{}');
 	},
 	async 'POST /api/preference'(req, res) {
-		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee'].includes(cle)) return envoyer(res, 400, '{}');
-		modifier(compteDe(compte), (e) => { if (valeur === null || valeur === undefined) delete e[cle]; else e[cle] = String(valeur).slice(0, 200); }); envoyer(res, 200, '{}');
+		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee', 'compilations_auto'].includes(cle)) return envoyer(res, 400, '{}');
+		modifier(compteDe(compte), (e) => { if (valeur === null || valeur === undefined) delete e[cle]; else e[cle] = typeof valeur === 'boolean' ? valeur : String(valeur).slice(0, 200); }); envoyer(res, 200, '{}');
 	},
 	async 'GET /api/agenda.ics'(req, res, u) { const c = compteDe(u.searchParams.get('compte')); envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="clap-${c}.ics"`}); },
 };
@@ -439,6 +439,44 @@ Object.assign(routes, {
 		pr.on('close', (code) => { maj.travail = code === 0 ? {statut: 'faite', message: 'Nouvelle version installée. Ferme la fenêtre Clap et relance « Lancer Clap » pour en profiter.'}
 			: {statut: 'erreur', message: (sortie.trim().split('\n').pop() || 'La mise à jour n’a pas marché.') + ' Relance « Lancer Clap » et réessaie ; si ça recommence, écris au vendeur.'}; journal('mise à jour', code, sortie.slice(-500)); });
 		envoyer(res, 200, JSON.stringify(etatMaj()));
+	},
+});
+// ——— la vidéo longue faite toute seule : dès qu'une chaîne a 8 minutes de vidéos finies et validées dans un même thème,
+// Clap demande à Claude de les assembler (YouTube paie bien mieux les vidéos longues, et place des publicités dès 8 minutes) ———
+const SEUIL_LONG = 8 * 60;
+function proposerCompilations() {
+	if (!licenceOk()) return;
+	for (const cpt of liste().comptes) {
+		const e = lire(cpt.id);
+		if (e.compilations_auto === false) continue;
+		const D_ = e.demandes || [];
+		if (D_.some((d) => d.type === 'compilation' && (d.statut === 'en_attente' || d.statut === 'en_cours'))) continue;
+		const rate = D_.filter((d) => d.type === 'compilation' && d.auto && d.statut === 'erreur').map((d) => d.quand).sort().pop();
+		if (rate && Date.now() - new Date(rate).getTime() < 24 * 3600e3) continue;   // un échec récent : on n'insiste pas
+		const deja = new Set((e.compilations || []).flatMap((c) => c.videos || []));
+		const groupes = {};
+		for (const id of e.ordre_videos || []) {
+			const v = e.videos?.[id]; if (!v || deja.has(id) || (v.etape || 1) < 5 || !v.categorie || !controleOk(cpt.id, v)) continue;
+			const duree = Number(json(path.join(dossier(cpt.id), 'videos', id, 'verification.json'), {}).duree) || 0; if (!duree) continue;
+			(groupes[v.categorie] = groupes[v.categorie] || []).push([id, duree]);
+		}
+		for (const [cat, L] of Object.entries(groupes)) {
+			let t = 0; const ids = [];
+			for (const [id, d] of L.reverse()) { ids.push(id); t += d; if (t >= SEUIL_LONG) break; }   // les plus anciennes d'abord
+			if (t < SEUIL_LONG) continue;
+			modifier(cpt.id, (x) => { x.demandes.push({type: 'compilation', videos: ids, format: 'horizontal', categorie: cat, auto: true, duree_totale: Math.round(t), id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: cpt.id, source: 'automatique'}); });
+			journal('vidéo longue demandée', cpt.id, cat, ids.length, Math.round(t) + ' s');
+			break;
+		}
+	}
+}
+setTimeout(() => { try { proposerCompilations(); } catch (e) { journal('compilations :', String(e)); } }, 60e3);
+setInterval(() => { try { proposerCompilations(); } catch (e) { journal('compilations :', String(e)); } }, 10 * 60e3);
+Object.assign(routes, {
+	async 'POST /api/compilation'(req, res) {
+		const {compte, id, publiee} = await corpsJson(req);
+		const ok = modifier(compteDe(compte), (e) => { const c = (e.compilations || []).find((x) => x.id === id); if (!c) return false; c.publiee = publiee === false ? null : new Date().toISOString(); return true; });
+		envoyer(res, ok ? 200 : 404, '{}');
 	},
 });
 const OUVERT_SANS_LICENCE = new Set(['GET /api/etat', 'POST /api/licence', 'POST /api/licence/liberer', 'POST /api/licence/verifier']);
