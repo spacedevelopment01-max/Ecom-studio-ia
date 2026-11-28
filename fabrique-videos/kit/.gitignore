@@ -30,3 +30,4 @@ donnees/cle-uploadpost.txt
 donnees/cle-postforme.txt
 donnees/licence.json
 donnees/maj/
+__pycache__/
