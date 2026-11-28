@@ -15,13 +15,13 @@ toute sa marque se construit autour.
 
 ## Les quatre étapes, dans cet ordre
 
-1. **La recherche (OpenAI, figée).** Responses API, `gpt-6.2-astra`, `reasoning.effort: high`, outil `web_search` avec
+1. **La recherche (OpenAI).** Responses API, `gpt-6.2-sol` (décision du propriétaire du 28 novembre : « La recherche par sol pas par astra » ; les essais Poppy, Havane et Fil d'Or avaient été faits avec Astra : la recherche par Sol reste à prouver à l'essai réel), `reasoning.effort: high`, outil `web_search` avec
    `search_context_size: high` et `external_web_access: true`, `tool_choice: required`,
    `include: ["web_search_call.action.sources"]`, `max_tool_calls: 16`, `max_output_tokens: 16000`.
    Envoi en arrière-plan (`background: true`, donc `store: true`) puis relecture toutes les 30 s : le relais réseau coupe
    toute connexion de plus de 5 minutes. La demande ne part qu'une fois ; jamais renvoyée. Consigne : la demande libre du
    propriétaire (voir `banc-angles-havane/H1-consigne-recherche.txt`), avec la fiche du client (nom, offre, prix, faits
-   donnés, ses mots sur sa clientèle) et rien d'autre. Mesuré : 1,12 € à 1,36 €, 4 à 6 minutes.
+   donnés, ses mots sur sa clientèle) et rien d'autre. Mesuré avec Astra : 1,12 € à 1,36 €, 4 à 6 minutes ; avec Sol, à mesurer.
 2. **La vérification documentaire (à part).** Chaque chiffre (date, population, pays), prix et citation utile relu sur sa
    page par un autre que celui qui a cherché. Verdicts : confirmé, partiel, absent, non vérifiable, faux. Un prix non
    retrouvé est « non confirmé » ; une anecdote reste qualitative ; une source étrangère ne prouve pas le comportement
