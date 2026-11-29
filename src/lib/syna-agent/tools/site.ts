@@ -1,3 +1,4 @@
+import { policesDuProjet } from "../polices-du-projet";
 /** Site et thème : mêmes moteurs que l'onglet Site (opérations natives, versions, galerie de thèmes, constructeur). */
 import { z } from "zod";
 import { HttpError } from "../../auth";
@@ -204,7 +205,7 @@ function mockupPrompt(p: any, d: { name: string; style: string }): string {
     `La planche montre côte à côte, en grille sur un fond neutre, les pages suivantes en version ordinateur, chacune avec son nom écrit au-dessus : ${pages.join(", ")}. Chaque page montre son en-tête avec le logo et le menu, ses sections et son pied de page.`,
     `Marque : « ${p.brand?.name ?? p.name} »${p.brand?.tagline ? `, signature « ${p.brand.tagline} »` : ""}. Le logo fourni en référence est reproduit à l'identique dans l'en-tête de chaque page (aucun autre logo inventé).`,
     colors ? `Couleurs de l'identité, à respecter strictement : ${colors}.` : "",
-    p.brand?.fonts ? `Polices : titres ${p.brand.fonts.heading}, textes ${p.brand.fonts.body}.` : "",
+    ((f) => (f ? `Polices : titres ${f.heading}, textes ${f.body}.` : ""))(policesDuProjet(p.id, p.brand?.fonts)),
     angle,
     services ? `Activité : ${p.product?.name || p.name}.` : `Produit vendu : ${p.product?.name || p.name}${price ? `, prix ${price}` : ""}. La photo du produit fournie en référence est utilisée telle quelle sur l'accueil et la fiche produit (même produit, mêmes couleurs, rien de redessiné).`,
     facts ? `Faits confirmés utilisables dans les textes : ${facts}.` : "",

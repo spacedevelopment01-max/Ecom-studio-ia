@@ -7,7 +7,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { ACCORD_NI_COMPACT_NI_EMPILE, EPREUVES, VERSIONS_IDENTIQUES, phraseDeLaVersionIdentique, type Epreuve } from "./epreuves/catalogue";
+import { ACCORD_NI_COMPACT_NI_EMPILE, ACCORD_POLICES, EPREUVES, POLICES_DE_LA_MARQUE, VERSIONS_IDENTIQUES, phraseDeLaVersionIdentique, type Epreuve } from "./epreuves/catalogue";
 import { route } from "./sina-routes-fixtures";
 
 process.env.STUDIO_SYNA_AGENT = "1";
@@ -34,7 +34,7 @@ describe("le banc d'épreuves : les verdicts du propriétaire ne se réécrivent
   });
   it("une épreuve remplacée par une décision datée garde son sceau à jamais et ne se rescelle pas", () => {
     const remplacees = EPREUVES.filter((e) => e.remplaceePar);
-    expect(remplacees.map((e) => e.id).sort()).toEqual(["logo-goutte-refusee", "consigne-de-sina-au-dessinateur", "logos-de-la-serie-trop-proches", "trait-sous-le-nom-repete", "ligne-la-marque-sans-idee-de-dessin", "serie-compte-les-logos-refuses", "refus-du-logo-une-seule-fois", "refus-du-client-toutes-tournures", "logo-demande-nue", "trait-pres-du-nom-un-par-serie-au-relecteur", "refus-et-consigne-apres-la-demande-nue", "serie-logo-completement-different", "trois-fois-le-meme-dessin", "logos-de-la-serie-dans-l-ordre", "pas-de-consigne-de-style-pour-un-logo", "demande-du-logo-couleurs-typo-fond", "relecteur-du-logo-qualite-seule", "planches-de-recherche-demande-exacte", "relecteur-du-logo-fini", "finalisation-ecrite-par-le-plus-fort", "relecteur-sans-refus-pour-trop-proche", "logo-refait-une-fois-avec-ses-raisons", "relecteur-juge-l-execution-pas-l-idee", "planche-refusee-deux-fois-jamais-montree", "vrai-produit-du-client-joint", "relecteur-petites-finitions-sans-refus", "planche-phrase-par-lignes-et-reprise-qui-part-toujours", "relecteur-de-planche-texte-lisible-et-promesses-mesurables", "planche-reprend-la-phrase-du-logo", "planche-en-vrai-a-l-identique", "planche-en-vrai-symbole-seul-et-bandeau-sans-marges", "planche-en-vrai-palette-mesuree-et-logos-en-hd", "accord-des-noms-compte-la-verification", "planche-en-vrai-finitions-nettoyees-et-police-de-l-apercu", "planche-en-vrai-identique-a-l-apercu", "planche-en-vrai-pas-identique-a-l-apercu-mouture", "planche-produits-de-la-fiche-seulement", "planche-en-vrai-textes-du-logo-et-faits-inventes", "planche-de-marque-openai", "planche-signe-parasite-petite-finition", "faits-a-montrer-demandes-avant-la-marque", "planche-en-vrai-specimen-mesure-et-ecran-du-reassemblage", "cout-probable-seul-et-arret-au-double", "planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe"].sort());
+    expect(remplacees.map((e) => e.id).sort()).toEqual(["logo-goutte-refusee", "consigne-de-sina-au-dessinateur", "logos-de-la-serie-trop-proches", "trait-sous-le-nom-repete", "ligne-la-marque-sans-idee-de-dessin", "serie-compte-les-logos-refuses", "refus-du-logo-une-seule-fois", "refus-du-client-toutes-tournures", "logo-demande-nue", "trait-pres-du-nom-un-par-serie-au-relecteur", "refus-et-consigne-apres-la-demande-nue", "serie-logo-completement-different", "trois-fois-le-meme-dessin", "logos-de-la-serie-dans-l-ordre", "pas-de-consigne-de-style-pour-un-logo", "demande-du-logo-couleurs-typo-fond", "relecteur-du-logo-qualite-seule", "planches-de-recherche-demande-exacte", "relecteur-du-logo-fini", "finalisation-ecrite-par-le-plus-fort", "relecteur-sans-refus-pour-trop-proche", "logo-refait-une-fois-avec-ses-raisons", "relecteur-juge-l-execution-pas-l-idee", "planche-refusee-deux-fois-jamais-montree", "vrai-produit-du-client-joint", "relecteur-petites-finitions-sans-refus", "planche-phrase-par-lignes-et-reprise-qui-part-toujours", "relecteur-de-planche-texte-lisible-et-promesses-mesurables", "planche-reprend-la-phrase-du-logo", "planche-en-vrai-a-l-identique", "planche-en-vrai-symbole-seul-et-bandeau-sans-marges", "planche-en-vrai-palette-mesuree-et-logos-en-hd", "accord-des-noms-compte-la-verification", "planche-en-vrai-finitions-nettoyees-et-police-de-l-apercu", "planche-en-vrai-identique-a-l-apercu", "planche-en-vrai-pas-identique-a-l-apercu-mouture", "planche-produits-de-la-fiche-seulement", "planche-en-vrai-textes-du-logo-et-faits-inventes", "planche-de-marque-openai", "planche-signe-parasite-petite-finition", "faits-a-montrer-demandes-avant-la-marque", "planche-en-vrai-specimen-mesure-et-ecran-du-reassemblage", "cout-probable-seul-et-arret-au-double", "planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe", "planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v2"].sort());
     for (const e of remplacees) {
       const r = e.remplaceePar!;
       // Le sceau ne change pas : celui du catalogue, celui de sceaux.json et celui figé au jour du remplacement.
@@ -49,8 +49,8 @@ describe("le banc d'épreuves : les verdicts du propriétaire ne se réécrivent
       expect(par && SCEAUX[par.id], `${e.id} → ${r.epreuve}`).toBeTruthy();
       while (par?.remplaceePar) { expect(vus.has(par.id), `boucle : ${par.id}`).toBe(false); vus.add(par.id); par = EPREUVES.find((x) => x.id === par!.remplaceePar!.epreuve); }
       expect(par && SCEAUX[par.id] && par.rejeu === "gratuit", `${e.id} → ${par?.id}`).toBeTruthy();
-      expect(["23 novembre 2026", "24 novembre 2026", "25 novembre 2026", "26 novembre 2026", "27 novembre 2026"]).toContain(r.decision);
-      expect(r.mots).toMatch(/^« (je pense qu'il ne faut pas donner d'informations sauf fait moi un logo pour une marque de bougies|En même temps il fallait garder la règle de le premier logo est fait|Et si on enlevait mes 50 logos de démo|Oui, marque trois-fois-le-meme-dessin|Oui, marque planches-de-recherche-demande-exacte|Oui, marque finalisation-ecrite-par-le-plus-fort|Oui, marque relecteur-sans-refus-pour-trop-proche|Oui, marque logo-refait-une-fois-avec-ses-raisons|Oui, marque vrai-produit-du-client-joint|Oui, marque relecteur-petites-finitions-sans-refus|Oui, marque relecteur-de-planche-texte-lisible-et-promesses-mesurables|Oui, marque planche-phrase-par-lignes-et-reprise-qui-part-toujours|Oui, marque planche-en-vrai-a-l-identique|Oui, marque planche-en-vrai-palette-mesuree-et-logos-en-hd|Oui, marque planche-en-vrai-finitions-nettoyees-et-police-de-l-apercu|Oui, marque planche-en-vrai-pas-identique-a-l-apercu-mouture|Oui, marque planche-produits-de-la-fiche-seulement|Oui, marque planche-de-marque-openai)/);
+      expect(["23 novembre 2026", "24 novembre 2026", "25 novembre 2026", "26 novembre 2026", "27 novembre 2026", "29 novembre 2026"]).toContain(r.decision);
+      expect(r.mots).toMatch(/^« (je pense qu'il ne faut pas donner d'informations sauf fait moi un logo pour une marque de bougies|En même temps il fallait garder la règle de le premier logo est fait|Et si on enlevait mes 50 logos de démo|Oui, marque trois-fois-le-meme-dessin|Oui, marque planches-de-recherche-demande-exacte|Oui, marque finalisation-ecrite-par-le-plus-fort|Oui, marque relecteur-sans-refus-pour-trop-proche|Oui, marque logo-refait-une-fois-avec-ses-raisons|Oui, marque vrai-produit-du-client-joint|Oui, marque relecteur-petites-finitions-sans-refus|Oui, marque relecteur-de-planche-texte-lisible-et-promesses-mesurables|Oui, marque planche-phrase-par-lignes-et-reprise-qui-part-toujours|Oui, marque planche-en-vrai-a-l-identique|Oui, marque planche-en-vrai-palette-mesuree-et-logos-en-hd|Oui, marque planche-en-vrai-finitions-nettoyees-et-police-de-l-apercu|Oui, marque planche-en-vrai-pas-identique-a-l-apercu-mouture|Oui, marque planche-produits-de-la-fiche-seulement|Oui, marque planche-de-marque-openai|Oui, marque planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v2)/);
       // Les accords écrits du 24 au 27 novembre 2026 nomment chaque épreuve qu'il remplace, et celle qui la remplace.
       if (r.decision === "24 novembre 2026" || r.decision === "25 novembre 2026" || r.decision === "26 novembre 2026" || r.decision === "27 novembre 2026") { expect(r.mots, e.id).toContain(e.id); expect(r.mots, r.epreuve).toContain(r.epreuve); }
     }
@@ -3015,6 +3015,42 @@ describe("l'épreuve de la planche en vrai de Mouture identique à l'aperçu A (
   epreuve("planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe", () => rejeuRepriseHd());
   // Sa version identique sans logo compact ni logo empilé : le même rejeu, sans eux.
   epreuve("planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v2", () => rejeuRepriseHd({ sansCompactNiEmpile: true }));
+  /**
+   * Sa version du 29 novembre 2026 : le même rejeu en entier, puis la règle des rôles des polices de la marque, sur les vrais
+   * inventaires de Havane et de Mouture (le spécimen garde son ordre ; la marque prend Playfair Display pour ses titres).
+   */
+  epreuve("planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v3", async () => {
+    await rejeuRepriseHd({ sansCompactNiEmpile: true });
+    const P = await import("@/lib/syna-agent/planche-en-vrai"), C = await import("@/lib/syna-agent/planche-en-vrai-code"), S = await import("@/lib/syna-agent/brand-sheet");
+    const { runWithLang } = await import("@/lib/i18n-server");
+    const lire = (f: string) => P.InventaireSchema.parse(JSON.parse(fs.readFileSync(f, "utf8")));
+    for (const f of ["tests/fixtures/maroquinerie-planche-en-vrai/inventaire-reponse.json", "tests/fixtures/torrefacteur-planche-en-vrai/inventaire-reponse.json"]) {
+      const inv = lire(f);
+      expect(P.policesDeLApercu(inv).titres.nom, f).toBe("Montserrat");
+      const m = P.policesDeLaMarque(inv);
+      expect([m.titres.nom, m.textes.nom], f).toEqual(["Playfair Display", "Montserrat"]);
+      const specimen = { titres: C.policeDuCatalogue(P.policesDeLApercu(inv).titres, 700), textes: C.policeDuCatalogue(P.policesDeLApercu(inv).textes, 400) };
+      const marque = C.policesChoisiesDeLaMarque(specimen, inv);
+      expect([marque.titres.handle, marque.textes.handle], f).toEqual(["playfair_display_n7", "montserrat_n4"]);
+      const ev = { planche: { id: "p", w: 3072, h: 4608 }, logos: [], palette: [], polices: specimen, inventaire: inv, elements: [] } as never as import("@/lib/syna-agent/planche-en-vrai").EtatPlancheEnVrai;
+      expect(runWithLang({ ui: "fr", content: "fr" }, () => S.vueEnVrai(ev, "pid", (id) => `/f/${id}`))!.polices.map((p) => p.famille), f).toEqual(["Playfair Display", "Montserrat"]);
+    }
+    // Le genre des grandes phrases relevé par l'inventaire décide ; un mot « titre » sur l'aperçu fait foi.
+    const havane = lire("tests/fixtures/maroquinerie-planche-en-vrai/inventaire-reponse.json");
+    expect(P.INVENTAIRE_SYSTEM).toContain("grandsTitres : le genre");
+    expect(P.policesDeLaMarque({ ...havane, grandsTitres: "sans" }).titres.nom).toBe("Montserrat");
+    expect(P.policesDeLaMarque({ ...havane, cases: havane.cases.map((c) => (c.case === "typographies" ? { ...c, textes: ["Titres : Montserrat", "Textes : Playfair Display"] } : c)) }).titres.nom).toBe("Montserrat");
+    // La marque du projet (site, charte) relue sur la planche prend les mêmes rôles, dans la tâche comme au réassemblage.
+    const src = fs.readFileSync("src/lib/syna-agent/planche-en-vrai-tache.ts", "utf8");
+    expect(src).toContain("fonts: { heading: m.titres.handle, body: m.textes.handle }");
+    expect(src.match(/marqueRelueSurLaPlanche\([^)]*inventaire\)/g)).toHaveLength(2);
+  });
+  it("l'accord écrit du propriétaire pour les polices de la marque (29 novembre 2026) nomme l'épreuve remplacée et celle qui la remplace", () => {
+    expect(ACCORD_POLICES).toMatch(/^« Oui, marque planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v2 comme remplacée par ma décision du 29 novembre/);
+    expect(ACCORD_POLICES).toContain(POLICES_DE_LA_MARQUE.remplacee);
+    expect(ACCORD_POLICES).toContain(POLICES_DE_LA_MARQUE.par);
+    expect(EPREUVES.find((x) => x.id === POLICES_DE_LA_MARQUE.remplacee)!.remplaceePar).toMatchObject({ mots: ACCORD_POLICES, epreuve: POLICES_DE_LA_MARQUE.par });
+  });
 });
 
 describe("l'épreuve des faits à montrer, demandés avant la marque (27 novembre 2026, aucun appel)", async () => {
@@ -3211,7 +3247,9 @@ describe("les versions identiques sans logo compact ni logo empilé : aucune aut
         expect(`${v.remplace[0]} ${v.remplace[1]}`, v.id).toMatch(/compact|empil|dix versions|huit versions/);
       } else expect(avant, v.id).toBe(o.attendu);
       expect(o.remplaceePar?.epreuve, v.id).toBe(`${v.id}-v2`);
-      expect(n.remplaceePar, v.id).toBeUndefined();
+      // Seule la version de la reprise en haute définition est remplacée, par sa version du 29 novembre (les polices de la marque).
+      if (n.id === POLICES_DE_LA_MARQUE.remplacee) expect(n.remplaceePar?.epreuve, v.id).toBe(POLICES_DE_LA_MARQUE.par);
+      else expect(n.remplaceePar, v.id).toBeUndefined();
     }
   });
 

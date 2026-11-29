@@ -24,6 +24,7 @@ import { loadProject, type Project } from "../projects";
 import { llmJson } from "../ai/llm";
 import { lintClaims } from "../ai/tasks";
 import { extraDesFaits } from "./faits-a-montrer";
+import { accrocheSansOrdre, limitesDuProjet } from "./angles-v2/communication";
 import { withTrace } from "../ai/trace";
 import { listProducts } from "../products/catalog";
 import { peopleAllowed } from "../people-policy";
@@ -193,7 +194,7 @@ export function planIssues(p: Project, groups: PostGroup[], o: { angleIds: strin
     if (empty.length) out.push({ index: i, issue: `hashtags génériques vides à remplacer : ${empty.join(" ")}` });
     if (g.product && !o.products.some((x) => x.trim().toLowerCase() === g.product!.trim().toLowerCase())) out.push({ index: i, issue: `produit « ${g.product} » absent du catalogue : le nom exact d'un produit du client, ou null` });
     // Ses mentions vraies (faits à montrer, 27 novembre 2026) sont des faits confirmés ; ce qu'il ne veut pas montrer, jamais.
-    const claims = lintClaims({ title: g.title, points: g.points, caption: g.caption, cta: g.cta }, p, extraDesFaits(p.id));
+    const claims = lintClaims({ title: g.title, points: g.points, caption: g.caption, cta: g.cta }, p, { ...extraDesFaits(p.id), ...limitesDuProjet(p.id) });
     if (claims.length) out.push({ index: i, issue: `promesse non confirmée par la fiche du client : ${claims.slice(0, 3).map((c) => `« ${c.term} » (${c.label})`).join(" ; ")}` });
     if (!o.people && /(?<![\p{L}])(personne|femme|homme|mannequin|visage|enfant|client(?:e)?s? (?:qui|souriant))(?![\p{L}])/iu.test(g.visual) && !/(aucune|sans) personne/i.test(g.visual)) out.push({ index: i, issue: "la photo décrit une personne : le client ne l'a pas autorisé, décris la scène sans personne (la trace d'un geste suffit)" });
   });
@@ -211,13 +212,13 @@ export function chosenAngles(j: Journey): { id: string; title: string; emotion: 
   const ids = j.angleChoice?.ids ?? (j.angleChoice ? [j.angleChoice.id] : []);
   // Pas d'angle (son choix) : ses publications parlent de sa marque et de sa fiche, sans clientèle visée ni accroche d'angle.
   if (!ids.length && j.sansAngle) return [{ id: SANS_ANGLE_ID, title: "Sa marque, sans angle marketing", emotion: "", message: "", audience: "", story: "", main: true, sansAngle: true }];
-  return ids.map((id, i) => { const a = j.angles?.list.find((x) => x.id === id); return a ? { id, title: a.title, emotion: a.emotion, message: a.message, audience: a.audience, story: a.story, main: i === 0 } : null; }).filter((x): x is NonNullable<typeof x> => !!x);
+  return ids.map((id, i) => { const a = j.angles?.list.find((x) => x.id === id); return a ? { id, title: a.title, emotion: a.emotion, message: a.strategie ? accrocheSansOrdre(a.strategie) : a.message, audience: a.audience, story: a.story, main: i === 0 } : null; }).filter((x): x is NonNullable<typeof x> => !!x);
 }
 
 export function postsPlanPrompt(brief: string, angles: ReturnType<typeof chosenAngles>, products: string[], o: { look?: string | null; people: boolean; guidance?: string | null; previous?: PostGroup[]; models?: string | null }): string {
   return [brief, "",
     o.models ?? "",
-    angles.some((a) => a.sansAngle) ? `PAS D'ANGLE MARKETING (choix du client) : angleId = « ${SANS_ANGLE_ID} » pour chaque groupe. Les publications parlent de sa marque et de son offre, d'après sa fiche, sans viser une clientèle particulière ni reprendre une accroche d'angle.` : `ANGLES CHOISIS PAR LE CLIENT (angleId exact) :\n${angles.map((a) => `- ${a.id}${a.main ? " (angle principal)" : ""} · « ${a.title} » · émotion : ${a.emotion} · accroche : ${a.message} · pour : ${a.audience}${a.story ? ` · ce qu'on raconte : ${a.story}` : ""}`).join("\n")}`,
+    angles.some((a) => a.sansAngle) ? `PAS D'ANGLE MARKETING (choix du client) : angleId = « ${SANS_ANGLE_ID} » pour chaque groupe. Les publications parlent de sa marque et de son offre, d'après sa fiche, sans viser une clientèle particulière ni reprendre une accroche d'angle.` : `ANGLES CHOISIS PAR LE CLIENT (angleId exact) :\n${angles.map((a) => `- ${a.id}${a.main ? " (angle principal)" : ""} · « ${a.title} » · émotion : ${a.emotion}${a.message ? ` · accroche : ${a.message}` : ""} · pour : ${a.audience}${a.story ? ` · ce qu'on raconte : ${a.story}` : ""}`).join("\n")}`,
     products.length ? `PRODUITS DU CATALOGUE (nom exact pour « product ») : ${products.join(" ; ")}` : "AUCUN PRODUIT AU CATALOGUE : product = null partout.",
     o.look ? `DIRECTION ARTISTIQUE DE SA PLANCHE DE MARQUE (les photos en sont la suite) : ${o.look}` : "",
     o.people ? "PERSONNES : autorisées, inventées, jamais une personne réelle." : "PERSONNES : aucune dans les photos (le client ne l'a pas autorisé).",

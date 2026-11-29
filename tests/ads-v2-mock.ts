@@ -16,7 +16,7 @@ export function adReview(score: number, patch: Partial<AdReview> = {}, crit: Par
 export function cleanCopies(prompt: string): CopySet {
   const n = (prompt.match(/^\d+\. /gm) ?? []).length || 1;
   const H = ["Le bouchon se visse d'un geste", "Le flacon tient dans la main", "La pipette dose sans excès", "La texture fond sur la peau", "Un rituel du matin plus court", "Le verre ambré protège la formule"];
-  return { ads: Array.from({ length: n }, (_, k) => ({ angle: `a${k}`, hook: H[k], hookB: `Regardez : ${H[(k + 3) % 6].toLowerCase()}`, primary: `${H[k]}.\n\nUn détail précis, visible dès la première image.`, headline: H[k].split(" ").slice(0, 4).join(" "), description: "Marque", cta: "Découvrir", visual: "" })) };
+  return { ads: Array.from({ length: n }, (_, k) => ({ angle: `a${k}`, hook: H[k], hookB: `De près : ${H[(k + 3) % 6].toLowerCase()}`, primary: `${H[k]}.\n\nUn détail précis, visible dès la première image.`, headline: H[k].split(" ").slice(0, 4).join(" "), description: "Marque", cta: "Découvrir", visual: "" })) };
 }
 
 export type AdMockLog = { copyCalls: string[]; reviews: number; images: { aspect: string; variant: number | null; kind: string }[] };

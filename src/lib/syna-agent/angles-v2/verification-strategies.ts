@@ -81,6 +81,8 @@ const IMPERATIFS = /^(découvre|découvrez|offre|offrez|choisis|choisissez|comma
 const MIXTE = /(femmes?\s+et\s+(les\s+|des\s+)?hommes?|hommes?\s+et\s+(les\s+|des\s+)?femmes?|mixtes?|unisexes?|pour\s+tous|les\s+deux|tout\s+le\s+monde)/iu;
 /** La marque s'adresse-t-elle aux deux ? (d'après les mots du client sur sa clientèle et son offre) */
 export const marqueMixte = (mots: string) => MIXTE.test(mots);
+/** Une accroche ou une signature qui commence par un ordre au lecteur (le même contrôle que la vérification). */
+export const commenceParUnOrdre = (t: string) => IMPERATIFS.test(t.replace(/^[«"“\s]+/, ""));
 const SEULEMENT_ELLES = /(?<![\p{L}])(femmes?|elles|mères|filles|clientes)(?![\p{L}])/iu, SEULEMENT_EUX = /(?<![\p{L}])(hommes?|pères|garçons|messieurs)(?![\p{L}])/iu;
 const PAROLE_JOUEE = /«[^»]*(?<![\p{L}])(je|j'|moi|mon|ma|mes)(?![\p{L}])[^»]*»/iu;
 
@@ -170,7 +172,8 @@ export function decouperLesStrategies(texte: string): Record<(typeof CHAMPS_DE_L
 
 /** La condition écrite pour le client à partir d'un contrôle du code. */
 const CONDITION: Partial<Record<Regle, (d: string) => string>> = {
-  promesse: (d) => `Ce qui suit doit être prouvé avant d'être écrit : ${d.replace(/^à prouver avant d'être écrit : /, "")}.`,
+  // En mots simples (29 novembre 2026, demande du chef d'orchestre) : les chiffres ne sont écrits qu'une fois prouvés.
+  promesse: (d) => `Ces chiffres ne seront écrits qu'une fois prouvés : ${d.replace(/^à prouver avant d'être écrit : /, "")}.`,
   personnes: () => "La campagne montre des personnes : je ne le fais qu'avec une photo que tu me donnes ou ton accord écrit.",
   temoignage: () => "Les paroles à la première personne sont écrites par la marque : on les présente comme une scène jouée, jamais comme un vrai client.",
 };

@@ -83,7 +83,7 @@ function runV2(ctx: ToolContext, a: ProposeArgs) {
 
 const explainTool: AgentTool<Record<string, never>> = {
   name: "angles.expliquer", module: "stratégie", kind: "read", needsProject: true,
-  description: "Étape des angles, AVANT TOUTE DÉPENSE (gratuit) : te rend l'explication de ce qu'est un angle marketing, appliquée à son activité (un produit, plusieurs produits ou des prestations), avec le coût probable de ses trois angles. Dis-la-lui en mots simples, puis laisse-le choisir : faire ses trois angles (angles.propose) ou ne pas en faire (angles.passer).",
+  description: "Angles, avant toute dépense (gratuit) : l'explication d'un angle marketing appliquée à son activité, avec le coût probable. Dis-la en mots simples, puis il choisit : angles.propose ou angles.passer.",
   args: z.object({}).strict(),
   run: (ctx) => {
     if (!anglesV2Allume()) return { ok: false, summary: L("Cette façon de présenter les angles n'est pas encore ouverte.", "Not available yet."), internal: true };
@@ -102,7 +102,7 @@ const explainTool: AgentTool<Record<string, never>> = {
 
 const skipTool: AgentTool<{ mots: string }> = {
   name: "angles.passer", module: "stratégie", kind: "write", needsProject: true,
-  description: "Étape des angles (gratuit) : le client a dit qu'il ne veut pas d'angle marketing. Enregistre son choix (mots = ce qu'il a dit, mot pour mot) : l'étape est passée, tu continues avec sa marque seule (le site et les publications se font sur sa marque et sa fiche, sans clientèle visée ni accroche d'angle). Il pourra demander ses angles plus tard (angles.propose). Jamais à sa place.",
+  description: "Angles (gratuit) : il ne veut pas d'angle. Enregistre son choix (mots = ses mots exacts) ; tu continues avec sa marque seule ; il pourra les demander plus tard. Jamais à sa place.",
   args: z.object({ mots: z.string().min(2).max(500) }).strict(),
   run: (ctx, a) => {
     if (!anglesV2Allume()) return { ok: false, summary: L("Cette façon de passer les angles n'est pas encore ouverte.", "Not available yet."), internal: true };
@@ -122,7 +122,7 @@ const toCreate = (ctx: ToolContext, a: ProposeArgs | undefined) => { const j = j
 
 const proposeTool: AgentTool<ProposeArgs> = {
   name: "angles.propose", module: "stratégie", kind: "generate", needsProject: true,
-  description: "Étape des angles : crée les TROIS angles marketing du client, pour TROIS TYPES DE CLIENTS différents (un sûr, un d'émotion, un audacieux), chacun écrit comme une scène (qui, quand, avant, après), avec son accroche, le haut du site en mots et une publication d'exemple. Tu pars de ce que tu sais : ses faits, sa marque, ton étude de son marché (paroles réelles d'acheteurs, concurrents) ; tu ne retournes écouter le web que s'il te manque des paroles d'acheteurs. Tu relis chaque angle sévèrement avant de le montrer. Tâche de fond de quelques minutes. Payant : le Studio montre le prix (carte d'accord) avant de lancer ; un seul accord pour toute l'étape. Angles prêts : rappeler cet outil sans argument les relit gratuitement. redo = sa demande, avec SES mots, pour une NOUVELLE proposition (payant ; les angles déjà montrés ne sont pas refaits).",
+  description: "Étape des angles : crée les trois angles marketing du client, pour trois clientèles différentes, avec la même marque et la même offre ; chacun est relu avant d'être montré. Tâche de fond de quelques minutes. Payant : la carte d'accord montre le prix ; un seul accord pour l'étape. Angles prêts : sans argument, cet outil les relit gratuitement. redo = sa demande, avec SES mots, pour une nouvelle proposition (payant ; la recherche n'est pas refaite).",
   args: z.object({ redo: z.string().min(8).max(1500).optional() }).strict(),
   estimate: (ctx, a) => {
     if (anglesV2Allume()) return estimateV2(ctx, a);
@@ -154,7 +154,7 @@ const proposeTool: AgentTool<ProposeArgs> = {
 
 const chooseTool: AgentTool<{ angleId: string }> = {
   name: "angles.choose", module: "stratégie", kind: "write", needsProject: true,
-  description: "Étape des angles : enregistre l'angle CHOISI PAR LE CLIENT (jamais à sa place), parmi les trois montrés : angleId = sur, emotion ou audacieux. Il devient l'angle principal : le fil conducteur de son site, de ses publications et de ses publicités. Les autres angles gardés restent en réserve pour ses publications et ses publicités. Il peut changer d'avis plus tard en en choisissant un autre. Gratuit.",
+  description: "Étape des angles : enregistre l'angle CHOISI PAR LE CLIENT (jamais à sa place), parmi ceux montrés (angleId = l'identifiant de la carte). Il devient le fil conducteur de son site, de ses publications et de ses publicités ; les autres restent en réserve. Il peut changer d'avis plus tard. Gratuit.",
   args: z.object({ angleId: z.string().min(1).max(40) }).strict(),
   run: (ctx, a) => {
     const p = project(ctx);

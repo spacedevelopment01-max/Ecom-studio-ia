@@ -35,7 +35,7 @@ import {
 } from "./planche-en-vrai";
 import {
   GRAISSE_DE_MISE_EN_PAGE, POLICE_DE_MISE_EN_PAGE, VERSIONS_DU_LOGO, assemblerLaPlanche, catalogueDesPolicesParGenre, codesEcritsDeLaPalette, couleurDuLogo, faviconsEtAvatar, luminance,
-  imageDuSite, mesurerLaPalette, monoClairDe, paletteRetenue, rognerAuContenu, sansLeBasDeCarte, policeDuCatalogue, rolesDeLaPalette, separerSymbole, texteDuBasDuBadge, tuilesDuBloc01, versionsDuLogo,
+  imageDuSite, mesurerLaPalette, monoClairDe, paletteRetenue, rognerAuContenu, sansLeBasDeCarte, policeDuCatalogue, policesChoisiesDeLaMarque, rolesDeLaPalette, separerSymbole, texteDuBasDuBadge, tuilesDuBloc01, versionsDuLogo,
   type BlocDeTexte, type Separation, type VersionDuLogo,
 } from "./planche-en-vrai-code";
 import { detourerLeLogo } from "../media/detourage-logo";
@@ -333,7 +333,7 @@ export async function plancheEnVrai(o: {
   const { logos, favicons, symboleId } = await rangerLesLogos({ who: o.who, logoAssetId: o.logoAssetId, versions: v.versions, symbole: v.symbole, clair: roles.light });
 
   // La marque du projet lit la palette mesurée et les polices lues sur la planche choisie (le site, la charte, les publications).
-  marqueRelueSurLaPlanche(o.who.projectId, roles, { titres, textes }, symboleId);
+  marqueRelueSurLaPlanche(o.who.projectId, roles, { titres, textes }, symboleId, inventaire);
 
   // Les publications : celles que l'inventaire juge compréhensibles par un inconnu vont au calendrier.
   const pubs = publicationsDeLaPlanche(elements, inventaire);
@@ -579,10 +579,10 @@ export async function rangerLesLogos(o: { who: { userId: string; projectId: stri
   const favicons = { f32: await ranger("favicon-32", "favicon-32.png", fav.f32), f64: await ranger("favicon-64", "favicon-64.png", fav.f64), f512: await ranger("favicon-512", "icone-512.png", fav.f512), avatar: await ranger("social-avatar", "avatar-reseaux.png", fav.avatar) };
   return { logos, favicons, symboleId };
 }
-/** La marque du projet relue sur la planche en vrai : la palette mesurée, les polices lues, le symbole. */
-export function marqueRelueSurLaPlanche(projectId: string, roles: Partial<Route["palette"]>, polices: NonNullable<EtatPlancheEnVrai["polices"]>, symboleId?: string | null): void {
-  const b = loadProject(projectId).brand;
-  if (b) saveBrand(projectId, { ...b, palette: { ...b.palette, ...roles }, fonts: { heading: polices.titres.handle, body: polices.textes.handle }, logo: { ...b.logo, ...(symboleId ? { markAssetId: symboleId } : {}) } });
+/** La marque du projet relue sur la planche en vrai : la palette mesurée, les polices lues (dans leur rôle de la marque), le symbole. */
+export function marqueRelueSurLaPlanche(projectId: string, roles: Partial<Route["palette"]>, polices: NonNullable<EtatPlancheEnVrai["polices"]>, symboleId?: string | null, inventaire?: Inventaire | null): void {
+  const b = loadProject(projectId).brand, m = policesChoisiesDeLaMarque(polices, inventaire);
+  if (b) saveBrand(projectId, { ...b, palette: { ...b.palette, ...roles }, fonts: { heading: m.titres.handle, body: m.textes.handle }, logo: { ...b.logo, ...(symboleId ? { markAssetId: symboleId } : {}) } });
 }
 /** Les publications : celles que l'inventaire juge compréhensibles par un inconnu vont au calendrier ; les autres sont dites. */
 export function publicationsDeLaPlanche(elements: EtatPlancheEnVrai["elements"], inventaire: Inventaire): { publications: EtatPlancheEnVrai["publications"]; issues: string[] } {
@@ -619,7 +619,7 @@ export async function enregistrerLaPlancheReassemblee(o: {
   const rangees = await rangerLesImages(o.who, o.inventaire, o.images);
   const issues = [...rangees.issues, ...phrasesDesPolicesRemplacees(o.code.polices), ...phrasesDesLogos(o.code, o.code.refusesEnHd)];
   const { logos, favicons, symboleId } = await rangerLesLogos({ who: o.who, logoAssetId: o.avant.logo, versions: o.code.versions, symbole: o.code.symbole, clair: o.code.roles.light });
-  marqueRelueSurLaPlanche(o.who.projectId, o.code.roles, o.code.polices, symboleId);
+  marqueRelueSurLaPlanche(o.who.projectId, o.code.roles, o.code.polices, symboleId, o.inventaire);
   const pubs = publicationsDeLaPlanche(rangees.elements, o.inventaire);
   issues.push(...pubs.issues);
   const etat: EtatPlancheEnVrai = {

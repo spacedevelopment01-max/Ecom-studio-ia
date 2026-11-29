@@ -619,6 +619,11 @@ export const InventaireSchema = z.object({
   polices: z.object({ titres: PoliceLue, textes: PoliceLue }),
   /** Les noms et les mots écrits sous chaque pastille de la palette, de gauche à droite. */
   couleurs: z.array(z.object({ nom: z.string().max(40).catch(""), mots: z.array(z.string().max(40)).max(3).catch([]) })).max(8).catch([]),
+  /**
+   * Le genre de l'écriture des grandes phrases de la planche (ouverture, publications, site), hors logo (29 novembre 2026) :
+   * il dit quelle police écrit les titres de la marque (`policesDeLaMarque`). Absent d'un inventaire d'avant.
+   */
+  grandsTitres: z.enum(["serif", "sans", "manuscrite", "chasse-fixe", "affiche"]).nullable().optional().catch(null),
   icone: z.string().max(200).catch(""),
   favicon: z.string().max(200).catch(""),
   /**
@@ -636,7 +641,8 @@ export const INVENTAIRE_SYSTEM = `Tu fais l'inventaire d'une planche d'identité
 - polices : le nom de la police des titres et celui de la police des textes, tels qu'ils sont écrits dans la case « typographies », avec leur genre (serif, sans, manuscrite, chasse-fixe ou affiche) tel que le montre le dessin du spécimen, et procheDuCatalogue : le nom exact, recopié de la liste des polices du catalogue donnée dans la demande, de celle qui ressemble le plus au dessin du spécimen montré, dans le genre que tu as lu (la police nommée si elle est dans la liste et que son dessin est bien celui du spécimen) ;
 - couleurs : pour chaque pastille de la case « palette », de gauche à droite, son nom et les mots écrits dessous (sans le code de la couleur) ;
 - icone et favicon : ce que montrent l'icône seule et le favicon de la case « logos », en quelques mots ;
-- iconeReprendLeLogo : l'icône et le favicon montrent le symbole du logo (ou une lettre dessinée comme dans le logo).`;
+- iconeReprendLeLogo : l'icône et le favicon montrent le symbole du logo (ou une lettre dessinée comme dans le logo) ;
+- grandsTitres : le genre (serif, sans, manuscrite, chasse-fixe ou affiche) de l'écriture des grandes phrases de la planche (celles de l'ouverture, des publications et du site), hors logo.`;
 
 /** Les cases relues par l'inventaire : les 17 aperçus, puis les blocs du code, puis la rangée des logos et les titres. */
 export const demandeDeLInventaire = (nom: string, catalogue?: string) => `Marque : « ${nom.trim()} ». Relève chaque case, mot pour mot.${catalogue ? `\n${catalogue}` : ""}`;
@@ -669,6 +675,37 @@ export function policesDeLApercu(inv: Inventaire): Inventaire["polices"] {
   if (ditTitre(a) && !ditTitre(b)) return inv.polices;
   if (ditTitre(b) && !ditTitre(a)) return { titres: textes, textes: titres };
   return a <= b ? inv.polices : { titres: textes, textes: titres };
+}
+
+/**
+ * LES POLICES DE LA MARQUE, LUES SUR LES TITRES DE L'APERÇU (29 novembre 2026 ; demande du chef d'orchestre : « Vérifie
+ * lesquelles sont vraiment sur sa planche, pour les titres et pour les textes […] Si le Studio les a mises à l'envers
+ * ailleurs (lecture des rôles, onglet Marque, site), corrige-le à la source »). Le spécimen de l'aperçu nomme souvent la
+ * police des textes la première, à gauche, alors que toutes les grandes phrases de la planche (l'ouverture, les
+ * publications, le site) sont écrites dans l'autre : la place dans le spécimen ne dit pas le rôle. `policesDeLApercu` reste
+ * l'ordre du spécimen (la planche en vrai le redessine tel quel) ; la marque du projet (le site, l'onglet Marque, la
+ * charte) prend ses titres et ses textes ici :
+ *  1. l'aperçu le dit en mots (« Titres : … » sur la ligne du nom ou juste avant) : son mot fait foi ;
+ *  2. l'inventaire a relevé le genre des grandes phrases de la planche (`grandsTitres`) et une seule des deux polices est de
+ *     ce genre : elle écrit les titres ;
+ *  3. sinon, les rôles tels que l'inventaire les a lus en regardant toute la planche, quand il nomme les deux mêmes polices ;
+ *  4. à défaut, l'ordre du spécimen.
+ */
+export function policesDeLaMarque(inv: Inventaire): Inventaire["polices"] {
+  const specimen = policesDeLApercu(inv), plat = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const { titres, textes } = specimen;
+  if (!titres.nom.trim() || !textes.nom.trim() || plat(titres.nom) === plat(textes.nom)) return specimen;
+  const t = caseLue(inv, "typographies")?.textes.map((x) => x.trim()) ?? [];
+  const ditEnMots = t.some((x, i) => /titre|heading/i.test(x) || (i + 1 < t.length && /^\s*(titres?|headings?)\s*:?\s*$/i.test(x)));
+  if (ditEnMots) return specimen;
+  const inverse = { titres: textes, textes: titres };
+  if (inv.grandsTitres && titres.genre !== textes.genre) {
+    if (titres.genre === inv.grandsTitres) return specimen;
+    if (textes.genre === inv.grandsTitres) return inverse;
+  }
+  const lu = inv.polices;
+  if (plat(lu.titres.nom) === plat(textes.nom) && plat(lu.textes.nom) === plat(titres.nom)) return inverse;
+  return specimen;
 }
 
 // ---------------------------------------------------------------- 7. la relecture, par groupe

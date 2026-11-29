@@ -45,6 +45,7 @@ import { educated } from "./knowledge";
 import { riskCount } from "./risk";
 import { allSections, deadLinks, loadCustomTheme, pushCustomThemeHistory, replaceOnce, saveCustomTheme, sectionHtml, type CustomTheme } from "./theme";
 import { causePourLeClient } from "../../ai/phrase-pour-le-client";
+import { communicationDuProjet, consigneDeLaStrategie, directionPhotoDeLaStrategie, limitesDuProjet, type ControleDesLimites } from "../angles-v2/communication";
 
 export const CUSTOM_BRAND_JOB = "syna.custom.brand";
 /**
@@ -309,6 +310,9 @@ Réponse : uniquement le JSON demandé.`;
 export function brandBrief(p: Project, j: Journey | null): string {
   const plan = j ? activityPlan(p.id, j) : null;
   const d = j ? angleDetails(j, plan?.company) : {};
+  // La stratégie choisie dans la méthode retenue (28 novembre 2026) : toute la communication se construit autour d'elle,
+  // avec ses limites et les seules affirmations confirmées de l'étude (lue dans la mémoire du projet, jamais recherchée).
+  const com = j ? communicationDuProjet(p.id, j) : null;
   // Nom, prix et options de chaque produit (essai réel du 17 novembre 2026 : sans les options, la relecture a cru les
   // teintes inventées et les a fait remplacer par « [À compléter] »). Le prix s'écrit comme sur le site (« 420 € »).
   const products = (() => { try { return listProducts(p.id).map((x) => { const prix = x.data.price ?? x.variants.find((v) => v.price != null)?.price ?? null; const bits = [prix != null ? `${(prix / 100).toFixed(2).replace(/[.,]00$/, "").replace(".", ",")} €` : "", ...x.data.options.filter((o) => o.values.length).map((o) => `${o.name} au choix : ${o.values.join(", ")}`)].filter(Boolean); return `${x.data.title}${bits.length ? ` (${bits.join(" ; ")})` : ""}`; }); } catch { return []; } })();
@@ -320,17 +324,18 @@ export function brandBrief(p: Project, j: Journey | null): string {
     b?.audience ? `Clientèle : ${b.audience}.` : "",
     b?.personality?.length ? `Personnalité : ${b.personality.join(", ")}.` : "",
     b?.tone?.voice ? `Voix : ${b.tone.voice}.` : "",
-    plan?.angle ? `Angle marketing choisi : « ${plan.angle.title} »${d.emotion ? `, émotion : ${d.emotion}` : ""}${plan.angle.message ? `, accroche proposée à l'étape des angles (une piste, pas un texte imposé) « ${plan.angle.message} »` : ""}${plan.angle.cta ? `, idée d'appel à l'action « ${plan.angle.cta} »` : ""}.` : "",
-    d.story ? `Ce qu'on raconte : ${d.story}` : "",
-    d.show ? `Ce qu'on montre (scènes de l'angle, pour les photos) : ${d.show}` : "",
+    com ? consigneDeLaStrategie(com) : "",
+    plan?.angle && !com ? `Angle marketing choisi : « ${plan.angle.title} »${d.emotion ? `, émotion : ${d.emotion}` : ""}${plan.angle.message ? `, accroche proposée à l'étape des angles (une piste, pas un texte imposé) « ${plan.angle.message} »` : ""}${plan.angle.cta ? `, idée d'appel à l'action « ${plan.angle.cta} »` : ""}.` : "",
+    d.story && !com ? `Ce qu'on raconte : ${d.story}` : "",
+    d.show && !com ? `Ce qu'on montre (scènes de l'angle, pour les photos) : ${d.show}` : "",
     plan?.keyMessages.length ? `Messages clés : ${plan.keyMessages.map((m) => `« ${m} »`).join(" ; ")}.` : "",
-    ((a) => (a ? [a.audience ? `Cible de l'angle : ${a.audience}` : "", a.motivation ? `Ce qui la fait acheter : ${a.motivation}` : ""].filter(Boolean).join(". ") : ""))(j ? j.angles?.list.find((x) => x.id === (j.angleChoice?.ids?.[0] ?? j.angleChoice?.id)) : undefined),
+    ((a) => (a ? [a.audience ? `Cible de l'angle : ${a.audience}` : "", a.motivation ? `Ce qui la fait acheter : ${a.motivation}` : ""].filter(Boolean).join(". ") : ""))(j && !com ? j.angles?.list.find((x) => x.id === (j.angleChoice?.ids?.[0] ?? j.angleChoice?.id)) : undefined),
     plan?.objections.length ? `Objections du client idéal (recherche) et réponses vraies : ${plan.objections.map((o) => `« ${o.objection} » → ${o.answer}`).join(" ; ")}.` : "",
     products.length ? `Produits du catalogue (noms, prix et options exacts : des faits confirmés, à écrire tels quels, jamais « [À compléter] » ni « à confirmer ») : ${products.join(" ; ")}.` : "",
     plan?.offer.facts.length ? `Faits confirmés par le client : ${plan.offer.facts.join(" ; ")}.` : "",
     // Ses faits à montrer (27 novembre 2026) : les mentions vraies qu'il a données ; sans elles, rien ne change.
     ligneDesFaitsPourLesTextes(faitsPermisDuProjet(p.id)),
-    d.toConfirm?.length ? `NON confirmés, à ne JAMAIS affirmer : ${d.toConfirm.join(" ; ")}.` : "",
+    d.toConfirm?.length && !com ? `NON confirmés, à ne JAMAIS affirmer : ${d.toConfirm.join(" ; ")}.` : "",
     plan?.company.shipping ? `Livraison : ${plan.company.shipping}.` : "",
     plan?.company.returns ? `Retours : ${plan.company.returns}.` : "",
     plan?.company.mediateur ? `Médiateur de la consommation (à écrire dans les informations légales, tel quel) : ${plan.company.mediateur}.` : "",
@@ -615,7 +620,7 @@ export function unconfirmedClaims(p: Project, html: string, known: KnownFacts = 
  * descriptions, options, prix de chaque produit et de chaque version, en euros) et les notes du client prises par SINA.
  * Un prix du catalogue ou un fait dit par le client n'est jamais « à confirmer ».
  */
-export type KnownFacts = { facts: string[]; prices: number[]; /** Ce qu'il ne veut pas montrer (ses faits à montrer) : jamais écrit. */ interdits?: string[] };
+export type KnownFacts = { facts: string[]; prices: number[]; /** Ce qu'il ne veut pas montrer (ses faits à montrer) : jamais écrit. */ interdits?: string[]; /** Les limites de la stratégie choisie, contrôlées par le code (chiffres de l'étude non confirmés, scènes jouées). */ limites?: ControleDesLimites };
 export function knownFacts(p: Pick<Project, "id">): KnownFacts {
   const facts: string[] = [], prices: number[] = [];
   try {
@@ -628,7 +633,8 @@ export function knownFacts(p: Pick<Project, "id">): KnownFacts {
   // Ses faits à montrer (27 novembre 2026) : ses mentions vraies sont confirmées ; ce qu'il ne veut pas montrer, jamais écrit.
   const f = faitsPermisDuProjet(p.id);
   facts.push(...faitsPourLeControle(f));
-  return { facts: facts.map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean), prices: [...new Set(prices)], ...(f.interdits.length ? { interdits: f.interdits } : {}) };
+  const clean = facts.map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+  return { facts: clean, prices: [...new Set(prices)], ...(f.interdits.length ? { interdits: f.interdits } : {}), ...limitesDuProjet(p.id, clean.join("\n")) };
 }
 
 /** Textes visibles d'une section (titres, boutons, liens), pour montrer sa forme au plan sans tout son HTML. */
@@ -898,7 +904,8 @@ export function textPlacementLine(html: string, find: string, does: string, cons
 export function siteArtDirection(p: Project, fu: FamilyUniverse | null, j: Journey | null): string | null {
   if (!fu) return null;
   const d = j ? angleDetails(j) : {}, look = boardLook(j);
-  return `${fu.style} ; ${fu.idea} ; lumière : ${fu.light} ; décors : ${fu.setting} ; composition : ${fu.composition.join(" ; ")} ; émotion à faire ressentir : ${d.emotion ?? fu.emotion}${d.story ? ` (l'histoire de la marque : ${d.story})` : ""} ; couleurs de la marque : ${[p.brand?.palette?.dark, p.brand?.palette?.primary, p.brand?.palette?.accent].filter(Boolean).join(", ")}.${look ? ` Direction artistique de sa planche de marque (la même marque, la même séance) : ${look}` : ""}`;
+  const com = j ? communicationDuProjet(p.id, j) : null;
+  return `${fu.style} ; ${fu.idea} ; lumière : ${fu.light} ; décors : ${fu.setting} ; composition : ${fu.composition.join(" ; ")} ; émotion à faire ressentir : ${d.emotion ?? fu.emotion}${d.story && !com ? ` (l'histoire de la marque : ${d.story})` : ""} ; couleurs de la marque : ${[p.brand?.palette?.dark, p.brand?.palette?.primary, p.brand?.palette?.accent].filter(Boolean).join(", ")}.${com ? ` ${directionPhotoDeLaStrategie(com)}` : ""}${look ? ` Direction artistique de sa planche de marque (la même marque, la même séance) : ${look}` : ""}`;
 }
 
 /** Direction artistique des photos d'un site conçu dans une famille du Studio : sa façon de photographier, l'émotion de l'angle, la planche. */
@@ -906,7 +913,8 @@ export function familleArtDirection(p: Project, famille: string | null | undefin
   const line = famillePhotoLine(famille);
   if (!line) return null;
   const d = j ? angleDetails(j) : {}, look = boardLook(j);
-  return `${line}${d.emotion ? ` Émotion à faire ressentir : ${d.emotion}${d.story ? ` (l'histoire de la marque : ${d.story})` : ""}.` : ""} Couleurs de la marque : ${[p.brand?.palette?.dark, p.brand?.palette?.primary, p.brand?.palette?.accent].filter(Boolean).join(", ")}.${look ? ` Direction artistique de sa planche de marque (la même marque, la même séance) : ${look}` : ""}`;
+  const com = j ? communicationDuProjet(p.id, j) : null;
+  return `${line}${d.emotion ? ` Émotion à faire ressentir : ${d.emotion}${d.story && !com ? ` (l'histoire de la marque : ${d.story})` : ""}.` : ""} Couleurs de la marque : ${[p.brand?.palette?.dark, p.brand?.palette?.primary, p.brand?.palette?.accent].filter(Boolean).join(", ")}.${com ? ` ${directionPhotoDeLaStrategie(com)}` : ""}${look ? ` Direction artistique de sa planche de marque (la même marque, la même séance) : ${look}` : ""}`;
 }
 
 /**

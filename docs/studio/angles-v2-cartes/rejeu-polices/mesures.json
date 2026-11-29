@@ -1,0 +1,464 @@
+{
+ "date": "2026-11-29T12:07:43.843Z",
+ "ecran": {
+  "largeur": 390,
+  "hauteur": 844,
+  "deviceScaleFactor": 2
+ },
+ "clients": {
+  "havane": {
+   "marque": {
+    "couleurs": {
+     "light": "#EADCC9",
+     "dark": "#0D3B2E",
+     "primary": "#C4672B",
+     "secondary": "#9BAE94",
+     "accent": "#4B3A2E"
+    },
+    "titres": {
+     "family": "Playfair Display",
+     "file": "PlayfairDisplay-700.ttf",
+     "weight": 700
+    },
+    "textes": {
+     "family": "Montserrat",
+     "file": "Montserrat-400.ttf",
+     "weight": 400
+    }
+   },
+   "cartes": [
+    {
+     "fichier": "havane-carte-1-l-allure-telephone.png",
+     "titre": "L’allure",
+     "hauteur": 1031,
+     "largeur": 350,
+     "debordePage": false,
+     "debordes": [],
+     "coupes": [],
+     "asterisques": 0,
+     "bouton": {
+      "gauche": 41,
+      "droite": 349,
+      "haut": 962,
+      "bas": 1010,
+      "hauteur": 48,
+      "dansLaCarte": true,
+      "uneLigne": true,
+      "rogneParUnParent": false,
+      "texte": "Choisir cet angle"
+     },
+     "policesDeclarees": {
+      "carte": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "nom": "\"SINA Playfair Display\", ui-serif, Georgia, serif",
+      "suite": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "accroche": "\"SINA Playfair Display\", ui-serif, Georgia, serif",
+      "signature": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "libelle": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "texte": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "conditions": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "detail": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "titreDuDetail": "\"SINA Playfair Display\", ui-serif, Georgia, serif",
+      "bouton": "\"SINA Playfair Display\", ui-serif, Georgia, serif"
+     },
+     "graisses": {
+      "nom": "700",
+      "accroche": "700"
+     },
+     "policesChargees": [
+      "Inter 100 900",
+      "SINA Playfair Display 700",
+      "SINA Montserrat 400"
+     ],
+     "policesReellementUtilisees": {
+      "nom": [
+       "Playfair Display"
+      ],
+      "suite": [
+       "Montserrat"
+      ],
+      "accroche": [
+       "Playfair Display"
+      ],
+      "signature": [
+       "Montserrat"
+      ],
+      "libelle": [
+       "Montserrat"
+      ],
+      "texte": [
+       "Montserrat"
+      ],
+      "conditions": [
+       "Montserrat"
+      ],
+      "detail": [
+       "Montserrat"
+      ],
+      "bouton": [
+       "Playfair Display"
+      ]
+     }
+    },
+    {
+     "fichier": "havane-carte-2-le-geste-telephone.png",
+     "titre": "Le geste",
+     "hauteur": 945,
+     "largeur": 350,
+     "debordePage": false,
+     "debordes": [],
+     "coupes": [],
+     "asterisques": 0,
+     "bouton": {
+      "gauche": 41,
+      "droite": 349,
+      "haut": 876,
+      "bas": 924,
+      "hauteur": 48,
+      "dansLaCarte": true,
+      "uneLigne": true,
+      "rogneParUnParent": false,
+      "texte": "Choisir cet angle"
+     },
+     "policesDeclarees": {
+      "carte": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "nom": "\"SINA Playfair Display\", ui-serif, Georgia, serif",
+      "suite": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "accroche": "\"SINA Playfair Display\", ui-serif, Georgia, serif",
+      "signature": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "libelle": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "texte": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "conditions": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "detail": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "titreDuDetail": "\"SINA Playfair Display\", ui-serif, Georgia, serif",
+      "bouton": "\"SINA Playfair Display\", ui-serif, Georgia, serif"
+     },
+     "graisses": {
+      "nom": "700",
+      "accroche": "700"
+     },
+     "policesChargees": [
+      "Inter 100 900",
+      "SINA Playfair Display 700",
+      "SINA Montserrat 400"
+     ],
+     "policesReellementUtilisees": {
+      "nom": [
+       "Playfair Display"
+      ],
+      "suite": [
+       "Montserrat"
+      ],
+      "accroche": [
+       "Playfair Display"
+      ],
+      "signature": [
+       "Montserrat"
+      ],
+      "libelle": [
+       "Montserrat"
+      ],
+      "texte": [
+       "Montserrat"
+      ],
+      "conditions": [
+       "Montserrat"
+      ],
+      "detail": [
+       "Montserrat"
+      ],
+      "bouton": [
+       "Playfair Display"
+      ]
+     }
+    },
+    {
+     "fichier": "havane-carte-3-l-appartenance-telephone.png",
+     "titre": "L’appartenance",
+     "hauteur": 1036,
+     "largeur": 350,
+     "debordePage": false,
+     "debordes": [],
+     "coupes": [],
+     "asterisques": 0,
+     "bouton": {
+      "gauche": 41,
+      "droite": 349,
+      "haut": 967,
+      "bas": 1015,
+      "hauteur": 48,
+      "dansLaCarte": true,
+      "uneLigne": true,
+      "rogneParUnParent": false,
+      "texte": "Choisir cet angle"
+     },
+     "policesDeclarees": {
+      "carte": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "nom": "\"SINA Playfair Display\", ui-serif, Georgia, serif",
+      "suite": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "accroche": "\"SINA Playfair Display\", ui-serif, Georgia, serif",
+      "signature": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "libelle": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "texte": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "conditions": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "detail": "\"SINA Montserrat\", ui-sans-serif, system-ui, sans-serif",
+      "titreDuDetail": "\"SINA Playfair Display\", ui-serif, Georgia, serif",
+      "bouton": "\"SINA Playfair Display\", ui-serif, Georgia, serif"
+     },
+     "graisses": {
+      "nom": "700",
+      "accroche": "700"
+     },
+     "policesChargees": [
+      "Inter 100 900",
+      "SINA Playfair Display 700",
+      "SINA Montserrat 400"
+     ],
+     "policesReellementUtilisees": {
+      "nom": [
+       "Playfair Display"
+      ],
+      "suite": [
+       "Montserrat"
+      ],
+      "accroche": [
+       "Playfair Display"
+      ],
+      "signature": [
+       "Montserrat"
+      ],
+      "libelle": [
+       "Montserrat"
+      ],
+      "texte": [
+       "Montserrat"
+      ],
+      "conditions": [
+       "Montserrat"
+      ],
+      "detail": [
+       "Montserrat"
+      ],
+      "bouton": [
+       "Playfair Display"
+      ]
+     }
+    }
+   ]
+  },
+  "fil-dor": {
+   "marque": null,
+   "cartes": [
+    {
+     "fichier": "fil-dor-carte-1-celle-la-pas-une-autre-telephone.png",
+     "titre": "Celle-là, pas une autre",
+     "hauteur": 990,
+     "largeur": 350,
+     "debordePage": false,
+     "debordes": [],
+     "coupes": [],
+     "asterisques": 0,
+     "bouton": {
+      "gauche": 41,
+      "droite": 349,
+      "haut": 921,
+      "bas": 969,
+      "hauteur": 48,
+      "dansLaCarte": true,
+      "uneLigne": true,
+      "rogneParUnParent": false,
+      "texte": "Choisir cet angle"
+     },
+     "policesDeclarees": {
+      "carte": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "nom": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "suite": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "accroche": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "signature": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "libelle": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "texte": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "conditions": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "detail": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "titreDuDetail": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "bouton": "Inter, ui-sans-serif, system-ui, sans-serif"
+     },
+     "graisses": {
+      "nom": "700",
+      "accroche": "700"
+     },
+     "policesChargees": [
+      "Inter 100 900"
+     ],
+     "policesReellementUtilisees": {
+      "nom": [
+       "Inter"
+      ],
+      "suite": [
+       "Inter"
+      ],
+      "accroche": [
+       "Inter"
+      ],
+      "signature": [
+       "Inter"
+      ],
+      "libelle": [
+       "Inter"
+      ],
+      "texte": [
+       "Inter"
+      ],
+      "conditions": [
+       "Inter"
+      ],
+      "detail": [
+       "Inter"
+      ],
+      "bouton": [
+       "Inter"
+      ]
+     }
+    },
+    {
+     "fichier": "fil-dor-carte-2-le-vetement-qui-se-fait-oublier-telephone.png",
+     "titre": "Le vêtement qui se fait oublier",
+     "hauteur": 1072,
+     "largeur": 350,
+     "debordePage": false,
+     "debordes": [],
+     "coupes": [],
+     "asterisques": 0,
+     "bouton": {
+      "gauche": 41,
+      "droite": 349,
+      "haut": 1003,
+      "bas": 1051,
+      "hauteur": 48,
+      "dansLaCarte": true,
+      "uneLigne": true,
+      "rogneParUnParent": false,
+      "texte": "Choisir cet angle"
+     },
+     "policesDeclarees": {
+      "carte": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "nom": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "suite": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "accroche": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "signature": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "libelle": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "texte": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "conditions": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "detail": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "titreDuDetail": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "bouton": "Inter, ui-sans-serif, system-ui, sans-serif"
+     },
+     "graisses": {
+      "nom": "700",
+      "accroche": "700"
+     },
+     "policesChargees": [
+      "Inter 100 900"
+     ],
+     "policesReellementUtilisees": {
+      "nom": [
+       "Inter"
+      ],
+      "suite": [
+       "Inter"
+      ],
+      "accroche": [
+       "Inter"
+      ],
+      "signature": [
+       "Inter"
+      ],
+      "libelle": [
+       "Inter"
+      ],
+      "texte": [
+       "Inter"
+      ],
+      "conditions": [
+       "Inter"
+      ],
+      "detail": [
+       "Inter"
+      ],
+      "bouton": [
+       "Inter"
+      ]
+     }
+    },
+    {
+     "fichier": "fil-dor-carte-3-je-l-avais-en-tete-telephone.png",
+     "titre": "Je l’avais en tête",
+     "hauteur": 1020,
+     "largeur": 350,
+     "debordePage": false,
+     "debordes": [],
+     "coupes": [],
+     "asterisques": 0,
+     "bouton": {
+      "gauche": 41,
+      "droite": 349,
+      "haut": 951,
+      "bas": 999,
+      "hauteur": 48,
+      "dansLaCarte": true,
+      "uneLigne": true,
+      "rogneParUnParent": false,
+      "texte": "Choisir cet angle"
+     },
+     "policesDeclarees": {
+      "carte": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "nom": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "suite": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "accroche": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "signature": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "libelle": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "texte": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "conditions": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "detail": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "titreDuDetail": "Inter, ui-sans-serif, system-ui, sans-serif",
+      "bouton": "Inter, ui-sans-serif, system-ui, sans-serif"
+     },
+     "graisses": {
+      "nom": "700",
+      "accroche": "700"
+     },
+     "policesChargees": [
+      "Inter 100 900"
+     ],
+     "policesReellementUtilisees": {
+      "nom": [
+       "Inter"
+      ],
+      "suite": [
+       "Inter"
+      ],
+      "accroche": [
+       "Inter"
+      ],
+      "signature": [
+       "Inter"
+      ],
+      "libelle": [
+       "Inter"
+      ],
+      "texte": [
+       "Inter"
+      ],
+      "conditions": [
+       "Inter"
+      ],
+      "detail": [
+       "Inter"
+      ],
+      "bouton": [
+       "Inter"
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

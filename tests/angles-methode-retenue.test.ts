@@ -330,8 +330,11 @@ describe("angles, méthode retenue", async () => {
     expect(j.steps[4].status).toBe("done");
     const active = activeStrategy(t.pid)!;
     expect(active.angleId).toBe("strategie-3");
-    expect(active.angle).toMatchObject({ title: "L'atelier — Voir naître sa tasse", messages: ["Découvre la main qui a tourné ta tasse.", "Fait de terre et de patience."] });
-    expect(PP.chosenAngles(j)[0]).toMatchObject({ id: "strategie-3", message: "Découvre la main qui a tourné ta tasse." });
+    // Son accroche commence par un ordre au lecteur (« Découvre … ») : la stratégie est gardée, l'accroche n'est jamais
+    // reprise telle quelle dans la communication (règle du propriétaire : aucun ordre au lecteur) ; la signature reste.
+    expect(active.angle).toMatchObject({ title: "L'atelier — Voir naître sa tasse", messages: ["Fait de terre et de patience."] });
+    expect(PP.chosenAngles(j)[0]).toMatchObject({ id: "strategie-3", message: "" });
+    expect(j.angles!.list[2].strategie!.accroche).toBe("Découvre la main qui a tourné ta tasse.");
   });
 
   it("SINA lit la nouvelle méthode quand le réglage est allumé : plus de « sûr, émotion, audacieux »", () => {

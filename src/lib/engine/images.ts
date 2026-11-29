@@ -1,3 +1,4 @@
+import { avecLesPolicesDeLaMarque } from "../syna-agent/polices-du-projet";
 import { strategyVisibilitySql } from "../marketing-strategy/visibility";
 /**
  * Création du jeu d'images d'un projet : détourage, packshots, détails réels,
@@ -53,7 +54,9 @@ export function assetsByRole(projectId: string, role: string, limit = 20): Asset
   return all<Asset>("SELECT * FROM assets WHERE project_id = ? AND role = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT ?", projectId, role, limit);
 }
 
-export function brandTypo(p: Project): Typo {
+export function brandTypo(p0: Project): Typo {
+  // Les polices dans leur rôle de la planche, même pour une marque enregistrée avant la correction du 29 novembre 2026.
+  const p = avecLesPolicesDeLaMarque(p0);
   const d = directionById(p.brand?.direction ?? "atelier");
   const heading = canvasFamily(p.brand?.fonts.heading ?? d.fonts.heading, "Cormorant");
   const body = canvasFamily(p.brand?.fonts.body ?? d.fonts.body, "Jost");

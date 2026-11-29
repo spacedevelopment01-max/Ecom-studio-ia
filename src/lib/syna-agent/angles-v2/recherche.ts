@@ -1,6 +1,6 @@
 /**
  * LA RECHERCHE (étape 1 de la méthode retenue, réglage figé du 28 novembre 2026,
- * docs/studio/banc-angles-poppy/METHODE-RECHERCHE-OPENAI.md sur la branche du chef d'orchestre) : la Responses API avec
+ * docs/studio/METHODE-ANGLES-RETENUE.md, partie « La recherche ») : la Responses API avec
  * l'outil de recherche web, réflexion haute, contexte de recherche haut, accès au web réel, outil obligatoire, sources
  * rendues, 16 recherches au plus, 16 000 jetons de sortie au plus ; déposée en arrière-plan et relue toutes les 30 s
  * (reponse-differee.ts). Le pays du client est donné à l'outil (il cherche comme depuis ce pays). Le modèle est celui de

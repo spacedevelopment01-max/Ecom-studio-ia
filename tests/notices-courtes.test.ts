@@ -40,7 +40,8 @@ const GARDEES: Record<string, string[]> = {
   "identity.choose": ["PAR LE CLIENT (jamais à sa place)", "mot pour mot", "Gratuit"],
   // L'ancienne série de logos est retirée (accord du 24 novembre 2026) : un autre logo passe par logo.autre ou logo.pistes.
   "brand.finish": ["relancer:true quand la création de sa marque s'est arrêtée en route", "repris sans être repayé", "la carte montre le prix du reste", "logo.autre ou logo.pistes, jamais ici", "le Studio montre le prix avant", "fond retiré"],
-  "angles.propose": ["TROIS TYPES DE CLIENTS différents", "un sûr, un d'émotion, un audacieux", "Tu relis chaque angle sévèrement avant de le montrer", "un seul accord pour toute l'étape", "avec SES mots", "les angles déjà montrés ne sont pas refaits"],
+  // Méthode retenue du 28 novembre 2026 (accord écrit) : plus de « sûr, émotion, audacieux » imposés.
+  "angles.propose": ["trois clientèles différentes", "même marque et la même offre", "relu avant d'être montré", "un seul accord pour l'étape", "avec SES mots", "la recherche n'est pas refaite"],
   // Raccourcies le 24 novembre 2026 au soir (la phrase sous le nom gagne logo.autre) : chaque règle reste.
   "brand.save": ["(gratuit)", "nom, signature, couleurs de palette (#RRGGBB par rôle existant), polices", "validate : name, tagline, palette, fonts, logo", "Sans marque", "d'après la fiche de l'offre", "Le logo existant est conservé", "applyToSite propage la palette au site"],
   "logo.choisir": ["PAR LE CLIENT", "de 2 au max du forfait", "s'il le dit", "n° d'esquisse", "« aucune »", "ses mots", "Gratuit"],

@@ -11,6 +11,9 @@
  */
 import type { Project } from "../projects";
 import { lintClaims, lintHollow } from "../ai/tasks";
+import { limitesDuProjet } from "../syna-agent/angles-v2/communication";
+import { commenceParUnOrdre } from "../syna-agent/angles-v2/verification-strategies";
+import { estUnOrdre } from "../social-v2/fin-de-legende";
 import { adPolicyIssues } from "../engine/ad-craft";
 import type { AdCopy, AdInsight } from "./types";
 
@@ -24,6 +27,17 @@ const URGENCY = /\b(stock limite|derniers? jours?|derniere chance|plus que \d+|b
 const PROMO = /(-\s?\d+ ?%|\d+ ?% de remise|\bpromo(tion)?s?\b|\bsoldes?\b|\breduction\b|\bremise\b|\bgratuit(e|s)?\b|\bfree shipping\b|\bdiscount\b|\b\d+ ?% off\b|\boffert(e|s)?\b)/;
 const SOCIAL = /(\bavis\b|\betoiles?\b|★|\bclients? satisfaits?\b|\bnote de \d|\bplebiscite|\breviews?\b|\bstars?\b|\brated\b|\bcustomers love\b|\btestimonials?\b)/;
 
+/**
+ * L'ordre donné au lecteur dans une accroche (règle du propriétaire : aucun ordre au lecteur ; le même contrôle que le
+ * site et les publications) : la phrase de l'accroche qui en donne un, ou null. Une vraie question n'en est jamais un.
+ */
+export function ordreDansLAccroche(accroche: string | null | undefined): string | null {
+  for (const phrase of String(accroche ?? "").split(/(?<=[.!?…])\s+|\n+/).map((x) => x.trim()).filter(Boolean)) {
+    if (estUnOrdre(phrase) || commenceParUnOrdre(phrase)) return phrase;
+  }
+  return null;
+}
+
 export function claimIssues(copies: { id: string; copy: AdCopy }[], p: Project, i: AdInsight, limits: { hookWords: number; primaryFirstLine: number; headline: number; description: number }): Map<string, ClaimIssue[]> {
   const out = new Map<string, ClaimIssue[]>();
   const proofText = norm([...i.proofs, ...i.facts.map((f) => `${f.label} ${f.value}`)].join(" "));
@@ -31,7 +45,7 @@ export function claimIssues(copies: { id: string; copy: AdCopy }[], p: Project, 
   for (const { id, copy } of copies) {
     const list: ClaimIssue[] = [];
     const fields: [string, string][] = [["hook", copy.hook], ["primary", copy.primary], ["headline", copy.headline], ["description", copy.description], ...(copy.hookB ? ([["hookB", copy.hookB]] as [string, string][]) : []), ...(copy.sub ? ([["sub", copy.sub]] as [string, string][]) : [])];
-    for (const c of lintClaims({ hook: copy.hook, primary: copy.primary, headline: copy.headline, description: copy.description, ...(copy.sub ? { sub: copy.sub } : {}) }, p)) list.push({ code: "unverified_claim", field: c.path, term: c.term, fix: `« ${c.term} » (${c.label}) n'est pas confirmé : retire-le ou remplace-le par un fait confirmé` });
+    for (const c of lintClaims({ hook: copy.hook, primary: copy.primary, headline: copy.headline, description: copy.description, ...(copy.sub ? { sub: copy.sub } : {}) }, p, limitesDuProjet(p.id))) list.push({ code: "unverified_claim", field: c.path, term: c.term, fix: `« ${c.term} » (${c.label}) n'est pas confirmé : retire-le ou remplace-le par un fait confirmé` });
     for (const h of lintHollow({ hook: copy.hook, primary: copy.primary, headline: copy.headline })) list.push({ code: "hollow", field: h.path, term: h.term, fix: `formule creuse « ${h.term} » : remplace-la par un détail concret` });
     for (const [field, text] of fields) {
       const t = norm(text);
@@ -47,6 +61,11 @@ export function claimIssues(copies: { id: string; copy: AdCopy }[], p: Project, 
       const social = t.match(SOCIAL)?.[0];
       if (social && !norm(i.proofs.join(" ")).includes(social.trim())) list.push({ code: "fake_social_proof", field, term: social.trim(), fix: `avis ou note (« ${social.trim()} ») absents des preuves disponibles : retire-les` });
       for (const avoid of i.claimsToAvoid) if (avoid.trim() && t.includes(norm(avoid))) list.push({ code: "avoided_claim", field, term: avoid, fix: `« ${avoid} » fait partie des allégations à éviter : retire-la` });
+    }
+    // Aucun ordre au lecteur dans les accroches (la première et celle du test A/B) : refusée, elle est réécrite.
+    for (const [field, text] of [["hook", copy.hook], ["hookB", copy.hookB ?? ""]] as const) {
+      const ordre = ordreDansLAccroche(text);
+      if (ordre) list.push({ code: "policy", field, term: ordre, fix: `l'accroche « ${ordre} » donne un ordre au lecteur : écris une accroche sans aucun ordre (une scène, une sensation, un fait), jamais à l'impératif` });
     }
     // Règles des régies et longueurs (contrôles déjà éprouvés du studio, plus les limites des plateformes choisies).
     for (const m of adPolicyIssues([{ hook: copy.hook, primary: copy.primary, headline: copy.headline, description: copy.description, cta: copy.cta }], p)) list.push({ code: /attribut personnel|personal attribute/i.test(m) ? "forbidden_claim" : "policy", field: "copy", term: "", fix: m.replace(/^(Annonce|Ad) 1\s*:\s*/, "") });

@@ -137,7 +137,7 @@ export const CONDITIONS_DE_LA_CARTE = 3;
 export function conditionsDeLaCarte(conditions: readonly string[]): string[] {
   const propres = [...new Set(conditions.map(sansMarques).filter(Boolean))];
   const garde = propres.slice(0, CONDITIONS_DE_LA_CARTE);
-  const chiffres = propres.find((c) => /^Ce qui suit doit être prouvé/.test(c));
+  const chiffres = propres.find((c) => /^(Ces chiffres ne seront écrits qu'une fois prouvés|Ce qui suit doit être prouvé)/.test(c));
   if (chiffres && !garde.includes(chiffres)) garde[garde.length - 1] = chiffres;
   return garde;
 }

@@ -1,3 +1,4 @@
+import { avecLesPolicesDeLaMarque } from "../syna-agent/polices-du-projet";
 import { stableHash } from "../brain/hash";
 import { peopleAllowedFor } from "../people-policy";
 /**
@@ -133,7 +134,8 @@ export function saveArtDirection(projectId: string, ad: ArtDirection, source: "u
 }
 
 /** Direction artistique du projet : celle enregistrée, sinon définie à partir du projet puis enregistrée. */
-export function artDirectionFor(p: Project, o: { refresh?: boolean } = {}): ArtDirection {
+export function artDirectionFor(p0: Project, o: { refresh?: boolean } = {}): ArtDirection {
+  const p = avecLesPolicesDeLaMarque(p0);
   const saved = !o.refresh ? loadArtDirection(p.id) : null;
   const fam = loadFamilyChoice(p.id);
   const inputHash = stableHash("image-art", { identity: p.brand, strategy: p.strategy, product: p.product, services: p.services, people: peopleAllowedFor(p), family: fam ? `${fam.family}:${fam.style}` : null });

@@ -729,7 +729,7 @@ export async function runBoardImages(o: {
       if (!metier) { pasFaite(slot, "la ligne de métier de ta marque manque", "your brand's trade line is missing"); continue; }
       const objectif = ctrl.objectifs[i];
       if (!objectif) { pasFaite(slot, ctrl.raisons[i] ?? "objectif manquant", "its goal did not pass my check"); continue; }
-      const texte = textePublication({ marque: x.name, metier, format: FORMAT_DES_PLACES[slot], accroche: x.board.posts[i].text, objectif, identite: phraseIdentite(x) });
+      const texte = textePublication({ marque: x.name, metier, format: FORMAT_DES_PLACES[slot], accroche: x.board.posts[i].text, objectif, identite: phraseIdentite(x, o.who.projectId) });
       if (Buffer.byteLength(texte, "utf8") > TEXTE_MAX_OCTETS) { pasFaite(slot, "sa demande est trop longue", "its request is too long"); continue; }
       publications.set(slot, { texte, taille: FORMATS[FORMAT_DES_PLACES[slot]].demande, logo: officiel, photos });
       await make(slot, { logo: officiel.data }, texte);

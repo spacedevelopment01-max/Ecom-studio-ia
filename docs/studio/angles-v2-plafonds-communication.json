@@ -1,0 +1,224 @@
+{
+ "site-products": {
+  "signes": {
+   "ficheAvant": 3636,
+   "ficheApres": 4494,
+   "consigne": 4446,
+   "contexteAvant": 6420,
+   "contexteApres": 11173,
+   "ajoutParAppel": 5611,
+   "ajoutSecondRegard": 5053
+  },
+  "jetonsAjoutesParAppel": 1871,
+  "devis": {
+   "probable": 15.87875,
+   "plafondAnnonce": 23.81813,
+   "arretAuDouble": 31.7575
+  },
+  "ajoute": {
+   "probable": 0.6495,
+   "pire": 1.19633,
+   "probableApres": 16.52825,
+   "partDuProbable": 4.1
+  },
+  "margeSousLArret": 14.68243,
+  "margeSousLePlafond": 7.28988,
+  "reserves": [
+   {
+    "etape": "section",
+    "part": 0.2,
+    "mesureMax": 0.14,
+    "ajout": 0.00862,
+    "marge": 0.05138
+   },
+   {
+    "etape": "plan",
+    "part": 0.9,
+    "mesureMax": 0.45,
+    "ajout": 0.00862,
+    "marge": 0.44138
+   },
+   {
+    "etape": "relecture des textes",
+    "part": 0.25,
+    "mesureMax": 0.18,
+    "ajout": 0.00862,
+    "marge": 0.06138
+   },
+   {
+    "etape": "relecture des photos",
+    "part": 0.3,
+    "mesureMax": 0.198,
+    "ajout": 0.00862,
+    "marge": 0.09338
+   },
+   {
+    "etape": "conception",
+    "part": 2.2,
+    "mesureMax": 1,
+    "ajout": 0.00862,
+    "marge": 1.19138
+   },
+   {
+    "etape": "second regard",
+    "part": 0.36884,
+    "mesureMax": 0.32073,
+    "ajout": 0.00776,
+    "marge": 0.04035
+   }
+  ]
+ },
+ "publications-products": {
+  "signes": {
+   "avant": 70493,
+   "apres": 76104
+  },
+  "jetons": {
+   "avant": 23498,
+   "apres": 25368
+  },
+  "devis": {
+   "probable": 0.33485,
+   "partDeLAppel": 0.41231,
+   "arretAuDouble": 0.66971
+  },
+  "reserveDeLAppel": {
+   "avant": 0.25501,
+   "apres": 0.26362,
+   "marge": 0.14869
+  },
+  "ajoute": {
+   "probable": 0.00644,
+   "pireTroisAppels": 0.02584
+  },
+  "margeSousLArret": 0.30901
+ },
+ "publicites-products": {
+  "signes": {
+   "contexteAvant": 6420,
+   "contexteApres": 11173
+  },
+  "jetonsAjoutes": 1585,
+  "devis": {
+   "probable": 3.53976,
+   "reserve": 14.66111,
+   "arretAuDouble": 7.07952
+  },
+  "ajoute": {
+   "probable": 0.01636,
+   "pire": 0.0219
+  },
+  "margeSousLArret": 3.51786
+ },
+ "site-services": {
+  "signes": {
+   "ficheAvant": 3636,
+   "ficheApres": 4494,
+   "consigne": 4446,
+   "contexteAvant": 0,
+   "contexteApres": 11173,
+   "ajoutParAppel": 12031,
+   "ajoutSecondRegard": 11473
+  },
+  "jetonsAjoutesParAppel": 4011,
+  "devis": {
+   "probable": 11.00399,
+   "plafondAnnonce": 16.50599,
+   "arretAuDouble": 22.00798
+  },
+  "ajoute": {
+   "probable": 0.73065,
+   "pire": 1.6057,
+   "probableApres": 11.73465,
+   "partDuProbable": 6.6
+  },
+  "margeSousLArret": 9.3983,
+  "margeSousLePlafond": 4.77134,
+  "reserves": [
+   {
+    "etape": "section",
+    "part": 0.2,
+    "mesureMax": 0.14,
+    "ajout": 0.01848,
+    "marge": 0.04152
+   },
+   {
+    "etape": "plan",
+    "part": 0.9,
+    "mesureMax": 0.45,
+    "ajout": 0.01848,
+    "marge": 0.43152
+   },
+   {
+    "etape": "relecture des textes",
+    "part": 0.25,
+    "mesureMax": 0.18,
+    "ajout": 0.01848,
+    "marge": 0.05152
+   },
+   {
+    "etape": "relecture des photos",
+    "part": 0.3,
+    "mesureMax": 0.198,
+    "ajout": 0.01848,
+    "marge": 0.08352
+   },
+   {
+    "etape": "conception",
+    "part": 2.2,
+    "mesureMax": 1,
+    "ajout": 0.01848,
+    "marge": 1.18152
+   },
+   {
+    "etape": "second regard",
+    "part": 0.36884,
+    "mesureMax": 0.32073,
+    "ajout": 0.01762,
+    "marge": 0.03049
+   }
+  ]
+ },
+ "publications-services": {
+  "signes": {
+   "avant": 64073,
+   "apres": 76104
+  },
+  "jetons": {
+   "avant": 21358,
+   "apres": 25368
+  },
+  "devis": {
+   "probable": 0.33485,
+   "partDeLAppel": 0.41231,
+   "arretAuDouble": 0.66971
+  },
+  "reserveDeLAppel": {
+   "avant": 0.24516,
+   "apres": 0.26362,
+   "marge": 0.14869
+  },
+  "ajoute": {
+   "probable": 0.0138,
+   "pireTroisAppels": 0.0554
+  },
+  "margeSousLArret": 0.27946
+ },
+ "publicites-services": {
+  "signes": {
+   "contexteAvant": 0,
+   "contexteApres": 11173
+  },
+  "jetonsAjoutes": 3725,
+  "devis": {
+   "probable": 4.63368,
+   "reserve": 19.45733,
+   "arretAuDouble": 9.26736
+  },
+  "ajoute": {
+   "probable": 0.03844,
+   "pire": 0.05147
+  },
+  "margeSousLArret": 4.58221
+ }
+}

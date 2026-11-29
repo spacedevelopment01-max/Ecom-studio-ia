@@ -23,7 +23,7 @@ import { createCanvas, GlobalFonts, loadImage, type SKRSContext2D } from "@napi-
 import { FONT_FILES } from "../theme/render";
 import { FONT_DIR } from "../media/fonts";
 import { lignesDuTexte } from "./phrase-sous-le-nom";
-import { ECHELLE, TAILLE_DEMO, TAILLE_EN_VRAI, rognerLesMargesBlanches, sansTitreEnHaut, type Boite, type NomElement, type PoliceDeLInventaire } from "./planche-en-vrai";
+import { ECHELLE, TAILLE_DEMO, TAILLE_EN_VRAI, policesDeLApercu, policesDeLaMarque, rognerLesMargesBlanches, sansTitreEnHaut, type Boite, type EtatPlancheEnVrai, type Inventaire, type NomElement, type PoliceDeLInventaire } from "./planche-en-vrai";
 
 // ---------------------------------------------------------------- couleurs
 
@@ -619,6 +619,34 @@ export function policeDuCatalogue(lue: PoliceDeLInventaire, poidsVoulu: number):
   }
   const f = FONT_FILES[cle], poids = Object.keys(f.files).map(Number).sort((a, b) => Math.abs(a - poidsVoulu) - Math.abs(b - poidsVoulu))[0];
   return { cle, famille: f.family, fichier: f.files[poids], poids, handle: `${cle}_n${String(poids)[0]}`, lue: lue.nom.trim(), remplacee, ...(pourquoi === "genre" ? { pourquoi, genreLu: lue.genre } : pourquoi ? { pourquoi } : {}) };
+}
+/**
+ * Les polices de la marque (le site, l'onglet Marque, la charte) : ses titres et ses textes lus sur les grandes phrases de
+ * l'aperçu (`policesDeLaMarque`), jamais sur la seule place dans le spécimen ; la planche en vrai, elle, garde l'ordre du
+ * spécimen (`polices`). Sans inventaire, les polices de la planche telles quelles.
+ */
+export function policesChoisiesDeLaMarque(polices: NonNullable<EtatPlancheEnVrai["polices"]>, inventaire?: Inventaire | null): NonNullable<EtatPlancheEnVrai["polices"]> {
+  if (!inventaire) return polices;
+  const m = policesDeLaMarque(inventaire), s = policesDeLApercu(inventaire);
+  if (m.titres.nom === s.titres.nom && m.textes.nom === s.textes.nom) return polices;
+  return { titres: policeDuCatalogue(m.titres, 700), textes: policeDuCatalogue(m.textes, 400) };
+}
+/**
+ * LA MARQUE DÉJÀ ENREGISTRÉE, RELUE SUR L'INVENTAIRE GARDÉ (29 novembre 2026). Une marque rangée avant la correction des
+ * rôles (Havane : titres en Montserrat, textes en Playfair Display, l'ordre du spécimen) garde ses polices à l'envers tant
+ * qu'aucune nouvelle planche en vrai n'est faite. Sans aucun appel, ses polices sont relues ici avec la règle des rôles lue
+ * sur toute la planche (`policesChoisiesDeLaMarque`, sur l'inventaire gardé dans `plancheEnVrai`), mais seulement quand
+ * elles sont encore exactement celles que la planche en vrai a écrites dans l'ordre du spécimen : une police changée depuis
+ * (par le client, ou déjà rangée dans le bon rôle) reste telle quelle. Sans planche en vrai, sans polices ou sans inventaire
+ * gardé, la marque est lue telle qu'elle est enregistrée.
+ */
+export function policesDeLaMarqueEnregistree<F extends { heading: string; body: string }>(fonts: F | null | undefined, ev?: Pick<EtatPlancheEnVrai, "polices" | "inventaire"> | null): F | null | undefined {
+  if (!fonts || !ev?.polices || !ev.inventaire) return fonts;
+  if (fonts.heading !== ev.polices.titres.handle || fonts.body !== ev.polices.textes.handle) return fonts;
+  try {
+    const m = policesChoisiesDeLaMarque(ev.polices, ev.inventaire);
+    return m === ev.polices ? fonts : { ...fonts, heading: m.titres.handle, body: m.textes.handle };
+  } catch { return fonts; }
 }
 const fonte = (p: Pick<PoliceChoisie, "cle" | "poids">, taille: number, poids?: number) => {
   enregistrerLesPolices();

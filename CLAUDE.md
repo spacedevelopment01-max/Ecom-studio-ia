@@ -230,8 +230,10 @@ d'eux ne doit se retrouver dans une consigne envoyée à l'IA ni peser sur une d
   SINA propose de la refaire à sa charge. **Après le choix, la palette et les polices sont lues sur la planche choisie** (accord
   écrit du 26 novembre 2026, après l'essai réel d'Écume) : sous chaque pastille, le code écrit sur l'aperçu est gardé quand
   la couleur peinte en est proche (écart perceptuel de 10 au plus) et la pastille est peinte de ce code, sinon la médiane
-  mesurée ; les codes et les légendes de la palette sont nets, à l'encre pleine de l'aperçu ; ces codes font foi (marque, site, onglet Marque) ; polices du catalogue du Studio : leurs rôles se lisent sur leur place dans l'aperçu (la première nommée est celle des
-  titres, sauf si l'aperçu dit autrement) ; une police nommée, au catalogue, de genre compatible avec le spécimen, n'est
+  mesurée ; les codes et les légendes de la palette sont nets, à l'encre pleine de l'aperçu ; ces codes font foi (marque, site, onglet Marque) ; polices du catalogue du Studio : la planche en vrai garde le spécimen dans l'ordre de l'aperçu ; **la police des titres de la
+  marque** (site, onglet Marque, charte) **est celle qui écrit les grandes phrases de la planche, et non la première nommée
+  dans le spécimen** (accord écrit du 29 novembre 2026, après Havane et Mouture : le spécimen nommait Montserrat d'abord, les
+  grandes phrases étaient en Playfair Display) ; une police nommée, au catalogue, de genre compatible avec le spécimen, n'est
   jamais remplacée ; absente du catalogue, ou démentie par le genre montré, la plus proche du spécimen, et c'est dit ; elles ne servent que dans leur spécimen : titres de blocs, libellés, codes, légendes et
   badge gardent la police de mise en page de l'aperçu ; rien ne s'ajoute qui ne soit pas sur l'aperçu, et un titre
   redessiné efface toute la zone de l'ancien ; les huit versions du logo, les favicons, l'avatar et le badge sont faits par

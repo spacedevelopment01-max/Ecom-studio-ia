@@ -24,6 +24,7 @@ import { estUnOrdre } from "../social-v2/fin-de-legende";
 import { parleDePersonnes } from "./fiche";
 import { fontFamily } from "./identities";
 import { uniqueColorNames } from "../media/identity-board";
+import { policesDuProjet } from "./polices-du-projet";
 
 /** Le réglage qui allume la méthode. Éteint par défaut ; rien n'est allumé en ligne par ce code. */
 export const REGLAGE_METHODE = "sina.publications.methode";
@@ -68,10 +69,12 @@ export const metierDe = (descriptor?: string | null): string => minusculeEnTete(
 export type IdentiteDeMarque = { name: string; palette: { dark: string; primary: string; secondary: string; accent: string; light: string }; fonts: { heading: string; body: string }; tone: { adjectives: string[] } };
 
 /** Partie 4 : « Identité {marque} à conserver : palette {nom} {code}, … ; typographies {A} et {B} ; ton {…}. » Faite par le code. */
-export function phraseIdentite(x: IdentiteDeMarque): string {
+export function phraseIdentite(x: IdentiteDeMarque, projectId?: string | null): string {
+  // Les polices dans leur rôle de la planche, même pour une marque enregistrée avant la correction du 29 novembre 2026.
+  const fonts = policesDuProjet(projectId, x.fonts) ?? x.fonts;
   const codes = [...new Set([x.palette.dark, x.palette.primary, x.palette.secondary, x.palette.accent, x.palette.light].map((h) => h.toUpperCase()))];
   const noms = uniqueColorNames(codes, "fr").map((n) => n.charAt(0).toLocaleLowerCase("fr-FR") + n.slice(1));
-  const polices = [...new Set([fontFamily(x.fonts.heading), fontFamily(x.fonts.body)])];
+  const polices = [...new Set([fontFamily(fonts.heading), fontFamily(fonts.body)])];
   const ton = x.tone.adjectives.map((a) => sansPointFinal(a).toLocaleLowerCase("fr-FR")).filter(Boolean);
   return `Identité ${x.name} à conserver : palette ${codes.map((c, i) => `${noms[i]} ${c}`).join(", ")} ; typographies ${enListe(polices)} ; ton ${enListe(ton)}.`;
 }

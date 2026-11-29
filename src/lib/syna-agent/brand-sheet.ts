@@ -13,7 +13,7 @@ import { planchesMontrees } from "./journey";
 import { caseDuDomaine } from "./planche-de-marque";
 import { L } from "../i18n-server";
 import { ETIQUETTE_AMBIANCE, LIBELLE_DU_SITE, imagesMontrees, type EtatPlancheEnVrai } from "./planche-en-vrai";
-import { LIBELLE_DES_VERSIONS, estUneVersionDuLogo } from "./planche-en-vrai-code";
+import { LIBELLE_DES_VERSIONS, estUneVersionDuLogo, policesChoisiesDeLaMarque } from "./planche-en-vrai-code";
 import { libelleDeLElement, sansIdentifiantsDeCase } from "./planche-en-vrai-libelles";
 
 type Shot = { url: string; w: number; h: number };
@@ -65,7 +65,8 @@ export function vueEnVrai(ev: EtatPlancheEnVrai | undefined, projectId: string, 
     // Ni logo compact ni logo empilé (27 novembre 2026) : un ancien projet qui a encore leurs fichiers ne les montre plus.
     logos: ev.logos.filter((x) => estUneVersionDuLogo(x.version)).map((x) => ({ version: x.version, label: L(LIBELLE_DES_VERSIONS[x.version].fr, LIBELLE_DES_VERSIONS[x.version].en), url: url(x.id), download: url(x.id, true) })),
     couleurs: ev.palette.map((c) => ({ hex: c.hex, nom: c.nom, roles: [] })),
-    polices: ev.polices ? (["titres", "textes"] as const).map((role) => { const p = ev.polices![role]; return { role, famille: p.famille, fichier: p.fichier, url: `/api/syna/fonts/${p.fichier}`, lue: p.lue, remplacee: p.remplacee }; }) : [],
+    // Les polices dans leur rôle de la marque (lues sur les grandes phrases de l'aperçu), comme le site et la charte.
+    polices: ev.polices ? (["titres", "textes"] as const).map((role) => { const p = policesChoisiesDeLaMarque(ev.polices!, ev.inventaire)[role]; return { role, famille: p.famille, fichier: p.fichier, url: `/api/syna/fonts/${p.fichier}`, lue: p.lue, remplacee: p.remplacee }; }) : [],
     images: imagesMontrees(ev).map((e) => ({ element: e.element, label: e.ambiance ? `${libelle(e.element)} — ${L(ETIQUETTE_AMBIANCE.fr, ETIQUETTE_AMBIANCE.en)}` : e.element === "site" ? L(LIBELLE_DU_SITE.fr, LIBELLE_DU_SITE.en) : libelle(e.element as never), url: url(e.id!), download: url(e.id!, true), w: e.w ?? 0, h: e.h ?? 0, ambiance: !!e.ambiance })),
     sansFichier: ev.elements.filter((e) => !e.id && !(ev.siteEntier && e.element.startsWith("site-"))).map((e) => libelle(e.element)),
     zip: `/api/projects/${projectId}/brand/zip`,

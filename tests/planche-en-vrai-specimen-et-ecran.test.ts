@@ -140,7 +140,8 @@ describe("2. l'écran suit le réassemblage : etat.json et le projet portent la 
     expect(j.plancheEnVrai?.elements.map((e) => e.id)).toEqual(etat.elements.map((e) => e.id));
     expect(j.brandFinish?.issues).toEqual(etat.issues);
     const brand = loadProject(r.projectId).brand!;
-    expect(brand.fonts).toEqual({ heading: etat.polices!.titres.handle, body: etat.polices!.textes.handle });
+    const polices = C.policesChoisiesDeLaMarque(etat.polices!, j.plancheEnVrai?.inventaire);
+    expect(brand.fonts).toEqual({ heading: polices.titres.handle, body: polices.textes.handle });
     expect(brand.logo.markAssetId && getAsset(brand.logo.markAssetId)?.role).toBe("logo-mark");
     // L'onglet Marque, rendu : la planche réassemblée et chaque image gardée, la story comprise ; jamais la portrait refusée.
     const sheet = runWithLang({ ui: "fr", content: "fr" }, () => brandSheetOf(r.projectId));

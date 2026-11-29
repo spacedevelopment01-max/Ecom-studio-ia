@@ -109,18 +109,18 @@ function StrategyCards({ angles, busy, onChoose }: { angles: Angles; busy: boole
                     <div key={cle} className="flex gap-3" data-angle-ligne={cle}>
                       <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full" style={{ background: k.doux, color: k.icone }}><Icone className="size-4" aria-hidden strokeWidth={2} /></span>
                       <div className="min-w-0">
-                        <dt className="text-[0.8125rem] font-semibold leading-tight opacity-80" style={{ fontFamily: policeTitres }}>{t(fr, en)}</dt>
+                        <dt className="text-[0.8125rem] font-semibold leading-tight opacity-80">{t(fr, en)}</dt>
                         <dd className="mt-1 text-[0.9375rem] leading-snug [overflow-wrap:anywhere]">{insecables(lignes[cle])}</dd>
                       </div>
                     </div>
                   ) : null)}
                 </dl>
                 {!!conditions.length && <aside className="rounded-2xl px-4 py-3.5" style={{ background: k.doux }} data-angle-conditions>
-                  <p className="text-[0.875rem] font-semibold" style={{ fontFamily: policeTitres }}>{t("Avant de lancer cet angle", "Before you launch this angle")}</p>
+                  <p className="text-[0.875rem] font-semibold">{t("Avant de lancer cet angle", "Before you launch this angle")}</p>
                   <ul className="mt-2 space-y-2 text-[0.875rem] leading-snug">{conditions.map((x) => <li key={x} className="flex gap-2"><span aria-hidden className="mt-[0.45em] size-1.5 shrink-0 rounded-full" style={{ background: k.icone }} /><span className="min-w-0 [overflow-wrap:anywhere]">{insecables(x)}</span></li>)}</ul>
                 </aside>}
                 <details className="group" data-angle-detail>
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl text-[0.9375rem] font-semibold underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 [&::-webkit-details-marker]:hidden" style={{ color: k.encre, fontFamily: policeTitres }}>
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl text-[0.9375rem] font-semibold underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 [&::-webkit-details-marker]:hidden" style={{ color: k.encre }}>
                     <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
                     <span className="group-open:hidden">{t("Voir le détail", "See the details")}</span><span className="hidden group-open:inline">{t("Masquer le détail", "Hide the details")}</span>
                   </summary>

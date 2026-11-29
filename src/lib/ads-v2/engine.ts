@@ -33,7 +33,7 @@ import { lienAvecMarqueur } from "./marqueur";
 import { adressePubliqueDuSite } from "../sites/store";
 import { anglesParTypeDeClient, planAngles } from "./angles";
 import { copyPrompt, copySystem, localCopy } from "./copy";
-import { claimIssues, type ClaimIssue } from "./claims";
+import { claimIssues, ordreDansLAccroche, type ClaimIssue } from "./claims";
 import { composeAd, type ComposeInput } from "./compose";
 import { HERO_TEMPLATES } from "./library";
 import { planDirections, templateFor } from "./direction";
@@ -179,6 +179,16 @@ async function engine(ctx: JobContext | null, p: Project, req: AdRequestV2, deps
       }
       // Ce qui reste fautif après la reprise repasse à la version locale (jamais une affirmation non confirmée).
       for (const a of pending) copies.set(a.id, { copy: local.get(a.id)!, by: "local" });
+    }
+    // Aucun ordre au lecteur dans une accroche (règle du propriétaire) : une seconde accroche qui en donne un n'est jamais
+    // tentée ; une accroche qui en donne un encore passe à la seconde, sinon la publicité n'est jamais montrée.
+    for (const a of [...angles]) {
+      const c = copies.get(a.id)!;
+      const hookB = c.copy.hookB && !ordreDansLAccroche(c.copy.hookB) ? c.copy.hookB : null;
+      const sans = !ordreDansLAccroche(c.copy.hook) ? { ...c.copy, hookB } : hookB ? { ...c.copy, hook: hookB, hookB: null } : null;
+      if (sans) { copies.set(a.id, { ...c, copy: sans }); continue; }
+      notes.push(`publicité « ${a.type} » écartée : son accroche « ${c.copy.hook} » donne un ordre au lecteur, et aucune autre n'en est libre`);
+      angles.splice(angles.indexOf(a), 1);
     }
     const allClaims = claimIssues(angles.map((a) => ({ id: a.id, copy: copies.get(a.id)!.copy })), p, insight, limits);
     const cut = deps.cutout();
