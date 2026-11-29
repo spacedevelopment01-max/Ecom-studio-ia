@@ -1,0 +1,287 @@
+/**
+ * DESSINER PUIS CODER, EN DEUX TEMPS (29 novembre 2026, demande du propriétaire : « Il faut commencer par juste demander à
+ * sina qu'elle nous fasse les images maquette de l'accueil »). Sans aucun appel payant :
+ *  1. site.dessiner fait le plan, le juge et les cinq dessins, puis s'arrête (ni photo du site, ni code) ;
+ *  2. site.dessin.voir montre les cinq dessins en grand, ordinateur et téléphone, sans le mot « maquette » ;
+ *  3. sa réponse lance la suite sur une nouvelle carte : photos et code, sans repayer le plan, le juge ni les dessins ;
+ *  4. le devis du premier temps ne compte que le plan, le juge et les dessins ;
+ *  5. le plan lit la stratégie choisie (Havane : « L'appartenance ») et ses limites ; les dessins portent les règles ;
+ *  6. le premier appel de chaque étape (plan, juge, chaque dessin) part sous son plafond, fiche de Havane enrichie.
+ */
+import fs from "node:fs";
+import sharp from "sharp";
+import { describe, expect, it, vi } from "vitest";
+import { chargerHavane, compteurPrudent, long } from "./havane-plan-fixtures";
+
+vi.mock("@/lib/ai/config", async (orig) => ({ ...(await orig<object>()), activeProviderKey: (p: string) => (["anthropic", "openai"].includes(p) ? "cle-de-test-1234567890abcdef" : null) }));
+/** Les images : le dessinateur et le photographe imités sur place (rien n'est envoyé) ; chaque demande est notée. */
+const images = vi.hoisted(() => ({ dessins: [] as { prompt: string; roles: string[]; plafond: number | null; reserve: number }[], photos: 0, avant: null as null | ((prompt: string, roles: string[]) => void) }));
+vi.mock("@/lib/ai/media-providers", async (orig) => {
+  const m = await orig<typeof import("@/lib/ai/media-providers")>();
+  const png = () => sharp({ create: { width: 64, height: 96, channels: 3, background: { r: 230, g: 220, b: 200 } } }).png().toBuffer();
+  return {
+    ...m,
+    aiSitePageMockup: async (_ctx: unknown, input: { prompt: string; references: { role: string }[] }) => {
+      const roles = input.references.map((r) => r.role);
+      images.avant?.(input.prompt, roles);
+      return png();
+    },
+    aiSitePhoto: async () => { images.photos++; return png(); },
+  };
+});
+process.env.STUDIO_SYNA_AGENT = "1";
+
+const ESSAIS = /Havane|Braise|Bécane|Becane|Vasco|Écume|Racine|Nadia|Mouture|Poppy|Aplomb|Lunex/i;
+
+/** Un plan de dix sections, au plus long que sa réponse permet (12 000 jetons de sortie, environ 45 000 signes). */
+const planLong = () => ({
+  idee: long("Toulouse qu'on garde avec soi, du matin au soir.", 380),
+  sections: Array.from({ length: 10 }, (_x, i) => ({ nom: long(`Section ${i + 1}`, 70), pourquoi: long("La question du visiteur.", 280), disposition: long(`Disposition numéro ${i + 1}, précise et différente de la précédente.`, 680), fond: i % 2 ? "sombre" : "crème", textes: Array.from({ length: 8 }, (_y, k) => long(`Texte ${k + 1} de la section ${i + 1} à écrire tel quel.`, 380)), photo: i === 3 ? null : long(`La photo de la section ${i + 1}.`, 390), produit: null, format: "paysage" as const })),
+  morceaux: [[1, 2, 3], [4, 5, 6, 7], [8, 9, 10]],
+});
+
+describe("dessiner puis coder en deux temps : le devis, les consignes", async () => {
+  const J = await import("@/lib/syna-agent/dessin/job");
+  const M = await import("@/lib/syna-agent/dessin/methode");
+
+  it("le premier temps ne compte que le plan, le juge et les cinq dessins ; le second, les photos, leur contrôle, le code et sa relecture ; les deux font l'accueil d'une traite", () => {
+    const c = J.DESSIN_COUTS, d = J.dessinsQuote(), s = J.suiteQuote(J.PHOTOS_ACCUEIL), tout = J.dessinQuote(J.PHOTOS_ACCUEIL);
+    expect(d.probableMicro).toBe(c.plan.probable + c.juge.probable + 5 * c.image.probable);
+    expect(d.maxMicro).toBe(Math.min(c.plan.max + c.juge.max + 5 * J.imageMaxMicro(), Math.round(d.probableMicro! * 1.6)));
+    expect(s.probableMicro).toBe(J.PHOTOS_ACCUEIL * (c.image.probable + c.fidele.probable) + c.code.probable + c.juge.probable);
+    expect(d.probableMicro! + s.probableMicro!).toBe(tout.probableMicro);
+    for (const q of [d, s]) { expect(q.label).not.toMatch(/€|maquette|au plus|plafond/i); expect(q.maxMicro).toBeGreaterThanOrEqual(q.probableMicro!); }
+    expect(J.quoteDeLaPhase("dessins", 8)).toEqual(d);
+    expect(J.quoteDeLaPhase("suite", 8)).toEqual(s);
+    expect(J.quoteDeLaPhase(undefined, 8)).toEqual(tout);
+  });
+
+  it("chaque dessin porte les règles du propriétaire, dites en positif ; aucun nom de client d'essai", () => {
+    const plan = planLong(), id = { boutique: true, marque: "Marque", couleurs: "couleur principale #C4672B", polices: "Titres en Playfair Display", menu: ["Sacs", "Contact"], liensPied: ["Mentions légales"] };
+    const r = M.REGLES_DES_DESSINS;
+    expect(r).toMatch(/l'ouverture \(la première section de la page\) est une grande photo pleine, bord à bord, avec le titre posé dessus/);
+    expect(r).toMatch(/deux sections qui se suivent ont chacune leur propre disposition/);
+    expect(r).toMatch(/chaque photo est dans un cadre droit et rectangulaire/);
+    expect(r).toMatch(/chaque bouton se voit en entier, avec son bord et son ombre, sur ordinateur comme sur téléphone/);
+    expect(r).toMatch(/les photos montrent des lieux, des matières et des objets, sans personne/);
+    expect(r).toMatch(/un produit de la marque n'est dessiné que d'après sa vraie photo jointe/);
+    expect(r).toMatch(/un cadre sobre où est écrit « Ta photo ici »/);
+    expect(r).not.toMatch(/arche|demi-lune/i);
+    const c = M.consignesDessins(plan, id);
+    expect(c).toHaveLength(5);
+    for (const x of c) expect(x.prompt, x.nom).toContain(r);
+    for (const t of [M.PLAN_SYSTEM, M.JUGE_SYSTEM, r, ...c.map((x) => x.prompt)]) expect(t).not.toMatch(ESSAIS);
+    // Le plan les tient aussi (ouverture, dispositions, personne).
+    expect(M.PLAN_SYSTEM).toMatch(/jamais deux dispositions pareilles à la suite ; la première est une ouverture en grande photo pleine avec le titre dessus/);
+    expect(M.PLAN_SYSTEM).toMatch(/Aucune personne sur les photos/);
+  });
+
+  it("les retouches du client vont au code, mot pour mot ; sans retouche, rien ne s'ajoute", () => {
+    const id = { marque: "Marque", couleurs: "x", polices: "y", menu: ["A"], liensPied: ["B"] };
+    const o = { photos: [], logo: "l.png", logoClair: "lc.png", liens: "x" };
+    expect(M.demandeCode(planLong(), id, { ...o, retouches: "Le titre plus grand, et le bouton en vert." })).toContain("RETOUCHES DU CLIENT APRÈS AVOIR VU LES DESSINS (ses mots, prioritaires sur les dessins et sur le plan pour ce qu'elles touchent ; tout le reste suit les dessins) : « Le titre plus grand, et le bouton en vert. »");
+    expect(M.demandeCode(planLong(), id, o)).not.toContain("RETOUCHES");
+    expect(fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8")).toContain('retouches: a.phase === "suite" ? a.retouches : null');
+  });
+});
+
+describe("dessiner puis coder en deux temps : la tâche, sur la fiche enrichie de Havane (sans appel)", async () => {
+  const llm = await import("@/lib/ai/llm");
+  const tr = await import("@/lib/ai/trace");
+  const J = await import("@/lib/syna-agent/dessin/job");
+  const M = await import("@/lib/syna-agent/dessin/methode");
+  const T = await import("@/lib/syna-agent/dessin/tools");
+  const MP = await import("@/lib/ai/media-providers");
+  const { mockupImageRoute } = await import("@/lib/syna-agent/mockup-code/tools");
+  const { saveAsset } = await import("@/lib/library");
+  const { createProduct } = await import("@/lib/products/catalog");
+  const { loadProject } = await import("@/lib/projects");
+  const { journeyOf } = await import("@/lib/syna-agent/journey");
+  const { run, id, now, one } = await import("@/lib/db");
+  const { runWithLang } = await import("@/lib/i18n-server");
+  const { jobSpentMicro } = await import("@/lib/syna-agent/budget");
+  const fr = <R,>(fn: () => Promise<R>) => runWithLang({ ui: "fr", content: "fr" } as never, fn);
+
+  /** Havane, enrichie, avec son logo et deux produits photographiés (les dessins reçoivent alors leurs vraies photos). */
+  async function havane() {
+    const t = await chargerHavane({ enrichir: true });
+    const png = await sharp({ create: { width: 120, height: 120, channels: 4, background: { r: 13, g: 59, b: 46, alpha: 1 } } }).png().toBuffer();
+    const logo = await saveAsset({ projectId: t.pid, userId: t.user.id, data: png, name: "logo.png", mime: "image/png", role: "logo", origin: "upload" } as never);
+    const brand = { ...JSON.parse(one<{ brand_json: string }>("SELECT brand_json FROM projects WHERE id = ?", t.pid)!.brand_json), logo: { status: "provided", assetId: logo.id } };
+    run("UPDATE projects SET brand_json = ? WHERE id = ?", JSON.stringify(brand), t.pid);
+    for (const titre of ["Le sac Garonne", "Le portefeuille Capitole"]) {
+      const ph = await saveAsset({ projectId: t.pid, userId: t.user.id, data: png, name: `${titre}.png`, mime: "image/png", role: "product", origin: "upload" } as never);
+      createProduct(t.pid, { title: titre, price: 12_000, images: [{ assetId: ph.id, alt: "" }] });
+    }
+    return t;
+  }
+  /** Le contexte d'une tâche, comme le travailleur la lance (points de reprise gardés en mémoire). */
+  function contexte(t: Awaited<ReturnType<typeof havane>>, jobId: string, payload: Record<string, unknown>) {
+    let cp: Record<string, unknown> = {};
+    return { job: { id: jobId, project_id: t.pid }, payload, get checkpoint() { return cp; }, save(k: string, v: unknown) { cp = { ...cp, [k]: v }; }, progress() {},
+      async step(k: string, fn: () => Promise<unknown>) { if (k in cp) return cp[k]; const v = await tr.withTrace({ jobId, projectId: t.pid, step: k }, fn); cp = { ...cp, [k]: v }; return v; },
+      etapes: () => cp } as never as import("@/lib/jobs").JobContext & { etapes: () => Record<string, unknown> };
+  }
+  const reserveDuDessin = (prompt: string, roles: string[]) => MP.photoRequestMaxMicro(mockupImageRoute(), { prompt: MP.imageReferencePrompt(prompt, roles), references: roles.length, aspect: "2:3", quality: "high" });
+
+  /** Le premier temps entier, comme le travailleur le lance, chaque appel mesuré (rien n'est réservé ni envoyé). */
+  async function premierTemps(compter: (d: unknown) => number) {
+    const t = await havane();
+    const jobId = id(), q = J.dessinsQuote();
+    const payload = { projectId: t.pid, userId: t.user.id, conversationId: t.cid, runId: `run-${jobId}`, capMicro: q.maxMicro, annonceMicro: q.probableMicro, consigne: null, phase: "dessins" };
+    run("INSERT INTO jobs(id,user_id,project_id,type,label,payload,status,run_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)", jobId, t.user.id, t.pid, J.SINA_DESSIN_JOB, "Dessins", JSON.stringify(payload), "running", now(), now(), now());
+    const appels: (import("@/lib/ai/llm").AppelMesure & { deja: number })[] = [];
+    // Ce que chaque étape a coûté pour de vrai, inscrit après sa réponse (le déjà dépensé compte pour les suivantes) : le
+    // plus cher mesuré en essai réel (plan 0,25 €, juge 0,08 €, un dessin 0,114 €).
+    const depense = (cout: number, promptKey: string) => tr.recordCall({ userId: t.user.id, projectId: t.pid, jobId, task: "strategy", provider: "anthropic", requestedModel: "rejeu", unit: "tokens", costMicro: cout, status: "ok", promptKey });
+    llm.mesureDesAppels.compter = compter;
+    llm.mesureDesAppels.repondre = (m) => {
+      appels.push({ ...m, deja: jobSpentMicro(jobId) });
+      if (m.refus) return undefined;
+      if (m.promptKey === "syna-dessin-plan-1") { depense(250_000, m.promptKey); return planLong(); }
+      if (m.promptKey === "syna-dessin-juge-1") { depense(80_000, m.promptKey); return { corrections: [], avis: "Rien d'inventé." }; }
+      throw new Error(`appel inattendu : ${m.promptKey}`);
+    };
+    images.dessins = []; images.photos = 0;
+    const deja: number[] = [];
+    images.avant = (prompt, roles) => {
+      const reserve = reserveDuDessin(prompt, roles);
+      images.dessins.push({ prompt, roles, plafond: tr.currentTrace().costCapMicro ?? null, reserve });
+      deja.push(jobSpentMicro(jobId));
+      // La même vérification que le Studio fait avant d'envoyer un dessin (gate, media-providers.ts).
+      tr.assertUnderCostCap(reserve);
+      depense(114_000, "dessin");
+    };
+    const ctx = contexte(t, jobId, payload);
+    try {
+      const res = await fr(() => tr.withTrace({ jobId, projectId: t.pid, costCapMicro: payload.capMicro, annonceMicro: payload.annonceMicro }, () => J.runDessinJob(ctx))) as { etape?: string; dessins: string[] };
+      return { res, appels, dessins: images.dessins.map((d, i) => ({ ...d, deja: deja[i] })), photos: images.photos, etapes: ctx.etapes(), payload };
+    } finally { delete llm.mesureDesAppels.compter; delete llm.mesureDesAppels.repondre; images.avant = null; }
+  }
+
+  it("le premier temps : le plan, le juge et les cinq dessins partent chacun sous son plafond, puis la tâche s'arrête (ni photo, ni code)", async () => {
+    const eur = (m: number) => Math.round(m / 10) / 1e5;
+    const lignes: Record<string, unknown>[] = [];
+    for (const [comptage, compter] of [["un jeton pour deux signes", compteurPrudent], ["un jeton par octet", llm.jetonsAuPlus]] as const) {
+      const r = await premierTemps(compter);
+      // Le plan et le juge, et rien d'autre ; chacun sous son plafond d'appel et sous celui de la tâche.
+      expect(r.appels.map((a) => a.promptKey)).toEqual(["syna-dessin-plan-1", "syna-dessin-juge-1"]);
+      for (const a of r.appels) { expect(a.refus, a.promptKey!).toBeNull(); expect(a.detail.totalMicro, a.promptKey!).toBeLessThanOrEqual(Math.min(a.plafondDeLAppel!, r.payload.capMicro) - a.deja); }
+      // Les cinq dessins, chacun sous son plafond (même vérification que le Studio), avec le logo et les vraies photos.
+      expect(r.dessins).toHaveLength(5);
+      for (const d of r.dessins) { expect(d.reserve).toBeLessThanOrEqual(d.plafond! - d.deja); expect(d.roles.length).toBeLessThanOrEqual(7); expect(d.prompt).toContain(M.REGLES_DES_DESSINS); }
+      expect(r.dessins[2].roles).toEqual(["logo", "style", "style", "scene", "scene"]);
+      // Puis la tâche s'arrête : aucune photo du site, aucun code, aucun contrôle.
+      expect(r.photos).toBe(0);
+      expect(r.res.etape).toBe("dessins");
+      expect(r.res.dessins).toHaveLength(5);
+      expect(Object.keys(r.etapes).sort()).toEqual(["dessin:1-haut", "dessin:2-milieu", "dessin:3-bas", "dessin:4-tel-haut", "dessin:5-tel-bas", "juge", "plan"]);
+      lignes.push(...r.appels.map((a) => ({ etape: a.promptKey, comptage, coutMaxCalcule: eur(a.detail.totalMicro), plafondRestant: eur(a.plafondDeLAppel! - a.deja), dejaDepense: eur(a.deja), signes: a.detail.signes })), ...r.dessins.map((d, i) => ({ etape: `dessin ${i + 1}`, comptage, coutMaxCalcule: eur(d.reserve), plafondRestant: eur(d.plafond! - d.deja), dejaDepense: eur(d.deja), signes: d.prompt.length, imagesJointes: d.roles.length })));
+    }
+    const q = J.dessinsQuote(), s = J.suiteQuote(J.PHOTOS_ACCUEIL);
+    fs.writeFileSync("docs/studio/plafonds-des-dessins-de-l-accueil.json", `${JSON.stringify({
+      note: "Mesuré sans appel par tests/site-dessins-d-abord.test.ts (29 novembre 2026), fiche de Havane portée à la taille maximale, plan de dix sections au plus long, deux produits photographiés. Euros. coutMaxCalcule : la réserve que le Studio prend avant l'appel ; plafondRestant : ce que l'étape peut encore engager (son plafond, dans celui de la tâche) ; dejaDepense : le plus cher mesuré en essai réel pour les étapes d'avant (plan 0,25 €, juge 0,08 €, dessin 0,114 €).",
+      devisDesDessins: { probable: q.probableMicro! / 1e6, maximum: q.maxMicro / 1e6, arretAuDouble: (2 * q.probableMicro!) / 1e6 },
+      devisDeLaSuite: { probable: s.probableMicro! / 1e6, maximum: s.maxMicro / 1e6, photos: J.PHOTOS_ACCUEIL },
+      appels: lignes,
+    }, null, 1)}\n`);
+  }, 180_000);
+
+  it("le plan lit la stratégie choisie (« L'appartenance ») et ses limites", async () => {
+    const t = await havane();
+    const d = J.dossierDuDessin(loadProject(t.pid), journeyOf(t.cid));
+    expect(d).toContain("STRATÉGIE MARKETING CHOISIE PAR LE CLIENT");
+    expect(d).toMatch(/- L'angle : L’appartenance/);
+    expect(d).toContain("LIMITES DE CETTE STRATÉGIE");
+    expect(d).toContain("Aucune personne dans une image sans photo fournie par le client ou son accord écrit.");
+    expect(d).toContain("Aucun ordre donné au lecteur dans les accroches.");
+    expect(d).toMatch(/« Le sac Garonne » : a sa vraie photo/);
+    const src = fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8");
+    expect(src).toContain('const dossier = dossierDuDessin(p, j, { consigne: a.consigne, retouches: a.phase === "suite" ? a.retouches : null });');
+    expect(src).toMatch(/promptKey: "syna-dessin-plan-1", prompt: dossier,/);
+    expect(src).toMatch(/promptKey: "syna-dessin-juge-1", prompt: `DOSSIER DU PROJET :\\n\$\{dossier\}/);
+  }, 60_000);
+
+  it("la suite part des dessins validés : le plan, le juge et les dessins ne repartent pas ; les photos et le code, oui", async () => {
+    const t = await havane();
+    const src = id(), suite = id();
+    const asset = async (n: string) => (await saveAsset({ projectId: t.pid, userId: t.user.id, data: await sharp({ create: { width: 64, height: 96, channels: 3, background: { r: 200, g: 190, b: 170 } } }).png().toBuffer(), name: `${n}.png`, mime: "image/png", role: "dessin", origin: "generated" } as never)).id;
+    const cp: Record<string, unknown> = { plan: planLong(), juge: { corrections: [], avis: "Rien d'inventé." } };
+    for (const n of ["1-haut", "2-milieu", "3-bas", "4-tel-haut", "5-tel-bas"]) cp[`dessin:${n}`] = await asset(n);
+    const resultat = { etape: "dessins", plan: { idee: "x", sections: ["a"] }, juge: { corrections: 0, avis: "x" }, dessins: Object.values(cp).slice(2) };
+    run("INSERT INTO jobs(id,user_id,project_id,type,label,payload,status,run_at,created_at,updated_at,finished_at,checkpoint,result) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", src, t.user.id, t.pid, J.SINA_DESSIN_JOB, "Dessins", JSON.stringify({ projectId: t.pid, phase: "dessins", consigne: "Plus chaleureux" }), "done", now(), now(), now(), now(), JSON.stringify(cp), JSON.stringify(resultat));
+    // SINA voit les dessins qui attendent sa réponse ; la carte de la suite ne compte que les photos et le code.
+    expect(T.dessinsAValider(t.pid)).toMatchObject({ id: src, payload: { consigne: "Plus chaleureux" } });
+    const ctxOutil: any = { user: t.user, conversationId: t.cid, runId: `run-${suite}`, projectId: t.pid, project: loadProject(t.pid) };
+    expect(T.dessinTool.estimate!(ctxOutil, { suite: true })).toEqual(J.suiteQuote(J.PHOTOS_ACCUEIL));
+    expect(T.dessinTool.estimate!(ctxOutil, {})).toEqual(J.dessinsQuote());
+
+    const q = J.suiteQuote(J.PHOTOS_ACCUEIL);
+    const payload = { projectId: t.pid, userId: t.user.id, conversationId: t.cid, runId: `run-${suite}`, capMicro: q.maxMicro, annonceMicro: q.probableMicro, consigne: "Plus chaleureux", phase: "suite", depuis: src, retouches: "Le titre plus grand." };
+    const vus: string[] = [];
+    llm.mesureDesAppels.compter = compteurPrudent;
+    llm.mesureDesAppels.repondre = (m) => {
+      vus.push(m.promptKey ?? "");
+      if (m.promptKey === "syna-dessin-fidele-1") return { fidele: true, defaut: "" };
+      throw new Error("ARRET_DE_MESURE");
+    };
+    images.dessins = []; images.photos = 0;
+    images.avant = () => { throw new Error("un dessin a été refait"); };
+    const ctx = contexte(t, suite, payload);
+    try {
+      const e = await fr(() => tr.withTrace({ jobId: suite, projectId: t.pid, costCapMicro: payload.capMicro, annonceMicro: payload.annonceMicro }, () => J.runDessinJob(ctx))).then(() => null, (x: Error) => x);
+      expect(e?.message).toBe("ARRET_DE_MESURE");
+      // Ni plan, ni juge, ni dessin : repris de la tâche des dessins.
+      expect(vus).not.toContain("syna-dessin-plan-1");
+      expect(vus).not.toContain("syna-dessin-juge-1");
+      expect(images.dessins).toHaveLength(0);
+      expect(ctx.etapes().plan).toEqual(cp.plan);
+      expect(ctx.etapes()["dessin:3-bas"]).toBe(cp["dessin:3-bas"]);
+      // Les photos et le code, oui.
+      expect(images.photos).toBe(J.PHOTOS_ACCUEIL);
+      expect(vus).toContain("syna-dessin-code-1");
+    } finally { delete llm.mesureDesAppels.compter; delete llm.mesureDesAppels.repondre; images.avant = null; }
+  }, 120_000);
+
+  it("site.dessin.voir montre les cinq dessins en grand, ordinateur puis téléphone, sans « maquette » ; SINA attend la réponse avant la suite", async () => {
+    const t = await havane();
+    const src = id();
+    const ids: string[] = [];
+    for (const n of ["1-haut", "2-milieu", "3-bas", "4-tel-haut", "5-tel-bas"]) ids.push((await saveAsset({ projectId: t.pid, userId: t.user.id, data: await sharp({ create: { width: 64, height: 96, channels: 3, background: { r: 200, g: 190, b: 170 } } }).png().toBuffer(), name: `${n}.png`, mime: "image/png", role: "dessin", origin: "generated" } as never)).id);
+    run("INSERT INTO jobs(id,user_id,project_id,type,label,payload,status,run_at,created_at,updated_at,finished_at,result) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", src, t.user.id, t.pid, J.SINA_DESSIN_JOB, "Dessins", JSON.stringify({ projectId: t.pid, phase: "dessins" }), "done", now(), now(), now(), now(), JSON.stringify({ etape: "dessins", plan: { idee: "x", sections: ["Ouverture", "Les sacs"] }, juge: { corrections: 0, avis: "x" }, dessins: ids }));
+    const ctxOutil: any = { user: t.user, conversationId: t.cid, runId: "r", projectId: t.pid, project: loadProject(t.pid) };
+    const r: any = await fr(async () => T.dessinVoirTool.run(ctxOutil, {}));
+    expect(r.ok).toBe(true);
+    expect(r.data.etape).toBe("dessins");
+    expect(r.data.images.map((x: any) => x.appareil)).toEqual(["ordinateur", "ordinateur", "ordinateur", "telephone", "telephone"]);
+    expect(r.data.images.every((x: any) => typeof x.href === "string" && x.href.length > 0)).toBe(true);
+    for (const x of [r.summary, ...r.data.images.map((i: any) => i.label)]) expect(x).not.toMatch(/maquette/i);
+    expect(r.summary).toMatch(/^Les dessins de ton accueil : 2 sections/);
+    expect(r.summary).toMatch(/Rien n'est encore codé : dis-moi si c'est bon, ou ce que tu veux changer, avec tes mots\./);
+    expect(r.hint).toMatch(/site\.dessiner avec suite:true/);
+    expect(r.hint).toMatch(/Ne dis jamais « maquette »/);
+    // SINA voit les cinq dessins (les deux du téléphone aussi) avant d'en parler.
+    const A = await import("@/lib/syna-agent/attachments");
+    const vus = await A.accueilDessineImages(t.pid);
+    expect(vus.map((x) => x.label)).toEqual([expect.stringMatching(/dessin 1\/3 sur ordinateur/), expect.stringMatching(/dessin 2\/3/), expect.stringMatching(/dessin 3\/3/), expect.stringMatching(/dessin 1\/2 sur téléphone/), expect.stringMatching(/dessin 2\/2 sur téléphone/)]);
+    // À la fin de la tâche des dessins, le Studio lui dit d'attendre la réponse du client.
+    const { AVANT_LA_SUITE_DES_DESSINS } = await import("@/lib/syna-agent/loop");
+    expect(AVANT_LA_SUITE_DES_DESSINS).toMatch(/Rien n'est codé : seulement après sa réponse, site\.dessiner avec suite:true/);
+    expect(fs.readFileSync("src/lib/syna-agent/loop.ts", "utf8")).toContain("? AVANT_LA_SUITE_DES_DESSINS : \"\"");
+    // L'écran : les dessins entiers (jamais rognés), ordinateur puis téléphone, à agrandir, en français et en anglais.
+    const ui = fs.readFileSync("src/components/studio/syna-thread.tsx", "utf8");
+    expect(ui).toContain('c.data?.etape === "dessins" && Array.isArray(c.data?.images) && c.data.images.length > 0 && <DessinsDeLAccueil images={c.data.images} />');
+    expect(ui).toContain('t("Les dessins de ton accueil", "Your home page drawings")');
+    expect(ui).toContain('t("Agrandir", "Enlarge")');
+    expect(ui).toContain("data-syna-dessin-agrandi");
+    const bloc = ui.slice(ui.indexOf("function DessinsDeLAccueil"), ui.indexOf("function EventLine"));
+    expect(bloc).not.toMatch(/maquette|object-cover/i);
+  }, 60_000);
+
+  it("la notice : le premier temps s'arrête après les dessins ; la suite seulement après sa réponse, sur une nouvelle carte", () => {
+    expect(T.dessinTool.description).toMatch(/et ça S'ARRÊTE : aucune photo du site ni code/);
+    expect(T.dessinTool.description).toMatch(/SECOND TEMPS \(suite:true\), seulement après sa réponse aux dessins/);
+    expect(T.dessinTool.description).toMatch(/le plan, le juge et les dessins ne sont ni refaits ni repayés/);
+    expect(T.dessinTool.description).toMatch(/le dessin n'est pas redessiné, le code prend ses retouches/);
+  });
+});

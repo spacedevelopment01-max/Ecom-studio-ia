@@ -293,10 +293,12 @@ export async function accueilDessineImages(projectId: string): Promise<LlmImage[
   const sharp = (await import("sharp")).default;
   const job = one<{ result: string | null; finished_at: number | null }>("SELECT result, finished_at FROM jobs WHERE project_id = ? AND type = 'syna.dessin' AND status = 'done' ORDER BY created_at DESC LIMIT 1", projectId);
   if (!job?.result || !job.finished_at || Date.now() - job.finished_at > ACCUEIL_DESSINE_FENETRE_MS) return [];
-  const r = JSON.parse(job.result) as { dessins?: string[]; controle?: { captures?: { appareil: string; assetId: string | null }[] } };
+  const r = JSON.parse(job.result) as { etape?: string; dessins?: string[]; controle?: { captures?: { appareil: string; assetId: string | null }[] } };
   const out: LlmImage[] = [];
   const data = (id: string) => { const a = getAsset(id); return a && !a.deleted_at ? assetData(a) : null; };
   for (const [i, id] of (r.dessins ?? []).slice(0, 3).entries()) { const d = data(id); if (d) out.push({ data: await sharp(d).resize(1024, 1024, { fit: "inside" }).png().toBuffer(), label: `Accueil dessiné — dessin ${i + 1}/3 sur ordinateur, de haut en bas (sert à l'allure ; les textes du site viennent du plan)` }); }
+  // Premier temps (dessins seuls, rien de codé) : les deux dessins du téléphone aussi, que le client voit avec les autres.
+  if (r.etape === "dessins") for (const [i, id] of (r.dessins ?? []).slice(3, 5).entries()) { const d = data(id); if (d) out.push({ data: await sharp(d).resize(1024, 1024, { fit: "inside" }).png().toBuffer(), label: `Accueil dessiné — dessin ${i + 1}/2 sur téléphone, montré au client avec les trois de l'ordinateur (rien n'est encore codé)` }); }
   for (const c of (r.controle?.captures ?? []).filter((x) => x.assetId && x.appareil !== "tablette")) {
     const d = data(c.assetId!), meta = d ? await sharp(d).metadata() : null;
     if (!d || !meta?.width || !meta.height) continue;

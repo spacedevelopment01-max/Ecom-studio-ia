@@ -16,9 +16,10 @@ import { DATA_DIR } from "../../db";
 import { loadProject, currentTheme, remember } from "../../projects";
 import type { Project } from "../../projects";
 import { assetData, assetUrl, getAsset, saveAsset } from "../../library";
-import { llmJson } from "../../ai/llm";
+import type { z } from "zod";
+import { llmJson, plafondDuPremierAppel, type LlmCall } from "../../ai/llm";
 import { withTrace } from "../../ai/trace";
-import { aiSitePageMockup, aiSitePhoto, photoRequestMaxMicro, PUBLICATION_PROMPT_MAX_BYTES, withQuotedImageRoute } from "../../ai/media-providers";
+import { aiSitePageMockup, aiSitePhoto, imageReferencePrompt, photoRequestMaxMicro, PUBLICATION_PROMPT_MAX_BYTES, withQuotedImageRoute } from "../../ai/media-providers";
 import { getSetting } from "../../settings";
 import type { CostEstimate } from "../types";
 import { jobSpentMicro } from "../budget";
@@ -40,7 +41,15 @@ import { appliquerJugement, insecables, FIDELE_SYSTEM, FideleSchema, morceauxSur
 import { causePourLeClient } from "../../ai/phrase-pour-le-client";
 
 export const SINA_DESSIN_JOB = "syna.dessin";
-export type DessinPayload = { projectId: string; userId: string; conversationId: string; runId: string; capMicro: number; consigne?: string | null; /** Numéro de la relance d'une création coupée (le Studio renvoie alors, une fois, l'appel coupé). */ relance?: number };
+/**
+ * DESSINER PUIS CODER, EN DEUX TEMPS (29 novembre 2026, demande du propriétaire : « Il faut commencer par juste demander à
+ * sina qu'elle nous fasse les images maquette de l'accueil ») : `phase: "dessins"` fait le plan, le juge et les cinq
+ * dessins, puis s'arrête ; le client les regarde et répond. `phase: "suite"` part de ces dessins validés (`depuis` : la
+ * tâche des dessins, dont les étapes sont reprises telles quelles, jamais repayées) et fait les photos, le code et les
+ * contrôles, avec ses retouches (`retouches`, ses mots). Sans `phase` : une ancienne création, faite d'une traite.
+ */
+export type DessinPhase = "dessins" | "suite";
+export type DessinPayload = { projectId: string; userId: string; conversationId: string; runId: string; capMicro: number; consigne?: string | null; /** Numéro de la relance d'une création coupée (le Studio renvoie alors, une fois, l'appel coupé). */ relance?: number; phase?: DessinPhase; /** La tâche des dessins validés (phase « suite »). */ depuis?: string; /** Les retouches du client après les dessins, avec ses mots (phase « suite »). */ retouches?: string | null };
 
 /** Le modèle qui code (réglage « site.code_model ») : Sol 6.2 d'OpenAI, choisi par le propriétaire le 19 novembre 2026. */
 export function codeModel(): { provider: "anthropic" | "openai" | "google"; model: string; effort?: "low" | "medium" | "high" } {
@@ -57,7 +66,8 @@ export function codeModel(): { provider: "anthropic" | "openai" | "google"; mode
 export const CODE_OUTPUT_TOKENS = 48_000;
 /** Mesures de l'essai du 19 novembre 2026 (micro-euros), avec leur plafond. */
 export const DESSIN_COUTS = {
-  plan: { probable: 120_000, max: 400_000 },
+  // Probable : la moyenne des trois plans mesurés (0,09 €, 0,19 € et 0,25 €, essais des 19 et 20 novembre 2026).
+  plan: { probable: 180_000, max: 400_000 },
   juge: { probable: 60_000, max: 300_000 },
   // Réserve prise par le Studio avant chaque dessin : 0,186 € mesuré le 19 novembre 2026 (essai réel : un plafond de
   // 0,16 € a arrêté la tâche avant le premier dessin). Le plafond suit la vraie réserve (imageMaxMicro).
@@ -74,6 +84,13 @@ export const DESSIN_COUTS = {
 export function imageMaxMicro(): number {
   try { return Math.max(DESSIN_COUTS.image.max, photoRequestMaxMicro(mockupImageRoute(), { prompt: "x".repeat(PUBLICATION_PROMPT_MAX_BYTES), references: 7, aspect: "2:3", quality: "high" })); } catch { return DESSIN_COUTS.image.max; }
 }
+/**
+ * Plafond d'UN dessin, sur sa vraie demande (29 novembre 2026, règle « le premier appel normal part toujours ») : la
+ * réserve que le Studio prend pour ce texte et ces images jointes, jamais moins que le plafond ordinaire d'un dessin.
+ */
+export function plafondDuDessin(prompt: string, roles: readonly string[]): number {
+  try { return Math.max(imageMaxMicro(), photoRequestMaxMicro(mockupImageRoute(), { prompt: imageReferencePrompt(prompt, roles), references: roles.length, aspect: "2:3", quality: "high" })); } catch { return imageMaxMicro(); }
+}
 /** Nombre de photos voulues sur un accueil (essai : 9 sections, 8 photos). */
 export const PHOTOS_ACCUEIL = 8;
 
@@ -84,6 +101,33 @@ export function dessinQuote(photosACreer: number): CostEstimate {
   const probable = c.plan.probable + 2 * c.juge.probable + images * c.image.probable + c.code.probable + Math.max(0, photosACreer) * c.fidele.probable;
   const max = c.plan.max + 2 * c.juge.max + images * imageMaxMicro() + c.code.max + Math.max(0, photosACreer) * c.fidele.max;
   return { probableMicro: probable, maxMicro: Math.min(max, Math.round(probable * 1.6)), label: L("l'accueil de ton site, réfléchi, dessiné sur ordinateur et sur téléphone, puis codé et vérifié", "your home page, planned, drawn, coded and checked") };
+}
+/** Le prix du premier temps : le plan de la page, sa relecture par le juge et les cinq dessins. Rien d'autre. */
+export function dessinsQuote(): CostEstimate {
+  const c = DESSIN_COUTS;
+  const probable = c.plan.probable + c.juge.probable + 5 * c.image.probable;
+  const max = c.plan.max + c.juge.max + 5 * imageMaxMicro();
+  return { probableMicro: probable, maxMicro: Math.min(max, Math.round(probable * 1.6)), label: L("les dessins de ton accueil : je réfléchis à toute la page, je fais relire chaque fait, puis je la dessine sur ordinateur et sur téléphone", "your home page drawings: planned, fact-checked, drawn for desktop and phone") };
+}
+/** Le prix du second temps, à partir des dessins validés : les photos, leur contrôle, le code et la relecture du code. */
+export function suiteQuote(photosACreer: number): CostEstimate {
+  const c = DESSIN_COUTS, n = Math.max(0, photosACreer);
+  const probable = n * (c.image.probable + c.fidele.probable) + c.code.probable + c.juge.probable;
+  const max = n * (imageMaxMicro() + c.fidele.max) + c.code.max + c.juge.max;
+  return { probableMicro: probable, maxMicro: Math.min(max, Math.round(probable * 1.6)), label: L("les photos et le code de ton accueil, d'après tes dessins validés (le plan et les dessins ne sont pas refaits)", "your home page photos and code, from your approved drawings") };
+}
+/** Le prix d'une création selon son temps (dessins, suite, ou d'une traite pour une ancienne création). */
+export function quoteDeLaPhase(phase: DessinPhase | undefined, photosACreer: number): CostEstimate {
+  return phase === "dessins" ? dessinsQuote() : phase === "suite" ? suiteQuote(photosACreer) : dessinQuote(photosACreer);
+}
+/** Les étapes du premier temps, reprises telles quelles par la suite (jamais refaites ni repayées). */
+export const etapesDesDessins = (cp: Record<string, unknown>) => Object.keys(cp).filter((k) => k === "plan" || k === "juge" || k.startsWith("dessin:"));
+/** Le dossier donné au plan et aux juges : la fiche (stratégie choisie et ses limites comprises), les photos, ses mots. */
+export function dossierDuDessin(p: Project, j: ReturnType<typeof journeyOf> | null, o: { consigne?: string | null; retouches?: string | null } = {}): string {
+  // L'état RÉEL des photos des produits, lu dans le catalogue (essai réel du 19 novembre 2026 : une vieille note disait les
+  // photos « pas encore importées » alors qu'elles l'étaient, et l'ouverture est restée vide).
+  const etatPhotos = p.business === "services" ? "" : `PHOTOS DES PRODUITS, ÉTAT ACTUEL DU CATALOGUE (fait foi, avant toute note plus ancienne) : ${listProducts(p.id).map((x) => `« ${x.data.title} » : ${x.data.images.some((im) => im.assetId) ? "a sa vraie photo (peut être mis en scène)" : "SANS photo (n'apparaît dans aucune photo ; sa carte garde « Ta photo ici »)"}`).join(" ; ")}.`;
+  return [brandBrief(p, j), etatPhotos, o.consigne ? `DEMANDE DU CLIENT (ses mots, prioritaire) : « ${o.consigne} »` : "", o.retouches ? `RETOUCHES DEMANDÉES PAR LE CLIENT APRÈS LES DESSINS (ses mots, prioritaires) : « ${o.retouches} »` : ""].filter(Boolean).join("\n");
 }
 
 /** Le nom lisible d'une police du Studio (« archivo_black_n4 » → « Archivo Black »). */
@@ -131,24 +175,39 @@ export async function runDessinJob(ctx: JobContext) {
   const j = (() => { try { return journeyOf(a.conversationId); } catch { return null; } })();
   const left = () => Math.max(0, a.capMicro - jobSpentMicro(ctx.job.id));
   const trace = (step: string, cap: number) => ({ jobId: ctx.job.id, projectId: p.id, step, costCapMicro: jobSpentMicro(ctx.job.id) + Math.min(cap, left()) });
+  /**
+   * Un appel de texte plafonné au coût maximal de SA vraie demande (29 novembre 2026, règle « le premier appel normal part
+   * toujours » : mesuré sur la fiche enrichie de Havane, le juge du plan frôlait son plafond fixe), jamais sous le plafond
+   * mesuré de l'étape, toujours dans le plafond de la tâche. Le devis ne change pas.
+   */
+  const demander = async <S extends z.ZodType>(etape: string, cap: number, call: LlmCall, schema: S): Promise<z.infer<S>> => {
+    const vraie = (await plafondDuPremierAppel(call, schema, { strict: true })).totalMicro;
+    return withTrace(trace(etape, Math.max(cap, vraie)), () => llmJson(call, schema, { strict: true }));
+  };
   const logoId = p.brand?.logo?.assetId;
   const logoAsset = logoId ? getAsset(logoId) : null;
   if (!logoAsset) throw new UserFacingError(L("Il faut d'abord le logo de la marque.", "The brand logo is needed first."));
   const logo = assetData(logoAsset);
   const id = identiteDe(p), slug = slugMarque(id.marque);
-  // L'état RÉEL des photos des produits, lu dans le catalogue (essai réel du 19 novembre 2026 : une vieille note disait les
-  // photos « pas encore importées » alors qu'elles l'étaient, et l'ouverture est restée vide).
-  const etatPhotos = p.business === "services" ? "" : `PHOTOS DES PRODUITS, ÉTAT ACTUEL DU CATALOGUE (fait foi, avant toute note plus ancienne) : ${listProducts(p.id).map((x) => `« ${x.data.title} » : ${x.data.images.some((im) => im.assetId) ? "a sa vraie photo (peut être mis en scène)" : "SANS photo (n'apparaît dans aucune photo ; sa carte garde « Ta photo ici »)"}`).join(" ; ")}.`;
-  const dossier = [brandBrief(p, j), etatPhotos, a.consigne ? `DEMANDE DU CLIENT (ses mots, prioritaire) : « ${a.consigne} »` : ""].filter(Boolean).join("\n");
+  const dossier = dossierDuDessin(p, j, { consigne: a.consigne, retouches: a.phase === "suite" ? a.retouches : null });
+  // Second temps : le plan, sa relecture et les dessins validés sont repris de la tâche des dessins, tels quels (jamais
+  // refaits ni repayés : leurs étapes sont déjà faites).
+  if (a.phase === "suite" && a.depuis) {
+    const src = one<{ checkpoint: string | null; project_id: string; status: string }>("SELECT checkpoint, project_id, status FROM jobs WHERE id = ? AND type = ?", a.depuis, SINA_DESSIN_JOB);
+    const cp = (() => { try { return JSON.parse(src?.checkpoint ?? "{}") as Record<string, unknown>; } catch { return {}; } })();
+    const reprises = src?.project_id === p.id && src.status === "done" ? etapesDesDessins(cp) : [];
+    if (!reprises.includes("plan") || !reprises.includes("juge") || reprises.filter((k) => k.startsWith("dessin:")).length < 5) throw new UserFacingError(L("Les dessins validés de ton accueil sont introuvables : rien n'a été dépensé.", "Your approved drawings could not be found: nothing was spent."));
+    for (const k of reprises) if (!(k in ctx.checkpoint)) ctx.save(k, cp[k]);
+  }
 
   // 1) Le plan de toute la page (le dessinateur choisit seul les 8 à 10 sections).
   ctx.progress(0.03, L("Je réfléchis à ton accueil, section par section", "Planning your home page"));
-  const plan0 = await ctx.step("plan", () => withTrace(trace("dessin-plan", DESSIN_COUTS.plan.max), () =>
-    llmJson({ nouvelleSiChangee: true, sansRelanceCoupee: true, task: "strategy", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: educated(PLAN_SYSTEM, "dessinateur"), promptKey: "syna-dessin-plan-1", prompt: dossier, maxTokens: 12_000, maxOutputTokens: 12_000, usageKey: `${ctx.job.id}:plan`, routing: { difficulty: "complex", prefer: siteCopyModel() } }, PlanSchema, { strict: true })));
+  const plan0 = await ctx.step("plan", () =>
+    demander("dessin-plan", DESSIN_COUTS.plan.max, { nouvelleSiChangee: true, sansRelanceCoupee: true, task: "strategy", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: educated(PLAN_SYSTEM, "dessinateur"), promptKey: "syna-dessin-plan-1", prompt: dossier, maxTokens: 12_000, maxOutputTokens: 12_000, usageKey: `${ctx.job.id}:plan`, routing: { difficulty: "complex", prefer: siteCopyModel() } }, PlanSchema));
   // 2) Le juge des faits, avant le moindre dessin payé.
   ctx.progress(0.12, L("Je relis chaque texte contre ton dossier", "Checking every fact"));
-  const jugement = await ctx.step("juge", () => withTrace(trace("dessin-juge", DESSIN_COUTS.juge.max), () =>
-    llmJson({ nouvelleSiChangee: true, sansRelanceCoupee: true, task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: educated(JUGE_SYSTEM, "jugeDessin"), promptKey: "syna-dessin-juge-1", prompt: `DOSSIER DU PROJET :\n${dossier}\n\nPLAN À RELIRE :\n${plan0.sections.map((s, i) => `${i + 1}. « ${s.nom} » : ${s.textes.map((t) => `« ${t} »`).join(" ")}`).join("\n")}`, maxTokens: 6_000, maxOutputTokens: 6_000, usageKey: `${ctx.job.id}:juge`, routing: { difficulty: "complex" } }, JugementSchema, { strict: true })));
+  const jugement = await ctx.step("juge", () =>
+    demander("dessin-juge", DESSIN_COUTS.juge.max, { nouvelleSiChangee: true, sansRelanceCoupee: true, task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: educated(JUGE_SYSTEM, "jugeDessin"), promptKey: "syna-dessin-juge-1", prompt: `DOSSIER DU PROJET :\n${dossier}\n\nPLAN À RELIRE :\n${plan0.sections.map((s, i) => `${i + 1}. « ${s.nom} » : ${s.textes.map((t) => `« ${t} »`).join(" ")}`).join("\n")}`, maxTokens: 6_000, maxOutputTokens: 6_000, usageKey: `${ctx.job.id}:juge`, routing: { difficulty: "complex" } }, JugementSchema));
   const juge = appliquerJugement(plan0, jugement);
   const net = nettoyerPlan(juge.plan);
   const plan: PlanPage = net.plan;
@@ -160,16 +219,26 @@ export async function runDessinJob(ctx: JobContext) {
   for (const [i, c] of consignes.entries()) {
     ctx.progress(0.18 + 0.32 * (i / consignes.length), L(`Je dessine ton accueil : ${i < 3 ? "ordinateur" : "téléphone"} (${i + 1} sur ${consignes.length})`, `Drawing (${i + 1}/${consignes.length})`));
     dessins[c.nom] = await ctx.step(`dessin:${c.nom}`, async () => {
+      if (a.phase === "suite") throw new UserFacingError(L("Un dessin validé de ton accueil manque : rien n'est redessiné dans la suite.", "An approved drawing is missing: nothing is redrawn."));
       const refs: { role: "logo" | "style" | "scene"; data: Buffer }[] = c.refs.map((k) => ({ role: (k === "logo" ? "logo" : "style") as "logo" | "style", data: k === "logo" ? logo : assetData(getAsset(dessins[{ haut: "1-haut", milieu: "2-milieu", bas: "3-bas", tel1: "4-tel-haut" }[k as "haut"]])!) }));
       // Les vraies photos des produits, pour que les produits dessinés soient les vrais (essai réel du 19 novembre 2026 :
       // les sacs dessinés étaient inventés).
       const premier = refs.length + 1;
       for (const x of produitsAvecPhoto) refs.push({ role: "scene", data: assetData(getAsset(x.photo)!) });
       const prompt = produitsAvecPhoto.length ? `${c.prompt}\nLES PRODUITS : les images ${premier} à ${refs.length} sont les VRAIES photos des produits (${produitsAvecPhoto.map((x) => `« ${x.titre} »`).join(", ")}, dans cet ordre). Chaque produit dessiné est EXACTEMENT l'un d'eux : même forme, même couleur, mêmes détails ; jamais un produit inventé.` : c.prompt;
-      const img = await withTrace(trace(`dessin-${c.nom}`, imageMaxMicro()), () => withQuotedImageRoute(mockupImageRoute(), () => aiSitePageMockup({ userId: p.userId, projectId: p.id, jobId: ctx.job.id, usageKey: `${ctx.job.id}:dessin:${c.nom}` }, { prompt, references: refs })));
+      const img = await withTrace(trace(`dessin-${c.nom}`, plafondDuDessin(prompt, refs.map((r) => r.role))), () => withQuotedImageRoute(mockupImageRoute(), () => aiSitePageMockup({ userId: p.userId, projectId: p.id, jobId: ctx.job.id, usageKey: `${ctx.job.id}:dessin:${c.nom}` }, { prompt, references: refs })));
       const asset = await saveAsset({ projectId: p.id, userId: p.userId, data: img as Buffer, name: `dessin-accueil-${c.nom}.png`, mime: "image/png", role: "dessin", origin: "generated", meta: { dessin: { jobId: ctx.job.id, morceau: c.nom } } });
       return asset.id;
     });
+  }
+
+  // Fin du premier temps : les dessins sont montrés au client (site.dessin.voir) ; aucune photo du site ni code tant qu'il
+  // ne les a pas validés (sa réponse lance le second temps, sur une nouvelle carte).
+  if (a.phase === "dessins") {
+    const res = { etape: "dessins" as const, plan: { idee: plan.idee, sections: plan.sections.map((s) => s.nom) }, juge: { corrections: juge.appliquees, ignorees: juge.ignorees, avis: jugement.avis }, dessins: consignes.map((c) => dessins[c.nom]) };
+    remember(p.id, { kind: "artifact", key: `syna.dessin.${ctx.job.id}`, value: JSON.stringify(res), source: "local", origin: "system" as never });
+    ctx.progress(1, L("Les dessins de ton accueil sont prêts", "Your home page drawings are ready"));
+    return res;
   }
 
   // 4) Les photos (décision du propriétaire du 19 novembre 2026 : « sina doit forcément faire toutes les images du site
@@ -236,11 +305,11 @@ export async function runDessinJob(ctx: JobContext) {
 
   // 5) Le code : d'après le plan (les textes) et les dessins (l'allure).
   ctx.progress(0.6, L("J'écris le code de ton accueil", "Coding your home page"));
-  const code = await ctx.step("code", () => withTrace(trace("dessin-code", DESSIN_COUTS.code.max), () =>
-    llmJson({ nouvelleSiChangee: true, sansRelanceCoupee: true, task: "strategy", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: educated(CODE_SYSTEM, "codeur"), promptKey: "syna-dessin-code-1",
-      prompt: demandeCode(plan, id, { photos, logo: logoFichier, logoClair: logoClairFichier, liens: "l'action principale vers la page de réservation ou de contact ; les autres pages vers /pages/<nom>." }),
+  const code = await ctx.step("code", () =>
+    demander("dessin-code", DESSIN_COUTS.code.max, { nouvelleSiChangee: true, sansRelanceCoupee: true, task: "strategy", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: educated(CODE_SYSTEM, "codeur"), promptKey: "syna-dessin-code-1",
+      prompt: demandeCode(plan, id, { photos, logo: logoFichier, logoClair: logoClairFichier, liens: "l'action principale vers la page de réservation ou de contact ; les autres pages vers /pages/<nom>.", retouches: a.phase === "suite" ? a.retouches : null }),
       images: ["1-haut", "2-milieu", "3-bas", "4-tel-haut"].map((n) => ({ data: assetData(getAsset(dessins[n])!), label: n })),
-      arrierePlan: true, maxTokens: CODE_OUTPUT_TOKENS, maxOutputTokens: CODE_OUTPUT_TOKENS, usageKey: `${ctx.job.id}:code`, routing: { difficulty: "complex", prefer: codeModel() } }, CodeSchema, { strict: true })));
+      arrierePlan: true, maxTokens: CODE_OUTPUT_TOKENS, maxOutputTokens: CODE_OUTPUT_TOKENS, usageKey: `${ctx.job.id}:code`, routing: { difficulty: "complex", prefer: codeModel() } }, CodeSchema));
   let ecrits = 0;
   for (const f of code.files) {
     const rel = f.path.replace(/^\/+/, "");
@@ -261,8 +330,8 @@ export async function runDessinJob(ctx: JobContext) {
   // service jamais proposé, était passé). Ses corrections sont posées dans les fichiers du thème.
   ctx.progress(0.8, L("Je fais relire les textes du code", "Checking the coded copy"));
   const lus = fs.readdirSync(path.join(theme, "templates")).map((f) => `templates/${f}`).concat(["sections/header.liquid", "sections/footer.liquid"]).filter((f) => fs.existsSync(path.join(theme, f))).map((f) => ({ path: f, content: fs.readFileSync(path.join(theme, f), "utf8") }));
-  const jugeCode = await ctx.step("juge-code", () => withTrace(trace("dessin-juge-code", DESSIN_COUTS.juge.max), () =>
-    llmJson({ nouvelleSiChangee: true, sansRelanceCoupee: true, task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: educated(JUGE_SYSTEM, "jugeDessin"), promptKey: "syna-dessin-juge-code-1", prompt: `DOSSIER DU PROJET :\n${dossier}\n\nTEXTES DU SITE CODÉ (section 1 pour tous ; « avant » = le passage exact à remplacer) :\n${textesDuCode(lus)}`, maxTokens: 6_000, maxOutputTokens: 6_000, usageKey: `${ctx.job.id}:juge-code`, routing: { difficulty: "complex" } }, JugementSchema, { strict: true })));
+  const jugeCode = await ctx.step("juge-code", () =>
+    demander("dessin-juge-code", DESSIN_COUTS.juge.max, { nouvelleSiChangee: true, sansRelanceCoupee: true, task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: educated(JUGE_SYSTEM, "jugeDessin"), promptKey: "syna-dessin-juge-code-1", prompt: `DOSSIER DU PROJET :\n${dossier}\n\nTEXTES DU SITE CODÉ (section 1 pour tous ; « avant » = le passage exact à remplacer) :\n${textesDuCode(lus)}`, maxTokens: 6_000, maxOutputTokens: 6_000, usageKey: `${ctx.job.id}:juge-code`, routing: { difficulty: "complex" } }, JugementSchema));
   const fichiersTheme: { path: string; content: string }[] = [];
   const walkT = (d: string) => { for (const f of fs.readdirSync(d)) { const x = path.join(d, f); if (fs.statSync(x).isDirectory()) walkT(x); else if (/\.(liquid|json)$/.test(f)) fichiersTheme.push({ path: path.relative(theme, x), content: fs.readFileSync(x, "utf8") }); } };
   walkT(theme);
@@ -373,9 +442,16 @@ export function resultatDessin(projectId: string, jobId?: string) {
     ? one<{ result: string | null }>("SELECT result FROM jobs WHERE id = ? AND project_id = ? AND type = ?", jobId, projectId, SINA_DESSIN_JOB)
     : one<{ result: string | null }>("SELECT result FROM jobs WHERE project_id = ? AND type = ? AND status = 'done' ORDER BY created_at DESC LIMIT 1", projectId, SINA_DESSIN_JOB);
   if (!row?.result) return null;
+  const d = JSON.parse(row.result) as { etape?: "dessins"; plan: { idee: string; sections: string[] }; juge: { corrections: number; avis: string }; dessins: string[] };
+  // Premier temps : seulement les cinq dessins, en grand, avec des mots simples (jamais « maquette »).
+  if (d.etape === "dessins") {
+    const lien = (id: string | null) => (id ? assetUrl({ id }) : null);
+    const noms = [L("Ordinateur : le haut de la page", "Desktop: top of the page"), L("Ordinateur : le milieu de la page", "Desktop: middle of the page"), L("Ordinateur : le bas de la page", "Desktop: bottom of the page"), L("Téléphone : le début de la page", "Phone: start of the page"), L("Téléphone : la fin de la page", "Phone: end of the page")];
+    return { etape: "dessins" as const, plan: d.plan, juge: d.juge, dessins: d.dessins, images: d.dessins.map((id, i) => ({ href: lien(id), label: noms[i] ?? L("Dessin de ton accueil", "Home page drawing"), appareil: (i < 3 ? "ordinateur" : "telephone") as "ordinateur" | "telephone" })).filter((x) => x.href) };
+  }
   const r = JSON.parse(row.result) as { photosRefusees?: { section: number; produit: string | null; defaut?: string; assetId: string | null }[]; plan: { idee: string; sections: string[] }; juge: { corrections: number; avis: string }; dessins: string[]; controle: { erreurs: number; avertissements: number; exemples: string[]; captures: { appareil: string; assetId: string | null; debordement: boolean; horsEcran: string[]; manquantes: number; panier?: boolean; produitsAbsents?: string[]; photosRecadrees?: { photo: string; garde: number }[] }[] }; notes: string; photosCreees: number };
   const lien = (id: string | null) => (id ? assetUrl({ id }) : null);
-  return { ...r, images: [
+  return { ...r, etape: "code" as const, images: [
     ...r.dessins.map((id, i) => ({ href: lien(id), label: i < 3 ? L(`Dessin, ordinateur (${i + 1}/3)`, `Drawing, desktop (${i + 1}/3)`) : L(`Dessin, téléphone (${i - 2}/2)`, `Drawing, phone (${i - 2}/2)`) })),
     ...r.controle.captures.map((c) => ({ href: lien(c.assetId), label: L(`Le code affiché sur ${c.appareil}`, `The code on ${c.appareil}`) })),
     // Les photos refusées au contrôle de fidélité se montrent aussi (règle du propriétaire : montrer les images refusées).

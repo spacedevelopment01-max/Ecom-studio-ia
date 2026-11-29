@@ -1,0 +1,137 @@
+{
+ "note": "Mesuré sans appel par tests/site-dessins-d-abord.test.ts (29 novembre 2026), fiche de Havane portée à la taille maximale, plan de dix sections au plus long, deux produits photographiés. Euros. coutMaxCalcule : la réserve que le Studio prend avant l'appel ; plafondRestant : ce que l'étape peut encore engager (son plafond, dans celui de la tâche) ; dejaDepense : le plus cher mesuré en essai réel pour les étapes d'avant (plan 0,25 €, juge 0,08 €, dessin 0,114 €).",
+ "devisDesDessins": {
+  "probable": 0.815,
+  "maximum": 1.304,
+  "arretAuDouble": 1.63
+ },
+ "devisDeLaSuite": {
+  "probable": 1.4,
+  "maximum": 2.24,
+  "photos": 8
+ },
+ "appels": [
+  {
+   "etape": "syna-dessin-plan-1",
+   "comptage": "un jeton pour deux signes",
+   "coutMaxCalcule": 0.33715,
+   "plafondRestant": 0.4558,
+   "dejaDepense": 0,
+   "signes": 48101
+  },
+  {
+   "etape": "syna-dessin-juge-1",
+   "comptage": "un jeton pour deux signes",
+   "coutMaxCalcule": 0.29799,
+   "plafondRestant": 0.45861,
+   "dejaDepense": 0.25,
+   "signes": 64168
+  },
+  {
+   "etape": "dessin 1",
+   "comptage": "un jeton pour deux signes",
+   "coutMaxCalcule": 0.17803,
+   "plafondRestant": 0.27673,
+   "dejaDepense": 0.33,
+   "signes": 15280,
+   "imagesJointes": 3
+  },
+  {
+   "etape": "dessin 2",
+   "comptage": "un jeton pour deux signes",
+   "coutMaxCalcule": 0.2003,
+   "plafondRestant": 0.27673,
+   "dejaDepense": 0.444,
+   "signes": 19053,
+   "imagesJointes": 3
+  },
+  {
+   "etape": "dessin 3",
+   "comptage": "un jeton pour deux signes",
+   "coutMaxCalcule": 0.2059,
+   "plafondRestant": 0.27673,
+   "dejaDepense": 0.558,
+   "signes": 15319,
+   "imagesJointes": 5
+  },
+  {
+   "etape": "dessin 4",
+   "comptage": "un jeton pour deux signes",
+   "coutMaxCalcule": 0.24081,
+   "plafondRestant": 0.27673,
+   "dejaDepense": 0.672,
+   "signes": 23576,
+   "imagesJointes": 4
+  },
+  {
+   "etape": "dessin 5",
+   "comptage": "un jeton pour deux signes",
+   "coutMaxCalcule": 0.24307,
+   "plafondRestant": 0.27673,
+   "dejaDepense": 0.786,
+   "signes": 23960,
+   "imagesJointes": 4
+  },
+  {
+   "etape": "syna-dessin-plan-1",
+   "comptage": "un jeton par octet",
+   "coutMaxCalcule": 0.4558,
+   "plafondRestant": 0.4558,
+   "dejaDepense": 0,
+   "signes": 48101
+  },
+  {
+   "etape": "syna-dessin-juge-1",
+   "comptage": "un jeton par octet",
+   "coutMaxCalcule": 0.45861,
+   "plafondRestant": 0.45861,
+   "dejaDepense": 0.25,
+   "signes": 64168
+  },
+  {
+   "etape": "dessin 1",
+   "comptage": "un jeton par octet",
+   "coutMaxCalcule": 0.17803,
+   "plafondRestant": 0.27673,
+   "dejaDepense": 0.33,
+   "signes": 15280,
+   "imagesJointes": 3
+  },
+  {
+   "etape": "dessin 2",
+   "comptage": "un jeton par octet",
+   "coutMaxCalcule": 0.2003,
+   "plafondRestant": 0.27673,
+   "dejaDepense": 0.444,
+   "signes": 19053,
+   "imagesJointes": 3
+  },
+  {
+   "etape": "dessin 3",
+   "comptage": "un jeton par octet",
+   "coutMaxCalcule": 0.2059,
+   "plafondRestant": 0.27673,
+   "dejaDepense": 0.558,
+   "signes": 15319,
+   "imagesJointes": 5
+  },
+  {
+   "etape": "dessin 4",
+   "comptage": "un jeton par octet",
+   "coutMaxCalcule": 0.24081,
+   "plafondRestant": 0.27673,
+   "dejaDepense": 0.672,
+   "signes": 23576,
+   "imagesJointes": 4
+  },
+  {
+   "etape": "dessin 5",
+   "comptage": "un jeton par octet",
+   "coutMaxCalcule": 0.24307,
+   "plafondRestant": 0.27673,
+   "dejaDepense": 0.786,
+   "signes": 23960,
+   "imagesJointes": 4
+  }
+ ]
+}

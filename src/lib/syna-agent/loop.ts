@@ -149,6 +149,8 @@ const backgroundCreation = (r: SynaRun) => !!one("SELECT 1 FROM syna_runs WHERE 
  * 2026 : elle se fiait à une vieille notice, a d'abord dit la reprise impossible, puis « je ne sais pas où ça s'est
  * arrêté », alors que c'était noté).
  */
+/** Ce que SINA fait quand les dessins de l'accueil sont prêts : les montrer, puis attendre la réponse du client. */
+export const AVANT_LA_SUITE_DES_DESSINS = "Les dessins de son accueil sont prêts : montre-les-lui avec site.dessin.voir, dis franchement ce qui est réussi et ce qui ne l'est pas, puis demande-lui s'ils lui vont ou ce qu'il veut changer. Rien n'est codé : seulement après sa réponse, site.dessiner avec suite:true (une nouvelle carte : les photos et le code, sans repayer le plan ni les dessins), et retouches avec ses mots s'il demande des changements (le code les prend ; le dessin n'est pas redessiné).";
 function repriseAccueil(projectId: string | null, results: { status?: string; type?: string }[]): string {
   if (!projectId) return "";
   // La marque arrêtée en route (21 novembre 2026, reprise d'Aplomb : 2,04 € payés, rien de gardé) : même façon de reprendre.
@@ -275,6 +277,8 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
         failedSpent.length ? `Dis au client ce coût réel ; ne dis jamais que rien n'a été débité.${results.some((x) => x.status === "failed" && x.type === "syna.site") ? " Pour relancer la création de son site là où elle s'est arrêtée, sans repayer ce qui était fait : site.create avec relancer:true (une carte affiche le prix de ce qui reste)." : ""}${repriseAccueil(r.project_id, results)}` : "",
         results.some((x) => x.aMaCharge) && results.every((x) => !x.coutReelMicro) ? "Ce travail était à ta charge : rien n'est compté pour le client, ne lui donne aucun coût." : "",
         aPresenter.length ? `Présente d'elle-même, dans ton prochain message, CHACUNE de ces planches finies, sans attendre qu'il la demande : ${aPresenter.map((x) => `${x.key} « ${x.name} »`).join(", ")} (son nom, puis ce que tu en penses : la note et les mots de la relecture).` : "",
+        // Les dessins de l'accueil (premier temps, 29 novembre 2026) : montrés, puis la réponse du client avant toute suite.
+        waited.some((jid) => { const j = getJob(jid); return j?.type === SINA_DESSIN_JOB && j.status === "done" && json<{ etape?: string } | null>(j.result, null)?.etape === "dessins"; }) ? AVANT_LA_SUITE_DES_DESSINS : "",
         // Les noms de la marque comparés à rien sur le web (26 novembre 2026) : jamais dits « vérifiés », et SINA le dit au client.
         ...waited.map((jid) => { const j = getJob(jid); if (j?.type !== SINA_BRAND_JOB || j.status !== "done") return ""; const res = json<{ aDireAuClient?: unknown } | null>(j.result, null); return typeof res?.aDireAuClient === "string" ? `Ces noms ne sont pas vérifiés : ne dis jamais qu'ils sont vérifiés ni libres. Quand tu les lui montres, dis-lui, mot pour mot : « ${res.aDireAuClient} »` : ""; }),
       ].filter(Boolean).join(" ");
