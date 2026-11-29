@@ -92,6 +92,17 @@ function identityCountOf(pid: string | null): number | undefined {
 const userOf = (uid: string) => one<User>("SELECT * FROM users WHERE id=?", uid)!;
 const conversationOf = (cid: string) => one<{ id: string; user_id: string; project_id: string | null }>("SELECT id,user_id,project_id FROM agent_conversations WHERE id=?", cid);
 
+
+/** Arguments refusés : le message lu par SINA. Un texte trop long (souvent les mots du client) n'est jamais raccourci en
+ *  silence : SINA doit dire au client que sa demande est trop longue et lui demander de la resserrer lui-même. */
+export function argumentsInvalides(issues: ReadonlyArray<{ path: PropertyKey[]; message: string; code?: string; origin?: string; type?: string }>): string {
+  const base = L("Arguments invalides : ", "Invalid arguments: ") + issues.slice(0, 4).map((x) => `${x.path.map(String).join(".")}: ${x.message}`).join(" ; ");
+  const tropLong = issues.filter((x) => x.code === "too_big" && (x.origin === "string" || x.type === "string")).map((x) => x.path.map(String).join("."));
+  return tropLong.length
+    ? `${base}\nTexte trop long (${tropLong.join(", ")}) : ne raccourcis JAMAIS ses mots toi-même. Dis-lui en une phrase que sa demande est trop longue pour partir telle quelle, et demande-lui de la resserrer avec ses mots.`
+    : base;
+}
+
 export function toolContext(user: User, r: SynaRun): ToolContext {
   return {
     user, projectId: r.project_id, conversationId: r.conversation_id, runId: r.id,
@@ -375,7 +386,7 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
         const t = toolVisible(a.tool, toolScope(r)) ? getTool(a.tool) : undefined;
         if (!t) { addMessage(r.conversation_id, "tool", { key, tool: a.tool, ok: false, internal: true, summary: L("Outil inconnu : choisis un outil du catalogue.", "Unknown tool: choose a tool from the catalogue.") }, r.id); continue; }
         const parsed = t.args.safeParse(a.args);
-        if (!parsed.success) { addMessage(r.conversation_id, "tool", { key, tool: a.tool, ok: false, internal: true, summary: L("Arguments invalides : ", "Invalid arguments: ") + parsed.error.issues.slice(0, 4).map((x) => `${x.path.join(".")}: ${x.message}`).join(" ; ") + (toolScope(r).routed ? `\nNotice de l'outil :\n${toolEntry(t)}` : "") }, r.id); continue; }
+        if (!parsed.success) { addMessage(r.conversation_id, "tool", { key, tool: a.tool, ok: false, internal: true, summary: argumentsInvalides(parsed.error.issues) + (toolScope(r).routed ? `\nNotice de l'outil :\n${toolEntry(t)}` : "") }, r.id); continue; }
         if (t.needsProject && !r.project_id) { addMessage(r.conversation_id, "tool", { key, tool: a.tool, ok: false, internal: true, summary: L("Aucun projet n'est encore rattaché : il sera créé dès que l'activité et l'offre sont connues.", "No project yet: it is created once the business and offer are known.") }, r.id); continue; }
         // Partie validée par le client : refusée AVANT le devis et la carte d'accord (aucune carte de dépense pour la refaire).
         const lock = refusVerrou(r.conversation_id, t.name);

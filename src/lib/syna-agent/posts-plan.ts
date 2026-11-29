@@ -502,7 +502,7 @@ export async function runPostsPlanJob(ctx: JobContext) {
   const aLire = relecture ? j.posts!.nonRelu! : [0, 1, 2];
   let nonRelu: number[] = [];
   try { verdict = await judge(1, relecture ? aLire : undefined); overall = verdict.overall || overall; }
-  catch (e) { if (arretDeLaTache(e, ctx.job.id)) throw e; judged = "non_juges"; nonRelu = [...aLire]; notes.push(`plan non jugé (${(e as Error).message.slice(0, 120)})`); }
+  catch (e) { if (arretDeLaTache(e, ctx.job.id)) throw e; judged = "non_juges"; nonRelu = [...aLire]; notes.push(`plan non jugé (${(e as Error).message})`); }
   // Les doutes de la DERNIÈRE lecture seulement : un groupe relu ici porte le doute de cette lecture ; un groupe qu'elle
   // ne relit pas garde le doute de sa dernière lecture (relecture d'un plan déjà montré).
   const anciens: Refusal[] = relecture ? j.posts!.groups.map((g, i) => (g.doubt && !aLire.includes(i) ? { index: i, why: g.doubt, fixes: [] as string[] } : null)).filter((x): x is Refusal => !!x) : [];
@@ -517,14 +517,14 @@ export async function runPostsPlanJob(ctx: JobContext) {
       // La consigne de la stratège, inchangée ; ce qui change (réécrire seulement les groupes refusés) passe dans la demande.
       // Sa réserve laisse toujours partir la seconde lecture ; sans place pour elle, la reprise ne part pas.
       fixed = { groups: depuisLesNumeros(await ask("fix", postsEducated(POSTS_PLAN_SYSTEM, "stratege"), prompt, PostsFixSchema, postsPlanDeps.fix, { task: "strategy", out: 7000, reserve: lectureMax })) };
-    } catch (e) { if (arretDeLaTache(e, ctx.job.id)) throw e; notes.push(`reprise non faite (${(e as Error).message.slice(0, 120)})`); }
+    } catch (e) { if (arretDeLaTache(e, ctx.job.id)) throw e; notes.push(`reprise non faite (${(e as Error).message})`); }
     const redone = fixed ? refused.map((r) => r.index).filter((i) => fixed!.groups.some((x) => x.index === i)) : [];
     if (redone.length) {
       groups = groups.map((g, i) => fixed!.groups.find((x) => x.index === i && redone.includes(i))?.group ?? g);
       let second: Lecture | null = null;
       if (judged === "juges") {
         try { second = await judge(2, redone); overall = second.overall || overall; }
-        catch (e) { if (arretDeLaTache(e, ctx.job.id)) throw e; notes.push(`reprise non relue (${(e as Error).message.slice(0, 120)})`); }
+        catch (e) { if (arretDeLaTache(e, ctx.job.id)) throw e; notes.push(`reprise non relue (${(e as Error).message})`); }
       }
       // Un groupe réécrit garde seulement les doutes de SA dernière lecture : celle de la reprise, ou, sans elle, aucun avis
       // du juge (il portait sur l'ancien texte) ; seuls les contrôles du Studio, refaits sur le nouveau texte, restent.

@@ -785,3 +785,28 @@ Défauts relevés, corrigés sans IA, accord du propriétaire (« Oui ») :
   les textes du site codé, corrections posées dans les fichiers (étape `juge-code`).
 - Sur téléphone, l'ouverture ne montrait qu'un guidon, et un rond jaune passait derrière le titre : règle du code
   (photo d'ensemble à l'ouverture, sujet entier sur chaque écran, aucun rond décoratif derrière un titre).
+
+## Les dessins d'abord, le code après (29 novembre 2026, demande du propriétaire : « Il faut commencer par juste demander à sina qu'elle nous fasse les images maquette de l'accueil »)
+
+- **Premier temps** (`site.dessiner`, une carte) : le plan de la page, le juge des faits, puis les cinq dessins (ordinateur
+  en trois morceaux, téléphone en deux). La tâche s'arrête là : ni photo du site ni code tant que le client n'a pas
+  répondu.
+- **Le client voit** « Les dessins de ton accueil » dans le fil : l'ordinateur en pleine largeur, le téléphone côte à
+  côte, images entières, agrandissables (`site.dessin.voir`). Jamais le mot « maquette ».
+- **Second temps** (`site.dessiner` avec `suite:true`, une nouvelle carte), après sa réponse (« c'est bon » ou ses
+  retouches, mot pour mot) : les photos, le code et les contrôles, sans refaire ni repayer le plan, le juge et les
+  dessins. Ses retouches vont au code et à son juge ; le dessin n'est pas redessiné, et SINA le dit. Redessiner un seul
+  dessin (environ 0,115 €) n'est pas construit.
+- **Les règles dans chaque dessin**, dites en positif : grande photo d'ouverture avec le titre dessus, jamais deux
+  dispositions pareilles à la suite, cadres droits (aucune arche), boutons entiers, aucune personne, un produit dessiné
+  seulement d'après sa vraie photo, sinon « Ta photo ici ». Le plan et le juge lisent la stratégie choisie et ses limites.
+- **Plafonds** : le plan, le juge, le code et sa relecture prennent le maximum de leur vraie demande ; chaque dessin, la
+  réserve de sa vraie demande (`docs/studio/plafonds-des-dessins-de-l-accueil.json`, fiche enrichie de Havane).
+- **Devis** (sans appel) : premier temps environ 0,815 € probable, 1,304 € au plus (plan 0,18, juge 0,06, dessins
+  5 × 0,115 ; essais passés 0,79 € et 0,90 €) ; second temps environ 1,40 € probable, 2,24 € au plus (8 photos à 0,13,
+  code 0,30, relecture 0,06) ; la conversation à part, environ 0,20 à 0,32 €. Le probable du plan passe de 0,12 € à
+  0,18 €, moyenne des trois plans mesurés.
+
+Tests : `tests/site-dessins-d-abord.test.ts`, `tests/sina-dessiner-puis-coder.test.ts`. **Pas vérifié avec la vraie IA** :
+les dessins, le respect des règles par le modèle d'images, SINA qui attend la réponse ; l'écran n'a pas été capturé.
+L'essai réel des dessins de l'accueil de Havane attend l'accord du propriétaire.
