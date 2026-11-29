@@ -376,8 +376,8 @@ const routes = {
 			if (Array.isArray(categories)) e.categories = categories.filter((c) => ok.includes(c)).slice(0, 10);
 			if (['tout_public', 'piquant', 'decale'].includes(ton)) e.ton_chaine = ton;
 			if (['tres_courte', 'courte', 'moyenne', 'longue'].includes(duree)) e.duree_videos = duree;
-			const okS = ['dessin', 'reel', 'quiz', 'histoire_ecran', 'sms', 'vraifaux', 'top', 'chiffres', 'carte', 'avantapres', 'expression', 'pov'];
-			if (Array.isArray(styles)) e.styles = styles.filter((c) => okS.includes(c)).slice(0, 12);
+			const okS = ['dessin', 'reel', 'quiz', 'histoire_ecran', 'sms', 'vraifaux', 'top', 'chiffres', 'carte', 'avantapres', 'expression', 'pov', ...(modulesCharges.has('3d') ? ['3d'] : [])];
+			if (Array.isArray(styles)) e.styles = styles.filter((c) => okS.includes(c)).slice(0, 13);
 		}); envoyer(res, 200, '{}');
 	},
 	// « Recontrôler » (on repart de zéro) ou « Je la garde quand même » (l'utilisateur accepte la vidéo telle qu'elle est).

@@ -7,15 +7,23 @@ import minutage from './courante/minutage.json';
 import config from './courante/config.json';
 
 const FPS = 30;
-type Config = {duree: number; musique?: {fichier: string; volume: number} | null; sons: [number, string, number?][]; sousTitres?: 'bas' | 'centre' | 'aucun'};
+type Config = {duree: number; musique?: {fichier: string; volume: number} | null; sons: [number, string, number?][]; sousTitres?: 'bas' | 'centre' | 'aucun'; sousTitresTaille?: 'grand' | 'petit'};
 const C = config as unknown as Config;
 export const DUREE = Math.round(C.duree * FPS);
 const fr = (s: number) => Math.round(s * FPS);
 
 type Mot = {w: string; s: number; e: number};
-const MOTS = (minutage as {mots: Mot[]}).mots.map((m) => ({...m, w: m.w.replace(/[«»]/g, '')})).filter((m) => m.w.trim());
+const MOTS0 = (minutage as {mots: Mot[]}).mots.map((m) => ({...m, w: m.w.replace(/[«»]/g, '')})).filter((m) => m.w.trim());
+// la ponctuation seule (« : », « ? ») se colle au mot d'avant, et « 600 000 » reste en un seul mot
+const MOTS: Mot[] = [];
+MOTS0.forEach((m) => {
+	const p = MOTS[MOTS.length - 1];
+	if (p && (/^[:;?!.,…]+$/.test(m.w) || (/^\d+$/.test(p.w) && /^\d{3}\b/.test(m.w)))) { p.w = p.w + (/^[.,…]/.test(m.w) ? '' : ' ') + m.w; p.e = m.e; }
+	else MOTS.push({...m});
+});
 const MODE = C.sousTitres || 'bas';
-const PAR_GROUPE = MODE === 'centre' ? 7 : 3;
+const PETIT = C.sousTitresTaille === 'petit';
+const PAR_GROUPE = MODE === 'centre' ? 7 : PETIT ? 4 : 3;
 const GROUPES: Mot[][] = [];
 let g: Mot[] = [];
 MOTS.forEach((m, i) => {
@@ -37,6 +45,21 @@ const SousTitres: React.FC = () => {
 				<div style={{transform: `scale(${kc})`, maxWidth: 940, background: 'rgba(255,255,255,.95)', borderRadius: 34, padding: '34px 44px', boxShadow: '0 24px 60px rgba(0,0,0,.45)', textAlign: 'center', lineHeight: 1.22}}>
 					{gr.map((m, i) => (
 						<span key={i} style={{fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: 74, color: t >= m.s - 0.03 ? '#111' : '#9aa0aa', margin: '0 10px', display: 'inline-block'}}>{m.w}</span>
+					))}
+				</div>
+			</AbsoluteFill>
+		);
+	}
+	if (PETIT) {
+		// petits sous-titres en bas (style « explication en 3D ») : blanc, le mot dit passe en jaune
+		const o = interpolate(t, [gr[0].s - 0.05, gr[0].s + 0.08], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+		return (
+			<AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'center', paddingTop: 1590}}>
+				<div style={{opacity: o, textAlign: 'center', maxWidth: 900, lineHeight: 1.15}}>
+					{gr.map((m, i) => (
+						<span key={i} style={{fontFamily: 'Inter, sans-serif', fontWeight: 800, fontSize: 54, color: t >= m.s - 0.03 ? '#FFD23F' : '#ffffff', margin: '0 8px', display: 'inline-block', textShadow: '0 3px 0 rgba(0,0,0,0.55), 0 0 18px rgba(0,0,0,0.45)'}}>
+							{m.w.replace(/\s*[,:;]$/, '')}
+						</span>
 					))}
 				</div>
 			</AbsoluteFill>

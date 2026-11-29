@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Rend la vidéo d'un dossier (Mac, Windows, Linux) :
   python3 outils/rendu.py donnees/comptes/<compte>/videos/<id> [--brouillon]
+  python3 outils/rendu.py <dossier> --images 3,12.5,20   -> seulement ces images (en secondes), dans <dossier>/images/ :
+  le plus rapide pour vérifier une vidéo en 3D, dont le brouillon coûte autant que le rendu final.
 Le dossier contient plans.tsx, config.json, minutage.json, voix_finale.wav.
 Résultat : video.mp4 (son à -14 LUFS), controle.jpg (planche pour vérifier) et couverture.jpg (image de couverture,
 prise au temps "couverture" de config.json, 1 s par défaut).
@@ -9,7 +11,7 @@ moteur/src/courante/style/ : plans.tsx les importe avec  import {Mascotte} from 
 Musique : config.json "musique": {"fichier": "musiques/mystere.wav"} (musiques du kit, moteur/public/musiques/)
 ou {"fichier": "perso/<nom>"} (musiques déposées par l'utilisateur dans donnees/musiques/).
 """
-import json, os, shutil, subprocess, sys, pathlib
+import json, os, shutil, subprocess, sys, pathlib, tempfile
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 M = RACINE / 'moteur'
 sys.path.insert(0, str(RACINE / 'outils'))
@@ -45,12 +47,25 @@ def main():
     npx = systeme.npx(); ffmpeg = systeme.ffmpeg()
     run(npx, 'tsc', '--noEmit', '-p', '.', cwd=M)
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
+    # une vidéo en 3D (nouveauté « 3d ») : rendu logiciel, qui marche sur tous les ordinateurs, même sans carte graphique
+    trois_d = "modules/3d'" in (D / 'plans.tsx').read_text(encoding='utf-8')
+    rythme = ['--concurrency=3', '--gl=swangle'] if trois_d else ['--concurrency=4']
+    if '--images' in sys.argv:
+        temps = [float(x) for x in sys.argv[sys.argv.index('--images') + 1].split(',') if x.strip()]
+        paquet = pathlib.Path(tempfile.mkdtemp(prefix='clap-images-'))
+        run(npx, 'remotion', 'bundle', 'src/index.ts', f'--out-dir={paquet}', '--log=error', cwd=M)
+        (D / 'images').mkdir(exist_ok=True)
+        for t in temps:
+            out = D / 'images' / f'image-{t:05.1f}.jpg'
+            run(npx, 'remotion', 'still', paquet, 'Video', out, f'--frame={round(t * 30)}', *nav, *rythme[1:], '--image-format=jpeg', '--scale=0.5', '--log=error', cwd=M)
+            print(out)
+        shutil.rmtree(paquet, ignore_errors=True); return
     if brouillon:
         V = D / 'brouillon.mp4'
-        run(npx, 'remotion', 'render', 'src/index.ts', 'Video', V, *nav, '--concurrency=4', '--scale=0.5', '--log=error', cwd=M)
+        run(npx, 'remotion', 'render', 'src/index.ts', 'Video', V, *nav, *rythme, '--scale=0.5', '--log=error', cwd=M)
     else:
         brut = D / 'brut.mp4'; V = D / 'video.mp4'
-        run(npx, 'remotion', 'render', 'src/index.ts', 'Video', brut, *nav, '--concurrency=4', '--crf=18', '--log=error', cwd=M)
+        run(npx, 'remotion', 'render', 'src/index.ts', 'Video', brut, *nav, *rythme, '--crf=18', '--log=error', cwd=M)
         run(ffmpeg, '-v', 'error', '-y', '-i', brut, '-c:v', 'copy', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', V)
         brut.unlink()
     d = duree(V); I = M / 'public' / 'courante' / 'planche'

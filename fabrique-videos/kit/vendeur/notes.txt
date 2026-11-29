@@ -1,1 +1,2 @@
-La discussion avec Clap, comme une messagerie.
+Les sous-titres collent mieux la ponctuation et les grands nombres (« 600 000 »).
+Nouveauté à l’unité : les explications en 3D.
