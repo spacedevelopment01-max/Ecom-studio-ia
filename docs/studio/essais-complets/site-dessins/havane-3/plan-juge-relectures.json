@@ -1,0 +1,341 @@
+{
+  "plan": {
+    "idee": "Une page qui raconte la Toulouse des rues de quartier et des trajets du quotidien, d'où viennent trois pièces de cuir faites main qu'on emporte partout où l'on vit.",
+    "sections": [
+      {
+        "nom": "Ouverture",
+        "pourquoi": "Qu'est-ce que c'est, et pourquoi ça me parle ?",
+        "disposition": "Grande photo pleine largeur sur toute la hauteur de l'écran. Le titre, en grande typographie claire, est posé en bas à gauche, sur la partie calme de la photo (le pavé et l'ombre). La ligne du dessous et un bouton plein en dessous. Aucun produit dans la photo.",
+        "fond": "photo",
+        "textes": [
+          "J’ai quitté Toulouse. Pas tout à fait.",
+          "Sacs, portefeuilles et ceintures en cuir, faits main à Toulouse.",
+          "Voir les pièces"
+        ],
+        "photo": "Plan large d'une rue de quartier toulousaine ordinaire, sans monument : façades de briques un peu usées, volets écaillés, une porte d'entrée, un vélo attaché, lumière dorée de fin d'après-midi rasant le mur, rue vide, aucune personne, rien de carte postale.",
+        "produit": null,
+        "format": "paysage"
+      },
+      {
+        "nom": "Les trois pièces",
+        "pourquoi": "Qu'est-ce que je peux acheter, et à quel prix ?",
+        "disposition": "Titre centré, puis trois cartes côte à côte (une colonne sur téléphone). Chaque carte : un cadre vide « Ta photo ici », le nom du produit, son format, son prix, un bouton contour.",
+        "fond": "crème",
+        "textes": [
+          "Les pièces Havane",
+          "Ta photo ici",
+          "Sac cabas",
+          "38 x 30 cm",
+          "[À compléter : prix exact]",
+          "Voir le sac cabas",
+          "Ta photo ici",
+          "Portefeuille",
+          "11 x 9 cm",
+          "[À compléter : prix exact]",
+          "Voir le portefeuille",
+          "Ta photo ici",
+          "Ceinture",
+          "de 85 à 115 cm",
+          "[À compléter : prix exact]",
+          "Voir la ceinture"
+        ],
+        "photo": null,
+        "produit": null,
+        "format": null
+      },
+      {
+        "nom": "La phrase",
+        "pourquoi": "Pourquoi une marque toulousaine me toucherait-elle, alors que j'habite ailleurs ?",
+        "disposition": "Une seule phrase en très grande typographie, centrée, sur toute la largeur, avec beaucoup d'air au-dessus et au-dessous. Aucune image, aucun bouton.",
+        "fond": "couleur de la marque",
+        "textes": [
+          "On peut changer de ville sans oublier sa rue. Celle où l’on rentrait le soir, briques encore tièdes, reste quelque part : dans la poche, à l’épaule, à la taille."
+        ],
+        "photo": null,
+        "produit": null,
+        "format": null
+      },
+      {
+        "nom": "L'atelier",
+        "pourquoi": "Est-ce vraiment fait à Toulouse, et comment ?",
+        "disposition": "Deux colonnes : photo verticale à gauche sur la moitié de la largeur, texte à droite aligné à gauche, centré en hauteur : une petite étiquette, un titre, deux phrases courtes.",
+        "fond": "clair",
+        "textes": [
+          "L'atelier",
+          "Fait main à Toulouse",
+          "Chaque pièce y est cousue main au point sellier.",
+          "Un point après l'autre, dans la ville que vous gardez en tête."
+        ],
+        "photo": "Plan moyen d'un établi de maroquinier en bois patiné, lumière du matin venant d'une fenêtre sur le côté : aiguilles, fil, alênes et chutes de cuir brut posées en désordre ; aucun objet fini, aucune personne.",
+        "produit": null,
+        "format": "portrait"
+      },
+      {
+        "nom": "La matière",
+        "pourquoi": "De quoi est fait l'objet que j'emporterai ?",
+        "disposition": "Bande photo pleine largeur, assez basse. Le texte est posé dans un encart clair en bas à droite, débordant légèrement sous la photo : un titre et une phrase.",
+        "fond": "photo",
+        "textes": [
+          "Cuir de France",
+          "Du cuir de vachette pleine fleur, choisi pour durer."
+        ],
+        "photo": "Gros plan d'un bord de peau de cuir brut roulée sur une table de coupe en bois clair, le grain visible, lumière douce et diffuse de midi ; aucun objet fini, aucune personne.",
+        "produit": null,
+        "format": "paysage"
+      },
+      {
+        "nom": "Les teintes",
+        "pourquoi": "Dans quelles couleurs existent les pièces ?",
+        "disposition": "Section purement typographique : un petit titre centré, puis trois très grands mots côte à côte, séparés par de fins traits verticaux (empilés sur téléphone). Aucune image, aucun aplat de couleur.",
+        "fond": "sombre",
+        "textes": [
+          "Les teintes",
+          "Naturel",
+          "Cognac",
+          "Noir"
+        ],
+        "photo": null,
+        "produit": null,
+        "format": null
+      },
+      {
+        "nom": "Les trajets",
+        "pourquoi": "Comment ces pièces trouvent-elles leur place dans ma vie de tous les jours ?",
+        "disposition": "Deux colonnes inversées par rapport à l'atelier : à gauche, un titre puis trois courtes lignes empilées, chacune séparée par un filet fin ; à droite, une photo verticale.",
+        "fond": "crème",
+        "textes": [
+          "À Toulouse comme ailleurs",
+          "Le matin, au comptoir d'un café.",
+          "Le soir, sur le quai du train du retour.",
+          "Dans l'entrée, en posant les clés."
+        ],
+        "photo": "Comptoir en zinc d'un café d'une autre ville du Nord, tôt le matin, lumière froide et bleutée par la vitrine, une tasse et quelques pièces de monnaie posées ; aucun sac, portefeuille ni ceinture, aucune personne.",
+        "produit": null,
+        "format": "portrait"
+      },
+      {
+        "nom": "Depuis 2019",
+        "pourquoi": "Qui est derrière Havane ?",
+        "disposition": "Deux colonnes sans photo : à gauche, l'année en chiffres immenses ; à droite, le slogan de la marque en petites capitales, puis deux phrases courtes.",
+        "fond": "clair",
+        "textes": [
+          "2019",
+          "SACS · PORTEFEUILLES · CEINTURES",
+          "Havane est née à Toulouse en 2019.",
+          "Une maroquinerie qui fabrique encore chaque pièce là où elle a commencé."
+        ],
+        "photo": null,
+        "produit": null,
+        "format": null
+      },
+      {
+        "nom": "Appel final",
+        "pourquoi": "Je me décide : par où commencer ?",
+        "disposition": "Photo pleine largeur, cadrage serré ; au centre, sur la partie calme du mur, la signature en grand, une ligne dessous, un bouton plein et un lien discret vers Instagram.",
+        "fond": "photo",
+        "textes": [
+          "Havane. Toulouse avec soi.",
+          "Trois pièces en cuir, une seule ville d'origine.",
+          "Choisir ma pièce",
+          "Havane sur Instagram"
+        ],
+        "photo": "Cadrage serré sur un pan de mur de briques toulousaines à la tombée du jour, l'ombre mouvante d'un platane dessus, lumière rose et orangée ; aucun objet, aucune personne.",
+        "produit": null,
+        "format": "paysage"
+      }
+    ],
+    "morceaux": [
+      [
+        1,
+        2,
+        3
+      ],
+      [
+        4,
+        5,
+        6
+      ],
+      [
+        7,
+        8,
+        9
+      ]
+    ]
+  },
+  "juge": {
+    "corrections": [
+      {
+        "section": 4,
+        "avant": "Un point après l'autre, dans la ville que vous gardez en tête.",
+        "apres": "Un point après l'autre, dans la ville que tu gardes en tête.",
+        "pourquoi": "Le plan tutoie le visiteur ailleurs (« Ta photo ici ») : le vouvoiement ici rompt l'unité du ton."
+      },
+      {
+        "section": 5,
+        "avant": "Du cuir de vachette pleine fleur, choisi pour durer.",
+        "apres": "Du cuir de vachette pleine fleur.",
+        "pourquoi": "« Choisi pour durer » est une promesse de durabilité et une façon de choisir le cuir que le dossier ne donne pas."
+      },
+      {
+        "section": 8,
+        "avant": "Une maroquinerie qui fabrique encore chaque pièce là où elle a commencé.",
+        "apres": "Chaque pièce est faite main à Toulouse.",
+        "pourquoi": "Le dossier ne dit pas que la marque a commencé au même atelier ni qu'elle n'a jamais déménagé. Il dit seulement « Fait main à Toulouse »."
+      },
+      {
+        "section": 7,
+        "avant": "Le soir, sur le quai du train du retour.",
+        "apres": "",
+        "pourquoi": "Le dossier ne mentionne aucune scène de train. Les deux autres moments suffisent à illustrer le titre « À Toulouse comme ailleurs »."
+      }
+    ],
+    "avis": "Le plan respecte les noms, les formats, les teintes et les prix à compléter, et ne copie pas la stratégie au-delà de l'accroche et de la signature. Quatre retouches suffisent : uniformiser le tutoiement, puis retirer une promesse de durabilité, un détail d'historique et une scène qui ne figurent pas dans le dossier."
+  },
+  "relectures": {
+    "relecture:1-haut": {
+      "defauts": [],
+      "avis": "Le dessin est conforme : l’en-tête, le logo clair lisible sur la photo, les trois sections dans l’ordre avec leurs textes exacts et les cadres « Ta photo ici » respectent la demande, sans aucun défaut grave."
+    },
+    "relecture:2-milieu": {
+      "defauts": [],
+      "avis": "Les trois sections attendues sont présentes dans l'ordre, avec leurs textes exacts et les dispositions demandées ; aucun défaut grave n'est relevé."
+    },
+    "relecture:3-bas": {
+      "defauts": [],
+      "avis": "Les trois sections attendues sont présentes dans l'ordre avec leurs textes exacts, et le pied de page porte le logo joint en clair sur fond sombre : aucun défaut grave n'est à corriger."
+    },
+    "relecture:tel-1": {
+      "defauts": [
+        {
+          "regle": "sections",
+          "detail": "Supprimer tout le bloc « Les pièces Havane » sous la photo (titre, trois cadres « Ta photo ici », noms, mesures, prix et boutons) : c’est la section « Les trois pièces », dessinée ailleurs. La photo d’ouverture doit alors occuper toute la hauteur de l’écran."
+        },
+        {
+          "regle": "telephone",
+          "detail": "Les trois cartes produits sont côte à côte sur une même ligne ; ce bloc doit disparaître de cet écran, qui ne doit garder qu’une seule colonne."
+        },
+        {
+          "regle": "telephone",
+          "detail": "Agrandir la ligne « Sacs, portefeuilles et ceintures en cuir, faits main à Toulouse. » sous le titre : elle est nettement plus petite que les 16 points sur 390 attendus pour un téléphone."
+        }
+      ],
+      "avis": "L’ouverture, le logo et l’en-tête sont justes, mais l’écran déborde sur la section des trois pièces, avec des cartes côte à côte, et la ligne d’accompagnement est trop petite."
+    },
+    "relecture:tel-1:reprise": {
+      "defauts": [
+        {
+          "regle": "telephone",
+          "detail": "La ligne « Sacs, portefeuilles et ceintures en cuir, faits main à Toulouse. », sous le titre de l'ouverture, fait environ 12 points sur 390 : elle doit passer vers 16 points, quitte à tenir sur deux lignes."
+        }
+      ],
+      "avis": "L'ouverture est juste (rue de quartier sans personne ni produit, logo conforme et clair sur la photo, textes exacts, bouton entier), mais la phrase sous le titre est trop petite pour un vrai téléphone."
+    },
+    "relecture:tel-2": {
+      "defauts": [],
+      "avis": "L'écran respecte la demande : une seule colonne lisible, les trois cartes avec leur cadre « Ta photo ici », les textes exacts, les prix laissés à compléter et des boutons entiers, sans section en trop."
+    },
+    "relecture:tel-3": {
+      "defauts": [
+        {
+          "regle": "telephone",
+          "detail": "Dans la section « L'atelier », la photo de l'établi et le bloc de texte sont côte à côte : sur téléphone, empile la photo pleine largeur au-dessus, puis l'étiquette, le titre et les deux phrases en dessous, sur une seule colonne."
+        }
+      ],
+      "avis": "L'écran est propre et les textes sont exacts, mais la section de l'atelier doit passer sur une seule colonne pour être lisible sur un vrai téléphone."
+    },
+    "relecture:tel-3:reprise": {
+      "defauts": [
+        {
+          "regle": "sections",
+          "detail": "Supprimer en haut de l'écran la grande photo de rue avec le titre « J'ai quitté Toulouse. Pas tout à fait. », le sous-titre et le bouton « Voir les pièces » : cette section d'ouverture est déjà dessinée, l'écran doit commencer par la section « La phrase » sur fond vert."
+        },
+        {
+          "regle": "telephone",
+          "detail": "Dans la section « L'atelier », la photo de l'établi et le texte sont côte à côte : empiler la photo pleine largeur puis, dessous, l'étiquette, le titre et les deux phrases."
+        },
+        {
+          "regle": "texte",
+          "detail": "Dans la section « L'atelier », corriger la faute « couue main » en « cousue main » dans la phrase « Chaque pièce y est cousue main au point sellier. »"
+        }
+      ],
+      "avis": "La phrase et l'atelier sont fidèles et chaleureux, mais il faut retirer l'ouverture déjà dessinée, empiler l'atelier en une seule colonne et corriger la faute de frappe."
+    },
+    "relecture:tel-4": {
+      "defauts": [
+        {
+          "regle": "sections",
+          "detail": "Supprimer tout le bloc du haut (photo de rue en briques avec le vélo, titre « J’ai quitté Toulouse. Pas tout à fait. », sous-titre et bouton « Voir les pièces ») : c’est l’Ouverture, déjà dessinée, et l’écran doit commencer directement par la bande photo « La matière »."
+        },
+        {
+          "regle": "telephone",
+          "detail": "Dans « Les teintes », empiler « Naturel », « Cognac » et « Noir » l’un sous l’autre, centrés, au lieu de les aligner côte à côte sur une seule ligne avec des traits verticaux."
+        }
+      ],
+      "avis": "Les sections « La matière » et « Les teintes » sont correctes, mais l’Ouverture, déjà dessinée, réapparaît en haut de l’écran et les trois teintes restent alignées sur une ligne au lieu d’être empilées."
+    },
+    "relecture:tel-4:reprise": {
+      "defauts": [
+        {
+          "regle": "telephone",
+          "detail": "Dans la section « Les teintes », les trois grands mots « Naturel », « Cognac » et « Noir » sont alignés côte à côte sur une même ligne : il faut les empiler l'un sous l'autre, centrés, avec de fins traits horizontaux ou un simple espace entre eux."
+        }
+      ],
+      "avis": "L'écran est propre et fidèle aux deux sections attendues, mais la ligne des trois teintes doit être empilée pour respecter la vue téléphone."
+    },
+    "relecture:tel-5": {
+      "defauts": [
+        {
+          "regle": "telephone",
+          "detail": "La section « Les trajets » place le titre et ses trois lignes à côté de la photo du comptoir : il faut empiler le titre, les trois lignes séparées par leurs filets, puis la photo en pleine largeur dessous."
+        },
+        {
+          "regle": "telephone",
+          "detail": "Dans « Depuis 2019 », le grand « 2019 » est à côté du slogan et des deux phrases : il faut poser « 2019 » seul sur sa ligne, puis le slogan et les deux phrases en dessous, sur une seule colonne."
+        },
+        {
+          "regle": "telephone",
+          "detail": "Les deux phrases de « Depuis 2019 » (« Havane est née… », « Chaque pièce… ») sont plus petites qu'environ 16 points sur 390 : il faut les agrandir à la taille du texte courant d'un vrai téléphone."
+        },
+        {
+          "regle": "personne",
+          "detail": "Une silhouette de passant est visible dans la rue, à travers la vitrine de la photo du comptoir : il faut la retirer pour qu'aucune personne n'apparaisse."
+        }
+      ],
+      "avis": "Les textes et le cadre « Ta photo ici » sont justes, mais les deux sections restent en deux colonnes, comme sur un ordinateur, et la photo montre un passant : il faut tout empiler, agrandir les petites phrases et retirer la silhouette."
+    },
+    "relecture:tel-5:reprise": {
+      "defauts": [
+        {
+          "regle": "telephone",
+          "detail": "Dans la section « Les trajets », le titre et les trois lignes sont placés à côté de la photo du comptoir : il faut tout empiler en une seule colonne, le titre et les lignes séparées par leurs filets d'abord, puis la photo en pleine largeur en dessous."
+        },
+        {
+          "regle": "telephone",
+          "detail": "Dans la section « Depuis 2019 », le grand « 2019 » est placé à côté du slogan et des deux phrases : il faut poser « 2019 » seul sur sa ligne, puis empiler en dessous « SACS · PORTEFEUILLES · CEINTURES » et les deux phrases sur toute la largeur."
+        }
+      ],
+      "avis": "Les textes, la photo sans personne et l'ordre des sections sont justes, mais les deux sections gardent une mise en page sur deux colonnes, ce qui est interdit sur un écran de téléphone : il faut tout empiler en une seule colonne."
+    },
+    "relecture:tel-6": {
+      "defauts": [
+        {
+          "regle": "sections",
+          "detail": "Retirer tout le bloc du haut (photo de rue en briques, « J’ai quitté Toulouse. Pas tout à fait. », la ligne sur les sacs et le bouton « Voir les pièces ») : c’est l’Ouverture, déjà dessinée, qui n’a pas sa place sur cet écran."
+        },
+        {
+          "regle": "sections",
+          "detail": "Retirer le bloc « Les pièces Havane » (cadre « Ta photo ici », « Sac cabas », la mesure, le prix et le bouton « Voir le sac cabas ») : il reprend la section « Les trois pièces », déjà dessinée."
+        },
+        {
+          "regle": "telephone",
+          "detail": "L’écran entasse trois sections et le pied de page : il ne doit garder que l’Appel final en grand, puis le pied de page, avec les liens « Mentions légales | Confidentialité | Contact » agrandis à la taille du texte courant."
+        }
+      ],
+      "avis": "L’Appel final et le pied de page sont réussis, mais l’écran reprend à tort l’Ouverture et la section des pièces, déjà dessinées, et doit se limiter à ces deux éléments."
+    },
+    "relecture:tel-6:reprise": {
+      "defauts": [],
+      "avis": "Dessin conforme : l’appel final reprend exactement les textes attendus sur le mur de briques, sans en-tête, et le pied de page présente le logo joint en clair sur fond sombre, en une seule colonne lisible sur téléphone."
+    }
+  }
+}

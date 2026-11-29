@@ -1,0 +1,23 @@
+   · jobs.wait fait : Tâche terminée : je relis le résultat.
+
+SINA : 
+   · site.dessin.voir fait : Les dessins de ton accueil : 9 sections (Ouverture, Les trois pièces, La phrase, L'atelier, La matière, Les teintes, Les trajets, Depuis 2019, Appel final), sur ordinateur et sur téléphone. 4 dessins gardent un défaut après une reprise : La ligne « Sacs, portefeuilles et ceintures en cuir, faits main à Toulouse. », sous le titre de l'ouverture, fait environ 12 points sur 390 : elle doit passer ver
+
+SINA : Voici ta troisième version, juste au-dessus. Elle a coûté environ 2,2 % de ton budget IA. Quatre dessins du téléphone gardent un défaut, même après une reprise. Je commence par eux.
+
+Ce qui ne va pas, sur téléphone :
+- Écran 1 : la phrase sous le titre (« Sacs, portefeuilles et ceintures en cuir, faits main à Toulouse. ») est trop petite pour se lire facilement.
+- Écran 3 : l'ouverture avec la rue est dessinée une deuxième fois en haut. C'est un défaut du dessin, pas de ta page.
+- Écran 3 : il y a une faute, « couue main » au lieu de « cousue main ». Sur ordinateur, le mot est juste.
+- Écrans 3, 4 et 5 : l'atelier, les teintes, « À Toulouse comme ailleurs » et « 2019 » restent en colonnes côte à côte. Sur téléphone, ces parties doivent s'empiler l'une sous l'autre.
+
+Ce qui est réussi :
+- Sur ordinateur, les trois dessins sont propres : rue de brique sobre avec un vélo, sans clocher ni couleurs criardes.
+- La phrase sur le tannage n'y est plus. Aucun produit n'est inventé : chaque pièce a son cadre « Ta photo ici ».
+- Les faits sont justes : les mesures, « Cuir de France », la vachette pleine fleur, le point sellier, tes trois teintes et 2019.
+- Le café au comptoir et le mur de brique de la fin racontent bien ton angle, et aucune personne n'apparaît.
+
+C'est la troisième fois que le téléphone bloque sur la même mise en page. Je te conseille de ne pas redessiner encore une fois, ce qui serait payé de nouveau. Je passerais plutôt au code en y ajoutant ces corrections comme retouches : la phrase plus grande, la faute corrigée, l'ouverture non répétée et les parties empilées sur téléphone. Tes prix exacts restent à me donner pour remplacer « [À compléter : prix exact] ».
+  ❓ Ces dessins te vont, ou qu'est-ce que tu veux changer ?  [Ils me vont, passe au code avec tes corrections]
+
+— état : waiting_user · étape 7 · budget engagé 13.68186046511628 % · 351 s
