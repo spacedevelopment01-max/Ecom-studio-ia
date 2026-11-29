@@ -66,7 +66,9 @@ function carte(c, v) {
 	return `<div class="carte"><h3>${h(v.titre || v.id)}</h3>${quand(c, v) ? `<div class="quand">📅 À publier ${h(quand(c, v))}</div>` : ''}
 		${v.publiee || v.controle?.valide ? '' : '<div class="quand" style="color:#ff9b9b">🔍 Pas encore validée par le contrôleur : attends avant de la publier.</div>'}
 		<video controls playsinline preload="metadata" poster="${v.video.couverture ? fichier(c.id, v.video.couverture) : ''}" src="${fichier(c.id, v.video.fichier)}"></video>
-		<a class="btn" href="${fichier(c.id, v.video.fichier)}" download>Enregistrer la vidéo</a>
+		${v.son_tiktok ? `<div class="texte"><label>🎵 Pour TikTok : ajoute ce son dans l’appli</label><b>${h(v.son_tiktok.titre)}</b>${v.son_tiktok.artiste ? ' · ' + h(v.son_tiktok.artiste) : ''}${v.son_tiktok.moment ? '<br>À partir de ' + h(v.son_tiktok.moment) : ''}${v.son_tiktok.volume ? ', volume ' + h(v.son_tiktok.volume) : ''}${v.son_tiktok.secours ? '<br><small>Si ton compte ne le trouve pas : « ' + h(v.son_tiktok.secours) + ' »</small>' : ''}</div>
+		${v.video.tiktok ? `<a class="btn" href="${fichier(c.id, v.video.tiktok)}" download>Enregistrer la version pour TikTok (sans musique)</a>` : ''}` : ''}
+		<a class="btn ${v.son_tiktok && v.video.tiktok ? 'second' : ''}" href="${fichier(c.id, v.video.fichier)}" download>Enregistrer la vidéo${v.son_tiktok && v.video.tiktok ? ' (avec sa musique, pour YouTube et Instagram)' : ''}</a>
 		${iphone ? '<div class="astuce">Sur iPhone : touche « Enregistrer la vidéo », puis le bouton Partager › « Enregistrer la vidéo » pour la mettre dans tes Photos.</div>' : ''}
 		${v.video.couverture ? `<a class="btn second" href="${fichier(c.id, v.video.couverture)}" download>Enregistrer la couverture</a>` : ''}
 		${textes || '<div class="astuce">Les textes de publication ne sont pas encore prêts.</div>'}

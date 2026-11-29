@@ -40,7 +40,9 @@ export function installer(ctx) {
 		const cle = clePFM(); if (!cle) throw new Error('Colle d’abord ta clé Post for Me (page « Publication auto »).');
 		const e = lire(c), v = e.videos?.[id], pa = e.publication_auto || {};
 		if (!v) throw new Error('Vidéo introuvable.');
-		const comptesP = pa.service === 'postforme' ? (pa.comptes || []).filter((a) => RESEAUX_OK.has(a.platform)) : [];
+		// un son TikTok conseillé : il ne s'ajoute que dans l'appli TikTok, donc TikTok attend l'utilisateur (une alerte le prévient)
+		const comptesP = pa.service === 'postforme' ? (pa.comptes || []).filter((a) => RESEAUX_OK.has(a.platform) && !(v.son_tiktok && !manuel && /^tiktok/.test(a.platform))) : [];
+		if (!comptesP.length && v.son_tiktok && !manuel) return {attente: 'tiktok'};   // seulement TikTok relié : l'utilisateur publie lui-même avec le son
 		if (!comptesP.length) throw new Error('Choisis d’abord tes réseaux (page « Publication auto »).');
 		if (!v.video?.fichier || /brouillon/.test(v.video.fichier)) throw new Error('La vidéo n’est pas encore finie.');
 		if (!v.publication) throw new Error('Les textes de publication ne sont pas encore prêts.');

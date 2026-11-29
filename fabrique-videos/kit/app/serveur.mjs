@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 import {execFileSync, spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {creerLicence} from './licence.mjs';
+import {installer as installerAlertes} from './notifier.mjs';
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RACINE = path.resolve(ICI, '..');
 const D = path.join(RACINE, 'donnees');
@@ -102,7 +103,7 @@ async function routeTel(req, res, jeton) {
 	if (reste === '/api/etat') {
 		const comptes = liste().comptes.map((c) => { const e = lire(c.id);
 			const videos = (e.ordre_videos || []).map((i) => e.videos[i]).filter((v) => v && v.video?.fichier && (v.etape || 1) >= 4)
-				.map((v) => ({id: v.id, titre: v.titre, etape: v.etape, video: v.video, publication: v.publication || null, publier: v.publier || null, publiee: v.publiee || null, resultats: v.resultats || null, controle: v.controle ? {statut: v.controle.statut, valide: controleOk(c.id, v)} : null}));
+				.map((v) => ({id: v.id, titre: v.titre, etape: v.etape, video: v.video, publication: v.publication || null, son_tiktok: v.son_tiktok || null, publier: v.publier || null, publiee: v.publiee || null, resultats: v.resultats || null, controle: v.controle ? {statut: v.controle.statut, valide: controleOk(c.id, v)} : null}));
 			return {id: c.id, nom: nomDe(c, e), plan_debut: e.plan_debut || null, videos, objectif: e.objectif || null}; });
 		return envoyer(res, 200, JSON.stringify({comptes}));
 	}
@@ -306,6 +307,7 @@ const routes = {
 		e.territoire = json(path.join(dossier(c), 'territoire.json'), null);
 		e.gouts_tous = gouts(path.join(D, 'gouts.md'));
 		e.credits = json(path.join(D, 'credits.json'), e.credits);
+		e.alertes = ALERTES.etat();
 		e.prix_1000 = json(path.join(dossier(c), 'reglages.json'), json(path.join(D, 'reglages.json'), {})).prix_pour_1000_caracteres;
 		e.musiques = json(path.join(RACINE, 'moteur', 'public', 'musiques', 'liste.json'), []);
 		try { e.musiques_perso = fs.readdirSync(path.join(D, 'musiques')).filter((f) => /\.(mp3|wav|m4a|ogg)$/i.test(f)); } catch { e.musiques_perso = []; }
@@ -390,7 +392,7 @@ const routes = {
 		envoyer(res, r ? 200 : 400, '{}');
 	},
 	async 'POST /api/preference'(req, res) {
-		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee', 'compilations_auto', 'sms_voix'].includes(cle)) return envoyer(res, 400, '{}');
+		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee', 'compilations_auto', 'sms_voix', 'tiktok_pro'].includes(cle)) return envoyer(res, 400, '{}');
 		modifier(compteDe(compte), (e) => { if (valeur === null || valeur === undefined) delete e[cle]; else e[cle] = typeof valeur === 'boolean' ? valeur : String(valeur).slice(0, 200); }); envoyer(res, 200, '{}');
 	},
 	async 'GET /api/agenda.ics'(req, res, u) { const c = compteDe(u.searchParams.get('compte')); envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="clap-${c}.ics"`}); },
@@ -405,6 +407,8 @@ async function chargerAuto() {
 	if (AUTO || l.etat !== 'ok' || l.offre !== 'pilote' || !fs.existsSync(path.join(ICI, 'auto.mjs'))) return;
 	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes});
 }
+// les alertes sur le téléphone (ntfy), pour les deux offres
+const ALERTES = installerAlertes({fs, path, D, RACINE, PY, json, lire, liste, dossier, journal, corpsJson, envoyer, controleOk, routes, spawn, crypto, ecrireJson});
 await LIC.verifier(true).catch(() => {});
 await chargerAuto();
 setInterval(() => LIC.verifier().then(chargerAuto).catch(() => {}), 6 * 3600e3);

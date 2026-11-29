@@ -99,6 +99,14 @@ prête ou publiée**. Tu n'as rien à lancer : le chef d'orchestre s'en charge d
 - Une vidéo non contrôlée, ou modifiée depuis son contrôle, **ne part jamais** sur les réseaux.
 - Ne touche jamais au champ `controle` d'une vidéo : il appartient au contrôleur.
 
+## Les alertes sur le téléphone
+
+Si l'utilisateur les a activées (page « Sur mon téléphone »), c'est **Clap lui-même** (le serveur) qui prévient son
+téléphone par ntfy : ce qui l'attend, l'heure de publier (avec la vidéo jointe et le son TikTok conseillé), les problèmes
+(une demande en `erreur`, une publication ratée, le plafond atteint) et les vidéos qui décollent. Toi, tu n'envoies rien :
+il suffit que l'état soit juste (une demande qui échoue passe bien par `etat.py erreur`, avec une explication claire, car
+c'est elle qui part sur son téléphone).
+
 ## La mémoire des goûts
 
 Chaque fois que l'utilisateur corrige ou précise quelque chose (« pas de bonjour », « plus de rythme », « tu me copies »,
@@ -121,7 +129,7 @@ Ce qu'il a dit une fois ne se redemande pas et ne se refait pas.
 | `garder_texte` {video} | **c'est l'accord écrit pour payer la voix annoncée** : `outils/voix.py <dossier> --oui`, puis `outils/prepare.py <dossier>`. Lis `controle.txt` : s'il manque ou se répète des mots, dis-le. Écris `voix` = {fichier, controle}. Étape 3. |
 | `garder_texte` {video, voix: false} (conversation SMS « à lire ») | **aucune voix, rien à payer** : écris `messages.json` (les messages dans l'ordre, voir `outils/sans_voix.py`), lance `python3 outils/sans_voix.py <dossier>`, mets `sans_voix` = true dans la vidéo, puis fais tout de suite le travail de `garder_voix_video` (montage, contrôle) et passe à l'étape 4. `voix: true` = sketch lu à deux voix (`dialogue.json`, voir « Les sketchs »), comme une voix normale. |
 | `garder_voix_video` {video} | dessine et monte (voir « Fabriquer la vidéo »), écris `video` = {fichier, planche, couverture, note}. Étape 4. |
-| `garder_video` {video} | écris `publication` = {titre, description, tiktok, commentaire} (5 hashtags max) et marque l'idée utilisée. Si la vidéo n'a pas encore d'heure (`publier`), donne-lui la prochaine heure libre des `horaires`. Étape 5. |
+| `garder_video` {video} | écris `publication` = {titre, description, tiktok, commentaire} (5 hashtags max) et marque l'idée utilisée. Si la vidéo s'y prête, conseille un son TikTok du moment et fais la version sans musique (`recettes/musique-tiktok.md`). Si la vidéo n'a pas encore d'heure (`publier`), donne-lui la prochaine heure libre des `horaires`. Étape 5. |
 | `changer` {video, etape, message, source?} | refais l'étape demandée en tenant compte du message (si `source` = "controleur" : voir « Le contrôleur »). Une nouvelle voix coûte de nouveau : annonce le prix et attends un « oui » écrit (message ou terminal). |
 | `message` {message, video?} | la discussion de la page, présentée comme une messagerie : réponds dans `reponse` comme dans un échange de messages (court, chaleureux, tutoiement, 1 à 4 phrases, pas de titres ni de listes longues) et fais ce qui est demandé. `video` = la vidéo ouverte quand il a écrit : son message porte sur elle. Pendant la mise en route (`mise_en_route.etape` < 5), aide-le à franchir l'étape où il en est. Si c'est une remarque de goût, retiens-la et dis-le en une phrase. Relis les messages précédents (demandes `message` du compte) pour suivre la conversation. |
 | `gout` {texte, tous} | `outils/etat.py gout "<texte>" --compte <compte>` (avec `--tous` si `tous` est vrai), puis applique-le dès maintenant. |

@@ -1,0 +1,130 @@
+// Les alertes sur le téléphone, même loin de l'ordinateur (Clap Créateur et Clap Pilote), par ntfy : une application gratuite
+// (Android et iPhone), sans compte. Clap envoie au serveur public ntfy.sh, sur un « sujet » secret tiré au hasard ;
+// le téléphone y est abonné en scannant un code QR. Une vidéo jointe reste au plus quelques heures sur ce serveur.
+// Réglages : donnees/notifications.json = {actif, sujet, serveur, quoi: {valider, publier, problemes, succes}, envoyees: {clé: date}}.
+export function installer(ctx) {
+	const {fs, path, D, RACINE, PY, json, lire, liste, dossier, journal, corpsJson, envoyer, controleOk, routes, spawn, crypto, ecrireJson} = ctx;
+	const F = path.join(D, 'notifications.json');
+	const QUOI = {valider: true, publier: true, problemes: true, succes: true};
+	const reglages = () => { const r = json(F, {}); return {actif: false, serveur: 'https://ntfy.sh', ...r, quoi: {...QUOI, ...(r.quoi || {})}, envoyees: r.envoyees || {}}; };
+	const garder = (r) => ecrireJson(F, r);
+	const nouveauSujet = () => 'clap-' + crypto.randomBytes(15).toString('base64url').replace(/[^A-Za-z0-9]/g, '').slice(0, 20).toLowerCase();
+	const lien = (r) => r.sujet ? {web: `${r.serveur}/${r.sujet}`, appli: `ntfy://${r.serveur.replace(/^https?:\/\//, '')}/${r.sujet}`} : null;
+
+	/** envoie une alerte ; fichier = une vidéo à joindre (une version légère pour le téléphone est fabriquée si besoin) */
+	async function alerter({titre, message, tags = [], priorite = 3, fichier = null, nomFichier = null}) {
+		const r = reglages(); if (!r.actif || !r.sujet) return false;
+		const q = new URLSearchParams({title: titre, message, priority: String(priorite)});   // l'émoji est déjà dans le titre : pas d'étiquette en plus
+		// sans pièce jointe : le texte est dans le corps ; avec une vidéo : la vidéo est le corps, le texte passe dans l'adresse
+		let methode = 'POST', corps = message, entetes = {};
+		const leger = fichier && fs.existsSync(fichier) ? await versionTelephone(fichier) : null;
+		if (leger) { methode = 'PUT'; corps = fs.readFileSync(leger); q.set('filename', nomFichier || path.basename(fichier)); entetes = {'Content-Type': 'video/mp4'}; }
+		else q.delete('message');
+		try {
+			const rep = await fetch(`${r.serveur}/${r.sujet}?${q}`, {method: methode, headers: entetes, body: corps, signal: AbortSignal.timeout(5 * 60000)});
+			if (!rep.ok) { journal('alerte refusée', rep.status, (await rep.text().catch(() => '')).slice(0, 200)); return false; }
+			return true;
+		} catch (e) { journal('alerte impossible', String(e.message || e)); return false; }
+	}
+	/** une copie de 14 Mo au plus (la limite des pièces jointes de ntfy.sh est de 15 Mo), ou null */
+	function versionTelephone(f) {
+		if (fs.statSync(f).size <= 14e6) return Promise.resolve(f);
+		const sortie = f.replace(/\.mp4$/i, '') + '-telephone.mp4';
+		if (fs.existsSync(sortie) && fs.statSync(sortie).mtimeMs >= fs.statSync(f).mtimeMs) return Promise.resolve(fs.statSync(sortie).size <= 14e6 ? sortie : null);
+		return new Promise((ok) => {
+			const p = spawn(PY, [path.join(RACINE, 'outils', 'version_tel.py'), f, sortie], {cwd: RACINE, windowsHide: true});
+			p.on('close', (code) => ok(code === 0 && fs.existsSync(sortie) && fs.statSync(sortie).size <= 14e6 ? sortie : null));
+			p.on('error', () => ok(null));
+		});
+	}
+
+	// ——— ce qui mérite une alerte : on regarde l'état toutes les minutes, et chaque événement n'est envoyé qu'une fois ———
+	const enCours = (e, id) => (e.demandes || []).some((d) => d.video === id && (d.statut === 'en_attente' || d.statut === 'en_cours'));
+	const pret = (v) => ({1: (v.histoires || []).length, 2: (v.texte || []).length, 3: !!v.voix?.fichier, 4: !!v.video?.fichier}[v.etape || 1]);
+	function heurePrevue(e, v) {
+		const p = v.publier; if (!p) return null;
+		const m = String(p.heure || '').match(/(\d{1,2})\s*[h:]\s*(\d{0,2})/); if (!m) return null;
+		let d; if (p.jour && e.plan_debut) { d = new Date(e.plan_debut + 'T12:00:00'); d.setDate(d.getDate() + Number(p.jour) - 1); } else return null;
+		d.setHours(Number(m[1]), Number(m[2] || 0), 0, 0); return d;
+	}
+	/** la liste des événements du moment : [{cle, quoi, titre, message, tags, priorite, fichier?}] */
+	function evenements() {
+		const L = [];
+		for (const cpt of liste().comptes) {
+			const e = lire(cpt.id), nom = e.chaine?.noms?.[e.chaine?.nom_choisi]?.nom || cpt.nom || cpt.id, V = Object.values(e.videos || {});
+			const pub = e.publication_auto || {}, auto = pub.actif && pub.service === 'postforme';
+			// 1. ce qui t'attend
+			const attend = V.filter((v) => (v.etape || 1) < 5 && !v.publiee && !enCours(e, v.id) && pret(v) && !(v.etape === 4 && v.controle && !controleOk(cpt.id, v)));
+			// une seule alerte pour tout ce qui attend, envoyée seulement quand quelque chose de nouveau s'y ajoute
+			if (attend.length) L.push({cle: `valider:${cpt.id}`, cles: attend.map((v) => `valider:${cpt.id}:${v.id}@${v.etape || 1}`), quoi: 'valider', tags: ['point_right'],
+				titre: attend.length === 1 ? `👉 « ${attend[0].titre || attend[0].id} » t'attend` : `👉 ${attend.length} vidéos t'attendent`,
+				message: `${nom} : ouvre Clap pour ${attend.length === 1 ? 'la valider' : 'les valider'}. Clap continue dès que tu as cliqué.`});
+			for (const v of V) {
+				// 2. l'heure de publier à la main (pas de publication automatique, ou un son TikTok à ajouter)
+				const h = heurePrevue(e, v), fini = (v.etape || 1) >= 5 && v.video?.fichier && controleOk(cpt.id, v);
+				const tiktokMain = !!v.son_tiktok, aLaMain = !auto || tiktokMain;
+				if (fini && !v.publiee && aLaMain && h && Date.now() >= h.getTime() - 10 * 60000 && Date.now() < h.getTime() + 6 * 3600e3) {
+					const son = v.son_tiktok;
+					const f = tiktokMain && v.video?.tiktok ? path.join(dossier(cpt.id), v.video.tiktok) : path.join(dossier(cpt.id), v.video.fichier);
+					L.push({cle: `publier:${cpt.id}:${v.id}`, quoi: 'publier', tags: ['iphone'], priorite: 4, fichier: f, nomFichier: `${v.id}.mp4`,
+						titre: `📲 C'est l'heure de publier « ${v.titre || v.id} »`,
+						message: (son ? `Sur TikTok, ajoute le son « ${son.titre} »${son.artiste ? ' de ' + son.artiste : ''}${son.moment ? ', à partir de ' + son.moment : ''}${son.volume ? ', volume ' + son.volume : ''}. ` : '')
+							+ (auto && tiktokMain ? 'Les autres réseaux sont publiés tout seuls. ' : '') + 'La vidéo est jointe.'
+							+ (v.publication?.tiktok ? `\n\nTexte à copier :\n${String(v.publication.tiktok).slice(0, 2200)}` : '')});
+				}
+				// 3. les problèmes
+				if (v.publication_auto?.statut === 'erreur') L.push({cle: `pub-erreur:${cpt.id}:${v.id}:${v.publication_auto.essais || 0}`, quoi: 'problemes', tags: ['warning'], priorite: 4,
+					titre: `⚠️ « ${v.titre || v.id} » n'a pas pu être publiée`, message: String(v.publication_auto.message || 'Ouvre Clap pour voir pourquoi.').slice(0, 300)});
+				if (['bloquee', 'erreur'].includes(v.controle?.statut) && !v.publiee) L.push({cle: `controle:${cpt.id}:${v.id}:${v.controle.statut}`, quoi: 'problemes', tags: ['warning'],
+					titre: `⚠️ « ${v.titre || v.id} » est à revoir`, message: 'Le contrôleur a trouvé un problème que Clap n’a pas pu corriger seul. Ouvre Clap pour décider.'});
+			}
+			for (const d of e.demandes || []) if (d.statut === 'erreur' && d.quand && Date.now() - new Date(d.quand).getTime() < 3 * 86400e3)
+				L.push({cle: `demande:${cpt.id}:${d.id}`, quoi: 'problemes', tags: ['warning'], priorite: 4, titre: `⚠️ Clap est bloqué (${nom})`, message: String(d.reponse || d.erreur || 'Ouvre Clap pour voir ce qui bloque.').slice(0, 300)});
+			// 4. les bonnes nouvelles : une vidéo qui fait au moins 3 fois plus de vues que la moyenne des autres
+			const vues = V.map((v) => ({v, n: Number(v.resultats?.vues) || 0})).filter((x) => x.n > 0);
+			for (const x of vues) {
+				const autres = vues.filter((y) => y !== x); if (autres.length < 3) continue;
+				const moy = autres.reduce((a, y) => a + y.n, 0) / autres.length;
+				if (x.n >= 3 * moy && x.n >= 1000) L.push({cle: `succes:${cpt.id}:${x.v.id}`, quoi: 'succes', tags: ['tada'],
+					titre: `🎉 « ${x.v.titre || x.v.id} » décolle`, message: `${x.n.toLocaleString('fr-FR')} vues, ${Math.round(x.n / moy)} fois plus que d’habitude. Clap en tient compte pour la suite.`});
+			}
+		}
+		return L;
+	}
+	let occupe = false;
+	async function tour() {
+		const r = reglages(); if (!r.actif || occupe) return; occupe = true;
+		try {
+			for (const ev of evenements()) {
+				const cles = ev.cles || [ev.cle];
+				if (cles.every((k) => r.envoyees[k]) || !r.quoi[ev.quoi]) continue;
+				for (const k of cles) r.envoyees[k] = new Date().toISOString();
+				garder(r);   // noté avant l'envoi : jamais deux fois la même alerte
+				await alerter(ev);
+			}
+			// on oublie les vieilles alertes (plus de 30 jours)
+			for (const [k, d] of Object.entries(r.envoyees)) if (Date.now() - new Date(d).getTime() > 30 * 86400e3) delete r.envoyees[k];
+			garder(r);
+		} catch (e) { journal('alertes', String(e.message || e)); } finally { occupe = false; }
+	}
+	const minuterie = setInterval(tour, 60000);
+	/** à l'activation, tout ce qui existe déjà est considéré comme envoyé : on ne réveille pas le téléphone avec le passé */
+	function marquerLePasse(r) { for (const ev of evenements()) for (const k of ev.cles || [ev.cle]) r.envoyees[k] = r.envoyees[k] || new Date().toISOString(); }
+
+	Object.assign(routes, {
+		async 'POST /api/notifications'(req, res) {
+			const {action, quoi} = await corpsJson(req); const r = reglages();
+			if (action === 'activer') { if (!r.sujet) r.sujet = nouveauSujet(); r.actif = true; marquerLePasse(r); garder(r); }
+			else if (action === 'arreter') { r.actif = false; garder(r); }
+			else if (action === 'nouveau_code') { r.sujet = nouveauSujet(); garder(r); }
+			else if (action === 'quoi' && quoi && typeof quoi === 'object') { for (const k of Object.keys(QUOI)) if (k in quoi) r.quoi[k] = !!quoi[k]; garder(r); }
+			else if (action === 'essai') {
+				const ok = await alerter({titre: '✅ Clap est relié à ton téléphone', message: 'Tu recevras ici ce qui t’attend, l’heure de publier, les problèmes et les bonnes nouvelles.', tags: ['white_check_mark']});
+				return envoyer(res, ok ? 200 : 400, JSON.stringify(ok ? {ok: true} : {erreur: 'L’alerte n’est pas partie : vérifie la connexion à Internet de l’ordinateur, puis réessaie.'}));
+			}
+			envoyer(res, 200, JSON.stringify(etat()));
+		},
+	});
+	function etat() { const r = reglages(); return {actif: r.actif, quoi: r.quoi, lien: r.actif ? lien(r) : null, sujet: r.actif ? r.sujet : null}; }
+	return {etat, alerter, tour, evenements, arreter: () => clearInterval(minuterie)};
+}

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Rend la vidéo d'un dossier (Mac, Windows, Linux) :
   python3 outils/rendu.py donnees/comptes/<compte>/videos/<id> [--brouillon]
+  python3 outils/rendu.py <dossier> --sans-musique   -> video-tiktok.mp4 : la vidéo finie, sans la musique (voix et bruitages
+  gardés), pour y ajouter dans TikTok le son conseillé. Rapide : seul le son est refait, l'image est reprise de video.mp4.
   python3 outils/rendu.py <dossier> --images 3,12.5,20   -> seulement ces images (en secondes), dans <dossier>/images/ :
   le plus rapide pour vérifier une vidéo en 3D, dont le brouillon coûte autant que le rendu final.
 Le dossier contient plans.tsx, config.json, minutage.json, voix_finale.wav.
@@ -50,6 +52,18 @@ def main():
     # une vidéo en 3D (nouveauté « 3d ») : rendu logiciel, qui marche sur tous les ordinateurs, même sans carte graphique
     trois_d = "modules/3d'" in (D / 'plans.tsx').read_text(encoding='utf-8')
     rythme = ['--concurrency=3', '--gl=swangle'] if trois_d else ['--concurrency=4']
+    if '--sans-musique' in sys.argv:
+        V = D / 'video.mp4'
+        if not V.exists(): sys.exit('Fais d’abord le rendu final (video.mp4).')
+        C = M / 'src' / 'courante' / 'config.json'; c2 = dict(cfg); c2['musique'] = None
+        C.write_text(json.dumps(c2, ensure_ascii=False), encoding='utf-8')
+        son = D / 'son-sans-musique.aac'
+        run(npx, 'remotion', 'render', 'src/index.ts', 'Video', son, '--codec=aac', *nav, '--log=error', cwd=M)
+        out = D / 'video-tiktok.mp4'
+        run(ffmpeg, '-v', 'error', '-y', '-i', V, '-i', son, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11',
+            '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-shortest', '-movflags', '+faststart', out)
+        son.unlink(missing_ok=True)
+        print(f'Version sans musique : {out}'); return
     if '--images' in sys.argv:
         temps = [float(x) for x in sys.argv[sys.argv.index('--images') + 1].split(',') if x.strip()]
         paquet = pathlib.Path(tempfile.mkdtemp(prefix='clap-images-'))
