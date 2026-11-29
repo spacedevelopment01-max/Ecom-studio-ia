@@ -1,0 +1,19 @@
+
+CLIENT : Finalement, je ne veux pas d'angle marketing. On continue sans.
+
+SINA : 
+   · angles.passer fait : C'est noté : pas d'angle marketing pour l'instant. Je continue avec ta marque seule, et tu pourras me demander tes angles quand tu veux.
+
+SINA : 
+   · activity.plan fait : Plan de l'activité affiché.
+
+SINA : On avance avec ta marque seule. Ta carte « Ton activité » est affichée, et il me manque tes coordonnées pour ton site.
+  ❓ Tu peux répondre en une fois, même en quelques mots :
+1. Le nom officiel de ton entreprise (raison sociale, ou ton nom si tu es micro-entrepreneur) ?
+2. L'e-mail que tes clients peuvent utiliser pour te contacter ?
+3. Un numéro de téléphone à afficher sur le site ? Tu peux aussi le donner plus tard, ou ne pas en mettre.
+4. L'adresse de ton entreprise (elle figure dans les mentions légales) ?
+5. Ton numéro SIRET ? Tu peux le donner plus tard.
+6. Comment livres-tu : transporteur, délai, prix de la livraison, livraison offerte à partir d'un montant ?
+
+— état : waiting_user · étape 4 · budget engagé 2.507439534883721 % · 20 s

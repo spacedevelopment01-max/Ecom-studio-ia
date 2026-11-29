@@ -1,0 +1,106 @@
+{
+  "round": 1,
+  "groups": [
+    {
+      "angleId": "marque",
+      "subject": "coulisses",
+      "title": "Point sellier : deux aiguilles, un seul fil",
+      "points": [
+        "Cousu main au point sellier",
+        "Cuir de vachette pleine fleur",
+        "Fait main à Toulouse"
+      ],
+      "cta": "Tu l'avais déjà vu de si près ?",
+      "caption": "Deux aiguilles passent dans le même trou, l'une après l'autre, et le fil se croise au cœur du cuir.\n\nC'est le point sellier, celui qui tient chaque sac, portefeuille et ceinture Havane.\n\nUn geste lent, repris point après point, sur un cuir de vachette pleine fleur au tannage végétal.\n\nFait main à Toulouse depuis 2019.",
+      "hashtags": [
+        "#pointsellier",
+        "#maroquinerietoulouse"
+      ],
+      "visual": "Macro photograph, 4:5 vertical, 45-degree high angle, 100 mm macro, shallow depth of field. On a worn honey oak workbench, a natural vegetable-tanned leather strip stands upright in a wooden stitching clamp, lower right third. Two blunt needles hang from the same hole, linked by an ochre waxed linen thread mid-stitch; a steel awl lies flat beside the clamp. Exactly four objects: leather strip, clamp, two needles with thread, awl. Upper left half: soft blurred oak, calm for the title. One raking window light from the left reveals grain and stitches. No people, no hands, no text, no logo, no watermark.",
+      "look": "Très gros plan macro en plongée oblique, palette chaude miel et ocre, image de geste et de texture : matière et outils, sans produit fini.",
+      "product": null,
+      "concept": {
+        "idea": "Montrer le point sellier en train de se faire, au plus près du cuir et du fil, sans aucune main.",
+        "composition": "Pince et cuir dans le tiers bas à droite ; titre en haut à gauche sur le bois flou ; les trois points en colonne sous le titre ; l'appel en pastille discrète en bas à gauche.",
+        "framing": "Macro 4:5, plongée à 45 degrés, objectif 100 mm, faible profondeur de champ.",
+        "setting": "Établi de chêne patiné couleur miel, dans un coin d'atelier.",
+        "light": "Une seule lumière de fenêtre rasante venue de la gauche, ombres longues et douces.",
+        "materials": "Cuir naturel au tannage végétal, fil de lin ciré ocre, chêne usé, acier de l'alène, bois de la pince.",
+        "typography": "Capitales fines et espacées, dans l'esprit du slogan de la marque, couleur crème sur le bois.",
+        "effects": "",
+        "rationale": "Le cuir et la couture prouvent la qualité mieux qu'un discours : le point sellier est un fait vrai de la fiche et un détail qu'un concurrent industriel ne peut pas signer.",
+        "diversity": "Seule image en macro et en plongée oblique, seule palette miel et ocre, sujet de coulisses centré sur l'outil et le geste, loin du nuancier blanc et de la vue du dessus sur vert.",
+        "ctaStyle": "none"
+      }
+    },
+    {
+      "angleId": "marque",
+      "subject": "produit",
+      "title": "Cuir Havane : trois teintes, un tannage",
+      "points": [
+        "Naturel, cognac et noir",
+        "Tannage végétal",
+        "Cuir de France"
+      ],
+      "cta": "Naturel, cognac ou noir : ta teinte ?",
+      "caption": "Trois bandes de cuir côte à côte, et déjà chacune raconte une saison différente.\n\nLe cuir Havane est un cuir de France, de vachette pleine fleur, au tannage végétal.\n\nIl existe en trois teintes : naturel, cognac et noir.\n\nLaquelle irait avec ton manteau d'hiver ?",
+      "hashtags": [
+        "#tannagevegetal",
+        "#cuirdefrance",
+        "#maroquinerietoulouse"
+      ],
+      "visual": "Frontal eye-level photograph, 4:5 vertical, 50 mm lens, moderate depth of field. A chalky white limewashed wall with visible brush texture fills the frame. In the lower half, a simple pale ash wooden peg rail is fixed horizontally; three long strips of full-grain leather hang from three pegs, side by side with even spacing: natural on the left, cognac in the middle, black on the right, each with clean dyed edges. The scene contains exactly four objects: the rail and three leather strips. The upper half is the bare white wall, calm, for the title. Soft morning light from a window on the right casts gentle diagonal shadows of the strips on the wall. No people, no text, no logo, no watermark.",
+      "look": "Plan frontal à hauteur d'œil, palette dominante blanc de chaux avec trois touches de cuir, image graphique et aérée d'une matière en trois teintes.",
+      "product": null,
+      "concept": {
+        "idea": "Les trois teintes de la marque présentées comme trois bandes de cuir suspendues à un mur de chaux, sans produit fini.",
+        "composition": "Patère et bandes dans la moitié basse ; titre centré dans la moitié haute sur le mur nu ; points alignés sous le titre ; appel en pastille au-dessus de la patère, à droite.",
+        "framing": "Frontal, hauteur d'œil, 4:5, objectif 50 mm.",
+        "setting": "Mur enduit à la chaux blanche, patère en frêne clair fixée à hauteur de main.",
+        "light": "Lumière douce du matin venue d'une fenêtre à droite, ombres diagonales légères.",
+        "materials": "Cuir de vachette pleine fleur naturel, cognac et noir, chaux texturée, frêne clair.",
+        "typography": "Capitales fines espacées, dans l'esprit du slogan de la marque, brun foncé sur le blanc.",
+        "effects": "",
+        "rationale": "Les teintes, le tannage et l'origine sont des faits confirmés ; les montrer en matière brute fait sentir le cuir sans dessiner un produit dont la photo manque encore.",
+        "diversity": "Seule image frontale et claire, dominée par le blanc de chaux, construite comme un nuancier vertical, quand les autres sont en macro chaude ou vue du dessus sur vert.",
+        "ctaStyle": "none"
+      }
+    },
+    {
+      "angleId": "marque",
+      "subject": "question",
+      "title": "Sac cabas : qu'emportes-tu dedans ?",
+      "points": [
+        "Sac cabas 38 x 30 cm",
+        "Cuir de vachette pleine fleur",
+        "Fait main à Toulouse"
+      ],
+      "cta": "Et dans le tien, il y a quoi ?",
+      "caption": "Mardi matin, tout ce qu'il faut pour la journée attend sur la table, autour du cabas.\n\nUn carnet, les clés, une écharpe pliée, une pomme pour la fin d'après-midi.\n\nLe Sac cabas Havane mesure 38 x 30 cm, en cuir de vachette pleine fleur cousu main au point sellier, à Toulouse.\n\nEt toi, qu'est-ce qui ne quitte jamais ton sac ?",
+      "hashtags": [
+        "#saccabas",
+        "#maroquinerietoulouse"
+      ],
+      "visual": "Exact top-down photograph, 4:5 vertical, 35 mm equivalent without wide-angle distortion. A wooden table painted in soft sage green fills the frame. Left of center, an empty rectangular area in the proportions of a 38 x 30 cm tote is kept free for the client's real photo of the bag, with a soft shadow prepared on its right side. Around it, in a loose arc on the right and bottom, at true scale: a kraft paper notebook, a ring of three brass keys, tortoiseshell sunglasses folded, a red apple, a folded oatmeal linen scarf. The scene contains exactly five objects plus the reserved place. The upper right corner is bare green, calm, for the title. Soft window light from the top left, short shadows.",
+      "look": "Vue exactement du dessus, palette dominante vert sauge, scène de vie quotidienne avec la vraie photo du cabas au centre gauche.",
+      "product": "Sac cabas",
+      "concept": {
+        "idea": "Le cabas posé au milieu des objets d'une journée, vu du dessus, pour demander à chacun ce qu'il emporte.",
+        "composition": "Place du Sac cabas au centre gauche, objets en arc à droite et en bas ; titre en haut à droite sur le vert nu ; points sous le titre ; appel en pastille en bas à droite.",
+        "framing": "Vue zénithale stricte, 4:5, sans déformation.",
+        "setting": "Table en bois peinte en vert sauge, au matin avant de partir.",
+        "light": "Lumière douce de fenêtre venue du haut à gauche, ombres courtes.",
+        "materials": "Cuir du vrai cabas, papier kraft, laiton, écaille, lin écru, peinture mate sur bois.",
+        "typography": "Capitales fines espacées, dans l'esprit du slogan de la marque, crème sur le vert.",
+        "effects": "",
+        "rationale": "Une question simple à laquelle chacun a une réponse fait parler la communauté, et la scène montre le cabas là où il vit, avec ses vraies dimensions.",
+        "diversity": "Seule vue zénithale, seule palette vert sauge, seule image qui montre un produit fini dans une scène de vie et pose une question directe.",
+        "ctaStyle": "none"
+      }
+    }
+  ],
+  "judged": "juges",
+  "overall": "La série tient sur la matière et le geste, avec des faits tous vérifiés. Seul le groupe 1 glisse vers le catalogue sur fond nu : il doit devenir une scène et un vrai conseil pour choisir sa teinte.",
+  "notes": [],
+  "at": 1795985174456
+}
