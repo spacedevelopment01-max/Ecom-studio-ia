@@ -29,7 +29,12 @@ méthode a été essayée dans le Studio, étape par étape, et ce cahier garde 
   le client est tutoyé ou vouvoyé partout pareil.
 - Le NOM d'une prestation ou d'un produit et son prix s'écrivent tels que le client les a donnés : une phrase d'émotion
   peut les accompagner, jamais les remplacer (essai réel : le nom d'une prestation était devenu une phrase d'émotion, et
-  le client n'aurait plus retrouvé sa prestation).
+  le client n'aurait plus retrouvé sa prestation). Un prix que le client n'a donné qu'à peu près (« environ », une
+  fourchette) s'écrit « [À compléter : prix exact] » : jamais un prix approché sur une boutique (le Studio le remplace
+  aussi lui-même).
+- La disposition et la photo ne décrivent jamais l'allure d'un produit qui n'a pas sa vraie photo (forme, couleur,
+  matière) : sa place est un cadre « Ta photo ici » (essai réel : « chaque carte montre la photo du produit » a fait
+  dessiner trois produits inventés, dont un dans la couleur de la marque).
 - Rien d'inventé : aucun avis, aucun chiffre, aucune promesse, aucun fait absent du dossier (essai réel : un détail du
   matériel contraire au dossier, et une façon de travailler que le client n'avait jamais dite). Aucun pictogramme dessiné : des
   photos ou de la typographie. Aucune personne sur les photos sans photo du client ou son accord écrit.
@@ -41,6 +46,9 @@ méthode a été essayée dans le Studio, étape par étape, et ce cahier garde 
   retirant), rétablit le nom exact d'une prestation remplacée, et signale deux sections qui se répètent.
 - Il cherche aussi un SERVICE ou une offre que le dossier ne propose pas, même suggéré en passant (une urgence, un
   dépannage, un devis gratuit, une garantie) : essai réel, une phrase d'appel « en cas d'urgence » était passée.
+- Il refuse une phrase vide, qui n'apprend rien au visiteur (elle annonce un sujet sans rien en dire) : elle est
+  remplacée par le fait du dossier qu'elle annonce, ou retirée ; et un prix approché, remplacé par « [À compléter : prix
+  exact] ».
 - Il relit une seconde fois, après le code : les textes du site codé, contre le dossier ; ses corrections sont posées
   dans les fichiers du thème avant les contrôles.
 
@@ -49,12 +57,22 @@ méthode a été essayée dans le Studio, étape par étape, et ce cahier garde 
 - Une page d'accueil entière ne tient pas lisiblement dans une seule image : elle se dessine en TROIS images qui se
   suivent de haut en bas (le haut avec l'en-tête, le milieu, la fin avec le pied de page). Le plan dit quelles sections
   vont dans chaque image.
-- Chaque image reçoit les images déjà dessinées de la page, comme modèle d'allure (mêmes marges, mêmes polices, mêmes
-  couleurs). Le logo n'est joint qu'à la première et à la dernière ; les autres images commencent directement par leur
-  section, sans en-tête (essai réel : le logo joint à une image du milieu avait fait dessiner un en-tête en trop).
-- Le téléphone se dessine à part, d'après le même plan : des écrans de téléphone longs, côte à côte, une seule colonne,
-  boutons larges et entiers. Chaque image de téléphone reçoit la liste exacte de ses sections : une image de téléphone
-  sans liste précise sort en format ordinateur, ou répète une section.
+- Chaque image reçoit SES sections du plan, et seulement elles, avec le morceau d'avant joint pour la continuité (mêmes
+  marges, mêmes polices, mêmes couleurs), annoncé comme déjà dessiné : aucune section n'est dessinée deux fois (essai
+  réel : les morceaux d'avant, joints « à reproduire », faisaient recommencer la fin par l'ouverture et les produits). Le
+  logo n'est joint qu'à la première et à la dernière ; les autres images commencent directement par leur section, sans
+  en-tête (essai réel : le logo joint à une image du milieu avait fait dessiner un en-tête en trop). Le logo est posé tel
+  quel, sans mot ajouté ni retiré.
+- Le téléphone se dessine à part, d'après le même plan : UN seul écran étroit par image (format portrait étroit, à la
+  largeur d'un téléphone), une seule colonne, l'en-tête du téléphone (logo, menu replié en trois traits), boutons larges
+  et entiers ; la page sur ordinateur n'est jointe que pour l'allure. Chaque image de téléphone reçoit la liste exacte de
+  ses sections (essai réel : trois écrans côte à côte dans une image d'ordinateur sortaient en page d'ordinateur sur trois
+  colonnes).
+- Un produit sans vraie photo n'est jamais dessiné : sa place est un cadre « Ta photo ici », et chaque dessin dit
+  lesquels.
+- Chaque dessin est relu avant d'être montré, par le relecteur le plus fort, qui n'a pas dessiné : produits, téléphone,
+  sections, logo, prix, textes, ouverture, arches, boutons, personnes. Refusé, il est refait une fois avec ce qu'il faut
+  corriger ; refusé encore, il est montré avec son défaut, dit honnêtement au client.
 - Le modèle d'images fait des fautes dans les textes (une ligne de prix oubliée, un zéro en trop dans un numéro, un
   panneau inventé) : le dessin sert à l'ALLURE, jamais aux textes. Les textes du site viennent toujours du plan.
 - Sur un fond sombre, le logo est en version claire.

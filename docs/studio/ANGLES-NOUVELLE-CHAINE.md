@@ -191,6 +191,32 @@ essais réels de novembre, gardées dans le code.
   informations à jour s'applique désormais à chacune de ses écritures, comme pour un client de produits).
 - Le contrôle des témoignages joués ne reconnaît que les formes courantes.
 
+## Le plan des publications après les essais réels de Havane (29 novembre 2026)
+
+Trois essais réels du plan, avec et sans angle, puis des corrections faites sans appel payant (commits 5582cc4f, e6bd3b0c,
+7d3e007a et celui de ce point) :
+
+- **Toujours relu avant d'être montré.** Le plafond de chaque appel compte ce qui est déjà dépensé. Une lecture au plus
+  long est réservée dès le départ. Si la lecture ne part vraiment pas, le plan est « pas encore relu » : il n'est pas
+  présenté comme prêt et aucune image n'est créée. Essai réel : la seconde lecture part.
+- **Seuls les doutes de la dernière lecture** sont montrés.
+- **Rien n'est écrit en mémoire pendant le plan** : les trois appels passent de 0,42 € à 0,28 € sur les jetons de l'essai.
+  La conversation de SINA garde sa mémoire d'une heure, qui reste la moins chère.
+- **Le vrai produit du client** : un groupe qui montre un produit le désigne ; la photo du client part en référence de
+  l'image. Sans photo, « Ta photo ici ».
+- **Le message de l'arrêt au double** compare ce qui est déjà utilisé à ce qui avait été annoncé au départ.
+- **Rien n'est coupé** : ni les descriptions de photo, ni le doute montré, ni l'avis du juge, ni les messages d'erreur que
+  SINA lit. Les limites sont dites dans les consignes ; le code mesure le texte entier ; un texte trop long est repris une
+  fois, puis montré entier.
+- **La langue du client** pour les descriptions de photo (contrôle gratuit de la langue).
+- **Les numéros des groupes** : le juge lit et écrit « groupe 1, 2, 3 », comme sur la carte.
+- **Une demande du client trop longue** pour un outil n'est jamais raccourcie par SINA : elle lui dit que sa demande est
+  trop longue et lui demande de la resserrer avec ses mots.
+
+Coûts réels des essais : avec angle, 0,62 € dont 0,35 € pour le plan ; sans angle, 0,67 € dont 0,29 € pour le plan. La
+carte annonce toujours environ 0,33 € probable par plan. Non vérifié en vrai : la tenue des limites de longueur et de la
+langue par le modèle, et une image créée à partir de la photo reliée.
+
 ## Le devis (appels simulés, tarifs à confirmer dans l'administration)
 
 Recherche et création par le modèle de la création (« La recherche par sol pas par astra ») : la recherche n'a jamais été

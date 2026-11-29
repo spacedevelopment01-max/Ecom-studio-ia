@@ -36,6 +36,11 @@ if (process.env.STUDIO_ESSAI_PLAFOND_EUROS?.trim()) {
   }
   console.log(`Garde-fou de l'essai allumé : plafond ${process.env.STUDIO_ESSAI_PLAFOND_EUROS} €, compté depuis ${new Date(Number(process.env.STUDIO_ESSAI_DEBUT) || Date.parse(process.env.STUDIO_ESSAI_DEBUT!)).toISOString()}.`);
 }
+// PRODUITS DESSINÉS POUR L'ESSAI (29 novembre 2026, décision du propriétaire : « pour l'instant c'est du test donc oui il
+// faut inventer les produits pas le choix ») : la variable STUDIO_ESSAI_PRODUITS_DESSINES mise à « 1 » dans la commande
+// de l'essai, avec le plafond ci-dessus, fait dessiner un produit sans photo d'après sa fiche (ses teintes seulement).
+// Jamais posée ici ni par défaut (src/lib/syna-agent/dessin/methode.ts, produitsDessinesALEssai).
+if (process.env.STUDIO_ESSAI_PRODUITS_DESSINES?.trim() === "1") console.log(`Produits sans photo dessinés d'après leur fiche : ${process.env.STUDIO_ESSAI_PLAFOND_EUROS?.trim() ? "oui (essai)" : "non : il faut aussi le plafond de l'essai"}.`);
 
 const PASSWORD = "Recette-492-fictif";
 const { one, run } = await import("../../src/lib/db");

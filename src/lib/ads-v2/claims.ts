@@ -11,7 +11,8 @@
  */
 import type { Project } from "../projects";
 import { lintClaims, lintHollow } from "../ai/tasks";
-import { limitesDuProjet } from "../syna-agent/angles-v2/communication";
+import { limitesDuProjet, recopieDeLaStrategie, recopieEnClair, RECOPIE_LABEL, strategieDuProjet } from "../syna-agent/angles-v2/communication";
+import type { StrategieV2 } from "../syna-agent/angles-v2/dossier";
 import { commenceParUnOrdre } from "../syna-agent/angles-v2/verification-strategies";
 import { estUnOrdre } from "../social-v2/fin-de-legende";
 import { adPolicyIssues } from "../engine/ad-craft";
@@ -38,14 +39,15 @@ export function ordreDansLAccroche(accroche: string | null | undefined): string 
   return null;
 }
 
-export function claimIssues(copies: { id: string; copy: AdCopy }[], p: Project, i: AdInsight, limits: { hookWords: number; primaryFirstLine: number; headline: number; description: number }): Map<string, ClaimIssue[]> {
+export function claimIssues(copies: { id: string; copy: AdCopy }[], p: Project, i: AdInsight, limits: { hookWords: number; primaryFirstLine: number; headline: number; description: number }, o: { /** La stratégie choisie (lue dans son parcours si absente) : jamais recopiée, hors accroche et signature. */ strategie?: StrategieV2 | null } = {}): Map<string, ClaimIssue[]> {
   const out = new Map<string, ClaimIssue[]>();
+  const strategie = o.strategie === undefined ? strategieDuProjet(p.id) : o.strategie;
   const proofText = norm([...i.proofs, ...i.facts.map((f) => `${f.label} ${f.value}`)].join(" "));
   const offerText = norm(i.offer ?? "");
   for (const { id, copy } of copies) {
     const list: ClaimIssue[] = [];
     const fields: [string, string][] = [["hook", copy.hook], ["primary", copy.primary], ["headline", copy.headline], ["description", copy.description], ...(copy.hookB ? ([["hookB", copy.hookB]] as [string, string][]) : []), ...(copy.sub ? ([["sub", copy.sub]] as [string, string][]) : [])];
-    for (const c of lintClaims({ hook: copy.hook, primary: copy.primary, headline: copy.headline, description: copy.description, ...(copy.sub ? { sub: copy.sub } : {}) }, p, limitesDuProjet(p.id))) list.push({ code: "unverified_claim", field: c.path, term: c.term, fix: `« ${c.term} » (${c.label}) n'est pas confirmé : retire-le ou remplace-le par un fait confirmé` });
+    for (const c of lintClaims({ hook: copy.hook, primary: copy.primary, headline: copy.headline, description: copy.description, ...(copy.sub ? { sub: copy.sub } : {}) }, p, limitesDuProjet(p.id)).filter((c) => c.label !== RECOPIE_LABEL)) list.push({ code: "unverified_claim", field: c.path, term: c.term, fix: `« ${c.term} » (${c.label}) n'est pas confirmé : retire-le ou remplace-le par un fait confirmé` });
     for (const h of lintHollow({ hook: copy.hook, primary: copy.primary, headline: copy.headline })) list.push({ code: "hollow", field: h.path, term: h.term, fix: `formule creuse « ${h.term} » : remplace-la par un détail concret` });
     for (const [field, text] of fields) {
       const t = norm(text);
@@ -62,6 +64,8 @@ export function claimIssues(copies: { id: string; copy: AdCopy }[], p: Project, 
       if (social && !norm(i.proofs.join(" ")).includes(social.trim())) list.push({ code: "fake_social_proof", field, term: social.trim(), fix: `avis ou note (« ${social.trim()} ») absents des preuves disponibles : retire-les` });
       for (const avoid of i.claimsToAvoid) if (avoid.trim() && t.includes(norm(avoid))) list.push({ code: "avoided_claim", field, term: avoid, fix: `« ${avoid} » fait partie des allégations à éviter : retire-la` });
     }
+    // La stratégie n'est jamais recopiée (seules l'accroche et la signature peuvent être reprises telles quelles).
+    for (const [field, text] of fields) for (const r of recopieDeLaStrategie(text, strategie)) list.push({ code: "policy", field, term: r.suite, fix: recopieEnClair(r) });
     // Aucun ordre au lecteur dans les accroches (la première et celle du test A/B) : refusée, elle est réécrite.
     for (const [field, text] of [["hook", copy.hook], ["hookB", copy.hookB ?? ""]] as const) {
       const ordre = ordreDansLAccroche(text);

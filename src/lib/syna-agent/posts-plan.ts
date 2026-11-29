@@ -28,7 +28,8 @@ import { loadProject, type Project } from "../projects";
 import { llmJson, plafondDuPremierAppel, type LlmCall } from "../ai/llm";
 import { lintClaims } from "../ai/tasks";
 import { extraDesFaits, faitsDuFil, nomsDonnes, plat } from "./faits-a-montrer";
-import { accrocheSansOrdre, limitesDuProjet } from "./angles-v2/communication";
+import { accrocheSansOrdre, limitesDuProjet, recopieDeLaStrategie, recopieEnClair, RECOPIE_LABEL, REGLE_DE_LA_RECOPIE, strategieChoisie, strategieDuProjet } from "./angles-v2/communication";
+import type { StrategieV2 } from "./angles-v2/dossier";
 import { DepassementDeLAnnonce, arreteeParLAnnonce, depensesDeLaTache, withTrace } from "../ai/trace";
 import { arreteeParLEssai } from "../ai/plafond-essai";
 import { getAsset } from "../library";
@@ -164,10 +165,32 @@ export const PostsPlanSchema = z.object({ groups: z.array(PostGroupSchema).lengt
  */
 export const NUMERO_DU_GROUPE = z.number().int().min(1).max(3);
 export const PostsFixSchema = z.object({ groups: z.array(z.object({ groupe: NUMERO_DU_GROUPE, group: PostGroupSchema })).min(1).max(3) });
+/**
+ * LES LONGUEURS DU JUGE, JAMAIS COUPÉES (29 novembre 2026, suite de l'essai de Havane). Son avis (why, montré au client
+ * sous « Mon doute sur celle-ci »), ses corrections (fixes) et son avis d'ensemble (overall, que SINA redit) avaient des
+ * maxima dans le schéma : plus longs, ils étaient raccourcis sur un mot par la réparation de forme de llmJson (`salvage`),
+ * et le doute était encore coupé à 320 signes par le code. Désormais le schéma n'a plus de maximum de longueur : la
+ * consigne du juge donne ces limites (`consigneDuJuge`), le code mesure chaque texte ENTIER (`tropLongsDuJuge`), et un
+ * texte trop long est montré entier, sans appel de plus ; son dépassement est écrit dans les notes du plan (le Studio le
+ * voit). Un texte démesuré reste borné par la place de sortie du juge (3 000 jetons, 6 000 au plus).
+ */
+export const LONGUEURS_DU_JUGE = { why: 320, fix: 320, overall: 500 } as const;
+export function consigneDuJuge(): string {
+  const n = LONGUEURS_DU_JUGE;
+  return `LES LONGUEURS DE TON AVIS, en signes, au plus : why ${n.why}, chaque correction (fixes) ${n.fix}, overall ${n.overall}. Écris chaque texte en entier, en phrases complètes, sous sa limite : rien n'en est jamais coupé.`;
+}
 export const PostsJudgeSchema = z.object({
-  groups: z.array(z.object({ groupe: NUMERO_DU_GROUPE, verdict: z.enum(["garde", "reprendre"]), why: z.string().min(4).max(320), fixes: z.array(z.string().min(8).max(320)).max(4).default([]) })).min(1).max(6),
-  overall: z.string().max(500).default(""),
+  groups: z.array(z.object({ groupe: NUMERO_DU_GROUPE, verdict: z.enum(["garde", "reprendre"]), why: z.string().min(4), fixes: z.array(z.string().min(8)).max(4).default([]) })).min(1).max(6),
+  overall: z.string().default(""),
 });
+/** Les textes d'un avis du juge plus longs que leur limite, mesurés sur le texte ENTIER (rien n'est coupé, ni ici ni ailleurs). */
+export function tropLongsDuJuge(v: { groups: { groupe: number; why: string; fixes: string[] }[]; overall: string }): { champ: string; signes: number; limite: number }[] {
+  const n = LONGUEURS_DU_JUGE, out: { champ: string; signes: number; limite: number }[] = [];
+  const voir = (champ: string, t: string, limite: number) => { const k = [...t].length; if (k > limite) out.push({ champ, signes: k, limite }); };
+  for (const g of v.groups) { voir(`groupe ${g.groupe} why`, g.why, n.why); g.fixes.forEach((x, k) => voir(`groupe ${g.groupe} fixes[${k + 1}]`, x, n.fix)); }
+  voir("overall", v.overall, n.overall);
+  return out;
+}
 /** Le numéro que le client voit (1, 2, 3) ramené à l'index du groupe dans le plan (0, 1, 2). */
 export function depuisLesNumeros<T extends { groupe: number }>(v: { groups: T[] }): (Omit<T, "groupe"> & { index: number })[] {
   return v.groups.map(({ groupe, ...x }) => ({ ...x, index: groupe - 1 }));
@@ -204,6 +227,7 @@ const RULES = `Règles des publications (charte de qualité du Studio) :
 - LE PRODUIT : une photo qui montre un produit du client (entier, en partie ou de loin) le désigne dans product, par son nom exact dans la liste de ses produits ; c'est sa VRAIE photo qui sert à créer l'image, jamais un produit dessiné ni inventé. Un produit marqué « sans photo » n'est jamais dessiné : sa place reste tenue par « Ta photo ici » jusqu'à ce que le client importe la sienne. Une photo sans produit du client (une matière, un outil, un geste, un lieu) : product = null.
 - Une image créée ne prouve jamais rien : elle montre une ambiance, un geste, un outil, une matière ou le vrai produit mis en scène, jamais « notre chantier », « notre plat », « une cliente », un bien ou le lieu du client (pratique trompeuse, même avec une mention « IA »). Ce qui exige une vraie photo du client n'entre pas dans le plan.
 - Aucun avis, chiffre, délai, garantie ni certification absent de la fiche du client.
+- LA STRATÉGIE : ${REGLE_DE_LA_RECOPIE}
 - LA LANGUE : tout le plan est écrit dans la langue du client, celle du texte sous l'image : la description de la photo (visual), look et le concept de l'image aussi, car le client lit « La photo prévue » sur sa carte. Jamais en anglais pour un client francophone, même pour le modèle d'images (il lit le français), même si des exemples du secteur sont en anglais.
 - LES LONGUEURS : ${consigneDesLongueurs()}`;
 
@@ -229,6 +253,8 @@ Les épreuves :
 7. LE PRODUIT. Une photo (« photo », « image ») qui montre un produit du client sans le désigner dans « produit » par son nom exact : à reprendre ; dis de le désigner, ou de faire une photo sans lui. La création de l'image ne reçoit sa vraie photo que par là ; sinon le produit serait dessiné, ce qui est interdit.
 
 Sévère mais juste : un groupe qui passe les épreuves, tu le gardes. Aucune remarque de goût personnel.
+
+${consigneDuJuge()}
 
 Réponse : uniquement le JSON demandé : groups (un avis par groupe : groupe, verdict, why en une ou deux phrases, fixes = 1 à 4 corrections précises si « reprendre ») et overall (ton avis sur la série en deux phrases).`;
 
@@ -301,8 +327,9 @@ export function produitsMontres(g: Pick<PostGroup, "visual" | "concept">, noms: 
 }
 
 /** Contrôles sans IA d'un plan : chaque défaut est rendu avec l'index du groupe (ou -1 pour la série). */
-export function planIssues(p: Project, groups: PostGroup[], o: { angleIds: string[]; products: string[]; people: boolean }): { index: number; issue: string }[] {
+export function planIssues(p: Project, groups: PostGroup[], o: { angleIds: string[]; products: string[]; people: boolean; /** La stratégie choisie (lue dans son parcours si absente) : jamais recopiée, hors accroche et signature. */ strategie?: StrategieV2 | null }): { index: number; issue: string }[] {
   const out: { index: number; issue: string }[] = [];
+  const strategie = o.strategie === undefined ? strategieDuProjet(p.id) : o.strategie;
   groups.forEach((g, i) => {
     if (!o.angleIds.includes(g.angleId)) out.push({ index: i, issue: `angle « ${g.angleId} » inconnu : prends un des angles choisis par le client (${o.angleIds.join(", ")})` });
     const tags = cleanHashtags(g.hashtags);
@@ -317,7 +344,10 @@ export function planIssues(p: Project, groups: PostGroup[], o: { angleIds: strin
     const montres = g.product?.trim() ? [] : produitsMontres(g, o.products);
     if (montres.length) out.push({ index: i, issue: `la photo montre ${montres.map((n) => `« ${n} »`).join(" et ")} sans le désigner : product = son nom exact (sa vraie photo servira à créer l'image ; sans photo, « Ta photo ici » tient sa place), ou une photo sans ce produit` });
     // Ses mentions vraies (faits à montrer, 27 novembre 2026) sont des faits confirmés ; ce qu'il ne veut pas montrer, jamais.
-    const claims = lintClaims({ title: g.title, points: g.points, caption: g.caption, cta: g.cta }, p, { ...extraDesFaits(p.id), ...limitesDuProjet(p.id) });
+    const claims = lintClaims({ title: g.title, points: g.points, caption: g.caption, cta: g.cta }, p, { ...extraDesFaits(p.id), ...limitesDuProjet(p.id) }).filter((c) => c.label !== RECOPIE_LABEL);
+    // La stratégie n'est jamais recopiée dans un texte pour le lecteur (seules l'accroche et la signature peuvent l'être).
+    const recopies = [g.title, ...g.points, g.caption, g.cta].flatMap((t) => recopieDeLaStrategie(t, strategie));
+    if (recopies.length) out.push({ index: i, issue: recopies.slice(0, 2).map(recopieEnClair).join(" ; ") });
     if (claims.length) out.push({ index: i, issue: `promesse non confirmée par la fiche du client : ${claims.slice(0, 3).map((c) => `« ${c.term} » (${c.label})`).join(" ; ")}` });
     // Rien n'est coupé : un texte trop long est un défaut, repris par la stratège (29 novembre 2026).
     const longs = tropLongs(g);
@@ -405,7 +435,7 @@ export async function runPostsPlanJob(ctx: JobContext) {
   const produits = produitsDuPlan(p.id, a.conversationId);
   const products = produits.map((x) => x.nom), sansPhoto = produits.filter((x) => !x.photo).map((x) => x.nom);
   const people = peopleAllowed(p.id), brief = brandBrief(p, j);
-  const facts = { angleIds: angles.map((x) => x.id), products, people };
+  const facts = { angleIds: angles.map((x) => x.id), products, people, strategie: strategieChoisie(j) };
   // Les modèles de publication du secteur du client, reconnus sans IA dans ce qu'il vend.
   const offer = [String(j.start?.offer?.value ?? ""), p.product?.name, p.product?.category, p.product?.summary, ...products, ...(p.business === "services" ? (p.services?.services ?? []).map((x) => x.name) : [])].filter(Boolean).join(" ");
   const core = [p.product?.name, p.product?.category, ...products, ...(p.business === "services" ? (p.services?.services ?? []).map((x) => x.name) : [])].filter(Boolean).join(" ");
@@ -457,7 +487,11 @@ export async function runPostsPlanJob(ctx: JobContext) {
   // 2) et 3) Contrôles du Studio, puis le juge lit le plan entier.
   // Le juge rend les numéros que le client voit (1, 2, 3) : ramenés ici à l'index du plan.
   type Lecture = { groups: (Omit<z.infer<typeof PostsJudgeSchema>["groups"][number], "groupe"> & { index: number })[]; overall: string };
-  const judge = async (round: number, only?: number[]): Promise<Lecture> => { const v = await ask(`judge:${round}`, judgeSystem, judgePrompt(groups, only), PostsJudgeSchema, postsPlanDeps.judge, { task: "quality_control", out: 3000, reserve: 0 }); return { overall: v.overall, groups: depuisLesNumeros(v) }; };
+  const judge = async (round: number, only?: number[]): Promise<Lecture> => { const v = await ask(`judge:${round}`, judgeSystem, judgePrompt(groups, only), PostsJudgeSchema, postsPlanDeps.judge, { task: "quality_control", out: 3000, reserve: 0 });
+    // Trop long : montré entier, sans appel de plus ; le dépassement est écrit dans les notes du plan.
+    const longs = tropLongsDuJuge(v);
+    if (longs.length) notes.push(`avis du juge plus long que permis, montré entier : ${longs.map((x) => `${x.champ} fait ${x.signes} signes pour ${x.limite} au plus`).join(" ; ")}`);
+    return { overall: v.overall, groups: depuisLesNumeros(v) }; };
   type Refusal = { index: number; why: string; fixes: string[] };
   const refusalsOf = (v: Lecture | null, only?: number[]): Refusal[] => {
     const byCode = planIssues(p, groups, facts);
@@ -474,7 +508,7 @@ export async function runPostsPlanJob(ctx: JobContext) {
   const aLire = relecture ? j.posts!.nonRelu! : [0, 1, 2];
   let nonRelu: number[] = [];
   try { verdict = await judge(1, relecture ? aLire : undefined); overall = verdict.overall || overall; }
-  catch (e) { if (arretDeLaTache(e, ctx.job.id)) throw e; judged = "non_juges"; nonRelu = [...aLire]; notes.push(`plan non jugé (${(e as Error).message.slice(0, 120)})`); }
+  catch (e) { if (arretDeLaTache(e, ctx.job.id)) throw e; judged = "non_juges"; nonRelu = [...aLire]; notes.push(`plan non jugé (${(e as Error).message})`); }
   // Les doutes de la DERNIÈRE lecture seulement : un groupe relu ici porte le doute de cette lecture ; un groupe qu'elle
   // ne relit pas garde le doute de sa dernière lecture (relecture d'un plan déjà montré).
   const anciens: Refusal[] = relecture ? j.posts!.groups.map((g, i) => (g.doubt && !aLire.includes(i) ? { index: i, why: g.doubt, fixes: [] as string[] } : null)).filter((x): x is Refusal => !!x) : [];
@@ -489,14 +523,14 @@ export async function runPostsPlanJob(ctx: JobContext) {
       // La consigne de la stratège, inchangée ; ce qui change (réécrire seulement les groupes refusés) passe dans la demande.
       // Sa réserve laisse toujours partir la seconde lecture ; sans place pour elle, la reprise ne part pas.
       fixed = { groups: depuisLesNumeros(await ask("fix", postsEducated(POSTS_PLAN_SYSTEM, "stratege"), prompt, PostsFixSchema, postsPlanDeps.fix, { task: "strategy", out: 7000, reserve: lectureMax })) };
-    } catch (e) { if (arretDeLaTache(e, ctx.job.id)) throw e; notes.push(`reprise non faite (${(e as Error).message.slice(0, 120)})`); }
+    } catch (e) { if (arretDeLaTache(e, ctx.job.id)) throw e; notes.push(`reprise non faite (${(e as Error).message})`); }
     const redone = fixed ? refused.map((r) => r.index).filter((i) => fixed!.groups.some((x) => x.index === i)) : [];
     if (redone.length) {
       groups = groups.map((g, i) => fixed!.groups.find((x) => x.index === i && redone.includes(i))?.group ?? g);
       let second: Lecture | null = null;
       if (judged === "juges") {
         try { second = await judge(2, redone); overall = second.overall || overall; }
-        catch (e) { if (arretDeLaTache(e, ctx.job.id)) throw e; notes.push(`reprise non relue (${(e as Error).message.slice(0, 120)})`); }
+        catch (e) { if (arretDeLaTache(e, ctx.job.id)) throw e; notes.push(`reprise non relue (${(e as Error).message})`); }
       }
       // Un groupe réécrit garde seulement les doutes de SA dernière lecture : celle de la reprise, ou, sans elle, aucun avis
       // du juge (il portait sur l'ancien texte) ; seuls les contrôles du Studio, refaits sur le nouveau texte, restent.
@@ -507,7 +541,7 @@ export async function runPostsPlanJob(ctx: JobContext) {
 
   const plan: SinaPosts = {
     round: relecture ? j.posts!.round : (j.posts?.round ?? 0) + 1,
-    groups: groups.map((g, i) => { const r = refused.find((x) => x.index === i); return { ...finDeLegende(g, notes, i), ...(r ? { doubt: r.why.slice(0, 320) } : {}) }; }),
+    groups: groups.map((g, i) => { const r = refused.find((x) => x.index === i); return { ...finDeLegende(g, notes, i), ...(r ? { doubt: r.why } : {}) }; }),
     judged, overall, notes, ...(nonRelu.length ? { nonRelu } : {}), at: Date.now(),
   };
   // Un plan que personne n'a relu en entier n'est pas montré comme fini : l'étape reste en cours, et SINA le dit.

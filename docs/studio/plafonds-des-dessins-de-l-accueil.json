@@ -1,136 +1,219 @@
 {
- "note": "Mesuré sans appel par tests/site-dessins-d-abord.test.ts (29 novembre 2026), fiche de Havane portée à la taille maximale, plan de dix sections au plus long, deux produits photographiés. Euros. coutMaxCalcule : la réserve que le Studio prend avant l'appel ; plafondRestant : ce que l'étape peut encore engager (son plafond, dans celui de la tâche) ; dejaDepense : le plus cher mesuré en essai réel pour les étapes d'avant (plan 0,25 €, juge 0,08 €, dessin 0,114 €).",
+ "note": "Mesuré sans appel par tests/site-dessins-d-abord.test.ts (29 novembre 2026), fiche de Havane portée à la taille maximale, plan de dix sections au plus long, deux produits photographiés. Euros. coutMaxCalcule : la réserve que le Studio prend avant l'appel ; plafondRestant : ce que l'étape peut encore engager (son plafond, dans celui de la tâche) ; dejaDepense : le plus cher mesuré en essai réel pour les étapes d'avant (plan 0,25 €, juge 0,08 €, dessin 0,114 €), et le probable estimé d'une relecture (0,065 €, pas encore mesuré). Devis du client : probable d'après l'essai réel de Havane (plan 0,1648 €, juge 0,0474 €, un dessin 0,05 €) et cinq premières relectures ; maximum : borné au double du probable. Un dessin refait et sa seconde relecture sont à la charge du Studio (décision du propriétaire du 29 novembre 2026) : sa borne, chaque dessin refait et relu, est à part (studioMaximum), et son probable suppose 40 % de dessins refaits.",
  "devisDesDessins": {
   "probable": 0.815,
-  "maximum": 1.304,
-  "arretAuDouble": 1.63
+  "maximum": 1.63,
+  "arretAuDouble": 1.63,
+  "studioProbable": 0.24,
+  "studioMaximum": 3.490565,
+  "partDesDessinsRefaits": 0.4
  },
  "devisDeLaSuite": {
-  "probable": 1.4,
-  "maximum": 2.24,
+  "probable": 1.39,
+  "maximum": 2.224,
   "photos": 8
  },
  "appels": [
   {
    "etape": "syna-dessin-plan-1",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.33715,
-   "plafondRestant": 0.4558,
+   "coutMaxCalcule": 0.34188,
+   "plafondRestant": 0.46555,
    "dejaDepense": 0,
-   "signes": 48101
+   "signes": 50155
   },
   {
    "etape": "syna-dessin-juge-1",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.29799,
-   "plafondRestant": 0.45861,
+   "coutMaxCalcule": 0.30553,
+   "plafondRestant": 0.47422,
    "dejaDepense": 0.25,
-   "signes": 64168
+   "signes": 67440
+  },
+  {
+   "etape": "syna-dessin-relecture-1",
+   "comptage": "un jeton pour deux signes",
+   "coutMaxCalcule": 0.2862,
+   "plafondRestant": 0.42,
+   "dejaDepense": 0.444,
+   "signes": 34404
+  },
+  {
+   "etape": "syna-dessin-relecture-1",
+   "comptage": "un jeton pour deux signes",
+   "coutMaxCalcule": 0.29483,
+   "plafondRestant": 0.42,
+   "dejaDepense": 0.623,
+   "signes": 38153
+  },
+  {
+   "etape": "syna-dessin-relecture-1",
+   "comptage": "un jeton pour deux signes",
+   "coutMaxCalcule": 0.28606,
+   "plafondRestant": 0.42,
+   "dejaDepense": 0.802,
+   "signes": 34343
+  },
+  {
+   "etape": "syna-dessin-relecture-1",
+   "comptage": "un jeton pour deux signes",
+   "coutMaxCalcule": 0.30487,
+   "plafondRestant": 0.42,
+   "dejaDepense": 0.981,
+   "signes": 42513
+  },
+  {
+   "etape": "syna-dessin-relecture-1",
+   "comptage": "un jeton pour deux signes",
+   "coutMaxCalcule": 0.30566,
+   "plafondRestant": 0.42,
+   "dejaDepense": 1.16,
+   "signes": 42857
   },
   {
    "etape": "dessin 1",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.17803,
-   "plafondRestant": 0.27673,
+   "coutMaxCalcule": 0.18383,
+   "plafondRestant": 0.27811,
    "dejaDepense": 0.33,
-   "signes": 15280,
+   "signes": 16265,
    "imagesJointes": 3
   },
   {
    "etape": "dessin 2",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.2003,
-   "plafondRestant": 0.27673,
-   "dejaDepense": 0.444,
-   "signes": 19053,
+   "coutMaxCalcule": 0.20688,
+   "plafondRestant": 0.27811,
+   "dejaDepense": 0.509,
+   "signes": 20053,
    "imagesJointes": 3
   },
   {
    "etape": "dessin 3",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.2059,
-   "plafondRestant": 0.27673,
-   "dejaDepense": 0.558,
-   "signes": 15319,
-   "imagesJointes": 5
+   "coutMaxCalcule": 0.19913,
+   "plafondRestant": 0.27811,
+   "dejaDepense": 0.688,
+   "signes": 16400,
+   "imagesJointes": 4
   },
   {
    "etape": "dessin 4",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.24081,
-   "plafondRestant": 0.27673,
-   "dejaDepense": 0.672,
-   "signes": 23576,
+   "coutMaxCalcule": 0.25085,
+   "plafondRestant": 0.27811,
+   "dejaDepense": 0.867,
+   "signes": 24950,
    "imagesJointes": 4
   },
   {
    "etape": "dessin 5",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.24307,
-   "plafondRestant": 0.27673,
-   "dejaDepense": 0.786,
-   "signes": 23960,
+   "coutMaxCalcule": 0.25313,
+   "plafondRestant": 0.27811,
+   "dejaDepense": 1.046,
+   "signes": 25324,
    "imagesJointes": 4
   },
   {
    "etape": "syna-dessin-plan-1",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.4558,
-   "plafondRestant": 0.4558,
+   "coutMaxCalcule": 0.46555,
+   "plafondRestant": 0.46555,
    "dejaDepense": 0,
-   "signes": 48101
+   "signes": 50155
   },
   {
    "etape": "syna-dessin-juge-1",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.45861,
-   "plafondRestant": 0.45861,
+   "coutMaxCalcule": 0.47422,
+   "plafondRestant": 0.47422,
    "dejaDepense": 0.25,
-   "signes": 64168
+   "signes": 67440
+  },
+  {
+   "etape": "syna-dessin-relecture-1",
+   "comptage": "un jeton par octet",
+   "coutMaxCalcule": 0.36996,
+   "plafondRestant": 0.42,
+   "dejaDepense": 0.444,
+   "signes": 34404
+  },
+  {
+   "etape": "syna-dessin-relecture-1",
+   "comptage": "un jeton par octet",
+   "coutMaxCalcule": 0.38802,
+   "plafondRestant": 0.42,
+   "dejaDepense": 0.623,
+   "signes": 38153
+  },
+  {
+   "etape": "syna-dessin-relecture-1",
+   "comptage": "un jeton par octet",
+   "coutMaxCalcule": 0.36967,
+   "plafondRestant": 0.42,
+   "dejaDepense": 0.802,
+   "signes": 34343
+  },
+  {
+   "etape": "syna-dessin-relecture-1",
+   "comptage": "un jeton par octet",
+   "coutMaxCalcule": 0.40902,
+   "plafondRestant": 0.42,
+   "dejaDepense": 0.981,
+   "signes": 42513
+  },
+  {
+   "etape": "syna-dessin-relecture-1",
+   "comptage": "un jeton par octet",
+   "coutMaxCalcule": 0.41065,
+   "plafondRestant": 0.42,
+   "dejaDepense": 1.16,
+   "signes": 42857
   },
   {
    "etape": "dessin 1",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.17803,
-   "plafondRestant": 0.27673,
+   "coutMaxCalcule": 0.18383,
+   "plafondRestant": 0.27811,
    "dejaDepense": 0.33,
-   "signes": 15280,
+   "signes": 16265,
    "imagesJointes": 3
   },
   {
    "etape": "dessin 2",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.2003,
-   "plafondRestant": 0.27673,
-   "dejaDepense": 0.444,
-   "signes": 19053,
+   "coutMaxCalcule": 0.20688,
+   "plafondRestant": 0.27811,
+   "dejaDepense": 0.509,
+   "signes": 20053,
    "imagesJointes": 3
   },
   {
    "etape": "dessin 3",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.2059,
-   "plafondRestant": 0.27673,
-   "dejaDepense": 0.558,
-   "signes": 15319,
-   "imagesJointes": 5
+   "coutMaxCalcule": 0.19913,
+   "plafondRestant": 0.27811,
+   "dejaDepense": 0.688,
+   "signes": 16400,
+   "imagesJointes": 4
   },
   {
    "etape": "dessin 4",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.24081,
-   "plafondRestant": 0.27673,
-   "dejaDepense": 0.672,
-   "signes": 23576,
+   "coutMaxCalcule": 0.25085,
+   "plafondRestant": 0.27811,
+   "dejaDepense": 0.867,
+   "signes": 24950,
    "imagesJointes": 4
   },
   {
    "etape": "dessin 5",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.24307,
-   "plafondRestant": 0.27673,
-   "dejaDepense": 0.786,
-   "signes": 23960,
+   "coutMaxCalcule": 0.25313,
+   "plafondRestant": 0.27811,
+   "dejaDepense": 1.046,
+   "signes": 25324,
    "imagesJointes": 4
   }
  ]

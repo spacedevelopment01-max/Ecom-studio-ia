@@ -51,8 +51,9 @@ describe("dessiner puis coder : la méthode", async () => {
   it("cinq dessins : le logo seulement au premier et au dernier de l'ordinateur ; le milieu sans en-tête ; le téléphone avec la liste exacte de ses sections", () => {
     const c = M.consignesDessins(plan(), id);
     expect(c.map((x) => x.nom)).toEqual(["1-haut", "2-milieu", "3-bas", "4-tel-haut", "5-tel-bas"]);
-    expect(c[0].refs).toEqual(["logo"]);
-    expect(c[1].refs).toEqual(["haut"]);
+    expect(c[0].refs.map((r) => r.cle)).toEqual(["logo"]);
+    // Le morceau d'avant, joint pour la continuité (« suite »), jamais pour être redessiné (29 novembre 2026).
+    expect(c[1].refs).toEqual([{ cle: "haut", role: "suite" }]);
     expect(c[1].prompt).toMatch(/AUCUN logo ni en-tête dans ce morceau/);
     expect(c[2].prompt).toMatch(/le logo ne va QUE dans le pied de page/);
     expect(c[0].prompt).toContain("SECTION 1 « Section 1 »");
@@ -78,16 +79,17 @@ describe("dessiner puis coder : la méthode", async () => {
 
   it("le prix : plan, juge, cinq dessins, les photos qui manquent et le code ; le plafond garde une marge raisonnable", () => {
     const q = J.dessinQuote(0), q2 = J.dessinQuote(3);
-    // Le plan au probable mesuré (moyenne des trois essais réels : 0,09 €, 0,19 € et 0,25 €).
-    expect(J.DESSIN_COUTS.plan.probable).toBe(180_000);
-    expect(q.probableMicro).toBe(180_000 + 2 * 60_000 + 5 * 115_000 + 300_000);
+    // Le plan et le juge au probable mesuré dans l'essai réel de Havane (29 novembre 2026 : 0,1648 € et 0,0474 €) ; les
+    // dessins, leur relecture et les dessins refaits (premier temps), puis le code et sa relecture (second temps).
+    expect(J.DESSIN_COUTS.plan.probable).toBe(165_000);
+    expect(q.probableMicro).toBe(J.dessinsQuote().probableMicro! + 300_000 + 50_000);
     expect(q2.probableMicro! - q.probableMicro!).toBe(3 * (115_000 + 15_000));
     expect(q.maxMicro).toBeLessThanOrEqual(Math.round(q.probableMicro! * 1.6));
     expect(q.label).not.toMatch(/€/);
     // Essai réel du 19 novembre 2026 : un plafond de dessin sous la réserve du Studio (0,186 €) a arrêté la tâche.
     expect(J.imageMaxMicro()).toBeGreaterThanOrEqual(J.DESSIN_COUTS.image.max);
     expect(J.DESSIN_COUTS.image.max).toBeGreaterThanOrEqual(186_047);
-    expect(fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8")).toContain("trace(`dessin-${c.nom}`, plafondDuDessin(prompt, refs.map((r) => r.role)))");
+    expect(fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8")).toContain("trace(`dessin-${cle.slice(7)}`, plafondDuDessin(texte, refs.map((r) => r.role), c.aspect))");
     // Jamais sous la réserve ordinaire d'un dessin, et au moins la réserve de sa vraie demande.
     expect(J.plafondDuDessin("x", ["logo"])).toBe(J.imageMaxMicro());
     expect(J.plafondDuDessin("é".repeat(40_000), ["logo", "style", "style", "scene", "scene", "scene", "scene"])).toBeGreaterThan(J.imageMaxMicro());
@@ -106,7 +108,8 @@ describe("dessiner puis coder : la méthode", async () => {
     expect(J.codeModel()).toEqual({ provider: "openai", model: "gpt-6.2-sol", effort: "high" });
     expect(J.CODE_OUTPUT_TOKENS).toBeGreaterThanOrEqual(48_000);
     const src = fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8");
-    expect((src.match(/sansRelanceCoupee: true/g) ?? []).length).toBe(5);
+    // Le plan, le juge, la relecture des dessins, le contrôle de fidélité, le code, la relecture du code.
+    expect((src.match(/sansRelanceCoupee: true/g) ?? []).length).toBe(6);
     const llm = fs.readFileSync("src/lib/ai/llm.ts", "utf8");
     expect(llm).toContain('if (r.stop === "max_tokens" && call.sansRelanceCoupee) throw new ReponseInexploitable(REPONSE_COUPEE(), true);');
     expect(llm).toContain("if (cut && call.sansRelanceCoupee) throw new ReponseInexploitable(REPONSE_COUPEE(), true);");
@@ -222,7 +225,7 @@ describe("dessiner puis coder : SINA crée toutes les photos du site, sauf celle
     const media = fs.readFileSync("src/lib/ai/media-providers.ts", "utf8");
     expect(media).toContain('export async function aiSitePhoto(ctx: Ctx, input: { prompt: string; references: { role: "product" | "style"; data: Buffer }[]; aspect: "1:1" | "2:3" | "3:2" })');
     expect(fs.readFileSync("src/lib/syna-agent/dessin/tools.ts", "utf8")).toContain("const photosACreer = (_projectId: string, _business: string) => PHOTOS_ACCUEIL;");
-    expect(J.dessinQuote(J.PHOTOS_ACCUEIL).probableMicro).toBe(180_000 + 2 * 60_000 + (5 + 8) * 115_000 + 300_000 + 8 * 15_000);
+    expect(J.dessinQuote(J.PHOTOS_ACCUEIL).probableMicro).toBe(J.dessinsQuote().probableMicro! + 8 * (115_000 + 15_000) + 300_000 + 50_000);
   });
 });
 
