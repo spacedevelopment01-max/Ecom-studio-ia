@@ -6,6 +6,8 @@
  * Le savoir est dans le cahier `docs/sina-savoir/dessiner-puis-coder.md` (lu par les spécialistes).
  */
 import { z } from "zod";
+import { libelleDeLaRecopie, recopieDeLaStrategie, REGLE_DE_LA_RECOPIE, type RecopieDeLaStrategie } from "../angles-v2/communication";
+import type { StrategieV2 } from "../angles-v2/dossier";
 
 /** Nombre de sections de l'accueil (décision du propriétaire du 19 novembre 2026 : « on garde 8 à 10 sections »). */
 export const SECTIONS_ACCUEIL = { min: 8, max: 10 } as const;
@@ -58,6 +60,7 @@ Réponds en JSON : idee (l'idée de la page en une phrase) ; sections (dans l'or
 export const JUGE_SYSTEM = `Tu es le juge des faits d'une petite agence. Tu relis le PLAN d'une page d'accueil contre le DOSSIER du projet, texte par texte, AVANT que la page soit dessinée et payée. Celui qui a fait le plan n'est pas toi.
 Tu cherches : un fait faux ou absent du dossier (un chiffre, une promesse, un détail du matériel, une façon de travailler, un avis, une entreprise citée) ; un SERVICE ou une offre que le dossier ne propose pas, même suggéré en passant (une urgence, un dépannage, un devis gratuit, une garantie, une livraison, un rendez-vous le jour même : essai réel, « Une urgence ? Appelle-moi » pour un artisan qui n'en avait jamais parlé) ; le nom d'une prestation ou d'un produit remplacé par une phrase (il doit être rétabli tel que le dossier le donne, la phrase peut rester à côté) ; un prix différent du dossier ; le client tutoyé puis vouvoyé ; deux sections qui disent la même chose ; une CITATION (entre guillemets, signée, ou présentée comme les mots du client ou de ses clients : « mes habitués me disent… ») qui n'est pas mot pour mot dans le dossier : elle reprend ses mots exacts, ou elle est retirée (essai réel : « mes habitués me disent que le café sent encore quand ils ouvrent le sachet », signé de la cliente, alors qu'elle avait dit « le café a du goût parce qu'il est frais »).
 Tu cherches aussi un prix approché (« environ », une fourchette) : il est remplacé par « [À compléter : prix exact] », qui est juste ; et une PHRASE VIDE, qui n'apprend rien au visiteur (elle annonce un sujet sans rien en dire, ou redit son titre avec d'autres mots) : elle est remplacée par le fait du dossier qu'elle annonce, ou retirée.
+Tu cherches enfin une phrase qui RECOPIE la stratégie marketing du dossier : ${REGLE_DE_LA_RECOPIE} Une telle phrase est réécrite avec d'autres mots, la même idée, sans rien inventer ; les phrases déjà relevées par le Studio sont listées après le plan, chacune est corrigée.
 Pour chaque défaut, une correction : section (son numéro, à partir de 1), avant (le texte exact du plan), apres (le texte vrai qui le remplace, ou vide pour le retirer), pourquoi. Ne corrige rien par goût : seulement ce qui est faux, inventé ou répété. Réponds en JSON : corrections, avis (deux phrases).`;
 
 export const CODE_SYSTEM = `Tu es un développeur de thèmes Shopify du plus haut niveau, et un intégrateur exigeant. Tu codes la PAGE D'ACCUEIL d'un thème Shopify (Online Store 2.0) d'après le plan et les dessins joints, fidèlement (même ordre, mêmes dispositions, même allure, mêmes couleurs), en suivant ton cahier « Dessiner puis coder une page ». Les TEXTES viennent du plan, mot pour mot (les dessins ont des fautes : le plan a toujours raison).
@@ -143,6 +146,27 @@ export function nettoyerPlan(plan: PlanPage): { plan: PlanPage; retires: string[
     s.textes = (t.length ? t : [s.nom]).map(insecables);
   }
   return { plan: out, retires, prix };
+}
+
+/**
+ * LA STRATÉGIE N'EST JAMAIS RECOPIÉE (29 novembre 2026, essai réel : une phrase de l'accueil reprenait le positionnement
+ * presque mot pour mot) : les textes du plan qui reprennent plus de 5 mots à la suite d'un champ de la stratégie (hors
+ * accroche et signature), relevés sans IA. Avant le juge, ils lui sont donnés à réécrire (`recopiesPourLeJuge`) ; après
+ * ses corrections, ceux qui restent sont signalés dans le compte rendu de la tâche (le texte n'est jamais coupé par le code).
+ */
+export function recopiesDuPlan(plan: PlanPage, s: StrategieV2 | null | undefined): { section: number; texte: string; recopies: RecopieDeLaStrategie[] }[] {
+  if (!s) return [];
+  return plan.sections.flatMap((x, i) => x.textes.flatMap((t) => { const r = recopieDeLaStrategie(t, s); return r.length ? [{ section: i + 1, texte: t, recopies: r }] : []; }));
+}
+/** Les recopies relevées par le Studio, dites au juge du plan (vide : rien n'est ajouté à sa demande). */
+/** Les recopies dites au juge, au plus (sa demande reste bornée : il lit déjà chaque texte du plan en entier). */
+export const RECOPIES_AU_JUGE_MAX = 10;
+export function recopiesPourLeJuge(l: ReturnType<typeof recopiesDuPlan>): string {
+  if (!l.length) return "";
+  const court = (t: string) => (t.length > 120 ? `${t.slice(0, 119)}…` : t);
+  const lignes = l.slice(0, RECOPIES_AU_JUGE_MAX).map((x) => `- section ${x.section} : ${x.recopies.map((r) => `« ${court(r.suite)} » (${libelleDeLaRecopie(r)})`).join(" ; ")}`);
+  const reste = l.length - lignes.length;
+  return `\n\nRECOPIES DE LA STRATÉGIE RELEVÉES PAR LE STUDIO (le texte qui contient chaque suite est réécrit avec d'autres mots, même idée, rien d'inventé) :\n${lignes.join("\n")}${reste > 0 ? `\n- et ${reste} autre(s) texte(s) du plan : même règle` : ""}`;
 }
 
 /** Applique les corrections du juge au plan (sans IA) : chaque texte cité est remplacé, ou retiré si la correction est vide. */

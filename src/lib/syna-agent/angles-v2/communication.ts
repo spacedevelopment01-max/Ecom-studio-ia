@@ -84,6 +84,63 @@ export function chiffresNonConfirmes(d: DossierDesAngles, connus = ""): string[]
   return [...new Set(nonConf.flatMap((t) => chiffresAvecUnite(t)))].filter((x) => significatif(x) && !permis.has(x));
 }
 
+/** La stratégie choisie du projet, lue dans son parcours (sans appel) ; null sans angle de la méthode retenue. */
+export function strategieDuProjet(projectId: string | null | undefined): StrategieV2 | null {
+  if (!projectId) return null;
+  try { return strategieChoisie(parcoursDuProjet(projectId)); } catch { return null; }
+}
+
+/**
+ * LA STRATÉGIE N'EST JAMAIS RECOPIÉE (29 novembre 2026, essai réel : le plan de l'accueil dessiné avait repris presque mot
+ * pour mot le positionnement). Seules l'accroche et la signature peuvent être reprises telles quelles dans un texte pour le
+ * visiteur ; les autres champs (positionnement, psychologie et motivation, pourquoi, clientèle, émotion, exemple de
+ * campagne, et le nom de l'angle) guident les textes, jamais recopiés. Le contrôle : une suite de PLUS DE
+ * `RECOPIE_MOTS_MAX` mots consécutifs reprise de l'un d'eux (casse, ponctuation, accents et apostrophes ignorés) est un défaut.
+ */
+export const RECOPIE_MOTS_MAX = 5;
+/** Les champs de la stratégie qui ne se recopient jamais (l'accroche et la signature, si). */
+export const CHAMPS_JAMAIS_RECOPIES = ["positionnement", "psychologie", "pourquoi", "clientele", "emotion", "campagne", "titre"] as const;
+/** La règle, dite à ceux qui écrivent et à ceux qui jugent (consigne commune, publications, publicités, plan de l'accueil). */
+export const REGLE_DE_LA_RECOPIE = `La stratégie (clientèle, psychologie et motivation, pourquoi, émotion, positionnement, exemple de campagne) est une consigne pour toi, jamais un texte à recopier : aucune phrase pour le visiteur ne reprend plus de ${RECOPIE_MOTS_MAX} mots à la suite de l'un de ces champs ; seules l'accroche et la signature peuvent être reprises telles quelles.`;
+export type RecopieDeLaStrategie = { suite: string; champ: (typeof CHAMPS_JAMAIS_RECOPIES)[number] };
+const LIBELLE_RECOPIE: Record<RecopieDeLaStrategie["champ"], string> = { positionnement: "le positionnement", psychologie: "la psychologie de la clientèle", pourquoi: "le pourquoi", clientele: "la clientèle", emotion: "l'émotion", campagne: "l'exemple de campagne", titre: "le nom de l'angle" };
+/** Les mots d'un texte, ramenés à leur forme simple (sans accents ni casse ; ponctuation et apostrophes séparent), avec leur place. */
+function motsDe(t: string): { mot: string; debut: number; fin: number }[] {
+  const out: { mot: string; debut: number; fin: number }[] = [];
+  for (const m of String(t ?? "").matchAll(/[\p{L}\p{M}\p{N}]+/gu)) out.push({ mot: m[0].normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(), debut: m.index!, fin: m.index! + m[0].length });
+  return out;
+}
+const suitesDe = (mots: string[], n: number) => { const out = new Set<string>(); for (let i = 0; i + n <= mots.length; i++) out.add(mots.slice(i, i + n).join(" ")); return out; };
+/**
+ * Les suites d'un texte pour le visiteur reprises de la stratégie (plus de `RECOPIE_MOTS_MAX` mots consécutifs d'un champ
+ * qui ne se recopie jamais), telles qu'écrites dans le texte, avec le champ repris. Une suite qui tient dans l'accroche ou
+ * la signature est permise. Sans IA ; rien sans stratégie.
+ */
+export function recopieDeLaStrategie(texte: string, s: StrategieV2 | null | undefined): RecopieDeLaStrategie[] {
+  if (!s || !texte?.trim()) return [];
+  const n = RECOPIE_MOTS_MAX + 1, mots = motsDe(texte);
+  if (mots.length < n) return [];
+  const permises = new Set([...suitesDe(motsDe(s.accroche ?? "").map((x) => x.mot), n), ...suitesDe(motsDe(s.signature ?? "").map((x) => x.mot), n)]);
+  const champs = CHAMPS_JAMAIS_RECOPIES.map((c) => ({ champ: c, suites: suitesDe(motsDe(String(s[c] ?? "")).map((x) => x.mot), n) }));
+  const out: RecopieDeLaStrategie[] = [];
+  let i = 0;
+  while (i + n <= mots.length) {
+    const cle = mots.slice(i, i + n).map((x) => x.mot).join(" ");
+    const c = permises.has(cle) ? undefined : champs.find((x) => x.suites.has(cle));
+    if (!c) { i++; continue; }
+    // La suite la plus longue reprise du même champ, à partir d'ici.
+    let k = i + n;
+    while (k < mots.length) { const suivante = mots.slice(k - n + 1, k + 1).map((x) => x.mot).join(" "); if (!c.suites.has(suivante) || permises.has(suivante)) break; k++; }
+    out.push({ suite: texte.slice(mots[i].debut, mots[k - 1].fin), champ: c.champ });
+    i = k;
+  }
+  return out;
+}
+/** Le champ repris, en mots simples (« le positionnement »). */
+export const libelleDeLaRecopie = (r: RecopieDeLaStrategie) => LIBELLE_RECOPIE[r.champ];
+/** Le défaut d'une recopie, en clair, pour celui qui réécrit : le champ repris, la suite, et ce qu'il faut faire. */
+export const recopieEnClair = (r: RecopieDeLaStrategie) => `« ${r.suite} » recopie ${LIBELLE_RECOPIE[r.champ]} de la stratégie : garde l'idée, écris-la avec tes mots (plus de ${RECOPIE_MOTS_MAX} mots à la suite ne se reprennent jamais ; seules l'accroche et la signature peuvent l'être)`;
+
 /** Ce que la communication lit de la stratégie choisie ; null sans stratégie de la méthode retenue. */
 export function communicationDuProjet(projectId: string, j?: Journey | null, connus = ""): CommunicationDeLaStrategie | null {
   const s = strategieChoisie(j ?? parcoursDuProjet(projectId));
@@ -137,6 +194,7 @@ export function consigneDeLaStrategie(c: CommunicationDeLaStrategie): string {
     accrocheSansOrdre(s) ? `- L'accroche (une piste, pas un texte à répéter partout) : « ${bref(s.accroche, 200)} »`
       : s.accroche.trim() ? "- L'accroche proposée donne un ordre au lecteur : elle ne se reprend jamais telle quelle ; l'idée reste, les mots changent, sans aucun ordre." : "",
     champ("Un exemple de campagne", s.campagne, 320),
+    `- ${REGLE_DE_LA_RECOPIE}`,
     "LIMITES DE CETTE STRATÉGIE (à tenir dans chaque texte et chaque image, avant tout le reste) :",
     ...c.limites.map((l) => `- ${bref(l, 200)}`),
   ].filter(Boolean);
@@ -178,9 +236,11 @@ export function temoignageNonAnnonce(texte: string): string | null {
 /**
  * Le contrôle des limites par le code, posé dans le contrôle des promesses (`lintClaims`, champ `limites`) : un chiffre de
  * l'étude qui n'est pas confirmé, écrit comme un fait ; un témoignage écrit par la marque qui n'est pas annoncé comme une
- * scène jouée. Rend une fonction pure (aucune lecture), appelée sur chaque texte.
+ * scène jouée ; une suite de mots recopiée de la stratégie (`recopieDeLaStrategie`). Rend une fonction pure (aucune lecture), appelée sur chaque texte.
  */
 export type ControleDesLimites = (texte: string) => { term: string; label: string }[];
+/** Le libellé d'une recopie de la stratégie dans le contrôle des promesses (les publications et les publicités le disent à part). */
+export const RECOPIE_LABEL = "phrase recopiée de la stratégie : l'idée reste, à écrire avec d'autres mots";
 export function controleDesLimites(c: CommunicationDeLaStrategie): ControleDesLimites {
   const interdits = new Set(c.etudeNonConfirmee);
   return (texte) => {
@@ -188,6 +248,8 @@ export function controleDesLimites(c: CommunicationDeLaStrategie): ControleDesLi
     for (const x of chiffresAvecUnite(texte)) if (interdits.has(x)) { const [n, u] = x.split("|"); out.push({ term: `${n.replace(".", ",")}${u ? ` ${u}` : ""}`, label: "chiffre de l'étude non confirmé" }); }
     const t = temoignageNonAnnonce(texte);
     if (t) out.push({ term: t, label: "témoignage écrit par la marque, non annoncé comme une scène jouée" });
+    // La stratégie n'est jamais recopiée (seules l'accroche et la signature) : le contrôle commun du site et des réseaux.
+    for (const r of recopieDeLaStrategie(texte, c.strategie)) out.push({ term: r.suite, label: RECOPIE_LABEL });
     return out;
   };
 }

@@ -12,6 +12,7 @@ import type { Lang } from "../i18n";
 import { charter, langName } from "../ai/prompts";
 import { CTAS } from "./platforms";
 import type { AdCopy, AdInsight, AnglePlan, AngleType } from "./types";
+import { REGLE_DE_LA_RECOPIE } from "../syna-agent/angles-v2/communication";
 
 const cut = (t: string, n: number) => (t.length > n ? t.slice(0, n + 1).replace(/\s+\S*$/, "").replace(/[\s,;:·-]+$/, "") : t);
 const count = (t: string) => t.split(/\s+/).filter(Boolean).length;
@@ -144,6 +145,7 @@ Pour CHAQUE angle donné (dans l'ordre), une annonce qui exploite SA matière et
 - « cta » : exactement l'un de : ${ctas.join(" | ")} ;
 - « sub » : ligne secondaire sous le titre, 45 caractères au plus, faits confirmés seulement, souvent 2 ou 3 éléments séparés par « • » (ex. « Café en grains • Torréfaction artisanale », « Conception • Construction • Rénovation ») ;
 - « visual » : la photographie publicitaire idéale en une phrase (sujet, décor, lumière, ambiance), sans texte ni personne inventée.
+La matière d'un angle (son type de client, ce qu'il veut, son émotion, son argument) guide l'annonce : ${REGLE_DE_LA_RECOPIE}
 Interdits absolus : chiffre, durée, garantie, certification, avis, note, promotion, urgence ou superlatif absents du contexte ; allégation de santé ; attribut personnel (« vous êtes… », « votre acné ») ; MAJUSCULES ; « !! ». Une matière manquante se signale par « [À compléter : …] », jamais inventée.
 Ton de la marque : ${i.tone.join(", ") || "naturel"}${i.premium ? " — marque premium : sobriété, précision, aucune exagération" : ""}.
 Langue des annonces : ${langName(lang)}.`;

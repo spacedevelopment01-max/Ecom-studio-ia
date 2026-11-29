@@ -1,4 +1,5 @@
 import { avecLesPolicesDeLaMarque } from "../polices-du-projet";
+import { recopieEnClair, strategieChoisie } from "../angles-v2/communication";
 /**
  * La tâche de fond « dessiner puis coder » (syna.dessin) : le plan de l'accueil, le juge des faits, les dessins
  * (ordinateur et téléphone), les photos, le code du thème Shopify, puis les contrôles du Studio (Theme Check, affichage
@@ -37,7 +38,7 @@ import { buildSpec } from "../../theme/directions";
 import { contentFromInput, libraryFiller } from "../../theme/library-fill";
 import { localCopy } from "../../engine/local-copy";
 import { emptyProduct } from "../../project-types";
-import { appliquerJugement, consigneCorrigee, demandeDeRelecture, produitsDessinesALEssai, RELECTURE_DESSIN_SYSTEM, RelectureDessinSchema, type ProduitDuDessin, type RelectureDessin, insecables, FIDELE_SYSTEM, FideleSchema, morceauxSurs, nettoyerPlan, corrigerFichiers, textesDuCode, CODE_SYSTEM, CodeSchema, cheminSur, consignesDessins, demandeCode, JUGE_SYSTEM, JugementSchema, PLAN_SYSTEM, PlanSchema, slugMarque, type Identite, type PlanPage } from "./methode";
+import { recopiesDuPlan, recopiesPourLeJuge, appliquerJugement, consigneCorrigee, demandeDeRelecture, produitsDessinesALEssai, RELECTURE_DESSIN_SYSTEM, RelectureDessinSchema, type ProduitDuDessin, type RelectureDessin, insecables, FIDELE_SYSTEM, FideleSchema, morceauxSurs, nettoyerPlan, corrigerFichiers, textesDuCode, CODE_SYSTEM, CodeSchema, cheminSur, consignesDessins, demandeCode, JUGE_SYSTEM, JugementSchema, PLAN_SYSTEM, PlanSchema, slugMarque, type Identite, type PlanPage } from "./methode";
 import { causePourLeClient } from "../../ai/phrase-pour-le-client";
 import { sinaModels } from "../models";
 import { faitDe, faitsDuFil, nomsDonnes } from "../faits-a-montrer";
@@ -239,6 +240,8 @@ export async function runDessinJob(ctx: JobContext) {
     for (const k of reprises) if (!(k in ctx.checkpoint)) ctx.save(k, cp[k]);
   }
 
+  // La stratégie choisie (méthode retenue) : elle guide les textes, jamais recopiée (hors accroche et signature).
+  const strategie = strategieChoisie(j);
   // 1) Le plan de toute la page (le dessinateur choisit seul les 8 à 10 sections).
   ctx.progress(0.03, L("Je réfléchis à ton accueil, section par section", "Planning your home page"));
   const plan0 = await ctx.step("plan", () =>
@@ -246,10 +249,12 @@ export async function runDessinJob(ctx: JobContext) {
   // 2) Le juge des faits, avant le moindre dessin payé.
   ctx.progress(0.12, L("Je relis chaque texte contre ton dossier", "Checking every fact"));
   const jugement = await ctx.step("juge", () =>
-    demander("dessin-juge", DESSIN_COUTS.juge.max, { nouvelleSiChangee: true, sansRelanceCoupee: true, task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: educated(JUGE_SYSTEM, "jugeDessin"), promptKey: "syna-dessin-juge-1", prompt: `DOSSIER DU PROJET :\n${dossier}\n\nPLAN À RELIRE :\n${plan0.sections.map((s, i) => `${i + 1}. « ${s.nom} » : ${s.textes.map((t) => `« ${t} »`).join(" ")}`).join("\n")}`, maxTokens: 6_000, maxOutputTokens: 6_000, usageKey: `${ctx.job.id}:juge`, routing: { difficulty: "complex" } }, JugementSchema));
+    demander("dessin-juge", DESSIN_COUTS.juge.max, { nouvelleSiChangee: true, sansRelanceCoupee: true, task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: educated(JUGE_SYSTEM, "jugeDessin"), promptKey: "syna-dessin-juge-1", prompt: `DOSSIER DU PROJET :\n${dossier}\n\nPLAN À RELIRE :\n${plan0.sections.map((s, i) => `${i + 1}. « ${s.nom} » : ${s.textes.map((t) => `« ${t} »`).join(" ")}`).join("\n")}${recopiesPourLeJuge(recopiesDuPlan(plan0, strategie))}`, maxTokens: 6_000, maxOutputTokens: 6_000, usageKey: `${ctx.job.id}:juge`, routing: { difficulty: "complex" } }, JugementSchema));
   const juge = appliquerJugement(plan0, jugement);
   const net = nettoyerPlan(juge.plan);
   const plan: PlanPage = net.plan;
+  // La stratégie jamais recopiée : ce que le juge n'a pas réécrit est signalé dans le compte rendu, jamais laissé en silence.
+  const recopies = recopiesDuPlan(plan, strategie).map((x) => `section ${x.section} : ${x.recopies.map(recopieEnClair).join(" ; ")}`);
 
   // 3) Les dessins : trois pour l'ordinateur, deux pour le téléphone, chacun relu avant d'être montré.
   const produitsAvecPhoto = p.business === "services" ? [] : listProducts(p.id).flatMap((x) => { const ph = x.data.images.find((im) => im.assetId)?.assetId; return ph ? [{ titre: x.data.title, photo: ph }] : []; }).slice(0, 4);
@@ -304,7 +309,7 @@ export async function runDessinJob(ctx: JobContext) {
   // Fin du premier temps : les dessins sont montrés au client (site.dessin.voir) ; aucune photo du site ni code tant qu'il
   // ne les a pas validés (sa réponse lance le second temps, sur une nouvelle carte).
   if (a.phase === "dessins") {
-    const res = { etape: "dessins" as const, plan: { idee: plan.idee, sections: plan.sections.map((s) => s.nom) }, juge: { corrections: juge.appliquees, ignorees: juge.ignorees, avis: jugement.avis, prixACompleter: net.prix.length }, dessins: consignes.map((c) => dessins[c.nom]), relecture: relectures };
+    const res = { etape: "dessins" as const, plan: { idee: plan.idee, sections: plan.sections.map((s) => s.nom) }, juge: { corrections: juge.appliquees, ignorees: juge.ignorees, avis: jugement.avis, prixACompleter: net.prix.length, ...(recopies.length ? { recopies } : {}) }, dessins: consignes.map((c) => dessins[c.nom]), relecture: relectures };
     remember(p.id, { kind: "artifact", key: `syna.dessin.${ctx.job.id}`, value: JSON.stringify(res), source: "local", origin: "system" as never });
     ctx.progress(1, L("Les dessins de ton accueil sont prêts", "Your home page drawings are ready"));
     return res;
@@ -422,7 +427,7 @@ export async function runDessinJob(ctx: JobContext) {
     return { erreurs, avertissements, exemples, captures };
   });
 
-  const res = { plan: { idee: plan.idee, sections: plan.sections.map((s) => s.nom) }, juge: { corrections: juge.appliquees, ignorees: juge.ignorees, avis: jugement.avis, code: { corrections: corrigesCode, demandees: jugeCode.corrections.length, avis: jugeCode.avis } }, dessins: Object.values(dessins), photosCreees: creees.filter((c) => c.id).length, photosSecours: secours, photosRefusees: creees.filter((c) => c.refusee).map((c) => ({ section: c.n, produit: c.produit, defaut: c.refusee, assetId: c.id })), fichiers: ecrits, notes: code.notes, controle };
+  const res = { plan: { idee: plan.idee, sections: plan.sections.map((s) => s.nom) }, juge: { corrections: juge.appliquees, ignorees: juge.ignorees, avis: jugement.avis, ...(recopies.length ? { recopies } : {}), code: { corrections: corrigesCode, demandees: jugeCode.corrections.length, avis: jugeCode.avis } }, dessins: Object.values(dessins), photosCreees: creees.filter((c) => c.id).length, photosSecours: secours, photosRefusees: creees.filter((c) => c.refusee).map((c) => ({ section: c.n, produit: c.produit, defaut: c.refusee, assetId: c.id })), fichiers: ecrits, notes: code.notes, controle };
   remember(p.id, { kind: "artifact", key: `syna.dessin.${ctx.job.id}`, value: JSON.stringify(res), source: "local", origin: "system" as never });
   ctx.progress(1, L("Terminé", "Done"));
   return res;

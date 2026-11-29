@@ -28,7 +28,8 @@ import { loadProject, type Project } from "../projects";
 import { llmJson, plafondDuPremierAppel, type LlmCall } from "../ai/llm";
 import { lintClaims } from "../ai/tasks";
 import { extraDesFaits, faitsDuFil, nomsDonnes, plat } from "./faits-a-montrer";
-import { accrocheSansOrdre, limitesDuProjet } from "./angles-v2/communication";
+import { accrocheSansOrdre, limitesDuProjet, recopieDeLaStrategie, recopieEnClair, RECOPIE_LABEL, REGLE_DE_LA_RECOPIE, strategieChoisie, strategieDuProjet } from "./angles-v2/communication";
+import type { StrategieV2 } from "./angles-v2/dossier";
 import { DepassementDeLAnnonce, arreteeParLAnnonce, depensesDeLaTache, withTrace } from "../ai/trace";
 import { arreteeParLEssai } from "../ai/plafond-essai";
 import { getAsset } from "../library";
@@ -226,6 +227,7 @@ const RULES = `Règles des publications (charte de qualité du Studio) :
 - LE PRODUIT : une photo qui montre un produit du client (entier, en partie ou de loin) le désigne dans product, par son nom exact dans la liste de ses produits ; c'est sa VRAIE photo qui sert à créer l'image, jamais un produit dessiné ni inventé. Un produit marqué « sans photo » n'est jamais dessiné : sa place reste tenue par « Ta photo ici » jusqu'à ce que le client importe la sienne. Une photo sans produit du client (une matière, un outil, un geste, un lieu) : product = null.
 - Une image créée ne prouve jamais rien : elle montre une ambiance, un geste, un outil, une matière ou le vrai produit mis en scène, jamais « notre chantier », « notre plat », « une cliente », un bien ou le lieu du client (pratique trompeuse, même avec une mention « IA »). Ce qui exige une vraie photo du client n'entre pas dans le plan.
 - Aucun avis, chiffre, délai, garantie ni certification absent de la fiche du client.
+- LA STRATÉGIE : ${REGLE_DE_LA_RECOPIE}
 - LA LANGUE : tout le plan est écrit dans la langue du client, celle du texte sous l'image : la description de la photo (visual), look et le concept de l'image aussi, car le client lit « La photo prévue » sur sa carte. Jamais en anglais pour un client francophone, même pour le modèle d'images (il lit le français), même si des exemples du secteur sont en anglais.
 - LES LONGUEURS : ${consigneDesLongueurs()}`;
 
@@ -325,8 +327,9 @@ export function produitsMontres(g: Pick<PostGroup, "visual" | "concept">, noms: 
 }
 
 /** Contrôles sans IA d'un plan : chaque défaut est rendu avec l'index du groupe (ou -1 pour la série). */
-export function planIssues(p: Project, groups: PostGroup[], o: { angleIds: string[]; products: string[]; people: boolean }): { index: number; issue: string }[] {
+export function planIssues(p: Project, groups: PostGroup[], o: { angleIds: string[]; products: string[]; people: boolean; /** La stratégie choisie (lue dans son parcours si absente) : jamais recopiée, hors accroche et signature. */ strategie?: StrategieV2 | null }): { index: number; issue: string }[] {
   const out: { index: number; issue: string }[] = [];
+  const strategie = o.strategie === undefined ? strategieDuProjet(p.id) : o.strategie;
   groups.forEach((g, i) => {
     if (!o.angleIds.includes(g.angleId)) out.push({ index: i, issue: `angle « ${g.angleId} » inconnu : prends un des angles choisis par le client (${o.angleIds.join(", ")})` });
     const tags = cleanHashtags(g.hashtags);
@@ -341,7 +344,10 @@ export function planIssues(p: Project, groups: PostGroup[], o: { angleIds: strin
     const montres = g.product?.trim() ? [] : produitsMontres(g, o.products);
     if (montres.length) out.push({ index: i, issue: `la photo montre ${montres.map((n) => `« ${n} »`).join(" et ")} sans le désigner : product = son nom exact (sa vraie photo servira à créer l'image ; sans photo, « Ta photo ici » tient sa place), ou une photo sans ce produit` });
     // Ses mentions vraies (faits à montrer, 27 novembre 2026) sont des faits confirmés ; ce qu'il ne veut pas montrer, jamais.
-    const claims = lintClaims({ title: g.title, points: g.points, caption: g.caption, cta: g.cta }, p, { ...extraDesFaits(p.id), ...limitesDuProjet(p.id) });
+    const claims = lintClaims({ title: g.title, points: g.points, caption: g.caption, cta: g.cta }, p, { ...extraDesFaits(p.id), ...limitesDuProjet(p.id) }).filter((c) => c.label !== RECOPIE_LABEL);
+    // La stratégie n'est jamais recopiée dans un texte pour le lecteur (seules l'accroche et la signature peuvent l'être).
+    const recopies = [g.title, ...g.points, g.caption, g.cta].flatMap((t) => recopieDeLaStrategie(t, strategie));
+    if (recopies.length) out.push({ index: i, issue: recopies.slice(0, 2).map(recopieEnClair).join(" ; ") });
     if (claims.length) out.push({ index: i, issue: `promesse non confirmée par la fiche du client : ${claims.slice(0, 3).map((c) => `« ${c.term} » (${c.label})`).join(" ; ")}` });
     // Rien n'est coupé : un texte trop long est un défaut, repris par la stratège (29 novembre 2026).
     const longs = tropLongs(g);
@@ -429,7 +435,7 @@ export async function runPostsPlanJob(ctx: JobContext) {
   const produits = produitsDuPlan(p.id, a.conversationId);
   const products = produits.map((x) => x.nom), sansPhoto = produits.filter((x) => !x.photo).map((x) => x.nom);
   const people = peopleAllowed(p.id), brief = brandBrief(p, j);
-  const facts = { angleIds: angles.map((x) => x.id), products, people };
+  const facts = { angleIds: angles.map((x) => x.id), products, people, strategie: strategieChoisie(j) };
   // Les modèles de publication du secteur du client, reconnus sans IA dans ce qu'il vend.
   const offer = [String(j.start?.offer?.value ?? ""), p.product?.name, p.product?.category, p.product?.summary, ...products, ...(p.business === "services" ? (p.services?.services ?? []).map((x) => x.name) : [])].filter(Boolean).join(" ");
   const core = [p.product?.name, p.product?.category, ...products, ...(p.business === "services" ? (p.services?.services ?? []).map((x) => x.name) : [])].filter(Boolean).join(" ");

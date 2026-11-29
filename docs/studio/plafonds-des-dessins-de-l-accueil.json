@@ -15,18 +15,18 @@
   {
    "etape": "syna-dessin-plan-1",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.34184,
-   "plafondRestant": 0.46552,
+   "coutMaxCalcule": 0.34188,
+   "plafondRestant": 0.46555,
    "dejaDepense": 0,
-   "signes": 50138
+   "signes": 50155
   },
   {
    "etape": "syna-dessin-juge-1",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.30268,
-   "plafondRestant": 0.46829,
+   "coutMaxCalcule": 0.30553,
+   "plafondRestant": 0.47422,
    "dejaDepense": 0.25,
-   "signes": 66206
+   "signes": 67440
   },
   {
    "etape": "syna-dessin-relecture-1",
@@ -116,18 +116,18 @@
   {
    "etape": "syna-dessin-plan-1",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.46552,
-   "plafondRestant": 0.46552,
+   "coutMaxCalcule": 0.46555,
+   "plafondRestant": 0.46555,
    "dejaDepense": 0,
-   "signes": 50138
+   "signes": 50155
   },
   {
    "etape": "syna-dessin-juge-1",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.46829,
-   "plafondRestant": 0.46829,
+   "coutMaxCalcule": 0.47422,
+   "plafondRestant": 0.47422,
    "dejaDepense": 0.25,
-   "signes": 66206
+   "signes": 67440
   },
   {
    "etape": "syna-dessin-relecture-1",
