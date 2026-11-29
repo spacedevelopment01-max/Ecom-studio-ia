@@ -139,7 +139,9 @@ def main():
     if voulu in DUREES and not (DUREES[voulu][0] <= duree <= DUREES[voulu][1]):
         P.append({'gravite': 'a_corriger', 'quoi': f'la vidéo dure {mmss(duree)} alors que la durée choisie est {NOM_DUREE[voulu]}'})
     if duree > 180: P.append({'gravite': 'bloquant', 'quoi': f'la vidéo dure {mmss(duree)} : plus de 3 min, refusée en Shorts et en Reels'})
-    verifier_voix(d, P)
+    if v.get('sans_voix'): P.append({'gravite': 'a_regarder', 'quoi': 'vidéo à lire, sans voix : voix non contrôlée (normal) ; vérifie sur les planches que chaque bulle reste assez longtemps pour être lue'})
+    elif not (d / 'mots.json').exists(): P.append({'gravite': 'a_corriger', 'quoi': 'la voix n’a pas été préparée (mots.json manquant) : lance outils/prepare.py'})
+    else: verifier_voix(d, P)
     try:
         mj = json.loads(comptes.lire_texte(d / 'mots.json')) if (d / 'mots.json').exists() else []
         if mj and mj[0]['s'] > 0.5: P.append({'gravite': 'a_corriger', 'quoi': f"la voix commence à {mmss(mj[0]['s'])} : elle doit partir dès la première image", 'moment': '0 s'})

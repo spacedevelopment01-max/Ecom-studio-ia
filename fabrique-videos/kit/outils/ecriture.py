@@ -85,7 +85,8 @@ def main():
     P = controler(c, vid)
     r = {'ok': not any(p['gravite'] in ('bloquant', 'a_corriger') for p in P), 'problemes': P}
     (comptes.dossier(c) / 'videos' / vid / 'ecriture.json').write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding='utf-8')
-    print('✅ Le texte est prêt pour la voix' if r['ok'] else '⚠️ À corriger avant la voix')
+    sans = json.loads(lire_texte(comptes.dossier(c) / 'etat.json')).get('videos', {}).get(vid, {}).get('sans_voix')
+    print(('✅ Le texte est prêt' + ('' if sans else ' pour la voix')) if r['ok'] else ('⚠️ À corriger' + ('' if sans else ' avant la voix')))
     for p in P: print(f"  [{p['gravite']}] {p['quoi']}")
 
 if __name__ == '__main__': main()
