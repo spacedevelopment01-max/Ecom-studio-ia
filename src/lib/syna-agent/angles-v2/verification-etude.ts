@@ -4,13 +4,16 @@
  * population, pays), prix et citation utile est relu sur sa page.
  *
  *  1. Le code, gratuitement : il télécharge chaque page citée (adresse publique seulement) et y cherche chaque chiffre de
- *     l'affirmation. Reddit et Etsy refusent la lecture automatique : leurs affirmations sont « non vérifiables », comme
- *     celles d'une page illisible ou d'un PDF (le Studio ne lit pas encore le texte des PDF).
+ *     l'affirmation. Il lit le texte VISIBLE de la page (jamais le code des scripts ni des styles, qui remplissait les
+ *     passages à l'essai réel du 28 novembre 2026), plus les données qu'elle porte en coulisses (prix, textes chargés après
+ *     coup), et le texte des PDF (pdftotext, installé avec le Studio). Reddit et Etsy refusent la lecture automatique :
+ *     leurs affirmations sont « non vérifiables », comme celles d'une page illisible ou d'un PDF sans texte.
  *  2. Un modèle à part (le modèle « métier » de SINA, jamais celui de la recherche) juge ce qui ne se compare pas lettre
  *     pour lettre, d'après les seuls passages de la page : confirmé, partiel, absent ou faux, avec la date, la population
  *     et le pays de la donnée quand la page les dit.
  *  3. Le code a le dernier mot sur ce qu'il sait comparer : un chiffre que la page ne porte pas ne peut pas être confirmé.
  */
+import { execFileSync } from "node:child_process";
 import { z } from "zod";
 import { pageText, texteDeLaPage } from "../brand-chain";
 import { safeFetch } from "../../engine/import-link";
@@ -22,18 +25,70 @@ export const plateformeFermee = (url: string) => { try { return FERMEES.test(new
 export const PAGES_MAX = 25;
 
 export type PageLue = { texte: string | null; pourquoi?: "plateforme_fermee" | "illisible" | "pdf" };
+
+/** Ce qui ne s'affiche jamais à l'écran : scripts, styles, dessins, gabarits. */
+const INVISIBLE = /<(script|style|noscript|svg|template|iframe|object|canvas|math)\b[\s\S]*?<\/\1\s*>/gi;
+const CLES_DE_PRIX = /"(?:price|prix|amount|montant|lowPrice|highPrice|formattedPrice|priceAmount|salePrice|regularPrice)"\s*:\s*"?(\d[\d\s.,]*\d|\d)"?/gi;
+/**
+ * Les données qu'une page porte en coulisses (données structurées, textes chargés après coup par un script) : les textes
+ * lisibles (des mots séparés par des espaces) et les prix, jamais le code lui-même. Une boutique faite avec un outil de
+ * création de sites n'écrit souvent ses prix que là.
+ */
+export function donneesDeLaPage(html: string, max = 60_000): string {
+  const vus = new Set<string>(), out: string[] = [];
+  let taille = 0;
+  const ajoute = (x: string) => { const t = x.replace(/\s+/g, " ").trim(); if (t && !vus.has(t)) { vus.add(t); out.push(t); taille += t.length + 3; } };
+  for (const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
+    const code = m[1];
+    if (!code.includes('":')) continue;
+    for (const p of code.matchAll(CLES_DE_PRIX)) ajoute(`prix ${p[1]}`);
+    for (const c of code.matchAll(/"((?:[^"\\\n]|\\.){4,400})"/g)) {
+      let v: string;
+      try { v = pageText(JSON.parse(`"${c[1]}"`) as string); } catch { continue; }
+      // Un texte lu par une personne : des mots séparés par des espaces, aucun signe de code ni adresse.
+      if (!/\p{L}{2,}\s+\p{L}{2,}/u.test(v) || /[{}<>;=\\]|https?:|\/\/|\.(js|css|png|jpe?g|svg|webp|woff2?)\b/i.test(v)) continue;
+      ajoute(v);
+    }
+    if (taille > max) break;
+  }
+  return out.join(" · ").slice(0, max);
+}
+
+/** Le texte d'une page HTML tel que le lit une personne, suivi des données de la page (prix, textes chargés après coup). */
+export function texteDUnePageHtml(html: string): string {
+  const visible = pageText(html.replace(/<!--[\s\S]*?-->/g, " ").replace(INVISIBLE, " "));
+  const donnees = donneesDeLaPage(html);
+  return donnees ? `${visible} [Données de la page] ${donnees}` : visible;
+}
+
+/** Le texte d'un PDF (pdftotext, installé avec le Studio) ; null s'il n'en a pas (image scannée) ou ne s'ouvre pas. */
+export function texteDUnPdf(corps: Buffer): string | null {
+  try {
+    const t = execFileSync("pdftotext", ["-enc", "UTF-8", "-", "-"], { input: corps, timeout: 20_000, maxBuffer: 16 << 20, stdio: ["pipe", "pipe", "pipe"] }).toString("utf8");
+    const propre = t.replace(/-\n(?=\p{Ll})/gu, "").replace(/\s+/g, " ").trim();
+    return propre.length > 200 ? propre : null;
+  } catch { return null; }
+}
+
 /** Lecture d'une page (remplaçable par les tests : aucun téléchargement). */
-export const pagesDeps: { lire?: (url: string) => Promise<PageLue> } = {};
+export const pagesDeps: { lire?: (url: string) => Promise<PageLue>; pdf?: (corps: Buffer) => string | null } = {};
 async function lireUnePage(url: string): Promise<PageLue> {
   if (plateformeFermee(url)) return { texte: null, pourquoi: "plateforme_fermee" };
   if (pagesDeps.lire) return pagesDeps.lire(url);
   try {
-    const r = await safeFetch(url, { maxBytes: 3_000_000, timeoutMs: 15_000 });
+    const r = await safeFetch(url, { maxBytes: 8_000_000, timeoutMs: 20_000 });
     if (r.status >= 400) return { texte: null, pourquoi: "illisible" };
-    if (/pdf/i.test(r.type) || r.body.subarray(0, 5).toString("latin1") === "%PDF-") return { texte: null, pourquoi: "pdf" };
-    const t = pageText(texteDeLaPage(r.body, r.type));
-    return t.length > 200 ? { texte: t } : { texte: null, pourquoi: "illisible" };
+    return pageLue(r.body, r.type);
   } catch { return { texte: null, pourquoi: "illisible" }; }
+}
+/** Le texte d'une page téléchargée : celui d'un PDF, ou le texte visible d'une page HTML suivi de ses données. */
+export function pageLue(corps: Buffer, type = ""): PageLue {
+  if (/pdf/i.test(type) || corps.subarray(0, 5).toString("latin1") === "%PDF-") {
+    const t = (pagesDeps.pdf ?? texteDUnPdf)(corps);
+    return t ? { texte: t } : { texte: null, pourquoi: "pdf" };
+  }
+  const t = texteDUnePageHtml(texteDeLaPage(corps, type));
+  return t.length > 200 ? { texte: t } : { texte: null, pourquoi: "illisible" };
 }
 
 /** Les pages citées, lues une fois chacune (PAGES_MAX au plus, les plus citées d'abord). */
@@ -44,17 +99,27 @@ export async function lirePages(affirmations: Affirmation[]): Promise<Map<string
   return new Map(await Promise.all(urls.map(async (u) => [u, await lireUnePage(u)] as const)));
 }
 
+/** Un nombre sans zéros inutiles après la virgule (« 189.00 » = « 189 », « 4.50 » = « 4.5 »). */
+const sansZerosInutiles = (n: string) => n.replace(/^(\d+)\.(\d*?)0+$/, (_m, e: string, d: string) => (d ? `${e}.${d}` : e));
 /** Les chiffres d'une affirmation (« 2 000 », « 52 % », « 153 € », « 2025 »), écrits sans espace ni séparateur. */
 export function chiffresDe(texte: string): string[] {
   const out = new Set<string>();
-  for (const m of texte.matchAll(/(?<![\d.,])(?:\d{1,3}(?:[\s  .]\d{3})+|\d+)(?:,\d+)?(?![\d])/g)) {
-    const n = m[0].replace(/[\s  ]/g, "").replace(/\.(?=\d{3}(?!\d))/g, "").replace(",", ".");
+  for (const m of texte.matchAll(/(?<![\d.,])(?:\d{1,3}(?:[\s.]\d{3})+|\d+)(?:,\d+)?(?![\d])/g)) {
+    const n = sansZerosInutiles(m[0].replace(/\s/g, "").replace(/\.(?=\d{3}(?!\d))/g, "").replace(",", "."));
     const apres = texte.slice((m.index ?? 0) + m[0].length, (m.index ?? 0) + m[0].length + 3);
     if (n.replace(".", "").length >= 2 || /%|€/.test(apres)) out.add(n);
   }
   return [...out];
 }
-const pageEnChiffres = (t: string) => t.replace(/(\d)[\s  .](?=\d{3}\b)/g, "$1").replace(/(\d),(\d)/g, "$1.$2");
+/**
+ * La page écrite comme les chiffres cherchés : milliers recollés (« 327 734 », espace fine ou insécable, « 327.734 »), sans
+ * jamais recoller deux nombres voisins (« en 2023 327 734 » : l'ancienne règle collait l'année au nombre, et la population
+ * de Nantes n'était plus retrouvée), virgule décimale en point, zéros inutiles ôtés (« 189,00 € » = « 189 € »).
+ */
+export const pageEnChiffres = (t: string) => t.normalize("NFC")
+  .replace(/(?<![\d.,])\d{1,3}(?:[\s.]\d{3})+(?!\d|\.\d)/g, (m) => m.replace(/[\s.]/g, ""))
+  .replace(/(\d),(\d)/g, "$1.$2")
+  .replace(/(?<![\d.])(\d+)\.(\d*?)0+(?!\d)/g, (_m, e: string, d: string) => (d ? `${e}.${d}` : e));
 /** Le chiffre se lit-il sur la page ? (« 2 000 » = « 2000 » = « 2.000 », « 4,5 » = « 4.5 ») */
 export function chiffreSurLaPage(chiffre: string, page: string): boolean {
   const p = pageEnChiffres(page), esc = chiffre.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -66,7 +131,10 @@ export function passagesDeLaPage(a: Affirmation, page: string, max = 1500): stri
   const p = pageEnChiffres(page), fenetres: [number, number][] = [];
   const ajoute = (i: number) => fenetres.push([Math.max(0, i - 300), Math.min(p.length, i + 300)]);
   for (const c of chiffresDe(a.texte)) { const i = p.search(new RegExp(`(?<![\\d.])${c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\d])`)); if (i >= 0) ajoute(i); }
-  if (!fenetres.length) for (const w of [...new Set(a.texte.split(/[^\p{L}\p{N}]+/u).filter((x) => x.length >= 7))].sort((x, y) => y.length - x.length).slice(0, 3)) { const i = p.toLowerCase().indexOf(w.toLowerCase()); if (i >= 0) ajoute(i); }
+  // Autour des mots les plus longs aussi, quand les chiffres ne donnent pas assez de passages (une affirmation porte
+  // souvent un chiffre et un constat sans chiffre).
+  const bas = p.toLowerCase();
+  if (fenetres.length < 3) for (const w of [...new Set(a.texte.normalize("NFC").split(/[^\p{L}\p{N}]+/u).filter((x) => x.length >= 7))].sort((x, y) => y.length - x.length).slice(0, 3 - fenetres.length)) { const i = bas.indexOf(w.toLowerCase()); if (i >= 0) ajoute(i); }
   fenetres.sort((x, y) => x[0] - y[0]);
   const out: string[] = [];
   let fin = -1;
@@ -95,7 +163,7 @@ export function demandeAuVerificateur(lignes: { a: Affirmation; passages: string
 const RAISON: Record<NonNullable<PageLue["pourquoi"]>, string> = {
   plateforme_fermee: "la plateforme refuse la lecture automatique (Reddit, Etsy)",
   illisible: "page non lue par le Studio (accès refusé ou contenu chargé après coup)",
-  pdf: "document PDF, que le Studio ne lit pas encore",
+  pdf: "document PDF sans texte lisible (image scannée) ou qui ne s'ouvre pas",
 };
 
 /**

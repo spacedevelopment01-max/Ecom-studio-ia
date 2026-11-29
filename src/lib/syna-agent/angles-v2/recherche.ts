@@ -57,7 +57,9 @@ export function etudeDeLaReponse(r: ReponseGardee): EtudeGardee {
   return {
     texte: r.texte, affirmations: affirmationsDeLEtude(r),
     recherches: r.recherches.map((x) => ({ type: x.type, requete: x.requete, url: x.url })),
-    sources: [...new Set(r.recherches.flatMap((x) => x.sources))].slice(0, 400),
+    // Les sources rendues par l'outil, puis les pages qu'il a ouvertes et celles que l'étude cite (jamais vide quand
+    // l'étude cite des pages, même si l'outil n'a pas rendu sa liste).
+    sources: [...new Set([...r.recherches.flatMap((x) => x.sources), ...r.recherches.flatMap((x) => (x.url ? [x.url] : [])), ...r.citations.map((c) => c.url)])].slice(0, 400),
     reponseId: r.id, modele: r.model, at: Date.now(),
   };
 }

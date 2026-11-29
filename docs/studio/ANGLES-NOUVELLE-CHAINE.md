@@ -12,8 +12,9 @@ Aucun appel payant n'a été fait : tout est vérifié avec des appels simulés.
   Réservation au pire cas avant le dépôt, plafond de la tâche, facture au réel (jetons et recherches), journal des
   appels ; un dépôt incertain garde le coût maximal et n'est jamais relancé.
 - **La chaîne** (`src/lib/syna-agent/angles-v2/`) : recherche (une seule fois par projet, avec le pays du client), vérification
-  documentaire (le code relit les pages et compare les chiffres ; Reddit, Etsy, les pages illisibles et les PDF sont « non
-  vérifiables » ; un autre modèle juge le reste ; un chiffre absent de la page n'est jamais « confirmé »), création (la
+  documentaire (le code relit le texte visible des pages, leurs données en coulisses et le texte des PDF, et compare les
+  chiffres ; Reddit, Etsy, les pages illisibles et les PDF sans texte sont « non vérifiables » ; un autre modèle juge le
+  reste ; un chiffre absent de la page n'est jamais « confirmé »), création (la
   demande du propriétaire mot pour mot, les faits, l'étude vérifiée, aucune règle de plus), vérification après coup (le
   code découpe les stratégies mot pour mot et contrôle cadeau, ordre en tête d'accroche, promesse sans preuve, personnes,
   paroles jouées, mixité ; un autre modèle note le reste et écrit les conditions ; aucune accroche réécrite).
@@ -25,6 +26,33 @@ Aucun appel payant n'a été fait : tout est vérifié avec des appels simulés.
   activité (un produit, plusieurs, ou des prestations), avec le coût probable seul ; puis deux choix : ses trois angles
   (`angles.propose`, refusé tant que l'explication n'a pas été donnée) ou aucun (`angles.passer`). Trois cartes de
   stratégie (sans rôle imposé, sans recommandation), avec leurs conditions. Il en choisit une (`angles.choose`).
+
+## Corrections après l'essai réel du 28 novembre 2026 (deux clients, 1,73 €)
+
+Fichiers de l'essai : `docs/studio/essais-complets/angles-v2/` (branche `claude/essais-complets`). Tests sur ces vrais
+fichiers : `tests/angles-v2-corrections-essai.test.ts`.
+
+- **Le nom de la marque** : le vérificateur des stratégies et les contrôles du code reçoivent le nom (choisi par le
+  client), l'offre et les faits donnés (`faitsPourLaVerification`). La création garde ses faits tels quels. Une condition
+  qui fait « confirmer le nom de ta marque » n'est jamais montrée.
+- **Une condition par sujet** : pour les personnes montrées et les scènes jouées, la condition du vérificateur est gardée
+  (elle parle de cette campagne-là) ; celle du code ne vient qu'à défaut.
+- **Les chiffres de mise en scène** (l'heure d'une scène, la durée d'un film ou d'un plan, le numéro d'un épisode ou d'une
+  image) ne sont plus « à prouver ». Prix, quantités, pourcentages, garanties, délais, notes, avis, nombre de clients et
+  année de création le restent.
+- **Les marques de mise en forme** (gras, italique, soulignés, titres, puces, code) sont ôtées où les parties sont
+  découpées ; aucun mot n'est changé. Le découpage par le code reconnaît aussi les parties écrites en liste à puces.
+- **Les sources** : la relecture de la réponse déposée redemande les sources de la recherche (`include[]=…` à chaque
+  lecture) ; l'étude garde aussi les pages ouvertes et citées, jamais une liste vide.
+- **La relecture des pages** : le texte visible seulement (les scripts et les styles remplissaient les passages envoyés au
+  vérificateur : « code technique Wix », « code de style »), plus les prix et textes que la page porte en coulisses ; les
+  PDF lus avec pdftotext (déjà installé avec le Studio) ; les milliers recollés sans coller deux nombres voisins (« en 2023
+  327 734 » donnait « 2023327734 », et la population de Nantes n'était pas retrouvée), « 189,00 € » égal à « 189 € ».
+
+Rejeu gratuit (code seul, aucun appel au modèle) sur les études déjà payées : signes de code dans les passages envoyés au
+vérificateur, 96 puis 0 (premier client) et 165 puis 0 (second) ; les chiffres « retrouvés » dans le code des pages
+(couleurs de style, scripts) ne comptent plus. Le PDF de l'étude du premier client est une image sans texte : il reste
+« non vérifiable ». Les verdicts « confirmé » demandent le jugement du vérificateur, qui n'a pas été rejoué.
 
 ## Le site et les publications sans angle
 
