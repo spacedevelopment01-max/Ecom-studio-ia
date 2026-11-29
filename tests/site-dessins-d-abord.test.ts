@@ -4,9 +4,10 @@
  *  1. site.dessiner fait le plan, le juge et les cinq dessins, puis s'arrête (ni photo du site, ni code) ;
  *  2. site.dessin.voir montre les cinq dessins en grand, ordinateur et téléphone, sans le mot « maquette » ;
  *  3. sa réponse lance la suite sur une nouvelle carte : photos et code, sans repayer le plan, le juge ni les dessins ;
- *  4. le devis du premier temps ne compte que le plan, le juge et les dessins ;
+ *  4. le devis du premier temps ne compte que le plan, le juge, les dessins, leur relecture et les dessins refaits ;
  *  5. le plan lit la stratégie choisie (Havane : « L'appartenance ») et ses limites ; les dessins portent les règles ;
- *  6. le premier appel de chaque étape (plan, juge, chaque dessin) part sous son plafond, fiche de Havane enrichie.
+ *  6. le premier appel de chaque étape (plan, juge, chaque dessin, chaque relecture) part sous son plafond, fiche de Havane
+ *     enrichie.
  */
 import fs from "node:fs";
 import sharp from "sharp";
@@ -15,15 +16,15 @@ import { chargerHavane, compteurPrudent, long } from "./havane-plan-fixtures";
 
 vi.mock("@/lib/ai/config", async (orig) => ({ ...(await orig<object>()), activeProviderKey: (p: string) => (["anthropic", "openai"].includes(p) ? "cle-de-test-1234567890abcdef" : null) }));
 /** Les images : le dessinateur et le photographe imités sur place (rien n'est envoyé) ; chaque demande est notée. */
-const images = vi.hoisted(() => ({ dessins: [] as { prompt: string; roles: string[]; plafond: number | null; reserve: number }[], photos: 0, avant: null as null | ((prompt: string, roles: string[]) => void) }));
+const images = vi.hoisted(() => ({ dessins: [] as { prompt: string; roles: string[]; aspect: string; plafond: number | null; reserve: number }[], photos: 0, avant: null as null | ((prompt: string, roles: string[], aspect: string) => void) }));
 vi.mock("@/lib/ai/media-providers", async (orig) => {
   const m = await orig<typeof import("@/lib/ai/media-providers")>();
   const png = () => sharp({ create: { width: 64, height: 96, channels: 3, background: { r: 230, g: 220, b: 200 } } }).png().toBuffer();
   return {
     ...m,
-    aiSitePageMockup: async (_ctx: unknown, input: { prompt: string; references: { role: string }[] }) => {
+    aiSitePageMockup: async (_ctx: unknown, input: { prompt: string; references: { role: string }[]; aspect?: string }) => {
       const roles = input.references.map((r) => r.role);
-      images.avant?.(input.prompt, roles);
+      images.avant?.(input.prompt, roles, input.aspect ?? "2:3");
       return png();
     },
     aiSitePhoto: async () => { images.photos++; return png(); },
@@ -44,10 +45,15 @@ describe("dessiner puis coder en deux temps : le devis, les consignes", async ()
   const J = await import("@/lib/syna-agent/dessin/job");
   const M = await import("@/lib/syna-agent/dessin/methode");
 
-  it("le premier temps ne compte que le plan, le juge et les cinq dessins ; le second, les photos, leur contrôle, le code et sa relecture ; les deux font l'accueil d'une traite", () => {
+  it("le premier temps ne compte que le plan, le juge, les cinq dessins, leur relecture et les dessins refaits ; le second, les photos, leur contrôle, le code et sa relecture ; les deux font l'accueil d'une traite", () => {
     const c = J.DESSIN_COUTS, d = J.dessinsQuote(), s = J.suiteQuote(J.PHOTOS_ACCUEIL), tout = J.dessinQuote(J.PHOTOS_ACCUEIL);
-    expect(d.probableMicro).toBe(c.plan.probable + c.juge.probable + 5 * c.image.probable);
-    expect(d.maxMicro).toBe(Math.min(c.plan.max + c.juge.max + 5 * J.imageMaxMicro(), Math.round(d.probableMicro! * 1.6)));
+    // Probable : les coûts réels de l'essai de Havane (plan 0,1648 €, juge 0,0474 €, un dessin 0,05 €), cinq relectures, et
+    // la part supposée des dessins refaits (dessin et relecture) ; maximum : chaque dessin refait et relu.
+    const un = c.dessin.probable + c.relecture.probable;
+    expect(d.probableMicro).toBe(c.plan.probable + c.juge.probable + 5 * un + Math.round(J.PART_DES_DESSINS_REFAITS * 5 * un));
+    // Borné au double du probable annoncé (jamais au-delà sans lui demander) : la place de dessins refaits.
+    expect(J.MULTIPLE_DU_PLAFOND_DES_DESSINS).toBe(2);
+    expect(d.maxMicro).toBe(Math.min(c.plan.max + c.juge.max + 10 * (J.imageMaxMicro() + c.relecture.max), Math.round(d.probableMicro! * 2)));
     expect(s.probableMicro).toBe(J.PHOTOS_ACCUEIL * (c.image.probable + c.fidele.probable) + c.code.probable + c.juge.probable);
     expect(d.probableMicro! + s.probableMicro!).toBe(tout.probableMicro);
     for (const q of [d, s]) { expect(q.label).not.toMatch(/€|maquette|au plus|plafond/i); expect(q.maxMicro).toBeGreaterThanOrEqual(q.probableMicro!); }
@@ -122,10 +128,10 @@ describe("dessiner puis coder en deux temps : la tâche, sur la fiche enrichie d
       async step(k: string, fn: () => Promise<unknown>) { if (k in cp) return cp[k]; const v = await tr.withTrace({ jobId, projectId: t.pid, step: k }, fn); cp = { ...cp, [k]: v }; return v; },
       etapes: () => cp } as never as import("@/lib/jobs").JobContext & { etapes: () => Record<string, unknown> };
   }
-  const reserveDuDessin = (prompt: string, roles: string[]) => MP.photoRequestMaxMicro(mockupImageRoute(), { prompt: MP.imageReferencePrompt(prompt, roles), references: roles.length, aspect: "2:3", quality: "high" });
+  const reserveDuDessin = (prompt: string, roles: string[], aspect: string) => MP.photoRequestMaxMicro(mockupImageRoute(), { prompt: MP.imageReferencePrompt(prompt, roles), references: roles.length, aspect, quality: "high" });
 
   /** Le premier temps entier, comme le travailleur le lance, chaque appel mesuré (rien n'est réservé ni envoyé). */
-  async function premierTemps(compter: (d: unknown) => number) {
+  async function premierTemps(compter: (d: unknown) => number, relecture?: () => { defauts: { regle: string; detail: string }[]; avis: string }) {
     const t = await havane();
     const jobId = id(), q = J.dessinsQuote();
     const payload = { projectId: t.pid, userId: t.user.id, conversationId: t.cid, runId: `run-${jobId}`, capMicro: q.maxMicro, annonceMicro: q.probableMicro, consigne: null, phase: "dessins" };
@@ -140,13 +146,14 @@ describe("dessiner puis coder en deux temps : la tâche, sur la fiche enrichie d
       if (m.refus) return undefined;
       if (m.promptKey === "syna-dessin-plan-1") { depense(250_000, m.promptKey); return planLong(); }
       if (m.promptKey === "syna-dessin-juge-1") { depense(80_000, m.promptKey); return { corrections: [], avis: "Rien d'inventé." }; }
+      if (m.promptKey === "syna-dessin-relecture-1") { depense(J.DESSIN_COUTS.relecture.probable, m.promptKey); return relecture ? relecture() : { defauts: [], avis: "Rien à reprendre." }; }
       throw new Error(`appel inattendu : ${m.promptKey}`);
     };
     images.dessins = []; images.photos = 0;
     const deja: number[] = [];
-    images.avant = (prompt, roles) => {
-      const reserve = reserveDuDessin(prompt, roles);
-      images.dessins.push({ prompt, roles, plafond: tr.currentTrace().costCapMicro ?? null, reserve });
+    images.avant = (prompt, roles, aspect) => {
+      const reserve = reserveDuDessin(prompt, roles, aspect);
+      images.dessins.push({ prompt, roles, aspect, plafond: tr.currentTrace().costCapMicro ?? null, reserve });
       deja.push(jobSpentMicro(jobId));
       // La même vérification que le Studio fait avant d'envoyer un dessin (gate, media-providers.ts).
       tr.assertUnderCostCap(reserve);
@@ -155,36 +162,77 @@ describe("dessiner puis coder en deux temps : la tâche, sur la fiche enrichie d
     const ctx = contexte(t, jobId, payload);
     try {
       const res = await fr(() => tr.withTrace({ jobId, projectId: t.pid, costCapMicro: payload.capMicro, annonceMicro: payload.annonceMicro }, () => J.runDessinJob(ctx))) as { etape?: string; dessins: string[] };
-      return { res, appels, dessins: images.dessins.map((d, i) => ({ ...d, deja: deja[i] })), photos: images.photos, etapes: ctx.etapes(), payload };
+      return { res, appels, dessins: images.dessins.map((d, i) => ({ ...d, deja: deja[i] })), photos: images.photos, etapes: ctx.etapes(), payload, ctx, t, jobId };
     } finally { delete llm.mesureDesAppels.compter; delete llm.mesureDesAppels.repondre; images.avant = null; }
   }
 
-  it("le premier temps : le plan, le juge et les cinq dessins partent chacun sous son plafond, puis la tâche s'arrête (ni photo, ni code)", async () => {
+  it("le premier temps : le plan, le juge, les cinq dessins et leurs relectures partent chacun sous son plafond, puis la tâche s'arrête (ni photo, ni code)", async () => {
     const eur = (m: number) => Math.round(m / 10) / 1e5;
     const lignes: Record<string, unknown>[] = [];
-    for (const [comptage, compter] of [["un jeton pour deux signes", compteurPrudent], ["un jeton par octet", llm.jetonsAuPlus]] as const) {
+    // Une image jointe à une relecture compte pour sa borne d'image, jamais pour ses octets encodés (comme jetonsAuPlus).
+    const prudentImages = (d: unknown) => { let n = 0; const sans = JSON.parse(JSON.stringify(d ?? "", (k, v) => ((k === "data" || k === "jpegBase64") && typeof v === "string" && v.length > 256 ? (n++, "") : v))); return compteurPrudent(sans) + n * llm.IMAGE_JETONS_AU_PLUS; };
+    for (const [comptage, compter] of [["un jeton pour deux signes", prudentImages], ["un jeton par octet", llm.jetonsAuPlus]] as const) {
       const r = await premierTemps(compter);
       // Le plan et le juge, et rien d'autre ; chacun sous son plafond d'appel et sous celui de la tâche.
-      expect(r.appels.map((a) => a.promptKey)).toEqual(["syna-dessin-plan-1", "syna-dessin-juge-1"]);
+      expect(r.appels.map((a) => a.promptKey)).toEqual(["syna-dessin-plan-1", "syna-dessin-juge-1", ...Array(5).fill("syna-dessin-relecture-1")]);
       for (const a of r.appels) { expect(a.refus, a.promptKey!).toBeNull(); expect(a.detail.totalMicro, a.promptKey!).toBeLessThanOrEqual(Math.min(a.plafondDeLAppel!, r.payload.capMicro) - a.deja); }
       // Les cinq dessins, chacun sous son plafond (même vérification que le Studio), avec le logo et les vraies photos.
       expect(r.dessins).toHaveLength(5);
       for (const d of r.dessins) { expect(d.reserve).toBeLessThanOrEqual(d.plafond! - d.deja); expect(d.roles.length).toBeLessThanOrEqual(7); expect(d.prompt).toContain(M.REGLES_DES_DESSINS); }
-      expect(r.dessins[2].roles).toEqual(["logo", "style", "style", "scene", "scene"]);
+      // Chaque morceau reçoit le morceau d'avant pour la continuité (« suite » : jamais redessiné), jamais tous ceux d'avant.
+      expect(r.dessins[2].roles).toEqual(["logo", "suite", "scene", "scene"]);
+      expect(r.dessins[3].roles).toEqual(["logo", "allure", "scene", "scene"]);
+      // L'ordinateur en 2:3, le téléphone en portrait étroit (9:16).
+      expect(r.dessins.map((d) => d.aspect)).toEqual(["2:3", "2:3", "2:3", "9:16", "9:16"]);
       // Puis la tâche s'arrête : aucune photo du site, aucun code, aucun contrôle.
       expect(r.photos).toBe(0);
       expect(r.res.etape).toBe("dessins");
       expect(r.res.dessins).toHaveLength(5);
-      expect(Object.keys(r.etapes).sort()).toEqual(["dessin:1-haut", "dessin:2-milieu", "dessin:3-bas", "dessin:4-tel-haut", "dessin:5-tel-bas", "juge", "plan"]);
+      expect(Object.keys(r.etapes).sort()).toEqual(["dessin:1-haut", "dessin:2-milieu", "dessin:3-bas", "dessin:4-tel-haut", "dessin:5-tel-bas", "juge", "plan", "relecture:1-haut", "relecture:2-milieu", "relecture:3-bas", "relecture:4-tel-haut", "relecture:5-tel-bas"]);
       lignes.push(...r.appels.map((a) => ({ etape: a.promptKey, comptage, coutMaxCalcule: eur(a.detail.totalMicro), plafondRestant: eur(a.plafondDeLAppel! - a.deja), dejaDepense: eur(a.deja), signes: a.detail.signes })), ...r.dessins.map((d, i) => ({ etape: `dessin ${i + 1}`, comptage, coutMaxCalcule: eur(d.reserve), plafondRestant: eur(d.plafond! - d.deja), dejaDepense: eur(d.deja), signes: d.prompt.length, imagesJointes: d.roles.length })));
     }
     const q = J.dessinsQuote(), s = J.suiteQuote(J.PHOTOS_ACCUEIL);
     fs.writeFileSync("docs/studio/plafonds-des-dessins-de-l-accueil.json", `${JSON.stringify({
-      note: "Mesuré sans appel par tests/site-dessins-d-abord.test.ts (29 novembre 2026), fiche de Havane portée à la taille maximale, plan de dix sections au plus long, deux produits photographiés. Euros. coutMaxCalcule : la réserve que le Studio prend avant l'appel ; plafondRestant : ce que l'étape peut encore engager (son plafond, dans celui de la tâche) ; dejaDepense : le plus cher mesuré en essai réel pour les étapes d'avant (plan 0,25 €, juge 0,08 €, dessin 0,114 €).",
-      devisDesDessins: { probable: q.probableMicro! / 1e6, maximum: q.maxMicro / 1e6, arretAuDouble: (2 * q.probableMicro!) / 1e6 },
+      note: "Mesuré sans appel par tests/site-dessins-d-abord.test.ts (29 novembre 2026), fiche de Havane portée à la taille maximale, plan de dix sections au plus long, deux produits photographiés. Euros. coutMaxCalcule : la réserve que le Studio prend avant l'appel ; plafondRestant : ce que l'étape peut encore engager (son plafond, dans celui de la tâche) ; dejaDepense : le plus cher mesuré en essai réel pour les étapes d'avant (plan 0,25 €, juge 0,08 €, dessin 0,114 €), et le probable estimé d'une relecture (0,065 €, pas encore mesuré). Devis : probable d'après l'essai réel de Havane (plan 0,1648 €, juge 0,0474 €, un dessin 0,05 €), cinq relectures et 40 % de dessins refaits et relus (part supposée) ; maximum : chaque dessin refait et relu, borné au double du probable.",
+      devisDesDessins: { probable: q.probableMicro! / 1e6, maximum: q.maxMicro / 1e6, arretAuDouble: (2 * q.probableMicro!) / 1e6, partDesDessinsRefaits: J.PART_DES_DESSINS_REFAITS },
       devisDeLaSuite: { probable: s.probableMicro! / 1e6, maximum: s.maxMicro / 1e6, photos: J.PHOTOS_ACCUEIL },
       appels: lignes,
     }, null, 1)}\n`);
+  }, 180_000);
+
+  it("la relecture : un dessin refusé est refait UNE fois, la même consigne avec « Corrige uniquement » au début ; refusé encore, il est montré avec son défaut dit honnêtement ; rien n'est repayé à la reprise", async () => {
+    // Le relecteur refuse le haut de l'ordinateur deux fois, le début du téléphone une fois.
+    const reponses = [["Le portefeuille est dessiné en vert."], ["Le portefeuille est encore vert."], [], [], ["Le téléphone est en trois colonnes."], [], []];
+    let k = 0;
+    const r = await premierTemps(compteurPrudent, () => ({ defauts: (reponses[k++] ?? []).map((detail) => ({ regle: "produit", detail })), avis: "x" }));
+    expect(k).toBe(7);
+    expect(r.dessins).toHaveLength(7);
+    expect(r.dessins[1].prompt).toBe(`Corrige uniquement : Le portefeuille est dessiné en vert ; garde tout le reste à l'identique.\n${r.dessins[0].prompt}`);
+    expect(r.dessins[5].prompt.startsWith("Corrige uniquement : Le téléphone est en trois colonnes ; garde tout le reste à l'identique.\n")).toBe(true);
+    expect(r.dessins[5].aspect).toBe("9:16");
+    // Chaque reprise a son point de reprise ; le dessin montré est le dernier fait.
+    expect(Object.keys(r.etapes)).toEqual(expect.arrayContaining(["dessin:1-haut:reprise", "relecture:1-haut:reprise", "dessin:4-tel-haut:reprise", "relecture:4-tel-haut:reprise"]));
+    expect(r.res.dessins[0]).toBe(r.etapes["dessin:1-haut:reprise"]);
+    expect(r.res.dessins[3]).toBe(r.etapes["dessin:4-tel-haut:reprise"]);
+    expect((r.res as any).relecture).toEqual([
+      { nom: "1-haut", refait: true, defauts: ["Le portefeuille est encore vert."] }, { nom: "2-milieu", refait: false, defauts: [] }, { nom: "3-bas", refait: false, defauts: [] },
+      { nom: "4-tel-haut", refait: true, defauts: [] }, { nom: "5-tel-bas", refait: false, defauts: [] },
+    ]);
+    // Relancée avec ses points de reprise : aucun dessin ni aucune relecture ne repart.
+    llm.mesureDesAppels.repondre = () => { throw new Error("une relecture a été repayée"); };
+    images.avant = () => { throw new Error("un dessin a été repayé"); };
+    try {
+      const encore = await fr(() => tr.withTrace({ jobId: r.jobId, projectId: r.t.pid, costCapMicro: r.payload.capMicro }, () => J.runDessinJob(r.ctx))) as { dessins: string[] };
+      expect(encore.dessins).toEqual(r.res.dessins);
+    } finally { delete llm.mesureDesAppels.repondre; images.avant = null; }
+    // SINA le dit au client : le dessin qui garde son défaut est montré avec lui.
+    run("UPDATE jobs SET status = 'done', finished_at = ?, result = ? WHERE id = ?", now(), JSON.stringify(r.res), r.jobId);
+    const v: any = await fr(async () => T.dessinVoirTool.run({ user: r.t.user, conversationId: r.t.cid, runId: "r", projectId: r.t.pid, project: loadProject(r.t.pid) } as any, {}));
+    expect(v.summary).toContain("Un dessin garde un défaut après une reprise : Le portefeuille est encore vert.");
+    expect(v.hint).toMatch(/^Le relecteur a refusé un dessin, refait une fois, et il garde un défaut : dis-le-lui honnêtement/);
+    expect(v.data.images[0].label).toContain("encore à reprendre : Le portefeuille est encore vert.");
+    expect(v.data.images[3].label).not.toContain("à reprendre");
+    for (const x of [v.summary, ...v.data.images.map((i: any) => i.label)]) expect(x).not.toMatch(/maquette|€/i);
   }, 180_000);
 
   it("le plan lit la stratégie choisie (« L'appartenance ») et ses limites", async () => {
@@ -223,6 +271,7 @@ describe("dessiner puis coder en deux temps : la tâche, sur la fiche enrichie d
     llm.mesureDesAppels.repondre = (m) => {
       vus.push(m.promptKey ?? "");
       if (m.promptKey === "syna-dessin-fidele-1") return { fidele: true, defaut: "" };
+      if (m.promptKey === "syna-dessin-relecture-1") throw new Error("un dessin a été relu dans la suite");
       throw new Error("ARRET_DE_MESURE");
     };
     images.dessins = []; images.photos = 0;

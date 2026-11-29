@@ -598,7 +598,7 @@ export function imageReferencePrompt(text:string,roles:readonly string[]):string
  // « avoid » : une image montrée pour ne PAS la refaire (les logos déjà créés pour un client). Essai réel du 16 novembre
  // 2026 : jointe comme une référence ordinaire, elle était annoncée « à reproduire fidèlement », et chaque logo sortait
  // comme une copie du précédent.
- return text+(roles.length?'\nTRANSMITTED REFERENCES (ordered): '+roles.map((role,i)=>role==='avoid'?`image ${i+1}: logos already made, shown ONLY so that the new one is completely different (not a model: do not reproduce, retouch or imitate it)`:role==='examples'?`image ${i+1} : exemples de logos que j'aime, seulement comme exemples : n'en recopie aucun`:`image ${i+1}: ${role} (essential, reproduce faithfully)`).join('; '):'');
+ return text+(roles.length?'\nTRANSMITTED REFERENCES (ordered): '+roles.map((role,i)=>role==='avoid'?`image ${i+1}: logos already made, shown ONLY so that the new one is completely different (not a model: do not reproduce, retouch or imitate it)`:role==='examples'?`image ${i+1} : exemples de logos que j'aime, seulement comme exemples : n'en recopie aucun`:role==='suite'?`image ${i+1} : la partie de la même page DÉJÀ dessinée, jointe seulement pour garder la même allure (largeur, marges, polices, couleurs) : n'en redessine aucune section`:role==='allure'?`image ${i+1} : la même page sur ordinateur, jointe seulement pour les couleurs, les polices et l'allure des photos : n'en reprends jamais la mise en page ni les colonnes`:`image ${i+1}: ${role} (essential, reproduce faithfully)`).join('; '):'');
 }
 
 /** Fournisseur du plan vidéo de cet usage (fabricants en direct compris : Vertex, le défaut du Studio), null si aucun. */
@@ -766,8 +766,8 @@ export async function aiSiteMockup(ctx: Ctx, input: { prompt: string; logo?: Buf
  * coder », essai du 19 novembre 2026, d'après le thème que le propriétaire a fait faire à ChatGPT) : le logo, les
  * photos du site et les morceaux déjà dessinés de la page sont joints en références. Même circuit que les autres images.
  */
-export async function aiSitePageMockup(ctx: Ctx, input: { prompt: string; references: { role: "logo" | "scene" | "style"; data: Buffer }[] }) {
-  return generateImage(ctx, { text: input.prompt, aspect: "2:3", reference: null, refMax: 1024, references: input.references.map((r) => ({ ...r, essential: true })), quality: "high", strictQuality: true, usage: "text_layout", need: { text: true, references: input.references.length } });
+export async function aiSitePageMockup(ctx: Ctx, input: { prompt: string; references: { role: "logo" | "scene" | "style" | "suite" | "allure"; data: Buffer }[]; /** L'ordinateur en 2:3 ; le téléphone en portrait étroit (9:16, 29 novembre 2026). */ aspect?: "2:3" | "9:16" }) {
+  return generateImage(ctx, { text: input.prompt, aspect: input.aspect ?? "2:3", reference: null, refMax: 1024, references: input.references.map((r) => ({ ...r, essential: true })), quality: "high", strictQuality: true, usage: "text_layout", need: { text: true, references: input.references.length } });
 }
 
 /**
@@ -1322,7 +1322,7 @@ export function imageQuality(usage: MediaUsage | undefined, asked: "medium" | "h
   return v === "medium" || v === "high" ? v : asked;
 }
 
-async function generateImageImpl(ctx: Ctx, input0: { text: string; aspect: AspectId; reference: Buffer | null; /** Taille maximale de la référence envoyée (768 px par défaut ; photo à mettre en page : plus grande). */ refMax?: number; /** Images de référence en plus (logo de la marque), pour les modèles qui en acceptent plusieurs. */ onRequest?: (receipt:ImageRequestReceipt)=>void; extraRefs?: Buffer[]; references?: { role: "product" | "logo" | "scene" | "style" | "avoid" | "examples"; data: Buffer; essential: boolean }[]; quality: "medium" | "high"; transparent?: boolean; usage?: MediaUsage; need?: Partial<MediaNeed>; /** Qualité demandée gardée (publication complète conçue par l'IA : texte net). */ strictQuality?: boolean; /** Exclusions en plus pour le négatif du modèle (Qwen-Image). */ negative?: string }) {
+async function generateImageImpl(ctx: Ctx, input0: { text: string; aspect: AspectId; reference: Buffer | null; /** Taille maximale de la référence envoyée (768 px par défaut ; photo à mettre en page : plus grande). */ refMax?: number; /** Images de référence en plus (logo de la marque), pour les modèles qui en acceptent plusieurs. */ onRequest?: (receipt:ImageRequestReceipt)=>void; extraRefs?: Buffer[]; references?: { role: "product" | "logo" | "scene" | "style" | "avoid" | "examples" | "suite" | "allure"; data: Buffer; essential: boolean }[]; quality: "medium" | "high"; transparent?: boolean; usage?: MediaUsage; need?: Partial<MediaNeed>; /** Qualité demandée gardée (publication complète conçue par l'IA : texte net). */ strictQuality?: boolean; /** Exclusions en plus pour le négatif du modèle (Qwen-Image). */ negative?: string }) {
   const input = { ...input0, quality: input0.strictQuality ? input0.quality : imageQuality(input0.usage, input0.quality) };
   const typed = input.references ?? [...(input.reference ? [{ role: "product" as const, data: input.reference, essential: true }] : []), ...(input.extraRefs ?? []).map(data => ({ role: "logo" as const, data, essential: true }))];
   // Every supplied reference is required. Routing may reject a model, never silently discard a client's logo.

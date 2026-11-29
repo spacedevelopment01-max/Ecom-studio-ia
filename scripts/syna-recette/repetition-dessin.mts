@@ -51,7 +51,7 @@ function anthropic(url: URL, body: any): Response {
   if (url.pathname.endsWith("/count_tokens")) return json({ input_tokens: jetons({ s: body.system, m: body.messages }) });
   if (!url.pathname.endsWith("/messages")) throw new Error(`répétition : appel Anthropic inattendu ${url.pathname}`);
   const sys = JSON.stringify(body.system ?? ""), msg = JSON.stringify(body.messages ?? "");
-  const t = /juge des faits/.test(sys) ? (/TEXTES DU SITE CODÉ/.test(msg) ? juges[juges.length - 1] : juges[0]) : /contrôleur qualité d'une marque/.test(sys) ? fideles[nFidele++ % Math.max(1, fideles.length)] ?? "{\"fidele\":true,\"defaut\":\"\"}" : /PLAN de la PAGE D'ACCUEIL/.test(sys) ? plan[0] : null;
+  const t = /juge des faits/.test(sys) ? (/TEXTES DU SITE CODÉ/.test(msg) ? juges[juges.length - 1] : juges[0]) : /contrôleur qualité d'une marque/.test(sys) ? fideles[nFidele++ % Math.max(1, fideles.length)] ?? "{\"fidele\":true,\"defaut\":\"\"}" : /PLAN de la PAGE D'ACCUEIL/.test(sys) ? plan[0] : /relecteur le plus exigeant d'une petite agence/.test(sys) ? "{\"defauts\":[],\"avis\":\"rejoué : aucune relecture des dessins enregistrée\"}" : null;
   if (t == null) throw new Error("répétition : demande Anthropic non reconnue (aucune réponse enregistrée)");
   appels.push(`anthropic ${body.model} ${t.slice(0, 40)}`);
   const entree = jetons({ s: body.system, m: body.messages }), sortie = Math.ceil(t.length / 3);

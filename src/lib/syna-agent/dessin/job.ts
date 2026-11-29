@@ -37,8 +37,10 @@ import { buildSpec } from "../../theme/directions";
 import { contentFromInput, libraryFiller } from "../../theme/library-fill";
 import { localCopy } from "../../engine/local-copy";
 import { emptyProduct } from "../../project-types";
-import { appliquerJugement, insecables, FIDELE_SYSTEM, FideleSchema, morceauxSurs, nettoyerPlan, corrigerFichiers, textesDuCode, CODE_SYSTEM, CodeSchema, cheminSur, consignesDessins, demandeCode, JUGE_SYSTEM, JugementSchema, PLAN_SYSTEM, PlanSchema, slugMarque, type Identite, type PlanPage } from "./methode";
+import { appliquerJugement, consigneCorrigee, demandeDeRelecture, produitsDessinesALEssai, RELECTURE_DESSIN_SYSTEM, RelectureDessinSchema, type ProduitDuDessin, type RelectureDessin, insecables, FIDELE_SYSTEM, FideleSchema, morceauxSurs, nettoyerPlan, corrigerFichiers, textesDuCode, CODE_SYSTEM, CodeSchema, cheminSur, consignesDessins, demandeCode, JUGE_SYSTEM, JugementSchema, PLAN_SYSTEM, PlanSchema, slugMarque, type Identite, type PlanPage } from "./methode";
 import { causePourLeClient } from "../../ai/phrase-pour-le-client";
+import { sinaModels } from "../models";
+import { faitDe, faitsDuFil, nomsDonnes } from "../faits-a-montrer";
 
 export const SINA_DESSIN_JOB = "syna.dessin";
 /**
@@ -66,12 +68,23 @@ export function codeModel(): { provider: "anthropic" | "openai" | "google"; mode
 export const CODE_OUTPUT_TOKENS = 48_000;
 /** Mesures de l'essai du 19 novembre 2026 (micro-euros), avec leur plafond. */
 export const DESSIN_COUTS = {
-  // Probable : la moyenne des trois plans mesurés (0,09 €, 0,19 € et 0,25 €, essais des 19 et 20 novembre 2026).
-  plan: { probable: 180_000, max: 400_000 },
-  juge: { probable: 60_000, max: 300_000 },
+  // Probable : l'essai réel de Havane du 29 novembre 2026 (plan 0,1648 € ; juge 0,0474 €), sur la fiche la plus récente.
+  plan: { probable: 165_000, max: 400_000 },
+  juge: { probable: 50_000, max: 300_000 },
   // Réserve prise par le Studio avant chaque dessin : 0,186 € mesuré le 19 novembre 2026 (essai réel : un plafond de
   // 0,16 € a arrêté la tâche avant le premier dessin). Le plafond suit la vraie réserve (imageMaxMicro).
   image: { probable: 115_000, max: 200_000 },
+  /**
+   * UN DESSIN de l'accueil : 0,0465 à 0,0562 € dans l'essai réel de Havane (29 novembre 2026, cinq dessins, 0,2516 €). Le
+   * plafond est celui d'une image (imageMaxMicro), format du téléphone compris.
+   */
+  dessin: { probable: 55_000 },
+  /**
+   * LA RELECTURE D'UN DESSIN (29 novembre 2026) : le modèle de texte le plus fort, effort élevé, le dessin (environ 1 600
+   * jetons), le logo, la demande (environ 2 500 jetons), une réponse courte. Estimé, pas encore mesuré en essai réel ;
+   * plafond : la borne de son premier appel, mesurée sans appel sur la fiche de Havane (0,29 à 0,41 €).
+   */
+  relecture: { probable: 65_000, max: 420_000 },
   code: { probable: 300_000, max: 900_000 },
   /**
    * Contrôle de fidélité d'une photo qui met un produit en scène (deux images, une courte réponse). Plafond : la réserve
@@ -80,34 +93,46 @@ export const DESSIN_COUTS = {
    */
   fidele: { probable: 15_000, max: 120_000 },
 } as const;
-/** Plafond d'un dessin : la réserve que le Studio prend avant l'envoi (jamais moins), sinon la mesure. */
+/** Plafond d'un dessin : la réserve que le Studio prend avant l'envoi (jamais moins), ordinateur (2:3) ou téléphone (9:16). */
 export function imageMaxMicro(): number {
-  try { return Math.max(DESSIN_COUTS.image.max, photoRequestMaxMicro(mockupImageRoute(), { prompt: "x".repeat(PUBLICATION_PROMPT_MAX_BYTES), references: 7, aspect: "2:3", quality: "high" })); } catch { return DESSIN_COUTS.image.max; }
+  try { return Math.max(DESSIN_COUTS.image.max, ...(["2:3", "9:16"] as const).map((aspect) => photoRequestMaxMicro(mockupImageRoute(), { prompt: "x".repeat(PUBLICATION_PROMPT_MAX_BYTES), references: 7, aspect, quality: "high" }))); } catch { return DESSIN_COUTS.image.max; }
 }
 /**
  * Plafond d'UN dessin, sur sa vraie demande (29 novembre 2026, règle « le premier appel normal part toujours ») : la
  * réserve que le Studio prend pour ce texte et ces images jointes, jamais moins que le plafond ordinaire d'un dessin.
  */
-export function plafondDuDessin(prompt: string, roles: readonly string[]): number {
-  try { return Math.max(imageMaxMicro(), photoRequestMaxMicro(mockupImageRoute(), { prompt: imageReferencePrompt(prompt, roles), references: roles.length, aspect: "2:3", quality: "high" })); } catch { return imageMaxMicro(); }
+export function plafondDuDessin(prompt: string, roles: readonly string[], aspect: "2:3" | "9:16" = "2:3"): number {
+  try { return Math.max(imageMaxMicro(), photoRequestMaxMicro(mockupImageRoute(), { prompt: imageReferencePrompt(prompt, roles), references: roles.length, aspect, quality: "high" })); } catch { return imageMaxMicro(); }
 }
 /** Nombre de photos voulues sur un accueil (essai : 9 sections, 8 photos). */
 export const PHOTOS_ACCUEIL = 8;
 
-/** Le prix de l'accueil dessiné puis codé : le plan, le juge, cinq dessins, les photos qui manquent, le code. */
+/**
+ * La part des dessins refusés à la relecture, refaits une fois (29 novembre 2026) : supposée, pas encore mesurée (dans
+ * l'essai réel de Havane, avant les corrections, quatre dessins sur cinq auraient été refusés).
+ */
+export const PART_DES_DESSINS_REFAITS = 0.4;
+/** Les cinq dessins de l'accueil (ordinateur en trois morceaux, téléphone en deux). */
+export const DESSINS_DE_L_ACCUEIL = 5;
+/** Le plafond des dessins : le double du probable, la limite au-delà de laquelle SINA demande toujours avant de continuer. */
+export const MULTIPLE_DU_PLAFOND_DES_DESSINS = 2;
+/** Le prix de l'accueil dessiné puis codé, d'une traite (ancienne création) : le premier temps puis le second. */
 export function dessinQuote(photosACreer: number): CostEstimate {
-  const c = DESSIN_COUTS, images = 5 + Math.max(0, photosACreer);
-  // Deux relectures du juge : le plan, puis les textes du site codé.
-  const probable = c.plan.probable + 2 * c.juge.probable + images * c.image.probable + c.code.probable + Math.max(0, photosACreer) * c.fidele.probable;
-  const max = c.plan.max + 2 * c.juge.max + images * imageMaxMicro() + c.code.max + Math.max(0, photosACreer) * c.fidele.max;
-  return { probableMicro: probable, maxMicro: Math.min(max, Math.round(probable * 1.6)), label: L("l'accueil de ton site, réfléchi, dessiné sur ordinateur et sur téléphone, puis codé et vérifié", "your home page, planned, drawn, coded and checked") };
+  const d = dessinsQuote(), s = suiteQuote(photosACreer), probable = d.probableMicro! + s.probableMicro!;
+  return { probableMicro: probable, maxMicro: Math.min(d.maxMicro + s.maxMicro, Math.round(probable * 1.6)), label: L("l'accueil de ton site, réfléchi, dessiné sur ordinateur et sur téléphone, puis codé et vérifié", "your home page, planned, drawn, coded and checked") };
 }
-/** Le prix du premier temps : le plan de la page, sa relecture par le juge et les cinq dessins. Rien d'autre. */
+/**
+ * Le prix du premier temps : le plan de la page, sa relecture par le juge, les cinq dessins et la relecture de chacun ;
+ * un dessin refusé est refait une fois et relu (probable : la part supposée des dessins refaits ; maximum : tous).
+ */
 export function dessinsQuote(): CostEstimate {
-  const c = DESSIN_COUTS;
-  const probable = c.plan.probable + c.juge.probable + 5 * c.image.probable;
-  const max = c.plan.max + c.juge.max + 5 * imageMaxMicro();
-  return { probableMicro: probable, maxMicro: Math.min(max, Math.round(probable * 1.6)), label: L("les dessins de ton accueil : je réfléchis à toute la page, je fais relire chaque fait, puis je la dessine sur ordinateur et sur téléphone", "your home page drawings: planned, fact-checked, drawn for desktop and phone") };
+  const c = DESSIN_COUTS, n = DESSINS_DE_L_ACCUEIL, un = c.dessin.probable + c.relecture.probable;
+  const probable = c.plan.probable + c.juge.probable + n * un + Math.round(PART_DES_DESSINS_REFAITS * n * un);
+  const max = c.plan.max + c.juge.max + 2 * n * (imageMaxMicro() + c.relecture.max);
+  // Borné au double du probable annoncé (règle du coût probable seul : jamais au-delà du double sans lui demander) : avec
+  // des dessins refaits, 1,6 fois le probable ne suffisait plus (mesuré sans appel : deux reprises sur la fiche de Havane).
+  const borne = MULTIPLE_DU_PLAFOND_DES_DESSINS * probable;
+  return { probableMicro: probable, maxMicro: Math.min(max, Math.round(borne)), label: L("les dessins de ton accueil : je réfléchis à toute la page, je fais relire chaque fait, puis je la dessine sur ordinateur et sur téléphone et je relis chaque dessin", "your home page drawings: planned, fact-checked, drawn for desktop and phone") };
 }
 /** Le prix du second temps, à partir des dessins validés : les photos, leur contrôle, le code et la relecture du code. */
 export function suiteQuote(photosACreer: number): CostEstimate {
@@ -121,13 +146,27 @@ export function quoteDeLaPhase(phase: DessinPhase | undefined, photosACreer: num
   return phase === "dessins" ? dessinsQuote() : phase === "suite" ? suiteQuote(photosACreer) : dessinQuote(photosACreer);
 }
 /** Les étapes du premier temps, reprises telles quelles par la suite (jamais refaites ni repayées). */
-export const etapesDesDessins = (cp: Record<string, unknown>) => Object.keys(cp).filter((k) => k === "plan" || k === "juge" || k.startsWith("dessin:"));
+export const etapesDesDessins = (cp: Record<string, unknown>) => Object.keys(cp).filter((k) => k === "plan" || k === "juge" || k.startsWith("dessin:") || k.startsWith("relecture:"));
 /** Le dossier donné au plan et aux juges : la fiche (stratégie choisie et ses limites comprises), les photos, ses mots. */
 export function dossierDuDessin(p: Project, j: ReturnType<typeof journeyOf> | null, o: { consigne?: string | null; retouches?: string | null } = {}): string {
   // L'état RÉEL des photos des produits, lu dans le catalogue (essai réel du 19 novembre 2026 : une vieille note disait les
   // photos « pas encore importées » alors qu'elles l'étaient, et l'ouverture est restée vide).
   const etatPhotos = p.business === "services" ? "" : `PHOTOS DES PRODUITS, ÉTAT ACTUEL DU CATALOGUE (fait foi, avant toute note plus ancienne) : ${listProducts(p.id).map((x) => `« ${x.data.title} » : ${x.data.images.some((im) => im.assetId) ? "a sa vraie photo (peut être mis en scène)" : "SANS photo (n'apparaît dans aucune photo ; sa carte garde « Ta photo ici »)"}`).join(" ; ")}.`;
   return [brandBrief(p, j), etatPhotos, o.consigne ? `DEMANDE DU CLIENT (ses mots, prioritaire) : « ${o.consigne} »` : "", o.retouches ? `RETOUCHES DEMANDÉES PAR LE CLIENT APRÈS LES DESSINS (ses mots, prioritaires) : « ${o.retouches} »` : ""].filter(Boolean).join("\n");
+}
+
+/**
+ * Les produits de la marque pour les dessins : le catalogue (photo réelle ou non), puis les noms donnés sur sa fiche qui n'y
+ * sont pas encore ; chacun avec sa fiche (mesure, teintes, matière), mot pour mot. Sans IA.
+ */
+export function produitsDuDessin(p: Project, conversationId: string | null | undefined): ProduitDuDessin[] {
+  if (p.business === "services") return [];
+  const faits = (() => { try { return conversationId ? faitsDuFil(conversationId) : []; } catch { return []; } })();
+  const plat = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+  const out: ProduitDuDessin[] = listProducts(p.id).map((x) => ({ titre: x.data.title, photo: x.data.images.some((im) => im.assetId) }));
+  for (const n of nomsDonnes(faits)) if (!out.some((x) => plat(x.titre) === plat(n))) out.push({ titre: n, photo: false });
+  const valeur = (sujet: string, titre: string) => { const f = faitDe(faits, sujet, titre); return f?.etat === "donne" && f.valeur?.trim() ? f.valeur.trim() : null; };
+  return out.filter((x) => x.titre.trim()).map((x) => ({ ...x, mesure: valeur("formats", x.titre), teintes: valeur("finitions", x.titre), matiere: valeur("matieres", x.titre) }));
 }
 
 /** Le nom lisible d'une police du Studio (« archivo_black_n4 » → « Archivo Black »). */
@@ -212,30 +251,60 @@ export async function runDessinJob(ctx: JobContext) {
   const net = nettoyerPlan(juge.plan);
   const plan: PlanPage = net.plan;
 
-  // 3) Les dessins : trois pour l'ordinateur, deux pour le téléphone.
+  // 3) Les dessins : trois pour l'ordinateur, deux pour le téléphone, chacun relu avant d'être montré.
   const produitsAvecPhoto = p.business === "services" ? [] : listProducts(p.id).flatMap((x) => { const ph = x.data.images.find((im) => im.assetId)?.assetId; return ph ? [{ titre: x.data.title, photo: ph }] : []; }).slice(0, 4);
-  const consignes = consignesDessins(plan, id);
+  const produits = produitsDuDessin(p, a.conversationId);
+  // Le studio privé d'essai seulement, avec son réglage explicite : un produit sans photo y est dessiné d'après sa fiche.
+  const essai = produitsDessinesALEssai();
+  const consignes = consignesDessins(plan, id, { produits, essai });
   const dessins: Record<string, string> = {};
+  const relectures: { nom: string; refait: boolean; defauts: string[] }[] = [];
+  const NOM_DE = { haut: "1-haut", milieu: "2-milieu", tel1: "4-tel-haut" } as const;
+  const petit = async (b: Buffer, cote: number) => sharp(b).resize(cote, cote, { fit: "inside", withoutEnlargement: true }).png().toBuffer();
+  const sinaFort = sinaModels().strong;
   for (const [i, c] of consignes.entries()) {
-    ctx.progress(0.18 + 0.32 * (i / consignes.length), L(`Je dessine ton accueil : ${i < 3 ? "ordinateur" : "téléphone"} (${i + 1} sur ${consignes.length})`, `Drawing (${i + 1}/${consignes.length})`));
-    dessins[c.nom] = await ctx.step(`dessin:${c.nom}`, async () => {
-      if (a.phase === "suite") throw new UserFacingError(L("Un dessin validé de ton accueil manque : rien n'est redessiné dans la suite.", "An approved drawing is missing: nothing is redrawn."));
-      const refs: { role: "logo" | "style" | "scene"; data: Buffer }[] = c.refs.map((k) => ({ role: (k === "logo" ? "logo" : "style") as "logo" | "style", data: k === "logo" ? logo : assetData(getAsset(dessins[{ haut: "1-haut", milieu: "2-milieu", bas: "3-bas", tel1: "4-tel-haut" }[k as "haut"]])!) }));
-      // Les vraies photos des produits, pour que les produits dessinés soient les vrais (essai réel du 19 novembre 2026 :
-      // les sacs dessinés étaient inventés).
-      const premier = refs.length + 1;
-      for (const x of produitsAvecPhoto) refs.push({ role: "scene", data: assetData(getAsset(x.photo)!) });
-      const prompt = produitsAvecPhoto.length ? `${c.prompt}\nLES PRODUITS : les images ${premier} à ${refs.length} sont les VRAIES photos des produits (${produitsAvecPhoto.map((x) => `« ${x.titre} »`).join(", ")}, dans cet ordre). Chaque produit dessiné est EXACTEMENT l'un d'eux : même forme, même couleur, mêmes détails ; jamais un produit inventé.` : c.prompt;
-      const img = await withTrace(trace(`dessin-${c.nom}`, plafondDuDessin(prompt, refs.map((r) => r.role))), () => withQuotedImageRoute(mockupImageRoute(), () => aiSitePageMockup({ userId: p.userId, projectId: p.id, jobId: ctx.job.id, usageKey: `${ctx.job.id}:dessin:${c.nom}` }, { prompt, references: refs })));
-      const asset = await saveAsset({ projectId: p.id, userId: p.userId, data: img as Buffer, name: `dessin-accueil-${c.nom}.png`, mime: "image/png", role: "dessin", origin: "generated", meta: { dessin: { jobId: ctx.job.id, morceau: c.nom } } });
+    ctx.progress(0.18 + 0.32 * (i / consignes.length), L(`Je dessine ton accueil : ${c.appareil === "ordinateur" ? "ordinateur" : "téléphone"} (${i + 1} sur ${consignes.length})`, `Drawing (${i + 1}/${consignes.length})`));
+    // Second temps : les dessins validés sont repris tels quels (le dernier fait de chacun), sans redessiner ni relire.
+    if (a.phase === "suite") {
+      const fait = (ctx.checkpoint[`dessin:${c.nom}:reprise`] ?? ctx.checkpoint[`dessin:${c.nom}`]) as string | undefined;
+      if (!fait) throw new UserFacingError(L("Un dessin validé de ton accueil manque : rien n'est redessiné dans la suite.", "An approved drawing is missing: nothing is redrawn."));
+      dessins[c.nom] = fait;
+      continue;
+    }
+    const refs: { role: "logo" | "suite" | "allure" | "scene"; data: Buffer }[] = c.refs.map((r) => ({ role: r.role, data: r.cle === "logo" ? logo : assetData(getAsset(dessins[NOM_DE[r.cle]])!) }));
+    // Les vraies photos des produits, pour que les produits dessinés soient les vrais (essai réel du 19 novembre 2026 :
+    // les sacs dessinés étaient inventés).
+    const premier = refs.length + 1;
+    for (const x of produitsAvecPhoto) refs.push({ role: "scene", data: assetData(getAsset(x.photo)!) });
+    const prompt = produitsAvecPhoto.length ? `${c.prompt}\nLES PRODUITS : les images ${premier} à ${refs.length} sont les VRAIES photos des produits (${produitsAvecPhoto.map((x) => `« ${x.titre} »`).join(", ")}, dans cet ordre). Chaque produit dessiné est EXACTEMENT l'un d'eux : même forme, même couleur, mêmes détails ; jamais un produit inventé.` : c.prompt;
+    const dessiner = (cle: string, texte: string) => ctx.step(cle, async () => {
+      const img = await withTrace(trace(`dessin-${cle.slice(7)}`, plafondDuDessin(texte, refs.map((r) => r.role), c.aspect)), () => withQuotedImageRoute(mockupImageRoute(), () => aiSitePageMockup({ userId: p.userId, projectId: p.id, jobId: ctx.job.id, usageKey: `${ctx.job.id}:${cle}` }, { prompt: texte, references: refs, aspect: c.aspect })));
+      const asset = await saveAsset({ projectId: p.id, userId: p.userId, data: img as Buffer, name: `dessin-accueil-${cle.slice(7).replace(/:/g, "-")}.png`, mime: "image/png", role: "dessin", origin: "generated", meta: { dessin: { jobId: ctx.job.id, morceau: c.nom, reprise: cle.endsWith(":reprise") } } });
       return asset.id;
-    });
+    }) as Promise<string>;
+    // LA RELECTURE (29 novembre 2026) : le modèle de texte le plus fort, qui n'a pas dessiné, regarde le dessin et le logo.
+    const relire = (cle: string, assetId: string) => ctx.step(cle, async () => demander(`dessin-${cle}`, DESSIN_COUTS.relecture.max, {
+      nouvelleSiChangee: true, sansRelanceCoupee: true, task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: RELECTURE_DESSIN_SYSTEM, promptKey: "syna-dessin-relecture-1",
+      prompt: demandeDeRelecture(plan, c, { produits, essai }), images: [{ data: await petit(assetData(getAsset(assetId)!), 1536), label: "dessin" }, { data: await petit(logo, 512), label: "logo" }],
+      maxTokens: 8_000, maxOutputTokens: 8_000, usageKey: `${ctx.job.id}:${cle}`, routing: { difficulty: "complex", prefer: { provider: sinaFort.provider, model: sinaFort.model, effort: "high" } },
+    }, RelectureDessinSchema)) as Promise<RelectureDessin>;
+    const premierDessin = await dessiner(`dessin:${c.nom}`, prompt);
+    const v1 = await relire(`relecture:${c.nom}`, premierDessin);
+    let final = premierDessin, verdict = v1;
+    // Refusé : refait UNE fois, la même consigne avec au début ce qu'il faut corriger, puis relu. Refusé encore : montré
+    // tel quel, son défaut dit honnêtement au client (jamais un troisième dessin).
+    if (v1.defauts.length) {
+      final = await dessiner(`dessin:${c.nom}:reprise`, consigneCorrigee(prompt, v1));
+      verdict = await relire(`relecture:${c.nom}:reprise`, final);
+    }
+    dessins[c.nom] = final;
+    relectures.push({ nom: c.nom, refait: v1.defauts.length > 0, defauts: verdict.defauts.map((d) => d.detail) });
   }
 
   // Fin du premier temps : les dessins sont montrés au client (site.dessin.voir) ; aucune photo du site ni code tant qu'il
   // ne les a pas validés (sa réponse lance le second temps, sur une nouvelle carte).
   if (a.phase === "dessins") {
-    const res = { etape: "dessins" as const, plan: { idee: plan.idee, sections: plan.sections.map((s) => s.nom) }, juge: { corrections: juge.appliquees, ignorees: juge.ignorees, avis: jugement.avis }, dessins: consignes.map((c) => dessins[c.nom]) };
+    const res = { etape: "dessins" as const, plan: { idee: plan.idee, sections: plan.sections.map((s) => s.nom) }, juge: { corrections: juge.appliquees, ignorees: juge.ignorees, avis: jugement.avis, prixACompleter: net.prix.length }, dessins: consignes.map((c) => dessins[c.nom]), relecture: relectures };
     remember(p.id, { kind: "artifact", key: `syna.dessin.${ctx.job.id}`, value: JSON.stringify(res), source: "local", origin: "system" as never });
     ctx.progress(1, L("Les dessins de ton accueil sont prêts", "Your home page drawings are ready"));
     return res;
@@ -442,12 +511,15 @@ export function resultatDessin(projectId: string, jobId?: string) {
     ? one<{ result: string | null }>("SELECT result FROM jobs WHERE id = ? AND project_id = ? AND type = ?", jobId, projectId, SINA_DESSIN_JOB)
     : one<{ result: string | null }>("SELECT result FROM jobs WHERE project_id = ? AND type = ? AND status = 'done' ORDER BY created_at DESC LIMIT 1", projectId, SINA_DESSIN_JOB);
   if (!row?.result) return null;
-  const d = JSON.parse(row.result) as { etape?: "dessins"; plan: { idee: string; sections: string[] }; juge: { corrections: number; avis: string }; dessins: string[] };
+  const d = JSON.parse(row.result) as { etape?: "dessins"; plan: { idee: string; sections: string[] }; juge: { corrections: number; avis: string }; dessins: string[]; relecture?: { nom: string; refait: boolean; defauts: string[] }[] };
   // Premier temps : seulement les cinq dessins, en grand, avec des mots simples (jamais « maquette »).
   if (d.etape === "dessins") {
     const lien = (id: string | null) => (id ? assetUrl({ id }) : null);
     const noms = [L("Ordinateur : le haut de la page", "Desktop: top of the page"), L("Ordinateur : le milieu de la page", "Desktop: middle of the page"), L("Ordinateur : le bas de la page", "Desktop: bottom of the page"), L("Téléphone : le début de la page", "Phone: start of the page"), L("Téléphone : la fin de la page", "Phone: end of the page")];
-    return { etape: "dessins" as const, plan: d.plan, juge: d.juge, dessins: d.dessins, images: d.dessins.map((id, i) => ({ href: lien(id), label: noms[i] ?? L("Dessin de ton accueil", "Home page drawing"), appareil: (i < 3 ? "ordinateur" : "telephone") as "ordinateur" | "telephone" })).filter((x) => x.href) };
+    // Un dessin refusé deux fois à la relecture est montré avec son défaut, dit honnêtement (29 novembre 2026).
+    const restes = (d.relecture ?? []).filter((x) => x.defauts.length);
+    const defautDe = (i: number) => d.relecture?.[i]?.defauts ?? [];
+    return { etape: "dessins" as const, plan: d.plan, juge: d.juge, dessins: d.dessins, restes, images: d.dessins.map((id, i) => ({ href: lien(id), label: `${noms[i] ?? L("Dessin de ton accueil", "Home page drawing")}${defautDe(i).length ? L(` — encore à reprendre : ${defautDe(i).join(" ; ")}`, ` — still to fix: ${defautDe(i).join("; ")}`) : ""}`, appareil: (i < 3 ? "ordinateur" : "telephone") as "ordinateur" | "telephone" })).filter((x) => x.href) };
   }
   const r = JSON.parse(row.result) as { photosRefusees?: { section: number; produit: string | null; defaut?: string; assetId: string | null }[]; plan: { idee: string; sections: string[] }; juge: { corrections: number; avis: string }; dessins: string[]; controle: { erreurs: number; avertissements: number; exemples: string[]; captures: { appareil: string; assetId: string | null; debordement: boolean; horsEcran: string[]; manquantes: number; panier?: boolean; produitsAbsents?: string[]; photosRecadrees?: { photo: string; garde: number }[] }[] }; notes: string; photosCreees: number };
   const lien = (id: string | null) => (id ? assetUrl({ id }) : null);
