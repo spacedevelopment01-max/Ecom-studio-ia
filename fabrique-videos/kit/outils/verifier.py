@@ -22,15 +22,29 @@ def ff(*a, sortie=True):
     return r.stdout
 def mmss(t): t = max(0, t); return f'{int(t // 60)}:{int(t % 60):02d}' if t >= 60 else f'{t:.1f} s'.replace('.', ',')
 
+def reecoute(d, nombre, contexte, debut, fin):
+    """Le petit transcripteur se trompe parfois sur un nombre (« 184 » pour « 194 ») : on réécoute ce passage seul, en lui
+    donnant la phrase attendue. Vrai si le nombre est bien entendu cette fois (le passage est dans voix.mp3, avant montage)."""
+    try:
+        from faster_whisper import WhisperModel
+        src = d / 'v16.wav' if (d / 'v16.wav').exists() else d / 'voix.wav'
+        if not src.exists() or fin <= debut: return False
+        brut = ff('-ss', f'{max(0, debut - 1.5):.2f}', '-t', f'{fin - debut + 3:.2f}', '-i', src, '-ac', '1', '-ar', '16000', '-f', 's16le', '-')
+        a = np.frombuffer(brut, dtype=np.int16).astype(np.float32) / 32768
+        m = WhisperModel('small', device='cpu', compute_type='int8')
+        t = ' '.join(x.text for x in m.transcribe(a, language='fr', initial_prompt=' '.join(contexte))[0])
+        return nombre in re.sub(r'[  .]', '', t)
+    except Exception: return False
+
 def verifier_voix(d, P):
     if not (d / 'mots.json').exists() or not (d / 'texte.txt').exists(): return
     n = lambda w: re.sub(r"[^a-zàâçéèêëîïôûùüÿœ0-9]", '', w.lower())
     A = [n(w) for w in comptes.lire_texte(d / 'texte.txt').replace('’', "'").split() if n(w)]
-    B, colle = [], ''
+    B, T, colle = [], [], ''
     for x in json.loads(comptes.lire_texte(d / 'mots.json')):  # « c' » + « est » = « cest », comme dans le texte
         w = x['w'].replace('’', "'")
         if w.endswith("'"): colle += w; continue
-        if n(colle + w): B.append(n(colle + w))
+        if n(colle + w): B.append(n(colle + w)); T.append((x.get('s', 0), x.get('e', 0)))
         colle = ''
     sm = difflib.SequenceMatcher(None, A, B, autojunk=False)
     for op, a1, a2, b1, b2 in sm.get_opcodes():
@@ -42,7 +56,7 @@ def verifier_voix(d, P):
     for op, a1, a2, b1, b2 in sm.get_opcodes():
         if op != 'replace': continue
         for x in A[a1:a2]:
-            if re.fullmatch(r'\d{2,}', x) and x not in B[b1:b2]:
+            if re.fullmatch(r'\d{2,}', x) and x not in B[b1:b2] and not reecoute(d, x, A[max(0, a1 - 8):a2 + 8], T[b1][0] if b1 < len(T) else 0, T[b2 - 1][1] if b2 - 1 < len(T) else 0):
                 P.append({'gravite': 'a_corriger', 'quoi': f"le nombre « {x} » n'est pas entendu tel quel (on entend « {' '.join(B[b1:b2])} ») : réécoute ce passage ; s'il est faux, écris ce nombre en chiffres dans texte_joue.txt avant de refaire la voix"})
     if sm.ratio() < 0.7: P.append({'gravite': 'a_corriger', 'quoi': f'la voix ressemble peu au texte ({round(sm.ratio() * 100)} %) : réécouter'})
 
