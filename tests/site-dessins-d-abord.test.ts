@@ -287,6 +287,33 @@ describe("dessiner puis coder en deux temps : la tâche, sur la fiche enrichie d
     for (const x of r.dessins.filter((_d, i) => i % 2 === 1)) expect(x.prompt.startsWith("CE DESSIN EST REFAIT EN ENTIER, d'après la consigne qui suit (le premier essai, refusé, n'est pas joint). Défauts du premier essai, à ne pas refaire : Le produit est déformé.")).toBe(true);
   }, 180_000);
 
+  it("la dernière relecture part toujours, au pire cas, quand un écran est refait et quand chaque écran l'est : les reprises du Studio ne prennent rien sur la part du client", async () => {
+    const prudentImages = (d: unknown) => { let n = 0; const sans = JSON.parse(JSON.stringify(d ?? "", (k, v) => ((k === "data" || k === "jpegBase64") && typeof v === "string" && v.length > 256 ? (n++, "") : v))); return compteurPrudent(sans) + n * llm.IMAGE_JETONS_AU_PLUS; };
+    const defaut = { defauts: [{ regle: "produit", detail: "Le produit est déformé." }], avis: "x" }, rien = { defauts: [], avis: "x" };
+    // Un écran refait : le dernier (sa seconde relecture est le tout dernier appel) ; puis chacun des neuf dessins.
+    const scenarios: [string, (k: number) => boolean][] = [["le dernier écran refait", (k) => k === 8], ["chaque écran refait", (k) => k % 2 === 0]];
+    for (const [comptage, compter] of [["un jeton pour deux signes", prudentImages], ["un jeton par octet", llm.jetonsAuPlus]] as const) for (const [nom, refuse] of scenarios) {
+      let k = 0;
+      const r = await premierTemps(compter, () => (refuse(k++) ? defaut : rien));
+      const relectures = r.appels.filter((a) => a.promptKey === "syna-dessin-relecture-1");
+      expect(relectures, `${comptage}, ${nom}`).toHaveLength(nom === "chaque écran refait" ? 18 : 10);
+      // Aucun appel refusé par un plafond, ni au client, ni au Studio ; chaque dessin refait part aussi.
+      for (const a of r.appels) expect(a.refus, `${comptage}, ${nom}, ${a.promptKey}`).toBeNull();
+      expect(r.dessins, `${comptage}, ${nom}`).toHaveLength(nom === "chaque écran refait" ? 18 : 10);
+      // La dernière PREMIÈRE relecture (au client) : sa réserve tient dans ce qui reste de la part du client, la même que
+      // sans aucune reprise (les reprises sont à part).
+      const premieres = nom === "chaque écran refait" ? relectures.filter((_a, i) => i % 2 === 0) : relectures.slice(0, 9);
+      const derniere = premieres.at(-1)!;
+      expect(derniere.detail.totalMicro, `${comptage}, ${nom}`).toBeLessThanOrEqual(r.payload.capMicro - derniere.deja);
+      expect(derniere.deja, `${comptage}, ${nom}`).toBe(250_000 + 80_000 + 9 * 114_000 + 8 * J.DESSIN_COUTS.relecture.probable);
+      // La part du client n'a jamais dépassé son plafond ; celle du Studio reste sous sa borne.
+      const d = tr.depensesDeLaTache(r.jobId);
+      expect(d.client).toBeLessThanOrEqual(r.payload.capMicro);
+      expect(d.studio).toBeLessThanOrEqual(r.payload.studioCapMicro!);
+      expect(d.client).toBe(250_000 + 80_000 + 9 * (114_000 + J.DESSIN_COUTS.relecture.probable));
+    }
+  }, 300_000);
+
   it("le plan lit la stratégie choisie (« L'appartenance ») et ses limites", async () => {
     const t = await havane();
     const d = J.dossierDuDessin(loadProject(t.pid), journeyOf(t.cid));
