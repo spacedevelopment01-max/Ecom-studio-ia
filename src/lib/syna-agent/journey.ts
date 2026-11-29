@@ -525,9 +525,12 @@ export function lateStepContext(j: Journey, cur: number): string[] {
 export function postsStepContext(j: Journey): string[] {
   const plan = j.posts;
   if (!plan) return ["Publications : aucun plan encore. Demande ses réseaux, puis propose le plan (posts.plan, payant, carte d'accord)."];
+  // Les doutes de la dernière lecture de chaque groupe seulement (29 novembre 2026 : ceux d'une lecture d'avant la reprise,
+  // déjà corrigés, avaient été dits au client).
   const doubts = plan.groups.map((g, i) => (g.doubt ? `groupe ${i + 1} « ${g.title} » (${g.doubt})` : "")).filter(Boolean);
+  const nonRelu = plan.nonRelu ?? [];
   return [
-    `Publications : plan n° ${plan.round} montré dans le fil (${plan.groups.map((g, i) => `${i + 1}. « ${g.title} »`).join(" ; ")}).${plan.judged === "non_juges" ? " Il n'a pas pu être relu avant d'être montré : dis-le simplement." : ""}${doubts.length ? ` Tu doutes de : ${doubts.join(" ; ")} ; dis-le franchement, à la première personne.` : ""}`,
+    `Publications : plan n° ${plan.round} montré dans le fil (${plan.groups.map((g, i) => `${i + 1}. « ${g.title} »${g.product ? ` [produit : ${g.product}]` : ""}`).join(" ; ")}).${nonRelu.length ? ` PAS ENCORE RELU : ${nonRelu.length === plan.groups.length ? "le plan n'a pas pu être relu" : `${nonRelu.length > 1 ? "les groupes" : "le groupe"} ${nonRelu.map((i) => i + 1).join(" et ")} ${nonRelu.length > 1 ? "ont été réécrits et n'ont" : "a été réécrit et n'a"} pas pu être relu${nonRelu.length > 1 ? "s" : ""}`}. Ne le présente JAMAIS comme prêt ; dis-le-lui en une phrase, simplement, et propose de le faire relire (posts.plan, sans redo : relecture seule, carte d'accord). Aucune image ne se crée d'un plan non relu.` : ""}${doubts.length ? ` Tu doutes de : ${doubts.join(" ; ")} ; dis-le franchement, à la première personne.` : ""}`,
     plan.created ? `Images demandées pour ${plan.created.postIds.length} publication(s) sur ${plan.created.networks.join(", ")} : lis le rapport de la tâche, puis le client valide (posts.validate).` : "Aucune image créée encore : seulement quand le plan lui convient (posts.create, payant, carte d'accord).",
   ];
 }

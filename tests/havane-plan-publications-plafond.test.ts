@@ -41,22 +41,23 @@ describe("le plan des publications de Havane : le premier appel part sous son pl
       expect(a.detail.totalMicro).toBeLessThanOrEqual(a.plafondDeLAppel!);
       expect(a.plafondDeLAppel!).toBeLessThanOrEqual(payload.capMicro);
     }
-    // La demande de la stratège : en mémoire d'une heure (différé), schéma compté ; plus chère au pire que l'ancien plafond fixe.
+    // La demande de la stratège : sans écriture en mémoire depuis le 29 novembre 2026 (jamais relue), schéma compté ; à l'entrée
+    // comptée au plus, encore plus chère que l'ancien plafond fixe.
     const plan = appels[0].detail;
-    expect(plan.multiplicateurDEntree).toBe(2);
+    expect(plan.multiplicateurDEntree).toBe(1);
     expect(plan.jetonsDuSchema).toBeGreaterThan(1000);
     expect(plan.totalMicro).toBeGreaterThan(PP.postsPlanCallCapMicro());
   });
 
-  it("au comptage du raté (un jeton pour deux signes), l'ancien plafond fixe refusait la stratège ; le refus s'explique terme à terme", async () => {
+  it("au comptage du raté (un jeton pour deux signes), un refus de la stratège s'explique terme à terme", async () => {
     const { appels } = await rejouer({ compter: compteurPrudent });
     const plan = appels[0];
     expect(plan.refus).toBeNull();
-    // Le même appel, sous l'ancien plafond fixe : refusé avant l'envoi, et le journal dit pourquoi.
-    expect(plan.detail.totalMicro).toBeGreaterThan(PP.postsPlanCallCapMicro());
-    const e = new tr.CostCapReached(0, plan.detail.totalMicro, PP.postsPlanCallCapMicro());
+    // Le même appel, sous un plafond juste en dessous de son coût maximal : refusé avant l'envoi, et le journal dit pourquoi
+    // (le 29 novembre 2026, avec la mémoire d'une heure, l'ancien plafond fixe le refusait ainsi).
+    const refuse = plan.detail.totalMicro - 1, e = new tr.CostCapReached(0, plan.detail.totalMicro, refuse);
     const journal = llm.journalDuRefus("syna-posts-plan-1", plan.detail, e);
-    for (const mot of [`coût maximal ${plan.detail.totalMicro}`, `comptés ${plan.detail.jetonsComptes}`, `schéma ${plan.detail.jetonsDuSchema}`, `${plan.detail.signes} signes`, "× 2 ×", `sortie ${plan.detail.jetonsDeSortie}`, `plafond qui refuse ${PP.postsPlanCallCapMicro()}`]) expect(journal).toContain(mot);
+    for (const mot of [`coût maximal ${plan.detail.totalMicro}`, `comptés ${plan.detail.jetonsComptes}`, `schéma ${plan.detail.jetonsDuSchema}`, `${plan.detail.signes} signes`, "× 1 ×", `sortie ${plan.detail.jetonsDeSortie}`, `plafond qui refuse ${refuse}`]) expect(journal).toContain(mot);
     expect(journal).not.toContain(llm.routeLlm({ task: "strategy", routing: { difficulty: "complex" } } as never).model);
     expect(journal).not.toContain("cle-de-test");
   });

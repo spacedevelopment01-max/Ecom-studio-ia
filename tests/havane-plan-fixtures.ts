@@ -93,29 +93,46 @@ export const compteurPrudent = (demande: unknown) => Math.ceil(JSON.stringify(de
 /**
  * Le plan des publications entier, comme le travailleur le lance (en différé, sous le plafond et l'annonce de la carte),
  * chaque appel mesuré par la formule de llmJson et sa réponse donnée par le test : rien n'est réservé ni envoyé.
+ * `depense` : ce que l'appel a coûté pour de vrai (micro-euros), inscrit au journal des appels de la tâche après sa
+ * réponse, comme en production (le déjà dépensé compte alors pour les appels suivants). `reprise` : la même tâche reprise
+ * (même base, même identifiant, étapes finies gardées, annonce relevée), comme après le oui du client.
  */
-export async function rejouerLePlan(o: { enrichir?: boolean; sansAngle?: boolean; compter: (d: unknown) => number }) {
+export async function rejouerLePlan(o: { enrichir?: boolean; sansAngle?: boolean; compter: (d: unknown) => number; depense?: (m: import("@/lib/ai/llm").AppelMesure) => number | null; repondre?: (m: import("@/lib/ai/llm").AppelMesure) => unknown; reprise?: { t: Awaited<ReturnType<typeof chargerHavane>>; jobId: string; etapes: Map<string, unknown>; annonceMicro: number } }) {
   const llm = await import("@/lib/ai/llm");
   const tr = await import("@/lib/ai/trace");
   const PP = await import("@/lib/syna-agent/posts-plan");
   const { runWithLang } = await import("@/lib/i18n-server");
   const { id } = await import("@/lib/db");
-  const t = await chargerHavane(o);
+  const t = o.reprise?.t ?? await chargerHavane(o);
+  const { recordCall } = await import("@/lib/ai/trace");
+  const jobId = o.reprise?.jobId ?? id(), etapes = o.reprise?.etapes ?? new Map<string, unknown>();
   const appels: import("@/lib/ai/llm").AppelMesure[] = [];
   const angle = o.sansAngle ? "marque" : (HAVANE.parcours.angleChoice.id as string);
   llm.mesureDesAppels.compter = o.compter;
   llm.mesureDesAppels.repondre = (m) => {
     appels.push(m);
     if (m.refus) return undefined;
+    const cout = o.depense?.(m);
+    if (cout != null) recordCall({ userId: t.user.id, projectId: t.pid, jobId, task: m.tache, provider: "anthropic", requestedModel: "rejeu", unit: "tokens", costMicro: cout, status: "ok", promptKey: m.promptKey });
+    if (o.repondre) return o.repondre(m);
     if (m.promptKey === "syna-posts-plan-1") return planAuPlusLong(angle);
     if (m.promptKey === "syna-posts-judge-1") return { groups: [0, 1, 2].map((index) => ({ index, verdict: "reprendre", why: "Trop proche des deux autres.", fixes: ["Change de scène et de cadrage."] })), overall: "À reprendre." };
     if (m.promptKey === "syna-posts-fix-1") return { groups: planAuPlusLong(angle).groups.map((group, index) => ({ index, group })) };
     throw new Error(`appel inattendu : ${m.promptKey}`);
   };
   try {
-    const jobId = id();
-    const ctx: any = { job: { id: jobId, project_id: t.pid }, payload: t.payload, progress() {}, step: (k: string, fn: () => Promise<unknown>) => tr.withTrace({ jobId, projectId: t.pid, step: k }, fn) };
-    const erreur = await runWithLang({ ui: "fr", content: "fr" } as never, () => tr.withTrace({ jobId, projectId: t.pid, costCapMicro: t.payload.capMicro, annonceMicro: t.payload.annonceMicro }, () => llm.enDiffere(() => PP.runPostsPlanJob(ctx)))).then(() => null, (e: Error) => e);
-    return { appels, erreur, payload: t.payload, t };
+    // Les étapes finies sont gardées comme points de reprise ; une étape arrêtée par la dépense annoncée ne l'est jamais.
+    const step = async (k: string, fn: () => Promise<unknown>) => {
+      if (etapes.has(k)) return etapes.get(k);
+      const v = await tr.withTrace({ jobId, projectId: t.pid, step: k }, fn);
+      const arret = tr.arreteeParLAnnonce(jobId);
+      if (arret) throw arret;
+      etapes.set(k, v);
+      return v;
+    };
+    const annonceMicro = o.reprise?.annonceMicro ?? t.payload.annonceMicro;
+    const ctx: any = { job: { id: jobId, project_id: t.pid }, payload: t.payload, progress() {}, step };
+    const erreur = await runWithLang({ ui: "fr", content: "fr" } as never, () => tr.withTrace({ jobId, projectId: t.pid, costCapMicro: t.payload.capMicro, annonceMicro }, () => llm.enDiffere(() => PP.runPostsPlanJob(ctx)))).then(() => null, (e: Error) => e);
+    return { appels, erreur, payload: t.payload, t, jobId, etapes };
   } finally { delete llm.mesureDesAppels.compter; delete llm.mesureDesAppels.repondre; }
 }

@@ -26,7 +26,7 @@ import { activityGaps, COMPANY_FIELDS } from "./activity";
 import { loadSiteCopy } from "./mockup-code/copy";
 import { loadMockupSet } from "./mockup-code/mockup-set";
 import { attenteDAccordDe, avecLaDepenseAnnoncee, cancelJob, enqueue, getJob, leverLAttenteDAccord, resumeJob, type JobContext } from "../jobs";
-import { phraseDuDepassement, TRAVAIL_CONTINUER, previewDeLaSuite } from "./depense-annoncee";
+import { annonceLue, phraseDuDepassement, TRAVAIL_CONTINUER, previewDeLaSuite } from "./depense-annoncee";
 import { llmJson, type LlmCall, type LlmImage } from "../ai/llm";
 import { withTrace, CostCapReached } from "../ai/trace";
 import { PlafondDeLEssaiAtteint } from "../ai/plafond-essai";
@@ -550,7 +550,7 @@ export async function askConfirmation(r: SynaRun, t: AgentTool, args: unknown, c
  */
 function demanderDeContinuer(r: SynaRun, jobId: string) {
   const a = attenteDAccordDe(getJob(jobId))!;
-  addMessage(r.conversation_id, "assistant", { message: phraseDuDepassement(r.user_id, r.project_id, a), actions: [], done: false, depassement: { job: jobId } }, r.id);
+  addMessage(r.conversation_id, "assistant", { message: phraseDuDepassement(r.user_id, r.project_id, { depenseMicro: a.depenseMicro, annonceMicro: annonceLue(getJob(jobId), a.annonceMicro) }), actions: [], done: false, depassement: { job: jobId } }, r.id);
   const p: PendingAction = { id: newId(), tool: TRAVAIL_CONTINUER, args: { job: jobId }, reason: "cost", preview: previewDeLaSuite(), createdAt: Date.now() };
   updateRun(r.id, { status: "waiting_confirmation", pending_json: JSON.stringify(p) });
   addMessage(r.conversation_id, "event", { kind: "confirmation", pending: p, budget: budgetState(r.user_id, r.project_id, r.conversation_id) }, r.id);
@@ -1011,7 +1011,7 @@ export function threadView(user: User, cid: string) {
         // Étape 6, maquettes : textes écrits avant la maquette (montrés en entier au client).
         siteCopy: c.project_id ? (() => { const sc = loadSiteCopy(c.project_id!); return sc ? { pages: Object.fromEntries(Object.entries(sc.pages).map(([k, v]) => [k, v])) } : null; })() : null,
         // Étape 9 : le plan des publications (avec le doute éventuel de SINA) et les publications qui ont leur image.
-        posts: j.posts ? { round: j.posts.round, judged: j.posts.judged, groups: j.posts.groups, created: c.project_id && j.posts.created ? createdPosts(c.project_id, j.posts.created.postIds).map((x) => ({ id: x.id, network: x.network, title: x.title, images: x.media.map((id) => assetUrl({ id })) })) : null } : null,
+        posts: j.posts ? { round: j.posts.round, judged: j.posts.judged, nonRelu: j.posts.nonRelu ?? [], groups: j.posts.groups, created: c.project_id && j.posts.created ? createdPosts(c.project_id, j.posts.created.postIds).map((x) => ({ id: x.id, network: x.network, title: x.title, images: x.media.map((id) => assetUrl({ id })) })) : null } : null,
         // Étape des angles : les trois angles montrés (sûr, émotion, audacieux ; la réserve n'est pas un choix) et l'angle choisi.
         angles: anglesViewOf(j, c.project_id),
         // Étape 3 : l'image de marque (déclinaisons, planche, charte PDF), servie par la bibliothèque du projet.

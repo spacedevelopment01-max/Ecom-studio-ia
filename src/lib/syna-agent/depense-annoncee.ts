@@ -17,15 +17,32 @@ import { L, runWithLang, userLang } from "../i18n-server";
 export const TRAVAIL_CONTINUER = "travail.continuer";
 
 /**
- * La phrase de SINA, une seule, claire, tutoyée, sans mot technique : ce que le travail a déjà pris, ce qui avait été
- * annoncé, ce qui est gardé, et la question.
+ * La phrase de SINA, une seule, claire, tutoyée, sans mot technique : où elle en est (ce que le travail a déjà pris), ce
+ * qu'elle avait annoncé, pourquoi elle s'est arrêtée (l'étape suivante), ce qui est gardé, et la question.
+ *
+ * Ce qui est comparé (trace.ts) : le déjà dépensé PLUS la réserve de l'appel suivant, face au double de l'annoncé. Le déjà
+ * dépensé seul peut donc être sous l'annonce (essai de Havane, 29 novembre 2026 : « il a déjà pris environ 0,6 % … alors
+ * que je t'avais annoncé environ 0,8 % », une phrase qui se contredisait) : la phrase dit ce qui l'arrête, l'étape
+ * suivante, sans jamais donner de pire cas ni de montant. `annonceMicro` est ce que le client a lu sur sa carte (l'annonce
+ * d'origine, jamais celle relevée après un premier oui).
  */
 export function phraseDuDepassement(userId: string, projectId: string | null, a: { depenseMicro: number; annonceMicro: number }): string {
   const deja = coutProbableTu(userId, a.depenseMicro, projectId), annonce = coutProbableTu(userId, a.annonceMicro, projectId);
   return L(
-    `Ce travail me demande plus que prévu : il a déjà pris ${deja}, alors que je t'avais annoncé ${annonce} ; je me suis arrêtée avant d'aller plus loin, ce qui est fait est gardé, et je continue seulement si tu me dis oui : tu veux que je continue ?`,
-    `This work is taking more than planned: it has already used ${deja}, while I had announced ${annonce}; I stopped before going further, what is done is kept, and I only go on if you say yes: do you want me to continue?`,
+    `Pour ce travail, j'ai déjà utilisé ${deja}, et je t'avais annoncé ${annonce} ; l'étape suivante pourrait me faire aller bien au-delà de ce que je t'avais annoncé, alors je me suis arrêtée avant de la lancer ; ce qui est fait est gardé, et je continue seulement si tu me dis oui : tu veux que je continue ?`,
+    `For this work, I have already used ${deja}, and I had announced ${annonce}; the next step could take me well beyond what I had announced, so I stopped before starting it; what is done is kept, and I only go on if you say yes: do you want me to continue?`,
   );
+}
+
+/**
+ * L'annonce que le client a lue sur sa carte : celle d'origine. Après un premier oui, la tâche garde une annonce relevée
+ * (déjà dépensé plus l'annonce d'origine, jobs.ts) qu'il n'a jamais lue : la phrase ne la lui attribue jamais.
+ */
+export function annonceLue(job: { payload?: string | null } | null | undefined, enCours: number): number {
+  try {
+    const v = (JSON.parse(job?.payload ?? "{}") as { annonceDOrigineMicro?: unknown }).annonceDOrigineMicro;
+    return typeof v === "number" && v > 0 ? v : enCours;
+  } catch { return enCours; }
 }
 
 /** Le texte de la carte : ce que fait le oui (aucun plafond, aucun pire cas). */
@@ -46,7 +63,7 @@ export function attendreLAccordDeLaTache(jobId: string): boolean {
   const e = arretParLAnnonce(jobId);
   if (!e) return false;
   const job = getJob(jobId), a = { depenseMicro: depensesDeLaTache(jobId).client, annonceMicro: e.annonceMicro };
-  const phrase = job ? runWithLang({ ui: userLang(job.user_id) }, () => phraseDuDepassement(job.user_id, job.project_id ?? null, a)) : undefined;
+  const phrase = job ? runWithLang({ ui: userLang(job.user_id) }, () => phraseDuDepassement(job.user_id, job.project_id ?? null, { depenseMicro: a.depenseMicro, annonceMicro: annonceLue(job, a.annonceMicro) })) : undefined;
   mettreEnAttenteDAccord(jobId, a, phrase);
   return true;
 }
