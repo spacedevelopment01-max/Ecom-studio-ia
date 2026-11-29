@@ -9,7 +9,8 @@ dessine, monte et prépare la publication.
 - **Clap Créateur** : Claude fabrique tes vidéos et tu valides chaque étape (les 12 styles, l'écriture travaillée, le
   contrôleur, plusieurs chaînes, la page téléphone).
 - **Clap Pilote** : tout Créateur, plus la partie automatique : pilote chaque jour, publication sur les réseaux, lecture des
-  vues, amélioration et heures ajustées toutes seules. On passe de Créateur à Pilote en payant la différence : la nouvelle
+  vues, amélioration et heures ajustées toutes seules, et tes vidéos dans d'autres langues (traduites, adaptées et lues par une
+  voix du pays). On passe de Créateur à Pilote en payant la différence : la nouvelle
   clé s'entre dans Aide › Ma licence, et le bouton « Installer Clap Pilote » fait le reste.
 
 Clap est **mis à jour à vie** pour rester compatible avec les réseaux. Les **nouveautés** (nouveaux styles, nouvelles

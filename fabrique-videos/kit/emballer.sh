@@ -15,7 +15,7 @@ EXCLURE = ['dist/*', 'vendeur/*', 'moteur/node_modules*', 'moteur/public/courant
            'donnees/telephone.json', 'donnees/cle-*.txt', 'donnees/serveur.log', 'donnees/chef.log', 'systeme/*', 'moteur/public/musiques/*',
            'moteur/src/courante/style/*.tsx', 'emballer.sh', '*.tmp', '.gitignore', '*/__pycache__/*', 'app/licence-config.json']
 NOUVEAUTES = ['modules/*', 'moteur/src/modules/*', 'moteur/public/modules/*']   # vendues à l'unité, jamais dans les paquets
-AUTO = ['app/auto.mjs', 'outils/pilote.py', 'outils/horaires.py', 'recettes/automatique.md']   # la partie automatique (Clap Pilote)
+AUTO = ['app/auto.mjs', 'outils/pilote.py', 'outils/horaires.py', 'recettes/automatique.md', 'recettes/langues.md']   # la partie automatique (Clap Pilote)
 ESBUILD = pathlib.Path('moteur/node_modules/.bin/esbuild')
 
 def compresser_js(code, nom):

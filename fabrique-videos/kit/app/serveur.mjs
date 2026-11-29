@@ -323,6 +323,7 @@ const routes = {
 	},
 	async 'POST /api/demande'(req, res) {
 		const d = await corpsJson(req); const c = compteDe(d.compte);
+		if (d.type === 'traduire' && !AUTO) return envoyer(res, 403, JSON.stringify({erreur: 'Les vidéos dans d’autres langues font partie de Clap Pilote.'}));
 		const dem = modifier(c, (e) => { const x = {...d, id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c}; e.demandes.push(x); return x; });
 		envoyer(res, 200, JSON.stringify(dem));
 	},
