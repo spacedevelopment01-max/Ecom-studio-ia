@@ -42,8 +42,9 @@ surtout ceux-là, en les alternant. Les formats sont des composants prêts à re
 - **Vrai ou faux** : `<VraiFaux affirmation reponse={true|false} reflexion={3} compteA={fin de l'affirmation dans le plan} explication="…" />`,
   avec une pause dans la voix après chaque affirmation (`pauses.json`). Des affirmations qui surprennent vraiment, toutes vérifiées.
 - **SMS** : `<Conversation contact avatar="emoji" messages={[{de: 'moi'|'lui', texte, t}]} />`. Une histoire qui monte, une chute ;
-  personnages **toujours inventés** (jamais une vraie personne, jamais une vraie marque qui répond). La voix peut lire les
-  messages (deux voix : `dialogue.json`) ou se taire (musique seule, `"sousTitres": "aucun"`).
+  personnages **toujours inventés** (jamais une vraie personne, jamais une vraie marque qui répond). **À lire** par défaut (sans
+  voix : `outils/sans_voix.py`, musique seule, `"sousTitres": "aucun"`) ; **lue à deux voix** (`dialogue.json`) si le compte a
+  `sms_voix` = true ou si l'utilisateur l'a choisi pour cette vidéo (voir CLAUDE.md, « Les conversations SMS »).
 - **Top 5** : `<IntroClassement titre sous />`, puis `<Place rang titre sous src|emoji />` du 5 au 1.
 - **Chiffres** : `<Compteur avant a unite legende decimales />`, `<Barres titre unite elements={[{nom, valeur, emoji}]} />`,
   `<Comparaison titre gauche={{nom, emoji, taille}} droite={…} />`. Calculs vérifiés deux fois.

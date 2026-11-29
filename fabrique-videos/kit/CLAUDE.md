@@ -118,6 +118,7 @@ Ce qu'il a dit une fois ne se redemande pas et ne se refait pas.
 | `nouvelle_video` {idee \| sujet, categorie?, style?, duree?, plan?, jour?, heure?} | crée la vidéo (`etat.py video <id> '{"titre":…,"format":…,"categorie":…,"style":…}'` ; sans catégorie ou style donnés, choisis ceux qui vont le mieux au sujet) ; si elle vient du plan, écris `publier` = {jour, heure} dans la vidéo et `plan[<plan>].faite` = id de la vidéo. Plusieurs demandes peuvent arriver d'un coup (« Lancer les vidéos du jour ») : traite-les une par une, chacune avec le même soin. Ensuite : vérifie les faits, écris 3 versions (`histoires` = [{ton, texte, conseille}]) : drôle, sérieux, mystérieux, chacune avec la logique d'écriture de son style et **une accroche de mécanisme différent** (`recettes/ecriture.md`). Étape 1. |
 | `garder_histoire` {video, index} | écris le texte final phrase par phrase avec ce qu'on verra (`texte` = [{phrase, image}]), les sources (`faits`), `accroches.txt`, `texte.txt` et `texte_joue.txt` ; lance `outils/ecriture.py` et corrige jusqu'à ce qu'il n'y ait plus rien de grave ; puis calcule le prix de la voix (`python3 outils/voix.py <dossier>`) dans `prix_voix`. Étape 2. |
 | `garder_texte` {video} | **c'est l'accord écrit pour payer la voix annoncée** : `outils/voix.py <dossier> --oui`, puis `outils/prepare.py <dossier>`. Lis `controle.txt` : s'il manque ou se répète des mots, dis-le. Écris `voix` = {fichier, controle}. Étape 3. |
+| `garder_texte` {video, voix: false} (conversation SMS « à lire ») | **aucune voix, rien à payer** : écris `messages.json` (les messages dans l'ordre, voir `outils/sans_voix.py`), lance `python3 outils/sans_voix.py <dossier>`, mets `sans_voix` = true dans la vidéo, puis fais tout de suite le travail de `garder_voix_video` (montage, contrôle) et passe à l'étape 4. `voix: true` = sketch lu à deux voix (`dialogue.json`, voir « Les sketchs »), comme une voix normale. |
 | `garder_voix_video` {video} | dessine et monte (voir « Fabriquer la vidéo »), écris `video` = {fichier, planche, couverture, note}. Étape 4. |
 | `garder_video` {video} | écris `publication` = {titre, description, tiktok, commentaire} (5 hashtags max) et marque l'idée utilisée. Si la vidéo n'a pas encore d'heure (`publier`), donne-lui la prochaine heure libre des `horaires`. Étape 5. |
 | `changer` {video, etape, message, source?} | refais l'étape demandée en tenant compte du message (si `source` = "controleur" : voir « Le contrôleur »). Une nouvelle voix coûte de nouveau : annonce le prix et attends un « oui » écrit (message ou terminal). |
@@ -211,6 +212,15 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
 5. Ne montre jamais une vidéo que tu n'as pas vérifiée image par image sur la planche.
 6. Lance `python3 outils/verifier.py --compte <compte> --video <id>` et corrige tout ce qu'il signale de « bloquant » ou
    « a_corriger » avant d'écrire `video` dans l'état.
+
+## Les conversations SMS : à lire ou lues
+
+Une vidéo `sms` est **à lire** (sans voix : la musique et le son de chaque bulle, les gens lisent ; gratuit) ou **lue à deux
+voix** (un petit sketch). Le choix du compte est `sms_voix` (absent ou faux = à lire) ; l'utilisateur peut le changer vidéo par
+vidéo avec le bouton de l'étape 2 (`garder_texte` porte alors `voix`). Pour une vidéo à lire : `outils/sans_voix.py` donne le temps
+de chaque bulle (assez pour la lire), `"sousTitres": "aucun"`, musique un peu plus forte (0,3 à 0,4), un bruitage `pop` ou `ping`
+à chaque bulle, et la chute reste à l'écran au moins 2,5 s. Le prix de la voix (`prix_voix`) se calcule quand même, pour
+montrer ce que coûterait la version lue.
 
 ## Les sketchs (deux voix ou plus)
 

@@ -389,7 +389,7 @@ const routes = {
 		envoyer(res, r ? 200 : 400, '{}');
 	},
 	async 'POST /api/preference'(req, res) {
-		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee', 'compilations_auto'].includes(cle)) return envoyer(res, 400, '{}');
+		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee', 'compilations_auto', 'sms_voix'].includes(cle)) return envoyer(res, 400, '{}');
 		modifier(compteDe(compte), (e) => { if (valeur === null || valeur === undefined) delete e[cle]; else e[cle] = typeof valeur === 'boolean' ? valeur : String(valeur).slice(0, 200); }); envoyer(res, 200, '{}');
 	},
 	async 'GET /api/agenda.ics'(req, res, u) { const c = compteDe(u.searchParams.get('compte')); envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="clap-${c}.ics"`}); },

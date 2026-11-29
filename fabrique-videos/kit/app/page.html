@@ -270,7 +270,16 @@ async function basculerStyle(id) { const L = new Set(E.styles || []); L.has(id) 
 function choixStyles() {
 	const L = E.styles || [];
 	return `<p class="fil" style="margin:0">Les styles de tes vidéos (un ou plusieurs ; aucun = Clap mélange) :</p>
-	<div class="cats">${STYLES.map(([id, e, n, d]) => `<button class="cat ${L.includes(id) ? 'on' : ''}" onclick="basculerStyle('${id}')"><b>${e} ${h(n)}${L.includes(id) ? ' ✓' : ''}</b><small>${h(d)}</small></button>`).join('')}</div>`;
+	<div class="cats">${STYLES.map(([id, e, n, d]) => `<button class="cat ${L.includes(id) ? 'on' : ''}" onclick="basculerStyle('${id}')"><b>${e} ${h(n)}${L.includes(id) ? ' ✓' : ''}</b><small>${h(d)}</small></button>`).join('')}</div>
+	${!L.length || L.includes('sms') ? choixSmsVoix() : ''}`;
+}
+// les conversations SMS : à lire (sans voix, gratuit) ou lues à deux voix ; le choix du compte vaut pour le pilote, et se change vidéo par vidéo
+async function choisirSmsVoix(oui) { E.sms_voix = oui; afficher(); await poster('/api/preference', {cle: 'sms_voix', valeur: oui}); }
+function choixSmsVoix() {
+	const oui = E.sms_voix === true;
+	return `<p class="fil" style="margin:12px 0 0">Tes conversations SMS :</p><div class="cats">
+		<button class="cat ${!oui ? 'on' : ''}" onclick="choisirSmsVoix(false)"><b>📖 À lire${!oui ? ' ✓' : ''}</b><small>Sans voix, juste la musique et le son des messages. Les gens lisent la conversation. Gratuit.</small></button>
+		<button class="cat ${oui ? 'on' : ''}" onclick="choisirSmsVoix(true)"><b>🎙 Lues à deux voix${oui ? ' ✓' : ''}</b><small>Deux voix jouent les messages, comme un petit sketch. La voix se paie.</small></button></div>`;
 }
 const besoinPixabay = () => !E.cle_pixabay?.enregistree && (!(E.styles || []).length || (E.styles || []).some((x) => IMAGES_REELLES.includes(x)));
 async function enregistrerClePixabay(id) {
@@ -633,7 +642,7 @@ const P = {
 			${(v.histoires || []).map((x, i) => `<div class="choix ${v.histoire_choisie === i ? 'garde' : ''}"><b>${h(x.ton)}${x.conseille ? '<span class="badge">conseillé</span>' : ''}</b><small style="white-space:pre-wrap;display:block;max-height:240px;overflow:auto">${h(x.texte)}</small><div class="ligne"><button class="btn petit" onclick="demander('garder_histoire',{video:'${v.id}',index:${i}})">Je prends ce style</button></div></div>`).join('') || '<div class="vide">Clap écrit les trois versions…</div>'}
 			</div>${attente(['garder_histoire', 'nouvelle_video'], v.id)}${changer(1)}</div>`;
 		if (v.etape === 2) s += `<div class="carte"><h2>Le texte et ce qu'on verra</h2><table class="texte-table">${(v.texte || []).map((l) => `<tr><td>${h(l.phrase)}</td><td><small>🎨 ${h(l.image)}</small></td></tr>`).join('') || '<tr><td class="vide">Clap prépare le texte…</td></tr>'}</table>
-			${v.faits ? `<p class="fil" style="margin-top:12px">📚 ${h(v.faits)}</p>` : ''}<div class="ligne"><button class="btn" onclick="demander('garder_texte',{video:'${v.id}'})">Je garde ce texte → la voix</button>${v.prix_voix ? `<span class="fil">Prix de la voix : environ ${h(v.prix_voix)}</span>` : ''}${attente(['garder_texte', 'changer'], v.id)}</div>${changer(2)}</div>`;
+			${v.faits ? `<p class="fil" style="margin-top:12px">📚 ${h(v.faits)}</p>` : ''}<div class="ligne">${v.style === 'sms' ? `<button class="btn" onclick="demander('garder_texte',{video:'${v.id}',voix:false})">Je garde ce texte → la vidéo à lire, sans voix (gratuit)</button><button class="btn second" onclick="demander('garder_texte',{video:'${v.id}',voix:true})">→ lue à deux voix${v.prix_voix ? ' (environ ' + h(v.prix_voix) + ')' : ''}</button>` : `<button class="btn" onclick="demander('garder_texte',{video:'${v.id}'})">Je garde ce texte → la voix</button>${v.prix_voix ? `<span class="fil">Prix de la voix : environ ${h(v.prix_voix)}</span>` : ''}`}${attente(['garder_texte', 'changer'], v.id)}</div>${changer(2)}</div>`;
 		if (v.etape === 3) s += `<div class="carte"><h2>La voix</h2>${v.voix?.fichier ? `<audio controls src="${fichier(v.voix.fichier)}" style="width:100%"></audio><p class="fil">${h(v.voix.controle || '')}</p>` : '<div class="vide">Clap enregistre la voix…</div>'}
 			<div class="ligne"><button class="btn" onclick="demander('garder_voix_video',{video:'${v.id}'})">Je garde la voix → la vidéo</button>${attente(['garder_voix_video', 'changer', 'garder_texte'], v.id)}</div>${changer(3)}</div>`;
 		if (v.etape === 4) s += `<div class="carte"><h2>La vidéo</h2>${carteControle(v)}${v.video?.fichier && ['ok', 'manuel', 'bloquee', 'erreur'].includes(ctl(v)) ? `<div class="deux"><video controls src="${fichier(v.video.fichier)}"></video><div>${v.video.planche ? `<img src="${fichier(v.video.planche)}" style="width:100%;border-radius:10px">` : ''}${v.video.couverture ? `<p class="fil" style="margin:10px 0 4px">Couverture</p><img src="${fichier(v.video.couverture)}" style="width:120px;border-radius:10px">` : ''}<p class="fil">${h(v.video.note || '')}</p></div></div>` : v.video?.fichier ? '' : '<div class="vide">Clap dessine et monte la vidéo… (quelques minutes)</div>'}

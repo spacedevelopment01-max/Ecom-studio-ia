@@ -13,6 +13,8 @@ voix du plan **tant que le plafond du mois n'est pas atteint**.
   brouillon, **planche vérifiée image par image**, rendu final, textes de publication. Remplis l'état comme pour les clics
   (`histoires`, `histoire_choisie`, `texte`, `voix`, `video`, `publication`, `publier`), avec `pilote` = true dans la vidéo, et
   `plan[i].faite` = id. Étape 5.
+- Une vidéo `sms` suit le choix du compte (`sms_voix`) : à lire, sans voix et sans dépense (`outils/sans_voix.py`), sauf si
+  `sms_voix` = true (lue à deux voix, comptée dans le plafond).
 - **Rattrapage** (`pilote_jour` avec `"rattrapage": true`) : ce jour-là, l'ordinateur était éteint ou Clap fermé à l'heure
   du pilote. Fais ses vidéos de la même façon, mais leur heure prévue est passée : donne à chacune (`publier` = {jour, heure})
   la prochaine heure libre parmi les `horaires`, au plus une vidéo de rattrapage en plus par jour, jamais deux vidéos à moins
