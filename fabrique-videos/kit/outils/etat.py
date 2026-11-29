@@ -41,7 +41,13 @@ if __name__ == '__main__':
     elif a[0] == 'video':
         v = e['videos'].setdefault(a[1], {'id': a[1], 'etape': 1, 'cree': time.strftime('%Y-%m-%d')})
         v.update(json.loads(a[2]))
-        if a[1] not in e['ordre_videos']: e['ordre_videos'].insert(0, a[1])
+        if a[1] not in e['ordre_videos']:
+            # une partie de série se range juste après la partie précédente (la série se lit dans l'ordre)
+            se = v.get('serie') or {}
+            prec = next((i for i, x in e['videos'].items() if se.get('id') and (x.get('serie') or {}).get('id') == se['id']
+                         and (x.get('serie') or {}).get('partie') == (se.get('partie') or 0) - 1 and i in e['ordre_videos']), None)
+            if prec: e['ordre_videos'].insert(e['ordre_videos'].index(prec) + 1, a[1])
+            else: e['ordre_videos'].insert(0, a[1])
         ecrire(e); print('ok')
     elif a[0] in ('faite', 'travail', 'erreur'):
         for d in e['demandes']:

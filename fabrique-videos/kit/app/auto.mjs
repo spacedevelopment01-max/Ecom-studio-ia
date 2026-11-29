@@ -122,6 +122,13 @@ export function installer(ctx) {
 		modifier(c, (z) => { const y = (z.compilations || []).find((w) => w.id === cid); if (y) y.publication_auto = etat; });
 		journal('publication vidéo longue', c, cid, etat.statut, etat.message || '');
 	}
+	// une série : la partie N ne part qu'une fois la partie N-1 publiée ou programmée (une partie bloquée bloque la suite)
+	function partiePrecedenteOk(e, v) {
+		const s = v.serie; if (!s?.id || !(Number(s.partie) > 1)) return true;
+		const prec = Object.values(e.videos || {}).find((x) => x.serie?.id === s.id && Number(x.serie.partie) === Number(s.partie) - 1);
+		if (!prec) return false;
+		return !!(prec.publiee || ['programmee', 'envoyee', 'publiee'].includes(prec.publication_auto?.statut));
+	}
 	async function suivrePublications() {
 		if (!clePFM()) return;
 		for (const cpt of liste().comptes) {
@@ -132,7 +139,7 @@ export function installer(ctx) {
 			const suivis = [...Object.values(e.videos || {}).map((v) => ({v, type: 'video'})), ...(e.compilations || []).filter((x) => x.publication_auto).map((x) => ({v: x, type: 'compil'}))];
 			for (const {v, type} of suivis) {
 				const p = v.publication_auto;
-				if (type === 'video' && pa.actif && pa.service === 'postforme' && !p && !v.publiee && (v.etape || 1) >= 5 && v.publication && controleOk(cpt.id, v)) {
+				if (type === 'video' && pa.actif && pa.service === 'postforme' && !p && !v.publiee && (v.etape || 1) >= 5 && v.publication && controleOk(cpt.id, v) && partiePrecedenteOk(e, v)) {
 					try { await publierVideo(cpt.id, v.id); } catch {}
 					continue;
 				}

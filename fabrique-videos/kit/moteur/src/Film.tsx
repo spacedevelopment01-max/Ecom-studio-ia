@@ -7,7 +7,7 @@ import minutage from './courante/minutage.json';
 import config from './courante/config.json';
 
 const FPS = 30;
-type Config = {duree: number; musique?: {fichier: string; volume: number} | null; sons: [number, string, number?][]; sousTitres?: 'bas' | 'centre' | 'aucun'; sousTitresTaille?: 'grand' | 'petit'};
+type Config = {duree: number; musique?: {fichier: string; volume: number} | null; sons: [number, string, number?][]; sousTitres?: 'bas' | 'centre' | 'aucun'; sousTitresTaille?: 'grand' | 'petit'; serie?: {partie: number; total: number} | null};
 const C = config as unknown as Config;
 export const DUREE = Math.round(C.duree * FPS);
 const fr = (s: number) => Math.round(s * FPS);
@@ -85,6 +85,22 @@ export const chargerPolices = () => polices || (polices = Promise.all([
 	['Lilita', 'Lilita.woff2', '400'], ...['400', '600', '800', '900'].flatMap((w) => [['Inter', `polices/Inter-${w}.woff2`, w], ['Inter', `polices/Inter-ext-${w}.woff2`, w]]),
 ].map(([nom, f, w]) => new FontFace(nom, `url(${staticFile(f)})`, {weight: w}).load().then((ff) => { (document.fonts as any).add(ff); }).catch(() => {}))).then(() => {}));
 
+// une série : « PARTIE 2/4 » en grand au début, puis en petit dans un coin pendant toute la vidéo
+const Partie: React.FC<{partie: number; total: number}> = ({partie, total}) => {
+	const t = useCurrentFrame() / FPS;
+	const k = interpolate(t, [2.2, 2.8], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.cubic)});
+	const entree = interpolate(t, [0, 0.25], [0, 1], {extrapolateRight: 'clamp'});
+	return (
+		<AbsoluteFill style={{pointerEvents: 'none'}}>
+			<div style={{position: 'absolute', top: 200, left: 48 + (540 - 48) * k, transform: `translateX(${-50 * k}%) scale(${(1 + 0.45 * k) * entree})`, transformOrigin: `${50 * k}% 0`,
+				background: '#FFD23F', color: '#1a1a1a', fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: 34, letterSpacing: 1.5,
+				padding: '10px 22px', borderRadius: 999, boxShadow: '0 6px 18px rgba(0,0,0,0.35)', whiteSpace: 'nowrap'}}>
+				PARTIE {partie}/{total}
+			</div>
+		</AbsoluteFill>
+	);
+};
+
 export const Film: React.FC = () => {
 	const [h] = useState(() => delayRender('police'));
 	useEffect(() => {
@@ -99,6 +115,7 @@ export const Film: React.FC = () => {
 				</Sequence>
 			))}
 			{MODE !== 'aucun' && <SousTitres />}
+			{C.serie && C.serie.total > 1 && <Partie partie={C.serie.partie} total={C.serie.total} />}
 			<Audio src={staticFile('courante/voix.wav')} />
 			{mus && <Audio src={staticFile(mus.fichier)} volume={(f) => interpolate(f, [0, 15, DUREE - 60, DUREE], [0, mus.volume, mus.volume, 0], {extrapolateRight: 'clamp'})} />}
 			{C.sons.map(([s, n, v], i) => (

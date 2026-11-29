@@ -43,7 +43,7 @@ qui fait défiler, garde la meilleure. Elle devient la première phrase de `text
 - **Ne jamais annoncer la fin** (« pour finir », « en conclusion », « voilà », « bref » en ouverture de la dernière phrase) :
   le spectateur part dès qu'il la sent.
 - **La fin** : la réponse promise, une chute courte, puis on coupe. La dernière phrase renvoie à la première pour que la vidéo
-  boucle (les plateformes comptent les revisionnages). Pas de « abonne-toi », pas de « like ». Une question qui fait commenter
+  boucle (les plateformes comptent les revisionnages). Pas de « abonne-toi », pas de « like » (seule exception : la fin d'une partie de série, `recettes/series.md`). Une question qui fait commenter
   est permise si elle est naturelle (« Tu l'aurais su, toi ? »).
 - **L'image suit** : quelque chose de nouveau toutes les 2 à 4 s ; le mot fort de chaque phrase se voit à l'écran au moment où
   il est dit.

@@ -148,6 +148,26 @@ def planches(V, d, duree):
     for f in images: f.unlink()
     return sorties
 
+def verifier_serie(v, d, P):
+    """Une partie de série : « PARTIE k/N » à l'écran, le numéro dans le titre, et une fin qui renvoie à la suite."""
+    se = v.get('serie') or {}
+    try: k, n = int(se.get('partie')), int(se.get('total'))
+    except (TypeError, ValueError): return
+    if n < 2: return
+    try: cfg = json.loads(comptes.lire_texte(d / 'config.json'))
+    except Exception: cfg = {}
+    cs = cfg.get('serie') or {}
+    if (cs.get('partie'), cs.get('total')) != (k, n):
+        P.append({'gravite': 'a_corriger', 'quoi': f'« PARTIE {k}/{n} » n’est pas à l’écran : mets "serie": {{"partie": {k}, "total": {n}}} dans config.json, puis refais le rendu'})
+    titre = str((v.get('publication') or {}).get('titre', ''))
+    if v.get('publication') and not re.search(rf'(?i)\b{k}\s*/\s*{n}\b|partie\s+{k}\b', titre):
+        P.append({'gravite': 'a_corriger', 'quoi': f'le titre de publication ne dit pas « partie {k}/{n} »'})
+    fin = comptes.lire_texte(d / 'texte.txt')[-260:] if (d / 'texte.txt').exists() else ''
+    if k < n and not re.search(r'(?i)abonn', fin):
+        P.append({'gravite': 'a_corriger', 'quoi': f'la fin ne renvoie pas à la suite : la partie {k} doit finir sur le suspense puis « Abonne-toi pour voir la partie {k + 1} » (ou une phrase de ce genre)'})
+    if k == n and re.search(r'(?i)abonne[- ]toi pour voir la partie', fin):
+        P.append({'gravite': 'a_regarder', 'quoi': 'la dernière partie annonce encore une suite : elle doit finir sur la vraie chute'})
+
 def main():
     a = sys.argv[1:]
     c, vid = a[a.index('--compte') + 1], a[a.index('--video') + 1]
@@ -175,6 +195,7 @@ def main():
     verifier_image(V, P)
     verifier_son(V, pauses, P)
     verifier_textes(v, P)
+    verifier_serie(v, d, P)
     if style in ('quiz', 'vraifaux') and (d / 'plans.tsx').exists() and 'IntroQuiz' not in comptes.lire_texte(d / 'plans.tsx'):
         P.append({'gravite': 'a_corriger', 'quoi': "pas d'ouverture « Tu fais N/N ? » (IntroQuiz) au début du quiz"})
     pl = planches(V, d, duree)

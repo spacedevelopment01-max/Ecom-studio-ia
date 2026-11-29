@@ -13,6 +13,10 @@ voix du plan **tant que le plafond du mois n'est pas atteint**.
   brouillon, **planche vérifiée image par image**, rendu final, textes de publication. Remplis l'état comme pour les clics
   (`histoires`, `histoire_choisie`, `texte`, `voix`, `video`, `publication`, `publier`), avec `pilote` = true dans la vidéo, et
   `plan[i].faite` = id. Étape 5.
+- **Une entrée de série** (`serie` = {id, partie, total}) : suis `recettes/series.md`. À la partie 1, écris d'abord toute
+  l'histoire et toutes les parties (`series.<id>`), choisis la version que tu aurais conseillée, puis fais la partie 1 ; les
+  jours suivants, chaque partie reprend son texte dans `series.<id>.parties` (même voix, même musique, mêmes dessins). Si la
+  partie précédente n'a pas pu être finie, ne fais pas la suivante : `etat.py erreur` avec l'explication.
 - Une vidéo `sms` suit le choix du compte (`sms_voix`) : à lire, sans voix et sans dépense (`outils/sans_voix.py`), sauf si
   `sms_voix` = true (lue à deux voix, comptée dans le plafond).
 - **Rattrapage** (`pilote_jour` avec `"rattrapage": true`) : ce jour-là, l'ordinateur était éteint ou Clap fermé à l'heure
@@ -35,6 +39,8 @@ voix du plan **tant que le plafond du mois n'est pas atteint**.
   bonne vidéo à mieux accrocher ou à republier à une autre heure. Pour une vidéo qui a peu marché, cherche où les gens partent
   (la phrase dite à ce moment-là) et ce qui la distingue des bonnes.
   À partir de 3 vidéos analysées, ajoute aux goûts du compte ce qui marche le mieux. Ne devine jamais un chiffre qui manque.
+  Pour une série dont toutes les parties ont leurs chiffres, écris `series.<id>.analyse` (la part qui revient d'une partie à
+  l'autre, la rétention de chaque partie, et ce que ça dit des coupes) : `recettes/series.md`, « Ce qu'on mesure ».
 - **Les heures** (à chaque `bilan_stats`, après l'analyse) : `python3 outils/horaires.py --compte <compte> verifier` (14 jours
   après un changement, l'outil compare les vues et revient tout seul aux anciennes heures si c'est pire), puis
   `python3 outils/horaires.py --compte <compte> etat`. Si un changement est permis et que les chiffres montrent une vraie

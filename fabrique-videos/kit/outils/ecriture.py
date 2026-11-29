@@ -65,14 +65,22 @@ def controler(compte, vid, P=None, apres_voix=False):
     # 3. l'ouverture des quiz
     if style in ('quiz', 'vraifaux') and not DEFI.search(' '.join(F[:2])):
         P.append({'gravite': 'a_corriger', 'quoi': 'le quiz ne s’ouvre pas sur le défi « Tu fais N sur N ? » dans la première phrase'})
-    # 4. la fin
-    for p in F[-2:]:
-        if APPEL.search(p): P.append({'gravite': 'a_corriger', 'quoi': f'la fin demande de s’abonner ou de liker : « {p[:60]} » (on coupe sur la chute)'}); break
+    # 4. la fin (une partie de série qui n'est pas la dernière : suspense, puis « Abonne-toi pour voir la partie N »)
+    se = v.get('serie') or {}
+    suite = isinstance(se.get('partie'), int) and isinstance(se.get('total'), int) and se['total'] > 1 and se['partie'] < se['total']
+    if suite:
+        if not any(re.search(r'(?i)abonn', p) for p in F[-2:]):
+            P.append({'gravite': 'a_corriger', 'quoi': f"partie {se['partie']}/{se['total']} : finis sur le suspense, puis « Abonne-toi pour voir la partie {se['partie'] + 1} » (recettes/series.md)"})
+    else:
+        for p in F[-2:]:
+            if APPEL.search(p): P.append({'gravite': 'a_corriger', 'quoi': f'la fin demande de s’abonner ou de liker : « {p[:60]} » (on coupe sur la chute)'}); break
     for p in F[-2:]:
         if FIN_ANNONCEE.search(p): P.append({'gravite': 'a_regarder', 'quoi': f'la fin s’annonce (« {p[:30]} ») : le spectateur part dès qu’il la sent'}); break
     # 5. une autre vidéo de cet ordinateur : même accroche ou même histoire
     n1, M = norm(p1), set(norm(t).split())
+    meme_serie = {i for i, x in e.get('videos', {}).items() if se.get('id') and (x.get('serie') or {}).get('id') == se.get('id')}
     for c, ov, ot in autres_textes(compte, vid):
+        if c == compte and ov in meme_serie: continue   # les parties d'une même série se ressemblent forcément un peu
         of = phrases(ot)
         if of and difflib.SequenceMatcher(None, n1, norm(of[0])).ratio() > 0.7:
             P.append({'gravite': 'a_corriger', 'quoi': f'l’accroche ressemble à celle de « {ov} » (compte {c}) : trouve-en une autre'})

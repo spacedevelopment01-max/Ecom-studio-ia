@@ -1,0 +1,70 @@
+# Les séries : une histoire en plusieurs parties
+
+Une série raconte **une seule histoire en 2 à 5 vidéos**. Chaque partie finit sur un suspense et renvoie à la suivante :
+c'est ce qui fait revenir les gens et s'abonner. N'importe quel domaine et n'importe quel style s'y prêtent : une
+conversation SMS qui dure, une enquête, une vie extraordinaire, un mystère, un sketch à épisodes, un top en deux parties.
+
+## Le principe : toute l'histoire d'abord, la coupe ensuite
+
+- On n'écrit jamais la partie 1 sans connaître la fin. **Toute l'histoire est écrite d'abord**, puis coupée.
+- Chaque coupe tombe **juste avant une révélation** (une question ouverte, un danger, un « et là… »), jamais au milieu
+  d'une explication. Chaque partie a son propre petit mouvement (une montée, une révélation), sinon elle ennuie.
+- Chaque partie a la durée de la vidéo choisie (`duree` de la demande, sinon celle du compte).
+
+## Les données
+
+- `series.<sid>` dans l'état du compte = {titre, total, style, categorie, histoires: [{ton, texte, conseille}],
+  histoire_choisie, parties: [{partie, titre, resume, texte}], videos: [ids dans l'ordre]}. `sid` est court, sans
+  accent (`phare-vide`).
+- Chaque vidéo de la série porte `serie` = {id: sid, partie, total}, et son `config.json` porte `"serie": {"partie": k,
+  "total": N}` : le film affiche alors « PARTIE k/N » en grand au début, puis en petit dans un coin. Laisse libre le haut
+  de l'image (au-dessus de 330 px) pendant les 3 premières secondes.
+
+## À la main (demande `nouvelle_video` avec `parties` = N)
+
+1. `nouvelle_video` {…, parties}: vérifie les faits, crée la série et la vidéo de la partie 1 (`serie` = {id, partie: 1,
+   total: N}, titre de la série). Les 3 versions (`histoires` de la vidéo, recopiées dans `series.<sid>.histoires`) racontent
+   **toute l'histoire**, chacune avec sa coupe en N parties indiquée par des lignes « — Partie 2 — », etc. Étape 1.
+2. `garder_histoire` sur la partie 1 : écris le texte de **toutes** les parties (`series.<sid>.parties`), puis crée les
+   vidéos 2 à N (même catégorie, même style, même durée, `serie` rempli, titre « <titre> (partie k/N) »), et pour chacune
+   fais le travail de `garder_histoire` (texte, `faits`, `accroches.txt`, `texte.txt`, `texte_joue.txt`, `outils/ecriture.py`,
+   `prix_voix`) : elles arrivent toutes à l'étape 2 (crée-les dans l'ordre avec `etat.py video` en donnant `serie` dès la création : chacune se range après la précédente). Chaque voix
+   attend son « Je garde ce texte », comme d'habitude. Dans la réponse, dis que les N parties sont prêtes à valider.
+3. Ensuite chaque partie suit le chemin normal. **Même voix, même musique, mêmes personnages et même décor** d'une partie
+   à l'autre (reprends les dessins et `config.json` de la partie 1 dans `plans.tsx`).
+
+## Écrire chaque partie
+
+- **Partie 1** : l'accroche de la série (le plus étonnant, comme toujours), l'histoire, et la coupe.
+- **Parties suivantes** : la première phrase rappelle en une ligne où on en est **et** relance (« Partie 2. Le gardien
+  vient d'ouvrir la porte du phare : la table est mise pour trois. »), jamais « Dans l'épisode précédent ». Puis la suite.
+- **Fin de chaque partie sauf la dernière** : la phrase de suspense, puis « Abonne-toi pour voir la partie 3. » (ou
+  « Abonne-toi, la suite arrive demain. »). **C'est la seule exception** à la règle « pas d'abonne-toi » : `outils/ecriture.py`
+  la demande pour ces parties et la refuse ailleurs.
+- **Dernière partie** : la vraie chute, qui boucle sur l'accroche de la partie 1. Aucun appel à s'abonner.
+- Une conversation SMS à lire suit la même logique : la dernière bulle d'une partie est le suspense, puis une bulle ou un
+  texte à l'écran « Partie 3 demain : abonne-toi ».
+
+## La publication
+
+- `publication.titre` contient « (partie k/N) » ; la description de la partie k renvoie à la partie 1 (« Le début de
+  l'histoire : partie 1 sur mon profil. »). Mêmes hashtags pour toute la série.
+- Les parties sortent **dans l'ordre, un jour après l'autre, à la même heure** (la meilleure heure du compte).
+- Avec la publication automatique, Clap ne publie la partie k qu'une fois la partie k-1 publiée ou programmée : **une partie
+  bloquée bloque la suite**, rien ne sort dans le désordre.
+
+## Quand Clap en propose de lui-même
+
+- Dans le plan (`plan_30_jours`, `plan_suite`), place **de temps en temps** une série : environ une par tranche de 10 à 15
+  jours, de 2 à 4 parties, sur des jours qui se suivent, à la même heure. Chaque entrée du plan porte alors `serie` =
+  {id, partie, total} et le titre de la série. Choisis des histoires qui ont vraiment assez de matière (une vraie suite de
+  rebondissements), jamais une histoire qu'on étire.
+- Dans les idées (`autres_idees`, `tendances`), une idée sur 6 ou 7 peut être une série : ajoute `parties` (2 à 4) à l'idée.
+- Si les statistiques montrent que les séries de ce compte marchent mal (beaucoup moins de vues de la partie 1 à la partie
+  2 que pour d'autres chaînes, voir plus bas), espace-les ; si elles marchent bien, rapproche-les. Retiens-le dans les goûts.
+
+## Ce qu'on mesure
+
+- Pour une série, compare les parties entre elles : **la part de spectateurs qui revient** (vues de la partie k ÷ vues de
+  la partie 1) et la rétention de chaque partie. Écris-le dans `series.<sid>.analyse` (une ou deux phrases) quand les
+  chiffres de toutes les parties sont là. Une chute forte entre deux parties : la coupe n'était pas assez forte.
