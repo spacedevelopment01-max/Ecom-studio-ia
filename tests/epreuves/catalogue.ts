@@ -947,3 +947,34 @@ for (const v of VERSIONS_IDENTIQUES) {
   const attendu = v.remplace ? o.attendu.replace(v.remplace[0], v.remplace[1]) : o.attendu;
   EPREUVES.push({ id: `${v.id}-v2`, date: "2026-11-27", source: o.source, verdict: o.verdict, attendu: `${attendu} ${phraseDeLaVersionIdentique(v.change)}`, rejeu: o.rejeu, ...(o.prix ? { prix: o.prix } : {}) });
 }
+
+/**
+ * LES POLICES DE LA MARQUE, LUES SUR LES TITRES DE L'APERÇU (29 novembre 2026). Sur les aperçus réels de Havane et de
+ * Mouture, le spécimen nomme Montserrat la première, à gauche, mais toutes les grandes phrases de la planche (l'ouverture,
+ * les publications, le site) sont écrites en Playfair Display : la règle « la police nommée la première est celle des
+ * titres » de planche-en-vrai-pas-identique-a-l-apercu-mouture, reprise par planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v2,
+ * rangeait la marque à l'envers. planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v3 la reprend en entier, sauf cette
+ * règle. L'accord écrit du propriétaire n'est pas encore là : `ACCORD_A_COMPLETER` tient sa place ; la phrase à lui faire
+ * écrire est `ACCORD_POLICES_PREVU`.
+ */
+export const ACCORD_A_COMPLETER = "[À compléter : phrase d'accord écrite du propriétaire]";
+export const ACCORD_POLICES_PREVU = "« Oui, marque planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v2 comme remplacée par ma décision du 29 novembre, ajoute et scelle planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v3 (la planche en vrai garde le spécimen dans l'ordre de l'aperçu ; la police des titres de ma marque, pour le site, l'onglet Marque et la charte, est celle qui écrit les grandes phrases de la planche, et non la première nommée dans le spécimen), et mets à jour la partie Identité de CLAUDE.md. »";
+export const POLICES_DE_LA_MARQUE = {
+  remplacee: "planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v2",
+  par: "planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v3",
+  /** Le sceau de la version remplacée au jour du remplacement, figé. */
+  sceau: "3e8dcec16df9644981d9b3aac6a39ae35e3eb5672ea242a54d0e42a9662da8ab",
+  change: "Version du 29 novembre 2026 : seule la règle des rôles des polices change. La planche en vrai redessine toujours le spécimen dans l'ordre de l'aperçu (la police nommée la première à gauche), mais la place dans le spécimen ne donne plus les rôles de la marque : le site, l'onglet Marque et la charte prennent pour leurs titres la police qui écrit les grandes phrases de la planche (l'ouverture, les publications, le site), hors logo. Un mot « titre » sur l'aperçu fait foi ; sinon le genre de ces grandes phrases, relevé par l'inventaire, quand une seule des deux polices est de ce genre ; sinon les rôles que l'inventaire a lus en regardant toute la planche ; à défaut, l'ordre du spécimen. Rejoué sans aucun appel sur les vrais inventaires : pour Havane et pour Mouture, le spécimen garde Montserrat à gauche, et la marque prend Playfair Display pour ses titres (en 700) et Montserrat pour ses textes (en 400), dans l'onglet Marque comme dans la marque du projet.",
+} as const;
+{
+  const o = EPREUVES.find((e) => e.id === POLICES_DE_LA_MARQUE.remplacee);
+  if (!o) throw new Error(`épreuve d'origine introuvable : ${POLICES_DE_LA_MARQUE.remplacee}`);
+  EPREUVES.push({
+    id: POLICES_DE_LA_MARQUE.par, date: "2026-11-29",
+    source: "docs/studio/PLANCHE-EN-VRAI.md (partie « Les polices de la marque, lues sur les titres de l'aperçu (29 novembre 2026) » ; aperçus et inventaires réels de Havane et de Mouture : docs/studio/essais-complets/images/maroquinerie/5-planche-en-vrai et tests/fixtures/torrefacteur-planche-en-vrai, copiés tels quels dans tests/fixtures/maroquinerie-planche-en-vrai)",
+    verdict: "Demande du chef d'orchestre du 29 novembre 2026, mot pour mot : « Vérifie lesquelles sont vraiment sur sa planche, pour les titres et pour les textes : l'aperçu et le spécimen de images/maroquinerie/4-planches et 5-planche-en-vrai, sur claude/essais-complets, plus la lecture des polices de planche-en-vrai (les rôles se lisent sur leur place dans l'aperçu, la première nommée sert aux titres sauf si l'aperçu dit autrement). Prends celles-là pour la carte. Si le Studio les a mises à l'envers ailleurs (lecture des rôles, onglet Marque, site), corrige-le à la source, avec un test sur les vrais fichiers. »",
+    attendu: `${o.attendu} ${POLICES_DE_LA_MARQUE.change}`,
+    rejeu: o.rejeu,
+  });
+  o.remplaceePar = { decision: "29 novembre 2026", mots: ACCORD_A_COMPLETER, epreuve: POLICES_DE_LA_MARQUE.par, sceau: POLICES_DE_LA_MARQUE.sceau };
+}

@@ -72,7 +72,7 @@ describe("angles v2 : corrections de l'essai réel", async () => {
     const { strategies } = VS.strategiesVerifiees(reluALEssai(e), e.texte, { faits: "", mixte: true, personnesPermises: false });
     expect(strategies[1].accroche).toContain("À 8 h");
     expect(strategies[1].campagne).toContain("Un film de 20 secondes");
-    expect(strategies[1].conditions.join(" ")).not.toMatch(/prouvé avant d'être écrit/);
+    expect(strategies[1].conditions.join(" ")).not.toMatch(/prouvé avant d'être écrit|une fois prouvés/);
     expect(strategies[1].controles.find((k) => k.regle === VS.REGLES.promesse)?.parLeCode).toBe(false);
     const vide = { titre: "", clientele: "", psychologie: "", pourquoi: "", emotion: "", positionnement: "", signature: "" };
     for (const campagne of ["Un plan de 3 secondes sur la main, épisode 2, scène 1, à 20:30.", "Spot de 15 s, tourné vers 7 h du matin."]) expect(VS.controlesDuCode({ ...vide, accroche: "Le matin.", campagne }, { faits: "", mixte: false, personnesPermises: true }).promesse).toBeUndefined();

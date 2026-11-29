@@ -106,9 +106,12 @@ describe("angles v2 : la carte d'une stratégie", async () => {
   });
 
   it("trois conditions au plus, dans l'encadré doux ; celle des chiffres à prouver reste toujours", () => {
-    const quatre = ["Une.", "Deux.", "Trois.", "Ce qui suit doit être prouvé avant d'être écrit : 12 €."];
-    expect(C.conditionsDeLaCarte(quatre)).toEqual(["Une.", "Deux.", "Ce qui suit doit être prouvé avant d'être écrit : 12 €."]);
+    const quatre = ["Une.", "Deux.", "Trois.", "Ces chiffres ne seront écrits qu'une fois prouvés : 12 €."];
+    expect(C.conditionsDeLaCarte(quatre)).toEqual(["Une.", "Deux.", "Ces chiffres ne seront écrits qu'une fois prouvés : 12 €."]);
     expect(C.conditionsDeLaCarte(["**Une.**", "Une."])).toEqual(["Une."]);
+    // La condition sur les chiffres, en mots simples ; un dossier d'avant garde la sienne, reconnue de même.
+    expect(VS.conditionsDedoublonnees([], { promesse: "à prouver avant d'être écrit : 12 €, 25 €" })).toEqual(["Ces chiffres ne seront écrits qu'une fois prouvés : 12 €, 25 €."]);
+    expect(C.conditionsDeLaCarte(["Une.", "Deux.", "Trois.", "Ce qui suit doit être prouvé avant d'être écrit : 8 €."])[2]).toBe("Ce qui suit doit être prouvé avant d'être écrit : 8 €.");
     for (const c of ["havane", "fil-dor"]) {
       const e = essai(c), html = vue(VS.strategiesVerifiees(relu(e), e.texte, o).strategies);
       const encadres = html.match(/<aside[^>]*data-angle-conditions[\s\S]*?<\/aside>/g) ?? [];

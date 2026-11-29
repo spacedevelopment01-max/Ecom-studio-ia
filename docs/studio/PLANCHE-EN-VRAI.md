@@ -544,3 +544,26 @@ Tests : `tests/planche-en-vrai-havane.test.ts`, dessins faits dans le test, sans
 
 Tests : `tests/planche-en-vrai-havane-reassemblage.test.ts`, sur les vrais fichiers (`tests/fixtures/havane-planche-en-vrai` :
 l'aperçu choisi, le logo fini au fond retiré, l'inventaire réel, l'image du site gardée qui porte encore son titre).
+
+## Les polices de la marque, lues sur les titres de l'aperçu (29 novembre 2026)
+
+Constat sur les vrais aperçus de Havane et de Mouture : le spécimen nomme Montserrat la première, à gauche, mais toutes
+les grandes phrases de la planche (l'ouverture, les publications, le site) sont écrites en Playfair Display. La règle
+« la première nommée sert aux titres » rangeait donc la marque à l'envers : Montserrat en titres, Playfair Display en
+textes, pour le site, l'onglet Marque et la charte.
+
+Ce qui change, sans aucun appel :
+
+- la planche en vrai redessine toujours le spécimen dans l'ordre de l'aperçu (`policesDeLApercu`) ;
+- la marque du projet prend ses titres et ses textes avec `policesDeLaMarque` : un mot « titre » sur l'aperçu fait foi ;
+  sinon le genre des grandes phrases, relevé par l'inventaire (`grandsTitres`, nouveau champ, rempli à la prochaine
+  planche en vrai), quand une seule des deux polices est de ce genre ; sinon les rôles que l'inventaire a lus en regardant
+  toute la planche ; à défaut, l'ordre du spécimen ;
+- l'onglet Marque montre les polices dans ces rôles. Un projet déjà fait garde sa marque telle qu'elle est enregistrée,
+  jusqu'à son prochain réassemblage.
+
+Pour Havane : Playfair Display pour les titres, Montserrat pour les textes. Test sur les vrais fichiers :
+`tests/polices-de-la-marque.test.ts`. Cette règle contredit une épreuve scellée : la version
+`planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v3` la reprend en entier, sauf les rôles des polices. L'accord
+écrit du propriétaire manque encore (`ACCORD_A_COMPLETER`) ; la phrase à lui faire écrire est `ACCORD_POLICES_PREVU`,
+dans `tests/epreuves/catalogue.ts`.
