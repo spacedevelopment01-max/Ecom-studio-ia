@@ -1013,7 +1013,7 @@ export function threadView(user: User, cid: string) {
         // Étape 9 : le plan des publications (avec le doute éventuel de SINA) et les publications qui ont leur image.
         posts: j.posts ? { round: j.posts.round, judged: j.posts.judged, groups: j.posts.groups, created: c.project_id && j.posts.created ? createdPosts(c.project_id, j.posts.created.postIds).map((x) => ({ id: x.id, network: x.network, title: x.title, images: x.media.map((id) => assetUrl({ id })) })) : null } : null,
         // Étape des angles : les trois angles montrés (sûr, émotion, audacieux ; la réserve n'est pas un choix) et l'angle choisi.
-        angles: anglesViewOf(j),
+        angles: anglesViewOf(j, c.project_id),
         // Étape 3 : l'image de marque (déclinaisons, planche, charte PDF), servie par la bibliothèque du projet.
         brandKit: j.brandKit ? {
           validated: j.steps[3]?.status === "done", notes: j.brandKit.notes,

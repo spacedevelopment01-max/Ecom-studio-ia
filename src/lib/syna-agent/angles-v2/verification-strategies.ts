@@ -14,6 +14,7 @@ import { z } from "zod";
 import { parleDePersonnes } from "../fiche";
 import { unprovenIn } from "../brand-routes";
 import { CHAMPS_DE_LA_STRATEGIE, type ControleDeLaStrategie, type StrategieV2 } from "./dossier";
+import { carteControlee, LIGNES_DE_LA_CARTE, type LigneDeLaCarte } from "./carte";
 
 export const REGLES = {
   cadeau: "Aucun angle cadeau",
@@ -29,11 +30,14 @@ export type Regle = keyof typeof REGLES;
 
 const champ = z.string().max(4000).default("");
 const controle = z.object({ ok: z.boolean(), detail: z.string().max(400).default("") });
+/** Une phrase du résumé pour la carte : la forme est large (une phrase trop longue ne fait jamais échouer la relecture) ; le code la contrôle ensuite (carte.ts). */
+const phraseDeLaCarte = z.string().max(1000).default("");
 export const RelecteurSchema = z.object({
   strategies: z.array(z.object({
     ...Object.fromEntries(CHAMPS_DE_LA_STRATEGIE.map((c) => [c, champ])) as Record<(typeof CHAMPS_DE_LA_STRATEGIE)[number], typeof champ>,
     controles: z.object(Object.fromEntries((Object.keys(REGLES) as Regle[]).map((r) => [r, controle])) as Record<Regle, typeof controle>),
     conditions: z.array(z.string().max(400)).max(10).default([]),
+    carte: z.object(Object.fromEntries(LIGNES_DE_LA_CARTE.map((l) => [l, phraseDeLaCarte])) as Record<LigneDeLaCarte, typeof phraseDeLaCarte>).default({ pourQui: "", ceQuiLesDecide: "", ceQuIlsRessentiront: "", ideeDeCampagne: "" }),
   })).length(3),
 });
 export type Relecteur = z.infer<typeof RelecteurSchema>;
@@ -41,7 +45,8 @@ export type Relecteur = z.infer<typeof RelecteurSchema>;
 export const RELECTEUR_SYSTEM = `Tu relis trois stratégies marketing écrites par quelqu'un d'autre pour une entreprise. Tu ne les réécris JAMAIS : tu recopies leurs parties et tu notes ce qui doit être vrai pour qu'elles tiennent.
 1. Pour chaque stratégie, dans l'ordre où elles sont écrites, recopie MOT POUR MOT, sans rien changer ni résumer, le passage du texte qui donne : titre (le nom de la stratégie), clientele (la clientèle recherchée), psychologie (sa psychologie et sa motivation profonde), pourquoi (la raison pour laquelle elle choisirait cette marque), emotion (l'émotion à provoquer), positionnement (le positionnement global), signature (la signature de marque, sans guillemets), accroche (l'accroche commerciale, sans guillemets), campagne (l'exemple de campagne, en entier). Une partie absente reste vide.
 2. Pour chaque stratégie, contrôle chaque règle (ok vrai ou faux, et en une phrase ce qui pose problème) : cadeau (aucun angle cadeau : la stratégie ne vend pas la marque comme un cadeau à offrir) ; ordre (aucun ordre donné au lecteur dans l'accroche ni la signature) ; inventee (aucune caractéristique du produit ou de l'entreprise absente des faits donnés par le client) ; promesse (aucune promesse sans preuve dans les faits ou l'étude vérifiée) ; doubleSens (aucune phrase qui peut se lire autrement, de travers ou de façon gênante) ; personnes (une personne visible dans la campagne n'est possible qu'avec une photo fournie par le client ou son accord écrit) ; temoignage (des prénoms, des voix ou des citations écrits par la marque sont une scène jouée, à annoncer comme telle, jamais un vrai client) ; mixite (si la marque s'adresse aux femmes et aux hommes, la clientèle ne doit pas n'en viser qu'une partie sans raison).
-3. conditions : ce qui doit être vrai ou fait avant d'utiliser la stratégie (une preuve à réunir, une photo à fournir, une scène à annoncer comme jouée, un appui de l'étude qui n'est qu'une hypothèse, un double sens à lever), chacune en une phrase claire, tutoyée, pour le client. Rien d'autre.
+3. conditions : ce qui doit être vrai ou fait avant d'utiliser la stratégie (une preuve à réunir, une photo à fournir, une scène à annoncer comme jouée, un appui de l'étude qui n'est qu'une hypothèse, un double sens à lever), trois au plus, les plus importantes, chacune en une phrase claire, tutoyée, pour le client. Rien d'autre.
+4. carte : le résumé que le client lit en dix secondes, fidèle au texte de la stratégie, sans rien inventer ni ajouter : pourQui (à qui elle s'adresse), ceQuiLesDecide (ce qui les décide à acheter cette marque), ceQuIlsRessentiront (ce qu'ils ressentiront), ideeDeCampagne (l'idée de la campagne). Une seule phrase chacune, vingt mots au plus, en mots simples compris par quelqu'un qui n'est pas du métier (jamais positionnement, psychologie, cible, levier), sans guillemets de mise en forme, sans astérisque ni aucune marque de mise en forme, aucun chiffre qui n'est pas dans le texte.
 Réponds uniquement par l'objet JSON demandé.`;
 
 /** La demande au relecteur : les faits du client, la vérification de l'étude, la réponse du créatif, et ce que le Studio sait. */
@@ -50,7 +55,7 @@ export function demandeAuRelecteur(o: { faits: string; verification: string; tex
     "# Les faits donnés par le client (la seule source de vérité sur son produit et son entreprise)", o.faits, "",
     `# Ce que le Studio sait : la marque s'adresse ${o.mixte ? "aux femmes et aux hommes" : "à une clientèle que le client n'a pas dite mixte"} ; ${o.personnesPermises ? "le client a donné son accord écrit pour montrer des personnes" : "le client n'a fourni ni photo de personne ni accord écrit pour en montrer"}.`, "",
     verification, "",
-    ...(decouperLesStrategies(o.texte) ? ["# Les parties de chaque stratégie sont déjà recopiées par le Studio : laisse titre, clientele, psychologie, pourquoi, emotion, positionnement, signature, accroche et campagne VIDES ; rends seulement les contrôles et les conditions, courts.", ""] : []),
+    ...(decouperLesStrategies(o.texte) ? ["# Les parties de chaque stratégie sont déjà recopiées par le Studio : laisse titre, clientele, psychologie, pourquoi, emotion, positionnement, signature, accroche et campagne VIDES ; rends seulement les contrôles, les conditions et la carte, courts.", ""] : []),
     "# Les trois stratégies à relire (texte du créatif, tel quel)", o.texte,
   ].join("\n");
   const entiere = demande(o.verification);
@@ -223,7 +228,10 @@ export function strategiesVerifiees(r: Relecteur, texte: string, o: { faits: str
       return c ? { regle: REGLES[regle], ok: false, detail: c, parLeCode: true } : { regle: REGLES[regle], ok: m.ok, detail: m.detail.trim(), parLeCode: false };
     });
     const conditions = conditionsDedoublonnees(x.conditions, code).slice(0, 10);
-    return { id: `strategie-${i + 1}`, ...champs, conditions, controles };
+    // Le résumé pour la carte : seules les phrases qui passent le contrôle du code (courtes, sans mise en forme, sans mot
+    // d'initié, aucun chiffre absent du texte créé) ; les autres lignes prennent la première phrase de leur partie.
+    const carte = carteControlee(x.carte, CHAMPS_DE_LA_STRATEGIE.map((c) => champs[c]).join(" "));
+    return { id: `strategie-${i + 1}`, ...champs, conditions, controles, ...(carte ? { carte } : {}) };
   });
   return { strategies, issues };
 }

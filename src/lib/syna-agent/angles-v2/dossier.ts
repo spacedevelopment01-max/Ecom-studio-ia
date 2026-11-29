@@ -5,6 +5,7 @@
  */
 import { all } from "../../db";
 import { remember } from "../../projects";
+import type { CarteDeLaStrategie } from "./carte";
 
 export const CLE_DU_DOSSIER = "angles.v2.dossier";
 
@@ -53,6 +54,8 @@ export type StrategieV2 = Record<ChampDeLaStrategie, string> & {
   /** Les conditions écrites par la vérification (jamais une accroche réécrite). */
   conditions: string[];
   controles: ControleDeLaStrategie[];
+  /** Le résumé pour la carte, écrit par la vérification après coup et contrôlé par le code (carte.ts) ; absent : premières phrases. */
+  carte?: Partial<CarteDeLaStrategie>;
 };
 export type TourDesAngles = { round: number; texte: string; reponseId: string; strategies: StrategieV2[]; issues: string[]; at: number; demandeDuClient?: string };
 export type DossierDesAngles = { version: 1; etude?: EtudeGardee; verification?: VerificationDeLEtude; tours: TourDesAngles[] };

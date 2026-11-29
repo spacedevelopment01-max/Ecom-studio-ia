@@ -4,16 +4,22 @@
  * quand, avant, après), le haut du site en mots, une publication d'exemple, les paroles d'acheteurs qui l'ont inspirée
  * et les informations à confirmer. Le client en choisit UN. Montrées dans le fil de SINA et sur l'écran « Angles ».
  */
+import { Check, ChevronDown, Heart, KeyRound, Megaphone, Users } from "lucide-react";
 import { Button, cx } from "../ui";
 import { useT } from "../i18n";
+import { contrast, mix } from "@/lib/color";
+import { conditionsDeLaCarte, insecables, lignesDeLaCarte, sansMarques, type CarteDeLaStrategie, type LigneDeLaCarte } from "@/lib/syna-agent/angles-v2/carte";
+import type { MarqueDesCartes } from "@/lib/syna-agent/angles";
 
 export type Angles = {
   list: { id: string; title: string; audience: string; message: string; emotion: string; why?: string; show?: string; proofsToConfirm: string[]; doubt?: string;
     client?: { name: string; who: string; wants: string; needs: string }; showcase?: string; featured?: string; argument?: string;
     person?: string; moment?: string; before?: string; after?: string; promise?: string; site?: { title: string; text: string; button: string }; post?: { title: string; text: string }; quotes?: { text: string; url: string }[];
-    strategie?: { titre: string; clientele: string; psychologie: string; pourquoi: string; emotion: string; positionnement: string; signature: string; accroche: string; campagne: string; conditions: string[] } }[];
+    strategie?: { titre: string; clientele: string; psychologie: string; pourquoi: string; emotion: string; positionnement: string; signature: string; accroche: string; campagne: string; conditions: string[]; carte?: Partial<CarteDeLaStrategie> } }[];
   /** Méthode retenue (28 novembre 2026) : la stratégie globale de chaque carte, mot pour mot, et ses conditions. */
   methode?: "v2";
+  /** La marque du client : les cartes de la méthode retenue prennent sa palette et ses polices. */
+  marque?: MarqueDesCartes | null;
   roles?: Record<string, "sur" | "emotion" | "audacieux">; recommendedId: string | null; recommendation?: string; clients?: { why: string; others: string[] } | null; quoteCount?: number; sourceCount: number; chosen: string | null;
 };
 
@@ -24,46 +30,113 @@ const ROLE_BAND = { sur: "#43644A", emotion: "#9C3343", audacieux: "#2F3B6B" } a
  * (qui, quand, avant, après), le haut du site en mots, une publication d'exemple, les paroles d'acheteurs qui l'ont
  * inspirée et les informations à confirmer. Le client en choisit UN.
  */
-const BANDES_V2 = ["#3E5C76", "#8A4B3C", "#4E6B4A"] as const;
 /**
- * Les trois stratégies de la méthode retenue (28 novembre 2026) : la clientèle, sa psychologie, pourquoi elle choisirait la
- * marque, l'émotion, le positionnement, la signature, l'accroche et un exemple de campagne, mot pour mot, puis les
- * conditions de la vérification. Aucun rôle imposé, aucune recommandation : le client en choisit une.
+ * Les couleurs d'une carte, prises dans la marque du client : le haut sur sa couleur sombre, le texte clair ; le corps sur
+ * sa couleur claire adoucie ; le bouton et les icônes sur sa couleur principale quand elle se lit bien, sinon sa sombre.
+ * Chaque paire est contrôlée au contraste (texte 4,5 au moins, icône 3 au moins).
+ */
+export function couleursDeLaCarte(m: MarqueDesCartes | null | undefined) {
+  const c = m?.couleurs ?? {};
+  const sombre = c.dark ?? "#1F2933", clairBrut = c.light ?? "#F7F6F2";
+  const clair = contrast(sombre, clairBrut) >= 4.5 ? clairBrut : "#FFFFFF";
+  const corps = mix(clair, "#FFFFFF", 0.55), encre = contrast(sombre, corps) >= 7 ? sombre : "#141414";
+  const lisibleSur = (fond: string) => (contrast(fond, "#FFFFFF") >= contrast(fond, sombre) ? "#FFFFFF" : sombre);
+  const candidats = [c.primary, sombre].filter((x): x is string => !!x);
+  const bouton = candidats.find((x) => contrast(x, lisibleSur(x)) >= 4.5) ?? sombre;
+  const icone = [c.primary, c.accent, sombre].find((x) => !!x && contrast(x, corps) >= 3) ?? encre;
+  const filet = [c.primary, c.secondary, c.accent].find((x) => !!x && contrast(x, sombre) >= 2) ?? clair;
+  return { sombre, clair, corps, encre, bouton, texteDuBouton: lisibleSur(bouton), icone, filet, doux: mix(corps, icone, 0.09), bord: mix(corps, sombre, 0.14) };
+}
+
+const LIGNES: { cle: LigneDeLaCarte; icone: typeof Users; fr: string; en: string }[] = [
+  { cle: "pourQui", icone: Users, fr: "Pour qui", en: "Who it's for" },
+  { cle: "ceQuiLesDecide", icone: KeyRound, fr: "Ce qui les décide", en: "What makes them buy" },
+  { cle: "ceQuIlsRessentiront", icone: Heart, fr: "Ce qu'ils ressentiront", en: "What they will feel" },
+  { cle: "ideeDeCampagne", icone: Megaphone, fr: "Une idée de campagne", en: "A campaign idea" },
+];
+const DETAIL: { cle: "clientele" | "psychologie" | "pourquoi" | "emotion" | "positionnement" | "campagne"; fr: string; en: string }[] = [
+  { cle: "clientele", fr: "La clientèle", en: "The customers" }, { cle: "psychologie", fr: "Ce qui la pousse à acheter", en: "What drives them to buy" },
+  { cle: "pourquoi", fr: "Pourquoi ta marque", en: "Why your brand" }, { cle: "emotion", fr: "L'émotion", en: "The emotion" },
+  { cle: "positionnement", fr: "Comment ta marque se place", en: "Where your brand stands" }, { cle: "campagne", fr: "La campagne", en: "The campaign" },
+];
+/** Le nom de l'angle (« L'allure ») et sa suite (« La pièce qui fait la tenue »), quand le créatif les sépare d'un tiret. */
+export function nomDeLAngle(titre: string): { nom: string; suite: string } {
+  const t = sansMarques(titre), m = /^(.{2,60}?)\s+[—–-]\s+(.+)$/.exec(t);
+  return m ? { nom: m[1].trim(), suite: m[2].trim() } : { nom: t, suite: "" };
+}
+const policeSure =(f?: { family: string; file: string } | null) => !!f && /^[\w .-]+$/.test(f.family) && /^[\w.-]+$/.test(f.file);
+
+/**
+ * Les trois stratégies de la méthode retenue (28 novembre 2026), dans une carte qui se lit en dix secondes (29 novembre 2026,
+ * ses mots : « Ça doit être plus facile à lire et à comprendre et plus jolie dans l'ergonomie ») : en haut, en grand, le nom
+ * de l'angle et l'accroche dans la typographie et les couleurs de SA marque, puis la signature ; quatre lignes courtes avec
+ * leur icône ; le détail complet replié ; trois conditions au plus dans un encadré doux ; un vrai bouton, jamais coupé.
+ * Aucune marque de mise en forme n'est montrée. Aucun rôle imposé, aucune recommandation : le client en choisit une.
  */
 function StrategyCards({ angles, busy, onChoose }: { angles: Angles; busy: boolean; onChoose: (title: string) => void }) {
   const t = useT();
-  const part = (label: string, value?: string | null) => (value ? <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">{label}</dt><dd className="text-ink/90">{value}</dd></div> : null);
+  const k = couleursDeLaCarte(angles.marque);
+  const titres = angles.marque?.titres, textes = angles.marque?.textes;
+  const faces = [titres, textes].filter(policeSure) as { family: string; file: string; weight: number }[];
+  const css = faces.map((f) => `@font-face{font-family:"SINA ${f.family}";src:url(/api/syna/fonts/${f.file}) format("truetype");font-weight:${Number(f.weight) || 400};font-display:swap}`).join("");
+  const policeTitres = policeSure(titres) ? `"SINA ${titres!.family}", ui-serif, Georgia, serif` : undefined;
+  const policeTextes = policeSure(textes) ? `"SINA ${textes!.family}", ui-sans-serif, system-ui, sans-serif` : undefined;
   return (
-    <div className="@container mt-2 space-y-2" data-syna-angles data-angles-methode="v2">
-      <p className="text-xs text-muted">{t("Tes trois angles, écrits après une vraie recherche sur ton marché, vérifiée. Ta marque et ton offre restent les mêmes : chacun parle à une clientèle différente. Choisis celui que tu veux aller chercher : toute ta communication se construira autour de lui.", "Your three angles, written after real, checked market research. Pick the one you want to pursue: all your communication will be built around it.")}</p>
-      <div className="grid grid-cols-1 gap-3 @4xl:grid-cols-3">
-        {angles.list.map((a, i) => {
-          const s = a.strategie, band = BANDES_V2[i % 3], mine = angles.chosen === a.id;
+    <div className="@container mt-2 space-y-3" data-syna-angles data-angles-methode="v2">
+      {!!css && <style>{css}</style>}
+      <p className="max-w-3xl text-sm leading-relaxed text-ink/80">{t("Trois façons de vendre ta marque, chacune à une clientèle différente. Ta marque et ton offre restent les mêmes. Choisis celle que tu veux suivre : ton site, tes publications et tes publicités se construiront autour.", "Three ways to sell your brand, each to a different group of customers. Your brand and your offer stay the same. Pick the one you want to follow: your site, your posts and your ads will be built around it.")}</p>
+      <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-3 @4xl:gap-5" data-angles-grille>
+        {angles.list.map((a) => {
+          const s = a.strategie, mine = angles.chosen === a.id;
           if (!s) return null;
+          const { lignes } = lignesDeLaCarte(s);
+          const conditions = conditionsDeLaCarte(s.conditions);
           return (
-            <article key={a.id} className={cx("flex flex-col overflow-hidden rounded-2xl border bg-card text-xs", mine ? "ring-2" : "border-line", !!angles.chosen && !mine && "opacity-60")} style={mine ? { borderColor: band, boxShadow: `0 0 0 2px ${band}` } : undefined} data-angle={a.id}>
-              <header className="px-4 pb-4 pt-3 text-white" style={{ background: band }}>
-                <h4 className="text-lg font-bold leading-tight">{s.titre}</h4>
-                <p className="mt-3 text-xl font-bold leading-snug" data-angle-hook>« {s.accroche} »</p>
-                {!!s.signature && <p className="mt-2 text-sm opacity-95" data-angle-signature>{s.signature}</p>}
+            <article key={a.id} className={cx("flex h-full min-w-0 flex-col rounded-[22px] border", !!angles.chosen && !mine && "opacity-60")}
+              style={{ background: k.corps, color: k.encre, borderColor: mine ? k.bouton : k.bord, boxShadow: mine ? `0 0 0 2px ${k.bouton}` : undefined, fontFamily: policeTextes }} data-angle={a.id}>
+              <header className="rounded-t-[21px] px-5 pb-6 pt-5 @4xl:px-6" style={{ background: k.sombre, color: k.clair }}>
+                <h4 className="[overflow-wrap:anywhere]" data-angle-titre>
+                  <span className="block text-[1.75rem] leading-[1.1]" style={{ fontFamily: policeTitres, fontWeight: titres?.weight ?? 700 }}>{nomDeLAngle(s.titre).nom}</span>
+                  {!!nomDeLAngle(s.titre).suite && <span className="mt-1.5 block text-[1rem] font-normal leading-snug opacity-85">{nomDeLAngle(s.titre).suite}</span>}
+                </h4>
+                <span aria-hidden className="mt-4 block h-[3px] w-10 rounded-full" style={{ background: k.filet }} />
+                <p className="mt-4 text-[1.625rem] leading-[1.18] [overflow-wrap:anywhere]" style={{ fontFamily: policeTitres, fontWeight: titres?.weight ?? 700 }} data-angle-hook>{insecables(sansMarques(s.accroche))}</p>
+                {!!s.signature && <p className="mt-4 text-[0.95rem] leading-snug opacity-90 [overflow-wrap:anywhere]" data-angle-signature>{insecables(sansMarques(s.signature))}</p>}
               </header>
-              <div className="flex flex-1 flex-col gap-3 px-4 py-3">
-                <dl className="space-y-2">
-                  {part(t("La clientèle recherchée", "The customers sought"), s.clientele)}
-                  {part(t("Sa psychologie et sa motivation profonde", "Their psychology and motivation"), s.psychologie)}
-                  {part(t("Pourquoi elle choisirait ta marque", "Why they would choose your brand"), s.pourquoi)}
-                  {part(t("L'émotion à provoquer", "The emotion to create"), s.emotion)}
-                  {part(t("Le positionnement de ta marque", "Your brand's positioning"), s.positionnement)}
-                  {part(t("Un exemple de campagne", "A campaign example"), s.campagne)}
+              <div className="flex flex-1 flex-col gap-5 px-5 pb-5 pt-5 @4xl:px-6">
+                <dl className="space-y-4" data-angle-lignes>
+                  {LIGNES.map(({ cle, icone: Icone, fr, en }) => lignes[cle] ? (
+                    <div key={cle} className="flex gap-3" data-angle-ligne={cle}>
+                      <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full" style={{ background: k.doux, color: k.icone }}><Icone className="size-4" aria-hidden strokeWidth={2} /></span>
+                      <div className="min-w-0">
+                        <dt className="text-[0.8125rem] font-semibold leading-tight opacity-80" style={{ fontFamily: policeTitres }}>{t(fr, en)}</dt>
+                        <dd className="mt-1 text-[0.9375rem] leading-snug [overflow-wrap:anywhere]">{insecables(lignes[cle])}</dd>
+                      </div>
+                    </div>
+                  ) : null)}
                 </dl>
-                {!!s.conditions.length && <section className="rounded-lg border border-dashed border-line px-3 py-2" data-angle-conditions>
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{t("Ce qui doit être vrai avant que je l'écrive", "What must be true before I write it")}</p>
-                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-ink/90">{s.conditions.map((x) => <li key={x}>{x}</li>)}</ul>
-                </section>}
-                <div className="mt-auto pt-1">
+                {!!conditions.length && <aside className="rounded-2xl px-4 py-3.5" style={{ background: k.doux }} data-angle-conditions>
+                  <p className="text-[0.875rem] font-semibold" style={{ fontFamily: policeTitres }}>{t("Avant de lancer cet angle", "Before you launch this angle")}</p>
+                  <ul className="mt-2 space-y-2 text-[0.875rem] leading-snug">{conditions.map((x) => <li key={x} className="flex gap-2"><span aria-hidden className="mt-[0.45em] size-1.5 shrink-0 rounded-full" style={{ background: k.icone }} /><span className="min-w-0 [overflow-wrap:anywhere]">{insecables(x)}</span></li>)}</ul>
+                </aside>}
+                <details className="group" data-angle-detail>
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl text-[0.9375rem] font-semibold underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 [&::-webkit-details-marker]:hidden" style={{ color: k.encre, fontFamily: policeTitres }}>
+                    <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+                    <span className="group-open:hidden">{t("Voir le détail", "See the details")}</span><span className="hidden group-open:inline">{t("Masquer le détail", "Hide the details")}</span>
+                  </summary>
+                  <div className="mt-3 space-y-5 border-t pt-4" style={{ borderColor: k.bord }}>
+                    {DETAIL.map(({ cle, fr, en }) => s[cle] ? <section key={cle}>
+                      <h5 className="text-[0.875rem] font-semibold" style={{ fontFamily: policeTitres }}>{t(fr, en)}</h5>
+                      <p className="mt-1.5 text-[0.9375rem] leading-relaxed [overflow-wrap:anywhere]">{insecables(sansMarques(s[cle]))}</p>
+                    </section> : null)}
+                  </div>
+                </details>
+                {/* Le bouton : hauteur libre, retour à la ligne, dans un cadre qui ne rogne rien (jamais un bouton coupé). */}
+                <div className="mt-auto pt-1" data-angle-pied>
                   {angles.chosen
-                    ? mine && <p className="font-semibold" style={{ color: band }}>✓ {t("Ton angle", "Your angle")}</p>
-                    : <Button size="sm" variant="secondary" disabled={busy} onClick={() => onChoose(s.titre)} data-angle-pick={a.id}>{t("Choisir cet angle", "Pick this angle")}</Button>}
+                    ? mine && <p className="flex items-center gap-2 text-[0.9375rem] font-semibold" style={{ color: k.icone }}><Check className="size-5" aria-hidden />{t("Ton angle", "Your angle")}</p>
+                    : <button type="button" disabled={busy} onClick={() => onChoose(s.titre)} data-angle-pick={a.id}
+                      className={BOUTON_CHOISIR} style={{ background: k.bouton, color: k.texteDuBouton, fontFamily: policeTitres, boxShadow: `0 6px 16px -8px ${k.bouton}` }}>{t("Choisir cet angle", "Pick this angle")}</button>}
                 </div>
               </div>
             </article>
@@ -73,6 +146,8 @@ function StrategyCards({ angles, busy, onChoose }: { angles: Angles; busy: boole
     </div>
   );
 }
+/** Le bouton « Choisir cet angle » : toute la largeur, hauteur minimale sans hauteur fixe, retour à la ligne permis. */
+export const BOUTON_CHOISIR = "inline-flex min-h-12 w-full items-center justify-center whitespace-normal rounded-full px-5 py-3 text-center text-base font-semibold leading-tight transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
 
 export function AngleCards({ angles, busy, onChoose }: { angles: Angles; busy: boolean; onChoose: (title: string) => void }) {
   if (angles.methode === "v2") return <StrategyCards angles={angles} busy={busy} onChoose={onChoose} />;
