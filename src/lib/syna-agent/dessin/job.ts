@@ -20,6 +20,7 @@ import { assetData, assetUrl, getAsset, saveAsset } from "../../library";
 import type { z } from "zod";
 import { llmJson, plafondDuPremierAppel, type LlmCall } from "../../ai/llm";
 import { withTrace } from "../../ai/trace";
+import { aLaChargeDuStudio } from "../../billing";
 import { aiSitePageMockup, aiSitePhoto, imageReferencePrompt, photoRequestMaxMicro, PUBLICATION_PROMPT_MAX_BYTES, withQuotedImageRoute } from "../../ai/media-providers";
 import { getSetting } from "../../settings";
 import type { CostEstimate } from "../types";
@@ -52,7 +53,7 @@ export const SINA_DESSIN_JOB = "syna.dessin";
  * contrôles, avec ses retouches (`retouches`, ses mots). Sans `phase` : une ancienne création, faite d'une traite.
  */
 export type DessinPhase = "dessins" | "suite";
-export type DessinPayload = { projectId: string; userId: string; conversationId: string; runId: string; capMicro: number; consigne?: string | null; /** Numéro de la relance d'une création coupée (le Studio renvoie alors, une fois, l'appel coupé). */ relance?: number; phase?: DessinPhase; /** La tâche des dessins validés (phase « suite »). */ depuis?: string; /** Les retouches du client après les dessins, avec ses mots (phase « suite »). */ retouches?: string | null };
+export type DessinPayload = { projectId: string; userId: string; conversationId: string; runId: string; capMicro: number; consigne?: string | null; /** Numéro de la relance d'une création coupée (le Studio renvoie alors, une fois, l'appel coupé). */ relance?: number; phase?: DessinPhase; /** La tâche des dessins validés (phase « suite »). */ depuis?: string; /** Les retouches du client après les dessins, avec ses mots (phase « suite »). */ retouches?: string | null; /** La borne du Studio (les dessins refaits et leur seconde relecture, à sa charge), hors du plafond du client. */ studioCapMicro?: number };
 
 /** Le modèle qui code (réglage « site.code_model ») : Sol 6.2 d'OpenAI, choisi par le propriétaire le 19 novembre 2026. */
 export function codeModel(): { provider: "anthropic" | "openai" | "google"; model: string; effort?: "low" | "medium" | "high" } {
@@ -110,7 +111,9 @@ export const PHOTOS_ACCUEIL = 8;
 
 /**
  * La part des dessins refusés à la relecture, refaits une fois (29 novembre 2026) : supposée, pas encore mesurée (dans
- * l'essai réel de Havane, avant les corrections, quatre dessins sur cinq auraient été refusés).
+ * l'essai réel de Havane, avant les corrections, quatre dessins sur cinq auraient été refusés). Elle ne sert plus qu'au
+ * probable du Studio : un dessin refait et sa seconde relecture sont À LA CHARGE DU STUDIO (décision du propriétaire du
+ * 29 novembre 2026, « Oui »), comme les reprises des images de la marque, jamais comptés sur le budget d'IA du client.
  */
 export const PART_DES_DESSINS_REFAITS = 0.4;
 /** Les cinq dessins de l'accueil (ordinateur en trois morceaux, téléphone en deux). */
@@ -120,20 +123,26 @@ export const MULTIPLE_DU_PLAFOND_DES_DESSINS = 2;
 /** Le prix de l'accueil dessiné puis codé, d'une traite (ancienne création) : le premier temps puis le second. */
 export function dessinQuote(photosACreer: number): CostEstimate {
   const d = dessinsQuote(), s = suiteQuote(photosACreer), probable = d.probableMicro! + s.probableMicro!;
-  return { probableMicro: probable, maxMicro: Math.min(d.maxMicro + s.maxMicro, Math.round(probable * 1.6)), label: L("l'accueil de ton site, réfléchi, dessiné sur ordinateur et sur téléphone, puis codé et vérifié", "your home page, planned, drawn, coded and checked") };
+  return { probableMicro: probable, maxMicro: Math.min(d.maxMicro + s.maxMicro, Math.round(probable * 1.6)), ...repriseDesDessins(), label: L("l'accueil de ton site, réfléchi, dessiné sur ordinateur et sur téléphone, puis codé et vérifié", "your home page, planned, drawn, coded and checked") };
 }
 /**
- * Le prix du premier temps : le plan de la page, sa relecture par le juge, les cinq dessins et la relecture de chacun ;
- * un dessin refusé est refait une fois et relu (probable : la part supposée des dessins refaits ; maximum : tous).
+ * Le prix du premier temps, côté client : le plan de la page, sa relecture par le juge, les cinq dessins et la PREMIÈRE
+ * relecture de chacun (maximum : borné au double du probable annoncé). Un dessin refusé est refait une fois et relu, à la
+ * charge du Studio (`aLaChargeDuStudio`) : sa borne (`studioMaxMicro`, chaque dessin refait et relu) est enregistrée à
+ * part dans la tâche ; le garde-fou de la tâche protège toujours le total réel (plafond du client plus borne du Studio).
  */
 export function dessinsQuote(): CostEstimate {
   const c = DESSIN_COUTS, n = DESSINS_DE_L_ACCUEIL, un = c.dessin.probable + c.relecture.probable;
-  const probable = c.plan.probable + c.juge.probable + n * un + Math.round(PART_DES_DESSINS_REFAITS * n * un);
-  const max = c.plan.max + c.juge.max + 2 * n * (imageMaxMicro() + c.relecture.max);
-  // Borné au double du probable annoncé (règle du coût probable seul : jamais au-delà du double sans lui demander) : avec
-  // des dessins refaits, 1,6 fois le probable ne suffisait plus (mesuré sans appel : deux reprises sur la fiche de Havane).
+  const probable = c.plan.probable + c.juge.probable + n * un;
+  const max = c.plan.max + c.juge.max + n * (imageMaxMicro() + c.relecture.max);
+  // Borné au double du probable annoncé (règle du coût probable seul : jamais au-delà du double sans lui demander).
   const borne = MULTIPLE_DU_PLAFOND_DES_DESSINS * probable;
-  return { probableMicro: probable, maxMicro: Math.min(max, Math.round(borne)), label: L("les dessins de ton accueil : je réfléchis à toute la page, je fais relire chaque fait, puis je la dessine sur ordinateur et sur téléphone et je relis chaque dessin", "your home page drawings: planned, fact-checked, drawn for desktop and phone") };
+  return { probableMicro: probable, maxMicro: Math.min(max, Math.round(borne)), ...repriseDesDessins(), label: L("les dessins de ton accueil : je réfléchis à toute la page, je fais relire chaque fait, puis je la dessine sur ordinateur et sur téléphone et je relis chaque dessin", "your home page drawings: planned, fact-checked, drawn for desktop and phone") };
+}
+/** Ce que le Studio prend à sa charge : chaque dessin refait une fois et relu (au plus), la part supposée (probable). */
+export function repriseDesDessins(): { studioMaxMicro: number; studioProbableMicro: number } {
+  const c = DESSIN_COUTS, n = DESSINS_DE_L_ACCUEIL;
+  return { studioMaxMicro: Math.ceil(n * (imageMaxMicro() + c.relecture.max)), studioProbableMicro: Math.round(PART_DES_DESSINS_REFAITS * n * (c.dessin.probable + c.relecture.probable)) };
 }
 /** Le prix du second temps, à partir des dessins validés : les photos, leur contrôle, le code et la relecture du code. */
 export function suiteQuote(photosACreer: number): CostEstimate {
@@ -298,9 +307,11 @@ export async function runDessinJob(ctx: JobContext) {
     let final = premierDessin, verdict = v1;
     // Refusé : refait UNE fois, la même consigne avec au début ce qu'il faut corriger, puis relu. Refusé encore : montré
     // tel quel, son défaut dit honnêtement au client (jamais un troisième dessin).
+    // Le dessin refait et sa seconde relecture sont À LA CHARGE DU STUDIO (décision du propriétaire du 29 novembre 2026),
+    // comme les reprises des images de la marque : rien n'est compté sur le budget d'IA du client.
     if (v1.defauts.length) {
-      final = await dessiner(`dessin:${c.nom}:reprise`, consigneCorrigee(prompt, v1));
-      verdict = await relire(`relecture:${c.nom}:reprise`, final);
+      final = await aLaChargeDuStudio(() => dessiner(`dessin:${c.nom}:reprise`, consigneCorrigee(prompt, v1)));
+      verdict = await aLaChargeDuStudio(() => relire(`relecture:${c.nom}:reprise`, final));
     }
     dessins[c.nom] = final;
     relectures.push({ nom: c.nom, refait: v1.defauts.length > 0, defauts: verdict.defauts.map((d) => d.detail) });

@@ -4,7 +4,8 @@
  *  1. site.dessiner fait le plan, le juge et les cinq dessins, puis s'arrête (ni photo du site, ni code) ;
  *  2. site.dessin.voir montre les cinq dessins en grand, ordinateur et téléphone, sans le mot « maquette » ;
  *  3. sa réponse lance la suite sur une nouvelle carte : photos et code, sans repayer le plan, le juge ni les dessins ;
- *  4. le devis du premier temps ne compte que le plan, le juge, les dessins, leur relecture et les dessins refaits ;
+ *  4. le devis du premier temps ne compte au client que le plan, le juge, les dessins et leur première relecture ; un
+ *     dessin refait et sa seconde relecture sont à la charge du Studio (décision du propriétaire du 29 novembre 2026) ;
  *  5. le plan lit la stratégie choisie (Havane : « L'appartenance ») et ses limites ; les dessins portent les règles ;
  *  6. le premier appel de chaque étape (plan, juge, chaque dessin, chaque relecture) part sous son plafond, fiche de Havane
  *     enrichie.
@@ -45,15 +46,20 @@ describe("dessiner puis coder en deux temps : le devis, les consignes", async ()
   const J = await import("@/lib/syna-agent/dessin/job");
   const M = await import("@/lib/syna-agent/dessin/methode");
 
-  it("le premier temps ne compte que le plan, le juge, les cinq dessins, leur relecture et les dessins refaits ; le second, les photos, leur contrôle, le code et sa relecture ; les deux font l'accueil d'une traite", () => {
+  it("le premier temps ne compte au client que le plan, le juge, les cinq dessins et leur première relecture (les dessins refaits sont à la charge du Studio) ; le second, les photos, leur contrôle, le code et sa relecture ; les deux font l'accueil d'une traite", () => {
     const c = J.DESSIN_COUTS, d = J.dessinsQuote(), s = J.suiteQuote(J.PHOTOS_ACCUEIL), tout = J.dessinQuote(J.PHOTOS_ACCUEIL);
-    // Probable : les coûts réels de l'essai de Havane (plan 0,1648 €, juge 0,0474 €, un dessin 0,05 €), cinq relectures, et
-    // la part supposée des dessins refaits (dessin et relecture) ; maximum : chaque dessin refait et relu.
+    // Probable : les coûts réels de l'essai de Havane (plan 0,1648 €, juge 0,0474 €, un dessin 0,05 €) et cinq relectures ;
+    // aucun dessin refait côté client.
     const un = c.dessin.probable + c.relecture.probable;
-    expect(d.probableMicro).toBe(c.plan.probable + c.juge.probable + 5 * un + Math.round(J.PART_DES_DESSINS_REFAITS * 5 * un));
-    // Borné au double du probable annoncé (jamais au-delà sans lui demander) : la place de dessins refaits.
+    expect(d.probableMicro).toBe(c.plan.probable + c.juge.probable + 5 * un);
+    expect(d.probableMicro).toBe(815_000);
+    // Borné au double du probable annoncé (jamais au-delà sans lui demander).
     expect(J.MULTIPLE_DU_PLAFOND_DES_DESSINS).toBe(2);
-    expect(d.maxMicro).toBe(Math.min(c.plan.max + c.juge.max + 10 * (J.imageMaxMicro() + c.relecture.max), Math.round(d.probableMicro! * 2)));
+    expect(d.maxMicro).toBe(Math.min(c.plan.max + c.juge.max + 5 * (J.imageMaxMicro() + c.relecture.max), Math.round(d.probableMicro! * 2)));
+    // À la charge du Studio, à part : chaque dessin refait une fois et relu (au plus), la part supposée (probable).
+    expect(d.studioMaxMicro).toBe(Math.ceil(5 * (J.imageMaxMicro() + c.relecture.max)));
+    expect(d.studioProbableMicro).toBe(Math.round(J.PART_DES_DESSINS_REFAITS * 5 * un));
+    expect(tout.studioMaxMicro).toBe(d.studioMaxMicro);
     expect(s.probableMicro).toBe(J.PHOTOS_ACCUEIL * (c.image.probable + c.fidele.probable) + c.code.probable + c.juge.probable);
     expect(d.probableMicro! + s.probableMicro!).toBe(tout.probableMicro);
     for (const q of [d, s]) { expect(q.label).not.toMatch(/€|maquette|au plus|plafond/i); expect(q.maxMicro).toBeGreaterThanOrEqual(q.probableMicro!); }
@@ -106,6 +112,8 @@ describe("dessiner puis coder en deux temps : la tâche, sur la fiche enrichie d
   const { run, id, now, one } = await import("@/lib/db");
   const { runWithLang } = await import("@/lib/i18n-server");
   const { jobSpentMicro } = await import("@/lib/syna-agent/budget");
+  const billing = await import("@/lib/billing");
+  const { borneDuStudioDe } = await import("@/lib/ai/borne-du-studio");
   const fr = <R,>(fn: () => Promise<R>) => runWithLang({ ui: "fr", content: "fr" } as never, fn);
 
   /** Havane, enrichie, avec son logo et deux produits photographiés (les dessins reçoivent alors leurs vraies photos). */
@@ -131,15 +139,22 @@ describe("dessiner puis coder en deux temps : la tâche, sur la fiche enrichie d
   const reserveDuDessin = (prompt: string, roles: string[], aspect: string) => MP.photoRequestMaxMicro(mockupImageRoute(), { prompt: MP.imageReferencePrompt(prompt, roles), references: roles.length, aspect, quality: "high" });
 
   /** Le premier temps entier, comme le travailleur le lance, chaque appel mesuré (rien n'est réservé ni envoyé). */
-  async function premierTemps(compter: (d: unknown) => number, relecture?: () => { defauts: { regle: string; detail: string }[]; avis: string }) {
+  async function premierTemps(compter: (d: unknown) => number, relecture?: () => { defauts: { regle: string; detail: string }[]; avis: string }, o: { reserver?: boolean } = {}) {
     const t = await havane();
     const jobId = id(), q = J.dessinsQuote();
-    const payload = { projectId: t.pid, userId: t.user.id, conversationId: t.cid, runId: `run-${jobId}`, capMicro: q.maxMicro, annonceMicro: q.probableMicro, consigne: null, phase: "dessins" };
+    const payload = { projectId: t.pid, userId: t.user.id, conversationId: t.cid, runId: `run-${jobId}`, capMicro: q.maxMicro, studioCapMicro: q.studioMaxMicro, annonceMicro: q.probableMicro, consigne: null, phase: "dessins" };
     run("INSERT INTO jobs(id,user_id,project_id,type,label,payload,status,run_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)", jobId, t.user.id, t.pid, J.SINA_DESSIN_JOB, "Dessins", JSON.stringify(payload), "running", now(), now(), now());
     const appels: (import("@/lib/ai/llm").AppelMesure & { deja: number })[] = [];
     // Ce que chaque étape a coûté pour de vrai, inscrit après sa réponse (le déjà dépensé compte pour les suivantes) : le
     // plus cher mesuré en essai réel (plan 0,25 €, juge 0,08 €, un dessin 0,114 €).
-    const depense = (cout: number, promptKey: string) => tr.recordCall({ userId: t.user.id, projectId: t.pid, jobId, task: "strategy", provider: "anthropic", requestedModel: "rejeu", unit: "tokens", costMicro: cout, status: "ok", promptKey });
+    // `reserver` : le vrai circuit du budget (réservé puis réglé), au client ou au Studio selon la charge de l'appel.
+    const charges: { promptKey: string; studio: boolean }[] = [];
+    const depense = (cout: number, promptKey: string) => {
+      charges.push({ promptKey, studio: billing.chargeDuStudio() });
+      // Une reprise à la charge du Studio passe toujours par le vrai circuit : c'est lui qui la met à part du client.
+      if (o.reserver || billing.chargeDuStudio()) { const rid = billing.reserve(t.user.id, cout, { task: "image_generation", provider: "openai", model: "rejeu", projectId: t.pid, jobId } as never); billing.settle(rid, cout, null, promptKey); return; }
+      tr.recordCall({ userId: t.user.id, projectId: t.pid, jobId, task: "strategy", provider: "anthropic", requestedModel: "rejeu", unit: "tokens", costMicro: cout, status: "ok", promptKey });
+    };
     llm.mesureDesAppels.compter = compter;
     llm.mesureDesAppels.repondre = (m) => {
       appels.push({ ...m, deja: jobSpentMicro(jobId) });
@@ -161,8 +176,8 @@ describe("dessiner puis coder en deux temps : la tâche, sur la fiche enrichie d
     };
     const ctx = contexte(t, jobId, payload);
     try {
-      const res = await fr(() => tr.withTrace({ jobId, projectId: t.pid, costCapMicro: payload.capMicro, annonceMicro: payload.annonceMicro }, () => J.runDessinJob(ctx))) as { etape?: string; dessins: string[] };
-      return { res, appels, dessins: images.dessins.map((d, i) => ({ ...d, deja: deja[i] })), photos: images.photos, etapes: ctx.etapes(), payload, ctx, t, jobId };
+      const res = await fr(() => tr.withTrace({ jobId, projectId: t.pid, costCapMicro: payload.capMicro, studioCapMicro: borneDuStudioDe(payload), annonceMicro: payload.annonceMicro }, () => J.runDessinJob(ctx))) as { etape?: string; dessins: string[] };
+      return { res, appels, charges, dessins: images.dessins.map((d, i) => ({ ...d, deja: deja[i] })), photos: images.photos, etapes: ctx.etapes(), payload, ctx, t, jobId };
     } finally { delete llm.mesureDesAppels.compter; delete llm.mesureDesAppels.repondre; images.avant = null; }
   }
 
@@ -193,8 +208,8 @@ describe("dessiner puis coder en deux temps : la tâche, sur la fiche enrichie d
     }
     const q = J.dessinsQuote(), s = J.suiteQuote(J.PHOTOS_ACCUEIL);
     fs.writeFileSync("docs/studio/plafonds-des-dessins-de-l-accueil.json", `${JSON.stringify({
-      note: "Mesuré sans appel par tests/site-dessins-d-abord.test.ts (29 novembre 2026), fiche de Havane portée à la taille maximale, plan de dix sections au plus long, deux produits photographiés. Euros. coutMaxCalcule : la réserve que le Studio prend avant l'appel ; plafondRestant : ce que l'étape peut encore engager (son plafond, dans celui de la tâche) ; dejaDepense : le plus cher mesuré en essai réel pour les étapes d'avant (plan 0,25 €, juge 0,08 €, dessin 0,114 €), et le probable estimé d'une relecture (0,065 €, pas encore mesuré). Devis : probable d'après l'essai réel de Havane (plan 0,1648 €, juge 0,0474 €, un dessin 0,05 €), cinq relectures et 40 % de dessins refaits et relus (part supposée) ; maximum : chaque dessin refait et relu, borné au double du probable.",
-      devisDesDessins: { probable: q.probableMicro! / 1e6, maximum: q.maxMicro / 1e6, arretAuDouble: (2 * q.probableMicro!) / 1e6, partDesDessinsRefaits: J.PART_DES_DESSINS_REFAITS },
+      note: "Mesuré sans appel par tests/site-dessins-d-abord.test.ts (29 novembre 2026), fiche de Havane portée à la taille maximale, plan de dix sections au plus long, deux produits photographiés. Euros. coutMaxCalcule : la réserve que le Studio prend avant l'appel ; plafondRestant : ce que l'étape peut encore engager (son plafond, dans celui de la tâche) ; dejaDepense : le plus cher mesuré en essai réel pour les étapes d'avant (plan 0,25 €, juge 0,08 €, dessin 0,114 €), et le probable estimé d'une relecture (0,065 €, pas encore mesuré). Devis du client : probable d'après l'essai réel de Havane (plan 0,1648 €, juge 0,0474 €, un dessin 0,05 €) et cinq premières relectures ; maximum : borné au double du probable. Un dessin refait et sa seconde relecture sont à la charge du Studio (décision du propriétaire du 29 novembre 2026) : sa borne, chaque dessin refait et relu, est à part (studioMaximum), et son probable suppose 40 % de dessins refaits.",
+      devisDesDessins: { probable: q.probableMicro! / 1e6, maximum: q.maxMicro / 1e6, arretAuDouble: (2 * q.probableMicro!) / 1e6, studioProbable: q.studioProbableMicro! / 1e6, studioMaximum: q.studioMaxMicro! / 1e6, partDesDessinsRefaits: J.PART_DES_DESSINS_REFAITS },
       devisDeLaSuite: { probable: s.probableMicro! / 1e6, maximum: s.maxMicro / 1e6, photos: J.PHOTOS_ACCUEIL },
       appels: lignes,
     }, null, 1)}\n`);
@@ -233,6 +248,27 @@ describe("dessiner puis coder en deux temps : la tâche, sur la fiche enrichie d
     expect(v.data.images[0].label).toContain("encore à reprendre : Le portefeuille est encore vert.");
     expect(v.data.images[3].label).not.toContain("à reprendre");
     for (const x of [v.summary, ...v.data.images.map((i: any) => i.label)]) expect(x).not.toMatch(/maquette|€/i);
+  }, 180_000);
+
+  it("un dessin refait et sa seconde relecture sont à la charge du Studio : jamais comptés sur le budget d'IA du client, toujours sous la borne du Studio", async () => {
+    // Le relecteur refuse les cinq dessins (le pire cas) : chacun est refait et relu une fois.
+    let k = 0;
+    const r = await premierTemps(compteurPrudent, () => ({ defauts: k++ % 2 === 0 ? [{ regle: "produit", detail: "Le produit est déformé." }] : [], avis: "x" }), { reserver: true });
+    expect(r.dessins).toHaveLength(10);
+    // Chaque dépense, avec sa charge : le plan, le juge, les cinq dessins et leur première relecture au client ; les cinq
+    // dessins refaits et leur seconde relecture au Studio.
+    expect(r.charges.filter((x) => !x.studio).map((x) => x.promptKey)).toEqual(["syna-dessin-plan-1", "syna-dessin-juge-1", ...Array(5).fill(["dessin", "syna-dessin-relecture-1"]).flat()]);
+    expect(r.charges.filter((x) => x.studio).map((x) => x.promptKey)).toEqual(Array(5).fill(["dessin", "syna-dessin-relecture-1"]).flat());
+    const d = tr.depensesDeLaTache(r.jobId), un = 114_000 + J.DESSIN_COUTS.relecture.probable;
+    expect(d.client).toBe(250_000 + 80_000 + 5 * un);
+    expect(d.studio).toBe(5 * un);
+    expect(jobSpentMicro(r.jobId)).toBe(d.client);
+    // Le client n'a jamais engagé plus que sa part ; le Studio reste sous sa borne ; le total sous la somme des deux.
+    expect(d.client).toBeLessThanOrEqual(r.payload.capMicro);
+    expect(d.studio).toBeLessThanOrEqual(r.payload.studioCapMicro!);
+    expect(one<{ s: number }>("SELECT -SUM(amount) s FROM ledger WHERE user_id=? AND type='studio'", r.t.user.id)!.s).toBeGreaterThanOrEqual(5 * un);
+    // Chaque reprise part sous la borne du Studio (même vérification que le Studio avant d'envoyer un dessin).
+    for (const x of r.dessins.filter((_d, i) => i % 2 === 1)) expect(x.prompt.startsWith("Corrige uniquement : Le produit est déformé")).toBe(true);
   }, 180_000);
 
   it("le plan lit la stratégie choisie (« L'appartenance ») et ses limites", async () => {

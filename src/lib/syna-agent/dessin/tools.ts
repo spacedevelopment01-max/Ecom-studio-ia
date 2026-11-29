@@ -103,7 +103,7 @@ export const dessinTool: AgentTool<DessinArgs> = {
         hint: `À la fin de la tâche, appelle site.dessin.voir pour lui montrer le code affiché, puis dis honnêtement ce qui est réussi et ce qui ne l'est pas (contrôle de Shopify, débordements, faits corrigés par le juge).${payload.retouches ? " Ses retouches ont été prises par le code, sans redessiner : regarde si elles y sont et dis-le-lui." : ""}` };
     }
     const q = dessinsQuote();
-    const payload: DessinPayload = { projectId: p.id, userId: ctx.user.id, conversationId: ctx.conversationId, runId: ctx.runId, capMicro: q.maxMicro, consigne: a.consigne?.trim() || null, phase: "dessins" };
+    const payload: DessinPayload = { projectId: p.id, userId: ctx.user.id, conversationId: ctx.conversationId, runId: ctx.runId, capMicro: q.maxMicro, studioCapMicro: q.studioMaxMicro, consigne: a.consigne?.trim() || null, phase: "dessins" };
     const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: SINA_DESSIN_JOB, label: L("Les dessins de ton accueil (SINA)", "Your home page drawings"), payload, maxAttempts: 2, idempotencyKey: `syna:${ctx.runId}:dessin` });
     return { ok: true, jobs: [job.id], data: {},
       summary: L("C'est parti pour les dessins de ton accueil (5 à 8 minutes) : je réfléchis à toute la page, je fais relire chaque fait, puis je la dessine sur ordinateur et sur téléphone. Je te les montre avant d'aller plus loin. Je reprends quand c'est prêt.", "Drawing your home page."),
