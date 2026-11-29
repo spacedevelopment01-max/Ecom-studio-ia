@@ -1,0 +1,33 @@
+﻿MONDES ÉTRANGES — la vidéo, rendue par Blender sur ton ordinateur
+===================================================================
+
+Ce qu'il faut : Blender installé dans « C:\Program Files\Blender Foundation » (n'importe quelle version de 3.6 à 5.x ;
+s'il y en a plusieurs, la plus récente est prise). Rien d'autre à installer.
+
+1. Copie le dossier « paquet-windows » où tu veux, par exemple dans
+   D:\Documents\Videos tiktok\Clap shorts\
+2. Double-clique sur « Essai une image.bat ».
+   Une fenêtre noire s'ouvre, Blender calcule UNE image (environ une minute de préparation, puis l'image).
+   Note le temps affiché (« image 300 … en … s »). Multiplie-le par 979 : c'est la durée du rendu complet.
+   L'image d'essai est dans rendus\essai\.
+3. Double-clique sur « Lancer le rendu.bat ».
+   Il calcule les 979 images (1080 × 1920), affiche le temps de chaque image et le temps qu'il reste,
+   puis monte la vidéo avec les phrases et le son.
+   On peut fermer la fenêtre à tout moment : en relançant « Lancer le rendu.bat », il reprend là où il s'était arrêté.
+4. La vidéo finie : rendus\monde-etrange.mp4 (1080 × 1920, 30 images par seconde, avec le son).
+
+La carte graphique : le rendu essaie d'abord OptiX, puis CUDA (cartes NVIDIA), puis le processeur s'ils ne marchent pas.
+La fenêtre écrit celle qui est retenue (« Carte graphique retenue : … » ou « Rendu sur le processeur »).
+Si c'est « le processeur » alors que tu as une carte NVIDIA : mets à jour le pilote NVIDIA, puis relance.
+
+Si Blender n'est pas trouvé : ouvre « Lancer le rendu.bat » avec le Bloc-notes et écris le chemin complet de
+blender.exe sur la ligne    set "BLENDER="    (entre le signe = et le guillemet), puis enregistre.
+
+Si une erreur s'affiche : copie le texte de la fenêtre et envoie-le à Claude.
+
+Ce que contient le dossier :
+  Essai une image.bat     calcule une seule image pour connaître le temps de rendu
+  Lancer le rendu.bat     calcule toute la vidéo
+  scripts\               les deux programmes lus par Blender (le rendu, le montage)
+  donnees\               le parcours, le corps, la caméra, les textures, le son et les phrases, déjà préparés
+  rendus\                apparaît au premier lancement : les images, puis la vidéo
