@@ -6,6 +6,7 @@
  */
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
+import { FICHIER_TORREFACTEUR } from "./fiches-d-essai-figees";
 
 process.env.STUDIO_SYNA_AGENT = "1";
 
@@ -243,7 +244,7 @@ describe("les faits à montrer", async () => {
 
   it("l'essai : le chef d'orchestre, qui joue le client, voit les questions de SINA et enregistre ses réponses dans la fiche de l'essai, sans appel", async () => {
     const O = await import("../scripts/syna-recette/faits-de-l-essai-outil");
-    const client = O.lireLeClient("scripts/syna-recette/clients/torrefacteur.json");
+    const client = O.lireLeClient(FICHIER_TORREFACTEUR);
     const q = await O.questionsDeLEssai(client);
     expect(q.sujets).toEqual(["noms", "formats", "origine", "mentions", "fabrication", "torrefaction", "notes_de_gout", "annee", "ville"]);
     expect(q.restent.map((x) => x.sujet)).toEqual(["noms", "annee", "ville"]);

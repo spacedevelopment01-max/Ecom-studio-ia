@@ -91,9 +91,9 @@ describe("le plan des publications de Havane : relu avant d'être montré, sans 
     PP.postsPlanDeps.plan = async () => ({ groups: groupes });
     PP.postsPlanDeps.judge = async () => {
       if (++lectures > 1) throw new tr.CostCapReached(420_513, 439_830, 439_830);
-      return { groups: [{ index: 0, verdict: "garde", why: "Il tient.", fixes: [] }, { index: 1, verdict: "reprendre", why: "La description de la photo est coupée en pleine phrase.", fixes: ["Termine la description."] }, { index: 2, verdict: "reprendre", why: "Le portefeuille ajouté fait double produit.", fixes: ["Retire le portefeuille."] }], overall: "Deux groupes à reprendre." };
+      return { groups: [{ groupe: 1, verdict: "garde", why: "Il tient.", fixes: [] }, { groupe: 2, verdict: "reprendre", why: "La description de la photo est coupée en pleine phrase.", fixes: ["Termine la description."] }, { groupe: 3, verdict: "reprendre", why: "Le portefeuille ajouté fait double produit.", fixes: ["Retire le portefeuille."] }], overall: "Deux groupes à reprendre." };
     };
-    PP.postsPlanDeps.fix = async () => ({ groups: [1, 2].map((index) => ({ index, group: { ...groupes[index], title: `Groupe ${index + 1} : réécrit` } })) });
+    PP.postsPlanDeps.fix = async () => ({ groups: [1, 2].map((index) => ({ groupe: index + 1, group: { ...groupes[index], title: `Groupe ${index + 1} : réécrit` } })) });
     try {
       const ctx: any = { job: { id: `job-${Math.random()}` }, payload: { ...t.payload }, progress() {}, step: async (_k: string, fn: () => Promise<unknown>) => fn() };
       const out: any = await fr(() => PP.runPostsPlanJob(ctx));
@@ -118,7 +118,7 @@ describe("le plan des publications de Havane : relu avant d'être montré, sans 
       const tache = one<any>("SELECT payload FROM jobs WHERE id=?", lance.jobs[0]);
       expect(JSON.parse(tache.payload)).toMatchObject({ relire: true });
       const relus: string[] = [];
-      PP.postsPlanDeps.judge = async (prompt) => { relus.push(prompt); return { groups: [{ index: 1, verdict: "garde", why: "Corrigé.", fixes: [] }, { index: 2, verdict: "garde", why: "Corrigé.", fixes: [] }], overall: "Le plan tient." }; };
+      PP.postsPlanDeps.judge = async (prompt) => { relus.push(prompt); return { groups: [{ groupe: 2, verdict: "garde", why: "Corrigé.", fixes: [] }, { groupe: 3, verdict: "garde", why: "Corrigé.", fixes: [] }], overall: "Le plan tient." }; };
       PP.postsPlanDeps.plan = async () => { throw new Error("la relecture ne réécrit rien"); };
       await fr(() => PP.runPostsPlanJob({ ...ctx, job: { id: `job-${Math.random()}` }, payload: JSON.parse(tache.payload) }));
       expect(relus).toHaveLength(1);
@@ -136,9 +136,9 @@ describe("le plan des publications de Havane : relu avant d'être montré, sans 
     let lectures = 0;
     PP.postsPlanDeps.plan = async () => ({ groups: groupes });
     PP.postsPlanDeps.judge = async () => (++lectures === 1
-      ? { groups: [{ index: 0, verdict: "garde", why: "Il tient.", fixes: [] }, { index: 1, verdict: "reprendre", why: "La description est coupée ; #toulouse est trop général.", fixes: ["Termine la description ; #toulousaindecoeur."] }, { index: 2, verdict: "reprendre", why: "Le portefeuille fait double produit.", fixes: ["Retire le portefeuille."] }], overall: "Deux à reprendre." }
-      : { groups: [{ index: 1, verdict: "garde", why: "Corrigé.", fixes: [] }, { index: 2, verdict: "garde", why: "Corrigé.", fixes: [] }], overall: "La série tient." });
-    PP.postsPlanDeps.fix = async () => ({ groups: [1, 2].map((index) => ({ index, group: { ...groupes[index], title: `Groupe ${index + 1} : réécrit` } })) });
+      ? { groups: [{ groupe: 1, verdict: "garde", why: "Il tient.", fixes: [] }, { groupe: 2, verdict: "reprendre", why: "La description est coupée ; #toulouse est trop général.", fixes: ["Termine la description ; #toulousaindecoeur."] }, { groupe: 3, verdict: "reprendre", why: "Le portefeuille fait double produit.", fixes: ["Retire le portefeuille."] }], overall: "Deux à reprendre." }
+      : { groups: [{ groupe: 2, verdict: "garde", why: "Corrigé.", fixes: [] }, { groupe: 3, verdict: "garde", why: "Corrigé.", fixes: [] }], overall: "La série tient." });
+    PP.postsPlanDeps.fix = async () => ({ groups: [1, 2].map((index) => ({ groupe: index + 1, group: { ...groupes[index], title: `Groupe ${index + 1} : réécrit` } })) });
     try {
       await fr(() => PP.runPostsPlanJob({ job: { id: `job-${Math.random()}` }, payload: { ...t.payload }, progress() {}, step: async (_k: string, fn: () => Promise<unknown>) => fn() } as any));
       const j = J.journeyOf(t.cid);

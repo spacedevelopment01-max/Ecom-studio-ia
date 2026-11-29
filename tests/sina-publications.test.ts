@@ -33,7 +33,7 @@ describe("SINA — étape 9 : le plan des publications, jugé avant toute image"
     look: "Plan rapproché, tons chauds et dorés, photo d'ambiance.", product: null, ...o,
   });
   const three = () => [group(), group({ subject: "coulisses", title: "Dans l'atelier : le tri des feuilles", hashtags: ["#atelierthe", "#feuillesdethe", "#savoirfaire"], look: "Plan large, tons verts, photo de lieu." }), group({ subject: "question", title: "Sucré ou nature : ton camp ?", hashtags: ["#teamthe", "#thenature", "#debatthe"], look: "Vue de dessus, tons clairs, composition graphique." })];
-  const keepAll = { groups: [0, 1, 2].map((index) => ({ index, verdict: "garde", why: "Il tient.", fixes: [] })), overall: "Trois publications nettes." };
+  const keepAll = { groups: [0, 1, 2].map((index) => ({ groupe: index + 1, verdict: "garde", why: "Il tient.", fixes: [] })), overall: "Trois publications nettes." };
 
   /** Projet réel du Studio (stratégie choisie), fil au parcours avancé jusqu'à l'étape 9, angle « generalist » choisi. */
   async function ready() {
@@ -168,14 +168,14 @@ describe("SINA — étape 9 : le plan des publications, jugé avant toute image"
     P.postsPlanDeps.judge = async (prompt) => {
       judges.push(prompt);
       return judges.length === 1
-        ? { groups: [{ index: 0, verdict: "garde", why: "Il tient.", fixes: [] }, { index: 1, verdict: "garde", why: "Il tient.", fixes: [] }, { index: 2, verdict: "reprendre", why: "C'est une question vide, on n'apprend rien.", fixes: ["Pose une question qui révèle une habitude du lecteur."] }], overall: "Deux tiennent." }
-        : { groups: [{ index: 1, verdict: "garde", why: "Corrigé.", fixes: [] }, { index: 2, verdict: "reprendre", why: "Toujours une question vide.", fixes: ["Repars d'un moment précis de la journée."] }], overall: "Le troisième reste faible." };
+        ? { groups: [{ groupe: 1, verdict: "garde", why: "Il tient.", fixes: [] }, { groupe: 2, verdict: "garde", why: "Il tient.", fixes: [] }, { groupe: 3, verdict: "reprendre", why: "C'est une question vide, on n'apprend rien.", fixes: ["Pose une question qui révèle une habitude du lecteur."] }], overall: "Deux tiennent." }
+        : { groups: [{ groupe: 2, verdict: "garde", why: "Corrigé.", fixes: [] }, { groupe: 3, verdict: "reprendre", why: "Toujours une question vide.", fixes: ["Repars d'un moment précis de la journée."] }], overall: "Le troisième reste faible." };
     };
-    P.postsPlanDeps.fix = async (prompt) => { fixPrompts.push(prompt); return { groups: [{ index: 1, group: { ...first[1], hashtags: ["#atelierthe", "#feuillesdethe", "#savoirfaire"] } }, { index: 2, group: { ...first[2], title: "Matin ou soir : ton heure du thé ?" } }] }; };
+    P.postsPlanDeps.fix = async (prompt) => { fixPrompts.push(prompt); return { groups: [{ groupe: 2, group: { ...first[1], hashtags: ["#atelierthe", "#feuillesdethe", "#savoirfaire"] } }, { groupe: 3, group: { ...first[2], title: "Matin ou soir : ton heure du thé ?" } }] }; };
     await fr(() => P.runPostsPlanJob(job()));
     expect(fixPrompts).toHaveLength(1);
     expect(fixPrompts[0]).toMatch(/GROUPES À RÉÉCRIRE :[\s\S]*hashtags génériques vides à remplacer : #love[\s\S]*Pose une question qui révèle une habitude du lecteur\./);
-    expect(fixPrompts[0]).toMatch(/GROUPES GARDÉS \(ne leur ressemble pas\) :\n\[\{"index":0/);
+    expect(fixPrompts[0]).toMatch(/GROUPES GARDÉS \(ne leur ressemble pas\) :\n\[\{"groupe":1/);
     // La reprise garde la consigne de la stratège (cahiers relus en mémoire) ; ce qu'elle doit faire est dans la demande.
     expect(fixPrompts[0]).toContain(P.POSTS_FIX_ASK);
     // Le juge relit seulement ce qui a été réécrit.
@@ -199,7 +199,7 @@ describe("SINA — étape 9 : le plan des publications, jugé avant toute image"
     expect(J.journeyOf(cid).posts!.notes.join(" ")).toMatch(/plan non jugé \(modèle indisponible\)/);
     const plans: string[] = [];
     P.postsPlanDeps.plan = async (prompt) => { plans.push(prompt); return { groups: three() }; };
-    P.postsPlanDeps.judge = async () => ({ groups: [{ index: 0, verdict: "reprendre", why: "Trop proche d'une publicité.", fixes: ["Donne un vrai conseil, vérifiable."] }, { index: 1, verdict: "garde", why: "Il tient.", fixes: [] }, { index: 2, verdict: "garde", why: "Il tient.", fixes: [] }], overall: "" });
+    P.postsPlanDeps.judge = async () => ({ groups: [{ groupe: 1, verdict: "reprendre", why: "Trop proche d'une publicité.", fixes: ["Donne un vrai conseil, vérifiable."] }, { groupe: 2, verdict: "garde", why: "Il tient.", fixes: [] }, { groupe: 3, verdict: "garde", why: "Il tient.", fixes: [] }], overall: "" });
     P.postsPlanDeps.fix = async () => { throw new Error("coupure"); };
     await fr(() => P.runPostsPlanJob(job({ guidance: "Plus drôle, moins sage." })));
     const plan = J.journeyOf(cid).posts!;

@@ -11,8 +11,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { FICHIER_TORREFACTEUR } from "./fiches-d-essai-figees";
 
-const FICHIER = "scripts/syna-recette/clients/torrefacteur.json";
+const FICHIER = FICHIER_TORREFACTEUR;
 
 describe("le script de l'essai des noms (appels simulés)", async () => {
   const billing = await import("@/lib/billing");

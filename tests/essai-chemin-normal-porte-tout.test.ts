@@ -13,6 +13,7 @@ import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { afterEach, describe, expect, it } from "vitest";
+import { FICHIER_MAROQUINERIE } from "./fiches-d-essai-figees";
 
 const MAGENTA = "#FF00FF";
 const uni = (w: number, h: number, c: string) => sharp({ create: { width: w, height: h, channels: 3, background: c } }).png().toBuffer();
@@ -67,7 +68,7 @@ describe("le premier passage de la planche en vrai reçoit ce que reçoit la rep
 
   it("produits, phrase du logo, faits et petits textes : les mêmes au premier passage et à la reprise ; les faits dans la fiche du projet", async () => {
     // Le client de vérification, avec un nom de test et des réponses du client données comme le chef d'orchestre les donnerait.
-    const fichier = lireLeClient("scripts/syna-recette/clients/maroquinerie.json");
+    const fichier = lireLeClient(FICHIER_MAROQUINERIE);
     expect(fichier.faits).toBeUndefined();
     const avecFaits = await ajouterLesReponses(fichier, [
       { sujet: "noms", noms: ["Sac cabas", "Portefeuille", "Ceinture"] }, { sujet: "tannage", valeur: "tannage végétal" },

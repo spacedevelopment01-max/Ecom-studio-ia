@@ -65,18 +65,62 @@ export const postsRelectureMaxMicro = () => postsJudgeCallCapMicro() * 2;
 export const POST_SUBJECTS = ["produit", "conseil", "coulisses", "usage", "erreurs", "question"] as const;
 export const POST_SUBJECT_LABEL: Record<(typeof POST_SUBJECTS)[number], string> = { produit: "Le produit", conseil: "Un conseil", coulisses: "Les coulisses", usage: "L'usage", erreurs: "Les erreurs à éviter", question: "Une question à la communauté" };
 
+/**
+ * LES LONGUEURS DU PLAN, JAMAIS COUPÉES (29 novembre 2026, essai réel de Havane : la description de la photo des groupes 1
+ * et 2 finissait sur « aucune enseigne » et « aucun monument, aucun »). Ces longueurs étaient des maxima du schéma : une
+ * description plus longue était raccourcie par la réparation de forme de llmJson (`salvage`, coupe sur un mot), puis
+ * montrée au client et envoyée au modèle d'images coupée en pleine phrase. Désormais le schéma n'a plus de maximum de
+ * longueur : la consigne donne ces limites à la stratège (`consigneDesLongueurs`), et le code vérifie chaque texte ENTIER
+ * (`tropLongs`, dans planIssues) : trop long, c'est un défaut signalé, repris une fois par la stratège, jamais coupé.
+ */
+export const LONGUEURS_DU_GROUPE = {
+  title: 70, point: 80, cta: 40, caption: 900, hashtag: 40, visual: 700, look: 200, product: 120,
+  concept: { idea: 400, composition: 400, framing: 200, setting: 300, light: 200, materials: 200, typography: 200, effects: 200, rationale: 300, diversity: 300 },
+} as const;
+
+/** Les limites de longueur dites à la stratège (et au juge), en signes : un texte plus long est refusé et réécrit, jamais coupé. */
+export function consigneDesLongueurs(): string {
+  const n = LONGUEURS_DU_GROUPE;
+  return `en signes, au plus : title ${n.title}, chaque point ${n.point}, cta ${n.cta}, caption ${n.caption}, chaque mot-dièse ${n.hashtag}, visual ${n.visual}, look ${n.look}, product ${n.product} ; concept : ${Object.entries(n.concept).map(([k, v]) => `${k} ${v}`).join(", ")}. Écris chaque texte en entier, en phrases complètes, sous sa limite : un texte plus long n'est jamais coupé, il est refusé et réécrit.`;
+}
+
+/** Les textes d'un groupe plus longs que leur limite, mesurés sur le texte ENTIER (rien n'est coupé ici ni ailleurs). */
+export function tropLongs(g: PostGroup): { champ: string; signes: number; limite: number }[] {
+  const n = LONGUEURS_DU_GROUPE, out: { champ: string; signes: number; limite: number }[] = [];
+  const voir = (champ: string, t: string | null | undefined, limite: number) => { const k = [...(t ?? "")].length; if (k > limite) out.push({ champ, signes: k, limite }); };
+  voir("title", g.title, n.title); g.points.forEach((x, k) => voir(`points[${k + 1}]`, x, n.point)); voir("cta", g.cta, n.cta); voir("caption", g.caption, n.caption);
+  g.hashtags.forEach((x) => voir(`mot-dièse ${x}`, x, n.hashtag)); voir("visual", g.visual, n.visual); voir("look", g.look, n.look); voir("product", g.product, n.product);
+  if (g.concept) for (const [k, v] of Object.entries(n.concept)) voir(`concept.${k}`, (g.concept as Record<string, string>)[k], v);
+  return out;
+}
+
+/**
+ * LA LANGUE D'UNE DESCRIPTION, sans IA (29 novembre 2026, essai réel de Havane sans angle : les trois photos décrites en
+ * anglais, montrées au client sous « La photo prévue »). Les petits mots de liaison les plus courants de chaque langue sont
+ * comptés ; une langue n'est reconnue que si elle l'emporte nettement (sinon null : rien n'est reproché sans certitude).
+ */
+const MOTS_FR = new Set(["le", "la", "les", "un", "une", "des", "du", "de", "et", "avec", "sur", "dans", "au", "aux", "sans", "aucun", "aucune", "est", "sous", "vers", "pour", "par", "son", "sa", "ses", "qui", "à"]);
+const MOTS_EN = new Set(["the", "a", "an", "and", "of", "with", "on", "in", "at", "no", "is", "from", "by", "its", "for", "to", "under", "into", "which", "that"]);
+export function langueDuTexte(t: string): "fr" | "en" | null {
+  const mots = t.toLowerCase().split(/[^\p{L}']+/u).flatMap((m) => m.split("'")).filter(Boolean);
+  const fr = mots.filter((m) => MOTS_FR.has(m)).length, en = mots.filter((m) => MOTS_EN.has(m)).length;
+  if (fr >= 4 && fr >= en * 2) return "fr";
+  if (en >= 4 && en >= fr * 2) return "en";
+  return null;
+}
+
 /** Concept de l'image d'un groupe : mêmes champs que celui du rédacteur des publications (social-v2/ai-post.ts). */
 export const PostConceptSchema = z.object({
-  idea: z.string().min(12).max(400),
-  composition: z.string().min(12).max(400),
-  framing: z.string().min(8).max(200),
-  setting: z.string().min(8).max(300),
-  light: z.string().min(8).max(200),
-  materials: z.string().min(8).max(200),
-  typography: z.string().min(8).max(200),
-  effects: z.string().max(200).default(""),
-  rationale: z.string().min(20).max(300),
-  diversity: z.string().min(20).max(300),
+  idea: z.string().min(12),
+  composition: z.string().min(12),
+  framing: z.string().min(8),
+  setting: z.string().min(8),
+  light: z.string().min(8),
+  materials: z.string().min(8),
+  typography: z.string().min(8),
+  effects: z.string().default(""),
+  rationale: z.string().min(20),
+  diversity: z.string().min(20),
   ctaStyle: z.enum(["none", "link", "button"]),
 });
 
@@ -84,25 +128,25 @@ export const PostGroupSchema = z.object({
   angleId: z.string().min(1).max(40),
   subject: z.enum(POST_SUBJECTS),
   /** Titre de l'image, en deux temps : « Sujet : promesse ». */
-  title: z.string().min(6).max(70),
+  title: z.string().min(6),
   /** Trois points au plus, courts et concrets (écrits dans l'image). */
-  points: z.array(z.string().min(3).max(80)).max(3).default([]),
+  points: z.array(z.string().min(3)).max(3).default([]),
   /** Appel en pastille, sans ordre au lecteur (« À garder pour samedi », « Et toi, sucré ou nature ? »). */
-  cta: z.string().min(3).max(40),
+  cta: z.string().min(3),
   /** Texte de la publication (sous l'image). */
-  caption: z.string().min(60).max(900),
+  caption: z.string().min(60),
   /** De 0 à 3 mots-dièse (décision du 22 novembre 2026) : une liste vide est permise. */
-  hashtags: z.array(z.string().min(2).max(40)).max(20).default([]),
+  hashtags: z.array(z.string().min(2)).max(20).default([]),
   /** La photo d'ambiance à créer : UNE scène décrite, sans texte dedans. */
-  visual: z.string().min(60).max(700),
+  visual: z.string().min(60),
   /** Ce qui rend ce groupe différent des deux autres : cadrage, palette dominante, type de visuel. */
-  look: z.string().min(10).max(200),
+  look: z.string().min(10),
   /**
    * Le produit du client que la photo montre, désigné par son nom exact dans la liste de ses produits (ou l'identifiant du
    * catalogue), sinon null. Obligatoire dès que la photo le montre (29 novembre 2026) : c'est par lui que la création de
    * l'image reçoit la vraie photo du client ; sans photo, sa place est tenue (« Ta photo ici »), jamais dessinée.
    */
-  product: z.string().max(120).nullable().default(null),
+  product: z.string().nullable().default(null),
   /**
    * Le concept de l'image, écrit par la stratège avec le reste et relu par le juge (audit du 22 novembre 2026) : il sert
    * tel quel à la création de l'image, sans nouvel appel de rédaction, et le titre accepté par le client est celui de
@@ -112,11 +156,22 @@ export const PostGroupSchema = z.object({
 });
 export type PostGroup = z.infer<typeof PostGroupSchema>;
 export const PostsPlanSchema = z.object({ groups: z.array(PostGroupSchema).length(3) });
-export const PostsFixSchema = z.object({ groups: z.array(z.object({ index: z.number().int().min(0).max(2), group: PostGroupSchema })).min(1).max(3) });
+/**
+ * LES NUMÉROS DES GROUPES (29 novembre 2026, essai réel de Havane sans angle : « Seul le groupe 1 glisse vers le catalogue
+ * sur fond nu », dit du deuxième groupe, et SINA l'a redit au client sur le premier). Le juge et la reprise lisaient les
+ * groupes par leur index (0, 1, 2) et écrivaient « groupe 1 » pour l'index 1. Ils lisent et rendent maintenant le NUMÉRO
+ * que le client voit (« groupe » : 1, 2, 3, dans l'ordre de sa carte) ; le code le ramène à l'index (`depuisLesNumeros`).
+ */
+export const NUMERO_DU_GROUPE = z.number().int().min(1).max(3);
+export const PostsFixSchema = z.object({ groups: z.array(z.object({ groupe: NUMERO_DU_GROUPE, group: PostGroupSchema })).min(1).max(3) });
 export const PostsJudgeSchema = z.object({
-  groups: z.array(z.object({ index: z.number().int().min(0).max(2), verdict: z.enum(["garde", "reprendre"]), why: z.string().min(4).max(320), fixes: z.array(z.string().min(8).max(320)).max(4).default([]) })).min(1).max(6),
+  groups: z.array(z.object({ groupe: NUMERO_DU_GROUPE, verdict: z.enum(["garde", "reprendre"]), why: z.string().min(4).max(320), fixes: z.array(z.string().min(8).max(320)).max(4).default([]) })).min(1).max(6),
   overall: z.string().max(500).default(""),
 });
+/** Le numéro que le client voit (1, 2, 3) ramené à l'index du groupe dans le plan (0, 1, 2). */
+export function depuisLesNumeros<T extends { groupe: number }>(v: { groups: T[] }): (Omit<T, "groupe"> & { index: number })[] {
+  return v.groups.map(({ groupe, ...x }) => ({ ...x, index: groupe - 1 }));
+}
 
 /** Ce que le parcours garde du plan : les trois groupes, le doute éventuel sur chacun, l'avis d'ensemble. */
 export type SinaPosts = {
@@ -148,7 +203,9 @@ const RULES = `Règles des publications (charte de qualité du Studio) :
 - La photo : une vraie scène de vie avec une lumière soignée et une partie calme où le titre se pose ; jamais un produit seul sur fond uni ; aucun texte, aucun logo dans la description ; aucune personne sauf si la fiche l'autorise. Elle est créée par le modèle d'images d'OpenAI : décris-la comme une photo (cadrage, surface, chaque objet à sa place, lumière), le vrai produit du client entier et inchangé.
 - LE PRODUIT : une photo qui montre un produit du client (entier, en partie ou de loin) le désigne dans product, par son nom exact dans la liste de ses produits ; c'est sa VRAIE photo qui sert à créer l'image, jamais un produit dessiné ni inventé. Un produit marqué « sans photo » n'est jamais dessiné : sa place reste tenue par « Ta photo ici » jusqu'à ce que le client importe la sienne. Une photo sans produit du client (une matière, un outil, un geste, un lieu) : product = null.
 - Une image créée ne prouve jamais rien : elle montre une ambiance, un geste, un outil, une matière ou le vrai produit mis en scène, jamais « notre chantier », « notre plat », « une cliente », un bien ou le lieu du client (pratique trompeuse, même avec une mention « IA »). Ce qui exige une vraie photo du client n'entre pas dans le plan.
-- Aucun avis, chiffre, délai, garantie ni certification absent de la fiche du client.`;
+- Aucun avis, chiffre, délai, garantie ni certification absent de la fiche du client.
+- LA LANGUE : tout le plan est écrit dans la langue du client, celle du texte sous l'image : la description de la photo (visual), look et le concept de l'image aussi, car le client lit « La photo prévue » sur sa carte. Jamais en anglais pour un client francophone, même pour le modèle d'images (il lit le français), même si des exemples du secteur sont en anglais.
+- LES LONGUEURS : ${consigneDesLongueurs()}`;
 
 export const POSTS_PLAN_SYSTEM = `Tu es la stratège des contenus d'un studio qui crée la marque et le site de petits commerçants. Tu écris le plan des TROIS premiers groupes de publications d'un client pour ses réseaux sociaux, en français. Chaque groupe est UNE publication (une image et son texte) qui sera déclinée dans le format de chaque réseau.
 
@@ -158,7 +215,7 @@ Pour chaque groupe : angleId = l'identifiant exact d'un des angles choisis par l
 
 Réponse : uniquement le JSON demandé.`;
 
-export const POSTS_JUDGE_SYSTEM = `Tu es le juge des publications d'un studio qui crée la marque et le site de petits commerçants. Une stratège vient d'écrire le plan de trois groupes de publications. Aucune image n'est encore créée : c'est le moment de refuser ce qui ne vaut pas d'être payé. Tu ne réécris rien : pour CHAQUE groupe (index 0, 1, 2), tu dis « garde » ou « reprendre », et pour un groupe à reprendre tu dis précisément quoi changer.
+export const POSTS_JUDGE_SYSTEM = `Tu es le juge des publications d'un studio qui crée la marque et le site de petits commerçants. Une stratège vient d'écrire le plan de trois groupes de publications. Aucune image n'est encore créée : c'est le moment de refuser ce qui ne vaut pas d'être payé. Tu ne réécris rien : pour CHAQUE groupe (« groupe » 1, 2 et 3 : les numéros que le client voit, dans cet ordre ; dans why, fixes et overall, tu les nommes « groupe 1 », « groupe 2 », « groupe 3 » avec ces mêmes numéros), tu dis « garde » ou « reprendre », et pour un groupe à reprendre tu dis précisément quoi changer.
 
 ${RULES}
 
@@ -173,14 +230,14 @@ Les épreuves :
 
 Sévère mais juste : un groupe qui passe les épreuves, tu le gardes. Aucune remarque de goût personnel.
 
-Réponse : uniquement le JSON demandé : groups (un avis par groupe : index, verdict, why en une ou deux phrases, fixes = 1 à 4 corrections précises si « reprendre ») et overall (ton avis sur la série en deux phrases).`;
+Réponse : uniquement le JSON demandé : groups (un avis par groupe : groupe, verdict, why en une ou deux phrases, fixes = 1 à 4 corrections précises si « reprendre ») et overall (ton avis sur la série en deux phrases).`;
 
 /**
  * La reprise des groupes refusés (audit du 22 novembre 2026) : elle garde la consigne de la stratège (POSTS_PLAN_SYSTEM)
  * et ses cahiers ; ce qui change (réécrire seulement les groupes refusés) passe dans la demande. Aucun appel du plan
  * n'écrit plus en mémoire (29 novembre 2026, `teteUnique`) : cette mémoire n'était jamais relue.
  */
-export const POSTS_FIX_ASK = `REPRISE : des groupes de ton plan ont été refusés. Tu réécris SEULEMENT ceux-là, en suivant les corrections, et tu rends chacun en entier avec son index, concept compris. Tu ne touches pas aux groupes gardés : ils te sont donnés pour que tu ne leur ressembles pas. Réponse : uniquement le JSON demandé : groups = [{ index, group }] pour chaque groupe réécrit.`;
+export const POSTS_FIX_ASK = `REPRISE : des groupes de ton plan ont été refusés. Tu réécris SEULEMENT ceux-là, en suivant les corrections, et tu rends chacun en entier avec son numéro (« groupe », le même que dans la demande), concept compris. Tu ne touches pas aux groupes gardés : ils te sont donnés pour que tu ne leur ressembles pas. Réponse : uniquement le JSON demandé : groups = [{ groupe, group }] pour chaque groupe réécrit.`;
 
 /** Hashtags génériques vides (charte § 7) : refusés sans IA. */
 const EMPTY_TAGS = new Set(["love", "instagood", "photooftheday", "picoftheday", "follow", "followme", "like4like", "likeforlike", "instadaily", "happy", "beautiful", "cute", "fashion", "style", "amazing", "bestoftheday", "instalike", "life", "smile", "fun", "tbt", "nofilter", "viral", "fyp", "pourtoi", "foryou"]);
@@ -262,6 +319,14 @@ export function planIssues(p: Project, groups: PostGroup[], o: { angleIds: strin
     // Ses mentions vraies (faits à montrer, 27 novembre 2026) sont des faits confirmés ; ce qu'il ne veut pas montrer, jamais.
     const claims = lintClaims({ title: g.title, points: g.points, caption: g.caption, cta: g.cta }, p, { ...extraDesFaits(p.id), ...limitesDuProjet(p.id) });
     if (claims.length) out.push({ index: i, issue: `promesse non confirmée par la fiche du client : ${claims.slice(0, 3).map((c) => `« ${c.term} » (${c.label})`).join(" ; ")}` });
+    // Rien n'est coupé : un texte trop long est un défaut, repris par la stratège (29 novembre 2026).
+    const longs = tropLongs(g);
+    if (longs.length) out.push({ index: i, issue: `trop long : ${longs.map((x) => `${x.champ} fait ${x.signes} signes pour ${x.limite} au plus`).join(" ; ")} ; réécris-le plus court, en entier et en phrases complètes (il n'est jamais coupé)` });
+    // La langue du client, celle du texte sous l'image (à défaut, celle du projet) : il lit « La photo prévue » sur sa carte.
+    const attendue = langueDuTexte(g.caption) ?? (p.settings?.language === "en" ? "en" : "fr");
+    const image = [g.visual, g.look, g.concept ? [g.concept.idea, g.concept.composition, g.concept.setting, g.concept.light, g.concept.materials].join(" ") : ""].filter(Boolean);
+    const autres = image.map(langueDuTexte).filter((x): x is "fr" | "en" => !!x && x !== attendue);
+    if (autres.length) out.push({ index: i, issue: `la photo est décrite en ${autres[0] === "en" ? "anglais" : "français"} : le client la lit sur sa carte, écris visual, look et le concept de l'image en ${attendue === "en" ? "anglais" : "français"}, comme le texte sous l'image` });
     if (!o.people && /(?<![\p{L}])(personne|femme|homme|mannequin|visage|enfant|client(?:e)?s? (?:qui|souriant))(?![\p{L}])/iu.test(g.visual) && !/(aucune|sans) personne/i.test(g.visual)) out.push({ index: i, issue: "la photo décrit une personne : le client ne l'a pas autorisé, décris la scène sans personne (la trace d'un geste suffit)" });
   });
   for (let i = 0; i < groups.length; i++) for (let k = i + 1; k < groups.length; k++) {
@@ -293,7 +358,8 @@ export function postsPlanPrompt(brief: string, angles: ReturnType<typeof chosenA
   ].filter(Boolean).join("\n\n");
 }
 
-const showGroup = (g: PostGroup, i: number) => ({ index: i, angle: g.angleId, sujet: g.subject, titre: g.title, points: g.points, appel: g.cta, texte: g.caption, hashtags: cleanHashtags(g.hashtags), photo: g.visual, difference: g.look, produit: g.product, ...(g.concept ? { image: g.concept } : {}) });
+/** Un groupe tel que le juge et la reprise le lisent : son numéro est celui que le client voit (1, 2, 3), jamais l'index. */
+export const showGroup = (g: PostGroup, i: number) => ({ groupe: i + 1, angle: g.angleId, sujet: g.subject, titre: g.title, points: g.points, appel: g.cta, texte: g.caption, hashtags: cleanHashtags(g.hashtags), photo: g.visual, difference: g.look, produit: g.product, ...(g.concept ? { image: g.concept } : {}) });
 
 /** Remplaçables par les tests (aucun appel réel). */
 export const postsPlanDeps: {
@@ -309,15 +375,17 @@ export type PostsPlanPayload = {
 };
 
 /**
- * Trois groupes au plus long que le schéma permet (chaque champ à sa longueur maximale, en lettres accentuées) : la mesure
- * de la RÉSERVE de la seconde lecture, comptée dès le départ, avant que les groupes ne soient écrits.
+ * Trois groupes au plus long que la consigne permet (chaque champ à sa limite, LONGUEURS_DU_GROUPE, en lettres accentuées) :
+ * la mesure de la RÉSERVE de la seconde lecture, comptée dès le départ, avant que les groupes ne soient écrits. Un texte
+ * repris encore trop long (il n'est plus coupé) reste couvert : la réserve compte chaque « é » pour deux octets, donc deux
+ * jetons au plus, quand un texte français réel en compte à peine plus d'un par signe.
  */
 export function groupesAuPlusLong(angleId: string): PostGroup[] {
-  const t = (n: number) => "é".repeat(n);
+  const t = (n: number) => "é".repeat(n), n = LONGUEURS_DU_GROUPE;
   return [0, 1, 2].map((i) => ({
-    angleId, subject: POST_SUBJECTS[i], title: t(70), points: [t(80), t(80), t(80)], cta: t(40), caption: t(900), hashtags: Array.from({ length: MOTS_DIESE_MAX }, (_, k) => `#${t(39)}${k}`.slice(0, 40)),
-    visual: t(700), look: t(200), product: t(120),
-    concept: { idea: t(400), composition: t(400), framing: t(200), setting: t(300), light: t(200), materials: t(200), typography: t(200), effects: t(200), rationale: t(300), diversity: t(300), ctaStyle: "button" as const },
+    angleId, subject: POST_SUBJECTS[i], title: t(n.title), points: [t(n.point), t(n.point), t(n.point)], cta: t(n.cta), caption: t(n.caption), hashtags: Array.from({ length: MOTS_DIESE_MAX }, (_, k) => `#${t(n.hashtag - 1)}${k}`.slice(0, n.hashtag)),
+    visual: t(n.visual), look: t(n.look), product: t(n.product),
+    concept: { ...(Object.fromEntries(Object.entries(n.concept).map(([k, v]) => [k, t(v)])) as Omit<NonNullable<PostGroup["concept"]>, "ctaStyle">), ctaStyle: "button" as const },
   }));
 }
 
@@ -343,7 +411,7 @@ export async function runPostsPlanJob(ctx: JobContext) {
   const core = [p.product?.name, p.product?.category, ...products, ...(p.business === "services" ? (p.services?.services ?? []).map((x) => x.name) : [])].filter(Boolean).join(" ");
   const models = publicationModelsFor(offer, p.business === "services" ? "services" : "products", core);
   const judgeSystem = postsEducated(POSTS_JUDGE_SYSTEM, "juge"), planSystem = postsEducated(POSTS_PLAN_SYSTEM, "stratege");
-  const judgePrompt = (shown: PostGroup[], only?: number[]) => `${brief}${models.forJudge ? `\n\n${models.forJudge}` : ""}\n\nANGLES CHOISIS : ${angles.map((x) => `${x.id} = « ${x.title} » (émotion : ${x.emotion})`).join(" ; ")}\n\n${products.length ? `PRODUITS DU CLIENT (nom exact attendu dans « produit » dès que la photo en montre un) : ${products.map((n) => `« ${n} »${sansPhoto.includes(n) ? " (sans photo : jamais dessiné)" : ""}`).join(" ; ")}` : "AUCUN PRODUIT DU CLIENT CONNU : aucune photo ne doit en montrer un."}\n\nPLAN À JUGER${only ? ` (les groupes ${only.map((i) => i + 1).join(" et ")} viennent d'être réécrits : juge-les, les autres sont déjà gardés)` : ""} :\n${JSON.stringify(shown.map(showGroup))}`;
+  const judgePrompt = (shown: PostGroup[], only?: number[]) => `${brief}${models.forJudge ? `\n\n${models.forJudge}` : ""}\n\nANGLES CHOISIS : ${angles.map((x) => `${x.id} = « ${x.title} » (émotion : ${x.emotion})`).join(" ; ")}\n\n${products.length ? `PRODUITS DU CLIENT (nom exact attendu dans « produit » dès que la photo en montre un) : ${products.map((n) => `« ${n} »${sansPhoto.includes(n) ? " (sans photo : jamais dessiné)" : ""}`).join(" ; ")}` : "AUCUN PRODUIT DU CLIENT CONNU : aucune photo ne doit en montrer un."}\n\nPLAN À JUGER${only ? (only.length === 1 ? ` (le groupe ${only[0] + 1} vient d'être réécrit : juge-le, les autres sont déjà gardés)` : ` (les groupes ${only.map((i) => i + 1).join(" et ")} viennent d'être réécrits : juge-les, les autres sont déjà gardés)`) : ""} :\n${JSON.stringify(shown.map(showGroup))}`;
   const appel = (step: string, system: string, prompt: string, o: { task: "strategy" | "quality_control"; out: number }): LlmCall => ({
     task: o.task, userId: p.userId, projectId: p.id, jobId: ctx.job.id, system, promptKey: `syna-posts-${step.replace(/:\d+$/, "")}-1`, prompt, maxTokens: o.out, maxOutputTokens: o.out * 2, usageKey: `${ctx.job.id}:${step}`, routing: { difficulty: "complex" },
     /**
@@ -387,9 +455,11 @@ export async function runPostsPlanJob(ctx: JobContext) {
   }
 
   // 2) et 3) Contrôles du Studio, puis le juge lit le plan entier.
-  const judge = (round: number, only?: number[]) => ask(`judge:${round}`, judgeSystem, judgePrompt(groups, only), PostsJudgeSchema, postsPlanDeps.judge, { task: "quality_control", out: 3000, reserve: 0 });
+  // Le juge rend les numéros que le client voit (1, 2, 3) : ramenés ici à l'index du plan.
+  type Lecture = { groups: (Omit<z.infer<typeof PostsJudgeSchema>["groups"][number], "groupe"> & { index: number })[]; overall: string };
+  const judge = async (round: number, only?: number[]): Promise<Lecture> => { const v = await ask(`judge:${round}`, judgeSystem, judgePrompt(groups, only), PostsJudgeSchema, postsPlanDeps.judge, { task: "quality_control", out: 3000, reserve: 0 }); return { overall: v.overall, groups: depuisLesNumeros(v) }; };
   type Refusal = { index: number; why: string; fixes: string[] };
-  const refusalsOf = (v: z.infer<typeof PostsJudgeSchema> | null, only?: number[]): Refusal[] => {
+  const refusalsOf = (v: Lecture | null, only?: number[]): Refusal[] => {
     const byCode = planIssues(p, groups, facts);
     return [0, 1, 2].filter((i) => !only || only.includes(i)).map((i) => {
       const opinion = v?.groups.find((x) => x.index === i && x.verdict === "reprendre" && x.fixes.length);
@@ -399,7 +469,7 @@ export async function runPostsPlanJob(ctx: JobContext) {
   };
   ctx.progress(0.45, L("Je relis le plan avant de te le montrer", "Reviewing the plan"));
   let judged: SinaPosts["judged"] = "juges", overall = relecture ? j.posts!.overall : "";
-  let verdict: z.infer<typeof PostsJudgeSchema> | null = null;
+  let verdict: Lecture | null = null;
   // Les groupes que la dernière lecture n'a pas lus dans leur état actuel : au départ, ceux qui restent à lire.
   const aLire = relecture ? j.posts!.nonRelu! : [0, 1, 2];
   let nonRelu: number[] = [];
@@ -413,17 +483,17 @@ export async function runPostsPlanJob(ctx: JobContext) {
   // 4) Une seule reprise des groupes refusés, puis le juge relit ce qui a été réécrit (jamais pour une simple relecture).
   if (!relecture && refused.length) {
     ctx.progress(0.65, L("Je reprends ce qui ne va pas", "Reworking what is off"));
-    let fixed: z.infer<typeof PostsFixSchema> | null = null;
+    let fixed: { groups: { index: number; group: PostGroup }[] } | null = null;
     try {
-      const prompt = `${base}\n\n${POSTS_FIX_ASK}\n\nGROUPES GARDÉS (ne leur ressemble pas) :\n${JSON.stringify(groups.map(showGroup).filter((g) => !refused.some((r) => r.index === g.index)))}\n\nGROUPES À RÉÉCRIRE :\n${JSON.stringify(refused.map((r) => ({ ...showGroup(groups[r.index], r.index), corrections: r.fixes })))}`;
+      const prompt = `${base}\n\n${POSTS_FIX_ASK}\n\nGROUPES GARDÉS (ne leur ressemble pas) :\n${JSON.stringify(groups.map(showGroup).filter((g) => !refused.some((r) => r.index === g.groupe - 1)))}\n\nGROUPES À RÉÉCRIRE :\n${JSON.stringify(refused.map((r) => ({ ...showGroup(groups[r.index], r.index), corrections: r.fixes })))}`;
       // La consigne de la stratège, inchangée ; ce qui change (réécrire seulement les groupes refusés) passe dans la demande.
       // Sa réserve laisse toujours partir la seconde lecture ; sans place pour elle, la reprise ne part pas.
-      fixed = await ask("fix", postsEducated(POSTS_PLAN_SYSTEM, "stratege"), prompt, PostsFixSchema, postsPlanDeps.fix, { task: "strategy", out: 7000, reserve: lectureMax });
+      fixed = { groups: depuisLesNumeros(await ask("fix", postsEducated(POSTS_PLAN_SYSTEM, "stratege"), prompt, PostsFixSchema, postsPlanDeps.fix, { task: "strategy", out: 7000, reserve: lectureMax })) };
     } catch (e) { if (arretDeLaTache(e, ctx.job.id)) throw e; notes.push(`reprise non faite (${(e as Error).message.slice(0, 120)})`); }
     const redone = fixed ? refused.map((r) => r.index).filter((i) => fixed!.groups.some((x) => x.index === i)) : [];
     if (redone.length) {
       groups = groups.map((g, i) => fixed!.groups.find((x) => x.index === i && redone.includes(i))?.group ?? g);
-      let second: z.infer<typeof PostsJudgeSchema> | null = null;
+      let second: Lecture | null = null;
       if (judged === "juges") {
         try { second = await judge(2, redone); overall = second.overall || overall; }
         catch (e) { if (arretDeLaTache(e, ctx.job.id)) throw e; notes.push(`reprise non relue (${(e as Error).message.slice(0, 120)})`); }
