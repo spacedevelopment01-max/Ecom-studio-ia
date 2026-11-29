@@ -1,3 +1,4 @@
+import { avecLesPolicesDeLaMarque } from "../polices-du-projet";
 /**
  * La tâche de fond « dessiner puis coder » (syna.dessin) : le plan de l'accueil, le juge des faits, les dessins
  * (ordinateur et téléphone), les photos, le code du thème Shopify, puis les contrôles du Studio (Theme Check, affichage
@@ -89,7 +90,8 @@ export function dessinQuote(photosACreer: number): CostEstimate {
 export const nomPolice = (id: string | null | undefined) => (id ?? "").replace(/_[ni]\d$/, "").split("_").filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
 
 /** L'identité donnée aux dessins et au code (marque, couleurs, polices, menu, coordonnées). */
-export function identiteDe(p: Project): Identite {
+export function identiteDe(p0: Project): Identite {
+  const p = avecLesPolicesDeLaMarque(p0);
   const b = p.brand, pal = b?.palette ?? {} as Record<string, string | undefined>;
   const t = loadCustomTheme(p.id);
   const menu = (t?.pages ?? []).filter((pg) => !/^(home|legal|404|cart|panier|search|recherche)/.test(pg.key)).map((pg) => pg.label).slice(0, 6);

@@ -1,3 +1,4 @@
+import { avecLesPolicesDeLaMarque } from "../polices-du-projet";
 /**
  * Rendu d'un THÈME SUR MESURE en une page vivante (toutes les pages, ordinateur et téléphone) : sections de la
  * bibliothèque avec leurs retouches, nom, couleurs, polices et logo de la marque du client, bloc d'achat réglé sur les
@@ -539,6 +540,8 @@ function projectAddress(projectId: string): string | null {
 }
 
 export function renderCustomTheme(p: Pick<Project, "id" | "name" | "brand"> & { business?: Project["business"]; platform?: Project["platform"] }, t: CustomTheme, o: RenderOptions = {}): string {
+  // Les polices dans leur rôle de la planche, même pour une marque enregistrée avant la correction du 29 novembre 2026.
+  p = avecLesPolicesDeLaMarque(p);
   const lib = sectionLibrary();
   templates ??= read("templates.html");
   const name = p.brand?.name || p.name || "";

@@ -1,3 +1,4 @@
+import { avecLesPolicesDeLaMarque } from "../syna-agent/polices-du-projet";
 /**
  * Project Brain — vues ciblées par scope (phase 2.0 ; chaque moteur reçoit sa vue depuis la phase 2C).
  *
@@ -227,7 +228,8 @@ export function brainItems(s: BrainSnapshot): BrainItem[] {
   }
 
   // ------------------------------------------------------------------ marque
-  const b = p.brand;
+  // Les polices dans leur rôle de la planche, même pour une marque enregistrée avant la correction du 29 novembre 2026.
+  const b = avecLesPolicesDeLaMarque(p).brand;
   if (b) {
     const locked = (k: string) => b.validated.includes(k);
     add({ id: "brand.name", section: "brand", level: b.nameStatus === "proposed" && !locked("name") ? "soft" : "hard", tier: 2, critical: true, scopes: ["logo", "brand", "image", "theme", "shop_copy", "seo", "blog", "social", "advertising", "video", "qc", "all"], source: "brand", text: `Marque : ${b.name} (${locked("name") || b.nameStatus === "validated" ? "VALIDÉ" : b.nameStatus === "provided" ? "fourni par le client" : "proposé"})`, data: { n: b.name, s: b.nameStatus, l: locked("name") } });

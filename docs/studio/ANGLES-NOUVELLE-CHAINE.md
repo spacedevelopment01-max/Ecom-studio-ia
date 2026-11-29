@@ -106,8 +106,34 @@ boutique (Nat & Nin, Longchamp, Kamélion) : ils sont « absents » de cette pag
 - **Les publications** : le plan reçoit « PAS D'ANGLE MARKETING (choix du client) » ; les trois groupes parlent de sa marque
   et de son offre, sans viser une clientèle ; aucune stratégie d'angle n'est posée sur les publications créées.
 - Il peut demander ses angles plus tard : la carte annonce le prix, puis tout se construit autour de celui qu'il choisit.
-- **Pas encore traité** : les publicités sans angle (elles partent d'un type de client par angle) ; les anciennes maquettes
-  (`mockup-code`, anciens projets seulement) exigent toujours un angle.
+- **Les publicités** (29 novembre 2026) : sans angle, même s'il a vu ses stratégies avant de dire non, aucune publicité ne
+  vise une de leurs clientèles ; elles partent des leviers de sa marque et de son offre (démonstration, détail, preuve,
+  savoir-faire…). L'idée cadeau n'est plus jamais un levier (« jamais d'angle cadeau »).
+- **Pas encore traité** : les anciennes maquettes (`mockup-code`, anciens projets seulement) exigent toujours un angle.
+
+## Une fois la stratégie choisie (29 novembre 2026)
+
+Module : `src/lib/syna-agent/angles-v2/communication.ts`. Tout est lu sans appel dans le parcours (la stratégie choisie) et
+dans la mémoire `angles.v2.dossier` (l'étude vérifiée) : aucune recherche n'est refaite.
+
+- **Ce que lit la communication** : la stratégie mot pour mot (clientèle, motivation, pourquoi, émotion, positionnement,
+  signature, accroche, campagne) ; ses conditions puis les règles de la méthode, en limites (rien de promis sans preuve,
+  aucune personne sans photo ou accord écrit, une scène jouée annoncée comme telle, jamais d'angle cadeau, aucun ordre au
+  lecteur dans les accroches, aucune caractéristique inventée) ; les SEULES affirmations de l'étude au verdict
+  « confirmé », avec leur page. Le reste de l'étude ne sert qu'au ton, jamais comme fait écrit.
+- **Où** : la fiche donnée au site (conception, textes, second regard, direction photo) et au plan des publications
+  (`brandBrief`) ; l'angle actif du projet (limites et preuves confirmées), joint à chaque écriture du projet, au thème du
+  Studio, aux publications et aux publicités.
+- **Contrôlé par le code** (`lintClaims`, champ `limites`) : un chiffre de l'étude non confirmé (avec son unité, hors les
+  chiffres du client) et un témoignage écrit par la marque qui n'est pas annoncé comme une scène jouée sont relevés dans
+  les textes du site, du plan des publications, des publications et des publicités. Les personnes restent contrôlées comme
+  avant (photos du site, plan des publications).
+- **Une accroche qui donne un ordre au lecteur** n'est jamais reprise telle quelle (site, publications, publicités) : l'idée
+  reste, les mots changent ; la signature reste quand elle n'en est pas un.
+- **Les e-mails** : le Studio n'a pas encore de moteur d'e-mails ; quand il existera, il lira la même consigne
+  (`consigneDeLaStrategie`).
+- Sans angle, ou avec un angle d'avant la méthode retenue : rien de tout cela.
+- Test : `tests/angles-v2-communication.test.ts`.
 
 ## Le devis (appels simulés, tarifs à confirmer dans l'administration)
 

@@ -1,3 +1,4 @@
+import { avecLesPolicesDeLaMarque } from "../polices-du-projet";
 /**
  * Mise en boutique du thème sur mesure (étape 7 de SINA) : le thème devient une version de thème du Studio, prête à
  * être exportée en ZIP ou envoyée à Shopify par les chemins qui existent déjà. Gratuit, sans IA.
@@ -66,7 +67,7 @@ export function remisesDuProjet(projectId: string, offres: ShopOffers | null, sp
 
 /** Le thème sur mesure du projet converti pour Shopify, avec tout ce que les contrôles relèvent. Rien n'est enregistré. */
 export function customThemeExport(projectId: string, o: { dropMissing?: boolean } = {}): ShopifyExport {
-  const p = loadProject(projectId), t = loadCustomTheme(projectId);
+  const p = avecLesPolicesDeLaMarque(loadProject(projectId)), t = loadCustomTheme(projectId);
   if (!t) throw new Error("Aucun thème sur mesure à mettre en boutique.");
   const business = p.business === "services" ? "services" as const : "products" as const;
   const products = business === "services" ? [] : (() => { try { return listProducts(projectId).filter((x) => x.status === "active"); } catch { return []; } })();
