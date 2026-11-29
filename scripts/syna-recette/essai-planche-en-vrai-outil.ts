@@ -233,7 +233,7 @@ export async function enregistrerLeParcours(o: { userId: string; projectId: stri
   const { setStep, updateJourney } = await import("../../src/lib/syna-agent/journey");
   const { brandFromIdentity } = await import("../../src/lib/syna-agent/tools/identity");
   const { loadProject, saveBrand } = await import("../../src/lib/projects");
-  const { rolesDeLaPalette } = await import("../../src/lib/syna-agent/planche-en-vrai-code");
+  const { rolesDeLaPalette, policesChoisiesDeLaMarque } = await import("../../src/lib/syna-agent/planche-en-vrai-code");
   const { assetData, getAsset } = await import("../../src/lib/library");
   const sharp = (await import("sharp")).default;
   type User = import("../../src/lib/auth").User;
@@ -244,6 +244,8 @@ export async function enregistrerLeParcours(o: { userId: string; projectId: stri
   if (!st.parcours) run("UPDATE agent_conversations SET created_at=(SELECT created_at FROM projects WHERE id=?) WHERE id=?", o.projectId, cid);
 
   const etat = o.etat, roles = rolesDeLaPalette(etat.palette.map((p) => p.hex), "#1C2A24");
+  // Les polices dans leur rôle de la marque (lues sur les grandes phrases de la planche), comme marqueRelueSurLaPlanche.
+  const polices = etat.polices ? policesChoisiesDeLaMarque(etat.polices, etat.inventaire) : null;
   // La planche choisie et le logo fini, à leurs vraies tailles (le logo fini tient sa place sur la planche, comme après la
   // méthode des graphistes : sans lui, la planche serait lue comme incomplète et jamais montrée).
   const taille = async (id: string) => { const a = getAsset(id); const m = a ? await sharp(assetData(a)).metadata() : null; return { id, w: m?.width ?? 1, h: m?.height ?? 1 }; };
@@ -252,7 +254,7 @@ export async function enregistrerLeParcours(o: { userId: string; projectId: stri
   const identite = {
     key: "A" as const, name: o.nom, nameStyle: "", nameWhy: "", nameAnchor: "", nameTest: "", nameExpression: "", nameCandidates: [],
     slogan: lignesDuTexte(o.donnees.phrase).join(" "), sloganTone: "", promise: "", territory: "", ground: "blanc" as const, palette: roles, paletteFamily: "",
-    fonts: { heading: etat.polices?.titres.handle ?? "inter_n7", body: etat.polices?.textes.handle ?? "inter_n4" }, fontStyle: "",
+    fonts: { heading: polices?.titres.handle ?? "inter_n7", body: polices?.textes.handle ?? "inter_n4" }, fontStyle: "",
     tone: { adjectives: [], avoid: [] }, logoStyle: "lettrage" as const, logoIdea: "", why: "",
     board: {
       idea: { belief: "", confession: "", confessionSupport: 0, enemy: "", proof: "", cost: "" }, nameCheck: "non_verifie" as const,

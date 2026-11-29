@@ -1,0 +1,218 @@
+[
+ {
+  "id": "strategie-1",
+  "titre": "Celle-là, pas une autre — Le plaisir des retrouvailles",
+  "clientele": "Les personnes qui gardent une robe, un pantalon ou une veste qu’elles ne portent plus autant, mais qu’elles écartent systématiquement de la pile à revendre. La pièce peut être banale aux yeux des autres. Pour elles, elle ne l’est pas.",
+  "psychologie": "Ce n’est pas la nostalgie qui déclenche l’achat : elle suffit à garder le vêtement au placard. Le déclic vient quand la personne se surprend à imaginer la prochaine fois où elle le portera. Elle ne veut pas une autre robe dans le même genre. Elle veut retrouver le plaisir de mettre celle-là.",
+  "pourquoi": "La retouche lui donne une raison d’investir dans une pièce qu’elle aime déjà, plutôt que de lui chercher une remplaçante. Le sur-mesure prolonge la même envie autrement : faire créer une pièce qui évoque une allure à laquelle elle tient, sans avoir à modifier l’original.",
+  "emotion": "La tendresse qui se transforme en impatience : « Ça me ferait tellement plaisir de la remettre. »",
+  "positionnement": "Fil d’Or, l’atelier des vêtements auxquels on tient. Un univers d’albums personnels, de détails qu’on reconnaît au premier regard et de récits racontés à la première personne. On parle moins de l’âge du vêtement que de la place qu’il a encore dans la vie de quelqu’un.",
+  "signature": "Fil d’Or — Les histoires qu’on porte.",
+  "accroche": "Cette robe et moi, on n’en avait pas fini.",
+  "campagne": "« Même robe, autre soir ». Un diptyque en affichage local : à gauche, une photo de fête dans un premier appartement encore plein de cartons. À droite, des années plus tard, la même personne part dîner en terrasse. Elle porte la même robe, désormais raccourcie pour être portée avec ses chaussures plates. Rien de solennel dans la deuxième image : la robe n’est plus réservée au souvenir, elle ressort un soir ordinaire.",
+  "conditions": [
+   "Fournis les photos de la personne du diptyque avec son accord écrit, sinon montre seulement la robe.",
+   "Annonce l'accroche et les récits à la première personne comme une scène jouée, pas comme le témoignage d'une vraie cliente."
+  ],
+  "controles": [
+   {
+    "regle": "Aucun angle cadeau",
+    "ok": true,
+    "detail": "",
+    "parLeCode": false
+   },
+   {
+    "regle": "Aucun ordre donné au lecteur",
+    "ok": true,
+    "detail": "",
+    "parLeCode": false
+   },
+   {
+    "regle": "Aucune caractéristique inventée",
+    "ok": true,
+    "detail": "",
+    "parLeCode": false
+   },
+   {
+    "regle": "Aucune promesse sans preuve",
+    "ok": true,
+    "detail": "",
+    "parLeCode": false
+   },
+   {
+    "regle": "Aucun double sens",
+    "ok": true,
+    "detail": "",
+    "parLeCode": false
+   },
+   {
+    "regle": "Aucune personne dans une image sans photo du client ou accord écrit",
+    "ok": false,
+    "detail": "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit",
+    "parLeCode": true
+   },
+   {
+    "regle": "Aucun faux témoignage",
+    "ok": false,
+    "detail": "L'accroche et les récits à la première personne sont écrits par la marque : c'est une scène jouée, à annoncer comme telle.",
+    "parLeCode": false
+   },
+   {
+    "regle": "Une clientèle mixte quand la marque l'est",
+    "ok": true,
+    "detail": "",
+    "parLeCode": false
+   }
+  ],
+  "carte": {
+   "pourQui": "Les personnes qui gardent un vêtement aimé qu'elles ne portent plus, mais refusent de le revendre.",
+   "ceQuiLesDecide": "L'envie de remettre ce vêtement précis plutôt que de lui chercher un remplaçant.",
+   "ceQuIlsRessentiront": "Une tendresse qui se change en impatience de le porter à nouveau.",
+   "ideeDeCampagne": "Deux affiches : la même personne, la même robe, des années après, raccourcie pour un dîner ordinaire."
+  }
+ },
+ {
+  "id": "strategie-2",
+  "titre": "Le vêtement qui se fait oublier — Le luxe de penser à autre chose",
+  "clientele": "Les personnes qui composent régulièrement avec les coupes standard : le pantalon dont elles replient toujours le bas, la tenue qui semblait convenir en cabine mais qu’elles réajustent dès qu’elles bougent.",
+  "psychologie": "Elles ne cherchent pas une tenue plus remarquable. Elles veulent cesser de surveiller celle qu’elles portent. L’achat se déclenche quand un petit compromis, répété chaque matin, finit par coûter plus d’attention qu’elles n’ont envie de lui en donner.",
+  "pourquoi": "Plutôt que de repartir en magasin pour tenter une autre taille, elles peuvent partir de ce qui les gêne dans un vêtement précis et envisager une retouche. Si le même compromis revient d’un achat à l’autre, la création sur mesure permet de partir de leurs mesures pour une pièce du quotidien, pas seulement pour une occasion.",
+  "emotion": "Un soulagement immédiat, suivi d’une liberté tranquille : la tenue est réglée, la journée peut commencer.",
+  "positionnement": "Fil d’Or pense la coupe hors de la cabine d’essayage. Son univers montre des gens qui s’assoient, marchent, montent dans le tram. On regarde comment ils vivent dans leurs vêtements, pas comment leur corps devrait changer pour y entrer.",
+  "signature": "Fil d’Or — À la mesure de la vraie vie.",
+  "accroche": "À 8 h, je m’habille. Le reste de la journée m’appartient.",
+  "campagne": "« 8 h 02 ». Un film de 20 secondes tourné à Nantes. Premier matin : dans l’entrée, une personne replie machinalement le bas de son pantalon avant de prendre ses clés. Un autre matin, après l’ourlet, même cadrage : la main va directement aux clés. La caméra suit la personne dans la rue, dans le tram, puis à une table avec des amis. Le geste qui a disparu raconte la retouche ; tout le reste raconte ce qu’elle vient d’acheter.",
+  "conditions": [
+   "Obtiens l'accord écrit de la personne filmée avant le tournage, ou filme seulement les gestes sans visage reconnaissable.",
+   "Présente le film et l'accroche comme une scène jouée, pas comme une vraie cliente."
+  ],
+  "controles": [
+   {
+    "regle": "Aucun angle cadeau",
+    "ok": true,
+    "detail": "",
+    "parLeCode": false
+   },
+   {
+    "regle": "Aucun ordre donné au lecteur",
+    "ok": true,
+    "detail": "",
+    "parLeCode": false
+   },
+   {
+    "regle": "Aucune caractéristique inventée",
+    "ok": true,
+    "detail": "",
+    "parLeCode": false
+   },
+   {
+    "regle": "Aucune promesse sans preuve",
+    "ok": true,
+    "detail": "",
+    "parLeCode": false
+   },
+   {
+    "regle": "Aucun double sens",
+    "ok": true,
+    "detail": "",
+    "parLeCode": false
+   },
+   {
+    "regle": "Aucune personne dans une image sans photo du client ou accord écrit",
+    "ok": false,
+    "detail": "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit",
+    "parLeCode": true
+   },
+   {
+    "regle": "Aucun faux témoignage",
+    "ok": false,
+    "detail": "L'accroche à la première personne est écrite par la marque : c'est une scène jouée, à annoncer comme telle.",
+    "parLeCode": false
+   },
+   {
+    "regle": "Une clientèle mixte quand la marque l'est",
+    "ok": true,
+    "detail": "",
+    "parLeCode": false
+   }
+  ],
+  "carte": {
+   "pourQui": "Les personnes gênées par les tailles standard, qui réajustent sans cesse leurs vêtements.",
+   "ceQuiLesDecide": "Ne plus surveiller leur tenue grâce à une retouche ou une pièce faite à leurs mesures.",
+   "ceQuIlsRessentiront": "Un soulagement immédiat, puis la liberté tranquille de penser à autre chose.",
+   "ideeDeCampagne": "Un court film à Nantes : après l'ourlet, le geste de replier le pantalon disparaît."
+  }
+ },
+ {
+  "id": "strategie-3",
+  "titre": "Je l’avais en tête — La fierté de porter son idée",
+  "clientele": "Les personnes qui savent assez précisément ce qu’elles aimeraient porter. Elles enregistrent des silhouettes, repèrent une proportion qui leur plaît et savent souvent dire ce qu’elles changeraient à une pièce, même si elles ne cousent pas.",
+  "psychologie": "Leur frustration n’est pas de manquer de choix, mais de devoir acheter la version la moins éloignée de leur idée. Le plaisir vient du passage de « ça s’en rapproche » à « c’est comme ça que je la voyais ». Elles veulent reconnaître une décision qui leur appartient dans ce qu’elles portent.",
+  "pourquoi": "Les deux activités offrent deux façons de suivre une intention de style : partir d’un vêtement existant et en changer, par exemple, la longueur ; ou faire créer la pièce quand c’est le vêtement lui-même qui manque. L’atelier devient une alternative à la recherche interminable du bon modèle.",
+  "emotion": "L’excitation de voir une idée prendre forme, puis la fierté de la porter.",
+  "positionnement": "Fil d’Or, l’atelier où le point de départ est l’idée de la personne qui portera le vêtement. Un univers graphique et affirmé : traits, aplats, annotations manuscrites, silhouettes cadrées comme dans un éditorial de mode.",
+  "signature": "Fil d’Or — L’allure à la première personne.",
+  "accroche": "Elle n’existait pas encore. Je savais déjà comment je la porterais.",
+  "campagne": "« Je la voyais comme ça ». Un carrousel s’ouvre sur une silhouette et une note manuscrite : « Dans ma tête, la veste s’arrêtait ici. » Un trait marque la hauteur. Sur l’image suivante, le trait reste au même endroit, mais la silhouette cède la place à la photo portée d’une création effectivement réalisée par l’atelier. Une autre édition reprend le procédé avec une jupe existante dont un ourlet change la proportion. Dans les deux cas, le moment fort est le même : une préférence qu’on savait formuler devient visible. Les trois campagnes peuvent conserver le même cartouche, distinct de l’accroche : Fil d’Or — Retoucherie et atelier de couture sur mesure à Nantes. Ourlet à partir de 12 € · Retouche de robe à partir de 25 € · Créations sur mesure sur devis.",
+  "conditions": [
+   "Fournis une vraie photo portée d'une création de l'atelier, avec l'accord écrit de la personne qui la porte.",
+   "Annonce les notes manuscrites et l'accroche comme une mise en scène, pas comme les mots d'une vraie cliente."
+  ],
+  "controles": [
+   {
+    "regle": "Aucun angle cadeau",
+    "ok": true,
+    "detail": "",
+    "parLeCode": false
+   },
+   {
+    "regle": "Aucun ordre donné au lecteur",
+    "ok": true,
+    "detail": "",
+    "parLeCode": false
+   },
+   {
+    "regle": "Aucune caractéristique inventée",
+    "ok": true,
+    "detail": "",
+    "parLeCode": false
+   },
+   {
+    "regle": "Aucune promesse sans preuve",
+    "ok": true,
+    "detail": "",
+    "parLeCode": false
+   },
+   {
+    "regle": "Aucun double sens",
+    "ok": true,
+    "detail": "",
+    "parLeCode": false
+   },
+   {
+    "regle": "Aucune personne dans une image sans photo du client ou accord écrit",
+    "ok": false,
+    "detail": "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit",
+    "parLeCode": true
+   },
+   {
+    "regle": "Aucun faux témoignage",
+    "ok": false,
+    "detail": "une parole à la première personne est écrite par la marque : c'est une scène jouée, à annoncer comme telle",
+    "parLeCode": true
+   },
+   {
+    "regle": "Une clientèle mixte quand la marque l'est",
+    "ok": true,
+    "detail": "",
+    "parLeCode": false
+   }
+  ],
+  "carte": {
+   "pourQui": "Les personnes qui savent précisément ce qu'elles aimeraient porter, même sans savoir coudre.",
+   "ceQuiLesDecide": "Porter enfin le vêtement tel qu'elles l'imaginaient, plutôt que le modèle le moins éloigné.",
+   "ceQuIlsRessentiront": "L'excitation de voir leur idée prendre forme, puis la fierté de la porter.",
+   "ideeDeCampagne": "Un dessin annoté de la pièce imaginée, puis la photo de la vraie pièce réalisée par l'atelier."
+  }
+ }
+]
