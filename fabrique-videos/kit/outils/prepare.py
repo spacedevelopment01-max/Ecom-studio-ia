@@ -39,11 +39,31 @@ def pauses(d, m):
         if trouve is None: print(f"⚠️ Pause introuvable : « {p.get('apres')} » (vérifie les mots exacts dans minutage.json)"); continue
         depuis = trouve + 1
         fin = m['mots'][trouve]['e']; suite = m['mots'][trouve + 1]['s'] if trouve + 1 < len(m['mots']) else fin + 0.2
-        ins.append((round((fin + suite) / 2, 3), float(p.get('duree', 3))))
+        ins.append([fin, suite, float(p.get('duree', 3))])
     if not ins: return
     f = d / 'voix_finale.wav'
     with wave.open(str(f)) as w: prm = w.getparams(); data = w.readframes(w.getnframes())
     taille = prm.sampwidth * prm.nchannels
+    # la transcription place parfois la fin d'un mot trop tôt (« Mel… bourne ») : on coupe au point le plus silencieux
+    # entre la fin annoncée du mot et le début du suivant (un peu au-delà), jamais au milieu d'une syllabe
+    import array
+    ech = array.array('h', data[:len(data) - len(data) % 2]) if prm.sampwidth == 2 else array.array('h')
+    if prm.nchannels > 1: ech = ech[::prm.nchannels]
+    pas = max(1, int(prm.framerate * 0.01))
+    def calme(a, b):
+        # le plus long passage silencieux de la fenêtre, coupé en son milieu (un « trou » de 50 ms dans un mot ne compte pas)
+        if not ech: return (a + b) / 2
+        i0, i1 = max(0, int(a * prm.framerate)), min(len(ech) - pas, int(b * prm.framerate))
+        en = [sum(abs(v) for v in ech[i:i + pas]) / pas for i in range(i0, max(i0 + 1, i1), pas)]
+        if not en: return (a + b) / 2
+        seuil = max(30, 0.08 * max(en)); runs, debut = [], None
+        for k, e in enumerate(en + [seuil + 1]):
+            if e < seuil and debut is None: debut = k
+            elif e >= seuil and debut is not None: runs.append((k - debut, debut, k)); debut = None
+        if not runs: k = min(range(len(en)), key=en.__getitem__); return (i0 + k * pas) / prm.framerate
+        _, k0, k1 = max(runs)
+        return (i0 + (k0 + k1) // 2 * pas) / prm.framerate
+    ins = [(round(calme(fin - 0.05, max(suite, fin + 0.15) + 0.35), 3), du) for fin, suite, du in ins]
     for t, du in sorted(ins, reverse=True):
         k = int(t * prm.framerate) * taille; data = data[:k] + b'\0' * (int(du * prm.framerate) * taille) + data[k:]
     with wave.open(str(f), 'wb') as w: w.setparams(prm); w.writeframes(data)
