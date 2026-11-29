@@ -153,7 +153,7 @@ function CalendarCard({ projectId, refreshKey }: { projectId: string; refreshKey
 }
 
 
-type PostsPlan = { round: number; judged: "juges" | "non_juges"; groups: { subject: string; title: string; points: string[]; cta: string; caption: string; hashtags: string[]; visual: string; doubt?: string }[]; created: { id: string; network: string; title: string; images: string[] }[] | null };
+type PostsPlan = { round: number; judged: "juges" | "non_juges"; nonRelu?: number[]; groups: { subject: string; title: string; points: string[]; cta: string; caption: string; hashtags: string[]; visual: string; product?: string | null; doubt?: string }[]; created: { id: string; network: string; title: string; images: string[] }[] | null };
 const POST_SUBJECT: Record<string, [string, string]> = { produit: ["Le produit", "The product"], conseil: ["Un conseil", "A tip"], coulisses: ["Les coulisses", "Behind the scenes"], usage: ["L'usage", "How to use"], erreurs: ["Les erreurs à éviter", "Mistakes to avoid"], question: ["Une question", "A question"] };
 
 /**
@@ -164,7 +164,7 @@ function PostsPlanCard({ plan }: { plan: PostsPlan }) {
   const t = useT();
   return (
     <div className="@container mt-2 space-y-2" data-syna-posts>
-      <p className="text-xs text-muted">{plan.created ? t("Tes publications, dans le format de chacun de tes réseaux.", "Your posts, in each network's format.") : t("Le plan de tes 3 publications. Aucune image n'est encore créée : dis-moi s'il te convient.", "The plan of your 3 posts. No image is created yet: tell me if it suits you.")}</p>
+      <p className="text-xs text-muted">{plan.created ? t("Tes publications, dans le format de chacun de tes réseaux.", "Your posts, in each network's format.") : plan.nonRelu?.length ? t("Le plan de tes 3 publications, pas encore relu : je ne te le présente pas comme prêt. Aucune image n'est créée.", "The plan of your 3 posts, not reviewed yet: I am not presenting it as ready. No image is created.") : t("Le plan de tes 3 publications. Aucune image n'est encore créée : dis-moi s'il te convient.", "The plan of your 3 posts. No image is created yet: tell me if it suits you.")}</p>
       <div className="grid grid-cols-1 gap-3 @3xl:grid-cols-3">
         {plan.groups.map((g, i) => {
           const band = ANGLE_BANDS[i % ANGLE_BANDS.length];
@@ -180,6 +180,8 @@ function PostsPlanCard({ plan }: { plan: PostsPlan }) {
                 <p className="whitespace-pre-line text-ink/90">{g.caption}</p>
                 <p className="break-words text-[11px] text-muted">{g.hashtags.join(" ")}</p>
                 <p className="text-[11px] text-muted"><strong>{t("La photo prévue", "The planned photo")} : </strong>{g.visual}</p>
+                {!!g.product && <p className="text-[11px] text-muted" data-post-product={i + 1}><strong>{t("Ton produit", "Your product")} : </strong>{g.product}{t(", à partir de ta photo (sans elle, « Ta photo ici » tient sa place)", ", from your photo (until then, “Your photo here” holds its place)")}</p>}
+                {!!plan.nonRelu?.includes(i) && <p className="rounded-md border border-line bg-card px-3 py-2 text-[11px] text-muted" data-post-non-relu={i + 1}>{t("Pas encore relu.", "Not reviewed yet.")}</p>}
                 {!!g.doubt && <p className="rounded-md border border-line bg-card px-3 py-2 text-[11px] text-muted" data-post-doubt={i + 1}><strong>{t("Mon doute sur celle-ci", "My doubt about this one")} : </strong>{g.doubt}</p>}
               </div>
             </article>

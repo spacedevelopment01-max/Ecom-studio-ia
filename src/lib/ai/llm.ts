@@ -439,8 +439,15 @@ export async function maxCostDetail(model: string, params: { system?: { type: "t
   return { fournisseur: "anthropic", signes: signesDe([params.system, params.messages]), jetonsComptes: counted, jetonsDuSchema: formatTokens, jetonsDEntree: inTok, jetonsDeSortie: params.max_tokens, jetonsDeReflexion: 0, multiplicateurDEntree: ecriture, prixEntreeParMillion: p.inputPerM, prixSortieParMillion: p.outputPerM, change: usdToEur(), margeDeChange: FX_SAFETY, coefficient: markup, totalMicro };
 }
 
-/** Le prix d'écriture en mémoire d'une demande Anthropic : 2 pour une mémoire d'une heure, 1,25 sinon. */
-const ecritureEnMemoire = (demande: unknown): number => (/"ttl":"1h"/.test(JSON.stringify(demande)) ? CACHE_WRITE_1H_RATIO : CACHE_WRITE_RATIO);
+/**
+ * Le prix d'écriture en mémoire d'une demande Anthropic : 2 pour une mémoire d'une heure, 1,25 pour celle de 5 minutes,
+ * 1 sans aucun point de mémoire (29 novembre 2026 : une demande sans point, `teteUnique`, ne peut rien écrire ; la compter
+ * à 1,25 grossissait sa réserve d'un quart de son entrée).
+ */
+const ecritureEnMemoire = (demande: unknown): number => {
+  const t = JSON.stringify(demande);
+  return /"ttl":"1h"/.test(t) ? CACHE_WRITE_1H_RATIO : /"cache_control"/.test(t) ? CACHE_WRITE_RATIO : 1;
+};
 /** Signes d'une demande (textes seulement ; une image compte pour ses signes encodés). */
 const signesDe = (demande: unknown): number => JSON.stringify(demande ?? "").length;
 

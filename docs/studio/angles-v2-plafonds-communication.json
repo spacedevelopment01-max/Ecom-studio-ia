@@ -70,12 +70,12 @@
  },
  "publications-products": {
   "signes": {
-   "avant": 70493,
-   "apres": 76104
+   "avant": 71026,
+   "apres": 76637
   },
   "jetons": {
-   "avant": 23498,
-   "apres": 25368
+   "avant": 23676,
+   "apres": 25546
   },
   "devis": {
    "probable": 0.33485,
@@ -83,15 +83,15 @@
    "arretAuDouble": 0.66971
   },
   "reserveDeLAppel": {
-   "avant": 0.25501,
-   "apres": 0.26362,
-   "marge": 0.14869
+   "avant": 0.25583,
+   "apres": 0.26444,
+   "marge": 0.14787
   },
   "ajoute": {
    "probable": 0.00644,
-   "pireTroisAppels": 0.02584
+   "pireTroisAppels": 0.02583
   },
-  "margeSousLArret": 0.30901
+  "margeSousLArret": 0.30902
  },
  "publicites-products": {
   "signes": {
@@ -181,12 +181,12 @@
  },
  "publications-services": {
   "signes": {
-   "avant": 64073,
-   "apres": 76104
+   "avant": 64606,
+   "apres": 76637
   },
   "jetons": {
-   "avant": 21358,
-   "apres": 25368
+   "avant": 21536,
+   "apres": 25546
   },
   "devis": {
    "probable": 0.33485,
@@ -194,15 +194,15 @@
    "arretAuDouble": 0.66971
   },
   "reserveDeLAppel": {
-   "avant": 0.24516,
-   "apres": 0.26362,
-   "marge": 0.14869
+   "avant": 0.24597,
+   "apres": 0.26444,
+   "marge": 0.14787
   },
   "ajoute": {
    "probable": 0.0138,
    "pireTroisAppels": 0.0554
   },
-  "margeSousLArret": 0.27946
+  "margeSousLArret": 0.27945
  },
  "publicites-services": {
   "signes": {

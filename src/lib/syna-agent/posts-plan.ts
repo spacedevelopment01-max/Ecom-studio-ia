@@ -13,7 +13,11 @@
  * (usage « social_image », src/lib/ai/media-routing.ts).
  *  3) Un JUGE séparé lit le plan entier (celui qui écrit n'est jamais celui qui juge) et dit « garde » ou « reprendre ».
  *  4) Les groupes refusés (par le juge ou par les contrôles) sont réécrits UNE fois, puis relus par le juge.
- *     Un groupe encore refusé est montré avec le doute de SINA : rien n'est montré sans avoir été relu.
+ *     Un groupe encore refusé est montré avec le doute de SA DERNIÈRE lecture : rien n'est montré sans avoir été relu.
+ *     La réserve de la seconde lecture est comptée dès le départ (29 novembre 2026) ; si elle ne part vraiment pas, le
+ *     plan est dit « non relu » (nonRelu), jamais montré comme prêt, et il se relit ensuite sans être réécrit (relire).
+ *  5) Un groupe dont la photo montre un produit du client le désigne (product) : la création de l'image reçoit sa vraie
+ *     photo ; sans photo, « Ta photo ici » tient sa place, le produit n'est jamais dessiné.
  * La création des visuels (posts.create) passe ensuite par le moteur de publications du Studio (modèle d'images et
  * relecture en image) ; le concept de chaque image est celui du plan (22 novembre 2026), pas réécrit par un rédacteur.
  */
@@ -23,9 +27,11 @@ import { UserFacingError, type JobContext } from "../jobs";
 import { loadProject, type Project } from "../projects";
 import { llmJson, plafondDuPremierAppel, type LlmCall } from "../ai/llm";
 import { lintClaims } from "../ai/tasks";
-import { extraDesFaits } from "./faits-a-montrer";
+import { extraDesFaits, faitsDuFil, nomsDonnes, plat } from "./faits-a-montrer";
 import { accrocheSansOrdre, limitesDuProjet } from "./angles-v2/communication";
-import { withTrace } from "../ai/trace";
+import { DepassementDeLAnnonce, arreteeParLAnnonce, depensesDeLaTache, withTrace } from "../ai/trace";
+import { arreteeParLEssai } from "../ai/plafond-essai";
+import { getAsset } from "../library";
 import { listProducts } from "../products/catalog";
 import { peopleAllowed } from "../people-policy";
 import { journeyOf, setStep, updateJourney, type Journey } from "./journey";
@@ -46,6 +52,14 @@ export const postsJudgeCallCapMicro = () => POSTS_JUDGE_CAP_MICRO + postsKnowled
 export const postsPlanMaxMicro = () => postsPlanCallCapMicro() * 2 + postsJudgeCallCapMicro() * 2;
 /** Coût habituel du plan entier : une écriture et une lecture, cahiers et modèles compris. */
 export const postsPlanTypicalMicro = () => POSTS_PLAN_TYPICAL_MICRO + postsKnowledgeTypicalMicro("stratege", "strategy") + postsKnowledgeTypicalMicro("juge", "quality_control");
+
+/**
+ * La relecture seule d'un plan montré « non relu » (29 novembre 2026) : une lecture du juge. Probable : la lecture du plan
+ * de Havane sans écriture en mémoire (0,0573 €, calculée sur ses jetons réels) ; plafond : deux lectures au plafond fixe.
+ */
+export const POSTS_RELECTURE_TYPICAL_MICRO = 60_000;
+export const postsRelectureTypicalMicro = () => POSTS_RELECTURE_TYPICAL_MICRO;
+export const postsRelectureMaxMicro = () => postsJudgeCallCapMicro() * 2;
 
 /** Sujets de la charte § 7 : produit, conseil, coulisses, usage, erreurs à éviter, question à la communauté. */
 export const POST_SUBJECTS = ["produit", "conseil", "coulisses", "usage", "erreurs", "question"] as const;
@@ -83,7 +97,11 @@ export const PostGroupSchema = z.object({
   visual: z.string().min(60).max(700),
   /** Ce qui rend ce groupe différent des deux autres : cadrage, palette dominante, type de visuel. */
   look: z.string().min(10).max(200),
-  /** Nom exact d'un produit du catalogue quand la photo le montre, sinon null. */
+  /**
+   * Le produit du client que la photo montre, désigné par son nom exact dans la liste de ses produits (ou l'identifiant du
+   * catalogue), sinon null. Obligatoire dès que la photo le montre (29 novembre 2026) : c'est par lui que la création de
+   * l'image reçoit la vraie photo du client ; sans photo, sa place est tenue (« Ta photo ici »), jamais dessinée.
+   */
   product: z.string().max(120).nullable().default(null),
   /**
    * Le concept de l'image, écrit par la stratège avec le reste et relu par le juge (audit du 22 novembre 2026) : il sert
@@ -103,8 +121,14 @@ export const PostsJudgeSchema = z.object({
 /** Ce que le parcours garde du plan : les trois groupes, le doute éventuel sur chacun, l'avis d'ensemble. */
 export type SinaPosts = {
   round: number;
+  /** doubt : le doute de la DERNIÈRE lecture de ce groupe, jamais celui d'une lecture faite avant sa réécriture. */
   groups: (PostGroup & { doubt?: string })[];
   judged: "juges" | "non_juges";
+  /**
+   * Les groupes (index) que personne n'a lus dans leur état actuel (29 novembre 2026 : la reprise de Havane, jamais relue,
+   * montrée comme prête). Non vide : le plan n'est pas montré comme fini, il est dit « non relu ».
+   */
+  nonRelu?: number[];
   overall: string;
   notes: string[];
   at: number;
@@ -122,6 +146,7 @@ const RULES = `Règles des publications (charte de qualité du Studio) :
 - ${CONSIGNE_FIN_DE_LEGENDE}
 - Mots-dièse : 0 à ${MOTS_DIESE_MAX}, précis pour CE sujet, CE métier et, pour un commerce local, sa ville ; aucun générique vide (#love, #instagood, #photooftheday…).
 - La photo : une vraie scène de vie avec une lumière soignée et une partie calme où le titre se pose ; jamais un produit seul sur fond uni ; aucun texte, aucun logo dans la description ; aucune personne sauf si la fiche l'autorise. Elle est créée par le modèle d'images d'OpenAI : décris-la comme une photo (cadrage, surface, chaque objet à sa place, lumière), le vrai produit du client entier et inchangé.
+- LE PRODUIT : une photo qui montre un produit du client (entier, en partie ou de loin) le désigne dans product, par son nom exact dans la liste de ses produits ; c'est sa VRAIE photo qui sert à créer l'image, jamais un produit dessiné ni inventé. Un produit marqué « sans photo » n'est jamais dessiné : sa place reste tenue par « Ta photo ici » jusqu'à ce que le client importe la sienne. Une photo sans produit du client (une matière, un outil, un geste, un lieu) : product = null.
 - Une image créée ne prouve jamais rien : elle montre une ambiance, un geste, un outil, une matière ou le vrai produit mis en scène, jamais « notre chantier », « notre plat », « une cliente », un bien ou le lieu du client (pratique trompeuse, même avec une mention « IA »). Ce qui exige une vraie photo du client n'entre pas dans le plan.
 - Aucun avis, chiffre, délai, garantie ni certification absent de la fiche du client.`;
 
@@ -144,6 +169,7 @@ Les épreuves :
 4. LE TITRE ET LES POINTS. Titre en deux temps, court ; trois points au plus, concrets ; aucun chiffre qui ne vienne pas de la fiche.
 5. LA PHOTO ET L'IMAGE. Une vraie scène, à sa place avec ce texte, qu'un bon photographe saurait faire ; pas un produit seul sur fond uni ; rien d'interdit. Le concept de l'image (« image ») sera créé tel quel, sans relecture d'un autre rédacteur : il tient avec le titre, la composition laisse une place calme au titre, et rien n'y est inventé.
 6. LES FAITS. Rien d'inventé : ni avis, ni chiffre, ni délai, ni garantie, ni certification absents de la fiche.
+7. LE PRODUIT. Une photo (« photo », « image ») qui montre un produit du client sans le désigner dans « produit » par son nom exact : à reprendre ; dis de le désigner, ou de faire une photo sans lui. La création de l'image ne reçoit sa vraie photo que par là ; sinon le produit serait dessiné, ce qui est interdit.
 
 Sévère mais juste : un groupe qui passe les épreuves, tu le gardes. Aucune remarque de goût personnel.
 
@@ -151,8 +177,8 @@ Réponse : uniquement le JSON demandé : groups (un avis par groupe : index, ver
 
 /**
  * La reprise des groupes refusés (audit du 22 novembre 2026) : elle garde la consigne de la stratège (POSTS_PLAN_SYSTEM)
- * et ses cahiers, relus en mémoire chez le fournisseur ; ce qui change (réécrire seulement les groupes refusés) passe
- * dans la demande. Avant, une consigne à part réécrivait en mémoire, au double du prix, les mêmes 18 000 jetons.
+ * et ses cahiers ; ce qui change (réécrire seulement les groupes refusés) passe dans la demande. Aucun appel du plan
+ * n'écrit plus en mémoire (29 novembre 2026, `teteUnique`) : cette mémoire n'était jamais relue.
  */
 export const POSTS_FIX_ASK = `REPRISE : des groupes de ton plan ont été refusés. Tu réécris SEULEMENT ceux-là, en suivant les corrections, et tu rends chacun en entier avec son index, concept compris. Tu ne touches pas aux groupes gardés : ils te sont donnés pour que tu ne leur ressembles pas. Réponse : uniquement le JSON demandé : groups = [{ index, group }] pour chaque groupe réécrit.`;
 
@@ -180,6 +206,43 @@ export function finDeLegende(g: PostGroup, notes: string[] = [], index = 0): Pos
   return { ...g, caption: fin.retire.length && fin.caption.trim() ? fin.caption : g.caption, hashtags: kept, ...(ordre && g.concept ? { concept: { ...g.concept, ctaStyle: "none" as const } } : {}) };
 }
 
+/**
+ * LES PRODUITS QUE LE PLAN PEUT DÉSIGNER (29 novembre 2026) : ceux du catalogue, avec leur photo quand il en a une, puis
+ * ceux que le client a nommés (faits à montrer, « noms ») sans être encore au catalogue, donc sans photo. Règle du
+ * propriétaire : une publication montre son VRAI produit, à partir de sa photo ; sans photo, « Ta photo ici » tient sa place.
+ */
+export type ProduitDuPlan = { id: string | null; nom: string; photo: string | null };
+const photoUtilisable = (assetId: string | undefined): boolean => {
+  if (!assetId) return false;
+  const a = getAsset(assetId);
+  return !!a && !a.deleted_at && a.status !== "rejected" && a.kind === "image";
+};
+export function produitsDuPlan(projectId: string, conversationId?: string | null): ProduitDuPlan[] {
+  const cat = (() => { try { return listProducts(projectId); } catch { return []; } })().filter((x) => x.data.title.trim())
+    .map((x) => ({ id: x.id, nom: x.data.title.trim(), photo: x.data.images.map((im) => im.assetId).find(photoUtilisable) ?? null }));
+  const noms = conversationId ? (() => { try { return nomsDonnes(faitsDuFil(conversationId)); } catch { return []; } })() : [];
+  return [...cat, ...noms.filter((n) => !cat.some((c) => plat(c.nom) === plat(n))).map((nom) => ({ id: null, nom, photo: null }))];
+}
+/** Le produit désigné par un groupe : son identifiant du catalogue, ou son nom exact (sans tenir compte des accents ni des majuscules). */
+export function produitDesigne(produits: readonly ProduitDuPlan[], product: string | null | undefined): ProduitDuPlan | null {
+  const v = product?.trim();
+  return v ? produits.find((x) => x.id === v || plat(x.nom) === plat(v)) ?? null : null;
+}
+
+/** Le mot qui reconnaît un produit dans une description : le premier mot de 4 lettres au moins de son nom (« Sac cabas » : « cabas »). */
+const MOTS_VIDES = new Set(["avec", "pour", "dans", "sans", "petit", "petite", "grand", "grande", "notre", "votre"]);
+const motDuProduit = (nom: string): string | null => plat(nom).split(/[^\p{L}\p{N}]+/u).find((m) => m.length >= 4 && !MOTS_VIDES.has(m)) ?? null;
+const echappe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/**
+ * Les produits du client que la PHOTO d'un groupe montre (sa description et son concept), reconnus sans IA : le nom
+ * entier, ou son premier mot fort, au singulier ou au pluriel.
+ */
+export function produitsMontres(g: Pick<PostGroup, "visual" | "concept">, noms: readonly string[]): string[] {
+  const texte = plat([g.visual, g.concept?.idea, g.concept?.composition, g.concept?.setting, g.concept?.materials].filter(Boolean).join(" "));
+  const dit = (m: string) => new RegExp(`(?<![\\p{L}\\p{N}])${echappe(m)}[sx]?(?![\\p{L}\\p{N}])`, "u").test(texte);
+  return noms.filter((n) => { const m = motDuProduit(n); return dit(plat(n.trim())) || (!!m && dit(m)); });
+}
+
 /** Contrôles sans IA d'un plan : chaque défaut est rendu avec l'index du groupe (ou -1 pour la série). */
 export function planIssues(p: Project, groups: PostGroup[], o: { angleIds: string[]; products: string[]; people: boolean }): { index: number; issue: string }[] {
   const out: { index: number; issue: string }[] = [];
@@ -193,6 +256,9 @@ export function planIssues(p: Project, groups: PostGroup[], o: { angleIds: strin
     const empty = tags.filter((t) => EMPTY_TAGS.has(tagKey(t)));
     if (empty.length) out.push({ index: i, issue: `hashtags génériques vides à remplacer : ${empty.join(" ")}` });
     if (g.product && !o.products.some((x) => x.trim().toLowerCase() === g.product!.trim().toLowerCase())) out.push({ index: i, issue: `produit « ${g.product} » absent du catalogue : le nom exact d'un produit du client, ou null` });
+    // La photo montre un produit du client sans le désigner : la création ne recevrait pas sa vraie photo (29 novembre 2026).
+    const montres = g.product?.trim() ? [] : produitsMontres(g, o.products);
+    if (montres.length) out.push({ index: i, issue: `la photo montre ${montres.map((n) => `« ${n} »`).join(" et ")} sans le désigner : product = son nom exact (sa vraie photo servira à créer l'image ; sans photo, « Ta photo ici » tient sa place), ou une photo sans ce produit` });
     // Ses mentions vraies (faits à montrer, 27 novembre 2026) sont des faits confirmés ; ce qu'il ne veut pas montrer, jamais.
     const claims = lintClaims({ title: g.title, points: g.points, caption: g.caption, cta: g.cta }, p, { ...extraDesFaits(p.id), ...limitesDuProjet(p.id) });
     if (claims.length) out.push({ index: i, issue: `promesse non confirmée par la fiche du client : ${claims.slice(0, 3).map((c) => `« ${c.term} » (${c.label})`).join(" ; ")}` });
@@ -215,11 +281,11 @@ export function chosenAngles(j: Journey): { id: string; title: string; emotion: 
   return ids.map((id, i) => { const a = j.angles?.list.find((x) => x.id === id); return a ? { id, title: a.title, emotion: a.emotion, message: a.strategie ? accrocheSansOrdre(a.strategie) : a.message, audience: a.audience, story: a.story, main: i === 0 } : null; }).filter((x): x is NonNullable<typeof x> => !!x);
 }
 
-export function postsPlanPrompt(brief: string, angles: ReturnType<typeof chosenAngles>, products: string[], o: { look?: string | null; people: boolean; guidance?: string | null; previous?: PostGroup[]; models?: string | null }): string {
+export function postsPlanPrompt(brief: string, angles: ReturnType<typeof chosenAngles>, products: string[], o: { look?: string | null; people: boolean; guidance?: string | null; previous?: PostGroup[]; models?: string | null; sansPhoto?: string[] }): string {
   return [brief, "",
     o.models ?? "",
     angles.some((a) => a.sansAngle) ? `PAS D'ANGLE MARKETING (choix du client) : angleId = « ${SANS_ANGLE_ID} » pour chaque groupe. Les publications parlent de sa marque et de son offre, d'après sa fiche, sans viser une clientèle particulière ni reprendre une accroche d'angle.` : `ANGLES CHOISIS PAR LE CLIENT (angleId exact) :\n${angles.map((a) => `- ${a.id}${a.main ? " (angle principal)" : ""} · « ${a.title} » · émotion : ${a.emotion}${a.message ? ` · accroche : ${a.message}` : ""} · pour : ${a.audience}${a.story ? ` · ce qu'on raconte : ${a.story}` : ""}`).join("\n")}`,
-    products.length ? `PRODUITS DU CATALOGUE (nom exact pour « product ») : ${products.join(" ; ")}` : "AUCUN PRODUIT AU CATALOGUE : product = null partout.",
+    products.length ? `PRODUITS DU CLIENT (nom exact pour « product », obligatoire dès que la photo en montre un) : ${products.map((n) => `« ${n} »${o.sansPhoto?.includes(n) ? " (sans photo pour l'instant : jamais dessiné, « Ta photo ici » tient sa place)" : ""}`).join(" ; ")}` : "AUCUN PRODUIT DU CLIENT CONNU : aucune photo ne montre un produit du client ; product = null partout.",
     o.look ? `DIRECTION ARTISTIQUE DE SA PLANCHE DE MARQUE (les photos en sont la suite) : ${o.look}` : "",
     o.people ? "PERSONNES : autorisées, inventées, jamais une personne réelle." : "PERSONNES : aucune dans les photos (le client ne l'a pas autorisé).",
     o.previous?.length ? `PLAN PRÉCÉDENT (le client n'en veut plus : ne reprends ni ses sujets ni ses titres) :\n${o.previous.map((g) => `- ${g.title}`).join("\n")}` : "",
@@ -236,7 +302,27 @@ export const postsPlanDeps: {
   fix?: (prompt: string, usageKey: string) => Promise<unknown>;
 } = {};
 
-export type PostsPlanPayload = { projectId: string; conversationId: string; capMicro: number; guidance?: string | null };
+export type PostsPlanPayload = {
+  projectId: string; conversationId: string; capMicro: number; guidance?: string | null;
+  /** Relire seulement les groupes d'un plan montré « non relu », sans rien réécrire (29 novembre 2026). */
+  relire?: boolean;
+};
+
+/**
+ * Trois groupes au plus long que le schéma permet (chaque champ à sa longueur maximale, en lettres accentuées) : la mesure
+ * de la RÉSERVE de la seconde lecture, comptée dès le départ, avant que les groupes ne soient écrits.
+ */
+export function groupesAuPlusLong(angleId: string): PostGroup[] {
+  const t = (n: number) => "é".repeat(n);
+  return [0, 1, 2].map((i) => ({
+    angleId, subject: POST_SUBJECTS[i], title: t(70), points: [t(80), t(80), t(80)], cta: t(40), caption: t(900), hashtags: Array.from({ length: MOTS_DIESE_MAX }, (_, k) => `#${t(39)}${k}`.slice(0, 40)),
+    visual: t(700), look: t(200), product: t(120),
+    concept: { idea: t(400), composition: t(400), framing: t(200), setting: t(300), light: t(200), materials: t(200), typography: t(200), effects: t(200), rationale: t(300), diversity: t(300), ctaStyle: "button" as const },
+  }));
+}
+
+/** Les arrêts qui ne se taisent jamais : la dépense annoncée (la tâche attend son accord) ou le plafond d'un essai. */
+const arretDeLaTache = (e: unknown, jobId: string): boolean => e instanceof DepassementDeLAnnonce || !!arreteeParLAnnonce(jobId) || !!arreteeParLEssai(jobId);
 
 export async function runPostsPlanJob(ctx: JobContext) {
   const a = ctx.payload as PostsPlanPayload;
@@ -247,38 +333,61 @@ export async function runPostsPlanJob(ctx: JobContext) {
   // Le savoir de métier d'abord : un cahier absent arrête tout avant le moindre appel payant.
   const ready = postsKnowledgeReady();
   if (!ready.ok) throw new UserFacingError(L(`Le plan des publications ne peut pas commencer : ${ready.reason}`, "The posts plan cannot start: a knowledge book is missing."));
-  const products = (() => { try { return listProducts(p.id).map((x) => x.data.title).filter(Boolean); } catch { return []; } })();
+  // Ses produits, catalogue et noms donnés, avec leur photo ou non : la publication montre son VRAI produit (29 novembre 2026).
+  const produits = produitsDuPlan(p.id, a.conversationId);
+  const products = produits.map((x) => x.nom), sansPhoto = produits.filter((x) => !x.photo).map((x) => x.nom);
   const people = peopleAllowed(p.id), brief = brandBrief(p, j);
   const facts = { angleIds: angles.map((x) => x.id), products, people };
   // Les modèles de publication du secteur du client, reconnus sans IA dans ce qu'il vend.
   const offer = [String(j.start?.offer?.value ?? ""), p.product?.name, p.product?.category, p.product?.summary, ...products, ...(p.business === "services" ? (p.services?.services ?? []).map((x) => x.name) : [])].filter(Boolean).join(" ");
   const core = [p.product?.name, p.product?.category, ...products, ...(p.business === "services" ? (p.services?.services ?? []).map((x) => x.name) : [])].filter(Boolean).join(" ");
   const models = publicationModelsFor(offer, p.business === "services" ? "services" : "products", core);
+  const judgeSystem = postsEducated(POSTS_JUDGE_SYSTEM, "juge"), planSystem = postsEducated(POSTS_PLAN_SYSTEM, "stratege");
+  const judgePrompt = (shown: PostGroup[], only?: number[]) => `${brief}${models.forJudge ? `\n\n${models.forJudge}` : ""}\n\nANGLES CHOISIS : ${angles.map((x) => `${x.id} = « ${x.title} » (émotion : ${x.emotion})`).join(" ; ")}\n\n${products.length ? `PRODUITS DU CLIENT (nom exact attendu dans « produit » dès que la photo en montre un) : ${products.map((n) => `« ${n} »${sansPhoto.includes(n) ? " (sans photo : jamais dessiné)" : ""}`).join(" ; ")}` : "AUCUN PRODUIT DU CLIENT CONNU : aucune photo ne doit en montrer un."}\n\nPLAN À JUGER${only ? ` (les groupes ${only.map((i) => i + 1).join(" et ")} viennent d'être réécrits : juge-les, les autres sont déjà gardés)` : ""} :\n${JSON.stringify(shown.map(showGroup))}`;
+  const appel = (step: string, system: string, prompt: string, o: { task: "strategy" | "quality_control"; out: number }): LlmCall => ({
+    task: o.task, userId: p.userId, projectId: p.id, jobId: ctx.job.id, system, promptKey: `syna-posts-${step.replace(/:\d+$/, "")}-1`, prompt, maxTokens: o.out, maxOutputTokens: o.out * 2, usageKey: `${ctx.job.id}:${step}`, routing: { difficulty: "complex" },
+    /**
+     * Aucune écriture en mémoire (29 novembre 2026, mesure de Havane) : la stratège, le juge et la reprise écrivaient
+     * chacun 23 000 à 30 000 jetons en mémoire d'une heure, au double du prix d'entrée, jamais relus (consignes et schémas
+     * différents d'un appel à l'autre ; en différé, l'attente dépasse souvent 5 minutes). Même relue une fois, une mémoire
+     * d'une heure coûte plus qu'une lecture simple (2 + 0,05 contre 2).
+     */
+    teteUnique: true,
+  });
   /**
-   * Le plafond de chaque appel (29 novembre 2026) : le coût maximal de SA vraie demande, par la formule de la réservation
-   * (`plafondDuPremierAppel`), dans le plafond de la tâche. Avant, un plafond fixe (POSTS_PLAN_CAP_MICRO et le savoir
-   * compté à 3 signes par jeton, mémoire à 1,25) refusait le plan de Havane avant tout appel : sa demande, en différé
-   * (mémoire d'une heure, au double du prix d'entrée) et avec le schéma imposé, coûtait plus au pire. Le devis ne change pas.
+   * LA RÉSERVE DE LA SECONDE LECTURE (29 novembre 2026, essai de Havane : la reprise, jamais relue, montrée comme prête).
+   * Le coût maximal d'une lecture d'un plan au plus long, par la formule de la réservation, compté dès le départ : la
+   * stratège et la reprise partent sous le plafond de la tâche MOINS cette réserve, les lectures sous le plafond entier.
+   * Ainsi, après la stratège, la première lecture peut toujours partir ; après la reprise, la seconde aussi.
    */
-  const ask = <T,>(step: string, system: string, prompt: string, schema: z.ZodType<T>, dep: ((prompt: string, usageKey: string) => Promise<unknown>) | undefined, o: { task: "strategy" | "quality_control"; out: number }): Promise<T> => ctx.step(step, async () => {
-    const usageKey = `${ctx.job.id}:${step}`;
-    if (dep) return schema.parse(await dep(prompt, usageKey));
-    const call: LlmCall = { task: o.task, userId: p.userId, projectId: p.id, jobId: ctx.job.id, system, promptKey: `syna-posts-${step.replace(/:\d+$/, "")}-1`, prompt, maxTokens: o.out, maxOutputTokens: o.out * 2, usageKey, routing: { difficulty: "complex" } };
+  const lectureMax = postsPlanDeps.judge ? 0 : (await plafondDuPremierAppel(appel("judge:2", judgeSystem, judgePrompt(groupesAuPlusLong(angles[0].id), [0, 1, 2]), { task: "quality_control", out: 3000 }), PostsJudgeSchema, { strict: true })).totalMicro;
+  /**
+   * Le plafond de chaque appel : ce que la tâche a déjà engagé plus le coût maximal de SA vraie demande
+   * (`plafondDuPremierAppel`), sous le plafond de la tâche moins la réserve de lecture qu'il doit laisser. Avant
+   * (b2617bd), le coût maximal d'UN appel servait de plafond à TOUTE la tâche : la seconde lecture de Havane était refusée
+   * dès que le déjà dépensé plus son coût dépassait son seul coût maximal.
+   */
+  const ask = <T,>(step: string, system: string, prompt: string, schema: z.ZodType<T>, dep: ((prompt: string, usageKey: string) => Promise<unknown>) | undefined, o: { task: "strategy" | "quality_control"; out: number; reserve: number }): Promise<T> => ctx.step(step, async () => {
+    const call = appel(step, system, prompt, o);
+    if (dep) return schema.parse(await dep(prompt, call.usageKey!));
     const plafond = (await plafondDuPremierAppel(call, schema, { strict: true })).totalMicro;
-    return schema.parse(await withTrace({ jobId: ctx.job.id, projectId: p.id, step: `syna-posts-${step}`, costCapMicro: Math.min(plafond, a.capMicro) }, () => llmJson(call, schema, { strict: true })));
+    const deja = depensesDeLaTache(ctx.job.id).client;
+    return schema.parse(await withTrace({ jobId: ctx.job.id, projectId: p.id, step: `syna-posts-${step}`, costCapMicro: Math.max(0, Math.min(a.capMicro - o.reserve, deja + plafond)) }, () => llmJson(call, schema, { strict: true })));
   });
 
-  // 1) La stratège écrit les trois groupes.
-  ctx.progress(0.1, L("J'écris le plan de tes publications", "Writing your posts plan"));
-  const base = postsPlanPrompt(brief, angles, products, { look: boardLook(j), people, guidance: a.guidance, previous: j.posts?.groups, models: models.forPlanner });
-  let groups: PostGroup[] = (await ask("plan", postsEducated(POSTS_PLAN_SYSTEM, "stratege"), base, PostsPlanSchema, postsPlanDeps.plan, { task: "strategy", out: 7000 })).groups;
+  const notes: string[] = [];
+  let groups: PostGroup[], base = "";
+  const relecture = !!(a.relire && j.posts?.nonRelu?.length);
+  if (relecture) groups = j.posts!.groups.map(({ doubt: _d, ...g }) => g);
+  else {
+    // 1) La stratège écrit les trois groupes.
+    ctx.progress(0.1, L("J'écris le plan de tes publications", "Writing your posts plan"));
+    base = postsPlanPrompt(brief, angles, products, { look: boardLook(j), people, guidance: a.guidance, previous: j.posts?.groups, models: models.forPlanner, sansPhoto });
+    groups = (await ask("plan", planSystem, base, PostsPlanSchema, postsPlanDeps.plan, { task: "strategy", out: 7000, reserve: lectureMax })).groups;
+  }
 
   // 2) et 3) Contrôles du Studio, puis le juge lit le plan entier.
-  const notes: string[] = [];
-  const judge = async (round: number, only?: number[]) => {
-    const prompt = `${brief}${models.forJudge ? `\n\n${models.forJudge}` : ""}\n\nANGLES CHOISIS : ${angles.map((x) => `${x.id} = « ${x.title} » (émotion : ${x.emotion})`).join(" ; ")}\n\nPLAN À JUGER${only ? ` (les groupes ${only.map((i) => i + 1).join(" et ")} viennent d'être réécrits : juge-les, les autres sont déjà gardés)` : ""} :\n${JSON.stringify(groups.map(showGroup))}`;
-    return ask(`judge:${round}`, postsEducated(POSTS_JUDGE_SYSTEM, "juge"), prompt, PostsJudgeSchema, postsPlanDeps.judge, { task: "quality_control", out: 3000 });
-  };
+  const judge = (round: number, only?: number[]) => ask(`judge:${round}`, judgeSystem, judgePrompt(groups, only), PostsJudgeSchema, postsPlanDeps.judge, { task: "quality_control", out: 3000, reserve: 0 });
   type Refusal = { index: number; why: string; fixes: string[] };
   const refusalsOf = (v: z.infer<typeof PostsJudgeSchema> | null, only?: number[]): Refusal[] => {
     const byCode = planIssues(p, groups, facts);
@@ -289,36 +398,50 @@ export async function runPostsPlanJob(ctx: JobContext) {
     }).filter((x): x is Refusal => !!x);
   };
   ctx.progress(0.45, L("Je relis le plan avant de te le montrer", "Reviewing the plan"));
-  let judged: SinaPosts["judged"] = "juges", overall = "";
+  let judged: SinaPosts["judged"] = "juges", overall = relecture ? j.posts!.overall : "";
   let verdict: z.infer<typeof PostsJudgeSchema> | null = null;
-  try { verdict = await judge(1); overall = verdict.overall; } catch (e) { judged = "non_juges"; notes.push(`plan non jugé (${(e as Error).message.slice(0, 120)})`); }
-  let refused = refusalsOf(verdict);
+  // Les groupes que la dernière lecture n'a pas lus dans leur état actuel : au départ, ceux qui restent à lire.
+  const aLire = relecture ? j.posts!.nonRelu! : [0, 1, 2];
+  let nonRelu: number[] = [];
+  try { verdict = await judge(1, relecture ? aLire : undefined); overall = verdict.overall || overall; }
+  catch (e) { if (arretDeLaTache(e, ctx.job.id)) throw e; judged = "non_juges"; nonRelu = [...aLire]; notes.push(`plan non jugé (${(e as Error).message.slice(0, 120)})`); }
+  // Les doutes de la DERNIÈRE lecture seulement : un groupe relu ici porte le doute de cette lecture ; un groupe qu'elle
+  // ne relit pas garde le doute de sa dernière lecture (relecture d'un plan déjà montré).
+  const anciens: Refusal[] = relecture ? j.posts!.groups.map((g, i) => (g.doubt && !aLire.includes(i) ? { index: i, why: g.doubt, fixes: [] as string[] } : null)).filter((x): x is Refusal => !!x) : [];
+  let refused = [...anciens, ...refusalsOf(verdict, relecture ? aLire : undefined)];
 
-  // 4) Une seule reprise des groupes refusés, puis le juge relit ce qui a été réécrit.
-  if (refused.length) {
+  // 4) Une seule reprise des groupes refusés, puis le juge relit ce qui a été réécrit (jamais pour une simple relecture).
+  if (!relecture && refused.length) {
     ctx.progress(0.65, L("Je reprends ce qui ne va pas", "Reworking what is off"));
+    let fixed: z.infer<typeof PostsFixSchema> | null = null;
     try {
       const prompt = `${base}\n\n${POSTS_FIX_ASK}\n\nGROUPES GARDÉS (ne leur ressemble pas) :\n${JSON.stringify(groups.map(showGroup).filter((g) => !refused.some((r) => r.index === g.index)))}\n\nGROUPES À RÉÉCRIRE :\n${JSON.stringify(refused.map((r) => ({ ...showGroup(groups[r.index], r.index), corrections: r.fixes })))}`;
-      // La consigne de la stratège, inchangée : ses cahiers sont relus en mémoire au lieu d'être réécrits au double du prix.
-      const fixed = await ask("fix", postsEducated(POSTS_PLAN_SYSTEM, "stratege"), prompt, PostsFixSchema, postsPlanDeps.fix, { task: "strategy", out: 7000 });
-      const redone = refused.map((r) => r.index).filter((i) => fixed.groups.some((x) => x.index === i));
-      groups = groups.map((g, i) => fixed.groups.find((x) => x.index === i && redone.includes(i))?.group ?? g);
-      if (redone.length) {
-        let second: z.infer<typeof PostsJudgeSchema> | null = null;
-        if (judged === "juges") { try { second = await judge(2, redone); overall = second.overall || overall; } catch (e) { notes.push(`reprise non relue (${(e as Error).message.slice(0, 120)})`); } }
-        // Un groupe réécrit que le juge n'a pas pu relire garde le doute d'origine : rien n'est montré sans avoir été relu.
-        const still = refusalsOf(second, redone), unread = second ? [] : refused.filter((r) => redone.includes(r.index) && !still.some((s) => s.index === r.index));
-        refused = [...refused.filter((r) => !redone.includes(r.index)), ...still, ...(judged === "juges" ? unread : [])];
+      // La consigne de la stratège, inchangée ; ce qui change (réécrire seulement les groupes refusés) passe dans la demande.
+      // Sa réserve laisse toujours partir la seconde lecture ; sans place pour elle, la reprise ne part pas.
+      fixed = await ask("fix", postsEducated(POSTS_PLAN_SYSTEM, "stratege"), prompt, PostsFixSchema, postsPlanDeps.fix, { task: "strategy", out: 7000, reserve: lectureMax });
+    } catch (e) { if (arretDeLaTache(e, ctx.job.id)) throw e; notes.push(`reprise non faite (${(e as Error).message.slice(0, 120)})`); }
+    const redone = fixed ? refused.map((r) => r.index).filter((i) => fixed!.groups.some((x) => x.index === i)) : [];
+    if (redone.length) {
+      groups = groups.map((g, i) => fixed!.groups.find((x) => x.index === i && redone.includes(i))?.group ?? g);
+      let second: z.infer<typeof PostsJudgeSchema> | null = null;
+      if (judged === "juges") {
+        try { second = await judge(2, redone); overall = second.overall || overall; }
+        catch (e) { if (arretDeLaTache(e, ctx.job.id)) throw e; notes.push(`reprise non relue (${(e as Error).message.slice(0, 120)})`); }
       }
-    } catch (e) { notes.push(`reprise non faite (${(e as Error).message.slice(0, 120)})`); }
+      // Un groupe réécrit garde seulement les doutes de SA dernière lecture : celle de la reprise, ou, sans elle, aucun avis
+      // du juge (il portait sur l'ancien texte) ; seuls les contrôles du Studio, refaits sur le nouveau texte, restent.
+      if (!second) nonRelu = [...new Set([...nonRelu, ...redone])].sort();
+      refused = [...refused.filter((r) => !redone.includes(r.index)), ...refusalsOf(second, redone)];
+    }
   }
 
   const plan: SinaPosts = {
-    round: (j.posts?.round ?? 0) + 1,
+    round: relecture ? j.posts!.round : (j.posts?.round ?? 0) + 1,
     groups: groups.map((g, i) => { const r = refused.find((x) => x.index === i); return { ...finDeLegende(g, notes, i), ...(r ? { doubt: r.why.slice(0, 320) } : {}) }; }),
-    judged, overall, notes, at: Date.now(),
+    judged, overall, notes, ...(nonRelu.length ? { nonRelu } : {}), at: Date.now(),
   };
-  updateJourney(a.conversationId, (x) => { x.posts = plan; setStep(x, 9, "review", L("plan des publications prêt", "posts plan ready")); });
-  ctx.progress(1, L("Plan des publications prêt", "Posts plan ready"));
-  return { groupes: plan.groups.map((g) => ({ titre: g.title, sujet: g.subject, angle: g.angleId, ...(g.doubt ? { doute: g.doubt } : {}) })), relus: judged === "juges", avis: overall, secteur: models.sector?.label ?? null, notes };
+  // Un plan que personne n'a relu en entier n'est pas montré comme fini : l'étape reste en cours, et SINA le dit.
+  updateJourney(a.conversationId, (x) => { x.posts = plan; setStep(x, 9, nonRelu.length ? "doing" : "review", nonRelu.length ? L("plan des publications non relu", "posts plan not reviewed") : L("plan des publications prêt", "posts plan ready")); });
+  ctx.progress(1, nonRelu.length ? L("Plan des publications écrit, pas encore relu", "Posts plan written, not reviewed yet") : L("Plan des publications prêt", "Posts plan ready"));
+  return { groupes: plan.groups.map((g, i) => ({ titre: g.title, sujet: g.subject, angle: g.angleId, ...(g.product ? { produit: g.product } : {}), ...(g.doubt ? { doute: g.doubt } : {}), ...(nonRelu.includes(i) ? { nonRelu: true } : {}) })), relus: !nonRelu.length, avis: overall, secteur: models.sector?.label ?? null, notes };
 }

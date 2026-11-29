@@ -118,8 +118,9 @@ export const productionInputVersions=(projectId:string,ids:string[])=>{const p=l
  * (titre, points) doivent être les mêmes ; sinon chaque réseau a la sienne.
  */
 export function cleDePartage(r: PostBrief & { group_id?: string | null }): string | null {
-  if (!r.group_id || r.format !== "image" || r.nativeBinding) return null;
-  return stableHash("image-partagee-1", { groupe: r.group_id, format: postVisualAspect(r), titre: r.headline, demande: r.request ?? null, sujet: r.subject ?? null, editorial: r.editorial ?? null });
+  if (!r.group_id || r.format !== "image") return null;
+  // Une publication qui désigne son produit (sa vraie photo, 29 novembre 2026) partage aussi son image, avec la même photo.
+  return stableHash("image-partagee-1", { groupe: r.group_id, format: postVisualAspect(r), titre: r.headline, demande: r.request ?? null, sujet: r.subject ?? null, editorial: r.editorial ?? null, ...(r.nativeBinding ? { produit: r.nativeBinding } : {}) });
 }
 
 /** Les `n` premières publications en image (dans l'ordre du calendrier) : celles dont le visuel est fait par l'IA. */
