@@ -161,7 +161,7 @@ const backgroundCreation = (r: SynaRun) => !!one("SELECT 1 FROM syna_runs WHERE 
  * arrêté », alors que c'était noté).
  */
 /** Ce que SINA fait quand les dessins de l'accueil sont prêts : les montrer, puis attendre la réponse du client. */
-export const AVANT_LA_SUITE_DES_DESSINS = "Les dessins de son accueil sont prêts : montre-les-lui avec site.dessin.voir, dis franchement ce qui est réussi et ce qui ne l'est pas, puis demande-lui s'ils lui vont ou ce qu'il veut changer. Rien n'est codé : seulement après sa réponse, site.dessiner avec suite:true (une nouvelle carte : les photos et le code, sans repayer le plan ni les dessins), et retouches avec ses mots s'il demande des changements (le code les prend ; le dessin n'est pas redessiné).";
+export const AVANT_LA_SUITE_DES_DESSINS = "Les dessins de son accueil sont prêts, et le Studio t'a déjà joint juste après ce que rend site.dessin.voir (les dessins, affichés au client, leurs données et la consigne) : n'appelle pas l'outil, réponds directement. Dis franchement ce qui est réussi et ce qui ne l'est pas, puis demande-lui s'ils lui vont ou ce qu'il veut changer. Rien n'est codé : seulement après sa réponse, site.dessiner avec suite:true (une nouvelle carte : les photos et le code, sans repayer le plan ni les dessins), et retouches avec ses mots s'il demande des changements (le code les prend ; le dessin n'est pas redessiné).";
 function repriseAccueil(projectId: string | null, results: { status?: string; type?: string }[]): string {
   if (!projectId) return "";
   // La marque arrêtée en route (21 novembre 2026, reprise d'Aplomb : 2,04 € payés, rien de gardé) : même façon de reprendre.
@@ -295,6 +295,10 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
       ].filter(Boolean).join(" ");
       addMessage(r.conversation_id, "tool", { key: `jobs:${r.step}`, tool: "jobs.wait", ok: results.every((x) => x.status === "done"), summary: failedSpent.length ? L(`Tâche terminée, avec un échec. Coût réellement dépensé par la tâche en échec : ${failedSpent.map((x) => x.coutReel).join(", ")}.`, "Finished with a failure.") : L("Tâche terminée : je relis le résultat.", "Task finished: reading the result."), ...(conseils ? { hint: conseils } : {}), ...(aPresenter.length ? { aPresenter } : {}), data: compteRendu ? { taches: results, compteRenduDuSite: compteRendu } : results }, r.id);
       updateRun(r.id, { waiting_jobs: "[]" });
+      // L'accueil dessiné (ou codé) est prêt : le Studio joint lui-même au fil ce que rend site.dessin.voir (gratuit : les
+      // dessins affichés au client, leurs données, la consigne), comme si SINA l'avait demandé. Second essai réel de Havane
+      // (29 novembre 2026) : un appel de la conversation ne servait qu'à appeler l'outil. Elle peut toujours le rappeler.
+      await joindreLAccueilDessine(r, tctx, waited);
     }
     // La réponse qui présente le résultat d'une tâche à la charge du Studio (finir une planche, refaire le logo qui manque)
     // l'est aussi : elle fait partie de la reprise, jamais comptée au client (essai réel de Nadia, 23 novembre 2026).
@@ -474,6 +478,18 @@ export const imageQuiChange = (label?: string) => /^(Thème sur mesure|Galerie p
 /** La section désignée par le client dans son message (« [Élément désigné · section s1234abcd … »), sinon null. */
 export function sectionDesignee(text: string): string | null {
   return /^\[Élément désigné · section (s[0-9a-f]{8})\b/.exec(text.trim())?.[1] ?? null;
+}
+
+/** Les tâches de l'accueil dessiné finies parmi celles attendues : le résultat de site.dessin.voir, joint par le Studio. */
+export async function joindreLAccueilDessine(r: SynaRun, ctx: ToolContext, attendues: string[]): Promise<void> {
+  if (!r.project_id) return;
+  const t = getTool("site.dessin.voir");
+  if (!t) return;
+  for (const jid of attendues) {
+    const j = getJob(jid);
+    if (j?.type !== SINA_DESSIN_JOB || j.status !== "done" || j.project_id !== r.project_id) continue;
+    try { await execute(t, { tache: jid }, ctx, `fin-de-tache:${jid}`, r); } catch { /* SINA l'appellera elle-même */ }
+  }
 }
 
 async function prelireLaSection(r: SynaRun, ctx: ToolContext): Promise<void> {

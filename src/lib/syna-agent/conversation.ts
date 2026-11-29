@@ -60,10 +60,14 @@ const STEP_TOOLS: Record<number, RegExp | ((p: MomentEtape) => RegExp)> = {
     : /^(activity\.|project\.profile$|catalogue\.(list|create|update|photos)$|shop\.offers$|prix\.preuve$)/,
   // Le site : avant sa création, ce qu'il faut pour le créer ; ensuite, les retouches en cliquant, sa validation et la
   // galerie de ses produits. catalogue.photos : poser la photo qu'un client envoie sur son produit, avant comme après.
+  // « Dessiner puis coder » (site.dessiner, site.dessin.voir) sous la main aux étapes du site (second essai réel de Havane,
+  // 29 novembre 2026 : sur sept appels de la conversation, deux ne servaient qu'à ouvrir la notice de site.dessiner).
+  // Pour rester sous 20, custom.show et custom.undo passent en une ligne : gratuits et SANS argument ({}), ils s'exécutent
+  // tels quels appelés depuis leur ligne (un outil appelé sans notice part si ses arguments sont justes).
   6: (p) => p.site
-    ? /^(custom\.(show|section|edit|structure|photo|undo|choose)$|catalogue\.photos$|gallery\.(plan|create)$)/
-    : /^(site\.create$|catalogue\.(list|photos)$|shop\.(offers|buy_features)$|prix\.preuve$)/,
-  7: /^(custom\.(install|show|section|edit|structure|photo|undo)$|gallery\.(plan|create)$|mockup\.|site\.(code_from_mockup|images|photo_reject)$|catalogue\.photos$)/,
+    ? /^(custom\.(section|edit|structure|photo|choose)$|catalogue\.photos$|gallery\.(plan|create)$|site\.(dessiner|dessin\.voir)$)/
+    : /^(site\.(create|dessiner|dessin\.voir)$|catalogue\.(list|photos)$|shop\.(offers|buy_features)$|prix\.preuve$)/,
+  7: /^(custom\.(install|section|edit|structure|photo)$|gallery\.(plan|create)$|mockup\.|site\.(code_from_mockup|images|photo_reject|dessiner|dessin\.voir)$|catalogue\.photos$)/,
   8: /^(theme\.|site\.(outline|edit|versions|use_version|pages)$|catalogue\.list$|shop\.)/,
   // Les publications et les publicités : l'atelier sous la main (une story ou un carré, une scène, un fond, une vidéo
   // pour vendre, une création qui dort) ; ailleurs, il est nommé en une ligne et s'ouvre avec tools.open.

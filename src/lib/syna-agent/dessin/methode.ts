@@ -224,12 +224,26 @@ export function morceauxSurs(plan: PlanPage): [number[], number[], number[]] {
 export type ProduitDuDessin = { titre: string; photo: boolean; mesure?: string | null; teintes?: string | null; matiere?: string | null };
 
 const plat = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").replace(/[’ʼ‘]/g, "'").toLowerCase().trim();
-/** Les produits SANS photo dont une section parle (un de ses textes les nomme). */
-export function produitsSansPhotoDe(s: PlanPage["sections"][number], produits: readonly ProduitDuDessin[]): ProduitDuDessin[] {
-  return produits.filter((x) => !x.photo && x.titre.trim() && s.textes.some((t) => plat(t).includes(plat(x.titre))));
-}
 /** « la photo du produit », « une photo de chaque pièce » : dans une disposition, la place de la photo d'un produit. */
 const PHOTO_DU_PRODUIT = /\b(?:la |une |les |des )?photos? (?:du|des|de chaque|de ce|de cette|de la|de l') ?(?:produit|pièce|article|objet)s?\b/gi;
+/**
+ * La section MONTRE-t-elle un produit (29 novembre 2026, second essai réel de Havane : « On sort son portefeuille », dans
+ * une section d'ambiance autour d'un café, a fait demander des cadres « Ta photo ici ») ? Oui pour une carte, une fiche ou
+ * une mise en scène du produit : le plan nomme le produit de la section, sa disposition parle de cartes, de fiche ou de la
+ * photo du produit, ou un cadre « Ta photo ici » y est déjà prévu. Un produit seulement nommé dans une phrase, non.
+ */
+const MONTRE_UN_PRODUIT = /ta photo ici|\bcartes?\b(?!\s+postales?)|\bfiches?\b|\bvignettes?\b|\bmise en sc[eè]ne du produit\b/i;
+export function sectionMontreUnProduit(s: PlanPage["sections"][number]): boolean {
+  return !!s.produit?.trim() || MONTRE_UN_PRODUIT.test(s.disposition) || new RegExp(PHOTO_DU_PRODUIT.source, "i").test(s.disposition) || s.textes.some((t) => /ta photo ici/i.test(t));
+}
+/**
+ * Les produits SANS photo que la section MONTRE (sa carte, sa fiche, sa mise en scène) : ceux-là ont un cadre « Ta photo
+ * ici ». Le produit de la section, ou, dans une section qui montre des produits, ceux que ses textes nomment.
+ */
+export function produitsSansPhotoDe(s: PlanPage["sections"][number], produits: readonly ProduitDuDessin[]): ProduitDuDessin[] {
+  const montre = sectionMontreUnProduit(s), du = s.produit?.trim() ? plat(s.produit) : null;
+  return produits.filter((x) => !x.photo && x.titre.trim() && (du === plat(x.titre) || (montre && s.textes.some((t) => plat(t).includes(plat(x.titre))))));
+}
 
 /**
  * Les sections décrites pour le modèle d'images : disposition, fond, textes exacts et photo. Une section qui nomme un
@@ -277,7 +291,7 @@ export function produitsDessinesALEssai(env: Record<string, string | undefined> 
 export function blocSansPhoto(produits: readonly ProduitDuDessin[], essai: boolean): string {
   const sans = produits.filter((x) => !x.photo && x.titre.trim());
   if (!sans.length) return "";
-  if (!essai) return `PRODUITS SANS PHOTO : ${sans.map((x) => `« ${x.titre} »`).join(", ")}. Aucun d'eux n'est dessiné, nulle part sur la page (ni sur une carte, ni dans une photo d'ambiance) : chaque place de leur photo est un cadre sobre et uni, aux couleurs de la page, où est écrit « Ta photo ici », et rien d'autre dedans.`;
+  if (!essai) return `PRODUITS SANS PHOTO : ${sans.map((x) => `« ${x.titre} »`).join(", ")}. Aucun d'eux n'est dessiné, nulle part sur la page (ni sur une carte, ni dans une photo d'ambiance) : chaque place de leur photo est un cadre sobre et uni, aux couleurs de la page, où est écrit « Ta photo ici », et rien d'autre dedans. Ce cadre ne va que là où une section montre ce produit (sa carte, sa fiche, sa mise en scène) ; une section d'ambiance qui le nomme seulement dans une phrase n'en a aucun.`;
   return `PRODUITS SANS PHOTO (studio d'essai) : chacun est dessiné d'après sa fiche, et rien d'autre : ${sans.map((x) => `« ${x.titre} »${x.mesure ? `, ${x.mesure}` : ""}${x.matiere ? `, en ${x.matiere}` : ""}, ${x.teintes ? `teintes permises : ${x.teintes}, et aucune autre couleur` : "une seule teinte sobre de sa matière"}`).join(" ; ")}. Les couleurs de la marque ne sont jamais celles d'un produit.`;
 }
 
@@ -424,7 +438,7 @@ export const RelectureDessinSchema = z.object({
 });
 export type RelectureDessin = z.infer<typeof RelectureDessinSchema>;
 export const RELECTURE_DESSIN_SYSTEM = `Tu es le relecteur le plus exigeant d'une petite agence ; ce n'est pas toi qui as dessiné. On te montre UN dessin de la page d'accueil d'un site (image 1) et le logo de la marque (image 2), avec ce que ce dessin devait montrer. Tu juges l'exécution, jamais le goût, et tu ne relèves que les défauts graves, chacun avec sa règle :
-- produit : un produit de la marque dessiné alors qu'il n'a pas de vraie photo et doit avoir à sa place un cadre « Ta photo ici » ; ou, quand la demande permet de le dessiner d'après sa fiche, une forme, une mesure ou une teinte hors de sa fiche ; ou un produit qui a sa vraie photo dessiné autrement ;
+- produit : un produit de la marque dessiné alors qu'il n'a pas de vraie photo et doit avoir à sa place un cadre « Ta photo ici » ; un cadre « Ta photo ici » manquant là où la liste des sections en met un (une carte, une fiche, une mise en scène de ce produit), et jamais ailleurs : dans une section d'ambiance qui nomme seulement le produit dans une phrase, l'absence de cadre n'est pas un défaut ; ou, quand la demande permet de le dessiner d'après sa fiche, une forme, une mesure ou une teinte hors de sa fiche ; ou un produit qui a sa vraie photo dessiné autrement ;
 - telephone : un dessin de téléphone qui n'est pas UN seul écran tel qu'on le voit en tenant le téléphone (plusieurs écrans, un cadre de téléphone, une page d'ordinateur ou une page entière tassée dans l'écran) ; des textes trop petits pour un vrai téléphone (le texte courant nettement plus petit qu'environ un vingt-cinquième de la largeur de l'image, c'est-à-dire 16 points sur 390) ; TOUTE ligne à plusieurs colonnes, deux blocs ou plus côte à côte (un grand chiffre à côté de son texte ou de sa photo, une phrase à côté de son bouton, le nom d'une carte à côté de sa mesure, de son prix ou de son bouton, deux cartes côte à côte), sauf une rangée de petits boutons ou de pastilles ; ou, quand il est demandé, sans l'en-tête du téléphone (logo et menu replié en trois traits) ;
 - sections : une section de la liste manquante ; une section qui n'est pas dans la liste de ce dessin, surtout une section DÉJÀ dessinée avant lui, même en partie (sa photo, son titre ou son bouton) ; une section dessinée deux fois ; un en-tête ou un pied de page en trop ;
 - logo : le logo dessiné n'est pas le logo joint (un mot ou une ligne ajouté, retiré ou changé, une autre forme), ou un logo foncé sur un fond sombre ;
@@ -449,7 +463,8 @@ export function demandeDeRelecture(plan: PlanPage, c: ConsigneDuDessin, o: { pro
     ...(apres.length ? [`SECTIONS DESSINÉES DANS UN AUTRE DESSIN, qui ne doivent PAS être ici : ${noms(apres)}.`] : []),
     `OUVERTURE : ${c.sections.includes(1) ? "la section 1 est une grande photo pleine avec son titre posé dessus" : "ce dessin ne la contient pas : la règle ne s'applique pas"}.`,
     `LOGO : le logo joint, posé tel quel, en entier avec toutes ses lignes, sans mot ajouté ni retiré.`,
-    `PRODUITS : ${produits.length ? produits.map((x) => `« ${x.titre} » ${x.photo ? "a sa vraie photo (dessiné à l'identique d'elle)" : o.essai ? `sans photo : dessiné d'après sa fiche seulement${x.mesure ? `, ${x.mesure}` : ""}${x.teintes ? `, teintes permises : ${x.teintes}` : ""}` : "SANS photo : jamais dessiné, sa place est un cadre « Ta photo ici »"}`).join(" ; ") : "aucun produit"}.`,
+    `PRODUITS : ${produits.length ? produits.map((x) => `« ${x.titre} » ${x.photo ? "a sa vraie photo (dessiné à l'identique d'elle)" : o.essai ? `sans photo : dessiné d'après sa fiche seulement${x.mesure ? `, ${x.mesure}` : ""}${x.teintes ? `, teintes permises : ${x.teintes}` : ""}` : "SANS photo : jamais dessiné, sa place est un cadre « Ta photo ici » seulement là où la liste des sections le dit"}`).join(" ; ") : "aucun produit"}.`,
+    ...(produits.some((x) => !x.photo) && !o.essai ? [`CADRES « Ta photo ici » : seulement dans les sections ci-dessus qui en mettent un (une carte, une fiche ou une mise en scène du produit) ; une section d'ambiance qui nomme un produit dans une phrase n'en a pas, et leur absence n'y est jamais un défaut.`] : []),
     `PRIX : tels qu'écrits dans les textes attendus ; « ${PRIX_A_COMPLETER} » est juste.`,
   ].join("\n");
 }
@@ -499,3 +514,43 @@ export const slugMarque = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, 
 
 /** Un chemin de fichier de thème accepté (aucun chemin qui sort du thème, seulement les dossiers d'un thème Shopify). */
 export const cheminSur = (p: string) => /^(layout|templates|sections|snippets|assets|config|locales)\/[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)?$/.test(p.replace(/^\/+/, "")) && !p.includes("..");
+
+/**
+ * LE LOGO DU SITE CODÉ, contrôlé sans IA (29 novembre 2026, second essai réel de Havane : sur les dessins du téléphone, le
+ * logo avait perdu sa ligne sous le nom). Le code doit poser les VRAIS fichiers du logo, faits par le Studio : l'en-tête
+ * charge `<marque>-logo.png` (ou sa version claire), le pied de page, sur fond sombre, `<marque>-logo-clair.png`. Aucun
+ * logo dessiné à leur place (un SVG, un texte, une autre image) : chaque écart est un défaut, rapporté comme les autres
+ * contrôles. Les dessins ne sont jamais touchés. Lu dans les fichiers du thème : la section de l'en-tête (ou du pied), les
+ * extraits qu'elle rend, sinon le bloc `<header>` (ou `<footer>`) de la mise en page.
+ */
+export function controleDuLogo(fichiers: readonly { path: string; content: string }[], logo: string, logoClair: string): string[] {
+  const par = new Map(fichiers.map((f) => [f.path.replace(/^\/+/, ""), f.content]));
+  const extraits = (src: string) => [...src.matchAll(/\{%-?\s*(?:render|include)\s+['"]([\w.-]+)['"]/g)].map((m) => par.get(`snippets/${m[1]}.liquid`) ?? "").join("\n");
+  const bloc = (balise: "header" | "footer") => {
+    const section = par.get(`sections/${balise}.liquid`) ?? [...par.entries()].find(([k]) => k.startsWith("sections/") && k.endsWith(".liquid") && k.includes(balise))?.[1];
+    if (section != null) return `${section}\n${extraits(section)}`;
+    const mise = par.get("layout/theme.liquid") ?? "";
+    const m = new RegExp(`<${balise}\\b[\\s\\S]*?</${balise}>`, "i").exec(mise);
+    return m ? `${m[0]}\n${extraits(m[0])}` : null;
+  };
+  const echap = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const charge = (src: string, f: string) => new RegExp(`['"]${echap(f)}['"]\\s*\\|\\s*asset_(?:img_)?url`).test(src);
+  const defauts: string[] = [];
+  for (const [balise, nom, attendu] of [["header", "l'en-tête", logo], ["footer", "le pied de page", logoClair]] as const) {
+    const src = bloc(balise);
+    if (src == null) { defauts.push(`${nom} est introuvable dans le code : son logo n'a pas pu être contrôlé`); continue; }
+    const vrai = charge(src, logo), clair = charge(src, logoClair);
+    if (!vrai && !clair) defauts.push(`${nom} ne charge pas le vrai logo (${attendu})`);
+    else if (balise === "footer" && !clair) defauts.push(`le pied de page, sur fond sombre, charge le logo foncé (${logo}) au lieu du logo clair (${logoClair})`);
+    // Une autre image de la boutique posée dans l'en-tête ou le pied (à la place du logo).
+    const autres = [...new Set([...src.matchAll(/['"]([\w.-]+\.(?:png|webp|jpe?g|gif|svg))['"]\s*\|\s*asset_(?:img_)?url/gi)].map((m) => m[1]).filter((f) => f !== logo && f !== logoClair))];
+    if (autres.length) defauts.push(`${nom} charge une autre image que le logo (${autres.slice(0, 3).join(", ")})`);
+    // Un logo dessiné : un SVG, ou une image d'ailleurs, marqué comme logo.
+    if (/<svg\b[^>]*(?:class|id|aria-label)\s*=\s*["'][^"']*logo/i.test(src)) defauts.push(`${nom} dessine un logo en SVG au lieu de charger le vrai fichier`);
+    // Les variables qui portent le vrai fichier ({% assign logo_src = 'marque-logo.png' | asset_url %}) valent le fichier.
+    const vars = [...src.matchAll(/assign\s+(\w+)\s*=\s*['"]([\w.-]+)['"]\s*\|\s*asset_(?:img_)?url/g)].filter((m) => m[2] === logo || m[2] === logoClair).map((m) => m[1]);
+    const imagesLogo = [...src.matchAll(/<img\b[^>]*>/gi)].map((m) => m[0]).filter((t) => /(?:class|id|alt)\s*=\s*["'][^"']*logo/i.test(t) && !t.includes(logo) && !t.includes(logoClair) && !vars.some((v) => new RegExp(`\\{\\{-?\\s*${v}\\b`).test(t)));
+    if (imagesLogo.length) defauts.push(`${nom} pose comme logo une image qui n'est pas le vrai fichier`);
+  }
+  return defauts;
+}

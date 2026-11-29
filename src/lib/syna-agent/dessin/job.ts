@@ -39,7 +39,7 @@ import { buildSpec } from "../../theme/directions";
 import { contentFromInput, libraryFiller } from "../../theme/library-fill";
 import { localCopy } from "../../engine/local-copy";
 import { emptyProduct } from "../../project-types";
-import { DESSINS_ORDINATEUR, ECRANS_DU_TELEPHONE, recopiesDuPlan, recopiesPourLeJuge, appliquerJugement, consigneCorrigee, demandeDeRelecture, produitsDessinesALEssai, RELECTURE_DESSIN_SYSTEM, RelectureDessinSchema, type ProduitDuDessin, type RelectureDessin, insecables, FIDELE_SYSTEM, FideleSchema, morceauxSurs, nettoyerPlan, corrigerFichiers, textesDuCode, CODE_SYSTEM, CodeSchema, cheminSur, consignesDessins, demandeCode, JUGE_SYSTEM, JugementSchema, PLAN_SYSTEM, PlanSchema, slugMarque, type Identite, type PlanPage } from "./methode";
+import { controleDuLogo, DESSINS_ORDINATEUR, ECRANS_DU_TELEPHONE, recopiesDuPlan, recopiesPourLeJuge, appliquerJugement, consigneCorrigee, demandeDeRelecture, produitsDessinesALEssai, RELECTURE_DESSIN_SYSTEM, RelectureDessinSchema, type ProduitDuDessin, type RelectureDessin, insecables, FIDELE_SYSTEM, FideleSchema, morceauxSurs, nettoyerPlan, corrigerFichiers, textesDuCode, CODE_SYSTEM, CodeSchema, cheminSur, consignesDessins, demandeCode, JUGE_SYSTEM, JugementSchema, PLAN_SYSTEM, PlanSchema, slugMarque, type Identite, type PlanPage } from "./methode";
 import { causePourLeClient } from "../../ai/phrase-pour-le-client";
 import { phraseDuLogoFini } from "../planche-de-marque";
 import { sinaModels } from "../models";
@@ -482,7 +482,12 @@ export async function runDessinJob(ctx: JobContext) {
       for (const o of await check(theme)) { if (o.severity === 0) { erreurs++; if (exemples.length < 5) exemples.push(`${o.check} : ${String(o.message).slice(0, 140)}`); } else if (o.severity === 1) avertissements++; }
     } catch (e) { exemples.push(`contrôle de Shopify non fait (${(e as Error).message.slice(0, 120)})`); }
     const captures = await capturesAccueil(p, ctx.job.id, theme);
-    return { erreurs, avertissements, exemples, captures };
+    // Le logo : l'en-tête et le pied chargent les vrais fichiers du Studio, jamais un logo dessiné (gratuit, sans IA).
+    const lus: { path: string; content: string }[] = [];
+    const lire = (d: string) => { for (const f of fs.readdirSync(d)) { const x = path.join(d, f); if (fs.statSync(x).isDirectory()) lire(x); else if (f.endsWith(".liquid")) lus.push({ path: path.relative(theme, x), content: fs.readFileSync(x, "utf8") }); } };
+    lire(theme);
+    const logo = controleDuLogo(lus, logoFichier, logoClairFichier);
+    return { erreurs, avertissements, exemples, captures, logo };
   });
 
   const res = { plan: { idee: plan.idee, sections: plan.sections.map((s) => s.nom) }, juge: { corrections: juge.appliquees, ignorees: juge.ignorees, avis: jugement.avis, ...(recopies.length ? { recopies } : {}), code: { corrections: corrigesCode, demandees: jugeCode.corrections.length, avis: jugeCode.avis } }, dessins: Object.values(dessins), photosCreees: creees.filter((c) => c.id).length, photosSecours: secours, photosRefusees: creees.filter((c) => c.refusee).map((c) => ({ section: c.n, produit: c.produit, defaut: c.refusee, assetId: c.id })), fichiers: ecrits, notes: code.notes, controle };
@@ -586,7 +591,7 @@ export function resultatDessin(projectId: string, jobId?: string) {
     const defautDe = (i: number) => d.relecture?.[i]?.defauts ?? [];
     return { etape: "dessins" as const, plan: d.plan, juge: d.juge, dessins: d.dessins, restes, images: d.dessins.map((id, i) => ({ href: lien(id), label: `${noms[i] ?? L("Dessin de ton accueil", "Home page drawing")}${defautDe(i).length ? L(` — encore à reprendre : ${defautDe(i).join(" ; ")}`, ` — still to fix: ${defautDe(i).join("; ")}`) : ""}`, appareil: (i < 3 ? "ordinateur" : "telephone") as "ordinateur" | "telephone" })).filter((x) => x.href) };
   }
-  const r = JSON.parse(row.result) as { photosRefusees?: { section: number; produit: string | null; defaut?: string; assetId: string | null }[]; plan: { idee: string; sections: string[] }; juge: { corrections: number; avis: string }; dessins: string[]; controle: { erreurs: number; avertissements: number; exemples: string[]; captures: { appareil: string; assetId: string | null; debordement: boolean; horsEcran: string[]; manquantes: number; panier?: boolean; produitsAbsents?: string[]; photosRecadrees?: { photo: string; garde: number }[] }[] }; notes: string; photosCreees: number };
+  const r = JSON.parse(row.result) as { photosRefusees?: { section: number; produit: string | null; defaut?: string; assetId: string | null }[]; plan: { idee: string; sections: string[] }; juge: { corrections: number; avis: string }; dessins: string[]; controle: { erreurs: number; avertissements: number; exemples: string[]; captures: { appareil: string; assetId: string | null; debordement: boolean; horsEcran: string[]; manquantes: number; panier?: boolean; produitsAbsents?: string[]; photosRecadrees?: { photo: string; garde: number }[] }[]; /** Les défauts du logo du site codé (absent des anciennes tâches). */ logo?: string[] }; notes: string; photosCreees: number };
   const lien = (id: string | null) => (id ? assetUrl({ id }) : null);
   return { ...r, etape: "code" as const, images: [
     ...r.dessins.map((id, i) => ({ href: lien(id), label: i < 3 ? L(`Dessin, ordinateur (${i + 1}/3)`, `Drawing, desktop (${i + 1}/3)`) : L(`Dessin, téléphone, écran ${i - 2}/${r.dessins.length - 3}`, `Drawing, phone, screen ${i - 2}/${r.dessins.length - 3}`) })),
