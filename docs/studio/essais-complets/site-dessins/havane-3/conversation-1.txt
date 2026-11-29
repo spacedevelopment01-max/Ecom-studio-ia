@@ -1,0 +1,9 @@
+
+CLIENT : Tu peux refaire les dessins de ma page d'accueil ?
+
+SINA : D'accord, je redessine ton accueil sur ordinateur et sur téléphone. Je garde tes trois corrections et je surveille les défauts relevés : l'ouverture répétée, la virgule du sous-titre, la page sur téléphone et les cadres « Ta photo ici » manquants. C'est une nouvelle création complète, la carte affiche son coût et rien ne part avant ta confirmation.
+   (confirmation)
+
+🟧 CARTE D'ACCORD : cost
+
+— état : waiting_confirmation · étape 7 · budget engagé 11.126809302325581 % · 24 s
