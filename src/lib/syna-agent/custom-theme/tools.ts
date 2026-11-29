@@ -57,7 +57,7 @@ import { ORIGINALITY_CALLS_MAX, ORIGINALITY_CAP_MICRO, ORIGINALITY_SYSTEM, ORIGI
 import { LOOK_CAP_MICRO, LOOK_PAGES_MAX, LOOK_TYPICAL_MICRO } from "./looks";
 import { TenueSchema, constructionsOf, isTenueSection, sansArche, tenueSection, validConstruction } from "./tenue";
 import { ecartVariete, estVariete, fitVarietePieces, fitVarieteSites, METIER_COMPARES, SITES_COMPARES, varieteSitesBrief, varieteSitesGaps, type SiteVu } from "./variete-sites";
-import { llmJson, routeLlm } from "../../ai/llm";
+import { llmJson, plafondDuPremierAppel, routeLlm, type LlmCall } from "../../ai/llm";
 import { FX_SAFETY, requirePrice, usdToEur } from "../../ai/config";
 import { EUR } from "../../billing";
 import { getJsonSetting } from "../../settings";
@@ -466,14 +466,12 @@ export async function runDesign(ctx: ToolContext, a: DesignArgs, mode: DesignMod
   const base = `syna:${ctx.runId}:${tag}`;
   // Le juge ne passe pas sur la suite d'un concept déjà choisi : ses deux pages ont été jugées avant d'être montrées.
   const judgeRaw = mode.kind === "complete" ? null : customDesignDeps.judge ?? (customDesignDeps.call ? null
-    : (text: string, key: string) => withTrace({ jobId, projectId: p.id, step: `${tag}-judge`, costCapMicro: (jobId ? jobSpentMicro(jobId) : 0) + originalityCapMicro() + knowledgeCapMicro("juge", "quality_control", 1) }, () =>
-        llmJson({ nouvelleSiChangee: true, task: "quality_control", userId: ctx.user.id, projectId: p.id, jobId, system: educated(ORIGINALITY_SYSTEM, "juge"), promptKey: "syna-custom-originality-2", prompt: text, maxTokens: 2500, maxOutputTokens: 5000, usageKey: key, routing: { difficulty: "complex" } }, OriginalitySchema)));
+    : async (text: string, key: string) => { const c = appelDuJugeDeLOriginalite({ userId: ctx.user.id, projectId: p.id, jobId, prompt: text, usageKey: key }); return withTrace({ jobId, projectId: p.id, step: `${tag}-judge`, costCapMicro: (jobId ? jobSpentMicro(jobId) : 0) + await plafondDeLAvis(c, OriginalitySchema) }, () => llmJson(c, OriginalitySchema)); });
   const judge = judgeRaw ? async (x: Design, key: string): Promise<Originality> => OriginalitySchema.parse(await judgeRaw(originalityPrompt({ brief, design: x, references: refs.text, first: mode.kind === "concept" ? mode.other ?? null : null }), key)) : null;
   // Le second regard (séparé du concepteur ET du juge de l'ordre) : il ne corrige rien, il dit page par page « conforme »
   // ou « non conforme ». Celui qui corrige n'est jamais celui qui valide.
   const regardRaw = customDesignDeps.second ?? (customDesignDeps.call ? null
-    : (text: string, key: string) => withTrace({ jobId, projectId: p.id, step: `${tag}-second`, costCapMicro: (jobId ? jobSpentMicro(jobId) : 0) + secondRegardCapMicro() + knowledgeCapMicro("secondRegard", "quality_control", 1) }, () =>
-        llmJson({ nouvelleSiChangee: true, task: "quality_control", userId: ctx.user.id, projectId: p.id, jobId, system: educated(SECOND_REGARD_SYSTEM, "secondRegard"), promptKey: "syna-custom-second-regard-1", prompt: text, maxTokens: 3000, maxOutputTokens: 6000, usageKey: key, routing: { difficulty: "complex" } }, SecondRegardSchema)));
+    : async (text: string, key: string) => { const c = appelDuSecondRegard({ userId: ctx.user.id, projectId: p.id, jobId, prompt: text, usageKey: key }); return withTrace({ jobId, projectId: p.id, step: `${tag}-second`, costCapMicro: (jobId ? jobSpentMicro(jobId) : 0) + await plafondDeLAvis(c, SecondRegardSchema) }, () => llmJson(c, SecondRegardSchema)); });
   const regard = regardRaw ? async (x: Design, key: string): Promise<SecondRegard> => {
     const pages: RegardPage[] = x.pages.flatMap((pg) => { const k = kindOfKey(pg.key); if (!k) return []; const r = partitionChoisie(x, pg, k, facts); return [{ key: pg.key, partition: r.partition, why: r.why }]; });
     return SecondRegardSchema.parse(await regardRaw(secondRegardPrompt({ brief: briefDuRegard, preuves: preuvesText, business: site.business, angle: oc.angle ?? (strategieV2 ? strategieEnBref(strategieV2) : null), design: x, pages }), key));
@@ -665,6 +663,21 @@ export const designKnowledge = (judge: boolean) => ({
  * la plus longue d'un site entier, la sortie réservée, et une marge. Le devis (designCost) compte la même somme.
  */
 export const AVIS_OUTPUT_RESERVE_TOKENS = 8000;
+/** Qui fait l'appel et sa clé : le reste de la demande des relecteurs est fixé ici. */
+type QuiAppelle = { userId: string; projectId: string; jobId: string | null; prompt: string; usageKey: string };
+/** L'appel du juge de l'originalité, tel qu'il part (lu aussi par le test des plafonds des premiers appels). */
+export const appelDuJugeDeLOriginalite = (o: QuiAppelle): LlmCall => ({ nouvelleSiChangee: true, task: "quality_control", userId: o.userId, projectId: o.projectId, jobId: o.jobId, system: educated(ORIGINALITY_SYSTEM, "juge"), promptKey: "syna-custom-originality-2", prompt: o.prompt, maxTokens: 2500, maxOutputTokens: 5000, usageKey: o.usageKey, routing: { difficulty: "complex" } });
+/** L'appel du second regard, tel qu'il part. */
+export const appelDuSecondRegard = (o: QuiAppelle): LlmCall => ({ nouvelleSiChangee: true, task: "quality_control", userId: o.userId, projectId: o.projectId, jobId: o.jobId, system: educated(SECOND_REGARD_SYSTEM, "secondRegard"), promptKey: "syna-custom-second-regard-1", prompt: o.prompt, maxTokens: 3000, maxOutputTokens: 6000, usageKey: o.usageKey, routing: { difficulty: "complex" } });
+/**
+ * La part d'UN avis au moment de l'appel (29 novembre 2026) : le coût maximal de SA vraie demande, par la formule de la
+ * réservation (`plafondDuPremierAppel` : même route, même schéma, mémoire d'une heure en différé, entrée comptée au plus).
+ * La part fixe d'avant (signes / 3, mémoire à 1,25, schéma non compté) pouvait rester
+ * sous le prix au pire de sa propre demande : l'avis n'aurait jamais été envoyé (le plan des publications l'a montré).
+ */
+export async function plafondDeLAvis(call: LlmCall, schema: z.ZodType): Promise<number> {
+  return (await plafondDuPremierAppel(call, schema)).totalMicro;
+}
 /** Jetons d'entrée au plus de la demande : le dossier, les preuves et toutes les sections des pages importantes. */
 export const SECOND_REGARD_PROMPT_TOKENS = 36_000;
 /** Le dossier, les références du secteur, l'accueil et la page qui vend. */

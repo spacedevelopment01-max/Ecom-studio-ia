@@ -21,7 +21,7 @@ import { z } from "zod";
 import { L } from "../i18n-server";
 import { UserFacingError, type JobContext } from "../jobs";
 import { loadProject, type Project } from "../projects";
-import { llmJson } from "../ai/llm";
+import { llmJson, plafondDuPremierAppel, type LlmCall } from "../ai/llm";
 import { lintClaims } from "../ai/tasks";
 import { extraDesFaits } from "./faits-a-montrer";
 import { accrocheSansOrdre, limitesDuProjet } from "./angles-v2/communication";
@@ -254,24 +254,30 @@ export async function runPostsPlanJob(ctx: JobContext) {
   const offer = [String(j.start?.offer?.value ?? ""), p.product?.name, p.product?.category, p.product?.summary, ...products, ...(p.business === "services" ? (p.services?.services ?? []).map((x) => x.name) : [])].filter(Boolean).join(" ");
   const core = [p.product?.name, p.product?.category, ...products, ...(p.business === "services" ? (p.services?.services ?? []).map((x) => x.name) : [])].filter(Boolean).join(" ");
   const models = publicationModelsFor(offer, p.business === "services" ? "services" : "products", core);
-  const planCap = postsPlanCallCapMicro(), judgeCap = postsJudgeCallCapMicro();
-  const ask = <T,>(step: string, system: string, prompt: string, schema: z.ZodType<T>, dep: ((prompt: string, usageKey: string) => Promise<unknown>) | undefined, o: { task: "strategy" | "quality_control"; cap: number; out: number }): Promise<T> => ctx.step(step, async () => {
+  /**
+   * Le plafond de chaque appel (29 novembre 2026) : le coût maximal de SA vraie demande, par la formule de la réservation
+   * (`plafondDuPremierAppel`), dans le plafond de la tâche. Avant, un plafond fixe (POSTS_PLAN_CAP_MICRO et le savoir
+   * compté à 3 signes par jeton, mémoire à 1,25) refusait le plan de Havane avant tout appel : sa demande, en différé
+   * (mémoire d'une heure, au double du prix d'entrée) et avec le schéma imposé, coûtait plus au pire. Le devis ne change pas.
+   */
+  const ask = <T,>(step: string, system: string, prompt: string, schema: z.ZodType<T>, dep: ((prompt: string, usageKey: string) => Promise<unknown>) | undefined, o: { task: "strategy" | "quality_control"; out: number }): Promise<T> => ctx.step(step, async () => {
     const usageKey = `${ctx.job.id}:${step}`;
-    return schema.parse(dep ? await dep(prompt, usageKey)
-      : await withTrace({ jobId: ctx.job.id, projectId: p.id, step: `syna-posts-${step}`, costCapMicro: Math.min(o.cap, a.capMicro) }, () =>
-          llmJson({ task: o.task, userId: p.userId, projectId: p.id, jobId: ctx.job.id, system, promptKey: `syna-posts-${step.replace(/:\d+$/, "")}-1`, prompt, maxTokens: o.out, maxOutputTokens: o.out * 2, usageKey, routing: { difficulty: "complex" } }, schema, { strict: true })));
+    if (dep) return schema.parse(await dep(prompt, usageKey));
+    const call: LlmCall = { task: o.task, userId: p.userId, projectId: p.id, jobId: ctx.job.id, system, promptKey: `syna-posts-${step.replace(/:\d+$/, "")}-1`, prompt, maxTokens: o.out, maxOutputTokens: o.out * 2, usageKey, routing: { difficulty: "complex" } };
+    const plafond = (await plafondDuPremierAppel(call, schema, { strict: true })).totalMicro;
+    return schema.parse(await withTrace({ jobId: ctx.job.id, projectId: p.id, step: `syna-posts-${step}`, costCapMicro: Math.min(plafond, a.capMicro) }, () => llmJson(call, schema, { strict: true })));
   });
 
   // 1) La stratège écrit les trois groupes.
   ctx.progress(0.1, L("J'écris le plan de tes publications", "Writing your posts plan"));
   const base = postsPlanPrompt(brief, angles, products, { look: boardLook(j), people, guidance: a.guidance, previous: j.posts?.groups, models: models.forPlanner });
-  let groups: PostGroup[] = (await ask("plan", postsEducated(POSTS_PLAN_SYSTEM, "stratege"), base, PostsPlanSchema, postsPlanDeps.plan, { task: "strategy", cap: planCap, out: 7000 })).groups;
+  let groups: PostGroup[] = (await ask("plan", postsEducated(POSTS_PLAN_SYSTEM, "stratege"), base, PostsPlanSchema, postsPlanDeps.plan, { task: "strategy", out: 7000 })).groups;
 
   // 2) et 3) Contrôles du Studio, puis le juge lit le plan entier.
   const notes: string[] = [];
   const judge = async (round: number, only?: number[]) => {
     const prompt = `${brief}${models.forJudge ? `\n\n${models.forJudge}` : ""}\n\nANGLES CHOISIS : ${angles.map((x) => `${x.id} = « ${x.title} » (émotion : ${x.emotion})`).join(" ; ")}\n\nPLAN À JUGER${only ? ` (les groupes ${only.map((i) => i + 1).join(" et ")} viennent d'être réécrits : juge-les, les autres sont déjà gardés)` : ""} :\n${JSON.stringify(groups.map(showGroup))}`;
-    return ask(`judge:${round}`, postsEducated(POSTS_JUDGE_SYSTEM, "juge"), prompt, PostsJudgeSchema, postsPlanDeps.judge, { task: "quality_control", cap: judgeCap, out: 3000 });
+    return ask(`judge:${round}`, postsEducated(POSTS_JUDGE_SYSTEM, "juge"), prompt, PostsJudgeSchema, postsPlanDeps.judge, { task: "quality_control", out: 3000 });
   };
   type Refusal = { index: number; why: string; fixes: string[] };
   const refusalsOf = (v: z.infer<typeof PostsJudgeSchema> | null, only?: number[]): Refusal[] => {
@@ -294,7 +300,7 @@ export async function runPostsPlanJob(ctx: JobContext) {
     try {
       const prompt = `${base}\n\n${POSTS_FIX_ASK}\n\nGROUPES GARDÉS (ne leur ressemble pas) :\n${JSON.stringify(groups.map(showGroup).filter((g) => !refused.some((r) => r.index === g.index)))}\n\nGROUPES À RÉÉCRIRE :\n${JSON.stringify(refused.map((r) => ({ ...showGroup(groups[r.index], r.index), corrections: r.fixes })))}`;
       // La consigne de la stratège, inchangée : ses cahiers sont relus en mémoire au lieu d'être réécrits au double du prix.
-      const fixed = await ask("fix", postsEducated(POSTS_PLAN_SYSTEM, "stratege"), prompt, PostsFixSchema, postsPlanDeps.fix, { task: "strategy", cap: planCap, out: 7000 });
+      const fixed = await ask("fix", postsEducated(POSTS_PLAN_SYSTEM, "stratege"), prompt, PostsFixSchema, postsPlanDeps.fix, { task: "strategy", out: 7000 });
       const redone = refused.map((r) => r.index).filter((i) => fixed.groups.some((x) => x.index === i));
       groups = groups.map((g, i) => fixed.groups.find((x) => x.index === i && redone.includes(i))?.group ?? g);
       if (redone.length) {

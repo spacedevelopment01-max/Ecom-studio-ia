@@ -7,6 +7,12 @@
  * docs/studio/angles-v2-plafonds-communication.json.
  *
  * Le client est inventé (des tasses en grès, une boutique ; puis la même marque en entreprise de services).
+ *
+ * Limite de cette mesure (29 novembre 2026, plan des publications de Havane refusé avant tout appel) : elle compte
+ * l'entrée à trois signes par jeton, au prix d'écriture en mémoire de cinq minutes (× 1,25), sans le schéma de sortie, et
+ * sur une demande sans les modèles du secteur ni la direction de la planche ; le juge du plan n'y est pas mesuré. Or le plan
+ * part en différé (mémoire d'une heure, × 2) et le vrai comptage est plus haut. La mesure qui fait foi pour les plafonds
+ * d'appel est tests/plafonds-des-premiers-appels.test.ts (la formule de llmJson, sur la vraie demande).
  */
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";

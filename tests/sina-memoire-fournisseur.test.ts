@@ -281,7 +281,9 @@ describe("mémoire d'une heure et fil qui ne fait que s'allonger (22 novembre 20
     const src = fs.readFileSync("src/lib/syna-agent/custom-theme/brand.ts", "utf8");
     // Depuis l'audit du site (partie 3), la partie du plan commune à tout le site part avec le résumé, en mémoire.
     // Les textes s'écrivent par page (audit du site, partie 4) ; la reprise d'une section reste section par section.
-    expect(src.match(/promptKey: "syna-custom-page-1", context: dossierEtPlan, prompt/g)).toHaveLength(1);
+    // L'appel d'une page est écrit une fois (appelDesTextesDUnePage, lu aussi par le test des plafonds) et reçoit le dossier et le plan.
+    expect(src.match(/promptKey: "syna-custom-page-1", context: o\.context, prompt: o\.prompt/g)).toHaveLength(1);
+    expect(src.match(/appelDesTextesDUnePage\(\{ userId: p\.userId, projectId: p\.id, jobId: ctx\.job\.id, context: dossierEtPlan, prompt,/g)).toHaveLength(1);
     expect(src.match(/promptKey: "syna-custom-section-2", context: dossierEtPlan, prompt/g)).toHaveLength(1);
     expect(src).toMatch(/const dossierEtPlan = commun \? `\$\{brief\}\\n\\n\$\{commun\}` : brief;/);
     expect(src).not.toMatch(/sectionWritePrompt\(brief,/);
