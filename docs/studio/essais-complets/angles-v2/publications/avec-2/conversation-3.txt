@@ -1,0 +1,6 @@
+   · jobs.wait fait : Tâche terminée : je relis le résultat.
+
+SINA : Ton nouveau plan est affiché au-dessus ; il a coûté environ 0,8 % de ton budget IA. Le groupe 1 tient bien, mais la description de sa photo est à compléter. J'ai des doutes sur les deux autres. Groupe 2 : la question et l'émotion sont justes, mais la description de la photo est coupée. Les volets bleus à côté de la brique rose risquent aussi de faire carte postale, et la liste de quartiers ressemble à une liste à cocher. Groupe 3 : le conseil sur la longueur de la ceinture est mince, il ressemble presque à un ordre donné au lecteur, et le lien avec Toulouse reste faible. Je te conseille de corriger ces points avant de créer les images. Un nouveau plan est payant : une carte t'en indiquerait le coût.
+  ❓ On corrige ces points dans un nouveau plan, ou tu gardes celui-ci ?  [Refais le plan en corrigeant ces points | Je garde ce plan, crée les images]
+
+— état : waiting_user · étape 7 · budget engagé 6.132995348837209 % · 539 s

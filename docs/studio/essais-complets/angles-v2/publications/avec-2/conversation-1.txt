@@ -1,0 +1,9 @@
+
+CLIENT : Tu peux refaire mon plan de publications ?
+
+SINA : Je refais le plan de tes trois groupes de publications Instagram, autour de ton angle « L'appartenance ». J'y corrige les points que je t'ai signalés : les descriptions de photos coupées, le portefeuille en trop dans le groupe 3, le mot-dièse trop général et la première phrase trop longue. La carte qui s'affiche t'en indique le coût, et rien ne démarre avant ta confirmation.
+   (confirmation)
+
+🟧 CARTE D'ACCORD : cost
+
+— état : waiting_confirmation · étape 7 · budget engagé 5.106620930232558 % · 12 s

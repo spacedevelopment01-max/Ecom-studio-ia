@@ -1,0 +1,109 @@
+{
+  "round": 3,
+  "groups": [
+    {
+      "angleId": "strategie-3",
+      "subject": "usage",
+      "title": "Portefeuille : 11 x 9 cm de Toulouse",
+      "points": [
+        "11 x 9 cm, glissé dans la poche du manteau",
+        "Cuir de vachette pleine fleur, tannage végétal",
+        "Fait main à Toulouse"
+      ],
+      "cta": "Et toi, tu le sors dans quelle ville ?",
+      "caption": "Un comptoir de café, une autre ville, et ce geste d'avant : le portefeuille qui sort de la poche.\n\nIl mesure 11 x 9 cm. Il est fait main à Toulouse, cousu main au point sellier, dans un cuir de vachette pleine fleur au tannage végétal.\n\nPartout où tu poses ton café, un petit bout de la ville arrive avec toi. Toi, c'est dans quelle ville qu'il sort le matin ?",
+      "hashtags": [
+        "#portefeuillecuir",
+        "#faitmainatoulouse",
+        "#maroquinerietoulouse"
+      ],
+      "visual": "Photo de biais à hauteur de comptoir, format 4:5. Un comptoir de café en zinc patiné occupe le bas de l'image. À gauche, une tasse de café noir sur sa soucoupe blanche avec une petite cuillère, et deux pièces de monnaie posées à plat. Au centre droit, une place libre et nette sur le zinc, où se posera la vraie photo du Portefeuille, entier, à plat. Le tiers haut est l'arrière-plan flou d'une vitrine légèrement embuée et d'une rue grise du matin : partie calme pour le titre. Lumière froide et douce d'un matin d'hiver venue de la vitrine, un seul reflet chaud sur le zinc. La scène contient exactement quatre objets plus le portefeuille. Aucune personne, aucun texte, aucun logo, aucune enseigne",
+      "look": "Vue de biais à hauteur de comptoir, palette froide gris zinc et bleu de matin, scène de café dans une autre ville.",
+      "product": "Portefeuille",
+      "concept": {
+        "idea": "Le portefeuille posé sur le comptoir d'un café ailleurs, comme ce qui reste de Toulouse dans un geste du matin.",
+        "composition": "Portefeuille au centre droit sur le zinc, tasse à gauche ; titre dans le tiers haut sur la vitrine floue ; points en petit sous le titre à gauche ; appel en pastille en bas à gauche, sur le zinc.",
+        "framing": "Plan rapproché de biais, objectif 50 mm, appareil à hauteur du comptoir, faible profondeur de champ.",
+        "setting": "Comptoir de café en zinc patiné, vitrine embuée et rue grise du matin en arrière-plan flou.",
+        "light": "Lumière naturelle froide de vitrine, matin d'hiver, un reflet chaud unique sur le métal.",
+        "materials": "Zinc patiné, faïence blanche, cuir du vrai portefeuille, pièces de monnaie.",
+        "typography": "Lettres à empattement fines, crème, sobres ; points en capitales espacées discrètes.",
+        "effects": "",
+        "rationale": "L'usage le plus ordinaire du portefeuille devient le lien avec Toulouse : la ville vécue se glisse dans un geste du quotidien ailleurs, ce que porte l'angle.",
+        "diversity": "Seule image en vue de biais, seule palette froide grise, seule scène d'intérieur de café avec un produit au premier plan.",
+        "ctaStyle": "link"
+      }
+    },
+    {
+      "angleId": "strategie-3",
+      "subject": "question",
+      "title": "Toulouse : ton quartier, c'était lequel ?",
+      "points": [
+        "Saint-Cyprien, les Carmes, Arnaud-Bernard ou ailleurs",
+        "La rue où tu rentrais le soir"
+      ],
+      "cta": "Et toi, quelle rue revient en premier ?",
+      "caption": "Il y a la brique qui rosit vers la fin du jour et un volet qu'on reconnaîtrait les yeux fermés.\n\nChacun garde son coin de Toulouse : la rue de l'appartement d'étudiant, la place du premier café, le trajet du retour.\n\nNos pièces sont faites main à Toulouse depuis 2019, un peu pour ces rues-là. Ton quartier, c'était lequel ?",
+      "hashtags": [
+        "#briquetoulousaine",
+        "#saintcyprien",
+        "#maroquinerietoulouse"
+      ],
+      "visual": "Photo presque frontale, format 4:5, d'un pan de façade toulousaine en briques roses, appareil à hauteur d'homme décalé de quelques degrés vers la droite. Dans le tiers bas à droite, une fenêtre aux volets de bois bleu pâle à la peinture écaillée, l'un entrouvert ; à sa gauche, une descente de gouttière en zinc terni. Quelques briques ébréchées, joints creusés par le temps. La moitié haute est un mur de briques sans ouverture : partie calme pour le titre. Soleil rasant de fin d'après-midi venu de gauche. Légère profondeur de champ : volet net, haut du mur doucement adouci. Exactement trois éléments : mur, fenêtre, gouttière. Aucune personne, aucun texte, aucune plaque, aucun monument, aucun",
+      "look": "Plan presque frontal sur une façade usée, palette rose brique et bleu délavé, image de lieu sans produit.",
+      "product": null,
+      "concept": {
+        "idea": "Un pan de mur de brique ébréchée et un volet bleu écaillé : la ville vécue qui fait remonter le souvenir de sa propre rue.",
+        "composition": "Mur dans la moitié haute portant le titre centré ; fenêtre et volets dans le tiers bas à droite ; points en petit sous le titre ; appel en pastille en bas à gauche.",
+        "framing": "Plan presque frontal, objectif 50 mm, appareil à hauteur d'homme légèrement décalé, légère profondeur de champ.",
+        "setting": "Façade de quartier toulousain en briques roses, rue ordinaire, sans repère célèbre.",
+        "light": "Soleil rasant de fin d'après-midi venu de gauche, chaud et doré, ombres longues dans les joints.",
+        "materials": "Brique rose ébréchée, mortier clair, bois peint bleu écaillé, zinc de gouttière terni.",
+        "typography": "Lettres à empattement fines, crème ou brun foncé, une seule ligne de titre aérée.",
+        "effects": "",
+        "rationale": "Une rue familière touche plus qu'une vue du Capitole : la question ouvre la mémoire de chacun et fait parler les Toulousains de cœur sans rien vendre.",
+        "diversity": "Seule image sans produit, seule façade en plan presque frontal, seule dominante rose brique et bleu, usure visible plutôt qu'objet posé.",
+        "ctaStyle": "none"
+      },
+      "doubt": "La question utile et l'émotion sont justes, mais la description de la photo est tronquée (« aucun ») et les volets bleus, à côté de la brique rose, risquent une image de carte postale. Le point « Saint-Cyprien, les Carmes… » sert aussi de liste à cocher."
+    },
+    {
+      "angleId": "strategie-3",
+      "subject": "conseil",
+      "title": "Ceinture : un repère simple pour la longueur",
+      "points": [
+        "Un repère : ta ceinture habituelle, posée à plat",
+        "De 85 à 115 cm",
+        "Naturel, cognac et noir"
+      ],
+      "cta": "À garder pour le prochain essayage",
+      "caption": "Un matin loin de Toulouse, tu boucles ta ceinture au même cran qu'avant, sans même regarder.\n\nPour en choisir une nouvelle, un repère aide souvent : poser à plat celle que tu portes déjà et voir où elle se ferme d'habitude. Un repère, rien de plus.\n\nLa nôtre va de 85 à 115 cm, en cuir de vachette pleine fleur au tannage végétal, fait main à Toulouse. Trois teintes : naturel, cognac et noir.",
+      "hashtags": [
+        "#ceinturecuir",
+        "#cuirvegetal",
+        "#faitmainatoulouse"
+      ],
+      "visual": "Photo vue exactement du dessus, format 4:5, sur une table en chêne clair au grain visible, un peu marquée par l'usage. Dans la moitié basse, un mètre ruban de couturière crème déroulé en ligne droite sur toute la largeur. Au centre, une place libre en courbe douce où se posera la vraie photo de la Ceinture, entière, boucle à gauche. En bas à droite, un trousseau de deux clés anciennes et un petit carnet fermé à couverture de papier kraft. La moitié haute est le bois nu : partie calme pour le titre. Lumière douce d'une fenêtre du matin venue du haut gauche, ombres courtes. Exactement trois objets plus la ceinture. Aucune personne, aucun texte lisible, aucun logo.",
+      "look": "Vue de dessus à plat, palette claire chêne blond, crème et kraft, nature morte du matin avant de partir.",
+      "product": "Ceinture",
+      "concept": {
+        "idea": "La ceinture couchée près d'un mètre ruban et d'un trousseau de clés : le geste du matin qui reste le même, où qu'on vive.",
+        "composition": "Ceinture au centre en courbe douce, mètre ruban en ligne dessous, clés et carnet en bas à droite ; titre en haut sur le bois nu ; trois points alignés à gauche sous le titre ; appel en pastille en bas à gauche.",
+        "framing": "Vue zénithale, objectif 50 mm, appareil parallèle à la table, netteté sur toute la surface.",
+        "setting": "Table en chêne clair un peu marquée, moment calme du matin avant de sortir de chez soi.",
+        "light": "Lumière naturelle douce d'une fenêtre du matin venue du haut gauche, ombres courtes.",
+        "materials": "Chêne clair, ruban de couturière en tissu, laiton des clés, papier kraft, cuir de la vraie ceinture.",
+        "typography": "Lettres à empattement fines, brun foncé sur le bois clair, points en capitales espacées.",
+        "effects": "",
+        "rationale": "Un repère utile qu'on garde, sans promettre de taille, avec la vraie plage du client ; le trousseau et le geste du matin relient la ceinture au chez-soi, à Toulouse comme ailleurs.",
+        "diversity": "Seule vue de dessus, seule palette claire bois blond et kraft, seule nature morte d'intérieur avec un outil de mesure.",
+        "ctaStyle": "none"
+      },
+      "doubt": "Le conseil est mince et frôle l'ordre au lecteur (« poser à plat… »). L'appel « À garder pour le prochain essayage » est permis, mais le lien avec l'angle de l'appartenance reste faible."
+    }
+  ],
+  "judged": "juges",
+  "overall": "La série est variée en sujets, en cadrages et en palettes, et les faits de la fiche sont bien tenus. Il faut compléter la photo du groupe 1 et donner au conseil sur la ceinture un repère plus utile et plus toulousain.",
+  "notes": [],
+  "at": 1795984619784
+}
