@@ -852,7 +852,7 @@ function ToolResult({ m, projectId, onChoose, busy }: { m: Msg; projectId: strin
  */
 function DessinsDeLAccueil({ images }: { images: { href: string; label: string; appareil?: "ordinateur" | "telephone" }[] }) {
   const t = useT();
-  const [grand, setGrand] = useState<{ href: string; label: string } | null>(null);
+  const [grand, setGrand] = useState<{ href: string; label: string; appareil?: "ordinateur" | "telephone" } | null>(null);
   useEffect(() => {
     if (!grand) return;
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") setGrand(null); };
@@ -866,13 +866,24 @@ function DessinsDeLAccueil({ images }: { images: { href: string; label: string; 
       <figcaption className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"><span>{x.label}</span><span className="flex gap-3"><button type="button" className="underline" onClick={() => setGrand(x)}>{t("Agrandir", "Enlarge")}</button><a className="underline" href={x.href} target="_blank" rel="noreferrer">{t("Ouvrir dans un onglet", "Open in a tab")}</a></span></figcaption>
     </figure>
   );
+  // Un écran du téléphone, posé dans un cadre de téléphone (le dessin est l'écran seul, à sa taille réelle : 29 novembre
+  // 2026, « On est loin d'un rendu téléphone »), assez large pour lire ses textes ; il s'agrandit toujours.
+  const ecran = (x: { href: string; label: string; appareil?: "ordinateur" | "telephone" }, i: number, tous: unknown[]) => (
+    <figure key={x.href} className="w-[260px] shrink-0 snap-start sm:w-[280px]" data-syna-ecran-telephone>
+      <button type="button" className="block w-full cursor-zoom-in rounded-[2.2rem] border-[10px] border-neutral-900 bg-neutral-900 shadow-lg" onClick={() => setGrand(x)} title={t("Agrandir", "Enlarge")} aria-label={`${t("Agrandir", "Enlarge")} : ${x.label}`}>
+        <span className="mx-auto mb-1 block h-1.5 w-16 rounded-full bg-neutral-700" aria-hidden />
+        <img src={x.href} alt={x.label} className="block h-auto w-full rounded-[1.4rem]" loading="lazy" />
+      </button>
+      <figcaption className="flex flex-wrap items-center justify-between gap-2 px-1 py-2 text-xs"><span>{t(`Écran ${i + 1} sur ${tous.length}`, `Screen ${i + 1} of ${tous.length}`)}</span><span className="flex gap-3"><button type="button" className="underline" onClick={() => setGrand(x)}>{t("Agrandir", "Enlarge")}</button><a className="underline" href={x.href} target="_blank" rel="noreferrer">{t("Ouvrir dans un onglet", "Open in a tab")}</a></span></figcaption>
+    </figure>
+  );
   return (
     <div className="mt-2 space-y-3" data-syna-dessin data-syna-dessins-accueil>
       <p className="text-sm font-semibold">{t("Les dessins de ton accueil", "Your home page drawings")}</p>
       {groupe("ordinateur").length > 0 && <div className="space-y-3" data-syna-dessins-ordinateur><p className="text-xs text-muted">{t("Sur ordinateur, de haut en bas", "On desktop, top to bottom")}</p>{groupe("ordinateur").map(vignette)}</div>}
-      {groupe("telephone").length > 0 && <div className="space-y-3" data-syna-dessins-telephone><p className="text-xs text-muted">{t("Sur téléphone", "On phone")}</p><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{groupe("telephone").map(vignette)}</div></div>}
+      {groupe("telephone").length > 0 && <div className="space-y-3" data-syna-dessins-telephone><p className="text-xs text-muted">{t("Sur téléphone, écran par écran, dans l'ordre", "On phone, screen by screen, in order")}</p><div className="-mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2 sm:snap-none sm:flex-wrap sm:overflow-visible" data-syna-ecrans-telephone>{groupe("telephone").map(ecran)}</div></div>}
       {grand && <div role="dialog" aria-modal="true" aria-label={grand.label} className="fixed inset-0 z-50 overflow-auto bg-black/85 p-4" onClick={() => setGrand(null)} data-syna-dessin-agrandi>
-        <div className="mx-auto max-w-[1600px]">
+        <div className={grand.appareil === "telephone" ? "mx-auto max-w-[460px]" : "mx-auto max-w-[1600px]"}>
           <div className="mb-2 flex items-center justify-between gap-2 text-sm text-white"><span>{grand.label}</span><button type="button" className="rounded-lg border border-white/40 px-3 py-1" onClick={() => setGrand(null)}>{t("Fermer", "Close")}</button></div>
           <img src={grand.href} alt={grand.label} className="h-auto w-full rounded-lg" onClick={(e) => e.stopPropagation()} />
         </div>
