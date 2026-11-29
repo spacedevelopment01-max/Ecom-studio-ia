@@ -23,11 +23,17 @@ voix du plan **tant que le plafond du mois n'est pas atteint**.
   Ajoute au `plan` les jours `de` à `a` (par_jour vidéos par jour, aux heures de `horaires`), comme pour `plan_30_jours`, sans
   toucher aux jours existants ni à `plan_debut` : aucun sujet déjà traité ou déjà prévu, sujets pris dans le territoire du
   compte, et tiens compte de ce qui a marché (`analyse` des vidéos, goûts du compte). Réponse : « Ton plan continue jusqu'au… ».
-- **Les statistiques** (`bilan_stats` {videos}) : Clap lit tout seul les vues de chaque vidéo publiée par Post for Me
+- **Les statistiques** (`bilan_stats` {videos}) : Clap lit tout seul les chiffres de **chaque** vidéo publiée par Post for Me,
+  celles qui marchent comme celles qui ne marchent pas (un échec apprend autant qu'un succès)
   (`videos.<id>.stats.par_reseau` = {vues, likes, commentaires, partages, abonnes_gagnes, pourcentage_regarde,
   duree_moyenne_s, vue_en_entier}, selon ce que chaque réseau donne) et te demande un bilan une fois par jour. Pour chaque
   vidéo : range dans `resultats` ce qui s'y trouve (`vues` = le total), écris `analyse` comme pour la demande `resultats`
   (compare avec les vidéos précédentes : catégorie, style, accroche, durée, heure), et mets `analyse_auto` = la date du jour.
+  **Juge d'abord sur la rétention** (`pourcentage_regarde`, `vue_en_entier`, `duree_moyenne_s` comparée à la durée de la
+  vidéo), puis sur les partages, les abonnés gagnés et les commentaires, et seulement ensuite sur les vues : beaucoup de vues
+  avec peu de rétention, c'est une bonne accroche et une histoire qui lâche ; peu de vues avec une forte rétention, c'est une
+  bonne vidéo à mieux accrocher ou à republier à une autre heure. Pour une vidéo qui a peu marché, cherche où les gens partent
+  (la phrase dite à ce moment-là) et ce qui la distingue des bonnes.
   À partir de 3 vidéos analysées, ajoute aux goûts du compte ce qui marche le mieux. Ne devine jamais un chiffre qui manque.
 - **Les heures** (à chaque `bilan_stats`, après l'analyse) : `python3 outils/horaires.py --compte <compte> verifier` (14 jours
   après un changement, l'outil compare les vues et revient tout seul aux anciennes heures si c'est pire), puis
