@@ -1,0 +1,17 @@
+Rejeu n° 1 des deux vérifications des angles v2 — Fil d'Or
+Plafond de l'essai : 0,3000 €
+
+Devis du rejeu des deux vérifications (tarifs du Studio d'essai ; la relecture de la recherche est gratuite, aucune création) :
+- vérification de l'étude : probable 0,0464 €, au plus 0,1102 € par client
+- vérification des stratégies : probable 0,1342 €, au plus 0,1928 € par client
+- pour 1 client : probable 0,1806 €, au plus 0,3031 €
+Plafond conseillé (deux fois le probable, arrondi au demi-euro du dessus) : 0,5000 € (il couvre aussi le pire cas)
+Hors devis : une réponse mal formée à réparer, à la charge du Studio (comptée dans le plafond de l'essai).
+
+- Fil d'Or : fini et rangé · dépense comptée 0,1135 € · rapport /home/user/Ecom-studio-ia/docs/studio/essais-complets/angles-v2/rejeu/fil-dor/rapport-rejeu-1.txt
+
+Appels comptés par le Studio pendant ce rejeu (réservé au plus → réglé) :
+- anthropic:claude-sonnet-5-5 · réservé 0,0908 € → réglé 0,0243 € (settled)
+- anthropic:claude-opus-5-5 · réservé 0,1919 € → réglé 0,0892 € (settled)
+
+Dépense comptée par le Studio : 0,1135 €

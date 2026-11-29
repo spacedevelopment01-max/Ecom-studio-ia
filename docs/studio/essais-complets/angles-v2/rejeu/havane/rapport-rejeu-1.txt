@@ -1,0 +1,46 @@
+Rejeu n° 1 des deux vérifications — Havane (projet 5x53gozddfs14xjg), tour 1
+Ni création ni dépôt chez le modèle de la création : le texte des stratégies est celui déjà gardé.
+
+Relecture de la recherche (gratuite, un GET avec include[]=web_search_call.action.sources) : relecture de resp_00b8e77d675722bd006b0b62b70f6487d1b47318799cd7d514 refusée par le fournisseur (HTTP 404 : identifiant expiré, ou effacé après la réponse gardée) : le rejeu continue sans les sources
+Sources de l'étude : avant 0, après 0
+
+Vérification de l'étude (affirmations) :
+  Verdict           Avant   Après
+  Confirmé              0       2
+  Partiel               5       3
+  Absent                6      10
+  Non vérifiable       11      11
+  Faux                  0       0
+  Total                22      26
+
+Conditions, carte par carte :
+  Carte 1 — L’allure — La pièce qui fait la tenue
+   Avant :
+    - Confirme que « Havane » est bien le nom de ta marque, et non une teinte : tes teintes sont naturel, cognac et noir.
+    - Fournis une photo de la personne qui porte la tenue, ou son accord écrit pour la montrer.
+    - Considère le coup de cœur vestimentaire comme une hypothèse à tester : l'étude qui l'appuie n'a pas pu être vérifiée.
+    - La campagne montre des personnes : je ne le fais qu'avec une photo que tu me donnes ou ton accord écrit.
+   Après :
+    - Fournis une photo de la personne qui porte les pièces, ou son accord écrit, avant de lancer le carrousel.
+    - Vérifie que le cognac et le volume du cabas paraissent fidèles en photo : ce frein vient de l'étude mais n'a pas pu être vérifié.
+  Carte 2 — Le geste — Le coup de cœur vient de près
+   Avant :
+    - Confirme que « Havane » est bien le nom de ta marque.
+    - Filme tes propres mains, ou obtiens l'accord écrit de la personne filmée.
+    - Considère l'attrait des amateurs de cuir et de denim comme une hypothèse : l'étude ne l'a pas confirmé.
+    - La campagne montre des personnes : je ne le fais qu'avec une photo que tu me donnes ou ton accord écrit.
+   Après :
+    - Fournis tes propres images des mains à l'atelier, ou l'accord écrit de la personne qui coud, avant de tourner les films.
+  Carte 3 — L’appartenance — Toulouse qu’on garde avec soi
+   Avant :
+    - Confirme que « Havane » est bien le nom de ta marque.
+    - Fournis une photo de l'actrice, ou son accord écrit pour la montrer.
+    - Annonce clairement que la scène et la voix off sont jouées, et non celles d'une vraie cliente.
+    - Considère la demande des anciens Toulousains comme une hypothèse à tester : l'étude ne l'a pas confirmée.
+    - La campagne montre des personnes : je ne le fais qu'avec une photo que tu me donnes ou ton accord écrit.
+   Après :
+    - Fournis une photo ou l'accord écrit des personnes qui apparaissent dans les films.
+    - Annonce clairement que la voix off et l'histoire sont une scène jouée, pas le récit d'une vraie cliente.
+    - Teste d'abord l'envie des anciens Toulousains, car l'étude la présente seulement comme une hypothèse.
+
+Dépense comptée par le Studio pour ce client : 0,1072 € (devis : probable 0,1806 €, au plus 0,3031 € ; plafond de l'essai 0,3000 €)

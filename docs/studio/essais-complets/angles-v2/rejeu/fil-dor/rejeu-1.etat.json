@@ -1,0 +1,557 @@
+{
+  "rejeu": 1,
+  "round": 1,
+  "projectId": "vxj5bobiy1uewhzr",
+  "relecture": {
+    "ok": false,
+    "note": "relecture de resp_081aad48b69b3de1006b0b65b9f99087d19db7b9b66360026e refusée par le fournisseur (HTTP 404 : identifiant expiré, ou effacé après la réponse gardée) : le rejeu continue sans les sources"
+  },
+  "etude": null,
+  "verification": {
+    "lignes": [
+      {
+        "affirmation": "Ce n’est pas un créneau vide : à Nantes, La Reprise a inscrit les retouches dans son activité déclarée, et Kapsule Éphémère associe déjà friperie, transformation et création.",
+        "url": "https://pleincentre.net/listing/la-reprise/?utm_source=openai",
+        "id": "a1",
+        "genre": "fait",
+        "verdict": "absent",
+        "portee": "",
+        "note": "Aucun passage pertinent trouvé sur la page.",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "Nantes comptait 327 734 habitants",
+        "url": "https://www.insee.fr/fr/statistiques/1405599?geo=COM-44109&simple=True&utm_source=openai",
+        "id": "a2",
+        "genre": "chiffre",
+        "phrase": "Nantes comptait 327 734 habitants et 175 195 ménages en 2023.",
+        "verdict": "confirme",
+        "portee": "2023, commune de Nantes, France",
+        "note": "",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "175 195 ménages en 2023.",
+        "url": "https://www.insee.fr/fr/statistiques/1405599?geo=COM-44109&simple=True&utm_source=openai",
+        "id": "a3",
+        "genre": "chiffre",
+        "phrase": "Nantes comptait 327 734 habitants et 175 195 ménages en 2023.",
+        "verdict": "absent",
+        "portee": "",
+        "note": "Les passages donnent la population (327 734) mais pas le nombre de ménages.",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "PagesJaunes renvoie 31 résultats pour « couture, retouches » à Nantes",
+        "url": "https://www.pagesjaunes.fr/annuaire/nantes-44/couture-retouches",
+        "id": "a4",
+        "genre": "chiffre",
+        "phrase": "PagesJaunes renvoie 31 résultats pour « couture, retouches » à Nantes, contre 15 dans un autre annuaire, au périmètre différent.",
+        "verdict": "non_verifiable",
+        "portee": "",
+        "note": "page non lue par le Studio (accès refusé ou contenu chargé après coup)",
+        "parLeCode": true
+      },
+      {
+        "affirmation": "contre 15 dans un autre annuaire, au périmètre différent.",
+        "url": "https://www.pagesjaunes.fr/annuaire/nantes-44/couture-retouches",
+        "id": "a5",
+        "genre": "chiffre",
+        "phrase": "PagesJaunes renvoie 31 résultats pour « couture, retouches » à Nantes, contre 15 dans un autre annuaire, au périmètre différent.",
+        "verdict": "non_verifiable",
+        "portee": "",
+        "note": "page non lue par le Studio (accès refusé ou contenu chargé après coup)",
+        "parLeCode": true
+      },
+      {
+        "affirmation": "Dans l’enquête nationale Ipsos BVA pour Refashion publiée le 5 novembre 2026, 42 % des répondants citent le fait de faire réparer comme moyen de réduire l’impact environnemental du textile et de la chaussure.",
+        "url": "https://pro.refashion.fr/actualite/filiere/etude-ipsos-bva-pour-refashion-les-francais-veulent-quela-mode-dure",
+        "id": "a6",
+        "genre": "chiffre",
+        "verdict": "partiel",
+        "portee": "Ipsos BVA pour Refashion, 1 000 Français, du 2 au 5 octobre 2026, France",
+        "note": "42 % confirmé pour la réparation ; la date de publication du 5 novembre 2026 n'apparaît pas dans les passages.",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "Une autre enquête nationale, Ifop–Refashion en 2023, montrait que 76 % jugeaient plus facile d’acheter du neuf.",
+        "url": "https://pro.refashion.fr/actualite/filiere/etude-ipsos-bva-pour-refashion-les-francais-veulent-quela-mode-dure",
+        "id": "a7",
+        "genre": "chiffre",
+        "verdict": "absent",
+        "portee": "",
+        "note": "Aucune enquête Ifop–Refashion 2023 ni chiffre de 76 % dans les passages.",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "Refashion mesure une hausse nationale de 4,8 % en volume en 2025 pour les vêtements, le linge de maison et les chaussures d’occasion.",
+        "url": "https://pro.refashion.fr/actualite/filiere/barometre-annuel-refashion-2025?utm_source=openai",
+        "id": "a8",
+        "genre": "chiffre",
+        "verdict": "partiel",
+        "portee": "2025, France",
+        "note": "+4,8 % en volume pour la seconde main confirmé ; la mention des vêtements, linge de maison et chaussures ne figure pas, on lit « TLC ».",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "Un autre rapporte qu’une recommandation de sa fille l’a conduit chez Retouches Couture AML.",
+        "url": "https://www.zonecouture.fr/pros/3484-rapid-couture",
+        "id": "a9",
+        "genre": "fait",
+        "verdict": "absent",
+        "portee": "",
+        "note": "Aucune mention de Retouches Couture AML ni d'une recommandation de la fille dans les passages.",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "Freins : prix final inconnu, temps passé à déposer puis récupérer, comparaison avec le prix du vêtement.",
+        "url": "https://www.zonecouture.fr/pros/3484-rapid-couture",
+        "id": "a10",
+        "genre": "fait",
+        "verdict": "absent",
+        "portee": "",
+        "note": "Les passages ne parlent que d'un avis sur un prix élevé, un délai d'un mois et une mauvaise qualité, pas de ces freins.",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "Objection : « Est-ce qu’on peut changer la coupe sans déformer le vêtement ? »",
+        "url": "https://www.reddit.com/r/france/comments/tq8iof?utm_source=openai",
+        "id": "a11",
+        "genre": "fait",
+        "verdict": "non_verifiable",
+        "portee": "",
+        "note": "la plateforme refuse la lecture automatique (Reddit, Etsy)",
+        "parLeCode": true
+      },
+      {
+        "affirmation": "Un fil Reddit sur les costumes d’occasion montre le casse-tête d’une veste et d’un pantalon qui ne vont pas ensemble.",
+        "url": "https://www.reddit.com/r/Mode/comments/1ssxn8b/probl%C3%A8me_de_taille_sur_des_costumes_doccasion/?utm_source=openai",
+        "id": "a12",
+        "genre": "fait",
+        "verdict": "non_verifiable",
+        "portee": "",
+        "note": "la plateforme refuse la lecture automatique (Reddit, Etsy)",
+        "parLeCode": true
+      },
+      {
+        "affirmation": "Objections : réparation visible, peu durable ou trop chère.",
+        "url": "https://www.zonecouture.fr/pros/3484-rapid-couture",
+        "id": "a13",
+        "genre": "fait",
+        "verdict": "partiel",
+        "portee": "avis du 18 mars 2024, un client",
+        "note": "Un seul avis juge le prix exorbitant et la qualité médiocre (boutons et fermeture défaits) ; rien sur la réparation visible. Témoignage isolé.",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "Freins : budget, calendrier, difficulté à imaginer le résultat.",
+        "url": "https://atelierdastrid.wixsite.com/infos/l-atelier",
+        "id": "a14",
+        "genre": "fait",
+        "verdict": "absent",
+        "portee": "",
+        "note": "Aucun passage pertinent trouvé sur la page.",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "La reproduction d’une coupe favorite est déjà commercialisée ailleurs, sans que cela prouve un volume à Nantes.",
+        "url": "https://morganelafait.fr/",
+        "id": "a15",
+        "genre": "fait",
+        "verdict": "absent",
+        "portee": "",
+        "note": "Les passages évoquent des créations sur mesure, rien sur la reproduction d'une coupe favorite.",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "Un atelier nantais destiné notamment aux aidants et personnes handicapées proposait, le 20 novembre 2026, de modifier des tailles et des systèmes de fermeture.",
+        "url": "https://www.ecopole.org/evenements/atelier-sewith-aidant%C2%B7es-adapter-un-vetement-existant-a-son-confort-2/?utm_source=openai",
+        "id": "a16",
+        "genre": "fait",
+        "verdict": "non_verifiable",
+        "portee": "",
+        "note": "page non lue par le Studio (accès refusé ou contenu chargé après coup)",
+        "parLeCode": true
+      },
+      {
+        "affirmation": "Le concours JapaNantes 2026 exigeait une part minimale de fabrication main",
+        "url": "https://www.zonecouture.fr/pros/3055-rapid-couture?utm_source=openai",
+        "id": "a17",
+        "genre": "fait",
+        "verdict": "absent",
+        "portee": "",
+        "note": "Aucun passage pertinent trouvé sur la page.",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "Son extrait de tarifs 2025, encore affiché lors de la recherche, indique 13 € pour l’ourlet piqué de pantalon",
+        "url": "https://www.rapid-couture.com/atelier/rapidcouture-187-rue-paul-bellamy-nantes/",
+        "id": "a18",
+        "genre": "prix",
+        "phrase": "Son extrait de tarifs 2025, encore affiché lors de la recherche, indique 13 € pour l’ourlet piqué de pantalon et 15 € pour l’invisible ; rubrique jupe et robe : ourlet dès 18 €, reprise de largeur dès 22 €.",
+        "verdict": "confirme",
+        "portee": "extrait des tarifs 2025, Rapid couture Nantes Rond Point de Rennes",
+        "note": "",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "15 € pour l’invisible",
+        "url": "https://www.rapid-couture.com/atelier/rapidcouture-187-rue-paul-bellamy-nantes/",
+        "id": "a19",
+        "genre": "prix",
+        "phrase": "Son extrait de tarifs 2025, encore affiché lors de la recherche, indique 13 € pour l’ourlet piqué de pantalon et 15 € pour l’invisible ; rubrique jupe et robe : ourlet dès 18 €, reprise de largeur dès 22 €.",
+        "verdict": "confirme",
+        "portee": "extrait des tarifs 2025, Rapid couture Nantes Rond Point de Rennes",
+        "note": "",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "rubrique jupe et robe : ourlet dès 18 €",
+        "url": "https://www.rapid-couture.com/atelier/rapidcouture-187-rue-paul-bellamy-nantes/",
+        "id": "a20",
+        "genre": "prix",
+        "phrase": "Son extrait de tarifs 2025, encore affiché lors de la recherche, indique 13 € pour l’ourlet piqué de pantalon et 15 € pour l’invisible ; rubrique jupe et robe : ourlet dès 18 €, reprise de largeur dès 22 €.",
+        "verdict": "confirme",
+        "portee": "extrait des tarifs 2025, Rapid couture Nantes Rond Point de Rennes",
+        "note": "",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "reprise de largeur dès 22 €.",
+        "url": "https://www.rapid-couture.com/atelier/rapidcouture-187-rue-paul-bellamy-nantes/",
+        "id": "a21",
+        "genre": "prix",
+        "phrase": "Son extrait de tarifs 2025, encore affiché lors de la recherche, indique 13 € pour l’ourlet piqué de pantalon et 15 € pour l’invisible ; rubrique jupe et robe : ourlet dès 18 €, reprise de largeur dès 22 €.",
+        "verdict": "confirme",
+        "portee": "extrait des tarifs 2025, Rapid couture Nantes Rond Point de Rennes",
+        "note": "",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "Sinnamone affiche des retouches à domicile avec 5 € de déplacement et des tarifs de création qui distinguent la main-d’œuvre",
+        "url": "https://www.siinnamone.com/service-en?utm_source=openai",
+        "id": "a22",
+        "genre": "prix",
+        "phrase": "Sinnamone affiche des retouches à domicile avec 5 € de déplacement et des tarifs de création qui distinguent la main-d’œuvre, par exemple une robe longue simple sans manches dès 200 €, hors fournitures.",
+        "verdict": "non_verifiable",
+        "portee": "",
+        "note": "page non lue par le Studio (accès refusé ou contenu chargé après coup)",
+        "parLeCode": true
+      },
+      {
+        "affirmation": "par exemple une robe longue simple sans manches dès 200 €, hors fournitures.",
+        "url": "https://www.siinnamone.com/service-en?utm_source=openai",
+        "id": "a23",
+        "genre": "prix",
+        "phrase": "Sinnamone affiche des retouches à domicile avec 5 € de déplacement et des tarifs de création qui distinguent la main-d’œuvre, par exemple une robe longue simple sans manches dès 200 €, hors fournitures.",
+        "verdict": "non_verifiable",
+        "portee": "",
+        "note": "page non lue par le Studio (accès refusé ou contenu chargé après coup)",
+        "parLeCode": true
+      },
+      {
+        "affirmation": "Tilli affiche l’ourlet simple de pantalon à 12 € dans son catalogue et sépare les opérations selon la finition.",
+        "url": "https://www.siinnamone.com/service-en?utm_source=openai",
+        "id": "a24",
+        "genre": "prix",
+        "verdict": "non_verifiable",
+        "portee": "",
+        "note": "page non lue par le Studio (accès refusé ou contenu chargé après coup)",
+        "parLeCode": true
+      },
+      {
+        "affirmation": "L’Atelier d’Astrid présente le parcours, du croquis aux essayages, et indique généralement 1 500 à 2 100 € tissus inclus pour ses robes de mariée.",
+        "url": "https://atelierdastrid.wixsite.com/infos/l-atelier?utm_source=openai",
+        "id": "a25",
+        "genre": "prix",
+        "verdict": "partiel",
+        "portee": "Nantes, quartier Saint Donatien",
+        "note": "« 2100 » non retrouvé sur la page ; Le parcours avec 4 à 5 rendez-vous est confirmé, mais la fourchette de 1 500 à 2 100 € n'apparaît pas dans les passages.",
+        "parLeCode": true
+      },
+      {
+        "affirmation": "Kamélion, à Ligné, explicite quatre rendez-vous et un budget de 2 000 à 3 500 €.",
+        "url": "https://atelierdastrid.wixsite.com/infos/l-atelier?utm_source=openai",
+        "id": "a26",
+        "genre": "prix",
+        "verdict": "absent",
+        "portee": "",
+        "note": "« 2000 », « 3500 » non retrouvés sur la page",
+        "parLeCode": true
+      },
+      {
+        "affirmation": "Morgane l’a fait, à Nantes, met plutôt en avant la co-création de vêtements confortables et inclusifs.",
+        "url": "https://morganelafait.fr/",
+        "id": "a27",
+        "genre": "fait",
+        "verdict": "partiel",
+        "portee": "",
+        "note": "Création sur mesure de tenues confortables et inclusives confirmée ; Nantes et le terme « co-création » ne sont pas dans les passages, qui disent « concevoir ensemble ».",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "Ecla Pressing annonce confier les retouches à un prestataire local.",
+        "url": "https://www.ecla-pressing.com/soins-et-solutions/retouches/?utm_source=openai",
+        "id": "a28",
+        "genre": "fait",
+        "verdict": "confirme",
+        "portee": "Ecla Pressing, Nantes",
+        "note": "",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "Les Réparables organise la prise en charge à partir de photos et par colis.",
+        "url": "https://www.ecla-pressing.com/soins-et-solutions/retouches/?utm_source=openai",
+        "id": "a29",
+        "genre": "fait",
+        "verdict": "absent",
+        "portee": "",
+        "note": "Les passages ne parlent pas des Réparables, ni de photos ou de colis.",
+        "parLeCode": false
+      },
+      {
+        "affirmation": "La marque Soeur présente une prise en charge à hauteur de 12 € sur une retouche répondant à ses conditions.",
+        "url": "https://www.ecla-pressing.com/soins-et-solutions/retouches/?utm_source=openai",
+        "id": "a30",
+        "genre": "prix",
+        "verdict": "absent",
+        "portee": "",
+        "note": "« 12 » non retrouvé sur la page",
+        "parLeCode": true
+      },
+      {
+        "affirmation": "Enfin, l’ourlet d’ajustement n’est pas éligible au Bonus Réparation.",
+        "url": "https://metropole.nantes.fr/que-faire-a-nantes/agenda/65496012_atelier-couture-pique-nique-3974292?utm_source=openai",
+        "id": "a31",
+        "genre": "fait",
+        "verdict": "absent",
+        "portee": "",
+        "note": "Aucun passage pertinent trouvé sur la page.",
+        "parLeCode": false
+      }
+    ],
+    "at": 1795952635917
+  },
+  "strategies": {
+    "strategies": [
+      {
+        "id": "strategie-1",
+        "titre": "Celle-là, pas une autre — Le plaisir des retrouvailles",
+        "clientele": "Les personnes qui gardent une robe, un pantalon ou une veste qu’elles ne portent plus autant, mais qu’elles écartent systématiquement de la pile à revendre. La pièce peut être banale aux yeux des autres. Pour elles, elle ne l’est pas.",
+        "psychologie": "Ce n’est pas la nostalgie qui déclenche l’achat : elle suffit à garder le vêtement au placard. Le déclic vient quand la personne se surprend à imaginer la prochaine fois où elle le portera. Elle ne veut pas une autre robe dans le même genre. Elle veut retrouver le plaisir de mettre celle-là.",
+        "pourquoi": "La retouche lui donne une raison d’investir dans une pièce qu’elle aime déjà, plutôt que de lui chercher une remplaçante. Le sur-mesure prolonge la même envie autrement : faire créer une pièce qui évoque une allure à laquelle elle tient, sans avoir à modifier l’original.",
+        "emotion": "La tendresse qui se transforme en impatience : « Ça me ferait tellement plaisir de la remettre. »",
+        "positionnement": "Fil d’Or, l’atelier des vêtements auxquels on tient. Un univers d’albums personnels, de détails qu’on reconnaît au premier regard et de récits racontés à la première personne. On parle moins de l’âge du vêtement que de la place qu’il a encore dans la vie de quelqu’un.",
+        "signature": "Fil d’Or — Les histoires qu’on porte.",
+        "accroche": "Cette robe et moi, on n’en avait pas fini.",
+        "campagne": "« Même robe, autre soir ». Un diptyque en affichage local : à gauche, une photo de fête dans un premier appartement encore plein de cartons. À droite, des années plus tard, la même personne part dîner en terrasse. Elle porte la même robe, désormais raccourcie pour être portée avec ses chaussures plates. Rien de solennel dans la deuxième image : la robe n’est plus réservée au souvenir, elle ressort un soir ordinaire.",
+        "conditions": [
+          "Fournis les photos de la personne du diptyque avec son accord écrit, sinon montre seulement la robe.",
+          "Annonce l'accroche et les récits à la première personne comme une scène jouée, pas comme le témoignage d'une vraie cliente."
+        ],
+        "controles": [
+          {
+            "regle": "Aucun angle cadeau",
+            "ok": true,
+            "detail": "",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucun ordre donné au lecteur",
+            "ok": true,
+            "detail": "",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucune caractéristique inventée",
+            "ok": true,
+            "detail": "",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucune promesse sans preuve",
+            "ok": true,
+            "detail": "",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucun double sens",
+            "ok": true,
+            "detail": "",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucune personne dans une image sans photo du client ou accord écrit",
+            "ok": false,
+            "detail": "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit",
+            "parLeCode": true
+          },
+          {
+            "regle": "Aucun faux témoignage",
+            "ok": false,
+            "detail": "L'accroche et les récits à la première personne sont écrits par la marque : c'est une scène jouée, à annoncer comme telle.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Une clientèle mixte quand la marque l'est",
+            "ok": true,
+            "detail": "",
+            "parLeCode": false
+          }
+        ],
+        "carte": {
+          "pourQui": "Les personnes qui gardent un vêtement aimé qu'elles ne portent plus, mais refusent de le revendre.",
+          "ceQuiLesDecide": "L'envie de remettre ce vêtement précis plutôt que de lui chercher un remplaçant.",
+          "ceQuIlsRessentiront": "Une tendresse qui se change en impatience de le porter à nouveau.",
+          "ideeDeCampagne": "Deux affiches : la même personne, la même robe, des années après, raccourcie pour un dîner ordinaire."
+        }
+      },
+      {
+        "id": "strategie-2",
+        "titre": "Le vêtement qui se fait oublier — Le luxe de penser à autre chose",
+        "clientele": "Les personnes qui composent régulièrement avec les coupes standard : le pantalon dont elles replient toujours le bas, la tenue qui semblait convenir en cabine mais qu’elles réajustent dès qu’elles bougent.",
+        "psychologie": "Elles ne cherchent pas une tenue plus remarquable. Elles veulent cesser de surveiller celle qu’elles portent. L’achat se déclenche quand un petit compromis, répété chaque matin, finit par coûter plus d’attention qu’elles n’ont envie de lui en donner.",
+        "pourquoi": "Plutôt que de repartir en magasin pour tenter une autre taille, elles peuvent partir de ce qui les gêne dans un vêtement précis et envisager une retouche. Si le même compromis revient d’un achat à l’autre, la création sur mesure permet de partir de leurs mesures pour une pièce du quotidien, pas seulement pour une occasion.",
+        "emotion": "Un soulagement immédiat, suivi d’une liberté tranquille : la tenue est réglée, la journée peut commencer.",
+        "positionnement": "Fil d’Or pense la coupe hors de la cabine d’essayage. Son univers montre des gens qui s’assoient, marchent, montent dans le tram. On regarde comment ils vivent dans leurs vêtements, pas comment leur corps devrait changer pour y entrer.",
+        "signature": "Fil d’Or — À la mesure de la vraie vie.",
+        "accroche": "À 8 h, je m’habille. Le reste de la journée m’appartient.",
+        "campagne": "« 8 h 02 ». Un film de 20 secondes tourné à Nantes. Premier matin : dans l’entrée, une personne replie machinalement le bas de son pantalon avant de prendre ses clés. Un autre matin, après l’ourlet, même cadrage : la main va directement aux clés. La caméra suit la personne dans la rue, dans le tram, puis à une table avec des amis. Le geste qui a disparu raconte la retouche ; tout le reste raconte ce qu’elle vient d’acheter.",
+        "conditions": [
+          "Obtiens l'accord écrit de la personne filmée avant le tournage, ou filme seulement les gestes sans visage reconnaissable.",
+          "Présente le film et l'accroche comme une scène jouée, pas comme une vraie cliente."
+        ],
+        "controles": [
+          {
+            "regle": "Aucun angle cadeau",
+            "ok": true,
+            "detail": "",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucun ordre donné au lecteur",
+            "ok": true,
+            "detail": "",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucune caractéristique inventée",
+            "ok": true,
+            "detail": "",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucune promesse sans preuve",
+            "ok": true,
+            "detail": "",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucun double sens",
+            "ok": true,
+            "detail": "",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucune personne dans une image sans photo du client ou accord écrit",
+            "ok": false,
+            "detail": "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit",
+            "parLeCode": true
+          },
+          {
+            "regle": "Aucun faux témoignage",
+            "ok": false,
+            "detail": "L'accroche à la première personne est écrite par la marque : c'est une scène jouée, à annoncer comme telle.",
+            "parLeCode": false
+          },
+          {
+            "regle": "Une clientèle mixte quand la marque l'est",
+            "ok": true,
+            "detail": "",
+            "parLeCode": false
+          }
+        ],
+        "carte": {
+          "pourQui": "Les personnes gênées par les tailles standard, qui réajustent sans cesse leurs vêtements.",
+          "ceQuiLesDecide": "Ne plus surveiller leur tenue grâce à une retouche ou une pièce faite à leurs mesures.",
+          "ceQuIlsRessentiront": "Un soulagement immédiat, puis la liberté tranquille de penser à autre chose.",
+          "ideeDeCampagne": "Un court film à Nantes : après l'ourlet, le geste de replier le pantalon disparaît."
+        }
+      },
+      {
+        "id": "strategie-3",
+        "titre": "Je l’avais en tête — La fierté de porter son idée",
+        "clientele": "Les personnes qui savent assez précisément ce qu’elles aimeraient porter. Elles enregistrent des silhouettes, repèrent une proportion qui leur plaît et savent souvent dire ce qu’elles changeraient à une pièce, même si elles ne cousent pas.",
+        "psychologie": "Leur frustration n’est pas de manquer de choix, mais de devoir acheter la version la moins éloignée de leur idée. Le plaisir vient du passage de « ça s’en rapproche » à « c’est comme ça que je la voyais ». Elles veulent reconnaître une décision qui leur appartient dans ce qu’elles portent.",
+        "pourquoi": "Les deux activités offrent deux façons de suivre une intention de style : partir d’un vêtement existant et en changer, par exemple, la longueur ; ou faire créer la pièce quand c’est le vêtement lui-même qui manque. L’atelier devient une alternative à la recherche interminable du bon modèle.",
+        "emotion": "L’excitation de voir une idée prendre forme, puis la fierté de la porter.",
+        "positionnement": "Fil d’Or, l’atelier où le point de départ est l’idée de la personne qui portera le vêtement. Un univers graphique et affirmé : traits, aplats, annotations manuscrites, silhouettes cadrées comme dans un éditorial de mode.",
+        "signature": "Fil d’Or — L’allure à la première personne.",
+        "accroche": "Elle n’existait pas encore. Je savais déjà comment je la porterais.",
+        "campagne": "« Je la voyais comme ça ». Un carrousel s’ouvre sur une silhouette et une note manuscrite : « Dans ma tête, la veste s’arrêtait ici. » Un trait marque la hauteur. Sur l’image suivante, le trait reste au même endroit, mais la silhouette cède la place à la photo portée d’une création effectivement réalisée par l’atelier. Une autre édition reprend le procédé avec une jupe existante dont un ourlet change la proportion. Dans les deux cas, le moment fort est le même : une préférence qu’on savait formuler devient visible. Les trois campagnes peuvent conserver le même cartouche, distinct de l’accroche : Fil d’Or — Retoucherie et atelier de couture sur mesure à Nantes. Ourlet à partir de 12 € · Retouche de robe à partir de 25 € · Créations sur mesure sur devis.",
+        "conditions": [
+          "Fournis une vraie photo portée d'une création de l'atelier, avec l'accord écrit de la personne qui la porte.",
+          "Annonce les notes manuscrites et l'accroche comme une mise en scène, pas comme les mots d'une vraie cliente."
+        ],
+        "controles": [
+          {
+            "regle": "Aucun angle cadeau",
+            "ok": true,
+            "detail": "",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucun ordre donné au lecteur",
+            "ok": true,
+            "detail": "",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucune caractéristique inventée",
+            "ok": true,
+            "detail": "",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucune promesse sans preuve",
+            "ok": true,
+            "detail": "",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucun double sens",
+            "ok": true,
+            "detail": "",
+            "parLeCode": false
+          },
+          {
+            "regle": "Aucune personne dans une image sans photo du client ou accord écrit",
+            "ok": false,
+            "detail": "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit",
+            "parLeCode": true
+          },
+          {
+            "regle": "Aucun faux témoignage",
+            "ok": false,
+            "detail": "une parole à la première personne est écrite par la marque : c'est une scène jouée, à annoncer comme telle",
+            "parLeCode": true
+          },
+          {
+            "regle": "Une clientèle mixte quand la marque l'est",
+            "ok": true,
+            "detail": "",
+            "parLeCode": false
+          }
+        ],
+        "carte": {
+          "pourQui": "Les personnes qui savent précisément ce qu'elles aimeraient porter, même sans savoir coudre.",
+          "ceQuiLesDecide": "Porter enfin le vêtement tel qu'elles l'imaginaient, plutôt que le modèle le moins éloigné.",
+          "ceQuIlsRessentiront": "L'excitation de voir leur idée prendre forme, puis la fierté de la porter.",
+          "ideeDeCampagne": "Un dessin annoté de la pièce imaginée, puis la photo de la vraie pièce réalisée par l'atelier."
+        }
+      }
+    ],
+    "issues": []
+  },
+  "fini": true
+}

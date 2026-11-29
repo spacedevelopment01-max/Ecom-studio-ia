@@ -1,0 +1,49 @@
+Rejeu n° 1 des deux vérifications — Fil d'Or (projet vxj5bobiy1uewhzr), tour 1
+Ni création ni dépôt chez le modèle de la création : le texte des stratégies est celui déjà gardé.
+
+Relecture de la recherche (gratuite, un GET avec include[]=web_search_call.action.sources) : relecture de resp_081aad48b69b3de1006b0b65b9f99087d19db7b9b66360026e refusée par le fournisseur (HTTP 404 : identifiant expiré, ou effacé après la réponse gardée) : le rejeu continue sans les sources
+Sources de l'étude : avant 0, après 0
+
+Vérification de l'étude (affirmations) :
+  Verdict           Avant   Après
+  Confirmé              0       6
+  Partiel               7       5
+  Absent               14      12
+  Non vérifiable        4       8
+  Faux                  0       0
+  Total                25      31
+
+Conditions, carte par carte :
+  Carte 1 — Celle-là, pas une autre — Le plaisir des retrouvailles
+   Avant :
+    - Fournis deux photos réelles de la même personne portant la même robe, avec son accord écrit, ou renonce à montrer une personne dans le diptyque.
+    - Annonce clairement que l’accroche à la première personne et les récits sont une scène jouée, pas le témoignage d’une vraie cliente.
+    - Sache que l’idée selon laquelle le déclic vient de l’envie de reporter la pièce est une hypothèse : l’étude ne l’appuie pas, teste-la avant d’y investir.
+    - La campagne montre des personnes : je ne le fais qu'avec une photo que tu me donnes ou ton accord écrit.
+   Après :
+    - Fournis les photos de la personne du diptyque avec son accord écrit, sinon montre seulement la robe.
+    - Annonce l'accroche et les récits à la première personne comme une scène jouée, pas comme le témoignage d'une vraie cliente.
+  Carte 2 — Le vêtement qui se fait oublier — Le luxe de penser à autre chose
+   Avant :
+    - Obtiens l’accord écrit des personnes filmées (acteurs ou clients) ou fournis des images réelles autorisées avant de tourner le film.
+    - Annonce que l’accroche à la première personne et le film sont une scène jouée, pas l’histoire d’un vrai client.
+    - Atténue ou appuie par des exemples réels l’idée que la retouche règle la tenue pour toute la journée, car rien ne la prouve aujourd’hui.
+    - Sache que la gêne liée aux coupes standard et le déclic décrit sont des hypothèses : l’étude ne les vérifie pas.
+    - Ce qui suit doit être prouvé avant d'être écrit : 8 h, 02, 20.
+    - La campagne montre des personnes : je ne le fais qu'avec une photo que tu me donnes ou ton accord écrit.
+   Après :
+    - Obtiens l'accord écrit de la personne filmée avant le tournage, ou filme seulement les gestes sans visage reconnaissable.
+    - Présente le film et l'accroche comme une scène jouée, pas comme une vraie cliente.
+  Carte 3 — Je l’avais en tête — La fierté de porter son idée
+   Avant :
+    - Fournis la photo d’une veste réellement créée par l’atelier et d’une jupe réellement retouchée, portées par une personne qui a donné son accord écrit.
+    - Annonce que la note manuscrite et l’accroche à la première personne sont une scène jouée, pas les mots d’une vraie cliente.
+    - Place toujours l’accroche à côté de l’image du vêtement pour que « Elle » ne se lise pas comme une personne.
+    - Sache que l’angle « porter son idée » est une hypothèse : l’étude ne l’appuie pas, teste-le avant d’y investir.
+    - La campagne montre des personnes : je ne le fais qu'avec une photo que tu me donnes ou ton accord écrit.
+    - Les paroles à la première personne sont écrites par la marque : on les présente comme une scène jouée, jamais comme un vrai client.
+   Après :
+    - Fournis une vraie photo portée d'une création de l'atelier, avec l'accord écrit de la personne qui la porte.
+    - Annonce les notes manuscrites et l'accroche comme une mise en scène, pas comme les mots d'une vraie cliente.
+
+Dépense comptée par le Studio pour ce client : 0,1135 € (devis : probable 0,1806 €, au plus 0,3031 € ; plafond de l'essai 0,3000 €)

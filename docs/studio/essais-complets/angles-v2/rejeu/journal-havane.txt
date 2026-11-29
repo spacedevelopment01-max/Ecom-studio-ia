@@ -1,0 +1,16 @@
+(node:149) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:160) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Clients : Havane (5x53gozddfs14xjg)
+Devis du rejeu des deux vérifications (tarifs du Studio d'essai ; la relecture de la recherche est gratuite, aucune création) :
+- vérification de l'étude : probable 0,0464 €, au plus 0,1102 € par client
+- vérification des stratégies : probable 0,1342 €, au plus 0,1928 € par client
+- pour 1 client : probable 0,1806 €, au plus 0,3031 €
+Plafond conseillé (deux fois le probable, arrondi au demi-euro du dessus) : 0,5000 € (il couvre aussi le pire cas)
+Hors devis : une réponse mal formée à réparer, à la charge du Studio (comptée dans le plafond de l'essai).
+Le plafond 0,3000 € est sous la somme des maxima 0,3031 € (probable 0,1806 €) : l'essai part quand même. Il s'arrête proprement avant tout appel dont le pire cas dépasserait ce qui reste, garde ses fichiers et dit ce qu'il faudrait pour finir.
+(node:160) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Havane : fini et rangé — relecture : relecture de resp_00b8e77d675722bd006b0b62b70f6487d1b47318799cd7d514 refusée par le fournisseur (HTTP 404 : identifiant expiré, ou effacé après la réponse gardée) : le rejeu continue sans les sources — dépense 0,1072 €
+Dépense comptée par le Studio : 0,1072 €. Rapport : /home/user/Ecom-studio-ia/docs/studio/essais-complets/angles-v2/rejeu/rapport-rejeu-1.txt
