@@ -1,0 +1,27 @@
+   · jobs.wait fait : Tâche terminée : je relis le résultat.
+
+SINA : 
+   · site.dessin.voir fait : Les dessins de ton accueil : 9 sections (Ouverture, Les trois pièces, La ville vécue, Fait main à Toulouse, La matière, Mesures et teintes, Ailleurs, un peu chez soi, Sur Instagram, Toulouse avec soi), sur ordinateur et sur téléphone. Rien n'est encore codé : dis-moi si c'est bon, ou ce que tu veux changer, avec tes mots.
+
+SINA : Les dessins de ton accueil sont au-dessus : 9 parties, sur ordinateur et sur téléphone. Ils ont coûté environ 1,1 % de ton budget IA.
+
+Ce qui est réussi :
+- L'ouverture « J'ai quitté Toulouse. Pas tout à fait. » porte bien ton angle.
+- Les couleurs, le vert, la brique et le crème vont bien à Havane.
+- Les mesures, les trois teintes, « cousu main au point sellier » et « depuis 2019 » sont exacts.
+- « Ailleurs, un peu chez soi » avec le café raconte bien la vie ailleurs, et aucune personne n'apparaît.
+
+Ce qui ne va pas :
+- Le portefeuille est vert. Tes teintes sont naturel, cognac et noir : il faut le montrer dans l'une d'elles.
+- Les prix s'affichent « Environ 180 € ». Il me faudra tes prix exacts pour les écrire sans « environ ».
+- Sous « Le cuir », la phrase « La façon dont le cuir est tanné » n'apporte rien : je la retirerais.
+- La rue de l'ouverture, avec son clocher et ses volets colorés, fait un peu carte postale. Ton angle parle de ville vécue plutôt que de ville visitée.
+- Sur téléphone, les dessins gardent trois colonnes serrées. Une fois codée, la page se range bien à l'écran.
+- Le dernier dessin reprend le haut de la page : c'est un défaut du dessin, pas de ta page.
+
+Les photos des dessins ne sont pas tes vraies pièces. Si tu m'envoies tes photos, elles passeront en premier.
+
+Rien n'est encore codé. Tes retouches, écrites avec tes mots, seront prises au moment du code. Les dessins, eux, ne seront pas refaits.
+  ❓ Ces dessins te vont, ou qu'est-ce que tu veux changer ? Tu peux reprendre mes remarques ou écrire les tiennes.  [C'est bon, tu peux continuer]
+
+— état : waiting_user · étape 7 · budget engagé 8.117062790697673 % · 141 s
