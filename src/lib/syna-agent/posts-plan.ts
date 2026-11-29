@@ -164,10 +164,32 @@ export const PostsPlanSchema = z.object({ groups: z.array(PostGroupSchema).lengt
  */
 export const NUMERO_DU_GROUPE = z.number().int().min(1).max(3);
 export const PostsFixSchema = z.object({ groups: z.array(z.object({ groupe: NUMERO_DU_GROUPE, group: PostGroupSchema })).min(1).max(3) });
+/**
+ * LES LONGUEURS DU JUGE, JAMAIS COUPÉES (29 novembre 2026, suite de l'essai de Havane). Son avis (why, montré au client
+ * sous « Mon doute sur celle-ci »), ses corrections (fixes) et son avis d'ensemble (overall, que SINA redit) avaient des
+ * maxima dans le schéma : plus longs, ils étaient raccourcis sur un mot par la réparation de forme de llmJson (`salvage`),
+ * et le doute était encore coupé à 320 signes par le code. Désormais le schéma n'a plus de maximum de longueur : la
+ * consigne du juge donne ces limites (`consigneDuJuge`), le code mesure chaque texte ENTIER (`tropLongsDuJuge`), et un
+ * texte trop long est montré entier, sans appel de plus ; son dépassement est écrit dans les notes du plan (le Studio le
+ * voit). Un texte démesuré reste borné par la place de sortie du juge (3 000 jetons, 6 000 au plus).
+ */
+export const LONGUEURS_DU_JUGE = { why: 320, fix: 320, overall: 500 } as const;
+export function consigneDuJuge(): string {
+  const n = LONGUEURS_DU_JUGE;
+  return `LES LONGUEURS DE TON AVIS, en signes, au plus : why ${n.why}, chaque correction (fixes) ${n.fix}, overall ${n.overall}. Écris chaque texte en entier, en phrases complètes, sous sa limite : rien n'en est jamais coupé.`;
+}
 export const PostsJudgeSchema = z.object({
-  groups: z.array(z.object({ groupe: NUMERO_DU_GROUPE, verdict: z.enum(["garde", "reprendre"]), why: z.string().min(4).max(320), fixes: z.array(z.string().min(8).max(320)).max(4).default([]) })).min(1).max(6),
-  overall: z.string().max(500).default(""),
+  groups: z.array(z.object({ groupe: NUMERO_DU_GROUPE, verdict: z.enum(["garde", "reprendre"]), why: z.string().min(4), fixes: z.array(z.string().min(8)).max(4).default([]) })).min(1).max(6),
+  overall: z.string().default(""),
 });
+/** Les textes d'un avis du juge plus longs que leur limite, mesurés sur le texte ENTIER (rien n'est coupé, ni ici ni ailleurs). */
+export function tropLongsDuJuge(v: { groups: { groupe: number; why: string; fixes: string[] }[]; overall: string }): { champ: string; signes: number; limite: number }[] {
+  const n = LONGUEURS_DU_JUGE, out: { champ: string; signes: number; limite: number }[] = [];
+  const voir = (champ: string, t: string, limite: number) => { const k = [...t].length; if (k > limite) out.push({ champ, signes: k, limite }); };
+  for (const g of v.groups) { voir(`groupe ${g.groupe} why`, g.why, n.why); g.fixes.forEach((x, k) => voir(`groupe ${g.groupe} fixes[${k + 1}]`, x, n.fix)); }
+  voir("overall", v.overall, n.overall);
+  return out;
+}
 /** Le numéro que le client voit (1, 2, 3) ramené à l'index du groupe dans le plan (0, 1, 2). */
 export function depuisLesNumeros<T extends { groupe: number }>(v: { groups: T[] }): (Omit<T, "groupe"> & { index: number })[] {
   return v.groups.map(({ groupe, ...x }) => ({ ...x, index: groupe - 1 }));
@@ -229,6 +251,8 @@ Les épreuves :
 7. LE PRODUIT. Une photo (« photo », « image ») qui montre un produit du client sans le désigner dans « produit » par son nom exact : à reprendre ; dis de le désigner, ou de faire une photo sans lui. La création de l'image ne reçoit sa vraie photo que par là ; sinon le produit serait dessiné, ce qui est interdit.
 
 Sévère mais juste : un groupe qui passe les épreuves, tu le gardes. Aucune remarque de goût personnel.
+
+${consigneDuJuge()}
 
 Réponse : uniquement le JSON demandé : groups (un avis par groupe : groupe, verdict, why en une ou deux phrases, fixes = 1 à 4 corrections précises si « reprendre ») et overall (ton avis sur la série en deux phrases).`;
 
@@ -457,7 +481,11 @@ export async function runPostsPlanJob(ctx: JobContext) {
   // 2) et 3) Contrôles du Studio, puis le juge lit le plan entier.
   // Le juge rend les numéros que le client voit (1, 2, 3) : ramenés ici à l'index du plan.
   type Lecture = { groups: (Omit<z.infer<typeof PostsJudgeSchema>["groups"][number], "groupe"> & { index: number })[]; overall: string };
-  const judge = async (round: number, only?: number[]): Promise<Lecture> => { const v = await ask(`judge:${round}`, judgeSystem, judgePrompt(groups, only), PostsJudgeSchema, postsPlanDeps.judge, { task: "quality_control", out: 3000, reserve: 0 }); return { overall: v.overall, groups: depuisLesNumeros(v) }; };
+  const judge = async (round: number, only?: number[]): Promise<Lecture> => { const v = await ask(`judge:${round}`, judgeSystem, judgePrompt(groups, only), PostsJudgeSchema, postsPlanDeps.judge, { task: "quality_control", out: 3000, reserve: 0 });
+    // Trop long : montré entier, sans appel de plus ; le dépassement est écrit dans les notes du plan.
+    const longs = tropLongsDuJuge(v);
+    if (longs.length) notes.push(`avis du juge plus long que permis, montré entier : ${longs.map((x) => `${x.champ} fait ${x.signes} signes pour ${x.limite} au plus`).join(" ; ")}`);
+    return { overall: v.overall, groups: depuisLesNumeros(v) }; };
   type Refusal = { index: number; why: string; fixes: string[] };
   const refusalsOf = (v: Lecture | null, only?: number[]): Refusal[] => {
     const byCode = planIssues(p, groups, facts);
@@ -507,7 +535,7 @@ export async function runPostsPlanJob(ctx: JobContext) {
 
   const plan: SinaPosts = {
     round: relecture ? j.posts!.round : (j.posts?.round ?? 0) + 1,
-    groups: groups.map((g, i) => { const r = refused.find((x) => x.index === i); return { ...finDeLegende(g, notes, i), ...(r ? { doubt: r.why.slice(0, 320) } : {}) }; }),
+    groups: groups.map((g, i) => { const r = refused.find((x) => x.index === i); return { ...finDeLegende(g, notes, i), ...(r ? { doubt: r.why } : {}) }; }),
     judged, overall, notes, ...(nonRelu.length ? { nonRelu } : {}), at: Date.now(),
   };
   // Un plan que personne n'a relu en entier n'est pas montré comme fini : l'étape reste en cours, et SINA le dit.
