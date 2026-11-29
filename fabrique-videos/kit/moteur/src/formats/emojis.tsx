@@ -1,0 +1,223 @@
+// « Devine avec des émojis » : 4 à 6 devinettes (un pays, un métier, un film, une expression…) écrites en grands émojis,
+// un compte à rebours, des cases de lettres, puis la réponse. Les temps sont ceux du plan (0 = début du plan).
+// Les émojis viennent de la police libre Noto Color Emoji fournie avec Clap (moteur/public/polices/NotoColorEmoji.ttf,
+// licence OFL) : ils sont les mêmes sur Windows, Mac et Linux, quel que soit l'ordinateur qui fait le rendu.
+import React, {useEffect, useState} from 'react';
+import {AbsoluteFill, continueRender, delayRender, staticFile} from 'remotion';
+import {INTER, useT, ressort, entre} from './base';
+
+const LILITA_E = 'Lilita, Inter, sans-serif';
+/** la famille à mettre sur tout texte qui contient des émojis (avant les polices du système, au cas où) */
+export const POLICE_EMOJIS = "ClapEmoji, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
+let promesseEmojis: Promise<void> | null = null;
+/** charge une seule fois la police d'émojis du kit */
+export const chargerEmojis = () => promesseEmojis || (promesseEmojis = new FontFace('ClapEmoji', `url(${staticFile('polices/NotoColorEmoji.ttf')})`)
+	.load().then((f) => { (document.fonts as any).add(f); }).catch(() => {}));
+/** à appeler dans un composant qui affiche des émojis : le rendu attend que la police soit prête */
+export const usePoliceEmojis = () => {
+	const [h] = useState(() => delayRender('police des émojis'));
+	useEffect(() => { chargerEmojis().then(() => continueRender(h)); }, [h]);
+};
+/** un émoji (ou une suite d'émojis) en couleur, avec la police du kit. Au-delà de 200 px, l'image devient un peu douce. */
+export const EmojiCouleur: React.FC<{e: string; taille?: number; style?: React.CSSProperties}> = ({e, taille = 120, style}) => {
+	usePoliceEmojis();
+	return <span style={{fontFamily: POLICE_EMOJIS, fontSize: taille, lineHeight: 1, display: 'inline-block', fontWeight: 400, ...style}}>{e}</span>;
+};
+
+/** les couleurs des devinettes : [haut, milieu, bas, encre (ombres, compte à rebours)] ; sans palette, elles tournent d'une manche à l'autre */
+export const PALETTES_EMOJIS: Record<string, [string, string, string, string]> = {
+	braise: ['#ff3d7f', '#ff7a3d', '#ffb42b', '#2a0f4d'], lagon: ['#00c9a7', '#00a3c4', '#2f6bff', '#0b2150'],
+	raisin: ['#8b3dff', '#c03bd8', '#ff4f9a', '#250b45'], citron: ['#ffcf24', '#ff9f1a', '#ff5a36', '#3b1306'],
+	menthe: ['#3ddc84', '#16b39a', '#0f7ea8', '#062b33'], nuit: ['#3b3bff', '#6a2cf0', '#c02bd8', '#120a3a'],
+};
+const ORDRE = ['braise', 'lagon', 'raisin', 'citron', 'menthe', 'nuit'];
+const choisir = (palette?: string, numero?: number) => PALETTES_EMOJIS[palette || ORDRE[((numero || 1) - 1) % ORDRE.length]] || PALETTES_EMOJIS.braise;
+
+/** le fond : dégradé vif et rayons de soleil qui tournent lentement */
+export const FondEmojis: React.FC<{palette?: string; numero?: number; centreY?: number}> = ({palette, numero, centreY = 620}) => {
+	const t = useT(), [a, b, c] = choisir(palette, numero);
+	return (
+		<AbsoluteFill style={{background: `linear-gradient(165deg, ${a} 0%, ${b} 50%, ${c} 100%)`, overflow: 'hidden'}}>
+			<div style={{position: 'absolute', left: 540 - 1500, top: centreY - 1500, width: 3000, height: 3000, transform: `rotate(${t * 7}deg)`,
+				background: 'repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.10) 0 7deg, transparent 7deg 18deg)'}} />
+			<AbsoluteFill style={{background: 'radial-gradient(900px 700px at 50% 32%, rgba(255,255,255,.18), transparent 70%)'}} />
+		</AbsoluteFill>
+	);
+};
+
+/** des confettis qui jaillissent d'un point pendant 1,4 s (couleurs vives, toujours les mêmes d'un rendu à l'autre) */
+const Confettis: React.FC<{debut: number; x?: number; y?: number; nombre?: number}> = ({debut, x = 540, y = 900, nombre = 46}) => {
+	const t = useT(), d = t - debut;
+	if (d < 0 || d > 1.6) return null;
+	const COUL = ['#ffd23f', '#ffffff', '#3ddc84', '#ff4f9a', '#3fd0e0', '#8b3dff'];
+	return (
+		<AbsoluteFill style={{pointerEvents: 'none'}}>
+			{Array.from({length: nombre}, (_, i) => {
+				const ang = (i / nombre) * Math.PI * 2 + (i % 3) * 0.3, v = 700 + ((i * 97) % 500);
+				const px = x + Math.cos(ang) * v * d, py = y + Math.sin(ang) * v * d * 0.8 + 900 * d * d;
+				return <div key={i} style={{position: 'absolute', left: px, top: py, width: 18, height: i % 2 ? 30 : 18, borderRadius: i % 3 ? 4 : 999,
+					background: COUL[i % COUL.length], opacity: Math.max(0, 1 - d / 1.6), transform: `rotate(${d * 720 + i * 40}deg)`}} />;
+			})}
+		</AbsoluteFill>
+	);
+};
+
+/** le compte à rebours rond des devinettes (disque foncé, arc blanc, chiffre qui bat) */
+const Chrono: React.FC<{debut: number; duree: number; encre: string; taille?: number}> = ({debut, duree, encre, taille = 250}) => {
+	const t = useT(), reste = Math.max(0, debut + duree - t), p = Math.min(1, Math.max(0, (t - debut) / duree));
+	const n = Math.min(Math.ceil(duree), Math.ceil(reste)), avant = t < debut, k = ressort(t, debut - 0.6, 180, 12);
+	const battement = avant ? 1 + 0.03 * Math.sin(t * 5) : 1 + 0.12 * Math.max(0, 1 - ((t - debut) % 1) * 4);
+	const r = taille / 2 - 20, c = 2 * Math.PI * r, rouge = !avant && n <= 1;
+	return (
+		<div style={{width: taille, height: taille, position: 'relative', transform: `scale(${(0.6 + 0.4 * k) * battement})`}}>
+			<svg width={taille} height={taille}>
+				<circle cx={taille / 2} cy={taille / 2} r={taille / 2 - 6} fill={encre} />
+				<circle cx={taille / 2} cy={taille / 2} r={r} fill="none" stroke="rgba(255,255,255,.2)" strokeWidth={20} />
+				<circle cx={taille / 2} cy={taille / 2} r={r} fill="none" stroke={rouge ? '#ff3b5c' : '#fff'} strokeWidth={20} strokeLinecap="round"
+					strokeDasharray={c} strokeDashoffset={c * p} transform={`rotate(-90 ${taille / 2} ${taille / 2})`} />
+			</svg>
+			<div style={{position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontFamily: LILITA_E, fontSize: taille * 0.5, color: rouge ? '#ff3b5c' : '#fff', textShadow: `0 7px 0 rgba(0,0,0,.35)`}}>{avant ? '?' : reste > 0 ? n : '!'}</div>
+		</div>
+	);
+};
+
+const estLettre = (ch: string) => /[0-9A-Za-zÀ-ÖØ-öø-ÿŒœ]/.test(ch);
+/** les cases de lettres : vides pendant la devinette, la première lettre de chaque mot peut tomber à mi-temps (indice),
+ *  puis toutes les lettres se retournent l'une après l'autre au moment de la réponse */
+const Cases: React.FC<{reponse: string; indice?: number | null; revele: number; encre: string}> = ({reponse, indice, revele, encre}) => {
+	const t = useT(), mots = reponse.toUpperCase().split(/\s+/).filter(Boolean);
+	const n = mots.reduce((s, m) => s + [...m].filter(estLettre).length, 0);
+	const largeur = Math.max(44, Math.min(64, Math.floor((960 - (mots.length - 1) * 34) / Math.max(1, n) - 10)));
+	let rang = 0;
+	return (
+		<div style={{display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 34, rowGap: 16, width: 980}}>
+			{mots.map((m, i) => (
+				<div key={i} style={{display: 'flex', gap: 10, alignItems: 'flex-end'}}>
+					{[...m].map((ch, j) => {
+						if (!estLettre(ch)) return <div key={j} style={{fontFamily: LILITA_E, fontSize: largeur * 0.9, color: '#fff', lineHeight: 1, marginBottom: 6, opacity: entre(t, revele, revele + 0.2)}}>{ch}</div>;
+						const r = rang++, debutLettre = revele + r * 0.05, premiere = j === 0;
+						const montre = t >= debutLettre || (indice != null && premiere && t >= indice);
+						const quand = t >= debutLettre ? debutLettre : indice ?? debutLettre, flip = montre ? Math.min(1, (t - quand) / 0.18) : 0;
+						return (
+							<div key={j} style={{width: largeur, height: largeur * 1.27, borderRadius: 12, display: 'grid', placeItems: 'center',
+								background: montre ? '#fff' : 'rgba(255,255,255,.28)', borderBottom: `8px solid ${montre ? encre : '#fff'}`,
+								transform: `rotateX(${(1 - flip) * 90 * (montre ? 1 : 0)}deg) translateY(${montre ? 0 : Math.sin(t * 3 + r) * 2}px)`,
+								fontFamily: LILITA_E, fontSize: largeur * 0.82, color: encre, lineHeight: 1}}>{montre ? ch : ''}</div>
+						);
+					})}
+				</div>
+			))}
+		</div>
+	);
+};
+
+/** une devinette. Jamais le titre d'une œuvre ni un nom de marque à l'écran avant la réponse : seulement les émojis.
+ *  emojis : 2 à 5 émojis (chaque élément du tableau = un bloc, ex. '🦁', '👑', '🌅').
+ *  categorie : ce qu'on devine (« Un métier »), consigne : le titre (« Devine le métier ! »).
+ *  compteA : la seconde du plan où commence le compte à rebours = le début de la pause de la voix (pauses.json).
+ *  indice : true = la première lettre de chaque mot tombe à mi-temps (pour la devinette la plus dure). */
+export const Devinette: React.FC<{emojis: string[]; reponse: string; categorie: string; consigne?: string; numero?: number; total?: number;
+	reflexion?: number; compteA?: number; explication?: string; palette?: string; indice?: boolean; appel?: string}> = ({
+	emojis, reponse, categorie, consigne = 'Devine !', numero, total, reflexion = 3, compteA = 1.4, explication, palette, indice, appel = 'Ta réponse en commentaire'}) => {
+	usePoliceEmojis();
+	const t = useT(), revele = compteA + reflexion, apres = t >= revele, encre = choisir(palette, numero)[3];
+	const kt = ressort(t, -0.2, 200, 14), kh = ressort(t, -0.1, 170, 12), kc = ressort(t, 0, 160, 13);
+	const taille = emojis.length <= 3 ? 172 : emojis.length === 4 ? 150 : 124;
+	// la dernière seconde : la carte tremble ; à la réponse : elle saute
+	const tremble = !apres && t > revele - 1 && t < revele ? Math.sin(t * 60) * 2.2 : 0;
+	const saut = apres ? 1 + 0.06 * Math.max(0, 1 - (t - revele) * 3) : 1;
+	const kr = ressort(t, revele, 220, 11);
+	const tailleRep = Math.min(104, Math.floor(1500 / Math.max(6, reponse.length)));
+	return (
+		<AbsoluteFill>
+			<FondEmojis palette={palette} numero={numero} />
+			<AbsoluteFill style={{alignItems: 'center', fontFamily: INTER}}>
+				<div style={{position: 'absolute', top: 150, transform: `scale(${kt})`, background: encre, color: '#fff', fontWeight: 800, fontSize: 32, letterSpacing: 4, textTransform: 'uppercase', padding: '12px 30px', borderRadius: 999, whiteSpace: 'nowrap'}}>
+					{numero ? `${numero}${total ? '/' + total : ''} · ` : ''}{categorie}
+				</div>
+				<div style={{position: 'absolute', top: 222, width: 980, textAlign: 'center', fontFamily: LILITA_E, fontSize: consigne.length > 16 ? 104 : 124, lineHeight: 1, color: '#fff',
+					textShadow: `0 10px 0 ${encre}`, transform: `translateY(${(1 - kh) * -50}px) scale(${0.85 + 0.15 * kh})`, opacity: Math.min(1, kh * 2)}}>{consigne}</div>
+				<div style={{position: 'absolute', top: 405, left: 70, width: 940, height: 360, borderRadius: 56, background: '#fff', boxShadow: `0 18px 0 ${encre}`,
+					display: 'flex', alignItems: 'center', justifyContent: 'center', gap: emojis.length > 4 ? 8 : 22,
+					transform: `scale(${(0.75 + 0.25 * kc) * saut}) rotate(${tremble}deg)`}}>
+					{emojis.map((e, i) => {
+						const k = ressort(t, 0.05 + i * 0.28, 210, 11), vit = Math.sin(t * 2.6 + i * 1.7);
+						return <div key={i} style={{transform: `scale(${k}) rotate(${(1 - k) * -40 + vit * 4}deg) translateY(${vit * 8}px)`, filter: `drop-shadow(0 8px 0 rgba(0,0,0,.12))`}}><EmojiCouleur e={e} taille={taille} /></div>;
+					})}
+				</div>
+				{!apres ? (
+					<div style={{position: 'absolute', top: 805}}><Chrono debut={compteA} duree={reflexion} encre={encre} /></div>
+				) : (
+					<div style={{position: 'absolute', top: 835, width: 960, display: 'flex', justifyContent: 'center'}}>
+						<div style={{background: '#fff', borderRadius: 40, padding: '26px 46px', boxShadow: `0 14px 0 ${encre}`, transform: `rotate(${-3 + 3 * (1 - kr)}deg) scale(${0.4 + 0.6 * kr})`, maxWidth: 960, textAlign: 'center', position: 'relative'}}>
+							<div style={{fontFamily: LILITA_E, fontSize: tailleRep, lineHeight: 1.02, color: encre}}>{reponse}</div>
+							<div style={{position: 'absolute', right: -26, top: -30, width: 74, height: 74, borderRadius: 999, background: '#22c55e', border: '6px solid #fff', display: 'grid', placeItems: 'center', color: '#fff', fontWeight: 900, fontSize: 42, transform: `scale(${ressort(t, revele + 0.25, 260, 10)})`}}>✓</div>
+						</div>
+					</div>
+				)}
+				<div style={{position: 'absolute', top: 1095}}><Cases reponse={reponse} indice={indice ? compteA + reflexion / 2 : null} revele={revele + 0.1} encre={encre} /></div>
+				<div style={{position: 'absolute', top: 1255, width: 960, textAlign: 'center'}}>
+					{!apres ? (
+						<span style={{display: 'inline-block', background: encre, color: '#fff', fontWeight: 800, fontSize: 44, padding: '14px 34px', borderRadius: 999,
+							opacity: entre(t, compteA - 0.2, compteA + 0.2), transform: `scale(${1 + 0.04 * Math.sin(t * 8)})`}}>{appel}</span>
+					) : explication ? (
+						<span style={{display: 'inline-block', color: '#fff', fontWeight: 800, fontSize: 44, lineHeight: 1.25, textShadow: `0 4px 0 ${encre}`, opacity: entre(t, revele + 0.5, revele + 0.9)}}>{explication}</span>
+					) : null}
+				</div>
+			</AbsoluteFill>
+			<Confettis debut={revele + 0.05} y={900} />
+		</AbsoluteFill>
+	);
+};
+
+/** l'ouverture obligatoire (comme un quiz) : « Tu fais 5/5 ? », avec le vrai nombre de devinettes, dès l'image 0.
+ *  Les émojis qui volent autour sont neutres : jamais ceux d'une devinette (ce serait un indice). */
+export const IntroEmojis: React.FC<{total: number; defi?: string; theme?: string; reflexion?: number; palette?: string; decor?: string[]}> = ({total, defi, theme, reflexion = 3, palette = 'braise', decor = ['🤔', '🧠', '⏱️', '🎯', '🔥', '✨', '😎', '🤯']}) => {
+	usePoliceEmojis();
+	const t = useT(), k = ressort(t, -0.12, 200, 12), k2 = ressort(t, 0.3), encre = choisir(palette)[3], pulse = 1 + 0.04 * Math.sin(t * 6);
+	const places = [[150, 250], [540, 170], [930, 260], [330, 420], [760, 430], [170, 1640], [910, 1620], [540, 1760]];
+	return (
+		<AbsoluteFill>
+			<FondEmojis palette={palette} centreY={900} />
+			{decor.slice(0, places.length).map((e, i) => {
+				const ke = ressort(t, -0.15 + i * 0.07, 160, 10), [x, y] = places[i];
+				return <div key={i} style={{position: 'absolute', left: x - 60, top: y - 60 + Math.sin(t * 2 + i) * 18, transform: `scale(${ke}) rotate(${Math.sin(t * 1.5 + i * 2) * 12}deg)`}}><EmojiCouleur e={e} taille={110} /></div>;
+			})}
+			<AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontFamily: INTER}}>
+				{theme && <div style={{background: encre, color: '#fff', fontWeight: 800, fontSize: 36, letterSpacing: 4, textTransform: 'uppercase', padding: '12px 32px', borderRadius: 999, marginBottom: 34, transform: `scale(${k2})`}}>{theme}</div>}
+				<div style={{fontFamily: LILITA_E, fontSize: 112, color: '#fff', lineHeight: 1, textShadow: `0 9px 0 ${encre}`, opacity: Math.min(1, k * 1.6), width: 960}}>{defi || 'Tu fais'}</div>
+				<div style={{fontFamily: LILITA_E, fontSize: 300, lineHeight: 1, color: '#fff', marginTop: 6, textShadow: `0 16px 0 ${encre}`, transform: `scale(${Math.max(0.2, k) * pulse}) rotate(${(1 - k) * -10}deg)`}}>{total}/{total}<span style={{color: '#ffe14d'}}> ?</span></div>
+				<div style={{marginTop: 30, background: '#fff', color: encre, fontWeight: 800, fontSize: 46, padding: '14px 36px', borderRadius: 999, opacity: k2, transform: `translateY(${(1 - k2) * 30}px)`}}>{total} devinettes · {reflexion} secondes chacune</div>
+			</AbsoluteFill>
+		</AbsoluteFill>
+	);
+};
+
+/** la fin : « Combien tu en as eu ? », avec le récapitulatif des devinettes (on revient en arrière pour revoir) */
+export const FinEmojis: React.FC<{manches?: {emojis: string[]; reponse: string}[]; texte?: string; sous?: string; palette?: string}> = ({manches = [], texte = 'Combien tu en as eu ?', sous = 'Dis-le en commentaire', palette = 'nuit'}) => {
+	usePoliceEmojis();
+	const t = useT(), k = ressort(t, -0.1), k2 = ressort(t, 0.45), encre = choisir(palette)[3];
+	return (
+		<AbsoluteFill>
+			<FondEmojis palette={palette} centreY={400} />
+			<AbsoluteFill style={{alignItems: 'center', paddingTop: 300, fontFamily: INTER, textAlign: 'center'}}>
+				<div style={{fontFamily: LILITA_E, fontSize: 112, lineHeight: 1.02, color: '#fff', width: 960, textWrap: 'balance', textShadow: `0 10px 0 ${encre}`, transform: `scale(${k})`} as React.CSSProperties}>{texte}</div>
+				<div style={{marginTop: 28, display: 'inline-flex', alignItems: 'center', gap: 14, background: '#fff', color: encre, fontWeight: 900, fontSize: 50, padding: '14px 36px', borderRadius: 999, opacity: k2, transform: `translateY(${(1 - k2) * 30}px)`}}>
+					{sous} <EmojiCouleur e="👇" taille={52} style={{transform: `translateY(${Math.sin(t * 7) * 5}px)`}} />
+				</div>
+				<div style={{marginTop: 50, display: 'flex', flexDirection: 'column', gap: 18, width: 900}}>
+					{manches.map((m, i) => {
+						const km = ressort(t, 0.7 + i * 0.22);
+						return (
+							<div key={i} style={{display: 'flex', alignItems: 'center', gap: 22, background: 'rgba(255,255,255,.16)', border: '3px solid rgba(255,255,255,.35)', borderRadius: 28, padding: '12px 24px', transform: `translateX(${(1 - km) * (i % 2 ? 300 : -300)}px)`, opacity: Math.min(1, km * 1.5)}}>
+								<div style={{width: 56, height: 56, borderRadius: 999, background: encre, color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: 30, flex: 'none'}}>{i + 1}</div>
+								<div style={{flex: 'none', display: 'flex', gap: 6}}>{m.emojis.map((e, j) => <EmojiCouleur key={j} e={e} taille={70} />)}</div>
+								<div style={{flex: 1, textAlign: 'right', fontWeight: 900, fontSize: m.reponse.length > 16 ? 38 : 46, color: '#fff'}}>{m.reponse}</div>
+							</div>
+						);
+					})}
+				</div>
+			</AbsoluteFill>
+		</AbsoluteFill>
+	);
+};
