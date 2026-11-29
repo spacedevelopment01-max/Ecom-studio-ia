@@ -145,6 +145,17 @@ async function lire(key: string, id: string, include: readonly string[] = []): P
   return r.json();
 }
 
+/**
+ * UNE lecture d'une réponse déjà déposée, par son identifiant (GET, jamais un dépôt) : aucune réservation, aucun usage
+ * compté, rien de renvoyé au modèle. Sert au rejeu d'un dossier déjà payé (scripts/syna-recette). Un refus (identifiant
+ * expiré ou effacé : la copie du fournisseur est effacée après chaque réponse gardée) lève une ProviderHttpError.
+ */
+export async function relireUneReponse(id: string, include: readonly string[] = []): Promise<any> {
+  const key = activeProviderKey("openai");
+  if (!key) throw new UserFacingError(L("La clé OpenAI est absente ou désactivée dans l'administration : rien n'est relu.", "The OpenAI key is missing or disabled: nothing is read."));
+  return lire(key, id, include);
+}
+
 /** Relit la réponse toutes les `intervalleMs`, jusqu'à sa fin ou la patience. Rien n'est jamais renvoyé. */
 async function releverJusquAuBout(key: string, id: string, premiere: any | null, include: readonly string[] = []): Promise<any> {
   let j = premiere, ratees = 0;
