@@ -96,6 +96,17 @@ export function faitsPourLaCreation(f: FicheDesAngles): string {
 }
 
 /**
+ * Les faits que reçoivent la vérification des stratégies et les contrôles du code : le NOM de la marque (choisi par le
+ * client), puis les mêmes faits que la création (offre, produits ou prestations, prix, faits donnés). Sans le nom, le
+ * vérificateur de l'essai réel du 28 novembre 2026 a pris le nom de la marque pour une caractéristique inventée et a fait
+ * écrire sur chaque carte « Confirme que … est bien le nom de ta marque ».
+ */
+export function faitsPourLaVerification(f: FicheDesAngles): string {
+  const nom = f.nom ? `Nom de la marque, choisi et validé par le client : « ${f.nom} » (c'est un nom, jamais une caractéristique à prouver). ` : "";
+  return `${nom}${faitsPourLaCreation(f)}`;
+}
+
+/**
  * LA demande créative : la demande du propriétaire mot pour mot, puis les faits du client, puis l'étude et sa
  * vérification. `demandeDuClient` : seulement pour une nouvelle proposition qu'il demande, ses mots (jamais une règle).
  */

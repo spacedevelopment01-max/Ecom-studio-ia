@@ -10,6 +10,7 @@ import { lieuDeRecherche } from "../../ai/web-search";
 import { ANGLES_V2_MODELS } from "../models";
 import type { ReponseGardee } from "../../ai/reponse-differee";
 import type { Affirmation, EtudeGardee } from "./dossier";
+import { affirmationsSimples, citationsDuTexte } from "./affirmations-simples";
 
 export const RECHERCHE = { maxToolCalls: 16, maxOutputTokens: 16_000 } as const;
 
@@ -28,36 +29,23 @@ export function corpsDeLaRecherche(consigne: string, pays?: string | null): Reco
   };
 }
 
-const propre = (t: string) => t.replace(/\*\*|__|`/g, "").replace(/\s+/g, " ").trim();
-/** Le lien cité par le modèle, écrit dans le texte (« ([site.fr](https://…)) »), retiré de l'affirmation. */
-const sansLiens = (t: string) => t.replace(/\(\[[^\]]*\]\([^)]*\)\)/g, "").replace(/\[[^\]]*\]\([^)]*\)/g, "");
-
 /**
- * Les affirmations de l'étude, une par citation : le passage qui précède la citation, jusqu'au début de sa cellule de
- * tableau ou de son paragraphe (le modèle pose la citation à la fin de la phrase qu'elle appuie). 40 au plus.
+ * Les affirmations de l'étude, en affirmations simples (affirmations-simples.ts) : un chiffre, un prix ou un fait, chacun
+ * avec sa page (la source nommée dans la phrase, sinon la citation la plus proche). La vérification les redécoupe avec le
+ * nom et les faits du client (ses prix ne sont pas des affirmations de l'étude).
  */
 export function affirmationsDeLEtude(r: Pick<ReponseGardee, "texte" | "citations">): Affirmation[] {
-  const out: Affirmation[] = [], vues = new Set<string>();
-  for (const c of r.citations) {
-    const avant = r.texte.slice(0, Math.max(0, c.debut));
-    const borne = Math.max(avant.lastIndexOf("\n"), avant.lastIndexOf("|"));
-    const texte = propre(sansLiens(avant.slice(borne + 1))).replace(/^[-*>#\d.\s]+/, "").slice(-700);
-    if (texte.length < 25) continue;
-    const cle = `${texte}\u0000${c.url}`;
-    if (vues.has(cle)) continue;
-    vues.add(cle);
-    out.push({ id: `a${out.length + 1}`, texte, url: c.url, titre: c.titre });
-    if (out.length >= 40) break;
-  }
-  return out;
+  return affirmationsSimples(r.texte, r.citations.length ? r.citations : citationsDuTexte(r.texte));
 }
 
 /** L'étude telle qu'elle est gardée (texte rendu, affirmations citées, recherches réellement faites). */
 export function etudeDeLaReponse(r: ReponseGardee): EtudeGardee {
   return {
-    texte: r.texte, affirmations: affirmationsDeLEtude(r),
+    texte: r.texte, affirmations: affirmationsDeLEtude(r), citations: r.citations.map((c) => ({ url: c.url, titre: c.titre, debut: c.debut, fin: c.fin })),
     recherches: r.recherches.map((x) => ({ type: x.type, requete: x.requete, url: x.url })),
-    sources: [...new Set(r.recherches.flatMap((x) => x.sources))].slice(0, 400),
+    // Les sources rendues par l'outil, puis les pages qu'il a ouvertes et celles que l'étude cite (jamais vide quand
+    // l'étude cite des pages, même si l'outil n'a pas rendu sa liste).
+    sources: [...new Set([...r.recherches.flatMap((x) => x.sources), ...r.recherches.flatMap((x) => (x.url ? [x.url] : [])), ...r.citations.map((c) => c.url)])].slice(0, 400),
     reponseId: r.id, modele: r.model, at: Date.now(),
   };
 }

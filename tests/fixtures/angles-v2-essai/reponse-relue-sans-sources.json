@@ -1,0 +1,75 @@
+{
+ "_source": "docs/studio/banc-angles-havane/H1-recherche/reponse-complete.json (branche claude/chef-orchestre-sina), réduite : une recherche, une page ouverte, le début du message et ses deux premières citations",
+ "id": "resp_0915f77783d4d910006b0b2f1e4f9c87d183b4b66c6d61cc33",
+ "status": "completed",
+ "model": "modele-de-recherche",
+ "usage": {
+  "input_tokens": 110602,
+  "input_tokens_details": {
+   "cache_write_tokens": 4710,
+   "cache_write_tokens_details": {
+    "ttl_12h_tokens": 0,
+    "ttl_30m_tokens": 4710
+   },
+   "cached_tokens": 0
+  },
+  "output_tokens": 7007,
+  "output_tokens_details": {
+   "reasoning_tokens": 2069
+  },
+  "total_tokens": 117609
+ },
+ "output": [
+  {
+   "id": "ws_0915f77783d4d910006b0b2f25c35c87d193e678dbdb3edec6",
+   "type": "web_search_call",
+   "status": "completed",
+   "action": {
+    "type": "search",
+    "queries": [
+     "France avis clients sac cabas cuir travail A4 poids anses tient épaule poche sac cabas Le Tanneur Bleu de Chauffe forum sac travail reddit France",
+     "portefeuille cuir avis clients format carte identité ancienne poche pantalon billets pièces portefeuille cuir artisan France forum reddit France maroquinerie",
+     "ceinture cuir avis clients taille entre deux trous largeur passants patine ceinture artisan France forum acheteurs ceinture cuir pleine fleur reddit France",
+     "étude France marché maroquinerie sacs petite maroquinerie ceintures France achats cadeaux occasion consommation 2024 2025 2026 observatoire Francéclat alliance France cuir"
+    ],
+    "query": "France avis clients sac cabas cuir travail A4 poids anses tient épaule poche sac cabas Le Tanneur Bleu de Chauffe forum sac travail reddit France"
+   }
+  },
+  {
+   "id": "ws_0915f77783d4d910006b0b2f887d1487d19897482f86754d38",
+   "type": "web_search_call",
+   "status": "completed",
+   "action": {
+    "type": "open_page",
+    "url": "https://www.etsy.com/fr/listing/1886508743/portefeuille-en-cuir-veritable-grave?lang_mismatch=1"
+   }
+  },
+  {
+   "type": "message",
+   "role": "assistant",
+   "status": "completed",
+   "content": [
+    {
+     "type": "output_text",
+     "text": "# Havane : pourquoi achète-t-on un cabas à 180 €, un portefeuille à 60 € ou une ceinture à 50 € ?\n\n**Je donnerais à chaque produit un rôle commercial différent : le portefeuille pour offrir un objet personnel, la ceinture pour remplacer enfin celle qui déçoit, le cabas pour se faire plaisir ou marquer un cap.** Le fait main à Toulouse relie les trois. Mais il ne répond pas, à lui seul, aux questions qui décident de l’achat : « Est-ce que cette personne s’en servira ? », « Quelle taille dois-je prendre ? », « Est-ce que ce sac ira avec ma vie autant qu’avec mes vêtements ? » Ces questions apparaissent dans les avis et discussions, parfois jusque chez des personnes déjà convaincues par le cuir et prêtes à payer. ([etsy.com](https://www.etsy.com/listing/726929887/personalized-walletengraved-walletmens?lang_mismatch=1))\n\n**Périmètre.** J’ai pris la France comme marché principal, avec un regard particulier sur Toulouse et la vente en ligne. L’analyse croise des enquêtes françaises de 2023 à 2026, des avis d’acheteurs sur La Redoute, Etsy et des boutiques artisanales, des discussions francophones, des forums internationaux de passionnés et les offres de concurrents. Les enquêtes donnent des ordres de grandeur ; les témoignages expliquent des décisions individuelles ; les fiches concurrentes montrent ce qui est proposé, pas ce qui se vend le mieux. Les priorités ci-dessous sont donc des recommandations pour Havane, pas des parts de marché mesurées. ([alliancefrancecuir.org](https://alliancefrancecuir.org/wp-content/uploads/2024/07/RESTITUTION-ETUDE-CONSO-ALLIANCE-FRANCE-CUIR.pdf))",
+     "annotations": [
+      {
+       "type": "url_citation",
+       "end_index": 827,
+       "start_index": 720,
+       "title": "Personalized Wallet,engraved Wallet,mens Wallet,custom Wallet,leather Wallet - Etsy",
+       "url": "https://www.etsy.com/listing/726929887/personalized-walletengraved-walletmens?lang_mismatch=1"
+      },
+      {
+       "type": "url_citation",
+       "end_index": 1600,
+       "start_index": 1466,
+       "title": "Présentation PowerPoint",
+       "url": "https://alliancefrancecuir.org/wp-content/uploads/2024/07/RESTITUTION-ETUDE-CONSO-ALLIANCE-FRANCE-CUIR.pdf"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

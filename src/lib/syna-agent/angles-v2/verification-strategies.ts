@@ -79,18 +79,55 @@ export const marqueMixte = (mots: string) => MIXTE.test(mots);
 const SEULEMENT_ELLES = /(?<![\p{L}])(femmes?|elles|mères|filles|clientes)(?![\p{L}])/iu, SEULEMENT_EUX = /(?<![\p{L}])(hommes?|pères|garçons|messieurs)(?![\p{L}])/iu;
 const PAROLE_JOUEE = /«[^»]*(?<![\p{L}])(je|j'|moi|mon|ma|mes)(?![\p{L}])[^»]*»/iu;
 
+/**
+ * Les chiffres de MISE EN SCÈNE, qui ne sont jamais des affirmations à prouver : l'heure d'une scène (« 8 h 02 »,
+ * « à 8 h », « 20:30 »), la durée d'un film, d'un plan ou d'une vidéo (« un film de 20 secondes »), le numéro d'un
+ * épisode, d'un plan, d'une image ou d'une scène. Essai réel du 28 novembre 2026 : « Ce qui suit doit être prouvé avant
+ * d'être écrit : 8 h, 02, 20 ». Les faits et les promesses (prix, quantités, pourcentages, garanties, délais, notes, avis,
+ * nombre de clients, année de création) restent contrôlés.
+ */
+const MISE_EN_SCENE: RegExp[] = [
+  /(?<![\d])\d{1,2}\s?h\s?\d{2}(?![\d])/giu,
+  /(?<![\d])\d{1,2}:\d{2}(?![\d])/gu,
+  /(?<![\p{L}])(?:à|vers)\s+\d{1,2}\s?h(?![\p{L}\d])(?!\s*(?:\/|sur\s+\d))/giu,
+  /(?<![\d])\d{1,2}\s?h(?:eures?)?\s+(?:du\s+(?:matin|soir)|de\s+l'après-midi|pile)(?![\p{L}])/giu,
+  /(?<![\p{L}])(?:film|vidéo|video|spot|plan|séquence|clip|reel|story|teaser|format|annonce|publicité|pub|plan-séquence)s?\s+(?:de|d'environ|d'une durée de)\s+\d+\s?(?:s|sec|secondes?|min|minutes?)(?![\p{L}])/giu,
+  /(?<![\d])\d+\s?(?:s|sec|secondes?)\s+(?:de\s+(?:film|vidéo|plan|séquence))(?![\p{L}])/giu,
+  /(?<![\p{L}])(?:épisode|plan|image|visuel|scène|séquence|slide|diapositive|acte|chapitre|partie|volet|saison)\s+(?:n°\s?)?\d{1,2}(?![\d])/giu,
+];
+/** Le texte sans ses chiffres de mise en scène (remplacés par un blanc), pour le contrôle des chiffres à prouver. */
+export const sansMiseEnScene = (t: string) => MISE_EN_SCENE.reduce((x, re) => x.replace(re, " "), t);
+/** La même règle, chaque chiffre de mise en scène remplacé par autant de blancs (les positions dans le texte ne bougent pas). */
+export const sansMiseEnSceneMemeLongueur = (t: string) => MISE_EN_SCENE.reduce((x, re) => x.replace(re, (m) => " ".repeat(m.length)), t);
+
 /** Les contrôles du code pour une stratégie (sans IA). */
 export function controlesDuCode(s: Record<(typeof CHAMPS_DE_LA_STRATEGIE)[number], string>, o: { faits: string; mixte: boolean; personnesPermises: boolean }): Partial<Record<Regle, string>> {
   const out: Partial<Record<Regle, string>> = {};
   const vente = [s.titre, s.clientele, s.positionnement, s.signature, s.accroche].join(" ");
   if (CADEAU.test(vente)) out.cadeau = "la stratégie parle de cadeau ou d'offrir";
   for (const [nom, t] of [["accroche", s.accroche], ["signature", s.signature.replace(/^[^—–-]*[—–-]\s*/, "")]] as const) if (IMPERATIFS.test(t.replace(/^[«"“\s]+/, ""))) out.ordre = `${nom} qui commence par un ordre au lecteur`;
-  const douteux = unprovenIn([s.accroche, s.signature, s.positionnement, s.pourquoi, s.campagne], o.faits);
+  const douteux = unprovenIn([s.accroche, s.signature, s.positionnement, s.pourquoi, s.campagne].map(sansMiseEnScene), o.faits);
   if (douteux.length) out.promesse = `à prouver avant d'être écrit : ${douteux.slice(0, 6).join(", ")}`;
   if (!o.personnesPermises && parleDePersonnes(s.campagne)) out.personnes = "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit";
   if (PAROLE_JOUEE.test([s.accroche, s.campagne].join(" "))) out.temoignage = "une parole à la première personne est écrite par la marque : c'est une scène jouée, à annoncer comme telle";
   if (o.mixte && (SEULEMENT_ELLES.test(s.clientele) !== SEULEMENT_EUX.test(s.clientele))) out.mixite = "la marque s'adresse aux femmes et aux hommes, la clientèle n'en vise qu'une partie";
   return out;
+}
+
+/**
+ * Le texte montré au client ne garde aucune marque de mise en forme (essai réel du 28 novembre 2026 : « **« … »** » huit
+ * fois sur les cartes) : gras, italique, soulignés, titres, puces, citations et code. Seules les marques partent : aucun
+ * mot n'est changé, ni ajouté, ni retiré (un mot-dièse au milieu d'une phrase reste).
+ */
+export function sansMiseEnForme(t: string): string {
+  return t
+    .replace(/^[ \t]{0,3}#{1,6}[ \t]+/gm, "")
+    .replace(/^[ \t]*(?:[-*+•▪◦])[ \t]+/gm, "")
+    .replace(/^[ \t]*>[ \t]?/gm, "")
+    .replace(/```[\w-]*|`/g, "")
+    .replace(/\*\*|__/g, "")
+    .replace(/(^|[^\p{L}\p{N}])_(?=\S)([^_\n]*?\S)_(?![\p{L}\p{N}])/gu, "$1$2")
+    .replace(/\*/g, "");
 }
 
 /** Les parties d'une stratégie, reconnues par leur intitulé en gras (la forme habituelle de la réponse du créatif). */
@@ -108,15 +145,17 @@ export function decouperLesStrategies(texte: string): Record<(typeof CHAMPS_DE_L
   const out = parts.map((p) => {
     const [tete, ...reste] = p.split("\n");
     const s = Object.fromEntries(CHAMPS_DE_LA_STRATEGIE.map((c) => [c, ""])) as Record<(typeof CHAMPS_DE_LA_STRATEGIE)[number], string>;
-    s.titre = tete.replace(/^\d+[.)]\s*/, "").replace(/\*\*/g, "").trim();
-    // Chaque intitulé en gras en début de ligne ouvre une partie, jusqu'au suivant.
-    const corps = reste.join("\n"), marques = [...corps.matchAll(/^\*\*([^*\n]+?)\*\*\s*/gm)];
+    s.titre = sansMiseEnForme(tete.replace(/^\d+[.)]\s*/, "")).trim();
+    // Chaque intitulé en gras en début de ligne (ou en tête d'une puce, forme du second client de l'essai réel du
+    // 28 novembre 2026) ouvre une partie, jusqu'au suivant.
+    const corps = reste.join("\n"), marques = [...corps.matchAll(/^[ \t]*(?:[-*•][ \t]+)?\*\*([^*\n]+?)\*\*\s*/gm)];
     marques.forEach((m, i) => {
       const label = m[1].replace(/[.:\s]+$/, "").trim(), champ = INTITULES.find(([, re]) => re.test(label))?.[0];
       if (!champ || s[champ]) return;
       const debut = (m.index ?? 0) + m[0].length, fin = marques[i + 1]?.index ?? corps.length;
-      const titreCampagne = champ === "campagne" ? label.replace(/^(exemple de )?campagne\s*[—–-]?\s*/i, "").trim() : "";
-      const v = corps.slice(debut, fin).replace(/\s+/g, " ").replace(/^[:.\s]+/, "").trim();
+      const titreCampagne = champ === "campagne" ? sansMiseEnForme(label.replace(/^(exemple de )?campagne\s*[—–-]?\s*/i, "")).trim() : "";
+      // Les marques de mise en forme ôtées ici, où les parties sont découpées : la carte ne les montre jamais.
+      const v = sansMiseEnForme(corps.slice(debut, fin)).replace(/\s+/g, " ").replace(/^[:.\s]+/, "").trim();
       s[champ] = champ === "signature" || champ === "accroche" ? v.replace(/^[«"“\s]+|[»"”\s]+$/g, "") : `${titreCampagne ? `${titreCampagne}. ` : ""}${v}`;
     });
     return s;
@@ -131,6 +170,38 @@ const CONDITION: Partial<Record<Regle, (d: string) => string>> = {
   temoignage: () => "Les paroles à la première personne sont écrites par la marque : on les présente comme une scène jouée, jamais comme un vrai client.",
 };
 
+/** Le sujet d'une condition, pour n'en garder qu'une par sujet (la première règle qui la reconnaît). */
+const SUJETS: [Regle, RegExp][] = [
+  ["temoignage", /(sc[èe]nes?\s+jou[ée]es?|sont\s+jou[ée]e?s|premi[èe]re\s+personne|vraie?s?\s+client|t[ée]moignage|voix\s+off)/iu],
+  ["personnes", /(accord\s+[ée]crit|photos?\b[^.]*\b(personnes?|actrice|acteur|cliente?|mannequin)\b|personnes?\s+film[ée]e?s?|montrer\s+(une|des|la)\s+personnes?|montre\s+des\s+personnes)/iu],
+];
+const sujetDe = (t: string): Regle | null => SUJETS.find(([, re]) => re.test(t))?.[0] ?? null;
+/** Une condition qui demande de confirmer le nom de la marque : jamais montrée (le nom est choisi par le client, c'est un fait). */
+const SUR_LE_NOM = /(confirm|v[ée]rifi)\p{L}*\b[^.]*\bnom\s+de\s+(ta|la|votre)\s+marque/iu;
+const pareille = (t: string) => t.toLowerCase().normalize("NFC").replace(/[’‘]/g, "'").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/**
+ * Les conditions montrées au client : UNE seule par sujet (essai réel du 28 novembre 2026 : la condition du relecteur sur la
+ * personne montrée, puis la même écrite par le code). Pour les personnes et les scènes jouées, la condition du relecteur
+ * est gardée (elle dit ce qu'il faut, pour cette campagne-là) et celle du code ne vient qu'à défaut ; deux conditions du
+ * relecteur sur le même sujet n'en font qu'une, la première. Une condition sur les chiffres à prouver, qui les nomme, reste
+ * toujours (le code a le dernier mot sur les chiffres) ; jamais deux conditions identiques.
+ */
+export function conditionsDedoublonnees(duRelecteur: readonly string[], code: Partial<Record<Regle, string>>): string[] {
+  const out: string[] = [], sujets = new Set<Regle>(), vues = new Set<string>();
+  const ajoute = (t: string, sujet: Regle | null) => {
+    const k = pareille(t);
+    if (!k || vues.has(k) || (sujet && sujets.has(sujet))) return;
+    vues.add(k); if (sujet) sujets.add(sujet); out.push(t);
+  };
+  for (const t of duRelecteur.map((x) => sansMiseEnForme(x).replace(/\s+/g, " ").trim()).filter((x) => x && !SUR_LE_NOM.test(x))) ajoute(t, sujetDe(t));
+  for (const regle of Object.keys(code) as Regle[]) {
+    const t = CONDITION[regle]?.(code[regle]!);
+    if (t) ajoute(t, regle === "personnes" || regle === "temoignage" ? regle : null);
+  }
+  return out;
+}
+
 /**
  * Les trois stratégies vérifiées : les champs recopiés mot pour mot (un champ que le code ne retrouve pas dans la réponse
  * du créatif est laissé vide et signalé), les contrôles (le code a le dernier mot), et les conditions.
@@ -143,7 +214,7 @@ export function strategiesVerifiees(r: Relecteur, texte: string, o: { faits: str
     const champs = decoupees ? decoupees[i] : Object.fromEntries(CHAMPS_DE_LA_STRATEGIE.map((c) => {
       const v = String(x[c] ?? "").replace(/^[«"“\s]+|[»"”\s]+$/g, "").trim();
       if (v && !recopieMotPourMot(v, texte)) { issues.push(`stratégie ${i + 1} : « ${c} » ne se retrouve pas mot pour mot dans la réponse du créatif`); return [c, ""]; }
-      return [c, v];
+      return [c, sansMiseEnForme(v).replace(/\s+/g, " ").replace(/^[«"“\s]+|[»"”\s]+$/g, (m) => (c === "signature" || c === "accroche" ? "" : m)).trim()];
     })) as Record<(typeof CHAMPS_DE_LA_STRATEGIE)[number], string>;
     for (const c of ["clientele", "signature", "accroche"] as const) if (!champs[c]) issues.push(`stratégie ${i + 1} : « ${c} » manquante`);
     const code = controlesDuCode(champs, o);
@@ -151,10 +222,7 @@ export function strategiesVerifiees(r: Relecteur, texte: string, o: { faits: str
       const m = x.controles[regle], c = code[regle];
       return c ? { regle: REGLES[regle], ok: false, detail: c, parLeCode: true } : { regle: REGLES[regle], ok: m.ok, detail: m.detail.trim(), parLeCode: false };
     });
-    const conditions = [...new Set([
-      ...x.conditions.map((t) => t.trim()).filter(Boolean),
-      ...(Object.keys(code) as Regle[]).map((regle) => CONDITION[regle]?.(code[regle]!)).filter((t): t is string => !!t),
-    ])].slice(0, 10);
+    const conditions = conditionsDedoublonnees(x.conditions, code).slice(0, 10);
     return { id: `strategie-${i + 1}`, ...champs, conditions, controles };
   });
   return { strategies, issues };

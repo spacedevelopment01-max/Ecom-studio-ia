@@ -59,7 +59,7 @@ export function reponseGardee(j: any): ReponseGardee {
     if (o?.type === "web_search_call") {
       const a = o.action ?? {};
       const q = a.query ?? (Array.isArray(a.queries) ? a.queries.join(" | ") : null);
-      recherches.push({ statut: String(o.status ?? ""), type: String(a.type ?? ""), requete: q ? String(q) : null, url: a.url ? String(a.url) : null, sources: (a.sources ?? []).map((s: any) => String(s?.url ?? "")).filter(Boolean) });
+      recherches.push({ statut: String(o.status ?? ""), type: String(a.type ?? ""), requete: q ? String(q) : null, url: a.url ? String(a.url) : null, sources: (Array.isArray(a.sources) ? a.sources : []).map((s: any) => String(typeof s === "string" ? s : s?.url ?? "")).filter(Boolean) });
     }
     if (o?.type === "message") for (const c of o.content ?? []) if (c?.type === "output_text") {
       const base = texte.length;
@@ -128,20 +128,31 @@ export class ReponseEncoreEnCours extends PermanentError {
   }
 }
 
-async function lire(key: string, id: string): Promise<any> {
-  const r = await depotDeps.fetch(`${OPENAI}/responses/${encodeURIComponent(id)}`, { method: "GET", headers: bearer(key) });
+/**
+ * L'adresse de lecture d'une réponse déposée. Les ajouts demandés au dépôt (`include`, par exemple les sources de la
+ * recherche web) ne sont rendus que s'ils sont redemandés à la lecture : sans eux, la réponse relue n'avait aucune source
+ * (essai réel du 28 novembre 2026, champ `sources` vide sur les deux études).
+ */
+export function adresseDeLecture(id: string, include: readonly string[] = []): string {
+  const q = include.map((x) => `include[]=${encodeURIComponent(x)}`).join("&");
+  return `${OPENAI}/responses/${encodeURIComponent(id)}${q ? `?${q}` : ""}`;
+}
+const ajoutsDemandes = (corps: Record<string, unknown>): string[] => (Array.isArray(corps.include) ? corps.include.filter((x): x is string => typeof x === "string") : []);
+
+async function lire(key: string, id: string, include: readonly string[] = []): Promise<any> {
+  const r = await depotDeps.fetch(adresseDeLecture(id, include), { method: "GET", headers: bearer(key) });
   if (!r.ok) throw new ProviderHttpError(r.status, `lecture de ${id} refusée (HTTP ${r.status})`);
   return r.json();
 }
 
 /** Relit la réponse toutes les `intervalleMs`, jusqu'à sa fin ou la patience. Rien n'est jamais renvoyé. */
-async function releverJusquAuBout(key: string, id: string, premiere: any | null): Promise<any> {
+async function releverJusquAuBout(key: string, id: string, premiere: any | null, include: readonly string[] = []): Promise<any> {
   let j = premiere, ratees = 0;
   const debut = Date.now();
   while (!j || EN_COURS.has(String(j?.status))) {
     if (Date.now() - debut > depotDeps.patienceMs) throw new ReponseEncoreEnCours(id, L(`toujours en cours après ${Math.round(depotDeps.patienceMs / 60_000)} minutes`, "still running"));
     await depotDeps.attendre(depotDeps.intervalleMs);
-    try { j = await lire(key, id); ratees = 0; }
+    try { j = await lire(key, id, include); ratees = 0; }
     catch (e) {
       // Lecture refusée net (identifiant inconnu, clé refusée) : on s'arrête, l'identifiant reste gardé.
       if (e instanceof ProviderHttpError && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) throw new ReponseEncoreEnCours(id, L(`lecture refusée (HTTP ${e.status})`, `read refused (HTTP ${e.status})`));
@@ -194,7 +205,8 @@ export async function demandeDeposee(d: DemandeDeposee): Promise<ReponseGardee> 
   }
   let j: any;
   // La lecture est réservée à ce travail le temps du relevé, puis libérée : une reprise peut relire la même réponse.
-  try { j = await releverJusquAuBout(key, id, premiere); }
+  // Les ajouts demandés au dépôt (les sources de la recherche) sont redemandés à chaque lecture.
+  try { j = await releverJusquAuBout(key, id, premiere, ajoutsDemandes(d.corps)); }
   finally { finishOperationRecovery(reservation); }
   const r = reponseGardee(j);
   if (r.status === "failed" || r.status === "cancelled") {

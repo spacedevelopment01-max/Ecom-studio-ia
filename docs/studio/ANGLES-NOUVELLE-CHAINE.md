@@ -12,8 +12,9 @@ Aucun appel payant n'a été fait : tout est vérifié avec des appels simulés.
   Réservation au pire cas avant le dépôt, plafond de la tâche, facture au réel (jetons et recherches), journal des
   appels ; un dépôt incertain garde le coût maximal et n'est jamais relancé.
 - **La chaîne** (`src/lib/syna-agent/angles-v2/`) : recherche (une seule fois par projet, avec le pays du client), vérification
-  documentaire (le code relit les pages et compare les chiffres ; Reddit, Etsy, les pages illisibles et les PDF sont « non
-  vérifiables » ; un autre modèle juge le reste ; un chiffre absent de la page n'est jamais « confirmé »), création (la
+  documentaire (le code relit le texte visible des pages, leurs données en coulisses et le texte des PDF, et compare les
+  chiffres ; Reddit, Etsy, les pages illisibles et les PDF sans texte sont « non vérifiables » ; un autre modèle juge le
+  reste ; un chiffre absent de la page n'est jamais « confirmé »), création (la
   demande du propriétaire mot pour mot, les faits, l'étude vérifiée, aucune règle de plus), vérification après coup (le
   code découpe les stratégies mot pour mot et contrôle cadeau, ordre en tête d'accroche, promesse sans preuve, personnes,
   paroles jouées, mixité ; un autre modèle note le reste et écrit les conditions ; aucune accroche réécrite).
@@ -25,6 +26,76 @@ Aucun appel payant n'a été fait : tout est vérifié avec des appels simulés.
   activité (un produit, plusieurs, ou des prestations), avec le coût probable seul ; puis deux choix : ses trois angles
   (`angles.propose`, refusé tant que l'explication n'a pas été donnée) ou aucun (`angles.passer`). Trois cartes de
   stratégie (sans rôle imposé, sans recommandation), avec leurs conditions. Il en choisit une (`angles.choose`).
+
+## Corrections après l'essai réel du 28 novembre 2026 (deux clients, 1,73 €)
+
+Fichiers de l'essai : `docs/studio/essais-complets/angles-v2/` (branche `claude/essais-complets`). Tests sur ces vrais
+fichiers : `tests/angles-v2-corrections-essai.test.ts`.
+
+- **Le nom de la marque** : le vérificateur des stratégies et les contrôles du code reçoivent le nom (choisi par le
+  client), l'offre et les faits donnés (`faitsPourLaVerification`). La création garde ses faits tels quels. Une condition
+  qui fait « confirmer le nom de ta marque » n'est jamais montrée.
+- **Une condition par sujet** : pour les personnes montrées et les scènes jouées, la condition du vérificateur est gardée
+  (elle parle de cette campagne-là) ; celle du code ne vient qu'à défaut.
+- **Les chiffres de mise en scène** (l'heure d'une scène, la durée d'un film ou d'un plan, le numéro d'un épisode ou d'une
+  image) ne sont plus « à prouver ». Prix, quantités, pourcentages, garanties, délais, notes, avis, nombre de clients et
+  année de création le restent.
+- **Les marques de mise en forme** (gras, italique, soulignés, titres, puces, code) sont ôtées où les parties sont
+  découpées ; aucun mot n'est changé. Le découpage par le code reconnaît aussi les parties écrites en liste à puces.
+- **Les sources** : la relecture de la réponse déposée redemande les sources de la recherche (`include[]=…` à chaque
+  lecture) ; l'étude garde aussi les pages ouvertes et citées, jamais une liste vide.
+- **La relecture des pages** : le texte visible seulement (les scripts et les styles remplissaient les passages envoyés au
+  vérificateur : « code technique Wix », « code de style »), plus les prix et textes que la page porte en coulisses ; les
+  PDF lus avec pdftotext (déjà installé avec le Studio) ; les milliers recollés sans coller deux nombres voisins (« en 2023
+  327 734 » donnait « 2023327734 », et la population de Nantes n'était pas retrouvée), « 189,00 € » égal à « 189 € ».
+
+Rejeu gratuit (code seul, aucun appel au modèle) sur les études déjà payées : signes de code dans les passages envoyés au
+vérificateur, 96 puis 0 (premier client) et 165 puis 0 (second) ; les chiffres « retrouvés » dans le code des pages
+(couleurs de style, scripts) ne comptent plus. Le PDF de l'étude du premier client est une image sans texte : il reste
+« non vérifiable ». Les verdicts « confirmé » demandent le jugement du vérificateur, qui n'a pas été rejoué.
+
+Après l'essai, sur la vérification documentaire :
+
+- **Les affirmations simples** (décision du chef d'orchestre : « on découpe en affirmations simples, comme ma référence.
+  Une affirmation = un chiffre, un prix ou un fait, avec sa page à elle […] Le texte de l'étude montré au client ne change
+  pas. ») : à l'essai, une affirmation était un paragraphe entier, plusieurs chiffres et parfois plusieurs études sous une
+  seule page, et le vérificateur ne pouvait dire que « partiel » (aucun « confirmé » sur les 47 lignes des deux clients).
+  Le code découpe maintenant l'étude (`affirmations-simples.ts`) : chaque chiffre ou prix d'une phrase est une affirmation,
+  avec le morceau de phrase qui le porte et la phrase entière ; ce qui va ensemble reste ensemble (« 1 500 à 2 100 € »,
+  « 85 % des répondants sous 250 € », « 38 × 30 cm ») ; l'année et la taille de l'échantillon (« auprès de 2 000
+  personnes ») sont la portée de la donnée, jamais une affirmation ; une phrase sans chiffre qui rapporte ce que dit ou
+  fait une source nommée (une enquête, un atelier, une marque) est un fait ; un point-virgule sépare deux constats. Sa
+  page : la source nommée dans la phrase quand l'étude cite sa page (« PagesJaunes renvoie 31 résultats » va à la page de
+  PagesJaunes, pas à celle de l'Insee posée en fin de paragraphe), sinon la citation la plus proche dans son paragraphe ou
+  sa cellule ; sans page, « non vérifiable ». Les phrases de conseil (« vous », « je ») et celles qui parlent de la marque
+  ne sont pas des affirmations de l'étude ; un chiffre du client (son prix, sa taille, comparés avec leur unité) non plus,
+  sauf prêté à quelqu'un d'autre (« Tilli affiche l'ourlet simple de pantalon à 12 € »). Les chiffres de mise en scène
+  suivent la règle de `sansMiseEnScene`.
+- **La vérification sur ces affirmations** : chaque page est lue une seule fois ; le code décide seul, sans appel, ce qui
+  est sans page, sur une page fermée ou illisible (« non vérifiable ») et ce dont aucun chiffre n'est sur sa page
+  (« absent ») ; le reste part au vérificateur, regroupé par page (les passages une fois, puis chaque affirmation, avec sa
+  phrase), 60 affirmations au plus, dans la même taille bornée qu'avant. La réserve de l'appel ne change pas (0,11 € au
+  pire, 0,88 € au pire jusque-là, marge de 0,60 € sous l'arrêt à 1,47 € : le test du devis passe tel quel).
+- **Ce que reçoit la création** : l'étude telle qu'avant, puis la vérification en tableau, une ligne par phrase de l'étude ;
+  quand une phrase porte plusieurs affirmations, chacune a son verdict (« « Nantes comptait 327 734 habitants » : Confirmé ;
+  « 175 195 ménages en 2023. » : Absent… »), dit une seule fois quand il est le même pour toutes.
+
+Rejeu gratuit du découpage (code seul, aucun appel au modèle ; les pages relues le 29 novembre 2026, pages publiques
+seulement) sur les deux études payées, avec les faits que chaque client a donnés :
+
+| | Havane | Fil d'Or |
+|---|---|---|
+| Affirmations, avant (une par paragraphe cité) | 22 | 25 |
+| Affirmations simples, après | 26 : 4 chiffres, 11 prix, 11 faits, 0 sans page | 31 : 7 chiffres, 10 prix, 14 faits, 0 sans page |
+| Chiffres « retrouvés » sur leur page, avant | 8 sur 26 (dont 180 €, le prix du client, deux années et la taille d'un échantillon) | 20 sur 30 (dont six années et un jour du mois, un « 15 » d'annuaire lu par hasard sur la page de l'Insee, les deux prix du client) |
+| Chiffres retrouvés sur leur page, après | 4 sur 18 : 153 €, 85 % sous 250 €, 71 % | 10 sur 19 : 327 734, 175 195, 42 %, 76 %, 4,8 %, 13, 15, 18 et 22 €, 1 500 € (sur « 1 500 à 2 100 € ») |
+| Demande au vérificateur (signes) | 11 843 puis 7 172 (9 affirmations, 6 pages) | 20 337 puis 14 214 (22 affirmations, 13 pages) |
+| Vérification reçue par la création (signes) | 9 627 puis 4 621 | 11 643 puis 4 289 |
+
+Les chiffres non retrouvés après le découpage sont sur des pages illisibles (le PDF de l'enquête de mars 2025 est une image,
+une boutique charge ses prix après coup) ou rattachés à la seule citation de leur cellule alors qu'ils viennent d'une autre
+boutique (Nat & Nin, Longchamp, Kamélion) : ils sont « absents » de cette page, ce qui est juste. Les verdicts
+« confirmé » demandent toujours le jugement du vérificateur, qui n'a pas été rejoué. Test : `tests/angles-v2-affirmations-simples.test.ts`.
 
 ## Le site et les publications sans angle
 
