@@ -81,6 +81,12 @@ blender -b -P moteur/scene_blender.py -- --assembler --sortie images --son son.w
 - Morceaux d'essai : « Shape of You » (aucun blanc de 0,70 s : que des rebonds) et « Seven Nation Army » (riff écrit
   de mémoire, sûr ; les deux blanches laissent des blancs de 0,97 s : 7 passages en tube sur 10 s).
 
+## Règle de choix d'univers
+L'univers 3 (tubes) ne convient qu'aux morceaux qui ont des blancs : au moins un blanc de 0,70 s ou plus toutes les
+4 s en moyenne (`parcours.choisir_univers`, `TUBES_PAR_SECONDE_MIN`). Sinon le moteur prend un univers à plaques ou à
+capsules (1 par défaut) et l'écrit. Appliqué dans `fabriquer.py` et `lancer_apercus.py`. Dans le paquet d'aperçus :
+« Shape of You » en univers 1 (aucun blanc), « Seven Nation Army » en univers 3 (7 blancs en 10 s).
+
 ## Règle permanente du propriétaire : aucun élément décoratif
 AUCUN élément décoratif qui ressemble à un élément du parcours. Un tube n'existe que si la bille passe dedans ; une
 touche (plaque, capsule) n'existe que si la bille la frappe ; pas de filet, rail ni support factice. Une image ne se
@@ -97,9 +103,9 @@ lumière de la bille et des éléments allumés, avec leurs ombres. Réglage act
   touches, des socles, des supports et des tubes ;
 - aucune lueur posée au hasard, aucune brume ; une lumière d'ensemble très faible (1,2 W) garde les touches pas encore
   frappées visibles en silhouette ;
-- touches gris foncé brillant à bords biseautés sur socle, bille à facettes multicolores.
-Reste loin de la référence : la bille paraît encore trop blanche, et les couleurs sur le mur sont plus pâles et plus
-chaudes que les grands halos saturés de la référence (qui viennent surtout de ses tubes).
+- touches gris foncé brillant à bords biseautés sur socle ; allumées, couleurs franches (vert, rouge, jaune, bleu,
+  rose, violet, orange, turquoise) avec une émission modérée qui ne vire pas au blanc (rendu « AgX - Punchy ») ;
+- bille en petite boule disco : taches de couleurs vives sur fond blanc, vernie, peu de lumière propre.
 Taille des aperçus : 540 x 960, voulue pour un aperçu rapide. Ligne qui la fixe : `moteur/univers.py`, entrée
 `'apercu'` de `QUALITES` ; le paquet prend « apercu » par défaut (`lancer_apercus.py`, ligne `qual = …`) ;
 `-- --qualite final` donne 1080 x 1920.
@@ -110,7 +116,7 @@ Taille des aperçus : 540 x 960, voulue pour un aperçu rapide. Ligne qui la fix
   lancement, les deux aperçus de 10 s de l'univers 3 : calculs (musique, son, parcours) avec le Python intégré à
   Blender, vérifications AVANT tout rendu (arrêt avec un message en français en cas d'échec), 2 x 300 images en
   aperçu, puis les deux MP4 avec le son par le FFmpeg intégré à Blender. Sorties dans `rendus\` :
-  `univers3-shape-of-you.mp4`, `univers3-seven-nation-army.mp4`, `*-synchro.txt`, `ETAT.txt`.
+  `univers1-shape-of-you.mp4`, `univers3-seven-nation-army.mp4`, `*-synchro.txt`, `ETAT.txt`.
 - Le .bat trouve Blender seul (`C:\Program Files\Blender Foundation\Blender *\blender.exe`, la plus récente, puis le
   PATH, puis Steam) et affiche sa version. Carte graphique : OptiX essayé d'abord par une petite image d'essai ; s'il
   échoue (possible sur une GTX, sans cœurs RT), CUDA ; sinon le processeur. La fenêtre dit ce qui a été choisi.

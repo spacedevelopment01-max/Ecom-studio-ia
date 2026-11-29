@@ -5,7 +5,7 @@ cd /d "%~dp0"
 title Clap - apercus des billes musicales
 echo.
 echo  ==================================================
-echo   Clap - deux apercus de 10 s (univers 3, tubes neon)
+echo   Clap - deux apercus de 10 s des billes musicales
 echo  ==================================================
 echo.
 
@@ -55,9 +55,8 @@ if not exist "%~dp0rendus\ETAT.txt" (
 set "RESULTAT="
 for /f "usebackq delims=" %%L in ("%~dp0rendus\ETAT.txt") do if not defined RESULTAT set "RESULTAT=%%L"
 if /i "!RESULTAT!"=="OK" (
-  echo  Termine. Les deux videos sont dans le dossier rendus :
-  echo    univers3-shape-of-you.mp4
-  echo    univers3-seven-nation-army.mp4
+  echo  Termine. Les videos sont dans le dossier rendus :
+  dir /b "%~dp0rendus\*.mp4"
   echo  Les controles de synchronisation sont a cote, dans les fichiers *-synchro.txt.
 ) else (
   echo  ARRET : voici la raison.

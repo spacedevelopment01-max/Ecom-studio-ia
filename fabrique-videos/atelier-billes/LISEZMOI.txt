@@ -1,4 +1,5 @@
-﻿Clap - deux aperçus de 10 s (univers 3, tubes néon)
+﻿Clap - deux aperçus de 10 s des billes musicales
+(« Shape of You » en univers 1, plaques ; « Seven Nation Army » en univers 3, tubes néon)
 
 1. Décompressez ce dossier où vous voulez (les espaces dans le chemin ne gênent pas).
 2. Double-cliquez sur « Lancer les apercus.bat ». Rien d'autre à installer : il faut seulement Blender.

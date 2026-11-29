@@ -269,22 +269,24 @@ def mat_bille(genre):
         return mat_pbr('bille', (0.004, 0.004, 0.005), 0.0, 0.06, spec=1.0, vernis=1.0)
     if genre == 'chrome':
         return mat_pbr('bille', (0.92, 0.92, 0.95), 1.0, 0.04)
-    # multicolore : petites facettes colorées lumineuses (boule de cristal / mini boule disco)
+    # multicolore : petite boule disco — taches de couleurs vives sur fond blanc, vernie, peu de lumière propre
     m = mat_pbr('bille', (0.9, 0.9, 0.9), 0.0, 0.12, spec=0.9, vernis=1.0)
     nt = m.node_tree; b = principled(nt)
-    vo = nt.nodes.new('ShaderNodeTexVoronoi'); regler(vo, 55.0, 'Scale')   # ~7 facettes sur le diamètre
+    vo = nt.nodes.new('ShaderNodeTexVoronoi'); regler(vo, 45.0, 'Scale')
     tc = nt.nodes.new('ShaderNodeTexCoord'); lier(nt, tc.outputs['Object'], vo.inputs['Vector'])
     cr = nt.nodes.new('ShaderNodeValToRGB')
     el = cr.color_ramp.elements
-    el[0].color = (1.0, 0.25, 0.5, 1); el[1].color = (0.2, 0.6, 1.0, 1)
-    for pos, c in ((0.2, (1.0, 0.95, 0.2, 1)), (0.4, (0.3, 1.0, 0.5, 1)), (0.6, (1, 1, 1, 1)), (0.8, (0.7, 0.3, 1.0, 1))):
-        e = el.new(pos); e.color = c
+    vives = [(1.0, 0.05, 0.35), (0.05, 0.45, 1.0), (1.0, 0.85, 0.0), (0.1, 1.0, 0.2), (0.6, 0.1, 1.0), (1.0, 0.35, 0.0)]
+    el[0].color = (*vives[0], 1); el[1].position = 1.0; el[1].color = (*vives[-1], 1)
+    for k, c in enumerate(vives[1:-1]):
+        e = el.new((k + 1) / len(vives)); e.color = (*c, 1)
     cr.color_ramp.interpolation = 'CONSTANT'
-    lier(nt, sortie_noeud(vo, 'Color'), cr.inputs[0])
-    blanc = melange_couleur(nt, 0.2, cr.outputs[0], (1.0, 1.0, 1.0))
-    lier(nt, blanc, entree(b, 'Base Color'))
-    lier(nt, blanc, entree(b, 'Emission Color', 'Emission'))
-    regler(b, 0.35, 'Emission Strength')
+    lier(nt, sortie_noeud(vo, 'Color'), cr.inputs[0])            # couleur au hasard par facette
+    tache = math_noeud(nt, 'LESS_THAN', sortie_noeud(vo, 'Distance'), None, vb=0.42)   # tache ronde au cœur de la facette
+    coul = melange_couleur(nt, tache, (0.95, 0.95, 0.95), cr.outputs[0])
+    lier(nt, coul, entree(b, 'Base Color'))
+    lier(nt, coul, entree(b, 'Emission Color', 'Emission'))
+    regler(b, 0.3, 'Emission Strength')
     return m
 
 
@@ -706,7 +708,7 @@ class Scene:
             if n == 1:
                 m = self.mat('plaque', lambda: mat_actif('plaque', (0.012, 0.012, 0.014), 0.6, 0.28, 'bord', 2.2, 0.08))
             else:
-                m = self.mat('touche', lambda: mat_actif('touche', (0.045, 0.045, 0.05), 0.7, 0.2, None, 2.0, vernis=1.0))
+                m = self.mat('touche', lambda: mat_actif('touche', (0.045, 0.045, 0.05), 0.7, 0.2, None, 1.1, vernis=1.0))
             ob = boite(el['id'], dims[0], dims[1], dims[2], m, biseau=0.008 if n == 3 else 0.004)
             ob.location = (el['x'], 0, el['z']); ob.rotation_euler = (0, th, 0)
             activation(ob, f, col, flash=1.8, contact=el['contact'])

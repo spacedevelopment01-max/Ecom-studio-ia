@@ -1,4 +1,4 @@
-"""Les deux aperçus de 10 s de l'univers 3 (tubes néon), en un seul lancement, entièrement dans Blender :
+"""Les deux aperçus de 10 s (univers choisi par morceau), en un seul lancement, entièrement dans Blender :
     blender -b --factory-startup -P moteur/lancer_apercus.py
 Tout tourne avec le Python intégré à Blender (numpy compris) : rien à installer.
 
@@ -31,13 +31,14 @@ except Exception:
 import musique, instruments, parcours, regles, verifier, univers
 import numpy as np
 
-UNIVERS_N = 3
 GRAINE = 1
 DUREE = 10.0
 FPS = 30
+# (fichier, titre, univers voulu) ; la règle de choix (parcours.choisir_univers) peut écarter l'univers 3 (tubes)
+# pour un morceau sans assez de blancs : « Shape of You » n'en a aucun, il passe en univers 1.
 MORCEAUX = [
-    ('shape-of-you', 'Shape of You (Ed Sheeran, 2017)'),
-    ('seven-nation-army', 'Seven Nation Army (The White Stripes)'),
+    ('shape-of-you', 'Shape of You (Ed Sheeran, 2017)', 1),
+    ('seven-nation-army', 'Seven Nation Army (The White Stripes)', 3),
 ]
 RENDUS = os.path.join(RACINE, 'rendus')
 ETAT = os.path.join(RENDUS, 'ETAT.txt')
@@ -59,11 +60,13 @@ def arreter(message):
     sys.exit(1)
 
 
-def preparer(nom, titre, dossier):
+def preparer(nom, titre, voulu, dossier):
     midi = os.path.join(RACINE, 'musiques', nom + '.mid')
     if not os.path.exists(midi):
         arreter(f'le fichier de musique est introuvable : {midi}')
     tl = musique.timeline(midi, decalage=0.5)
+    UNIVERS_N, pourquoi = parcours.choisir_univers(tl['contacts'], voulu, DUREE)
+    dire(f'ETAPE {titre} : {pourquoi}.')
     ins = univers.UNIVERS[UNIVERS_N]['instrument']
     oct_ins = instruments.INSTRUMENTS[ins]['octave']
     dire(f'ETAPE {titre} : calcul du parcours...')
@@ -89,7 +92,7 @@ def preparer(nom, titre, dossier):
                                  for x in notes]}
     with open(os.path.join(dossier, 'plan.json'), 'w') as f:
         json.dump(plan, f, default=parcours._json)
-    return plan, midi, wav
+    return plan, midi, wav, UNIVERS_N
 
 
 def principal():
@@ -106,38 +109,38 @@ def principal():
     t_debut = time.time()
     plans = []
     # 1) tout calculer et tout vérifier AVANT le moindre rendu
-    for nom, titre in MORCEAUX:
+    for nom, titre, voulu in MORCEAUX:
         dossier = os.path.join(RENDUS, nom)
         os.makedirs(dossier, exist_ok=True)
-        plan, midi, wav = preparer(nom, titre, dossier)
+        plan, midi, wav, U = preparer(nom, titre, voulu, dossier)
         ok_r, lr = regles.verifier(plan, midi, DUREE)
         for l in lr:
             dire('REGLE ' + l)
         if not ok_r:
             arreter(f'« {titre} » : une règle de la musique n\'est pas respectée (voir ci-dessus). Rien n\'a été rendu.')
-        sc, _ = SB.preparer_scene(plan, UNIVERS_N, qual, nb + 2, {'appareil': 'cpu'})
+        sc, _ = SB.preparer_scene(plan, U, qual, nb + 2, {'appareil': 'cpu'})
         allum = SB.controle_allumage(nb + 2)
         ok_s, ls = verifier.synchro(plan, wav, DUREE, allum)
         texte = ls + ['', 'Règles du propriétaire (vérification automatique) :'] + lr
-        with open(os.path.join(RENDUS, f'{nom}-synchro.txt'), 'w', encoding='utf-8') as f:
+        with open(os.path.join(RENDUS, f'univers{U}-{nom}-synchro.txt'), 'w', encoding='utf-8') as f:
             f.write('\n'.join(texte) + '\n')
         for l in ls[-4:]:
             dire('REGLE ' + l)
         if not ok_s:
-            arreter(f'« {titre} » : la synchronisation n\'est pas bonne (voir {nom}-synchro.txt). Rien n\'a été rendu.')
+            arreter(f'« {titre} » : la synchronisation n\'est pas bonne (voir univers{U}-{nom}-synchro.txt). Rien n\'a été rendu.')
         nb_tubes = sum(1 for e in plan['elements'] if e['type'] == 'tube' and e['t_entree'] < DUREE)
         nb_notes = sum(1 for c in plan['notes_contacts'] if c['t'] <= DUREE)
         dire(f'ETAPE {titre} : vérifications réussies ({nb_notes} notes, toutes en rebond ; {nb_tubes} passages en tube).')
-        plans.append((nom, titre, plan, wav))
+        plans.append((nom, titre, plan, wav, U))
     if sans_rendu:
         etat('OK (calculs et vérifications seulement)')
         dire('OK : calculs et vérifications terminés, aucun rendu demandé.')
         return
     # 2) les images, puis la vidéo avec le son
-    for k, (nom, titre, plan, wav) in enumerate(plans):
+    for k, (nom, titre, plan, wav, U) in enumerate(plans):
         dossier_img = os.path.join(RENDUS, nom, 'images')
         os.makedirs(dossier_img, exist_ok=True)
-        sc, appareil = SB.preparer_scene(plan, UNIVERS_N, qual, nb + 2, args)
+        sc, appareil = SB.preparer_scene(plan, U, qual, nb + 2, args)
         dire(f'CALCUL sur {appareil}')
         dire(f'ETAPE {titre} : {nb} images à calculer ({k + 1}e morceau sur {len(plans)}).')
         temps = []
@@ -155,7 +158,7 @@ def principal():
             dire(f'IMAGE {f + 1}/{nb} de « {titre} » en {temps[-1]:.1f} s ; reste environ {reste / 60:.0f} min pour ce morceau')
         if temps:
             dire(f'TEMPS moyen : {sum(temps) / len(temps):.1f} s par image')
-        video = os.path.join(RENDUS, f'univers3-{nom}.mp4')
+        video = os.path.join(RENDUS, f'univers{U}-{nom}.mp4')
         if os.path.exists(video):
             os.remove(video)
         dire(f'ETAPE {titre} : assemblage de la vidéo avec le son...')
@@ -163,7 +166,7 @@ def principal():
         if not os.path.exists(video):
             arreter(f'la vidéo de « {titre} » n\'a pas pu être assemblée.')
         dire(f'VIDEO prête : {video}')
-    etat(f'OK\n' + '\n'.join(os.path.join(RENDUS, f'univers3-{nom}.mp4') for nom, _, _, _ in plans))
+    etat('OK\n' + '\n'.join(os.path.join(RENDUS, f'univers{U}-{nom}.mp4') for nom, _, _, _, U in plans))
     dire(f'OK : terminé en {(time.time() - t_debut) / 60:.0f} min.')
 
 

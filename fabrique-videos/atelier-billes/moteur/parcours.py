@@ -73,6 +73,30 @@ UNIVERS = {
 # la bille y entre après le rebond d'une note et en ressort à temps pour rebondir sur la note suivante. La musique
 # n'est jamais modifiée pour caser un passage : s'il n'y a pas de blanc assez long, il n'y a que des rebonds.
 ECART_MIN = 0.70
+# RÈGLE DE CHOIX D'UNIVERS : l'univers 3 (tubes) ne convient qu'aux morceaux qui ont des blancs, au moins un passage
+# possible toutes les 4 s en moyenne ; sinon on prend un univers à plaques ou à capsules (1 par défaut).
+TUBES_PAR_SECONDE_MIN = 1 / 4.0
+
+
+def blancs(contacts, duree=None):
+    """nombre de blancs (écart entre deux notes d'au moins ECART_MIN) et durée considérée"""
+    T = [c['t'] for c in contacts if duree is None or c['t'] <= duree]
+    n = sum(1 for k in range(len(T) - 1) if T[k + 1] - T[k] >= ECART_MIN)
+    d = duree if duree else (T[-1] if T else 0.0)
+    return n, d
+
+
+def choisir_univers(contacts, voulu, duree=None, repli=1):
+    """rend (univers retenu, explication en français)"""
+    n, d = blancs(contacts, duree)
+    if voulu != 3:
+        return voulu, f'univers {voulu} demandé'
+    if d > 0 and n / d >= TUBES_PAR_SECONDE_MIN:
+        return 3, f'univers 3 retenu : {n} blancs de {ECART_MIN:.2f} s ou plus en {d:.0f} s (au moins 1 toutes les 4 s)'
+    return repli, (f'univers 3 écarté : seulement {n} blanc(s) de {ECART_MIN:.2f} s ou plus en {d:.0f} s '
+                   f'(il en faut au moins 1 toutes les 4 s pour des tubes) ; univers {repli} à la place')
+
+
 NOTES_PAR_PISTE = {'rail': (2, 3), 'clavier': (4, 6), 'plateforme': (1, 2), 'tube': (2, 4)}
 LONGUEUR_MODE = {'zigzag': (2, 4), 'colonnes': (5, 8)}
 
