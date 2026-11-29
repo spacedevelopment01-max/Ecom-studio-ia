@@ -75,8 +75,17 @@ export function activeStrategy(projectId: string): ActiveStrategy | null {
 }
 /** Service websites have a common factual foundation, independent of communication angles. */
 export function serviceStrategyProject(projectId:string):boolean {return one<{business_type:string}>('SELECT business_type FROM projects WHERE id=?',projectId)?.business_type==='services';}
+/**
+ * La stratégie par défaut du projet. Une entreprise de services garde son socle sans angle pour les angles d'avant ; un
+ * angle choisi avec SINA (ses trois angles, ou la méthode retenue du 28 novembre 2026) est repris comme pour un client de
+ * produits, limites comprises : « toute la communication se construit autour de lui ».
+ */
 export function defaultStrategy(projectId:string):ActiveStrategy|null {
- schema();return version(one("SELECT v.* FROM projects p JOIN marketing_strategy_active a ON a.project_id=p.id JOIN marketing_strategy_versions v ON v.id=a.strategy_id WHERE p.id=? AND p.business_type!='services'",projectId));
+ schema();return version(one(`SELECT v.* FROM projects p JOIN marketing_strategy_active a ON a.project_id=p.id JOIN marketing_strategy_versions v ON v.id=a.strategy_id WHERE p.id=? AND (p.business_type!='services' OR v.angle_id IN (${SINA_ANGLE_IDS.map(()=>'?').join(',')}))`,projectId,...SINA_ANGLE_IDS));
+}
+/** Un client de services dont l'angle actif a été choisi avec SINA : son site et sa communication le lisent comme un client de produits. */
+export function serviceAvecAngleDeSina(projectId:string):boolean {
+ return serviceStrategyProject(projectId)&&!!defaultStrategy(projectId);
 }
 /** Resolve an already explicitly authorized communication identity; never consumes another slot. */
 export function communicationStrategy(projectId:string,options:{angleId?:string;strategyId?:string}={}):ActiveStrategy {

@@ -72,7 +72,7 @@ import { designPhotos, lignePhotosDeLaPlanche, photoBudgetBrief, photoBudgetGaps
 import { briefUsable, misplacedProductPhotos, productSlotSection, showsProductAlone } from "./brand";
 import { clientImages, CUSTOM_BRAND_JOB, examplePhotoCount, productImageIds, photoSlots, photosToCreate, COPY_REVIEW_CAP_MICRO, MAX_COPY_FIXES, MAX_PHOTO_FIXES, MIN_PHOTOS_TO_REVIEW, PHOTO_REVIEW_CAP_MICRO, SECTION_TEXT_CAP_MICRO, SITE_PLAN_CAP_MICRO, siteArtDirection, sitePhotoName, textPlacementLine, type ImagesMode } from "./brand";
 import { causePourLeClient } from "../../ai/phrase-pour-le-client";
-import { strategieChoisie, strategieEnBref } from "../angles-v2/communication";
+import { dossierSansLaConsigne, strategieChoisie, strategieEnBref } from "../angles-v2/communication";
 
 /** Ce que le client voit dans le fil : l'aperçu vivant de son thème et sa composition. */
 /** La carte du site dans le fil après une modification : l'aperçu et ses pages, sans le détail (custom.show le donne). */
@@ -343,6 +343,9 @@ export async function runDesign(ctx: ToolContext, a: DesignArgs, mode: DesignMod
   // Cartes d'identité des thèmes déjà montés pour d'autres marques : aucun client ne reçoit le site d'un autre.
   const sites = recentSites(p.id), registry = sites.map((x) => x.card);
   const brief = brandBrief(p, j);
+  // Le second regard lit le dossier dans sa fenêtre d'avant (6 000 signes) : la consigne de la stratégie n'y prend pas la
+  // place des faits ; il lit la stratégie en une ligne (son angle).
+  const briefDuRegard = dossierSansLaConsigne(brief, p.id, j);
   // L'ordre et la variété (cahier du 16 novembre 2026) : le métier, les types d'accueil permis, les preuves réelles du
   // dossier, et les partitions prises par les derniers sites du même métier (à ne pas reprendre).
   const families = (() => { try { return new Set(listProducts(p.id).flatMap((x) => x.data.categories.map((c) => c.trim()).filter(Boolean))).size; } catch { return 0; } })();
@@ -473,7 +476,7 @@ export async function runDesign(ctx: ToolContext, a: DesignArgs, mode: DesignMod
         llmJson({ nouvelleSiChangee: true, task: "quality_control", userId: ctx.user.id, projectId: p.id, jobId, system: educated(SECOND_REGARD_SYSTEM, "secondRegard"), promptKey: "syna-custom-second-regard-1", prompt: text, maxTokens: 3000, maxOutputTokens: 6000, usageKey: key, routing: { difficulty: "complex" } }, SecondRegardSchema)));
   const regard = regardRaw ? async (x: Design, key: string): Promise<SecondRegard> => {
     const pages: RegardPage[] = x.pages.flatMap((pg) => { const k = kindOfKey(pg.key); if (!k) return []; const r = partitionChoisie(x, pg, k, facts); return [{ key: pg.key, partition: r.partition, why: r.why }]; });
-    return SecondRegardSchema.parse(await regardRaw(secondRegardPrompt({ brief, preuves: preuvesText, business: site.business, angle: oc.angle ?? (strategieV2 ? strategieEnBref(strategieV2) : null), design: x, pages }), key));
+    return SecondRegardSchema.parse(await regardRaw(secondRegardPrompt({ brief: briefDuRegard, preuves: preuvesText, business: site.business, angle: oc.angle ?? (strategieV2 ? strategieEnBref(strategieV2) : null), design: x, pages }), key));
   } : null;
   let originality: OriginalityOutcome | null = null;
   let d: Design, c: ReturnType<typeof check>, calls = 0;

@@ -17,6 +17,7 @@ describe("polices d'une marque déjà enregistrée : le site, les publications e
   const { brandTypo } = await import("@/lib/engine/images");
   const { identiteDe } = await import("@/lib/syna-agent/dessin/job");
   const { artDirectionFor } = await import("@/lib/image-v2/art-direction");
+  const { phraseIdentite } = await import("@/lib/syna-agent/publications-methode");
   const lire = (f: string) => JSON.parse(fs.readFileSync(f, "utf8"));
   const inventaire = P.InventaireSchema.parse(lire("tests/fixtures/maroquinerie-planche-en-vrai/inventaire-reponse.json"));
   const polices = lire("tests/fixtures/maroquinerie-planche-en-vrai/polices.json").choisies;
@@ -43,6 +44,10 @@ describe("polices d'une marque déjà enregistrée : le site, les publications e
     // Le dessin du site (identité donnée au dessinateur) et la direction artistique des images.
     expect(identiteDe(p).polices).toMatch(/^Titres en Playfair Display, textes en Montserrat/);
     expect(artDirectionFor(p, { refresh: true }).typography).toMatch(/^titres playfair_display_n7.*textes montserrat_n4/);
+    // La phrase d'identité des publications de la planche (publications-methode.ts).
+    const x = { name: "Havane", palette: { dark: "#0D3B2E", primary: "#C4672B", secondary: "#8A5A3B", accent: "#D9A441", light: "#EADCC9" }, fonts: p.brand!.fonts, tone: { adjectives: ["chaleureux"] } };
+    expect(phraseIdentite(x, pid)).toMatch(/typographies Playfair Display et Montserrat/);
+    expect(phraseIdentite(x)).toMatch(/typographies Montserrat et Playfair Display/);
     // La marque enregistrée n'est pas réécrite : elle est relue.
     expect(loadProject(pid).brand!.fonts).toMatchObject({ heading: "montserrat_n7", body: "playfair_display_n4" });
   });

@@ -17,7 +17,7 @@ import { shownAngles, type AngleRole } from "./angle-roles";
 import type { ClientType } from "../ads-v2/types";
 import type { AngleId } from "../marketing-strategy/types";
 import { lireDossier, type StrategieV2 } from "./angles-v2/dossier";
-import { accrocheSansOrdre, affirmationsConfirmees, LIMITES_DE_LA_METHODE, signatureSansOrdre } from "./angles-v2/communication";
+import { accrocheSansOrdre, affirmationsConfirmees, CONFIRMEES_MAX, LIMITES_DE_LA_METHODE, signatureSansOrdre } from "./angles-v2/communication";
 import { fontFace } from "./identities";
 import { policesDeLaMarqueEnregistree } from "./planche-en-vrai-code";
 
@@ -160,7 +160,8 @@ export function marketingStrategieOf(a: SinaAngle, s: StrategieV2, facts: string
     examples: { hero: accroche || signature, subtext: s.positionnement, cta: "", advertisement: s.campagne },
     source: "creative_hypothesis",
     // Les seules affirmations de l'étude qui peuvent servir de preuve : celles au verdict « confirmé ».
-    sources: confirmees.map((c) => ({ kind: "dated_source" as const, label: host(c.url), value: c.texte, ref: c.url, ...(c.portee ? { date: c.portee } : {}) })),
+    // Bornées comme la consigne (CONFIRMEES_MAX, 200 signes chacune) : l'angle actif part avec chaque écriture du projet.
+    sources: confirmees.slice(0, CONFIRMEES_MAX).map((c) => ({ kind: "dated_source" as const, label: host(c.url), value: c.texte.length > 200 ? `${c.texte.slice(0, 199)}…` : c.texte, ref: c.url, ...(c.portee ? { date: c.portee.slice(0, 60) } : {}) })),
   };
 }
 

@@ -53,15 +53,15 @@ export function localCopy(i: AdInsight, a: AnglePlan, lang: Lang, limits: { hook
   switch (a.type) {
     case "demonstration":
       hook = i.business === "services" ? noDot(head) : t(`${name}, ${lowerFirst(noDot(a.material))}`, `${name}: ${lowerFirst(noDot(a.material))}`);
-      body = tail ? `${noDot(tail)}.` : t(`Voyez ${name} à l'œuvre, sans filtre.`, `See ${name} at work, no filter.`);
+      body = tail ? `${noDot(tail)}.` : t(`${name} à l'œuvre, sans filtre.`, `${name} at work, no filter.`);
       headline = i.business === "services" ? noDot(head) : t(`${name} en action`, `${name} in action`);
-      hookB = t(`Regardez ${lowerFirst(noDot(head))}`, `Watch: ${lowerFirst(noDot(head))}`);
+      hookB = t(`En vrai : ${lowerFirst(noDot(head))}`, `For real: ${lowerFirst(noDot(head))}`);
       break;
     case "detail":
       hook = tail ? t(`${noDot(head)} : ${lowerFirst(noDot(tail))}`, `${noDot(head)}: ${lowerFirst(noDot(tail))}`) : noDot(a.material);
       body = t(`Un détail qui change tout au quotidien.`, `A detail you notice every day.`);
       headline = t(`${name}, de près`, `${name}, up close`);
-      hookB = t(`Regardez de près : ${lowerFirst(noDot(tail ?? head))}`, `Look closely: ${lowerFirst(noDot(tail ?? head))}`);
+      hookB = t(`De près : ${lowerFirst(noDot(tail ?? head))}`, `Up close: ${lowerFirst(noDot(tail ?? head))}`);
       break;
     case "use_case":
       hook = noDot(a.material);
@@ -137,7 +137,7 @@ export function copySystem(lang: Lang, i: AdInsight, ctas: string[], limits: { h
 
 Rôle : concepteur-rédacteur senior d'une agence de publicité (niveau 2026). Tu écris des annonces qui arrêtent le défilement et vendent, sans jamais mentir.
 Pour CHAQUE angle donné (dans l'ordre), une annonce qui exploite SA matière et rien d'autre :
-- « hook » : TITRE DE L'AFFICHE, posé en très grand sur l'image : 2 à 7 mots (${limits.hookWords} au plus), rythmé, mémorable, propre à ${i.offerName} ; une ou deux phrases très courtes terminées par un point sont bienvenues (ex. « Partez léger. Voyez grand. », « Réveillez le goût. »). Pas de question vague, pas de slogan creux, aucune promesse non confirmée ;
+- « hook » : TITRE DE L'AFFICHE, posé en très grand sur l'image : 2 à 7 mots (${limits.hookWords} au plus), rythmé, mémorable, propre à ${i.offerName} ; une ou deux phrases très courtes terminées par un point sont bienvenues (ex. « Léger au départ. Grand à l'arrivée. », « Le goût revient. »). AUCUN ORDRE DONNÉ AU LECTEUR (règle du propriétaire) : jamais d'impératif ni d'appel en tête d'accroche ; une scène, une sensation ou un fait à la place. Pas de question vague, pas de slogan creux, aucune promesse non confirmée ;
 - « hookB » : une seconde accroche du même angle pour un test A/B, vraiment différente ;
 - « primary » : PREMIÈRE LIGNE de ${limits.primaryFirstLine} caractères au plus qui porte l'accroche, puis 1 ou 2 phrases courtes : bénéfice concret, puis preuve (fait confirmé du contexte) ;
 - « headline » : ${limits.headline} caractères au plus, sans « ! » ni « ? » ; « description » : ${limits.description} caractères au plus ;

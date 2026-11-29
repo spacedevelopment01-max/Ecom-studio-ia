@@ -120,20 +120,76 @@ dans la mémoire `angles.v2.dossier` (l'étude vérifiée) : aucune recherche n'
   signature, accroche, campagne) ; ses conditions puis les règles de la méthode, en limites (rien de promis sans preuve,
   aucune personne sans photo ou accord écrit, une scène jouée annoncée comme telle, jamais d'angle cadeau, aucun ordre au
   lecteur dans les accroches, aucune caractéristique inventée) ; les SEULES affirmations de l'étude au verdict
-  « confirmé », avec leur page. Le reste de l'étude ne sert qu'au ton, jamais comme fait écrit.
-- **Où** : la fiche donnée au site (conception, textes, second regard, direction photo) et au plan des publications
-  (`brandBrief`) ; l'angle actif du projet (limites et preuves confirmées), joint à chaque écriture du projet, au thème du
-  Studio, aux publications et aux publicités.
+  « confirmé », avec leur page (douze au plus). Le reste de l'étude ne sert qu'au ton, jamais comme fait écrit. La
+  consigne est bornée à 4 500 signes : les dernières affirmations confirmées tombent d'abord, jamais une limite.
 - **Contrôlé par le code** (`lintClaims`, champ `limites`) : un chiffre de l'étude non confirmé (avec son unité, hors les
-  chiffres du client) et un témoignage écrit par la marque qui n'est pas annoncé comme une scène jouée sont relevés dans
-  les textes du site, du plan des publications, des publications et des publicités. Les personnes restent contrôlées comme
-  avant (photos du site, plan des publications).
-- **Une accroche qui donne un ordre au lecteur** n'est jamais reprise telle quelle (site, publications, publicités) : l'idée
-  reste, les mots changent ; la signature reste quand elle n'en est pas un.
-- **Les e-mails** : le Studio n'a pas encore de moteur d'e-mails ; quand il existera, il lira la même consigne
-  (`consigneDeLaStrategie`).
+  chiffres du client) et un témoignage écrit par la marque qui n'est pas annoncé comme une scène jouée. Les personnes
+  restent contrôlées comme avant (photos du site, plan des publications).
+- **Aucun ordre au lecteur** : une accroche de la stratégie qui en donne un n'est jamais reprise telle quelle ; dans les
+  publicités, chaque accroche (et celle du test A/B) est contrôlée : refusée, elle est réécrite par la reprise ciblée,
+  puis la version locale ; une accroche qui en donne encore un passe à la seconde accroche, sinon la publicité est écartée
+  et n'est jamais montrée. Les exemples à l'impératif de la consigne de rédaction sont retirés.
+- **Les entreprises de services** : un angle choisi avec SINA est repris comme pour un client de produits, limites
+  comprises (contexte joint aux écritures, analyse des publicités, site). Un angle d'avant (le socle, « generalist »)
+  garde son exclusion.
+- **Les polices** : le site, les publications, les publicités et la phrase d'identité des publications de la planche
+  lisent la police des titres dans son rôle de la planche, même pour une marque enregistrée avant la correction
+  (`polices-du-projet.ts`).
 - Sans angle, ou avec un angle d'avant la méthode retenue : rien de tout cela.
-- Test : `tests/angles-v2-communication.test.ts`.
+- Tests : `tests/angles-v2-communication.test.ts`, `tests/angles-v2-publicites-et-services.test.ts`,
+  `tests/angles-v2-plafonds-de-la-communication.test.ts`, `tests/polices-du-projet-marque-enregistree.test.ts`.
+
+### Avant / après, par consommateur
+
+| Consommateur | Avant | Après |
+|---|---|---|
+| Site, conception et textes (`brandBrief`) | Titre, émotion, accroche brute, campagne, clientèle, motivation ; les conditions rangées en « NON confirmés » ; ni positionnement, ni signature, ni « pourquoi », ni étude | La consigne complète en tête de la fiche (stratégie, limites, affirmations confirmées) ; les lignes de l'angle d'avant retirées |
+| Site, second regard | « angle : inconnu » | La stratégie en une ligne ; sa fenêtre de 6 000 signes garde les faits (la consigne n'y entre pas) |
+| Site, contrôle des promesses | Les promesses de la fiche | Plus le chiffre de l'étude non confirmé et le témoignage joué non annoncé |
+| Thème du Studio et toute écriture du projet (angle actif joint) | Limites = conditions seules, aucune preuve de l'étude ; rien pour une entreprise de services | Limites = conditions puis règles de la méthode ; preuves = affirmations confirmées seules (douze au plus) ; aussi pour un service avec un angle de SINA |
+| Textes (blog, descriptions) | L'angle actif joint, pauvre | L'angle actif enrichi |
+| Plan des publications | La fiche et les angles | La fiche enrichie ; les limites contrôlées par le code ; l'accroche qui donne un ordre n'est pas imprimée |
+| Publications (`social-v2`) | Les promesses de la fiche | Plus les limites de la stratégie |
+| Publicités avec angle | Une par type de client ; accroche reprise telle quelle ; exemples à l'impératif ; aucun contrôle de l'ordre | Les mêmes types de client ; limites contrôlées ; aucune accroche qui donne un ordre n'est montrée |
+| Publicités sans angle | Les clientèles des stratégies refusées encore visées ; l'idée cadeau comme levier | Les leviers de sa marque et de son offre ; jamais d'idée cadeau |
+| Publicités d'un service | L'angle actif ignoré (ni contexte, ni analyse) | Repris comme pour un client de produits |
+| Direction photo | Émotion et campagne | Plus la clientèle, l'idée de campagne et les limites d'image |
+| E-mails | Aucun moteur d'e-mails | Aucun moteur d'e-mails ; la consigne est prête (`consigneDeLaStrategie`) |
+
+### Les plafonds, remesurés sans appel
+
+Mesure : `tests/angles-v2-plafonds-de-la-communication.test.ts`, chiffres dans `docs/studio/angles-v2-plafonds-communication.json`.
+Une stratégie aux champs les plus longs que la consigne garde, vingt affirmations confirmées ; jetons estimés à un pour trois
+signes (convention prudente du Studio) ; coûts au tarif des routes par défaut. Le test échoue si une marge passe sous zéro.
+
+| | Produits | Services |
+|---|---|---|
+| Fiche : avant → après (signes) | 3 636 → 4 494 (consigne 4 446, les lignes d'avant retirées) | 3 636 → 4 494 |
+| Angle actif joint : avant → après (signes) | 6 420 → 11 173 | 0 → 11 173 |
+| Ajouté par appel du site (signes / jetons) | 5 611 / 1 871 | 12 031 / 4 011 |
+| Site, devis probable / plafond annoncé / arrêt au double | 15,88 € / 23,82 € / 31,76 € | 11,00 € / 16,51 € / 22,01 € |
+| Site, ajouté probable (part du probable) / au pire | 0,65 € (4,1 %) / 1,20 € | 0,73 € (6,6 %) / 1,61 € |
+| Site, marge sous l'arrêt / sous le plafond annoncé | 14,68 € / 7,29 € | 9,40 € / 4,77 € |
+| Réserve d'une section (0,20 €, mesuré 0,14 €) : ajout, marge | 0,009 €, 0,051 € | 0,018 €, 0,042 € |
+| Réserve du second regard (0,369 €) : ajout, marge | 0,008 €, 0,040 € | 0,018 €, 0,030 € |
+| Plan des publications : demande avant → après (jetons) | 23 498 → 25 368 | 21 358 → 25 368 |
+| Plan : réserve de l'appel (part 0,41 €) avant → après, marge | 0,255 € → 0,264 €, 0,149 € | 0,245 € → 0,264 €, 0,149 € |
+| Plan : probable 0,33 €, arrêt 0,67 €, marge sous l'arrêt | 0,309 € | 0,279 € |
+| Publicités : jetons ajoutés, probable / arrêt, marge sous l'arrêt | 1 585 ; 3,54 € / 7,08 € ; 3,52 € | 3 725 ; 4,63 € / 9,27 € ; 4,58 € |
+
+Le devis annoncé n'est pas changé : le probable ajouté (4 à 7 % pour le site, 2 à 4 % pour le plan, moins de 1 % pour les
+publicités) tient dans le plafond annoncé et sous l'arrêt au double. Les réserves mesurées (« mesuré ») sont celles des
+essais réels de novembre, gardées dans le code.
+
+### Ce qui reste à prouver
+
+- Aucune création réelle : qu'un vrai modèle tient les limites, que les textes du site, du plan et des publicités sont
+  meilleurs autour de la stratégie, et que l'arrêt au double ne tombe pas plus tôt en vrai.
+- Les tailles réelles des demandes du site (conception, sections, second regard) : seul l'ajout est mesuré, la base vient
+  des essais de novembre.
+- Une entreprise de services avec un angle de SINA dans la vraie création du site et des publicités (le contrôle des
+  informations à jour s'applique désormais à chacune de ses écritures, comme pour un client de produits).
+- Le contrôle des témoignages joués ne reconnaît que les formes courantes.
 
 ## Le devis (appels simulés, tarifs à confirmer dans l'administration)
 

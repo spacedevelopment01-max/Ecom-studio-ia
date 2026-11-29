@@ -4,7 +4,7 @@ import { one } from './db';
 import { HttpError } from "./auth";
 /** Strategy provenance for one execution. A concurrent activation never relabels acquired content. */
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { activeStrategy, defaultStrategy, serviceStrategyProject, communicationStrategy, recordStrategyContent, strategyContext, strategyContextFor, strategyInputsCurrent, assertStrategyPreparationCurrent } from './marketing-strategy';
+import { activeStrategy, defaultStrategy, serviceAvecAngleDeSina, serviceStrategyProject, communicationStrategy, recordStrategyContent, strategyContext, strategyContextFor, strategyInputsCurrent, assertStrategyPreparationCurrent } from './marketing-strategy';
 
 type Selection = NonNullable<ReturnType<typeof activeStrategy>>;
 export type StrategyStamp = Pick<Selection, 'id' | 'version' | 'angleId' | 'inputDigest'>;
@@ -76,7 +76,7 @@ export function strategyReuseInput(value: unknown): unknown {
 }
 
 /** Website work always uses the general foundation for services, including when called by communication work. */
-export function withSiteStrategy<T>(projectId:string,fn:()=>T):T {const foundation=defaultStrategy(projectId);return serviceStrategyProject(projectId)?scope.run({projectId,selection:null,context:'',purpose:'site'},fn):withStrategyScope(projectId,fn);}
+export function withSiteStrategy<T>(projectId:string,fn:()=>T):T {const foundation=defaultStrategy(projectId);return serviceStrategyProject(projectId)&&!serviceAvecAngleDeSina(projectId)?scope.run({projectId,selection:null,context:'',purpose:'site'},fn):withStrategyScope(projectId,fn);}
 export function serviceSiteScope(projectId:string){const s=scope.getStore();return s?.projectId===projectId&&s.purpose==='site';}
 export function withCommunicationStrategy<T>(projectId:string,fn:()=>T,options:{angleId?:string;strategyId?:string}={}):T {
  if(!serviceStrategyProject(projectId)){if(options.angleId&&strategySelection(projectId)?.angleId!==options.angleId)throw new HttpError(409,"Cet angle diffère de la stratégie du produit. Préparez sa transition avant génération.","strategy_changed");return withStrategyScope(projectId,fn);}
