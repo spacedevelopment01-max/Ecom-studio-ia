@@ -97,6 +97,8 @@ const MISE_EN_SCENE: RegExp[] = [
 ];
 /** Le texte sans ses chiffres de mise en scène (remplacés par un blanc), pour le contrôle des chiffres à prouver. */
 export const sansMiseEnScene = (t: string) => MISE_EN_SCENE.reduce((x, re) => x.replace(re, " "), t);
+/** La même règle, chaque chiffre de mise en scène remplacé par autant de blancs (les positions dans le texte ne bougent pas). */
+export const sansMiseEnSceneMemeLongueur = (t: string) => MISE_EN_SCENE.reduce((x, re) => x.replace(re, (m) => " ".repeat(m.length)), t);
 
 /** Les contrôles du code pour une stratégie (sans IA). */
 export function controlesDuCode(s: Record<(typeof CHAMPS_DE_LA_STRATEGIE)[number], string>, o: { faits: string; mixte: boolean; personnesPermises: boolean }): Partial<Record<Regle, string>> {

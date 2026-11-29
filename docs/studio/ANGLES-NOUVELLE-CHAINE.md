@@ -54,6 +54,49 @@ vérificateur, 96 puis 0 (premier client) et 165 puis 0 (second) ; les chiffres 
 (couleurs de style, scripts) ne comptent plus. Le PDF de l'étude du premier client est une image sans texte : il reste
 « non vérifiable ». Les verdicts « confirmé » demandent le jugement du vérificateur, qui n'a pas été rejoué.
 
+Après l'essai, sur la vérification documentaire :
+
+- **Les affirmations simples** (décision du chef d'orchestre : « on découpe en affirmations simples, comme ma référence.
+  Une affirmation = un chiffre, un prix ou un fait, avec sa page à elle […] Le texte de l'étude montré au client ne change
+  pas. ») : à l'essai, une affirmation était un paragraphe entier, plusieurs chiffres et parfois plusieurs études sous une
+  seule page, et le vérificateur ne pouvait dire que « partiel » (aucun « confirmé » sur les 47 lignes des deux clients).
+  Le code découpe maintenant l'étude (`affirmations-simples.ts`) : chaque chiffre ou prix d'une phrase est une affirmation,
+  avec le morceau de phrase qui le porte et la phrase entière ; ce qui va ensemble reste ensemble (« 1 500 à 2 100 € »,
+  « 85 % des répondants sous 250 € », « 38 × 30 cm ») ; l'année et la taille de l'échantillon (« auprès de 2 000
+  personnes ») sont la portée de la donnée, jamais une affirmation ; une phrase sans chiffre qui rapporte ce que dit ou
+  fait une source nommée (une enquête, un atelier, une marque) est un fait ; un point-virgule sépare deux constats. Sa
+  page : la source nommée dans la phrase quand l'étude cite sa page (« PagesJaunes renvoie 31 résultats » va à la page de
+  PagesJaunes, pas à celle de l'Insee posée en fin de paragraphe), sinon la citation la plus proche dans son paragraphe ou
+  sa cellule ; sans page, « non vérifiable ». Les phrases de conseil (« vous », « je ») et celles qui parlent de la marque
+  ne sont pas des affirmations de l'étude ; un chiffre du client (son prix, sa taille, comparés avec leur unité) non plus,
+  sauf prêté à quelqu'un d'autre (« Tilli affiche l'ourlet simple de pantalon à 12 € »). Les chiffres de mise en scène
+  suivent la règle de `sansMiseEnScene`.
+- **La vérification sur ces affirmations** : chaque page est lue une seule fois ; le code décide seul, sans appel, ce qui
+  est sans page, sur une page fermée ou illisible (« non vérifiable ») et ce dont aucun chiffre n'est sur sa page
+  (« absent ») ; le reste part au vérificateur, regroupé par page (les passages une fois, puis chaque affirmation, avec sa
+  phrase), 60 affirmations au plus, dans la même taille bornée qu'avant. La réserve de l'appel ne change pas (0,11 € au
+  pire, 0,88 € au pire jusque-là, marge de 0,60 € sous l'arrêt à 1,47 € : le test du devis passe tel quel).
+- **Ce que reçoit la création** : l'étude telle qu'avant, puis la vérification en tableau, une ligne par phrase de l'étude ;
+  quand une phrase porte plusieurs affirmations, chacune a son verdict (« « Nantes comptait 327 734 habitants » : Confirmé ;
+  « 175 195 ménages en 2023. » : Absent… »), dit une seule fois quand il est le même pour toutes.
+
+Rejeu gratuit du découpage (code seul, aucun appel au modèle ; les pages relues le 29 novembre 2026, pages publiques
+seulement) sur les deux études payées, avec les faits que chaque client a donnés :
+
+| | Havane | Fil d'Or |
+|---|---|---|
+| Affirmations, avant (une par paragraphe cité) | 22 | 25 |
+| Affirmations simples, après | 26 : 4 chiffres, 11 prix, 11 faits, 0 sans page | 31 : 7 chiffres, 10 prix, 14 faits, 0 sans page |
+| Chiffres « retrouvés » sur leur page, avant | 8 sur 26 (dont 180 €, le prix du client, deux années et la taille d'un échantillon) | 20 sur 30 (dont six années et un jour du mois, un « 15 » d'annuaire lu par hasard sur la page de l'Insee, les deux prix du client) |
+| Chiffres retrouvés sur leur page, après | 4 sur 18 : 153 €, 85 % sous 250 €, 71 % | 10 sur 19 : 327 734, 175 195, 42 %, 76 %, 4,8 %, 13, 15, 18 et 22 €, 1 500 € (sur « 1 500 à 2 100 € ») |
+| Demande au vérificateur (signes) | 11 843 puis 7 172 (9 affirmations, 6 pages) | 20 337 puis 14 214 (22 affirmations, 13 pages) |
+| Vérification reçue par la création (signes) | 9 627 puis 4 621 | 11 643 puis 4 289 |
+
+Les chiffres non retrouvés après le découpage sont sur des pages illisibles (le PDF de l'enquête de mars 2025 est une image,
+une boutique charge ses prix après coup) ou rattachés à la seule citation de leur cellule alors qu'ils viennent d'une autre
+boutique (Nat & Nin, Longchamp, Kamélion) : ils sont « absents » de cette page, ce qui est juste. Les verdicts
+« confirmé » demandent toujours le jugement du vérificateur, qui n'a pas été rejoué. Test : `tests/angles-v2-affirmations-simples.test.ts`.
+
 ## Le site et les publications sans angle
 
 - L'étape des angles est « passée » : l'activité, le site (création par SINA et thème du Studio) et les publications

@@ -102,10 +102,11 @@ export async function runSinaAnglesV2Job(ctx: JobContext) {
     return e;
   });
 
-  // 2. La vérification documentaire, par un autre : le code relit les pages, un modèle à part juge ce qui ne se compare pas.
+  // 2. La vérification documentaire, par un autre : le code découpe l'étude en affirmations simples (un chiffre, un prix ou un
+  // fait, chacun avec sa page) et relit chaque page une fois ; un modèle à part juge ce qui ne se compare pas.
   ctx.progress(0.45, L("Je vérifie les chiffres et les citations de l'étude sur leurs pages", "Checking the study's figures on their pages"));
   const verification = lireDossier(p.id).verification ?? await ctx.step("angles-v2:verification-etude", async () => {
-    const v = await verifierLEtude(etude, (prompt) => ai.juger({ etape: "etude", usageKey: `${p.id}:angles-v2:verification-etude`, system: VERIFICATEUR_SYSTEM, prompt, schema: VerificateurSchema }), (VERIFICATIONS.etude.inputMax * CARACTERES_PAR_JETON) - VERIFICATEUR_SYSTEM.length);
+    const v = await verifierLEtude(etude, (prompt) => ai.juger({ etape: "etude", usageKey: `${p.id}:angles-v2:verification-etude`, system: VERIFICATEUR_SYSTEM, prompt, schema: VerificateurSchema }), (VERIFICATIONS.etude.inputMax * CARACTERES_PAR_JETON) - VERIFICATEUR_SYSTEM.length, { marque: fiche.nom, faits: faitsPourLaVerification(fiche) });
     ecrireDossier(p.id, (d) => { d.verification = v; });
     return v;
   });
