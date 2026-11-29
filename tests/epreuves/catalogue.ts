@@ -954,11 +954,10 @@ for (const v of VERSIONS_IDENTIQUES) {
  * les publications, le site) sont écrites en Playfair Display : la règle « la police nommée la première est celle des
  * titres » de planche-en-vrai-pas-identique-a-l-apercu-mouture, reprise par planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v2,
  * rangeait la marque à l'envers. planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v3 la reprend en entier, sauf cette
- * règle. L'accord écrit du propriétaire n'est pas encore là : `ACCORD_A_COMPLETER` tient sa place ; la phrase à lui faire
- * écrire est `ACCORD_POLICES_PREVU`.
+ * règle. Son accord écrit, mot pour mot (29 novembre 2026,
+ * écrit dans la conversation de construction) : `ACCORD_POLICES`.
  */
-export const ACCORD_A_COMPLETER = "[À compléter : phrase d'accord écrite du propriétaire]";
-export const ACCORD_POLICES_PREVU = "« Oui, marque planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v2 comme remplacée par ma décision du 29 novembre, ajoute et scelle planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v3 (la planche en vrai garde le spécimen dans l'ordre de l'aperçu ; la police des titres de ma marque, pour le site, l'onglet Marque et la charte, est celle qui écrit les grandes phrases de la planche, et non la première nommée dans le spécimen), et mets à jour la partie Identité de CLAUDE.md. »";
+export const ACCORD_POLICES = "« Oui, marque planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v2 comme remplacée par ma décision du 29 novembre, ajoute et scelle planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v3 (la planche en vrai garde le spécimen dans l'ordre de l'aperçu ; la police des titres de ma marque, pour le site, l'onglet Marque et la charte, est celle qui écrit les grandes phrases de la planche, et non la première nommée dans le spécimen), et mets à jour la partie Identité de CLAUDE.md. »";
 export const POLICES_DE_LA_MARQUE = {
   remplacee: "planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v2",
   par: "planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v3",
@@ -976,5 +975,5 @@ export const POLICES_DE_LA_MARQUE = {
     attendu: `${o.attendu} ${POLICES_DE_LA_MARQUE.change}`,
     rejeu: o.rejeu,
   });
-  o.remplaceePar = { decision: "29 novembre 2026", mots: ACCORD_A_COMPLETER, epreuve: POLICES_DE_LA_MARQUE.par, sceau: POLICES_DE_LA_MARQUE.sceau };
+  o.remplaceePar = { decision: "29 novembre 2026", mots: ACCORD_POLICES, epreuve: POLICES_DE_LA_MARQUE.par, sceau: POLICES_DE_LA_MARQUE.sceau };
 }
