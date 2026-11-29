@@ -17,6 +17,7 @@ import { shownAngles, type AngleRole } from "./angle-roles";
 import type { ClientType } from "../ads-v2/types";
 import type { AngleId } from "../marketing-strategy/types";
 import type { StrategieV2 } from "./angles-v2/dossier";
+import { fontFace } from "./identities";
 
 export type SinaAngle = {
   id: string; title: string; audience: string; motivation: string; message: string; emotion: string;
@@ -68,13 +69,31 @@ export { ANGLE_ROLE_LABEL, roleOf, shownAngles, type AngleRole } from "./angle-r
  * Ce que le client voit de ses angles, dans le fil de SINA et sur l'écran « Angles » : les trois montrés (jamais la
  * réserve), celui que SINA recommande, et celui qu'il a choisi.
  */
-export function anglesViewOf(j: Journey) {
+/** La marque du client pour les cartes des angles : sa palette et ses deux polices, lues comme l'onglet Marque (la marque du projet). */
+export type MarqueDesCartes = {
+  couleurs: Partial<Record<"light" | "dark" | "primary" | "secondary" | "accent", string>>;
+  titres: { family: string; file: string; weight: number } | null; textes: { family: string; file: string; weight: number } | null;
+};
+const HEX = /^#[0-9a-f]{6}$/i;
+export function marqueDesCartes(projectId: string): MarqueDesCartes | null {
+  try {
+    const b = loadProject(projectId).brand;
+    if (!b) return null;
+    const couleurs = Object.fromEntries((["light", "dark", "primary", "secondary", "accent"] as const).filter((r) => HEX.test(String(b.palette?.[r] ?? ""))).map((r) => [r, b.palette[r]]));
+    const face = (k?: string) => { try { return k ? fontFace(k) ?? null : null; } catch { return null; } };
+    const titres = face(b.fonts?.heading), textes = face(b.fonts?.body);
+    if (!Object.keys(couleurs).length && !titres && !textes) return null;
+    return { couleurs, titres, textes };
+  } catch { return null; }
+}
+
+export function anglesViewOf(j: Journey, projectId?: string | null) {
   const a = j.angles;
   if (!a?.shown?.length) return null;
   return {
     list: shownAngles(a), roles: Object.fromEntries(a.shown.filter((x) => x.role).map((x) => [x.id, x.role])) as Record<string, AngleRole>,
     recommendedId: a.recommendedId, recommendation: a.recommendation ?? "", clients: a.clients ?? null, quoteCount: a.quoteCount ?? 0, sourceCount: a.sourceCount, chosen: j.angleChoice?.id ?? null,
-    ...(a.methode === "v2" ? { methode: "v2" as const } : {}),
+    ...(a.methode === "v2" ? { methode: "v2" as const, marque: projectId ? marqueDesCartes(projectId) : null } : {}),
   };
 }
 export type AnglesView = NonNullable<ReturnType<typeof anglesViewOf>>;

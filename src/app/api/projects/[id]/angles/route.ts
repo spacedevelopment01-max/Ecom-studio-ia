@@ -15,5 +15,5 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
   const { id } = await ctx.params;
   ownedProject(user, id);
   const j = journeyOfProject(id);
-  return Response.json({ angles: j ? anglesViewOf(j) : null }, { headers: { "Cache-Control": "private, no-store" } });
+  return Response.json({ angles: j ? anglesViewOf(j, id) : null }, { headers: { "Cache-Control": "private, no-store" } });
 });
