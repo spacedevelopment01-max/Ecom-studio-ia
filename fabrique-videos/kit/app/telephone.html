@@ -72,7 +72,7 @@ function carte(c, v) {
 		${textes || '<div class="astuce">Les textes de publication ne sont pas encore prêts.</div>'}
 		${v.publiee ? `<div class="ok">✓ Publiée le ${new Date(v.publiee).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'})}</div>
 			<label class="btn second" style="cursor:pointer">📊 Envoyer une capture de mes statistiques<input type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="envoyerStats('${h(c.id)}','${h(v.id)}',this)"></label>
-			<div class="astuce">${e === 'envoi' ? 'Envoi…' : e === 'ok' ? '✓ Reçue : Claude lit tes chiffres et te dit ce qu’il change pour la prochaine.' : e === 'erreur' ? 'L’envoi n’a pas marché : réessaie.' : 'Une capture des statistiques de la vidéo (vues, % regardé) : Claude lit les chiffres pour toi.'}</div>
+			<div class="astuce">${e === 'envoi' ? 'Envoi…' : e === 'ok' ? '✓ Reçue : Clap lit tes chiffres et te dit ce qu’il change pour la prochaine.' : e === 'erreur' ? 'L’envoi n’a pas marché : réessaie.' : 'Une capture des statistiques de la vidéo (vues, % regardé) : Clap lit les chiffres pour toi.'}</div>
 			<button class="btn second" onclick="publiee('${h(c.id)}','${h(v.id)}',false)">Je ne l'ai pas encore publiée</button>`
 			: `<button class="btn vert" onclick="publiee('${h(c.id)}','${h(v.id)}',true)">✓ Je l'ai publiée</button>`}</div>`;
 }

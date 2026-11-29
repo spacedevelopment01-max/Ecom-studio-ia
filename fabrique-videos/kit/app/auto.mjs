@@ -222,7 +222,7 @@ export function installer(ctx) {
 			const avant = !!e.pilote?.actif;
 			e.pilote = {...(e.pilote || {}), actif: !!actif && plafond > 0, plafond_mois: plafond, heure: String(heure || e.pilote?.heure || '7h00').slice(0, 5)};
 			if (e.pilote.actif && !avant) e.pilote.depuis = new Date().toISOString();   // le rattrapage ne remonte jamais avant ce jour
-			if (e.pilote.actif) e.pilote.accord = {date: new Date().toISOString(), texte: `J'autorise Claude à fabriquer seul les vidéos de mon plan et à dépenser jusqu'à ${plafond.toFixed(2).replace('.', ',')} € de voix par mois sur ce compte, sans me redemander.`};
+			if (e.pilote.actif) e.pilote.accord = {date: new Date().toISOString(), texte: `J'autorise Clap à fabriquer seul les vidéos de mon plan et à dépenser jusqu'à ${plafond.toFixed(2).replace('.', ',')} € de voix par mois sur ce compte, sans me redemander.`};
 			return e.pilote; });
 		envoyer(res, 200, JSON.stringify(p));
 	},

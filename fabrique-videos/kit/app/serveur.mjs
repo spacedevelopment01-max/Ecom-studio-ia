@@ -180,7 +180,7 @@ La demande : ${JSON.stringify(d)}`;
 	const ctx = await claudeTache(consigne, d.id);
 	modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
 		if (ctx.deconnecte) y.statut = 'en_attente';
-		else { y.statut = 'erreur'; y.reponse = y.reponse || 'Claude n’a pas pu finir cette demande. Réessaie ; si ça recommence, ferme la fenêtre Clap et relance « Lancer Clap ».'; } });
+		else { y.statut = 'erreur'; y.reponse = y.reponse || 'Clap n’a pas pu finir cette demande. Réessaie ; si ça recommence, ferme la fenêtre Clap et relance « Lancer Clap ».'; } });
 	chef.travail = null; chef.derniere = '';
 }
 // ——— le contrôleur : chaque vidéo finie est relue avant d'être montrée comme prête ou publiée ———
@@ -558,7 +558,7 @@ http.createServer(async (req, res) => {
 	if (CHEF) {
 		console.log('');
 		console.log('  Clap est ouvert dans ton navigateur : http://localhost:' + PORT);
-		console.log('  Laisse cette fenêtre ouverte (tu peux la réduire) : Claude y travaille en coulisses.');
+		console.log('  Laisse cette fenêtre ouverte (tu peux la réduire) : Clap y travaille en coulisses.');
 		console.log('  Pour arrêter Clap, ferme cette fenêtre.');
 		console.log('');
 		ouvrirNavigateur(); boucleChef();
