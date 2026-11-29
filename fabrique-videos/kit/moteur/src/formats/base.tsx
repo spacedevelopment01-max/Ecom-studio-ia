@@ -39,7 +39,7 @@ export const CompteARebours: React.FC<{debut: number; duree: number; taille?: nu
 	if (t < debut - 0.2 || t > debut + duree + 0.4) return null;
 	const reste = Math.max(0, debut + duree - t), p = Math.min(1, Math.max(0, (t - debut) / duree));
 	const r = taille / 2 - 14, c = 2 * Math.PI * r, k = ressort(t, debut - 0.2);
-	const n = Math.ceil(reste), pulse = 1 + 0.08 * Math.max(0, 1 - ((t - debut) % 1) * 4);
+	const n = Math.min(Math.ceil(duree), Math.ceil(reste)), pulse = 1 + 0.08 * Math.max(0, 1 - ((t - debut) % 1) * 4);
 	return (
 		<div style={{width: taille, height: taille, position: 'relative', transform: `scale(${k * (reste > 0 ? pulse : 1)})`}}>
 			<svg width={taille} height={taille}>

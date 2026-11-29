@@ -57,6 +57,9 @@ def controler(compte, vid, P=None, apres_voix=False):
     j = d / 'texte_joue.txt'
     if j.exists() and duree in LONGUEUR and not (d / 'dialogue.json').exists():
         nc = len(re.sub(r'\s+', ' ', re.sub(r'\[[^\]]*\]', '', lire_texte(j))).strip()); a, b = LONGUEUR[duree]
+        try: silence = sum(float(p.get('duree', 0)) for p in json.loads(lire_texte(d / 'pauses.json'))) if (d / 'pauses.json').exists() else 0
+        except Exception: silence = 0
+        a, b = max(150, int(a - 30 * silence)), max(300, int(b - 30 * silence))   # les pauses comptent dans la durée
         if nc < a * 0.85 or nc > b * 1.15:
             P.append({'gravite': 'a_corriger', 'quoi': f'{nc} caractères à lire : pour {NOM_DUREE[duree]}, vise {a} à {b}'})
     # 3. l'ouverture des quiz

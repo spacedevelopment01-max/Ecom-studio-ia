@@ -38,6 +38,12 @@ def verifier_voix(d, P):
             P.append({'gravite': 'bloquant', 'quoi': f"la voix ne dit pas : « {' '.join(A[a1:a2])} »"})
         if op == 'insert' and b2 - b1 >= 4:
             P.append({'gravite': 'a_corriger', 'quoi': f"la voix dit en trop (répétition ?) : « {' '.join(B[b1:b2])} »"})
+    # un nombre du texte (année, chiffre) doit être entendu tel quel : la voix avale parfois la fin (« 1968 » dit « 1960 »)
+    for op, a1, a2, b1, b2 in sm.get_opcodes():
+        if op != 'replace': continue
+        for x in A[a1:a2]:
+            if re.fullmatch(r'\d{2,}', x) and x not in B[b1:b2]:
+                P.append({'gravite': 'a_corriger', 'quoi': f"le nombre « {x} » n'est pas entendu tel quel (on entend « {' '.join(B[b1:b2])} ») : réécoute ce passage ; s'il est faux, écris ce nombre en chiffres dans texte_joue.txt avant de refaire la voix"})
     if sm.ratio() < 0.7: P.append({'gravite': 'a_corriger', 'quoi': f'la voix ressemble peu au texte ({round(sm.ratio() * 100)} %) : réécouter'})
 
 def niveaux(wav_bytes, sr=16000, pas=0.1):

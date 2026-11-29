@@ -52,7 +52,10 @@ def pauses(d, m):
         x['s'] = round(x['s'] + dec, 3); x['e'] = round(x['e'] + dec, 3)
     m['duree'] = round(m['duree'] + sum(du for _, du in ins), 3)
     for t, du in ins: print(f'Pause de {du:g} s ajoutée à {t:.2f} s')
-    (d / 'pauses_inserees.json').write_text(json.dumps([{'t': t, 'duree': du} for t, du in sorted(ins)]), encoding='utf-8')
+    # temps dans la voix FINALE : chaque pause décale celles qui viennent après elle
+    finales, dec = [], 0.0
+    for t, du in sorted(ins): finales.append({'t': round(t + dec, 3), 'duree': du}); dec += du
+    (d / 'pauses_inserees.json').write_text(json.dumps(finales), encoding='utf-8')
 
 def main():
     d = pathlib.Path(sys.argv[1]); args = sys.argv[2:]
