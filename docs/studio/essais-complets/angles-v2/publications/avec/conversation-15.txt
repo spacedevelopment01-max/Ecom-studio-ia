@@ -1,0 +1,6 @@
+   · jobs.wait fait : Tâche terminée : je relis le résultat.
+
+SINA : Ton plan s'affiche juste au-dessus. Il a coûté environ 1 % de ton budget IA au total. Le groupe 1 me convient. J'ai des doutes sur les deux autres. Groupe 2 : la question, la rue de brique et l'émotion sont justes, mais la description de la photo est coupée en pleine phrase. Il manque aussi la précision « aucune personne, aucun texte, aucun logo ». Et #toulouse est trop général. Groupe 3 : le sujet loin de Toulouse fonctionne, mais la description de la photo est coupée elle aussi. Le portefeuille ajouté fait deux produits sur une même image. Enfin, la première phrase est un peu trop longue pour être lue en entier sur Instagram. La partie écrite après ta reprise n'a pas pu être relue en entier. Je ne créerai aucune image tant que ces points ne sont pas réglés. Un nouveau plan serait payant : une carte t'en indiquerait le coût.
+  ❓ Je corrige ces points dans un nouveau plan, ou tu gardes celui-ci ?  [Corrige ces points dans un nouveau plan | Je garde ce plan]
+
+— état : waiting_user · étape 7 · budget engagé 4.697476744186046 % · 145 s

@@ -1,0 +1,4 @@
+   (approved)
+   · travail.continuer fait : Le client a dit oui : la tâche reprend là où elle s'était arrêtée.
+
+— état : waiting_jobs (création en arrière-plan, le client peut parler) · étape 7 · budget engagé 5.224158139534884 % · 4 s

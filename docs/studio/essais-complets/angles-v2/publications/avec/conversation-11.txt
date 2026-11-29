@@ -1,0 +1,9 @@
+
+CLIENT : Oui, relance mon plan.
+
+SINA : D'accord, je retente une troisième fois l'écriture du plan de tes trois groupes de publications Instagram. La carte qui s'affiche t'en indique le coût. Si le plan bloque encore au même endroit, je te le dirai franchement et on cherchera une autre solution.
+   (confirmation)
+
+🟧 CARTE D'ACCORD : cost
+
+— état : waiting_confirmation · étape 7 · budget engagé 3.5633906976744187 % · 8 s

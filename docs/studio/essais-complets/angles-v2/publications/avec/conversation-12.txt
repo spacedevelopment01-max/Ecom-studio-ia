@@ -1,0 +1,4 @@
+   (approved)
+   · posts.plan fait : Plan des 3 groupes de publications en cours d'écriture (quelques minutes).
+
+— état : waiting_jobs (création en arrière-plan, le client peut parler) · étape 7 · budget engagé 4.533288372093023 % · 4 s
