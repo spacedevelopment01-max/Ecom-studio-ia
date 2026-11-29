@@ -21,7 +21,7 @@ import { activeProviderKey, aiAvailability, FX_SAFETY, priceFor, requirePrice, r
 import { contentLang, L, uiLang } from "../i18n-server";
 import { languageDirective } from "./prompts";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { assertUnderCostCap, chargeDuStudio, CostCapReached, recordCall, redact, shortHash, skillsOfReference } from "./trace";
+import { assertUnderCostCap, chargeDuStudio, CostCapReached, currentTrace, recordCall, redact, shortHash, skillsOfReference } from "./trace";
 import { formatStrict, REFUS_DE_SCHEMA, retenirRefus, sansNullsFacultatifs, SchemaRefuse, schemaPourOpenAI, schemaRefuse, seulementContraintes } from "./sortie-stricte";
 import { brainMetaOf } from "../brain/facade";
 import { getJsonSetting } from "../settings";
@@ -388,6 +388,40 @@ export function sortieMaxMicro(model: string, maxTokens: number): number {
 }
 
 export async function maxCostMicro(model: string, params: { system?: { type: "text"; text: string }[]; messages: Anthropic.Beta.BetaMessageParam[]; max_tokens: number }, format?: unknown, count: (p: { model: string; system?: unknown; messages: unknown }) => Promise<number> = countInputTokens) {
+  return (await maxCostDetail(model, params, format, count)).totalMicro;
+}
+
+/**
+ * LE DÉTAIL DU COÛT MAXIMAL D'UN APPEL (29 novembre 2026, plan des publications refusé deux fois avant tout appel sans
+ * qu'on sache pourquoi) : chaque terme de la formule, pour qu'un refus par un plafond s'explique toujours. Ni texte de la
+ * demande, ni clé : des nombres seulement (signes, jetons, prix unitaires, total).
+ */
+export type DetailDuCoutMax = {
+  fournisseur: string;
+  /** Signes de la demande (consigne, messages), sans le schéma de sortie. */
+  signes: number;
+  /** Jetons d'entrée comptés par le fournisseur (ou par le compteur donné). */
+  jetonsComptes: number;
+  /** Octets du schéma de sortie imposé, comptés comme des jetons d'entrée. */
+  jetonsDuSchema: number;
+  /** Jetons d'entrée retenus : comptés + schéma, avec la marge. */
+  jetonsDEntree: number;
+  /** Jetons de sortie (réflexion comprise quand le fournisseur la compte dedans). */
+  jetonsDeSortie: number;
+  /** Jetons de réflexion comptés EN PLUS de la sortie (Gemini), sinon 0. */
+  jetonsDeReflexion: number;
+  /** Prix de l'entrée multiplié (écriture en mémoire : 1,25 ou 2 ; 1 ailleurs). */
+  multiplicateurDEntree: number;
+  /** Prix unitaires du fournisseur, en dollars par million de jetons. */
+  prixEntreeParMillion: number;
+  prixSortieParMillion: number;
+  change: number;
+  margeDeChange: number;
+  coefficient: number;
+  totalMicro: number;
+};
+
+export async function maxCostDetail(model: string, params: { system?: { type: "text"; text: string }[]; messages: Anthropic.Beta.BetaMessageParam[]; max_tokens: number }, format?: unknown, count: (p: { model: string; system?: unknown; messages: unknown }) => Promise<number> = countInputTokens, o: { borne?: boolean } = {}): Promise<DetailDuCoutMax> {
   const p = requirePrice("anthropic", model);
   if (p.unit !== "tokens") throw new UserFacingError(L(`Tarif « jetons » attendu pour anthropic:${model} : corrigez-le dans l'administration.`, `A per-token price is expected for anthropic:${model}. Fix it in the admin settings.`));
   const limits = TEXT_MODEL_LIMITS[model];
@@ -397,11 +431,39 @@ export async function maxCostMicro(model: string, params: { system?: { type: "te
   if (!Number.isFinite(counted) || counted <= 0) throw new PermanentError(L("Comptage des jetons impossible : appel bloqué par sécurité.", "Token count unavailable: call blocked for safety."));
   const formatTokens = format ? Buffer.byteLength(JSON.stringify(format), "utf8") : 0;
   const inTok = Math.ceil((counted + formatTokens) * INPUT_MARGIN.ratio) + INPUT_MARGIN.tokens;
-  if (inTok + params.max_tokens > limits.context || inTok > limits.flatPriceUpTo) throw new UserFacingError(L(`Demande trop longue (${counted} jetons) : au-delà de ${limits.flatPriceUpTo} jetons, le tarif du fournisseur n'est pas garanti. Raccourcissez-la.`, `Request too long (${counted} tokens): above ${limits.flatPriceUpTo} tokens the provider's price isn't guaranteed. Shorten it.`));
+  if (!o.borne && (inTok + params.max_tokens > limits.context || inTok > limits.flatPriceUpTo)) throw new UserFacingError(L(`Demande trop longue (${counted} jetons) : au-delà de ${limits.flatPriceUpTo} jetons, le tarif du fournisseur n'est pas garanti. Raccourcissez-la.`, `Request too long (${counted} tokens): above ${limits.flatPriceUpTo} tokens the provider's price isn't guaranteed. Shorten it.`));
   const markup = Math.max(1, getJsonSetting<number>("billing.markup", 1));
   // Toute l'entrée peut être écrite en mémoire : 2 fois son prix pour une mémoire d'une heure, 1,25 sinon.
-  const ecriture = /"ttl":"1h"/.test(JSON.stringify([params.system, params.messages])) ? CACHE_WRITE_1H_RATIO : CACHE_WRITE_RATIO;
-  return Math.ceil(((inTok * ecriture * p.inputPerM + params.max_tokens * p.outputPerM) / 1e6) * usdToEur() * FX_SAFETY * EUR * markup);
+  const ecriture = ecritureEnMemoire([params.system, params.messages]);
+  const totalMicro = Math.ceil(((inTok * ecriture * p.inputPerM + params.max_tokens * p.outputPerM) / 1e6) * usdToEur() * FX_SAFETY * EUR * markup);
+  return { fournisseur: "anthropic", signes: signesDe([params.system, params.messages]), jetonsComptes: counted, jetonsDuSchema: formatTokens, jetonsDEntree: inTok, jetonsDeSortie: params.max_tokens, jetonsDeReflexion: 0, multiplicateurDEntree: ecriture, prixEntreeParMillion: p.inputPerM, prixSortieParMillion: p.outputPerM, change: usdToEur(), margeDeChange: FX_SAFETY, coefficient: markup, totalMicro };
+}
+
+/** Le prix d'écriture en mémoire d'une demande Anthropic : 2 pour une mémoire d'une heure, 1,25 sinon. */
+const ecritureEnMemoire = (demande: unknown): number => (/"ttl":"1h"/.test(JSON.stringify(demande)) ? CACHE_WRITE_1H_RATIO : CACHE_WRITE_RATIO);
+/** Signes d'une demande (textes seulement ; une image compte pour ses signes encodés). */
+const signesDe = (demande: unknown): number => JSON.stringify(demande ?? "").length;
+
+/**
+ * LE JOURNAL D'UN REFUS (29 novembre 2026) : un appel refusé par un plafond s'explique toujours, terme à terme. Écrit dans
+ * les journaux du serveur et joint à l'erreur (`detail`, `journal`) ; jamais montré au client (aucun montant chez lui).
+ */
+export function journalDuRefus(tache: string, d: DetailDuCoutMax, e: CostCapReached): string {
+  return `[ia] ${tache} : appel refusé avant l'envoi (${e.name}${e.studio ? ", borne du Studio" : ""}) — coût maximal ${d.totalMicro} µ€ = (entrée ${d.jetonsDEntree} jetons [comptés ${d.jetonsComptes} + schéma ${d.jetonsDuSchema}, marge comprise ; ${d.signes} signes] × ${d.multiplicateurDEntree} × ${d.prixEntreeParMillion} $/M + (sortie ${d.jetonsDeSortie} + réflexion ${d.jetonsDeReflexion}) jetons × ${d.prixSortieParMillion} $/M) × change ${d.change} × marge ${d.margeDeChange} × coefficient ${d.coefficient} ; déjà engagé ${e.spentMicro} µ€, appel ${e.estimateMicro} µ€, plafond qui refuse ${e.capMicro} µ€ (${d.fournisseur})`;
+}
+
+/** Le contrôle du plafond avant l'envoi, avec le journal du refus. */
+function sousLePlafond(call: Pick<LlmCall, "task" | "promptKey">, d: DetailDuCoutMax, studio: boolean): void {
+  try { assertUnderCostCap(d.totalMicro, studio); }
+  catch (e) {
+    if (e instanceof CostCapReached) {
+      const journal = journalDuRefus(call.promptKey ?? call.task, d, e);
+      console.warn(journal);
+      Object.assign(e, { detail: d, journal });
+      mesureDesAppels.repondre?.({ tache: call.task, promptKey: call.promptKey ?? null, detail: d, plafondDeLAppel: currentTrace().costCapMicro ?? null, refus: e });
+    }
+    throw e;
+  }
 }
 
 /** Comptage refusé : appel bloqué, avec la réponse du fournisseur (sans secret) pour savoir quoi corriger. */
@@ -637,6 +699,50 @@ const suiviDeSortie = (call: Pick<LlmCall, "motifReprise">, format: unknown): Re
 /** Un coût inconnu reste bloquant pour les moteurs, quelle que soit la langue du message. */
 function uncertainProviderFailure(message:string){return Object.assign(new PermanentError(message),{uncertain:true as const,nature:"texte" as const});}
 
+/** La demande envoyée à Anthropic (sans réflexion ni format, ajoutés après la réservation) : la même pour l'envoi et la mesure. */
+function parametresAnthropic(call: LlmCall, model: string, messages: Anthropic.Beta.BetaMessageParam[]) {
+  return {
+    model,
+    // Avec réflexion, la limite couvre aussi la réflexion : une limite trop basse coupe la réponse et la fait repayer.
+    // Seuls les jetons produits sont facturés, une limite plus haute ne coûte rien de plus.
+    max_tokens: model === "claude-haiku-4-5" ? (call.maxTokens ?? 32000) : Math.max(call.maxTokens ?? 32000, 8000),
+    system: [{ type: "text" as const, text: systemText(call), cache_control: pointDeMemoire(call) }],
+    messages,
+  };
+}
+
+/** La demande envoyée à OpenAI ou Gemini : la même pour l'envoi et la mesure. */
+function requeteAutre(call: LlmCall, provider: "openai" | "google", m: NonNullable<ReturnType<typeof textModel>>, effort: TextRequest["effort"], messages: Anthropic.Beta.BetaMessageParam[], schema: Record<string, unknown> | null): TextRequest {
+  return { model: m.model, system: systemText(call), turns: toTurns(messages), maxOutput: Math.min(m.limits.maxOutput, Math.max(call.maxTokens ?? 16000, 4000)), effort, jsonSchema: schema && provider === "openai" ? schemaPourOpenAI(schema) : schema, ...(call.arrierePlan && provider === "openai" ? { arrierePlan: true } : {}) };
+}
+
+/**
+ * JETONS D'ENTRÉE AU PLUS d'une demande, sans appel (29 novembre 2026) : ses octets (UTF-8), car un jeton porte toujours
+ * au moins un octet ; une image compte pour IMAGE_JETONS_AU_PLUS, jamais pour ses octets encodés. C'est une borne sûre :
+ * le vrai comptage du fournisseur est toujours plus bas. Elle sert au plafond d'un appel (`plafondDuPremierAppel`).
+ */
+export const IMAGE_JETONS_AU_PLUS = 6_400;
+export function jetonsAuPlus(demande: unknown): number {
+  let images = 0;
+  const texte = JSON.stringify(demande ?? "", (k, v) => {
+    if ((k === "data" || k === "jpegBase64") && typeof v === "string" && v.length > 256) { images++; return ""; }
+    return v;
+  });
+  return Buffer.byteLength(texte, "utf8") + images * IMAGE_JETONS_AU_PLUS;
+}
+
+/**
+ * MESURE SANS APPEL (essais, 29 novembre 2026) : `compter` remplace le comptage du fournisseur ; `repondre` reçoit chaque
+ * appel après le contrôle du plafond (refusé ou non) et rend la réponse à sa place : rien n'est réservé ni envoyé.
+ * Jamais réglé en production.
+ */
+export type AppelMesure = { tache: string; promptKey: string | null; detail: DetailDuCoutMax; plafondDeLAppel: number | null; refus: CostCapReached | null };
+export const mesureDesAppels: { compter?: (demande: unknown) => number; repondre?: (m: AppelMesure) => unknown } = {};
+function reponseDeMesure(call: LlmCall, detail: DetailDuCoutMax, model: string): RawResult {
+  const r = mesureDesAppels.repondre!({ tache: call.task, promptKey: call.promptKey ?? null, detail, plafondDeLAppel: currentTrace().costCapMicro ?? null, refus: null });
+  return { text: typeof r === "string" ? r : JSON.stringify(r), stop: "end_turn", model };
+}
+
 async function rawCall(call: LlmCall, messages: Anthropic.Beta.BetaMessageParam[], format?: unknown, suffix = "", callTry = 0): Promise<RawResult> {
   const operation = { task: call.task, projectId: call.projectId, usageKey: call.usageKey ? `${call.usageKey}${suffix}` : undefined, requestHash: requestHash({ system: systemText(call), messages, format, maxTokens: call.maxTokens }) };
   let previous: ReturnType<typeof existingOperation>;
@@ -689,19 +795,14 @@ async function rawCall(call: LlmCall, messages: Anthropic.Beta.BetaMessageParam[
   const isHaiku = route.model === "claude-haiku-4-5";
   const effort = mapEffort("anthropic", route.model, route.effort ?? "medium") ?? "medium";
   const { brain } = brainOf(call);
-  const params: any = {
-    model: route.model,
-    // Avec réflexion, la limite couvre aussi la réflexion : une limite trop basse coupe la réponse et la fait repayer.
-    // Seuls les jetons produits sont facturés, une limite plus haute ne coûte rien de plus.
-    max_tokens: isHaiku ? (call.maxTokens ?? 32000) : Math.max(call.maxTokens ?? 32000, 8000),
-    system: [{ type: "text", text: systemText(call), cache_control: pointDeMemoire(call) }],
-    messages,
-  };
+  const params: any = parametresAnthropic(call, route.model, messages);
   // Coût maximal de l'appel : plafond de la tâche (demande du client, benchmark) puis réservation atomique sur le
   // budget du compte, AVANT l'envoi. Rien ne part si le maximum ne peut pas être couvert.
   // Aucun repli serveur (`fallbacks`) : un modèle de repli serait facturé à son propre tarif, non couvert.
-  const maxMicro = await maxCostMicro(route.model, params, format);
-  assertUnderCostCap(maxMicro, reprisDuStudio);
+  const detail = await maxCostDetail(route.model, params, format, mesureDesAppels.compter ? async (d) => mesureDesAppels.compter!(d) : undefined);
+  const maxMicro = detail.totalMicro;
+  sousLePlafond(call, detail, reprisDuStudio);
+  if (mesureDesAppels.repondre) return reponseDeMesure(call, detail, route.model);
   if (call.projectId && !reasoningOnly(call)) assertStrategyInputsCurrent(call.projectId);
   // Une réponse coupée ou mal formée redemandée (callTry > 0) : une reprise du Studio, jamais débitée au client.
   const reservation = reprise?.reservation ?? reserve(call.userId, maxMicro, { ...operation, provider: "anthropic", model: route.model, jobId: call.jobId, studio: reprisDuStudio });
@@ -869,6 +970,10 @@ function toTurns(messages: Anthropic.Beta.BetaMessageParam[]): TextTurn[] {
  *  - bloqué si le modèle n'est pas confirmé, le tarif inconnu, le comptage impossible ou la demande trop longue.
  */
 export async function otherMaxCostMicro(provider: string, req: TextRequest, count: (r: TextRequest) => Promise<number>) {
+  return (await otherMaxCostDetail(provider, req, count)).totalMicro;
+}
+
+export async function otherMaxCostDetail(provider: string, req: TextRequest, count: (r: TextRequest) => Promise<number>, o: { borne?: boolean } = {}): Promise<DetailDuCoutMax> {
   const m = textModel(provider, req.model);
   if (!m) throw new PermanentError(L(`Modèle ${provider}:${req.model} absent du catalogue : coût maximal non garanti, appel bloqué.`, `Model ${provider}:${req.model} isn't in the catalog: maximum cost can't be guaranteed, call blocked.`));
   const st = modelStatus(m);
@@ -887,10 +992,12 @@ export async function otherMaxCostMicro(provider: string, req: TextRequest, coun
   if (!Number.isFinite(counted) || counted <= 0) throw new PermanentError(L("Comptage des jetons impossible : appel bloqué par sécurité.", "Token count unavailable: call blocked for safety."));
   const formatTokens = req.jsonSchema ? Buffer.byteLength(JSON.stringify(req.jsonSchema), "utf8") : 0;
   const inTok = Math.ceil((counted + formatTokens) * INPUT_MARGIN.ratio) + INPUT_MARGIN.tokens;
-  if (inTok + req.maxOutput > m.limits.context || inTok > m.limits.flatPriceUpTo) throw new UserFacingError(L(`Demande trop longue (${counted} jetons) pour ${m.label} : raccourcissez-la.`, `Request too long (${counted} tokens) for ${m.label}: shorten it.`));
-  const outTok = req.maxOutput + (thinkingOutsideMaxOutput(provider) && req.effort ? m.limits.maxOutput : 0);
+  if (!o.borne && (inTok + req.maxOutput > m.limits.context || inTok > m.limits.flatPriceUpTo)) throw new UserFacingError(L(`Demande trop longue (${counted} jetons) pour ${m.label} : raccourcissez-la.`, `Request too long (${counted} tokens) for ${m.label}: shorten it.`));
+  const reflexion = thinkingOutsideMaxOutput(provider) && req.effort ? m.limits.maxOutput : 0;
+  const outTok = req.maxOutput + reflexion;
   const markup = Math.max(1, getJsonSetting<number>("billing.markup", 1));
-  return Math.ceil(((inTok * p.inputPerM + outTok * p.outputPerM) / 1e6) * usdToEur() * FX_SAFETY * EUR * markup);
+  const totalMicro = Math.ceil(((inTok * p.inputPerM + outTok * p.outputPerM) / 1e6) * usdToEur() * FX_SAFETY * EUR * markup);
+  return { fournisseur: provider, signes: signesDe([req.system, req.turns]), jetonsComptes: counted, jetonsDuSchema: formatTokens, jetonsDEntree: inTok, jetonsDeSortie: req.maxOutput, jetonsDeReflexion: reflexion, multiplicateurDEntree: 1, prixEntreeParMillion: p.inputPerM, prixSortieParMillion: p.outputPerM, change: usdToEur(), margeDeChange: FX_SAFETY, coefficient: markup, totalMicro };
 }
 
 /** Refus net du fournisseur (4xx hors délai) : rien n'a été produit ni facturé. */
@@ -912,10 +1019,12 @@ async function otherCall(call: LlmCall, decision: RouteDecision, messages: Anthr
   const adapter = textDeps.adapters[provider];
   const effort = mapEffort(provider, model, decision.effort ?? null);
   const schema = format && typeof format === "object" && (format as any).schema ? ((format as any).schema as Record<string, unknown>) : null;
-  const req: TextRequest = { model, system: systemText(call), turns: toTurns(messages), maxOutput: Math.min(m.limits.maxOutput, Math.max(call.maxTokens ?? 16000, 4000)), effort, jsonSchema: schema && provider === "openai" ? schemaPourOpenAI(schema) : schema, ...(call.arrierePlan && provider === "openai" ? { arrierePlan: true } : {}) };
+  const req: TextRequest = requeteAutre(call, provider, m, effort, messages, schema);
   const { brain } = brainOf(call);
-  const maxMicro = await otherMaxCostMicro(provider, req, (r) => adapter.count(r, key));
-  assertUnderCostCap(maxMicro, reprisDuStudio);
+  const detail = await otherMaxCostDetail(provider, req, mesureDesAppels.compter ? async (r) => mesureDesAppels.compter!(r) : (r) => adapter.count(r, key));
+  const maxMicro = detail.totalMicro;
+  sousLePlafond(call, detail, reprisDuStudio);
+  if (mesureDesAppels.repondre) return reponseDeMesure(call, detail, model);
   if (call.projectId && !reasoningOnly(call)) assertStrategyInputsCurrent(call.projectId);
   const reservation = reserve(call.userId, maxMicro, { ...operation, provider, model, jobId: call.jobId, studio: reprisDuStudio });
   const started = Date.now(), sortie = suiviDeSortie(call, format);
@@ -1176,6 +1285,33 @@ export async function llmJson<S extends z.ZodType>(call: LlmCall, schema: S, opt
     }
   }
   return jsonLibre(call, content, schema);
+}
+
+/**
+ * LE PLAFOND D'UN APPEL, CALCULÉ SUR LA VRAIE DEMANDE (29 novembre 2026 : le plan des publications de Havane, refusé deux
+ * fois avant tout appel par un plafond fixe que sa demande dépassait) : le coût maximal du premier appel de ce llmJson,
+ * par la même formule que la réservation (même route, même demande, même schéma, même mémoire, même place de sortie),
+ * l'entrée comptée au plus (`jetonsAuPlus`). Un plafond d'appel ainsi calculé laisse toujours partir l'appel normal.
+ * Rien n'est envoyé ni compté chez le fournisseur ; la longueur permise reste contrôlée par l'appel lui-même, sur le vrai
+ * comptage (une borne au plus peut dépasser la fenêtre sans que la vraie demande la dépasse). `compter` : un autre
+ * comptage (tests).
+ */
+export async function plafondDuPremierAppel<S extends z.ZodType>(call: LlmCall, schema: S, opts: { strict?: boolean } = {}, compter: (demande: unknown) => number = jetonsAuPlus): Promise<DetailDuCoutMax> {
+  call = avecMemoire(withSelectedStrategy(call));
+  const content = await buildContent(call);
+  const auto = opts.strict === undefined;
+  const format = opts.strict === true ? zodOutputFormat(schema as any) : auto && !call.prepare ? formatStrict(schema) : null;
+  const messages: Anthropic.Beta.BetaMessageParam[] = format ? [{ role: "user", content: content as any }] : messagesLibres(content);
+  const f = format ? { type: format.type, schema: format.schema } : undefined;
+  const premier = { ...call, maxTokens: placeDeDepart(call) };
+  const decision = routeLlm(premier);
+  if (hasTextAdapter(decision.provider)) {
+    const provider = decision.provider as "openai" | "google", m = textModel(provider, decision.model);
+    if (!m) throw new PermanentError(L(`Modèle ${provider}:${decision.model} absent du catalogue des modèles de texte.`, `Model ${provider}:${decision.model} isn't in the text model catalog.`));
+    const req = requeteAutre(premier, provider, m, mapEffort(provider, decision.model, decision.effort ?? null), messages, f ? (f.schema as Record<string, unknown>) : null);
+    return otherMaxCostDetail(provider, req, async (r) => compter(r), { borne: true });
+  }
+  return maxCostDetail(decision.model, parametresAnthropic(premier, decision.model, messages), f, async (d) => compter(d), { borne: true });
 }
 
 /** Demande en JSON libre : le contenu, suivi de la consigne de forme. */
