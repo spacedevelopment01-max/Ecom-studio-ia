@@ -1,0 +1,18 @@
+
+CLIENT : Je choisis L'appartenance.
+
+SINA : 
+   · angles.choose fait : Angle choisi : « L’appartenance — Toulouse qu’on garde avec soi ». L'étape des angles est validée. Prochaine étape : l'activité.
+
+SINA : 
+   · activity.plan fait : Plan de l'activité affiché.
+
+SINA : Ta carte « Ton activité » est affichée. On réunit maintenant ce que ton site doit dire, en commençant par tes coordonnées.
+  ❓ 1. Quel est le nom officiel de ton entreprise (raison sociale, ou ton nom si tu es micro-entrepreneur) ?
+2. Quelle adresse e-mail tes clients peuvent-ils utiliser pour te contacter ?
+3. Veux-tu afficher un numéro de téléphone sur le site ? Si oui, lequel ? Tu peux aussi le donner plus tard.
+4. Quelle est l'adresse de ton entreprise ? Elle figure dans les informations légales.
+5. Quel est ton numéro SIRET ? Tu peux le donner plus tard si tu ne l'as pas sous la main.
+6. Comment livres-tu tes commandes : transporteur, délai, prix de la livraison, et livraison offerte à partir d'un certain montant ?
+
+— état : waiting_user · étape 4 · budget engagé 2.6594558139534885 % · 16 s

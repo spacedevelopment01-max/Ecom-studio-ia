@@ -1,0 +1,7 @@
+
+CLIENT : Je te donnerai tout ça plus tard. Je voudrais d'abord voir mes publications pour les réseaux.
+
+SINA : Tes publications viennent à l'étape « La communication », après ton site. Elles s'appuieront sur tes produits, tes prix et tes informations.
+  ❓ En attendant tes coordonnées, veux-tu qu'on crée déjà tes trois produits (Sac cabas, Portefeuille, Ceinture) ? Il me faudra seulement leurs prix exacts : ta fiche dit « environ ».  [Oui, créons mes produits | Non, je reviens plus tard]
+
+— état : waiting_user · étape 4 · budget engagé 2.7605744186046515 % · 20 s
