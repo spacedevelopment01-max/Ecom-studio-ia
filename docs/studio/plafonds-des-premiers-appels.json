@@ -1,0 +1,147 @@
+{
+ "note": "Mesuré sans appel par tests/plafonds-des-premiers-appels.test.ts (29 novembre 2026), fiche de Havane portée à la taille maximale. Euros. coutMaxCalcule : la formule de la réservation de llmJson au comptage du raté (un jeton pour deux signes, ou un jeton par octet quand c'est dit). plafondDAppel : celui que le code applique maintenant (le coût maximal de la vraie demande, entrée comptée au plus). ancienPlafondDAppel : le plafond fixe d'avant.",
+ "devisDesPublications": {
+  "probable": 0.33485,
+  "maximum": 1.21585,
+  "arretAuDouble": 0.66971
+ },
+ "appels": [
+  {
+   "etape": "publications — la stratège (un jeton pour deux signes)",
+   "coutMaxCalcule": 0.50123,
+   "plafondDAppel": 0.85875,
+   "plafondDeTache": 1.21585,
+   "ancienPlafondDAppel": 0.41231,
+   "signes": 90600,
+   "jetons": 45323,
+   "prixDEntreeMultiplie": 2
+  },
+  {
+   "etape": "publications — le juge (un jeton pour deux signes)",
+   "coutMaxCalcule": 0.47137,
+   "plafondDAppel": 0.81044,
+   "plafondDeTache": 1.21585,
+   "ancienPlafondDAppel": 0.19561,
+   "signes": 85852,
+   "jetons": 42949,
+   "prixDEntreeMultiplie": 2
+  },
+  {
+   "etape": "publications — la reprise (un jeton pour deux signes)",
+   "coutMaxCalcule": 0.56334,
+   "plafondDAppel": 0.98616,
+   "plafondDeTache": 1.21585,
+   "ancienPlafondDAppel": 0.41231,
+   "signes": 107126,
+   "jetons": 53586,
+   "prixDEntreeMultiplie": 2
+  },
+  {
+   "etape": "publications — la seconde lecture (un jeton pour deux signes)",
+   "coutMaxCalcule": 0.47171,
+   "plafondDAppel": 0.81116,
+   "plafondDeTache": 1.21585,
+   "ancienPlafondDAppel": 0.19561,
+   "signes": 85943,
+   "jetons": 42995,
+   "prixDEntreeMultiplie": 2
+  },
+  {
+   "etape": "publications — la stratège (un jeton par octet)",
+   "coutMaxCalcule": 0.85875,
+   "plafondDAppel": 0.85875,
+   "plafondDeTache": 1.21585,
+   "ancienPlafondDAppel": 0.41231,
+   "signes": 90600,
+   "jetons": 93844,
+   "prixDEntreeMultiplie": 2
+  },
+  {
+   "etape": "publications — le juge (un jeton par octet)",
+   "coutMaxCalcule": 0.81044,
+   "plafondDAppel": 0.81044,
+   "plafondDeTache": 1.21585,
+   "ancienPlafondDAppel": 0.19561,
+   "signes": 85852,
+   "jetons": 88966,
+   "prixDEntreeMultiplie": 2
+  },
+  {
+   "etape": "publications — la reprise (un jeton par octet)",
+   "coutMaxCalcule": 0.98616,
+   "plafondDAppel": 0.98616,
+   "plafondDeTache": 1.21585,
+   "ancienPlafondDAppel": 0.41231,
+   "signes": 107126,
+   "jetons": 110968,
+   "prixDEntreeMultiplie": 2
+  },
+  {
+   "etape": "publications — la seconde lecture (un jeton par octet)",
+   "coutMaxCalcule": 0.81116,
+   "plafondDAppel": 0.81116,
+   "plafondDeTache": 1.21585,
+   "ancienPlafondDAppel": 0.19561,
+   "signes": 85943,
+   "jetons": 89063,
+   "prixDEntreeMultiplie": 2
+  },
+  {
+   "etape": "publicités — la rédaction",
+   "coutMaxCalcule": 0.23446,
+   "plafondDAppel": 12.85049,
+   "plafondDeTache": 12.85049,
+   "signes": 36460,
+   "jetons": 18253,
+   "prixDEntreeMultiplie": 1.25
+  },
+  {
+   "etape": "site — le concepteur",
+   "coutMaxCalcule": 2.14695,
+   "plafondDAppel": 6.82738,
+   "plafondDeTache": 20.99178,
+   "ancienPlafondDAppel": 6.82738,
+   "signes": 258368,
+   "jetons": 129207,
+   "prixDEntreeMultiplie": 2
+  },
+  {
+   "etape": "site — le juge de l'originalité",
+   "coutMaxCalcule": 0.52346,
+   "plafondDAppel": 0.924,
+   "plafondDeTache": 20.99178,
+   "ancienPlafondDAppel": 0.3336,
+   "signes": 100719,
+   "jetons": 50383,
+   "prixDEntreeMultiplie": 2
+  },
+  {
+   "etape": "site — le second regard",
+   "coutMaxCalcule": 0.6332,
+   "plafondDAppel": 1.15283,
+   "plafondDeTache": 20.99178,
+   "ancienPlafondDAppel": 0.37151,
+   "signes": 130111,
+   "jetons": 65079,
+   "prixDEntreeMultiplie": 2
+  },
+  {
+   "etape": "site — la rédaction d'une page (dix sections)",
+   "coutMaxCalcule": 1.54556,
+   "plafondDAppel": null,
+   "plafondDeTache": 20.99178,
+   "signes": 101316,
+   "jetons": 50681,
+   "prixDEntreeMultiplie": 2
+  },
+  {
+   "etape": "site — la direction photo d'une section",
+   "coutMaxCalcule": 0.39091,
+   "plafondDAppel": null,
+   "plafondDeTache": 20.99178,
+   "signes": 64323,
+   "jetons": 32185,
+   "prixDEntreeMultiplie": 2
+  }
+ ]
+}

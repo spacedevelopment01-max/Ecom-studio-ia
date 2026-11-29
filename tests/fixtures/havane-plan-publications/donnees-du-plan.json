@@ -1,0 +1,2577 @@
+{
+ "note": "Export sans appel, pour reproduire le blocage du plan des publications (cas AVEC, Havane, 29 novembre 2026). Base du Studio privé d essai, comptes fictifs. Aucune clé ni coordonnée réelle. Copie pour les tests : les identifiants de modèles sont remplacés par « {modele-des-angles} » (le modèle de la chaîne des angles, lu dans le code) ; les tarifs d'images retirés (aucune image dans ce test).",
+ "projet": {
+  "id": "5x53gozddfs14xjg",
+  "name": "Havane",
+  "business_type": "products",
+  "store_type": "mono",
+  "platform": "shopify",
+  "brand_json": {
+   "name": "Havane",
+   "nameStatus": "validated",
+   "alternatives": [],
+   "tagline": "SACS · PORTEFEUILLES · CEINTURES",
+   "positioning": "",
+   "audience": "[À préciser]",
+   "personality": [],
+   "tone": {
+    "voice": "",
+    "do": [
+     "Parler concret",
+     "Citer les caractéristiques vérifiées"
+    ],
+    "dont": []
+   },
+   "palette": {
+    "light": "#EADCC9",
+    "dark": "#0D3B2E",
+    "primary": "#C4672B",
+    "secondary": "#9BAE94",
+    "accent": "#4B3A2E"
+   },
+   "fonts": {
+    "heading": "montserrat_n7",
+    "body": "playfair_display_n4"
+   },
+   "logo": {
+    "concept": "",
+    "status": "provided",
+    "assetId": "0loxue9ror0fuj88",
+    "markAssetId": "79d83l6bcicx1txz"
+   },
+   "story": "",
+   "values": [],
+   "direction": "fraise",
+   "validated": [
+    "identity",
+    "name",
+    "palette",
+    "fonts"
+   ],
+   "generatedBy": "ai",
+   "taglineAlternatives": [],
+   "ground": "blanc",
+   "paletteRoles": "sina-2026",
+   "paletteMode": "direction"
+  },
+  "product_json": {},
+  "strategy_json": {},
+  "business_json": {},
+  "catalog_json": [],
+  "settings_json": {
+   "language": "fr"
+  }
+ },
+ "parcours": {
+  "version": 1,
+  "steps": {
+   "0": {
+    "status": "done",
+    "at": 1795907285038
+   },
+   "1": {
+    "status": "done",
+    "at": 1795907285038
+   },
+   "2": {
+    "status": "done",
+    "at": 1795907285038
+   },
+   "3": {
+    "status": "done",
+    "at": 1795907285038
+   },
+   "4": {
+    "status": "done",
+    "at": 1795959620867
+   },
+   "5": {
+    "status": "skipped",
+    "at": 1795959706759
+   },
+   "6": {
+    "status": "skipped",
+    "at": 1795959706759
+   },
+   "7": {
+    "status": "skipped",
+    "at": 1795959706759
+   },
+   "8": {
+    "status": "skipped",
+    "at": 1795959706759
+   },
+   "9": {
+    "status": "doing",
+    "at": 1795959864072
+   },
+   "10": {
+    "status": "todo"
+   },
+   "11": {
+    "status": "todo"
+   },
+   "12": {
+    "status": "todo"
+   },
+   "13": {
+    "status": "todo"
+   }
+  },
+  "start": {
+   "business": {
+    "value": "products",
+    "status": "answered",
+    "source": "client",
+    "at": 1795907285037
+   },
+   "offer": {
+    "value": "maroquinerie artisanale qui fabrique et vend en ligne des sacs, des portefeuilles et des ceintures en cuir : sacs en cuir, portefeuilles en cuir, ceintures en cuir",
+    "status": "answered",
+    "source": "client",
+    "at": 1795907285037
+   },
+   "audience": {
+    "value": "des gens qui veulent un bel objet en cuir qui dure des années, pour eux ou pour l'offrir",
+    "status": "answered",
+    "source": "client",
+    "at": 1795907285037
+   },
+   "image": {
+    "value": "chaleureux, élégant et artisanal",
+    "status": "answered",
+    "source": "client",
+    "at": 1795907285037
+   },
+   "price": {
+    "value": "environ 180 € le sac, 60 € le portefeuille et 50 € la ceinture",
+    "status": "answered",
+    "source": "client",
+    "at": 1795907285037
+   }
+  },
+  "keep": [],
+  "mode": "creation",
+  "imported": [],
+  "identities": {
+   "list": [
+    {
+     "key": "A",
+     "name": "Havane",
+     "nameStyle": "",
+     "nameWhy": "",
+     "nameAnchor": "",
+     "nameTest": "",
+     "nameExpression": "",
+     "nameCandidates": [],
+     "slogan": "SACS · PORTEFEUILLES · CEINTURES",
+     "sloganTone": "",
+     "promise": "",
+     "territory": "",
+     "ground": "blanc",
+     "palette": {
+      "light": "#EADCC9",
+      "dark": "#0D3B2E",
+      "primary": "#C4672B",
+      "secondary": "#9BAE94",
+      "accent": "#4B3A2E"
+     },
+     "paletteFamily": "",
+     "fonts": {
+      "heading": "montserrat_n7",
+      "body": "playfair_display_n4"
+     },
+     "fontStyle": "",
+     "tone": {
+      "adjectives": [],
+      "avoid": []
+     },
+     "logoStyle": "lettrage",
+     "logoIdea": "",
+     "why": "",
+     "board": {
+      "idea": {
+       "belief": "",
+       "confession": "",
+       "confessionSupport": 0,
+       "enemy": "",
+       "proof": "",
+       "cost": ""
+      },
+      "nameCheck": "non_verifie",
+      "lines": [],
+      "toProve": [],
+      "voice": {
+       "sliders": [],
+       "thisNotThat": [],
+       "houseWords": [],
+       "bannedWords": []
+      },
+      "signs": [],
+      "wordmark": {
+       "case": "asis",
+       "tracking": 0,
+       "align": "gauche",
+       "dot": false,
+       "symbolPlace": "gauche"
+      },
+      "object": {
+       "kind": "carte",
+       "front": [
+        "Havane"
+       ],
+       "back": []
+      },
+      "images": {
+       "logo": {
+        "id": "0loxue9ror0fuj88",
+        "w": 1254,
+        "h": 1254
+       }
+      },
+      "planche": {
+       "image": {
+        "id": "2lwv4xjvlesm2mth",
+        "w": 1536,
+        "h": 2304
+       },
+       "logo": "0loxue9ror0fuj88",
+       "domaine": "havanefrance.fr",
+       "statut": "disponible",
+       "annee": 2026,
+       "essais": 1,
+       "at": 1795817792228
+      }
+     }
+    }
+   ],
+   "issues": [],
+   "comparison": "",
+   "at": 1795817792228,
+   "round": 1
+  },
+  "identityChoice": {
+   "key": "A",
+   "mix": {},
+   "at": 1795817792228
+  },
+  "brandFinish": {
+   "prepaidMicro": 0,
+   "at": 1795817792228,
+   "issues": [
+    "Tes produits sur la planche en vrai sont des images d'ambiance (« image d'ambiance, ce n'est pas ton produit ») : ils ne vont jamais sur les emplacements produit de ton site, où « Ta photo ici » attend tes photos. Quand tu m'envoies tes photos, je peux refaire ces cases avec ton vrai produit, je t'annonce le prix avant.",
+    "J'ai refait en haute définition le badge, mais cette version n'a pas passé ma relecture, même refaite : elle n'est pas identique à ta planche choisie. Je garde donc celle de ta planche, agrandie, telle que tu l'as vue.",
+    "La publication 3 de ta planche reste sur ta planche, mais je ne la mets pas à ton calendrier : quelqu'un qui ne connaît pas ta marque ne comprendrait pas ce qu'elle propose."
+   ],
+   "logoFrom": "0loxue9ror0fuj88"
+  },
+  "plancheEnVrai": {
+   "key": "A",
+   "demo": "2lwv4xjvlesm2mth",
+   "logo": "0loxue9ror0fuj88",
+   "laquelle": "standard",
+   "at": 1795817792228,
+   "elements": [
+    {
+     "element": "publication-1x1",
+     "id": "s4koht3cg694uwzq",
+     "w": 1080,
+     "h": 1080,
+     "essais": 1,
+     "description": "Gros plan d'un cuir marron avec une couture sellier, le logo en haut et un slogan en bas."
+    },
+    {
+     "element": "publication-4x5",
+     "id": "a759s6c88jly59s3",
+     "w": 1080,
+     "h": 1350,
+     "essais": 1,
+     "description": "Un portefeuille en cuir marron posé sur une pierre, avec le logo, un slogan et deux atouts accompagnés d'icônes."
+    },
+    {
+     "element": "publication-9x16",
+     "id": "2qjj70a4tbiyvvyy",
+     "w": 1080,
+     "h": 1920,
+     "essais": 2,
+     "description": "Une route menant à une ville de briques avec un clocher, sous un ciel bleu, avec le logo et un slogan."
+    },
+    {
+     "element": "ouverture-site",
+     "id": "tqtshtpbudc9kgvx",
+     "w": 1920,
+     "h": 720,
+     "essais": 1,
+     "description": "La page d'accueil du site sur un écran, avec un sac cabas en cuir, un titre et un bouton."
+    },
+    {
+     "element": "ouverture-planche",
+     "id": "dxyrd3ofoc8vo0md",
+     "w": 2304,
+     "h": 562,
+     "essais": 1,
+     "description": "Bandeau montrant un portefeuille, une ceinture et un sac en cuir sur une pierre, avec la fin du logo coupée à gauche et des textes."
+    },
+    {
+     "element": "site-ordinateur",
+     "id": "mucle4l30o3focv0",
+     "w": 1498,
+     "h": 932,
+     "essais": 1,
+     "description": "Un ordinateur portable affichant la page d'accueil du site avec un sac en cuir et trois atouts en bas.",
+     "idPlanche": "cwn16dwhfjy5mf3d"
+    },
+    {
+     "element": "site-telephone",
+     "id": "zguwy5fa05ea1pa7",
+     "w": 768,
+     "h": 1674,
+     "essais": 2,
+     "description": "Un téléphone affichant la version mobile du site, avec un titre, un bouton et un portefeuille en cuir.",
+     "idPlanche": "rre715xonxwc6nnp"
+    },
+    {
+     "element": "produit-1",
+     "id": "xqqez15s7i1lahss",
+     "w": 912,
+     "h": 1088,
+     "essais": 1,
+     "ambiance": true,
+     "description": "Un sac cabas en cuir marron posé sur une pierre."
+    },
+    {
+     "element": "produit-2",
+     "id": "3ovil7csub7y1jh6",
+     "w": 912,
+     "h": 949,
+     "essais": 2,
+     "ambiance": true,
+     "description": "Un portefeuille en cuir marron surpiqué posé sur une pierre, avec une légende dessous.",
+     "idPlanche": "adj2tw3vdpthhks0"
+    },
+    {
+     "element": "produit-3",
+     "id": "62f305igwzeace8e",
+     "w": 912,
+     "h": 1088,
+     "essais": 1,
+     "ambiance": true,
+     "description": "Une ceinture en cuir marron enroulée, avec une boucle dorée, posée sur une pierre."
+    },
+    {
+     "element": "emballage",
+     "id": "vn97rbewjlyfbhyl",
+     "w": 1344,
+     "h": 1024,
+     "essais": 1,
+     "description": "Une boîte en carton kraft, une pochette en coton, une carte verte, une étiquette et un petit article en cuir, tous marqués du logo."
+    },
+    {
+     "element": "reference-1",
+     "id": "joaje7mcfqtw3iff",
+     "w": 1024,
+     "h": 912,
+     "essais": 1,
+     "description": "Des peaux de cuir marron et cognac ondulées, empilées."
+    },
+    {
+     "element": "reference-2",
+     "id": "9mo1lrqf9iyy9q1z",
+     "w": 1024,
+     "h": 912,
+     "essais": 1,
+     "description": "Gros plan d'une aiguille piquant une couture sur du cuir marron."
+    },
+    {
+     "element": "reference-3",
+     "id": "lq7exd7g2z8bsm6j",
+     "w": 1024,
+     "h": 912,
+     "essais": 1,
+     "description": "Des outils de maroquinier en bois et en métal posés sur un établi."
+    },
+    {
+     "element": "reference-4",
+     "id": "civkptjh80mywhns",
+     "w": 1024,
+     "h": 912,
+     "essais": 1,
+     "description": "Un sac cabas en cuir cognac posé sur un muret, en extérieur."
+    },
+    {
+     "element": "reference-5",
+     "id": "whf6z435350qmjeu",
+     "w": 1024,
+     "h": 912,
+     "essais": 1,
+     "description": "Des pièces de cuir embossé à motifs floraux, empilées."
+    },
+    {
+     "element": "reference-6",
+     "id": "p1c4u2w9s1yds1fk",
+     "w": 1024,
+     "h": 912,
+     "essais": 1,
+     "description": "Gros plan de deux coutures claires sur un cuir marron texturé."
+    }
+   ],
+   "logos": [
+    {
+     "version": "logo-principal",
+     "id": "g5fz63atg12j2oo2"
+    },
+    {
+     "version": "logo-horizontal",
+     "id": "l7yqbe6q3bkddvir"
+    },
+    {
+     "version": "icone",
+     "id": "5a06xz3b4brpphv0"
+    },
+    {
+     "version": "favicon",
+     "id": "mhal8gnkkmynjd61"
+    },
+    {
+     "version": "monochrome-fonce",
+     "id": "4ocfd3nc3sa3w2hh"
+    },
+    {
+     "version": "monochrome-clair",
+     "id": "t7xjftkos208hc2p"
+    },
+    {
+     "version": "inverse",
+     "id": "xipcz9ohf5kx2jyq"
+    },
+    {
+     "version": "badge",
+     "id": "tmxu4f2ldbp2qh67"
+    }
+   ],
+   "favicons": {
+    "f32": "9126ouy2qvfmpxze",
+    "f64": "yvj1i62rcauzrmgy",
+    "f512": "mcolvsq9acqpf17m",
+    "avatar": "e8tpos0qfaobt90y"
+   },
+   "palette": [
+    {
+     "hex": "#0D3B2E",
+     "nom": "Vert Forêt",
+     "mots": []
+    },
+    {
+     "hex": "#C4672B",
+     "nom": "Cognac",
+     "mots": []
+    },
+    {
+     "hex": "#EADCC9",
+     "nom": "Sable",
+     "mots": []
+    },
+    {
+     "hex": "#9BAE94",
+     "nom": "Sauge",
+     "mots": []
+    },
+    {
+     "hex": "#4B3A2E",
+     "nom": "Cuir Foncé",
+     "mots": []
+    }
+   ],
+   "polices": {
+    "titres": {
+     "cle": "montserrat",
+     "famille": "Montserrat",
+     "fichier": "Montserrat-700.ttf",
+     "poids": 700,
+     "handle": "montserrat_n7",
+     "lue": "Montserrat",
+     "remplacee": false
+    },
+    "textes": {
+     "cle": "playfair_display",
+     "famille": "Playfair Display",
+     "fichier": "PlayfairDisplay-400.ttf",
+     "poids": 400,
+     "handle": "playfair_display_n4",
+     "lue": "Playfair Display",
+     "remplacee": false
+    }
+   },
+   "symboleComplet": true,
+   "publications": [
+    {
+     "element": "publication-1x1",
+     "id": "s4koht3cg694uwzq",
+     "texte": "HAVANE SACS · PORTEFEUILLES · CEINTURES Le beau dure plus loin.",
+     "comprehensible": true,
+     "format": "1:1"
+    },
+    {
+     "element": "publication-4x5",
+     "id": "a759s6c88jly59s3",
+     "texte": "HAVANE SACS · PORTEFEUILLES · CEINTURES Un essentiel, tout simplement. Cuir de vachette pleine fleur Tannage végétal",
+     "comprehensible": true,
+     "format": "4:5"
+    },
+    {
+     "element": "publication-9x16",
+     "id": "2qjj70a4tbiyvvyy",
+     "texte": "HAVANE SACS · PORTEFEUILLES · CEINTURES Toujours plus loin avec vous.",
+     "comprehensible": false,
+     "format": "9:16"
+    }
+   ],
+   "issues": [
+    "Tes produits sur la planche en vrai sont des images d'ambiance (« image d'ambiance, ce n'est pas ton produit ») : ils ne vont jamais sur les emplacements produit de ton site, où « Ta photo ici » attend tes photos. Quand tu m'envoies tes photos, je peux refaire ces cases avec ton vrai produit, je t'annonce le prix avant.",
+    "J'ai refait en haute définition le badge, mais cette version n'a pas passé ma relecture, même refaite : elle n'est pas identique à ta planche choisie. Je garde donc celle de ta planche, agrandie, telle que tu l'as vue.",
+    "La publication 3 de ta planche reste sur ta planche, mais je ne la mets pas à ton calendrier : quelqu'un qui ne connaît pas ta marque ne comprendrait pas ce qu'elle propose."
+   ],
+   "notes": [
+    "publication-9x16, essai 1 refusé : elle n'est pas identique à son aperçu ; ses textes ne sont pas ceux de l'aperçu, lettre pour lettre (manquent : « SACS », « · », « · », « PORTEFEUILLES », « CEINTURES ») ; un logo foncé est posé sur un fond sombre : il doit y être clair ; sa fidélité n'est pas au niveau (6/10, il faut 8)",
+    "site-ordinateur, essai 1 refusé : ses textes ne sont pas ceux de l'aperçu, lettre pour lettre (manquent : « 08 », « SITE », « WEB », « - », « Une », « expérience », « fluide », « du »)",
+    "site-telephone, essai 1 refusé : faits ou produits inventés, absents de l'aperçu et de la fiche du client : « 9:41 » ; ses textes ne sont pas ceux de l'aperçu, lettre pour lettre (manquent : « 6.GI ») ; sa fidélité n'est pas au niveau (7/10, il faut 8)",
+    "produit-2, essai 1 refusé : ses textes ne sont pas ceux de l'aperçu, lettre pour lettre (en trop ou mal écrits : « ΛVAΓK »)",
+    "emballage, essai 1 refusé : ses textes ne sont pas ceux de l'aperçu, lettre pour lettre (manquent : « 09 », « PACKAGING », « & », « SUPPORTS », « - », « Une », « marque », « qui »)",
+    "palette : #0D3B2E (écrit sur l'aperçu, mesuré #053327, écart 2.4) ; #C4672B (écrit sur l'aperçu, mesuré #C16E34, écart 2.3) ; #EADCC9 (écrit sur l'aperçu, mesuré #E8DBC4, écart 1.9) ; #9BAE94 (écrit sur l'aperçu, mesuré #9EAD94, écart 1.4) ; #4B3A2E (écrit sur l'aperçu, mesuré #574436, écart 3.6)",
+    "palette : #0D3B2E (écrit sur l'aperçu, mesuré #053327, écart 2.4) ; #C4672B (écrit sur l'aperçu, mesuré #C16E34, écart 2.3) ; #EADCC9 (écrit sur l'aperçu, mesuré #E8DBC4, écart 1.9) ; #9BAE94 (écrit sur l'aperçu, mesuré #9EAD94, écart 1.4) ; #4B3A2E (écrit sur l'aperçu, mesuré #574436, écart 3.6)",
+    "monochrome-fonce fait par le code : posé sur la planche (4.6 % des points changés)",
+    "monochrome-clair fait par le code : la planche garde l'aperçu agrandi (ses proportions changent la case (écart 14 %)) ; la version du code sert aux fichiers à télécharger",
+    "inverse fait par le code : la planche garde l'aperçu agrandi (ses proportions changent la case (écart 300 %)) ; la version du code sert aux fichiers à télécharger",
+    "icone en haute définition : posé sur la planche (0.9 % des points changés)",
+    "favicon en haute définition : posé sur la planche (3.6 % des points changés)",
+    "réassemblage de l'essai 5-planche-en-vrai : 17 image(s) gardée(s) sur 17 au rejugement",
+    "planche réassemblée par le code, sans appel"
+   ],
+   "logosDeLApercu": [
+    "logo-horizontal",
+    "badge"
+   ],
+   "logosEnHd": [
+    "icone",
+    "favicon"
+   ],
+   "logosEnHdRefuses": [
+    "badge"
+   ],
+   "planche": {
+    "id": "dxegccp6658h04hf",
+    "w": 3072,
+    "h": 4608
+   },
+   "siteEntier": {
+    "id": "zexk4pea6w32xhbj",
+    "w": 1649,
+    "h": 765
+   }
+  },
+  "brandKit": {
+   "items": [
+    {
+     "key": "logo",
+     "label": "Logo principal",
+     "assetId": "0loxue9ror0fuj88"
+    },
+    {
+     "key": "symbole",
+     "label": "Symbole seul",
+     "assetId": "79d83l6bcicx1txz"
+    },
+    {
+     "key": "favicon-32",
+     "label": "Favicon 32 px",
+     "assetId": "9126ouy2qvfmpxze"
+    },
+    {
+     "key": "favicon-512",
+     "label": "Icône 512 px",
+     "assetId": "mcolvsq9acqpf17m"
+    },
+    {
+     "key": "avatar",
+     "label": "Avatar des réseaux",
+     "assetId": "e8tpos0qfaobt90y"
+    }
+   ],
+   "boardId": "dxegccp6658h04hf",
+   "bookId": "vmwpaogyrmsco85f",
+   "pageIds": [
+    "et16hrt7dvkdrn92",
+    "w8l0cfldurb4vvhr",
+    "stvzklackejlxqqe",
+    "2klkb28xdzs70qlt",
+    "0iyg5y5xwfp9a7zb",
+    "mfx475dkxh2nw94q",
+    "fae3bvauczegkgbb",
+    "uwa6a9cpbsu00f3g",
+    "2pll83swdarf59pi",
+    "scl784jjins97dw6",
+    "0yn2tw5s5rb3e9t0"
+   ],
+   "notes": [
+    "Pas de logo vectoriel (SVG) : le tracé automatique ne reproduit pas assez fidèlement ce dessin. Le logo est livré en PNG haute définition."
+   ],
+   "at": 1795817813196
+  },
+  "fil": {
+   "depuis": 0,
+   "etape": 9
+  },
+  "anglesExpliques": {
+   "at": 1795908248486
+  },
+  "angles": {
+   "methode": "v2",
+   "list": [
+    {
+     "id": "strategie-1",
+     "title": "L’allure — La pièce qui fait la tenue",
+     "audience": "Les personnes qui ont déjà leurs vêtements favoris et choisissent leurs accessoires au coup de cœur. Elles se demandent moins « De quel sac ai-je besoin ? » que « Qu’est-ce qui ferait que cette tenue me ressemble vraiment ? »",
+     "motivation": "Elles ne veulent pas changer de style. Elles veulent retrouver le plaisir de s’habiller avec ce qu’elles ont déjà. Le déclic, c’est de voir une tenue familière prendre le caractère qu’elles cherchaient, sans avoir l’impression de se déguiser.",
+     "message": "Même tenue. Pas la même allure.",
+     "emotion": "Le plaisir immédiat de se projeter : « C’est exactement l’allure que j’aime. »",
+     "proofsToConfirm": [
+      "Fournis une photo de la personne qui porte les pièces, ou son accord écrit, avant de lancer le carrousel.",
+      "Vérifie que le cognac et le volume du cabas paraissent fidèles en photo : ce frein vient de l'étude mais n'a pas pu être vérifié."
+     ],
+     "arguments": [],
+     "sources": [],
+     "goal": "Havane, la maroquinerie qui donne du caractère au vestiaire qu’on a déjà. Le site et les publicités partent des silhouettes et des accords de teintes : le cabas change la composition d’une tenue, la ceinture en souligne la ligne, le portefeuille devient le détail de style qu’on prend plaisir à sortir.",
+     "why": "En voyant un cabas Havane porté avec une tenue proche de la sienne, la personne comprend d’un coup ce que sa teinte et son volume apporteraient à l’ensemble. Elle ne se dit plus seulement « Il est beau », mais « Je sais déjà avec quoi je le porterais. »",
+     "story": "« Même tenue ». Un carrousel s’ouvre sur une silhouette en jean et chemise blanche. À l’image suivante, même personne, même pose, même lumière : seul le cabas Havane est entré dans le cadre. L’accroche apparaît sur le diptyque. La série reprend le principe avec la ceinture, puis resserre le cadrage sur la main pour le portefeuille. La publicité montre l’effet de la pièce au lieu de le commenter.",
+     "show": "« Même tenue ». Un carrousel s’ouvre sur une silhouette en jean et chemise blanche. À l’image suivante, même personne, même pose, même lumière : seul le cabas Havane est entré dans le cadre. L’accroche apparaît sur le diptyque. La série reprend le principe avec la ceinture, puis resserre le cadrage sur la main pour le portefeuille. La publicité montre l’effet de la pièce au lieu de le commenter.",
+     "organicExample": "« Même tenue ». Un carrousel s’ouvre sur une silhouette en jean et chemise blanche. À l’image suivante, même personne, même pose, même lumière : seul le cabas Havane est entré dans le cadre. L’accroche apparaît sur le diptyque. La série reprend le principe avec la ceinture, puis resserre le cadrage sur la main pour le portefeuille. La publicité montre l’effet de la pièce au lieu de le commenter.",
+     "cta": "",
+     "promise": "Havane, la maroquinerie qui donne du caractère au vestiaire qu’on a déjà. Le site et les publicités partent des silhouettes et des accords de teintes : le cabas change la composition d’une tenue, la ceinture en souligne la ligne, le portefeuille devient le détail de style qu’on prend plaisir à sortir.",
+     "client": {
+      "name": "L’allure — La pièce qui fait la tenue",
+      "who": "Les personnes qui ont déjà leurs vêtements favoris et choisissent leurs accessoires au coup de cœur. Elles se demandent moins « De quel sac ai-je besoin ? » que « Qu’est-ce qui ferait que cette tenue me ressemble vraiment ? »",
+      "wants": "Elles ne veulent pas changer de style. Elles veulent retrouver le plaisir de s’habiller avec ce qu’elles ont déjà. Le déclic, c’est de voir une tenue familière prendre le caractère qu’elles cherchaient, sans avoir l’impression de se déguiser.",
+      "needs": ""
+     },
+     "strategie": {
+      "id": "strategie-1",
+      "titre": "L’allure — La pièce qui fait la tenue",
+      "clientele": "Les personnes qui ont déjà leurs vêtements favoris et choisissent leurs accessoires au coup de cœur. Elles se demandent moins « De quel sac ai-je besoin ? » que « Qu’est-ce qui ferait que cette tenue me ressemble vraiment ? »",
+      "psychologie": "Elles ne veulent pas changer de style. Elles veulent retrouver le plaisir de s’habiller avec ce qu’elles ont déjà. Le déclic, c’est de voir une tenue familière prendre le caractère qu’elles cherchaient, sans avoir l’impression de se déguiser.",
+      "pourquoi": "En voyant un cabas Havane porté avec une tenue proche de la sienne, la personne comprend d’un coup ce que sa teinte et son volume apporteraient à l’ensemble. Elle ne se dit plus seulement « Il est beau », mais « Je sais déjà avec quoi je le porterais. »",
+      "emotion": "Le plaisir immédiat de se projeter : « C’est exactement l’allure que j’aime. »",
+      "positionnement": "Havane, la maroquinerie qui donne du caractère au vestiaire qu’on a déjà. Le site et les publicités partent des silhouettes et des accords de teintes : le cabas change la composition d’une tenue, la ceinture en souligne la ligne, le portefeuille devient le détail de style qu’on prend plaisir à sortir.",
+      "signature": "Havane. Le cuir donne le ton.",
+      "accroche": "Même tenue. Pas la même allure.",
+      "campagne": "« Même tenue ». Un carrousel s’ouvre sur une silhouette en jean et chemise blanche. À l’image suivante, même personne, même pose, même lumière : seul le cabas Havane est entré dans le cadre. L’accroche apparaît sur le diptyque. La série reprend le principe avec la ceinture, puis resserre le cadrage sur la main pour le portefeuille. La publicité montre l’effet de la pièce au lieu de le commenter.",
+      "conditions": [
+       "Fournis une photo de la personne qui porte les pièces, ou son accord écrit, avant de lancer le carrousel.",
+       "Vérifie que le cognac et le volume du cabas paraissent fidèles en photo : ce frein vient de l'étude mais n'a pas pu être vérifié."
+      ],
+      "controles": [
+       {
+        "regle": "Aucun angle cadeau",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       },
+       {
+        "regle": "Aucun ordre donné au lecteur",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       },
+       {
+        "regle": "Aucune caractéristique inventée",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       },
+       {
+        "regle": "Aucune promesse sans preuve",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       },
+       {
+        "regle": "Aucun double sens",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       },
+       {
+        "regle": "Aucune personne dans une image sans photo du client ou accord écrit",
+        "ok": false,
+        "detail": "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit",
+        "parLeCode": true
+       },
+       {
+        "regle": "Aucun faux témoignage",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       },
+       {
+        "regle": "Une clientèle mixte quand la marque l'est",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       }
+      ],
+      "carte": {
+       "pourQui": "Les personnes qui aiment leurs vêtements et choisissent leurs accessoires au coup de cœur.",
+       "ceQuiLesDecide": "Voir le cabas porté avec une tenue proche de la leur et savoir déjà avec quoi le porter.",
+       "ceQuIlsRessentiront": "Le plaisir immédiat de se dire que c'est exactement l'allure qu'ils aiment.",
+       "ideeDeCampagne": "La même tenue photographiée deux fois, sans puis avec le cabas, la ceinture ou le portefeuille Havane."
+      }
+     }
+    },
+    {
+     "id": "strategie-2",
+     "title": "Le geste — Le coup de cœur vient de près",
+     "audience": "Les amateurs de cuir, de denim et d’objets faits main, mais aussi les curieux qui retournent spontanément un objet pour regarder comment il est assemblé. Ils n’ont pas besoin de connaître le nom d’une couture pour avoir envie de la regarder de près.",
+     "motivation": "Voir quelqu’un bien faire un geste leur procure un plaisir en soi. Posséder l’objet prolonge ce plaisir : ils savent précisément ce qui les a touchés dans sa fabrication, même si personne d’autre ne le remarque.",
+     "message": "Le coup de cœur est cousu main.",
+     "emotion": "Une admiration qui devient attachement : « Maintenant que j’ai vu comment c’est fait, je ne regarde plus cet objet de la même façon. »",
+     "proofsToConfirm": [
+      "Fournis tes propres images des mains à l'atelier, ou l'accord écrit de la personne qui coud, avant de tourner les films."
+     ],
+     "arguments": [],
+     "sources": [],
+     "goal": "Havane, la maroquinerie pour celles et ceux qui aiment autant le geste que son résultat. Les images de marque commencent là où les photos de mode s’arrêtent : tout près de l’objet. Le fil, les mains et le son de l’atelier donnent aux trois pièces un même langage.",
+     "why": "La couture main au point sellier donne à cette admiration quelque chose de concret. Le déclic arrive quand la personne relie le fil qu’elle voit se tendre à la couture qu’elle aimerait retrouver sur son propre portefeuille, sa ceinture ou son cabas.",
+     "story": "« Au bout du fil ». Un film de quinze secondes s’ouvre en très gros plan sur le fil qu’on tire à la main. Pas de musique, seulement le son du geste. Un raccord montre la couture terminée au même endroit, puis le cadre s’élargit : c’est une ceinture Havane. L’accroche clôt le film, suivie de la mention « Cousu main au point sellier ». Deux autres films révèlent, de la même façon, le portefeuille et le cabas.",
+     "show": "« Au bout du fil ». Un film de quinze secondes s’ouvre en très gros plan sur le fil qu’on tire à la main. Pas de musique, seulement le son du geste. Un raccord montre la couture terminée au même endroit, puis le cadre s’élargit : c’est une ceinture Havane. L’accroche clôt le film, suivie de la mention « Cousu main au point sellier ». Deux autres films révèlent, de la même façon, le portefeuille et le cabas.",
+     "organicExample": "« Au bout du fil ». Un film de quinze secondes s’ouvre en très gros plan sur le fil qu’on tire à la main. Pas de musique, seulement le son du geste. Un raccord montre la couture terminée au même endroit, puis le cadre s’élargit : c’est une ceinture Havane. L’accroche clôt le film, suivie de la mention « Cousu main au point sellier ». Deux autres films révèlent, de la même façon, le portefeuille et le cabas.",
+     "cta": "",
+     "promise": "Havane, la maroquinerie pour celles et ceux qui aiment autant le geste que son résultat. Les images de marque commencent là où les photos de mode s’arrêtent : tout près de l’objet. Le fil, les mains et le son de l’atelier donnent aux trois pièces un même langage.",
+     "client": {
+      "name": "Le geste — Le coup de cœur vient de près",
+      "who": "Les amateurs de cuir, de denim et d’objets faits main, mais aussi les curieux qui retournent spontanément un objet pour regarder comment il est assemblé. Ils n’ont pas besoin de connaître le nom d’une couture pour avoir envie de la regarder de près.",
+      "wants": "Voir quelqu’un bien faire un geste leur procure un plaisir en soi. Posséder l’objet prolonge ce plaisir : ils savent précisément ce qui les a touchés dans sa fabrication, même si personne d’autre ne le remarque.",
+      "needs": ""
+     },
+     "strategie": {
+      "id": "strategie-2",
+      "titre": "Le geste — Le coup de cœur vient de près",
+      "clientele": "Les amateurs de cuir, de denim et d’objets faits main, mais aussi les curieux qui retournent spontanément un objet pour regarder comment il est assemblé. Ils n’ont pas besoin de connaître le nom d’une couture pour avoir envie de la regarder de près.",
+      "psychologie": "Voir quelqu’un bien faire un geste leur procure un plaisir en soi. Posséder l’objet prolonge ce plaisir : ils savent précisément ce qui les a touchés dans sa fabrication, même si personne d’autre ne le remarque.",
+      "pourquoi": "La couture main au point sellier donne à cette admiration quelque chose de concret. Le déclic arrive quand la personne relie le fil qu’elle voit se tendre à la couture qu’elle aimerait retrouver sur son propre portefeuille, sa ceinture ou son cabas.",
+      "emotion": "Une admiration qui devient attachement : « Maintenant que j’ai vu comment c’est fait, je ne regarde plus cet objet de la même façon. »",
+      "positionnement": "Havane, la maroquinerie pour celles et ceux qui aiment autant le geste que son résultat. Les images de marque commencent là où les photos de mode s’arrêtent : tout près de l’objet. Le fil, les mains et le son de l’atelier donnent aux trois pièces un même langage.",
+      "signature": "Havane. Le goût du geste.",
+      "accroche": "Le coup de cœur est cousu main.",
+      "campagne": "« Au bout du fil ». Un film de quinze secondes s’ouvre en très gros plan sur le fil qu’on tire à la main. Pas de musique, seulement le son du geste. Un raccord montre la couture terminée au même endroit, puis le cadre s’élargit : c’est une ceinture Havane. L’accroche clôt le film, suivie de la mention « Cousu main au point sellier ». Deux autres films révèlent, de la même façon, le portefeuille et le cabas.",
+      "conditions": [
+       "Fournis tes propres images des mains à l'atelier, ou l'accord écrit de la personne qui coud, avant de tourner les films."
+      ],
+      "controles": [
+       {
+        "regle": "Aucun angle cadeau",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       },
+       {
+        "regle": "Aucun ordre donné au lecteur",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       },
+       {
+        "regle": "Aucune caractéristique inventée",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       },
+       {
+        "regle": "Aucune promesse sans preuve",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       },
+       {
+        "regle": "Aucun double sens",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       },
+       {
+        "regle": "Aucune personne dans une image sans photo du client ou accord écrit",
+        "ok": false,
+        "detail": "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit",
+        "parLeCode": true
+       },
+       {
+        "regle": "Aucun faux témoignage",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       },
+       {
+        "regle": "Une clientèle mixte quand la marque l'est",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       }
+      ],
+      "carte": {
+       "pourQui": "Les amateurs d'objets faits main et les curieux qui regardent comment un objet est assemblé.",
+       "ceQuiLesDecide": "La couture main au point sellier, qu'ils voient se faire puis retrouvent sur leur pièce.",
+       "ceQuIlsRessentiront": "Une admiration qui devient attachement : ils ne regardent plus l'objet de la même façon.",
+       "ideeDeCampagne": "Des films courts, sans musique, qui suivent le fil cousu à la main jusqu'à révéler la pièce Havane."
+      }
+     }
+    },
+    {
+     "id": "strategie-3",
+     "title": "L’appartenance — Toulouse qu’on garde avec soi",
+     "audience": "Les Toulousains de cœur, notamment ceux qui vivent ailleurs : anciens habitants, personnes qui y ont étudié ou pour qui la ville reste liée à un moment fondateur de leur vie.",
+     "motivation": "Ils ne cherchent pas forcément à afficher d’où ils viennent. Ils veulent garder une place, dans leur vie actuelle, à un endroit où ils se sont sentis chez eux. Une rue familière peut les toucher davantage qu’une vue du Capitole.",
+     "message": "J’ai quitté Toulouse. Pas tout à fait.",
+     "emotion": "La tendresse d’une reconnaissance intime : « Même ailleurs, c’est encore un peu chez moi. »",
+     "proofsToConfirm": [
+      "Fournis une photo ou l'accord écrit des personnes qui apparaissent dans les films.",
+      "Annonce clairement que la voix off et l'histoire sont une scène jouée, pas le récit d'une vraie cliente.",
+      "Teste d'abord l'envie des anciens Toulousains, car l'étude la présente seulement comme une hypothèse."
+     ],
+     "arguments": [],
+     "sources": [],
+     "goal": "Havane, la maroquinerie des Toulousains de cœur. L’univers raconte la ville vécue plutôt que la ville visitée : rues de quartier, trajets familiers, souvenirs de départ et de retour. Le cabas, le portefeuille et la ceinture apparaissent dans des scènes ordinaires, à Toulouse comme ailleurs.",
+     "why": "Les pièces sont réellement faites à Toulouse. La ville n’est donc pas un décor ajouté à la publicité : c’est de là que vient l’objet qu’on prendra le matin, qu’on portera ou qu’on sortira au comptoir d’un café. L’achat donne une place à Toulouse dans les gestes d’aujourd’hui.",
+     "story": "« Pas tout à fait ». Dans un café à Lille, une femme sort son portefeuille Havane. En voix off : « J’ai quitté Toulouse. » Une image très brève interrompt la scène : la lumière sur les briques de son ancienne rue à Saint-Cyprien, à l’heure où elle rentrait. Retour au comptoir : « Pas tout à fait. » Dernier plan sur le portefeuille, avec la mention « Havane — Fait main à Toulouse ». La série suit d’autres personnes et d’autres trajectoires, avec le cabas ou la ceinture au cœur de la même histoire : ce qui reste de chez soi quand on vit ailleurs.",
+     "show": "« Pas tout à fait ». Dans un café à Lille, une femme sort son portefeuille Havane. En voix off : « J’ai quitté Toulouse. » Une image très brève interrompt la scène : la lumière sur les briques de son ancienne rue à Saint-Cyprien, à l’heure où elle rentrait. Retour au comptoir : « Pas tout à fait. » Dernier plan sur le portefeuille, avec la mention « Havane — Fait main à Toulouse ». La série suit d’autres personnes et d’autres trajectoires, avec le cabas ou la ceinture au cœur de la même histoire : ce qui reste de chez soi quand on vit ailleurs.",
+     "organicExample": "« Pas tout à fait ». Dans un café à Lille, une femme sort son portefeuille Havane. En voix off : « J’ai quitté Toulouse. » Une image très brève interrompt la scène : la lumière sur les briques de son ancienne rue à Saint-Cyprien, à l’heure où elle rentrait. Retour au comptoir : « Pas tout à fait. » Dernier plan sur le portefeuille, avec la mention « Havane — Fait main à Toulouse ». La série suit d’autres personnes et d’autres trajectoires, avec le cabas ou la ceinture au cœur de la même histoire : ce qui reste de chez soi quand on vit ailleurs.",
+     "cta": "",
+     "promise": "Havane, la maroquinerie des Toulousains de cœur. L’univers raconte la ville vécue plutôt que la ville visitée : rues de quartier, trajets familiers, souvenirs de départ et de retour. Le cabas, le portefeuille et la ceinture apparaissent dans des scènes ordinaires, à Toulouse comme ailleurs.",
+     "client": {
+      "name": "L’appartenance — Toulouse qu’on garde avec soi",
+      "who": "Les Toulousains de cœur, notamment ceux qui vivent ailleurs : anciens habitants, personnes qui y ont étudié ou pour qui la ville reste liée à un moment fondateur de leur vie.",
+      "wants": "Ils ne cherchent pas forcément à afficher d’où ils viennent. Ils veulent garder une place, dans leur vie actuelle, à un endroit où ils se sont sentis chez eux. Une rue familière peut les toucher davantage qu’une vue du Capitole.",
+      "needs": ""
+     },
+     "strategie": {
+      "id": "strategie-3",
+      "titre": "L’appartenance — Toulouse qu’on garde avec soi",
+      "clientele": "Les Toulousains de cœur, notamment ceux qui vivent ailleurs : anciens habitants, personnes qui y ont étudié ou pour qui la ville reste liée à un moment fondateur de leur vie.",
+      "psychologie": "Ils ne cherchent pas forcément à afficher d’où ils viennent. Ils veulent garder une place, dans leur vie actuelle, à un endroit où ils se sont sentis chez eux. Une rue familière peut les toucher davantage qu’une vue du Capitole.",
+      "pourquoi": "Les pièces sont réellement faites à Toulouse. La ville n’est donc pas un décor ajouté à la publicité : c’est de là que vient l’objet qu’on prendra le matin, qu’on portera ou qu’on sortira au comptoir d’un café. L’achat donne une place à Toulouse dans les gestes d’aujourd’hui.",
+      "emotion": "La tendresse d’une reconnaissance intime : « Même ailleurs, c’est encore un peu chez moi. »",
+      "positionnement": "Havane, la maroquinerie des Toulousains de cœur. L’univers raconte la ville vécue plutôt que la ville visitée : rues de quartier, trajets familiers, souvenirs de départ et de retour. Le cabas, le portefeuille et la ceinture apparaissent dans des scènes ordinaires, à Toulouse comme ailleurs.",
+      "signature": "Havane. Toulouse avec soi.",
+      "accroche": "J’ai quitté Toulouse. Pas tout à fait.",
+      "campagne": "« Pas tout à fait ». Dans un café à Lille, une femme sort son portefeuille Havane. En voix off : « J’ai quitté Toulouse. » Une image très brève interrompt la scène : la lumière sur les briques de son ancienne rue à Saint-Cyprien, à l’heure où elle rentrait. Retour au comptoir : « Pas tout à fait. » Dernier plan sur le portefeuille, avec la mention « Havane — Fait main à Toulouse ». La série suit d’autres personnes et d’autres trajectoires, avec le cabas ou la ceinture au cœur de la même histoire : ce qui reste de chez soi quand on vit ailleurs.",
+      "conditions": [
+       "Fournis une photo ou l'accord écrit des personnes qui apparaissent dans les films.",
+       "Annonce clairement que la voix off et l'histoire sont une scène jouée, pas le récit d'une vraie cliente.",
+       "Teste d'abord l'envie des anciens Toulousains, car l'étude la présente seulement comme une hypothèse."
+      ],
+      "controles": [
+       {
+        "regle": "Aucun angle cadeau",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       },
+       {
+        "regle": "Aucun ordre donné au lecteur",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       },
+       {
+        "regle": "Aucune caractéristique inventée",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       },
+       {
+        "regle": "Aucune promesse sans preuve",
+        "ok": true,
+        "detail": "La demande des anciens Toulousains n'est qu'une hypothèse de l'étude, à tester avant d'y miser toute la marque.",
+        "parLeCode": false
+       },
+       {
+        "regle": "Aucun double sens",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       },
+       {
+        "regle": "Aucune personne dans une image sans photo du client ou accord écrit",
+        "ok": false,
+        "detail": "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit",
+        "parLeCode": true
+       },
+       {
+        "regle": "Aucun faux témoignage",
+        "ok": false,
+        "detail": "La voix off « J'ai quitté Toulouse » est écrite par la marque : c'est une scène jouée qu'il faut annoncer comme telle.",
+        "parLeCode": false
+       },
+       {
+        "regle": "Une clientèle mixte quand la marque l'est",
+        "ok": true,
+        "detail": "",
+        "parLeCode": false
+       }
+      ],
+      "carte": {
+       "pourQui": "Les Toulousains de cœur, surtout ceux qui vivent ailleurs aujourd'hui.",
+       "ceQuiLesDecide": "Des pièces réellement faites à Toulouse, qui gardent la ville dans leurs gestes de tous les jours.",
+       "ceQuIlsRessentiront": "La tendresse de se sentir encore un peu chez soi, même loin de Toulouse.",
+       "ideeDeCampagne": "Dans un café à Lille, une ancienne Toulousaine sort son portefeuille Havane et revoit son ancienne rue."
+      }
+     }
+    }
+   ],
+   "shown": [
+    {
+     "id": "strategie-1"
+    },
+    {
+     "id": "strategie-2"
+    },
+    {
+     "id": "strategie-3"
+    }
+   ],
+   "recommendedId": null,
+   "recommendation": "",
+   "sourceCount": 0,
+   "quoteCount": 0,
+   "at": 1795908841705,
+   "judged": "juges",
+   "issues": [],
+   "round": 1,
+   "chainJobId": "hvgrn4j9rdrweakj"
+  },
+  "angleChoice": {
+   "id": "strategie-3",
+   "ids": [
+    "strategie-3"
+   ],
+   "at": 1795959620867
+  },
+  "activity": {
+   "company": {},
+   "none": [],
+   "missing": [
+    {
+     "key": "legalName",
+     "question": "Quel est le nom officiel de ton entreprise (raison sociale, ou ton nom si tu es micro-entrepreneur) ?",
+     "required": true
+    },
+    {
+     "key": "email",
+     "question": "Quelle adresse e-mail tes clients peuvent-ils utiliser pour te contacter ?",
+     "required": true
+    },
+    {
+     "key": "phone",
+     "question": "Veux-tu afficher un numéro de téléphone sur le site ? Si oui, lequel ?",
+     "required": false
+    },
+    {
+     "key": "address",
+     "question": "Quelle est l'adresse de ton entreprise (elle figure dans les mentions légales) ?",
+     "required": true
+    },
+    {
+     "key": "siret",
+     "question": "Quel est ton numéro SIRET ? Tu peux le donner plus tard si tu ne l'as pas sous la main.",
+     "required": false
+    },
+    {
+     "key": "shipping",
+     "question": "Comment livres-tu (transporteur, délai, prix de la livraison, livraison offerte à partir d'un montant) ?",
+     "required": true
+    },
+    {
+     "key": "mediateur",
+     "question": "Quel est ton médiateur de la consommation (son nom, son adresse postale et son site) ? C'est obligatoire dès qu'on vend à des particuliers ; si tu n'en as pas encore, la liste officielle est sur entreprendre.service-public.gouv.fr (fiche « Médiation de la consommation »). Si tu ne vends qu'à des professionnels, dis-le-moi.",
+     "required": true
+    },
+    {
+     "key": "hebergeur",
+     "question": "Qui héberge ton site ou ta boutique (Shopify, ton hébergeur WordPress…) ? Son nom, son adresse et son téléphone vont dans tes mentions légales.",
+     "required": true
+    },
+    {
+     "key": "returns",
+     "question": "Acceptes-tu les retours ? Si oui, sous quel délai et à quelles conditions (pour de l'alimentaire, souvent : pas de retour une fois le pot ouvert) ?",
+     "required": true
+    }
+   ],
+   "angle": {
+    "id": "strategie-3",
+    "title": "L’appartenance — Toulouse qu’on garde avec soi",
+    "goal": "Havane, la maroquinerie des Toulousains de cœur. L’univers raconte la ville vécue plutôt que la ville visitée : rues de quartier, trajets familiers, souvenirs de départ et de retour. Le cabas, le portefeuille et la ceinture apparaissent dans des scènes ordinaires, à Toulouse comme ailleurs.",
+    "message": "J’ai quitté Toulouse. Pas tout à fait.",
+    "story": "« Pas tout à fait ». Dans un café à Lille, une femme sort son portefeuille Havane. En voix off : « J’ai quitté Toulouse. » Une image très brève interrompt la scène : la lumière sur les briques de son ancienne rue à Saint-Cyprien, à l’heure où elle rentrait. Retour au comptoir : « Pas tout à fait. » Dernier plan sur le portefeuille, avec la mention « Havane — Fait main à Toulouse ». La série suit d’autres personnes et d’autres trajectoires, avec le cabas ou la ceinture au cœur de la même histoire : ce qui reste de chez soi quand on vit ailleurs.",
+    "show": "« Pas tout à fait ». Dans un café à Lille, une femme sort son portefeuille Havane. En voix off : « J’ai quitté Toulouse. » Une image très brève interrompt la scène : la lumière sur les briques de son ancienne rue à Saint-Cyprien, à l’heure où elle rentrait. Retour au comptoir : « Pas tout à fait. » Dernier plan sur le portefeuille, avec la mention « Havane — Fait main à Toulouse ». La série suit d’autres personnes et d’autres trajectoires, avec le cabas ou la ceinture au cœur de la même histoire : ce qui reste de chez soi quand on vit ailleurs.",
+    "cta": "",
+    "others": []
+   },
+   "keyMessages": [],
+   "objections": [],
+   "offer": {
+    "price": null,
+    "facts": []
+   },
+   "products": [],
+   "at": 1795959624497
+  }
+ },
+ "fiche": {
+  "version": 1,
+  "notes": [
+   {
+    "sujet": "réseaux sociaux",
+    "value": "Instagram seulement",
+    "at": 1795959748334,
+    "genre": "fait",
+    "portee": "publications"
+   }
+  ],
+  "faits": [
+   {
+    "sujet": "noms",
+    "etat": "donne",
+    "noms": [
+     "Sac cabas",
+     "Portefeuille",
+     "Ceinture"
+    ],
+    "at": 1795907285036
+   },
+   {
+    "sujet": "formats",
+    "etat": "donne",
+    "produit": "Sac cabas",
+    "valeur": "38 x 30 cm",
+    "at": 1795907285036
+   },
+   {
+    "sujet": "formats",
+    "etat": "donne",
+    "produit": "Portefeuille",
+    "valeur": "11 x 9 cm",
+    "at": 1795907285036
+   },
+   {
+    "sujet": "formats",
+    "etat": "donne",
+    "produit": "Ceinture",
+    "valeur": "de 85 à 115 cm",
+    "at": 1795907285036
+   },
+   {
+    "sujet": "origine",
+    "etat": "donne",
+    "valeur": "Cuir de France",
+    "at": 1795907285036
+   },
+   {
+    "sujet": "mentions",
+    "etat": "ne_montre_pas",
+    "at": 1795907285036
+   },
+   {
+    "sujet": "fabrication",
+    "etat": "donne",
+    "valeur": "Fait main à Toulouse",
+    "at": 1795907285036
+   },
+   {
+    "sujet": "matieres",
+    "etat": "donne",
+    "valeur": "cuir de vachette pleine fleur",
+    "at": 1795907285036
+   },
+   {
+    "sujet": "tannage",
+    "etat": "donne",
+    "valeur": "tannage végétal",
+    "at": 1795907285036
+   },
+   {
+    "sujet": "coutures",
+    "etat": "donne",
+    "valeur": "cousu main au point sellier",
+    "at": 1795907285036
+   },
+   {
+    "sujet": "finitions",
+    "etat": "donne",
+    "valeur": "naturel, cognac et noir",
+    "at": 1795907285036
+   },
+   {
+    "sujet": "annee",
+    "etat": "donne",
+    "valeur": "2019",
+    "at": 1795907285036
+   },
+   {
+    "sujet": "ville",
+    "etat": "donne",
+    "valeur": "Toulouse",
+    "at": 1795907285036
+   }
+  ]
+ },
+ "memoire": [
+  {
+   "key": "angles.v2.dossier",
+   "kind": "artifact",
+   "value": {
+    "version": 1,
+    "tours": [
+     {
+      "round": 1,
+      "texte": "Le même cabas Havane peut faire envie parce qu’il change l’allure d’une tenue, parce qu’on s’attache au geste qui l’a fait, ou parce qu’il rappelle Toulouse. **Chacune de ces raisons peut porter toute la marque**, du premier visuel sur le site à la façon de montrer le portefeuille et la ceinture. Le dossier suggère ces trois pistes ; il ne dit pas encore laquelle déclenchera le plus d’achats.\n\n## 1. L’allure — La pièce qui fait la tenue\n\n**Clientèle recherchée.** Les personnes qui ont déjà leurs vêtements favoris et choisissent leurs accessoires au coup de cœur. Elles se demandent moins « De quel sac ai-je besoin ? » que « Qu’est-ce qui ferait que cette tenue me ressemble vraiment ? »\n\n**Psychologie et motivation profonde.** Elles ne veulent pas changer de style. Elles veulent retrouver le plaisir de s’habiller avec ce qu’elles ont déjà. Le déclic, c’est de voir une tenue familière prendre le caractère qu’elles cherchaient, sans avoir l’impression de se déguiser.\n\n**Pourquoi Havane.** En voyant un cabas Havane porté avec une tenue proche de la sienne, la personne comprend d’un coup ce que sa teinte et son volume apporteraient à l’ensemble. Elle ne se dit plus seulement « Il est beau », mais **« Je sais déjà avec quoi je le porterais. »**\n\n**Émotion à provoquer.** Le plaisir immédiat de se projeter : « C’est exactement l’allure que j’aime. »\n\n**Positionnement global.** Havane, la maroquinerie qui donne du caractère au vestiaire qu’on a déjà. Le site et les publicités partent des silhouettes et des accords de teintes : le cabas change la composition d’une tenue, la ceinture en souligne la ligne, le portefeuille devient le détail de style qu’on prend plaisir à sortir.\n\n**Signature :** « Havane. Le cuir donne le ton. »  \n**Accroche :** « Même tenue. Pas la même allure. »\n\n**Campagne — « Même tenue ».** Un carrousel s’ouvre sur une silhouette en jean et chemise blanche. À l’image suivante, même personne, même pose, même lumière : seul le cabas Havane est entré dans le cadre. L’accroche apparaît sur le diptyque. La série reprend le principe avec la ceinture, puis resserre le cadrage sur la main pour le portefeuille. La publicité montre l’effet de la pièce au lieu de le commenter.\n\n## 2. Le geste — Le coup de cœur vient de près\n\n**Clientèle recherchée.** Les amateurs de cuir, de denim et d’objets faits main, mais aussi les curieux qui retournent spontanément un objet pour regarder comment il est assemblé. Ils n’ont pas besoin de connaître le nom d’une couture pour avoir envie de la regarder de près.\n\n**Psychologie et motivation profonde.** Voir quelqu’un bien faire un geste leur procure un plaisir en soi. Posséder l’objet prolonge ce plaisir : ils savent précisément ce qui les a touchés dans sa fabrication, même si personne d’autre ne le remarque.\n\n**Pourquoi Havane.** La couture main au point sellier donne à cette admiration quelque chose de concret. Le déclic arrive quand la personne relie le fil qu’elle voit se tendre à la couture qu’elle aimerait retrouver sur son propre portefeuille, sa ceinture ou son cabas.\n\n**Émotion à provoquer.** Une admiration qui devient attachement : « Maintenant que j’ai vu comment c’est fait, je ne regarde plus cet objet de la même façon. »\n\n**Positionnement global.** Havane, la maroquinerie pour celles et ceux qui aiment autant le geste que son résultat. Les images de marque commencent là où les photos de mode s’arrêtent : tout près de l’objet. Le fil, les mains et le son de l’atelier donnent aux trois pièces un même langage.\n\n**Signature :** « Havane. Le goût du geste. »  \n**Accroche :** « Le coup de cœur est cousu main. »\n\n**Campagne — « Au bout du fil ».** Un film de quinze secondes s’ouvre en très gros plan sur le fil qu’on tire à la main. Pas de musique, seulement le son du geste. Un raccord montre la couture terminée au même endroit, puis le cadre s’élargit : c’est une ceinture Havane. L’accroche clôt le film, suivie de la mention « Cousu main au point sellier ». Deux autres films révèlent, de la même façon, le portefeuille et le cabas.\n\n## 3. L’appartenance — Toulouse qu’on garde avec soi\n\n**Clientèle recherchée.** Les Toulousains de cœur, notamment ceux qui vivent ailleurs : anciens habitants, personnes qui y ont étudié ou pour qui la ville reste liée à un moment fondateur de leur vie.\n\n**Psychologie et motivation profonde.** Ils ne cherchent pas forcément à afficher d’où ils viennent. Ils veulent garder une place, dans leur vie actuelle, à un endroit où ils se sont sentis chez eux. Une rue familière peut les toucher davantage qu’une vue du Capitole.\n\n**Pourquoi Havane.** Les pièces sont réellement faites à Toulouse. La ville n’est donc pas un décor ajouté à la publicité : c’est de là que vient l’objet qu’on prendra le matin, qu’on portera ou qu’on sortira au comptoir d’un café. **L’achat donne une place à Toulouse dans les gestes d’aujourd’hui.**\n\n**Émotion à provoquer.** La tendresse d’une reconnaissance intime : « Même ailleurs, c’est encore un peu chez moi. »\n\n**Positionnement global.** Havane, la maroquinerie des Toulousains de cœur. L’univers raconte la ville vécue plutôt que la ville visitée : rues de quartier, trajets familiers, souvenirs de départ et de retour. Le cabas, le portefeuille et la ceinture apparaissent dans des scènes ordinaires, à Toulouse comme ailleurs.\n\n**Signature :** « Havane. Toulouse avec soi. »  \n**Accroche :** « J’ai quitté Toulouse. Pas tout à fait. »\n\n**Campagne — « Pas tout à fait ».** Dans un café à Lille, une femme sort son portefeuille Havane. En voix off : « J’ai quitté Toulouse. » Une image très brève interrompt la scène : la lumière sur les briques de son ancienne rue à Saint-Cyprien, à l’heure où elle rentrait. Retour au comptoir : « Pas tout à fait. » Dernier plan sur le portefeuille, avec la mention « Havane — Fait main à Toulouse ». La série suit d’autres personnes et d’autres trajectoires, avec le cabas ou la ceinture au cœur de la même histoire : ce qui reste de chez soi quand on vit ailleurs.",
+      "reponseId": "resp_0f40342dcc088682006b0b63d767d887d1b053bcc6855572e2",
+      "strategies": [
+       {
+        "id": "strategie-1",
+        "titre": "L’allure — La pièce qui fait la tenue",
+        "clientele": "Les personnes qui ont déjà leurs vêtements favoris et choisissent leurs accessoires au coup de cœur. Elles se demandent moins « De quel sac ai-je besoin ? » que « Qu’est-ce qui ferait que cette tenue me ressemble vraiment ? »",
+        "psychologie": "Elles ne veulent pas changer de style. Elles veulent retrouver le plaisir de s’habiller avec ce qu’elles ont déjà. Le déclic, c’est de voir une tenue familière prendre le caractère qu’elles cherchaient, sans avoir l’impression de se déguiser.",
+        "pourquoi": "En voyant un cabas Havane porté avec une tenue proche de la sienne, la personne comprend d’un coup ce que sa teinte et son volume apporteraient à l’ensemble. Elle ne se dit plus seulement « Il est beau », mais « Je sais déjà avec quoi je le porterais. »",
+        "emotion": "Le plaisir immédiat de se projeter : « C’est exactement l’allure que j’aime. »",
+        "positionnement": "Havane, la maroquinerie qui donne du caractère au vestiaire qu’on a déjà. Le site et les publicités partent des silhouettes et des accords de teintes : le cabas change la composition d’une tenue, la ceinture en souligne la ligne, le portefeuille devient le détail de style qu’on prend plaisir à sortir.",
+        "signature": "Havane. Le cuir donne le ton.",
+        "accroche": "Même tenue. Pas la même allure.",
+        "campagne": "« Même tenue ». Un carrousel s’ouvre sur une silhouette en jean et chemise blanche. À l’image suivante, même personne, même pose, même lumière : seul le cabas Havane est entré dans le cadre. L’accroche apparaît sur le diptyque. La série reprend le principe avec la ceinture, puis resserre le cadrage sur la main pour le portefeuille. La publicité montre l’effet de la pièce au lieu de le commenter.",
+        "conditions": [
+         "Fournis une photo de la personne qui porte les pièces, ou son accord écrit, avant de lancer le carrousel.",
+         "Vérifie que le cognac et le volume du cabas paraissent fidèles en photo : ce frein vient de l'étude mais n'a pas pu être vérifié."
+        ],
+        "controles": [
+         {
+          "regle": "Aucun angle cadeau",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucun ordre donné au lecteur",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucune caractéristique inventée",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucune promesse sans preuve",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucun double sens",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucune personne dans une image sans photo du client ou accord écrit",
+          "ok": false,
+          "detail": "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit",
+          "parLeCode": true
+         },
+         {
+          "regle": "Aucun faux témoignage",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         },
+         {
+          "regle": "Une clientèle mixte quand la marque l'est",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         }
+        ],
+        "carte": {
+         "pourQui": "Les personnes qui aiment leurs vêtements et choisissent leurs accessoires au coup de cœur.",
+         "ceQuiLesDecide": "Voir le cabas porté avec une tenue proche de la leur et savoir déjà avec quoi le porter.",
+         "ceQuIlsRessentiront": "Le plaisir immédiat de se dire que c'est exactement l'allure qu'ils aiment.",
+         "ideeDeCampagne": "La même tenue photographiée deux fois, sans puis avec le cabas, la ceinture ou le portefeuille Havane."
+        }
+       },
+       {
+        "id": "strategie-2",
+        "titre": "Le geste — Le coup de cœur vient de près",
+        "clientele": "Les amateurs de cuir, de denim et d’objets faits main, mais aussi les curieux qui retournent spontanément un objet pour regarder comment il est assemblé. Ils n’ont pas besoin de connaître le nom d’une couture pour avoir envie de la regarder de près.",
+        "psychologie": "Voir quelqu’un bien faire un geste leur procure un plaisir en soi. Posséder l’objet prolonge ce plaisir : ils savent précisément ce qui les a touchés dans sa fabrication, même si personne d’autre ne le remarque.",
+        "pourquoi": "La couture main au point sellier donne à cette admiration quelque chose de concret. Le déclic arrive quand la personne relie le fil qu’elle voit se tendre à la couture qu’elle aimerait retrouver sur son propre portefeuille, sa ceinture ou son cabas.",
+        "emotion": "Une admiration qui devient attachement : « Maintenant que j’ai vu comment c’est fait, je ne regarde plus cet objet de la même façon. »",
+        "positionnement": "Havane, la maroquinerie pour celles et ceux qui aiment autant le geste que son résultat. Les images de marque commencent là où les photos de mode s’arrêtent : tout près de l’objet. Le fil, les mains et le son de l’atelier donnent aux trois pièces un même langage.",
+        "signature": "Havane. Le goût du geste.",
+        "accroche": "Le coup de cœur est cousu main.",
+        "campagne": "« Au bout du fil ». Un film de quinze secondes s’ouvre en très gros plan sur le fil qu’on tire à la main. Pas de musique, seulement le son du geste. Un raccord montre la couture terminée au même endroit, puis le cadre s’élargit : c’est une ceinture Havane. L’accroche clôt le film, suivie de la mention « Cousu main au point sellier ». Deux autres films révèlent, de la même façon, le portefeuille et le cabas.",
+        "conditions": [
+         "Fournis tes propres images des mains à l'atelier, ou l'accord écrit de la personne qui coud, avant de tourner les films."
+        ],
+        "controles": [
+         {
+          "regle": "Aucun angle cadeau",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucun ordre donné au lecteur",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucune caractéristique inventée",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucune promesse sans preuve",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucun double sens",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucune personne dans une image sans photo du client ou accord écrit",
+          "ok": false,
+          "detail": "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit",
+          "parLeCode": true
+         },
+         {
+          "regle": "Aucun faux témoignage",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         },
+         {
+          "regle": "Une clientèle mixte quand la marque l'est",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         }
+        ],
+        "carte": {
+         "pourQui": "Les amateurs d'objets faits main et les curieux qui regardent comment un objet est assemblé.",
+         "ceQuiLesDecide": "La couture main au point sellier, qu'ils voient se faire puis retrouvent sur leur pièce.",
+         "ceQuIlsRessentiront": "Une admiration qui devient attachement : ils ne regardent plus l'objet de la même façon.",
+         "ideeDeCampagne": "Des films courts, sans musique, qui suivent le fil cousu à la main jusqu'à révéler la pièce Havane."
+        }
+       },
+       {
+        "id": "strategie-3",
+        "titre": "L’appartenance — Toulouse qu’on garde avec soi",
+        "clientele": "Les Toulousains de cœur, notamment ceux qui vivent ailleurs : anciens habitants, personnes qui y ont étudié ou pour qui la ville reste liée à un moment fondateur de leur vie.",
+        "psychologie": "Ils ne cherchent pas forcément à afficher d’où ils viennent. Ils veulent garder une place, dans leur vie actuelle, à un endroit où ils se sont sentis chez eux. Une rue familière peut les toucher davantage qu’une vue du Capitole.",
+        "pourquoi": "Les pièces sont réellement faites à Toulouse. La ville n’est donc pas un décor ajouté à la publicité : c’est de là que vient l’objet qu’on prendra le matin, qu’on portera ou qu’on sortira au comptoir d’un café. L’achat donne une place à Toulouse dans les gestes d’aujourd’hui.",
+        "emotion": "La tendresse d’une reconnaissance intime : « Même ailleurs, c’est encore un peu chez moi. »",
+        "positionnement": "Havane, la maroquinerie des Toulousains de cœur. L’univers raconte la ville vécue plutôt que la ville visitée : rues de quartier, trajets familiers, souvenirs de départ et de retour. Le cabas, le portefeuille et la ceinture apparaissent dans des scènes ordinaires, à Toulouse comme ailleurs.",
+        "signature": "Havane. Toulouse avec soi.",
+        "accroche": "J’ai quitté Toulouse. Pas tout à fait.",
+        "campagne": "« Pas tout à fait ». Dans un café à Lille, une femme sort son portefeuille Havane. En voix off : « J’ai quitté Toulouse. » Une image très brève interrompt la scène : la lumière sur les briques de son ancienne rue à Saint-Cyprien, à l’heure où elle rentrait. Retour au comptoir : « Pas tout à fait. » Dernier plan sur le portefeuille, avec la mention « Havane — Fait main à Toulouse ». La série suit d’autres personnes et d’autres trajectoires, avec le cabas ou la ceinture au cœur de la même histoire : ce qui reste de chez soi quand on vit ailleurs.",
+        "conditions": [
+         "Fournis une photo ou l'accord écrit des personnes qui apparaissent dans les films.",
+         "Annonce clairement que la voix off et l'histoire sont une scène jouée, pas le récit d'une vraie cliente.",
+         "Teste d'abord l'envie des anciens Toulousains, car l'étude la présente seulement comme une hypothèse."
+        ],
+        "controles": [
+         {
+          "regle": "Aucun angle cadeau",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucun ordre donné au lecteur",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucune caractéristique inventée",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucune promesse sans preuve",
+          "ok": true,
+          "detail": "La demande des anciens Toulousains n'est qu'une hypothèse de l'étude, à tester avant d'y miser toute la marque.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucun double sens",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucune personne dans une image sans photo du client ou accord écrit",
+          "ok": false,
+          "detail": "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit",
+          "parLeCode": true
+         },
+         {
+          "regle": "Aucun faux témoignage",
+          "ok": false,
+          "detail": "La voix off « J'ai quitté Toulouse » est écrite par la marque : c'est une scène jouée qu'il faut annoncer comme telle.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Une clientèle mixte quand la marque l'est",
+          "ok": true,
+          "detail": "",
+          "parLeCode": false
+         }
+        ],
+        "carte": {
+         "pourQui": "Les Toulousains de cœur, surtout ceux qui vivent ailleurs aujourd'hui.",
+         "ceQuiLesDecide": "Des pièces réellement faites à Toulouse, qui gardent la ville dans leurs gestes de tous les jours.",
+         "ceQuIlsRessentiront": "La tendresse de se sentir encore un peu chez soi, même loin de Toulouse.",
+         "ideeDeCampagne": "Dans un café à Lille, une ancienne Toulousaine sort son portefeuille Havane et revoit son ancienne rue."
+        }
+       }
+      ],
+      "issues": [],
+      "at": 1795908841703
+     }
+    ],
+    "etude": {
+     "texte": "# Étude de marché Havane — ce qui fait acheter un cabas, un portefeuille ou une ceinture en cuir\n\n**Ma recommandation : ne vendez pas d’abord « du cuir qui dure ». Vendez une raison précise de choisir chaque objet, puis montrez ce qui justifie le prix.** Pour le cabas, je testerais d’abord le **coup de cœur vestimentaire**, sans promettre un usage ordinateur non vérifié. Pour le portefeuille, le **cadeau personnel** et le **remplacement sans mauvaise surprise**. Pour la ceinture, **la bonne taille du premier coup** et **le plaisir de l’accorder à sa tenue**. Les pistes les moins évidentes qui ressortent de la recherche sont les **noces de cuir**, le **souvenir toulousain qu’on utilise vraiment** et les **cadeaux d’entreprise en petites quantités**. ([etsy.com](https://www.etsy.com/listing/925557262/extra-large-tote-bag-shopping-leather?lang_mismatch=1&slug_redirect_followed=1))\n\n## 1. Ce que la recherche dit du marché\n\nJ’ai croisé des enquêtes françaises, des avis individuels sur Etsy, Cabaïa et Wecandoo, des discussions sur Reddit et le forum Hardware.fr, des annonces Vinted et des fiches de marques et d’artisans. **Les enquêtes donnent des repères nationaux ; les avis expliquent des décisions individuelles ; les offres concurrentes montrent ce qui est commercialisé, pas ce qui se vend le mieux.** Les échanges internationaux sur les sacs servent à repérer des usages et des objections, pas à estimer la demande française. Il n’y a pas, dans ces sources, de mesure fiable de la taille des clientèles propres à Havane. ([alliancefrancecuir.org](https://alliancefrancecuir.org/publication/commerce-maroquinerie-ou-les-francais-font-ils-leurs-achats/?utm_source=openai))\n\n- **La qualité compte autant que le prix, mais il faut pouvoir la juger.** Dans l’étude de mars 2025 de l’Alliance France Cuir, organisme de la filière, qualité et prix arrivent au même niveau. **85 % des consommateurs interrogés veulent voir et toucher les articles avant l’achat** et **94 % achètent au moins une partie de leur maroquinerie en magasin**, dont 42 % combinent magasin et Internet. Pour Havane, cela justifie de traiter les photos de détail, les vidéos de porté et les essais physiques ponctuels comme des outils de vente, pas comme de simples contenus de marque. ([alliancefrancecuir.org](https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf))\n- **À 180 €, le cabas doit justifier un choix, pas seulement entrer dans un budget.** L’enquête d’octobre 2023 donnait **153 € de budget moyen déclaré pour un sac à main**, toutes offres confondues, et situait 85 % des répondants sous 250 €. Ce n’est ni un prix moyen du cabas artisanal ni une prévision pour Havane. L’enquête 2025 indique aussi qu’environ **un Français sur trois** a déjà acheté de la maroquinerie d’occasion : à 180 €, le client peut comparer votre sac à un autre sac neuf, mais aussi à une marque connue sur Vinted. ([alliancefrancecuir.org](https://alliancefrancecuir.org/publication/le-cuir-plebisicite-par-les-francais/?utm_source=openai))\n- **Le plaisir est une motivation à part entière.** Le baromètre Foire de Paris–L’ObSoCo, mené auprès de 2 000 personnes fin 2025, indique que **71 % des répondants prennent plaisir à offrir des cadeaux**. Dans les avis consultés, on retrouve des raisons plus concrètes : des compliments reçus sur un cabas, le plaisir du toucher ou de l’odeur du cuir, la satisfaction d’offrir un portefeuille à son père, ou la fierté de repartir avec une ceinture fabriquée soi-même. À l’inverse, une odeur forte ou une teinte différente des photos peuvent gâcher le plaisir. **Montrez la matière telle qu’elle est, pas seulement sous son meilleur éclairage.** ([foiredeparis.fr](https://www.foiredeparis.fr/fr-FR/presse/communiques-dossiers-de-presse/FDP26--barometre-conso))\n\n## 2. Les clientèles à viser, et ce que le produit doit leur prouver\n\nLes caractéristiques ci-dessous sont des **conditions pour répondre à chaque motivation**, pas des propriétés attribuées aux produits Havane. Je pars uniquement de vos données : cabas **38 × 30 cm** à environ **180 €**, portefeuille **11 × 9 cm** à environ **60 €**, ceinture annoncée **de 85 à 115 cm** à environ **50 €** ; fabrication à la main à Toulouse, cuir de vachette pleine fleur indiqué comme provenant de France, tannage végétal, couture main au point sellier, teintes naturel, cognac et noir. Havane a été créée en 2019.\n\n| Clientèle et produit | Motivation, habitudes et déclencheur | Caractéristiques ou preuves nécessaires |\n|---|---|---|\n| **Le coup de cœur vestimentaire — cabas, ceinture** | La personne cherche la pièce qui donne du caractère à une tenue simple. Elle compare surtout la silhouette, la teinte et le rendu porté. Déclencheurs à tester : changement de saison, tenue pour un événement, envie de se faire un beau cadeau. Frein : un cognac ou un volume qui paraît différent en vrai. ([etsy.com](https://www.etsy.com/listing/925557262/extra-large-tote-bag-shopping-leather?lang_mismatch=1&slug_redirect_followed=1)) | Photos des trois teintes côte à côte en lumière du jour ; cabas porté sur plusieurs silhouettes ; ceinture montrée sur un jean et un pantalon habillé, **si sa largeur convient**. Montrer aussi le grain et la boucle en gros plan. |\n| **La personne qui alterne bureau et déplacements — cabas** | Elle veut une allure soignée sans transporter deux sacs. Elle compare cabas cuir, cabas toile et sac à dos. Déclencheurs : nouveau poste, rentrée, retour au bureau, anses de l’ancien sac qui lâchent. Freins observés : poids une fois chargé, anses qui glissent, ouverture qui réduit le volume réellement utilisable. ([reddit.com](https://www.reddit.com/r/etudiants/comments/1wk2klf/recommandations_de_sac_%C3%A0_main/?utm_source=openai)) | Mesurer poids à vide, profondeur, ouverture utile, hauteur libre sous les anses et dimensions intérieures. Tester le porté sur un manteau et montrer ce qui entre réellement, fermeture comprise s’il y en a une. **38 × 30 cm ne suffit pas à annoncer une compatibilité A4 ou ordinateur.** |\n| **Le remplacement à l’identique — portefeuille** | L’ancien portefeuille s’use, mais son organisation convient parfaitement. La personne ne veut pas perdre sa poche à monnaie, devoir plier ses billets ou découvrir que sa carte d’identité ne rentre pas. Elle cherche moins un nouveau style qu’un objet qui respecte des gestes acquis. ([reddit.com](https://www.reddit.com/r/AchatPourLaVie/comments/1q9q9rn/portefeuille_billet_et_pieces/?utm_source=openai)) | Montrer l’intérieur ouvert, chaque compartiment, les formats de billets et de cartes **testés**, et la présence ou l’absence de poche à monnaie. Photographier le portefeuille rempli et fermé. |\n| **La personne qui veut vider ses poches — portefeuille** | Elle remplace un portefeuille trop épais et compare avec un porte-cartes à mécanisme ou un accessoire de téléphone. Le déclencheur est souvent le passage à moins de cartes ou l’agacement d’avoir une poche encombrée. Elle ne veut pas nécessairement le même produit que la clientèle précédente. ([reddit.com](https://www.reddit.com/r/AchatPourLaVie/comments/1s7n3vi/meilleur_porte_cartes_rfid/?utm_source=openai)) | Mesurer l’épaisseur à vide et avec un nombre de cartes annoncé ; montrer l’accès à la carte la plus utilisée. Si le portefeuille est surtout intéressant pour sa capacité, **ne pas le vendre comme ultrafin**. Ne pas annoncer de protection RFID sans preuve. |\n| **La personne qui en a assez de racheter sa ceinture — ceinture** | L’ancienne s’est craquelée, déformée ou a lâché. Elle compare le cuir, la boucle et la construction, mais aussi des sangles textiles ou des ceintures en pneu revalorisé. Gros frein en ligne : ne pas savoir à quoi correspond la taille, surtout pour un cadeau. ([reddit.com](https://www.reddit.com/r/AchatPourLaVie/comments/1i0gm6j/une_ceinture_pour_la_vie/?utm_source=openai)) | Expliquer **ce que mesure exactement 85–115 cm**, avec un schéma et un exemple sur une ceinture existante. Publier largeur, épaisseur, nombre de trous, espacement et mode de fixation réel de la boucle. Rendre les conditions d’échange faciles à trouver. |\n| **Les passionnés de cuir, de denim et de savoir-faire — ceinture, portefeuille** | Ils regardent les tranches, les coutures et l’évolution de la matière. Le déclencheur peut être un nouveau jean brut ou la découverte d’un artisan, sans que l’ancien accessoire soit usé. Pour eux, une marque d’usage peut faire partie du charme ; pour d’autres, c’est un défaut. ([damienbeal.fr](https://www.damienbeal.fr/ceinture-cuir-homme-artisanale/?utm_source=openai)) | Filmer votre point sellier, montrer les finitions et, si vous avez des pièces réellement portées, montrer leur évolution dans chaque teinte pertinente. Distinguer les variations observées d’un défaut ; ne pas promettre une patine uniforme ni une durée de vie chiffrée. |\n| **La personne qui veut faire un cadeau juste — portefeuille d’abord, ceinture ensuite** | Elle veut un objet utile qui dise quelque chose de la relation. Anniversaire, fête des parents, diplôme, Noël ou **deuxième anniversaire de mariage** : les noces de cuir donnent une raison de choisir cette matière en particulier. Freins : date de livraison, doute sur le style, erreur de taille, présentation décevante. ([etsy.com](https://www.etsy.com/listing/1886508743/engraved-genuine-leather-walletbring?lang_mismatch=1)) | Annoncer le délai réel, montrer la présentation telle qu’elle sera reçue et expliquer les échanges. Je testerais le portefeuille en premier : pas de tour de taille à deviner. Un mot joint, un emballage cadeau ou des initiales sont **des options à étudier**, pas à promettre d’emblée. |\n| **Les Toulousains, anciens Toulousains et visiteurs — portefeuille, ceinture** | Ils peuvent chercher à soutenir un atelier, à emporter un souvenir qui ne ressemble pas à un souvenir touristique, ou à offrir un objet qui rappelle la ville. L’existence de boutiques de créateurs locales confirme un canal de découverte ; **la demande des anciens Toulousains reste une hypothèse à tester**. ([toulouse-tourisme.com](https://www.toulouse-tourisme.com/a-voir-a-faire/le-shopping/toulouse-a-du-talent-nos-boutiques-de-createurs/?utm_source=openai)) | Montrer l’atelier et la personne qui fabrique, raconter Havane depuis 2019, documenter l’origine de la matière. Tester une présentation physique ponctuelle chez un commerçant partenaire, sans supposer qu’un partenariat existe déjà. |\n| **Les entreprises locales qui veulent remercier — portefeuille** | Une PME, une agence ou un cabinet cherche un objet pour remercier quelques clients ou collaborateurs, marquer un départ ou célébrer un anniversaire d’entreprise. Des ateliers occitans vendent déjà cette prestation. Le frein n’est pas uniquement le prix : il faut tenir une date et livrer des pièces cohérentes. ([ateliersfoures.fr](https://ateliersfoures.fr/pages/cadeaux-entreprise-maroquinerie-made-in-france?utm_source=openai)) | Avant de prospecter, chiffrer un lot pilote : quantité maximale, temps de couture, marge, disponibilité d’une même teinte, emballage et délai. Commencer avec un modèle standard si la personnalisation n’est pas prête. |\n\n## 3. Concurrents et alternatives : ce que vos prix doivent démontrer\n\nPrix affichés sur les pages consultées le **28 novembre 2026**. Ce sont des points de comparaison, parfois promotionnels, pas des moyennes de marché. ([sylviemarcucci.com](https://www.sylviemarcucci.com/boutique-en-ligne/Cabas-c28522288))\n\n| Produit Havane | Ce que le client peut choisir à la place | Conséquence pour Havane |\n|---|---|---|\n| **Cabas, ~180 €** | À Toulouse, Sylvie Marcucci affiche son cabas Lovetoulouse à **189 €** ; l’Atelier LeÖri décrit précisément la profondeur, la doublure, le zip et les poches d’un de ses cabas. Nat & Nin affiche le Pablo à **220 €** ; le Pliage L de Longchamp en toile est affiché à **135 €**. Un sac à dos Cabaïa propose un compartiment ordinateur et détaille son rangement ; sur Vinted, un cabas Longchamp en cuir était marqué vendu avec un **prix affiché de 65 €**, un cas isolé. ([sylviemarcucci.com](https://www.sylviemarcucci.com/boutique-en-ligne/Cabas-c28522288)) | **« Fait à Toulouse » ne suffit pas à vous distinguer localement.** Montrez la silhouette et votre couture main. Pour gagner sur l’usage, décrivez le sac avec autant de précision que les offres conçues pour le travail. |\n| **Portefeuille, ~60 €** | Secrid propose son Miniwallet dès **69 €**, avec un guide comparant capacité et épaisseur. L’Atelier du Mont affiche un portefeuille artisanal à **90 €**. Etsy présente des modèles gravés à prix inférieur, souvent en promotion, tandis qu’un porte-cartes de téléphone peut remplacer complètement le portefeuille pour certains usages. ([secrid.com](https://secrid.com/fr-fr/wallet-guide/?utm_source=openai)) | Ne cherchez pas à battre le mécanisme de Secrid ou les promotions Etsy. Rendez immédiatement visibles **l’organisation intérieure, le rendu en main et le geste artisanal**. |\n| **Ceinture, ~50 €** | La Ceinture Française annonce une majorité de modèles autour de **34–40 €**. La Vie est Belt affiche plusieurs ceintures en pneu de vélo à **39–49 €**. Sur Etsy, Anthenay propose plusieurs largeurs et demande la mesure exacte ; à Toulouse, Wecandoo vend aussi l’expérience de fabriquer sa propre ceinture à **95 € par personne**. ([laceinturefrancaise.fr](https://laceinturefrancaise.fr/content/24-pourquoi-nos-ceintures-en-cuir-sont-faites-pour-durer?utm_source=openai)) | À 50 €, la comparaison ne porte pas seulement sur le cuir. Elle porte sur **la facilité de choisir une taille, l’allure de la boucle et la confiance dans la fabrication**. |\n\nDeux stratégies concurrentes sont particulièrement utiles à observer. **Rendre l’artisan identifiable** : Bleu de Chauffe date et signe la poche intérieure de certains cabas. **Donner un recours après l’achat** : Le Tanneur propose une évaluation et, selon le cas, un devis de réparation ; à Toulouse, Alexia Ludwig propose déjà de réparer la maroquinerie. Havane peut commencer par montrer qui fabrique et comment entretenir chaque pièce, puis étudier une réparation à l’atelier ou un partenariat **avant** d’en faire une promesse commerciale. ([bleu-de-chauffe.com](https://www.bleu-de-chauffe.com/fr/cabas/1909-cabas-musette-meline-rayures-d-ete-3700716022859.html?utm_source=openai))\n\n## 4. Les premiers tests que je lancerais\n\n1. **Rendre les trois fiches capables de répondre aux objections.** Priorité au schéma de taille de la ceinture, à la photo du portefeuille ouvert et rempli, puis aux mesures utiles et au porté du cabas. Ajoutez une courte vidéo de votre couture au point sellier. Précisez ce que vous pouvez documenter derrière « cuir de France » : provenance des peaux, lieu de tannage, ou les deux. Dites **« cuir de vachette à tannage végétal »**, pas « cuir végétal » ; le procédé ne suffit pas à établir un avantage environnemental. ([alliancefrancecuir.org](https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf))\n2. **Tester deux raisons d’achat à prix identique.** Pour le portefeuille : *« Le portefeuille qu’on offre pour ses noces de cuir »* contre *« Retrouvez vos habitudes dans un nouveau portefeuille »*, si l’aménagement le permet. Pour le cabas : *« Trois teintes, trois façons de porter votre cabas »* contre un angle bureau **uniquement après les essais de contenance et de porté**. Comparez commandes, questions avant achat et motifs de retour, pas seulement les clics. ([zoemaroquinerie.com](https://zoemaroquinerie.com/page/personnalisation?utm_source=openai))\n3. **Tester Toulouse sans ouvrir de boutique.** Organisez une présentation ponctuelle ou proposez un dépôt-test à une boutique de créateurs. Faites essayer la ceinture et manipuler le cabas, puis utilisez un QR code propre à l’événement pour suivre les commandes différées. En parallèle, proposez un devis pilote à quelques entreprises locales si votre capacité le permet, plutôt que de créer tout de suite un catalogue professionnel. ([alliancefrancecuir.org](https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf))\n\nEnfin, posez deux questions après l’achat : **« Qu’est-ce qui vous a décidé maintenant ? »** et **« Qu’auriez-vous choisi si Havane n’avait pas existé ? »** La première distingue l’usure, le coup de cœur, le cadeau et l’attachement à Toulouse. La seconde vous dira si votre vrai concurrent est un autre artisan, un sac à dos, Vinted, une réparation ou simplement l’objet que la personne possédait déjà. C’est cette distinction qui vous permettra de transformer les pistes de l’étude en décisions propres à Havane.",
+     "affirmations": [
+      {
+       "id": "a1",
+       "texte": "Ma recommandation : ne vendez pas d’abord « du cuir qui dure ». Vendez une raison précise de choisir chaque objet, puis montrez ce qui justifie le prix. Pour le cabas, je testerais d’abord le coup de cœur vestimentaire, sans promettre un usage ordinateur non vérifié. Pour le portefeuille, le cadeau personnel et le remplacement sans mauvaise surprise. Pour la ceinture, la bonne taille du premier coup et le plaisir de l’accorder à sa tenue. Les pistes les moins évidentes qui ressortent de la recherche sont les noces de cuir, le souvenir toulousain qu’on utilise vraiment et les cadeaux d’entreprise en petites quantités.",
+       "url": "https://www.etsy.com/listing/925557262/extra-large-tote-bag-shopping-leather?lang_mismatch=1&slug_redirect_followed=1",
+       "titre": "Personalized Leather Tote Bag for Women — Extra Large Handmade Shopper, Work & Travel Bag, Gift for Her - Etsy"
+      },
+      {
+       "id": "a2",
+       "texte": "J’ai croisé des enquêtes françaises, des avis individuels sur Etsy, Cabaïa et Wecandoo, des discussions sur Reddit et le forum Hardware.fr, des annonces Vinted et des fiches de marques et d’artisans. Les enquêtes donnent des repères nationaux ; les avis expliquent des décisions individuelles ; les offres concurrentes montrent ce qui est commercialisé, pas ce qui se vend le mieux. Les échanges internationaux sur les sacs servent à repérer des usages et des objections, pas à estimer la demande française. Il n’y a pas, dans ces sources, de mesure fiable de la taille des clientèles propres à Havane.",
+       "url": "https://alliancefrancecuir.org/publication/commerce-maroquinerie-ou-les-francais-font-ils-leurs-achats/?utm_source=openai",
+       "titre": "Commerce de la Maroquinerie : Où les Français font-ils leurs achats ? - Alliance France Cuir | L'actualité et l'information professionnelles de la filière cuir"
+      },
+      {
+       "id": "a3",
+       "texte": "La qualité compte autant que le prix, mais il faut pouvoir la juger. Dans l’étude de mars 2025 de l’Alliance France Cuir, organisme de la filière, qualité et prix arrivent au même niveau. 85 % des consommateurs interrogés veulent voir et toucher les articles avant l’achat et 94 % achètent au moins une partie de leur maroquinerie en magasin, dont 42 % combinent magasin et Internet. Pour Havane, cela justifie de traiter les photos de détail, les vidéos de porté et les essais physiques ponctuels comme des outils de vente, pas comme de simples contenus de marque.",
+       "url": "https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf",
+       "titre": "Alliance France Cuir"
+      },
+      {
+       "id": "a4",
+       "texte": "À 180 €, le cabas doit justifier un choix, pas seulement entrer dans un budget. L’enquête d’octobre 2023 donnait 153 € de budget moyen déclaré pour un sac à main, toutes offres confondues, et situait 85 % des répondants sous 250 €. Ce n’est ni un prix moyen du cabas artisanal ni une prévision pour Havane. L’enquête 2025 indique aussi qu’environ un Français sur trois a déjà acheté de la maroquinerie d’occasion : à 180 €, le client peut comparer votre sac à un autre sac neuf, mais aussi à une marque connue sur Vinted.",
+       "url": "https://alliancefrancecuir.org/publication/le-cuir-plebisicite-par-les-francais/?utm_source=openai",
+       "titre": "Le cuir, plébiscité par les Français - Alliance France Cuir | L'actualité et l'information professionnelles de la filière cuir"
+      },
+      {
+       "id": "a5",
+       "texte": "Le plaisir est une motivation à part entière. Le baromètre Foire de Paris–L’ObSoCo, mené auprès de 2 000 personnes fin 2025, indique que 71 % des répondants prennent plaisir à offrir des cadeaux. Dans les avis consultés, on retrouve des raisons plus concrètes : des compliments reçus sur un cabas, le plaisir du toucher ou de l’odeur du cuir, la satisfaction d’offrir un portefeuille à son père, ou la fierté de repartir avec une ceinture fabriquée soi-même. À l’inverse, une odeur forte ou une teinte différente des photos peuvent gâcher le plaisir. Montrez la matière telle qu’elle est, pas seulement sous son meilleur éclairage.",
+       "url": "https://www.foiredeparis.fr/fr-FR/presse/communiques-dossiers-de-presse/FDP26--barometre-conso",
+       "titre": "Foire de Paris dévoile les résultats de la première édition de son Baromètre de la Consommation des Français"
+      },
+      {
+       "id": "a6",
+       "texte": "La personne cherche la pièce qui donne du caractère à une tenue simple. Elle compare surtout la silhouette, la teinte et le rendu porté. Déclencheurs à tester : changement de saison, tenue pour un événement, envie de se faire un beau cadeau. Frein : un cognac ou un volume qui paraît différent en vrai.",
+       "url": "https://www.etsy.com/listing/925557262/extra-large-tote-bag-shopping-leather?lang_mismatch=1&slug_redirect_followed=1",
+       "titre": "Personalized Leather Tote Bag for Women — Extra Large Handmade Shopper, Work & Travel Bag, Gift for Her - Etsy"
+      },
+      {
+       "id": "a7",
+       "texte": "Elle veut une allure soignée sans transporter deux sacs. Elle compare cabas cuir, cabas toile et sac à dos. Déclencheurs : nouveau poste, rentrée, retour au bureau, anses de l’ancien sac qui lâchent. Freins observés : poids une fois chargé, anses qui glissent, ouverture qui réduit le volume réellement utilisable.",
+       "url": "https://www.reddit.com/r/etudiants/comments/1wk2klf/recommandations_de_sac_%C3%A0_main/?utm_source=openai",
+       "titre": "recommandations de sac à main ??"
+      },
+      {
+       "id": "a8",
+       "texte": "L’ancien portefeuille s’use, mais son organisation convient parfaitement. La personne ne veut pas perdre sa poche à monnaie, devoir plier ses billets ou découvrir que sa carte d’identité ne rentre pas. Elle cherche moins un nouveau style qu’un objet qui respecte des gestes acquis.",
+       "url": "https://www.reddit.com/r/AchatPourLaVie/comments/1q9q9rn/portefeuille_billet_et_pieces/?utm_source=openai",
+       "titre": "Portefeuille - billet et pieces"
+      },
+      {
+       "id": "a9",
+       "texte": "Elle remplace un portefeuille trop épais et compare avec un porte-cartes à mécanisme ou un accessoire de téléphone. Le déclencheur est souvent le passage à moins de cartes ou l’agacement d’avoir une poche encombrée. Elle ne veut pas nécessairement le même produit que la clientèle précédente.",
+       "url": "https://www.reddit.com/r/AchatPourLaVie/comments/1s7n3vi/meilleur_porte_cartes_rfid/?utm_source=openai",
+       "titre": "Meilleur porte cartes RFID"
+      },
+      {
+       "id": "a10",
+       "texte": "L’ancienne s’est craquelée, déformée ou a lâché. Elle compare le cuir, la boucle et la construction, mais aussi des sangles textiles ou des ceintures en pneu revalorisé. Gros frein en ligne : ne pas savoir à quoi correspond la taille, surtout pour un cadeau.",
+       "url": "https://www.reddit.com/r/AchatPourLaVie/comments/1i0gm6j/une_ceinture_pour_la_vie/?utm_source=openai",
+       "titre": "Une ceinture pour la vie ?"
+      },
+      {
+       "id": "a11",
+       "texte": "Ils regardent les tranches, les coutures et l’évolution de la matière. Le déclencheur peut être un nouveau jean brut ou la découverte d’un artisan, sans que l’ancien accessoire soit usé. Pour eux, une marque d’usage peut faire partie du charme ; pour d’autres, c’est un défaut.",
+       "url": "https://www.damienbeal.fr/ceinture-cuir-homme-artisanale/?utm_source=openai",
+       "titre": "Ceinture Cuir Homme Artisanale | Votre Maroquinier Damien Beal"
+      },
+      {
+       "id": "a12",
+       "texte": "Elle veut un objet utile qui dise quelque chose de la relation. Anniversaire, fête des parents, diplôme, Noël ou deuxième anniversaire de mariage : les noces de cuir donnent une raison de choisir cette matière en particulier. Freins : date de livraison, doute sur le style, erreur de taille, présentation décevante.",
+       "url": "https://www.etsy.com/listing/1886508743/engraved-genuine-leather-walletbring?lang_mismatch=1",
+       "titre": "Engraved Genuine Leather Wallet,bring Gift Box Wallet,groomsmen Wallet,custom Wallet,boyfriend Gift for Men,father Day,gift for Him,dad Gift - Etsy"
+      },
+      {
+       "id": "a13",
+       "texte": "Ils peuvent chercher à soutenir un atelier, à emporter un souvenir qui ne ressemble pas à un souvenir touristique, ou à offrir un objet qui rappelle la ville. L’existence de boutiques de créateurs locales confirme un canal de découverte ; la demande des anciens Toulousains reste une hypothèse à tester.",
+       "url": "https://www.toulouse-tourisme.com/a-voir-a-faire/le-shopping/toulouse-a-du-talent-nos-boutiques-de-createurs/?utm_source=openai",
+       "titre": "Boutiques de créateurs à Toulouse : nos bonnes adresses - Toulouse Tourisme"
+      },
+      {
+       "id": "a14",
+       "texte": "Une PME, une agence ou un cabinet cherche un objet pour remercier quelques clients ou collaborateurs, marquer un départ ou célébrer un anniversaire d’entreprise. Des ateliers occitans vendent déjà cette prestation. Le frein n’est pas uniquement le prix : il faut tenir une date et livrer des pièces cohérentes.",
+       "url": "https://ateliersfoures.fr/pages/cadeaux-entreprise-maroquinerie-made-in-france?utm_source=openai",
+       "titre": "Cadeaux d'entreprise en cuir - Made in France - Ateliers Fourès"
+      },
+      {
+       "id": "a15",
+       "texte": "Prix affichés sur les pages consultées le 28 novembre 2026. Ce sont des points de comparaison, parfois promotionnels, pas des moyennes de marché.",
+       "url": "https://www.sylviemarcucci.com/boutique-en-ligne/Cabas-c28522288",
+       "titre": "Cabas"
+      },
+      {
+       "id": "a16",
+       "texte": "À Toulouse, Sylvie Marcucci affiche son cabas Lovetoulouse à 189 € ; l’Atelier LeÖri décrit précisément la profondeur, la doublure, le zip et les poches d’un de ses cabas. Nat & Nin affiche le Pablo à 220 € ; le Pliage L de Longchamp en toile est affiché à 135 €. Un sac à dos Cabaïa propose un compartiment ordinateur et détaille son rangement ; sur Vinted, un cabas Longchamp en cuir était marqué vendu avec un prix affiché de 65 €, un cas isolé.",
+       "url": "https://www.sylviemarcucci.com/boutique-en-ligne/Cabas-c28522288",
+       "titre": "Cabas"
+      },
+      {
+       "id": "a17",
+       "texte": "Secrid propose son Miniwallet dès 69 €, avec un guide comparant capacité et épaisseur. L’Atelier du Mont affiche un portefeuille artisanal à 90 €. Etsy présente des modèles gravés à prix inférieur, souvent en promotion, tandis qu’un porte-cartes de téléphone peut remplacer complètement le portefeuille pour certains usages.",
+       "url": "https://secrid.com/fr-fr/wallet-guide/?utm_source=openai",
+       "titre": "Secrid - Wallet Guide"
+      },
+      {
+       "id": "a18",
+       "texte": "La Ceinture Française annonce une majorité de modèles autour de 34–40 €. La Vie est Belt affiche plusieurs ceintures en pneu de vélo à 39–49 €. Sur Etsy, Anthenay propose plusieurs largeurs et demande la mesure exacte ; à Toulouse, Wecandoo vend aussi l’expérience de fabriquer sa propre ceinture à 95 € par personne.",
+       "url": "https://laceinturefrancaise.fr/content/24-pourquoi-nos-ceintures-en-cuir-sont-faites-pour-durer?utm_source=openai",
+       "titre": "Ceinture en cuir durable : fabrication artisanale française | La Ceinture Française"
+      },
+      {
+       "id": "a19",
+       "texte": "Deux stratégies concurrentes sont particulièrement utiles à observer. Rendre l’artisan identifiable : Bleu de Chauffe date et signe la poche intérieure de certains cabas. Donner un recours après l’achat : Le Tanneur propose une évaluation et, selon le cas, un devis de réparation ; à Toulouse, Alexia Ludwig propose déjà de réparer la maroquinerie. Havane peut commencer par montrer qui fabrique et comment entretenir chaque pièce, puis étudier une réparation à l’atelier ou un partenariat avant d’en faire une promesse commerciale.",
+       "url": "https://www.bleu-de-chauffe.com/fr/cabas/1909-cabas-musette-meline-rayures-d-ete-3700716022859.html?utm_source=openai",
+       "titre": "Cabas Méline toile et cuir – Rayures d'été – Sac Bleu de Chauffe fabriqué en France"
+      },
+      {
+       "id": "a20",
+       "texte": "Rendre les trois fiches capables de répondre aux objections. Priorité au schéma de taille de la ceinture, à la photo du portefeuille ouvert et rempli, puis aux mesures utiles et au porté du cabas. Ajoutez une courte vidéo de votre couture au point sellier. Précisez ce que vous pouvez documenter derrière « cuir de France » : provenance des peaux, lieu de tannage, ou les deux. Dites « cuir de vachette à tannage végétal », pas « cuir végétal » ; le procédé ne suffit pas à établir un avantage environnemental.",
+       "url": "https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf",
+       "titre": "Alliance France Cuir"
+      },
+      {
+       "id": "a21",
+       "texte": "Tester deux raisons d’achat à prix identique. Pour le portefeuille : *« Le portefeuille qu’on offre pour ses noces de cuir »* contre *« Retrouvez vos habitudes dans un nouveau portefeuille »*, si l’aménagement le permet. Pour le cabas : *« Trois teintes, trois façons de porter votre cabas »* contre un angle bureau uniquement après les essais de contenance et de porté. Comparez commandes, questions avant achat et motifs de retour, pas seulement les clics.",
+       "url": "https://zoemaroquinerie.com/page/personnalisation?utm_source=openai",
+       "titre": "Personnalisation - Noces de cuir - Noces de Basane"
+      },
+      {
+       "id": "a22",
+       "texte": "Tester Toulouse sans ouvrir de boutique. Organisez une présentation ponctuelle ou proposez un dépôt-test à une boutique de créateurs. Faites essayer la ceinture et manipuler le cabas, puis utilisez un QR code propre à l’événement pour suivre les commandes différées. En parallèle, proposez un devis pilote à quelques entreprises locales si votre capacité le permet, plutôt que de créer tout de suite un catalogue professionnel.",
+       "url": "https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf",
+       "titre": "Alliance France Cuir"
+      }
+     ],
+     "recherches": [
+      {
+       "type": "search",
+       "requete": "France consommation maroquinerie cuir sacs accessoires motivations achat durabilité artisanat fabrication française étude Alliance France Cuir IFOP 2024 2025 marché maroquinerie France",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "cabas cuir tannage végétal fait main Toulouse maroquinerie cabas atelier prix sac artisan Occitanie boutique",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "sac cabas cuir 179 180 189 nat nin cabas cuir prix ordinateur France site officiel",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "forum ceinture cuir pleine fleur qualité ceinture s'abime boucle taille reddit France AchatPourLaVie",
+       "url": null
+      },
+      {
+       "type": "open_page",
+       "requete": null,
+       "url": "https://www.etsy.com/fr/listing/925557262/tres-grand-sac-fourre-tout-sac-shopping?lang_mismatch=1"
+      },
+      {
+       "type": "search",
+       "requete": "site:nat-nin.com/products cabas pablo cuir 220 fermeture poids ordinateur nat nin",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "site:lavieestbelt.fr collections les ceintures pneu velo ceinture 39 45 La Vie est Belt",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "cuir tannage végétal n'est pas cuir vegan DGCCRF CTC allégation environnementale cuir tannage végétal",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "ceinture cuir tannage végétal patine denim ceinture Jean naturel France artisan -noces",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "\"60,00 €\" portefeuille cuir fabriqué en France portefeuille artisanal Frandi taille",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "site:bleu-de-chauffe.com cabas cuir tannage végétal prix cabas France musette sac bleu de chauffe cabas",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "Etsy leather tote bag review \"smell\" \"strap\" \"too\" leather tote bag etsy reviews color not as expected handmade",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "site:alliancefrancecuir.org perception consommation 2023 cuir 85% moins 250 euros sac à main méthode 2023 consommateurs France",
+       "url": null
+      }
+     ],
+     "sources": [],
+     "reponseId": "resp_00b8e77d675722bd006b0b62b70f6487d1b47318799cd7d514",
+     "modele": "{modele-des-angles}",
+     "at": 1795908556444
+    },
+    "verification": {
+     "lignes": [
+      {
+       "affirmation": "Dans l’étude de mars 2025 de l’Alliance France Cuir, organisme de la filière, qualité et prix arrivent au même niveau.",
+       "url": "https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf",
+       "id": "a1",
+       "genre": "fait",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "document PDF sans texte lisible (image scannée) ou qui ne s'ouvre pas",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "85 % des consommateurs interrogés veulent voir et toucher les articles avant l’achat",
+       "url": "https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf",
+       "id": "a2",
+       "genre": "chiffre",
+       "phrase": "85 % des consommateurs interrogés veulent voir et toucher les articles avant l’achat et 94 % achètent au moins une partie de leur maroquinerie en magasin, dont 42 % combinent magasin et Internet.",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "document PDF sans texte lisible (image scannée) ou qui ne s'ouvre pas",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "94 % achètent au moins une partie de leur maroquinerie en magasin",
+       "url": "https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf",
+       "id": "a3",
+       "genre": "chiffre",
+       "phrase": "85 % des consommateurs interrogés veulent voir et toucher les articles avant l’achat et 94 % achètent au moins une partie de leur maroquinerie en magasin, dont 42 % combinent magasin et Internet.",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "document PDF sans texte lisible (image scannée) ou qui ne s'ouvre pas",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "dont 42 % combinent magasin et Internet.",
+       "url": "https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf",
+       "id": "a4",
+       "genre": "chiffre",
+       "phrase": "85 % des consommateurs interrogés veulent voir et toucher les articles avant l’achat et 94 % achètent au moins une partie de leur maroquinerie en magasin, dont 42 % combinent magasin et Internet.",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "document PDF sans texte lisible (image scannée) ou qui ne s'ouvre pas",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "L’enquête d’octobre 2023 donnait 153 € de budget moyen déclaré pour un sac à main, toutes offres confondues",
+       "url": "https://alliancefrancecuir.org/publication/le-cuir-plebisicite-par-les-francais/?utm_source=openai",
+       "id": "a5",
+       "genre": "prix",
+       "phrase": "L’enquête d’octobre 2023 donnait 153 € de budget moyen déclaré pour un sac à main, toutes offres confondues, et situait 85 % des répondants sous 250 €.",
+       "verdict": "confirme",
+       "portee": "octobre 2023, Français, France",
+       "note": "",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "et situait 85 % des répondants sous 250 €.",
+       "url": "https://alliancefrancecuir.org/publication/le-cuir-plebisicite-par-les-francais/?utm_source=openai",
+       "id": "a6",
+       "genre": "prix",
+       "phrase": "L’enquête d’octobre 2023 donnait 153 € de budget moyen déclaré pour un sac à main, toutes offres confondues, et situait 85 % des répondants sous 250 €.",
+       "verdict": "confirme",
+       "portee": "octobre 2023, Français, France",
+       "note": "La page dit 85 % sous 250 € pour un sac à main ; la date d'octobre 2023 ne figure pas dans les passages.",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "L’enquête 2025 indique aussi qu’environ un Français sur trois a déjà acheté de la maroquinerie d’occasion",
+       "url": "https://alliancefrancecuir.org/publication/le-cuir-plebisicite-par-les-francais/?utm_source=openai",
+       "id": "a7",
+       "genre": "fait",
+       "verdict": "absent",
+       "portee": "",
+       "note": "Les passages ne mentionnent ni maroquinerie d'occasion ni un Français sur trois ; seule une part de 13 % d'acheteurs mixtes neuf et occasion est visible.",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "Le baromètre Foire de Paris–L’ObSoCo, mené auprès de 2 000 personnes fin 2025, indique que 71 % des répondants prennent plaisir à offrir des cadeaux.",
+       "url": "https://www.foiredeparis.fr/fr-FR/presse/communiques-dossiers-de-presse/FDP26--barometre-conso",
+       "id": "a8",
+       "genre": "chiffre",
+       "verdict": "partiel",
+       "portee": "Français, France",
+       "note": "71 % prennent plaisir à offrir des cadeaux, mais les passages ne donnent ni l'effectif de 2 000 personnes, ni la date de fin 2025, ni L'ObSoCo.",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "Frein : un cognac ou un volume qui paraît différent en vrai.",
+       "url": "https://www.etsy.com/listing/925557262/extra-large-tote-bag-shopping-leather?lang_mismatch=1&slug_redirect_followed=1",
+       "id": "a9",
+       "genre": "fait",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "la plateforme refuse la lecture automatique (Reddit, Etsy)",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "Freins observés : poids une fois chargé, anses qui glissent, ouverture qui réduit le volume réellement utilisable.",
+       "url": "https://www.reddit.com/r/etudiants/comments/1wk2klf/recommandations_de_sac_%C3%A0_main/?utm_source=openai",
+       "id": "a10",
+       "genre": "fait",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "la plateforme refuse la lecture automatique (Reddit, Etsy)",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "Freins : date de livraison, doute sur le style, erreur de taille, présentation décevante.",
+       "url": "https://www.etsy.com/listing/1886508743/engraved-genuine-leather-walletbring?lang_mismatch=1",
+       "id": "a11",
+       "genre": "fait",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "la plateforme refuse la lecture automatique (Reddit, Etsy)",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "L’existence de boutiques de créateurs locales confirme un canal de découverte ; la demande des anciens Toulousains reste une hypothèse à tester.",
+       "url": "https://www.toulouse-tourisme.com/a-voir-a-faire/le-shopping/toulouse-a-du-talent-nos-boutiques-de-createurs/?utm_source=openai",
+       "id": "a12",
+       "genre": "fait",
+       "verdict": "partiel",
+       "portee": "Toulouse, France",
+       "note": "La page présente des boutiques de créateurs à Toulouse ; rien sur la demande des anciens Toulousains ni sur un canal de découverte.",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "Une PME, une agence ou un cabinet cherche un objet pour remercier quelques clients ou collaborateurs, marquer un départ ou célébrer un anniversaire d’entreprise.",
+       "url": "https://ateliersfoures.fr/pages/cadeaux-entreprise-maroquinerie-made-in-france?utm_source=openai",
+       "id": "a13",
+       "genre": "fait",
+       "verdict": "partiel",
+       "portee": "France",
+       "note": "La page vise les cadeaux d'entreprise pour collaborateurs à Noël ; PME, agence, cabinet, départ et anniversaire d'entreprise ne sont pas cités.",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "À Toulouse, Sylvie Marcucci affiche son cabas Lovetoulouse à 189 €",
+       "url": "https://www.sylviemarcucci.com/boutique-en-ligne/Cabas-c28522288",
+       "id": "a14",
+       "genre": "prix",
+       "phrase": "À Toulouse, Sylvie Marcucci affiche son cabas Lovetoulouse à 189 € ; l’Atelier LeÖri décrit précisément la profondeur, la doublure, le zip et les poches d’un de ses cabas.",
+       "verdict": "absent",
+       "portee": "",
+       "note": "« 189 » non retrouvé sur la page",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "l’Atelier LeÖri décrit précisément la profondeur, la doublure, le zip et les poches d’un de ses cabas.",
+       "url": "https://www.sylviemarcucci.com/boutique-en-ligne/Cabas-c28522288",
+       "id": "a15",
+       "genre": "fait",
+       "phrase": "À Toulouse, Sylvie Marcucci affiche son cabas Lovetoulouse à 189 € ; l’Atelier LeÖri décrit précisément la profondeur, la doublure, le zip et les poches d’un de ses cabas.",
+       "verdict": "absent",
+       "portee": "",
+       "note": "Aucun passage pertinent ; rien sur l'Atelier LeÖri ni sur ses cabas.",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "Nat & Nin affiche le Pablo à 220 €",
+       "url": "https://www.sylviemarcucci.com/boutique-en-ligne/Cabas-c28522288",
+       "id": "a16",
+       "genre": "prix",
+       "phrase": "Nat & Nin affiche le Pablo à 220 € ; le Pliage L de Longchamp en toile est affiché à 135 €.",
+       "verdict": "absent",
+       "portee": "",
+       "note": "« 220 » non retrouvé sur la page",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "le Pliage L de Longchamp en toile est affiché à 135 €.",
+       "url": "https://www.sylviemarcucci.com/boutique-en-ligne/Cabas-c28522288",
+       "id": "a17",
+       "genre": "prix",
+       "phrase": "Nat & Nin affiche le Pablo à 220 € ; le Pliage L de Longchamp en toile est affiché à 135 €.",
+       "verdict": "absent",
+       "portee": "",
+       "note": "« 135 » non retrouvé sur la page",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "Un sac à dos Cabaïa propose un compartiment ordinateur et détaille son rangement",
+       "url": "https://www.sylviemarcucci.com/boutique-en-ligne/Cabas-c28522288",
+       "id": "a18",
+       "genre": "fait",
+       "phrase": "Un sac à dos Cabaïa propose un compartiment ordinateur et détaille son rangement ; sur Vinted, un cabas Longchamp en cuir était marqué vendu avec un prix affiché de 65 €, un cas isolé.",
+       "verdict": "absent",
+       "portee": "",
+       "note": "Aucun passage pertinent ; rien sur Cabaïa ni sur un sac à dos avec compartiment ordinateur.",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "sur Vinted, un cabas Longchamp en cuir était marqué vendu avec un prix affiché de 65 €, un cas isolé.",
+       "url": "https://www.sylviemarcucci.com/boutique-en-ligne/Cabas-c28522288",
+       "id": "a19",
+       "genre": "prix",
+       "phrase": "Un sac à dos Cabaïa propose un compartiment ordinateur et détaille son rangement ; sur Vinted, un cabas Longchamp en cuir était marqué vendu avec un prix affiché de 65 €, un cas isolé.",
+       "verdict": "absent",
+       "portee": "",
+       "note": "« 65 » non retrouvé sur la page",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "Secrid propose son Miniwallet dès 69 €, avec un guide comparant capacité et épaisseur.",
+       "url": "https://secrid.com/fr-fr/wallet-guide/?utm_source=openai",
+       "id": "a20",
+       "genre": "prix",
+       "verdict": "absent",
+       "portee": "",
+       "note": "« 69 » non retrouvé sur la page",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "L’Atelier du Mont affiche un portefeuille artisanal à 90 €.",
+       "url": "https://secrid.com/fr-fr/wallet-guide/?utm_source=openai",
+       "id": "a21",
+       "genre": "prix",
+       "verdict": "absent",
+       "portee": "",
+       "note": "« 90 » non retrouvé sur la page",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "Etsy présente des modèles gravés à prix inférieur, souvent en promotion, tandis qu’un porte-cartes de téléphone peut remplacer complètement le portefeuille pour certains usages.",
+       "url": "https://secrid.com/fr-fr/wallet-guide/?utm_source=openai",
+       "id": "a22",
+       "genre": "fait",
+       "verdict": "absent",
+       "portee": "",
+       "note": "Les passages ne parlent ni d'Etsy, ni de prix, ni de promotions, ni de porte-cartes de téléphone.",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "La Ceinture Française annonce une majorité de modèles autour de 34–40 €.",
+       "url": "https://laceinturefrancaise.fr/content/24-pourquoi-nos-ceintures-en-cuir-sont-faites-pour-durer?utm_source=openai",
+       "id": "a23",
+       "genre": "prix",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "page non lue par le Studio (accès refusé ou contenu chargé après coup)",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "La Vie est Belt affiche plusieurs ceintures en pneu de vélo à 39–49 €.",
+       "url": "https://laceinturefrancaise.fr/content/24-pourquoi-nos-ceintures-en-cuir-sont-faites-pour-durer?utm_source=openai",
+       "id": "a24",
+       "genre": "prix",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "page non lue par le Studio (accès refusé ou contenu chargé après coup)",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "Sur Etsy, Anthenay propose plusieurs largeurs et demande la mesure exacte",
+       "url": "https://laceinturefrancaise.fr/content/24-pourquoi-nos-ceintures-en-cuir-sont-faites-pour-durer?utm_source=openai",
+       "id": "a25",
+       "genre": "fait",
+       "phrase": "Sur Etsy, Anthenay propose plusieurs largeurs et demande la mesure exacte ; à Toulouse, Wecandoo vend aussi l’expérience de fabriquer sa propre ceinture à 95 € par personne.",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "page non lue par le Studio (accès refusé ou contenu chargé après coup)",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "à Toulouse, Wecandoo vend aussi l’expérience de fabriquer sa propre ceinture à 95 € par personne.",
+       "url": "https://laceinturefrancaise.fr/content/24-pourquoi-nos-ceintures-en-cuir-sont-faites-pour-durer?utm_source=openai",
+       "id": "a26",
+       "genre": "prix",
+       "phrase": "Sur Etsy, Anthenay propose plusieurs largeurs et demande la mesure exacte ; à Toulouse, Wecandoo vend aussi l’expérience de fabriquer sa propre ceinture à 95 € par personne.",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "page non lue par le Studio (accès refusé ou contenu chargé après coup)",
+       "parLeCode": true
+      }
+     ],
+     "at": 1795952572264
+    }
+   },
+   "status": "confirmed"
+  },
+  {
+   "key": "angles.v2.dossier.avant-rejeu",
+   "kind": "artifact",
+   "value": {
+    "version": 1,
+    "tours": [
+     {
+      "round": 1,
+      "texte": "Le même cabas Havane peut faire envie parce qu’il change l’allure d’une tenue, parce qu’on s’attache au geste qui l’a fait, ou parce qu’il rappelle Toulouse. **Chacune de ces raisons peut porter toute la marque**, du premier visuel sur le site à la façon de montrer le portefeuille et la ceinture. Le dossier suggère ces trois pistes ; il ne dit pas encore laquelle déclenchera le plus d’achats.\n\n## 1. L’allure — La pièce qui fait la tenue\n\n**Clientèle recherchée.** Les personnes qui ont déjà leurs vêtements favoris et choisissent leurs accessoires au coup de cœur. Elles se demandent moins « De quel sac ai-je besoin ? » que « Qu’est-ce qui ferait que cette tenue me ressemble vraiment ? »\n\n**Psychologie et motivation profonde.** Elles ne veulent pas changer de style. Elles veulent retrouver le plaisir de s’habiller avec ce qu’elles ont déjà. Le déclic, c’est de voir une tenue familière prendre le caractère qu’elles cherchaient, sans avoir l’impression de se déguiser.\n\n**Pourquoi Havane.** En voyant un cabas Havane porté avec une tenue proche de la sienne, la personne comprend d’un coup ce que sa teinte et son volume apporteraient à l’ensemble. Elle ne se dit plus seulement « Il est beau », mais **« Je sais déjà avec quoi je le porterais. »**\n\n**Émotion à provoquer.** Le plaisir immédiat de se projeter : « C’est exactement l’allure que j’aime. »\n\n**Positionnement global.** Havane, la maroquinerie qui donne du caractère au vestiaire qu’on a déjà. Le site et les publicités partent des silhouettes et des accords de teintes : le cabas change la composition d’une tenue, la ceinture en souligne la ligne, le portefeuille devient le détail de style qu’on prend plaisir à sortir.\n\n**Signature :** « Havane. Le cuir donne le ton. »  \n**Accroche :** « Même tenue. Pas la même allure. »\n\n**Campagne — « Même tenue ».** Un carrousel s’ouvre sur une silhouette en jean et chemise blanche. À l’image suivante, même personne, même pose, même lumière : seul le cabas Havane est entré dans le cadre. L’accroche apparaît sur le diptyque. La série reprend le principe avec la ceinture, puis resserre le cadrage sur la main pour le portefeuille. La publicité montre l’effet de la pièce au lieu de le commenter.\n\n## 2. Le geste — Le coup de cœur vient de près\n\n**Clientèle recherchée.** Les amateurs de cuir, de denim et d’objets faits main, mais aussi les curieux qui retournent spontanément un objet pour regarder comment il est assemblé. Ils n’ont pas besoin de connaître le nom d’une couture pour avoir envie de la regarder de près.\n\n**Psychologie et motivation profonde.** Voir quelqu’un bien faire un geste leur procure un plaisir en soi. Posséder l’objet prolonge ce plaisir : ils savent précisément ce qui les a touchés dans sa fabrication, même si personne d’autre ne le remarque.\n\n**Pourquoi Havane.** La couture main au point sellier donne à cette admiration quelque chose de concret. Le déclic arrive quand la personne relie le fil qu’elle voit se tendre à la couture qu’elle aimerait retrouver sur son propre portefeuille, sa ceinture ou son cabas.\n\n**Émotion à provoquer.** Une admiration qui devient attachement : « Maintenant que j’ai vu comment c’est fait, je ne regarde plus cet objet de la même façon. »\n\n**Positionnement global.** Havane, la maroquinerie pour celles et ceux qui aiment autant le geste que son résultat. Les images de marque commencent là où les photos de mode s’arrêtent : tout près de l’objet. Le fil, les mains et le son de l’atelier donnent aux trois pièces un même langage.\n\n**Signature :** « Havane. Le goût du geste. »  \n**Accroche :** « Le coup de cœur est cousu main. »\n\n**Campagne — « Au bout du fil ».** Un film de quinze secondes s’ouvre en très gros plan sur le fil qu’on tire à la main. Pas de musique, seulement le son du geste. Un raccord montre la couture terminée au même endroit, puis le cadre s’élargit : c’est une ceinture Havane. L’accroche clôt le film, suivie de la mention « Cousu main au point sellier ». Deux autres films révèlent, de la même façon, le portefeuille et le cabas.\n\n## 3. L’appartenance — Toulouse qu’on garde avec soi\n\n**Clientèle recherchée.** Les Toulousains de cœur, notamment ceux qui vivent ailleurs : anciens habitants, personnes qui y ont étudié ou pour qui la ville reste liée à un moment fondateur de leur vie.\n\n**Psychologie et motivation profonde.** Ils ne cherchent pas forcément à afficher d’où ils viennent. Ils veulent garder une place, dans leur vie actuelle, à un endroit où ils se sont sentis chez eux. Une rue familière peut les toucher davantage qu’une vue du Capitole.\n\n**Pourquoi Havane.** Les pièces sont réellement faites à Toulouse. La ville n’est donc pas un décor ajouté à la publicité : c’est de là que vient l’objet qu’on prendra le matin, qu’on portera ou qu’on sortira au comptoir d’un café. **L’achat donne une place à Toulouse dans les gestes d’aujourd’hui.**\n\n**Émotion à provoquer.** La tendresse d’une reconnaissance intime : « Même ailleurs, c’est encore un peu chez moi. »\n\n**Positionnement global.** Havane, la maroquinerie des Toulousains de cœur. L’univers raconte la ville vécue plutôt que la ville visitée : rues de quartier, trajets familiers, souvenirs de départ et de retour. Le cabas, le portefeuille et la ceinture apparaissent dans des scènes ordinaires, à Toulouse comme ailleurs.\n\n**Signature :** « Havane. Toulouse avec soi. »  \n**Accroche :** « J’ai quitté Toulouse. Pas tout à fait. »\n\n**Campagne — « Pas tout à fait ».** Dans un café à Lille, une femme sort son portefeuille Havane. En voix off : « J’ai quitté Toulouse. » Une image très brève interrompt la scène : la lumière sur les briques de son ancienne rue à Saint-Cyprien, à l’heure où elle rentrait. Retour au comptoir : « Pas tout à fait. » Dernier plan sur le portefeuille, avec la mention « Havane — Fait main à Toulouse ». La série suit d’autres personnes et d’autres trajectoires, avec le cabas ou la ceinture au cœur de la même histoire : ce qui reste de chez soi quand on vit ailleurs.",
+      "reponseId": "resp_0f40342dcc088682006b0b63d767d887d1b053bcc6855572e2",
+      "strategies": [
+       {
+        "id": "strategie-1",
+        "titre": "L’allure — La pièce qui fait la tenue",
+        "clientele": "Les personnes qui ont déjà leurs vêtements favoris et choisissent leurs accessoires au coup de cœur. Elles se demandent moins « De quel sac ai-je besoin ? » que « Qu’est-ce qui ferait que cette tenue me ressemble vraiment ? »",
+        "psychologie": "Elles ne veulent pas changer de style. Elles veulent retrouver le plaisir de s’habiller avec ce qu’elles ont déjà. Le déclic, c’est de voir une tenue familière prendre le caractère qu’elles cherchaient, sans avoir l’impression de se déguiser.",
+        "pourquoi": "En voyant un cabas Havane porté avec une tenue proche de la sienne, la personne comprend d’un coup ce que sa teinte et son volume apporteraient à l’ensemble. Elle ne se dit plus seulement « Il est beau », mais **« Je sais déjà avec quoi je le porterais. »**",
+        "emotion": "Le plaisir immédiat de se projeter : « C’est exactement l’allure que j’aime. »",
+        "positionnement": "Havane, la maroquinerie qui donne du caractère au vestiaire qu’on a déjà. Le site et les publicités partent des silhouettes et des accords de teintes : le cabas change la composition d’une tenue, la ceinture en souligne la ligne, le portefeuille devient le détail de style qu’on prend plaisir à sortir.",
+        "signature": "Havane. Le cuir donne le ton.",
+        "accroche": "Même tenue. Pas la même allure.",
+        "campagne": "« Même tenue ». Un carrousel s’ouvre sur une silhouette en jean et chemise blanche. À l’image suivante, même personne, même pose, même lumière : seul le cabas Havane est entré dans le cadre. L’accroche apparaît sur le diptyque. La série reprend le principe avec la ceinture, puis resserre le cadrage sur la main pour le portefeuille. La publicité montre l’effet de la pièce au lieu de le commenter.",
+        "conditions": [
+         "Confirme que « Havane » est bien le nom de ta marque, et non une teinte : tes teintes sont naturel, cognac et noir.",
+         "Fournis une photo de la personne qui porte la tenue, ou son accord écrit pour la montrer.",
+         "Considère le coup de cœur vestimentaire comme une hypothèse à tester : l'étude qui l'appuie n'a pas pu être vérifiée.",
+         "La campagne montre des personnes : je ne le fais qu'avec une photo que tu me donnes ou ton accord écrit."
+        ],
+        "controles": [
+         {
+          "regle": "Aucun angle cadeau",
+          "ok": true,
+          "detail": "Aucun angle cadeau.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucun ordre donné au lecteur",
+          "ok": true,
+          "detail": "L'accroche et la signature ne donnent aucun ordre.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucune caractéristique inventée",
+          "ok": false,
+          "detail": "Le nom « Havane » ne figure pas dans les faits, et il ne correspond à aucune teinte donnée (naturel, cognac, noir).",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucune promesse sans preuve",
+          "ok": true,
+          "detail": "L'effet sur l'allure est montré, pas chiffré ni garanti.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucun double sens",
+          "ok": true,
+          "detail": "Aucune lecture de travers relevée.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucune personne dans une image sans photo du client ou accord écrit",
+          "ok": false,
+          "detail": "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit",
+          "parLeCode": true
+         },
+         {
+          "regle": "Aucun faux témoignage",
+          "ok": true,
+          "detail": "Aucun prénom ni aucune citation de client.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Une clientèle mixte quand la marque l'est",
+          "ok": true,
+          "detail": "La clientèle est décrite sans distinction de genre.",
+          "parLeCode": false
+         }
+        ]
+       },
+       {
+        "id": "strategie-2",
+        "titre": "Le geste — Le coup de cœur vient de près",
+        "clientele": "Les amateurs de cuir, de denim et d’objets faits main, mais aussi les curieux qui retournent spontanément un objet pour regarder comment il est assemblé. Ils n’ont pas besoin de connaître le nom d’une couture pour avoir envie de la regarder de près.",
+        "psychologie": "Voir quelqu’un bien faire un geste leur procure un plaisir en soi. Posséder l’objet prolonge ce plaisir : ils savent précisément ce qui les a touchés dans sa fabrication, même si personne d’autre ne le remarque.",
+        "pourquoi": "La couture main au point sellier donne à cette admiration quelque chose de concret. Le déclic arrive quand la personne relie le fil qu’elle voit se tendre à la couture qu’elle aimerait retrouver sur son propre portefeuille, sa ceinture ou son cabas.",
+        "emotion": "Une admiration qui devient attachement : « Maintenant que j’ai vu comment c’est fait, je ne regarde plus cet objet de la même façon. »",
+        "positionnement": "Havane, la maroquinerie pour celles et ceux qui aiment autant le geste que son résultat. Les images de marque commencent là où les photos de mode s’arrêtent : tout près de l’objet. Le fil, les mains et le son de l’atelier donnent aux trois pièces un même langage.",
+        "signature": "Havane. Le goût du geste.",
+        "accroche": "Le coup de cœur est cousu main.",
+        "campagne": "« Au bout du fil ». Un film de quinze secondes s’ouvre en très gros plan sur le fil qu’on tire à la main. Pas de musique, seulement le son du geste. Un raccord montre la couture terminée au même endroit, puis le cadre s’élargit : c’est une ceinture Havane. L’accroche clôt le film, suivie de la mention « Cousu main au point sellier ». Deux autres films révèlent, de la même façon, le portefeuille et le cabas.",
+        "conditions": [
+         "Confirme que « Havane » est bien le nom de ta marque.",
+         "Filme tes propres mains, ou obtiens l'accord écrit de la personne filmée.",
+         "Considère l'attrait des amateurs de cuir et de denim comme une hypothèse : l'étude ne l'a pas confirmé.",
+         "La campagne montre des personnes : je ne le fais qu'avec une photo que tu me donnes ou ton accord écrit."
+        ],
+        "controles": [
+         {
+          "regle": "Aucun angle cadeau",
+          "ok": true,
+          "detail": "Aucun angle cadeau.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucun ordre donné au lecteur",
+          "ok": true,
+          "detail": "L'accroche et la signature ne donnent aucun ordre.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucune caractéristique inventée",
+          "ok": false,
+          "detail": "Le nom « Havane » n'est pas dans les faits. La couture main au point sellier, elle, est bien donnée.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucune promesse sans preuve",
+          "ok": true,
+          "detail": "La mention « Cousu main au point sellier » repose sur les faits.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucun double sens",
+          "ok": true,
+          "detail": "Aucune lecture de travers relevée.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucune personne dans une image sans photo du client ou accord écrit",
+          "ok": false,
+          "detail": "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit",
+          "parLeCode": true
+         },
+         {
+          "regle": "Aucun faux témoignage",
+          "ok": true,
+          "detail": "Aucun prénom ni aucune citation de client.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Une clientèle mixte quand la marque l'est",
+          "ok": true,
+          "detail": "« Celles et ceux » : la clientèle n'est pas restreinte.",
+          "parLeCode": false
+         }
+        ]
+       },
+       {
+        "id": "strategie-3",
+        "titre": "L’appartenance — Toulouse qu’on garde avec soi",
+        "clientele": "Les Toulousains de cœur, notamment ceux qui vivent ailleurs : anciens habitants, personnes qui y ont étudié ou pour qui la ville reste liée à un moment fondateur de leur vie.",
+        "psychologie": "Ils ne cherchent pas forcément à afficher d’où ils viennent. Ils veulent garder une place, dans leur vie actuelle, à un endroit où ils se sont sentis chez eux. Une rue familière peut les toucher davantage qu’une vue du Capitole.",
+        "pourquoi": "Les pièces sont réellement faites à Toulouse. La ville n’est donc pas un décor ajouté à la publicité : c’est de là que vient l’objet qu’on prendra le matin, qu’on portera ou qu’on sortira au comptoir d’un café. **L’achat donne une place à Toulouse dans les gestes d’aujourd’hui.**",
+        "emotion": "La tendresse d’une reconnaissance intime : « Même ailleurs, c’est encore un peu chez moi. »",
+        "positionnement": "Havane, la maroquinerie des Toulousains de cœur. L’univers raconte la ville vécue plutôt que la ville visitée : rues de quartier, trajets familiers, souvenirs de départ et de retour. Le cabas, le portefeuille et la ceinture apparaissent dans des scènes ordinaires, à Toulouse comme ailleurs.",
+        "signature": "Havane. Toulouse avec soi.",
+        "accroche": "J’ai quitté Toulouse. Pas tout à fait.",
+        "campagne": "« Pas tout à fait ». Dans un café à Lille, une femme sort son portefeuille Havane. En voix off : « J’ai quitté Toulouse. » Une image très brève interrompt la scène : la lumière sur les briques de son ancienne rue à Saint-Cyprien, à l’heure où elle rentrait. Retour au comptoir : « Pas tout à fait. » Dernier plan sur le portefeuille, avec la mention « Havane — Fait main à Toulouse ». La série suit d’autres personnes et d’autres trajectoires, avec le cabas ou la ceinture au cœur de la même histoire : ce qui reste de chez soi quand on vit ailleurs.",
+        "conditions": [
+         "Confirme que « Havane » est bien le nom de ta marque.",
+         "Fournis une photo de l'actrice, ou son accord écrit pour la montrer.",
+         "Annonce clairement que la scène et la voix off sont jouées, et non celles d'une vraie cliente.",
+         "Considère la demande des anciens Toulousains comme une hypothèse à tester : l'étude ne l'a pas confirmée.",
+         "La campagne montre des personnes : je ne le fais qu'avec une photo que tu me donnes ou ton accord écrit."
+        ],
+        "controles": [
+         {
+          "regle": "Aucun angle cadeau",
+          "ok": true,
+          "detail": "Aucun angle cadeau.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucun ordre donné au lecteur",
+          "ok": true,
+          "detail": "L'accroche et la signature ne donnent aucun ordre.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucune caractéristique inventée",
+          "ok": false,
+          "detail": "Le nom « Havane » n'est pas dans les faits. La fabrication à Toulouse, elle, est bien donnée.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucune promesse sans preuve",
+          "ok": true,
+          "detail": "La mention « Fait main à Toulouse » repose sur les faits.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucun double sens",
+          "ok": true,
+          "detail": "« Pas tout à fait » reste compréhensible dans le film ; seule, l'accroche peut sembler hésitante.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Aucune personne dans une image sans photo du client ou accord écrit",
+          "ok": false,
+          "detail": "la campagne montre des personnes : seulement avec une photo fournie par le client ou son accord écrit",
+          "parLeCode": true
+         },
+         {
+          "regle": "Aucun faux témoignage",
+          "ok": false,
+          "detail": "La voix off « J'ai quitté Toulouse » est écrite par la marque : c'est une scène jouée, pas une cliente.",
+          "parLeCode": false
+         },
+         {
+          "regle": "Une clientèle mixte quand la marque l'est",
+          "ok": true,
+          "detail": "La série prévoit d'autres personnes ; la clientèle n'est pas restreinte.",
+          "parLeCode": false
+         }
+        ]
+       }
+      ],
+      "issues": [],
+      "at": 1795908841703
+     }
+    ],
+    "etude": {
+     "texte": "# Étude de marché Havane — ce qui fait acheter un cabas, un portefeuille ou une ceinture en cuir\n\n**Ma recommandation : ne vendez pas d’abord « du cuir qui dure ». Vendez une raison précise de choisir chaque objet, puis montrez ce qui justifie le prix.** Pour le cabas, je testerais d’abord le **coup de cœur vestimentaire**, sans promettre un usage ordinateur non vérifié. Pour le portefeuille, le **cadeau personnel** et le **remplacement sans mauvaise surprise**. Pour la ceinture, **la bonne taille du premier coup** et **le plaisir de l’accorder à sa tenue**. Les pistes les moins évidentes qui ressortent de la recherche sont les **noces de cuir**, le **souvenir toulousain qu’on utilise vraiment** et les **cadeaux d’entreprise en petites quantités**. ([etsy.com](https://www.etsy.com/listing/925557262/extra-large-tote-bag-shopping-leather?lang_mismatch=1&slug_redirect_followed=1))\n\n## 1. Ce que la recherche dit du marché\n\nJ’ai croisé des enquêtes françaises, des avis individuels sur Etsy, Cabaïa et Wecandoo, des discussions sur Reddit et le forum Hardware.fr, des annonces Vinted et des fiches de marques et d’artisans. **Les enquêtes donnent des repères nationaux ; les avis expliquent des décisions individuelles ; les offres concurrentes montrent ce qui est commercialisé, pas ce qui se vend le mieux.** Les échanges internationaux sur les sacs servent à repérer des usages et des objections, pas à estimer la demande française. Il n’y a pas, dans ces sources, de mesure fiable de la taille des clientèles propres à Havane. ([alliancefrancecuir.org](https://alliancefrancecuir.org/publication/commerce-maroquinerie-ou-les-francais-font-ils-leurs-achats/?utm_source=openai))\n\n- **La qualité compte autant que le prix, mais il faut pouvoir la juger.** Dans l’étude de mars 2025 de l’Alliance France Cuir, organisme de la filière, qualité et prix arrivent au même niveau. **85 % des consommateurs interrogés veulent voir et toucher les articles avant l’achat** et **94 % achètent au moins une partie de leur maroquinerie en magasin**, dont 42 % combinent magasin et Internet. Pour Havane, cela justifie de traiter les photos de détail, les vidéos de porté et les essais physiques ponctuels comme des outils de vente, pas comme de simples contenus de marque. ([alliancefrancecuir.org](https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf))\n- **À 180 €, le cabas doit justifier un choix, pas seulement entrer dans un budget.** L’enquête d’octobre 2023 donnait **153 € de budget moyen déclaré pour un sac à main**, toutes offres confondues, et situait 85 % des répondants sous 250 €. Ce n’est ni un prix moyen du cabas artisanal ni une prévision pour Havane. L’enquête 2025 indique aussi qu’environ **un Français sur trois** a déjà acheté de la maroquinerie d’occasion : à 180 €, le client peut comparer votre sac à un autre sac neuf, mais aussi à une marque connue sur Vinted. ([alliancefrancecuir.org](https://alliancefrancecuir.org/publication/le-cuir-plebisicite-par-les-francais/?utm_source=openai))\n- **Le plaisir est une motivation à part entière.** Le baromètre Foire de Paris–L’ObSoCo, mené auprès de 2 000 personnes fin 2025, indique que **71 % des répondants prennent plaisir à offrir des cadeaux**. Dans les avis consultés, on retrouve des raisons plus concrètes : des compliments reçus sur un cabas, le plaisir du toucher ou de l’odeur du cuir, la satisfaction d’offrir un portefeuille à son père, ou la fierté de repartir avec une ceinture fabriquée soi-même. À l’inverse, une odeur forte ou une teinte différente des photos peuvent gâcher le plaisir. **Montrez la matière telle qu’elle est, pas seulement sous son meilleur éclairage.** ([foiredeparis.fr](https://www.foiredeparis.fr/fr-FR/presse/communiques-dossiers-de-presse/FDP26--barometre-conso))\n\n## 2. Les clientèles à viser, et ce que le produit doit leur prouver\n\nLes caractéristiques ci-dessous sont des **conditions pour répondre à chaque motivation**, pas des propriétés attribuées aux produits Havane. Je pars uniquement de vos données : cabas **38 × 30 cm** à environ **180 €**, portefeuille **11 × 9 cm** à environ **60 €**, ceinture annoncée **de 85 à 115 cm** à environ **50 €** ; fabrication à la main à Toulouse, cuir de vachette pleine fleur indiqué comme provenant de France, tannage végétal, couture main au point sellier, teintes naturel, cognac et noir. Havane a été créée en 2019.\n\n| Clientèle et produit | Motivation, habitudes et déclencheur | Caractéristiques ou preuves nécessaires |\n|---|---|---|\n| **Le coup de cœur vestimentaire — cabas, ceinture** | La personne cherche la pièce qui donne du caractère à une tenue simple. Elle compare surtout la silhouette, la teinte et le rendu porté. Déclencheurs à tester : changement de saison, tenue pour un événement, envie de se faire un beau cadeau. Frein : un cognac ou un volume qui paraît différent en vrai. ([etsy.com](https://www.etsy.com/listing/925557262/extra-large-tote-bag-shopping-leather?lang_mismatch=1&slug_redirect_followed=1)) | Photos des trois teintes côte à côte en lumière du jour ; cabas porté sur plusieurs silhouettes ; ceinture montrée sur un jean et un pantalon habillé, **si sa largeur convient**. Montrer aussi le grain et la boucle en gros plan. |\n| **La personne qui alterne bureau et déplacements — cabas** | Elle veut une allure soignée sans transporter deux sacs. Elle compare cabas cuir, cabas toile et sac à dos. Déclencheurs : nouveau poste, rentrée, retour au bureau, anses de l’ancien sac qui lâchent. Freins observés : poids une fois chargé, anses qui glissent, ouverture qui réduit le volume réellement utilisable. ([reddit.com](https://www.reddit.com/r/etudiants/comments/1wk2klf/recommandations_de_sac_%C3%A0_main/?utm_source=openai)) | Mesurer poids à vide, profondeur, ouverture utile, hauteur libre sous les anses et dimensions intérieures. Tester le porté sur un manteau et montrer ce qui entre réellement, fermeture comprise s’il y en a une. **38 × 30 cm ne suffit pas à annoncer une compatibilité A4 ou ordinateur.** |\n| **Le remplacement à l’identique — portefeuille** | L’ancien portefeuille s’use, mais son organisation convient parfaitement. La personne ne veut pas perdre sa poche à monnaie, devoir plier ses billets ou découvrir que sa carte d’identité ne rentre pas. Elle cherche moins un nouveau style qu’un objet qui respecte des gestes acquis. ([reddit.com](https://www.reddit.com/r/AchatPourLaVie/comments/1q9q9rn/portefeuille_billet_et_pieces/?utm_source=openai)) | Montrer l’intérieur ouvert, chaque compartiment, les formats de billets et de cartes **testés**, et la présence ou l’absence de poche à monnaie. Photographier le portefeuille rempli et fermé. |\n| **La personne qui veut vider ses poches — portefeuille** | Elle remplace un portefeuille trop épais et compare avec un porte-cartes à mécanisme ou un accessoire de téléphone. Le déclencheur est souvent le passage à moins de cartes ou l’agacement d’avoir une poche encombrée. Elle ne veut pas nécessairement le même produit que la clientèle précédente. ([reddit.com](https://www.reddit.com/r/AchatPourLaVie/comments/1s7n3vi/meilleur_porte_cartes_rfid/?utm_source=openai)) | Mesurer l’épaisseur à vide et avec un nombre de cartes annoncé ; montrer l’accès à la carte la plus utilisée. Si le portefeuille est surtout intéressant pour sa capacité, **ne pas le vendre comme ultrafin**. Ne pas annoncer de protection RFID sans preuve. |\n| **La personne qui en a assez de racheter sa ceinture — ceinture** | L’ancienne s’est craquelée, déformée ou a lâché. Elle compare le cuir, la boucle et la construction, mais aussi des sangles textiles ou des ceintures en pneu revalorisé. Gros frein en ligne : ne pas savoir à quoi correspond la taille, surtout pour un cadeau. ([reddit.com](https://www.reddit.com/r/AchatPourLaVie/comments/1i0gm6j/une_ceinture_pour_la_vie/?utm_source=openai)) | Expliquer **ce que mesure exactement 85–115 cm**, avec un schéma et un exemple sur une ceinture existante. Publier largeur, épaisseur, nombre de trous, espacement et mode de fixation réel de la boucle. Rendre les conditions d’échange faciles à trouver. |\n| **Les passionnés de cuir, de denim et de savoir-faire — ceinture, portefeuille** | Ils regardent les tranches, les coutures et l’évolution de la matière. Le déclencheur peut être un nouveau jean brut ou la découverte d’un artisan, sans que l’ancien accessoire soit usé. Pour eux, une marque d’usage peut faire partie du charme ; pour d’autres, c’est un défaut. ([damienbeal.fr](https://www.damienbeal.fr/ceinture-cuir-homme-artisanale/?utm_source=openai)) | Filmer votre point sellier, montrer les finitions et, si vous avez des pièces réellement portées, montrer leur évolution dans chaque teinte pertinente. Distinguer les variations observées d’un défaut ; ne pas promettre une patine uniforme ni une durée de vie chiffrée. |\n| **La personne qui veut faire un cadeau juste — portefeuille d’abord, ceinture ensuite** | Elle veut un objet utile qui dise quelque chose de la relation. Anniversaire, fête des parents, diplôme, Noël ou **deuxième anniversaire de mariage** : les noces de cuir donnent une raison de choisir cette matière en particulier. Freins : date de livraison, doute sur le style, erreur de taille, présentation décevante. ([etsy.com](https://www.etsy.com/listing/1886508743/engraved-genuine-leather-walletbring?lang_mismatch=1)) | Annoncer le délai réel, montrer la présentation telle qu’elle sera reçue et expliquer les échanges. Je testerais le portefeuille en premier : pas de tour de taille à deviner. Un mot joint, un emballage cadeau ou des initiales sont **des options à étudier**, pas à promettre d’emblée. |\n| **Les Toulousains, anciens Toulousains et visiteurs — portefeuille, ceinture** | Ils peuvent chercher à soutenir un atelier, à emporter un souvenir qui ne ressemble pas à un souvenir touristique, ou à offrir un objet qui rappelle la ville. L’existence de boutiques de créateurs locales confirme un canal de découverte ; **la demande des anciens Toulousains reste une hypothèse à tester**. ([toulouse-tourisme.com](https://www.toulouse-tourisme.com/a-voir-a-faire/le-shopping/toulouse-a-du-talent-nos-boutiques-de-createurs/?utm_source=openai)) | Montrer l’atelier et la personne qui fabrique, raconter Havane depuis 2019, documenter l’origine de la matière. Tester une présentation physique ponctuelle chez un commerçant partenaire, sans supposer qu’un partenariat existe déjà. |\n| **Les entreprises locales qui veulent remercier — portefeuille** | Une PME, une agence ou un cabinet cherche un objet pour remercier quelques clients ou collaborateurs, marquer un départ ou célébrer un anniversaire d’entreprise. Des ateliers occitans vendent déjà cette prestation. Le frein n’est pas uniquement le prix : il faut tenir une date et livrer des pièces cohérentes. ([ateliersfoures.fr](https://ateliersfoures.fr/pages/cadeaux-entreprise-maroquinerie-made-in-france?utm_source=openai)) | Avant de prospecter, chiffrer un lot pilote : quantité maximale, temps de couture, marge, disponibilité d’une même teinte, emballage et délai. Commencer avec un modèle standard si la personnalisation n’est pas prête. |\n\n## 3. Concurrents et alternatives : ce que vos prix doivent démontrer\n\nPrix affichés sur les pages consultées le **28 novembre 2026**. Ce sont des points de comparaison, parfois promotionnels, pas des moyennes de marché. ([sylviemarcucci.com](https://www.sylviemarcucci.com/boutique-en-ligne/Cabas-c28522288))\n\n| Produit Havane | Ce que le client peut choisir à la place | Conséquence pour Havane |\n|---|---|---|\n| **Cabas, ~180 €** | À Toulouse, Sylvie Marcucci affiche son cabas Lovetoulouse à **189 €** ; l’Atelier LeÖri décrit précisément la profondeur, la doublure, le zip et les poches d’un de ses cabas. Nat & Nin affiche le Pablo à **220 €** ; le Pliage L de Longchamp en toile est affiché à **135 €**. Un sac à dos Cabaïa propose un compartiment ordinateur et détaille son rangement ; sur Vinted, un cabas Longchamp en cuir était marqué vendu avec un **prix affiché de 65 €**, un cas isolé. ([sylviemarcucci.com](https://www.sylviemarcucci.com/boutique-en-ligne/Cabas-c28522288)) | **« Fait à Toulouse » ne suffit pas à vous distinguer localement.** Montrez la silhouette et votre couture main. Pour gagner sur l’usage, décrivez le sac avec autant de précision que les offres conçues pour le travail. |\n| **Portefeuille, ~60 €** | Secrid propose son Miniwallet dès **69 €**, avec un guide comparant capacité et épaisseur. L’Atelier du Mont affiche un portefeuille artisanal à **90 €**. Etsy présente des modèles gravés à prix inférieur, souvent en promotion, tandis qu’un porte-cartes de téléphone peut remplacer complètement le portefeuille pour certains usages. ([secrid.com](https://secrid.com/fr-fr/wallet-guide/?utm_source=openai)) | Ne cherchez pas à battre le mécanisme de Secrid ou les promotions Etsy. Rendez immédiatement visibles **l’organisation intérieure, le rendu en main et le geste artisanal**. |\n| **Ceinture, ~50 €** | La Ceinture Française annonce une majorité de modèles autour de **34–40 €**. La Vie est Belt affiche plusieurs ceintures en pneu de vélo à **39–49 €**. Sur Etsy, Anthenay propose plusieurs largeurs et demande la mesure exacte ; à Toulouse, Wecandoo vend aussi l’expérience de fabriquer sa propre ceinture à **95 € par personne**. ([laceinturefrancaise.fr](https://laceinturefrancaise.fr/content/24-pourquoi-nos-ceintures-en-cuir-sont-faites-pour-durer?utm_source=openai)) | À 50 €, la comparaison ne porte pas seulement sur le cuir. Elle porte sur **la facilité de choisir une taille, l’allure de la boucle et la confiance dans la fabrication**. |\n\nDeux stratégies concurrentes sont particulièrement utiles à observer. **Rendre l’artisan identifiable** : Bleu de Chauffe date et signe la poche intérieure de certains cabas. **Donner un recours après l’achat** : Le Tanneur propose une évaluation et, selon le cas, un devis de réparation ; à Toulouse, Alexia Ludwig propose déjà de réparer la maroquinerie. Havane peut commencer par montrer qui fabrique et comment entretenir chaque pièce, puis étudier une réparation à l’atelier ou un partenariat **avant** d’en faire une promesse commerciale. ([bleu-de-chauffe.com](https://www.bleu-de-chauffe.com/fr/cabas/1909-cabas-musette-meline-rayures-d-ete-3700716022859.html?utm_source=openai))\n\n## 4. Les premiers tests que je lancerais\n\n1. **Rendre les trois fiches capables de répondre aux objections.** Priorité au schéma de taille de la ceinture, à la photo du portefeuille ouvert et rempli, puis aux mesures utiles et au porté du cabas. Ajoutez une courte vidéo de votre couture au point sellier. Précisez ce que vous pouvez documenter derrière « cuir de France » : provenance des peaux, lieu de tannage, ou les deux. Dites **« cuir de vachette à tannage végétal »**, pas « cuir végétal » ; le procédé ne suffit pas à établir un avantage environnemental. ([alliancefrancecuir.org](https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf))\n2. **Tester deux raisons d’achat à prix identique.** Pour le portefeuille : *« Le portefeuille qu’on offre pour ses noces de cuir »* contre *« Retrouvez vos habitudes dans un nouveau portefeuille »*, si l’aménagement le permet. Pour le cabas : *« Trois teintes, trois façons de porter votre cabas »* contre un angle bureau **uniquement après les essais de contenance et de porté**. Comparez commandes, questions avant achat et motifs de retour, pas seulement les clics. ([zoemaroquinerie.com](https://zoemaroquinerie.com/page/personnalisation?utm_source=openai))\n3. **Tester Toulouse sans ouvrir de boutique.** Organisez une présentation ponctuelle ou proposez un dépôt-test à une boutique de créateurs. Faites essayer la ceinture et manipuler le cabas, puis utilisez un QR code propre à l’événement pour suivre les commandes différées. En parallèle, proposez un devis pilote à quelques entreprises locales si votre capacité le permet, plutôt que de créer tout de suite un catalogue professionnel. ([alliancefrancecuir.org](https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf))\n\nEnfin, posez deux questions après l’achat : **« Qu’est-ce qui vous a décidé maintenant ? »** et **« Qu’auriez-vous choisi si Havane n’avait pas existé ? »** La première distingue l’usure, le coup de cœur, le cadeau et l’attachement à Toulouse. La seconde vous dira si votre vrai concurrent est un autre artisan, un sac à dos, Vinted, une réparation ou simplement l’objet que la personne possédait déjà. C’est cette distinction qui vous permettra de transformer les pistes de l’étude en décisions propres à Havane.",
+     "affirmations": [
+      {
+       "id": "a1",
+       "texte": "Ma recommandation : ne vendez pas d’abord « du cuir qui dure ». Vendez une raison précise de choisir chaque objet, puis montrez ce qui justifie le prix. Pour le cabas, je testerais d’abord le coup de cœur vestimentaire, sans promettre un usage ordinateur non vérifié. Pour le portefeuille, le cadeau personnel et le remplacement sans mauvaise surprise. Pour la ceinture, la bonne taille du premier coup et le plaisir de l’accorder à sa tenue. Les pistes les moins évidentes qui ressortent de la recherche sont les noces de cuir, le souvenir toulousain qu’on utilise vraiment et les cadeaux d’entreprise en petites quantités.",
+       "url": "https://www.etsy.com/listing/925557262/extra-large-tote-bag-shopping-leather?lang_mismatch=1&slug_redirect_followed=1",
+       "titre": "Personalized Leather Tote Bag for Women — Extra Large Handmade Shopper, Work & Travel Bag, Gift for Her - Etsy"
+      },
+      {
+       "id": "a2",
+       "texte": "J’ai croisé des enquêtes françaises, des avis individuels sur Etsy, Cabaïa et Wecandoo, des discussions sur Reddit et le forum Hardware.fr, des annonces Vinted et des fiches de marques et d’artisans. Les enquêtes donnent des repères nationaux ; les avis expliquent des décisions individuelles ; les offres concurrentes montrent ce qui est commercialisé, pas ce qui se vend le mieux. Les échanges internationaux sur les sacs servent à repérer des usages et des objections, pas à estimer la demande française. Il n’y a pas, dans ces sources, de mesure fiable de la taille des clientèles propres à Havane.",
+       "url": "https://alliancefrancecuir.org/publication/commerce-maroquinerie-ou-les-francais-font-ils-leurs-achats/?utm_source=openai",
+       "titre": "Commerce de la Maroquinerie : Où les Français font-ils leurs achats ? - Alliance France Cuir | L'actualité et l'information professionnelles de la filière cuir"
+      },
+      {
+       "id": "a3",
+       "texte": "La qualité compte autant que le prix, mais il faut pouvoir la juger. Dans l’étude de mars 2025 de l’Alliance France Cuir, organisme de la filière, qualité et prix arrivent au même niveau. 85 % des consommateurs interrogés veulent voir et toucher les articles avant l’achat et 94 % achètent au moins une partie de leur maroquinerie en magasin, dont 42 % combinent magasin et Internet. Pour Havane, cela justifie de traiter les photos de détail, les vidéos de porté et les essais physiques ponctuels comme des outils de vente, pas comme de simples contenus de marque.",
+       "url": "https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf",
+       "titre": "Alliance France Cuir"
+      },
+      {
+       "id": "a4",
+       "texte": "À 180 €, le cabas doit justifier un choix, pas seulement entrer dans un budget. L’enquête d’octobre 2023 donnait 153 € de budget moyen déclaré pour un sac à main, toutes offres confondues, et situait 85 % des répondants sous 250 €. Ce n’est ni un prix moyen du cabas artisanal ni une prévision pour Havane. L’enquête 2025 indique aussi qu’environ un Français sur trois a déjà acheté de la maroquinerie d’occasion : à 180 €, le client peut comparer votre sac à un autre sac neuf, mais aussi à une marque connue sur Vinted.",
+       "url": "https://alliancefrancecuir.org/publication/le-cuir-plebisicite-par-les-francais/?utm_source=openai",
+       "titre": "Le cuir, plébiscité par les Français - Alliance France Cuir | L'actualité et l'information professionnelles de la filière cuir"
+      },
+      {
+       "id": "a5",
+       "texte": "Le plaisir est une motivation à part entière. Le baromètre Foire de Paris–L’ObSoCo, mené auprès de 2 000 personnes fin 2025, indique que 71 % des répondants prennent plaisir à offrir des cadeaux. Dans les avis consultés, on retrouve des raisons plus concrètes : des compliments reçus sur un cabas, le plaisir du toucher ou de l’odeur du cuir, la satisfaction d’offrir un portefeuille à son père, ou la fierté de repartir avec une ceinture fabriquée soi-même. À l’inverse, une odeur forte ou une teinte différente des photos peuvent gâcher le plaisir. Montrez la matière telle qu’elle est, pas seulement sous son meilleur éclairage.",
+       "url": "https://www.foiredeparis.fr/fr-FR/presse/communiques-dossiers-de-presse/FDP26--barometre-conso",
+       "titre": "Foire de Paris dévoile les résultats de la première édition de son Baromètre de la Consommation des Français"
+      },
+      {
+       "id": "a6",
+       "texte": "La personne cherche la pièce qui donne du caractère à une tenue simple. Elle compare surtout la silhouette, la teinte et le rendu porté. Déclencheurs à tester : changement de saison, tenue pour un événement, envie de se faire un beau cadeau. Frein : un cognac ou un volume qui paraît différent en vrai.",
+       "url": "https://www.etsy.com/listing/925557262/extra-large-tote-bag-shopping-leather?lang_mismatch=1&slug_redirect_followed=1",
+       "titre": "Personalized Leather Tote Bag for Women — Extra Large Handmade Shopper, Work & Travel Bag, Gift for Her - Etsy"
+      },
+      {
+       "id": "a7",
+       "texte": "Elle veut une allure soignée sans transporter deux sacs. Elle compare cabas cuir, cabas toile et sac à dos. Déclencheurs : nouveau poste, rentrée, retour au bureau, anses de l’ancien sac qui lâchent. Freins observés : poids une fois chargé, anses qui glissent, ouverture qui réduit le volume réellement utilisable.",
+       "url": "https://www.reddit.com/r/etudiants/comments/1wk2klf/recommandations_de_sac_%C3%A0_main/?utm_source=openai",
+       "titre": "recommandations de sac à main ??"
+      },
+      {
+       "id": "a8",
+       "texte": "L’ancien portefeuille s’use, mais son organisation convient parfaitement. La personne ne veut pas perdre sa poche à monnaie, devoir plier ses billets ou découvrir que sa carte d’identité ne rentre pas. Elle cherche moins un nouveau style qu’un objet qui respecte des gestes acquis.",
+       "url": "https://www.reddit.com/r/AchatPourLaVie/comments/1q9q9rn/portefeuille_billet_et_pieces/?utm_source=openai",
+       "titre": "Portefeuille - billet et pieces"
+      },
+      {
+       "id": "a9",
+       "texte": "Elle remplace un portefeuille trop épais et compare avec un porte-cartes à mécanisme ou un accessoire de téléphone. Le déclencheur est souvent le passage à moins de cartes ou l’agacement d’avoir une poche encombrée. Elle ne veut pas nécessairement le même produit que la clientèle précédente.",
+       "url": "https://www.reddit.com/r/AchatPourLaVie/comments/1s7n3vi/meilleur_porte_cartes_rfid/?utm_source=openai",
+       "titre": "Meilleur porte cartes RFID"
+      },
+      {
+       "id": "a10",
+       "texte": "L’ancienne s’est craquelée, déformée ou a lâché. Elle compare le cuir, la boucle et la construction, mais aussi des sangles textiles ou des ceintures en pneu revalorisé. Gros frein en ligne : ne pas savoir à quoi correspond la taille, surtout pour un cadeau.",
+       "url": "https://www.reddit.com/r/AchatPourLaVie/comments/1i0gm6j/une_ceinture_pour_la_vie/?utm_source=openai",
+       "titre": "Une ceinture pour la vie ?"
+      },
+      {
+       "id": "a11",
+       "texte": "Ils regardent les tranches, les coutures et l’évolution de la matière. Le déclencheur peut être un nouveau jean brut ou la découverte d’un artisan, sans que l’ancien accessoire soit usé. Pour eux, une marque d’usage peut faire partie du charme ; pour d’autres, c’est un défaut.",
+       "url": "https://www.damienbeal.fr/ceinture-cuir-homme-artisanale/?utm_source=openai",
+       "titre": "Ceinture Cuir Homme Artisanale | Votre Maroquinier Damien Beal"
+      },
+      {
+       "id": "a12",
+       "texte": "Elle veut un objet utile qui dise quelque chose de la relation. Anniversaire, fête des parents, diplôme, Noël ou deuxième anniversaire de mariage : les noces de cuir donnent une raison de choisir cette matière en particulier. Freins : date de livraison, doute sur le style, erreur de taille, présentation décevante.",
+       "url": "https://www.etsy.com/listing/1886508743/engraved-genuine-leather-walletbring?lang_mismatch=1",
+       "titre": "Engraved Genuine Leather Wallet,bring Gift Box Wallet,groomsmen Wallet,custom Wallet,boyfriend Gift for Men,father Day,gift for Him,dad Gift - Etsy"
+      },
+      {
+       "id": "a13",
+       "texte": "Ils peuvent chercher à soutenir un atelier, à emporter un souvenir qui ne ressemble pas à un souvenir touristique, ou à offrir un objet qui rappelle la ville. L’existence de boutiques de créateurs locales confirme un canal de découverte ; la demande des anciens Toulousains reste une hypothèse à tester.",
+       "url": "https://www.toulouse-tourisme.com/a-voir-a-faire/le-shopping/toulouse-a-du-talent-nos-boutiques-de-createurs/?utm_source=openai",
+       "titre": "Boutiques de créateurs à Toulouse : nos bonnes adresses - Toulouse Tourisme"
+      },
+      {
+       "id": "a14",
+       "texte": "Une PME, une agence ou un cabinet cherche un objet pour remercier quelques clients ou collaborateurs, marquer un départ ou célébrer un anniversaire d’entreprise. Des ateliers occitans vendent déjà cette prestation. Le frein n’est pas uniquement le prix : il faut tenir une date et livrer des pièces cohérentes.",
+       "url": "https://ateliersfoures.fr/pages/cadeaux-entreprise-maroquinerie-made-in-france?utm_source=openai",
+       "titre": "Cadeaux d'entreprise en cuir - Made in France - Ateliers Fourès"
+      },
+      {
+       "id": "a15",
+       "texte": "Prix affichés sur les pages consultées le 28 novembre 2026. Ce sont des points de comparaison, parfois promotionnels, pas des moyennes de marché.",
+       "url": "https://www.sylviemarcucci.com/boutique-en-ligne/Cabas-c28522288",
+       "titre": "Cabas"
+      },
+      {
+       "id": "a16",
+       "texte": "À Toulouse, Sylvie Marcucci affiche son cabas Lovetoulouse à 189 € ; l’Atelier LeÖri décrit précisément la profondeur, la doublure, le zip et les poches d’un de ses cabas. Nat & Nin affiche le Pablo à 220 € ; le Pliage L de Longchamp en toile est affiché à 135 €. Un sac à dos Cabaïa propose un compartiment ordinateur et détaille son rangement ; sur Vinted, un cabas Longchamp en cuir était marqué vendu avec un prix affiché de 65 €, un cas isolé.",
+       "url": "https://www.sylviemarcucci.com/boutique-en-ligne/Cabas-c28522288",
+       "titre": "Cabas"
+      },
+      {
+       "id": "a17",
+       "texte": "Secrid propose son Miniwallet dès 69 €, avec un guide comparant capacité et épaisseur. L’Atelier du Mont affiche un portefeuille artisanal à 90 €. Etsy présente des modèles gravés à prix inférieur, souvent en promotion, tandis qu’un porte-cartes de téléphone peut remplacer complètement le portefeuille pour certains usages.",
+       "url": "https://secrid.com/fr-fr/wallet-guide/?utm_source=openai",
+       "titre": "Secrid - Wallet Guide"
+      },
+      {
+       "id": "a18",
+       "texte": "La Ceinture Française annonce une majorité de modèles autour de 34–40 €. La Vie est Belt affiche plusieurs ceintures en pneu de vélo à 39–49 €. Sur Etsy, Anthenay propose plusieurs largeurs et demande la mesure exacte ; à Toulouse, Wecandoo vend aussi l’expérience de fabriquer sa propre ceinture à 95 € par personne.",
+       "url": "https://laceinturefrancaise.fr/content/24-pourquoi-nos-ceintures-en-cuir-sont-faites-pour-durer?utm_source=openai",
+       "titre": "Ceinture en cuir durable : fabrication artisanale française | La Ceinture Française"
+      },
+      {
+       "id": "a19",
+       "texte": "Deux stratégies concurrentes sont particulièrement utiles à observer. Rendre l’artisan identifiable : Bleu de Chauffe date et signe la poche intérieure de certains cabas. Donner un recours après l’achat : Le Tanneur propose une évaluation et, selon le cas, un devis de réparation ; à Toulouse, Alexia Ludwig propose déjà de réparer la maroquinerie. Havane peut commencer par montrer qui fabrique et comment entretenir chaque pièce, puis étudier une réparation à l’atelier ou un partenariat avant d’en faire une promesse commerciale.",
+       "url": "https://www.bleu-de-chauffe.com/fr/cabas/1909-cabas-musette-meline-rayures-d-ete-3700716022859.html?utm_source=openai",
+       "titre": "Cabas Méline toile et cuir – Rayures d'été – Sac Bleu de Chauffe fabriqué en France"
+      },
+      {
+       "id": "a20",
+       "texte": "Rendre les trois fiches capables de répondre aux objections. Priorité au schéma de taille de la ceinture, à la photo du portefeuille ouvert et rempli, puis aux mesures utiles et au porté du cabas. Ajoutez une courte vidéo de votre couture au point sellier. Précisez ce que vous pouvez documenter derrière « cuir de France » : provenance des peaux, lieu de tannage, ou les deux. Dites « cuir de vachette à tannage végétal », pas « cuir végétal » ; le procédé ne suffit pas à établir un avantage environnemental.",
+       "url": "https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf",
+       "titre": "Alliance France Cuir"
+      },
+      {
+       "id": "a21",
+       "texte": "Tester deux raisons d’achat à prix identique. Pour le portefeuille : *« Le portefeuille qu’on offre pour ses noces de cuir »* contre *« Retrouvez vos habitudes dans un nouveau portefeuille »*, si l’aménagement le permet. Pour le cabas : *« Trois teintes, trois façons de porter votre cabas »* contre un angle bureau uniquement après les essais de contenance et de porté. Comparez commandes, questions avant achat et motifs de retour, pas seulement les clics.",
+       "url": "https://zoemaroquinerie.com/page/personnalisation?utm_source=openai",
+       "titre": "Personnalisation - Noces de cuir - Noces de Basane"
+      },
+      {
+       "id": "a22",
+       "texte": "Tester Toulouse sans ouvrir de boutique. Organisez une présentation ponctuelle ou proposez un dépôt-test à une boutique de créateurs. Faites essayer la ceinture et manipuler le cabas, puis utilisez un QR code propre à l’événement pour suivre les commandes différées. En parallèle, proposez un devis pilote à quelques entreprises locales si votre capacité le permet, plutôt que de créer tout de suite un catalogue professionnel.",
+       "url": "https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf",
+       "titre": "Alliance France Cuir"
+      }
+     ],
+     "recherches": [
+      {
+       "type": "search",
+       "requete": "France consommation maroquinerie cuir sacs accessoires motivations achat durabilité artisanat fabrication française étude Alliance France Cuir IFOP 2024 2025 marché maroquinerie France",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "cabas cuir tannage végétal fait main Toulouse maroquinerie cabas atelier prix sac artisan Occitanie boutique",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "sac cabas cuir 179 180 189 nat nin cabas cuir prix ordinateur France site officiel",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "forum ceinture cuir pleine fleur qualité ceinture s'abime boucle taille reddit France AchatPourLaVie",
+       "url": null
+      },
+      {
+       "type": "open_page",
+       "requete": null,
+       "url": "https://www.etsy.com/fr/listing/925557262/tres-grand-sac-fourre-tout-sac-shopping?lang_mismatch=1"
+      },
+      {
+       "type": "search",
+       "requete": "site:nat-nin.com/products cabas pablo cuir 220 fermeture poids ordinateur nat nin",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "site:lavieestbelt.fr collections les ceintures pneu velo ceinture 39 45 La Vie est Belt",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "cuir tannage végétal n'est pas cuir vegan DGCCRF CTC allégation environnementale cuir tannage végétal",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "ceinture cuir tannage végétal patine denim ceinture Jean naturel France artisan -noces",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "\"60,00 €\" portefeuille cuir fabriqué en France portefeuille artisanal Frandi taille",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "site:bleu-de-chauffe.com cabas cuir tannage végétal prix cabas France musette sac bleu de chauffe cabas",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "Etsy leather tote bag review \"smell\" \"strap\" \"too\" leather tote bag etsy reviews color not as expected handmade",
+       "url": null
+      },
+      {
+       "type": "search",
+       "requete": "site:alliancefrancecuir.org perception consommation 2023 cuir 85% moins 250 euros sac à main méthode 2023 consommateurs France",
+       "url": null
+      }
+     ],
+     "sources": [],
+     "reponseId": "resp_00b8e77d675722bd006b0b62b70f6487d1b47318799cd7d514",
+     "modele": "{modele-des-angles}",
+     "at": 1795908556444
+    },
+    "verification": {
+     "lignes": [
+      {
+       "affirmation": "Ma recommandation : ne vendez pas d’abord « du cuir qui dure ». Vendez une raison précise de choisir chaque objet, puis montrez ce qui justifie le prix. Pour le cabas, je testerais d’abord le coup de cœur vestimentaire, sans promettre un usage ordinateur non vérifié. Pour le portefeuille, le cadeau personnel et le remplacement sans mauvaise surprise. Pour la ceinture, la bonne taille du premier coup et le plaisir de l’accorder à sa tenue. Les pistes les moins évidentes qui ressortent de la recherche sont les noces de cuir, le souvenir toulousain qu’on utilise vraiment et les cadeaux d’entreprise en petites quantités.",
+       "url": "https://www.etsy.com/listing/925557262/extra-large-tote-bag-shopping-leather?lang_mismatch=1&slug_redirect_followed=1",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "la plateforme refuse la lecture automatique (Reddit, Etsy)",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "J’ai croisé des enquêtes françaises, des avis individuels sur Etsy, Cabaïa et Wecandoo, des discussions sur Reddit et le forum Hardware.fr, des annonces Vinted et des fiches de marques et d’artisans. Les enquêtes donnent des repères nationaux ; les avis expliquent des décisions individuelles ; les offres concurrentes montrent ce qui est commercialisé, pas ce qui se vend le mieux. Les échanges internationaux sur les sacs servent à repérer des usages et des objections, pas à estimer la demande française. Il n’y a pas, dans ces sources, de mesure fiable de la taille des clientèles propres à Havane.",
+       "url": "https://alliancefrancecuir.org/publication/commerce-maroquinerie-ou-les-francais-font-ils-leurs-achats/?utm_source=openai",
+       "verdict": "absent",
+       "portee": "",
+       "note": "Aucun passage pertinent n'a été relevé : la page ne permet de confirmer ni les sources croisées ni l'absence de mesure de la clientèle.",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "La qualité compte autant que le prix, mais il faut pouvoir la juger. Dans l’étude de mars 2025 de l’Alliance France Cuir, organisme de la filière, qualité et prix arrivent au même niveau. 85 % des consommateurs interrogés veulent voir et toucher les articles avant l’achat et 94 % achètent au moins une partie de leur maroquinerie en magasin, dont 42 % combinent magasin et Internet. Pour Havane, cela justifie de traiter les photos de détail, les vidéos de porté et les essais physiques ponctuels comme des outils de vente, pas comme de simples contenus de marque.",
+       "url": "https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "document PDF, que le Studio ne lit pas encore",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "À 180 €, le cabas doit justifier un choix, pas seulement entrer dans un budget. L’enquête d’octobre 2023 donnait 153 € de budget moyen déclaré pour un sac à main, toutes offres confondues, et situait 85 % des répondants sous 250 €. Ce n’est ni un prix moyen du cabas artisanal ni une prévision pour Havane. L’enquête 2025 indique aussi qu’environ un Français sur trois a déjà acheté de la maroquinerie d’occasion : à 180 €, le client peut comparer votre sac à un autre sac neuf, mais aussi à une marque connue sur Vinted.",
+       "url": "https://alliancefrancecuir.org/publication/le-cuir-plebisicite-par-les-francais/?utm_source=openai",
+       "verdict": "partiel",
+       "portee": "Octobre 2023, Français, France (étude « Le cuir et moi »)",
+       "note": "« 2025 » non retrouvé sur la page ; Budget moyen de 153 € et 85 % sous 250 € confirmés. Rien sur le tiers de Français ayant acheté d'occasion, ni sur l'enquête 2025 ou Vinted ; les passages parlent d'achats d'occasion sans chiffre exploitable.",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "Le plaisir est une motivation à part entière. Le baromètre Foire de Paris–L’ObSoCo, mené auprès de 2 000 personnes fin 2025, indique que 71 % des répondants prennent plaisir à offrir des cadeaux. Dans les avis consultés, on retrouve des raisons plus concrètes : des compliments reçus sur un cabas, le plaisir du toucher ou de l’odeur du cuir, la satisfaction d’offrir un portefeuille à son père, ou la fierté de repartir avec une ceinture fabriquée soi-même. À l’inverse, une odeur forte ou une teinte différente des photos peuvent gâcher le plaisir. Montrez la matière telle qu’elle est, pas seulement sous son meilleur éclairage.",
+       "url": "https://www.foiredeparis.fr/fr-FR/presse/communiques-dossiers-de-presse/FDP26--barometre-conso",
+       "verdict": "partiel",
+       "portee": "Baromètre Foire de Paris, publié le 21 novembre 2025, Français, France",
+       "note": "Le baromètre existe et date de fin 2025. Le chiffre de 71 % pour le plaisir d'offrir, l'échantillon de 2 000 personnes et les avis cités ne figurent pas dans les passages (seuls 77 % et 80 % sur consommer avec ses proches).",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "La personne cherche la pièce qui donne du caractère à une tenue simple. Elle compare surtout la silhouette, la teinte et le rendu porté. Déclencheurs à tester : changement de saison, tenue pour un événement, envie de se faire un beau cadeau. Frein : un cognac ou un volume qui paraît différent en vrai.",
+       "url": "https://www.etsy.com/listing/925557262/extra-large-tote-bag-shopping-leather?lang_mismatch=1&slug_redirect_followed=1",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "la plateforme refuse la lecture automatique (Reddit, Etsy)",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "Elle veut une allure soignée sans transporter deux sacs. Elle compare cabas cuir, cabas toile et sac à dos. Déclencheurs : nouveau poste, rentrée, retour au bureau, anses de l’ancien sac qui lâchent. Freins observés : poids une fois chargé, anses qui glissent, ouverture qui réduit le volume réellement utilisable.",
+       "url": "https://www.reddit.com/r/etudiants/comments/1wk2klf/recommandations_de_sac_%C3%A0_main/?utm_source=openai",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "la plateforme refuse la lecture automatique (Reddit, Etsy)",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "L’ancien portefeuille s’use, mais son organisation convient parfaitement. La personne ne veut pas perdre sa poche à monnaie, devoir plier ses billets ou découvrir que sa carte d’identité ne rentre pas. Elle cherche moins un nouveau style qu’un objet qui respecte des gestes acquis.",
+       "url": "https://www.reddit.com/r/AchatPourLaVie/comments/1q9q9rn/portefeuille_billet_et_pieces/?utm_source=openai",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "la plateforme refuse la lecture automatique (Reddit, Etsy)",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "Elle remplace un portefeuille trop épais et compare avec un porte-cartes à mécanisme ou un accessoire de téléphone. Le déclencheur est souvent le passage à moins de cartes ou l’agacement d’avoir une poche encombrée. Elle ne veut pas nécessairement le même produit que la clientèle précédente.",
+       "url": "https://www.reddit.com/r/AchatPourLaVie/comments/1s7n3vi/meilleur_porte_cartes_rfid/?utm_source=openai",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "la plateforme refuse la lecture automatique (Reddit, Etsy)",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "L’ancienne s’est craquelée, déformée ou a lâché. Elle compare le cuir, la boucle et la construction, mais aussi des sangles textiles ou des ceintures en pneu revalorisé. Gros frein en ligne : ne pas savoir à quoi correspond la taille, surtout pour un cadeau.",
+       "url": "https://www.reddit.com/r/AchatPourLaVie/comments/1i0gm6j/une_ceinture_pour_la_vie/?utm_source=openai",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "la plateforme refuse la lecture automatique (Reddit, Etsy)",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "Ils regardent les tranches, les coutures et l’évolution de la matière. Le déclencheur peut être un nouveau jean brut ou la découverte d’un artisan, sans que l’ancien accessoire soit usé. Pour eux, une marque d’usage peut faire partie du charme ; pour d’autres, c’est un défaut.",
+       "url": "https://www.damienbeal.fr/ceinture-cuir-homme-artisanale/?utm_source=openai",
+       "verdict": "absent",
+       "portee": "",
+       "note": "Les passages ne contiennent que des métadonnées de page, rien sur les tranches, les coutures, le jean brut ou la patine.",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "Elle veut un objet utile qui dise quelque chose de la relation. Anniversaire, fête des parents, diplôme, Noël ou deuxième anniversaire de mariage : les noces de cuir donnent une raison de choisir cette matière en particulier. Freins : date de livraison, doute sur le style, erreur de taille, présentation décevante.",
+       "url": "https://www.etsy.com/listing/1886508743/engraved-genuine-leather-walletbring?lang_mismatch=1",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "la plateforme refuse la lecture automatique (Reddit, Etsy)",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "Ils peuvent chercher à soutenir un atelier, à emporter un souvenir qui ne ressemble pas à un souvenir touristique, ou à offrir un objet qui rappelle la ville. L’existence de boutiques de créateurs locales confirme un canal de découverte ; la demande des anciens Toulousains reste une hypothèse à tester.",
+       "url": "https://www.toulouse-tourisme.com/a-voir-a-faire/le-shopping/toulouse-a-du-talent-nos-boutiques-de-createurs/?utm_source=openai",
+       "verdict": "absent",
+       "portee": "",
+       "note": "Les passages ne montrent que le menu du site de l'office de tourisme ; rien sur les boutiques de créateurs ni sur les motivations des anciens Toulousains.",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "Une PME, une agence ou un cabinet cherche un objet pour remercier quelques clients ou collaborateurs, marquer un départ ou célébrer un anniversaire d’entreprise. Des ateliers occitans vendent déjà cette prestation. Le frein n’est pas uniquement le prix : il faut tenir une date et livrer des pièces cohérentes.",
+       "url": "https://ateliersfoures.fr/pages/cadeaux-entreprise-maroquinerie-made-in-france?utm_source=openai",
+       "verdict": "partiel",
+       "portee": "",
+       "note": "Un atelier du Tarn (Occitanie) propose des cadeaux d'entreprise en cuir. Rien sur les besoins des PME, ni sur les délais ou la cohérence des séries comme freins.",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "Prix affichés sur les pages consultées le 28 novembre 2026. Ce sont des points de comparaison, parfois promotionnels, pas des moyennes de marché.",
+       "url": "https://www.sylviemarcucci.com/boutique-en-ligne/Cabas-c28522288",
+       "verdict": "absent",
+       "portee": "",
+       "note": "Les passages sont du code technique Wix, sans prix ni date de consultation.",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "À Toulouse, Sylvie Marcucci affiche son cabas Lovetoulouse à 189 € ; l’Atelier LeÖri décrit précisément la profondeur, la doublure, le zip et les poches d’un de ses cabas. Nat & Nin affiche le Pablo à 220 € ; le Pliage L de Longchamp en toile est affiché à 135 €. Un sac à dos Cabaïa propose un compartiment ordinateur et détaille son rangement ; sur Vinted, un cabas Longchamp en cuir était marqué vendu avec un prix affiché de 65 €, un cas isolé.",
+       "url": "https://www.sylviemarcucci.com/boutique-en-ligne/Cabas-c28522288",
+       "verdict": "absent",
+       "portee": "",
+       "note": "Aucun prix ni description produit dans les passages, uniquement du code Wix : ni le cabas à 189 €, ni les autres marques ni Vinted ne sont étayés.",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "Secrid propose son Miniwallet dès 69 €, avec un guide comparant capacité et épaisseur. L’Atelier du Mont affiche un portefeuille artisanal à 90 €. Etsy présente des modèles gravés à prix inférieur, souvent en promotion, tandis qu’un porte-cartes de téléphone peut remplacer complètement le portefeuille pour certains usages.",
+       "url": "https://secrid.com/fr-fr/wallet-guide/?utm_source=openai",
+       "verdict": "partiel",
+       "portee": "",
+       "note": "Le guide Secrid indique des dimensions et une capacité de 6 cartes pour son modèle le plus minimaliste. Le prix de 69 € n'apparaît pas, ni L'Atelier du Mont, ni Etsy.",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "La Ceinture Française annonce une majorité de modèles autour de 34–40 €. La Vie est Belt affiche plusieurs ceintures en pneu de vélo à 39–49 €. Sur Etsy, Anthenay propose plusieurs largeurs et demande la mesure exacte ; à Toulouse, Wecandoo vend aussi l’expérience de fabriquer sa propre ceinture à 95 € par personne.",
+       "url": "https://laceinturefrancaise.fr/content/24-pourquoi-nos-ceintures-en-cuir-sont-faites-pour-durer?utm_source=openai",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "page non lue par le Studio (accès refusé ou contenu chargé après coup)",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "Deux stratégies concurrentes sont particulièrement utiles à observer. Rendre l’artisan identifiable : Bleu de Chauffe date et signe la poche intérieure de certains cabas. Donner un recours après l’achat : Le Tanneur propose une évaluation et, selon le cas, un devis de réparation ; à Toulouse, Alexia Ludwig propose déjà de réparer la maroquinerie. Havane peut commencer par montrer qui fabrique et comment entretenir chaque pièce, puis étudier une réparation à l’atelier ou un partenariat avant d’en faire une promesse commerciale.",
+       "url": "https://www.bleu-de-chauffe.com/fr/cabas/1909-cabas-musette-meline-rayures-d-ete-3700716022859.html?utm_source=openai",
+       "verdict": "absent",
+       "portee": "",
+       "note": "Aucun passage pertinent : rien sur la poche datée et signée de Bleu de Chauffe, ni sur Le Tanneur ou Alexia Ludwig.",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "Rendre les trois fiches capables de répondre aux objections. Priorité au schéma de taille de la ceinture, à la photo du portefeuille ouvert et rempli, puis aux mesures utiles et au porté du cabas. Ajoutez une courte vidéo de votre couture au point sellier. Précisez ce que vous pouvez documenter derrière « cuir de France » : provenance des peaux, lieu de tannage, ou les deux. Dites « cuir de vachette à tannage végétal », pas « cuir végétal » ; le procédé ne suffit pas à établir un avantage environnemental.",
+       "url": "https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "document PDF, que le Studio ne lit pas encore",
+       "parLeCode": true
+      },
+      {
+       "affirmation": "Tester deux raisons d’achat à prix identique. Pour le portefeuille : *« Le portefeuille qu’on offre pour ses noces de cuir »* contre *« Retrouvez vos habitudes dans un nouveau portefeuille »*, si l’aménagement le permet. Pour le cabas : *« Trois teintes, trois façons de porter votre cabas »* contre un angle bureau uniquement après les essais de contenance et de porté. Comparez commandes, questions avant achat et motifs de retour, pas seulement les clics.",
+       "url": "https://zoemaroquinerie.com/page/personnalisation?utm_source=openai",
+       "verdict": "partiel",
+       "portee": "",
+       "note": "La page évoque les noces de cuir (2 ans de mariage) et la personnalisation. Elle ne dit rien des tests de formulations, du cabas ni des indicateurs à comparer.",
+       "parLeCode": false
+      },
+      {
+       "affirmation": "Tester Toulouse sans ouvrir de boutique. Organisez une présentation ponctuelle ou proposez un dépôt-test à une boutique de créateurs. Faites essayer la ceinture et manipuler le cabas, puis utilisez un QR code propre à l’événement pour suivre les commandes différées. En parallèle, proposez un devis pilote à quelques entreprises locales si votre capacité le permet, plutôt que de créer tout de suite un catalogue professionnel.",
+       "url": "https://alliancefrancecuir.org/wp-content/uploads/2025/06/CP_Etudecommercemaroquinerie.pdf",
+       "verdict": "non_verifiable",
+       "portee": "",
+       "note": "document PDF, que le Studio ne lit pas encore",
+       "parLeCode": true
+      }
+     ],
+     "at": 1795908566984
+    }
+   },
+   "status": "confirmed"
+  }
+ ],
+ "strategie": {
+  "marketing_strategy_active": [
+   {
+    "project_id": "5x53gozddfs14xjg",
+    "strategy_id": "strategy-atdfrqx0eu9salk1"
+   }
+  ],
+  "marketing_strategy_versions": [
+   {
+    "id": "strategy-atdfrqx0eu9salk1",
+    "project_id": "5x53gozddfs14xjg",
+    "version": 1,
+    "angle_id": "strategie-3",
+    "angle_json": "{\"id\":\"strategie-3\",\"title\":\"L’appartenance — Toulouse qu’on garde avec soi\",\"audience\":\"Les Toulousains de cœur, notamment ceux qui vivent ailleurs : anciens habitants, personnes qui y ont étudié ou pour qui la ville reste liée à un moment fondateur de leur vie.\",\"situation\":\"\",\"notPriority\":\"\",\"tension\":\"\",\"motivation\":\"Ils ne cherchent pas forcément à afficher d’où ils viennent. Ils veulent garder une place, dans leur vie actuelle, à un endroit où ils se sont sentis chez eux. Une rue familière peut les toucher davantage qu’une vue du Capitole.\",\"benefit\":\"La tendresse d’une reconnaissance intime : « Même ailleurs, c’est encore un peu chez moi. »\",\"promise\":\"Havane, la maroquinerie des Toulousains de cœur. L’univers raconte la ville vécue plutôt que la ville visitée : rues de quartier, trajets familiers, souvenirs de départ et de retour. Le cabas, le portefeuille et la ceinture apparaissent dans des scènes ordinaires, à Toulouse comme ailleurs.\",\"rationale\":\"Les pièces sont réellement faites à Toulouse. La ville n’est donc pas un décor ajouté à la publicité : c’est de là que vient l’objet qu’on prendra le matin, qu’on portera ou qu’on sortira au comptoir d’un café. L’achat donne une place à Toulouse dans les gestes d’aujourd’hui.\",\"proofs\":[\"Activité : products\",\"Offre : maroquinerie artisanale qui fabrique et vend en ligne des sacs, des portefeuilles et des ceintures en cuir : sacs en cuir, portefeuilles en cuir, ceintures en cuir\",\"Client idéal : des gens qui veulent un bel objet en cuir qui dure des années, pour eux ou pour l'offrir\",\"Image voulue : chaleureux, élégant et artisanal\",\"Prix : environ 180 € le sac, 60 € le portefeuille et 50 € la ceinture\"],\"objections\":[],\"limits\":[\"Fournis une photo ou l'accord écrit des personnes qui apparaissent dans les films.\",\"Annonce clairement que la voix off et l'histoire sont une scène jouée, pas le récit d'une vraie cliente.\",\"Teste d'abord l'envie des anciens Toulousains, car l'étude la présente seulement comme une hypothèse.\",\"Rien n'est promis sans preuve : seuls les faits donnés par le client et les affirmations de l'étude au verdict « confirmé » s'écrivent comme des faits.\",\"Aucune personne dans une image sans photo fournie par le client ou son accord écrit.\",\"Une scène jouée (prénoms, voix ou paroles écrites par la marque) est annoncée comme telle, jamais présentée comme un vrai client.\",\"Jamais d'angle cadeau : la marque ne se vend pas comme un cadeau à offrir.\",\"Aucun ordre donné au lecteur dans les accroches.\",\"Aucune caractéristique du produit ou de l'entreprise inventée.\"],\"tone\":\"La tendresse d’une reconnaissance intime : « Même ailleurs, c’est encore un peu chez moi. »\",\"messages\":[\"J’ai quitté Toulouse. Pas tout à fait.\",\"Havane. Toulouse avec soi.\"],\"exclusions\":[],\"visualDirection\":\"« Pas tout à fait ». Dans un café à Lille, une femme sort son portefeuille Havane. En voix off : « J’ai quitté Toulouse. » Une image très brève interrompt la scène : la lumière sur les briques de son ancienne rue à Saint-Cyprien, à l’heure où elle rentrait. Retour au comptoir : « Pas tout à fait. » Dernier plan sur le portefeuille, avec la mention « Havane — Fait main à Toulouse ». La série suit d’autres personnes et d’autres trajectoires, avec le cabas ou la ceinture au cœur de la même histoire : ce qui reste de chez soi quand on vit ailleurs.\",\"examples\":{\"hero\":\"J’ai quitté Toulouse. Pas tout à fait.\",\"subtext\":\"Havane, la maroquinerie des Toulousains de cœur. L’univers raconte la ville vécue plutôt que la ville visitée : rues de quartier, trajets familiers, souvenirs de départ et de retour. Le cabas, le portefeuille et la ceinture apparaissent dans des scènes ordinaires, à Toulouse comme ailleurs.\",\"cta\":\"\",\"advertisement\":\"« Pas tout à fait ». Dans un café à Lille, une femme sort son portefeuille Havane. En voix off : « J’ai quitté Toulouse. » Une image très brève interrompt la scène : la lumière sur les briques de son ancienne rue à Saint-Cyprien, à l’heure où elle rentrait. Retour au comptoir : « Pas tout à fait. » Dernier plan sur le portefeuille, avec la mention « Havane — Fait main à Toulouse ». La série suit d’autres personnes et d’autres trajectoires, avec le cabas ou la ceinture au cœur de la même histoire : ce qui reste de chez soi quand on vit ailleurs.\"},\"source\":\"creative_hypothesis\",\"sources\":[{\"kind\":\"dated_source\",\"label\":\"alliancefrancecuir.org\",\"value\":\"L’enquête d’octobre 2023 donnait 153 € de budget moyen déclaré pour un sac à main, toutes offres confondues\",\"ref\":\"https://alliancefrancecuir.org/publication/le-cuir-plebisicite-par-les-francais/?utm_source=openai\",\"date\":\"octobre 2023, Français, France\"},{\"kind\":\"dated_source\",\"label\":\"alliancefrancecuir.org\",\"value\":\"et situait 85 % des répondants sous 250 €.\",\"ref\":\"https://alliancefrancecuir.org/publication/le-cuir-plebisicite-par-les-francais/?utm_source=openai\",\"date\":\"octobre 2023, Français, France\"}]}",
+    "input_digest": "v2:24b1d355c1e9d2b84761ce3640cb00ae81f1e868af5fe6273fffa28ea26ec0ef",
+    "activated_at": 1795959620866
+   }
+  ],
+  "marketing_strategy_sets": []
+ },
+ "reglages": [
+  {
+   "key": "billing.v2.migrated",
+   "value": 1795794764229
+  },
+  {
+   "key": "ai.prices",
+   "value": {
+    "anthropic:web_search": {
+     "unit": "call",
+     "perCall": 0.01
+    },
+    "{modele-des-angles}": {
+     "unit": "tokens",
+     "inputPerM": 2,
+     "outputPerM": 10
+    },
+    "openai:web_search": {
+     "unit": "call",
+     "perCall": 0.01
+    }
+   }
+  },
+  {
+   "key": "ai.prices.checkedAt",
+   "value": 1793966400000
+  },
+  {
+   "key": "sina.planche.envrai",
+   "value": true
+  },
+  {
+   "key": "sina.angles.v2",
+   "value": true
+  },
+  {
+   "key": "ai.textModels",
+   "value": {
+    "{modele-des-angles}": {
+     "enabled": true,
+     "confirmedAt": 1795907285031
+    }
+   }
+  },
+  {
+   "key": "sina.etapes_ouvertes",
+   "value": [
+    9
+   ]
+  }
+ ],
+ "tachesDuPlan": [
+  {
+   "id": "uaoxsm8ar9zpjk3s",
+   "status": "failed",
+   "payload": {
+    "projectId": "5x53gozddfs14xjg",
+    "conversationId": "zjcub14gnvj7f0q9",
+    "capMicro": 1215852,
+    "guidance": null,
+    "annonceMicro": 334854,
+    "lang": "fr",
+    "strategyVersion": "strategy-atdfrqx0eu9salk1",
+    "strategyInputDigest": "v2:24b1d355c1e9d2b84761ce3640cb00ae81f1e868af5fe6273fffa28ea26ec0ef"
+   },
+   "error": "plafond de dépense atteint : l'appel suivant n'a pas été envoyé (rien de plus n'est décompté). C'est le plafond de CETTE création, fixé à l'avance par le Studio : le budget d'IA du client n'est pas épuisé.",
+   "checkpoint": "{}",
+   "created_at": 1795959758101,
+   "updated_at": 1795959758423
+  },
+  {
+   "id": "zi3k1lu1m1z6tv7p",
+   "status": "failed",
+   "payload": {
+    "projectId": "5x53gozddfs14xjg",
+    "conversationId": "zjcub14gnvj7f0q9",
+    "capMicro": 1215852,
+    "guidance": null,
+    "annonceMicro": 334854,
+    "lang": "fr",
+    "strategyVersion": "strategy-atdfrqx0eu9salk1",
+    "strategyInputDigest": "v2:24b1d355c1e9d2b84761ce3640cb00ae81f1e868af5fe6273fffa28ea26ec0ef"
+   },
+   "error": "plafond de dépense atteint : l'appel suivant n'a pas été envoyé (rien de plus n'est décompté). C'est le plafond de CETTE création, fixé à l'avance par le Studio : le budget d'IA du client n'est pas épuisé.",
+   "checkpoint": "{}",
+   "created_at": 1795959864071,
+   "updated_at": 1795959864396
+  }
+ ],
+ "reservesRelevees": {
+  "postsPlanCallCapMicro": 412314,
+  "postsJudgeCallCapMicro": 195612,
+  "postsPlanMaxMicro": 1215852,
+  "postsPlanTypicalMicro": 334854,
+  "doubleDuProbable": 669708,
+  "source": "calculées sans appel dans cette base (posts-plan.ts), le 29 novembre 2026"
+ }
+}
