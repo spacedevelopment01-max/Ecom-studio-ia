@@ -1,0 +1,7 @@
+
+CLIENT : Tu peux d'abord me montrer les dessins de ma page d'accueil ?
+
+SINA : Ton accueil n'a pas encore été dessiné : je n'ai rien à te montrer pour l'instant. Ton plan de publications reste en attente, il ne se perd pas.
+  ❓ Veux-tu que je dessine ta page d'accueil, sur ordinateur et sur téléphone ? C'est payant : une carte t'en indiquera le coût avant tout départ. Tu verras les dessins avant que j'aille plus loin.  [Oui, dessine ma page d'accueil | Non, revenons à mes publications]
+
+— état : waiting_user · étape 7 · budget engagé 6.56683488372093 % · 16 s

@@ -1,0 +1,12 @@
+
+CLIENT : Oui, dessine ma page d'accueil
+
+SINA : 
+   · tools.open fait : Notice de site.dessiner, site.dessin.voir.
+
+SINA : Je dessine ta page d'accueil sur ordinateur et sur téléphone, autour de ton angle « L'appartenance ». Je te montre les dessins avant d'aller plus loin. La carte qui s'affiche t'indique le coût, et rien ne démarre avant ta confirmation.
+   (confirmation)
+
+🟧 CARTE D'ACCORD : cost
+
+— état : waiting_confirmation · étape 7 · budget engagé 6.704032558139534 % · 12 s
