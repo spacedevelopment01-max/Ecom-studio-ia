@@ -1,0 +1,8 @@
+   (approved)
+   · posts.plan fait : Plan des 3 groupes de publications en cours d'écriture (quelques minutes).
+   · jobs.wait REFUS : Tâche terminée : je relis le résultat.
+
+SINA : Ton plan n'a pas abouti : la création s'est arrêtée parce qu'elle a atteint la limite de dépense fixée à l'avance pour elle. Ton budget IA n'est pas épuisé.
+  ❓ Veux-tu que je relance l'écriture de ton plan ? Une nouvelle carte t'indiquera son coût, et rien ne démarre sans ta confirmation.  [Oui, relance le plan | Non, pas maintenant]
+
+— état : waiting_user · étape 7 · budget engagé 3.3410441860465117 % · 32 s

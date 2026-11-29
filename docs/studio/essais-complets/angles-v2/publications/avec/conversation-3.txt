@@ -1,0 +1,7 @@
+
+CLIENT : On peut faire mes publications pour les réseaux maintenant ?
+
+SINA : D'accord, on fait tes publications maintenant. Tes coordonnées et tes prix pourront attendre.
+  ❓ Sur quels réseaux publies-tu (Instagram, Facebook, TikTok, Pinterest, LinkedIn, YouTube) ?  [Instagram | Instagram et Facebook | Instagram, Facebook et TikTok | Instagram et Pinterest]
+
+— état : waiting_user · étape 7 · budget engagé 3.0099302325581396 % · 8 s
