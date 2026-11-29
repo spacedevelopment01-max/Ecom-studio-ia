@@ -72,6 +72,7 @@ import { designPhotos, lignePhotosDeLaPlanche, photoBudgetBrief, photoBudgetGaps
 import { briefUsable, misplacedProductPhotos, productSlotSection, showsProductAlone } from "./brand";
 import { clientImages, CUSTOM_BRAND_JOB, examplePhotoCount, productImageIds, photoSlots, photosToCreate, COPY_REVIEW_CAP_MICRO, MAX_COPY_FIXES, MAX_PHOTO_FIXES, MIN_PHOTOS_TO_REVIEW, PHOTO_REVIEW_CAP_MICRO, SECTION_TEXT_CAP_MICRO, SITE_PLAN_CAP_MICRO, siteArtDirection, sitePhotoName, textPlacementLine, type ImagesMode } from "./brand";
 import { causePourLeClient } from "../../ai/phrase-pour-le-client";
+import { strategieChoisie, strategieEnBref } from "../angles-v2/communication";
 
 /** Ce que le client voit dans le fil : l'aperçu vivant de son thème et sa composition. */
 /** La carte du site dans le fil après une modification : l'aperçu et ses pages, sans le détail (custom.show le donne). */
@@ -317,6 +318,8 @@ export async function runDesign(ctx: ToolContext, a: DesignArgs, mode: DesignMod
   if (!ready.ok) return { ok: false, result: { ok: false, summary: L(`Conception impossible pour l'instant : ${ready.reason} Rien n'est payé.`, "Design unavailable: a knowledge file is missing."), hint: "Dis au client, simplement, qu'un réglage du Studio manque et que rien n'a été payé ; ne relance rien.", internal: true } };
   const j = (() => { try { return journeyOf(ctx.conversationId); } catch { return null; } })();
   const site = siteKind(ctx), assets = brandAssets(p.id), keys = conceptKeys(site);
+  // La stratégie choisie (méthode retenue) : le second regard la lit en une ligne, à la place d'un rôle d'angle d'avant.
+  const strategieV2 = strategieChoisie(j);
   const products = (() => { try { return listProducts(p.id).map((x) => `- ${x.data.title}${x.data.price != null ? ` · ${(x.data.price / 100).toFixed(2).replace(".", ",")} €` : ""}${x.data.options.length ? ` · options : ${x.data.options.map((o) => `${o.name} (${o.values.join(", ")})`).join(" ; ")}` : ""}${x.data.description_html ? ` · ${x.data.description_html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 500)}` : ""}`); } catch { return []; } })();
   const ambiance = a.ambiance ?? f.ambiance ?? null;
   const summary = (d: Design) => JSON.stringify({ concept: d.concept, header: d.header, footer: d.footer, pages: d.pages.map((pg) => ({ key: pg.key, label: pg.label, sections: pg.sections.map((x) => x.section) })) });
@@ -470,7 +473,7 @@ export async function runDesign(ctx: ToolContext, a: DesignArgs, mode: DesignMod
         llmJson({ nouvelleSiChangee: true, task: "quality_control", userId: ctx.user.id, projectId: p.id, jobId, system: educated(SECOND_REGARD_SYSTEM, "secondRegard"), promptKey: "syna-custom-second-regard-1", prompt: text, maxTokens: 3000, maxOutputTokens: 6000, usageKey: key, routing: { difficulty: "complex" } }, SecondRegardSchema)));
   const regard = regardRaw ? async (x: Design, key: string): Promise<SecondRegard> => {
     const pages: RegardPage[] = x.pages.flatMap((pg) => { const k = kindOfKey(pg.key); if (!k) return []; const r = partitionChoisie(x, pg, k, facts); return [{ key: pg.key, partition: r.partition, why: r.why }]; });
-    return SecondRegardSchema.parse(await regardRaw(secondRegardPrompt({ brief, preuves: preuvesText, business: site.business, angle: oc.angle, design: x, pages }), key));
+    return SecondRegardSchema.parse(await regardRaw(secondRegardPrompt({ brief, preuves: preuvesText, business: site.business, angle: oc.angle ?? (strategieV2 ? strategieEnBref(strategieV2) : null), design: x, pages }), key));
   } : null;
   let originality: OriginalityOutcome | null = null;
   let d: Design, c: ReturnType<typeof check>, calls = 0;

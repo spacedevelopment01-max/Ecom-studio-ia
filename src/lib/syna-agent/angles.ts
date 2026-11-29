@@ -16,7 +16,8 @@ import type { Journey } from "./journey";
 import { shownAngles, type AngleRole } from "./angle-roles";
 import type { ClientType } from "../ads-v2/types";
 import type { AngleId } from "../marketing-strategy/types";
-import type { StrategieV2 } from "./angles-v2/dossier";
+import { lireDossier, type StrategieV2 } from "./angles-v2/dossier";
+import { accrocheSansOrdre, affirmationsConfirmees, LIMITES_DE_LA_METHODE, signatureSansOrdre } from "./angles-v2/communication";
 import { fontFace } from "./identities";
 
 export type SinaAngle = {
@@ -139,14 +140,20 @@ const host = (url: string) => { try { return new URL(url).hostname.replace(/^www
  * actif du projet) : la clientèle, sa motivation, l'émotion, le positionnement, la signature, l'accroche et la campagne,
  * mot pour mot ; les conditions de la vérification en limites (rien n'est écrit avant d'être prouvé).
  */
-export function marketingStrategieOf(a: SinaAngle, s: StrategieV2, facts: string): MarketingAngle {
+export function marketingStrategieOf(a: SinaAngle, s: StrategieV2, facts: string, confirmees: { texte: string; url: string; portee: string }[] = []): MarketingAngle {
+  // Une accroche que le contrôle a vue donner un ordre au lecteur n'est jamais reprise telle quelle (règle du propriétaire).
+  const accroche = accrocheSansOrdre(s), signature = signatureSansOrdre(s);
   return {
     id: s.id as AngleId, title: s.titre, audience: s.clientele, situation: "", notPriority: "",
     tension: "", motivation: s.psychologie, benefit: s.emotion, promise: s.positionnement, rationale: s.pourquoi,
-    proofs: facts.split("\n").filter(Boolean).slice(0, 40), objections: [], limits: s.conditions,
-    tone: s.emotion, messages: [s.accroche, s.signature].filter(Boolean), exclusions: [], visualDirection: s.campagne,
-    examples: { hero: s.accroche, subtext: s.positionnement, cta: "", advertisement: s.campagne },
-    source: "creative_hypothesis", sources: [],
+    proofs: facts.split("\n").filter(Boolean).slice(0, 40), objections: [],
+    // Les conditions de la vérification, puis les règles de la méthode : des limites que lit toute la communication.
+    limits: [...new Set([...s.conditions, ...LIMITES_DE_LA_METHODE])],
+    tone: s.emotion, messages: [accroche, signature].filter(Boolean), exclusions: [], visualDirection: s.campagne,
+    examples: { hero: accroche || signature, subtext: s.positionnement, cta: "", advertisement: s.campagne },
+    source: "creative_hypothesis",
+    // Les seules affirmations de l'étude qui peuvent servir de preuve : celles au verdict « confirmé ».
+    sources: confirmees.map((c) => ({ kind: "dated_source" as const, label: host(c.url), value: c.texte, ref: c.url, ...(c.portee ? { date: c.portee } : {}) })),
   };
 }
 
@@ -172,7 +179,8 @@ export function chooseAngle(projectId: string, j: Journey, angleId: string, idem
   const a = j.angles?.list.find((x) => x.id === angleId), shown = j.angles?.shown?.find((x) => x.id === angleId), role = shown?.role;
   if (!a || !shown || (!role && !a.strategie)) return { ok: false, error: "angle inconnu" };
   try {
-    const m = a.strategie ? marketingStrategieOf(a, a.strategie, angleFacts(j, projectId)) : marketingAngleOf(a, role!, angleFacts(j, projectId));
+    // L'étude vérifiée est relue dans la mémoire du projet (angles.v2.dossier) : aucune recherche n'est refaite.
+    const m = a.strategie ? marketingStrategieOf(a, a.strategie, angleFacts(j, projectId), affirmationsConfirmees(lireDossier(projectId))) : marketingAngleOf(a, role!, angleFacts(j, projectId));
     const active = activateSinaAngle(projectId, m, idempotencyKey);
     return { ok: active.angleId === m.id };
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
@@ -186,6 +194,9 @@ export function chooseAngle(projectId: string, j: Journey, angleId: string, idem
 export function clientTypesOf(j: Journey): ClientType[] {
   const a = j.angles;
   if (!a?.list.length) return [];
+  // Sans angle (son choix, méthode retenue du 28 novembre 2026), même après avoir vu des stratégies : ses publicités
+  // parlent de sa marque et de son offre, jamais aux clientèles des stratégies qu'il n'a pas voulues.
+  if (j.sansAngle && !j.angleChoice) return [];
   const chosen = j.angleChoice?.id ?? null;
   const shown = (a.shown ?? []).map((x) => x.id);
   const order = [...(chosen ? [chosen] : []), ...shown.filter((id) => id !== chosen), ...(a.reserve ?? []).filter((id) => id !== chosen && !shown.includes(id))];
@@ -201,7 +212,8 @@ export function clientTypesOf(j: Journey): ClientType[] {
       angleId: x.id, name, who: (x.client?.who || x.person || x.audience || "").trim(),
       wants: [x.client?.wants, x.client?.needs].filter(Boolean).join(" ; ") || x.motivation || "",
       featured: x.featured?.trim() || null, argument: x.argument?.trim() || null,
-      message: x.message ?? "", emotion: x.emotion ?? "", chosen: x.id === chosen,
+      // Une accroche de la méthode retenue que le contrôle a vue donner un ordre au lecteur ne se reprend jamais telle quelle.
+      message: x.strategie ? accrocheSansOrdre(x.strategie) : x.message ?? "", emotion: x.emotion ?? "", chosen: x.id === chosen,
     });
   }
   return out;

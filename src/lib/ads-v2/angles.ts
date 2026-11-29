@@ -2,7 +2,7 @@
  * Angles publicitaires (Ads V2) : réellement différents, chacun avec sa propre MATIÈRE (un fait, un usage, une
  * objection et sa réponse, une preuve, une prestation…). Deux annonces qui disent la même chose ne testent rien.
  * Choix local et déterministe : l'angle n'existe que si sa matière existe (pas d'objection sans réponse, pas de
- * preuve manquante, pas d'offre non configurée, pas d'idée cadeau pour un service).
+ * preuve manquante, pas d'offre non configurée, jamais d'idée cadeau).
  */
 import crypto from "node:crypto";
 import type { AdInsight, AnglePlan, AngleType, ClientType } from "./types";
@@ -36,8 +36,7 @@ export function angleCandidates(i: AdInsight): Candidate[] {
     if (i.proofs[0]) add("proof", i.proofs[0], "une preuve disponible rassure");
     if (origin) add("origin_craft", `${origin.label} : ${origin.value}`, "l'origine ou le savoir-faire différencie");
     if (i.usage[1]) add("use_case", i.usage[1], "projeter l'usage dans le quotidien");
-    if (!i.audience.adultsOnly && i.category.id !== "digital") add("gift", i.offerName, "un cadeau a une échéance naturelle");
-    else if (i.audience.adultsOnly) add("gift", i.offerName, "les parents et l'entourage offrent");
+    // Jamais d'angle cadeau (règle du propriétaire, méthode retenue des angles du 28 novembre 2026) : plus d'idée cadeau.
   } else {
     for (const s of i.services.slice(0, 2)) add("demonstration", s.description ? `${s.name} : ${s.description}` : s.name, "montrer le travail réel");
     if (i.problem) add("problem_solution", i.problem, "le client reconnaît son besoin");

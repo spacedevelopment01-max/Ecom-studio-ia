@@ -11,6 +11,7 @@
  */
 import type { Project } from "../projects";
 import { lintClaims, lintHollow } from "../ai/tasks";
+import { limitesDuProjet } from "../syna-agent/angles-v2/communication";
 import { adPolicyIssues } from "../engine/ad-craft";
 import type { AdCopy, AdInsight } from "./types";
 
@@ -31,7 +32,7 @@ export function claimIssues(copies: { id: string; copy: AdCopy }[], p: Project, 
   for (const { id, copy } of copies) {
     const list: ClaimIssue[] = [];
     const fields: [string, string][] = [["hook", copy.hook], ["primary", copy.primary], ["headline", copy.headline], ["description", copy.description], ...(copy.hookB ? ([["hookB", copy.hookB]] as [string, string][]) : []), ...(copy.sub ? ([["sub", copy.sub]] as [string, string][]) : [])];
-    for (const c of lintClaims({ hook: copy.hook, primary: copy.primary, headline: copy.headline, description: copy.description, ...(copy.sub ? { sub: copy.sub } : {}) }, p)) list.push({ code: "unverified_claim", field: c.path, term: c.term, fix: `« ${c.term} » (${c.label}) n'est pas confirmé : retire-le ou remplace-le par un fait confirmé` });
+    for (const c of lintClaims({ hook: copy.hook, primary: copy.primary, headline: copy.headline, description: copy.description, ...(copy.sub ? { sub: copy.sub } : {}) }, p, limitesDuProjet(p.id))) list.push({ code: "unverified_claim", field: c.path, term: c.term, fix: `« ${c.term} » (${c.label}) n'est pas confirmé : retire-le ou remplace-le par un fait confirmé` });
     for (const h of lintHollow({ hook: copy.hook, primary: copy.primary, headline: copy.headline })) list.push({ code: "hollow", field: h.path, term: h.term, fix: `formule creuse « ${h.term} » : remplace-la par un détail concret` });
     for (const [field, text] of fields) {
       const t = norm(text);

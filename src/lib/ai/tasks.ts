@@ -395,7 +395,9 @@ const FAIT_MAIN = /(?:fait|fabriqu|cousu|façonn|tiss|mont|assembl|réalis|taill
  * prises par SINA) : des faits confirmés (textes) et des prix connus (en euros). Essai réel du 17 novembre 2026 : les
  * prix du catalogue et « faits à la main », dit par la cliente, étaient signalés « à confirmer ».
  */
-export function lintClaims(content: unknown, p: Project, extra: { facts?: (string | null | undefined)[]; prices?: number[]; /** Ce que le client ne veut pas montrer (ses faits à montrer, 27 novembre 2026) : jamais écrit. */ interdits?: string[] } = {}): { path: string; term: string; label: string }[] {
+export function lintClaims(content: unknown, p: Project, extra: { facts?: (string | null | undefined)[]; prices?: number[]; /** Ce que le client ne veut pas montrer (ses faits à montrer, 27 novembre 2026) : jamais écrit. */ interdits?: string[];
+  /** Les limites de la stratégie choisie, contrôlées par le code (angles-v2/communication.ts) : chiffres de l'étude non confirmés, scènes jouées non annoncées. */
+  limites?: (texte: string) => { term: string; label: string }[] } = {}): { path: string; term: string; label: string }[] {
   const allowed = p.product.facts
     .filter((f) => f.status === "confirmed")
     .map((f) => `${f.label} ${f.value}`)
@@ -428,6 +430,7 @@ export function lintClaims(content: unknown, p: Project, extra: { facts?: (strin
         const w = t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
         if (w.length >= 2 && ` ${v.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ")} `.includes(` ${w} `) && !issues.some((x) => x.path === path && x.term === t)) issues.push({ path, term: t, label: L("information que le client ne veut pas montrer", "information the client does not want shown") });
       }
+      for (const x of extra.limites?.(v) ?? []) if (!issues.some((y) => y.path === path && y.term === x.term)) issues.push({ path, term: x.term, label: x.label });
       if (prices) {
         for (const m of v.matchAll(PRICE_RE)) {
           const n = Number((m[1] ?? m[2]).replace(/\s/g, "").replace(/\.(?=\d{3}(?:\D|$))/g, "").replace(",", "."));

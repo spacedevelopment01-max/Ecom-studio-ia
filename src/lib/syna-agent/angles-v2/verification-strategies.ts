@@ -81,6 +81,8 @@ const IMPERATIFS = /^(découvre|découvrez|offre|offrez|choisis|choisissez|comma
 const MIXTE = /(femmes?\s+et\s+(les\s+|des\s+)?hommes?|hommes?\s+et\s+(les\s+|des\s+)?femmes?|mixtes?|unisexes?|pour\s+tous|les\s+deux|tout\s+le\s+monde)/iu;
 /** La marque s'adresse-t-elle aux deux ? (d'après les mots du client sur sa clientèle et son offre) */
 export const marqueMixte = (mots: string) => MIXTE.test(mots);
+/** Une accroche ou une signature qui commence par un ordre au lecteur (le même contrôle que la vérification). */
+export const commenceParUnOrdre = (t: string) => IMPERATIFS.test(t.replace(/^[«"“\s]+/, ""));
 const SEULEMENT_ELLES = /(?<![\p{L}])(femmes?|elles|mères|filles|clientes)(?![\p{L}])/iu, SEULEMENT_EUX = /(?<![\p{L}])(hommes?|pères|garçons|messieurs)(?![\p{L}])/iu;
 const PAROLE_JOUEE = /«[^»]*(?<![\p{L}])(je|j'|moi|mon|ma|mes)(?![\p{L}])[^»]*»/iu;
 
