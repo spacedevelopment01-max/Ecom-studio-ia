@@ -81,6 +81,13 @@ blender -b -P moteur/scene_blender.py -- --assembler --sortie images --son son.w
 - Morceaux d'essai : « Shape of You » (aucun blanc de 0,70 s : que des rebonds) et « Seven Nation Army » (riff écrit
   de mémoire, sûr ; les deux blanches laissent des blancs de 0,97 s : 7 passages en tube sur 10 s).
 
+## Règle permanente du propriétaire : aucun élément décoratif
+AUCUN élément décoratif qui ressemble à un élément du parcours. Un tube n'existe que si la bille passe dedans ; une
+touche (plaque, capsule) n'existe que si la bille la frappe ; pas de filet, rail ni support factice. Une image ne se
+remplit jamais avec des objets factices : seulement avec les éléments à venir du vrai parcours (qui apparaissent en
+bas), la brume colorée, les halos laissés par les éléments allumés et les lueurs douces du fond. (Les filets des
+univers 2 et 4, jamais touchés par la bille, sont désactivés pour la même raison.)
+
 ## Univers 3 : fond vivant (correction après le premier rendu sur le PC du propriétaire)
 Avec « Shape of You », aucun blanc ne permet un tube : plus rien n'éclairait le fond (image presque noire). Corrigé
 sans toucher à la règle ni aux vérifications :
@@ -90,8 +97,7 @@ sans toucher à la règle ni aux vérifications :
   générale : le fond n'est jamais noir ;
 - touches gris foncé brillant à bords biseautés (ils accrochent la lumière) sur socle gris visible : on les voit
   avant le contact, sans aucune émission ;
-- tubes éteints en arrière-plan (de 0,32 à 0,65 m derrière la bille) avec bagues et supports : profondeur, image
-  jamais vide, aucun contact avec la bille ;
+- (les tubes décoratifs d'arrière-plan essayés un temps ont été retirés à la demande du propriétaire, voir la règle ci-dessous) ;
 - bille à facettes multicolores fines (environ 7 sur le diamètre), vernie : on la voit tourner.
 Taille des aperçus : 540 x 960, voulue pour un aperçu rapide. Ligne qui la fixe : `moteur/univers.py`, entrée
 `'apercu'` de `QUALITES` ; le paquet prend « apercu » par défaut (`lancer_apercus.py`, ligne `qual = …`) ;

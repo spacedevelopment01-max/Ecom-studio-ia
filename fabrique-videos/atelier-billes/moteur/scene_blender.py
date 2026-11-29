@@ -622,7 +622,7 @@ class Scene:
 
     def ambiance_u3(self, f_fin):
         """univers 3 : le fond n'est jamais noir. Grandes lueurs colorées très douces près du mur (ambiance, pas des
-        éléments musicaux), et tubes éteints en arrière-plan avec leurs supports, pour la profondeur."""
+        éléments musicaux). Aucun objet décoratif : un tube n'existe que si la bille y passe."""
         import random
         rnd = random.Random(self.plan.get('graine', 1) * 977 + 3)
         B = self.plan['bille']
@@ -642,42 +642,8 @@ class Scene:
             ob.location = (xs[i] + rnd.uniform(-0.9, 0.9), mur_y - 0.45, z0)
             ob.rotation_euler = (math.pi / 2, 0, 0)       # tournée vers le mur (+y)
             z0 -= rnd.uniform(0.9, 1.3); k += 1
-        # tubes éteints en arrière-plan
-        mt = mat_tube('tube_decor_mat')
-        metal = self.mat('support', lambda: mat_pbr('support', (0.02, 0.02, 0.022), 0.9, 0.3))
-        mb = self.mat('bague_decor', lambda: mat_pbr('bague_decor', (0.02, 0.02, 0.024), 0.8, 0.25))
-        z0, k = zs[0] - 0.2, 0
-        while z0 > zmin:
-            i = min(range(n), key=lambda j: abs(zs[j] - z0))
-            cote = 1 if k % 2 == 0 else -1
-            x0 = xs[i] + cote * rnd.uniform(0.45, 0.85)
-            y0 = rnd.uniform(0.32, 0.65)
-            cap = math.radians(rnd.uniform(-20, -5))
-            d = -cote
-            pts = [(x0, z0)]
-            prog = rnd.choice([[(0.5, -10), (0.4, -60), (0.4, -10)], [(0.35, -35), (0.35, 15), (0.35, -40), (0.3, 5)],
-                               [(0.8, -12)], [(0.3, -15), (0.35, -165), (0.3, -165), (0.35, -15)]])
-            phi = math.degrees(cap)
-            for (L, cible) in prog:
-                pas = max(2, int(L / 0.02))
-                for j in range(1, pas + 1):
-                    u = j / pas
-                    a = phi + (cible - phi) * (0.5 - 0.5 * math.cos(math.pi * u))
-                    x, z = pts[-1]
-                    pts.append((x + d * math.cos(math.radians(a)) * L / pas, z + math.sin(math.radians(a)) * L / pas))
-                phi = cible
-            R = 0.082
-            prof = [(R * math.cos(2 * math.pi * q / 24), R * math.sin(2 * math.pi * q / 24)) for q in range(24)]
-            ob = balayage(f'tube_decor{k}', pts, prof, True, mt)
-            ob.location = (0, y0, 0)
-            ob['allume'] = 0.0; ob['progres'] = 0.0; ob['teinte'] = tuple(pal[(k * 5 + 2) % len(pal)])
-            for (px, pz), (qx, qz) in ((pts[0], pts[1]), (pts[-1], pts[-2])):
-                b = tore(f'tube_decor{k}_bague{px:.2f}', R + 0.004, 0.006, mb, 24, 8)
-                b.location = (px, y0, pz); b.rotation_mode = 'QUATERNION'
-                b.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(Vector((qx - px, 0, qz - pz)))
-            xm, zm = pts[len(pts) // 2]
-            tige(f'tube_decor{k}_sup', (xm, y0 + R, zm), (xm, mur_y, zm), 0.006, metal)
-            z0 -= rnd.uniform(0.7, 1.1); k += 1
+        # Règle du propriétaire : aucun élément décoratif qui ressemble à un élément du parcours (pas de tube,
+        # de touche ni de support factice). Seuls la lumière et la brume remplissent le fond.
 
     def faisceau(self, nom, centre, n, couleur, f, energie):
         """projecteur coloré placé devant la plaque (côté caméra), tourné vers le mur : la plaque activée projette un
@@ -1130,9 +1096,9 @@ class Scene:
         return cam
 
     def decor(self, f_fin, t_fin):
-        """filets grillagés (univers 2 et 4), posés à côté des plateformes, loin de la trajectoire"""
-        if self.n not in (2, 4):
-            return
+        """filets grillagés (univers 2 et 4) : DÉSACTIVÉS. Règle du propriétaire : aucun élément décoratif qui ressemble
+        à un élément du parcours ; un filet n'existera que le jour où la bille passera dedans."""
+        return
         import numpy as np
         tf = self.plan['trajectoire_fine']
         T = np.array(tf['t']); P = np.stack([tf['x'], tf['z']], 1)
