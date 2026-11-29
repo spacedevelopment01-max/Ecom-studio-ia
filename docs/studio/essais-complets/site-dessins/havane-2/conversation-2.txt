@@ -1,0 +1,13 @@
+
+CLIENT : Refais-les en corrigeant tes remarques : le portefeuille dans une de mes teintes, une rue moins carte postale, sans la phrase sur le tannage
+
+SINA : 
+   · start.note fait : Noté dans sa fiche : retouches des dessins de l'accueil.
+   · tools.open fait : Notice de site.dessiner.
+
+SINA : Je redessine ton accueil sur ordinateur et sur téléphone avec tes trois corrections : le portefeuille dans une de tes teintes, une rue moins carte postale, et sans la phrase sur le tannage. C'est une nouvelle création complète : la carte qui s'affiche t'en indique le coût, et rien ne démarre avant ta confirmation.
+   (confirmation)
+
+🟧 CARTE D'ACCORD : cost
+
+— état : waiting_confirmation · étape 7 · budget engagé 8.996613953488373 % · 16 s

@@ -1,0 +1,10 @@
+
+CLIENT : Tu peux refaire les dessins de ma page d'accueil ?
+
+SINA : 
+   · tools.open fait : Notice de site.dessiner.
+
+SINA : Je peux les refaire. Ce sera une nouvelle création complète, payée à nouveau, et non une simple retouche.
+  ❓ Que veux-tu que je change dans les nouveaux dessins ? Pour info, tes retouches peuvent aussi être prises au moment du code, sans refaire les dessins.  [Refais-les en corrigeant tes remarques : le portefeuille dans une de mes teintes, une rue moins carte postale, sans la phrase sur le tannage | Garde ces dessins et prends tes remarques au moment du code]
+
+— état : waiting_user · étape 7 · budget engagé 8.752832558139536 % · 24 s
