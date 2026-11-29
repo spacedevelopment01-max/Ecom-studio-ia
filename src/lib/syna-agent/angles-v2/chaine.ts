@@ -25,9 +25,9 @@ import { journeyOf, setStep, updateJourney } from "../journey";
 import { sinaModels } from "../models";
 import { paysDuProjet } from "../pays-du-projet";
 import type { SinaAngle, SinaAngles } from "../angles";
-import { consigneCreative, consigneDeRecherche, demandesDuProprietaire, faitsPourLaVerification, ficheDesAngles, sansInterdits } from "./consignes";
+import { consigneCreative, consigneDeRecherche, demandesDuProprietaire, faitsPourLaVerification, ficheDesAngles, sansInterdits, type FicheDesAngles } from "./consignes";
 import { CARACTERES_PAR_JETON, devisDesAnglesV2, VERIFICATIONS } from "./devis";
-import { dernierTour, ecrireDossier, lireDossier, verificationEnClair, type StrategieV2 } from "./dossier";
+import { dernierTour, ecrireDossier, lireDossier, verificationEnClair, type EtudeGardee, type StrategieV2, type VerificationDeLEtude } from "./dossier";
 import { corpsDeLaRecherche, etudeDeLaReponse } from "./recherche";
 import { VerificateurSchema, VERIFICATEUR_SYSTEM, verifierLEtude } from "./verification-etude";
 import { demandeAuRelecteur, marqueMixte, RELECTEUR_SYSTEM, RelecteurSchema, strategiesVerifiees } from "./verification-strategies";
@@ -42,21 +42,44 @@ export type AnglesV2Ai = {
 };
 export const anglesV2Deps: { ai?: (ctx: JobContext) => AnglesV2Ai } = {};
 
-function vraiesIA(ctx: JobContext, who: { userId: string; projectId: string }, capMicro: number): AnglesV2Ai {
-  const scope = (step: string) => ({ jobId: ctx.job.id, projectId: who.projectId, step, costCapMicro: capMicro });
+/**
+ * Le juge des deux vérifications (le modèle « métier » pour l'étude, « fort » pour les stratégies), sous le plafond donné.
+ * Le même pour la chaîne et pour le rejeu des vérifications sur un dossier déjà payé (scripts/syna-recette).
+ */
+export function jugeDesAnglesV2(who: { userId: string; projectId: string; jobId: string | null; capMicro: number }): AnglesV2Ai["juger"] {
   const s = sinaModels();
-  return {
-    deposer: (d) => withTrace(scope(`angles-v2-${d.etape}`), () => demandeDeposee({ userId: who.userId, projectId: who.projectId, jobId: ctx.job.id, task: "strategy", usageKey: d.usageKey, promptKey: d.promptKey, corps: d.corps, maxMicro: d.maxMicro })),
-    juger: (d) => {
-      const v = VERIFICATIONS[d.etape], m = s[v.tier], effort = d.etape === "strategies" ? VERIFICATIONS.strategies.effort : m.effort;
-      return withTrace(scope(`angles-v2-verification-${d.etape}`), () => llmJson({
-        task: "strategy", userId: who.userId, projectId: who.projectId, jobId: ctx.job.id, system: d.system, prompt: d.prompt, promptKey: `syna-angles-v2-verification-${d.etape}`,
-        // Bornée au devis : la sortie réservée n'est jamais redemandée plus longue (arrêt au double tenu à chaque étape).
-        maxTokens: v.max, maxOutputTokens: v.max, sansRelanceCoupee: true, usageKey: d.usageKey, teteUnique: true,
-        routing: { difficulty: v.tier === "strong" ? "complex" : "standard", prefer: { ...m, effort } },
-      }, d.schema));
-    },
+  return (d) => {
+    const v = VERIFICATIONS[d.etape], m = s[v.tier], effort = d.etape === "strategies" ? VERIFICATIONS.strategies.effort : m.effort;
+    return withTrace({ jobId: who.jobId, projectId: who.projectId, step: `angles-v2-verification-${d.etape}`, costCapMicro: who.capMicro }, () => llmJson({
+      task: "strategy", userId: who.userId, projectId: who.projectId, jobId: who.jobId, system: d.system, prompt: d.prompt, promptKey: `syna-angles-v2-verification-${d.etape}`,
+      // Bornée au devis : la sortie réservée n'est jamais redemandée plus longue (arrêt au double tenu à chaque étape).
+      maxTokens: v.max, maxOutputTokens: v.max, sansRelanceCoupee: true, usageKey: d.usageKey, teteUnique: true,
+      routing: { difficulty: v.tier === "strong" ? "complex" : "standard", prefer: { ...m, effort } },
+    }, d.schema));
   };
+}
+
+function vraiesIA(ctx: JobContext, who: { userId: string; projectId: string }, capMicro: number): AnglesV2Ai {
+  return {
+    deposer: (d) => withTrace({ jobId: ctx.job.id, projectId: who.projectId, step: `angles-v2-${d.etape}`, costCapMicro: capMicro }, () => demandeDeposee({ userId: who.userId, projectId: who.projectId, jobId: ctx.job.id, task: "strategy", usageKey: d.usageKey, promptKey: d.promptKey, corps: d.corps, maxMicro: d.maxMicro })),
+    juger: jugeDesAnglesV2({ ...who, jobId: ctx.job.id, capMicro }),
+  };
+}
+
+/** Étape 2 : la vérification documentaire de l'étude (affirmations simples, pages relues par le code, le reste jugé). */
+export function verificationDeLEtudeV2(etude: EtudeGardee, fiche: FicheDesAngles, juger: AnglesV2Ai["juger"], usageKey: string): Promise<VerificationDeLEtude> {
+  return verifierLEtude(etude, (prompt) => juger({ etape: "etude", usageKey, system: VERIFICATEUR_SYSTEM, prompt, schema: VerificateurSchema }), (VERIFICATIONS.etude.inputMax * CARACTERES_PAR_JETON) - VERIFICATEUR_SYSTEM.length, { marque: fiche.nom, faits: faitsPourLaVerification(fiche) });
+}
+
+/** Étape 4 : la vérification après coup des stratégies écrites (le texte du créatif tel quel), les conditions par le code et le relecteur. */
+export async function verificationDesStrategiesV2(o: { projectId: string; fiche: FicheDesAngles; verification: VerificationDeLEtude; texte: string; juger: AnglesV2Ai["juger"]; usageKey: string }): Promise<{ strategies: StrategieV2[]; issues: string[] }> {
+  // Le nom, l'offre et les faits donnés arrivent au vérificateur ET aux contrôles du code.
+  const faits = faitsPourLaVerification(o.fiche), mixte = marqueMixte(`${o.fiche.clientele} ${o.fiche.offre}`), personnesPermises = peopleAllowed(o.projectId);
+  const relu = await o.juger({
+    etape: "strategies", usageKey: o.usageKey, system: RELECTEUR_SYSTEM, schema: RelecteurSchema,
+    prompt: sansInterdits(demandeAuRelecteur({ faits, verification: verificationEnClair(o.verification), texte: o.texte, mixte, personnesPermises, maxCaracteres: (VERIFICATIONS.strategies.inputMax * CARACTERES_PAR_JETON) - RELECTEUR_SYSTEM.length }), o.fiche.interdits),
+  });
+  return strategiesVerifiees(relu, o.texte, { faits, mixte, personnesPermises });
 }
 
 const Payload = z.object({
@@ -106,7 +129,7 @@ export async function runSinaAnglesV2Job(ctx: JobContext) {
   // fait, chacun avec sa page) et relit chaque page une fois ; un modèle à part juge ce qui ne se compare pas.
   ctx.progress(0.45, L("Je vérifie les chiffres et les citations de l'étude sur leurs pages", "Checking the study's figures on their pages"));
   const verification = lireDossier(p.id).verification ?? await ctx.step("angles-v2:verification-etude", async () => {
-    const v = await verifierLEtude(etude, (prompt) => ai.juger({ etape: "etude", usageKey: `${p.id}:angles-v2:verification-etude`, system: VERIFICATEUR_SYSTEM, prompt, schema: VerificateurSchema }), (VERIFICATIONS.etude.inputMax * CARACTERES_PAR_JETON) - VERIFICATEUR_SYSTEM.length, { marque: fiche.nom, faits: faitsPourLaVerification(fiche) });
+    const v = await verificationDeLEtudeV2(etude, fiche, ai.juger, `${p.id}:angles-v2:verification-etude`);
     ecrireDossier(p.id, (d) => { d.verification = v; });
     return v;
   });
@@ -123,13 +146,9 @@ export async function runSinaAnglesV2Job(ctx: JobContext) {
 
   // 4. La vérification après coup, par un autre modèle : les conditions, jamais une accroche réécrite.
   ctx.progress(0.85, L("Je relis chaque stratégie face à tes faits et à l'étude", "Checking each strategy against your facts and the study"));
-  // Le nom, l'offre et les faits donnés arrivent au vérificateur ET aux contrôles du code.
-  const faits = faitsPourLaVerification(fiche), mixte = marqueMixte(`${fiche.clientele} ${fiche.offre}`), personnesPermises = peopleAllowed(p.id);
-  const relu = await ctx.step(`angles-v2:verification-strategies:${a.round}`, () => ai.juger({
-    etape: "strategies", usageKey: `${p.id}:angles-v2:verification-strategies:${a.round}`, system: RELECTEUR_SYSTEM, schema: RelecteurSchema,
-    prompt: sansInterdits(demandeAuRelecteur({ faits, verification: enClair, texte: creation.texte, mixte, personnesPermises, maxCaracteres: (VERIFICATIONS.strategies.inputMax * CARACTERES_PAR_JETON) - RELECTEUR_SYSTEM.length }), fiche.interdits),
-  }));
-  const { strategies, issues } = strategiesVerifiees(relu, creation.texte, { faits, mixte, personnesPermises });
+  // Le point de reprise garde la réponse du relecteur (comme avant) ; les contrôles du code se refont sans appel.
+  const jugerUneFois: AnglesV2Ai["juger"] = (d) => ctx.step(`angles-v2:verification-strategies:${a.round}`, () => ai.juger(d));
+  const { strategies, issues } = await verificationDesStrategiesV2({ projectId: p.id, fiche, verification, texte: creation.texte, juger: jugerUneFois, usageKey: `${p.id}:angles-v2:verification-strategies:${a.round}` });
   if (strategies.some((s) => !s.clientele || !s.accroche)) throw new UserFacingError(L("Une de tes trois stratégies n'a pas pu être relue en entier. Je ne la montre pas à moitié : dis-moi si tu veux que je reprenne.", "One of the three strategies could not be fully checked."));
   ecrireDossier(p.id, (d) => { d.tours = [...d.tours.filter((t) => t.round !== a.round), { round: a.round, texte: creation.texte, reponseId: creation.reponseId, strategies, issues, at: Date.now(), ...(a.guidance ? { demandeDuClient: a.guidance } : {}) }]; });
 

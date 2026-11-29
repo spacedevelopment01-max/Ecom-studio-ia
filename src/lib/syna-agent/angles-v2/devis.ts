@@ -71,6 +71,21 @@ export type DevisDesAngles = { maxMicro: number; probableMicro: number; parties:
 
 const coefficient = () => Math.max(1, getJsonSetting<number>("billing.markup", 1));
 
+/** Les deux vérifications : la réserve du client est UN appel chacune (une réponse coupée n'est pas redemandée ; une réparation est à la charge du Studio). */
+function verifications(s = sinaModels()): Record<"etude" | "strategies", { maxMicro: number; probableMicro: number }> {
+  const verif = (v: (typeof VERIFICATIONS)[keyof typeof VERIFICATIONS], effort: string) => {
+    const m = s[v.tier];
+    const max = callCostBoundMicro(m.provider, m.model, v.inputMax, v.max, effort), probable = estimateCallMicro(m.provider, m.model, v.input, v.output);
+    if (max == null || probable == null) throw new Error("tarif manquant");
+    return { maxMicro: max, probableMicro: probable };
+  };
+  return { etude: verif(VERIFICATIONS.etude, s.craft.effort), strategies: verif(VERIFICATIONS.strategies, VERIFICATIONS.strategies.effort) };
+}
+/** Le devis des deux vérifications seules (le rejeu sur une étude et des stratégies déjà payées) ; null si un tarif manque. */
+export function devisDesVerifications(): Record<"etude" | "strategies", { maxMicro: number; probableMicro: number }> | null {
+  try { return verifications(); } catch { return null; }
+}
+
 /**
  * Le devis. `avecRecherche` : faux quand l'étude est déjà gardée (nouvelle proposition) : la recherche et sa
  * vérification ne sont pas recomptées. null : un modèle n'est pas confirmé ou un tarif manque (rien n'est proposé).
@@ -84,15 +99,9 @@ export function devisDesAnglesV2(o: { avecRecherche: boolean }): DevisDesAngles 
       probableMicro: rechercheProbableMicro(),
     } : zero;
     const creation = { maxMicro: borneDeLaDemande(ANGLES_V2_MODELS.creation.model, { entree: ENTREE_DE_LA_CREATION, sortieMax: 32_000 }), probableMicro: Math.ceil(MESURES_DES_ANGLES.creation.micro * k) };
-    const verif = (v: (typeof VERIFICATIONS)[keyof typeof VERIFICATIONS], effort: string) => {
-      const m = s[v.tier];
-      // La réserve du client : UN appel (une réponse coupée n'est pas redemandée ; une réparation est à la charge du Studio).
-      const max = callCostBoundMicro(m.provider, m.model, v.inputMax, v.max, effort), probable = estimateCallMicro(m.provider, m.model, v.input, v.output);
-      if (max == null || probable == null) throw new Error("tarif manquant");
-      return { maxMicro: max, probableMicro: probable };
-    };
-    const verificationEtude = o.avecRecherche ? verif(VERIFICATIONS.etude, s.craft.effort) : zero;
-    const verificationStrategies = verif(VERIFICATIONS.strategies, VERIFICATIONS.strategies.effort);
+    const v = verifications(s);
+    const verificationEtude = o.avecRecherche ? v.etude : zero;
+    const verificationStrategies = v.strategies;
     const parties = { recherche, verificationEtude, creation, verificationStrategies };
     const somme = (f: "maxMicro" | "probableMicro") => Object.values(parties).reduce((t, p) => t + p[f], 0);
     return { maxMicro: somme("maxMicro"), probableMicro: Math.min(somme("maxMicro"), somme("probableMicro")), parties };
