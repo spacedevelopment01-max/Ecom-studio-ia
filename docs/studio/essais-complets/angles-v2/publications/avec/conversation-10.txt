@@ -1,0 +1,6 @@
+   · jobs.wait REFUS : Tâche terminée : je relis le résultat.
+
+SINA : Le plan s'est encore arrêté à la limite fixée pour cette création. Rien de plus n'a été décompté, et ton budget IA n'est pas épuisé.
+  ❓ C'est le deuxième essai qui s'arrête au même endroit, donc une nouvelle relance pourrait bloquer de la même façon. Que préfères-tu ?  [Relance le plan encore une fois | Mets les publications de côté pour l'instant]
+
+— état : waiting_user · étape 7 · budget engagé 3.5027069767441863 % · 28 s
