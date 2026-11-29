@@ -631,6 +631,23 @@ export function policesChoisiesDeLaMarque(polices: NonNullable<EtatPlancheEnVrai
   if (m.titres.nom === s.titres.nom && m.textes.nom === s.textes.nom) return polices;
   return { titres: policeDuCatalogue(m.titres, 700), textes: policeDuCatalogue(m.textes, 400) };
 }
+/**
+ * LA MARQUE DÉJÀ ENREGISTRÉE, RELUE SUR L'INVENTAIRE GARDÉ (29 novembre 2026). Une marque rangée avant la correction des
+ * rôles (Havane : titres en Montserrat, textes en Playfair Display, l'ordre du spécimen) garde ses polices à l'envers tant
+ * qu'aucune nouvelle planche en vrai n'est faite. Sans aucun appel, ses polices sont relues ici avec la règle des rôles lue
+ * sur toute la planche (`policesChoisiesDeLaMarque`, sur l'inventaire gardé dans `plancheEnVrai`), mais seulement quand
+ * elles sont encore exactement celles que la planche en vrai a écrites dans l'ordre du spécimen : une police changée depuis
+ * (par le client, ou déjà rangée dans le bon rôle) reste telle quelle. Sans planche en vrai, sans polices ou sans inventaire
+ * gardé, la marque est lue telle qu'elle est enregistrée.
+ */
+export function policesDeLaMarqueEnregistree<F extends { heading: string; body: string }>(fonts: F | null | undefined, ev?: Pick<EtatPlancheEnVrai, "polices" | "inventaire"> | null): F | null | undefined {
+  if (!fonts || !ev?.polices || !ev.inventaire) return fonts;
+  if (fonts.heading !== ev.polices.titres.handle || fonts.body !== ev.polices.textes.handle) return fonts;
+  try {
+    const m = policesChoisiesDeLaMarque(ev.polices, ev.inventaire);
+    return m === ev.polices ? fonts : { ...fonts, heading: m.titres.handle, body: m.textes.handle };
+  } catch { return fonts; }
+}
 const fonte = (p: Pick<PoliceChoisie, "cle" | "poids">, taille: number, poids?: number) => {
   enregistrerLesPolices();
   const f = FONT_FILES[p.cle], w = poids == null ? p.poids : Object.keys(f.files).map(Number).sort((a, b) => Math.abs(a - poids) - Math.abs(b - poids))[0];

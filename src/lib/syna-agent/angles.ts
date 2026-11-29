@@ -18,6 +18,7 @@ import type { ClientType } from "../ads-v2/types";
 import type { AngleId } from "../marketing-strategy/types";
 import type { StrategieV2 } from "./angles-v2/dossier";
 import { fontFace } from "./identities";
+import { policesDeLaMarqueEnregistree } from "./planche-en-vrai-code";
 
 export type SinaAngle = {
   id: string; title: string; audience: string; motivation: string; message: string; emotion: string;
@@ -75,13 +76,19 @@ export type MarqueDesCartes = {
   titres: { family: string; file: string; weight: number } | null; textes: { family: string; file: string; weight: number } | null;
 };
 const HEX = /^#[0-9a-f]{6}$/i;
-export function marqueDesCartes(projectId: string): MarqueDesCartes | null {
+/**
+ * `enVrai` : la planche en vrai du parcours. Une marque enregistrée avant le 29 novembre 2026 avec ses polices dans l'ordre
+ * du spécimen est relue sur l'inventaire gardé (`policesDeLaMarqueEnregistree`) : titres et textes dans leur rôle de la
+ * marque, celui des grandes phrases de la planche, sans aucun appel ni nouvelle planche.
+ */
+export function marqueDesCartes(projectId: string, enVrai?: Journey["plancheEnVrai"] | null): MarqueDesCartes | null {
   try {
     const b = loadProject(projectId).brand;
     if (!b) return null;
     const couleurs = Object.fromEntries((["light", "dark", "primary", "secondary", "accent"] as const).filter((r) => HEX.test(String(b.palette?.[r] ?? ""))).map((r) => [r, b.palette[r]]));
     const face = (k?: string) => { try { return k ? fontFace(k) ?? null : null; } catch { return null; } };
-    const titres = face(b.fonts?.heading), textes = face(b.fonts?.body);
+    const fonts = policesDeLaMarqueEnregistree(b.fonts, enVrai);
+    const titres = face(fonts?.heading), textes = face(fonts?.body);
     if (!Object.keys(couleurs).length && !titres && !textes) return null;
     return { couleurs, titres, textes };
   } catch { return null; }
@@ -93,7 +100,7 @@ export function anglesViewOf(j: Journey, projectId?: string | null) {
   return {
     list: shownAngles(a), roles: Object.fromEntries(a.shown.filter((x) => x.role).map((x) => [x.id, x.role])) as Record<string, AngleRole>,
     recommendedId: a.recommendedId, recommendation: a.recommendation ?? "", clients: a.clients ?? null, quoteCount: a.quoteCount ?? 0, sourceCount: a.sourceCount, chosen: j.angleChoice?.id ?? null,
-    ...(a.methode === "v2" ? { methode: "v2" as const, marque: projectId ? marqueDesCartes(projectId) : null } : {}),
+    ...(a.methode === "v2" ? { methode: "v2" as const, marque: projectId ? marqueDesCartes(projectId, j.plancheEnVrai) : null } : {}),
   };
 }
 export type AnglesView = NonNullable<ReturnType<typeof anglesViewOf>>;
