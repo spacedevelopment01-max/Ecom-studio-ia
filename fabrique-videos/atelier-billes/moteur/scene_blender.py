@@ -605,7 +605,7 @@ class Scene:
         en halo diffus, puis reste en lueur douce (tenue x énergie). Éteinte jusqu'à l'image du contact."""
         ld = bpy.data.lights.new(nom, 'POINT'); ld.color = couleur
         try:
-            ld.shadow_soft_size = 0.3
+            ld.shadow_soft_size = self.U['lumieres'].get('halo_rayon', 0.3)
         except Exception:
             pass
         ob = bpy.data.objects.new(nom, ld); bpy.context.scene.collection.objects.link(ob)
@@ -621,6 +621,8 @@ class Scene:
                 k.interpolation = 'LINEAR'
 
     def ambiance_u3(self, f_fin):
+        if self.U['lumieres'].get('ambiance', 0) <= 0:
+            return      # aucune lueur posée au hasard : seuls la bille et les éléments allumés éclairent le mur
         """univers 3 : le fond n'est jamais noir. Grandes lueurs colorées très douces près du mur (ambiance, pas des
         éléments musicaux). Aucun objet décoratif : un tube n'existe que si la bille y passe."""
         import random
@@ -711,7 +713,7 @@ class Scene:
             # la petite structure mécanique : un bras sous la plaque et une tige jusqu'au mur
             ox, oz = el['x'] - nx * (dims[2] / 2 + 0.03), el['z'] - nz * (dims[2] / 2 + 0.03)
             tige(el['id'] + '_bras', (el['x'], 0.0, el['z']), (ox, 0.0, oz), 0.005 if n != 3 else 0.008, metal_sombre)
-            if self.n not in (1, 3):
+            if self.n != 1:
                 tige(el['id'] + '_tige', (ox, 0.0, oz), (ox, mur_y, oz), 0.004, metal_sombre)
             else:
                 tige(el['id'] + '_tige', (ox, 0.0, oz), (ox, 0.09, oz), 0.004, metal_sombre)
@@ -720,7 +722,7 @@ class Scene:
             sens = 1 if (el['nx'] >= 0) else -1
             self.reaction(ob, f, math.radians(6) * sens)
             if self.U['lumieres'].get('halo_touche'):
-                self.halo_fond(el['id'] + '_halo', (el['x'], 0.5, el['z']), col, f,
+                self.halo_fond(el['id'] + '_halo', (el['x'], self.U['lumieres'].get('halo_y', 0.5), el['z'] + 0.05), col, f,
                                self.U['lumieres']['halo_touche'], self.U['lumieres'].get('halo_tenue', 0.35))
             else:
                 self.lumiere_element(el['id'] + '_lum', (el['x'] - 0.0, -0.08, el['z'] + 0.02), col, f,
@@ -905,14 +907,14 @@ class Scene:
             # supports
             for k in range(2):
                 x, z, *_ = point(Ltot * (0.3 + 0.4 * k))
-                tige(f"{el['id']}_sup{k}", (x, R, z), (x, R + 0.12, z), 0.005, metal_sombre)
+                tige(f"{el['id']}_sup{k}", (x, R, z), (x, mur_y if mur_y < 0.8 else R + 0.12, z), 0.005, metal_sombre)
             # la lumière colorée du tube (halo sur le fond), allumée à l'entrée de la bille
             xm, zm, *_ = point(Ltot / 2)
             ld = bpy.data.lights.new(el['id'] + '_lum', 'POINT'); ld.color = col
             try: ld.shadow_soft_size = 0.4
             except Exception: pass
             lo = bpy.data.objects.new(el['id'] + '_lum', ld); bpy.context.scene.collection.objects.link(lo)
-            lo.location = (xm, 0.35, zm)
+            lo.location = (xm, self.U['lumieres'].get('tube_y', 0.35), zm)
             E = self.U['lumieres'].get('tubes', 40.0) * max(0.6, min(1.6, Ltot / 1.0))
             ld.energy = 0; ld.keyframe_insert('energy', frame=0)
             if f0 > 1: ld.keyframe_insert('energy', frame=f0 - 1)

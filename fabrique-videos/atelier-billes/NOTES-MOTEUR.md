@@ -88,17 +88,18 @@ remplit jamais avec des objets factices : seulement avec les éléments à venir
 bas), la brume colorée, les halos laissés par les éléments allumés et les lueurs douces du fond. (Les filets des
 univers 2 et 4, jamais touchés par la bille, sont désactivés pour la même raison.)
 
-## Univers 3 : fond vivant (correction après le premier rendu sur le PC du propriétaire)
-Avec « Shape of You », aucun blanc ne permet un tube : plus rien n'éclairait le fond (image presque noire). Corrigé
-sans toucher à la règle ni aux vérifications :
-- chaque touche allumée porte un grand halo coloré placé entre elle et le mur : sa couleur se projette sur le fond à
-  l'instant du contact, puis reste en lueur douce (35 %) ; éteint avant le contact ;
-- lueurs d'ambiance colorées très douces près du mur (une tous les ~1,1 m de descente) et une faible lumière
-  générale : le fond n'est jamais noir ;
-- touches gris foncé brillant à bords biseautés (ils accrochent la lumière) sur socle gris visible : on les voit
-  avant le contact, sans aucune émission ;
-- (les tubes décoratifs d'arrière-plan essayés un temps ont été retirés à la demande du propriétaire, voir la règle ci-dessous) ;
-- bille à facettes multicolores fines (environ 7 sur le diamètre), vernie : on la voit tourner.
+## Univers 3 : le fond est un mur (comme dans les 4 références)
+Dans les références, le fond est un mur plat et mat, tout près derrière le parcours, sans lumière à lui : il reçoit la
+lumière de la bille et des éléments allumés, avec leurs ombres. Réglage actuel de l'univers 3 :
+- mur mat foncé, légèrement texturé (plâtre), à 0,36 m derrière la bille ; supports des touches et des tubes jusqu'au mur ;
+- seules sources de lumière : la petite lumière douce de la bille (6 W) et chaque élément allumé (lumière de sa couleur
+  juste devant lui, éteinte jusqu'au contact, puis qui reste à 40 %) ; elles projettent sur le mur les ombres des
+  touches, des socles, des supports et des tubes ;
+- aucune lueur posée au hasard, aucune brume ; une lumière d'ensemble très faible (1,2 W) garde les touches pas encore
+  frappées visibles en silhouette ;
+- touches gris foncé brillant à bords biseautés sur socle, bille à facettes multicolores.
+Reste loin de la référence : la bille paraît encore trop blanche, et les couleurs sur le mur sont plus pâles et plus
+chaudes que les grands halos saturés de la référence (qui viennent surtout de ses tubes).
 Taille des aperçus : 540 x 960, voulue pour un aperçu rapide. Ligne qui la fixe : `moteur/univers.py`, entrée
 `'apercu'` de `QUALITES` ; le paquet prend « apercu » par défaut (`lancer_apercus.py`, ligne `qual = …`) ;
 `-- --qualite final` donne 1080 x 1920.
