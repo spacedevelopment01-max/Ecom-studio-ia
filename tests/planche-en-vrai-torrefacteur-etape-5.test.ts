@@ -12,6 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { afterEach, describe, expect, it } from "vitest";
+import { FICHIER_TORREFACTEUR } from "./fiches-d-essai-figees";
 import * as P from "@/lib/syna-agent/planche-en-vrai";
 import { jointeAllegeeSansPerte } from "@/lib/ai/media-providers";
 import { motQuiDitUnFait } from "@/lib/syna-agent/planche-de-marque";
@@ -147,7 +148,7 @@ describe("REJUGER=1 sur les fichiers réels de Mouture : aucun appel", () => {
     const recues = [...P.NOMS_DES_ELEMENTS.map((n) => `${n}-1`), "publication-4x5-2", "site-telephone-2", "produit-1-2", "produit-2-2"];
     for (const b of recues) { fs.writeFileSync(path.join(sortie, "cases", `${b}-hd.png`), png); fs.writeFileSync(path.join(sortie, "cases", `${b}-texte-envoye.txt`), "texte"); }
     fs.writeFileSync(path.join(sortie, "cases", "produit-3-2-texte-envoye.txt"), "texte");
-    const client = O.clientDeLEssai({ CLIENT_JSON: "scripts/syna-recette/clients/torrefacteur.json", CLIENT_NOM: "Mouture" });
+    const client = O.clientDeLEssai({ CLIENT_JSON: FICHIER_TORREFACTEUR, CLIENT_NOM: "Mouture" });
     const donnees = O.donneesDeLaPlanche(client, { RESULTAT_PLANCHE: `${F}/planche-A-resultat.json` });
     const r = await O.rejugerLEssaiEnVrai({ sortie, client, donnees, logoHd: true });
     expect(r.gardees.map((g) => g.element)).toEqual(["publication-1x1", "publication-9x16", "ouverture-site", "ouverture-planche", "site-ordinateur", "reference-1", "reference-2", "reference-3"]);

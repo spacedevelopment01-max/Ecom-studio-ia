@@ -116,8 +116,8 @@ export async function rejouerLePlan(o: { enrichir?: boolean; sansAngle?: boolean
     if (cout != null) recordCall({ userId: t.user.id, projectId: t.pid, jobId, task: m.tache, provider: "anthropic", requestedModel: "rejeu", unit: "tokens", costMicro: cout, status: "ok", promptKey: m.promptKey });
     if (o.repondre) return o.repondre(m);
     if (m.promptKey === "syna-posts-plan-1") return planAuPlusLong(angle);
-    if (m.promptKey === "syna-posts-judge-1") return { groups: [0, 1, 2].map((index) => ({ index, verdict: "reprendre", why: "Trop proche des deux autres.", fixes: ["Change de scène et de cadrage."] })), overall: "À reprendre." };
-    if (m.promptKey === "syna-posts-fix-1") return { groups: planAuPlusLong(angle).groups.map((group, index) => ({ index, group })) };
+    if (m.promptKey === "syna-posts-judge-1") return { groups: [0, 1, 2].map((index) => ({ groupe: index + 1, verdict: "reprendre", why: "Trop proche des deux autres.", fixes: ["Change de scène et de cadrage."] })), overall: "À reprendre." };
+    if (m.promptKey === "syna-posts-fix-1") return { groups: planAuPlusLong(angle).groups.map((group, index) => ({ groupe: index + 1, group })) };
     throw new Error(`appel inattendu : ${m.promptKey}`);
   };
   try {

@@ -14,8 +14,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { FICHIER_MAROQUINERIE } from "./fiches-d-essai-figees";
 
-const FICHIER = "scripts/syna-recette/clients/maroquinerie.json";
+const FICHIER = FICHIER_MAROQUINERIE;
 /** Le verdict rendu par le vérificateur à l'essai réel, mot pour mot (rapport.txt de l'essai). */
 const PAGE_DE_L_ESSAI = "https://www.pratiks.com/que-faut-il-savoir-sur-patine";
 const NOTE_DE_L_ESSAI = "J'ai lu que Patine est un label de mode parisien lancé en 2017, présent aussi sur d'autres pages comme marque de vêtements : c'est le même secteur que ton projet de vêtements, donc le nom est pris.";

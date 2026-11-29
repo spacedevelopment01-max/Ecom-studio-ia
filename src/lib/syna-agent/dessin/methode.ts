@@ -183,6 +183,14 @@ export function decrireSections(plan: PlanPage, ids: number[]): string {
 export type Identite = { /** Boutique (produits à vendre) : l'en-tête porte toujours le panier. */ boutique?: boolean; marque: string; couleurs: string; polices: string; menu: string[]; telephone?: string | null; horaires?: string | null; zone?: string | null; liensPied: string[] };
 
 /**
+ * Les règles du propriétaire pour chaque dessin, dites en positif (29 novembre 2026) : l'ouverture en grande photo pleine
+ * avec le titre dessus ; jamais deux dispositions pareilles à la suite ; des cadres droits (jamais d'arche ni de
+ * demi-lune) ; des boutons entiers ; aucune personne ; un produit dessiné seulement d'après sa vraie photo, sinon sa place
+ * tenue par « Ta photo ici ».
+ */
+export const REGLES_DES_DESSINS = "RÈGLES DE LA PAGE : l'ouverture (la première section de la page) est une grande photo pleine, bord à bord, avec le titre posé dessus, sur sa partie calme ; deux sections qui se suivent ont chacune leur propre disposition ; chaque photo est dans un cadre droit et rectangulaire ; chaque bouton se voit en entier, avec son bord et son ombre, sur ordinateur comme sur téléphone ; les photos montrent des lieux, des matières et des objets, sans personne ; un produit de la marque n'est dessiné que d'après sa vraie photo jointe, à l'identique ; un produit sans photo jointe garde sa carte avec son nom et son prix, et à la place de sa photo un cadre sobre où est écrit « Ta photo ici » (seul texte permis en plus de ceux donnés).";
+
+/**
  * Les consignes des cinq dessins (trois pour l'ordinateur, deux pour le téléphone). Le logo n'est joint qu'au premier et
  * au dernier morceau de l'ordinateur ; chaque morceau suivant reçoit les morceaux déjà dessinés comme modèle d'allure ;
  * le téléphone reçoit la liste exacte de ses sections (cahier, partie 4).
@@ -192,6 +200,7 @@ export function consignesDessins(plan: PlanPage, id: Identite): { nom: string; r
   const COMMUN = `MAQUETTE DE SITE INTERNET de la marque « ${id.marque} ». Rendu d'une capture d'écran nette et plate, SANS navigateur, sans écran, sans appareil autour, sans perspective. Niveau des meilleurs sites.
 IDENTITÉ : ${id.couleurs}. ${id.polices}. Le LOGO fourni (image 1), reproduit tel quel ; sur un fond sombre, en version claire.
 Écrire EXACTEMENT les textes donnés, en français avec leurs accents, et aucun autre texte. Aucune personne, aucun visage, aucune main. Aucun pictogramme. Chaque photo différente.
+${REGLES_DES_DESSINS}
 IDÉE DE LA PAGE : ${plan.idee}`;
   const entete = `EN-TÊTE : le logo à gauche ; le menu ${id.menu.map((x) => `« ${x} »`).join(" ")}${id.telephone ? ` ; « ${id.telephone} »` : ""}${id.boutique ? " ; à droite, l'icône du PANIER (un sac ou un panier simple, avec un petit nombre d'articles) et l'icône du compte" : " ; aucun panier ni icône de compte (rien ne s'achète en ligne)"}.`;
   const pied = `PIED DE PAGE sur fond sombre : le logo en version claire${id.telephone ? `, « ${id.telephone} »` : ""}${id.horaires ? `, « ${id.horaires} »` : ""}${id.zone ? `, « ${id.zone} »` : ""}, liens ${id.liensPied.map((x) => `« ${x} »`).join(" ")}.`;
@@ -206,8 +215,11 @@ IDÉE DE LA PAGE : ${plan.idee}`;
 }
 
 /** La demande de code : le plan complet, l'en-tête, le pied de page, les liens et la liste exacte des fichiers. */
-export function demandeCode(plan: PlanPage, id: Identite, o: { photos: { fichier: string; format: string; description: string }[]; logo: string; logoClair: string; liens: string }): string {
+export function demandeCode(plan: PlanPage, id: Identite, o: { photos: { fichier: string; format: string; description: string }[]; logo: string; logoClair: string; liens: string; /** Les retouches du client après les dessins, ses mots. */ retouches?: string | null }): string {
   return [
+    // Les retouches demandées par le client en voyant les dessins (29 novembre 2026) : le dessin n'est pas refait, le code
+    // les prend (ses mots, mot pour mot).
+    ...(o.retouches?.trim() ? [`RETOUCHES DU CLIENT APRÈS AVOIR VU LES DESSINS (ses mots, prioritaires sur les dessins et sur le plan pour ce qu'elles touchent ; tout le reste suit les dessins) : « ${o.retouches.trim()} »`] : []),
     `PLAN DE LA PAGE (idée : ${plan.idee}) :`,
     ...plan.sections.map((s, i) => `${i + 1}. « ${s.nom} » — disposition : ${s.disposition} — fond : ${s.fond} — textes, dans l'ordre : ${s.textes.map((t) => `« ${t} »`).join(" ")}${s.photo ? ` — photo voulue : ${s.photo}` : ""}`),
     `IDENTITÉ : ${id.couleurs}. ${id.polices}.`,

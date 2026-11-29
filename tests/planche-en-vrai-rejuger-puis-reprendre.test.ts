@@ -11,6 +11,7 @@ import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { afterEach, describe, expect, it } from "vitest";
+import { FICHIER_TORREFACTEUR } from "./fiches-d-essai-figees";
 
 const F = "tests/fixtures/torrefacteur-planche-en-vrai";
 
@@ -62,7 +63,7 @@ describe("REJUGER=1 puis REPRENDRE=1 sur la passe de Mouture (appels simulés)",
     const planche = path.join(dir, "planche-A-gardee.png"), logo = path.join(dir, "esquisse-11-logo-garde.png"), sortie = path.join(dir, "sortie");
     fs.writeFileSync(planche, await sharp(`${F}/apercu-planche-A-gardee.jpg`).resize(1536, 2304, { fit: "fill" }).png().toBuffer());
     fs.writeFileSync(logo, await sharp(`${F}/logo-joint.png`).resize(512).png().toBuffer());
-    const client = O.clientDeLEssai({ CLIENT_JSON: "scripts/syna-recette/clients/torrefacteur.json", CLIENT_NOM: "Mouture" });
+    const client = O.clientDeLEssai({ CLIENT_JSON: FICHIER_TORREFACTEUR, CLIENT_NOM: "Mouture" });
     const donnees = O.donneesDeLaPlanche(client, { RESULTAT_PLANCHE: `${F}/planche-A-resultat.json` });
     const base = { sortie, plafondEuros: "10", planche, logo, client, donnees, logoHd: true, aiLogos: logos as never };
 
