@@ -46,19 +46,25 @@ describe("dessiner puis coder en deux temps : le devis, les consignes", async ()
   const J = await import("@/lib/syna-agent/dessin/job");
   const M = await import("@/lib/syna-agent/dessin/methode");
 
-  it("le premier temps ne compte au client que le plan, le juge, les cinq dessins et leur première relecture (les dessins refaits sont à la charge du Studio) ; le second, les photos, leur contrôle, le code et sa relecture ; les deux font l'accueil d'une traite", () => {
+  it("le premier temps ne compte au client que le plan, le juge, les dessins (trois d'ordinateur, six écrans de téléphone au plus) et leur première relecture (les dessins refaits sont à la charge du Studio) ; le second, les photos, leur contrôle, le code et sa relecture ; les deux font l'accueil d'une traite", () => {
     const c = J.DESSIN_COUTS, d = J.dessinsQuote(), s = J.suiteQuote(J.PHOTOS_ACCUEIL), tout = J.dessinQuote(J.PHOTOS_ACCUEIL);
-    // Probable : les coûts réels de l'essai de Havane (plan 0,1648 €, juge 0,0474 €, un dessin 0,05 €) et cinq relectures ;
-    // aucun dessin refait côté client.
-    const un = c.dessin.probable + c.relecture.probable;
-    expect(d.probableMicro).toBe(c.plan.probable + c.juge.probable + 5 * un);
-    expect(d.probableMicro).toBe(815_000);
+    // Probable : les coûts réels des essais de Havane (plan 0,1648 €, juge 0,0474 €, un dessin d'ordinateur 0,055 €, un
+    // écran de téléphone 0,055 €, une relecture 0,03 € en moyenne) ; aucun dessin refait côté client.
+    expect(J.DESSINS_DE_L_ACCUEIL).toBe(3 + M.ECRANS_DU_TELEPHONE.max);
+    expect(c.ecran.probable).toBe(55_000);
+    expect(c.relecture.probable).toBe(30_000);
+    const ordi = 3 * (c.dessin.probable + c.relecture.probable), tel = 6 * (c.ecran.probable + c.relecture.probable);
+    expect(d.probableMicro).toBe(c.plan.probable + c.juge.probable + ordi + tel);
+    expect(d.probableMicro).toBe(980_000);
     // Borné au double du probable annoncé (jamais au-delà sans lui demander).
     expect(J.MULTIPLE_DU_PLAFOND_DES_DESSINS).toBe(2);
-    expect(d.maxMicro).toBe(Math.min(c.plan.max + c.juge.max + 5 * (J.imageMaxMicro() + c.relecture.max), Math.round(d.probableMicro! * 2)));
-    // À la charge du Studio, à part : chaque dessin refait une fois et relu (au plus), la part supposée (probable).
-    expect(d.studioMaxMicro).toBe(Math.ceil(5 * (J.imageMaxMicro() + c.relecture.max)));
-    expect(d.studioProbableMicro).toBe(Math.round(J.PART_DES_DESSINS_REFAITS * 5 * un));
+    expect(d.maxMicro).toBe(Math.min(c.plan.max + c.juge.max + 9 * (J.imageMaxMicro() + c.relecture.max), Math.round(d.probableMicro! * 2)));
+    expect(d.maxMicro).toBe(1_960_000);
+    // À la charge du Studio, à part : chaque dessin refait une fois et relu (au plus), la part mesurée (probable : quatre
+    // dessins sur cinq refusés dans les deux essais réels de Havane).
+    expect(J.PART_DES_DESSINS_REFAITS).toBe(0.8);
+    expect(d.studioMaxMicro).toBe(Math.ceil(9 * (J.imageMaxMicro() + c.relecture.max)));
+    expect(d.studioProbableMicro).toBe(Math.round(J.PART_DES_DESSINS_REFAITS * (ordi + tel)));
     expect(tout.studioMaxMicro).toBe(d.studioMaxMicro);
     expect(s.probableMicro).toBe(J.PHOTOS_ACCUEIL * (c.image.probable + c.fidele.probable) + c.code.probable + c.juge.probable);
     expect(d.probableMicro! + s.probableMicro!).toBe(tout.probableMicro);
@@ -80,7 +86,7 @@ describe("dessiner puis coder en deux temps : le devis, les consignes", async ()
     expect(r).toMatch(/un cadre sobre où est écrit « Ta photo ici »/);
     expect(r).not.toMatch(/arche|demi-lune/i);
     const c = M.consignesDessins(plan, id);
-    expect(c).toHaveLength(5);
+    expect(c).toHaveLength(9);
     for (const x of c) expect(x.prompt, x.nom).toContain(r);
     for (const t of [M.PLAN_SYSTEM, M.JUGE_SYSTEM, r, ...c.map((x) => x.prompt)]) expect(t).not.toMatch(ESSAIS);
     // Le plan les tient aussi (ouverture, dispositions, personne).
@@ -181,7 +187,7 @@ describe("dessiner puis coder en deux temps : la tâche, sur la fiche enrichie d
     } finally { delete llm.mesureDesAppels.compter; delete llm.mesureDesAppels.repondre; images.avant = null; }
   }
 
-  it("le premier temps : le plan, le juge, les cinq dessins et leurs relectures partent chacun sous son plafond, puis la tâche s'arrête (ni photo, ni code)", async () => {
+  it("le premier temps : le plan, le juge, les dessins (trois d'ordinateur, six écrans de téléphone) et leurs relectures partent chacun sous son plafond, puis la tâche s'arrête (ni photo, ni code)", async () => {
     const eur = (m: number) => Math.round(m / 10) / 1e5;
     const lignes: Record<string, unknown>[] = [];
     // Une image jointe à une relecture compte pour sa borne d'image, jamais pour ses octets encodés (comme jetonsAuPlus).
@@ -189,49 +195,58 @@ describe("dessiner puis coder en deux temps : la tâche, sur la fiche enrichie d
     for (const [comptage, compter] of [["un jeton pour deux signes", prudentImages], ["un jeton par octet", llm.jetonsAuPlus]] as const) {
       const r = await premierTemps(compter);
       // Le plan et le juge, et rien d'autre ; chacun sous son plafond d'appel et sous celui de la tâche.
-      expect(r.appels.map((a) => a.promptKey)).toEqual(["syna-dessin-plan-1", "syna-dessin-juge-1", ...Array(5).fill("syna-dessin-relecture-1")]);
+      expect(r.appels.map((a) => a.promptKey)).toEqual(["syna-dessin-plan-1", "syna-dessin-juge-1", ...Array(9).fill("syna-dessin-relecture-1")]);
       for (const a of r.appels) { expect(a.refus, a.promptKey!).toBeNull(); expect(a.detail.totalMicro, a.promptKey!).toBeLessThanOrEqual(Math.min(a.plafondDeLAppel!, r.payload.capMicro) - a.deja); }
-      // Les cinq dessins, chacun sous son plafond (même vérification que le Studio), avec le logo et les vraies photos.
-      expect(r.dessins).toHaveLength(5);
+      // Les neuf dessins, chacun sous son plafond (même vérification que le Studio), avec le logo et les vraies photos.
+      expect(r.dessins).toHaveLength(9);
       for (const d of r.dessins) { expect(d.reserve).toBeLessThanOrEqual(d.plafond! - d.deja); expect(d.roles.length).toBeLessThanOrEqual(7); expect(d.prompt).toContain(M.REGLES_DES_DESSINS); }
       // Chaque morceau reçoit le morceau d'avant pour la continuité (« suite » : jamais redessiné), jamais tous ceux d'avant.
       expect(r.dessins[2].roles).toEqual(["logo", "suite", "scene", "scene"]);
-      expect(r.dessins[3].roles).toEqual(["logo", "allure", "scene", "scene"]);
-      // L'ordinateur en 2:3, le téléphone en portrait étroit (9:16).
-      expect(r.dessins.map((d) => d.aspect)).toEqual(["2:3", "2:3", "2:3", "9:16", "9:16"]);
+      // Chaque écran du téléphone : l'écran d'avant (« suite ») et le haut de l'ordinateur (« allure ») ; le logo au premier
+      // et au dernier ; les photos des produits seulement là où ses sections les nomment (aucune ici).
+      expect(r.dessins.slice(3).map((d) => d.roles)).toEqual([["logo", "allure"], ["suite", "allure"], ["suite", "allure"], ["suite", "allure"], ["suite", "allure"], ["logo", "suite", "allure"]]);
+      // L'ordinateur en 2:3, chaque écran du téléphone en 9:16.
+      expect(r.dessins.map((d) => d.aspect)).toEqual(["2:3", "2:3", "2:3", ...Array(6).fill("9:16")]);
       // Puis la tâche s'arrête : aucune photo du site, aucun code, aucun contrôle.
       expect(r.photos).toBe(0);
       expect(r.res.etape).toBe("dessins");
-      expect(r.res.dessins).toHaveLength(5);
-      expect(Object.keys(r.etapes).sort()).toEqual(["dessin:1-haut", "dessin:2-milieu", "dessin:3-bas", "dessin:4-tel-haut", "dessin:5-tel-bas", "juge", "plan", "relecture:1-haut", "relecture:2-milieu", "relecture:3-bas", "relecture:4-tel-haut", "relecture:5-tel-bas"]);
+      expect(r.res.dessins).toHaveLength(9);
+      const noms = ["1-haut", "2-milieu", "3-bas", "tel-1", "tel-2", "tel-3", "tel-4", "tel-5", "tel-6"];
+      expect(Object.keys(r.etapes).sort()).toEqual([...noms.map((n) => `dessin:${n}`), "juge", "plan", ...noms.map((n) => `relecture:${n}`)].sort());
       lignes.push(...r.appels.map((a) => ({ etape: a.promptKey, comptage, coutMaxCalcule: eur(a.detail.totalMicro), plafondRestant: eur(a.plafondDeLAppel! - a.deja), dejaDepense: eur(a.deja), signes: a.detail.signes })), ...r.dessins.map((d, i) => ({ etape: `dessin ${i + 1}`, comptage, coutMaxCalcule: eur(d.reserve), plafondRestant: eur(d.plafond! - d.deja), dejaDepense: eur(d.deja), signes: d.prompt.length, imagesJointes: d.roles.length })));
     }
     const q = J.dessinsQuote(), s = J.suiteQuote(J.PHOTOS_ACCUEIL);
     fs.writeFileSync("docs/studio/plafonds-des-dessins-de-l-accueil.json", `${JSON.stringify({
-      note: "Mesuré sans appel par tests/site-dessins-d-abord.test.ts (29 novembre 2026), fiche de Havane portée à la taille maximale, plan de dix sections au plus long, deux produits photographiés. Euros. coutMaxCalcule : la réserve que le Studio prend avant l'appel ; plafondRestant : ce que l'étape peut encore engager (son plafond, dans celui de la tâche) ; dejaDepense : le plus cher mesuré en essai réel pour les étapes d'avant (plan 0,25 €, juge 0,08 €, dessin 0,114 €), et le probable estimé d'une relecture (0,065 €, pas encore mesuré). Devis du client : probable d'après l'essai réel de Havane (plan 0,1648 €, juge 0,0474 €, un dessin 0,05 €) et cinq premières relectures ; maximum : borné au double du probable. Un dessin refait et sa seconde relecture sont à la charge du Studio (décision du propriétaire du 29 novembre 2026) : sa borne, chaque dessin refait et relu, est à part (studioMaximum), et son probable suppose 40 % de dessins refaits.",
+      note: "Mesuré sans appel par tests/site-dessins-d-abord.test.ts (29 novembre 2026, téléphone écran par écran), fiche de Havane portée à la taille maximale, plan de dix sections au plus long, deux produits photographiés. Euros. coutMaxCalcule : la réserve que le Studio prend avant l'appel ; plafondRestant : ce que l'étape peut encore engager (son plafond, dans celui de la tâche) ; dejaDepense : le plus cher mesuré en essai réel pour les étapes d'avant (plan 0,25 €, juge 0,08 €, dessin 0,114 €), et le probable mesuré d'une relecture (0,03 €). Dessins 1 à 3 : l'ordinateur ; 4 à 9 : les six écrans du téléphone. Devis du client : probable d'après les essais réels de Havane (plan 0,1648 €, juge 0,0474 €, un dessin d'ordinateur 0,055 €, un écran de téléphone 0,055 € mesuré dans le second essai, une relecture 0,03 €), trois dessins d'ordinateur et six écrans de téléphone avec leur première relecture ; maximum : borné au double du probable. Un dessin refait et sa seconde relecture sont à la charge du Studio (décision du propriétaire du 29 novembre 2026) : sa borne, chaque dessin refait et relu, est à part (studioMaximum), et son probable suppose 80 % de dessins refaits (quatre sur cinq dans les deux essais réels).",
       devisDesDessins: { probable: q.probableMicro! / 1e6, maximum: q.maxMicro / 1e6, arretAuDouble: (2 * q.probableMicro!) / 1e6, studioProbable: q.studioProbableMicro! / 1e6, studioMaximum: q.studioMaxMicro! / 1e6, partDesDessinsRefaits: J.PART_DES_DESSINS_REFAITS },
       devisDeLaSuite: { probable: s.probableMicro! / 1e6, maximum: s.maxMicro / 1e6, photos: J.PHOTOS_ACCUEIL },
       appels: lignes,
     }, null, 1)}\n`);
   }, 180_000);
 
-  it("la relecture : un dessin refusé est refait UNE fois, la même consigne avec « Corrige uniquement » au début ; refusé encore, il est montré avec son défaut dit honnêtement ; rien n'est repayé à la reprise", async () => {
-    // Le relecteur refuse le haut de l'ordinateur deux fois, le début du téléphone une fois.
-    const reponses = [["Le portefeuille est dessiné en vert."], ["Le portefeuille est encore vert."], [], [], ["Le téléphone est en trois colonnes."], [], []];
+  it("la relecture : un dessin refusé est refait UNE fois, refait en entier avec au début les défauts du premier essai et, après le premier, les sections déjà dessinées à ne jamais reprendre ; refusé encore, il est montré avec son défaut dit honnêtement ; rien n'est repayé à la reprise", async () => {
+    // Le relecteur refuse le haut de l'ordinateur deux fois, le milieu une fois, le deuxième écran du téléphone une fois.
+    const reponses = [["Le portefeuille est dessiné en vert."], ["Le portefeuille est encore vert."], ["L'ouverture est redessinée en haut."], [], [], [], ["Deux cartes sont côte à côte."], [], [], [], [], []];
     let k = 0;
     const r = await premierTemps(compteurPrudent, () => ({ defauts: (reponses[k++] ?? []).map((detail) => ({ regle: "produit", detail })), avis: "x" }));
-    expect(k).toBe(7);
-    expect(r.dessins).toHaveLength(7);
-    expect(r.dessins[1].prompt).toBe(`Corrige uniquement : Le portefeuille est dessiné en vert ; garde tout le reste à l'identique.\n${r.dessins[0].prompt}`);
-    expect(r.dessins[5].prompt.startsWith("Corrige uniquement : Le téléphone est en trois colonnes ; garde tout le reste à l'identique.\n")).toBe(true);
-    expect(r.dessins[5].aspect).toBe("9:16");
+    expect(k).toBe(12);
+    expect(r.dessins).toHaveLength(12);
+    const ENTIER = "CE DESSIN EST REFAIT EN ENTIER, d'après la consigne qui suit (le premier essai, refusé, n'est pas joint).";
+    expect(r.dessins[1].prompt).toBe(`${ENTIER} Défauts du premier essai, à ne pas refaire : Le portefeuille est dessiné en vert.\n${r.dessins[0].prompt}`);
+    // Le milieu refait : jamais l'ouverture ni les sections du haut (essai réel du 29 novembre 2026).
+    const plan = r.etapes.plan as ReturnType<typeof planLong>, haut = (plan.morceaux[0] as number[]).map((n) => `${n} « ${plan.sections[n - 1].nom} »`).join(", ");
+    expect(r.dessins[3].prompt).toBe(`${ENTIER} Défauts du premier essai, à ne pas refaire : L'ouverture est redessinée en haut. Les images jointes ne sont ni corrigées ni recopiées : aucune des sections déjà dessinées (${haut}) n'apparaît ici, même en partie ; le dessin COMMENCE directement par la section 4.\n${r.dessins[2].prompt}`);
+    expect(r.dessins[3].roles).toEqual(r.dessins[2].roles);
+    expect(r.dessins[7].prompt.startsWith(`${ENTIER} Défauts du premier essai, à ne pas refaire : Deux cartes sont côte à côte. Les images jointes ne sont ni corrigées ni recopiées : aucune des sections déjà dessinées (1 « `)).toBe(true);
+    expect(r.dessins[7].aspect).toBe("9:16");
+    for (const d of r.dessins) expect(d.prompt).not.toMatch(/garde tout le reste à l'identique/);
     // Chaque reprise a son point de reprise ; le dessin montré est le dernier fait.
-    expect(Object.keys(r.etapes)).toEqual(expect.arrayContaining(["dessin:1-haut:reprise", "relecture:1-haut:reprise", "dessin:4-tel-haut:reprise", "relecture:4-tel-haut:reprise"]));
+    expect(Object.keys(r.etapes)).toEqual(expect.arrayContaining(["dessin:1-haut:reprise", "relecture:1-haut:reprise", "dessin:2-milieu:reprise", "dessin:tel-2:reprise", "relecture:tel-2:reprise"]));
     expect(r.res.dessins[0]).toBe(r.etapes["dessin:1-haut:reprise"]);
-    expect(r.res.dessins[3]).toBe(r.etapes["dessin:4-tel-haut:reprise"]);
+    expect(r.res.dessins[4]).toBe(r.etapes["dessin:tel-2:reprise"]);
     expect((r.res as any).relecture).toEqual([
-      { nom: "1-haut", refait: true, defauts: ["Le portefeuille est encore vert."] }, { nom: "2-milieu", refait: false, defauts: [] }, { nom: "3-bas", refait: false, defauts: [] },
-      { nom: "4-tel-haut", refait: true, defauts: [] }, { nom: "5-tel-bas", refait: false, defauts: [] },
+      { nom: "1-haut", refait: true, defauts: ["Le portefeuille est encore vert."] }, { nom: "2-milieu", refait: true, defauts: [] }, { nom: "3-bas", refait: false, defauts: [] },
+      { nom: "tel-1", refait: false, defauts: [] }, { nom: "tel-2", refait: true, defauts: [] }, ...["tel-3", "tel-4", "tel-5", "tel-6"].map((nom) => ({ nom, refait: false, defauts: [] })),
     ]);
     // Relancée avec ses points de reprise : aucun dessin ni aucune relecture ne repart.
     llm.mesureDesAppels.repondre = () => { throw new Error("une relecture a été repayée"); };
@@ -247,28 +262,29 @@ describe("dessiner puis coder en deux temps : la tâche, sur la fiche enrichie d
     expect(v.hint).toMatch(/^Le relecteur a refusé un dessin, refait une fois, et il garde un défaut : dis-le-lui honnêtement/);
     expect(v.data.images[0].label).toContain("encore à reprendre : Le portefeuille est encore vert.");
     expect(v.data.images[3].label).not.toContain("à reprendre");
+    expect(v.data.images.slice(3).map((i: any) => i.label)).toEqual(Array.from({ length: 6 }, (_x, k) => `Téléphone : écran ${k + 1} sur 6`));
     for (const x of [v.summary, ...v.data.images.map((i: any) => i.label)]) expect(x).not.toMatch(/maquette|€/i);
   }, 180_000);
 
   it("un dessin refait et sa seconde relecture sont à la charge du Studio : jamais comptés sur le budget d'IA du client, toujours sous la borne du Studio", async () => {
-    // Le relecteur refuse les cinq dessins (le pire cas) : chacun est refait et relu une fois.
+    // Le relecteur refuse les neuf dessins (le pire cas) : chacun est refait et relu une fois.
     let k = 0;
     const r = await premierTemps(compteurPrudent, () => ({ defauts: k++ % 2 === 0 ? [{ regle: "produit", detail: "Le produit est déformé." }] : [], avis: "x" }), { reserver: true });
-    expect(r.dessins).toHaveLength(10);
+    expect(r.dessins).toHaveLength(18);
     // Chaque dépense, avec sa charge : le plan, le juge, les cinq dessins et leur première relecture au client ; les cinq
     // dessins refaits et leur seconde relecture au Studio.
-    expect(r.charges.filter((x) => !x.studio).map((x) => x.promptKey)).toEqual(["syna-dessin-plan-1", "syna-dessin-juge-1", ...Array(5).fill(["dessin", "syna-dessin-relecture-1"]).flat()]);
-    expect(r.charges.filter((x) => x.studio).map((x) => x.promptKey)).toEqual(Array(5).fill(["dessin", "syna-dessin-relecture-1"]).flat());
+    expect(r.charges.filter((x) => !x.studio).map((x) => x.promptKey)).toEqual(["syna-dessin-plan-1", "syna-dessin-juge-1", ...Array(9).fill(["dessin", "syna-dessin-relecture-1"]).flat()]);
+    expect(r.charges.filter((x) => x.studio).map((x) => x.promptKey)).toEqual(Array(9).fill(["dessin", "syna-dessin-relecture-1"]).flat());
     const d = tr.depensesDeLaTache(r.jobId), un = 114_000 + J.DESSIN_COUTS.relecture.probable;
-    expect(d.client).toBe(250_000 + 80_000 + 5 * un);
-    expect(d.studio).toBe(5 * un);
+    expect(d.client).toBe(250_000 + 80_000 + 9 * un);
+    expect(d.studio).toBe(9 * un);
     expect(jobSpentMicro(r.jobId)).toBe(d.client);
     // Le client n'a jamais engagé plus que sa part ; le Studio reste sous sa borne ; le total sous la somme des deux.
     expect(d.client).toBeLessThanOrEqual(r.payload.capMicro);
     expect(d.studio).toBeLessThanOrEqual(r.payload.studioCapMicro!);
-    expect(one<{ s: number }>("SELECT -SUM(amount) s FROM ledger WHERE user_id=? AND type='studio'", r.t.user.id)!.s).toBeGreaterThanOrEqual(5 * un);
+    expect(one<{ s: number }>("SELECT -SUM(amount) s FROM ledger WHERE user_id=? AND type='studio'", r.t.user.id)!.s).toBeGreaterThanOrEqual(9 * un);
     // Chaque reprise part sous la borne du Studio (même vérification que le Studio avant d'envoyer un dessin).
-    for (const x of r.dessins.filter((_d, i) => i % 2 === 1)) expect(x.prompt.startsWith("Corrige uniquement : Le produit est déformé")).toBe(true);
+    for (const x of r.dessins.filter((_d, i) => i % 2 === 1)) expect(x.prompt.startsWith("CE DESSIN EST REFAIT EN ENTIER, d'après la consigne qui suit (le premier essai, refusé, n'est pas joint). Défauts du premier essai, à ne pas refaire : Le produit est déformé.")).toBe(true);
   }, 180_000);
 
   it("le plan lit la stratégie choisie (« L'appartenance ») et ses limites", async () => {
@@ -332,23 +348,25 @@ describe("dessiner puis coder en deux temps : la tâche, sur la fiche enrichie d
     const t = await havane();
     const src = id();
     const ids: string[] = [];
-    for (const n of ["1-haut", "2-milieu", "3-bas", "4-tel-haut", "5-tel-bas"]) ids.push((await saveAsset({ projectId: t.pid, userId: t.user.id, data: await sharp({ create: { width: 64, height: 96, channels: 3, background: { r: 200, g: 190, b: 170 } } }).png().toBuffer(), name: `${n}.png`, mime: "image/png", role: "dessin", origin: "generated" } as never)).id);
+    for (const n of ["1-haut", "2-milieu", "3-bas", "tel-1", "tel-2", "tel-3", "tel-4", "tel-5", "tel-6"]) ids.push((await saveAsset({ projectId: t.pid, userId: t.user.id, data: await sharp({ create: { width: 64, height: 96, channels: 3, background: { r: 200, g: 190, b: 170 } } }).png().toBuffer(), name: `${n}.png`, mime: "image/png", role: "dessin", origin: "generated" } as never)).id);
     run("INSERT INTO jobs(id,user_id,project_id,type,label,payload,status,run_at,created_at,updated_at,finished_at,result) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", src, t.user.id, t.pid, J.SINA_DESSIN_JOB, "Dessins", JSON.stringify({ projectId: t.pid, phase: "dessins" }), "done", now(), now(), now(), now(), JSON.stringify({ etape: "dessins", plan: { idee: "x", sections: ["Ouverture", "Les sacs"] }, juge: { corrections: 0, avis: "x" }, dessins: ids }));
     const ctxOutil: any = { user: t.user, conversationId: t.cid, runId: "r", projectId: t.pid, project: loadProject(t.pid) };
     const r: any = await fr(async () => T.dessinVoirTool.run(ctxOutil, {}));
     expect(r.ok).toBe(true);
     expect(r.data.etape).toBe("dessins");
-    expect(r.data.images.map((x: any) => x.appareil)).toEqual(["ordinateur", "ordinateur", "ordinateur", "telephone", "telephone"]);
+    expect(r.data.images.map((x: any) => x.appareil)).toEqual(["ordinateur", "ordinateur", "ordinateur", ...Array(6).fill("telephone")]);
     expect(r.data.images.every((x: any) => typeof x.href === "string" && x.href.length > 0)).toBe(true);
     for (const x of [r.summary, ...r.data.images.map((i: any) => i.label)]) expect(x).not.toMatch(/maquette/i);
     expect(r.summary).toMatch(/^Les dessins de ton accueil : 2 sections/);
     expect(r.summary).toMatch(/Rien n'est encore codé : dis-moi si c'est bon, ou ce que tu veux changer, avec tes mots\./);
     expect(r.hint).toMatch(/site\.dessiner avec suite:true/);
     expect(r.hint).toMatch(/Ne dis jamais « maquette »/);
-    // SINA voit les cinq dessins (les deux du téléphone aussi) avant d'en parler.
+    // SINA voit tous les dessins (chaque écran du téléphone aussi) avant d'en parler ; un écran réduit à 768 px de haut.
     const A = await import("@/lib/syna-agent/attachments");
     const vus = await A.accueilDessineImages(t.pid);
-    expect(vus.map((x) => x.label)).toEqual([expect.stringMatching(/dessin 1\/3 sur ordinateur/), expect.stringMatching(/dessin 2\/3/), expect.stringMatching(/dessin 3\/3/), expect.stringMatching(/dessin 1\/2 sur téléphone/), expect.stringMatching(/dessin 2\/2 sur téléphone/)]);
+    expect(vus.map((x) => x.label)).toEqual([expect.stringMatching(/dessin 1\/3 sur ordinateur/), expect.stringMatching(/dessin 2\/3/), expect.stringMatching(/dessin 3\/3/), ...Array.from({ length: 6 }, (_x, k) => expect.stringMatching(new RegExp(`téléphone, écran ${k + 1}/6`)))]);
+    expect(A.ECRAN_DU_TELEPHONE_POUR_SINA).toBe(768);
+    expect(fs.readFileSync("src/lib/syna-agent/attachments.ts", "utf8")).toContain("resize(ECRAN_DU_TELEPHONE_POUR_SINA, ECRAN_DU_TELEPHONE_POUR_SINA, { fit: \"inside\" })");
     // À la fin de la tâche des dessins, le Studio lui dit d'attendre la réponse du client.
     const { AVANT_LA_SUITE_DES_DESSINS } = await import("@/lib/syna-agent/loop");
     expect(AVANT_LA_SUITE_DES_DESSINS).toMatch(/Rien n'est codé : seulement après sa réponse, site\.dessiner avec suite:true/);
@@ -361,6 +379,14 @@ describe("dessiner puis coder en deux temps : la tâche, sur la fiche enrichie d
     expect(ui).toContain("data-syna-dessin-agrandi");
     const bloc = ui.slice(ui.indexOf("function DessinsDeLAccueil"), ui.indexOf("function EventLine"));
     expect(bloc).not.toMatch(/maquette|object-cover/i);
+    // Les écrans du téléphone : chacun dans un cadre de téléphone, côte à côte et dans l'ordre, en défilement horizontal
+    // sur téléphone, à une taille lisible ; chacun s'agrandit.
+    expect(bloc).toContain('t("Sur téléphone, écran par écran, dans l\'ordre", "On phone, screen by screen, in order")');
+    expect(bloc).toContain('className="-mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2 sm:snap-none sm:flex-wrap sm:overflow-visible" data-syna-ecrans-telephone');
+    expect(bloc).toContain('className="w-[260px] shrink-0 snap-start sm:w-[280px]" data-syna-ecran-telephone');
+    expect(bloc).toContain("rounded-[2.2rem] border-[10px] border-neutral-900");
+    expect(bloc).toContain('{groupe("telephone").map(ecran)}');
+    expect(bloc).toContain("onClick={() => setGrand(x)}");
   }, 60_000);
 
   it("la notice : le premier temps s'arrête après les dessins ; la suite seulement après sa réponse, sur une nouvelle carte", () => {

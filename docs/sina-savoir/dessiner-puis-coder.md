@@ -63,11 +63,13 @@ méthode a été essayée dans le Studio, étape par étape, et ce cahier garde 
   logo n'est joint qu'à la première et à la dernière ; les autres images commencent directement par leur section, sans
   en-tête (essai réel : le logo joint à une image du milieu avait fait dessiner un en-tête en trop). Le logo est posé tel
   quel, sans mot ajouté ni retiré.
-- Le téléphone se dessine à part, d'après le même plan : UN seul écran étroit par image (format portrait étroit, à la
-  largeur d'un téléphone), une seule colonne, l'en-tête du téléphone (logo, menu replié en trois traits), boutons larges
-  et entiers ; la page sur ordinateur n'est jointe que pour l'allure. Chaque image de téléphone reçoit la liste exacte de
-  ses sections (essai réel : trois écrans côte à côte dans une image d'ordinateur sortaient en page d'ordinateur sur trois
-  colonnes).
+- Le téléphone se dessine à part, d'après le même plan, ÉCRAN PAR ÉCRAN (avis du propriétaire du 29 novembre 2026 :
+  « On est loin d'un rendu téléphone ») : chaque image est UN écran tel qu'on le voit en tenant le téléphone (9:16, 390
+  points de large, sans cadre d'appareil), à la taille réelle (texte courant vers 16 points, titres grands, boutons
+  presque pleine largeur), tout empilé en une colonne, sauf une rangée de petits boutons ou de pastilles. Le premier écran
+  porte l'en-tête du téléphone et l'ouverture ; puis une ou deux sections par écran, dans l'ordre, jamais une section
+  coupée entre deux écrans ; le dernier porte l'appel final et le pied de page ; quatre à six écrans, répartis par le code.
+  Chaque écran reçoit l'écran d'avant (déjà dessiné) et le haut de la page sur ordinateur, pour l'allure seulement.
 - Un produit sans vraie photo n'est jamais dessiné : sa place est un cadre « Ta photo ici », et chaque dessin dit
   lesquels.
 - Chaque dessin est relu avant d'être montré, par le relecteur le plus fort, qui n'a pas dessiné : produits, téléphone,

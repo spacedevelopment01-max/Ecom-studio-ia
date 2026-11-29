@@ -281,56 +281,137 @@ export function blocSansPhoto(produits: readonly ProduitDuDessin[], essai: boole
   return `PRODUITS SANS PHOTO (studio d'essai) : chacun est dessiné d'après sa fiche, et rien d'autre : ${sans.map((x) => `« ${x.titre} »${x.mesure ? `, ${x.mesure}` : ""}${x.matiere ? `, en ${x.matiere}` : ""}, ${x.teintes ? `teintes permises : ${x.teintes}, et aucune autre couleur` : "une seule teinte sobre de sa matière"}`).join(" ; ")}. Les couleurs de la marque ne sont jamais celles d'un produit.`;
 }
 
-type CleDuDessin = "1-haut" | "2-milieu" | "3-bas" | "4-tel-haut" | "5-tel-bas";
-/** Une image jointe à un dessin : le logo, le morceau d'avant (« suite » : jamais redessiné) ou la page sur ordinateur (« allure »). */
-export type JointeDuDessin = { cle: "logo" | "haut" | "milieu" | "tel1"; role: "logo" | "suite" | "allure" };
+/** Le nom d'un dessin : les trois morceaux de l'ordinateur, puis les écrans du téléphone (`tel-1`, `tel-2`…). */
+export type CleDuDessin = "1-haut" | "2-milieu" | "3-bas" | `tel-${number}`;
+/** Les trois morceaux de l'ordinateur, dans l'ordre. */
+export const DESSINS_ORDINATEUR = ["1-haut", "2-milieu", "3-bas"] as const;
+/**
+ * Une image jointe à un dessin : le logo (« logo » tel quel, ou « logo-clair », sa version claire déjà posée sur le fond
+ * sombre du pied de page, faite par le code), le morceau ou l'écran d'avant (« suite » : jamais redessiné) ou le haut de
+ * la page sur ordinateur (« allure »).
+ */
+export type JointeDuDessin = { cle: "logo" | "logo-clair" | CleDuDessin; role: "logo" | "suite" | "allure" };
 export type ConsigneDuDessin = {
   nom: CleDuDessin; refs: JointeDuDessin[]; prompt: string;
-  /** Format de l'image : l'ordinateur en 2:3 ; le téléphone en portrait étroit (9:16), à la largeur d'un téléphone. */
+  /** Format de l'image : l'ordinateur en 2:3 ; un écran de téléphone en 9:16, à la largeur d'un téléphone. */
   aspect: "2:3" | "9:16"; appareil: "ordinateur" | "telephone";
-  /** Les sections de CE dessin (et seulement elles), et celles dessinées dans un autre dessin de la même version. */
-  sections: number[]; ailleurs: number[]; entete: "ordinateur" | "telephone" | null; pied: boolean;
+  /**
+   * Les sections de CE dessin (et seulement elles) ; celles DÉJÀ dessinées avant lui dans la même version (`deja`), et
+   * toutes celles dessinées dans un autre dessin de la même version (`ailleurs`, avant comme après).
+   */
+  sections: number[]; deja: number[]; ailleurs: number[]; entete: "ordinateur" | "telephone" | null; pied: boolean;
+  /** Pour un écran du téléphone : son numéro et le nombre d'écrans. */
+  ecran?: { n: number; sur: number };
 };
 
+/** Le nombre d'écrans du téléphone pour un accueil (premier écran : en-tête et ouverture ; dernier : appel final et pied). */
+export const ECRANS_DU_TELEPHONE = { min: 4, max: 6 } as const;
+/** Une section « lourde » (beaucoup de textes, comme des cartes de produits empilées) : seule sur son écran. */
+export const TEXTES_D_UNE_SECTION_LOURDE = 8;
 /**
- * Les consignes des cinq dessins (trois pour l'ordinateur, deux pour le téléphone). Chaque morceau reçoit SES sections du
- * plan et seulement elles ; le morceau d'avant lui est joint pour la continuité, jamais pour être redessiné (essai réel
- * du 29 novembre 2026 : les dessins 3, 4 et 5, qui recevaient les morceaux d'avant « à reproduire fidèlement »,
- * recommençaient par l'ouverture et les produits). Le téléphone se dessine en UN écran étroit (9:16), une seule colonne,
- * avec l'en-tête du téléphone (essai réel : trois écrans côte à côte, dans une image d'ordinateur, sortaient en page
- * d'ordinateur sur trois colonnes). Le logo joint est posé tel quel, sans mot ajouté ni retiré.
+ * LE TÉLÉPHONE ÉCRAN PAR ÉCRAN (29 novembre 2026, avis du propriétaire sur les dessins du téléphone : « On est loin d'un
+ * rendu téléphone » ; toute la page tassée dans une image, des textes minuscules, des parties côte à côte). Réparti par le
+ * code d'après le plan, sans IA : le premier écran porte l'ouverture (avec l'en-tête), le dernier l'appel final (avec le pied
+ * de page) ; entre les deux, une ou deux sections par écran, dans l'ordre, jamais une section coupée entre deux écrans ;
+ * une section lourde est seule sur son écran ; au plus six écrans, le moins possible ensuite (chaque écran est un dessin
+ * payé), puis les paires les plus légères.
  */
-export function consignesDessins(plan: PlanPage, id: Identite, o: { produits?: readonly ProduitDuDessin[]; essai?: boolean } = {}): ConsigneDuDessin[] {
+export function ecransDuTelephone(plan: Pick<PlanPage, "sections">): number[][] {
+  const n = plan.sections.length;
+  if (n <= 2) return Array.from({ length: n }, (_x, i) => [i + 1]);
+  const milieu = Array.from({ length: n - 2 }, (_x, i) => i + 2);
+  const textes = (k: number) => plan.sections[k - 1].textes.length, lourde = (k: number) => textes(k) >= TEXTES_D_UNE_SECTION_LOURDE;
+  const poids = (k: number) => textes(k) + (plan.sections[k - 1].photo ? 3 : 0);
+  const place = ECRANS_DU_TELEPHONE.max - 2;
+  let meilleur: { parts: number[][]; cle: number[] } | null = null;
+  const essayer = (i: number, parts: number[][]) => {
+    if (parts.length > place) return;
+    if (i === milieu.length) {
+      const paires = parts.filter((x) => x.length === 2);
+      const cle = [paires.filter((x) => x.some(lourde)).length, parts.length, Math.max(0, ...paires.map((x) => poids(x[0]) + poids(x[1])))];
+      const k = meilleur ? cle.findIndex((v, i) => v !== meilleur!.cle[i]) : -1;
+      if (!meilleur || (k >= 0 && cle[k] < meilleur.cle[k])) meilleur = { parts, cle };
+      return;
+    }
+    essayer(i + 1, [...parts, [milieu[i]]]);
+    if (i + 1 < milieu.length) essayer(i + 2, [...parts, [milieu[i], milieu[i + 1]]]);
+  };
+  essayer(0, []);
+  // Plus de huit sections au milieu (jamais avec un plan de 8 à 10 sections) : deux par écran, dans l'ordre.
+  const trouve = meilleur as { parts: number[][] } | null;
+  const parts = trouve ? trouve.parts : Array.from({ length: Math.ceil(milieu.length / 2) }, (_x, i) => milieu.slice(2 * i, 2 * i + 2));
+  return [[1], ...parts, [n]];
+}
+
+/**
+ * Les consignes des dessins : trois morceaux pour l'ordinateur, puis le téléphone écran par écran (`ecransDuTelephone`).
+ * Chaque dessin reçoit SES sections du plan et seulement elles ; le morceau ou l'écran d'avant lui est joint pour la
+ * continuité, jamais pour être redessiné (essai réel du 29 novembre 2026 : les dessins qui recevaient les morceaux d'avant
+ * « à reproduire fidèlement » recommençaient par l'ouverture et les produits). Chaque écran du téléphone est UN écran tel
+ * qu'on le voit en tenant le téléphone (9:16, 390 points de large), à la taille réelle des textes, sans cadre d'appareil ;
+ * il reçoit l'écran d'avant (« suite ») et le haut de la page sur ordinateur (« allure »). Le logo joint est posé tel quel,
+ * en entier ; dans le pied de page, il est joint déjà clair sur le fond sombre (essai réel du 29 novembre 2026 : sur le
+ * téléphone et dans le pied, le logo redessiné en clair avait perdu sa ligne sous le nom).
+ */
+export function consignesDessins(plan: PlanPage, id: Identite, o: { produits?: readonly ProduitDuDessin[]; essai?: boolean; /** Les lignes écrites sous le nom dans le logo (sa phrase), si on les connaît. */ ligneDuLogo?: readonly string[] } = {}): ConsigneDuDessin[] {
   const [m1, m2, m3] = morceauxSurs(plan);
   const regles = o.essai ? REGLES_DES_DESSINS_ESSAI : REGLES_DES_DESSINS;
   const sansPhoto = blocSansPhoto(o.produits ?? [], !!o.essai);
   const decrire = (ids: number[]) => decrireSections(plan, ids, o);
   const noms = (ids: number[]) => ids.map((n) => `${n} « ${plan.sections[n - 1].nom} »`).join(", ");
-  const commun = (logo: boolean) => `MAQUETTE DE SITE INTERNET de la marque « ${id.marque} ». Rendu d'une capture d'écran nette et plate, SANS navigateur, sans écran, sans appareil autour, sans perspective. Niveau des meilleurs sites.
-IDENTITÉ : ${id.couleurs}. ${id.polices}. ${logo ? "Le LOGO fourni (image 1) est posé tel quel, sans aucun mot ajouté, retiré ou changé, sans aucune ligne de texte en plus autour de lui ; sur un fond sombre, en version claire." : "AUCUN logo ni en-tête dans ce morceau."}
+  const ligne = o.ligneDuLogo?.map((x) => x.trim()).filter(Boolean) ?? [];
+  const entier = `en ENTIER, avec TOUTES ses lignes, y compris la petite ligne sous le nom${ligne.length ? ` (${ligne.map((x) => `« ${x} »`).join(" puis ")})` : ""}, assez grand pour qu'elle reste lisible, même sur le téléphone ; jamais réduit au seul nom`;
+  const logoDit = (logo: "logo" | "logo-clair" | false) => logo === "logo"
+    ? `Le LOGO fourni (image 1) est posé tel quel, ${entier}, sans aucun mot ajouté, retiré ou changé, sans aucune ligne de texte en plus autour de lui ; sur un fond sombre, en version claire.`
+    : logo === "logo-clair"
+      ? `Le LOGO fourni (image 1) est DÉJÀ dans sa version claire, sur le fond sombre du pied de page : il est posé tel quel dans le pied de page, ${entier}, sans aucun mot ajouté, retiré ou changé, sans aucune ligne de texte en plus autour de lui.`
+      : "AUCUN logo ni en-tête dans ce morceau.";
+  const commun = (logo: "logo" | "logo-clair" | false) => `MAQUETTE DE SITE INTERNET de la marque « ${id.marque} ». Rendu d'une capture d'écran nette et plate, SANS navigateur, sans écran, sans appareil autour, sans perspective. Niveau des meilleurs sites.
+IDENTITÉ : ${id.couleurs}. ${id.polices}. ${logoDit(logo)}
 Écrire EXACTEMENT les textes donnés, en français avec leurs accents, et aucun autre texte. Aucune personne, aucun visage, aucune main. Aucun pictogramme. Chaque photo différente.
 ${regles}${sansPhoto ? `\n${sansPhoto}` : ""}
 IDÉE DE LA PAGE : ${plan.idee}`;
   const entete = `EN-TÊTE : le logo à gauche ; le menu ${id.menu.map((x) => `« ${x} »`).join(" ")}${id.telephone ? ` ; « ${id.telephone} »` : ""}${id.boutique ? " ; à droite, l'icône du PANIER (un sac ou un panier simple, avec un petit nombre d'articles) et l'icône du compte" : " ; aucun panier ni icône de compte (rien ne s'achète en ligne)"}.`;
   const enteteTel = `EN-TÊTE DU TÉLÉPHONE, en haut de l'écran, sur une seule ligne : le logo à gauche ; à droite${id.boutique ? " l'icône du PANIER, puis" : ""} le menu replié en trois traits ; aucun lien du menu écrit en toutes lettres${id.boutique ? "" : ", aucun panier"}.`;
-  const pied = (tel: boolean) => `PIED DE PAGE sur fond sombre${tel ? ", en une seule colonne" : ""} : le logo en version claire${id.telephone ? `, « ${id.telephone} »` : ""}${id.horaires ? `, « ${id.horaires} »` : ""}${id.zone ? `, « ${id.zone} »` : ""}, liens ${id.liensPied.map((x) => `« ${x} »`).join(" ")}.`;
-  const fin = (ids: number[], suite: number[]) => `L'image s'arrête nettement à la fin de la section ${ids[ids.length - 1]}${suite.length ? ` ; les sections ${noms(suite)} sont dessinées dans une autre image : aucune n'apparaît ici` : ""}.`;
+  const pied = (tel: boolean) => `PIED DE PAGE sur fond sombre${tel ? ", en une seule colonne, chaque élément sous le précédent" : ""} : le logo en version claire${id.telephone ? `, « ${id.telephone} »` : ""}${id.horaires ? `, « ${id.horaires} »` : ""}${id.zone ? `, « ${id.zone} »` : ""}, liens ${id.liensPied.map((x) => `« ${x} »`).join(" ")}.`;
+  const fin = (ids: number[], suite: number[], quoi = "L'image") => `${quoi} s'arrête nettement à la fin de la section ${ids[ids.length - 1]}${suite.length ? ` ; les sections ${noms(suite)} sont dessinées dans une autre image : aucune n'apparaît ici` : ""}.`;
   const deja = (n: number, ids: number[], quoi: string) => `L'image ${n} est ${quoi}, DÉJÀ dessiné : elle sert seulement à garder la même largeur, les mêmes marges, les mêmes polices et la même allure ; aucune de ses sections n'est redessinée ici (déjà dessinées : ${noms(ids)}).`;
-  const TEL = "Vue TÉLÉPHONE : UN SEUL écran de téléphone, long et étroit, qui remplit toute l'image (l'image a la largeur d'un téléphone), sans cadre d'appareil. UNE SEULE COLONNE sur toute la largeur de l'écran : les sections s'empilent l'une sous l'autre, chaque photo prend toute la largeur, les cartes et les colonnes de l'ordinateur passent l'une sous l'autre ; jamais deux ou trois colonnes côte à côte, jamais plusieurs écrans. Textes lisibles, boutons larges et entiers.";
-  const tous = [...m1, ...m2, ...m3], moitie = Math.ceil(tous.length / 2), t1 = tous.slice(0, moitie), t2 = tous.slice(moitie);
-  return [
-    { nom: "1-haut", refs: [{ cle: "logo", role: "logo" }], aspect: "2:3", appareil: "ordinateur", sections: m1, ailleurs: [...m2, ...m3], entete: "ordinateur", pied: false,
-      prompt: `${commun(true)}\nVue ORDINATEUR, pleine largeur. CE MORCEAU : LE HAUT DE LA PAGE, de haut en bas :\n${entete}\n${decrire(m1)}\n${fin(m1, [...m2, ...m3])}` },
-    { nom: "2-milieu", refs: [{ cle: "haut", role: "suite" }], aspect: "2:3", appareil: "ordinateur", sections: m2, ailleurs: [...m1, ...m3], entete: null, pied: false,
+  const tous = [...m1, ...m2, ...m3];
+  const ordinateur: ConsigneDuDessin[] = [
+    { nom: "1-haut", refs: [{ cle: "logo", role: "logo" }], aspect: "2:3", appareil: "ordinateur", sections: m1, deja: [], ailleurs: [...m2, ...m3], entete: "ordinateur", pied: false,
+      prompt: `${commun("logo")}\nVue ORDINATEUR, pleine largeur. CE MORCEAU : LE HAUT DE LA PAGE, de haut en bas :\n${entete}\n${decrire(m1)}\n${fin(m1, [...m2, ...m3])}` },
+    { nom: "2-milieu", refs: [{ cle: "1-haut", role: "suite" }], aspect: "2:3", appareil: "ordinateur", sections: m2, deja: m1, ailleurs: [...m1, ...m3], entete: null, pied: false,
       prompt: `${commun(false)}\nVue ORDINATEUR. CE MORCEAU : LA SUITE DE LA MÊME PAGE. ${deja(1, m1, "le haut de la page")} Ce morceau COMMENCE directement par la section ${m2[0]}, sans en-tête. De haut en bas, seulement :\n${decrire(m2)}\n${fin(m2, m3)}` },
-    { nom: "3-bas", refs: [{ cle: "logo", role: "logo" }, { cle: "milieu", role: "suite" }], aspect: "2:3", appareil: "ordinateur", sections: m3, ailleurs: [...m1, ...m2], entete: null, pied: true,
-      prompt: `${commun(true)}\nVue ORDINATEUR. CE MORCEAU : LA FIN DE LA MÊME PAGE. ${deja(2, [...m1, ...m2], "le morceau d'avant de la page")} AUCUN en-tête en haut : il COMMENCE directement par la section ${m3[0]} ; le logo ne va QUE dans le pied de page. De haut en bas, seulement :\n${decrire(m3)}\n${pied(false)}` },
-    { nom: "4-tel-haut", refs: [{ cle: "logo", role: "logo" }, { cle: "haut", role: "allure" }], aspect: "9:16", appareil: "telephone", sections: t1, ailleurs: t2, entete: "telephone", pied: false,
-      prompt: `${commun(true)}\n${TEL} L'image 2 est la page sur ORDINATEUR : jointe seulement pour les couleurs, les polices et l'allure des photos ; sa mise en page en colonnes n'est jamais reprise.\n${enteteTel}\nPuis EXACTEMENT ces sections, une seule fois chacune, dans l'ordre :\n${decrire(t1)}\n${fin(t1, t2)}` },
-    { nom: "5-tel-bas", refs: [{ cle: "logo", role: "logo" }, { cle: "tel1", role: "suite" }], aspect: "9:16", appareil: "telephone", sections: t2, ailleurs: t1, entete: null, pied: true,
-      prompt: `${commun(true)}\n${TEL} ${deja(2, t1, "le début de la même page sur téléphone")} AUCUN en-tête : l'écran COMMENCE directement par la section ${t2[0]}. EXACTEMENT ces sections, une seule fois chacune, dans l'ordre, puis le pied de page :\n${decrire(t2)}\n${pied(true)}` },
+    { nom: "3-bas", refs: [{ cle: "logo-clair", role: "logo" }, { cle: "2-milieu", role: "suite" }], aspect: "2:3", appareil: "ordinateur", sections: m3, deja: [...m1, ...m2], ailleurs: [...m1, ...m2], entete: null, pied: true,
+      prompt: `${commun("logo-clair")}\nVue ORDINATEUR. CE MORCEAU : LA FIN DE LA MÊME PAGE. ${deja(2, [...m1, ...m2], "le morceau d'avant de la page")} AUCUN en-tête en haut : il COMMENCE directement par la section ${m3[0]} ; le logo ne va QUE dans le pied de page. De haut en bas, seulement :\n${decrire(m3)}\n${pied(false)}` },
   ];
+  const ecrans = ecransDuTelephone({ sections: tous.map((n) => plan.sections[n - 1]) });
+  const telephone = ecrans.map((ids, k): ConsigneDuDessin => {
+    const premier = k === 0, dernier = k === ecrans.length - 1, avant = ecrans.slice(0, k).flat(), apres = ecrans.slice(k + 1).flat();
+    const logo = premier ? "logo" as const : dernier ? "logo-clair" as const : false;
+    const refs: JointeDuDessin[] = [...(logo ? [{ cle: logo, role: "logo" as const }] : []), ...(premier ? [] : [{ cle: `tel-${k}` as CleDuDessin, role: "suite" as const }]), { cle: "1-haut", role: "allure" }];
+    const n = (cle: JointeDuDessin["cle"]) => refs.findIndex((r) => r.cle === cle) + 1;
+    const lesSections = ids.length > 1 ? "ces deux sections, une seule fois chacune, dans l'ordre" : "cette section, une seule fois";
+    return { nom: `tel-${k + 1}`, refs, aspect: "9:16", appareil: "telephone", sections: ids, deja: avant, ailleurs: [...avant, ...apres], entete: premier ? "telephone" : null, pied: dernier, ecran: { n: k + 1, sur: ecrans.length },
+      prompt: [
+        commun(logo),
+        `${ecranDuTelephone(k + 1, ecrans.length)}`,
+        `${premier ? "" : `${deja(n(`tel-${k}`), avant, "l'écran d'avant sur le même téléphone")} `}L'image ${n("1-haut")} est le haut de la même page sur ORDINATEUR, DÉJÀ dessiné : jointe seulement pour les couleurs, les polices et l'allure des photos ; sa mise en page en colonnes n'est jamais reprise et aucune de ses sections n'est redessinée ici, sauf ${ids.length > 1 ? "celles" : "celle"} de cet écran.`,
+        premier ? enteteTel : `AUCUN en-tête : l'écran COMMENCE directement par la section ${ids[0]}.`,
+        `${premier ? "Puis " : ""}EXACTEMENT ${lesSections}${dernier ? ", puis le pied de page" : ""} :`,
+        decrire(ids),
+        dernier ? pied(true) : fin(ids, apres, "L'écran"),
+      ].join("\n") };
+  });
+  return [...ordinateur, ...telephone];
 }
+
+/**
+ * UN ÉCRAN DU TÉLÉPHONE, à sa vraie taille (29 novembre 2026, « On est loin d'un rendu téléphone ») : l'image EST l'écran,
+ * sans cadre (l'écran du Studio le pose dans un téléphone) ; le texte courant vers 16 points sur 390 de large ; tout
+ * empilé en une colonne, sauf une rangée de petits boutons ou de pastilles ; rien de tassé pour faire tenir une section.
+ */
+export const ecranDuTelephone = (n: number, sur: number) => `Vue TÉLÉPHONE : UN SEUL ÉCRAN de téléphone (écran ${n} sur ${sur}), tel qu'on le voit en tenant le téléphone : l'image EST l'écran, à la largeur d'un téléphone (390 points), sans cadre ni bord de téléphone autour, sans barre d'état, jamais plusieurs écrans. TAILLE RÉELLE : le texte courant fait environ 16 points sur les 390 de large (à peu près un vingt-cinquième de la largeur de l'image), lisible sans zoomer ; les titres sont grands ; les boutons prennent toute la largeur ou presque et font au moins 44 points de haut. TOUT EST EMPILÉ EN UNE SEULE COLONNE, sans exception : chaque photo prend toute la largeur ; un grand chiffre, son texte et sa photo l'un sous l'autre ; une phrase et son bouton l'un sous l'autre ; le nom, la mesure, le prix et le bouton d'une carte l'un sous l'autre ; jamais deux ou trois colonnes côte à côte ; seule une rangée de petits boutons ou de pastilles peut tenir sur une ligne. Rien n'est tassé ni réduit pour faire tenir une section : si elle est plus haute que l'écran, l'écran s'arrête nettement en bas, au milieu d'elle.`;
 
 /**
  * LA RELECTURE DE CHAQUE DESSIN (29 novembre 2026) : le relecteur le plus fort, qui n'a pas dessiné, regarde le dessin et
@@ -344,36 +425,55 @@ export const RelectureDessinSchema = z.object({
 export type RelectureDessin = z.infer<typeof RelectureDessinSchema>;
 export const RELECTURE_DESSIN_SYSTEM = `Tu es le relecteur le plus exigeant d'une petite agence ; ce n'est pas toi qui as dessiné. On te montre UN dessin de la page d'accueil d'un site (image 1) et le logo de la marque (image 2), avec ce que ce dessin devait montrer. Tu juges l'exécution, jamais le goût, et tu ne relèves que les défauts graves, chacun avec sa règle :
 - produit : un produit de la marque dessiné alors qu'il n'a pas de vraie photo et doit avoir à sa place un cadre « Ta photo ici » ; ou, quand la demande permet de le dessiner d'après sa fiche, une forme, une mesure ou une teinte hors de sa fiche ; ou un produit qui a sa vraie photo dessiné autrement ;
-- telephone : un dessin de téléphone qui n'est pas UN seul écran étroit en une seule colonne (deux ou trois colonnes côte à côte, plusieurs écrans, une page d'ordinateur), ou sans l'en-tête du téléphone (logo et menu replié en trois traits) quand il est demandé ;
-- sections : une section de la liste manquante, une section qui n'est pas dans la liste de ce dessin (dessinée ailleurs), une section dessinée deux fois, un en-tête ou un pied de page en trop ;
-- logo : le logo dessiné n'est pas celui de l'image 2 (un mot ajouté, retiré ou changé, une autre forme), ou un logo foncé sur un fond sombre ;
+- telephone : un dessin de téléphone qui n'est pas UN seul écran tel qu'on le voit en tenant le téléphone (plusieurs écrans, un cadre de téléphone, une page d'ordinateur ou une page entière tassée dans l'écran) ; des textes trop petits pour un vrai téléphone (le texte courant nettement plus petit qu'environ un vingt-cinquième de la largeur de l'image, c'est-à-dire 16 points sur 390) ; TOUTE ligne à plusieurs colonnes, deux blocs ou plus côte à côte (un grand chiffre à côté de son texte ou de sa photo, une phrase à côté de son bouton, le nom d'une carte à côté de sa mesure, de son prix ou de son bouton, deux cartes côte à côte), sauf une rangée de petits boutons ou de pastilles ; ou, quand il est demandé, sans l'en-tête du téléphone (logo et menu replié en trois traits) ;
+- sections : une section de la liste manquante ; une section qui n'est pas dans la liste de ce dessin, surtout une section DÉJÀ dessinée avant lui, même en partie (sa photo, son titre ou son bouton) ; une section dessinée deux fois ; un en-tête ou un pied de page en trop ;
+- logo : le logo dessiné n'est pas le logo joint (un mot ou une ligne ajouté, retiré ou changé, une autre forme), ou un logo foncé sur un fond sombre ;
 - prix : un prix écrit autrement que dans les textes attendus (un prix approché, une fourchette, un autre montant) ;
 - texte : un texte faux, mal écrit ou ajouté, ou une phrase qui ne dit rien au visiteur ;
 - ouverture : quand la demande le dit, la première section n'est pas une grande photo pleine avec son titre posé dessus ;
 - arche : une photo dans une arche ou une demi-lune ;
 - bouton : un bouton coupé (son bord ou son ombre hors de l'image ou caché) ;
 - personne : une personne, un visage ou une main.
-Les petits textes illisibles à taille normale ne comptent pas ; une coupure nette en bas ou en haut de l'image, là où le morceau s'arrête, n'est pas un défaut. Chaque défaut dit précisément quoi corriger et où, en une phrase. Aucun défaut : liste vide. Réponds en JSON : defauts (regle, detail), avis (une phrase).`;
+Les petits textes illisibles à taille normale ne comptent pas ; une coupure nette en bas ou en haut de l'image, là où le morceau ou l'écran s'arrête, n'est pas un défaut. Chaque défaut dit précisément quoi corriger et où, en une phrase, sans jamais citer un numéro d'image (dis « le logo joint »). Aucun défaut : liste vide. Réponds en JSON : defauts (regle, detail), avis (une phrase).`;
 
-/** Ce que le relecteur doit savoir d'un dessin : ses sections, celles dessinées ailleurs, l'en-tête, le logo, les produits. */
+/** Ce que le relecteur doit savoir d'un dessin : ses sections, celles déjà dessinées ou dessinées ailleurs, l'en-tête, le logo, les produits. */
 export function demandeDeRelecture(plan: PlanPage, c: ConsigneDuDessin, o: { produits?: readonly ProduitDuDessin[]; essai?: boolean } = {}): string {
   const noms = (ids: number[]) => ids.map((n) => `${n} « ${plan.sections[n - 1].nom} »`).join(", ");
   const produits = o.produits ?? [];
+  const apres = c.ailleurs.filter((n) => !c.deja.includes(n));
   return [
-    `DESSIN : vue ${c.appareil === "telephone" ? "TÉLÉPHONE (UN seul écran étroit, une seule colonne)" : "ORDINATEUR"}, morceau ${c.nom}.`,
+    `DESSIN : vue ${c.appareil === "telephone" ? `TÉLÉPHONE, UN seul écran${c.ecran ? ` (écran ${c.ecran.n} sur ${c.ecran.sur})` : ""}, à la taille réelle d'un téléphone (texte courant vers 16 points sur 390 de large), tout empilé en une seule colonne` : "ORDINATEUR"}, morceau ${c.nom}.`,
     `EN-TÊTE : ${c.entete === "telephone" ? "celui du téléphone (le logo à gauche, le menu replié en trois traits à droite)" : c.entete === "ordinateur" ? "celui de l'ordinateur (le logo, le menu, à droite le panier s'il y a des produits)" : "AUCUN"} ; PIED DE PAGE : ${c.pied ? "oui, logo clair sur fond sombre" : "AUCUN"}.`,
     `SECTIONS ATTENDUES, dans l'ordre, chacune une seule fois, avec leurs textes exacts :\n${decrireSections(plan, c.sections, o)}`,
-    ...(c.ailleurs.length ? [`SECTIONS DESSINÉES DANS UN AUTRE DESSIN, qui ne doivent PAS être ici : ${noms(c.ailleurs)}.`] : []),
+    ...(c.deja.length ? [`SECTIONS DÉJÀ DESSINÉES dans les dessins d'avant, qui ne doivent JAMAIS être ici, même en partie (sa photo, son titre ou son bouton) : ${noms(c.deja)}.`] : []),
+    ...(apres.length ? [`SECTIONS DESSINÉES DANS UN AUTRE DESSIN, qui ne doivent PAS être ici : ${noms(apres)}.`] : []),
     `OUVERTURE : ${c.sections.includes(1) ? "la section 1 est une grande photo pleine avec son titre posé dessus" : "ce dessin ne la contient pas : la règle ne s'applique pas"}.`,
-    `LOGO : celui de l'image 2, posé tel quel, sans mot ajouté ni retiré.`,
+    `LOGO : le logo joint, posé tel quel, en entier avec toutes ses lignes, sans mot ajouté ni retiré.`,
     `PRODUITS : ${produits.length ? produits.map((x) => `« ${x.titre} » ${x.photo ? "a sa vraie photo (dessiné à l'identique d'elle)" : o.essai ? `sans photo : dessiné d'après sa fiche seulement${x.mesure ? `, ${x.mesure}` : ""}${x.teintes ? `, teintes permises : ${x.teintes}` : ""}` : "SANS photo : jamais dessiné, sa place est un cadre « Ta photo ici »"}`).join(" ; ") : "aucun produit"}.`,
     `PRIX : tels qu'écrits dans les textes attendus ; « ${PRIX_A_COMPLETER} » est juste.`,
   ].join("\n");
 }
-/** La consigne d'un dessin refusé, refait une fois : la même consigne, avec au début ce qu'il faut corriger. */
-export function consigneCorrigee(prompt: string, v: RelectureDessin): string {
-  const raisons = [...new Set(v.defauts.map((d) => d.detail.trim().replace(/[.\s]+$/, "")).filter(Boolean))].join(" ; ").slice(0, 1_500);
-  return `Corrige uniquement : ${raisons} ; garde tout le reste à l'identique.\n${prompt}`;
+
+/**
+ * Un défaut écrit par le relecteur, pour le dessinateur : sans les numéros d'image du relecteur (pour lui, l'image 2 est
+ * le logo ; pour le dessinateur, l'image 2 est un autre dessin). Essai réel du 29 novembre 2026 : « poser le logo complet
+ * de l'image 2 » a fait recopier au dessinateur le logo tronqué de l'écran d'avant.
+ */
+export const sansNumeroDImage = (t: string) => t
+  .replace(/\blogo( complet| entier)? (?:de|dans) l['’]image 2\b/gi, "logo joint$1").replace(/\bcelui (?:de|dans) l['’]image 2\b/gi, "le logo joint")
+  .replace(/\b(?:de|dans) l['’]image 2\b/gi, "du logo joint").replace(/\(image 2\)/gi, "(le logo joint)").replace(/\bl['’]image 2\b/gi, "le logo joint")
+  .replace(/\b(?:de|dans) l['’]image 1\b/gi, "de ce dessin").replace(/\bl['’]image 1\b/gi, "ce dessin");
+
+/**
+ * La consigne d'un dessin refusé, refait une fois : au début, les défauts du premier essai, puis la même consigne. Le
+ * premier essai n'est pas joint : le dessin est refait en entier (essai réel du 29 novembre 2026 : « Corrige uniquement…
+ * garde tout le reste à l'identique », sans le dessin refusé sous les yeux, a fait retoucher le morceau d'avant joint, et
+ * le milieu de l'ordinateur a recommencé par l'ouverture). Les sections déjà dessinées sont redites : jamais reprises.
+ */
+export function consigneCorrigee(prompt: string, v: RelectureDessin, o: { deja?: string; premiere?: number } = {}): string {
+  const raisons = [...new Set(v.defauts.map((d) => sansNumeroDImage(d.detail.trim()).replace(/[.\s]+$/, "")).filter(Boolean))].join(" ; ").slice(0, 1_500);
+  const jamais = o.deja ? ` Les images jointes ne sont ni corrigées ni recopiées : aucune des sections déjà dessinées (${o.deja}) n'apparaît ici, même en partie ; le dessin COMMENCE directement par la section ${o.premiere}.` : "";
+  return `CE DESSIN EST REFAIT EN ENTIER, d'après la consigne qui suit (le premier essai, refusé, n'est pas joint). Défauts du premier essai, à ne pas refaire : ${raisons}.${jamais}\n${prompt}`;
 }
 
 /** La demande de code : le plan complet, l'en-tête, le pied de page, les liens et la liste exacte des fichiers. */
@@ -390,7 +490,7 @@ export function demandeCode(plan: PlanPage, id: Identite, o: { photos: { fichier
     `LIENS : ${o.liens}`,
     `LOGO : '${o.logo}' (fond clair) ; '${o.logoClair}' (fond sombre).`,
     `PHOTOS DISPONIBLES (dans assets) :`, ...o.photos.map((p) => `- ${p.fichier} (${p.format}) : ${p.description}`),
-    `IMAGES JOINTES : 1 à 3 = la page sur ordinateur, de haut en bas ; 4 = le début de la page sur téléphone (un seul écran étroit, une seule colonne).`,
+    `IMAGES JOINTES : 1 à 3 = la page sur ordinateur, de haut en bas ; 4 = le premier écran de la page sur téléphone (un seul écran, à la taille réelle, une seule colonne).`,
   ].join("\n");
 }
 

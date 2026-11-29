@@ -48,21 +48,25 @@ describe("dessiner puis coder : la méthode", async () => {
     expect(M.morceauxSurs({ ...plan(8), morceaux: [[1], [2], [3]] })).toEqual([[1, 2, 3], [4, 5, 6], [7, 8]]);
   });
 
-  it("cinq dessins : le logo seulement au premier et au dernier de l'ordinateur ; le milieu sans en-tête ; le téléphone avec la liste exacte de ses sections", () => {
+  it("les dessins : le logo seulement au premier et au dernier de l'ordinateur ; le milieu sans en-tête ; chaque écran du téléphone avec la liste exacte de ses sections", () => {
     const c = M.consignesDessins(plan(), id);
-    expect(c.map((x) => x.nom)).toEqual(["1-haut", "2-milieu", "3-bas", "4-tel-haut", "5-tel-bas"]);
+    expect(c.map((x) => x.nom)).toEqual(["1-haut", "2-milieu", "3-bas", "tel-1", "tel-2", "tel-3", "tel-4", "tel-5", "tel-6"]);
     expect(c[0].refs.map((r) => r.cle)).toEqual(["logo"]);
     // Le morceau d'avant, joint pour la continuité (« suite »), jamais pour être redessiné (29 novembre 2026).
-    expect(c[1].refs).toEqual([{ cle: "haut", role: "suite" }]);
+    expect(c[1].refs).toEqual([{ cle: "1-haut", role: "suite" }]);
     expect(c[1].prompt).toMatch(/AUCUN logo ni en-tête dans ce morceau/);
     expect(c[2].prompt).toMatch(/le logo ne va QUE dans le pied de page/);
     expect(c[0].prompt).toContain("SECTION 1 « Section 1 »");
     expect(c[0].prompt).not.toContain("SECTION 4 ");
-    expect(c[3].prompt).toMatch(/EXACTEMENT ces sections, une seule fois chacune/);
-    expect(c[3].prompt).toContain("SECTION 5 ");
-    expect(c[3].prompt).not.toContain("SECTION 6 ");
-    expect(c[4].prompt).toContain("SECTION 6 ");
-    expect(c[4].prompt).toMatch(/PIED DE PAGE/);
+    // Le premier écran : l'en-tête du téléphone et l'ouverture seule ; le dernier : l'appel final et le pied de page.
+    expect(c[3].prompt).toMatch(/Puis EXACTEMENT cette section, une seule fois :/);
+    expect(c[3].prompt).toContain("SECTION 1 ");
+    expect(c[3].prompt).not.toContain("SECTION 2 ");
+    expect(c[8].prompt).toContain("SECTION 9 ");
+    expect(c[8].prompt).toMatch(/EXACTEMENT cette section, une seule fois, puis le pied de page :/);
+    expect(c[8].prompt).toMatch(/PIED DE PAGE/);
+    // Chaque écran : ses sections, et seulement elles.
+    for (const x of c.slice(3)) for (let n = 1; n <= 9; n++) expect(x.prompt.includes(`SECTION ${n} `), `${x.nom} ${n}`).toBe(x.sections.includes(n));
   });
 
   it("le code reçoit le plan entier, les fichiers exacts des photos et du logo ; seuls les chemins d'un thème sont écrits", () => {
@@ -151,7 +155,7 @@ describe("dessiner puis coder : les corrections de l'essai réel du 19 novembre 
     const A = await import("@/lib/syna-agent/attachments");
     expect(typeof A.accueilDessineImages).toBe("function");
     expect(A.ACCUEIL_DESSINE_FENETRE_MS).toBe(2 * 60 * 60_000);
-    expect(fs.readFileSync("src/lib/syna-agent/attachments.ts", "utf8")).toContain("for (const im of await accueilDessineImages(projectId).catch(() => [])) if (out.length < 8) out.push(im);");
+    expect(fs.readFileSync("src/lib/syna-agent/attachments.ts", "utf8")).toContain("for (const im of await accueilDessineImages(projectId).catch(() => [])) if (out.length < 10) out.push(im);");
     expect(fs.readFileSync("src/lib/syna-agent/loop.ts", "utf8")).toContain("|Accueil dessiné)/");
     expect(fs.readFileSync("src/lib/syna-agent/dessin/tools.ts", "utf8")).toContain("te sont joints : regarde-les toi-même avant d'en parler");
   });
@@ -239,7 +243,9 @@ describe("dessiner puis coder : corrections du second essai sur Atelier Vasco (1
     expect(M.PLAN_SYSTEM).toMatch(/Les photos VARIENT d'une section à l'autre/);
   });
   it("les dessins reçoivent les vraies photos des produits ; le titre ne passe jamais sur le produit", () => {
-    expect(job).toContain("for (const x of produitsAvecPhoto) refs.push({ role: \"scene\", data: assetData(getAsset(x.photo)!) });");
+    expect(job).toContain("for (const x of nommes) refs.push({ role: \"scene\", data: assetData(getAsset(x.photo)!) });");
+    // Un écran du téléphone ne reçoit que les photos des produits que ses sections nomment ; l'ordinateur, toutes.
+    expect(job).toContain('const nommes = c.appareil === "telephone" ? produitsAvecPhoto.filter(');
     expect(job).toContain("Chaque produit dessiné est EXACTEMENT l'un d'eux");
     expect(M.CODE_SYSTEM).toMatch(/le titre et les textes posés sur une photo vont sur sa partie CALME, jamais sur le produit/);
   });
