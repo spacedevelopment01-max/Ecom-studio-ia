@@ -99,7 +99,9 @@ describe("le site : les textes écrits page par page", () => {
     expect(p).toMatch(/══ SECTION uid « a1 » ══\nSection à adapter : A[\s\S]*══ SECTION uid « b2 » ══/);
     expect(B.PageWriteSchema.parse({ sections: [{ uid: "a1", edits: [], links: [], photos: [] }] }).sections[0].uid).toBe("a1");
     const fs = await import("node:fs");
-    expect(fs.readFileSync("src/lib/syna-agent/custom-theme/brand.ts", "utf8")).toMatch(/promptKey: "syna-custom-page-1"[^\n]*PageWriteSchema, \{ strict: true \}/);
+    const src = fs.readFileSync("src/lib/syna-agent/custom-theme/brand.ts", "utf8");
+    expect(src).toMatch(/appelDesTextesDUnePage = [^\n]*promptKey: "syna-custom-page-1"/);
+    expect(src).toMatch(/llmJson\(appelDesTextesDUnePage\([^\n]*PageWriteSchema, \{ strict: true \}\)/);
   });
 });
 
