@@ -36,10 +36,11 @@ UNIVERS = {
     3: {
         'nom': 'Tubes transparents néon',
         'instrument': 'glockenspiel',
-        'fond': {'monde': (0.004, 0.004, 0.006), 'mur_y': 1.3, 'mur_couleurs': [(0.08, 0.08, 0.10), (0.06, 0.06, 0.08)],
+        'fond': {'monde': (0.006, 0.006, 0.009), 'mur_y': 1.3, 'mur_couleurs': [(0.08, 0.08, 0.10), (0.06, 0.06, 0.08)],
                  'mur_rugosite': 0.9, 'mur_relief': 0.0, 'mur_echelle': 0.3},
         'bille': {'genre': 'multicolore', 'lumiere': 6.0, 'lumiere_couleur': (1.0, 1.0, 1.0), 'halo_change': False},
-        'lumieres': {'cle': 0.0, 'remplissage': 0.25, 'elements': 1.2, 'tubes': 110.0},
+        'lumieres': {'cle': 3.0, 'remplissage': 0.25, 'elements': 1.2, 'tubes': 110.0,
+                     'halo_touche': 30.0, 'halo_tenue': 0.35, 'ambiance': 5.0},
         'camera': {'tangage': 5.0, 'largeur': 1.55, 'objectif': 35.0, 'decalage': 0.06, 'flou': 0.0,
                    'suivi': {'tau': 0.22, 'zone_x': 0.22, 'zone_z': 0.22 * 0.8, 'decalage_m': 0.03}},
         'eclat': {'seuil': 0.7, 'taille': 0.8, 'force': 0.85},

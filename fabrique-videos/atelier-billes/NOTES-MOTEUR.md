@@ -81,8 +81,24 @@ blender -b -P moteur/scene_blender.py -- --assembler --sortie images --son son.w
 - Morceaux d'essai : « Shape of You » (aucun blanc de 0,70 s : que des rebonds) et « Seven Nation Army » (riff écrit
   de mémoire, sûr ; les deux blanches laissent des blancs de 0,97 s : 7 passages en tube sur 10 s).
 
+## Univers 3 : fond vivant (correction après le premier rendu sur le PC du propriétaire)
+Avec « Shape of You », aucun blanc ne permet un tube : plus rien n'éclairait le fond (image presque noire). Corrigé
+sans toucher à la règle ni aux vérifications :
+- chaque touche allumée porte un grand halo coloré placé entre elle et le mur : sa couleur se projette sur le fond à
+  l'instant du contact, puis reste en lueur douce (35 %) ; éteint avant le contact ;
+- lueurs d'ambiance colorées très douces près du mur (une tous les ~1,1 m de descente) et une faible lumière
+  générale : le fond n'est jamais noir ;
+- touches gris foncé brillant à bords biseautés (ils accrochent la lumière) sur socle gris visible : on les voit
+  avant le contact, sans aucune émission ;
+- tubes éteints en arrière-plan (de 0,32 à 0,65 m derrière la bille) avec bagues et supports : profondeur, image
+  jamais vide, aucun contact avec la bille ;
+- bille à facettes multicolores fines (environ 7 sur le diamètre), vernie : on la voit tourner.
+Taille des aperçus : 540 x 960, voulue pour un aperçu rapide. Ligne qui la fixe : `moteur/univers.py`, entrée
+`'apercu'` de `QUALITES` ; le paquet prend « apercu » par défaut (`lancer_apercus.py`, ligne `qual = …`) ;
+`-- --qualite final` donne 1080 x 1920.
+
 ## Sur l'ordinateur du propriétaire (Windows, NVIDIA GeForce GTX)
-- Paquet `clap-billes-rendu.zip` (52 Ko) : décompresser n'importe où (espaces acceptés, par exemple
+- Paquet `clap-billes-rendu.zip` (53 Ko) : décompresser n'importe où (espaces acceptés, par exemple
   `D:\Documents\Videos tiktok\Clap shorts`), double-cliquer sur `Lancer les apercus.bat`. Il fait, en un seul
   lancement, les deux aperçus de 10 s de l'univers 3 : calculs (musique, son, parcours) avec le Python intégré à
   Blender, vérifications AVANT tout rendu (arrêt avec un message en français en cas d'échec), 2 x 300 images en

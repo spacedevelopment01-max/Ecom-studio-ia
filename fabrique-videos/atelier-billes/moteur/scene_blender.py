@@ -270,9 +270,9 @@ def mat_bille(genre):
     if genre == 'chrome':
         return mat_pbr('bille', (0.92, 0.92, 0.95), 1.0, 0.04)
     # multicolore : petites facettes colorées lumineuses (boule de cristal / mini boule disco)
-    m = mat_pbr('bille', (0.9, 0.9, 0.9), 0.0, 0.15, spec=0.8)
+    m = mat_pbr('bille', (0.9, 0.9, 0.9), 0.0, 0.12, spec=0.9, vernis=1.0)
     nt = m.node_tree; b = principled(nt)
-    vo = nt.nodes.new('ShaderNodeTexVoronoi'); regler(vo, 9.0, 'Scale')
+    vo = nt.nodes.new('ShaderNodeTexVoronoi'); regler(vo, 55.0, 'Scale')   # ~7 facettes sur le diamètre
     tc = nt.nodes.new('ShaderNodeTexCoord'); lier(nt, tc.outputs['Object'], vo.inputs['Vector'])
     cr = nt.nodes.new('ShaderNodeValToRGB')
     el = cr.color_ramp.elements
@@ -281,10 +281,10 @@ def mat_bille(genre):
         e = el.new(pos); e.color = c
     cr.color_ramp.interpolation = 'CONSTANT'
     lier(nt, sortie_noeud(vo, 'Color'), cr.inputs[0])
-    blanc = melange_couleur(nt, 0.35, cr.outputs[0], (1.0, 1.0, 1.0))
+    blanc = melange_couleur(nt, 0.2, cr.outputs[0], (1.0, 1.0, 1.0))
     lier(nt, blanc, entree(b, 'Base Color'))
     lier(nt, blanc, entree(b, 'Emission Color', 'Emission'))
-    regler(b, 0.7, 'Emission Strength')
+    regler(b, 0.35, 'Emission Strength')
     return m
 
 
@@ -600,6 +600,85 @@ class Scene:
             for k in fc.keyframe_points:
                 k.interpolation = 'LINEAR'
 
+    def halo_fond(self, nom, pos, couleur, f, energie, tenue):
+        """grande lumière colorée douce entre l'élément et le mur : à l'allumage, sa couleur se projette sur le fond
+        en halo diffus, puis reste en lueur douce (tenue x énergie). Éteinte jusqu'à l'image du contact."""
+        ld = bpy.data.lights.new(nom, 'POINT'); ld.color = couleur
+        try:
+            ld.shadow_soft_size = 0.3
+        except Exception:
+            pass
+        ob = bpy.data.objects.new(nom, ld); bpy.context.scene.collection.objects.link(ob)
+        invisible_camera(ob)
+        ob.location = pos
+        ld.energy = 0.0; ld.keyframe_insert('energy', frame=0)
+        if f > 1:
+            ld.keyframe_insert('energy', frame=f - 1)
+        ld.energy = energie; ld.keyframe_insert('energy', frame=f + 1)
+        ld.energy = energie * tenue; ld.keyframe_insert('energy', frame=f + 24)
+        for fc in courbes(ld.animation_data):
+            for k in fc.keyframe_points:
+                k.interpolation = 'LINEAR'
+
+    def ambiance_u3(self, f_fin):
+        """univers 3 : le fond n'est jamais noir. Grandes lueurs colorées très douces près du mur (ambiance, pas des
+        éléments musicaux), et tubes éteints en arrière-plan avec leurs supports, pour la profondeur."""
+        import random
+        rnd = random.Random(self.plan.get('graine', 1) * 977 + 3)
+        B = self.plan['bille']
+        n = min(len(B['x']), f_fin + 90)
+        xs, zs = B['x'][:n], B['z'][:n]
+        pal = self.U['couleurs']
+        mur_y = self.U['fond']['mur_y']
+        # lueurs d'ambiance : une tous les ~1,1 m de descente
+        z0, k = zs[0] + 0.6, 0
+        zmin = min(zs) - 1.5
+        while z0 > zmin:
+            i = min(range(n), key=lambda j: abs(zs[j] - z0))
+            ld = bpy.data.lights.new(f'ambiance{k}', 'AREA'); ld.energy = self.U['lumieres'].get('ambiance', 18.0)
+            ld.size = 1.6; ld.color = pal[(k * 3 + 1) % len(pal)]
+            ob = bpy.data.objects.new(f'ambiance{k}', ld); bpy.context.scene.collection.objects.link(ob)
+            invisible_camera(ob)
+            ob.location = (xs[i] + rnd.uniform(-0.9, 0.9), mur_y - 0.45, z0)
+            ob.rotation_euler = (math.pi / 2, 0, 0)       # tournée vers le mur (+y)
+            z0 -= rnd.uniform(0.9, 1.3); k += 1
+        # tubes éteints en arrière-plan
+        mt = mat_tube('tube_decor_mat')
+        metal = self.mat('support', lambda: mat_pbr('support', (0.02, 0.02, 0.022), 0.9, 0.3))
+        mb = self.mat('bague_decor', lambda: mat_pbr('bague_decor', (0.02, 0.02, 0.024), 0.8, 0.25))
+        z0, k = zs[0] - 0.2, 0
+        while z0 > zmin:
+            i = min(range(n), key=lambda j: abs(zs[j] - z0))
+            cote = 1 if k % 2 == 0 else -1
+            x0 = xs[i] + cote * rnd.uniform(0.45, 0.85)
+            y0 = rnd.uniform(0.32, 0.65)
+            cap = math.radians(rnd.uniform(-20, -5))
+            d = -cote
+            pts = [(x0, z0)]
+            prog = rnd.choice([[(0.5, -10), (0.4, -60), (0.4, -10)], [(0.35, -35), (0.35, 15), (0.35, -40), (0.3, 5)],
+                               [(0.8, -12)], [(0.3, -15), (0.35, -165), (0.3, -165), (0.35, -15)]])
+            phi = math.degrees(cap)
+            for (L, cible) in prog:
+                pas = max(2, int(L / 0.02))
+                for j in range(1, pas + 1):
+                    u = j / pas
+                    a = phi + (cible - phi) * (0.5 - 0.5 * math.cos(math.pi * u))
+                    x, z = pts[-1]
+                    pts.append((x + d * math.cos(math.radians(a)) * L / pas, z + math.sin(math.radians(a)) * L / pas))
+                phi = cible
+            R = 0.082
+            prof = [(R * math.cos(2 * math.pi * q / 24), R * math.sin(2 * math.pi * q / 24)) for q in range(24)]
+            ob = balayage(f'tube_decor{k}', pts, prof, True, mt)
+            ob.location = (0, y0, 0)
+            ob['allume'] = 0.0; ob['progres'] = 0.0; ob['teinte'] = tuple(pal[(k * 5 + 2) % len(pal)])
+            for (px, pz), (qx, qz) in ((pts[0], pts[1]), (pts[-1], pts[-2])):
+                b = tore(f'tube_decor{k}_bague{px:.2f}', R + 0.004, 0.006, mb, 24, 8)
+                b.location = (px, y0, pz); b.rotation_mode = 'QUATERNION'
+                b.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(Vector((qx - px, 0, qz - pz)))
+            xm, zm = pts[len(pts) // 2]
+            tige(f'tube_decor{k}_sup', (xm, y0 + R, zm), (xm, mur_y, zm), 0.006, metal)
+            z0 -= rnd.uniform(0.7, 1.1); k += 1
+
     def faisceau(self, nom, centre, n, couleur, f, energie):
         """projecteur coloré placé devant la plaque (côté caméra), tourné vers le mur : la plaque activée projette un
         cône de lumière colorée et sa longue ombre sur le fond. Éteint jusqu'à l'image du contact."""
@@ -652,15 +731,15 @@ class Scene:
             if 'dims' in el:
                 dims = (el['dims']['l'], el['dims']['p'], el['dims']['e'])
             if n == 3:
-                pied = self.mat('pied', lambda: mat_pbr('pied', (0.03, 0.03, 0.034), 0.7, 0.35))
+                pied = self.mat('pied', lambda: mat_pbr('pied', (0.07, 0.07, 0.08), 0.8, 0.3))
                 ox_, oz_ = el['x'] - nx * (dims[2] / 2 + 0.05), el['z'] - nz * (dims[2] / 2 + 0.05)
                 bloc = boite(el['id'] + '_socle', 0.05, 0.05, 0.03, pied, 0.004)
                 bloc.location = (ox_, 0.0, oz_); bloc.rotation_euler = (0, th, 0)
             if n == 1:
                 m = self.mat('plaque', lambda: mat_actif('plaque', (0.012, 0.012, 0.014), 0.6, 0.28, 'bord', 2.2, 0.08))
             else:
-                m = self.mat('touche', lambda: mat_actif('touche', (0.02, 0.02, 0.024), 0.5, 0.22, None, 3.2, vernis=0.8))
-            ob = boite(el['id'], dims[0], dims[1], dims[2], m, biseau=0.004)
+                m = self.mat('touche', lambda: mat_actif('touche', (0.045, 0.045, 0.05), 0.7, 0.2, None, 2.0, vernis=1.0))
+            ob = boite(el['id'], dims[0], dims[1], dims[2], m, biseau=0.008 if n == 3 else 0.004)
             ob.location = (el['x'], 0, el['z']); ob.rotation_euler = (0, th, 0)
             activation(ob, f, col, flash=1.8, contact=el['contact'])
             # la petite structure mécanique : un bras sous la plaque et une tige jusqu'au mur
@@ -674,8 +753,12 @@ class Scene:
             pied.location = (ox, 0.0, oz); pied.rotation_euler = (math.pi / 2, 0, 0)
             sens = 1 if (el['nx'] >= 0) else -1
             self.reaction(ob, f, math.radians(6) * sens)
-            self.lumiere_element(el['id'] + '_lum', (el['x'] - 0.0, -0.08, el['z'] + 0.02), col, f,
-                                 self.U['lumieres']['elements'])
+            if self.U['lumieres'].get('halo_touche'):
+                self.halo_fond(el['id'] + '_halo', (el['x'], 0.5, el['z']), col, f,
+                               self.U['lumieres']['halo_touche'], self.U['lumieres'].get('halo_tenue', 0.35))
+            else:
+                self.lumiere_element(el['id'] + '_lum', (el['x'] - 0.0, -0.08, el['z'] + 0.02), col, f,
+                                     self.U['lumieres']['elements'])
             self.faisceau(el['id'] + '_faisceau', (el['x'], el['z']), (nx, nz), col, f,
                           self.U['lumieres'].get('faisceaux', 0.0))
         else:   # capsule
@@ -1082,6 +1165,8 @@ class Scene:
         self.bille(f_fin)
         self.particules(f_fin)
         self.decor(f_fin, t_fin)
+        if self.n == 3:
+            self.ambiance_u3(f_fin)
         self.camera(f_fin)
 
 
