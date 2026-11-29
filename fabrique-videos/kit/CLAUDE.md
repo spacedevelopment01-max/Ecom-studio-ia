@@ -51,6 +51,14 @@ Si le fichier `recettes/automatique.md` existe, l'utilisateur a Clap Pilote : **
 publication automatique. S'il n'existe pas (Clap Créateur), ces demandes n'arrivent jamais ; si l'utilisateur demande
 l'automatique, dis-lui en une phrase que c'est dans Clap Pilote.
 
+## Les nouveautés installées (achetées à l'unité)
+
+`donnees/modules-actifs.json` liste les nouveautés que l'utilisateur a achetées et activées. Pour chacune, lis
+`modules/<id>/consignes.md` (s'il existe) : il dit ce qu'elle ajoute et comment t'en servir (nouveaux styles dans
+`moteur/src/modules/<id>/`, outils dans `modules/<id>/`). N'utilise jamais une nouveauté qui n'est pas dans cette liste,
+même si ses fichiers sont sur le disque ; si l'utilisateur la demande, dis-lui en une phrase qu'elle est dans l'onglet
+« Nouveautés ».
+
 ## Les catégories et le ton de la chaîne (lire `recettes/categories.md`)
 
 Chaque compte a ses `categories` (ex. ["humour", "histoire"]) et son `ton_chaine` ("tout_public", "piquant" ou "decale"),

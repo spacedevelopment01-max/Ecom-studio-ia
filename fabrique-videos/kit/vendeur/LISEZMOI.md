@@ -23,3 +23,15 @@ clé avant de donner le fichier (à faire quand les ventes le justifient).
 2. `bash emballer.sh` : fabrique `dist/clap-createur-<version>.zip`, `dist/clap-pilote-<version>.zip` et `dist/maj.json`.
 3. Mets les trois fichiers en ligne, et les deux paquets dans les avantages « File Downloads » de Polar.
 4. Pour ton propre ordinateur, sans licence : `bash emballer.sh --perso`.
+
+## 4. Vendre une nouveauté (onglet « Nouveautés » de Clap)
+Clap est mis à jour gratuitement à vie pour rester compatible. Les nouveautés, elles, se vendent à l'unité.
+1. Une nouveauté est un dossier `modules/<id>/` (id en minuscules, sans accent) : `module.json` ({"id", "nom", "version"}), et
+   au choix `serveur.mjs` (ce qu'elle ajoute au serveur), `page.js` (ce qu'elle ajoute à la page), `consignes.md` (ce que Claude
+   doit savoir pour s'en servir), et ses dessins dans `moteur/src/modules/<id>/`. Claude la construit quand tu lui dis « celle-là
+   passe dans les Nouveautés ».
+2. Sur Polar : un produit à paiement unique (par exemple 4,99 €) avec l'avantage « License Keys » (limite 2) — note son
+   identifiant.
+3. Ajoute sa fiche dans `vendeur/nouveautes.json` : {"id", "nom", "description", "prix", "benefit_id", "url_achat"}.
+4. `bash emballer.sh` fabrique `dist/nouveaute-<id>-<version>.zip` et l'ajoute à `dist/maj.json` : mets les deux en ligne
+   avec le reste. La nouveauté apparaît dans l'onglet « Nouveautés » de tous les clients.

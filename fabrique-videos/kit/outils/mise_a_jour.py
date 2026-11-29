@@ -2,21 +2,23 @@
 """Installe une nouvelle version de Clap par-dessus l'ancienne, sans rien perdre (lancé par le bouton « Mettre à jour »).
 
   python3 outils/mise_a_jour.py <adresse du paquet> <empreinte sha256>
+  python3 outils/mise_a_jour.py <adresse> <empreinte> --module <id>   -> installe une nouveauté achetée (onglet « Nouveautés »)
 
 Télécharge le paquet, vérifie qu'il est intact (empreinte), puis remplace les fichiers de Clap. Ne touche jamais à ce qui
 appartient à l'utilisateur ni à ce que l'installation a mis en place : donnees/ (chaînes, vidéos, clés, licence), systeme/
 (Node, Python, FFmpeg), moteur/node_modules. Les fichiers qui n'existent plus dans la nouvelle version sont retirés (liste
 .fichiers du paquet). Si les modules du moteur ont changé, ils sont réinstallés.
 """
-import hashlib, json, os, shutil, subprocess, sys, urllib.request, zipfile, pathlib
+import hashlib, json, os, re, shutil, subprocess, sys, urllib.request, zipfile, pathlib
 RACINE = pathlib.Path(__file__).resolve().parent.parent
-GARDER = ('donnees/', 'systeme/', 'moteur/node_modules/', 'moteur/public/courante/', 'moteur/src/courante/style/')
+GARDER = ('donnees/', 'systeme/', 'moteur/node_modules/', 'moteur/public/courante/', 'moteur/src/courante/style/', 'modules/', 'moteur/src/modules/', 'moteur/public/modules/')
 
 def garde(r): return any(r == g.rstrip('/') or r.startswith(g) for g in GARDER)
 
 def main():
     if len(sys.argv) < 3: print(__doc__); sys.exit(1)
     url, attendu = sys.argv[1], sys.argv[2].lower()
+    module = sys.argv[sys.argv.index('--module') + 1] if '--module' in sys.argv else None
     T = RACINE / 'donnees' / 'maj'; shutil.rmtree(T, ignore_errors=True); T.mkdir(parents=True)
     z = T / 'clap.zip'
     print('Téléchargement…', flush=True)
@@ -29,6 +31,21 @@ def main():
         for n in zz.namelist():
             if n.startswith('/') or '..' in pathlib.PurePosixPath(n).parts: sys.exit('Paquet refusé (chemin anormal) : rien n’a été changé.')
         zz.extractall(N)
+    if module:
+        # une nouveauté : seulement ses propres dossiers, rien d'autre n'est touché
+        if not re.fullmatch(r'[a-z0-9-]{2,40}', module): sys.exit('Nom de nouveauté refusé.')
+        ok = (f'modules/{module}/', f'moteur/src/modules/{module}/', f'moteur/public/modules/{module}/')
+        racines = [p for p in N.iterdir() if p.is_dir()]
+        S = racines[0] if len(racines) == 1 and not (N / 'modules').exists() else N
+        if not (S / 'modules' / module / 'module.json').exists(): sys.exit('Ce paquet n’est pas cette nouveauté : rien n’a été changé.')
+        mis = []
+        for f in S.rglob('*'):
+            if not f.is_file(): continue
+            r = f.relative_to(S).as_posix()
+            if not r.startswith(ok): continue
+            d = RACINE / r; d.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(f, d); mis.append(r)
+        shutil.rmtree(T, ignore_errors=True)
+        print(f'✅ Nouveauté installée ({len(mis)} fichiers).'); return
     racines = [p for p in N.iterdir() if p.is_dir()]
     S = racines[0] if len(racines) == 1 and not (N / 'VERSION').exists() else N
     if not (S / 'VERSION').exists() or not (S / 'app' / 'serveur.mjs').exists(): sys.exit('Ce paquet n’est pas un paquet Clap : rien n’a été changé.')

@@ -12,6 +12,9 @@ dessine, monte et prépare la publication.
   vues, amélioration et heures ajustées toutes seules. On passe de Créateur à Pilote en payant la différence : la nouvelle
   clé s'entre dans Aide › Ma licence, et le bouton « Installer Clap Pilote » fait le reste.
 
+Clap est **mis à jour à vie** pour rester compatible avec les réseaux. Les **nouveautés** (nouveaux styles, nouvelles
+fonctions) sont en option, à l'unité, dans l'onglet « Nouveautés » : tu paies une fois, tu colles la clé reçue, elle s'installe.
+
 Au premier lancement, Clap te demande ta **clé de licence** (dans l'e-mail reçu après l'achat). Elle marche sur 2
 ordinateurs. Les nouvelles versions s'installent d'un clic : Aide › Mettre à jour (tes chaînes et tes vidéos ne bougent pas).
 

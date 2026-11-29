@@ -14,6 +14,7 @@ EXCLURE = ['dist/*', 'vendeur/*', 'moteur/node_modules*', 'moteur/public/courant
            'donnees/comptes.json', 'donnees/credits.json', 'donnees/licence.json', 'donnees/maj/*', 'exemples/video-test/*', 'donnees/musiques/*',
            'donnees/telephone.json', 'donnees/cle-*.txt', 'donnees/serveur.log', 'donnees/chef.log', 'systeme/*', 'moteur/public/musiques/*',
            'moteur/src/courante/style/*.tsx', 'emballer.sh', '*.tmp', '.gitignore', '*/__pycache__/*', 'app/licence-config.json']
+NOUVEAUTES = ['modules/*', 'moteur/src/modules/*', 'moteur/public/modules/*']   # vendues à l'unité, jamais dans les paquets
 AUTO = ['app/auto.mjs', 'outils/pilote.py', 'outils/horaires.py', 'recettes/automatique.md']   # la partie automatique (Clap Pilote)
 ESBUILD = pathlib.Path('moteur/node_modules/.bin/esbuild')
 
@@ -28,7 +29,7 @@ def compresser_js(code, nom):
 
 def contenu(p):
     r = p.as_posix()
-    if r in ('app/serveur.mjs', 'app/auto.mjs', 'app/licence.mjs'): return compresser_js(p.read_text(encoding='utf-8'), r).encode()
+    if r in ('app/serveur.mjs', 'app/auto.mjs', 'app/licence.mjs') or (r.startswith('modules/') and r.endswith(('.mjs', '.js'))): return compresser_js(p.read_text(encoding='utf-8'), r).encode()
     if r in ('app/page.html', 'app/telephone.html'):
         t = p.read_text(encoding='utf-8')
         return re.sub(r'<script>([\s\S]*?)</script>', lambda m: '<script>' + compresser_js(m.group(1), r) + '</script>', t).encode()
@@ -41,6 +42,7 @@ def paquet(nom_zip, avec_auto, config, compresser):
             r = p.as_posix()
             if p.is_dir() or any(fnmatch.fnmatch(r, e) for e in EXCLURE) or r.startswith('moteur/node_modules') or r.startswith('vendeur/'): continue
             if not avec_auto and r in AUTO: continue
+            if compresser and any(fnmatch.fnmatch(r, e) for e in NOUVEAUTES): continue
             f.writestr(f'clap/{r}', contenu(p) if compresser else p.read_bytes()); fichiers.append(r)
         if config is not None:
             f.writestr('clap/app/licence-config.json', json.dumps(config, ensure_ascii=False, indent=1)); fichiers.append('app/licence-config.json')
@@ -61,6 +63,20 @@ liste = {'version': v, 'notes': pathlib.Path('vendeur/notes.txt').read_text(enco
 for nom, auto in (('createur', False), ('pilote', True)):
     z = paquet(f'clap-{nom}-{v}.zip', auto, {**base, 'paquet': nom} if base else None, True)
     liste['paquets'][nom] = {'url': (vente.get('adresse_fichiers', '').rstrip('/') + '/' + z.name) if vente else z.name, 'sha256': hashlib.sha256(z.read_bytes()).hexdigest()}
+# les nouveautés : un paquet par nouveauté, et leur fiche dans la liste (catalogue : vendeur/nouveautes.json)
+cat = json.loads(pathlib.Path('vendeur/nouveautes.json').read_text(encoding='utf-8')) if pathlib.Path('vendeur/nouveautes.json').exists() else []
+liste['nouveautes'] = []
+for n in cat:
+    nid = n.get('id', '')
+    if not pathlib.Path(f'modules/{nid}/module.json').exists(): print(f'⚠️  nouveauté « {nid} » : dossier modules/{nid} introuvable, laissée de côté'); continue
+    z = pathlib.Path('dist') / f'nouveaute-{nid}-{v}.zip'
+    with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as f:
+        for base in (f'modules/{nid}', f'moteur/src/modules/{nid}', f'moteur/public/modules/{nid}'):
+            for p in sorted(pathlib.Path(base).rglob('*')) if pathlib.Path(base).exists() else []:
+                if p.is_file() and '__pycache__' not in p.parts: f.writestr(f'clap/{p.as_posix()}', contenu(p))
+    liste['nouveautes'].append({**{k: n[k] for k in ('id', 'nom', 'description', 'prix', 'image', 'benefit_id', 'url_achat') if k in n},
+        'paquet': {'url': (vente.get('adresse_fichiers', '').rstrip('/') + '/' + z.name) if vente else z.name, 'sha256': hashlib.sha256(z.read_bytes()).hexdigest()}})
+    print(f'Nouveauté prête : {z}')
 pathlib.Path('dist/maj.json').write_text(json.dumps(liste, ensure_ascii=False, indent=1), encoding='utf-8')
 print('Liste des versions prête : dist/maj.json (à mettre en ligne à l’adresse « maj », avec les deux paquets dans « adresse_fichiers »)')
 PY

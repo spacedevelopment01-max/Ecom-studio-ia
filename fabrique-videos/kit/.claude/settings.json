@@ -59,7 +59,9 @@
    "Bash(sort:*)",
    "Bash(echo:*)",
    "Bash(date:*)",
-   "Bash(diff:*)"
+   "Bash(diff:*)",
+   "Bash(python3 modules/:*)",
+   "Bash(python modules/:*)"
   ]
  }
 }

@@ -479,9 +479,59 @@ Object.assign(routes, {
 		envoyer(res, ok ? 200 : 404, '{}');
 	},
 });
+// ——— les nouveautés : des modules vendus à l'unité, rangés dans modules/<id>/ (module.json, et au choix serveur.mjs,
+// page.js, consignes.md pour Claude). Le catalogue est dans la liste des versions en ligne (« nouveautes »). ———
+const DMOD = path.join(RACINE, 'modules');
+const surDisque = () => { try { return fs.readdirSync(DMOD).filter((id) => /^[a-z0-9-]{2,40}$/.test(id) && fs.existsSync(path.join(DMOD, id, 'module.json'))); } catch { return []; } };
+const modulesCharges = new Map();
+async function chargerModules() {
+	const actifs = licenceOk() ? LIC.modulesActifs(surDisque()) : [];
+	ecrireJson(path.join(D, 'modules-actifs.json'), actifs);   // Claude ne lit que les consignes des nouveautés actives
+	for (const [id, m] of modulesCharges) if (!actifs.includes(id)) { try { m?.arreter?.(); } catch {} modulesCharges.delete(id); }
+	for (const id of actifs) {
+		if (modulesCharges.has(id)) continue;
+		const f = path.join(DMOD, id, 'serveur.mjs');
+		if (!fs.existsSync(f)) { modulesCharges.set(id, null); continue; }
+		try { const m = await import(`file://${f.replace(/\\/g, '/')}?v=${fs.statSync(f).mtimeMs}`); modulesCharges.set(id, m.installer?.({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes}) || null); }
+		catch (e) { journal('nouveauté impossible à charger', id, String(e)); }
+	}
+}
+const installations = {};
+function catalogue() {
+	const actifs = licenceOk() ? LIC.modulesActifs(surDisque()) : [], disque = surDisque();
+	const liste_ = (maj.liste?.nouveautes || []).filter((n) => n && /^[a-z0-9-]{2,40}$/.test(n.id));
+	for (const id of disque) if (!liste_.some((n) => n.id === id)) { const m = json(path.join(DMOD, id, 'module.json'), {}); liste_.push({id, nom: m.nom || id, description: m.description || '', locale: true}); }
+	return liste_.map((n) => ({id: n.id, nom: n.nom, description: n.description, prix: n.prix || null, image: n.image || null, url_achat: n.url_achat || null,
+		installee: disque.includes(n.id), active: actifs.includes(n.id), ...LIC.etatModule(n.id), installation: installations[n.id] || null}));
+}
+function installerModule(id) {
+	const n = (maj.liste?.nouveautes || []).find((x) => x.id === id);
+	if (!n?.paquet?.url || !n.paquet.sha256) return Promise.resolve({erreur: 'Cette nouveauté n’est pas encore disponible au téléchargement.'});
+	installations[id] = {statut: 'en_cours', message: 'Téléchargement…'};
+	return new Promise((ok) => { let sortie = '';
+		const pr = spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), n.paquet.url, n.paquet.sha256, '--module', id], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
+		pr.stdout.on('data', (b) => (sortie += b)); pr.stderr.on('data', (b) => (sortie += b));
+		pr.on('close', async (code) => { journal('installation nouveauté', id, code, sortie.slice(-300));
+			installations[id] = code === 0 ? {statut: 'faite', message: 'Installée. Recharge la page pour la voir.'} : {statut: 'erreur', message: sortie.trim().split('\n').pop() || 'L’installation n’a pas marché.'};
+			await chargerModules(); ok(code === 0 ? {ok: true} : {erreur: installations[id].message}); }); });
+}
+Object.assign(routes, {
+	async 'GET /api/nouveautes'(req, res) { await listeMaj(); envoyer(res, 200, JSON.stringify({nouveautes: catalogue()})); },
+	async 'POST /api/nouveautes/activer'(req, res) {
+		const {id, cle} = await corpsJson(req); const n = (maj.liste?.nouveautes || []).find((x) => x.id === id);
+		if (!n) return envoyer(res, 404, JSON.stringify({erreur: 'Nouveauté inconnue.'}));
+		const r = await LIC.activerModule(id, cle, n.benefit_id); if (!r.ok) return envoyer(res, 400, JSON.stringify(r));
+		const i = fs.existsSync(path.join(DMOD, id, 'module.json')) ? (await chargerModules(), {ok: true}) : await installerModule(id);
+		envoyer(res, i.ok ? 200 : 400, JSON.stringify(i));
+	},
+	async 'POST /api/nouveautes/installer'(req, res) { const {id} = await corpsJson(req); if (!LIC.etatModule(id).achetee) return envoyer(res, 403, JSON.stringify({erreur: 'Active d’abord ta clé.'})); const r = await installerModule(id); envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
+});
+await LIC.verifierModules().catch(() => {});
+await chargerModules();
+setInterval(() => LIC.verifierModules().then(chargerModules).catch(() => {}), 6 * 3600e3);
 const OUVERT_SANS_LICENCE = new Set(['GET /api/etat', 'POST /api/licence', 'POST /api/licence/liberer', 'POST /api/licence/verifier']);
 Object.assign(routes, {
-	async 'POST /api/licence'(req, res) { const {cle} = await corpsJson(req); const r = await LIC.activer(cle); if (r.ok) await chargerAuto(); envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
+	async 'POST /api/licence'(req, res) { const {cle} = await corpsJson(req); const r = await LIC.activer(cle); if (r.ok) { await chargerAuto(); await chargerModules(); } envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
 	async 'POST /api/licence/verifier'(req, res) { await LIC.verifier(true); await chargerAuto(); envoyer(res, 200, JSON.stringify(LIC.etat())); },
 	async 'POST /api/licence/liberer'(req, res) { const r = await LIC.liberer(); await chargerAuto(); envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
 });
@@ -490,6 +540,7 @@ http.createServer(async (req, res) => {
 	const u = new URL(req.url, 'http://x');
 	try {
 		if (u.pathname === '/' || u.pathname === '/index.html') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'page.html')), TYPES['.html']);
+		if (u.pathname === '/modules.js') return envoyer(res, 200, [...modulesCharges.keys()].map((id) => { try { return `/* ${id} */\n` + fs.readFileSync(path.join(DMOD, id, 'page.js'), 'utf8'); } catch { return ''; } }).join('\n;\n'), TYPES['.js']);
 		if (u.pathname === '/qrcode.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'qrcode.js')), TYPES['.js']);
 		const cleRoute = `${req.method} ${u.pathname}`;
 		if (!licenceOk() && u.pathname.startsWith('/api/') && !OUVERT_SANS_LICENCE.has(cleRoute)) return envoyer(res, 403, JSON.stringify({erreur: 'Active d’abord ta licence Clap.'}));

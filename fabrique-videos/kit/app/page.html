@@ -49,6 +49,7 @@ video{width:100%;max-width:340px;border-radius:14px;border:1px solid var(--trait
 .vignettes{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
 .vignette{background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:10px;cursor:pointer}.vignette b{display:block;font-size:14px}.vignette small{color:var(--doux);display:block}
 .controle{background:rgba(255,210,63,.07);border-left:3px solid var(--or);padding:10px 12px;border-radius:8px;margin:0 0 12px}.controle.vert{background:rgba(95,211,141,.08);border-left-color:var(--vert)}.controle.rouge{background:rgba(255,107,107,.1);border-left-color:var(--rouge)}.controle p{margin:6px 0 0}.problemes{margin:8px 0 0;padding-left:18px}.problemes li{margin:4px 0}
+.grille-n{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}.nouveaute h2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .erreur{background:rgba(255,107,107,.1);border-left:3px solid var(--rouge);padding:8px 12px;border-radius:8px;margin:6px 0}
 .jauge{height:6px;background:#0e1430;border-radius:99px;overflow:hidden;margin-top:6px}.jauge i{display:block;height:100%;background:linear-gradient(90deg,var(--vert),var(--or))}
 .selecteur{position:relative}
@@ -116,6 +117,7 @@ nav .fermer{display:none}
 		<button class="apres" data-p="musiques">🎵 Musiques</button>
 		<button class="apres" data-p="gouts">🧠 Mes goûts</button>
 		<div class="groupe">Compte</div>
+		<button class="apres" data-p="nouveautes">🎁 Nouveautés<span class="compteur" id="n_nouveautes" hidden></span></button>
 		<button class="apres" data-p="depenses">💶 Dépenses</button>
 		<button data-p="aide">❓ Aide</button>
 		<div class="compte" id="compte"></div>
@@ -281,6 +283,24 @@ function etatCompil(c) {
 	return `<div class="ligne" style="margin:8px 0"><span class="fil">À poster toi-même sur YouTube : télécharge la vidéo, copie le titre et la description.</span><button class="btn second petit" onclick="poster('/api/compilation',{id:'${h(c.id)}',publiee:true})">✓ Je l'ai publiée</button></div>`;
 }
 const compilsAPoster = () => (E.compilations || []).filter((c) => c.fichier && !c.publiee && !c.publication_auto && !(c.auto && E.offre === 'pilote' && E.publication_auto?.actif && (E.publication_auto.comptes || []).some((a) => a.platform === 'youtube')));
+let nouveautes = null; const messagesN = {};
+async function chargerNouveautes() {
+	nouveautes = 'chargement'; afficher();
+	try { const r = await fetch('/api/nouveautes'); const j = await r.json(); nouveautes = r.ok ? j.nouveautes : {erreur: j.erreur || 'Impossible de charger les nouveautés.'}; } catch { nouveautes = {erreur: 'Clap ne répond pas.'}; }
+	const nb = Array.isArray(nouveautes) ? nouveautes.filter((n) => !n.active && !n.locale).length : 0; const el = document.getElementById('n_nouveautes'); if (el) { el.hidden = !nb; el.textContent = nb; }
+	afficher();
+}
+async function activerNouveaute(id) {
+	const v = ($('#cle_n_' + id)?.value || '').trim(); if (!v) return $('#cle_n_' + id)?.focus();
+	messagesN[id] = 'Vérification de ta clé, puis installation…'; afficher();
+	const r = await fetch('/api/nouveautes/activer', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id, cle: v})}); const j = await r.json().catch(() => ({}));
+	messagesN[id] = r.ok ? '✓ C’est installé. Recharge la page pour en profiter.' : '⚠️ ' + (j.erreur || 'Ça n’a pas marché.'); await chargerNouveautes();
+}
+async function installerNouveaute(id) {
+	messagesN[id] = 'Installation…'; afficher();
+	const r = await fetch('/api/nouveautes/installer', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id})}); const j = await r.json().catch(() => ({}));
+	messagesN[id] = r.ok ? '✓ C’est installé. Recharge la page pour en profiter.' : '⚠️ ' + (j.erreur || 'Ça n’a pas marché.'); await chargerNouveautes();
+}
 const comptesChoisis = () => (comptesF?.comptes || []).filter((a) => a.pris && choixF.has(a.id)).map((a) => ({id: a.id, platform: a.platform, nom: a.nom}));
 async function publierMaintenant(id, maintenant) {
 	const r = await fetch('/api/publier', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({compte: E.compte, video: id, maintenant})}); const j = await r.json().catch(() => ({}));
@@ -714,6 +734,24 @@ const P = {
 			<p>• chaque jour, Claude fabrique les vidéos de ton plan, et rattrape un jour où l'ordinateur était éteint ;<br>• Clap les publie sur TikTok, YouTube, Instagram, Facebook… à l'heure prévue ;<br>• il lit les vues de chaque vidéo, Claude en tire des leçons et ajuste même tes heures de publication ;<br>• ton plan se prolonge tout seul, mois après mois.</p>
 			${L.url_pilote ? `<div class="ligne"><a class="btn" href="${h(L.url_pilote)}" target="_blank" rel="noopener">Passer à Clap Pilote</a></div><p class="fil">Tu ne paies que la différence. Ta nouvelle clé s'entre dans Aide › Ma licence.</p>` : ''}</div>`;
 	},
+	nouveautes() {
+		if (nouveautes === null) setTimeout(chargerNouveautes, 0);
+		const L = Array.isArray(nouveautes) ? nouveautes : [];
+		let s = `<h1>Nouveautés</h1><p class="sous">Clap est mis à jour à vie pour rester compatible avec les réseaux. Les nouveautés, elles, sont en option : tu ajoutes seulement celles qui t'intéressent, une fois pour toutes. Elles marchent sur tes 2 ordinateurs.</p>`;
+		if (nouveautes === null || nouveautes === 'chargement') return s + '<div class="attente"><div class="spin"></div>Chargement des nouveautés…</div>';
+		if (nouveautes?.erreur) return s + `<div class="erreur">⚠️ ${h(nouveautes.erreur)}</div><button class="btn second petit" onclick="chargerNouveautes()">Réessayer</button>`;
+		if (!L.length) return s + '<div class="carte vide">Aucune nouveauté pour l’instant. Les prochaines arriveront ici, et Clap te préviendra.</div>';
+		return s + `<div class="grille-n">${L.map((n) => {
+			const t = n.installation, prix = n.prix ? `${String(n.prix).replace('.', ',')} €` : '';
+			const etat = n.active ? '<span class="badge">✓ Active</span>' : n.achetee && !n.installee ? '<span class="badge" style="background:rgba(255,210,63,.15);color:var(--or);border-color:rgba(255,210,63,.4)">à installer</span>' : '';
+			return `<div class="carte nouveaute">${n.image ? `<img src="${h(n.image)}" alt="" style="width:100%;border-radius:12px;margin-bottom:10px">` : ''}<h2 style="margin-bottom:6px">${h(n.nom)} ${etat}</h2><p class="fil" style="white-space:pre-wrap">${h(n.description || '')}</p>
+				${t?.statut === 'en_cours' ? `<div class="attente"><div class="spin"></div>${h(t.message)}</div>` : t?.statut === 'erreur' ? `<p class="erreur">⚠️ ${h(t.message)}</p>` : t?.statut === 'faite' ? `<p class="reponse">✅ ${h(t.message)} <a href="#" onclick="location.reload();return false">Recharger</a></p>` : ''}
+				${n.active ? '' : n.achetee && !n.installee ? `<div class="ligne"><button class="btn" onclick="installerNouveaute('${h(n.id)}')">Installer</button></div>`
+				: `<div class="ligne">${n.url_achat ? `<a class="btn" href="${h(n.url_achat)}" target="_blank" rel="noopener">Ajouter${prix ? ' · ' + prix : ''}</a>` : ''}</div>
+				<div class="ligne" style="margin-top:8px"><input id="cle_n_${h(n.id)}" autocomplete="off" placeholder="Ta clé, reçue par e-mail après l'achat" style="flex:1;min-width:200px"><button class="btn second petit" onclick="activerNouveaute('${h(n.id)}')">Activer</button></div>
+				${n.message ? `<p class="fil">${h(n.message)}</p>` : ''}`}
+				${messagesN[n.id] ? `<p class="${messagesN[n.id].startsWith('⚠️') ? 'erreur' : 'reponse'}">${h(messagesN[n.id])}</p>` : ''}</div>`; }).join('')}</div>`;
+	},
 	aide() {
 		return `<h1>Aide</h1>${carteMaj()}${carteLicence()}${carteCle('cle_aide')}${carteCleP('clep_aide')}<div class="carte"><h2>Comment ça marche</h2><p>Cette page est ton tableau de commande. Claude, ouvert dans ton terminal, fait le travail : chaque fois que tu cliques, il reçoit ta demande, la traite, et le résultat apparaît ici tout seul.</p>
 			<p>Pour ouvrir Clap : double-clique sur <b>« Lancer Clap »</b> dans son dossier. La page s'ouvre, et une petite fenêtre « Clap » reste ouverte : Claude y travaille en coulisses. Tu peux la réduire, mais ne la ferme pas tant que tu utilises Clap.</p><p>Si rien ne bouge pendant longtemps : ferme la fenêtre « Clap », puis relance « Lancer Clap ». Tes demandes ne sont pas perdues.</p><p>Seules les voix sont payantes : Claude t'annonce le prix et attend ton accord avant chacune.</p><p>Pour publier depuis ton téléphone, va dans « Sur mon téléphone » et scanne le code. Pour que Claude fasse tout seul les vidéos de ton plan chaque jour, va dans « Pilote auto ».</p><p>Plusieurs chaînes ? Clique sur le nom du compte en haut à droite pour passer de l'une à l'autre ou en ajouter une. Chaque compte a ses vidéos, son plan, sa voix et ses goûts.</p></div>`;
@@ -732,7 +770,7 @@ function afficher() {
 	surveiller();
 	$('#statut').className = 'pastille' + (att.length ? ' travail' : '');
 	$('#statut').textContent = att.length ? `⏳ Claude a ${att.length} demande${att.length > 1 ? 's' : ''} en cours` : '● Prêt';
-	$('#fil').textContent = 'Clap · ' + ({accueil: (E.mise_en_route?.etape || 1) < 5 ? 'Mise en route' : 'Aujourd’hui', chaine: 'Ma chaîne', idees: 'Idées', video: 'Vidéo ouverte', videos: 'Mes vidéos', plan: 'Plan 30 jours', pilote: 'Pilote automatique', telephone: 'Sur mon téléphone', auto: 'Publication auto', style: 'Mon style', musiques: 'Musiques', gouts: 'Mes goûts', depenses: 'Dépenses', aide: 'Aide'}[page] || '');
+	$('#fil').textContent = 'Clap · ' + ({accueil: (E.mise_en_route?.etape || 1) < 5 ? 'Mise en route' : 'Aujourd’hui', chaine: 'Ma chaîne', idees: 'Idées', video: 'Vidéo ouverte', videos: 'Mes vidéos', plan: 'Plan 30 jours', pilote: 'Pilote automatique', telephone: 'Sur mon téléphone', auto: 'Publication auto', style: 'Mon style', musiques: 'Musiques', gouts: 'Mes goûts', depenses: 'Dépenses', aide: 'Aide', nouveautes: 'Nouveautés'}[page] || '');
 	const sel = $('#selecteur'); const ae = document.activeElement; if (!(ae && ae.tagName === 'INPUT' && sel.contains(ae))) sel.innerHTML = selecteur();
 	const c = E.chaine || {}, cr = E.credits;
 	$('#compte').innerHTML = `<b>${h((E.comptes || []).find((x) => x.id === E.compte)?.nom || c.noms?.[c.nom_choisi]?.nom || c.nom || 'Ta chaîne')}</b><br>${(E.ordre_videos || []).length} vidéo(s)` + (cr && cr.limite ? `<div style="margin-top:8px">Crédits voix : ${Math.max(0, cr.limite - cr.utilises).toLocaleString('fr-FR')} car.<div class="jauge"><i style="width:${Math.max(0, Math.min(100, 100 - (100 * cr.utilises) / cr.limite))}%"></i></div><small>≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300)} vidéos de 45 s${Number(E.horaires?.par_jour) > 1 ? ` · ≈ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300 / Number(E.horaires.par_jour))} jours à ${E.horaires.par_jour} par jour` : ''}</small></div>` : '') + (E.objectif && Object.keys(E.objectif.abonnes || {}).length ? (() => { const r = objectifResume(E.objectif); return `<div style="margin-top:8px">🎯 ${r.meilleur.toLocaleString('fr-FR')} / ${Number(E.objectif.cible).toLocaleString('fr-FR')} abonnés<div class="jauge"><i style="width:${Math.min(100, (100 * r.meilleur) / E.objectif.cible)}%"></i></div></div>`; })() : '')
@@ -753,7 +791,9 @@ function afficher() {
 	if (garder) { const el = document.getElementById(garder.id); if (el) { el.value = garder.v; el.focus(); } }
 	dessinerQr(); rappels();
 }
+setTimeout(() => { if (E && !(E.licence?.requise && E.licence.etat !== 'ok')) chargerNouveautes(); }, 4000);
 charger(); setInterval(() => { const a = document.activeElement; if (!(a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT' || a.tagName === 'SELECT'))) charger(); }, 2500);
 </script>
+<script src="/modules.js"></script>
 </body>
 </html>
