@@ -1,0 +1,13 @@
+﻿Clap - deux aperçus de 10 s (univers 3, tubes néon)
+
+1. Décompressez ce dossier où vous voulez (les espaces dans le chemin ne gênent pas).
+2. Double-cliquez sur « Lancer les apercus.bat ». Rien d'autre à installer : il faut seulement Blender.
+3. La fenêtre affiche d'abord les vérifications (chaque note est un rebond, la musique est exactement celle du
+   fichier MIDI, aucun tube ne tombe sur une note, synchronisation à moins d'une image). Si une vérification échoue,
+   tout s'arrête avec la raison, avant le moindre calcul d'image.
+4. Ensuite les images (affichées une par une avec le temps restant), puis les deux vidéos avec le son.
+5. Résultat, dans le dossier rendus : univers3-shape-of-you.mp4 et univers3-seven-nation-army.mp4.
+
+Carte NVIDIA : OptiX est essayé d'abord ; s'il ne marche pas (possible sur une GeForce GTX), CUDA ; sinon le
+processeur (plus lent). La fenêtre dit ce qui a été choisi. Si vous fermez la fenêtre, relancez : les images
+déjà faites sont gardées.

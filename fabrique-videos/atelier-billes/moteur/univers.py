@@ -1,0 +1,72 @@
+"""Les 4 univers : direction artistique (matières, fond, lumières, caméra, couleurs d'activation, instrument conseillé).
+Données pures : lues par le script Blender et par l'assemblage. Couleurs en RVB linéaire (0..1).
+"""
+
+UNIVERS = {
+    1: {
+        'nom': 'Sombre et mécanique multicolore',
+        'instrument': 'marimba',
+        'fond': {'monde': (0.010, 0.012, 0.020), 'mur_y': 0.55, 'mur_couleurs': [(0.05, 0.11, 0.05), (0.04, 0.05, 0.14),
+                 (0.10, 0.04, 0.11), (0.11, 0.06, 0.03)], 'mur_rugosite': 0.9, 'mur_relief': 0.0, 'mur_echelle': 0.25},
+        'bille': {'genre': 'noire', 'lumiere': 45.0, 'lumiere_couleur': (0.8, 1.0, 0.6), 'halo_change': True, 'ombre_douce': 0.05},
+        'lumieres': {'cle': 45.0, 'remplissage': 0.4, 'elements': 1.0, 'faisceaux': 22.0},
+        'camera': {'tangage': 4.0, 'largeur': 2.0, 'objectif': 35.0, 'decalage': 0.06, 'flou': 4.0},
+        'eclat': {'seuil': 1.0, 'taille': 0.75, 'force': 0.8},
+        'exposition': 0.3, 'contraste': 'AgX - High Contrast',
+        'couleurs': [(0.15, 1.0, 0.25), (1.0, 0.85, 0.1), (1.0, 0.42, 0.05), (0.55, 0.15, 1.0), (0.1, 0.45, 1.0),
+                     (0.9, 0.95, 1.0), (0.1, 0.9, 0.9), (1.0, 0.2, 0.55)],
+        'par_groupe': True,
+        'particules': None,
+    },
+    2: {
+        'nom': 'Métal noir et capsules lumineuses',
+        'instrument': 'metal',
+        'fond': {'monde': (0.06, 0.07, 0.09), 'mur_y': 0.24, 'mur_couleurs': [(0.20, 0.22, 0.27), (0.17, 0.19, 0.24)],
+                 'mur_rugosite': 0.85, 'mur_relief': 0.35, 'mur_echelle': 60.0},
+        'bille': {'genre': 'noire-metal', 'lumiere': 14.0, 'lumiere_couleur': (1.0, 0.98, 0.95), 'halo_change': False},
+        'lumieres': {'cle': 120.0, 'remplissage': 0.35, 'elements': 0.0},
+        'camera': {'tangage': 28.0, 'largeur': 1.35, 'objectif': 30.0, 'decalage': 0.06, 'flou': 0.0},
+        'eclat': {'seuil': 1.4, 'taille': 0.7, 'force': 0.6},
+        'exposition': -0.15, 'contraste': 'AgX - Medium High Contrast',
+        'couleurs': [(0.0, 0.12, 1.0), (0.0, 0.6, 1.0), (1.0, 0.55, 0.0), (1.0, 0.18, 0.0), (0.0, 0.85, 0.7),
+                     (0.05, 0.25, 1.0)],
+        'par_groupe': True,
+        'particules': 'sombres',
+    },
+    3: {
+        'nom': 'Tubes transparents néon',
+        'instrument': 'glockenspiel',
+        'fond': {'monde': (0.004, 0.004, 0.006), 'mur_y': 1.3, 'mur_couleurs': [(0.08, 0.08, 0.10), (0.06, 0.06, 0.08)],
+                 'mur_rugosite': 0.9, 'mur_relief': 0.0, 'mur_echelle': 0.3},
+        'bille': {'genre': 'multicolore', 'lumiere': 6.0, 'lumiere_couleur': (1.0, 1.0, 1.0), 'halo_change': False},
+        'lumieres': {'cle': 0.0, 'remplissage': 0.25, 'elements': 1.2, 'tubes': 110.0},
+        'camera': {'tangage': 5.0, 'largeur': 1.55, 'objectif': 35.0, 'decalage': 0.06, 'flou': 0.0,
+                   'suivi': {'tau': 0.22, 'zone_x': 0.22, 'zone_z': 0.22 * 0.8, 'decalage_m': 0.03}},
+        'eclat': {'seuil': 0.7, 'taille': 0.8, 'force': 0.85},
+        'exposition': 0.2, 'contraste': 'AgX - High Contrast',
+        'couleurs': [(0.55, 0.12, 1.0), (0.05, 0.85, 0.6), (1.0, 0.25, 0.45), (0.75, 0.85, 1.0), (1.0, 0.9, 0.15),
+                     (0.2, 0.25, 1.0), (1.0, 0.35, 0.12), (0.1, 1.0, 0.2)],
+        'par_groupe': False,
+        'particules': None,
+    },
+    4: {
+        'nom': 'Métal argenté, lumière et particules',
+        'instrument': 'boite-a-musique',
+        'fond': {'monde': (0.10, 0.11, 0.13), 'mur_y': 0.24, 'mur_couleurs': [(0.30, 0.32, 0.37), (0.26, 0.28, 0.33)],
+                 'mur_rugosite': 0.85, 'mur_relief': 0.45, 'mur_echelle': 70.0},
+        'bille': {'genre': 'chrome', 'lumiere': 14.0, 'lumiere_couleur': (1.0, 0.92, 0.80), 'halo_change': False},
+        'lumieres': {'cle': 150.0, 'remplissage': 0.5, 'elements': 0.0},
+        'camera': {'tangage': 28.0, 'largeur': 1.5, 'objectif': 30.0, 'decalage': 0.06, 'flou': 0.0},
+        'eclat': {'seuil': 1.5, 'taille': 0.7, 'force': 0.55},
+        'exposition': -0.15, 'contraste': 'AgX - Medium High Contrast',
+        'couleurs': [(1.0, 0.2, 0.0), (1.0, 0.5, 0.0), (0.0, 0.65, 1.0), (0.0, 0.15, 1.0), (1.0, 0.75, 0.1),
+                     (0.0, 0.85, 0.9)],
+        'par_groupe': True,
+        'particules': 'blanches',
+    },
+}
+
+QUALITES = {
+    'apercu': {'largeur': 540, 'hauteur': 960, 'echantillons': 10, 'seuil_adaptatif': 0.08, 'rebonds': 4},
+    'final': {'largeur': 1080, 'hauteur': 1920, 'echantillons': 96, 'seuil_adaptatif': 0.02, 'rebonds': 8},
+}
