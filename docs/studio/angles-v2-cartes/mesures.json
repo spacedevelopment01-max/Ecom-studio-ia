@@ -1,0 +1,642 @@
+[
+ {
+  "f": "havane-secours-premieres-phrases-ordinateur-detail-ferme.png",
+  "debordePage": false,
+  "boutons": [
+   {
+    "l": 193,
+    "r": 498,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 568,
+    "r": 872,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 942,
+    "r": 1247,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   }
+  ],
+  "coupes": [],
+  "asterisques": 0,
+  "hauteurs": [
+   1058,
+   1058,
+   1058
+  ]
+ },
+ {
+  "f": "havane-secours-premieres-phrases-ordinateur-detail-ouvert.png",
+  "debordePage": false,
+  "boutons": [
+   {
+    "l": 193,
+    "r": 498,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 568,
+    "r": 872,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 942,
+    "r": 1247,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   }
+  ],
+  "coupes": [],
+  "asterisques": 0,
+  "hauteurs": [
+   2349,
+   2349,
+   2349
+  ]
+ },
+ {
+  "f": "havane-secours-premieres-phrases-telephone-detail-ferme.png",
+  "debordePage": false,
+  "boutons": [
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   }
+  ],
+  "coupes": [],
+  "asterisques": 0,
+  "hauteurs": [
+   1012,
+   1034,
+   1058
+  ]
+ },
+ {
+  "f": "havane-secours-premieres-phrases-telephone-detail-ouvert.png",
+  "debordePage": false,
+  "boutons": [
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   }
+  ],
+  "coupes": [],
+  "asterisques": 0,
+  "hauteurs": [
+   2156,
+   2178,
+   2300
+  ]
+ },
+ {
+  "f": "havane-exemple-resume-a-la-main-ordinateur-detail-ferme.png",
+  "debordePage": false,
+  "boutons": [
+   {
+    "l": 193,
+    "r": 498,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 568,
+    "r": 872,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 942,
+    "r": 1247,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   }
+  ],
+  "coupes": [],
+  "asterisques": 0,
+  "hauteurs": [
+   996,
+   996,
+   996
+  ]
+ },
+ {
+  "f": "havane-exemple-resume-a-la-main-ordinateur-detail-ouvert.png",
+  "debordePage": false,
+  "boutons": [
+   {
+    "l": 193,
+    "r": 498,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 568,
+    "r": 872,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 942,
+    "r": 1247,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   }
+  ],
+  "coupes": [],
+  "asterisques": 0,
+  "hauteurs": [
+   2287,
+   2287,
+   2287
+  ]
+ },
+ {
+  "f": "havane-exemple-resume-a-la-main-telephone-detail-ferme.png",
+  "debordePage": false,
+  "boutons": [
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   }
+  ],
+  "coupes": [],
+  "asterisques": 0,
+  "hauteurs": [
+   970,
+   972,
+   996
+  ]
+ },
+ {
+  "f": "havane-exemple-resume-a-la-main-telephone-detail-ouvert.png",
+  "debordePage": false,
+  "boutons": [
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   }
+  ],
+  "coupes": [],
+  "asterisques": 0,
+  "hauteurs": [
+   2115,
+   2116,
+   2238
+  ]
+ },
+ {
+  "f": "fil-dor-secours-premieres-phrases-ordinateur-detail-ferme.png",
+  "debordePage": false,
+  "boutons": [
+   {
+    "l": 193,
+    "r": 498,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 568,
+    "r": 872,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 942,
+    "r": 1247,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   }
+  ],
+  "coupes": [],
+  "asterisques": 0,
+  "hauteurs": [
+   1268,
+   1268,
+   1268
+  ]
+ },
+ {
+  "f": "fil-dor-secours-premieres-phrases-ordinateur-detail-ouvert.png",
+  "debordePage": false,
+  "boutons": [
+   {
+    "l": 193,
+    "r": 498,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 568,
+    "r": 872,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 942,
+    "r": 1247,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   }
+  ],
+  "coupes": [],
+  "asterisques": 0,
+  "hauteurs": [
+   2719,
+   2719,
+   2719
+  ]
+ },
+ {
+  "f": "fil-dor-secours-premieres-phrases-telephone-detail-ferme.png",
+  "debordePage": false,
+  "boutons": [
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   }
+  ],
+  "coupes": [],
+  "asterisques": 0,
+  "hauteurs": [
+   1218,
+   1260,
+   1188
+  ]
+ },
+ {
+  "f": "fil-dor-secours-premieres-phrases-telephone-detail-ouvert.png",
+  "debordePage": false,
+  "boutons": [
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   }
+  ],
+  "coupes": [],
+  "asterisques": 0,
+  "hauteurs": [
+   2484,
+   2502,
+   2624
+  ]
+ },
+ {
+  "f": "fil-dor-exemple-resume-a-la-main-ordinateur-detail-ferme.png",
+  "debordePage": false,
+  "boutons": [
+   {
+    "l": 193,
+    "r": 498,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 568,
+    "r": 872,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 942,
+    "r": 1247,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   }
+  ],
+  "coupes": [],
+  "asterisques": 0,
+  "hauteurs": [
+   1165,
+   1165,
+   1165
+  ]
+ },
+ {
+  "f": "fil-dor-exemple-resume-a-la-main-ordinateur-detail-ouvert.png",
+  "debordePage": false,
+  "boutons": [
+   {
+    "l": 193,
+    "r": 498,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 568,
+    "r": 872,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 942,
+    "r": 1247,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   }
+  ],
+  "coupes": [],
+  "asterisques": 0,
+  "hauteurs": [
+   2616,
+   2616,
+   2616
+  ]
+ },
+ {
+  "f": "fil-dor-exemple-resume-a-la-main-telephone-detail-ferme.png",
+  "debordePage": false,
+  "boutons": [
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   }
+  ],
+  "coupes": [],
+  "asterisques": 0,
+  "hauteurs": [
+   1094,
+   1157,
+   1105
+  ]
+ },
+ {
+  "f": "fil-dor-exemple-resume-a-la-main-telephone-detail-ouvert.png",
+  "debordePage": false,
+  "boutons": [
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   },
+   {
+    "l": 37,
+    "r": 353,
+    "h": 48,
+    "dansLaCarte": true,
+    "dansLEcran": true,
+    "rogne": false,
+    "une": true
+   }
+  ],
+  "coupes": [],
+  "asterisques": 0,
+  "hauteurs": [
+   2360,
+   2398,
+   2542
+  ]
+ }
+]
