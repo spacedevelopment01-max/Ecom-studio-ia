@@ -1,0 +1,24 @@
+   · jobs.wait fait : Tâche terminée : je relis le résultat.
+
+SINA : 
+   · site.dessin.voir fait : Les dessins de ton accueil : 9 sections (Ouverture, Les trois pièces, La phrase, Le cuir, La couture, Né à Toulouse, Ailleurs, Instagram, Appel final), sur ordinateur et sur téléphone. 3 dessins gardent un défaut après une reprise : La section 1 « Ouverture » (photo de rue en briques, titre « J'ai quitté Toulouse. Pas tout à fait. », sous-titre et bouton « Voir les trois pièces ») est dessinée en 
+
+SINA : Tes nouveaux dessins sont au-dessus. Ils ont coûté environ 1,6 % de ton budget IA. En les relisant, j'ai trouvé trois dessins qui gardent des défauts, même après une reprise. Je te les dis d'abord.
+
+Ce qui ne va pas :
+- Sur ordinateur, le dessin du milieu répète en haut l'ouverture de la page. C'est un défaut du dessin, pas de ta page.
+- Sur téléphone, le haut et le bas de la page n'affichent que « HAVANE », sans la ligne « SACS · PORTEFEUILLES · CEINTURES ». Ton logo reste celui que tu as validé : ces dessins ne le changent pas.
+- Sur téléphone, le sous-titre a perdu sa virgule. Le bon texte est « Sacs, portefeuilles et ceintures en cuir, faits main à Toulouse. »
+- Sur téléphone, « 2019 » reste en colonnes serrées et le bouton Instagram est sur la même ligne que la phrase. Une fois codée, la page se rangera bien à l'écran.
+- Quelques cadres « Ta photo ici » manquent près du café et dans l'appel final.
+
+Ce qui est réussi, avec tes trois corrections :
+- Aucun produit n'est inventé : chaque pièce a un cadre « Ta photo ici », donc plus de portefeuille vert.
+- La rue de l'ouverture est plus sobre : de la brique, des volets clairs, un vélo, et ni clocher ni couleurs criardes.
+- La phrase sur le tannage a disparu. Les rouleaux de cuir montrent tes trois teintes : naturel, cognac et noir.
+- « Loin de la Garonne », avec le café sous la pluie, raconte bien la vie ailleurs, sans aucune personne.
+
+Il me faudra toujours tes prix exacts pour remplacer « [À compléter : prix exact] ». Tes retouches, écrites avec tes mots, seront prises au moment du code, sans refaire les dessins.
+  ❓ Ces dessins te vont, ou qu'est-ce que tu veux changer ? Tu peux reprendre mes remarques ou écrire les tiennes.  [Ces dessins me vont]
+
+— état : waiting_user · étape 7 · budget engagé 11.002237209302326 % · 358 s

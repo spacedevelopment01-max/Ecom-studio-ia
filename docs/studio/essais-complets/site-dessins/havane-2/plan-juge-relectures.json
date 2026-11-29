@@ -1,0 +1,306 @@
+{
+  "plan": {
+    "idee": "Une page qui raconte la Toulouse du quotidien, ses rues de quartier, ses toits, ses départs et ses retours, et la fait tenir dans trois pièces de cuir faites là-bas, qu'on garde avec soi même ailleurs.",
+    "sections": [
+      {
+        "nom": "Ouverture",
+        "pourquoi": "Qu'est-ce que c'est, et est-ce que ça me parle ?",
+        "disposition": "Grande photo pleine largeur sur toute la hauteur du premier écran. Petit surtitre en capitales espacées en haut à gauche, sur la partie calme du ciel et du mur. En dessous, grand titre sur deux lignes, puis une ligne de sous-titre et un bouton plein. Sur téléphone, le texte reste sur le haut calme de la photo et la rue reste entière.",
+        "fond": "photo",
+        "textes": [
+          "SACS · PORTEFEUILLES · CEINTURES",
+          "J’ai quitté Toulouse. Pas tout à fait.",
+          "Sacs, portefeuilles et ceintures en cuir, pour les Toulousains de cœur.",
+          "Voir les trois pièces"
+        ],
+        "photo": "Une rue de quartier ordinaire à Toulouse, sans monument : des maisons basses en brique, des volets à la peinture passée et un vélo appuyé contre un mur, dans la lumière chaude de fin d'après-midi. Plan large, sans aucune personne, avec un ciel calme en haut à gauche pour le titre.",
+        "produit": null,
+        "format": "paysage"
+      },
+      {
+        "nom": "Les trois pièces",
+        "pourquoi": "Qu'est-ce que je peux acheter, et à quel prix ?",
+        "disposition": "Titre centré et phrase d'introduction au-dessus d'une grille de trois cartes égales (une colonne sur téléphone). Chaque carte a un cadre vide en haut marqué « Ta photo ici », puis le nom du produit, sa mesure, son prix et un bouton contour.",
+        "fond": "clair",
+        "textes": [
+          "Le sac, le portefeuille, la ceinture",
+          "Ce qu'on prend le matin, ce qu'on sort au comptoir, ce qu'on boucle avant de partir.",
+          "Ta photo ici",
+          "Sac cabas",
+          "38 x 30 cm",
+          "[À compléter : prix exact]",
+          "Voir le sac cabas",
+          "Ta photo ici",
+          "Portefeuille",
+          "11 x 9 cm",
+          "[À compléter : prix exact]",
+          "Voir le portefeuille",
+          "Ta photo ici",
+          "Ceinture",
+          "de 85 à 115 cm",
+          "[À compléter : prix exact]",
+          "Voir la ceinture"
+        ],
+        "photo": null,
+        "produit": null,
+        "format": null
+      },
+      {
+        "nom": "La phrase",
+        "pourquoi": "Pourquoi cette marque me ressemble-t-elle ?",
+        "disposition": "Une seule phrase en très grand caractère à empattements, centrée, sur une colonne étroite et de larges marges haut et bas. Aucune image ni aucun bouton.",
+        "fond": "crème",
+        "textes": [
+          "Une rue de quartier, le trajet du matin, une fenêtre éclairée au retour. Toulouse tient parfois dans ces gestes-là, et dans une pièce qui en vient."
+        ],
+        "photo": null,
+        "produit": null,
+        "format": null
+      },
+      {
+        "nom": "Le cuir",
+        "pourquoi": "De quoi est-ce fait, et en quelles teintes ?",
+        "disposition": "Deux moitiés : la photo en portrait à gauche, et à droite un petit surtitre, un titre, puis trois lignes de repères séparées par de fins filets, avec l'étiquette en petites capitales et la valeur en texte courant.",
+        "fond": "clair",
+        "textes": [
+          "D'où vient le cuir",
+          "Un cuir de France",
+          "ORIGINE",
+          "Cuir de France",
+          "MATIÈRE",
+          "Cuir de vachette pleine fleur",
+          "TEINTES",
+          "Naturel, cognac et noir"
+        ],
+        "photo": "Des peaux de cuir roulées et pliées, en naturel, cognac et noir, rangées sur une étagère en bois d'atelier, dans une lumière de jour douce venue du côté. Plan moyen, sans objet fini ni personne.",
+        "produit": null,
+        "format": "portrait"
+      },
+      {
+        "nom": "La couture",
+        "pourquoi": "Comment c'est fabriqué ?",
+        "disposition": "Photo en gros plan sur toute la largeur, en bandeau panoramique. Dessous, sur deux colonnes alignées à gauche : le titre à gauche et la phrase à droite.",
+        "fond": "sombre",
+        "textes": [
+          "Cousu main au point sellier",
+          "Deux aiguilles, un seul fil, point après point."
+        ],
+        "photo": "Vue de dessus d'un établi : deux aiguilles, du fil ciré, une alène et une chute de cuir serrée dans une pince de sellier en bois, sous une lumière fraîche de petit matin. Gros plan sans personne ni objet fini.",
+        "produit": null,
+        "format": "paysage"
+      },
+      {
+        "nom": "Né à Toulouse",
+        "pourquoi": "Qui fabrique, et depuis quand ?",
+        "disposition": "Trois colonnes : à gauche, « 2019 » en chiffres typographiques géants ; au milieu, une étiquette, un titre et un court paragraphe ; à droite, une photo étroite en portrait. Sur téléphone, les trois s'empilent dans cet ordre.",
+        "fond": "crème",
+        "textes": [
+          "2019",
+          "Fait main à Toulouse",
+          "Né à Toulouse",
+          "Havane fabrique ses pièces à la main, à Toulouse, depuis 2019. La ville n'est pas un décor : c'est là que chaque pièce prend forme."
+        ],
+        "photo": "Vue depuis une fenêtre ouverte sur les toits de tuiles rondes d'un quartier toulousain, à l'aube, avec un rebord de fenêtre en bois au premier plan. Cadrage vertical, sans personne.",
+        "produit": null,
+        "format": "portrait"
+      },
+      {
+        "nom": "Ailleurs",
+        "pourquoi": "Est-ce que ça a encore un sens quand on ne vit plus là-bas ?",
+        "disposition": "Titre et paragraphe centrés en haut. En dessous, une photo carrée de taille moyenne, centrée, entourée de larges marges vides.",
+        "fond": "clair",
+        "textes": [
+          "Loin de la Garonne",
+          "Un comptoir de café, une autre ville, un matin gris. On sort son portefeuille, et quelque chose de la rue d'avant revient."
+        ],
+        "photo": "Le comptoir en zinc d'un café dans une autre ville, un matin de pluie, avec une tasse d'expresso, quelques pièces de monnaie et des façades de pierre grise floues derrière la vitre mouillée. Plan rapproché, sans personne ni portefeuille.",
+        "produit": null,
+        "format": "carre"
+      },
+      {
+        "nom": "Instagram",
+        "pourquoi": "Où suivre la marque ?",
+        "disposition": "Bandeau horizontal fin : la phrase à gauche, le bouton contour clair à droite, sur une seule ligne sur ordinateur et empilés sur téléphone.",
+        "fond": "couleur de la marque",
+        "textes": [
+          "Havane est sur Instagram, et seulement là.",
+          "Voir Instagram"
+        ],
+        "photo": null,
+        "produit": null,
+        "format": null
+      },
+      {
+        "nom": "Appel final",
+        "pourquoi": "Comment je commande ?",
+        "disposition": "Signature en grand titre centré en haut, une phrase dessous, puis le bouton plein, et une large photo panoramique bord à bord en bas de la section, sur laquelle aucun texte n'est posé.",
+        "fond": "sombre",
+        "textes": [
+          "Havane. Toulouse avec soi.",
+          "Le sac cabas, le portefeuille et la ceinture se commandent en ligne.",
+          "Choisir sa pièce"
+        ],
+        "photo": "Un compartiment de train vide au crépuscule : une banquette près de la fenêtre et, derrière la vitre, des façades de brique qui défilent, floues, dans une lumière bleue et orangée. Plan large, sans personne ni panneau lisible.",
+        "produit": null,
+        "format": "paysage"
+      }
+    ],
+    "morceaux": [
+      [
+        1,
+        2,
+        3
+      ],
+      [
+        4,
+        5,
+        6
+      ],
+      [
+        7,
+        8,
+        9
+      ]
+    ]
+  },
+  "juge": {
+    "corrections": [
+      {
+        "section": 9,
+        "avant": "Le sac cabas, le portefeuille et la ceinture se commandent en ligne.",
+        "apres": "Sac cabas, Portefeuille, Ceinture : les trois pièces se commandent en ligne.",
+        "pourquoi": "Recopie du positionnement relevée par le Studio : réécrite avec d'autres mots, même fait (vente en ligne), noms exacts des produits."
+      },
+      {
+        "section": 5,
+        "avant": "Deux aiguilles, un seul fil, point après point.",
+        "apres": "",
+        "pourquoi": "Détail de fabrication absent du dossier (deux aiguilles, un seul fil) : seul « cousu main au point sellier » est donné."
+      },
+      {
+        "section": 4,
+        "avant": "Un cuir de France",
+        "apres": "",
+        "pourquoi": "Redit le titre et la ligne ORIGINE « Cuir de France » juste en dessous : phrase vide et répétée."
+      },
+      {
+        "section": 6,
+        "avant": "Havane fabrique ses pièces à la main, à Toulouse, depuis 2019. La ville n'est pas un décor : c'est là que chaque pièce prend forme.",
+        "apres": "Havane fabrique ses pièces à la main, à Toulouse, depuis 2019.",
+        "pourquoi": "« La ville n'est pas un décor » reprend la partie « pourquoi » de la stratégie, et la suite redit le même fait."
+      },
+      {
+        "section": 1,
+        "avant": "Sacs, portefeuilles et ceintures en cuir, pour les Toulousains de cœur.",
+        "apres": "Sacs, portefeuilles et ceintures en cuir, faits main à Toulouse.",
+        "pourquoi": "Répète le slogan placé juste au-dessus et reprend la formule du positionnement ; on donne plutôt le fait vrai « Fait main à Toulouse »."
+      }
+    ],
+    "avis": "Le plan est propre : prix approchés bien remplacés, noms de produits exacts, tutoiement constant, aucune phrase sur le tannage, comme demandé. Les seuls défauts sont un détail de couture inventé, quelques redites et des reprises de la stratégie, tous corrigés ici."
+  },
+  "relectures": {
+    "relecture:1-haut": {
+      "defauts": [
+        {
+          "regle": "logo",
+          "detail": "Dans l'en-tête, le logo ne montre que « HAVANE » : il manque la ligne « SACS · PORTEFEUILLES · CEINTURES » sous le mot. Il faut poser le logo complet de l'image 2, en version claire sur le fond vert."
+        }
+      ],
+      "avis": "Le dessin est propre et fidèle (ouverture, trois cadres « Ta photo ici », textes exacts), mais le logo de l'en-tête est incomplet et doit reprendre sa ligne de sous-titre."
+    },
+    "relecture:1-haut:reprise": {
+      "defauts": [],
+      "avis": "Dessin conforme : l'en-tête, le logo, les trois sections, les textes exacts, les cadres « Ta photo ici » et les prix à compléter sont tous respectés, sans personne ni élément en trop."
+    },
+    "relecture:2-milieu": {
+      "defauts": [
+        {
+          "regle": "texte",
+          "detail": "Section 6 « Né à Toulouse » : l'étiquette « Fait main à Toulouse » manque ; l'ajouter en petites capitales au-dessus du titre « Né à Toulouse », dans la colonne du milieu."
+        }
+      ],
+      "avis": "Le morceau est propre et fidèle (sections, photos et textes conformes), à l'exception de l'étiquette manquante dans la section 6."
+    },
+    "relecture:2-milieu:reprise": {
+      "defauts": [
+        {
+          "regle": "sections",
+          "detail": "La section 1 « Ouverture » (photo de rue en briques, titre « J'ai quitté Toulouse. Pas tout à fait. », sous-titre et bouton « Voir les trois pièces ») est dessinée en haut alors qu'elle appartient à un autre dessin : supprimez-la pour que le morceau commence directement par la section 4 « Le cuir »."
+        }
+      ],
+      "avis": "Les sections 4, 5 et 6 sont fidèles à la demande, mais l'ouverture ajoutée en haut doit être retirée de ce morceau du milieu."
+    },
+    "relecture:3-bas": {
+      "defauts": [],
+      "avis": "Le dessin respecte l'ordre et les textes exacts des sections 7, 8 et 9, ainsi que le logo clair du pied de page ; il ne montre ni produit, ni personne, ni bouton coupé, et je n'y relève aucun défaut grave."
+    },
+    "relecture:4-tel-haut": {
+      "defauts": [
+        {
+          "regle": "telephone",
+          "detail": "La section 2 « Les trois pièces » place ses trois cartes côte à côte en trois colonnes : il faut les empiler en une seule colonne (sac cabas, puis portefeuille, puis ceinture), sur toute la largeur de l'écran du téléphone."
+        }
+      ],
+      "avis": "Le dessin est fidèle aux textes, au logo et aux cadres « Ta photo ici », mais la grille de la section 2 en trois colonnes ne correspond pas à une vue téléphone et doit être reprise en une seule colonne."
+    },
+    "relecture:4-tel-haut:reprise": {
+      "defauts": [
+        {
+          "regle": "logo",
+          "detail": "Dans l'en-tête, le logo n'affiche que « HAVANE » : il manque la ligne « SACS · PORTEFEUILLES · CEINTURES » de l'image 2. Il faut poser le logo complet, en clair sur le fond vert sombre."
+        },
+        {
+          "regle": "texte",
+          "detail": "Dans l'ouverture, le sous-titre doit garder la virgule du texte exact : « Sacs, portefeuilles et ceintures en cuir, faits main à Toulouse. »"
+        }
+      ],
+      "avis": "Le dessin est propre et fidèle à la demande ; il reste à poser le logo complet dans l'en-tête et à rétablir la virgule du sous-titre."
+    },
+    "relecture:5-tel-bas": {
+      "defauts": [
+        {
+          "regle": "telephone",
+          "detail": "Le dessin est une page large d'ordinateur : redessiner un seul écran étroit de téléphone, en une seule colonne, avec « 2019 », le bloc texte et la photo de la section 6 empilés, et la phrase et le bouton Instagram empilés."
+        },
+        {
+          "regle": "sections",
+          "detail": "La section 1 « Ouverture » (grande photo de rue, « J’ai quitté Toulouse. Pas tout à fait. », « Voir les trois pièces ») est dessinée en haut alors qu'elle appartient à un autre dessin : la supprimer."
+        },
+        {
+          "regle": "sections",
+          "detail": "La section 2 « Les trois pièces » (tableau sac cabas, portefeuille, ceinture) est dessinée ici alors qu'elle appartient à un autre dessin : la supprimer."
+        },
+        {
+          "regle": "sections",
+          "detail": "La section 3 « La phrase » (« Une rue de quartier, le trajet du matin… ») est dessinée avant « Né à Toulouse » alors qu'elle appartient à un autre dessin : la supprimer pour que le morceau commence à la section 6."
+        }
+      ],
+      "avis": "Les sections 6 à 9 et le pied de page sont justes, mais le dessin n'est pas une vue de téléphone et il reprend à tort les sections 1 à 3, qui doivent figurer dans un autre dessin."
+    },
+    "relecture:5-tel-bas:reprise": {
+      "defauts": [
+        {
+          "regle": "telephone",
+          "detail": "Dans la section 6 « Né à Toulouse », « 2019 », le bloc de texte et la photo sont dessinés en trois colonnes côte à côte : il faut les empiler en une seule colonne, dans cet ordre."
+        },
+        {
+          "regle": "telephone",
+          "detail": "Dans la section 8 « Instagram », la phrase et le bouton « Voir Instagram » sont sur une seule ligne : sur téléphone, il faut placer le bouton sous la phrase."
+        },
+        {
+          "regle": "logo",
+          "detail": "Dans le pied de page, le logo a perdu la ligne « SACS · PORTEFEUILLES · CEINTURES » : il faut poser le logo complet de l'image 2, en version claire."
+        },
+        {
+          "regle": "produit",
+          "detail": "Dans la section 7 « Ailleurs », il manque le cadre sobre « Ta photo ici » prévu pour le portefeuille : il faut l'ajouter près de la photo du comptoir."
+        },
+        {
+          "regle": "produit",
+          "detail": "Dans la section 9 « Appel final », il manque les trois cadres « Ta photo ici » prévus pour le sac cabas, le portefeuille et la ceinture : il faut les ajouter, sans produit dessiné."
+        }
+      ],
+      "avis": "Le dessin respecte les sections et les textes, mais il garde une mise en page d'ordinateur, tronque le logo et oublie les cadres réservés aux photos des produits."
+    }
+  }
+}
