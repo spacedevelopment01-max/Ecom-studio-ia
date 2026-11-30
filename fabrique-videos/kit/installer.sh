@@ -19,7 +19,7 @@ etape="1/6 (la préparation)"; conseil=""
 trap 'echo; echo "❌ Ça n’a pas marché à l’étape $etape."; case "$conseil" in
   disque) echo "   Il faut environ 2,5 Go libres sur ton disque. Fais de la place, puis double-clique de nouveau sur « Installer Clap ».";;
   *) echo "   Vérifie ta connexion à Internet, puis double-clique de nouveau sur « Installer Clap » : je reprends où je me suis arrêté.";; esac
-  echo "   Si ça recommence, envoie au vendeur une capture de cette fenêtre et le fichier $JOURNAL"; echo; read -r -p "Appuie sur Entrée pour fermer. " _ || true; exit 1' ERR
+  echo "   Si ça recommence, écris-nous à shortsclap@gmail.com avec une capture de cette fenêtre et le fichier $JOURNAL"; echo; read -r -p "Appuie sur Entrée pour fermer. " _ || true; exit 1' ERR
 E() { echo; printf '\033[33m%s/6  %s\033[0m  \033[2m(%s)\033[0m\n' "$1" "$2" "$3"; etape="$1/6 ($2)"; }
 ok() { printf '     ✅ %s\n' "$1"; }
 info() { printf '     %s\n' "$1"; }

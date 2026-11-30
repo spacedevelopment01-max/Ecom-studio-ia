@@ -267,7 +267,7 @@ class Fenetre : Form {
 		if (fermee) return;
 		if (v == null) {
 			Programme.Journal("Clap n'a pas démarré à temps");
-			Message("Clap ne démarre pas.", "Redémarre l'ordinateur, puis rouvre Clap.", "Réessayer");
+			Message("Clap ne démarre pas.", "Redémarre l'ordinateur, puis rouvre Clap. Si ça recommence, écris-nous à shortsclap@gmail.com.", "Réessayer");
 			return;
 		}
 		prete = true;

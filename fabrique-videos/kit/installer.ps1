@@ -278,7 +278,7 @@ exit 0
   elseif ($script:conseil -eq "internet" -or $msg -match "réseau|network|remote|distant|connect|résoudre|resolve|SSL|TLS|timed out|délai") { Write-Host "  Vérifie ta connexion à Internet, puis double-clique de nouveau sur « Installer Clap » : je reprends où je me suis arrêté." }
   elseif ($msg -match "accès|access|denied|refusé|utilisé par un autre|being used") { Write-Host "  Un fichier est bloqué (souvent par l'antivirus, ou par OneDrive). Attends une minute, puis double-clique de nouveau sur « Installer Clap » : je reprends où je me suis arrêté." }
   else { Write-Host "  Double-clique de nouveau sur « Installer Clap » : je reprends où je me suis arrêté." }
-  Write-Host "  Si ça recommence, envoie au vendeur une capture de cette fenêtre et le fichier $JOURNAL" -ForegroundColor Gray
+  Write-Host "  Si ça recommence, écris-nous à shortsclap@gmail.com avec une capture de cette fenêtre et le fichier $JOURNAL" -ForegroundColor Gray
   Write-Host "  (Détail : $msg)" -ForegroundColor DarkGray
   Write-Host ""
   Read-Host "Appuie sur Entrée pour fermer" | Out-Null

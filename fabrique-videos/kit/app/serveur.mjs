@@ -913,7 +913,7 @@ Object.assign(routes, {
 		pr.stdout.on('data', (b) => { sortie += b; const l = String(b).trim().split('\n').pop(); if (l) maj.travail.message = l; });
 		pr.stderr.on('data', (b) => (sortie += b));
 		pr.on('close', (code) => { maj.travail = code === 0 ? {statut: 'faite', message: 'Nouvelle version installée. Clique « Quitter Clap » (ci-dessous), puis rouvre Clap avec son icône pour en profiter.'}
-			: {statut: 'erreur', message: (sortie.trim().split('\n').pop() || 'La mise à jour n’a pas marché.') + ' Relance « Lancer Clap » et réessaie ; si ça recommence, écris au vendeur.'}; journal('mise à jour', code, sortie.slice(-500)); });
+			: {statut: 'erreur', message: (sortie.trim().split('\n').pop() || 'La mise à jour n’a pas marché.') + ' Relance « Lancer Clap » et réessaie ; si ça recommence, écris-nous à shortsclap@gmail.com (Coulisses › Aide › Écrire au support).'}; journal('mise à jour', code, sortie.slice(-500)); });
 		envoyer(res, 200, JSON.stringify(etatMaj()));
 	},
 });
@@ -1042,7 +1042,7 @@ Object.assign(routes, {
 await LIC.verifierModules().catch(() => {});
 await chargerModules();
 setInterval(() => LIC.verifierModules().then(chargerModules).catch(() => {}), 6 * 3600e3);
-const OUVERT_SANS_LICENCE = new Set(['GET /api/etat', 'POST /api/licence', 'POST /api/licence/liberer', 'POST /api/licence/verifier', 'GET /api/ping', 'POST /api/fenetre', 'POST /api/quitter']);
+const OUVERT_SANS_LICENCE = new Set(['GET /api/rapport', 'GET /api/etat', 'POST /api/licence', 'POST /api/licence/liberer', 'POST /api/licence/verifier', 'GET /api/ping', 'POST /api/fenetre', 'POST /api/quitter']);
 Object.assign(routes, {
 	async 'POST /api/licence'(req, res) { const {cle} = await corpsJson(req); const r = await LIC.activer(cle); if (r.ok) { await chargerAuto(); await chargerModules(); appliquerDemarrage(); } envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
 	async 'POST /api/licence/verifier'(req, res) { await LIC.verifier(true); await chargerAuto(); envoyer(res, 200, JSON.stringify(LIC.etat())); },
@@ -1185,6 +1185,31 @@ function pilotePret(c, e = lire(c)) {
 	return {lignes: L, pret: L.every((x) => !x.obligatoire || x.ok), manque: L.filter((x) => x.obligatoire && !x.ok).map((x) => x.titre),
 		par_jour: Number(H.par_jour) || heures.length || 1, heures, reseaux, credits: e.credits || json(path.join(D, 'credits.json'), null)};
 }
+const SUPPORT = 'shortsclap@gmail.com';
+function anonyme(s) {
+	let x = String(s || '');
+	const home = os.homedir(), user = (() => { try { return os.userInfo().username; } catch { return ''; } })();
+	if (home) x = x.split(home).join('~');
+	if (user && user.length > 2) x = x.replace(new RegExp(user.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '…');
+	return x.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[e-mail]').replace(/\b(sk|px|pk|key|clap)[_-][A-Za-z0-9_-]{6,}/gi, '[clé]').replace(/\b[A-Za-z0-9_-]{28,}\b/g, '[…]');
+}
+function rapportSupport() {
+	const L = LIC.etat ? LIC.etat() : {}, m = resultatMoteur() || {}, l = liste();
+	const erreurs = [];
+	for (const c of l.comptes) for (const d of lire(c.id).demandes || []) if (d.statut === 'erreur') erreurs.push(d);
+	erreurs.sort((a, b) => String(b.quand).localeCompare(String(a.quand)));
+	const queue = (f, n) => { try { return fs.readFileSync(f, 'utf8').trim().split('\n').slice(-n).map((x) => x.slice(0, 160)); } catch { return []; } };
+	const pp = l.comptes[0] ? pilotePret(l.comptes[0].id) : null;
+	const lignes = [
+		`Clap ${versionClap()} (${L.etat === 'ok' ? 'Clap ' + (L.offre === 'pilote' ? 'Pilote' : 'Créateur') : 'licence : ' + (L.etat || 'aucune')}) · ${WIN ? 'Windows' : process.platform === 'darwin' ? 'Mac' : 'Linux'} ${os.release()} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
+		`Moteur vidéo : ${m.ok ? 'prêt' : 'pas prêt' + (m.manque?.length ? ' (' + m.manque.join(', ') + ')' : '')} · Abonnement d'IA relié : ${chef.connecte === true ? 'oui' : chef.actif ? 'non' : 'Clap ouvert sans son icône'}`,
+		`Clé ElevenLabs : ${process.env.ELEVENLABS_API_KEY || fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) ? 'oui' : 'non'} · Chaînes : ${l.comptes.length}${pp ? ' · Pilote prêt : ' + (pp.pret ? 'oui' : 'non (' + pp.manque.join(' ; ') + ')') : ''}`,
+		erreurs.length ? 'Dernières erreurs :' : 'Aucune erreur récente.',
+		...erreurs.slice(0, 4).map((d) => `- ${String(d.quand || '').slice(0, 16).replace('T', ' ')} ${d.type} : ${String(d.reponse || '').slice(0, 220)}`),
+		'Journal (dernières lignes) :', ...queue(JOURNAL, 10), ...queue(path.join(D, 'fenetre.log'), 3),
+	];
+	return anonyme(lignes.join('\n')).slice(0, 1700);
+}
 function etatDemarrage() { const d = json(FDEM, {}); return {actif: existe(entreeDemarrage()), voulu: demarrageVoulu(), choisi: !!d.choisi}; }
 const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function ecrireDemarrage(oui) {
@@ -1233,6 +1258,9 @@ function quitter() {
 	setTimeout(() => process.exit(0), 2500);
 }
 Object.assign(routes, {
+	// « Écrire au support » : un court rapport pour aider, sans rien de personnel (ni clé, ni e-mail, ni nom d'utilisateur de
+	// l'ordinateur) ; le client le voit avant de l'envoyer
+	async 'GET /api/rapport'(req, res) { envoyer(res, 200, JSON.stringify({adresse: SUPPORT, rapport: rapportSupport()})); },
 	async 'GET /api/ping'(req, res) { envoyer(res, 200, JSON.stringify({clap: true, version: versionClap(), lancee: VERSION_LANCEE})); },
 	// l'icône de Clap, alors qu'il tourne déjà : rouvrir seulement la fenêtre
 	async 'POST /api/fenetre'(req, res) { ouvrirNavigateur(); envoyer(res, 200, '{}'); },

@@ -854,7 +854,7 @@ async function charger() {
 			// jamais une page bloquée sur « Clap s'ouvre… » : l'erreur exacte s'affiche, et part dans le journal de Clap
 			const detail = String(err && (err.stack || err.message) || err).slice(0, 1500);
 			if (detail !== erreurAffichage) { erreurAffichage = detail; fetch('/api/journal-page', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({erreur: detail, page: location.hash})}).catch(() => {}); }
-			$('#contenu').innerHTML = `<div class="env vue"><div class="panneau" style="max-width:640px;display:grid;gap:10px"><h2>Clap n’arrive pas à afficher cette page</h2><p class="sous">Tes chaînes et tes vidéos ne sont pas touchées. Envoie une photo de ce cadre au support : l’erreur ci-dessous dit exactement ce qui bloque.</p><pre style="white-space:pre-wrap;font-size:12px;max-height:280px;overflow:auto">${h(detail)}</pre><button type="button" class="btn btn-craie" style="justify-self:start" onclick="location.hash='#plateau';location.reload()">Réessayer</button></div></div>`;
+			$('#contenu').innerHTML = `<div class="env vue"><div class="panneau" style="max-width:640px;display:grid;gap:10px"><h2>Clap n’arrive pas à afficher cette page</h2><p class="sous">Tes chaînes et tes vidéos ne sont pas touchées. Envoie une photo de ce cadre à <a href=\"mailto:shortsclap@gmail.com\">shortsclap@gmail.com</a> : l’erreur ci-dessous dit exactement ce qui bloque.</p><pre style="white-space:pre-wrap;font-size:12px;max-height:280px;overflow:auto">${h(detail)}</pre><button type="button" class="btn btn-craie" style="justify-self:start" onclick="location.hash='#plateau';location.reload()">Réessayer</button></div></div>`;
 		}
 	} catch { const s = $('#chat_etat'); if (s) s.textContent = 'page déconnectée'; if (!E || quitte) $('#contenu').innerHTML = quitte ? '<div class="env vue"><div class="panneau" style="max-width:560px"><h2>Clap est fermé</h2><p class="sous">Tu peux fermer cette fenêtre. Pour le rouvrir : l’icône Clap (Bureau, menu Démarrer ou Applications).</p></div></div>' : (location.port === '4317' || /localhost$/.test(location.hostname) ? '<div class="env vue"><div class="message err">Clap ne répond pas. Rouvre-le avec son icône (Bureau, menu Démarrer ou Applications) : il se répare tout seul s’il le faut.</div></div>' : '<div class="env vue"><div class="message err">Clap ne répond pas. Vérifie que l’ordinateur est allumé, que Clap y est ouvert, et que ton téléphone est sur le même Wi-Fi.</div></div>'); }
 }
@@ -1119,6 +1119,12 @@ const A = {
 	autresVoix: () => demander('autres_voix'),
 	choisirVoix: (b) => demander('choisir_voix', {voix: b.dataset.id}),
 	imagesReseaux: () => demander('images_reseaux', {}),
+	ecrireSupport: () => {
+		const m = String(val('sup_msg', $('#sup_msg')?.value || '')).trim(), avec = val('sup_rapport', true);
+		const sujet = `Clap ${E.version || ''} : ${m ? m.slice(0, 60) : 'une question'}`;
+		const corps = (m || '(Écris ici ton message.)') + (avec && rapportSupport ? `\n\n— Rapport de Clap —\n${rapportSupport}` : '');
+		location.href = `mailto:${SUPPORT}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
+	},
 	creerStyle: () => demander('creer_style', {idee: String(val('style_idee', '')).trim()}),
 	garderStyle: (b) => demander('garder_style', {index: Number(b.dataset.i)}),
 	objectif: () => poster('/api/objectif', {cible: val('ob_cible', E.objectif?.cible || 1000), abonnes: {youtube: val('ob_youtube', ''), tiktok: val('ob_tiktok', ''), instagram: val('ob_instagram', '')}}),
@@ -2139,11 +2145,26 @@ function coulAide() {
 	${panneauApparence()}
 	${E.chef?.actif && !surTel() ? panneauOrdinateur() : ''}
 	${panneauMoteur()}
+	${panneauSupport()}
 	<div class="panneau"><h2>Ton installation</h2><div class="kit">${[['node', 'Node'], ['python', 'Python'], ['ffmpeg', 'FFmpeg'], ['moteur', 'Moteur vidéo'], ['transcription', 'Transcription'], ['cle', 'Clé ElevenLabs']].map(([x, n]) => `<span>${k[x] === true ? '✓' : k[x] === false ? '✗' : '…'} ${n}</span>`).join('')}</div><button type="button" class="btn btn-discret btn-petit" data-a="verifierKit" style="justify-self:start">Vérifier mon installation</button>${attente('verifier_kit')}
 		<p class="note">${h(NOM_OFFRE[E.offre] || 'Clap')} ${h(E.version || '')}</p></div>`;
 	return s;
 }
 /** La connexion au compte Claude, guidée pas à pas (la première fois, ou si le compte s'est déconnecté) */
+/** « Écrire au support » (Coulisses › Aide, sur l'ordinateur et le téléphone) : le message du client et, s'il le veut, un court
+ *  rapport sans rien de personnel (il le voit avant). Ouvre son logiciel d'e-mail, avec tout déjà écrit. */
+const SUPPORT = 'shortsclap@gmail.com';
+let rapportSupport = null;
+async function chargerRapport() { try { const r = await fetch('/api/rapport'); rapportSupport = (await r.json()).rapport || ''; } catch { rapportSupport = ''; } afficher(true); }
+function panneauSupport() {
+	if (rapportSupport === null) { rapportSupport = ''; setTimeout(chargerRapport, 0); }
+	return `<div class="panneau" id="support"><h2>Écrire au support</h2><p class="sous">Une question, un souci ? Écris-nous : on te répond par e-mail. Notre adresse : <a href="mailto:${SUPPORT}">${SUPPORT}</a></p>
+		<label class="ch" for="sup_msg">Ton message<textarea class="champ" id="sup_msg" data-g="sup_msg" rows="4" placeholder="Dis-nous ce qui se passe, ou ce que tu voudrais faire.">${h(val('sup_msg', ''))}</textarea></label>
+		<label class="bascule" style="margin:0">Joindre le rapport de Clap (conseillé)<input type="checkbox" id="sup_rapport" ${val('sup_rapport', true) ? 'checked' : ''} onchange="G.sup_rapport=this.checked"></label>
+		<details><summary class="note" style="cursor:pointer">Voir ce que contient le rapport</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:220px;overflow:auto;margin:8px 0 0">${h(rapportSupport || 'Je le prépare…')}</pre><p class="note">La version de Clap, l’ordinateur, l’état du moteur vidéo et les dernières erreurs. Jamais tes clés, ton e-mail ni le nom de ton ordinateur.</p></details>
+		<div class="rangee"><button type="button" class="btn btn-craie" data-a="ecrireSupport">Écrire au support</button><button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="sup_adresse">Copier l’adresse</button><span id="sup_adresse" hidden>${SUPPORT}</span></div>
+		<p class="note">Ton logiciel d’e-mail s’ouvre avec tout déjà écrit : il ne reste qu’à envoyer. S’il ne s’ouvre pas, copie l’adresse et écris-nous depuis ta messagerie.</p></div>`;
+}
 function panneauConnexion() {
 	const c = E.connexion || {};
 	if (surTel()) return `<div class="env" style="padding-top:18px"><div class="panneau" style="max-width:720px;display:grid;gap:10px"><h2>Clap n’est plus relié à ton compte Claude</h2><p class="sous">Tes demandes attendent : rien n’est perdu.</p>${surOrdi('Ouvre Clap sur l’ordinateur et clique « Relier mon compte Claude ».')}</div></div>`;
