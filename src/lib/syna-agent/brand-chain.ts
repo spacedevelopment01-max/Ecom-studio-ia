@@ -48,6 +48,8 @@ import { loadWordingRules } from "../client-wording";
 import { peopleAllowed } from "../people-policy";
 import { FORMAT_DES_PLACES, PHOTOS_MAX, estUnePlaceDePublication, methodeActive } from "./publications-methode";
 import { paysDuProjet } from "./pays-du-projet";
+import { avecLesReprises, TAUX_DES_REPRISES } from "./reprises-comptees";
+import { REPRISES_MAX } from "./reprises";
 
 export const SINA_BRAND_JOB = "syna.brand";
 
@@ -311,7 +313,11 @@ export function boardImagesQuote(routes: number, settings?: ChainSettings, slots
     probable = probable == null || usual == null ? null : probable + usual * fois;
     if (id === "look") { reprise += (bound ?? (usual ?? 0) * 4) * routes * n; repriseProbable += (usual ?? 0) * routes * n; }
   }
-  return { maxMicro: Math.ceil(max), ...(probable ? { probableMicro: Math.ceil(probable) } : {}), repriseMicro: Math.ceil(reprise), repriseProbableMicro: Math.ceil(repriseProbable) };
+  // Les reprises de qualité, COMPTÉES AU CLIENT depuis le 30 novembre 2026 (`reprises-comptees.ts`) : chaque image refusée
+  // refaite et relue au plus `REPRISES_MAX` fois (le plafond les compte toutes), au probable à sa part
+  // (`TAUX_DES_REPRISES.imageDeLaMarque`). La borne du Studio, calculée sur `repriseMicro`, ne sert plus qu'aux pannes.
+  const q = avecLesReprises({ maxMicro: Math.ceil(max), probableMicro: Math.ceil(probable ?? 0) }, { max: reprise, probable: repriseProbable }, { reprises: REPRISES_MAX, taux: TAUX_DES_REPRISES.imageDeLaMarque.taux });
+  return { maxMicro: q.maxMicro, ...(probable ? { probableMicro: q.probableMicro } : {}), repriseMicro: Math.ceil(reprise), repriseProbableMicro: Math.ceil(repriseProbable) };
 }
 
 /**
@@ -323,7 +329,9 @@ export function finishQuote(slots: readonly ImageSlot[] = FINISH_SLOTS, settings
   const q = boardImagesQuote(1, settings, slots, []);
   // Le symbole seul, tiré du logo : une image carrée avec le logo en référence (sa relecture est déjà comptée avec celle des images).
   const unit = imageUnitMax("1:1", 1, true);
-  return { maxMicro: q.maxMicro + unit, ...(q.probableMicro ? { probableMicro: Math.ceil(q.probableMicro + unit / 1.25) } : {}), repriseMicro: (q.repriseMicro ?? 0) + unit, repriseProbableMicro: Math.ceil((q.repriseProbableMicro ?? 0) + unit / 1.25) };
+  // Le symbole refait après un refus : compté au client (30 novembre 2026), comme les autres images.
+  const s = avecLesReprises({ maxMicro: q.maxMicro + unit, probableMicro: Math.ceil((q.probableMicro ?? 0) + unit / 1.25) }, { max: unit, probable: unit / 1.25 }, { reprises: REPRISES_MAX, taux: TAUX_DES_REPRISES.imageDeLaMarque.taux });
+  return { maxMicro: s.maxMicro, ...(q.probableMicro ? { probableMicro: s.probableMicro } : {}), repriseMicro: (q.repriseMicro ?? 0) + unit, repriseProbableMicro: Math.ceil((q.repriseProbableMicro ?? 0) + unit / 1.25) };
 }
 
 // ---------------------------------------------------------------- formes rendues par les spécialistes

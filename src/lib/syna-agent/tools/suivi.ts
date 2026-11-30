@@ -18,6 +18,7 @@ import { calendarView, readCalendar } from "../calendar";
 import type { Project } from "../../projects";
 import type { AgentTool } from "../types";
 import { project } from "./common";
+import { TAUX_DES_REPRISES } from "../reprises-comptees";
 
 /** La formule du bras droit, mot pour mot (décision du chef d'orchestre, 22 novembre 2026). */
 export const FORMULE_BRAS_DROIT = {
@@ -63,7 +64,9 @@ const avisTool: AgentTool<AvisArgs> = {
   name: "google.avis", module: "fiche Google", kind: "generate", needsProject: true,
   description: "Écrit la réponse publique à UN avis Google qu'il t'a collé ou transféré (PAYANT, moins d'un centime estimé) : prénom de l'auteur, un détail de son avis, sa signature à la fin, aucune offre ni coordonnée, jamais proche d'une réponse déjà donnée ; relue par le code avant de lui être montrée. auteur, texte et note : recopiés de l'avis, mot pour mot ; signature : la sienne (demande-la si tu ne l'as pas). Il la publie lui-même (geste « avis » de google.fiche).",
   args: z.object({ auteur: z.string().min(1).max(80), texte: z.string().min(1).max(4000), note: z.number().int().min(1).max(5).optional(), signature: z.string().min(1).max(120) }).strict(),
-  estimate: () => ({ maxMicro: avisMax(), label: L("la réponse à cet avis Google, relue avant de t'être montrée", "the reply to this Google review, checked before it's shown") }),
+  // La réponse et sa réécriture après la relecture du code, comptées au client (30 novembre 2026) : le plafond compte les
+  // deux, le probable la réécriture à sa part (`TAUX_DES_REPRISES.avisGoogle`).
+  estimate: () => ({ maxMicro: avisMax() * 2, probableMicro: Math.ceil(avisMax() * (1 + TAUX_DES_REPRISES.avisGoogle.taux)), label: L("la réponse à cet avis Google, relue avant de t'être montrée", "the reply to this Google review, checked before it's shown") }),
   run: async (ctx, a) => {
     if (!suiviAllume("ficheGoogle")) return eteint(L("La réponse aux avis", "Review replies"));
     const p = project(ctx);

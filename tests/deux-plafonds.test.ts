@@ -144,7 +144,7 @@ describe("planches d'avant la correction : incomplètes d'après leur contenu", 
   }
   const { id } = await import("@/lib/db");
 
-  it("ni montrées, ni proposées par SINA, ni choisissables ; les finir est à la charge du Studio, avec ses deux montants", async () => {
+  it("ni montrées, ni proposées par SINA, ni choisissables ; les finir est compté au client (30 novembre 2026), avec ses deux montants", async () => {
     const t = await nadia();
     const j = J.journeyOf(t.cid);
     expect(j.identities!.incompletes).toBeUndefined();
@@ -152,24 +152,29 @@ describe("planches d'avant la correction : incomplètes d'après leur contenu", 
     expect(J.planchesMontrees(j)).toEqual([]);
     // L'écran : aucune carte choisissable.
     expect(fs.readFileSync("src/lib/syna-agent/loop.ts", "utf8")).toContain("list: planchesMontrees(j).map(cardOf)");
-    // Le contexte de SINA : elle ne propose pas de choisir, elle propose de finir, à sa charge.
+    // Le contexte de SINA : elle ne propose pas de choisir, elle propose de finir, sur son budget (30 novembre 2026).
     const contexte = J.journeyContext({ ...j, steps: { ...j.steps, 0: { status: "done" } as any, 1: { status: "doing" } as any } } as any);
     expect(contexte).toMatch(/AUCUNE planche n'est montrée/);
     expect(contexte).not.toMatch(/demande laquelle il préfère/);
-    expect(contexte).toMatch(/À ma charge : 0 % de ton budget/);
+    expect(contexte).toMatch(/sur son budget : la carte d'accord dit son coût probable/);
+    expect(contexte).not.toMatch(/À ma charge/);
     // identity.choose les refuse.
     const choix = await fr(() => getTool("identity.choose")!.run(t.ctx, getTool("identity.choose")!.args.parse({ key: "A" })));
     expect(choix).toMatchObject({ ok: false });
-    // Les finir (faire leur logo, par la méthode des graphistes, une planche à la fois) : une reprise de SINA, à la charge
-    // du Studio, avec ses deux montants (le prix de la recherche et la borne des reprises du Studio).
+    // Les finir (faire leur logo, par la méthode des graphistes, une planche à la fois) : une reprise de SINA, comptée au
+    // client depuis le 30 novembre 2026, avec ses deux montants (le prix de la recherche, reprises comprises, et la borne du
+    // Studio, qui ne couvre plus que les pannes techniques).
     const est: any = await fr(() => getTool("logo.pistes")!.estimate!(t.ctx, getTool("logo.pistes")!.args.parse({ planche: "A" }) as never));
-    expect(est.studio).toBe(true);
+    expect(est.studio).toBeUndefined();
+    expect(est.label).toBe("finir ta planche : les pistes de son logo");
     const { devisDeLaRecherche } = await import("@/lib/syna-agent/logo-graphistes");
     const d = devisDeLaRecherche();
     expect(est).toMatchObject({ maxMicro: d.maxMicro, studioMaxMicro: d.studioMaxMicro });
     void C; void borneDuStudio; void deuxPlafonds; void finirPlanchesGardees;
-    // La carte du client dit « 0 % ».
+    // La carte du client dit son coût probable, jamais « 0 % ».
     const { confirmationText } = await import("@/lib/syna-agent/loop");
-    expect(await fr(() => confirmationText(getTool("logo.pistes")!, { planche: "A" }, t.ctx, t.user.id, t.pid, est))).toMatch(/À ma charge : 0 % de ton budget/);
+    const carte = await fr(() => confirmationText(getTool("logo.pistes")!, { planche: "A" }, t.ctx, t.user.id, t.pid, est));
+    expect(carte).toMatch(/Coût probable : /);
+    expect(carte).not.toMatch(/À ma charge/);
   });
 });

@@ -105,7 +105,6 @@ describe("planche en vrai de Mouture, étape 5 : produits et faits inventés", (
     await P.refaireLesElements({
       refaire: async (d) => { textes.push(d.texte); return sharp({ create: { width: 912, height: 1088, channels: 3, background: "#8a6a4a" } }).png().toBuffer(); },
       relire: async (_g, _items, _d, tour) => ({ images: [tour === 1 ? verdict("produit-3") : { ...verdict("produit-3"), textesLus: ["MOUTURE", "TORRÉFACTION ARTISANALE", "MOUTURE", "MOUTURE"], note: 9 }] }),
-      aLaChargeDuStudio: (fn) => fn(),
     }, { nom: "Mouture", personnes: false, logo: Buffer.from("logo"), photo: null, apercus, inventaire, elements: ["produit-3"], produits: PRODUITS, phrase: LOGO.phrase });
     expect(textes).toHaveLength(2);
     for (const t of textes) expect(t).toContain(P.ligneDesTextesEnVrai(PRODUITS));

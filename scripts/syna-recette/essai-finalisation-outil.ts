@@ -178,11 +178,11 @@ export async function devisDeLEssai(numeros: readonly number[]): Promise<DevisDe
   for (const n of numeros) {
     lignes.push(
       { esquisse: n, appel: "texte de finalisation", modele: nomDe(r.modele), quand: "toujours", charge: "client", probableMicro: redactionProbable, maxMicro: r.max },
-      { esquisse: n, appel: "texte réécrit (une fois)", modele: nomDe(r.modele), quand: "si le contrôle refuse le texte", charge: "Studio", probableMicro: redactionProbable, maxMicro: r.max },
+      { esquisse: n, appel: "texte réécrit (une fois)", modele: nomDe(r.modele), quand: "si le contrôle refuse le texte", charge: "client", probableMicro: redactionProbable, maxMicro: r.max },
       { esquisse: n, appel: "logo fini, 1er essai", modele: `openai:${LOGO_MODELS.finalisation}`, quand: "toujours", charge: "client", probableMicro: logoProbable, maxMicro: logoMax },
       { esquisse: n, appel: "relecture du 1er essai", modele: nomDe(v.modele), quand: "toujours", charge: "client", probableMicro: v.probable, maxMicro: v.max },
-      { esquisse: n, appel: "logo fini, reprise unique", modele: `openai:${LOGO_MODELS.finalisation}`, quand: "si le relecteur refuse le logo", charge: "Studio", probableMicro: logoProbable, maxMicro: logoMax },
-      { esquisse: n, appel: "relecture de la reprise", modele: nomDe(v.modele), quand: "si le relecteur refuse le logo", charge: "Studio", probableMicro: v.probable, maxMicro: v.max },
+      { esquisse: n, appel: "logo fini, reprise unique", modele: `openai:${LOGO_MODELS.finalisation}`, quand: "si le relecteur refuse le logo", charge: "client", probableMicro: logoProbable, maxMicro: logoMax },
+      { esquisse: n, appel: "relecture de la reprise", modele: nomDe(v.modele), quand: "si le relecteur refuse le logo", charge: "client", probableMicro: v.probable, maxMicro: v.max },
     );
   }
   const d = devisDesFinalisations(numeros.length);

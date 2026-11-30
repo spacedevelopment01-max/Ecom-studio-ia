@@ -142,14 +142,13 @@ describe("les valeurs du métier : un appel, un contrôle gratuit, une réécrit
     expect(f({ traits: ["artisanale", "chaleureuse", "la meilleure"] })).toMatch(/aucune promesse/);
     expect(f({ produits: ["escaliers", "portes"] })).toMatch(/aucun produit n'est pris dans les mots du client/);
   });
-  it("une seule réécriture, à la charge du Studio ; encore fautive, rien n'est inventé", async () => {
+  it("une seule réécriture, comptée au client (30 novembre 2026) ; encore fautive, rien n'est inventé", async () => {
     const tours: { tour: number; studio: boolean; demande: string }[] = [];
     const { chargeDuStudio } = await import("@/lib/billing");
-    const { aLaChargeDuStudio } = await import("@/lib/billing");
-    const deps = (rep: (tour: number) => any) => ({ ecrire: async (demande: string, tour: number) => { tours.push({ tour, studio: chargeDuStudio(), demande }); return rep(tour); }, aLaChargeDuStudio });
+    const deps = (rep: (tour: number) => any) => ({ ecrire: async (demande: string, tour: number) => { tours.push({ tour, studio: chargeDuStudio(), demande }); return rep(tour); } });
     const r = await P.ecrireLesValeurs(deps((t) => (t === 1 ? { ...bon, nom: "TENON" } : bon)), o);
     expect(r.ok).toBe(true);
-    expect(tours.map((x) => [x.tour, x.studio])).toEqual([[1, false], [2, true]]);
+    expect(tours.map((x) => [x.tour, x.studio])).toEqual([[1, false], [2, false]]);
     expect(tours[1].demande).toMatch(/Ta première réponse ne convenait pas : le nom recopié/);
     expect(tours[0].demande).toContain(fiche);
     tours.length = 0;
@@ -216,7 +215,7 @@ describe("l'appel d'image, jusqu'à OpenAI simulé", async () => {
 
 describe("la relecture et la reprise unique", async () => {
   const P = await import("@/lib/syna-agent/planche-de-marque");
-  const { aLaChargeDuStudio, chargeDuStudio } = await import("@/lib/billing");
+  const { chargeDuStudio } = await import("@/lib/billing");
   const attendu: import("@/lib/syna-agent/planche-de-marque").AttenduDeLaPlanche = { nom: "Tenon", annee: 2026, domaine: { domaine: "tenon.fr", statut: "disponible" }, personnes: false, animaux: false };
   const bon = { nomLu: "TENON", logoFidele: true, copyrightLu: "© 2026 Tenon", domaineLu: "tenon.fr — disponible", fautes: [] as string[], promesses: [] as string[], personnes: false, logoFonceSurFondSombre: false, motMaquette: false, copies: [] as string[], note: 9, pourquoi: "Belle planche." };
   it("le code compare le nom, l'année et le domaine lettre pour lettre ; le relecteur refuse le reste ; note sous 8 refusée", () => {
@@ -249,14 +248,14 @@ describe("la relecture et la reprise unique", async () => {
     expect(P.RELECTEUR_DE_LA_PLANCHE).toMatch(/« maquette » ou « mockup »/);
     expect(P.demandeAuRelecteurDeLaPlanche({ ...attendu, animaux: true, texte: "t" })).toMatch(/particulièrement attentif à toute copie/);
   });
-  it("refusée une fois : refaite UNE fois à la charge du Studio, ses raisons à la fin du texte ; refusée deux fois : pas gardée, jamais un troisième essai", async () => {
+  it("refusée une fois : refaite UNE fois, comptée au client (30 novembre 2026), ses raisons à la fin du texte ; refusée deux fois : pas gardée, jamais un troisième essai", async () => {
     const png = await sharp({ create: { width: 1536, height: 2304, channels: 3, background: "#FFFFFF" } }).png().toBuffer();
     const essais: { texte: string; studio: boolean }[] = [];
-    const deps = (verdicts: any[]) => ({ dessiner: async (_l: Buffer, _d: Buffer, texte: string) => { essais.push({ texte, studio: chargeDuStudio() }); return png; }, relire: async (_b: Buffer[], _l: Buffer, _d: Buffer, _x: string, tour: number) => verdicts[tour - 1], aLaChargeDuStudio });
+    const deps = (verdicts: any[]) => ({ dessiner: async (_l: Buffer, _d: Buffer, texte: string) => { essais.push({ texte, studio: chargeDuStudio() }); return png; }, relire: async (_b: Buffer[], _l: Buffer, _d: Buffer, _x: string, tour: number) => verdicts[tour - 1] });
     const o = { ...attendu, valeurs: TENON, logo: png, disposition: png };
     const r1 = await P.dessinerLaPlanche(deps([{ ...bon, note: 6 }, bon]), o);
     expect(r1.ok).toBe(true);
-    expect(essais.map((e) => e.studio)).toEqual([false, true]);
+    expect(essais.map((e) => e.studio)).toEqual([false, false]);
     expect(essais[1].texte.startsWith(essais[0].texte)).toBe(true);
     expect(essais[1].texte.endsWith("\n\nÀ corriger : elle n'est pas au niveau (6/10, il faut 8).")).toBe(true);
     essais.length = 0;
@@ -315,7 +314,7 @@ describe("la tâche : points de reprise, planche refusée deux fois jamais montr
     expect(log).toHaveLength(2);
     expect(r2.route.board.planche!.image).toEqual(pl.image);
   });
-  it("refusée deux fois : elle n'est PAS montrée, SINA propose de la finir à sa charge ; l'image refusée n'est jamais une image de planche", async () => {
+  it("refusée deux fois : elle n'est PAS montrée, SINA propose de la refaire, sur son budget (30 novembre 2026) ; l'image refusée n'est jamais une image de planche", async () => {
     const { u, pid, lg, ctx } = await preparer();
     const x = { ...route("B"), name: "Aplomb" };
     const { ai, log } = faux(() => [{ ...bon, nomLu: "Aplomb", note: 5 }, { ...bon, nomLu: "Aplomb", note: 6 }]);
@@ -323,7 +322,7 @@ describe("la tâche : points de reprise, planche refusée deux fois jamais montr
     expect(log.filter((l) => l.startsWith("image"))).toHaveLength(2);
     expect(r.route.board.planche!.image).toBeUndefined();
     expect(r.route.board.planche!.raison).toMatch(/refusée deux fois/);
-    expect(r.issues.join(" ")).toMatch(/je ne te montre pas cette planche, elle n'a pas passé ma relecture, même refaite\. Je peux la refaire à ma charge/);
+    expect(r.issues.join(" ")).toMatch(/je ne te montre pas cette planche, elle n'a pas passé ma relecture, même refaite\. Je peux la refaire : je te dis d'abord ce que ça prend sur ton budget IA du mois\./);
     const j = { keep: [], identities: { list: [{ ...r.route, board: { ...r.route.board, images: { logo: { id: lg.id, w: 1, h: 1 } } } }] } };
     expect(J.planchesIncompletes(j as any)).toEqual([{ key: "B", manque: ["planche"] }]);
     expect(J.planchesMontrees(j as any)).toEqual([]);
@@ -379,7 +378,6 @@ describe("la tâche : points de reprise, planche refusée deux fois jamais montr
 
 describe("la phrase choisie sous le logo, reprise mot pour mot sur sa planche (25 novembre 2026)", async () => {
   const P = await import("@/lib/syna-agent/planche-de-marque");
-  const { aLaChargeDuStudio } = await import("@/lib/billing");
   const DEUX = ["SAVONNERIE ARTISANALE", "SAVONS · SHAMPOINGS · BAUMES"], UNE = ["La douceur du savon à froid"];
   const attendu: import("@/lib/syna-agent/planche-de-marque").AttenduDeLaPlanche = { nom: "Tenon", annee: 2026, domaine: { domaine: "tenon.fr", statut: "disponible" }, personnes: false, animaux: false };
   const bon = { nomLu: "TENON", logoFidele: true, copyrightLu: "© 2026 Tenon", domaineLu: "tenon.fr — disponible", fautes: [] as string[], promesses: [] as string[], personnes: false, logoFonceSurFondSombre: false, motMaquette: false, copies: [] as string[], note: 9, pourquoi: "Belle planche." };
@@ -455,7 +453,7 @@ describe("la phrase choisie sous le logo, reprise mot pour mot sur sa planche (2
     // L'appel au relecteur : cinq paramètres, comme avant ; avec la phrase, un sixième qui demande `phrasesLues`.
     const png = await sharp({ create: { width: 1536, height: 2304, channels: 3, background: "#FFFFFF" } }).png().toBuffer();
     const nbArgs: number[] = [], textes: string[] = [];
-    const deps = { dessiner: async (_l: Buffer, _d: Buffer, texte: string) => { textes.push(texte); return png; }, relire: async (...args: unknown[]) => { nbArgs.push(args.length); return { ...bon, phrasesLues: ["SAVONNERIE ARTISANALE / SAVONS · SHAMPOINGS · BAUMES"] }; }, aLaChargeDuStudio };
+    const deps = { dessiner: async (_l: Buffer, _d: Buffer, texte: string) => { textes.push(texte); return png; }, relire: async (...args: unknown[]) => { nbArgs.push(args.length); return { ...bon, phrasesLues: ["SAVONNERIE ARTISANALE / SAVONS · SHAMPOINGS · BAUMES"] }; } };
     expect((await P.dessinerLaPlanche(deps, { ...attendu, valeurs: TENON, logo: png, disposition: png })).ok).toBe(true);
     expect((await P.dessinerLaPlanche(deps, { ...attendu, phrase: DEUX, valeurs: TENON, logo: png, disposition: png })).ok).toBe(true);
     expect(nbArgs).toEqual([5, 6]);

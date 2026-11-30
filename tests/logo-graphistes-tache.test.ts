@@ -135,9 +135,12 @@ describe("la tâche syna.logo.graphistes (faux appels)", async () => {
     const pistes = getTool("logo.pistes")!, autre = getTool("logo.autre")!;
     // Les planches sont faites : sans planche dite, SINA est renvoyée à la dire (rien n'est lancé).
     expect(await fr(() => pistes.run(ctx, {} as never))).toMatchObject({ ok: false, internal: true });
-    // Halo a son logo : un autre logo est un goût du client, sur son budget ; Sillage n'a pas le sien : à la charge du Studio.
+    // Halo a son logo : un autre logo, sur son budget ; Sillage n'a pas le sien : le finir est aussi compté au client depuis
+    // le 30 novembre 2026, et la carte le dit (« finir ta planche »).
     expect((await fr(() => pistes.estimate!(ctx, { planche: "B" } as never))).studio).toBeFalsy();
-    expect(await fr(() => pistes.estimate!(ctx, { planche: "A" } as never))).toMatchObject({ studio: true });
+    const finir = await fr(() => pistes.estimate!(ctx, { planche: "A" } as never));
+    expect(finir.studio).toBeFalsy();
+    expect(finir.label).toBe("finir ta planche : les pistes de son logo");
     const lance = await fr(() => pistes.run(ctx, { planche: "B" } as never)) as any;
     expect(lance.ok).toBe(true);
     const payload = JSON.parse(one<any>("SELECT payload FROM jobs WHERE id=?", lance.jobs[0]).payload);

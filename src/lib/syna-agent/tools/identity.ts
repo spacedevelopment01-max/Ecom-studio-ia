@@ -391,7 +391,7 @@ const chooseTool: AgentTool<{ key: Key; mix?: Partial<Record<Part, Key>>; name?:
     // « Jamais une planche incomplète »).
     const cachees = planchesCachees(j);
     const keysShown = list.map((x) => x.key).filter((k) => !cachees.has(k));
-    if ([a.key, ...Object.values(a.mix ?? {})].some((k) => k && cachees.has(k))) return { ok: false, summary: L("Cette planche n'est pas encore montrée au client : il lui manque une image. Propose-lui de la finir à la charge du Studio (son logo : logo.pistes avec planche = cette planche ; la grande scène ou le haut du site : identity.images), ou laisse-le choisir parmi celles qui sont montrées.", "This board is not shown yet: an image is missing."), hint: "Ce qui manque est écrit dans ton contexte : le logo par logo.pistes (planche = cette planche), le reste par identity.images." };
+    if ([a.key, ...Object.values(a.mix ?? {})].some((k) => k && cachees.has(k))) return { ok: false, summary: L("Cette planche n'est pas encore montrée au client : il lui manque une image. Propose-lui de la finir, avec une carte (son logo : logo.pistes avec planche = cette planche ; la grande scène ou le haut du site : identity.images), ou laisse-le choisir parmi celles qui sont montrées.", "This board is not shown yet: an image is missing."), hint: "Ce qui manque est écrit dans ton contexte : le logo par logo.pistes (planche = cette planche), le reste par identity.images." };
     if (!keysShown.includes(a.key) || Object.values(a.mix ?? {}).some((k) => k && !keysShown.includes(k))) return { ok: false, summary: L(`Cette identité n'est pas dans la proposition affichée (${keysShown.join(", ")}).`, "This identity is not in the displayed proposal.") };
     // Planche en vrai (25 novembre 2026) : une fois la planche de marque faite, le mélange de deux identités n'est plus
     // proposé ; demandé, il est refusé proprement (la planche choisie est refaite telle quelle, à l'identique).
@@ -461,8 +461,8 @@ type ImagesArgs = { keys: Key[]; images: string[]; guidance?: string };
 export const redoImages = <T extends string>(images: readonly T[]): T[] => [...new Set(images)];
 /**
  * Finir des planches gardées de côté (une image y manque encore après les reprises) : chaque planche demandée l'est, et
- * seules les images qui lui manquent sont refaites. C'est une reprise du travail de SINA : à la charge du Studio, jamais
- * comptée au client (LE-STUDIO-DE-A-A-Z, partie 13). Une autre demande (un goût du client) reste à son compte.
+ * seules les images qui lui manquent sont refaites. C'est une reprise du travail de SINA, comptée au client avec une
+ * carte, comme toute reprise (30 novembre 2026, « c'est sur le compte des clients ») ; la carte dit « finir ta planche ».
  */
 export function finirPlanchesGardees(j: Journey, keys: readonly string[], images: readonly string[]): boolean {
   // Lu sur le contenu réel des planches (jamais sur un drapeau posé à leur création : planches d'avant la correction).
@@ -477,11 +477,13 @@ const imagesTool: AgentTool<ImagesArgs> = {
     const n = redoImages(a.images).length;
     const d = devisDesImages(journeyOf(ctx.conversationId), a.keys, redoImages(a.images));
     const names = (ks: string[]) => ks.map((k) => `« ${journeyOf(ctx.conversationId).identities?.list?.find((x) => x.key === k)?.name ?? k} »`).join(" et ");
-    // Deux plafonds : le prix du client (« 0 % » quand c'est une reprise de SINA) et la borne des reprises du Studio.
-    const label = d.studio ? L(`finir ${a.keys.length > 1 ? "tes planches" : "ta planche"} : ${n} image${n > 1 ? "s" : ""} qui manque${n > 1 ? "nt" : ""}`, "finish your board: missing images")
-      : d.aFinir.length ? L(`${n} image${n > 1 ? "s" : ""} à refaire sur ${names(d.client)} ; ${names(d.aFinir)} finie${d.aFinir.length > 1 ? "s" : ""} à ma charge`, "images to redo; unfinished boards at my expense")
+    // Tout au compte du client depuis le 30 novembre 2026, une planche à finir comprise ; la borne du Studio ne couvre plus
+    // que les pannes techniques.
+    const autres = a.keys.filter((k) => !d.aFinir.includes(k));
+    const label = !autres.length ? L(`finir ${a.keys.length > 1 ? "tes planches" : "ta planche"} : ${n} image${n > 1 ? "s" : ""} qui manque${n > 1 ? "nt" : ""}`, "finish your board: missing images")
+      : d.aFinir.length ? L(`${n} image${n > 1 ? "s" : ""} à refaire sur ${names(autres)} ; ${names(d.aFinir)} finie${d.aFinir.length > 1 ? "s" : ""} aussi`, "images to redo; unfinished boards finished too")
       : `${n} image${n > 1 ? "s" : ""} à refaire sur ${a.keys.length} planche${a.keys.length > 1 ? "s" : ""}`;
-    return { maxMicro: d.maxMicro, ...(d.probableMicro ? { probableMicro: d.probableMicro } : {}), studioMaxMicro: d.studioMaxMicro, studioProbableMicro: d.studioProbableMicro, label, ...(d.studio ? { studio: true } : {}) };
+    return { maxMicro: d.maxMicro, ...(d.probableMicro ? { probableMicro: d.probableMicro } : {}), studioMaxMicro: d.studioMaxMicro, studioProbableMicro: d.studioProbableMicro, label };
   },
   run: (ctx, a) => {
     const p = project(ctx);
@@ -495,7 +497,7 @@ const imagesTool: AgentTool<ImagesArgs> = {
     const d = devisDesImages(j, keys, images);
     const job = enqueue({
       userId: ctx.user.id, projectId: p.id, type: SINA_BRAND_JOB, label: L(`Images refaites sur ${keys.length} planche${keys.length > 1 ? "s" : ""} (SINA)`, `Board images redone (SINA)`),
-      payload: { projectId: p.id, conversationId: ctx.conversationId, capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro, count: routeCountOfProject(p.id), imagesOnly: true, images: true, redo: keys, slots: images, ...(d.studio ? { studio: true } : d.aFinir.length ? { studioKeys: d.aFinir } : {}), ...(a.guidance ? { guidance: a.guidance } : {}) },
+      payload: { projectId: p.id, conversationId: ctx.conversationId, capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro, count: routeCountOfProject(p.id), imagesOnly: true, images: true, redo: keys, slots: images, ...(a.guidance ? { guidance: a.guidance } : {}) },
       maxAttempts: 1, idempotencyKey: `syna:${ctx.runId}:brand-images:${keys.join("")}:${images.join("+")}`,
     });
     return {
@@ -506,9 +508,9 @@ const imagesTool: AgentTool<ImagesArgs> = {
 };
 
 /**
- * Le devis d'une reprise d'images de planches (23 novembre 2026, carte Halo + Pénombre de l'essai de Nadia) : une planche
- * à finir (une image y manque) reste à la charge du Studio même sur une carte commune ; seule la part que le client
- * demande lui est comptée. `aFinir` : les planches finies à la charge du Studio quand la carte en mêle d'autres.
+ * Le devis d'une reprise d'images de planches. Depuis le 30 novembre 2026 (« c'est sur le compte des clients »), tout est
+ * compté au client, une planche à finir (une image y manque) comprise, reprises comprises (`reprises-comptees.ts`) ;
+ * `studio` vaut toujours faux. `aFinir` : les planches à finir, pour la carte (« finir ta planche ») ; `client` : toutes.
  */
 export function devisDesImages(j: Journey, keys: readonly string[], images: readonly string[]): { maxMicro: number; probableMicro?: number; studioMaxMicro: number; studioProbableMicro: number; studio: boolean; client: string[]; aFinir: string[] } {
   // La planche de marque (nouveaux projets) se refait entière, avec son propre devis (les valeurs du métier sont reprises).
@@ -518,19 +520,16 @@ export function devisDesImages(j: Journey, keys: readonly string[], images: read
     const d = devisDesPlanchesDeMarque(n);
     return { maxMicro: q.maxMicro + d.maxMicro, probableMicro: (q.probableMicro ?? 0) + d.probableMicro, repriseMicro: (q.repriseMicro ?? 0) + d.repriseMicro, repriseProbableMicro: (q.repriseProbableMicro ?? 0) + d.repriseProbableMicro };
   };
-  if (finirPlanchesGardees(j, keys, images)) { const q = quote(keys.length); return { maxMicro: q.maxMicro, ...(q.probableMicro ? { probableMicro: q.probableMicro } : {}), ...deuxPlafonds(q, true), studio: true, client: [], aFinir: [...keys] }; }
-  const aFinir = keys.filter((k) => finirPlanchesGardees(j, [k], images)), client = keys.filter((k) => !aFinir.includes(k));
-  const qc = quote(client.length), pc = deuxPlafonds(qc, false);
-  if (!aFinir.length) return { maxMicro: qc.maxMicro, ...(qc.probableMicro ? { probableMicro: qc.probableMicro } : {}), ...pc, studio: false, client, aFinir };
-  // Carte commune : le client paie sa part ; le Studio porte les planches à finir en entier, plus les reprises de tout.
-  const qs = quote(aFinir.length), ps = deuxPlafonds(qs, true);
-  return { maxMicro: qc.maxMicro, ...(qc.probableMicro ? { probableMicro: qc.probableMicro } : {}), studioMaxMicro: pc.studioMaxMicro + ps.studioMaxMicro, studioProbableMicro: pc.studioProbableMicro + ps.studioProbableMicro, studio: false, client, aFinir };
+  const aFinir = keys.filter((k) => finirPlanchesGardees(j, [k], images));
+  const q = quote(keys.length), pc = deuxPlafonds(q, false);
+  return { maxMicro: q.maxMicro, ...(q.probableMicro ? { probableMicro: q.probableMicro } : {}), ...pc, studio: false, client: [...keys], aFinir };
 }
 
 /**
- * Les deux plafonds d'un devis de la marque (23 novembre 2026) : la borne des reprises à la charge du Studio (deux reprises
- * de chaque image avec sa relecture ; plus le premier passage entier quand toute la tâche est à sa charge), et son coût
- * probable. Jamais montrés au client : il ne voit que son prix, ou « 0 % » pour ce qui est à la charge du Studio.
+ * Les deux plafonds d'un devis de la marque (23 novembre 2026) : la borne du Studio (deux essais de chaque image avec sa
+ * relecture ; plus le premier passage entier pour une ancienne tâche entièrement à sa charge), et son coût probable.
+ * Depuis le 30 novembre 2026, les reprises de qualité sont comptées au client, dans son prix (`reprises-comptees.ts`) :
+ * la borne ne couvre plus que les pannes techniques. Jamais montrés au client : il ne voit que son prix.
  */
 export function deuxPlafonds(q: ChainQuote, studio: boolean): { studioMaxMicro: number; studioProbableMicro: number } {
   return { studioMaxMicro: borneDuStudio(q.maxMicro, studio, q.repriseMicro), studioProbableMicro: probableDuStudio(q.probableMicro ?? q.maxMicro, studio, q.repriseProbableMicro) };
@@ -577,16 +576,17 @@ function startFinish(ctx: ToolContext, a: FinishArgs): { jobs?: string[]; refuse
       maxAttempts: 1, idempotencyKey: `syna:${ctx.runId}:brand-envrai-produits:${j.plancheEnVrai?.at ?? 0}` });
     return { jobs: [job.id] };
   }
-  // Ce qui porte un logo qui manquait (posé depuis par la méthode des graphistes) : une reprise, à la charge du Studio.
-  const studio = !!j.brandFinish?.studio && !a.redo?.length && !a.relancer;
+  // Ce qui porte un logo qui manquait (posé depuis par la méthode des graphistes) : une reprise, comptée au client avec
+  // sa carte depuis le 30 novembre 2026 (seules les images qui portent le logo sont refaites).
+  const logoPose = !!j.brandFinish?.studio && !a.redo?.length && !a.relancer;
   const slots = finishSlots(j, a.redo as ImageSlot[] | undefined);
   const enVrai = enVraiPour(j) && !a.redo?.length, dv = enVrai ? devisDeLaPlancheEnVrai() : null;
   const fq = dv ? { maxMicro: dv.maxMicro, probableMicro: dv.probableMicro, repriseMicro: dv.repriseMicro, repriseProbableMicro: dv.repriseProbableMicro } : slots.length ? finishQuote(slots, undefined) : null;
   const cap = Math.max(1, fq ? fq.maxMicro : 1);
   const job = enqueue({
     userId: ctx.user.id, projectId: p.id, type: SINA_BRAND_JOB, label: L("Ta marque complète (SINA)", "Your complete brand (SINA)"),
-    payload: { projectId: p.id, conversationId: ctx.conversationId, capMicro: cap, studioCapMicro: dv ? dv.studioMaxMicro : deuxPlafonds(fq ?? { maxMicro: cap }, studio).studioMaxMicro, count: routeCountOfProject(p.id), finish: true, ...(enVrai ? { enVrai: true } : {}), ...(a.redo?.length || studio ? { slots } : {}), ...(studio ? { studio: true } : {}), ...(a.guidance ? { guidance: a.guidance } : {}) },
-    maxAttempts: 1, idempotencyKey: `syna:${ctx.runId}:brand-finish:${(a.redo ?? []).join("+")}:${j.identityChoice?.at ?? 0}${studio ? `:studio:${j.brandFinish?.images?.logo?.id ?? ""}` : ""}`,
+    payload: { projectId: p.id, conversationId: ctx.conversationId, capMicro: cap, studioCapMicro: dv ? dv.studioMaxMicro : deuxPlafonds(fq ?? { maxMicro: cap }, false).studioMaxMicro, count: routeCountOfProject(p.id), finish: true, ...(enVrai ? { enVrai: true } : {}), ...(a.redo?.length || logoPose ? { slots } : {}), ...(a.guidance ? { guidance: a.guidance } : {}) },
+    maxAttempts: 1, idempotencyKey: `syna:${ctx.runId}:brand-finish:${(a.redo ?? []).join("+")}:${j.identityChoice?.at ?? 0}${logoPose ? `:logo:${j.brandFinish?.images?.logo?.id ?? ""}` : ""}`,
   });
   updateJourney(ctx.conversationId, (x) => { if (x.brandFinish) x.brandFinish.prepaidMicro = 0; if (x.steps[2]?.status !== "skipped") setStep(x, 2, "doing"); });
   return { jobs: [job.id] };
@@ -603,8 +603,8 @@ const finishTool: AgentTool<FinishArgs> = {
     if (a?.redo?.includes("produits")) { const n = produitsEnVraiARefaire(j, project(ctx).id); if (!n) throw new RefusInterne("Aucun produit imaginé à refaire avec ses photos (il faut sa planche en vrai et au moins une photo de son produit)."); const d = devisDesProduitsEnVrai(n); return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, label: L(`refaire ${n} produit${n > 1 ? "s" : ""} de ta planche avec tes photos`, "redo your board's products with your photos") }; }
     const e = finishEstimate(j, a);
     // Le logo manque à la marque finie : il se fait par la méthode des graphistes (logo.pistes), jamais ici.
-    if (j.brandFinish?.manque?.includes("logo")) throw new RefusInterne("Il manque son logo : il se fait par la méthode des graphistes, à ta charge (logo.pistes avec planche = son identité, puis logo.autre avec l'esquisse qu'il choisit) ; ensuite brand.finish refait ce qui le porte.");
-    if (j.brandFinish?.studio && !a.redo?.length) { const fq = finishQuote(e.slots, undefined); return { maxMicro: e.maxMicro, ...(e.probableMicro ? { probableMicro: e.probableMicro } : {}), ...deuxPlafonds(fq, true), label: L("finir ta marque : ce qui porte ton logo, refait avec lui", "finish your brand: what carries your logo"), studio: true }; }
+    if (j.brandFinish?.manque?.includes("logo")) throw new RefusInterne("Il manque son logo : il se fait par la méthode des graphistes, avec une carte (logo.pistes avec planche = son identité, puis logo.autre avec l'esquisse qu'il choisit) ; ensuite brand.finish refait ce qui le porte.");
+    if (j.brandFinish?.studio && !a.redo?.length) { const fq = finishQuote(e.slots, undefined); return { maxMicro: e.maxMicro, ...(e.probableMicro ? { probableMicro: e.probableMicro } : {}), ...deuxPlafonds(fq, false), label: L("finir ta marque : ce qui porte ton logo, refait avec lui", "finish your brand: what carries your logo") }; }
     return { maxMicro: e.maxMicro, ...(e.probableMicro ? { probableMicro: e.probableMicro } : {}), label: a.redo?.length ? L(`${e.slots.length} image${e.slots.length > 1 ? "s" : ""} de ta marque à refaire`, "brand images to redo") : L("ta marque complète", "your complete brand") };
   },
   run: (ctx, a) => {

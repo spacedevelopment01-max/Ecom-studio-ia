@@ -16,7 +16,7 @@ import { z } from "zod";
 import { all, id, now, run } from "../db";
 import { L } from "../i18n-server";
 import { TEXT_MODEL_BY_TIER } from "../orchestrator/policy";
-import { aLaChargeDuStudio } from "../billing";
+
 
 export type Geste = { cle: string; titre: string; chemin: string[]; prepare: string; source: string };
 
@@ -118,11 +118,12 @@ export async function reponseAvis(p: { id: string; userId: string; name: string 
   for (let essai = 0; essai < 2; essai++) {
     const prompt = `PROFESSIONNEL : ${p.name}\nSIGNATURE : ${signature}\nAVIS DE ${avis.auteur}${avis.note ? ` (${avis.note} sur 5)` : ""} :\n${avis.texte}\n${precedentes.length ? `\nRÉPONSES DÉJÀ DONNÉES (ne pas les reprendre) :\n${precedentes.slice(0, 5).map((r) => `- ${r}`).join("\n")}\n` : ""}${defauts.length ? `\nÀ CORRIGER : ${defauts.join(" ; ")}\n` : ""}\nRéponds { "reponse": "…" }.`;
     const usageKey = `fiche-google:avis:${p.id}:${id()}`;
-    // Une réponse réécrite après la relecture est une reprise du Studio : jamais débitée au client (règle du propriétaire).
+    // Une réponse réécrite après la relecture du code est comptée au client, comme la première, dans le prix annoncé
+    // (30 novembre 2026, `reprises-comptees.ts`).
     const ecrire = async () => ficheGoogleDeps.ecrire
       ? ficheGoogleDeps.ecrire(REPONSE_AVIS_SYSTEM, prompt, usageKey)
       : (await import("../ai/llm")).llmJson({ task: "copywriting", userId: p.userId, projectId: p.id, jobId: null, system: REPONSE_AVIS_SYSTEM, promptKey: "suivi-reponse-avis-1", prompt, maxTokens: 800, usageKey, routing: { difficulty: "standard", prefer: { provider: "anthropic", model: TEXT_MODEL_BY_TIER.strong, effort: "low" } } }, ReponseAvisSchema);
-    const raw = await (essai > 0 ? aLaChargeDuStudio(ecrire) : ecrire());
+    const raw = await ecrire();
     const rep = ReponseAvisSchema.parse(raw).reponse.trim();
     defauts = defautsReponse(rep, avis, signature, precedentes);
     if (!defauts.length) {

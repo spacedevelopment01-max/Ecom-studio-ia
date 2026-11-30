@@ -13,6 +13,7 @@ import { LIGNE_D_EVOLUTION, ligneDeLaPhrase, RELECTEUR_DU_LOGO_FINI, RelectureDu
 import { basculer, messageDuChoix } from "@/lib/syna-agent/choix-esquisses";
 import { couleursDuLogo, memePoliceDeTitres, paletteDesGroupes, remettreLesCouleursDuLogo } from "@/lib/syna-agent/couleurs-du-logo";
 import { contrast } from "@/lib/color";
+import { chargeDuStudio } from "@/lib/ai/trace";
 
 // ---------------------------------------------------------------- fausses planches
 
@@ -26,11 +27,9 @@ const relecture = (n: number, garder: (i: number) => boolean, nom = "Reflet"): R
 
 function deps(o: { garder: (tour: number, i: number) => boolean; panne?: string }) {
   const prompts: { modele: string; prompt: string; tour: number }[] = [], studio: number[] = [];
-  let enStudio = false;
   const d: RechercheDeps = {
     planche: async (modele, prompt, tour) => { prompts.push({ modele, prompt, tour }); if (o.panne === modele) throw new Error("502 upstream request failed"); return { png: await planche(), requestId: `req_${modele}_${tour}`, usage: null, coutMicro: 1 }; },
-    relire: async (images, nom, tour) => { if (enStudio) studio.push(tour); return relecture(images.length, (i) => o.garder(tour, i), nom); },
-    aLaChargeDuStudio: async (fn) => { enStudio = true; try { return await fn(); } finally { enStudio = false; } },
+    relire: async (images, nom, tour) => { if (chargeDuStudio()) studio.push(tour); return relecture(images.length, (i) => o.garder(tour, i), nom); },
   };
   return { d, prompts, studio };
 }
@@ -46,7 +45,7 @@ describe("la recherche : découpe, relecture en un appel, 12 toujours (remplacem
     expect(r.esquisses.map((e) => e.numero)).toEqual(Array.from({ length: 12 }, (_v, i) => i + 1));
     expect(r.contact).toBeTruthy();
   });
-  it("des écartées : remplacées par une nouvelle planche du même modèle, à la charge du Studio, avec « Évite ces pistes déjà présentées : … », jusqu'à 12", async () => {
+  it("des écartées : remplacées par une nouvelle planche du même modèle, comptée au client (30 novembre 2026), avec « Évite ces pistes déjà présentées : … », jusqu'à 12", async () => {
     // Premier tour : les cases 6 de chaque planche ont un nom mal écrit ; le remplacement les remplace.
     const t = deps({ garder: (tour, i) => (tour === 1 ? i % 6 !== 5 : true) });
     const r = await rechercheDesEsquisses(t.d, { nom: "Reflet", metier });
@@ -56,7 +55,8 @@ describe("la recherche : découpe, relecture en un appel, 12 toujours (remplacem
     expect(second).toMatch(/ Varie les couleurs d'une esquisse à l'autre\. Évite ces pistes déjà présentées : piste 1 ; piste 2 ; piste 3 ; piste 4 ; piste 5 ; piste 7 ; piste 8 ; piste 9 ; piste 10 ; piste 11\.$/);
     expect(t.prompts[0].prompt).toMatch(/ Varie les couleurs d'une esquisse à l'autre\.$/);
     expect(second.startsWith(t.prompts[0].prompt)).toBe(true);
-    expect(t.studio).toEqual([2]);
+    // Le remplacement est compté au client depuis le 30 novembre 2026 : aucun appel à la charge du Studio.
+    expect(t.studio).toEqual([]);
     expect(r.reprise).toBe(true);
     expect(r.complete).toBe(true);
     expect(r.correctesDesLesPlanches).toBe(10);
@@ -221,26 +221,24 @@ describe("la finalisation entière : texte réécrit une fois, logo refait une f
   const esquisse = () => sharp({ create: { width: 512, height: 512, channels: 3, background: "#FFFFFF" } }).composite([{ input: { create: { width: 300, height: 90, channels: 3, background: "#1F3D5B" } }, left: 106, top: 211 }]).png().toBuffer();
   function f(o: { textes: string[]; verdicts: RelectureDuLogo[] }) {
     const vu = { rediger: [] as string[], finaliser: [] as string[], studio: [] as string[], jointes: [] as Buffer[], dessines: [] as Buffer[], references: [] as Buffer[] };
-    let enStudio = false;
-    const teintes = ["#1F3D5B", "#5B1F2E", "#2E5B1F"];
+      const teintes = ["#1F3D5B", "#5B1F2E", "#2E5B1F"];
     const d: FinalisationDeps = {
-      rediger: async (consigne) => { vu.rediger.push(consigne); if (enStudio) vu.studio.push("rediger"); return { idee_centrale: "un trait de lumière", texte: o.textes.shift()! }; },
-      finaliser: async (jointe, texte) => { vu.finaliser.push(texte); vu.jointes.push(jointe); if (enStudio) vu.studio.push("finaliser"); const png = await logo(teintes[vu.dessines.length % teintes.length]); vu.dessines.push(png); return png; },
+      rediger: async (consigne) => { vu.rediger.push(consigne); if (chargeDuStudio()) vu.studio.push("rediger"); return { idee_centrale: "un trait de lumière", texte: o.textes.shift()! }; },
+      finaliser: async (jointe, texte) => { vu.finaliser.push(texte); vu.jointes.push(jointe); if (chargeDuStudio()) vu.studio.push("finaliser"); const png = await logo(teintes[vu.dessines.length % teintes.length]); vu.dessines.push(png); return png; },
       relire: async (_l, reference) => { vu.references.push(reference); return o.verdicts.shift()!; },
       detourer: async (png) => ({ ok: true, png }),
-      aLaChargeDuStudio: async (fn) => { enStudio = true; try { return await fn(); } finally { enStudio = false; } },
     };
     return { d, vu };
   }
-  it("un texte sans évolution est réécrit une fois, à la charge du Studio ; le texte envoyé est celui du rédacteur, tel quel", async () => {
+  it("un texte sans évolution est réécrit une fois, compté au client (30 novembre 2026) ; le texte envoyé est celui du rédacteur, tel quel", async () => {
     const t = f({ textes: [TEXTE_REFLET_4, AVEC_EVOLUTION], verdicts: [bon] });
     const r = await finaliserUneEsquisse(t.d, { nom: NOM, metier: METIER, esquisse: await esquisse() });
     expect(r.ok).toBe(true);
     expect(t.vu.rediger).toHaveLength(2);
-    expect(t.vu.studio).toEqual(["rediger"]);
+    expect(t.vu.studio).toEqual([]);
     expect(t.vu.finaliser).toEqual([AVEC_EVOLUTION]);
   });
-  it("refusé une fois : refait UNE fois, à la charge du Studio, les corrections au début du texte, puis le texte tel qu'il était", async () => {
+  it("refusé une fois : refait UNE fois, compté au client (30 novembre 2026), les corrections au début du texte, puis le texte tel qu'il était", async () => {
     const t = f({ textes: [AVEC_EVOLUTION], verdicts: [{ ...bon, ideeConservee: false, note: 6 }, bon] });
     const r = await finaliserUneEsquisse(t.d, { nom: NOM, metier: METIER, esquisse: await esquisse() });
     expect(r.ok).toBe(true);
@@ -248,7 +246,7 @@ describe("la finalisation entière : texte réécrit une fois, logo refait une f
     expect(t.vu.finaliser[1]).toBe(texteDeReprise(["l'idée de l'esquisse est perdue", "il n'est pas au niveau (6/10, il faut 8)"], AVEC_EVOLUTION));
     expect(t.vu.finaliser[1]).not.toMatch(/À corriger/);
     expect(t.vu.finaliser[1].endsWith(AVEC_EVOLUTION)).toBe(true);
-    expect(t.vu.studio).toEqual(["finaliser"]);
+    expect(t.vu.studio).toEqual([]);
   });
   it("la reprise : le dessinateur reçoit le logo refusé (plus l'esquisse), le relecteur toujours l'esquisse ; les corrections d'abord, puis le texte", async () => {
     // Le constat de l'essai réel de Racine (25 novembre 2026) : la feuille sur le i refusée deux fois à 7 pour les mêmes défauts.
@@ -270,7 +268,7 @@ describe("la finalisation entière : texte réécrit une fois, logo refait une f
     expect(t.vu.finaliser[1].indexOf("Corrige uniquement")).toBe(0);
     expect(t.vu.finaliser[1]).not.toMatch(/À corriger|il n'est pas au niveau/);
     expect(r.ok && r.texte).toBe(t.vu.finaliser[1]);
-    expect(t.vu.studio).toEqual(["finaliser"]);
+    expect(t.vu.studio).toEqual([]);
   });
   it("la retouche des couleurs : sa reprise part de la retouche refusée, le relecteur compare au logo d'origine", async () => {
     const t = f({ textes: [], verdicts: [{ ...bon, note: 6, defauts: ["le vert déborde sur le contour du R"] }, bon] });
@@ -281,7 +279,7 @@ describe("la finalisation entière : texte réécrit une fois, logo refait une f
     expect(t.vu.jointes[1].equals(t.vu.dessines[0])).toBe(true);
     expect(t.vu.references.map((b) => b.equals(origine))).toEqual([true, true]);
     expect(t.vu.finaliser).toEqual([texteDeRetouche("en vert sapin"), `Corrige uniquement : le vert déborde sur le contour du R ; garde tout le reste à l'identique.\n\n${texteDeRetouche("en vert sapin")}`]);
-    expect(t.vu.studio).toEqual(["finaliser"]);
+    expect(t.vu.studio).toEqual([]);
   });
   it("refusé deux fois : l'identité n'est pas construite, jamais de troisième essai", async () => {
     const t = f({ textes: [AVEC_EVOLUTION], verdicts: [{ ...bon, ideeConservee: false }, { ...bon, ideeConservee: false }, bon] });

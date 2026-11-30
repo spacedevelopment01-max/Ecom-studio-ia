@@ -28,7 +28,7 @@ import { loadMockupSet } from "./mockup-code/mockup-set";
 import { attenteDAccordDe, avecLaDepenseAnnoncee, cancelJob, enqueue, getJob, leverLAttenteDAccord, resumeJob, type JobContext } from "../jobs";
 import { annonceLue, phraseDuDepassement, TRAVAIL_CONTINUER, previewDeLaSuite } from "./depense-annoncee";
 import { llmJson, type LlmCall, type LlmImage } from "../ai/llm";
-import { withTrace, CostCapReached } from "../ai/trace";
+import { withTrace, CostCapReached, SEUIL_DE_L_ANNONCE } from "../ai/trace";
 import { PlafondDeLEssaiAtteint } from "../ai/plafond-essai";
 import { requirePlan } from "../plan-gates";
 import { L } from "../i18n-server";
@@ -300,8 +300,9 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
       // (29 novembre 2026) : un appel de la conversation ne servait qu'à appeler l'outil. Elle peut toujours le rappeler.
       await joindreLAccueilDessine(r, tctx, waited);
     }
-    // La réponse qui présente le résultat d'une tâche à la charge du Studio (finir une planche, refaire le logo qui manque)
-    // l'est aussi : elle fait partie de la reprise, jamais comptée au client (essai réel de Nadia, 23 novembre 2026).
+    // La réponse qui présente le résultat d'une tâche à la charge du Studio l'est aussi (essai réel de Nadia, 23 novembre
+    // 2026). Depuis le 30 novembre 2026, aucune nouvelle tâche n'est à la charge du Studio : seules les anciennes, lancées
+    // avec une carte « À ma charge : 0 % », le restent, comme promis.
     let pasDuStudio = waited.length > 0 && waited.every((jid) => tacheDuStudio(json(getJob(jid)?.payload ?? "{}", {})));
     const selonLePas = <T,>(f: () => Promise<T>): Promise<T> => (pasDuStudio ? aLaChargeDuStudio(f) : f());
     // 2. Action approuvée (ou refusée) par le client.
@@ -349,9 +350,10 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
           faitsRedemandes: (m: Parameters<typeof faitsRedemandes>[0]) => { try { return faitsRedemandes(m, journeyOf(ce.conversation_id), faitsDuFil(ce.conversation_id)); } catch { return []; } }, defautDesFaits: defautDesFaitsRedemandes };
         const defauts = defautsDuMessage(out, regle);
         if (defauts.length) {
-          // Réécriture après le contrôle : une reprise du Studio, jamais débitée au client (règle du propriétaire).
+          // Réécriture après le contrôle : comptée au client, comme la première réponse (30 novembre 2026,
+          // `reprises-comptees.ts`) ; dans le budget de ses réponses. Seule une ancienne tâche « À ma charge : 0 % » la garde au Studio (`selonLePas`).
           const run0 = r;
-          try { out = await aLaChargeDuStudio(() => reason(user, run0, jobId, step, deps, noteDeControle(defauts), ":controle")); } catch (e) { if (e instanceof PlafondDeLEssaiAtteint) return stopEssai(r); if (e instanceof CostCapReached) return askBudget(r); throw e; }
+          try { out = await selonLePas(() => reason(user, run0, jobId, step, deps, noteDeControle(defauts), ":controle")); } catch (e) { if (e instanceof PlafondDeLEssaiAtteint) return stopEssai(r); if (e instanceof CostCapReached) return askBudget(r); throw e; }
         }
       }
       // Moment qui compte (résultat à présenter, échec, client mécontent) : la réponse est relue avant de partir, après le
@@ -411,9 +413,9 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
           // site confirmée avec un budget presque épuisé s'est arrêtée en route, 4,48 € dépensés pour rien). Rien n'est
           // lancé ni payé ; SINA le dit au client, qui peut recharger l'IA de son projet.
           if (est.maxMicro > 0) {
-            // Une reprise à la charge du Studio ne dépend pas du budget du client ; son accord est quand même demandé.
+            // Toute dépense, reprises comprises, est comptée au client depuis le 30 novembre 2026 : son budget doit la couvrir.
             const manque = budgetInsuffisant(r.user_id, r.project_id, est.maxMicro, annonceDuDevis(est));
-            if (manque && !est.studio) { addMessage(r.conversation_id, "tool", { key, tool: a.tool, args: parsed.data, ok: false, summary: manque }, r.id); stepFailed = true; continue; }
+            if (manque) { addMessage(r.conversation_id, "tool", { key, tool: a.tool, args: parsed.data, ok: false, summary: manque }, r.id); stepFailed = true; continue; }
             return askConfirmation(r, t, parsed.data, tctx, "cost", est.maxMicro, est);
           }
         }
@@ -544,8 +546,8 @@ export const annonceDuDevis = (est: { maxMicro: number; probableMicro?: number }
  * de ce qui est annoncé.
  */
 export async function confirmationText(t: AgentTool, args: unknown, ctx: ToolContext, userId: string, projectId: string | null, est?: { label: string; probableMicro?: number; maxMicro: number; studio?: boolean }): Promise<string> {
-  // Une reprise du travail de SINA : son prix pour le client est nul, et c'est dit tel quel (partie 13).
-  const price = est?.studio ? L("À ma charge : 0 % de ton budget, rien n'est compté pour toi.", "At my expense: 0% of your budget, nothing is charged to you.") : est && est.maxMicro > 0 ? L(`Coût probable : ${coutProbableTu(userId, annonceDuDevis(est), projectId)}. Si ça devait coûter bien plus, je m'arrête avant et je te demande.`, `Likely cost: ${coutProbableTu(userId, annonceDuDevis(est), projectId)}. If it were to cost much more, I stop first and ask you.`) : "";
+  // Depuis le 30 novembre 2026, aucune carte n'annonce « À ma charge : 0 % » : toute reprise est comptée au client, dans son prix.
+  const price = est && est.maxMicro > 0 ? L(`Coût probable : ${coutProbableTu(userId, annonceDuDevis(est), projectId)}. Si ça devait coûter bien plus, je m'arrête avant et je te demande.`, `Likely cost: ${coutProbableTu(userId, annonceDuDevis(est), projectId)}. If it were to cost much more, I stop first and ask you.`) : "";
   const what = t.preview ? await t.preview(ctx, args) : est?.label ? est.label.charAt(0).toUpperCase() + est.label.slice(1) + "." : t.description.split(/(?<=[.:])\s/)[0];
   return [what, price].filter(Boolean).join("\n");
 }
@@ -558,7 +560,11 @@ export async function confirmationText(t: AgentTool, args: unknown, ctx: ToolCon
 export function budgetInsuffisant(userId: string, projectId: string | null, maxMicro: number, probableMicro?: number): string | null {
   let b: ReturnType<typeof balance>;
   try { b = balance(userId, projectId); } catch { return null; }
-  if (b.available >= maxMicro) return null;
+  // Le plafond compte toutes les reprises depuis le 30 novembre 2026 ; une tâche ne va jamais au-delà du double de ce qui
+  // est annoncé sans lui demander (`SEUIL_DE_L_ANNONCE`). Son budget doit couvrir ce double (le plafond, s'il est plus
+  // bas) ; s'il s'épuise ensuite en route, la tâche s'arrête proprement et SINA lui demande (`depense-annoncee.ts`).
+  const besoin = probableMicro != null && probableMicro > 0 ? Math.min(maxMicro, Math.ceil(SEUIL_DE_L_ANNONCE * probableMicro)) : maxMicro;
+  if (b.available >= besoin) return null;
   const pct = (m: number) => budgetPctTu(userId, m, projectId);
   const fin = new Date(b.periodEnd).toLocaleDateString(L("fr-FR", "en-GB"), { day: "numeric", month: "long" });
   const probable = probableMicro != null && probableMicro > b.available ? L(` (il coûte ${coutProbableTu(userId, probableMicro, projectId)})`, ` (it costs ${coutProbableTu(userId, probableMicro, projectId)})`) : "";
@@ -581,8 +587,8 @@ export async function askConfirmation(r: SynaRun, t: AgentTool, args: unknown, c
  */
 function demanderDeContinuer(r: SynaRun, jobId: string) {
   const a = attenteDAccordDe(getJob(jobId))!;
-  addMessage(r.conversation_id, "assistant", { message: phraseDuDepassement(r.user_id, r.project_id, { depenseMicro: a.depenseMicro, annonceMicro: annonceLue(getJob(jobId), a.annonceMicro) }), actions: [], done: false, depassement: { job: jobId } }, r.id);
-  const p: PendingAction = { id: newId(), tool: TRAVAIL_CONTINUER, args: { job: jobId }, reason: "cost", preview: previewDeLaSuite(), createdAt: Date.now() };
+  addMessage(r.conversation_id, "assistant", { message: phraseDuDepassement(r.user_id, r.project_id, { depenseMicro: a.depenseMicro, annonceMicro: annonceLue(getJob(jobId), a.annonceMicro), ...(a.cause ? { cause: a.cause } : {}) }), actions: [], done: false, depassement: { job: jobId } }, r.id);
+  const p: PendingAction = { id: newId(), tool: TRAVAIL_CONTINUER, args: { job: jobId }, reason: "cost", preview: previewDeLaSuite(a.cause), createdAt: Date.now() };
   updateRun(r.id, { status: "waiting_confirmation", pending_json: JSON.stringify(p) });
   addMessage(r.conversation_id, "event", { kind: "confirmation", pending: p, budget: budgetState(r.user_id, r.project_id, r.conversation_id) }, r.id);
   return { runId: r.id, waiting: "confirmation" as const };
@@ -767,9 +773,9 @@ export function needsJudgement(history: { role: string; content?: any }[]): bool
 const sawImages = new Map<string, boolean>();
 
 /**
- * La borne d'une réponse de SINA à la charge du Studio (réécriture après le contrôle ou la relecture, présentation du
- * résultat d'une reprise du Studio) : jamais bloquée par le budget des réponses du client, même épuisé, mais toujours
- * bornée (une borne, pas une dépense : la réponse ne coûte que ce qu'elle coûte).
+ * La borne d'une réponse de SINA à la charge du Studio : depuis le 30 novembre 2026, seulement la présentation du résultat
+ * d'une ANCIENNE tâche dont la carte disait « À ma charge : 0 % » (une réponse réécrite après le contrôle ou la relectrice
+ * est comptée au client) ; jamais bloquée par le budget des réponses du client, mais toujours bornée.
  */
 export const BORNE_D_UNE_REPONSE_DU_STUDIO = 3 * EUR;
 const borneDeLaReponse = (cap: number) => (chargeDuStudio() ? { studioCapMicro: Math.max(borneDuStudio(cap), BORNE_D_UNE_REPONSE_DU_STUDIO) } : {});
@@ -848,8 +854,8 @@ async function reviewedReply(user: User, r: SynaRun, jobId: string, step: number
     const cap = replyAllowanceMicro(user.id, r.project_id, r.conversation_id, r.id) + jobSpentMicro(jobId);
     const review = ReplyReviewSchema.parse(deps.review ? await deps.review(call) : await withTrace({ jobId, projectId: r.project_id, step: "syna-relecture", costCapMicro: cap, ...borneDeLaReponse(cap) }, () => llmJson(call, ReplyReviewSchema)));
     if (review.verdict !== "reprendre" || !review.issues.length) return { out: draft, relu: "ok" };
-    // Réécriture après la relectrice : une reprise du Studio, jamais débitée au client.
-    return { out: await aLaChargeDuStudio(() => reason(user, r, jobId, step, deps, reviewNote(draft, review.issues))), relu: "repris" };
+    // Réécriture après la relectrice : comptée au client, comme la première réponse (30 novembre 2026).
+    return { out: await reason(user, r, jobId, step, deps, reviewNote(draft, review.issues)), relu: "repris" };
   } catch { return { out: draft, relu: null }; }
 }
 

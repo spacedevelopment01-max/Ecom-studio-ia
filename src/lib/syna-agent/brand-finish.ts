@@ -129,7 +129,7 @@ export async function runBrandFinish(o: {
   const from = images?.logo?.id ?? null;
   const boardLogo = images?.logo ? getAsset(images.logo.id) : undefined;
   const manqueLogo = !keptLogo && !(boardLogo && boardLogo.project_id === o.projectId && !boardLogo.deleted_at);
-  if (manqueLogo) issues.push(L("Ta marque n'est pas encore finie : il lui manque son logo. Je ne te la montre pas sans logo : je cherche les pistes de ton logo, à ma charge, et tu choisis ton esquisse ; rien n'est compté pour toi.", "Your brand is not finished yet: its logo is missing. I look for your logo directions at my expense, and you choose your sketch."));
+  if (manqueLogo) issues.push(L("Ta marque n'est pas encore finie : il lui manque son logo. Je ne te la montre pas sans logo : je cherche les pistes de ton logo, et tu choisis ton esquisse ; je te dis d'abord ce que ça prend sur ton budget IA du mois.", "Your brand is not finished yet: its logo is missing. I look for your logo directions, and you choose your sketch; I first tell you what it takes from your monthly AI budget."));
   if (!keptLogo && !manqueLogo && (!logoChoice || (j.brandFinish as { logoFrom?: string | null } | undefined)?.logoFrom !== from)) {
     ctx.progress(0.8, L("Je prépare ton logo", "Preparing your logo"));
     const draft = singleTerritory(freeLogoFacts(p.brand, j), current);

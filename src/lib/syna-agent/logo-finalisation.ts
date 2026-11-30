@@ -6,7 +6,7 @@
  * 5. GPT-6.2 Astra regarde l'esquisse et écrit le texte de finalisation avec la consigne de finaliser.py, MOT POUR MOT,
  *    plus une ligne : « demande toujours de faire évoluer l'idée de l'esquisse vers une identité plus aboutie et plus
  *    distinctive, jamais de seulement la nettoyer ou l'agrandir ». Un contrôle gratuit vérifie le début et la fin attendus,
- *    dix phrases au plus et la présence de l'évolution ; sinon une réécriture, à la charge du Studio. Puis POST
+ *    dix phrases au plus et la présence de l'évolution ; sinon une réécriture, comptée au client (30 novembre 2026). Puis POST
  *    /v1/images/edits en multipart (GPT Image 2.6 Sunburst, l'esquisse dans image[], le texte tel quel). Le texte envoyé
  *    est enregistré dans les détails de l'image et dans la fiche du logo.
  * 6. Le relecteur le plus fort, effort élevé (un autre modèle que le rédacteur), reçoit le logo sur blanc, l'esquisse, le
@@ -25,7 +25,7 @@
  *    et 7, dont la feuille sur le i pour « un cliché courant du secteur végétal » ; le propriétaire, à la question « Ces
  *    logos finis te paraissent assez bons pour être montrés à un client ? » : « Oui très bien je mettrais 9/10 ». La
  *    ligne d'évolution du texte de finalisation reste. En plus, gratuit : le fond se retire
- *    proprement (garde `detourerLeLogo`). Refusé : refait UNE fois, à la charge du Studio, à partir du logo refusé (et non
+ *    proprement (garde `detourerLeLogo`). Refusé : refait UNE fois, compté au client (30 novembre 2026), à partir du logo refusé (et non
  *    plus de l'esquisse), avec les corrections précises au début du texte (`debutDeReprise`, 25 novembre 2026). Refusé
  *    deux fois : l'identité n'est pas construite, SINA le dit et propose une autre esquisse.
  *    Les petites finitions (25 novembre 2026 au soir, devant le second essai de la feuille sur le i refusé à 7 : « Le
@@ -313,7 +313,6 @@ export type FinalisationDeps = {
   relire: (logoSurBlanc: Buffer, esquisse: Buffer, demande: string, tour: number) => Promise<RelectureDuLogo>;
   /** Le fond retiré par le Studio (detourerLeLogo). */
   detourer: (png: Buffer) => Promise<{ ok: true; png: Buffer } | { ok: false; why: string }>;
-  aLaChargeDuStudio: <T>(fn: () => Promise<T>) => Promise<T>;
 };
 export type EssaiDeFinalisation = { tour: number; texte: string; ideeCentrale: string; png: Buffer | null; detoure: Buffer | null; verdict: RelectureDuLogo | null; raisons: string[] };
 export type Finalisation = { ok: true; logo: Buffer; detoure: Buffer; texte: string; essais: EssaiDeFinalisation[]; notes: string[] }
@@ -321,7 +320,7 @@ export type Finalisation = { ok: true; logo: Buffer; detoure: Buffer; texte: str
 
 /**
  * Une esquisse choisie devient un logo fini : le texte écrit (et contrôlé), le logo dessiné, relu ; refusé une fois, il
- * est refait à partir du logo refusé, les corrections au début du texte, à la charge du Studio ; refusé deux fois, il
+ * est refait à partir du logo refusé, les corrections au début du texte, compté au client ; refusé deux fois, il
  * n'est pas gardé.
  * Une panne du fournisseur n'est jamais relancée toute seule (l'erreur remonte, le parcours le dit).
  */
@@ -331,8 +330,8 @@ export async function finaliserUneEsquisse(deps: FinalisationDeps, o: { nom: str
   let ecrit = await deps.rediger(consigne, o.esquisse, 1);
   let fautes = controleDuTexte(ecrit.texte, o.nom, o.metier, o.phrase);
   if (fautes.length) {
-    notes.push(`texte de finalisation réécrit à la charge du Studio : ${fautes.join(" ; ")}`);
-    ecrit = await deps.aLaChargeDuStudio(() => deps.rediger(`${consigne}\n\nTon premier texte ne convenait pas : ${fautes.join(" ; ")}. Réécris-le.`, o.esquisse, 2));
+    notes.push(`texte de finalisation réécrit, compté au client : ${fautes.join(" ; ")}`);
+    ecrit = await deps.rediger(`${consigne}\n\nTon premier texte ne convenait pas : ${fautes.join(" ; ")}. Réécris-le.`, o.esquisse, 2);
     fautes = controleDuTexte(ecrit.texte, o.nom, o.metier, o.phrase);
     if (fautes.length) return { ok: false, raison: `le texte de finalisation ne tient pas la forme attendue (${fautes.join(" ; ")})`, essais, notes };
   }
@@ -356,8 +355,8 @@ export async function finaliserUneEsquisse(deps: FinalisationDeps, o: { nom: str
   const premier = await essai(1, ecrit.texte, o.esquisse);
   essais.push(premier);
   if (!premier.raisons.length) return { ok: true, logo: premier.png!, detoure: premier.detoure!, texte: premier.texte, essais, notes };
-  notes.push(`logo refusé (${premier.raisons.join(" ; ")}) : refait une fois, à la charge du Studio, à partir du logo refusé, avec les corrections au début du texte`);
-  const second = await deps.aLaChargeDuStudio(() => essai(2, texteDeReprise(premier.raisons, ecrit.texte, finitionsDe(premier)), premier.png!));
+  notes.push(`logo refusé (${premier.raisons.join(" ; ")}) : refait une fois, compté au client, à partir du logo refusé, avec les corrections au début du texte`);
+  const second = await essai(2, texteDeReprise(premier.raisons, ecrit.texte, finitionsDe(premier)), premier.png!);
   essais.push(second);
   if (!second.raisons.length) return { ok: true, logo: second.png!, detoure: second.detoure!, texte: second.texte, essais, notes };
   return { ok: false, raison: `refusé deux fois (${second.raisons.join(" ; ")})`, essais, notes };
@@ -392,7 +391,7 @@ export async function retoucherLesCouleurs(deps: FinalisationDeps, o: { nom: str
   const premier = await essai(1, texte, o.logo);
   essais.push(premier);
   if (!premier.raisons.length) return { ok: true, logo: premier.png!, detoure: premier.detoure!, texte, essais, notes };
-  const second = await deps.aLaChargeDuStudio(() => essai(2, texteDeReprise(premier.raisons, texte, finitionsDe(premier)), premier.png!));
+  const second = await essai(2, texteDeReprise(premier.raisons, texte, finitionsDe(premier)), premier.png!);
   essais.push(second);
   return second.raisons.length ? { ok: false, raison: `refusé deux fois (${second.raisons.join(" ; ")})`, essais, notes } : { ok: true, logo: second.png!, detoure: second.detoure!, texte: second.texte, essais, notes };
 }

@@ -16,6 +16,7 @@ import { usageExplicit, type MediaUsage } from "./media-routing";
 import { L } from "../i18n-server";
 import { budgetPctOf } from "./budget-pct";
 import { CAP_FACTOR, formatBudgetPct } from "../budget-pct";
+import { TAUX_DES_REPRISES } from "../syna-agent/reprises-comptees";
 
 export type CostAction = "pipeline" | "theme" | "images" | "image" | "video-clip" | "ugc" | "theme-custom" | "blog";
 
@@ -155,11 +156,17 @@ export const capMicro = (probableMicro: number) => Math.round(probableMicro * CA
 /** Concept et textes d'une image (rédacteur), une fois : partagé par tous les formats d'une même idée de publicité. */
 export const aiPostConceptMicro = (): number => toMicro(usd("copywriting", { input: 18000, output: 2000 }));
 
+/**
+ * Le coût probable d'une publication : un essai (le visuel, son contrôle, l'accroche), plus la part probable du visuel
+ * refait après un refus, COMPTÉ AU CLIENT depuis le 30 novembre 2026 (`TAUX_DES_REPRISES.publication`). Le plafond
+ * (`aiPostEstimate`) compte déjà tous les essais.
+ */
 export function aiPostProbableMicro(): number {
   const two = usageExplicit("text_layout");
   const qc = reviewUsd() * (two ? 2 : 1);
   const concept = usd("copywriting", { input: 18000, output: 2000 });
-  return toMicro(usd("image_generation", { images: 1 }, "social_image") + (two ? usd("image_generation", { images: 1 }, "text_layout") : 0) + qc + concept);
+  const visuel = usd("image_generation", { images: 1 }, "social_image") + (two ? usd("image_generation", { images: 1 }, "text_layout") : 0) + qc;
+  return toMicro(visuel * (1 + TAUX_DES_REPRISES.publication.taux) + concept);
 }
 
 export function estimateFor(userId: string, action: CostAction, opts: { beats?: number; videos?: VideoChoice } = {}) {

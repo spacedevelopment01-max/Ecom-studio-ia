@@ -30,7 +30,7 @@ import { pick } from "./i18n";
 import { L, userLang } from "./i18n-server";
 import { PLANS, type Billing, type PlanId } from "./plans";
 import { accountKeyFor, isNoPlanKey } from "./project-billing";
-import { aLaChargeDuStudio, assertUnderCostCap, chargeDuStudio, currentTrace } from "./ai/trace";
+import { aLaChargeDuStudio, arreterFauteDeBudget, assertUnderCostCap, chargeDuStudio, currentTrace } from "./ai/trace";
 import { assertAgentReservation } from "./ai/request-bounds";
 import { assertSousLePlafondDeLEssai } from "./ai/plafond-essai";
 import { currentRunScope } from "./billing-scope";
@@ -503,7 +503,12 @@ export function reserve(user: string, maxMicro: number, meta: ReservationMeta): 
     run("INSERT INTO ai_reservations (id, user_id, amount, res_monthly, res_topup, status, task, provider, model, job_id, project_id, created_at, operation_key, request_hash, recovery_until, studio) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rid, userId, amount, onMonthly, onTopup, "held", meta.task, meta.provider, meta.model, meta.jobId ?? null, meta.projectId ?? null, now(), operationKey(user, meta), meta.requestHash ?? null, now() + 30 * 60_000, studio ? 1 : 0);
     return true;
   });
-  if (!ok) throw budgetError(userId);
+  if (!ok) {
+    // Une tâche déjà commencée (une reprise comprise, comptée au client depuis le 30 novembre 2026) : elle s'arrête
+    // proprement et attend son accord, jamais en silence (`arreterFauteDeBudget`) ; sinon, l'erreur du budget comme avant.
+    arreterFauteDeBudget(amount);
+    throw budgetError(userId);
+  }
   return rid;
 }
 

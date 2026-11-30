@@ -62,23 +62,23 @@ export async function devisDeLEssai(n: number, o: { valeursFaites?: boolean; rep
   const image = `openai:${PERMISSION_DE_LA_PLANCHE.model} (xhigh, 1536 × 2304)`;
   const lignes: LigneDuDevis[] = o.valeursFaites ? [] : [
     { planche: null, appel: "valeurs du métier", modele: nomDe(v.modele), quand: "toujours", charge: "client", probableMicro: v.probable, maxMicro: v.max },
-    { planche: null, appel: "valeurs réécrites (une fois)", modele: nomDe(v.modele), quand: "si le contrôle refuse les valeurs", charge: "Studio", probableMicro: v.probable, maxMicro: v.max },
+    { planche: null, appel: "valeurs réécrites (une fois)", modele: nomDe(v.modele), quand: "si le contrôle refuse les valeurs", charge: "client", probableMicro: v.probable, maxMicro: v.max },
   ];
   const reprises = [...new Set(o.reprises ?? [])].filter((k) => k >= 1 && k <= n).sort();
   for (let k = 1; k <= n; k++) {
     if (reprises.includes(k)) {
       const deja = "toujours (son premier essai, déjà payé, est refusé)" as const;
       lignes.push(
-        { planche: k, appel: "planche, reprise unique", modele: image, quand: deja, charge: "Studio", probableMicro: imageProbable, maxMicro: imageMax },
-        { planche: k, appel: "relecture de la reprise", modele: nomDe(r.modele), quand: deja, charge: "Studio", probableMicro: r.probable, maxMicro: r.max },
+        { planche: k, appel: "planche, reprise unique", modele: image, quand: deja, charge: "client", probableMicro: imageProbable, maxMicro: imageMax },
+        { planche: k, appel: "relecture de la reprise", modele: nomDe(r.modele), quand: deja, charge: "client", probableMicro: r.probable, maxMicro: r.max },
       );
       continue;
     }
     lignes.push(
       { planche: k, appel: "planche, 1er essai", modele: image, quand: "toujours", charge: "client", probableMicro: imageProbable, maxMicro: imageMax },
       { planche: k, appel: "relecture du 1er essai", modele: nomDe(r.modele), quand: "toujours", charge: "client", probableMicro: r.probable, maxMicro: r.max },
-      { planche: k, appel: "planche, reprise unique", modele: image, quand: "si le relecteur refuse la planche", charge: "Studio", probableMicro: imageProbable, maxMicro: imageMax },
-      { planche: k, appel: "relecture de la reprise", modele: nomDe(r.modele), quand: "si le relecteur refuse la planche", charge: "Studio", probableMicro: r.probable, maxMicro: r.max },
+      { planche: k, appel: "planche, reprise unique", modele: image, quand: "si le relecteur refuse la planche", charge: "client", probableMicro: imageProbable, maxMicro: imageMax },
+      { planche: k, appel: "relecture de la reprise", modele: nomDe(r.modele), quand: "si le relecteur refuse la planche", charge: "client", probableMicro: r.probable, maxMicro: r.max },
     );
   }
   const d = devisDesPlanchesDeMarque(n);
@@ -461,7 +461,7 @@ export async function essaiDesPlanches(o: { sortie: string; plafondEuros: string
       lignes.push("", `Planche ${p.key} (${p.fichier}) : ${p.gardee === true ? `GARDÉE par le relecteur (${p.fichierGarde}, note ${p.note}/10)` : p.gardee === false ? `NON gardée, jamais montrée (${p.raison})` : "non terminée"}`);
       if (p.erreur) lignes.push(`  ERREUR (planche arrêtée, jamais relancée ; les autres planches ont continué) : ${p.erreur}${p.signale ? " — signalée au Studio" : ""}`);
       for (const e of p.essais) {
-        lignes.push(`  essai ${e.tour}${e.tour === 2 ? " (reprise à la charge du Studio)" : ""}${e.repris ? ` (déjà payé, repris de ${e.repris} : aucun appel ; raisons recalculées par le code)` : ""} : texte ${e.texte ?? "—"} ; planche brute ${e.brut ?? "—"} ; bandes ${e.bandes?.join(", ") ?? "—"}`);
+        lignes.push(`  essai ${e.tour}${e.tour === 2 ? " (reprise comptée au client)" : ""}${e.repris ? ` (déjà payé, repris de ${e.repris} : aucun appel ; raisons recalculées par le code)` : ""} : texte ${e.texte ?? "—"} ; planche brute ${e.brut ?? "—"} ; bandes ${e.bandes?.join(", ") ?? "—"}`);
         if (e.verdict) lignes.push(`    verdict : note ${e.verdict.note}/10, nom lu « ${e.verdict.nomLu} », copyright lu « ${e.verdict.copyrightLu} », domaine lu « ${e.verdict.domaineLu} », logo fidèle ${e.verdict.logoFidele ? "oui" : "non"} — ${e.verdict.pourquoi}`, `    raisons du refus : ${e.raisons?.length ? e.raisons.join(" ; ") : "aucune"}`, ...(e.ecartes?.length ? [`    non compté : ${e.ecartes.join(" ; ")}`] : []));
       }
       for (const n of p.notes) lignes.push(`  note : ${n}`);

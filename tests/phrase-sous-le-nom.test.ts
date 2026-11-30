@@ -246,7 +246,6 @@ describe("4. la relecture du logo fini : jamais « inventée », écrite lettre 
       finaliser: async (_e, t) => { vu.textes.push(t); return logo(); },
       relire: async (_l, _e, demande) => { vu.demandes.push(demande); return verdicts.shift()!; },
       detourer: async (png) => ({ ok: true, png }),
-      aLaChargeDuStudio: async (fn) => fn(),
     };
     const r = await finaliserUneEsquisse(d, { nom: NOM, metier: METIER, esquisse: await logo(), phrase: p });
     expect(r.ok).toBe(true);

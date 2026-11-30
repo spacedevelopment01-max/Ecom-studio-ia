@@ -121,6 +121,39 @@ export class DepassementDeLAnnonce extends CostCapReached {
   }
 }
 
+/**
+ * LE BUDGET DU MOIS QUI NE SUFFIT PLUS EN ROUTE (30 novembre 2026). Depuis que les reprises de qualité sont comptées au
+ * client (`reprises-comptees.ts`), son budget d'IA du mois peut s'épuiser au milieu d'une tâche déjà commencée. Jamais
+ * d'arrêt en silence : le même arrêt que la dépense annoncée (une seule façon de faire) ; l'appel ne part pas, ce qui est
+ * fait est gardé, la tâche attend son accord et SINA lui dit, en une phrase écrite par le Studio, où elle en est et lui
+ * demande s'il veut continuer (`depense-annoncee.ts`). Le premier appel d'une tâche ne s'arrête pas ainsi : rien n'est
+ * encore fait, la tâche échoue comme avant, sans rien payer.
+ */
+export class BudgetDuMoisAtteintEnRoute extends DepassementDeLAnnonce {
+  readonly budgetDuMois = true;
+  constructor(spentMicro: number, estimateMicro: number, annonceMicro: number) {
+    super(spentMicro, estimateMicro, annonceMicro);
+    this.name = "BudgetDuMoisAtteintEnRoute";
+    this.message = "pause avant l'appel suivant : le budget d'IA du mois du client ne suffit plus pour la suite de la tâche. L'appel n'a pas été envoyé (rien de plus n'est décompté) ; ce qui est fait est gardé, la tâche attend son accord pour continuer.";
+  }
+}
+
+/**
+ * Le budget du mois du client ne couvre plus l'appel suivant d'une tâche déjà commencée : la tâche est arrêtée comme pour
+ * la dépense annoncée (`BudgetDuMoisAtteintEnRoute`). Sans tâche, ou avant toute dépense de la tâche : rien (l'erreur du
+ * budget suit son cours, comme avant).
+ */
+export function arreterFauteDeBudget(estimateMicro: number): void {
+  const t = currentTrace();
+  if (!t.jobId) return;
+  const d = depensesDeLaTache(t.jobId);
+  if (!(d.client > 0)) return;
+  const annonce = t.annonceMicro != null && t.annonceMicro > 0 ? t.annonceMicro : d.client;
+  const e = new BudgetDuMoisAtteintEnRoute(d.client, Math.max(0, estimateMicro), annonce);
+  tachesArreteesParLAnnonce.set(t.jobId, e);
+  throw e;
+}
+
 /** Les tâches arrêtées par la dépense annoncée (dans ce processus, celui qui les exécute), jusqu'à leur mise en attente. */
 const tachesArreteesParLAnnonce = new Map<string, DepassementDeLAnnonce>();
 /** La tâche est-elle arrêtée par la dépense annoncée ? (sans l'oublier : les points de reprise ne s'enregistrent plus) */

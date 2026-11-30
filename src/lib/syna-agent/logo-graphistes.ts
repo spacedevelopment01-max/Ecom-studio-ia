@@ -16,15 +16,17 @@
  *
  * C'est la seule façon de faire un logo (l'ancienne série est retirée, accord écrit du propriétaire du 24 novembre 2026).
  * Anciens projets : ils gardent leurs planches ; un autre logo, ou un logo qui manque à une planche, passe par logo.pistes
- * puis logo.autre pour cette planche (son nom), à la charge du Studio quand le logo manque.
+ * puis logo.autre pour cette planche (son nom), sur son budget, avec une carte (30 novembre 2026 : plus rien n'est à la
+ * charge du Studio quand le logo manque).
  */
 import { z } from "zod";
 import { L } from "../i18n-server";
 import { callCostBoundMicro, estimateCallMicro, llmJson } from "../ai/llm";
-import { aLaChargeDuStudio } from "../billing";
+
 import { aiLogoFinalise, aiLogoPlanche, logoFinalisationMaxMicro, logoPlancheMaxMicro, recuDuLogo, type RecuDuLogo } from "../ai/media-providers";
 import { CostCapReached, withTrace } from "../ai/trace";
 import { borneDuStudio } from "../ai/borne-du-studio";
+import { avecLesReprises, TAUX_DES_REPRISES } from "./reprises-comptees";
 import { LOGO_MODELS } from "../ai/logo-policy";
 import { EUR } from "../billing";
 import type { PlanId } from "../plans";
@@ -183,28 +185,44 @@ export function devisDUnAppel(a: keyof typeof APPELS): { max: number; probable: 
 export const PRIX_MESURES = { planche: { "gpt-image-2.5-sunburst": 0.0098, "gpt-image-2.6-flare": 0.030 } as Record<string, number>, redaction: 0.015, logoFini: { min: 0.026, max: 0.061 } };
 const microDe = (eur: number) => Math.round(eur * EUR);
 
-export type DevisDuLogo = { maxMicro: number; probableMicro: number; repriseMicro: number; repriseProbableMicro: number; studioMaxMicro: number };
+/** `premierProbableMicro` : le probable du premier passage seul, sans aucune reprise (pour le détail des essais). */
+export type DevisDuLogo = { maxMicro: number; probableMicro: number; premierProbableMicro: number; repriseMicro: number; repriseProbableMicro: number; studioMaxMicro: number };
 
-/** La recherche : le métier (s'il n'est pas déjà écrit), deux planches, la relecture des esquisses. */
+/**
+ * La recherche : le métier (s'il n'est pas déjà écrit), deux planches, la relecture des esquisses, et leurs reprises de
+ * qualité, COMPTÉES AU CLIENT depuis le 30 novembre 2026 (`reprises-comptees.ts`) : les remplacements des esquisses
+ * écartées (au plus `REMPLACEMENTS_MAX` tours d'une planche par modèle et d'une relecture : « jamais au grand jamais on
+ * propose une planche de logo sans les 12 logos fait correctement ») et la réécriture du métier quand son contrôle gratuit
+ * le refuse. Le probable compte un tour à sa part mesurée (une planche et une relecture) et la réécriture du métier à la
+ * sienne ; le plafond compte tous les tours et la réécriture. La borne du Studio, inchangée, ne sert plus qu'aux pannes
+ * techniques (une réponse coupée ou mal formée redemandée).
+ */
 export function devisDeLaRecherche(o: { metier?: boolean } = {}): DevisDuLogo {
   const planches = LOGO_MODELS.recherche.reduce((s, m) => s + logoPlancheMaxMicro(m), 0);
   const planchesProbable = LOGO_MODELS.recherche.reduce((s, m) => s + microDe(PRIX_MESURES.planche[m] ?? 0.03), 0);
   const r = appel("esquisses"), m = o.metier === false ? { max: 0, probable: 0 } : appel("metier");
   const repriseMicro = planches + r.max, repriseProbableMicro = planchesProbable + r.probable;
-  const maxMicro = Math.ceil(m.max + repriseMicro);
-  // La borne du Studio couvre ses reprises possibles dans la même recherche (25 novembre 2026) : les remplacements des
-  // esquisses écartées, au plus `REMPLACEMENTS_MAX` tours d'une planche par modèle et d'une relecture (« jamais au grand
-  // jamais on propose une planche de logo sans les 12 logos fait correctement »), ET la réécriture du métier quand son
-  // contrôle gratuit le refuse.
-  return { maxMicro, probableMicro: Math.ceil(m.probable + repriseProbableMicro), repriseMicro, repriseProbableMicro, studioMaxMicro: Math.ceil(borneDuStudio(maxMicro, false, repriseMicro, REMPLACEMENTS_MAX) + m.max) };
+  const premier = { maxMicro: Math.ceil(m.max + repriseMicro), probableMicro: Math.ceil(m.probable + repriseProbableMicro) };
+  // Un tour de remplacement : au plus une planche par modèle et une relecture ; d'ordinaire, une planche (la moyenne des deux).
+  const unTour = { max: repriseMicro, probable: planchesProbable / Math.max(1, LOGO_MODELS.recherche.length) + r.probable };
+  const tours = avecLesReprises(premier, unTour, { reprises: REMPLACEMENTS_MAX, taux: TAUX_DES_REPRISES.esquisses.taux });
+  const q = avecLesReprises(tours, m, { reprises: o.metier === false ? 0 : 1, taux: TAUX_DES_REPRISES.metier.taux });
+  return { ...q, premierProbableMicro: premier.probableMicro, repriseMicro, repriseProbableMicro, studioMaxMicro: Math.ceil(borneDuStudio(premier.maxMicro, false, repriseMicro, REMPLACEMENTS_MAX) + m.max) };
 }
-/** N finalisations : le texte (GPT-6.2 Astra), le logo fini (2.6 Sunburst), sa relecture. */
+/**
+ * N finalisations : le texte (GPT-6.2 Astra), le logo fini (2.6 Sunburst), sa relecture, et la reprise de chaque logo
+ * refusé (le logo refait et relu ; le texte réécrit quand son contrôle le refuse), COMPTÉE AU CLIENT (30 novembre 2026) :
+ * au probable à sa part (`TAUX_DES_REPRISES.logoFini`, `texteDuLogo`), au plafond une reprise entière par logo.
+ */
 export function devisDesFinalisations(n: number): DevisDuLogo {
   const r = appel("redaction"), v = appel("logo");
   const un = r.max + logoFinalisationMaxMicro() + v.max;
-  const unProbable = microDe(PRIX_MESURES.redaction) + microDe((PRIX_MESURES.logoFini.min + PRIX_MESURES.logoFini.max) / 2) + v.probable;
-  const maxMicro = Math.ceil(un * n);
-  return { maxMicro, probableMicro: Math.ceil(unProbable * n), repriseMicro: Math.ceil(un * n), repriseProbableMicro: Math.ceil(unProbable * n), studioMaxMicro: borneDuStudio(maxMicro, false, Math.ceil(un * n), 1) };
+  const texteProbable = microDe(PRIX_MESURES.redaction), logoProbable = microDe((PRIX_MESURES.logoFini.min + PRIX_MESURES.logoFini.max) / 2) + v.probable;
+  const unProbable = texteProbable + logoProbable;
+  const premier = { maxMicro: Math.ceil(un * n), probableMicro: Math.ceil(unProbable * n) };
+  const logos = avecLesReprises(premier, { max: (logoFinalisationMaxMicro() + v.max) * n, probable: logoProbable * n }, { reprises: 1, taux: TAUX_DES_REPRISES.logoFini.taux });
+  const q = avecLesReprises(logos, { max: r.max * n, probable: texteProbable * n }, { reprises: 1, taux: TAUX_DES_REPRISES.texteDuLogo.taux });
+  return { ...q, premierProbableMicro: premier.probableMicro, repriseMicro: Math.ceil(un * n), repriseProbableMicro: Math.ceil(unProbable * n), studioMaxMicro: borneDuStudio(premier.maxMicro, false, Math.ceil(un * n), 1) };
 }
 /**
  * La part « logo » de l'accord unique de l'étape « La marque » : recherche, contrôle, N finalisations et leurs relectures
@@ -213,7 +231,7 @@ export function devisDesFinalisations(n: number): DevisDuLogo {
 export function devisDuLogo(n: number): DevisDuLogo {
   const a = devisDeLaRecherche(), b = devisDesFinalisations(n);
   const maxMicro = a.maxMicro + b.maxMicro, repriseMicro = a.repriseMicro + b.repriseMicro;
-  return { maxMicro, probableMicro: a.probableMicro + b.probableMicro, repriseMicro, repriseProbableMicro: a.repriseProbableMicro + b.repriseProbableMicro, studioMaxMicro: a.studioMaxMicro + b.studioMaxMicro };
+  return { maxMicro, probableMicro: a.probableMicro + b.probableMicro, premierProbableMicro: a.premierProbableMicro + b.premierProbableMicro, repriseMicro, repriseProbableMicro: a.repriseProbableMicro + b.repriseProbableMicro, studioMaxMicro: a.studioMaxMicro + b.studioMaxMicro };
 }
 /** « D'autres pistes » : de nouvelles planches (le métier est déjà écrit). Sur le budget du client, avec une carte. */
 export const devisDesPistes = (): DevisDuLogo => devisDeLaRecherche({ metier: false });
@@ -266,13 +284,13 @@ export function vraisAppels(o: { userId: string; projectId: string; jobId: strin
 
 // ---------------------------------------------------------------- les temps du parcours
 
-/** Le métier : un petit appel, un contrôle gratuit, une réécriture au plus (à la charge du Studio). */
+/** Le métier : un petit appel, un contrôle gratuit, une réécriture au plus (comptée au client, dans le prix annoncé : 30 novembre 2026). */
 export async function ecrireLeMetier(ai: GraphistesAi, o: { nom: string; activite: string; kind: "produits" | "services" }): Promise<{ ok: true; metier: Metier } | { ok: false; raison: string }> {
   const demande = demandeDuMetier(o);
   const m1 = await ai.metier(demande, 1);
   const f1 = controleDuMetier(m1, o.nom);
   if (!f1) return { ok: true, metier: m1 };
-  const m2 = await aLaChargeDuStudio(() => ai.metier(`${demande}\n\nTa première réponse ne convenait pas : ${f1}. Réécris-la.`, 2));
+  const m2 = await ai.metier(`${demande}\n\nTa première réponse ne convenait pas : ${f1}. Réécris-la.`, 2);
   const f2 = controleDuMetier(m2, o.nom);
   return f2 ? { ok: false, raison: f2 } : { ok: true, metier: m2 };
 }
@@ -282,12 +300,11 @@ export async function uneRecherche(ai: GraphistesAi, o: { nom: string; metier: M
   return rechercheDesEsquisses({
     planche: async (modele, prompt, tour) => { const r = await ai.planche(modele, prompt, `r${o.recherche}-t${tour}-${modele}`); return { png: r.png, requestId: r.recu?.requestId ?? null, usage: r.recu?.usage ?? null, coutMicro: r.recu?.coutMicro ?? null }; },
     relire: (images, nom, tour) => ai.relireEsquisses(images, nom, `r${o.recherche}-t${tour}-relecture`),
-    aLaChargeDuStudio: (fn) => aLaChargeDuStudio(fn),
     estPlafond: (e) => e instanceof CostCapReached,
   }, { nom: o.nom, metier: o.metier, depart: o.depart, eviter: o.eviter });
 }
 
-/** Une finalisation (le texte, le logo, la relecture ; une reprise unique à la charge du Studio). */
+/** Une finalisation (le texte, le logo, la relecture ; une reprise unique, comptée au client dans le prix annoncé). */
 export async function uneFinalisation(ai: GraphistesAi, o: { nom: string; metier: string; esquisse: Buffer; numero: number; detourer: FinalisationDeps["detourer"]; /** La phrase choisie par le client (absente : la règle d'avant). */ phrase?: PhraseVoulue }): Promise<Finalisation & { recus: (RecuDuLogo | null)[]; palette?: PaletteDuLogo }> {
   const recus: (RecuDuLogo | null)[] = [];
   const f = await finaliserUneEsquisse({
@@ -295,7 +312,6 @@ export async function uneFinalisation(ai: GraphistesAi, o: { nom: string; metier
     finaliser: async (jointe, t, tour) => { const r = await ai.finaliser(jointe, t, `e${o.numero}-logo-${tour}`); recus.push(r.recu); return r.png; },
     relire: (logo, esq, demande, tour) => ai.relireLogo(logo, esq, demande, `e${o.numero}-relecture-${tour}`),
     detourer: o.detourer,
-    aLaChargeDuStudio: (fn) => aLaChargeDuStudio(fn),
   }, { nom: o.nom, metier: o.metier, esquisse: o.esquisse, ...(o.phrase ? { phrase: o.phrase } : {}) });
   if (!f.ok) return { ...f, recus };
   // Le logo d'abord : ses couleurs, par le code (gratuit), à partir du logo détouré.

@@ -45,7 +45,7 @@ const GARDEES: Record<string, string[]> = {
   // Raccourcies le 24 novembre 2026 au soir (la phrase sous le nom gagne logo.autre) : chaque règle reste.
   "brand.save": ["(gratuit)", "nom, signature, couleurs de palette (#RRGGBB par rôle existant), polices", "validate : name, tagline, palette, fonts, logo", "Sans marque", "d'après la fiche de l'offre", "Le logo existant est conservé", "applyToSite propage la palette au site"],
   "logo.choisir": ["PAR LE CLIENT", "de 2 au max du forfait", "s'il le dit", "n° d'esquisse", "« aucune »", "ses mots", "Gratuit"],
-  "logo.autre": ["finit une esquisse montrée", "planche = celle qui le reçoit", "phrase : comme logo.choisir", "Payant (carte)", "à ta charge si son logo manque"],
+  "logo.autre": ["finit une esquisse montrée", "planche = celle qui le reçoit", "phrase : comme logo.choisir", "Payant (carte)", "aussi si son logo manque"],
   "gallery.create": ["PAYANT", "accord écrit du client d'abord", "CARRÉES", "UNIQUEMENT avec les faits donnés par le client", "une image ratée n'est pas posée et elle est signalée", "accordEcrit = ses mots exacts"],
 };
 

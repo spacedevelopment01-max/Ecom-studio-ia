@@ -150,7 +150,7 @@ describe("le script de l'essai de la planche en vrai (appels simulés)", async (
     expect(r.etat!.issues.join(" ")).toMatch(/ambiance/);
   });
 
-  it("une image refusée est refaite une fois, avec ses raisons, à la charge du Studio ; la refusée est gardée", async () => {
+  it("une image refusée est refaite une fois, avec ses raisons, comptée au client ; la refusée est gardée", async () => {
     verdicts = { "reference-2:1": { note: 6 } };
     const { r, lire, existe } = await lancer();
     expect(r.arret).toBeUndefined();
@@ -161,9 +161,9 @@ describe("le script de l'essai de la planche en vrai (appels simulés)", async (
     expect(JSON.parse(lire("relectures/references-1-verdict.json")).raisons["reference-2"]).toEqual(["sa fidélité n'est pas au niveau (6/10, il faut 8)"]);
     expect(JSON.parse(lire("relectures/references-2-verdict.json")).gardees).toEqual(["reference-2"]);
     expect(r.cases.find((c) => c.element === "reference-2")).toMatchObject({ gardee: true });
-    // La reprise (image et relecture) est à la charge du Studio.
-    expect(r.appels.filter((a) => a.studio)).toHaveLength(2);
-    expect(lire("rapport.txt")).toContain("essai 2 (reprise à la charge du Studio)");
+    // La reprise (image et relecture) est comptée au client depuis le 30 novembre 2026.
+    expect(r.appels.filter((a) => a.studio)).toHaveLength(0);
+    expect(lire("rapport.txt")).toContain("essai 2 (reprise comptée au client)");
   });
 
   it("une image refusée deux fois n'a pas de fichier HD : aucun troisième essai, l'aperçu garde sa case sur la planche", async () => {
@@ -284,12 +284,12 @@ describe("le script de l'essai de la planche en vrai (appels simulés)", async (
     expect(d.lignes.filter((l) => l.quoi === "retouche").reduce((n, l) => n + l.appels, 0)).toBe(17);
     expect(d.lignes.filter((l) => l.quoi === "reprise d'une retouche").reduce((n, l) => n + l.appels, 0)).toBe(17);
     expect(d.lignes.filter((l) => l.quoi === "relecture").map((l) => l.categorie)).toEqual(P.GROUPES.map((g) => P.NOM_DU_GROUPE[g]));
-    expect(d.lignes.filter((l) => l.charge === "Studio").every((l) => l.quand === "si le relecteur refuse")).toBe(true);
-    expect(Math.abs(d.probableMicro - s.probableMicro)).toBeLessThanOrEqual(2);
-    expect(Math.abs(d.probableAvecReprisesMicro - (s.probableMicro + s.repriseProbableMicro))).toBeLessThanOrEqual(4);
-    // Le garde-fou réserve le maximum de chaque appel : le plafond minimal est le plafond du client plus la borne du Studio.
-    expect(Math.abs(d.plafondMinimalMicro - (s.maxMicro + s.repriseMicro))).toBeLessThanOrEqual(4);
-    expect(Math.abs(d.plafondMinimalMicro - (s.maxMicro + s.studioMaxMicro))).toBeLessThanOrEqual(4);
+    expect(d.lignes.filter((l) => l.charge === "Studio")).toEqual([]);
+    expect(Math.abs(d.probableMicro - s.premierProbableMicro)).toBeLessThanOrEqual(2);
+    expect(Math.abs(d.probableAvecReprisesMicro - (s.premierProbableMicro + s.repriseProbableMicro))).toBeLessThanOrEqual(4);
+    // Le garde-fou réserve le maximum de chaque appel : le plafond minimal est le plafond du client, reprises comprises (comptées au client depuis le 30 novembre 2026 : le plafond de la tâche les couvre, la borne du Studio ne sert plus qu'aux pannes techniques).
+    expect(Math.abs(d.plafondMinimalMicro - s.maxMicro)).toBeLessThanOrEqual(4);
+    expect(Math.abs(s.maxMicro - (s.premierMaxMicro + s.repriseMicro))).toBeLessThanOrEqual(4);
     expect(d.plafondConseilleMicro).toBeGreaterThanOrEqual(d.plafondMinimalMicro);
     expect(d.plafondConseilleMicro % 100_000).toBe(0);
   });

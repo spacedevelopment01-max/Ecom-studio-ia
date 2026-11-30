@@ -42,8 +42,8 @@ describe("les boutons des anciens messages : une planche incomplète ne se chois
   });
 
   it("la phrase dessous, en français et en anglais, au tutoiement", () => {
-    expect(PHRASE_PLANCHE_INCOMPLETE.fr).toBe("Cette planche n'est pas encore complète : je la finis à ma charge, puis tu pourras la choisir.");
-    expect(PHRASE_PLANCHE_INCOMPLETE.en).toBe("This board isn't complete yet: I'll finish it at my expense, then you can choose it.");
+    expect(PHRASE_PLANCHE_INCOMPLETE.fr).toBe("Cette planche n'est pas encore complète : je la finis d'abord, puis tu pourras la choisir.");
+    expect(PHRASE_PLANCHE_INCOMPLETE.en).toBe("This board isn't complete yet: I'll finish it first, then you can choose it.");
   });
 });
 
@@ -80,12 +80,12 @@ describe("SINA propose de finir les planches, sans dépense pour le client", asy
   it("la phrase est construite sur ce qui manque vraiment, avec les vrais noms, en français juste et en anglais", () => {
     const trois = (["A", "B", "C"] as const).map((k) => ({ key: k, name: NOMS[k], manque: ["logo"] }));
     expect(D.phraseDuManque(trois)).toEqual({
-      fr: "Il manque le logo de Sillage, de Halo et de Pénombre. Je les finis à ma charge, ça ne te coûte rien. On y va ?",
-      en: "Still missing: the logo for Sillage, Halo and Pénombre. I'll finish them at my expense, it costs you nothing. Shall we go ahead?",
+      fr: "Il manque le logo de Sillage, de Halo et de Pénombre. Je peux les finir : je te dis d'abord ce que ça prend sur ton budget IA du mois. On y va ?",
+      en: "Still missing: the logo for Sillage, Halo and Pénombre. I can finish them: I first tell you what it takes from your monthly AI budget. Shall we go ahead?",
     });
-    expect(D.phraseDuManque([{ key: "A", name: "Aurore", manque: ["hero"] }]).fr).toBe("Il manque la grande scène d'Aurore. Je la finis à ma charge, ça ne te coûte rien. On y va ?");
+    expect(D.phraseDuManque([{ key: "A", name: "Aurore", manque: ["hero"] }]).fr).toBe("Il manque la grande scène d'Aurore. Je peux la finir : je te dis d'abord ce que ça prend sur ton budget IA du mois. On y va ?");
     expect(D.phraseDuManque([{ key: "A", name: "Sillage", manque: ["logo"] }, { key: "B", name: "Halo", manque: ["logo"] }, { key: "C", name: "Pénombre", manque: ["hero", "site"] }]).fr)
-      .toBe("Il manque le logo de Sillage et de Halo, la grande scène de Pénombre, et le haut du site de Pénombre. Je les finis à ma charge, ça ne te coûte rien. On y va ?");
+      .toBe("Il manque le logo de Sillage et de Halo, la grande scène de Pénombre, et le haut du site de Pénombre. Je peux les finir : je te dis d'abord ce que ça prend sur ton budget IA du mois. On y va ?");
     expect(D.boutonsDuMessage("les").oui).toEqual({ fr: "Oui, finis-les", en: "Yes, finish them" });
   });
 
@@ -97,7 +97,7 @@ describe("SINA propose de finir les planches, sans dépense pour le client", asy
     expect(emptySpend()).toEqual(avant);
     const m = proposes(t.cid);
     expect(m).toHaveLength(1);
-    expect(m[0].message).toBe("Il manque le logo de Sillage, de Halo et de Pénombre. Je les finis à ma charge, ça ne te coûte rien. On y va ?");
+    expect(m[0].message).toBe("Il manque le logo de Sillage, de Halo et de Pénombre. Je peux les finir : je te dis d'abord ce que ça prend sur ton budget IA du mois. On y va ?");
     expect(v.devants).toMatchObject({ ouverte: true, empreinte: m[0].devants.empreinte });
     expect(v.journey!.identities!.incompletes!.map((x: any) => x.name)).toEqual(["Sillage", "Halo", "Pénombre"]);
     // Rouvert : rien de plus.
@@ -109,7 +109,7 @@ describe("SINA propose de finir les planches, sans dépense pour le client", asy
     await fr(() => openThread(t.user, t.pid));
     const n = proposes(t.cid);
     expect(n).toHaveLength(2);
-    expect(n[1].message).toBe("Il manque le logo de Halo et de Pénombre. Je les finis à ma charge, ça ne te coûte rien. On y va ?");
+    expect(n[1].message).toBe("Il manque le logo de Halo et de Pénombre. Je peux les finir : je te dis d'abord ce que ça prend sur ton budget IA du mois. On y va ?");
     expect(emptySpend().calls).toBe(avant.calls);
   });
 
@@ -122,7 +122,7 @@ describe("SINA propose de finir les planches, sans dépense pour le client", asy
     expect(D.ligneDesPlanchesAFinir(t.cid, t.pid)).toBe("");
   });
 
-  it("« Oui, finis-les » ouvre la carte à 0 % et, accordée, lance la reprise à la charge du Studio, sans aucun appel à l'IA", async () => {
+  it("« Oui, finis-les » ouvre la carte de son coût probable et, accordée, lance la reprise, comptée au client (30 novembre 2026), sans aucun appel à l'IA", async () => {
     const t = await anciennes();
     await fr(() => openThread(t.user, t.pid));
     const empreinte = proposes(t.cid)[0].devants.empreinte;
@@ -131,8 +131,8 @@ describe("SINA propose de finir les planches, sans dépense pour le client", asy
     expect(v.run!.status).toBe("waiting_confirmation");
     // Le logo qui manque se fait par la méthode des graphistes, une planche à la fois (Sillage d'abord).
     expect(v.run!.pending).toMatchObject({ tool: "logo.pistes", reason: "cost", args: { planche: "A" } });
-    expect(v.run!.pending!.preview).toMatch(/À ma charge : 0 % de ton budget/);
-    expect(v.run!.pending!.preview).not.toMatch(/€/);
+    expect(v.run!.pending!.preview).toMatch(/Coût probable : /);
+    expect(v.run!.pending!.preview).not.toMatch(/À ma charge|€/);
     // Les boutons du message disparaissent : il a dit oui ; la ligne prioritaire aussi.
     expect(v.devants).toMatchObject({ ouverte: false });
     expect(D.ligneDesPlanchesAFinir(t.cid, t.pid)).toBe("");
@@ -144,7 +144,8 @@ describe("SINA propose de finir les planches, sans dépense pour le client", asy
     expect(raisonne).toBe(0); // SINA attend la fin de la reprise
     const { LOGO_GRAPHISTES_JOB } = await import("@/lib/syna-agent/logo-graphistes-tache");
     const job = one<{ payload: string }>("SELECT payload FROM jobs WHERE project_id=? AND type=? ORDER BY created_at DESC LIMIT 1", t.pid, LOGO_GRAPHISTES_JOB)!;
-    expect(json<any>(job.payload, {})).toMatchObject({ studio: true, phase: "recherche", nom: "Sillage", planche: "A" });
+    expect(json<any>(job.payload, {})).toMatchObject({ phase: "recherche", nom: "Sillage", planche: "A" });
+    expect(json<any>(job.payload, {}).studio).toBeUndefined();
     void SINA_BRAND_JOB;
     expect(emptySpend().calls).toBe(avant.calls);
     // Rien de nouveau posé pendant la reprise.
@@ -164,7 +165,8 @@ describe("SINA propose de finir les planches, sans dépense pour le client", asy
     const avec = await contexte("Bonjour, on en est où ?");
     expect(avec.startsWith("# À DIRE EN PREMIER, avant tout le reste\nIl manque le logo de Sillage, de Halo et de Pénombre")).toBe(true);
     expect(avec).toMatch(/logo\.pistes avec planche = A \(puis B, C, chaque fois qu'un logo est posé\)[\s\S]*logo\.autre/);
-    expect(avec).toMatch(/À ma charge : 0 % de ton budget/);
+    expect(avec).toMatch(/propose-lui de les finir, sur son budget[\s\S]*La carte d'accord dit son coût probable/);
+    expect(avec).not.toMatch(/À ma charge/);
     // « Plus tard » : c'est un non, la ligne ne revient pas (et les boutons disparaissent).
     const v = await fr(() => refuserLaProposition(t.user, t.cid, proposes(t.cid)[0].devants.empreinte));
     expect(v.devants).toMatchObject({ ouverte: false });

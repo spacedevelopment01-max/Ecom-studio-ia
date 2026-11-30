@@ -94,7 +94,7 @@ describe("le signe parasite isolé hors des mots : une petite finition, jamais u
     const png = await sharp({ create: { width: 1536, height: 2304, channels: 3, background: "#FFFFFF" } }).png().toBuffer();
     const valeurs = JSON.parse(fs.readFileSync(`${F}/valeurs-du-metier.json`, "utf8")).valeurs;
     const textes: string[] = [];
-    const deps = (verdicts: any[]) => ({ dessiner: async (_l: Buffer, _d: Buffer, t: string) => { textes.push(t); return png; }, relire: async (_b: Buffer[], _l: Buffer, _d: Buffer, _x: string, tour: number) => verdicts[tour - 1], aLaChargeDuStudio: <T,>(fn: () => Promise<T>) => fn() });
+    const deps = (verdicts: any[]) => ({ dessiner: async (_l: Buffer, _d: Buffer, t: string) => { textes.push(t); return png; }, relire: async (_b: Buffer[], _l: Buffer, _d: Buffer, _x: string, tour: number) => verdicts[tour - 1] });
     const o = { ...ATTENDU, texte: undefined, valeurs, logo: png, disposition: png };
     const seule = await P.dessinerLaPlanche(deps([v]), o);
     expect(seule.ok).toBe(true);

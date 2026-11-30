@@ -85,15 +85,15 @@ describe("1. les petites versions du logo en haute définition (sans le compact 
     expect(P.raisonsDuRefusDuLogoEnHd(undefined)).toEqual(["le relecteur ne l'a pas relue"]);
   });
 
-  it("une reprise unique, à la charge du Studio, avec ses raisons au début du texte ; refusée deux fois : l'agrandissement reste, et SINA le dit", async () => {
+  it("une reprise unique, comptée au client (30 novembre 2026), avec ses raisons au début du texte ; refusée deux fois : l'agrandissement reste, et SINA le dit", async () => {
     // Le badge refusé deux fois, l'icône refusée puis gardée.
     const s = simule((v, tour) => (v === "badge" ? { texteCirculaire: "different", note: 6 } : v === "icone" && tour === 1 ? { ajout: true } : {}));
     const res = await T.refaireLesLogosEnHdDeLaPlanche({ ai: s.ai, nom: "Écume", personnes: false, logo, tuiles: decoupe.apercus });
     expect(s.demandes.map((x) => x.cle)).toEqual(["logo-hd-icone", "logo-hd-favicon", "logo-hd-badge", "logo-hd-icone-r1", "logo-hd-badge-r1"]);
     expect(s.relectures.map((x) => x.cle)).toEqual(["relecture-logos-hd", "relecture-logos-hd-r1"]);
-    // La reprise, et elle seule, à la charge du Studio.
-    expect(s.demandes.map((x) => x.studio)).toEqual([false, false, false, true, true]);
-    expect(s.relectures.map((x) => x.studio)).toEqual([false, true]);
+    // La reprise des refusées est comptée au client depuis le 30 novembre 2026 : jamais à la charge du Studio.
+    expect(s.demandes.map((x) => x.studio)).toEqual([false, false, false, false, false]);
+    expect(s.relectures.map((x) => x.studio)).toEqual([false, false]);
     const reprise = s.demandes.find((x) => x.cle === "logo-hd-badge-r1")!.d.texte;
     expect(reprise).toBe(`${P.texteDuLogoEnHd({ version: "badge", nom: "Écume", personnes: false })}\n\nÀ corriger : son texte circulaire n'est pas celui de l'aperçu ; sa fidélité n'est pas au niveau (6/10, il faut 8).`);
     expect(res.get("icone")).toMatchObject({ ok: true });
@@ -232,13 +232,15 @@ describe("1. les petites versions du logo en haute définition (sans le compact 
     expect(assetData(getAsset(ev2.logos.find((l) => l.version === "icone")!.id)!).equals(assetData(getAsset(ev.logos.find((l) => l.version === "icone")!.id)!))).toBe(true);
   });
 
-  it("le devis : le premier tour au prix d'une image carrée de la planche en vrai, la reprise de toutes comprise dans le plafond minimal", () => {
+  it("le devis : le premier tour au prix d'une image carrée de la planche en vrai, la reprise de toutes comprise dans le plafond minimal", async () => {
     const d = T.devisDesLogosEnHd();
     expect(d.images).toBe(3);
     expect(d.relectures).toBe(1);
     expect(d.maxMicro).toBe(2 * d.repriseMicro);
-    expect(d.siToutEstRefaitMicro).toBe(2 * d.probableMicro);
-    expect(d.probableMicro).toBe(294_421);
+    expect(d.siToutEstRefaitMicro).toBe(2 * 294_421);
+    // Depuis le 30 novembre 2026, le probable compte la reprise à sa part mesurée (une version sur trois : Havane).
+    const { TAUX_DES_REPRISES } = await import("@/lib/syna-agent/reprises-comptees");
+    expect(d.probableMicro).toBe(Math.ceil(294_421 * (1 + TAUX_DES_REPRISES.logoEnHd.taux)));
   });
 });
 

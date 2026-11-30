@@ -164,14 +164,12 @@ describe("point 3 : le texte de la planche, le contrôle gratuit des valeurs, la
   });
 
   it("la planche entière : le relecteur reçoit les produits ; un produit inventé fait refaire la planche, la raison à la fin du texte", async () => {
-    const { aLaChargeDuStudio } = await import("@/lib/billing");
     const png = await sharp({ create: { width: 1536, height: 2304, channels: 3, background: "#FFFFFF" } }).png().toBuffer();
     const bon = { nomLu: "MOUTURE", logoFidele: true, copyrightLu: "© 2026 Mouture", domaineLu: "mouturefrance.fr — disponible", fautes: [], promesses: [], personnes: false, logoFonceSurFondSombre: false, motMaquette: false, copies: [], note: 9, pourquoi: "", phrasesLues: [{ emplacement: "logo", lignes: PHRASE, cachee: false }] };
     const textes: string[] = [], demandes: string[] = [];
     const r = await P.dessinerLaPlanche({
       dessiner: async (_l, _d, t) => { textes.push(t); return png; },
       relire: async (_b, _l, _d, demande, tour) => { demandes.push(demande); return tour === 1 ? { ...bon, produitsInventes: [{ ou: "Bloc 09, sachet", texte: "Éthiopie Yirgacheffe" }] } : bon; },
-      aLaChargeDuStudio,
     }, { nom: "Mouture", annee: 2026, domaine: { domaine: "mouturefrance.fr", statut: "disponible" }, personnes: false, animaux: false, phrase: PHRASE, valeurs, logo: png, disposition: png });
     expect(r.ok).toBe(true);
     expect(textes).toHaveLength(2);

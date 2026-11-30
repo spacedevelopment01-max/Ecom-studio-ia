@@ -3,7 +3,7 @@
  *
  * Pour un nouveau projet (sa planche de marque choisie a son image) et quand le réglage `sina.planche.envrai` est allumé,
  * la fin de la marque (brand-finish.ts) passe par ici : l'inventaire (un appel), les 17 images refaites (un appel chacune),
- * leurs relectures par groupe, une reprise au plus à la charge du Studio, puis le code seul (logos, palette, polices,
+ * leurs relectures par groupe, une reprise au plus comptée au client, puis le code seul (logos, palette, polices,
  * textes) et l'assemblage, gratuit. Chaque appel payé a son point de reprise : `brand:envrai:inventaire`,
  * `brand:envrai:<case>`, `brand:envrai:relecture:<groupe>`, `brand:envrai:<case>:r1` (et la relecture de la reprise,
  * `brand:envrai:relecture:<groupe>:r1`). Une relance de la tâche ne repaie rien ; l'assemblage se refait.
@@ -15,6 +15,7 @@ import type { z } from "zod";
 import { L } from "../i18n-server";
 import { callCostBoundMicro, estimateCallMicro, llmJson } from "../ai/llm";
 import { aLaChargeDuStudio, EUR } from "../billing";
+import { avecLesReprises, TAUX_DES_REPRISES } from "./reprises-comptees";
 import { aiElementDeLaPlanche, elementDeLaPlancheMaxMicro, recuDElementDeLaPlanche } from "../ai/media-providers";
 import { withTrace } from "../ai/trace";
 import { borneDuStudio } from "../ai/borne-du-studio";
@@ -68,27 +69,36 @@ export const PRIX_MESURES: Record<NomElement, number> = {
   "site-ordinateur": 0.0512, "site-telephone": 0.0359, "produit-1": 0.0499, "produit-2": 0.0499, "produit-3": 0.0499, emballage: 0.0553,
   "reference-1": 0.0516, "reference-2": 0.0516, "reference-3": 0.0516, "reference-4": 0.0516, "reference-5": 0.0516, "reference-6": 0.0516,
 };
-export type DevisDeLaPlancheEnVrai = { maxMicro: number; probableMicro: number; repriseMicro: number; repriseProbableMicro: number; studioMaxMicro: number; images: number };
+/** `premierProbableMicro` : le probable du premier passage seul, sans aucune reprise (pour le détail des essais). */
+export type DevisDeLaPlancheEnVrai = { maxMicro: number; probableMicro: number; premierMaxMicro: number; premierProbableMicro: number; repriseMicro: number; repriseProbableMicro: number; studioMaxMicro: number; images: number };
 /**
  * LE DEVIS de la planche en vrai (aucun appel) : l'inventaire, les 17 images (au plus : trois images jointes chacune, la
- * borne officielle des jetons en « high ») et les quatre relectures. La reprise : chaque image refaite une fois avec sa
- * relecture ; la borne du Studio compte UNE reprise. `faits` : les points de reprise déjà payés (une relance ne les repaie pas).
+ * borne officielle des jetons en « high ») et les quatre relectures. La reprise : chaque image refusée refaite une fois
+ * avec la relecture de son groupe, COMPTÉE AU CLIENT depuis le 30 novembre 2026 (`reprises-comptees.ts`) : au probable à
+ * sa part mesurée (`TAUX_DES_REPRISES.enVrai`), au plafond une reprise de toutes. La borne du Studio, inchangée, ne sert
+ * plus qu'aux pannes techniques. `faits` : les points de reprise déjà payés (une relance ne les repaie pas).
  */
 export function devisDeLaPlancheEnVrai(faits: readonly string[] = []): DevisDeLaPlancheEnVrai {
   const inv = appel("inventaire"), rel = appel("relecture"), fait = new Set(faits);
   let max = 0, probable = 0, reprise = 0, repriseProbable = 0, images = 0;
+  // Les reprises qui restent possibles (30 novembre 2026, comptées au client) : celles des groupes pas encore relus ; une
+  // image déjà faite peut encore être refusée par la relecture de son groupe qui reste.
+  let reste = 0, resteProbable = 0;
+  const relu = (g: Groupe) => fait.has(`brand:envrai:relecture:${g}`);
   if (!fait.has("brand:envrai:inventaire")) { max += inv.max; probable += inv.probable; }
   for (const n of NOMS_DES_ELEMENTS) {
     const m = elementDeLaPlancheMaxMicro(ELEMENTS[n].taille, 3), p = Math.round(PRIX_MESURES[n] * EUR);
     reprise += m; repriseProbable += p;
+    if (!relu(ELEMENTS[n].groupe)) { reste += m; resteProbable += p; }
     if (!fait.has(`brand:envrai:${n}`)) { max += m; probable += p; images++; }
   }
   for (const g of GROUPES) {
     reprise += rel.max; repriseProbable += rel.probable;
-    if (!fait.has(`brand:envrai:relecture:${g}`)) { max += rel.max; probable += rel.probable; }
+    if (!relu(g)) { reste += rel.max; resteProbable += rel.probable; max += rel.max; probable += rel.probable; }
   }
   const maxMicro = Math.ceil(max), repriseMicro = Math.ceil(reprise);
-  return { maxMicro, probableMicro: Math.ceil(probable), repriseMicro, repriseProbableMicro: Math.ceil(repriseProbable), studioMaxMicro: borneDuStudio(Math.max(1, maxMicro), false, repriseMicro, 1), images };
+  const q = avecLesReprises({ maxMicro, probableMicro: Math.ceil(probable) }, { max: reste, probable: resteProbable }, { reprises: 1, taux: TAUX_DES_REPRISES.enVrai.taux });
+  return { ...q, premierMaxMicro: maxMicro, premierProbableMicro: Math.ceil(probable), repriseMicro, repriseProbableMicro: Math.ceil(repriseProbable), studioMaxMicro: borneDuStudio(Math.max(1, maxMicro), false, repriseMicro, 1), images };
 }
 
 /**
@@ -173,7 +183,7 @@ export async function sansFondDuLogoEnHd(png: Buffer): Promise<{ ok: true; png: 
 /**
  * LES PETITES VERSIONS DU LOGO REFAITES EN HAUTE DÉFINITION (`refaireLesLogosEnHd`), avec les appels donnés : chacune
  * à partir de sa tuile de l'aperçu (`decoupe.apercus`), le logo officiel joint sur fond blanc ; relues en un appel ; une
- * reprise des refusées à la charge du Studio. `cles` : les clés des appels (les points de reprise de la tâche) ; sans elles,
+ * reprise des refusées comptée au client. `cles` : les clés des appels (les points de reprise de la tâche) ; sans elles,
  * « logo-hd-<version> » et « relecture-logos-hd » (« -r1 » pour la reprise).
  */
 export async function refaireLesLogosEnHdDeLaPlanche(o: {
@@ -201,7 +211,6 @@ export async function refaireLesLogosEnHdDeLaPlanche(o: {
       const cle = `relecture-logos-hd${tour > 1 ? "-r1" : ""}`;
       return etape(cle, () => o.ai.relire(items.flatMap((it) => [{ data: it.apercu, label: `${it.version} aperçu` }, { data: it.image, label: `${it.version} refaite` }]), demande, cle));
     },
-    aLaChargeDuStudio: (fn) => aLaChargeDuStudio(fn),
     sansFond: sansFondDuLogoEnHd,
   }, { nom: o.nom, personnes: o.personnes, logo: logoSurBlanc, tuiles: o.tuiles, versions: o.versions, ...(o.phrase?.length ? { phrase: o.phrase } : {}) });
 }
@@ -287,7 +296,7 @@ export async function plancheEnVrai(o: {
   const manquent = inventaireIncomplet(inventaire, NOMS_DES_ELEMENTS.filter((n) => decoupe.apercus.has(n)));
   if (manquent.length) notes.push(`inventaire sans ${manquent.join(", ")} : ces cases sont relues sans texte ni logo attendu`);
 
-  // 3. Les 17 images : refaites, relues par groupe, une reprise au plus à la charge du Studio.
+  // 3. Les 17 images : refaites, relues par groupe, une reprise au plus comptée au client.
   ctx.progress?.(0.25, L("Je refais chaque image de ta planche en haute définition", "Redoing each image of your board in high definition"));
   const brut = async (png: Buffer, element: string, tour: number, texte: string, recu: unknown) => {
     const a = await saveAsset({ ...o.who, data: png, name: `planche-en-vrai-${element}-${tour}-brut.png`, mime: "image/png", role: "planche-en-vrai-brut", origin: "generated", status: "ready", meta: { plancheEnVrai: { element, tour, texteEnvoye: texte, recu, brut: true } } });
@@ -302,7 +311,6 @@ export async function plancheEnVrai(o: {
     relire: (groupe: Groupe, items, demande, tour) => ctx.step(`brand:envrai:relecture:${groupe}${tour > 1 ? ":r1" : ""}`, () => ai.relire(
       items.flatMap((it) => [{ data: it.apercu, label: `${it.element} aperçu` }, { data: it.image, label: `${it.element} refaite` }, ...(it.photo ? [{ data: it.photo, label: `${it.element} produit` }] : [])]),
       demande, `relecture-${groupe}${tour > 1 ? "-r1" : ""}`)),
-    aLaChargeDuStudio: (fn) => aLaChargeDuStudio(fn),
   }, { nom, personnes: o.personnes, logo: logoSurBlanc, symbole: symboleSurBlanc, photo, apercus: decoupe.apercus, inventaire, debordes: decoupe.debordes,
     produits: o.produits?.length ? o.produits : produitsDeLaPlanche(pl.image.id), phrase: lignesDeLaPhrase(o.ligneDuLogo), ...(aDesFaits(faits) ? { faits } : {}) });
 
@@ -649,11 +657,17 @@ const surLaPlanche = (e: EtatPlancheEnVrai["elements"][number]) => e.idPlanche ?
 
 /** Les produits imaginés (sans photo du client) d'une planche en vrai. */
 export const produitsImagines = (ev: EtatPlancheEnVrai | undefined): NomElement[] => (ev?.elements ?? []).filter((e) => e.ambiance && e.element.startsWith("produit-")).map((e) => e.element);
-/** Le devis des produits refaits avec ses photos (sur son budget, avec une carte) : chaque produit et la relecture du groupe. */
+/**
+ * Le devis des produits refaits avec ses photos (sur son budget, avec une carte) : chaque produit et la relecture du groupe,
+ * et la reprise des refusés, comptée au client (30 novembre 2026 : au probable à sa part mesurée,
+ * `TAUX_DES_REPRISES.produitEnVrai` ; au plafond une reprise de tous). La borne du Studio, inchangée, ne sert plus qu'aux
+ * pannes techniques.
+ */
 export function devisDesProduitsEnVrai(n: number): { maxMicro: number; probableMicro: number; studioMaxMicro: number } {
   const rel = appel("relecture"), m = elementDeLaPlancheMaxMicro(ELEMENTS["produit-1"].taille, 3), p = Math.round(PRIX_MESURES["produit-1"] * EUR);
-  const maxMicro = Math.ceil(n * m + rel.max);
-  return { maxMicro, probableMicro: Math.ceil(n * p + rel.probable), studioMaxMicro: borneDuStudio(Math.max(1, maxMicro), false, maxMicro, 1) };
+  const premier = { maxMicro: Math.ceil(n * m + rel.max), probableMicro: Math.ceil(n * p + rel.probable) };
+  const q = avecLesReprises(premier, { max: n * m + rel.max, probable: n * p + rel.probable }, { reprises: 1, taux: TAUX_DES_REPRISES.produitEnVrai.taux });
+  return { ...q, studioMaxMicro: borneDuStudio(Math.max(1, premier.maxMicro), false, premier.maxMicro, 1) };
 }
 /**
  * Le devis d'UNE REPRISE de quelques cases, à la charge du Studio (aucun appel) : chaque image refaite (au plus : trois
@@ -670,18 +684,19 @@ export function devisDUneReprise(elements: readonly NomElement[]): { maxMicro: n
  * LE DEVIS DES PETITES VERSIONS DU LOGO EN HAUTE DÉFINITION (26 novembre 2026 ; sans le compact depuis le 27) : l'icône, le favicon et
  * le badge refaits à partir de leur tuile de l'aperçu, logo joint, au tarif d'une image carrée de la planche en vrai
  * (1088 × 1088, qualité haute, trois images jointes au plus : une borne large, deux partent), relus en un appel ; puis la
- * reprise des refusées, une fois, à la charge du Studio (au plus : toutes et une relecture). `probableMicro` : le
- * premier tour seul ; `siToutEstRefaitMicro` : avec la reprise de toutes ; `maxMicro` : la somme des maxima, reprise
- * comprise (le plafond minimal exact). Aucun appel.
+ * reprise des refusées, une fois, comptée au client (au plus : toutes et une relecture). `probableMicro` : le premier
+ * tour, plus la reprise à sa part mesurée (`TAUX_DES_REPRISES.logoEnHd`, 30 novembre 2026) ; `siToutEstRefaitMicro` : avec
+ * la reprise de toutes ; `maxMicro` : la somme des maxima, reprise comprise (le plafond minimal exact). Aucun appel.
  */
 export function devisDesLogosEnHd(n: number = VERSIONS_EN_HD.length): { maxMicro: number; probableMicro: number; siToutEstRefaitMicro: number; repriseMicro: number; images: number; relectures: number } {
   const rel = appel("relecture"), image = elementDeLaPlancheMaxMicro(TAILLE_DES_LOGOS_EN_HD, 3), prix = Math.round(PRIX_MESURES["publication-1x1"] * EUR);
   const tour = n * image + rel.max, probable = n * prix + rel.probable;
-  return { maxMicro: Math.ceil(2 * tour), probableMicro: Math.ceil(probable), siToutEstRefaitMicro: Math.ceil(2 * probable), repriseMicro: Math.ceil(tour), images: n, relectures: 1 };
+  const q = avecLesReprises({ maxMicro: Math.ceil(tour), probableMicro: Math.ceil(probable) }, { max: tour, probable }, { reprises: 1, taux: TAUX_DES_REPRISES.logoEnHd.taux });
+  return { maxMicro: q.maxMicro, probableMicro: q.probableMicro, siToutEstRefaitMicro: Math.ceil(2 * probable), repriseMicro: Math.ceil(tour), images: n, relectures: 1 };
 }
 /**
  * QUAND LE CLIENT ENVOIE SES PHOTOS : les cases des produits imaginés sont refaites avec sa photo jointe (mise en scène
- * gardée à l'identique), relues, une reprise au plus à la charge du Studio ; la planche est réassemblée (gratuit). Rend
+ * gardée à l'identique), relues, une reprise au plus comptée au client ; la planche est réassemblée (gratuit). Rend
  * l'état mis à jour.
  */
 export async function refaireLesProduitsEnVrai(o: { ctx: Etape; ai: PlancheEnVraiAi; who: { userId: string; projectId: string }; route: Route; etat: EtatPlancheEnVrai; personnes: boolean }): Promise<EtatPlancheEnVrai> {
@@ -698,7 +713,6 @@ export async function refaireLesProduitsEnVrai(o: { ctx: Etape; ai: PlancheEnVra
       return assetData(getAsset(id)!);
     },
     relire: (groupe, items, demande, tour) => o.ctx.step(`brand:envrai:relecture:${groupe}:photo${tour > 1 ? ":r1" : ""}`, () => o.ai.relire(items.flatMap((it) => [{ data: it.apercu, label: `${it.element} aperçu` }, { data: it.image, label: `${it.element} refaite` }, ...(it.photo ? [{ data: it.photo, label: `${it.element} produit` }] : [])]), demande, `relecture-${groupe}-photo`)),
-    aLaChargeDuStudio: (fn) => aLaChargeDuStudio(fn),
   }, { nom: o.route.name.trim(), personnes: o.personnes, logo, photo, apercus: decoupe.apercus, inventaire, elements: aRefaire, debordes: decoupe.debordes, produits: produitsDeLaPlanche(ev.demo), ...((f) => (aDesFaits(f) ? { faits: f } : {}))(faitsPermisDuProjet(o.who.projectId)) });
   const elements = [...ev.elements], issues: string[] = [];
   for (const n of aRefaire) {
@@ -775,7 +789,7 @@ export async function refaireLesLogosEnVrai(o: {
 /**
  * LES PETITES VERSIONS DU LOGO EN HAUTE DÉFINITION D'UNE PLANCHE EN VRAI DÉJÀ FAITE (26 novembre 2026). Pour les
  * versions reprises de l'aperçu (`logosDeLApercu`) : chacune refaite à partir de sa tuile, logo officiel joint, relues en
- * un appel, une reprise des refusées à la charge du Studio (`refaireLesLogosEnHdDeLaPlanche`) ; chaque appel a son point
+ * un appel, une reprise des refusées comptée au client (`refaireLesLogosEnHdDeLaPlanche`) ; chaque appel a son point
  * de reprise (`brand:envrai:logo-hd-<version>`, `brand:envrai:relecture-logos-hd`, « -r1 » pour la reprise) et chaque image
  * reçue est gardée comme média. Puis les logos sont refaits par le code avec les versions gardées
  * (`refaireLesLogosEnVrai`) : leurs fichiers (téléchargement, zip, favicons, symbole) sont les versions en haute
@@ -867,9 +881,10 @@ export async function reprendreDesCasesEnVrai(o: {
 }) {
   const logoSurBlanc = await sharp(o.logo).flatten({ background: "#FFFFFF" }).png().toBuffer();
   const symbole = o.separation.fiable ? await sharp(o.separation.symbole).flatten({ background: "#FFFFFF" }).png().toBuffer() : null;
-  return refaireLesElements({
+  // Une reprise d'un essai du propriétaire (scripts du studio privé d'essai), inchangée le 30 novembre 2026 : à la charge du
+  // Studio, sous le plafond de l'essai (`plafond-essai.ts`). Aucune porte côté client ne l'appelle.
+  return aLaChargeDuStudio(() => refaireLesElements({
     refaire: async (d) => (await o.ai.refaire(d, `${d.element}-reprise`)).png,
     relire: (g, items, demande) => o.ai.relire(items.flatMap((it) => [{ data: it.apercu, label: `${it.element} aperçu` }, { data: it.image, label: `${it.element} refaite` }, ...(it.photo ? [{ data: it.photo, label: `${it.element} produit` }] : [])]), demande, `relecture-${g}-reprise`),
-    aLaChargeDuStudio: (fn) => aLaChargeDuStudio(fn),
-  }, { nom: o.nom, personnes: o.personnes, logo: logoSurBlanc, symbole, photo: null, apercus: o.decoupe.apercus, inventaire: o.inventaire, debordes: o.debordes ?? o.decoupe.debordes, elements: o.elements, reprise: o.raisons, produits: o.produits, phrase: o.phrase, ...(o.faits ? { faits: o.faits } : {}) });
+  }, { nom: o.nom, personnes: o.personnes, logo: logoSurBlanc, symbole, photo: null, apercus: o.decoupe.apercus, inventaire: o.inventaire, debordes: o.debordes ?? o.decoupe.debordes, elements: o.elements, reprise: o.raisons, produits: o.produits, phrase: o.phrase, ...(o.faits ? { faits: o.faits } : {}) }));
 }

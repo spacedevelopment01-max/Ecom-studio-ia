@@ -7,7 +7,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { ACCORD_NI_COMPACT_NI_EMPILE, ACCORD_POLICES, EPREUVES, POLICES_DE_LA_MARQUE, VERSIONS_IDENTIQUES, phraseDeLaVersionIdentique, type Epreuve } from "./epreuves/catalogue";
+import { ACCORD_A_COMPLETER, ACCORD_NI_COMPACT_NI_EMPILE, ACCORD_POLICES, EPREUVES, PHRASE_D_ACCORD_PREVUE_DES_REPRISES, POLICES_DE_LA_MARQUE, REPRISES_AU_CLIENT, VERSIONS_IDENTIQUES, phraseDeLaVersionIdentique, phraseDesReprisesAuClient, versionDesReprises, type Epreuve } from "./epreuves/catalogue";
 import { route } from "./sina-routes-fixtures";
 
 process.env.STUDIO_SYNA_AGENT = "1";
@@ -34,7 +34,7 @@ describe("le banc d'épreuves : les verdicts du propriétaire ne se réécrivent
   });
   it("une épreuve remplacée par une décision datée garde son sceau à jamais et ne se rescelle pas", () => {
     const remplacees = EPREUVES.filter((e) => e.remplaceePar);
-    expect(remplacees.map((e) => e.id).sort()).toEqual(["logo-goutte-refusee", "consigne-de-sina-au-dessinateur", "logos-de-la-serie-trop-proches", "trait-sous-le-nom-repete", "ligne-la-marque-sans-idee-de-dessin", "serie-compte-les-logos-refuses", "refus-du-logo-une-seule-fois", "refus-du-client-toutes-tournures", "logo-demande-nue", "trait-pres-du-nom-un-par-serie-au-relecteur", "refus-et-consigne-apres-la-demande-nue", "serie-logo-completement-different", "trois-fois-le-meme-dessin", "logos-de-la-serie-dans-l-ordre", "pas-de-consigne-de-style-pour-un-logo", "demande-du-logo-couleurs-typo-fond", "relecteur-du-logo-qualite-seule", "planches-de-recherche-demande-exacte", "relecteur-du-logo-fini", "finalisation-ecrite-par-le-plus-fort", "relecteur-sans-refus-pour-trop-proche", "logo-refait-une-fois-avec-ses-raisons", "relecteur-juge-l-execution-pas-l-idee", "planche-refusee-deux-fois-jamais-montree", "vrai-produit-du-client-joint", "relecteur-petites-finitions-sans-refus", "planche-phrase-par-lignes-et-reprise-qui-part-toujours", "relecteur-de-planche-texte-lisible-et-promesses-mesurables", "planche-reprend-la-phrase-du-logo", "planche-en-vrai-a-l-identique", "planche-en-vrai-symbole-seul-et-bandeau-sans-marges", "planche-en-vrai-palette-mesuree-et-logos-en-hd", "accord-des-noms-compte-la-verification", "planche-en-vrai-finitions-nettoyees-et-police-de-l-apercu", "planche-en-vrai-identique-a-l-apercu", "planche-en-vrai-pas-identique-a-l-apercu-mouture", "planche-produits-de-la-fiche-seulement", "planche-en-vrai-textes-du-logo-et-faits-inventes", "planche-de-marque-openai", "planche-signe-parasite-petite-finition", "faits-a-montrer-demandes-avant-la-marque", "planche-en-vrai-specimen-mesure-et-ecran-du-reassemblage", "cout-probable-seul-et-arret-au-double", "planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe", "planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v2"].sort());
+    expect(remplacees.map((e) => e.id).sort()).toEqual(["logo-goutte-refusee", "consigne-de-sina-au-dessinateur", "logos-de-la-serie-trop-proches", "trait-sous-le-nom-repete", "ligne-la-marque-sans-idee-de-dessin", "serie-compte-les-logos-refuses", "refus-du-logo-une-seule-fois", "refus-du-client-toutes-tournures", "logo-demande-nue", "trait-pres-du-nom-un-par-serie-au-relecteur", "refus-et-consigne-apres-la-demande-nue", "serie-logo-completement-different", "trois-fois-le-meme-dessin", "logos-de-la-serie-dans-l-ordre", "pas-de-consigne-de-style-pour-un-logo", "demande-du-logo-couleurs-typo-fond", "relecteur-du-logo-qualite-seule", "planches-de-recherche-demande-exacte", "relecteur-du-logo-fini", "finalisation-ecrite-par-le-plus-fort", "relecteur-sans-refus-pour-trop-proche", "logo-refait-une-fois-avec-ses-raisons", "relecteur-juge-l-execution-pas-l-idee", "planche-refusee-deux-fois-jamais-montree", "vrai-produit-du-client-joint", "relecteur-petites-finitions-sans-refus", "planche-phrase-par-lignes-et-reprise-qui-part-toujours", "relecteur-de-planche-texte-lisible-et-promesses-mesurables", "planche-reprend-la-phrase-du-logo", "planche-en-vrai-a-l-identique", "planche-en-vrai-symbole-seul-et-bandeau-sans-marges", "planche-en-vrai-palette-mesuree-et-logos-en-hd", "accord-des-noms-compte-la-verification", "planche-en-vrai-finitions-nettoyees-et-police-de-l-apercu", "planche-en-vrai-identique-a-l-apercu", "planche-en-vrai-pas-identique-a-l-apercu-mouture", "planche-produits-de-la-fiche-seulement", "planche-en-vrai-textes-du-logo-et-faits-inventes", "planche-de-marque-openai", "planche-signe-parasite-petite-finition", "faits-a-montrer-demandes-avant-la-marque", "planche-en-vrai-specimen-mesure-et-ecran-du-reassemblage", "cout-probable-seul-et-arret-au-double", "planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe", "planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v2", ...REPRISES_AU_CLIENT.map((v) => v.id)].sort());
     for (const e of remplacees) {
       const r = e.remplaceePar!;
       // Le sceau ne change pas : celui du catalogue, celui de sceaux.json et celui figé au jour du remplacement.
@@ -49,10 +49,19 @@ describe("le banc d'épreuves : les verdicts du propriétaire ne se réécrivent
       expect(par && SCEAUX[par.id], `${e.id} → ${r.epreuve}`).toBeTruthy();
       while (par?.remplaceePar) { expect(vus.has(par.id), `boucle : ${par.id}`).toBe(false); vus.add(par.id); par = EPREUVES.find((x) => x.id === par!.remplaceePar!.epreuve); }
       expect(par && SCEAUX[par.id] && par.rejeu === "gratuit", `${e.id} → ${par?.id}`).toBeTruthy();
-      expect(["23 novembre 2026", "24 novembre 2026", "25 novembre 2026", "26 novembre 2026", "27 novembre 2026", "29 novembre 2026"]).toContain(r.decision);
-      expect(r.mots).toMatch(/^« (je pense qu'il ne faut pas donner d'informations sauf fait moi un logo pour une marque de bougies|En même temps il fallait garder la règle de le premier logo est fait|Et si on enlevait mes 50 logos de démo|Oui, marque trois-fois-le-meme-dessin|Oui, marque planches-de-recherche-demande-exacte|Oui, marque finalisation-ecrite-par-le-plus-fort|Oui, marque relecteur-sans-refus-pour-trop-proche|Oui, marque logo-refait-une-fois-avec-ses-raisons|Oui, marque vrai-produit-du-client-joint|Oui, marque relecteur-petites-finitions-sans-refus|Oui, marque relecteur-de-planche-texte-lisible-et-promesses-mesurables|Oui, marque planche-phrase-par-lignes-et-reprise-qui-part-toujours|Oui, marque planche-en-vrai-a-l-identique|Oui, marque planche-en-vrai-palette-mesuree-et-logos-en-hd|Oui, marque planche-en-vrai-finitions-nettoyees-et-police-de-l-apercu|Oui, marque planche-en-vrai-pas-identique-a-l-apercu-mouture|Oui, marque planche-produits-de-la-fiche-seulement|Oui, marque planche-de-marque-openai|Oui, marque planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v2)/);
+      // Les reprises au compte du client (30 novembre 2026) : la phrase d'accord écrite du propriétaire n'est pas encore là ;
+      // `ACCORD_A_COMPLETER` tient sa place, seulement pour ces onze épreuves, chacune remplacée par sa version « -v2 ». Une
+      // fois écrite, sa phrase mot pour mot remplace ce manque (et passe les contrôles ci-dessous, rejoués sur la phrase prévue).
+      if (r.mots === ACCORD_A_COMPLETER) {
+        expect(REPRISES_AU_CLIENT.map((v) => v.id)).toContain(e.id);
+        expect(r.epreuve).toBe(versionDesReprises(REPRISES_AU_CLIENT.find((v) => v.id === e.id)!));
+        expect(r.decision).toBe("30 novembre 2026");
+        continue;
+      }
+      expect(["23 novembre 2026", "24 novembre 2026", "25 novembre 2026", "26 novembre 2026", "27 novembre 2026", "29 novembre 2026", "30 novembre 2026"]).toContain(r.decision);
+      expect(r.mots).toMatch(/^« (je pense qu'il ne faut pas donner d'informations sauf fait moi un logo pour une marque de bougies|En même temps il fallait garder la règle de le premier logo est fait|Et si on enlevait mes 50 logos de démo|Oui, marque trois-fois-le-meme-dessin|Oui, marque planches-de-recherche-demande-exacte|Oui, marque finalisation-ecrite-par-le-plus-fort|Oui, marque relecteur-sans-refus-pour-trop-proche|Oui, marque logo-refait-une-fois-avec-ses-raisons|Oui, marque vrai-produit-du-client-joint|Oui, marque relecteur-petites-finitions-sans-refus|Oui, marque relecteur-de-planche-texte-lisible-et-promesses-mesurables|Oui, marque planche-phrase-par-lignes-et-reprise-qui-part-toujours|Oui, marque planche-en-vrai-a-l-identique|Oui, marque planche-en-vrai-palette-mesuree-et-logos-en-hd|Oui, marque planche-en-vrai-finitions-nettoyees-et-police-de-l-apercu|Oui, marque planche-en-vrai-pas-identique-a-l-apercu-mouture|Oui, marque planche-produits-de-la-fiche-seulement|Oui, marque planche-de-marque-openai|Oui, marque planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v2|Oui, marque erreur-de-sina-jamais-comptee)/);
       // Les accords écrits du 24 au 27 novembre 2026 nomment chaque épreuve qu'il remplace, et celle qui la remplace.
-      if (r.decision === "24 novembre 2026" || r.decision === "25 novembre 2026" || r.decision === "26 novembre 2026" || r.decision === "27 novembre 2026") { expect(r.mots, e.id).toContain(e.id); expect(r.mots, r.epreuve).toContain(r.epreuve); }
+      if (r.decision === "24 novembre 2026" || r.decision === "25 novembre 2026" || r.decision === "26 novembre 2026" || r.decision === "27 novembre 2026" || r.decision === "30 novembre 2026") { expect(r.mots, e.id).toContain(e.id); expect(r.mots, r.epreuve).toContain(r.epreuve); }
     }
   });
   it("chaque épreuve gratuite est rejouée ci-dessous", () => {
@@ -67,7 +76,13 @@ describe("le banc d'épreuves : les verdicts du propriétaire ne se réécrivent
  * son remplacement), elle garde ses attentes d'avant ; rejouée par l'épreuve qui la remplace (`sansCompactNiEmpile`), ce qui
  * nomme le logo compact ou le logo empilé suit le retrait, et tout le reste est rejoué tel quel.
  */
-type Retrait = { sansCompactNiEmpile?: boolean };
+type Retrait = { sansCompactNiEmpile?: boolean; /** Les reprises de qualité comptées au client (30 novembre 2026, `AuClient`). */ auClient?: boolean };
+/**
+ * `AuClient` : le rejeu d'une épreuve remplacée par sa version du 30 novembre 2026 (les reprises de qualité comptées au
+ * client). Rejouée seule (avant son remplacement), elle garde ses attentes d'avant ; rejouée par sa version (`auClient`),
+ * seules les vérifications de la charge d'une reprise changent, et tout le reste est rejoué tel quel.
+ */
+type AuClient = { auClient?: boolean };
 const rejeuxPartages: { finitionsEtPolice?: (o: { policeNommeeRemplacee: boolean }) => Promise<void>; identiqueALApercu?: (o: { empileDuCode: boolean } & Retrait) => Promise<void>; produitsDeLaFiche?: (o?: Retrait) => Promise<void>; textesDuLogoEtFaitsInventes?: () => Promise<void>;
   openai?: (o?: Retrait) => Promise<void>; signeParasite?: (o?: Retrait) => Promise<void>; specimen?: () => Promise<void>; coutProbable?: (o?: Retrait) => Promise<void>; repriseHd?: (o?: Retrait) => Promise<void>; faits?: (o?: Retrait) => Promise<void> } = {};
 
@@ -172,7 +187,6 @@ describe("les épreuves de la planche de marque (vraie chaîne, faux dessinateur
       finaliser: async () => { ordre.push("dessin"); const b = await logoSimple(); dessins.push(b); return b; },
       relire: async () => { ordre.push("relecture"); return ordre.length === 2 ? { ...bon, note: 5 } : bon; },
       detourer: async (png) => ({ ok: true, png }),
-      aLaChargeDuStudio: async (fn) => fn(),
     }, { nom: "Aplomb", metier: "un plombier", esquisse: await logoSimple() });
     expect(ordre).toEqual(["dessin", "relecture", "dessin", "relecture"]);
     expect(f.ok && f.logo).toBe(dessins[1]);
@@ -200,7 +214,8 @@ describe("les épreuves de la planche de marque (vraie chaîne, faux dessinateur
     expect(I.NOTE_MIN).toBe(8);
   });
 
-  epreuve("planche-a-trou-jamais-montree", async () => {
+  /** Le rejeu de planche-a-trou-jamais-montree, partagé avec sa version du 30 novembre 2026 (`auClient` : les reprises de qualité comptées au client). */
+  const rejeuPlancheATrou = async (o: AuClient = {}) => {
     // La planche n'a pas encore son logo (il vient de la méthode des graphistes) : le haut du site n'est pas dessiné, et il
     // manque à la planche avec le logo.
     const { r, timeline } = await planche({ slots: ["hero", "site"], logoFini: false });
@@ -215,10 +230,10 @@ describe("les épreuves de la planche de marque (vraie chaîne, faux dessinateur
     expect(J.planchesMontrees(j).map((x: any) => x.key)).toEqual(["B"]);
     const { journeyImages } = await import("@/lib/syna-agent/attachments");
     expect((await journeyImages(j)).some((x) => (x.label ?? "").startsWith(`Identité ${r.route.key} `))).toBe(false);
-    expect(J.journeyContext(j)).toMatch(/gardée de côté, NON montrée[\s\S]*il manque le logo, le haut du site[\s\S]*identity\.images[\s\S]*À ma charge : 0 % de ton budget/);
+    expect(J.journeyContext(j)).toMatch(new RegExp(String.raw`gardée de côté, NON montrée[\s\S]*il manque le logo, le haut du site[\s\S]*identity\.images[\s\S]*${o.auClient ? "sur son budget : la carte d'accord dit son coût probable" : "À ma charge : 0 % de ton budget"}`));
     // SINA dit ce qui bloque et propose la suite, à la charge du Studio : la carte d'accord le dit.
     const said = I.phrasePlancheGardee(r.route, ["logo", "site"], r.issues);
-    expect(said).toMatch(/je ne te montre pas cette planche, il lui manque le logo et le haut du site.*\. Je ne montre jamais une planche à trou : je peux refaire ce qui manque, à ma charge, rien n'est compté sur ton budget\./);
+    expect(said).toMatch(o.auClient ? /je ne te montre pas cette planche, il lui manque le logo et le haut du site.*\. Je ne montre jamais une planche à trou : je peux refaire ce qui manque ; je te dis d'abord ce que ça prend sur ton budget IA du mois\./ : /je ne te montre pas cette planche, il lui manque le logo et le haut du site.*\. Je ne montre jamais une planche à trou : je peux refaire ce qui manque, à ma charge, rien n'est compté sur ton budget\./);
     expect(said).not.toMatch(/nom dessiné|nom écrit seul/);
     const T = await import("@/lib/syna-agent/tools/identity");
     expect(T.finirPlanchesGardees(j, [r.route.key], ["site"])).toBe(true);
@@ -227,11 +242,14 @@ describe("les épreuves de la planche de marque (vraie chaîne, faux dessinateur
     const LT = await import("@/lib/syna-agent/tools/logo");
     expect(LT.logoAFinir(j, r.route.key)).toBe(true);
     expect(LT.logoAFinir(j, "B")).toBe(false);
-    expect(LT.travailDesPistes(j, r.route.key)).toMatchObject({ neuve: true, nom: r.route.name, planche: r.route.key, studio: true });
+    expect(LT.travailDesPistes(j, r.route.key)).toMatchObject({ neuve: true, nom: r.route.name, planche: r.route.key, [o.auClient ? "aFinir" : "studio"]: true });
     const { confirmationText } = await import("@/lib/syna-agent/loop");
     const user = await account();
-    expect(await confirmationText({ name: "identity.images", description: "x" } as any, {}, {} as any, user.id, null, { label: "finir ta planche", maxMicro: 50_000, studio: true })).toContain("À ma charge : 0 % de ton budget, rien n'est compté pour toi.");
-  });
+    expect(await confirmationText({ name: "identity.images", description: "x" } as any, {}, {} as any, user.id, null, { label: "finir ta planche", maxMicro: 50_000, studio: true })).toMatch(o.auClient ? /^(?![\s\S]*À ma charge)[\s\S]*Coût probable : / : /À ma charge : 0 % de ton budget, rien n'est compté pour toi\./);
+  };
+  epreuve("planche-a-trou-jamais-montree", () => rejeuPlancheATrou());
+  // Sa version du 30 novembre 2026 : le même rejeu, les reprises de qualité comptées au client.
+  epreuve("planche-a-trou-jamais-montree-v2", () => rejeuPlancheATrou({ auClient: true }));
 
   epreuve("image-sous-8-jamais-gardee", async () => {
     // Le haut du site de « Pénombre » : note 5, ok = faux, défaut « texte », tous les textes attendus présents.
@@ -412,7 +430,8 @@ describe("les épreuves du socle (fiche et verrous)", async () => {
   // Le symbole tiré du logo est un dessin de logo : son devis prend le tarif du modèle imposé des logos (23 novembre 2026).
   await (await import("./tarif-logo-fixture")).tarifDuModeleDesLogos();
 
-  epreuve("marque-finie-jamais-sans-logo", async () => {
+  /** Le rejeu de marque-finie-jamais-sans-logo, partagé avec sa version du 30 novembre 2026 (`auClient` : les reprises de qualité comptées au client). */
+  const rejeuMarqueFinieSansLogo = async (o: AuClient = {}) => {
     const T = await import("@/lib/syna-agent/tools/identity");
     const { threadView, confirmationText } = await import("@/lib/syna-agent/loop");
     const { getTool } = await import("@/lib/syna-agent/registry");
@@ -428,17 +447,17 @@ describe("les épreuves du socle (fiche et verrous)", async () => {
     const j = J.journeyOf(cid);
     // Elle n'est pas montrée comme finie ; SINA ne la présente pas et propose de refaire le logo à sa charge.
     expect(threadView(user, cid).journey.identities!.final).toMatchObject({ finished: false });
-    expect(J.journeyContext(j)).toMatch(/La marque — elle N'EST PAS finie[\s\S]*logo\.pistes \(planche = son identité\)[\s\S]*brand\.finish refait ce qui le porte[\s\S]*« À ma charge : 0 % de ton budget »/);
+    expect(J.journeyContext(j)).toMatch(o.auClient ? /La marque — elle N'EST PAS finie[\s\S]*logo\.pistes \(planche = son identité\)[\s\S]*brand\.finish refait ce qui le porte[\s\S]*sur son budget : la carte d'accord dit son coût probable/ : /La marque — elle N'EST PAS finie[\s\S]*logo\.pistes \(planche = son identité\)[\s\S]*brand\.finish refait ce qui le porte[\s\S]*« À ma charge : 0 % de ton budget »/);
     expect(J.journeyContext(j)).not.toMatch(/sa marque complète est affichée/);
     // La carte d'accord : à la charge du Studio, jamais comptée au client. Le logo se fait par la méthode des graphistes.
     const ctx: any = { user, conversationId: cid, runId: "epreuve-logo", projectId, attachment: () => null };
-    await expect(Promise.resolve().then(() => getTool("brand.finish")!.estimate!(ctx, {} as never))).rejects.toThrow(/méthode des graphistes, à ta charge \(logo\.pistes/);
+    await expect(Promise.resolve().then(() => getTool("brand.finish")!.estimate!(ctx, {} as never))).rejects.toThrow(o.auClient ? /méthode des graphistes, avec une carte \(logo\.pistes/ : /méthode des graphistes, à ta charge \(logo\.pistes/);
     const est = await getTool("logo.pistes")!.estimate!(ctx, { planche: "A" } as never);
-    expect(est).toMatchObject({ studio: true });
-    expect(await confirmationText(getTool("logo.pistes")!, { planche: "A" }, ctx, user.id, projectId, est)).toContain("À ma charge : 0 % de ton budget");
+    expect(o.auClient ? { studio: est.studio, label: est.label } : est).toMatchObject(o.auClient ? { studio: undefined, label: "finir ta planche : les pistes de son logo" } : { studio: true });
+    expect(await confirmationText(getTool("logo.pistes")!, { planche: "A" }, ctx, user.id, projectId, est)).toMatch(o.auClient ? /^(?![\s\S]*À ma charge)[\s\S]*Coût probable : / : /À ma charge : 0 % de ton budget/);
     // Le logo posé, ce qui le porte est refait à la charge du Studio.
     J.updateJourney(cid, (x) => { if (x.brandFinish) { delete x.brandFinish.manque; x.brandFinish.studio = true; } });
-    expect(await getTool("brand.finish")!.estimate!(ctx, {} as never)).toMatchObject({ studio: true });
+    { const fin = await getTool("brand.finish")!.estimate!(ctx, {} as never); expect(o.auClient ? { studio: fin.studio, label: fin.label } : fin).toMatchObject(o.auClient ? { studio: undefined, label: "finir ta marque : ce qui porte ton logo, refait avec lui" } : { studio: true }); }
     expect((await getTool("brand.finish")!.estimate!(ctx, { redo: ["hero"] } as never)).studio).toBeFalsy(); // un autre changement reste un goût du client
     void T;
     // Plus aucun nom dessiné en secours dans la marque finie, et la reprise part à la charge du Studio.
@@ -446,7 +465,10 @@ describe("les épreuves du socle (fiche et verrous)", async () => {
     expect(fin).not.toContain("savePlancheLogo(");
     expect(fin).toContain("if (!manqueLogo && loadProject(o.projectId).brand?.logo.assetId) {");
     expect(fs.readFileSync("src/lib/syna-agent/brand-chain.ts", "utf8")).toContain("return a.studio && j.brandFinish?.studio ? aLaChargeDuStudio(finir) : finir();");
-  });
+  };
+  epreuve("marque-finie-jamais-sans-logo", () => rejeuMarqueFinieSansLogo());
+  // Sa version du 30 novembre 2026 : le même rejeu, les reprises de qualité comptées au client.
+  epreuve("marque-finie-jamais-sans-logo-v2", () => rejeuMarqueFinieSansLogo({ auClient: true }));
 
   epreuve("etape-validee-qui-bouge", async () => {
     const user = await account(), projectId = project(user, "services") as string, cid = threadFor(user, projectId);
@@ -591,7 +613,8 @@ describe("les épreuves du socle (fiche et verrous)", async () => {
     // Un résultat d'outil y est court dès son entrée (jamais plus de 300 caractères de données).
     for (const b of fils.at(-1)!.filter((x) => x.includes("[résultat "))) expect((/données : (.*)$/m.exec(b)?.[1] ?? "").length).toBeLessThanOrEqual(300);
   });
-  epreuve("erreur-de-sina-jamais-comptee", async () => {
+  /** Le rejeu de erreur-de-sina-jamais-comptee, partagé avec sa version du 30 novembre 2026 (`auClient` : les reprises de qualité comptées au client). */
+  const rejeuErreurDeSina = async (o: AuClient = {}) => {
     const billing = await import("@/lib/billing");
     const { one, run } = await import("@/lib/db");
     const user = await account();
@@ -606,11 +629,17 @@ describe("les épreuves du socle (fiche et verrous)", async () => {
     expect(one<{ monthly_used: number }>("SELECT monthly_used FROM wallets WHERE user_id=?", user.id)!.monthly_used).toBe(avant);
     expect(one<{ amount: number }>("SELECT amount FROM ledger WHERE user_id=? AND type='studio'", user.id)!.amount).toBe(-25_000);
     const fs = await import("node:fs");
-    expect(fs.readFileSync("src/lib/syna-agent/loop.ts", "utf8")).toMatch(/aLaChargeDuStudio\(\(\) => reason\(user, run0, jobId, step, deps, noteDeControle/);
-    expect(fs.readFileSync("src/lib/syna-agent/loop.ts", "utf8")).toMatch(/aLaChargeDuStudio\(\(\) => reason\(user, r, jobId, step, deps, reviewNote/);
-    expect(fs.readFileSync("src/lib/syna-agent/brand-images.ts", "utf8")).toContain("retry ? aLaChargeDuStudio(");
-  });
-  epreuve("reprise-du-studio-jamais-bloquee-par-la-carte", async () => {
+    // Une panne technique (ci-dessus, une réservation de reprise) reste à la charge du Studio ; une réponse réécrite et une
+    // image refaite sont, depuis le 30 novembre 2026, comptées au client comme le premier essai.
+    expect(fs.readFileSync("src/lib/syna-agent/loop.ts", "utf8")).toMatch(o.auClient ? /out = await selonLePas\(\(\) => reason\(user, run0, jobId, step, deps, noteDeControle/ : /aLaChargeDuStudio\(\(\) => reason\(user, run0, jobId, step, deps, noteDeControle/);
+    expect(fs.readFileSync("src/lib/syna-agent/loop.ts", "utf8")).toMatch(o.auClient ? /out: await reason\(user, r, jobId, step, deps, reviewNote/ : /aLaChargeDuStudio\(\(\) => reason\(user, r, jobId, step, deps, reviewNote/);
+    expect(fs.readFileSync("src/lib/syna-agent/brand-images.ts", "utf8")).toContain(o.auClient ? 'const make = async (slot: ImageSlot, refs: Refs, prompt: string, retry = ""): Promise<void> => fabrique(slot, refs, prompt, retry);' : "retry ? aLaChargeDuStudio(");
+  };
+  epreuve("erreur-de-sina-jamais-comptee", () => rejeuErreurDeSina());
+  // Sa version du 30 novembre 2026 : le même rejeu, les reprises de qualité comptées au client.
+  epreuve("erreur-de-sina-jamais-comptee-v2", () => rejeuErreurDeSina({ auClient: true }));
+  /** Le rejeu de reprise-du-studio-jamais-bloquee-par-la-carte, partagé avec sa version du 30 novembre 2026 (`auClient` : les reprises de qualité comptées au client). */
+  const rejeuRepriseDuStudio = async (o: AuClient = {}) => {
     const billing = await import("@/lib/billing");
     const { one, run } = await import("@/lib/db");
     const { withTrace, CostCapReached, depensesDeLaTache } = await import("@/lib/ai/trace");
@@ -620,26 +649,33 @@ describe("les épreuves du socle (fiche et verrous)", async () => {
     run("UPDATE subscriptions SET status='active', plan='vendre', billing='month' WHERE user_id=?", user.id);
     billing.alignPeriod(user.id, Date.now());
     billing.syncAllowance(user.id);
-    const carte = 1_380_000, essai = carte / 3, meta = { task: "image_generation", provider: "openai", model: "gpt-image-2.6-flare" };
+    // Depuis le 30 novembre 2026, la carte compte toutes les reprises de qualité : trois essais par logo.
+    const carte = o.auClient ? 3 * 1_380_000 : 1_380_000, essai = 1_380_000 / 3, meta = { task: "image_generation", provider: "openai", model: "gpt-image-2.6-flare" };
     const paye = (studio: boolean) => { const rid = studio ? billing.aLaChargeDuStudio(() => billing.reserve(user.id, essai, meta)) : billing.reserve(user.id, essai, meta); billing.settle(rid, essai, null, "logo"); };
     const jobId = `epreuve-${Math.random()}`, payload = { capMicro: carte };
     const avant = one<{ monthly_used: number }>("SELECT monthly_used FROM wallets WHERE user_id=?", user.id)!.monthly_used;
     await withTrace({ jobId, costCapMicro: carte, studioCapMicro: borneDuStudioDe(payload) }, async () => {
       // Trois logos, trois essais chacun : le premier compté au client, les deux reprises à la charge du Studio.
-      for (let i = 0; i < 3; i++) { paye(false); paye(true); paye(true); }
-      expect(depensesDeLaTache(jobId)).toMatchObject({ client: carte, studio: 2 * carte });
+      // Depuis le 30 novembre 2026 : les trois essais de chaque logo sont comptés au client, sur sa carte qui les couvre.
+      for (let i = 0; i < 3; i++) { paye(false); paye(!o.auClient); paye(!o.auClient); }
+      expect(depensesDeLaTache(jobId)).toMatchObject(o.auClient ? { client: carte, studio: 0 } : { client: carte, studio: 2 * carte });
       // La carte est pleine : le client ne prend pas la borne du Studio.
       expect(() => paye(false)).toThrow(CostCapReached);
       // Budget du mois épuisé : une reprise du Studio n'y est pas soumise (la borne est pleine ici : elle s'arrête là).
       run("UPDATE wallets SET monthly_used = monthly_allowance WHERE user_id = ?", user.id);
-      expect(() => paye(true)).toThrow(CostCapReached);
+      // Une panne technique, à la charge du Studio (30 novembre 2026 : sa borne n'a rien pris aux logos), passe sans le toucher.
+      expect((() => { try { paye(true); return "passe"; } catch (e) { return e instanceof CostCapReached ? "refusée" : String(e); } })()).toBe(o.auClient ? "passe" : "refusée");
     });
     expect(one<{ monthly_used: number }>("SELECT monthly_used FROM wallets WHERE user_id=?", user.id)!.monthly_used - avant).toBeGreaterThanOrEqual(carte);
     await withTrace({ jobId: `${jobId}-2`, costCapMicro: carte, studioCapMicro: borneDuStudioDe(payload) }, async () => { paye(true); });
     // Les chaînes ne bloquent pas une reprise du Studio par le reste de la carte : la dépense comptée au client l'exclut.
     expect(fs.readFileSync("src/lib/syna-agent/budget.ts", "utf8")).toContain("return depensesDeLaTache(jobId).client;");
-  });
-  epreuve("charge-du-studio-jamais-au-budget-du-client", async () => {
+  };
+  epreuve("reprise-du-studio-jamais-bloquee-par-la-carte", () => rejeuRepriseDuStudio());
+  // Sa version du 30 novembre 2026 : le même rejeu, les reprises de qualité comptées au client.
+  epreuve("reprise-du-studio-jamais-bloquee-par-la-carte-v2", () => rejeuRepriseDuStudio({ auClient: true }));
+  /** Le rejeu de charge-du-studio-jamais-au-budget-du-client, partagé avec sa version du 30 novembre 2026 (`auClient` : les reprises de qualité comptées au client). */
+  const rejeuChargeDuStudio = async (o: AuClient = {}) => {
     const billing = await import("@/lib/billing");
     const { one, run } = await import("@/lib/db");
     const { withTrace, selonLaCharge, chargeDuStudio, depensesDeLaTache } = await import("@/lib/ai/trace");
@@ -652,7 +688,7 @@ describe("les épreuves du socle (fiche et verrous)", async () => {
     billing.syncAllowance(user.id);
     // La carte de Nadia : finir ses planches (les logos de Sillage et de Halo), « À ma charge : 0 % de ton budget ».
     const est = { label: "finir tes planches : 1 image qui manque", maxMicro: 765_584, studio: true };
-    expect(await confirmationText({ name: "identity.images", description: "x" } as any, {}, {} as any, user.id, null, est)).toContain("À ma charge : 0 % de ton budget, rien n'est compté pour toi.");
+    expect(await confirmationText({ name: "identity.images", description: "x" } as any, {}, {} as any, user.id, null, est)).toMatch(o.auClient ? /^(?![\s\S]*À ma charge)[\s\S]*Coût probable : / : /À ma charge : 0 % de ton budget, rien n'est compté pour toi\./);
     const payload = { capMicro: est.maxMicro, studioCapMicro: 2_296_752, imagesOnly: true, images: true, redo: ["A", "B"], slots: ["logo"], studio: true };
     const engage = () => one<{ m: number; r: number; t: number; rt: number }>("SELECT monthly_used m, reserved r, topup_balance t, reserved_topup rt FROM wallets WHERE user_id=?", user.id)!;
     const jobId = `epreuve-nadia-${Math.random()}`;
@@ -697,7 +733,10 @@ describe("les épreuves du socle (fiche et verrous)", async () => {
     expect(engage()).toEqual(depart);
     expect(rendreLaChargeDuStudio().lignes.filter((l) => l.tache === fuite)).toEqual([]);
     expect(engage()).toEqual(depart);
-  });
+  };
+  epreuve("charge-du-studio-jamais-au-budget-du-client", () => rejeuChargeDuStudio());
+  // Sa version du 30 novembre 2026 : le même rejeu, les reprises de qualité comptées au client.
+  epreuve("charge-du-studio-jamais-au-budget-du-client-v2", () => rejeuChargeDuStudio({ auClient: true }));
   epreuve("images-de-sina-toujours-openai", async () => {
     const { setJsonSetting } = await import("@/lib/settings");
     const { routeDesImagesDeSina } = await import("@/lib/ai/media-routing");
@@ -768,7 +807,8 @@ describe("l'épreuve de SINA qui prend les devants (planches incomplètes, aucun
   const fr = <T,>(fn: () => Promise<T> | T) => runWithLang({ ui: "fr", content: "fr" }, async () => fn());
   await (await import("./tarif-logo-fixture")).tarifDuModeleDesLogos();
 
-  epreuve("sina-propose-de-finir-les-planches", async () => {
+  /** Le rejeu de sina-propose-de-finir-les-planches, partagé avec sa version du 30 novembre 2026 (`auClient` : les reprises de qualité comptées au client). */
+  const rejeuProposeDeFinir = async (o: AuClient = {}) => {
     const user = await account(), pid = project(user) as string;
     const cid = (await fr(() => openThread(user, pid))).conversationId;
     const noms = { A: "Sillage", B: "Halo", C: "Pénombre" } as const;
@@ -780,19 +820,22 @@ describe("l'épreuve de SINA qui prend les devants (planches incomplètes, aucun
     const v = await fr(() => openThread(user, pid));
     await fr(() => openThread(user, pid));
     const poses = all<{ content_json: string }>("SELECT content_json FROM syna_messages WHERE conversation_id=? AND role='assistant'", cid).map((m) => json<any>(m.content_json, {})).filter((c) => c.devants);
-    expect(poses.map((c) => c.message)).toEqual(["Il manque le logo de Sillage, de Halo et de Pénombre. Je les finis à ma charge, ça ne te coûte rien. On y va ?"]);
+    expect(poses.map((c) => c.message)).toEqual([o.auClient ? "Il manque le logo de Sillage, de Halo et de Pénombre. Je peux les finir : je te dis d'abord ce que ça prend sur ton budget IA du mois. On y va ?" : "Il manque le logo de Sillage, de Halo et de Pénombre. Je les finis à ma charge, ça ne te coûte rien. On y va ?"]);
     expect(emptySpend()).toEqual(avant);
     // Les anciens boutons : grisés tant que la planche est incomplète.
     const inc = v.journey!.identities!.incompletes!;
     expect(["Je prends Sillage", "Je prends Halo"].map((c) => plancheDuBouton(c, inc))).toEqual(["A", "B"]);
-    expect(PHRASE_PLANCHE_INCOMPLETE.fr).toBe("Cette planche n'est pas encore complète : je la finis à ma charge, puis tu pourras la choisir.");
+    expect(PHRASE_PLANCHE_INCOMPLETE.fr).toBe(o.auClient ? "Cette planche n'est pas encore complète : je la finis d'abord, puis tu pourras la choisir." : "Cette planche n'est pas encore complète : je la finis à ma charge, puis tu pourras la choisir.");
     expect(ligneDesPlanchesAFinir(cid, pid)).toMatch(/^# À DIRE EN PREMIER/);
     // « Oui, finis-les » : la carte à 0 %, aucune dépense pour le client.
     const w = await fr(() => accepterLaProposition(user, cid, poses[0].devants.empreinte));
-    expect(w.run!.pending!.preview).toMatch(/À ma charge : 0 % de ton budget/);
+    expect(w.run!.pending!.preview).toMatch(o.auClient ? /^(?![\s\S]*À ma charge)[\s\S]*Coût probable : / : /À ma charge : 0 % de ton budget/);
     expect(ligneDesPlanchesAFinir(cid, pid)).toBe("");
     expect(emptySpend().calls).toBe(avant.calls);
-  });
+  };
+  epreuve("sina-propose-de-finir-les-planches", () => rejeuProposeDeFinir());
+  // Sa version du 30 novembre 2026 : le même rejeu, les reprises de qualité comptées au client.
+  epreuve("sina-propose-de-finir-les-planches-v2", () => rejeuProposeDeFinir({ auClient: true }));
 });
 
 describe("les épreuves des trois ratés des logos de l'essai réel de Nadia (version 02570ae1)", async () => {
@@ -830,7 +873,8 @@ describe("les épreuves des trois ratés des logos de l'essai réel de Nadia (ve
     return { user, pid, cid, sillage };
   }
 
-  epreuve("jamais-de-question-sur-le-logo", async () => {
+  /** Le rejeu de jamais-de-question-sur-le-logo, partagé avec sa version du 30 novembre 2026 (`auClient` : les reprises de qualité comptées au client). */
+  const rejeuJamaisDeQuestion = async (o: AuClient = {}) => {
     const { defautsDuMessage, questionSurLeLogo } = await import("@/lib/syna-agent/controle-message");
     const regle = { etape: 1, payant: () => true, lance: false };
     expect(defautsDuMessage({ message: QUESTION_DE_SINA, actions: [] }, regle).join(" ")).toMatch(/On ne demande jamais au client ce qu'il veut ou non dans son logo/);
@@ -844,15 +888,18 @@ describe("les épreuves des trois ratés des logos de l'essai réel de Nadia (ve
     const r = submitMessage(t.user, t.cid, { requestId: `req-${Math.random()}`, text: PHRASE_DE_NADIA });
     const studio: boolean[] = [];
     await fr(() => runAgent(r.id, r.job_id!, { reason: async () => { studio.push(chargeDuStudio()); return studio.length === 1 ? { message: QUESTION_DE_SINA, actions: [], question: null, done: false } : { message: "Je t'en refais un autre pour Halo. La carte te montre le prix.", actions: [{ tool: "logo.pistes", args: { planche: "B" } }], question: null, done: false }; } }));
-    expect(studio).toEqual([false, true]);
+    expect(studio).toEqual(o.auClient ? [false, false] : [false, true]);
     const v = await fr(() => threadView(t.user, t.cid));
     expect(v.messages.filter((m: any) => m.role === "assistant").map((m: any) => m.content?.message)).not.toContain(QUESTION_DE_SINA);
     // Un ancien projet passe lui aussi par la méthode des graphistes : de nouvelles pistes pour le nom de Halo, sur son budget.
     expect(v.run!.pending).toMatchObject({ tool: "logo.pistes", reason: "cost", args: { planche: "B" } });
     // Elle choisit ensuite son esquisse ; SINA la finit pour Halo, avec la carte (jamais une question sur le logo).
     const { travailDesPistes } = await import("@/lib/syna-agent/tools/logo");
-    expect(travailDesPistes(J.journeyOf(t.cid), "B")).toMatchObject({ neuve: true, nom: "Halo", planche: "B", studio: false });
-  });
+    expect(travailDesPistes(J.journeyOf(t.cid), "B")).toMatchObject({ neuve: true, nom: "Halo", planche: "B", [o.auClient ? "aFinir" : "studio"]: false });
+  };
+  epreuve("jamais-de-question-sur-le-logo", () => rejeuJamaisDeQuestion());
+  // Sa version du 30 novembre 2026 : le même rejeu, les reprises de qualité comptées au client.
+  epreuve("jamais-de-question-sur-le-logo-v2", () => rejeuJamaisDeQuestion({ auClient: true }));
 
   // Remplacée (méthode des graphistes) : l'ancienne série de logos est retirée ; ce qui reste vrai est rejoué par « esquisses-choisies-selon-le-forfait ».
   epreuve("logos-de-la-serie-dans-l-ordre", () => {});
@@ -871,6 +918,8 @@ describe("les épreuves de la méthode des graphistes (24 novembre 2026)", async
   const { finaliserUneEsquisse, consigneDeFinalisation, LIGNE_D_EVOLUTION, controleDuTexte, raisonsDuRefus } = await import("@/lib/syna-agent/logo-finalisation");
   const { demandeDeRecherche, lancerLesPlanches } = await import("@/lib/syna-agent/logo-recherche");
   const { requeteDePlanche, champsDeFinalisation } = await import("@/lib/ai/media-providers");
+  // Qui paie une reprise, lu sur le vrai moteur (30 novembre 2026 : les reprises de qualité sont comptées au client).
+  const { chargeDuStudio } = await import("@/lib/ai/trace");
   const { basculer, messageDuChoix } = await import("@/lib/syna-agent/choix-esquisses");
   const NOM = "Halo", METIER = "une entreprise qui fabrique des bougies parfumées en cire végétale";
   const TEXTE = `Transforme cette esquisse en véritable logo contemporain pour ${NOM}, ${METIER}. Conserve l'idée centrale : un halo autour du H. Fais évoluer cette idée vers une identité plus aboutie et plus distinctive. style vectoriel, fond blanc uni, pas de maquette, pas d'ombre, pas d'effet 3D, pas de texture réaliste, pas de dégradé excessif`;
@@ -884,7 +933,6 @@ describe("les épreuves de la méthode des graphistes (24 novembre 2026)", async
       finaliser: async (_e, t) => { envoyes.push(t); return png(); },
       relire: async () => ({ ...bon, note: 5 }),
       detourer: async (p) => ({ ok: true, png: p }),
-      aLaChargeDuStudio: async (fn) => fn(),
     }, { nom: NOM, metier: METIER, esquisse: await png() });
     // Refusé deux fois : pas gardé, jamais un troisième essai ; la reprise porte les raisons du refus, en corrections au
     // début du texte (25 novembre 2026, reprise-du-logo-a-partir-du-refuse).
@@ -979,7 +1027,6 @@ describe("les épreuves de la méthode des graphistes (24 novembre 2026)", async
       finaliser: async (_e, t) => { envoyes.push(t); return png(); },
       relire: async () => bien,
       detourer: async (p) => (++detourages === 1 ? { ok: false, why: "le fond ne se retire pas proprement" } : { ok: true, png: p }),
-      aLaChargeDuStudio: async (fn) => fn(),
     }, { nom: NOM, metier: METIER, esquisse: await png() });
     expect(r.ok).toBe(true);
     expect(envoyes).toEqual([TEXTE, `Corrige uniquement : le fond ne se retire pas proprement ; garde tout le reste à l'identique.\n\n${TEXTE}`]);
@@ -990,7 +1037,8 @@ describe("les épreuves de la méthode des graphistes (24 novembre 2026)", async
     expect(src).toContain('logo: { input: 3_500, output: 1_500, max: 10_000, modele: "strong" as const, effort: "high" },');
   });
 
-  epreuve("phrase-de-l-esquisse-au-choix-du-client", async () => {
+  /** Le rejeu de phrase-de-l-esquisse-au-choix-du-client, partagé avec sa version du 30 novembre 2026 (`auClient` : les reprises de qualité comptées au client). */
+  const rejeuPhraseDeLEsquisse = async (o: AuClient = {}) => {
     const E = await import("@/lib/syna-agent/esquisses");
     const P = await import("@/lib/syna-agent/phrase-sous-le-nom");
     const F = await import("@/lib/syna-agent/logo-finalisation");
@@ -1057,11 +1105,13 @@ describe("les épreuves de la méthode des graphistes (24 novembre 2026)", async
       finaliser: async (_e, x) => { envoyes.push(x); return png(); },
       relire: async () => verdicts.shift()!,
       detourer: async (p) => ({ ok: true, png: p }),
-      aLaChargeDuStudio: async (fn) => fn(),
     }, { nom: NOM, metier: METIER, esquisse: await png(), phrase: voulue });
     expect(r.ok).toBe(true);
     expect(envoyes[1]).toBe(`Corrige uniquement : la phrase choisie par le client est mal écrite (« La lumiere coulée à la main » au lieu de « ${SLOGAN} ») ; garde tout le reste à l'identique.\n\n${AVEC}`);
-  });
+  };
+  epreuve("phrase-de-l-esquisse-au-choix-du-client", () => rejeuPhraseDeLEsquisse());
+  // Sa version du 30 novembre 2026 : le même rejeu, les reprises de qualité comptées au client.
+  epreuve("phrase-de-l-esquisse-au-choix-du-client-v2", () => rejeuPhraseDeLEsquisse({ auClient: true }));
 
   epreuve("relecteur-du-logo-fini", () => {
     expect(raisonsDuRefus(bon, NOM)).toEqual([]);
@@ -1107,7 +1157,6 @@ describe("les épreuves de la méthode des graphistes (24 novembre 2026)", async
         finaliser: async (_e, t) => { envoyes.push(t); studio.push(dansLeStudio); return png(); },
         relire: async () => suite.shift(),
         detourer: detourer ?? (async (p) => ({ ok: true, png: p })),
-        aLaChargeDuStudio: async (fn) => { dansLeStudio = true; try { return await fn(); } finally { dansLeStudio = false; } },
       }, { nom: RACINE, metier: PEPINIERE, esquisse: await png() });
       return { r, envoyes, studio };
     };
@@ -1234,7 +1283,6 @@ describe("les épreuves de la méthode des graphistes (24 novembre 2026)", async
         finaliser: async (_j, t) => { envoyes.push(t); studio.push(dansLeStudio); return png(); },
         relire: async () => suite.shift(),
         detourer: async (p) => ({ ok: true, png: p }),
-        aLaChargeDuStudio: async (fn) => { dansLeStudio = true; try { return await fn(); } finally { dansLeStudio = false; } },
       }, { nom: RACINE, metier: PEPINIERE, esquisse: await png() });
       return { r, envoyes, studio };
     };
@@ -1263,7 +1311,8 @@ describe("les épreuves de la méthode des graphistes (24 novembre 2026)", async
     expect(F.raisonsDuRefus({ ...range, note: 9, phrase: "PÉPINIÈRE EN LIGNE" }, RACINE, choisie)).toEqual([]);
   });
 
-  epreuve("relecteur-du-logo-sans-arche", async () => {
+  /** Le rejeu de relecteur-du-logo-sans-arche, partagé avec sa version du 30 novembre 2026 (`auClient` : les reprises de qualité comptées au client). */
+  const rejeuSansArche = async (o: AuClient = {}) => {
     const F = await import("@/lib/syna-agent/logo-finalisation");
     const { NOTE_DU_PROPRIETAIRE } = await import("@/lib/syna-agent/note-du-proprietaire");
     const RACINE = "Racine", PEPINIERE = "une pépinière qui cultive et vend en ligne des plantes, des arbustes et des jeunes arbres";
@@ -1327,13 +1376,11 @@ describe("les épreuves de la méthode des graphistes (24 novembre 2026)", async
     const TEXTE_R = `Transforme cette esquisse en véritable logo contemporain pour ${RACINE}, ${PEPINIERE}. Conserve l'idée centrale : une feuille tient lieu de point sur le i. Fais évoluer cette idée vers une identité plus aboutie et plus distinctive. style vectoriel, fond blanc uni, pas de maquette, pas d'ombre, pas d'effet 3D, pas de texture réaliste, pas de dégradé excessif`;
     const finir = async (suite: any[]) => {
       const envoyes: string[] = [], studio: boolean[] = [];
-      let dansLeStudio = false;
       const r = await finaliserUneEsquisse({
         rediger: async () => ({ idee_centrale: "une feuille sur le i", texte: TEXTE_R }),
-        finaliser: async (_j, t) => { envoyes.push(t); studio.push(dansLeStudio); return png(); },
+        finaliser: async (_j, t) => { envoyes.push(t); studio.push(chargeDuStudio()); return png(); },
         relire: async () => suite.shift(),
         detourer: async (p) => ({ ok: true, png: p }),
-        aLaChargeDuStudio: async (fn) => { dansLeStudio = true; try { return await fn(); } finally { dansLeStudio = false; } },
       }, { nom: RACINE, metier: PEPINIERE, esquisse: await png() });
       return { r, envoyes, studio };
     };
@@ -1347,7 +1394,7 @@ describe("les épreuves de la méthode des graphistes (24 novembre 2026)", async
     const refait = await finir([{ ...range, note: 6, defauts: [grave], finitions: ["la feuille est un peu haute"] }, { ...range, note: 9, finitions: [] }]);
     expect(refait.r.ok).toBe(true);
     expect(refait.envoyes[1]).toBe(`Corrige uniquement : ${grave} ; la feuille est un peu haute ; garde tout le reste à l'identique.\n\n${TEXTE_R}`);
-    expect(refait.studio).toEqual([false, true]);
+    expect(refait.studio).toEqual(o.auClient ? [false, false] : [false, true]);
     const deuxFois = await finir([{ ...range, note: 6, defauts: [grave] }, { ...range, note: 6, defauts: [grave] }]);
     expect(deuxFois.r.ok).toBe(false);
     expect(deuxFois.envoyes).toHaveLength(2);
@@ -1369,9 +1416,13 @@ describe("les épreuves de la méthode des graphistes (24 novembre 2026)", async
     expect(E.appliquerLaRelecture(RACINE, [{ modele: "m", index: 0, png: Buffer.from("x"), requestId: null }], v, 1).gardees).toHaveLength(1);
     // La règle sans arche reste pour les photos du site.
     expect(fs.readFileSync("src/lib/syna-agent/custom-theme/tenue.ts", "utf8")).toMatch(/sansArche/);
-  });
+  };
+  epreuve("relecteur-du-logo-sans-arche", () => rejeuSansArche());
+  // Sa version du 30 novembre 2026 : le même rejeu, les reprises de qualité comptées au client.
+  epreuve("relecteur-du-logo-sans-arche-v2", () => rejeuSansArche({ auClient: true }));
 
-  epreuve("reprise-du-logo-a-partir-du-refuse", async () => {
+  /** Le rejeu de reprise-du-logo-a-partir-du-refuse, partagé avec sa version du 30 novembre 2026 (`auClient` : les reprises de qualité comptées au client). */
+  const rejeuRepriseDuRefuse = async (o: AuClient = {}) => {
     const F = await import("@/lib/syna-agent/logo-finalisation");
     const RACINE = "Racine", PEPINIERE = "une pépinière qui cultive et vend en ligne des plantes, des arbustes et des jeunes arbres";
     const TEXTE_R = `Transforme cette esquisse en véritable logo contemporain pour ${RACINE}, ${PEPINIERE}. Conserve l'idée centrale : une feuille tient lieu de point sur le i. Fais évoluer cette idée vers une identité plus aboutie et plus distinctive. style vectoriel, fond blanc uni, pas de maquette, pas d'ombre, pas d'effet 3D, pas de texture réaliste, pas de dégradé excessif`;
@@ -1384,13 +1435,11 @@ describe("les épreuves de la méthode des graphistes (24 novembre 2026)", async
     const esquisse = await teinte("#6B4E2E");
     const finir = async (suite: any[], o: { detourer?: (p: Buffer) => Promise<any> } = {}) => {
       const envoyes: string[] = [], jointes: Buffer[] = [], dessines: Buffer[] = [], references: Buffer[] = [], studio: boolean[] = [];
-      let dansLeStudio = false;
       const r = await finaliserUneEsquisse({
         rediger: async () => ({ idee_centrale: "une feuille sur le i", texte: TEXTE_R }),
-        finaliser: async (jointe, t) => { envoyes.push(t); jointes.push(jointe); studio.push(dansLeStudio); const p = await teinte(["#1F5B2E", "#2E1F5B", "#5B2E1F"][dessines.length]); dessines.push(p); return p; },
+        finaliser: async (jointe, t) => { envoyes.push(t); jointes.push(jointe); studio.push(chargeDuStudio()); const p = await teinte(["#1F5B2E", "#2E1F5B", "#5B2E1F"][dessines.length]); dessines.push(p); return p; },
         relire: async (_l, reference) => { references.push(reference); return suite.shift(); },
         detourer: o.detourer ?? (async (p) => ({ ok: true, png: p })),
-        aLaChargeDuStudio: async (fn) => { dansLeStudio = true; try { return await fn(); } finally { dansLeStudio = false; } },
       }, { nom: RACINE, metier: PEPINIERE, esquisse });
       return { r, envoyes, jointes, dessines, references, studio };
     };
@@ -1408,7 +1457,7 @@ describe("les épreuves de la méthode des graphistes (24 novembre 2026)", async
     expect(a.envoyes[1].startsWith("Corrige uniquement : ")).toBe(true);
     expect(a.envoyes[1].endsWith(TEXTE_R)).toBe(true);
     expect(a.envoyes[1]).not.toMatch(/À corriger/);
-    expect(a.studio).toEqual([false, true]);
+    expect(a.studio).toEqual(o.auClient ? [false, false] : [false, true]);
     // Toutes les raisons du refus deviennent des corrections, sous la même forme stable.
     expect(F.debutDeReprise(["le nom est mal écrit (« Racines » au lieu de « Racine »)", "l'idée de l'esquisse est perdue"])).toBe("Corrige uniquement : le nom est mal écrit (« Racines » au lieu de « Racine ») ; l'idée de l'esquisse est perdue ; garde tout le reste à l'identique.");
     expect(F.debutDeReprise(["il n'est pas au niveau (7/10, il faut 8)"])).toBe("Corrige uniquement : il n'est pas au niveau (7/10, il faut 8) ; garde tout le reste à l'identique.");
@@ -1436,7 +1485,6 @@ describe("les épreuves de la méthode des graphistes (24 novembre 2026)", async
       finaliser: async (jointe, x) => { vus.jointes.push(jointe); vus.textes.push(x); const p = await teinte(["#1F5B2E", "#2E1F5B"][vus.dessines.length]); vus.dessines.push(p); return p; },
       relire: async (_l, reference) => { vus.references.push(reference); return suite.shift()!; },
       detourer: async (p) => ({ ok: true, png: p }),
-      aLaChargeDuStudio: async (fn) => fn(),
     }, { nom: RACINE, metier: PEPINIERE, logo: origine, demande: "en vert sapin" });
     expect(t.ok).toBe(true);
     expect(vus.jointes[0].equals(origine)).toBe(true);
@@ -1446,7 +1494,10 @@ describe("les épreuves de la méthode des graphistes (24 novembre 2026)", async
     // La planche de marque garde sa propre reprise (ses raisons à la fin du texte) : rien n'y change.
     expect(fs.readFileSync("src/lib/syna-agent/planche-de-marque.ts", "utf8")).toContain("export const finDeReprise = (raisons: readonly string[]) => `À corriger : ${raisons.join(\" ; \")}.`;");
     expect(fs.readFileSync("src/lib/syna-agent/logo-finalisation.ts", "utf8")).not.toContain("À corriger");
-  });
+  };
+  epreuve("reprise-du-logo-a-partir-du-refuse", () => rejeuRepriseDuRefuse());
+  // Sa version du 30 novembre 2026 : le même rejeu, les reprises de qualité comptées au client.
+  epreuve("reprise-du-logo-a-partir-du-refuse-v2", () => rejeuRepriseDuRefuse({ auClient: true }));
 });
 
 describe("les épreuves de la planche de marque par OpenAI (24 novembre 2026, faux dessinateur et faux relecteur)", async () => {
@@ -1529,7 +1580,7 @@ describe("les épreuves de la planche de marque par OpenAI (24 novembre 2026, fa
 
   // Les rejeux des deux épreuves remplacées par planche-phrase-par-lignes-et-reprise-qui-part-toujours (essai réel d'Écume,
   // étape 3) : inchangés, rejoués par l'épreuve qui les remplace.
-  const rejeuLisible = async () => {
+  const rejeuLisible = async (o: AuClient = {}) => {
     const R = P.RELECTEUR_DE_LA_PLANCHE;
     // 1. La consigne : les micro-textes à part, les promesses mesurables seules, le repère mot pour mot, sans image d'essai.
     expect(R).toContain("- fautes : chaque faute d'orthographe ou mot mal écrit dans un texte lisible à taille normale (le nom, les accroches, les titres des blocs, les mentions, le domaine, l'année), recopié ;");
@@ -1591,7 +1642,7 @@ describe("les épreuves de la planche de marque par OpenAI (24 novembre 2026, fa
 
     // 4. La reprise unique et la planche refusée deux fois ne changent pas.
     const une = await tache({ verdicts: (_d, n) => (n === 1 ? { ...bon("Tenon", "tenon.fr — disponible"), copies: ["le harnais de la disposition"] } : bon("Tenon", "tenon.fr — disponible")) });
-    expect(une.appels.map((x) => x.studio)).toEqual([false, true]);
+    expect(une.appels.map((x) => x.studio)).toEqual(o.auClient ? [false, false] : [false, true]);
     expect(une.appels[1].texte.endsWith("À corriger : éléments recopiés de la disposition : le harnais de la disposition.")).toBe(true);
     expect(une.r.route.board.planche!.image).toBeTruthy();
     // Une planche aux seuls micro-textes et mots qualitatifs, notée 7 : gardée du premier coup, sans reprise.
@@ -1601,15 +1652,16 @@ describe("les épreuves de la planche de marque par OpenAI (24 novembre 2026, fa
     const deux = await tache({ verdicts: () => ({ ...bon("Tenon", "tenon.fr — disponible"), note: 6 }) });
     expect(deux.appels).toHaveLength(2);
     expect(deux.r.route.board.planche!.image).toBeUndefined();
-    expect(deux.r.issues.join(" ")).toMatch(/je ne te montre pas cette planche, elle n'a pas passé ma relecture, même refaite\. Je peux la refaire à ma charge : rien n'est compté sur ton budget\./);
+    expect(deux.r.issues.join(" ")).toMatch(o.auClient ? /je ne te montre pas cette planche, elle n'a pas passé ma relecture, même refaite\. Je peux la refaire : je te dis d'abord ce que ça prend sur ton budget IA du mois\./ : /je ne te montre pas cette planche, elle n'a pas passé ma relecture, même refaite\. Je peux la refaire à ma charge : rien n'est compté sur ton budget\./);
     const j = { keep: [], identities: { list: [{ ...deux.r.route, board: { ...deux.r.route.board, images: { logo: { id: "logoabcd", w: 1, h: 1 } } } }] } };
     expect(J.planchesMontrees(j as never)).toEqual([]);
     expect(J.planchesIncompletes(j as never)).toEqual([{ key: "A", manque: ["planche"] }]);
     const I = await import("@/lib/syna-agent/tools/identity");
     expect(I.finirPlanchesGardees(j as never, ["A"], ["planche"])).toBe(true);
-    expect(I.devisDesImages(j as never, ["A"], ["planche"])).toMatchObject({ studio: true });
+    // Depuis le 30 novembre 2026, finir une planche gardée de côté est compté au client, avec une carte.
+    expect(I.devisDesImages(j as never, ["A"], ["planche"])).toMatchObject({ studio: !o.auClient });
   };
-  epreuve("relecteur-de-planche-texte-lisible-et-promesses-mesurables", rejeuLisible);
+  epreuve("relecteur-de-planche-texte-lisible-et-promesses-mesurables", () => rejeuLisible());
 
   epreuve("planche-refusee-deux-fois-jamais-montree", async () => {
     const une = await tache({ verdicts: (_d, n) => (n === 1 ? { ...bon("Tenon", "tenon.fr — disponible"), copies: ["le harnais de la disposition"] } : bon("Tenon", "tenon.fr — disponible")) });
@@ -1653,7 +1705,7 @@ describe("les épreuves de la planche de marque par OpenAI (24 novembre 2026, fa
     // Mal écrite à un endroit (une lettre), ou rangée dans les micro-textes : refusée comme un nom mal écrit, refaite une
     // fois à la charge du Studio avec cette raison.
     const faute = await tache({ phrase: DEUX, verdicts: (_d, n) => ({ ...bon("Tenon", "tenon.fr — disponible"), phrasesLues: n === 1 ? [DEUX.join(" / "), "SAVONNERIE ARTISANALE / SAVONS · SHAMPOOINGS · BAUMES"] : [DEUX.join(" / ")] }) });
-    expect(faute.appels.map((a) => a.studio)).toEqual([false, true]);
+    expect(faute.appels.map((a) => a.studio)).toEqual(o.auClient ? [false, false] : [false, true]);
     expect(faute.appels[1].texte.endsWith("À corriger : la phrase choisie par le client est mal écrite (« SAVONNERIE ARTISANALE / SAVONS · SHAMPOOINGS · BAUMES » au lieu de « SAVONNERIE ARTISANALE » / « SAVONS · SHAMPOINGS · BAUMES »).")).toBe(true);
     const a = { nom: "Tenon", annee: 2026, domaine: { domaine: "tenon.fr", statut: "disponible" as const }, personnes: false, animaux: false, phrase: DEUX };
     expect(P.raisonsDuRefusDeLaPlanche({ ...bon("Tenon", "tenon.fr — disponible"), ...lue(DEUX), microTextes: ["SAVONERIE ARTISANAL (texte circulaire du badge)"] }, a).join(" ")).toMatch(/la phrase choisie par le client est mal écrite/);
@@ -1677,7 +1729,7 @@ describe("les épreuves de la planche de marque par OpenAI (24 novembre 2026, fa
   // planche-signe-parasite-petite-finition : inchangé, rejoué par l'épreuve qui la remplace.
   const rejeuLignes = async (o: Retrait = {}) => {
     // 1. Tout ce que demandaient les deux épreuves remplacées reste vrai.
-    await rejeuLisible();
+    await rejeuLisible(o);
     await rejeuPhrase(o);
     const E = "tests/fixtures/ecume-planches", PH = ["SAVONNERIE ARTISANALE", "BULLES DE SOIN AU NATUREL"];
     const ECUME = { nom: "Écume", annee: 2026, domaine: { domaine: "ecumefrance.fr", statut: "disponible" as const }, personnes: false, animaux: false, phrase: PH };
@@ -1740,7 +1792,7 @@ describe("les épreuves de la planche de marque par OpenAI (24 novembre 2026, fa
     expect(script).toContain("process.env[`REPRENDRE_${k}`]");
     const { devisDeLEssai } = await import("../scripts/syna-recette/essai-planches-outil");
     const d = await devisDeLEssai(2, { valeursFaites: true, reprises: [1] });
-    expect(d.lignes.filter((l) => l.planche === 1).map((l) => l.charge)).toEqual(["Studio", "Studio"]);
+    expect(d.lignes.filter((l) => l.planche === 1).map((l) => l.charge)).toEqual(o.auClient ? ["client", "client"] : ["Studio", "Studio"]);
     expect(d.lignes.some((l) => l.planche == null)).toBe(false);
   };
   epreuve("planche-phrase-par-lignes-et-reprise-qui-part-toujours", () => rejeuLignes());
@@ -1795,6 +1847,8 @@ describe("les épreuves de la planche de marque par OpenAI (24 novembre 2026, fa
   epreuve("planche-signe-parasite-petite-finition", () => rejeuSigneParasite());
   // Sa version identique sans logo compact ni logo empilé : le même rejeu, sans eux.
   epreuve("planche-signe-parasite-petite-finition-v2", () => rejeuSigneParasite({ sansCompactNiEmpile: true }));
+  // Sa version du 30 novembre 2026 : le même rejeu, les reprises de qualité des épreuves qu'elle reprend comptées au client.
+  epreuve("planche-signe-parasite-petite-finition-v3", () => rejeuSigneParasite({ sansCompactNiEmpile: true, auClient: true }));
 });
 
 describe("les épreuves de la planche en vrai (25 novembre 2026, aucun appel)", async () => {
@@ -1802,7 +1856,7 @@ describe("les épreuves de la planche en vrai (25 novembre 2026, aucun appel)", 
   const C = await import("@/lib/syna-agent/planche-en-vrai-code");
   const T = await import("@/lib/syna-agent/planche-en-vrai-tache");
   const mp = await import("@/lib/ai/media-providers");
-  const { aLaChargeDuStudio, chargeDuStudio } = await import("@/lib/billing");
+  const { chargeDuStudio } = await import("@/lib/billing");
   const uni = (w: number, h: number, c: string) => sharp({ create: { width: w, height: h, channels: 3, background: c } }).png().toBuffer();
   const bon = { identique: true, textesLus: [] as string[], logoPresent: false, personne: false, logoFonceSurFondSombre: false, produitFidele: null as boolean | null, texteCoupe: false, note: 9, pourquoi: "" };
 
@@ -1818,7 +1872,6 @@ describe("les épreuves de la planche en vrai (25 novembre 2026, aucun appel)", 
     const r = await V.refaireLesElements({
       refaire: async () => uni(912, 1088, "#777777"),
       relire: async (_g, items, demande) => { vus.push(...items.flatMap((it) => (it.photo ? [`${it.element}:photo`] : [])), demande); return { images: items.map((it) => ({ case: it.element, ...bon, produitFidele: false })) }; },
-      aLaChargeDuStudio,
     }, { nom: "Aplomb", personnes: false, logo: l, photo: await uni(64, 64, "#222222"), apercus: new Map([["produit-1", await uni(229, 272, "#666666")]]), inventaire: V.InventaireSchema.parse({ cases: [inv(true)], polices: { titres: {}, textes: {} } }), elements: ["produit-1"] });
     expect(vus).toContain("produit-1:photo");
     expect(vus.join(" ")).toMatch(/produit-1 \(photo du produit jointe\)/);
@@ -1852,9 +1905,9 @@ describe("les épreuves de la planche en vrai (25 novembre 2026, aucun appel)", 
     expect(p.ok && [p.w, p.h]).toEqual([1080, 1920]);
     // Une reprise à la charge du Studio ; refusée deux fois, pas de fichier (l'aperçu garde sa case).
     const tours: boolean[] = [];
-    const r = await V.refaireLesElements({ refaire: async () => { tours.push(chargeDuStudio()); return uni(1024, 912, "#777777"); }, relire: async (_g, items) => ({ images: items.map((it) => ({ case: it.element, ...bon, note: 5 })) }), aLaChargeDuStudio },
+    const r = await V.refaireLesElements({ refaire: async () => { tours.push(chargeDuStudio()); return uni(1024, 912, "#777777"); }, relire: async (_g, items) => ({ images: items.map((it) => ({ case: it.element, ...bon, note: 5 })) }) },
       { nom: "Aplomb", personnes: false, logo: Buffer.alloc(0), photo: null, apercus: new Map([["reference-3", await uni(236, 211, "#555555")]]), inventaire: V.InventaireSchema.parse({ polices: { titres: {}, textes: {} } }), elements: ["reference-3"] });
-    expect(tours).toEqual([false, true]);
+    expect(tours).toEqual(rt.auClient ? [false, false] : [false, true]);
     expect(r.get("reference-3")).toMatchObject({ ok: false, png: null });
     // La palette mesurée et les polices du catalogue ; les dix versions.
     const past = V.lesCases("animaux").pastilles;
@@ -1906,7 +1959,7 @@ describe("les épreuves de la planche en vrai (25 novembre 2026, aucun appel)", 
     const photo = await sharp({ create: { width: 2304, height: 558, channels: 3, background: "#3A5A40" } }).png().toBuffer();
     const avecMarges = await sharp({ create: { width: 2304, height: 768, channels: 3, background: "#FFFFFF" } }).composite([{ input: photo, left: 0, top: 120 }]).png().toBuffer();
     const relues: number[] = [];
-    const r = await V.refaireLesElements({ refaire: async () => avecMarges, relire: async (_g, items) => { for (const it of items) relues.push((await sharp(it.image).metadata()).height!); return { images: items.map((it) => ({ case: it.element, ...bon })) }; }, aLaChargeDuStudio },
+    const r = await V.refaireLesElements({ refaire: async () => avecMarges, relire: async (_g, items) => { for (const it of items) relues.push((await sharp(it.image).metadata()).height!); return { images: items.map((it) => ({ case: it.element, ...bon })) }; } },
       { nom: "Aplomb", personnes: false, logo: Buffer.alloc(0), photo: null, apercus: new Map([["ouverture-planche", await uni(1056, 285, "#3A5A40")]]), inventaire: V.InventaireSchema.parse({ polices: { titres: {}, textes: {} } }), elements: ["ouverture-planche"] });
     expect(relues).toEqual([558]);
     expect(r.get("ouverture-planche")).toMatchObject({ ok: true, w: 2304, h: 558 });
@@ -2049,6 +2102,7 @@ describe("l'épreuve des 12 esquisses toujours correctes (essai d'Écume)", asyn
   const G = await import("@/lib/syna-agent/logo-graphistes");
   const { MODELES_DE_RECHERCHE, demandeDeRecherche } = await import("@/lib/syna-agent/logo-recherche");
   const { jetonsDeSortieGptImage } = await import("@/lib/ai/media-providers");
+  const { chargeDuStudio: chargeDuStudioDesEsquisses } = await import("@/lib/ai/trace");
   const metier = { metier: "une savonnerie artisanale qui vend en ligne des savons solides", court: "la savonnerie artisanale", piste: "savoir-faire" as const };
   const dessin = (cx: number, cy: number) => [
     { input: { create: { width: 80, height: 80, channels: 3 as const, background: "#E0703A" } }, left: cx - 40, top: cy - 100 },
@@ -2057,21 +2111,22 @@ describe("l'épreuve des 12 esquisses toujours correctes (essai d'Écume)", asyn
   const planche = () => sharp({ create: { width: 1536, height: 1024, channels: 3, background: "#FFFFFF" } }).composite([0, 1].flatMap((r) => [0, 1, 2].flatMap((c) => dessin(256 + c * 512, 256 + r * 512)))).png().toBuffer();
   const faux = (ecarter: (tour: number, modele: string, index: number) => boolean) => {
     const appels: { quoi: string; modele?: string; tour: number; studio: boolean; prompt?: string }[] = [];
-    let studio = false;
+    // Qui paie chaque appel, lu sur le vrai moteur (depuis le 30 novembre 2026, le parcours ne pose plus de charge du Studio).
+    const studio = () => chargeDuStudioDesEsquisses();
     const parTour = new Map<number, string[]>();
     const d: import("@/lib/syna-agent/esquisses").RechercheDeps = {
-      planche: async (modele, prompt, tour) => { appels.push({ quoi: "planche", modele, tour, studio, prompt }); parTour.set(tour, [...(parTour.get(tour) ?? []), modele]); return { png: await planche(), requestId: null, usage: null, coutMicro: 1 }; },
+      planche: async (modele, prompt, tour) => { appels.push({ quoi: "planche", modele, tour, studio: studio(), prompt }); parTour.set(tour, [...(parTour.get(tour) ?? []), modele]); return { png: await planche(), requestId: null, usage: null, coutMicro: 1 }; },
       relire: async (images, nom, tour) => {
-        appels.push({ quoi: "relecture", tour, studio });
+        appels.push({ quoi: "relecture", tour, studio: studio() });
         const ms = [...(parTour.get(tour) ?? [])].sort((x, y) => (MODELES_DE_RECHERCHE as readonly string[]).indexOf(x) - (MODELES_DE_RECHERCHE as readonly string[]).indexOf(y));
         return { esquisses: images.map((_b, i) => ({ numero: i + 1, entiere: true, morceauDeVoisine: false, nomLu: ecarter(tour, ms[Math.floor(i / 6)], i % 6) ? "Ecum" : nom, ok: true, pourquoi: "", piste: `piste ${tour}-${i + 1}` })) };
       },
-      aLaChargeDuStudio: async (fn) => { studio = true; try { return await fn(); } finally { studio = false; } },
     };
     return { d, appels };
   };
 
-  epreuve("douze-esquisses-toujours-correctes", async () => {
+  /** Le rejeu de douze-esquisses-toujours-correctes, partagé avec sa version du 30 novembre 2026 (`auClient` : les reprises de qualité comptées au client). */
+  const rejeuDouzeEsquisses = async (o: AuClient = {}) => {
     // Deux écartées sur la planche 2.5 : une nouvelle planche 2.5 seulement, la demande exacte suivie de « Évite ces
     // pistes déjà présentées », relue, à la charge du Studio ; 12 montrées, 6 et 6.
     const t = faux((tour, modele, i) => tour === 1 && modele === "gpt-image-2.5-sunburst" && (i === 1 || i === 4));
@@ -2082,7 +2137,7 @@ describe("l'épreuve des 12 esquisses toujours correctes (essai d'Écume)", asyn
     expect(r.correctesDesLesPlanches).toBe(10);
     expect(r.remplacees.map((x) => [x.modele, x.index + 1])).toEqual([["gpt-image-2.5-sunburst", 2], ["gpt-image-2.5-sunburst", 5]]);
     const remplacement = t.appels.filter((a) => a.tour === 2);
-    expect(remplacement.map((a) => [a.quoi, a.modele ?? null, a.studio])).toEqual([["planche", "gpt-image-2.5-sunburst", true], ["relecture", null, true]]);
+    expect(remplacement.map((a) => [a.quoi, a.modele ?? null, a.studio])).toEqual([["planche", "gpt-image-2.5-sunburst", !o.auClient], ["relecture", null, !o.auClient]]);
     expect(remplacement[0].prompt!.startsWith(`${demandeDeRecherche({ nom: "Écume", metier })} Évite ces pistes déjà présentées : `)).toBe(true);
     for (const m of MODELES_DE_RECHERCHE) expect(r.esquisses.filter((e) => e.modele === m)).toHaveLength(6);
     // La façon la moins chère : une planche de six (1536 × 1024) produit moins de jetons qu'une seule esquisse carrée.
@@ -2095,21 +2150,25 @@ describe("l'épreuve des 12 esquisses toujours correctes (essai d'Écume)", asyn
     expect(rb.tours).toBe(3);
     expect(rb.esquisses).toEqual([]);
     expect(rb.contact).toBeNull();
-    expect(b.appels.filter((a) => a.studio)).toHaveLength(6);
+    expect(b.appels.filter((a) => (o.auClient ? a.tour > 1 && !a.studio : a.studio))).toHaveLength(6);
     // La borne du Studio de la tâche couvre les trois tours de remplacement et la réécriture du métier.
     const d = G.devisDeLaRecherche(), sans = G.devisDeLaRecherche({ metier: false });
-    expect(d.studioMaxMicro).toBeGreaterThanOrEqual(3 * d.repriseMicro + (d.maxMicro - sans.maxMicro));
+    // Depuis le 30 novembre 2026 : le plafond de la tâche (celui du client) les couvre, avec le premier passage.
+    expect(o.auClient ? d.maxMicro : d.studioMaxMicro).toBeGreaterThanOrEqual((o.auClient ? 4 : 3) * d.repriseMicro + (d.maxMicro - sans.maxMicro) - (o.auClient ? 2 : 0));
     // La tâche du parcours s'arrête en erreur du Studio (jamais un message au client) quand la recherche est incomplète.
     const tache = fs.readFileSync("src/lib/syna-agent/logo-graphistes-tache.ts", "utf8");
     expect(tache).toContain("if (!r.complete) throw new PermanentError(");
     // Le script d'essai écrit le vrai résultat et les écartées sur la planche complète.
     const O = await import("../scripts/syna-recette/essai-esquisses-outil");
     expect(O.compteEnTexte({ voulues: 12, correctesDesLesPlanches: 10, remplacees: 2, toursDeRemplacement: 1, complete: true, lesquelles: [{ modele: "gpt-image-2.5-sunburst", case: 2, raison: "nom mal écrit : « Ecum »" }] })).toEqual([
-      "Vrai résultat : 10 esquisse(s) correcte(s) sur 12 dès les deux planches.", "Remplacées : 2 (en 1 tour(s) de remplacement, à la charge du Studio).", "- planche gpt-image-2.5-sunburst, case 2 : nom mal écrit : « Ecum »"]);
+      "Vrai résultat : 10 esquisse(s) correcte(s) sur 12 dès les deux planches.", `Remplacées : 2 (en 1 tour(s) de remplacement, ${o.auClient ? "comptés au client" : "à la charge du Studio"}).`, "- planche gpt-image-2.5-sunburst, case 2 : nom mal écrit : « Ecum »"]);
     const src = fs.readFileSync("scripts/syna-recette/essai-esquisses-outil.ts", "utf8");
     expect(src).toContain('ecrireFichier("esquisses.json", json({ nom: CLIENT.nom, metier, compte: res.compte,');
     expect(src).toContain('ecrireFichier("planche-contact-complete.png", await plancheContactComplete(cases))');
-  });
+  };
+  epreuve("douze-esquisses-toujours-correctes", () => rejeuDouzeEsquisses());
+  // Sa version du 30 novembre 2026 : le même rejeu, les reprises de qualité comptées au client.
+  epreuve("douze-esquisses-toujours-correctes-v2", () => rejeuDouzeEsquisses({ auClient: true }));
 });
 
 describe("l'épreuve de la planche en vrai identique en visuel (essai d'Écume, 26 novembre 2026, aucun appel)", async () => {
@@ -2282,7 +2341,7 @@ describe("l'épreuve de la palette mesurée et des quatre petites versions du lo
     const res = await V.refaireLesLogosEnHd({
       refaire: async (d, tour) => { tours.push(tour); return sharp(d.jointes[0].data).resize(1088, 1088, { fit: "contain", background: "#F8F7F2" }).png().toBuffer(); },
       relire: async (items, _d, tour) => ({ versions: items.map((it) => ({ ...ok, version: it.version, note: tour === 1 && it.version === "badge" ? 7 : 9 })) }),
-      aLaChargeDuStudio: (fn) => fn(), sansFond: T.sansFondDuLogoEnHd,
+      sansFond: T.sansFondDuLogoEnHd,
     }, { nom: "Écume", personnes: false, logo: Buffer.alloc(0), tuiles });
     expect(tours).toEqual([1, 1, 1, 1, 2]);
     expect([...res.values()].every((r) => r.ok)).toBe(true);
@@ -2381,7 +2440,7 @@ describe("l'épreuve du coût probable seul et de l'arrêt au double (26 novembr
     const res = await V.refaireLesLogosEnHd({
       refaire: async (d, tour) => { tours.push(tour); return sharp(d.jointes[0].data).resize(1088, 1088, { fit: "contain", background: "#F8F7F2" }).png().toBuffer(); },
       relire: async (items, _d, tour) => ({ versions: items.map((it) => ({ ...ok, version: it.version, note: tour === 1 && it.version === "badge" ? 7 : 9 })) }),
-      aLaChargeDuStudio: (fn) => fn(), sansFond: T.sansFondDuLogoEnHd,
+      sansFond: T.sansFondDuLogoEnHd,
     }, { nom: "Écume", personnes: false, logo: Buffer.alloc(0), tuiles });
     // Depuis le 27 novembre 2026, sans le logo compact : l'icône, le favicon et le badge, puis la reprise du badge.
     expect(tours).toEqual(o.sansCompactNiEmpile ? [1, 1, 1, 2] : [1, 1, 1, 1, 2]);
@@ -2508,7 +2567,6 @@ describe("l'épreuve du coût probable seul et de l'arrêt au double (26 novembr
 
 describe("les épreuves de l'essai réel du torréfacteur, étape 4 : les produits de la fiche seulement, le signe déclaré isolé (26 novembre 2026, aucun appel)", async () => {
   const P = await import("@/lib/syna-agent/planche-de-marque");
-  const { aLaChargeDuStudio } = await import("@/lib/billing");
   const Fx = "tests/fixtures/torrefacteur-planches", PH = ["TORRÉFACTEUR PASSIONNÉ"];
   const valeurs = JSON.parse(fs.readFileSync(`${Fx}/valeurs-du-metier.json`, "utf8")).valeurs;
   const fiche = fs.readFileSync(`${Fx}/fiche-du-client.txt`, "utf8");
@@ -2577,7 +2635,7 @@ describe("les épreuves de l'essai réel du torréfacteur, étape 4 : les produi
     // 4. La vraie chaîne : la reprise part sans aucun nom inventé ; le compte rendu de la planche les garde.
     const png = await sharp({ create: { width: 1536, height: 2304, channels: 3, background: "#FFFFFF" } }).png().toBuffer();
     const textes: string[] = [];
-    const r = await P.dessinerLaPlanche({ dessiner: async (_l, _d, x) => { textes.push(x); return png; }, relire: async () => avec, aLaChargeDuStudio }, { nom: "Mouture", annee: 2026, domaine: DOM, personnes: false, animaux: false, phrase: PH, valeurs, logo: png, disposition: png });
+    const r = await P.dessinerLaPlanche({ dessiner: async (_l, _d, x) => { textes.push(x); return png; }, relire: async () => avec }, { nom: "Mouture", annee: 2026, domaine: DOM, personnes: false, animaux: false, phrase: PH, valeurs, logo: png, disposition: png });
     expect(r.ok).toBe(false);
     expect(textes).toHaveLength(2);
     expect(textes[1]).not.toMatch(INTERDITS);
@@ -2589,7 +2647,6 @@ describe("les épreuves de l'essai réel du torréfacteur, étape 4 : les produi
     const r2 = await P.dessinerLaPlanche({
       dessiner: async (_l, _d, x) => { textes2.push(x); return png; },
       relire: async (_b, _l, _d, d, tour) => { demandes.push(d); return tour === 1 ? { ...bon, produitsInventes: [{ ou: "Bloc 09, sachet", texte: "Éthiopie Yirgacheffe" }] } : bon; },
-      aLaChargeDuStudio,
     }, { nom: "Mouture", annee: 2026, domaine: DOM, personnes: false, animaux: false, phrase: PH, valeurs, logo: png, disposition: png });
     expect(r2.ok).toBe(true);
     expect(demandes[0]).toContain("« cafés en grains », « cafés moulus », « coffrets »");
@@ -3019,8 +3076,9 @@ describe("l'épreuve de la planche en vrai de Mouture identique à l'aperçu A (
    * Sa version du 29 novembre 2026 : le même rejeu en entier, puis la règle des rôles des polices de la marque, sur les vrais
    * inventaires de Havane et de Mouture (le spécimen garde son ordre ; la marque prend Playfair Display pour ses titres).
    */
-  epreuve("planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v3", async () => {
-    await rejeuRepriseHd({ sansCompactNiEmpile: true });
+  /** Le rejeu de planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v3, partagé avec sa version du 30 novembre 2026 (`auClient` : les reprises de qualité comptées au client). */
+  const rejeuPolicesDeLaMarque = async (o: AuClient = {}) => {
+    await rejeuRepriseHd({ sansCompactNiEmpile: true, ...(o.auClient ? { auClient: true } : {}) });
     const P = await import("@/lib/syna-agent/planche-en-vrai"), C = await import("@/lib/syna-agent/planche-en-vrai-code"), S = await import("@/lib/syna-agent/brand-sheet");
     const { runWithLang } = await import("@/lib/i18n-server");
     const lire = (f: string) => P.InventaireSchema.parse(JSON.parse(fs.readFileSync(f, "utf8")));
@@ -3044,7 +3102,10 @@ describe("l'épreuve de la planche en vrai de Mouture identique à l'aperçu A (
     const src = fs.readFileSync("src/lib/syna-agent/planche-en-vrai-tache.ts", "utf8");
     expect(src).toContain("fonts: { heading: m.titres.handle, body: m.textes.handle }");
     expect(src.match(/marqueRelueSurLaPlanche\([^)]*inventaire\)/g)).toHaveLength(2);
-  });
+  };
+  epreuve("planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v3", () => rejeuPolicesDeLaMarque());
+  // Sa version du 30 novembre 2026 : le même rejeu, les reprises de qualité des épreuves qu'elle reprend comptées au client.
+  epreuve("planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v4", () => rejeuPolicesDeLaMarque({ auClient: true }));
   it("l'accord écrit du propriétaire pour les polices de la marque (29 novembre 2026) nomme l'épreuve remplacée et celle qui la remplace", () => {
     expect(ACCORD_POLICES).toMatch(/^« Oui, marque planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v2 comme remplacée par ma décision du 29 novembre/);
     expect(ACCORD_POLICES).toContain(POLICES_DE_LA_MARQUE.remplacee);
@@ -3160,11 +3221,12 @@ describe("l'épreuve du retrait du logo compact et du logo empilé (27 novembre 
   const { runWithLang } = await import("@/lib/i18n-server");
   const Fx = "tests/fixtures/ecume-planche-en-vrai";
 
-  epreuve("ni-logo-compact-ni-logo-empile", async () => {
+  /** Le rejeu de ni-logo-compact-ni-logo-empile, partagé avec sa version du 30 novembre 2026 (`auClient` : les reprises de qualité comptées au client). */
+  const rejeuNiCompactNiEmpile = async (o: AuClient = {}) => {
     // Tout ce que demandaient les six épreuves remplacées, sauf ce qui nomme le logo compact ou le logo empilé.
     const r = rejeuxPartages;
     expect(r.openai && r.signeParasite && r.faits && r.specimen && r.coutProbable && r.repriseHd).toBeTruthy();
-    const retrait = { sansCompactNiEmpile: true };
+    const retrait = { sansCompactNiEmpile: true, ...(o.auClient ? { auClient: true } : {}) };
     await r.openai!(retrait);
     await r.signeParasite!(retrait);
     await r.faits!(retrait);
@@ -3200,7 +3262,10 @@ describe("l'épreuve du retrait du logo compact et du logo empilé (27 novembre 
     // 4. Seules l'icône, le favicon et le badge se refont en haute définition.
     expect([...V.VERSIONS_EN_HD]).toEqual(["icone", "favicon", "badge"]);
     expect(T.devisDesLogosEnHd().images).toBe(3);
-  });
+  };
+  epreuve("ni-logo-compact-ni-logo-empile", () => rejeuNiCompactNiEmpile());
+  // Sa version du 30 novembre 2026 : le même rejeu, les reprises de qualité des épreuves qu'elle reprend comptées au client.
+  epreuve("ni-logo-compact-ni-logo-empile-v2", () => rejeuNiCompactNiEmpile({ auClient: true }));
 });
 
 describe("les versions identiques sans logo compact ni logo empilé : aucune autre vérification des six épreuves ne se perd (27 novembre 2026)", () => {
@@ -3249,6 +3314,8 @@ describe("les versions identiques sans logo compact ni logo empilé : aucune aut
       expect(o.remplaceePar?.epreuve, v.id).toBe(`${v.id}-v2`);
       // Seule la version de la reprise en haute définition est remplacée, par sa version du 29 novembre (les polices de la marque).
       if (n.id === POLICES_DE_LA_MARQUE.remplacee) expect(n.remplaceePar?.epreuve, v.id).toBe(POLICES_DE_LA_MARQUE.par);
+      // Celles que les reprises au compte du client (30 novembre 2026) remplacent, par leur version suivante.
+      else if (REPRISES_AU_CLIENT.some((x) => x.id === n.id)) expect(n.remplaceePar?.epreuve, v.id).toBe(versionDesReprises(REPRISES_AU_CLIENT.find((x) => x.id === n.id)!));
       else expect(n.remplaceePar, v.id).toBeUndefined();
     }
   });
@@ -3269,7 +3336,7 @@ describe("les versions identiques sans logo compact ni logo empilé : aucune aut
     }
     // L'arbre est bien celui que chaque rejeu appelle.
     expect(corps("rejeuSigneParasite")).toContain("await rejeuLignes(o);");
-    expect(corps("rejeuLignes")).toContain("await rejeuLisible();");
+    expect(corps("rejeuLignes")).toContain("await rejeuLisible(o);");
     expect(corps("rejeuLignes")).toContain("await rejeuPhrase(o);");
     expect(corps("rejeuFaits")).toContain("await rejeuxPartages.produitsDeLaFiche!(rt);");
     expect(corps("rejeuFaits")).toContain("await rejeuxPartages.textesDuLogoEtFaitsInventes!();");
@@ -3319,7 +3386,7 @@ describe("l'épreuve du nom écrit en entier, exactement, sur les esquisses (27 
     // Les verdicts réels, rejoués par la recherche du Studio (planches synthétiques, relecteur rejoué).
     const dessin = (cx: number, cy: number) => [{ input: { create: { width: 80, height: 80, channels: 3 as const, background: "#E0703A" } }, left: cx - 40, top: cy - 100 }, ...Array.from({ length: 5 }, (_v, i) => ({ input: { create: { width: 44, height: 80, channels: 3 as const, background: "#1F3D5B" } }, left: cx - 150 + i * 62, top: cy + 10 }))];
     const planche = () => sharp({ create: { width: 1536, height: 1024, channels: 3, background: "#FFFFFF" } }).composite([0, 1].flatMap((r) => [0, 1, 2].flatMap((c) => dessin(256 + c * 512, 256 + r * 512)))).png().toBuffer();
-    const rejouer = (v: Record<number, typeof V1>) => E.rechercheDesEsquisses({ planche: async () => ({ png: await planche(), requestId: null, usage: null, coutMicro: 1 }), relire: async (_i, _n, tour) => v[tour], aLaChargeDuStudio: (fn) => fn() }, { nom, metier: essai.metier });
+    const rejouer = (v: Record<number, typeof V1>) => E.rechercheDesEsquisses({ planche: async () => ({ png: await planche(), requestId: null, usage: null, coutMicro: 1 }), relire: async (_i, _n, tour) => v[tour] }, { nom, metier: essai.metier });
     const r = await rejouer({ 1: V1, 2: V2 });
     expect(r.correctesDesLesPlanches).toBe(11);
     expect(r.remplacees.map((x) => x.raison)).toEqual(["nom mal écrit : « HAANE »"]);
@@ -3426,6 +3493,83 @@ describe("l'épreuve de la méthode des angles retenue (appels simulés, aucun a
     } finally {
       C.anglesV2Deps.ai = undefined; VE.pagesDeps.lire = undefined;
       setJsonSetting("sina.angles.v2", avant.v2); setJsonSetting("ai.prices", avant.prix); setJsonSetting("ai.textModels", avant.modeles);
+    }
+  });
+});
+
+describe("les reprises au compte du client : aucune autre vérification des épreuves remplacées ne se perd (30 novembre 2026)", () => {
+  const src = fs.readFileSync("tests/epreuves.test.ts", "utf8");
+  const corps = (nom: string) => { const i = src.indexOf(`  const ${nom} = async`); expect(i, nom).toBeGreaterThan(0); return src.slice(i, src.indexOf("\n  };", i)); };
+  /**
+   * Pour chaque épreuve remplacée : la fonction de son rejeu, l'appel de sa version, et le nombre de vérifications
+   * (`expect(`) de la fonction, celui de son corps au commit b329a805 (avant la décision) : seules les vérifications de la
+   * charge d'une reprise changent, par `o.auClient` (ou `rt.auClient`), jamais leur nombre.
+   */
+  const REJEUX: Record<string, { rejeu: string; appel: string; expects: number }> = {
+    "erreur-de-sina-jamais-comptee": { rejeu: "rejeuErreurDeSina", appel: "rejeuErreurDeSina({ auClient: true })", expects: 5 },
+    "reprise-du-studio-jamais-bloquee-par-la-carte": { rejeu: "rejeuRepriseDuStudio", appel: "rejeuRepriseDuStudio({ auClient: true })", expects: 5 },
+    "charge-du-studio-jamais-au-budget-du-client": { rejeu: "rejeuChargeDuStudio", appel: "rejeuChargeDuStudio({ auClient: true })", expects: 12 },
+    "planche-a-trou-jamais-montree": { rejeu: "rejeuPlancheATrou", appel: "rejeuPlancheATrou({ auClient: true })", expects: 14 },
+    "marque-finie-jamais-sans-logo": { rejeu: "rejeuMarqueFinieSansLogo", appel: "rejeuMarqueFinieSansLogo({ auClient: true })", expects: 11 },
+    "sina-propose-de-finir-les-planches": { rejeu: "rejeuProposeDeFinir", appel: "rejeuProposeDeFinir({ auClient: true })", expects: 8 },
+    "jamais-de-question-sur-le-logo": { rejeu: "rejeuJamaisDeQuestion", appel: "rejeuJamaisDeQuestion({ auClient: true })", expects: 8 },
+    "phrase-de-l-esquisse-au-choix-du-client": { rejeu: "rejeuPhraseDeLEsquisse", appel: "rejeuPhraseDeLEsquisse({ auClient: true })", expects: 35 },
+    "reprise-du-logo-a-partir-du-refuse": { rejeu: "rejeuRepriseDuRefuse", appel: "rejeuRepriseDuRefuse({ auClient: true })", expects: 27 },
+    "relecteur-du-logo-sans-arche": { rejeu: "rejeuSansArche", appel: "rejeuSansArche({ auClient: true })", expects: 49 },
+    "douze-esquisses-toujours-correctes": { rejeu: "rejeuDouzeEsquisses", appel: "rejeuDouzeEsquisses({ auClient: true })", expects: 20 },
+    "planche-signe-parasite-petite-finition-v2": { rejeu: "rejeuSigneParasite", appel: "rejeuSigneParasite({ sansCompactNiEmpile: true, auClient: true })", expects: 22 },
+    "planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v3": { rejeu: "rejeuPolicesDeLaMarque", appel: "rejeuPolicesDeLaMarque({ auClient: true })", expects: 9 },
+    "ni-logo-compact-ni-logo-empile": { rejeu: "rejeuNiCompactNiEmpile", appel: "rejeuNiCompactNiEmpile({ auClient: true })", expects: 15 },
+  };
+
+  it("chaque version du 30 novembre 2026 : la même source, le même verdict et le même rejeu, mot pour mot ; l'attendu d'origine mot pour mot, sauf la partie qui mettait une reprise de qualité à la charge du Studio, suivi de la phrase qui le dit ; son épreuve d'origine est remplacée par elle", () => {
+    expect(REPRISES_AU_CLIENT.map((v) => v.id).sort()).toEqual(Object.keys(REJEUX).sort());
+    for (const v of REPRISES_AU_CLIENT) {
+      const o = EPREUVES.find((e) => e.id === v.id)!, n = EPREUVES.find((e) => e.id === versionDesReprises(v))!;
+      expect(n, v.id).toBeTruthy();
+      expect([n.source, n.verdict, n.rejeu, n.date]).toEqual([o.source, o.verdict, o.rejeu, "2026-11-30"]);
+      const phrase = ` ${phraseDesReprisesAuClient(v.change)}`;
+      expect(n.attendu.endsWith(phrase), v.id).toBe(true);
+      let attendu = o.attendu;
+      for (const [a, b] of v.remplace) {
+        expect(o.attendu.split(a).length, `${v.id} : ${a}`).toBe(2);
+        attendu = attendu.replace(a, b);
+      }
+      // Seule la charge d'une reprise change : les parties remplacées la nomment (une épreuve en version, qui reprend en
+      // entier des épreuves qui la nommaient, n'a aucune partie remplacée : seule la phrase s'ajoute).
+      if (v.remplace.length) expect(v.remplace.map(([a]) => a).join(" "), v.id).toMatch(/charge du Studio|à ma charge|à sa charge|à ta charge|0 % de ton budget|ne prennent rien/);
+      expect(n.attendu.slice(0, -phrase.length), v.id).toBe(attendu);
+      expect(o.remplaceePar, v.id).toMatchObject({ decision: "30 novembre 2026", epreuve: versionDesReprises(v), sceau: SCEAUX[v.id] });
+      expect(n.remplaceePar, v.id).toBeUndefined();
+      expect(SCEAUX[n.id], n.id).toBeTruthy();
+    }
+    // La décision, mot pour mot, telle que relayée.
+    expect(phraseDesReprisesAuClient("")).toContain("« Tu veux que toutes les reprises, partout dans le Studio, soient payées par le client ? », sa réponse : « Oui »");
+    expect(phraseDesReprisesAuClient("")).toContain("« J'ai dit que j'allais le studio prenais en charge les erreurs, c'est sur le compte des clients »");
+  });
+
+  it("chaque version rejoue la même fonction que son épreuve d'origine, avec le même nombre de vérifications qu'avant la décision", () => {
+    for (const [id, a] of Object.entries(REJEUX)) {
+      const v = REPRISES_AU_CLIENT.find((x) => x.id === id)!;
+      expect(src, id).toContain(`epreuve("${versionDesReprises(v)}", () => ${a.appel});`);
+      expect((corps(a.rejeu).match(/expect\(/g) ?? []).length, `${id} · ${a.rejeu}`).toBe(a.expects);
+    }
+    // Les rejeux partagés que reprennent les trois épreuves en version suivent la charge de bout en bout.
+    expect(corps("rejeuLignes")).toContain("await rejeuLisible(o);");
+    expect(corps("rejeuPolicesDeLaMarque")).toContain("await rejeuRepriseHd({ sansCompactNiEmpile: true, ...(o.auClient ? { auClient: true } : {}) });");
+    expect(corps("rejeuNiCompactNiEmpile")).toContain("const retrait = { sansCompactNiEmpile: true, ...(o.auClient ? { auClient: true } : {}) };");
+  });
+
+  it("la phrase d'accord prévue passe le banc : son début est reconnu, la date du 30 novembre 2026 est permise ; elle nomme chaque épreuve remplacée et chaque version qui la remplace", () => {
+    expect(PHRASE_D_ACCORD_PREVUE_DES_REPRISES).toMatch(/^« (Oui, marque erreur-de-sina-jamais-comptee)/);
+    expect(src).toContain("|Oui, marque erreur-de-sina-jamais-comptee)/);");
+    expect(src).toContain('"29 novembre 2026", "30 novembre 2026"]).toContain(r.decision);');
+    expect(PHRASE_D_ACCORD_PREVUE_DES_REPRISES).toContain("comme remplacées par ma décision du 30 novembre 2026, ajoute et scelle ");
+    expect(PHRASE_D_ACCORD_PREVUE_DES_REPRISES).toMatch(/, et mets à jour les parties Logo et Identité de CLAUDE\.md\. »$/);
+    for (const e of EPREUVES.filter((x) => x.remplaceePar?.mots === ACCORD_A_COMPLETER)) {
+      const r = { ...e.remplaceePar!, mots: PHRASE_D_ACCORD_PREVUE_DES_REPRISES };
+      expect(r.mots, e.id).toContain(e.id);
+      expect(r.mots, r.epreuve).toContain(r.epreuve);
     }
   });
 });

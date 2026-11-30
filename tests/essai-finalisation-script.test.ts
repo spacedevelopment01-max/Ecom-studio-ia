@@ -91,7 +91,7 @@ describe("le script de l'essai de la finalisation (appels simulés)", async () =
     expect(appels).not.toContain("metier");
   });
 
-  it("un logo refusé est repris une fois, à partir du logo refusé, les corrections au début du texte, à la charge du Studio", async () => {
+  it("un logo refusé est repris une fois, à partir du logo refusé, les corrections au début du texte, compté au client", async () => {
     const { sortie, esquisses } = await preparer();
     verdicts = { "e4-relecture-1": { note: 6, perdue: true } };
     const r = await essaiDeFinalisation({ sortie, plafondEuros: "2", esquisses, metier: METIER, client: RACINE, ai: simule as never });
@@ -115,8 +115,8 @@ describe("le script de l'essai de la finalisation (appels simulés)", async () =
     expect(fs.existsSync(path.join(sortie, "esquisse-04-logo-1-brut.png"))).toBe(true); // le refusé est gardé
     expect(fs.existsSync(path.join(sortie, "esquisse-04-logo-2-brut.png"))).toBe(true);
     expect(JSON.parse(fs.readFileSync(path.join(sortie, "esquisse-04-relecture-1-verdict.json"), "utf8")).garde).toBe(false);
-    // La reprise (logo et relecture) est à la charge du Studio.
-    expect(r.appels.filter((a) => a.studio)).toHaveLength(2);
+    // La reprise (logo et relecture) est comptée au client depuis le 30 novembre 2026.
+    expect(r.appels.filter((a) => a.studio)).toHaveLength(0);
   });
 
   it("un logo refusé deux fois s'arrête là : aucun troisième essai, l'autre esquisse continue", async () => {
@@ -212,9 +212,9 @@ describe("le script de l'essai de la finalisation (appels simulés)", async () =
     const s = devisDesFinalisations(2);
     expect(d.devisDuStudio).toEqual({ maxMicro: s.maxMicro, studioMaxMicro: s.studioMaxMicro, probableMicro: s.probableMicro });
     expect(d.lignes).toHaveLength(12);
-    expect(Math.abs(d.probableMicro - s.probableMicro)).toBeLessThanOrEqual(2);
-    // Ce que le parcours peut engager au plus : le plafond du client plus la borne du Studio.
-    expect(Math.abs(d.plafondMinimalMicro - (s.maxMicro + s.studioMaxMicro))).toBeLessThanOrEqual(2);
+    expect(Math.abs(d.probableMicro - s.premierProbableMicro)).toBeLessThanOrEqual(2);
+    // Ce que le parcours peut engager au plus : le plafond du client, reprises comprises (comptées au client depuis le 30 novembre 2026 : le plafond de la tâche les couvre, la borne du Studio ne sert plus qu'aux pannes techniques).
+    expect(Math.abs(d.plafondMinimalMicro - s.maxMicro)).toBeLessThanOrEqual(2);
     expect(d.plafondMinimalMicro).toBeGreaterThan(d.probableAvecReprisesMicro);
     expect(d.probableAvecReprisesMicro).toBeGreaterThan(d.probableMicro);
   });

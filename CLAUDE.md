@@ -139,8 +139,7 @@ d'eux ne doit se retrouver dans une consigne envoyée à l'IA ni peser sur une d
   « La création de la planche de logo, et jamais au grand jamais on propose une planche de logo sans les 12 logos fait
   correctement », puis « Non sina doit réussir à faire les 12 logos correctement sur la planche ») : 6 de chaque modèle ;
   chaque écartée est remplacée avec le même modèle, par une nouvelle planche de six (moins chère qu'une esquisse seule),
-  avec « Évite ces pistes déjà présentées : … » à la toute fin, après la phrase des couleurs, puis relue ; à la charge du
-  Studio, au plus trois tours ; borne atteinte : erreur visible au Studio, rien de montré au client, jamais moins de 12.
+  avec « Évite ces pistes déjà présentées : … » à la toute fin, après la phrase des couleurs, puis relue ; **comptée au client, dans le prix annoncé** (« Oui » du propriétaire, le 30 novembre 2026, à « Tu veux que toutes les reprises, partout dans le Studio, soient payées par le client ? » ; avant : « J'ai dit que j'allais le studio prenais en charge les erreurs, c'est sur le compte des clients » ; accord écrit à recevoir, phrase prête : `PHRASE_D_ACCORD_PREVUE_DES_REPRISES`, `tests/epreuves/catalogue.ts` : toute reprise de qualité est comptée sur son budget d'IA comme le premier essai, en pourcentage ; le coût probable de la carte en compte la part mesurée dans les essais, le plafond toutes ; son budget ne suffit plus en route : la tâche s'arrête proprement et SINA lui demande s'il veut continuer ; une panne technique reste à la charge du Studio), au plus trois tours ; borne atteinte : erreur visible au Studio, rien de montré au client, jamais moins de 12.
   Le script d'essai dit combien des 12 étaient correctes dès les deux planches, et lesquelles ont été remplacées. **La phrase sous le nom** (24 novembre au soir :
   « Non ça donne des idées de slogan, le seul truc c'est que si le client veux le slogan de la 5 et le logo 1, sina doit
   pouvoir le faire ») : les phrases restent dans la recherche, dont la demande ne change pas ; le relecteur des esquisses
@@ -172,7 +171,7 @@ d'eux ne doit se retrouver dans une consigne envoyée à l'IA ni peser sur une d
   finition ne fait pas descendre la note sous 8, une note sous 8 doit tenir à un défaut grave écrit ; un logo qui n'a que
   des finitions est gardé, ses finitions écrites au compte rendu, et elles deviennent des corrections seulement s'il est
   repris pour une autre raison (`logo-finalisation.ts`) ; refusé, il
-  est refait une fois, à la charge du Studio, **à partir du logo refusé**, jamais de l'esquisse (essai du 25 novembre
+  est refait une fois, comptée au client, dans le prix annoncé, **à partir du logo refusé**, jamais de l'esquisse (essai du 25 novembre
   2026 : redonner l'esquisse, qui porte déjà le défaut, faisait redessiner les mêmes défauts), avec au début du texte les
   corrections précises, « Corrige uniquement : … ; garde tout le reste à l'identique. », puis le texte d'origine tel
   qu'il était ; le relecteur garde l'esquisse pour référence de l'idée ; une retouche de couleurs refusée reprend de même,
@@ -206,8 +205,8 @@ d'eux ne doit se retrouver dans une consigne envoyée à l'IA ni peser sur une d
   (gratuit, délai, montant, remboursement, chiffre, note, avis, nombre de clients), jamais un mot qualitatif (soigné,
   sélectionné, conseils, qualité), que le code écarte ; une note sous 8 qui ne tient qu'à eux ne compte pas ; repère, ses
   mots du 25 novembre 2026 devant deux planches de Racine : « C'est très bien », à « Ces deux planches te paraissent
-  montrables à un client telles quelles ? » (`planche-de-marque.ts`) ; refusée, elle est refaite une fois à la charge du Studio
-  avec ses raisons ; refusée deux fois, elle n'est pas montrée et SINA propose de la finir à sa charge ; avec moins de
+  montrables à un client telles quelles ? » (`planche-de-marque.ts`) ; refusée, elle est refaite une fois, comptée au client, dans le prix annoncé (30 novembre 2026),
+  avec ses raisons ; refusée deux fois, elle n'est pas montrée et SINA propose de la refaire, sur son budget, avec une carte ; avec moins de
   deux planches montrées, le choix attend. Elle est montrée seule, en entier, sans rien posé dessus, à agrandir et à
   télécharger, avec la case du domaine (revérifié au choix) ; SINA dit qu'elle est une présentation : la marque finie et
   le site gardent les vraies données. La marque finie, le site et les vraies publications gardent leurs règles (épreuves
@@ -226,8 +225,8 @@ d'eux ne doit se retrouver dans une consigne envoyée à l'IA ni peser sur une d
   sont jamais une faute, où que le logo soit posé ; une coupe au bord fidèle à l'aperçu ne fait jamais refuser (accord
   écrit du 27 novembre 2026). Chaque image est relue face à son aperçu (textes comparés
   lettre pour lettre par le code, aucun logo ajouté, aucune personne sans accord, logo clair sur fond sombre, produit
-  comparé, note de 8 au moins) ; une reprise à la charge du Studio ; refusée deux fois, l'aperçu agrandi garde sa case et
-  SINA propose de la refaire à sa charge. **Après le choix, la palette et les polices sont lues sur la planche choisie** (accord
+  comparé, note de 8 au moins) ; une reprise, comptée au client, dans le prix annoncé (30 novembre 2026) ; refusée deux fois, l'aperçu agrandi garde sa case et
+  SINA propose de la refaire, sur son budget, avec une carte. **Après le choix, la palette et les polices sont lues sur la planche choisie** (accord
   écrit du 26 novembre 2026, après l'essai réel d'Écume) : sous chaque pastille, le code écrit sur l'aperçu est gardé quand
   la couleur peinte en est proche (écart perceptuel de 10 au plus) et la pastille est peinte de ce code, sinon la médiane
   mesurée ; les codes et les légendes de la palette sont nets, à l'encre pleine de l'aperçu ; ces codes font foi (marque, site, onglet Marque) ; polices du catalogue du Studio : la planche en vrai garde le spécimen dans l'ordre de l'aperçu ; **la police des titres de la

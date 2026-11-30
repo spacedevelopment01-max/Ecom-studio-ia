@@ -322,9 +322,11 @@ export async function plancheContact(esquisses: { numero: number; png: Buffer }[
  *    (1 132 en 2.6 Flare), une seule esquisse en 1024 × 1024, la plus petite image carrée, 439 (1 449) : une planche
  *    entière coûte moins qu'une esquisse seule, et donne six pistes au lieu d'une. On y prend, dans l'ordre, ce qui manque.
  *  - Une borne : `REMPLACEMENTS_MAX` tours de remplacement au plus (chaque tour : au plus une planche par modèle à qui il
- *    en manque, et une relecture), dans la borne du Studio de la tâche. Atteinte, ou une panne, un plafond : la recherche
- *    est INCOMPLÈTE ; la tâche s'arrête en erreur visible au Studio, et rien n'est montré au client (jamais moins de 12).
- *  - Les remplacements sont payés par le Studio (`aLaChargeDuStudio`), comme les autres reprises.
+ *    en manque, et une relecture), dans le plafond de la tâche, qui les couvre tous. Atteinte, ou une panne, un plafond :
+ *    la recherche est INCOMPLÈTE ; la tâche s'arrête en erreur visible au Studio, et rien n'est montré au client (jamais
+ *    moins de 12). Arrêtée avant de dépasser le double de l'annonce, elle attend son accord pour continuer.
+ *  - Les remplacements sont comptés au client, dans le prix annoncé (30 novembre 2026, `reprises-comptees.ts`), comme les
+ *    autres reprises de qualité.
  * Une panne du fournisseur n'est jamais relancée toute seule.
  */
 export const ESQUISSES_PAR_MODELE = 6;
@@ -338,8 +340,6 @@ export type RechercheDeps = {
   planche: (modele: string, prompt: string, tour: number) => Promise<Omit<PlancheRecue, "modele" | "texteEnvoye">>;
   /** UN appel au relecteur le plus fort, effort moyen, pour toutes les esquisses numérotées du tour. */
   relire: (images: Buffer[], nom: string, tour: number) => Promise<RelectureEsquisses>;
-  /** Ce qui suit est à la charge du Studio (les remplacements). */
-  aLaChargeDuStudio: <T>(fn: () => Promise<T>) => Promise<T>;
   /** Plafond de dépense atteint (jamais une panne du fournisseur). */
   estPlafond?: (e: unknown) => boolean;
 };
@@ -411,9 +411,9 @@ export async function rechercheDesEsquisses(deps: RechercheDeps, o: { nom: strin
     if (manquees.length) { notes.push(`il manque des esquisses, mais une planche ou la relecture n'est pas venue (${manquees.map((m) => m.modele).join(", ")}) : rien n'est relancé tout seul`); break; }
     tours += 1;
     const pour = modeles.filter((m) => manque(m) > 0);
-    notes.push(`remplacement ${tours} : ${pour.map((m) => `${manque(m)} esquisse(s) de ${m}`).join(", ")}, à la charge du Studio`);
+    notes.push(`remplacement ${tours} : ${pour.map((m) => `${manque(m)} esquisse(s) de ${m}`).join(", ")}, compté au client`);
     const dejaGardees = modeles.flatMap((m) => parModele.get(m)!.map((g) => g.piste)).filter(Boolean);
-    await deps.aLaChargeDuStudio(() => unTour(tours + 1, pour, [...eviter, ...dejaGardees]));
+    await unTour(tours + 1, pour, [...eviter, ...dejaGardees]);
   }
   const complete = modeles.every((m) => manque(m) <= 0);
   if (!complete) notes.push(`recherche incomplète : ${modeles.map((m) => `${parModele.get(m)!.length}/${ESQUISSES_PAR_MODELE} de ${m}`).join(", ")} après ${tours} tour(s) de remplacement (borne : ${max}) ; rien n'est montré au client`);

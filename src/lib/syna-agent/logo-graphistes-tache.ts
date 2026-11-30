@@ -228,7 +228,6 @@ async function retoucherUnLogo(ai: GraphistesAi, who: { userId: string; projectI
     finaliser: async (logo, t, tour) => (await ai.finaliser(logo, t, `e${numero}-couleurs-${tour}-${Date.now()}`)).png,
     relire: (logo, avant, d, tour) => ai.relireLogo(logo, avant, d, `e${numero}-couleurs-relecture-${tour}`),
     detourer: (png) => logoDetoure(png),
-    aLaChargeDuStudio: (fn) => aLaChargeDuStudio(fn),
   }, { nom: etat.nom, metier: etat.metier.metier, logo: data, demande, ...(phrase ? { phrase } : {}) });
   if (!f.ok) return { logos: 0, notice: L(`Je n'ai pas réussi à changer les couleurs de ce logo sans l'abîmer (${f.raison}) : je garde celui d'avant.`, "I could not recolour this logo cleanly: I keep the previous one.") };
   const palette = (await couleursDuLogo(f.detoure).catch(() => null))?.palette;

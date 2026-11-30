@@ -33,6 +33,6 @@ export function plancheDuBouton(choix: string, planches: readonly PlancheNommee[
 
 /** La phrase dite sous un bouton grisé (les deux langues, tutoiement). */
 export const PHRASE_PLANCHE_INCOMPLETE = {
-  fr: "Cette planche n'est pas encore complète : je la finis à ma charge, puis tu pourras la choisir.",
-  en: "This board isn't complete yet: I'll finish it at my expense, then you can choose it.",
+  fr: "Cette planche n'est pas encore complète : je la finis d'abord, puis tu pourras la choisir.",
+  en: "This board isn't complete yet: I'll finish it first, then you can choose it.",
 } as const;

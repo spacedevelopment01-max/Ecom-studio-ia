@@ -1236,7 +1236,7 @@ const REVIEW_ORDER = ["logo", "hero", "object", "signs", "site", "post0", "post1
     expect(C.boardImagesQuote(1, undefined, ["logo"]).maxMicro).toBe(0);
   });
 
-  it("devis : les images s'ajoutent au prix annoncé seulement quand elles sont prévues", () => {
+  it("devis : les images s'ajoutent au prix annoncé seulement quand elles sont prévues", async () => {
     const without = C.chainQuote({ routes: 3, images: false }), withImages = C.chainQuote({ routes: 3, images: true });
     expect(withImages.maxMicro).toBeGreaterThan(without.maxMicro);
     // Les images sont toujours prévues (plus de réglage) : à la proposition, le logo, la grande scène et la maquette du site.
@@ -1253,14 +1253,16 @@ const REVIEW_ORDER = ["logo", "hero", "object", "signs", "site", "post0", "post1
     const images = C.boardImagesQuote(1, undefined, ["object", "signs", "post0", "post1", "post2"]);
     const symbol = photoRequestMaxMicro(LOGO_ROUTE, { prompt: "x".repeat(6000), references: 1, aspect: "1:1", quality: "high" });
     expect(symbol).toBeGreaterThan(0);
-    expect(C.finishQuote()).toMatchObject({ maxMicro: images.maxMicro + symbol, probableMicro: Math.ceil(images.probableMicro! + symbol / 1.25) });
+    // Le symbole refait après un refus est compté au client depuis le 30 novembre 2026 (deux reprises au plus au plafond, sa part au probable).
+    const { TAUX_DES_REPRISES } = await import("@/lib/syna-agent/reprises-comptees");
+    expect(C.finishQuote()).toMatchObject({ maxMicro: images.maxMicro + 3 * symbol, probableMicro: Math.ceil(Math.ceil(images.probableMicro! + symbol / 1.25) + TAUX_DES_REPRISES.imageDeLaMarque.taux * (symbol / 1.25)) });
     // Deux plafonds (23 novembre 2026) : ce qui se reprend (chaque image et sa relecture, le symbole) pour la borne du Studio.
     expect(C.finishQuote().repriseMicro).toBe(images.repriseMicro! + symbol);
     // Le symbole coûte ce que coûte l'objet qui porte le logo (même format, même référence) : rien de plus n'est compté.
     // (la relecture se fait image par image : la différence entre les deux devis compte aussi la relecture de l'objet)
     expect(symbol).toBeLessThan(C.boardImagesQuote(1, undefined, ["object", "signs"]).maxMicro - C.boardImagesQuote(1, undefined, ["signs"]).maxMicro);
     // Il est compté une fois, quelles que soient les images demandées.
-    for (const slots of [["post1"], ["logo", "object", "signs"], ["site"]] as const) expect(C.finishQuote(slots).maxMicro).toBe(C.boardImagesQuote(1, undefined, slots).maxMicro + symbol);
+    for (const slots of [["post1"], ["logo", "object", "signs"], ["site"]] as const) expect(C.finishQuote(slots).maxMicro).toBe(C.boardImagesQuote(1, undefined, slots).maxMicro + 3 * symbol);
     expect(C.finishQuote(["logo", "object", "signs"]).maxMicro).toBeLessThan(C.finishQuote().maxMicro);
     expect(C.finishQuote().probableMicro!).toBeLessThan(C.finishQuote().maxMicro);
     const alone = C.boardImagesQuote(1), three = C.boardImagesQuote(3);
@@ -1692,7 +1694,7 @@ const REVIEW_ORDER = ["logo", "hero", "object", "signs", "site", "post0", "post1
       expect(list[2].board!.planche!.image).toBeUndefined();
       // C, refusée deux fois : pas montrée ; SINA le dit et propose de la finir à sa charge.
       expect(J.planchesMontrees(J.journeyOf(t.cid)).map((x) => x.key)).toEqual(["A", "B"]);
-      expect(J.journeyOf(t.cid).identities!.issues.join("\n")).toMatch(/Identité C « .+ » : je ne te montre pas cette planche, elle n'a pas passé ma relecture, même refaite\. Je peux la refaire à ma charge/);
+      expect(J.journeyOf(t.cid).identities!.issues.join("\n")).toMatch(/Identité C « .+ » : je ne te montre pas cette planche, elle n'a pas passé ma relecture, même refaite\. Je peux la refaire : je te dis d'abord ce que ça prend sur ton budget IA du mois\./);
       // Relance de la tâche : rien n'est repayé.
       const avant = log.length;
       expect((await chain(t, {}, {}, reload(first.job))).log.ids).toEqual([]);

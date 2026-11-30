@@ -483,15 +483,16 @@ export function controleDesValeurs(v: ValeursEcrites, o: { nom: string; metier: 
 
 /**
  * Les valeurs du métier : UN appel par client (le modèle de texte le plus fort, effort moyen), contrôlé gratuitement ;
- * une seule réécriture, à la charge du Studio. Encore fautive : la planche n'est pas faite (rien n'est inventé).
+ * une seule réécriture, comptée au client dans le prix annoncé (30 novembre 2026). Encore fautive : la planche n'est pas
+ * faite (rien n'est inventé).
  */
-export async function ecrireLesValeurs(deps: { ecrire: (demande: string, tour: number) => Promise<ValeursEcrites>; aLaChargeDuStudio: <T>(fn: () => Promise<T>) => Promise<T> }, o: Parameters<typeof controleDesValeurs>[1]): Promise<{ ok: true; valeurs: ValeursDuMetier; notes: string[] } | { ok: false; raison: string; notes: string[] }> {
+export async function ecrireLesValeurs(deps: { ecrire: (demande: string, tour: number) => Promise<ValeursEcrites> }, o: Parameters<typeof controleDesValeurs>[1]): Promise<{ ok: true; valeurs: ValeursDuMetier; notes: string[] } | { ok: false; raison: string; notes: string[] }> {
   const notes: string[] = [], demande = demandeDesValeurs(o);
   const c1 = controleDesValeurs(await deps.ecrire(demande, 1), o);
   if (c1.retires.length) notes.push(`produits retirés (absents de la fiche du client) : ${c1.retires.join(", ")}`);
   if (!c1.fautes.length) return { ok: true, valeurs: c1.valeurs, notes };
-  notes.push(`valeurs de la planche réécrites à la charge du Studio : ${c1.fautes.join(" ; ")}`);
-  const c2 = controleDesValeurs(await deps.aLaChargeDuStudio(() => deps.ecrire(`${demande}\n\nTa première réponse ne convenait pas : ${c1.fautes.join(" ; ")}. Réécris-la.`, 2)), o);
+  notes.push(`valeurs de la planche réécrites, comptées au client : ${c1.fautes.join(" ; ")}`);
+  const c2 = controleDesValeurs(await deps.ecrire(`${demande}\n\nTa première réponse ne convenait pas : ${c1.fautes.join(" ; ")}. Réécris-la.`, 2), o);
   if (c2.retires.length) notes.push(`produits retirés (absents de la fiche du client) : ${c2.retires.join(", ")}`);
   return c2.fautes.length ? { ok: false, raison: c2.fautes.join(" ; "), notes } : { ok: true, valeurs: c2.valeurs, notes };
 }
@@ -1110,15 +1111,14 @@ export type PlancheDeps = {
    * phrase sous le logo, la réponse demandée porte en plus `phrasesLues` (`RelectureAvecPhraseSchema`).
    */
   relire: (bandes: Buffer[], logo: Buffer, disposition: Buffer, demande: string, tour: number, avecPhrase?: boolean) => Promise<RelectureDeLaPlanche>;
-  aLaChargeDuStudio: <T>(fn: () => Promise<T>) => Promise<T>;
 };
 /** `ecartes` : ce que le code n'a pas compté (micro-textes décoratifs, mots qualitatifs, note qui n'y tenait), pour le compte rendu. */
 export type EssaiDePlanche = { tour: number; texte: string; png: Buffer; verdict: RelectureDeLaPlanche; raisons: string[]; ecartes?: string[]; finitions?: string[] };
 export type ResultatDeLaPlanche = { ok: true; png: Buffer; texte: string; essais: EssaiDePlanche[] } | { ok: false; raison: string; essais: EssaiDePlanche[] };
 
 /**
- * Une planche de marque : dessinée, relue ; refusée une fois, refaite UNE fois à la charge du Studio avec ses raisons à
- * la fin du texte ; refusée deux fois, elle n'est pas gardée (jamais montrée). Une panne du fournisseur n'est jamais
+ * Une planche de marque : dessinée, relue ; refusée une fois, refaite UNE fois avec ses raisons à la fin du texte, comptée
+ * au client dans le prix annoncé (30 novembre 2026) ; refusée deux fois, elle n'est pas gardée (jamais montrée). Une panne du fournisseur n'est jamais
  * relancée toute seule : l'erreur remonte.
  */
 export async function dessinerLaPlanche(deps: PlancheDeps, o: AttenduDeLaPlanche & { valeurs: ValeursDuMetier; logo: Buffer; disposition: Buffer }): Promise<ResultatDeLaPlanche> {
@@ -1140,7 +1140,7 @@ export async function dessinerLaPlanche(deps: PlancheDeps, o: AttenduDeLaPlanche
   // Reprise pour une autre raison : les petites finitions du premier essai s'ajoutent aux corrections, en dernier.
   // Les raisons envoyées au dessinateur ne recopient jamais un nom inventé (`raisonsPourLeDessinateur`) ; le compte rendu
   // (`premier.raisons`) garde les noms exacts.
-  const second = await deps.aLaChargeDuStudio(() => essai(2, raisonsPourLeDessinateur([...premier.raisons, ...(premier.finitions ?? []).map(finitionACorriger)], premier.verdict, o)));
+  const second = await essai(2, raisonsPourLeDessinateur([...premier.raisons, ...(premier.finitions ?? []).map(finitionACorriger)], premier.verdict, o));
   essais.push(second);
   if (!second.raisons.length) return { ok: true, png: second.png, texte: second.texte, essais };
   return { ok: false, raison: `refusée deux fois (${second.raisons.join(" ; ")})`, essais };
@@ -1148,10 +1148,13 @@ export async function dessinerLaPlanche(deps: PlancheDeps, o: AttenduDeLaPlanche
 
 // ---------------------------------------------------------------- 7. ce que SINA dit
 
-/** La planche refusée deux fois : elle n'est pas montrée ; SINA propose de la finir à sa charge. */
+/**
+ * La planche refusée deux fois : elle n'est pas montrée ; SINA propose de la refaire, sur son budget, avec une carte
+ * (30 novembre 2026 : plus rien n'est « à ma charge »).
+ */
 export const phraseDeLaPlancheNonMontree = (nom: string, key: string) => L(
-  `Identité ${key} « ${nom} » : je ne te montre pas cette planche, elle n'a pas passé ma relecture, même refaite. Je peux la refaire à ma charge : rien n'est compté sur ton budget.`,
-  `Identity ${key} “${nom}”: I am not showing you this board, it did not pass my review, even redone. I can redo it at my expense: nothing is charged to your budget.`);
+  `Identité ${key} « ${nom} » : je ne te montre pas cette planche, elle n'a pas passé ma relecture, même refaite. Je peux la refaire : je te dis d'abord ce que ça prend sur ton budget IA du mois.`,
+  `Identity ${key} “${nom}”: I am not showing you this board, it did not pass my review, even redone. I can redo it: I first tell you what it takes from your monthly AI budget.`);
 /** La case du domaine, sous la planche. */
 export const caseDuDomaine = (d: DomaineDeLaPlanche) => d.statut === "disponible" && d.domaine
   ? L(`${d.domaine} : libre aujourd'hui, seule la réservation le garantit.`, `${d.domaine}: free today, only booking guarantees it.`)

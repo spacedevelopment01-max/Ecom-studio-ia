@@ -100,8 +100,9 @@ const choisirTool: AgentTool<{ esquisses: number[]; phrases?: Record<string, Phr
 };
 
 /**
- * La planche à laquelle il manque son logo (planche gardée de côté, ou marque finie sans logo) : la finir est une reprise
- * du travail de SINA, à la charge du Studio.
+ * La planche à laquelle il manque son logo (planche gardée de côté, ou marque finie sans logo). La finir est une reprise
+ * du travail de SINA, comptée au client avec une carte, comme le reste (30 novembre 2026 : plus rien n'est à la charge du
+ * Studio) ; seule la carte le dit (« finir ta planche »).
  */
 export function logoAFinir(j: Journey, planche: string | undefined): boolean {
   if (!planche) return false;
@@ -115,11 +116,11 @@ const PLANCHE = z.enum(ROUTE_KEYS).optional();
 
 const autreTool: AgentTool<{ esquisse: number; planche?: (typeof ROUTE_KEYS)[number]; phrase?: PhraseCourteDite }> = {
   name: "logo.autre", module: "marque", kind: "generate", needsProject: true,
-  description: "« Un autre logo » : finit une esquisse montrée. planche = celle qui le reçoit, planches faites. phrase : comme logo.choisir. Payant (carte) ; à ta charge si son logo manque.",
+  description: "« Un autre logo » : finit une esquisse montrée. planche = celle qui le reçoit, planches faites. phrase : comme logo.choisir. Payant (carte), aussi si son logo manque.",
   args: z.object({ esquisse: z.number().int().min(1), planche: PLANCHE, phrase: PhraseCourte.optional() }).strict(),
   estimate: (ctx, a) => {
-    const d = devisDUneAutreEsquisse(), studio = logoAFinir(journeyOf(ctx.conversationId), plancheVisee(journeyOf(ctx.conversationId), a?.planche));
-    return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, studioMaxMicro: d.studioMaxMicro, label: studio ? L("finir ta planche : son logo, tiré de l'esquisse choisie", "finish your board: its logo") : L("un autre logo, tiré d'une esquisse déjà vue", "another logo from a sketch already seen"), ...(studio ? { studio: true } : {}) };
+    const d = devisDUneAutreEsquisse(), aFinir = logoAFinir(journeyOf(ctx.conversationId), plancheVisee(journeyOf(ctx.conversationId), a?.planche));
+    return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, studioMaxMicro: d.studioMaxMicro, label: aFinir ? L("finir ta planche : son logo, tiré de l'esquisse choisie", "finish your board: its logo") : L("un autre logo, tiré d'une esquisse déjà vue", "another logo from a sketch already seen") };
   },
   run: (ctx, a) => {
     const j = journeyOf(ctx.conversationId), etat = j.graphistes;
@@ -128,7 +129,7 @@ const autreTool: AgentTool<{ esquisse: number; planche?: (typeof ROUTE_KEYS)[num
     const planche = plancheVisee(j, a.planche);
     if (j.identities?.list.length && !planche) return SANS_PLANCHE;
     if (planche && j.identities?.list.length && !j.identities.list.some((x) => x.key === planche)) return { ok: false, summary: L(`Il n'y a pas de planche ${planche}.`, "Unknown board.") };
-    const d = devisDUneAutreEsquisse(), studio = logoAFinir(j, planche);
+    const d = devisDUneAutreEsquisse();
     // La phrase sous le nom, s'il l'a dite : mêmes choix et mêmes contrôles que logo.choisir ; sinon ce qu'il a dit avant reste.
     if (a.phrase != null) {
       const dites = phrasesDites({ [String(a.esquisse)]: a.phrase });
@@ -137,7 +138,7 @@ const autreTool: AgentTool<{ esquisse: number; planche?: (typeof ROUTE_KEYS)[num
       if (pendingJob(project(ctx).id, LOGO_GRAPHISTES_JOB)) return DEJA;
       updateJourney(ctx.conversationId, (x) => { if (x.graphistes) x.graphistes = { ...x.graphistes, phrases: { ...(x.graphistes.phrases ?? {}), ...ph.phrases } }; });
     }
-    const job = lancer(ctx, { phase: "finalisation", numeros: [a.esquisse], capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro, ...(planche && j.identities?.list.length ? { planche } : {}), ...(studio ? { studio: true } : {}) }, L("Un autre logo (SINA)", "Another logo (SINA)"), `autre:${a.esquisse}:${planche ?? ""}`);
+    const job = lancer(ctx, { phase: "finalisation", numeros: [a.esquisse], capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro, ...(planche && j.identities?.list.length ? { planche } : {}) }, L("Un autre logo (SINA)", "Another logo (SINA)"), `autre:${a.esquisse}:${planche ?? ""}`);
     if (!job) return DEJA;
     return { ok: true, jobs: [job.id], summary: L(`Je fais ton logo à partir de l'esquisse ${a.esquisse}, puis je le relis.`, "Making your logo from that sketch.") };
   },
@@ -145,18 +146,18 @@ const autreTool: AgentTool<{ esquisse: number; planche?: (typeof ROUTE_KEYS)[num
 
 const pistesTool: AgentTool<{ planche?: (typeof ROUTE_KEYS)[number] }> = {
   name: "logo.pistes", module: "marque", kind: "generate", needsProject: true,
-  description: "« D'autres pistes » de logo : nouvelles esquisses numérotées. planche = celle visée, planches faites (pistes pour son nom). Payant (carte) ; à ta charge si son logo manque.",
+  description: "« D'autres pistes » de logo : nouvelles esquisses numérotées. planche = celle visée, planches faites (pistes pour son nom). Payant (carte), aussi si son logo manque.",
   args: z.object({ planche: PLANCHE }).strict(),
   estimate: (ctx, a) => {
     const j = journeyOf(ctx.conversationId), w = travailDesPistes(j, a?.planche), d = w.neuve ? devisDeLaRecherche() : devisDesPistes();
-    return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, studioMaxMicro: d.studioMaxMicro, label: w.studio ? L("finir ta planche : les pistes de son logo", "finish your board: its logo directions") : L("d'autres pistes de logo", "other logo directions"), ...(w.studio ? { studio: true } : {}) };
+    return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, studioMaxMicro: d.studioMaxMicro, label: w.aFinir ? L("finir ta planche : les pistes de son logo", "finish your board: its logo directions") : L("d'autres pistes de logo", "other logo directions") };
   },
   run: (ctx, a) => {
     const j = journeyOf(ctx.conversationId), etat = j.graphistes, w = travailDesPistes(j, a.planche);
     if (w.refus) return w.refus;
     if (!w.neuve && !etat?.metier) return PAS_D_ESQUISSES;
     const d = w.neuve ? devisDeLaRecherche() : devisDesPistes();
-    const job = lancer(ctx, { phase: w.neuve ? "recherche" : "pistes", ...(w.neuve ? { nom: w.nom } : {}), ...(w.planche ? { planche: w.planche } : {}), ...(w.studio ? { studio: true } : {}), capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro }, L("D'autres pistes de logo (SINA)", "Other logo directions (SINA)"), `pistes:${w.planche ?? ""}:${w.neuve ? 1 : (etat?.recherches ?? 0) + 1}`);
+    const job = lancer(ctx, { phase: w.neuve ? "recherche" : "pistes", ...(w.neuve ? { nom: w.nom } : {}), ...(w.planche ? { planche: w.planche } : {}), capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro }, L("D'autres pistes de logo (SINA)", "Other logo directions (SINA)"), `pistes:${w.planche ?? ""}:${w.neuve ? 1 : (etat?.recherches ?? 0) + 1}`);
     if (!job) return DEJA;
     // Une recherche pour une autre planche (un autre nom) repart de zéro : ses esquisses, sa numérotation.
     if (w.neuve) updateJourney(ctx.conversationId, (x) => { x.graphistes = undefined; });
@@ -168,15 +169,15 @@ const pistesTool: AgentTool<{ planche?: (typeof ROUTE_KEYS)[number] }> = {
  * Ce que fait logo.pistes : une première recherche pour le nom d'une planche (ancien projet, ou planche d'un autre nom),
  * ou d'autres pistes à la suite de la recherche en cours (même nom). Gratuit, sans IA.
  */
-export function travailDesPistes(j: Journey, planche0: string | undefined): { neuve: boolean; nom?: string; planche?: string; studio: boolean; refus?: { ok: false; internal?: boolean; summary: string } } {
+export function travailDesPistes(j: Journey, planche0: string | undefined): { neuve: boolean; nom?: string; planche?: string; /** Son logo manque (`logoAFinir`) : la carte dit « finir ta planche » (sur son budget, 30 novembre 2026). */ aFinir: boolean; refus?: { ok: false; internal?: boolean; summary: string } } {
   const list = j.identities?.list ?? [], etat = j.graphistes;
   const planche = list.length ? plancheVisee(j, planche0) : undefined;
-  if (list.length && !planche) return { neuve: false, studio: false, refus: SANS_PLANCHE };
-  if (!planche) return { neuve: false, studio: false };
+  if (list.length && !planche) return { neuve: false, aFinir: false, refus: SANS_PLANCHE };
+  if (!planche) return { neuve: false, aFinir: false };
   const x = list.find((y) => y.key === planche);
-  if (!x) return { neuve: false, studio: false, refus: { ok: false, summary: L(`Il n'y a pas de planche ${planche}.`, "Unknown board.") } };
+  if (!x) return { neuve: false, aFinir: false, refus: { ok: false, summary: L(`Il n'y a pas de planche ${planche}.`, "Unknown board.") } };
   const meme = !!etat?.metier && etat.nom.normalize("NFC").toLowerCase() === x.name.normalize("NFC").toLowerCase();
-  return { neuve: !meme, nom: x.name, planche, studio: logoAFinir(j, planche) };
+  return { neuve: !meme, nom: x.name, planche, aFinir: logoAFinir(j, planche) };
 }
 
 const couleursTool: AgentTool<{ esquisse: number; demande: string }> = {

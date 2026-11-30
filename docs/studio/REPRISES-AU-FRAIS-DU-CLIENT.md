@@ -1,7 +1,18 @@
 # Reprises au frais du client — chantier mis en attente
 
-**État : en attente.** Le 26 novembre 2026, le propriétaire a dit « On fera ça plus tard ». Rien n'est construit. Ce
-document garde l'inventaire et la phrase d'accord pour reprendre le chantier.
+**État : construit le 30 novembre 2026 sur une branche locale (`reprises-au-frais-du-client`), accord écrit à recevoir.**
+Décision relayée : à la question « Tu veux que toutes les reprises, partout dans le Studio, soient payées par le
+client ? », sa réponse : « Oui » ; il avait écrit avant : « J'ai dit que j'allais le studio prenais en charge les erreurs,
+c'est sur le compte des clients ». Ce qui est construit : chaque reprise de qualité comptée au client (marque, site,
+publications, fiche Google, réponses de SINA réécrites) ; le prix annoncé compte la part probable des reprises, au taux
+mesuré (`src/lib/syna-agent/reprises-comptees.ts`, chaque taux avec sa source) ; le plafond les compte toutes ; son budget
+du mois épuisé en route arrête la tâche proprement, comme la dépense annoncée (`BudgetDuMoisAtteintEnRoute`) ; les pannes
+techniques ne changent pas. Les quatorze épreuves contredites sont marquées remplacées par leur version du 30 novembre
+2026, en attendant sa phrase écrite (`PHRASE_D_ACCORD_PREVUE_DES_REPRISES`, `tests/epreuves/catalogue.ts`). Ce qui suit
+est l'inventaire et la phrase préparés le 26 novembre, gardés pour mémoire.
+
+**État d'avant : en attente.** Le 26 novembre 2026, le propriétaire a dit « On fera ça plus tard ». Rien n'était
+construit. Ce document garde l'inventaire et la phrase d'accord pour reprendre le chantier.
 
 ## La décision du propriétaire (26 novembre 2026, mot pour mot)
 

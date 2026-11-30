@@ -36,7 +36,6 @@ const rejouer = async (verdicts: Record<number, typeof V1>) => {
   const r = await E.rechercheDesEsquisses({
     planche: async (modele, prompt, tour) => { prompts.push({ tour, modele, prompt }); return { png: await planche(), requestId: null, usage: null, coutMicro: 1 }; },
     relire: async (images, _nom, tour) => { expect(images).toHaveLength(verdicts[tour].esquisses.length); return verdicts[tour]; },
-    aLaChargeDuStudio: (fn) => fn(),
   }, { nom: NOM, metier: ESSAI.metier });
   return { r, prompts };
 };

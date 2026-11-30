@@ -254,7 +254,7 @@ describe("le code seul : les dix versions, la palette, les polices", async () =>
 describe("l'assemblage, la reprise et l'aperçu gardé", async () => {
   const C = await import("@/lib/syna-agent/planche-en-vrai-code");
   const P = await import("@/lib/syna-agent/planche-en-vrai");
-  const { aLaChargeDuStudio, chargeDuStudio } = await import("@/lib/billing");
+  const { chargeDuStudio } = await import("@/lib/billing");
   const police = C.policeDuCatalogue({ nom: "Inter", genre: "sans" }, 400);
   /** Une publication au cadre bleu de 30 pixels : posée entière, son cadre se voit sur ses quatre bords. */
   const cadre = async (w: number, h: number) => sharp({ create: { width: w, height: h, channels: 3, background: "#0000FF" } }).composite([{ input: await uni(w - 60, h - 60, "#FF0000"), left: 30, top: 30 }]).png().toBuffer();
@@ -286,15 +286,14 @@ describe("l'assemblage, la reprise et l'aperçu gardé", async () => {
     const r = await P.refaireLesElements({
       refaire: async (d, tour) => { demandes.push({ element: d.element, tour, studio: chargeDuStudio(), texte: d.texte }); return uni(1024, 912, "#556677"); },
       relire: async (g, items, _d, tour) => { relues.push(`${g}:${tour}`); return { images: items.map((it) => ({ case: it.element, ...bon, note: it.element === "reference-2" ? 6 : 9 })) }; },
-      aLaChargeDuStudio,
     }, { nom: "Aplomb", personnes: false, logo: Buffer.alloc(0), photo: null, apercus, inventaire, elements: ["reference-1", "reference-2"] });
-    expect(demandes.map((d) => `${d.element}:${d.tour}:${d.studio}`)).toEqual(["reference-1:1:false", "reference-2:1:false", "reference-2:2:true"]);
+    expect(demandes.map((d) => `${d.element}:${d.tour}:${d.studio}`)).toEqual(["reference-1:1:false", "reference-2:1:false", "reference-2:2:false"]);
     expect(demandes[2].texte.endsWith("\n\nÀ corriger : sa fidélité n'est pas au niveau (6/10, il faut 8).")).toBe(true);
     expect(relues).toEqual(["references:1", "references:2"]);
     expect(r.get("reference-1")).toMatchObject({ ok: true, w: 1024, h: 912 });
     expect(r.get("reference-2")).toMatchObject({ ok: false, png: null });
     expect(r.get("reference-2")!.essais).toHaveLength(2);
-    expect(P.phraseDeLImageGardeeEnApercu(["reference-2"])).toMatch(/sa case garde l'aperçu de ta planche choisie, sans fichier en haute définition\. Je peux la refaire à ma charge/);
+    expect(P.phraseDeLImageGardeeEnApercu(["reference-2"])).toMatch(/sa case garde l'aperçu de ta planche choisie, sans fichier en haute définition\. Je peux la refaire : je te dis d'abord ce que ça prend sur ton budget IA du mois\./);
   });
   it("la relecture compare les textes lettre pour lettre, refuse un logo ajouté, une personne sans accord, un autre produit, un texte coupé, une note sous 8", () => {
     const inv = { case: "publication-1x1", logo: false, textes: ["La magie prend", "chez vous."], produit: true, personne: false, comprehensible: true, description: "" };

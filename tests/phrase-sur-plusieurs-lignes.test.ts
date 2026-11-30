@@ -132,7 +132,6 @@ describe("4. la relecture du logo fini : jamais « inventée », chaque ligne co
       finaliser: async (_e, x) => { envoyes.push(x); return png(); },
       relire: async () => verdicts.shift()!,
       detourer: async (p) => ({ ok: true, png: p }),
-      aLaChargeDuStudio: async (fn) => fn(),
     }, { nom: NOM, metier: METIER, esquisse: await png(), phrase: voulue });
     expect(r.ok).toBe(true);
     expect(envoyes[1]).toBe(`Corrige uniquement : une ligne choisie par le client est mal écrite (« SAVONS · SHAMPOINGS » au lieu de « ${L2} ») ; garde tout le reste à l'identique.\n\n${avec}`);

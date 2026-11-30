@@ -300,8 +300,13 @@ Le tableau ci-dessus est corrigé sur trois points. 1) L'intelligence de SINA ne
 plus fort pour tous (l'essai du 14 novembre a montré qu'un petit modèle fait des fautes, répète ses questions et note
 des réponses que le client n'a pas données ; l'économie n'est que d'environ 2 € par mois et par client, pour un risque
 sur la confiance dès la première conversation). 2) L'étude du marché est complète pour tous : elle coûte peu et c'est
-elle qui fait la qualité de la marque. 3) Pas de reprises comptées : une erreur de SINA est toujours corrigée sans rien
-compter ; un changement de goût du client passe par son budget du mois.
+elle qui fait la qualité de la marque. 3) Les reprises sont comptées au client (30 novembre 2026, « Oui » du propriétaire à « Tu veux que
+toutes les reprises, partout dans le Studio, soient payées par le client ? » ; avant : « J'ai dit que j'allais le studio
+prenais en charge les erreurs, c'est sur le compte des clients ») : une reprise refaite après un refus du relecteur est
+comptée sur son budget d'IA du mois comme le premier essai, toujours en pourcentage ; le coût probable de la carte en
+compte la part mesurée dans les essais ; une panne technique (un résultat incertain, une réponse coupée) reste à la
+charge du Studio. La règle d'avant, remplacée : « Pas de reprises comptées : une erreur de SINA est toujours corrigée
+sans rien compter ; un changement de goût du client passe par son budget du mois. »
 
 Ce qui grandit avec le forfait : la quantité et la portée du travail.
 

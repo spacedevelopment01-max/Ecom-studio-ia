@@ -127,7 +127,6 @@ describe("1. les logos : le symbole et le nom séparés sur le vrai logo de l'es
 
 describe("2. la référence 6 : le symbole seul joint là où l'inventaire ne voit que lui", async () => {
   const V = await import("@/lib/syna-agent/planche-en-vrai");
-  const { aLaChargeDuStudio } = await import("@/lib/billing");
   const a = Buffer.from("apercu"), l = Buffer.from("logo"), s = Buffer.from("symbole");
   const cas = (x: Record<string, unknown>) => V.CaseLueSchema.parse({ case: "reference-6", textes: [], produit: false, personne: false, comprehensible: null, description: "", ...x });
 
@@ -168,7 +167,6 @@ describe("2. la référence 6 : le symbole seul joint là où l'inventaire ne vo
     await V.refaireLesElements({
       refaire: async (d) => { vues.push({ element: d.element, roles: d.jointes.map((j) => j.role), data: d.jointes.map((j) => j.data), texte: d.texte }); return uni(1024, 912, "#777777"); },
       relire: async (_g, items) => ({ images: items.map((it) => ({ case: it.element, identique: true, textesLus: [], logoPresent: true, personne: false, logoFonceSurFondSombre: false, produitFidele: null, texteCoupe: false, note: 9, pourquoi: "" })) }),
-      aLaChargeDuStudio,
     }, { nom: "Aplomb", personnes: false, logo: Buffer.from("logo complet"), symbole, photo: null, apercus: new Map([["reference-6", await uni(236, 211, "#555555")], ["emballage", await uni(300, 228, "#555555")]]), inventaire, elements: ["reference-6", "emballage"] });
     const ref = vues.find((v) => v.element === "reference-6")!, emb = vues.find((v) => v.element === "emballage")!;
     expect(ref.roles).toEqual(["apercu", "symbole"]);
@@ -189,7 +187,6 @@ describe("2. la référence 6 : le symbole seul joint là où l'inventaire ne vo
 
 describe("3. le bandeau d'ouverture de la planche : ses marges blanches rognées avant la relecture", async () => {
   const V = await import("@/lib/syna-agent/planche-en-vrai");
-  const { aLaChargeDuStudio } = await import("@/lib/billing");
   /** Un bandeau : une « photo » (du bruit) entre deux bandes blanches de `haut` et `bas` lignes. */
   const bandeau = async (w: number, h: number, haut: number, bas: number, clairAGauche = false) => {
     const H = h - haut - bas, bruit = Buffer.alloc(w * H * 3);
@@ -226,7 +223,6 @@ describe("3. le bandeau d'ouverture de la planche : ses marges blanches rognées
     const r = await V.refaireLesElements({
       refaire: async () => bandeau(2304, 768, 120, 90),
       relire: async (_g, items) => { for (const it of items) relues.push((await sharp(it.image).metadata()).height!); return { images: items.map((it) => ({ case: it.element, identique: true, textesLus: [], logoPresent: false, personne: false, logoFonceSurFondSombre: false, produitFidele: null, texteCoupe: false, note: 9, pourquoi: "" })) }; },
-      aLaChargeDuStudio,
     }, { nom: "Aplomb", personnes: false, logo: Buffer.alloc(0), photo: null, apercus: new Map([["ouverture-planche", await bandeau(1056, 285, 0, 4)]]), inventaire: V.InventaireSchema.parse({ polices: { titres: {}, textes: {} } }), elements: ["ouverture-planche"] });
     expect(relues).toEqual([558]);
     const g = r.get("ouverture-planche")!;

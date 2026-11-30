@@ -29,7 +29,6 @@ import { peopleAllowed } from "../people-policy";
 import { NOTE_DU_PROPRIETAIRE } from "./note-du-proprietaire";
 import { noterRelecture, travailDeLImage } from "./juges";
 import { REPRISES_DES_PUBLICATIONS_METHODE, REPRISES_MAX } from "./reprises";
-import { aLaChargeDuStudio } from "../billing";
 import { pngSansPerte } from "../media/signature-ia";
 import fs from "node:fs";
 import path from "node:path";
@@ -326,7 +325,7 @@ export const listeDuManque = (manque: readonly string[]): string => {
 };
 /**
  * Ce que SINA dit d'une planche gardée de côté : ce qui manque, pourquoi (les raisons simples du Studio), et la suite :
- * refaire ce qui manque, à la charge du Studio (une image refusée par le relecteur est une erreur de SINA : partie 13).
+ * refaire ce qui manque, sur son budget, avec une carte (30 novembre 2026 : une reprise est comptée au client).
  */
 export function phrasePlancheGardee(x: { key: string; name: string }, manque: readonly string[], raisons: string[] = []): string {
   // Seulement la raison simple du Studio pour chaque image (jamais « tu vois ton nom dessiné », qui n'est plus vrai ici).
@@ -340,8 +339,8 @@ export function phrasePlancheGardee(x: { key: string; name: string }, manque: re
   };
   const why = [...new Set(raisons.map(simple).filter(Boolean))].slice(0, 3).join(" ; ");
   return L(
-    `Identité ${x.key} « ${x.name} » : je ne te montre pas cette planche, il lui manque ${listeDuManque(manque)}${why ? ` (${why})` : ""}. Je ne montre jamais une planche à trou : je peux refaire ce qui manque, à ma charge, rien n'est compté sur ton budget.`,
-    `Identity ${x.key} "${x.name}": I am not showing this board, it is missing ${listeDuManque(manque)}${why ? ` (${why})` : ""}. I never show an incomplete board: I can redo what is missing, at my expense, nothing is taken from your budget.`,
+    `Identité ${x.key} « ${x.name} » : je ne te montre pas cette planche, il lui manque ${listeDuManque(manque)}${why ? ` (${why})` : ""}. Je ne montre jamais une planche à trou : je peux refaire ce qui manque ; je te dis d'abord ce que ça prend sur ton budget IA du mois.`,
+    `Identity ${x.key} "${x.name}": I am not showing this board, it is missing ${listeDuManque(manque)}${why ? ` (${why})` : ""}. I never show an incomplete board: I can redo what is missing; I first tell you what it takes from your monthly AI budget.`,
   );
 }
 
@@ -363,7 +362,7 @@ export const onWhite = (png: Buffer): Promise<Buffer> => sharp(png).flatten({ ba
 /**
  * Le logo tel que le client le verra : son fond retiré par le Studio (detourerLeLogo, gratuit, sans IA), creux des lettres
  * compris. Un fond que le Studio ne sait pas retirer proprement (texture, dégradé, décor) : le logo n'est pas gardé, la
- * raison est dite, et il est redessiné avec la même demande, à la charge du Studio (remplace le contrôle du fond blanc :
+ * raison est dite, et il est redessiné avec la même demande, compté au client (remplace le contrôle du fond blanc :
  * plus aucune consigne de fond n'est donnée au dessinateur depuis le 23 novembre 2026).
  */
 export async function logoDetoure(png: Buffer, encre?: string | null): Promise<{ ok: true; png: Buffer } | { ok: false; why: string }> {
@@ -479,8 +478,9 @@ export async function runBoardImages(o: {
   // sert seulement à refaire l'image.
   const saidWhy = new Map<ImageSlot, string>();
   const SAID: Record<string, string> = { texte: L("un texte y est mal écrit", "a text is misspelt"), personne: L("une personne y apparaît", "a person appears"), coupe: L("le sujet y est coupé", "the subject is cropped"), abime: L("l'image est abîmée", "the image is damaged"), autre: L("elle n'est pas au niveau", "it is not good enough") };
-  // Une image refaite parce qu'elle était ratée est une reprise du Studio : jamais débitée au client (règle du propriétaire).
-  const make = async (slot: ImageSlot, refs: Refs, prompt: string, retry = ""): Promise<void> => (retry ? aLaChargeDuStudio(() => fabrique(slot, refs, prompt, retry)) : fabrique(slot, refs, prompt, retry));
+  // Une image refaite parce qu'elle était ratée est comptée au client, comme le premier essai, dans le prix annoncé
+  // (30 novembre 2026, `reprises-comptees.ts`).
+  const make = async (slot: ImageSlot, refs: Refs, prompt: string, retry = ""): Promise<void> => fabrique(slot, refs, prompt, retry);
   const fabrique = async (slot: ImageSlot, refs: Refs, prompt: string, retry = "") => {
     if (capped) return;
     if (!retry) calls.set(slot, { refs, prompt });
@@ -549,7 +549,8 @@ export async function runBoardImages(o: {
   let blind = false;
   // Une image à la fois, avec toute l'attention du relecteur (21 novembre 2026 : six images jugées d'un coup, en une
   // réponse courte, laissaient passer taches, textes flous et écrans à moitié vides).
-  const review = async (slots: ImageSlot[], rt = "") => { const go = async () => { for (const s of slots) await reviewOne([s], slots.length > 1 ? `${rt}:${s}` : rt); }; return /:r\d/.test(rt) ? aLaChargeDuStudio(go) : go(); };
+  // La relecture d'une reprise est comptée au client, comme la reprise (30 novembre 2026).
+  const review = async (slots: ImageSlot[], rt = "") => { for (const s of slots) await reviewOne([s], slots.length > 1 ? `${rt}:${s}` : rt); };
   const reviewOne = async (slots: ImageSlot[], rt = "") => {
     // Contrôle sans IA avant de payer la relecture : une photo en partie transparente est refusée et refaite.
     for (const s of slots) {

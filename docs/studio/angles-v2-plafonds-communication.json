@@ -100,15 +100,15 @@
   },
   "jetonsAjoutes": 1585,
   "devis": {
-   "probable": 3.53976,
+   "probable": 4.3602,
    "reserve": 14.66111,
-   "arretAuDouble": 7.07952
+   "arretAuDouble": 8.7204
   },
   "ajoute": {
    "probable": 0.01636,
    "pire": 0.0219
   },
-  "margeSousLArret": 3.51786
+  "margeSousLArret": 4.3383
  },
  "site-services": {
   "signes": {
@@ -211,14 +211,14 @@
   },
   "jetonsAjoutes": 3725,
   "devis": {
-   "probable": 4.63368,
+   "probable": 5.7276,
    "reserve": 19.45733,
-   "arretAuDouble": 9.26736
+   "arretAuDouble": 11.4552
   },
   "ajoute": {
    "probable": 0.03844,
    "pire": 0.05147
   },
-  "margeSousLArret": 4.58221
+  "margeSousLArret": 5.67613
  }
 }

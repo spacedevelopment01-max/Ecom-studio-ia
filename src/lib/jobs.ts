@@ -84,8 +84,11 @@ export function annonceDe(payload: unknown): number | undefined {
   const a = (payload as { annonceMicro?: unknown } | null)?.annonceMicro;
   return typeof a === "number" && Number.isFinite(a) && a > 0 ? a : undefined;
 }
-/** Une tâche arrêtée par la dépense annoncée, qui attend l'accord du client pour continuer. */
-export type AttenteDAccord = { depenseMicro: number; annonceMicro: number; at: number };
+/**
+ * Une tâche arrêtée par la dépense annoncée, qui attend l'accord du client pour continuer. `cause` « budget » : arrêtée
+ * parce que son budget d'IA du mois ne suffisait plus pour la suite (30 novembre 2026) ; absente : le double de l'annonce.
+ */
+export type AttenteDAccord = { depenseMicro: number; annonceMicro: number; at: number; cause?: "budget" };
 export function attenteDAccordDe(job: Pick<Job, "status" | "payload"> | null | undefined): AttenteDAccord | null {
   if (!job || job.status !== "paused") return null;
   const a = json<{ attenteAccord?: AttenteDAccord }>(job.payload, {}).attenteAccord;
@@ -421,10 +424,10 @@ export function pauseJob(jid: string) {
  * Le worker met en attente une tâche arrêtée par la dépense annoncée (26 novembre 2026) : en pause, avec ce qu'elle a déjà
  * coûté au client et ce qui lui avait été annoncé ; ses étapes finies restent gardées. Rien ne repart sans son accord.
  */
-export function mettreEnAttenteDAccord(jid: string, a: { depenseMicro: number; annonceMicro: number }, phrase?: string) {
+export function mettreEnAttenteDAccord(jid: string, a: { depenseMicro: number; annonceMicro: number; cause?: "budget" }, phrase?: string) {
   const job = getJob(jid);
   if (!job) return;
-  const payload = { ...json<Record<string, unknown>>(job.payload, {}), attenteAccord: { depenseMicro: Math.max(0, Math.round(a.depenseMicro)), annonceMicro: Math.round(a.annonceMicro), at: now() } };
+  const payload = { ...json<Record<string, unknown>>(job.payload, {}), attenteAccord: { depenseMicro: Math.max(0, Math.round(a.depenseMicro)), annonceMicro: Math.round(a.annonceMicro), at: now(), ...(a.cause ? { cause: a.cause } : {}) } };
   run("UPDATE jobs SET status='paused', payload=?, message=?, attempts=MAX(0, attempts-1), locked_by=NULL, locked_until=NULL, updated_at=? WHERE id=? AND status IN ('running','queued','paused')", JSON.stringify(payload), phrase ?? L("En attente de ton accord pour continuer", "Waiting for your approval to continue"), now(), jid);
 }
 

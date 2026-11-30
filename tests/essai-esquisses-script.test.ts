@@ -77,7 +77,7 @@ describe("le script de l'essai des esquisses (appels simulés)", async () => {
     expect(j.compte).toEqual(r.compte);
     const rapport = fs.readFileSync(path.join(dir, "rapport.txt"), "utf8");
     expect(rapport).toContain("Vrai résultat : 9 esquisse(s) correcte(s) sur 12 dès les deux planches.");
-    expect(rapport).toContain("Remplacées : 3 (en 1 tour(s) de remplacement, à la charge du Studio).");
+    expect(rapport).toContain("Remplacées : 3 (en 1 tour(s) de remplacement, comptés au client).");
     expect(rapport).toContain("- planche gpt-image-2.6-flare, case 5 : case vide");
     // Écartées : les deux refusées par le relecteur, avec leur image, et la case vide de la découpe (les deux tours), plus
     // les correctes en plus du remplacement (jamais montrées).
@@ -100,10 +100,10 @@ describe("le script de l'essai des esquisses (appels simulés)", async () => {
     expect(rapport).toContain(`Phrase du métier : ${METIER_ECUME.metier}`);
     expect(rapport).toContain("Esquisse 01 : esquisse-01.png ; piste « piste 1-1 » ; phrase sous le nom : « Savons solides faits main » (proposable telle quelle)");
     expect(JSON.parse(fs.readFileSync(path.join(dir, "relecture-1-verdict.json"), "utf8")).esquisses).toHaveLength(11);
-    // Les remplacements sont à la charge du Studio : leurs trois appels, et eux seuls.
+    // Les remplacements sont comptés au client depuis le 30 novembre 2026 : aucun appel à la charge du Studio.
     const dep = JSON.parse(fs.readFileSync(path.join(dir, "depense.json"), "utf8")) as { studio: boolean }[];
-    expect(dep.filter((d) => d.studio)).toHaveLength(3);
-    expect(dep.filter((d) => !d.studio)).toHaveLength(4);
+    expect(dep.filter((d) => d.studio)).toHaveLength(0);
+    expect(dep.filter((d) => !d.studio)).toHaveLength(7);
     const remplacement = envoyes.filter((t) => t.includes("Évite ces pistes déjà présentées :"));
     expect(remplacement).toHaveLength(2);
     expect(remplacement[0]).toContain("piste 1-1");
@@ -129,7 +129,7 @@ describe("le script de l'essai des esquisses (appels simulés)", async () => {
     expect(fs.existsSync(path.join(dir, "planche-contact-complete.png"))).toBe(true);
     expect(r.compte).toMatchObject({ correctesDesLesPlanches: 6, remplacees: 6, toursDeRemplacement: 3, complete: false });
     const dep = JSON.parse(fs.readFileSync(path.join(dir, "depense.json"), "utf8")) as { studio: boolean }[];
-    expect(dep.filter((d) => d.studio)).toHaveLength(6);
+    expect(dep.filter((d) => d.studio)).toHaveLength(0);
   });
 
   it("le garde-fou : la relecture au-dessus du plafond ne part pas, aucune esquisse non relue n'est montrée, rien n'est relancé", async () => {
@@ -217,17 +217,18 @@ describe("le script de l'essai des esquisses (appels simulés)", async () => {
     expect(sansRacine(src)).toBe(true);
   });
 
-  it("le devis, sans appel : le métier, les deux planches, la relecture, puis jusqu'à trois tours de remplacement à la charge du Studio", async () => {
+  it("le devis, sans appel : le métier, les deux planches, la relecture, puis jusqu'à trois tours de remplacement, comptés au client", async () => {
     const d = await devisDesEsquisses();
     const { devisDeLaRecherche } = await import("@/lib/syna-agent/logo-graphistes");
     const s = devisDeLaRecherche();
     expect(d.devisDuStudio).toEqual({ maxMicro: s.maxMicro, studioMaxMicro: s.studioMaxMicro, probableMicro: s.probableMicro });
     expect(d.lignes).toHaveLength(4 + 1 + 3 * 3);
-    expect(d.lignes.filter((l) => l.charge === "Studio")).toHaveLength(1 + 3 * 3);
-    expect(Math.abs(d.probableMicro - s.probableMicro)).toBeLessThanOrEqual(2);
-    // Le plafond du client de la recherche, plus la réécriture du métier et les trois tours de remplacement, à la charge du Studio.
+    expect(d.lignes.filter((l) => l.charge === "Studio")).toHaveLength(0);
+    expect(d.lignes.filter((l) => l.quand !== "toujours")).toHaveLength(1 + 3 * 3);
+    expect(Math.abs(d.probableMicro - s.premierProbableMicro)).toBeLessThanOrEqual(2);
+    // Le plafond du client de la recherche couvre la réécriture du métier et les trois tours de remplacement (comptées au client depuis le 30 novembre 2026 : le plafond de la tâche les couvre, la borne du Studio ne sert plus qu'aux pannes techniques).
     expect(d.plafondMinimalMicro).toBe(Math.ceil(d.lignes.reduce((n, l) => n + l.maxMicro, 0)));
-    expect(Math.abs(d.plafondMinimalMicro - (s.maxMicro + 3 * s.repriseMicro + d.lignes[1].maxMicro))).toBeLessThanOrEqual(5);
+    expect(Math.abs(d.plafondMinimalMicro - s.maxMicro)).toBeLessThanOrEqual(5);
     // La borne du Studio de la tâche couvre exactement ces reprises.
     expect(Math.abs(s.studioMaxMicro - (3 * s.repriseMicro + d.lignes[1].maxMicro))).toBeLessThanOrEqual(5);
     expect(d.probableAvecReprisesMicro).toBeGreaterThan(d.probableMicro);

@@ -339,7 +339,7 @@ describe("la planche : éteinte rien ne change ; allumée, les trois publication
     expect(bande.h).toBe(560 + 64);
   });
 
-  it("refusée : refaite UNE seule fois, à la charge du Studio, avec la MÊME demande ; refusée deux fois, elle n'est pas montrée et c'est dit", async () => {
+  it("refusée : refaite UNE seule fois, comptée au client (30 novembre 2026), avec la MÊME demande ; refusée deux fois, elle n'est pas montrée et c'est dit", async () => {
     allumer(true);
     const une = await planche({ verdict: (s, n) => (s === "post1" && n === 1 ? { ok: false, score: 5, why: "flou" } : undefined) });
     const p1 = une.pubs.filter((p) => p.c.taille === "1088x1360");
@@ -347,7 +347,7 @@ describe("la planche : éteinte rien ne change ; allumée, les trois publication
     expect(p1[1].id).toMatch(/:r1$/);
     expect(p1[1].c.texte).toBe(p1[0].c.texte);
     expect(p1[1].c.texte).not.toMatch(/CORRECTION|flou/);
-    expect([p1[0].studio, p1[1].studio]).toEqual([false, true]);
+    expect([p1[0].studio, p1[1].studio]).toEqual([false, false]);
     expect(une.r.route.board.images!.posts![1]).toBeTruthy();
     const deux = await planche({ verdict: (s) => (s === "post2" ? { ok: false, score: 4, why: "raté" } : undefined) });
     expect(deux.pubs.filter((p) => p.c.taille === "1088x1936")).toHaveLength(2);
@@ -381,8 +381,9 @@ describe("le devis : allumé, le prix du module ; éteint, rien ne change", asyn
     expect(C.boardImagesQuote(1, undefined, I.FINISH_SLOTS)).toEqual(offB);
     const ancienne = mp.photoRequestMaxMicro(I.boardImageRoute(), { prompt: "x".repeat(6000), references: 1, aspect: "4:5", quality: "high" });
     const methode = (["1:1", "4:5", "9:16"] as const).reduce((s, f) => s + mp.publicationMethodeMaxMicro(f, 1 + M.PHOTOS_MAX), 0);
-    expect(on.maxMicro - off.maxMicro).toBe(methode - 3 * ancienne);
-    expect(onB.maxMicro - offB.maxMicro).toBe(methode - 3 * ancienne);
+    // Le plafond compte chaque image et ses deux reprises au plus, comptées au client depuis le 30 novembre 2026.
+    expect(on.maxMicro - off.maxMicro).toBe(3 * (methode - 3 * ancienne));
+    expect(onB.maxMicro - offB.maxMicro).toBe(3 * (methode - 3 * ancienne));
     // Les autres images et le logo ne changent pas : seule la place des publications change de prix.
     expect(C.boardImagesQuote(1, undefined, ["object", "signs"])).toEqual((() => { allumer(true); const q = C.boardImagesQuote(1, undefined, ["object", "signs"]); allumer(false); return q; })());
   });

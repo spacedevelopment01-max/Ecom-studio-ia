@@ -6,7 +6,7 @@
  * La recherche est EXACTEMENT celle du parcours (logo-graphistes-tache.ts) : `ecrireLeMetier`, puis `uneRecherche` avec
  * les vrais appels (`vraisAppels`) : deux planches, la découpe, un seul appel au relecteur, une esquisse refusée jamais
  * montrée, chaque esquisse écartée remplacée par le même modèle (une nouvelle planche de six, avec « Évite ces pistes
- * déjà présentées : … », à la charge du Studio) jusqu'à 12 correctes, au plus `REMPLACEMENTS_MAX` tours ; la phrase sous
+ * déjà présentées : … », comptée au client) jusqu'à 12 correctes, au plus `REMPLACEMENTS_MAX` tours ; la phrase sous
  * le nom relevée en entier pour chaque esquisse gardée. Le compte rendu et esquisses.json disent le vrai résultat :
  * combien des 12 étaient correctes dès les deux planches, combien ont dû être remplacées, lesquelles et pourquoi.
  */
@@ -40,8 +40,8 @@ export type DevisDesEsquisses = {
 
 /**
  * Le devis de l'essai, appel par appel, avec les fonctions du devis du Studio (aucun appel) : le métier (et sa réécriture
- * unique, à la charge du Studio), les deux planches, la relecture des esquisses, puis jusqu'à `REMPLACEMENTS_MAX` tours de
- * remplacement (une planche par modèle à qui il manque des esquisses, et leur relecture, à la charge du Studio).
+ * unique, comptée au client), les deux planches, la relecture des esquisses, puis jusqu'à `REMPLACEMENTS_MAX` tours de
+ * remplacement (une planche par modèle à qui il manque des esquisses, et leur relecture, comptés au client depuis le 30 novembre 2026).
  */
 export async function devisDesEsquisses(): Promise<DevisDesEsquisses> {
   const { devisDUnAppel, devisDeLaRecherche, PRIX_MESURES } = await import("../../src/lib/syna-agent/logo-graphistes");
@@ -54,11 +54,11 @@ export async function devisDesEsquisses(): Promise<DevisDesEsquisses> {
   const planches = (quand: string, charge: LigneDuDevisDesEsquisses["charge"], appel: string) => LOGO_MODELS.recherche.map((modele) => ({ appel, modele: `openai:${modele}`, quand, charge, probableMicro: Math.round((PRIX_MESURES.planche[modele] ?? 0.03) * 1_000_000), maxMicro: logoPlancheMaxMicro(modele) }));
   const remplacements = Array.from({ length: REMPLACEMENTS_MAX }, (_v, i) => {
     const quand = i === 0 ? "si une esquisse est écartée" : `si une esquisse est encore écartée (tour ${i + 1})`;
-    return [...planches(quand, "Studio", `remplacement ${i + 1} : nouvelle planche du même modèle`), { appel: `relecture du remplacement ${i + 1}`, modele: nomDe(r), quand, charge: "Studio" as const, probableMicro: r.probable, maxMicro: r.max }];
+    return [...planches(quand, "client", `remplacement ${i + 1} : nouvelle planche du même modèle`), { appel: `relecture du remplacement ${i + 1}`, modele: nomDe(r), quand, charge: "client" as const, probableMicro: r.probable, maxMicro: r.max }];
   }).flat();
   const lignes: LigneDuDevisDesEsquisses[] = [
     { appel: "métier", modele: nomDe(m), quand: "toujours", charge: "client", probableMicro: m.probable, maxMicro: m.max },
-    { appel: "métier réécrit (une fois)", modele: nomDe(m), quand: "si le contrôle refuse le métier", charge: "Studio", probableMicro: m.probable, maxMicro: m.max },
+    { appel: "métier réécrit (une fois)", modele: nomDe(m), quand: "si le contrôle refuse le métier", charge: "client", probableMicro: m.probable, maxMicro: m.max },
     ...planches("toujours", "client", "planche de six esquisses"),
     { appel: "relecture des esquisses (un appel)", modele: nomDe(r), quand: "toujours", charge: "client", probableMicro: r.probable, maxMicro: r.max },
     ...remplacements,
@@ -158,7 +158,7 @@ export type ResultatDeLEssai = {
 export function compteEnTexte(c: CompteDesDouze): string[] {
   return [
     `Vrai résultat : ${c.correctesDesLesPlanches} esquisse(s) correcte(s) sur ${c.voulues} dès les deux planches.`,
-    `Remplacées : ${c.remplacees}${c.remplacees ? ` (en ${c.toursDeRemplacement} tour(s) de remplacement, à la charge du Studio)` : ""}${c.complete ? "" : ` ; INCOMPLÈTE : moins de ${c.voulues} esquisses correctes, rien ne serait montré au client`}.`,
+    `Remplacées : ${c.remplacees}${c.remplacees ? ` (en ${c.toursDeRemplacement} tour(s) de remplacement, comptés au client)` : ""}${c.complete ? "" : ` ; INCOMPLÈTE : moins de ${c.voulues} esquisses correctes, rien ne serait montré au client`}.`,
     ...c.lesquelles.map((x) => `- planche ${x.modele}, case ${x.case} : ${x.raison}`),
   ];
 }
@@ -321,7 +321,7 @@ export async function essaiDesEsquisses(o: { sortie: string; plafondEuros: strin
     if (cases.length) ecrireFichier("planche-contact-complete.png", await plancheContactComplete(cases));
     ecrireFichier("esquisses.json", json({ nom: CLIENT.nom, metier, compte: res.compte, gardees: res.gardees, ecartees: res.ecartees, reprise: res.reprise, recherche: avant?.recherche ?? 1 }));
     lignes.push(...compteEnTexte(res.compte), "",
-      `Esquisses gardées par le relecteur : ${res.gardees.length}${res.reprise ? " (remplacements compris, à la charge du Studio)" : ""} — ${r.contact ? "planche-contact.png" : "aucune planche-contact : moins de 12, rien ne serait montré au client"}`,
+      `Esquisses gardées par le relecteur : ${res.gardees.length}${res.reprise ? " (remplacements compris, comptés au client)" : ""} — ${r.contact ? "planche-contact.png" : "aucune planche-contact : moins de 12, rien ne serait montré au client"}`,
       ...res.gardees.map((g) => `Esquisse ${nn(g.numero)} : ${g.fichier} ; piste « ${g.piste} » ; phrase sous le nom : ${g.phrase ? `« ${g.phrase.texte} » (${g.phrase.ok ? "proposable telle quelle" : `jamais proposée telle quelle : ${(g.phrase.raisons ?? []).join(", ")}`})` : "aucune"}`),
       "", `Esquisses écartées (jamais montrées au client) : ${res.ecartees.length} — planche-contact-complete.png`,
       ...(res.ecartees.length ? res.ecartees.map((x) => `- ${x.tour > 1 ? `remplacement ${x.tour - 1}, ` : ""}${x.modele}, ${x.case ? `case ${x.case}` : "planche entière"} : ${x.raison}${x.fichier ? ` (${x.fichier})` : ""}`) : ["- aucune"]),

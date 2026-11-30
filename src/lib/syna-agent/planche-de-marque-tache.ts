@@ -1,7 +1,7 @@
 /**
  * LA PLANCHE DE MARQUE DANS LA TÂCHE DE FOND (accord écrit du propriétaire du 24 novembre 2026, voir planche-de-marque.ts) :
  * pour chaque logo choisi, une planche entière faite par OpenAI à partir du logo fini et de la disposition, relue, avec
- * une reprise au plus à la charge du Studio. Elle remplace, pour les nouveaux projets, les images des planches proposées
+ * une reprise au plus comptée au client. Elle remplace, pour les nouveaux projets, les images des planches proposées
  * (la grande scène et le haut du site). Chaque appel payant a son point de reprise : une relance de la tâche ne repaie rien.
  * Les anciens projets et la marque finie gardent l'ancien code.
  *
@@ -11,7 +11,8 @@ import { z } from "zod";
 import sharp from "sharp";
 import { L } from "../i18n-server";
 import { callCostBoundMicro, estimateCallMicro, llmJson } from "../ai/llm";
-import { aLaChargeDuStudio, EUR } from "../billing";
+import { EUR } from "../billing";
+import { avecLesReprises, TAUX_DES_REPRISES } from "./reprises-comptees";
 import { aiPlancheDeMarque, plancheDeMarqueMaxMicro, recuDeLaPlanche, type RecuDeLaPlanche } from "../ai/media-providers";
 import { CostCapReached, withTrace } from "../ai/trace";
 import { borneDuStudio } from "../ai/borne-du-studio";
@@ -47,17 +48,23 @@ const appel = devisDUnAppelDeLaPlanche;
 /** Prix mesuré d'une planche (euros) : 0,1241 € (Tenon et Racine en xhigh, 24 novembre 2026, 3 057 + 1 096 jetons en entrée, 3 811 en sortie). */
 export const PRIX_MESURE_DE_LA_PLANCHE = 0.1241;
 
-export type DevisDesPlanches = { maxMicro: number; probableMicro: number; repriseMicro: number; repriseProbableMicro: number; studioMaxMicro: number };
+/** `premierProbableMicro` : le probable du premier passage seul, sans aucune reprise (pour le détail des essais). */
+export type DevisDesPlanches = { maxMicro: number; probableMicro: number; premierProbableMicro: number; repriseMicro: number; repriseProbableMicro: number; studioMaxMicro: number };
 /**
- * N planches de marque : les valeurs du métier (un appel par client), puis par planche l'image et sa relecture. La borne du
- * Studio compte UNE reprise par planche (image et relecture) et UNE réécriture des valeurs.
+ * N planches de marque : les valeurs du métier (un appel par client), puis par planche l'image et sa relecture, et leurs
+ * reprises de qualité, COMPTÉES AU CLIENT depuis le 30 novembre 2026 (`reprises-comptees.ts`) : UNE reprise par planche
+ * refusée (image et relecture) et UNE réécriture des valeurs refusées par leur contrôle gratuit. Le probable les compte à
+ * leur part mesurée (`TAUX_DES_REPRISES.planche`, `valeurs`), le plafond en entier. La borne du Studio, inchangée, ne sert
+ * plus qu'aux pannes techniques.
  */
 export function devisDesPlanchesDeMarque(n: number): DevisDesPlanches {
   const v = appel("valeurs"), r = appel("relecture"), image = plancheDeMarqueMaxMicro();
   const une = image + r.max, uneProbable = Math.round(PRIX_MESURE_DE_LA_PLANCHE * EUR) + r.probable;
-  const maxMicro = Math.ceil(v.max + une * n);
+  const premier = { maxMicro: Math.ceil(v.max + une * n), probableMicro: Math.ceil(v.probable + uneProbable * n) };
   const repriseMicro = Math.ceil(v.max + une * n), repriseProbableMicro = Math.ceil(v.probable + uneProbable * n);
-  return { maxMicro, probableMicro: Math.ceil(v.probable + uneProbable * n), repriseMicro, repriseProbableMicro, studioMaxMicro: borneDuStudio(maxMicro, false, repriseMicro, 1) };
+  const planches = avecLesReprises(premier, { max: une * n, probable: uneProbable * n }, { reprises: 1, taux: TAUX_DES_REPRISES.planche.taux });
+  const q = avecLesReprises(planches, v, { reprises: 1, taux: TAUX_DES_REPRISES.valeurs.taux });
+  return { ...q, premierProbableMicro: premier.probableMicro, repriseMicro, repriseProbableMicro, studioMaxMicro: borneDuStudio(premier.maxMicro, false, repriseMicro, 1) };
 }
 
 // ---------------------------------------------------------------- les appels réels
@@ -130,12 +137,12 @@ export const clesDeLaPlanche = {
 
 /** Les valeurs du métier, UNE fois par client (point de reprise : jamais repayées). */
 export async function valeursDuClient(ctx: Etape, ai: PlancheAi, o: { nom: string; metier: string; fiche: string; personnes: boolean; kind: "produits" | "services"; /** Les faits à montrer de sa fiche (27 novembre 2026). */ faits?: import("./faits-a-montrer").FaitsPermis }) {
-  return ctx.step(clesDeLaPlanche.valeurs(o.nom), () => ecrireLesValeurs({ ecrire: (d, tour) => ai.valeurs(d, tour), aLaChargeDuStudio: (fn) => aLaChargeDuStudio(fn) }, o));
+  return ctx.step(clesDeLaPlanche.valeurs(o.nom), () => ecrireLesValeurs({ ecrire: (d, tour) => ai.valeurs(d, tour) }, o));
 }
 
 /**
  * La planche de marque d'une identité : le domaine vérifié AVANT le dessin, la disposition, le logo fini en première
- * image ; dessinée et relue ; une reprise au plus, à la charge du Studio. Refusée deux fois, ou en panne : la planche
+ * image ; dessinée et relue ; une reprise au plus, comptée au client. Refusée deux fois, ou en panne : la planche
  * n'est pas montrée (`board.planche` sans image) et SINA propose de la finir à sa charge. Rend la route mise à jour.
  * `phrase` : la phrase choisie par le client sous ce logo, toutes ses lignes dans l'ordre (`phraseDuLogoFini`) ; elle est
  * reprise mot pour mot sur la planche et relue lettre pour lettre. Absente : rien ne change.
@@ -182,7 +189,6 @@ export async function plancheDeLaRoute(o: {
         return assetData(getAsset(im.id)!);
       },
       relire: (bandes, lg, disp, demande, tour, avecPhrase) => ctx.step(clesDeLaPlanche.relecture(o.round, key, tour, pass), () => (avecPhrase ? ai.relire(bandes, lg, disp, demande, `${key}-${o.round}-${tour}${pass}-relecture`, true) : ai.relire(bandes, lg, disp, demande, `${key}-${o.round}-${tour}${pass}-relecture`))),
-      aLaChargeDuStudio: (fn) => aLaChargeDuStudio(fn),
     }, { nom: x.name, annee, domaine: dom, personnes: o.personnes, animaux: disposition.animaux && disposition.laquelle === "standard", valeurs, logo, disposition: disposition.png, ...(phrase ? { phrase } : {}), ...(o.faits?.mentions.length || o.faits?.interdits.length ? { faits: o.faits } : {}) });
     const dernier = r.essais.at(-1)!;
     for (const e of r.essais) if (e.raisons.length) notes.push(`planche ${key}, essai ${e.tour} refusé : ${e.raisons.join(" ; ")}`);

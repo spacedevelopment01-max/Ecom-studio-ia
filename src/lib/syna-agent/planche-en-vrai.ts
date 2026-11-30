@@ -1127,14 +1127,13 @@ export type ElementsDeps = {
   refaire: (d: DemandeDElement, tour: number) => Promise<Buffer>;
   /** Le relecteur le plus fort : un appel par groupe et par tour. */
   relire: (groupe: Groupe, items: { element: NomElement; apercu: Buffer; image: Buffer; photo: Buffer | null }[], demande: string, tour: number) => Promise<RelectureDuGroupe>;
-  aLaChargeDuStudio: <T>(fn: () => Promise<T>) => Promise<T>;
 };
 export type EssaiDElement = { tour: number; texte: string; png: Buffer | null; raisons: string[]; verdict?: ImageRelue };
 export type ResultatDElement = { element: NomElement; ok: boolean; png: Buffer | null; w?: number; h?: number; photo: boolean; essais: EssaiDElement[]; raison?: string };
 
 /**
  * Les images de la planche en vrai : chacune refaite à partir de son aperçu, mise à son format final, relue face à lui par
- * groupe ; refusée, refaite UNE fois à la charge du Studio avec ses raisons ; refusée deux fois, elle n'a pas de fichier
+ * groupe ; refusée, refaite UNE fois comptée au client (30 novembre 2026) avec ses raisons ; refusée deux fois, elle n'a pas de fichier
  * en haute définition (l'aperçu agrandi garde sa case : la planche n'est jamais incomplète). Une panne n'est jamais
  * relancée toute seule : l'erreur remonte.
  */
@@ -1189,12 +1188,13 @@ export async function refaireLesElements(deps: ElementsDeps, o: {
   };
   if (o.reprise) {
     const aReprendre = noms.filter((n) => o.reprise!.has(n));
-    if (aReprendre.length) await deps.aLaChargeDuStudio(() => unTour(aReprendre, 2, (n) => [...(o.reprise!.get(n) ?? [])]));
+    if (aReprendre.length) await unTour(aReprendre, 2, (n) => [...(o.reprise!.get(n) ?? [])]);
     return res;
   }
   await unTour(noms, 1, () => undefined);
   const refusees = noms.filter((n) => !res.get(n)!.ok);
-  if (refusees.length) await deps.aLaChargeDuStudio(() => unTour(refusees, 2, (n) => res.get(n)!.essais.at(-1)!.raisons));
+  // La reprise des refusées : comptée au client, dans le prix annoncé (30 novembre 2026, `reprises-comptees.ts`).
+  if (refusees.length) await unTour(refusees, 2, (n) => res.get(n)!.essais.at(-1)!.raisons);
   return res;
 }
 
@@ -1208,8 +1208,8 @@ export async function refaireLesElements(deps: ElementsDeps, o: {
  * c'est la règle de base, gratuite. En option payante, chacune est refaite en haute définition à partir de sa tuile, avec
  * le logo officiel joint (le logo fini choisi), par le modèle d'images des logos, comme les autres images de la planche
  * en vrai : la règle des preuves mot pour mot (REGLE_APERCU et la phrase du logo), plus une ligne qui dit l'élément ; la
- * taille carrée, la plus grande des tailles permises (1088 × 1088). Relue face à sa tuile ; refusée, refaite une fois à la
- * charge du Studio avec ses raisons ; refusée deux fois, l'agrandissement de l'aperçu est gardé, et SINA le dit.
+ * taille carrée, la plus grande des tailles permises (1088 × 1088). Relue face à sa tuile ; refusée, refaite une fois, comptée au
+ * client avec ses raisons ; refusée deux fois, l'agrandissement de l'aperçu est gardé, et SINA le dit.
  */
 export const LOGOS_EN_HD = {
   icone: { tuile: "logo-5", quoi: "C'est l'icône seule.", libelle: ["l'icône seule", "the icon"] },
@@ -1331,7 +1331,6 @@ export type LogosEnHdDeps = {
   refaire: (d: DemandeDeLogoEnHd, tour: number) => Promise<Buffer>;
   /** Le relecteur des images de la planche en vrai : un appel pour toutes les versions d'un tour. */
   relire: (items: { version: VersionEnHd; apercu: Buffer; image: Buffer }[], demande: string, tour: number) => Promise<RelectureDesLogosEnHd>;
-  aLaChargeDuStudio: <T>(fn: () => Promise<T>) => Promise<T>;
   /** Le fond retiré par le code, creux compris (`detourerLeLogo`) ; rend la raison quand il ne sait pas le retirer. */
   sansFond: (png: Buffer) => Promise<{ ok: true; png: Buffer } | { ok: false; raison: string }>;
 };
@@ -1341,7 +1340,7 @@ export type ResultatDuLogoEnHd = { version: VersionEnHd; ok: boolean; png: Buffe
 
 /**
  * LES VERSIONS EN HAUTE DÉFINITION : chacune refaite à partir de sa tuile (logo officiel joint), son fond retiré par le
- * code, relues ensemble face à leur tuile ; une refusée est refaite UNE fois, à la charge du Studio, avec ses raisons au
+ * code, relues ensemble face à leur tuile ; une refusée est refaite UNE fois, comptée au client, avec ses raisons au
  * début de son texte, puis relue ; refusée deux fois, elle n'est pas gardée (l'agrandissement de l'aperçu reste). Une
  * version sans tuile n'est pas tentée. Une panne n'est jamais relancée toute seule : l'erreur remonte.
  */
@@ -1370,15 +1369,15 @@ export async function refaireLesLogosEnHd(deps: LogosEnHdDeps, o: { nom: string;
   if (!versions.length) return res;
   await unTour(versions, 1);
   const refusees = versions.filter((v) => !res.get(v)!.ok);
-  if (refusees.length) await deps.aLaChargeDuStudio(() => unTour(refusees, 2));
+  if (refusees.length) await unTour(refusees, 2);
   return res;
 }
 
 // ---------------------------------------------------------------- 9. ce que SINA dit
 
 export const phraseDeLImageGardeeEnApercu = (cases: readonly string[]) => { const elements = cases.map(libelleDeLElement); return L(
-  `Sur ta planche en vrai, ${elements.length > 1 ? `${elements.length} images n'ont pas passé ma relecture, même refaites` : "une image n'a pas passé ma relecture, même refaite"} (${elements.join(", ")}) : ${elements.length > 1 ? "leurs cases gardent" : "sa case garde"} l'aperçu de ta planche choisie, sans fichier en haute définition. Je peux ${elements.length > 1 ? "les" : "la"} refaire à ma charge : rien n'est compté sur ton budget.`,
-  `On your full-resolution board, ${elements.length} image(s) did not pass my review, even redone (${elements.join(", ")}): their slot keeps the preview of your chosen board. I can redo them at my expense.`); };
+  `Sur ta planche en vrai, ${elements.length > 1 ? `${elements.length} images n'ont pas passé ma relecture, même refaites` : "une image n'a pas passé ma relecture, même refaite"} (${elements.join(", ")}) : ${elements.length > 1 ? "leurs cases gardent" : "sa case garde"} l'aperçu de ta planche choisie, sans fichier en haute définition. Je peux ${elements.length > 1 ? "les" : "la"} refaire : je te dis d'abord ce que ça prend sur ton budget IA du mois.`,
+  `On your full-resolution board, ${elements.length} image(s) did not pass my review, even redone (${elements.join(", ")}): their slot keeps the preview of your chosen board. I can redo them: I first tell you what it takes from your monthly AI budget.`); };
 const GENRE_DIT: Record<string, [string, string]> = { manuscrite: ["écriture manuscrite", "handwriting"], serif: ["écriture à empattements", "a serif type"], sans: ["écriture sans empattements", "a sans-serif type"], "chasse-fixe": ["écriture à chasse fixe", "a monospaced type"], affiche: ["écriture d'affiche", "a display type"] };
 /**
  * La police remplacée, dite au client : absente du catalogue (deux paramètres, la phrase d'avant), ou, avec `genreLu`,

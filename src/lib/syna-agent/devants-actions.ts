@@ -1,6 +1,6 @@
 /**
  * Les deux boutons du message posé par le Studio quand des planches sont incomplètes (`devants.ts`) :
- * - « Oui, finis-les » ouvre la carte d'accord habituelle (« À ma charge : 0 % de ton budget ») par le même chemin que si
+ * - « Oui, finis-les » ouvre la carte d'accord habituelle (son coût probable, sur son budget, depuis le 30 novembre 2026) par le même chemin que si
  *   SINA l'avait proposé (devis, carte, puis l'accord du client lance la reprise) : d'abord le logo qui manque, par la
  *   méthode des graphistes (`logo.pistes` pour cette planche), puis le reste par `identity.images` ;
  * - « Plus tard » note le refus de cet état des planches : la ligne prioritaire ne revient plus tant que rien ne change.
@@ -15,6 +15,8 @@ import { journeyOf } from "./journey";
 import { getTool } from "./registry";
 import { prixJuste } from "./travaux";
 import { askConfirmation, threadView, toolContext } from "./loop";
+import { logoAFinir } from "./tools/logo";
+import { finirPlanchesGardees } from "./tools/identity";
 import { boutonsDuMessage, empreinteDuManque, groupesAFinir, logosAFinir, noterRefus, planchesAFinir, pronomDuManque, repriseEnCours } from "./devants";
 
 function conversation(user: User, cid: string) {
@@ -52,8 +54,11 @@ export async function accepterLaProposition(user: User, cid: string, empreinte: 
   });
   const ctx = toolContext(user, r);
   const est = prixJuste(tool.name, await tool.estimate!(ctx, args));
-  // Jamais une carte payante par ce bouton : c'est une reprise du travail de SINA, à sa charge.
-  if (!est.studio) { updateRun(r.id, { status: "cancelled" }); throw new HttpError(409, L("Tes planches ont changé depuis ce message. Relis la conversation.", "Your boards changed since this message. Reload the conversation."), "devants_obsolete"); }
+  // Ce bouton ne pose qu'une carte pour FINIR ces planches (30 novembre 2026 : sur son budget, la carte dit son coût
+  // probable) ; si ce n'est plus le cas (le fil a changé), rien n'est proposé.
+  const j = journeyOf(cid);
+  const aFinir = sansLogo.length ? logoAFinir(j, sansLogo[0]) : finirPlanchesGardees(j, g.keys, g.images);
+  if (!aFinir) { updateRun(r.id, { status: "cancelled" }); throw new HttpError(409, L("Tes planches ont changé depuis ce message. Relis la conversation.", "Your boards changed since this message. Reload the conversation."), "devants_obsolete"); }
   await askConfirmation(r, tool, args, ctx, "cost", est.maxMicro, est);
   return threadView(user, cid);
 }

@@ -16,6 +16,7 @@ process.env.STUDIO_SYNA_AGENT = "1";
 const E = await import("@/lib/syna-agent/esquisses");
 const F = await import("@/lib/syna-agent/logo-finalisation");
 const { MODELES_DE_RECHERCHE } = await import("@/lib/syna-agent/logo-recherche");
+const { chargeDuStudio } = await import("@/lib/ai/trace");
 
 describe("1. la découpe : le fond mesuré, aucune forme visible coupée, une marge de sécurité", () => {
   const brut = async (png: Buffer) => sharp(png).flatten({ background: "#FFFFFF" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -87,28 +88,27 @@ describe("3. les 12 esquisses toujours correctes", async () => {
   /** Un faux parcours : `ecarter(tour, modele, case)` dit ce que le relecteur écarte ; on note qui paie chaque appel. */
   const faux = (ecarter: (tour: number, modele: string, index: number) => boolean) => {
     const appels: { quoi: string; modele?: string; tour: number; studio: boolean }[] = [];
-    let studio = false;
+    // Qui paie chaque appel, lu sur le vrai moteur : depuis le 30 novembre 2026, jamais le Studio (comptés au client).
     const modelesDuTour = new Map<number, string[]>();
     const d: import("@/lib/syna-agent/esquisses").RechercheDeps = {
-      planche: async (modele, _p, tour) => { appels.push({ quoi: "planche", modele, tour, studio }); modelesDuTour.set(tour, [...(modelesDuTour.get(tour) ?? []), modele]); return { png: await planche(), requestId: null, usage: null, coutMicro: 1 }; },
+      planche: async (modele, _p, tour) => { appels.push({ quoi: "planche", modele, tour, studio: chargeDuStudio() }); modelesDuTour.set(tour, [...(modelesDuTour.get(tour) ?? []), modele]); return { png: await planche(), requestId: null, usage: null, coutMicro: 1 }; },
       relire: async (images, nom, tour) => {
-        appels.push({ quoi: "relecture", tour, studio });
+        appels.push({ quoi: "relecture", tour, studio: chargeDuStudio() });
         const ms = [...(modelesDuTour.get(tour) ?? [])].sort((x, y) => (MODELES_DE_RECHERCHE as readonly string[]).indexOf(x) - (MODELES_DE_RECHERCHE as readonly string[]).indexOf(y));
         return { esquisses: images.map((_b, i) => ({ numero: i + 1, entiere: true, morceauDeVoisine: false, nomLu: ecarter(tour, ms[Math.floor(i / 6)], i % 6) ? "Ecum" : nom, ok: true, pourquoi: "", piste: `piste ${tour}-${i + 1}` })) };
       },
-      aLaChargeDuStudio: async (fn) => { studio = true; try { return await fn(); } finally { studio = false; } },
     };
     return { d, appels };
   };
-  it("une écartée de la planche 2.6 : remplacée par une planche du même modèle seulement, relue, payée par le Studio ; 12 gardées, 6 et 6", async () => {
+  it("une écartée de la planche 2.6 : remplacée par une planche du même modèle seulement, relue, comptée au client (30 novembre 2026) ; 12 gardées, 6 et 6", async () => {
     const t = faux((tour, modele, i) => tour === 1 && modele === "gpt-image-2.6-flare" && i === 3);
     const r = await E.rechercheDesEsquisses(t.d, { nom: "Écume", metier });
     expect(r.complete).toBe(true);
     expect(r.esquisses).toHaveLength(12);
     expect(r.correctesDesLesPlanches).toBe(11);
     expect(r.remplacees).toEqual([{ modele: "gpt-image-2.6-flare", index: 3, raison: "nom mal écrit : « Ecum »", tour: 1 }]);
-    // Le remplacement : le même modèle, une seule planche, et sa relecture, tous deux à la charge du Studio.
-    expect(t.appels.filter((a) => a.tour === 2)).toEqual([{ quoi: "planche", modele: "gpt-image-2.6-flare", tour: 2, studio: true }, { quoi: "relecture", tour: 2, studio: true }]);
+    // Le remplacement : le même modèle, une seule planche, et sa relecture, tous deux comptés au client (30 novembre 2026).
+    expect(t.appels.filter((a) => a.tour === 2)).toEqual([{ quoi: "planche", modele: "gpt-image-2.6-flare", tour: 2, studio: false }, { quoi: "relecture", tour: 2, studio: false }]);
     expect(t.appels.filter((a) => a.tour === 1).every((a) => !a.studio)).toBe(true);
     expect(r.esquisses.filter((e) => e.modele === "gpt-image-2.5-sunburst")).toHaveLength(6);
     expect(r.esquisses.filter((e) => e.modele === "gpt-image-2.6-flare")).toHaveLength(6);
@@ -123,7 +123,8 @@ describe("3. les 12 esquisses toujours correctes", async () => {
     expect(r.complete).toBe(false);
     expect(r.tours).toBe(E.REMPLACEMENTS_MAX);
     expect(t.appels.filter((a) => a.quoi === "planche")).toHaveLength(2 + E.REMPLACEMENTS_MAX);
-    expect(t.appels.filter((a) => a.studio)).toHaveLength(2 * E.REMPLACEMENTS_MAX);
+    expect(t.appels.filter((a) => a.tour > 1)).toHaveLength(2 * E.REMPLACEMENTS_MAX);
+    expect(t.appels.filter((a) => a.studio)).toHaveLength(0);
     expect(r.esquisses).toEqual([]);
     expect(r.contact).toBeNull();
   });

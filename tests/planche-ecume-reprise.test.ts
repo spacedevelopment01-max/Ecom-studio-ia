@@ -295,7 +295,7 @@ describe("le script d'essai des planches : planches indépendantes, et le chemin
     expect(rapport).toContain("valeurs reprises de valeurs-du-metier.json");
   });
 
-  it("REPRENDRE_A : le premier essai déjà payé repris sans appel, ses raisons recalculées, une seule reprise à la charge du Studio ; B depuis le début", async () => {
+  it("REPRENDRE_A : le premier essai déjà payé repris sans appel, ses raisons recalculées, une seule reprise, comptée au client comme dans le parcours (30 novembre 2026) ; B depuis le début", async () => {
     const { sortie, logos } = await dossier({ reprise: true });
     T.plancheDeps.annee = () => 2026;
     // Le domaine n'est pas revérifié : celui du premier dessin de A.
@@ -310,7 +310,7 @@ describe("le script d'essai des planches : planches indépendantes, et le chemin
     expect(textes["A-1-2"]).toContain("À corriger : une personne est visible sans l'accord du client ; à retirer, aucune personne ni partie du corps : une main est visible dans l'image de référence « Mousse délicate »");
     expect(textes["A-1-2"]).toContain("« Dites-le nous ! (il faut « Dites-le-nous ! ») »");
     expect(textes["A-1-2"]).not.toContain("« 01 Logo principal");
-    expect(studio["A-1-2"]).toBe(true);
+    expect(studio["A-1-2"]).toBe(false); // la reprise du parcours, comptée au client depuis le 30 novembre 2026
     expect(studio["B-1-1"]).toBe(false);
     expect(textes["B-1-1"]).not.toContain("À corriger");
     expect(r.planches.map((p) => [p.key, p.gardee])).toEqual([["A", true], ["B", true]]);
@@ -352,7 +352,7 @@ describe("le script d'essai des planches : planches indépendantes, et le chemin
   it("le devis du chemin d'Écume : la reprise de A et la planche B, sans les valeurs ; le script refuse de partir dessous", async () => {
     const d = await devisDeLEssai(2, { valeursFaites: true, reprises: [1] });
     const plein = await devisDeLEssai(2);
-    expect(d.lignes.map((l) => `${l.planche} ${l.appel} ${l.charge}`)).toEqual(["1 planche, reprise unique Studio", "1 relecture de la reprise Studio", "2 planche, 1er essai client", "2 relecture du 1er essai client", "2 planche, reprise unique Studio", "2 relecture de la reprise Studio"]);
+    expect(d.lignes.map((l) => `${l.planche} ${l.appel} ${l.charge}`)).toEqual(["1 planche, reprise unique client", "1 relecture de la reprise client", "2 planche, 1er essai client", "2 relecture du 1er essai client", "2 planche, reprise unique client", "2 relecture de la reprise client"]);
     const image = plein.lignes.find((l) => l.appel === "planche, 1er essai")!, relecture = plein.lignes.find((l) => l.appel === "relecture du 1er essai")!;
     expect(d.plafondMinimalMicro).toBe(3 * (image.maxMicro + relecture.maxMicro));
     expect(d.probableMicro).toBe(2 * (image.probableMicro + relecture.probableMicro));

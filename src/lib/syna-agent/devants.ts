@@ -51,13 +51,14 @@ export function pronomDuManque(list: readonly { manque: readonly string[] }[]): 
 
 /**
  * La phrase de SINA, construite par le code à partir de ce qui manque vraiment, avec les vrais noms (français et anglais).
- * « Il manque le logo de Sillage, de Halo et de Pénombre. Je les finis à ma charge, ça ne te coûte rien. On y va ? »
+ * « Il manque le logo de Sillage, de Halo et de Pénombre. Je peux les finir : je te dis d'abord ce que ça prend sur ton
+ * budget IA du mois. On y va ? » Depuis le 30 novembre 2026, finir une planche est compté au client, avec une carte.
  */
 export function phraseDuManque(list: readonly PlancheAFinir[]): { fr: string; en: string } {
   const pr = pronomDuManque(list), quoi = manqueEnMots(list);
   return {
-    fr: `Il manque ${quoi.fr}. Je ${pr} finis à ma charge, ça ne te coûte rien. On y va ?`,
-    en: `Still missing: ${quoi.en}. I'll finish ${pr === "les" ? "them" : "it"} at my expense, it costs you nothing. Shall we go ahead?`,
+    fr: `Il manque ${quoi.fr}. Je peux ${pr} finir : je te dis d'abord ce que ça prend sur ton budget IA du mois. On y va ?`,
+    en: `Still missing: ${quoi.en}. I can finish ${pr === "les" ? "them" : "it"}: I first tell you what it takes from your monthly AI budget. Shall we go ahead?`,
   };
 }
 
@@ -140,7 +141,7 @@ export function ligneDesPlanchesAFinir(cid: string, projectId: string | null): s
     ...(sansLogo.length ? [`son logo, par la méthode des graphistes, une planche à la fois : logo.pistes avec planche = ${sansLogo[0]} (puis ${sansLogo.length > 1 ? `${sansLogo.slice(1).join(", ")}, ` : ""}chaque fois qu'un logo est posé) ; il choisit son esquisse, tu la finis avec logo.autre (esquisse = son numéro, planche = la même)`] : []),
     ...groupes.map((g) => `identity.images keys = ${g.keys.join(", ")} ; images = ${g.images.join(", ")}`),
   ];
-  return `# À DIRE EN PREMIER, avant tout le reste\nIl manque ${manqueEnMots(list).fr} (planches ${list.map((x) => `${x.key} « ${x.name} »`).join(", ")}). Ces planches ne sont pas montrées au client tant qu'elles sont incomplètes. Dis-le-lui d'abord, en mots simples, et propose-lui de les finir à ta charge : ça ne lui coûte rien. S'il dit oui : ${suite.join(" ; puis ")} (exactement ce qui manque${suite.length > 1 ? ", un appel à la fois" : ""}). La carte d'accord dit « À ma charge : 0 % de ton budget ». Ensuite seulement, réponds à ce qu'il vient de dire.\n\n`;
+  return `# À DIRE EN PREMIER, avant tout le reste\nIl manque ${manqueEnMots(list).fr} (planches ${list.map((x) => `${x.key} « ${x.name} »`).join(", ")}). Ces planches ne sont pas montrées au client tant qu'elles sont incomplètes. Dis-le-lui d'abord, en mots simples, et propose-lui de les finir, sur son budget. S'il dit oui : ${suite.join(" ; puis ")} (exactement ce qui manque${suite.length > 1 ? ", un appel à la fois" : ""}). La carte d'accord dit son coût probable. Ensuite seulement, réponds à ce qu'il vient de dire.\n\n`;
 }
 
 /** Les planches à qui il manque leur logo, dans l'ordre des identités : il viendra de la méthode des graphistes, une planche à la fois. */

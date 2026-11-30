@@ -114,8 +114,11 @@ describe("le devis et les deux plafonds", async () => {
     // remplacement (deux planches et leur relecture chacun, « jamais au grand jamais on propose une planche de logo sans
     // les 12 logos fait correctement ») ET la réécriture du métier ; la borne les couvre ensemble.
     const { REMPLACEMENTS_MAX } = await import("@/lib/syna-agent/esquisses");
-    const metier = G.devisDeLaRecherche().maxMicro - G.devisDeLaRecherche({ metier: false }).maxMicro;
+    // Depuis le 30 novembre 2026, le plafond du client compte le métier et sa réécriture (deux appels), et tous les tours
+    // de remplacement : les reprises de qualité sont comptées au client. La borne du Studio, inchangée, les couvre encore.
+    const metier = (G.devisDeLaRecherche().maxMicro - G.devisDeLaRecherche({ metier: false }).maxMicro) / 2;
     expect(metier).toBeGreaterThan(0);
+    expect(r.maxMicro).toBeGreaterThanOrEqual((1 + REMPLACEMENTS_MAX) * r.repriseMicro + 2 * metier - 2);
     expect(r.studioMaxMicro).toBeGreaterThanOrEqual(REMPLACEMENTS_MAX * r.repriseMicro + metier);
     expect(r.studioMaxMicro - REMPLACEMENTS_MAX * Math.ceil(Math.min(r.repriseMicro, r.maxMicro))).toBeLessThanOrEqual(Math.ceil(metier) + 1);
     // Sans métier à écrire (« d'autres pistes »), seuls les remplacements.

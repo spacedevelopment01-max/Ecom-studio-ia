@@ -667,7 +667,7 @@ describe("SINA — la marque finie de l'identité choisie", async () => {
   // Avant le 23 novembre 2026, le nom dessiné servait de logo de secours. Règle du propriétaire, appliquée aussi à la marque
   // finie (« Jamais une planche incomplète : une image refusée est refaite avant d'être montrée ») : plus de secours, la
   // marque n'est pas montrée comme finie, et SINA refait le logo à sa charge.
-  it("logo absent de la planche : jamais de nom dessiné en secours, la marque n'est pas finie et son logo se fait par la méthode des graphistes, à la charge du Studio", async () => {
+  it("logo absent de la planche : jamais de nom dessiné en secours, la marque n'est pas finie et son logo se fait par la méthode des graphistes, sur son budget (30 novembre 2026)", async () => {
     const t = await thread();
     // À la proposition, le logo fini de A manque : la planche n'en a pas.
     const first = await proposed(t, {}, "A");
@@ -703,7 +703,7 @@ describe("SINA — la marque finie de l'identité choisie", async () => {
     expect(f.images!.logo).toBeUndefined();
     expect(f.logoFrom).toBeNull();
     const said = f.issues!.join("\n");
-    expect(said).toMatch(/Ta marque n'est pas encore finie : il lui manque son logo\. Je ne te la montre pas sans logo : je cherche les pistes de ton logo, à ma charge, et tu choisis ton esquisse ; rien n'est compté pour toi\./);
+    expect(said).toMatch(/Ta marque n'est pas encore finie : il lui manque son logo\. Je ne te la montre pas sans logo : je cherche les pistes de ton logo, et tu choisis ton esquisse ; je te dis d'abord ce que ça prend sur ton budget IA du mois\./);
     expect(said).not.toMatch(/Identité A|mon dessin|forme simple de la planche|nom dessiné/);
     expect(out.issues).toEqual(f.issues);
     // Aucun logo adopté, aucune charte : la marque n'est pas finie, et c'est noté.
@@ -713,21 +713,23 @@ describe("SINA — la marque finie de l'identité choisie", async () => {
     expect(j.steps[3].status).toBe("todo");
     expect(j.brandKit).toBeFalsy();
     expect(J.journeyContext(j)).toMatch(/La marque — elle N'EST PAS finie[\s\S]*logo\.pistes \(planche = son identité\)/);
-    expect(J.journeyContext(j)).toMatch(/« À ma charge : 0 % de ton budget »/);
+    // Depuis le 30 novembre 2026, le refaire est compté au client : la carte dit son coût probable.
+    expect(J.journeyContext(j)).toMatch(/sur son budget : la carte d'accord dit son coût probable/);
     expect((await fr(() => threadView(t.user, t.cid))).journey.identities!.final).toMatchObject({ finished: false });
-    // La carte d'accord : les pistes de son logo, à la charge du Studio ; brand.finish ne le fait pas.
+    // La carte d'accord : les pistes de son logo, sur son budget ; brand.finish ne le fait pas.
     await expect(Promise.resolve().then(() => estimate("brand.finish", t.ctx, {}))).rejects.toThrow(/logo\.pistes/);
-    expect(await estimate("logo.pistes", t.ctx, { planche: "A" })).toMatchObject({ studio: true });
-    // Son logo fini est posé (logo.autre, à la charge du Studio) : ce qui le porte est refait, à la charge du Studio aussi.
+    expect(await estimate("logo.pistes", t.ctx, { planche: "A" })).toMatchObject({ label: "finir ta planche : les pistes de son logo" });
+    // Son logo fini est posé (logo.autre, sur son budget) : ce qui le porte est refait, sur son budget aussi (30 novembre 2026).
     const [fini] = await logosFinis(t, 1);
     const { poserSurLaPlanche } = await import("@/lib/syna-agent/logo-graphistes-tache");
     await poserSurLaPlanche({ userId: t.user.id, projectId: t.pid }, t.cid, "A", fini.assetId, fini.assetId);
     expect(J.journeyOf(t.cid).brandFinish).toMatchObject({ studio: true });
     expect(J.journeyOf(t.cid).brandFinish!.manque).toBeUndefined();
     const est = await estimate("brand.finish", t.ctx, {});
-    expect(est).toMatchObject({ studio: true, label: "finir ta marque : ce qui porte ton logo, refait avec lui" });
+    expect(est).toMatchObject({ label: "finir ta marque : ce qui porte ton logo, refait avec lui" });
     const again = await call("brand.finish", t.ctx, {});
-    expect(payloadOf(again.jobs![0])).toMatchObject({ finish: true, studio: true });
+    expect(payloadOf(again.jobs![0])).toMatchObject({ finish: true });
+    expect(payloadOf(again.jobs![0]).studio).toBeUndefined();
     await runJob(again.jobs![0]);
     const k = J.journeyOf(t.cid);
     expect(k.brandFinish!.manque).toBeUndefined();
@@ -944,8 +946,8 @@ describe("SINA — la marque finie de l'identité choisie", async () => {
     for (const x of [b, c]) { expect(x.board!.images!.logo).toBeTruthy(); expect(x.board!.images!.hero).toBeTruthy(); }
     // C'est dit au client, avec la raison ; B et C, sans haut de site, ne sont pas montrées (jamais une planche incomplète,
     // essai réel de Nadia, 23 novembre 2026).
-    expect(j.identities!.issues).toContain(`Identité B « ${b.name} » : je ne te montre pas cette planche, il lui manque le haut du site (le haut de ton site : il n'est pas au niveau). Je ne montre jamais une planche à trou : je peux refaire ce qui manque, à ma charge, rien n'est compté sur ton budget.`); // une phrase simple du Studio, jamais les mots du relecteur
-    expect(j.identities!.issues).toContain(`Identité C « ${c.name} » : je ne te montre pas cette planche, il lui manque le haut du site (le haut de ton site : le texte « ${c.board!.site.headline.slice(0, 60)} » n'y est pas écrit exactement). Je ne montre jamais une planche à trou : je peux refaire ce qui manque, à ma charge, rien n'est compté sur ton budget.`);
+    expect(j.identities!.issues).toContain(`Identité B « ${b.name} » : je ne te montre pas cette planche, il lui manque le haut du site (le haut de ton site : il n'est pas au niveau). Je ne montre jamais une planche à trou : je peux refaire ce qui manque ; je te dis d'abord ce que ça prend sur ton budget IA du mois.`); // une phrase simple du Studio, jamais les mots du relecteur
+    expect(j.identities!.issues).toContain(`Identité C « ${c.name} » : je ne te montre pas cette planche, il lui manque le haut du site (le haut de ton site : le texte « ${c.board!.site.headline.slice(0, 60)} » n'y est pas écrit exactement). Je ne montre jamais une planche à trou : je peux refaire ce qui manque ; je te dis d'abord ce que ça prend sur ton budget IA du mois.`);
     expect(j.identities!.incompletes).toEqual([{ key: "B", manque: ["site"] }, { key: "C", manque: ["site"] }]);
     expect(j.identities!.issues.some((l) => l.startsWith("Identité A"))).toBe(false);
     expect(j.identities!.issues.join("\n")).not.toMatch(/un texte non demandé/);

@@ -977,3 +977,95 @@ export const POLICES_DE_LA_MARQUE = {
   });
   o.remplaceePar = { decision: "29 novembre 2026", mots: ACCORD_POLICES, epreuve: POLICES_DE_LA_MARQUE.par, sceau: POLICES_DE_LA_MARQUE.sceau };
 }
+
+/**
+ * LES REPRISES DE QUALITÉ AU COMPTE DU CLIENT (30 novembre 2026). La décision du propriétaire, relayée par le chef
+ * d'orchestre : à la question « Tu veux que toutes les reprises, partout dans le Studio, soient payées par le client ? »,
+ * sa réponse : « Oui » ; il avait écrit avant : « J'ai dit que j'allais le studio prenais en charge les erreurs, c'est
+ * sur le compte des clients ». Elle contredit onze épreuves scellées, sur leur seule partie qui met une reprise de qualité
+ * (un refus du relecteur, une réécriture demandée par un contrôle gratuit, une esquisse écartée remplacée, une planche à
+ * finir) à la charge du Studio. Elles sont marquées remplacées, chacune par sa version du 30 novembre 2026 (son
+ * identifiant suivi de « -v2 ») : même source, même verdict, mot pour mot ; même attendu, mot pour mot, sauf la partie qui
+ * met la reprise à la charge du Studio (`remplace`), suivi d'une phrase qui le dit (`change`) ; même rejeu (la même
+ * fonction, appelée avec `auClient`), dont seules les vérifications de la charge changent (tests/epreuves.test.ts, « les
+ * reprises au compte du client »). Une panne technique (une réponse coupée redemandée, un résultat incertain) n'est pas une
+ * reprise de qualité : elle reste à la charge du Studio, et ce qui la dit ne change pas.
+ *
+ * La phrase d'accord écrite du propriétaire, mot pour mot, n'est pas encore là : `ACCORD_A_COMPLETER` tient sa place
+ * (comme pour ni-logo-compact-ni-logo-empile, avant son accord du 27 novembre 2026). La phrase à lui faire écrire :
+ * `PHRASE_D_ACCORD_PREVUE_DES_REPRISES`.
+ */
+export const ACCORD_A_COMPLETER = "[À compléter : phrase d'accord écrite du propriétaire]";
+/** Ses mots, relayés : la question posée et sa réponse, puis ce qu'il avait écrit avant. */
+export const MOTS_DES_REPRISES_AU_CLIENT = "à la question « Tu veux que toutes les reprises, partout dans le Studio, soient payées par le client ? », sa réponse : « Oui » ; avant : « J'ai dit que j'allais le studio prenais en charge les erreurs, c'est sur le compte des clients »";
+const REPRISES_AU_CLIENT_DECISION = { decision: "30 novembre 2026", mots: ACCORD_A_COMPLETER };
+/**
+ * `par` : l'identifiant de la version qui la remplace, quand il n'est pas « <id>-v2 » (une épreuve déjà en version, qui ne
+ * dit pas elle-même « à la charge du Studio » mais reprend en entier des épreuves qui le disaient : sa version suivante).
+ */
+export const REPRISES_AU_CLIENT: { id: string; par?: string; sceau: string; remplace: [string, string][]; change: string }[] = [
+  { id: "erreur-de-sina-jamais-comptee", sceau: "a8ef07d74f0ea3dc030c4164930d5a8503767a9519a1df57586a3c1425ccf0ba",
+    remplace: [["Une image ratée refaite, une réponse réécrite après le contrôle ou la relectrice, une réponse coupée redemandée ne prennent rien sur le budget du client, même épuisé ; le coût reste inscrit à la charge du Studio.", "Une réponse coupée redemandée (une panne technique, jamais un refus) ne prend rien sur le budget du client, même épuisé ; le coût reste inscrit à la charge du Studio. Une image ratée refaite et une réponse réécrite après le contrôle ou la relectrice sont des reprises de qualité, comptées au client comme le premier essai, dans le prix annoncé."]],
+    change: "L'image ratée refaite et la réponse réécrite sont comptées au client ; la réponse coupée redemandée reste à la charge du Studio." },
+  { id: "reprise-du-studio-jamais-bloquee-par-la-carte", sceau: "029055f6b1cd9276bfc2b9b4237f721c5845959b7dcfac943da15006a3066336",
+    remplace: [["Une reprise à la charge du Studio ne regarde", "Une reprise à la charge du Studio (depuis le 30 novembre 2026, une panne technique seulement : une réponse coupée ou mal formée redemandée) ne regarde"],
+      ["avec une carte de 1,38 €, les trois logos ont chacun leurs trois essais ;", "une reprise de qualité est comptée au client et le plafond de sa carte les couvre toutes : avec une carte qui compte trois essais par logo, les trois logos ont chacun leurs trois essais, sur sa carte ;"]],
+    change: "Les reprises de qualité des logos sont comptées sur la carte du client, qui les couvre toutes ; la borne du Studio ne sert plus qu'aux pannes techniques." },
+  { id: "charge-du-studio-jamais-au-budget-du-client", sceau: "c07257a7f2d423f1705054d117b3d214af47c256c310f47ef49e840d77274986",
+    remplace: [["Une tâche dont la carte dit « À ma charge : 0 % de ton budget » ne touche", "Depuis le 30 novembre 2026, aucune carte ne dit plus « À ma charge : 0 % de ton budget » : une reprise de qualité est comptée au client, la carte dit son coût probable. Une ancienne tâche lancée avec cette carte ne touche"]],
+    change: "Aucune nouvelle carte ne dit « À ma charge : 0 % » ; une ancienne tâche lancée avec elle reste à la charge du Studio, comme promis." },
+  { id: "planche-a-trou-jamais-montree", sceau: "30e3bf64e7e7708b3f78fbd7245b460c45fe35bfa5a0449f9909be9c55806f9f",
+    remplace: [["propose de refaire ce qui manque, à la charge du Studio (0 % du budget du client, sur la carte d'accord).", "propose de refaire ce qui manque, sur son budget, la carte d'accord disant son coût probable."]],
+    change: "Refaire ce qui manque est compté au client, avec sa carte." },
+  { id: "marque-finie-jamais-sans-logo", sceau: "83b41a94729558f9ac1519735f25e10f84f1f9e2a8214cb339388a95f7f4826e",
+    remplace: [["SINA dit ce qui bloque et refait le logo (et ce qui le porte) à sa charge, la carte d'accord disant « À ma charge : 0 % de ton budget ».", "SINA dit ce qui bloque et propose de refaire le logo (et ce qui le porte), sur son budget, la carte d'accord disant son coût probable."]],
+    change: "Refaire le logo qui manque, et ce qui le porte, est compté au client, avec sa carte." },
+  { id: "sina-propose-de-finir-les-planches", sceau: "f3da81627fd08612a65758ec9fb7fbd8f6e7d27243d8b224afb6d9dd8a95fd75",
+    remplace: [["« Cette planche n'est pas encore complète : je la finis à ma charge, puis tu pourras la choisir. »", "« Cette planche n'est pas encore complète : je la finis d'abord, puis tu pourras la choisir. »"],
+      ["(« Il manque le logo de Sillage, de Halo et de Pénombre. Je les finis à ma charge, ça ne te coûte rien. On y va ? »)", "(« Il manque le logo de Sillage, de Halo et de Pénombre. Je peux les finir : je te dis d'abord ce que ça prend sur ton budget IA du mois. On y va ? »)"],
+      ["« Oui, finis-les » ouvre la carte « À ma charge : 0 % de ton budget » et lance la reprise à la charge du Studio ;", "« Oui, finis-les » ouvre la carte d'accord, qui dit son coût probable, et lance la reprise, comptée au client ;"]],
+    change: "Finir les planches est compté au client : les phrases de SINA ne disent plus « à ma charge », la carte dit le coût probable." },
+  { id: "jamais-de-question-sur-le-logo", sceau: "2359e12644e611be4ae8161c6373f5cb09cb45d6c66ac921f23fb22397d1a355",
+    remplace: [["fait réécrire à la charge du Studio toute réponse", "fait réécrire, en le comptant au client comme la première réponse, toute réponse"]],
+    change: "La réponse réécrite après le contrôle gratuit est comptée au client." },
+  { id: "phrase-de-l-esquisse-au-choix-du-client", sceau: "baaf1f7e37f9bc6549e7a49d6140c1ad374b6a8c8b18a7cf3e988dcecd750cae",
+    remplace: [["sinon une réécriture à la charge du Studio ;", "sinon une réécriture, comptée au client dans le prix annoncé ;"]],
+    change: "La réécriture du texte de finalisation est comptée au client." },
+  { id: "reprise-du-logo-a-partir-du-refuse", sceau: "49834239d822e0477530555cda989e0551704612e8f52047e776d939175f5820",
+    remplace: [["est refait UNE fois, à la charge du Studio.", "est refait UNE fois, compté au client dans le prix annoncé."]],
+    change: "Le logo refait est compté au client." },
+  { id: "relecteur-du-logo-sans-arche", sceau: "656f4b0bbde420e4e4bb79af82a72c31e70ed280c7b53fdd43626e85b8b17819",
+    remplace: [["et le logo refusé est refait une fois, à la charge du Studio, avec ce défaut dans ses corrections.", "et le logo refusé est refait une fois, compté au client dans le prix annoncé, avec ce défaut dans ses corrections."]],
+    change: "Le logo refait est compté au client." },
+  { id: "douze-esquisses-toujours-correctes", sceau: "083cc6c06db168dd378d0dfa52c03310fd96de33569b23840b15692286cdfccb",
+    remplace: [["Les remplacements sont à la charge du Studio, dans la borne du Studio de la tâche, qui les couvre ;", "Les remplacements sont comptés au client, dans le prix annoncé (un tour à sa part mesurée), et le plafond de la tâche les couvre tous ;"]],
+    change: "Les remplacements des esquisses écartées sont comptés au client, et le plafond de la tâche les couvre." },
+  // Trois épreuves en version qui reprennent en entier des épreuves qui disaient « à la charge du Studio » (leurs rejeux le
+  // vérifient) : leur attendu ne change pas, seule la phrase s'ajoute.
+  { id: "planche-signe-parasite-petite-finition-v2", par: "planche-signe-parasite-petite-finition-v3", sceau: "b1596bd0e96afa1bbd4eb6e1c9df4ad0f552ed8a9b56a08563378b7fc460489b", remplace: [],
+    change: "Les reprises que demandent les épreuves qu'elle reprend (une planche refusée, refaite une fois avec ses raisons ; les valeurs du métier réécrites) sont comptées au client, dans le prix annoncé ; une planche refusée deux fois n'est pas montrée, et SINA propose de la refaire, sur son budget, avec une carte." },
+  { id: "planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v3", par: "planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v4", sceau: "dc738a7beb18e55e4cad27253c6d85ebcce92be939124dceb8758f66aea3cda1", remplace: [],
+    change: "Les reprises que demandent les épreuves qu'elle reprend (une image de la planche en vrai refusée, refaite une fois avec ses raisons) sont comptées au client, dans le prix annoncé ; refusée deux fois, l'aperçu agrandi garde sa case et SINA propose de la refaire, sur son budget, avec une carte. Les reprises d'un essai du propriétaire (REPRENDRE, LOGO_HD des scripts d'essai) restent à la charge du Studio, sous le plafond de l'essai." },
+  { id: "ni-logo-compact-ni-logo-empile", par: "ni-logo-compact-ni-logo-empile-v2", sceau: "206f3aae03f32cc4f639876575048230dee51aab2352bcd13deea0ddcdb86211", remplace: [],
+    change: "Les reprises que demandent les épreuves qu'elle reprend (une planche, une image de la planche en vrai, une petite version du logo en haute définition, chacune refaite une fois) sont comptées au client, dans le prix annoncé." },
+];
+/** L'identifiant de la version du 30 novembre 2026 qui remplace une épreuve. */
+export const versionDesReprises = (v: { id: string; par?: string }) => v.par ?? `${v.id}-v2`;
+/** La phrase ajoutée à l'attendu d'une version du 30 novembre 2026. */
+export const phraseDesReprisesAuClient = (change: string) => `Version du 30 novembre 2026, reprises de qualité comptées au client (décision du propriétaire, ${MOTS_DES_REPRISES_AU_CLIENT}) : seule la partie qui mettait une reprise de qualité à la charge du Studio change ; une panne technique reste à la charge du Studio. ${change}`;
+/**
+ * La phrase d'accord à faire écrire au propriétaire, mot pour mot (au format que le banc reconnaît) ; une fois écrite par lui,
+ * elle remplace `ACCORD_A_COMPLETER` dans `REPRISES_AU_CLIENT_DECISION`, et rien d'autre ne change.
+ */
+export const PHRASE_D_ACCORD_PREVUE_DES_REPRISES = `« Oui, marque ${REPRISES_AU_CLIENT.slice(0, -1).map((v) => v.id).join(", ")} et ${REPRISES_AU_CLIENT.at(-1)!.id} comme remplacées par ma décision du 30 novembre 2026, ajoute et scelle ${REPRISES_AU_CLIENT.slice(0, -1).map(versionDesReprises).join(", ")} et ${versionDesReprises(REPRISES_AU_CLIENT.at(-1)!)} (une reprise refaite parce qu'un relecteur ou un contrôle l'a refusée est comptée sur le budget d'IA du client comme le premier essai, toujours en pourcentage, jamais en euros ; le prix annoncé compte la part probable des reprises, au taux mesuré dans les essais, et le plafond les compte toutes ; si son budget ne suffit plus en route, la tâche s'arrête avant l'appel, garde ce qui est fait, et SINA lui demande s'il veut continuer ; une panne technique reste à la charge du Studio et n'est jamais relancée toute seule ; tout le reste de ces épreuves reste vrai), et mets à jour les parties Logo et Identité de CLAUDE.md. »`;
+for (const v of REPRISES_AU_CLIENT) {
+  const o = EPREUVES.find((e) => e.id === v.id);
+  if (!o) throw new Error(`épreuve d'origine introuvable : ${v.id}`);
+  let attendu = o.attendu;
+  for (const [a, b] of v.remplace) {
+    if (attendu.split(a).length !== 2) throw new Error(`partie à remplacer introuvable ou en double : ${v.id} : ${a.slice(0, 60)}`);
+    attendu = attendu.replace(a, b);
+  }
+  EPREUVES.push({ id: versionDesReprises(v), date: "2026-11-30", source: o.source, verdict: o.verdict, attendu: `${attendu} ${phraseDesReprisesAuClient(v.change)}`, rejeu: o.rejeu, ...(o.prix ? { prix: o.prix } : {}) });
+  o.remplaceePar = { ...REPRISES_AU_CLIENT_DECISION, epreuve: versionDesReprises(v), sceau: v.sceau };
+}

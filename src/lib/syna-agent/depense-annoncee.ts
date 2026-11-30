@@ -9,7 +9,7 @@
  * où elle s'est arrêtée (jobs.ts, `leverLAttenteDAccord`). Non : elle est arrêtée, ce qui est fait est gardé.
  */
 import { coutProbableTu } from "../ai/budget-pct";
-import { arretParLAnnonce, depensesDeLaTache } from "../ai/trace";
+import { arretParLAnnonce, BudgetDuMoisAtteintEnRoute, depensesDeLaTache } from "../ai/trace";
 import { getJob, mettreEnAttenteDAccord } from "../jobs";
 import { L, runWithLang, userLang } from "../i18n-server";
 
@@ -26,8 +26,13 @@ export const TRAVAIL_CONTINUER = "travail.continuer";
  * suivante, sans jamais donner de pire cas ni de montant. `annonceMicro` est ce que le client a lu sur sa carte (l'annonce
  * d'origine, jamais celle relevée après un premier oui).
  */
-export function phraseDuDepassement(userId: string, projectId: string | null, a: { depenseMicro: number; annonceMicro: number }): string {
+export function phraseDuDepassement(userId: string, projectId: string | null, a: { depenseMicro: number; annonceMicro: number; cause?: "budget" }): string {
   const deja = coutProbableTu(userId, a.depenseMicro, projectId), annonce = coutProbableTu(userId, a.annonceMicro, projectId);
+  // Son budget du mois ne suffit plus pour la suite (une reprise comprise, comptée au client depuis le 30 novembre 2026).
+  if (a.cause === "budget") return L(
+    `Pour ce travail, j'ai déjà utilisé ${deja} ; ton budget IA du mois ne suffit plus pour l'étape suivante, alors je me suis arrêtée avant de la lancer ; ce qui est fait est gardé, et je continue dès que ton budget le permet (une recharge de l'IA de ton projet, ou le renouvellement de ton mois) : tu veux que je continue ?`,
+    `For this work, I have already used ${deja}; your monthly AI budget is no longer enough for the next step, so I stopped before starting it; what is done is kept, and I continue as soon as your budget allows (a top-up of your project's AI, or your monthly renewal): do you want me to continue?`,
+  );
   return L(
     `Pour ce travail, j'ai déjà utilisé ${deja}, et je t'avais annoncé ${annonce} ; l'étape suivante pourrait me faire aller bien au-delà de ce que je t'avais annoncé, alors je me suis arrêtée avant de la lancer ; ce qui est fait est gardé, et je continue seulement si tu me dis oui : tu veux que je continue ?`,
     `For this work, I have already used ${deja}, and I had announced ${annonce}; the next step could take me well beyond what I had announced, so I stopped before starting it; what is done is kept, and I only go on if you say yes: do you want me to continue?`,
@@ -46,7 +51,11 @@ export function annonceLue(job: { payload?: string | null } | null | undefined, 
 }
 
 /** Le texte de la carte : ce que fait le oui (aucun plafond, aucun pire cas). */
-export function previewDeLaSuite(): string {
+export function previewDeLaSuite(cause?: "budget"): string {
+  if (cause === "budget") return L(
+    "Continuer ce travail là où je me suis arrêtée, dès que ton budget IA du mois le permet. Ce qui est fait est gardé ; si le budget manque encore, je m'arrête de nouveau et je te demande.",
+    "Continue this work where I stopped, as soon as your monthly AI budget allows. What is done is kept; if the budget is still short, I stop again and ask you.",
+  );
   return L(
     "Continuer ce travail là où je me suis arrêtée. Ce qui est fait est gardé ; si la suite devait encore coûter bien plus que prévu, je m'arrête de nouveau et je te demande.",
     "Continue this work where I stopped. What is done is kept; if the rest were to cost much more again, I stop again and ask you.",
@@ -62,8 +71,10 @@ export function previewDeLaSuite(): string {
 export function attendreLAccordDeLaTache(jobId: string): boolean {
   const e = arretParLAnnonce(jobId);
   if (!e) return false;
-  const job = getJob(jobId), a = { depenseMicro: depensesDeLaTache(jobId).client, annonceMicro: e.annonceMicro };
-  const phrase = job ? runWithLang({ ui: userLang(job.user_id) }, () => phraseDuDepassement(job.user_id, job.project_id ?? null, { depenseMicro: a.depenseMicro, annonceMicro: annonceLue(job, a.annonceMicro) })) : undefined;
+  // Arrêtée parce que son budget du mois ne suffisait plus (30 novembre 2026), ou avant le double de l'annonce.
+  const cause = e instanceof BudgetDuMoisAtteintEnRoute ? ("budget" as const) : undefined;
+  const job = getJob(jobId), a = { depenseMicro: depensesDeLaTache(jobId).client, annonceMicro: e.annonceMicro, ...(cause ? { cause } : {}) };
+  const phrase = job ? runWithLang({ ui: userLang(job.user_id) }, () => phraseDuDepassement(job.user_id, job.project_id ?? null, { depenseMicro: a.depenseMicro, annonceMicro: annonceLue(job, a.annonceMicro), ...(cause ? { cause } : {}) })) : undefined;
   mettreEnAttenteDAccord(jobId, a, phrase);
   return true;
 }
