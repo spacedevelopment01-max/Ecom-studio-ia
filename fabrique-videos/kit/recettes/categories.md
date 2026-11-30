@@ -19,6 +19,13 @@ varié et dis-lui en une phrase qu'il peut choisir ses catégories dans « Ma ch
 | `marques` | 💰 Marques et business | les plus gros flops et les coups de génie des marques | histoire vraie et absurde | épique, marche comique |
 | `sketchs` | 🎭 Sketchs | deux personnages, une situation absurde, deux voix | sketch au téléphone | aucune ou très douce |
 | `savais` | ⚡ Le saviez-vous ? | une anecdote en 15 à 25 secondes, pile pour faire réagir | histoire vraie courte | joyeuse |
+| `hypnotique` | 🌀 Hypnotique et satisfaisant | illusions d'optique, balles qui s'échappent, animations qu'on regarde jusqu'au bout | styles `illusion`, `echappe`, `fondhypnotique` (voir `styles/`) | la musique générée par le style ; son TikTok conseillé |
+| `jeux` | 🎲 Jeux et défis | devinettes en émojis, « Tu préfères ? », quiz, vrai ou faux : des vidéos qui font commenter | styles `emojis`, `preferes`, `quiz`, `vraifaux` | joyeuse |
+| `astuces` | 💡 Astuces du quotidien | une astuce vraie et vérifiée, montrée pas à pas | style `astuce` | joyeuse |
+| `explique` | ✏️ Expliqué simplement | une grande question expliquée par un petit bonhomme, avec humour | style `bonhommes` | joyeuse, marche comique |
+| `duels` | ⚔️ Duels et comparaisons | A contre B, avant et après, les chiffres qui comparent | styles `duel`, `avantapres`, `chiffres` | épique |
+| `competitions` | 🏁 Courses et compétitions | des billes aux couleurs des pays ou des clubs, une seule gagne (c'est la physique qui décide) | style `course` | la musique générée par le style |
+| `peur` | 👻 Histoires qui font peur | légendes et faits étranges, ambiance sombre | style `peur`, histoire vraie | suspense, mystère |
 
 Règles par catégorie :
 - **Vérité partout** : même en humour absurde, le fait caché est vrai et vérifié ; le délire se voit comme un délire.
@@ -27,6 +34,12 @@ Règles par catégorie :
 - **Animaux** : comportements vérifiés (sources scientifiques), pas d'animal maltraité montré.
 - **Le saviez-vous ?** : une seule anecdote, l'accroche dans la première seconde, la chute avant 25 secondes.
 - **Sketchs** : voir « Les sketchs » dans `CLAUDE.md` (deux voix, par morceaux de 7 répliques).
+- **Hypnotique, jeux, astuces, expliqué, duels, compétitions, peur** : ces catégories vont de pair avec leurs styles (colonne
+  « formats ») ; propose surtout ces styles-là, et lis leur recette dans `recettes/styles/<id>.md`. Pour les styles calculés
+  (illusion, balle qui s'échappe, course), le registre de la chaîne garantit qu'aucune vidéo ne se répète.
+- **Peur** : les mêmes règles que Mystères (rien de morbide ni de sanglant, « d'après la légende » pour ce qui n'est pas prouvé).
+- **Duels** : chaque chiffre vérifié dans deux sources ; si elles se contredisent, pas de chiffre.
+- **Compétitions** : jamais de logo de club ni de marque, seulement des couleurs et un nom ; le vainqueur n'est jamais choisi d'avance.
 
 ## Le ton de la chaîne (`ton_chaine`)
 

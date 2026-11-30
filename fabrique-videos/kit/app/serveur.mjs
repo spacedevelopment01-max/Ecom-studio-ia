@@ -532,9 +532,9 @@ const routes = {
 	},
 	async 'POST /api/categories'(req, res) {
 		const {compte, categories, ton, styles, duree} = await corpsJson(req);
-		const ok = ['humour', 'histoire', 'pourquoi', 'etsi', 'science', 'animaux', 'mysteres', 'marques', 'sketchs', 'savais'];
+		const ok = ['humour', 'histoire', 'pourquoi', 'etsi', 'science', 'animaux', 'mysteres', 'marques', 'sketchs', 'savais', 'hypnotique', 'jeux', 'astuces', 'explique', 'duels', 'competitions', 'peur'];
 		modifier(compteDe(compte), (e) => {
-			if (Array.isArray(categories)) e.categories = categories.filter((c) => ok.includes(c)).slice(0, 10);
+			if (Array.isArray(categories)) e.categories = categories.filter((c) => ok.includes(c)).slice(0, 17);
 			if (['tout_public', 'piquant', 'decale'].includes(ton)) e.ton_chaine = ton;
 			if (['tres_courte', 'courte', 'moyenne', 'longue'].includes(duree)) e.duree_videos = duree;
 			const okS = ['dessin', 'reel', 'quiz', 'histoire_ecran', 'sms', 'vraifaux', 'top', 'chiffres', 'carte', 'avantapres', 'expression', 'pov',
