@@ -693,6 +693,9 @@ const ATTENTE_MOTEUR = 'Je prépare d’abord le moteur vidéo, rien n’est pay
 const VOIX_DEJA_PAYEE = 'Cette voix est déjà payée : je monte la vidéo avec elle, sans rien repayer.';
 const moteur = {travail: null, depuis: null, echecA: 0};
 const versionClap = () => { try { return fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch { return '?'; } };
+// la version que ce serveur fait vraiment tourner (lue à son démarrage) : une installation par-dessus remplace le fichier VERSION
+// mais pas le code déjà en mémoire. Le lanceur et la fenêtre de Clap comparent les deux, et redémarrent Clap s'ils diffèrent.
+const VERSION_LANCEE = versionClap();
 const resultatMoteur = () => json(FICHIER_MOTEUR, null);
 /** le dernier contrôle complet dit « prêt », pour cette version de Clap, et aucun contrôle ni réparation n'est en cours */
 function moteurPret() { const m = resultatMoteur(); return !!(m && m.ok === true && m.version === versionClap() && !moteur.travail); }
@@ -1018,6 +1021,15 @@ function navigateurApp() {
 }
 function ouvrirNavigateur() {
 	if (process.env.CLAP_SANS_FENETRE) return;
+	// Windows, depuis 2.37 : la fenêtre à elle de Clap (Clap.exe, construite à l'installation par lanceurs\fenetre.ps1),
+	// avec son icône dans la barre des tâches et à l'épingle. Elle n'ouvre jamais une deuxième fenêtre : elle ramène la sienne.
+	const fenetre = path.join(RACINE, 'systeme', 'fenetre-clap', 'Clap.exe');
+	if (WIN && existe(fenetre)) {
+		try { spawn(fenetre, [], {detached: true, stdio: 'ignore', cwd: RACINE}).on('error', () => ouvrirEdge()).unref(); return; } catch {}
+	}
+	ouvrirEdge();
+}
+function ouvrirEdge() {
 	const b = navigateurApp();
 	if (b) {
 		try {
@@ -1095,7 +1107,7 @@ function quitter() {
 	setTimeout(() => process.exit(0), 2500);
 }
 Object.assign(routes, {
-	async 'GET /api/ping'(req, res) { envoyer(res, 200, JSON.stringify({clap: true, version: versionClap()})); },
+	async 'GET /api/ping'(req, res) { envoyer(res, 200, JSON.stringify({clap: true, version: versionClap(), lancee: VERSION_LANCEE})); },
 	// l'icône de Clap, alors qu'il tourne déjà : rouvrir seulement la fenêtre
 	async 'POST /api/fenetre'(req, res) { ouvrirNavigateur(); envoyer(res, 200, '{}'); },
 	async 'POST /api/quitter'(req, res) { envoyer(res, 200, JSON.stringify({ok: true, travail: !!chef.travail})); setTimeout(quitter, 200); },

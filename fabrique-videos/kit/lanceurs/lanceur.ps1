@@ -1,9 +1,13 @@
 ﻿# Ouvre Clap sous Windows (raccourcis du Bureau et du menu Démarrer, « Lancer Clap », démarrage avec l'ordinateur).
 #   -Cache : lancé sans fenêtre (raccourcis) ; s'il faut réparer ou demander quelque chose, une fenêtre visible prend le relais.
 #   -Fond  : au démarrage de l'ordinateur : Clap tourne en arrière-plan, sans ouvrir sa fenêtre, et ne demande jamais rien.
+#   -SansFenetre : lancé par la fenêtre de Clap (Clap.exe, depuis 2.37) : comme -Cache, mais le serveur n'ouvre pas de fenêtre
+#                  (elle est déjà là, elle attend qu'il réponde).
+# Une autre version de Clap tourne encore (installée par-dessus, ou mise à jour) : elle est arrêtée, puis la bonne démarre.
 # Clap tourne déjà : sa fenêtre se rouvre seulement (jamais un deuxième serveur). Une installation d'avant 2.32 (tout à la
 # racine du dossier) est d'abord rangée dans le dossier caché « .clap » (lanceurs\migrer.ps1), sans rien perdre.
-param([switch]$Cache, [switch]$Fond)
+param([switch]$Cache, [switch]$Fond, [switch]$SansFenetre)
+if ($SansFenetre) { $Cache = $true }
 $ErrorActionPreference = "Stop"
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
 $ICI = Split-Path -Parent $PSCommandPath
@@ -22,13 +26,24 @@ function Visible([string[]]$plus) {
 function Fin($code) { if (-not $Cache -and -not $Fond) { Write-Host ""; Read-Host "Appuie sur Entrée pour fermer" | Out-Null }; exit $code }
 function PortOccupe { try { $c = New-Object Net.Sockets.TcpClient; $ok = $c.ConnectAsync("127.0.0.1", $PORT).Wait(800); $c.Close(); return $ok } catch { return $false } }
 function ClapRepond { try { $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 -Uri "http://127.0.0.1:$PORT/api/ping"; return ($r.Content -match '"clap"') } catch { return $false } }
+# la version que le Clap ouvert fait vraiment tourner : $null s'il ne répond pas, "" s'il est d'avant 2.37 (il ne la donne pas)
+function VersionLancee { try { $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 -Uri "http://127.0.0.1:$PORT/api/ping"; if ($r.Content -notmatch '"clap"') { return $null }; $j = $r.Content | ConvertFrom-Json; if ($j.lancee) { return [string]$j.lancee } else { return "" } } catch { return $null } }
+# arrête le Clap ouvert (sa demande en cours reprendra à la prochaine ouverture) ; s'il ne répond plus, son processus est arrêté
+function ArreterClap {
+  try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 -Method Post -Uri "http://127.0.0.1:$PORT/api/quitter" | Out-Null } catch {}
+  for ($i = 0; $i -lt 40 -and (PortOccupe); $i++) { Start-Sleep -Milliseconds 500 }
+  if (PortOccupe) {
+    try { Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -like "*serveur.mjs*--chef*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } } catch {}
+    for ($i = 0; $i -lt 20 -and (PortOccupe); $i++) { Start-Sleep -Milliseconds 500 }
+  }
+}
 
 # 1. ce dossier est la copie téléchargée, et Clap est installé ailleurs (dans le dossier de l'utilisateur) : on ouvre celui-là
 $ailleurs = Join-Path $CLAP "installe-ailleurs.txt"
 if (-not (Test-Path (Join-Path $CLAP "systeme")) -and (Test-Path $ailleurs)) {
   $dest = (Get-Content -LiteralPath $ailleurs -Encoding UTF8 -Raw).Trim()
   $l = Join-Path $dest ".clap\lanceurs\lanceur.ps1"
-  if ($dest -and (Test-Path $l) -and ($l -ne $PSCommandPath)) { & $l -Cache:$Cache -Fond:$Fond; exit $LASTEXITCODE }
+  if ($dest -and (Test-Path $l) -and ($l -ne $PSCommandPath)) { & $l -Cache:$Cache -Fond:$Fond -SansFenetre:$SansFenetre; exit $LASTEXITCODE }
 }
 
 # 2. une installation d'avant 2.32 : tout est à la racine du dossier ; on la range dans « .clap »
@@ -49,10 +64,17 @@ if (Test-Path (Join-Path $CLIENT "app\serveur.mjs")) {
   exit $LASTEXITCODE
 }
 
-# 3. Clap tourne déjà : seulement rouvrir sa fenêtre
-if (ClapRepond) {
-  if (-not $Fond) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 -Method Post -Uri "http://127.0.0.1:$PORT/api/fenetre" | Out-Null } catch {} }
-  exit 0
+# 3. Clap tourne déjà : seulement rouvrir sa fenêtre. Mais si c'est une autre version (l'ancienne, restée ouverte pendant une
+#    installation ou une mise à jour : elle servirait la nouvelle page avec son ancien code, et la page resterait bloquée),
+#    on l'arrête, et la bonne démarre ci-dessous.
+$lancee = VersionLancee
+if ($lancee -ne $null) {
+  $attendue = ""; try { $attendue = (Get-Content -LiteralPath (Join-Path $CLAP "VERSION") -Raw).Trim() } catch {}
+  if ($attendue -eq "" -or $lancee -eq $attendue) {
+    if (-not $Fond -and -not $SansFenetre) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 -Method Post -Uri "http://127.0.0.1:$PORT/api/fenetre" | Out-Null } catch {} }
+    exit 0
+  }
+  ArreterClap
 }
 
 # 4. tout est-il installé ? Sinon (ou si le Python de Clap ne répond plus) : l'installation répare ce qui manque
@@ -81,7 +103,7 @@ foreach ($v in "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BED
 $node = Join-Path $S "node\node.exe"
 if (-not (Test-Path $node)) { $node = (Get-Command node -ErrorAction SilentlyContinue).Source }
 if (-not $node) { if ($Cache) { Visible @() }; & (Join-Path $CLAP "installer.ps1"); exit $LASTEXITCODE }
-$a = @("app\serveur.mjs", "--chef"); if ($Fond) { $a += "--sans-fenetre" }
+$a = @("app\serveur.mjs", "--chef"); if ($Fond -or $SansFenetre) { $a += "--sans-fenetre" }
 Start-Process -FilePath $node -ArgumentList $a -WorkingDirectory $CLAP -WindowStyle Hidden | Out-Null
 if (-not $Cache -and -not $Fond) { Write-Host "Clap s'ouvre dans sa fenêtre. Tu peux fermer celle-ci."; Start-Sleep -Seconds 3 }
 exit 0

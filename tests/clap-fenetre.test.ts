@@ -1,0 +1,100 @@
+// Clap 2.37 (fabrique-videos/kit) : la fenêtre à elle de Clap sous Windows (Clap.exe), et plus jamais une page bloquée sur
+// « Clap s'ouvre… » parce qu'une ancienne version de Clap est restée ouverte pendant une installation.
+import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync, spawnSync } from "node:child_process";
+
+const KIT = path.resolve(import.meta.dirname, "../fabrique-videos/kit");
+const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
+const mcs = spawnSync("sh", ["-c", "command -v mcs"]).status === 0;
+
+describe("la version que Clap fait vraiment tourner", () => {
+  it("le serveur la lit à son démarrage et la donne à /api/ping (une installation par-dessus ne la change pas)", () => {
+    const s = lire("app/serveur.mjs");
+    expect(s).toMatch(/const VERSION_LANCEE = versionClap\(\);/);
+    expect(s).toMatch(/'GET \/api\/ping'[^\n]*lancee: VERSION_LANCEE/);
+  });
+
+  it("le lanceur Windows arrête une autre version restée ouverte avant de démarrer la bonne", () => {
+    const l = lire("lanceurs/lanceur.ps1");
+    const etape3 = l.slice(l.indexOf("# 3. Clap tourne déjà"), l.indexOf("# 4. tout est-il installé"));
+    expect(etape3).toMatch(/\$lancee = VersionLancee/);
+    expect(etape3).toMatch(/\$lancee -eq \$attendue/);
+    expect(etape3).toMatch(/ArreterClap/);
+    expect(l).toMatch(/function ArreterClap[\s\S]*api\/quitter/);
+    // jamais un autre programme : seulement le serveur de Clap
+    expect(l).toMatch(/CommandLine -like "\*serveur\.mjs\*--chef\*"/);
+  });
+
+  it("l'installation ferme le Clap ouvert avant de copier la nouvelle version", () => {
+    const i = lire("installer.ps1");
+    const copie = i.indexOf('& robocopy.exe "$SRC" "$CLAP"');
+    const fermer = i.indexOf("Je ferme le Clap ouvert");
+    expect(fermer).toBeGreaterThan(0);
+    expect(fermer).toBeLessThan(copie);
+  });
+
+  it("le lanceur Mac lit la version lancée dans la réponse de Clap", () => {
+    const l = lire("lanceurs/lanceur.sh");
+    const ligne = l.split("\n").find((x) => x.includes('lancee="$(curl'))!;
+    const expr = ligne.match(/sed -n '([^']+)'/)![1];
+    const lu = (json: string) => execFileSync("sed", ["-n", expr], { input: json }).toString().trim();
+    expect(lu('{"clap":true,"version":"2.37","lancee":"2.37"}')).toBe("2.37");
+    expect(lu('{"clap":true,"version":"2.37"}')).toBe("");   // un Clap d'avant 2.37 : à redémarrer
+    execFileSync("bash", ["-n", path.join(KIT, "lanceurs/lanceur.sh")]);
+  });
+});
+
+describe("la page ne reste jamais sur « Clap s'ouvre… »", () => {
+  const p = lire("app/page.html");
+  it("un garde-fou indépendant du reste de la page prend le relais au bout de 20 secondes", () => {
+    const debut = p.indexOf('<main id="contenu">');
+    const garde = p.slice(debut, p.indexOf("</script>", debut));
+    expect(garde).toMatch(/querySelector\('\.prepare'\)/);
+    expect(garde).toMatch(/20000/);
+    expect(garde).toMatch(/location\.reload\(\)/);
+  });
+  it("la demande de l'état a un délai, et la page se recharge quand une autre version répond", () => {
+    expect(p).toMatch(/fetch\('\/api\/etat'[^\n]*AbortSignal\.timeout/);
+    expect(p).toMatch(/E\.version !== versionVue\) \{ location\.reload\(\)/);
+  });
+});
+
+describe("la fenêtre de Clap sous Windows (Clap.exe)", () => {
+  it("le serveur l'ouvre quand elle existe, et garde Edge sinon", () => {
+    const s = lire("app/serveur.mjs");
+    expect(s).toMatch(/path\.join\(RACINE, 'systeme', 'fenetre-clap', 'Clap\.exe'\)/);
+    expect(s).toMatch(/function ouvrirEdge\(\)/);
+  });
+
+  it("les raccourcis la visent, et ne touchent jamais un autre programme nommé Clap", () => {
+    const r = lire("lanceurs/raccourcis.ps1");
+    expect(r).toMatch(/lanceurs\\fenetre\.ps1/);
+    expect(r).toMatch(/function EstAClap/);
+    expect(r).toMatch(/\$s\.TargetPath = \$cible/);
+  });
+
+  it("les fichiers PowerShell gardent leur marque UTF-8 (Windows PowerShell lit mal les accents sans elle)", () => {
+    for (const f of ["lanceurs/fenetre.ps1", "lanceurs/raccourcis.ps1", "lanceurs/lanceur.ps1", "installer.ps1"]) {
+      const b = fs.readFileSync(path.join(KIT, f));
+      expect([b[0], b[1], b[2]], f).toEqual([0xef, 0xbb, 0xbf]);
+    }
+  });
+
+  it("les fichiers du moteur d'affichage sont livrés pour les trois sortes de processeurs", () => {
+    for (const f of ["Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll", "x64/WebView2Loader.dll", "x86/WebView2Loader.dll", "arm64/WebView2Loader.dll", "LICENCE-WebView2.txt"])
+      expect(fs.existsSync(path.join(KIT, "lanceurs/fenetre/lib", f)), f).toBe(true);
+  });
+
+  it.skipIf(!mcs)("se compile avec le C# 5 du compilateur livré avec Windows", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-fenetre-"));
+    const lib = path.join(KIT, "lanceurs/fenetre/lib");
+    execFileSync("mcs", ["-langversion:5", "-target:winexe", `-out:${path.join(d, "Clap.exe")}`, "-r:System.Windows.Forms.dll", "-r:System.Drawing.dll",
+      `-r:${path.join(lib, "Microsoft.Web.WebView2.Core.dll")}`, `-r:${path.join(lib, "Microsoft.Web.WebView2.WinForms.dll")}`,
+      `-win32icon:${path.join(KIT, "app/images/clap.ico")}`, path.join(KIT, "lanceurs/fenetre/Clap.cs")], { stdio: "pipe" });
+    expect(fs.statSync(path.join(d, "Clap.exe")).size).toBeGreaterThan(5000);
+    fs.rmSync(d, { recursive: true, force: true });
+  });
+});

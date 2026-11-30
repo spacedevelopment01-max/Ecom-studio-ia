@@ -87,6 +87,18 @@ else {
   while ((Test-Path $DEST) -and -not ($PAQUET -and (Pareil $DEST $PAQUET)) -and (Get-ChildItem -LiteralPath $DEST -Force | Select-Object -First 1) -and -not (Test-Path (Join-Path $DEST ".clap\VERSION")) -and -not (Test-Path (Join-Path $DEST "app\serveur.mjs"))) { $DEST = "$base $k"; $k++ }
 }
 $CLAP = Join-Path $DEST ".clap"
+# un Clap déjà ouvert (une version d'avant) : il est fermé avant d'être remplacé ; sinon il continuerait de tourner avec son
+# ancien code et servirait la nouvelle page (qui resterait bloquée sur « Clap s'ouvre… »). Sa demande en cours reprendra.
+function PortClap { try { $c = New-Object Net.Sockets.TcpClient; $ok = $c.ConnectAsync("127.0.0.1", 4317).Wait(500); $c.Close(); return $ok } catch { return $false } }
+if (PortClap) {
+  Info "Je ferme le Clap ouvert le temps de l'installation…"
+  try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 -Method Post -Uri "http://127.0.0.1:4317/api/quitter" | Out-Null } catch {}
+  for ($i = 0; $i -lt 40 -and (PortClap); $i++) { Start-Sleep -Milliseconds 500 }
+  if (PortClap) {
+    try { Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -like "*serveur.mjs*--chef*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } } catch {}
+    for ($i = 0; $i -lt 20 -and (PortClap); $i++) { Start-Sleep -Milliseconds 500 }
+  }
+}
 try { $libre = (Get-PSDrive -Name ([IO.Path]::GetPathRoot($DEST).Substring(0, 1))).Free } catch { $libre = $null }
 if ($libre -and $libre -lt 2.5GB -and -not (Test-Path (Join-Path $CLAP "systeme\pret.json"))) { $script:conseil = "disque"; throw "il reste $([math]::Round($libre / 1GB, 1)) Go libres" }
 if (-not (Pareil $DEST $SRC_CLIENT)) {
@@ -236,6 +248,7 @@ $sh = New-Object -ComObject WScript.Shell
 New-Item -ItemType Directory -Force -Path "$CLAP\donnees\comptes" | Out-Null
 try { $s = $sh.CreateShortcut((Join-Path $DEST "Mes vidéos Clap.lnk")); $s.TargetPath = Join-Path $CLAP "donnees\comptes"; $s.Description = "Tes chaînes et leurs vidéos"; $s.Save() } catch {}
 Ok "Icône Clap sur le Bureau et dans le menu Démarrer"
+if (Test-Path (Join-Path $SYS "fenetre-clap\Clap.exe")) { Ok "La fenêtre de Clap (avec son icône dans la barre des tâches)" }
 & $py outils/mise_a_jour.py --racine | Out-Null
 & attrib.exe +h +s "$CLAP" | Out-Null
 @{version = (Get-Content VERSION -Raw).Trim(); date = (Get-Date).ToString("s")} | ConvertTo-Json | Set-Content -Encoding UTF8 "$SYS\pret.json"

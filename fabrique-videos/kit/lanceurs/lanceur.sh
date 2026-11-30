@@ -53,10 +53,18 @@ if [ -f "$CLIENT/app/serveur.mjs" ]; then
   exec bash "$CLAP/installer.sh"
 fi
 
-# 3. Clap tourne déjà : seulement rouvrir sa fenêtre
+# 3. Clap tourne déjà : seulement rouvrir sa fenêtre. Mais si c'est une autre version (l'ancienne, restée ouverte pendant une
+#    installation ou une mise à jour : elle servirait la nouvelle page avec son ancien code), on l'arrête et la bonne démarre.
 if clap_repond; then
-  [ "$FOND" = 1 ] || curl -s -m 5 -X POST "http://127.0.0.1:$PORT/api/fenetre" >/dev/null 2>&1
-  exit 0
+  lancee="$(curl -s -m 3 "http://127.0.0.1:$PORT/api/ping" 2>/dev/null | sed -n 's/.*"lancee":"\([^"]*\)".*/\1/p')"
+  attendue="$(tr -d '[:space:]' < "$CLAP/VERSION" 2>/dev/null)"
+  if [ -z "$attendue" ] || [ "$lancee" = "$attendue" ]; then
+    [ "$FOND" = 1 ] || curl -s -m 5 -X POST "http://127.0.0.1:$PORT/api/fenetre" >/dev/null 2>&1
+    exit 0
+  fi
+  curl -s -m 5 -X POST "http://127.0.0.1:$PORT/api/quitter" >/dev/null 2>&1
+  for i in $(seq 1 40); do port_occupe || break; sleep 0.5; done
+  if port_occupe; then pkill -f "app/serveur.mjs --chef" 2>/dev/null; for i in $(seq 1 20); do port_occupe || break; sleep 0.5; done; fi
 fi
 
 # 4. tout est-il installé ? Sinon (ou si le Python de Clap ne répond plus) : l'installation répare ce qui manque

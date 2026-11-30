@@ -661,6 +661,21 @@ audio { width: 100%; max-width: 420px; height: 38px }
 </header>
 
 <main id="contenu"><div class="env vue"><div class="prepare"><div class="mini-clap"></div><p>Clap s’ouvre…</p></div></div></main>
+<script>
+// garde-fou : si la page reste sur « Clap s'ouvre… » (une erreur avant même le premier affichage), on le dit, on note l'erreur
+// dans le journal de Clap, et un bouton recharge la page — jamais une attente sans fin
+(function () {
+	let derniere = '';
+	window.addEventListener('error', (e) => { derniere = String((e.error && e.error.stack) || e.message || '').slice(0, 1500); });
+	window.addEventListener('unhandledrejection', (e) => { derniere = String((e.reason && (e.reason.stack || e.reason.message)) || e.reason || '').slice(0, 1500); });
+	setTimeout(() => {
+		const c = document.getElementById('contenu');
+		if (!c || !c.querySelector('.prepare')) return;
+		fetch('/api/journal-page', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({erreur: 'page restée sur « Clap s’ouvre… » ' + derniere, page: location.hash})}).catch(() => {});
+		c.innerHTML = '<div class="env vue"><div class="panneau" style="max-width:560px;display:grid;gap:10px"><h2>Clap met trop de temps à s’ouvrir</h2><p class="sous">Tes chaînes et tes vidéos ne sont pas touchées. Recharge la page ; si ça recommence, ferme Clap et rouvre-le avec son icône.</p><button type="button" class="btn btn-craie" style="justify-self:start" onclick="location.reload()">Recharger</button></div></div>';
+	}, 20000);
+})();
+</script>
 
 <nav class="nav-bas" aria-label="Menu principal">
 	<div class="env">
@@ -729,13 +744,15 @@ const surTel = () => E?.ici === 'telephone';
 const surOrdi = (quoi) => `<div class="ordi"><span><b>À faire sur l’ordinateur.</b> ${h(quoi)}</span></div>`;
 
 let quitte = false;
-let erreurAffichage = '';
+let erreurAffichage = '', versionVue = '';
 async function charger() {
 	if (quitte) { $('#contenu').innerHTML = '<div class="env vue"><div class="panneau" style="max-width:560px"><h2>Clap est fermé</h2><p class="sous">Tu peux fermer cette fenêtre. Pour le rouvrir : l’icône Clap (Bureau, menu Démarrer ou Applications).</p></div></div>'; return; }
 	try {
-		const r = await fetch('/api/etat' + (compteChoisi ? '?compte=' + encodeURIComponent(compteChoisi) : ''));
+		const r = await fetch('/api/etat' + (compteChoisi ? '?compte=' + encodeURIComponent(compteChoisi) : ''), {signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined});
 		if (r.status === 403) { $('#contenu').innerHTML = `<div class="env vue"><div class="message err">${h((await r.json().catch(() => ({}))).erreur || 'Accès refusé.')}</div></div>`; return; }
 		E = await r.json(); compteChoisi = E.compte;
+		// Clap vient d'être mis à jour (une autre version répond) : la page se recharge pour prendre la nouvelle
+		if (E.version && versionVue && E.version !== versionVue) { location.reload(); return; } if (E.version) versionVue = E.version;
 		try { afficher(); erreurAffichage = ''; } catch (err) {
 			// jamais une page bloquée sur « Clap s'ouvre… » : l'erreur exacte s'affiche, et part dans le journal de Clap
 			const detail = String(err && (err.stack || err.message) || err).slice(0, 1500);
