@@ -17,7 +17,7 @@ const D = path.join(RACINE, 'donnees');
 const PORT = Number(process.env.PORT || 4317), PORT_TEL = PORT + 1;
 const VIDE = {version_etat: 2, chaine: {}, idees: [], videos: {}, ordre_videos: [], demandes: []};
 // la règle du plateau (les six cases de la bande de film, ce qui attend l'utilisateur), partagée avec la page : app/plateau.js
-const P = new Function(fs.readFileSync(path.join(ICI, 'plateau.js'), 'utf8') + '\nreturn {CLAP_ETAPES, clapSansVoix, clapMontee, clapPrix, clapCase, clapDemandesVideo, clapAToi, clapEngage, clapDansPlafond};')();
+const P = new Function(fs.readFileSync(path.join(ICI, 'plateau.js'), 'utf8') + '\nreturn {CLAP_ETAPES, clapSansVoix, clapMontee, clapPrix, clapCase, clapPendante, clapDemandesVideo, clapAToi, clapEngage, clapDansPlafond};')();
 const PY = process.platform === 'win32' ? 'python' : 'python3';
 const comptesPy = (...a) => execFileSync(PY, [path.join(RACINE, 'outils', 'comptes.py'), ...a], {encoding: 'utf8'}).trim().split('\n').pop();
 const CHEF = process.argv.includes('--chef'), WIN = process.platform === 'win32';
@@ -49,10 +49,12 @@ function servirFichier(req, res, base, morceaux) {
 	if (!p.startsWith(base + path.sep) || !fs.existsSync(p) || !fs.statSync(p).isFile()) return envoyer(res, 404, 'introuvable', 'text/plain');
 	const st = fs.statSync(p); const type = TYPES[path.extname(p).toLowerCase()] || 'application/octet-stream';
 	const r = req.headers.range;
-	if (r) { const [a, z] = r.replace('bytes=', '').split('-'); const s = Number(a), f = z ? Number(z) : st.size - 1;
-		res.writeHead(206, {'Content-Range': `bytes ${s}-${f}/${st.size}`, 'Accept-Ranges': 'bytes', 'Content-Length': f - s + 1, 'Content-Type': type});
+	// no-cache : un fichier refait (la voix, la vidéo) n'est jamais relu depuis une ancienne copie du navigateur
+	if (r && st.size > 0) { const [a, z] = r.replace('bytes=', '').split('-'); const s = a === '' ? Math.max(0, st.size - Number(z || 0)) : Number(a), f = a === '' || !z ? st.size - 1 : Math.min(Number(z), st.size - 1);
+		if (!Number.isFinite(s) || !Number.isFinite(f) || s > f || s >= st.size) { res.writeHead(416, {'Content-Range': `bytes */${st.size}`}); return res.end(); }
+		res.writeHead(206, {'Content-Range': `bytes ${s}-${f}/${st.size}`, 'Accept-Ranges': 'bytes', 'Content-Length': f - s + 1, 'Content-Type': type, 'Cache-Control': 'no-cache'});
 		return fs.createReadStream(p, {start: s, end: f}).pipe(res); }
-	res.writeHead(200, {'Content-Length': st.size, 'Content-Type': type, 'Accept-Ranges': 'bytes'}); fs.createReadStream(p).pipe(res);
+	res.writeHead(200, {'Content-Length': st.size, 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache'}); fs.createReadStream(p).pipe(res);
 }
 
 // ——— l'agenda : un rappel par vidéo prévue, à importer dans le calendrier du téléphone ———
@@ -187,6 +189,23 @@ function claudeTache(consigne, id) {
 }
 async function traiter(d) {
 	chef.travail = {id: d.id, type: d.type, compte: d.compte, video: d.video || null}; chef.depuis = new Date().toISOString(); chef.derniere = 'lit ta demande';
+	if (BESOIN_MOTEUR.has(d.type)) {
+		// une voix déjà payée ne se repaie jamais : la demande devient un montage, gratuit
+		if (d.type === 'payer_voix' && voixSurDisque(d.compte, d.video)) {
+			modifier(d.compte, (e) => { const x = e.demandes.find((y) => y.id === d.id); if (!x || x.statut !== 'en_attente') return;
+				x.statut = 'faite'; x.reponse = VOIX_DEJA_PAYEE;
+				e.demandes.push({type: 'monter', video: d.video, source: 'voix_deja_payee', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: d.compte}); });
+			journal('voix déjà payée : montage sans repayer', d.compte, d.video); chef.travail = null; chef.derniere = ''; return;
+		}
+		// le moteur vidéo doit savoir rendre une vidéo AVANT : sinon rien n'est lancé (rien n'est payé), il se répare, et la demande repart seule
+		chef.derniere = 'vérifie le moteur vidéo';
+		const m = await moteurRapide();
+		if (!m.ok) {
+			modifier(d.compte, (e) => { const x = e.demandes.find((y) => y.id === d.id); if (x && x.statut === 'en_attente') { x.statut = 'attente_moteur'; x.reponse = ATTENTE_MOTEUR; } });
+			journal('moteur pas prêt : la demande attend', d.compte, d.id, d.type, (m.manque || []).join(','));
+			lancerReparation(); chef.travail = null; chef.derniere = ''; return;
+		}
+	}
 	modifier(d.compte, (e) => { const x = e.demandes.find((y) => y.id === d.id); if (x && x.statut === 'en_attente') x.statut = 'en_cours'; });
 	const consigne = `Tu travailles en coulisses pour Clap : l'utilisateur ne voit pas ce que tu écris ici, il ne voit que la page. Traite UNE seule demande, exactement comme le dit CLAUDE.md, puis arrête-toi (pas de boucle avec attendre.py).
 1. Relis donnees/gouts.md et donnees/comptes/${d.compte}/gouts.md (s'ils existent) : ils passent avant tout.
@@ -199,6 +218,9 @@ La demande : ${JSON.stringify(d)}`;
 		if (ctx.deconnecte) y.statut = 'en_attente';
 		else { y.statut = 'erreur'; y.reponse = y.reponse || 'Clap n’a pas pu finir cette demande. Réessaie ; si ça recommence, ferme la fenêtre Clap et relance « Lancer Clap ».'; } });
 	chef.travail = null; chef.derniere = '';
+	// un travail du moteur qui échoue : Clap contrôle son moteur (avec un vrai rendu d'essai) et se répare ; s'il a fallu réparer,
+	// la vidéo dont la voix est payée reprend toute seule son montage, sans rien repayer
+	if (BESOIN_MOTEUR.has(d.type) && (lire(d.compte).demandes || []).find((z) => z.id === d.id)?.statut === 'erreur') lancerReparation({force: true, essai: true});
 }
 // ——— le contrôleur : chaque vidéo finie est relue avant d'être montrée comme prête ou publiée ———
 // 1. outils/verifier.py (sans IA, gratuit) : durée, voix complète, pauses, écran noir, image figée, son, textes.
@@ -219,7 +241,7 @@ function controleOk(c, v) {
 function aControler() {
 	for (const cpt of liste().comptes) {
 		const e = lire(cpt.id);
-		const occupees = new Set((e.demandes || []).filter((d) => d.video && (d.statut === 'en_attente' || d.statut === 'en_cours')).map((d) => d.video));
+		const occupees = new Set((e.demandes || []).filter((d) => d.video && P.clapPendante(d)).map((d) => d.video));
 		for (const v of Object.values(e.videos || {})) {
 			if (!P.clapMontee(v) || v.publiee || occupees.has(v.id)) continue;
 			if (v.publication_auto && v.publication_auto.statut !== 'erreur') continue;
@@ -312,7 +334,7 @@ async function boucleChef() {
 			if (!chef.connecte) { chef.connecte = await connecte(); if (!chef.connecte) { await pause(10000); continue; } }
 			const d = enAttente()[0];
 			if (d) { await traiter(d); continue; }
-			const k = aControler();
+			const k = moteurPret() ? aControler() : null;   // le contrôleur fait des images : il attend un moteur prêt
 			if (k) await controler(k); else await pause(1500);
 		} catch (e) { journal('chef :', String(e)); await pause(3000); }
 	}
@@ -445,7 +467,7 @@ const routes = {
 	async 'GET /api/etat'(req, res, u) {
 		const c = compteDe(u.searchParams.get('compte')), e = lire(c), l = liste();
 		e.compte = c;
-		e.comptes = l.comptes.map((x) => { const ex = x.id === c ? e : lire(x.id); return {id: x.id, nom: nomDe(x, ex), videos: (ex.ordre_videos || []).length, en_cours: (ex.demandes || []).filter((d) => d.statut === 'en_attente' || d.statut === 'en_cours').length}; });
+		e.comptes = l.comptes.map((x) => { const ex = x.id === c ? e : lire(x.id); return {id: x.id, nom: nomDe(x, ex), videos: (ex.ordre_videos || []).length, en_cours: (ex.demandes || []).filter((d) => P.clapPendante(d)).length}; });
 		e.depenses = json(path.join(dossier(c), 'depenses.json'), []);
 		e.depenses_tous = l.comptes.reduce((t, x) => t + json(path.join(dossier(x.id), 'depenses.json'), []).reduce((a, d) => a + (d.euros_estimes || 0), 0), 0);
 		e.gouts = gouts(path.join(dossier(c), 'gouts.md'));
@@ -466,6 +488,11 @@ const routes = {
 		e.licence = LIC.etat(); e.offre = e.licence.etat === 'ok' ? e.licence.offre : null; e.auto = !!AUTO; e.maj = etatMaj();
 		e.cle_pixabay = {enregistree: !!process.env.PIXABAY_API_KEY || fs.existsSync(path.join(D, 'cle-pixabay.txt'))};
 		e.telephone = etatTel();
+		e.moteur = etatMoteur();
+		for (const v of Object.values(e.videos || {})) {
+			if (!v.voix?.fichier) { const vd = voixSurDisque(c, v.id); if (vd) v.voix_disque = vd; }
+			if (v.voix?.fichier || v.voix_disque) v.voix_lecture = lectureVoix(c, v);
+		}
 		try { e.version = fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch {}
 		envoyer(res, 200, JSON.stringify(e));
 	},
@@ -477,8 +504,16 @@ const routes = {
 		if (d.source === 'pilote' || d.source === 'controleur') delete d.source;   // seuls Pilote et le contrôleur, côté serveur, signent ainsi
 		for (const k of ['id', 'statut', 'quand', 'reponse']) delete d[k];   // réservés à la demande elle-même
 		if (EXECUTEES[d.type]) { const x = executer(c, d); return envoyer(res, x.statut === 'faite' ? 200 : 400, JSON.stringify(x.statut === 'faite' ? x : {...x, erreur: x.reponse})); }
-		const dem = modifier(c, (e) => { const x = {...d, id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c}; e.demandes.push(x); return x; });
-		envoyer(res, 200, JSON.stringify(dem));
+		// « Je paie la voix » sur une vidéo dont la voix est déjà payée (fichier présent) : jamais de second paiement, on monte
+		if (d.type === 'payer_voix' && voixSurDisque(c, d.video)) {
+			const x = modifier(c, (e) => { const y = {type: 'monter', video: d.video, source: 'voix_deja_payee', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c}; e.demandes.push(y); return y; });
+			return envoyer(res, 200, JSON.stringify({...x, message: VOIX_DEJA_PAYEE}));
+		}
+		// le moteur vidéo pas prêt : la demande est gardée sans rien lancer ni payer, le moteur se répare, puis elle repart seule
+		const attendre = BESOIN_MOTEUR.has(d.type) && !moteurPret();
+		const dem = modifier(c, (e) => { const x = {...d, id: nouvelId(), statut: attendre ? 'attente_moteur' : 'en_attente', quand: new Date().toISOString(), compte: c, ...(attendre ? {reponse: ATTENTE_MOTEUR} : {})}; e.demandes.push(x); return x; });
+		if (attendre) { journal('moteur pas prêt : la demande attend', c, dem.id, dem.type); lancerReparation(); }
+		envoyer(res, 200, JSON.stringify(attendre ? {...dem, message: ATTENTE_MOTEUR} : dem));
 	},
 	async 'POST /api/annuler'(req, res) {
 		const {id, compte} = await corpsJson(req);
@@ -557,6 +592,105 @@ const routes = {
 	},
 	async 'GET /api/agenda.ics'(req, res, u) { const c = compteDe(u.searchParams.get('compte')); envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="clap-${c}.ics"`}); },
 };
+// ——— le moteur vidéo : contrôlé gratuitement (outils/moteur.py, avec un vrai rendu d'essai) et réparé tout seul.
+// La règle : aucune voix ne se paie (ni à la main, ni avec Pilote) tant que le moteur ne sait pas rendre une vidéo sur cet
+// ordinateur. Une demande qui en a besoin attend (« attente_moteur » : rien n'est lancé ni payé) et repart seule quand il est prêt. ———
+const FICHIER_MOTEUR = path.join(D, 'moteur.json');
+const BESOIN_MOTEUR = new Set(['payer_voix', 'monter', 'corriger', 'compilation', 'traduire', 'creer_style']);
+const ATTENTE_MOTEUR = 'Je prépare d’abord le moteur vidéo, rien n’est payé ; je reprends dès qu’il est prêt.';
+const VOIX_DEJA_PAYEE = 'Cette voix est déjà payée : je monte la vidéo avec elle, sans rien repayer.';
+const moteur = {travail: null, depuis: null, echecA: 0};
+const versionClap = () => { try { return fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch { return '?'; } };
+const resultatMoteur = () => json(FICHIER_MOTEUR, null);
+/** le dernier contrôle complet dit « prêt », pour cette version de Clap, et aucun contrôle ni réparation n'est en cours */
+function moteurPret() { const m = resultatMoteur(); return !!(m && m.ok === true && m.version === versionClap() && !moteur.travail); }
+function etatMoteur() {
+	const m = resultatMoteur() || {}, aJour = m.version === versionClap();
+	return {ok: !!(m.ok && aJour && !moteur.travail), travail: moteur.travail, depuis: moteur.depuis, date: m.date || null,
+		echec: !moteur.travail && aJour && m.ok === false && (!!moteur.echecA || (m.reparation?.ok === false && m.reparation.date === m.date)),
+		manque: m.manque || [], messages: m.messages || [], details: m.details || [], erreur: m.erreur || '', reparation: m.reparation || null,
+		essai: m.essai?.date ? {ok: !!m.essai.ok, date: m.essai.date, duree_s: m.essai.duree_s || null} : null};
+}
+function lancerMoteur(args, minutes) {
+	return new Promise((ok) => { let out = '', err = '';
+		const p = spawn(PY, [path.join(RACINE, 'outils', 'moteur.py'), ...args], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
+		const t = setTimeout(() => p.kill(), minutes * 60000);
+		p.stdout.on('data', (b) => (out += b)); p.stderr.on('data', (b) => (err += b));
+		p.on('error', (e) => { clearTimeout(t); ok({code: -1, r: null, err: String(e)}); });
+		p.on('close', (code) => { clearTimeout(t); let r = null; try { r = JSON.parse(out.trim().split('\n').pop()); } catch {} ok({code, r, err: (err || out).slice(-2000)}); }); });
+}
+/** le contrôle rapide (sans rendu) juste avant de lancer un travail qui rend une vidéo ou paie une voix */
+async function moteurRapide() {
+	if (moteur.travail) return {ok: false, manque: ['controle_en_cours']};
+	const {r} = await lancerMoteur(['--verifier', '--rapide'], 3); return r || {ok: false, manque: ['controle']};
+}
+let reparationEnCours = null;
+/** contrôle complet puis réparation si besoin, en arrière-plan ; une seule à la fois. Après un échec, elle ne se relance d'elle-même
+ *  qu'au bout de 30 minutes (« Réparer le moteur » la relance tout de suite : force). */
+function lancerReparation({force = false, essai = false} = {}) {
+	if (reparationEnCours) return reparationEnCours;
+	if (!force && moteur.echecA && Date.now() - moteur.echecA < 30 * 60000) return Promise.resolve(null);
+	moteur.travail = 'reparation'; moteur.depuis = new Date().toISOString();
+	const avant = resultatMoteur(), etaitPret = !!(avant?.ok && avant.version === versionClap());
+	journal('moteur : contrôle et réparation si besoin', essai ? '(avec rendu d’essai)' : '');
+	reparationEnCours = lancerMoteur(['--reparer', ...(essai ? ['--essai'] : [])], 120).then(({r, err}) => {
+		moteur.travail = null; moteur.depuis = null; reparationEnCours = null;
+		const ok = !!(r && r.ok), repare = !!r?.reparation?.faite?.length;
+		journal('moteur :', ok ? 'prêt' : 'PAS PRÊT', r ? (r.manque || []).join(',') : String(err).slice(-300), repare ? 'réparé : ' + r.reparation.faite.join(', ') : '');
+		// un moteur qui vient d'être réparé, ou qui redevient prêt (après un échec, ou avec une nouvelle version de Clap)
+		if (ok) { moteur.echecA = 0; try { reprendreApresMoteur(repare || !etaitPret); } catch (e) { journal('moteur, reprise :', String(e)); } }
+		else moteur.echecA = Date.now();
+		return r;
+	});
+	return reparationEnCours;
+}
+const idSur = (id) => typeof id === 'string' && /^[^/\\.][^/\\]{0,120}$/.test(id);
+/** la voix payée d'une vidéo, si son fichier est dans le dossier (même quand l'état ne l'a pas encore notée) */
+function voixSurDisque(c, id) {
+	if (!idSur(id)) return null;
+	try { return fs.statSync(path.join(dossier(c), 'videos', id, 'voix.mp3')).size > 1000 ? `videos/${id}/voix.mp3` : null; } catch { return null; }
+}
+const voixPayee = (c, v) => !!(v && (v.voix?.fichier || voixSurDisque(c, v.id)));
+/** le fichier de la voix à écouter dans la page (chemin relatif au compte) et sa date, quelle que soit la façon dont il a été
+ *  écrit dans l'état (barres de Windows, chemin depuis la racine de Clap, chemin complet, nom seul) */
+function lectureVoix(c, v) {
+	const base = dossier(c), f = String(v.voix?.fichier || '').replace(/\\/g, '/'), cands = [];
+	if (f) {
+		cands.push(f);
+		const k = f.indexOf(`comptes/${c}/`); if (k >= 0) cands.push(f.slice(k + `comptes/${c}/`.length));
+		const j = f.lastIndexOf('videos/'); if (j >= 0) cands.push(f.slice(j));
+		if (idSur(v.id)) cands.push(`videos/${v.id}/${path.posix.basename(f)}`);
+	}
+	if (idSur(v.id)) cands.push(`videos/${v.id}/voix_finale.wav`, `videos/${v.id}/voix.mp3`);
+	for (const r of cands) {
+		const p = path.normalize(path.join(base, ...r.split('/').filter(Boolean))); if (!p.startsWith(base + path.sep)) continue;
+		try { const st = fs.statSync(p); if (st.isFile() && st.size > 1000) return {fichier: path.relative(base, p).split(path.sep).join('/'), v: Math.round(st.mtimeMs)}; } catch {}
+	}
+	return null;
+}
+/** le moteur est prêt : les demandes qui l'attendaient repartent ; s'il vient d'être réparé (ou de redevenir prêt), les vidéos
+ *  dont la voix est payée et dont le montage avait échoué reprennent leur montage (gratuit, une seule fois par échec) */
+function reprendreApresMoteur(repare) {
+	for (const cpt of liste().comptes) modifier(cpt.id, (e) => {
+		for (const d of e.demandes || []) if (d.statut === 'attente_moteur') { d.statut = 'en_attente'; delete d.reponse; journal('moteur prêt : la demande repart', cpt.id, d.id, d.type); }
+		if (!repare) return;
+		for (const v of Object.values(e.videos || {})) {
+			if (P.clapMontee(v) || !voixPayee(cpt.id, v) || P.clapDemandesVideo(e, v.id).length) continue;
+			const der = (e.demandes || []).filter((d) => d.video === v.id && ['payer_voix', 'monter', 'corriger'].includes(d.type) && d.statut !== 'annulee').pop();
+			if (!der || der.statut !== 'erreur' || der.relancee) continue;
+			der.relancee = new Date().toISOString();
+			e.demandes.push({type: 'monter', video: v.id, source: 'reparation', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: cpt.id});
+			journal('moteur réparé : le montage reprend sans repayer', cpt.id, v.id);
+		}
+	});
+}
+Object.assign(routes, {
+	async 'GET /api/moteur'(req, res) { envoyer(res, 200, JSON.stringify(etatMoteur())); },
+	// « Vérifier et réparer le moteur vidéo » (Coulisses › Aide) et « Réparer le moteur » (sur une carte) : tout de suite, avec un rendu d'essai
+	async 'POST /api/moteur/reparer'(req, res) { lancerReparation({force: true, essai: true}); setTimeout(() => envoyer(res, 200, JSON.stringify(etatMoteur())), 100); },
+	async 'GET /api/moteur/journal'(req, res) { let t = ''; try { t = lireTexte(path.join(D, 'moteur.log')); } catch {} envoyer(res, 200, t.slice(-20000), TYPES['.txt']); },
+});
+
 // ——— la licence et l'offre : Clap Créateur, ou Clap Pilote avec la partie automatique (app/auto.mjs) ———
 const LIC = creerLicence({RACINE, D, json, ecrireJson, journal});
 const licenceOk = () => LIC.etat().etat === 'ok';
@@ -565,7 +699,7 @@ async function chargerAuto() {
 	const l = LIC.etat();
 	if (AUTO && !(l.etat === 'ok' && l.offre === 'pilote')) { AUTO.arreter(); AUTO = null; return; }
 	if (AUTO || l.etat !== 'ok' || l.offre !== 'pilote' || !fs.existsSync(path.join(ICI, 'auto.mjs'))) return;
-	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer});
+	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer, moteurPret, lancerReparation, voixPayee});
 }
 // les alertes sur le téléphone (ntfy), pour les deux offres
 const ALERTES = installerAlertes({fs, path, D, RACINE, PY, json, lire, liste, dossier, journal, corpsJson, envoyer, controleOk, routes, spawn, crypto, ecrireJson, P});
@@ -615,7 +749,7 @@ function proposerCompilations() {
 		const e = lire(cpt.id);
 		if (e.compilations_auto === false) continue;
 		const D_ = e.demandes || [];
-		if (D_.some((d) => d.type === 'compilation' && (d.statut === 'en_attente' || d.statut === 'en_cours'))) continue;
+		if (D_.some((d) => d.type === 'compilation' && P.clapPendante(d))) continue;
 		const rate = D_.filter((d) => d.type === 'compilation' && d.auto && d.statut === 'erreur').map((d) => d.quand).sort().pop();
 		if (rate && Date.now() - new Date(rate).getTime() < 24 * 3600e3) continue;   // un échec récent : on n'insiste pas
 		const deja = new Set((e.compilations || []).flatMap((c) => c.videos || []));
@@ -722,8 +856,11 @@ http.createServer(async (req, res) => {
 	if (e.code === 'EADDRINUSE') { console.log('Clap est déjà ouvert : http://localhost:' + PORT); if (CHEF) ouvrirNavigateur(); setTimeout(() => process.exit(0), 1500); }
 	else { console.log('Clap ne peut pas démarrer : ' + e.message); journal(String(e)); }
 }).listen(PORT, '127.0.0.1', () => {
-	// ce qu'une nouvelle version fabrique ou installe en plus de l'installation d'origine (sons d'ambiance, Pillow), en arrière-plan
-	try { spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), '--completer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'}).on('error', () => {}); } catch {}
+	// ce qu'une nouvelle version fabrique ou installe en plus de l'installation d'origine (sons d'ambiance, Pillow), en arrière-plan ;
+	// puis le moteur vidéo est contrôlé (et réparé si besoin), à chaque démarrage : rapide quand rien n'a changé
+	moteur.travail = 'reparation'; moteur.depuis = new Date().toISOString();
+	let demarre = false; const moteurDemarrage = () => { if (demarre) return; demarre = true; moteur.travail = null; lancerReparation({force: true}); };
+	try { spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), '--completer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'}).on('error', moteurDemarrage).on('close', moteurDemarrage); } catch { moteurDemarrage(); }
 	if (CHEF) {
 		console.log('');
 		console.log('  Clap est ouvert dans ton navigateur : http://localhost:' + PORT);

@@ -1,0 +1,485 @@
+#!/usr/bin/env python3
+"""Le moteur vidéo de Clap : un contrôle gratuit, et la réparation toute seule (Mac, Windows, Linux).
+
+  python3 outils/moteur.py --verifier           -> contrôle complet, gratuit : Node, modules du moteur (mêmes versions que
+                                                   package-lock.json, compositeur de cet ordinateur, TypeScript), navigateur de
+                                                   rendu, FFmpeg et ffprobe, transcription, bruitages, musiques, polices, puis un
+                                                   VRAI rendu d'essai d'une seconde (petite taille, mêmes briques que les vraies
+                                                   vidéos, --gl=swangle si la nouveauté 3D est active). Le rendu d'essai ne se
+                                                   refait que si Clap, package-lock.json ou les modules ont changé depuis le
+                                                   dernier succès (ou avec --essai).
+  python3 outils/moteur.py --verifier --rapide  -> sans rendu : prêt seulement si le dernier rendu d'essai réussi correspond à
+                                                   cette installation (outils/voix.py le demande avant de payer une voix)
+  python3 outils/moteur.py --reparer [--essai]  -> contrôle ; s'il manque quelque chose : modules (npm install, puis npm ci),
+                                                   navigateur de rendu, raccourcis FFmpeg, transcription, bruitages, musiques et
+                                                   ambiances ; puis contrôle de nouveau (avec rendu d'essai). Ne touche jamais
+                                                   aux données (donnees/).
+Résultat : donnees/moteur.json {ok, date, version, manque, messages, erreur, ...} ; tout le détail : donnees/moteur.log.
+La dernière ligne affichée est ce résultat en JSON. Code de sortie : 0 si le moteur est prêt, 1 sinon.
+"""
+import glob, hashlib, json, os, pathlib, platform, shutil, subprocess, sys, tempfile, time, wave, struct, math, importlib.util
+
+RACINE = pathlib.Path(__file__).resolve().parent.parent
+M = RACINE / 'moteur'
+D = RACINE / 'donnees'
+SYS = RACINE / 'systeme'
+SORTIE = D / 'moteur.json'
+JOURNAL = D / 'moteur.log'
+VERROU = D / 'moteur.verrou'
+WIN = sys.platform.startswith('win')
+ESSAI_VERSION = '1'   # change quand le rendu d'essai change : il se refait alors une fois
+SONS = ['pop', 'tampon', 'boing', 'ping', 'ampoule', 'caisse', 'clic', 'rafale', 'marche', 'vent', 'vagues']
+POLICES = ['Lilita.woff2'] + [f'polices/{n}' for n in (
+    'Baloo2-800.ttf', 'Bricolage-600.ttf', 'Bricolage-800.ttf', 'Caladea-700-italique.ttf', 'Caladea-700.ttf', 'Instrument-400.ttf',
+    'Instrument-700.ttf', 'Inter-400.woff2', 'Inter-600.woff2', 'Inter-800.woff2', 'Inter-900.woff2', 'Inter-ext-400.woff2',
+    'Inter-ext-600.woff2', 'Inter-ext-800.woff2', 'Inter-ext-900.woff2', 'NotoColorEmoji.ttf')]
+MESSAGES = {
+    'node': "Node (le moteur de la page et des vidéos) ne répond pas sur cet ordinateur.",
+    'npx': "L’outil qui lance le moteur vidéo (npx) est introuvable.",
+    'modules': "Des pièces du moteur vidéo manquent ou ne sont pas à la bonne version.",
+    'compositeur': "Le compositeur du moteur vidéo (la pièce propre à cet ordinateur) manque.",
+    'typescript': "Le vérificateur des dessins (TypeScript) manque.",
+    'navigateur': "Le navigateur de rendu du moteur vidéo n’est pas encore téléchargé.",
+    'ffmpeg': "FFmpeg (le montage du son et de l’image) ne répond pas.",
+    'transcription': "La transcription de la voix (faster-whisper) n’est pas installée.",
+    'sons': "Des bruitages du moteur vidéo manquent.",
+    'musiques': "Des musiques du moteur vidéo manquent.",
+    'polices': "Des polices du moteur vidéo manquent.",
+    'essai': "Le rendu d’essai d’une seconde n’a pas marché.",
+    'essai_a_faire': "Le rendu d’essai n’a pas encore été fait avec cette installation.",
+}
+
+# ——— l'environnement : les outils de Clap (systeme/) passent avant ceux de l'ordinateur, comme dans les lanceurs ———
+def environnement():
+    e = dict(os.environ)
+    if WIN: chemins = [SYS / 'bin', SYS / 'python' / 'Scripts', SYS / 'node', SYS / 'claude']
+    else: chemins = [SYS / 'bin', SYS / 'python' / 'bin', SYS / 'node' / 'bin', SYS / 'claude' / 'bin']
+    e['PATH'] = os.pathsep.join([str(c) for c in chemins if c.is_dir()] + [e.get('PATH', '')])
+    e.setdefault('PYTHONUTF8', '1'); e.setdefault('PYTHONIOENCODING', 'utf-8')
+    if (SYS / 'modeles').is_dir(): e.setdefault('HF_HOME', str(SYS / 'modeles'))
+    return e
+ENV = environnement()
+os.environ['PATH'] = ENV['PATH']   # FFmpeg et Node de Clap d'abord, pour ce contrôle comme pour la suite (outils/systeme.py)
+def trouver(nom):
+    return shutil.which(nom, path=ENV['PATH']) or (shutil.which(nom + '.cmd', path=ENV['PATH']) if WIN else None)
+
+def plateforme():
+    os_ = 'win32' if WIN else 'darwin' if sys.platform == 'darwin' else 'linux'
+    m = platform.machine().lower()
+    cpu = 'arm64' if m in ('arm64', 'aarch64') else 'x64' if m in ('x86_64', 'amd64', 'x64') else m
+    libc = None
+    if os_ == 'linux':
+        try: libc = 'glibc' if platform.libc_ver()[0] == 'glibc' else 'musl'
+        except Exception: libc = 'glibc'
+    return os_, cpu, libc
+
+# ——— le journal ———
+_journal = []
+def noter(*t):
+    ligne = ' '.join(str(x) for x in t)
+    _journal.append(ligne); print(ligne, flush=True)
+def ecrire_journal():
+    try:
+        D.mkdir(parents=True, exist_ok=True)
+        JOURNAL.write_text(f'Clap {version()} · {time.strftime("%Y-%m-%d %H:%M:%S")} · {"-".join(x or "" for x in plateforme())}\n' + '\n'.join(_journal) + '\n', encoding='utf-8')
+    except Exception: pass
+
+def version():
+    try: return (RACINE / 'VERSION').read_text(encoding='utf-8').strip()
+    except Exception: return '?'
+
+def lire_json(p, defaut=None):
+    try: return json.loads(pathlib.Path(p).read_text(encoding='utf-8'))
+    except Exception: return defaut
+
+def toucher_verrou():
+    try: VERROU.write_text(f'{os.getpid()} {time.time():.0f}', encoding='utf-8')
+    except Exception: pass
+
+def executer(cmd, cwd=None, minutes=10, quoi=''):
+    """Lance une commande, garde toute sa sortie dans le journal ; rend (code, sortie). Le verrou reste « vivant » pendant."""
+    noter(f'$ {" ".join(str(c) for c in cmd)}' + (f'   ({quoi})' if quoi else ''))
+    f = tempfile.TemporaryFile()
+    try:
+        p = subprocess.Popen([str(c) for c in cmd], cwd=str(cwd) if cwd else None, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=ENV)
+    except Exception as x:
+        noter(f'   impossible de lancer : {x}'); return -1, str(x)
+    debut = time.time()
+    while p.poll() is None:
+        time.sleep(0.5)
+        if time.time() - debut > minutes * 60:
+            p.kill(); p.wait(); noter(f'   arrêté après {minutes} min'); break
+        if int(time.time() - debut) % 20 == 0: toucher_verrou()
+    f.seek(0); sortie = f.read().decode('utf-8', errors='replace'); f.close()
+    for l in sortie.strip().splitlines()[-60:]: noter('   ' + l)
+    noter(f'   -> code {p.returncode}')
+    return p.returncode, sortie
+
+# ——— les contrôles gratuits ———
+def ok_plateforme(entree, os_, cpu, libc):
+    def accepte(liste, val):
+        if not liste or val is None: return True
+        pos = [x for x in liste if not x.startswith('!')]; neg = [x[1:] for x in liste if x.startswith('!')]
+        if val in neg: return False
+        return not pos or val in pos
+    return accepte(entree.get('os'), os_) and accepte(entree.get('cpu'), cpu) and accepte(entree.get('libc'), libc)
+
+def controle_modules():
+    """Rend (manque, détails) : chaque paquet de package-lock.json pour cet ordinateur, présent et à la bonne version."""
+    manque, details = [], []
+    lock = lire_json(M / 'package-lock.json')
+    if not lock: return ['modules'], ['package-lock.json est illisible ou absent.']
+    if not (M / 'node_modules').is_dir(): return ['modules'], ['Le dossier moteur/node_modules est absent.']
+    os_, cpu, libc = plateforme()
+    absents, mauvais, compo = [], [], None
+    for cle, ent in (lock.get('packages') or {}).items():
+        if not cle.startswith('node_modules/') or ent.get('link'): continue
+        nom = cle.rsplit('node_modules/', 1)[1]
+        compositeur = nom.startswith('@remotion/compositor-')
+        if not ok_plateforme(ent, os_, cpu, libc):
+            continue
+        if compositeur: compo = (cle, ent)
+        pj = lire_json(M / cle / 'package.json')
+        if pj is None:
+            if ent.get('optional') and not compositeur: continue   # facultatif, sans effet sur le rendu
+            absents.append(nom); continue
+        if ent.get('version') and pj.get('version') != ent.get('version'): mauvais.append(f'{nom} {pj.get("version")} au lieu de {ent.get("version")}')
+    if absents: manque.append('modules'); details.append(f'{len(absents)} pièce(s) absente(s) : ' + ', '.join(absents[:8]) + (' …' if len(absents) > 8 else ''))
+    if mauvais: manque.append('modules'); details.append(f'{len(mauvais)} pièce(s) à la mauvaise version : ' + ', '.join(mauvais[:8]) + (' …' if len(mauvais) > 8 else ''))
+    if compo is None: manque.append('compositeur'); details.append(f'package-lock.json ne prévoit aucun compositeur pour {os_}-{cpu}.')
+    else:
+        dossier = M / compo[0]
+        binaires = [dossier / (n + ('.exe' if WIN else '')) for n in ('ffmpeg', 'ffprobe', 'remotion')]
+        if not dossier.is_dir() or not all(b.exists() for b in binaires[:2]):
+            manque.append('compositeur'); details.append(f'compositeur absent ou incomplet : {compo[0]}')
+    for n in ('remotion', '@remotion/cli', '@remotion/renderer', 'typescript'):
+        if n in absents or any(x.startswith(n + ' ') for x in mauvais):
+            manque.append('typescript' if n == 'typescript' else 'modules')
+    return sorted(set(manque)), details
+
+def compositeurs():
+    """Les compositeurs installés, celui que package-lock.json prévoit pour cet ordinateur en premier."""
+    os_, cpu, libc = plateforme()
+    lock = lire_json(M / 'package-lock.json', {}) or {}
+    voulus = [cle for cle, ent in (lock.get('packages') or {}).items() if cle.startswith('node_modules/@remotion/compositor-') and ok_plateforme(ent, os_, cpu, libc)]
+    tous = [pathlib.Path(c) for c in sorted(glob.glob(str(M / 'node_modules' / '@remotion' / 'compositor-*')))]
+    return sorted(tous, key=lambda c: 0 if any(c.as_posix().endswith(v) for v in voulus) else 1)
+
+def navigateur():
+    if os.environ.get('NAVIGATEUR') and pathlib.Path(os.environ['NAVIGATEUR']).exists(): return os.environ['NAVIGATEUR']
+    os_, cpu, _ = plateforme()
+    p = {'win32': 'win64', 'darwin': 'mac-arm64' if cpu == 'arm64' else 'mac-x64'}.get(os_, 'linux-arm64' if cpu == 'arm64' else 'linux64')
+    exe = 'chrome-headless-shell.exe' if WIN else 'chrome-headless-shell'
+    for f in sorted(glob.glob(str(M / 'node_modules' / '.remotion' / 'chrome-headless-shell' / '*' / p / f'chrome-headless-shell-{p}' / exe))):
+        if os.path.getsize(f) > 1_000_000: return f
+    return None
+
+def outil_ok(cmd, *args):
+    try:
+        r = subprocess.run([str(cmd), *args], capture_output=True, text=True, timeout=60, env=ENV, errors='replace')
+        return r.returncode == 0, (r.stdout + r.stderr).strip().splitlines()[0][:120] if (r.stdout + r.stderr).strip() else ''
+    except Exception as x: return False, str(x)[:200]
+
+def ffmpeg():
+    sys.path.insert(0, str(RACINE / 'outils'))
+    import systeme
+    return systeme.ffmpeg(), systeme.ffprobe()
+
+def modules_actifs():
+    a = lire_json(D / 'modules-actifs.json', [])
+    return a if isinstance(a, list) else []
+
+def trois_d():
+    return '3d' in modules_actifs() and (M / 'src' / 'modules' / '3d' / 'index.tsx').exists()
+
+def signature():
+    """L'empreinte de l'installation : si elle change, le rendu d'essai se refait."""
+    h = hashlib.sha256()
+    h.update(f'{version()}|{ESSAI_VERSION}|{"-".join(x or "" for x in plateforme())}|3d={trois_d()}|nav={bool(navigateur())}'.encode())
+    for f in (M / 'package-lock.json', M / 'node_modules' / '.package-lock.json'):
+        try: h.update(f.read_bytes())
+        except Exception: h.update(b'-')
+    try:
+        noms = []
+        for x in sorted(os.listdir(M / 'node_modules')):
+            if x.startswith('.'): continue
+            noms += [f'{x}/{y}' for y in sorted(os.listdir(M / 'node_modules' / x))] if x.startswith('@') else [x]
+        h.update('\n'.join(noms).encode())
+    except Exception: h.update(b'pas de modules')
+    return h.hexdigest()[:20]
+
+def controles():
+    """Tous les contrôles sans rendu. Rend (manque, détails)."""
+    manque, details = [], []
+    node = trouver('node')
+    ok, txt = outil_ok(node, '-v') if node else (False, 'introuvable')
+    if not ok: manque.append('node'); details.append(f'node : {txt}')
+    else:
+        try:
+            if int(txt.lstrip('v').split('.')[0]) < 18: manque.append('node'); details.append(f'node {txt} : il faut la version 18 ou plus')
+        except Exception: pass
+    if not trouver('npx'): manque.append('npx'); details.append('npx introuvable')
+    m, d = controle_modules(); manque += m; details += d
+    if not navigateur(): manque.append('navigateur'); details.append('navigateur de rendu absent de moteur/node_modules/.remotion')
+    ff, fp = ffmpeg()
+    for nom, cmd in (('ffmpeg', ff), ('ffprobe', fp)):
+        ok, txt = outil_ok(cmd, '-version')
+        if not ok: manque.append('ffmpeg'); details.append(f'{nom} ({cmd}) : {txt or "ne répond pas"}')
+    for mod in ('faster_whisper', 'numpy'):
+        try: trouve = importlib.util.find_spec(mod) is not None
+        except Exception: trouve = False
+        if not trouve: manque.append('transcription'); details.append(f'module Python absent : {mod}')
+    sons = M / 'public' / 'sons'
+    absents = [n for n in SONS if not ((sons / f'{n}.wav').exists() and (sons / f'{n}.wav').stat().st_size > 1000)]
+    if absents: manque.append('sons'); details.append('bruitages absents : ' + ', '.join(absents))
+    liste = lire_json(M / 'public' / 'musiques' / 'liste.json')
+    if not isinstance(liste, list) or not liste: manque.append('musiques'); details.append('moteur/public/musiques/liste.json absent ou vide')
+    else:
+        absents = [x.get('fichier') for x in liste if not (M / 'public' / str(x.get('fichier', ''))).exists()]
+        if absents: manque.append('musiques'); details.append('musiques absentes : ' + ', '.join(map(str, absents)))
+    absents = [p for p in POLICES if not (M / 'public' / p).exists()]
+    if absents: manque.append('polices'); details.append('polices absentes : ' + ', '.join(absents))
+    return list(dict.fromkeys(manque)), details
+
+# ——— le rendu d'essai : une seconde, en petit, dans un dossier temporaire ———
+ESSAI_INDEX = """// Rendu d'essai du moteur vidéo (fabriqué puis effacé par outils/moteur.py). Ne pas modifier.
+import React from 'react';
+import {registerRoot, Composition} from 'remotion';
+import {Essai} from './Essai';
+const Racine: React.FC = () => <Composition id="Essai" component={Essai} durationInFrames={30} fps={30} width={1080} height={1920} defaultProps={{musique: 'sons/marche.wav'}} />;
+registerRoot(Racine);
+"""
+ESSAI_FILM = """// Rendu d'essai du moteur vidéo (fabriqué puis effacé par outils/moteur.py) : les mêmes briques que les vraies vidéos
+// (polices, un format, un dessin, sous-titres mot par mot, voix, musique, bruitage%(trois)s). Ne pas modifier.
+import React, {useEffect, useState} from 'react';
+import {AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, delayRender, continueRender, interpolate} from 'remotion';
+import {Fond, GrosTitre} from '../src/formats';
+import {Soleil, Nuage} from '../src/dessins';
+%(import3d)s
+const polices = () => Promise.all([['Lilita', 'Lilita.woff2', '400'], ...['400', '800', '900'].map((w) => ['Inter', `polices/Inter-${w}.woff2`, w])]
+	.map(([nom, f, w]) => new FontFace(nom, `url(${staticFile(f)})`, {weight: w}).load().then((ff) => { (document.fonts as any).add(ff); }))).then(() => {});
+export const Essai: React.FC<{musique: string}> = ({musique}) => {
+	const [h] = useState(() => delayRender('polices'));
+	useEffect(() => { polices().then(() => continueRender(h)); }, [h]);
+	const f = useCurrentFrame();
+	return (
+		<AbsoluteFill style={{background: '#000'}}>
+			<Fond palette="nuit" />
+			<svg width={1080} height={1920} style={{position: 'absolute'}}><Soleil x={800} y={500} f={f} /><Nuage x={300} y={700} /></svg>
+			%(scene3d)s
+			<GrosTitre texte="Essai du moteur" />
+			<AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'center', paddingTop: 1395}}>
+				<span style={{fontFamily: 'Lilita', fontSize: 104, color: f > 12 ? '#FFD23F' : '#ffffff', WebkitTextStroke: '20px #1a0f08', paintOrder: 'stroke fill', opacity: interpolate(f, [0, 6], [0, 1], {extrapolateRight: 'clamp'})}}>Clap ça tourne</span>
+			</AbsoluteFill>
+			<Audio src={staticFile('essai/voix.wav')} />
+			<Audio src={staticFile(musique)} volume={0.15} />
+			<Sequence from={5} durationInFrames={20}><Audio src={staticFile('sons/pop.wav')} volume={0.45} /></Sequence>
+		</AbsoluteFill>
+	);
+};
+"""
+
+def voix_essai(f):
+    f.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(f), 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100)
+        w.writeframes(b''.join(struct.pack('<h', int(3000 * math.sin(2 * math.pi * 220 * i / 44100))) for i in range(44100)))
+
+def essai():
+    """Un vrai rendu, comme outils/rendu.py : rend (ok, erreur)."""
+    E = M / 'essai'; P = M / 'public' / 'essai'; T = pathlib.Path(tempfile.mkdtemp(prefix='clap-essai-'))
+    td = trois_d()
+    try:
+        shutil.rmtree(E, ignore_errors=True); E.mkdir(parents=True)
+        (E / 'index.tsx').write_text(ESSAI_INDEX, encoding='utf-8')
+        (E / 'Essai.tsx').write_text(ESSAI_FILM % {
+            'trois': ', et la 3D' if td else '',
+            'import3d': "import {Scene3D, Boite} from '../src/modules/3d';" if td else '',
+            'scene3d': "<AbsoluteFill style={{opacity: 0.85}}><Scene3D cam={{pos: [3, 2.5, 4], cible: [0, 0.5, 0]}}><Boite p={[0, 0.5, 0]} d={[1, 1, 1]} c=\"#e07a3a\" /></Scene3D></AbsoluteFill>" if td else ''},
+            encoding='utf-8')
+        voix_essai(P / 'voix.wav')
+        liste = lire_json(M / 'public' / 'musiques' / 'liste.json', []) or []
+        mus = next((x['fichier'] for x in liste if (M / 'public' / str(x.get('fichier', ''))).exists()), 'sons/marche.wav')
+        props = T / 'props.json'; props.write_text(json.dumps({'musique': mus}), encoding='utf-8')
+        brut, fin = T / 'essai-brut.mp4', T / 'essai.mp4'
+        nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
+        gl = ['--gl=swangle'] if td else []
+        code, sortie = executer([trouver('npx') or 'npx', 'remotion', 'render', 'essai/index.tsx', 'Essai', brut, f'--props={props}', '--scale=0.25',
+                                 '--concurrency=1', *gl, *nav, '--log=error'], cwd=M, minutes=20, quoi='rendu d’essai')
+        if code != 0 or not brut.exists(): return False, dernieres(sortie) or f'Le rendu d’essai s’est arrêté (code {code}).'
+        ff, fp = ffmpeg()
+        code, sortie = executer([ff, '-v', 'error', '-y', '-i', brut, '-c:v', 'copy', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', fin],
+                                minutes=3, quoi='son de l’essai')
+        if code != 0 or not fin.exists(): return False, dernieres(sortie) or 'FFmpeg n’a pas pu finir le son de l’essai.'
+        r = subprocess.run([str(fp), '-v', 'error', '-show_entries', 'stream=codec_type:format=duration', '-of', 'json', str(fin)], capture_output=True, text=True, env=ENV, timeout=60)
+        info = json.loads(r.stdout or '{}')
+        types = {s.get('codec_type') for s in info.get('streams', [])}
+        duree = float((info.get('format') or {}).get('duration') or 0)
+        noter(f'   essai : {duree:.2f} s, pistes {sorted(types)}')
+        if 'video' not in types or 'audio' not in types or duree < 0.8: return False, f'Le rendu d’essai est incomplet (pistes {sorted(types)}, {duree:.2f} s).'
+        code, sortie = executer([ff, '-v', 'error', '-y', '-ss', '0.5', '-i', fin, '-frames:v', '1', T / 'image.png'], minutes=2, quoi='image de l’essai')
+        if code != 0: return False, dernieres(sortie) or 'FFmpeg ne lit pas le rendu d’essai.'
+        if os.environ.get('CLAP_GARDER_ESSAI'):   # pour regarder l'essai (mise au point)
+            g = pathlib.Path(os.environ['CLAP_GARDER_ESSAI']); g.mkdir(parents=True, exist_ok=True)
+            shutil.copy(fin, g / 'essai.mp4'); shutil.copy(T / 'image.png', g / 'essai.png')
+        return True, ''
+    except Exception as x:
+        return False, f'{type(x).__name__} : {x}'
+    finally:
+        shutil.rmtree(E, ignore_errors=True); shutil.rmtree(P, ignore_errors=True); shutil.rmtree(T, ignore_errors=True)
+
+def dernieres(sortie, n=1500):
+    t = '\n'.join(l for l in (sortie or '').strip().splitlines() if l.strip())
+    return t[-n:]
+
+# ——— le contrôle complet ———
+def verifier(rapide=False, forcer_essai=False):
+    manque, details = controles()
+    avant = lire_json(SORTIE, {}) or {}
+    sig = signature()
+    r = {'ok': False, 'date': time.strftime('%Y-%m-%dT%H:%M:%S'), 'version': version(), 'plateforme': '-'.join(x for x in plateforme() if x),
+         'manque': manque, 'details': details, 'erreur': '', 'signature': sig, 'essai': avant.get('essai') or {}, 'trois_d': trois_d()}
+    dernier = avant.get('essai') or {}
+    deja = dernier.get('ok') and dernier.get('signature') == sig
+    if manque:
+        r['erreur'] = '\n'.join(details)
+    elif rapide:
+        if not deja: r['manque'] = ['essai_a_faire']; r['erreur'] = 'Le rendu d’essai n’a pas encore été fait avec cette installation.'
+        else: r['ok'] = True
+    elif deja and not forcer_essai:
+        noter(f'Rendu d’essai déjà réussi le {dernier.get("date")} avec cette installation : pas besoin de le refaire.')
+        r['ok'] = True
+    else:
+        noter('Rendu d’essai (une seconde, petite taille)…')
+        t0 = time.time(); ok, err = essai()
+        sig = signature()   # le navigateur a pu être téléchargé pendant l'essai
+        r['signature'] = sig
+        r['essai'] = {'ok': ok, 'date': r['date'], 'signature': sig, 'duree_s': round(time.time() - t0, 1), **({} if ok else {'erreur': err})}
+        if ok: r['ok'] = True
+        else: r['manque'] = ['essai']; r['erreur'] = err
+    r['messages'] = [MESSAGES.get(x, x) for x in r['manque']]
+    for x in details: noter('  ✗ ' + x)
+    noter(('✅ Le moteur vidéo est prêt.' if r['ok'] else '❌ Le moteur vidéo n’est pas prêt : ' + ', '.join(r['manque'])))
+    return r
+
+# ——— la réparation ———
+def npm_cmd():
+    return trouver('npm') or 'npm'
+
+def reparer_modules(faites, essais):
+    code, sortie = executer([npm_cmd(), 'install', '--no-fund', '--no-audit'], cwd=M, minutes=25, quoi='npm install')
+    faites.append('modules (npm install)' + ('' if code == 0 else ' : échec'))
+    m, _ = controle_modules()
+    if 'compositeur' in m:
+        # un défaut connu de npm : le compositeur de l'ordinateur (dépendance facultative) n'est pas toujours installé
+        os_, cpu, libc = plateforme()
+        lock = lire_json(M / 'package-lock.json', {}) or {}
+        for cle, ent in (lock.get('packages') or {}).items():
+            nom = cle.rsplit('node_modules/', 1)[-1]
+            if nom.startswith('@remotion/compositor-') and ok_plateforme(ent, os_, cpu, libc):
+                code, sortie = executer([npm_cmd(), 'install', '--no-save', '--no-fund', '--no-audit', f'{nom}@{ent.get("version")}'], cwd=M, minutes=15, quoi='compositeur')
+                faites.append(f'compositeur {nom}' + ('' if code == 0 else ' : échec'))
+                break
+        m, _ = controle_modules()
+    if m and essais:
+        # dernier recours : tout réinstaller à l'identique de package-lock.json (moteur/node_modules seulement)
+        code, sortie = executer([npm_cmd(), 'ci', '--no-fund', '--no-audit'], cwd=M, minutes=30, quoi='npm ci')
+        faites.append('modules (npm ci)' + ('' if code == 0 else ' : échec'))
+
+def reparer_ffmpeg(faites):
+    """Les raccourcis ffmpeg / ffprobe de systeme/bin, comme les installeurs : ils pointent vers le FFmpeg du moteur vidéo."""
+    if not SYS.is_dir(): return
+    b = SYS / 'bin'; b.mkdir(parents=True, exist_ok=True)
+    comps = [c for c in compositeurs() if (c / ('ffmpeg.exe' if WIN else 'ffmpeg')).exists()]
+    if not comps: faites.append('FFmpeg : compositeur introuvable'); return
+    comp = comps[0].name   # celui de cet ordinateur (nommé, jamais « compositor-* » : sous Linux il peut y en avoir deux)
+    for n in ('ffmpeg', 'ffprobe'):
+        if WIN:
+            ancien = b / f'{n}.cmd'
+            if ancien.exists() or not shutil.which(n):
+                ancien.write_text(f'@"%~dp0..\\..\\moteur\\node_modules\\@remotion\\{comp}\\{n}.exe" %*\r\n', encoding='ascii')
+        else:
+            f = b / n
+            if f.exists() or not shutil.which(n):
+                f.write_text('#!/bin/sh\nD="$(cd "$(dirname "$0")/../.." && pwd)"\nexec "$D/moteur/node_modules/@remotion/%s/%s" "$@"\n' % (comp, n), encoding='utf-8')
+                f.chmod(0o755)
+    faites.append('raccourcis FFmpeg')
+
+def reparer_transcription(faites):
+    uv = SYS / 'uv' / ('uv.exe' if WIN else 'uv')
+    if uv.exists(): code, _ = executer([uv, 'pip', 'install', '--quiet', '--python', sys.executable, 'faster-whisper', 'numpy', 'pillow'], minutes=20, quoi='transcription')
+    else: code, _ = executer([sys.executable, '-m', 'pip', 'install', '--quiet', 'faster-whisper', 'numpy', 'pillow'], minutes=20, quoi='transcription')
+    faites.append('transcription' + ('' if code == 0 else ' : échec'))
+    importlib.invalidate_caches()
+
+def reparer_sons(faites):
+    sons = M / 'public' / 'sons'; O = RACINE / 'outils'
+    if not all((sons / f'{n}.wav').exists() for n in ('pop', 'tampon', 'boing', 'ping', 'ampoule', 'caisse', 'clic', 'rafale')):
+        executer([sys.executable, O / 'sons.py', sons], cwd=O, minutes=15, quoi='bruitages')
+    if not (sons / 'marche.wav').exists():
+        executer([sys.executable, O / 'musique_marche.py', sons / 'marche.wav', '120'], cwd=O, minutes=15, quoi='marche comique')
+    if not ((sons / 'vent.wav').exists() and (sons / 'vagues.wav').exists()):
+        executer([sys.executable, O / 'ambiances.py', sons], minutes=10, quoi='ambiances')
+    faites.append('bruitages')
+
+def reparer_musiques(faites):
+    executer([sys.executable, RACINE / 'outils' / 'musiques.py', M / 'public' / 'musiques', '120'], minutes=30, quoi='musiques')
+    faites.append('musiques')
+
+def reparer(forcer_essai=False):
+    r = verifier(forcer_essai=forcer_essai)
+    if r['ok']: r['reparation'] = {'date': r['date'], 'faite': [], 'ok': True}; return r
+    faites = []
+    noter('Réparation du moteur vidéo…')
+    manque = set(r['manque'])
+    if manque & {'modules', 'compositeur', 'typescript'}: reparer_modules(faites, essais=True)
+    if 'essai' in manque and not manque & {'modules', 'compositeur', 'typescript'}:
+        # le rendu échoue sans pièce visiblement absente : on remet les modules d'aplomb (rapide si tout est déjà là)
+        reparer_modules(faites, essais=False)
+    if manque & {'navigateur', 'essai', 'modules', 'compositeur'}:
+        code, _ = executer([trouver('npx') or 'npx', 'remotion', 'browser', 'ensure'], cwd=M, minutes=20, quoi='navigateur de rendu')
+        faites.append('navigateur de rendu' + ('' if code == 0 else ' : échec'))
+    if manque & {'ffmpeg', 'modules', 'compositeur'}: reparer_ffmpeg(faites)
+    if 'transcription' in manque: reparer_transcription(faites)
+    if 'sons' in manque: reparer_sons(faites)
+    if 'musiques' in manque: reparer_musiques(faites)
+    noter('Réparations : ' + (', '.join(faites) or 'aucune possible (' + ', '.join(sorted(manque)) + ')'))
+    r = verifier(forcer_essai=True)
+    r['reparation'] = {'date': r['date'], 'faite': faites, 'ok': r['ok']}
+    return r
+
+# ——— un seul contrôle à la fois ———
+def prendre_verrou():
+    """Attend qu'un autre contrôle ou une réparation en cours se termine (au plus 45 min), puis prend la main."""
+    debut = time.time()
+    while VERROU.exists():
+        try: age = time.time() - VERROU.stat().st_mtime
+        except Exception: break
+        if age > 600: break   # abandonné (plus aucun signe de vie depuis 10 min)
+        if time.time() - debut > 45 * 60: break
+        if time.time() - debut < 1: print('Un autre contrôle du moteur est en cours : j’attends qu’il finisse…', flush=True)
+        time.sleep(2)
+    D.mkdir(parents=True, exist_ok=True); toucher_verrou()
+
+def main():
+    a = sys.argv[1:]
+    if not a or not ({'--verifier', '--reparer'} & set(a)): print(__doc__); sys.exit(2)
+    rapide = '--rapide' in a
+    if rapide:
+        r = verifier(rapide=True)
+        print(json.dumps(r, ensure_ascii=False)); sys.exit(0 if r['ok'] else 1)
+    prendre_verrou()
+    try:
+        r = reparer('--essai' in a) if '--reparer' in a else verifier(forcer_essai='--essai' in a)
+        precedent = lire_json(SORTIE, {}) or {}
+        if 'reparation' not in r and precedent.get('reparation'): r['reparation'] = precedent['reparation']
+        D.mkdir(parents=True, exist_ok=True)
+        SORTIE.with_suffix('.tmp').write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding='utf-8'); os.replace(SORTIE.with_suffix('.tmp'), SORTIE)
+    finally:
+        ecrire_journal()
+        try: VERROU.unlink()
+        except Exception: pass
+    print(json.dumps(r, ensure_ascii=False))
+    sys.exit(0 if r['ok'] else 1)
+
+if __name__ == '__main__': main()

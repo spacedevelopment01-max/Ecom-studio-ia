@@ -64,7 +64,8 @@ def main():
     racines = [p for p in N.iterdir() if p.is_dir()]
     S = racines[0] if len(racines) == 1 and not (N / 'VERSION').exists() else N
     if not (S / 'VERSION').exists() or not (S / 'app' / 'serveur.mjs').exists(): sys.exit('Ce paquet n’est pas un paquet Clap : rien n’a été changé.')
-    ancien_pkg = (RACINE / 'moteur' / 'package.json').read_bytes() if (RACINE / 'moteur' / 'package.json').exists() else b''
+    lire_pkg = lambda: b''.join((RACINE / 'moteur' / n).read_bytes() if (RACINE / 'moteur' / n).exists() else b'-' for n in ('package.json', 'package-lock.json'))
+    ancien_pkg = lire_pkg()
     anciens = set((RACINE / '.fichiers').read_text(encoding='utf-8').split('\n')) if (RACINE / '.fichiers').exists() else set()
     nouveaux = set()
     for f in S.rglob('*'):
@@ -76,9 +77,11 @@ def main():
         if r and not garde(r) and (RACINE / r).is_file(): (RACINE / r).unlink()
     for nom in ('etat-depart.json',):   # le modèle d'un nouveau compte suit la version
         if (S / 'donnees' / nom).exists(): shutil.copy2(S / 'donnees' / nom, RACINE / 'donnees' / nom)
-    if (RACINE / 'moteur' / 'package.json').read_bytes() != ancien_pkg:
+    if lire_pkg() != ancien_pkg:
         print('Mise à jour des modules du moteur…', flush=True)
-        subprocess.run([shutil.which('npm') or shutil.which('npm.cmd') or 'npm', 'install', '--no-audit', '--no-fund'], cwd=RACINE / 'moteur', check=True)
+        # si ça échoue, rien n'est perdu : au démarrage, outils/moteur.py --reparer contrôle le moteur et le répare tout seul
+        r = subprocess.run([shutil.which('npm') or shutil.which('npm.cmd') or 'npm', 'install', '--no-audit', '--no-fund'], cwd=RACINE / 'moteur', check=False)
+        if r.returncode: print('Les modules du moteur se finiront au prochain démarrage de Clap (réparation automatique).', flush=True)
     shutil.rmtree(T, ignore_errors=True)
     # la NOUVELLE version de ce fichier dit ce qu'il faut fabriquer ou installer en plus (sons d'ambiance, Pillow…)
     subprocess.run([sys.executable, str(RACINE / 'outils' / 'mise_a_jour.py'), '--completer'], check=False)

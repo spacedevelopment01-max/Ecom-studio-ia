@@ -51,7 +51,9 @@ def main():
             run(sys.executable, RACINE / 'outils' / 'illusions' / 'sans_musique.py', D); return
     cfg = preparer_moteur(D)
     npx = systeme.npx(); ffmpeg = systeme.ffmpeg()
-    run(npx, 'tsc', '--noEmit', '-p', '.', cwd=M)
+    tsc = systeme.tsc()
+    if tsc: run(*tsc, '--noEmit', '-p', '.', cwd=M)
+    else: print('⚠️ TypeScript absent du moteur : dessins non vérifiés avant le rendu (python3 outils/moteur.py --reparer l’installe).')
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
     # une vidéo en 3D (nouveauté « 3d ») : rendu logiciel, qui marche sur tous les ordinateurs, même sans carte graphique
     trois_d = "modules/3d'" in (D / 'plans.tsx').read_text(encoding='utf-8')

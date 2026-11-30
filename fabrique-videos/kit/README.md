@@ -135,6 +135,12 @@ Et aussi :
 Clap t'annonce le prix de chaque voix et attend ton « Je paie la voix » avant de dépenser quoi que ce soit (sauf dans le
 plafond de Pilote, si tu l'allumes). Écouter les voix de ta bibliothèque est gratuit.
 
+**Jamais une voix payée pour rien** : à chaque ouverture, Clap vérifie son moteur vidéo avec une vraie vidéo d'essai d'une
+seconde, et se répare tout seul s'il manque une pièce. Tant qu'il ne sait pas monter une vidéo sur ton ordinateur, aucune voix
+n'est payée (ni par toi, ni par Pilote) : la carte dit « Je prépare d'abord le moteur vidéo, rien n'est payé » et repart
+toute seule. Une voix déjà payée n'est jamais repayée : « Reprendre le tournage » termine la vidéo avec elle. L'état du moteur
+et le bouton « Vérifier et réparer le moteur vidéo » sont dans Coulisses › Aide.
+
 **Tu avais déjà Clap (2.27 ou avant) ?** Tes chaînes s'ouvrent sur le plateau, et chaque vidéo retombe sur la bonne case.
 Ce qui attendait un clic de l'ancien parcours est confié à Clap, sans rien dépenser (un « Je garde ce texte » déjà cliqué
 vaut « Je paie la voix » pour le prix qui était affiché). L'ancien état de chaque chaîne reste à côté
@@ -151,7 +157,7 @@ connexions : accepte pour les réseaux privés seulement. Ne l'active pas sur un
 - `app/` : la page de commande. `CLAUDE.md` : les consignes de Claude. `recettes/` : la méthode (garder les gens
   jusqu'au bout, varier les tons, vérifier les faits, prononciation, dessin).
 - `moteur/` : le moteur vidéo (Remotion) et la bibliothèque de dessins. `exemples/` : huit vidéos complètes à imiter.
-- `outils/` : voix, préparation de la voix, rendu, vidéo longue, musiques, suivi des demandes. `donnees/` : tes comptes,
+- `outils/` : voix, préparation de la voix, rendu, contrôle et réparation du moteur vidéo (`moteur.py`), vidéo longue, musiques, suivi des demandes. `donnees/` : tes comptes,
   tes vidéos, tes musiques à toi (`donnees/musiques/`).
 
 ## Licences — à lire

@@ -85,11 +85,19 @@ $script:etape = "le moteur vidéo (Remotion)"
 Write-Host "Moteur vidéo…"; Push-Location moteur
 npm install --silent --no-fund --no-audit; if ($LASTEXITCODE) { throw "npm" }
 Ok "Remotion"
-try { npx remotion browser ensure | Out-Null; Ok "Navigateur de rendu" } catch { Write-Host "  [!] Le navigateur de rendu sera téléchargé à la première vidéo." }
+npx remotion browser ensure | Out-Null
+if ($LASTEXITCODE) { Write-Host "  [!] Le navigateur de rendu n'a pas pu se télécharger : Clap le refera tout seul." } else { Ok "Navigateur de rendu" }
 Pop-Location
 if (-not (Existe ffmpeg) -or (Test-Path "$SYS\bin\ffmpeg.cmd")) {
   # le moteur vidéo fournit FFmpeg : un raccourci suffit
   $comp = (Get-ChildItem "moteur\node_modules\@remotion" -Directory | Where-Object { $_.Name -like "compositor-*" } | Select-Object -First 1).Name
+  if (-not $comp) {
+    # un défaut connu de npm : la pièce propre à Windows (le compositeur, qui contient FFmpeg) n'est pas toujours installée
+    $v = (Get-Content "moteur\package-lock.json" -Raw | ConvertFrom-Json).packages."node_modules/@remotion/compositor-win32-x64-msvc".version
+    Push-Location moteur; npm install --no-save --silent --no-fund --no-audit "@remotion/compositor-win32-x64-msvc@$v"; Pop-Location
+    $comp = (Get-ChildItem "moteur\node_modules\@remotion" -Directory | Where-Object { $_.Name -like "compositor-*" } | Select-Object -First 1).Name
+  }
+  if (-not $comp) { throw "le compositeur du moteur vidéo manque" }
   foreach ($n in "ffmpeg", "ffprobe") { "@`"%~dp0..\..\moteur\node_modules\@remotion\$comp\$n.exe`" %*" | Set-Content -Encoding ASCII "$SYS\bin\$n.cmd" }
   Ok "FFmpeg (fourni par le moteur vidéo)"
 } else { Ok "FFmpeg de ton ordinateur" }
@@ -107,6 +115,10 @@ New-Item -ItemType Directory -Force -Path donnees/musiques | Out-Null
 Ok "Bruitages et 6 musiques"
 $script:etape = "ton premier compte"
 & $py outils/comptes.py preparer | Out-Null; Ok "Ton premier compte"
+$script:etape = "la vérification du moteur vidéo"
+Write-Host "Vérification du moteur vidéo (une vraie vidéo d'essai d'une seconde)…"
+& $py outils/moteur.py --reparer | Out-Null
+if ($LASTEXITCODE) { Write-Host "  [!] Le moteur vidéo n'est pas encore prêt : Clap finira de le réparer tout seul à son ouverture, et ne paiera aucune voix avant." } else { Ok "Moteur vidéo vérifié (vidéo d'essai réussie)" }
 Write-Host ""; Write-Host "C'est prêt. Double-clique sur « Lancer Clap » (tu peux fermer cette fenêtre)." -ForegroundColor Green
 } catch {
   Write-Host ""; Write-Host "Ça n'a pas marché pendant : $script:etape." -ForegroundColor Red

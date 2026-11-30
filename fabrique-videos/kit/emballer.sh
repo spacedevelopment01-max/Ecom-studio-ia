@@ -13,7 +13,7 @@ EXCLURE = ['dist/*', 'vendeur/*', 'moteur/node_modules*', 'moteur/public/courant
            'donnees/depenses.json', 'donnees/gouts.md', 'donnees/voix/*', 'donnees/videos/*', 'donnees/statistiques/*', 'donnees/comptes/*',
            'donnees/comptes.json', 'donnees/credits.json', 'donnees/licence.json', 'donnees/maj/*', 'exemples/video-test/*', 'donnees/musiques/*',
            'donnees/telephone.json', 'donnees/cle-*.txt', 'donnees/serveur.log', 'donnees/chef.log', 'systeme/*', 'moteur/public/musiques/*',
-           'moteur/src/courante/style/*.tsx', 'emballer.sh', '*.tmp', '.gitignore', '*/__pycache__/*', 'app/licence-config.json']
+           'moteur/src/courante/style/*.tsx', 'moteur/essai/*', 'moteur/public/essai/*', 'donnees/moteur.json', 'donnees/moteur.log', 'donnees/moteur.verrou', 'donnees/moteur.tmp', 'donnees/modules-actifs.json', 'emballer.sh', '*.tmp', '.gitignore', '*/__pycache__/*', 'app/licence-config.json']
 NOUVEAUTES = ['modules/*', 'moteur/src/modules/*', 'moteur/public/modules/*']   # vendues à l'unité, jamais dans les paquets
 AUTO = ['app/auto.mjs', 'outils/pilote.py', 'outils/horaires.py', 'recettes/automatique.md', 'recettes/langues.md']   # la partie automatique (Clap Pilote)
 ESBUILD = pathlib.Path('moteur/node_modules/.bin/esbuild')

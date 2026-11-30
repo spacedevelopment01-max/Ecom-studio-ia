@@ -2,6 +2,7 @@
 // prises à la place de l'utilisateur, dans son plafond) et heures ajustées. Ce fichier n'est pas dans le paquet Clap Créateur ; le serveur le charge seulement si la licence est « pilote ».
 export function installer(ctx) {
 	const {fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer} = ctx;
+	const moteurPret = ctx.moteurPret || (() => false), lancerReparation = ctx.lancerReparation || (() => {}), voixPayee = ctx.voixPayee || (() => false);
 	const minuteries = [];
 	const setInterval_ = (f, ms) => minuteries.push(setInterval(f, ms)), setTimeout_ = (f, ms) => minuteries.push(setTimeout(f, ms));
 	// ——— la publication automatique, par Post for Me (un service qui ne fait que publier, avec ses propres autorisations
@@ -231,6 +232,10 @@ export function installer(ctx) {
 					// un paiement qui a échoué ne se relance jamais tout seul : la carte attend l'utilisateur
 					const derniere = (e.demandes || []).filter((d) => d.type === 'payer_voix' && d.video === id).pop();
 					if (derniere && derniere.statut === 'erreur') continue;
+					// jamais deux fois la même voix, et jamais une voix tant que le moteur vidéo ne sait pas rendre la vidéo :
+					// Pilote attend que le moteur soit réparé (il se répare tout seul), sans rien payer
+					if (voixPayee(cpt.id, v)) continue;
+					if (!moteurPret()) { lancerReparation(); continue; }
 					const dep = json(path.join(dossier(cpt.id), 'depenses.json'), []);
 					if (!P.clapDansPlafond(lire(cpt.id), v, dep)) continue;
 					const conseillee = (v.accroches || []).findIndex((x) => x.conseille);

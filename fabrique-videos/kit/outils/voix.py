@@ -19,6 +19,11 @@ Sketch à plusieurs voix : le dossier contient dialogue.json = [{"voix": "<id>",
 il est envoyé par morceaux de 7 répliques (au-delà, le modèle mélange et répète) puis recollé dans voix.mp3.
 Options : --voix <id>, --modele <modèle> (par défaut : reglages.json du dossier de la vidéo, sinon du compte, sinon du kit).
 La clé se lit dans la variable ELEVENLABS_API_KEY ou dans donnees/cle-elevenlabs.txt (rangée par la page) ; elle n'est jamais affichée.
+
+Garde-fous (avant tout appel payant, sans rien appeler) : la voix d'une vidéo ne se paie JAMAIS si le moteur vidéo ne sait pas
+rendre une vidéo sur cet ordinateur (contrôle gratuit d'outils/moteur.py), ni si cette vidéo a déjà sa voix payée (voix.mp3 dans
+son dossier : une nouvelle voix accordée suppose d'avoir rangé l'ancienne dans ancien-<date>/). Les extraits de voix de la mise
+en route (donnees/comptes/<compte>/voix/<id>/) n'ont pas besoin du moteur.
 """
 import json, os, sys, time, urllib.request, urllib.error, pathlib, subprocess, shutil
 
@@ -88,6 +93,26 @@ def plafond(dossier, prix):
               "Rien n'a été dépensé : demander à l'utilisateur."); sys.exit(4)
     print(f"Dans le plafond du pilote : {deja:.2f} € + {prix:.2f} € sur {float(p.get('plafond_mois', 0)):.2f} € ce mois-ci.")
 
+def garde_fous(dossier):
+    """Avant de payer : rien n'est appelé si la vidéo ne pourra pas être montée, ou si sa voix est déjà payée."""
+    dossier = pathlib.Path(dossier).resolve()
+    if dossier.parent.name == 'voix': return   # un extrait de voix de la mise en route : pas de montage derrière
+    if (dossier / 'voix.mp3').exists() and (dossier / 'voix.mp3').stat().st_size > 1000:
+        print("Cette vidéo a déjà sa voix payée (voix.mp3) : je ne la repaie pas. Rien n'a été dépensé. Monte-la avec cette voix "
+              "(outils/prepare.py puis outils/rendu.py). Pour une nouvelle voix accordée, range d'abord l'ancienne dans ancien-<date>/.")
+        sys.exit(6)
+    try:
+        import moteur
+        r = moteur.verifier(rapide=True)
+    except SystemExit: raise
+    except Exception as x: r = {'ok': False, 'manque': ['controle'], 'erreur': f'contrôle impossible : {x}'}
+    if not r.get('ok'):
+        print("Je ne paie pas la voix : le moteur vidéo n'est pas prêt sur cet ordinateur (" + ', '.join(r.get('manque') or []) + "). "
+              "Rien n'a été dépensé, rien n'a été envoyé à ElevenLabs. Lance « python3 outils/moteur.py --reparer » (gratuit), "
+              "puis recommence.")
+        if r.get('erreur'): print('Détail :', str(r['erreur'])[-600:])
+        sys.exit(5)
+
 def noter(dossier, n, prix, quoi='voix'):
     dep = compte_de(dossier) / 'depenses.json'
     L = json.loads(systeme.lire_texte(dep)) if dep.exists() else []
@@ -136,6 +161,7 @@ def main():
         L = json.loads(dialogue.read_text(encoding='utf-8')); n = sum(len(x['texte']) for x in L); prix = n / 1000 * tarif
         print(f"Dialogue : {len(L)} répliques, {n} caractères, en {(len(L) + 6) // 7} morceaux. Prix estimé : environ {prix:.2f} €.")
         if '--oui' not in args: print("Rien n'a été dépensé. Relancer avec --oui après l'accord écrit de l'utilisateur."); return
+        garde_fous(dossier)
         if '--pilote' in args: plafond(dossier, prix)
         morceaux = []
         for k in range(0, len(L), 7):
@@ -149,6 +175,7 @@ def main():
     texte = (dossier / 'texte_joue.txt').read_text(encoding='utf-8'); n = len(texte); prix = n / 1000 * tarif
     print(f"Texte : {n} caractères. Prix estimé : environ {prix:.2f} €. Voix {voix}, modèle {modele}.")
     if '--oui' not in args: print("Rien n'a été dépensé. Relancer avec --oui après l'accord écrit de l'utilisateur."); return
+    garde_fous(dossier)
     if '--pilote' in args: plafond(dossier, prix)
     audio = appel(f'/text-to-speech/{voix}', {'text': texte, 'model_id': modele, 'language_code': r.get('langue', 'fr'),
                                                 'voice_settings': {'stability': 0.0, 'similarity_boost': 0.8}})

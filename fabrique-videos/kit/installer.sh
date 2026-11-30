@@ -58,11 +58,11 @@ ok "Transcription"
 
 etape="le moteur vidéo (Remotion)"
 echo "Moteur vidéo…"; (cd moteur && npm install --silent --no-fund --no-audit); ok "Remotion"
-(cd moteur && npx remotion browser ensure >/dev/null 2>&1) && ok "Navigateur de rendu" || echo "  ⚠️  Le navigateur de rendu sera téléchargé à la première vidéo."
+(cd moteur && npx remotion browser ensure >/dev/null 2>&1) && ok "Navigateur de rendu" || echo "  ⚠️  Le navigateur de rendu n'a pas pu se télécharger : Clap le refera tout seul."
 if command -v ffmpeg >/dev/null && [ ! -f "$SYS/bin/ffmpeg" ]; then ok "FFmpeg de ton ordinateur"
 else
   # le moteur vidéo fournit FFmpeg : un raccourci suffit
-  for n in ffmpeg ffprobe; do printf '#!/bin/sh\nD="$(cd "$(dirname "$0")/../.." && pwd)"\nexec "$D"/moteur/node_modules/@remotion/compositor-*/%s "$@"\n' "$n" > "$SYS/bin/$n"; chmod +x "$SYS/bin/$n"; done
+  for n in ffmpeg ffprobe; do printf '#!/bin/sh\nD="$(cd "$(dirname "$0")/../.." && pwd)"\nfor c in "$D"/moteur/node_modules/@remotion/compositor-*/%s; do exec "$c" "$@"; done\n' "$n" > "$SYS/bin/$n"; chmod +x "$SYS/bin/$n"; done
   ok "FFmpeg (fourni par le moteur vidéo)"
 fi
 
@@ -77,6 +77,10 @@ if [ ! -f moteur/public/sons/pop.wav ]; then (cd outils && python3 sons.py ../mo
 mkdir -p donnees/musiques; ok "Bruitages et 6 musiques"
 etape="ton premier compte"
 python3 outils/comptes.py preparer >/dev/null; ok "Ton premier compte"
+etape="la vérification du moteur vidéo"
+echo "Vérification du moteur vidéo (une vraie vidéo d'essai d'une seconde)…"
+if python3 outils/moteur.py --reparer >/dev/null 2>&1; then ok "Moteur vidéo vérifié (vidéo d'essai réussie)"
+else echo "  ⚠️  Le moteur vidéo n'est pas encore prêt : Clap finira de le réparer tout seul à son ouverture, et ne paiera aucune voix avant."; fi
 chmod +x "Lancer Clap.command" "Installer Clap.command" 2>/dev/null || true
 trap - ERR
 echo; echo "🎉 C'est prêt. Double-clique sur « Lancer Clap » (tu peux fermer cette fenêtre)."

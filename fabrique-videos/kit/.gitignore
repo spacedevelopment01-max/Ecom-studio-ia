@@ -31,3 +31,9 @@ donnees/cle-postforme.txt
 donnees/licence.json
 donnees/maj/
 __pycache__/
+donnees/moteur.json
+donnees/moteur.log
+donnees/moteur.verrou
+donnees/moteur.tmp
+moteur/essai/
+moteur/public/essai/

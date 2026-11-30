@@ -16,6 +16,13 @@ def _remotion(nom):
 def ffmpeg(): return os.environ.get('BOBINE_FFMPEG') or shutil.which('ffmpeg') or _remotion('ffmpeg') or 'ffmpeg'
 def ffprobe(): return os.environ.get('BOBINE_FFPROBE') or shutil.which('ffprobe') or _remotion('ffprobe') or 'ffprobe'
 def npx(): return shutil.which('npx') or shutil.which('npx.cmd') or 'npx'
+def node(): return shutil.which('node') or shutil.which('node.exe') or 'node'
+def tsc():
+    """La vérification des dessins (TypeScript) du moteur vidéo, jamais « npx tsc » : sur un ordinateur sans TypeScript,
+    npx télécharge un faux paquet « tsc » qui échoue (« This is not the tsc command you are looking for »).
+    Rend la commande à lancer dans moteur/, ou None si TypeScript n'est pas installé (outils/moteur.py --reparer l'installe)."""
+    t = RACINE / 'moteur' / 'node_modules' / 'typescript' / 'bin' / 'tsc'
+    return [node(), str(t)] if t.exists() else None
 def python(): return sys.executable or ('python' if WIN else 'python3')
 def duree(fichier):
     import subprocess

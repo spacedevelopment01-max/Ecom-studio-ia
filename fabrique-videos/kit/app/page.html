@@ -622,7 +622,7 @@ async function demander(type, donnees = {}, compte) {
 	let j = {};
 	try { const r = await fetch('/api/demande', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({type, ...donnees, compte: compte || E?.compte})}); j = await r.json().catch(() => ({})); if (!r.ok && !j.erreur) j.erreur = 'Clap n’a pas pu prendre ta demande.'; }
 	catch { j = {erreur: 'Clap ne répond pas.'}; }
-	if (j.erreur) dire(j.erreur, true); else if (j.statut === 'faite' && j.reponse) dire(j.reponse);
+	if (j.erreur) dire(j.erreur, true); else if (j.message) dire(j.message); else if (j.statut === 'faite' && j.reponse) dire(j.reponse);
 	await charger(); return j;
 }
 const poster = async (url, corps) => { let j = {}; try { const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({compte: E?.compte, ...corps})}); j = await r.json().catch(() => ({})); if (!r.ok && !j.erreur) j.erreur = 'Ça n’a pas marché.'; } catch { j = {erreur: 'Clap ne répond pas.'}; } if (j.erreur) dire(j.erreur, true); await charger(); return j; };
@@ -639,7 +639,7 @@ async function copier(id, b) {
 }
 
 // ——— où en est chaque vidéo (la règle commune est dans plateau.js) ———
-const enCours = () => (E?.demandes || []).filter((d) => d.statut === 'en_attente' || d.statut === 'en_cours');
+const enCours = () => (E?.demandes || []).filter((d) => clapPendante(d));
 const videos = () => (E.ordre_videos || []).map((i) => E.videos?.[i]).filter(Boolean);
 const valide = (v) => !!(v.controle?.valide || (!E.chef?.actif && !v.controle && clapMontee(v)));
 const caseV = (v) => clapCase(v, valide(v));
@@ -650,6 +650,7 @@ const piloteActif = () => !!(E.pilote?.actif && E.offre === 'pilote');
 function pastille(v) {
 	const a = aToi(v); if (!a) return null;
 	if (a === 'revoir') return {txt: 'À revoir', cls: 'rev'};
+	if (a === 'moteur') return {txt: 'À toi', cls: ''};
 	if (piloteActif()) {
 		if (a === 'publier') return {txt: 'Pilote', cls: 'pil'};
 		if (derniere(v, 'payer_voix')?.statut === 'erreur') return {txt: 'À toi', cls: ''};
@@ -663,6 +664,7 @@ const LIBELLES = {nouvelle_video: 'J’écris et je vérifie les faits', choisir
 /** ce que Clap fait en ce moment sur cette vidéo, ou null */
 function travail(v) {
 	const d = clapDemandesVideo(E, v.id)[0];
+	if (d && d.statut === 'attente_moteur') return E.moteur?.echec ? null : 'Je prépare d’abord le moteur vidéo, rien n’est payé ; je reprends dès qu’il est prêt';
 	if (d) {
 		if (d.statut === 'en_attente') return E.chef?.travail && E.chef.travail.video !== v.id ? 'En attente, je finis une autre vidéo' : 'Je m’y mets…';
 		if (E.chef?.travail?.id === d.id && E.chef.derniere && !/lit ta demande|met la page/.test(E.chef.derniere)) return elision(E.chef.derniere) + '…';
@@ -687,7 +689,8 @@ const heureJolie = (x) => { const m = String(x || '').match(/(\d{1,2})\D*(\d{0,2
 function etatTexte(v) {
 	const t = travail(v); if (t) return {txt: t, cls: 'travail'};
 	const a = aToi(v), c = caseV(v), err = derniere(v);
-	if (err?.statut === 'erreur' && a !== 'publier') return {txt: '⚠ ' + (err.reponse || 'Ça n’a pas marché').slice(0, 90), cls: 'err'};
+	if (a === 'moteur') return {txt: '⚠ Le moteur vidéo n’est pas prêt · rien n’est payé', cls: 'err'};
+	if (err?.statut === 'erreur' && a !== 'publier') return {txt: '⚠ ' + messageCarte(err.reponse || 'Ça n’a pas marché').slice(0, 90), cls: 'err'};
 	if (a === 'payer') { const p = pastille(v); return {txt: p?.cls === 'plaf' ? `Plafond atteint · la voix coûte ${euros(clapPrix(v))}` : `Texte prêt · la voix coûte ${euros(clapPrix(v))}`}; }
 	if (a === 'revoir') return {txt: 'Le contrôleur a trouvé un problème', cls: 'err'};
 	if (a === 'publier') return {txt: '✓ Validée par le contrôleur · prête à publier', cls: 'ok'};
@@ -702,6 +705,23 @@ function etatTexte(v) {
 	if (c === 2) return {txt: 'Voix enregistrée'};
 	if (c === 1) return {txt: clapSansVoix(v) ? 'Texte prêt' : 'Texte prêt'};
 	return {txt: 'En réserve'};
+}
+/** le message d'une carte en erreur. Depuis 2.30, Clap répare lui-même son moteur vidéo : un ancien message qui demandait de
+ *  relancer l'installation est remplacé par ce qui se passe vraiment */
+function messageCarte(t) {
+	t = String(t || '');
+	if (!/install/i.test(t)) return t;
+	return /pay/i.test(t) ? 'Le montage n’a pas pu se faire. Ta voix est payée et gardée : je répare le moteur vidéo tout seul, puis « Reprendre le tournage » termine la vidéo sans rien repayer.'
+		: 'Le montage n’a pas pu se faire : je répare le moteur vidéo tout seul, puis « Reprendre le tournage » termine la vidéo.';
+}
+/** le bloc « moteur vidéo » d'une carte qui l'attend : ce qui se passe, l'erreur exacte (dépliable) et « Réparer le moteur » */
+function blocMoteur() {
+	const m = E.moteur || {};
+	if (m.travail) return `<div class="attente"><div class="spin"></div><span>Je prépare d’abord le moteur vidéo, rien n’est payé ; je reprends dès qu’il est prêt.</span></div>`;
+	if (!m.echec) return '';
+	return `<div class="message err"><b>Je n’ai pas pu préparer le moteur vidéo sur ton ordinateur.</b> Rien n’est payé. ${h((m.messages || []).join(' '))} Clique « Réparer le moteur » : je réessaie tout de suite, et ta vidéo repart toute seule dès qu’il marche.</div>
+		<div class="rangee"><button type="button" class="btn btn-craie" data-a="reparerMoteur">Réparer le moteur</button></div>
+		${m.erreur ? `<details class="texte"><summary>Voir l’erreur exacte</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto">${h(m.erreur)}</pre></details>` : ''}`;
 }
 const imageDe = (v) => v.video?.couverture || v.couverture || v.accroches?.[choixAccroche(v)]?.apercu || null;
 const vignette = (v, cls = 'vign') => { const i = imageDe(v); return `<span class="${cls}">${i ? `<img src="${fichier(i)}" alt="" loading="lazy" draggable="false">` : cls === 'im' ? `<span class="plaque grande"><span><span style="font-size:34px;display:block">${h(sty(v.style)?.[1] || '🎬')}</span>${h(nomStyle(v.style) || '')}</span></span>` : `<span class="plaque">${h(nomStyle(v.style) || 'Clap')}</span>`}</span>`; };
@@ -765,10 +785,11 @@ const A = {
 	payerOui: async (b) => {
 		const v = E.videos?.[b.dataset.id]; if (!v) return; G.confirme_payer = null;
 		const j = await demander('payer_voix', {video: v.id, accroche: choixAccroche(v), prix: clapPrix(v)});
-		if (!j.erreur) dire(`C’est parti : j’enregistre la voix de « ${v.titre} ».`);
+		if (!j.erreur && !j.message) dire(`C’est parti : j’enregistre la voix de « ${v.titre} ».`);
 	},
 	plutotALire: (b) => { if (confirm('La garder à lire, sans voix ? Rien à payer : je la monte tout de suite.')) demander('monter', {video: b.dataset.id, sans_voix: true}); },
 	reprendre: (b) => demander('monter', {video: b.dataset.id}),
+	reparerMoteur: async () => { await poster('/api/moteur/reparer', {}); dire('Je vérifie et je répare le moteur vidéo. Rien n’est payé pendant ce temps.'); },
 	publier: async (b) => {
 		const v = E.videos?.[b.dataset.id]; if (!v) return;
 		const reseaux = $$(`#reseaux_${v.id} input:checked`).map((x) => x.value);
@@ -1214,11 +1235,13 @@ function salleRevoir(v, titre) {
 function salleTournage(v, titre) {
 	const t = travail(v), c = caseV(v), err = derniere(v);
 	let s = `<div class="decision-tete"><span class="sur">${c === 0 ? 'Idée' : 'En tournage'}</span>${titre}<p>${t ? h(t) + ' ' : ''}Tu n’as rien à faire : la carte t’appellera quand elle aura besoin de toi.</p></div>`;
-	if (t && !/^En attente du/.test(t)) s += `<div class="attente"><div class="spin"></div><span>${h(t)}</span>${(() => { const d = clapDemandesVideo(E, v.id).find((x) => x.statut === 'en_attente'); return d ? `<button class="btn btn-ligne btn-petit" data-a="annuler" data-id="${h(d.id)}">Annuler</button>` : ''; })()}</div>`;
-	if (!t && err?.statut === 'erreur') s += `<div class="message err"><b>Ça n’a pas marché.</b> ${h(err.reponse || '')}</div><div class="rangee">${(v.texte || []).length || v.voix ? `<button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Reprendre le tournage</button>` : ''}</div>`;
-	else if (!t && c >= 1 && c <= 2 && clapSansVoix(v)) s += `<div class="rangee"><button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Monter la vidéo maintenant (gratuit)</button></div>`;
-	else if (!t && c === 2) s += `<div class="rangee"><button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Reprendre le montage</button></div>`;
-	if (v.voix?.fichier) s += `<div class="bloc"><h2>La voix</h2><audio controls preload="none" src="${fichier(v.voix.fichier)}"></audio>${v.voix.controle ? `<p class="note">${h(v.voix.controle)}</p>` : ''}</div>`;
+	const attendMoteur = clapDemandesVideo(E, v.id).some((d) => d.statut === 'attente_moteur');
+	if (attendMoteur) s += blocMoteur();
+	else if (t && !/^En attente du/.test(t)) s += `<div class="attente"><div class="spin"></div><span>${h(t)}</span>${(() => { const d = clapDemandesVideo(E, v.id).find((x) => x.statut === 'en_attente'); return d ? `<button class="btn btn-ligne btn-petit" data-a="annuler" data-id="${h(d.id)}">Annuler</button>` : ''; })()}</div>`;
+	if (!t && !attendMoteur && err?.statut === 'erreur') s += `<div class="message err"><b>Ça n’a pas marché.</b> ${h(messageCarte(err.reponse))}</div><div class="rangee">${(v.texte || []).length || v.voix ? `<button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Reprendre le tournage</button>` : ''}</div>`;
+	else if (!t && !attendMoteur && c >= 1 && c <= 2 && clapSansVoix(v)) s += `<div class="rangee"><button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Monter la vidéo maintenant (gratuit)</button></div>`;
+	else if (!t && !attendMoteur && c === 2) s += `<div class="rangee"><button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Reprendre le montage</button></div>`;
+	if (v.voix?.fichier || v.voix_disque) s += `<div class="bloc"><h2>La voix</h2>${v.voix_lecture ? `<audio controls preload="metadata" src="${fichier(v.voix_lecture.fichier)}?v=${h(v.voix_lecture.v)}"></audio>` : '<p class="note">Le fichier de la voix est en cours de préparation.</p>'}${v.voix?.controle ? `<p class="note">${h(v.voix.controle)}</p>` : ''}</div>`;
 	if (clapMontee(v) && v.controle?.statut === 'correction') s += `<div class="controle attend"><span class="tampon2">EN COURS</span><ul>${(v.controle.problemes || []).filter((p) => p.gravite !== 'a_regarder').map((p) => `<li class="pb">${p.moment ? h(p.moment) + ' · ' : ''}${h(p.quoi)}</li>`).join('')}</ul></div>`;
 	return s + accroches(v, false) + storyboard(v) + faits(v) + changement(v, 'Je l’applique à cette vidéo, et je le retiens pour les suivantes si tu coches la case.');
 }
@@ -1557,9 +1580,22 @@ function coulAide() {
 	s += `<div class="panneau"><h2>Comment ça marche</h2><p class="sous">Cette page est ton plateau. Je fais le travail en coulisses : chaque vidéo avance toute seule, case après case, et ne s’arrête que deux fois pour toi : « Je paie la voix » (avec son prix), puis « Je publie ». Avec Pilote allumé, je prends ces deux décisions à ta place, dans ton plafond.</p>
 		<p class="sous">Pour m’ouvrir : double-clique sur « Lancer Clap ». Une petite fenêtre « Clap » reste ouverte : j’y travaille. Tu peux la réduire, pas la fermer. Si rien ne bouge longtemps : ferme-la et relance « Lancer Clap » ; tes demandes ne sont pas perdues.</p>
 		<p class="sous">Plusieurs chaînes ? Clique sur le nom en haut pour passer de l’une à l’autre ou en ajouter une. Chacune a ses vidéos, son programme, sa voix et ses goûts.</p></div>
+	${panneauMoteur()}
 	<div class="panneau"><h2>Ton installation</h2><div class="kit">${[['node', 'Node'], ['python', 'Python'], ['ffmpeg', 'FFmpeg'], ['moteur', 'Moteur vidéo'], ['transcription', 'Transcription'], ['cle', 'Clé ElevenLabs']].map(([x, n]) => `<span>${k[x] === true ? '✓' : k[x] === false ? '✗' : '…'} ${n}</span>`).join('')}</div><button type="button" class="btn btn-discret btn-petit" data-a="verifierKit" style="justify-self:start">Vérifier mon installation</button>${attente('verifier_kit')}
 		<p class="note">${h(NOM_OFFRE[E.offre] || 'Clap')} ${h(E.version || '')}</p></div>`;
 	return s;
+}
+/** Coulisses › Aide : l'état du moteur vidéo, l'erreur exacte et « Vérifier et réparer le moteur vidéo » */
+function panneauMoteur() {
+	const m = E.moteur || {};
+	const etat = m.travail ? '<div class="attente"><div class="spin"></div>Je vérifie le moteur vidéo (et je le répare s’il le faut)…</div>'
+		: m.ok ? `<p class="message ok">✓ Le moteur vidéo est prêt${m.essai?.date ? ` : vidéo d’essai réussie le ${h(new Date(m.essai.date).toLocaleString('fr-FR', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'}))}` : ''}.</p>`
+		: m.date ? `<p class="message err">✗ Le moteur vidéo n’est pas prêt. ${h((m.messages || []).join(' '))} Je ne paie aucune voix tant qu’il ne marche pas.</p>`
+		: '<p class="note">Pas encore vérifié.</p>';
+	const rep = m.reparation?.faite?.length ? `<p class="note">Dernière réparation : ${h(m.reparation.faite.join(', '))}.</p>` : '';
+	const det = !m.ok && (m.erreur || (m.details || []).length) ? `<details class="texte"><summary>Voir l’erreur exacte</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto">${h([m.erreur, ...(m.details || [])].filter(Boolean).join('\n'))}</pre><a href="/api/moteur/journal" target="_blank" rel="noopener">Tout le détail</a></details>` : '';
+	return `<div class="panneau"><h2>Le moteur vidéo</h2><p class="sous">C’est lui qui monte tes vidéos sur ton ordinateur. Je le vérifie à chaque ouverture avec une vraie vidéo d’essai d’une seconde, et je le répare tout seul : aucune voix n’est payée s’il ne marche pas.</p>${etat}${rep}${det}
+		<button type="button" class="btn btn-discret btn-petit" data-a="reparerMoteur" style="justify-self:start" ${m.travail ? 'disabled' : ''}>Vérifier et réparer le moteur vidéo</button></div>`;
 }
 V.licence = () => {
 	const L = E.licence || {}, titre = {absente: 'Active ton Clap', autre_ordinateur: 'Active Clap sur cet ordinateur', refusee: 'Ta licence n’est plus valable', a_verifier: 'Clap doit vérifier ta licence'}[L.etat] || 'Ta licence';

@@ -7,3 +7,5 @@ La page téléphone prend la même allure, avec ce qui t’attend et tes vidéos
 Tes chaînes et tes vidéos passent toutes seules au nouveau Clap, chacune sur la bonne case.
 
 2.29 — 7 nouvelles catégories de chaîne pour les nouveaux styles : Hypnotique et satisfaisant, Jeux et défis, Astuces du quotidien, Expliqué simplement, Duels et comparaisons, Courses et compétitions, Histoires qui font peur.
+
+2.30 — Clap ne paie plus jamais une voix si le moteur vidéo ne sait pas monter la vidéo sur ton ordinateur : il le vérifie avec une vraie vidéo d'essai, se répare tout seul, et termine sans rien repayer les vidéos dont la voix est déjà payée. La voix se réécoute dans la Salle de montage.

@@ -9,7 +9,10 @@ copiés avec --compte). Une mascotte est un fichier autonome : elle n'importe qu
 Gratuit : rien n'est envoyé à aucun service.
 """
 import shutil, subprocess, sys, os, pathlib
-RACINE = pathlib.Path(__file__).resolve().parent.parent; M = RACINE / 'moteur'; C = M / 'src' / 'courante'
+RACINE = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RACINE / 'outils'))
+import systeme
+M = RACINE / 'moteur'; C = M / 'src' / 'courante'
 VIDE = "import React from 'react';\nimport {AbsoluteFill} from 'remotion';\nexport const APERCU: React.FC = () => <AbsoluteFill style={{background: '#1a2342'}} />;\n"
 def outil(n): return shutil.which(n) or shutil.which(n + '.cmd') or n
 if len(sys.argv) < 3: print(__doc__); sys.exit(1)
@@ -27,7 +30,8 @@ if '--compte' in sys.argv:
                 if not f.name.startswith('apercu'): shutil.copy(f, C / 'style' / 'propositions' / f.name)
 shutil.copy(src, C / 'apercu.tsx')
 try:
-    subprocess.run([outil('npx'), 'tsc', '--noEmit', '-p', '.'], cwd=M, check=True)
+    tsc = systeme.tsc()
+    if tsc: subprocess.run([*tsc, '--noEmit', '-p', '.'], cwd=M, check=True)
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
     subprocess.run([outil('npx'), 'remotion', 'still', 'src/index.ts', 'Apercu', str(out), *nav, '--log=error'], cwd=M, check=True)
     print('Aperçu :', out)

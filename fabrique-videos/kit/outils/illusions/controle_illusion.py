@@ -34,8 +34,8 @@ _police = {}
 def pillow():
     """Pillow (le module d'images de Python) sert aux lettres, aux silhouettes, à la mesure des textes et aux planches."""
     try: import PIL  # noqa: F401
-    except ImportError: sys.exit("Il manque Pillow (module d'images de Python) : relance « Installer Clap », ou lance "
-                                 "« python3 -m pip install pillow ».")
+    except ImportError: sys.exit("Il manque Pillow (module d'images de Python) : lance « python3 outils/moteur.py --reparer » "
+                                 "(il l'installe tout seul), puis recommence.")
 
 
 def _fonte(taille):
