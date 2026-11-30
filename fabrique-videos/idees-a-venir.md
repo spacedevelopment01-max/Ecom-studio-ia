@@ -15,3 +15,11 @@ Pour un artisan, une boutique, un coach ou un restaurant qui veut mettre en avan
 - Chiffres suivis : les visites amenées sur son site, pas seulement les vues.
 - À garder distinct d'E-com Studio IA : E-com Studio construit la marque et la boutique, Clap la fait vivre en vidéos.
 - Prix : à décider par le propriétaire (proposition : une option de Clap Pilote).
+
+## La démo de l'accueil du site, à refaire plus tard (30 novembre 2026 : « on fera la vidéo plus tard, il va y avoir des modifications »)
+
+- Voix de Paul (celle de la démo d'accueil), jamais celle de la pub (Sébastien).
+- Le Pilote dès le début : les gens doivent voir tout de suite que la chaîne peut tourner toute seule, sans que personne
+  n'intervienne. Ensuite seulement, le pas à pas (installation, clés, mise en route, plateau, décisions, programme, coulisses).
+- Ce qui existe déjà (scratchpad, perdu à la fin de la session) : texte en 10 étapes, tournage de la vraie interface 2.28,
+  voix de Paul de 2 min 27 (0,79 €). L'accueil du site montre pour l'instant la version avec la voix de Sébastien.
