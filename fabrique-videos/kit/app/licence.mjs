@@ -14,6 +14,9 @@ import crypto from 'node:crypto';
 import {cleOffre, empreinteOffre, sceller1, desceller1} from './coffre.mjs';
 
 const JOUR = 864e5;
+/** Polar dit que la clé n'est plus valable : remboursée (avantages retirés), désactivée ou révoquée. Une réponse « valide »
+ *  peut aussi porter un statut autre que « granted » : on la traite de même. */
+const cleRetiree = (r, j) => (r.ok && j && j.status && j.status !== 'granted') || r.status === 404 || r.status === 410 || r.status === 422;
 
 export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 	const CONFIG = json(path.join(RACINE, 'app', 'licence-config.json'), null);
@@ -74,10 +77,10 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 		if (!force && !L.revoquee && L.sceau && Date.now() - new Date(L.verifiee_le).getTime() < JOUR) return;
 		try {
 			const {r, j} = await polar('validate', {key: L.cle, activation_id: L.activation_id});
-			if (r.ok) { L.verifiee_le = new Date().toISOString(); L.revoquee = false; delete L.message; L.offre = offreDe(j.benefit_id) || L.offre;
+			if (cleRetiree(r, j)) { L.revoquee = true; L.message = 'Cette licence n’est plus valable : remboursée, désactivée, ou retirée de cet ordinateur depuis ton espace client.'; }
+			else if (r.ok) { L.verifiee_le = new Date().toISOString(); L.revoquee = false; delete L.message; L.offre = offreDe(j.benefit_id) || L.offre;
 				if (offreDe(j.benefit_id)) L.sceau = sceau(j.benefit_id);
 				if (j.customer?.email) L.email = j.customer.email; if (j.customer?.name) L.nom = j.customer.name; }
-			else if (r.status === 404) { L.revoquee = true; L.message = 'Cette licence n’est plus valable : remboursée, désactivée, ou retirée de cet ordinateur depuis ton espace client.'; }
 			else return;   // autre réponse : on réessaiera plus tard
 			ecrireJson(F, L);
 		} catch {}   // pas d'Internet : on réessaiera, Clap continue 21 jours
@@ -133,9 +136,9 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 			if (m.empreinte !== empreinte() || (!force && !m.revoquee && Date.now() - new Date(m.verifiee_le).getTime() < JOUR)) continue;
 			try {
 				const b = m.benefit || desceller1(m.sceau, empreinte());
-				const {r} = await polar('validate', {key: m.cle, activation_id: m.activation_id, ...(b ? {benefit_id: b} : {})});
-				if (r.ok) { m.verifiee_le = new Date().toISOString(); m.revoquee = false; change = true; }
-				else if (r.status === 404) { m.revoquee = true; change = true; }
+				const {r, j} = await polar('validate', {key: m.cle, activation_id: m.activation_id, ...(b ? {benefit_id: b} : {})});
+				if (cleRetiree(r, j)) { m.revoquee = true; change = true; }
+				else if (r.ok) { m.verifiee_le = new Date().toISOString(); m.revoquee = false; change = true; }
 			} catch {}
 		}
 		if (change) ecrireJson(F, L);

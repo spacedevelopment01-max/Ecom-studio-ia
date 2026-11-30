@@ -58,3 +58,12 @@ describe("le tour de montage, pour de vrai", () => {
     fs.rmSync(d, { recursive: true, force: true });
   });
 });
+
+describe("une licence remboursée bloque Clap", () => {
+  it("toute réponse de Polar qui dit la clé retirée (statut autre que « granted », 404, 410, 422) la marque révoquée", () => {
+    const l = lire("app/licence.mjs");
+    expect(l).toMatch(/const cleRetiree = \(r, j\) => \(r\.ok && j && j\.status && j\.status !== 'granted'\) \|\| r\.status === 404 \|\| r\.status === 410 \|\| r\.status === 422;/);
+    expect(l.match(/if \(cleRetiree\(r, j\)\)/g)?.length).toBe(2);
+  });
+});
+
