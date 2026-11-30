@@ -39,7 +39,9 @@ export const useTempsVideo = () => {
 	return (f + (c ? c.cumulatedFrom + c.relativeFrom : 0)) / FPS_A;
 };
 export type Mot = {w: string; s: number; e: number};
-export const MOTS_A: Mot[] = ((minutage as any).mots || []).filter((m: Mot) => m.w && m.w.trim());
+// comme dans Film.tsx : la ponctuation seule (« ? », « : ») se colle au mot d'avant
+export const MOTS_A: Mot[] = ((minutage as any).mots || []).map((m: Mot) => ({...m, w: m.w.replace(/[«»]/g, '')})).filter((m: Mot) => m.w && m.w.trim())
+	.reduce((L: Mot[], m: Mot) => { const p = L[L.length - 1]; if (p && /^[:;?!.,…]+$/.test(m.w.trim())) { p.w = p.w + (/^[.,…]/.test(m.w.trim()) ? '' : '\u00a0') + m.w.trim(); p.e = m.e; } else L.push({...m}); return L; }, []);
 /** le mot dit au temps t (temps de la vidéo), ou null */
 export const motA = (t: number): Mot | null => {
 	let a = 0, b = MOTS_A.length - 1;
