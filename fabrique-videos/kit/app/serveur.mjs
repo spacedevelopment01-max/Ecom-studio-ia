@@ -1,8 +1,9 @@
 // La page de commande, sur http://clap.localhost:4317 (secours : http://localhost:4317), ouverte dans sa propre fenêtre
 // d'application (Edge ou Chrome en mode « application »). Aucun module à installer : Node suffit.
 // Chaque compte (chaîne) a son dossier donnees/comptes/<id>/ ; Claude lit les demandes et y écrit ses résultats.
-// « Sur mon téléphone » (si l'utilisateur l'active) : une seconde porte sur le réseau de la maison (port 4318), qui ne
-// sert QUE la page téléphone, protégée par un code secret dans l'adresse.
+// « Sur mon téléphone » (si l'utilisateur l'active) : une seconde porte sur le réseau de la maison (port 4318), qui sert
+// Clap complet au téléphone, seulement avec le code secret du code QR (jeton de session : app/acces.mjs). Les clés, la
+// licence et les réglages de l'ordinateur y restent fermés.
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -13,6 +14,7 @@ import {fileURLToPath} from 'node:url';
 import {creerLicence} from './licence.mjs';
 import {installer as installerAlertes} from './notifier.mjs';
 import {creerRecettes} from './coffre.mjs';
+import * as ACCES from './acces.mjs';
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RACINE = path.resolve(ICI, '..');
 const D = path.join(RACINE, 'donnees');
@@ -20,6 +22,8 @@ const PORT = Number(process.env.PORT || 4317), PORT_TEL = PORT + 1;
 const VIDE = {version_etat: 2, chaine: {}, idees: [], videos: {}, ordre_videos: [], demandes: []};
 // la règle du plateau (les six cases de la bande de film, ce qui attend l'utilisateur), partagée avec la page : app/plateau.js
 const P = new Function(fs.readFileSync(path.join(ICI, 'plateau.js'), 'utf8') + '\nreturn {CLAP_ETAPES, clapSansVoix, clapMontee, clapPrix, clapCase, clapPendante, clapDemandesVideo, clapAToi, clapEngage, clapDansPlafond};')();
+// les sujets (thématiques), les styles et ce qui va ensemble, partagés avec la page : app/choix.js
+const CH = new Function(fs.readFileSync(path.join(ICI, 'choix.js'), 'utf8') + '\nreturn {CLAP_SUJETS, CLAP_STYLES, CLAP_SANS_SUJET, CLAP_COMPAT, clapSansSujet, clapVaAvec, clapIncoherences};')();
 const PY = process.platform === 'win32' ? 'python' : 'python3';
 const comptesPy = (...a) => execFileSync(PY, [path.join(RACINE, 'outils', 'comptes.py'), ...a], {encoding: 'utf8'}).trim().split('\n').pop();
 const CHEF = process.argv.includes('--chef'), WIN = process.platform === 'win32', SANS_FENETRE = process.argv.includes('--sans-fenetre') || !!process.env.CLAP_SANS_FENETRE;
@@ -45,51 +49,43 @@ const modifier = (c, f) => { const e = lire(c); const r = f(e); ecrire(c, e); re
 const gouts = (p) => { try { return lireTexte(p).split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2)); } catch { return []; } };
 const nomDe = (c, e) => { const ch = e.chaine || {}; return ch.nom || ch.noms?.[ch.nom_choisi]?.nom || c.nom; };
 const nouvelId = () => 'd' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex');
-const corps = (req, max = 1e6) => new Promise((ok, ko) => { const b = []; let n = 0; req.on('data', (x) => { n += x.length; if (n > max) { ko(new Error('trop gros')); req.destroy(); } else b.push(x); }); req.on('end', () => ok(Buffer.concat(b))); });
+const corps = (req, max = 1e6) => req.corpsLu ? Promise.resolve(req.corpsLu) : new Promise((ok, ko) => { const b = []; let n = 0; req.on('data', (x) => { n += x.length; if (n > max) { ko(new Error('trop gros')); req.destroy(); } else b.push(x); }); req.on('end', () => ok(Buffer.concat(b))); });
 const corpsJson = async (req) => JSON.parse((await corps(req)).toString('utf8') || '{}');
 const sansDanger = (s) => String(s || '').replace(/[^a-z0-9-]/gi, '');
 
-// les thématiques (catégories) d'une chaîne, comme sur la page ; détail et règles : recettes/categories.md
-const CATEGORIES = {
-	humour: ['Humour absurde', 'Un délire complètement fou, avec un vrai fait caché dedans'],
-	histoire: ['Histoire vraie', 'Les ratés, les morts absurdes et les secrets de l’Histoire'],
-	pourquoi: ['Pourquoi…', 'Le corps, le quotidien : les questions qu’on n’ose pas poser'],
-	etsi: ['Et si…', 'Un scénario impossible, expliqué pour de vrai'],
-	science: ['Science étonnante', 'Les faits qui font dire « non ?! »'],
-	animaux: ['Animaux incroyables', 'Les bêtes les plus bizarres et leurs super-pouvoirs'],
-	mysteres: ['Mystères et légendes', 'Énigmes jamais résolues, légendes qui font frissonner'],
-	marques: ['Marques et business', 'Les plus gros flops et les coups de génie des marques'],
-	sketchs: ['Sketchs', 'Deux personnages, une situation absurde, deux voix'],
-	savais: ['Le saviez-vous ?', 'Une anecdote en 20 secondes, pile pour faire réagir'],
-	hypnotique: ['Hypnotique et satisfaisant', 'Des choses qui tournent et qui rebondissent, sans histoire : on ne lâche plus'],
-	jeux: ['Jeux et défis', 'Devinettes en émojis, « Tu préfères ? », quiz : ça fait commenter'],
-	astuces: ['Astuces du quotidien', 'Une astuce vraie et vérifiée, montrée pas à pas'],
-	explique: ['Expliqué simplement', 'Les grandes questions expliquées par un petit bonhomme, avec humour'],
-	duels: ['Duels et comparaisons', 'A contre B, avant et après, les chiffres qui comparent'],
-	competitions: ['Courses et compétitions', 'Des billes aux couleurs des pays : une seule gagnera'],
-	peur: ['Histoires qui font peur', 'Légendes et faits étranges, racontés dans le noir']};
+// les thématiques (les sujets d'une chaîne), comme sur la page ; détail et règles : recettes/categories.md. Depuis 2.34, ce
+// sont seulement des sujets (les anciennes hypnotique, jeux, duels, competitions sont devenues des styles : outils/comptes.py)
+const CATEGORIES = Object.fromEntries(CH.CLAP_SUJETS.map(([id, , nom, phrase]) => [id, [nom, phrase]]));
+const NOM_STYLE = Object.fromEntries(CH.CLAP_STYLES.map(([id, , nom, phrase]) => [id, [nom, phrase]]));
 const categoriesValides = (L) => [...new Set((Array.isArray(L) ? L : []).filter((x) => typeof x === 'string' && Object.prototype.hasOwnProperty.call(CATEGORIES, x)))];
+const stylesPermis = () => [...CH.CLAP_STYLES.map((x) => x[0]), ...(modulesCharges.has('3d') ? ['3d'] : [])];
+const stylesValides = (L) => [...new Set((Array.isArray(L) ? L : []).filter((x) => stylesPermis().includes(x)))];
 const TONS_CHAINE = ['tout_public', 'piquant', 'decale'];
-/** La mise en route (bande_annonce sans « partie ») : une phrase, ou des thématiques choisies en images, ou les deux.
- *  Range la demande pour Clap : phrase vide = null, thématiques valides avec leur nom et leur phrase (`thematiques`),
- *  et `depuis` = "phrase" | "thematiques" | "les_deux". Rend {erreur} s'il n'y a ni phrase ni thématique. */
+/** La mise en route (bande_annonce sans « partie ») : une phrase, ou des choix faits en cliquant (des sujets et/ou des styles
+ *  en images), ou les deux. Range la demande pour Clap : phrase vide = null, sujets valides avec leur nom et leur phrase
+ *  (`thematiques`), styles valides avec leur nom et les sujets choisis qui vont avec chacun (`styles_choisis`), ce qui ne va
+ *  pas ensemble et que l'utilisateur a vu sur la page (`incoherences`), et `depuis` = "phrase" | "choix" | "les_deux".
+ *  Rend {erreur} s'il n'y a ni phrase ni choix. */
 function miseEnRoute(d) {
-	const phrase = String(d.phrase || '').trim().slice(0, 600), cats = categoriesValides(d.categories);
-	if (phrase.length < 8 && !cats.length) return {erreur: 'Écris ta phrase, ou choisis au moins une thématique.'};
-	d.phrase = phrase || null; d.categories = cats;
+	const phrase = String(d.phrase || '').trim().slice(0, 600), cats = categoriesValides(d.categories), styles = stylesValides(d.styles);
+	if (phrase.length < 8 && !cats.length && !styles.length) return {erreur: 'Écris ta phrase, ou choisis au moins un style ou une thématique.'};
+	d.phrase = phrase || null; d.categories = cats; d.styles = styles;
 	d.thematiques = cats.map((id) => ({id, nom: CATEGORIES[id][0], description: CATEGORIES[id][1]}));
+	d.styles_choisis = styles.map((id) => ({id, nom: NOM_STYLE[id]?.[0] || id, description: NOM_STYLE[id]?.[1] || '',
+		sujets: CH.clapSansSujet(id) ? 'aucun (pas besoin de thématique)' : cats.filter((c) => CH.clapVaAvec(id, c))}));
+	d.incoherences = CH.clapIncoherences(cats, styles);
 	if (!TONS_CHAINE.includes(d.ton)) d.ton = null;
-	d.depuis = phrase.length >= 8 ? (cats.length ? 'les_deux' : 'phrase') : 'thematiques';
+	const choix = cats.length || styles.length;
+	d.depuis = phrase.length >= 8 ? (choix ? 'les_deux' : 'phrase') : 'choix';
 	return d;
 }
 
 const TYPES = {'.ttf': 'font/ttf', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp4': 'video/mp4', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.woff2': 'font/woff2', '.ics': 'text/calendar; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon'};
-/** le manifeste qui rend une page installable comme une application (page de l'ordinateur et page téléphone). « ?v=2 » : la
+/** le manifeste qui rend Clap installable comme une application (sur l'ordinateur, et sur le téléphone : il part alors du
+ * code secret, qui repose le jeton de session). « ?v=2 » : la
  * nouvelle icône (2.33) ; le navigateur et la fenêtre de Clap ne la confondent pas avec l'ancienne, gardée en mémoire. */
-const manifeste = (base, nom) => JSON.stringify({name: nom, short_name: 'Clap', id: base, start_url: base, scope: base, display: 'standalone', orientation: 'any',
+const manifeste = (base, nom, depart = base) => JSON.stringify({name: nom, short_name: 'Clap', id: base, start_url: depart, scope: base, display: 'standalone', orientation: 'any',
 	background_color: '#0b0d1c', theme_color: '#0b0d1c', lang: 'fr', icons: [192, 512].map((t) => ({src: `${base}images/clap-${t}.png?v=2`, sizes: `${t}x${t}`, type: 'image/png', purpose: 'any'}))});
-// un service worker minimal (la page téléphone ne l'enregistre que sur une adresse sûre : en https, jamais sur le Wi-Fi en http)
-const SW = "self.addEventListener('install', () => self.skipWaiting());\nself.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));\nself.addEventListener('fetch', () => {});\n";
 const envoyer = (res, code, contenu, type = 'application/json', plus = {}) => { res.writeHead(code, {'Content-Type': type, 'Cache-Control': 'no-store', ...plus}); res.end(contenu); };
 function servirFichier(req, res, base, morceaux, cache = 'no-cache') {
 	const p = path.normalize(path.join(base, ...morceaux));
@@ -116,7 +112,7 @@ function agenda(c) {
 		const j = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
 		const t = `${m[1].padStart(2, '0')}${(m[2] || '00').padStart(2, '0')}00`;
 		L.push('BEGIN:VEVENT', `UID:clap-${c}-${e.plan_debut}-${i}@clap`, `DTSTAMP:${maintenant}`, `DTSTART:${j}T${t}`, 'DURATION:PT15M',
-			`SUMMARY:${echap('📲 À publier : ' + x.titre)}`, `DESCRIPTION:${echap(nom + ' · ' + (x.format || '') + '\nLa vidéo et ses textes sont dans Clap, page « Sur mon téléphone ».')}`,
+			`SUMMARY:${echap('📲 À publier : ' + x.titre)}`, `DESCRIPTION:${echap(nom + ' · ' + (x.format || '') + '\nLa vidéo et ses textes sont dans Clap, sur ton téléphone (À publier).')}`,
 			'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${echap('À publier : ' + x.titre)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
 	}
 	L.push('END:VCALENDAR'); return L.join('\r\n') + '\r\n';
@@ -133,49 +129,46 @@ async function recevoirImage(req, u) {
 }
 const demandeLecture = (r, source) => modifier(r.compte, (e) => { const d = {type: 'lire_resultats', video: r.video || null, fichiers: [r.fichier], id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: r.compte, source}; e.demandes.push(d); return d; });
 
-// ——— la page téléphone (port 4318, seulement si activée) ———
+// ——— Clap sur le téléphone (port 4318, seulement si activé, même Wi-Fi) : la porte du réseau de la maison ———
+// Le code QR mène à /t/<code>/, qui pose le jeton de session (cookie) puis ouvre Clap complet. Toute autre requête doit porter
+// ce jeton (app/acces.mjs) ; elle passe alors par les mêmes routes que l'ordinateur, sauf celles réservées à l'ordinateur.
 const TEL = path.join(D, 'telephone.json');
 let serveurTel = null;
 const adresseLocale = () => { for (const l of Object.values(os.networkInterfaces())) for (const a of l || []) if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254')) return a.address; return null; };
+const adressesLocales = () => Object.values(os.networkInterfaces()).flat().filter(Boolean).map((a) => a.address);
 function etatTel() { const t = json(TEL, {}); const ip = adresseLocale(); return {actif: !!serveurTel, adresse: serveurTel && ip ? `http://${ip}:${PORT_TEL}/t/${t.jeton}/` : null, reseau: !!ip}; }
+/** le lien qui ouvre une vidéo dans Clap sur le téléphone (même Wi-Fi), pour les alertes ; null si la porte est fermée */
+function lienTel(compte, video) {
+	const ip = adresseLocale(); if (!serveurTel || !ip) return null;
+	return `http://${ip}:${PORT_TEL}/?compte=${encodeURIComponent(compte || '')}#${video ? 'montage/' + encodeURIComponent(video) : 'plateau'}`;
+}
 function demarrerTel() {
 	if (serveurTel) return; const t = json(TEL, {}); if (!t.jeton) { t.jeton = crypto.randomBytes(9).toString('base64url'); }
+	if (!t.cle_session) t.cle_session = crypto.randomBytes(32).toString('hex');   // la clé des jetons de session (jamais montrée)
 	t.actif = true; ecrireJson(TEL, t);
-	serveurTel = http.createServer((req, res) => routeTel(req, res, t.jeton).catch((err) => envoyer(res, 400, JSON.stringify({erreur: String(err.message || err)}))));
-	serveurTel.on('error', (e) => { console.error('Page téléphone impossible :', e.message); serveurTel = null; });
+	serveurTel = http.createServer((req, res) => routeTel(req, res).catch((err) => envoyer(res, 400, JSON.stringify({erreur: String(err.message || err)}))));
+	serveurTel.on('error', (e) => { console.error('Clap sur le téléphone impossible :', e.message); serveurTel = null; });
 	serveurTel.listen(PORT_TEL, '0.0.0.0');
 }
-function arreterTel(nouveauCode) { if (serveurTel) { serveurTel.close(); serveurTel = null; } const t = json(TEL, {}); t.actif = false; if (nouveauCode) delete t.jeton; ecrireJson(TEL, t); }
-async function routeTel(req, res, jeton) {
-	const u = new URL(req.url, 'http://x'); const m = u.pathname.match(/^\/t\/([^/]+)(\/.*)?$/);
-	if (!m || m[1].length !== jeton.length || !crypto.timingSafeEqual(Buffer.from(m[1]), Buffer.from(jeton))) return envoyer(res, 404, 'introuvable', 'text/plain');
-	const reste = m[2] || '/';
-	if (reste === '/') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'telephone.html')), TYPES['.html']);
-	if (reste === '/plateau.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'plateau.js')), TYPES['.js']);
-	// l'application sur l'écran d'accueil du téléphone : manifeste, icônes, service worker (adresse sûre seulement)
-	if (reste === '/manifest.webmanifest') return envoyer(res, 200, manifeste(`/t/${jeton}/`, 'Clap'), TYPES['.webmanifest'], {'Cache-Control': 'no-cache'});
-	if (reste === '/sw.js') return envoyer(res, 200, SW, TYPES['.js'], {'Service-Worker-Allowed': `/t/${jeton}/`});
-	if (/^\/images\/clap(-\d+)?\.png$/.test(reste)) return servirFichier(req, res, path.join(ICI, 'images'), [reste.slice(8)], 'max-age=86400');
-	if (reste.startsWith('/polices/')) return servirFichier(req, res, path.join(RACINE, 'moteur', 'public', 'polices'), [decodeURIComponent(reste.slice(9))]);
-	if (reste === '/api/etat') {
-		const comptes = liste().comptes.map((c) => { const e = lire(c.id), dep = json(path.join(dossier(c.id), 'depenses.json'), []);
-			const V = (e.ordre_videos || []).map((i) => e.videos[i]).filter(Boolean);
-			// prêtes à publier : contrôlées (décidées ou non), et celles déjà publiées
-			const videos = V.filter((v) => P.clapMontee(v) && v.publication && (controleOk(c.id, v) || v.publiee))
-				.map((v) => ({id: v.id, titre: v.titre, video: v.video, publication: v.publication || null, son_tiktok: v.son_tiktok || null, publier: v.publier || null, diffusion: v.diffusion || null,
-					publication_auto: v.publication_auto ? {statut: v.publication_auto.statut, prevue: v.publication_auto.prevue || null} : null, publiee: v.publiee || null, resultats: v.resultats || null, valide: controleOk(c.id, v)}));
-			// à toi : ce qui attend une décision sur l'ordinateur (la voix à payer, une vidéo à revoir)
-			const a_toi = V.map((v) => ({v, a: P.clapAToi(e, v, controleOk(c.id, v))})).filter((x) => x.a && x.a !== 'publier')
-				.map(({v, a}) => ({id: v.id, titre: v.titre, quoi: a, prix: P.clapPrix(v), couverture: v.video?.couverture || v.accroches?.[Number.isInteger(v.accroche_choisie) ? v.accroche_choisie : 0]?.apercu || null, plafond: a === 'payer' && !!e.pilote?.actif && !P.clapDansPlafond(e, v, dep)}));
-			return {id: c.id, nom: nomDe(c, e), plan_debut: e.plan_debut || null, videos, a_toi, objectif: e.objectif || null}; });
-		return envoyer(res, 200, JSON.stringify({comptes}));
+// un nouveau code change le jeton de session attendu : tous les anciens téléphones sont coupés
+function arreterTel(nouveauCode) { if (serveurTel) { serveurTel.close(); serveurTel.closeAllConnections?.(); serveurTel = null; } const t = json(TEL, {}); t.actif = false; if (nouveauCode) delete t.jeton; ecrireJson(TEL, t); }
+async function routeTel(req, res) {
+	const t = json(TEL, {}), u = new URL(req.url, 'http://x');
+	if (!ACCES.hoteOk(req.headers.host, PORT_TEL, adressesLocales())) return envoyer(res, 403, 'Adresse refusée', 'text/plain');
+	// l'entrée : le code secret du code QR (ou de l'appli de l'écran d'accueil) pose le jeton et ouvre Clap complet
+	const m = u.pathname.match(/^\/t\/([^/]+)\/?/);
+	if (m) {
+		if (!ACCES.codeOk(m[1], t.jeton) || !t.cle_session) return envoyer(res, 404, 'introuvable', 'text/plain');
+		return envoyer(res, 200, ACCES.PAGE_ENTREE('/#plateau'), TYPES['.html'], {'Set-Cookie': ACCES.poserCookie(t.cle_session, t.jeton), 'Referrer-Policy': 'no-referrer'});
 	}
-	if (reste === '/api/publiee' && req.method === 'POST') { const {compte, video, publiee} = await corpsJson(req); const c = compteDe(compte);
-		modifier(c, (e) => marquerPubliee(e.videos?.[video], publiee)); return envoyer(res, 200, '{}'); }
-	if (reste === '/api/envoyer' && req.method === 'POST') { const r = await recevoirImage(req, u); demandeLecture(r, 'telephone'); return envoyer(res, 200, JSON.stringify(r)); }
-	if (reste === '/agenda.ics') { const c = compteDe(u.searchParams.get('compte')); return envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="clap-${c}.ics"`}); }
-	if (reste.startsWith('/fichiers/')) { const [c, ...r] = reste.slice(10).split('/').map(decodeURIComponent); return servirFichier(req, res, path.join(D, 'comptes', sansDanger(c)), r); }
-	envoyer(res, 404, 'introuvable', 'text/plain');
+	// l'icône de l'appli (le téléphone la lit sans cookie) : rien de secret
+	if (/^\/images\/clap(-\d+)?\.png$/.test(u.pathname)) return servirFichier(req, res, path.join(ICI, 'images'), [u.pathname.slice(8)], 'max-age=86400');
+	if (!ACCES.sessionOk(req, t.cle_session, t.jeton)) {
+		if (u.pathname.startsWith('/api/') || req.method !== 'GET') return envoyer(res, 403, JSON.stringify({erreur: 'Code secret manquant : scanne le code de Coulisses › Diffusion.'}));
+		return envoyer(res, 403, ACCES.PAGE_REFUS, TYPES['.html']);
+	}
+	if (!ACCES.origineOk(req)) return envoyer(res, 403, JSON.stringify({erreur: 'Refusé.'}));
+	return repondre(req, res, 'telephone');
 }
 if (json(TEL, {}).actif) demarrerTel();
 
@@ -551,7 +544,8 @@ const routes = {
 		e.cle_postforme = {enregistree: !!AUTO?.clePFM()};
 		e.licence = LIC.etat(); e.offre = e.licence.etat === 'ok' ? e.licence.offre : null; e.auto = !!AUTO; e.maj = etatMaj();
 		e.cle_pixabay = {enregistree: !!process.env.PIXABAY_API_KEY || fs.existsSync(path.join(D, 'cle-pixabay.txt'))};
-		e.telephone = etatTel();
+		e.telephone = etatTel(); e.ici = req.ici || 'ordinateur';
+		if (e.ici === 'telephone') e.telephone.adresse = null;   // le code secret ne se réaffiche pas sur le téléphone
 		e.moteur = etatMoteur();
 		e.recettes = RECETTES.etat(); e.connexion = etatConnexion(); e.demarrage = etatDemarrage(); e.adresse = ADRESSE; e.systeme = WIN ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
 		for (const v of Object.values(e.videos || {})) {
@@ -637,9 +631,7 @@ const routes = {
 			if (Array.isArray(categories)) e.categories = categoriesValides(categories);
 			if (TONS_CHAINE.includes(ton)) e.ton_chaine = ton;
 			if (['tres_courte', 'courte', 'moyenne', 'longue'].includes(duree)) e.duree_videos = duree;
-			const okS = ['dessin', 'reel', 'quiz', 'histoire_ecran', 'sms', 'vraifaux', 'top', 'chiffres', 'carte', 'avantapres', 'expression', 'pov',
-				'bonhommes', 'astuce', 'etsi', 'peur', 'emojis', 'preferes', 'duel', 'echappe', 'course', 'fondhypnotique', 'illusion', ...(modulesCharges.has('3d') ? ['3d'] : [])];
-			if (Array.isArray(styles)) e.styles = styles.filter((c) => okS.includes(c)).slice(0, okS.length);
+			if (Array.isArray(styles)) e.styles = stylesValides(styles);
 		}); envoyer(res, 200, '{}');
 	},
 	// « Recontrôler » (on repart de zéro) ou « Elle me va comme ça » (l'utilisateur accepte la vidéo telle qu'elle est).
@@ -781,7 +773,7 @@ async function chargerAuto() {
 	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer, moteurPret, lancerReparation, voixPayee});
 }
 // les alertes sur le téléphone (ntfy), pour les deux offres
-const ALERTES = installerAlertes({fs, path, D, RACINE, PY, json, lire, liste, dossier, journal, corpsJson, envoyer, controleOk, routes, spawn, crypto, ecrireJson, P});
+const ALERTES = installerAlertes({fs, path, D, RACINE, PY, json, lire, liste, dossier, journal, corpsJson, envoyer, controleOk, routes, spawn, crypto, ecrireJson, P, lienTel});
 await LIC.verifier(true).catch(() => {});
 await chargerAuto();
 setInterval(() => LIC.verifier().then(chargerAuto).catch(() => {}), 6 * 3600e3);
@@ -914,24 +906,31 @@ Object.assign(routes, {
 	async 'POST /api/licence/liberer'(req, res) { const r = await LIC.liberer(); await chargerAuto(); envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
 });
 
-const serveur = http.createServer(async (req, res) => {
+/** une requête de la page, venue de l'ordinateur (ici = "ordinateur") ou du téléphone avec le bon jeton (ici = "telephone") */
+async function repondre(req, res, ici) {
 	const u = new URL(req.url, 'http://x');
-	// seulement depuis cet ordinateur, sous les noms de Clap (protège des pages web qui viseraient l'ordinateur), et aucune
-	// action envoyée par un autre site
-	if (!HOTES.has(String(req.headers.host || '').toLowerCase())) return envoyer(res, 403, 'Adresse refusée', 'text/plain');
-	if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers.origin) { let o = ''; try { o = new URL(req.headers.origin).host.toLowerCase(); } catch {} if (!HOTES.has(o)) return envoyer(res, 403, JSON.stringify({erreur: 'Refusé.'})); }
 	try {
 		if (u.pathname === '/' || u.pathname === '/index.html') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'page.html')), TYPES['.html']);
-		if (u.pathname === '/manifest.webmanifest') return envoyer(res, 200, manifeste('/', 'Clap'), TYPES['.webmanifest'], {'Cache-Control': 'no-cache'});
+		// l'appli de l'écran d'accueil du téléphone s'ouvre par le code secret (il repose le jeton), sur Clap complet
+		if (u.pathname === '/manifest.webmanifest') return envoyer(res, 200, ici === 'telephone' ? manifeste('/', 'Clap', `/t/${json(TEL, {}).jeton}/`) : manifeste('/', 'Clap'), TYPES['.webmanifest'], {'Cache-Control': 'no-cache'});
+		if (u.pathname === '/choix.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'choix.js')), TYPES['.js']);
 		if (u.pathname === '/favicon.ico') return servirFichier(req, res, path.join(ICI, 'images'), ['clap.ico'], 'max-age=86400');
 		if (u.pathname === '/modules.js') return envoyer(res, 200, [...modulesCharges.keys()].map((id) => { try { return `/* ${id} */\n` + fs.readFileSync(path.join(DMOD, id, 'page.js'), 'utf8'); } catch { return ''; } }).join('\n;\n'), TYPES['.js']);
 		if (u.pathname === '/qrcode.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'qrcode.js')), TYPES['.js']);
 		if (u.pathname === '/plateau.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'plateau.js')), TYPES['.js']);
-		// les images de la page (les thématiques de la mise en route) : fixes, gardées une journée par le navigateur
+		// les images de la page (les styles de la mise en route) : fixes, gardées une journée par le navigateur
 		if (u.pathname.startsWith('/images/')) return servirFichier(req, res, path.join(ICI, 'images'), u.pathname.slice(8).split('/').map(decodeURIComponent), 'max-age=86400');
 		if (u.pathname.startsWith('/polices/')) return servirFichier(req, res, path.join(RACINE, 'moteur', 'public', 'polices'), [decodeURIComponent(u.pathname.slice(9))]);
 		const cleRoute = `${req.method} ${u.pathname}`;
+		if (ici === 'telephone' && ACCES.ORDINATEUR_SEULEMENT.has(cleRoute)) return envoyer(res, 403, JSON.stringify({erreur: ACCES.A_FAIRE_SUR_L_ORDINATEUR}));
 		if (!licenceOk() && u.pathname.startsWith('/api/') && !OUVERT_SANS_LICENCE.has(cleRoute)) return envoyer(res, 403, JSON.stringify({erreur: 'Active d’abord ta licence Clap.'}));
+		// depuis le téléphone, une décision qui dépense ou publie n'arrive que confirmée dans la page (« Oui / Non »)
+		if (ici === 'telephone' && req.method === 'POST' && (cleRoute === 'POST /api/demande' || cleRoute === 'POST /api/pilote' || cleRoute === 'POST /api/publier/reessayer')) {
+			const brut = await corps(req); let c = {}; try { c = JSON.parse(brut.toString('utf8') || '{}'); } catch {}
+			if (ACCES.confirmationManquante(cleRoute, c)) return envoyer(res, 400, JSON.stringify({erreur: ACCES.A_CONFIRMER}));
+			req.corpsLu = brut;
+		}
+		req.ici = ici;
 		const r = routes[cleRoute]; if (r) return await r(req, res, u);
 		if (u.pathname.startsWith('/fichiers/')) { const [c, ...reste] = u.pathname.slice(10).split('/').map(decodeURIComponent); return servirFichier(req, res, path.join(D, 'comptes', sansDanger(c)), reste); }
 		if (u.pathname.startsWith('/musiques/')) return servirFichier(req, res, path.join(RACINE, 'moteur', 'public', 'musiques'), [decodeURIComponent(u.pathname.slice(10))]);
@@ -939,6 +938,13 @@ const serveur = http.createServer(async (req, res) => {
 		if (u.pathname.startsWith('/perso/')) return servirFichier(req, res, path.join(D, 'musiques'), [decodeURIComponent(u.pathname.slice(7))]);
 		envoyer(res, 404, 'introuvable', 'text/plain');
 	} catch (err) { envoyer(res, 400, JSON.stringify({erreur: String(err.message || err)})); }
+}
+const serveur = http.createServer(async (req, res) => {
+	// seulement depuis cet ordinateur, sous les noms de Clap (protège des pages web qui viseraient l'ordinateur), et aucune
+	// action envoyée par un autre site
+	if (!HOTES.has(String(req.headers.host || '').toLowerCase())) return envoyer(res, 403, 'Adresse refusée', 'text/plain');
+	if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers.origin) { let o = ''; try { o = new URL(req.headers.origin).host.toLowerCase(); } catch {} if (!HOTES.has(o)) return envoyer(res, 403, JSON.stringify({erreur: 'Refusé.'})); }
+	return repondre(req, res, 'ordinateur');
 }).on('error', (e) => {
 	// Clap tourne déjà : on rouvre seulement sa fenêtre (jamais un deuxième serveur)
 	if (e.code === 'EADDRINUSE') { console.log('Clap est déjà ouvert : ' + ADRESSE); if (CHEF && !SANS_FENETRE) fetch(`http://127.0.0.1:${PORT}/api/fenetre`, {method: 'POST'}).catch(() => ouvrirNavigateur()); setTimeout(() => process.exit(0), 1500); }

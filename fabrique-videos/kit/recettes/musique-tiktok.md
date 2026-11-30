@@ -40,7 +40,7 @@ un son, et prépare une version de la vidéo **sans sa musique** sur laquelle on
 
 ## Ce qui se passe ensuite
 
-- Sur la page de la vidéo et sur la page téléphone, l'utilisateur voit le son conseillé et télécharge la version sans
+- Sur la page de la vidéo et dans « À publier » sur son téléphone, l'utilisateur voit le son conseillé et télécharge la version sans
   musique pour TikTok (la version avec musique reste pour YouTube et Instagram).
 - Avec la publication automatique (Clap Pilote), la vidéo part toute seule partout **sauf sur TikTok** ; à l'heure prévue,
   une alerte sur le téléphone (si les alertes sont activées) dit le son à ajouter et joint la vidéo.

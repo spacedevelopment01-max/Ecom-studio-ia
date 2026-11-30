@@ -8,9 +8,13 @@
 <link rel="icon" href="/images/clap-32.png?v=2" sizes="32x32" type="image/png">
 <link rel="icon" href="/images/clap-192.png?v=2" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="/images/clap-180.png?v=2">
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Clap">
 <script src="qrcode.js"></script>
 <script src="plateau.js"></script>
+<script src="choix.js"></script>
 <style>
 /* Un plateau de tournage la nuit : bleu nuit, craie jaune, bande de film perforée qui traverse le plateau, ardoise rayée pour les moments forts. */
 @font-face { font-family: "Bricolage Grotesque"; src: url(polices/Bricolage-800.ttf) format("truetype"); font-weight: 700 900; font-display: swap }
@@ -92,6 +96,43 @@ body.travaille .marque i::before { animation: clapote 1.6s ease-in-out infinite 
 	.nav-bas svg { width: 22px; height: 22px }
 	.nav-bas a i { right: calc(50% - 22px) }
 	main { padding-bottom: calc(var(--bas-h) + env(safe-area-inset-bottom, 0px) + 24px) }
+}
+/* Clap sur le téléphone (même Wi-Fi) : l'onglet « À publier » n'existe que là */
+.seul-tel { display: none !important }
+body.tel .nav-haut a.seul-tel { display: inline-block !important }
+@media (max-width: 900px) { body.tel .nav-bas a.seul-tel { display: grid !important } body.tel .nav-bas .env { grid-template-columns: repeat(6, minmax(0, 1fr)); padding-inline: 4px } body.tel .nav-bas a { font-size: 10.5px; padding-inline: 0; letter-spacing: -0.01em } }
+.ordi { display: flex; gap: 10px; align-items: flex-start; background: var(--nuit-2); border: 1px dashed var(--trait); border-radius: 12px; padding: 12px 14px; color: var(--doux); font-size: 14px }
+.ordi::before { content: "🖥"; font-size: 18px; line-height: 1.2 }
+.ordi b { color: var(--texte) }
+.pret-tel { display: grid; gap: 10px }
+.pret-tel video { width: 100%; max-height: 70vh; border-radius: 12px; background: #000; display: block; border: 4px solid #141833 }
+.pret-tel .btn { width: 100%; white-space: normal; min-height: 46px }
+.quand-tel { color: var(--craie); font-weight: 600; font-size: 14px }
+.quand-tel.ok { color: var(--vert) }
+.quand-tel.rose { color: var(--rose) }
+.texte-tel { background: var(--nuit-2); border: 1px solid var(--trait); border-radius: 10px; padding: 10px; white-space: pre-wrap; font-size: 14px; overflow-wrap: anywhere }
+.texte-tel .h { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--doux); font-size: 13px; font-weight: 600; margin-bottom: 4px; white-space: normal }
+.mini-tel { display: grid; grid-template-columns: 46px 1fr; gap: 12px; align-items: center; text-decoration: none; color: var(--texte) }
+.mini-tel img, .mini-tel .plaque { width: 46px; aspect-ratio: 9 / 16; border-radius: 6px; object-fit: cover }
+.installer-tel { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: start; border-color: color-mix(in srgb, var(--cobalt) 55%, transparent) }
+.installer-tel img { width: 52px; height: 52px; border-radius: 12px }
+.installer-tel ol { margin: 6px 0 0; padding-left: 18px; color: var(--doux); font-size: 14px }
+/* sur un écran tactile, rien de plus petit que 44 px à toucher */
+@media (pointer: coarse) {
+	.btn-petit { min-height: 44px; padding-block: 9px }
+	.puces button, .filtres button, .onglets button, .bobine-choix button, .sugg button { min-height: 44px }
+	.lecture.petite { width: 44px; height: 44px }
+	.fermer { min-width: 44px; min-height: 44px }
+	.reseaux label, .cases label { min-height: 44px; align-items: center }
+	.chaine > button { min-height: 44px }
+	.pilote { min-height: 44px }
+	.toast button { min-height: 40px; padding-inline: 14px }
+	.haut .marque { min-height: 44px; min-width: 44px }
+	.fait a { display: inline-block; padding-block: 13px; margin-block: -13px }
+	label.rangee, .bascule, .changement .act label { min-height: 44px }
+	.champ { min-height: 44px }
+	.prog-tete .btn { min-width: 44px }
+	input[type=checkbox] { width: 20px; height: 20px }
 }
 svg.ic { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
 
@@ -217,27 +258,49 @@ select.champ { appearance: auto }
 .ou { display: flex; align-items: center; gap: 12px; color: var(--pale); font: 700 11px/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase }
 .ou::before, .ou::after { content: ""; flex: 1; height: 1px; background: var(--trait) }
 .thematiques { background: var(--surface); border: 1px solid var(--trait); border-radius: 16px; padding: 18px; display: grid; gap: 18px; min-width: 0 }
+/* « Tes vidéos ressemblent à… » : les styles en images (une vraie image de vidéo Clap par style) */
 .themes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px }
 @media (max-width: 1100px) { .themes { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
 @media (max-width: 720px) { .themes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px } }
 @media (max-width: 540px) { .themes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px } .thematiques { padding: 12px } }
-.theme { display: grid; align-content: start; gap: 3px; width: 100%; min-width: 0; background: none; border: 0; padding: 0; text-align: left; color: var(--texte); border-radius: 14px }
+.theme { display: grid; align-content: start; gap: 3px; width: 100%; min-width: 0; background: none; border: 0; padding: 0; text-align: left; color: var(--texte); border-radius: 14px; transition: opacity .2s }
 .theme .im { position: relative; display: block; aspect-ratio: 240 / 427; border-radius: 12px; overflow: hidden; background: var(--surface-2); outline: 1px solid rgba(255,255,255,.08); outline-offset: 0; transition: outline-color .15s, box-shadow .2s, transform .2s var(--doux-ease) }
 .theme img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--doux-ease), filter .2s }
 .theme:hover img { transform: scale(1.035) }
 .theme .coche { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(5,6,14,.6); border: 2px solid rgba(255,255,255,.85); color: transparent; font: 800 15px/1 var(--f-texte); box-shadow: 0 2px 8px rgba(0,0,0,.45); transition: background .15s, color .15s, transform .2s var(--doux-ease) }
 .theme b { display: block; font-size: 14px; font-weight: 700; line-height: 1.25; margin-top: 7px }
 .theme small { display: block; color: var(--pale); font-size: 12px; line-height: 1.35 }
+.theme small.raison, .sujet small.raison { color: var(--rose) }
 .theme[aria-pressed="true"] .im { outline: 3px solid var(--craie); box-shadow: 0 12px 28px -14px color-mix(in srgb, var(--craie) 70%, transparent) }
 .theme[aria-pressed="true"] .coche { background: var(--craie); border-color: var(--craie); color: var(--craie-encre); transform: scale(1.08) }
 .theme[aria-pressed="true"] b { color: var(--craie) }
-.theme .choisie { position: absolute; left: 8px; bottom: 8px; background: var(--craie); color: var(--craie-encre); font: 800 10.5px/1 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 5px 8px; box-shadow: 0 4px 12px -4px rgba(0,0,0,.6) }
+.theme .choisie { position: absolute; left: 8px; top: 10px; background: var(--craie); color: var(--craie-encre); font: 800 10.5px/1 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 5px 8px; box-shadow: 0 4px 12px -4px rgba(0,0,0,.6) }
+.theme .sans { position: absolute; left: 6px; right: 6px; bottom: 6px; text-align: center; background: rgba(5,6,14,.84); color: var(--texte); font: 700 10.5px/1.2 var(--f-texte); border-radius: 8px; padding: 5px 6px; border: 1px solid rgba(255,255,255,.18) }
+.theme.estompe .im { filter: grayscale(.85) brightness(.55) }
+.theme.estompe b { color: var(--doux) }
+.theme.estompe[aria-pressed="true"] .im { filter: grayscale(.4) brightness(.75) }
 @media (max-width: 540px) { .theme b { font-size: 13.5px } .theme small { font-size: 11.5px } }
+/* « Ta chaîne parle de… » : les sujets, en simples boutons (un symbole, un nom, une petite phrase) */
+.sujets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px }
+@media (max-width: 540px) { .sujets { grid-template-columns: 1fr 1fr } }
+.sujet { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; min-height: 48px; text-align: left; background: var(--nuit-2); border: 1px solid var(--trait); border-radius: 12px; padding: 8px 12px 8px 10px; color: var(--texte); transition: opacity .2s, border-color .15s, background .15s }
+.sujet .ic { font-size: 22px; line-height: 1; width: 28px; text-align: center }
+.sujet b { display: block; font-size: 14px; font-weight: 700; line-height: 1.25 }
+.sujet small { display: block; color: var(--pale); font-size: 12px; line-height: 1.3; margin-top: 2px }
+.sujet:hover { border-color: var(--doux) }
+.sujet[aria-pressed="true"] { border-color: var(--craie); background: color-mix(in srgb, var(--craie) 12%, var(--nuit-2)) }
+.sujet[aria-pressed="true"] b { color: var(--craie) }
+.sujet.estompe { opacity: .5 }
+.sujet.estompe[aria-pressed="true"] { opacity: .8 }
+@media (max-width: 540px) { .sujet { padding: 8px; gap: 7px; align-items: start } .sujet .ic { font-size: 19px; width: 22px } .sujet b { font-size: 13px } .sujet small { font-size: 11px } }
+.puces button.estompe { opacity: .45 }
+.alerte-choix { display: block; color: var(--rose); font-size: 13px; margin-top: 4px }
 .reglage > .note { margin-bottom: 8px }
 .thematiques.replie { gap: 12px; padding: 14px 16px }
 .mini-themes { display: flex; flex-wrap: wrap; gap: 8px }
 .mini-theme { display: inline-flex; align-items: center; gap: 8px; background: var(--nuit-2); border: 1px solid color-mix(in srgb, var(--craie) 45%, var(--trait)); border-radius: 10px; padding: 4px 10px 4px 4px; font-size: 13.5px; font-weight: 600; min-width: 0 }
 .mini-theme img { width: 27px; height: 48px; object-fit: cover; border-radius: 6px; flex: none }
+.mini-theme .ic { width: 27px; text-align: center; font-size: 18px }
 /* la barre d'envoi suit l'écran pendant qu'on choisit, à côté de la bulle « Dire quelque chose à Clap » (jamais dessous) */
 .envoi { position: sticky; bottom: calc(var(--bas-h) + env(safe-area-inset-bottom, 0px) + 12px); margin-right: clamp(0px, calc(268px - (100vw - 1260px) / 2), 268px); z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: color-mix(in srgb, var(--nuit-2) 94%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--trait); border-radius: 14px; padding: 10px 10px 10px 16px; box-shadow: 0 18px 40px -20px rgba(0,0,0,.8) }
 .envoi p { color: var(--doux); font-size: 14px; min-width: 0; flex: 1 1 220px }
@@ -551,6 +614,7 @@ audio { width: 100%; max-width: 420px; height: 38px }
 			<a href="#programme" data-vue="programme">Programme</a>
 			<a href="#bobines" data-vue="bobines">Bobines</a>
 			<a href="#coulisses" data-vue="coulisses">Coulisses</a>
+			<a href="#apublier" data-vue="apublier" class="seul-tel">À publier</a>
 		</nav>
 		<button type="button" class="pilote" id="pilote" role="switch" aria-checked="false" data-a="basculerPilote"><span>Pilote<span class="sr"> : Clap décide à ta place, dans ton plafond</span></span><span class="int" aria-hidden="true"></span></button>
 	</div>
@@ -564,6 +628,7 @@ audio { width: 100%; max-width: 420px; height: 38px }
 		<a href="#montage" data-vue="montage"><svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.5 8.5L20 18M8.5 15.5L20 6"/></svg><span>Montage</span></a>
 		<a href="#programme" data-vue="programme"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M9 10v11M15 10v11M8 2v4M16 2v4"/></svg><span>Programme</span></a>
 		<a href="#bobines" data-vue="bobines"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="6.5" r="1.6"/><circle cx="12" cy="17.5" r="1.6"/><circle cx="6.5" cy="12" r="1.6"/><circle cx="17.5" cy="12" r="1.6"/></svg><span>Bobines</span></a>
+		<a href="#apublier" data-vue="apublier" class="seul-tel"><svg class="ic" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/></svg><span>À publier</span></a>
 		<a href="#coulisses" data-vue="coulisses"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Coulisses</span></a>
 	</div>
 </nav>
@@ -583,6 +648,8 @@ audio { width: 100%; max-width: 420px; height: 38px }
 // ——— l'état, les petits outils ———
 let E = null, dernierHtml = '', pauseFichier = 0, menuChaines = false;
 let compteChoisi = (() => { try { return localStorage.getItem('clap_compte'); } catch { return null; } })();
+// un lien d'alerte ouvre la bonne chaîne et la bonne vidéo (?compte=…#montage/<id>) ; le reste de l'adresse est nettoyé
+(() => { const q = new URLSearchParams(location.search); const c = q.get('compte'); if (c) { compteChoisi = c; try { localStorage.setItem('clap_compte', c); } catch {} history.replaceState(null, '', location.pathname + location.hash); } try { sessionStorage.removeItem('clap_essai'); } catch {} })();
 const G = {};   // ce que l'utilisateur est en train d'écrire ou de choisir sur la page (gardé entre deux mises à jour)
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -595,50 +662,14 @@ const lu = (k) => { try { return localStorage.getItem(k); } catch { return null;
 const val = (k, defaut) => (G[k] !== undefined ? G[k] : defaut);
 const ICONE_LIRE = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', ICONE_PAUSE = '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
 
-const CATEGORIES = [
-	['humour', 'Humour absurde', 'Un délire complètement fou, avec un vrai fait caché dedans'],
-	['histoire', 'Histoire vraie', 'Les ratés, les morts absurdes et les secrets de l’Histoire'],
-	['pourquoi', 'Pourquoi…', 'Le corps, le quotidien : les questions qu’on n’ose pas poser'],
-	['etsi', 'Et si…', 'Un scénario impossible, expliqué pour de vrai'],
-	['science', 'Science étonnante', 'Les faits qui font dire « non ?! »'],
-	['animaux', 'Animaux incroyables', 'Les bêtes les plus bizarres et leurs super-pouvoirs'],
-	['mysteres', 'Mystères et légendes', 'Énigmes jamais résolues, légendes qui font frissonner'],
-	['marques', 'Marques et business', 'Les plus gros flops et les coups de génie des marques'],
-	['sketchs', 'Sketchs', 'Deux personnages, une situation absurde, deux voix'],
-	['savais', 'Le saviez-vous ?', 'Une anecdote en 20 secondes, pile pour faire réagir'],
-	['hypnotique', 'Hypnotique et satisfaisant', 'Des choses qui tournent et qui rebondissent, sans histoire : on ne lâche plus'],
-	['jeux', 'Jeux et défis', 'Devinettes en émojis, « Tu préfères ? », quiz : ça fait commenter'],
-	['astuces', 'Astuces du quotidien', 'Une astuce vraie et vérifiée, montrée pas à pas'],
-	['explique', 'Expliqué simplement', 'Les grandes questions expliquées par un petit bonhomme, avec humour'],
-	['duels', 'Duels et comparaisons', 'A contre B, avant et après, les chiffres qui comparent'],
-	['competitions', 'Courses et compétitions', 'Des billes aux couleurs des pays : une seule gagnera'],
-	['peur', 'Histoires qui font peur', 'Légendes et faits étranges, racontés dans le noir']];
+// les sujets (thématiques) et les styles viennent de choix.js, partagé avec le serveur, avec ce qui va ensemble (CLAP_COMPAT)
+const CATEGORIES = CLAP_SUJETS.map(([id, , n, d]) => [id, n, d]);
+const SYMBOLE = Object.fromEntries(CLAP_SUJETS.map(([id, e]) => [id, e]));
 const TONS = [['tout_public', 'Tout public', 'Aucun gros mot, regardable en famille'], ['piquant', 'Un peu piquant', 'Taquin, quelques allusions, jamais vulgaire'], ['decale', 'Très décalé', 'Gros mots permis, humour gênant, rien d’explicite']];
-// les 23 styles (une nouveauté achetée peut en ajouter un : modules/<id>/page.js complète cette liste)
-const STYLES = [
-	['dessin', '🎨', 'Dessin animé', 'Des personnages dessinés qui jouent l’histoire'],
-	['reel', '🎞', 'Images réelles', 'La voix sur de vraies photos et vidéos'],
-	['quiz', '❓', 'Quiz et défis', 'Questions, compte à rebours, réponse'],
-	['histoire_ecran', '📖', 'Histoire à l’écran', 'La phrase en gros, sur une vidéo apaisante'],
-	['sms', '💬', 'Conversation SMS', 'Une histoire racontée en messages'],
-	['vraifaux', '✅', 'Vrai ou faux ?', 'Une affirmation, 3 secondes, la réponse'],
-	['top', '🏆', 'Top 5', 'Du 5 au 1, le meilleur à la fin'],
-	['chiffres', '📏', 'L’échelle et les chiffres', 'Des nombres qui donnent le vertige'],
-	['carte', '🗺', 'Carte animée', 'Une histoire sur une carte qui bouge'],
-	['avantapres', '⏳', 'Avant / Après', 'Deux époques, l’une au-dessus de l’autre'],
-	['expression', '🗣', 'L’origine des expressions', '« Pourquoi on dit… ? »'],
-	['pov', '👀', 'Point de vue', '« Tu es… », à la première personne'],
-	['bonhommes', '✏️', 'Bonhommes et mèmes', 'Un bonhomme explique avec humour, schémas et mèmes dessinés'],
-	['astuce', '💡', 'L’astuce du quotidien', 'Une astuce vraie, pas à pas, sans une main à l’écran'],
-	['etsi', '🌍', 'Et si… ?', 'Une question folle, une réponse vraie, en schémas animés'],
-	['peur', '🌒', 'Histoires qui font peur', 'Légendes et faits étranges, la nuit, dans la brume'],
-	['emojis', '🤔', 'Devine avec des émojis', 'Des émojis, 3 secondes, trouve le mot'],
-	['preferes', '🔴', 'Tu préfères… ?', 'Deux choix impossibles, réponds en commentaire'],
-	['duel', '⚔️', 'A contre B', 'Deux rivaux, de vrais chiffres, qui gagne ?'],
-	['echappe', '🔵', 'La balle va-t-elle s’échapper ?', 'Des balles dans des anneaux qui tournent, sans voix'],
-	['course', '🏁', 'La course éliminatoire', 'Des billes-drapeaux, la dernière gagne, sans voix'],
-	['fondhypnotique', '🌀', 'Histoire sur fond hypnotique', 'L’histoire en haut, une animation apaisante en bas'],
-	['illusion', '👁', 'Illusions d’optique', 'Un défi : le voir tourner dans l’autre sens, sans voix']];
+// les 23 styles (une nouveauté achetée peut en ajouter un : modules/<id>/page.js complète cette liste) ; chacun a sa vraie image
+// de vidéo Clap (images/styles/<id>.jpg)
+const STYLES = CLAP_STYLES.map((x) => x.slice());
+const IMAGE_STYLE = new Set(CLAP_STYLES.map((x) => x[0]));
 const IMAGES_REELLES = ['reel', 'histoire_ecran', 'top', 'avantapres', 'expression', 'pov'];
 const DUREES = [['tres_courte', 'Très courte', '15 à 25 s', 20], ['courte', 'Courte', '30 à 45 s', 38], ['moyenne', 'Moyenne', '45 à 75 s', 60], ['longue', 'Longue', '1 min 30 à 3 min', 135]];
 const RESEAUX = {tiktok: 'TikTok', tiktok_business: 'TikTok', youtube: 'YouTube Shorts', instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads', x: 'X', bluesky: 'Bluesky', linkedin: 'LinkedIn', pinterest: 'Pinterest'};
@@ -647,14 +678,19 @@ const sty = (id) => STYLES.find((s) => s[0] === id);
 const nomStyle = (id) => (sty(id) ? sty(id)[2] : id ? String(id) : '');
 const cat = (id) => CATEGORIES.find((c) => c[0] === id);
 const NOM_OFFRE = {createur: 'Clap Créateur', pilote: 'Clap Pilote'};
+/** la page est ouverte sur le téléphone (même Wi-Fi, avec le code secret) : les clés, la licence et les réglages de
+ *  l'ordinateur y sont « à faire sur l'ordinateur », et les décisions qui dépensent ou publient demandent « Oui / Non » */
+const surTel = () => E?.ici === 'telephone';
+const surOrdi = (quoi) => `<div class="ordi"><span><b>À faire sur l’ordinateur.</b> ${h(quoi)}</span></div>`;
 
 let quitte = false;
 async function charger() {
 	if (quitte) { $('#contenu').innerHTML = '<div class="env vue"><div class="panneau" style="max-width:560px"><h2>Clap est fermé</h2><p class="sous">Tu peux fermer cette fenêtre. Pour le rouvrir : l’icône Clap (Bureau, menu Démarrer ou Applications).</p></div></div>'; return; }
 	try {
 		const r = await fetch('/api/etat' + (compteChoisi ? '?compte=' + encodeURIComponent(compteChoisi) : ''));
+		if (r.status === 403) { $('#contenu').innerHTML = `<div class="env vue"><div class="message err">${h((await r.json().catch(() => ({}))).erreur || 'Accès refusé.')}</div></div>`; return; }
 		E = await r.json(); compteChoisi = E.compte; afficher();
-	} catch { const s = $('#chat_etat'); if (s) s.textContent = 'page déconnectée'; if (!E || quitte) $('#contenu').innerHTML = quitte ? '<div class="env vue"><div class="panneau" style="max-width:560px"><h2>Clap est fermé</h2><p class="sous">Tu peux fermer cette fenêtre. Pour le rouvrir : l’icône Clap (Bureau, menu Démarrer ou Applications).</p></div></div>' : '<div class="env vue"><div class="message err">Clap ne répond pas. Rouvre-le avec son icône (Bureau, menu Démarrer ou Applications) : il se répare tout seul s’il le faut.</div></div>'; }
+	} catch { const s = $('#chat_etat'); if (s) s.textContent = 'page déconnectée'; if (!E || quitte) $('#contenu').innerHTML = quitte ? '<div class="env vue"><div class="panneau" style="max-width:560px"><h2>Clap est fermé</h2><p class="sous">Tu peux fermer cette fenêtre. Pour le rouvrir : l’icône Clap (Bureau, menu Démarrer ou Applications).</p></div></div>' : (location.port === '4317' || /localhost$/.test(location.hostname) ? '<div class="env vue"><div class="message err">Clap ne répond pas. Rouvre-le avec son icône (Bureau, menu Démarrer ou Applications) : il se répare tout seul s’il le faut.</div></div>' : '<div class="env vue"><div class="message err">Clap ne répond pas. Vérifie que l’ordinateur est allumé, que Clap y est ouvert, et que ton téléphone est sur le même Wi-Fi.</div></div>'); }
 }
 /** envoie une demande à Clap ; renvoie la demande rangée dans l'état (ou {erreur}) */
 async function demander(type, donnees = {}, compte) {
@@ -674,7 +710,11 @@ function dire(msg, err, action) {
 async function copier(id, b) {
 	const z = document.getElementById(id); const t = z ? (z.value ?? z.textContent) : '';
 	const ok = () => { b.textContent = 'Copié'; setTimeout(() => (b.textContent = 'Copier'), 1600); };
-	try { await navigator.clipboard.writeText(t); ok(); } catch { if (z?.select) { z.focus(); z.select(); } dire('Texte sélectionné : copie-le avec ton clavier.'); }
+	try { await navigator.clipboard.writeText(t); return ok(); } catch {}
+	// sur le Wi-Fi de la maison (http), le téléphone n'a pas le presse-papiers moderne : l'ancienne façon marche
+	const x = document.createElement('textarea'); x.value = t; x.setAttribute('readonly', ''); x.style.cssText = 'position:fixed;opacity:0;top:0;left:0'; document.body.appendChild(x);
+	x.focus(); x.setSelectionRange(0, t.length); let fait = false; try { fait = document.execCommand('copy'); } catch {} x.remove();
+	if (fait) ok(); else { if (z?.select) { z.focus(); z.select(); } dire('Texte sélectionné : copie-le avec ton clavier.'); }
 }
 
 // ——— où en est chaque vidéo (la règle commune est dans plateau.js) ———
@@ -767,7 +807,7 @@ const vignette = (v, cls = 'vign') => { const i = imageDe(v); return `<span clas
 const choixAccroche = (v) => (Number.isInteger(v.accroche_choisie) ? v.accroche_choisie : Math.max(0, (v.accroches || []).findIndex((a) => a.conseille)));
 
 // ——— la navigation ———
-const VUES = ['plateau', 'montage', 'programme', 'bobines', 'coulisses'];
+const VUES = ['plateau', 'montage', 'programme', 'bobines', 'coulisses', 'apublier'];
 function route() { const [v, arg] = location.hash.slice(1).split('/'); return {vue: VUES.includes(v) ? v : 'plateau', arg: arg ? decodeURIComponent(arg) : null}; }
 function aller(vue, arg) { const hh = '#' + vue + (arg ? '/' + encodeURIComponent(arg) : ''); if (location.hash === hh) afficher(true); else location.hash = hh; }
 addEventListener('hashchange', () => { afficher(true); scrollTo(0, 0); });
@@ -780,7 +820,8 @@ const A = {
 	tournerPrise: async () => {
 		const s = String(val('prise_sujet', '')).trim(); if (!s) { $('#prise_sujet')?.focus(); return dire('Écris d’abord ton sujet.', true); }
 		const parties = Number(val('prise_parties', '')) || null;
-		const j = await demander('nouvelle_video', {sujet: s, style: val('prise_style', '') || null, duree: val('prise_duree', '') || null, categorie: val('prise_cat', '') || null, parties});
+		const st = val('prise_style', '') || null;
+		const j = await demander('nouvelle_video', {sujet: s, style: st, duree: val('prise_duree', '') || null, categorie: st && clapSansSujet(st) ? null : val('prise_cat', '') || null, parties});
 		if (!j.erreur) { G.prise_sujet = ''; G.prise_ouverte = false; dire('« ' + s + ' » entre sur le plateau.'); afficher(true); }
 	},
 	tournerIdee: async (b) => { const i = (E.idees || []).find((x) => x.id === b.dataset.id); if (!i) return; const j = await demander('nouvelle_video', {idee: i.id, categorie: i.categorie || null, style: i.style || null, parties: Number(i.parties) || null}); if (!j.erreur) dire('« ' + i.titre + ' » entre sur le plateau.'); },
@@ -790,14 +831,14 @@ const A = {
 	annuler: async (b) => { await fetch('/api/annuler', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: b.dataset.id, compte: E.compte})}); charger(); },
 	// la mise en route
 	montrerChaine: async () => {
-		// deux façons, ou les deux : sa phrase, et/ou les thématiques choisies en images
+		// deux façons, ou les deux : sa phrase, et/ou ses choix en cliquant (styles en images, thématiques)
 		const {phrase, cats, pret} = departPret();
-		if (!pret) { $('#phrase')?.focus(); return dire('Écris ta phrase, ou choisis au moins une thématique.', true); }
+		if (!pret) { $('#phrase')?.focus(); return dire('Écris ta phrase, ou choisis au moins un style ou une thématique.', true); }
 		await poster('/api/categories', {categories: cats, ton: E.ton_chaine || null, styles: E.styles || []});
 		const existant = String(val('nom_existant', '')).trim();
 		G.ba_nom = undefined; G.ba_voix = undefined;
 		const j = await demander('bande_annonce', {phrase: phrase || null, categories: cats, ton: E.ton_chaine || null, styles: E.styles || [], existe: !!existant, nom_existant: existant || null});
-		// les thématiques se replient : la bande-annonce qui se prépare arrive juste sous la phrase
+		// les choix se replient : la bande-annonce qui se prépare arrive juste sous la phrase
 		if (!j.erreur) { G.themes_ouverts = false; afficher(true); requestAnimationFrame(() => $('.depart')?.scrollIntoView({behavior: 'smooth', block: 'start'})); }
 	},
 	ouvrirThemes: () => { G.themes_ouverts = true; afficher(true); },
@@ -805,7 +846,8 @@ const A = {
 	choisirNom: (b) => { G.ba_nom = Number(b.dataset.i); G.pop_noms = false; afficher(true); },
 	refaireBande: (b) => { G.pop_noms = false; G.pop_voix = false; demander('bande_annonce', {partie: b.dataset.partie, index: b.dataset.i !== undefined ? Number(b.dataset.i) : undefined, phrase: E.bande_annonce?.phrase}); },
 	choisirVoixBande: (b) => { G.ba_voix = b.dataset.id; G.pop_voix = false; arreterSon(); afficher(true); },
-	extraitPayant: (b) => { if (confirm(`Fabriquer un extrait de « ${b.dataset.nom} » sur ton compte ElevenLabs, pour environ 0,03 € ? Ce clic vaut ton accord.`)) demander('extrait_voix', {voix: b.dataset.id, nom: b.dataset.nom, prix: 0.03}); },
+	extraitPayant: async (b) => { const id = b.dataset.id, nom = b.dataset.nom;
+		if (await confirmer({titre: `Payer 0,03 € pour un extrait de « ${nom} » ?`, texte: 'Je le fabrique sur ton compte ElevenLabs. Ton « Oui » vaut ton accord.', oui: 'Oui, 0,03 €'})) demander('extrait_voix', {voix: id, nom, prix: 0.03, confirme: true}); },
 	ongletBio: (b) => { G.bio_onglet = b.dataset.r; afficher(true); },
 	copier: (b) => copier(b.dataset.cible, b),
 	tournerChaine: async () => {
@@ -828,7 +870,7 @@ const A = {
 	payerNon: () => { G.confirme_payer = null; afficher(true); },
 	payerOui: async (b) => {
 		const v = E.videos?.[b.dataset.id]; if (!v) return; G.confirme_payer = null;
-		const j = await demander('payer_voix', {video: v.id, accroche: choixAccroche(v), prix: clapPrix(v)});
+		const j = await demander('payer_voix', {video: v.id, accroche: choixAccroche(v), prix: clapPrix(v), confirme: true});
 		if (!j.erreur && !j.message) dire(`C’est parti : j’enregistre la voix de « ${v.titre} ».`);
 	},
 	plutotALire: (b) => { if (confirm('La garder à lire, sans voix ? Rien à payer : je la monte tout de suite.')) demander('monter', {video: b.dataset.id, sans_voix: true}); },
@@ -838,9 +880,14 @@ const A = {
 		const v = E.videos?.[b.dataset.id]; if (!v) return;
 		const reseaux = $$(`#reseaux_${v.id} input:checked`).map((x) => x.value);
 		if (!reseaux.length) return dire('Coche au moins un réseau.', true);
-		demander('publier', {video: v.id, moment: b.dataset.quand, reseaux});
+		// sur le téléphone, jamais une publication d'un seul toucher : « Oui / Non » dans la page
+		if (surTel()) { const cr = creneauPrevu(v), quandTxt = b.dataset.quand === 'maintenant' ? 'maintenant' : cr ? quand(cr) : 'au prochain créneau libre';
+			if (!(await confirmer({titre: `Publier « ${v.titre || v.id} » ${quandTxt} ?`, texte: `Sur ${reseaux.map(nomReseau).join(', ')}.`, oui: 'Oui, je publie'}))) return; }
+		demander('publier', {video: v.id, moment: b.dataset.quand, reseaux, ...(surTel() ? {confirme: true} : {})});
 	},
-	reessayerEnvoi: (b) => poster('/api/publier/reessayer', {video: b.dataset.id}),
+	reessayerEnvoi: async (b) => { const v = E.videos?.[b.dataset.id];
+		if (surTel() && !(await confirmer({titre: `Réessayer d’envoyer « ${v?.titre || b.dataset.id} » ?`, texte: 'Elle part tout de suite sur tes réseaux.', oui: 'Oui, réessayer'}))) return;
+		poster('/api/publier/reessayer', {video: b.dataset.id, confirme: true}); },
 	publiee: (b) => poster('/api/publiee', {video: b.dataset.id, publiee: b.dataset.v !== 'non'}),
 	recontroler: (b) => poster('/api/controle', {video: b.dataset.id, action: 'refaire'}),
 	accepter: (b) => { if (confirm('Elle te va comme ça, malgré ce que le contrôleur a trouvé ? Elle pourra alors être publiée.')) poster('/api/controle', {video: b.dataset.id, action: 'accepter'}); },
@@ -886,7 +933,9 @@ const A = {
 	relier: (b) => relier(b.dataset.v),
 	cocherCompteF: (b) => { const s = G.choixF || new Set(); s.has(b.dataset.id) ? s.delete(b.dataset.id) : s.add(b.dataset.id); G.choixF = s; afficher(true); },
 	publicationAuto: (b) => { const on = b.dataset.v === 'oui'; if (on && !val('pfm_accord', E.publication_auto?.actif)) return dire('Coche la case pour donner ton accord.', true); const L = comptesChoisis(); if (on && !L.length) return dire('Coche au moins un compte.', true); poster('/api/publication-auto', {actif: on, comptes: L}); },
-	pilotePlafond: () => { const p = E.pilote || {}; poster('/api/pilote', {actif: !!p.actif, plafond_mois: val('pl_plafond', p.plafond_mois), heure: val('pl_heure', p.heure || '7h00')}); },
+	pilotePlafond: async () => { const p = E.pilote || {}, plafond = val('pl_plafond', p.plafond_mois);
+		if (surTel() && !(await confirmer({titre: `Garder un plafond de ${euros(String(plafond).replace(',', '.'))} par mois ?`, texte: 'Pilote paiera les voix et publiera à ta place, jusqu’à ce plafond.', oui: 'Oui'}))) return;
+		poster('/api/pilote', {actif: !!p.actif, plafond_mois: plafond, heure: val('pl_heure', p.heure || '7h00'), confirme: true}); },
 	majLancer: async () => { await fetch('/api/maj', {method: 'POST'}); await charger(); const t = setInterval(async () => { await charger(); if (E.maj?.travail?.statut !== 'en_cours') clearInterval(t); }, 2000); },
 	licenceActiver: () => activerLicence(),
 	connexionClaude: async () => { await poster('/api/claude/connexion', {}); },
@@ -901,20 +950,25 @@ const A = {
 	licenceLiberer: async () => { if (!confirm('Retirer Clap de cet ordinateur ? Ta clé redevient libre pour un autre ordinateur. Tes vidéos restent ici.')) return; const r = await fetch('/api/licence/liberer', {method: 'POST'}); const j = await r.json().catch(() => ({})); if (!r.ok) dire(j.erreur || 'Ça n’a pas marché.', true); charger(); },
 	nouveauteActiver: (b) => activerNouveaute(b.dataset.id),
 	nouveauteInstaller: (b) => installerNouveaute(b.dataset.id),
+	installerPlusTard: () => { garder('clap_tel_installer', 'non'); afficher(true); },
 	// Pilote
 	basculerPilote: () => {
 		if (E.offre !== 'pilote') return aller('coulisses', 'diffusion');
-		if (E.pilote?.actif) return poster('/api/pilote', {actif: false, plafond_mois: Number(E.pilote.plafond_mois) || 0}).then(() => dire('Pilote arrêté : tu reprends les deux décisions.'));
+		if (E.pilote?.actif) return (async () => {
+			if (surTel() && !(await confirmer({titre: 'Arrêter Pilote ?', texte: 'Tu reprends les deux décisions : la voix et la publication.', oui: 'Oui, l’arrêter'}))) return;
+			await poster('/api/pilote', {actif: false, plafond_mois: Number(E.pilote.plafond_mois) || 0, confirme: true}); dire('Pilote arrêté : tu reprends les deux décisions.'); })();
 		G.dialogue = 'pilote'; dessinerDialogue();
 	},
 	allumerPilote: async () => {
 		if (!$('#pl_accord')?.checked) return dire('Coche la case pour donner ton accord.', true);
 		const plafond = Number(String($('#dl_plafond').value).replace(',', '.')) || 0; if (plafond <= 0) return dire('Choisis un plafond de dépense par mois.', true);
 		G.dialogue = null; dessinerDialogue();
-		const j = await poster('/api/pilote', {actif: true, plafond_mois: plafond, heure: $('#dl_heure')?.value || '7h00'});
+		const j = await poster('/api/pilote', {actif: true, plafond_mois: plafond, heure: $('#dl_heure')?.value || '7h00', confirme: true});
 		if (!j.erreur) dire(`Pilote en marche : il paie les voix et publie à ta place, jusqu’à ${euros(plafond)} par mois.`);
 	},
-	fermerDialogue: () => { G.dialogue = null; dessinerDialogue(); },
+	fermerDialogue: () => { if (G.dialogue === 'confirmer') return repondreConfirmation(false); G.dialogue = null; dessinerDialogue(); },
+	confirmerOui: () => repondreConfirmation(true),
+	confirmerNon: () => repondreConfirmation(false),
 	// les chaînes
 	menuChaines: (b, ev) => { ev.stopPropagation(); menuChaines = !menuChaines; dessinerSelecteur(); },
 	changerChaine: async (b) => { menuChaines = false; const id = b.dataset.id; if (id !== E.compte) { await fetch('/api/compte', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'choisir', id})}); compteChoisi = id; garder('clap_compte', id); for (const k of Object.keys(G)) delete G[k]; await charger(); aller('plateau'); dire('Tu es sur « ' + ((E.comptes || []).find((c) => c.id === id)?.nom || id) + ' ».'); } else dessinerSelecteur(); },
@@ -1045,15 +1099,18 @@ function bandeaux() {
 	return s;
 }
 function prise() {
-	const optStyles = STYLES.map(([id, , n]) => `<option value="${id}" ${val('prise_style', '') === id ? 'selected' : ''}>${h(n)}</option>`).join('');
+	const ps = val('prise_style', ''), pc = val('prise_cat', '');
+	const optStyles = STYLES.map(([id, , n]) => `<option value="${id}" ${ps === id ? 'selected' : ''}>${h(n)}${pc && !clapSansSujet(id) && !clapVaAvec(id, pc) ? ' (ne va pas avec cette thématique)' : ''}</option>`).join('');
+	const pasBesoin = ps && clapSansSujet(ps), incoherent = ps && pc && !pasBesoin && !clapVaAvec(ps, pc);
 	return `<div class="panneau prise"><div><h2>Une nouvelle prise</h2><p class="sous">Ton sujet à toi, en une phrase. Je l’écris, je vérifie les faits sur deux sources, puis elle t’attend pour la voix.</p></div>
 		<label class="ch" for="prise_sujet">Ton sujet<input class="champ" id="prise_sujet" data-g="prise_sujet" type="text" value="${h(val('prise_sujet', ''))}" placeholder="Par exemple : l’homme qui a vendu la tour Eiffel deux fois" autocomplete="off"></label>
 		<div class="rang">
 			<label class="ch">Style<select class="champ" data-g="prise_style" data-redessine><option value="">Je choisis pour toi</option>${optStyles}</select></label>
 			<label class="ch">Durée<select class="champ" data-g="prise_duree"><option value="">Comme d’habitude</option>${DUREES.map(([k, n, t]) => `<option value="${k}" ${val('prise_duree', '') === k ? 'selected' : ''}>${n} (${t})</option>`).join('')}</select></label>
 			<label class="ch">En une ou plusieurs vidéos<select class="champ" data-g="prise_parties"><option value="">Une seule vidéo</option>${[2, 3, 4, 5].map((n) => `<option value="${n}" ${String(val('prise_parties', '')) === String(n) ? 'selected' : ''}>Une série en ${n} parties</option>`).join('')}</select></label>
-			<label class="ch">Catégorie<select class="champ" data-g="prise_cat"><option value="">Je choisis pour toi</option>${CATEGORIES.map(([k, n]) => `<option value="${k}" ${val('prise_cat', '') === k ? 'selected' : ''}>${h(n)}</option>`).join('')}</select></label>
+			${pasBesoin ? `<label class="ch">Thématique<span class="note" style="padding-top:10px">Pas besoin de thématique pour ce style</span></label>` : `<label class="ch">Thématique<select class="champ" data-g="prise_cat" data-redessine><option value="">Je choisis pour toi</option>${CATEGORIES.map(([k, n]) => `<option value="${k}" ${pc === k ? 'selected' : ''}>${h(n)}${ps && !clapVaAvec(ps, k) ? ' (ne va pas avec ce style)' : ''}</option>`).join('')}</select></label>`}
 		</div>
+		${incoherent ? `<p class="alerte-choix">⚠ « ${h(nomStyle(ps))} » ne va pas avec « ${h(cat(pc)?.[1] || pc)} » : je garderai le style et je prendrai une thématique qui lui va.</p>` : ''}
 		${besoinPixabay(val('prise_style', '')) ? `<p class="note">Ce style prend de vraies images : il me faut ta clé Pixabay gratuite (<a href="#coulisses/argent">dans les coulisses</a>).</p>` : ''}
 		<div class="rangee"><button type="button" class="btn btn-craie" data-a="tournerPrise">Tourner ce sujet</button><button type="button" class="btn btn-ligne" data-a="basculerPrise">Fermer</button></div>${attente('nouvelle_video')}</div>`;
 }
@@ -1116,19 +1173,20 @@ const indexNomConseille = (ba) => Math.max(0, (ba.noms || []).findIndex((n) => n
 V.miseEnRoute = () => {
 	const ba = E.bande_annonce, k = E.kit || {}, kitOk = ['node', 'python', 'ffmpeg', 'moteur', 'transcription'].every((x) => k[x] === true);
 	const enCoursBA = enCours().find((d) => d.type === 'bande_annonce' && !d.partie);
-	let s = `<section class="env vue">` + `<div class="tete-vue"><div><div class="sur">Nouvelle chaîne · un seul écran</div><h1>Dis-moi ta chaîne</h1><p class="sous">En une phrase, ou en choisissant tes thématiques juste en dessous (ou les deux). Je te présente tout de suite la bande-annonce de ta chaîne : tu retouches ce qui ne te plaît pas, et on tourne.</p></div></div>`;
+	let s = `<section class="env vue">` + `<div class="tete-vue"><div><div class="sur">Nouvelle chaîne · un seul écran</div><h1>Dis-moi ta chaîne</h1><p class="sous">En une phrase, ou en choisissant juste en dessous à quoi ressemblent tes vidéos et de quoi parle ta chaîne (ou les deux). Je te présente tout de suite la bande-annonce de ta chaîne : tu retouches ce qui ne te plaît pas, et on tourne.</p></div></div>`;
 	if (!kitOk || !E.cle?.enregistree) s += avantDeCommencer(k, kitOk);
-	// ouvertes dès l'arrivée ; une fois la bande-annonce demandée, les thématiques se replient en une ligne pour qu'elle
-	// apparaisse juste en dessous (« Changer » les rouvre)
-	const nCat = (E.categories || []).length, replie = !!(ba || enCoursBA) && !G.themes_ouverts;
+	// ouverts dès l'arrivée ; une fois la bande-annonce demandée, les choix se replient en une ligne pour qu'elle apparaisse
+	// juste en dessous (« Changer » les rouvre)
+	const nSt = stylesChoisis().length, nCat = sujetsChoisis().length, replie = !!(ba || enCoursBA) && !G.themes_ouverts;
 	s += `<div class="depart">
 		<div class="facon"><div class="facon-titre"><h2 id="titre_phrase">En une phrase</h2><span class="note" id="aide_phrase">le thème et le ton de ta chaîne</span></div><textarea class="champ" id="phrase" data-g="phrase" rows="2" aria-labelledby="titre_phrase" aria-describedby="aide_phrase" placeholder="Par exemple : des histoires vraies et étonnantes du passé, racontées avec humour, pour tout le monde.">${h(val('phrase', ba?.phrase || ''))}</textarea></div>
 		<div class="ou" aria-hidden="true">ou</div>
-		${replie ? themesReplies() : `<div class="thematiques" role="group" aria-labelledby="titre_themes">
-			<div class="facon-titre"><h2 id="titre_themes">Ou choisis tes thématiques</h2><span class="note">${nCat ? `${nCat} choisie${nCat > 1 ? 's' : ''} · touche une image pour l’enlever` : 'Une ou plusieurs : touche une image pour la choisir'}</span></div>
-			${cartesThematiques()}
+		${replie ? themesReplies() : `<div class="thematiques">
+			<div role="group" aria-labelledby="titre_styles" style="display:grid;gap:12px;min-width:0"><div class="facon-titre"><h2 id="titre_styles">Tes vidéos ressemblent à…</h2><span class="note">${nSt ? `${nSt} style${nSt > 1 ? 's' : ''} choisi${nSt > 1 ? 's' : ''} · touche une image pour l’enlever` : 'Un ou plusieurs styles : touche une image pour la choisir (aucun : je mélange)'}</span></div>
+			${cartesStyles()}</div>
+			<div role="group" aria-labelledby="titre_sujets" style="display:grid;gap:12px;min-width:0"><div class="facon-titre"><h2 id="titre_sujets">Ta chaîne parle de…</h2><span class="note">${nCat ? `${nCat} thématique${nCat > 1 ? 's' : ''} choisie${nCat > 1 ? 's' : ''}` : 'Une ou plusieurs thématiques (aucune : je pars de ta phrase ou de tes styles)'}</span></div>
+			${boutonsSujets()}</div>
 			<div class="reglage"><p class="note">Le ton</p>${pucesTons()}</div>
-			<div class="reglage"><p class="note">Les styles de vidéo que tu préfères (aucun : je mélange)</p>${pucesStyles()}</div>
 			<label class="ch" for="nom_existant">Tu as déjà une chaîne ? Son nom exact, tel qu’il apparaît sur YouTube ou TikTok<input class="champ" id="nom_existant" data-g="nom_existant" value="${h(val('nom_existant', ''))}" placeholder="Laisse vide pour une nouvelle chaîne" autocomplete="off"></label>
 		</div>`}
 		${barreEnvoi(ba, enCoursBA)}
@@ -1184,28 +1242,56 @@ function annonce(ba) {
 	<div class="final"><p>Rien n’est payé à cette étape. La seule dépense viendra plus tard : la voix de chaque vidéo, avec son prix affiché avant.</p><button type="button" class="btn btn-craie btn-tourner" data-a="tournerChaine" ${noms.length || existant ? '' : 'disabled'}>Tourner ma chaîne</button></div>
 	<div style="padding:0 22px 18px">${attente('tourner_chaine')}</div></div>`;
 }
-const pucesCategories = () => `<div class="puces cartes">${CATEGORIES.map(([id, n, d]) => `<button type="button" data-a="basculerCat" data-v="${id}" aria-pressed="${(E.categories || []).includes(id)}"><span>${h(n)}</span><small>${h(d)}</small></button>`).join('')}</div>`;
-/** les thématiques de la mise en route : une carte par catégorie, avec une vraie image de vidéo Clap (app/images/thematiques/<id>.jpg) */
-const cartesThematiques = () => `<div class="themes">${CATEGORIES.map(([id, n, d]) => { const on = (E.categories || []).includes(id);
-	return `<button type="button" class="theme" data-a="basculerCat" data-v="${id}" aria-pressed="${on}"><span class="im"><img src="/images/thematiques/${id}.jpg" alt="" width="240" height="427" loading="lazy" decoding="async"><span class="coche" aria-hidden="true">✓</span>${on ? '<span class="choisie" aria-hidden="true">Choisie</span>' : ''}</span><b>${h(n)}</b><small>${h(d)}</small></button>`; }).join('')}</div>`;
-/** ce qu'on envoie à la mise en route : la phrase (assez longue pour dire quelque chose) et/ou au moins une thématique */
+/* ce qui va ensemble (choix.js) : choisir un sujet estompe les styles qui ne vont avec aucun des sujets choisis, et choisir un
+   style estompe les sujets qu'aucun style choisi ne sert ; tout reste cliquable, avec une courte explication */
+const sujetsChoisis = () => (E.categories || []).filter((c) => cat(c));
+const stylesChoisis = () => (E.styles || []).filter((x) => sty(x));
+const enListe = (L) => (L.length > 1 ? L.slice(0, -1).join(', ') + ' et ' + L[L.length - 1] : L.join(''));
+function raisonStyle(id, sujets = sujetsChoisis()) {
+	if (!clapStyleEstompe(id, sujets)) return '';
+	return sujets.length > 2 ? 'Ne va avec aucune de tes thématiques' : 'Ne va pas avec ' + enListe(sujets.map((c) => cat(c)[1]));
+}
+function raisonSujet(id, styles = stylesChoisis()) {
+	if (!clapSujetEstompe(id, styles)) return '';
+	if (styles.every((x) => clapSansSujet(x))) return styles.length > 1 ? 'Tes styles n’ont pas besoin de thématique' : `« ${nomStyle(styles[0])} » n’a pas besoin de thématique`;
+	return styles.length > 2 ? 'Ne va avec aucun de tes styles' : 'Ne va pas avec ' + enListe(styles.map((x) => '« ' + nomStyle(x) + ' »'));
+}
+const imageStyle = (id, emoji) => (IMAGE_STYLE.has(id) ? `<img src="/images/styles/${id}.jpg" alt="" width="240" height="427" loading="lazy" decoding="async">` : `<span class="plaque grande"><span style="font-size:40px">${h(emoji || '🎬')}</span></span>`);
+/** « Tes vidéos ressemblent à… » : une carte par style, avec une vraie image de vidéo Clap (images/styles/<id>.jpg) */
+const cartesStyles = () => `<div class="themes">${STYLES.map(([id, emoji, n, d]) => { const on = (E.styles || []).includes(id), r = raisonStyle(id), sans = clapSansSujet(id);
+	return `<button type="button" class="theme${r ? ' estompe' : ''}" data-a="basculerStyle" data-v="${id}" aria-pressed="${on}"><span class="im">${imageStyle(id, emoji)}<span class="coche" aria-hidden="true">✓</span>${sans ? '<span class="sans">Pas besoin de thématique</span>' : ''}${on ? '<span class="choisie" aria-hidden="true">Choisi</span>' : ''}</span><b>${h(n)}</b><small class="${r ? 'raison' : ''}">${h(r || d)}</small></button>`; }).join('')}</div>`;
+/** « Ta chaîne parle de… » : un bouton par sujet (un symbole, son nom, sa petite phrase) */
+const boutonsSujets = () => `<div class="sujets">${CATEGORIES.map(([id, n, d]) => { const on = (E.categories || []).includes(id), r = raisonSujet(id);
+	return `<button type="button" class="sujet${r ? ' estompe' : ''}" data-a="basculerCat" data-v="${id}" aria-pressed="${on}" title="${h(d)}"><span class="ic" aria-hidden="true">${SYMBOLE[id] || ''}</span><span style="min-width:0"><b>${h(n)}</b><small class="${r ? 'raison' : ''}">${h(r || d)}</small></span></button>`; }).join('')}</div>`;
+const pucesCategories = () => `<div class="puces cartes">${CATEGORIES.map(([id, n, d]) => { const r = raisonSujet(id); return `<button type="button" class="${r ? 'estompe' : ''}" data-a="basculerCat" data-v="${id}" aria-pressed="${(E.categories || []).includes(id)}"><span>${SYMBOLE[id] || ''} ${h(n)}</span><small class="${r ? 'raison' : ''}" style="${r ? 'color:var(--rose)' : ''}">${h(r || d)}</small></button>`; }).join('')}</div>`;
+/** ce qu'on envoie à la mise en route : la phrase (assez longue pour dire quelque chose) et/ou au moins un choix (style ou sujet) */
 function departPret() {
-	const phrase = String(val('phrase', E.bande_annonce?.phrase || '')).trim(), cats = (E.categories || []).filter((c) => cat(c));
-	return {phrase, cats, pret: phrase.length >= 8 || cats.length > 0};
+	const phrase = String(val('phrase', E.bande_annonce?.phrase || '')).trim(), cats = sujetsChoisis(), styles = stylesChoisis();
+	return {phrase, cats, styles, pret: phrase.length >= 8 || cats.length > 0 || styles.length > 0};
+}
+/** ce qui ne va pas ensemble dans ses choix, dit avant l'envoi (jamais de combinaison incohérente envoyée sans qu'il l'ait vue) */
+function alertesChoix(cats, styles) {
+	return clapIncoherences(cats, styles).map((x) => x.style ? `⚠ « ${h(nomStyle(x.style))} » ne va avec aucune de tes thématiques : je ne les mélangerai pas.`
+		: styles.every((y) => clapSansSujet(y)) ? `⚠ « ${h(cat(x.sujet)[1])} » : tes styles n’ont pas besoin de thématique, je ne m’en servirai pas avec eux.`
+		: `⚠ « ${h(cat(x.sujet)[1])} » ne va avec aucun de tes styles : je ne les mélangerai pas.`);
 }
 function texteEnvoi(d) {
-	const noms = d.cats.map((c) => cat(c)[1]), liste = noms.length > 3 ? noms.slice(0, 3).join(', ') + ` et ${noms.length - 3} autre${noms.length > 4 ? 's' : ''}` : noms.join(', ');
-	const th = noms.length ? `${noms.length} thématique${noms.length > 1 ? 's' : ''} : <b>${h(liste)}</b>` : '';
-	if (d.phrase.length >= 8) return th ? `Ta phrase et ${th}` : '<b>Ta phrase</b>. Tu peux aussi choisir des thématiques.';
-	if (th) return d.phrase ? `${th}, avec ta phrase` : th;
-	return d.phrase ? 'Écris un peu plus (une phrase), ou choisis au moins une thématique.' : 'Écris ta phrase, ou choisis au moins une thématique.';
+	const court = (L) => (L.length > 3 ? L.slice(0, 3).join(', ') + ` et ${L.length - 3} autre${L.length > 4 ? 's' : ''}` : L.join(', '));
+	const st = d.styles.length ? `${d.styles.length} style${d.styles.length > 1 ? 's' : ''} : <b>${h(court(d.styles.map(nomStyle)))}</b>` : '';
+	const th = d.cats.length ? `${d.cats.length} thématique${d.cats.length > 1 ? 's' : ''} : <b>${h(court(d.cats.map((c) => cat(c)[1])))}</b>` : '';
+	const choix = [st, th].filter(Boolean).join(' · ');
+	const alertes = alertesChoix(d.cats, d.styles).map((a) => `<span class="alerte-choix">${a}</span>`).join('');
+	if (d.phrase.length >= 8) return (choix ? `Ta phrase · ${choix}` : '<b>Ta phrase</b>. Tu peux aussi choisir des styles et des thématiques.') + alertes;
+	if (choix) return (d.phrase ? `${choix}, avec ta phrase` : choix) + alertes;
+	return d.phrase ? 'Écris un peu plus (une phrase), ou choisis au moins un style ou une thématique.' : 'Écris ta phrase, ou choisis au moins un style ou une thématique.';
 }
-/** les thématiques repliées (après l'envoi) : les images choisies en petit, et de quoi les rouvrir */
+/** les choix repliés (après l'envoi) : les styles choisis en petit, les thématiques, et de quoi les rouvrir */
 function themesReplies() {
-	const L = (E.categories || []).filter((c) => cat(c)), ton = TONS.find((x) => x[0] === E.ton_chaine)?.[1], st = (E.styles || []).map(nomStyle).filter(Boolean);
-	const detail = [ton ? 'ton ' + ton.toLowerCase() : '', st.length ? `${st.length} style${st.length > 1 ? 's' : ''} préféré${st.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
-	return `<div class="thematiques replie"><div class="facon-titre"><h2>Tes thématiques</h2></div><div class="mini-themes">${L.length ? L.map((c) => `<span class="mini-theme"><img src="/images/thematiques/${c}.jpg" alt="" width="240" height="427"><span>${h(cat(c)[1])}</span></span>`).join('') : '<span class="note">Aucune thématique choisie : je pars de ta phrase.</span>'}</div>
-		${detail ? `<p class="note">${h(detail)}</p>` : ''}<div><button type="button" class="btn btn-ligne btn-petit" data-a="ouvrirThemes">Changer mes thématiques, le ton ou les styles</button></div></div>`;
+	const S = stylesChoisis(), L = sujetsChoisis(), ton = TONS.find((x) => x[0] === E.ton_chaine)?.[1];
+	const morceaux = S.map((x) => `<span class="mini-theme">${IMAGE_STYLE.has(x) ? `<img src="/images/styles/${x}.jpg" alt="" width="240" height="427">` : `<span class="ic">${h(sty(x)?.[1] || '🎬')}</span>`}<span>${h(nomStyle(x))}</span></span>`)
+		.concat(L.map((c) => `<span class="mini-theme"><span class="ic">${SYMBOLE[c] || ''}</span><span>${h(cat(c)[1])}</span></span>`));
+	return `<div class="thematiques replie"><div class="facon-titre"><h2>Tes choix</h2></div><div class="mini-themes">${morceaux.join('') || '<span class="note">Rien de choisi en cliquant : je pars de ta phrase.</span>'}</div>
+		${ton ? `<p class="note">${h('ton ' + ton.toLowerCase())}</p>` : ''}<div><button type="button" class="btn btn-ligne btn-petit" data-a="ouvrirThemes">Changer mes styles, mes thématiques ou le ton</button></div></div>`;
 }
 const barreEnvoi = (ba, enCoursBA) => { const d = departPret();
 	if (enCoursBA) return '';   // pendant qu'elle se prépare, la carte juste en dessous le dit (avec « Annuler »)
@@ -1216,7 +1302,7 @@ function majEnvoi() {
 	const d = departPret(); b.disabled = !d.pret; t.innerHTML = texteEnvoi(d); $('#envoi').classList.toggle('pret', d.pret);
 }
 const pucesTons = () => `<div class="puces cartes">${TONS.map(([id, n, d]) => `<button type="button" data-a="choisirTon" data-v="${id}" aria-pressed="${E.ton_chaine === id}"><span>${h(n)}</span><small>${h(d)}</small></button>`).join('')}</div>`;
-const pucesStyles = () => `<div class="puces">${STYLES.map(([id, , n]) => `<button type="button" data-a="basculerStyle" data-v="${id}" aria-pressed="${(E.styles || []).includes(id)}">${h(n)}</button>`).join('')}</div>`;
+const pucesStyles = () => `<div class="puces">${STYLES.map(([id, , n]) => { const r = raisonStyle(id); return `<button type="button" class="${r ? 'estompe' : ''}" data-a="basculerStyle" data-v="${id}" aria-pressed="${(E.styles || []).includes(id)}" ${r ? `title="${h(r)}"` : ''}>${h(n)}${r ? `<span class="sr"> (${h(r)})</span>` : ''}</button>`; }).join('')}</div>${alertesChoix(sujetsChoisis(), stylesChoisis()).map((a) => `<span class="alerte-choix">${a}</span>`).join('')}`;
 
 /* ---------- SALLE DE MONTAGE ---------- */
 V.montage = (id) => {
@@ -1271,7 +1357,7 @@ function salleVoix(v, titre) {
 	s += accroches(v, true) + storyboard(v) + faits(v);
 	s += `<div class="decision"><div><div class="prix">${euros(prix)}</div><p class="det">${v.caracteres ? fr(v.caracteres) + ' caractères · ' : ''}${v.duree ? h(dureeTxt(v)) + ' · ' : ''}voix de ${h(nomVoix)}<br>Payé directement à ElevenLabs, sur ton compte.</p></div>
 		<div class="boutons">${confirme ? '' : `<button type="button" class="btn btn-craie" data-a="payer" data-id="${h(v.id)}">Je paie la voix · ${euros(prix)}</button>`}${v.style === 'sms' ? `<button type="button" class="btn btn-ligne btn-petit" data-a="plutotALire" data-id="${h(v.id)}">Plutôt à lire, sans voix (gratuit)</button>` : ''}</div>
-		${confirme ? `<div class="confirme"><p>Je dépense <b>${euros(prix)}</b> sur ton compte ElevenLabs pour enregistrer cette voix. Ensuite je monte et je fais contrôler la vidéo, sans rien te demander.</p><button type="button" class="btn btn-craie btn-petit" id="payer_oui" data-a="payerOui" data-id="${h(v.id)}">Oui, je paie</button><button type="button" class="btn btn-ligne btn-petit" data-a="payerNon">Pas encore</button></div>` : ''}</div>`;
+		${confirme ? `<div class="confirme"><p><b>Payer ${euros(prix)} pour la voix de « ${h(v.titre || v.id)} » ?</b> Je les dépense sur ton compte ElevenLabs, puis je monte et je fais contrôler la vidéo, sans rien te demander.</p><button type="button" class="btn btn-craie btn-petit" id="payer_oui" data-a="payerOui" data-id="${h(v.id)}">Oui, je paie</button><button type="button" class="btn btn-ligne btn-petit" data-a="payerNon">Non, pas encore</button></div>` : ''}</div>`;
 	return s + changement(v, 'Avant la voix, c’est gratuit.');
 }
 function blocControle(v) {
@@ -1528,6 +1614,59 @@ function etatCompil(c) {
 	return `<div class="rangee"><span class="note">À poster toi-même sur YouTube.</span><button type="button" class="btn btn-ligne btn-petit" data-a="compilPubliee" data-id="${h(c.id)}">Je l’ai publiée</button></div>`;
 }
 
+/* ---------- À PUBLIER (sur le téléphone) ---------- */
+// ce que faisait l'ancienne page téléphone : les vidéos validées, à enregistrer, leurs textes à copier, « Je l'ai publiée »
+const pretesAPublier = () => videos().filter((v) => clapMontee(v) && v.publication && (valide(v) || v.publiee));
+const prevueTel = (v) => v.diffusion?.prevue || (creneauPrevu(v) ? creneauPrevu(v).toISOString() : null);
+const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const NOMS_TEXTES = [['titre', 'Titre (YouTube, TikTok)'], ['description', 'Description (YouTube)'], ['tiktok', 'Texte TikTok, Instagram et Facebook'], ['commentaire', 'Commentaire à épingler']];
+function carteAPublier(v) {
+	const p = v.publication || {}, q = prevueTel(v), auto = v.diffusion?.mode === 'auto', pa = v.publication_auto, rs = (v.diffusion?.reseaux || []).map(nomReseau).join(', ');
+	let etat;
+	if (v.publiee) etat = `<p class="quand-tel ok">Publiée le ${h(dateCourte(v.publiee))}</p>`;
+	else if (pa?.statut === 'erreur') etat = '<p class="quand-tel rose">L’envoi automatique a échoué : publie-la à la main, ou réessaie depuis la salle de montage.</p>';
+	else if (auto) etat = `<p class="quand-tel ok">Part toute seule ${h(quand(q))} sur ${h(rs)}${v.son_tiktok ? '. Sur TikTok, publie-la toi-même avec le son conseillé' : ''}</p>`;
+	else if (v.diffusion) etat = `<p class="quand-tel">À publier ${h(quand(q))}, sur ${h(rs)}</p>`;
+	else etat = `<p class="quand-tel">Prête : publie-la quand tu veux${q ? ' (son créneau : ' + h(quand(q)) + ')' : ''}</p>`;
+	const textes = NOMS_TEXTES.filter(([k]) => p[k]).map(([k, n]) => `<div class="texte-tel"><div class="h"><span>${n}</span><button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="tp_${h(v.id)}_${k}">Copier</button></div><span id="tp_${h(v.id)}_${k}">${h(p[k])}</span></div>`).join('');
+	const S = v.son_tiktok, deux = !!(S && v.video.tiktok);
+	return `<div class="panneau pret-tel" style="position:relative">${!v.publiee && !v.diffusion ? '<span class="pastille">À toi</span>' : ''}<h2>${h(v.titre || v.id)}</h2>${etat}
+		<video controls playsinline preload="metadata" ${v.video.couverture ? `poster="${fichier(v.video.couverture)}"` : ''} src="${fichier(v.video.fichier)}"></video>
+		${S ? `<div class="texte-tel"><div class="h"><span>Pour TikTok : ajoute ce son dans l’application</span></div><b>${h(S.titre)}</b>${S.artiste ? ' · ' + h(S.artiste) : ''}${S.moment ? '<br>À partir de ' + h(S.moment) : ''}${S.volume ? ', volume ' + h(S.volume) : ''}${S.secours ? '<br><small>Si ton compte ne le trouve pas : « ' + h(S.secours) + ' »</small>' : ''}</div>` : ''}
+		${deux ? `<a class="btn btn-craie" href="${fichier(v.video.tiktok)}" download>Enregistrer la version pour TikTok (sans musique)</a>` : ''}
+		<a class="btn ${deux ? 'btn-discret' : 'btn-craie'}" href="${fichier(v.video.fichier)}" download>Enregistrer la vidéo${deux ? ' (avec sa musique, pour YouTube et Instagram)' : ''}</a>
+		${iphone ? '<p class="note">Sur iPhone : touche « Enregistrer la vidéo », puis le bouton Partager › « Enregistrer la vidéo » pour la mettre dans tes Photos.</p>' : ''}
+		${v.video.couverture ? `<a class="btn btn-ligne" href="${fichier(v.video.couverture)}" download>Enregistrer la couverture</a>` : ''}
+		${textes || '<p class="note">Les textes de publication ne sont pas encore prêts.</p>'}
+		${v.publiee ? `${champCapture(v.id, 'Envoyer une capture de mes statistiques').replace('btn-petit', '')}<p class="note">Une capture des statistiques de la vidéo (vues, part regardée) : je lis les chiffres pour toi.</p>${attente(['lire_resultats'], v.id)}
+			${pa ? '' : `<button type="button" class="btn btn-ligne" data-a="publiee" data-v="non" data-id="${h(v.id)}">Je ne l’ai pas encore publiée</button>`}`
+			: auto && !v.son_tiktok && pa?.statut !== 'erreur' ? '' : `<button type="button" class="btn btn-craie" style="background:var(--vert);color:#06210f" data-a="publiee" data-id="${h(v.id)}">Je l’ai publiée</button>`}
+		<a class="btn btn-ligne" href="#montage/${encodeURIComponent(v.id)}">Ouvrir en salle de montage</a></div>`;
+}
+/** « Mets Clap sur ton écran d'accueil » : la marche à suivre pour iPhone et pour Android, masquée une fois installée */
+function carteInstaller() {
+	if (!surTel() || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || lu('clap_tel_installer') === 'non') return '';
+	const android = /Android/i.test(navigator.userAgent);
+	const etapes = iphone ? '<li>Dans Safari, touche le bouton Partager (le carré avec une flèche vers le haut).</li><li>Choisis « Sur l’écran d’accueil », puis « Ajouter ».</li>'
+		: android ? '<li>Dans Chrome, touche le menu ⋮ en haut à droite.</li><li>Choisis « Ajouter à l’écran d’accueil » (ou « Installer l’application »), puis « Ajouter ».</li>'
+		: '<li>Dans le menu de ton navigateur, choisis « Ajouter à l’écran d’accueil ».</li>';
+	return `<div class="panneau installer-tel"><img src="/images/clap-192.png?v=2" alt=""><div><h3>Mets Clap sur ton écran d’accueil</h3><ol>${etapes}</ol><p class="note" style="margin-top:6px">Clap s’ouvre alors d’un geste, comme une application, en entier. Il marche sur le même Wi-Fi que l’ordinateur ; hors de chez toi, ce sont les alertes qui prennent le relais.</p>
+		<div class="rangee" style="margin-top:10px"><button type="button" class="btn btn-ligne btn-petit" data-a="installerPlusTard">Plus tard</button></div></div></div>`;
+}
+V.apublier = () => {
+	const L = pretesAPublier(), cle = (v) => new Date(prevueTel(v) || '2999-01-01').getTime();
+	const aPublier = L.filter((v) => !v.publiee).sort((a, b) => cle(a) - cle(b)), faites = L.filter((v) => v.publiee);
+	const toi = videos().filter((v) => { const a = aToi(v); return a && a !== 'publier'; });
+	let s = `<section class="env vue">` + tete('À publier', 'Prêtes à publier', 'Tes vidéos validées par le contrôleur : enregistre-les, copie leurs textes, et dis-moi quand elles sont parties.');
+	s += carteInstaller();
+	if (toi.length) s += `<div class="panneau" style="display:grid;gap:10px"><h2>À toi <span class="puce" style="vertical-align:middle">${toi.length}</span></h2>${toi.map((v) => { const p = pastille(v), i = imageDe(v);
+		return `<a class="mini-tel" href="#montage/${encodeURIComponent(v.id)}">${i ? `<img src="${fichier(i)}" alt="">` : '<span class="plaque"></span>'}<span><b>${h(v.titre || v.id)}</b><br><small class="note">${aToi(v) === 'payer' ? (p?.cls === 'plaf' ? 'Plafond de Pilote atteint : la voix ' : 'La voix à payer : ') + euros(clapPrix(v)) : 'Le contrôleur a trouvé un problème : à revoir'}</small></span></a>`; }).join('')}</div>`;
+	s += aPublier.map(carteAPublier).join('') || '<div class="vide">Rien à publier pour l’instant. Les vidéos validées par le contrôleur arrivent ici toutes seules.</div>';
+	s += `<div class="panneau" style="display:grid;gap:8px"><a class="btn btn-ligne" href="/api/agenda.ics?compte=${encodeURIComponent(E.compte)}" download style="white-space:normal">Ajouter les rappels de publication à mon agenda</a><p class="note">Un rappel à l’heure de chaque vidéo du programme, même quand l’ordinateur est éteint.</p></div>`;
+	if (faites.length) s += `<details class="texte" ${G.faites_ouvert ? 'open' : ''} ontoggle="G.faites_ouvert=this.open"><summary>Déjà publiées (${faites.length})</summary><div style="display:grid;gap:14px;margin-top:12px">${faites.map(carteAPublier).join('')}</div></details>`;
+	return s + '</section>';
+};
+
 /* ---------- COULISSES ---------- */
 const ONGLETS = [['chaine', 'Ta chaîne'], ['videos', 'Tes vidéos'], ['diffusion', 'Diffusion'], ['argent', 'Argent et clés'], ['nouveautes', 'Nouveautés'], ['aide', 'Aide']];
 V.coulisses = (o) => {
@@ -1551,7 +1690,7 @@ function coulChaine() {
 		<div class="rangee" style="justify-content:space-between"><label class="rangee" style="font-size:13.5px;color:var(--doux)"><input type="checkbox" data-g="gout_tous" ${val('gout_tous', false) ? 'checked' : ''} style="accent-color:var(--craie)">Pour toutes mes chaînes</label><button type="button" class="btn btn-discret btn-petit" data-a="ajouterGout">Retenir</button></div>${attente('gout')}</div>
 	<div class="panneau"><h2>${h(c.nom || nomChaine())}</h2>${c.pseudo ? `<p class="note">@${h(String(c.pseudo).replace(/^@/, ''))}</p>` : ''}
 		${['youtube', 'tiktok', 'instagram'].map((k) => b[k] ? `<div class="txt-pub"><div class="h"><label for="bio_${k}">Présentation ${{youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram'}[k]}</label><button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="bio_${k}">Copier</button></div><textarea class="champ" readonly id="bio_${k}" rows="3">${h(b[k])}</textarea></div>` : '').join('') || '<p class="note">Les présentations arrivent avec la bande-annonce de ta chaîne.</p>'}</div>
-	<div class="panneau"><h2>Catégories et ton</h2><p class="sous">Je m’y tiens pour tes idées et ton programme.</p>${pucesCategories()}<p class="note">Le ton</p>${pucesTons()}</div>
+	<div class="panneau"><h2>Tes thématiques et le ton</h2><p class="sous">De quoi parle ta chaîne : je m’y tiens pour tes idées et ton programme, avec des styles qui vont avec (tes styles sont dans « Tes vidéos »).</p>${pucesCategories()}<p class="note">Le ton</p>${pucesTons()}</div>
 	${T ? `<div class="panneau"><h2>Le territoire de ta chaîne</h2><p class="sous">Tiré au hasard pour toi seul, pour que tes histoires ne soient pas celles de tout le monde.</p><div class="puces">${[...(T.regions || []), ...(T.epoques || []), ...(T.domaines || [])].map((x) => `<span class="puce">${h(x)}</span>`).join('')}</div></div>` : ''}
 	<div class="panneau"><h2>Ton objectif</h2>${['youtube', 'tiktok', 'instagram'].filter((k) => o.abonnes?.[k] !== undefined).map((k) => `<div><div class="ligne-k" style="border:0;padding:0"><span>${{youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram'}[k]}</span><b>${fr(o.abonnes[k])} / ${fr(o.cible)}</b></div><div class="jauge"><i style="width:${Math.min(100, (100 * o.abonnes[k]) / o.cible)}%"></i></div></div>`).join('') || '<p class="sous">Note tes abonnés de temps en temps : tu verras ta progression et la date estimée de ton objectif.</p>'}
 		${r ? `<p class="message">${h(r)}</p>` : ''}
@@ -1587,9 +1726,10 @@ function coulDiffusion() {
 	if (E.offre === 'pilote') s += publicationAuto();
 	const T = E.telephone || {};
 	if (T.actif) setTimeout(dessinerQr, 0);
-	s += `<div class="panneau"><h2>Sur ton téléphone</h2><p class="sous">Tes vidéos prêtes à publier, à enregistrer, avec les textes à copier et « Je l’ai publiée ». Seulement sur le Wi-Fi de ta maison, protégée par un code secret.</p>
-		${T.actif ? (T.adresse ? `<div class="qr" id="qr"></div><p class="note" style="word-break:break-all">${h(T.adresse)}</p><p class="note">Scanne le code avec ton téléphone, puis ajoute Clap à ton écran d’accueil (la page te montre comment, sur iPhone et sur Android) : il s’ouvre comme une application. Ça marche sur le même Wi-Fi que l’ordinateur ; hors de chez toi, ce sont les alertes qui prennent le relais, avec la vidéo jointe.</p><p class="note">Ce code est secret : ne le partage pas.</p><div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="telephone" data-v="code">Changer le code secret</button><button type="button" class="btn btn-ligne btn-petit" data-a="telephone" data-v="non">Désactiver</button></div>` : '<p class="message">L’ordinateur n’est relié à aucun Wi-Fi : connecte-le, puis reviens ici.</p>')
-		: `<p class="note">Ton ordinateur peut te demander d’autoriser « node » à recevoir des connexions : accepte, pour les réseaux privés seulement. Pas sur un Wi-Fi public.</p><button type="button" class="btn btn-discret btn-petit" data-a="telephone" data-v="oui" style="justify-self:start">Activer la page téléphone</button>`}</div>`;
+	if (surTel()) s += `<div class="panneau"><h2>Clap sur ton téléphone</h2><p class="sous">Tu y es : tout Clap marche ici, sur le Wi-Fi de ta maison. L’onglet « À publier » garde tes vidéos prêtes, à enregistrer, avec leurs textes à copier.</p>${surOrdi('Changer le code secret ou couper l’accès du téléphone : sur l’ordinateur, Coulisses › Diffusion. Un nouveau code coupe tous les anciens téléphones.')}</div>`;
+	else s += `<div class="panneau"><h2>Clap sur ton téléphone</h2><p class="sous">Tout Clap sur ton téléphone : le plateau, la salle de montage, tes deux décisions (toujours avec « Oui / Non »), et tes vidéos prêtes à publier. Seulement sur le Wi-Fi de ta maison, avec un code secret. Les clés, la licence et la mise à jour restent sur l’ordinateur.</p>
+		${T.actif ? (T.adresse ? `<div class="qr" id="qr"></div><p class="note" style="word-break:break-all">${h(T.adresse)}</p><p class="note">Scanne le code avec ton téléphone : Clap s’ouvre en entier. Ajoute-le ensuite à ton écran d’accueil (l’onglet « À publier » te montre comment, sur iPhone et sur Android) : il s’ouvre comme une application. Ça marche sur le même Wi-Fi que l’ordinateur ; hors de chez toi, ce sont les alertes qui prennent le relais, avec la vidéo jointe.</p><p class="note">Ce code est secret : ne le partage pas. « Changer le code secret » coupe tous les téléphones déjà reliés (rescanne le nouveau).</p><div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="telephone" data-v="code">Changer le code secret</button><button type="button" class="btn btn-ligne btn-petit" data-a="telephone" data-v="non">Désactiver</button></div>` : '<p class="message">L’ordinateur n’est relié à aucun Wi-Fi : connecte-le, puis reviens ici.</p>')
+		: `<p class="note">Ton ordinateur peut te demander d’autoriser « node » à recevoir des connexions : accepte, pour les réseaux privés seulement. Pas sur un Wi-Fi public.</p><button type="button" class="btn btn-discret btn-petit" data-a="telephone" data-v="oui" style="justify-self:start">Ouvrir Clap à mon téléphone</button>`}</div>`;
 	s += alertes();
 	s += `<div class="panneau"><h2>Tes vidéos dans d’autres langues</h2><p class="sous">${E.offre === 'pilote' ? 'Ouvre une vidéo finie en salle de montage : je la traduis et je l’adapte (les blagues aussi), une voix de la langue la lit, et elle arrive sur la chaîne de ton choix avec sa carte « Je paie la voix ».' : 'Avec Clap Pilote, je refais tes vidéos dans une autre langue, sur une chaîne à part : même histoire, nouvelle voix, textes traduits.'}</p>${(E.comptes || []).length < 2 ? '<p class="note">Pour une chaîne dans une autre langue, ajoute d’abord une chaîne (en haut, à côté du nom).</p>' : ''}</div>`;
 	return s;
@@ -1600,7 +1740,8 @@ function alertes() {
 	if (Al.actif) setTimeout(dessinerQrAlertes, 0);
 	const cases = [['valider', 'Les cartes « À toi » (la voix à payer, une vidéo à revoir)'], ['publier', 'L’heure de publier, avec la vidéo jointe et le son TikTok conseillé'], ['problemes', 'Les problèmes (envoi raté, Clap bloqué, plafond atteint)'], ['succes', 'Les bonnes nouvelles (une vidéo qui décolle)']];
 	return `<div class="panneau"><h2>Les alertes sur ton téléphone</h2><p class="sous">Même loin de l’ordinateur. Il faut l’application gratuite ntfy (Android et iPhone, sans compte). L’ordinateur reste allumé avec Clap ouvert : c’est lui qui envoie.</p>
-		${Al.actif && Al.lien ? `<div class="qr" id="qr_alertes"></div><p class="note">Scanne ce code avec ton téléphone. Sinon, dans ntfy, touche + et tape : <b style="word-break:break-all">${h(Al.sujet)}</b></p>
+		${Al.actif && Al.lien ? `${surTel() ? `<a class="btn btn-craie" style="justify-self:start" href="${h(Al.lien.appli)}">M’abonner dans ntfy</a><p class="note">Ou, dans ntfy, touche + et tape : <b style="word-break:break-all">${h(Al.sujet)}</b></p>` : `<div class="qr" id="qr_alertes"></div><p class="note">Scanne ce code avec ton téléphone. Sinon, dans ntfy, touche + et tape : <b style="word-break:break-all">${h(Al.sujet)}</b></p>`}
+				<p class="note">Sur le Wi-Fi de la maison, toucher une alerte ouvre la bonne vidéo dans Clap, sur ton téléphone.</p>
 			<div class="cases">${cases.map(([k, n]) => `<label><input type="checkbox" data-a="alerteQuoi" data-k="${k}" ${Q[k] !== false ? 'checked' : ''}>${h(n)}</label>`).join('')}</div>
 			<div class="rangee"><button type="button" class="btn btn-discret btn-petit" data-a="essaiAlerte">Envoyer un essai</button><button type="button" class="btn btn-ligne btn-petit" data-a="alertes" data-v="nouveau_code">Changer le code</button><button type="button" class="btn btn-ligne btn-petit" data-a="alertes" data-v="arreter">Arrêter les alertes</button></div>
 			<p class="note">Les alertes passent par le serveur public de ntfy, avec ce code secret ; une vidéo jointe y est effacée au bout de quelques heures.</p>`
@@ -1610,7 +1751,7 @@ function publicationAuto() {
 	const pa = E.publication_auto || {}, ok = E.cle_postforme?.enregistree, Z = comptesF;
 	let s = `<div class="panneau"><h2>La publication automatique</h2><p class="sous">Tes vidéos décidées partent toutes seules sur tes réseaux, par Post for Me (un service qui ne fait que publier et qui a déjà l’accord des réseaux). Environ 10 $ par mois chez eux (leur site, novembre 2026), tous tes réseaux et toutes tes chaînes compris.</p>
 		${ok ? '<div class="cle"><span>Ta clé Post for Me</span><span class="ok">enregistrée</span></div>' : '<p class="note">Crée un compte sur postforme.dev, un projet en mode « Quickstart », puis une clé d’API, et colle-la ici.</p>'}
-		<div class="rangee"><input class="champ" id="cle_pfm" type="password" autocomplete="off" placeholder="${ok ? 'Remplacer ta clé' : 'Colle ta clé Post for Me'}" style="flex:1;min-width:200px"><button type="button" class="btn btn-discret btn-petit" data-a="enregistrerCle" data-service="postforme" data-champ="cle_pfm">Enregistrer</button></div>`;
+		${surTel() ? surOrdi('Ta clé Post for Me se colle sur l’ordinateur.') : `<div class="rangee"><input class="champ" id="cle_pfm" type="password" autocomplete="off" placeholder="${ok ? 'Remplacer ta clé' : 'Colle ta clé Post for Me'}" style="flex:1;min-width:200px"><button type="button" class="btn btn-discret btn-petit" data-a="enregistrerCle" data-service="postforme" data-champ="cle_pfm">Enregistrer</button></div>`}`;
 	if (ok) {
 		if (!Z || Z === 'chargement') s += '<div class="attente"><div class="spin"></div>Je demande tes réseaux à Post for Me…</div>';
 		else if (Z.erreur) s += `<div class="message err">⚠ ${h(Z.erreur)}</div><button type="button" class="btn btn-ligne btn-petit" data-a="chargerReseaux" style="justify-self:start">Réessayer</button>`;
@@ -1641,7 +1782,7 @@ function coulArgent() {
 	<div class="panneau"><h2>Tes crédits et tes abonnements</h2>${cr?.limite ? `<div class="ligne-k" style="border:0;padding:0"><span>Crédits de voix ElevenLabs</span><b>${fr(Math.max(0, cr.limite - cr.utilises))} caractères</b></div><div class="jauge"><i style="width:${Math.max(0, Math.min(100, 100 - (100 * cr.utilises) / cr.limite))}%"></i></div><p class="note">Environ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300)} vidéos de 45 s.</p>` : '<p class="note">Tes crédits ElevenLabs s’affichent ici dès que ta clé est enregistrée.</p>'}
 		<p class="sous">Clap travaille avec ton abonnement Claude (jamais une facturation à l’usage) : s’il atteint sa limite du moment, je reprends dès qu’elle se recharge.</p></div>`;
 }
-const champCle = (nom, id, service, aide) => `${aide ? `<p class="note">${h(aide)}</p>` : ''}<div class="rangee"><input class="champ" id="${id}" type="password" autocomplete="off" placeholder="Colle ta clé ${h(nom)} ici" style="flex:1;min-width:200px"><button type="button" class="btn btn-discret btn-petit" data-a="enregistrerCle" data-service="${service}" data-champ="${id}">Enregistrer</button></div>`;
+const champCle = (nom, id, service, aide) => surTel() ? surOrdi(`Ta clé ${nom} se colle dans Clap sur l’ordinateur (Coulisses › Argent et clés) : elle ne passe jamais par le téléphone.`) : `${aide ? `<p class="note">${h(aide)}</p>` : ''}<div class="rangee"><input class="champ" id="${id}" type="password" autocomplete="off" placeholder="Colle ta clé ${h(nom)} ici" style="flex:1;min-width:200px"><button type="button" class="btn btn-discret btn-petit" data-a="enregistrerCle" data-service="${service}" data-champ="${id}">Enregistrer</button></div>`;
 function coulNouveautes() {
 	const L = Array.isArray(nouveautes) ? nouveautes : [];
 	let s = `<div class="panneau large"><h2>Les nouveautés</h2><p class="sous">Clap est mis à jour à vie pour rester compatible avec les réseaux. Les nouveautés, elles, sont en option : tu ajoutes seulement celles qui t’intéressent, une fois pour toutes, sur tes 2 ordinateurs.</p></div>`;
@@ -1652,24 +1793,25 @@ function coulNouveautes() {
 		return `<div class="panneau">${n.image ? `<img src="${h(n.image)}" alt="" style="width:100%;border-radius:12px">` : ''}<h2>${h(n.nom)} ${n.active ? '<span class="puce vert">active</span>' : n.achetee && !n.installee ? '<span class="puce">à installer</span>' : ''}</h2><p class="sous" style="white-space:pre-wrap">${h(n.description || '')}</p>
 			${t?.statut === 'en_cours' ? `<div class="attente"><div class="spin"></div>${h(t.message)}</div>` : t?.statut === 'erreur' ? `<p class="message err">⚠ ${h(t.message)}</p>` : t?.statut === 'faite' ? `<p class="message ok">${h(t.message)} <a href="#" onclick="location.reload();return false">Recharger</a></p>` : ''}
 			${n.active ? '' : n.achetee && !n.installee ? `<button type="button" class="btn btn-craie btn-petit" data-a="nouveauteInstaller" data-id="${h(n.id)}" style="justify-self:start">Installer</button>`
-			: `${n.url_achat ? `<a class="btn btn-craie btn-petit" style="justify-self:start" href="${h(n.url_achat)}" target="_blank" rel="noopener">Ajouter${prix ? ' · ' + prix : ''}</a>` : ''}<div class="rangee"><input class="champ" id="cle_n_${h(n.id)}" autocomplete="off" placeholder="Ta clé, reçue par e-mail après l’achat" style="flex:1;min-width:180px"><button type="button" class="btn btn-discret btn-petit" data-a="nouveauteActiver" data-id="${h(n.id)}">Activer</button></div>`}
+			: `${n.url_achat ? `<a class="btn btn-craie btn-petit" style="justify-self:start" href="${h(n.url_achat)}" target="_blank" rel="noopener">Ajouter${prix ? ' · ' + prix : ''}</a>` : ''}${surTel() ? surOrdi('La clé reçue par e-mail s’active sur l’ordinateur.') : `<div class="rangee"><input class="champ" id="cle_n_${h(n.id)}" autocomplete="off" placeholder="Ta clé, reçue par e-mail après l’achat" style="flex:1;min-width:180px"><button type="button" class="btn btn-discret btn-petit" data-a="nouveauteActiver" data-id="${h(n.id)}">Activer</button></div>`}`}
 			${messagesN[n.id] ? `<p class="message ${messagesN[n.id].startsWith('⚠') ? 'err' : 'ok'}">${h(messagesN[n.id])}</p>` : ''}</div>`; }).join('');
 }
 function coulAide() {
 	const M = E.maj, Li = E.licence || {}, k = E.kit || {};
 	let s = '';
-	if (M?.possible) { const t = M.travail;
+	if (surTel()) s += `<div class="panneau"><h2>Sur l’ordinateur seulement</h2><p class="sous">Tu es sur ton téléphone : tout Clap marche ici, sauf ce qui touche à l’ordinateur lui-même.</p>${surOrdi('Mettre à jour Clap, ta licence, tes clés, relier ton compte Claude, démarrer Clap avec l’ordinateur et quitter Clap : dans Clap sur l’ordinateur, Coulisses › Aide.')}<p class="note">${h(NOM_OFFRE[E.offre] || 'Clap')} ${h(E.version || '')}</p></div>`;
+	if (M?.possible && !surTel()) { const t = M.travail;
 		s += `<div class="panneau"><h2>Mettre à jour</h2><p class="sous">Ta version : Clap ${h(M.actuelle)}${M.derniere ? ` · dernière : ${h(M.derniere)}` : ''}</p>
 		${t?.statut === 'en_cours' ? `<div class="attente"><div class="spin"></div>${h(t.message)}</div>` : t?.statut === 'faite' ? `<p class="message ok">${h(t.message)}</p>` : t?.statut === 'erreur' ? `<p class="message err">⚠ ${h(t.message)}</p>` : ''}
 		${M.disponible && t?.statut !== 'en_cours' && t?.statut !== 'faite' ? `${M.notes ? `<p class="note" style="white-space:pre-wrap">${h(M.notes)}</p>` : ''}<button type="button" class="btn btn-craie btn-petit" data-a="majLancer" style="justify-self:start">${M.passage_pilote ? 'Installer Clap Pilote' : 'Mettre à jour maintenant'}</button><p class="note">Tes chaînes, tes vidéos et tes réglages ne bougent pas.</p>` : !t ? '<p class="note">Tu as la dernière version.</p>' : ''}</div>`; }
-	if (Li.requise) s += `<div class="panneau"><h2>Ma licence</h2><p class="sous">${h(NOM_OFFRE[Li.offre] || 'Clap')}${Li.nom || Li.email ? ` · au nom de ${h(Li.nom || Li.email)}` : ''} · clé se terminant par ${h(Li.fin || '')}</p>
+	if (Li.requise && !surTel()) s += `<div class="panneau"><h2>Ma licence</h2><p class="sous">${h(NOM_OFFRE[Li.offre] || 'Clap')}${Li.nom || Li.email ? ` · au nom de ${h(Li.nom || Li.email)}` : ''} · clé se terminant par ${h(Li.fin || '')}</p>
 		<div class="rangee"><input class="champ" id="cle_lic" autocomplete="off" placeholder="Entrer une nouvelle clé" style="flex:1;min-width:180px"><button type="button" class="btn btn-discret btn-petit" data-a="licenceActiver">Activer</button></div>
 		<div class="rangee">${Li.offre !== 'pilote' && Li.url_pilote ? `<a class="btn btn-ligne btn-petit" href="${h(Li.url_pilote)}" target="_blank" rel="noopener">Passer à Clap Pilote</a>` : ''}<button type="button" class="btn btn-ligne btn-petit" data-a="licenceLiberer">Retirer Clap de cet ordinateur</button></div>
 		${messageLicence ? `<p class="message err">${h(messageLicence)}</p>` : ''}<p class="note">Ta clé marche sur 2 ordinateurs. Pour changer d’ordinateur, retire d’abord Clap de l’ancien.</p></div>`;
 	s += `<div class="panneau"><h2>Comment ça marche</h2><p class="sous">Cette page est ton plateau. Je fais le travail en coulisses : chaque vidéo avance toute seule, case après case, et ne s’arrête que deux fois pour toi : « Je paie la voix » (avec son prix), puis « Je publie ». Avec Pilote allumé, je prends ces deux décisions à ta place, dans ton plafond.</p>
 		<p class="sous">Si rien ne bouge longtemps : « Quitter Clap » ci-dessous, puis rouvre-moi avec mon icône ; tes demandes ne sont pas perdues.</p>
 		<p class="sous">Plusieurs chaînes ? Clique sur le nom en haut pour passer de l’une à l’autre ou en ajouter une. Chacune a ses vidéos, son programme, sa voix et ses goûts.</p></div>
-	${E.chef?.actif ? panneauOrdinateur() : ''}
+	${E.chef?.actif && !surTel() ? panneauOrdinateur() : ''}
 	${panneauMoteur()}
 	<div class="panneau"><h2>Ton installation</h2><div class="kit">${[['node', 'Node'], ['python', 'Python'], ['ffmpeg', 'FFmpeg'], ['moteur', 'Moteur vidéo'], ['transcription', 'Transcription'], ['cle', 'Clé ElevenLabs']].map(([x, n]) => `<span>${k[x] === true ? '✓' : k[x] === false ? '✗' : '…'} ${n}</span>`).join('')}</div><button type="button" class="btn btn-discret btn-petit" data-a="verifierKit" style="justify-self:start">Vérifier mon installation</button>${attente('verifier_kit')}
 		<p class="note">${h(NOM_OFFRE[E.offre] || 'Clap')} ${h(E.version || '')}</p></div>`;
@@ -1678,6 +1820,7 @@ function coulAide() {
 /** La connexion au compte Claude, guidée pas à pas (la première fois, ou si le compte s'est déconnecté) */
 function panneauConnexion() {
 	const c = E.connexion || {};
+	if (surTel()) return `<div class="env" style="padding-top:18px"><div class="panneau" style="max-width:720px;display:grid;gap:10px"><h2>Clap n’est plus relié à ton compte Claude</h2><p class="sous">Tes demandes attendent : rien n’est perdu.</p>${surOrdi('Ouvre Clap sur l’ordinateur et clique « Relier mon compte Claude ».')}</div></div>`;
 	const etapes = `<ol class="sous" style="margin:6px 0 0;padding-left:20px;display:grid;gap:6px"><li>Clique sur « Relier mon compte Claude » : la page de Claude s’ouvre dans ton navigateur.</li><li>Connecte-toi (avec ton abonnement Claude Pro ou Max), puis clique sur « Autoriser ».</li><li>C’est tout. Si la page de Claude t’affiche un code, copie-le et colle-le ici.</li></ol>`;
 	const enCours = c.en_cours ? `<div class="attente"><div class="spin"></div>J’attends que tu cliques « Autoriser » sur la page de Claude…</div>
 		${c.url ? `<p class="note">La page ne s’est pas ouverte ? <a href="${h(c.url)}" target="_blank" rel="noopener">Ouvre-la ici</a>.</p>` : ''}
@@ -1709,6 +1852,7 @@ function panneauMoteur() {
 }
 V.licence = () => {
 	const L = E.licence || {}, titre = {absente: 'Active ton Clap', autre_ordinateur: 'Active Clap sur cet ordinateur', refusee: 'Ta licence n’est plus valable', a_verifier: 'Clap doit vérifier ta licence'}[L.etat] || 'Ta licence';
+	if (surTel()) return `<section class="env vue"><div class="tete-vue"><div><div class="sur">Licence</div><h1>${titre}</h1></div></div><div class="panneau" style="max-width:640px;display:grid;gap:12px">${surOrdi('Ta licence s’active dans Clap sur l’ordinateur.')}</div></section>`;
 	return `<section class="env vue"><div class="tete-vue"><div><div class="sur">Licence</div><h1>${titre}</h1></div></div><div class="panneau" style="max-width:640px;display:grid;gap:12px">
 		${L.message ? `<p class="message ${L.etat === 'refusee' ? 'err' : ''}">${h(L.message)}</p>` : '<p class="sous">Colle la clé de licence reçue par e-mail après ton achat. Elle marche sur 2 ordinateurs.</p>'}
 		${L.etat === 'a_verifier' ? '<button type="button" class="btn btn-craie" data-a="licenceVerifier" style="justify-self:start">Vérifier maintenant</button>' : '<div class="rangee"><input class="champ" id="cle_lic" autocomplete="off" placeholder="Ta clé de licence" style="flex:1;min-width:220px"><button type="button" class="btn btn-craie" data-a="licenceActiver">Activer</button></div>'}
@@ -1728,8 +1872,21 @@ function dessinerSelecteur() {
 	${menuChaines ? `<div class="liste-ch">${L.map((x, j) => `<button type="button" data-a="changerChaine" data-id="${h(x.id)}" aria-current="${x.id === E.compte}"><span class="pastille-ch" style="background:${COULEURS[j % COULEURS.length]}">${h(initiales(x.nom))}</span><span style="min-width:0"><b>${h(x.nom)}</b><small>${x.videos} vidéo${x.videos > 1 ? 's' : ''}${x.en_cours ? ' · en tournage' : ''}${x.id === E.compte ? ' · ouverte' : ''}</small></span></button>`).join('')}
 		<hr><div class="ajout"><small>Ajouter une chaîne (chacune a ses vidéos, son programme, sa voix et ses goûts)</small><div class="rangee" style="flex-wrap:nowrap"><input class="champ" id="nouvelle_chaine" placeholder="Nom provisoire" style="padding:8px 10px" onkeydown="if(event.key==='Enter')A.creerChaine()"><button type="button" class="btn btn-craie btn-petit" data-a="creerChaine">Ajouter</button></div></div></div>` : ''}`;
 }
+/** une confirmation dans la page (« Oui / Non »), jamais une boîte du navigateur : rend une promesse vraie ou fausse */
+let confirmation = null;
+function confirmer({titre, texte = '', oui = 'Oui', non = 'Non'}) {
+	if (confirmation) confirmation.fin(false);
+	return new Promise((fin) => { confirmation = {titre, texte, oui, non, fin}; G.dialogue = 'confirmer'; dessinerDialogue(); });
+}
+function repondreConfirmation(reponse) { const c = confirmation; confirmation = null; G.dialogue = null; dessinerDialogue(); if (c) c.fin(reponse); }
 function dessinerDialogue() {
 	const z = $('#dialogue');
+	if (G.dialogue === 'confirmer' && confirmation) {
+		const c = confirmation;
+		z.innerHTML = `<div class="voile" onclick="if(event.target===this)A.confirmerNon()"><div class="boite" role="alertdialog" aria-modal="true" aria-labelledby="cf_titre" aria-describedby="cf_texte"><h2 id="cf_titre">${h(c.titre)}</h2>${c.texte ? `<p class="sous" id="cf_texte">${h(c.texte)}</p>` : ''}
+			<div class="rangee"><button type="button" class="btn btn-craie" id="cf_oui" data-a="confirmerOui">${h(c.oui)}</button><button type="button" class="btn btn-ligne" data-a="confirmerNon">${h(c.non)}</button></div></div></div>`;
+		setTimeout(() => $('#cf_oui')?.focus(), 30); return;
+	}
 	if (G.dialogue !== 'pilote') { z.innerHTML = ''; return; }
 	const p = E.pilote || {};
 	z.innerHTML = `<div class="voile" onclick="if(event.target===this)A.fermerDialogue()"><div class="boite" role="dialog" aria-modal="true" aria-labelledby="dl_titre"><h2 id="dl_titre">Allumer Pilote</h2>
@@ -1802,9 +1959,12 @@ function afficher(force) {
 	const bloque = E.licence?.requise && E.licence.etat !== 'ok';
 	const r = route(), L = videos(), toi = L.filter((v) => aToi(v)).length, att = enCours();
 	document.body.classList.toggle('travaille', !!(E.chef?.travail || att.length));
+	document.body.classList.toggle('tel', surTel());
+	const nPub = surTel() ? pretesAPublier().filter((v) => !v.publiee).length : 0;
 	document.title = 'Clap';
 	$$('.nav-haut a, .nav-bas a').forEach((a) => { const on = a.dataset.vue === r.vue; on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
-		let i = a.querySelector('i'); if (a.dataset.vue === 'plateau' && toi && !bloque) { if (!i) { i = document.createElement('i'); a.appendChild(i); } i.textContent = toi; } else if (i) i.remove(); });
+		const n = a.dataset.vue === 'plateau' ? toi : a.dataset.vue === 'apublier' ? nPub : 0;
+		let i = a.querySelector('i'); if (n && !bloque) { if (!i) { i = document.createElement('i'); a.appendChild(i); } i.textContent = n; } else if (i) i.remove(); });
 	const pl = $('#pilote'); pl.setAttribute('aria-checked', String(piloteActif())); pl.classList.toggle('verrou', E.offre !== 'pilote'); pl.title = E.offre !== 'pilote' ? 'Pilote fait partie de Clap Pilote' : piloteActif() ? `Pilote en marche, plafond ${euros(E.pilote.plafond_mois)} par mois` : 'Allumer Pilote';
 	pl.hidden = bloque;
 	dessinerSelecteur(); majChat(); surveiller(); rappels();

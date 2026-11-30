@@ -1,5 +1,5 @@
 // Le plateau de tournage : où en est chaque vidéo, et ce qui attend l'utilisateur. Une seule règle, partagée par la page,
-// la page téléphone et le serveur (le serveur la charge avec new Function ; la page avec <script src="plateau.js">).
+// Clap sur le téléphone (la même page) et le serveur (le serveur la charge avec new Function ; la page avec <script src="plateau.js">).
 // Les six cases de la bande de film se déduisent de l'état réel de la vidéo, jamais d'un numéro d'étape écrit à la main.
 var CLAP_ETAPES = ['Idée', 'Écrite', 'Voix', 'Montée', 'Contrôlée', 'Publiée'];
 var CLAP_STYLES_SANS_VOIX = ['echappe', 'course', 'illusion'];

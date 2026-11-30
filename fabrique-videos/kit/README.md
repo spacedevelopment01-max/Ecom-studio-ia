@@ -7,7 +7,7 @@ dessine, monte et prépare la publication.
 ## Les deux offres
 
 - **Clap Créateur** : Claude fabrique tes vidéos, qui avancent toutes seules jusqu'à tes deux décisions : « Je paie la
-  voix » et « Je publie » (les 23 styles, l'écriture travaillée, le contrôleur, plusieurs chaînes, la page téléphone).
+  voix » et « Je publie » (les 23 styles, l'écriture travaillée, le contrôleur, plusieurs chaînes, tout Clap sur ton téléphone).
 - **Clap Pilote** : tout Créateur, plus la partie automatique : l'interrupteur Pilote (Clap prend tes deux décisions dans
   ton plafond), les vidéos du jour lancées toutes seules, publication sur les réseaux, lecture des
   vues, amélioration et heures ajustées toutes seules, et tes vidéos dans d'autres langues (traduites, adaptées et lues par une
@@ -98,11 +98,18 @@ La page est un **plateau de tournage**, en cinq vues :
 - **Programme** : la grille de la semaine, comme à la télé (un créneau par heure de publication) ; on glisse une vidéo
   vers un autre créneau (au doigt : la toucher, puis toucher le créneau), « Prolonger d'un mois », tes heures et pourquoi.
 - **Bobines** : toutes tes vidéos (toutes, à toi, en tournage, publiées) et la vidéo longue pour YouTube.
-- **Coulisses** : ta chaîne (présentations, catégories et ton, territoire, objectif, goûts), tes vidéos (styles, durée,
-  voix avec extraits gratuits, musiques, mascotte), la diffusion (Pilote, publication automatique, page téléphone,
+- **Coulisses** : ta chaîne (présentations, thématiques et ton, territoire, objectif, goûts), tes vidéos (styles, durée,
+  voix avec extraits gratuits, musiques, mascotte), la diffusion (Pilote, publication automatique, Clap sur ton téléphone,
   alertes), l'argent et les clés, les nouveautés et l'aide.
+- **À publier** (sur ton téléphone seulement) : tes vidéos validées, à enregistrer, avec leurs textes à copier et « Je l'ai
+  publiée ».
 
-**La mise en route tient en un écran** : tu écris en une phrase le thème et le ton de ta chaîne, et Clap te montre la
+**La mise en route tient en un écran** : tu écris en une phrase le thème et le ton de ta chaîne, ou tu choisis en cliquant
+à quoi ressemblent tes vidéos (« Tes vidéos ressemblent à… » : les 23 styles, chacun avec une vraie image de vidéo Clap) et
+de quoi parle ta chaîne (« Ta chaîne parle de… » : 13 thématiques), ou les deux. Une thématique, c'est le sujet ; un style,
+c'est la forme : quand tu choisis une thématique, les styles qui ne vont pas avec elle s'estompent (et inversement), avec
+une courte explication. La balle qui s'échappe, la course et les illusions n'ont pas besoin de thématique : une chaîne peut
+n'avoir que ceux-là. Clap ne marie jamais un style et un sujet qui ne vont pas ensemble. Puis Clap te montre la
 **bande-annonce de ta chaîne** : 3 noms (un conseillé), 3 voix de ta bibliothèque ElevenLabs à écouter (extraits gratuits
 fournis par ElevenLabs), tes 3 premières vidéos avec leur couverture, et tes présentations YouTube, TikTok et Instagram. Tu
 retouches sur place, puis « Tourner ma chaîne ». Rien n'est payé à cette étape. Plusieurs chaînes : clique sur le nom en haut
@@ -121,8 +128,9 @@ Et aussi :
   illusions sont sans voix, donc sans rien à payer).
 - **La durée des vidéos** : très courte (15 à 25 s), courte (30 à 45 s), moyenne (45 à 75 s) ou longue (1 min 30 à 3 min),
   pour toute la chaîne ou pour une vidéo précise ; le prix de la voix s'adapte.
-- **Catégories et ton** : ta chaîne parle d'humour absurde, d'histoire vraie, de « Pourquoi… », d'animaux, de mystères…
-  (une ou plusieurs), sur un ton tout public, un peu piquant ou très décalé. Claude s'y tient pour tes idées et ton programme.
+- **Thématiques et ton** : ta chaîne parle d'humour absurde, d'histoire vraie, de « Pourquoi… », d'animaux, de mystères…
+  (une ou plusieurs, parmi 13 sujets), sur un ton tout public, un peu piquant ou très décalé. Claude s'y tient pour tes idées
+  et ton programme, toujours avec des styles qui vont avec (la table est dans `recettes/styles.md`).
 - **Pilote** : chaque jour à l'heure choisie, les vidéos du jour de ton programme entrent toutes seules sur le plateau, et
   Clap paie leur voix et les publie dans ton plafond. Le programme se prolonge tout seul d'un mois avant sa fin, et un jour
   manqué (ordinateur éteint) est rattrapé. Avec la publication automatique, Clap lit aussi tout seul les vues de chaque
@@ -143,9 +151,12 @@ Et aussi :
 - **Publication automatique** : relie Clap à Post for Me (un service qui ne fait que publier et qui a déjà l'accord des
   réseaux) et tes vidéos validées partent toutes seules sur TikTok, YouTube Shorts, Instagram Reels, Facebook, Threads, X,
   Bluesky et LinkedIn, à l'heure prévue. Tu relies tes réseaux d'un clic depuis Clap.
-- **Sur ton téléphone** : tu scannes un code, et ton téléphone affiche tes cartes « À toi » et tes vidéos prêtes, à
-  enregistrer, avec les textes à copier, un bouton « Je l'ai publiée » et l'envoi de tes statistiques. Plus des rappels dans ton agenda à l'heure de
-  chaque publication.
+- **Tout Clap sur ton téléphone** : tu scannes un code, et ton téléphone ouvre Clap en entier (plateau, salle de montage,
+  programme, bobines, coulisses, Pilote, « Dire quelque chose à Clap », mise en route), sur le même Wi-Fi que l'ordinateur.
+  Tes deux décisions s'y prennent toujours avec une confirmation (« Payer 0,33 € pour la voix de … ? Oui / Non »), comme
+  allumer ou éteindre Pilote. L'onglet « À publier » garde tes vidéos prêtes, à enregistrer, avec les textes à copier, un
+  bouton « Je l'ai publiée » et l'envoi de tes statistiques. Plus des rappels dans ton agenda à l'heure de chaque publication,
+  et des alertes qui, touchées sur le même Wi-Fi, ouvrent la bonne vidéo dans Clap.
 - **Tes résultats sans rien taper** : une capture d'écran de tes statistiques suffit, Claude lit les chiffres. Une jauge
   suit ton objectif d'abonnés (1000 par défaut) avec la date estimée.
 - **Ce qui marche en ce moment** : Claude cherche ce qui fait parler cette semaine dans le thème de ta chaîne.
@@ -168,15 +179,18 @@ Ce qui attendait un clic de l'ancien parcours est confié à Clap, sans rien dé
 vaut « Je paie la voix » pour le prix qui était affiché). L'ancien état de chaque chaîne reste à côté
 (`donnees/comptes/<chaîne>/etat-avant-2.28.json`).
 
-## La page téléphone, en sécurité
+## Clap sur ton téléphone, en sécurité
 
-Tu peux la mettre sur l'**écran d'accueil** de ton téléphone : elle s'ouvre alors comme une application (iPhone : Partager ›
-« Sur l'écran d'accueil » ; Android : menu ⋮ › « Ajouter à l'écran d'accueil »). Elle marche sur le même Wi-Fi que l'ordinateur ;
-hors de chez toi, ce sont les alertes qui prennent le relais, avec la vidéo jointe.
+Tu peux mettre Clap sur l'**écran d'accueil** de ton téléphone : il s'ouvre alors comme une application, en entier (iPhone :
+Partager › « Sur l'écran d'accueil » ; Android : menu ⋮ › « Ajouter à l'écran d'accueil »). Il marche sur le même Wi-Fi que
+l'ordinateur ; hors de chez toi, ce sont les alertes qui prennent le relais, avec la vidéo jointe.
 
-
-Elle n'est ouverte que si tu l'actives, seulement sur le Wi-Fi de ta maison, et protégée par un code secret dans
-l'adresse. Elle ne montre que tes vidéos prêtes. Ton ordinateur peut te demander d'autoriser « node » à recevoir des
+L'accès n'est ouvert que si tu l'actives (Coulisses › Diffusion), seulement sur le Wi-Fi de ta maison, et seulement avec le
+code secret du code QR : le scanner donne au téléphone une clé de session qui ne marche qu'avec ce code. Sans ce code, rien ne
+s'ouvre (ni la page, ni tes vidéos). « Changer le code secret » coupe tous les téléphones déjà reliés. Les actions ne sont
+acceptées que venant de la page de Clap elle-même, jamais d'un autre site. Tes clés (ElevenLabs, Pixabay, Post for Me), ta
+licence, la mise à jour, la connexion à ton compte Claude et « Quitter Clap » restent sur l'ordinateur : sur le téléphone,
+ces endroits disent « À faire sur l'ordinateur ». Ton ordinateur peut te demander d'autoriser « node » à recevoir des
 connexions : accepte pour les réseaux privés seulement. Ne l'active pas sur un Wi-Fi public.
 
 ## Ce qu'il y a dedans (dans le dossier caché « .clap »)
@@ -192,6 +206,11 @@ connexions : accepte pour les réseaux privés seulement. Ne l'active pas sur un
 - `outils/` : voix, préparation de la voix, rendu, contrôle et réparation du moteur vidéo (`moteur.py`), vidéo longue,
   musiques, mise à jour (`mise_a_jour.py`). `donnees/` : tes comptes, tes vidéos, tes musiques à toi (`donnees/musiques/`).
   `systeme/` : Node, Python et Claude Code installés pour Clap.
+
+**Tu avais Clap 2.33 ?** Les thématiques « Hypnotique et satisfaisant », « Jeux et défis », « Duels et comparaisons » et
+« Courses et compétitions » étaient en fait des formes de vidéo : elles deviennent tes styles préférés (illusions et balle qui
+s'échappe ; émojis, « Tu préfères », quiz, vrai ou faux ; A contre B, avant / après, chiffres ; course), sans rien perdre. Ton
+ancien code QR ouvre maintenant tout Clap sur ton téléphone.
 
 **Tu avais Clap 2.32 ?** « Mettre à jour » installe la nouvelle version ; l'ancien petit « Installer Clap » quitte le dossier
 installé, et l'icône de Clap (Bureau, menu Démarrer, barre des tâches, Clap.app sur Mac) est refaite avec la nouvelle image.

@@ -6,6 +6,7 @@ partout), credits.json (crédits ElevenLabs), reglages.json (réglages de dépar
 
   python3 outils/comptes.py preparer          -> crée le premier compte, range une ancienne installation et convertit les comptes
                                                  faits avec l'ancien parcours (avant 2.28) au plateau de tournage (sans risque)
+                                                 ; en 2.34, les anciennes thématiques-formes deviennent des styles préférés
   python3 outils/comptes.py migrer <etat.json> -> convertit un seul fichier d'état (essai sur une copie)
   python3 outils/comptes.py liste             -> les comptes et le compte ouvert
   python3 outils/comptes.py creer "Nom"       -> crée un compte et l'ouvre ; affiche son identifiant
@@ -194,6 +195,46 @@ def migrer(e, cid=''):
     e['version_etat'] = VERSION_ETAT
     return True
 
+# ——— 2.34 : les thématiques redeviennent des sujets ———
+# Quatre anciennes thématiques étaient des formes de vidéo : elles deviennent des styles préférés du compte, sans rien perdre
+# (la même table que CLAP_ANCIENNES dans app/choix.js). Les idées et le programme gardent leur style ; leur ancienne
+# catégorie, qui n'est plus un sujet, est retirée (et gardée dans « categorie_avant »).
+ANCIENNES_CATEGORIES = {'hypnotique': ['illusion', 'echappe'], 'jeux': ['emojis', 'preferes', 'quiz', 'vraifaux'],
+                        'duels': ['duel', 'avantapres', 'chiffres'], 'competitions': ['course']}
+
+def migrer_categories(e):
+    """Convertit les anciennes thématiques-formes en styles préférés. Renvoie vrai si l'état a changé (sans effet sinon)."""
+    change = False
+    cats = e.get('categories') if isinstance(e.get('categories'), list) else []
+    anciennes = [c for c in cats if c in ANCIENNES_CATEGORIES]
+    if anciennes:
+        styles = list(e.get('styles') or [])
+        for c in anciennes:
+            for st in ANCIENNES_CATEGORIES[c]:
+                if st not in styles: styles.append(st)
+        e['styles'] = styles
+        e['categories'] = [c for c in cats if c not in ANCIENNES_CATEGORIES]
+        e['categories_avant_2_34'] = sorted(set((e.get('categories_avant_2_34') or []) + anciennes))
+        change = True
+    # les idées, le programme et les vidéos qui portaient une de ces catégories : le style reste, la catégorie part
+    listes = list(e.get('idees') or []) + list(e.get('plan') or []) + list((e.get('videos') or {}).values()) \
+        + list((e.get('bande_annonce') or {}).get('premieres') or [])
+    for x in listes:
+        if isinstance(x, dict) and x.get('categorie') in ANCIENNES_CATEGORIES:
+            c = x.pop('categorie'); x['categorie_avant'] = c
+            if not x.get('style') and len(ANCIENNES_CATEGORIES[c]) == 1: x['style'] = ANCIENNES_CATEGORIES[c][0]
+            change = True
+    return change
+
+def migrer_categories_fichier(f):
+    f = pathlib.Path(f)
+    try: e = json.loads(lire_texte(f))
+    except Exception: return False
+    if not migrer_categories(e): return False
+    sauvegarde = f.with_name('etat-avant-2.34.json')
+    if not sauvegarde.exists(): shutil.copy(f, sauvegarde)   # l'ancien état reste à côté, au cas où
+    ecrire_json(f, e); return True
+
 def migrer_fichier(f, cid=''):
     f = pathlib.Path(f)
     try: e = json.loads(lire_texte(f))
@@ -213,6 +254,8 @@ def preparer():
             except Exception: pass
             try: migrer_fichier(D / 'comptes' / c['id'] / 'etat.json', c['id'])
             except Exception as x: print('Conversion impossible pour', c['id'], ':', x, file=sys.stderr)
+            try: migrer_categories_fichier(D / 'comptes' / c['id'] / 'etat.json')
+            except Exception as x: print('Conversion des thématiques impossible pour', c['id'], ':', x, file=sys.stderr)
         if l.get('actif') not in [c['id'] for c in l['comptes']]: l['actif'] = l['comptes'][0]['id']; ecrire_liste(l)
         return l['actif']
     ancien = D / 'etat.json'
@@ -229,7 +272,7 @@ def preparer():
             for f in (D / s).iterdir():
                 if f.name != '.garder': shutil.move(str(f), d / s / f.name)
     shutil.move(str(ancien), d / 'etat.json')
-    migrer_fichier(d / 'etat.json', id)
+    migrer_fichier(d / 'etat.json', id); migrer_categories_fichier(d / 'etat.json')
     l['comptes'].append({'id': id, 'nom': nom, 'cree': time.strftime('%Y-%m-%d')}); l['actif'] = id; ecrire_liste(l)
     return id
 
@@ -242,5 +285,7 @@ if __name__ == '__main__':
     elif a[0] == 'choisir':
         l = lire_liste(); dossier(a[1]); l['actif'] = a[1]; ecrire_liste(l); print('ok')
     elif a[0] == 'dossier': print(dossier(a[1] if len(a) > 1 else None))
-    elif a[0] == 'migrer': print('converti' if migrer_fichier(a[1], a[2] if len(a) > 2 else '') else 'rien à convertir')
+    elif a[0] == 'migrer':
+        f = migrer_fichier(a[1], a[2] if len(a) > 2 else ''); g = migrer_categories_fichier(a[1])
+        print('converti' if f or g else 'rien à convertir')
     else: print(__doc__)

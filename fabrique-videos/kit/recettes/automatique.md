@@ -15,7 +15,7 @@ atteint**. Tu n'as rien de spécial à faire : tout arrive par les demandes habi
   faites). Ajoute `--pilote` à `outils/voix.py … --oui` : l'outil refuse tout seul au-delà. Au-dessus du plafond, la carte
   reste « À toi » avec « Plafond atteint » et une alerte part sur son téléphone. Une voix qui a échoué n'est jamais relancée.
 - **« Je publie »** : le serveur décide lui-même, au créneau de la vidéo, sur les réseaux reliés (publication automatique),
-  ou sur la page téléphone s'il n'y en a pas. Rien à faire pour toi.
+  ou dans « À publier » sur son téléphone s'il n'y en a pas. Rien à faire pour toi.
 - **Une entrée de série** (`serie` = {id, partie, total}) : suis `recettes/series.md`. À la partie 1, écris d'abord toute
   l'histoire et toutes les parties (`series.<id>`), puis la partie 1 ; les jours suivants, chaque partie reprend son texte dans
   `series.<id>.parties` (même voix, même musique, mêmes dessins). Si la partie précédente n'a pas pu être finie, ne fais pas

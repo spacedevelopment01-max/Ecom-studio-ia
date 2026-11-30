@@ -31,6 +31,54 @@ surtout ceux-là, en les alternant. Les formats sont des composants prêts à re
 | `fondhypnotique` | 🌀 Histoire sur fond hypnotique | l'histoire racontée en haut, une animation physique apaisante en bas (`styles/fondhypnotique.md`) | `aucun` (sous-titres dans `<SousTitresHaut>`) |
 | `illusion` | 👁 Illusions d'optique | un sujet en points lumineux tourne sur lui-même ; le défi : le voir tourner dans l'autre sens ; **sans voix** (`styles/illusion.md`) | `aucun` |
 
+## Quels sujets pour quel style (la thématique, c'est le sujet ; le style, c'est la forme)
+
+Une thématique (`categorie`, voir `categories.md`) dit **de quoi** parle la vidéo ; le style dit **à quoi elle ressemble**.
+Ils ne vont pas tous ensemble : **ne propose jamais une idée, un programme ou une vidéo qui marie un style et un sujet que
+cette table ne marie pas** (une course n'a pas de sujet, un avant / après ne raconte pas un sketch, une conversation SMS
+n'explique pas la science). La même table est dans la page (`app/choix.js`) : quand l'utilisateur choisit un sujet, les
+styles qui ne vont pas avec lui s'estompent, et inversement.
+
+| style | sujets qui vont avec lui |
+|---|---|
+| `dessin` | `humour`, `histoire`, `pourquoi`, `etsi`, `science`, `animaux`, `mysteres`, `marques`, `sketchs`, `savais`, `explique`, `peur` |
+| `reel` | `humour`, `histoire`, `pourquoi`, `science`, `animaux`, `mysteres`, `marques`, `savais`, `peur` |
+| `quiz` | `humour`, `histoire`, `pourquoi`, `science`, `animaux`, `mysteres`, `marques`, `savais`, `astuces`, `peur` |
+| `histoire_ecran` | `humour`, `histoire`, `science`, `animaux`, `mysteres`, `marques`, `savais`, `peur` |
+| `sms` | `humour`, `sketchs` |
+| `vraifaux` | `humour`, `histoire`, `pourquoi`, `science`, `animaux`, `mysteres`, `marques`, `savais`, `astuces`, `peur` |
+| `top` | `humour`, `histoire`, `science`, `animaux`, `mysteres`, `marques`, `savais`, `astuces`, `peur` |
+| `chiffres` | `histoire`, `pourquoi`, `etsi`, `science`, `animaux`, `marques`, `savais` |
+| `carte` | `histoire`, `etsi`, `science`, `animaux`, `mysteres`, `marques`, `savais`, `peur` |
+| `avantapres` | `histoire`, `science`, `marques`, `astuces` |
+| `expression` | `humour`, `histoire`, `pourquoi`, `savais` |
+| `pov` | `humour`, `histoire`, `etsi`, `science`, `animaux`, `mysteres`, `marques`, `peur` |
+| `bonhommes` | `humour`, `histoire`, `pourquoi`, `etsi`, `science`, `animaux`, `marques`, `savais`, `explique` |
+| `astuce` | `astuces` |
+| `etsi` | `etsi`, `science` |
+| `peur` | `peur`, `mysteres` |
+| `emojis` | `humour`, `histoire`, `science`, `animaux`, `mysteres`, `marques`, `peur` |
+| `preferes` | `humour`, `histoire`, `etsi`, `science`, `animaux`, `mysteres`, `marques`, `peur` |
+| `duel` | `humour`, `histoire`, `science`, `animaux`, `mysteres`, `savais` |
+| `echappe` | **aucun** (pas besoin de thématique) |
+| `course` | **aucun** (pas besoin de thématique) |
+| `fondhypnotique` | `humour`, `histoire`, `pourquoi`, `science`, `animaux`, `mysteres`, `marques`, `savais` |
+| `illusion` | **aucun** (pas besoin de thématique) |
+
+- **Les styles sans sujet** (`illusion`, `echappe`, `course`) : de l'animation pure. Ne cherche **jamais** de thématique pour
+  eux : `categorie` = null. Une chaîne peut n'avoir que ces styles-là, sans aucune thématique : son thème est alors la forme
+  (« Illusions et défis pour les yeux », « Courses de billes »), et ses idées sont des défis, des règles, des équipes, jamais
+  une histoire. AUCUNE histoire, aucun « Et si… », aucune explication, aucune voix : juste l'animation qui tourne, rebondit
+  ou s'échappe, avec une accroche courte à l'écran et, pour les illusions, les phrases du défi. Pour la course : jamais de
+  logo de club ni de marque, seulement des couleurs et un nom, et le vainqueur n'est jamais choisi d'avance.
+- `fondhypnotique` est une histoire racontée (avec voix) : il a des sujets, comme ci-dessus.
+- Si le compte a des styles qui ne vont avec aucune de ses thématiques (l'utilisateur l'a vu sur la page), ne les marie pas :
+  prends chaque thématique avec un style qui lui va, et chaque style sans sujet sans thématique.
+- Si une demande impose un style et une thématique qui ne vont pas ensemble (`nouvelle_video` avec les deux), garde le style
+  (c'est la forme qu'il a voulue), prends une thématique qui va avec lui (ou aucune pour un style sans sujet) et dis-le en une
+  phrase dans le mot de fin.
+- Un style ajouté par une nouveauté (comme `3d`) va avec les sujets que dit sa consigne.
+
 **Les onze derniers styles ont chacun leur recette complète dans `recettes/styles/<id>.md` (écriture, composants, pièges) :
 lis-la avant d'écrire et de monter une vidéo de ce style.** Leur exemple est dans `exemples/styles/<id>.tsx`. Aucun ne demande
 de clé Pixabay (dessins, émojis et calculs du kit) ; `preferes`, `duel` et `fondhypnotique` peuvent prendre de vraies images

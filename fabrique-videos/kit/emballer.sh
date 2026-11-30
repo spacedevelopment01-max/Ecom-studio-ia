@@ -53,7 +53,7 @@ def contenu(p, compresser):
     r = p.as_posix()
     if not compresser: return p.read_bytes()
     if (r.startswith('app/') and r.endswith('.mjs')) or (r.startswith('modules/') and r.endswith(('.mjs', '.js'))): return compresser_js(p.read_text(encoding='utf-8'), r).encode()
-    if r in ('app/page.html', 'app/telephone.html'):
+    if r == 'app/page.html':
         t = p.read_text(encoding='utf-8')
         return re.sub(r'<script>([\s\S]*?)</script>', lambda m: '<script>' + compresser_js(m.group(1), r) + '</script>', t).encode()
     return p.read_bytes()
