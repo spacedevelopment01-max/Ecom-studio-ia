@@ -9,3 +9,5 @@ Tes chaînes et tes vidéos passent toutes seules au nouveau Clap, chacune sur l
 2.29 — 7 nouvelles catégories de chaîne pour les nouveaux styles : Hypnotique et satisfaisant, Jeux et défis, Astuces du quotidien, Expliqué simplement, Duels et comparaisons, Courses et compétitions, Histoires qui font peur.
 
 2.30 — Clap ne paie plus jamais une voix si le moteur vidéo ne sait pas monter la vidéo sur ton ordinateur : il le vérifie avec une vraie vidéo d'essai, se répare tout seul, et termine sans rien repayer les vidéos dont la voix est déjà payée. La voix se réécoute dans la Salle de montage.
+
+2.31 — La mise en route te montre en images ce que donne chaque thématique : tu décris ta chaîne en une phrase, ou tu choisis tes thématiques en touchant leurs images (ou les deux), et tu envoies.

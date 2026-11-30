@@ -42,9 +42,43 @@ const corps = (req, max = 1e6) => new Promise((ok, ko) => { const b = []; let n 
 const corpsJson = async (req) => JSON.parse((await corps(req)).toString('utf8') || '{}');
 const sansDanger = (s) => String(s || '').replace(/[^a-z0-9-]/gi, '');
 
+// les thématiques (catégories) d'une chaîne, comme sur la page ; détail et règles : recettes/categories.md
+const CATEGORIES = {
+	humour: ['Humour absurde', 'Un délire complètement fou, avec un vrai fait caché dedans'],
+	histoire: ['Histoire vraie', 'Les ratés, les morts absurdes et les secrets de l’Histoire'],
+	pourquoi: ['Pourquoi…', 'Le corps, le quotidien : les questions qu’on n’ose pas poser'],
+	etsi: ['Et si…', 'Un scénario impossible, expliqué pour de vrai'],
+	science: ['Science étonnante', 'Les faits qui font dire « non ?! »'],
+	animaux: ['Animaux incroyables', 'Les bêtes les plus bizarres et leurs super-pouvoirs'],
+	mysteres: ['Mystères et légendes', 'Énigmes jamais résolues, légendes qui font frissonner'],
+	marques: ['Marques et business', 'Les plus gros flops et les coups de génie des marques'],
+	sketchs: ['Sketchs', 'Deux personnages, une situation absurde, deux voix'],
+	savais: ['Le saviez-vous ?', 'Une anecdote en 20 secondes, pile pour faire réagir'],
+	hypnotique: ['Hypnotique et satisfaisant', 'Des choses qui tournent et qui rebondissent, sans histoire : on ne lâche plus'],
+	jeux: ['Jeux et défis', 'Devinettes en émojis, « Tu préfères ? », quiz : ça fait commenter'],
+	astuces: ['Astuces du quotidien', 'Une astuce vraie et vérifiée, montrée pas à pas'],
+	explique: ['Expliqué simplement', 'Les grandes questions expliquées par un petit bonhomme, avec humour'],
+	duels: ['Duels et comparaisons', 'A contre B, avant et après, les chiffres qui comparent'],
+	competitions: ['Courses et compétitions', 'Des billes aux couleurs des pays : une seule gagnera'],
+	peur: ['Histoires qui font peur', 'Légendes et faits étranges, racontés dans le noir']};
+const categoriesValides = (L) => [...new Set((Array.isArray(L) ? L : []).filter((x) => typeof x === 'string' && Object.prototype.hasOwnProperty.call(CATEGORIES, x)))];
+const TONS_CHAINE = ['tout_public', 'piquant', 'decale'];
+/** La mise en route (bande_annonce sans « partie ») : une phrase, ou des thématiques choisies en images, ou les deux.
+ *  Range la demande pour Clap : phrase vide = null, thématiques valides avec leur nom et leur phrase (`thematiques`),
+ *  et `depuis` = "phrase" | "thematiques" | "les_deux". Rend {erreur} s'il n'y a ni phrase ni thématique. */
+function miseEnRoute(d) {
+	const phrase = String(d.phrase || '').trim().slice(0, 600), cats = categoriesValides(d.categories);
+	if (phrase.length < 8 && !cats.length) return {erreur: 'Écris ta phrase, ou choisis au moins une thématique.'};
+	d.phrase = phrase || null; d.categories = cats;
+	d.thematiques = cats.map((id) => ({id, nom: CATEGORIES[id][0], description: CATEGORIES[id][1]}));
+	if (!TONS_CHAINE.includes(d.ton)) d.ton = null;
+	d.depuis = phrase.length >= 8 ? (cats.length ? 'les_deux' : 'phrase') : 'thematiques';
+	return d;
+}
+
 const TYPES = {'.ttf': 'font/ttf', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp4': 'video/mp4', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.woff2': 'font/woff2', '.ics': 'text/calendar; charset=utf-8', '.txt': 'text/plain; charset=utf-8'};
 const envoyer = (res, code, contenu, type = 'application/json', plus = {}) => { res.writeHead(code, {'Content-Type': type, 'Cache-Control': 'no-store', ...plus}); res.end(contenu); };
-function servirFichier(req, res, base, morceaux) {
+function servirFichier(req, res, base, morceaux, cache = 'no-cache') {
 	const p = path.normalize(path.join(base, ...morceaux));
 	if (!p.startsWith(base + path.sep) || !fs.existsSync(p) || !fs.statSync(p).isFile()) return envoyer(res, 404, 'introuvable', 'text/plain');
 	const st = fs.statSync(p); const type = TYPES[path.extname(p).toLowerCase()] || 'application/octet-stream';
@@ -52,9 +86,9 @@ function servirFichier(req, res, base, morceaux) {
 	// no-cache : un fichier refait (la voix, la vidéo) n'est jamais relu depuis une ancienne copie du navigateur
 	if (r && st.size > 0) { const [a, z] = r.replace('bytes=', '').split('-'); const s = a === '' ? Math.max(0, st.size - Number(z || 0)) : Number(a), f = a === '' || !z ? st.size - 1 : Math.min(Number(z), st.size - 1);
 		if (!Number.isFinite(s) || !Number.isFinite(f) || s > f || s >= st.size) { res.writeHead(416, {'Content-Range': `bytes */${st.size}`}); return res.end(); }
-		res.writeHead(206, {'Content-Range': `bytes ${s}-${f}/${st.size}`, 'Accept-Ranges': 'bytes', 'Content-Length': f - s + 1, 'Content-Type': type, 'Cache-Control': 'no-cache'});
+		res.writeHead(206, {'Content-Range': `bytes ${s}-${f}/${st.size}`, 'Accept-Ranges': 'bytes', 'Content-Length': f - s + 1, 'Content-Type': type, 'Cache-Control': cache});
 		return fs.createReadStream(p, {start: s, end: f}).pipe(res); }
-	res.writeHead(200, {'Content-Length': st.size, 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache'}); fs.createReadStream(p).pipe(res);
+	res.writeHead(200, {'Content-Length': st.size, 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': cache}); fs.createReadStream(p).pipe(res);
 }
 
 // ——— l'agenda : un rappel par vidéo prévue, à importer dans le calendrier du téléphone ———
@@ -498,6 +532,7 @@ const routes = {
 	},
 	async 'POST /api/demande'(req, res) {
 		const d = await corpsJson(req); const c = compteDe(d.compte);
+		if (d.type === 'bande_annonce' && !d.partie) { const x = miseEnRoute(d); if (x.erreur) return envoyer(res, 400, JSON.stringify(x)); }
 		if (d.type === 'traduire' && !AUTO) return envoyer(res, 403, JSON.stringify({erreur: 'Les vidéos dans d’autres langues font partie de Clap Pilote.'}));
 		if (!/^[a-z_]{2,40}$/.test(String(d.type || ''))) return envoyer(res, 400, JSON.stringify({erreur: 'Demande inconnue.'}));
 		if (d.type === 'corriger') return envoyer(res, 403, JSON.stringify({erreur: 'Réservé au contrôleur.'}));
@@ -567,10 +602,9 @@ const routes = {
 	},
 	async 'POST /api/categories'(req, res) {
 		const {compte, categories, ton, styles, duree} = await corpsJson(req);
-		const ok = ['humour', 'histoire', 'pourquoi', 'etsi', 'science', 'animaux', 'mysteres', 'marques', 'sketchs', 'savais', 'hypnotique', 'jeux', 'astuces', 'explique', 'duels', 'competitions', 'peur'];
 		modifier(compteDe(compte), (e) => {
-			if (Array.isArray(categories)) e.categories = categories.filter((c) => ok.includes(c)).slice(0, 17);
-			if (['tout_public', 'piquant', 'decale'].includes(ton)) e.ton_chaine = ton;
+			if (Array.isArray(categories)) e.categories = categoriesValides(categories);
+			if (TONS_CHAINE.includes(ton)) e.ton_chaine = ton;
 			if (['tres_courte', 'courte', 'moyenne', 'longue'].includes(duree)) e.duree_videos = duree;
 			const okS = ['dessin', 'reel', 'quiz', 'histoire_ecran', 'sms', 'vraifaux', 'top', 'chiffres', 'carte', 'avantapres', 'expression', 'pov',
 				'bonhommes', 'astuce', 'etsi', 'peur', 'emojis', 'preferes', 'duel', 'echappe', 'course', 'fondhypnotique', 'illusion', ...(modulesCharges.has('3d') ? ['3d'] : [])];
@@ -842,6 +876,8 @@ http.createServer(async (req, res) => {
 		if (u.pathname === '/modules.js') return envoyer(res, 200, [...modulesCharges.keys()].map((id) => { try { return `/* ${id} */\n` + fs.readFileSync(path.join(DMOD, id, 'page.js'), 'utf8'); } catch { return ''; } }).join('\n;\n'), TYPES['.js']);
 		if (u.pathname === '/qrcode.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'qrcode.js')), TYPES['.js']);
 		if (u.pathname === '/plateau.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'plateau.js')), TYPES['.js']);
+		// les images de la page (les thématiques de la mise en route) : fixes, gardées une journée par le navigateur
+		if (u.pathname.startsWith('/images/')) return servirFichier(req, res, path.join(ICI, 'images'), u.pathname.slice(8).split('/').map(decodeURIComponent), 'max-age=86400');
 		if (u.pathname.startsWith('/polices/')) return servirFichier(req, res, path.join(RACINE, 'moteur', 'public', 'polices'), [decodeURIComponent(u.pathname.slice(9))]);
 		const cleRoute = `${req.method} ${u.pathname}`;
 		if (!licenceOk() && u.pathname.startsWith('/api/') && !OUVERT_SANS_LICENCE.has(cleRoute)) return envoyer(res, 403, JSON.stringify({erreur: 'Active d’abord ta licence Clap.'}));

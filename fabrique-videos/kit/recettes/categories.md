@@ -1,6 +1,8 @@
 # Les catégories et le ton de la chaîne
 
-Chaque compte choisit une ou plusieurs catégories (`categories` dans son état) et un ton (`ton_chaine`). Tout ce que tu
+Chaque compte choisit une ou plusieurs catégories (`categories` dans son état) et un ton (`ton_chaine`). À la mise en route,
+la page les appelle « thématiques » et les montre en images (une vraie vidéo Clap par thématique) : l'utilisateur peut décrire
+sa chaîne seulement en cochant des thématiques, sans écrire de phrase (voir `bande_annonce` dans `CLAUDE.md`). Tout ce que tu
 proposes pour ce compte (noms de chaîne, idées, programme, tendances) reste dans ses catégories, en les alternant. Chaque
 idée et chaque entrée du plan porte sa `categorie` (l'identifiant ci-dessous). Sans catégorie choisie : propose un mélange
 varié et dis-lui en une phrase qu'il peut choisir ses catégories dans « Ma chaîne et objectif ».

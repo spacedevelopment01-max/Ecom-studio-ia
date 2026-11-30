@@ -203,12 +203,45 @@ select.champ { appearance: auto }
 @media (max-width: 760px) { .prise .rang { grid-template-columns: 1fr 1fr } }
 
 /* ============ MISE EN ROUTE ============ */
-.ecrire { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end }
-@media (max-width: 700px) { .ecrire { grid-template-columns: 1fr } }
-.ecrire textarea { font-size: 17px; min-height: 64px; resize: none }
-details.preciser { background: var(--surface); border: 1px solid var(--trait); border-radius: 14px; padding: 12px 16px }
-details.preciser > summary { cursor: pointer; font-weight: 600; color: var(--doux) }
-details.preciser[open] > summary { margin-bottom: 14px }
+/* les deux façons de dire sa chaîne : une phrase, ou des thématiques en images (ou les deux), puis un seul bouton */
+.depart { display: grid; gap: 14px; min-width: 0; scroll-margin-top: 78px }
+.facon { display: grid; gap: 10px; min-width: 0 }
+.facon textarea { font-size: 17px; min-height: 64px; resize: none }
+.facon-titre { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap }
+.facon-titre h2 { font-size: clamp(19px, 2.2vw, 23px); font-weight: 800 }
+.facon-titre .note { font-size: 13.5px }
+.ou { display: flex; align-items: center; gap: 12px; color: var(--pale); font: 700 11px/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase }
+.ou::before, .ou::after { content: ""; flex: 1; height: 1px; background: var(--trait) }
+.thematiques { background: var(--surface); border: 1px solid var(--trait); border-radius: 16px; padding: 18px; display: grid; gap: 18px; min-width: 0 }
+.themes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px }
+@media (max-width: 1100px) { .themes { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
+@media (max-width: 720px) { .themes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px } }
+@media (max-width: 540px) { .themes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px } .thematiques { padding: 12px } }
+.theme { display: grid; align-content: start; gap: 3px; width: 100%; min-width: 0; background: none; border: 0; padding: 0; text-align: left; color: var(--texte); border-radius: 14px }
+.theme .im { position: relative; display: block; aspect-ratio: 240 / 427; border-radius: 12px; overflow: hidden; background: var(--surface-2); outline: 1px solid rgba(255,255,255,.08); outline-offset: 0; transition: outline-color .15s, box-shadow .2s, transform .2s var(--doux-ease) }
+.theme img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--doux-ease), filter .2s }
+.theme:hover img { transform: scale(1.035) }
+.theme .coche { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(5,6,14,.6); border: 2px solid rgba(255,255,255,.85); color: transparent; font: 800 15px/1 var(--f-texte); box-shadow: 0 2px 8px rgba(0,0,0,.45); transition: background .15s, color .15s, transform .2s var(--doux-ease) }
+.theme b { display: block; font-size: 14px; font-weight: 700; line-height: 1.25; margin-top: 7px }
+.theme small { display: block; color: var(--pale); font-size: 12px; line-height: 1.35 }
+.theme[aria-pressed="true"] .im { outline: 3px solid var(--craie); box-shadow: 0 12px 28px -14px color-mix(in srgb, var(--craie) 70%, transparent) }
+.theme[aria-pressed="true"] .coche { background: var(--craie); border-color: var(--craie); color: var(--craie-encre); transform: scale(1.08) }
+.theme[aria-pressed="true"] b { color: var(--craie) }
+.theme .choisie { position: absolute; left: 8px; bottom: 8px; background: var(--craie); color: var(--craie-encre); font: 800 10.5px/1 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 5px 8px; box-shadow: 0 4px 12px -4px rgba(0,0,0,.6) }
+@media (max-width: 540px) { .theme b { font-size: 13.5px } .theme small { font-size: 11.5px } }
+.reglage > .note { margin-bottom: 8px }
+.thematiques.replie { gap: 12px; padding: 14px 16px }
+.mini-themes { display: flex; flex-wrap: wrap; gap: 8px }
+.mini-theme { display: inline-flex; align-items: center; gap: 8px; background: var(--nuit-2); border: 1px solid color-mix(in srgb, var(--craie) 45%, var(--trait)); border-radius: 10px; padding: 4px 10px 4px 4px; font-size: 13.5px; font-weight: 600; min-width: 0 }
+.mini-theme img { width: 27px; height: 48px; object-fit: cover; border-radius: 6px; flex: none }
+/* la barre d'envoi suit l'écran pendant qu'on choisit, à côté de la bulle « Dire quelque chose à Clap » (jamais dessous) */
+.envoi { position: sticky; bottom: calc(var(--bas-h) + env(safe-area-inset-bottom, 0px) + 12px); margin-right: clamp(0px, calc(268px - (100vw - 1260px) / 2), 268px); z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: color-mix(in srgb, var(--nuit-2) 94%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--trait); border-radius: 14px; padding: 10px 10px 10px 16px; box-shadow: 0 18px 40px -20px rgba(0,0,0,.8) }
+.envoi p { color: var(--doux); font-size: 14px; min-width: 0; flex: 1 1 220px }
+.envoi p b { color: var(--texte) }
+.envoi.pret { border-color: color-mix(in srgb, var(--craie) 45%, var(--trait)) }
+@media (max-width: 900px) { .envoi { margin-right: 62px } }
+@media (max-width: 540px) { .envoi { padding: 10px; gap: 8px } .envoi .btn { width: 100%; padding-block: 10px } .envoi p { font-size: 13.5px; flex-basis: 100% }
+	.envoi:not(.pret) { position: static; margin-right: 0 } }   /* téléphone : la barre ne suit l'écran qu'une fois prête (elle cacherait trop) */
 .annonce { position: relative; background: var(--film); border-radius: 18px; overflow: hidden; box-shadow: 0 40px 90px -40px color-mix(in srgb, var(--cobalt) 45%, transparent), inset 0 0 0 1px rgba(255,255,255,.06) }
 .annonce::before, .annonce::after { content: ""; display: block; height: 14px; background: #000 }
 .annonce-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 22px; padding: 22px }
@@ -751,12 +784,17 @@ const A = {
 	annuler: async (b) => { await fetch('/api/annuler', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: b.dataset.id, compte: E.compte})}); charger(); },
 	// la mise en route
 	montrerChaine: async () => {
-		const phrase = String(val('phrase', E.bande_annonce?.phrase || '')).trim(); if (phrase.length < 8) { $('#phrase')?.focus(); return dire('Écris en une phrase le thème et le ton de ta chaîne.', true); }
-		await poster('/api/categories', {categories: E.categories || [], ton: E.ton_chaine || null, styles: E.styles || []});
+		// deux façons, ou les deux : sa phrase, et/ou les thématiques choisies en images
+		const {phrase, cats, pret} = departPret();
+		if (!pret) { $('#phrase')?.focus(); return dire('Écris ta phrase, ou choisis au moins une thématique.', true); }
+		await poster('/api/categories', {categories: cats, ton: E.ton_chaine || null, styles: E.styles || []});
 		const existant = String(val('nom_existant', '')).trim();
 		G.ba_nom = undefined; G.ba_voix = undefined;
-		demander('bande_annonce', {phrase, categories: E.categories || [], ton: E.ton_chaine || null, styles: E.styles || [], existe: !!existant, nom_existant: existant || null});
+		const j = await demander('bande_annonce', {phrase: phrase || null, categories: cats, ton: E.ton_chaine || null, styles: E.styles || [], existe: !!existant, nom_existant: existant || null});
+		// les thématiques se replient : la bande-annonce qui se prépare arrive juste sous la phrase
+		if (!j.erreur) { G.themes_ouverts = false; afficher(true); requestAnimationFrame(() => $('.depart')?.scrollIntoView({behavior: 'smooth', block: 'start'})); }
 	},
+	ouvrirThemes: () => { G.themes_ouverts = true; afficher(true); },
 	basculer: (b) => { G[b.dataset.k] = !G[b.dataset.k]; afficher(true); },
 	choisirNom: (b) => { G.ba_nom = Number(b.dataset.i); G.pop_noms = false; afficher(true); },
 	refaireBande: (b) => { G.pop_noms = false; G.pop_voix = false; demander('bande_annonce', {partie: b.dataset.partie, index: b.dataset.i !== undefined ? Number(b.dataset.i) : undefined, phrase: E.bande_annonce?.phrase}); },
@@ -881,7 +919,7 @@ document.addEventListener('click', (ev) => {
 });
 document.addEventListener('change', (ev) => { const b = ev.target; if (b.dataset?.a && b.type === 'checkbox' && A[b.dataset.a]) A[b.dataset.a](b, ev); });
 // ce qui s'écrit dans un champ marqué data-g="clé" est gardé dans G[clé], même quand la page se redessine
-document.addEventListener('input', (ev) => { const k = ev.target.dataset?.g; if (k) G[k] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value; if (ev.target.matches('textarea.champ')) grandir(ev.target); });
+document.addEventListener('input', (ev) => { const k = ev.target.dataset?.g; if (k) G[k] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value; if (ev.target.matches('textarea.champ')) grandir(ev.target); if (ev.target.id === 'phrase') majEnvoi(); });
 document.addEventListener('change', (ev) => { const k = ev.target.dataset?.g; if (k) { G[k] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value; if (ev.target.dataset.redessine !== undefined) afficher(true); } });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (G.dialogue) A.fermerDialogue(); if (menuChaines) { menuChaines = false; dessinerSelecteur(); } if (G.choisie) A.lacher(); } });
 function grandir(t) { if (!t || !t.offsetParent) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
@@ -1064,16 +1102,23 @@ const indexNomConseille = (ba) => Math.max(0, (ba.noms || []).findIndex((n) => n
 V.miseEnRoute = () => {
 	const ba = E.bande_annonce, k = E.kit || {}, kitOk = ['node', 'python', 'ffmpeg', 'moteur', 'transcription'].every((x) => k[x] === true);
 	const enCoursBA = enCours().find((d) => d.type === 'bande_annonce' && !d.partie);
-	let s = `<section class="env vue">` + `<div class="tete-vue"><div><div class="sur">Nouvelle chaîne · un seul écran</div><h1>Dis-moi ta chaîne en une phrase</h1><p class="sous">Le thème et le ton. Je te présente tout de suite la bande-annonce de ta chaîne : tu retouches ce qui ne te plaît pas, et on tourne.</p></div></div>`;
+	let s = `<section class="env vue">` + `<div class="tete-vue"><div><div class="sur">Nouvelle chaîne · un seul écran</div><h1>Dis-moi ta chaîne</h1><p class="sous">En une phrase, ou en choisissant tes thématiques juste en dessous (ou les deux). Je te présente tout de suite la bande-annonce de ta chaîne : tu retouches ce qui ne te plaît pas, et on tourne.</p></div></div>`;
 	if (!kitOk || !E.cle?.enregistree) s += avantDeCommencer(k, kitOk);
-	s += `<div class="ecrire"><label class="ch" for="phrase">Le thème et le ton de ta chaîne<textarea class="champ" id="phrase" data-g="phrase" rows="2" placeholder="Par exemple : des histoires vraies et étonnantes du passé, racontées avec humour, pour tout le monde.">${h(val('phrase', ba?.phrase || ''))}</textarea></label>
-		<button type="button" class="btn ${ba ? 'btn-discret' : 'btn-craie'}" data-a="montrerChaine" ${enCoursBA ? 'disabled' : ''}>${ba ? 'Une autre bande-annonce' : 'Montre-moi ma chaîne'}</button></div>`;
-	s += `<details class="preciser" ${G.preciser ? 'open' : ''} ontoggle="G.preciser=this.open"><summary>Préciser, si tu veux : catégories, ton, styles, ou ta chaîne existante</summary><div style="display:grid;gap:16px">
-		<div><p class="note" style="margin-bottom:8px">Les catégories (une ou plusieurs)</p>${pucesCategories()}</div>
-		<div><p class="note" style="margin-bottom:8px">Le ton</p>${pucesTons()}</div>
-		<div><p class="note" style="margin-bottom:8px">Les styles de vidéo que tu préfères (aucun : je mélange)</p>${pucesStyles()}</div>
-		<label class="ch" for="nom_existant">Tu as déjà une chaîne ? Son nom exact, tel qu’il apparaît sur YouTube ou TikTok<input class="champ" id="nom_existant" data-g="nom_existant" value="${h(val('nom_existant', ''))}" placeholder="Laisse vide pour une nouvelle chaîne" autocomplete="off"></label>
-	</div></details>`;
+	// ouvertes dès l'arrivée ; une fois la bande-annonce demandée, les thématiques se replient en une ligne pour qu'elle
+	// apparaisse juste en dessous (« Changer » les rouvre)
+	const nCat = (E.categories || []).length, replie = !!(ba || enCoursBA) && !G.themes_ouverts;
+	s += `<div class="depart">
+		<div class="facon"><div class="facon-titre"><h2 id="titre_phrase">En une phrase</h2><span class="note" id="aide_phrase">le thème et le ton de ta chaîne</span></div><textarea class="champ" id="phrase" data-g="phrase" rows="2" aria-labelledby="titre_phrase" aria-describedby="aide_phrase" placeholder="Par exemple : des histoires vraies et étonnantes du passé, racontées avec humour, pour tout le monde.">${h(val('phrase', ba?.phrase || ''))}</textarea></div>
+		<div class="ou" aria-hidden="true">ou</div>
+		${replie ? themesReplies() : `<div class="thematiques" role="group" aria-labelledby="titre_themes">
+			<div class="facon-titre"><h2 id="titre_themes">Ou choisis tes thématiques</h2><span class="note">${nCat ? `${nCat} choisie${nCat > 1 ? 's' : ''} · touche une image pour l’enlever` : 'Une ou plusieurs : touche une image pour la choisir'}</span></div>
+			${cartesThematiques()}
+			<div class="reglage"><p class="note">Le ton</p>${pucesTons()}</div>
+			<div class="reglage"><p class="note">Les styles de vidéo que tu préfères (aucun : je mélange)</p>${pucesStyles()}</div>
+			<label class="ch" for="nom_existant">Tu as déjà une chaîne ? Son nom exact, tel qu’il apparaît sur YouTube ou TikTok<input class="champ" id="nom_existant" data-g="nom_existant" value="${h(val('nom_existant', ''))}" placeholder="Laisse vide pour une nouvelle chaîne" autocomplete="off"></label>
+		</div>`}
+		${barreEnvoi(ba, enCoursBA)}
+	</div>`;
 	if (enCoursBA) s += `<div class="annonce"><div class="prepare"><div class="mini-clap"></div><p>Je prépare la bande-annonce de ta chaîne : 3 noms, 3 voix à écouter, tes 3 premières vidéos et tes présentations…</p>${attente('bande_annonce')}</div></div>`;
 	else if (ba) s += annonce(ba);
 	else s += attente('bande_annonce');
@@ -1126,6 +1171,36 @@ function annonce(ba) {
 	<div style="padding:0 22px 18px">${attente('tourner_chaine')}</div></div>`;
 }
 const pucesCategories = () => `<div class="puces cartes">${CATEGORIES.map(([id, n, d]) => `<button type="button" data-a="basculerCat" data-v="${id}" aria-pressed="${(E.categories || []).includes(id)}"><span>${h(n)}</span><small>${h(d)}</small></button>`).join('')}</div>`;
+/** les thématiques de la mise en route : une carte par catégorie, avec une vraie image de vidéo Clap (app/images/thematiques/<id>.jpg) */
+const cartesThematiques = () => `<div class="themes">${CATEGORIES.map(([id, n, d]) => { const on = (E.categories || []).includes(id);
+	return `<button type="button" class="theme" data-a="basculerCat" data-v="${id}" aria-pressed="${on}"><span class="im"><img src="/images/thematiques/${id}.jpg" alt="" width="240" height="427" loading="lazy" decoding="async"><span class="coche" aria-hidden="true">✓</span>${on ? '<span class="choisie" aria-hidden="true">Choisie</span>' : ''}</span><b>${h(n)}</b><small>${h(d)}</small></button>`; }).join('')}</div>`;
+/** ce qu'on envoie à la mise en route : la phrase (assez longue pour dire quelque chose) et/ou au moins une thématique */
+function departPret() {
+	const phrase = String(val('phrase', E.bande_annonce?.phrase || '')).trim(), cats = (E.categories || []).filter((c) => cat(c));
+	return {phrase, cats, pret: phrase.length >= 8 || cats.length > 0};
+}
+function texteEnvoi(d) {
+	const noms = d.cats.map((c) => cat(c)[1]), liste = noms.length > 3 ? noms.slice(0, 3).join(', ') + ` et ${noms.length - 3} autre${noms.length > 4 ? 's' : ''}` : noms.join(', ');
+	const th = noms.length ? `${noms.length} thématique${noms.length > 1 ? 's' : ''} : <b>${h(liste)}</b>` : '';
+	if (d.phrase.length >= 8) return th ? `Ta phrase et ${th}` : '<b>Ta phrase</b>. Tu peux aussi choisir des thématiques.';
+	if (th) return d.phrase ? `${th}, avec ta phrase` : th;
+	return d.phrase ? 'Écris un peu plus (une phrase), ou choisis au moins une thématique.' : 'Écris ta phrase, ou choisis au moins une thématique.';
+}
+/** les thématiques repliées (après l'envoi) : les images choisies en petit, et de quoi les rouvrir */
+function themesReplies() {
+	const L = (E.categories || []).filter((c) => cat(c)), ton = TONS.find((x) => x[0] === E.ton_chaine)?.[1], st = (E.styles || []).map(nomStyle).filter(Boolean);
+	const detail = [ton ? 'ton ' + ton.toLowerCase() : '', st.length ? `${st.length} style${st.length > 1 ? 's' : ''} préféré${st.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+	return `<div class="thematiques replie"><div class="facon-titre"><h2>Tes thématiques</h2></div><div class="mini-themes">${L.length ? L.map((c) => `<span class="mini-theme"><img src="/images/thematiques/${c}.jpg" alt="" width="240" height="427"><span>${h(cat(c)[1])}</span></span>`).join('') : '<span class="note">Aucune thématique choisie : je pars de ta phrase.</span>'}</div>
+		${detail ? `<p class="note">${h(detail)}</p>` : ''}<div><button type="button" class="btn btn-ligne btn-petit" data-a="ouvrirThemes">Changer mes thématiques, le ton ou les styles</button></div></div>`;
+}
+const barreEnvoi = (ba, enCoursBA) => { const d = departPret();
+	if (enCoursBA) return '';   // pendant qu'elle se prépare, la carte juste en dessous le dit (avec « Annuler »)
+	return `<div class="envoi${d.pret ? ' pret' : ''}" id="envoi"><p id="envoi_texte" aria-live="polite">${texteEnvoi(d)}</p><button type="button" id="envoi_bouton" class="btn ${ba ? 'btn-discret' : 'btn-craie'}" data-a="montrerChaine" ${enCoursBA || !d.pret ? 'disabled' : ''}>${ba ? 'Une autre bande-annonce' : 'Montre-moi ma chaîne'}</button></div>`; };
+/** pendant qu'il écrit sa phrase : le bouton s'allume ou s'éteint, sans redessiner la page */
+function majEnvoi() {
+	const b = $('#envoi_bouton'), t = $('#envoi_texte'); if (!b || !t || !E) return;
+	const d = departPret(); b.disabled = !d.pret; t.innerHTML = texteEnvoi(d); $('#envoi').classList.toggle('pret', d.pret);
+}
 const pucesTons = () => `<div class="puces cartes">${TONS.map(([id, n, d]) => `<button type="button" data-a="choisirTon" data-v="${id}" aria-pressed="${E.ton_chaine === id}"><span>${h(n)}</span><small>${h(d)}</small></button>`).join('')}</div>`;
 const pucesStyles = () => `<div class="puces">${STYLES.map(([id, , n]) => `<button type="button" data-a="basculerStyle" data-v="${id}" aria-pressed="${(E.styles || []).includes(id)}">${h(n)}</button>`).join('')}</div>`;
 
@@ -1700,6 +1775,7 @@ function afficher(force) {
 	dessinerSelecteur(); majChat(); surveiller(); rappels();
 	if (!force && ([...document.querySelectorAll('#contenu video, #contenu audio')].some((m) => !m.paused) || Date.now() - pauseFichier < 60000)) return;
 	const actif = document.activeElement, garde = actif && (actif.tagName === 'TEXTAREA' || actif.tagName === 'INPUT') && actif.id && actif.closest('#contenu') ? {id: actif.id, s: actif.selectionStart, e: actif.selectionEnd} : null;
+	const gardeBouton = actif && actif.tagName === 'BUTTON' && actif.dataset.a && actif.dataset.v !== undefined && actif.closest('#contenu') ? {a: actif.dataset.a, v: actif.dataset.v} : null;
 	let html = '';
 	if (E.chef?.actif && E.chef.connecte === false) html += `<div class="env" style="padding-top:18px"><div class="message err"><b>Ton compte Claude n’est pas connecté.</b> Ferme la fenêtre « Clap », puis relance « Lancer Clap » : elle te propose de te reconnecter. Tes demandes attendent, rien n’est perdu.</div></div>`;
 	html += bloque ? V.licence() : r.vue === 'plateau' ? V.plateau() : r.vue === 'montage' ? V.montage(r.arg) : V[r.vue](r.arg);
@@ -1711,6 +1787,7 @@ function afficher(force) {
 		[...document.querySelectorAll('#contenu .bande, #contenu .storyboard, #contenu .grille-cadre, #contenu .bobine-choix')].forEach((x, k) => { if (defil[k]) x.scrollLeft = defil[k]; });
 		requestAnimationFrame(() => $$('#contenu textarea.champ').forEach(grandir));
 		if (garde) { const el = document.getElementById(garde.id); if (el) { el.focus(); try { el.setSelectionRange(garde.s, garde.e); } catch {} } }
+		else if (gardeBouton) { const el = [...document.querySelectorAll('#contenu button[data-a][data-v]')].find((x) => x.dataset.a === gardeBouton.a && x.dataset.v === gardeBouton.v); if (el) el.focus({preventScroll: true}); }
 		dessinerQr(); dessinerQrAlertes();
 	}
 }
