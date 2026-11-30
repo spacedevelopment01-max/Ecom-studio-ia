@@ -4,7 +4,7 @@ Ajoute --compte <id> (celui de la demande) à chaque commande ; sans lui, c'est 
 
   python3 outils/etat.py voir                              -> affiche l'état
   python3 outils/etat.py demandes                          -> demandes en attente
-  python3 outils/etat.py ecrire <chemin> '<json>'          -> ex. ecrire videos.lion.etape 3
+  python3 outils/etat.py ecrire <chemin> '<json>'          -> ex. ecrire videos.lion.prix_voix 0.33
                                                               ex. ecrire chaine.noms '[{"nom":"…","raison":"…"}]'
   python3 outils/etat.py video <id> '<json>'               -> crée ou complète la vidéo <id>
   python3 outils/etat.py faite <id_demande> ["réponse"]     -> marque une demande comme traitée (avec un mot pour l'utilisateur)
@@ -21,7 +21,7 @@ if '--compte' in A: i = A.index('--compte'); COMPTE = A[i + 1]; del A[i:i + 2]
 TOUS = '--tous' in A
 if TOUS: A.remove('--tous')
 F = comptes.dossier(COMPTE) / 'etat.json'
-VIDE = {'chaine': {}, 'mise_en_route': {'etape': 1}, 'idees': [], 'videos': {}, 'ordre_videos': [], 'demandes': []}
+VIDE = {'version_etat': 2, 'chaine': {}, 'idees': [], 'videos': {}, 'ordre_videos': [], 'demandes': []}
 def lire():
     return json.loads(comptes.lire_texte(F)) if F.exists() else json.loads(json.dumps(VIDE))
 def ecrire(e):
@@ -39,8 +39,11 @@ if __name__ == '__main__':
         except json.JSONDecodeError: v = a[2]
         poser(e, a[1], v); ecrire(e); print('ok')
     elif a[0] == 'video':
-        v = e['videos'].setdefault(a[1], {'id': a[1], 'etape': 1, 'cree': time.strftime('%Y-%m-%d')})
+        v = e['videos'].setdefault(a[1], {'id': a[1], 'cree': time.strftime('%Y-%m-%d')})
         v.update(json.loads(a[2]))
+        # la demande nouvelle_video en cours porte désormais sur cette vidéo : sa carte montre « J'écris… » sur le plateau
+        for d in e['demandes']:
+            if d.get('statut') == 'en_cours' and d.get('type') == 'nouvelle_video' and not d.get('video'): d['video'] = a[1]; break
         if a[1] not in e['ordre_videos']:
             # une partie de série se range juste après la partie précédente (la série se lit dans l'ordre)
             se = v.get('serie') or {}

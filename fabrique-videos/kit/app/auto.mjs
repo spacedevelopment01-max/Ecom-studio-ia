@@ -1,7 +1,7 @@
-// La partie automatique de Clap (offre Clap Pilote) : publication par Post for Me, lecture des vues, pilote automatique et
-// heures ajustées. Ce fichier n'est pas dans le paquet Clap Créateur ; le serveur le charge seulement si la licence est « pilote ».
+// La partie automatique de Clap (offre Clap Pilote) : publication par Post for Me, lecture des vues, Pilote (les deux décisions
+// prises à la place de l'utilisateur, dans son plafond) et heures ajustées. Ce fichier n'est pas dans le paquet Clap Créateur ; le serveur le charge seulement si la licence est « pilote ».
 export function installer(ctx) {
-	const {fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes} = ctx;
+	const {fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer} = ctx;
 	const minuteries = [];
 	const setInterval_ = (f, ms) => minuteries.push(setInterval(f, ms)), setTimeout_ = (f, ms) => minuteries.push(setTimeout(f, ms));
 	// ——— la publication automatique, par Post for Me (un service qui ne fait que publier, avec ses propres autorisations
@@ -30,6 +30,7 @@ export function installer(ctx) {
 	const FUSEAU = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris'; } catch { return 'Europe/Paris'; } })();
 	/** l'heure prévue de la vidéo, en date locale « AAAA-MM-JJTHH:MM:00 », ou null */
 	function heurePrevue(e, v) {
+		if (v.diffusion?.prevue) return v.diffusion.prevue;   // l'heure décidée par « Je publie » (ou par Pilote)
 		const p = v.publier; if (!p) return null;
 		const m = String(p.heure || '').match(/(\d{1,2})\s*[h:]\s*(\d{0,2})/); if (!m) return null;
 		let d; if (p.jour && e.plan_debut) { d = new Date(e.plan_debut + 'T12:00:00'); d.setDate(d.getDate() + Number(p.jour) - 1); } else d = new Date();
@@ -41,7 +42,9 @@ export function installer(ctx) {
 		const e = lire(c), v = e.videos?.[id], pa = e.publication_auto || {};
 		if (!v) throw new Error('Vidéo introuvable.');
 		// un son TikTok conseillé : il ne s'ajoute que dans l'appli TikTok, donc TikTok attend l'utilisateur (une alerte le prévient)
-		const comptesP = pa.service === 'postforme' ? (pa.comptes || []).filter((a) => RESEAUX_OK.has(a.platform) && !(v.son_tiktok && !manuel && /^tiktok/.test(a.platform))) : [];
+		const voulus = v.diffusion?.reseaux;   // les réseaux cochés au moment de « Je publie »
+		const comptesP = pa.service === 'postforme' ? (pa.comptes || []).filter((a) => RESEAUX_OK.has(a.platform) && !(v.son_tiktok && !manuel && /^tiktok/.test(a.platform))
+			&& (!Array.isArray(voulus) || voulus.includes(a.platform === 'tiktok_business' ? 'tiktok' : a.platform))) : [];
 		if (!comptesP.length && v.son_tiktok && !manuel) return {attente: 'tiktok'};   // seulement TikTok relié : l'utilisateur publie lui-même avec le son
 		if (!comptesP.length) throw new Error('Choisis d’abord tes réseaux (page « Publication auto »).');
 		if (!v.video?.fichier || /brouillon/.test(v.video.fichier)) throw new Error('La vidéo n’est pas encore finie.');
@@ -141,8 +144,9 @@ export function installer(ctx) {
 			const suivis = [...Object.values(e.videos || {}).map((v) => ({v, type: 'video'})), ...(e.compilations || []).filter((x) => x.publication_auto).map((x) => ({v: x, type: 'compil'}))];
 			for (const {v, type} of suivis) {
 				const p = v.publication_auto;
-				if (type === 'video' && pa.actif && pa.service === 'postforme' && !p && !v.publiee && (v.etape || 1) >= 5 && v.publication && controleOk(cpt.id, v) && partiePrecedenteOk(e, v)) {
-					try { await publierVideo(cpt.id, v.id); } catch {}
+				// une vidéo décidée (« Je publie », ou Pilote) part chez Post for Me ; la partie N d'une série attend la partie N-1
+				if (type === 'video' && pa.actif && pa.service === 'postforme' && !p && !v.publiee && v.diffusion?.mode === 'auto' && v.publication && controleOk(cpt.id, v) && partiePrecedenteOk(e, v)) {
+					try { await publierVideo(cpt.id, v.id, {maintenant: v.diffusion.quand === 'maintenant', manuel: v.diffusion.par === 'toi'}); } catch {}
 					continue;
 				}
 				if (!p || !p.post_id || !p.ref || !(p.statut === 'envoyee' || p.statut === 'programmee')) continue;
@@ -214,6 +218,38 @@ export function installer(ctx) {
 	let statsEnCours = false;
 	const lancerStats = () => { if (statsEnCours) return; statsEnCours = true; suivreStats().catch((e) => journal('statistiques :', String(e))).finally(() => (statsEnCours = false)); };
 	setTimeout_(lancerStats, 90e3); setInterval_(lancerStats, H);
+	// ——— Pilote : les deux décisions prises à la place de l'utilisateur, dans le plafond du mois qu'il a fixé par écrit ———
+	// « Je paie la voix » : seulement si la voix entre dans le plafond (voix déjà payées ce mois + voix accordées pas encore faites).
+	// Sinon la carte reste « À toi » avec « Plafond atteint ». « Je publie » : à son créneau, sur les réseaux reliés.
+	function decisionsPilote() {
+		for (const cpt of liste().comptes) {
+			const e = lire(cpt.id); if (!e.pilote?.actif) continue;
+			for (const id of e.ordre_videos || []) {
+				const v = e.videos?.[id]; if (!v) continue;
+				const a = P.clapAToi(e, v, controleOk(cpt.id, v));
+				if (a === 'payer') {
+					// un paiement qui a échoué ne se relance jamais tout seul : la carte attend l'utilisateur
+					const derniere = (e.demandes || []).filter((d) => d.type === 'payer_voix' && d.video === id).pop();
+					if (derniere && derniere.statut === 'erreur') continue;
+					const dep = json(path.join(dossier(cpt.id), 'depenses.json'), []);
+					if (!P.clapDansPlafond(lire(cpt.id), v, dep)) continue;
+					const conseillee = (v.accroches || []).findIndex((x) => x.conseille);
+					const d = modifier(cpt.id, (x) => {
+						const vv = x.videos?.[id]; if (!vv || P.clapAToi(x, vv, controleOk(cpt.id, vv)) !== 'payer' || !P.clapDansPlafond(x, vv, dep)) return null;
+						const y = {type: 'payer_voix', video: id, accroche: Number.isInteger(vv.accroche_choisie) ? vv.accroche_choisie : Math.max(0, conseillee), prix: P.clapPrix(vv),
+							id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: cpt.id, source: 'pilote'};
+						x.demandes.push(y); return y; });
+					if (d) journal('Pilote paie la voix', cpt.id, id, d.prix);
+				} else if (a === 'publier') {
+					// un refus récent (réseau manquant…) : Pilote ne réessaie pas en boucle, la carte reste « À toi »
+					if ((e.demandes || []).some((d) => d.type === 'publier' && d.video === id && d.source === 'pilote' && d.statut === 'erreur' && Date.now() - new Date(d.quand).getTime() < 6 * 3600e3)) continue;
+					const d = executer(cpt.id, {type: 'publier', video: id, moment: 'creneau', source: 'pilote'});
+					journal('Pilote publie', cpt.id, id, d.statut, d.reponse || '');
+				}
+			}
+		}
+	}
+	setInterval_(() => { try { decisionsPilote(); } catch (e) { journal('Pilote :', String(e)); } }, 20000);
 	let suiviEnCours = false;
 	setInterval_(() => { if (suiviEnCours) return; suiviEnCours = true; suivrePublications().catch((e) => journal('publications :', String(e))).finally(() => (suiviEnCours = false)); }, 30000);
 	async function enregistrerCle(c, res) {
@@ -223,7 +259,8 @@ export function installer(ctx) {
 				fs.writeFileSync(FICHIER_CLE_PFM, c, {mode: 0o600}); return envoyer(res, 200, JSON.stringify({ok: true, verifiee: ok}));
 	}
 	Object.assign(routes, {
-	// Le pilote automatique : ce clic est l'accord écrit de l'utilisateur pour dépenser jusqu'au plafond, chaque mois, sur ce compte.
+	// L'interrupteur Pilote : l'allumer (avec la case cochée) est l'accord écrit de l'utilisateur pour que Clap paie seul la voix
+	// de ses vidéos et les publie à leur créneau, jusqu'au plafond, chaque mois, sur ce compte.
 	async 'POST /api/pilote'(req, res) {
 		const {compte, actif, plafond_mois, heure} = await corpsJson(req); const c = compteDe(compte);
 		const p = modifier(c, (e) => {
@@ -231,7 +268,8 @@ export function installer(ctx) {
 			const avant = !!e.pilote?.actif;
 			e.pilote = {...(e.pilote || {}), actif: !!actif && plafond > 0, plafond_mois: plafond, heure: String(heure || e.pilote?.heure || '7h00').slice(0, 5)};
 			if (e.pilote.actif && !avant) e.pilote.depuis = new Date().toISOString();   // le rattrapage ne remonte jamais avant ce jour
-			if (e.pilote.actif) e.pilote.accord = {date: new Date().toISOString(), texte: `J'autorise Clap à fabriquer seul les vidéos de mon plan et à dépenser jusqu'à ${plafond.toFixed(2).replace('.', ',')} € de voix par mois sur ce compte, sans me redemander.`};
+			if (e.pilote.actif && !avant) e.pilote.accord = {date: new Date().toISOString(), texte: `J'autorise Clap à payer seul la voix de mes vidéos et à les publier à leur créneau, jusqu'à ${plafond.toFixed(2).replace('.', ',')} € de voix par mois sur ce compte, sans me redemander.`};
+			else if (e.pilote.actif && e.pilote.accord && !e.pilote.accord.texte.includes(plafond.toFixed(2).replace('.', ','))) e.pilote.accord = {date: new Date().toISOString(), texte: `J'autorise Clap à payer seul la voix de mes vidéos et à les publier à leur créneau, jusqu'à ${plafond.toFixed(2).replace('.', ',')} € de voix par mois sur ce compte, sans me redemander.`};
 			return e.pilote; });
 		envoyer(res, 200, JSON.stringify(p));
 	},
@@ -272,12 +310,14 @@ export function installer(ctx) {
 			e.publication_auto = pa; return pa; });
 		envoyer(res, 200, JSON.stringify(r));
 	},
-	// « Publier maintenant » ou « à l'heure prévue », vidéo par vidéo (accord donné par ce clic).
-	async 'POST /api/publier'(req, res) {
-		const {compte, video, maintenant} = await corpsJson(req); const c = compteDe(compte);
-		try { const r = await publierVideo(c, video, {maintenant: !!maintenant, manuel: true}); envoyer(res, 200, JSON.stringify(r)); }
+	// « Réessayer l'envoi » : une vidéo déjà décidée dont l'envoi chez Post for Me a échoué (ce clic vaut un nouvel accord).
+	async 'POST /api/publier/reessayer'(req, res) {
+		const {compte, video} = await corpsJson(req); const c = compteDe(compte);
+		const v = lire(c).videos?.[video];
+		if (!v?.diffusion || v.publiee) return envoyer(res, 400, JSON.stringify({erreur: 'Dis d’abord « Je publie » sur cette vidéo.'}));
+		try { const r = await publierVideo(c, video, {maintenant: true, manuel: true}); envoyer(res, 200, JSON.stringify(r)); }
 		catch (e) { envoyer(res, 400, JSON.stringify({erreur: String(e.message || e)})); }
 	},
 	});
-	return {clePFM, enregistrerCle, arreter: () => minuteries.forEach((t) => { clearInterval(t); clearTimeout(t); })};
+	return {clePFM, enregistrerCle, decisionsPilote, publierVideo, arreter: () => minuteries.forEach((t) => { clearInterval(t); clearTimeout(t); })};
 }

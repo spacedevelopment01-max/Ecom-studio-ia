@@ -1,7 +1,7 @@
 # Les catégories et le ton de la chaîne
 
 Chaque compte choisit une ou plusieurs catégories (`categories` dans son état) et un ton (`ton_chaine`). Tout ce que tu
-proposes pour ce compte (noms de chaîne, idées, plan 30 jours, tendances) reste dans ses catégories, en les alternant. Chaque
+proposes pour ce compte (noms de chaîne, idées, programme, tendances) reste dans ses catégories, en les alternant. Chaque
 idée et chaque entrée du plan porte sa `categorie` (l'identifiant ci-dessous). Sans catégorie choisie : propose un mélange
 varié et dis-lui en une phrase qu'il peut choisir ses catégories dans « Ma chaîne et objectif ».
 
@@ -34,4 +34,4 @@ Règles par catégorie :
 - `piquant` (😏 Un peu piquant) : taquin, quelques allusions légères, jamais vulgaire.
 - `decale` (🤪 Très décalé) : gros mots permis, humour gênant assumé ; **jamais rien de sexuellement explicite**, rien
   d'humiliant pour une personne réelle, aucune moquerie sur les victimes d'un drame.
-Le ton s'applique aux trois versions d'histoire : la version « drôle » est plus ou moins osée selon lui.
+Le ton de la chaîne s’applique aux 3 accroches et au texte : une accroche drôle est plus ou moins osée selon lui.

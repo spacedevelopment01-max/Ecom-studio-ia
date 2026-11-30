@@ -5,7 +5,14 @@
   python3 outils/voix.py donnees/comptes/<compte>/videos/<id> --oui -> fabrique la voix (payant)
   python3 outils/voix.py <dossier> --oui --pilote      -> pilote automatique : refuse si le plafond du mois est dépassé
   python3 outils/voix.py --credits                      -> lit les crédits ElevenLabs restants et les écrit dans donnees/credits.json (gratuit)
-  python3 outils/voix.py --voix-du-compte               -> liste les voix disponibles sur le compte ElevenLabs (gratuit)
+  python3 outils/voix.py --voix-du-compte [--json]      -> liste les voix de sa bibliothèque ElevenLabs, avec leur langue et
+                                                        « extrait gratuit » quand ElevenLabs en fournit un (gratuit)
+  python3 outils/voix.py --extraits <compte> --ids <id1,id2,id3>
+                                                     -> range l'extrait d'écoute GRATUIT fourni par ElevenLabs pour chaque voix
+                                                        (le « preview_url » de la bibliothèque) dans donnees/comptes/<compte>/voix/<id>/extrait.mp3,
+                                                        et affiche la liste en JSON. Une voix sans extrait gratuit est marquée
+                                                        « extrait_payant » : rien n'est fabriqué (un extrait fait sur mesure se
+                                                        paie, environ 0,03 €, et attend l'accord de l'utilisateur)
 
 Narration : le dossier contient texte_joue.txt (texte avec indications de jeu entre crochets).
 Sketch à plusieurs voix : le dossier contient dialogue.json = [{"voix": "<id>", "texte": "[indication] réplique"}, …] ;
@@ -50,6 +57,23 @@ def appel(chemin, corps=None):
         else: print('ElevenLabs a refusé :', e.code, msg)
         print("Ne pas relancer tout seul : demander à l'utilisateur."); sys.exit(3)
 
+def fiche(v):
+    """Une voix de la bibliothèque, en clair : identifiant, nom, langue, description et adresse de l'extrait gratuit."""
+    lab = v.get('labels') or {}
+    langue = lab.get('language') or ((v.get('fine_tuning') or {}).get('language')) or ''
+    desc = v.get('description') or ', '.join(str(x) for k, x in lab.items() if k in ('descriptive', 'description', 'use_case', 'age', 'gender', 'accent') and x)
+    return {'id': v['voice_id'], 'nom': v.get('name', ''), 'langue': langue, 'description': desc or '', 'preview_url': v.get('preview_url') or None,
+            'categorie': v.get('category')}
+
+def telecharger(url, f):
+    """L'extrait gratuit d'ElevenLabs (lecture seule, rien n'est facturé). La clé n'est envoyée qu'aux adresses d'ElevenLabs."""
+    from urllib.parse import urlparse
+    h = urlparse(url).hostname or ''
+    entetes = {'xi-api-key': cle()} if h == 'elevenlabs.io' or h.endswith('.elevenlabs.io') else {}
+    b = urllib.request.urlopen(urllib.request.Request(url, headers=entetes), timeout=60).read()
+    if len(b) < 1000: raise ValueError('fichier vide')
+    f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(b)
+
 def plafond(dossier, prix):
     # Pilote automatique : l'utilisateur a autorisé par écrit un plafond de dépense par mois pour ce compte.
     c = compte_de(dossier)
@@ -80,9 +104,29 @@ def main():
         (RACINE / 'donnees' / 'credits.json').write_text(json.dumps(info), encoding='utf-8')
         print(f"Crédits : {info['utilises']} caractères utilisés sur {info['limite']}."); return
     if args[0] == '--voix-du-compte':
-        for v in json.loads(appel('/voices')).get('voices', []):
-            print(f"{v['voice_id']}  {v['name']}  — {(v.get('labels') or {})}")
+        L = [fiche(v) for v in json.loads(appel('/voices')).get('voices', [])]
+        if '--json' in args: print(json.dumps(L, ensure_ascii=False, indent=1)); return
+        for v in L:
+            print(f"{v['id']}  {v['nom']}  [{v['langue'] or '?'}]  {'extrait gratuit' if v['preview_url'] else 'pas d’extrait gratuit'}  — {v['description'][:90]}")
         return
+    if args[0] == '--extraits':
+        compte = RACINE / 'donnees' / 'comptes' / args[1]
+        if not compte.is_dir(): print('Compte inconnu :', args[1]); sys.exit(1)
+        ids = [x for x in (args[args.index('--ids') + 1] if '--ids' in args else '').split(',') if x]
+        tout = {v['voice_id']: fiche(v) for v in json.loads(appel('/voices')).get('voices', [])}
+        L = []
+        for i in ids:
+            v = tout.get(i)
+            if not v: L.append({'id': i, 'absente': True, 'message': "Cette voix n'est pas dans sa bibliothèque ElevenLabs."}); continue
+            rel, payant = None, True
+            if v['preview_url']:
+                f = compte / 'voix' / i / 'extrait.mp3'
+                try:
+                    if not f.exists() or f.stat().st_size < 1000: telecharger(v['preview_url'], f)
+                    rel, payant = f.relative_to(compte).as_posix(), False
+                except Exception as x: print('Extrait gratuit introuvable pour', v['nom'], ':', x, file=sys.stderr)
+            L.append({'id': i, 'nom': v['nom'], 'description': v['description'], 'langue': v['langue'], 'extrait': rel, 'extrait_payant': payant})
+        print(json.dumps(L, ensure_ascii=False, indent=1)); return
     dossier = pathlib.Path(args[0]); r = reglages(dossier)
     voix = args[args.index('--voix') + 1] if '--voix' in args else r.get('voix', {}).get('id', 'MBIQRZjHPU6xEjGuB3b8')
     modele = args[args.index('--modele') + 1] if '--modele' in args else r.get('voix', {}).get('modele', 'eleven_v4')

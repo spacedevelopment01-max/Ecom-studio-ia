@@ -3,7 +3,7 @@
 // le téléphone y est abonné en scannant un code QR. Une vidéo jointe reste au plus quelques heures sur ce serveur.
 // Réglages : donnees/notifications.json = {actif, sujet, serveur, quoi: {valider, publier, problemes, succes}, envoyees: {clé: date}}.
 export function installer(ctx) {
-	const {fs, path, D, RACINE, PY, json, lire, liste, dossier, journal, corpsJson, envoyer, controleOk, routes, spawn, crypto, ecrireJson} = ctx;
+	const {fs, path, D, RACINE, PY, json, lire, liste, dossier, journal, corpsJson, envoyer, controleOk, routes, spawn, crypto, ecrireJson, P} = ctx;
 	const F = path.join(D, 'notifications.json');
 	const QUOI = {valider: true, publier: true, problemes: true, succes: true};
 	const reglages = () => { const r = json(F, {}); return {actif: false, serveur: 'https://ntfy.sh', ...r, quoi: {...QUOI, ...(r.quoi || {})}, envoyees: r.envoyees || {}}; };
@@ -39,9 +39,8 @@ export function installer(ctx) {
 	}
 
 	// ——— ce qui mérite une alerte : on regarde l'état toutes les minutes, et chaque événement n'est envoyé qu'une fois ———
-	const enCours = (e, id) => (e.demandes || []).some((d) => d.video === id && (d.statut === 'en_attente' || d.statut === 'en_cours'));
-	const pret = (v) => ({1: (v.histoires || []).length, 2: (v.texte || []).length, 3: !!v.voix?.fichier, 4: !!v.video?.fichier}[v.etape || 1]);
 	function heurePrevue(e, v) {
+		if (v.diffusion?.prevue) { const d = new Date(v.diffusion.prevue); return isNaN(d) ? null : d; }
 		const p = v.publier; if (!p) return null;
 		const m = String(p.heure || '').match(/(\d{1,2})\s*[h:]\s*(\d{0,2})/); if (!m) return null;
 		let d; if (p.jour && e.plan_debut) { d = new Date(e.plan_debut + 'T12:00:00'); d.setDate(d.getDate() + Number(p.jour) - 1); } else return null;
@@ -51,18 +50,25 @@ export function installer(ctx) {
 	function evenements() {
 		const L = [];
 		for (const cpt of liste().comptes) {
-			const e = lire(cpt.id), nom = e.chaine?.noms?.[e.chaine?.nom_choisi]?.nom || cpt.nom || cpt.id, V = Object.values(e.videos || {});
+			const e = lire(cpt.id), nom = e.chaine?.nom || e.chaine?.noms?.[e.chaine?.nom_choisi]?.nom || cpt.nom || cpt.id, V = Object.values(e.videos || {});
 			const pub = e.publication_auto || {}, auto = pub.actif && pub.service === 'postforme';
-			// 1. ce qui t'attend
-			const attend = V.filter((v) => (v.etape || 1) < 5 && !v.publiee && !enCours(e, v.id) && pret(v) && !(v.etape === 4 && v.controle && !controleOk(cpt.id, v)));
+			const dep = json(path.join(dossier(cpt.id), 'depenses.json'), []), pilote = !!e.pilote?.actif;
+			// 1. les cartes « À toi » du plateau (sauf celles que Pilote va décider lui-même)
+			const QUOI_ = {payer: 'la voix à payer', publier: 'prête à publier', revoir: 'à revoir'};
+			const attend = V.map((v) => ({v, a: P.clapAToi(e, v, controleOk(cpt.id, v))})).filter(({v, a}) => a && !(pilote && (a === 'publier' || (a === 'payer' && P.clapDansPlafond(e, v, dep)))));
 			// une seule alerte pour tout ce qui attend, envoyée seulement quand quelque chose de nouveau s'y ajoute
-			if (attend.length) L.push({cle: `valider:${cpt.id}`, cles: attend.map((v) => `valider:${cpt.id}:${v.id}@${v.etape || 1}`), quoi: 'valider', tags: ['point_right'],
-				titre: attend.length === 1 ? `👉 « ${attend[0].titre || attend[0].id} » t'attend` : `👉 ${attend.length} vidéos t'attendent`,
-				message: `${nom} : ouvre Clap pour ${attend.length === 1 ? 'la valider' : 'les valider'}. Clap continue dès que tu as cliqué.`});
+			if (attend.length) L.push({cle: `atoi:${cpt.id}`, cles: attend.map(({v, a}) => `atoi:${cpt.id}:${v.id}@${a}`), quoi: 'valider', tags: ['point_right'],
+				titre: attend.length === 1 ? `👉 « ${attend[0].v.titre || attend[0].v.id} » : à toi` : `👉 ${attend.length} cartes t'attendent`,
+				message: `${nom} : ` + attend.slice(0, 4).map(({v, a}) => `« ${v.titre || v.id} », ${a === 'payer' ? 'la voix à payer (' + String((P.clapPrix(v) || 0).toFixed(2)).replace('.', ',') + ' €)' : QUOI_[a]}`).join(' ; ')
+					+ `. Les cartes « À toi » sont sur le plateau de Clap.`});
+			// le plafond de Pilote atteint : une voix attend l'utilisateur
+			const mois = new Date().toISOString().slice(0, 7);
+			if (pilote && attend.some(({a}) => a === 'payer')) L.push({cle: `plafond:${cpt.id}:${mois}`, quoi: 'problemes', tags: ['warning'], priorite: 4,
+				titre: `⚠️ Plafond de Pilote atteint (${nom})`, message: `Pilote a dépensé ce que tu lui as permis ce mois-ci. Les voix suivantes t'attendent sur le plateau : « Je paie la voix », ou relève le plafond dans les coulisses.`});
 			for (const v of V) {
-				// 2. l'heure de publier à la main (pas de publication automatique, ou un son TikTok à ajouter)
-				const h = heurePrevue(e, v), fini = (v.etape || 1) >= 5 && v.video?.fichier && controleOk(cpt.id, v);
-				const tiktokMain = !!v.son_tiktok, aLaMain = !auto || tiktokMain;
+				// 2. l'heure de publier à la main (publication sur le téléphone, ou un son TikTok à ajouter)
+				const h = heurePrevue(e, v), fini = P.clapMontee(v) && v.diffusion && controleOk(cpt.id, v);
+				const tiktokMain = !!v.son_tiktok, aLaMain = v.diffusion?.mode !== 'auto' || tiktokMain;
 				if (fini && !v.publiee && aLaMain && h && Date.now() >= h.getTime() - 10 * 60000 && Date.now() < h.getTime() + 6 * 3600e3) {
 					const son = v.son_tiktok;
 					const f = tiktokMain && v.video?.tiktok ? path.join(dossier(cpt.id), v.video.tiktok) : path.join(dossier(cpt.id), v.video.fichier);

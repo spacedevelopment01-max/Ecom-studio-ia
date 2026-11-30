@@ -21,7 +21,7 @@ son. Ce n'est pas un dessin animé : c'est une vraie simulation, et c'est elle q
 3. `python3 outils/rendu.py D`, puis `python3 outils/physique/controle.py D` : **regarde `planche-secondes.jpg` en entier**
    (une image par seconde), vérifie la sonie (-14 LUFS, à 1 près) et le calage du son (0 ms attendu).
 4. Dans l'état de la vidéo : `sans_voix` = true. `python3 outils/verifier.py …` comme pour toute vidéo.
-5. Version TikTok (étape `garder_video`) : `python3 outils/physique/tiktok.py D` → `video-tiktok.mp4`, sans la musique ni
+5. Version TikTok (avec les textes de publication, dans `monter`) : `python3 outils/physique/tiktok.py D` → `video-tiktok.mp4`, sans la musique ni
    les notes (il ne reste que de légers souffles quand un anneau se brise).
 
 ## Les règles (la graine en tire une si tu n'en donnes pas)

@@ -15,7 +15,9 @@ const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RACINE = path.resolve(ICI, '..');
 const D = path.join(RACINE, 'donnees');
 const PORT = Number(process.env.PORT || 4317), PORT_TEL = PORT + 1;
-const VIDE = {chaine: {}, mise_en_route: {etape: 1}, idees: [], videos: {}, ordre_videos: [], demandes: []};
+const VIDE = {version_etat: 2, chaine: {}, idees: [], videos: {}, ordre_videos: [], demandes: []};
+// la règle du plateau (les six cases de la bande de film, ce qui attend l'utilisateur), partagée avec la page : app/plateau.js
+const P = new Function(fs.readFileSync(path.join(ICI, 'plateau.js'), 'utf8') + '\nreturn {CLAP_ETAPES, clapSansVoix, clapMontee, clapPrix, clapCase, clapDemandesVideo, clapAToi, clapEngage, clapDansPlafond};')();
 const PY = process.platform === 'win32' ? 'python' : 'python3';
 const comptesPy = (...a) => execFileSync(PY, [path.join(RACINE, 'outils', 'comptes.py'), ...a], {encoding: 'utf8'}).trim().split('\n').pop();
 const CHEF = process.argv.includes('--chef'), WIN = process.platform === 'win32';
@@ -34,13 +36,13 @@ const lire = (c) => json(path.join(dossier(c), 'etat.json'), structuredClone(VID
 const ecrire = (c, e) => ecrireJson(path.join(dossier(c), 'etat.json'), e);
 const modifier = (c, f) => { const e = lire(c); const r = f(e); ecrire(c, e); return r; };
 const gouts = (p) => { try { return lireTexte(p).split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2)); } catch { return []; } };
-const nomDe = (c, e) => { const ch = e.chaine || {}; return ch.noms?.[ch.nom_choisi]?.nom || ch.nom || c.nom; };
+const nomDe = (c, e) => { const ch = e.chaine || {}; return ch.nom || ch.noms?.[ch.nom_choisi]?.nom || c.nom; };
 const nouvelId = () => 'd' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex');
 const corps = (req, max = 1e6) => new Promise((ok, ko) => { const b = []; let n = 0; req.on('data', (x) => { n += x.length; if (n > max) { ko(new Error('trop gros')); req.destroy(); } else b.push(x); }); req.on('end', () => ok(Buffer.concat(b))); });
 const corpsJson = async (req) => JSON.parse((await corps(req)).toString('utf8') || '{}');
 const sansDanger = (s) => String(s || '').replace(/[^a-z0-9-]/gi, '');
 
-const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp4': 'video/mp4', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.woff2': 'font/woff2', '.ics': 'text/calendar; charset=utf-8', '.txt': 'text/plain; charset=utf-8'};
+const TYPES = {'.ttf': 'font/ttf', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp4': 'video/mp4', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.woff2': 'font/woff2', '.ics': 'text/calendar; charset=utf-8', '.txt': 'text/plain; charset=utf-8'};
 const envoyer = (res, code, contenu, type = 'application/json', plus = {}) => { res.writeHead(code, {'Content-Type': type, 'Cache-Control': 'no-store', ...plus}); res.end(contenu); };
 function servirFichier(req, res, base, morceaux) {
 	const p = path.normalize(path.join(base, ...morceaux));
@@ -100,15 +102,23 @@ async function routeTel(req, res, jeton) {
 	if (!m || m[1].length !== jeton.length || !crypto.timingSafeEqual(Buffer.from(m[1]), Buffer.from(jeton))) return envoyer(res, 404, 'introuvable', 'text/plain');
 	const reste = m[2] || '/';
 	if (reste === '/') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'telephone.html')), TYPES['.html']);
+	if (reste === '/plateau.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'plateau.js')), TYPES['.js']);
+	if (reste.startsWith('/polices/')) return servirFichier(req, res, path.join(RACINE, 'moteur', 'public', 'polices'), [decodeURIComponent(reste.slice(9))]);
 	if (reste === '/api/etat') {
-		const comptes = liste().comptes.map((c) => { const e = lire(c.id);
-			const videos = (e.ordre_videos || []).map((i) => e.videos[i]).filter((v) => v && v.video?.fichier && (v.etape || 1) >= 4)
-				.map((v) => ({id: v.id, titre: v.titre, etape: v.etape, video: v.video, publication: v.publication || null, son_tiktok: v.son_tiktok || null, publier: v.publier || null, publiee: v.publiee || null, resultats: v.resultats || null, controle: v.controle ? {statut: v.controle.statut, valide: controleOk(c.id, v)} : null}));
-			return {id: c.id, nom: nomDe(c, e), plan_debut: e.plan_debut || null, videos, objectif: e.objectif || null}; });
+		const comptes = liste().comptes.map((c) => { const e = lire(c.id), dep = json(path.join(dossier(c.id), 'depenses.json'), []);
+			const V = (e.ordre_videos || []).map((i) => e.videos[i]).filter(Boolean);
+			// prêtes à publier : contrôlées (décidées ou non), et celles déjà publiées
+			const videos = V.filter((v) => P.clapMontee(v) && v.publication && (controleOk(c.id, v) || v.publiee))
+				.map((v) => ({id: v.id, titre: v.titre, video: v.video, publication: v.publication || null, son_tiktok: v.son_tiktok || null, publier: v.publier || null, diffusion: v.diffusion || null,
+					publication_auto: v.publication_auto ? {statut: v.publication_auto.statut, prevue: v.publication_auto.prevue || null} : null, publiee: v.publiee || null, resultats: v.resultats || null, valide: controleOk(c.id, v)}));
+			// à toi : ce qui attend une décision sur l'ordinateur (la voix à payer, une vidéo à revoir)
+			const a_toi = V.map((v) => ({v, a: P.clapAToi(e, v, controleOk(c.id, v))})).filter((x) => x.a && x.a !== 'publier')
+				.map(({v, a}) => ({id: v.id, titre: v.titre, quoi: a, prix: P.clapPrix(v), couverture: v.video?.couverture || v.accroches?.[Number.isInteger(v.accroche_choisie) ? v.accroche_choisie : 0]?.apercu || null, plafond: a === 'payer' && !!e.pilote?.actif && !P.clapDansPlafond(e, v, dep)}));
+			return {id: c.id, nom: nomDe(c, e), plan_debut: e.plan_debut || null, videos, a_toi, objectif: e.objectif || null}; });
 		return envoyer(res, 200, JSON.stringify({comptes}));
 	}
 	if (reste === '/api/publiee' && req.method === 'POST') { const {compte, video, publiee} = await corpsJson(req); const c = compteDe(compte);
-		modifier(c, (e) => { const v = e.videos?.[video]; if (v) v.publiee = publiee === false ? null : new Date().toISOString(); }); return envoyer(res, 200, '{}'); }
+		modifier(c, (e) => marquerPubliee(e.videos?.[video], publiee)); return envoyer(res, 200, '{}'); }
 	if (reste === '/api/envoyer' && req.method === 'POST') { const r = await recevoirImage(req, u); demandeLecture(r, 'telephone'); return envoyer(res, 200, JSON.stringify(r)); }
 	if (reste === '/agenda.ics') { const c = compteDe(u.searchParams.get('compte')); return envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="clap-${c}.ics"`}); }
 	if (reste.startsWith('/fichiers/')) { const [c, ...r] = reste.slice(10).split('/').map(decodeURIComponent); return servirFichier(req, res, path.join(D, 'comptes', sansDanger(c)), r); }
@@ -116,6 +126,12 @@ async function routeTel(req, res, jeton) {
 }
 if (json(TEL, {}).actif) demarrerTel();
 
+/** « Je l'ai publiée » (à la main) ou son annulation : une annulation remet la vidéo « à toi » si rien n'est parti tout seul */
+function marquerPubliee(v, publiee) {
+	if (!v) return;
+	if (publiee === false) { v.publiee = null; if (v.diffusion?.mode === 'telephone') delete v.diffusion; }
+	else v.publiee = new Date().toISOString();
+}
 // ——— le chef d'orchestre : Claude travaille en coulisses, une demande à la fois (lancé par « Lancer Clap ») ———
 const chef = {actif: CHEF, connecte: null, travail: null, derniere: '', depuis: null};
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -132,7 +148,7 @@ function enAttente() {
 	for (const c of liste().comptes) for (const d of lire(c.id).demandes || []) if (d.statut === 'en_attente') L.push({...d, compte: d.compte || c.id});
 	return L.sort((a, b) => String(a.quand).localeCompare(String(b.quand)));
 }
-const ACTIONS = [[/voix\.py.*--oui/, 'enregistre la voix'], [/voix\.py/, 'calcule le prix de la voix'], [/prepare\.py/, 'prépare la voix'], [/rendu\.py.*--brouillon/, 'fait un brouillon de la vidéo'],
+const ACTIONS = [[/voix\.py.*--extraits/, 'écoute les voix de ta bibliothèque'], [/voix\.py.*--voix-du-compte/, 'regarde les voix de ta bibliothèque'], [/voix\.py.*--oui/, 'enregistre la voix'], [/voix\.py/, 'calcule le prix de la voix'], [/ecriture\.py/, 'relit le texte'], [/medias\.py/, 'cherche des images'], [/verifier\.py/, 'vérifie la vidéo'], [/prepare\.py/, 'prépare la voix'], [/rendu\.py.*--brouillon/, 'fait un brouillon de la vidéo'],
 	[/rendu\.py/, 'monte la vidéo'], [/compilation\.py/, 'assemble la vidéo longue'], [/apercu\.py/, 'dessine'], [/etat\.py/, 'met la page à jour']];
 function suivre(m, ctx) {
 	if (m.type === 'assistant') for (const c of m.message?.content || []) {
@@ -205,7 +221,7 @@ function aControler() {
 		const e = lire(cpt.id);
 		const occupees = new Set((e.demandes || []).filter((d) => d.video && (d.statut === 'en_attente' || d.statut === 'en_cours')).map((d) => d.video));
 		for (const v of Object.values(e.videos || {})) {
-			if ((v.etape || 1) < 4 || v.publiee || occupees.has(v.id)) continue;
+			if (!P.clapMontee(v) || v.publiee || occupees.has(v.id)) continue;
 			if (v.publication_auto && v.publication_auto.statut !== 'erreur') continue;
 			const s = signature(cpt.id, v); if (!s) continue;
 			const k = v.controle;
@@ -238,7 +254,7 @@ function consigneStyle(style, dv) {
 }
 function consigneRelecture(c, v, partiel) {
 	const dv = `donnees/comptes/${c}/videos/${v.id}`;
-	const fiche = {id: v.id, titre: v.titre, style: v.style, categorie: v.categorie, duree: v.duree, etape: v.etape, publication: v.publication || null, faits: v.faits || null};
+	const fiche = {id: v.id, titre: v.titre, style: v.style, categorie: v.categorie, duree: v.duree, publication: v.publication || null, faits: v.faits || null};
 	return `Tu es le CONTRÔLEUR de Clap. Tu n'as pas fabriqué cette vidéo : un autre l'a faite, et elle peut partir seule sur les réseaux. Ton rôle : trouver toute erreur avant qu'un spectateur la voie. Tu ne corriges rien toi-même et tu ne modifies aucun fichier, sauf ton rapport. Tu ne lances aucun outil payant (jamais outils/voix.py).
 La vidéo : ${dv}/ (compte « ${c} »). Sa fiche : ${JSON.stringify(fiche)}
 ${consigneStyle(v.style, dv)}${partiel ? `La vidéo elle-même a déjà été contrôlée et validée ; seuls les textes de publication ont changé. Contrôle uniquement la publication (point 6 ci-dessous), en t'aidant de ${dv}/texte.txt.` : `À lire :
@@ -281,10 +297,9 @@ async function controler({c, v, s, partiel}) {
 		journal('contrôle', c, v.id, graves.length ? graves.length + ' problème(s)' : 'ok');
 		if (!graves.length && rel.ok !== false) return maj({...base, statut: 'ok'});
 		if (tours >= TOURS_MAX) return maj({...base, statut: 'bloquee', tours});
-		const etape = Math.min(5, v.etape || 4);
 		const message = `Le contrôleur a trouvé ${graves.length} problème(s) dans cette vidéo. Corrige-les tous :\n` + graves.map((p, i) => `${i + 1}. ${p.moment ? '[' + p.moment + '] ' : ''}${p.quoi}${p.correction ? ' → ' + p.correction : ''}`).join('\n')
-			+ `\nPuis refais le rendu final, relance « ${PYN} outils/verifier.py --compte ${c} --video ${v.id} » jusqu'à ce qu'il ne trouve plus rien de grave, et laisse la vidéo à l'étape ${etape}. Ne refais pas la voix, sauf si c'est le seul moyen : alors ne la paie pas, explique pourquoi dans le mot de fin.`;
-		modifier(c, (x) => { x.demandes.push({type: 'changer', video: v.id, etape, message, source: 'controleur', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c});
+			+ `\nPuis refais le rendu final, relance « ${PYN} outils/verifier.py --compte ${c} --video ${v.id} » jusqu'à ce qu'il ne trouve plus rien de grave. Ne touche ni à « diffusion » ni à « publier ». Ne refais pas la voix, sauf si c'est le seul moyen : alors ne la paie pas, explique pourquoi dans le mot de fin.`;
+		modifier(c, (x) => { x.demandes.push({type: 'corriger', video: v.id, message, source: 'controleur', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c});
 			const vv = x.videos?.[v.id]; if (vv) vv.controle = {...(vv.controle || {}), ...base, statut: 'correction', tours: tours + 1}; });
 	} finally { chef.travail = null; chef.derniere = ''; }
 }
@@ -303,6 +318,127 @@ async function boucleChef() {
 	}
 }
 
+
+// ——— les demandes que le serveur fait lui-même, tout de suite (rien à écrire ni à dessiner : pas besoin de Clap en coulisses).
+// Elles restent dans l'état comme les autres demandes, avec leur réponse. ———
+const pad2 = (n) => String(n).padStart(2, '0');
+const jourIso = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const localIso = (d) => `${jourIso(d)}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:00`;
+const minutesDe = (h) => { const m = String(h || '').match(/(\d{1,2})\s*[h:]\s*(\d{0,2})/); return m ? Number(m[1]) * 60 + Number(m[2] || 0) : null; };
+const heureTxt = (mn) => `${Math.floor(mn / 60)}h${pad2(mn % 60)}`;
+const memeHeure = (a, b) => minutesDe(a) !== null && minutesDe(a) === minutesDe(b);
+/** le moment d'un créneau du programme (jour 1 = plan_debut) */
+function moment(e, jour, heure) { const d = new Date(e.plan_debut + 'T12:00:00'); d.setDate(d.getDate() + Number(jour) - 1); const mn = minutesDe(heure) ?? 18 * 60 + 30; d.setHours(Math.floor(mn / 60), mn % 60, 0, 0); return d; }
+const jourAujourdhui = (e) => Math.round((new Date(jourIso(new Date()) + 'T12:00:00') - new Date(e.plan_debut + 'T12:00:00')) / 864e5) + 1;
+/** le créneau d'une vidéo : le sien s'il est encore à venir, sinon le prochain créneau libre des heures de la chaîne */
+function creneauDe(e, v) {
+	if (!e.plan_debut) e.plan_debut = jourIso(new Date());
+	if (v.publier?.jour && v.publier.heure) { const t = moment(e, v.publier.jour, v.publier.heure); if (t.getTime() > Date.now() - 10 * 60000) return {jour: Number(v.publier.jour), heure: v.publier.heure, t}; }
+	const H = [...new Set((e.horaires?.heures || ['18h30']).map(minutesDe).filter((x) => x !== null))].sort((a, b) => a - b);
+	const pris = (jour, heure) => (e.plan || []).some((x) => Number(x.jour) === jour && memeHeure(x.heure, heure) && x.faite !== v.id)
+		|| Object.values(e.videos || {}).some((w) => w.id !== v.id && !w.publiee && w.publier && Number(w.publier.jour) === jour && memeHeure(w.publier.heure, heure));
+	const j0 = jourAujourdhui(e);
+	for (let k = 0; k < 120; k++) for (const mn of H) {
+		const jour = j0 + k, heure = heureTxt(mn), t = moment(e, jour, heure);
+		if (t.getTime() < Date.now() + 5 * 60000 || pris(jour, heure)) continue;
+		return {jour, heure, t};
+	}
+	const t = new Date(Date.now() + 3600e3); return {jour: j0, heure: heureTxt(t.getHours() * 60 + t.getMinutes()), t};
+}
+const quandTxt = (d) => d.toLocaleString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'});
+const NOM_RESEAU_ = {tiktok: 'TikTok', youtube: 'YouTube Shorts', instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads', x: 'X', bluesky: 'Bluesky', linkedin: 'LinkedIn'};
+const EXECUTEES = {
+	/** « Je publie » {video, moment: 'creneau' | 'maintenant', reseaux} : l'accord de l'utilisateur (ou de Pilote) pour cette vidéo */
+	publier(c, d) {
+		return modifier(c, (e) => {
+			const v = e.videos?.[d.video]; if (!v) throw new Error('Vidéo introuvable.');
+			if (v.publiee || v.diffusion) throw new Error('Cette vidéo est déjà publiée ou programmée.');
+			if (!P.clapMontee(v) || !v.publication) throw new Error('Cette vidéo n’est pas encore finie.');
+			if (!(controleOk(c, v) || (!chef.actif && !v.controle))) throw new Error('Le contrôleur n’a pas encore validé cette vidéo : elle ne peut pas partir.');
+			const pa = e.publication_auto || {}, auto = !!(AUTO && pa.actif && pa.service === 'postforme' && (pa.comptes || []).length);
+			const dispo = auto ? [...new Set(pa.comptes.map((a) => (a.platform === 'tiktok_business' ? 'tiktok' : a.platform)))] : ['tiktok', 'youtube', 'instagram', 'facebook'];
+			const reseaux = (Array.isArray(d.reseaux) && d.reseaux.length ? d.reseaux.map(String) : dispo.filter((r) => auto || r !== 'facebook')).filter((r) => dispo.includes(r)).slice(0, 10);
+			if (!reseaux.length) throw new Error('Coche au moins un réseau.');
+			let t;
+			if (d.moment === 'maintenant') t = new Date();
+			else { const k = creneauDe(e, v); v.publier = {jour: k.jour, heure: k.heure}; t = k.t; }
+			v.diffusion = {quand: d.moment === 'maintenant' ? 'maintenant' : 'creneau', prevue: localIso(t), reseaux, mode: auto ? 'auto' : 'telephone', par: d.source === 'pilote' ? 'pilote' : 'toi', decide: new Date().toISOString()};
+			const ou = reseaux.map((r) => NOM_RESEAU_[r] || r).join(', ');
+			if (auto) return d.moment === 'maintenant' ? `C’est parti : je l’envoie maintenant sur ${ou}.` : `Elle partira toute seule ${quandTxt(t)}, sur ${ou}.`;
+			return d.moment === 'maintenant' ? `Elle est prête sur ton téléphone : publie-la maintenant sur ${ou}.` : `Elle t’attend sur ton téléphone pour ${quandTxt(t)}, sur ${ou}. Je te préviens à l’heure.`;
+		});
+	},
+	/** glisser une vidéo du programme vers un autre créneau (échange avec ce qui s'y trouve) */
+	deplacer(c, d) {
+		return modifier(c, (e) => {
+			if (!e.plan_debut) throw new Error('Ton programme n’est pas encore préparé.');
+			const A = {jour: Number(d.de?.jour), heure: String(d.de?.heure || '')}, B = {jour: Number(d.vers?.jour), heure: String(d.vers?.heure || '')};
+			if (![A, B].every((s) => Number.isInteger(s.jour) && s.jour >= 1 && minutesDe(s.heure) !== null)) throw new Error('Créneau inconnu.');
+			B.heure = heureTxt(minutesDe(B.heure)); A.heure = heureTxt(minutesDe(A.heure));
+			if (moment(e, B.jour, B.heure).getTime() < Date.now()) throw new Error('Ce créneau est déjà passé.');
+			const la = (s) => ({plan: (e.plan || []).filter((x) => Number(x.jour) === s.jour && memeHeure(x.heure, s.heure)),
+				videos: Object.values(e.videos || {}).filter((v) => !v.publiee && v.publier && Number(v.publier.jour) === s.jour && memeHeure(v.publier.heure, s.heure))});
+			const parti = (v) => v.publiee || ['programmee', 'envoyee', 'publiee'].includes(v.publication_auto?.statut);
+			const a = la(A), b = la(B);
+			if (!a.plan.length && !a.videos.length) throw new Error('Rien à déplacer à ce créneau.');
+			if ([...a.videos, ...b.videos].some(parti)) throw new Error('Cette vidéo est déjà confiée au service de publication : elle ne bouge plus.');
+			if ((b.plan.length || b.videos.length) && moment(e, A.jour, A.heure).getTime() < Date.now()) throw new Error('L’autre vidéo ne peut pas prendre un créneau déjà passé.');
+			const poser = (it, s) => { it.plan.forEach((x) => { x.jour = s.jour; x.heure = s.heure; });
+				it.videos.forEach((v) => { v.publier = {jour: s.jour, heure: s.heure}; if (v.diffusion) v.diffusion.prevue = localIso(moment(e, s.jour, s.heure)); }); };
+			poser(a, B); poser(b, A);
+			const titre = a.videos[0]?.titre || a.plan[0]?.titre || 'La vidéo';
+			return `« ${titre} » passe ${quandTxt(moment(e, B.jour, B.heure))}${b.plan.length || b.videos.length ? ', à la place de l’autre' : ''}.`;
+		});
+	},
+	/** « Tourner ma chaîne » : la bande-annonce retouchée devient la chaîne, et les 3 premières vidéos entrent sur le plateau */
+	tourner_chaine(c, d) {
+		let nom = '';
+		const r = modifier(c, (e) => {
+			const ba = e.bande_annonce; if (!ba) throw new Error('La bande-annonce n’est pas encore prête.');
+			const ch = e.chaine = e.chaine || {};
+			const i = Number.isInteger(d.nom_choisi) && ba.noms?.[d.nom_choisi] ? d.nom_choisi : 0, n = ba.noms?.[i];
+			const existant = String(d.nom_existant || '').trim().slice(0, 80);
+			if (!existant && !n) throw new Error('Choisis d’abord un nom.');
+			nom = existant || n.nom;
+			Object.assign(ch, {nom, pseudo: existant ? '' : n.pseudo || '', noms: ba.noms || [], nom_choisi: existant ? null : i, existe: !!existant});
+			const bios = {...(ba.bios || {})}; for (const k of ['youtube', 'tiktok', 'instagram']) if (typeof d.bios?.[k] === 'string') bios[k] = d.bios[k].slice(0, 2200);
+			ch.bios = bios;
+			const vx = (ba.voix || []).find((x) => x.id === d.voix) || (ba.voix || []).find((x) => x.id === ba.voix_choisie);
+			if (vx) { const fr = path.join(dossier(c), 'reglages.json'), rg = json(fr, json(path.join(D, 'reglages.json'), {}));
+				rg.voix = {...(rg.voix || {}), id: vx.id, nom: vx.nom}; ecrireJson(fr, rg);
+				e.voix_choisie = vx.id; e.voix_chaine = {id: vx.id, nom: vx.nom, description: vx.description || '', extrait: vx.extrait || null}; }
+			if (!e.plan_debut) e.plan_debut = jourIso(new Date());
+			e.lancee = new Date().toISOString();
+			const P3 = (ba.premieres || []).filter((x, k) => !Array.isArray(d.premieres) || d.premieres.includes(k));
+			e.idees = e.idees || [];
+			for (const x of P3) {
+				const id = x.id || 'i' + crypto.randomBytes(3).toString('hex');
+				if (!e.idees.some((y) => y.id === id)) e.idees.unshift({...x, id});
+				e.demandes.push({type: 'nouvelle_video', idee: id, categorie: x.categorie || null, style: x.style || null, id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c, source: 'bande_annonce'});
+			}
+			return `« ${nom} » entre sur le plateau : ${P3.length > 1 ? `tes ${P3.length} premières vidéos sont` : 'ta première vidéo est'} en tournage.`;
+		});
+		const l = liste(), x = l.comptes.find((y) => y.id === c); if (x && nom) { x.nom = nom; ecrireJson(path.join(D, 'comptes.json'), l); }
+		return r;
+	},
+	/** une autre voix pour la chaîne, prise parmi celles proposées (bibliothèque ElevenLabs de l'utilisateur) */
+	choisir_voix(c, d) {
+		return modifier(c, (e) => {
+			const L = [...(e.voix_proposees || []), ...(e.bande_annonce?.voix || []), ...(e.voix_chaine ? [e.voix_chaine] : [])];
+			const vx = L.find((x) => x.id === d.voix); if (!vx) throw new Error('Cette voix n’est pas dans mes propositions.');
+			const fr = path.join(dossier(c), 'reglages.json'), rg = json(fr, json(path.join(D, 'reglages.json'), {}));
+			rg.voix = {...(rg.voix || {}), id: vx.id, nom: vx.nom}; ecrireJson(fr, rg);
+			e.voix_choisie = vx.id; e.voix_chaine = {id: vx.id, nom: vx.nom, description: vx.description || '', extrait: vx.extrait || null};
+			return `${vx.nom} racontera tes prochaines vidéos.`;
+		});
+	},
+};
+/** fait une demande du serveur et la range dans l'état, faite ou en erreur */
+function executer(c, d) {
+	let reponse, statut = 'faite';
+	try { reponse = EXECUTEES[d.type](c, d); } catch (err) { statut = 'erreur'; reponse = String(err.message || err); }
+	return modifier(c, (e) => { const x = {...d, id: nouvelId(), statut, reponse, quand: new Date().toISOString(), compte: c}; e.demandes.push(x); return x; });
+}
 
 // ——— la page de l'ordinateur ———
 const routes = {
@@ -325,6 +461,7 @@ const routes = {
 		e.chef = {actif: chef.actif, connecte: chef.connecte, travail: chef.travail, derniere: chef.derniere, depuis: chef.depuis};
 		// une vidéo validée puis modifiée doit être recontrôlée : la page l'affiche « en attente du contrôle »
 		for (const v of Object.values(e.videos || {})) if (v.controle) v.controle.valide = controleOk(c, v);
+		e.depense_mois = P.clapEngage({demandes: []}, e.depenses);
 		e.cle_postforme = {enregistree: !!AUTO?.clePFM()};
 		e.licence = LIC.etat(); e.offre = e.licence.etat === 'ok' ? e.licence.offre : null; e.auto = !!AUTO; e.maj = etatMaj();
 		e.cle_pixabay = {enregistree: !!process.env.PIXABAY_API_KEY || fs.existsSync(path.join(D, 'cle-pixabay.txt'))};
@@ -335,6 +472,11 @@ const routes = {
 	async 'POST /api/demande'(req, res) {
 		const d = await corpsJson(req); const c = compteDe(d.compte);
 		if (d.type === 'traduire' && !AUTO) return envoyer(res, 403, JSON.stringify({erreur: 'Les vidéos dans d’autres langues font partie de Clap Pilote.'}));
+		if (!/^[a-z_]{2,40}$/.test(String(d.type || ''))) return envoyer(res, 400, JSON.stringify({erreur: 'Demande inconnue.'}));
+		if (d.type === 'corriger') return envoyer(res, 403, JSON.stringify({erreur: 'Réservé au contrôleur.'}));
+		if (d.source === 'pilote' || d.source === 'controleur') delete d.source;   // seuls Pilote et le contrôleur, côté serveur, signent ainsi
+		for (const k of ['id', 'statut', 'quand', 'reponse']) delete d[k];   // réservés à la demande elle-même
+		if (EXECUTEES[d.type]) { const x = executer(c, d); return envoyer(res, x.statut === 'faite' ? 200 : 400, JSON.stringify(x.statut === 'faite' ? x : {...x, erreur: x.reponse})); }
 		const dem = modifier(c, (e) => { const x = {...d, id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c}; e.demandes.push(x); return x; });
 		envoyer(res, 200, JSON.stringify(dem));
 	},
@@ -360,7 +502,15 @@ const routes = {
 	},
 	async 'POST /api/envoyer'(req, res, u) { const r = await recevoirImage(req, u); if (u.searchParams.get('lire') !== 'non') demandeLecture(r, 'ordinateur'); envoyer(res, 200, JSON.stringify(r)); },
 	async 'POST /api/telephone'(req, res) { const {actif, nouveau_code} = await corpsJson(req); if (nouveau_code) { arreterTel(true); demarrerTel(); } else if (actif) demarrerTel(); else arreterTel(false); setTimeout(() => envoyer(res, 200, JSON.stringify(etatTel())), 150); },
-	async 'POST /api/publiee'(req, res) { const {compte, video, publiee} = await corpsJson(req); modifier(compteDe(compte), (e) => { const v = e.videos?.[video]; if (v) v.publiee = publiee === false ? null : new Date().toISOString(); }); envoyer(res, 200, '{}'); },
+	// les textes de publication retouchés sur la page (la vidéo repasse alors par le contrôleur, pour les textes seulement)
+	async 'POST /api/publication'(req, res) {
+		const {compte, video, champ, valeur} = await corpsJson(req);
+		if (!['titre', 'description', 'tiktok', 'commentaire'].includes(champ)) return envoyer(res, 400, '{}');
+		const ok = modifier(compteDe(compte), (e) => { const v = e.videos?.[video]; if (!v?.publication || v.publiee || ['programmee', 'envoyee', 'publiee'].includes(v.publication_auto?.statut)) return false;
+			v.publication[champ] = String(valeur ?? '').slice(0, champ === 'titre' ? 100 : 5000); return true; });
+		envoyer(res, ok ? 200 : 400, ok ? '{}' : JSON.stringify({erreur: 'Ces textes ne peuvent plus changer : la vidéo est déjà partie.'}));
+	},
+	async 'POST /api/publiee'(req, res) { const {compte, video, publiee} = await corpsJson(req); modifier(compteDe(compte), (e) => marquerPubliee(e.videos?.[video], publiee)); envoyer(res, 200, '{}'); },
 	// La clé ElevenLabs collée dans la page : vérifiée auprès d'ElevenLabs (gratuit), rangée sur cet ordinateur seulement,
 	// jamais renvoyée à la page.
 	async 'POST /api/cle'(req, res) {
@@ -392,7 +542,7 @@ const routes = {
 			if (Array.isArray(styles)) e.styles = styles.filter((c) => okS.includes(c)).slice(0, okS.length);
 		}); envoyer(res, 200, '{}');
 	},
-	// « Recontrôler » (on repart de zéro) ou « Je la garde quand même » (l'utilisateur accepte la vidéo telle qu'elle est).
+	// « Recontrôler » (on repart de zéro) ou « Elle me va comme ça » (l'utilisateur accepte la vidéo telle qu'elle est).
 	async 'POST /api/controle'(req, res) {
 		const {compte, video, action} = await corpsJson(req); const c = compteDe(compte);
 		const r = modifier(c, (e) => { const v = e.videos?.[video]; if (!v) return false;
@@ -415,10 +565,10 @@ async function chargerAuto() {
 	const l = LIC.etat();
 	if (AUTO && !(l.etat === 'ok' && l.offre === 'pilote')) { AUTO.arreter(); AUTO = null; return; }
 	if (AUTO || l.etat !== 'ok' || l.offre !== 'pilote' || !fs.existsSync(path.join(ICI, 'auto.mjs'))) return;
-	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes});
+	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer});
 }
 // les alertes sur le téléphone (ntfy), pour les deux offres
-const ALERTES = installerAlertes({fs, path, D, RACINE, PY, json, lire, liste, dossier, journal, corpsJson, envoyer, controleOk, routes, spawn, crypto, ecrireJson});
+const ALERTES = installerAlertes({fs, path, D, RACINE, PY, json, lire, liste, dossier, journal, corpsJson, envoyer, controleOk, routes, spawn, crypto, ecrireJson, P});
 await LIC.verifier(true).catch(() => {});
 await chargerAuto();
 setInterval(() => LIC.verifier().then(chargerAuto).catch(() => {}), 6 * 3600e3);
@@ -471,7 +621,7 @@ function proposerCompilations() {
 		const deja = new Set((e.compilations || []).flatMap((c) => c.videos || []));
 		const groupes = {};
 		for (const id of e.ordre_videos || []) {
-			const v = e.videos?.[id]; if (!v || deja.has(id) || (v.etape || 1) < 5 || !v.categorie || !controleOk(cpt.id, v)) continue;
+			const v = e.videos?.[id]; if (!v || deja.has(id) || !P.clapMontee(v) || !v.publication || !v.categorie || !controleOk(cpt.id, v)) continue;
 			const duree = Number(json(path.join(dossier(cpt.id), 'videos', id, 'verification.json'), {}).duree) || 0; if (!duree) continue;
 			(groupes[v.categorie] = groupes[v.categorie] || []).push([id, duree]);
 		}
@@ -557,6 +707,8 @@ http.createServer(async (req, res) => {
 		if (u.pathname === '/' || u.pathname === '/index.html') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'page.html')), TYPES['.html']);
 		if (u.pathname === '/modules.js') return envoyer(res, 200, [...modulesCharges.keys()].map((id) => { try { return `/* ${id} */\n` + fs.readFileSync(path.join(DMOD, id, 'page.js'), 'utf8'); } catch { return ''; } }).join('\n;\n'), TYPES['.js']);
 		if (u.pathname === '/qrcode.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'qrcode.js')), TYPES['.js']);
+		if (u.pathname === '/plateau.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'plateau.js')), TYPES['.js']);
+		if (u.pathname.startsWith('/polices/')) return servirFichier(req, res, path.join(RACINE, 'moteur', 'public', 'polices'), [decodeURIComponent(u.pathname.slice(9))]);
 		const cleRoute = `${req.method} ${u.pathname}`;
 		if (!licenceOk() && u.pathname.startsWith('/api/') && !OUVERT_SANS_LICENCE.has(cleRoute)) return envoyer(res, 403, JSON.stringify({erreur: 'Active d’abord ta licence Clap.'}));
 		const r = routes[cleRoute]; if (r) return await r(req, res, u);

@@ -4,8 +4,8 @@ Ce fichier n'existe que dans Clap Pilote. Il complète `CLAUDE.md`.
 
 ## La demande `traduire` {video, langue, vers_compte}
 
-Crée la vidéo `<id>-<langue>` dans `donnees/comptes/<vers_compte>/videos/` : traduis et **adapte** le texte (jeux de mots, références, unités), vérifie qu'il dit la même chose, écris `texte.txt`, `texte_joue.txt`, et un `reglages.json` dans le dossier de la vidéo : {"langue": "<langue>", "voix": {"id": <voix native de cette langue, prise dans ses voix ElevenLabs>, "modele": "eleven_v4"}}. Copie `plans.tsx` et `config.json`, **traduis tous les textes affichés** dans `plans.tsx`. État de `vers_compte` : vidéo à l'étape 2 avec `texte`, `prix_voix`, `traduction_de`. La suite se fait par les clics habituels (« Je garde ce texte » = accord pour la voix) ;
-à l'étape 4, recale les plans sur le nouveau `phrases.txt`. Ajoute {langue, video, compte, compte_nom, titre} à `traductions` de la vidéo d'origine.
+Crée la vidéo `<id>-<langue>` dans `donnees/comptes/<vers_compte>/videos/` : traduis et **adapte** le texte (jeux de mots, références, unités), vérifie qu'il dit la même chose, écris `texte.txt`, `texte_joue.txt`, et un `reglages.json` dans le dossier de la vidéo : {"langue": "<langue>", "voix": {"id": <voix native de cette langue, prise dans ses voix ElevenLabs>, "modele": "eleven_v4"}}. Copie `plans.tsx` et `config.json`, **traduis tous les textes affichés** dans `plans.tsx`. État de `vers_compte` : vidéo sur la case « Écrite » avec `accroches` (une seule : l'accroche traduite), `accroche_choisie` = 0, `texte` (le story-board traduit), `prix_voix`, `caracteres`, `traduction_de`. La suite se fait par la décision habituelle (« Je paie la voix » = accord pour la voix, ou Pilote dans son plafond) ;
+au montage (`payer_voix` puis `monter`), recale les plans sur le nouveau `phrases.txt`. Ajoute {langue, video, compte, compte_nom, titre} à `traductions` de la vidéo d'origine.
 
 ## Bien traduire
 

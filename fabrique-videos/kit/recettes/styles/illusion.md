@@ -126,24 +126,23 @@ pas pour une vidéo publiée.
 ## Un style sans voix : ce qui change dans le parcours
 
 Comme la conversation SMS « à lire » : **aucune voix, rien à payer, montage direct**.
-- `nouvelle_video` : crée la vidéo (`style` = `illusion`, et `duree` = `courte` quelle que soit la durée choisie par le
-  compte : une illusion fait toujours 35 à 50 s), fais le premier passage de `fabriquer.py` (voir « Le sens »), puis écris 3 versions dans `histoires` =
-  [{ton, texte, conseille}] : trois couples accroche + défi différents (par exemple joueur, calme, mystérieux), tous justes
-  pour ce sens, avec en tête du texte ce qu'on verra (« Silhouette d'un renard sur une lune rose, qui tourne sur
-  lui-même »). Aucun fait à vérifier, aucune recherche. Étape 1.
-- `garder_histoire` : écris `texte` = [{phrase, image}] (l'accroche, puis chaque phrase du défi ; dans `image`, ce que fait
+- `nouvelle_video` : crée la vidéo (`style` = `illusion`, `sans_voix` = true, et `duree` = `courte` quelle que soit la durée
+  choisie par le compte : une illusion fait toujours 35 à 50 s), fais le premier passage de `fabriquer.py` (voir « Le sens »),
+  puis écris 3 accroches (`accroches` = [{texte, image, mecanisme, conseille}]) : trois couples accroche + défi différents
+  (par exemple joueur, calme, mystérieux), tous justes pour ce sens, avec dans `image` ce qu'on verra (« Silhouette d'un renard
+  sur une lune rose, qui tourne sur lui-même »). Aucun fait à vérifier, aucune recherche. Pour celle que tu conseilles
+  (`accroche_choisie`), écris `texte` = [{phrase, image}] (l'accroche, puis chaque phrase du défi ; dans `image`, ce que fait
   le sujet à ce moment). **Pas de `prix_voix`** : il n'y a pas de version lue. Pas de `texte_joue.txt`, pas
-  d'`outils/ecriture.py`, pas d'`outils/voix.py`. Étape 2.
-- `garder_texte` {video, voix: false} : second passage de `fabriquer.py` avec l'accroche et le défi gardés, puis
-  `outils/rendu.py`, puis `controle_illusion.py`. Mets `sans_voix` = true dans la vidéo, puis fais tout de suite le travail de
-  `garder_voix_video` : regarde `planche-secondes.jpg` en entier (sujet reconnaissable, rien de coupé, textes lisibles,
+  d'`outils/ecriture.py`, pas d'`outils/voix.py`. Puis, dans la même demande, le travail de `monter` :
+- `monter` : second passage de `fabriquer.py` avec l'accroche et le défi gardés, puis `outils/rendu.py`, puis
+  `controle_illusion.py`. Regarde `planche-secondes.jpg` en entier (sujet reconnaissable, rien de coupé, textes lisibles,
   chaque phrase assez longtemps à l'écran), écris `video` = {fichier: `videos/<id>/video.mp4`, planche:
-  `videos/<id>/planche-secondes.jpg`, couverture: `videos/<id>/couverture.jpg`, note}, lance `outils/verifier.py`, et
-  passe à l'étape 4.
-- `changer` : refais le second passage avec les nouvelles phrases (même famille, même sujet, même graine) puis le rendu ;
-  pour un autre sujet, refais les deux passages. Rien à payer, rien à annoncer.
-- `garder_video` : `publication` comme d'habitude. Le titre pose le défi (« Tu le vois tourner dans quel sens ? »), le
-  commentaire épinglé relance la question. Pas de fait, pas de source.
+  `videos/<id>/planche-secondes.jpg`, couverture: `videos/<id>/couverture.jpg`, note}, lance `outils/verifier.py`, puis
+  `publication` comme d'habitude : le titre pose le défi (« Tu le vois tourner dans quel sens ? »), le commentaire épinglé
+  relance la question. Pas de fait, pas de source.
+- `message` sur la vidéo (« Dire quelque chose à Clap ») ou `corriger` : refais le second passage avec les nouvelles phrases
+  (même famille, même sujet, même graine) puis le rendu ; pour un autre sujet, refais les deux passages. Rien à payer, rien à
+  annoncer.
 - Avec la publication automatique (Clap Pilote) : une illusion se fait de bout en bout sans dépense et ne compte pas dans
   le plafond du mois ; c'est toi qui écris l'accroche et le défi, comme à la main.
 

@@ -2,34 +2,36 @@
 
 Ce fichier n'existe que dans Clap Pilote. Il complète `CLAUDE.md`.
 
-## Le pilote automatique
+## Pilote (l'interrupteur en haut de la page)
 
-Sur un compte où l'utilisateur l'a activé (`pilote` = {actif, plafond_mois, heure, accord}), `outils/attendre.py` crée chaque
-jour, à l'heure choisie, une demande `pilote_jour` {jour}. Son accord écrit est dans `pilote.accord` : il vaut pour toutes les
-voix du plan **tant que le plafond du mois n'est pas atteint**.
-- Fais chaque vidéo du jour du plan (`plan` où `jour` = ce jour et pas `faite`), l'une après l'autre, **avec le même soin
-  qu'à la main** : faits vérifiés, la version d'histoire que tu aurais conseillée, texte relu par `outils/ecriture.py`, voix avec
-  `python3 outils/voix.py <dossier> --oui --pilote` (l'outil refuse tout seul si le plafond est dépassé), préparation, dessin,
-  brouillon, **planche vérifiée image par image**, rendu final, textes de publication. Remplis l'état comme pour les clics
-  (`histoires`, `histoire_choisie`, `texte`, `voix`, `video`, `publication`, `publier`), avec `pilote` = true dans la vidéo, et
-  `plan[i].faite` = id. Étape 5.
+Sur un compte où l'utilisateur l'a allumé (`pilote` = {actif, plafond_mois, heure, accord}), son accord écrit est dans
+`pilote.accord` : Clap prend **à sa place les deux décisions** de chaque vidéo, **tant que le plafond du mois n'est pas
+atteint**. Tu n'as rien de spécial à faire : tout arrive par les demandes habituelles.
+- **Chaque jour, à l'heure choisie**, `outils/pilote.py` (lancé par `attendre.py`) fait entrer les vidéos du jour du
+  programme sur le plateau : une demande `nouvelle_video` par entrée (`plan`, `jour`, `heure`, `source` = "pilote"). Fais-la
+  comme toujours, **avec le même soin qu'à la main**.
+- **« Je paie la voix »** : le serveur (`app/auto.mjs`) envoie `payer_voix` {video, accroche: celle que tu as conseillée,
+  prix, source: "pilote"} seulement si la voix entre dans le plafond (voix payées ce mois-ci + voix accordées pas encore
+  faites). Ajoute `--pilote` à `outils/voix.py … --oui` : l'outil refuse tout seul au-delà. Au-dessus du plafond, la carte
+  reste « À toi » avec « Plafond atteint » et une alerte part sur son téléphone. Une voix qui a échoué n'est jamais relancée.
+- **« Je publie »** : le serveur décide lui-même, au créneau de la vidéo, sur les réseaux reliés (publication automatique),
+  ou sur la page téléphone s'il n'y en a pas. Rien à faire pour toi.
 - **Une entrée de série** (`serie` = {id, partie, total}) : suis `recettes/series.md`. À la partie 1, écris d'abord toute
-  l'histoire et toutes les parties (`series.<id>`), choisis la version que tu aurais conseillée, puis fais la partie 1 ; les
-  jours suivants, chaque partie reprend son texte dans `series.<id>.parties` (même voix, même musique, mêmes dessins). Si la
-  partie précédente n'a pas pu être finie, ne fais pas la suivante : `etat.py erreur` avec l'explication.
+  l'histoire et toutes les parties (`series.<id>`), puis la partie 1 ; les jours suivants, chaque partie reprend son texte dans
+  `series.<id>.parties` (même voix, même musique, mêmes dessins). Si la partie précédente n'a pas pu être finie, ne fais pas
+  la suivante : `etat.py erreur` avec l'explication.
 - Une vidéo `sms` suit le choix du compte (`sms_voix`) : à lire, sans voix et sans dépense (`outils/sans_voix.py`), sauf si
   `sms_voix` = true (lue à deux voix, comptée dans le plafond).
 - Une vidéo `echappe`, `course` ou `illusion` est toujours sans voix et sans dépense (hors plafond) : suis sa recette
-  (`recettes/styles/<id>.md`) ; pour une illusion, c'est toi qui écris l'accroche et le défi (premier passage, second
-  passage avec la même graine, rendu, contrôle). Pour une course, jamais de nouveau calcul pour changer le vainqueur.
-- **Rattrapage** (`pilote_jour` avec `"rattrapage": true`) : ce jour-là, l'ordinateur était éteint ou Clap fermé à l'heure
-  du pilote. Fais ses vidéos de la même façon, mais leur heure prévue est passée : donne à chacune (`publier` = {jour, heure})
+  (`recettes/styles/<id>.md`) ; pour une illusion, c'est toi qui écris l'accroche et le défi. Pour une course, jamais de
+  nouveau calcul pour changer le vainqueur.
+- **Rattrapage** (`nouvelle_video` avec `"rattrapage": true`) : ce jour-là, l'ordinateur était éteint ou Clap fermé à
+  l'heure de Pilote. Fais la vidéo de la même façon, mais son heure prévue est passée : donne-lui (`publier` = {jour, heure})
   la prochaine heure libre parmi les `horaires`, au plus une vidéo de rattrapage en plus par jour, jamais deux vidéos à moins
   de 2 h d'écart, quitte à les étaler sur les jours suivants.
-- **La suite du plan** (`plan_suite` {de, a, par_jour}) : Clap la demande tout seul quand il reste moins de 4 jours de plan.
-  Ajoute au `plan` les jours `de` à `a` (par_jour vidéos par jour, aux heures de `horaires`), comme pour `plan_30_jours`, sans
-  toucher aux jours existants ni à `plan_debut` : aucun sujet déjà traité ou déjà prévu, sujets pris dans le territoire du
-  compte, et tiens compte de ce qui a marché (`analyse` des vidéos, goûts du compte). Réponse : « Ton plan continue jusqu'au… ».
+- **Le programme prolongé** (`prolonger_programme` {de, a, par_jour} avec `source` = "pilote") : Pilote le demande tout seul
+  quand il reste moins de 4 jours de programme. Fais-le comme dans `CLAUDE.md`, sans toucher aux jours existants ni à
+  `plan_debut`. Réponse : « Ton programme continue jusqu'au… ».
 - **Les statistiques** (`bilan_stats` {videos}) : Clap lit tout seul les chiffres de **chaque** vidéo publiée par Post for Me,
   celles qui marchent comme celles qui ne marchent pas (un échec apprend autant qu'un succès)
   (`videos.<id>.stats.par_reseau` = {vues, likes, commentaires, partages, abonnes_gagnes, pourcentage_regarde,
@@ -53,17 +55,18 @@ voix du plan **tant que le plafond du mois n'est pas atteint**.
   14 jours, un changement toutes les 2 semaines, 2 h au plus, entre 7 h et 23 h, 3 h d'écart, heures choisies à la main
   intouchables sans permission) et recale le plan à venir : n'écris jamais `horaires` toi-même dans ce cas. Si toutes les
   vidéos sortent à la même heure, tu peux essayer une heure voisine pour comparer. Dis le changement dans la réponse.
-- Si l'outil de voix refuse (plafond) ou si une vidéo ne te satisfait pas après correction : arrête-toi, laisse la vidéo à
-  son étape, et écris l'explication avec `etat.py erreur`. Ne dépasse jamais le plafond, même de quelques centimes.
-- Sans pilote actif, `--pilote` n'est jamais utilisé : chaque voix attend « Je garde ce texte ».
+- Si l'outil de voix refuse (plafond) ou si une vidéo ne te satisfait pas après correction : arrête-toi, laisse la vidéo où
+  elle en est, et écris l'explication avec `etat.py erreur`. Ne dépasse jamais le plafond, même de quelques centimes.
+- Sans `source` = "pilote", `--pilote` n'est jamais utilisé : la voix a été payée par le clic « Je paie la voix ».
 
 ## La publication automatique (Post for Me)
 
-Si l'utilisateur l'a activée (page « Publication auto » : sa clé Post for Me, les comptes cochés, son accord écrit), c'est
-**Clap lui-même** (le serveur) qui envoie chaque vidéo finie **et validée par le contrôleur** à l'heure prévue, par Post for Me
+Si l'utilisateur l'a activée (Coulisses › Diffusion : sa clé Post for Me, les comptes cochés, son accord écrit), c'est
+**Clap lui-même** (le serveur) qui envoie chaque vidéo **décidée** (« Je publie », ou Pilote) **et validée par le contrôleur**
+à son créneau, sur les réseaux cochés à la décision, par Post for Me
 (un service qui ne fait que publier), avec `publication` : le `titre` devient le titre YouTube et TikTok, la `description` le
 texte YouTube et LinkedIn, le texte `tiktok` celui de TikTok, Instagram, Facebook, Threads, X et Bluesky. Le `commentaire`
-reste à épingler à la main (il est prêt à copier). Toi, tu n'envoies rien. Soigne donc ces textes dès `garder_video` (titre de
+reste à épingler à la main (il est prêt à copier). Toi, tu n'envoies rien. Soigne donc ces textes dès `monter` (titre de
 100 caractères au plus, texte TikTok de 2 200 au plus avec ses hashtags, 270 utiles pour X) et donne une heure (`publier`) à
 chaque vidéo.
 

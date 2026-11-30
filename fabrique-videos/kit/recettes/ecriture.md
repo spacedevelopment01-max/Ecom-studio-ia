@@ -156,12 +156,12 @@ Détails : `styles/duel.md`.
 **🔵 La balle va-t-elle s'échapper ? (`echappe`)** — un pari sans paroles.
 Accroche : une vraie question de 4 à 8 mots à l'écran dès l'image 0, avec l'enjeu concret (le nombre d'anneaux, la règle).
 Déroulé : rien à écrire, la physique fait le suspense ; une règle par vidéo, écrite en clair sous l'arène. Fin : l'issue
-calculée, jamais choisie. Les « 3 versions » sont 3 propositions (règle + accroche + graine). Détails : `styles/echappe.md`.
+calculée, jamais choisie. Les 3 accroches sont 3 propositions (règle + accroche + graine). Détails : `styles/echappe.md`.
 
 **🏁 La course éliminatoire (`course`)** — chacun choisit son camp.
 Accroche : une question qui fait choisir un pays dès la première seconde. Déroulé : rien à écrire ; la liste des pays fait
 la variété. Fin : le vainqueur calculé, dit honnêtement. Pièges : le vainqueur dans le titre ou la couverture, des pays en
-conflit ensemble, un calcul relancé pour changer le vainqueur (interdit). Les « 3 versions » = 3 listes d'équipes avec leur
+conflit ensemble, un calcul relancé pour changer le vainqueur (interdit). Les 3 accroches = 3 listes d’équipes avec leur
 accroche. Détails : `styles/course.md`.
 
 **🌀 L'histoire sur fond hypnotique (`fondhypnotique`)** — une histoire qu'on écoute pendant que les yeux se reposent.

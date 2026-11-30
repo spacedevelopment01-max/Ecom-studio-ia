@@ -29,7 +29,7 @@ def main():
     t, chap, videos = 0.0, [], []
     for k, d in enumerate(dossiers):
         v = d / 'video.mp4'
-        if not v.exists(): sys.exit(f'Pas de video.mp4 dans {d} : la vidéo doit être finie (étape 4).')
+        if not v.exists(): sys.exit(f'Pas de video.mp4 dans {d} : la vidéo doit être montée.')
         shutil.copy(v, P / f'{k:03d}.mp4'); du = systeme.duree(v)
         videos.append({'src': f'courante/compil/{k:03d}.mp4', 'duree': round(du - 0.02, 3)})
         chap.append(f'{hms(t)} {titres[k] if k < len(titres) else d.name}'); t += du

@@ -4,7 +4,7 @@ Sur TikTok, une vidéo portée par un son qui monte en ce moment est davantage m
 musique de TikTok dans la vidéo : ces sons ne s'ajoutent que dans l'application, au moment de publier. Clap **conseille** donc
 un son, et prépare une version de la vidéo **sans sa musique** sur laquelle on l'ajoute.
 
-## Quand le conseiller (à `garder_video`)
+## Quand le conseiller (à `monter`, avec les textes de publication)
 
 - **Oui, presque toujours** : les vidéos sans voix ou presque (conversation SMS à lire, simulations, illusions, toute vidéo
   où la musique porte tout).

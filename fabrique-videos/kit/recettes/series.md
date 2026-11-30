@@ -13,8 +13,8 @@ conversation SMS qui dure, une enquête, une vie extraordinaire, un mystère, un
 
 ## Les données
 
-- `series.<sid>` dans l'état du compte = {titre, total, style, categorie, histoires: [{ton, texte, conseille}],
-  histoire_choisie, parties: [{partie, titre, resume, texte}], videos: [ids dans l'ordre]}. `sid` est court, sans
+- `series.<sid>` dans l'état du compte = {titre, total, style, categorie, accroches: [{texte, image, mecanisme, conseille}],
+  accroche_choisie, parties: [{partie, titre, resume, texte}], videos: [ids dans l'ordre]}. `sid` est court, sans
   accent (`phare-vide`).
 - Chaque vidéo de la série porte `serie` = {id: sid, partie, total}, et son `config.json` porte `"serie": {"partie": k,
   "total": N}` : le film affiche alors « PARTIE k/N » en grand au début, puis en petit dans un coin. Laisse libre le haut
@@ -22,14 +22,17 @@ conversation SMS qui dure, une enquête, une vie extraordinaire, un mystère, un
 
 ## À la main (demande `nouvelle_video` avec `parties` = N)
 
-1. `nouvelle_video` {…, parties}: vérifie les faits, crée la série et la vidéo de la partie 1 (`serie` = {id, partie: 1,
-   total: N}, titre de la série). Les 3 versions (`histoires` de la vidéo, recopiées dans `series.<sid>.histoires`) racontent
-   **toute l'histoire**, chacune avec sa coupe en N parties indiquée par des lignes « — Partie 2 — », etc. Étape 1.
-2. `garder_histoire` sur la partie 1 : écris le texte de **toutes** les parties (`series.<sid>.parties`), puis crée les
-   vidéos 2 à N (même catégorie, même style, même durée, `serie` rempli, titre « <titre> (partie k/N) »), et pour chacune
-   fais le travail de `garder_histoire` (texte, `faits`, `accroches.txt`, `texte.txt`, `texte_joue.txt`, `outils/ecriture.py`,
-   `prix_voix`) : elles arrivent toutes à l'étape 2 (crée-les dans l'ordre avec `etat.py video` en donnant `serie` dès la création : chacune se range après la précédente). Chaque voix
-   attend son « Je garde ce texte », comme d'habitude. Dans la réponse, dis que les N parties sont prêtes à valider.
+1. `nouvelle_video` {…, parties} : vérifie les faits, crée la série et la vidéo de la partie 1 (`serie` = {id, partie: 1,
+   total: N}, titre de la série). Écris **toute l'histoire** d'abord, coupée en N parties, puis les 3 accroches de la série
+   (`accroches` de la partie 1, recopiées dans `series.<sid>.accroches`), et pour l'accroche que tu conseilles le texte de
+   **toutes** les parties (`series.<sid>.parties`). Crée ensuite les vidéos 2 à N (même catégorie, même style, même durée,
+   `serie` rempli dès la création avec `etat.py video` : chacune se range après la précédente ; titre « <titre> (partie
+   k/N) »), et pour chacune fais le travail d'écriture (story-board `texte`, `faits`, `accroches.txt` et une seule accroche :
+   la phrase qui relance, `texte.txt`, `texte_joue.txt`, `outils/ecriture.py`, `prix_voix`). Toutes les parties arrivent sur
+   la case « Écrite » : chaque voix attend son « Je paie la voix », comme d'habitude. Dans la réponse, dis que les N parties
+   sont écrites.
+2. `choisir_accroche` sur la partie 1 : réécris la partie 1 pour cette accroche (les autres parties ne changent pas, sauf si
+   la nouvelle accroche les contredit : alors réécris-les aussi et recalcule leurs prix).
 3. Ensuite chaque partie suit le chemin normal. **Même voix, même musique, mêmes personnages et même décor** d'une partie
    à l'autre (reprends les dessins et `config.json` de la partie 1 dans `plans.tsx`).
 
@@ -55,7 +58,7 @@ conversation SMS qui dure, une enquête, une vie extraordinaire, un mystère, un
 
 ## Quand Clap en propose de lui-même
 
-- Dans le plan (`plan_30_jours`, `plan_suite`), place **de temps en temps** une série : environ une par tranche de 10 à 15
+- Dans le programme (`prolonger_programme`), place **de temps en temps** une série : environ une par tranche de 10 à 15
   jours, de 2 à 4 parties, sur des jours qui se suivent, à la même heure. Chaque entrée du plan porte alors `serie` =
   {id, partie, total} et le titre de la série. Choisis des histoires qui ont vraiment assez de matière (une vraie suite de
   rebondissements), jamais une histoire qu'on étire.

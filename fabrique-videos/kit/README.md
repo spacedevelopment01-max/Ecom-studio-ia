@@ -6,18 +6,19 @@ dessine, monte et prépare la publication.
 
 ## Les deux offres
 
-- **Clap Créateur** : Claude fabrique tes vidéos et tu valides chaque étape (les 23 styles, l'écriture travaillée, le
-  contrôleur, plusieurs chaînes, la page téléphone).
-- **Clap Pilote** : tout Créateur, plus la partie automatique : pilote chaque jour, publication sur les réseaux, lecture des
+- **Clap Créateur** : Claude fabrique tes vidéos, qui avancent toutes seules jusqu'à tes deux décisions : « Je paie la
+  voix » et « Je publie » (les 23 styles, l'écriture travaillée, le contrôleur, plusieurs chaînes, la page téléphone).
+- **Clap Pilote** : tout Créateur, plus la partie automatique : l'interrupteur Pilote (Clap prend tes deux décisions dans
+  ton plafond), les vidéos du jour lancées toutes seules, publication sur les réseaux, lecture des
   vues, amélioration et heures ajustées toutes seules, et tes vidéos dans d'autres langues (traduites, adaptées et lues par une
   voix du pays). On passe de Créateur à Pilote en payant la différence : la nouvelle
-  clé s'entre dans Aide › Ma licence, et le bouton « Installer Clap Pilote » fait le reste.
+  clé s'entre dans Coulisses › Aide, et le bouton « Installer Clap Pilote » fait le reste.
 
 Clap est **mis à jour à vie** pour rester compatible avec les réseaux. Les **nouveautés** (nouveaux styles, nouvelles
 fonctions) sont en option, à l'unité, dans l'onglet « Nouveautés » : tu paies une fois, tu colles la clé reçue, elle s'installe.
 
 Au premier lancement, Clap te demande ta **clé de licence** (dans l'e-mail reçu après l'achat). Elle marche sur 2
-ordinateurs. Les nouvelles versions s'installent d'un clic : Aide › Mettre à jour (tes chaînes et tes vidéos ne bougent pas).
+ordinateurs. Les nouvelles versions s'installent d'un clic : Coulisses › Aide › Mettre à jour (tes chaînes et tes vidéos ne bougent pas).
 
 ## Ce qu'il te faut
 
@@ -60,11 +61,33 @@ sur ton ordinateur).
 
 Pour les habitués du terminal : `bash installer.sh`, puis `claude` dans ce dossier et `/clap`.
 
-Ce que la page sait faire : créer ta chaîne (nom, présentations), choisir ta voix, proposer des idées et un **plan de
-30 jours** (1 à 4 vidéos par jour, avec le jour et l'heure de publication de chacune), fabriquer chaque vidéo en 5 étapes avec « je garde » à chaque fois, préparer la publication (titre,
-description, couverture, boutons Copier), noter tes **résultats** pour que les vidéos suivantes s'améliorent, retenir
-**tes goûts** pour toujours, suivre tes **crédits** de voix, et gérer **plusieurs chaînes** : clique sur le nom du
-compte en haut à droite pour passer de l'une à l'autre ou en ajouter une (chacune a ses vidéos, son plan, sa voix et ses goûts).
+La page est un **plateau de tournage**, en cinq vues :
+- **Plateau** : une bande de film à 6 cases (Idée, Écrite, Voix, Montée, Contrôlée, Publiée). Chaque vidéo y avance toute
+  seule, et la carte dit ce que Clap fait en ce moment (« J'écris… », « Je monte… », « En attente du contrôleur »). Une
+  pastille **« À toi »** marque les seules cartes qui t'attendent. En dessous : tes idées en réserve (« Tourner » en un clic,
+  « Ce qui fait parler cette semaine ») et ta semaine (prochaine diffusion, voix payées ce mois-ci, objectif).
+- **Salle de montage** : une vidéo à la fois. **Décision 1, la voix** : 3 accroches côte à côte (la première phrase et la
+  première image ; en changer réécrit le texte gratuitement), le story-board (chaque phrase avec ce qu'on voit), les faits
+  vérifiés, et le bouton **« Je paie la voix · 0,33 € »** (une confirmation, puis Clap enregistre, monte et fait contrôler).
+  **Décision 2, la publication** : le tampon du contrôleur, les textes (titre, description, texte TikTok, commentaire,
+  chacun avec « Copier » et modifiable), le son TikTok conseillé, les réseaux, puis **« Je publie à son créneau »** ou
+  **« Je publie maintenant »**. Et partout : **« Dire quelque chose à Clap »** (une nouvelle voix se paie toujours après
+  accord). Les styles sans voix (SMS à lire, balle, course, illusion) n'ont pas de paiement.
+- **Programme** : la grille de la semaine, comme à la télé (un créneau par heure de publication) ; on glisse une vidéo
+  vers un autre créneau (au doigt : la toucher, puis toucher le créneau), « Prolonger d'un mois », tes heures et pourquoi.
+- **Bobines** : toutes tes vidéos (toutes, à toi, en tournage, publiées) et la vidéo longue pour YouTube.
+- **Coulisses** : ta chaîne (présentations, catégories et ton, territoire, objectif, goûts), tes vidéos (styles, durée,
+  voix avec extraits gratuits, musiques, mascotte), la diffusion (Pilote, publication automatique, page téléphone,
+  alertes), l'argent et les clés, les nouveautés et l'aide.
+
+**La mise en route tient en un écran** : tu écris en une phrase le thème et le ton de ta chaîne, et Clap te montre la
+**bande-annonce de ta chaîne** : 3 noms (un conseillé), 3 voix de ta bibliothèque ElevenLabs à écouter (extraits gratuits
+fournis par ElevenLabs), tes 3 premières vidéos avec leur couverture, et tes présentations YouTube, TikTok et Instagram. Tu
+retouches sur place, puis « Tourner ma chaîne ». Rien n'est payé à cette étape. Plusieurs chaînes : clique sur le nom en haut
+pour passer de l'une à l'autre ou en ajouter une (chacune a ses vidéos, son programme, sa voix et ses goûts).
+
+**L'interrupteur Pilote** (Clap Pilote), en haut à droite : allumé, Clap prend tes deux décisions à ta place, dans le
+plafond de voix par mois que tu fixes par écrit en l'allumant. Au-delà, la carte reste « À toi » avec « Plafond atteint ».
 
 Et aussi :
 - **23 styles de vidéo**, pas seulement le dessin animé : images réelles, quiz et défis, histoire à l'écran, conversation
@@ -77,9 +100,9 @@ Et aussi :
 - **La durée des vidéos** : très courte (15 à 25 s), courte (30 à 45 s), moyenne (45 à 75 s) ou longue (1 min 30 à 3 min),
   pour toute la chaîne ou pour une vidéo précise ; le prix de la voix s'adapte.
 - **Catégories et ton** : ta chaîne parle d'humour absurde, d'histoire vraie, de « Pourquoi… », d'animaux, de mystères…
-  (une ou plusieurs), sur un ton tout public, un peu piquant ou très décalé. Claude s'y tient pour tes idées et ton plan.
-- **Pilote automatique** : chaque jour à l'heure choisie, Claude fabrique seul les vidéos du jour de ton plan, dans un
-  plafond de dépense par mois que tu fixes par écrit. Le plan se prolonge tout seul de 30 jours avant sa fin, et un jour
+  (une ou plusieurs), sur un ton tout public, un peu piquant ou très décalé. Claude s'y tient pour tes idées et ton programme.
+- **Pilote** : chaque jour à l'heure choisie, les vidéos du jour de ton programme entrent toutes seules sur le plateau, et
+  Clap paie leur voix et les publie dans ton plafond. Le programme se prolonge tout seul d'un mois avant sa fin, et un jour
   manqué (ordinateur éteint) est rattrapé. Avec la publication automatique, Clap lit aussi tout seul les vues de chaque
   vidéo, et Claude en tire des leçons pour les suivantes. Il peut aussi ajuster tes heures de publication d'après tes vues,
   avec des garde-fous (au plus toutes les 2 semaines, 2 h au plus, retour en arrière si les vues baissent) et un bouton
@@ -98,8 +121,8 @@ Et aussi :
 - **Publication automatique** : relie Clap à Post for Me (un service qui ne fait que publier et qui a déjà l'accord des
   réseaux) et tes vidéos validées partent toutes seules sur TikTok, YouTube Shorts, Instagram Reels, Facebook, Threads, X,
   Bluesky et LinkedIn, à l'heure prévue. Tu relies tes réseaux d'un clic depuis Clap.
-- **Sur mon téléphone** : tu scannes un code, et ton téléphone affiche tes vidéos prêtes, à enregistrer, avec les textes
-  à copier, un bouton « Je l'ai publiée » et l'envoi de tes statistiques. Plus des rappels dans ton agenda à l'heure de
+- **Sur ton téléphone** : tu scannes un code, et ton téléphone affiche tes cartes « À toi » et tes vidéos prêtes, à
+  enregistrer, avec les textes à copier, un bouton « Je l'ai publiée » et l'envoi de tes statistiques. Plus des rappels dans ton agenda à l'heure de
   chaque publication.
 - **Tes résultats sans rien taper** : une capture d'écran de tes statistiques suffit, Claude lit les chiffres. Une jauge
   suit ton objectif d'abonnés (1000 par défaut) avec la date estimée.
@@ -109,8 +132,13 @@ Et aussi :
 - **Mon style** : une mascotte et des couleurs propres à ta chaîne. **Musiques** : 6 musiques libres de droits, et les
   tiennes si tu en as.
 
-Claude t'annonce le prix de chaque voix et attend ton accord avant de dépenser quoi que ce soit (sauf dans le plafond du
-pilote automatique, si tu l'actives).
+Clap t'annonce le prix de chaque voix et attend ton « Je paie la voix » avant de dépenser quoi que ce soit (sauf dans le
+plafond de Pilote, si tu l'allumes). Écouter les voix de ta bibliothèque est gratuit.
+
+**Tu avais déjà Clap (2.27 ou avant) ?** Tes chaînes s'ouvrent sur le plateau, et chaque vidéo retombe sur la bonne case.
+Ce qui attendait un clic de l'ancien parcours est confié à Clap, sans rien dépenser (un « Je garde ce texte » déjà cliqué
+vaut « Je paie la voix » pour le prix qui était affiché). L'ancien état de chaque chaîne reste à côté
+(`donnees/comptes/<chaîne>/etat-avant-2.28.json`).
 
 ## La page téléphone, en sécurité
 

@@ -4,7 +4,9 @@ etat.json (ce que la page affiche), gouts.md (goûts de cette chaîne), depenses
 videos/, statistiques/, voix/. Ce qui est commun à tous les comptes reste dans donnees/ : gouts.md (goûts valables
 partout), credits.json (crédits ElevenLabs), reglages.json (réglages de départ d'un nouveau compte).
 
-  python3 outils/comptes.py preparer          -> crée le premier compte, ou range une ancienne installation (sans risque)
+  python3 outils/comptes.py preparer          -> crée le premier compte, range une ancienne installation et convertit les comptes
+                                                 faits avec l'ancien parcours (avant 2.28) au plateau de tournage (sans risque)
+  python3 outils/comptes.py migrer <etat.json> -> convertit un seul fichier d'état (essai sur une copie)
   python3 outils/comptes.py liste             -> les comptes et le compte ouvert
   python3 outils/comptes.py creer "Nom"       -> crée un compte et l'ouvre ; affiche son identifiant
   python3 outils/comptes.py choisir <id>      -> ouvre ce compte
@@ -79,11 +81,11 @@ def _nouveau_dossier(nom, l):
 def creer(nom):
     l = lire_liste(); id, d = _nouveau_dossier(nom, l)
     e = json.loads((D / 'etat-depart.json').read_text(encoding='utf-8'))
-    # Le kit est déjà vérifié sur cet ordinateur : le nouveau compte commence directement à « Ta chaîne ».
+    # Le kit est déjà vérifié sur cet ordinateur : le nouveau compte n'a pas à le revérifier.
     for c in l['comptes']:
         try:
-            k = json.loads(lire_texte(D / 'comptes' / c['id'] / 'etat.json')).get('mise_en_route', {}).get('kit')
-            if k and all(k.values()): e['mise_en_route'] = {'etape': 2, 'kit': k}; break
+            k = json.loads(lire_texte(D / 'comptes' / c['id'] / 'etat.json')).get('kit')
+            if k and all(k.values()): e['kit'] = k; break
         except Exception: pass
     ecrire_json(d / 'etat.json', e)
     l['comptes'].append({'id': id, 'nom': nom.strip() or 'Ma chaîne', 'cree': time.strftime('%Y-%m-%d')}); l['actif'] = id
@@ -99,6 +101,108 @@ def reparer_encodage():
         try: b.decode('utf-8')
         except UnicodeDecodeError: f.write_text(b.decode('cp1252', errors='replace'), encoding='utf-8')
 
+# ——— La conversion des comptes faits avec l'ancien parcours (Clap 2.27 et avant) ———
+# Avant 2.28 : une mise en route en 5 étapes (« mise_en_route »), et 5 étapes par vidéo (« etape », « histoires »,
+# « Je garde »). Depuis 2.28 : la bande-annonce de la chaîne en un écran, et des vidéos qui avancent seules jusqu'à deux
+# décisions (la voix, la publication). Rien n'est perdu : chaque vidéo retombe sur la bonne case du plateau, et ce qui
+# attendait un clic de l'ancien parcours est confié à Clap (sans rien dépenser : une voix ne se paie qu'après accord).
+VERSION_ETAT = 2
+SANS_VOIX = ('echappe', 'course', 'illusion')
+ANCIENS_MISE_EN_ROUTE = ('chaine_existe', 'garder_nom', 'autres_noms', 'proposer_voix', 'garder_voix', 'pilote_jour')
+
+def prix_nombre(p):
+    """« environ 0,33 € » (ancien format) -> 0.33 ; un nombre reste un nombre."""
+    if isinstance(p, (int, float)) and not isinstance(p, bool): return round(float(p), 2)
+    m = re.search(r'(\d+(?:[.,]\d+)?)', str(p or ''))
+    return round(float(m.group(1).replace(',', '.')), 2) if m else None
+
+def premiere_phrase(t):
+    t = re.sub(r'\[[^\]]*\]', ' ', str(t or '')).strip()
+    m = re.match(r'(.+?[.!?…])(\s|$)', t, re.S)
+    p = (m.group(1) if m else t).strip()
+    return p if len(p) <= 220 else p[:217].rstrip() + '…'
+
+def _demande(e, cid, **champs):
+    d = {'id': 'm' + format(int(time.time() * 1000), 'x') + format(len(e['demandes']), 'x'), 'statut': 'en_attente',
+         'quand': time.strftime('%Y-%m-%dT%H:%M:%S'), 'compte': cid, 'source': 'migration', **champs}
+    e['demandes'].append(d); return d
+
+def migrer(e, cid=''):
+    """Convertit un état de l'ancien parcours. Renvoie vrai si l'état a changé. Sans effet sur un état déjà converti."""
+    if int(e.get('version_etat') or 1) >= VERSION_ETAT: return False
+    e.setdefault('demandes', []); e.setdefault('videos', {}); e.setdefault('ordre_videos', []); e.setdefault('idees', [])
+    ch = e.setdefault('chaine', {})
+    m = e.pop('mise_en_route', None) or {}
+    if m.get('kit') and not e.get('kit'): e['kit'] = m['kit']
+    try: nom = (ch.get('noms') or [])[ch.get('nom_choisi')]['nom']
+    except Exception: nom = None
+    if int(m.get('etape') or 1) >= 5 or e['videos'] or e.get('plan'):
+        # la chaîne tournait déjà : elle s'ouvre sur le plateau
+        e['lancee'] = True
+        if nom and not ch.get('nom'): ch['nom'] = nom
+    elif ch.get('noms') or e.get('voix_proposees') or ch.get('bios'):
+        # la mise en route était commencée : ce qui était déjà proposé remplit la bande-annonce
+        noms = list(ch.get('noms') or [])
+        i = ch.get('nom_choisi') if isinstance(ch.get('nom_choisi'), int) and ch.get('nom_choisi') < len(noms) else next((k for k, n in enumerate(noms) if n.get('conseille')), 0)
+        if noms: noms = [noms[i]] + [n for k, n in enumerate(noms) if k != i]
+        voix = [{**v, 'extrait': v.get('extrait')} for v in (e.get('voix_proposees') or [])[:3]]
+        e['bande_annonce'] = {'noms': noms[:3], 'nom_choisi': 0, 'bios': ch.get('bios') or {}, 'voix': voix,
+                              'voix_choisie': e.get('voix_choisie') or next((v['id'] for v in voix if v.get('conseille')), voix[0]['id'] if voix else None),
+                              'premieres': [x for x in e['idees'] if not x.get('utilisee')][:3], 'existe': ch.get('existe'), 'reprise': True}
+    sms_voix = e.get('sms_voix') is True
+    TRAVAIL = ('choisir_accroche', 'payer_voix', 'monter', 'nouvelle_video')
+    # 1. les demandes de l'ancien parcours qui n'ont pas encore été faites
+    for d in e['demandes']:
+        if d.get('statut') not in ('en_attente', 'en_cours'): continue
+        t, v = d.get('type'), e['videos'].get(d.get('video') or '', {})
+        if t in ANCIENS_MISE_EN_ROUTE: d['statut'] = 'annulee'; d['reponse'] = 'Remplacée par le nouveau Clap.'; continue
+        nouveau = None
+        if t == 'garder_histoire': nouveau = {'type': 'choisir_accroche', 'video': d.get('video'), 'index': d.get('index', 0)}
+        elif t == 'garder_texte':
+            if d.get('voix') is False: nouveau = {'type': 'monter', 'video': d.get('video')}
+            else: nouveau = {'type': 'payer_voix', 'video': d.get('video'), 'accroche': v.get('histoire_choisie'), 'prix': prix_nombre(v.get('prix_voix'))}
+        elif t in ('garder_voix_video', 'garder_video'): nouveau = {'type': 'monter', 'video': d.get('video')}
+        elif t == 'changer':
+            nouveau = {'type': 'corriger', 'video': d.get('video'), 'message': d.get('message', ''), 'source': 'controleur'} if d.get('source') == 'controleur' \
+                else {'type': 'message', 'video': d.get('video'), 'message': d.get('message', '')}
+        elif t == 'plan_30_jours': nouveau = {'type': 'prolonger_programme', 'par_jour': d.get('par_jour', 1)}
+        elif t == 'plan_suite': nouveau = {'type': 'prolonger_programme', 'de': d.get('de'), 'a': d.get('a'), 'par_jour': d.get('par_jour', 1)}
+        if nouveau:
+            for k in ('index', 'voix', 'etape', 'valeur', 'categories', 'ton'): d.pop(k, None)
+            d.update({k: x for k, x in nouveau.items()}); d['statut'] = 'en_attente'; d['converti'] = t
+    # 2. chaque vidéo retombe sur la bonne case
+    for vid, v in e['videos'].items():
+        et = int(v.pop('etape', 1) or 1)
+        H = v.get('histoires') or []
+        if H and not v.get('accroches'):
+            v['accroches'] = [{'texte': premiere_phrase(h.get('texte')), 'mecanisme': h.get('ton') or '', 'image': '', 'conseille': bool(h.get('conseille')),
+                               'version': h.get('texte') or ''} for h in H]
+            if isinstance(v.get('histoire_choisie'), int): v['accroche_choisie'] = v['histoire_choisie']
+        if 'prix_voix' in v:
+            p = prix_nombre(v['prix_voix'])
+            if p is None: v.pop('prix_voix')
+            else: v['prix_voix'] = p
+        sans = v.get('style') in SANS_VOIX or v.get('sans_voix') is True or (v.get('style') == 'sms' and not sms_voix and et >= 2 and not v.get('voix'))
+        if sans and v.get('style') in SANS_VOIX + ('sms',): v['sans_voix'] = True
+        # une demande qui fera déjà avancer la vidéo (convertie ci-dessus) : rien à ajouter
+        if any(d.get('video') == vid and d.get('statut') == 'en_attente' and d.get('type') in TRAVAIL for d in e['demandes']): continue
+        if et == 1 and H and not v.get('texte'):
+            i = v.get('histoire_choisie') if isinstance(v.get('histoire_choisie'), int) else next((k for k, h in enumerate(H) if h.get('conseille')), 0)
+            _demande(e, cid, type='choisir_accroche', video=vid, index=i)
+        elif (et == 2 and sans and not (v.get('video') or {}).get('fichier')) or et == 3 or (et == 4 and not v.get('publication')):
+            _demande(e, cid, type='monter', video=vid)
+    e['version_etat'] = VERSION_ETAT
+    return True
+
+def migrer_fichier(f, cid=''):
+    f = pathlib.Path(f)
+    try: e = json.loads(lire_texte(f))
+    except Exception: return False
+    if not migrer(e, cid): return False
+    sauvegarde = f.with_name('etat-avant-2.28.json')
+    if not sauvegarde.exists(): shutil.copy(f, sauvegarde)   # l'ancien état reste à côté, au cas où
+    ecrire_json(f, e); return True
+
 def preparer():
     reparer_encodage()
     l = lire_liste()
@@ -107,6 +211,8 @@ def preparer():
             for s in SOUS: (D / 'comptes' / c['id'] / s).mkdir(parents=True, exist_ok=True)
             try: territoire(c['id'])
             except Exception: pass
+            try: migrer_fichier(D / 'comptes' / c['id'] / 'etat.json', c['id'])
+            except Exception as x: print('Conversion impossible pour', c['id'], ':', x, file=sys.stderr)
         if l.get('actif') not in [c['id'] for c in l['comptes']]: l['actif'] = l['comptes'][0]['id']; ecrire_liste(l)
         return l['actif']
     ancien = D / 'etat.json'
@@ -123,6 +229,7 @@ def preparer():
             for f in (D / s).iterdir():
                 if f.name != '.garder': shutil.move(str(f), d / s / f.name)
     shutil.move(str(ancien), d / 'etat.json')
+    migrer_fichier(d / 'etat.json', id)
     l['comptes'].append({'id': id, 'nom': nom, 'cree': time.strftime('%Y-%m-%d')}); l['actif'] = id; ecrire_liste(l)
     return id
 
@@ -135,4 +242,5 @@ if __name__ == '__main__':
     elif a[0] == 'choisir':
         l = lire_liste(); dossier(a[1]); l['actif'] = a[1]; ecrire_liste(l); print('ok')
     elif a[0] == 'dossier': print(dossier(a[1] if len(a) > 1 else None))
+    elif a[0] == 'migrer': print('converti' if migrer_fichier(a[1], a[2] if len(a) > 2 else '') else 'rien à convertir')
     else: print(__doc__)

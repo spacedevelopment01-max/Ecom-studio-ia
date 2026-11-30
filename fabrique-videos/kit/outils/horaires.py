@@ -8,7 +8,7 @@
 
 Garde-fous : au moins 12 vidéos analysées sur au moins 14 jours ; un changement toutes les 2 semaines au plus ; chaque heure
 bouge de 2 h au plus ; entre 7h00 et 23h00 ; 3 h d'écart au moins entre deux vidéos du jour ; les heures choisies à la main
-par l'utilisateur ne bougent que s'il l'a permis (case de la page Plan). Seuls les jours du plan à venir sont recalés : les
+par l'utilisateur ne bougent que s'il l'a permis (case de la page Programme). Seuls les jours du plan à venir sont recalés : les
 vidéos déjà faites ou déjà envoyées gardent leur heure.
 """
 import json, sys, time, datetime, pathlib, re, os

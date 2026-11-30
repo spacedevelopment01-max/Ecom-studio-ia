@@ -3,50 +3,77 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1020">
-<title>Clap · Mes vidéos à publier</title>
+<meta name="theme-color" content="#0b0d1c">
+<title>Clap · sur mon téléphone</title>
 <style>
-:root{--fond:#0b1020;--carte:#141b33;--carte2:#1a2342;--trait:#2a3562;--texte:#e8ecff;--doux:#9aa6d6;--accent:#7c8cff;--or:#ffd23f;--vert:#5fd38d}
-*{box-sizing:border-box}html,body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-header{position:sticky;top:0;z-index:5;background:rgba(11,16,32,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--trait);padding:12px 16px calc(10px) }
-header b{font-size:18px}header small{color:var(--doux);display:block}
-.onglets{display:flex;gap:6px;overflow-x:auto;margin-top:10px}.onglets button{flex:none;background:var(--carte2);border:1px solid var(--trait);color:var(--texte);border-radius:99px;padding:6px 12px;font:inherit;font-size:14px}
-.onglets button.on{background:var(--accent);border-color:var(--accent)}
-main{padding:14px 16px 60px;max-width:560px;margin:0 auto}
-h2{font-size:16px;margin:22px 0 10px;color:var(--doux);font-weight:600}
-.carte{background:var(--carte);border:1px solid var(--trait);border-radius:16px;padding:14px;margin-bottom:14px}
-.carte h3{margin:0 0 4px;font-size:17px}.quand{color:var(--or);font-size:14px;margin-bottom:10px}
-video{width:100%;max-height:70vh;border-radius:12px;background:#000;display:block}
-.btn{display:block;width:100%;text-align:center;background:var(--accent);color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:600;text-decoration:none;margin-top:8px}
-.btn.second{background:var(--carte2);border:1px solid var(--trait);color:var(--texte)}.btn.vert{background:var(--vert);color:#0b1020}
-.texte{background:#0e1430;border:1px solid var(--trait);border-radius:10px;padding:10px;margin-top:8px;white-space:pre-wrap;font-size:14px}
-.texte label{display:flex;justify-content:space-between;align-items:center;color:var(--doux);font-size:13px;margin-bottom:4px}
-.texte button{background:var(--carte2);border:1px solid var(--trait);color:var(--texte);border-radius:8px;padding:4px 10px;font:inherit;font-size:13px}
-.astuce{color:var(--doux);font-size:13px;margin-top:6px}.vide{color:var(--doux);text-align:center;padding:24px}
-.jauge{height:8px;background:#0e1430;border-radius:99px;overflow:hidden;margin-top:6px}.jauge i{display:block;height:100%;background:linear-gradient(90deg,var(--vert),var(--or))}
-.ok{color:var(--vert);font-size:14px;margin-top:8px}
-details summary{cursor:pointer;color:var(--doux);margin:18px 0 8px}
+@font-face { font-family: "Bricolage Grotesque"; src: url(polices/Bricolage-800.ttf) format("truetype"); font-weight: 700 900; font-display: swap }
+@font-face { font-family: "Instrument Sans"; src: url(polices/Instrument-400.ttf) format("truetype"); font-weight: 400 550; font-display: swap }
+@font-face { font-family: "Instrument Sans"; src: url(polices/Instrument-700.ttf) format("truetype"); font-weight: 551 800; font-display: swap }
+:root { color-scheme: dark; --nuit: #0b0d1c; --nuit-2: #11152e; --surface: #171c3b; --surface-2: #1f2550; --trait: #2a3163; --film: #05060e; --texte: #eef0ff; --doux: #a6acd6; --pale: #7d84b3;
+	--craie: #ffcf33; --craie-encre: #15130a; --cobalt: #8e98ff; --vert: #4fd391; --rose: #ff6b8b;
+	--f-titre: "Bricolage Grotesque", "Arial Black", system-ui, sans-serif; --f-texte: "Instrument Sans", "Helvetica Neue", Arial, system-ui, sans-serif; --f-mono: ui-monospace, Menlo, Consolas, monospace }
+* { box-sizing: border-box }
+html, body { margin: 0; background: var(--nuit); color: var(--texte); font: 400 16px/1.45 var(--f-texte); -webkit-font-smoothing: antialiased }
+h1, h2, h3 { font-family: var(--f-titre); letter-spacing: -0.02em; line-height: 1.1; margin: 0 }
+button { font: inherit; cursor: pointer }
+header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--nuit) 94%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--trait); padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 10px }
+.marque { display: flex; align-items: center; gap: 9px; font: 800 21px/1 var(--f-titre) }
+.marque i { width: 28px; height: 22px; border-radius: 5px; background: #1d2246; position: relative; overflow: hidden; display: block; border: 1px solid rgba(255,255,255,.15) }
+.marque i::before { content: ""; position: absolute; inset: 0 0 auto; height: 7px; background: repeating-linear-gradient(-45deg, var(--craie) 0 5px, #1d2246 5px 10px) }
+header small { color: var(--doux); display: block; margin-top: 4px; font-size: 13px }
+.onglets { display: flex; gap: 6px; overflow-x: auto; margin-top: 10px }
+.onglets button { flex: none; background: var(--surface); border: 1px solid var(--trait); color: var(--doux); border-radius: 99px; padding: 6px 12px; font-size: 14px; font-weight: 600 }
+.onglets button.on { background: var(--texte); border-color: var(--texte); color: var(--nuit) }
+main { padding: 14px 16px calc(60px + env(safe-area-inset-bottom, 0px)); max-width: 560px; margin: 0 auto }
+.sur { font: 700 11px/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--pale); margin: 22px 0 10px; display: flex; gap: 8px; align-items: center }
+.sur b { color: var(--craie) }
+.carte { position: relative; background: var(--surface); border: 1px solid var(--trait); border-radius: 16px; padding: 14px; margin-bottom: 14px }
+.carte.toi { border-color: color-mix(in srgb, var(--craie) 60%, transparent) }
+.pastille { position: absolute; top: -9px; right: 12px; font: 800 11px/1 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; background: var(--craie); color: var(--craie-encre); border-radius: 99px; padding: 5px 8px }
+.pastille.rose { background: var(--rose); color: #2a0610 }
+.carte h3 { font-size: 18px; margin: 0 0 4px; overflow-wrap: anywhere }
+.quand { color: var(--craie); font-size: 14px; margin-bottom: 10px; font-weight: 600 }
+.quand.ok { color: var(--vert) }
+.quand.rose { color: var(--rose) }
+.mini { display: grid; grid-template-columns: 46px 1fr; gap: 12px; align-items: center }
+.mini img, .mini .plaque { width: 46px; aspect-ratio: 9/16; border-radius: 6px; object-fit: cover; background: repeating-linear-gradient(-45deg, #232a58 0 6px, #1b2147 6px 12px) }
+.mini p { margin: 2px 0 0; color: var(--doux); font-size: 14px }
+video { width: 100%; max-height: 70vh; border-radius: 12px; background: #000; display: block; border: 4px solid #141833 }
+.btn { display: block; width: 100%; text-align: center; background: var(--surface-2); color: var(--texte); border: 1px solid var(--trait); border-radius: 12px; padding: 12px; font-weight: 700; text-decoration: none; margin-top: 8px }
+.btn.craie { background: var(--craie); color: var(--craie-encre); border-color: var(--craie) }
+.btn.vert { background: var(--vert); color: #06210f; border-color: var(--vert) }
+.texte { background: var(--nuit-2); border: 1px solid var(--trait); border-radius: 10px; padding: 10px; margin-top: 8px; white-space: pre-wrap; font-size: 14px; overflow-wrap: anywhere }
+.texte label { display: flex; justify-content: space-between; align-items: center; color: var(--doux); font-size: 13px; margin-bottom: 4px; font-weight: 600 }
+.texte button { background: var(--surface-2); border: 1px solid var(--trait); color: var(--texte); border-radius: 8px; padding: 4px 10px; font-size: 13px; font-weight: 600 }
+.astuce { color: var(--pale); font-size: 13px; margin-top: 6px }
+.vide { color: var(--pale); text-align: center; padding: 22px 12px; border: 1px dashed var(--trait); border-radius: 14px; font-size: 14px }
+.jauge { height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin-top: 8px }
+.jauge i { display: block; height: 100%; background: linear-gradient(90deg, var(--vert), var(--craie)) }
+details summary { cursor: pointer; color: var(--doux); margin: 22px 0 10px; font-weight: 600 }
 </style>
 </head>
 <body>
-<header><b>🎞 Clap</b><small>Tes vidéos prêtes, à publier depuis ton téléphone</small><div class="onglets" id="onglets"></div></header>
+<header><div class="marque"><i></i>Clap</div><small>Ce qui t’attend, et tes vidéos prêtes à publier</small><div class="onglets" id="onglets"></div></header>
 <main id="contenu"><div class="vide">Chargement…</div></main>
 <script>
 const BASE = location.pathname.replace(/\/?$/, '/');
-let ouvert = false, D = null, compte = (() => { try { return localStorage.getItem('bobine_tel_compte'); } catch { return null; } })(), envoi = {};
+let ouvert = false, D = null, compte = (() => { try { return localStorage.getItem('clap_tel_compte'); } catch { return null; } })(), envoi = {};
 const $ = (s) => document.querySelector(s);
-const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const fichier = (c, p) => BASE + 'fichiers/' + encodeURIComponent(c) + '/' + p;
+const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const fichier = (c, p) => BASE + 'fichiers/' + encodeURIComponent(c) + '/' + String(p).split('/').map(encodeURIComponent).join('/');
 const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
-function quand(c, v) {
-	const p = v.publier; if (!p) return '';
-	let j = p.date || '';
-	if (p.jour && c.plan_debut) { const d = new Date(c.plan_debut + 'T12:00:00'); d.setDate(d.getDate() + Number(p.jour) - 1); j = d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}); }
-	return [j, p.heure ? 'à ' + p.heure : ''].filter(Boolean).join(' ');
+const euros = (x) => (Number(x) || 0).toFixed(2).replace('.', ',') + ' €';
+const NOMS = {tiktok: 'TikTok', youtube: 'YouTube Shorts', instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads', x: 'X', bluesky: 'Bluesky', linkedin: 'LinkedIn'};
+function quandTxt(iso) { const d = new Date(iso); if (isNaN(d)) return ''; const j0 = new Date(); j0.setHours(0, 0, 0, 0); const j = new Date(d); j.setHours(0, 0, 0, 0); const k = Math.round((j - j0) / 864e5);
+	return (k === 0 ? 'aujourd’hui' : k === 1 ? 'demain' : k === -1 ? 'hier' : d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'})) + ' à ' + d.getHours() + ' h ' + String(d.getMinutes()).padStart(2, '0'); }
+function prevue(c, v) {
+	if (v.diffusion?.prevue) return v.diffusion.prevue;
+	const p = v.publier; if (!p?.jour || !c.plan_debut) return null;
+	const d = new Date(c.plan_debut + 'T12:00:00'); d.setDate(d.getDate() + Number(p.jour) - 1); const m = String(p.heure || '').match(/(\d+)\D*(\d*)/); if (m) d.setHours(Number(m[1]), Number(m[2] || 0), 0, 0); return d.toISOString();
 }
-function cle(c, v) { const p = v.publier || {}; const m = String(p.heure || '').match(/(\d+)\D*(\d*)/); return (Number(p.jour) || 99) * 10000 + (m ? Number(m[1]) * 100 + Number(m[2] || 0) : 9999); }
-function copier(btn, t) {
-	const fini = () => { btn.textContent = '✓ Copié'; setTimeout(() => (btn.textContent = 'Copier'), 1500); };
+function copier(btn, id) {
+	const t = document.getElementById(id).textContent;
+	const fini = () => { btn.textContent = 'Copié'; setTimeout(() => (btn.textContent = 'Copier'), 1500); };
 	if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(fini);
 	const z = document.createElement('textarea'); z.value = t; z.setAttribute('readonly', ''); z.style.position = 'fixed'; z.style.opacity = '0'; document.body.appendChild(z);
 	z.focus(); z.setSelectionRange(0, t.length); try { document.execCommand('copy'); fini(); } catch {} z.remove();
@@ -54,42 +81,50 @@ function copier(btn, t) {
 async function publiee(c, id, oui) { await fetch(BASE + 'api/publiee', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({compte: c, video: id, publiee: oui})}); charger(); }
 async function envoyerStats(c, id, input) {
 	const f = input.files[0]; if (!f) return; envoi[id] = 'envoi'; afficher();
-	try { const r = await fetch(BASE + `api/envoyer?compte=${encodeURIComponent(c)}&video=${encodeURIComponent(id)}`, {method: 'POST', headers: {'Content-Type': f.type || 'image/png'}, body: f});
-		envoi[id] = r.ok ? 'ok' : 'erreur'; } catch { envoi[id] = 'erreur'; }
+	try { const r = await fetch(BASE + `api/envoyer?compte=${encodeURIComponent(c)}&video=${encodeURIComponent(id)}`, {method: 'POST', headers: {'Content-Type': f.type || 'image/png'}, body: f}); envoi[id] = r.ok ? 'ok' : 'erreur'; } catch { envoi[id] = 'erreur'; }
 	afficher();
 }
+function carteAToi(c, x) {
+	const quoi = x.quoi === 'payer' ? (x.plafond ? `Plafond de Pilote atteint : la voix (${euros(x.prix)}) t’attend` : `La voix à payer : ${euros(x.prix)}`) : 'Le contrôleur a trouvé un problème : à revoir';
+	return `<div class="carte toi"><span class="pastille ${x.plafond || x.quoi === 'revoir' ? 'rose' : ''}">${x.quoi === 'revoir' ? 'À revoir' : x.plafond ? 'Plafond atteint' : 'À toi'}</span><div class="mini">${x.couverture ? `<img src="${fichier(c.id, x.couverture)}" alt="">` : '<span class="plaque"></span>'}<div><h3>${h(x.titre || x.id)}</h3><p>${h(quoi)}</p></div></div><div class="astuce">Ça se décide sur l’ordinateur, sur le plateau de Clap.</div></div>`;
+}
 function carte(c, v) {
-	const p = v.publication || {};
-	const textes = [['titre', 'Titre (YouTube)'], ['description', 'Description (YouTube)'], ['tiktok', 'Texte TikTok et Instagram'], ['commentaire', 'Commentaire à épingler']]
-		.filter(([k]) => p[k]).map(([k, n]) => `<div class="texte"><label>${n}<button onclick='copier(this, ${h(JSON.stringify(p[k]))})'>Copier</button></label>${h(p[k])}</div>`).join('');
+	const p = v.publication || {}, q = prevue(c, v), auto = v.diffusion?.mode === 'auto', pa = v.publication_auto;
+	const textes = [['titre', 'Titre (YouTube, TikTok)'], ['description', 'Description (YouTube)'], ['tiktok', 'Texte TikTok, Instagram et Facebook'], ['commentaire', 'Commentaire à épingler']]
+		.filter(([k]) => p[k]).map(([k, n]) => `<div class="texte"><label>${n}<button onclick="copier(this,'t_${h(v.id)}_${k}')">Copier</button></label><span id="t_${h(v.id)}_${k}">${h(p[k])}</span></div>`).join('');
 	const e = envoi[v.id];
-	return `<div class="carte"><h3>${h(v.titre || v.id)}</h3>${quand(c, v) ? `<div class="quand">📅 À publier ${h(quand(c, v))}</div>` : ''}
-		${v.publiee || v.controle?.valide ? '' : '<div class="quand" style="color:#ff9b9b">🔍 Pas encore validée par le contrôleur : attends avant de la publier.</div>'}
-		<video controls playsinline preload="metadata" poster="${v.video.couverture ? fichier(c.id, v.video.couverture) : ''}" src="${fichier(c.id, v.video.fichier)}"></video>
-		${v.son_tiktok ? `<div class="texte"><label>🎵 Pour TikTok : ajoute ce son dans l’appli</label><b>${h(v.son_tiktok.titre)}</b>${v.son_tiktok.artiste ? ' · ' + h(v.son_tiktok.artiste) : ''}${v.son_tiktok.moment ? '<br>À partir de ' + h(v.son_tiktok.moment) : ''}${v.son_tiktok.volume ? ', volume ' + h(v.son_tiktok.volume) : ''}${v.son_tiktok.secours ? '<br><small>Si ton compte ne le trouve pas : « ' + h(v.son_tiktok.secours) + ' »</small>' : ''}</div>
-		${v.video.tiktok ? `<a class="btn" href="${fichier(c.id, v.video.tiktok)}" download>Enregistrer la version pour TikTok (sans musique)</a>` : ''}` : ''}
-		<a class="btn ${v.son_tiktok && v.video.tiktok ? 'second' : ''}" href="${fichier(c.id, v.video.fichier)}" download>Enregistrer la vidéo${v.son_tiktok && v.video.tiktok ? ' (avec sa musique, pour YouTube et Instagram)' : ''}</a>
+	let etat = '';
+	if (v.publiee) etat = `<div class="quand ok">Publiée le ${new Date(v.publiee).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'})}</div>`;
+	else if (pa?.statut === 'erreur') etat = `<div class="quand rose">L’envoi automatique a échoué : publie-la à la main, ou réessaie depuis l’ordinateur.</div>`;
+	else if (auto) etat = `<div class="quand ok">Part toute seule ${h(quandTxt(q))} sur ${h((v.diffusion.reseaux || []).map((r) => NOMS[r] || r).join(', '))}${v.son_tiktok ? '. Sur TikTok, publie-la toi-même avec le son conseillé' : ''}</div>`;
+	else if (v.diffusion) etat = `<div class="quand">À publier ${h(quandTxt(q))}, sur ${h((v.diffusion.reseaux || []).map((r) => NOMS[r] || r).join(', '))}</div>`;
+	else etat = `<div class="quand">Prête : publie-la quand tu veux${q ? ' (son créneau : ' + h(quandTxt(q)) + ')' : ''}</div>`;
+	return `<div class="carte">${!v.publiee && !v.diffusion ? '<span class="pastille">À toi</span>' : ''}<h3>${h(v.titre || v.id)}</h3>${etat}
+		<video controls playsinline preload="metadata" ${v.video.couverture ? `poster="${fichier(c.id, v.video.couverture)}"` : ''} src="${fichier(c.id, v.video.fichier)}"></video>
+		${v.son_tiktok ? `<div class="texte"><label>Pour TikTok : ajoute ce son dans l’application</label><b>${h(v.son_tiktok.titre)}</b>${v.son_tiktok.artiste ? ' · ' + h(v.son_tiktok.artiste) : ''}${v.son_tiktok.moment ? '<br>À partir de ' + h(v.son_tiktok.moment) : ''}${v.son_tiktok.volume ? ', volume ' + h(v.son_tiktok.volume) : ''}${v.son_tiktok.secours ? '<br><small>Si ton compte ne le trouve pas : « ' + h(v.son_tiktok.secours) + ' »</small>' : ''}</div>
+		${v.video.tiktok ? `<a class="btn craie" href="${fichier(c.id, v.video.tiktok)}" download>Enregistrer la version pour TikTok (sans musique)</a>` : ''}` : ''}
+		<a class="btn ${v.son_tiktok && v.video.tiktok ? '' : 'craie'}" href="${fichier(c.id, v.video.fichier)}" download>Enregistrer la vidéo${v.son_tiktok && v.video.tiktok ? ' (avec sa musique, pour YouTube et Instagram)' : ''}</a>
 		${iphone ? '<div class="astuce">Sur iPhone : touche « Enregistrer la vidéo », puis le bouton Partager › « Enregistrer la vidéo » pour la mettre dans tes Photos.</div>' : ''}
-		${v.video.couverture ? `<a class="btn second" href="${fichier(c.id, v.video.couverture)}" download>Enregistrer la couverture</a>` : ''}
+		${v.video.couverture ? `<a class="btn" href="${fichier(c.id, v.video.couverture)}" download>Enregistrer la couverture</a>` : ''}
 		${textes || '<div class="astuce">Les textes de publication ne sont pas encore prêts.</div>'}
-		${v.publiee ? `<div class="ok">✓ Publiée le ${new Date(v.publiee).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'})}</div>
-			<label class="btn second" style="cursor:pointer">📊 Envoyer une capture de mes statistiques<input type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="envoyerStats('${h(c.id)}','${h(v.id)}',this)"></label>
-			<div class="astuce">${e === 'envoi' ? 'Envoi…' : e === 'ok' ? '✓ Reçue : Clap lit tes chiffres et te dit ce qu’il change pour la prochaine.' : e === 'erreur' ? 'L’envoi n’a pas marché : réessaie.' : 'Une capture des statistiques de la vidéo (vues, % regardé) : Clap lit les chiffres pour toi.'}</div>
-			<button class="btn second" onclick="publiee('${h(c.id)}','${h(v.id)}',false)">Je ne l'ai pas encore publiée</button>`
-			: `<button class="btn vert" onclick="publiee('${h(c.id)}','${h(v.id)}',true)">✓ Je l'ai publiée</button>`}</div>`;
+		${v.publiee ? `<label class="btn" style="cursor:pointer">Envoyer une capture de mes statistiques<input type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="envoyerStats('${h(c.id)}','${h(v.id)}',this)"></label>
+			<div class="astuce">${e === 'envoi' ? 'Envoi…' : e === 'ok' ? 'Reçue : je lis tes chiffres et je te dis ce que je change pour la prochaine.' : e === 'erreur' ? 'L’envoi n’a pas marché : réessaie.' : 'Une capture des statistiques de la vidéo (vues, part regardée) : je lis les chiffres pour toi.'}</div>
+			${pa ? '' : `<button class="btn" onclick="publiee('${h(c.id)}','${h(v.id)}',false)">Je ne l’ai pas encore publiée</button>`}`
+			: auto && !v.son_tiktok && pa?.statut !== 'erreur' ? '' : `<button class="btn vert" onclick="publiee('${h(c.id)}','${h(v.id)}',true)">Je l’ai publiée</button>`}</div>`;
 }
 function afficher() {
 	if (!D) return;
 	const C = D.comptes; if (!C.some((c) => c.id === compte)) compte = C[0]?.id;
-	$('#onglets').innerHTML = C.length > 1 ? C.map((c) => `<button class="${c.id === compte ? 'on' : ''}" onclick="compte='${h(c.id)}';try{localStorage.setItem('bobine_tel_compte',compte)}catch{};afficher();scrollTo(0,0)">${h(c.nom)}</button>`).join('') : '';
-	const c = C.find((x) => x.id === compte); if (!c) return ($('#contenu').innerHTML = '<div class="vide">Aucun compte.</div>');
-	const afaire = c.videos.filter((v) => !v.publiee).sort((a, b) => cle(c, a) - cle(c, b)), faites = c.videos.filter((v) => v.publiee);
-	const o = c.objectif, total = o ? Object.values(o.abonnes || {}).reduce((a, b) => a + Number(b || 0), 0) : 0;
-	const actif = document.activeElement; if (actif && actif.tagName === 'VIDEO' && !actif.paused) return;
+	$('#onglets').innerHTML = C.length > 1 ? C.map((c) => `<button class="${c.id === compte ? 'on' : ''}" onclick="compte='${h(c.id)}';try{localStorage.setItem('clap_tel_compte',compte)}catch{};afficher();scrollTo(0,0)">${h(c.nom)}${(c.a_toi || []).length ? ' · ' + c.a_toi.length : ''}</button>`).join('') : '';
+	const c = C.find((x) => x.id === compte); if (!c) return ($('#contenu').innerHTML = '<div class="vide">Aucune chaîne.</div>');
 	if ([...document.querySelectorAll('video')].some((x) => !x.paused)) return;
-	$('#contenu').innerHTML = (o ? `<div class="carte"><b>🎯 Objectif ${h(o.cible)} abonnés</b><div class="jauge"><i style="width:${Math.min(100, (100 * Math.max(...Object.values(o.abonnes || {0: 0}).map(Number))) / o.cible)}%"></i></div><div class="astuce">${['youtube', 'tiktok', 'instagram'].filter((k) => o.abonnes?.[k] !== undefined).map((k) => `${{youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram'}[k]} : ${Number(o.abonnes[k]).toLocaleString('fr-FR')}`).join(' · ')}</div></div>` : '')
-		+ `<h2>À publier (${afaire.length})</h2>` + (afaire.map((v) => carte(c, v)).join('') || '<div class="vide">Rien à publier pour l’instant. Les vidéos finies apparaissent ici toutes seules.</div>')
-		+ `<a class="btn second" href="${BASE}agenda.ics?compte=${encodeURIComponent(c.id)}">🔔 Ajouter les rappels de publication à mon agenda</a><div class="astuce">Un rappel à l'heure de chaque vidéo du plan, même quand l'ordinateur est éteint.</div>`
+	const cle = (v) => new Date(prevue(c, v) || '2999-01-01').getTime();
+	const aPublier = c.videos.filter((v) => !v.publiee).sort((a, b) => cle(a) - cle(b)), faites = c.videos.filter((v) => v.publiee);
+	const o = c.objectif, meilleur = o ? Math.max(0, ...Object.values(o.abonnes || {}).map(Number)) : 0;
+	$('#contenu').innerHTML = (o && meilleur ? `<div class="carte"><b>Objectif : ${Number(o.cible).toLocaleString('fr-FR')} abonnés</b><div class="jauge"><i style="width:${Math.min(100, (100 * meilleur) / o.cible)}%"></i></div><div class="astuce">${['youtube', 'tiktok', 'instagram'].filter((k) => o.abonnes?.[k] !== undefined).map((k) => `${{youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram'}[k]} : ${Number(o.abonnes[k]).toLocaleString('fr-FR')}`).join(' · ')}</div></div>` : '')
+		+ ((c.a_toi || []).length ? `<div class="sur">À toi <b>${c.a_toi.length}</b></div>` + c.a_toi.map((x) => carteAToi(c, x)).join('') : '')
+		+ `<div class="sur">Prêtes à publier <b>${aPublier.length}</b></div>` + (aPublier.map((v) => carte(c, v)).join('') || '<div class="vide">Rien à publier pour l’instant. Les vidéos validées par le contrôleur apparaissent ici toutes seules.</div>')
+		+ `<a class="btn" href="${BASE}agenda.ics?compte=${encodeURIComponent(c.id)}">Ajouter les rappels de publication à mon agenda</a><div class="astuce">Un rappel à l’heure de chaque vidéo du programme, même quand l’ordinateur est éteint.</div>`
 		+ (faites.length ? `<details ${ouvert ? 'open' : ''} ontoggle="ouvert=this.open"><summary>Déjà publiées (${faites.length})</summary>${faites.map((v) => carte(c, v)).join('')}</details>` : '');
 }
 async function charger() { try { D = await (await fetch(BASE + 'api/etat')).json(); afficher(); } catch { $('#contenu').innerHTML = '<div class="vide">Clap ne répond pas. Vérifie que l’ordinateur est allumé, que Clap est ouvert et que ton téléphone est sur le même Wi-Fi.</div>'; } }

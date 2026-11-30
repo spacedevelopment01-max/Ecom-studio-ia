@@ -22,7 +22,8 @@ son avis ou un accord qu'il n'a pas déjà donné, pose la question en une phras
 Les outils de Clap (Node, Python, FFmpeg) sont dans `systeme/` et déjà sur ton PATH. Sous Windows, remplace `python3` par
 `python` dans toutes les commandes de ce fichier.
 
-1. `python3 outils/comptes.py preparer` (crée le premier compte, ou range une ancienne installation ; sans risque).
+1. `python3 outils/comptes.py preparer` (crée le premier compte, range une ancienne installation, et convertit au plateau de
+   tournage un compte fait avec l'ancien parcours d'avant 2.28 ; sans risque).
 2. Si la page ne répond pas déjà (`curl -s http://localhost:4317/api/etat`), lance-la en arrière-plan : `node app/serveur.mjs`.
    Dis à l'utilisateur, en une phrase, que Clap est ouvert dans son navigateur (http://localhost:4317) et qu'il laisse
    cette fenêtre ouverte.
@@ -50,11 +51,31 @@ L'utilisateur peut avoir plusieurs chaînes ; il passe de l'une à l'autre en ha
 
 ## La partie automatique (Clap Pilote)
 
-Si le fichier `recettes/automatique.md` existe, l'utilisateur a Clap Pilote : **lis-le** pour le pilote automatique
-(`pilote_jour`, rattrapage), la suite du plan (`plan_suite`), le bilan des vues (`bilan_stats`), les heures ajustées et la
-publication automatique, et `recettes/langues.md` pour les vidéos dans d'autres langues. S'ils n'existent pas (Clap Créateur),
-ces demandes n'arrivent jamais ; si l'utilisateur demande l'automatique ou une autre langue, dis-lui en une phrase que c'est
-dans Clap Pilote.
+Si le fichier `recettes/automatique.md` existe, l'utilisateur a Clap Pilote : **lis-le** pour Pilote (l'interrupteur qui
+prend les deux décisions à sa place, dans son plafond), le programme prolongé tout seul (`prolonger_programme` venu de Pilote),
+le bilan des vues (`bilan_stats`), les heures ajustées et la publication automatique, et `recettes/langues.md` pour les
+vidéos dans d'autres langues. S'ils n'existent pas (Clap Créateur), ces demandes n'arrivent jamais ; si l'utilisateur demande
+l'automatique ou une autre langue, dis-lui en une phrase que c'est dans Clap Pilote.
+
+## Le plateau de tournage (comment la page montre les vidéos)
+
+La page est un **plateau de tournage** : Plateau (la bande de film), Salle de montage (une vidéo), Programme (la grille de
+la semaine), Bobines (toutes les vidéos), Coulisses (réglages). Chaque vidéo avance **toute seule** et ne s'arrête que pour
+**deux décisions** de l'utilisateur : « **Je paie la voix** » (avec le prix affiché) puis « **Je publie** ». Avec l'interrupteur
+**Pilote** allumé (Clap Pilote), Clap prend lui-même ces deux décisions, dans le plafond du mois fixé par écrit.
+
+La case de la bande de film se **déduit de l'état réel** de la vidéo (`app/plateau.js`), jamais d'un numéro d'étape : il n'y a
+plus de champ `etape`. Écris donc juste ces champs, et la carte se range toute seule :
+- **Idée** : la vidéo existe, sans `texte`.
+- **Écrite** : `accroches` (3), `accroche_choisie`, `texte` = le story-board [{phrase, image, apercu?}], `faits`, et pour une
+  vidéo avec voix `prix_voix` (un **nombre** en euros, ex. 0.33) et `caracteres`. La carte affiche « À toi : Je paie la voix ».
+- **Voix** : `voix` = {fichier, controle}.
+- **Montée** : `video` = {fichier, planche, couverture, note} (le rendu final, jamais un brouillon), puis le contrôleur relit.
+- **Contrôlée** : validée par le contrôleur, avec `publication` : la carte affiche « À toi : Je publie ».
+- **Publiée** : `diffusion` (la décision « Je publie », écrite par le serveur) ou `publiee` (la date).
+Une vidéo sans voix (`sans_voix` = true : SMS à lire, `echappe`, `course`, `illusion`) passe d'Écrite à Montée sans paiement.
+Pendant que tu travailles, la carte affiche ce que tu fais (d'après tes commandes : « J'écris… », « Je monte… »).
+Ne touche jamais à `diffusion`, `publication_auto`, `controle`, `publiee` ni `lancee` : ils appartiennent au serveur.
 
 ## Les nouveautés installées (achetées à l'unité)
 
@@ -80,7 +101,7 @@ fondhypnotique, illusion). Le compte peut préférer certains styles (`styles` d
 propose surtout ceux-là. Chaque idée et chaque entrée du plan porte son `style`. Les formats sont prêts dans
 `moteur/src/formats/` (exemple complet : `exemples/styles/vitrine.tsx`) ; les vraies images viennent de `outils/medias.py`
 (Pixabay, gratuit, clé rangée par la page dans `donnees/cle-pixabay.txt`). Sans clé Pixabay, n'utilise pas les styles à
-images réelles et dis-lui en une phrase où la coller (Aide › Ma clé Pixabay).
+images réelles et dis-lui en une phrase où la coller (Coulisses › Argent et clés).
 
 **Les onze styles ajoutés en 2.27** (de `bonhommes` à `illusion`) sont inclus dans Créateur et Pilote. Chacun a sa recette complète dans
 `recettes/styles/<id>.md`, **à lire avant d'écrire et de monter une vidéo de ce style**, et son exemple dans
@@ -91,32 +112,32 @@ avant le rendu, gratuitement, avec une graine jamais utilisée sur ce compte (`o
 jamais un calcul pour le changer. Pour une illusion, n'écris rien à la main (ni `plans.tsx`, ni `config.json`).
 
 **Les styles sans voix** (`echappe`, `course`, `illusion`) suivent le parcours du SMS « à lire » : aucune voix, rien à payer,
-montage direct. À `nouvelle_video`, les 3 versions sont 3 propositions (règle, équipes ou défi, avec l'accroche), sans fait
-à vérifier. À `garder_histoire`, `texte` = [{phrase, image}] seulement : pas de `texte_joue.txt`, pas de `prix_voix`, pas
-d'`outils/ecriture.py`. La page envoie ensuite `garder_texte` {voix: false} (voir le tableau des demandes).
+montage direct. À `nouvelle_video`, les 3 accroches sont 3 propositions (règle, équipes ou défi), sans fait à vérifier ;
+`texte` = [{phrase, image}] seulement : pas de `texte_joue.txt`, pas de `prix_voix`, pas d'`outils/ecriture.py`. Mets
+`sans_voix` = true et fais **tout de suite** le travail de `monter` dans la même demande (voir le tableau des demandes).
 
 ## Le contrôleur (aucune erreur ne part)
 
-Quand Clap est lancé par « Lancer Clap », **chaque vidéo finie (étape 4 et plus) est contrôlée avant d'être montrée comme
-prête ou publiée**. Tu n'as rien à lancer : le chef d'orchestre s'en charge dès qu'aucune demande n'attend.
+Quand Clap est lancé par « Lancer Clap », **chaque vidéo montée est contrôlée avant d'être montrée comme prête ou
+publiée** (la case « Contrôlée » du plateau). Tu n'as rien à lancer : le chef d'orchestre s'en charge dès qu'aucune demande n'attend.
 1. `outils/verifier.py --compte <compte> --video <id>` (gratuit, sans IA) : durée choisie, voix complète par rapport à
    `texte.txt`, silences des pauses, première image, écran noir, image figée, son, textes de publication, ouverture des quiz.
    Il prépare aussi `controle/planche-<n>.jpg` : une image par seconde, avec le temps écrit dessus.
 2. Un second Claude, qui n'a pas fabriqué la vidéo, la relit (faits revérifiés sur le web, planches image par image, quiz,
    fautes, goûts) et écrit `relecture.json`.
-3. S'il trouve un problème, Clap crée tout seul une demande `changer` avec `"source": "controleur"` et la liste des problèmes.
+3. S'il trouve un problème, Clap crée tout seul une demande `corriger` avec `"source": "controleur"` et la liste des problèmes.
    **Corrige-les tous**, refais le rendu final, relance `outils/verifier.py` jusqu'à ce qu'il ne trouve plus rien de grave,
-   et laisse la vidéo à son étape. Ne paie pas de nouvelle voix pour une correction : si c'est le seul moyen, explique-le dans
-   le mot de fin. Après 2 tours sans succès, la vidéo attend l'utilisateur (« À revoir »).
+   sans toucher à `diffusion` ni à `publier`. Ne paie pas de nouvelle voix pour une correction : si c'est le seul moyen, explique-le dans
+   le mot de fin. Après 2 tours sans succès, la carte attend l'utilisateur (« À revoir »).
 - **Avant de finir toute vidéo** (à la main comme avec le pilote), lance toi-même `outils/verifier.py` et corrige ce qu'il trouve :
   la vidéo passe plus vite.
-- Une vidéo non contrôlée, ou modifiée depuis son contrôle, **ne part jamais** sur les réseaux.
+- Une vidéo non contrôlée, ou modifiée depuis son contrôle, **ne part jamais** sur les réseaux (même après « Je publie »).
 - Ne touche jamais au champ `controle` d'une vidéo : il appartient au contrôleur.
 
 ## Les alertes sur le téléphone
 
-Si l'utilisateur les a activées (page « Sur mon téléphone »), c'est **Clap lui-même** (le serveur) qui prévient son
-téléphone par ntfy : ce qui l'attend, l'heure de publier (avec la vidéo jointe et le son TikTok conseillé), les problèmes
+Si l'utilisateur les a activées (Coulisses › Diffusion), c'est **Clap lui-même** (le serveur) qui prévient son
+téléphone par ntfy : les cartes « À toi », l'heure de publier (avec la vidéo jointe et le son TikTok conseillé), les problèmes
 (une demande en `erreur`, une publication ratée, le plafond atteint) et les vidéos qui décollent. Toi, tu n'envoies rien :
 il suffit que l'état soit juste (une demande qui échoue passe bien par `etat.py erreur`, avec une explication claire, car
 c'est elle qui part sur son téléphone).
@@ -130,30 +151,33 @@ Ce qu'il a dit une fois ne se redemande pas et ne se refait pas.
 
 ## Les demandes que la page envoie (champ `type`)
 
+Quatre demandes sont faites par le serveur lui-même, tout de suite, sans toi (tu les vois seulement dans l'historique) :
+`tourner_chaine` (« Tourner ma chaîne » : la bande-annonce retouchée devient la chaîne, sa voix va dans `reglages.json`, et
+les 3 premières vidéos arrivent comme `nouvelle_video`), `publier` {video, moment: "creneau" | "maintenant", reseaux} (« Je publie » : écrit `diffusion`),
+`deplacer` {de, vers} (une vidéo glissée dans la grille du programme) et `choisir_voix` {voix}. Toutes les autres sont pour toi :
+
 | type | ce que tu fais |
 |---|---|
-| `verifier_kit` | vérifie node, python3, ffmpeg, `moteur/node_modules`, `python3 -c "import faster_whisper"`, `python3 -c "import PIL"` (Pillow, pour les illusions : compté dans `python`), la clé ElevenLabs : variable `ELEVENLABS_API_KEY` **ou** fichier `donnees/cle-elevenlabs.txt` rangé par la page (vérifie seulement qu'elle existe, sans jamais l'afficher ni la lire à voix haute). Écris `mise_en_route.kit` = {node,python,ffmpeg,moteur,transcription,cle} (vrai/faux). Si tout est vrai : `mise_en_route.etape` = 2. Sinon explique simplement quoi faire (relancer « Installer Clap », ou coller sa clé dans la page). |
-| `chaine_existe` {valeur, categories, ton} | `chaine.existe` = valeur (les catégories et le ton sont déjà rangés par la page). Si oui : demande le nom de la chaîne dans le mot de fin, puis étape 4. Si non : propose 5 noms qui disent ses catégories (`chaine.noms` = [{nom, raison, pseudo, conseille}]), étape 3. |
-| `garder_nom` {index} / `autres_noms` | `chaine.nom_choisi` = index, écris `chaine.bios` {youtube, tiktok, instagram} (5 hashtags max), étape 4 (ne fabrique aucun extrait de voix : la page lui laisse le choix). / 5 nouveaux noms. |
-| `proposer_voix` | **c'est l'accord pour les extraits** (le prix est affiché sur le bouton) : voir « La voix de la chaîne ». Écris `voix_proposees`. |
-| `garder_voix` {id} | voir « La voix de la chaîne ». Vérifie d'abord que cette voix est bien dans son compte ElevenLabs (`python3 outils/voix.py --voix-du-compte`, gratuit) ; sinon, dis-lui en une phrase comment l'ajouter (site ElevenLabs › Voices › Library, chercher « Paul ») ou propose l'une de ses voix. `voix_choisie` = id, `reglages.json` du compte mis à jour, étape 5, propose 6 idées dans `idees`. |
+| `verifier_kit` | vérifie node, python3, ffmpeg, `moteur/node_modules`, `python3 -c "import faster_whisper"`, `python3 -c "import PIL"` (Pillow, pour les illusions : compté dans `python`), la clé ElevenLabs : variable `ELEVENLABS_API_KEY` **ou** fichier `donnees/cle-elevenlabs.txt` rangé par la page (vérifie seulement qu'elle existe, sans jamais l'afficher ni la lire à voix haute). Écris `kit` = {node,python,ffmpeg,moteur,transcription,cle} (vrai/faux). S'il manque quelque chose, explique simplement quoi faire (relancer « Installer Clap », ou coller sa clé dans la page). |
+| `bande_annonce` {phrase, categories, ton, styles, existe, nom_existant} | **La mise en route, en une seule demande, gratuite.** L'utilisateur a écrit en une phrase le thème et le ton de sa chaîne. Range ce qu'il a précisé (sinon déduis-le de sa phrase : `categories`, `ton_chaine`, et `styles` seulement s'il en parle). Écris `bande_annonce` = {phrase, theme (2 à 4 mots, ex. « Histoires vraies »), ton (ex. « Drôle, tout public »), noms, bios, voix, voix_choisie, premieres, date} : **3 noms** [{nom, raison (une phrase claire), pseudo, conseille}] (un seul conseillé ; aucun si `nom_existant` : il garde son nom) ; **les présentations** `bios` = {youtube, tiktok, instagram} (5 hashtags au plus) ; **3 voix** de sa bibliothèque ElevenLabs (voir « La voix de la chaîne » : extraits gratuits seulement) ; **les 3 premières idées** [{id, titre, style, categorie, accroche (la première phrase), format, couverture}] très différentes (style, sujet, mécanisme), prises dans le territoire du compte, chacune avec **sa couverture d'idée** : `idees/<id>/couverture.png`, une image fixe faite avec `outils/apercu.py` (gratuit : la première image de la vidéo, avec son texte à l'écran, dans son style) ; regarde-la avant de l'écrire. Ne fabrique rien de payant. Les idées non tournées restent ensuite dans `idees`. |
+| `bande_annonce` {partie: "noms" \| "voix" \| "idee" \| "idees", index?} | retouche d'une seule partie de la bande-annonce, gratuite : 3 autres noms (ajoutés en tête de `bande_annonce.noms`, jamais un nom déjà proposé), 3 autres voix de sa bibliothèque (`bande_annonce.voix`, extraits gratuits), une autre idée à la place de `premieres[index]` (avec sa couverture), ou les 3 premières idées (`idees`, quand il n'y en a pas encore : un compte commencé avant 2.28). Garde `phrase`, `theme` et `ton` (déduis-les des catégories et du ton du compte s'ils manquent). |
+| `extrait_voix` {voix, nom, prix} | **c'est l'accord écrit pour un extrait payant** (environ 0,03 €, affiché sur le bouton) de la voix `voix`, qui n'a pas d'extrait gratuit : un dossier `donnees/comptes/<compte>/voix/<id>/` avec un `texte_joue.txt` (une phrase de conteur, 100 caractères au plus, dans le thème de la chaîne), `python3 outils/voix.py <ce dossier> --oui --voix <id>`, puis `extrait` = `voix/<id>/voix.mp3` dans la voix concernée (`bande_annonce.voix` et/ou `voix_proposees`). |
+| `autres_voix` | 3 autres voix de sa bibliothèque, avec leurs extraits gratuits, dans `voix_proposees` = [{id, nom, description, extrait, conseille}] (Coulisses). Rien de payant. |
 | `autres_idees` {categorie?, style?} | ajoute 6 idées (`idees` = [{id, titre, format, accroche, categorie, style, parties?}] ; `parties` = 2 à 4 pour une idée de série, une sur 6 ou 7 au plus, voir `recettes/series.md`), prises dans le territoire du compte (voir « Écrire »), chacune avec une vraie accroche de 2 secondes : toutes de `categorie` et de `style` s'ils sont donnés, sinon variées dans les catégories et les styles du compte. |
-| `nouvelle_video` {idee \| sujet, categorie?, style?, duree?, plan?, jour?, heure?, parties?, serie?} | **Série** (`parties` = 2 à 5, ou `serie` venu du plan) : suis `recettes/series.md`. Sinon : crée la vidéo (`etat.py video <id> '{"titre":…,"format":…,"categorie":…,"style":…}'` ; sans catégorie ou style donnés, choisis ceux qui vont le mieux au sujet) ; si elle vient du plan, écris `publier` = {jour, heure} dans la vidéo et `plan[<plan>].faite` = id de la vidéo. Plusieurs demandes peuvent arriver d'un coup (« Lancer les vidéos du jour ») : traite-les une par une, chacune avec le même soin. Ensuite : vérifie les faits, écris 3 versions (`histoires` = [{ton, texte, conseille}]) : drôle, sérieux, mystérieux, chacune avec la logique d'écriture de son style et **une accroche de mécanisme différent** (`recettes/ecriture.md`). Étape 1. |
-| `garder_histoire` {video, index} | (partie 1 d'une série : écris toutes les parties et crée leurs vidéos, voir `recettes/series.md`) écris le texte final phrase par phrase avec ce qu'on verra (`texte` = [{phrase, image}]), les sources (`faits`), `accroches.txt`, `texte.txt` et `texte_joue.txt` ; lance `outils/ecriture.py` et corrige jusqu'à ce qu'il n'y ait plus rien de grave ; puis calcule le prix de la voix (`python3 outils/voix.py <dossier>`) dans `prix_voix`. Étape 2. |
-| `garder_texte` {video} | **c'est l'accord écrit pour payer la voix annoncée** : `outils/voix.py <dossier> --oui`, puis `outils/prepare.py <dossier>`. Lis `controle.txt` : s'il manque ou se répète des mots, dis-le. Écris `voix` = {fichier, controle}. Étape 3. |
-| `garder_texte` {video, voix: false} (conversation SMS « à lire », ou style sans voix : `echappe`, `course`, `illusion`) | **aucune voix, rien à payer**. SMS : écris `messages.json` (les messages dans l'ordre, voir `outils/sans_voix.py`), lance `python3 outils/sans_voix.py <dossier>`. `echappe` / `course` : `outils/physique/<style>.py <dossier> --graine auto --compte <compte>`, `plans.tsx` depuis l'exemple. `illusion` : second passage de `outils/illusions/fabriquer.py`, puis `outils/illusions/controle_illusion.py` après le rendu. Dans tous les cas, mets `sans_voix` = true dans la vidéo, puis fais tout de suite le travail de `garder_voix_video` (montage, contrôle) et passe à l'étape 4. `voix: true` = sketch lu à deux voix (`dialogue.json`, voir « Les sketchs »), comme une voix normale. |
-| `garder_voix_video` {video} | dessine et monte (voir « Fabriquer la vidéo »), écris `video` = {fichier, planche, couverture, note}. Étape 4. |
-| `garder_video` {video} | écris `publication` = {titre, description, tiktok, commentaire} (5 hashtags max) et marque l'idée utilisée. Si la vidéo s'y prête, conseille un son TikTok du moment et fais la version sans musique (`recettes/musique-tiktok.md` ; `echappe`, `course` : `outils/physique/tiktok.py <dossier>` ; `illusion` : `outils/illusions/sans_musique.py <dossier>`). Si la vidéo n'a pas encore d'heure (`publier`), donne-lui la prochaine heure libre des `horaires`. Étape 5. |
-| `changer` {video, etape, message, source?} | refais l'étape demandée en tenant compte du message (si `source` = "controleur" : voir « Le contrôleur »). Une nouvelle voix coûte de nouveau : annonce le prix et attends un « oui » écrit (message ou terminal). |
-| `message` {message, video?} | la discussion de la page, présentée comme une messagerie : réponds dans `reponse` comme dans un échange de messages (court, chaleureux, tutoiement, 1 à 4 phrases, pas de titres ni de listes longues) et fais ce qui est demandé. `video` = la vidéo ouverte quand il a écrit : son message porte sur elle. Pendant la mise en route (`mise_en_route.etape` < 5), aide-le à franchir l'étape où il en est. Si c'est une remarque de goût, retiens-la et dis-le en une phrase. Relis les messages précédents (demandes `message` du compte) pour suivre la conversation. |
-| `gout` {texte, tous} | `outils/etat.py gout "<texte>" --compte <compte>` (avec `--tous` si `tous` est vrai), puis applique-le dès maintenant. |
-| `plan_30_jours` {par_jour} | lis `recettes/horaires.md`. Écris `horaires` = {par_jour, heures: ["12h30", …] (autant que par_jour), pourquoi (2 ou 3 phrases simples : pourquoi ces heures, et que ce sont des points de départ), source: "point de départ" ou "tes statistiques"}, `plan_debut` = date de demain (AAAA-MM-JJ), et `plan` = 30 × par_jour entrées [{jour, heure, titre, format, categorie, style}] : alterne les catégories, les styles du compte et les formats dans la journée et d'un jour à l'autre, sujets pris dans le territoire du compte (voir « Écrire »), la vidéo la plus forte du jour à la meilleure heure, aucun sujet déjà traité, sujets vérifiables, et de temps en temps une série sur des jours qui se suivent (`serie` = {id, partie, total}, voir `recettes/series.md`). Garde les entrées déjà faites (`faite`). |
-| `horaires` {heures} | l'utilisateur choisit ses heures : range-les dans `horaires.heures` (format « 18h30 »), `source` = "tes heures", recale l'heure des vidéos du plan pas encore faites. Si une heure te paraît risquée (2 vidéos à moins de 3 h d'écart), dis-le une fois, sans insister. |
-| `ajuster_horaires` {texte} | lis son texte et les captures de `donnees/comptes/<compte>/statistiques/` (s'il y en a), suis `recettes/horaires.md`, écris les nouvelles `horaires` (`source` = "tes statistiques") et recale le plan. S'il n'y a ni texte ni capture, explique où trouver ses statistiques (réponse de la demande). |
-| `resultats` {video, vues, fin, depart, heure} | range-les dans `videos.<id>.resultats`. Écris `videos.<id>.analyse` : une phrase sur ce que ça dit (départ à la seconde X = la phrase qui y est dite ; comparaison avec les vidéos précédentes) et ce que tu changes pour la prochaine. À partir de 3 vidéos notées, ajoute aux goûts ce qui marche le mieux pour cette chaîne. À partir de 6 vidéos notées publiées à des heures différentes, compare les heures et propose d'ajuster `horaires` (sans le faire seul). |
-| `pilote_jour` {jour, rattrapage?} · `plan_suite` {de, a, par_jour} · `bilan_stats` {videos} | Clap Pilote : voir `recettes/automatique.md`. |
-| `lire_resultats` {video?, fichiers} | lis les captures (chemins relatifs au dossier du compte). Si c'est une vidéo : range `vues`, `fin` (% regardé jusqu'au bout), `depart` (seconde où les gens partent le plus, si la courbe le montre) dans `videos.<id>.resultats` et écris l'`analyse` comme pour `resultats`. Si ce sont des abonnés (sans vidéo) : mets à jour `objectif.abonnes` {youtube, tiktok, instagram} et ajoute un point à `objectif.historique` [{date, abonnes}]. Ne devine jamais un chiffre illisible : dis lequel manque. |
 | `tendances` {categorie?} | cherche sur le web (recherche, au moins 2 sources récentes) ce qui fait parler **cette semaine** dans le thème de la chaîne : anniversaires d'événements, actualité, sujets qui circulent. Ajoute 6 idées à `idees` (avec leur `categorie`, celle demandée s'il y en a une) et `pourquoi_maintenant` (une phrase : pourquoi maintenant, avec la date de ce que tu as trouvé). Tout le monde voit les mêmes tendances : garde le fait, mais trouve l'angle de ce compte (son territoire, son ton), jamais le titre de l'actualité. Jamais d'actualité tragique traitée en humour, jamais de politique si ses goûts l'excluent, jamais un fait non vérifié. |
+| `nouvelle_video` {idee \| sujet, categorie?, style?, duree?, plan?, jour?, heure?, parties?, serie?, rattrapage?, source?} | **Série** (`parties` = 2 à 5, ou `serie` venu du programme) : suis `recettes/series.md`. Sinon : crée la vidéo (`etat.py video <id> '{"titre":…,"format":…,"categorie":…,"style":…,"duree":…}'` ; sans catégorie ou style donnés, choisis ceux qui vont le mieux au sujet ; une idée prise dans `idees` y est marquée `utilisee`) ; si elle vient du programme, écris `publier` = {jour, heure} dans la vidéo et `plan[<plan>].faite` = id de la vidéo (`rattrapage` : voir `recettes/automatique.md`). Plusieurs demandes peuvent arriver d'un coup : traite-les une par une, chacune avec le même soin. Ensuite, **tout d'un trait, sans rien payer** : vérifie les faits ; écris **3 accroches** de mécanismes différents (`accroches` = [{texte (la première phrase dite), image (ce qu'on voit à la première image), mecanisme (2 à 4 mots : « Le mystère », « La scène », « La question »…), apercu?, conseille}], une seule conseillée ; `apercu` = `videos/<id>/accroche-<n>.png`, la première image faite avec `outils/apercu.py` quand c'est possible, sinon rien : la page affiche alors `image` en mots) ; un ton peut être celui d'une accroche (drôle, sérieux, mystérieux…) mais jamais un trio imposé ; puis, pour l'accroche que tu conseilles (`accroche_choisie` = son index), le texte complet et le **story-board** (`texte` = [{phrase, image, apercu?}] : chaque phrase avec ce qu'on voit), les sources (`faits` = [{fait, sources: [{nom, url}]}]), `accroches.txt`, `texte.txt` et `texte_joue.txt` ; lance `outils/ecriture.py` et corrige jusqu'à ce qu'il n'y ait plus rien de grave ; calcule le prix de la voix (`python3 outils/voix.py <dossier>`) et écris `prix_voix` (nombre, en euros) et `caracteres`. La carte attend alors « Je paie la voix ». **Vidéo sans voix** (SMS à lire, `echappe`, `course`, `illusion`) : pas de prix ; `sans_voix` = true, puis enchaîne le travail de `monter` dans la même demande. |
+| `choisir_accroche` {video, index} | l'utilisateur préfère une autre accroche, **avant** de payer la voix : `accroche_choisie` = index, puis réécris le texte, le story-board (`texte`), `texte.txt`, `texte_joue.txt` pour cette accroche (même logique d'écriture), relance `outils/ecriture.py`, et recalcule `prix_voix` et `caracteres`. Gratuit ; rien d'autre. |
+| `payer_voix` {video, accroche, prix, source?} | **c'est l'accord écrit pour payer la voix au prix affiché** (`prix`), donné par l'utilisateur, ou par Pilote dans le plafond qu'il a fixé (`source` = "pilote"). Vérifie d'abord que `accroche` = `accroche_choisie` et que le prix calculé par `python3 outils/voix.py <dossier>` (sans `--oui`) ne dépasse pas `prix` de plus de 1 centime ; sinon ne paie rien, `etat.py erreur` avec l'explication (la carte reste « Je paie la voix » avec le nouveau prix). Puis `outils/voix.py <dossier> --oui` (avec `--pilote` en plus si `source` = "pilote" : l'outil refuse tout seul au-delà du plafond), `outils/prepare.py <dossier>`, lis `controle.txt` (mot manquant ou répété : dis-le), écris `voix` = {fichier, controle}. **Puis, dans la même demande, fais le travail de `monter`.** Si la voix échoue, ne la relance jamais : `etat.py erreur`. |
+| `monter` {video, sans_voix?} | dessine et monte (voir « Fabriquer la vidéo »), écris `video` = {fichier, planche, couverture, note}, puis les textes de publication `publication` = {titre, description, tiktok, commentaire} (5 hashtags max) ; si la vidéo s'y prête, conseille un son TikTok du moment et fais la version sans musique (`recettes/musique-tiktok.md` ; `echappe`, `course` : `outils/physique/tiktok.py <dossier>` ; `illusion` : `outils/illusions/sans_musique.py <dossier>`). Si la vidéo n'a pas d'heure (`publier`), donne-lui la prochaine heure libre des `horaires`. **Sans voix** (`sans_voix` = true, ou SMS que l'utilisateur garde « à lire ») : SMS : écris `messages.json` (les messages dans l'ordre, voir `outils/sans_voix.py`), lance `python3 outils/sans_voix.py <dossier>` ; `echappe` / `course` : `outils/physique/<style>.py <dossier> --graine auto --compte <compte>`, `plans.tsx` depuis l'exemple ; `illusion` : second passage de `outils/illusions/fabriquer.py`, puis `outils/illusions/controle_illusion.py` après le rendu ; mets `sans_voix` = true. Le contrôleur passe ensuite tout seul ; la carte attend « Je publie ». |
+| `message` {message, video?, retenir?} | la discussion de la page, présentée comme une messagerie : réponds dans `reponse` comme dans un échange de messages (court, chaleureux, tutoiement, 1 à 4 phrases, pas de titres ni de listes longues) et fais ce qui est demandé. `video` = la vidéo ouverte quand il a écrit (« Dire quelque chose à Clap » en salle de montage) : son message porte sur elle, refais ce qu'il faut (texte, images, musique, montage) ; si `retenir` est vrai, retiens-le aussi dans ses goûts. **Une nouvelle voix se paie toujours après accord** : si le changement touche les mots dits et que la voix est déjà faite, réécris le texte (gratuit), range l'ancienne voix et l'ancienne vidéo de côté (`ancien-<date>/` dans le dossier), retire `voix` et `video` de l'état, recalcule `prix_voix` : la carte revient à « Je paie la voix » avec le nouveau prix. Si c'est une remarque de goût, retiens-la et dis-le en une phrase. Pendant la mise en route (`lancee` absent), aide-le à écrire sa phrase. Relis les messages précédents (demandes `message` du compte) pour suivre la conversation. |
+| `corriger` {video, message, source: "controleur"} | voir « Le contrôleur ». |
+| `gout` {texte, tous} | `outils/etat.py gout "<texte>" --compte <compte>` (avec `--tous` si `tous` est vrai), puis applique-le dès maintenant. |
+| `prolonger_programme` {par_jour, de?, a?} | lis `recettes/horaires.md`. Le programme = `plan` [{jour, heure, titre, format, categorie, style, serie?}] (jour 1 = `plan_debut`, AAAA-MM-JJ). Si `horaires` manque, écris `horaires` = {par_jour, heures: ["12h30", …] (autant que par_jour), pourquoi (2 ou 3 phrases simples : pourquoi ces heures, et que ce sont des points de départ), source: "point de départ"}. Sans `plan_debut`, mets la date de demain. Ajoute 30 jours (de `de` à `a` s'ils sont donnés, sinon à partir de demain s'il n'y a rien après aujourd'hui, ou après le dernier jour du programme), `par_jour` entrées par jour aux heures de `horaires`, sans toucher aux entrées existantes : alterne les catégories, les styles du compte et les formats dans la journée et d'un jour à l'autre, sujets pris dans le territoire du compte (voir « Écrire »), la vidéo la plus forte du jour à la meilleure heure, aucun sujet déjà traité ou déjà prévu, sujets vérifiables, tiens compte de ce qui a marché (`analyse` des vidéos, goûts), et de temps en temps une série sur des jours qui se suivent (`serie` = {id, partie, total}, voir `recettes/series.md`). Si `par_jour` change, mets `horaires.par_jour` et autant d'heures. Réponse : « Ton programme continue jusqu'au… ». |
+| `horaires` {heures} | l'utilisateur choisit ses heures : range-les dans `horaires.heures` (format « 18h30 »), `source` = "tes heures", recale l'heure des vidéos du programme pas encore faites. Si une heure te paraît risquée (2 vidéos à moins de 3 h d'écart), dis-le une fois, sans insister. |
+| `ajuster_horaires` {texte} | lis son texte et les captures de `donnees/comptes/<compte>/statistiques/` (s'il y en a), suis `recettes/horaires.md`, écris les nouvelles `horaires` (`source` = "tes statistiques") et recale le programme. S'il n'y a ni texte ni capture, explique où trouver ses statistiques (réponse de la demande). |
+| `resultats` {video, vues, fin, depart, heure} | range-les dans `videos.<id>.resultats`. Écris `videos.<id>.analyse` : une phrase sur ce que ça dit (départ à la seconde X = la phrase qui y est dite ; comparaison avec les vidéos précédentes) et ce que tu changes pour la prochaine. À partir de 3 vidéos notées, ajoute aux goûts ce qui marche le mieux pour cette chaîne. À partir de 6 vidéos notées publiées à des heures différentes, compare les heures et propose d'ajuster `horaires` (sans le faire seul). |
+| `lire_resultats` {video?, fichiers} | lis les captures (chemins relatifs au dossier du compte). Si c'est une vidéo : range `vues`, `fin` (% regardé jusqu'au bout), `depart` (seconde où les gens partent le plus, si la courbe le montre) dans `videos.<id>.resultats` et écris l'`analyse` comme pour `resultats`. Si ce sont des abonnés (sans vidéo) : mets à jour `objectif.abonnes` {youtube, tiktok, instagram} et ajoute un point à `objectif.historique` [{date, abonnes}]. Ne devine jamais un chiffre illisible : dis lequel manque. |
+| `bilan_stats` {videos} | Clap Pilote : voir `recettes/automatique.md`. |
 | `compilation` {videos, format, auto?, categorie?} | `python3 outils/compilation.py donnees/comptes/<compte>/compilations/<id> <dossiers des vidéos…> --format <format> --titres "…" …`. Écris `compilations` (liste) += {id, titre, videos, fichier (`compilations/<id>/compilation.mp4`), couverture, duree, publication: {titre, description}} : le titre accroche toute la série, la description reprend `chapitres.txt` tel quel (YouTube en fait des chapitres). Si `auto` est vrai, c'est Clap qui l'a demandée tout seul : ces vidéos finies du même thème (`categorie`) font plus de 8 minutes. Écris un titre qui accroche toute la série (le thème, une promesse), et ajoute `auto` = true et `categorie` à l'entrée de `compilations`. Ne la publie pas : avec Clap Pilote, le serveur l'envoie sur YouTube ; sinon l'utilisateur la poste lui-même. |
 | `traduire` {video, langue, vers_compte} | Clap Pilote : suis `recettes/langues.md`. S'il n'existe pas (Clap Créateur), ne traduis pas : dis en une phrase que les vidéos dans d'autres langues font partie de Clap Pilote. |
 | `creer_style` {idee?} | dessine 3 mascottes très différentes (personnage, animal ou objet qui dit quelque chose du thème de la chaîne, ou son idée à lui), chacune dans `donnees/comptes/<compte>/style/propositions/<n>.tsx` (composant SVG `Mascotte` avec les props {x, y, s, f, humeur?: 'neutre' \| 'choc' \| 'rire'}, yeux et bouche animés ; **fichier autonome qui n'importe que `react`**) et un `apercu<n>.tsx` qui la montre en grand dans un décor simple (`export const APERCU`, avec `import {Mascotte} from './style/propositions/<n>'`). Fais les images : `python3 outils/apercu.py <apercu.tsx> <style/propositions/<n>.png> --compte donnees/comptes/<compte>`. Regarde-les. Écris `style.propositions` = [{nom, description, fichier, image}] et `style.couleurs` (3 à 5 couleurs proposées). |
@@ -166,8 +190,12 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
 
 ## L'argent
 
-- **Seule la voix est payante.** Jamais d'appel payant sans accord écrit : le bouton « Je garde ce texte » vaut accord pour le
-  prix affiché ; toute autre voix (essai, refaite) se demande avant. Un appel qui échoue ne se relance jamais tout seul.
+- **Seule la voix est payante.** Jamais d'appel payant sans accord écrit : le bouton « Je paie la voix · <prix> » (demande
+  `payer_voix`) vaut accord pour le prix affiché, le bouton « Extrait payant · 0,03 € » (`extrait_voix`) pour cet extrait,
+  et Pilote allumé (Clap Pilote) pour les voix qui entrent dans le plafond du mois (le serveur envoie alors `payer_voix` avec
+  `source` = "pilote", et tu ajoutes `--pilote`). Toute autre voix (essai, refaite après un changement) repasse par la carte
+  « Je paie la voix » avec son nouveau prix. Écouter les voix de sa bibliothèque est gratuit (extraits fournis par ElevenLabs).
+- Un appel payant qui échoue ne se relance **jamais** tout seul, ni par toi ni par Pilote : `etat.py erreur` avec l'explication.
 - La clé ElevenLabs est dans la variable `ELEVENLABS_API_KEY` ou dans `donnees/cle-elevenlabs.txt` (la page l'y range) :
   ne l'affiche jamais, ne la copie jamais ailleurs, ne la mets jamais dans un message. `outils/voix.py` la lit tout seul.
 
@@ -178,7 +206,8 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
   `style` de la vidéo.
 - **L'accroche des 2 premières secondes** : la voix démarre tout de suite, l'image est déjà l'histoire, un texte à l'écran dit
   l'enjeu ; la première phrase (6 à 12 mots) contient le plus étonnant de la vidéo et ouvre une question que seule la fin
-  ferme. Écris 5 accroches de mécanismes différents dans `<dossier>/accroches.txt`, garde la meilleure. Aucune introduction.
+  ferme. Écris 5 accroches de mécanismes différents dans `<dossier>/accroches.txt`, et montre les 3 meilleures (`accroches`),
+  la plus forte conseillée. Aucune introduction.
 - Une relance toutes les 8 à 12 s, le plus gros rebondissement aux deux tiers, jamais de fin annoncée, une chute qui boucle sur
   le début.
 - **Les séries** (une histoire en 2 à 5 vidéos, « PARTIE 2/4 » à l'écran) : `recettes/series.md`. C'est le seul cas où une
@@ -247,11 +276,11 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
 ## Les conversations SMS : à lire ou lues
 
 Une vidéo `sms` est **à lire** (sans voix : la musique et le son de chaque bulle, les gens lisent ; gratuit) ou **lue à deux
-voix** (un petit sketch). Le choix du compte est `sms_voix` (absent ou faux = à lire) ; l'utilisateur peut le changer vidéo par
-vidéo avec le bouton de l'étape 2 (`garder_texte` porte alors `voix`). Pour une vidéo à lire : `outils/sans_voix.py` donne le temps
-de chaque bulle (assez pour la lire), `"sousTitres": "aucun"`, musique un peu plus forte (0,3 à 0,4), un bruitage `pop` ou `ping`
-à chaque bulle, et la chute reste à l'écran au moins 2,5 s. Le prix de la voix (`prix_voix`) se calcule quand même, pour
-montrer ce que coûterait la version lue.
+voix** (un petit sketch). Le choix du compte est `sms_voix` (absent ou faux = à lire). À lire : `sans_voix` = true, pas de
+prix, montage direct (demande `monter`). Lue : la carte attend « Je paie la voix » comme une autre ; l'utilisateur peut
+encore la garder « à lire » (bouton « Plutôt à lire » : demande `monter` {sans_voix: true}). Pour une vidéo à lire :
+`outils/sans_voix.py` donne le temps de chaque bulle (assez pour la lire), `"sousTitres": "aucun"`, musique un peu plus forte
+(0,3 à 0,4), un bruitage `pop` ou `ping` à chaque bulle, et la chute reste à l'écran au moins 2,5 s.
 
 ## Les sketchs (deux voix ou plus)
 
@@ -262,12 +291,15 @@ Un seul personnage est dessiné ; celui qu'on entend au téléphone n'apparaît 
 
 ## La voix de la chaîne
 
-Par défaut : Paul (identifiant `MBIQRZjHPU6xEjGuB3b8`), modèle `eleven_v4`. Si ElevenLabs répond que la voix n'est pas sur le
-compte, liste celles de l'utilisateur (`python3 outils/voix.py --voix-du-compte`) ou fais-lui ajouter Paul depuis la bibliothèque
-d'ElevenLabs. Pour proposer des voix, utilise la
-bibliothèque de l'utilisateur (`python3 outils/voix.py --voix-du-compte`) : choisis 6 voix de conteur en français, fabrique
-un court extrait de chacune (100 caractères au plus, environ 3 centimes chacun) **seulement après la demande `proposer_voix`**
-ou un accord écrit dans un message. Pour chaque extrait : un dossier `donnees/comptes/<compte>/voix/<id>/` avec un
-`texte_joue.txt` (une phrase de conteur dans le thème de la chaîne), puis `python3 outils/voix.py <ce dossier> --oui --voix <id>`. Range-les dans
-`donnees/comptes/<compte>/voix/` et écris `voix_proposees` = [{id, nom, description, extrait, conseille}].
+Par défaut : Paul (identifiant `MBIQRZjHPU6xEjGuB3b8`), modèle `eleven_v4` ; la voix choisie est dans `reglages.json` du compte
+(le serveur l'y range à « Tourner ma chaîne » et à `choisir_voix`). Si ElevenLabs répond que la voix n'est pas sur le compte,
+liste celles de l'utilisateur (`python3 outils/voix.py --voix-du-compte`) ou fais-lui ajouter Paul depuis la bibliothèque
+d'ElevenLabs.
+**Proposer des voix ne coûte rien** : `python3 outils/voix.py --voix-du-compte --json` (gratuit) liste sa bibliothèque avec la
+langue de chaque voix et son extrait gratuit (`preview_url`, fourni par ElevenLabs). Choisis 3 voix de conteur dans la langue de
+la chaîne, très différentes (grave, posée, vive…), Paul en premier s'il y est, puis
+`python3 outils/voix.py --extraits <compte> --ids <id1,id2,id3>` : il range l'extrait gratuit de chacune
+(`voix/<id>/extrait.mp3`) et dit lesquelles n'en ont pas (`extrait_payant`). Écris pour chacune {id, nom, description (une
+phrase simple, en français), extrait (le chemin, ou null), extrait_payant, conseille}. **Ne fabrique jamais d'extrait
+payant sans la demande `extrait_voix`** : la page affiche « extrait payant, environ 0,03 € » avec un bouton.
 Vérifie la liste des modèles (`GET /v1/models`) : si un modèle plus récent existe, propose un essai comparatif.

@@ -60,6 +60,6 @@ bateau », 45 s) et son `modules/3d/exemple-ecluse-config.json`. Les briques son
 - **Pas de brouillon** (il coûte autant que le rendu final). Vérifie d'abord avec quelques images seules, en quelques
   dizaines de secondes : `python3 outils/rendu.py <dossier> --images 2,9,19,30,38` (une image par plan important, dans
   `<dossier>/images/`). Regarde-les toutes, corrige, recommence. Puis un seul rendu final.
-- Ne lance jamais deux rendus 3D en même temps. Dans le mot de fin de `garder_voix_video`, dis à l'utilisateur que la
+- Ne lance jamais deux rendus 3D en même temps. Dans le mot de fin de `payer_voix`, dis à l'utilisateur que la
   vidéo en 3D prend une dizaine de minutes à fabriquer.
 - Ensuite, comme toujours : `outils/verifier.py`, les planches image par image, et la relecture.
