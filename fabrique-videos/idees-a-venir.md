@@ -23,3 +23,11 @@ Pour un artisan, une boutique, un coach ou un restaurant qui veut mettre en avan
   n'intervienne. Ensuite seulement, le pas à pas (installation, clés, mise en route, plateau, décisions, programme, coulisses).
 - Ce qui existe déjà (scratchpad, perdu à la fin de la session) : texte en 10 étapes, tournage de la vraie interface 2.28,
   voix de Paul de 2 min 27 (0,79 €). L'accueil du site montre pour l'instant la version avec la voix de Sébastien.
+
+## Clap sur le téléphone, depuis n'importe où (gardé pour plus tard le 30 novembre 2026 : « garde ce chantier pour plus tard et rappelle-le-moi »)
+
+- Une adresse sécurisée (https) par un tunnel chiffré (par exemple Cloudflare, gratuit) entre le téléphone et l'ordinateur.
+- Ce que ça apporte : l'appli en plein écran sur Android aussi (Chrome n'enlève la barre d'adresse qu'en https), et piloter
+  Clap hors de chez soi (plus seulement sur le même Wi-Fi).
+- Sécurité : code secret, accès réservé au téléphone du client, arrêt à tout moment depuis Coulisses.
+- À rappeler au propriétaire une fois « Clap complet sur le téléphone (même Wi-Fi) » livré.
