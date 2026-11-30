@@ -4,19 +4,23 @@
   python3 outils/mise_a_jour.py <adresse du paquet> <empreinte sha256>
   python3 outils/mise_a_jour.py <adresse> <empreinte> --module <id>   -> installe une nouveauté achetée (onglet « Nouveautés »)
   python3 outils/mise_a_jour.py --completer   -> fabrique ou installe ce qu'une nouvelle version demande en plus de
-                                                 l'installation d'origine (sons d'ambiance, Pillow) ; sans risque, rapide si
-                                                 tout est déjà là. Lancé après chaque mise à jour et au démarrage de Clap.
+                                                 l'installation d'origine (sons d'ambiance, Pillow), remet à jour la racine
+                                                 du dossier Clap (--racine) et les icônes (raccourcis du Bureau et du menu
+                                                 Démarrer, Clap.app) si l'icône a changé ; sans risque, rapide si tout est
+                                                 déjà là. Lancé après chaque mise à jour et au démarrage de Clap.
   python3 outils/mise_a_jour.py --migrer <dossier Clap> [--sans-systeme]
                                               -> range une installation d'avant 2.32 (tout à la racine du dossier) dans son
                                                  sous-dossier caché « .clap », sans rien perdre (lancé par « Lancer Clap »).
                                                  --sans-systeme : sous Windows, systeme/ est déplacé ensuite par le lanceur
                                                  (Python, qui tourne depuis ce dossier, ne peut pas le déplacer lui-même).
-  python3 outils/mise_a_jour.py --racine      -> remet à la racine du dossier Clap « Installer Clap », « Lancer Clap » et
-                                                 « Lis-moi.txt » de cet ordinateur (depuis lanceurs/), et retire ceux de l'autre.
+  python3 outils/mise_a_jour.py --racine      -> remet à la racine du dossier Clap « Lancer Clap » et « Lis-moi.txt » de cet
+                                                 ordinateur (depuis lanceurs/), retire ceux de l'autre système et l'ancien
+                                                 petit « Installer Clap » (2.32).
 
-Depuis 2.32, le dossier Clap ne montre que « Installer Clap », « Lancer Clap », « Lis-moi.txt » (et « Mes vidéos Clap ») : tout
-le reste est dans le sous-dossier caché « .clap » (RACINE ici). Les paquets de mise à jour gardent l'ancienne forme (tout à
-plat), que les anciennes versions savent installer ; ce fichier sait installer les deux formes.
+Depuis 2.33, le dossier Clap installé ne montre que « Lancer Clap », « Lis-moi.txt » et « Mes vidéos Clap » : tout le reste est
+dans le sous-dossier caché « .clap » (RACINE ici). « Installer Clap » n'est que dans le dossier téléchargé, et contient tout Clap.
+Les paquets de mise à jour gardent l'ancienne forme (tout à plat), que les anciennes versions savent installer ; ce fichier
+sait installer les deux formes.
 
 Télécharge le paquet, vérifie qu'il est intact (empreinte), puis remplace les fichiers de Clap. Ne touche jamais à ce qui
 appartient à l'utilisateur ni à ce que l'installation a mis en place : donnees/ (chaînes, vidéos, clés, licence), systeme/
@@ -48,6 +52,30 @@ def completer():
     except ImportError:
         uv = RACINE / 'systeme' / 'uv' / ('uv.exe' if os.name == 'nt' else 'uv')
         if uv.exists(): subprocess.run([str(uv), 'pip', 'install', '--quiet', '--python', sys.executable, 'pillow'], check=False)
+    try: synchroniser_racine()
+    except OSError: pass
+    try: rafraichir_icones()
+    except (OSError, subprocess.SubprocessError): pass
+
+def rafraichir_icones():
+    """Une nouvelle icône (app/images) remplace l'ancienne là où le système l'a copiée ou gardée en mémoire : sous Windows, les
+    raccourcis de Clap (Bureau, menu Démarrer, épingle de la barre des tâches) sont refaits par lanceurs/raccourcis.ps1, qui
+    copie l'icône sous un nom qui change avec elle ; sur Mac, l'icône de Clap.app est remplacée."""
+    if WIN:
+        ico, ps = RACINE / 'app' / 'images' / 'clap.ico', RACINE / 'lanceurs' / 'raccourcis.ps1'
+        if not ico.exists() or not ps.exists() or not (RACINE / 'systeme').is_dir(): return
+        h = hashlib.sha256(ico.read_bytes()).hexdigest()[:12]
+        if (RACINE / 'systeme' / 'icones' / f'clap-{h}.ico').exists(): return   # déjà fait pour cette icône
+        subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', str(ps)], check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120, creationflags=0x08000000)
+    elif sys.platform == 'darwin':
+        app = pathlib.Path(os.environ.get('CLAP_APPLICATIONS') or pathlib.Path.home() / 'Applications') / 'Clap.app'
+        icns, dst, exe = RACINE / 'app' / 'images' / 'clap.icns', app / 'Contents' / 'Resources' / 'clap.icns', app / 'Contents' / 'MacOS' / 'Clap'
+        if not (icns.exists() and dst.exists() and exe.exists()) or str(RACINE) not in exe.read_text(errors='replace'): return   # pas le Clap.app de ce Clap
+        if dst.read_bytes() == icns.read_bytes(): return
+        shutil.copyfile(icns, dst); os.utime(app)
+        lsr = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
+        if os.path.exists(lsr): subprocess.run([lsr, '-f', str(app)], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
 
 def synchroniser_racine():
     """« Installer Clap », « Lancer Clap » et « Lis-moi.txt » de cet ordinateur à la racine du dossier Clap (depuis lanceurs/),
@@ -65,8 +93,12 @@ def synchroniser_racine():
             except OSError: pass
     autres = ('.command',) if WIN else ('.bat',)
     for n in A_LA_RACINE:
-        if n.endswith(autres) and (CLIENT / n).is_file():
-            try: (CLIENT / n).unlink(); faits.append('-' + n)
+        f = CLIENT / n
+        if not f.is_file(): continue
+        # l'ancien petit « Installer Clap » (2.32) n'a plus sa place dans le dossier installé ; l'installeur autonome (tout Clap
+        # dedans, plusieurs Mo), lui, reste là où l'utilisateur l'a décompressé
+        if n.endswith(autres) or (n.startswith('Installer Clap.') and f.stat().st_size < 65536):
+            try: f.unlink(); faits.append('-' + n)
             except OSError: pass
     return faits
 

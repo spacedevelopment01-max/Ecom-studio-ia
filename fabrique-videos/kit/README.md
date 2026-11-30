@@ -41,15 +41,21 @@ Sois au clair avant de te lancer : Clap ne contient pas ces abonnements.
 
 ## Installer (une seule fois)
 
-Le dossier Clap ne montre que trois choses : **« Installer Clap »**, **« Lancer Clap »** et **« Lis-moi.txt »** (tout le reste
-est rangé dans un dossier caché, « .clap »). Il y a un paquet pour Windows et un pour Mac (le paquet Mac marche aussi sous Linux).
+Le dossier décompressé ne montre que trois choses : **« Installer Clap »**, **« Lancer Clap »** et **« Lis-moi.txt »**. Rien
+d'autre, même sous Windows : tout Clap est rangé **dans** le fichier « Installer Clap » lui-même (environ 12 Mo). Il y a un
+paquet pour Windows et un pour Mac (le paquet Mac marche aussi sous Linux).
 
 1. Décompresse le fichier téléchargé.
 2. Double-clique sur **« Installer Clap »**. C'est tout : 5 à 15 minutes, environ 1 Go téléchargé la première fois, aucune
    question, aucun mot de passe. La fenêtre montre les étapes (« 1/6 Préparation… ») avec le temps qu'il faut, et, si quelque
    chose ne va pas, ce qu'il faut faire en une phrase. Clap se range dans ton dossier personnel (`C:\Users\<toi>\Clap` sous
    Windows, `~/Clap` sur Mac), installe ce qui lui manque (Node, Python, Claude Code, la transcription), crée son icône, puis
-   s'ouvre tout seul. Le dossier téléchargé peut ensuite être supprimé.
+   s'ouvre tout seul. Juste avant, il te propose de supprimer le dossier téléchargé, qui ne sert plus (sous Windows, il part à
+   la corbeille) ; rien n'est supprimé si tu dis non.
+
+Dans le dossier téléchargé, « Lancer Clap » ouvre Clap s'il est déjà installé, et lance « Installer Clap » sinon. Le dossier
+installé (`C:\Users\<toi>\Clap` ou `~/Clap`) montre « Lancer Clap », « Lis-moi.txt » et « Mes vidéos Clap » (le reste est dans
+son dossier caché, « .clap »).
 
 **La première fois seulement**, ton ordinateur se méfie d'un fichier téléchargé :
 - sur **Windows** : « Windows a protégé votre ordinateur » › **Informations complémentaires › Exécuter quand même** ;
@@ -176,7 +182,8 @@ connexions : accepte pour les réseaux privés seulement. Ne l'active pas sur un
 ## Ce qu'il y a dedans (dans le dossier caché « .clap »)
 
 - `app/` : la page de commande et son serveur. `lanceurs/` : ce qui ouvre Clap (icônes, « Lancer Clap », démarrage avec
-  l'ordinateur) et range une ancienne installation.
+  l'ordinateur) et range une ancienne installation ; `lanceurs/autonome/` : le début des deux « Installer Clap » (le vendeur y
+  ajoute l'archive de Clap avec `emballer.sh`).
 - Les **recettes** de Clap (les consignes de Claude) : dans les copies vendues, elles sont **chiffrées** dans `recettes.clap` et
   ne s'ouvrent qu'en mémoire, avec une licence active sur cet ordinateur ; Claude les reçoit par l'outil « recette » au moment
   de chaque demande. Elles ne sont jamais écrites en clair sur le disque. (La copie personnelle du vendeur les garde en clair :
@@ -186,7 +193,10 @@ connexions : accepte pour les réseaux privés seulement. Ne l'active pas sur un
   musiques, mise à jour (`mise_a_jour.py`). `donnees/` : tes comptes, tes vidéos, tes musiques à toi (`donnees/musiques/`).
   `systeme/` : Node, Python et Claude Code installés pour Clap.
 
-**Tu avais Clap 2.31 ou avant ?** « Mettre à jour » installe la 2.32 comme d'habitude ; au prochain « Lancer Clap », Clap range
+**Tu avais Clap 2.32 ?** « Mettre à jour » installe la nouvelle version ; l'ancien petit « Installer Clap » quitte le dossier
+installé, et l'icône de Clap (Bureau, menu Démarrer, barre des tâches, Clap.app sur Mac) est refaite avec la nouvelle image.
+
+**Tu avais Clap 2.31 ou avant ?** « Mettre à jour » installe la nouvelle version comme d'habitude ; au prochain « Lancer Clap », Clap range
 tout seul ses fichiers dans le dossier caché (une fois, quelques secondes ; il te demande de fermer d'abord l'ancienne fenêtre
 Clap si elle est ouverte), garde tes chaînes, tes vidéos, tes voix payées, tes clés et ta licence, crée son icône et s'ouvre.
 Avec une licence, Clap la revérifie une fois avec Internet avant de reprendre le travail.

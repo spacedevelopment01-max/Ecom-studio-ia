@@ -7,8 +7,13 @@
 #                                (si vendeur/vente.json n'est pas rempli : paquets SANS licence, à ne pas vendre)
 #   bash emballer.sh --perso  -> dist/clap-<version>-windows.zip et dist/clap-<version>-mac.zip : complets, sans licence,
 #                                recettes EN CLAIR (pour ton propre ordinateur, jamais à vendre)
-# Le paquet décompressé ne montre que « Installer Clap », « Lancer Clap » et « Lis-moi.txt » (ceux du système choisi) : tout le
-# reste est dans le dossier caché « .clap ». Dans les paquets vendus, les consignes de Claude (CLAUDE.md, recettes/, consignes
+# Le paquet décompressé ne montre que « Installer Clap », « Lancer Clap » et « Lis-moi.txt » (ceux du système choisi), et rien
+# d'autre (vérifié ici) : tout Clap est ENFERMÉ dans « Installer Clap », un installeur autonome. Windows : « Installer Clap.bat »
+# = quelques lignes de commande (lanceurs/autonome/, fins de ligne CRLF, qui finissent par exit /b), le repère
+# « ::CLAP-ARCHIVE:: », puis l'archive zip du dossier « .clap », ajoutée telle quelle (en binaire). Mac et Linux :
+# « Installer Clap.command » = un script (lanceurs/autonome/) puis l'archive tar.gz, qui commence à l'octet écrit dans le
+# script (OCTET=…). L'installeur sort l'archive dans un dossier temporaire, puis installer.ps1 / installer.sh installe Clap
+# dans le dossier de l'utilisateur (« .clap » caché). Dans les paquets vendus, les consignes de Claude (CLAUDE.md, recettes/, consignes
 # des nouveautés) ne sont jamais en clair : elles sont chiffrées dans .clap/recettes.clap (app/coffre.mjs), et le code du serveur
 # et de la page est compressé. Les paquets de mise à jour gardent l'ancienne forme (tout à plat), que Clap 2.31 et avant savent
 # installer ; les nouvelles versions savent installer les deux formes et rangent tout dans « .clap ».
@@ -16,7 +21,7 @@ set -e
 cd "$(dirname "$0")"
 PERSO=0; [ "$1" = "--perso" ] && PERSO=1
 PERSO=$PERSO python3 - <<'PY'
-import zipfile, pathlib, fnmatch, json, hashlib, os, subprocess, re, random
+import zipfile, tarfile, io, pathlib, fnmatch, json, hashlib, os, subprocess, re, random, tempfile
 v = pathlib.Path('VERSION').read_text().strip()
 EXCLURE = ['dist/*', 'vendeur/*', 'moteur/node_modules*', 'moteur/public/courante/*', 'moteur/public/sons/*.wav', 'donnees/etat.json',
            'donnees/depenses.json', 'donnees/gouts.md', 'donnees/voix/*', 'donnees/videos/*', 'donnees/statistiques/*', 'donnees/comptes/*',
@@ -24,13 +29,16 @@ EXCLURE = ['dist/*', 'vendeur/*', 'moteur/node_modules*', 'moteur/public/courant
            'donnees/telephone.json', 'donnees/cle-*.txt', 'donnees/*.log', 'systeme/*', 'moteur/public/musiques/*', 'donnees/demarrage.json',
            'moteur/src/courante/style/*.tsx', 'moteur/essai/*', 'moteur/public/essai/*', 'donnees/moteur.json', 'donnees/moteur.verrou', 'donnees/moteur.tmp',
            'donnees/modules-actifs.json', 'emballer.sh', '*.tmp', '.gitignore', '*/__pycache__/*', '__pycache__/*', 'app/licence-config.json',
-           'installe-ailleurs.txt', 'recettes.clap', 'Installer Clap.*', 'Lancer Clap.*', 'Lis-moi.txt', '*.pyc']
+           'installe-ailleurs.txt', 'recettes.clap', 'Installer Clap.*', 'Lancer Clap.*', 'Lis-moi.txt', '*.pyc', 'lanceurs/autonome/*']
 NOUVEAUTES = ['modules/*', 'moteur/src/modules/*', 'moteur/public/modules/*']   # vendues à l'unité, jamais dans les paquets
 AUTO = ['app/auto.mjs', 'outils/pilote.py', 'outils/horaires.py', 'recettes/automatique.md', 'recettes/langues.md']   # la partie automatique (Clap Pilote)
 # les consignes de Claude : chiffrées dans les paquets vendus (jamais en clair), en clair dans la copie du vendeur
 CONSIGNES = lambda r: r == 'CLAUDE.md' or (r.startswith('recettes/') and r.endswith('.md')) or r.startswith('.claude/commands/')
 ESBUILD = pathlib.Path('moteur/node_modules/.bin/esbuild')
 OS_FICHIERS = {'windows': ['Installer Clap.bat', 'Lancer Clap.bat', 'Lis-moi.txt'], 'mac': ['Installer Clap.command', 'Lancer Clap.command', 'Lis-moi.txt']}
+INSTALLEUR = {'windows': 'Installer Clap.bat', 'mac': 'Installer Clap.command'}
+REPERE = b'\r\n::CLAP-ARCHIVE::\r\n'   # Windows : la ligne qui sépare les lignes de commande de l'archive
+DATE = (2026, 11, 30, 12, 0, 0)
 
 def compresser_js(code, nom):
     """Le code du serveur et de la page, compressé : sans commentaires ni noms parlants (plus difficile à recopier).
@@ -52,7 +60,7 @@ def contenu(p, compresser):
 
 def ecrire(f, nom, donnees, executable=False, cache=False):
     """une entrée du zip, avec ses droits (les .command et .sh doivent rester exécutables sur Mac)"""
-    zi = zipfile.ZipInfo(nom, date_time=(2026, 11, 30, 12, 0, 0)); zi.compress_type = zipfile.ZIP_DEFLATED; zi.create_system = 3
+    zi = zipfile.ZipInfo(nom, date_time=DATE); zi.compress_type = zipfile.ZIP_DEFLATED; zi.create_system = 3
     zi.external_attr = ((0o100755 if executable else 0o100644) << 16) | (0x02 if cache else 0)
     f.writestr(zi, donnees)
 
@@ -84,36 +92,102 @@ def verifier_rien_en_clair(z, textes):
         lignes = [l.strip() for l in t.split('\n') if len(l.strip()) > 70]
         random.Random(1).shuffle(lignes); phrases += [l[5:55] for l in lignes[:6]]
     with zipfile.ZipFile(z) as f:
-        for n in f.namelist():
-            d = f.read(n).decode('utf-8', errors='ignore')
-            for ph in phrases:
-                if ph in d: raise SystemExit(f'ARRÊT : une phrase des consignes est en clair dans {z.name} ({n}) : « {ph} »')
+        entrees = {n: f.read(n) for n in f.namelist()}
+    # « Installer Clap » enferme tout Clap : sa partie binaire est ouverte et chaque fichier lu aussi
+    for n in [n for n in entrees if n.rsplit('/', 1)[-1] in INSTALLEUR.values() and len(entrees[n]) > 65536]:   # (pas la copie de « Lancer Clap » des mises à jour)
+        for m, b in lire_archive(n, sortir_archive(n, entrees[n])).items(): entrees[f'{n} › {m}'] = b
+    for n, b in entrees.items():
+        d = b.decode('utf-8', errors='ignore')
+        for ph in phrases:
+            if ph in d: raise SystemExit(f'ARRÊT : une phrase des consignes est en clair dans {z.name} ({n}) : « {ph} »')
     return len(phrases)
 
+def archive_clap(systeme, fichiers, compresser, extras):
+    """tout Clap (le dossier « .clap »), en une archive : zip pour Windows (PowerShell sait l'ouvrir), tar.gz pour Mac et Linux
+    (tar garde les droits d'exécution)"""
+    entrees = [(p.as_posix(), contenu(p, compresser)) for p in fichiers] + list(extras.items())
+    entrees.append(('.fichiers', '\n'.join([r for r, _ in entrees] + ['.fichiers']).encode()))
+    buf = io.BytesIO()
+    if systeme == 'windows':
+        with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as f:
+            for r, b in entrees: ecrire(f, f'.clap/{r}', b)
+    else:
+        with tarfile.open(fileobj=buf, mode='w:gz', compresslevel=9, format=tarfile.PAX_FORMAT) as f:
+            d = tarfile.TarInfo('.clap'); d.type = tarfile.DIRTYPE; d.mode = 0o755; d.mtime = 1796040000; f.addfile(d)
+            for r, b in entrees:
+                ti = tarfile.TarInfo(f'.clap/{r}'); ti.size = len(b); ti.mtime = 1796040000
+                ti.mode = 0o755 if r.endswith(('.sh', '.command')) else 0o644; f.addfile(ti, io.BytesIO(b))
+    return buf.getvalue()
+
+def installeur_autonome(systeme, archive):
+    """« Installer Clap » : les lignes de lanceurs/autonome/, puis l'archive ajoutée telle quelle (en binaire)"""
+    tete = (pathlib.Path('lanceurs/autonome') / INSTALLEUR[systeme]).read_bytes()
+    if systeme == 'windows':
+        tete = tete.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')   # cmd.exe : fins de ligne CRLF partout
+        if not tete.endswith(REPERE[2:]) or tete.count(REPERE[2:-2]) != 1 or not (b'\r\n' + tete).endswith(REPERE):
+            raise SystemExit('ARRÊT : « Installer Clap.bat » doit finir par la seule ligne « ::CLAP-ARCHIVE:: ».')
+        lignes = tete.decode('utf-8').split('\r\n')
+        k = lignes.index('::CLAP-ARCHIVE::')
+        # cmd.exe ne doit jamais lire la partie binaire : la ligne juste avant le repère est « exit /b », la ligne qui lance
+        # PowerShell finit aussi par exit /b, et aucun « goto » (qui ferait chercher une étiquette dans tout le fichier)
+        if lignes[k - 1].strip().lower() != 'exit /b' or any(re.match(r'\s*(goto|call\s+:)', l, re.I) for l in lignes[:k]):
+            raise SystemExit('ARRÊT : « Installer Clap.bat » doit finir par « exit /b » juste avant le repère, sans goto.')
+        if len(tete) > 200000: raise SystemExit('ARRÊT : les lignes de « Installer Clap.bat » dépassent ce que PowerShell relit.')
+        return tete + archive
+    tete = tete.replace(b'\r\n', b'\n')
+    if tete.count(b'OCTET=0000000000') != 1 or not tete.rstrip().endswith(b'exit $c'): raise SystemExit('ARRÊT : « Installer Clap.command » mal formé.')
+    tete = tete.replace(b'OCTET=0000000000', b'OCTET=%010d' % (len(tete) + 1))
+    return tete + archive
+
+def sortir_archive(nom, donnees):
+    """l'archive enfermée dans « Installer Clap », lue EXACTEMENT comme le feront PowerShell (repère) et tail (octet)"""
+    if nom.endswith('.bat'):
+        t = donnees[:262144].decode('latin-1'); k = t.find(REPERE.decode('latin-1'))
+        if k < 0: raise SystemExit(f'ARRÊT : repère introuvable dans {nom}.')
+        return donnees[k + len(REPERE):]
+    m = re.search(rb'\nOCTET=(\d{10})\n', donnees[:65536])
+    if not m: raise SystemExit(f'ARRÊT : OCTET introuvable dans {nom}.')
+    return donnees[int(m.group(1)) - 1:]
+
+def lire_archive(nom, archive):
+    """les fichiers de l'archive : {chemin : contenu}"""
+    if nom.endswith('.bat'):
+        with zipfile.ZipFile(io.BytesIO(archive)) as f: return {n: f.read(n) for n in f.namelist() if not n.endswith('/')}
+    with tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as f: return {m.name: f.extractfile(m).read() for m in f.getmembers() if m.isfile()}
+
 def paquet_os(nom_zip, systeme, fichiers, compresser, extras):
-    """le paquet à décompresser : 3 éléments visibles, tout le reste dans le dossier caché « .clap »"""
-    z = pathlib.Path('dist') / nom_zip; liste = []
+    """le paquet à décompresser : exactement 3 éléments (« Installer Clap », qui contient tout Clap, « Lancer Clap », « Lis-moi.txt »)"""
+    z = pathlib.Path('dist') / nom_zip
+    archive = archive_clap(systeme, fichiers, compresser, extras)
+    inst = installeur_autonome(systeme, archive)
+    if sortir_archive(INSTALLEUR[systeme], inst) != archive: raise SystemExit(f'ARRÊT : l’archive sortie de « {INSTALLEUR[systeme]} » n’est pas l’originale.')
     with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as f:
         for n in OS_FICHIERS[systeme]:
-            ecrire(f, f'Clap/{n}', (pathlib.Path('lanceurs') / systeme / n).read_bytes(), executable=n.endswith('.command'))
-        zi = zipfile.ZipInfo('Clap/.clap/', date_time=(2026, 11, 30, 12, 0, 0)); zi.create_system = 3; zi.external_attr = (0o40755 << 16) | 0x10 | 0x02
-        f.writestr(zi, b'')
-        for p in fichiers:
-            r = p.as_posix(); ecrire(f, f'Clap/.clap/{r}', contenu(p, compresser), executable=r.endswith(('.sh', '.command'))); liste.append(r)
-        for r, b in extras.items(): ecrire(f, f'Clap/.clap/{r}', b); liste.append(r)
-        liste.append('.fichiers'); ecrire(f, 'Clap/.clap/.fichiers', '\n'.join(liste))
-    print(f'Paquet prêt : {z} ({z.stat().st_size // 1024} Ko)')
+            b = inst if n == INSTALLEUR[systeme] else (pathlib.Path('lanceurs') / systeme / n).read_bytes()
+            ecrire(f, f'Clap/{n}', b, executable=n.endswith('.command'))
+    # le contrôle : le zip décompressé (vraiment) montre exactement ces 3 éléments, et l'installeur rend l'archive d'origine
+    with tempfile.TemporaryDirectory() as d:
+        with zipfile.ZipFile(z) as f: f.extractall(d)
+        haut = sorted(os.listdir(d)); dedans = sorted(os.listdir(os.path.join(d, 'Clap'))) if haut == ['Clap'] else None
+        if dedans != sorted(OS_FICHIERS[systeme]): raise SystemExit(f'ARRÊT : {z.name} décompressé montre {haut} / {dedans}, pas les 3 éléments.')
+        lu = pathlib.Path(d, 'Clap', INSTALLEUR[systeme]).read_bytes()
+        if sortir_archive(INSTALLEUR[systeme], lu) != archive: raise SystemExit(f'ARRÊT : l’archive de {z.name} est abîmée.')
+        if '.clap/installer.ps1' not in lire_archive(INSTALLEUR[systeme], archive) and '.clap/installer.sh' not in lire_archive(INSTALLEUR[systeme], archive):
+            raise SystemExit(f'ARRÊT : l’installation manque dans l’archive de {z.name}.')
+    print(f'Paquet prêt : {z} ({z.stat().st_size / 1e6:.1f} Mo) : 3 éléments ; « {INSTALLEUR[systeme]} » : {len(inst) / 1e6:.1f} Mo')
     return z
 
 def paquet_maj(nom_zip, fichiers, extras):
     """la mise à jour : tout à plat (clap/VERSION, clap/app/…), comme les paquets d'avant 2.32, que Clap 2.31 sait installer.
     Les lanceurs des deux systèmes sont aussi à plat : Clap 2.31 les pose à la racine, et le nouveau « Lancer Clap » range
-    tout dans « .clap » à la prochaine ouverture. Les nouvelles versions les reprennent depuis .clap/lanceurs."""
+    tout dans « .clap » à la prochaine ouverture. « Installer Clap » y est une copie de « Lancer Clap » : l'ancien « Installer
+    Clap » de la 2.31 lançait l'installation à plat, il passe ainsi par le rangement (le petit fichier est retiré ensuite).
+    Les nouvelles versions ignorent ces fichiers et reprennent les lanceurs depuis .clap/lanceurs."""
     z = pathlib.Path('dist') / nom_zip; liste = []
     with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as f:
-        for s in ('windows', 'mac'):
-            for n in OS_FICHIERS[s]:
-                if n != 'Lis-moi.txt': ecrire(f, f'clap/{n}', (pathlib.Path('lanceurs') / s / n).read_bytes(), executable=n.endswith('.command'))
+        for s, ext in (('windows', 'bat'), ('mac', 'command')):
+            lancer = (pathlib.Path('lanceurs') / s / f'Lancer Clap.{ext}').read_bytes()
+            for n in (f'Lancer Clap.{ext}', f'Installer Clap.{ext}'): ecrire(f, f'clap/{n}', lancer, executable=ext == 'command')
         for p in fichiers:
             r = p.as_posix(); ecrire(f, f'clap/{r}', contenu(p, True), executable=r.endswith(('.sh', '.command'))); liste.append(r)
         for r, b in extras.items(): ecrire(f, f'clap/{r}', b); liste.append(r)

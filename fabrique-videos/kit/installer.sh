@@ -2,10 +2,17 @@
 # Installe Clap tout seul (Mac et Linux) : rien à installer avant, aucune question, aucun mot de passe administrateur.
 # Lancé par « Installer Clap » (ou par « Lancer Clap » quand il manque quelque chose). On peut le relancer sans risque : ce qui
 # est déjà là est gardé, et il reprend où il s'était arrêté.
-# Clap s'installe dans ton dossier personnel (~/Clap) : il ne bouge plus, et le dossier téléchargé peut être supprimé. Ce qu'il
-# télécharge (Node, Python, Claude Code, la transcription) va dans .clap/systeme ; ce qui existe déjà (Node, Claude Code) est réutilisé.
+# Depuis 2.33, « Installer Clap » contient tout Clap : il sort son archive dans un dossier temporaire et lance ce fichier depuis
+# là (CLAP_PAQUET = le chemin de « Installer Clap », dans le dossier téléchargé). Clap s'installe dans ton dossier personnel
+# (~/Clap) : il ne bouge plus ; à la fin, l'installation propose de supprimer le dossier téléchargé. Ce qu'il télécharge (Node,
+# Python, Claude Code, la transcription) va dans .clap/systeme ; ce qui existe déjà (Node, Claude Code) est réutilisé.
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")" && pwd)"; SRC_CLIENT="$(dirname "$SRC")"
+# une installation d'avant 2.32 (tout à la racine du dossier) : le lanceur la range d'abord dans « .clap », puis relance l'installation
+if [ "$(basename "$SRC")" != ".clap" ] && [ -f "$SRC/app/serveur.mjs" ] && [ -f "$SRC/lanceurs/lanceur.sh" ]; then exec bash "$SRC/lanceurs/lanceur.sh"; fi
+# le dossier où l'utilisateur a décompressé Clap (« Installer Clap » autonome) : il ne sert plus après l'installation
+PAQUET=""; [ -n "${CLAP_PAQUET:-}" ] && PAQUET="$(cd "$(dirname "$CLAP_PAQUET")" 2>/dev/null && pwd)" || true
+unset CLAP_PAQUET   # Clap, lancé à la fin, n'en hérite pas
 JOURNAL="${TMPDIR:-/tmp}/clap-installation.log"
 exec > >(tee "$JOURNAL") 2>&1
 etape="1/6 (la préparation)"; conseil=""
@@ -33,7 +40,8 @@ reel() { (cd "$1" 2>/dev/null && pwd -P) || echo "$1"; }
 if [ "$(reel "$SRC_CLIENT")" = "$(reel "$BASE")" ] || [ -d "$SRC/systeme" ]; then DEST="$SRC_CLIENT"
 else
   DEST="$BASE"; k=2
-  while [ -d "$DEST" ] && [ -n "$(ls -A "$DEST" 2>/dev/null)" ] && [ ! -f "$DEST/.clap/VERSION" ] && [ ! -f "$DEST/app/serveur.mjs" ]; do DEST="$BASE $k"; k=$((k + 1)); done
+  # un dossier déjà là et pas à Clap : « Clap 2 »… (sauf le dossier où il vient d'être décompressé)
+  while [ -d "$DEST" ] && { [ -z "$PAQUET" ] || [ "$(reel "$DEST")" != "$(reel "$PAQUET")" ]; } && [ -n "$(ls -A "$DEST" 2>/dev/null)" ] && [ ! -f "$DEST/.clap/VERSION" ] && [ ! -f "$DEST/app/serveur.mjs" ]; do DEST="$BASE $k"; k=$((k + 1)); done
 fi
 CLAP="$DEST/.clap"
 mkdir -p "$DEST"
@@ -45,9 +53,12 @@ if [ "$(reel "$DEST")" != "$(reel "$SRC_CLIENT")" ]; then
   # le code : remplacé ; tes données (si Clap était déjà là) : jamais écrasées
   (cd "$SRC" && tar cf - --exclude=./donnees --exclude=./systeme --exclude=./installe-ailleurs.txt .) | (cd "$CLAP" && tar xf -)
   mkdir -p "$CLAP/donnees"; cp -Rn "$SRC/donnees/." "$CLAP/donnees/" 2>/dev/null || true
-  for n in "Installer Clap.command" "Lancer Clap.command" "Lis-moi.txt"; do [ -f "$SRC_CLIENT/$n" ] && cp -f "$SRC_CLIENT/$n" "$DEST/$n"; done
-  printf '%s' "$DEST" > "$SRC/installe-ailleurs.txt" 2>/dev/null || true   # le « Lancer Clap » du dossier téléchargé ouvre celui-ci
+  # à la racine : « Lancer Clap » et « Lis-moi » (jamais l'installeur : tout Clap est déjà ici)
+  for n in "Lancer Clap.command" "Lis-moi.txt"; do if [ -f "$SRC/lanceurs/mac/$n" ]; then cp -f "$SRC/lanceurs/mac/$n" "$DEST/$n"; fi; done
 fi
+# le « Lancer Clap » du dossier téléchargé sait ainsi où est Clap (il ouvre celui-ci)
+if [ "$OS" = darwin ]; then EMPL="$HOME/Library/Application Support/Clap"; else EMPL="${XDG_CONFIG_HOME:-$HOME/.config}/clap"; fi
+{ mkdir -p "$EMPL" && printf '%s' "$DEST" > "$EMPL/emplacement.txt"; } 2>/dev/null || true
 # une installation d'avant 2.32 dans ce dossier (tout à la racine) : on la range d'abord, sans rien perdre
 if [ -f "$DEST/app/serveur.mjs" ]; then bash "$CLAP/lanceurs/lanceur.sh" --migrer; fi
 [ "$OS" = darwin ] && xattr -dr com.apple.quarantine "$DEST" 2>/dev/null || true
@@ -164,4 +175,32 @@ trap - ERR
 echo
 printf '\033[32m  🎉 C’est prêt : Clap s’ouvre dans sa fenêtre.\033[0m\n'
 [ "$OS" = darwin ] && echo "  La prochaine fois : l'application Clap (Bureau, Launchpad ou Dock)." || echo "  La prochaine fois : Clap, dans tes applications."
+proposer_suppression() {
+  # le dossier téléchargé ne sert plus : on propose de le supprimer, jamais d'office ; seulement s'il ne contient que ce que Clap
+  # y a mis (et le dossier « clap-… » qui l'entoure, s'il ne contient rien d'autre)
+  [ -n "$PAQUET" ] && [ -d "$PAQUET" ] || return 0
+  local cible p parent q r oui=0
+  cible="$(reel "$PAQUET")"
+  [ "$cible" = "$(reel "$DEST")" ] && return 0
+  for p in "$cible"/* "$cible"/.[!.]*; do
+    [ -e "$p" ] || continue
+    case "$(basename "$p")" in "Installer Clap.command"|"Lancer Clap.command"|"Lis-moi.txt"|.DS_Store) ;; *) return 0 ;; esac
+  done
+  parent="$(dirname "$cible")"
+  case "$(basename "$parent")" in clap-*) [ "$(ls -A "$parent" | grep -vc '^\.DS_Store$')" = 1 ] && cible="$parent" ;; esac
+  case "$(reel "$DEST")/" in "$cible"/*) return 0 ;; esac
+  [ "$cible" = "$(reel "$HOME")" ] && return 0
+  q="Clap est installé dans $DEST. Le dossier téléchargé ne sert plus : $cible. Je le supprime ?"
+  if [ "$OS" = darwin ] && command -v osascript >/dev/null; then
+    r="$(osascript -e 'on run argv' -e 'display dialog (item 1 of argv) buttons {"Garder", "Supprimer"} default button "Garder" with title "Clap"' -e 'end run' "$q" 2>/dev/null || true)"
+    case "$r" in *Supprimer*) oui=1 ;; esac
+  elif [ -t 0 ]; then
+    echo; read -r -t 300 -p "  $q (o puis Entrée pour le supprimer, Entrée pour le garder) " r || r=""
+    case "$r" in o|O|oui|Oui|OUI) oui=1 ;; esac
+  fi
+  if [ "$oui" = 1 ]; then
+    if rm -rf "$cible" 2>/dev/null; then ok "Dossier téléchargé supprimé"; else info "Je n'ai pas pu supprimer $cible : tu peux le mettre à la corbeille toi-même."; fi
+  else info "Le dossier téléchargé est gardé : tu peux le supprimer quand tu veux, il ne sert plus."; fi
+}
+[ -n "${CLAP_SANS_LANCER:-}" ] || proposer_suppression || true
 [ -n "${CLAP_SANS_LANCER:-}" ] || bash "$CLAP/lanceurs/lanceur.sh" --cache

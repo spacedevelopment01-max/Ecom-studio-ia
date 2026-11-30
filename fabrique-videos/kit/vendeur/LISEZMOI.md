@@ -23,7 +23,11 @@ clé avant de donner le fichier (à faire quand les ventes le justifient).
 ## 3. Fabriquer et publier une version
 1. Change `VERSION`, écris ce qui est nouveau dans `vendeur/notes.txt` (2 ou 3 lignes simples).
 2. `bash emballer.sh` : fabrique, pour chaque offre, `-windows.zip` et `-mac.zip` (à vendre) et `-maj.zip` (la mise à jour),
-   puis `dist/maj.json`. Il vérifie lui-même qu'aucune phrase des consignes n'est en clair dans les paquets, et s'arrête sinon.
+   puis `dist/maj.json`. Il vérifie lui-même qu'aucune phrase des consignes n'est en clair dans les paquets (y compris dans
+   l'archive enfermée dans « Installer Clap »), et que chaque paquet décompressé montre exactement 3 éléments ; il s'arrête sinon.
+   Depuis 2.33, « Installer Clap » est autonome : tout Clap est dedans (environ 12 Mo, dont 10 Mo pour la police des émojis).
+   Windows : quelques lignes de commande, le repère « ::CLAP-ARCHIVE:: », puis l'archive zip ajoutée telle quelle ; Mac et
+   Linux : un script, puis l'archive tar.gz. Le début de ces deux fichiers est dans `lanceurs/autonome/`.
 3. Mets `maj.json` et les deux `-maj.zip` en ligne, et les paquets Windows et Mac dans les avantages « File Downloads » de Polar.
 4. Pour ton propre ordinateur, sans licence : `bash emballer.sh --perso` (`dist/clap-<version>-windows.zip` et `-mac.zip`,
    recettes en clair : jamais à vendre ni à donner).

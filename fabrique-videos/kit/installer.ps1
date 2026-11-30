@@ -1,18 +1,28 @@
 ﻿# Installe Clap sous Windows, tout seul : rien à installer avant, aucune question, aucun droit d'administrateur.
 # Lancé par « Installer Clap » (ou par « Lancer Clap » quand il manque quelque chose). On peut le relancer sans risque :
 # ce qui est déjà là est gardé, et il reprend où il s'était arrêté.
-# Clap est installé dans le dossier de l'utilisateur (C:\Users\<toi>\Clap) : hors de OneDrive et des Téléchargements, il ne
-# bouge plus ; le dossier téléchargé peut être supprimé. Ce qu'il télécharge (Node, Python, Git, Claude Code, la transcription)
+# Depuis 2.33, « Installer Clap » contient tout Clap : il sort son archive dans un dossier temporaire et lance ce fichier depuis
+# là (CLAP_PAQUET = le chemin de « Installer Clap », dans le dossier téléchargé). Clap est installé dans le dossier de
+# l'utilisateur (C:\Users\<toi>\Clap) : hors de OneDrive et des Téléchargements, il ne bouge plus ; à la fin, l'installation
+# propose de mettre le dossier téléchargé à la corbeille. Ce qu'il télécharge (Node, Python, Git, Claude Code, la transcription)
 # va dans .clap\systeme ; ce qui existe déjà sur l'ordinateur (Node, Git, Claude Code) est réutilisé.
 param([switch]$SansLancer)
 $ErrorActionPreference = "Stop"
+# une installation d'avant 2.32 (tout à la racine du dossier) : le lanceur la range d'abord dans « .clap », puis relance l'installation
+if ((Split-Path -Leaf $PSScriptRoot) -ne ".clap" -and (Test-Path (Join-Path $PSScriptRoot "app\serveur.mjs")) -and (Test-Path (Join-Path $PSScriptRoot "lanceurs\lanceur.ps1"))) {
+  & (Join-Path $PSScriptRoot "lanceurs\lanceur.ps1"); exit $LASTEXITCODE
+}
+# le dossier où l'utilisateur a décompressé Clap (« Installer Clap » autonome) : il ne sert plus après l'installation
+$PAQUET = $null
+if ($env:CLAP_PAQUET) { try { $PAQUET = Split-Path -Parent ([IO.Path]::GetFullPath($env:CLAP_PAQUET)) } catch {} }
+Remove-Item Env:CLAP_PAQUET, Env:CLAP_TEMP -ErrorAction SilentlyContinue   # Clap, lancé à la fin, n'en hérite pas
 $ProgressPreference = "SilentlyContinue"
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13 } catch { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 }
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $Host.UI.RawUI.WindowTitle = "Installation de Clap" } catch {}
 $JOURNAL = Join-Path $env:TEMP "clap-installation.log"
 try { Start-Transcript -Path $JOURNAL -Force | Out-Null } catch {}
-$SRC = $PSScriptRoot                       # le dossier caché « .clap » de ce paquet
-$SRC_CLIENT = Split-Path -Parent $SRC      # le dossier Clap que voit l'utilisateur
+$SRC = $PSScriptRoot                       # le dossier « .clap » sorti d'« Installer Clap » (ou celui de Clap installé)
+$SRC_CLIENT = Split-Path -Parent $SRC      # son dossier parent (temporaire, ou le dossier Clap installé)
 $script:etape = "1/6 (la préparation)"; $script:conseil = ""
 function Etape($n, $titre, $duree) { Write-Host ""; Write-Host "$n/6  $titre" -ForegroundColor Yellow -NoNewline; if ($duree) { Write-Host "   ($duree)" -ForegroundColor DarkGray } else { Write-Host "" }; $script:etape = "$n/6 ($titre)"; $script:conseil = "" }
 function Ok($t) { Write-Host "     [OK] $t" -ForegroundColor Green }
@@ -24,6 +34,42 @@ function Telecharger($url, $dest) {
 function Somme($f) { return (Get-FileHash -Algorithm SHA256 $f).Hash.ToLower() }
 function Pareil($a, $b) { try { return ([IO.Path]::GetFullPath($a).TrimEnd('\') -ieq [IO.Path]::GetFullPath($b).TrimEnd('\')) } catch { return $false } }
 $ARCH = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64" -or $env:PROCESSOR_ARCHITEW6432 -eq "ARM64") { "arm64" } else { "x64" }
+function ProposerSuppression {
+  # le dossier téléchargé ne sert plus : on propose de le mettre à la corbeille, jamais d'office ; seulement s'il ne contient que
+  # ce que Clap y a mis (et le dossier « clap-… » qui l'entoure, si « Extraire tout » l'a créé et qu'il ne contient rien d'autre)
+  if (-not $PAQUET -or -not (Test-Path -LiteralPath $PAQUET) -or (Pareil $PAQUET $DEST)) { return }
+  $cible = [IO.Path]::GetFullPath($PAQUET).TrimEnd('\')
+  $permis = "Installer Clap.bat", "Lancer Clap.bat", "Lis-moi.txt", "desktop.ini", "Thumbs.db"
+  foreach ($e in @(Get-ChildItem -LiteralPath $cible -Force)) { if ($permis -notcontains $e.Name) { return } }
+  $parent = Split-Path -Parent $cible
+  if ($parent -and (Split-Path -Leaf $parent) -like "clap-*") {
+    if (@(Get-ChildItem -LiteralPath $parent -Force | Where-Object { $_.Name -ne "desktop.ini" }).Count -eq 1) { $cible = $parent }
+  }
+  $d = [IO.Path]::GetFullPath($DEST).TrimEnd('\') + '\'
+  if ($d.StartsWith($cible + '\', [StringComparison]::OrdinalIgnoreCase) -or (Pareil $cible $env:USERPROFILE)) { return }
+  $q = "Clap est installé dans $DEST.`n`nLe dossier téléchargé ne sert plus :`n$cible`n`nJe le mets à la corbeille ?"
+  $oui = $false
+  try { Add-Type -AssemblyName System.Windows.Forms; $oui = ([System.Windows.Forms.MessageBox]::Show($q, "Clap", "YesNo", "Question") -eq "Yes") }
+  catch { $r = Read-Host "  Le dossier téléchargé ($cible) ne sert plus. Je le mets à la corbeille ? Tape O puis Entrée (ou seulement Entrée pour le garder)"; $oui = ($r -match '^\s*(o|oui)\s*$') }
+  if (-not $oui) { Info "Le dossier téléchargé est gardé : tu peux le supprimer quand tu veux, il ne sert plus."; return }
+  # cette fenêtre l'utilise encore : il part à la corbeille dès qu'elle se ferme (un petit script, caché, qui attend)
+  $pp = 0; try { $pp = [int](Get-CimInstance Win32_Process -Filter "ProcessId = $PID").ParentProcessId } catch {}
+  $c = $cible.Replace("'", "''")
+  $f = Join-Path $env:TEMP ("clap-ranger-" + [guid]::NewGuid().ToString("N") + ".ps1")
+  @(
+    "`$ErrorActionPreference = 'SilentlyContinue'",
+    "if ($pp) { Wait-Process -Id $pp -Timeout 900 }",
+    "Start-Sleep -Seconds 2",
+    "Add-Type -AssemblyName Microsoft.VisualBasic",
+    "for (`$i = 0; `$i -lt 30 -and (Test-Path -LiteralPath '$c'); `$i++) {",
+    "  try { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory('$c', 'OnlyErrorDialogs', 'SendToRecycleBin') } catch { Start-Sleep -Seconds 2 }",
+    "}",
+    "Remove-Item -LiteralPath `$PSCommandPath -Force"
+  ) | Set-Content -Encoding UTF8 -LiteralPath $f
+  $psExe = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
+  Start-Process -FilePath $psExe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$f`"" -WindowStyle Hidden -WorkingDirectory $env:TEMP | Out-Null
+  Ok "Le dossier téléchargé part à la corbeille dès que cette fenêtre se ferme"
+}
 
 try {
 Write-Host ""
@@ -37,7 +83,8 @@ $base = if ($env:CLAP_DESTINATION) { $env:CLAP_DESTINATION } else { Join-Path $e
 if ((Pareil $SRC_CLIENT $base) -or (Test-Path (Join-Path $SRC "systeme"))) { $DEST = $SRC_CLIENT }   # déjà installé ici (ou ancienne installation rangée sur place) : on répare sur place
 else {
   $DEST = $base; $k = 2
-  while ((Test-Path $DEST) -and (Get-ChildItem -LiteralPath $DEST -Force | Select-Object -First 1) -and -not (Test-Path (Join-Path $DEST ".clap\VERSION")) -and -not (Test-Path (Join-Path $DEST "app\serveur.mjs"))) { $DEST = "$base $k"; $k++ }
+  # un dossier déjà là et pas à Clap : « Clap 2 »… (sauf le dossier où il vient d'être décompressé)
+  while ((Test-Path $DEST) -and -not ($PAQUET -and (Pareil $DEST $PAQUET)) -and (Get-ChildItem -LiteralPath $DEST -Force | Select-Object -First 1) -and -not (Test-Path (Join-Path $DEST ".clap\VERSION")) -and -not (Test-Path (Join-Path $DEST "app\serveur.mjs"))) { $DEST = "$base $k"; $k++ }
 }
 $CLAP = Join-Path $DEST ".clap"
 try { $libre = (Get-PSDrive -Name ([IO.Path]::GetPathRoot($DEST).Substring(0, 1))).Free } catch { $libre = $null }
@@ -45,15 +92,17 @@ if ($libre -and $libre -lt 2.5GB -and -not (Test-Path (Join-Path $CLAP "systeme\
 if (-not (Pareil $DEST $SRC_CLIENT)) {
   Info "Je range Clap dans $DEST"
   New-Item -ItemType Directory -Force -Path $CLAP | Out-Null
+  & attrib.exe +h +s "$CLAP" | Out-Null   # caché dès sa création
   # le code : remplacé ; tes données (si Clap était déjà là) : jamais écrasées
   & robocopy.exe "$SRC" "$CLAP" /E /XD "$SRC\donnees" "$SRC\systeme" /NFL /NDL /NJH /NJS /NP /R:2 /W:1 | Out-Null
   if ($LASTEXITCODE -ge 8) { throw "la copie de Clap n'a pas marché (code $LASTEXITCODE)" }
   & robocopy.exe "$SRC\donnees" "$CLAP\donnees" /E /XC /XN /XO /NFL /NDL /NJH /NJS /NP /R:2 /W:1 | Out-Null
   if ($LASTEXITCODE -ge 8) { throw "la copie des réglages de départ n'a pas marché (code $LASTEXITCODE)" }
-  foreach ($n in "Installer Clap.bat", "Lancer Clap.bat", "Lis-moi.txt") { if (Test-Path (Join-Path $SRC_CLIENT $n)) { Copy-Item -LiteralPath (Join-Path $SRC_CLIENT $n) -Destination (Join-Path $DEST $n) -Force } }
-  # le dossier téléchargé sait maintenant où est Clap (son « Lancer Clap » ouvre celui-ci)
-  try { [IO.File]::WriteAllText((Join-Path $SRC "installe-ailleurs.txt"), $DEST, (New-Object Text.UTF8Encoding $false)) } catch {}
+  # à la racine : « Lancer Clap » et « Lis-moi » (jamais l'installeur : tout Clap est déjà ici)
+  foreach ($n in "Lancer Clap.bat", "Lis-moi.txt") { $f = Join-Path $SRC "lanceurs\windows\$n"; if (Test-Path -LiteralPath $f) { Copy-Item -LiteralPath $f -Destination (Join-Path $DEST $n) -Force } }
 }
+# le « Lancer Clap » du dossier téléchargé sait ainsi où est Clap (il ouvre celui-ci)
+try { $e = Join-Path $env:LOCALAPPDATA "Clap"; New-Item -ItemType Directory -Force -Path $e | Out-Null; [IO.File]::WriteAllText((Join-Path $e "emplacement.txt"), $DEST, (New-Object Text.UTF8Encoding $false)) } catch {}
 # une installation d'avant 2.32 dans ce dossier (tout à la racine) : on la range d'abord, sans rien perdre
 if (Test-Path (Join-Path $DEST "app\serveur.mjs")) { & (Join-Path $CLAP "lanceurs\migrer.ps1") -Client $DEST; if ($LASTEXITCODE) { throw "le rangement de l'ancienne installation n'a pas abouti" } }
 # les fichiers téléchargés portent la marque d'Internet : on la retire (sinon Windows redemande à chaque ouverture)
@@ -182,13 +231,8 @@ Info "Vérification du moteur vidéo (une vraie vidéo d'essai d'une seconde)…
 & $py outils/moteur.py --reparer | Out-Null
 if ($LASTEXITCODE) { Info "Le moteur vidéo n'est pas encore prêt : Clap finira de le réparer tout seul à son ouverture, et ne paiera aucune voix avant." } else { Ok "Moteur vidéo vérifié (vidéo d'essai réussie)" }
 # les icônes : Bureau, menu Démarrer (Clap s'ouvre sans fenêtre noire), et « Mes vidéos Clap » dans le dossier
+try { & (Join-Path $CLAP "lanceurs\raccourcis.ps1") -Creer } catch { Info "Je n'ai pas pu créer les icônes de Clap ($($_.Exception.Message))." }
 $sh = New-Object -ComObject WScript.Shell
-$psExe = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
-$ico = Join-Path $CLAP "app\images\clap.ico"
-$argsClap = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$(Join-Path $CLAP 'lanceurs\lanceur.ps1')`" -Cache"
-foreach ($lnk in (Join-Path ([Environment]::GetFolderPath("Desktop")) "Clap.lnk"), (Join-Path ([Environment]::GetFolderPath("Programs")) "Clap.lnk")) {
-  try { $s = $sh.CreateShortcut($lnk); $s.TargetPath = $psExe; $s.Arguments = $argsClap; $s.WorkingDirectory = $CLAP; $s.IconLocation = "$ico,0"; $s.WindowStyle = 7; $s.Description = "Clap, l'atelier de vidéos"; $s.Save() } catch { Info "Je n'ai pas pu créer l'icône $lnk" }
-}
 New-Item -ItemType Directory -Force -Path "$CLAP\donnees\comptes" | Out-Null
 try { $s = $sh.CreateShortcut((Join-Path $DEST "Mes vidéos Clap.lnk")); $s.TargetPath = Join-Path $CLAP "donnees\comptes"; $s.Description = "Tes chaînes et leurs vidéos"; $s.Save() } catch {}
 Ok "Icône Clap sur le Bureau et dans le menu Démarrer"
@@ -200,6 +244,7 @@ try { Stop-Transcript | Out-Null; Copy-Item $JOURNAL (Join-Path $CLAP "donnees\i
 Write-Host ""
 Write-Host "  C'est prêt : Clap s'ouvre dans sa fenêtre." -ForegroundColor Green
 Write-Host "  La prochaine fois : l'icône Clap, sur le Bureau ou dans le menu Démarrer."
+if (-not $SansLancer) { try { ProposerSuppression } catch { Info "Le dossier téléchargé est gardé : tu peux le supprimer quand tu veux, il ne sert plus." } }
 if (-not $SansLancer) { & (Join-Path $CLAP "lanceurs\lanceur.ps1") -Cache }
 Start-Sleep -Seconds 8
 exit 0

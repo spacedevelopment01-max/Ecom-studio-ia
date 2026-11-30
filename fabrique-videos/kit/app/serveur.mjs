@@ -84,9 +84,10 @@ function miseEnRoute(d) {
 }
 
 const TYPES = {'.ttf': 'font/ttf', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp4': 'video/mp4', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.woff2': 'font/woff2', '.ics': 'text/calendar; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon'};
-/** le manifeste qui rend une page installable comme une application (page de l'ordinateur et page téléphone) */
+/** le manifeste qui rend une page installable comme une application (page de l'ordinateur et page téléphone). « ?v=2 » : la
+ * nouvelle icône (2.33) ; le navigateur et la fenêtre de Clap ne la confondent pas avec l'ancienne, gardée en mémoire. */
 const manifeste = (base, nom) => JSON.stringify({name: nom, short_name: 'Clap', id: base, start_url: base, scope: base, display: 'standalone', orientation: 'any',
-	background_color: '#0b0d1c', theme_color: '#0b0d1c', lang: 'fr', icons: [192, 512].map((t) => ({src: `${base}images/clap-${t}.png`, sizes: `${t}x${t}`, type: 'image/png', purpose: 'any'}))});
+	background_color: '#0b0d1c', theme_color: '#0b0d1c', lang: 'fr', icons: [192, 512].map((t) => ({src: `${base}images/clap-${t}.png?v=2`, sizes: `${t}x${t}`, type: 'image/png', purpose: 'any'}))});
 // un service worker minimal (la page téléphone ne l'enregistre que sur une adresse sûre : en https, jamais sur le Wi-Fi en http)
 const SW = "self.addEventListener('install', () => self.skipWaiting());\nself.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));\nself.addEventListener('fetch', () => {});\n";
 const envoyer = (res, code, contenu, type = 'application/json', plus = {}) => { res.writeHead(code, {'Content-Type': type, 'Cache-Control': 'no-store', ...plus}); res.end(contenu); };
