@@ -4,8 +4,12 @@
   python3 outils/prepare.py donnees/comptes/<compte>/videos/<id> [--vitesse 1.1]
 
 Entrées : texte.txt (le texte propre, sans indications) et voix.mp3.
-Sorties : voix_finale.wav, minutage.json (chaque mot avec son temps), controle.txt (écarts entre le texte et ce qui est dit).
-remplacements.json (facultatif) : [[["trois","degrés"],["3","degrés"]], ...] pour écrire les nombres en chiffres dans les sous-titres.
+Sorties : voix_finale.wav, minutage.json (chaque mot de texte.txt avec son temps), controle.txt (écarts entre le texte et ce
+qui est dit), minutage_transcrit.json (les mots tels que la transcription les a écrits, pour comparer).
+Les sous-titres montrent les mots exacts de texte.txt (orthographe, ponctuation) : la transcription ne sert qu'aux temps
+(elle écrit parfois « remettre » pour « remèdes », « ick » pour « hic »).
+remplacements.json (facultatif) : [[["trois","degrés"],["3","degrés"]], ...] pour écrire les nombres en chiffres dans les
+sous-titres (les mots de gauche sont ceux de texte.txt, ponctuation comprise).
 Règle : on ne coupe QUE dans les vrais silences (jamais d'après la transcription), et on accélère au plus de 1,12.
 """
 import json, sys, subprocess, pathlib, shutil
@@ -22,6 +26,46 @@ def langue(d):
             l = json.loads(p.read_text(encoding='utf-8')).get('langue')
             if l: return l
     return 'fr'
+
+def caler_mots(d, m):
+    """Les sous-titres : les mots exacts de texte.txt, chacun au temps où la voix le dit (minutage_transcrit.json, écrit par
+    silences.py). Un mot que la transcription a mal écrit (« Ick » pour « hic ») prend le temps du passage entendu, partagé
+    selon la longueur des mots ; les mots dits en trop sont retirés ; un mot du texte jamais entendu reçoit un temps très court
+    à sa place. La ponctuation seule (« : », « ! », « » ») se colle au mot d'à côté. Sans effet si le texte ne ressemble pas
+    à la voix (les temps de silences.py restent alors)."""
+    import re, difflib
+    tr = d / 'minutage_transcrit.json'
+    if not (d / 'texte.txt').exists() or not tr.exists(): return
+    n = lambda w: re.sub(r'[\W_]', '', w.lower())
+    T = (d / 'texte.txt').read_text(encoding='utf-8').replace('’', "'").split()
+    B = [x for x in json.loads(tr.read_text(encoding='utf-8'))['mots'] if n(x['w'])]
+    Ti = [i for i, w in enumerate(T) if n(w)]
+    A, Bn = [n(T[i]) for i in Ti], [n(x['w']) for x in B]
+    sm = difflib.SequenceMatcher(None, A, Bn, autojunk=False)
+    if not A or not B or sm.ratio() < 0.6:
+        print('⚠️ Sous-titres : le texte ressemble trop peu à la voix, temps des mots laissés tels quels'); return
+    tps = {}
+    for op, a1, a2, b1, b2 in sm.get_opcodes():
+        if op == 'equal':
+            for k in range(a2 - a1): tps[Ti[a1 + k]] = (B[b1 + k]['s'], B[b1 + k]['e'])
+        elif op == 'replace':   # même passage écrit autrement : le temps du passage partagé selon la longueur des mots
+            s, e = B[b1]['s'], B[b2 - 1]['e']; L = sum(len(A[k]) for k in range(a1, a2)) or 1; c = s
+            for k in range(a1, a2):
+                du = (e - s) * len(A[k]) / L; tps[Ti[k]] = (round(c, 3), round(c + du, 3)); c += du
+        elif op == 'delete':
+            t0 = B[b1 - 1]['e'] if b1 > 0 else (B[0]['s'] if B else 0)
+            for k in range(a1, a2): tps[Ti[k]] = (t0, round(t0 + 0.05, 3))
+    mots, avant, ecarts = [], '', sum(1 for op in sm.get_opcodes() if op[0] != 'equal')
+    for i, w in enumerate(T):
+        if i in tps: mots.append({'w': avant + w, 's': tps[i][0], 'e': tps[i][1]}); avant = ''
+        elif re.fullmatch(r'[«“(\[¿¡]+', w): avant += w + ('\u00a0' if w.endswith('«') else '')   # ouvrante : sur le mot suivant
+        elif not mots: avant += w + ' '
+        elif re.fullmatch(r'[;:!?»]+', w): mots[-1]['w'] += '\u00a0' + w        # espace insécable devant ; : ! ? »
+        elif re.fullmatch(r'[.,…)\]”]+', w): mots[-1]['w'] += w
+        else: mots[-1]['w'] += ' ' + w
+    if avant.strip() and mots: mots[-1]['w'] += ' ' + avant.strip()
+    m['mots'] = mots
+    print(f'Sous-titres calés sur texte.txt ({len(mots)} mots, {ecarts} écart(s) d’écriture avec la transcription corrigé(s))')
 
 def pauses(d, m):
     """pauses.json = [{"apres": "les derniers mots avant la pause", "duree": 3}] : insère un vrai silence dans voix_finale.wav
@@ -89,6 +133,7 @@ def main():
     run('python3', str(OUT / 'silences.py'), str(d / 'texte.txt'), str(d / 'mots.json'), str(d / 'voix.wav'), str(d), str(K), '0.5', '0.36')
     run('ffmpeg', '-v', 'error', '-y', '-i', str(d / 'voix_court.wav'), '-af', f'atempo={K}', str(d / 'voix_finale.wav'))
     m = json.loads((d / 'minutage.json').read_text(encoding='utf-8'))
+    caler_mots(d, m)
     rp = d / 'remplacements.json'
     if rp.exists():
         R = json.loads(rp.read_text(encoding='utf-8')); B = m['mots']; M = []; i = 0

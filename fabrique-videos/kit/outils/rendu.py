@@ -45,6 +45,10 @@ def preparer_moteur(D):
 def main():
     if len(sys.argv) < 2: print(__doc__); sys.exit(1)
     D = pathlib.Path(sys.argv[1]).resolve(); brouillon = '--brouillon' in sys.argv
+    if '--sans-musique' in sys.argv:   # formats calculés : la musique est dans voix_finale.wav, on la retirerait mal ici
+        if (D / 'son_tiktok.wav').exists(): run(sys.executable, RACINE / 'outils' / 'physique' / 'tiktok.py', D); return
+        if (D / 'plans.tsx').exists() and 'formats/illusion' in (D / 'plans.tsx').read_text(encoding='utf-8'):
+            run(sys.executable, RACINE / 'outils' / 'illusions' / 'sans_musique.py', D); return
     cfg = preparer_moteur(D)
     npx = systeme.npx(); ffmpeg = systeme.ffmpeg()
     run(npx, 'tsc', '--noEmit', '-p', '.', cwd=M)

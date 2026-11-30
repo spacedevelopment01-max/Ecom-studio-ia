@@ -1,4 +1,4 @@
-# Le style « illusion » 🌀 (illusions d'optique)
+# Le style « illusion » 👁 (illusions d'optique)
 
 Un défi pour les yeux et le cerveau du spectateur. Un sujet fait de points lumineux (un animal, un objet, une forme, un
 mot) ou sa silhouette pleine **tourne sur lui-même**, régulièrement. Rien à l'écran ne dit s'il tourne vers la droite ou

@@ -19,6 +19,22 @@ surtout ceux-là, en les alternant. Les formats sont des composants prêts à re
 | `avantapres` | ⏳ Avant / Après | deux époques l'une au-dessus de l'autre | `bas` |
 | `expression` | 🗣 L'origine des expressions | la fiche de l'expression, puis son histoire en images | `bas` |
 | `pov` | 👀 POV | « POV : tu es… », à la première personne, sur de vraies images | `bas` |
+| `bonhommes` | ✏️ Bonhommes et mèmes | un bonhomme bâton explique avec humour : schémas qui se dessinent, bulles, mèmes dessinés (`styles/bonhommes.md`) | `bas` |
+| `astuce` | 💡 L'astuce du quotidien | une astuce vraie montrée pas à pas, objets dessinés qui bougent seuls, jamais de main (`styles/astuce.md`) | `aucun` (le format dessine les siens) |
+| `etsi` | 🌍 Et si… ? | une question folle, une réponse scientifique vérifiée, en schémas animés (`styles/etsi.md`) | `bas` + `"sousTitresTaille": "petit"` |
+| `peur` | 🌒 Histoires qui font peur | légendes et faits étranges vérifiés, nuit, brume, vent, sous-titres jaunes mot par mot (`styles/peur.md`) | `aucun` (le format dessine les siens) |
+| `emojis` | 🤔 Devine avec des émojis | 4 à 6 devinettes en grands émojis, compte à rebours, cases de lettres, réponse (`styles/emojis.md`) | `bas` |
+| `preferes` | 🔴 Tu préfères… ? | 3 à 5 dilemmes, écran coupé en deux couleurs, « OU », réponse en commentaire (`styles/preferes.md`) | `aucun` |
+| `duel` | ⚔️ A contre B | écran partagé, 3 ou 4 critères vérifiés en barres, le vainqueur ou « à toi de juger » (`styles/duel.md`) | `bas` + `"sousTitresTaille": "petit"` |
+| `echappe` | 🔵 La balle va-t-elle s'échapper ? | des balles dans des anneaux qui tournent, jusqu'à l'évasion ; **sans voix**, calculé par l'ordinateur (`styles/echappe.md`) | `aucun` |
+| `course` | 🏁 La course éliminatoire | des billes-drapeaux dans une arène dont le mur cède ; la dernière gagne, la physique décide ; **sans voix** (`styles/course.md`) | `aucun` |
+| `fondhypnotique` | 🌀 Histoire sur fond hypnotique | l'histoire racontée en haut, une animation physique apaisante en bas (`styles/fondhypnotique.md`) | `aucun` (sous-titres dans `<SousTitresHaut>`) |
+| `illusion` | 👁 Illusions d'optique | un sujet en points lumineux tourne sur lui-même ; le défi : le voir tourner dans l'autre sens ; **sans voix** (`styles/illusion.md`) | `aucun` |
+
+**Les onze derniers styles ont chacun leur recette complète dans `recettes/styles/<id>.md` (écriture, composants, pièges) :
+lis-la avant d'écrire et de monter une vidéo de ce style.** Leur exemple est dans `exemples/styles/<id>.tsx`. Aucun ne demande
+de clé Pixabay (dessins, émojis et calculs du kit) ; `preferes`, `duel` et `fondhypnotique` peuvent prendre de vraies images
+si la clé existe.
 
 ## Les images réelles (styles reel, histoire_ecran, top, avantapres, expression, pov)
 - `python3 outils/medias.py <dossier> "<recherche en anglais>" [--video] [--nombre 3] [--nom prefixe]` (gratuit, Pixabay).
@@ -54,6 +70,31 @@ surtout ceux-là, en les alternant. Les formats sont des composants prêts à re
 - **Expression** : `<Expression expression sens />` en ouverture, puis l'histoire en images réelles.
 - **Histoire à l'écran** : `<Media src="medias/fond.mp4" assombrir={0.35} />` pendant toute la vidéo (vagues, route de nuit,
   pluie, forêt…) et `"sousTitres": "centre"` : la phrase s'affiche en gros au milieu.
+- **Bonhommes, astuce, Et si…, peur** : tout se place dans le plan du format (`<PlanBh>`, `<PlanAstuce>`, `<PlanEtsi>`,
+  `<PlanPeur>`). `astuce` et `peur` dessinent leurs propres sous-titres : `"sousTitres": "aucun"`. Pour `peur`, le son de fond
+  se règle dans le plan (`<PlanPeur ambiance="vent" volume={0.4}>`) ; s'il manque `moteur/public/sons/vent.wav`, lance
+  `python3 outils/ambiances.py moteur/public/sons` (gratuit).
+- **Devine avec des émojis** : `<IntroEmojis total={N} …/>` en premier plan (même règle que les quiz : N = le vrai nombre de
+  devinettes, la voix dit « Tu fais N sur N ? »), puis une `<Devinette …/>` par plan, puis `<FinEmojis …/>` ; `pauses.json` :
+  3,5 s après chaque catégorie dite. **Jamais le titre d'une œuvre, une marque ni un mot de la réponse écrits avant la réponse.**
+- **Tu préfères… ?** : un `<Dilemme …/>` par plan (le premier montre ses deux choix dès 0,5 s), puis `<FinPreferes …/>` ;
+  `pauses.json` : 3,5 s après chaque dilemme. **Jamais de pourcentage de votes.**
+- **A contre B** : un seul plan `<Duel …/>`. Chaque valeur vérifiée dans deux sources ; « ≈ » ou une fourchette quand ça
+  varie ; aucun chiffre si les sources se contredisent. `pauses.json` : 1,5 à 2 s après « Alors, qui gagne ? ».
+- **Echappe** et **Course** : `<Echappe />` ou `<Course />` sur toute la vidéo ; **Fond hypnotique** : `<FondHypnotique />` en
+  premier, `<Haut>…</Haut>` pour chaque image du haut, `<SousTitresHaut mots={minutage.mots} titre="…" />` en dernier.
+- **Illusions d'optique** : rien à écrire dans `plans.tsx` ni dans `config.json` : `outils/illusions/fabriquer.py` fait tout,
+  `outils/illusions/controle_illusion.py` vérifie la règle d'or.
+
+## Les formats calculés par l'ordinateur (echappe, course, fondhypnotique, illusion)
+- Le calcul se fait AVANT le rendu, en Python, gratuitement, avec une graine : `outils/physique/echappe.py`, `course.py` ou
+  `fond.py <dossier> --graine auto --compte <compte>` ; `outils/illusions/fabriquer.py` pour les illusions. Même graine = même
+  vidéo ; chaque compte a son registre (`physique-faites.json`, `illusions-faites.json`) pour ne jamais refaire la même.
+- `echappe`, `course` et `illusion` sont **sans voix** : le script écrit le son (`voix_finale.wav` = la musique et les notes),
+  `config.json` et `minutage.json`. `fondhypnotique` a une voix comme `reel` : `fond.py` se lance APRÈS `prepare.py`.
+- Version TikTok sans musique : `outils/physique/tiktok.py <dossier>` (echappe, course) ou `outils/illusions/sans_musique.py`
+  (illusion) ; jamais `rendu.py --sans-musique`, qui garderait la musique (elle est dans la piste voix).
+- **Course : Clap ne choisit jamais le vainqueur** et ne relance jamais un calcul pour en changer.
 
 Pour tous : la première image n'est jamais vide (le titre ou la question est là dès l'image 0), quelque chose bouge toutes
 les 2 à 4 secondes, la planche (`controle.jpg`) est vérifiée image par image avant de montrer la vidéo.

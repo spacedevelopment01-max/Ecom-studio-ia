@@ -63,9 +63,9 @@ if (-not (Test-Path "$SYS\python\Scripts\python.exe")) {
 }
 Ok "Python"
 
-$script:etape = "la transcription (faster-whisper)"
+$script:etape = "la transcription (faster-whisper) et les images (Pillow)"
 Write-Host "Transcription (environ 500 Mo la première fois)…"
-& "$SYS\uv\uv.exe" pip install --quiet --python "$SYS\python\Scripts\python.exe" faster-whisper numpy; if ($LASTEXITCODE) { throw "pip" }
+& "$SYS\uv\uv.exe" pip install --quiet --python "$SYS\python\Scripts\python.exe" faster-whisper numpy pillow; if ($LASTEXITCODE) { throw "pip" }
 & "$SYS\python\Scripts\python.exe" -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')"; if ($LASTEXITCODE) { throw "modèle" }
 Ok "Transcription"
 
@@ -102,6 +102,7 @@ $script:etape = "les bruitages et les musiques"
 $py = "$SYS\python\Scripts\python.exe"
 if (-not (Test-Path moteur/public/sons/pop.wav)) { Push-Location outils; & $py sons.py ../moteur/public/sons | Out-Null; & $py musique_marche.py ../moteur/public/sons/marche.wav 120 | Out-Null; Pop-Location }
 if (-not (Test-Path moteur/public/musiques/liste.json)) { & $py outils/musiques.py moteur/public/musiques 120 | Out-Null }
+if (-not ((Test-Path moteur/public/sons/vent.wav) -and (Test-Path moteur/public/sons/vagues.wav))) { & $py outils/ambiances.py moteur/public/sons | Out-Null }
 New-Item -ItemType Directory -Force -Path donnees/musiques | Out-Null
 Ok "Bruitages et 6 musiques"
 $script:etape = "ton premier compte"

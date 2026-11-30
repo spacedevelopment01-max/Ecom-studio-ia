@@ -3,6 +3,9 @@
 
   python3 outils/mise_a_jour.py <adresse du paquet> <empreinte sha256>
   python3 outils/mise_a_jour.py <adresse> <empreinte> --module <id>   -> installe une nouveauté achetée (onglet « Nouveautés »)
+  python3 outils/mise_a_jour.py --completer   -> fabrique ou installe ce qu'une nouvelle version demande en plus de
+                                                 l'installation d'origine (sons d'ambiance, Pillow) ; sans risque, rapide si
+                                                 tout est déjà là. Lancé après chaque mise à jour et au démarrage de Clap.
 
 Télécharge le paquet, vérifie qu'il est intact (empreinte), puis remplace les fichiers de Clap. Ne touche jamais à ce qui
 appartient à l'utilisateur ni à ce que l'installation a mis en place : donnees/ (chaînes, vidéos, clés, licence), systeme/
@@ -15,7 +18,19 @@ GARDER = ('donnees/', 'systeme/', 'moteur/node_modules/', 'moteur/public/courant
 
 def garde(r): return any(r == g.rstrip('/') or r.startswith(g) for g in GARDER)
 
+def completer():
+    """Ce que « Installer Clap » fabrique chez le client et qu'une mise à jour n'apporte pas (les .wav ne sont pas dans les
+    paquets ; les paquets Python ne sont installés qu'à l'installation)."""
+    sons, amb = RACINE / 'moteur' / 'public' / 'sons', RACINE / 'outils' / 'ambiances.py'
+    if amb.exists() and not ((sons / 'vent.wav').exists() and (sons / 'vagues.wav').exists()):
+        subprocess.run([sys.executable, str(amb), str(sons)], check=False, stdout=subprocess.DEVNULL)   # style « peur »
+    try: import PIL  # noqa: F401  (Pillow, pour les illusions d'optique)
+    except ImportError:
+        uv = RACINE / 'systeme' / 'uv' / ('uv.exe' if os.name == 'nt' else 'uv')
+        if uv.exists(): subprocess.run([str(uv), 'pip', 'install', '--quiet', '--python', sys.executable, 'pillow'], check=False)
+
 def main():
+    if '--completer' in sys.argv: completer(); return
     if len(sys.argv) < 3: print(__doc__); sys.exit(1)
     url, attendu = sys.argv[1], sys.argv[2].lower()
     module = sys.argv[sys.argv.index('--module') + 1] if '--module' in sys.argv else None
@@ -65,6 +80,8 @@ def main():
         print('Mise à jour des modules du moteur…', flush=True)
         subprocess.run([shutil.which('npm') or shutil.which('npm.cmd') or 'npm', 'install', '--no-audit', '--no-fund'], cwd=RACINE / 'moteur', check=True)
     shutil.rmtree(T, ignore_errors=True)
+    # la NOUVELLE version de ce fichier dit ce qu'il faut fabriquer ou installer en plus (sons d'ambiance, Pillow…)
+    subprocess.run([sys.executable, str(RACINE / 'outils' / 'mise_a_jour.py'), '--completer'], check=False)
     print('✅ Clap ' + (RACINE / 'VERSION').read_text().strip() + ' est installé.')
 
 if __name__ == '__main__': main()

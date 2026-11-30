@@ -19,6 +19,9 @@ voix du plan **tant que le plafond du mois n'est pas atteint**.
   partie précédente n'a pas pu être finie, ne fais pas la suivante : `etat.py erreur` avec l'explication.
 - Une vidéo `sms` suit le choix du compte (`sms_voix`) : à lire, sans voix et sans dépense (`outils/sans_voix.py`), sauf si
   `sms_voix` = true (lue à deux voix, comptée dans le plafond).
+- Une vidéo `echappe`, `course` ou `illusion` est toujours sans voix et sans dépense (hors plafond) : suis sa recette
+  (`recettes/styles/<id>.md`) ; pour une illusion, c'est toi qui écris l'accroche et le défi (premier passage, second
+  passage avec la même graine, rendu, contrôle). Pour une course, jamais de nouveau calcul pour changer le vainqueur.
 - **Rattrapage** (`pilote_jour` avec `"rattrapage": true`) : ce jour-là, l'ordinateur était éteint ou Clap fermé à l'heure
   du pilote. Fais ses vidéos de la même façon, mais leur heure prévue est passée : donne à chacune (`publier` = {jour, heure})
   la prochaine heure libre parmi les `horaires`, au plus une vidéo de rattrapage en plus par jour, jamais deux vidéos à moins

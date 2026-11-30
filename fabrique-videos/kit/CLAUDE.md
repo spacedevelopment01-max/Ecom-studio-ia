@@ -75,11 +75,25 @@ jamais rien de sexuellement explicite.
 ## Les styles de vidéo (lire `recettes/styles.md`)
 
 Une vidéo n'est pas forcément un dessin animé : chaque vidéo a un `style` (dessin, reel, quiz, histoire_ecran, sms, vraifaux,
-top, chiffres, carte, avantapres, expression, pov). Le compte peut préférer certains styles (`styles` dans son état) :
+top, chiffres, carte, avantapres, expression, pov, bonhommes, astuce, etsi, peur, emojis, preferes, duel, echappe, course,
+fondhypnotique, illusion). Le compte peut préférer certains styles (`styles` dans son état) :
 propose surtout ceux-là. Chaque idée et chaque entrée du plan porte son `style`. Les formats sont prêts dans
 `moteur/src/formats/` (exemple complet : `exemples/styles/vitrine.tsx`) ; les vraies images viennent de `outils/medias.py`
 (Pixabay, gratuit, clé rangée par la page dans `donnees/cle-pixabay.txt`). Sans clé Pixabay, n'utilise pas les styles à
 images réelles et dis-lui en une phrase où la coller (Aide › Ma clé Pixabay).
+
+**Les onze styles ajoutés en 2.27** (de `bonhommes` à `illusion`) sont inclus dans Créateur et Pilote. Chacun a sa recette complète dans
+`recettes/styles/<id>.md`, **à lire avant d'écrire et de monter une vidéo de ce style**, et son exemple dans
+`exemples/styles/<id>.tsx`. Aucun ne demande de clé Pixabay. `astuce`, `peur`, `preferes`, `fondhypnotique` et les styles
+sans voix ont `"sousTitres": "aucun"` (le format dessine les siens, ou n'en a pas). Les formats calculés (`echappe`, `course`, le bas de `fondhypnotique`, `illusion`) se calculent
+avant le rendu, gratuitement, avec une graine jamais utilisée sur ce compte (`outils/physique/<format>.py --graine auto
+--compte <compte>`, `outils/illusions/fabriquer.py`). Pour une course, **Clap ne choisit jamais le vainqueur** et ne relance
+jamais un calcul pour le changer. Pour une illusion, n'écris rien à la main (ni `plans.tsx`, ni `config.json`).
+
+**Les styles sans voix** (`echappe`, `course`, `illusion`) suivent le parcours du SMS « à lire » : aucune voix, rien à payer,
+montage direct. À `nouvelle_video`, les 3 versions sont 3 propositions (règle, équipes ou défi, avec l'accroche), sans fait
+à vérifier. À `garder_histoire`, `texte` = [{phrase, image}] seulement : pas de `texte_joue.txt`, pas de `prix_voix`, pas
+d'`outils/ecriture.py`. La page envoie ensuite `garder_texte` {voix: false} (voir le tableau des demandes).
 
 ## Le contrôleur (aucune erreur ne part)
 
@@ -118,7 +132,7 @@ Ce qu'il a dit une fois ne se redemande pas et ne se refait pas.
 
 | type | ce que tu fais |
 |---|---|
-| `verifier_kit` | vérifie node, python3, ffmpeg, `moteur/node_modules`, `python3 -c "import faster_whisper"`, la clé ElevenLabs : variable `ELEVENLABS_API_KEY` **ou** fichier `donnees/cle-elevenlabs.txt` rangé par la page (vérifie seulement qu'elle existe, sans jamais l'afficher ni la lire à voix haute). Écris `mise_en_route.kit` = {node,python,ffmpeg,moteur,transcription,cle} (vrai/faux). Si tout est vrai : `mise_en_route.etape` = 2. Sinon explique simplement quoi faire (relancer « Installer Clap », ou coller sa clé dans la page). |
+| `verifier_kit` | vérifie node, python3, ffmpeg, `moteur/node_modules`, `python3 -c "import faster_whisper"`, `python3 -c "import PIL"` (Pillow, pour les illusions : compté dans `python`), la clé ElevenLabs : variable `ELEVENLABS_API_KEY` **ou** fichier `donnees/cle-elevenlabs.txt` rangé par la page (vérifie seulement qu'elle existe, sans jamais l'afficher ni la lire à voix haute). Écris `mise_en_route.kit` = {node,python,ffmpeg,moteur,transcription,cle} (vrai/faux). Si tout est vrai : `mise_en_route.etape` = 2. Sinon explique simplement quoi faire (relancer « Installer Clap », ou coller sa clé dans la page). |
 | `chaine_existe` {valeur, categories, ton} | `chaine.existe` = valeur (les catégories et le ton sont déjà rangés par la page). Si oui : demande le nom de la chaîne dans le mot de fin, puis étape 4. Si non : propose 5 noms qui disent ses catégories (`chaine.noms` = [{nom, raison, pseudo, conseille}]), étape 3. |
 | `garder_nom` {index} / `autres_noms` | `chaine.nom_choisi` = index, écris `chaine.bios` {youtube, tiktok, instagram} (5 hashtags max), étape 4 (ne fabrique aucun extrait de voix : la page lui laisse le choix). / 5 nouveaux noms. |
 | `proposer_voix` | **c'est l'accord pour les extraits** (le prix est affiché sur le bouton) : voir « La voix de la chaîne ». Écris `voix_proposees`. |
@@ -127,9 +141,9 @@ Ce qu'il a dit une fois ne se redemande pas et ne se refait pas.
 | `nouvelle_video` {idee \| sujet, categorie?, style?, duree?, plan?, jour?, heure?, parties?, serie?} | **Série** (`parties` = 2 à 5, ou `serie` venu du plan) : suis `recettes/series.md`. Sinon : crée la vidéo (`etat.py video <id> '{"titre":…,"format":…,"categorie":…,"style":…}'` ; sans catégorie ou style donnés, choisis ceux qui vont le mieux au sujet) ; si elle vient du plan, écris `publier` = {jour, heure} dans la vidéo et `plan[<plan>].faite` = id de la vidéo. Plusieurs demandes peuvent arriver d'un coup (« Lancer les vidéos du jour ») : traite-les une par une, chacune avec le même soin. Ensuite : vérifie les faits, écris 3 versions (`histoires` = [{ton, texte, conseille}]) : drôle, sérieux, mystérieux, chacune avec la logique d'écriture de son style et **une accroche de mécanisme différent** (`recettes/ecriture.md`). Étape 1. |
 | `garder_histoire` {video, index} | (partie 1 d'une série : écris toutes les parties et crée leurs vidéos, voir `recettes/series.md`) écris le texte final phrase par phrase avec ce qu'on verra (`texte` = [{phrase, image}]), les sources (`faits`), `accroches.txt`, `texte.txt` et `texte_joue.txt` ; lance `outils/ecriture.py` et corrige jusqu'à ce qu'il n'y ait plus rien de grave ; puis calcule le prix de la voix (`python3 outils/voix.py <dossier>`) dans `prix_voix`. Étape 2. |
 | `garder_texte` {video} | **c'est l'accord écrit pour payer la voix annoncée** : `outils/voix.py <dossier> --oui`, puis `outils/prepare.py <dossier>`. Lis `controle.txt` : s'il manque ou se répète des mots, dis-le. Écris `voix` = {fichier, controle}. Étape 3. |
-| `garder_texte` {video, voix: false} (conversation SMS « à lire ») | **aucune voix, rien à payer** : écris `messages.json` (les messages dans l'ordre, voir `outils/sans_voix.py`), lance `python3 outils/sans_voix.py <dossier>`, mets `sans_voix` = true dans la vidéo, puis fais tout de suite le travail de `garder_voix_video` (montage, contrôle) et passe à l'étape 4. `voix: true` = sketch lu à deux voix (`dialogue.json`, voir « Les sketchs »), comme une voix normale. |
+| `garder_texte` {video, voix: false} (conversation SMS « à lire », ou style sans voix : `echappe`, `course`, `illusion`) | **aucune voix, rien à payer**. SMS : écris `messages.json` (les messages dans l'ordre, voir `outils/sans_voix.py`), lance `python3 outils/sans_voix.py <dossier>`. `echappe` / `course` : `outils/physique/<style>.py <dossier> --graine auto --compte <compte>`, `plans.tsx` depuis l'exemple. `illusion` : second passage de `outils/illusions/fabriquer.py`, puis `outils/illusions/controle_illusion.py` après le rendu. Dans tous les cas, mets `sans_voix` = true dans la vidéo, puis fais tout de suite le travail de `garder_voix_video` (montage, contrôle) et passe à l'étape 4. `voix: true` = sketch lu à deux voix (`dialogue.json`, voir « Les sketchs »), comme une voix normale. |
 | `garder_voix_video` {video} | dessine et monte (voir « Fabriquer la vidéo »), écris `video` = {fichier, planche, couverture, note}. Étape 4. |
-| `garder_video` {video} | écris `publication` = {titre, description, tiktok, commentaire} (5 hashtags max) et marque l'idée utilisée. Si la vidéo s'y prête, conseille un son TikTok du moment et fais la version sans musique (`recettes/musique-tiktok.md`). Si la vidéo n'a pas encore d'heure (`publier`), donne-lui la prochaine heure libre des `horaires`. Étape 5. |
+| `garder_video` {video} | écris `publication` = {titre, description, tiktok, commentaire} (5 hashtags max) et marque l'idée utilisée. Si la vidéo s'y prête, conseille un son TikTok du moment et fais la version sans musique (`recettes/musique-tiktok.md` ; `echappe`, `course` : `outils/physique/tiktok.py <dossier>` ; `illusion` : `outils/illusions/sans_musique.py <dossier>`). Si la vidéo n'a pas encore d'heure (`publier`), donne-lui la prochaine heure libre des `horaires`. Étape 5. |
 | `changer` {video, etape, message, source?} | refais l'étape demandée en tenant compte du message (si `source` = "controleur" : voir « Le contrôleur »). Une nouvelle voix coûte de nouveau : annonce le prix et attends un « oui » écrit (message ou terminal). |
 | `message` {message, video?} | la discussion de la page, présentée comme une messagerie : réponds dans `reponse` comme dans un échange de messages (court, chaleureux, tutoiement, 1 à 4 phrases, pas de titres ni de listes longues) et fais ce qui est demandé. `video` = la vidéo ouverte quand il a écrit : son message porte sur elle. Pendant la mise en route (`mise_en_route.etape` < 5), aide-le à franchir l'étape où il en est. Si c'est une remarque de goût, retiens-la et dis-le en une phrase. Relis les messages précédents (demandes `message` du compte) pour suivre la conversation. |
 | `gout` {texte, tous} | `outils/etat.py gout "<texte>" --compte <compte>` (avec `--tous` si `tous` est vrai), puis applique-le dès maintenant. |
@@ -174,13 +188,14 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
 - **Des histoires à cette chaîne seule** : lis `donnees/comptes/<compte>/territoire.json` (régions, époques, domaines tirés au
   hasard pour ce compte) et `recettes/ecriture.md`, partie 4. D'autres clients de Clap ont peut-être les mêmes réglages : jamais
   les histoires les plus vues, jamais une accroche ou une formulation reprise d'ailleurs, jamais une phrase d'exemple des recettes.
-- **La durée** : celle de la demande (`duree`), sinon `duree_videos` du compte, sinon « courte ». Environ 30 caractères de texte
-  lu par seconde (en comptant les silences) : vise ce nombre de caractères dans `texte_joue.txt`, et vérifie la durée réelle
-  après `prepare.py` (`minutage.json`).
-  - `tres_courte` : 15 à 25 s (450 à 750 caractères). Une seule info, l'accroche et la chute, aucune relance.
-  - `courte` : 30 à 45 s (900 à 1300 caractères). Le format par défaut.
-  - `moyenne` : 45 à 75 s (1300 à 2200 caractères). Deux ou trois relances.
-  - `longue` : 1 min 30 à 3 min (2700 à 5400 caractères). Une histoire en parties, une relance toutes les 15 s, jamais plus
+- **La durée** : celle de la demande (`duree`), sinon `duree_videos` du compte, sinon « courte ». Environ 18 caractères de texte
+  lu par seconde (mesuré sur de vraies voix après `prepare.py`, sans les pauses ajoutées ; 15 à 21 selon le style) : vise ce
+  nombre de caractères dans `texte_joue.txt` (sans les crochets ; chaque seconde de `pauses.json` en retire 18), et vérifie
+  la durée réelle après `prepare.py` (`minutage.json`).
+  - `tres_courte` : 15 à 25 s (270 à 450 caractères). Une seule info, l'accroche et la chute, aucune relance.
+  - `courte` : 30 à 45 s (540 à 810 caractères). Le format par défaut.
+  - `moyenne` : 45 à 75 s (810 à 1350 caractères). Deux ou trois relances.
+  - `longue` : 1 min 30 à 3 min (1620 à 3240 caractères). Une histoire en parties, une relance toutes les 15 s, jamais plus
     de 3 min (la limite de YouTube Shorts et d'Instagram).
   Écris la durée visée dans la vidéo (`duree`) dès `nouvelle_video`.
 - Tutoiement. Humour, vulgarité légère possible ; rien de sexuellement explicite, rien d'humiliant pour une personne réelle,
@@ -192,8 +207,12 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
 - Un mot mal prononcé s'écrit comme il se dit dans `texte_joue.txt` seulement (`recettes/prononciation.md`).
 - **Quiz et vrai ou faux** : le premier plan est toujours l'ouverture « Tu fais N/N ? » (`<IntroQuiz>`, voir `recettes/styles.md`),
   avec le vrai nombre de questions, et la voix le dit dès la première phrase.
+- **Devine avec des émojis** : même ouverture « Tu fais N/N ? » (`<IntroEmojis>`), avec le vrai nombre de devinettes ; jamais
+  le titre d'une œuvre, une marque ni un mot de la réponse écrits avant la réponse. **Tu préfères** : jamais de pourcentage
+  de votes. **A contre B** : chaque chiffre vérifié dans deux sources (au moins deux dans `faits`), « environ » quand il varie,
+  aucun chiffre si les sources se contredisent.
 - **Laisser le temps de répondre** : la voix est lue d'une traite. Dès qu'une vidéo pose une question au spectateur (quiz,
-  vrai ou faux, « à ton avis ? », compte à rebours), écris `<dossier>/pauses.json` **avant** `prepare.py` :
+  vrai ou faux, devinettes en émojis, dilemmes, duel, « à ton avis ? », compte à rebours), écris `<dossier>/pauses.json` **avant** `prepare.py` :
   `[{"apres": "les derniers mots de la question", "duree": 3.5}]`. `prepare.py` insère alors un vrai silence dans la voix et
   décale tout ce qui suit. Ensuite, cale le compte à rebours sur ce silence : dans `phrases.txt`, la fin de la question = le
   début du compte à rebours (`compteA` de `<Quiz>` et `<VraiFaux>`, en secondes depuis le début du plan), et la réponse ne
@@ -210,6 +229,7 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
    **Si le style n'est pas `dessin`** : utilise les formats de `moteur/src/formats/` (import `../formats`) et de vraies images
    (`outils/medias.py`), comme le montre `exemples/styles/vitrine.tsx`, et mets `"sousTitres"` dans `config.json` selon le
    style (voir `recettes/styles.md`).
+   **Style `illusion`** : n'écris rien à la main (ni `plans.tsx`, ni `config.json`) : suis `recettes/styles/illusion.md`.
    **Mascotte** : si le compte en a une (`style/mascotte.tsx`), importe-la (`import {Mascotte} from './style/mascotte'`) et
    fais-la apparaître dans chaque vidéo (narratrice dans un coin, ou personnage de l'histoire), avec les couleurs du `style`.
 3. Écris `<dossier>/config.json` : {"duree": fin du dernier plan, "couverture": temps de l'image de couverture (l'image la plus forte), "musique": {"fichier": …, "volume": 0.12 à 0.18}

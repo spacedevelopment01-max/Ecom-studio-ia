@@ -113,6 +113,68 @@ Accroche : « POV : tu es [qui] en [quand/où] » et **le problème tombe dans l
 deuxième personne, des détails des sens (l'odeur, le bruit, le froid), les ennuis qui s'enchaînent, tous historiquement vrais.
 Fin : le retournement ou le fait vrai le plus dur à croire. Piège : une visite guidée au lieu d'une galère vécue.
 
+Les onze styles suivants ont chacun leur recette complète dans `recettes/styles/<id>.md` : lis-la avant d'écrire.
+
+**✏️ Bonhommes et mèmes (`bonhommes`)** — un personnage explique en vivant ce qu'il dit.
+Accroche : la réponse surprenante en une image, le bonhomme réagit dès l'image 0. Déroulé : un mécanisme, une idée par
+phrase, un trait qui se dessine pendant que la voix la dit, un mème dessiné aux deux tiers. Fin : le détail le plus étonnant
+et une phrase qui reprend le mot de l'accroche. Piège : la liste de faits sans mécanisme. Détails : `styles/bonhommes.md`.
+
+**💡 L'astuce du quotidien (`astuce`)** — une astuce vraie, vérifiée, qu'on peut refaire tout de suite.
+Accroche : le problème que tout le monde connaît et la promesse chiffrée et vraie. Déroulé : 2 à 4 étapes qui commencent par
+un verbe, puis le pourquoi, puis le piège à éviter. Fin : le résultat en grand. Pièges : une promesse exagérée, une astuce
+dangereuse, une main à l'écran. Détails : `styles/astuce.md`.
+
+**🌍 Et si… ? (`etsi`)** — une fiction assumée, des conséquences 100 % vraies.
+Accroche : la question (« Et si… ? »), avec l'impossible déjà à l'écran. Déroulé : le temps qui passe, une conséquence
+vérifiée par étape, de la plus proche à la plus vertigineuse ; « pourrait » quand les scientifiques discutent. Fin : retour
+à l'image du début. Détails : `styles/etsi.md`.
+
+**🌒 Histoires qui font peur (`peur`)** — une légende ou un fait étrange, raconté la nuit.
+Accroche : le plus inquiétant d'abord, jamais la date d'abord. Déroulé : phrases courtes, dates à l'écran, ce qui manque
+plutôt que ce qui fait peur ; « d'après la légende » pour tout ce qui n'est pas prouvé (et la mention à l'écran). Fin : une
+phrase qui fait froid dans le dos et renvoie au titre. Jamais de personne, de violence ni de moquerie envers des victimes
+réelles. Détails : `styles/peur.md`.
+
+**🤔 Devine avec des émojis (`emojis`)** — un jeu où le spectateur se mesure.
+Accroche : l'ouverture « Tu fais N/N ? » en 2,5 s au plus, la devinette 1 à l'écran avant 3 s. Déroulé : la voix ne dit que
+la catégorie (« Un métier. »), se tait pendant le compte à rebours, puis donne la réponse ; de la plus facile à la plus dure,
+jamais deux catégories pareilles à la suite. Fin : « Combien tu en as eu ? ». Pièges : une devinette qui accepte deux
+réponses, un titre, une marque ou un mot de la réponse écrits avant la réponse. Détails : `styles/emojis.md`.
+
+**🔴 Tu préfères… ? (`preferes`)** — le spectateur prend position.
+Accroche : le premier dilemme (« … ou … ? ») dès la première phrase, ses deux choix à l'écran dès 0,5 s. Déroulé : deux choix
+aussi tentants l'un que l'autre, compris en une seconde, un silence pour choisir, le plus dur à la fin. Fin : « écris tes
+couleurs en commentaire ». Pièges : un choix évident, un pourcentage de votes inventé. Détails : `styles/preferes.md`.
+
+**⚔️ A contre B (`duel`)** — le spectateur choisit son camp.
+Accroche : les deux adversaires et « VS » dès l'image 0, la question du duel dans la première phrase. Déroulé : 3 ou 4
+critères vérifiés dans deux sources, le duel se resserre au milieu, « Alors, qui gagne ? » et un silence. Fin : le vainqueur
+s'il est net, sinon « à toi de juger ». Pièges : un chiffre d'une seule source, un vainqueur que les critères ne montrent pas.
+Détails : `styles/duel.md`.
+
+**🔵 La balle va-t-elle s'échapper ? (`echappe`)** — un pari sans paroles.
+Accroche : une vraie question de 4 à 8 mots à l'écran dès l'image 0, avec l'enjeu concret (le nombre d'anneaux, la règle).
+Déroulé : rien à écrire, la physique fait le suspense ; une règle par vidéo, écrite en clair sous l'arène. Fin : l'issue
+calculée, jamais choisie. Les « 3 versions » sont 3 propositions (règle + accroche + graine). Détails : `styles/echappe.md`.
+
+**🏁 La course éliminatoire (`course`)** — chacun choisit son camp.
+Accroche : une question qui fait choisir un pays dès la première seconde. Déroulé : rien à écrire ; la liste des pays fait
+la variété. Fin : le vainqueur calculé, dit honnêtement. Pièges : le vainqueur dans le titre ou la couverture, des pays en
+conflit ensemble, un calcul relancé pour changer le vainqueur (interdit). Les « 3 versions » = 3 listes d'équipes avec leur
+accroche. Détails : `styles/course.md`.
+
+**🌀 L'histoire sur fond hypnotique (`fondhypnotique`)** — une histoire qu'on écoute pendant que les yeux se reposent.
+S'écrit comme `reel` (mêmes faits vérifiés, même accroche, mêmes relances) ; une image du haut par phrase, et le titre (3 à
+7 mots) reste en haut toute la vidéo. Pièges : une histoire grave (le fond « jeu » serait déplacé) ; plus de 60 s.
+Détails : `styles/fondhypnotique.md`.
+
+**👁 Illusions d'optique (`illusion`)** — un défi pour les yeux, sans voix.
+Accroche : la question du sens (« … mais dans quel sens ? ») dès l'image 0. Déroulé : 5 à 7 phrases courtes qui guident le
+regard pour faire changer le sens ; **la première dit le vrai sens calculé** (lis « sens » dans `reglages.json` avant
+d'écrire). Fin : une question qui fait commenter. Pièges : un sens faux, une astuce qui ne colle pas au sujet, une suite
+de phrases déjà utilisée sur la chaîne. Détails : `styles/illusion.md`.
+
 ## 4. Des histoires à cette chaîne seule
 
 Beaucoup de clients de Clap ont les mêmes réglages : si chacun prend « la première histoire qui vient », ils publient tous

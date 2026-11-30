@@ -227,12 +227,21 @@ function outil(args, minutes = 15) {
 		p.stderr.on('data', (b) => (err += b)); p.stdout.on('data', () => {});
 		p.on('error', (e) => { clearTimeout(t); ok({code: -1, err: String(e)}); }); p.on('close', (code) => { clearTimeout(t); ok({code, err}); }); });
 }
+// ce que le relecteur doit savoir des styles qui ne se contrôlent pas comme une histoire racontée (recettes/styles/<style>.md)
+function consigneStyle(style, dv) {
+	if (style === 'illusion') return `Cette vidéo est une ILLUSION D'OPTIQUE (recettes/styles/illusion.md) : ni voix, ni sous-titres, ni fait à vérifier. Le texte affiché est dans ${dv}/phrases.txt (l'accroche, puis les phrases du défi et leurs temps) ; le sens du mouvement est « sens » dans ${dv}/reglages.json. Vérifie surtout que la première phrase du défi dit le bon sens (tableau de la recette), que le sujet se reconnaît, que rien n'est coupé, que chaque phrase se lit, et l'orthographe. Les points 1, 3 et la voix du point 5 ne s'appliquent pas.\n`;
+	if (style === 'echappe' || style === 'course') return `Cette vidéo est calculée par le moteur physique (recettes/styles/${style}.md) : ni voix, ni sous-titres, ni fait à vérifier ; l'issue${style === 'course' ? ' et le vainqueur viennent' : ' vient'} du calcul (${dv}/physique.json) et ne se discutent pas. Vérifie surtout l'accroche et la règle écrites, que rien ne sort de l'écran, que le texte de fin dit la vraie issue${style === 'course' ? ', et que le vainqueur n’apparaît ni dans le titre de publication ni dans la couverture' : ''}. Les points 1, 3 et la voix du point 5 ne s'appliquent pas.\n`;
+	if (style === 'duel') return `Pour ce duel : chaque chiffre affiché existe dans au moins deux sources ; s'il varie, il porte « environ » / « ≈ » ou une fourchette ; s'il est contesté, il n'est pas affiché ; le vainqueur annoncé correspond aux critères.\n`;
+	if (style === 'emojis') return `Pour ces devinettes en émojis : chaque devinette n'a qu'une bonne réponse ; aucun mot de la réponse, aucun titre d'œuvre ni nom de marque n'est écrit ou dit avant la réponse (applique-leur le point 3 comme à un quiz).\n`;
+	if (style === 'preferes') return `Pour ces « Tu préfères » : aucun pourcentage de votes ni « la plupart des gens choisissent » (personne ne sait ce que les gens choisissent) ; les deux choix de chaque dilemme sont compris en une seconde.\n`;
+	return '';
+}
 function consigneRelecture(c, v, partiel) {
 	const dv = `donnees/comptes/${c}/videos/${v.id}`;
 	const fiche = {id: v.id, titre: v.titre, style: v.style, categorie: v.categorie, duree: v.duree, etape: v.etape, publication: v.publication || null, faits: v.faits || null};
 	return `Tu es le CONTRÔLEUR de Clap. Tu n'as pas fabriqué cette vidéo : un autre l'a faite, et elle peut partir seule sur les réseaux. Ton rôle : trouver toute erreur avant qu'un spectateur la voie. Tu ne corriges rien toi-même et tu ne modifies aucun fichier, sauf ton rapport. Tu ne lances aucun outil payant (jamais outils/voix.py).
 La vidéo : ${dv}/ (compte « ${c} »). Sa fiche : ${JSON.stringify(fiche)}
-${partiel ? `La vidéo elle-même a déjà été contrôlée et validée ; seuls les textes de publication ont changé. Contrôle uniquement la publication (point 6 ci-dessous), en t'aidant de ${dv}/texte.txt.` : `À lire :
+${consigneStyle(v.style, dv)}${partiel ? `La vidéo elle-même a déjà été contrôlée et validée ; seuls les textes de publication ont changé. Contrôle uniquement la publication (point 6 ci-dessous), en t'aidant de ${dv}/texte.txt.` : `À lire :
 - ${dv}/verification.json : le contrôle automatique déjà fait (durée, voix complète, pauses, écran noir, son). Ses problèmes sont déjà comptés : ne les répète pas.
 - ${dv}/controle/planche-*.jpg : une image par seconde de la vidéo, le temps écrit en jaune en haut à gauche. Regarde-les TOUTES, une par une.
 - ${dv}/texte.txt (ce que dit la voix), ${dv}/phrases.txt (le moment de chaque phrase), ${dv}/plans.tsx, ${dv}/config.json, ${dv}/pauses.json s'il existe.
@@ -378,8 +387,9 @@ const routes = {
 			if (Array.isArray(categories)) e.categories = categories.filter((c) => ok.includes(c)).slice(0, 10);
 			if (['tout_public', 'piquant', 'decale'].includes(ton)) e.ton_chaine = ton;
 			if (['tres_courte', 'courte', 'moyenne', 'longue'].includes(duree)) e.duree_videos = duree;
-			const okS = ['dessin', 'reel', 'quiz', 'histoire_ecran', 'sms', 'vraifaux', 'top', 'chiffres', 'carte', 'avantapres', 'expression', 'pov', ...(modulesCharges.has('3d') ? ['3d'] : [])];
-			if (Array.isArray(styles)) e.styles = styles.filter((c) => okS.includes(c)).slice(0, 13);
+			const okS = ['dessin', 'reel', 'quiz', 'histoire_ecran', 'sms', 'vraifaux', 'top', 'chiffres', 'carte', 'avantapres', 'expression', 'pov',
+				'bonhommes', 'astuce', 'etsi', 'peur', 'emojis', 'preferes', 'duel', 'echappe', 'course', 'fondhypnotique', 'illusion', ...(modulesCharges.has('3d') ? ['3d'] : [])];
+			if (Array.isArray(styles)) e.styles = styles.filter((c) => okS.includes(c)).slice(0, okS.length);
 		}); envoyer(res, 200, '{}');
 	},
 	// « Recontrôler » (on repart de zéro) ou « Je la garde quand même » (l'utilisateur accepte la vidéo telle qu'elle est).
@@ -560,6 +570,8 @@ http.createServer(async (req, res) => {
 	if (e.code === 'EADDRINUSE') { console.log('Clap est déjà ouvert : http://localhost:' + PORT); if (CHEF) ouvrirNavigateur(); setTimeout(() => process.exit(0), 1500); }
 	else { console.log('Clap ne peut pas démarrer : ' + e.message); journal(String(e)); }
 }).listen(PORT, '127.0.0.1', () => {
+	// ce qu'une nouvelle version fabrique ou installe en plus de l'installation d'origine (sons d'ambiance, Pillow), en arrière-plan
+	try { spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), '--completer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'}).on('error', () => {}); } catch {}
 	if (CHEF) {
 		console.log('');
 		console.log('  Clap est ouvert dans ton navigateur : http://localhost:' + PORT);

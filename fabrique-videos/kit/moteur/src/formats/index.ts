@@ -7,3 +7,15 @@ export * from './classement';
 export * from './chiffres';
 export * from './avantapres';
 export * from './carte';
+// Les styles ajoutés en 2.27 (trait.tsx et physique.tsx sont des briques internes : chaque format les importe lui-même)
+export * from './bonhommes';
+export * from './astuce';
+export * from './etsi';
+export * from './peur';
+export * from './emojis';
+export * from './preferes';
+export * from './duel';
+export * from './echappe';
+export * from './course';
+export * from './fondhypnotique';
+export * from './illusion';

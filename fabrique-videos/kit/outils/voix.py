@@ -81,7 +81,8 @@ def main():
         print(f"Crédits : {info['utilises']} caractères utilisés sur {info['limite']}."); return
     if args[0] == '--voix-du-compte':
         for v in json.loads(appel('/voices')).get('voices', []):
-            print(f"{v['voice_id']}  {v['name']}  — {(v.get('labels') or {})}"); return
+            print(f"{v['voice_id']}  {v['name']}  — {(v.get('labels') or {})}")
+        return
     dossier = pathlib.Path(args[0]); r = reglages(dossier)
     voix = args[args.index('--voix') + 1] if '--voix' in args else r.get('voix', {}).get('id', 'MBIQRZjHPU6xEjGuB3b8')
     modele = args[args.index('--modele') + 1] if '--modele' in args else r.get('voix', {}).get('modele', 'eleven_v4')

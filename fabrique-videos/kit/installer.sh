@@ -50,9 +50,9 @@ if [ ! -x "$SYS/python/bin/python3" ]; then
 fi
 ok "Python"
 
-etape="la transcription (faster-whisper)"
+etape="la transcription (faster-whisper) et les images (Pillow)"
 echo "Transcription (environ 500 Mo la première fois)…"
-"$SYS/uv/uv" pip install --quiet --python "$SYS/python/bin/python3" faster-whisper numpy
+"$SYS/uv/uv" pip install --quiet --python "$SYS/python/bin/python3" faster-whisper numpy pillow
 python3 -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')" 2>/dev/null
 ok "Transcription"
 
@@ -73,6 +73,7 @@ else echo "Claude Code…"; npm install -g --silent --no-fund --no-audit --prefi
 etape="les bruitages et les musiques"
 if [ ! -f moteur/public/sons/pop.wav ]; then (cd outils && python3 sons.py ../moteur/public/sons >/dev/null && python3 musique_marche.py ../moteur/public/sons/marche.wav 120 >/dev/null); fi
 [ -f moteur/public/musiques/liste.json ] || python3 outils/musiques.py moteur/public/musiques 120 >/dev/null
+[ -f moteur/public/sons/vent.wav ] && [ -f moteur/public/sons/vagues.wav ] || python3 outils/ambiances.py moteur/public/sons >/dev/null
 mkdir -p donnees/musiques; ok "Bruitages et 6 musiques"
 etape="ton premier compte"
 python3 outils/comptes.py preparer >/dev/null; ok "Ton premier compte"

@@ -15,6 +15,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import systeme, comptes, ecriture
 RACINE = systeme.RACINE; M = RACINE / 'moteur'
 DUREES = {'tres_courte': (12, 30), 'courte': (25, 52), 'moyenne': (40, 82), 'longue': (80, 185)}
+SANS_VOIX = ('echappe', 'course', 'illusion')   # styles toujours sans voix (rien à lire : pas de contrôle de voix ni d'écriture)
+JEUX = ('quiz', 'vraifaux', 'emojis', 'preferes', 'duel')
 NOM_DUREE = {'tres_courte': '15 à 25 s', 'courte': '30 à 45 s', 'moyenne': '45 à 75 s', 'longue': '1 min 30 à 3 min'}
 
 def ff(*a, sortie=True):
@@ -70,7 +72,7 @@ def niveaux(wav_bytes, sr=16000, pas=0.1):
 def verifier_pauses(d, style, P):
     pi = d / 'pauses_inserees.json'
     pauses = json.loads(comptes.lire_texte(pi)) if pi.exists() else []
-    if style in ('quiz', 'vraifaux') and not pauses:
+    if style in ('quiz', 'vraifaux', 'emojis', 'preferes') and not pauses:
         P.append({'gravite': 'bloquant', 'quoi': "aucune pause dans la voix pour laisser répondre (pauses.json manquant) : la réponse arrive pendant le compte à rebours"})
     if not pauses or not (d / 'voix_finale.wav').exists(): return pauses
     _, db = niveaux(ff('-i', d / 'voix_finale.wav', '-ac', '1', '-ar', '16000', '-f', 's16le', '-'))
@@ -80,13 +82,15 @@ def verifier_pauses(d, style, P):
             P.append({'gravite': 'bloquant', 'quoi': 'la voix parle pendant la pause prévue pour répondre', 'moment': mmss(p['t'])})
     return pauses
 
-def verifier_image(V, P):
+def verifier_image(V, P, sombre=False):
+    """sombre : un fond noir voulu (style illusion) ; une image n'est alors « vide » que si rien ne s'y voit."""
     W, H, R = 36, 64, 4
     brut = ff('-i', V, '-vf', f'scale={W}:{H},format=gray', '-r', R, '-f', 'rawvideo', '-pix_fmt', 'gray', '-')
     F = np.frombuffer(brut, dtype=np.uint8).reshape(-1, H, W).astype(np.float32)
     if not len(F): P.append({'gravite': 'bloquant', 'quoi': 'la vidéo ne contient aucune image lisible'}); return
-    if F[0].mean() < 12 or F[0].std() < 4: P.append({'gravite': 'bloquant', 'quoi': 'la première image est noire ou vide : il faut accrocher dès la première seconde', 'moment': '0 s'})
+    if (F[0].std() < 4 if sombre else F[0].mean() < 12 or F[0].std() < 4): P.append({'gravite': 'bloquant', 'quoi': 'la première image est noire ou vide : il faut accrocher dès la première seconde', 'moment': '0 s'})
     noir = F.reshape(len(F), -1).mean(axis=1) < 8
+    if sombre: noir &= F.reshape(len(F), -1).std(axis=1) < 4
     i = 0
     while i < len(noir):
         if noir[i]:
@@ -168,6 +172,82 @@ def verifier_serie(v, d, P):
     if k == n and re.search(r'(?i)abonne[- ]toi pour voir la partie', fin):
         P.append({'gravite': 'a_regarder', 'quoi': 'la dernière partie annonce encore une suite : elle doit finir sur la vraie chute'})
 
+def textes_visibles(plans):
+    """Les textes écrits dans plans.tsx (chaînes entre guillemets qui sont des phrases), sans les commentaires ni le code
+    (« 50% » d'une position, « i % 4 » d'un calcul)."""
+    code = re.sub(r'//[^\n]*|/\*[\s\S]*?\*/', ' ', plans)
+    L = [x for g in re.findall(r"'([^'\n]*)'|\"([^\"\n]*)\"|`([^`]*)`", code) for x in g]
+    return [x for x in L if len(re.findall(r'[A-Za-zÀ-ÿ]{3,}', x)) >= 2 and not re.search(r'translate|calc\(|rgba?\(|gradient|\$\{', x)]
+
+def lire_json(f, defaut=None):
+    try: return json.loads(comptes.lire_texte(f))
+    except Exception: return defaut
+
+def verifier_style(c, v, d, style, P):
+    """Ce que chaque style demande en plus (recettes/styles/<style>.md)."""
+    cfg = lire_json(d / 'config.json', {}) or {}
+    plans = comptes.lire_texte(d / 'plans.tsx') if (d / 'plans.tsx').exists() else ''
+    texte = comptes.lire_texte(d / 'texte.txt') if (d / 'texte.txt').exists() else ''
+    st = cfg.get('sousTitres', 'bas')
+    # les formats qui dessinent leurs sous-titres (ou n'en ont pas) : sinon ils s'affichent deux fois
+    if style in ('astuce', 'peur', 'preferes', 'fondhypnotique') + SANS_VOIX and st != 'aucun':
+        P.append({'gravite': 'a_corriger', 'quoi': f'style {style} : mets "sousTitres": "aucun" dans config.json (le format dessine les siens, ou n’en a pas), puis refais le rendu'})
+    if style in ('etsi', 'duel') and cfg.get('sousTitresTaille') != 'petit':
+        P.append({'gravite': 'a_regarder', 'quoi': f'style {style} : "sousTitresTaille": "petit" conseillé dans config.json (le centre de l’écran est déjà occupé)'})
+    attendu = {'bonhommes': 'PlanBh', 'astuce': 'PlanAstuce', 'etsi': 'PlanEtsi', 'peur': 'PlanPeur', 'emojis': 'Devinette',
+               'preferes': 'Dilemme', 'duel': 'Duel', 'echappe': 'Echappe', 'course': 'Course'}.get(style)
+    if attendu and plans and not re.search(rf'<{attendu}\b', plans):
+        P.append({'gravite': 'a_regarder', 'quoi': f'style {style} sans <{attendu}> dans plans.tsx : la vidéo n’a pas le format de ce style'})
+    if style == 'peur' and re.search(r"(?i)d[’']apr[eè]s (la l[ée]gende|les r[ée]cits)", texte) and 'mention=' not in plans:
+        P.append({'gravite': 'a_regarder', 'quoi': 'la voix dit « d’après la légende » : mets aussi la mention à l’écran (<PlanPeur mention="D’après la légende">)'})
+    # « Devine avec des émojis » : l'ouverture « Tu fais N/N ? » avec le vrai nombre, et la réponse jamais écrite avant l'heure
+    if style == 'emojis' and plans:
+        m, n = re.search(r'<IntroEmojis[^>]*total=\{(\d+)\}', plans), len(re.findall(r'<Devinette\b', plans))
+        if 'IntroEmojis' not in plans: P.append({'gravite': 'a_corriger', 'quoi': "pas d'ouverture « Tu fais N/N ? » (IntroEmojis) au début des devinettes"})
+        elif m and int(m.group(1)) != n: P.append({'gravite': 'a_corriger', 'quoi': f"l'ouverture annonce {m.group(1)} devinettes, la vidéo en a {n}"})
+        indices = ' '.join(x[1] for x in re.findall(r"(?:consigne|categorie)\s*=\s*\{?\s*(['\"])(.*?)\1", plans)).lower()
+        for r in [x[1] for x in re.findall(r"reponse\s*[:=]\s*\{?\s*(['\"])(.*?)\1", plans)]:
+            w = next((w for w in re.findall(r'\w{4,}', r.lower()) if re.search(rf'\b{re.escape(w)}\b', indices)), None)
+            if w: P.append({'gravite': 'bloquant', 'quoi': f'le mot « {w} » de la réponse « {r} » est écrit pendant la devinette (catégorie ou consigne)'})
+    # aucun pourcentage inventé dans les jeux (jamais de votes ; ailleurs, seulement d'une vraie source citée)
+    if style in JEUX:
+        pc = [x for x in textes_visibles(plans) + [texte] if re.search(r'\d+\s*(%|pour ?cent)', x)]
+        if pc: P.append({'gravite': 'a_corriger' if style == 'preferes' else 'a_regarder', 'quoi': 'un pourcentage est écrit ou dit : jamais de pourcentage de votes ; ailleurs, seulement s’il vient d’une vraie source citée' + (f' (« {pc[0][:60]} »)' if pc[0] is not texte else '')})
+    # les formats calculés par l'ordinateur (outils/physique/) : les données du calcul, la durée, le registre de la chaîne
+    if style in ('echappe', 'course', 'fondhypnotique'):
+        nom = {'echappe': 'echappe', 'course': 'course', 'fondhypnotique': 'fond'}[style]
+        ph, md = lire_json(d / 'physique.json'), lire_json(d / 'medias' / f'{nom}.json')
+        if md is None or (style != 'fondhypnotique' and ph is None):
+            P.append({'gravite': 'bloquant', 'quoi': f'le calcul manque (medias/{nom}.json ou physique.json) : relance outils/physique/{nom}.py, sinon l’écran est vide'})
+        else:
+            if style != 'fondhypnotique' and abs(float(ph.get('duree', 0)) - float(cfg.get('duree', 0))) > 0.2:
+                P.append({'gravite': 'a_corriger', 'quoi': f"la durée de config.json ({cfg.get('duree')} s) n’est pas celle du calcul ({ph.get('duree')} s) : l’issue serait coupée ou suivie d’un vide"})
+            mi = lire_json(d / 'minutage.json', {}) or {}
+            if style == 'fondhypnotique' and float(md.get('duree', 0)) + 0.2 < float(mi.get('duree', 0)):
+                P.append({'gravite': 'a_corriger', 'quoi': f"le fond hypnotique dure {md.get('duree')} s, la voix {mi.get('duree')} s : relance outils/physique/fond.py après prepare.py"})
+            g = (ph or md).get('graine')
+            deja = (lire_json(comptes.dossier(c) / 'physique-faites.json', {}) or {}).get(style, [])
+            if g is not None and not any(int(x.get('graine', -1)) == int(g) for x in deja):
+                P.append({'gravite': 'a_regarder', 'quoi': f'la graine {g} n’est pas dans le registre de la chaîne (physique-faites.json) : lance le calcul avec --compte, sinon la même vidéo pourrait revenir'})
+        if style == 'fondhypnotique' and plans and not ('<FondHypnotique' in plans and '<SousTitresHaut' in plans):
+            P.append({'gravite': 'a_corriger', 'quoi': 'fond hypnotique : plans.tsx doit contenir <FondHypnotique /> (en premier) et <SousTitresHaut /> (en dernier)'})
+    # la course : le vainqueur ne se dit pas avant la fin (titre, texte TikTok, couverture)
+    if style == 'course':
+        ph = lire_json(d / 'physique.json', {}) or {}; gagnant = str(ph.get('vainqueur') or '')
+        pub = v.get('publication') or {}
+        if gagnant and any(re.search(rf'(?i)\b{re.escape(gagnant)}\b', str(pub.get(k, ''))) for k in ('titre', 'tiktok')):
+            P.append({'gravite': 'a_corriger', 'quoi': f'le vainqueur (« {gagnant} ») est écrit dans le titre ou le texte TikTok : ça gâche le suspense'})
+        if ph.get('fin') and float(cfg.get('couverture', 0)) >= float(ph['fin']):
+            P.append({'gravite': 'a_corriger', 'quoi': 'la couverture est prise après la victoire : elle montrerait le vainqueur'})
+    # l'illusion : la règle d'or, le cadre, les textes, aucun bruit de pas (outils/illusions/controle_illusion.py)
+    if style == 'illusion':
+        sys.path.insert(0, str(RACINE / 'outils' / 'illusions'))
+        try:
+            import controle_illusion
+            for x in controle_illusion.verifier_donnees(d)['erreurs']: P.append({'gravite': 'bloquant', 'quoi': 'illusion : ' + x})
+        except Exception as x:
+            P.append({'gravite': 'bloquant', 'quoi': f"illusion : contrôle impossible ({x}) ; lance outils/illusions/controle_illusion.py"})
+
 def main():
     a = sys.argv[1:]
     c, vid = a[a.index('--compte') + 1], a[a.index('--video') + 1]
@@ -175,11 +255,14 @@ def main():
     d = base / 'videos' / vid; V = base / v['video']['fichier']
     P = []; style = v.get('style') or 'dessin'
     duree = systeme.duree(V)
-    voulu = v.get('duree') or e.get('duree_videos')
+    voulu = 'courte' if style == 'illusion' else (v.get('duree') or e.get('duree_videos'))   # une illusion fait toujours 35 à 50 s
     if voulu in DUREES and not (DUREES[voulu][0] <= duree <= DUREES[voulu][1]):
         P.append({'gravite': 'a_corriger', 'quoi': f'la vidéo dure {mmss(duree)} alors que la durée choisie est {NOM_DUREE[voulu]}'})
     if duree > 180: P.append({'gravite': 'bloquant', 'quoi': f'la vidéo dure {mmss(duree)} : plus de 3 min, refusée en Shorts et en Reels'})
-    if v.get('sans_voix'): P.append({'gravite': 'a_regarder', 'quoi': 'vidéo à lire, sans voix : voix non contrôlée (normal) ; vérifie sur les planches que chaque bulle reste assez longtemps pour être lue'})
+    if style == 'illusion': P.append({'gravite': 'a_regarder', 'quoi': "illusion d'optique, sans voix ni sous-titres (normal) : vérifie sur les planches que le sujet se reconnaît, que rien n'est coupé et que chaque phrase du défi reste assez longtemps pour être lue"})
+    elif style in SANS_VOIX: P.append({'gravite': 'a_regarder', 'quoi': 'vidéo sans voix, calculée par le moteur physique (normal) : vérifie sur les planches que rien ne sort de l’écran et que l’accroche, la règle et l’issue se lisent'})
+    elif v.get('sans_voix') and style == 'sms': P.append({'gravite': 'a_regarder', 'quoi': 'vidéo à lire, sans voix : voix non contrôlée (normal) ; vérifie sur les planches que chaque bulle reste assez longtemps pour être lue'})
+    elif v.get('sans_voix'): P.append({'gravite': 'a_regarder', 'quoi': 'vidéo sans voix : voix non contrôlée ; vérifie sur les planches que chaque texte reste assez longtemps pour être lu'})
     elif not (d / 'mots.json').exists(): P.append({'gravite': 'a_corriger', 'quoi': 'la voix n’a pas été préparée (mots.json manquant) : lance outils/prepare.py'})
     else: verifier_voix(d, P)
     try:
@@ -188,16 +271,17 @@ def main():
     except Exception: pass
     # l'écriture (accroche, fin, doublons) : à ce stade la voix est payée, donc ce sont des remarques pour le relecteur
     try:
-        for p in ecriture.controler(c, vid, apres_voix=True):
+        for p in ([] if style in SANS_VOIX else ecriture.controler(c, vid, apres_voix=True)):
             P.append({'gravite': 'a_regarder', 'quoi': 'écriture : ' + p['quoi']})
     except SystemExit: pass
     pauses = verifier_pauses(d, style, P)
-    verifier_image(V, P)
+    verifier_image(V, P, sombre=(style == 'illusion'))
     verifier_son(V, pauses, P)
     verifier_textes(v, P)
     verifier_serie(v, d, P)
     if style in ('quiz', 'vraifaux') and (d / 'plans.tsx').exists() and 'IntroQuiz' not in comptes.lire_texte(d / 'plans.tsx'):
         P.append({'gravite': 'a_corriger', 'quoi': "pas d'ouverture « Tu fais N/N ? » (IntroQuiz) au début du quiz"})
+    verifier_style(c, v, d, style, P)
     pl = planches(V, d, duree)
     r = {'date': time.strftime('%Y-%m-%d %H:%M'), 'fichier_mtime': os.stat(V).st_mtime, 'duree': round(duree, 1),
          'ok': not any(p['gravite'] in ('bloquant', 'a_corriger') for p in P), 'problemes': P, 'planches': pl}

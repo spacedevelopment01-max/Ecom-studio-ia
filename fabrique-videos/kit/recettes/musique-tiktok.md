@@ -32,6 +32,9 @@ un son, et prépare une version de la vidéo **sans sa musique** sur laquelle on
   date), secours?, verifie_le (AAAA-MM-JJ)}.
 - La version sans musique : `python3 outils/rendu.py <dossier> --sans-musique` (rapide : seul le son est refait) ; écris
   `video.tiktok` = `videos/<id>/video-tiktok.mp4`.
+  Pour `echappe` et `course` : `python3 outils/physique/tiktok.py <dossier>` ; pour une illusion :
+  `python3 outils/illusions/sans_musique.py <dossier>` (leur musique est dans la piste voix ; `rendu.py --sans-musique`
+  renvoie de lui-même vers ces deux outils).
 - Le texte TikTok de `publication` ne cite pas le son (on l'ajoute dans l'appli, TikTok l'affiche tout seul).
 - Un son monte et retombe vite : si la vidéo sort plus de 5 jours après `verifie_le`, revérifie-le (ou retire le conseil).
 

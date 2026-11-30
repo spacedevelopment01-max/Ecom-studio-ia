@@ -6,7 +6,7 @@ dessine, monte et prépare la publication.
 
 ## Les deux offres
 
-- **Clap Créateur** : Claude fabrique tes vidéos et tu valides chaque étape (les 12 styles, l'écriture travaillée, le
+- **Clap Créateur** : Claude fabrique tes vidéos et tu valides chaque étape (les 23 styles, l'écriture travaillée, le
   contrôleur, plusieurs chaînes, la page téléphone).
 - **Clap Pilote** : tout Créateur, plus la partie automatique : pilote chaque jour, publication sur les réseaux, lecture des
   vues, amélioration et heures ajustées toutes seules, et tes vidéos dans d'autres langues (traduites, adaptées et lues par une
@@ -33,7 +33,7 @@ Sois au clair avant de te lancer : Clap ne contient pas ces abonnements.
   Clap utilise ton forfait (Pro ou Max), jamais l'API facturée à l'usage. Ton forfait a des limites d'utilisation : si
   tu fabriques beaucoup de vidéos par jour, Claude peut devoir attendre que ta limite se recharge.
 - **Ton abonnement ElevenLabs** (les voix). Prix sur https://elevenlabs.io/pricing. Clap compte environ 0,30 € pour
-  1000 caractères, soit environ 0,40 € pour une vidéo de 45 secondes : c'est une estimation, ton forfait réel décide.
+  1000 caractères, soit environ 0,30 € pour une vidéo de 45 secondes : c'est une estimation, ton forfait réel décide.
 - **Si tu veux la publication automatique : Post for Me**, 10 $ par mois, tous tes réseaux et toutes tes chaînes compris,
   jusqu'à 1 000 publications par mois (prix sur https://www.postforme.dev/pricing).
 - Tout le reste (dessins, musiques, montage, sous-titres) est gratuit et tourne sur ton ordinateur.
@@ -67,9 +67,13 @@ description, couverture, boutons Copier), noter tes **résultats** pour que les 
 compte en haut à droite pour passer de l'une à l'autre ou en ajouter une (chacune a ses vidéos, son plan, sa voix et ses goûts).
 
 Et aussi :
-- **12 styles de vidéo**, pas seulement le dessin animé : images réelles, quiz et défis, histoire à l'écran, conversation
+- **23 styles de vidéo**, pas seulement le dessin animé : images réelles, quiz et défis, histoire à l'écran, conversation
   SMS, vrai ou faux, top 5, l'échelle et les chiffres, carte animée, avant / après, l'origine des expressions, POV. Les
   vraies images viennent de Pixabay (libres de droits, gratuites : il te faut juste une clé gratuite, à coller dans la page).
+  Nouveaux et compris dans les deux offres : bonhommes et mèmes, l'astuce du quotidien, « Et si… ? », histoires qui font
+  peur, devine avec des émojis, « Tu préfères… ? », A contre B, la balle qui s'échappe, la course éliminatoire, l'histoire
+  sur fond hypnotique et les illusions d'optique (les trois derniers calculés par l'ordinateur ; la balle, la course et les
+  illusions sont sans voix, donc sans rien à payer).
 - **La durée des vidéos** : très courte (15 à 25 s), courte (30 à 45 s), moyenne (45 à 75 s) ou longue (1 min 30 à 3 min),
   pour toute la chaîne ou pour une vidéo précise ; le prix de la voix s'adapte.
 - **Catégories et ton** : ta chaîne parle d'humour absurde, d'histoire vraie, de « Pourquoi… », d'animaux, de mystères…
@@ -131,7 +135,9 @@ connexions : accepte pour les réseaux privés seulement. Ne l'active pas sur un
 - La police **Lilita One** est sous licence SIL Open Font License (`moteur/public/OFL-Lilita.txt`).
 - Le dessin des codes à scanner utilise « QR Code Generator » de Kazuhiko Arase (licence MIT, `app/qrcode.js`). QR Code est
   une marque déposée de DENSO WAVE INCORPORATED.
-- La police **Inter** est sous licence SIL Open Font License (`moteur/public/polices/OFL-Inter.txt`). Les cartes utilisent
+- La police **Inter** est sous licence SIL Open Font License (`moteur/public/polices/OFL-Inter.txt`), comme **Baloo 2**,
+  **Bricolage Grotesque**, **Instrument Sans**, **Caladea** et **Noto Color Emoji** (licences à côté, dans
+  `moteur/public/polices/OFL-*.txt`). Les cartes utilisent
   d3-geo et topojson-client (licence ISC) et les contours du monde de world-atlas (licence ISC, données Natural Earth).
 - Les photos et vidéos de **Pixabay** sont sous la licence de contenu Pixabay : utilisables gratuitement, y compris pour des
   vidéos monétisées, sans obligation de citer ; on ne revend pas les fichiers seuls.

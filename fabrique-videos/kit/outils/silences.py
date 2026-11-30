@@ -37,4 +37,6 @@ for i in range(len(S)):
         p=next((T[k] for k in range(i-1,-1,-1) if T[k]),(0,0)); q=next((T[k] for k in range(i+1,len(S)) if T[k]),(p[1]+0.3,p[1]+0.6))
         T[i]=(p[1],max(p[1]+0.05,min(q[0],p[1]+0.3)))
 json.dump({'duree':round(len(y)/sr/K,3),'mots':[{'w':S[i],'s':round(nt(T[i][0])/K,3),'e':round(nt(T[i][1])/K,3),'seg':0} for i in range(len(S))]},open(out+'/minutage.json','w',encoding='utf-8'),ensure_ascii=False)
+# les mots tels que la transcription les a entendus, sur le temps de la voix finale : prepare.py y recale les mots exacts du texte
+json.dump({'duree':round(len(y)/sr/K,3),'mots':[{'w':x['w'],'s':round(nt(x['s'])/K,3),'e':round(nt(x['e'])/K,3)} for x in W]},open(out+'/minutage_transcrit.json','w',encoding='utf-8'),ensure_ascii=False)
 print('coupes',len(cuts),'seuil',round(seuil),'court',round(len(y)/sr,2),'final',round(len(y)/sr/K,2))
