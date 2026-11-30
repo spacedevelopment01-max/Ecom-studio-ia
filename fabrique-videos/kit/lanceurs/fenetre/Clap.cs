@@ -167,6 +167,12 @@ class Fenetre : Form {
 
 	async void Charger(object o, EventArgs e) {
 		try {
+			// le petit fichier qui relie la fenêtre au moteur d'affichage de Windows : celui de l'architecture de ce processus
+			// (x64, x86 ou arm64), dit explicitement (la bibliothèque ne le trouve pas toute seule dans ces dossiers)
+			string arch = (Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE") ?? "").ToUpperInvariant();
+			string sous = arch == "ARM64" ? "arm64" : (Environment.Is64BitProcess ? "x64" : "x86");
+			string loader = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, sous);
+			if (File.Exists(Path.Combine(loader, "WebView2Loader.dll"))) CoreWebView2Environment.SetLoaderDllFolderPath(loader);
 			string donnees = Path.Combine(Programme.Racine, "systeme\\fenetre-donnees");
 			CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(null, donnees, null);
 			await vue.EnsureCoreWebView2Async(env);

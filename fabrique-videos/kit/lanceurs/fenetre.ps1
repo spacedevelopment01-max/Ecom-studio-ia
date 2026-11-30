@@ -30,7 +30,12 @@ try {
   try { Get-Process -Name "Clap" -ErrorAction SilentlyContinue | Where-Object { $_.Path -and ($_.Path -ieq $exe) } | ForEach-Object { $ouverte = $true; Stop-Process -Id $_.Id -Force } } catch {}
   if ($ouverte) { Start-Sleep -Milliseconds 800 }
   Copy-Item -Force -LiteralPath (Join-Path $src "lib\Microsoft.Web.WebView2.Core.dll"), (Join-Path $src "lib\Microsoft.Web.WebView2.WinForms.dll"), (Join-Path $src "lib\LICENCE-WebView2.txt") -Destination $out
-  foreach ($a in "x64", "x86", "arm64") { New-Item -ItemType Directory -Force -Path (Join-Path $out $a) | Out-Null; Copy-Item -Force -LiteralPath (Join-Path $src "lib\$a\WebView2Loader.dll") -Destination (Join-Path $out $a) }
+  # le fichier de liaison, pour chaque architecture : à côté (x64\…, dit par Clap.exe) et là où la bibliothèque le cherche seule
+  foreach ($a in "x64", "x86", "arm64") {
+    foreach ($d in (Join-Path $out $a), (Join-Path $out "runtimes\win-$a\native")) {
+      New-Item -ItemType Directory -Force -Path $d | Out-Null; Copy-Item -Force -LiteralPath (Join-Path $src "lib\$a\WebView2Loader.dll") -Destination $d
+    }
+  }
   $tmp = Join-Path $out "Clap-nouveau.exe"
   Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
   $opts = @("/nologo", "/target:winexe", "/platform:anycpu", "/optimize+", "/out:$tmp", "/win32manifest:$(Join-Path $src 'Clap.manifest')",

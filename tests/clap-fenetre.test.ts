@@ -83,6 +83,14 @@ describe("la fenêtre de Clap sous Windows (Clap.exe)", () => {
     }
   });
 
+  it("dit au moteur d'affichage où est son fichier de liaison (sans quoi il ne le trouve pas : vu sur un vrai Windows)", () => {
+    const c = lire("lanceurs/fenetre/Clap.cs");
+    const ici = c.indexOf("CoreWebView2Environment.SetLoaderDllFolderPath(loader)");
+    expect(ici).toBeGreaterThan(0);
+    expect(ici).toBeLessThan(c.indexOf("CoreWebView2Environment.CreateAsync"));
+    expect(lire("lanceurs/fenetre.ps1")).toMatch(/runtimes\\win-\$a\\native/);
+  });
+
   it("les fichiers du moteur d'affichage sont livrés pour les trois sortes de processeurs", () => {
     for (const f of ["Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll", "x64/WebView2Loader.dll", "x86/WebView2Loader.dll", "arm64/WebView2Loader.dll", "LICENCE-WebView2.txt"])
       expect(fs.existsSync(path.join(KIT, "lanceurs/fenetre/lib", f)), f).toBe(true);
