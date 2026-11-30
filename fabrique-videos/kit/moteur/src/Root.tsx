@@ -17,6 +17,9 @@ export const Root: React.FC = () => (
 	<>
 		<Composition id="Video" component={Film} durationInFrames={DUREE} fps={30} width={1080} height={1920} />
 		<Still id="Apercu" component={Apercu} width={1080} height={1920} />
+		{/* les images des réseaux (2.42) : photo de profil (carrée) et bannière YouTube (zone toujours visible : 1546 × 423 au centre) */}
+		<Still id="Profil" component={Apercu} width={800} height={800} />
+		<Still id="Banniere" component={Apercu} width={2560} height={1440} />
 		<Still id="Planche" component={Planche} defaultProps={{debut: null, nombre: 12} as PlancheProps} width={PLANCHE_L} height={PLANCHE_H} />
 		<Composition id="Compilation" component={Compilation} defaultProps={compilVide} calculateMetadata={calculerCompil} durationInFrames={1} fps={30} width={1920} height={1080} />
 	</>

@@ -742,13 +742,18 @@ const routes = {
 		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee', 'compilations_auto', 'sms_voix', 'tiktok_pro'].includes(cle)) return envoyer(res, 400, '{}');
 		modifier(compteDe(compte), (e) => { if (valeur === null || valeur === undefined) delete e[cle]; else e[cle] = typeof valeur === 'boolean' ? valeur : String(valeur).slice(0, 200); }); envoyer(res, 200, '{}');
 	},
+	// « Créer mes réseaux » : le client coche chaque réseau créé (YouTube, TikTok, Instagram)
+	async 'POST /api/reseau-cree'(req, res) {
+		const {compte, reseau, fait} = await corpsJson(req); if (!['youtube', 'tiktok', 'instagram'].includes(reseau)) return envoyer(res, 400, '{}');
+		modifier(compteDe(compte), (e) => { e.reseaux_crees = {...(e.reseaux_crees || {}), [reseau]: !!fait}; }); envoyer(res, 200, '{}');
+	},
 	async 'GET /api/agenda.ics'(req, res, u) { const c = compteDe(u.searchParams.get('compte')); envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="clap-${c}.ics"`}); },
 };
 // ——— le moteur vidéo : contrôlé gratuitement (outils/moteur.py, avec un vrai rendu d'essai) et réparé tout seul.
 // La règle : aucune voix ne se paie (ni à la main, ni avec Pilote) tant que le moteur ne sait pas rendre une vidéo sur cet
 // ordinateur. Une demande qui en a besoin attend (« attente_moteur » : rien n'est lancé ni payé) et repart seule quand il est prêt. ———
 const FICHIER_MOTEUR = path.join(D, 'moteur.json');
-const BESOIN_MOTEUR = new Set(['payer_voix', 'monter', 'corriger', 'compilation', 'traduire', 'creer_style']);
+const BESOIN_MOTEUR = new Set(['payer_voix', 'monter', 'corriger', 'compilation', 'traduire', 'creer_style', 'images_reseaux']);
 const ATTENTE_MOTEUR = 'Je prépare d’abord le moteur vidéo, rien n’est payé ; je reprends dès qu’il est prêt.';
 const VOIX_DEJA_PAYEE = 'Cette voix est déjà payée : je monte la vidéo avec elle, sans rien repayer.';
 const moteur = {travail: null, depuis: null, echecA: 0};

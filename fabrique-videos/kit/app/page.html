@@ -904,7 +904,7 @@ function pastille(v) {
 	return {txt: 'À toi', cls: ''};
 }
 const elision = (p) => (/^[aeiouyéèêàâîôûh]/i.test(p) ? 'J’' : 'Je ') + p;
-const LIBELLES = {nouvelle_video: 'J’écris et je vérifie les faits', choisir_accroche: 'Je réécris le texte pour cette accroche', payer_voix: 'J’enregistre la voix, puis je monte', monter: 'Je monte la vidéo',
+const LIBELLES = {images_reseaux: 'Je dessine ta photo de profil et ta bannière', nouvelle_video: 'J’écris et je vérifie les faits', choisir_accroche: 'Je réécris le texte pour cette accroche', payer_voix: 'J’enregistre la voix, puis je monte', monter: 'Je monte la vidéo',
 	message: 'Je lis ton message', corriger: 'Je corrige ce que le contrôleur a trouvé', traduire: 'Je traduis la vidéo', resultats: 'J’analyse tes résultats', lire_resultats: 'Je lis tes statistiques'};
 /** ce que Clap fait en ce moment sur cette vidéo, ou null */
 function travail(v) {
@@ -1118,6 +1118,7 @@ const A = {
 	preference: (b) => poster('/api/preference', {cle: b.dataset.cle, valeur: b.dataset.v === 'null' ? null : b.dataset.v === 'true' ? true : b.dataset.v === 'false' ? false : b.dataset.v}),
 	autresVoix: () => demander('autres_voix'),
 	choisirVoix: (b) => demander('choisir_voix', {voix: b.dataset.id}),
+	imagesReseaux: () => demander('images_reseaux', {}),
 	creerStyle: () => demander('creer_style', {idee: String(val('style_idee', '')).trim()}),
 	garderStyle: (b) => demander('garder_style', {index: Number(b.dataset.i)}),
 	objectif: () => poster('/api/objectif', {cible: val('ob_cible', E.objectif?.cible || 1000), abonnes: {youtube: val('ob_youtube', ''), tiktok: val('ob_tiktok', ''), instagram: val('ob_instagram', '')}}),
@@ -1307,6 +1308,7 @@ function bandeauPilote() {
 }
 function bandeaux() {
 	let s = '';
+	if (E.lancee && !E.chaine?.existe && !Object.values(E.reseaux_crees || {}).some(Boolean)) s += `<div class="message">Ta chaîne n’existe pas encore sur les réseaux ? Je t’ai tout préparé : le nom, le pseudo, la présentation, et je dessine ta photo de profil et ta bannière. <a href="#coulisses/diffusion">Créer mes réseaux</a>.</div>`;
 	if (!E.cle?.enregistree) s += `<div class="message craie"><b>Ta clé ElevenLabs manque.</b> Sans elle, je ne peux ni faire écouter les voix ni enregistrer la voix de tes vidéos. <a href="#coulisses/argent">La coller dans les coulisses</a>.</div>`;
 	if (E.maj?.disponible && !E.maj.travail) s += `<div class="message craie"><b>${E.maj.passage_pilote ? 'Clap Pilote est prêt à être installé.' : 'Une nouvelle version de Clap est prête (' + h(E.maj.derniere) + ').'}</b> <a href="#coulisses/aide">La voir</a></div>`;
 	const compil = (E.compilations || []).filter((c) => c.fichier && !c.publiee && !c.publication_auto && !(c.auto && E.offre === 'pilote' && E.publication_auto?.actif));
@@ -1976,8 +1978,42 @@ function coulVideos() {
 		${S.couleurs ? `<div class="rangee">${S.couleurs.map((c) => `<span style="width:30px;height:30px;border-radius:8px;background:${h(c)};border:1px solid var(--trait)"></span>`).join('')}</div>` : ''}
 		<label class="ch">Ton idée (si tu en as une)<input class="champ" data-g="style_idee" value="${h(val('style_idee', ''))}" placeholder="Par exemple : un hibou détective"></label><button type="button" class="btn btn-discret btn-petit" data-a="creerStyle" style="justify-self:start">${Mx || Pr.length ? 'Trois autres mascottes' : 'Propose-moi 3 mascottes'}</button>${attente(['creer_style', 'garder_style'])}</div>`;
 }
+/* ---------- Créer mes réseaux (2.42) : Clap ne peut pas créer les comptes (les réseaux exigent une vraie personne), mais il
+   prépare tout : le lien d'inscription, les étapes, le nom, le pseudo et la présentation à copier, la photo et la bannière ---------- */
+const RESEAUX_CREER = [
+	['youtube', 'YouTube', 'https://www.youtube.com/create_channel', ['Connecte-toi avec ton compte Google (ou crée-le, c’est gratuit).', 'Clique « Créer une chaîne » et donne-lui le nom ci-dessous.', 'Dans YouTube Studio › Personnalisation : ta photo, ta bannière, ton pseudo (@) et ta présentation.'], 'https://studio.youtube.com/'],
+	['tiktok', 'TikTok', 'https://www.tiktok.com/signup', ['Inscris-toi avec un e-mail ou un numéro de téléphone.', 'Profil › Modifier le profil : ton nom, ton pseudo (@), ta photo et ta présentation.']],
+	['instagram', 'Instagram', 'https://www.instagram.com/accounts/emailsignup/', ['Inscris-toi avec un e-mail ou un numéro de téléphone, et ton pseudo ci-dessous.', 'Modifier le profil : ton nom, ta photo et ta présentation.']],
+];
+function champCopie(id, titre, valeur, long) {
+	if (!valeur) return '';
+	return `<div class="ch"><span>${h(titre)}</span><div class="rangee" style="flex-wrap:nowrap;align-items:flex-start">${long ? `<textarea class="champ" id="${id}" rows="3" readonly style="flex:1">${h(valeur)}</textarea>` : `<input class="champ" id="${id}" value="${h(valeur)}" readonly style="flex:1">`}<button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="${id}">Copier</button></div></div>`;
+}
+function panneauReseaux() {
+	const ch = E.chaine || {}, Vz = E.reseaux_visuels || {}, cr = E.reseaux_crees || {}, pseudo = ch.pseudo ? String(ch.pseudo).replace(/^@/, '') : '';
+	let s = `<div class="panneau large"><h2>${ch.existe ? 'Tes images pour les réseaux' : 'Créer mes réseaux'}</h2>`;
+	s += ch.existe ? '<p class="sous">Ta chaîne existe déjà : je t’ai préparé une photo de profil et une bannière à son nom, si tu veux rafraîchir son allure.</p>'
+		: '<p class="sous">Les réseaux demandent qu’une vraie personne crée le compte : c’est toi qui cliques, mais tout est prêt, ça prend 5 minutes par réseau. Coche chaque réseau une fois créé.</p>';
+	// les images
+	const vign = (L, rond) => L.map((x, i) => `<figure style="margin:0;display:grid;gap:6px"><img src="${fichier(x.image)}" alt="${h(x.description || '')}" style="width:100%;${rond ? 'aspect-ratio:1;border-radius:50%' : 'aspect-ratio:16/9;border-radius:10px'};object-fit:cover;border:1px solid var(--trait)"><a class="btn btn-ligne btn-petit" style="justify-self:start" download href="${fichier(x.image)}">Télécharger</a></figure>`).join('');
+	if ((Vz.profils || []).length || (Vz.bannieres || []).length) {
+		s += `<h3 style="margin-top:6px">Ta photo de profil <small class="note">(la même pour YouTube, TikTok et Instagram)</small></h3><div style="display:grid;grid-template-columns:repeat(3,minmax(0,140px));gap:14px">${vign(Vz.profils || [], true)}</div>`;
+		s += `<h3 style="margin-top:6px">Ta bannière YouTube <small class="note">(2560 × 1440 : le nom reste visible sur téléphone, ordinateur et télé)</small></h3><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">${vign(Vz.bannieres || [], false)}</div>`;
+	}
+	s += `<div class="rangee"><button type="button" class="btn ${(Vz.profils || []).length ? 'btn-discret' : 'btn-craie'} btn-petit" data-a="imagesReseaux" ${enCours().some((d) => d.type === 'images_reseaux') ? 'disabled' : ''}>${(Vz.profils || []).length ? 'Trois autres photos et bannières' : 'Dessine-moi ma photo de profil et ma bannière'}</button><span class="note">Gratuit : je les dessine moi-même.</span></div>${attente('images_reseaux')}`;
+	if (!ch.existe) {
+		s += `<div class="formulaire" style="grid-template-columns:1fr 1fr;margin-top:8px">${champCopie('rx_nom', 'Le nom de ta chaîne', ch.nom)}${champCopie('rx_pseudo', 'Ton pseudo (@)', pseudo)}</div>`;
+		s += `<div style="display:grid;gap:12px;margin-top:6px">${RESEAUX_CREER.map(([k, nom, lien, etapes, studio]) => `<div class="panneau" style="margin:0;background:var(--nuit-2)"><div class="rangee" style="justify-content:space-between"><h3 style="margin:0">${nom}</h3><label class="bascule" style="margin:0">${cr[k] ? 'Créé' : 'C’est fait'}<input type="checkbox" ${cr[k] ? 'checked' : ''} onchange="poster('/api/reseau-cree',{reseau:'${k}',fait:this.checked})"></label></div>
+			<ol class="sous" style="margin:6px 0 0;padding-left:20px;display:grid;gap:4px">${etapes.map((x) => `<li>${h(x)}</li>`).join('')}</ol>
+			${champCopie('rx_bio_' + k, 'Ta présentation ' + nom, ch.bios?.[k], true)}
+			<div class="rangee"><a class="btn btn-craie btn-petit" href="${lien}" target="_blank" rel="noopener">Ouvrir ${nom}</a>${studio ? `<a class="btn btn-ligne btn-petit" href="${studio}" target="_blank" rel="noopener">Ouvrir YouTube Studio</a>` : ''}</div></div>`).join('')}</div>`;
+		const n = RESEAUX_CREER.filter(([k]) => cr[k]).length;
+		if (n) s += `<p class="note" style="margin-top:8px">${n} réseau${n > 1 ? 'x' : ''} créé${n > 1 ? 's' : ''}. ${E.offre === 'pilote' ? 'Relie-les juste en dessous (« Publication auto ») : je publierai tout seul.' : 'Avec Clap Pilote, je pourrais y publier tout seul.'}</p>`;
+	}
+	return s + '</div>';
+}
 function coulDiffusion() {
-	let s = '';
+	let s = panneauReseaux();
 	const p = E.pilote || {};
 	if (E.offre !== 'pilote') s += `<div class="panneau large"><h2>Pilote, et tout le reste, avec Clap Pilote</h2><p class="sous">Avec Clap Pilote, j’allume l’interrupteur Pilote pour toi : je paie la voix et je publie à ta place, sans jamais dépasser ton plafond ; je publie tout seul sur TikTok, YouTube, Instagram, Facebook… à l’heure prévue ; je lis les chiffres de chaque vidéo et j’ajuste tes heures ; ton programme se prolonge tout seul ; et tes vidéos passent dans d’autres langues.</p>${E.licence?.url_pilote ? `<a class="btn btn-craie" style="justify-self:start" href="${h(E.licence.url_pilote)}" target="_blank" rel="noopener">Passer à Clap Pilote</a><p class="note">Tu ne paies que la différence. Ta nouvelle clé s’entre dans Coulisses › Aide.</p>` : ''}</div>`;
 	else s += `<div class="panneau"><h2>Pilote</h2><p class="sous">Allumé, je prends les deux décisions à ta place : je paie la voix et je publie à son créneau, sans jamais dépasser ton plafond. Une vidéo ne part jamais sans l’accord du contrôleur. Chaque jour, je fais aussi entrer sur le plateau les vidéos du jour de ton programme.</p>

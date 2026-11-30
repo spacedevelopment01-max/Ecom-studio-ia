@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Fabrique une image fixe (1080x1920) à partir d'un fichier .tsx, pour montrer une mascotte ou un style sans faire de vidéo.
 
-  python3 outils/apercu.py <fichier.tsx> <sortie.png> [--compte donnees/comptes/<compte>]
+  python3 outils/apercu.py <fichier.tsx> <sortie.png> [--compte donnees/comptes/<compte>] [--format profil|banniere]
+  --format profil : 800 × 800 (photo de profil des réseaux) ; --format banniere : 2560 × 1440 (bannière YouTube : le texte et
+  le logo dans la zone visible partout, 1546 × 423 au centre). Sans --format : 1080 × 1920.
 
 Le fichier exporte  export const APERCU: React.FC = () => …  (une scène fixe, comme un plan à l'image 0).
 Il peut importer '../dessins', '../commun', '../scene', et './style/…' ou './style/propositions/…' (les dessins du compte,
@@ -34,7 +36,9 @@ try:
     tsc = systeme.tsc()
     if tsc: subprocess.run([*tsc, '--noEmit', '-p', '.'], cwd=M, check=True)
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
-    subprocess.run([outil('npx'), 'remotion', 'still', 'src/index.ts', 'Apercu', str(out), *nav, '--log=error'], cwd=M, check=True)
+    fmt = sys.argv[sys.argv.index('--format') + 1] if '--format' in sys.argv else ''
+    comp = {'profil': 'Profil', 'banniere': 'Banniere'}.get(fmt, 'Apercu')
+    subprocess.run([outil('npx'), 'remotion', 'still', 'src/index.ts', comp, str(out), *nav, '--log=error'], cwd=M, check=True)
     print('Aperçu :', out)
 finally:
     (C / 'apercu.tsx').write_text("// Remplacé par outils/apercu.py le temps d'une image d'aperçu (mascotte, style d'une chaîne). Ne pas modifier.\n" + VIDE, encoding='utf-8')
