@@ -11,7 +11,7 @@ import React from 'react';
 import minutage from './minutage.json';
 import {FondHypnotique, Haut, SousTitresHaut, useT, entre, INTER} from '../formats';
 
-const DUREE = 28.84;
+const DUREE = 26.6;
 const FOURRURE = '#e7a25a', CREME = '#fbe6c6', SOMBRE = '#2b2140';
 const BRONZE = '#8b5a2b', BRONZE_CLAIR = '#b98247';
 
@@ -83,8 +83,8 @@ const P1: React.FC = () => { const t = useT(); return (
 // 2. « Il s'appelait Hachiko… la gare de Shibuya, à Tokyo. »
 const P2: React.FC = () => { const t = useT(); return (
 	<Haut><Svg zoom={1.02 + t * 0.008}><Ciel id="c2" haut="#5a4fc4" bas="#f4b38f" /><Ville couleur="#8f76bb" fenetres="#ffe6a8" t={t} /><Quai />
-		<Train x={1100 - 1250 * entre(t, 1.2, 5.6)} /><Panneau x={300} y={420} texte="SHIBUYA" />
-		<Chien x={640} y={694} s={0.85} t={t} queue={entre(t, 3.5, 4.5) * 14} />
+		<Train x={1100 - 1250 * entre(t, 0.8, 4.0)} /><Panneau x={300} y={420} texte="SHIBUYA" />
+		<Chien x={640} y={694} s={0.85} t={t} queue={entre(t, 2.6, 3.4) * 14} />
 		<g opacity={entre(t, 0.2, 0.7)}><rect x={420} y={200} width={440} height={86} rx={43} fill="#ffd23f" /><text x={640} y={258} textAnchor="middle" fontFamily={INTER} fontWeight={900} fontSize={50} fill={SOMBRE}>Hachiko</text></g>
 	</Svg></Haut>
 ); };
@@ -99,7 +99,7 @@ const P3: React.FC = () => { const t = useT(); return (
 	</Svg></Haut>
 ); };
 // 4. « Le lendemain… Et le jour d'après. Il est revenu pendant presque dix ans. »
-const P4: React.FC = () => { const t = useT(); const an = Math.min(1935, 1925 + Math.floor(entre(t, 3.0, 8.2) * 10)), hiver = an % 2 === 1;
+const P4: React.FC = () => { const t = useT(); const an = Math.min(1935, 1925 + Math.floor(entre(t, 2.4, 6.6) * 10)), hiver = an % 2 === 1;
 	return (
 		<Haut><Svg zoom={1.03 + t * 0.006}><Ciel id="c4" haut={hiver ? '#7c8fc9' : '#6c5fd6'} bas={hiver ? '#dfe6f5' : '#f6b38c'} /><Ville couleur={hiver ? '#8d97c0' : '#9a7fc4'} t={t} /><Quai couleur={hiver ? '#59628a' : '#4a3f6b'} />
 			{Array.from({length: 46}, (_, i) => { const y = ((i * 131 + t * (hiver ? 60 : 90)) % 1000) - 40, x = (i * 211 + Math.sin(t + i) * 30) % 1080;
@@ -135,11 +135,11 @@ const P6: React.FC = () => { const t = useT(); return (
 
 export const PLANS: [number, number, React.FC][] = [
 	[0, DUREE, () => <FondHypnotique />],
-	[0, 3.0, P1],
-	[3.0, 7.7, P2],
-	[7.7, 12.2, P3],
-	[12.2, 20.7, P4],
-	[20.7, 25.0, P5],
-	[25.0, DUREE, P6],
+	[0, 2.6, P1],
+	[2.6, 6.6, P2],
+	[6.6, 11.3, P3],
+	[11.3, 18.6, P4],
+	[18.6, 22.9, P5],
+	[22.9, DUREE, P6],
 	[0, DUREE, () => <SousTitresHaut mots={minutage.mots} titre="Le chien qui attendait à la gare" />],
 ];

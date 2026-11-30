@@ -105,7 +105,7 @@ function dessinGalton(c: CanvasRenderingContext2D, S: Galton, T: Float32Array, t
 	c.strokeStyle = 'rgba(190,195,240,0.3)'; c.lineWidth = 3;
 	for (const sg of [-1, 1]) { c.beginPath(); c.moveTo(540 + sg * 0.75 * dx, y0 - 10); c.lineTo(540 + sg * ((ybac - y0) / dy / 2 + 0.75) * dx, ybac); c.stroke(); }
 	// les colonnes et le fond (qui s'ouvre)
-	const ouvert = S.ouvertures.some((o) => t >= o && t < o + 1.6);
+	const ouvert = S.ouvertures.some((o) => t >= o && t < o + 0.6);
 	c.strokeStyle = 'rgba(190,195,240,0.35)'; c.lineWidth = 3;
 	for (let k = 0; k <= nbCol; k++) { const x = gauche + k * larg; c.beginPath(); c.moveTo(x, ybac); c.lineTo(x, sol + 4); c.stroke(); }
 	c.strokeStyle = ouvert ? 'rgba(190,195,240,0.12)' : 'rgba(220,225,255,0.7)'; c.lineWidth = 5;

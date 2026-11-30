@@ -58,21 +58,27 @@ def galton(rng, duree):
     remplie = [0] * nb_col
     places = [list(rng.permutation(par_rang)) for _ in range(nb_col)]
     cycle, ouvert, t, reserve = 0, None, -10.0, 0.0    # on commence 10 s avant l'image 0 : le tas est déjà là
+    ferme = -99.0                                      # quand le fond s'est refermé pour la dernière fois
     ouvertures = []
     pas = 0
     while t < duree + 0.5:
         t += DT; pas += 1
         # le fond s'ouvre quand une colonne est presque pleine ; il se referme 1,6 s plus tard
-        if ouvert is None and max(remplie) >= cap - par_rang:
+        if ouvert is None and max(remplie) >= cap - par_rang and t < duree - 3.5:   # jamais de vidage dans les dernières secondes
             ouvert = t; ouvertures.append(round(t, 3))
             for b in billes:
                 if b['cycle'] == cycle and b.get('pose') is not None: b['vide'] = round(t, 3)
-        if ouvert is not None and t - ouvert > 1.6:
-            ouvert = None; cycle += 1; remplie = [0] * nb_col
+        if ouvert is not None and t - ouvert > 0.6:
+            ouvert = None; cycle += 1; remplie = [0] * nb_col; ferme = t
+            # les billes encore en route se rangeront dans les colonnes vides (au lieu de tomber au travers)
+            for i in actives: billes[i].pop('col', None); billes[i].pop('cible', None); billes[i]['cycle'] = cycle
             places = [list(rng.permutation(par_rang)) for _ in range(nb_col)]
         # le bec verse sans arrêt (les billes qui arrivent pendant que le fond est ouvert passent au travers)
         if True:
-            reserve += debit * DT
+            # pendant le vidage et juste après, le bec verse trois fois plus : les colonnes ne restent pas vides
+            # (et dès qu'une colonne approche du haut : ces billes arrivent juste après le vidage)
+            bientot = max(remplie) >= cap - par_rang - 8 and t < duree - 3.5
+            reserve += debit * DT * (3.0 if bientot or ouvert is not None or t - ferme < 1.5 else 1.0)
             while reserve >= 1:
                 reserve -= 1
                 x = 540 + rng.normal(0, 3.5)
@@ -134,7 +140,7 @@ def galton(rng, duree):
                 P[q, 0] += (cx_ - P[q, 0]) * 0.08; V[q, 0] = 0
                 if P[q, 1] >= cy_:
                     b['pose'] = round(t, 4); b['xy'] = (round(cx_, 1), round(cy_, 1)); fini.append(q)
-                    if ouvert is not None or b['cycle'] != cycle: b['vide'] = round(t, 4)   # le fond est ouvert : elle passe
+                    if ouvert is not None: b['vide'] = round(t, 4)   # le fond est ouvert : elle passe
         if fini:
             garde = [q for q in range(len(actives)) if q not in set(fini)]
             actives = [actives[q] for q in garde]; P = P[garde]; V = V[garde]
