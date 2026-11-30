@@ -99,24 +99,29 @@ class Fenetre : Form {
 	[DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
 	[DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
 	[DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
+	[DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attribut, ref int valeur, int taille);
+	bool sombre = true;   // le thème de la page (Coulisses › Aide › Apparence), retenu pour la prochaine ouverture
+	string fichierTheme;
 
 	public Fenetre(EventWaitHandle montrer) {
 		this.montrer = montrer;
 		Text = "Clap";
-		BackColor = Color.FromArgb(14, 13, 12);
 		StartPosition = FormStartPosition.CenterScreen;
 		AutoScaleMode = AutoScaleMode.Dpi;
 		MinimumSize = new Size(420, 520);
 		string ico = Path.Combine(Programme.Racine, "app\\images\\clap.ico");
 		try { Icon = File.Exists(ico) ? new Icon(ico) : Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch {}
 		fichierPlace = Path.Combine(Programme.Racine, "systeme\\fenetre-place.txt");
+		fichierTheme = Path.Combine(Programme.Racine, "systeme\\fenetre-theme.txt");
+		try { sombre = File.ReadAllText(fichierTheme).Trim() != "clair"; } catch {}
+		BackColor = sombre ? Color.FromArgb(11, 13, 28) : Color.FromArgb(245, 243, 238);
 		Placer();
 		vue = new WebView2();
 		vue.Dock = DockStyle.Fill;
 		vue.DefaultBackgroundColor = BackColor;
 		Controls.Add(vue);
 		Load += Charger;
-		HandleCreated += delegate { IconesNettes(ico); };
+		HandleCreated += delegate { IconesNettes(ico); Barre(); };
 		FormClosing += delegate { fermee = true; Retenir(); };
 		Thread t = new Thread(Ecouter); t.IsBackground = true; t.Start();
 	}
@@ -131,6 +136,20 @@ class Fenetre : Form {
 			SendMessage(Handle, 0x80, (IntPtr)0, petite.Handle);   // ICON_SMALL
 		} catch {}
 	}
+
+	// la barre de titre aux couleurs de Clap (jamais la barre blanche de Windows) : sombre ou claire comme la page.
+	// Windows 11 prend la couleur exacte ; Windows 10 passe la barre en sombre ou en clair.
+	void Barre() {
+		try {
+			int v = sombre ? 1 : 0;
+			if (DwmSetWindowAttribute(Handle, 20, ref v, 4) != 0) DwmSetWindowAttribute(Handle, 19, ref v, 4);   // mode sombre
+			int fond = sombre ? Rvb(11, 13, 28) : Rvb(245, 243, 238), texte = sombre ? Rvb(238, 240, 255) : Rvb(21, 23, 43), bord = sombre ? Rvb(42, 49, 99) : Rvb(218, 213, 201);
+			DwmSetWindowAttribute(Handle, 35, ref fond, 4);    // couleur de la barre
+			DwmSetWindowAttribute(Handle, 36, ref texte, 4);   // couleur du titre
+			DwmSetWindowAttribute(Handle, 34, ref bord, 4);    // couleur du bord
+		} catch {}
+	}
+	static int Rvb(int r, int v, int b) { return r | (v << 8) | (b << 16); }
 
 	// rouvrir Clap alors qu'il est ouvert : cette fenêtre revient devant
 	void Ecouter() {
@@ -206,6 +225,13 @@ class Fenetre : Form {
 		c.WebMessageReceived += delegate(object s, CoreWebView2WebMessageReceivedEventArgs a) {
 			string t = ""; try { t = a.TryGetWebMessageAsString(); } catch {}
 			if (t == "reessayer") Ouvrir();
+			else if (t == "theme:clair" || t == "theme:sombre") {
+				bool s2 = t == "theme:sombre";
+				if (s2 != sombre) { sombre = s2; try { File.WriteAllText(fichierTheme, sombre ? "sombre" : "clair"); } catch {} }
+				BackColor = sombre ? Color.FromArgb(11, 13, 28) : Color.FromArgb(245, 243, 238);
+				try { vue.DefaultBackgroundColor = BackColor; } catch {}
+				Barre();
+			}
 		};
 		Ouvrir();
 	}
@@ -250,10 +276,11 @@ class Fenetre : Form {
 
 	void Message(string titre, string texte, string bouton) {
 		string b = bouton == null ? "<div class='r'></div>" : "<button onclick=\"chrome.webview.postMessage('reessayer')\">" + H(bouton) + "</button>";
+		string fond = sombre ? "#0b0d1c" : "#f5f3ee", encre = sombre ? "#eef0ff" : "#15172b", doux = sombre ? "#a6acd6" : "#4b5070";
 		string html = "<!doctype html><html lang='fr'><meta charset='utf-8'><style>"
-			+ "html,body{height:100%;margin:0;background:#0e0d0c;color:#f4efe6;font:16px/1.5 'Segoe UI',system-ui,sans-serif}"
+			+ "html,body{height:100%;margin:0;background:" + fond + ";color:" + encre + ";font:16px/1.5 'Segoe UI',system-ui,sans-serif}"
 			+ "body{display:grid;place-items:center;text-align:center}main{max-width:460px;padding:24px}"
-			+ "h1{font-size:22px;font-weight:600;margin:18px 0 8px}p{color:#b9b1a4;margin:0 0 20px}"
+			+ "h1{font-size:22px;font-weight:600;margin:18px 0 8px}p{color:" + doux + ";margin:0 0 20px}"
 			+ "button{background:#ffc83d;color:#1a1408;border:0;border-radius:999px;padding:12px 22px;font:600 15px 'Segoe UI',sans-serif;cursor:pointer}"
 			+ ".r{width:28px;height:28px;margin:6px auto;border:3px solid #3a352d;border-top-color:#ffc83d;border-radius:50%;animation:t 0.9s linear infinite}"
 			+ "@keyframes t{to{transform:rotate(360deg)}}</style><main><h1>" + H(titre) + "</h1>"

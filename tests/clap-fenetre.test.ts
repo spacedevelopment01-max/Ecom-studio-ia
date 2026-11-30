@@ -106,3 +106,21 @@ describe("la fenêtre de Clap sous Windows (Clap.exe)", () => {
     fs.rmSync(d, { recursive: true, force: true });
   });
 });
+
+describe("le thème clair et sombre", () => {
+  const p = lire("app/page.html");
+  it("est posé avant le premier affichage, retenu, et suit l'ordinateur en automatique", () => {
+    const tete = p.slice(0, p.indexOf("<style>"));
+    expect(tete).toMatch(/localStorage\.getItem\('clap-theme'\)/);
+    expect(tete).toMatch(/prefers-color-scheme: dark/);
+    expect(tete).toMatch(/dataset\.theme = effectif/);
+    expect(p).toMatch(/:root\[data-theme="clair"\] \{/);
+    expect(p).toMatch(/function panneauApparence\(\)/);
+  });
+  it("la fenêtre Windows reçoit le thème pour colorer sa barre de titre (plus jamais la barre blanche)", () => {
+    expect(p).toMatch(/chrome\.webview\.postMessage\('theme:' \+ effectif\)/);
+    const c = lire("lanceurs/fenetre/Clap.cs");
+    expect(c).toMatch(/DwmSetWindowAttribute\(Handle, 35, ref fond, 4\)/);
+    expect(c).toMatch(/t == "theme:clair" \|\| t == "theme:sombre"/);
+  });
+});

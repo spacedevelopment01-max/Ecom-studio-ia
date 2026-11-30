@@ -4,6 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d1c">
+<script>
+// le thème (clair, sombre, ou « automatique » comme l'ordinateur ou le téléphone) : posé avant le premier affichage, jamais d'éclair
+// blanc ; la fenêtre de Clap sous Windows reçoit la couleur pour sa barre de titre
+(function () {
+	const sombreOs = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+	let choix = 'auto'; try { choix = localStorage.getItem('clap-theme') || 'auto'; } catch {}
+	window.themeChoisi = () => choix;
+	window.appliquerTheme = (c) => {
+		if (c) { choix = c; try { localStorage.setItem('clap-theme', c); } catch {} }
+		const effectif = choix === 'clair' || choix === 'sombre' ? choix : (sombreOs && !sombreOs.matches ? 'clair' : 'sombre');
+		document.documentElement.dataset.theme = effectif;
+		const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = effectif === 'clair' ? '#f5f3ee' : '#0b0d1c';
+		try { if (window.chrome && chrome.webview) chrome.webview.postMessage('theme:' + effectif); } catch {}
+	};
+	if (sombreOs && sombreOs.addEventListener) sombreOs.addEventListener('change', () => { if (choix === 'auto') appliquerTheme(); });
+	appliquerTheme();
+})();
+</script>
 <title>Clap</title>
 <link rel="icon" href="/images/clap-16.png?v=3" sizes="16x16" type="image/png">
 <link rel="icon" href="/images/clap-24.png?v=3" sizes="24x24" type="image/png">
@@ -39,6 +57,30 @@
 	--doux-ease: cubic-bezier(.2, .8, .2, 1);
 	--bas-h: 0px;
 }
+/* Le thème clair (Coulisses › Aide › Apparence ; « Automatique » suit l'ordinateur ou le téléphone) : le plateau de jour, papier
+   crème et encre bleu nuit. La bande de film, l'ardoise et les écrans restent sombres, comme sur un vrai plateau. */
+:root[data-theme="clair"] {
+	color-scheme: light;
+	--nuit: #f5f3ee; --nuit-2: #ece9e1; --surface: #ffffff; --surface-2: #f1eee7; --trait: #dad5c9;
+	--texte: #15172b; --doux: #4b5070; --pale: #6c7190;
+	--cobalt: #4651d8; --vert: #198754; --rose: #cf3358; --craie-texte: #8f6400;
+}
+[data-theme="clair"] :is(.nav-bas a[aria-current="page"], .quand-tel, .sur b, .attente, .compteur.toi b, .idee small.chaud, .theme[aria-pressed="true"] b,
+	.pris, .sujet[aria-pressed="true"] b, .retouche, .suivi .ici span, .version[aria-checked="true"] .choisi, .prix, .grille .jour.auj b,
+	.creneau.cible.libre::after, .emission small.toi, .cle span.non) { color: var(--craie-texte) }
+[data-theme="clair"] :is(.pastille.pil, .pastille.plaf, .pastille.rev, .bobine .etq.pub, .bobine .etq.rev, .suivi .fait i) { color: #fff }
+[data-theme="clair"] .btn-craie[style*="--vert"] { color: #fff !important }
+[data-theme="clair"] :is(.case, .final) { border-color: rgba(21,23,43,.08) }
+[data-theme="clair"] :is(.theme .im, .affiche .im, .bobine .im, .plan .im) { outline-color: rgba(21,23,43,.1) }
+[data-theme="clair"] .case-tete .nb { background: rgba(21,23,43,.06) }
+[data-theme="clair"] .creneau.passe { background: repeating-linear-gradient(-45deg, transparent 0 8px, rgba(21,23,43,.035) 8px 16px) }
+[data-theme="clair"] .nom-chaine:hover { background: rgba(21,23,43,.04) }
+[data-theme="clair"] .decision { background: linear-gradient(135deg, #fff8dc, #ffffff) }
+[data-theme="clair"] .plaque { background: repeating-linear-gradient(-45deg, #e7e3d8 0 6px, #efebe2 6px 12px) }
+[data-theme="clair"] :is(.liste-ch, .boite) { box-shadow: 0 24px 60px -24px rgba(21,23,43,.35) }
+[data-theme="clair"] .voile { background: rgba(21,23,43,.45) }
+[data-theme="clair"] .marque i { border-color: rgba(21,23,43,.2) }
+[data-theme="clair"] .bande, [data-theme="clair"] .annonce { --craie-texte: var(--craie); --texte: #eef0ff; --doux: #a6acd6; --pale: #7d84b3; --trait: #2a3163; --surface: #171c3b; --surface-2: #1f2550; --nuit-2: #11152e; --nuit: #0b0d1c; color: var(--texte) }
 * { box-sizing: border-box }
 html { background: var(--nuit) }
 body { margin: 0; background: var(--nuit); color: var(--texte); font: 400 15px/1.5 var(--f-texte); -webkit-font-smoothing: antialiased; overflow-x: hidden; min-height: 100vh }
@@ -594,6 +636,14 @@ audio { width: 100%; max-width: 420px; height: 38px }
 .cle { display: flex; justify-content: space-between; gap: 10px; align-items: center; font-size: 14px; background: var(--nuit-2); border-radius: 9px; padding: 9px 10px }
 .cle span.ok { color: var(--vert); font-weight: 700; font-size: 13px }
 .cle span.non { color: var(--craie); font-weight: 700; font-size: 13px }
+.apparence { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+.apparence-choix { display: grid; gap: 4px; justify-items: start; text-align: left; background: var(--nuit-2); border: 1px solid var(--trait); border-radius: 14px; padding: 10px; color: var(--texte) }
+.apparence-choix i { width: 100%; aspect-ratio: 16 / 10; border-radius: 9px; display: block; margin-bottom: 4px; border: 1px solid var(--trait) }
+.apparence-choix .ap-sombre { background: linear-gradient(#0b0d1c 0 22%, #171c3b 22% 100%); }
+.apparence-choix .ap-clair { background: linear-gradient(#f5f3ee 0 22%, #ffffff 22% 100%); }
+.apparence-choix .ap-auto { background: linear-gradient(110deg, #0b0d1c 0 50%, #f5f3ee 50% 100%) }
+.apparence-choix small { color: var(--pale); font-size: 12.5px }
+.apparence-choix[aria-pressed="true"] { border-color: var(--craie); box-shadow: 0 0 0 1px var(--craie) }
 .qr { background: #fff; border-radius: 14px; padding: 10px; width: 200px; height: 200px; max-width: 100% }
 .qr svg { width: 100%; height: 100% }
 .musiques { display: grid; gap: 8px }
@@ -1034,6 +1084,7 @@ const A = {
 	connexionClaude: async () => { await poster('/api/claude/connexion', {}); },
 	codeClaude: async () => { const v = ($('#code_claude')?.value || '').trim(); if (!v) return dire('Colle le code affiché par Claude.', true); await poster('/api/claude/code', {code: v}); },
 	demarrage: async (b) => { await poster('/api/demarrage', {actif: b.checked}); dire(b.checked ? 'Clap démarrera avec l’ordinateur, en arrière-plan.' : 'Clap ne démarrera plus avec l’ordinateur.'); },
+	theme: (b) => { appliquerTheme(b.dataset.v); afficher(); },
 	quitter: async () => {
 		if (!confirm(E.chef?.travail ? 'Je travaille en ce moment : si tu quittes, je reprendrai ce travail à la prochaine ouverture. Quitter Clap ?' : 'Quitter Clap ? Je ne travaille plus jusqu’à ce que tu me rouvres avec mon icône.')) return;
 		try { await fetch('/api/quitter', {method: 'POST'}); } catch {}
@@ -1950,6 +2001,7 @@ function coulAide() {
 	s += `<div class="panneau"><h2>Comment ça marche</h2><p class="sous">Cette page est ton plateau. Je fais le travail en coulisses : chaque vidéo avance toute seule, case après case, et ne s’arrête que deux fois pour toi : « Je paie la voix » (avec son prix), puis « Je publie ». Avec Pilote allumé, je prends ces deux décisions à ta place, dans ton plafond.</p>
 		<p class="sous">Si rien ne bouge longtemps : « Quitter Clap » ci-dessous, puis rouvre-moi avec mon icône ; tes demandes ne sont pas perdues.</p>
 		<p class="sous">Plusieurs chaînes ? Clique sur le nom en haut pour passer de l’une à l’autre ou en ajouter une. Chacune a ses vidéos, son programme, sa voix et ses goûts.</p></div>
+	${panneauApparence()}
 	${E.chef?.actif && !surTel() ? panneauOrdinateur() : ''}
 	${panneauMoteur()}
 	<div class="panneau"><h2>Ton installation</h2><div class="kit">${[['node', 'Node'], ['python', 'Python'], ['ffmpeg', 'FFmpeg'], ['moteur', 'Moteur vidéo'], ['transcription', 'Transcription'], ['cle', 'Clé ElevenLabs']].map(([x, n]) => `<span>${k[x] === true ? '✓' : k[x] === false ? '✗' : '…'} ${n}</span>`).join('')}</div><button type="button" class="btn btn-discret btn-petit" data-a="verifierKit" style="justify-self:start">Vérifier mon installation</button>${attente('verifier_kit')}
@@ -1968,6 +2020,12 @@ function panneauConnexion() {
 		<p class="sous">C’est ton abonnement Claude qui fait le travail (jamais une facturation à l’usage). Une seule fois, et tes demandes attendent : rien n’est perdu.</p>${etapes}
 		${c.etat === 'echec' ? '<p class="message err">La connexion n’a pas abouti. Réessaie : vérifie que tu es connecté au bon compte Claude, puis clique « Autoriser ».</p>' : ''}
 		${enCours || '<button type="button" class="btn btn-craie" data-a="connexionClaude" style="justify-self:start">Relier mon compte Claude</button>'}</div></div>`;
+}
+/** Coulisses › Aide : l'apparence (sur l'ordinateur comme sur le téléphone ; retenue sur chacun) */
+function panneauApparence() {
+	const c = themeChoisi(), b = (v, nom, aide) => `<button type="button" class="apparence-choix" data-a="theme" data-v="${v}" aria-pressed="${c === v}"><i class="ap-${v}"></i><b>${nom}</b><small>${aide}</small></button>`;
+	return `<div class="panneau"><h2>Apparence</h2><p class="sous">Clap de nuit, ou Clap de jour.</p>
+		<div class="apparence">${b('auto', 'Automatique', surTel() ? 'comme ton téléphone' : 'comme ton ordinateur')}${b('sombre', 'Sombre', 'le plateau de nuit')}${b('clair', 'Clair', 'le plateau de jour')}</div></div>`;
 }
 /** Coulisses › Aide : Clap sur cet ordinateur (démarrer avec l'ordinateur, quitter) */
 function panneauOrdinateur() {
