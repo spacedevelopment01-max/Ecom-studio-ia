@@ -37,3 +37,8 @@ donnees/moteur.verrou
 donnees/moteur.tmp
 moteur/essai/
 moteur/public/essai/
+donnees/demarrage.json
+donnees/installation.log
+donnees/lanceur.log
+installe-ailleurs.txt
+recettes.clap

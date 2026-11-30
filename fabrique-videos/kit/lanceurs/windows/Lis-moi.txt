@@ -1,0 +1,19 @@
+﻿CLAP · l'atelier de vidéos animées
+==================================
+
+Installer (une seule fois, 5 à 15 minutes)
+  1. Double-clique sur « Installer Clap ».
+  2. C'est tout : Clap installe ce qu'il lui faut, met son icône sur le Bureau et dans le menu Démarrer, puis s'ouvre.
+
+Si Windows affiche « Windows a protégé votre ordinateur » : clique « Informations complémentaires », puis « Exécuter quand même ».
+Si rien ne se passe : le fichier .zip n'est pas décompressé. Clic droit dessus › « Extraire tout… », puis recommence.
+
+Ensuite
+  - Pour ouvrir Clap : l'icône Clap, sur le Bureau ou dans le menu Démarrer.
+  - Pour l'avoir dans la barre des tâches : menu Démarrer › clic droit sur Clap › « Épingler à la barre des tâches »
+    (Windows ne laisse aucun programme s'y épingler tout seul).
+  - La première fois, la page te guide : ta clé de licence, ton compte Claude, ta clé ElevenLabs.
+  - Tes vidéos : le dossier « Mes vidéos Clap » (dans ton dossier Clap : C:\Users\<toi>\Clap).
+  - Pour arrêter Clap : « Quitter Clap », dans Coulisses › Aide.
+
+Clap s'installe dans C:\Users\<toi>\Clap. Le dossier téléchargé peut ensuite être supprimé.

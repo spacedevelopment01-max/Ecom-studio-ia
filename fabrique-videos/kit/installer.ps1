@@ -1,24 +1,68 @@
-﻿# Installe Clap tout seul sous Windows : rien à installer avant, aucun droit d'administrateur.
-# Lancé par « Installer Clap.bat ». Ce qu'il télécharge (Node, Python, Git, Claude Code, la transcription) va dans le
-# dossier « systeme » de Clap ; ce qui existe déjà sur l'ordinateur est réutilisé. On peut le relancer sans risque.
+﻿# Installe Clap sous Windows, tout seul : rien à installer avant, aucune question, aucun droit d'administrateur.
+# Lancé par « Installer Clap » (ou par « Lancer Clap » quand il manque quelque chose). On peut le relancer sans risque :
+# ce qui est déjà là est gardé, et il reprend où il s'était arrêté.
+# Clap est installé dans le dossier de l'utilisateur (C:\Users\<toi>\Clap) : hors de OneDrive et des Téléchargements, il ne
+# bouge plus ; le dossier téléchargé peut être supprimé. Ce qu'il télécharge (Node, Python, Git, Claude Code, la transcription)
+# va dans .clap\systeme ; ce qui existe déjà sur l'ordinateur (Node, Git, Claude Code) est réutilisé.
+param([switch]$SansLancer)
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-Set-Location -Path $PSScriptRoot
-$ICI = (Get-Location).Path; $SYS = Join-Path $ICI "systeme"
-New-Item -ItemType Directory -Force -Path "$SYS\bin" | Out-Null
-$script:etape = "la préparation"
-function Ok($t) { Write-Host "  [OK] $t" -ForegroundColor Green }
+try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13 } catch { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 }
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $Host.UI.RawUI.WindowTitle = "Installation de Clap" } catch {}
+$JOURNAL = Join-Path $env:TEMP "clap-installation.log"
+try { Start-Transcript -Path $JOURNAL -Force | Out-Null } catch {}
+$SRC = $PSScriptRoot                       # le dossier caché « .clap » de ce paquet
+$SRC_CLIENT = Split-Path -Parent $SRC      # le dossier Clap que voit l'utilisateur
+$script:etape = "1/6 (la préparation)"; $script:conseil = ""
+function Etape($n, $titre, $duree) { Write-Host ""; Write-Host "$n/6  $titre" -ForegroundColor Yellow -NoNewline; if ($duree) { Write-Host "   ($duree)" -ForegroundColor DarkGray } else { Write-Host "" }; $script:etape = "$n/6 ($titre)"; $script:conseil = "" }
+function Ok($t) { Write-Host "     [OK] $t" -ForegroundColor Green }
+function Info($t) { Write-Host "     $t" -ForegroundColor Gray }
 function Existe($c) { return [bool](Get-Command $c -ErrorAction SilentlyContinue) }
-function Telecharger($url, $dest) { Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $dest }
+function Telecharger($url, $dest) {
+  for ($i = 1; $i -le 3; $i++) { try { Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $dest; return } catch { if ($i -eq 3) { $script:conseil = "internet"; throw } ; Start-Sleep -Seconds (3 * $i) } }
+}
 function Somme($f) { return (Get-FileHash -Algorithm SHA256 $f).Hash.ToLower() }
-$ARCH = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "arm64" } else { "x64" }
+function Pareil($a, $b) { try { return ([IO.Path]::GetFullPath($a).TrimEnd('\') -ieq [IO.Path]::GetFullPath($b).TrimEnd('\')) } catch { return $false } }
+$ARCH = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64" -or $env:PROCESSOR_ARCHITEW6432 -eq "ARM64") { "arm64" } else { "x64" }
 
 try {
-Write-Host "Installation de Clap : 5 à 15 minutes, environ 1 Go à télécharger la première fois. Ne ferme pas cette fenêtre."
 Write-Host ""
-# Les outils de Clap passent avant ceux de l'ordinateur ; le lanceur relit ce fichier.
+Write-Host "  CLAP · installation" -ForegroundColor Yellow
+Write-Host "  5 à 15 minutes la première fois (environ 1 Go à télécharger). Laisse cette fenêtre ouverte : je m'occupe de tout."
+
+# ——— 1/6 La préparation : Clap s'installe dans le dossier de l'utilisateur ———
+Etape 1 "Préparation" "quelques secondes"
+if (-not (Test-Path (Join-Path $SRC "VERSION"))) { $script:conseil = "decompresser"; throw "le dossier .clap est incomplet" }
+$base = if ($env:CLAP_DESTINATION) { $env:CLAP_DESTINATION } else { Join-Path $env:USERPROFILE "Clap" }
+if ((Pareil $SRC_CLIENT $base) -or (Test-Path (Join-Path $SRC "systeme"))) { $DEST = $SRC_CLIENT }   # déjà installé ici (ou ancienne installation rangée sur place) : on répare sur place
+else {
+  $DEST = $base; $k = 2
+  while ((Test-Path $DEST) -and (Get-ChildItem -LiteralPath $DEST -Force | Select-Object -First 1) -and -not (Test-Path (Join-Path $DEST ".clap\VERSION")) -and -not (Test-Path (Join-Path $DEST "app\serveur.mjs"))) { $DEST = "$base $k"; $k++ }
+}
+$CLAP = Join-Path $DEST ".clap"
+try { $libre = (Get-PSDrive -Name ([IO.Path]::GetPathRoot($DEST).Substring(0, 1))).Free } catch { $libre = $null }
+if ($libre -and $libre -lt 2.5GB -and -not (Test-Path (Join-Path $CLAP "systeme\pret.json"))) { $script:conseil = "disque"; throw "il reste $([math]::Round($libre / 1GB, 1)) Go libres" }
+if (-not (Pareil $DEST $SRC_CLIENT)) {
+  Info "Je range Clap dans $DEST"
+  New-Item -ItemType Directory -Force -Path $CLAP | Out-Null
+  # le code : remplacé ; tes données (si Clap était déjà là) : jamais écrasées
+  & robocopy.exe "$SRC" "$CLAP" /E /XD "$SRC\donnees" "$SRC\systeme" /NFL /NDL /NJH /NJS /NP /R:2 /W:1 | Out-Null
+  if ($LASTEXITCODE -ge 8) { throw "la copie de Clap n'a pas marché (code $LASTEXITCODE)" }
+  & robocopy.exe "$SRC\donnees" "$CLAP\donnees" /E /XC /XN /XO /NFL /NDL /NJH /NJS /NP /R:2 /W:1 | Out-Null
+  if ($LASTEXITCODE -ge 8) { throw "la copie des réglages de départ n'a pas marché (code $LASTEXITCODE)" }
+  foreach ($n in "Installer Clap.bat", "Lancer Clap.bat", "Lis-moi.txt") { if (Test-Path (Join-Path $SRC_CLIENT $n)) { Copy-Item -LiteralPath (Join-Path $SRC_CLIENT $n) -Destination (Join-Path $DEST $n) -Force } }
+  # le dossier téléchargé sait maintenant où est Clap (son « Lancer Clap » ouvre celui-ci)
+  try { [IO.File]::WriteAllText((Join-Path $SRC "installe-ailleurs.txt"), $DEST, (New-Object Text.UTF8Encoding $false)) } catch {}
+}
+# une installation d'avant 2.32 dans ce dossier (tout à la racine) : on la range d'abord, sans rien perdre
+if (Test-Path (Join-Path $DEST "app\serveur.mjs")) { & (Join-Path $CLAP "lanceurs\migrer.ps1") -Client $DEST; if ($LASTEXITCODE) { throw "le rangement de l'ancienne installation n'a pas abouti" } }
+# les fichiers téléchargés portent la marque d'Internet : on la retire (sinon Windows redemande à chaque ouverture)
+Get-ChildItem -LiteralPath $DEST -Recurse -Force -File -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notlike "*\node_modules\*" -and $_.FullName -notlike "*\systeme\*" } | Unblock-File -ErrorAction SilentlyContinue
+& attrib.exe +h +s "$CLAP" | Out-Null
+Set-Location -LiteralPath $CLAP
+$SYS = Join-Path $CLAP "systeme"
+New-Item -ItemType Directory -Force -Path "$SYS\bin" | Out-Null
+# Les outils de Clap passent avant ceux de l'ordinateur
 @'
 @echo off
 set "S=%~dp0"
@@ -32,61 +76,64 @@ if exist "%S%git\bin\bash.exe" set "CLAUDE_CODE_GIT_BASH_PATH=%S%git\bin\bash.ex
 '@ | Set-Content -Encoding ASCII "$SYS\env.cmd"
 $env:PATH = "$SYS\bin;$SYS\python\Scripts;$SYS\node;$SYS\claude;$env:PATH"
 $env:PYTHONUTF8 = "1"; $env:PYTHONIOENCODING = "utf-8"; $env:HF_HOME = "$SYS\modeles"; $env:UV_PYTHON_INSTALL_DIR = "$SYS\pythons"; $env:UV_CACHE_DIR = "$SYS\cache"
+Ok "Clap est rangé dans $DEST"
 
-$script:etape = "Node (le moteur de la page et des vidéos)"
+# ——— 2/6 Node et Python ———
+Etape 2 "Node et Python" "1 à 3 minutes"
 $nodeOk = $false
 if (Test-Path "$SYS\node\node.exe") { $nodeOk = $true }
 elseif (Existe node) { try { $nodeOk = [int](node -p "process.versions.node.split('.')[0]") -ge 18 } catch {} }
 if (-not $nodeOk) {
-  Write-Host "Node…"; $base = "https://nodejs.org/dist/latest-v22.x"
-  $sha = (Invoke-WebRequest -UseBasicParsing "$base/SHASUMS256.txt").Content -split "`n"
+  Info "Node…"; $b = "https://nodejs.org/dist/latest-v22.x"
+  $script:conseil = "internet"
+  $sha = (Invoke-WebRequest -UseBasicParsing "$b/SHASUMS256.txt").Content -split "`n"
   $ligne = $sha | Where-Object { $_ -match "node-v[0-9.]+-win-$ARCH\.zip$" } | Select-Object -First 1
   $attendu, $nom = ($ligne -split "\s+")[0, 1]
-  Telecharger "$base/$nom" "$SYS\node.zip"
-  if ((Somme "$SYS\node.zip") -ne $attendu) { throw "Le fichier de Node est abîmé : relance l'installation." }
+  Telecharger "$b/$nom" "$SYS\node.zip"
+  if ((Somme "$SYS\node.zip") -ne $attendu) { throw "le fichier de Node est abîmé" }
   if (Test-Path "$SYS\node") { Remove-Item -Recurse -Force "$SYS\node" }
   Expand-Archive "$SYS\node.zip" "$SYS\node-tmp" -Force
   Move-Item (Get-ChildItem "$SYS\node-tmp" | Select-Object -First 1).FullName "$SYS\node"
   Remove-Item -Recurse -Force "$SYS\node-tmp", "$SYS\node.zip"
+  $script:conseil = ""
 }
 Ok "Node"
-
-$script:etape = "Python"
-if (-not (Test-Path "$SYS\python\Scripts\python.exe")) {
-  Write-Host "Python…"
-  $t = if ($ARCH -eq "arm64") { "aarch64-pc-windows-msvc" } else { "x86_64-pc-windows-msvc" }
-  $u = "https://github.com/astral-sh/uv/releases/latest/download/uv-$t.zip"
-  Telecharger $u "$SYS\uv.zip"; Telecharger "$u.sha256" "$SYS\uv.sha"
-  if ((Somme "$SYS\uv.zip") -ne ((Get-Content "$SYS\uv.sha" -Raw) -split "\s+")[0].ToLower()) { throw "Le fichier de Python est abîmé : relance l'installation." }
-  Expand-Archive "$SYS\uv.zip" "$SYS\uv" -Force; Remove-Item "$SYS\uv.zip", "$SYS\uv.sha"
-  & "$SYS\uv\uv.exe" venv --quiet --python 3.12 "$SYS\python"; if ($LASTEXITCODE) { throw "Python" }
+$py = "$SYS\python\Scripts\python.exe"
+$pyOk = $false
+if (Test-Path $py) { try { & $py -c "import sys"; $pyOk = ($LASTEXITCODE -eq 0) } catch { $pyOk = $false } }
+if (-not $pyOk) {
+  Info "Python…"
+  if (-not (Test-Path "$SYS\uv\uv.exe")) {
+    $t = if ($ARCH -eq "arm64") { "aarch64-pc-windows-msvc" } else { "x86_64-pc-windows-msvc" }
+    $u = "https://github.com/astral-sh/uv/releases/latest/download/uv-$t.zip"
+    Telecharger $u "$SYS\uv.zip"; Telecharger "$u.sha256" "$SYS\uv.sha"
+    if ((Somme "$SYS\uv.zip") -ne ((Get-Content "$SYS\uv.sha" -Raw) -split "\s+")[0].ToLower()) { throw "le fichier de Python est abîmé" }
+    Expand-Archive "$SYS\uv.zip" "$SYS\uv" -Force; Remove-Item "$SYS\uv.zip", "$SYS\uv.sha"
+  }
+  if (Test-Path "$SYS\python") { Remove-Item -Recurse -Force "$SYS\python" }   # un Python déplacé ou abîmé : refait (rapide, rien n'est perdu)
+  $script:conseil = "internet"
+  & "$SYS\uv\uv.exe" venv --quiet --python 3.12 "$SYS\python"; if ($LASTEXITCODE) { throw "Python ne s'installe pas" }
+  $script:conseil = ""
 }
 Ok "Python"
 
-$script:etape = "la transcription (faster-whisper) et les images (Pillow)"
-Write-Host "Transcription (environ 500 Mo la première fois)…"
-& "$SYS\uv\uv.exe" pip install --quiet --python "$SYS\python\Scripts\python.exe" faster-whisper numpy pillow; if ($LASTEXITCODE) { throw "pip" }
-& "$SYS\python\Scripts\python.exe" -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')"; if ($LASTEXITCODE) { throw "modèle" }
+# ——— 3/6 La transcription de la voix ———
+Etape 3 "La transcription de la voix" "2 à 5 minutes, environ 500 Mo la première fois"
+$script:conseil = "internet"
+& "$SYS\uv\uv.exe" pip install --quiet --python $py faster-whisper numpy pillow; if ($LASTEXITCODE) { throw "les modules Python ne s'installent pas" }
+& $py -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')"; if ($LASTEXITCODE) { throw "le modèle de transcription ne se télécharge pas" }
+$script:conseil = ""
 Ok "Transcription"
 
-$script:etape = "Git (Claude Code en a besoin sous Windows)"
-if (-not (Existe git) -and -not (Test-Path "$SYS\git\bin\bash.exe")) {
-  Write-Host "Git…"
-  $r = Invoke-RestMethod -UseBasicParsing "https://api.github.com/repos/git-for-windows/git/releases/latest"
-  $a = $r.assets | Where-Object { $_.name -match "^PortableGit-.*-64-bit\.7z\.exe$" } | Select-Object -First 1
-  Telecharger $a.browser_download_url "$SYS\git.exe"
-  Start-Process -Wait -FilePath "$SYS\git.exe" -ArgumentList "-o`"$SYS\git`"", "-y"
-  Remove-Item "$SYS\git.exe"
-}
-if (Test-Path "$SYS\git\bin\bash.exe") { $env:CLAUDE_CODE_GIT_BASH_PATH = "$SYS\git\bin\bash.exe" }
-Ok "Git"
-
-$script:etape = "le moteur vidéo (Remotion)"
-Write-Host "Moteur vidéo…"; Push-Location moteur
-npm install --silent --no-fund --no-audit; if ($LASTEXITCODE) { throw "npm" }
+# ——— 4/6 Le moteur vidéo ———
+Etape 4 "Le moteur vidéo" "2 à 5 minutes"
+Push-Location moteur
+$script:conseil = "internet"
+npm install --silent --no-fund --no-audit; if ($LASTEXITCODE) { throw "les pièces du moteur vidéo ne s'installent pas" }
+$script:conseil = ""
 Ok "Remotion"
 npx remotion browser ensure | Out-Null
-if ($LASTEXITCODE) { Write-Host "  [!] Le navigateur de rendu n'a pas pu se télécharger : Clap le refera tout seul." } else { Ok "Navigateur de rendu" }
+if ($LASTEXITCODE) { Info "Le navigateur de rendu n'a pas pu se télécharger : Clap le refera tout seul." } else { Ok "Navigateur de rendu" }
 Pop-Location
 if (-not (Existe ffmpeg) -or (Test-Path "$SYS\bin\ffmpeg.cmd")) {
   # le moteur vidéo fournit FFmpeg : un raccourci suffit
@@ -101,28 +148,74 @@ if (-not (Existe ffmpeg) -or (Test-Path "$SYS\bin\ffmpeg.cmd")) {
   foreach ($n in "ffmpeg", "ffprobe") { "@`"%~dp0..\..\moteur\node_modules\@remotion\$comp\$n.exe`" %*" | Set-Content -Encoding ASCII "$SYS\bin\$n.cmd" }
   Ok "FFmpeg (fourni par le moteur vidéo)"
 } else { Ok "FFmpeg de ton ordinateur" }
-
-$script:etape = "Claude Code"
-if (-not (Existe claude)) { Write-Host "Claude Code…"; npm install -g --silent --no-fund --no-audit --prefix "$SYS\claude" "@anthropic-ai/claude-code"; if ($LASTEXITCODE) { throw "claude" } }
-Ok "Claude Code"
-
-$script:etape = "les bruitages et les musiques"
-$py = "$SYS\python\Scripts\python.exe"
 if (-not (Test-Path moteur/public/sons/pop.wav)) { Push-Location outils; & $py sons.py ../moteur/public/sons | Out-Null; & $py musique_marche.py ../moteur/public/sons/marche.wav 120 | Out-Null; Pop-Location }
 if (-not (Test-Path moteur/public/musiques/liste.json)) { & $py outils/musiques.py moteur/public/musiques 120 | Out-Null }
 if (-not ((Test-Path moteur/public/sons/vent.wav) -and (Test-Path moteur/public/sons/vagues.wav))) { & $py outils/ambiances.py moteur/public/sons | Out-Null }
 New-Item -ItemType Directory -Force -Path donnees/musiques | Out-Null
 Ok "Bruitages et 6 musiques"
-$script:etape = "ton premier compte"
+
+# ——— 5/6 Claude Code (et Git, dont il a besoin sous Windows) ———
+Etape 5 "Claude Code" "1 à 2 minutes"
+if (-not (Existe git) -and -not (Test-Path "$SYS\git\bin\bash.exe")) {
+  Info "Git…"
+  $script:conseil = "internet"
+  $r = Invoke-RestMethod -UseBasicParsing "https://api.github.com/repos/git-for-windows/git/releases/latest"
+  $a = $r.assets | Where-Object { $_.name -match "^PortableGit-.*-64-bit\.7z\.exe$" } | Select-Object -First 1
+  Telecharger $a.browser_download_url "$SYS\git.exe"
+  Start-Process -Wait -WindowStyle Hidden -FilePath "$SYS\git.exe" -ArgumentList "-o`"$SYS\git`"", "-y"
+  Remove-Item "$SYS\git.exe"
+  $script:conseil = ""
+}
+if (Test-Path "$SYS\git\bin\bash.exe") { $env:CLAUDE_CODE_GIT_BASH_PATH = "$SYS\git\bin\bash.exe" }
+Ok "Git"
+if (-not (Existe claude)) {
+  $script:conseil = "internet"
+  npm install -g --silent --no-fund --no-audit --prefix "$SYS\claude" "@anthropic-ai/claude-code"; if ($LASTEXITCODE) { throw "Claude Code ne s'installe pas" }
+  $script:conseil = ""
+}
+Ok "Claude Code (la connexion à ton compte Claude se fera dans la page de Clap)"
+
+# ——— 6/6 La vérification et les icônes ———
+Etape 6 "Vérification et icônes" "1 à 2 minutes"
 & $py outils/comptes.py preparer | Out-Null; Ok "Ton premier compte"
-$script:etape = "la vérification du moteur vidéo"
-Write-Host "Vérification du moteur vidéo (une vraie vidéo d'essai d'une seconde)…"
+Info "Vérification du moteur vidéo (une vraie vidéo d'essai d'une seconde)…"
 & $py outils/moteur.py --reparer | Out-Null
-if ($LASTEXITCODE) { Write-Host "  [!] Le moteur vidéo n'est pas encore prêt : Clap finira de le réparer tout seul à son ouverture, et ne paiera aucune voix avant." } else { Ok "Moteur vidéo vérifié (vidéo d'essai réussie)" }
-Write-Host ""; Write-Host "C'est prêt. Double-clique sur « Lancer Clap » (tu peux fermer cette fenêtre)." -ForegroundColor Green
+if ($LASTEXITCODE) { Info "Le moteur vidéo n'est pas encore prêt : Clap finira de le réparer tout seul à son ouverture, et ne paiera aucune voix avant." } else { Ok "Moteur vidéo vérifié (vidéo d'essai réussie)" }
+# les icônes : Bureau, menu Démarrer (Clap s'ouvre sans fenêtre noire), et « Mes vidéos Clap » dans le dossier
+$sh = New-Object -ComObject WScript.Shell
+$psExe = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
+$ico = Join-Path $CLAP "app\images\clap.ico"
+$argsClap = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$(Join-Path $CLAP 'lanceurs\lanceur.ps1')`" -Cache"
+foreach ($lnk in (Join-Path ([Environment]::GetFolderPath("Desktop")) "Clap.lnk"), (Join-Path ([Environment]::GetFolderPath("Programs")) "Clap.lnk")) {
+  try { $s = $sh.CreateShortcut($lnk); $s.TargetPath = $psExe; $s.Arguments = $argsClap; $s.WorkingDirectory = $CLAP; $s.IconLocation = "$ico,0"; $s.WindowStyle = 7; $s.Description = "Clap, l'atelier de vidéos"; $s.Save() } catch { Info "Je n'ai pas pu créer l'icône $lnk" }
+}
+New-Item -ItemType Directory -Force -Path "$CLAP\donnees\comptes" | Out-Null
+try { $s = $sh.CreateShortcut((Join-Path $DEST "Mes vidéos Clap.lnk")); $s.TargetPath = Join-Path $CLAP "donnees\comptes"; $s.Description = "Tes chaînes et leurs vidéos"; $s.Save() } catch {}
+Ok "Icône Clap sur le Bureau et dans le menu Démarrer"
+& $py outils/mise_a_jour.py --racine | Out-Null
+& attrib.exe +h +s "$CLAP" | Out-Null
+@{version = (Get-Content VERSION -Raw).Trim(); date = (Get-Date).ToString("s")} | ConvertTo-Json | Set-Content -Encoding UTF8 "$SYS\pret.json"
+try { Stop-Transcript | Out-Null; Copy-Item $JOURNAL (Join-Path $CLAP "donnees\installation.log") -Force } catch {}
+
+Write-Host ""
+Write-Host "  C'est prêt : Clap s'ouvre dans sa fenêtre." -ForegroundColor Green
+Write-Host "  La prochaine fois : l'icône Clap, sur le Bureau ou dans le menu Démarrer."
+if (-not $SansLancer) { & (Join-Path $CLAP "lanceurs\lanceur.ps1") -Cache }
+Start-Sleep -Seconds 8
+exit 0
 } catch {
-  Write-Host ""; Write-Host "Ça n'a pas marché pendant : $script:etape." -ForegroundColor Red
-  Write-Host "Vérifie ta connexion à Internet et relance « Installer Clap ». Si ça recommence, fais une capture de cette fenêtre."
-  Write-Host ("Détail : " + $_.Exception.Message)
+  try { Stop-Transcript | Out-Null } catch {}
+  Write-Host ""
+  Write-Host "  Ça n'a pas marché à l'étape $script:etape." -ForegroundColor Red
+  $msg = "$($_.Exception.Message)"
+  if ($script:conseil -eq "decompresser") { Write-Host "  Décompresse d'abord le fichier téléchargé : clic droit sur le fichier .zip › « Extraire tout… », puis ouvre le dossier Clap et double-clique sur « Installer Clap »." }
+  elseif ($script:conseil -eq "disque") { Write-Host "  Il faut environ 2,5 Go libres sur ton disque ($msg). Fais de la place, puis double-clique de nouveau sur « Installer Clap »." }
+  elseif ($script:conseil -eq "internet" -or $msg -match "réseau|network|remote|distant|connect|résoudre|resolve|SSL|TLS|timed out|délai") { Write-Host "  Vérifie ta connexion à Internet, puis double-clique de nouveau sur « Installer Clap » : je reprends où je me suis arrêté." }
+  elseif ($msg -match "accès|access|denied|refusé|utilisé par un autre|being used") { Write-Host "  Un fichier est bloqué (souvent par l'antivirus, ou par OneDrive). Attends une minute, puis double-clique de nouveau sur « Installer Clap » : je reprends où je me suis arrêté." }
+  else { Write-Host "  Double-clique de nouveau sur « Installer Clap » : je reprends où je me suis arrêté." }
+  Write-Host "  Si ça recommence, envoie au vendeur une capture de cette fenêtre et le fichier $JOURNAL" -ForegroundColor Gray
+  Write-Host "  (Détail : $msg)" -ForegroundColor DarkGray
+  Write-Host ""
+  Read-Host "Appuie sur Entrée pour fermer" | Out-Null
   exit 1
 }

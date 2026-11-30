@@ -11,3 +11,5 @@ Tes chaînes et tes vidéos passent toutes seules au nouveau Clap, chacune sur l
 2.30 — Clap ne paie plus jamais une voix si le moteur vidéo ne sait pas monter la vidéo sur ton ordinateur : il le vérifie avec une vraie vidéo d'essai, se répare tout seul, et termine sans rien repayer les vidéos dont la voix est déjà payée. La voix se réécoute dans la Salle de montage.
 
 2.31 — La mise en route te montre en images ce que donne chaque thématique : tu décris ta chaîne en une phrase, ou tu choisis tes thématiques en touchant leurs images (ou les deux), et tu envoies.
+
+2.32 — Clap s'installe comme une application : un double-clic sur « Installer Clap », et il s'occupe de tout, met son icône sur le Bureau et dans le menu Démarrer (ou dans tes Applications sur Mac) et s'ouvre dans sa propre fenêtre. Le dossier ne montre plus que « Installer Clap », « Lancer Clap » et « Lis-moi ». Ton compte Claude se relie depuis la page, « Quitter Clap » et « Démarrer Clap avec l'ordinateur » sont dans Coulisses › Aide, et la page téléphone se met sur l'écran d'accueil.

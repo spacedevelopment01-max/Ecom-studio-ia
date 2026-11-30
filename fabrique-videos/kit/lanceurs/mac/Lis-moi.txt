@@ -1,0 +1,20 @@
+CLAP · l'atelier de vidéos animées
+==================================
+
+Installer (une seule fois, 5 à 15 minutes)
+  1. Double-clique sur « Installer Clap ».
+  2. C'est tout : Clap installe ce qu'il lui faut, se range dans ton dossier personnel (Clap), crée l'application Clap
+     (dans Applications, et sur le Bureau), puis s'ouvre.
+
+Si ton Mac refuse d'ouvrir « Installer Clap » : ouvre Réglages Système › Confidentialité et sécurité, descends, et clique
+« Ouvrir quand même » (sur un Mac plus ancien : clic droit sur « Installer Clap » › Ouvrir).
+Si ton Mac demande si Terminal peut accéder à un dossier : clique « Autoriser ».
+
+Ensuite
+  - Pour ouvrir Clap : l'application Clap (Bureau, Launchpad, ou dossier Applications de ton dossier personnel).
+  - Pour la garder dans le Dock : fais glisser Clap dans le Dock.
+  - La première fois, la page te guide : ta clé de licence, ton compte Claude, ta clé ElevenLabs.
+  - Tes vidéos : le dossier « Mes vidéos Clap », dans ton dossier personnel › Clap.
+  - Pour arrêter Clap : « Quitter Clap », dans Coulisses › Aide.
+
+Le dossier téléchargé peut ensuite être supprimé.

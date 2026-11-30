@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d1c">
 <title>Clap · sur mon téléphone</title>
+<!-- l'application sur l'écran d'accueil (iPhone : Partager › Sur l'écran d'accueil ; Android : menu › Ajouter à l'écran d'accueil) -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="images/clap-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="images/clap-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Clap">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="application-name" content="Clap">
 <style>
 @font-face { font-family: "Bricolage Grotesque"; src: url(polices/Bricolage-800.ttf) format("truetype"); font-weight: 700 900; font-display: swap }
 @font-face { font-family: "Instrument Sans"; src: url(polices/Instrument-400.ttf) format("truetype"); font-weight: 400 550; font-display: swap }
@@ -50,10 +59,17 @@ video { width: 100%; max-height: 70vh; border-radius: 12px; background: #000; di
 .jauge { height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin-top: 8px }
 .jauge i { display: block; height: 100%; background: linear-gradient(90deg, var(--vert), var(--craie)) }
 details summary { cursor: pointer; color: var(--doux); margin: 22px 0 10px; font-weight: 600 }
+.installer { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: start; border-color: color-mix(in srgb, var(--cobalt) 55%, transparent) }
+.installer img { width: 52px; height: 52px; border-radius: 12px }
+.installer b { font-family: var(--f-titre); font-size: 17px }
+.installer ol { margin: 6px 0 0; padding-left: 18px; color: var(--doux); font-size: 14px }
+.installer .rangee { grid-column: 1 / -1; display: flex; gap: 8px }
+.installer .rangee .btn { margin: 0 }
 </style>
 </head>
 <body>
 <header><div class="marque"><i></i>Clap</div><small>Ce qui t’attend, et tes vidéos prêtes à publier</small><div class="onglets" id="onglets"></div></header>
+<div id="installer" style="max-width:560px;margin:0 auto;padding:14px 16px 0"></div>
 <main id="contenu"><div class="vide">Chargement…</div></main>
 <script>
 const BASE = location.pathname.replace(/\/?$/, '/');
@@ -128,6 +144,26 @@ function afficher() {
 		+ (faites.length ? `<details ${ouvert ? 'open' : ''} ontoggle="ouvert=this.open"><summary>Déjà publiées (${faites.length})</summary>${faites.map((v) => carte(c, v)).join('')}</details>` : '');
 }
 async function charger() { try { D = await (await fetch(BASE + 'api/etat')).json(); afficher(); } catch { $('#contenu').innerHTML = '<div class="vide">Clap ne répond pas. Vérifie que l’ordinateur est allumé, que Clap est ouvert et que ton téléphone est sur le même Wi-Fi.</div>'; } }
+// ——— « Mets Clap sur ton écran d'accueil » : la marche à suivre pour iPhone et pour Android, masquée une fois installée ———
+let invite = null;
+const installee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const masquee = () => { try { return localStorage.getItem('clap_tel_installer') === 'non'; } catch { return false; } };
+function carteInstaller() {
+	const z = $('#installer'); if (!z) return;
+	if (installee() || masquee()) { z.innerHTML = ''; return; }
+	const android = /Android/i.test(navigator.userAgent);
+	const etapes = iphone ? '<li>Dans Safari, touche le bouton Partager (le carré avec une flèche vers le haut).</li><li>Choisis « Sur l’écran d’accueil », puis « Ajouter ».</li>'
+		: android ? '<li>Dans Chrome, touche le menu ⋮ en haut à droite.</li><li>Choisis « Ajouter à l’écran d’accueil » (ou « Installer l’application »), puis « Ajouter ».</li>'
+		: '<li>Dans le menu de ton navigateur, choisis « Ajouter à l’écran d’accueil ».</li>';
+	z.innerHTML = `<div class="carte installer"><img src="images/clap-192.png" alt=""><div><b>Mets Clap sur ton écran d’accueil</b><ol>${etapes}</ol><div class="astuce">Clap s’ouvre alors d’un geste, comme une application. Il marche sur le même Wi-Fi que l’ordinateur ; hors de chez toi, ce sont les alertes qui prennent le relais.</div></div>
+		<div class="rangee">${invite ? '<button class="btn craie" onclick="installerMaintenant()">Installer Clap</button>' : ''}<button class="btn" onclick="try{localStorage.setItem('clap_tel_installer','non')}catch{};carteInstaller()">Plus tard</button></div></div>`;
+}
+async function installerMaintenant() { if (!invite) return; invite.prompt(); try { await invite.userChoice; } catch {} invite = null; carteInstaller(); }
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invite = e; carteInstaller(); });   // seulement sur une adresse sûre (https)
+addEventListener('appinstalled', () => { invite = null; carteInstaller(); });
+// le service worker n'est permis que sur une adresse sûre (https) : sur le Wi-Fi de la maison en http, le téléphone fait un raccourci
+if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register(BASE + 'sw.js', {scope: BASE}).catch(() => {});
+carteInstaller();
 charger(); setInterval(charger, 15000);
 </script>
 </body>

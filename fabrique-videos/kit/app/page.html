@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d1c">
 <title>Clap</title>
+<link rel="icon" href="/images/clap-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/images/clap-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/images/clap-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <script src="qrcode.js"></script>
 <script src="plateau.js"></script>
 <style>
@@ -644,11 +648,13 @@ const nomStyle = (id) => (sty(id) ? sty(id)[2] : id ? String(id) : '');
 const cat = (id) => CATEGORIES.find((c) => c[0] === id);
 const NOM_OFFRE = {createur: 'Clap Créateur', pilote: 'Clap Pilote'};
 
+let quitte = false;
 async function charger() {
+	if (quitte) { $('#contenu').innerHTML = '<div class="env vue"><div class="panneau" style="max-width:560px"><h2>Clap est fermé</h2><p class="sous">Tu peux fermer cette fenêtre. Pour le rouvrir : l’icône Clap (Bureau, menu Démarrer ou Applications).</p></div></div>'; return; }
 	try {
 		const r = await fetch('/api/etat' + (compteChoisi ? '?compte=' + encodeURIComponent(compteChoisi) : ''));
 		E = await r.json(); compteChoisi = E.compte; afficher();
-	} catch { const s = $('#chat_etat'); if (s) s.textContent = 'page déconnectée'; if (!E) $('#contenu').innerHTML = '<div class="env vue"><div class="message err">Clap ne répond pas. Ferme la fenêtre « Clap », puis relance « Lancer Clap ».</div></div>'; }
+	} catch { const s = $('#chat_etat'); if (s) s.textContent = 'page déconnectée'; if (!E || quitte) $('#contenu').innerHTML = quitte ? '<div class="env vue"><div class="panneau" style="max-width:560px"><h2>Clap est fermé</h2><p class="sous">Tu peux fermer cette fenêtre. Pour le rouvrir : l’icône Clap (Bureau, menu Démarrer ou Applications).</p></div></div>' : '<div class="env vue"><div class="message err">Clap ne répond pas. Rouvre-le avec son icône (Bureau, menu Démarrer ou Applications) : il se répare tout seul s’il le faut.</div></div>'; }
 }
 /** envoie une demande à Clap ; renvoie la demande rangée dans l'état (ou {erreur}) */
 async function demander(type, donnees = {}, compte) {
@@ -883,6 +889,14 @@ const A = {
 	pilotePlafond: () => { const p = E.pilote || {}; poster('/api/pilote', {actif: !!p.actif, plafond_mois: val('pl_plafond', p.plafond_mois), heure: val('pl_heure', p.heure || '7h00')}); },
 	majLancer: async () => { await fetch('/api/maj', {method: 'POST'}); await charger(); const t = setInterval(async () => { await charger(); if (E.maj?.travail?.statut !== 'en_cours') clearInterval(t); }, 2000); },
 	licenceActiver: () => activerLicence(),
+	connexionClaude: async () => { await poster('/api/claude/connexion', {}); },
+	codeClaude: async () => { const v = ($('#code_claude')?.value || '').trim(); if (!v) return dire('Colle le code affiché par Claude.', true); await poster('/api/claude/code', {code: v}); },
+	demarrage: async (b) => { await poster('/api/demarrage', {actif: b.checked}); dire(b.checked ? 'Clap démarrera avec l’ordinateur, en arrière-plan.' : 'Clap ne démarrera plus avec l’ordinateur.'); },
+	quitter: async () => {
+		if (!confirm(E.chef?.travail ? 'Je travaille en ce moment : si tu quittes, je reprendrai ce travail à la prochaine ouverture. Quitter Clap ?' : 'Quitter Clap ? Je ne travaille plus jusqu’à ce que tu me rouvres avec mon icône.')) return;
+		try { await fetch('/api/quitter', {method: 'POST'}); } catch {}
+		quitte = true; $('#contenu').innerHTML = ''; charger(); setTimeout(() => { try { window.close(); } catch {} }, 1200);
+	},
 	licenceVerifier: async () => { await fetch('/api/licence/verifier', {method: 'POST'}); charger(); },
 	licenceLiberer: async () => { if (!confirm('Retirer Clap de cet ordinateur ? Ta clé redevient libre pour un autre ordinateur. Tes vidéos restent ici.')) return; const r = await fetch('/api/licence/liberer', {method: 'POST'}); const j = await r.json().catch(() => ({})); if (!r.ok) dire(j.erreur || 'Ça n’a pas marché.', true); charger(); },
 	nouveauteActiver: (b) => activerNouveaute(b.dataset.id),
@@ -1001,7 +1015,7 @@ function attente(types, video) {
 function rienNeBouge() {
 	if (!E.chef?.actif) return 'Rien ne bouge ? Dans le terminal, écris /suite.';
 	if (E.chef.travail) return 'Je finis d’abord une autre demande : la tienne suit.';
-	return 'Rien ne bouge ? Ferme la fenêtre « Clap », puis relance « Lancer Clap ».';
+	return 'Rien ne bouge ? « Quitter Clap » (Coulisses › Aide), puis rouvre-le avec son icône : ta demande n’est pas perdue.';
 }
 
 // ——— les vues ———
@@ -1262,7 +1276,7 @@ function salleVoix(v, titre) {
 }
 function blocControle(v) {
 	const k = v.controle || {}, P = k.problemes || [], graves = P.filter((p) => p.gravite !== 'a_regarder'), legers = P.filter((p) => p.gravite === 'a_regarder');
-	if (!k.statut && !E.chef?.actif) return `<div class="controle attend"><span class="tampon2">À VOIR</span><ul><li class="leger">Le contrôleur relit chaque vidéo quand Clap est ouvert avec « Lancer Clap ». Regarde-la bien avant de la publier.</li></ul></div>`;
+	if (!k.statut && !E.chef?.actif) return `<div class="controle attend"><span class="tampon2">À VOIR</span><ul><li class="leger">Le contrôleur relit chaque vidéo quand Clap est ouvert avec son icône. Regarde-la bien avant de la publier.</li></ul></div>`;
 	if (k.statut === 'acceptee') return `<div class="controle"><span class="tampon2">ACCEPTÉE</span><ul><li>Elle t’allait comme ça, malgré les remarques du contrôleur.</li></ul></div>`;
 	const points = ['La voix dit tout le texte, sans mot oublié', 'Les faits revérifiés sur deux sources', 'Aucun texte coupé, aucun écran noir, aucune faute', 'Une première image forte dès la première seconde'];
 	return `<div class="controle"><span class="tampon2">VALIDÉE</span><ul>${k.resume ? `<li>${h(k.resume)}</li>` : points.map((x) => `<li>${x}</li>`).join('')}${legers.map((p) => `<li class="leger">${p.moment ? h(p.moment) + ' · ' : ''}${h(p.quoi)}</li>`).join('')}</ul></div>`;
@@ -1574,7 +1588,7 @@ function coulDiffusion() {
 	const T = E.telephone || {};
 	if (T.actif) setTimeout(dessinerQr, 0);
 	s += `<div class="panneau"><h2>Sur ton téléphone</h2><p class="sous">Tes vidéos prêtes à publier, à enregistrer, avec les textes à copier et « Je l’ai publiée ». Seulement sur le Wi-Fi de ta maison, protégée par un code secret.</p>
-		${T.actif ? (T.adresse ? `<div class="qr" id="qr"></div><p class="note" style="word-break:break-all">${h(T.adresse)}</p><p class="note">Ce code est secret : ne le partage pas.</p><div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="telephone" data-v="code">Changer le code secret</button><button type="button" class="btn btn-ligne btn-petit" data-a="telephone" data-v="non">Désactiver</button></div>` : '<p class="message">L’ordinateur n’est relié à aucun Wi-Fi : connecte-le, puis reviens ici.</p>')
+		${T.actif ? (T.adresse ? `<div class="qr" id="qr"></div><p class="note" style="word-break:break-all">${h(T.adresse)}</p><p class="note">Scanne le code avec ton téléphone, puis ajoute Clap à ton écran d’accueil (la page te montre comment, sur iPhone et sur Android) : il s’ouvre comme une application. Ça marche sur le même Wi-Fi que l’ordinateur ; hors de chez toi, ce sont les alertes qui prennent le relais, avec la vidéo jointe.</p><p class="note">Ce code est secret : ne le partage pas.</p><div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="telephone" data-v="code">Changer le code secret</button><button type="button" class="btn btn-ligne btn-petit" data-a="telephone" data-v="non">Désactiver</button></div>` : '<p class="message">L’ordinateur n’est relié à aucun Wi-Fi : connecte-le, puis reviens ici.</p>')
 		: `<p class="note">Ton ordinateur peut te demander d’autoriser « node » à recevoir des connexions : accepte, pour les réseaux privés seulement. Pas sur un Wi-Fi public.</p><button type="button" class="btn btn-discret btn-petit" data-a="telephone" data-v="oui" style="justify-self:start">Activer la page téléphone</button>`}</div>`;
 	s += alertes();
 	s += `<div class="panneau"><h2>Tes vidéos dans d’autres langues</h2><p class="sous">${E.offre === 'pilote' ? 'Ouvre une vidéo finie en salle de montage : je la traduis et je l’adapte (les blagues aussi), une voix de la langue la lit, et elle arrive sur la chaîne de ton choix avec sa carte « Je paie la voix ».' : 'Avec Clap Pilote, je refais tes vidéos dans une autre langue, sur une chaîne à part : même histoire, nouvelle voix, textes traduits.'}</p>${(E.comptes || []).length < 2 ? '<p class="note">Pour une chaîne dans une autre langue, ajoute d’abord une chaîne (en haut, à côté du nom).</p>' : ''}</div>`;
@@ -1653,12 +1667,33 @@ function coulAide() {
 		<div class="rangee">${Li.offre !== 'pilote' && Li.url_pilote ? `<a class="btn btn-ligne btn-petit" href="${h(Li.url_pilote)}" target="_blank" rel="noopener">Passer à Clap Pilote</a>` : ''}<button type="button" class="btn btn-ligne btn-petit" data-a="licenceLiberer">Retirer Clap de cet ordinateur</button></div>
 		${messageLicence ? `<p class="message err">${h(messageLicence)}</p>` : ''}<p class="note">Ta clé marche sur 2 ordinateurs. Pour changer d’ordinateur, retire d’abord Clap de l’ancien.</p></div>`;
 	s += `<div class="panneau"><h2>Comment ça marche</h2><p class="sous">Cette page est ton plateau. Je fais le travail en coulisses : chaque vidéo avance toute seule, case après case, et ne s’arrête que deux fois pour toi : « Je paie la voix » (avec son prix), puis « Je publie ». Avec Pilote allumé, je prends ces deux décisions à ta place, dans ton plafond.</p>
-		<p class="sous">Pour m’ouvrir : double-clique sur « Lancer Clap ». Une petite fenêtre « Clap » reste ouverte : j’y travaille. Tu peux la réduire, pas la fermer. Si rien ne bouge longtemps : ferme-la et relance « Lancer Clap » ; tes demandes ne sont pas perdues.</p>
+		<p class="sous">Si rien ne bouge longtemps : « Quitter Clap » ci-dessous, puis rouvre-moi avec mon icône ; tes demandes ne sont pas perdues.</p>
 		<p class="sous">Plusieurs chaînes ? Clique sur le nom en haut pour passer de l’une à l’autre ou en ajouter une. Chacune a ses vidéos, son programme, sa voix et ses goûts.</p></div>
+	${E.chef?.actif ? panneauOrdinateur() : ''}
 	${panneauMoteur()}
 	<div class="panneau"><h2>Ton installation</h2><div class="kit">${[['node', 'Node'], ['python', 'Python'], ['ffmpeg', 'FFmpeg'], ['moteur', 'Moteur vidéo'], ['transcription', 'Transcription'], ['cle', 'Clé ElevenLabs']].map(([x, n]) => `<span>${k[x] === true ? '✓' : k[x] === false ? '✗' : '…'} ${n}</span>`).join('')}</div><button type="button" class="btn btn-discret btn-petit" data-a="verifierKit" style="justify-self:start">Vérifier mon installation</button>${attente('verifier_kit')}
 		<p class="note">${h(NOM_OFFRE[E.offre] || 'Clap')} ${h(E.version || '')}</p></div>`;
 	return s;
+}
+/** La connexion au compte Claude, guidée pas à pas (la première fois, ou si le compte s'est déconnecté) */
+function panneauConnexion() {
+	const c = E.connexion || {};
+	const etapes = `<ol class="sous" style="margin:6px 0 0;padding-left:20px;display:grid;gap:6px"><li>Clique sur « Relier mon compte Claude » : la page de Claude s’ouvre dans ton navigateur.</li><li>Connecte-toi (avec ton abonnement Claude Pro ou Max), puis clique sur « Autoriser ».</li><li>C’est tout. Si la page de Claude t’affiche un code, copie-le et colle-le ici.</li></ol>`;
+	const enCours = c.en_cours ? `<div class="attente"><div class="spin"></div>J’attends que tu cliques « Autoriser » sur la page de Claude…</div>
+		${c.url ? `<p class="note">La page ne s’est pas ouverte ? <a href="${h(c.url)}" target="_blank" rel="noopener">Ouvre-la ici</a>.</p>` : ''}
+		<div class="rangee"><input class="champ" id="code_claude" autocomplete="off" placeholder="Le code affiché par Claude (seulement s’il t’en donne un)" style="flex:1;min-width:220px"><button type="button" class="btn btn-discret btn-petit" data-a="codeClaude">Envoyer le code</button></div>` : '';
+	return `<div class="env" style="padding-top:18px"><div class="panneau" style="max-width:720px;display:grid;gap:10px"><h2>Relie Clap à ton compte Claude</h2>
+		<p class="sous">C’est ton abonnement Claude qui fait le travail (jamais une facturation à l’usage). Une seule fois, et tes demandes attendent : rien n’est perdu.</p>${etapes}
+		${c.etat === 'echec' ? '<p class="message err">La connexion n’a pas abouti. Réessaie : vérifie que tu es connecté au bon compte Claude, puis clique « Autoriser ».</p>' : ''}
+		${enCours || '<button type="button" class="btn btn-craie" data-a="connexionClaude" style="justify-self:start">Relier mon compte Claude</button>'}</div></div>`;
+}
+/** Coulisses › Aide : Clap sur cet ordinateur (démarrer avec l'ordinateur, quitter) */
+function panneauOrdinateur() {
+	const d = E.demarrage || {}, ici = E.systeme === 'windows' ? 'le menu Démarrer ou le Bureau' : E.systeme === 'mac' ? 'tes Applications ou le Dock' : 'tes applications';
+	return `<div class="panneau"><h2>Clap sur cet ordinateur</h2><p class="sous">Pour m’ouvrir : l’icône Clap, dans ${ici}. Je travaille en arrière-plan, même fenêtre fermée ; pour m’arrêter tout à fait : « Quitter Clap ».</p>
+		<label class="bascule">Démarrer Clap avec l’ordinateur<input type="checkbox" data-a="demarrage" ${d.actif ? 'checked' : ''}></label>
+		<p class="note">${E.offre === 'pilote' ? 'Conseillé avec Pilote : il ne lance tes vidéos du jour et ne publie que si Clap tourne.' : 'Clap démarre alors en arrière-plan, sans ouvrir de fenêtre.'}</p>
+		<button type="button" class="btn btn-ligne btn-petit" data-a="quitter" style="justify-self:start">Quitter Clap</button></div>`;
 }
 /** Coulisses › Aide : l'état du moteur vidéo, l'erreur exacte et « Vérifier et réparer le moteur vidéo » */
 function panneauMoteur() {
@@ -1767,7 +1802,7 @@ function afficher(force) {
 	const bloque = E.licence?.requise && E.licence.etat !== 'ok';
 	const r = route(), L = videos(), toi = L.filter((v) => aToi(v)).length, att = enCours();
 	document.body.classList.toggle('travaille', !!(E.chef?.travail || att.length));
-	document.title = (toi ? `(${toi}) ` : '') + 'Clap · ' + nomChaine();
+	document.title = 'Clap';
 	$$('.nav-haut a, .nav-bas a').forEach((a) => { const on = a.dataset.vue === r.vue; on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
 		let i = a.querySelector('i'); if (a.dataset.vue === 'plateau' && toi && !bloque) { if (!i) { i = document.createElement('i'); a.appendChild(i); } i.textContent = toi; } else if (i) i.remove(); });
 	const pl = $('#pilote'); pl.setAttribute('aria-checked', String(piloteActif())); pl.classList.toggle('verrou', E.offre !== 'pilote'); pl.title = E.offre !== 'pilote' ? 'Pilote fait partie de Clap Pilote' : piloteActif() ? `Pilote en marche, plafond ${euros(E.pilote.plafond_mois)} par mois` : 'Allumer Pilote';
@@ -1777,7 +1812,8 @@ function afficher(force) {
 	const actif = document.activeElement, garde = actif && (actif.tagName === 'TEXTAREA' || actif.tagName === 'INPUT') && actif.id && actif.closest('#contenu') ? {id: actif.id, s: actif.selectionStart, e: actif.selectionEnd} : null;
 	const gardeBouton = actif && actif.tagName === 'BUTTON' && actif.dataset.a && actif.dataset.v !== undefined && actif.closest('#contenu') ? {a: actif.dataset.a, v: actif.dataset.v} : null;
 	let html = '';
-	if (E.chef?.actif && E.chef.connecte === false) html += `<div class="env" style="padding-top:18px"><div class="message err"><b>Ton compte Claude n’est pas connecté.</b> Ferme la fenêtre « Clap », puis relance « Lancer Clap » : elle te propose de te reconnecter. Tes demandes attendent, rien n’est perdu.</div></div>`;
+	if (!bloque && E.recettes === 'fermees') html += `<div class="env" style="padding-top:18px"><div class="message err"><b>Je dois vérifier ta licence une fois avec Internet</b> avant de me remettre au travail. Connecte l’ordinateur à Internet : je reprends tout seul dans quelques minutes, tes demandes attendent.</div></div>`;
+	if (!bloque && E.chef?.actif && E.chef.connecte === false) html += panneauConnexion();
 	html += bloque ? V.licence() : r.vue === 'plateau' ? V.plateau() : r.vue === 'montage' ? V.montage(r.arg) : V[r.vue](r.arg);
 	if (html !== dernierHtml) {
 		const pos = {}; $$('#contenu video, #contenu audio').forEach((m) => { if (m.currentTime) pos[m.getAttribute('src')] = m.currentTime; });

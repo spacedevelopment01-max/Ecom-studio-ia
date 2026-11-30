@@ -4,8 +4,9 @@
 1. Crée ton compte sur https://polar.sh et ton organisation.
 2. Crée deux produits à paiement unique : **Clap Créateur** (47 €) et **Clap Pilote** (87 €).
 3. Sur chaque produit, ajoute l'avantage **« License Keys »** : limite d'activations **2**, et coche « le client peut gérer ses
-   activations » (il libère ainsi un ordinateur tout seul). Ajoute aussi l'avantage **« File Downloads »** avec le paquet de
-   l'offre (`dist/clap-createur-<version>.zip` ou `dist/clap-pilote-<version>.zip`).
+   activations » (il libère ainsi un ordinateur tout seul). Ajoute aussi l'avantage **« File Downloads »** avec les DEUX paquets
+   de l'offre : `dist/clap-<offre>-<version>-windows.zip` et `dist/clap-<offre>-<version>-mac.zip` (le paquet Mac marche aussi
+   sous Linux). Nomme-les « Clap pour Windows » et « Clap pour Mac » : l'acheteur prend celui de son ordinateur.
 4. Pour le passage de Créateur à Pilote : un troisième produit à 40 € (la différence) qui donne le même avantage
    « License Keys » que Clap Pilote.
 5. Recopie dans `vendeur/vente.json` : l'identifiant de l'organisation, celui de chaque avantage « License Keys », l'adresse
@@ -13,16 +14,30 @@
 
 ## 2. Les mises à jour
 Le bouton « Mettre à jour » lit `maj.json` à l'adresse « maj » de `vente.json`, puis télécharge le paquet de l'offre à
-l'adresse « adresse_fichiers ». Il faut donc un endroit en ligne pour ces 3 fichiers (`maj.json` et les deux paquets) :
+l'adresse « adresse_fichiers ». Il faut donc un endroit en ligne pour ces 3 fichiers (`maj.json` et les deux paquets de mise à
+jour `dist/clap-<offre>-<version>-maj.zip`, qui gardent l'ancienne forme « tout à plat » que Clap 2.31 et avant savent installer) :
 n'importe quel hébergement de fichiers fait l'affaire. Clap ne lance la mise à jour que si la licence est valable ; pour que
 les fichiers eux-mêmes ne soient téléchargeables que par les acheteurs, il faudra plus tard un petit service qui vérifie la
 clé avant de donner le fichier (à faire quand les ventes le justifient).
 
 ## 3. Fabriquer et publier une version
 1. Change `VERSION`, écris ce qui est nouveau dans `vendeur/notes.txt` (2 ou 3 lignes simples).
-2. `bash emballer.sh` : fabrique `dist/clap-createur-<version>.zip`, `dist/clap-pilote-<version>.zip` et `dist/maj.json`.
-3. Mets les trois fichiers en ligne, et les deux paquets dans les avantages « File Downloads » de Polar.
-4. Pour ton propre ordinateur, sans licence : `bash emballer.sh --perso`.
+2. `bash emballer.sh` : fabrique, pour chaque offre, `-windows.zip` et `-mac.zip` (à vendre) et `-maj.zip` (la mise à jour),
+   puis `dist/maj.json`. Il vérifie lui-même qu'aucune phrase des consignes n'est en clair dans les paquets, et s'arrête sinon.
+3. Mets `maj.json` et les deux `-maj.zip` en ligne, et les paquets Windows et Mac dans les avantages « File Downloads » de Polar.
+4. Pour ton propre ordinateur, sans licence : `bash emballer.sh --perso` (`dist/clap-<version>-windows.zip` et `-mac.zip`,
+   recettes en clair : jamais à vendre ni à donner).
+
+## Ce qui protège les recettes (depuis 2.32)
+- Dans les paquets vendus, CLAUDE.md, `recettes/` et les consignes des nouveautés ne sont jamais en clair : ils sont chiffrés
+  dans `.clap/recettes.clap` (et `consignes.clap` pour une nouveauté), et le code du serveur et de la page est compressé.
+- La clé se tire du code ET de l'identifiant secret de l'offre chez Polar (« benefit »), que `licence-config.json` ne contient
+  plus (seulement son empreinte) : Polar ne le donne qu'à une licence activée, et Clap le range scellé à l'ordinateur. Une copie
+  sans licence active ne peut donc pas ouvrir les recettes. Ne publie jamais ces identifiants (ni dans `maj.json`, ni ailleurs).
+- Claude reçoit CLAUDE.md avec chaque demande et les recettes par l'outil « recette », en mémoire seulement.
+- Ce qu'on ne peut pas empêcher : le propriétaire d'un ordinateur peut toujours, avec du temps et des compétences, lire ce
+  que son ordinateur fait tourner. Le chiffrement rend la copie difficile et sans intérêt sans licence ; il ne la rend pas
+  impossible.
 
 ## 4. Vendre une nouveauté (onglet « Nouveautés » de Clap)
 Clap est mis à jour gratuitement à vie pour rester compatible. Les nouveautés, elles, se vendent à l'unité.
@@ -32,6 +47,7 @@ Clap est mis à jour gratuitement à vie pour rester compatible. Les nouveautés
    passe dans les Nouveautés ».
 2. Sur Polar : un produit à paiement unique (par exemple 4,99 €) avec l'avantage « License Keys » (limite 2) — note son
    identifiant.
-3. Ajoute sa fiche dans `vendeur/nouveautes.json` : {"id", "nom", "description", "prix", "benefit_id", "url_achat"}.
+3. Ajoute sa fiche dans `vendeur/nouveautes.json` : {"id", "nom", "description", "prix", "benefit_id", "url_achat"}. Le
+   `benefit_id` chiffre ses consignes : `maj.json` n'en publie que l'empreinte.
 4. `bash emballer.sh` fabrique `dist/nouveaute-<id>-<version>.zip` et l'ajoute à `dist/maj.json` : mets les deux en ligne
    avec le reste. La nouveauté apparaît dans l'onglet « Nouveautés » de tous les clients.

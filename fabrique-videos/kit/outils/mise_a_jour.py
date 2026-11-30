@@ -6,6 +6,17 @@
   python3 outils/mise_a_jour.py --completer   -> fabrique ou installe ce qu'une nouvelle version demande en plus de
                                                  l'installation d'origine (sons d'ambiance, Pillow) ; sans risque, rapide si
                                                  tout est déjà là. Lancé après chaque mise à jour et au démarrage de Clap.
+  python3 outils/mise_a_jour.py --migrer <dossier Clap> [--sans-systeme]
+                                              -> range une installation d'avant 2.32 (tout à la racine du dossier) dans son
+                                                 sous-dossier caché « .clap », sans rien perdre (lancé par « Lancer Clap »).
+                                                 --sans-systeme : sous Windows, systeme/ est déplacé ensuite par le lanceur
+                                                 (Python, qui tourne depuis ce dossier, ne peut pas le déplacer lui-même).
+  python3 outils/mise_a_jour.py --racine      -> remet à la racine du dossier Clap « Installer Clap », « Lancer Clap » et
+                                                 « Lis-moi.txt » de cet ordinateur (depuis lanceurs/), et retire ceux de l'autre.
+
+Depuis 2.32, le dossier Clap ne montre que « Installer Clap », « Lancer Clap », « Lis-moi.txt » (et « Mes vidéos Clap ») : tout
+le reste est dans le sous-dossier caché « .clap » (RACINE ici). Les paquets de mise à jour gardent l'ancienne forme (tout à
+plat), que les anciennes versions savent installer ; ce fichier sait installer les deux formes.
 
 Télécharge le paquet, vérifie qu'il est intact (empreinte), puis remplace les fichiers de Clap. Ne touche jamais à ce qui
 appartient à l'utilisateur ni à ce que l'installation a mis en place : donnees/ (chaînes, vidéos, clés, licence), systeme/
@@ -14,7 +25,16 @@ appartient à l'utilisateur ni à ce que l'installation a mis en place : donnees
 """
 import hashlib, json, os, re, shutil, subprocess, sys, urllib.request, zipfile, pathlib
 RACINE = pathlib.Path(__file__).resolve().parent.parent
+CLIENT = RACINE.parent if RACINE.name == '.clap' else None   # le dossier que voit l'utilisateur (None : ancienne forme)
 GARDER = ('donnees/', 'systeme/', 'moteur/node_modules/', 'moteur/public/courante/', 'moteur/src/courante/style/', 'modules/', 'moteur/src/modules/', 'moteur/public/modules/')
+WIN = os.name == 'nt'
+SYSTEME_LANCEURS = 'windows' if WIN else 'mac'   # Mac et Linux : les .command
+A_LA_RACINE = ('Installer Clap.bat', 'Lancer Clap.bat', 'Installer Clap.command', 'Lancer Clap.command', 'Lis-moi.txt')
+# ce qu'une installation d'avant 2.32 avait à la racine (seulement ces noms-là sont rangés : jamais un fichier de l'utilisateur)
+ANCIENS = ('app', 'outils', 'moteur', 'donnees', 'recettes', 'modules', 'exemples', 'lanceurs', '.claude', 'CLAUDE.md', 'README.md', 'LICENCE.md',
+           'VERSION', 'installer.ps1', 'installer.sh', '.fichiers', 'recettes.clap', 'systeme')
+# ce qui appartient à l'utilisateur ou à l'installation : en cas de doublon pendant le rangement, c'est l'ancien qui gagne
+A_LUI = ('systeme', 'moteur/node_modules', 'moteur/public/courante', 'moteur/src/courante/style', 'moteur/public/sons', 'moteur/public/musiques')
 
 def garde(r): return any(r == g.rstrip('/') or r.startswith(g) for g in GARDER)
 
@@ -29,8 +49,83 @@ def completer():
         uv = RACINE / 'systeme' / 'uv' / ('uv.exe' if os.name == 'nt' else 'uv')
         if uv.exists(): subprocess.run([str(uv), 'pip', 'install', '--quiet', '--python', sys.executable, 'pillow'], check=False)
 
+def synchroniser_racine():
+    """« Installer Clap », « Lancer Clap » et « Lis-moi.txt » de cet ordinateur à la racine du dossier Clap (depuis lanceurs/),
+    ceux de l'autre système retirés. Un lanceur en train de tourner n'est jamais touché s'il est déjà le bon."""
+    if not CLIENT: return []
+    S = RACINE / 'lanceurs' / SYSTEME_LANCEURS; faits = []
+    if not S.is_dir(): return []
+    for f in S.iterdir():
+        if not f.is_file(): continue
+        d = CLIENT / f.name
+        if not d.exists() or d.read_bytes() != f.read_bytes():
+            shutil.copyfile(f, d); faits.append(f.name)
+        if f.suffix == '.command':
+            try: d.chmod(0o755)
+            except OSError: pass
+    autres = ('.command',) if WIN else ('.bat',)
+    for n in A_LA_RACINE:
+        if n.endswith(autres) and (CLIENT / n).is_file():
+            try: (CLIENT / n).unlink(); faits.append('-' + n)
+            except OSError: pass
+    return faits
+
+def _supprimer(p):
+    if p.is_dir() and not p.is_symlink(): shutil.rmtree(p, ignore_errors=True)
+    else:
+        try: p.unlink()
+        except OSError: pass
+
+def _fusionner(src, dst, rel, journal):
+    """range src (ancienne racine) dans dst (.clap) : ce qui manque est déplacé ; en double, ce qui appartient à l'utilisateur
+    (donnees/, systeme/, modules du moteur…) garde l'ancien, le code garde le nouveau"""
+    a_lui = rel in A_LUI or (rel.startswith('donnees/') and rel.count('/') == 1 and rel != 'donnees/etat-depart.json')
+    if not dst.exists() and not dst.is_symlink():
+        shutil.move(str(src), str(dst)); journal.append(rel); return
+    if a_lui:
+        _supprimer(dst); shutil.move(str(src), str(dst)); journal.append(rel + ' (le tien)'); return
+    if src.is_dir() and not src.is_symlink() and dst.is_dir():
+        for c in list(src.iterdir()): _fusionner(c, dst / c.name, f'{rel}/{c.name}', journal)
+        _supprimer(src); return
+    _supprimer(src)   # du code ancien : la nouvelle version est déjà rangée
+
+def _preparer_python(ancien, nouveau):
+    """le Python de Clap (un « venv ») note le chemin de son dossier : on le corrige pour sa nouvelle place"""
+    cfg = ancien / 'python' / 'pyvenv.cfg'
+    if cfg.is_file():
+        t = cfg.read_text(encoding='utf-8', errors='replace')
+        n = t.replace(str(ancien), str(nouveau))
+        if n != t: cfg.write_text(n, encoding='utf-8')
+
+def _relier_python(ancien, nouveau):
+    """après le déplacement (Mac, Linux) : les liens du venv qui visaient l'ancienne place visent la nouvelle"""
+    b = nouveau / 'python' / 'bin'
+    if not b.is_dir(): return
+    for f in b.iterdir():
+        if f.is_symlink():
+            c = os.readlink(f)
+            if c.startswith(str(ancien)):
+                f.unlink(); f.symlink_to(str(nouveau) + c[len(str(ancien)):])
+
+def migrer(client, sans_systeme=False):
+    """Range une installation d'avant 2.32 (tout à la racine) dans « .clap », sans rien perdre. Sans risque si on la relance."""
+    C = pathlib.Path(client).resolve(); N = C / '.clap'; N.mkdir(exist_ok=True); journal = []
+    if (C / 'systeme').is_dir(): _preparer_python(C / 'systeme', N / 'systeme')
+    for nom in ANCIENS:
+        if nom == 'systeme' and sans_systeme: continue
+        s = C / nom
+        if s.exists() or s.is_symlink():
+            _fusionner(s, N / nom, nom, journal)
+            if nom == 'systeme' and not WIN: _relier_python(C / 'systeme', N / 'systeme')
+    return journal
+
 def main():
     if '--completer' in sys.argv: completer(); return
+    if '--racine' in sys.argv: print(json.dumps({'racine': synchroniser_racine()}, ensure_ascii=False)); return
+    if '--migrer' in sys.argv:
+        k = sys.argv.index('--migrer'); client = sys.argv[k + 1] if len(sys.argv) > k + 1 and not sys.argv[k + 1].startswith('--') else str(RACINE)
+        j = migrer(client, '--sans-systeme' in sys.argv)
+        print(json.dumps({'ok': True, 'ranges': j}, ensure_ascii=False)); return
     if len(sys.argv) < 3: print(__doc__); sys.exit(1)
     url, attendu = sys.argv[1], sys.argv[2].lower()
     module = sys.argv[sys.argv.index('--module') + 1] if '--module' in sys.argv else None
@@ -63,6 +158,7 @@ def main():
         print(f'✅ Nouveauté installée ({len(mis)} fichiers).'); return
     racines = [p for p in N.iterdir() if p.is_dir()]
     S = racines[0] if len(racines) == 1 and not (N / 'VERSION').exists() else N
+    if (S / '.clap' / 'VERSION').exists(): S = S / '.clap'   # un paquet à la nouvelle forme (dossier caché)
     if not (S / 'VERSION').exists() or not (S / 'app' / 'serveur.mjs').exists(): sys.exit('Ce paquet n’est pas un paquet Clap : rien n’a été changé.')
     lire_pkg = lambda: b''.join((RACINE / 'moteur' / n).read_bytes() if (RACINE / 'moteur' / n).exists() else b'-' for n in ('package.json', 'package-lock.json'))
     ancien_pkg = lire_pkg()
@@ -71,7 +167,7 @@ def main():
     for f in S.rglob('*'):
         if not f.is_file(): continue
         r = f.relative_to(S).as_posix()
-        if garde(r): continue
+        if garde(r) or r in A_LA_RACINE: continue   # les lanceurs de la racine viennent de lanceurs/ (synchroniser_racine)
         nouveaux.add(r); d = RACINE / r; d.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(f, d)
     for r in anciens - nouveaux:
         if r and not garde(r) and (RACINE / r).is_file(): (RACINE / r).unlink()
@@ -83,6 +179,7 @@ def main():
         r = subprocess.run([shutil.which('npm') or shutil.which('npm.cmd') or 'npm', 'install', '--no-audit', '--no-fund'], cwd=RACINE / 'moteur', check=False)
         if r.returncode: print('Les modules du moteur se finiront au prochain démarrage de Clap (réparation automatique).', flush=True)
     shutil.rmtree(T, ignore_errors=True)
+    synchroniser_racine()
     # la NOUVELLE version de ce fichier dit ce qu'il faut fabriquer ou installer en plus (sons d'ambiance, Pillow…)
     subprocess.run([sys.executable, str(RACINE / 'outils' / 'mise_a_jour.py'), '--completer'], check=False)
     print('✅ Clap ' + (RACINE / 'VERSION').read_text().strip() + ' est installé.')

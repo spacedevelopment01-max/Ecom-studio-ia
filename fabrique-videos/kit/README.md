@@ -41,25 +41,41 @@ Sois au clair avant de te lancer : Clap ne contient pas ces abonnements.
 
 ## Installer (une seule fois)
 
-1. Décompresse le fichier et range le dossier `clap` où tu veux (par exemple dans Documents).
-2. Double-clique sur **« Installer Clap »** (`Installer Clap.command` sur Mac, `Installer Clap.bat` sur Windows) et
-   attends le message « C'est prêt » : 5 à 15 minutes, environ 1 Go téléchargé la première fois. Rien à installer avant,
-   aucun mot de passe : tout ce qu'il faut (Node, Python, Claude Code, la transcription) est rangé dans le dossier de Clap.
+Le dossier Clap ne montre que trois choses : **« Installer Clap »**, **« Lancer Clap »** et **« Lis-moi.txt »** (tout le reste
+est rangé dans un dossier caché, « .clap »). Il y a un paquet pour Windows et un pour Mac (le paquet Mac marche aussi sous Linux).
+
+1. Décompresse le fichier téléchargé.
+2. Double-clique sur **« Installer Clap »**. C'est tout : 5 à 15 minutes, environ 1 Go téléchargé la première fois, aucune
+   question, aucun mot de passe. La fenêtre montre les étapes (« 1/6 Préparation… ») avec le temps qu'il faut, et, si quelque
+   chose ne va pas, ce qu'il faut faire en une phrase. Clap se range dans ton dossier personnel (`C:\Users\<toi>\Clap` sous
+   Windows, `~/Clap` sur Mac), installe ce qui lui manque (Node, Python, Claude Code, la transcription), crée son icône, puis
+   s'ouvre tout seul. Le dossier téléchargé peut ensuite être supprimé.
 
 **La première fois seulement**, ton ordinateur se méfie d'un fichier téléchargé :
-- sur **Mac** : « développeur non identifié » › fais **clic droit › Ouvrir**, puis « Ouvrir » ;
-- sur **Windows** : « Windows a protégé votre ordinateur » › clique sur **Informations complémentaires › Exécuter quand même**.
+- sur **Windows** : « Windows a protégé votre ordinateur » › **Informations complémentaires › Exécuter quand même** ;
+- sur **Mac** : si « Installer Clap » ne s'ouvre pas, **Réglages Système › Confidentialité et sécurité › Ouvrir quand même**
+  (sur un Mac plus ancien : clic droit › Ouvrir) ; si le Mac demande si Terminal peut accéder à un dossier : « Autoriser ».
 
 ## Utiliser
 
-Double-clique sur **« Lancer Clap »** : la page s'ouvre dans ton navigateur, et une petite fenêtre « Clap » reste ouverte
-(tu peux la réduire) : Claude y travaille en coulisses, tu n'as rien à y lire ni à y taper. Pour arrêter Clap, ferme-la.
+Clap s'installe comme une application :
+- **Windows** : l'icône **Clap** sur le Bureau et dans le menu Démarrer (pour la barre des tâches : menu Démarrer › clic droit
+  sur Clap › « Épingler à la barre des tâches » ; Windows ne laisse aucun programme s'y épingler tout seul).
+- **Mac** : l'application **Clap** dans le dossier Applications de ton dossier personnel (et sur le Bureau) ; fais-la glisser
+  dans le Dock pour l'avoir toujours sous la main.
 
-**La première fois seulement**, cette fenêtre te propose de relier Clap à ton compte Claude : ton navigateur s'ouvre, tu te
-connectes et tu cliques sur « Autoriser ». Puis la page te demande ta clé ElevenLabs (tu la colles dans un champ, elle reste
-sur ton ordinateur).
+Clap s'ouvre dans **sa propre fenêtre**, sans barre d'adresse (Edge ou Chrome en mode application ; sinon ton navigateur
+habituel). Son adresse, quand elle se voit : http://clap.localhost:4317 (secours : http://localhost:4317). Il travaille en
+arrière-plan, sans fenêtre noire : fermer sa fenêtre ne l'arrête pas, et un nouveau clic sur l'icône la rouvre. Pour l'arrêter
+tout à fait : **« Quitter Clap »** (Coulisses › Aide). Au même endroit, **« Démarrer Clap avec l'ordinateur »** (coché d'office
+avec Clap Pilote, qui ne travaille que si Clap tourne ; décoché avec Clap Créateur).
 
-Pour les habitués du terminal : `bash installer.sh`, puis `claude` dans ce dossier et `/clap`.
+« Lancer Clap », dans le dossier, fait la même chose que l'icône, et répare tout seul ce qui manque : on n'a jamais à relancer
+l'installation. Tes vidéos sont dans le dossier **« Mes vidéos Clap »**.
+
+**La première fois seulement**, la page te guide pas à pas : ta clé de licence, puis la connexion à ton compte Claude (« Relier
+mon compte Claude » : la page de Claude s'ouvre, tu cliques « Autoriser » ; si elle te montre un code, tu le colles dans Clap),
+puis ta clé ElevenLabs (et ta clé Pixabay gratuite), collées dans la page. Elles restent sur ton ordinateur.
 
 La page est un **plateau de tournage**, en cinq vues :
 - **Plateau** : une bande de film à 6 cases (Idée, Écrite, Voix, Montée, Contrôlée, Publiée). Chaque vidéo y avance toute
@@ -148,17 +164,32 @@ vaut « Je paie la voix » pour le prix qui était affiché). L'ancien état de 
 
 ## La page téléphone, en sécurité
 
+Tu peux la mettre sur l'**écran d'accueil** de ton téléphone : elle s'ouvre alors comme une application (iPhone : Partager ›
+« Sur l'écran d'accueil » ; Android : menu ⋮ › « Ajouter à l'écran d'accueil »). Elle marche sur le même Wi-Fi que l'ordinateur ;
+hors de chez toi, ce sont les alertes qui prennent le relais, avec la vidéo jointe.
+
+
 Elle n'est ouverte que si tu l'actives, seulement sur le Wi-Fi de ta maison, et protégée par un code secret dans
 l'adresse. Elle ne montre que tes vidéos prêtes. Ton ordinateur peut te demander d'autoriser « node » à recevoir des
 connexions : accepte pour les réseaux privés seulement. Ne l'active pas sur un Wi-Fi public.
 
-## Ce qu'il y a dedans
+## Ce qu'il y a dedans (dans le dossier caché « .clap »)
 
-- `app/` : la page de commande. `CLAUDE.md` : les consignes de Claude. `recettes/` : la méthode (garder les gens
-  jusqu'au bout, varier les tons, vérifier les faits, prononciation, dessin).
-- `moteur/` : le moteur vidéo (Remotion) et la bibliothèque de dessins. `exemples/` : huit vidéos complètes à imiter.
-- `outils/` : voix, préparation de la voix, rendu, contrôle et réparation du moteur vidéo (`moteur.py`), vidéo longue, musiques, suivi des demandes. `donnees/` : tes comptes,
-  tes vidéos, tes musiques à toi (`donnees/musiques/`).
+- `app/` : la page de commande et son serveur. `lanceurs/` : ce qui ouvre Clap (icônes, « Lancer Clap », démarrage avec
+  l'ordinateur) et range une ancienne installation.
+- Les **recettes** de Clap (les consignes de Claude) : dans les copies vendues, elles sont **chiffrées** dans `recettes.clap` et
+  ne s'ouvrent qu'en mémoire, avec une licence active sur cet ordinateur ; Claude les reçoit par l'outil « recette » au moment
+  de chaque demande. Elles ne sont jamais écrites en clair sur le disque. (La copie personnelle du vendeur les garde en clair :
+  `CLAUDE.md`, `recettes/`.)
+- `moteur/` : le moteur vidéo (Remotion) et la bibliothèque de dessins. `exemples/` : des vidéos complètes à imiter.
+- `outils/` : voix, préparation de la voix, rendu, contrôle et réparation du moteur vidéo (`moteur.py`), vidéo longue,
+  musiques, mise à jour (`mise_a_jour.py`). `donnees/` : tes comptes, tes vidéos, tes musiques à toi (`donnees/musiques/`).
+  `systeme/` : Node, Python et Claude Code installés pour Clap.
+
+**Tu avais Clap 2.31 ou avant ?** « Mettre à jour » installe la 2.32 comme d'habitude ; au prochain « Lancer Clap », Clap range
+tout seul ses fichiers dans le dossier caché (une fois, quelques secondes ; il te demande de fermer d'abord l'ancienne fenêtre
+Clap si elle est ouverte), garde tes chaînes, tes vidéos, tes voix payées, tes clés et ta licence, crée son icône et s'ouvre.
+Avec une licence, Clap la revérifie une fois avec Internet avant de reprendre le travail.
 
 ## Licences — à lire
 

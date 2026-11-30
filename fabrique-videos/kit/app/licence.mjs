@@ -5,10 +5,13 @@
 // - Vérification au démarrage puis une fois par jour ; sans Internet, Clap continue 21 jours. Une clé remboursée ou désactivée
 //   bloque Clap (les vidéos déjà faites restent sur l'ordinateur).
 // - Le nom et l'e-mail de l'acheteur sont rangés avec l'activation et affichés dans Clap.
+// - licence-config.json ne contient que l'EMPREINTE de chaque offre ; son identifiant, renvoyé par Polar à l'activation et à
+//   chaque vérification, est rangé scellé à cet ordinateur (« sceau ») : c'est lui qui ouvre les recettes (app/coffre.mjs).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import {cleOffre, empreinteOffre, sceller1, desceller1} from './coffre.mjs';
 
 const JOUR = 864e5;
 
@@ -18,7 +21,10 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 	const API = String(process.env.CLAP_LICENCE_API || CONFIG?.polar_api || 'https://api.polar.sh').replace(/\/$/, '');
 	const mac = () => { for (const l of Object.values(os.networkInterfaces())) for (const a of l || []) if (!a.internal && a.mac && a.mac !== '00:00:00:00:00:00') return a.mac; return ''; };
 	const empreinte = () => crypto.createHash('sha256').update([os.hostname(), os.platform(), os.arch(), (() => { try { return os.userInfo().username; } catch { return ''; } })(), mac()].join('|')).digest('hex').slice(0, 24);
-	const offreDe = (b) => (b && b === CONFIG?.benefit_pilote ? 'pilote' : b && b === CONFIG?.benefit_createur ? 'createur' : null);
+	// l'offre d'un identifiant d'avantage Polar : par son empreinte (paquets 2.32 et suivants) ou en clair (anciens paquets)
+	const offreDe = (b) => { if (!b) return null; const e = empreinteOffre(b), O = CONFIG?.offres || {};
+		if (O.pilote === e || b === CONFIG?.benefit_pilote) return 'pilote'; if (O.createur === e || b === CONFIG?.benefit_createur) return 'createur'; return null; };
+	const sceau = (b) => sceller1(b, empreinte());
 	async function polar(action, corps) {
 		const r = await fetch(`${API}/v1/customer-portal/license-keys/${action}`, {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'},
 			body: JSON.stringify({...corps, organization_id: CONFIG.organization_id}), signal: AbortSignal.timeout(15000)});
@@ -56,7 +62,7 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 		}
 		const ancien = lireL();   // une ancienne clé sur cet ordinateur (ex. Créateur → Pilote) : on libère sa place
 		if (ancien?.cle && ancien.empreinte === empreinte() && !(ancien.cle === cle && ancien.activation_id === j.id)) { try { await polar('deactivate', {key: ancien.cle, activation_id: ancien.activation_id}); } catch {} }
-		const L = {cle, activation_id: j.id, offre, email: lk.customer?.email || null, nom: lk.customer?.name || null, empreinte: empreinte(),
+		const L = {cle, activation_id: j.id, offre, sceau: sceau(lk.benefit_id), email: lk.customer?.email || null, nom: lk.customer?.name || null, empreinte: empreinte(),
 			activee_le: new Date().toISOString(), verifiee_le: new Date().toISOString()};
 		ecrireJson(F, L); journal('licence activée', offre, L.email || '');
 		return {ok: true, offre};
@@ -65,10 +71,11 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 	async function verifier(force = false) {
 		if (!CONFIG) return;
 		const L = lireL(); if (!L?.cle || L.empreinte !== empreinte()) return;
-		if (!force && !L.revoquee && Date.now() - new Date(L.verifiee_le).getTime() < JOUR) return;
+		if (!force && !L.revoquee && L.sceau && Date.now() - new Date(L.verifiee_le).getTime() < JOUR) return;
 		try {
 			const {r, j} = await polar('validate', {key: L.cle, activation_id: L.activation_id});
 			if (r.ok) { L.verifiee_le = new Date().toISOString(); L.revoquee = false; delete L.message; L.offre = offreDe(j.benefit_id) || L.offre;
+				if (offreDe(j.benefit_id)) L.sceau = sceau(j.benefit_id);
 				if (j.customer?.email) L.email = j.customer.email; if (j.customer?.name) L.nom = j.customer.name; }
 			else if (r.status === 404) { L.revoquee = true; L.message = 'Cette licence n’est plus valable : remboursée, désactivée, ou retirée de cet ordinateur depuis ton espace client.'; }
 			else return;   // autre réponse : on réessaiera plus tard
@@ -97,6 +104,7 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 		if (m.revoquee) return {achetee: false, message: 'Cette clé n’est plus valable.'};
 		return {achetee: true, fin: m.cle.slice(-4)};
 	}
+	/** benefit : l'empreinte de l'avantage de la nouveauté (catalogue en ligne), ou son identifiant (anciens catalogues) */
 	async function activerModule(id, cleBrute, benefit) {
 		if (!CONFIG) return {ok: true};
 		const L = lireL(); if (!L?.cle) return {erreur: 'Active d’abord ta licence Clap.'};
@@ -108,12 +116,13 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 		if (r.status === 403) return {erreur: 'Cette clé est déjà utilisée sur 2 ordinateurs (ou elle a été désactivée).'};
 		if (r.status === 404 || r.status === 422) return {erreur: 'Clé inconnue, désactivée ou remboursée : vérifie que tu l’as copiée en entier.'};
 		if (!r.ok) return {erreur: `Le service de licence a répondu ${r.status} : réessaie dans un moment.`};
-		if (!benefit || j.license_key?.benefit_id !== benefit) {
+		const recu = j.license_key?.benefit_id;
+		if (!benefit || !recu || !(recu === benefit || empreinteOffre(recu) === benefit)) {
 			try { await polar('deactivate', {key: cle, activation_id: j.id}); } catch {}
 			return {erreur: 'Cette clé n’est pas celle de cette nouveauté.'};
 		}
 		const M = lireL(); M.modules = M.modules || {};
-		M.modules[id] = {cle, activation_id: j.id, benefit, empreinte: empreinte(), activee_le: new Date().toISOString(), verifiee_le: new Date().toISOString()};
+		M.modules[id] = {cle, activation_id: j.id, sceau: sceau(recu), empreinte: empreinte(), activee_le: new Date().toISOString(), verifiee_le: new Date().toISOString()};
 		ecrireJson(F, M); journal('nouveauté activée', id); return {ok: true};
 	}
 	async function verifierModules(force = false) {
@@ -123,7 +132,8 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 		for (const [id, m] of Object.entries(L.modules)) {
 			if (m.empreinte !== empreinte() || (!force && !m.revoquee && Date.now() - new Date(m.verifiee_le).getTime() < JOUR)) continue;
 			try {
-				const {r} = await polar('validate', {key: m.cle, activation_id: m.activation_id, benefit_id: m.benefit});
+				const b = m.benefit || desceller1(m.sceau, empreinte());
+				const {r} = await polar('validate', {key: m.cle, activation_id: m.activation_id, ...(b ? {benefit_id: b} : {})});
 				if (r.ok) { m.verifiee_le = new Date().toISOString(); m.revoquee = false; change = true; }
 				else if (r.status === 404) { m.revoquee = true; change = true; }
 			} catch {}
@@ -131,5 +141,22 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 		if (change) ecrireJson(F, L);
 	}
 
-	return {CONFIG, etat, activer, verifier, liberer, modulesActifs, etatModule, activerModule, verifierModules};
+	// ——— les clés des recettes (app/coffre.mjs) : seulement avec une licence active sur CET ordinateur ———
+	/** la clé qui ouvre recettes.clap, ou null */
+	function cleRecettes() {
+		if (!CONFIG) return cleOffre('');   // paquet sans licence (copie de test du vendeur)
+		if (etat().etat !== 'ok') return null;
+		const b = desceller1(lireL()?.sceau, empreinte());
+		return b && offreDe(b) ? cleOffre(b) : null;
+	}
+	/** la clé qui ouvre les consignes d'une nouveauté active, ou null */
+	function cleModule(id) {
+		if (!CONFIG) return cleOffre('');
+		const m = lireL()?.modules?.[id]; if (!m || !modulesActifs([id]).length) return null;
+		const b = m.benefit || desceller1(m.sceau, empreinte()); return b ? cleOffre(b) : null;
+	}
+	/** la licence est bonne mais n'a pas encore reçu de Polar ce qui ouvre les recettes (passage d'une 2.31 sans Internet) */
+	const sceauManquant = () => !!(CONFIG && etat().etat === 'ok' && !desceller1(lireL()?.sceau, empreinte()));
+
+	return {CONFIG, etat, activer, verifier, liberer, modulesActifs, etatModule, activerModule, verifierModules, cleRecettes, cleModule, sceauManquant};
 }

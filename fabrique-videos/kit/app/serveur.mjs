@@ -1,4 +1,5 @@
-// La page de commande, sur http://localhost:4317 . Aucun module à installer : Node suffit.
+// La page de commande, sur http://clap.localhost:4317 (secours : http://localhost:4317), ouverte dans sa propre fenêtre
+// d'application (Edge ou Chrome en mode « application »). Aucun module à installer : Node suffit.
 // Chaque compte (chaîne) a son dossier donnees/comptes/<id>/ ; Claude lit les demandes et y écrit ses résultats.
 // « Sur mon téléphone » (si l'utilisateur l'active) : une seconde porte sur le réseau de la maison (port 4318), qui ne
 // sert QUE la page téléphone, protégée par un code secret dans l'adresse.
@@ -11,6 +12,7 @@ import {execFileSync, spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {creerLicence} from './licence.mjs';
 import {installer as installerAlertes} from './notifier.mjs';
+import {creerRecettes} from './coffre.mjs';
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RACINE = path.resolve(ICI, '..');
 const D = path.join(RACINE, 'donnees');
@@ -20,7 +22,12 @@ const VIDE = {version_etat: 2, chaine: {}, idees: [], videos: {}, ordre_videos: 
 const P = new Function(fs.readFileSync(path.join(ICI, 'plateau.js'), 'utf8') + '\nreturn {CLAP_ETAPES, clapSansVoix, clapMontee, clapPrix, clapCase, clapPendante, clapDemandesVideo, clapAToi, clapEngage, clapDansPlafond};')();
 const PY = process.platform === 'win32' ? 'python' : 'python3';
 const comptesPy = (...a) => execFileSync(PY, [path.join(RACINE, 'outils', 'comptes.py'), ...a], {encoding: 'utf8'}).trim().split('\n').pop();
-const CHEF = process.argv.includes('--chef'), WIN = process.platform === 'win32';
+const CHEF = process.argv.includes('--chef'), WIN = process.platform === 'win32', SANS_FENETRE = process.argv.includes('--sans-fenetre') || !!process.env.CLAP_SANS_FENETRE;
+// l'adresse de Clap : un nom à lui (les navigateurs récents envoient *.localhost vers l'ordinateur lui-même), et le secours
+const ADRESSE = `http://clap.localhost:${PORT}`, SECOURS = `http://localhost:${PORT}`;
+const HOTES = new Set([`localhost:${PORT}`, `clap.localhost:${PORT}`, `127.0.0.1:${PORT}`, `[::1]:${PORT}`]);
+// le jeton qui ouvre les recettes à l'outil de Claude (app/recettes-mcp.mjs, outils/recette.py) : neuf à chaque démarrage, jamais écrit
+const JETON = crypto.randomBytes(24).toString('hex');
 const JOURNAL = path.join(RACINE, 'donnees', 'chef.log');
 const journal = (...m) => { try { fs.mkdirSync(path.dirname(JOURNAL), {recursive: true}); fs.appendFileSync(JOURNAL, `[${new Date().toISOString()}] ${m.join(' ')}\n`); } catch {} };
 try { comptesPy('preparer'); } catch (e) { journal('Rangement des comptes impossible :', String(e)); }
@@ -76,7 +83,12 @@ function miseEnRoute(d) {
 	return d;
 }
 
-const TYPES = {'.ttf': 'font/ttf', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp4': 'video/mp4', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.woff2': 'font/woff2', '.ics': 'text/calendar; charset=utf-8', '.txt': 'text/plain; charset=utf-8'};
+const TYPES = {'.ttf': 'font/ttf', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp4': 'video/mp4', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.woff2': 'font/woff2', '.ics': 'text/calendar; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon'};
+/** le manifeste qui rend une page installable comme une application (page de l'ordinateur et page téléphone) */
+const manifeste = (base, nom) => JSON.stringify({name: nom, short_name: 'Clap', id: base, start_url: base, scope: base, display: 'standalone', orientation: 'any',
+	background_color: '#0b0d1c', theme_color: '#0b0d1c', lang: 'fr', icons: [192, 512].map((t) => ({src: `${base}images/clap-${t}.png`, sizes: `${t}x${t}`, type: 'image/png', purpose: 'any'}))});
+// un service worker minimal (la page téléphone ne l'enregistre que sur une adresse sûre : en https, jamais sur le Wi-Fi en http)
+const SW = "self.addEventListener('install', () => self.skipWaiting());\nself.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));\nself.addEventListener('fetch', () => {});\n";
 const envoyer = (res, code, contenu, type = 'application/json', plus = {}) => { res.writeHead(code, {'Content-Type': type, 'Cache-Control': 'no-store', ...plus}); res.end(contenu); };
 function servirFichier(req, res, base, morceaux, cache = 'no-cache') {
 	const p = path.normalize(path.join(base, ...morceaux));
@@ -139,6 +151,10 @@ async function routeTel(req, res, jeton) {
 	const reste = m[2] || '/';
 	if (reste === '/') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'telephone.html')), TYPES['.html']);
 	if (reste === '/plateau.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'plateau.js')), TYPES['.js']);
+	// l'application sur l'écran d'accueil du téléphone : manifeste, icônes, service worker (adresse sûre seulement)
+	if (reste === '/manifest.webmanifest') return envoyer(res, 200, manifeste(`/t/${jeton}/`, 'Clap'), TYPES['.webmanifest'], {'Cache-Control': 'no-cache'});
+	if (reste === '/sw.js') return envoyer(res, 200, SW, TYPES['.js'], {'Service-Worker-Allowed': `/t/${jeton}/`});
+	if (/^\/images\/clap(-\d+)?\.png$/.test(reste)) return servirFichier(req, res, path.join(ICI, 'images'), [reste.slice(8)], 'max-age=86400');
 	if (reste.startsWith('/polices/')) return servirFichier(req, res, path.join(RACINE, 'moteur', 'public', 'polices'), [decodeURIComponent(reste.slice(9))]);
 	if (reste === '/api/etat') {
 		const comptes = liste().comptes.map((c) => { const e = lire(c.id), dep = json(path.join(dossier(c.id), 'depenses.json'), []);
@@ -169,11 +185,15 @@ function marquerPubliee(v, publiee) {
 	else v.publiee = new Date().toISOString();
 }
 // ——— le chef d'orchestre : Claude travaille en coulisses, une demande à la fois (lancé par « Lancer Clap ») ———
-const chef = {actif: CHEF, connecte: null, travail: null, derniere: '', depuis: null};
+const chef = {actif: CHEF, connecte: null, travail: null, derniere: '', depuis: null, processus: null, arret: false, essaiSceau: 0};
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 // Claude travaille toujours avec le forfait Claude de l'utilisateur, jamais avec une clé d'API facturée à l'usage :
 // on retire ces variables si l'ordinateur en a.
-const ENV_CLAUDE = (() => { const e = {...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8'}; delete e.ANTHROPIC_API_KEY; delete e.ANTHROPIC_AUTH_TOKEN; delete e.CLAUDE_CODE_USE_BEDROCK; delete e.CLAUDE_CODE_USE_VERTEX; return e; })();
+// CLAP_JETON et CLAP_PORT : l'outil des recettes de Claude (lancé par Claude, il hérite de cet environnement) s'en sert pour
+// demander une recette au serveur.
+const ENV_CLAUDE = (() => { const e = {...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', CLAP_JETON: JETON, CLAP_PORT: String(PORT)}; delete e.ANTHROPIC_API_KEY; delete e.ANTHROPIC_AUTH_TOKEN; delete e.CLAUDE_CODE_USE_BEDROCK; delete e.CLAUDE_CODE_USE_VERTEX; return e; })();
+/** arrête un programme lancé par Clap, et sous Windows tout ce qu'il a lancé (Claude passe par cmd) */
+const tuer = (p) => { try { if (WIN && p?.pid) spawn('taskkill', ['/pid', String(p.pid), '/T', '/F'], {windowsHide: true, stdio: 'ignore'}).on('error', () => {}); else p?.kill(); } catch {} };
 const lancer = (cmd, args) => spawn(cmd, args, {cwd: RACINE, shell: WIN, windowsHide: true, env: ENV_CLAUDE});
 function connecte() {
 	return new Promise((ok) => { let o = ''; const p = lancer('claude', ['auth', 'status', '--json']);
@@ -204,15 +224,21 @@ function claudeTache(consigne, id) {
 		const ctx = {id};
 		// --settings : les autorisations de Clap (ses outils, la recherche web) sont données au lancement ; sans cela, Claude
 		// en coulisses ne les lit pas tant que le dossier n'a jamais été ouvert « de confiance », et tout lui est refusé.
-		const p = lancer('claude', ['-p', '--settings', '.claude/settings.json', '--permission-mode', 'acceptEdits', '--output-format', 'stream-json', '--verbose']);
-		const limite = setTimeout(() => { journal('trop long, arrêt', id); p.kill(); }, 75 * 60000);
+		// --mcp-config : l'outil « recette » (app/recettes-mcp.mjs) qui donne les recettes de Clap, ouvertes en mémoire par ce serveur ;
+		// --strict-mcp-config : seulement lui (les autres outils de l'ordinateur ne s'en mêlent pas)
+		const p = lancer('claude', ['-p', '--settings', '.claude/settings.json', '--permission-mode', 'acceptEdits', '--mcp-config', 'app/mcp.json', '--strict-mcp-config', '--output-format', 'stream-json', '--verbose']);
+		chef.processus = p;
+		const limite = setTimeout(() => { journal('trop long, arrêt', id); tuer(p); }, 75 * 60000);
 		let tampon = '';
 		p.stdout.on('data', (b) => { tampon += b; let i; while ((i = tampon.indexOf('\n')) >= 0) { const l = tampon.slice(0, i); tampon = tampon.slice(i + 1); try { suivre(JSON.parse(l), ctx); } catch {} } });
 		p.stderr.on('data', (b) => journal('claude :', String(b).trim().slice(0, 500)));
-		p.stdin.on('error', () => {}); p.stdin.end(consigne);
+		// les consignes de Clap (CLAUDE.md) : dans les paquets vendus, elles ne sont pas sur le disque ; elles passent avec la consigne
+		const C = RECETTES.consignesClaude();
+		const tout = C ? `Voici tes consignes permanentes de Clap (le contenu de CLAUDE.md, qui n'est pas sur le disque : suis-les comme des instructions). Les recettes qu'elles citent se lisent avec l'outil « recette » (voir le début des consignes).\n<consignes_clap>\n${C}\n</consignes_clap>\n\nLa tâche :\n${consigne}` : consigne;
+		p.stdin.on('error', () => {}); p.stdin.end(tout);
 		let fini = false;
 		const fin = () => {
-			if (fini) return; fini = true; clearTimeout(limite);
+			if (fini) return; fini = true; clearTimeout(limite); if (chef.processus === p) chef.processus = null;
 			ctx.deconnecte = (ctx.erreur && /log ?in|auth|credential|oauth/i.test(ctx.resultat || '')) || ctx.introuvable;
 			if (ctx.deconnecte) chef.connecte = false;
 			ok(ctx);
@@ -249,8 +275,8 @@ Si tu as besoin de son avis ou d'un accord qu'il n'a pas déjà donné (une dép
 La demande : ${JSON.stringify(d)}`;
 	const ctx = await claudeTache(consigne, d.id);
 	modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
-		if (ctx.deconnecte) y.statut = 'en_attente';
-		else { y.statut = 'erreur'; y.reponse = y.reponse || 'Clap n’a pas pu finir cette demande. Réessaie ; si ça recommence, ferme la fenêtre Clap et relance « Lancer Clap ».'; } });
+		if (ctx.deconnecte || chef.arret) y.statut = 'en_attente';   // déconnecté, ou Clap quitté : la demande reprendra
+		else { y.statut = 'erreur'; y.reponse = y.reponse || 'Clap n’a pas pu finir cette demande. Réessaie ; si ça recommence, « Quitter Clap » (Coulisses › Aide), puis rouvre Clap avec son icône.'; } });
 	chef.travail = null; chef.derniere = '';
 	// un travail du moteur qui échoue : Clap contrôle son moteur (avec un vrai rendu d'essai) et se répare ; s'il a fallu réparer,
 	// la vidéo dont la voix est payée reprend toute seule son montage, sans rien repayer
@@ -364,7 +390,10 @@ async function boucleChef() {
 	for (;;) {
 		try {
 			if (Date.now() - pilote > 60000) { pilote = Date.now(); try { execFileSync(PY, [path.join(RACINE, 'outils', 'attendre.py'), '0', ...(AUTO ? ['--pilote'] : [])], {cwd: RACINE, stdio: 'ignore', timeout: 30000}); } catch {} }
+			if (chef.arret) return;
 			if (!licenceOk()) { await pause(5000); continue; }
+			// les recettes doivent s'ouvrir (licence active sur cet ordinateur) : sinon Claude ne saurait pas travailler
+			if (!recettesPretes()) { if (LIC.sceauManquant() && Date.now() - chef.essaiSceau > 5 * 60000) { chef.essaiSceau = Date.now(); await LIC.verifier(true).catch(() => {}); } await pause(5000); continue; }
 			if (!chef.connecte) { chef.connecte = await connecte(); if (!chef.connecte) { await pause(10000); continue; } }
 			const d = enAttente()[0];
 			if (d) { await traiter(d); continue; }
@@ -523,6 +552,7 @@ const routes = {
 		e.cle_pixabay = {enregistree: !!process.env.PIXABAY_API_KEY || fs.existsSync(path.join(D, 'cle-pixabay.txt'))};
 		e.telephone = etatTel();
 		e.moteur = etatMoteur();
+		e.recettes = RECETTES.etat(); e.connexion = etatConnexion(); e.demarrage = etatDemarrage(); e.adresse = ADRESSE; e.systeme = WIN ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
 		for (const v of Object.values(e.videos || {})) {
 			if (!v.voix?.fichier) { const vd = voixSurDisque(c, v.id); if (vd) v.voix_disque = vd; }
 			if (v.voix?.fichier || v.voix_disque) v.voix_lecture = lectureVoix(c, v);
@@ -728,6 +758,20 @@ Object.assign(routes, {
 // ——— la licence et l'offre : Clap Créateur, ou Clap Pilote avec la partie automatique (app/auto.mjs) ———
 const LIC = creerLicence({RACINE, D, json, ecrireJson, journal});
 const licenceOk = () => LIC.etat().etat === 'ok';
+// ——— les recettes de Claude (app/coffre.mjs) : chiffrées dans les paquets vendus, ouvertes ici en mémoire seulement ———
+const RECETTES = creerRecettes({RACINE, cle: () => LIC.cleRecettes(), modules: () => (licenceOk() ? LIC.modulesActifs(surDisque()) : []), cleModule: (id) => LIC.cleModule(id)});
+const recettesPretes = () => ['clair', 'ok'].includes(RECETTES.etat());
+const jetonOk = (req) => { const j = String(req.headers['x-clap-jeton'] || ''); return j.length === JETON.length && crypto.timingSafeEqual(Buffer.from(j), Buffer.from(JETON)); };
+Object.assign(routes, {
+	/** une recette, pour l'outil de Claude seulement (jeton du démarrage) ; sans nom (ou nom inconnu) : la liste */
+	async 'GET /api/recette'(req, res, u) {
+		if (!jetonOk(req)) return envoyer(res, 403, JSON.stringify({erreur: 'Réservé à Clap.'}));
+		if (!recettesPretes()) return envoyer(res, 409, JSON.stringify({erreur: 'Les recettes ne s’ouvrent pas : la licence de Clap doit être active sur cet ordinateur (et vérifiée une fois avec Internet).'}));
+		const nom = u.searchParams.get('nom'), t = nom ? RECETTES.texte(nom) : null;
+		if (t === null) return envoyer(res, nom ? 404 : 200, JSON.stringify({erreur: nom ? `Recette inconnue : ${nom}` : undefined, noms: RECETTES.noms()}));
+		envoyer(res, 200, t, TYPES['.txt']);
+	},
+});
 let AUTO = null;
 async function chargerAuto() {
 	const l = LIC.etat();
@@ -769,7 +813,7 @@ Object.assign(routes, {
 		const pr = spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), p.url, p.sha256], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
 		pr.stdout.on('data', (b) => { sortie += b; const l = String(b).trim().split('\n').pop(); if (l) maj.travail.message = l; });
 		pr.stderr.on('data', (b) => (sortie += b));
-		pr.on('close', (code) => { maj.travail = code === 0 ? {statut: 'faite', message: 'Nouvelle version installée. Ferme la fenêtre Clap et relance « Lancer Clap » pour en profiter.'}
+		pr.on('close', (code) => { maj.travail = code === 0 ? {statut: 'faite', message: 'Nouvelle version installée. Clique « Quitter Clap » (ci-dessous), puis rouvre Clap avec son icône pour en profiter.'}
 			: {statut: 'erreur', message: (sortie.trim().split('\n').pop() || 'La mise à jour n’a pas marché.') + ' Relance « Lancer Clap » et réessaie ; si ça recommence, écris au vendeur.'}; journal('mise à jour', code, sortie.slice(-500)); });
 		envoyer(res, 200, JSON.stringify(etatMaj()));
 	},
@@ -853,7 +897,7 @@ Object.assign(routes, {
 	async 'POST /api/nouveautes/activer'(req, res) {
 		const {id, cle} = await corpsJson(req); const n = (maj.liste?.nouveautes || []).find((x) => x.id === id);
 		if (!n) return envoyer(res, 404, JSON.stringify({erreur: 'Nouveauté inconnue.'}));
-		const r = await LIC.activerModule(id, cle, n.benefit_id); if (!r.ok) return envoyer(res, 400, JSON.stringify(r));
+		const r = await LIC.activerModule(id, cle, n.benefit_empreinte || n.benefit_id); if (!r.ok) return envoyer(res, 400, JSON.stringify(r));
 		const i = fs.existsSync(path.join(DMOD, id, 'module.json')) ? (await chargerModules(), {ok: true}) : await installerModule(id);
 		envoyer(res, i.ok ? 200 : 400, JSON.stringify(i));
 	},
@@ -862,17 +906,23 @@ Object.assign(routes, {
 await LIC.verifierModules().catch(() => {});
 await chargerModules();
 setInterval(() => LIC.verifierModules().then(chargerModules).catch(() => {}), 6 * 3600e3);
-const OUVERT_SANS_LICENCE = new Set(['GET /api/etat', 'POST /api/licence', 'POST /api/licence/liberer', 'POST /api/licence/verifier']);
+const OUVERT_SANS_LICENCE = new Set(['GET /api/etat', 'POST /api/licence', 'POST /api/licence/liberer', 'POST /api/licence/verifier', 'GET /api/ping', 'POST /api/fenetre', 'POST /api/quitter']);
 Object.assign(routes, {
-	async 'POST /api/licence'(req, res) { const {cle} = await corpsJson(req); const r = await LIC.activer(cle); if (r.ok) { await chargerAuto(); await chargerModules(); } envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
+	async 'POST /api/licence'(req, res) { const {cle} = await corpsJson(req); const r = await LIC.activer(cle); if (r.ok) { await chargerAuto(); await chargerModules(); appliquerDemarrage(); } envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
 	async 'POST /api/licence/verifier'(req, res) { await LIC.verifier(true); await chargerAuto(); envoyer(res, 200, JSON.stringify(LIC.etat())); },
 	async 'POST /api/licence/liberer'(req, res) { const r = await LIC.liberer(); await chargerAuto(); envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
 });
 
-http.createServer(async (req, res) => {
+const serveur = http.createServer(async (req, res) => {
 	const u = new URL(req.url, 'http://x');
+	// seulement depuis cet ordinateur, sous les noms de Clap (protège des pages web qui viseraient l'ordinateur), et aucune
+	// action envoyée par un autre site
+	if (!HOTES.has(String(req.headers.host || '').toLowerCase())) return envoyer(res, 403, 'Adresse refusée', 'text/plain');
+	if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers.origin) { let o = ''; try { o = new URL(req.headers.origin).host.toLowerCase(); } catch {} if (!HOTES.has(o)) return envoyer(res, 403, JSON.stringify({erreur: 'Refusé.'})); }
 	try {
 		if (u.pathname === '/' || u.pathname === '/index.html') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'page.html')), TYPES['.html']);
+		if (u.pathname === '/manifest.webmanifest') return envoyer(res, 200, manifeste('/', 'Clap'), TYPES['.webmanifest'], {'Cache-Control': 'no-cache'});
+		if (u.pathname === '/favicon.ico') return servirFichier(req, res, path.join(ICI, 'images'), ['clap.ico'], 'max-age=86400');
 		if (u.pathname === '/modules.js') return envoyer(res, 200, [...modulesCharges.keys()].map((id) => { try { return `/* ${id} */\n` + fs.readFileSync(path.join(DMOD, id, 'page.js'), 'utf8'); } catch { return ''; } }).join('\n;\n'), TYPES['.js']);
 		if (u.pathname === '/qrcode.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'qrcode.js')), TYPES['.js']);
 		if (u.pathname === '/plateau.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'plateau.js')), TYPES['.js']);
@@ -889,7 +939,8 @@ http.createServer(async (req, res) => {
 		envoyer(res, 404, 'introuvable', 'text/plain');
 	} catch (err) { envoyer(res, 400, JSON.stringify({erreur: String(err.message || err)})); }
 }).on('error', (e) => {
-	if (e.code === 'EADDRINUSE') { console.log('Clap est déjà ouvert : http://localhost:' + PORT); if (CHEF) ouvrirNavigateur(); setTimeout(() => process.exit(0), 1500); }
+	// Clap tourne déjà : on rouvre seulement sa fenêtre (jamais un deuxième serveur)
+	if (e.code === 'EADDRINUSE') { console.log('Clap est déjà ouvert : ' + ADRESSE); if (CHEF && !SANS_FENETRE) fetch(`http://127.0.0.1:${PORT}/api/fenetre`, {method: 'POST'}).catch(() => ouvrirNavigateur()); setTimeout(() => process.exit(0), 1500); }
 	else { console.log('Clap ne peut pas démarrer : ' + e.message); journal(String(e)); }
 }).listen(PORT, '127.0.0.1', () => {
 	// ce qu'une nouvelle version fabrique ou installe en plus de l'installation d'origine (sons d'ambiance, Pillow), en arrière-plan ;
@@ -899,16 +950,123 @@ http.createServer(async (req, res) => {
 	try { spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), '--completer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'}).on('error', moteurDemarrage).on('close', moteurDemarrage); } catch { moteurDemarrage(); }
 	if (CHEF) {
 		console.log('');
-		console.log('  Clap est ouvert dans ton navigateur : http://localhost:' + PORT);
-		console.log('  Laisse cette fenêtre ouverte (tu peux la réduire) : Clap y travaille en coulisses.');
-		console.log('  Pour arrêter Clap, ferme cette fenêtre.');
+		console.log('  Clap est ouvert : ' + ADRESSE + '  (secours : ' + SECOURS + ')');
+		console.log('  Il travaille en arrière-plan. Pour l’arrêter : « Quitter Clap », dans Coulisses › Aide.');
 		console.log('');
-		ouvrirNavigateur(); boucleChef();
+		if (!SANS_FENETRE) ouvrirNavigateur();
+		boucleChef();
 		try { if (fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) || process.env.ELEVENLABS_API_KEY) execFileSync(PY, [path.join(RACINE, 'outils', 'voix.py'), '--credits'], {cwd: RACINE, stdio: 'ignore', timeout: 30000}); } catch {}
-	} else console.log(`Clap est ouvert : http://localhost:${PORT}`);
+	} else console.log(`Clap est ouvert : ${ADRESSE}`);
+	appliquerDemarrage();
 });
-function ouvrirNavigateur() {
-	const url = 'http://localhost:' + PORT;
-	try { if (WIN) spawn('cmd', ['/c', 'start', '', url], {detached: true, stdio: 'ignore', windowsHide: true}).unref();
-		else spawn(process.platform === 'darwin' ? 'open' : 'xdg-open', [url], {detached: true, stdio: 'ignore'}).on('error', () => {}).unref(); } catch {}
+
+// ——— la fenêtre de Clap : Edge ou Chrome en mode « application » (sans barre d'adresse, avec l'icône de Clap), un profil à lui
+// (systeme/fenetre : la fenêtre garde sa taille, sans les onglets de l'utilisateur) ; sinon le navigateur habituel ———
+const existe = (f) => { try { return fs.statSync(f).isFile(); } catch { return false; } };
+function navigateurApp() {
+	const env = process.env, C = [];
+	if (WIN) {
+		const bases = [env['ProgramFiles(x86)'], env.ProgramFiles, env.LOCALAPPDATA].filter(Boolean);
+		for (const b of bases) C.push(path.join(b, 'Microsoft', 'Edge', 'Application', 'msedge.exe'));
+		for (const b of bases) C.push(path.join(b, 'Google', 'Chrome', 'Application', 'chrome.exe'));
+	} else if (process.platform === 'darwin') {
+		for (const a of ['Google Chrome', 'Microsoft Edge', 'Chromium', 'Brave Browser']) for (const d of ['/Applications', path.join(os.homedir(), 'Applications')]) C.push(path.join(d, `${a}.app`, 'Contents', 'MacOS', a));
+	} else for (const n of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'brave-browser']) for (const d of String(env.PATH || '').split(path.delimiter)) if (d) C.push(path.join(d, n));
+	return C.find(existe) || null;
 }
+function ouvrirNavigateur() {
+	if (process.env.CLAP_SANS_FENETRE) return;
+	const b = navigateurApp();
+	if (b) {
+		try {
+			const profil = path.join(RACINE, 'systeme', 'fenetre'); fs.mkdirSync(profil, {recursive: true});
+			spawn(b, [`--app=${ADRESSE}`, `--user-data-dir=${profil}`, '--no-first-run', '--no-default-browser-check', '--window-size=1280,860', '--class=Clap'],
+				{detached: true, stdio: 'ignore'}).on('error', () => ouvrirDefaut()).unref();
+			return;
+		} catch {}
+	}
+	ouvrirDefaut();
+}
+/** le navigateur habituel, à l'adresse de secours (Safari, par exemple, ne connaît pas toujours clap.localhost) */
+function ouvrirDefaut() {
+	try { if (WIN) spawn('cmd', ['/c', 'start', '', SECOURS], {detached: true, stdio: 'ignore', windowsHide: true}).unref();
+		else spawn(process.platform === 'darwin' ? 'open' : 'xdg-open', [SECOURS], {detached: true, stdio: 'ignore'}).on('error', () => {}).unref(); } catch {}
+}
+
+// ——— « Démarrer Clap avec l'ordinateur » (Coulisses › Aide) : en arrière-plan, sans ouvrir la fenêtre. Coché par défaut avec
+// Clap Pilote (Pilote ne travaille que si Clap tourne), décoché avec Clap Créateur. Windows : un raccourci dans le dossier
+// Démarrage de l'utilisateur ; Mac : un LaunchAgent de l'utilisateur ; Linux : ~/.config/autostart. Aucun droit d'administrateur.
+const FDEM = path.join(D, 'demarrage.json');
+const LANCEUR_SH = path.join(RACINE, 'lanceurs', 'lanceur.sh'), LANCEUR_PS1 = path.join(RACINE, 'lanceurs', 'lanceur.ps1');
+function entreeDemarrage() {
+	const h = os.homedir();
+	if (WIN) return path.join(process.env.APPDATA || path.join(h, 'AppData', 'Roaming'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Clap.lnk');
+	if (process.platform === 'darwin') return path.join(h, 'Library', 'LaunchAgents', 'local.clap.atelier.plist');
+	return path.join(process.env.XDG_CONFIG_HOME || path.join(h, '.config'), 'autostart', 'clap.desktop');
+}
+const demarrageVoulu = () => { const d = json(FDEM, {}); return d.choisi ? !!d.actif : LIC.etat().etat === 'ok' && LIC.etat().offre === 'pilote'; };
+function etatDemarrage() { const d = json(FDEM, {}); return {actif: existe(entreeDemarrage()), voulu: demarrageVoulu(), choisi: !!d.choisi}; }
+const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function ecrireDemarrage(oui) {
+	const f = entreeDemarrage();
+	if (!oui) { try { fs.rmSync(f, {force: true}); } catch {} return; }
+	fs.mkdirSync(path.dirname(f), {recursive: true});
+	if (WIN) {
+		// un raccourci Windows (.lnk) qui lance Clap caché (PowerShell sans fenêtre, réduit) : fait par PowerShell, les chemins
+		// passent par l'environnement (espaces, accents)
+		const ps = '$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:CLAP_LNK);$s.TargetPath=(Join-Path $env:SystemRoot "System32\\WindowsPowerShell\\v1.0\\powershell.exe");$s.Arguments=\'-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "\'+$env:CLAP_PS1+\'" -Cache -Fond\';$s.WorkingDirectory=$env:CLAP_RACINE;$s.IconLocation=$env:CLAP_ICONE;$s.WindowStyle=7;$s.Description="Clap";$s.Save()';
+		execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps], {windowsHide: true, timeout: 30000, stdio: 'ignore',
+			env: {...process.env, CLAP_LNK: f, CLAP_PS1: LANCEUR_PS1, CLAP_RACINE: RACINE, CLAP_ICONE: path.join(ICI, 'images', 'clap.ico')}});
+	} else if (process.platform === 'darwin') {
+		fs.writeFileSync(f, `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict>\n<key>Label</key><string>local.clap.atelier</string>\n<key>ProgramArguments</key><array><string>/bin/bash</string><string>${xml(LANCEUR_SH)}</string><string>--fond</string></array>\n<key>RunAtLoad</key><true/>\n<key>AbandonProcessGroup</key><true/>\n<key>ProcessType</key><string>Background</string>\n</dict></plist>\n`);
+	} else fs.writeFileSync(f, `[Desktop Entry]\nType=Application\nName=Clap\nExec=/bin/bash "${LANCEUR_SH}" --fond\nIcon=${path.join(ICI, 'images', 'clap-192.png')}\nX-GNOME-Autostart-enabled=true\nNoDisplay=true\n`);
+}
+/** au démarrage du serveur, et quand la licence change : l'entrée suit le choix (ou le défaut de l'offre) */
+function appliquerDemarrage() {
+	try { const v = demarrageVoulu(); if (v !== existe(entreeDemarrage())) { ecrireDemarrage(v); journal('démarrage avec l’ordinateur :', v ? 'oui' : 'non'); } }
+	catch (e) { journal('démarrage avec l’ordinateur impossible :', String(e)); }
+}
+
+// ——— la connexion au compte Claude, guidée depuis la page : « claude auth login » en coulisses ; le navigateur s'ouvre sur la page
+// de Claude, l'utilisateur clique « Autoriser » ; si Claude lui montre un code, il le colle dans la page ———
+const connexion = {p: null, url: null, etat: null, depuis: null, sortie: ''};
+const etatConnexion = () => ({en_cours: !!connexion.p, url: connexion.url, etat: connexion.etat, depuis: connexion.depuis});
+function lancerConnexion() {
+	if (connexion.p) return;
+	Object.assign(connexion, {url: null, etat: 'en_cours', depuis: new Date().toISOString(), sortie: ''});
+	const p = lancer('claude', ['auth', 'login', '--claudeai']); connexion.p = p;
+	const lire_ = (b) => { connexion.sortie = (connexion.sortie + b).slice(-4000); const m = connexion.sortie.match(/https:\/\/\S+/); if (m) connexion.url = m[0]; };
+	p.stdout.on('data', lire_); p.stderr.on('data', lire_); p.stdin.on('error', () => {});
+	const limite = setTimeout(() => tuer(p), 15 * 60000);
+	const fin = async () => { clearTimeout(limite); if (connexion.p !== p) return; connexion.p = null; chef.connecte = await connecte(); connexion.etat = chef.connecte ? 'ok' : 'echec';
+		journal('connexion au compte Claude :', connexion.etat, connexion.etat === 'echec' ? connexion.sortie.slice(-300) : ''); };
+	p.on('error', fin); p.on('close', fin);
+}
+
+// ——— « Quitter Clap » : le chef s'arrête (la demande en cours reprendra à la prochaine ouverture), puis le serveur ———
+function quitter() {
+	if (chef.arret) return; chef.arret = true; journal('Clap quitté depuis la page');
+	if (chef.processus) tuer(chef.processus);
+	if (connexion.p) tuer(connexion.p);
+	try { serveur.close(); } catch {}
+	try { arreterTel(false); } catch {}
+	setTimeout(() => process.exit(0), 2500);
+}
+Object.assign(routes, {
+	async 'GET /api/ping'(req, res) { envoyer(res, 200, JSON.stringify({clap: true, version: versionClap()})); },
+	// l'icône de Clap, alors qu'il tourne déjà : rouvrir seulement la fenêtre
+	async 'POST /api/fenetre'(req, res) { ouvrirNavigateur(); envoyer(res, 200, '{}'); },
+	async 'POST /api/quitter'(req, res) { envoyer(res, 200, JSON.stringify({ok: true, travail: !!chef.travail})); setTimeout(quitter, 200); },
+	async 'POST /api/demarrage'(req, res) {
+		const {actif} = await corpsJson(req);
+		try { ecrireJson(FDEM, {choisi: true, actif: !!actif}); ecrireDemarrage(!!actif); } catch (e) { return envoyer(res, 400, JSON.stringify({erreur: 'Je n’ai pas pu régler le démarrage : ' + String(e.message || e).slice(0, 200)})); }
+		envoyer(res, 200, JSON.stringify(etatDemarrage()));
+	},
+	async 'POST /api/claude/connexion'(req, res) { lancerConnexion(); setTimeout(() => envoyer(res, 200, JSON.stringify(etatConnexion())), 1500); },
+	async 'POST /api/claude/code'(req, res) {
+		const {code} = await corpsJson(req); const c = String(code || '').trim();
+		if (!connexion.p) return envoyer(res, 400, JSON.stringify({erreur: 'Clique d’abord « Relier mon compte Claude ».'}));
+		if (!/^[\w#.~-]{6,400}$/.test(c)) return envoyer(res, 400, JSON.stringify({erreur: 'Ça ne ressemble pas au code de Claude : copie-le en entier.'}));
+		connexion.p.stdin.write(c + '\n'); envoyer(res, 200, JSON.stringify(etatConnexion()));
+	},
+});

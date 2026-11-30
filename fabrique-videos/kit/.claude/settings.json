@@ -65,7 +65,10 @@
    "Bash(date:*)",
    "Bash(diff:*)",
    "Bash(python3 modules/:*)",
-   "Bash(python modules/:*)"
+   "Bash(python modules/:*)",
+   "mcp__clap__recette",
+   "Bash(python3 outils/recette.py:*)",
+   "Bash(python outils/recette.py:*)"
   ]
  }
 }
