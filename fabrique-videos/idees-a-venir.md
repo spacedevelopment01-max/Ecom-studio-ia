@@ -1,0 +1,17 @@
+# Idées pour plus tard (pas encore décidées)
+
+## Une « chaîne de marque » dans Clap (idée du propriétaire, 30 novembre 2026 : « c'est juste une idée pour l'instant »)
+
+Pour un artisan, une boutique, un coach ou un restaurant qui veut mettre en avant ses produits ou ses services.
+
+- À la création : ses produits ou services (photos, prix, ce qui les distingue), son site ou sa boutique, sa ville s'il
+  travaille en local.
+- Pas que de la pub : environ 4 vidéos utiles ou divertissantes pour 1 vidéo qui vend (astuces du métier, erreurs
+  courantes, vrai ou faux, avant / après, A contre B, top 5, « POV : tu reçois ta commande », coulisses ; puis la
+  nouveauté ou l'offre, avec « lien dans la bio »).
+- Toujours les vraies photos du client. Jamais de faux avis, de faux prix ni de promesse intenable ; un témoignage
+  seulement s'il est fourni par le client.
+- Mention « contenu commercial » quand il le faut ; musique TikTok prise dans la bibliothèque commerciale.
+- Chiffres suivis : les visites amenées sur son site, pas seulement les vues.
+- À garder distinct d'E-com Studio IA : E-com Studio construit la marque et la boutique, Clap la fait vivre en vidéos.
+- Prix : à décider par le propriétaire (proposition : une option de Clap Pilote).
