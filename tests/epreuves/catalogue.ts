@@ -991,14 +991,17 @@ export const POLICES_DE_LA_MARQUE = {
  * reprises au compte du client »). Une panne technique (une réponse coupée redemandée, un résultat incertain) n'est pas une
  * reprise de qualité : elle reste à la charge du Studio, et ce qui la dit ne change pas.
  *
- * La phrase d'accord écrite du propriétaire, mot pour mot, n'est pas encore là : `ACCORD_A_COMPLETER` tient sa place
- * (comme pour ni-logo-compact-ni-logo-empile, avant son accord du 27 novembre 2026). La phrase à lui faire écrire :
- * `PHRASE_D_ACCORD_PREVUE_DES_REPRISES`.
+ * La phrase d'accord écrite du propriétaire, mot pour mot, reçue le 30 novembre 2026, est dans `REPRISES_AU_CLIENT_DECISION`
+ * (elle est identique à la phrase prévue,
+ * `PHRASE_D_ACCORD_PREVUE_DES_REPRISES`).
  */
 export const ACCORD_A_COMPLETER = "[À compléter : phrase d'accord écrite du propriétaire]";
 /** Ses mots, relayés : la question posée et sa réponse, puis ce qu'il avait écrit avant. */
 export const MOTS_DES_REPRISES_AU_CLIENT = "à la question « Tu veux que toutes les reprises, partout dans le Studio, soient payées par le client ? », sa réponse : « Oui » ; avant : « J'ai dit que j'allais le studio prenais en charge les erreurs, c'est sur le compte des clients »";
-const REPRISES_AU_CLIENT_DECISION = { decision: "30 novembre 2026", mots: ACCORD_A_COMPLETER };
+const REPRISES_AU_CLIENT_DECISION = {
+  decision: "30 novembre 2026",
+  mots: "« Oui, marque erreur-de-sina-jamais-comptee, reprise-du-studio-jamais-bloquee-par-la-carte, charge-du-studio-jamais-au-budget-du-client, planche-a-trou-jamais-montree, marque-finie-jamais-sans-logo, sina-propose-de-finir-les-planches, jamais-de-question-sur-le-logo, phrase-de-l-esquisse-au-choix-du-client, reprise-du-logo-a-partir-du-refuse, relecteur-du-logo-sans-arche, douze-esquisses-toujours-correctes, planche-signe-parasite-petite-finition-v2, planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v3 et ni-logo-compact-ni-logo-empile comme remplacées par ma décision du 30 novembre 2026, ajoute et scelle erreur-de-sina-jamais-comptee-v2, reprise-du-studio-jamais-bloquee-par-la-carte-v2, charge-du-studio-jamais-au-budget-du-client-v2, planche-a-trou-jamais-montree-v2, marque-finie-jamais-sans-logo-v2, sina-propose-de-finir-les-planches-v2, jamais-de-question-sur-le-logo-v2, phrase-de-l-esquisse-au-choix-du-client-v2, reprise-du-logo-a-partir-du-refuse-v2, relecteur-du-logo-sans-arche-v2, douze-esquisses-toujours-correctes-v2, planche-signe-parasite-petite-finition-v3, planche-en-vrai-reprise-hd-petits-textes-logo-et-coupe-v4 et ni-logo-compact-ni-logo-empile-v2 (une reprise refaite parce qu'un relecteur ou un contrôle l'a refusée est comptée sur le budget d'IA du client comme le premier essai, toujours en pourcentage, jamais en euros ; le prix annoncé compte la part probable des reprises, au taux mesuré dans les essais, et le plafond les compte toutes ; si son budget ne suffit plus en route, la tâche s'arrête avant l'appel, garde ce qui est fait, et SINA lui demande s'il veut continuer ; une panne technique reste à la charge du Studio et n'est jamais relancée toute seule ; tout le reste de ces épreuves reste vrai), et mets à jour les parties Logo et Identité de CLAUDE.md. »",
+};
 /**
  * `par` : l'identifiant de la version qui la remplace, quand il n'est pas « <id>-v2 » (une épreuve déjà en version, qui ne
  * dit pas elle-même « à la charge du Studio » mais reprend en entier des épreuves qui le disaient : sa version suivante).

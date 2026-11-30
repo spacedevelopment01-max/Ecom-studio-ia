@@ -3573,3 +3573,11 @@ describe("les reprises au compte du client : aucune autre vérification des épr
     }
   });
 });
+
+describe("l'accord du 30 novembre 2026 sur les reprises au compte du client", () => {
+  it("ses mots sont la phrase prévue, écrite par lui mot pour mot", () => {
+    const e = EPREUVES.find((x) => x.id === REPRISES_AU_CLIENT[0].id)!;
+    expect(e.remplaceePar?.mots).toBe(PHRASE_D_ACCORD_PREVUE_DES_REPRISES);
+    expect(EPREUVES.some((x) => x.remplaceePar?.mots === ACCORD_A_COMPLETER)).toBe(false);
+  });
+});
