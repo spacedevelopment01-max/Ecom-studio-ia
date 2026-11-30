@@ -11,7 +11,7 @@ describe("le support", () => {
     const s = lire("app/serveur.mjs");
     expect(s).toMatch(/const SUPPORT = 'shortsclap@gmail\.com';/);
     expect(s).toMatch(/'GET \/api\/rapport'\(req, res\) \{ envoyer\(res, 200, JSON\.stringify\(\{adresse: SUPPORT, rapport: rapportSupport\(\)\}\)\); \}/);
-    expect(s).toMatch(/new Set\(\['GET \/api\/rapport', 'GET \/api\/etat'/);
+    expect(s).toMatch(/const OUVERT_SANS_LICENCE = new Set\(\[[^\]]*'GET \/api\/rapport'/);
     const f = s.slice(s.indexOf("function anonyme("), s.indexOf("function rapportSupport()"));
     expect(f).toMatch(/os\.homedir\(\)/);
     expect(f).toMatch(/\[e-mail\]/);
