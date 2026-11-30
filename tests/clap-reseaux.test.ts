@@ -25,3 +25,16 @@ describe("Créer mes réseaux", () => {
     expect(lire("app/serveur.mjs")).toMatch(/'POST \/api\/reseau-cree'/);
   });
 });
+
+describe("des images belles, pas de simples dessins", () => {
+  it("les polices d'une identité sont chargées, les exemples de niveau existent, et Clap note ses images (8 sur 10 au moins)", () => {
+    expect(lire("moteur/src/Root.tsx")).toMatch(/const POLICES_MARQUE/);
+    expect(fs.existsSync(path.join(KIT, "exemples/reseaux/profil-exemple.tsx"))).toBe(true);
+    expect(fs.existsSync(path.join(KIT, "exemples/reseaux/banniere-exemple.tsx"))).toBe(true);
+    const c = lire("CLAUDE.md");
+    expect(c).toMatch(/\*\*Elles doivent être belles\*\*/);
+    expect(c).toMatch(/jamais pour les recopier/);
+    expect(c).toMatch(/ne garde que celles notées 8 ou plus/);
+  });
+});
+

@@ -4,11 +4,17 @@ import {Film, DUREE, chargerPolices} from './Film';
 import {APERCU} from './courante/apercu';
 import {Planche, PLANCHE_L, PLANCHE_H, PlancheProps} from './Planche';
 import {Compilation, calculerCompil, CompilProps} from './Compilation';
-// L'aperçu (mascotte, style) charge la même police que le film.
+// L'aperçu (mascotte, style, images des réseaux) charge les polices du film, et en plus celles d'une identité de chaîne
+// (2.42 : photo de profil et bannière) : Bricolage Grotesque, Baloo 2, Caladea (sérif, droit et italique), Instrument Sans.
+const POLICES_MARQUE: [string, string, string, string?][] = [['Bricolage Grotesque', 'polices/Bricolage-600.ttf', '600'], ['Bricolage Grotesque', 'polices/Bricolage-800.ttf', '800'],
+	['Baloo 2', 'polices/Baloo2-800.ttf', '800'], ['Caladea', 'polices/Caladea-700.ttf', '700'], ['Caladea', 'polices/Caladea-700-italique.ttf', '700', 'italic'],
+	['Instrument Sans', 'polices/Instrument-400.ttf', '400'], ['Instrument Sans', 'polices/Instrument-700.ttf', '700']];
+const chargerPolicesMarque = () => Promise.all(POLICES_MARQUE.map(([nom, f, w, s]) => new FontFace(nom, `url(${staticFile(f)})`, {weight: w, style: s || 'normal'}).load()
+	.then((ff) => { (document.fonts as any).add(ff); }).catch(() => {})));
 const Apercu: React.FC = () => {
 	const [h] = useState(() => delayRender('police'));
 	useEffect(() => {
-		chargerPolices().then(() => continueRender(h));
+		Promise.all([chargerPolices(), chargerPolicesMarque()]).then(() => continueRender(h));
 	}, [h]);
 	return <APERCU />;
 };
