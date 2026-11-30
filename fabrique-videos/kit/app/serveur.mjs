@@ -635,7 +635,7 @@ const routes = {
 		e.telephone = etatTel(); e.ici = req.ici || 'ordinateur';
 		if (e.ici === 'telephone') e.telephone.adresse = null;   // le code secret ne se réaffiche pas sur le téléphone
 		e.moteur = etatMoteur();
-		e.recettes = RECETTES.etat(); e.connexion = etatConnexion(); e.demarrage = etatDemarrage(); e.adresse = ADRESSE; e.systeme = WIN ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
+		e.recettes = RECETTES.etat(); e.connexion = etatConnexion(); e.demarrage = etatDemarrage(); e.pilote_pret = pilotePret(c, e); e.adresse = ADRESSE; e.systeme = WIN ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
 		for (const v of Object.values(e.videos || {})) {
 			if (!v.voix?.fichier) { const vd = voixSurDisque(c, v.id); if (vd) v.voix_disque = vd; }
 			if (v.voix?.fichier || v.voix_disque) v.voix_lecture = lectureVoix(c, v);
@@ -871,7 +871,7 @@ async function chargerAuto() {
 	const l = LIC.etat();
 	if (AUTO && !(l.etat === 'ok' && l.offre === 'pilote')) { AUTO.arreter(); AUTO = null; return; }
 	if (AUTO || l.etat !== 'ok' || l.offre !== 'pilote' || !fs.existsSync(path.join(ICI, 'auto.mjs'))) return;
-	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer, moteurPret, lancerReparation, voixPayee});
+	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer, moteurPret, lancerReparation, voixPayee, pilotePret});
 }
 // les alertes sur le téléphone (ntfy), pour les deux offres
 const ALERTES = installerAlertes({fs, path, D, RACINE, PY, json, lire, liste, dossier, journal, corpsJson, envoyer, controleOk, routes, spawn, crypto, ecrireJson, P, lienTel});
@@ -1159,6 +1159,27 @@ function entreeDemarrage() {
 	return path.join(process.env.XDG_CONFIG_HOME || path.join(h, '.config'), 'autostart', 'clap.desktop');
 }
 const demarrageVoulu = () => { const d = json(FDEM, {}); return d.choisi ? !!d.actif : LIC.etat().etat === 'ok' && LIC.etat().offre === 'pilote'; };
+/** Avant d'allumer Pilote (Clap fait tout seul : idées, écriture, voix payée dans le plafond, montage, publication) : ce qui
+ *  doit être réglé (obligatoire) et ce qui est conseillé. La page en fait sa fenêtre « Préparer Pilote » ; POST /api/pilote
+ *  refuse d'allumer tant qu'une ligne obligatoire manque. */
+function pilotePret(c, e = lire(c)) {
+	const cleEL = !!process.env.ELEVENLABS_API_KEY || fs.existsSync(path.join(D, 'cle-elevenlabs.txt'));
+	const H = e.horaires || {}, heures = (H.heures || []).filter(Boolean), pa = e.publication_auto || {};
+	const reseaux = pa.actif && pa.service === 'postforme' ? (pa.comptes || []).map((a) => ({platform: a.platform, nom: a.nom || ''})) : [];
+	const dem = etatDemarrage(), al = (() => { try { return ALERTES.etat() || {}; } catch { return {}; } })();
+	const L = [
+		{id: 'chaine', obligatoire: true, ok: !!e.lancee, titre: 'Ta chaîne est lancée', detail: 'Termine la mise en route (« Tourner ma chaîne »).', aller: 'plateau'},
+		{id: 'ia', obligatoire: true, ok: !!chef.actif && chef.connecte === true, titre: 'Ton abonnement d’IA est relié', detail: chef.actif ? 'Relie-le dans Coulisses › Aide.' : 'Ouvre Clap avec son icône : Pilote ne travaille que dans ce cas.', aller: 'coulisses/aide'},
+		{id: 'voix', obligatoire: true, ok: cleEL, titre: 'Ta clé ElevenLabs est enregistrée', detail: 'Colle-la dans Coulisses › Argent et clés : c’est elle qui paie les voix.', aller: 'coulisses/argent'},
+		{id: 'moteur', obligatoire: true, ok: moteurPret(), titre: 'Le moteur vidéo est prêt', detail: 'Coulisses › Aide › « Vérifier et réparer le moteur vidéo ».', aller: 'coulisses/aide'},
+		{id: 'programme', obligatoire: true, ok: heures.length > 0, titre: 'Tes heures de publication sont choisies', detail: 'Ouvre le Programme et clique « Préparer mon programme ».', aller: 'programme'},
+		{id: 'reseaux', obligatoire: false, ok: reseaux.length > 0, titre: 'Tes réseaux sont reliés', detail: 'Sans eux, je prépare et je paie, mais c’est toi qui publies (je te préviens à l’heure). Coulisses › Diffusion.', aller: 'coulisses/diffusion'},
+		{id: 'alertes', obligatoire: false, ok: !!al.actif, titre: 'Les alertes arrivent sur ton téléphone', detail: 'Pour savoir tout de suite si quelque chose bloque. Coulisses › Diffusion.', aller: 'coulisses/diffusion'},
+		{id: 'demarrage', obligatoire: false, ok: !!dem.actif, titre: 'Clap démarre avec l’ordinateur', detail: 'Pilote ne travaille que si Clap est ouvert et l’ordinateur allumé. Coulisses › Aide.', aller: 'coulisses/aide'},
+	];
+	return {lignes: L, pret: L.every((x) => !x.obligatoire || x.ok), manque: L.filter((x) => x.obligatoire && !x.ok).map((x) => x.titre),
+		par_jour: Number(H.par_jour) || heures.length || 1, heures, reseaux, credits: e.credits || json(path.join(D, 'credits.json'), null)};
+}
 function etatDemarrage() { const d = json(FDEM, {}); return {actif: existe(entreeDemarrage()), voulu: demarrageVoulu(), choisi: !!d.choisi}; }
 const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function ecrireDemarrage(oui) {

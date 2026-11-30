@@ -268,6 +268,8 @@ export function installer(ctx) {
 	// de ses vidéos et les publie à leur créneau, jusqu'au plafond, chaque mois, sur ce compte.
 	async 'POST /api/pilote'(req, res) {
 		const {compte, actif, plafond_mois, heure} = await corpsJson(req); const c = compteDe(compte);
+		// jamais allumé si quelque chose d'indispensable manque : il ne ferait rien, ou paierait des voix qu'il ne pourrait pas monter
+		if (actif && !lire(c).pilote?.actif && ctx.pilotePret) { const pp = ctx.pilotePret(c); if (!pp.pret) return envoyer(res, 400, JSON.stringify({erreur: 'Pilote ne peut pas encore s’allumer. Il manque : ' + pp.manque.join(' ; ') + '.', manque: pp.manque})); }
 		const p = modifier(c, (e) => {
 			const plafond = Math.max(0, Math.min(500, Number(String(plafond_mois).replace(',', '.')) || 0));
 			const avant = !!e.pilote?.actif;

@@ -674,6 +674,27 @@ audio { width: 100%; max-width: 420px; height: 38px }
 .voile { position: fixed; inset: 0; z-index: 80; background: rgba(5,6,14,.72); display: grid; place-items: center; padding: 16px }
 .boite { width: min(520px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--surface); border: 1px solid var(--trait); border-radius: 18px; padding: 20px; display: grid; gap: 14px; box-shadow: 0 40px 90px -30px rgba(0,0,0,.9) }
 .boite h2 { font-size: 22px }
+/* Pilote : la fenêtre « Préparer Pilote », le bandeau du plateau et l'invitation */
+.boite.large { width: min(640px, 100%) }
+.verifs { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none }
+.verifs li { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: start; padding: 8px 10px; border-radius: 10px; background: var(--nuit-2); border: 1px solid var(--trait) }
+.verifs li i { font-style: normal; font: 800 13px/22px var(--f-mono); text-align: center; border-radius: 50%; width: 22px; height: 22px }
+.verifs li.ok i { background: var(--vert); color: #06210f }
+.verifs li.non i { background: var(--rose); color: #2a0610 }
+.verifs li.facultatif i { background: var(--trait); color: var(--doux) }
+.verifs li b { display: block; font-size: 14px; font-weight: 600 }
+.verifs li small { display: block; color: var(--pale); font-size: 12.5px; line-height: 1.35; margin-top: 2px }
+.verifs li a { font-size: 12.5px; font-weight: 700; white-space: nowrap; align-self: center }
+.resume-pilote { background: color-mix(in srgb, var(--vert) 9%, var(--nuit-2)); border: 1px solid color-mix(in srgb, var(--vert) 40%, var(--trait)); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; font-size: 14px; line-height: 1.45 }
+.resume-pilote.attention { background: color-mix(in srgb, var(--craie) 9%, var(--nuit-2)); border-color: color-mix(in srgb, var(--craie) 45%, var(--trait)) }
+.resume-pilote b { color: var(--texte) }
+.bandeau-pilote { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; border-radius: 14px; padding: 12px 16px; margin-bottom: 14px; border: 1px solid color-mix(in srgb, var(--vert) 45%, var(--trait)); background: color-mix(in srgb, var(--vert) 10%, var(--nuit-2)) }
+.bandeau-pilote .pt { width: 10px; height: 10px; border-radius: 50%; background: var(--vert); box-shadow: 0 0 0 4px color-mix(in srgb, var(--vert) 25%, transparent); animation: battre 2.4s ease-in-out infinite; flex: none }
+.bandeau-pilote p { flex: 1 1 320px; margin: 0; font-size: 14px }
+.bandeau-pilote.rouge { border-color: color-mix(in srgb, var(--rose) 55%, var(--trait)); background: color-mix(in srgb, var(--rose) 10%, var(--nuit-2)) }
+.bandeau-pilote.rouge .pt { background: var(--rose); box-shadow: 0 0 0 4px color-mix(in srgb, var(--rose) 25%, transparent) }
+.bandeau-pilote.invite { border-color: color-mix(in srgb, var(--craie) 45%, var(--trait)); background: color-mix(in srgb, var(--craie) 8%, var(--nuit-2)) }
+.bandeau-pilote.invite .pt { background: var(--craie); box-shadow: 0 0 0 4px color-mix(in srgb, var(--craie) 25%, transparent) }
 .toasts { position: fixed; left: 50%; bottom: calc(var(--bas-h) + env(safe-area-inset-bottom, 0px) + 18px); transform: translateX(-50%); z-index: 70; display: grid; gap: 8px; width: max-content; max-width: calc(100vw - 32px); pointer-events: none }
 .toast { background: var(--texte); color: var(--nuit); border-radius: 12px; padding: 11px 16px; font-weight: 600; font-size: 14px; box-shadow: 0 20px 50px -15px rgba(0,0,0,.8); animation: monte .25s var(--doux-ease); pointer-events: auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; max-width: 520px }
 .toast.err { background: #ffd6de; color: #2a0610 }
@@ -1130,13 +1151,17 @@ const A = {
 	installerPlusTard: () => { garder('clap_tel_installer', 'non'); afficher(true); },
 	// Pilote
 	basculerPilote: () => {
-		if (E.offre !== 'pilote') return aller('coulisses', 'diffusion');
+		if (E.offre !== 'pilote') { G.dialogue = 'pilote'; return dessinerDialogue(); }
 		if (E.pilote?.actif) return (async () => {
 			if (surTel() && !(await confirmer({titre: 'Arrêter Pilote ?', texte: 'Tu reprends les deux décisions : la voix et la publication.', oui: 'Oui, l’arrêter'}))) return;
 			await poster('/api/pilote', {actif: false, plafond_mois: Number(E.pilote.plafond_mois) || 0, confirme: true}); dire('Pilote arrêté : tu reprends les deux décisions.'); })();
 		G.dialogue = 'pilote'; dessinerDialogue();
 	},
+	preparerPilote: () => { garder('clap-pilote-invite-' + E.compte, String(Date.now())); G.dialogue = 'pilote'; dessinerDialogue(); },
+	plusTardPilote: () => { garder('clap-pilote-invite-' + E.compte, String(Date.now())); G.dialogue = null; dessinerDialogue(); },
+	jamaisPilote: () => { garder('clap-pilote-invite-' + E.compte, 'jamais'); G.dialogue = null; dessinerDialogue(); dire('C’est noté. Pilote reste là, en haut à droite, si tu changes d’avis.'); },
 	allumerPilote: async () => {
+		if (!E.pilote_pret?.pret) return dire('Il manque encore : ' + (E.pilote_pret?.manque || []).join(' ; ') + '.', true);
 		if (!$('#pl_accord')?.checked) return dire('Coche la case pour donner ton accord.', true);
 		const plafond = Number(String($('#dl_plafond').value).replace(',', '.')) || 0; if (plafond <= 0) return dire('Choisis un plafond de dépense par mois.', true);
 		G.dialogue = null; dessinerDialogue();
@@ -1261,12 +1286,25 @@ V.plateau = () => {
 	const L = videos(), toi = L.filter((v) => aToi(v)).length, tournage = L.filter((v) => !aToi(v) && caseV(v) < 5 && (travail(v) || caseV(v) > 0)).length;
 	let s = `<section class="env vue v-plateau">` + tete('Plateau', 'Le plateau', 'Tes vidéos avancent toutes seules, case après case. Tu n’interviens que sur les cartes marquées « À toi ».',
 		`<div class="compteurs">${toi ? `<span class="compteur toi"><b>${toi}</b> ${toi > 1 ? 'cartes t’attendent' : 'carte t’attend'}</span>` : '<span class="compteur">Rien ne t’attend</span>'}<span class="compteur"><b>${tournage}</b> en tournage</span><button type="button" class="btn btn-craie" data-a="basculerPrise">Nouvelle prise</button></div>`);
-	s += bandeaux();
+	s += bandeauPilote() + bandeaux();
 	if (G.prise_ouverte) s += prise();
 	s += `<div class="bande" tabindex="0" aria-label="La bande de tournage : six cases, de l’idée à la publication"><div class="pellicule">${CLAP_ETAPES.map((nom, i) => caseHtml(nom, i, L)).join('')}</div></div>`;
 	s += `<div class="plateau-bas">${reserve()}${semaine(L)}</div></section>`;
 	return s;
 };
+/** Pilote sur le plateau : en marche (ce qui sort, quand, où, ce qui est dépensé), bloqué (quoi faire), ou une invitation */
+function bandeauPilote() {
+	const pp = E.pilote_pret || {}, p = E.pilote || {};
+	if (piloteActif()) {
+		const manque = (pp.lignes || []).filter((x) => x.obligatoire && !x.ok);
+		if (manque.length) return `<div class="bandeau-pilote rouge"><span class="pt"></span><p><b>Pilote est bloqué :</b> ${h(manque.map((x) => x.titre.toLowerCase()).join(' ; '))} — à régler. ${h(manque[0].detail)}</p><a class="btn btn-ligne btn-petit" href="#${h(manque[0].aller)}">Régler</a></div>`;
+		const c = chiffresPilote(Number(p.plafond_mois) || 0), dep = Number(E.depense_mois) || 0;
+		const ou = c.reseaux.length ? `sur ${h(reseauxFr(c.reseaux))}` : 'prêtes pour toi (tu publies)';
+		return `<div class="bandeau-pilote"><span class="pt"></span><p><b>Pilote en marche.</b> ${c.n} vidéo${c.n > 1 ? 's' : ''} par jour${c.heures.length ? ` à ${h(heuresFr(c.heures))}` : ''}, ${ou}. Ce mois-ci : ${euros(dep)} sur ${euros(p.plafond_mois)}.</p><button type="button" class="btn btn-ligne btn-petit" data-a="basculerPilote">Mettre en pause</button></div>`;
+	}
+	if (!E.lancee) return '';
+	return `<div class="bandeau-pilote invite"><span class="pt"></span><p><b>Je peux faire tout ça seul.</b> Avec Pilote, ${E.offre === 'pilote' ? 'tu fixes un plafond par mois et ta chaîne tourne sans toi' : 'dans Clap Pilote, ta chaîne tourne sans toi, dans un plafond que tu fixes'}.</p><button type="button" class="btn btn-craie btn-petit" data-a="${E.offre === 'pilote' ? 'preparerPilote' : 'basculerPilote'}">${E.offre === 'pilote' ? 'Préparer Pilote' : 'Découvrir Pilote'}</button></div>`;
+}
 function bandeaux() {
 	let s = '';
 	if (!E.cle?.enregistree) s += `<div class="message craie"><b>Ta clé ElevenLabs manque.</b> Sans elle, je ne peux ni faire écouter les voix ni enregistrer la voix de tes vidéos. <a href="#coulisses/argent">La coller dans les coulisses</a>.</div>`;
@@ -1957,6 +1995,34 @@ function coulDiffusion() {
 	s += `<div class="panneau"><h2>Tes vidéos dans d’autres langues</h2><p class="sous">${E.offre === 'pilote' ? 'Ouvre une vidéo finie en salle de montage : je la traduis et je l’adapte (les blagues aussi), une voix de la langue la lit, et elle arrive sur la chaîne de ton choix avec sa carte « Je paie la voix ».' : 'Avec Clap Pilote, je refais tes vidéos dans une autre langue, sur une chaîne à part : même histoire, nouvelle voix, textes traduits.'}</p>${(E.comptes || []).length < 2 ? '<p class="note">Pour une chaîne dans une autre langue, ajoute d’abord une chaîne (en haut, à côté du nom).</p>' : ''}</div>`;
 	return s;
 }
+/** ce que Pilote fera pour cette chaîne, avec ses vrais réglages : vidéos par jour, heures, réseaux, prix d'une voix */
+function chiffresPilote(plafond) {
+	const pp = E.pilote_pret || {}, n = Number(pp.par_jour) || Number(E.horaires?.par_jour) || 1;
+	const sec = (DUREES.find((d) => d[0] === (E.duree_videos || 'courte')) || DUREES[1])[3];
+	const carVideo = sec * 21, prixVideo = carVideo / 1000 * (E.prix_1000 || 0.3), mois = 30 * n * prixVideo;
+	const cr = pp.credits || E.credits, resteCar = cr?.limite ? Math.max(0, cr.limite - cr.utilises) : null;
+	return {n, heures: pp.heures || E.horaires?.heures || [], reseaux: pp.reseaux || [], prixVideo, mois,
+		joursPlafond: plafond > 0 ? Math.floor(plafond / (n * prixVideo)) : 0, joursCredits: resteCar === null ? null : Math.floor(resteCar / (n * carVideo))};
+}
+const listeFr = (L) => L.length < 2 ? (L[0] || '') : L.slice(0, -1).join(', ') + ' et ' + L[L.length - 1];
+const heuresFr = (H) => listeFr(H.map((x) => String(x).replace('h', ' h ').replace(/ h $/, ' h')));
+const reseauxFr = (R) => listeFr(R.map((a) => nomReseau(a.platform === 'tiktok_business' ? 'tiktok' : a.platform) + (a.nom ? ` (${a.nom})` : '')));
+/** le résumé avant de confirmer : ce qui va se passer, en clair */
+function resumePilote(plafond, heure) {
+	const c = chiffresPilote(plafond), court = c.joursPlafond < 30;
+	let s = `<div class="resume-pilote${court ? ' attention' : ''}" id="pl_resume">`;
+	s += `<span>Chaque jour à <b>${h(heure || '7h00')}</b>, je lance <b>${c.n} vidéo${c.n > 1 ? 's' : ''}</b> de ta chaîne : je trouve l’idée, j’écris, je paie la voix, je monte et je vérifie.</span>`;
+	s += c.reseaux.length ? `<span>Elles partent à <b>${h(heuresFr(c.heures)) || 'tes heures'}</b> sur <b>${h(reseauxFr(c.reseaux))}</b>.</span>`
+		: `<span>Elles sont prêtes à <b>${h(heuresFr(c.heures)) || 'tes heures'}</b>. Tes réseaux ne sont pas reliés : <b>c’est toi qui publies</b>, je te préviens à l’heure avec la vidéo.</span>`;
+	s += `<span>Environ <b>${euros(c.prixVideo)} par vidéo</b>, soit environ <b>${euros(c.mois)} par mois</b>. ${plafond > 0 ? (court ? `Ton plafond de ${euros(plafond)} couvre environ <b>${c.joursPlafond} jour${c.joursPlafond > 1 ? 's' : ''}</b> : au-delà, les vidéos t’attendront.` : `Ton plafond de ${euros(plafond)} les couvre.`) : 'Choisis un plafond.'}</span>`;
+	if (c.joursCredits !== null && c.joursCredits < 30) s += `<span>Tes crédits ElevenLabs couvrent environ <b>${c.joursCredits} jour${c.joursCredits > 1 ? 's' : ''}</b> : pense à les recharger sur elevenlabs.io.</span>`;
+	return s + '</div>';
+}
+/** la liste des vérifications, verte ou rouge, avec où régler */
+function verifsPilote() {
+	const L = E.pilote_pret?.lignes || [];
+	return `<ul class="verifs" id="pl_verifs">${L.map((x) => `<li class="${x.ok ? 'ok' : x.obligatoire ? 'non' : 'facultatif'}"><i>${x.ok ? '✓' : x.obligatoire ? '!' : '·'}</i><span><b>${h(x.titre)}${x.obligatoire || x.ok ? '' : ' <small style="display:inline">(conseillé)</small>'}</b>${x.ok ? '' : `<small>${h(x.detail)}</small>`}</span>${x.ok ? '<span></span>' : `<a href="#${h(x.aller)}" data-a="fermerDialogue">Régler</a>`}</li>`).join('')}</ul>`;
+}
 const conseilPlafond = () => { const n = Number(E.horaires?.par_jour) || 1, sec = (DUREES.find((d) => d[0] === (E.duree_videos || 'courte')) || DUREES[1])[3]; return Math.ceil(30 * n * (sec * 21 / 1000) * (E.prix_1000 || 0.3) * 1.15); };
 function alertes() {
 	const Al = E.alertes || {}, Q = Al.quoi || {};
@@ -2117,15 +2183,55 @@ function dessinerDialogue() {
 			<div class="rangee"><button type="button" class="btn btn-craie" id="cf_oui" data-a="confirmerOui">${h(c.oui)}</button><button type="button" class="btn btn-ligne" data-a="confirmerNon">${h(c.non)}</button></div></div></div>`;
 		setTimeout(() => $('#cf_oui')?.focus(), 30); return;
 	}
+	if (G.dialogue === 'invitePilote') {
+		const c = chiffresPilote(conseilPlafond()), cr = E.offre === 'pilote';
+		z.innerHTML = `<div class="voile" onclick="if(event.target===this)A.plusTardPilote()"><div class="boite" role="dialog" aria-modal="true" aria-labelledby="ip_titre"><h2 id="ip_titre">Et si je m’occupais de tout ?</h2>
+		<p class="sous">Avec Pilote, chaque jour je fais <b>${c.n} vidéo${c.n > 1 ? 's' : ''}</b> de ta chaîne : je trouve l’idée, j’écris, je paie la voix dans le plafond que tu choisis (environ <b>${euros(c.mois)} par mois</b>), je monte, je vérifie et je publie à l’heure. Tu n’as plus rien à cliquer : tu regardes tes vidéos sortir.</p>
+		${cr ? '' : '<p class="note">Pilote fait partie de Clap Pilote.</p>'}
+		<div class="rangee"><button type="button" class="btn btn-craie" data-a="preparerPilote">${cr ? 'Préparer Pilote' : 'Découvrir Pilote'}</button><button type="button" class="btn btn-ligne" data-a="plusTardPilote">Plus tard</button><button type="button" class="btn btn-discret btn-petit" data-a="jamaisPilote">Ne plus me le proposer</button></div></div></div>`;
+		return;
+	}
 	if (G.dialogue !== 'pilote') { z.innerHTML = ''; return; }
-	const p = E.pilote || {};
-	z.innerHTML = `<div class="voile" onclick="if(event.target===this)A.fermerDialogue()"><div class="boite" role="dialog" aria-modal="true" aria-labelledby="dl_titre"><h2 id="dl_titre">Allumer Pilote</h2>
-		<p class="sous">Je prends les deux décisions à ta place : je paie la voix de chaque vidéo et je la publie à son créneau. Jamais plus que ton plafond : au-delà, la carte reste « À toi ». Chaque jour, je fais aussi entrer sur le plateau les vidéos du jour de ton programme.</p>
-		<div class="formulaire" style="grid-template-columns:1fr 1fr"><label class="ch">Plafond de voix par mois (€)<input class="champ" id="dl_plafond" inputmode="decimal" value="${h(p.plafond_mois || conseilPlafond())}"></label><label class="ch">Je lance les vidéos du jour à<input class="champ" id="dl_heure" value="${h(p.heure || '7h00')}"></label></div>
-		<p class="note">Pour ${Number(E.horaires?.par_jour) || 1} vidéo${Number(E.horaires?.par_jour) > 1 ? 's' : ''} par jour, compte environ ${euros(conseilPlafond() / 1.15)} par mois.</p>
+	const p = E.pilote || {}, pp = E.pilote_pret || {};
+	if (E.offre !== 'pilote') {
+		const c = chiffresPilote(conseilPlafond()), url = E.licence?.url_pilote;
+		z.innerHTML = `<div class="voile" onclick="if(event.target===this)A.fermerDialogue()"><div class="boite large" role="dialog" aria-modal="true" aria-labelledby="dl_titre"><h2 id="dl_titre">Pilote : ta chaîne tourne sans toi</h2>
+		<p class="sous">Avec Clap Pilote, tu fixes un plafond par mois, et je prends les deux décisions à ta place : je paie la voix de chaque vidéo et je la publie à son heure. Jamais plus que ton plafond.</p>
+		<div class="resume-pilote"><span>Pour ta chaîne : <b>${c.n} vidéo${c.n > 1 ? 's' : ''} par jour</b>${c.heures.length ? `, prêtes à <b>${h(heuresFr(c.heures))}</b>` : ''}.</span><span>Environ <b>${euros(c.prixVideo)} de voix par vidéo</b>, soit environ <b>${euros(c.mois)} par mois</b>, payés directement à ElevenLabs.</span><span>Avec tes réseaux reliés, elles partent toutes seules sur TikTok, YouTube et Instagram.</span></div>
+		<div class="rangee">${url ? `<a class="btn btn-craie" href="${h(url)}" target="_blank" rel="noopener">Passer à Clap Pilote</a>` : ''}<button type="button" class="btn btn-ligne" data-a="fermerDialogue">Pas maintenant</button></div></div></div>`;
+		return;
+	}
+	const plafond0 = Number(p.plafond_mois) || conseilPlafond();
+	z.innerHTML = `<div class="voile" onclick="if(event.target===this)A.fermerDialogue()"><div class="boite large" role="dialog" aria-modal="true" aria-labelledby="dl_titre"><h2 id="dl_titre">Préparer Pilote</h2>
+		<p class="sous">Avec Pilote, je fais tout seul : je trouve les idées, j’écris, je paie la voix, je monte, je vérifie et je publie. Avant de l’allumer, je vérifie que tout est prêt.</p>
+		<div id="pl_zone_verifs">${verifsPilote()}</div>
+		<div class="formulaire" style="grid-template-columns:1fr 1fr"><label class="ch">Plafond de voix par mois (€)<input class="champ" id="dl_plafond" inputmode="decimal" value="${h(plafond0)}" oninput="majResumePilote()"></label><label class="ch">Je lance les vidéos du jour à<input class="champ" id="dl_heure" value="${h(p.heure || '7h00')}" oninput="majResumePilote()"></label></div>
+		<div id="pl_zone_resume">${resumePilote(plafond0, p.heure || '7h00')}</div>
 		<label class="cases"><label><input type="checkbox" id="pl_accord">J’autorise Clap à payer seul la voix de mes vidéos et à les publier à leur créneau, jusqu’à ce plafond par mois sur cette chaîne, sans me redemander.</label></label>
-		<div class="rangee"><button type="button" class="btn btn-craie" data-a="allumerPilote">Allumer Pilote</button><button type="button" class="btn btn-ligne" data-a="fermerDialogue">Pas maintenant</button></div></div></div>`;
+		<div class="rangee"><button type="button" class="btn btn-craie" data-a="allumerPilote" id="pl_allumer" ${pp.pret ? '' : 'disabled title="Règle d’abord ce qui est en rouge"'}>Allumer Pilote</button><button type="button" class="btn btn-ligne" data-a="fermerDialogue">Pas maintenant</button></div>
+		${pp.pret ? '' : '<p class="note" id="pl_manque">Règle d’abord ce qui est en rouge : je te le redemande ici dès que c’est bon.</p>'}</div></div>`;
 	setTimeout(() => $('#dl_plafond')?.focus(), 30);
+}
+/** la fenêtre de Pilote reste ouverte pendant que le client règle ce qui manque : la liste et le bouton se mettent à jour */
+function majResumePilote() {
+	const z = $('#pl_zone_resume'); if (!z) return;
+	const plafond = Number(String($('#dl_plafond')?.value || '').replace(',', '.')) || 0;
+	z.innerHTML = resumePilote(plafond, $('#dl_heure')?.value || '7h00');
+}
+function majFenetrePilote() {
+	if (G.dialogue !== 'pilote' || E.offre !== 'pilote') return;
+	const v = $('#pl_zone_verifs'); if (v) { const n = verifsPilote(); if (v.innerHTML !== n) v.innerHTML = n; }
+	const b = $('#pl_allumer'); if (b) { b.disabled = !E.pilote_pret?.pret; const m = $('#pl_manque'); if (m) m.hidden = !!E.pilote_pret?.pret; }
+	majResumePilote();
+}
+/** l'invitation à essayer Pilote : une fois la chaîne lancée et une vidéo écrite, au plus une fois par semaine, jamais si refusée */
+function inviterPilote() {
+	if (G.dialogue || piloteActif() || !E.lancee || surTel()) return;
+	if (!videos().some((v) => caseV(v) >= 1)) return;
+	const k = lu('clap-pilote-invite-' + E.compte);
+	if (k === 'jamais' || (k && Date.now() - Number(k) < 7 * 864e5)) return;
+	garder('clap-pilote-invite-' + E.compte, String(Date.now()));
+	G.dialogue = 'invitePilote'; dessinerDialogue();
 }
 function dessinerQr() { const z = document.getElementById('qr'), a = E.telephone?.adresse; if (!z || !a || typeof qrcode === 'undefined' || z.dataset.pour === a) return; const q = qrcode(0, 'M'); q.addData(a); q.make(); z.innerHTML = q.createSvgTag({cellSize: 6, margin: 2, scalable: true}); z.dataset.pour = a; }
 function dessinerQrAlertes() { const z = document.getElementById('qr_alertes'), l = E.alertes?.lien?.appli; if (!z || !l || typeof qrcode === 'undefined' || z.dataset.pour === l) return; const q = qrcode(0, 'M'); q.addData(l); q.make(); z.innerHTML = q.createSvgTag({cellSize: 6, margin: 2, scalable: true}); z.dataset.pour = l; }
@@ -2197,7 +2303,7 @@ function afficher(force) {
 		let i = a.querySelector('i'); if (n && !bloque) { if (!i) { i = document.createElement('i'); a.appendChild(i); } i.textContent = n; } else if (i) i.remove(); });
 	const pl = $('#pilote'); pl.setAttribute('aria-checked', String(piloteActif())); pl.classList.toggle('verrou', E.offre !== 'pilote'); pl.title = E.offre !== 'pilote' ? 'Pilote fait partie de Clap Pilote' : piloteActif() ? `Pilote en marche, plafond ${euros(E.pilote.plafond_mois)} par mois` : 'Allumer Pilote';
 	pl.hidden = bloque;
-	dessinerSelecteur(); majChat(); surveiller(); rappels();
+	dessinerSelecteur(); majChat(); surveiller(); rappels(); majFenetrePilote(); if (!bloque) inviterPilote();
 	if (!force && ([...document.querySelectorAll('#contenu video, #contenu audio')].some((m) => !m.paused) || Date.now() - pauseFichier < 60000)) return;
 	const actif = document.activeElement, garde = actif && (actif.tagName === 'TEXTAREA' || actif.tagName === 'INPUT') && actif.id && actif.closest('#contenu') ? {id: actif.id, s: actif.selectionStart, e: actif.selectionEnd} : null;
 	const gardeBouton = actif && actif.tagName === 'BUTTON' && actif.dataset.a && actif.dataset.v !== undefined && actif.closest('#contenu') ? {a: actif.dataset.a, v: actif.dataset.v} : null;
