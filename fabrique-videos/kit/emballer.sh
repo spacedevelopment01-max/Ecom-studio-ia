@@ -40,6 +40,10 @@ INSTALLEUR = {'windows': 'Installer Clap.bat', 'mac': 'Installer Clap.command'}
 REPERE = b'\r\n::CLAP-ARCHIVE::\r\n'   # Windows : la ligne qui sépare les lignes de commande de l'archive
 DATE = (2026, 11, 30, 12, 0, 0)
 
+# les conditions de vente que Clap fait accepter (app/conditions.html) : jamais vendues avec un passage « À compléter »
+if os.environ.get('PERSO') != '1' and 'À compléter' in pathlib.Path('app/conditions.html').read_text(encoding='utf-8'):
+    raise SystemExit('Paquets à vendre refusés : app/conditions.html contient encore « À compléter » (ton nom, ta société, le médiateur, ta règle de remboursement…). Remplis-les, ainsi que la page du site, puis recommence.')
+
 def compresser_js(code, nom):
     """Le code du serveur et de la page, compressé : sans commentaires ni noms parlants (plus difficile à recopier).
     Dans la page, les noms du premier niveau restent (les boutons les appellent)."""

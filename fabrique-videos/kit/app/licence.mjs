@@ -14,6 +14,11 @@ import crypto from 'node:crypto';
 import {cleOffre, empreinteOffre, sceller1, desceller1} from './coffre.mjs';
 
 const JOUR = 864e5;
+// Les conditions de vente et d'utilisation (app/conditions.html) : acceptées à l'activation, avec leur version et la date. Si on
+// change un jour les conditions, on change CONDITIONS : chaque Clap activé redemande une fois d'accepter la nouvelle version.
+// Une licence activée avant que Clap demande les conditions compte comme ayant accepté la première version.
+export const CONDITIONS = '2026-12-01', CONDITIONS_PREMIERE = '2026-12-01';
+const conditionsAcceptees = (L) => (L?.conditions?.version || (L?.cle ? CONDITIONS_PREMIERE : null));
 /** Polar dit que la clé n'est plus valable : remboursée (avantages retirés), désactivée ou révoquée. Une réponse « valide »
  *  peut aussi porter un statut autre que « granted » : on la traite de même. */
 const cleRetiree = (r, j) => (r.ok && j && j.status && j.status !== 'granted') || r.status === 404 || r.status === 410 || r.status === 422;
@@ -37,19 +42,29 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 
 	/** l'état de la licence, sans jamais renvoyer la clé */
 	function etat() {
-		if (!CONFIG) return {requise: false, etat: 'ok', offre: fs.existsSync(path.join(RACINE, 'app', 'auto.mjs')) ? 'pilote' : 'createur'};
+		if (!CONFIG) return {requise: false, etat: 'ok', offre: fs.existsSync(path.join(RACINE, 'app', 'auto.mjs')) ? 'pilote' : 'createur', conditions_version: CONDITIONS};
 		const paquet = CONFIG.paquet || 'pilote', achat = {url_achat: CONFIG.url_achat || null, url_pilote: CONFIG.url_pilote || null, url_espace: CONFIG.url_espace || null};
 		const L = lireL();
-		if (!L?.cle) return {requise: true, etat: 'absente', paquet, ...achat};
-		const qui = {email: L.email || null, nom: L.nom || null, offre: L.offre, paquet, fin: L.cle.slice(-4), ...achat};
+		if (!L?.cle) return {requise: true, etat: 'absente', paquet, conditions_version: CONDITIONS, ...achat};
+		const qui = {email: L.email || null, nom: L.nom || null, offre: L.offre, paquet, fin: L.cle.slice(-4), conditions_version: CONDITIONS, conditions_le: L.conditions?.date || null, ...achat};
 		if (L.empreinte !== empreinte()) return {requise: true, etat: 'autre_ordinateur', ...qui, message: 'Ce Clap a été copié depuis un autre ordinateur : entre ta clé de licence pour l’activer ici.'};
 		if (L.revoquee) return {requise: true, etat: 'refusee', ...qui, message: L.message || 'Cette licence n’est plus valable.'};
 		if (Date.now() - new Date(L.verifiee_le).getTime() > 21 * JOUR) return {requise: true, etat: 'a_verifier', ...qui, message: 'Clap n’a pas pu vérifier ta licence depuis 3 semaines : connecte l’ordinateur à Internet, puis clique « Vérifier ».'};
+		if (conditionsAcceptees(L) !== CONDITIONS) return {requise: true, etat: 'conditions', ...qui, message: 'Les conditions de vente et d’utilisation de Clap ont changé : lis-les, puis accepte-les pour continuer.'};
 		return {requise: true, etat: 'ok', ...qui};
 	}
-
-	async function activer(cleBrute) {
+	/** le client accepte la version actuelle des conditions (après un changement) */
+	function accepterConditions(version) {
 		if (!CONFIG) return {ok: true};
+		if (version !== CONDITIONS) return {erreur: 'Coche la case pour accepter les conditions.'};
+		const L = lireL(); if (!L?.cle) return {erreur: 'Active d’abord ta clé.'};
+		L.conditions = {version: CONDITIONS, date: new Date().toISOString()}; ecrireJson(F, L); journal('conditions acceptées', CONDITIONS);
+		return {ok: true};
+	}
+
+	async function activer(cleBrute, accord) {
+		if (!CONFIG) return {ok: true};
+		if (accord !== CONDITIONS) return {erreur: 'Coche la case pour accepter les conditions de vente et d’utilisation.'};
 		const cle = String(cleBrute || '').trim();
 		if (!/^[A-Za-z0-9_-]{8,100}$/.test(cle)) return {erreur: 'Ça ne ressemble pas à une clé de licence : copie-la en entier depuis l’e-mail d’achat.'};
 		let r, j;
@@ -66,7 +81,7 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 		const ancien = lireL();   // une ancienne clé sur cet ordinateur (ex. Créateur → Pilote) : on libère sa place
 		if (ancien?.cle && ancien.empreinte === empreinte() && !(ancien.cle === cle && ancien.activation_id === j.id)) { try { await polar('deactivate', {key: ancien.cle, activation_id: ancien.activation_id}); } catch {} }
 		const L = {cle, activation_id: j.id, offre, sceau: sceau(lk.benefit_id), email: lk.customer?.email || null, nom: lk.customer?.name || null, empreinte: empreinte(),
-			activee_le: new Date().toISOString(), verifiee_le: new Date().toISOString()};
+			activee_le: new Date().toISOString(), verifiee_le: new Date().toISOString(), conditions: {version: CONDITIONS, date: new Date().toISOString()}};
 		ecrireJson(F, L); journal('licence activée', offre, L.email || '');
 		return {ok: true, offre};
 	}
@@ -161,5 +176,5 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 	/** la licence est bonne mais n'a pas encore reçu de Polar ce qui ouvre les recettes (passage d'une 2.31 sans Internet) */
 	const sceauManquant = () => !!(CONFIG && etat().etat === 'ok' && !desceller1(lireL()?.sceau, empreinte()));
 
-	return {CONFIG, etat, activer, verifier, liberer, modulesActifs, etatModule, activerModule, verifierModules, cleRecettes, cleModule, sceauManquant};
+	return {CONFIG, etat, activer, accepterConditions, verifier, liberer, modulesActifs, etatModule, activerModule, verifierModules, cleRecettes, cleModule, sceauManquant};
 }

@@ -35,3 +35,5 @@ Tes chaînes et tes vidéos passent toutes seules au nouveau Clap, chacune sur l
 2.42 — « Créer mes réseaux » (Coulisses › Diffusion) : pour YouTube, TikTok et Instagram, le lien pour s’inscrire, les étapes, et le nom, le pseudo et la présentation à copier ; tu coches chaque réseau créé. Clap dessine aussi gratuitement 3 photos de profil et 3 bannières YouTube aux couleurs de ta chaîne, à télécharger.
 
 2.43 — « Écrire au support » (Coulisses › Aide) : ton message, et si tu veux un court rapport (version, ordinateur, moteur vidéo, dernières erreurs ; jamais tes clés ni rien de personnel) que tu vois avant de l’envoyer. Ton logiciel d’e-mail s’ouvre avec tout prêt, vers shortsclap@gmail.com. L’adresse est aussi dans les messages d’erreur de l’installation et de Clap.
+
+2.44 — Les conditions de vente et d’utilisation sont dans Clap : à l’activation de la clé, une case « J’ai lu et j’accepte » (Clap garde la version et la date) ; si les conditions changent, Clap les redemande une fois. Elles se relisent à tout moment dans Coulisses › Aide, même sans Internet.

@@ -1042,9 +1042,10 @@ Object.assign(routes, {
 await LIC.verifierModules().catch(() => {});
 await chargerModules();
 setInterval(() => LIC.verifierModules().then(chargerModules).catch(() => {}), 6 * 3600e3);
-const OUVERT_SANS_LICENCE = new Set(['GET /api/rapport', 'GET /api/etat', 'POST /api/licence', 'POST /api/licence/liberer', 'POST /api/licence/verifier', 'GET /api/ping', 'POST /api/fenetre', 'POST /api/quitter']);
+const OUVERT_SANS_LICENCE = new Set(['POST /api/conditions', 'GET /api/rapport', 'GET /api/etat', 'POST /api/licence', 'POST /api/licence/liberer', 'POST /api/licence/verifier', 'GET /api/ping', 'POST /api/fenetre', 'POST /api/quitter']);
 Object.assign(routes, {
-	async 'POST /api/licence'(req, res) { const {cle} = await corpsJson(req); const r = await LIC.activer(cle); if (r.ok) { await chargerAuto(); await chargerModules(); appliquerDemarrage(); } envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
+	async 'POST /api/licence'(req, res) { const {cle, accord} = await corpsJson(req); const r = await LIC.activer(cle, accord); if (r.ok) { await chargerAuto(); await chargerModules(); appliquerDemarrage(); } envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
+	async 'POST /api/conditions'(req, res) { const {accord} = await corpsJson(req); const r = LIC.accepterConditions(accord); if (r.ok) { await chargerAuto(); await chargerModules(); } envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
 	async 'POST /api/licence/verifier'(req, res) { await LIC.verifier(true); await chargerAuto(); envoyer(res, 200, JSON.stringify(LIC.etat())); },
 	async 'POST /api/licence/liberer'(req, res) { const r = await LIC.liberer(); await chargerAuto(); envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
 });
@@ -1054,6 +1055,7 @@ async function repondre(req, res, ici) {
 	const u = new URL(req.url, 'http://x');
 	try {
 		if (u.pathname === '/' || u.pathname === '/index.html') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'page.html')), TYPES['.html']);
+		if (u.pathname === '/conditions' || u.pathname === '/conditions.html') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'conditions.html')), TYPES['.html']);
 		// l'appli de l'écran d'accueil du téléphone s'ouvre par le code secret (il repose le jeton), sur Clap complet
 		if (u.pathname === '/manifest.webmanifest') return envoyer(res, 200, ici === 'telephone' ? manifeste('/', 'Clap', `/t/${json(TEL, {}).jeton}/`) : manifeste('/', 'Clap'), TYPES['.webmanifest'], {'Cache-Control': 'no-cache'});
 		if (u.pathname === '/choix.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'choix.js')), TYPES['.js']);

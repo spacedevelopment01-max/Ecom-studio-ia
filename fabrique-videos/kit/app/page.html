@@ -1142,6 +1142,10 @@ const A = {
 		poster('/api/pilote', {actif: !!p.actif, plafond_mois: plafond, heure: val('pl_heure', p.heure || '7h00'), confirme: true}); },
 	majLancer: async () => { await fetch('/api/maj', {method: 'POST'}); await charger(); const t = setInterval(async () => { await charger(); if (E.maj?.travail?.statut !== 'en_cours') clearInterval(t); }, 2000); },
 	licenceActiver: () => activerLicence(),
+	accepterConditions: async () => {
+		if (!$('#cgv_ok')?.checked) { messageLicence = 'Coche la case pour accepter les conditions.'; return afficher(true); }
+		const r = await fetch('/api/conditions', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({accord: E.licence?.conditions_version})}); const j = await r.json().catch(() => ({}));
+		messageLicence = r.ok ? '' : (j.erreur || 'Ça n’a pas marché.'); if (r.ok) dire('Merci, c’est noté.'); await charger(); },
 	connexionClaude: async () => { await poster('/api/claude/connexion', {}); },
 	codeClaude: async () => { const v = ($('#code_claude')?.value || '').trim(); if (!v) return dire('Colle le code affiché par Claude.', true); await poster('/api/claude/code', {code: v}); },
 	demarrage: async (b) => { await poster('/api/demarrage', {actif: b.checked}); dire(b.checked ? 'Clap démarrera avec l’ordinateur, en arrière-plan.' : 'Clap ne démarrera plus avec l’ordinateur.'); },
@@ -1221,10 +1225,13 @@ async function enregistrerCle(service, champ) {
 	if (service === 'postforme') { comptesF = null; } await charger();
 }
 let messageLicence = '';
+/** la case des conditions de vente et d'utilisation (à l'activation, et quand elles changent) */
+const caseConditions = () => `<label class="cases" style="margin:0"><label><input type="checkbox" id="cgv_ok" ${val('cgv_ok', false) ? 'checked' : ''} onchange="G.cgv_ok=this.checked">J’ai lu et j’accepte les <a href="/conditions" target="_blank" rel="noopener">conditions de vente et d’utilisation</a> de Clap.</label></label>`;
 async function activerLicence() {
 	const v = String($('#cle_lic')?.value || '').trim(); if (!v) return $('#cle_lic')?.focus();
+	if (!$('#cgv_ok')?.checked) { messageLicence = 'Coche la case pour accepter les conditions de vente et d’utilisation.'; return afficher(true); }
 	messageLicence = 'Vérification de ta clé…'; afficher(true);
-	const r = await fetch('/api/licence', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({cle: v})}); const j = await r.json().catch(() => ({}));
+	const r = await fetch('/api/licence', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({cle: v, accord: E.licence?.conditions_version})}); const j = await r.json().catch(() => ({}));
 	messageLicence = r.ok ? '' : (j.erreur || 'L’activation n’a pas marché.'); if (r.ok) dire('Clap est activé. Bienvenue !'); await charger();
 }
 let nouveautes = null; const messagesN = {};
@@ -2146,6 +2153,7 @@ function coulAide() {
 	${E.chef?.actif && !surTel() ? panneauOrdinateur() : ''}
 	${panneauMoteur()}
 	${panneauSupport()}
+	<div class="panneau"><h2>Conditions de vente et d’utilisation</h2><p class="sous">${E.licence?.conditions_le ? `Acceptées le ${h(new Date(E.licence.conditions_le).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'}))}.` : 'Ce qui est compris dans Clap, ta licence, tes données et le support.'}</p><a class="btn btn-ligne btn-petit" style="justify-self:start" href="/conditions" target="_blank" rel="noopener">Les lire</a></div>
 	<div class="panneau"><h2>Ton installation</h2><div class="kit">${[['node', 'Node'], ['python', 'Python'], ['ffmpeg', 'FFmpeg'], ['moteur', 'Moteur vidéo'], ['transcription', 'Transcription'], ['cle', 'Clé ElevenLabs']].map(([x, n]) => `<span>${k[x] === true ? '✓' : k[x] === false ? '✗' : '…'} ${n}</span>`).join('')}</div><button type="button" class="btn btn-discret btn-petit" data-a="verifierKit" style="justify-self:start">Vérifier mon installation</button>${attente('verifier_kit')}
 		<p class="note">${h(NOM_OFFRE[E.offre] || 'Clap')} ${h(E.version || '')}</p></div>`;
 	return s;
@@ -2204,11 +2212,13 @@ function panneauMoteur() {
 		<button type="button" class="btn btn-discret btn-petit" data-a="reparerMoteur" style="justify-self:start" ${m.travail ? 'disabled' : ''}>Vérifier et réparer le moteur vidéo</button></div>`;
 }
 V.licence = () => {
-	const L = E.licence || {}, titre = {absente: 'Active ton Clap', autre_ordinateur: 'Active Clap sur cet ordinateur', refusee: 'Ta licence n’est plus valable', a_verifier: 'Clap doit vérifier ta licence'}[L.etat] || 'Ta licence';
+	const L = E.licence || {}, titre = {absente: 'Active ton Clap', autre_ordinateur: 'Active Clap sur cet ordinateur', refusee: 'Ta licence n’est plus valable', a_verifier: 'Clap doit vérifier ta licence', conditions: 'Les conditions ont changé'}[L.etat] || 'Ta licence';
 	if (surTel()) return `<section class="env vue"><div class="tete-vue"><div><div class="sur">Licence</div><h1>${titre}</h1></div></div><div class="panneau" style="max-width:640px;display:grid;gap:12px">${surOrdi('Ta licence s’active dans Clap sur l’ordinateur.')}</div></section>`;
 	return `<section class="env vue"><div class="tete-vue"><div><div class="sur">Licence</div><h1>${titre}</h1></div></div><div class="panneau" style="max-width:640px;display:grid;gap:12px">
 		${L.message ? `<p class="message ${L.etat === 'refusee' ? 'err' : ''}">${h(L.message)}</p>` : '<p class="sous">Colle la clé de licence reçue par e-mail après ton achat. Elle marche sur 2 ordinateurs.</p>'}
-		${L.etat === 'a_verifier' ? '<button type="button" class="btn btn-craie" data-a="licenceVerifier" style="justify-self:start">Vérifier maintenant</button>' : '<div class="rangee"><input class="champ" id="cle_lic" autocomplete="off" placeholder="Ta clé de licence" style="flex:1;min-width:220px"><button type="button" class="btn btn-craie" data-a="licenceActiver">Activer</button></div>'}
+		${L.etat === 'a_verifier' ? '<button type="button" class="btn btn-craie" data-a="licenceVerifier" style="justify-self:start">Vérifier maintenant</button>'
+			: L.etat === 'conditions' ? `${caseConditions()}<button type="button" class="btn btn-craie" data-a="accepterConditions" style="justify-self:start">J’accepte et je continue</button>`
+			: `<div class="rangee"><input class="champ" id="cle_lic" data-g="cle_lic" value="${h(val('cle_lic', ''))}" autocomplete="off" placeholder="Ta clé de licence" style="flex:1;min-width:220px"><button type="button" class="btn btn-craie" data-a="licenceActiver">Activer</button></div>${caseConditions()}`}
 		${messageLicence ? `<p class="message err">${h(messageLicence)}</p>` : ''}
 		<p class="note">${L.url_espace ? `Ta clé, tes ordinateurs et tes factures : <a href="${h(L.url_espace)}" target="_blank" rel="noopener">ton espace client</a>.` : 'Ta clé est dans l’e-mail reçu après ton achat.'}${L.url_achat ? ` Pas encore de clé ? <a href="${h(L.url_achat)}" target="_blank" rel="noopener">Acheter Clap</a>.` : ''}</p></div></section>`;
 };
