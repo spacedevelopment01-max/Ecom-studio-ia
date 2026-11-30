@@ -1,0 +1,61 @@
+# 🌒 Les histoires qui font peur (`peur`)
+
+Des légendes et des faits étranges vérifiés, racontés la nuit : brume, lune, lieu isolé, un titre qui intrigue, des
+sous-titres jaunes mot par mot, le vent ou les vagues en fond. On montre les lieux, les traces et ce qui manque ; **jamais
+une personne, jamais de violence, jamais de sang**. Composants : `moteur/src/formats/peur.tsx`. Exemple complet :
+`exemples/styles/peur.tsx`.
+
+## Écrire
+
+- **Vrai ou légende, toujours dit** (`recettes/faits.md`) : ce qui est prouvé (archives, journaux d'époque, rapports
+  officiels) se dit simplement ; ce qui vient de récits plus tardifs s'écrit « d'après la légende », « d'après les
+  récits », et la `mention` le montre à l'écran (« D'après la légende »). Les détails ajoutés au fil des années (le repas
+  sur la table, l'horloge arrêtée) sont les plus beaux… et souvent les moins sûrs : on les garde, mais signalés.
+- **Respect** : des personnes réelles ont disparu ou sont mortes. Pas de moquerie, pas de détail macabre, pas de nom de
+  victime récente, aucune affaire de moins de 50 ans dont les proches pourraient voir la vidéo. Aucune théorie présentée
+  comme vraie (fantôme, monstre) : on raconte ce qu'on a trouvé, ce qu'on a cru, et ce que l'enquête a conclu.
+- **L'accroche (2 premières secondes)** : le plus inquiétant d'abord, en une phrase concrète (« Trois gardiens de phare se
+  sont volatilisés, et on ne les a jamais retrouvés. »). Jamais la date ou le lieu d'abord : ils viennent juste après. Le
+  titre à l'écran (`titre` + `italique`) intrigue sans tout dire.
+- **Le rythme** : des phrases courtes, au passé ou au présent, des silences (les points), des détails des sens (le froid, le
+  bruit qui manque, la lumière éteinte). Les dates s'affichent (`date`, tapée à la machine). Une relance toutes les 8 à
+  12 s (« Personne ne l'attend. »). Le détail le plus troublant aux deux tiers.
+- **La chute** : la dernière phrase fait froid dans le dos et renvoie au titre (« Et plus personne n'y dort. »), ou laisse
+  la question ouverte (« On ne sait toujours pas. »). Jamais « abonne-toi pour la suite » (sauf une série, `recettes/series.md`).
+- **Durée** : 30 à 45 s (`courte`) ; 45 à 75 s pour une histoire en deux temps. Une voix posée, plus lente (moins de
+  caractères par seconde que d'habitude) : vise 15 à 16 caractères par seconde, pauses comprises.
+
+## Monter les plans (`import {PlanPeur, Phare, …} from '../formats'`)
+
+- **`<PlanPeur ciel titre italique date mention lune eclairs brume ambiance volume zoom vers noir etoiles>`** :
+  ciels `brume`, `orage` (pluie et éclairs aux temps `eclairs`), `neige`, `pluie`, `lune_rouge`, `foret`.
+  `lune` = {x, y, r, rouge?, voile?} ou `false` (intérieur). `ambiance` = `'vent'` ou `'vagues'` (fichiers
+  `sons/vent.wav` et `sons/vagues.wav`, en boucle continue d'un plan à l'autre) ou `null`, avec son `volume` (0,3 à 0,6).
+  `zoom={[[0, 1], [5, 1.12]]}` = la caméra avance lentement (toujours, c'est ce qui fait monter la tension).
+  `noir={[[0, 0], [3, 1]]}` = l'image s'éteint. `etoiles={false}` pour un intérieur.
+- **Les sous-titres sont dessinés par le format** (jaunes, gros, les mots arrivent un par un, le mot dit grossit) :
+  mets `"sousTitres": "aucun"` dans `config.json` (sinon ils s'affichent deux fois). `sousTitres={false}` sur un plan les cache.
+- **Lieux et objets (silhouettes)** : `MerPeur` (reflet de lune, `agitee`), `Phare` (`lanterne`, `faisceau`, `fenetre`,
+  `ombre`), `MaisonPeur` (`fenetre`, `porte`, `allumee`, `ombre`), `ArbresMorts` (`yeux` = deux yeux s'allument entre les
+  arbres), `RoutePeur` (lampadaire qui grésille), `Cimetiere`, `HorlogePeur`, `TablePeur` (repas resté là, bougie),
+  `Empreintes` (pas qui apparaissent un à un), `BateauPeur`, `VaguePeur` (une vague énorme qui se brise), `Corbeaux`, `LunePeur`.
+- Un lieu qui manque (une église, un pont, une mine, un hôtel) se dessine dans `plans.tsx` en silhouettes noires
+  (`#070a12`), une seule source de lumière chaude (fenêtre, lanterne), un reflet froid de lune. Jamais de personnage :
+  une ombre floue derrière une fenêtre (`ombre`) suffit, et elle doit rester ambiguë.
+- **Musique** : `musiques/mystere.wav` (0,14 à 0,18) ou `musiques/suspense.wav` ; bruitages graves et rares (`tampon` et
+  `caisse` sur un éclair ou une révélation, `clic` pour une porte). Moins il y en a, plus ils font sursauter.
+
+## Varier d'une vidéo à l'autre
+
+Change de lieu (phare, forêt, route, maison, île, cimetière, bateau), de ciel (brume, orage, neige, lune rouge), d'ambiance
+sonore (vent, vagues) et de type d'histoire (disparition, objet maudit, lieu abandonné, signal inexpliqué, légende locale
+d'une région du territoire du compte). Les séries marchent très bien ici (« Les phares maudits », « Les villages
+abandonnés »).
+
+## Pièges
+
+- Une légende racontée comme un fait (ou l'inverse) : la `mention` à l'écran doit dire ce qu'il en est.
+- Une histoire trop connue (déjà racontée partout) : cherche une légende locale, un fait divers d'archive.
+- Un écran trop noir : il faut toujours une lumière (lune, fenêtre, lanterne) et une silhouette lisible. Vérifie la planche.
+- Un visage, un corps, du sang, un cadavre : jamais, même en silhouette.
+- Des sous-titres en double : `"sousTitres": "aucun"` dans `config.json`.

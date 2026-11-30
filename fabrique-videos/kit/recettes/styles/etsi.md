@@ -1,0 +1,60 @@
+# 🌍 « Et si… ? » (`etsi`)
+
+Une question folle (« Et si la Lune disparaissait ? ») et une réponse scientifique vérifiée, conséquence après conséquence,
+en schémas animés en 2D : la Terre, la Lune, le Soleil, une plage en coupe, une coupe du sol, une horloge, un récif…
+Composants : `moteur/src/formats/etsi.tsx`. Exemple complet : `exemples/styles/etsi.tsx`.
+
+## Écrire
+
+- **La question** : un vrai phénomène poussé à l'extrême, que chacun comprend sans rien savoir (la Lune, la gravité, la
+  rotation de la Terre, les océans, le Soleil, un animal, le corps). Évite les scénarios déjà vus partout (sauter tous en
+  même temps, creuser jusqu'en Chine) ou prends-les par un angle que personne ne raconte.
+- **La vérité** : chaque conséquence est vraie et vérifiée dans au moins deux sources sérieuses (agences spatiales,
+  universités, encyclopédies, revues scientifiques). Un calcul se refait soi-même et se dit (« on a fait le calcul »). Ce
+  que les scientifiques discutent s'écrit avec « pourrait », « selon certains chercheurs ». Un chiffre incertain s'écrit
+  « environ ». La fiction (« la Lune disparaît ») est assumée ; tout ce qui en découle est de la vraie science.
+- **L'accroche (2 premières secondes)** : la question, et une image qui montre déjà l'impossible (la Lune qui s'effrite à
+  l'écran pendant que la voix la pose). La question à l'écran : 4 à 7 mots, le mot fou en dégradé (`accent`).
+- **Le déroulé** : le temps qui passe (« Cette nuit », « Le lendemain », « Dans un an », « Dans des millions d'années »,
+  étiquette `temps`), une conséquence par étape, de la plus proche à la plus vertigineuse. Une relance toutes les 8 à 12 s.
+  Le plus gros bouleversement aux deux tiers.
+- **La chute** : on revient à l'image du début (la Terre et la Lune comme au départ), avec une phrase qui boucle (« Ce
+  soir, elle est encore là »), ou le fait vrai le plus étonnant découvert en chemin. Jamais « il ne se passerait rien ».
+- **Durée** : 30 à 45 s (`courte`), 45 à 75 s si la question a beaucoup de conséquences.
+
+## Monter les plans (`import {PlanEtsi, Terre, Lune, …} from '../formats'`)
+
+- **`<PlanEtsi fond question accent kicker temps constat zoom vers flash>`** : fonds `espace`, `nuit`, `jour`, `ocean`,
+  `plan` (bleu d'architecte), `aube`. Garde la même `question` sur tous les plans (en plus petit après le premier :
+  `questionTaille={72}`) : on sait toujours de quoi on parle. `constat` = {texte, fort, y, debut} : la conséquence en gros,
+  la partie forte en jaune. `kicker` = la petite ligne au-dessus (« QUESTION FOLLE » par défaut, ou « ET SI… », « EXPÉRIENCE »).
+- **Zones** : question 140-390, étiquette de temps 420, scène 450-1150, constat ou cadre 900-1540 ; sous-titres petits dessous.
+- **Astres** : `Terre` (`maree` = renflement des marées, `axe` = inclinaison affichée, `chaleur`, `glace`, `nuit`,
+  `vitesse` de rotation), `Lune` (`disparait={[début, fin]}` = elle s'effrite en poussière, `fantome` = sa place vide),
+  `SoleilEtsi`, `Orbite` (avec un `corps` qui tourne dessus). Sans `debut`, ils sont là dès l'image 0 ; avec `debut`, ils
+  apparaissent.
+- **Schémas** : `CadreEtsi` (le cadre de verre avec titre, « SUR LA PLAGE ») et dedans `Plage` (la mer monte jusqu'à
+  `avant` puis va vers `apres`), `CoupeSol` (couches et trou qui descend), `Horloge24` (la durée d'une journée),
+  `Recif` (`ponte`, `lune`), `PaysageNuit` (`clair` de 1 à 0), `Saisons` (le thermomètre qui s'affole), `ChiffreEtsi`
+  (un grand chiffre posé dans la scène).
+- Un schéma qui manque (un volcan, un océan qui gèle, un astéroïde) se dessine dans `plans.tsx` dans le même style :
+  dégradés doux, couleurs franches, étiquettes en Instrument (`INSTRUMENT` de `'../formats/trait'`), rien de réaliste.
+
+## Varier d'une vidéo à l'autre
+
+Change de fond selon le sujet (espace, océan, jour, plan d'architecte), de structure (chronologie « cette nuit → dans un
+million d'années » ; compte à rebours seconde par seconde ; « 3 conséquences, la dernière est la pire ») et de schéma
+vedette (une vidéo = un schéma qu'on n'a jamais vu sur la chaîne). Alterne les domaines : espace, Terre, corps humain,
+animaux, ville, technologie.
+
+## Sous-titres
+
+`"sousTitres": "bas"` avec `"sousTitresTaille": "petit"` : le constat en gros dit déjà l'essentiel au centre.
+
+## Pièges
+
+- Une conséquence inventée ou exagérée pour faire peur : interdit. « Pourrait » quand c'est discuté.
+- Une avalanche de chiffres : un chiffre par conséquence au plus, toujours comparé à quelque chose de connu.
+- Une scène vide pendant que la voix parle : un élément nouveau toutes les 2 à 4 s (un astre qui bouge, une étiquette, un
+  niveau qui monte).
+- Un sujet de catastrophe réelle (séisme récent, guerre) traité en « et si » : non.

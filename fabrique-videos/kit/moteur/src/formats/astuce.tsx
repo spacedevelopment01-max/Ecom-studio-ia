@@ -1,0 +1,434 @@
+// L'astuce du quotidien montrée pas à pas (style `astuce`) : « Étape 2 sur 3 », des objets dessinés proprement qui bougent
+// tout seuls, des flèches, un chronomètre. JAMAIS de main ni de personne : les objets glissent, tombent, se secouent seuls.
+// Tout se place dans un <PlanAstuce> (fond, titre, étapes, carte, chrono) ; les temps sont ceux du plan (0 = début du plan).
+// Zones (1080 × 1920) : titre 140-330, étapes 360-440, objets 470-1230, carte 1270-1530, sous-titres « petit » dessous.
+import React from 'react';
+import {AbsoluteFill, Easing} from 'remotion';
+import {BRICOLAGE, INSTRUMENT, Fleche, useTA, usePolicesA, val, Anime, ressortA, entreA, hasard, insec, SousTitresA} from './trait';
+
+// ---------- les palettes ----------
+export type PaletteAstuce = {fond: string; fond2: string; rond: string; rond2: string; encre: string; accent: string; doux: string; carte: string; ombre: string; jaune: string; vert: string};
+export const PALETTES_ASTUCE: Record<string, PaletteAstuce> = {
+	menthe: {fond: '#c6f1e1', fond2: '#aee5d0', rond: '#d9f7ea', rond2: '#ace6d0', encre: '#123d33', accent: '#ff6b4a', doux: '#4c7a6d', carte: '#ffffff', ombre: '#8fd3bb', jaune: '#ffd23f', vert: '#2f8f6f'},
+	peche: {fond: '#ffe4d1', fond2: '#ffd0b3', rond: '#fff0e6', rond2: '#ffc9a6', encre: '#4a1f12', accent: '#e8432a', doux: '#9a5a44', carte: '#ffffff', ombre: '#f2a98a', jaune: '#ffd23f', vert: '#2f8f6f'},
+	ciel: {fond: '#dbeeff', fond2: '#c3e1ff', rond: '#ecf6ff', rond2: '#b5d8fb', encre: '#0f2e4d', accent: '#ff6b4a', doux: '#4f6f8f', carte: '#ffffff', ombre: '#9cc6ef', jaune: '#ffd23f', vert: '#2f8f6f'},
+	citron: {fond: '#fff5bf', fond2: '#ffeb94', rond: '#fffbe0', rond2: '#ffe680', encre: '#3d3300', accent: '#e85d04', doux: '#8a7a2a', carte: '#ffffff', ombre: '#e9cf5c', jaune: '#ff9f1c', vert: '#2f8f6f'},
+	lavande: {fond: '#ebe4ff', fond2: '#dcd0ff', rond: '#f5f1ff', rond2: '#cfc0ff', encre: '#2a1b5c', accent: '#ff4f8b', doux: '#6a5a9a', carte: '#ffffff', ombre: '#b9a8f0', jaune: '#ffd23f', vert: '#2f8f6f'},
+	ardoise: {fond: '#22303c', fond2: '#18222b', rond: '#2b3b49', rond2: '#1d2a35', encre: '#f3f6f8', accent: '#ffb02e', doux: '#9fb3c2', carte: '#f3f6f8', ombre: '#0f161c', jaune: '#ffd23f', vert: '#3fbf8f'},
+};
+const PalCtx = React.createContext<PaletteAstuce>(PALETTES_ASTUCE.menthe);
+export const usePaletteAstuce = () => React.useContext(PalCtx);
+const enc = (p: PaletteAstuce) => (p.encre === '#f3f6f8' ? '#18222b' : p.encre); // l'encre des objets reste foncée sur fond sombre
+
+/** le titre : `accent` = le morceau écrit dans la couleur d'accent (souvent la promesse : « en 3 secondes ») */
+const TitreAstuce: React.FC<{texte: string; accent?: string; p: PaletteAstuce; debut: number; taille: number}> = ({texte, accent, p, debut, taille}) => {
+	const t = useTA(), k = ressortA(t, debut, 170, 15);
+	const i = accent ? texte.indexOf(accent) : -1;
+	const morceaux = i >= 0 ? [texte.slice(0, i), accent!, texte.slice(i + accent!.length)] : [texte, '', ''];
+	const br = (s: string) => insec(s).split('\n').map((x, j) => <React.Fragment key={j}>{j > 0 && <br />}{x}</React.Fragment>);
+	return (
+		<AbsoluteFill style={{alignItems: 'center', paddingTop: 140, pointerEvents: 'none'}}>
+			<div style={{width: 900, textAlign: 'center', fontFamily: BRICOLAGE, fontWeight: 800, fontSize: taille, lineHeight: 1.02, letterSpacing: -1.5, color: p.encre, transform: `translateY(${(1 - k) * 30}px)`, opacity: Math.min(1, k * 1.5)}}>
+				{br(morceaux[0])}<span style={{color: p.accent}}>{br(morceaux[1])}</span>{br(morceaux[2])}
+			</div>
+		</AbsoluteFill>
+	);
+};
+
+/** les étapes en pastilles : faites (coche), en cours (foncée), à venir (claire) */
+const Etapes: React.FC<{noms: string[]; actuelle: number; p: PaletteAstuce; depuis: number}> = ({noms, actuelle, p, depuis}) => {
+	const t = useTA(), sombre = p.encre === '#f3f6f8';
+	return (
+		<AbsoluteFill style={{alignItems: 'center', paddingTop: 362, pointerEvents: 'none'}}>
+			<div style={{display: 'flex', gap: 14, justifyContent: 'center', width: 1000, flexWrap: 'nowrap'}}>
+				{noms.map((n, i) => {
+					const fait = i < actuelle, actif = i === actuelle, kc = fait ? ressortA(t, depuis, 260, 11) : 1, ka = actif ? ressortA(t, depuis, 200, 12) : 1;
+					return (
+						<div key={i} style={{display: 'flex', alignItems: 'center', gap: 12, padding: '10px 24px 10px 10px', borderRadius: 999, fontFamily: BRICOLAGE, fontWeight: 600, fontSize: noms.length > 3 ? 26 : 30, whiteSpace: 'nowrap',
+							background: actif ? p.encre : sombre ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.55)', color: actif ? p.fond : sombre ? '#dfe7ee' : p.doux, transform: `scale(${actif ? 0.9 + 0.1 * ka : 1})`}}>
+							<span style={{width: 50, height: 50, borderRadius: '50%', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 28, background: fait ? p.vert : actif ? p.jaune : '#fff', color: fait ? '#fff' : p.encre, transform: `scale(${kc})`}}>{fait ? '✓' : i + 1}</span>{n}
+						</div>
+					);
+				})}
+			</div>
+		</AbsoluteFill>
+	);
+};
+
+/** le chronomètre jaune : un texte (« 3 s », « 48 h ») ou un nombre qui compte de `de` à `a` */
+export const ChronoAstuce: React.FC<{x?: number; y?: number; texte?: string; de?: number; a?: number; unite?: string; debut?: number; duree?: number; taille?: number}> = ({x = 835, y = 1265, texte, de, a, unite = '', debut = 0, duree = 2, taille = 150}) => {
+	const t = useTA(), p = usePaletteAstuce(), k = ressortA(t, debut, 240, 11);
+	if (t < debut - 0.05) return null;
+	const compte = de !== undefined && a !== undefined;
+	const v = compte ? Math.round(de! + (a! - de!) * entreA(t, debut + 0.2, debut + 0.2 + duree, 0, 1, Easing.inOut(Easing.quad))) : 0;
+	const tour = entreA(t, debut + 0.2, debut + 0.2 + (compte ? duree : 1.5), 0, 1, Easing.linear);
+	const r = taille / 2, c = 2 * Math.PI * (r - 16);
+	const lab = compte ? `${v}${unite ? ' ' + unite : ''}` : texte || '';
+	return (
+		<div style={{position: 'absolute', left: x - r, top: y - r, width: taille, height: taille, transform: `scale(${k}) rotate(${8 + Math.sin(t * 3) * 2}deg)`, zIndex: 5}}>
+			<svg width={taille} height={taille} style={{position: 'absolute', inset: 0}}>
+				<circle cx={r} cy={r} r={r - 4} fill={p.jaune} stroke={enc(p)} strokeWidth={7} />
+				<circle cx={r} cy={r} r={r - 16} fill="none" stroke={enc(p)} strokeOpacity={0.25} strokeWidth={6} strokeDasharray={c} strokeDashoffset={c * (1 - tour)} transform={`rotate(-90 ${r} ${r})`} />
+				<rect x={r - 9} y={-14} width={18} height={18} rx={4} fill={enc(p)} />
+			</svg>
+			<div style={{position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontFamily: BRICOLAGE, fontWeight: 800, fontSize: Math.min(taille * 0.36, (taille * 0.78) / (Math.max(1, lab.length) * 0.58)), color: enc(p), textAlign: 'center', lineHeight: 0.95, whiteSpace: 'nowrap'}}>{lab}</div>
+		</div>
+	);
+};
+
+type Carte = {texte: string; etiquette?: string; debut?: number};
+/**
+ * Le plan d'une astuce. `etapes` = les noms courts des étapes (2 à 4 mots chacun), `etape` = l'étape en cours (1, 2, 3…,
+ * 0 = aucune, ou des clés [[temps, n], …]) ; la carte du bas dit « ÉTAPE n SUR N » toute seule (ou `carte.etiquette`).
+ * Les enfants sont des éléments SVG (Bocal, Oeuf, Avocat…) en coordonnées 1080 × 1920.
+ */
+export const PlanAstuce: React.FC<{palette?: string; titre?: string; accent?: string; titreDebut?: number; titreTaille?: number; etapes?: string[]; etape?: Anime; carte?: Carte; chrono?: React.ReactNode; zoom?: Anime; sousTitres?: boolean; children?: React.ReactNode}> = ({palette = 'menthe', sousTitres = true, titre, accent, titreDebut = -1, titreTaille = 78, etapes, etape = 0, carte, chrono, zoom, children}) => {
+	usePolicesA();
+	const t = useTA(), p = PALETTES_ASTUCE[palette] || PALETTES_ASTUCE.menthe;
+	const n = Math.round(val(etape, t, 0, 0.01));
+	const depuis = typeof etape === 'number' ? 0 : [...(etape as [number, number][])].reverse().find(([ti]) => t >= ti)?.[0] ?? 0;
+	const z = val(zoom, t, 1, 0.6) * (1 + 0.01 * t);
+	const kc = carte ? ressortA(t, carte.debut ?? 0.15, 170, 15) : 0;
+	const etiq = carte?.etiquette ?? (n > 0 && etapes && n <= etapes.length ? `Étape ${n} sur ${etapes.length}` : '');
+	return (
+		<PalCtx.Provider value={p}>
+			<AbsoluteFill style={{background: `linear-gradient(180deg, ${p.fond}, ${p.fond2})`}}>
+				<div style={{position: 'absolute', width: 360, height: 360, borderRadius: '50%', background: p.rond, left: 740 + Math.sin(t * 0.4) * 20, top: 165 + Math.cos(t * 0.3) * 15}} />
+				<div style={{position: 'absolute', width: 460, height: 460, borderRadius: '50%', background: p.rond2, left: -140 + Math.cos(t * 0.35) * 18, top: 1110 + Math.sin(t * 0.4) * 14}} />
+				<svg viewBox="0 0 1080 1920" width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
+					<g transform={`translate(540 850) scale(${z}) translate(-540 -850)`}>{children}</g>
+				</svg>
+				{titre && <TitreAstuce texte={titre} accent={accent} p={p} debut={titreDebut} taille={titreTaille} />}
+				{etapes && <Etapes noms={etapes} actuelle={n - 1} p={p} depuis={depuis} />}
+				{carte && (
+					<div style={{position: 'absolute', left: 80, top: 1290, width: 820, padding: '30px 40px 34px', background: p.carte, borderRadius: 40, boxShadow: `0 16px 0 ${p.ombre}`, transform: `translateY(${(1 - kc) * 260}px)`, opacity: Math.min(1, kc * 2)}}>
+						{etiq && <div style={{fontFamily: INSTRUMENT, fontWeight: 700, fontSize: 28, letterSpacing: 3, color: p.accent, textTransform: 'uppercase', marginBottom: 8}}>{etiq}</div>}
+						<div style={{fontFamily: BRICOLAGE, fontWeight: 800, fontSize: carte.texte.length > 60 ? 46 : 54, lineHeight: 1.06, letterSpacing: -1, color: enc(p)}}>{insec(carte.texte)}</div>
+					</div>
+				)}
+				{chrono}
+				{sousTitres && <SousTitresA y={1618} police={BRICOLAGE} poids={800} taille={58} couleur={enc(p)} actif={p.accent} fond={p.carte} />}
+			</AbsoluteFill>
+		</PalCtx.Provider>
+	);
+};
+
+// ---------- les objets (dessinés proprement, trait foncé, sans main) ----------
+type Pos = {x?: Anime; y?: Anime; s?: Anime; rot?: Anime; debut?: number; entree?: 'pop' | 'tombe' | 'gauche' | 'droite' | 'aucune'};
+/** position animée commune : entrée (pop, tombe d'en haut, glisse) puis les images clés */
+const usePos = ({x = 540, y = 850, s = 1, rot = 0, debut = 0, entree = 'pop'}: Pos) => {
+	const t = useTA();
+	const k = entree === 'aucune' ? 1 : entree === 'tombe' ? entreA(t, debut, debut + 0.45, 0, 1, Easing.bounce) : ressortA(t, debut, 190, 13);
+	let X = val(x, t, 540), Y = val(y, t, 850), S = val(s, t, 1);
+	if (entree === 'pop') S *= k; else if (entree === 'tombe') Y -= (1 - k) * 900; else if (entree === 'gauche') X -= (1 - k) * 900; else if (entree === 'droite') X += (1 - k) * 900;
+	return {t, X, Y, S, R: val(rot, t, 0), visible: t >= debut - 0.01 || entree === 'aucune'};
+};
+const Ombre: React.FC<{w: number; y?: number; o?: number}> = ({w, y = 0, o = 0.14}) => { const p = usePaletteAstuce(); return <ellipse cx={0} cy={y} rx={w} ry={w * 0.12} fill={enc(p)} opacity={o} />; };
+
+/** un bocal en verre : `eau` (0 à 1), `secoue` = il se secoue fort (avec les traits de mouvement), `ouvert` = couvercle levé (0 à 1). Les enfants vont dedans. */
+export const Bocal: React.FC<Pos & {eau?: number; secoue?: boolean | [number, number]; ouvert?: Anime; children?: React.ReactNode}> = ({eau = 0.3, secoue, ouvert = 0, children, ...pos}) => {
+	const {t, X, Y, S, R, visible} = usePos(pos), p = usePaletteAstuce(), E = enc(p);
+	if (!visible) return null;
+	const sec = secoue === true || (Array.isArray(secoue) && t >= secoue[0] && t <= secoue[1]);
+	const ang = sec ? Math.sin(t * 28) * 13 : 0, dx = sec ? Math.sin(t * 28 + 1) * 18 : 0;
+	const o = val(ouvert, t, 0);
+	const id = `bocal-${Math.round(hasard(X + Y) * 1e6)}`;
+	const niv = 260 - eau * 520 + 260; // y de la surface (bocal de -260 à +260)
+	return (
+		<g transform={`translate(${X} ${Y}) scale(${S})`}>
+			<Ombre w={250} y={300} />
+			{sec && <g stroke={E} strokeWidth={9} strokeLinecap="round" fill="none" opacity={0.85}>
+				<path d="M -285 -130 Q -340 0 -285 130" /><path d="M -335 -80 Q -370 0 -335 80" opacity={0.5} />
+				<path d="M 285 -170 Q 340 -40 285 90" /><path d="M 335 -120 Q 370 -40 335 40" opacity={0.5} />
+			</g>}
+			<g transform={`rotate(${R + ang}) translate(${dx} 0)`}>
+				<defs><clipPath id={id}><rect x={-210} y={-250} width={420} height={510} rx={80} /></clipPath></defs>
+				<rect x={-210} y={-250} width={420} height={510} rx={80} fill="#e9fbf4" />
+				<g clipPath={`url(#${id})`}>
+					<path d={`M -240 ${niv - 260 + 0 + Math.sin(t * 6) * (sec ? 14 : 4)} Q -120 ${niv - 300 - Math.sin(t * 6) * (sec ? 22 : 5)} 0 ${niv - 260} T 240 ${niv - 260} L 240 300 L -240 300 Z`} fill="#7cc8ff" opacity={0.85} />
+					{children}
+				</g>
+				<rect x={-210} y={-250} width={420} height={510} rx={80} fill="url(#verre-a)" stroke={E} strokeWidth={9} />
+				<defs><linearGradient id="verre-a" x1="0" x2="1"><stop offset="0" stopColor="#fff" stopOpacity={0.55} /><stop offset="0.5" stopColor="#fff" stopOpacity={0.15} /><stop offset="1" stopColor="#fff" stopOpacity={0.4} /></linearGradient></defs>
+				<path d="M -170 -190 Q -182 -50 -170 150" stroke="#fff" strokeWidth={16} strokeLinecap="round" fill="none" opacity={0.8} />
+				<rect x={-175} y={-290} width={350} height={50} rx={14} fill="#e9fbf4" stroke={E} strokeWidth={9} />
+				<g transform={`translate(${o * 240} ${-o * 50}) rotate(${o * 38})`}>
+					<rect x={-195} y={-365} width={390} height={88} rx={22} fill={p.accent} stroke={E} strokeWidth={9} />
+					<path d="M -155 -350 v 58 M -105 -350 v 58 M -55 -350 v 58 M -5 -350 v 58 M 45 -350 v 58 M 95 -350 v 58 M 145 -350 v 58" stroke="#00000033" strokeWidth={7} />
+				</g>
+			</g>
+		</g>
+	);
+};
+
+/** un œuf dur : `etat` = 'entier' | 'fele' | 'epluche' */
+export const Oeuf: React.FC<Pos & {etat?: 'entier' | 'fele' | 'epluche'}> = ({etat = 'entier', ...pos}) => {
+	const {X, Y, S, R, visible} = usePos(pos), p = usePaletteAstuce(), E = enc(p);
+	if (!visible) return null;
+	const forme = 'M 0 -165 C 85 -165 135 -55 135 25 C 135 105 75 160 0 160 C -75 160 -135 105 -135 25 C -135 -55 -85 -165 0 -165 Z';
+	return (
+		<g transform={`translate(${X} ${Y}) rotate(${R}) scale(${S})`}>
+			<path d={forme} fill={etat === 'epluche' ? '#fffdf6' : '#f2d3a6'} stroke={E} strokeWidth={8} />
+			{etat === 'fele' && <path d="M -120 -10 L -80 -40 L -50 0 L -10 -45 L 30 0 L 65 -40 L 95 -5 L 125 -30" stroke={E} strokeWidth={6} fill="none" strokeLinejoin="round" />}
+			{etat === 'fele' && <path d="M -135 25 C -135 105 -75 160 0 160 C 75 160 135 105 135 25 L 95 -5 L 65 -40 L 30 0 L -10 -45 L -50 0 L -80 -40 L -120 -10 Z" fill="#e8c08a" opacity={0.5} />}
+			<ellipse cx={-45} cy={-85} rx={22} ry={40} fill="#fff" opacity={0.85} transform="rotate(-20 -45 -85)" />
+		</g>
+	);
+};
+
+/** des morceaux de coquille qui volent (autour de 0,0) */
+export const Coquilles: React.FC<{x: number; y: number; debut?: number}> = ({x, y, debut = 0}) => {
+	const t = useTA(), p = usePaletteAstuce(), E = enc(p);
+	if (t < debut) return null;
+	return <g transform={`translate(${x} ${y})`}>{[0, 1, 2, 3, 4, 5].map((i) => { const a = hasard(i) * Math.PI * 2, d = 60 + ((t - debut) * 120 + hasard(i + 9) * 80) % 160; return <path key={i} transform={`translate(${Math.cos(a) * d} ${Math.sin(a) * d}) rotate(${(t - debut) * 200 * (i % 2 ? 1 : -1)})`} d="M -18 -10 L 16 -16 L 20 12 L -14 16 Z" fill="#f2d3a6" stroke={E} strokeWidth={5} strokeLinejoin="round" />; })}</g>;
+};
+
+/** un avocat : `mur` de 0 (vert, dur) à 1 (presque noir, mûr) ; `coupe` = coupé en deux (chair et noyau) */
+export const Avocat: React.FC<Pos & {mur?: Anime; coupe?: boolean; dur?: boolean}> = ({mur = 0, coupe, dur, ...pos}) => {
+	const {t, X, Y, S, R, visible} = usePos(pos), p = usePaletteAstuce(), E = enc(p);
+	if (!visible) return null;
+	const m = val(mur, t, 0);
+	const mix = (a: number[], b: number[]) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * m)).join(',')})`;
+	const peau = mix([88, 140, 52], [58, 42, 38]);
+	const forme = 'M 0 -170 C 55 -170 70 -110 80 -60 C 100 0 130 40 125 95 C 118 160 60 185 0 185 C -60 185 -118 160 -125 95 C -130 40 -100 0 -80 -60 C -70 -110 -55 -170 0 -170 Z';
+	if (coupe) return (
+		<g transform={`translate(${X} ${Y}) rotate(${R}) scale(${S})`}>
+			<Ombre w={150} y={195} />
+			<path d={forme} fill={peau} stroke={E} strokeWidth={8} />
+			<path transform="scale(0.86) translate(0 8)" d={forme} fill="#d8e87a" />
+			<path transform="scale(0.62) translate(0 30)" d={forme} fill="#eef3a0" opacity={0.8} />
+			<circle cx={0} cy={70} r={62} fill="#a0642f" stroke={E} strokeWidth={7} />
+			<ellipse cx={-20} cy={50} rx={14} ry={20} fill="#fff" opacity={0.35} />
+		</g>
+	);
+	return (
+		<g transform={`translate(${X} ${Y}) rotate(${R}) scale(${S})`}>
+			<Ombre w={140} y={195} />
+			<path d={forme} fill={peau} stroke={E} strokeWidth={8} />
+			{Array.from({length: 14}).map((_, i) => <circle key={i} cx={(hasard(i) - 0.5) * 170} cy={-100 + hasard(i + 3) * 260} r={4 + hasard(i + 5) * 4} fill="#00000022" />)}
+			<path d="M -6 -170 Q -2 -190 8 -196" stroke="#6b4a2a" strokeWidth={10} strokeLinecap="round" fill="none" />
+			<ellipse cx={-50} cy={-40} rx={18} ry={46} fill="#fff" opacity={0.25} transform="rotate(15 -50 -40)" />
+			{dur && <g stroke={E} strokeWidth={6} strokeLinecap="round" opacity={0.5 + 0.5 * Math.abs(Math.sin(t * 5))}><path d="M 150 -60 L 185 -75 M 155 -20 L 195 -20 M 150 20 L 185 35" /></g>}
+		</g>
+	);
+};
+
+/** une banane : `mur` de 0 (verte) à 1 (jaune tachetée) */
+export const Banane: React.FC<Pos & {mur?: Anime}> = ({mur = 0.7, ...pos}) => {
+	const {t, X, Y, S, R, visible} = usePos(pos), p = usePaletteAstuce(), E = enc(p);
+	if (!visible) return null;
+	const m = val(mur, t, 0.7), c = m < 0.5 ? `rgb(${Math.round(150 + 210 * m)},${Math.round(200 + 20 * m)},${Math.round(70 - 30 * m)})` : '#ffd84a';
+	return (
+		<g transform={`translate(${X} ${Y}) rotate(${R}) scale(${S})`}>
+			<Ombre w={170} y={110} />
+			<path d="M -200 -40 C -150 70 120 90 200 -60 C 205 -70 220 -66 215 -50 C 170 90 -120 140 -220 -20 Z" fill={c} stroke={E} strokeWidth={8} strokeLinejoin="round" />
+			<path d="M -190 -20 C -120 60 100 70 190 -40" stroke="#00000022" strokeWidth={8} fill="none" />
+			<path d="M 200 -60 L 228 -92 L 244 -82 L 215 -50" fill="#6b5a2a" stroke={E} strokeWidth={7} strokeLinejoin="round" />
+			<path d="M -220 -20 L -232 -10 L -214 2" stroke={E} strokeWidth={7} fill="#3a2a1a" />
+			{m > 0.75 && [[-100, 50], [-20, 72], [70, 58], [130, 20], [-150, 15]].map(([a, b], i) => <ellipse key={i} cx={a} cy={b} rx={7} ry={5} fill="#6b4a1a" opacity={(m - 0.75) * 4} />)}
+		</g>
+	);
+};
+
+/** une pomme */
+export const PommeAstuce: React.FC<Pos & {couleur?: string}> = ({couleur = '#ff5d5d', ...pos}) => {
+	const {X, Y, S, R, visible} = usePos(pos), p = usePaletteAstuce(), E = enc(p);
+	if (!visible) return null;
+	return (
+		<g transform={`translate(${X} ${Y}) rotate(${R}) scale(${S})`}>
+			<Ombre w={120} y={135} />
+			<path d="M 0 -80 C -50 -120 -135 -95 -130 0 C -125 90 -60 140 0 118 C 60 140 125 90 130 0 C 135 -95 50 -120 0 -80 Z" fill={couleur} stroke={E} strokeWidth={8} />
+			<path d="M 0 -80 Q -6 -115 10 -140" stroke="#6b4a2a" strokeWidth={10} fill="none" strokeLinecap="round" />
+			<path d="M 10 -110 C 40 -150 85 -140 95 -125 C 65 -105 35 -100 10 -110 Z" fill="#57c27a" stroke={E} strokeWidth={6} />
+			<ellipse cx={-60} cy={-30} rx={18} ry={36} fill="#fff" opacity={0.35} transform="rotate(20 -60 -30)" />
+		</g>
+	);
+};
+
+/** un demi-citron vu de face */
+export const Citron: React.FC<Pos> = (pos) => {
+	const {X, Y, S, R, visible} = usePos(pos), p = usePaletteAstuce(), E = enc(p);
+	if (!visible) return null;
+	return (
+		<g transform={`translate(${X} ${Y}) rotate(${R}) scale(${S})`}>
+			<Ombre w={120} y={130} />
+			<circle r={120} fill="#ffe14d" stroke={E} strokeWidth={8} />
+			<circle r={100} fill="#fff6b0" />
+			{Array.from({length: 8}).map((_, i) => <path key={i} d={`M 0 0 L ${Math.cos((i / 8) * Math.PI * 2) * 92} ${Math.sin((i / 8) * Math.PI * 2) * 92}`} stroke="#ffe14d" strokeWidth={10} />)}
+			<circle r={12} fill="#fff6b0" />
+		</g>
+	);
+};
+
+/** un verre : `niveau` d'eau (0 à 1), `bulles` = eau gazeuse, `couleur` du liquide */
+export const VerreAstuce: React.FC<Pos & {niveau?: Anime; bulles?: boolean; couleur?: string; glacons?: number}> = ({niveau = 0.7, bulles, couleur = '#7cc8ff', glacons = 0, ...pos}) => {
+	const {t, X, Y, S, R, visible} = usePos(pos), p = usePaletteAstuce(), E = enc(p);
+	if (!visible) return null;
+	const n = val(niveau, t, 0.7), ny = 170 - n * 320;
+	return (
+		<g transform={`translate(${X} ${Y}) rotate(${R}) scale(${S})`}>
+			<Ombre w={110} y={178} />
+			<path d={`M ${-110 + (1 - n) * 20} ${ny} L -90 170 L 90 170 L ${110 - (1 - n) * 20} ${ny} Z`} fill={couleur} opacity={0.8} />
+			{bulles && Array.from({length: 9}).map((_, i) => { const q = (t * 0.8 + hasard(i)) % 1; return <circle key={i} cx={-70 + hasard(i + 2) * 140} cy={165 - q * (165 - ny)} r={5 + hasard(i) * 5} fill="none" stroke="#fff" strokeWidth={3} opacity={1 - q * 0.6} />; })}
+			{Array.from({length: glacons}).map((_, i) => <rect key={i} x={-70 + i * 50} y={ny - 30 + Math.sin(t * 2 + i) * 6} width={56} height={56} rx={10} fill="#ffffffcc" stroke={E} strokeWidth={5} transform={`rotate(${i * 17 - 10} ${-42 + i * 50} ${ny})`} />)}
+			<path d="M -130 -170 L -90 170 L 90 170 L 130 -170" fill="#ffffff33" stroke={E} strokeWidth={8} strokeLinejoin="round" />
+			<path d="M -95 -130 L -70 120" stroke="#fff" strokeWidth={12} strokeLinecap="round" opacity={0.7} />
+		</g>
+	);
+};
+
+/** une casserole sur le feu : `bout` = l'eau bout (bulles et vapeur) */
+export const Casserole: React.FC<Pos & {bout?: boolean; couleur?: string; children?: React.ReactNode}> = ({bout, couleur = '#8fa3b5', children, ...pos}) => {
+	const {t, X, Y, S, R, visible} = usePos(pos), p = usePaletteAstuce(), E = enc(p);
+	if (!visible) return null;
+	return (
+		<g transform={`translate(${X} ${Y}) rotate(${R}) scale(${S})`}>
+			{bout && [0, 1, 2].map((i) => { const q = (t * 0.5 + i / 3) % 1; return <path key={i} d={`M ${-90 + i * 90} ${-90 - q * 200} q 25 -30 0 -60 q -25 -30 0 -60`} stroke="#fff" strokeWidth={12} strokeLinecap="round" fill="none" opacity={(1 - q) * 0.8} />; })}
+			<path d="M 200 -40 L 360 -60" stroke={E} strokeWidth={30} strokeLinecap="round" />
+			<path d="M 200 -40 L 360 -60" stroke="#3a3a3a" strokeWidth={16} strokeLinecap="round" />
+			<path d="M -210 -80 L -190 110 Q -185 140 -150 140 L 150 140 Q 185 140 190 110 L 210 -80 Z" fill={couleur} stroke={E} strokeWidth={9} strokeLinejoin="round" />
+			<ellipse cx={0} cy={-80} rx={210} ry={34} fill="#7cc8ff" stroke={E} strokeWidth={9} />
+			{children}
+			{bout && Array.from({length: 7}).map((_, i) => <circle key={i} cx={-150 + i * 50} cy={-82 + Math.sin(t * 12 + i * 2) * 6} r={8 + Math.abs(Math.sin(t * 9 + i)) * 8} fill="#ffffffcc" />)}
+			<path d="M -150 140 L -170 175 M 150 140 L 170 175" stroke={E} strokeWidth={9} strokeLinecap="round" />
+			{bout && <g>{[-120, -40, 40, 120].map((x, i) => <path key={i} d={`M ${x} 210 q 18 -30 0 -55 q 28 22 22 55 Z`} fill="#ff8a3d" opacity={0.7 + 0.3 * Math.sin(t * 14 + i)} />)}</g>}
+		</g>
+	);
+};
+
+/** un sac en papier kraft, vu de face : les enfants (fruits) sont dedans et dépassent tant que `ferme` < 1 */
+export const SacPapier: React.FC<Pos & {ferme?: Anime; transparent?: boolean; plastique?: boolean; gouttes?: boolean; children?: React.ReactNode}> = ({ferme = 0, transparent, plastique, gouttes, children, ...pos}) => {
+	const {t, X, Y, S, R, visible} = usePos(pos), p = usePaletteAstuce(), E = enc(p);
+	if (!visible) return null;
+	const f = val(ferme, t, 0), haut = -300 + f * 120;
+	const kraft = plastique ? '#ffffff' : '#d9a86c', kraftF = plastique ? '#dff1ff' : '#c48f52';
+	const idc = `sac-${Math.round(hasard(X * 7 + Y) * 1e6)}`;
+	return (
+		<g transform={`translate(${X} ${Y}) rotate(${R}) scale(${S})`}>
+			<Ombre w={240} y={262} />
+			<path d={`M -210 ${haut} L 210 ${haut} L 220 250 L -220 250 Z`} fill={kraftF} stroke={E} strokeWidth={8} strokeLinejoin="round" opacity={plastique ? 0.5 : 1} />
+			<defs><clipPath id={idc}><rect x={-600} y={haut + 8 - (1 - f) * 500} width={1200} height={1200} /></clipPath></defs>
+			<g clipPath={`url(#${idc})`}>{children}</g>
+			<path d={`M -220 ${haut + (1 - f) * 150} L 220 ${haut + (1 - f) * 150} L 220 250 L -220 250 Z`} fill={kraft} stroke={E} strokeWidth={8} strokeLinejoin="round" opacity={transparent || plastique ? 0.35 : 1} />
+			{f > 0 && <path d={`M -222 ${haut} L 222 ${haut} L 222 ${haut + 70 * f} L -222 ${haut + 70 * f} Z`} fill={kraftF} stroke={E} strokeWidth={8} strokeLinejoin="round" opacity={plastique ? 0.6 : 1} />}
+			{!plastique && <path d={`M -150 ${haut + (1 - f) * 150 + 40} L -150 230 M 150 ${haut + (1 - f) * 150 + 40} L 150 230`} stroke="#00000018" strokeWidth={8} />}
+			{plastique && <path d="M -180 -40 Q -195 80 -170 200" stroke="#fff" strokeWidth={14} strokeLinecap="round" fill="none" opacity={0.9} />}
+			{gouttes && Array.from({length: 12}).map((_, i) => <path key={i} transform={`translate(${-180 + hasard(i) * 360} ${-60 + hasard(i + 4) * 280 + ((t * 20 + i * 7) % 30)})`} d="M 0 -12 C 0 -12 -8 0 -8 5 C -8 10 -4 13 0 13 C 4 13 8 10 8 5 C 8 0 0 -12 0 -12 Z" fill="#7cc8ffcc" stroke={E} strokeWidth={2} />)}
+		</g>
+	);
+};
+
+/** une cuillère (vue de dessus) */
+export const Cuillere: React.FC<Pos> = (pos) => {
+	const {X, Y, S, R, visible} = usePos(pos), p = usePaletteAstuce(), E = enc(p);
+	if (!visible) return null;
+	return (
+		<g transform={`translate(${X} ${Y}) rotate(${R}) scale(${S})`}>
+			<path d="M -12 40 L -18 300 Q 0 320 18 300 L 12 40 Z" fill="#c9d3dc" stroke={E} strokeWidth={7} strokeLinejoin="round" />
+			<ellipse cx={0} cy={-40} rx={70} ry={95} fill="#c9d3dc" stroke={E} strokeWidth={8} />
+			<ellipse cx={-20} cy={-60} rx={16} ry={40} fill="#fff" opacity={0.6} />
+		</g>
+	);
+};
+
+/** une salière (`verse` = des grains tombent) */
+export const Saliere: React.FC<Pos & {verse?: boolean}> = ({verse, ...pos}) => {
+	const {t, X, Y, S, R, visible} = usePos(pos), p = usePaletteAstuce(), E = enc(p);
+	if (!visible) return null;
+	return (
+		<g transform={`translate(${X} ${Y}) rotate(${R}) scale(${S})`}>
+			{verse && Array.from({length: 16}).map((_, i) => { const q = (t * 1.5 + hasard(i)) % 1; return <rect key={i} x={-30 + hasard(i + 1) * 60} y={-160 - q * 320} width={8} height={8} fill="#fff" stroke={E} strokeWidth={1.5} opacity={1 - q} />; })}
+			<path d="M -70 -60 L -80 150 Q -80 170 -60 170 L 60 170 Q 80 170 80 150 L 70 -60 Z" fill="#eef6ff" stroke={E} strokeWidth={8} strokeLinejoin="round" />
+			<path d="M -70 -60 Q -70 -150 0 -150 Q 70 -150 70 -60 Z" fill="#c9d3dc" stroke={E} strokeWidth={8} />
+			{[-30, 0, 30].map((x) => <circle key={x} cx={x} cy={-110} r={6} fill={E} />)}
+			<path d="M -60 20 L 60 20 L 62 150 L -62 150 Z" fill="#ffffff" opacity={0.9} />
+		</g>
+	);
+};
+
+/** une bouteille d'eau (sans marque) */
+export const Bouteille: React.FC<Pos & {niveau?: number; couleur?: string}> = ({niveau = 0.8, couleur = '#7cc8ff', ...pos}) => {
+	const {X, Y, S, R, visible} = usePos(pos), p = usePaletteAstuce(), E = enc(p);
+	if (!visible) return null;
+	const ny = 260 - niveau * 420;
+	return (
+		<g transform={`translate(${X} ${Y}) rotate(${R}) scale(${S})`}>
+			<Ombre w={90} y={265} />
+			<path d={`M -80 ${ny} L 80 ${ny} L 80 240 Q 80 262 58 262 L -58 262 Q -80 262 -80 240 Z`} fill={couleur} opacity={0.7} />
+			<path d="M -32 -280 L 32 -280 L 32 -220 Q 80 -190 80 -120 L 80 240 Q 80 262 58 262 L -58 262 Q -80 262 -80 240 L -80 -120 Q -80 -190 -32 -220 Z" fill="#ffffff44" stroke={E} strokeWidth={8} strokeLinejoin="round" />
+			<rect x={-38} y={-320} width={76} height={44} rx={8} fill={p.accent} stroke={E} strokeWidth={7} />
+			<path d="M -80 0 L 80 0 L 80 90 L -80 90 Z" fill="#ffffffcc" stroke={E} strokeWidth={5} />
+			<path d="M -55 -100 L -55 200" stroke="#fff" strokeWidth={12} strokeLinecap="round" opacity={0.7} />
+		</g>
+	);
+};
+
+// ---------- les effets ----------
+/** un gaz invisible rendu visible : des petites vagues pointillées qui vont de `de` vers `a`, avec une étiquette */
+export const Gaz: React.FC<{de: [number, number]; a: [number, number]; debut?: number; couleur?: string; nom?: string; nombre?: number}> = ({de, a, debut = 0, couleur = '#9b5de5', nom, nombre = 5}) => {
+	const t = useTA(), p = usePaletteAstuce();
+	if (t < debut) return null;
+	const ko = entreA(t, debut, debut + 0.5);
+	const L = Math.hypot(a[0] - de[0], a[1] - de[1]), ang = (Math.atan2(a[1] - de[1], a[0] - de[0]) * 180) / Math.PI;
+	return (
+		<g opacity={ko}>
+			<g transform={`translate(${de[0]} ${de[1]}) rotate(${ang})`}>
+				{Array.from({length: nombre}).map((_, i) => {
+					const q = ((t - debut) * 0.45 + i / nombre) % 1, x = q * L, y = Math.sin(q * 10 + i) * 30 + (i % 3 - 1) * 26;
+					return <g key={i} transform={`translate(${x} ${y})`} opacity={Math.sin(q * Math.PI)}>
+						<path d="M -36 0 q 9 -14 18 0 t 18 0 t 18 0 t 18 0" stroke={couleur} strokeWidth={7} fill="none" strokeLinecap="round" />
+					</g>;
+				})}
+			</g>
+			{nom && <g transform={`translate(${(de[0] + a[0]) / 2} ${(de[1] + a[1]) / 2 - 90})`}><rect x={-(nom.length * 13 + 30)} y={-36} width={nom.length * 26 + 60} height={62} rx={31} fill={couleur} /><text textAnchor="middle" y={9} fontFamily={BRICOLAGE} fontWeight={800} fontSize={36} fill="#fff">{nom}</text></g>}
+		</g>
+	);
+};
+/** des étincelles de propreté (« c'est réussi ») autour d'un point */
+export const Etincelles: React.FC<{x: number; y: number; r?: number; debut?: number; couleur?: string}> = ({x, y, r = 200, debut = 0, couleur}) => {
+	const t = useTA(), p = usePaletteAstuce();
+	if (t < debut) return null;
+	return <g transform={`translate(${x} ${y})`}>{Array.from({length: 7}).map((_, i) => { const a = (i / 7) * Math.PI * 2 + 0.4, k = Math.max(0, Math.sin((t - debut) * 3 + i * 1.3)), d = r * (0.8 + 0.3 * hasard(i)); return <path key={i} transform={`translate(${Math.cos(a) * d} ${Math.sin(a) * d}) scale(${k * (0.6 + hasard(i + 3) * 0.6)})`} d="M 0 -30 Q 4 -4 30 0 Q 4 4 0 30 Q -4 4 -30 0 Q -4 -4 0 -30 Z" fill={couleur || p.jaune} stroke={enc(p)} strokeWidth={4} />; })}</g>;
+};
+/** une grande croix rouge (« surtout pas ») ou une grande coche verte (« c'est bon ») */
+export const Verdict: React.FC<{x: number; y: number; bon?: boolean; debut?: number; s?: number}> = ({x, y, bon, debut = 0, s = 1}) => {
+	const t = useTA(), p = usePaletteAstuce(), k = ressortA(t, debut, 260, 11);
+	if (t < debut) return null;
+	return (
+		<g transform={`translate(${x} ${y}) scale(${k * s}) rotate(${(1 - k) * -20})`}>
+			<circle r={95} fill={bon ? p.vert : '#e63946'} stroke={enc(p)} strokeWidth={8} />
+			<path d={bon ? 'M -45 0 L -12 34 L 48 -34' : 'M -38 -38 L 38 38 M 38 -38 L -38 38'} stroke="#fff" strokeWidth={22} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+		</g>
+	);
+};
+/** une étiquette posée sur l'image, reliée à un point par un petit trait */
+export const Repere: React.FC<{x: number; y: number; texte: string; vers?: [number, number]; debut?: number; couleur?: string}> = ({x, y, texte, vers, debut = 0, couleur}) => {
+	const t = useTA(), p = usePaletteAstuce(), k = ressortA(t, debut, 220, 13);
+	if (t < debut) return null;
+	const w = texte.length * 19 + 50;
+	return (
+		<g>
+			{vers && <Fleche de={[x, y + 34]} a={vers} courbe={0.2} debut={debut + 0.1} duree={0.35} couleur={enc(p)} epaisseur={6} />}
+			<g transform={`translate(${x} ${y}) scale(${k})`}>
+				<rect x={-w / 2} y={-34} width={w} height={64} rx={32} fill={couleur || p.carte} stroke={enc(p)} strokeWidth={5} />
+				<text textAnchor="middle" y={10} fontFamily={BRICOLAGE} fontWeight={800} fontSize={34} fill={enc(p)}>{texte}</text>
+			</g>
+		</g>
+	);
+};
+/** deux durées comparées en barres (« sans l'astuce » / « avec l'astuce ») */
+export const DureesAstuce: React.FC<{lignes: {nom: string; valeur: number; texte: string; bon?: boolean}[]; y?: number; debut?: number}> = ({lignes, y = 640, debut = 0}) => {
+	const t = useTA(), p = usePaletteAstuce(), max = Math.max(...lignes.map((l) => l.valeur));
+	return (
+		<g>
+			{lignes.map((l, i) => {
+				const q = entreA(t, debut + 0.2 + i * 0.6, debut + 1 + i * 0.6, 0, 1, Easing.out(Easing.cubic)), w = (l.valeur / max) * 560 * q, yy = y + i * 230;
+				return <g key={i} opacity={q > 0 ? 1 : 0}>
+					<text x={120} y={yy} fontFamily={BRICOLAGE} fontWeight={800} fontSize={44} fill={p.encre}>{l.nom}</text>
+					<rect x={120} y={yy + 30} width={Math.max(40, w)} height={90} rx={45} fill={l.bon ? p.vert : p.accent} stroke={enc(p)} strokeWidth={6} />
+					<text x={120 + Math.max(40, w) + 24} y={yy + 92} fontFamily={BRICOLAGE} fontWeight={800} fontSize={48} fill={p.encre} opacity={entreA(t, debut + 0.8 + i * 0.6, debut + 1.1 + i * 0.6)}>{l.texte}</text>
+				</g>;
+			})}
+		</g>
+	);
+};
