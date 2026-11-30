@@ -111,8 +111,9 @@ describe("dessiner puis coder : la méthode", async () => {
     expect(J.codeModel()).toEqual({ provider: "openai", model: "gpt-6.2-sol", effort: "high" });
     expect(J.CODE_OUTPUT_TOKENS).toBeGreaterThanOrEqual(48_000);
     const src = fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8");
-    // Le plan, le juge, la relecture des dessins, le contrôle de fidélité, le code, la relecture du code.
-    expect((src.match(/sansRelanceCoupee: true/g) ?? []).length).toBe(6);
+    // Le plan, le juge, la relecture des dessins, la relecture des images d'essai (studio d'essai), le contrôle de
+    // fidélité, le code, la relecture du code.
+    expect((src.match(/sansRelanceCoupee: true/g) ?? []).length).toBe(7);
     const llm = fs.readFileSync("src/lib/ai/llm.ts", "utf8");
     expect(llm).toContain('if (r.stop === "max_tokens" && call.sansRelanceCoupee) throw new ReponseInexploitable(REPONSE_COUPEE(), true);');
     expect(llm).toContain("if (cut && call.sansRelanceCoupee) throw new ReponseInexploitable(REPONSE_COUPEE(), true);");
@@ -147,7 +148,7 @@ describe("dessiner puis coder : les corrections de l'essai réel du 19 novembre 
     expect(M.CODE_SYSTEM).toMatch(/aucun rond ni aplat décoratif derrière un titre/);
     // Boutique : la vraie photo de chaque produit, sur sa carte seulement (jamais un produit sans sa photo).
     expect(M.CODE_SYSTEM).toMatch(/une « PHOTO DU PRODUIT » ne va que sur la carte ou le bloc de CE produit/);
-    expect(fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8")).toContain("for (const [i, x] of catalogue.filter((x) => x.photo).entries()) await poser(x.photo!, `${slug}-produit-${i + 1}.webp`, `PHOTO DU PRODUIT");
+    expect(fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8")).toContain("    else await poser(x.photo!, `${slug}-produit-${i + 1}.webp`, `PHOTO DU PRODUIT");
   });
 
   it("SINA a sous les yeux ses dessins et le code affiché avant d'en parler", async () => {

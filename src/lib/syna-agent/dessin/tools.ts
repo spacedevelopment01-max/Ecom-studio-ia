@@ -12,10 +12,13 @@ import type { AgentTool } from "../types";
 import { project } from "../tools/common";
 import { acquisMicro, RELANCE_JOURS, RefusInterne } from "../custom-theme/site-job";
 import { jobSpentMicro } from "../budget";
-import { dessinsQuote, PHOTOS_ACCUEIL, quoteDeLaPhase, resultatDessin, SINA_DESSIN_JOB, suiteQuote, type DessinPayload } from "./job";
+import { dessinsQuote, PHOTOS_ACCUEIL, produitsDEssai, produitsDuDessin, quoteDeLaPhase, resultatDessin, SINA_DESSIN_JOB, suiteQuote, type DessinPayload } from "./job";
+import type { Project } from "../../projects";
 
 /** Une photo créée par section qui en prévoit une (décision du propriétaire du 19 novembre 2026). */
 const photosACreer = (_projectId: string, _business: string) => PHOTOS_ACCUEIL;
+/** Les images d'essai à créer (studio d'essai seulement, `produitsDessinesALEssai`) : une par produit sans photo ; 0 ailleurs. */
+export const imagesDEssaiACreer = (p: Project, conversationId: string | null | undefined) => produitsDEssai(produitsDuDessin(p, conversationId)).length;
 
 /**
  * Le dernier accueil dessiné du projet, s'il s'est arrêté en route (essai réel du 20 novembre 2026, Braise : la machine a
@@ -70,11 +73,11 @@ export const dessinTool: AgentTool<DessinArgs> = {
     if (a?.relancer) {
       const c = dessinCoupe(p.id);
       if (!c) throw new RefusInterne("Aucune création de l'accueil arrêtée en route à relancer (elle a réussi, ou date de plus de sept jours) : lance site.dessiner sans relancer.");
-      return repriseDessinQuote(quoteDeLaPhase(c.payload.phase, photosACreer(p.id, p.business)), acquisMicro(c.id));
+      return repriseDessinQuote(quoteDeLaPhase(c.payload.phase, photosACreer(p.id, p.business), imagesDEssaiACreer(p, ctx.conversationId)), acquisMicro(c.id));
     }
     if (a?.suite) {
       if (!dessinsAValider(p.id)) throw new RefusInterne(SANS_DESSINS);
-      return suiteQuote(photosACreer(p.id, p.business));
+      return suiteQuote(photosACreer(p.id, p.business), imagesDEssaiACreer(p, ctx.conversationId));
     }
     return dessinsQuote();
   },
@@ -90,7 +93,7 @@ export const dessinTool: AgentTool<DessinArgs> = {
     if (a.relancer) {
       const c = dessinCoupe(p.id);
       if (!c) return { ok: false, internal: true, summary: "Aucune création de l'accueil arrêtée en route à relancer : lance site.dessiner sans relancer." };
-      const q = repriseDessinQuote(quoteDeLaPhase(c.payload.phase, photosACreer(p.id, p.business)), acquisMicro(c.id));
+      const q = repriseDessinQuote(quoteDeLaPhase(c.payload.phase, photosACreer(p.id, p.business), imagesDEssaiACreer(p, ctx.conversationId)), acquisMicro(c.id));
       const payload: DessinPayload = { ...c.payload, conversationId: ctx.conversationId, runId: ctx.runId, relance: (c.payload.relance ?? 0) + 1, capMicro: jobSpentMicro(c.id) + q.maxMicro };
       runSql("UPDATE jobs SET payload = ? WHERE id = ? AND status = 'failed'", JSON.stringify(payload), c.id);
       retryJob(c.id);
@@ -102,7 +105,7 @@ export const dessinTool: AgentTool<DessinArgs> = {
     if (a.suite) {
       const src = dessinsAValider(p.id);
       if (!src) return { ok: false, internal: true, summary: SANS_DESSINS };
-      const q = suiteQuote(photosACreer(p.id, p.business));
+      const q = suiteQuote(photosACreer(p.id, p.business), imagesDEssaiACreer(p, ctx.conversationId));
       const payload: DessinPayload = { projectId: p.id, userId: ctx.user.id, conversationId: ctx.conversationId, runId: ctx.runId, capMicro: q.maxMicro, consigne: src.payload.consigne ?? null, phase: "suite", depuis: src.id, retouches: a.retouches?.trim() || null };
       const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: SINA_DESSIN_JOB, label: L("Ton accueil : photos et code, d'après tes dessins (SINA)", "Your home page: photos and code, from your drawings"), payload, maxAttempts: 2, idempotencyKey: `syna:${ctx.runId}:dessin-suite` });
       return { ok: true, jobs: [job.id], data: {},

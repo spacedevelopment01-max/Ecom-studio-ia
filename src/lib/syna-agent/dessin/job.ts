@@ -38,10 +38,12 @@ import { buildSpec } from "../../theme/directions";
 import { contentFromInput, libraryFiller } from "../../theme/library-fill";
 import { localCopy } from "../../engine/local-copy";
 import { emptyProduct } from "../../project-types";
-import { controleDuLogo, DESSINS_ORDINATEUR, ECRANS_DESSINES, recopiesDuPlan, recopiesPourLeJuge, appliquerJugement, consigneCorrigee, demandeDeRelecture, produitsDessinesALEssai, RELECTURE_DESSIN_SYSTEM, RelectureDessinSchema, type ProduitDuDessin, type RelectureDessin, insecables, FIDELE_SYSTEM, FideleSchema, morceauxSurs, nettoyerPlan, corrigerFichiers, textesDuCode, CODE_SYSTEM, CodeSchema, cheminSur, consignesDessins, demandeCode, JUGE_SYSTEM, JugementSchema, PLAN_SYSTEM, PlanSchema, slugMarque, type Identite, type PlanPage } from "./methode";
+import { demandeImageDEssai, demandeImageDEssaiCorrigee, demandeRelectureImageDEssai, planAvecImagesDEssai, RELECTURE_IMAGE_D_ESSAI_SYSTEM, RelectureImageDEssaiSchema, ROLE_IMAGE_D_ESSAI, type RelectureImageDEssai, controleDuLogo, DESSINS_ORDINATEUR, ECRANS_DESSINES, recopiesDuPlan, recopiesPourLeJuge, appliquerJugement, consigneCorrigee, demandeDeRelecture, produitsDessinesALEssai, RELECTURE_DESSIN_SYSTEM, RelectureDessinSchema, type ProduitDuDessin, type RelectureDessin, insecables, FIDELE_SYSTEM, FideleSchema, morceauxSurs, nettoyerPlan, corrigerFichiers, textesDuCode, CODE_SYSTEM, CodeSchema, cheminSur, consignesDessins, demandeCode, JUGE_SYSTEM, JugementSchema, PLAN_SYSTEM, PlanSchema, slugMarque, type Identite, type PlanPage } from "./methode";
 import { causePourLeClient } from "../../ai/phrase-pour-le-client";
 import { phraseDuLogoFini } from "../planche-de-marque";
 import { sinaModels } from "../models";
+import { avecLesReprises, TAUX_DES_REPRISES } from "../reprises-comptees";
+import { CostCapReached } from "../../ai/trace";
 import { faitDe, faitsDuFil, nomsDonnes } from "../faits-a-montrer";
 
 export const SINA_DESSIN_JOB = "syna.dessin";
@@ -141,8 +143,8 @@ export const MULTIPLE_DU_PLAFOND_DES_DESSINS = 2;
  */
 export const PIRES_COUTS_MESURES = { plan: 226_839, juge: 60_372, dessin: 59_445, relecture: 43_816 } as const;
 /** Le prix de l'accueil dessiné puis codé, d'une traite (ancienne création) : le premier temps puis le second. */
-export function dessinQuote(photosACreer: number): CostEstimate {
-  const d = dessinsQuote(), s = suiteQuote(photosACreer), probable = d.probableMicro! + s.probableMicro!;
+export function dessinQuote(photosACreer: number, imagesDEssai = 0): CostEstimate {
+  const d = dessinsQuote(), s = suiteQuote(photosACreer, imagesDEssai), probable = d.probableMicro! + s.probableMicro!;
   return { probableMicro: probable, maxMicro: Math.max(d.maxMicro, Math.min(d.maxMicro + s.maxMicro, Math.round(probable * 1.6))), studioMaxMicro: 0, studioProbableMicro: 0, label: L("l'accueil de ton site, réfléchi, dessiné sur ordinateur et sur téléphone, puis codé et vérifié", "your home page, planned, drawn, coded and checked") };
 }
 /**
@@ -181,16 +183,31 @@ export function probableDesReprises(): number {
   const c = DESSIN_COUTS, r = PART_DES_DESSINS_REFAITS;
   return Math.round(r.ordinateur * DESSINS_ORDINATEUR_N * (c.dessin.probable + c.relecture.probable) + r.telephone * ECRANS_AU_DEVIS * (c.ecran.probable + c.relecture.probable));
 }
-/** Le prix du second temps, à partir des dessins validés : les photos, leur contrôle, le code et la relecture du code. */
-export function suiteQuote(photosACreer: number): CostEstimate {
-  const c = DESSIN_COUTS, n = Math.max(0, photosACreer);
+/**
+ * LES IMAGES D'ESSAI DES PRODUITS (30 novembre 2026, studio d'essai seulement) : pour chaque produit sans photo, une image
+ * (le modèle des photos du site, au prix d'une photo) et sa relecture par le relecteur le plus fort (au prix d'une relecture
+ * de dessin) ; refusée, refaite une fois et relue, au compte du client comme toute reprise (`reprises-comptees.ts`).
+ *  - Probable : les reprises à leur part (`TAUX_DES_REPRISES.imageDEssai`, non mesurée : une sur quatre).
+ *  - Maximum : chaque image refaite et relue deux fois, chaque appel à sa réserve entière.
+ */
+export function imagesDEssaiQuote(produits: number): { probableMicro: number; maxMicro: number } {
+  const c = DESSIN_COUTS, n = Number.isFinite(produits) ? Math.max(0, Math.floor(produits)) : 0;
+  const une = { probable: c.image.probable + c.relecture.probable, max: imageMaxMicro() + c.relecture.max };
+  return avecLesReprises({ probableMicro: n * une.probable, maxMicro: n * une.max }, une, { reprises: n, taux: TAUX_DES_REPRISES.imageDEssai.taux });
+}
+/**
+ * Le prix du second temps, à partir des dessins validés : les photos, leur contrôle, le code et la relecture du code ; au
+ * studio d'essai, les images d'essai des produits sans photo (`imagesDEssai` : leur nombre, 0 pour un vrai projet).
+ */
+export function suiteQuote(photosACreer: number, imagesDEssai = 0): CostEstimate {
+  const c = DESSIN_COUTS, n = Math.max(0, photosACreer), e = imagesDEssaiQuote(imagesDEssai);
   const probable = n * (c.image.probable + c.fidele.probable) + c.code.probable + c.juge.probable;
   const max = n * (imageMaxMicro() + c.fidele.max) + c.code.max + c.juge.max;
-  return { probableMicro: probable, maxMicro: Math.min(max, Math.round(probable * 1.6)), label: L("les photos et le code de ton accueil, d'après tes dessins validés (le plan et les dessins ne sont pas refaits)", "your home page photos and code, from your approved drawings") };
+  return { probableMicro: probable + e.probableMicro, maxMicro: Math.min(max, Math.round(probable * 1.6)) + e.maxMicro, label: e.probableMicro ? L("les photos et le code de ton accueil, d'après tes dessins validés, avec une image d'essai de chaque produit sans photo (le plan et les dessins ne sont pas refaits)", "your home page photos and code, from your approved drawings, with a trial image of each product without a photo") : L("les photos et le code de ton accueil, d'après tes dessins validés (le plan et les dessins ne sont pas refaits)", "your home page photos and code, from your approved drawings") };
 }
 /** Le prix d'une création selon son temps (dessins, suite, ou d'une traite pour une ancienne création). */
-export function quoteDeLaPhase(phase: DessinPhase | undefined, photosACreer: number): CostEstimate {
-  return phase === "dessins" ? dessinsQuote() : phase === "suite" ? suiteQuote(photosACreer) : dessinQuote(photosACreer);
+export function quoteDeLaPhase(phase: DessinPhase | undefined, photosACreer: number, imagesDEssai = 0): CostEstimate {
+  return phase === "dessins" ? dessinsQuote() : phase === "suite" ? suiteQuote(photosACreer, imagesDEssai) : dessinQuote(photosACreer, imagesDEssai);
 }
 /** Un texte sans accents ni majuscules, pour retrouver un nom de produit dans une phrase. */
 const plat = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").replace(/[’ʼ‘]/g, "'").toLowerCase().trim();
@@ -202,6 +219,19 @@ export function dessinsDuTelephone(cp: Record<string, unknown>): string[] {
   const noms = Object.keys(cp).filter((k) => /^dessin:[^:]+$/.test(k)).map((k) => k.slice(7)).filter((n) => !(DESSINS_ORDINATEUR as readonly string[]).includes(n));
   const ecrans = noms.filter((n) => /^tel-\d+$/.test(n)).sort((x, y) => Number(x.slice(4)) - Number(y.slice(4)));
   return ecrans.length ? ecrans : ["4-tel-haut", "5-tel-bas"].filter((n) => noms.includes(n));
+}
+/**
+ * Les écrans du téléphone que la suite reprend (30 novembre 2026) : le premier seulement (`ECRANS_DESSINES`), même d'une
+ * tâche des dessins faite avant, à six écrans (havane-3) ; le code n'en a jamais reçu qu'un, et le reste du téléphone est
+ * vérifié sur le vrai site. Les deux dessins du téléphone d'avant le 29 novembre (`4-tel-haut`, `5-tel-bas`) restent.
+ */
+export function ecransDeLaSuite(cp: Record<string, unknown>): string[] {
+  const t = dessinsDuTelephone(cp);
+  return t.length && /^tel-\d+$/.test(t[0]) ? t.slice(0, ECRANS_DESSINES) : t;
+}
+/** Les produits sans photo qui auront une image d'essai : au studio d'essai seulement (`produitsDessinesALEssai`), sinon aucun. */
+export function produitsDEssai(produits: readonly ProduitDuDessin[], essai: boolean = produitsDessinesALEssai()): ProduitDuDessin[] {
+  return essai ? produits.filter((x) => !x.photo && x.titre.trim()) : [];
 }
 /** Les étapes du premier temps, reprises telles quelles par la suite (jamais refaites ni repayées). */
 export const etapesDesDessins = (cp: Record<string, unknown>) => Object.keys(cp).filter((k) => k === "plan" || k === "juge" || k.startsWith("dessin:") || k.startsWith("relecture:"));
@@ -340,7 +370,8 @@ export async function runDessinJob(ctx: JobContext) {
   const sinaFort = sinaModels().strong;
   // Second temps : les dessins validés sont repris tels quels (le dernier fait de chacun), sans redessiner ni relire ; les
   // écrans du téléphone sont ceux de la tâche des dessins, quel qu'en soit le nombre (ou les deux d'avant le 29 novembre).
-  const aDessiner = a.phase === "suite" ? [...DESSINS_ORDINATEUR, ...dessinsDuTelephone(ctx.checkpoint)].map((nom) => ({ nom })) : consignes;
+  // Une tâche des dessins plus ancienne, à six écrans : seul le premier est repris (`ecransDeLaSuite`).
+  const aDessiner = a.phase === "suite" ? [...DESSINS_ORDINATEUR, ...ecransDeLaSuite(ctx.checkpoint)].map((nom) => ({ nom })) : consignes;
   for (const [i, c0] of aDessiner.entries()) {
     if (a.phase === "suite") {
       const fait = (ctx.checkpoint[`dessin:${c0.nom}:reprise`] ?? ctx.checkpoint[`dessin:${c0.nom}`]) as string | undefined;
@@ -393,13 +424,53 @@ export async function runDessinJob(ctx: JobContext) {
     return res;
   }
 
+  // 3 bis) LES IMAGES D'ESSAI DES PRODUITS (30 novembre 2026, studio d'essai SEULEMENT : « pour l'instant c'est du test
+  // donc oui il faut inventer les produits pas le choix ») : chaque produit sans photo reçoit une image créée d'après sa
+  // fiche, par le modèle des photos du site, relue contre sa fiche par le relecteur le plus fort, refaite une fois si elle
+  // est refusée (au compte du client, comme toute reprise). Rangée à part (`ROLE_IMAGE_D_ESSAI`), jamais comme une photo du
+  // client ; refusée deux fois ou ratée, elle n'est pas posée et le cadre « Ta photo ici » reste. Sans le réglage d'essai,
+  // rien de tout cela : ni créée, ni lue, même si une image d'essai existe déjà.
+  const aImaginer = produitsDEssai(produits, essai);
+  const imagesDEssai: { titre: string; id: string | null; gardee: boolean; refait: boolean; defauts: string[] }[] = [];
+  for (const [k, x] of aImaginer.entries()) {
+    const cle = `produit-essai:${k + 1}`, prompt = demandeImageDEssai(x);
+    ctx.progress(0.47 + 0.03 * (k / aImaginer.length), L(`Je crée l'image d'essai de « ${x.titre} » (${k + 1} sur ${aImaginer.length})`, `Creating the trial image of "${x.titre}" (${k + 1}/${aImaginer.length})`));
+    const creer = (c: string, texte: string) => ctx.step(c, async () => {
+      const img = await withTrace(trace(`dessin-${c}`, imageMaxMicro()), () => withQuotedImageRoute(mockupImageRoute(), () => aiSitePhoto({ userId: p.userId, projectId: p.id, jobId: ctx.job.id, usageKey: `${ctx.job.id}:${c}` }, { prompt: texte, references: [], aspect: "1:1" })));
+      const asset = await saveAsset({ projectId: p.id, userId: p.userId, data: img as Buffer, name: `image-d-essai-${slugMarque(x.titre)}${c.endsWith(":reprise") ? "-reprise" : ""}.png`, mime: "image/png", role: ROLE_IMAGE_D_ESSAI, origin: "generated", meta: { imageDEssai: { jobId: ctx.job.id, produit: x.titre, reprise: c.endsWith(":reprise") } } });
+      return asset.id;
+    }) as Promise<string>;
+    const relire = (c: string, assetId: string) => ctx.step(c, async () => demander(`dessin-${c}`, DESSIN_COUTS.relecture.max, {
+      nouvelleSiChangee: true, sansRelanceCoupee: true, task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: RELECTURE_IMAGE_D_ESSAI_SYSTEM, promptKey: "syna-dessin-image-d-essai-relecture-1",
+      prompt: demandeRelectureImageDEssai(x), images: [{ data: await petit(assetData(getAsset(assetId)!), 1024), label: "photo du produit" }],
+      maxTokens: 4_000, maxOutputTokens: 4_000, usageKey: `${ctx.job.id}:${c}`, routing: { difficulty: "complex", prefer: { provider: sinaFort.provider, model: sinaFort.model, effort: "high" } },
+    }, RelectureImageDEssaiSchema)) as Promise<RelectureImageDEssai>;
+    try {
+      const premiere = await creer(cle, prompt);
+      const v1 = await relire(`relecture-${cle}`, premiere);
+      let final = premiere, v = v1;
+      if (v1.defauts.length) { final = await creer(`${cle}:reprise`, demandeImageDEssaiCorrigee(prompt, v1)); v = await relire(`relecture-${cle}:reprise`, final); }
+      imagesDEssai.push({ titre: x.titre, id: final, gardee: !v.defauts.length, refait: v1.defauts.length > 0, defauts: v.defauts.map((d) => d.detail) });
+    } catch (e) {
+      // Un plafond ou la dépense annoncée arrête la tâche (jamais en silence) ; une création ratée laisse le cadre.
+      if (e instanceof CostCapReached) throw e;
+      imagesDEssai.push({ titre: x.titre, id: null, gardee: false, refait: false, defauts: [`création ratée : ${causePourLeClient(e).slice(0, 120)}`] });
+    }
+  }
+  const gardees = imagesDEssai.filter((x) => x.gardee && x.id);
+
   // 4) Les photos (décision du propriétaire du 19 novembre 2026 : « sina doit forcément faire toutes les images du site
   // en dehors de celle du produit ») : une photo CRÉÉE par section du plan, dans l'allure de son dessin ; un produit qui a
   // sa vraie photo y est mis en scène (sa photo jointe en modèle) ; un produit sans photo n'apparaît dans aucune image.
   // Les cartes des produits prennent leurs vraies photos. Une photo qui échoue prend une photo déjà faite pour la marque.
   const theme = dossierTheme(p, ctx.job.id);
   fs.mkdirSync(path.join(theme, "assets"), { recursive: true });
-  const catalogue = p.business === "services" ? [] : listProducts(p.id).map((x) => ({ titre: x.data.title, photo: x.data.images.find((im) => im.assetId)?.assetId ?? null }));
+  const catalogue: { titre: string; photo: string | null; essai?: boolean }[] = p.business === "services" ? [] : listProducts(p.id).map((x) => ({ titre: x.data.title, photo: x.data.images.find((im) => im.assetId)?.assetId ?? null }));
+  // Studio d'essai : une image d'essai gardée prend la place de la photo qui manque (sa carte, ses mises en scène).
+  for (const g of gardees) {
+    const c = catalogue.find((x) => plat(x.titre) === plat(g.titre));
+    if (c && !c.photo) Object.assign(c, { photo: g.id, essai: true }); else if (!c) catalogue.push({ titre: g.titre, photo: g.id, essai: true });
+  }
   const [m1, m2] = morceauxSurs(plan);
   const voulues = plan.sections.map((s, i) => ({ s, n: i + 1 })).filter((x) => x.s.photo).slice(0, PHOTOS_ACCUEIL);
   const creees = await ctx.step("photos", async () => {
@@ -412,7 +483,7 @@ export async function runDessinJob(ctx: JobContext) {
       const aspect = n === 1 || s.format === "paysage" ? "3:2" : s.format === "portrait" ? "2:3" : "1:1";
       // Variété (essai réel : même rebord de pierre et même fenêtre sur les huit photos, la même besace trois fois).
       const deja = out.filter((o) => o.id).map((o) => `- ${o.description.slice(0, 160)}${o.produit ? ` (avec « ${o.produit} »)` : ""}`);
-      const prompt = `Photo de site pour la marque « ${id.marque} », section « ${s.nom} » : ${s.photo}. ${prod ? `Le produit « ${prod.titre} » est mis en scène : UN seul exemplaire, fidèle à sa vraie photo jointe (forme, matière, détails), dans EXACTEMENT la même couleur que sur sa photo (jamais une autre teinte), entier, jamais déformé.` : "Aucun produit de la marque n'apparaît dans cette photo (un produit ne s'invente jamais)."}${deja.length ? ` PHOTOS DÉJÀ FAITES POUR CETTE PAGE (la tienne est NETTEMENT différente : un autre décor, une autre surface, un autre cadrage ou une autre distance, une autre lumière du jour ; pas la même fenêtre ni le même rebord) :\n${deja.join("\n")}\n` : ""} La photo suit l'allure de la page dessinée jointe (lumière, couleurs, ambiance) mais n'en recopie ni la mise en page ni les textes. Couleurs : ${id.couleurs}. Lumière naturelle travaillée, niveau d'une campagne haut de gamme. Aucune personne, aucun visage, aucune main. Aucun texte, aucune lettre, aucun chiffre, aucun logo.`;
+      const prompt = `Photo de site pour la marque « ${id.marque} », section « ${s.nom} » : ${s.photo}. ${prod ? `Le produit « ${prod.titre} » est mis en scène : UN seul exemplaire, fidèle à ${prod.essai ? "son image jointe" : "sa vraie photo jointe"} (forme, matière, détails), dans EXACTEMENT la même couleur que sur sa photo (jamais une autre teinte), entier, jamais déformé.` : "Aucun produit de la marque n'apparaît dans cette photo (un produit ne s'invente jamais)."}${deja.length ? ` PHOTOS DÉJÀ FAITES POUR CETTE PAGE (la tienne est NETTEMENT différente : un autre décor, une autre surface, un autre cadrage ou une autre distance, une autre lumière du jour ; pas la même fenêtre ni le même rebord) :\n${deja.join("\n")}\n` : ""} La photo suit l'allure de la page dessinée jointe (lumière, couleurs, ambiance) mais n'en recopie ni la mise en page ni les textes. Couleurs : ${id.couleurs}. Lumière naturelle travaillée, niveau d'une campagne haut de gamme. Aucune personne, aucun visage, aucune main. Aucun texte, aucune lettre, aucun chiffre, aucun logo.`;
       try {
         const img = await withTrace(trace(`dessin-photo-${n}`, imageMaxMicro()), () => withQuotedImageRoute(mockupImageRoute(), () => aiSitePhoto({ userId: p.userId, projectId: p.id, jobId: ctx.job.id, usageKey: `${ctx.job.id}:photo:${n}` }, { prompt, references: refs, aspect })));
         const asset = await saveAsset({ projectId: p.id, userId: p.userId, data: img as Buffer, name: `photo-accueil-section-${n}.png`, mime: "image/png", role: "site", origin: "generated", meta: { dessin: { jobId: ctx.job.id, section: n, produit: prod?.titre ?? null } } });
@@ -422,7 +493,7 @@ export async function runDessinJob(ctx: JobContext) {
         if (prod) {
           try {
             const deux = [{ data: await sharp(assetData(getAsset(prod.photo!)!)).resize(768, 768, { fit: "inside" }).png().toBuffer(), label: "vraie photo" }, { data: await sharp(img as Buffer).resize(768, 768, { fit: "inside" }).png().toBuffer(), label: "photo créée" }];
-            const v = await withTrace(trace(`dessin-fidele-${n}`, DESSIN_COUTS.fidele.max), () => llmJson({ nouvelleSiChangee: true, sansRelanceCoupee: true, task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: FIDELE_SYSTEM, promptKey: "syna-dessin-fidele-1", prompt: `Produit : « ${prod.titre} ». Image 1 : sa VRAIE photo. Image 2 : la photo créée pour le site, qui doit le mettre en scène.`, images: deux, maxTokens: 1_000, maxOutputTokens: 1_000, usageKey: `${ctx.job.id}:fidele:${n}`, routing: { difficulty: "standard", prefer: { provider: "anthropic", model: "claude-sonnet-5-5" } } }, FideleSchema, { strict: true }));
+            const v = await withTrace(trace(`dessin-fidele-${n}`, DESSIN_COUTS.fidele.max), () => llmJson({ nouvelleSiChangee: true, sansRelanceCoupee: true, task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: FIDELE_SYSTEM, promptKey: "syna-dessin-fidele-1", prompt: `Produit : « ${prod.titre} ». Image 1 : ${prod.essai ? "son image de référence (créée d'après sa fiche pour l'essai)" : "sa VRAIE photo"}. Image 2 : la photo créée pour le site, qui doit le mettre en scène.`, images: deux, maxTokens: 1_000, maxOutputTokens: 1_000, usageKey: `${ctx.job.id}:fidele:${n}`, routing: { difficulty: "standard", prefer: { provider: "anthropic", model: "claude-sonnet-5-5" } } }, FideleSchema, { strict: true }));
             if (!v.fidele) refusee = v.defaut || "produit différent de sa vraie photo";
           } catch (e) { refusee = `contrôle de fidélité non fait (${causePourLeClient(e).slice(0, 80)}) : la vraie photo est posée par prudence`; }
         }
@@ -443,7 +514,10 @@ export async function runDessinJob(ctx: JobContext) {
     photos.push({ fichier, format: `${meta.width ?? 0}x${meta.height ?? 0}`, description: description.split(". ").slice(0, 3).join(". ").slice(0, 420) });
     return true;
   };
-  for (const [i, x] of catalogue.filter((x) => x.photo).entries()) await poser(x.photo!, `${slug}-produit-${i + 1}.webp`, `PHOTO DU PRODUIT « ${x.titre} » (sa vraie photo, à poser telle quelle sur la carte ou le bloc de ce produit, jamais pour une autre section)`);
+  for (const [i, x] of catalogue.filter((x) => x.photo).entries()) {
+    if (x.essai) await poser(x.photo!, `${slug}-produit-essai-${i + 1}.webp`, `IMAGE D'ESSAI DU PRODUIT « ${x.titre} » (créée d'après sa fiche pour l'essai, ce n'est pas sa vraie photo : à poser sur la carte ou le bloc de ce produit, à la place du cadre « Ta photo ici », jamais pour une autre section)`);
+    else await poser(x.photo!, `${slug}-produit-${i + 1}.webp`, `PHOTO DU PRODUIT « ${x.titre} » (sa vraie photo, à poser telle quelle sur la carte ou le bloc de ce produit, jamais pour une autre section)`);
+  }
   for (const c of creees) {
     // Photo refusée au contrôle de fidélité : la vraie photo du produit à sa place.
     const id0 = c.refusee ? c.produitPhoto! : c.id ?? phototheque[secours]?.id;
@@ -459,7 +533,7 @@ export async function runDessinJob(ctx: JobContext) {
   ctx.progress(0.6, L("J'écris le code de ton accueil", "Coding your home page"));
   const code = await ctx.step("code", () =>
     demander("dessin-code", DESSIN_COUTS.code.max, { nouvelleSiChangee: true, sansRelanceCoupee: true, task: "strategy", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: educated(CODE_SYSTEM, "codeur"), promptKey: "syna-dessin-code-1",
-      prompt: demandeCode(plan, id, { photos, logo: logoFichier, logoClair: logoClairFichier, liens: "l'action principale vers la page de réservation ou de contact ; les autres pages vers /pages/<nom>.", retouches: a.phase === "suite" ? a.retouches : null }),
+      prompt: demandeCode(planAvecImagesDEssai(plan, aImaginer.map((x) => x.titre), gardees.map((x) => x.titre)), id, { photos, logo: logoFichier, logoClair: logoClairFichier, liens: "l'action principale vers la page de réservation ou de contact ; les autres pages vers /pages/<nom>.", retouches: a.phase === "suite" ? a.retouches : null, ...(gardees.length ? { imagesDEssai: gardees.map((x) => x.titre) } : {}) }),
       images: [...DESSINS_ORDINATEUR, dessinsDuTelephone(ctx.checkpoint)[0]].map((n) => ({ data: assetData(getAsset(dessins[n])!), label: n })),
       arrierePlan: true, maxTokens: CODE_OUTPUT_TOKENS, maxOutputTokens: CODE_OUTPUT_TOKENS, usageKey: `${ctx.job.id}:code`, routing: { difficulty: "complex", prefer: codeModel() } }, CodeSchema));
   let ecrits = 0;
@@ -510,7 +584,7 @@ export async function runDessinJob(ctx: JobContext) {
     return { erreurs, avertissements, exemples, captures, logo };
   });
 
-  const res = { plan: { idee: plan.idee, sections: plan.sections.map((s) => s.nom) }, juge: { corrections: juge.appliquees, ignorees: juge.ignorees, avis: jugement.avis, ...(recopies.length ? { recopies } : {}), code: { corrections: corrigesCode, demandees: jugeCode.corrections.length, avis: jugeCode.avis } }, dessins: Object.values(dessins), photosCreees: creees.filter((c) => c.id).length, photosSecours: secours, photosRefusees: creees.filter((c) => c.refusee).map((c) => ({ section: c.n, produit: c.produit, defaut: c.refusee, assetId: c.id })), fichiers: ecrits, notes: code.notes, controle };
+  const res = { plan: { idee: plan.idee, sections: plan.sections.map((s) => s.nom) }, juge: { corrections: juge.appliquees, ignorees: juge.ignorees, avis: jugement.avis, ...(recopies.length ? { recopies } : {}), code: { corrections: corrigesCode, demandees: jugeCode.corrections.length, avis: jugeCode.avis } }, dessins: Object.values(dessins), photosCreees: creees.filter((c) => c.id).length, photosSecours: secours, photosRefusees: creees.filter((c) => c.refusee).map((c) => ({ section: c.n, produit: c.produit, defaut: c.refusee, assetId: c.id })), ...(imagesDEssai.length ? { imagesDEssai } : {}), fichiers: ecrits, notes: code.notes, controle };
   remember(p.id, { kind: "artifact", key: `syna.dessin.${ctx.job.id}`, value: JSON.stringify(res), source: "local", origin: "system" as never });
   ctx.progress(1, L("Terminé", "Done"));
   return res;
@@ -613,12 +687,18 @@ export function resultatDessin(projectId: string, jobId?: string) {
     const defautDe = (i: number) => d.relecture?.[i]?.defauts ?? [];
     return { etape: "dessins" as const, plan: d.plan, juge: d.juge, dessins: d.dessins, restes, ecransDuTelephone: ecrans, images: d.dessins.map((id, i) => ({ href: lien(id), label: `${noms[i] ?? L("Dessin de ton accueil", "Home page drawing")}${defautDe(i).length ? L(` — encore à reprendre : ${defautDe(i).join(" ; ")}`, ` — still to fix: ${defautDe(i).join("; ")}`) : ""}`, appareil: (i < 3 ? "ordinateur" : "telephone") as "ordinateur" | "telephone" })).filter((x) => x.href) };
   }
-  const r = JSON.parse(row.result) as { photosRefusees?: { section: number; produit: string | null; defaut?: string; assetId: string | null }[]; plan: { idee: string; sections: string[] }; juge: { corrections: number; avis: string }; dessins: string[]; controle: { erreurs: number; avertissements: number; exemples: string[]; captures: { appareil: string; assetId: string | null; debordement: boolean; horsEcran: string[]; manquantes: number; panier?: boolean; produitsAbsents?: string[]; photosRecadrees?: { photo: string; garde: number }[] }[]; /** Les défauts du logo du site codé (absent des anciennes tâches). */ logo?: string[] }; notes: string; photosCreees: number };
+  const r = JSON.parse(row.result) as { imagesDEssai?: { titre: string; id: string | null; gardee: boolean; refait: boolean; defauts: string[] }[]; photosRefusees?: { section: number; produit: string | null; defaut?: string; assetId: string | null }[]; plan: { idee: string; sections: string[] }; juge: { corrections: number; avis: string }; dessins: string[]; controle: { erreurs: number; avertissements: number; exemples: string[]; captures: { appareil: string; assetId: string | null; debordement: boolean; horsEcran: string[]; manquantes: number; panier?: boolean; produitsAbsents?: string[]; photosRecadrees?: { photo: string; garde: number }[] }[]; /** Les défauts du logo du site codé (absent des anciennes tâches). */ logo?: string[] }; notes: string; photosCreees: number };
   const lien = (id: string | null) => (id ? assetUrl({ id }) : null);
-  return { ...r, etape: "code" as const, images: [
+  // Les images d'essai des produits : vues seulement au studio d'essai, avec son réglage (jamais sur un vrai projet, même
+  // si une tâche d'essai les a gardées dans son résultat).
+  const essais = produitsDessinesALEssai() ? r.imagesDEssai ?? [] : [];
+  const { imagesDEssai: _cachees, ...vues } = r;
+  return { ...vues, ...(essais.length ? { imagesDEssai: essais } : {}), etape: "code" as const, images: [
     ...r.dessins.map((id, i) => ({ href: lien(id), label: i < 3 ? L(`Dessin, ordinateur (${i + 1}/3)`, `Drawing, desktop (${i + 1}/3)`) : r.dessins.length === 4 ? L("Dessin, téléphone, le premier écran", "Drawing, phone, the first screen") : L(`Dessin, téléphone, écran ${i - 2}/${r.dessins.length - 3}`, `Drawing, phone, screen ${i - 2}/${r.dessins.length - 3}`) })),
     ...r.controle.captures.map((c) => ({ href: lien(c.assetId), label: L(`Le code affiché sur ${c.appareil}`, `The code on ${c.appareil}`) })),
     // Les photos refusées au contrôle de fidélité se montrent aussi (règle du propriétaire : montrer les images refusées).
     ...(r.photosRefusees ?? []).map((x) => ({ href: lien(x.assetId), label: L(`Photo refusée (section ${x.section}${x.produit ? `, « ${x.produit} »` : ""}) : ${x.defaut ?? ""} — sa vraie photo est posée à la place`, "Rejected photo") })),
+    // Une image d'essai refusée deux fois se montre aussi, dite refusée (le cadre « Ta photo ici » est resté sur le site).
+    ...essais.map((x) => ({ href: lien(x.id), label: x.gardee ? L(`Image d'essai de « ${x.titre} » (créée d'après sa fiche, ce n'est pas une vraie photo)`, `Trial image of "${x.titre}" (not a real photo)`) : L(`Image d'essai de « ${x.titre} » refusée : ${x.defauts.join(" ; ")} — le cadre « Ta photo ici » est resté`, `Rejected trial image of "${x.titre}"`) })),
   ].filter((x) => x.href) };
 }

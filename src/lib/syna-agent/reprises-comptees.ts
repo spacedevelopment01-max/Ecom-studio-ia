@@ -49,6 +49,8 @@ export const TAUX_DES_REPRISES = {
   imageDeLaMarque: { taux: TAUX_NON_MESURE, mesure: false, source: "non mesuré pour la marque finie ; hypothèse d'une sur quatre (src/lib/atelier/prix.ts, REPRISE_PROBABLE.image)" },
   /** Un visuel de publication refait après un refus, par publication. */
   publication: { taux: TAUX_NON_MESURE, mesure: false, source: "non mesuré ; hypothèse d'une sur quatre (src/lib/atelier/prix.ts, REPRISE_PROBABLE.image)" },
+  /** Une image d'essai d'un produit sans photo refaite (l'image et sa relecture), par produit ; studio d'essai seulement. */
+  imageDEssai: { taux: TAUX_NON_MESURE, mesure: false, source: "non mesuré : aucune image d'essai de produit n'a encore été faite pour de vrai (30 novembre 2026) ; hypothèse d'une sur quatre" },
   /** La réponse à un avis Google réécrite après la relecture du code. */
   avisGoogle: { taux: TAUX_NON_MESURE, mesure: false, source: "non mesuré ; hypothèse d'une sur quatre" },
 } as const satisfies Record<string, TauxDeReprise>;

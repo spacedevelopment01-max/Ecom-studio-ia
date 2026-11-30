@@ -817,3 +817,26 @@ Défauts relevés, corrigés sans IA, accord du propriétaire (« Oui ») :
 Tests : `tests/site-dessins-d-abord.test.ts`, `tests/sina-dessiner-puis-coder.test.ts`. **Pas vérifié avec la vraie IA** :
 les dessins, le respect des règles par le modèle d'images, SINA qui attend la réponse ; l'écran n'a pas été capturé.
 L'essai réel des dessins de l'accueil de Havane attend l'accord du propriétaire.
+
+### Les images d'essai des produits (30 novembre 2026, studio d'essai seulement)
+
+Ses mots, pour les essais : « pour l'instant c'est du test donc oui il faut inventer les produits pas le choix ».
+
+- **Quand** : seulement au studio d'essai, avec ses deux réglages (le plafond de l'essai et le réglage des produits
+  dessinés, jamais allumé par défaut). Dans la suite, avant les photos du site, chaque produit sans photo reçoit une image
+  créée d'après sa fiche (sa forme, ses mesures, sa matière et seulement ses teintes), par le même modèle que les photos
+  du site, un seul exemplaire, entier, sans texte ni personne.
+- **Relue** contre sa fiche par le relecteur le plus fort ; refusée, refaite une fois et relue. La reprise est comptée au
+  client, comme toutes les reprises. Refusée deux fois (ou ratée), elle n'est pas posée : le cadre « Ta photo ici »
+  reste, et l'image se montre dite refusée.
+- **Jamais une photo du client** : elle est rangée à part (« image d'essai »), jamais sur la fiche du produit. Elle prend
+  la place de « Ta photo ici » sur la carte du produit et dans ses mises en scène, et le code sait que ce n'est pas sa
+  vraie photo. Un vrai projet ne la crée ni ne la voit jamais, même si une image d'essai existe déjà dans ses fichiers.
+- **Prix** : chaque image compte une photo du site et une relecture ; probable avec une reprise sur quatre (pas encore
+  mesurée), maximum avec chaque image refaite et relue. Pour Havane (trois produits sans photo), la suite passe d'environ
+  1,40 € à environ 1,86 € probables ; le maximum en coulisses passe de 2,24 € à 6,43 €.
+- **Les dessins faits avant le 30 novembre** (havane-3, six écrans de téléphone) : la suite les reprend tels quels, sans
+  rien refaire ; elle ne garde que le premier écran du téléphone, le seul que le code reçoit.
+
+Tests : `tests/produits-d-essai-dessines.test.ts`. **Pas vérifié avec la vraie IA** : la qualité des images d'essai, le
+jugement du relecteur sur elles, leur place réelle sur le site codé.

@@ -295,6 +295,59 @@ export function blocSansPhoto(produits: readonly ProduitDuDessin[], essai: boole
   return `PRODUITS SANS PHOTO (studio d'essai) : chacun est dessiné d'après sa fiche, et rien d'autre : ${sans.map((x) => `« ${x.titre} »${x.mesure ? `, ${x.mesure}` : ""}${x.matiere ? `, en ${x.matiere}` : ""}, ${x.teintes ? `teintes permises : ${x.teintes}, et aucune autre couleur` : "une seule teinte sobre de sa matière"}`).join(" ; ")}. Les couleurs de la marque ne sont jamais celles d'un produit.`;
 }
 
+/**
+ * LES IMAGES D'ESSAI DES PRODUITS (30 novembre 2026, studio d'essai SEULEMENT, `produitsDessinesALEssai`) : avant les
+ * photos de la suite, chaque produit sans photo reçoit une image créée d'après sa fiche (sa forme, ses mesures, sa matière
+ * et seulement ses teintes), relue contre la fiche par le relecteur le plus fort, refaite une fois si elle est refusée. Ce
+ * n'est jamais une photo du client : rangée à part (`ROLE_IMAGE_D_ESSAI`, jamais sur la fiche du produit ni avec ses
+ * photos), elle prend la place du cadre « Ta photo ici » sur sa carte et dans ses mises en scène, et seulement là.
+ */
+export const ROLE_IMAGE_D_ESSAI = "produit-essai";
+/** Ce que la fiche dit d'un produit, pour son image d'essai et sa relecture (rien d'autre). */
+export function ficheDuProduit(x: ProduitDuDessin): string {
+  return [`« ${x.titre} »`, x.mesure ? `mesures : ${x.mesure}` : "", x.matiere ? `matière : ${x.matiere}` : "", x.teintes ? `teintes permises : ${x.teintes}, et aucune autre couleur sur le produit` : "aucune teinte donnée : la couleur naturelle de sa matière, une seule, sans motif"].filter(Boolean).join(" ; ");
+}
+/** La demande de l'image d'essai d'un produit sans photo : d'après sa fiche, rien d'inventé autour. */
+export function demandeImageDEssai(x: ProduitDuDessin): string {
+  return `Photo de produit pour une boutique en ligne, d'après sa FICHE et rien d'autre : ${ficheDuProduit(x)}. La forme est celle que son nom désigne, sous sa forme la plus simple et la plus courante ; ses proportions suivent exactement ses mesures ; sa matière et ses teintes sont celles de la fiche, jamais d'autres (les couleurs d'une marque ne sont jamais celles du produit). UN seul exemplaire, entier, rien de coupé, centré, sur un fond uni clair et doux, posé sur une surface simple, lumière naturelle travaillée, ombre douce, niveau d'une campagne haut de gamme. Aucun détail que la fiche ne donne (aucune décoration, aucune boucle, aucune poche, aucun motif de plus). Aucune personne, aucun visage, aucune main. Aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune étiquette.`;
+}
+/** Les règles de la relecture d'une image d'essai. */
+export const REGLES_DE_L_IMAGE_D_ESSAI = ["forme", "mesure", "matiere", "teinte", "entier", "exemplaire", "ajout", "texte", "personne"] as const;
+export const RelectureImageDEssaiSchema = z.object({
+  defauts: z.array(z.object({ regle: z.enum(REGLES_DE_L_IMAGE_D_ESSAI), detail: z.string().max(300) })).max(10),
+  avis: z.string().max(400),
+});
+export type RelectureImageDEssai = z.infer<typeof RelectureImageDEssaiSchema>;
+export const RELECTURE_IMAGE_D_ESSAI_SYSTEM = `Tu es le relecteur le plus exigeant d'une petite agence ; ce n'est pas toi qui as créé l'image. On te montre UNE photo de produit créée d'après sa fiche, et sa fiche. Tu juges si la photo montre bien CE produit, tel que la fiche le décrit, et rien d'autre ; jamais le goût. Tu ne relèves que les défauts graves, chacun avec sa règle :
+- forme : ce n'est pas l'objet que le nom désigne, ou une forme étrange ou cassée ;
+- mesure : des proportions nettement contraires aux mesures de la fiche ;
+- matiere : une autre matière que celle de la fiche ;
+- teinte : une couleur du produit hors des teintes permises par la fiche ;
+- entier : le produit coupé par le bord de l'image ;
+- exemplaire : plusieurs exemplaires, ou d'autres produits à côté ;
+- ajout : un détail visible que la fiche ne donne pas et qui changerait le produit (un motif, une boucle, une poche, une décoration) ;
+- texte : un texte, une lettre, un chiffre, un logo ou une étiquette ;
+- personne : une personne, un visage ou une main.
+Le fond, la surface et la lumière ne sont jamais des défauts. Chaque défaut dit précisément quoi corriger, en une phrase. Aucun défaut : liste vide. Réponds en JSON : defauts (regle, detail), avis (une phrase).`;
+/** Ce que le relecteur doit savoir de l'image d'essai : la fiche du produit, mot pour mot. */
+export const demandeRelectureImageDEssai = (x: ProduitDuDessin) => `FICHE DU PRODUIT : ${ficheDuProduit(x)}.\nLa photo jointe doit montrer ce produit, un seul exemplaire, entier, sans texte ni personne.`;
+/** La demande d'une image d'essai refusée, refaite une fois : au début ce qu'il faut corriger, puis la même demande. */
+export function demandeImageDEssaiCorrigee(prompt: string, v: RelectureImageDEssai): string {
+  const raisons = [...new Set(v.defauts.map((d) => d.detail.trim().replace(/[.\s]+$/, "")).filter(Boolean))].join(" ; ").slice(0, 1_200);
+  return `CETTE IMAGE EST REFAITE EN ENTIER (le premier essai, refusé, n'est pas joint). Défauts du premier essai, à ne pas refaire : ${raisons}.\n${prompt}`;
+}
+/** Le texte du cadre qui tient la place d'un produit sans photo, tel que le plan l'écrit. */
+export const TA_PHOTO_ICI = "Ta photo ici";
+/**
+ * Le plan donné au code quand des images d'essai existent : les textes « Ta photo ici » retirés des sections qui montrent
+ * un produit, seulement si CHAQUE produit sans photo a son image d'essai (sinon le cadre reste, il tient la place d'un
+ * produit qui n'en a pas). Sans IA.
+ */
+export function planAvecImagesDEssai(plan: PlanPage, sansPhoto: readonly string[], avecImage: readonly string[]): PlanPage {
+  if (!sansPhoto.length || !sansPhoto.every((t) => avecImage.some((a) => plat(a) === plat(t)))) return plan;
+  return { ...plan, sections: plan.sections.map((s) => ({ ...s, textes: s.textes.filter((t) => plat(t) !== plat(TA_PHOTO_ICI)), disposition: s.disposition.replace(/(?:un |le |des |les )?cadres? (?:vides? )?« Ta photo ici »/gi, "l'image du produit") })) };
+}
+
 /** Le nom d'un dessin : les trois morceaux de l'ordinateur, puis les écrans du téléphone (`tel-1`, `tel-2`…). */
 export type CleDuDessin = "1-haut" | "2-milieu" | "3-bas" | `tel-${number}`;
 /** Les trois morceaux de l'ordinateur, dans l'ordre. */
@@ -504,8 +557,9 @@ export function consigneCorrigee(prompt: string, v: RelectureDessin, o: { deja?:
 }
 
 /** La demande de code : le plan complet, l'en-tête, le pied de page, les liens et la liste exacte des fichiers. */
-export function demandeCode(plan: PlanPage, id: Identite, o: { photos: { fichier: string; format: string; description: string }[]; logo: string; logoClair: string; liens: string; /** Les retouches du client après les dessins, ses mots. */ retouches?: string | null }): string {
+export function demandeCode(plan: PlanPage, id: Identite, o: { photos: { fichier: string; format: string; description: string }[]; logo: string; logoClair: string; liens: string; /** Les retouches du client après les dessins, ses mots. */ retouches?: string | null; /** Studio d'essai : les produits qui ont une image d'essai (à la place de « Ta photo ici »). */ imagesDEssai?: readonly string[] }): string {
   return [
+    ...(o.imagesDEssai?.length ? [`IMAGES D'ESSAI (studio d'essai) : ${o.imagesDEssai.map((t) => `« ${t} »`).join(", ")} n'ont pas de vraie photo mais une IMAGE D'ESSAI listée plus bas : elle va sur la carte ou le bloc de ce produit, avec son nom et son prix exacts, à la place du cadre « ${TA_PHOTO_ICI} » (même là où le dessin montre ce cadre), et nulle part ailleurs.`] : []),
     // Les retouches demandées par le client en voyant les dessins (29 novembre 2026) : le dessin n'est pas refait, le code
     // les prend (ses mots, mot pour mot).
     ...(o.retouches?.trim() ? [`RETOUCHES DU CLIENT APRÈS AVOIR VU LES DESSINS (ses mots, prioritaires sur les dessins et sur le plan pour ce qu'elles touchent ; tout le reste suit les dessins) : « ${o.retouches.trim()} »`] : []),
