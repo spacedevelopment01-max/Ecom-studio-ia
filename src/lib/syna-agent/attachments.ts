@@ -304,7 +304,7 @@ export async function accueilDessineImages(projectId: string): Promise<LlmImage[
   // écran est à la taille réelle d'un téléphone : réduit à 768 px de haut (432 de large), ses textes restent lisibles
   // pour SINA, pour environ 440 jetons d'image au lieu de 790 à 1 024 px (six écrans joints à chaque réponse).
   const tel = (r.dessins ?? []).slice(3, 9);
-  if (r.etape === "dessins") for (const [i, id] of tel.entries()) { const d = data(id); if (d) out.push({ data: await sharp(d).resize(ECRAN_DU_TELEPHONE_POUR_SINA, ECRAN_DU_TELEPHONE_POUR_SINA, { fit: "inside" }).png().toBuffer(), label: `Accueil dessiné — téléphone, écran ${i + 1}/${tel.length}, montré au client avec les trois de l'ordinateur (rien n'est encore codé)` }); }
+  if (r.etape === "dessins") for (const [i, id] of tel.entries()) { const d = data(id); if (d) out.push({ data: await sharp(d).resize(ECRAN_DU_TELEPHONE_POUR_SINA, ECRAN_DU_TELEPHONE_POUR_SINA, { fit: "inside" }).png().toBuffer(), label: tel.length === 1 ? "Accueil dessiné — téléphone, le premier écran seul (l'allure ; le reste du téléphone est vérifié sur le site codé), montré au client avec les trois de l'ordinateur (rien n'est encore codé)" : `Accueil dessiné — téléphone, écran ${i + 1}/${tel.length}, montré au client avec les trois de l'ordinateur (rien n'est encore codé)` }); }
   for (const c of (r.controle?.captures ?? []).filter((x) => x.assetId && x.appareil !== "tablette")) {
     const d = data(c.assetId!), meta = d ? await sharp(d).metadata() : null;
     if (!d || !meta?.width || !meta.height) continue;

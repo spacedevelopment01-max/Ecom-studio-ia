@@ -788,11 +788,13 @@ Défauts relevés, corrigés sans IA, accord du propriétaire (« Oui ») :
 
 ## Les dessins d'abord, le code après (29 novembre 2026, demande du propriétaire : « Il faut commencer par juste demander à sina qu'elle nous fasse les images maquette de l'accueil »)
 
-- **Premier temps** (`site.dessiner`, une carte) : le plan de la page, le juge des faits, puis les cinq dessins (ordinateur
-  en trois morceaux, téléphone en deux). La tâche s'arrête là : ni photo du site ni code tant que le client n'a pas
-  répondu.
-- **Le client voit** « Les dessins de ton accueil » dans le fil : l'ordinateur en pleine largeur, le téléphone côte à
-  côte, images entières, agrandissables (`site.dessin.voir`). Jamais le mot « maquette ».
+- **Premier temps** (`site.dessiner`, une carte) : le plan de la page, le juge des faits, puis les dessins (ordinateur en
+  trois morceaux ; depuis le 30 novembre 2026, le seul premier écran du téléphone, en-tête et ouverture, pour l'allure :
+  le reste du téléphone est vérifié sur le site codé, à 390 px). La tâche s'arrête là : ni photo du site ni code tant
+  que le client n'a pas répondu.
+- **Le client voit** « Les dessins de ton accueil » dans le fil : l'ordinateur de haut en bas et, à côté, l'écran du
+  téléphone dans son cadre, avec une ligne qui dit que le reste du téléphone est vérifié sur le vrai site ; images
+  entières, agrandissables (`site.dessin.voir`). Jamais le mot « maquette ».
 - **Second temps** (`site.dessiner` avec `suite:true`, une nouvelle carte), après sa réponse (« c'est bon » ou ses
   retouches, mot pour mot) : les photos, le code et les contrôles, sans refaire ni repayer le plan, le juge et les
   dessins. Ses retouches vont au code et à son juge ; le dessin n'est pas redessiné, et SINA le dit. Redessiner un seul
@@ -802,10 +804,15 @@ Défauts relevés, corrigés sans IA, accord du propriétaire (« Oui ») :
   seulement d'après sa vraie photo, sinon « Ta photo ici ». Le plan et le juge lisent la stratégie choisie et ses limites.
 - **Plafonds** : le plan, le juge, le code et sa relecture prennent le maximum de leur vraie demande ; chaque dessin, la
   réserve de sa vraie demande (`docs/studio/plafonds-des-dessins-de-l-accueil.json`, fiche enrichie de Havane).
-- **Devis** (sans appel) : premier temps environ 0,815 € probable, 1,304 € au plus (plan 0,18, juge 0,06, dessins
-  5 × 0,115 ; essais passés 0,79 € et 0,90 €) ; second temps environ 1,40 € probable, 2,24 € au plus (8 photos à 0,13,
-  code 0,30, relecture 0,06) ; la conversation à part, environ 0,20 à 0,32 €. Le probable du plan passe de 0,12 € à
-  0,18 €, moyenne des trois plans mesurés.
+- **Devis** (sans appel, 30 novembre 2026) : tout est au compte du client, les dessins refaits et leur seconde relecture
+  compris (ses mots : « J'ai dit que j'allais le studio prenais en charge les erreurs, c'est sur le compte des clients »).
+  Premier temps environ 0,62 € probable (plan 0,182, juge 0,058, trois dessins d'ordinateur à 0,048, l'écran du
+  téléphone à 0,055, quatre relectures à 0,028, et l'écran du téléphone refait cinq fois sur six comme dans l'essai
+  havane-3 ; aucun dessin d'ordinateur n'y a été refusé) ; plafond en coulisses 1,49 € (chaque dessin refait et relu deux
+  fois, chaque appel à son plus cher mesuré, plus la réserve de la dernière relecture). Au pire cas (les quatre dessins
+  refusés), la tâche s'arrête avant de dépasser le double du probable et SINA demande. Second temps environ 1,40 €
+  probable (8 photos à 0,13, code 0,30, relecture 0,06) ; la conversation à part, environ 0,20 à 0,32 €. Mesures :
+  `docs/studio/plafonds-des-dessins-de-l-accueil.json`.
 
 Tests : `tests/site-dessins-d-abord.test.ts`, `tests/sina-dessiner-puis-coder.test.ts`. **Pas vérifié avec la vraie IA** :
 les dessins, le respect des règles par le modèle d'images, SINA qui attend la réponse ; l'écran n'a pas été capturé.

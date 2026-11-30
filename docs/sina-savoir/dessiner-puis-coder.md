@@ -69,12 +69,20 @@ méthode a été essayée dans le Studio, étape par étape, et ce cahier garde 
   presque pleine largeur), tout empilé en une colonne, sauf une rangée de petits boutons ou de pastilles. Le premier écran
   porte l'en-tête du téléphone et l'ouverture ; puis une ou deux sections par écran, dans l'ordre, jamais une section
   coupée entre deux écrans ; le dernier porte l'appel final et le pied de page ; quatre à six écrans, répartis par le code.
-  Chaque écran reçoit l'écran d'avant (déjà dessiné) et le haut de la page sur ordinateur, pour l'allure seulement.
+  Depuis le 30 novembre 2026 (décision du propriétaire, « Oui »), SEUL LE PREMIER ÉCRAN est dessiné (l'en-tête du
+  téléphone et l'ouverture), pour montrer l'allure : le modèle d'images rate presque toujours l'empilement sur téléphone
+  (cinq écrans refusés sur six à l'essai réel havane-3), et le Studio vérifie de toute façon le téléphone sur le site
+  codé, à 390 px. Il reçoit le logo et le haut de la page sur ordinateur, pour l'allure seulement. SINA dit au client, en
+  une phrase, que le reste du téléphone est vérifié sur le vrai site. Le code reçoit cet écran comme allure, jamais comme
+  mise en page.
 - Un produit sans vraie photo n'est jamais dessiné : sa place est un cadre « Ta photo ici », et chaque dessin dit
   lesquels.
 - Chaque dessin est relu avant d'être montré, par le relecteur le plus fort, qui n'a pas dessiné : produits, téléphone,
   sections, logo, prix, textes, ouverture, arches, boutons, personnes. Refusé, il est refait une fois avec ce qu'il faut
-  corriger ; refusé encore, il est montré avec son défaut, dit honnêtement au client.
+  corriger ; refusé encore, il est montré avec son défaut, dit honnêtement au client. Le dessin refait et sa seconde
+  relecture sont comptés sur le budget d'IA du client, comme le premier essai (30 novembre 2026, ses mots : « J'ai dit que
+  j'allais le studio prenais en charge les erreurs, c'est sur le compte des clients ») ; la carte les compte dans son coût
+  probable.
 - Le modèle d'images fait des fautes dans les textes (une ligne de prix oubliée, un zéro en trop dans un numéro, un
   panneau inventé) : le dessin sert à l'ALLURE, jamais aux textes. Les textes du site viennent toujours du plan.
 - Sur un fond sombre, le logo est en version claire.

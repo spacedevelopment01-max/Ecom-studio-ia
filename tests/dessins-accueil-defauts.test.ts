@@ -3,8 +3,8 @@
  * corrigés sans aucun appel :
  *  1. sans vraie photo, la place d'un produit est un cadre « Ta photo ici », jamais un produit dessiné ; au studio privé
  *     d'essai seulement, avec un réglage explicite jamais allumé par défaut, il est dessiné d'après sa fiche (ses teintes) ;
- *  2. le téléphone se dessine écran par écran (9:16, à la taille réelle), tout empilé en une colonne ; l'en-tête au
- *     premier écran, l'appel final et le pied de page au dernier ;
+ *  2. le téléphone se dessine écran par écran (9:16, à la taille réelle), tout empilé en une colonne ; depuis le 30
+ *     novembre 2026, seul le premier écran (l'en-tête et l'ouverture) est dessiné, le reste est vérifié sur le site codé ;
  *  3. chaque morceau reçoit SES sections et seulement elles, le morceau d'avant pour la continuité ;
  *  4. le logo joint est posé tel quel, sans mot ajouté ;
  *  5. un prix donné « environ » s'affiche « [À compléter : prix exact] » (plan, contrôle du code, juge) ;
@@ -87,28 +87,29 @@ describe("les défauts des dessins de l'accueil (essai réel du 29 novembre 2026
     expect(fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8")).toContain("const essai = produitsDessinesALEssai();");
   });
 
-  it("2. le téléphone écran par écran (« On est loin d'un rendu téléphone ») : chaque écran en 9:16, à la taille réelle, tout empilé en une colonne ; l'ordinateur en 2:3", async () => {
+  it("2. le téléphone écran par écran (« On est loin d'un rendu téléphone ») : seul le premier écran est dessiné (30 novembre 2026), en 9:16, à la taille réelle, tout empilé en une colonne ; l'ordinateur en 2:3", async () => {
     const plan = planDeLEssai(), c = M.consignesDessins(plan, identite, { produits });
-    // Trois morceaux d'ordinateur, puis les écrans du téléphone : le premier (en-tête et ouverture), une ou deux sections
-    // par écran, le dernier (appel final et pied de page) ; six au plus.
+    // La répartition en écrans reste (le premier : en-tête et ouverture) ; seul le premier écran est dessiné.
     expect(M.ecransDuTelephone(plan)).toEqual([[1], [2], [3, 4], [5, 6], [7, 8], [9]]);
-    expect(c.map((x) => x.nom)).toEqual(["1-haut", "2-milieu", "3-bas", "tel-1", "tel-2", "tel-3", "tel-4", "tel-5", "tel-6"]);
-    expect(c.map((x) => x.aspect)).toEqual(["2:3", "2:3", "2:3", ...Array(6).fill("9:16")]);
-    expect(c.map((x) => x.appareil)).toEqual(["ordinateur", "ordinateur", "ordinateur", ...Array(6).fill("telephone")]);
-    for (const x of c.slice(3)) {
-      expect(x.prompt).toContain(`UN SEUL ÉCRAN de téléphone (écran ${x.ecran!.n} sur 6), tel qu'on le voit en tenant le téléphone : l'image EST l'écran, à la largeur d'un téléphone (390 points), sans cadre ni bord de téléphone autour`);
-      expect(x.prompt).toContain("TAILLE RÉELLE : le texte courant fait environ 16 points sur les 390 de large");
-      expect(x.prompt).toContain("les boutons prennent toute la largeur ou presque");
-      expect(x.prompt).toContain("TOUT EST EMPILÉ EN UNE SEULE COLONNE, sans exception");
-      expect(x.prompt).toContain("un grand chiffre, son texte et sa photo l'un sous l'autre ; une phrase et son bouton l'un sous l'autre");
-      expect(x.prompt).toContain("seule une rangée de petits boutons ou de pastilles peut tenir sur une ligne");
-      expect(x.prompt).toContain("Rien n'est tassé ni réduit pour faire tenir une section");
-      expect(x.prompt).not.toMatch(/TROIS écrans|long et étroit/);
-    }
-    expect(c[3].prompt).toContain("EN-TÊTE DU TÉLÉPHONE, en haut de l'écran, sur une seule ligne : le logo à gauche ; à droite l'icône du PANIER, puis le menu replié en trois traits ; aucun lien du menu écrit en toutes lettres.");
-    expect(c[3].prompt).toContain("L'image 2 est le haut de la même page sur ORDINATEUR, DÉJÀ dessiné : jointe seulement pour les couleurs, les polices et l'allure des photos ; sa mise en page en colonnes n'est jamais reprise");
-    expect(c[8].prompt).toContain("PIED DE PAGE sur fond sombre, en une seule colonne, chaque élément sous le précédent");
-    for (const x of c.slice(4, 8)) expect(x.prompt).not.toMatch(/PIED DE PAGE|EN-TÊTE DU TÉLÉPHONE/);
+    expect(M.ECRANS_DESSINES).toBe(1);
+    expect(c.map((x) => x.nom)).toEqual(["1-haut", "2-milieu", "3-bas", "tel-1"]);
+    expect(c.map((x) => x.aspect)).toEqual(["2:3", "2:3", "2:3", "9:16"]);
+    expect(c.map((x) => x.appareil)).toEqual(["ordinateur", "ordinateur", "ordinateur", "telephone"]);
+    const x = c[3];
+    expect(x.ecran).toEqual({ n: 1, sur: 1 });
+    expect(x.sections).toEqual([1]);
+    expect(x.prompt).toContain("UN SEUL ÉCRAN de téléphone (le premier écran de la page, celui qu'on voit en arrivant), tel qu'on le voit en tenant le téléphone : l'image EST l'écran, à la largeur d'un téléphone (390 points), sans cadre ni bord de téléphone autour");
+    expect(x.prompt).toContain("TAILLE RÉELLE : le texte courant fait environ 16 points sur les 390 de large");
+    expect(x.prompt).toContain("les boutons prennent toute la largeur ou presque");
+    expect(x.prompt).toContain("TOUT EST EMPILÉ EN UNE SEULE COLONNE, sans exception");
+    expect(x.prompt).toContain("un grand chiffre, son texte et sa photo l'un sous l'autre ; une phrase et son bouton l'un sous l'autre");
+    expect(x.prompt).toContain("seule une rangée de petits boutons ou de pastilles peut tenir sur une ligne");
+    expect(x.prompt).toContain("Rien n'est tassé ni réduit pour faire tenir une section");
+    expect(x.prompt).not.toMatch(/TROIS écrans|long et étroit|sur 6|PIED DE PAGE/);
+    expect(x.prompt).toContain("EN-TÊTE DU TÉLÉPHONE, en haut de l'écran, sur une seule ligne : le logo à gauche ; à droite l'icône du PANIER, puis le menu replié en trois traits ; aucun lien du menu écrit en toutes lettres.");
+    expect(x.prompt).toContain("L'image 2 est le haut de la même page sur ORDINATEUR, DÉJÀ dessiné : jointe seulement pour les couleurs, les polices et l'allure des photos ; sa mise en page en colonnes n'est jamais reprise");
+    expect(x.prompt).toContain("L'écran s'arrête nettement en bas, à la fin de la section 1 ou au milieu d'elle ; les sections 2 « Les trois pièces »");
+    expect(x.prompt).toContain("ne sont pas sur cet écran : aucune n'apparaît ici.");
     // Le format demandé à OpenAI : un portrait étroit, plus étroit que l'ordinateur.
     const { mockupImageRoute } = await import("@/lib/syna-agent/mockup-code/tools");
     const modele = mockupImageRoute().model;
@@ -141,23 +142,24 @@ describe("les défauts des dessins de l'accueil (essai réel du 29 novembre 2026
     const dans = (x: { prompt: string }) => plan.sections.map((_s, i) => i + 1).filter((n) => x.prompt.includes(`SECTION ${n} « `));
     const ordi = c.slice(0, 3).flatMap(dans), tel = c.slice(3).flatMap(dans);
     expect(ordi).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    expect(tel).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    // Le téléphone : le premier écran seul, l'ouverture (le reste est vérifié sur le site codé).
+    expect(tel).toEqual([1]);
     for (const x of c) expect(dans(x)).toEqual(x.sections);
-    // Seul le morceau (ou l'écran) d'avant est joint, en « suite » ; chaque écran reçoit aussi le haut de l'ordinateur, en
-    // « allure » ; le logo, au premier écran (tel quel) et au dernier (déjà clair, pour le pied de page).
+    // Seul le morceau d'avant est joint, en « suite » ; l'écran du téléphone reçoit le logo (tel quel) et le haut de
+    // l'ordinateur, en « allure ».
     expect(c.map((x) => x.refs.map((r) => `${r.cle}:${r.role}`))).toEqual([
       ["logo:logo"], ["1-haut:suite"], ["logo-clair:logo", "2-milieu:suite"],
-      ["logo:logo", "1-haut:allure"], ["tel-1:suite", "1-haut:allure"], ["tel-2:suite", "1-haut:allure"], ["tel-3:suite", "1-haut:allure"], ["tel-4:suite", "1-haut:allure"], ["logo-clair:logo", "tel-5:suite", "1-haut:allure"],
+      ["logo:logo", "1-haut:allure"],
     ]);
     expect(c[2].prompt).toContain("L'image 2 est le morceau d'avant de la page, DÉJÀ dessiné : elle sert seulement à garder la même largeur, les mêmes marges, les mêmes polices et la même allure ; aucune de ses sections n'est redessinée ici (déjà dessinées : 1 « Ouverture », 2 « Les trois pièces »");
     expect(c[2].prompt).toContain("il COMMENCE directement par la section 7");
-    expect(c[5].prompt).toContain("L'image 1 est l'écran d'avant sur le même téléphone, DÉJÀ dessiné");
-    expect(c[5].prompt).toContain("(déjà dessinées : 1 « Ouverture », 2 « Les trois pièces »)");
-    expect(c[5].prompt).toContain("l'écran COMMENCE directement par la section 3");
-    expect(c[5].prompt).toContain("aucune de ses sections n'est redessinée ici, sauf celles de cet écran");
+    expect(c[3].prompt).toContain("aucune de ses sections n'est redessinée ici, sauf celle de cet écran");
+    // Le relecteur de l'écran sait que les autres sections n'y sont pas.
+    expect(M.demandeDeRelecture(plan, c[3], { produits })).toContain("SECTIONS QUI NE SONT PAS SUR CET ÉCRAN, qui ne doivent PAS être ici : 2 « Les trois pièces »");
     expect(c[0].prompt).toContain("L'image s'arrête nettement à la fin de la section 3 ; les sections 4 « Fait main »");
     // Ce que chaque dessin sait déjà dessiné (pour la reprise et pour le relecteur).
-    expect(c.map((x) => x.deja)).toEqual([[], [1, 2, 3], [1, 2, 3, 4, 5, 6], [], [1], [1, 2], [1, 2, 3, 4], [1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6, 7, 8]]);
+    expect(c.map((x) => x.deja)).toEqual([[], [1, 2, 3], [1, 2, 3, 4, 5, 6], []]);
+    expect(c[3].ailleurs).toEqual([2, 3, 4, 5, 6, 7, 8, 9]);
     // L'image jointe en « suite » est annoncée comme déjà dessinée, jamais « à reproduire fidèlement ».
     const r = MP.imageReferencePrompt("x", ["logo", "suite", "allure"]);
     expect(r).toContain("image 2 : la partie de la même page DÉJÀ dessinée, jointe seulement pour garder la même allure (largeur, marges, polices, couleurs) : n'en redessine aucune section");
@@ -186,9 +188,9 @@ describe("les défauts des dessins de l'accueil (essai réel du 29 novembre 2026
 
   it("4. le logo joint est posé tel quel et en entier (toutes ses lignes) ; dans le pied de page, il est joint déjà clair sur le fond sombre ; le relecteur le compare", async () => {
     const c = M.consignesDessins(planDeLEssai(), identite, { produits, ligneDuLogo: ["LIGNE · SOUS · LE NOM"] });
-    // Chaque dessin qui montre le logo le reçoit : l'en-tête (haut de l'ordinateur, premier écran) et le pied (bas, dernier écran).
+    // Chaque dessin qui montre le logo le reçoit : l'en-tête (haut de l'ordinateur, écran du téléphone) et le pied (bas de l'ordinateur).
     const avecLogo = c.filter((x) => x.entete || x.pied).map((x) => x.nom);
-    expect(avecLogo).toEqual(["1-haut", "3-bas", "tel-1", "tel-6"]);
+    expect(avecLogo).toEqual(["1-haut", "3-bas", "tel-1"]);
     for (const x of c) expect(x.refs.some((r) => r.role === "logo"), x.nom).toBe(avecLogo.includes(x.nom));
     for (const x of c.filter((y) => y.refs.some((r) => r.cle === "logo"))) expect(x.prompt).toContain("Le LOGO fourni (image 1) est posé tel quel, en ENTIER, avec TOUTES ses lignes, y compris la petite ligne sous le nom (« LIGNE · SOUS · LE NOM »), assez grand pour qu'elle reste lisible, même sur le téléphone ; jamais réduit au seul nom, sans aucun mot ajouté, retiré ou changé");
     for (const x of c.filter((y) => y.refs.some((r) => r.cle === "logo-clair"))) {
@@ -222,14 +224,15 @@ describe("les défauts des dessins de l'accueil (essai réel du 29 novembre 2026
     expect(r).not.toMatch(/image 2/);
   });
 
-  it("2. la suite (photos et code) reprend les écrans du téléphone de la tâche des dessins, dans l'ordre, et les deux dessins d'une tâche plus ancienne", async () => {
+  it("2. la suite (photos et code) reprend l'écran du téléphone de la tâche des dessins, les écrans d'une tâche plus ancienne, dans l'ordre, et les deux dessins d'une tâche plus ancienne encore", async () => {
     const J = await import("@/lib/syna-agent/dessin/job");
     const cp = (noms: string[]) => Object.fromEntries([...noms.map((n) => [`dessin:${n}`, n]), ...noms.map((n) => [`relecture:${n}`, {}]), ["dessin:tel-2:reprise", "x"], ["plan", {}]]);
     expect(J.dessinsDuTelephone(cp(["1-haut", "2-milieu", "3-bas", "tel-10", "tel-2", "tel-1"]))).toEqual(["tel-1", "tel-2", "tel-10"]);
     expect(J.dessinsDuTelephone(cp(["1-haut", "2-milieu", "3-bas", "5-tel-bas", "4-tel-haut"]))).toEqual(["4-tel-haut", "5-tel-bas"]);
+    expect(J.dessinsDuTelephone(cp(["1-haut", "2-milieu", "3-bas", "tel-1"]))).toEqual(["tel-1"]);
     const job = fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8");
     expect(job).toContain("images: [...DESSINS_ORDINATEUR, dessinsDuTelephone(ctx.checkpoint)[0]].map(");
-    expect(job).toContain("!DESSINS_ORDINATEUR.every((n) => reprises.includes(`dessin:${n}`)) || dessinsDuTelephone(cp).length < 2");
+    expect(job).toContain("!DESSINS_ORDINATEUR.every((n) => reprises.includes(`dessin:${n}`)) || dessinsDuTelephone(cp).length < 1");
   });
 
   it("5. un prix donné « environ » ou en fourchette s'affiche « [À compléter : prix exact] » ; un prix exact est repris tel quel", () => {
@@ -269,7 +272,7 @@ describe("les défauts des dessins de l'accueil (essai réel du 29 novembre 2026
     expect(d1).toContain("OUVERTURE : la section 1 est une grande photo pleine avec son titre posé dessus.");
     expect(d3).toContain("OUVERTURE : ce dessin ne la contient pas : la règle ne s'applique pas.");
     expect(d3).toContain("SECTIONS DÉJÀ DESSINÉES dans les dessins d'avant, qui ne doivent JAMAIS être ici, même en partie (sa photo, son titre ou son bouton) : 1 « Ouverture », 2 « Les trois pièces »");
-    expect(d4).toContain("DESSIN : vue TÉLÉPHONE, UN seul écran (écran 1 sur 6), à la taille réelle d'un téléphone (texte courant vers 16 points sur 390 de large), tout empilé en une seule colonne, morceau tel-1.");
+    expect(d4).toContain("DESSIN : vue TÉLÉPHONE, UN seul écran (le premier écran de la page), à la taille réelle d'un téléphone (texte courant vers 16 points sur 390 de large), tout empilé en une seule colonne, morceau tel-1.");
     expect(d4).toContain("EN-TÊTE : celui du téléphone (le logo à gauche, le menu replié en trois traits à droite)");
     expect(d1).toContain("« Sac cabas » SANS photo : jamais dessiné, sa place est un cadre « Ta photo ici »");
     expect(d1).toContain(`PRIX : tels qu'écrits dans les textes attendus ; « ${M.PRIX_A_COMPLETER} » est juste.`);

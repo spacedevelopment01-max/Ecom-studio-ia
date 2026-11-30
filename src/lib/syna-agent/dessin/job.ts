@@ -20,7 +20,6 @@ import { assetData, assetUrl, getAsset, saveAsset } from "../../library";
 import type { z } from "zod";
 import { llmJson, plafondDuPremierAppel, type LlmCall } from "../../ai/llm";
 import { withTrace } from "../../ai/trace";
-import { aLaChargeDuStudio } from "../../billing";
 import { aiSitePageMockup, aiSitePhoto, imageReferencePrompt, photoRequestMaxMicro, PUBLICATION_PROMPT_MAX_BYTES, withQuotedImageRoute } from "../../ai/media-providers";
 import { getSetting } from "../../settings";
 import type { CostEstimate } from "../types";
@@ -39,7 +38,7 @@ import { buildSpec } from "../../theme/directions";
 import { contentFromInput, libraryFiller } from "../../theme/library-fill";
 import { localCopy } from "../../engine/local-copy";
 import { emptyProduct } from "../../project-types";
-import { controleDuLogo, DESSINS_ORDINATEUR, ECRANS_DU_TELEPHONE, recopiesDuPlan, recopiesPourLeJuge, appliquerJugement, consigneCorrigee, demandeDeRelecture, produitsDessinesALEssai, RELECTURE_DESSIN_SYSTEM, RelectureDessinSchema, type ProduitDuDessin, type RelectureDessin, insecables, FIDELE_SYSTEM, FideleSchema, morceauxSurs, nettoyerPlan, corrigerFichiers, textesDuCode, CODE_SYSTEM, CodeSchema, cheminSur, consignesDessins, demandeCode, JUGE_SYSTEM, JugementSchema, PLAN_SYSTEM, PlanSchema, slugMarque, type Identite, type PlanPage } from "./methode";
+import { controleDuLogo, DESSINS_ORDINATEUR, ECRANS_DESSINES, recopiesDuPlan, recopiesPourLeJuge, appliquerJugement, consigneCorrigee, demandeDeRelecture, produitsDessinesALEssai, RELECTURE_DESSIN_SYSTEM, RelectureDessinSchema, type ProduitDuDessin, type RelectureDessin, insecables, FIDELE_SYSTEM, FideleSchema, morceauxSurs, nettoyerPlan, corrigerFichiers, textesDuCode, CODE_SYSTEM, CodeSchema, cheminSur, consignesDessins, demandeCode, JUGE_SYSTEM, JugementSchema, PLAN_SYSTEM, PlanSchema, slugMarque, type Identite, type PlanPage } from "./methode";
 import { causePourLeClient } from "../../ai/phrase-pour-le-client";
 import { phraseDuLogoFini } from "../planche-de-marque";
 import { sinaModels } from "../models";
@@ -48,13 +47,13 @@ import { faitDe, faitsDuFil, nomsDonnes } from "../faits-a-montrer";
 export const SINA_DESSIN_JOB = "syna.dessin";
 /**
  * DESSINER PUIS CODER, EN DEUX TEMPS (29 novembre 2026, demande du propriétaire : « Il faut commencer par juste demander à
- * sina qu'elle nous fasse les images maquette de l'accueil ») : `phase: "dessins"` fait le plan, le juge et les cinq
- * dessins, puis s'arrête ; le client les regarde et répond. `phase: "suite"` part de ces dessins validés (`depuis` : la
+ * sina qu'elle nous fasse les images maquette de l'accueil ») : `phase: "dessins"` fait le plan, le juge et les
+ * dessins (trois pour l'ordinateur, le premier écran du téléphone depuis le 30 novembre 2026), puis s'arrête ; le client les regarde et répond. `phase: "suite"` part de ces dessins validés (`depuis` : la
  * tâche des dessins, dont les étapes sont reprises telles quelles, jamais repayées) et fait les photos, le code et les
  * contrôles, avec ses retouches (`retouches`, ses mots). Sans `phase` : une ancienne création, faite d'une traite.
  */
 export type DessinPhase = "dessins" | "suite";
-export type DessinPayload = { projectId: string; userId: string; conversationId: string; runId: string; capMicro: number; consigne?: string | null; /** Numéro de la relance d'une création coupée (le Studio renvoie alors, une fois, l'appel coupé). */ relance?: number; phase?: DessinPhase; /** La tâche des dessins validés (phase « suite »). */ depuis?: string; /** Les retouches du client après les dessins, avec ses mots (phase « suite »). */ retouches?: string | null; /** La borne du Studio (les dessins refaits et leur seconde relecture, à sa charge), hors du plafond du client. */ studioCapMicro?: number };
+export type DessinPayload = { projectId: string; userId: string; conversationId: string; runId: string; capMicro: number; consigne?: string | null; /** Numéro de la relance d'une création coupée (le Studio renvoie alors, une fois, l'appel coupé). */ relance?: number; phase?: DessinPhase; /** La tâche des dessins validés (phase « suite »). */ depuis?: string; /** Les retouches du client après les dessins, avec ses mots (phase « suite »). */ retouches?: string | null; /** La borne du Studio : 0 depuis le 30 novembre 2026 (les dessins refaits sont comptés au client) ; une tâche plus ancienne garde la sienne. */ studioCapMicro?: number };
 
 /** Le modèle qui code (réglage « site.code_model ») : Sol 6.2 d'OpenAI, choisi par le propriétaire le 19 novembre 2026. */
 export function codeModel(): { provider: "anthropic" | "openai" | "google"; model: string; effort?: "low" | "medium" | "high" } {
@@ -71,29 +70,31 @@ export function codeModel(): { provider: "anthropic" | "openai" | "google"; mode
 export const CODE_OUTPUT_TOKENS = 48_000;
 /** Mesures de l'essai du 19 novembre 2026 (micro-euros), avec leur plafond. */
 export const DESSIN_COUTS = {
-  // Probable : l'essai réel de Havane du 29 novembre 2026 (plan 0,1648 € ; juge 0,0474 €), sur la fiche la plus récente.
-  plan: { probable: 165_000, max: 400_000 },
-  juge: { probable: 50_000, max: 300_000 },
+  // Probable : le dernier essai réel de Havane (havane-3, 29 novembre 2026 au soir : plan 0,1816 € ; juge 0,0583 €). Les
+  // deux essais d'avant : plan 0,1648 € et 0,2268 € ; juge 0,0474 € et 0,0604 €.
+  plan: { probable: 182_000, max: 400_000 },
+  juge: { probable: 58_000, max: 300_000 },
   // Réserve prise par le Studio avant chaque dessin : 0,186 € mesuré le 19 novembre 2026 (essai réel : un plafond de
   // 0,16 € a arrêté la tâche avant le premier dessin). Le plafond suit la vraie réserve (imageMaxMicro).
   image: { probable: 115_000, max: 200_000 },
   /**
-   * UN DESSIN de l'accueil : 0,0465 à 0,0562 € dans l'essai réel de Havane (29 novembre 2026, cinq dessins, 0,2516 €). Le
-   * plafond est celui d'une image (imageMaxMicro), format du téléphone compris.
+   * UN DESSIN DE L'ORDINATEUR : la moyenne des trois dessins de l'essai réel havane-3 (29 novembre 2026, 1024 × 1536 :
+   * 0,0443 à 0,0521 €, moyenne 0,0479 €). Le plafond est celui d'une image (imageMaxMicro).
    */
-  dessin: { probable: 55_000 },
+  dessin: { probable: 48_000 },
   /**
-   * UN ÉCRAN DU TÉLÉPHONE : le coût mesuré d'un dessin de téléphone dans le second essai réel de Havane (29 novembre 2026,
-   * 1152 × 2048, deux images jointes) : 0,0539 à 0,0562 €. Un écran porte moins de sections, mais autant d'images jointes.
+   * L'ÉCRAN DU TÉLÉPHONE (le premier, en-tête et ouverture) : 0,0540 € à l'essai réel havane-3 (1152 × 2048, deux images
+   * jointes), 0,0559 € à havane-2 ; refait : 0,0548 €.
    */
   ecran: { probable: 55_000 },
   /**
    * LA RELECTURE D'UN DESSIN (29 novembre 2026) : le modèle de texte le plus fort, effort élevé, le dessin, le logo, la
-   * demande, une réponse courte. Probable : la moyenne mesurée des neuf relectures du second essai réel de Havane (0,0223 à
-   * 0,0438 €, la première écrit sa consigne en mémoire ; moyenne 0,0289 €). Plafond : la borne de son premier appel,
-   * mesurée sans appel sur la fiche de Havane (0,29 à 0,41 €).
+   * demande, une réponse courte. Probable : la moyenne des quatre premières relectures de l'essai réel havane-3 (les trois
+   * de l'ordinateur et le premier écran du téléphone : 0,0195 à 0,0411 €, la première écrit sa consigne en mémoire ;
+   * moyenne 0,0279 €) ; une seconde relecture y a coûté 0,0239 €. Plafond : la borne de son premier appel, mesurée sans
+   * appel sur la fiche de Havane (0,27 à 0,40 €).
    */
-  relecture: { probable: 30_000, max: 420_000 },
+  relecture: { probable: 28_000, max: 420_000 },
   code: { probable: 300_000, max: 900_000 },
   /**
    * Contrôle de fidélité d'une photo qui met un produit en scène (deux images, une courte réponse). Plafond : la réserve
@@ -117,49 +118,68 @@ export function plafondDuDessin(prompt: string, roles: readonly string[], aspect
 export const PHOTOS_ACCUEIL = 8;
 
 /**
- * La part des dessins refusés à la relecture, refaits une fois (29 novembre 2026) : mesurée dans les deux essais réels de
- * Havane, quatre dessins sur cinq chaque fois. Elle ne sert qu'au probable du Studio : un dessin refait et sa seconde
- * relecture sont À LA CHARGE DU STUDIO (décision du propriétaire du 29 novembre 2026, « Oui »), comme les reprises des
- * images de la marque, jamais comptés sur le budget d'IA du client.
+ * LES DESSINS REFAITS SONT COMPTÉS AU CLIENT (30 novembre 2026, correction du propriétaire, mot pour mot : « J'ai dit que
+ * j'allais le studio prenais en charge les erreurs, c'est sur le compte des clients »). Un dessin refusé à la relecture
+ * est refait une fois et relu, sur son budget d'IA, et la carte compte ces reprises dans son coût probable, à la part
+ * MESURÉE dans le dernier essai réel (havane-3, 29 novembre 2026 au soir) :
+ *  - l'ordinateur : aucun des trois dessins refusé (havane-2, avant les corrections de la reprise : deux sur trois) ;
+ *  - le téléphone : cinq écrans refusés sur six (le premier écran, refusé dans havane-2 comme dans havane-3).
  */
-export const PART_DES_DESSINS_REFAITS = 0.8;
+export const PART_DES_DESSINS_REFAITS = { ordinateur: 0, telephone: 5 / 6 } as const;
 /** Les dessins de l'ordinateur (trois morceaux). */
 export const DESSINS_ORDINATEUR_N = 3;
-/** Les écrans du téléphone comptés au devis, avant le plan : le plus grand nombre (ecransDuTelephone, au plus six). */
-export const ECRANS_AU_DEVIS = ECRANS_DU_TELEPHONE.max;
-/** Les dessins de l'accueil comptés au devis : trois pour l'ordinateur, puis les écrans du téléphone. */
+/** Les écrans du téléphone comptés au devis : le seul dessiné, le premier (`ECRANS_DESSINES`, 30 novembre 2026). */
+export const ECRANS_AU_DEVIS = ECRANS_DESSINES;
+/** Les dessins de l'accueil comptés au devis : trois pour l'ordinateur, puis l'écran du téléphone. */
 export const DESSINS_DE_L_ACCUEIL = DESSINS_ORDINATEUR_N + ECRANS_AU_DEVIS;
-/** Le plafond des dessins : le double du probable, la limite au-delà de laquelle SINA demande toujours avant de continuer. */
+/** Le double du probable : au-delà, SINA demande toujours avant de continuer (règle de la dépense annoncée). */
 export const MULTIPLE_DU_PLAFOND_DES_DESSINS = 2;
+/**
+ * Les appels les plus chers mesurés dans les essais réels des dessins de Havane (havane-2 et havane-3, 29 novembre 2026,
+ * `appels.json`) : le plan 0,2268 €, le juge 0,0604 €, un dessin 0,0594 €, une relecture 0,0438 €. Ils servent au pire
+ * cas du plafond de la tâche (chaque dessin refait et relu deux fois, chaque appel à son plus cher).
+ */
+export const PIRES_COUTS_MESURES = { plan: 226_839, juge: 60_372, dessin: 59_445, relecture: 43_816 } as const;
 /** Le prix de l'accueil dessiné puis codé, d'une traite (ancienne création) : le premier temps puis le second. */
 export function dessinQuote(photosACreer: number): CostEstimate {
   const d = dessinsQuote(), s = suiteQuote(photosACreer), probable = d.probableMicro! + s.probableMicro!;
-  return { probableMicro: probable, maxMicro: Math.min(d.maxMicro + s.maxMicro, Math.round(probable * 1.6)), ...repriseDesDessins(), label: L("l'accueil de ton site, réfléchi, dessiné sur ordinateur et sur téléphone, puis codé et vérifié", "your home page, planned, drawn, coded and checked") };
+  return { probableMicro: probable, maxMicro: Math.max(d.maxMicro, Math.min(d.maxMicro + s.maxMicro, Math.round(probable * 1.6))), studioMaxMicro: 0, studioProbableMicro: 0, label: L("l'accueil de ton site, réfléchi, dessiné sur ordinateur et sur téléphone, puis codé et vérifié", "your home page, planned, drawn, coded and checked") };
 }
 /**
- * Le prix du premier temps, côté client : le plan de la page, sa relecture par le juge, les dessins (trois pour
- * l'ordinateur, six écrans au plus pour le téléphone) et la PREMIÈRE
- * relecture de chacun (maximum : borné au double du probable annoncé). Un dessin refusé est refait une fois et relu, à la
- * charge du Studio (`aLaChargeDuStudio`) : sa borne (`studioMaxMicro`, chaque dessin refait et relu) est enregistrée à
- * part dans la tâche ; le garde-fou de la tâche protège toujours le total réel (plafond du client plus borne du Studio).
+ * Le prix du premier temps, tout au compte du client (30 novembre 2026) : le plan de la page, sa relecture par le juge,
+ * les quatre dessins (trois pour l'ordinateur, le premier écran du téléphone), la première relecture de chacun, et les
+ * dessins refaits avec leur seconde relecture.
+ *  - Probable (le seul chiffre que voit le client, en pourcentage) : les reprises à leur part mesurée
+ *    (`PART_DES_DESSINS_REFAITS`).
+ *  - Plafond de la tâche (en coulisses) : TOUTES les reprises, chaque dessin refait une fois et relu deux fois, chaque
+ *    appel à son plus cher mesuré, plus la réserve entière de la toute dernière relecture ; jamais moins que le double du
+ *    probable. Aucune borne du Studio (`studioMaxMicro` 0) : rien n'est à sa charge.
  */
 export function dessinsQuote(): CostEstimate {
   const c = DESSIN_COUTS, n = DESSINS_DE_L_ACCUEIL;
-  const probable = c.plan.probable + c.juge.probable + probableDesDessins();
-  const max = c.plan.max + c.juge.max + n * (imageMaxMicro() + c.relecture.max);
-  // Borné au double du probable annoncé (règle du coût probable seul : jamais au-delà du double sans lui demander).
-  const borne = MULTIPLE_DU_PLAFOND_DES_DESSINS * probable;
-  return { probableMicro: probable, maxMicro: Math.min(max, Math.round(borne)), ...repriseDesDessins(), label: L("les dessins de ton accueil : je réfléchis à toute la page, je fais relire chaque fait, puis je la dessine sur ordinateur et sur téléphone et je relis chaque dessin", "your home page drawings: planned, fact-checked, drawn for desktop and phone") };
+  const probable = c.plan.probable + c.juge.probable + probableDesDessins() + probableDesReprises();
+  const max = Math.max(pireCasDesDessins(), Math.round(MULTIPLE_DU_PLAFOND_DES_DESSINS * probable));
+  // Jamais au-delà de la somme des réserves de chaque appel (chaque dessin et chaque relecture faits deux fois).
+  const reserves = c.plan.max + c.juge.max + 2 * n * (imageMaxMicro() + c.relecture.max);
+  return { probableMicro: probable, maxMicro: Math.min(max, reserves), studioMaxMicro: 0, studioProbableMicro: 0, label: L("les dessins de ton accueil : je réfléchis à toute la page, je fais relire chaque fait, puis je la dessine sur ordinateur, avec le premier écran sur téléphone, et je relis chaque dessin", "your home page drawings: planned, fact-checked, drawn for desktop and the first phone screen") };
 }
-/** Ce que le Studio prend à sa charge : chaque dessin refait une fois et relu (au plus), la part supposée (probable). */
-export function repriseDesDessins(): { studioMaxMicro: number; studioProbableMicro: number } {
-  const c = DESSIN_COUTS, n = DESSINS_DE_L_ACCUEIL;
-  return { studioMaxMicro: Math.ceil(n * (imageMaxMicro() + c.relecture.max)), studioProbableMicro: Math.round(PART_DES_DESSINS_REFAITS * probableDesDessins()) };
+/**
+ * Le pire cas de la tâche des dessins : chaque dessin refusé, refait et relu deux fois, chaque appel déjà fait à son plus
+ * cher mesuré (`PIRES_COUTS_MESURES`), et la réserve entière de la dernière relecture (`DESSIN_COUTS.relecture.max`).
+ */
+export function pireCasDesDessins(): number {
+  const w = PIRES_COUTS_MESURES, n = DESSINS_DE_L_ACCUEIL;
+  return w.plan + w.juge + 2 * n * w.dessin + (2 * n - 1) * w.relecture + DESSIN_COUTS.relecture.max;
 }
-/** Le probable des dessins et de leur première relecture : trois morceaux d'ordinateur, puis les écrans du téléphone. */
+/** Le probable des dessins et de leur première relecture : trois morceaux d'ordinateur, puis l'écran du téléphone. */
 export function probableDesDessins(): number {
   const c = DESSIN_COUTS;
   return DESSINS_ORDINATEUR_N * (c.dessin.probable + c.relecture.probable) + ECRANS_AU_DEVIS * (c.ecran.probable + c.relecture.probable);
+}
+/** Le probable des dessins refaits et de leur seconde relecture, à la part mesurée de chaque appareil. */
+export function probableDesReprises(): number {
+  const c = DESSIN_COUTS, r = PART_DES_DESSINS_REFAITS;
+  return Math.round(r.ordinateur * DESSINS_ORDINATEUR_N * (c.dessin.probable + c.relecture.probable) + r.telephone * ECRANS_AU_DEVIS * (c.ecran.probable + c.relecture.probable));
 }
 /** Le prix du second temps, à partir des dessins validés : les photos, leur contrôle, le code et la relecture du code. */
 export function suiteQuote(photosACreer: number): CostEstimate {
@@ -284,7 +304,7 @@ export async function runDessinJob(ctx: JobContext) {
     const src = one<{ checkpoint: string | null; project_id: string; status: string }>("SELECT checkpoint, project_id, status FROM jobs WHERE id = ? AND type = ?", a.depuis, SINA_DESSIN_JOB);
     const cp = (() => { try { return JSON.parse(src?.checkpoint ?? "{}") as Record<string, unknown>; } catch { return {}; } })();
     const reprises = src?.project_id === p.id && src.status === "done" ? etapesDesDessins(cp) : [];
-    if (!reprises.includes("plan") || !reprises.includes("juge") || !DESSINS_ORDINATEUR.every((n) => reprises.includes(`dessin:${n}`)) || dessinsDuTelephone(cp).length < 2) throw new UserFacingError(L("Les dessins validés de ton accueil sont introuvables : rien n'a été dépensé.", "Your approved drawings could not be found: nothing was spent."));
+    if (!reprises.includes("plan") || !reprises.includes("juge") || !DESSINS_ORDINATEUR.every((n) => reprises.includes(`dessin:${n}`)) || dessinsDuTelephone(cp).length < 1) throw new UserFacingError(L("Les dessins validés de ton accueil sont introuvables : rien n'a été dépensé.", "Your approved drawings could not be found: nothing was spent."));
     for (const k of reprises) if (!(k in ctx.checkpoint)) ctx.save(k, cp[k]);
   }
 
@@ -304,7 +324,7 @@ export async function runDessinJob(ctx: JobContext) {
   // La stratégie jamais recopiée : ce que le juge n'a pas réécrit est signalé dans le compte rendu, jamais laissé en silence.
   const recopies = recopiesDuPlan(plan, strategie).map((x) => `section ${x.section} : ${x.recopies.map(recopieEnClair).join(" ; ")}`);
 
-  // 3) Les dessins : trois pour l'ordinateur, deux pour le téléphone, chacun relu avant d'être montré.
+  // 3) Les dessins : trois pour l'ordinateur, le premier écran du téléphone, chacun relu avant d'être montré.
   const produitsAvecPhoto = p.business === "services" ? [] : listProducts(p.id).flatMap((x) => { const ph = x.data.images.find((im) => im.assetId)?.assetId; return ph ? [{ titre: x.data.title, photo: ph }] : []; }).slice(0, 4);
   const produits = produitsDuDessin(p, a.conversationId);
   // Le studio privé d'essai seulement, avec son réglage explicite : un produit sans photo y est dessiné d'après sa fiche.
@@ -354,11 +374,11 @@ export async function runDessinJob(ctx: JobContext) {
     let final = premierDessin, verdict = v1;
     // Refusé : refait UNE fois, la même consigne avec au début ce qu'il faut corriger, puis relu. Refusé encore : montré
     // tel quel, son défaut dit honnêtement au client (jamais un troisième dessin).
-    // Le dessin refait et sa seconde relecture sont À LA CHARGE DU STUDIO (décision du propriétaire du 29 novembre 2026),
-    // comme les reprises des images de la marque : rien n'est compté sur le budget d'IA du client.
+    // Le dessin refait et sa seconde relecture sont comptés au CLIENT, comme le premier essai (30 novembre 2026, « c'est
+    // sur le compte des clients ») ; la carte les compte dans son coût probable.
     if (v1.defauts.length) {
-      final = await aLaChargeDuStudio(() => dessiner(`dessin:${c.nom}:reprise`, consigneCorrigee(prompt, v1, c.deja.length ? { deja: c.deja.map((n) => `${n} « ${plan.sections[n - 1].nom} »`).join(", "), premiere: c.sections[0] } : {})));
-      verdict = await aLaChargeDuStudio(() => relire(`relecture:${c.nom}:reprise`, final));
+      final = await dessiner(`dessin:${c.nom}:reprise`, consigneCorrigee(prompt, v1, c.deja.length ? { deja: c.deja.map((n) => `${n} « ${plan.sections[n - 1].nom} »`).join(", "), premiere: c.sections[0] } : {}));
+      verdict = await relire(`relecture:${c.nom}:reprise`, final);
     }
     dessins[c.nom] = final;
     relectures.push({ nom: c.nom, refait: v1.defauts.length > 0, defauts: verdict.defauts.map((d) => d.detail) });
@@ -580,21 +600,23 @@ export function resultatDessin(projectId: string, jobId?: string) {
     : one<{ result: string | null }>("SELECT result FROM jobs WHERE project_id = ? AND type = ? AND status = 'done' ORDER BY created_at DESC LIMIT 1", projectId, SINA_DESSIN_JOB);
   if (!row?.result) return null;
   const d = JSON.parse(row.result) as { etape?: "dessins"; plan: { idee: string; sections: string[] }; juge: { corrections: number; avis: string }; dessins: string[]; relecture?: { nom: string; refait: boolean; defauts: string[] }[] };
-  // Premier temps : seulement les cinq dessins, en grand, avec des mots simples (jamais « maquette »).
+  // Premier temps : seulement les dessins, en grand, avec des mots simples (jamais « maquette »).
   if (d.etape === "dessins") {
     const lien = (id: string | null) => (id ? assetUrl({ id }) : null);
-    // Les trois morceaux de l'ordinateur, puis les écrans du téléphone, dans l'ordre (deux pour une tâche plus ancienne).
+    // Les trois morceaux de l'ordinateur, puis le premier écran du téléphone (depuis le 30 novembre 2026) ; une tâche plus
+    // ancienne : ses écrans dans l'ordre (six au plus), ou ses deux dessins du téléphone.
     const ecrans = Math.max(0, d.dessins.length - 3);
-    const noms = [L("Ordinateur : le haut de la page", "Desktop: top of the page"), L("Ordinateur : le milieu de la page", "Desktop: middle of the page"), L("Ordinateur : le bas de la page", "Desktop: bottom of the page"), ...Array.from({ length: ecrans }, (_x, k) => L(`Téléphone : écran ${k + 1} sur ${ecrans}`, `Phone: screen ${k + 1} of ${ecrans}`))];
+    const tel = (k: number) => (ecrans === 1 ? L("Téléphone : le premier écran (le reste du téléphone est vérifié sur le vrai site)", "Phone: the first screen (the rest of the phone is checked on the real site)") : L(`Téléphone : écran ${k + 1} sur ${ecrans}`, `Phone: screen ${k + 1} of ${ecrans}`));
+    const noms = [L("Ordinateur : le haut de la page", "Desktop: top of the page"), L("Ordinateur : le milieu de la page", "Desktop: middle of the page"), L("Ordinateur : le bas de la page", "Desktop: bottom of the page"), ...Array.from({ length: ecrans }, (_x, k) => tel(k))];
     // Un dessin refusé deux fois à la relecture est montré avec son défaut, dit honnêtement (29 novembre 2026).
     const restes = (d.relecture ?? []).filter((x) => x.defauts.length);
     const defautDe = (i: number) => d.relecture?.[i]?.defauts ?? [];
-    return { etape: "dessins" as const, plan: d.plan, juge: d.juge, dessins: d.dessins, restes, images: d.dessins.map((id, i) => ({ href: lien(id), label: `${noms[i] ?? L("Dessin de ton accueil", "Home page drawing")}${defautDe(i).length ? L(` — encore à reprendre : ${defautDe(i).join(" ; ")}`, ` — still to fix: ${defautDe(i).join("; ")}`) : ""}`, appareil: (i < 3 ? "ordinateur" : "telephone") as "ordinateur" | "telephone" })).filter((x) => x.href) };
+    return { etape: "dessins" as const, plan: d.plan, juge: d.juge, dessins: d.dessins, restes, ecransDuTelephone: ecrans, images: d.dessins.map((id, i) => ({ href: lien(id), label: `${noms[i] ?? L("Dessin de ton accueil", "Home page drawing")}${defautDe(i).length ? L(` — encore à reprendre : ${defautDe(i).join(" ; ")}`, ` — still to fix: ${defautDe(i).join("; ")}`) : ""}`, appareil: (i < 3 ? "ordinateur" : "telephone") as "ordinateur" | "telephone" })).filter((x) => x.href) };
   }
   const r = JSON.parse(row.result) as { photosRefusees?: { section: number; produit: string | null; defaut?: string; assetId: string | null }[]; plan: { idee: string; sections: string[] }; juge: { corrections: number; avis: string }; dessins: string[]; controle: { erreurs: number; avertissements: number; exemples: string[]; captures: { appareil: string; assetId: string | null; debordement: boolean; horsEcran: string[]; manquantes: number; panier?: boolean; produitsAbsents?: string[]; photosRecadrees?: { photo: string; garde: number }[] }[]; /** Les défauts du logo du site codé (absent des anciennes tâches). */ logo?: string[] }; notes: string; photosCreees: number };
   const lien = (id: string | null) => (id ? assetUrl({ id }) : null);
   return { ...r, etape: "code" as const, images: [
-    ...r.dessins.map((id, i) => ({ href: lien(id), label: i < 3 ? L(`Dessin, ordinateur (${i + 1}/3)`, `Drawing, desktop (${i + 1}/3)`) : L(`Dessin, téléphone, écran ${i - 2}/${r.dessins.length - 3}`, `Drawing, phone, screen ${i - 2}/${r.dessins.length - 3}`) })),
+    ...r.dessins.map((id, i) => ({ href: lien(id), label: i < 3 ? L(`Dessin, ordinateur (${i + 1}/3)`, `Drawing, desktop (${i + 1}/3)`) : r.dessins.length === 4 ? L("Dessin, téléphone, le premier écran", "Drawing, phone, the first screen") : L(`Dessin, téléphone, écran ${i - 2}/${r.dessins.length - 3}`, `Drawing, phone, screen ${i - 2}/${r.dessins.length - 3}`) })),
     ...r.controle.captures.map((c) => ({ href: lien(c.assetId), label: L(`Le code affiché sur ${c.appareil}`, `The code on ${c.appareil}`) })),
     // Les photos refusées au contrôle de fidélité se montrent aussi (règle du propriétaire : montrer les images refusées).
     ...(r.photosRefusees ?? []).map((x) => ({ href: lien(x.assetId), label: L(`Photo refusée (section ${x.section}${x.produit ? `, « ${x.produit} »` : ""}) : ${x.defaut ?? ""} — sa vraie photo est posée à la place`, "Rejected photo") })),

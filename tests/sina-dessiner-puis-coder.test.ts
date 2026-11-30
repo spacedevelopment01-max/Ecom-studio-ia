@@ -48,9 +48,9 @@ describe("dessiner puis coder : la méthode", async () => {
     expect(M.morceauxSurs({ ...plan(8), morceaux: [[1], [2], [3]] })).toEqual([[1, 2, 3], [4, 5, 6], [7, 8]]);
   });
 
-  it("les dessins : le logo seulement au premier et au dernier de l'ordinateur ; le milieu sans en-tête ; chaque écran du téléphone avec la liste exacte de ses sections", () => {
+  it("les dessins : le logo seulement au premier et au dernier de l'ordinateur ; le milieu sans en-tête ; le seul écran du téléphone avec la liste exacte de ses sections", () => {
     const c = M.consignesDessins(plan(), id);
-    expect(c.map((x) => x.nom)).toEqual(["1-haut", "2-milieu", "3-bas", "tel-1", "tel-2", "tel-3", "tel-4", "tel-5", "tel-6"]);
+    expect(c.map((x) => x.nom)).toEqual(["1-haut", "2-milieu", "3-bas", "tel-1"]);
     expect(c[0].refs.map((r) => r.cle)).toEqual(["logo"]);
     // Le morceau d'avant, joint pour la continuité (« suite »), jamais pour être redessiné (29 novembre 2026).
     expect(c[1].refs).toEqual([{ cle: "1-haut", role: "suite" }]);
@@ -58,14 +58,12 @@ describe("dessiner puis coder : la méthode", async () => {
     expect(c[2].prompt).toMatch(/le logo ne va QUE dans le pied de page/);
     expect(c[0].prompt).toContain("SECTION 1 « Section 1 »");
     expect(c[0].prompt).not.toContain("SECTION 4 ");
-    // Le premier écran : l'en-tête du téléphone et l'ouverture seule ; le dernier : l'appel final et le pied de page.
+    // Le seul écran dessiné (30 novembre 2026) : l'en-tête du téléphone et l'ouverture seule, sans pied de page.
     expect(c[3].prompt).toMatch(/Puis EXACTEMENT cette section, une seule fois :/);
     expect(c[3].prompt).toContain("SECTION 1 ");
     expect(c[3].prompt).not.toContain("SECTION 2 ");
-    expect(c[8].prompt).toContain("SECTION 9 ");
-    expect(c[8].prompt).toMatch(/EXACTEMENT cette section, une seule fois, puis le pied de page :/);
-    expect(c[8].prompt).toMatch(/PIED DE PAGE/);
-    // Chaque écran : ses sections, et seulement elles.
+    expect(c[3].prompt).not.toMatch(/PIED DE PAGE/);
+    // L'écran : ses sections, et seulement elles.
     for (const x of c.slice(3)) for (let n = 1; n <= 9; n++) expect(x.prompt.includes(`SECTION ${n} `), `${x.nom} ${n}`).toBe(x.sections.includes(n));
   });
 
@@ -81,12 +79,13 @@ describe("dessiner puis coder : la méthode", async () => {
     expect(M.slugMarque("Bécane")).toBe("becane");
   });
 
-  it("le prix : plan, juge, cinq dessins, les photos qui manquent et le code ; le plafond garde une marge raisonnable", () => {
+  it("le prix : plan, juge, quatre dessins, les photos qui manquent et le code ; le plafond garde une marge raisonnable", () => {
     const q = J.dessinQuote(0), q2 = J.dessinQuote(3);
-    // Le plan et le juge au probable mesuré dans l'essai réel de Havane (29 novembre 2026 : 0,1648 € et 0,0474 €) ; les
+    // Le plan et le juge au probable mesuré dans le dernier essai réel de Havane (havane-3 : 0,1816 € et 0,0583 €) ; les
     // dessins, leur relecture et les dessins refaits (premier temps), puis le code et sa relecture (second temps).
-    expect(J.DESSIN_COUTS.plan.probable).toBe(165_000);
-    expect(q.probableMicro).toBe(J.dessinsQuote().probableMicro! + 300_000 + 50_000);
+    expect(J.DESSIN_COUTS.plan.probable).toBe(182_000);
+    expect(J.DESSIN_COUTS.juge.probable).toBe(58_000);
+    expect(q.probableMicro).toBe(J.dessinsQuote().probableMicro! + 300_000 + 58_000);
     expect(q2.probableMicro! - q.probableMicro!).toBe(3 * (115_000 + 15_000));
     expect(q.maxMicro).toBeLessThanOrEqual(Math.round(q.probableMicro! * 1.6));
     expect(q.label).not.toMatch(/€/);
@@ -229,7 +228,7 @@ describe("dessiner puis coder : SINA crée toutes les photos du site, sauf celle
     const media = fs.readFileSync("src/lib/ai/media-providers.ts", "utf8");
     expect(media).toContain('export async function aiSitePhoto(ctx: Ctx, input: { prompt: string; references: { role: "product" | "style"; data: Buffer }[]; aspect: "1:1" | "2:3" | "3:2" })');
     expect(fs.readFileSync("src/lib/syna-agent/dessin/tools.ts", "utf8")).toContain("const photosACreer = (_projectId: string, _business: string) => PHOTOS_ACCUEIL;");
-    expect(J.dessinQuote(J.PHOTOS_ACCUEIL).probableMicro).toBe(J.dessinsQuote().probableMicro! + 8 * (115_000 + 15_000) + 300_000 + 50_000);
+    expect(J.dessinQuote(J.PHOTOS_ACCUEIL).probableMicro).toBe(J.dessinsQuote().probableMicro! + 8 * (115_000 + 15_000) + 300_000 + 58_000);
   });
 });
 

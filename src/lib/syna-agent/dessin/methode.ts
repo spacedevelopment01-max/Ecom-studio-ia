@@ -320,6 +320,14 @@ export type ConsigneDuDessin = {
 
 /** Le nombre d'écrans du téléphone pour un accueil (premier écran : en-tête et ouverture ; dernier : appel final et pied). */
 export const ECRANS_DU_TELEPHONE = { min: 4, max: 6 } as const;
+/**
+ * LES ÉCRANS DU TÉLÉPHONE QUI SONT DESSINÉS (30 novembre 2026, décision du propriétaire, « Oui ») : UN SEUL, le premier
+ * (l'en-tête du téléphone et l'ouverture), pour montrer l'allure. Le modèle d'images rate presque toujours l'empilement
+ * sur téléphone (cinq écrans refusés sur six à l'essai réel havane-3) et le Studio vérifie de toute façon le téléphone sur
+ * le site codé, à 390 px. La répartition en écrans (`ecransDuTelephone`) et les règles du téléphone (vraie taille, une
+ * colonne) restent, pour cet écran.
+ */
+export const ECRANS_DESSINES = 1;
 /** Une section « lourde » (beaucoup de textes, comme des cartes de produits empilées) : seule sur son écran. */
 export const TEXTES_D_UNE_SECTION_LOURDE = 8;
 /**
@@ -399,9 +407,13 @@ IDÉE DE LA PAGE : ${plan.idee}`;
     { nom: "3-bas", refs: [{ cle: "logo-clair", role: "logo" }, { cle: "2-milieu", role: "suite" }], aspect: "2:3", appareil: "ordinateur", sections: m3, deja: [...m1, ...m2], ailleurs: [...m1, ...m2], entete: null, pied: true,
       prompt: `${commun("logo-clair")}\nVue ORDINATEUR. CE MORCEAU : LA FIN DE LA MÊME PAGE. ${deja(2, [...m1, ...m2], "le morceau d'avant de la page")} AUCUN en-tête en haut : il COMMENCE directement par la section ${m3[0]} ; le logo ne va QUE dans le pied de page. De haut en bas, seulement :\n${decrire(m3)}\n${pied(false)}` },
   ];
-  const ecrans = ecransDuTelephone({ sections: tous.map((n) => plan.sections[n - 1]) });
+  // Seuls les premiers écrans sont dessinés (`ECRANS_DESSINES` : le premier, en-tête et ouverture) ; le reste du
+  // téléphone est vérifié sur le site codé, à 390 px.
+  const ecrans = ecransDuTelephone({ sections: tous.map((n) => plan.sections[n - 1]) }).slice(0, ECRANS_DESSINES);
   const telephone = ecrans.map((ids, k): ConsigneDuDessin => {
-    const premier = k === 0, dernier = k === ecrans.length - 1, avant = ecrans.slice(0, k).flat(), apres = ecrans.slice(k + 1).flat();
+    // Le dernier écran (appel final et pied de page) n'est dessiné que si toute la page tient sur les écrans dessinés.
+    const avant = ecrans.slice(0, k).flat(), apres = tous.filter((x) => !avant.includes(x) && !ids.includes(x));
+    const premier = k === 0, dernier = k === ecrans.length - 1 && !apres.length;
     const logo = premier ? "logo" as const : dernier ? "logo-clair" as const : false;
     const refs: JointeDuDessin[] = [...(logo ? [{ cle: logo, role: "logo" as const }] : []), ...(premier ? [] : [{ cle: `tel-${k}` as CleDuDessin, role: "suite" as const }]), { cle: "1-haut", role: "allure" }];
     const n = (cle: JointeDuDessin["cle"]) => refs.findIndex((r) => r.cle === cle) + 1;
@@ -414,7 +426,7 @@ IDÉE DE LA PAGE : ${plan.idee}`;
         premier ? enteteTel : `AUCUN en-tête : l'écran COMMENCE directement par la section ${ids[0]}.`,
         `${premier ? "Puis " : ""}EXACTEMENT ${lesSections}${dernier ? ", puis le pied de page" : ""} :`,
         decrire(ids),
-        dernier ? pied(true) : fin(ids, apres, "L'écran"),
+        dernier ? pied(true) : `L'écran s'arrête nettement en bas, à la fin de la section ${ids[ids.length - 1]} ou au milieu d'elle${apres.length ? ` ; les sections ${noms(apres)} ne sont pas sur cet écran : aucune n'apparaît ici` : ""}.`,
       ].join("\n") };
   });
   return [...ordinateur, ...telephone];
@@ -425,7 +437,7 @@ IDÉE DE LA PAGE : ${plan.idee}`;
  * sans cadre (l'écran du Studio le pose dans un téléphone) ; le texte courant vers 16 points sur 390 de large ; tout
  * empilé en une colonne, sauf une rangée de petits boutons ou de pastilles ; rien de tassé pour faire tenir une section.
  */
-export const ecranDuTelephone = (n: number, sur: number) => `Vue TÉLÉPHONE : UN SEUL ÉCRAN de téléphone (écran ${n} sur ${sur}), tel qu'on le voit en tenant le téléphone : l'image EST l'écran, à la largeur d'un téléphone (390 points), sans cadre ni bord de téléphone autour, sans barre d'état, jamais plusieurs écrans. TAILLE RÉELLE : le texte courant fait environ 16 points sur les 390 de large (à peu près un vingt-cinquième de la largeur de l'image), lisible sans zoomer ; les titres sont grands ; les boutons prennent toute la largeur ou presque et font au moins 44 points de haut. TOUT EST EMPILÉ EN UNE SEULE COLONNE, sans exception : chaque photo prend toute la largeur ; un grand chiffre, son texte et sa photo l'un sous l'autre ; une phrase et son bouton l'un sous l'autre ; le nom, la mesure, le prix et le bouton d'une carte l'un sous l'autre ; jamais deux ou trois colonnes côte à côte ; seule une rangée de petits boutons ou de pastilles peut tenir sur une ligne. Rien n'est tassé ni réduit pour faire tenir une section : si elle est plus haute que l'écran, l'écran s'arrête nettement en bas, au milieu d'elle.`;
+export const ecranDuTelephone = (n: number, sur: number) => `Vue TÉLÉPHONE : UN SEUL ÉCRAN de téléphone (${sur === 1 ? "le premier écran de la page, celui qu'on voit en arrivant" : `écran ${n} sur ${sur}`}), tel qu'on le voit en tenant le téléphone : l'image EST l'écran, à la largeur d'un téléphone (390 points), sans cadre ni bord de téléphone autour, sans barre d'état, jamais plusieurs écrans. TAILLE RÉELLE : le texte courant fait environ 16 points sur les 390 de large (à peu près un vingt-cinquième de la largeur de l'image), lisible sans zoomer ; les titres sont grands ; les boutons prennent toute la largeur ou presque et font au moins 44 points de haut. TOUT EST EMPILÉ EN UNE SEULE COLONNE, sans exception : chaque photo prend toute la largeur ; un grand chiffre, son texte et sa photo l'un sous l'autre ; une phrase et son bouton l'un sous l'autre ; le nom, la mesure, le prix et le bouton d'une carte l'un sous l'autre ; jamais deux ou trois colonnes côte à côte ; seule une rangée de petits boutons ou de pastilles peut tenir sur une ligne. Rien n'est tassé ni réduit pour faire tenir une section : si elle est plus haute que l'écran, l'écran s'arrête nettement en bas, au milieu d'elle.`;
 
 /**
  * LA RELECTURE DE CHAQUE DESSIN (29 novembre 2026) : le relecteur le plus fort, qui n'a pas dessiné, regarde le dessin et
@@ -456,11 +468,11 @@ export function demandeDeRelecture(plan: PlanPage, c: ConsigneDuDessin, o: { pro
   const produits = o.produits ?? [];
   const apres = c.ailleurs.filter((n) => !c.deja.includes(n));
   return [
-    `DESSIN : vue ${c.appareil === "telephone" ? `TÉLÉPHONE, UN seul écran${c.ecran ? ` (écran ${c.ecran.n} sur ${c.ecran.sur})` : ""}, à la taille réelle d'un téléphone (texte courant vers 16 points sur 390 de large), tout empilé en une seule colonne` : "ORDINATEUR"}, morceau ${c.nom}.`,
+    `DESSIN : vue ${c.appareil === "telephone" ? `TÉLÉPHONE, UN seul écran${c.ecran ? (c.ecran.sur === 1 ? " (le premier écran de la page)" : ` (écran ${c.ecran.n} sur ${c.ecran.sur})`) : ""}, à la taille réelle d'un téléphone (texte courant vers 16 points sur 390 de large), tout empilé en une seule colonne` : "ORDINATEUR"}, morceau ${c.nom}.`,
     `EN-TÊTE : ${c.entete === "telephone" ? "celui du téléphone (le logo à gauche, le menu replié en trois traits à droite)" : c.entete === "ordinateur" ? "celui de l'ordinateur (le logo, le menu, à droite le panier s'il y a des produits)" : "AUCUN"} ; PIED DE PAGE : ${c.pied ? "oui, logo clair sur fond sombre" : "AUCUN"}.`,
     `SECTIONS ATTENDUES, dans l'ordre, chacune une seule fois, avec leurs textes exacts :\n${decrireSections(plan, c.sections, o)}`,
     ...(c.deja.length ? [`SECTIONS DÉJÀ DESSINÉES dans les dessins d'avant, qui ne doivent JAMAIS être ici, même en partie (sa photo, son titre ou son bouton) : ${noms(c.deja)}.`] : []),
-    ...(apres.length ? [`SECTIONS DESSINÉES DANS UN AUTRE DESSIN, qui ne doivent PAS être ici : ${noms(apres)}.`] : []),
+    ...(apres.length ? [c.appareil === "telephone" ? `SECTIONS QUI NE SONT PAS SUR CET ÉCRAN, qui ne doivent PAS être ici : ${noms(apres)}.` : `SECTIONS DESSINÉES DANS UN AUTRE DESSIN, qui ne doivent PAS être ici : ${noms(apres)}.`] : []),
     `OUVERTURE : ${c.sections.includes(1) ? "la section 1 est une grande photo pleine avec son titre posé dessus" : "ce dessin ne la contient pas : la règle ne s'applique pas"}.`,
     `LOGO : le logo joint, posé tel quel, en entier avec toutes ses lignes, sans mot ajouté ni retiré.`,
     `PRODUITS : ${produits.length ? produits.map((x) => `« ${x.titre} » ${x.photo ? "a sa vraie photo (dessiné à l'identique d'elle)" : o.essai ? `sans photo : dessiné d'après sa fiche seulement${x.mesure ? `, ${x.mesure}` : ""}${x.teintes ? `, teintes permises : ${x.teintes}` : ""}` : "SANS photo : jamais dessiné, sa place est un cadre « Ta photo ici » seulement là où la liste des sections le dit"}`).join(" ; ") : "aucun produit"}.`,
@@ -505,7 +517,7 @@ export function demandeCode(plan: PlanPage, id: Identite, o: { photos: { fichier
     `LIENS : ${o.liens}`,
     `LOGO : '${o.logo}' (fond clair) ; '${o.logoClair}' (fond sombre).`,
     `PHOTOS DISPONIBLES (dans assets) :`, ...o.photos.map((p) => `- ${p.fichier} (${p.format}) : ${p.description}`),
-    `IMAGES JOINTES : 1 à 3 = la page sur ordinateur, de haut en bas ; 4 = le premier écran de la page sur téléphone (un seul écran, à la taille réelle, une seule colonne).`,
+    `IMAGES JOINTES : 1 à 3 = la page sur ordinateur, de haut en bas ; 4 = le premier écran de la page sur téléphone (l'en-tête du téléphone et l'ouverture) : il donne seulement l'ALLURE sur téléphone (la taille réelle des textes, des titres et des boutons, l'en-tête replié), JAMAIS la mise en page ; tout le reste du téléphone suit le plan et la règle du responsive, tout empilé en une seule colonne à 390 px.`,
   ].join("\n");
 }
 
