@@ -96,7 +96,7 @@ if (PortOccupe) {
 
 # 5. démarrer Clap en arrière-plan, sans fenêtre noire ; il ouvre lui-même sa fenêtre d'application
 $env:PATH = "$S\bin;$S\python\Scripts;$S\node;$S\claude;$env:PATH"
-$env:HF_HOME = "$S\modeles"; $env:UV_PYTHON_INSTALL_DIR = "$S\pythons"; $env:UV_CACHE_DIR = "$S\cache"; $env:PYTHONUTF8 = "1"; $env:PYTHONIOENCODING = "utf-8"
+$env:HF_HOME = "$S\modeles"; $env:HF_HUB_DISABLE_SYMLINKS_WARNING = "1"; $env:HF_HUB_DISABLE_TELEMETRY = "1"; $env:UV_PYTHON_INSTALL_DIR = "$S\pythons"; $env:UV_CACHE_DIR = "$S\cache"; $env:PYTHONUTF8 = "1"; $env:PYTHONIOENCODING = "utf-8"
 if (Test-Path "$S\git\bin\bash.exe") { $env:CLAUDE_CODE_GIT_BASH_PATH = "$S\git\bin\bash.exe" }
 # Claude travaille avec le forfait Claude de l'utilisateur, jamais avec une clé d'API facturée à l'usage
 foreach ($v in "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX") { Remove-Item "Env:$v" -ErrorAction SilentlyContinue }

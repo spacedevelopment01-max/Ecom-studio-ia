@@ -51,11 +51,24 @@ def dessin(taille):
     d.polygon([(cx - t * 0.75, cy - t), (cx - t * 0.75, cy + t), (cx + t * 1.05, cy)], fill=JAUNE)
     return img.resize((taille, taille), Image.LANCZOS)
 
+def dib(im):
+    """une image BMP 32 bits (bleu, vert, rouge, transparence), lignes de bas en haut, suivie du masque (vide : la transparence suffit)"""
+    w, h = im.size
+    tete = struct.pack('<IiiHHIIiiII', 40, w, h * 2, 1, 32, 0, 0, 0, 0, 0, 0)
+    px = im.tobytes('raw', 'BGRA')
+    lignes = b''.join(px[y * w * 4:(y + 1) * w * 4] for y in range(h - 1, -1, -1))
+    masque = b'\0' * (((w + 31) // 32) * 4 * h)
+    return tete + lignes + masque
+
 def ico(images, chemin):
     """Un .ico qui contient chaque taille dessinée pour elle (pas une seule image réduite par Windows)."""
+    # au format classique de Windows (image BMP 32 bits avec transparence) pour toutes les tailles sauf 256 (PNG, comme le fait
+    # Windows lui-même) : le compilateur de Windows qui construit Clap.exe, et certains endroits de Windows, refusent ou
+    # agrandissent mal les petites tailles enregistrées en PNG
     datas = []
     for im in images:
-        b = io.BytesIO(); im.save(b, 'PNG'); datas.append(b.getvalue())
+        if im.width >= 256: b = io.BytesIO(); im.save(b, 'PNG'); datas.append(b.getvalue()); continue
+        datas.append(dib(im.convert('RGBA')))
     entete = struct.pack('<HHH', 0, 1, len(images)); off = 6 + 16 * len(images); dirs = b''
     for im, data in zip(images, datas):
         w = im.width if im.width < 256 else 0

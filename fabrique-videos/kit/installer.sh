@@ -107,7 +107,9 @@ ok "Python"
 E 3 "La transcription de la voix" "2 à 5 minutes, environ 500 Mo la première fois"
 if [ -x "$SYS/uv/uv" ]; then "$SYS/uv/uv" pip install --quiet --python "$SYS/python/bin/python3" faster-whisper numpy pillow
 else "$SYS/python/bin/python3" -m pip install --quiet faster-whisper numpy pillow; fi
-python3 -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')" 2>/dev/null
+HF_HUB_DISABLE_SYMLINKS_WARNING=1 HF_HUB_DISABLE_TELEMETRY=1 HF_HUB_VERBOSITY=error python3 -W ignore -c "import warnings; warnings.filterwarnings('ignore'); from huggingface_hub.utils import logging as l; l.set_verbosity_error(); from faster_whisper import WhisperModel
+try: WhisperModel('small', device='cpu', compute_type='int8', local_files_only=True)
+except Exception: WhisperModel('small', device='cpu', compute_type='int8')" 2>/dev/null
 ok "Transcription"
 
 # ——— 4/6 Le moteur vidéo ———

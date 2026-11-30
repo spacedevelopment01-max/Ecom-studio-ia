@@ -38,6 +38,12 @@ try {
   if (Test-Path -LiteralPath $ico) { $opts += "/win32icon:$ico" }
   $opts += (Join-Path $src "Clap.cs")
   $ErrorActionPreference = "Continue"; $sortie = & $csc @opts 2>&1; $code = $LASTEXITCODE; $ErrorActionPreference = "Stop"
+  # l'icône refusée par le compilateur : la fenêtre se construit quand même (elle prend son icône dans le fichier, à l'ouverture)
+  if (($code -or -not (Test-Path -LiteralPath $tmp)) -and ($opts -match "^/win32icon:")) {
+    try { Add-Content -LiteralPath (Join-Path $CLAP "donnees\fenetre.log") -Value "$((Get-Date).ToString('s'))  construction avec l'icône refusée : $($sortie | Out-String)" -Encoding UTF8 } catch {}
+    $opts = $opts | Where-Object { $_ -notmatch "^/win32icon:" }
+    $ErrorActionPreference = "Continue"; $sortie = & $csc @opts 2>&1; $code = $LASTEXITCODE; $ErrorActionPreference = "Stop"
+  }
   if ($code -or -not (Test-Path -LiteralPath $tmp)) { throw "la fenêtre de Clap ne s'est pas construite : $($sortie | Out-String)" }
   Move-Item -Force -LiteralPath $tmp -Destination $exe
   Set-Content -LiteralPath $fEmp -Value $emp -Encoding ASCII

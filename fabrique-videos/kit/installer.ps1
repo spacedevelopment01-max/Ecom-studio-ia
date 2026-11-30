@@ -182,7 +182,14 @@ Ok "Python"
 Etape 3 "La transcription de la voix" "2 à 5 minutes, environ 500 Mo la première fois"
 $script:conseil = "internet"
 & "$SYS\uv\uv.exe" pip install --quiet --python $py faster-whisper numpy pillow; if ($LASTEXITCODE) { throw "les modules Python ne s'installent pas" }
-& $py -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')"; if ($LASTEXITCODE) { throw "le modèle de transcription ne se télécharge pas" }
+# déjà téléchargé : rien n'est redemandé à Internet ; et jamais les avertissements en anglais de la bibliothèque à l'écran
+$env:HF_HUB_DISABLE_SYMLINKS_WARNING = "1"; $env:HF_HUB_DISABLE_TELEMETRY = "1"; $env:HF_HUB_VERBOSITY = "error"
+Set-Content -Encoding UTF8 -LiteralPath "$SYS\modele.py" -Value @"
+import warnings; warnings.filterwarnings('ignore'); from huggingface_hub.utils import logging as l; l.set_verbosity_error(); from faster_whisper import WhisperModel
+try: WhisperModel('small', device='cpu', compute_type='int8', local_files_only=True)
+except Exception: WhisperModel('small', device='cpu', compute_type='int8')
+"@
+& $py -W ignore "$SYS\modele.py"; if ($LASTEXITCODE) { throw "le modèle de transcription ne se télécharge pas" }
 $script:conseil = ""
 Ok "Transcription"
 
