@@ -147,3 +147,21 @@ describe("la bande-annonce : 3 vidéos proposées, le client en tourne une, deux
   });
 });
 
+describe("le story-board d'une vidéo montée montre ses vraies images", () => {
+  it("chaque plan trouve son moment dans le minutage, même si un nombre s'écrit en chiffres", () => {
+    const code = [
+      "import sys, json; sys.path.insert(0, 'outils'); import apercus_plans as a",
+      "m = {'mots': [{'w': w, 's': s} for w, s in [('Bonsoir', 0.0), ('à', 0.4), ('tous,', 0.6), ('20', 1.5), ('personnes', 1.8), ('regardent.', 2.1), ('C’est', 3.0), ('fini.', 3.3)]]}",
+      "print(json.dumps(a.debuts(['Bonsoir à tous,', 'Vingt personnes regardent.', 'C’est fini.'], m, 4.0)))",
+    ].join("\n");
+    const r = execFileSync("python3", ["-c", code], { cwd: KIT }).toString().trim();
+    expect(JSON.parse(r)).toEqual([0, 1.5, 3]);
+  });
+  it("le serveur pose les images après le montage, une vidéo à la fois, et les refait si la vidéo est remontée", () => {
+    const s = lire("app/serveur.mjs");
+    expect(s).toMatch(/async function apercusPlans\(\)/);
+    expect(s).toMatch(/outils', 'apercus_plans\.py'/);
+    expect(s).toMatch(/vv\.apercus_plans = sig/);
+  });
+});
+

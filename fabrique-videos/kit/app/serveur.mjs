@@ -887,6 +887,43 @@ function proposerCompilations() {
 }
 setTimeout(() => { try { proposerCompilations(); } catch (e) { journal('compilations :', String(e)); } }, 60e3);
 setInterval(() => { try { proposerCompilations(); } catch (e) { journal('compilations :', String(e)); } }, 10 * 60e3);
+
+// ——— le story-board d'une vidéo montée : chaque plan reçoit la vraie image de la vidéo, prise au milieu de ce plan
+// (outils/apercus_plans.py, gratuit : FFmpeg seulement). Refait si la vidéo est remontée. Une vidéo à la fois. ———
+let apercusEnCours = false;
+async function apercusPlans() {
+	if (apercusEnCours) return; apercusEnCours = true;
+	try {
+		for (const cpt of liste().comptes) {
+			const e = lire(cpt.id);
+			const occupees = new Set((e.demandes || []).filter((d) => d.video && P.clapPendante(d)).map((d) => d.video));
+			for (const v of Object.values(e.videos || {})) {
+				const f = fichierVideo(cpt.id, v), T = v.texte;
+				if (!f || !Array.isArray(T) || !T.length || occupees.has(v.id) || (chef.travail && chef.travail.video === v.id)) continue;
+				let sig; try { sig = String(Math.round(fs.statSync(f).mtimeMs)); } catch { continue; }
+				if (v.apercus_plans === sig) continue;
+				const dv = path.dirname(f), liste_ = path.join(dv, 'plans', 'phrases.json');
+				fs.mkdirSync(path.dirname(liste_), {recursive: true});
+				fs.writeFileSync(liste_, JSON.stringify(T.map((p) => String(p.phrase || ''))));
+				const r = await new Promise((ok) => { let out = '';
+					const p = spawn(PY, [path.join(RACINE, 'outils', 'apercus_plans.py'), dv, liste_], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
+					const minuteur = setTimeout(() => p.kill(), 5 * 60000);
+					p.stdout.on('data', (b) => (out += b)); p.on('error', () => { clearTimeout(minuteur); ok(null); });
+					p.on('close', (code) => { clearTimeout(minuteur); try { ok(code === 0 ? JSON.parse(out.trim().split('\n').pop()) : null); } catch { ok(null); } }); });
+				const rel = path.relative(dossier(cpt.id), dv).split(path.sep).join('/');
+				modifier(cpt.id, (x) => {
+					const vv = x.videos?.[v.id]; if (!vv || !Array.isArray(vv.texte)) return;
+					if (r && Array.isArray(r.images)) vv.texte.forEach((p, i) => { if (r.images[i]) p.apercu = `${rel}/plans/${r.images[i]}`; if (typeof r.t?.[i] === 'number') p.t = r.t[i]; });
+					vv.apercus_plans = sig;   // même en cas d'échec : on ne réessaie qu'à la prochaine version de la vidéo
+				});
+				if (!r) journal('images du story-board impossibles', cpt.id, v.id);
+				return;   // une vidéo par passage
+			}
+		}
+	} catch (err) { journal('images du story-board :', String(err)); }
+	finally { apercusEnCours = false; }
+}
+setInterval(() => { apercusPlans(); }, 30e3); setTimeout(() => apercusPlans(), 8000);
 Object.assign(routes, {
 	async 'POST /api/compilation'(req, res) {
 		const {compte, id, publiee} = await corpsJson(req);

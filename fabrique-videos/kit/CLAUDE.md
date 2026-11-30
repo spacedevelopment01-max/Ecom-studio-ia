@@ -102,6 +102,8 @@ plus de champ `etape`. Écris donc juste ces champs, et la carte se range toute 
   vidéo avec voix `prix_voix` (un **nombre** en euros, ex. 0.33) et `caracteres`. La carte affiche « À toi : Je paie la voix ».
 - **Voix** : `voix` = {fichier, controle}.
 - **Montée** : `video` = {fichier, planche, couverture, note} (le rendu final, jamais un brouillon), puis le contrôleur relit.
+  Une fois la vidéo montée, le serveur pose lui-même dans le story-board l'image de chaque plan (`texte[i].apercu`, dans
+  `videos/<id>/plans/`, et `texte[i].t`, son début) : ne les efface pas ; si tu remontes la vidéo, il les refait.
 - **Contrôlée** : validée par le contrôleur, avec `publication` : la carte affiche « À toi : Je publie ».
 - **Publiée** : `diffusion` (la décision « Je publie », écrite par le serveur) ou `publiee` (la date).
 Une vidéo sans voix (`sans_voix` = true : SMS à lire, `echappe`, `course`, `illusion`) passe d'Écrite à Montée sans paiement.
