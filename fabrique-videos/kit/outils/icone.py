@@ -1,62 +1,73 @@
+"""Fabrique l'icône de Clap à toutes les tailles (app/images/) : un dessin détaillé pour les grandes tailles,
+un dessin simplifié et net pour les petites (barre des tâches, onglets), pour qu'elle ne soit jamais pixelisée.
+   python3 outils/icone.py            (Pillow requis)"""
+import io, struct, pathlib
 from PIL import Image, ImageDraw, ImageFilter
-import math
-S=1024; SS=4; W=S*SS
-def rr(d,box,r,fill): d.rounded_rectangle(box,r,fill=fill)
-img=Image.new('RGBA',(W,W),(0,0,0,0))
-# fond : dégradé jaune -> orange, carré arrondi
-grad=Image.new('RGBA',(W,W))
-gd=ImageDraw.Draw(grad)
-for y in range(W):
-    t=y/W; c=(int(255),int(214-50*t),int(70-40*t),255)
-    gd.line([(0,y),(W,y)],fill=c)
-mask=Image.new('L',(W,W),0); ImageDraw.Draw(mask).rounded_rectangle((0,0,W-1,W-1),int(W*0.22),fill=255)
-img.paste(grad,(0,0),mask)
-d=ImageDraw.Draw(img)
-NAV=(20,24,56,255); BL=(255,255,255,255)
-u=W/1024
-# corps du clap
-bx0,by0,bx1,by1=int(180*u),int(430*u),int(844*u),int(850*u)
-# ombre douce
-sh=Image.new('RGBA',(W,W),(0,0,0,0)); ImageDraw.Draw(sh).rounded_rectangle((bx0+int(14*u),by0+int(22*u),bx1+int(14*u),by1+int(22*u)),int(60*u),fill=(120,60,0,90))
-sh=sh.filter(ImageFilter.GaussianBlur(int(22*u))); img=Image.alpha_composite(img,sh); d=ImageDraw.Draw(img)
-rr(d,(bx0,by0,bx1,by1),int(60*u),NAV)
-# barre basse rayée (fixe) en haut du corps
-def barre(poly_pts, angle_deg, cx, cy):
-    pass
-# bandeau fixe
-fy0,fy1=int(350*u),int(450*u)
-band=Image.new('RGBA',(W,W),(0,0,0,0)); bd=ImageDraw.Draw(band)
-bd.rounded_rectangle((bx0,fy0,bx1,fy1),int(24*u),fill=NAV)
-step=int(110*u)
-for k in range(-4,10):
-    x=bx0+k*step
-    bd.polygon([(x,fy1),(x+int(55*u),fy1),(x+int(55*u)+int(100*u),fy0),(x+int(100*u),fy0)],fill=BL)
-m2=Image.new('L',(W,W),0); ImageDraw.Draw(m2).rounded_rectangle((bx0,fy0,bx1,fy1),int(24*u),fill=255)
-img.paste(band,(0,0),Image.composite(m2,Image.new('L',(W,W),0),m2))
-# clapet ouvert (tourné)
-cl=Image.new('RGBA',(W,W),(0,0,0,0)); cd=ImageDraw.Draw(cl)
-cy0,cy1=int(220*u),int(320*u)
-cd.rounded_rectangle((bx0,cy0,bx1,cy1),int(24*u),fill=NAV)
-for k in range(-4,10):
-    x=bx0+k*step
-    cd.polygon([(x,cy1),(x+int(55*u),cy1),(x+int(55*u)+int(100*u),cy0),(x+int(100*u),cy0)],fill=BL)
-m3=Image.new('L',(W,W),0); ImageDraw.Draw(m3).rounded_rectangle((bx0,cy0,bx1,cy1),int(24*u),fill=255)
-clm=Image.new('RGBA',(W,W),(0,0,0,0)); clm.paste(cl,(0,0),m3)
-clm=clm.rotate(14,resample=Image.BICUBIC,center=(bx0+int(20*u),fy0))
-img=Image.alpha_composite(img,clm); d=ImageDraw.Draw(img)
-# charnière
-r=int(34*u); d.ellipse((bx0-r+int(26*u),fy0-r+int(10*u),bx0+r+int(26*u),fy0+r+int(10*u)),fill=BL,outline=NAV,width=int(10*u))
-# triangle lecture jaune sur le corps
-cx,cy=(bx0+bx1)//2+int(18*u),(by0+by1)//2+int(30*u); t=int(150*u)
-d.polygon([(cx-int(t*0.75),cy-t),(cx-int(t*0.75),cy+t),(cx+int(t*1.05),cy)],fill=(255,207,51,255))
-img=img.resize((S,S),Image.LANCZOS)
-img.save('clap.png')
-for n in (512,192,180,32): img.resize((n,n),Image.LANCZOS).save(f'clap-{n}.png')
-img.save('clap.ico',sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])
-img.save('clap.icns')
-# aperçu barre des tâches sombre et claire
-pv=Image.new('RGB',(400,120),(32,32,32)); pv2=Image.new('RGB',(400,120),(243,243,243))
-for i,(bg) in enumerate([pv,pv2]):
-    for j,n in enumerate((24,32,48)):
-        bg.paste(img.resize((n,n),Image.LANCZOS),(40+j*110,60-n//2),img.resize((n,n),Image.LANCZOS))
-W2=Image.new('RGB',(400,240)); W2.paste(pv,(0,0)); W2.paste(pv2,(0,120)); W2.save('apercu-barre.png')
+
+ICI = pathlib.Path(__file__).resolve().parent.parent / 'app' / 'images'
+NAV, BLANC, JAUNE = (20, 24, 56, 255), (255, 255, 255, 255), (255, 207, 51, 255)
+
+def fond(W, rayon):
+    g = Image.new('RGBA', (W, W)); d = ImageDraw.Draw(g)
+    for y in range(W):
+        t = y / W; d.line([(0, y), (W, y)], fill=(255, int(214 - 50 * t), int(70 - 40 * t), 255))
+    m = Image.new('L', (W, W), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, W - 1, W - 1), int(W * rayon), fill=255)
+    out = Image.new('RGBA', (W, W), (0, 0, 0, 0)); out.paste(g, (0, 0), m); return out
+
+def bande(W, box, n_rayures, rayon, epaisseur):
+    """Une bande bleu nuit avec des rayures blanches obliques, découpée aux coins arrondis."""
+    x0, y0, x1, y1 = box; b = Image.new('RGBA', (W, W), (0, 0, 0, 0)); d = ImageDraw.Draw(b)
+    d.rounded_rectangle(box, rayon, fill=NAV)
+    pas = (x1 - x0) / n_rayures; h = y1 - y0
+    for k in range(-1, n_rayures + 2):
+        x = x0 + k * pas
+        d.polygon([(x, y1), (x + pas * epaisseur, y1), (x + pas * epaisseur + h, y0), (x + h, y0)], fill=BLANC)
+    m = Image.new('L', (W, W), 0); ImageDraw.Draw(m).rounded_rectangle(box, rayon, fill=255)
+    out = Image.new('RGBA', (W, W), (0, 0, 0, 0)); out.paste(b, (0, 0), m); return out
+
+def dessin(taille):
+    """Dessine l'icône pour une taille donnée, à 8 fois sa taille, puis la réduit."""
+    simple = taille <= 48
+    W = max(taille * 8, 1024 if taille > 256 else taille * 8); u = W / 100
+    img = fond(W, 0.22)
+    if simple:   # petites tailles : formes plus grosses, 3 rayures épaisses, pas d'ombre ni de charnière
+        corps = (int(14 * u), int(42 * u), int(86 * u), int(86 * u)); fixe = (corps[0], int(30 * u), corps[2], int(43 * u))
+        clap = (corps[0], int(15 * u), corps[2], int(28 * u)); n, ep, r = 3, 0.5, int(3 * u); angle = 12
+    else:
+        corps = (int(17.6 * u), int(42 * u), int(82.4 * u), int(83 * u)); fixe = (corps[0], int(34 * u), corps[2], int(44 * u))
+        clap = (corps[0], int(21.5 * u), corps[2], int(31.3 * u)); n, ep, r = 6, 0.5, int(2.4 * u); angle = 14
+        ombre = Image.new('RGBA', (W, W), (0, 0, 0, 0))
+        ImageDraw.Draw(ombre).rounded_rectangle((corps[0] + int(1.4 * u), corps[1] + int(2.2 * u), corps[2] + int(1.4 * u), corps[3] + int(2.2 * u)), int(6 * u), fill=(120, 60, 0, 90))
+        img = Image.alpha_composite(img, ombre.filter(ImageFilter.GaussianBlur(int(2.2 * u))))
+    d = ImageDraw.Draw(img); d.rounded_rectangle(corps, int((4 if simple else 6) * u), fill=NAV)
+    img = Image.alpha_composite(img, bande(W, fixe, n, r, ep))
+    haut = bande(W, clap, n, r, ep).rotate(angle, resample=Image.BICUBIC, center=(fixe[0] + int(2 * u), fixe[1]))
+    img = Image.alpha_composite(img, haut); d = ImageDraw.Draw(img)
+    if not simple:
+        rr = int(3.3 * u); cx, cy = fixe[0] + int(2.6 * u), fixe[1] + int(1 * u)
+        d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=BLANC, outline=NAV, width=max(1, int(1 * u)))
+    cx, cy = (corps[0] + corps[2]) / 2 + 1.5 * u, (corps[1] + corps[3]) / 2 + (0.5 if simple else 0) * u
+    t = (14 if simple else 15) * u
+    d.polygon([(cx - t * 0.75, cy - t), (cx - t * 0.75, cy + t), (cx + t * 1.05, cy)], fill=JAUNE)
+    return img.resize((taille, taille), Image.LANCZOS)
+
+def ico(images, chemin):
+    """Un .ico qui contient chaque taille dessinée pour elle (pas une seule image réduite par Windows)."""
+    datas = []
+    for im in images:
+        b = io.BytesIO(); im.save(b, 'PNG'); datas.append(b.getvalue())
+    entete = struct.pack('<HHH', 0, 1, len(images)); off = 6 + 16 * len(images); dirs = b''
+    for im, data in zip(images, datas):
+        w = im.width if im.width < 256 else 0
+        dirs += struct.pack('<BBBBHHII', w, w, 0, 0, 1, 32, len(data), off); off += len(data)
+    pathlib.Path(chemin).write_bytes(entete + dirs + b''.join(datas))
+
+if __name__ == '__main__':
+    ICI.mkdir(parents=True, exist_ok=True)
+    tailles = [16, 20, 24, 32, 40, 48, 64, 96, 128, 180, 192, 256, 512, 1024]
+    faits = {t: dessin(t) for t in tailles}
+    for t in tailles:
+        faits[t].save(ICI / (f'clap-{t}.png' if t != 1024 else 'clap.png'))
+    ico([faits[t] for t in (16, 20, 24, 32, 40, 48, 64, 96, 128, 256)], ICI / 'clap.ico')
+    faits[1024].save(ICI / 'clap.icns', sizes=[(16, 16), (32, 32), (64, 64), (128, 128), (256, 256), (512, 512), (1024, 1024)])
+    print('Icônes prêtes dans', ICI)

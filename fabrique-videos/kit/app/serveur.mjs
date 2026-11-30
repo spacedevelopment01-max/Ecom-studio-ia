@@ -111,7 +111,7 @@ const TYPES = {'.ttf': 'font/ttf', '.html': 'text/html; charset=utf-8', '.js': '
  * code secret, qui repose le jeton de session). « ?v=2 » : la
  * nouvelle icône (2.33) ; le navigateur et la fenêtre de Clap ne la confondent pas avec l'ancienne, gardée en mémoire. */
 const manifeste = (base, nom, depart = base) => JSON.stringify({name: nom, short_name: 'Clap', id: base, start_url: depart, scope: base, display: 'standalone', orientation: 'any',
-	background_color: '#0b0d1c', theme_color: '#0b0d1c', lang: 'fr', icons: [192, 512].map((t) => ({src: `${base}images/clap-${t}.png?v=2`, sizes: `${t}x${t}`, type: 'image/png', purpose: 'any'}))});
+	background_color: '#0b0d1c', theme_color: '#0b0d1c', lang: 'fr', icons: [48, 64, 96, 128, 192, 256, 512].map((t) => ({src: `${base}images/clap-${t}.png?v=3`, sizes: `${t}x${t}`, type: 'image/png', purpose: 'any'}))});
 const envoyer = (res, code, contenu, type = 'application/json', plus = {}) => { res.writeHead(code, {'Content-Type': type, 'Cache-Control': 'no-store', ...plus}); res.end(contenu); };
 function servirFichier(req, res, base, morceaux, cache = 'no-cache') {
 	const p = path.normalize(path.join(base, ...morceaux));
@@ -602,6 +602,10 @@ const routes = {
 		const dem = modifier(c, (e) => { const x = {...d, id: nouvelId(), statut: attendre ? 'attente_moteur' : 'en_attente', quand: new Date().toISOString(), compte: c, ...(attendre ? {reponse: ATTENTE_MOTEUR} : {})}; e.demandes.push(x); return x; });
 		if (attendre) { journal('moteur pas prêt : la demande attend', c, dem.id, dem.type); lancerReparation(); }
 		envoyer(res, 200, JSON.stringify(attendre ? {...dem, message: ATTENTE_MOTEUR} : dem));
+	},
+	async 'POST /api/journal-page'(req, res) {
+		const {erreur, page} = await corpsJson(req).catch(() => ({}));
+		journal('erreur de la page', String(page || '').slice(0, 80), String(erreur || '').replace(/\s+/g, ' ').slice(0, 1500)); envoyer(res, 200, '{}');
 	},
 	async 'POST /api/annuler'(req, res) {
 		const {id, compte} = await corpsJson(req);
