@@ -474,7 +474,7 @@ export async function runDessinJob(ctx: JobContext) {
   const [m1, m2] = morceauxSurs(plan);
   const voulues = plan.sections.map((s, i) => ({ s, n: i + 1 })).filter((x) => x.s.photo).slice(0, PHOTOS_ACCUEIL);
   const creees = await ctx.step("photos", async () => {
-    const out: { n: number; id: string | null; description: string; produit: string | null; refusee?: string; produitPhoto?: string }[] = [];
+    const out: { n: number; id: string | null; description: string; produit: string | null; refusee?: string; produitPhoto?: string; essai?: boolean }[] = [];
     for (const [i, { s, n }] of voulues.entries()) {
       ctx.progress(0.5 + 0.1 * (i / Math.max(1, voulues.length)), L(`Je crée les photos de ton accueil (${i + 1} sur ${voulues.length})`, `Creating photos (${i + 1}/${voulues.length})`));
       const prod = s.produit ? catalogue.find((x) => x.titre.trim().toLowerCase() === s.produit!.trim().toLowerCase() && x.photo) : undefined;
@@ -495,9 +495,9 @@ export async function runDessinJob(ctx: JobContext) {
             const deux = [{ data: await sharp(assetData(getAsset(prod.photo!)!)).resize(768, 768, { fit: "inside" }).png().toBuffer(), label: "vraie photo" }, { data: await sharp(img as Buffer).resize(768, 768, { fit: "inside" }).png().toBuffer(), label: "photo créée" }];
             const v = await withTrace(trace(`dessin-fidele-${n}`, DESSIN_COUTS.fidele.max), () => llmJson({ nouvelleSiChangee: true, sansRelanceCoupee: true, task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: FIDELE_SYSTEM, promptKey: "syna-dessin-fidele-1", prompt: `Produit : « ${prod.titre} ». Image 1 : ${prod.essai ? "son image de référence (créée d'après sa fiche pour l'essai)" : "sa VRAIE photo"}. Image 2 : la photo créée pour le site, qui doit le mettre en scène.`, images: deux, maxTokens: 1_000, maxOutputTokens: 1_000, usageKey: `${ctx.job.id}:fidele:${n}`, routing: { difficulty: "standard", prefer: { provider: "anthropic", model: "claude-sonnet-5-5" } } }, FideleSchema, { strict: true }));
             if (!v.fidele) refusee = v.defaut || "produit différent de sa vraie photo";
-          } catch (e) { refusee = `contrôle de fidélité non fait (${causePourLeClient(e).slice(0, 80)}) : la vraie photo est posée par prudence`; }
+          } catch (e) { refusee = `contrôle de fidélité non fait (${causePourLeClient(e).slice(0, 80)}) : ${prod.essai ? "son image d'essai" : "la vraie photo"} est posée par prudence`; }
         }
-        out.push({ n, id: asset.id, description: s.photo!, produit: prod?.titre ?? null, ...(refusee ? { refusee, produitPhoto: prod!.photo! } : {}) });
+        out.push({ n, id: asset.id, description: s.photo!, produit: prod?.titre ?? null, ...(refusee ? { refusee, produitPhoto: prod!.photo!, ...(prod!.essai ? { essai: true } : {}) } : {}) });
       } catch (e) { out.push({ n, id: null, description: `${s.photo} (création ratée : ${(e as Error).message.slice(0, 120)})`, produit: null }); }
     }
     return out;
@@ -584,7 +584,7 @@ export async function runDessinJob(ctx: JobContext) {
     return { erreurs, avertissements, exemples, captures, logo };
   });
 
-  const res = { plan: { idee: plan.idee, sections: plan.sections.map((s) => s.nom) }, juge: { corrections: juge.appliquees, ignorees: juge.ignorees, avis: jugement.avis, ...(recopies.length ? { recopies } : {}), code: { corrections: corrigesCode, demandees: jugeCode.corrections.length, avis: jugeCode.avis } }, dessins: Object.values(dessins), photosCreees: creees.filter((c) => c.id).length, photosSecours: secours, photosRefusees: creees.filter((c) => c.refusee).map((c) => ({ section: c.n, produit: c.produit, defaut: c.refusee, assetId: c.id })), ...(imagesDEssai.length ? { imagesDEssai } : {}), fichiers: ecrits, notes: code.notes, controle };
+  const res = { plan: { idee: plan.idee, sections: plan.sections.map((s) => s.nom) }, juge: { corrections: juge.appliquees, ignorees: juge.ignorees, avis: jugement.avis, ...(recopies.length ? { recopies } : {}), code: { corrections: corrigesCode, demandees: jugeCode.corrections.length, avis: jugeCode.avis } }, dessins: Object.values(dessins), photosCreees: creees.filter((c) => c.id).length, photosSecours: secours, photosRefusees: creees.filter((c) => c.refusee).map((c) => ({ section: c.n, produit: c.produit, defaut: c.refusee, assetId: c.id, ...(c.essai ? { essai: true } : {}) })), ...(imagesDEssai.length ? { imagesDEssai } : {}), fichiers: ecrits, notes: code.notes, controle };
   remember(p.id, { kind: "artifact", key: `syna.dessin.${ctx.job.id}`, value: JSON.stringify(res), source: "local", origin: "system" as never });
   ctx.progress(1, L("Terminé", "Done"));
   return res;
@@ -687,7 +687,7 @@ export function resultatDessin(projectId: string, jobId?: string) {
     const defautDe = (i: number) => d.relecture?.[i]?.defauts ?? [];
     return { etape: "dessins" as const, plan: d.plan, juge: d.juge, dessins: d.dessins, restes, ecransDuTelephone: ecrans, images: d.dessins.map((id, i) => ({ href: lien(id), label: `${noms[i] ?? L("Dessin de ton accueil", "Home page drawing")}${defautDe(i).length ? L(` — encore à reprendre : ${defautDe(i).join(" ; ")}`, ` — still to fix: ${defautDe(i).join("; ")}`) : ""}`, appareil: (i < 3 ? "ordinateur" : "telephone") as "ordinateur" | "telephone" })).filter((x) => x.href) };
   }
-  const r = JSON.parse(row.result) as { imagesDEssai?: { titre: string; id: string | null; gardee: boolean; refait: boolean; defauts: string[] }[]; photosRefusees?: { section: number; produit: string | null; defaut?: string; assetId: string | null }[]; plan: { idee: string; sections: string[] }; juge: { corrections: number; avis: string }; dessins: string[]; controle: { erreurs: number; avertissements: number; exemples: string[]; captures: { appareil: string; assetId: string | null; debordement: boolean; horsEcran: string[]; manquantes: number; panier?: boolean; produitsAbsents?: string[]; photosRecadrees?: { photo: string; garde: number }[] }[]; /** Les défauts du logo du site codé (absent des anciennes tâches). */ logo?: string[] }; notes: string; photosCreees: number };
+  const r = JSON.parse(row.result) as { imagesDEssai?: { titre: string; id: string | null; gardee: boolean; refait: boolean; defauts: string[] }[]; photosRefusees?: { section: number; produit: string | null; defaut?: string; assetId: string | null; essai?: boolean }[]; plan: { idee: string; sections: string[] }; juge: { corrections: number; avis: string }; dessins: string[]; controle: { erreurs: number; avertissements: number; exemples: string[]; captures: { appareil: string; assetId: string | null; debordement: boolean; horsEcran: string[]; manquantes: number; panier?: boolean; produitsAbsents?: string[]; photosRecadrees?: { photo: string; garde: number }[] }[]; /** Les défauts du logo du site codé (absent des anciennes tâches). */ logo?: string[] }; notes: string; photosCreees: number };
   const lien = (id: string | null) => (id ? assetUrl({ id }) : null);
   // Les images d'essai des produits : vues seulement au studio d'essai, avec son réglage (jamais sur un vrai projet, même
   // si une tâche d'essai les a gardées dans son résultat).
@@ -697,7 +697,7 @@ export function resultatDessin(projectId: string, jobId?: string) {
     ...r.dessins.map((id, i) => ({ href: lien(id), label: i < 3 ? L(`Dessin, ordinateur (${i + 1}/3)`, `Drawing, desktop (${i + 1}/3)`) : r.dessins.length === 4 ? L("Dessin, téléphone, le premier écran", "Drawing, phone, the first screen") : L(`Dessin, téléphone, écran ${i - 2}/${r.dessins.length - 3}`, `Drawing, phone, screen ${i - 2}/${r.dessins.length - 3}`) })),
     ...r.controle.captures.map((c) => ({ href: lien(c.assetId), label: L(`Le code affiché sur ${c.appareil}`, `The code on ${c.appareil}`) })),
     // Les photos refusées au contrôle de fidélité se montrent aussi (règle du propriétaire : montrer les images refusées).
-    ...(r.photosRefusees ?? []).map((x) => ({ href: lien(x.assetId), label: L(`Photo refusée (section ${x.section}${x.produit ? `, « ${x.produit} »` : ""}) : ${x.defaut ?? ""} — sa vraie photo est posée à la place`, "Rejected photo") })),
+    ...(r.photosRefusees ?? []).map((x) => ({ href: lien(x.assetId), label: L(`Photo refusée (section ${x.section}${x.produit ? `, « ${x.produit} »` : ""}) : ${x.defaut ?? ""} — ${x.essai ? "son image d'essai" : "sa vraie photo"} est posée à la place`, "Rejected photo") })),
     // Une image d'essai refusée deux fois se montre aussi, dite refusée (le cadre « Ta photo ici » est resté sur le site).
     ...essais.map((x) => ({ href: lien(x.id), label: x.gardee ? L(`Image d'essai de « ${x.titre} » (créée d'après sa fiche, ce n'est pas une vraie photo)`, `Trial image of "${x.titre}" (not a real photo)`) : L(`Image d'essai de « ${x.titre} » refusée : ${x.defauts.join(" ; ")} — le cadre « Ta photo ici » est resté`, `Rejected trial image of "${x.titre}"`) })),
   ].filter((x) => x.href) };
