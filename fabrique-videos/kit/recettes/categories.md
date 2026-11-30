@@ -19,7 +19,7 @@ varié et dis-lui en une phrase qu'il peut choisir ses catégories dans « Ma ch
 | `marques` | 💰 Marques et business | les plus gros flops et les coups de génie des marques | histoire vraie et absurde | épique, marche comique |
 | `sketchs` | 🎭 Sketchs | deux personnages, une situation absurde, deux voix | sketch au téléphone | aucune ou très douce |
 | `savais` | ⚡ Le saviez-vous ? | une anecdote en 15 à 25 secondes, pile pour faire réagir | histoire vraie courte | joyeuse |
-| `hypnotique` | 🌀 Hypnotique et satisfaisant | illusions d'optique, balles qui s'échappent, animations qu'on regarde jusqu'au bout | styles `illusion`, `echappe`, `fondhypnotique` (voir `styles/`) | la musique générée par le style ; son TikTok conseillé |
+| `hypnotique` | 🌀 Hypnotique et satisfaisant | des choses qui tournent, rebondissent, s'échappent : de l'animation pure, qu'on regarde jusqu'au bout | styles `illusion` et `echappe` SEULEMENT (voir `styles/`) | la musique générée par le style ; son TikTok conseillé |
 | `jeux` | 🎲 Jeux et défis | devinettes en émojis, « Tu préfères ? », quiz, vrai ou faux : des vidéos qui font commenter | styles `emojis`, `preferes`, `quiz`, `vraifaux` | joyeuse |
 | `astuces` | 💡 Astuces du quotidien | une astuce vraie et vérifiée, montrée pas à pas | style `astuce` | joyeuse |
 | `explique` | ✏️ Expliqué simplement | une grande question expliquée par un petit bonhomme, avec humour | style `bonhommes` | joyeuse, marche comique |
@@ -37,6 +37,9 @@ Règles par catégorie :
 - **Hypnotique, jeux, astuces, expliqué, duels, compétitions, peur** : ces catégories vont de pair avec leurs styles (colonne
   « formats ») ; propose surtout ces styles-là, et lis leur recette dans `recettes/styles/<id>.md`. Pour les styles calculés
   (illusion, balle qui s'échappe, course), le registre de la chaîne garantit qu'aucune vidéo ne se répète.
+- **Hypnotique** : AUCUNE histoire, aucun « Et si… », aucune explication, aucune voix. Juste l'animation qui tourne,
+  rebondit ou s'échappe, avec une accroche courte à l'écran et, pour les illusions, les phrases du défi. Jamais le style
+  `fondhypnotique` dans cette catégorie (c'est une histoire racontée : il va avec Histoire vraie, Mystères ou Le saviez-vous ?).
 - **Peur** : les mêmes règles que Mystères (rien de morbide ni de sanglant, « d'après la légende » pour ce qui n'est pas prouvé).
 - **Duels** : chaque chiffre vérifié dans deux sources ; si elles se contredisent, pas de chiffre.
 - **Compétitions** : jamais de logo de club ni de marque, seulement des couleurs et un nom ; le vainqueur n'est jamais choisi d'avance.
