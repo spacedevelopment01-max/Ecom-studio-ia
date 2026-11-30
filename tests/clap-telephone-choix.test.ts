@@ -18,10 +18,17 @@ type Choix = {
 };
 const CH = new Function(fs.readFileSync(path.join(KIT, "app/choix.js"), "utf8") +
   "\nreturn {CLAP_SUJETS, CLAP_STYLES, CLAP_SANS_SUJET, CLAP_COMPAT, CLAP_ANCIENNES, clapVaAvec, clapStyleEstompe, clapSujetEstompe, clapIncoherences};")() as Choix;
-const SUJETS = ["humour", "histoire", "pourquoi", "etsi", "science", "animaux", "mysteres", "marques", "sketchs", "savais", "astuces", "explique", "peur"];
+// depuis 2.35 : 50 sujets en 7 familles (les 13 d'avant gardent leur identifiant ; détail : clap-sujets-50.test.ts)
+const SUJETS = ["histoire", "mysteres", "peur", "nostalgie", "vies", "antiquite", "moyenage", "batailles",
+  "science", "espace", "animaux", "corps", "volcans", "oceans", "dinos", "plantes",
+  "pays", "lois", "langues", "villes", "lieux", "metiers",
+  "pourquoi", "astuces", "cuisine", "argent", "psycho", "couple", "fabrique", "compagnie",
+  "cinema", "musique", "jeuxvideo", "sport", "mode", "art", "livres", "mythes", "contes",
+  "techno", "marques", "internet", "voitures", "aviation",
+  "humour", "sketchs", "savais", "records", "etsi", "explique"];
 
 describe("les thématiques (sujets) et les styles (formes)", () => {
-  it("13 sujets, sans les quatre anciennes formes, et 23 styles avec chacun une vraie image", () => {
+  it("50 sujets, sans les quatre anciennes formes, et 23 styles avec chacun une vraie image", () => {
     expect(CH.CLAP_SUJETS.map((x) => x[0])).toEqual(SUJETS);
     for (const vieux of ["hypnotique", "jeux", "duels", "competitions"]) expect(SUJETS).not.toContain(vieux);
     expect(CH.CLAP_STYLES).toHaveLength(23);
@@ -47,7 +54,7 @@ describe("les thématiques (sujets) et les styles (formes)", () => {
     expect(table).toEqual(CH.CLAP_COMPAT);
     expect(Object.keys(table).sort()).toEqual(CH.CLAP_STYLES.map((x) => x[0]).sort());
     for (const L of Object.values(table)) for (const s of L) expect(SUJETS).toContain(s);
-    // les recettes des catégories ne listent plus que les 13 sujets
+    // les recettes des catégories listent les 50 sujets, dans le même ordre
     const cat = fs.readFileSync(path.join(KIT, "recettes/categories.md"), "utf8");
     const ids = [...cat.matchAll(/^\| `([a-z]+)` \|/gm)].map((m) => m[1]);
     expect(ids).toEqual(SUJETS);

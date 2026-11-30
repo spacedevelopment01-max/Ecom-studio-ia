@@ -23,7 +23,7 @@ const VIDE = {version_etat: 2, chaine: {}, idees: [], videos: {}, ordre_videos: 
 // la règle du plateau (les six cases de la bande de film, ce qui attend l'utilisateur), partagée avec la page : app/plateau.js
 const P = new Function(fs.readFileSync(path.join(ICI, 'plateau.js'), 'utf8') + '\nreturn {CLAP_ETAPES, clapSansVoix, clapMontee, clapPrix, clapCase, clapPendante, clapDemandesVideo, clapAToi, clapEngage, clapDansPlafond};')();
 // les sujets (thématiques), les styles et ce qui va ensemble, partagés avec la page : app/choix.js
-const CH = new Function(fs.readFileSync(path.join(ICI, 'choix.js'), 'utf8') + '\nreturn {CLAP_SUJETS, CLAP_STYLES, CLAP_SANS_SUJET, CLAP_COMPAT, clapSansSujet, clapVaAvec, clapIncoherences};')();
+const CH = new Function(fs.readFileSync(path.join(ICI, 'choix.js'), 'utf8') + '\nreturn {CLAP_SUJETS, CLAP_FAMILLES, CLAP_STYLES, CLAP_SANS_SUJET, CLAP_COMPAT, CLAP_REGLES_SUJET, CLAP_SUJETS_MAX, CLAP_LIBRES_MAX, clapSansSujet, clapEstLibre, clapNettoyerLibre, clapVaAvec, clapIncoherences};')();
 const PY = process.platform === 'win32' ? 'python' : 'python3';
 const comptesPy = (...a) => execFileSync(PY, [path.join(RACINE, 'outils', 'comptes.py'), ...a], {encoding: 'utf8'}).trim().split('\n').pop();
 const CHEF = process.argv.includes('--chef'), WIN = process.platform === 'win32', SANS_FENETRE = process.argv.includes('--sans-fenetre') || !!process.env.CLAP_SANS_FENETRE;
@@ -54,10 +54,32 @@ const corpsJson = async (req) => JSON.parse((await corps(req)).toString('utf8') 
 const sansDanger = (s) => String(s || '').replace(/[^a-z0-9-]/gi, '');
 
 // les thématiques (les sujets d'une chaîne), comme sur la page ; détail et règles : recettes/categories.md. Depuis 2.34, ce
-// sont seulement des sujets (les anciennes hypnotique, jeux, duels, competitions sont devenues des styles : outils/comptes.py)
-const CATEGORIES = Object.fromEntries(CH.CLAP_SUJETS.map(([id, , nom, phrase]) => [id, [nom, phrase]]));
+// sont seulement des sujets (les anciennes hypnotique, jeux, duels, competitions sont devenues des styles : outils/comptes.py).
+// Depuis 2.35 : 50 sujets en 7 familles (les 13 d'avant gardent leur identifiant), 8 au plus par chaîne.
+const CATEGORIES = Object.fromEntries(CH.CLAP_SUJETS.map(([id, , nom, phrase, famille]) => [id, [nom, phrase, famille]]));
+const NOM_FAMILLE = Object.fromEntries(CH.CLAP_FAMILLES.map(([id, , nom]) => [id, nom]));
 const NOM_STYLE = Object.fromEntries(CH.CLAP_STYLES.map(([id, , nom, phrase]) => [id, [nom, phrase]]));
-const categoriesValides = (L) => [...new Set((Array.isArray(L) ? L : []).filter((x) => typeof x === 'string' && Object.prototype.hasOwnProperty.call(CATEGORIES, x)))];
+/** les sujets libres d'un compte (« Mon sujet à moi »), nettoyés : [{id, texte}], 3 au plus, sans doublon ; un id manquant ou
+ *  invalide est créé (court, sans accent) */
+function sujetsLibresValides(L) {
+	const R = [], vus = new Set();
+	for (const x of Array.isArray(L) ? L : []) {
+		const texte = CH.clapNettoyerLibre(typeof x === 'string' ? x : x?.texte); if (!texte) continue;
+		const cle = texte.toLowerCase(); if (vus.has(cle)) continue; vus.add(cle);
+		let id = typeof x?.id === 'string' && /^[a-z0-9]{2,12}$/.test(x.id) ? x.id : '';
+		while (!id || R.some((y) => y.id === id)) id = crypto.randomBytes(3).toString('hex');
+		R.push({id, texte}); if (R.length >= CH.CLAP_LIBRES_MAX) break;
+	}
+	return R;
+}
+/** ce sujet existe-t-il ? Un des 50, ou un sujet libre du compte ("libre:<id>") */
+const sujetConnu = (x, libres = []) => typeof x === 'string' && (Object.prototype.hasOwnProperty.call(CATEGORIES, x) || (CH.clapEstLibre(x) && libres.some((l) => 'libre:' + l.id === x)));
+/** les sujets connus, sans doublon, 8 au plus ; « avant » = ceux qu'avait déjà le compte : un compte qui en avait plus de 8
+ *  (avant 2.35, on pouvait tout cocher) n'en perd aucun sans l'avoir voulu, mais ne peut plus en ajouter */
+const categoriesValides = (L, avant = [], libres = []) => [...new Set((Array.isArray(L) ? L : []).filter((x) => sujetConnu(x, libres)))]
+	.slice(0, Math.max(CH.CLAP_SUJETS_MAX, (Array.isArray(avant) ? avant : []).filter((x) => sujetConnu(x, libres)).length));
+/** le nom d'un sujet (un des 50, ou le texte d'un sujet libre) */
+const nomSujet = (x, libres = []) => CATEGORIES[x]?.[0] || libres.find((l) => 'libre:' + l.id === x)?.texte || x;
 const stylesPermis = () => [...CH.CLAP_STYLES.map((x) => x[0]), ...(modulesCharges.has('3d') ? ['3d'] : [])];
 const stylesValides = (L) => [...new Set((Array.isArray(L) ? L : []).filter((x) => stylesPermis().includes(x)))];
 const TONS_CHAINE = ['tout_public', 'piquant', 'decale'];
@@ -66,11 +88,15 @@ const TONS_CHAINE = ['tout_public', 'piquant', 'decale'];
  *  (`thematiques`), styles valides avec leur nom et les sujets choisis qui vont avec chacun (`styles_choisis`), ce qui ne va
  *  pas ensemble et que l'utilisateur a vu sur la page (`incoherences`), et `depuis` = "phrase" | "choix" | "les_deux".
  *  Rend {erreur} s'il n'y a ni phrase ni choix. */
-function miseEnRoute(d) {
-	const phrase = String(d.phrase || '').trim().slice(0, 600), cats = categoriesValides(d.categories), styles = stylesValides(d.styles);
+function miseEnRoute(d, avant = [], libres = []) {
+	const phrase = String(d.phrase || '').trim().slice(0, 600), cats = categoriesValides(d.categories, avant, libres), styles = stylesValides(d.styles);
 	if (phrase.length < 8 && !cats.length && !styles.length) return {erreur: 'Écris ta phrase, ou choisis au moins un style ou une thématique.'};
 	d.phrase = phrase || null; d.categories = cats; d.styles = styles;
-	d.thematiques = cats.map((id) => ({id, nom: CATEGORIES[id][0], description: CATEGORIES[id][1]}));
+	d.thematiques = cats.map((id) => CH.clapEstLibre(id)
+		? {id, nom: nomSujet(id, libres), libre: true, description: 'Sujet écrit par l’utilisateur (« Mon sujet à moi ») : comprends-le, choisis les styles qui vont avec, applique les mêmes règles de sécurité que pour les 50 ; s’il est impossible à traiter honnêtement ou interdit, dis-le gentiment et propose les sujets les plus proches parmi les 50, sans rien fabriquer dessus (recettes/categories.md, « Les sujets libres »).'}
+		: {id, nom: CATEGORIES[id][0], description: CATEGORIES[id][1], famille: NOM_FAMILLE[CATEGORIES[id][2]] || null,
+			...(CH.CLAP_REGLES_SUJET[id] ? {regle: CH.CLAP_REGLES_SUJET[id]} : {})});
+	d.sujets_libres = libres.filter((l) => cats.includes('libre:' + l.id));
 	d.styles_choisis = styles.map((id) => ({id, nom: NOM_STYLE[id]?.[0] || id, description: NOM_STYLE[id]?.[1] || '',
 		sujets: CH.clapSansSujet(id) ? 'aucun (pas besoin de thématique)' : cats.filter((c) => CH.clapVaAvec(id, c))}));
 	d.incoherences = CH.clapIncoherences(cats, styles);
@@ -331,9 +357,11 @@ function consigneStyle(style, dv) {
 function consigneRelecture(c, v, partiel) {
 	const dv = `donnees/comptes/${c}/videos/${v.id}`;
 	const fiche = {id: v.id, titre: v.titre, style: v.style, categorie: v.categorie, duree: v.duree, publication: v.publication || null, faits: v.faits || null};
+	const libreV = CH.clapEstLibre(v.categorie) ? nomSujet(v.categorie, sujetsLibresValides(lire(c).sujets_libres)) : null;
+	const regle = libreV ? `Sujet libre écrit par l'utilisateur (« ${libreV} ») : les mêmes règles de sécurité que pour les 50 sujets (droits, santé, argent, faits divers récents, rien de sexuel ni d'humiliant ; recettes/categories.md). Ce qui les enfreint est bloquant.\n` : v.categorie && CH.CLAP_REGLES_SUJET[v.categorie] ? `Règle propre à son sujet (« ${CATEGORIES[v.categorie]?.[0] || v.categorie} », recettes/categories.md) : ${CH.CLAP_REGLES_SUJET[v.categorie]} Ce qui l'enfreint est bloquant.\n` : '';
 	return `Tu es le CONTRÔLEUR de Clap. Tu n'as pas fabriqué cette vidéo : un autre l'a faite, et elle peut partir seule sur les réseaux. Ton rôle : trouver toute erreur avant qu'un spectateur la voie. Tu ne corriges rien toi-même et tu ne modifies aucun fichier, sauf ton rapport. Tu ne lances aucun outil payant (jamais outils/voix.py).
 La vidéo : ${dv}/ (compte « ${c} »). Sa fiche : ${JSON.stringify(fiche)}
-${consigneStyle(v.style, dv)}${partiel ? `La vidéo elle-même a déjà été contrôlée et validée ; seuls les textes de publication ont changé. Contrôle uniquement la publication (point 6 ci-dessous), en t'aidant de ${dv}/texte.txt.` : `À lire :
+${consigneStyle(v.style, dv)}${regle}${partiel ? `La vidéo elle-même a déjà été contrôlée et validée ; seuls les textes de publication ont changé. Contrôle uniquement la publication (point 6 ci-dessous), en t'aidant de ${dv}/texte.txt.` : `À lire :
 - ${dv}/verification.json : le contrôle automatique déjà fait (durée, voix complète, pauses, écran noir, son). Ses problèmes sont déjà comptés : ne les répète pas.
 - ${dv}/controle/planche-*.jpg : une image par seconde de la vidéo, le temps écrit en jaune en haut à gauche. Regarde-les TOUTES, une par une.
 - ${dv}/texte.txt (ce que dit la voix), ${dv}/phrases.txt (le moment de chaque phrase), ${dv}/plans.tsx, ${dv}/config.json, ${dv}/pauses.json s'il existe.
@@ -557,7 +585,7 @@ const routes = {
 	},
 	async 'POST /api/demande'(req, res) {
 		const d = await corpsJson(req); const c = compteDe(d.compte);
-		if (d.type === 'bande_annonce' && !d.partie) { const x = miseEnRoute(d); if (x.erreur) return envoyer(res, 400, JSON.stringify(x)); }
+		if (d.type === 'bande_annonce' && !d.partie) { const e0 = lire(c), x = miseEnRoute(d, e0.categories, sujetsLibresValides(e0.sujets_libres)); if (x.erreur) return envoyer(res, 400, JSON.stringify(x)); }
 		if (d.type === 'traduire' && !AUTO) return envoyer(res, 403, JSON.stringify({erreur: 'Les vidéos dans d’autres langues font partie de Clap Pilote.'}));
 		if (!/^[a-z_]{2,40}$/.test(String(d.type || ''))) return envoyer(res, 400, JSON.stringify({erreur: 'Demande inconnue.'}));
 		if (d.type === 'corriger') return envoyer(res, 403, JSON.stringify({erreur: 'Réservé au contrôleur.'}));
@@ -626,9 +654,12 @@ const routes = {
 		envoyer(res, 200, JSON.stringify({ok: true, verifiee}));
 	},
 	async 'POST /api/categories'(req, res) {
-		const {compte, categories, ton, styles, duree} = await corpsJson(req);
+		const {compte, categories, ton, styles, duree, sujets_libres} = await corpsJson(req);
 		modifier(compteDe(compte), (e) => {
-			if (Array.isArray(categories)) e.categories = categoriesValides(categories);
+			// « Mon sujet à moi » : un sujet libre retiré de la liste est aussi décoché
+			if (Array.isArray(sujets_libres)) { e.sujets_libres = sujetsLibresValides(sujets_libres); e.categories = (e.categories || []).filter((x) => !CH.clapEstLibre(x) || e.sujets_libres.some((l) => 'libre:' + l.id === x)); }
+			const libres = sujetsLibresValides(e.sujets_libres);
+			if (Array.isArray(categories)) e.categories = categoriesValides(categories, e.categories, libres);
 			if (TONS_CHAINE.includes(ton)) e.ton_chaine = ton;
 			if (['tres_courte', 'courte', 'moyenne', 'longue'].includes(duree)) e.duree_videos = duree;
 			if (Array.isArray(styles)) e.styles = stylesValides(styles);

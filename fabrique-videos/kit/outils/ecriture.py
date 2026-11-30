@@ -26,6 +26,29 @@ INTERDIT_DEBUT = re.compile(r"(?i)^\W*(bonjour|bonsoir|salut|hello|coucou|bienve
                             r"le saviez-vous|saviez-vous|savais-tu|tu savais|attends? la fin|reste jusqu'à la fin|abonne)")
 APPEL = re.compile(r"(?i)\b(abonne[- ]?toi|abonnez|like|liker|partage[sz]? (la|cette)|clique|lien en bio|active la cloche)\b")
 FIN_ANNONCEE = re.compile(r"(?i)^\W*(pour finir|en conclusion|pour conclure|voil[àa]|et c'est tout|fin de l'histoire)\b")
+# Les règles propres à certaines thématiques (recettes/categories.md, « Règles par catégorie ») : ce qui se voit dans le texte.
+# Une phrase qui conseille (santé, argent, psychologie) ou qui glorifie la violence est « bloquante » avant la voix.
+CONSEIL_SANTE = re.compile(r"(?i)\b(consulte[sz]?|prends? (un|des|ce) (m[ée]dicament|compl[ée]ment)|soigne[sz]?[- ]toi|gu[ée]ri[rs]|"
+                           r"diagnostic|tu (es|souffres) (peut-[êe]tre )?(d[ée]pressi\w*|malade|atteinte?)|tu devrais (manger|arr[êe]ter|prendre|faire un r[ée]gime)|"
+                           r"rem[èe]de (miracle|naturel)|traitement contre)\b")
+CONSEIL_ARGENT = re.compile(r"(?i)\b(investis|investissez|(tu dois|il faut|tu devrais) investir|place[sz]? ton argent|ach[èe]te[sz]? (des|ces|cette) (actions?|cryptos?|bitcoins?)|"
+                            r"rendement garanti|tu vas gagner|deviens? riche|gagner? de l'argent (facilement|vite|sans effort)|argent facile)\b")
+GLOIRE = re.compile(r"(?i)\b(massacr[ée]s? (avec joie|pour rire)|bain de sang|gloire (de|à) la guerre|la guerre c'est (beau|cool|g[ée]nial)|"
+                    r"[ée]ventr[ée]|d[ée]capit[ée]s? (en direct|un par un)|sang (giclait|partout)|corps d[ée]chiquet[ée]s?)\b")
+def regles_sujet(categorie, tout):
+    """Les problèmes de texte liés à la thématique de la vidéo (vide si elle n'en a pas)."""
+    P = []
+    if categorie in ('corps', 'psycho', 'couple', 'compagnie', 'cuisine', 'plantes', 'mode') and CONSEIL_SANTE.search(tout):
+        m = CONSEIL_SANTE.search(tout).group(0)
+        P.append({'gravite': 'bloquant', 'quoi': f'thématique « {categorie} » : jamais de conseil de santé, médical ou psychologique, ni de diagnostic (« {m} ») ; garde la curiosité, enlève le conseil'})
+    if categorie == 'argent' and CONSEIL_ARGENT.search(tout):
+        m = CONSEIL_ARGENT.search(tout).group(0)
+        P.append({'gravite': 'bloquant', 'quoi': f'thématique « argent » : jamais de conseil pour investir ni de promesse de gain (« {m} ») ; raconte des faits et des histoires'})
+    if categorie in ('batailles', 'histoire', 'moyenage', 'antiquite') and GLOIRE.search(tout):
+        m = GLOIRE.search(tout).group(0)
+        P.append({'gravite': 'bloquant', 'quoi': f'raconte sans glorifier la violence et sans rien de sanglant (« {m} ») : les ruses, les retournements, les conséquences'})
+    return P
+
 NOMBRES = r"(\d+|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)"
 DEFI = re.compile(rf"(?i)\b{NOMBRES}\s*(sur|/)\s*{NOMBRES}\b")
 
@@ -96,6 +119,7 @@ def controler(compte, vid, P=None, apres_voix=False):
             P.append({'gravite': 'a_corriger', 'quoi': 'peur : un fait surnaturel est raconté comme vrai ; écris « d’après la légende » ou « d’après les récits »'})
         if re.match(r'(?i)^\W*(en|le|la|au)?\s*(\d{1,2}(er)?\s+)?((janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\s+)?\d{4}\b', p1):
             P.append({'gravite': 'a_corriger', 'quoi': 'peur : l’accroche commence par une date ; mets le plus inquiétant d’abord'})
+    P.extend(regles_sujet(v.get('categorie'), tout))
     if style == 'etsi' and not re.search(r'(?i)^\W*et si\b', p1):
         P.append({'gravite': 'a_regarder', 'quoi': 'Et si… : la première phrase pose la question (« Et si… ? »)'})
     # 4. la fin (une partie de série qui n'est pas la dernière : suspense, puis « Abonne-toi pour voir la partie N »)

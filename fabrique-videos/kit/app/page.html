@@ -280,9 +280,42 @@ select.champ { appearance: auto }
 .theme.estompe b { color: var(--doux) }
 .theme.estompe[aria-pressed="true"] .im { filter: grayscale(.4) brightness(.75) }
 @media (max-width: 540px) { .theme b { font-size: 13.5px } .theme small { font-size: 11.5px } }
-/* « Ta chaîne parle de… » : les sujets, en simples boutons (un symbole, un nom, une petite phrase) */
-.sujets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px }
-@media (max-width: 540px) { .sujets { grid-template-columns: 1fr 1fr } }
+/* « Ta chaîne parle de… » : les 50 sujets en 7 familles, en simples boutons (un symbole, un nom, une petite phrase), une
+   recherche en haut et les sujets choisis remontés dans une ligne. Ordinateur : toutes les familles visibles ; téléphone :
+   des familles repliables (la première ouverte, et celles qui ont un choix). */
+.choix-sujets { display: grid; gap: 12px; min-width: 0 }
+.cherche { position: relative; max-width: 520px }
+.cherche .champ { padding-left: 40px; min-height: 46px; font-size: 15px }
+.cherche > span { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 16px; pointer-events: none; opacity: .8 }
+.pris-ligne { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 36px }
+.pris-ligne > .note { font-size: 13px }
+.pris { display: inline-flex; align-items: center; gap: 6px; background: color-mix(in srgb, var(--craie) 14%, var(--nuit-2)); border: 1px solid var(--craie); color: var(--craie); border-radius: 999px; padding: 6px 10px 6px 12px; font: 700 13.5px/1.2 var(--f-texte); max-width: 100% }
+.pris i { font-style: normal; font-weight: 800; opacity: .75; margin-left: 2px }
+.pris:hover i { opacity: 1 }
+.pris.estompe { opacity: .6 }
+.familles { display: grid; gap: 16px; min-width: 0 }
+.famille { display: grid; gap: 8px; min-width: 0 }
+.famille-tete { display: flex; align-items: center; gap: 8px; margin: 0; font: 800 12px/1.2 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--doux) }
+.famille-tete .ic { font-size: 16px; letter-spacing: 0 }
+.famille-tete .n { font: 700 11.5px/1 var(--f-texte); letter-spacing: 0; text-transform: none; color: var(--craie-encre); background: var(--craie); border-radius: 999px; padding: 4px 8px }
+button.famille-tete { width: 100%; min-height: 48px; background: var(--nuit-2); border: 1px solid var(--trait); border-radius: 12px; padding: 8px 12px; text-align: left; color: var(--texte); font-size: 12.5px }
+button.famille-tete b { flex: 1; min-width: 0 }
+button.famille-tete .nb { font: 600 12px/1 var(--f-texte); letter-spacing: 0; color: var(--pale) }
+button.famille-tete .chevron { width: 9px; height: 9px; border-right: 2px solid var(--doux); border-bottom: 2px solid var(--doux); transform: rotate(45deg) translateY(-3px); transition: transform .2s; margin: 0 4px 0 6px }
+button.famille-tete[aria-expanded="true"] { border-color: var(--doux) }
+button.famille-tete[aria-expanded="true"] .chevron { transform: rotate(225deg) translate(-2px, -1px) }
+.trouves { font-size: 13px; column-span: all; margin: 0 0 10px }
+.famille.libre > .note { font-size: 12.5px; margin: 0 }
+.libre-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: stretch }
+.libre-suppr { width: 38px; border-radius: 12px; background: var(--nuit-2); border: 1px solid var(--trait); color: var(--pale); font: 800 14px/1 var(--f-texte) }
+.libre-suppr:hover { color: var(--rose); border-color: var(--rose) }
+.libre-ajout { display: flex; gap: 8px; align-items: center; min-width: 0 }
+.libre-ajout .champ { flex: 1; min-width: 0; min-height: 44px }
+.sujets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr)); gap: 8px }
+/* ordinateur : les 7 familles en colonnes, toutes visibles, un sujet par ligne dans sa famille */
+@media (min-width: 721px) { .familles { display: block; columns: 4 230px; column-gap: 14px } .famille { break-inside: avoid; margin-bottom: 18px } .famille:has(> button.famille-tete) { margin-bottom: 8px } .famille .sujets { grid-template-columns: minmax(0, 1fr); gap: 6px } .famille .sujet { min-height: 0; padding: 7px 10px 7px 8px; gap: 8px } .famille .sujet .ic { font-size: 19px; width: 24px } .famille .sujet b { font-size: 13.5px } .famille .sujet small { font-size: 11.5px } }
+@media (max-width: 720px) { .sujets { grid-template-columns: 1fr 1fr } .familles { gap: 8px } .famille { gap: 8px } }
+@media (max-width: 540px) { .sujets { grid-template-columns: minmax(0, 1fr); gap: 6px } }
 .sujet { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; min-height: 48px; text-align: left; background: var(--nuit-2); border: 1px solid var(--trait); border-radius: 12px; padding: 8px 12px 8px 10px; color: var(--texte); transition: opacity .2s, border-color .15s, background .15s }
 .sujet .ic { font-size: 22px; line-height: 1; width: 28px; text-align: center }
 .sujet b { display: block; font-size: 14px; font-weight: 700; line-height: 1.25 }
@@ -292,7 +325,7 @@ select.champ { appearance: auto }
 .sujet[aria-pressed="true"] b { color: var(--craie) }
 .sujet.estompe { opacity: .5 }
 .sujet.estompe[aria-pressed="true"] { opacity: .8 }
-@media (max-width: 540px) { .sujet { padding: 8px; gap: 7px; align-items: start } .sujet .ic { font-size: 19px; width: 22px } .sujet b { font-size: 13px } .sujet small { font-size: 11px } }
+@media (max-width: 540px) { .sujet { padding: 8px 10px; gap: 9px; min-height: 52px } .sujet .ic { font-size: 20px; width: 24px } .sujet b { font-size: 14px } .sujet small { font-size: 12px } }
 .puces button.estompe { opacity: .45 }
 .alerte-choix { display: block; color: var(--rose); font-size: 13px; margin-top: 4px }
 .reglage > .note { margin-bottom: 8px }
@@ -663,7 +696,10 @@ const val = (k, defaut) => (G[k] !== undefined ? G[k] : defaut);
 const ICONE_LIRE = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', ICONE_PAUSE = '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
 
 // les sujets (thématiques) et les styles viennent de choix.js, partagé avec le serveur, avec ce qui va ensemble (CLAP_COMPAT)
-const CATEGORIES = CLAP_SUJETS.map(([id, , n, d]) => [id, n, d]);
+const CATEGORIES = CLAP_SUJETS.map(([id, , n, d, f]) => [id, n, d, f]);
+const FAMILLES = CLAP_FAMILLES.map((x) => x.slice());   // 7 familles : [id, symbole, nom]
+/** l'écran est étroit (téléphone) : les familles de sujets se replient */
+const etroit = () => matchMedia('(max-width: 720px)').matches;
 const SYMBOLE = Object.fromEntries(CLAP_SUJETS.map(([id, e]) => [id, e]));
 const TONS = [['tout_public', 'Tout public', 'Aucun gros mot, regardable en famille'], ['piquant', 'Un peu piquant', 'Taquin, quelques allusions, jamais vulgaire'], ['decale', 'Très décalé', 'Gros mots permis, humour gênant, rien d’explicite']];
 // les 23 styles (une nouveauté achetée peut en ajouter un : modules/<id>/page.js complète cette liste) ; chacun a sa vraie image
@@ -676,7 +712,9 @@ const RESEAUX = {tiktok: 'TikTok', tiktok_business: 'TikTok', youtube: 'YouTube 
 const nomReseau = (k) => RESEAUX[k] || k;
 const sty = (id) => STYLES.find((s) => s[0] === id);
 const nomStyle = (id) => (sty(id) ? sty(id)[2] : id ? String(id) : '');
-const cat = (id) => CATEGORIES.find((c) => c[0] === id);
+/** un sujet : un des 50, ou un sujet libre du compte (« Mon sujet à moi », "libre:<id>") : [id, nom, phrase, famille] */
+const cat = (id) => CATEGORIES.find((c) => c[0] === id) || (clapEstLibre(id) ? (() => { const l = (E?.sujets_libres || []).find((x) => 'libre:' + x.id === id); return l ? [id, l.texte, 'Mon sujet à moi', 'libre'] : undefined; })() : undefined);
+const symbole = (id) => SYMBOLE[id] || (clapEstLibre(id) ? '✍️' : '');
 const NOM_OFFRE = {createur: 'Clap Créateur', pilote: 'Clap Pilote'};
 /** la page est ouverte sur le téléphone (même Wi-Fi, avec le code secret) : les clés, la licence et les réglages de
  *  l'ordinateur y sont « à faire sur l'ordinateur », et les décisions qui dépensent ou publient demandent « Oui / Non » */
@@ -855,7 +893,31 @@ const A = {
 		const j = await demander('tourner_chaine', {nom_choisi: val('ba_nom', indexNomConseille(ba)), nom_existant: String(val('nom_existant', '')).trim() || null, bios, voix: val('ba_voix', ba.voix_choisie || ba.voix?.[0]?.id || null)});
 		if (!j.erreur) { G.phrase = undefined; aller('plateau'); }
 	},
-	basculerCat: async (b) => { const L = new Set(E.categories || []); L.has(b.dataset.v) ? L.delete(b.dataset.v) : L.add(b.dataset.v); E.categories = [...L]; afficher(true); await poster('/api/categories', {categories: E.categories}); },
+	basculerCat: async (b) => { const L = new Set(E.categories || []), id = b.dataset.v;
+		if (L.has(id)) L.delete(id);
+		else if (L.size >= CLAP_SUJETS_MAX) return dire(`${CLAP_SUJETS_MAX} thématiques au plus : enlève-en une d’abord (touche-la dans « Ta chaîne parle de… »).`, true);
+		else L.add(id);
+		E.categories = [...L]; afficher(true); await poster('/api/categories', {categories: E.categories}); },
+	enleverCat: (b) => A.basculerCat(b),
+	/** « Mon sujet à moi » : ajouté à la liste et coché (s'il reste de la place dans les 8) */
+	ajouterLibre: async (b) => { const ctx = b.dataset.v, t = clapNettoyerLibre($('#libre_' + ctx)?.value);
+		if (!t) { $('#libre_' + ctx)?.focus(); return dire('Écris ton sujet en quelques mots, par exemple « la pêche en mer ».', true); }
+		const L = (E.sujets_libres || []).slice();
+		if (L.some((x) => x.texte.toLowerCase() === t.toLowerCase())) return dire('Tu as déjà écrit ce sujet.', true);
+		if (L.length >= CLAP_LIBRES_MAX) return dire(`${CLAP_LIBRES_MAX} sujets à toi au plus : supprime-en un d’abord.`, true);
+		let id = ''; while (!id || L.some((x) => x.id === id)) id = Math.random().toString(36).slice(2, 8).replace(/[^a-z0-9]/g, '');
+		L.push({id, texte: t}); E.sujets_libres = L;
+		const cats = new Set(E.categories || []), coche = cats.size < CLAP_SUJETS_MAX; if (coche) cats.add('libre:' + id); E.categories = [...cats];
+		G['libre_' + ctx] = ''; G['cherche_' + ctx] = ''; for (const k of ['libre_', 'cherche_']) { const el = $('#' + k + ctx); if (el) el.value = ''; }   // un « change » tardif (touche Entrée) relirait l'ancien texte
+		afficher(true);
+		await poster('/api/categories', {sujets_libres: L, categories: E.categories});
+		dire(coche ? `« ${t} » fait maintenant partie de ta chaîne.` : `« ${t} » est noté, mais tu as déjà ${CLAP_SUJETS_MAX} thématiques : enlève-en une pour le cocher.`, !coche); },
+	supprimerLibre: async (b) => { const id = b.dataset.v, L = (E.sujets_libres || []).filter((x) => x.id !== id);
+		E.sujets_libres = L; E.categories = (E.categories || []).filter((x) => x !== 'libre:' + id); afficher(true);
+		await poster('/api/categories', {sujets_libres: L, categories: E.categories}); },
+	/** téléphone : ouvre ou ferme une famille de sujets (« depart:passe ») */
+	basculerFamille: (b) => { const [ctx, f] = b.dataset.v.split(':'), k = 'familles_' + ctx; if (!G[k]) G[k] = new Set(famillesOuvertesParDefaut());
+		G[k].has(f) ? G[k].delete(f) : G[k].add(f); majSujets(ctx); $('#contenu')?.querySelector(`button.famille-tete[data-v="${ctx}:${f}"]`)?.focus({preventScroll: true}); },
 	choisirTon: async (b) => { E.ton_chaine = E.ton_chaine === b.dataset.v ? null : b.dataset.v; afficher(true); await poster('/api/categories', {ton: E.ton_chaine}); },
 	basculerStyle: async (b) => { const L = new Set(E.styles || []); L.has(b.dataset.v) ? L.delete(b.dataset.v) : L.add(b.dataset.v); E.styles = [...L]; afficher(true); await poster('/api/categories', {styles: E.styles}); },
 	choisirDuree: async (b) => { E.duree_videos = b.dataset.v; afficher(true); await poster('/api/categories', {duree: b.dataset.v}); },
@@ -987,9 +1049,9 @@ document.addEventListener('click', (ev) => {
 });
 document.addEventListener('change', (ev) => { const b = ev.target; if (b.dataset?.a && b.type === 'checkbox' && A[b.dataset.a]) A[b.dataset.a](b, ev); });
 // ce qui s'écrit dans un champ marqué data-g="clé" est gardé dans G[clé], même quand la page se redessine
-document.addEventListener('input', (ev) => { const k = ev.target.dataset?.g; if (k) G[k] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value; if (ev.target.matches('textarea.champ')) grandir(ev.target); if (ev.target.id === 'phrase') majEnvoi(); });
+document.addEventListener('input', (ev) => { const k = ev.target.dataset?.g; if (k) G[k] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value; if (ev.target.matches('textarea.champ')) grandir(ev.target); if (ev.target.id === 'phrase') majEnvoi(); if (ev.target.dataset?.sujets) majSujets(ev.target.dataset.sujets); });
 document.addEventListener('change', (ev) => { const k = ev.target.dataset?.g; if (k) { G[k] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value; if (ev.target.dataset.redessine !== undefined) afficher(true); } });
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (G.dialogue) A.fermerDialogue(); if (menuChaines) { menuChaines = false; dessinerSelecteur(); } if (G.choisie) A.lacher(); } });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && /^libre_/.test(ev.target.id || '')) { ev.preventDefault(); A.ajouterLibre({dataset: {v: ev.target.id.slice(6)}}); return; } if (ev.key === 'Escape') { if (G.dialogue) A.fermerDialogue(); if (menuChaines) { menuChaines = false; dessinerSelecteur(); } if (G.choisie) A.lacher(); } });
 function grandir(t) { if (!t || !t.offsetParent) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
 
 // ——— un seul son à la fois (extraits de voix, musiques) ———
@@ -1108,7 +1170,7 @@ function prise() {
 			<label class="ch">Style<select class="champ" data-g="prise_style" data-redessine><option value="">Je choisis pour toi</option>${optStyles}</select></label>
 			<label class="ch">Durée<select class="champ" data-g="prise_duree"><option value="">Comme d’habitude</option>${DUREES.map(([k, n, t]) => `<option value="${k}" ${val('prise_duree', '') === k ? 'selected' : ''}>${n} (${t})</option>`).join('')}</select></label>
 			<label class="ch">En une ou plusieurs vidéos<select class="champ" data-g="prise_parties"><option value="">Une seule vidéo</option>${[2, 3, 4, 5].map((n) => `<option value="${n}" ${String(val('prise_parties', '')) === String(n) ? 'selected' : ''}>Une série en ${n} parties</option>`).join('')}</select></label>
-			${pasBesoin ? `<label class="ch">Thématique<span class="note" style="padding-top:10px">Pas besoin de thématique pour ce style</span></label>` : `<label class="ch">Thématique<select class="champ" data-g="prise_cat" data-redessine><option value="">Je choisis pour toi</option>${CATEGORIES.map(([k, n]) => `<option value="${k}" ${pc === k ? 'selected' : ''}>${h(n)}${ps && !clapVaAvec(ps, k) ? ' (ne va pas avec ce style)' : ''}</option>`).join('')}</select></label>`}
+			${pasBesoin ? `<label class="ch">Thématique<span class="note" style="padding-top:10px">Pas besoin de thématique pour ce style</span></label>` : `<label class="ch">Thématique<select class="champ" data-g="prise_cat" data-redessine><option value="">Je choisis pour toi</option>${FAMILLES.map(([f, , nf]) => `<optgroup label="${h(nf)}">${CATEGORIES.filter((c) => c[3] === f).map(([k, n]) => `<option value="${k}" ${pc === k ? 'selected' : ''}>${h(n)}${ps && !clapVaAvec(ps, k) ? ' (ne va pas avec ce style)' : ''}</option>`).join('')}</optgroup>`).join('')}${(E.sujets_libres || []).length ? `<optgroup label="Mes sujets à moi">${E.sujets_libres.map((l) => `<option value="libre:${h(l.id)}" ${pc === 'libre:' + l.id ? 'selected' : ''}>${h(l.texte)}</option>`).join('')}</optgroup>` : ''}</select></label>`}
 		</div>
 		${incoherent ? `<p class="alerte-choix">⚠ « ${h(nomStyle(ps))} » ne va pas avec « ${h(cat(pc)?.[1] || pc)} » : je garderai le style et je prendrai une thématique qui lui va.</p>` : ''}
 		${besoinPixabay(val('prise_style', '')) ? `<p class="note">Ce style prend de vraies images : il me faut ta clé Pixabay gratuite (<a href="#coulisses/argent">dans les coulisses</a>).</p>` : ''}
@@ -1184,8 +1246,8 @@ V.miseEnRoute = () => {
 		${replie ? themesReplies() : `<div class="thematiques">
 			<div role="group" aria-labelledby="titre_styles" style="display:grid;gap:12px;min-width:0"><div class="facon-titre"><h2 id="titre_styles">Tes vidéos ressemblent à…</h2><span class="note">${nSt ? `${nSt} style${nSt > 1 ? 's' : ''} choisi${nSt > 1 ? 's' : ''} · touche une image pour l’enlever` : 'Un ou plusieurs styles : touche une image pour la choisir (aucun : je mélange)'}</span></div>
 			${cartesStyles()}</div>
-			<div role="group" aria-labelledby="titre_sujets" style="display:grid;gap:12px;min-width:0"><div class="facon-titre"><h2 id="titre_sujets">Ta chaîne parle de…</h2><span class="note">${nCat ? `${nCat} thématique${nCat > 1 ? 's' : ''} choisie${nCat > 1 ? 's' : ''}` : 'Une ou plusieurs thématiques (aucune : je pars de ta phrase ou de tes styles)'}</span></div>
-			${boutonsSujets()}</div>
+			<div role="group" aria-labelledby="titre_sujets" style="display:grid;gap:12px;min-width:0"><div class="facon-titre"><h2 id="titre_sujets">Ta chaîne parle de…</h2><span class="note">${nCat ? `${nCat} choisi${nCat > 1 ? 's' : ''} (${CLAP_SUJETS_MAX} au plus)` : `50 sujets : choisis-en jusqu’à ${CLAP_SUJETS_MAX} (aucun : je pars de ta phrase ou de tes styles)`}</span></div>
+			${choixSujets('depart')}</div>
 			<div class="reglage"><p class="note">Le ton</p>${pucesTons()}</div>
 			<label class="ch" for="nom_existant">Tu as déjà une chaîne ? Son nom exact, tel qu’il apparaît sur YouTube ou TikTok<input class="champ" id="nom_existant" data-g="nom_existant" value="${h(val('nom_existant', ''))}" placeholder="Laisse vide pour une nouvelle chaîne" autocomplete="off"></label>
 		</div>`}
@@ -1210,7 +1272,7 @@ function annonce(ba) {
 	const part = (p) => enCours().find((d) => d.type === 'bande_annonce' && d.partie === p);
 	const themeTxt = ba.theme || (E.categories || []).map((c) => cat(c)?.[1]).filter(Boolean).slice(0, 2).join(', ') || '—';
 	const tonTxt = ba.ton || (TONS.find((t) => t[0] === E.ton_chaine)?.[1]) || '—';
-	return `<div class="annonce" aria-live="polite"><div class="annonce-titre"><span class="sur">Bande-annonce de ta chaîne</span>${attente('bande_annonce')}</div>
+	return `<div class="annonce" aria-live="polite"><div class="annonce-titre"><span class="sur">Bande-annonce de ta chaîne</span>${attente('bande_annonce')}</div>${ba.mot ? `<p class="message" style="margin:0 22px 8px">${h(ba.mot)}</p>` : ''}
 	<div class="annonce-in">
 		<div style="display:grid;gap:16px;align-content:start;min-width:0">
 			<div class="ardoise" ${G.ba_nom !== undefined ? `data-claque="${G.ba_nom}"` : ''}><div class="rayee" ${G.ba_nom !== undefined ? `style="animation-name:claque"` : ''}></div><div class="corps">
@@ -1260,10 +1322,56 @@ const imageStyle = (id, emoji) => (IMAGE_STYLE.has(id) ? `<img src="/images/styl
 /** « Tes vidéos ressemblent à… » : une carte par style, avec une vraie image de vidéo Clap (images/styles/<id>.jpg) */
 const cartesStyles = () => `<div class="themes">${STYLES.map(([id, emoji, n, d]) => { const on = (E.styles || []).includes(id), r = raisonStyle(id), sans = clapSansSujet(id);
 	return `<button type="button" class="theme${r ? ' estompe' : ''}" data-a="basculerStyle" data-v="${id}" aria-pressed="${on}"><span class="im">${imageStyle(id, emoji)}<span class="coche" aria-hidden="true">✓</span>${sans ? '<span class="sans">Pas besoin de thématique</span>' : ''}${on ? '<span class="choisie" aria-hidden="true">Choisi</span>' : ''}</span><b>${h(n)}</b><small class="${r ? 'raison' : ''}">${h(r || d)}</small></button>`; }).join('')}</div>`;
-/** « Ta chaîne parle de… » : un bouton par sujet (un symbole, son nom, sa petite phrase) */
-const boutonsSujets = () => `<div class="sujets">${CATEGORIES.map(([id, n, d]) => { const on = (E.categories || []).includes(id), r = raisonSujet(id);
-	return `<button type="button" class="sujet${r ? ' estompe' : ''}" data-a="basculerCat" data-v="${id}" aria-pressed="${on}" title="${h(d)}"><span class="ic" aria-hidden="true">${SYMBOLE[id] || ''}</span><span style="min-width:0"><b>${h(n)}</b><small class="${r ? 'raison' : ''}">${h(r || d)}</small></span></button>`; }).join('')}</div>`;
-const pucesCategories = () => `<div class="puces cartes">${CATEGORIES.map(([id, n, d]) => { const r = raisonSujet(id); return `<button type="button" class="${r ? 'estompe' : ''}" data-a="basculerCat" data-v="${id}" aria-pressed="${(E.categories || []).includes(id)}"><span>${SYMBOLE[id] || ''} ${h(n)}</span><small class="${r ? 'raison' : ''}" style="${r ? 'color:var(--rose)' : ''}">${h(r || d)}</small></button>`; }).join('')}</div>`;
+/** un sujet : un simple bouton (un symbole, son nom, sa petite phrase, ou pourquoi il est estompé) */
+const boutonSujet = (id) => { const c = cat(id), on = (E.categories || []).includes(id), r = raisonSujet(id);
+	return `<button type="button" class="sujet${r ? ' estompe' : ''}" data-a="basculerCat" data-v="${id}" aria-pressed="${on}"><span class="ic" aria-hidden="true">${symbole(id)}</span><span style="min-width:0"><b>${h(c[1])}</b><small class="${r ? 'raison' : ''}">${h(r || c[2])}</small></span></button>`; };
+/** les familles ouvertes au départ sur le téléphone : la première, et celles qui contiennent un choix */
+const famillesOuvertesParDefaut = () => { const pris = new Set(sujetsChoisis().map(clapFamille)); return FAMILLES.filter(([f], i) => i === 0 || pris.has(f)).map(([f]) => f); };
+/** « Ta chaîne parle de… » : une recherche, les sujets choisis remontés en une ligne, puis les 50 sujets rangés en 7 familles.
+ *  ctx = 'depart' (Dis-moi ta chaîne) ou 'coulisses' (Coulisses › Ta chaîne) : leurs champs ne se mélangent pas. */
+function choixSujets(ctx) {
+	return `<div class="choix-sujets">
+		<div class="cherche"><span aria-hidden="true">🔎</span><input type="search" class="champ" id="cherche_${ctx}" data-g="cherche_${ctx}" data-sujets="${ctx}" value="${h(val('cherche_' + ctx, ''))}" placeholder="Tape un mot : foot, Égypte, chats…" autocomplete="off" spellcheck="false" aria-label="Chercher un sujet" aria-controls="liste_${ctx}"></div>
+		<div class="pris-ligne" id="pris_${ctx}">${lignePris()}</div>
+		<div class="familles" id="liste_${ctx}">${listeSujets(ctx)}</div></div>`;
+}
+/** les sujets choisis, en haut : touche-en un pour l'enlever */
+function lignePris() {
+	const L = sujetsChoisis();
+	if (!L.length) return `<span class="note">Rien de choisi pour l’instant : touche un sujet ci-dessous, jusqu’à ${CLAP_SUJETS_MAX}.</span>`;
+	return L.map((id) => { const r = raisonSujet(id); return `<button type="button" class="pris${r ? ' estompe' : ''}" data-a="enleverCat" data-v="${id}" title="${h(r || 'Enlever')}" aria-label="Enlever ${h(cat(id)[1])}${r ? ' (' + h(r) + ')' : ''}"><span aria-hidden="true">${symbole(id)}</span>${h(cat(id)[1])}<i aria-hidden="true">✕</i></button>`; }).join('')
+		+ (L.length > CLAP_SUJETS_MAX ? `<span class="note">Tu en as ${L.length} : enlève-en pour revenir à ${CLAP_SUJETS_MAX} avant d’en ajouter.</span>` : '');
+}
+/** les familles (celles qui répondent à la recherche, s'il y en a une) */
+function listeSujets(ctx) {
+	const q = String(val('cherche_' + ctx, '')).trim(), trouves = q ? new Set(clapChercherSujets(q)) : null, choisis = new Set(sujetsChoisis()), petit = etroit() || ctx === 'coulisses';   // Coulisses : un panneau étroit, familles repliables
+	if (trouves && !trouves.size) return `<p class="note trouves" role="status">Aucun des 50 sujets ne répond à « ${h(q)} ». Essaie un autre mot, ou écris ton sujet juste en dessous.</p>` + blocLibre(ctx, q);
+	const ouvertes = G['familles_' + ctx] || new Set(famillesOuvertesParDefaut());
+	return (trouves ? `<p class="note trouves" role="status">${trouves.size} sujet${trouves.size > 1 ? 's' : ''} pour « ${h(q)} »</p>` : '') + FAMILLES.map(([f, e, nom]) => {
+		const ids = CATEGORIES.filter((c) => c[3] === f && (!trouves || trouves.has(c[0]))).map((c) => c[0]);
+		if (!ids.length) return '';
+		const n = ids.filter((id) => choisis.has(id)).length, ouverte = !petit || !!trouves || ouvertes.has(f);
+		const compte = n ? `<span class="n">${n} choisi${n > 1 ? 's' : ''}</span>` : '';
+		const tete = petit && !trouves
+			? `<button type="button" class="famille-tete" data-a="basculerFamille" data-v="${ctx}:${f}" aria-expanded="${ouverte}" aria-controls="fam_${ctx}_${f}"><span class="ic" aria-hidden="true">${e}</span><b>${h(nom)}</b>${compte}<span class="nb">${ids.length}</span><span class="chevron" aria-hidden="true"></span></button>`
+			: `<h3 class="famille-tete"><span class="ic" aria-hidden="true">${e}</span><span>${h(nom)}</span>${compte}</h3>`;
+		return `<section class="famille" aria-label="${h(nom)}">${tete}${ouverte ? `<div class="sujets" id="fam_${ctx}_${f}">${ids.map(boutonSujet).join('')}</div>` : ''}</section>`;
+	}).join('') + blocLibre(ctx, '');
+}
+/** « Mon sujet à moi » : à la fin des 50 (et quand la recherche ne trouve rien, prérempli avec ce qu'il a tapé) : ses sujets
+ *  écrits, à cocher comme les autres, et de quoi en écrire un (3 au plus, comptés dans les 8) */
+function blocLibre(ctx, q) {
+	const L = E.sujets_libres || [], saisie = val('libre_' + ctx, '') || q || '';
+	const items = L.map((l) => { const id = 'libre:' + l.id, on = (E.categories || []).includes(id), r = raisonSujet(id);
+		return `<div class="libre-item"><button type="button" class="sujet${r ? ' estompe' : ''}" data-a="basculerCat" data-v="${id}" aria-pressed="${on}"><span class="ic" aria-hidden="true">✍️</span><span style="min-width:0"><b>${h(l.texte)}</b><small class="${r ? 'raison' : ''}">${h(r || 'Mon sujet à moi')}</small></span></button><button type="button" class="libre-suppr" data-a="supprimerLibre" data-v="${h(l.id)}" title="Supprimer ce sujet" aria-label="Supprimer « ${h(l.texte)} »">✕</button></div>`; }).join('');
+	return `<section class="famille libre" aria-label="Mon sujet à moi"><h3 class="famille-tete"><span class="ic" aria-hidden="true">✍️</span><span>Mon sujet à moi</span></h3>
+		<p class="note">${q ? 'Rien ne correspond ? Écris ton sujet :' : 'Aucun sujet ne te va ? Écris le tien en quelques mots.'}</p>
+		${items ? `<div class="sujets">${items}</div>` : ''}
+		${L.length < CLAP_LIBRES_MAX ? `<div class="libre-ajout"><input class="champ" id="libre_${ctx}" data-g="libre_${ctx}" maxlength="${CLAP_LIBRE_LONGUEUR}" value="${h(saisie)}" placeholder="Par exemple : la pêche en mer" autocomplete="off" aria-label="Mon sujet à moi, en quelques mots"><button type="button" class="btn btn-discret btn-petit" data-a="ajouterLibre" data-v="${ctx}">Ajouter</button></div>`
+			: `<p class="note">${CLAP_LIBRES_MAX} sujets à toi au plus : supprime-en un pour en écrire un autre.</p>`}</section>`;
+}
+/** pendant la recherche (ou en ouvrant une famille) : seule la liste se redessine, le champ garde la main */
+function majSujets(ctx) { const l = $('#liste_' + ctx); if (l) l.innerHTML = listeSujets(ctx); }
 /** ce qu'on envoie à la mise en route : la phrase (assez longue pour dire quelque chose) et/ou au moins un choix (style ou sujet) */
 function departPret() {
 	const phrase = String(val('phrase', E.bande_annonce?.phrase || '')).trim(), cats = sujetsChoisis(), styles = stylesChoisis();
@@ -1289,7 +1397,7 @@ function texteEnvoi(d) {
 function themesReplies() {
 	const S = stylesChoisis(), L = sujetsChoisis(), ton = TONS.find((x) => x[0] === E.ton_chaine)?.[1];
 	const morceaux = S.map((x) => `<span class="mini-theme">${IMAGE_STYLE.has(x) ? `<img src="/images/styles/${x}.jpg" alt="" width="240" height="427">` : `<span class="ic">${h(sty(x)?.[1] || '🎬')}</span>`}<span>${h(nomStyle(x))}</span></span>`)
-		.concat(L.map((c) => `<span class="mini-theme"><span class="ic">${SYMBOLE[c] || ''}</span><span>${h(cat(c)[1])}</span></span>`));
+		.concat(L.map((c) => `<span class="mini-theme"><span class="ic">${symbole(c)}</span><span>${h(cat(c)[1])}</span></span>`));
 	return `<div class="thematiques replie"><div class="facon-titre"><h2>Tes choix</h2></div><div class="mini-themes">${morceaux.join('') || '<span class="note">Rien de choisi en cliquant : je pars de ta phrase.</span>'}</div>
 		${ton ? `<p class="note">${h('ton ' + ton.toLowerCase())}</p>` : ''}<div><button type="button" class="btn btn-ligne btn-petit" data-a="ouvrirThemes">Changer mes styles, mes thématiques ou le ton</button></div></div>`;
 }
@@ -1690,7 +1798,7 @@ function coulChaine() {
 		<div class="rangee" style="justify-content:space-between"><label class="rangee" style="font-size:13.5px;color:var(--doux)"><input type="checkbox" data-g="gout_tous" ${val('gout_tous', false) ? 'checked' : ''} style="accent-color:var(--craie)">Pour toutes mes chaînes</label><button type="button" class="btn btn-discret btn-petit" data-a="ajouterGout">Retenir</button></div>${attente('gout')}</div>
 	<div class="panneau"><h2>${h(c.nom || nomChaine())}</h2>${c.pseudo ? `<p class="note">@${h(String(c.pseudo).replace(/^@/, ''))}</p>` : ''}
 		${['youtube', 'tiktok', 'instagram'].map((k) => b[k] ? `<div class="txt-pub"><div class="h"><label for="bio_${k}">Présentation ${{youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram'}[k]}</label><button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="bio_${k}">Copier</button></div><textarea class="champ" readonly id="bio_${k}" rows="3">${h(b[k])}</textarea></div>` : '').join('') || '<p class="note">Les présentations arrivent avec la bande-annonce de ta chaîne.</p>'}</div>
-	<div class="panneau"><h2>Tes thématiques et le ton</h2><p class="sous">De quoi parle ta chaîne : je m’y tiens pour tes idées et ton programme, avec des styles qui vont avec (tes styles sont dans « Tes vidéos »).</p>${pucesCategories()}<p class="note">Le ton</p>${pucesTons()}</div>
+	<div class="panneau"><h2>Tes thématiques et le ton</h2><p class="sous">De quoi parle ta chaîne : je m’y tiens pour tes idées et ton programme, avec des styles qui vont avec (tes styles sont dans « Tes vidéos »). Jusqu’à ${CLAP_SUJETS_MAX} sujets.</p>${choixSujets('coulisses')}<p class="note">Le ton</p>${pucesTons()}</div>
 	${T ? `<div class="panneau"><h2>Le territoire de ta chaîne</h2><p class="sous">Tiré au hasard pour toi seul, pour que tes histoires ne soient pas celles de tout le monde.</p><div class="puces">${[...(T.regions || []), ...(T.epoques || []), ...(T.domaines || [])].map((x) => `<span class="puce">${h(x)}</span>`).join('')}</div></div>` : ''}
 	<div class="panneau"><h2>Ton objectif</h2>${['youtube', 'tiktok', 'instagram'].filter((k) => o.abonnes?.[k] !== undefined).map((k) => `<div><div class="ligne-k" style="border:0;padding:0"><span>${{youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram'}[k]}</span><b>${fr(o.abonnes[k])} / ${fr(o.cible)}</b></div><div class="jauge"><i style="width:${Math.min(100, (100 * o.abonnes[k]) / o.cible)}%"></i></div></div>`).join('') || '<p class="sous">Note tes abonnés de temps en temps : tu verras ta progression et la date estimée de ton objectif.</p>'}
 		${r ? `<p class="message">${h(r)}</p>` : ''}
@@ -1987,7 +2095,8 @@ function afficher(force) {
 		dessinerQr(); dessinerQrAlertes();
 	}
 }
-addEventListener('resize', () => $$('#contenu textarea.champ').forEach(grandir));
+let etaitEtroit = etroit();
+addEventListener('resize', () => { $$('#contenu textarea.champ').forEach(grandir); if (etroit() !== etaitEtroit) { etaitEtroit = etroit(); afficher(true); } });
 setTimeout(() => { if (E && !(E.licence?.requise && E.licence.etat !== 'ok')) chargerNouveautes(); }, 4000);
 charger(); setInterval(() => { const a = document.activeElement; if (!(a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT' || a.tagName === 'SELECT'))) charger(); }, 2500);
 </script>

@@ -183,6 +183,15 @@ la même vidéo, et les plateformes la montrent moins. Donc :
   du monde, des époques et des domaines. Les idées, le plan et les tendances viennent d'abord de ce territoire : chaque idée en
   porte au moins un trait, et la plupart en portent deux. Pour un sujet sans lieu ni époque (le corps, la science), le
   territoire donne l'angle d'entrée (une anecdote de cette région ou de cette époque pour ouvrir).
+- **Le territoire vit à l'intérieur des thématiques** (50 sujets depuis 2.35) : la thématique dit de quoi on parle, le
+  territoire dit où, quand et par quel bout. Il ne fait jamais sortir des thématiques du compte : un domaine du territoire
+  qui n'est pas une de ses thématiques devient un angle dans l'une d'elles (thématique Espace + domaine « cuisine et
+  aliments » = ce que mangent les astronautes), jamais un sujet à part. Quand la thématique fixe déjà l'époque (Antiquité,
+  Moyen Âge, Nostalgie, Dinosaures et préhistoire) ou le lieu (Pays et coutumes, Villes, Lieux insolites), garde les autres
+  traits du territoire (une région, un domaine). Si aucun trait ne va vraiment avec une thématique, la thématique passe
+  d'abord, et l'idée reste loin des histoires les plus vues (point suivant). Les règles propres à une thématique
+  (`recettes/categories.md`) passent avant le territoire : le domaine « armées et ruses » ne permet rien de sanglant, le
+  domaine « cinéma et télévision » ne permet aucune image d'une œuvre.
 - **Jamais les histoires les plus vues** : si un sujet sort dans les premiers résultats des recherches du type « histoires
   insolites », « faits incroyables », « top anecdotes », il a déjà fait le tour des réseaux. Prends un sujet moins connu, ou
   un détail de ce sujet que personne ne raconte. Cherche dans les archives de journaux anciens, les procès, les brevets, les

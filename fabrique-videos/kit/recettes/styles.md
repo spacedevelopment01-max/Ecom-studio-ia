@@ -39,30 +39,35 @@ cette table ne marie pas** (une course n'a pas de sujet, un avant / après ne ra
 n'explique pas la science). La même table est dans la page (`app/choix.js`) : quand l'utilisateur choisit un sujet, les
 styles qui ne vont pas avec lui s'estompent, et inversement.
 
+Depuis 2.35, les sujets sont 50 (`recettes/categories.md`, en 7 familles). **Cinéma et séries, Musique, Jeux vidéo, Livres
+et auteurs** ne vont avec aucun style en images réelles (`reel`, `histoire_ecran`, `avantapres`, `expression`, `pov`) : œuvres
+protégées, des dessins et des mots uniquement (dans `top`, `preferes`, `duel` et `fondhypnotique`, seulement des émojis ou
+des dessins, jamais une image tirée de l'œuvre).
+
 | style | sujets qui vont avec lui |
 |---|---|
-| `dessin` | `humour`, `histoire`, `pourquoi`, `etsi`, `science`, `animaux`, `mysteres`, `marques`, `sketchs`, `savais`, `explique`, `peur` |
-| `reel` | `humour`, `histoire`, `pourquoi`, `science`, `animaux`, `mysteres`, `marques`, `savais`, `peur` |
-| `quiz` | `humour`, `histoire`, `pourquoi`, `science`, `animaux`, `mysteres`, `marques`, `savais`, `astuces`, `peur` |
-| `histoire_ecran` | `humour`, `histoire`, `science`, `animaux`, `mysteres`, `marques`, `savais`, `peur` |
-| `sms` | `humour`, `sketchs` |
-| `vraifaux` | `humour`, `histoire`, `pourquoi`, `science`, `animaux`, `mysteres`, `marques`, `savais`, `astuces`, `peur` |
-| `top` | `humour`, `histoire`, `science`, `animaux`, `mysteres`, `marques`, `savais`, `astuces`, `peur` |
-| `chiffres` | `histoire`, `pourquoi`, `etsi`, `science`, `animaux`, `marques`, `savais` |
-| `carte` | `histoire`, `etsi`, `science`, `animaux`, `mysteres`, `marques`, `savais`, `peur` |
-| `avantapres` | `histoire`, `science`, `marques`, `astuces` |
-| `expression` | `humour`, `histoire`, `pourquoi`, `savais` |
-| `pov` | `humour`, `histoire`, `etsi`, `science`, `animaux`, `mysteres`, `marques`, `peur` |
-| `bonhommes` | `humour`, `histoire`, `pourquoi`, `etsi`, `science`, `animaux`, `marques`, `savais`, `explique` |
+| `dessin` | `histoire`, `mysteres`, `peur`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `langues`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `argent`, `psycho`, `couple`, `fabrique`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `sketchs`, `savais`, `records`, `etsi`, `explique` |
+| `reel` | `histoire`, `mysteres`, `peur`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `argent`, `psycho`, `couple`, `fabrique`, `compagnie`, `sport`, `mode`, `art`, `mythes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `savais`, `records` |
+| `quiz` | `histoire`, `mysteres`, `peur`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `langues`, `villes`, `lieux`, `metiers`, `pourquoi`, `astuces`, `cuisine`, `argent`, `psycho`, `couple`, `fabrique`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `savais`, `records` |
+| `histoire_ecran` | `histoire`, `mysteres`, `peur`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `science`, `espace`, `animaux`, `oceans`, `dinos`, `lois`, `lieux`, `argent`, `psycho`, `couple`, `mythes`, `contes`, `techno`, `marques`, `aviation`, `humour`, `savais` |
+| `sms` | `couple`, `humour`, `sketchs` |
+| `vraifaux` | `histoire`, `mysteres`, `peur`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `langues`, `villes`, `lieux`, `metiers`, `pourquoi`, `astuces`, `cuisine`, `argent`, `psycho`, `couple`, `fabrique`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `savais`, `records` |
+| `top` | `histoire`, `mysteres`, `peur`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `langues`, `villes`, `lieux`, `metiers`, `astuces`, `cuisine`, `argent`, `psycho`, `couple`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `savais`, `records` |
+| `chiffres` | `histoire`, `antiquite`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `langues`, `villes`, `pourquoi`, `cuisine`, `argent`, `fabrique`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `savais`, `records`, `etsi` |
+| `carte` | `histoire`, `mysteres`, `peur`, `vies`, `antiquite`, `moyenage`, `batailles`, `science`, `animaux`, `volcans`, `oceans`, `dinos`, `pays`, `lois`, `langues`, `villes`, `lieux`, `cuisine`, `sport`, `mythes`, `contes`, `marques`, `internet`, `voitures`, `aviation`, `savais`, `records`, `etsi` |
+| `avantapres` | `histoire`, `nostalgie`, `antiquite`, `moyenage`, `science`, `villes`, `lieux`, `metiers`, `astuces`, `cuisine`, `fabrique`, `sport`, `mode`, `art`, `techno`, `marques`, `internet`, `voitures`, `aviation` |
+| `expression` | `histoire`, `antiquite`, `moyenage`, `langues`, `metiers`, `pourquoi`, `cuisine`, `argent`, `couple`, `compagnie`, `sport`, `mode`, `mythes`, `humour`, `savais` |
+| `pov` | `histoire`, `mysteres`, `peur`, `nostalgie`, `antiquite`, `moyenage`, `science`, `espace`, `animaux`, `volcans`, `oceans`, `dinos`, `pays`, `villes`, `lieux`, `metiers`, `cuisine`, `compagnie`, `sport`, `mode`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `etsi` |
+| `bonhommes` | `histoire`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `langues`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `argent`, `psycho`, `couple`, `fabrique`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `savais`, `records`, `etsi`, `explique` |
 | `astuce` | `astuces` |
-| `etsi` | `etsi`, `science` |
-| `peur` | `peur`, `mysteres` |
-| `emojis` | `humour`, `histoire`, `science`, `animaux`, `mysteres`, `marques`, `peur` |
-| `preferes` | `humour`, `histoire`, `etsi`, `science`, `animaux`, `mysteres`, `marques`, `peur` |
-| `duel` | `humour`, `histoire`, `science`, `animaux`, `mysteres`, `savais` |
+| `etsi` | `science`, `espace`, `volcans`, `oceans`, `dinos`, `etsi` |
+| `peur` | `mysteres`, `peur`, `lieux`, `mythes`, `contes` |
+| `emojis` | `histoire`, `mysteres`, `peur`, `nostalgie`, `antiquite`, `science`, `espace`, `animaux`, `oceans`, `dinos`, `pays`, `langues`, `villes`, `lieux`, `metiers`, `cuisine`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `humour` |
+| `preferes` | `histoire`, `mysteres`, `peur`, `nostalgie`, `antiquite`, `moyenage`, `science`, `espace`, `animaux`, `oceans`, `dinos`, `pays`, `villes`, `lieux`, `metiers`, `cuisine`, `argent`, `couple`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `livres`, `mythes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `etsi` |
+| `duel` | `histoire`, `mysteres`, `antiquite`, `science`, `espace`, `animaux`, `volcans`, `oceans`, `dinos`, `pays`, `langues`, `villes`, `cuisine`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mythes`, `techno`, `voitures`, `aviation`, `humour`, `savais`, `records` |
 | `echappe` | **aucun** (pas besoin de thématique) |
 | `course` | **aucun** (pas besoin de thématique) |
-| `fondhypnotique` | `humour`, `histoire`, `pourquoi`, `science`, `animaux`, `mysteres`, `marques`, `savais` |
+| `fondhypnotique` | `histoire`, `mysteres`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `langues`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `argent`, `psycho`, `couple`, `fabrique`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `savais`, `records` |
 | `illusion` | **aucun** (pas besoin de thématique) |
 
 - **Les styles sans sujet** (`illusion`, `echappe`, `course`) : de l'animation pure. Ne cherche **jamais** de thématique pour
@@ -85,6 +90,8 @@ de clé Pixabay (dessins, émojis et calculs du kit) ; `preferes`, `duel` et `fo
 si la clé existe.
 
 ## Les images réelles (styles reel, histoire_ecran, top, avantapres, expression, pov)
+- **Jamais pour un sujet d'œuvres protégées** (`cinema`, `musique`, `jeuxvideo`, `livres`) : aucune recherche Pixabay, aucune
+  image réelle (règle de `recettes/categories.md`). Pour `art`, seulement des œuvres anciennes libres de droits.
 - `python3 outils/medias.py <dossier> "<recherche en anglais>" [--video] [--nombre 3] [--nom prefixe]` (gratuit, Pixabay).
   Préfère les **vidéos** quand elles existent, les photos sinon. Une image par phrase environ, jamais la même deux fois.
 - **Regarde chaque image avant de l'utiliser** (lis le fichier) : une recherche ramène parfois une personne, un logo, une autre

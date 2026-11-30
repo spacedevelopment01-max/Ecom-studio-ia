@@ -36,7 +36,10 @@ def dossier(id=None):
     return D / 'comptes' / id
 
 # Le territoire du compte : tiré au hasard une fois pour toutes. Deux clients de Clap qui ont les mêmes réglages
-# ne chassent pas leurs histoires au même endroit (voir recettes/ecriture.md, partie 4).
+# ne chassent pas leurs histoires au même endroit (voir recettes/ecriture.md, partie 4). Depuis 2.35 (50 thématiques), le
+# territoire vit À L'INTÉRIEUR des thématiques du compte : ses régions, époques et domaines donnent l'angle (où, quand, par
+# quel bout), jamais un sujet à part. Les listes ci-dessous restent valables pour les 50 sujets : un territoire déjà tiré
+# n'est jamais retiré (il appartient au compte), et les domaines ajoutés en 2.35 ne servent qu'aux nouveaux comptes.
 REGIONS = ['Japon', 'Chine', 'Corée', 'Inde', 'Asie du Sud-Est', 'Australie et Océanie', 'Russie et Sibérie', 'Europe de l’Est',
     'Scandinavie et Islande', 'Îles Britanniques', 'Allemagne et Autriche', 'Italie', 'Espagne et Portugal', 'France des provinces',
     'Paris', 'Grèce et Balkans', 'Empire ottoman et Turquie', 'Moyen-Orient et Perse', 'Égypte et Afrique du Nord',
@@ -48,7 +51,8 @@ DOMAINES = ['médecine et remèdes', 'inventions et brevets ratés', 'animaux', 
     'cuisine et aliments', 'mode et beauté', 'transports et voyages', 'argent et commerce', 'espace et ciel',
     'records et exploits', 'lois et procès absurdes', 'métiers disparus', 'rois, reines et cours', 'sciences et expériences',
     'musique et spectacles', 'cinéma et télévision', 'explorateurs', 'architecture et villes', 'école et enfance',
-    'nature et météo', 'armées et ruses (sans drame)', 'jeux, jouets et loisirs', 'langue et mots', 'objets du quotidien']
+    'nature et météo', 'armées et ruses (sans drame)', 'jeux, jouets et loisirs', 'langue et mots', 'objets du quotidien',
+    'mythes et croyances', 'fêtes et traditions', 'mers, îles et navigateurs', 'art et artisans', 'usines et fabrication']
 
 def territoire(id):
     """Crée le territoire du compte s'il n'existe pas encore, en évitant ceux des autres comptes de cet ordinateur."""

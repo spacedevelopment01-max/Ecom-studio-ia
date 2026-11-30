@@ -183,6 +183,21 @@ def lire_json(f, defaut=None):
     try: return json.loads(comptes.lire_texte(f))
     except Exception: return defaut
 
+# Les thématiques d'œuvres protégées (recettes/categories.md) : des dessins faits par Clap et des mots uniquement, jamais
+# d'image réelle (ni affiche, ni capture, ni pochette, ni couverture). Les images réelles d'une vidéo sont dans son dossier
+# medias/ (outils/medias.py) et appelées depuis plans.tsx.
+OEUVRES_PROTEGEES = ('cinema', 'musique', 'jeuxvideo', 'livres')
+def verifier_sujet(v, d, P):
+    """Ce que la thématique de la vidéo interdit à l'image (le texte est relu par outils/ecriture.py)."""
+    cat = v.get('categorie')
+    if cat not in OEUVRES_PROTEGEES: return
+    plans = comptes.lire_texte(d / 'plans.tsx') if (d / 'plans.tsx').exists() else ''
+    medias = sorted(x.name for x in (d / 'medias').iterdir() if x.is_file()) if (d / 'medias').is_dir() else []
+    appel = re.search(r"""['"`]medias/[^'"`]+""", plans) or re.search(r'<Media\b', plans)
+    if medias or appel:
+        quoi = medias[0] if medias else appel.group(0).strip('\'"`')
+        P.append({'gravite': 'bloquant', 'quoi': f'thématique « {cat} » (œuvres protégées) : la vidéo utilise une image réelle ({quoi}) ; seulement des dessins faits par Clap, des émojis et des mots, jamais une image tirée d’une œuvre'})
+
 def verifier_style(c, v, d, style, P):
     """Ce que chaque style demande en plus (recettes/styles/<style>.md)."""
     cfg = lire_json(d / 'config.json', {}) or {}
@@ -282,6 +297,7 @@ def main():
     if style in ('quiz', 'vraifaux') and (d / 'plans.tsx').exists() and 'IntroQuiz' not in comptes.lire_texte(d / 'plans.tsx'):
         P.append({'gravite': 'a_corriger', 'quoi': "pas d'ouverture « Tu fais N/N ? » (IntroQuiz) au début du quiz"})
     verifier_style(c, v, d, style, P)
+    verifier_sujet(v, d, P)
     pl = planches(V, d, duree)
     r = {'date': time.strftime('%Y-%m-%d %H:%M'), 'fichier_mtime': os.stat(V).st_mtime, 'duree': round(duree, 1),
          'ok': not any(p['gravite'] in ('bloquant', 'a_corriger') for p in P), 'problemes': P, 'planches': pl}

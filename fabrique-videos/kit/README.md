@@ -106,7 +106,9 @@ La page est un **plateau de tournage**, en cinq vues :
 
 **La mise en route tient en un écran** : tu écris en une phrase le thème et le ton de ta chaîne, ou tu choisis en cliquant
 à quoi ressemblent tes vidéos (« Tes vidéos ressemblent à… » : les 23 styles, chacun avec une vraie image de vidéo Clap) et
-de quoi parle ta chaîne (« Ta chaîne parle de… » : 13 thématiques), ou les deux. Une thématique, c'est le sujet ; un style,
+de quoi parle ta chaîne (« Ta chaîne parle de… » : 50 thématiques rangées en 7 familles, avec une recherche « Tape un mot :
+foot, Égypte, chats… » ; jusqu'à 8 par chaîne, remontées en haut ; et si aucune ne te va, « Mon sujet à moi » : tu écris
+le tien en quelques mots, jusqu'à 3), ou les deux. Une thématique, c'est le sujet ; un style,
 c'est la forme : quand tu choisis une thématique, les styles qui ne vont pas avec elle s'estompent (et inversement), avec
 une courte explication. La balle qui s'échappe, la course et les illusions n'ont pas besoin de thématique : une chaîne peut
 n'avoir que ceux-là. Clap ne marie jamais un style et un sujet qui ne vont pas ensemble. Puis Clap te montre la
@@ -128,9 +130,13 @@ Et aussi :
   illusions sont sans voix, donc sans rien à payer).
 - **La durée des vidéos** : très courte (15 à 25 s), courte (30 à 45 s), moyenne (45 à 75 s) ou longue (1 min 30 à 3 min),
   pour toute la chaîne ou pour une vidéo précise ; le prix de la voix s'adapte.
-- **Thématiques et ton** : ta chaîne parle d'humour absurde, d'histoire vraie, de « Pourquoi… », d'animaux, de mystères…
-  (une ou plusieurs, parmi 13 sujets), sur un ton tout public, un peu piquant ou très décalé. Claude s'y tient pour tes idées
-  et ton programme, toujours avec des styles qui vont avec (la table est dans `recettes/styles.md`).
+- **Thématiques et ton** : ta chaîne parle d'histoire vraie, d'espace, de cuisine, de jeux vidéo, de mythologies, de lois
+  absurdes… (jusqu'à 8, parmi 50 sujets en 7 familles : Histoire et passé, Sciences et nature, Le monde, Vie quotidienne,
+  Culture et loisirs, Technologie et business, Pour rire et s'étonner, plus jusqu'à 3 sujets écrits par toi), sur un ton tout public, un peu piquant ou très
+  décalé. Claude s'y tient pour tes idées et ton programme, toujours avec des styles qui vont avec (la table est dans
+  `recettes/styles.md`), et respecte les règles de chaque sujet : jamais d'image ni d'extrait d'une œuvre protégée (cinéma,
+  musique, jeux vidéo, livres), jamais de conseil de santé, de conseil pour investir ni de conseil psychologique, les
+  batailles racontées sans les glorifier (`recettes/categories.md`). Le contrôleur vérifie ces règles sur chaque vidéo.
 - **Pilote** : chaque jour à l'heure choisie, les vidéos du jour de ton programme entrent toutes seules sur le plateau, et
   Clap paie leur voix et les publie dans ton plafond. Le programme se prolonge tout seul d'un mois avant sa fin, et un jour
   manqué (ordinateur éteint) est rattrapé. Avec la publication automatique, Clap lit aussi tout seul les vues de chaque
@@ -206,6 +212,9 @@ connexions : accepte pour les réseaux privés seulement. Ne l'active pas sur un
 - `outils/` : voix, préparation de la voix, rendu, contrôle et réparation du moteur vidéo (`moteur.py`), vidéo longue,
   musiques, mise à jour (`mise_a_jour.py`). `donnees/` : tes comptes, tes vidéos, tes musiques à toi (`donnees/musiques/`).
   `systeme/` : Node, Python et Claude Code installés pour Clap.
+
+**Tu avais Clap 2.34 ?** Tes thématiques restent les mêmes (les 13 d'avant font partie des 50) : rien à refaire. Si tu en
+avais coché plus de 8, tu les gardes toutes ; pour en ajouter une, enlève-en d'abord jusqu'à revenir à 8.
 
 **Tu avais Clap 2.33 ?** Les thématiques « Hypnotique et satisfaisant », « Jeux et défis », « Duels et comparaisons » et
 « Courses et compétitions » étaient en fait des formes de vidéo : elles deviennent tes styles préférés (illusions et balle qui
