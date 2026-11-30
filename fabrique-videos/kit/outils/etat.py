@@ -30,7 +30,7 @@ def poser(e, chemin, valeur):
     cles = chemin.split('.'); o = e
     for c in cles[:-1]: o = o.setdefault(c, {})
     o[cles[-1]] = valeur
-if __name__ == '__main__':
+def _main():
     a = A; e = lire()
     if not a or a[0] == 'voir': print(json.dumps(e, ensure_ascii=False, indent=1))
     elif a[0] == 'demandes': print(json.dumps([d for d in e['demandes'] if d['statut'] in ('en_attente', 'en_cours')], ensure_ascii=False, indent=1))
@@ -42,7 +42,10 @@ if __name__ == '__main__':
         v = e['videos'].setdefault(a[1], {'id': a[1], 'cree': time.strftime('%Y-%m-%d')})
         v.update(json.loads(a[2]))
         # la demande nouvelle_video en cours porte désormais sur cette vidéo : sa carte montre « J'écris… » sur le plateau
+        # (plusieurs vidéos à la fois : CLAP_DEMANDE, donné par le serveur à chaque travail, dit laquelle)
+        ici = os.environ.get('CLAP_DEMANDE')
         for d in e['demandes']:
+            if ici and d.get('id') != ici: continue
             if d.get('statut') == 'en_cours' and d.get('type') == 'nouvelle_video' and not d.get('video'): d['video'] = a[1]; break
         if a[1] not in e['ordre_videos']:
             # une partie de série se range juste après la partie précédente (la série se lit dans l'ordre)
@@ -64,3 +67,9 @@ if __name__ == '__main__':
         if ('- ' + a[1]) not in txt: g.write_text(txt.rstrip('\n') + '\n- ' + a[1] + '\n', encoding='utf-8')
         print('ok')
     else: print(__doc__)
+
+
+if __name__ == '__main__':
+    import systeme
+    # jamais deux écritures à la fois (plusieurs vidéos se font en même temps ; le serveur prend le même verrou)
+    with systeme.verrou(F): _main()

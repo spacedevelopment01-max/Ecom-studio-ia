@@ -34,3 +34,93 @@ def lire_texte(p):
     b = pathlib.Path(p).read_bytes()
     try: return b.decode('utf-8')
     except UnicodeDecodeError: return b.decode('cp1252', errors='replace')
+
+
+# ——— Plusieurs vidéos à la fois (depuis 2.40) : Clap travaille sur 3 demandes en même temps. Deux verrous les empêchent de
+# se gêner. ———
+import contextlib, json as _json, time as _time, atexit as _atexit
+
+
+@contextlib.contextmanager
+def verrou(fichier, attente=10.0):
+    """L'état d'un compte (etat.json) se lit et s'écrit d'un seul geste, jamais par deux à la fois (le serveur prend le même
+    verrou : <fichier>.verrou). Un verrou oublié (plus de 30 s) est retiré ; au bout de « attente » secondes, on écrit quand même."""
+    v = pathlib.Path(str(fichier) + '.verrou'); fin = _time.time() + attente; a_moi = False
+    while True:
+        try:
+            os.close(os.open(str(v), os.O_CREAT | os.O_EXCL | os.O_WRONLY)); a_moi = True; break
+        except FileExistsError:
+            try:
+                if _time.time() - v.stat().st_mtime > 30: v.unlink()
+            except OSError: pass
+            if _time.time() > fin: break
+            _time.sleep(0.02)
+        except OSError: break
+    try: yield
+    finally:
+        if a_moi:
+            try: v.unlink()
+            except OSError: pass
+
+
+def _vivant(pid):
+    """ce programme tourne-t-il encore ? (sous Windows, jamais os.kill : il arrêterait le programme)"""
+    try: pid = int(pid)
+    except (TypeError, ValueError): return False
+    if pid <= 0: return False
+    if WIN:
+        import ctypes
+        k = ctypes.windll.kernel32; h = k.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h: return False
+        code = ctypes.c_ulong(); ok = k.GetExitCodeProcess(h, ctypes.byref(code)); k.CloseHandle(h)
+        return bool(ok) and code.value == 259   # STILL_ACTIVE
+    try: os.kill(pid, 0); return True
+    except ProcessLookupError: return False
+    except PermissionError: return True
+    except OSError: return False
+
+
+def tour_moteur(qui=''):
+    """L'atelier du moteur vidéo (moteur/src/courante, moteur/public/courante) ne sert qu'à un montage à la fois : chaque outil
+    qui s'en sert (rendu, aperçu, vérification, compilation, images d'illusion) attend ici son tour, puis le garde jusqu'à
+    la fin du programme. Un outil lancé par celui qui a le tour (même variable CLAP_TOUR_MOTEUR) passe sans attendre.
+    Pendant l'attente, donnees/moteur-file/<pid>.json dit qui attend (la page affiche « attend son tour pour le montage »)."""
+    D = RACINE / 'donnees'; D.mkdir(exist_ok=True)
+    V = D / 'moteur-occupe.verrou'
+    jeton = os.environ.get('CLAP_TOUR_MOTEUR')
+    if jeton:
+        try:
+            if _json.loads(V.read_text(encoding='utf-8')).get('jeton') == jeton: return
+        except Exception: pass
+    jeton = f'{os.getpid()}-{_time.time():.3f}'
+    F = D / 'moteur-file'; F.mkdir(exist_ok=True); moi = F / f'{os.getpid()}.json'
+    annonce = False
+    while True:
+        try:
+            fd = os.open(str(V), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, _json.dumps({'pid': os.getpid(), 'jeton': jeton, 'qui': str(qui), 'depuis': _time.time()}).encode('utf-8')); os.close(fd)
+            break
+        except FileExistsError:
+            try:
+                h = _json.loads(V.read_text(encoding='utf-8'))
+                perime = not _vivant(h.get('pid')) or _time.time() - float(h.get('depuis', 0)) > 90 * 60
+            except Exception:
+                perime = _time.time() - V.stat().st_mtime > 60 if V.exists() else False
+            if perime:
+                try: V.unlink()
+                except OSError: pass
+                continue
+            if not annonce:
+                try: moi.write_text(_json.dumps({'qui': str(qui), 'depuis': _time.time()}), encoding='utf-8')
+                except OSError: pass
+                print('Une autre vidéo est au montage : j’attends mon tour…', flush=True); annonce = True
+            _time.sleep(2)
+    try: moi.unlink()
+    except OSError: pass
+    os.environ['CLAP_TOUR_MOTEUR'] = jeton
+
+    def rendre():
+        try:
+            if _json.loads(V.read_text(encoding='utf-8')).get('jeton') == jeton: V.unlink()
+        except Exception: pass
+    _atexit.register(rendre)

@@ -29,7 +29,7 @@ EXCLURE = ['dist/*', 'vendeur/*', 'moteur/node_modules*', 'moteur/public/courant
            'donnees/telephone.json', 'donnees/cle-*.txt', 'donnees/*.log', 'systeme/*', 'moteur/public/musiques/*', 'donnees/demarrage.json',
            'moteur/src/courante/style/*.tsx', 'moteur/essai/*', 'moteur/public/essai/*', 'donnees/moteur.json', 'donnees/moteur.verrou', 'donnees/moteur.tmp',
            'donnees/modules-actifs.json', 'emballer.sh', '*.tmp', '.gitignore', '*/__pycache__/*', '__pycache__/*', 'app/licence-config.json',
-           'installe-ailleurs.txt', 'recettes.clap', 'Installer Clap.*', 'Lancer Clap.*', 'Lis-moi.txt', '*.pyc', 'lanceurs/autonome/*']
+           'installe-ailleurs.txt', 'recettes.clap', 'donnees/moteur-file/*', '*.verrou', 'Installer Clap.*', 'Lancer Clap.*', 'Lis-moi.txt', '*.pyc', 'lanceurs/autonome/*']
 NOUVEAUTES = ['modules/*', 'moteur/src/modules/*', 'moteur/public/modules/*']   # vendues à l'unité, jamais dans les paquets
 AUTO = ['app/auto.mjs', 'outils/pilote.py', 'outils/horaires.py', 'recettes/automatique.md', 'recettes/langues.md']   # la partie automatique (Clap Pilote)
 # les consignes de Claude : chiffrées dans les paquets vendus (jamais en clair), en clair dans la copie du vendeur

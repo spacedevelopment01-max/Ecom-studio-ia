@@ -45,6 +45,7 @@ def preparer_moteur(D):
 def main():
     if len(sys.argv) < 2: print(__doc__); sys.exit(1)
     D = pathlib.Path(sys.argv[1]).resolve(); brouillon = '--brouillon' in sys.argv
+    systeme.tour_moteur(D)   # un montage à la fois dans l'atelier du moteur (plusieurs vidéos se font en même temps)
     if '--sans-musique' in sys.argv:   # formats calculés : la musique est dans voix_finale.wav, on la retirerait mal ici
         if (D / 'son_tiktok.wav').exists(): run(sys.executable, RACINE / 'outils' / 'physique' / 'tiktok.py', D); return
         if (D / 'plans.tsx').exists() and 'formats/illusion' in (D / 'plans.tsx').read_text(encoding='utf-8'):

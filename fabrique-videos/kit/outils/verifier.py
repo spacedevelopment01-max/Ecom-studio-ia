@@ -268,6 +268,7 @@ def main():
     c, vid = a[a.index('--compte') + 1], a[a.index('--video') + 1]
     base = comptes.dossier(c); e = json.loads(comptes.lire_texte(base / 'etat.json')); v = e['videos'][vid]
     d = base / 'videos' / vid; V = base / v['video']['fichier']
+    systeme.tour_moteur(d)   # ses planches passent par l'atelier du moteur : un travail à la fois
     P = []; style = v.get('style') or 'dessin'
     duree = systeme.duree(V)
     voulu = 'courte' if style == 'illusion' else (v.get('duree') or e.get('duree_videos'))   # une illusion fait toujours 35 à 50 s

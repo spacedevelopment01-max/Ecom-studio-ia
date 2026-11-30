@@ -782,6 +782,10 @@ const fr = (n) => Number(n).toLocaleString('fr-FR', {maximumFractionDigits: 1});
 const garder = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const lu = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const val = (k, defaut) => (G[k] !== undefined ? G[k] : defaut);
+/** les postes de travail de Clap (3 depuis 2.40 : plusieurs vidéos avancent en même temps) */
+const postes = () => E?.chef?.postes || (E?.chef?.travail ? [{travail: E.chef.travail, derniere: E.chef.derniere}] : []);
+const posteDe = (id) => postes().find((p) => p.travail?.id === id) || null;
+const postesPleins = () => postes().length >= (E?.chef?.postes_max || 1);
 /** les vidéos proposées dans la bande-annonce que le client a gardées (indices), toutes par défaut */
 function gardees(ba) {
 	const n = Math.min(3, (ba?.premieres || []).length), L = (G.ba_garder || []).filter((k) => Number.isInteger(k) && k < n);
@@ -886,13 +890,14 @@ function travail(v) {
 	const d = clapDemandesVideo(E, v.id)[0];
 	if (d && d.statut === 'attente_moteur') return E.moteur?.echec ? null : 'Je prépare d’abord le moteur vidéo, rien n’est payé ; je reprends dès qu’il est prêt';
 	if (d) {
-		if (d.statut === 'en_attente') return E.chef?.travail && E.chef.travail.video !== v.id ? 'En attente, je finis une autre vidéo' : 'Je m’y mets…';
-		if (E.chef?.travail?.id === d.id && E.chef.derniere && !/lit ta demande|met la page/.test(E.chef.derniere)) return elision(E.chef.derniere) + '…';
+		if (d.statut === 'en_attente') return postesPleins() ? `En attente : je travaille déjà sur ${postes().length} vidéos` : 'Je m’y mets…';
+		const po = posteDe(d.id);
+		if (po && po.derniere && !/lit ta demande|met la page/.test(po.derniere)) return elision(po.derniere) + '…';
 		return (LIBELLES[d.type] || 'Je travaille') + '…';
 	}
 	if (clapMontee(v) && !valide(v) && !v.publiee) {
 		const k = v.controle;
-		if (E.chef?.travail?.type === 'controle' && E.chef.travail.video === v.id) return 'Le contrôleur relit…';
+		if (postes().some((p) => p.travail?.type === 'controle' && p.travail.video === v.id)) return 'Le contrôleur relit…';
 		if (k?.statut === 'bloquee' || k?.statut === 'erreur') return null;
 		if (k?.statut === 'correction') return 'Je corrige ce que le contrôleur a trouvé…';
 		return 'En attente du contrôleur';
@@ -1114,7 +1119,7 @@ const A = {
 	demarrage: async (b) => { await poster('/api/demarrage', {actif: b.checked}); dire(b.checked ? 'Clap démarrera avec l’ordinateur, en arrière-plan.' : 'Clap ne démarrera plus avec l’ordinateur.'); },
 	theme: (b) => { appliquerTheme(b.dataset.v); afficher(); },
 	quitter: async () => {
-		if (!confirm(E.chef?.travail ? 'Je travaille en ce moment : si tu quittes, je reprendrai ce travail à la prochaine ouverture. Quitter Clap ?' : 'Quitter Clap ? Je ne travaille plus jusqu’à ce que tu me rouvres avec mon icône.')) return;
+		if (!confirm(postes().length ? 'Je travaille en ce moment : si tu quittes, je reprendrai ce travail à la prochaine ouverture. Quitter Clap ?' : 'Quitter Clap ? Je ne travaille plus jusqu’à ce que tu me rouvres avec mon icône.')) return;
 		try { await fetch('/api/quitter', {method: 'POST'}); } catch {}
 		quitte = true; $('#contenu').innerHTML = ''; charger(); setTimeout(() => { try { window.close(); } catch {} }, 1200);
 	},
@@ -1235,12 +1240,12 @@ function attente(types, video) {
 	const ok = (d) => (!types || [].concat(types).includes(d.type)) && (!video || d.video === video);
 	const d = enCours().find(ok), err = (E.demandes || []).filter((x) => ok(x) && x.statut !== 'annulee').pop();
 	if (!d) return err?.statut === 'erreur' ? `<div class="message err">⚠ ${h(err.reponse || 'Ça n’a pas marché.')}</div>` : err?.statut === 'faite' && err.reponse && Date.now() - new Date(err.quand).getTime() < 15 * 60000 ? `<div class="message ok">${h(err.reponse)}</div>` : '';
-	const ici = E.chef?.travail?.id === d.id, vieux = d.statut === 'en_attente' && Date.now() - new Date(d.quand).getTime() > 90000;
-	return `<div class="attente"><div class="spin"></div><span>${d.statut === 'en_cours' ? (ici && E.chef.derniere ? elision(E.chef.derniere) : (LIBELLES[d.type] || 'Je m’en occupe')) + '…' : E.chef?.travail ? 'Je finis une autre demande, la tienne suit.' : 'C’est noté, je m’y mets.'}</span>${d.statut === 'en_attente' ? `<button class="btn btn-ligne btn-petit" data-a="annuler" data-id="${h(d.id)}">Annuler</button>` : ''}</div>${vieux ? `<p class="note">${rienNeBouge()}</p>` : ''}`;
+	const ici = posteDe(d.id), vieux = d.statut === 'en_attente' && Date.now() - new Date(d.quand).getTime() > 90000;
+	return `<div class="attente"><div class="spin"></div><span>${d.statut === 'en_cours' ? (ici?.derniere ? elision(ici.derniere) : (LIBELLES[d.type] || 'Je m’en occupe')) + '…' : postesPleins() ? 'Je finis d’autres demandes, la tienne suit.' : 'C’est noté, je m’y mets.'}</span>${d.statut === 'en_attente' ? `<button class="btn btn-ligne btn-petit" data-a="annuler" data-id="${h(d.id)}">Annuler</button>` : ''}</div>${vieux ? `<p class="note">${rienNeBouge()}</p>` : ''}`;
 }
 function rienNeBouge() {
 	if (!E.chef?.actif) return 'Rien ne bouge ? Dans le terminal, écris /suite.';
-	if (E.chef.travail) return 'Je finis d’abord une autre demande : la tienne suit.';
+	if (postesPleins()) return 'Je finis d’abord d’autres demandes : la tienne suit.';
 	return 'Rien ne bouge ? « Quitter Clap » (Coulisses › Aide), puis rouvre-le avec son icône : ta demande n’est pas perdue.';
 }
 
@@ -1299,7 +1304,7 @@ function caseHtml(nom, i, L) {
 		// les vidéos demandées que Clap n'a pas encore créées (il commence à écrire)
 		const ID = Object.fromEntries((E.idees || []).map((x) => [x.id, x]));
 		extra = enCours().filter((d) => d.type === 'nouvelle_video' && !d.video).map((d) => { const t = d.sujet || ID[d.idee]?.titre || 'Nouvelle vidéo', st = d.style || ID[d.idee]?.style;
-			return `<article class="carte travail"><button type="button" ${d.statut === 'en_attente' ? `data-a="annuler" data-id="${h(d.id)}" aria-label="Annuler « ${h(t)} »"` : 'disabled'}><span class="vign"><span class="plaque emoji">${h(sty(st)?.[1] || '🎬')}</span></span><span style="min-width:0"><b class="t">${h(t)}</b><span class="st">${h(nomStyle(st) || 'style au choix de Clap')}</span><span class="et">${d.statut === 'en_cours' ? (E.chef?.travail?.id === d.id && E.chef.derniere ? elision(E.chef.derniere) : 'J’écris et je vérifie les faits') + '…' : 'En file d’attente · toucher pour annuler'}</span>${d.statut === 'en_cours' ? '<span class="barre"><i></i></span>' : ''}</span></button></article>`; }).join('');
+			return `<article class="carte travail"><button type="button" ${d.statut === 'en_attente' ? `data-a="annuler" data-id="${h(d.id)}" aria-label="Annuler « ${h(t)} »"` : 'disabled'}><span class="vign"><span class="plaque emoji">${h(sty(st)?.[1] || '🎬')}</span></span><span style="min-width:0"><b class="t">${h(t)}</b><span class="st">${h(nomStyle(st) || 'style au choix de Clap')}</span><span class="et">${d.statut === 'en_cours' ? (posteDe(d.id)?.derniere && !/lit ta demande|met la page/.test(posteDe(d.id).derniere) ? elision(posteDe(d.id).derniere) : 'J’écris et je vérifie les faits') + '…' : postesPleins() ? 'En file d’attente · toucher pour annuler' : 'J’arrive · toucher pour annuler'}</span>${d.statut === 'en_cours' ? '<span class="barre"><i></i></span>' : ''}</span></button></article>`; }).join('');
 		extra += prevues.map(([x, k]) => `<article class="carte prevue"><button type="button" data-a="allerVue" data-vue="programme" aria-label="« ${h(x.titre)} », prévue au programme"><span class="vign"><span class="plaque">${h(nomStyle(x.style) || 'prévue')}</span></span><span style="min-width:0"><b class="t">${h(x.titre)}</b><span class="st">${h(nomStyle(x.style))}</span><span class="et">Prévue ${h(quand(momentCreneau(x.jour, x.heure)))}${piloteActif() ? ' · Pilote la lancera' : ''}</span></span></button></article>`).join('');
 	}
 	const MAX = i === 5 ? 5 : 8;
@@ -2144,7 +2149,7 @@ function majChat() {
 	if (chatOuvert && L.length) vusChat = L[L.length - 1].quand;
 	const n = $('#bulle_n'); n.hidden = chatOuvert || !nonLues; n.textContent = nonLues;
 	const enC = L.find((d) => d.statut === 'en_attente' || d.statut === 'en_cours');
-	$('#chat_etat').textContent = enC ? (E.chef?.travail?.id === enC.id && E.chef.derniere ? elision(E.chef.derniere) + '…' : 'réfléchit…') : 'à ton écoute';
+	$('#chat_etat').textContent = enC ? (posteDe(enC.id)?.derniere ? elision(posteDe(enC.id).derniere) + '…' : 'réfléchit…') : 'à ton écoute';
 	const titre = (d) => (d.video && E.videos?.[d.video] ? `<small>à propos de « ${h(E.videos[d.video].titre || d.video)} »</small>` : '');
 	const html = (L.length ? '' : '<p class="note" style="text-align:center">Demande-moi ce que tu veux : une idée, un changement, une question, ou une règle à retenir pour toujours.</p>')
 		+ L.map((d) => `<div class="msg moi">${titre(d)}${h(d.message || '')}</div>` + (d.reponse ? `<div class="msg clap ${d.statut === 'erreur' ? 'err' : ''}">${h(d.reponse)}</div>` : d.statut === 'erreur' ? '<div class="msg clap err">Je n’ai pas pu répondre. Réessaie dans un moment.</div>' : d.statut === 'faite' ? '<div class="msg clap">C’est fait.</div>' : '<div class="msg clap"><span class="ecrit"><i></i><i></i><i></i></span></div>')).join('');
@@ -2183,7 +2188,7 @@ function afficher(force) {
 	if (!E) return;
 	const bloque = E.licence?.requise && E.licence.etat !== 'ok';
 	const r = route(), L = videos(), toi = L.filter((v) => aToi(v)).length, att = enCours();
-	document.body.classList.toggle('travaille', !!(E.chef?.travail || att.length));
+	document.body.classList.toggle('travaille', !!(postes().length || att.length));
 	document.body.classList.toggle('tel', surTel());
 	const nPub = surTel() ? pretesAPublier().filter((v) => !v.publiee).length : 0;
 	document.title = 'Clap';

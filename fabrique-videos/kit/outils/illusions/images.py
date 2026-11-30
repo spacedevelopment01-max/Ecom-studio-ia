@@ -34,6 +34,7 @@ def main():
     a = sys.argv[1:]; sortie = pathlib.Path(a[0]); col = 6; titres = '--titres' in a
     if '--colonnes' in a: col = int(a[a.index('--colonnes') + 1])
     demandes = [x for x in a[1:] if not x.startswith('--') and not x.isdigit()]
+    systeme.tour_moteur(sortie)   # un travail à la fois dans l'atelier du moteur
     paquet = pathlib.Path(tempfile.mkdtemp(prefix='clap-images-')); medias = preparer(paquet)
     vignettes = []
     for d in demandes:

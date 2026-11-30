@@ -17,6 +17,7 @@ VIDE = "import React from 'react';\nimport {AbsoluteFill} from 'remotion';\nexpo
 def outil(n): return shutil.which(n) or shutil.which(n + '.cmd') or n
 if len(sys.argv) < 3: print(__doc__); sys.exit(1)
 src, out = pathlib.Path(sys.argv[1]).resolve(), pathlib.Path(sys.argv[2]).resolve()
+systeme.tour_moteur(out.parent)   # un travail à la fois dans l'atelier du moteur
 if '--compte' in sys.argv:
     style = pathlib.Path(sys.argv[sys.argv.index('--compte') + 1]).resolve() / 'style'
     if (C / 'style').exists(): shutil.rmtree(C / 'style')

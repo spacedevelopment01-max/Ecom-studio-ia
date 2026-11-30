@@ -22,6 +22,7 @@
    "Bash(python3 outils/controle.py:*)",
    "Bash(python3 outils/silences.py:*)",
    "Bash(python3 outils/moteur.py:*)",
+   "Bash(python3 outils/noms.py:*)",
    "Bash(python outils/etat.py:*)",
    "Bash(python outils/horaires.py:*)",
    "Bash(python outils/sans_voix.py:*)",
@@ -42,6 +43,7 @@
    "Bash(python outils/controle.py:*)",
    "Bash(python outils/silences.py:*)",
    "Bash(python outils/moteur.py:*)",
+   "Bash(python outils/noms.py:*)",
    "Bash(node app/serveur.mjs:*)",
    "Bash(curl -s http://localhost:4317:*)",
    "Bash(npx tsc:*)",
@@ -70,5 +72,9 @@
    "Bash(python3 outils/recette.py:*)",
    "Bash(python outils/recette.py:*)"
   ]
+ },
+ "env": {
+  "BASH_DEFAULT_TIMEOUT_MS": "1800000",
+  "BASH_MAX_TIMEOUT_MS": "3600000"
  }
 }

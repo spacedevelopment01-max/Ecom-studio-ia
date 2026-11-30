@@ -42,3 +42,6 @@ donnees/installation.log
 donnees/lanceur.log
 installe-ailleurs.txt
 recettes.clap
+donnees/moteur-file/
+*.verrou
+videos/*/plans/

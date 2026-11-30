@@ -24,8 +24,13 @@ recettes y sont en clair, lis-les directement dans `recettes/` et `modules/<id>/
 ## Démarrer une séance (/clap)
 
 **Le cas normal : en coulisses.** L'utilisateur ouvre Clap (son icône, ou « Lancer Clap ») : la page démarre, et un chef d'orchestre
-(`app/serveur.mjs --chef`) te lance pour **une seule demande à la fois**, avec une consigne qui la contient. Fais-la comme le
-dit ce fichier, termine par `etat.py faite` (ou `erreur`), puis arrête-toi : pas de boucle avec `attendre.py`. L'utilisateur
+(`app/serveur.mjs --chef`) te lance pour **une seule demande**, avec une consigne qui la contient. Fais-la comme le
+dit ce fichier, termine par `etat.py faite` (ou `erreur`), puis arrête-toi : pas de boucle avec `attendre.py`.
+**Jusqu'à 3 demandes se font en même temps** (depuis 2.40), chacune par son propre Claude : ne touche qu'aux fichiers de ta
+demande (le dossier de ta vidéo, ou ceux de la chaîne pour une demande qui touche toute la chaîne), et n'écris l'état
+qu'avec `outils/etat.py` (jamais à la main dans `etat.json` : un verrou empêche deux écritures en même temps). Le montage
+(`rendu.py`, `apercu.py`, `verifier.py`, `compilation.py`) se fait **un à la fois** : s'il écrit « j'attends mon tour »,
+une autre vidéo se monte ; laisse-le attendre, ne l'arrête pas et ne le relance pas. L'utilisateur
 ne voit pas ce que tu écris : tout ce qu'il doit lire passe par la page (le mot de fin, les champs de l'état). S'il te faut
 son avis ou un accord qu'il n'a pas déjà donné, pose la question en une phrase dans le mot de fin et ne dépense rien.
 
