@@ -165,3 +165,18 @@ describe("le story-board d'une vidéo montée montre ses vraies images", () => {
   });
 });
 
+describe("nouvelle prise sans sujet, et noms de chaîne jamais déjà pris", () => {
+  it("le sujet est facultatif : sans lui, Clap le choisit dans les thématiques", () => {
+    const p = lire("app/page.html");
+    expect(p).not.toMatch(/Écris d’abord ton sujet\./);
+    expect(p).toMatch(/sujet: s \|\| null, choisi_par_clap: !s/);
+    expect(lire("CLAUDE.md")).toMatch(/\*\*Sans idée ni sujet\*\* \(`sujet` = null, `choisi_par_clap` = true/);
+  });
+  it("chaque nom proposé est vérifié libre (YouTube, TikTok, chaînes de l'ordinateur)", () => {
+    const c = lire("CLAUDE.md");
+    expect(c).toMatch(/\*\*jamais un nom déjà pris\*\* : avant de les écrire, lance `python3 outils\/noms\.py/);
+    const r = execFileSync("python3", ["-c", "import sys; sys.path.insert(0, 'outils'); import noms; print(noms.simple('Minuit Moins-Une !'))"], { cwd: KIT }).toString().trim();
+    expect(r).toBe("minuitmoinsune");
+  });
+});
+

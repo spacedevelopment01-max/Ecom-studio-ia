@@ -959,11 +959,12 @@ const A = {
 	allerVue: (b) => aller(b.dataset.vue, b.dataset.arg),
 	basculerPrise: () => { G.prise_ouverte = !G.prise_ouverte; afficher(true); if (G.prise_ouverte) setTimeout(() => $('#prise_sujet')?.focus(), 30); },
 	tournerPrise: async () => {
-		const s = String(val('prise_sujet', '')).trim(); if (!s) { $('#prise_sujet')?.focus(); return dire('Écris d’abord ton sujet.', true); }
+		// sans sujet : Clap en trouve un lui-même, dans la thématique choisie (ou dans celles de la chaîne), jamais déjà traité
+		const s = String(val('prise_sujet', '')).trim();
 		const parties = Number(val('prise_parties', '')) || null;
 		const st = val('prise_style', '') || null;
-		const j = await demander('nouvelle_video', {sujet: s, style: st, duree: val('prise_duree', '') || null, categorie: st && clapSansSujet(st) ? null : val('prise_cat', '') || null, parties});
-		if (!j.erreur) { G.prise_sujet = ''; G.prise_ouverte = false; dire('« ' + s + ' » entre sur le plateau.'); afficher(true); }
+		const j = await demander('nouvelle_video', {sujet: s || null, choisi_par_clap: !s, style: st, duree: val('prise_duree', '') || null, categorie: st && clapSansSujet(st) ? null : val('prise_cat', '') || null, parties});
+		if (!j.erreur) { G.prise_sujet = ''; G.prise_ouverte = false; dire(s ? '« ' + s + ' » entre sur le plateau.' : 'Je te trouve un sujet, puis il entre sur le plateau.'); afficher(true); }
 	},
 	tournerIdee: async (b) => { const i = (E.idees || []).find((x) => x.id === b.dataset.id); if (!i) return; const j = await demander('nouvelle_video', {idee: i.id, categorie: i.categorie || null, style: i.style || null, parties: Number(i.parties) || null}); if (!j.erreur) dire('« ' + i.titre + ' » entre sur le plateau.'); },
 	autresIdees: () => demander('autres_idees', {categorie: G.idees_cat || null, style: G.idees_style || null}),
@@ -1273,8 +1274,8 @@ function prise() {
 	const ps = val('prise_style', ''), pc = val('prise_cat', '');
 	const optStyles = STYLES.map(([id, , n]) => `<option value="${id}" ${ps === id ? 'selected' : ''}>${h(n)}${pc && !clapSansSujet(id) && !clapVaAvec(id, pc) ? ' (ne va pas avec cette thématique)' : ''}</option>`).join('');
 	const pasBesoin = ps && clapSansSujet(ps), incoherent = ps && pc && !pasBesoin && !clapVaAvec(ps, pc);
-	return `<div class="panneau prise"><div><h2>Une nouvelle prise</h2><p class="sous">Ton sujet à toi, en une phrase. Je l’écris, je vérifie les faits sur deux sources, puis elle t’attend pour la voix.</p></div>
-		<label class="ch" for="prise_sujet">Ton sujet<input class="champ" id="prise_sujet" data-g="prise_sujet" type="text" value="${h(val('prise_sujet', ''))}" placeholder="Par exemple : l’homme qui a vendu la tour Eiffel deux fois" autocomplete="off"></label>
+	return `<div class="panneau prise"><div><h2>Une nouvelle prise</h2><p class="sous">Écris ton sujet en une phrase, ou laisse vide : je t’en trouve un dans tes thématiques, jamais déjà raconté. Je l’écris, je vérifie les faits sur deux sources, puis elle t’attend pour la voix.</p></div>
+		<label class="ch" for="prise_sujet">Ton sujet <small class="note" style="display:inline">(facultatif)</small><input class="champ" id="prise_sujet" data-g="prise_sujet" type="text" value="${h(val('prise_sujet', ''))}" placeholder="Laisse vide : je choisis pour toi. Ou par exemple : l’homme qui a vendu la tour Eiffel deux fois" autocomplete="off"></label>
 		<div class="rang">
 			<label class="ch">Style<select class="champ" data-g="prise_style" data-redessine><option value="">Je choisis pour toi</option>${optStyles}</select></label>
 			<label class="ch">Durée<select class="champ" data-g="prise_duree"><option value="">Comme d’habitude</option>${DUREES.map(([k, n, t]) => `<option value="${k}" ${val('prise_duree', '') === k ? 'selected' : ''}>${n} (${t})</option>`).join('')}</select></label>
@@ -1283,7 +1284,7 @@ function prise() {
 		</div>
 		${incoherent ? `<p class="alerte-choix">⚠ « ${h(nomStyle(ps))} » ne va pas avec « ${h(cat(pc)?.[1] || pc)} » : je garderai le style et je prendrai une thématique qui lui va.</p>` : ''}
 		${besoinPixabay(val('prise_style', '')) ? `<p class="note">Ce style prend de vraies images : il me faut ta clé Pixabay gratuite (<a href="#coulisses/argent">dans les coulisses</a>).</p>` : ''}
-		<div class="rangee"><button type="button" class="btn btn-craie" data-a="tournerPrise">Tourner ce sujet</button><button type="button" class="btn btn-ligne" data-a="basculerPrise">Fermer</button></div>${attente('nouvelle_video')}</div>`;
+		<div class="rangee"><button type="button" class="btn btn-craie" data-a="tournerPrise">Tourner cette vidéo</button><button type="button" class="btn btn-ligne" data-a="basculerPrise">Fermer</button></div>${attente('nouvelle_video')}</div>`;
 }
 const besoinPixabay = (style) => !E.cle_pixabay?.enregistree && IMAGES_REELLES.includes(style);
 function caseHtml(nom, i, L) {
