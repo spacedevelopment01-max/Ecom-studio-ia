@@ -124,3 +124,26 @@ describe("le thème clair et sombre", () => {
     expect(c).toMatch(/t == "theme:clair" \|\| t == "theme:sombre"/);
   });
 });
+
+describe("la bande-annonce : 3 vidéos proposées, le client en tourne une, deux ou trois", () => {
+  const p = lire("app/page.html"), s = lire("app/serveur.mjs");
+  it("chaque vidéo proposée a son bouton, toutes gardées au départ, jamais aucune", () => {
+    expect(p).toMatch(/data-a="garderPremiere"/);
+    expect(p).toMatch(/function gardees\(ba\)/);
+    expect(p).toMatch(/Garde au moins une vidéo pour lancer ta chaîne\./);
+    expect(p).toMatch(/demander\('tourner_chaine', \{premieres: gardees\(ba\)/);
+  });
+  it("le serveur ne tourne que celles-là, refuse aucune, et garde les autres dans les idées", () => {
+    const f = s.slice(s.indexOf("tourner_chaine(c, d)"), s.indexOf("tourner_chaine(c, d)") + 4000);
+    expect(f).toMatch(/d\.premieres\.includes\(k\)/);
+    expect(f).toMatch(/!P3\.length/);
+    expect(f).toMatch(/reserve: true/);
+  });
+  it("en thème clair, la bande de tournage et la bande-annonce deviennent claires (seule l'ardoise reste sombre)", () => {
+    expect(p).not.toMatch(/\[data-theme="clair"\] \.bande, \[data-theme="clair"\] \.annonce \{ --craie-texte: var\(--craie\); --texte/);
+    expect(p).toMatch(/\[data-theme="clair"\] \{ --film: #ebe7dd \}/);
+    expect(p).toMatch(/\[data-theme="clair"\] \.ardoise \{ --texte: #eef0ff/);
+    expect(p).toMatch(/\.plaque\.emoji::after \{ content: "image à venir"/);
+  });
+});
+

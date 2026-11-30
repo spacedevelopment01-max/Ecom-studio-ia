@@ -25,3 +25,5 @@ Tes chaînes et tes vidéos passent toutes seules au nouveau Clap, chacune sur l
 2.37 — Sur Windows, Clap a sa propre fenêtre : son icône nette dans la barre des tâches, et quand tu l’épingles c’est le logo de Clap (plus celui d’Edge). Rouvrir Clap ramène sa fenêtre. Et quand tu installes une nouvelle version alors que l’ancienne tourne encore, Clap ferme l’ancienne tout seul : la page ne reste plus bloquée sur « Clap s’ouvre… ».
 
 2.38 — Un thème clair en plus du sombre (Coulisses › Aide › Apparence ; « Automatique » suit ton ordinateur ou ton téléphone). Sur Windows, la barre du haut de la fenêtre prend les couleurs de Clap au lieu de rester blanche.
+
+2.39 — Au départ, Clap te propose 3 vidéos : tu tournes les trois, ou seulement une ou deux (« Je la tourne » sous chaque couverture). Celles que tu laisses restent dans tes idées pour plus tard. Le thème clair est aussi plus clair partout : la bande de tournage et la bande-annonce passent au clair, et une vidéo sans image encore affiche « image à venir ».

@@ -70,17 +70,26 @@
 	.creneau.cible.libre::after, .emission small.toi, .cle span.non) { color: var(--craie-texte) }
 [data-theme="clair"] :is(.pastille.pil, .pastille.plaf, .pastille.rev, .bobine .etq.pub, .bobine .etq.rev, .suivi .fait i) { color: #fff }
 [data-theme="clair"] .btn-craie[style*="--vert"] { color: #fff !important }
+[data-theme="clair"] :is(.affiche .autre, .theme .sans, .bobine .etq:not(.pub):not(.rev):not(.toi)) { color: #eef0ff }
 [data-theme="clair"] :is(.case, .final) { border-color: rgba(21,23,43,.08) }
 [data-theme="clair"] :is(.theme .im, .affiche .im, .bobine .im, .plan .im) { outline-color: rgba(21,23,43,.1) }
 [data-theme="clair"] .case-tete .nb { background: rgba(21,23,43,.06) }
 [data-theme="clair"] .creneau.passe { background: repeating-linear-gradient(-45deg, transparent 0 8px, rgba(21,23,43,.035) 8px 16px) }
 [data-theme="clair"] .nom-chaine:hover { background: rgba(21,23,43,.04) }
 [data-theme="clair"] .decision { background: linear-gradient(135deg, #fff8dc, #ffffff) }
-[data-theme="clair"] .plaque { background: repeating-linear-gradient(-45deg, #e7e3d8 0 6px, #efebe2 6px 12px) }
+[data-theme="clair"] .plaque { background: repeating-linear-gradient(-45deg, #e4dfd2 0 6px, #ece8de 6px 12px); color: var(--doux); box-shadow: inset 0 0 0 1px rgba(21,23,43,.08) }
 [data-theme="clair"] :is(.liste-ch, .boite) { box-shadow: 0 24px 60px -24px rgba(21,23,43,.35) }
 [data-theme="clair"] .voile { background: rgba(21,23,43,.45) }
 [data-theme="clair"] .marque i { border-color: rgba(21,23,43,.2) }
-[data-theme="clair"] .bande, [data-theme="clair"] .annonce { --craie-texte: var(--craie); --texte: #eef0ff; --doux: #a6acd6; --pale: #7d84b3; --trait: #2a3163; --surface: #171c3b; --surface-2: #1f2550; --nuit-2: #11152e; --nuit: #0b0d1c; color: var(--texte) }
+[data-theme="clair"] { --film: #ebe7dd }
+[data-theme="clair"] .bande { box-shadow: 0 30px 70px -45px rgba(21,23,43,.35), inset 0 0 0 1px rgba(21,23,43,.08) }
+[data-theme="clair"] .pellicule::before, [data-theme="clair"] .pellicule::after { background: repeating-linear-gradient(90deg, transparent 0 9px, #d3cdbe 9px 23px, transparent 23px 32px) }
+[data-theme="clair"] .case { background: linear-gradient(180deg, rgba(255,255,255,.5), transparent 60%) }
+[data-theme="clair"] .annonce { box-shadow: 0 40px 90px -50px rgba(21,23,43,.4), inset 0 0 0 1px rgba(21,23,43,.08) }
+[data-theme="clair"] .annonce::before, [data-theme="clair"] .annonce::after { background: #d9d4c6 }
+[data-theme="clair"] .carte { box-shadow: 0 6px 16px -12px rgba(21,23,43,.35) }
+/* l'ardoise de tournage reste une vraie ardoise, sombre, avec son texte clair */
+[data-theme="clair"] .ardoise { --texte: #eef0ff; --doux: #a6acd6; --pale: #7d84b3; --trait: #2a3163; --craie-texte: var(--craie); color: var(--texte) }
 * { box-sizing: border-box }
 html { background: var(--nuit) }
 body { margin: 0; background: var(--nuit); color: var(--texte); font: 400 15px/1.5 var(--f-texte); -webkit-font-smoothing: antialiased; overflow-x: hidden; min-height: 100vh }
@@ -235,7 +244,8 @@ select.champ { appearance: auto }
 .ligne-k b small { display: block; color: var(--doux); font-weight: 400 }
 .plaque { width: 100%; height: 100%; display: grid; place-items: center; background: repeating-linear-gradient(-45deg, #232a58 0 6px, #1b2147 6px 12px); color: var(--doux); font: 700 9px/1.25 var(--f-mono); text-align: center; padding: 6px; text-transform: uppercase; overflow: hidden; overflow-wrap: anywhere }
 .plaque.grande { font: 600 13px/1.4 var(--f-texte); padding: 14px; text-transform: none; letter-spacing: 0; color: var(--texte) }
-.plaque.emoji { font-size: 18px; padding: 0 }
+.plaque.emoji { font-size: 18px; padding: 0; align-content: center; gap: 4px }
+.plaque.emoji::after { content: "image à venir"; display: block; font: 700 7.5px/1.15 var(--f-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--pale); padding-inline: 3px }
 
 /* ============ PLATEAU ============ */
 .v-plateau { position: relative; isolation: isolate }
@@ -425,6 +435,10 @@ button.famille-tete[aria-expanded="true"] .chevron { transform: rotate(225deg) t
 .onde.joue i { background: var(--craie); animation: onde 1s ease-in-out infinite alternate; animation-delay: calc(var(--k) * -73ms) }
 @keyframes onde { from { transform: scaleY(.45) } to { transform: scaleY(1) } }
 .affiches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
+.affiche-bloc { display: grid; align-content: start; gap: 8px; min-width: 0 }
+.affiche-bloc.laissee .affiche { opacity: .4; filter: grayscale(.6) }
+.garder { justify-self: start; border: 1px solid var(--trait); background: var(--nuit-2); color: var(--doux); border-radius: 999px; padding: 6px 11px; font: 600 12.5px/1.2 var(--f-texte); min-height: 32px }
+.garder[aria-pressed="true"] { background: var(--craie); border-color: var(--craie); color: var(--craie-encre) }
 .affiche { display: grid; align-content: start; width: 100%; position: relative; background: none; border: 0; padding: 0; text-align: left; border-radius: 12px; color: var(--texte) }
 .affiche .im { display: block; aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; background: var(--surface-2); outline: 1px solid rgba(255,255,255,.08); position: relative }
 .affiche img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--doux-ease) }
@@ -765,6 +779,11 @@ const fr = (n) => Number(n).toLocaleString('fr-FR', {maximumFractionDigits: 1});
 const garder = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const lu = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const val = (k, defaut) => (G[k] !== undefined ? G[k] : defaut);
+/** les vidéos proposées dans la bande-annonce que le client a gardées (indices), toutes par défaut */
+function gardees(ba) {
+	const n = Math.min(3, (ba?.premieres || []).length), L = (G.ba_garder || []).filter((k) => Number.isInteger(k) && k < n);
+	return G.ba_garder && L.length ? L : [...Array(n).keys()];
+}
 const ICONE_LIRE = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', ICONE_PAUSE = '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
 
 // les sujets (thématiques) et les styles viennent de choix.js, partagé avec le serveur, avec ce qui va ensemble (CLAP_COMPAT)
@@ -969,9 +988,14 @@ const A = {
 		if (await confirmer({titre: `Payer 0,03 € pour un extrait de « ${nom} » ?`, texte: 'Je le fabrique sur ton compte ElevenLabs. Ton « Oui » vaut ton accord.', oui: 'Oui, 0,03 €'})) demander('extrait_voix', {voix: id, nom, prix: 0.03, confirme: true}); },
 	ongletBio: (b) => { G.bio_onglet = b.dataset.r; afficher(true); },
 	copier: (b) => copier(b.dataset.cible, b),
+	// les vidéos proposées que le client tourne : les 3 au départ ; il en garde une, deux ou trois (jamais aucune)
+	garderPremiere: (b) => { const ba = E.bande_annonce || {}, k = Number(b.dataset.i), L = gardees(ba);
+		if (L.includes(k)) { if (L.length === 1) return dire('Garde au moins une vidéo pour lancer ta chaîne.', true); G.ba_garder = L.filter((x) => x !== k); }
+		else G.ba_garder = [...L, k].sort();
+		afficher(true); },
 	tournerChaine: async () => {
 		const ba = E.bande_annonce || {}, bios = {}; for (const r of ['youtube', 'tiktok', 'instagram']) bios[r] = val('bio_' + r, ba.bios?.[r] || '');
-		const j = await demander('tourner_chaine', {nom_choisi: val('ba_nom', indexNomConseille(ba)), nom_existant: String(val('nom_existant', '')).trim() || null, bios, voix: val('ba_voix', ba.voix_choisie || ba.voix?.[0]?.id || null)});
+		const j = await demander('tourner_chaine', {premieres: gardees(ba), nom_choisi: val('ba_nom', indexNomConseille(ba)), nom_existant: String(val('nom_existant', '')).trim() || null, bios, voix: val('ba_voix', ba.voix_choisie || ba.voix?.[0]?.id || null)});
 		if (!j.erreur) { G.phrase = undefined; aller('plateau'); }
 	},
 	basculerCat: async (b) => { const L = new Set(E.categories || []), id = b.dataset.v;
@@ -1375,15 +1399,15 @@ function annonce(ba) {
 			</div>
 		</div>
 		<div style="display:grid;gap:16px;align-content:start;min-width:0">
-			<div><span class="retouche">Tes 3 premières vidéos · clique sur une couverture pour une autre idée</span>
-				<div class="affiches" style="margin-top:10px">${(ba.premieres || []).slice(0, 3).map((x, k) => { const p = enCours().find((d) => d.type === 'bande_annonce' && d.partie === 'idee' && Number(d.index) === k);
-					return `<button type="button" class="affiche" data-a="refaireBande" data-partie="idee" data-i="${k}" ${p ? 'disabled' : ''} aria-label="Couverture : ${h(x.titre)}. Clique pour une autre idée"><span class="im">${p ? '<span class="plaque grande"><span><span class="spin" style="margin:0 auto 8px"></span>Je cherche une autre idée…</span></span>' : x.couverture ? `<img src="${fichier(x.couverture)}" alt="">` : `<span class="plaque grande">${h(x.accroche || x.titre)}</span>`}<span class="autre">Une autre idée</span></span><small>${h(nomStyle(x.style))}</small><b>${h(x.titre)}</b>${x.accroche ? `<span class="acc">« ${h(x.accroche)} »</span>` : ''}</button>`; }).join('') || `<div style="grid-column:1/-1"><button type="button" class="btn btn-discret btn-petit" data-a="refaireBande" data-partie="idees" ${part('idees') ? 'disabled' : ''}>${part('idees') ? 'Je cherche tes 3 premières vidéos…' : 'Propose-moi mes 3 premières vidéos'}</button></div>`}</div></div>
+			<div><span class="retouche">Je te propose 3 vidéos · tourne-les toutes, ou seulement une ou deux · clique sur une couverture pour une autre idée</span>
+				<div class="affiches" style="margin-top:10px">${(ba.premieres || []).slice(0, 3).map((x, k) => { const p = enCours().find((d) => d.type === 'bande_annonce' && d.partie === 'idee' && Number(d.index) === k), garde = gardees(ba).includes(k);
+					return `<div class="affiche-bloc${garde ? '' : ' laissee'}"><button type="button" class="affiche" data-a="refaireBande" data-partie="idee" data-i="${k}" ${p ? 'disabled' : ''} aria-label="Couverture : ${h(x.titre)}. Clique pour une autre idée"><span class="im">${p ? '<span class="plaque grande"><span><span class="spin" style="margin:0 auto 8px"></span>Je cherche une autre idée…</span></span>' : x.couverture ? `<img src="${fichier(x.couverture)}" alt="">` : `<span class="plaque grande">${h(x.accroche || x.titre)}</span>`}<span class="autre">Une autre idée</span></span><small>${h(nomStyle(x.style))}</small><b>${h(x.titre)}</b>${x.accroche ? `<span class="acc">« ${h(x.accroche)} »</span>` : ''}</button><button type="button" class="garder" data-a="garderPremiere" data-i="${k}" aria-pressed="${garde}">${garde ? '✓ Je la tourne' : 'Je ne la tourne pas'}</button></div>`; }).join('') || `<div style="grid-column:1/-1"><button type="button" class="btn btn-discret btn-petit" data-a="refaireBande" data-partie="idees" ${part('idees') ? 'disabled' : ''}>${part('idees') ? 'Je cherche tes 3 premières vidéos…' : 'Propose-moi mes 3 premières vidéos'}</button></div>`}</div></div>
 			<div><div class="onglets" role="tablist" aria-label="Présentation de la chaîne">${['youtube', 'tiktok', 'instagram'].map((x) => `<button type="button" role="tab" aria-selected="${x === r}" data-a="ongletBio" data-r="${x}">${{youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram'}[x]}</button>`).join('')}</div>
 				<div class="presentation"><label class="sr" for="bio">Présentation de la chaîne</label><textarea class="champ" id="bio" data-g="bio_${r}" rows="3">${h(bio)}</textarea>
 				<div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="bio">Copier</button><small class="note">Tu peux la retoucher directement ici.</small></div></div></div>
 		</div>
 	</div>
-	<div class="final"><p>Rien n’est payé à cette étape. La seule dépense viendra plus tard : la voix de chaque vidéo, avec son prix affiché avant.</p><button type="button" class="btn btn-craie btn-tourner" data-a="tournerChaine" ${noms.length || existant ? '' : 'disabled'}>Tourner ma chaîne</button></div>
+	<div class="final"><p>Rien n’est payé à cette étape. La seule dépense viendra plus tard : la voix de chaque vidéo, avec son prix affiché avant.</p><button type="button" class="btn btn-craie btn-tourner" data-a="tournerChaine" ${noms.length || existant ? '' : 'disabled'}>${(ba.premieres || []).length ? `Tourner ma chaîne · ${gardees(ba).length} vidéo${gardees(ba).length > 1 ? 's' : ''}` : 'Tourner ma chaîne'}</button></div>
 	<div style="padding:0 22px 18px">${attente('tourner_chaine')}</div></div>`;
 }
 /* ce qui va ensemble (choix.js) : choisir un sujet estompe les styles qui ne vont avec aucun des sujets choisis, et choisir un

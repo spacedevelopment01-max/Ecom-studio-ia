@@ -516,14 +516,21 @@ const EXECUTEES = {
 				e.voix_choisie = vx.id; e.voix_chaine = {id: vx.id, nom: vx.nom, description: vx.description || '', extrait: vx.extrait || null}; }
 			if (!e.plan_debut) e.plan_debut = jourIso(new Date());
 			e.lancee = new Date().toISOString();
+			// le client tourne une, deux ou les trois vidéos proposées ; celles qu'il laisse restent en réserve dans ses idées
 			const P3 = (ba.premieres || []).filter((x, k) => !Array.isArray(d.premieres) || d.premieres.includes(k));
+			if (Array.isArray(d.premieres) && !P3.length && (ba.premieres || []).length) throw new Error('Garde au moins une vidéo pour lancer ta chaîne.');
 			e.idees = e.idees || [];
+			for (const x of (ba.premieres || []).filter((x) => !P3.includes(x))) {
+				const id = x.id || 'i' + crypto.randomBytes(3).toString('hex');
+				if (!e.idees.some((y) => y.id === id)) e.idees.push({...x, id, reserve: true});
+			}
 			for (const x of P3) {
 				const id = x.id || 'i' + crypto.randomBytes(3).toString('hex');
 				if (!e.idees.some((y) => y.id === id)) e.idees.unshift({...x, id});
 				e.demandes.push({type: 'nouvelle_video', idee: id, categorie: x.categorie || null, style: x.style || null, id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c, source: 'bande_annonce'});
 			}
-			return `« ${nom} » entre sur le plateau : ${P3.length > 1 ? `tes ${P3.length} premières vidéos sont` : 'ta première vidéo est'} en tournage.`;
+			const reste = (ba.premieres || []).length - P3.length;
+			return `« ${nom} » entre sur le plateau : ${P3.length > 1 ? `tes ${P3.length} premières vidéos sont` : 'ta première vidéo est'} en tournage.${reste > 0 ? ` ${reste > 1 ? 'Les deux autres idées t’attendent' : 'L’autre idée t’attend'} dans tes idées, pour plus tard.` : ''}`;
 		});
 		const l = liste(), x = l.comptes.find((y) => y.id === c); if (x && nom) { x.nom = nom; ecrireJson(path.join(D, 'comptes.json'), l); }
 		return r;
