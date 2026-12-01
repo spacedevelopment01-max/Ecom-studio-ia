@@ -40,6 +40,7 @@
 <script src="qrcode.js"></script>
 <script src="plateau.js"></script>
 <script src="choix.js"></script>
+<script src="personnage.js"></script>
 <style>
 /* Un plateau de tournage la nuit : bleu nuit, craie jaune, bande de film perforée qui traverse le plateau, ardoise rayée pour les moments forts. */
 @font-face { font-family: "Bricolage Grotesque"; src: url(polices/Bricolage-800.ttf) format("truetype"); font-weight: 700 900; font-display: swap }
@@ -738,6 +739,16 @@ audio { width: 100%; max-width: 420px; height: 38px }
 @media (prefers-reduced-motion: reduce) {
 	*, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important }
 }
+.atelier-perso{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:20px;align-items:start}
+.perso-apercu{background:radial-gradient(ellipse at 50% 35%,#fff8ea,#efe4cc);border:1px solid var(--trait);border-radius:18px;aspect-ratio:680/1100;overflow:hidden}
+.perso-apercu svg{width:100%;height:100%;display:block}
+.perso-reglages{display:grid;gap:8px}
+.perso-ligne{display:grid;gap:6px}
+.puces.couleurs{gap:8px}.puces.couleurs button[aria-pressed="true"]{outline:3px solid var(--craie,#ffd23f);outline-offset:2px}
+.perso-propositions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.perso-propositions button{display:grid;gap:4px;text-align:left;background:var(--nuit-2,#1b2140);border:1px solid var(--trait);border-radius:14px;padding:8px;color:inherit;cursor:pointer}
+.perso-propositions span{display:block;aspect-ratio:680/1100;background:#efe4cc;border-radius:10px;overflow:hidden}.perso-propositions svg{width:100%;height:100%}
+@media (max-width:700px){.atelier-perso{grid-template-columns:1fr}.perso-propositions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -929,7 +940,7 @@ function avTemps(depuis, prevue) {
 	return {pct: Math.round(Math.min(97, Math.max(2, 100 * t / prevue))), restant_s: t > prevue * 1.1 ? null : Math.max(10, Math.round(prevue - t))};
 }
 const elision = (p) => (/^[aeiouyéèêàâîôûh]/i.test(p) ? 'J’' : 'Je ') + p;
-const LIBELLES = {voix_gratuites: 'Je crée tes voix gratuites', images_reseaux: 'Je dessine ta photo de profil et ta bannière', nouvelle_video: 'J’écris et je vérifie les faits', choisir_accroche: 'Je réécris le texte pour cette accroche', payer_voix: 'J’enregistre la voix, puis je monte', monter: 'Je monte la vidéo',
+const LIBELLES = {creer_personnage: 'Je compose 3 présentateurs pour toi', voix_gratuites: 'Je crée tes voix gratuites', images_reseaux: 'Je dessine ta photo de profil et ta bannière', nouvelle_video: 'J’écris et je vérifie les faits', choisir_accroche: 'Je réécris le texte pour cette accroche', payer_voix: 'J’enregistre la voix, puis je monte', monter: 'Je monte la vidéo',
 	message: 'Je lis ton message', corriger: 'Je corrige ce que le contrôleur a trouvé', traduire: 'Je traduis la vidéo', resultats: 'J’analyse tes résultats', lire_resultats: 'Je lis tes statistiques'};
 /** ce que Clap fait en ce moment sur cette vidéo, ou null */
 function travail(v) {
@@ -1149,6 +1160,12 @@ const A = {
 	installerSecours: async () => {
 		if (!(await confirmer({titre: 'Installer la voix gratuite de ta langue ?', texte: 'Je télécharge environ 4,5 Go, une seule fois, puis je fais un essai. Gratuit.', oui: 'Oui, installe-la'}))) return;
 		const j = await poster('/api/voix-libre/installer', {secours: true}); if (!j.erreur) dire('C’est parti : j’installe la voix gratuite de ta langue.'); },
+	persoRegler: (b) => { const c = persoEdite(); if (!c) return; c[b.dataset.k] = b.dataset.v; afficher(true); },
+	persoHasard: () => { const P = window.ClapPersonnage; if (!P) return; const c = {}; for (const [k, L] of Object.entries(P.OPTIONS)) c[k] = L[Math.floor(Math.random() * L.length)][0];
+		if (Math.random() < 0.75) c.espece = 'humain'; G.perso = P.completer(c); afficher(true); },
+	persoPrendre: (b) => { const x = (E.personnage_propositions || [])[Number(b.dataset.i)]; if (!x) return; G.perso = window.ClapPersonnage.completer(x.config); if (x.nom) G.perso_nom = x.nom; afficher(true); dire('Retouche-le si tu veux, puis garde-le.'); },
+	persoGarder: async () => { const j = await poster('/api/personnage', {config: persoEdite(), nom: val('perso_nom', E.personnage?.nom || '')}); if (!j.erreur) dire('Ton présentateur est gardé : il présentera tes prochaines vidéos de ce style.'); },
+	persoProposer: () => demander('creer_personnage', {idee: String(val('perso_idee', '')).trim().slice(0, 300) || null}),
 	supprimerVoix: async (b) => { const id = b.dataset.id, nom = b.dataset.nom || 'cette voix', gratuite = b.dataset.gratuite === '1';
 		if (!(await confirmer({titre: gratuite ? `Supprimer « ${nom} » ?` : `Retirer « ${nom} » de mes propositions ?`, texte: gratuite ? 'Elle est effacée de ton ordinateur. Tu pourras toujours en créer d’autres, gratuitement.' : 'Elle reste dans ta bibliothèque ElevenLabs : je ne te la propose plus, c’est tout.', oui: gratuite ? 'Oui, supprime-la' : 'Oui, retire-la'}))) return;
 		const j = await poster('/api/supprimer-voix', {id}); if (!j.erreur) dire(j.message || 'C’est fait.'); },
@@ -2076,6 +2093,57 @@ function coulChaine() {
 /** le prix d'une voix ElevenLabs pour une vidéo de la durée choisie */
 const prixVoixVideo = () => { const sec = (DUREES.find((d) => d[0] === (E.duree_videos || 'courte')) || DUREES[1])[3]; return Math.max(0.05, sec * 21 / 1000 * (E.prix_1000 || 0.3)); };
 /** les voix proposées, rangées : les gratuites d'abord, puis celles d'ElevenLabs (payantes) */
+/* ---------- L'atelier du personnage (style « Le présentateur ») : le client compose son présentateur, réglage par réglage,
+   avec un aperçu qui parle et cligne des yeux ; ou Clap lui en propose 3 d'après son idée. Le dessin est le même que
+   dans les vidéos (/personnage.js = moteur/src/personnage/dessin.js). ---------- */
+const PERSO_REGLAGES = [
+	['Qui', [['espece', 'C’est'], ['silhouette', 'Silhouette'], ['age', 'Âge']]],
+	['Le visage', [['peau', 'Peau', 'humain'], ['fourrure', 'Fourrure', 'animal'], ['visage', 'Forme', 'humain'], ['nez', 'Nez', 'humain'], ['sourcils', 'Sourcils'], ['joues', 'Joues']]],
+	['Les cheveux', [['coiffure', 'Coiffure', 'humain'], ['cheveux', 'Couleur', 'humain'], ['barbe', 'Barbe', 'humain']]],
+	['Les accessoires', [['lunettes', 'Lunettes', 'tete'], ['chapeau', 'Chapeau'], ['accessoire', 'Accessoire']]],
+	['La tenue', [['tenue', 'Tenue'], ['couleur_tenue', 'Couleur']]],
+];
+const persoEdite = () => { const P = window.ClapPersonnage; if (!P) return null; if (!G.perso) G.perso = P.completer(E.personnage?.config || {}); return G.perso; };
+function apercuPerso(cfg, id, t, parle) {
+	const P = window.ClapPersonnage; if (!P) return '';
+	const per = t % 3.6, yeux = per < 0.12 ? 0.05 : 1, bouche = parle ? Math.max(0, Math.sin(t * 13) * 0.5 + Math.sin(t * 7.3) * 0.35) : 0;
+	return `<svg viewBox="-40 -90 680 1100" role="img" aria-label="Aperçu de ton personnage">${P.dessinerPersonnage(cfg, {id, t, yeux, bouche, expression: 'sourire', pose: Math.floor(t / 2.6) % 3 === 1 ? 'explique' : Math.floor(t / 2.6) % 3 === 2 ? 'index' : 'parle', cote: 1})}</svg>`;
+}
+// l'aperçu bouge tout seul tant que l'atelier est à l'écran
+let animPerso = null;
+function animerPerso() {
+	if (animPerso) return;
+	const t0 = performance.now();
+	animPerso = setInterval(() => {
+		const z = document.getElementById('perso_apercu'); if (!z) { clearInterval(animPerso); animPerso = null; return; }
+		const t = (performance.now() - t0) / 1000; z.innerHTML = apercuPerso(persoEdite(), 'at', t, t % 5.2 < 3.4);
+	}, 90);
+}
+function coulPersonnage() {
+	const P = window.ClapPersonnage; if (!P) return '';
+	const c = persoEdite(), O = P.OPTIONS, animal = !['humain', 'robot'].includes(c.espece), Pr = E.personnage_propositions || [];
+	const visible = (cond) => !cond || (cond === 'humain' ? c.espece === 'humain' : cond === 'animal' ? animal : c.espece !== 'robot');
+	const ligne = ([k, nom, cond]) => {
+		if (!visible(cond)) return '';
+		const couleur = /^#/.test(O[k][0][0]);
+		return `<div class="perso-ligne"><span class="note">${h(nom)}</span><div class="puces${couleur ? ' couleurs' : ''}">${O[k].map(([v, n]) => couleur
+			? `<button type="button" data-a="persoRegler" data-k="${k}" data-v="${h(v)}" aria-pressed="${c[k] === v}" title="${h(n)}" aria-label="${h(nom + ' : ' + n)}" style="width:34px;height:34px;padding:0;border-radius:50%;background:${h(v)}"></button>`
+			: `<button type="button" data-a="persoRegler" data-k="${k}" data-v="${h(v)}" aria-pressed="${c[k] === v}">${h(n)}</button>`).join('')}</div></div>`;
+	};
+	setTimeout(animerPerso, 0);
+	const garde = E.personnage, change = !garde || JSON.stringify(P.completer(garde.config)) !== JSON.stringify(c);
+	return `<div class="panneau large"><h2>Ton présentateur</h2><p class="sous">Le personnage qui présente tes vidéos du style « Le présentateur » : il parle, montre les exemples au tableau et réagit. Compose-le toi-même, réglage par réglage, ou donne-moi ton idée et je t’en propose 3. Gratuit : c’est moi qui le dessine.</p>
+		<div class="atelier-perso">
+			<div><div id="perso_apercu" class="perso-apercu">${apercuPerso(c, 'at', 0, false)}</div>
+				<label class="ch">Son nom<input class="champ" data-g="perso_nom" value="${h(val('perso_nom', garde?.nom || ''))}" placeholder="Par exemple : Professeur Bulle"></label>
+				<div class="rangee"><button type="button" class="btn ${change ? 'btn-craie' : 'btn-discret'} btn-petit" data-a="persoGarder">${garde ? (change ? 'Garder ces changements' : 'C’est lui, il est gardé') : 'C’est lui : je le garde'}</button><button type="button" class="btn btn-ligne btn-petit" data-a="persoHasard">Au hasard</button></div>
+				${garde ? `<p class="note">${change ? 'Tes changements ne sont pas encore gardés.' : 'Il présentera tes prochaines vidéos de ce style.'}</p>` : ''}</div>
+			<div class="perso-reglages">${PERSO_REGLAGES.map(([titre, L]) => { const x = L.map(ligne).join(''); return x ? `<details class="texte" ${titre === 'Qui' || titre === 'Les cheveux' ? 'open' : ''}><summary>${h(titre)}</summary><div style="display:grid;gap:10px;margin-top:10px">${x}</div></details>` : ''; }).join('')}</div>
+		</div>
+		<div class="rangee" style="align-items:end;gap:8px;flex-wrap:wrap;margin-top:10px"><label class="ch" style="flex:1;min-width:240px">Ou dis-moi ton idée<input class="champ" data-g="perso_idee" value="${h(val('perso_idee', ''))}" placeholder="Par exemple : un petit vieux aux cheveux blancs, genre professeur"></label><button type="button" class="btn btn-discret btn-petit" data-a="persoProposer">Propose-m’en 3 · gratuit</button></div>${attente('creer_personnage')}
+		${Pr.length ? `<div class="perso-propositions">${Pr.map((x, i) => `<button type="button" data-a="persoPrendre" data-i="${i}" aria-label="Prendre ${h(x.nom || 'cette proposition')}"><span>${apercuPerso(x.config, 'pr' + i, 1.3, false)}</span><b>${h(x.nom || '')}</b><small>${h(x.description || '')}</small></button>`).join('')}</div>` : ''}
+		<p class="note">Jamais la copie d’un personnage connu : le tien est unique.</p></div>`;
+}
 /** la petite croix qui supprime une voix proposée (une voix gratuite est effacée, une voix ElevenLabs seulement retirée) */
 const boutonSupprimerVoix = (x) => `<button type="button" class="btn btn-ligne btn-petit" data-a="supprimerVoix" data-id="${h(x.id)}" data-nom="${h(x.nom)}" data-gratuite="${x.moteur === 'qwen' ? 1 : 0}" aria-label="${x.moteur === 'qwen' ? 'Supprimer' : 'Retirer'} ${h(x.nom)}" title="${x.moteur === 'qwen' ? 'Supprimer cette voix' : 'Ne plus me la proposer'}">${x.moteur === 'qwen' ? 'Supprimer' : 'Retirer'}</button>`;
 function groupesVoix(L) {
@@ -2152,6 +2220,7 @@ function coulVideos() {
 		<div class="musiques">${(E.ambiances || []).map((a) => ligneMus('/musiques-exemples/' + encodeURIComponent(a.id) + '.mp3', a.nom, a.pour, 'composee:' + a.id)).join('') || '<p class="note">La musique composée arrive avec la prochaine mise à jour du moteur.</p>'}</div>
 		<details class="texte"><summary>Les musiques toutes faites${Pe.length ? ' et les tiennes' : ''}</summary><div class="musiques" style="margin-top:10px">${L.map((m) => ligneMus('/' + m.fichier, m.nom, m.pour, m.fichier)).join('')}${Pe.map((f) => ligneMus('/perso/' + encodeURIComponent(f), f, 'Ajoutée par toi', 'perso/' + f)).join('')}</div></details>
 		<p class="sous">Tes musiques à toi : dépose des fichiers MP3 ou WAV dans le dossier « donnees/musiques » de Clap (seulement des musiques que tu as le droit d’utiliser), elles apparaissent ici.</p></div>
+	${coulPersonnage()}
 	<div class="panneau"><h2>La mascotte</h2><p class="sous">Un personnage qui revient dans chaque vidéo de ta chaîne, et ses couleurs. Je les dessine moi-même : gratuit.</p>
 		${Mx || Pr.length ? `<div class="mascottes">${(Pr.length ? Pr : [Mx]).map((x, i) => `<div ${Mx && Mx.nom === x.nom ? 'aria-current="true"' : ''}>${x.image ? `<img src="${fichier(x.image)}" alt="">` : ''}<span>${h(x.nom)}</span>${Mx && Mx.nom === x.nom ? '<span class="puce vert">la tienne</span>' : Pr.length ? `<button type="button" class="btn btn-discret btn-petit" data-a="garderStyle" data-i="${i}">C’est elle</button>` : ''}</div>`).join('')}</div>` : ''}
 		${S.couleurs ? `<div class="rangee">${S.couleurs.map((c) => `<span style="width:30px;height:30px;border-radius:8px;background:${h(c)};border:1px solid var(--trait)"></span>`).join('')}</div>` : ''}

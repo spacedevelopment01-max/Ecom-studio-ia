@@ -156,7 +156,7 @@ ensemble). Les styles sans sujet (`illusion`, `echappe`, `course`) n'ont jamais 
 
 Une vidéo n'est pas forcément un dessin animé : chaque vidéo a un `style` (dessin, reel, quiz, histoire_ecran, sms, vraifaux,
 top, chiffres, carte, avantapres, expression, pov, bonhommes, astuce, etsi, peur, emojis, preferes, duel, echappe, course,
-fondhypnotique, illusion). Le compte peut préférer certains styles (`styles` dans son état) :
+fondhypnotique, illusion, presentateur). Le compte peut préférer certains styles (`styles` dans son état) :
 propose surtout ceux-là. Chaque idée et chaque entrée du plan porte son `style`. Les formats sont prêts dans
 `moteur/src/formats/` (exemple complet : `exemples/styles/vitrine.tsx`) ; les vraies images viennent de `outils/medias.py`
 (Pixabay, gratuit, clé rangée par la page dans `donnees/cle-pixabay.txt`). Sans clé Pixabay, n'utilise pas les styles à
@@ -169,6 +169,11 @@ sans voix ont `"sousTitres": "aucun"` (le format dessine les siens, ou n'en a pa
 avant le rendu, gratuitement, avec une graine jamais utilisée sur ce compte (`outils/physique/<format>.py --graine auto
 --compte <compte>`, `outils/illusions/fabriquer.py`). Pour une course, **Clap ne choisit jamais le vainqueur** et ne relance
 jamais un calcul pour le changer. Pour une illusion, n'écris rien à la main (ni `plans.tsx`, ni `config.json`).
+
+**Le présentateur** (`presentateur`, depuis 2.52) : le personnage de la chaîne, que le client compose lui-même dans l'atelier
+du personnage (`donnees/comptes/<compte>/personnage.json`), présente chaque vidéo en grand devant un tableau ; sa bouche suit
+la voix toute seule. Lis `recettes/styles/presentateur.md` avant d'écrire et de monter une vidéo de ce style ; `"sousTitres":
+"aucun"`. Jamais la copie d'un personnage connu.
 
 **Les styles sans voix** (`echappe`, `course`, `illusion`) suivent le parcours du SMS « à lire » : aucune voix, rien à payer,
 montage direct. À `nouvelle_video`, les 3 accroches sont 3 propositions (règle, équipes ou défi), sans fait à vérifier ;
@@ -247,6 +252,7 @@ les 3 premières vidéos arrivent comme `nouvelle_video`), `publier` {video, mom
 | `compilation` {videos, format, auto?, categorie?} | `python3 outils/compilation.py donnees/comptes/<compte>/compilations/<id> <dossiers des vidéos…> --format <format> --titres "…" …`. Écris `compilations` (liste) += {id, titre, videos, fichier (`compilations/<id>/compilation.mp4`), couverture, duree, publication: {titre, description}} : le titre accroche toute la série, la description reprend `chapitres.txt` tel quel (YouTube en fait des chapitres). Si `auto` est vrai, c'est Clap qui l'a demandée tout seul : ces vidéos finies du même thème (`categorie`) font plus de 8 minutes. Écris un titre qui accroche toute la série (le thème, une promesse), et ajoute `auto` = true et `categorie` à l'entrée de `compilations`. Ne la publie pas : avec Clap Pilote, le serveur l'envoie sur YouTube ; sinon l'utilisateur la poste lui-même. |
 | `traduire` {video, langue, vers_compte} | Clap Pilote : suis `recettes/langues.md`. Si l'outil ne l'a pas (Clap Créateur), ne traduis pas : dis en une phrase que les vidéos dans d'autres langues font partie de Clap Pilote. |
 | `creer_style` {idee?} | dessine 3 mascottes très différentes (personnage, animal ou objet qui dit quelque chose du thème de la chaîne, ou son idée à lui), chacune dans `donnees/comptes/<compte>/style/propositions/<n>.tsx` (composant SVG `Mascotte` avec les props {x, y, s, f, humeur?: 'neutre' \| 'choc' \| 'rire'}, yeux et bouche animés ; **fichier autonome qui n'importe que `react`**) et un `apercu<n>.tsx` qui la montre en grand dans un décor simple (`export const APERCU`, avec `import {Mascotte} from './style/propositions/<n>'`). Fais les images : `python3 outils/apercu.py <apercu.tsx> <style/propositions/<n>.png> --compte donnees/comptes/<compte>`. Regarde-les. Écris `style.propositions` = [{nom, description, fichier, image}] et `style.couleurs` (3 à 5 couleurs proposées). |
+| `creer_personnage` {idee?} | **3 présentateurs proposés pour cette chaîne, gratuits** (style `presentateur`). Lis les réglages possibles (`python3 outils/personnage.py --options` : espèce, silhouette, âge, peau, visage, coiffure, cheveux, sourcils, nez, barbe, lunettes, tenue, couleur de tenue, chapeau, accessoire) et compose 3 personnages **très différents** qui vont avec son idée (`idee`, ex. « un petit vieux aux cheveux blancs, genre professeur » : trois variantes de cette idée) ou, sans idée, avec le thème et le ton de la chaîne. Chacun : {nom (un prénom ou un surnom original, jamais celui d'un personnage connu), description (une phrase), config (tous les réglages, un par un : un réglage oublié prend la valeur du vieux professeur de Clap)}. Range-les avec `python3 outils/personnage.py --proposer <compte> '<json>'` (il refuse une valeur qui n'est pas dans la liste). Jamais la copie d'un personnage connu (film, dessin animé, jeu), même demandée : propose une variante originale et dis-le en une phrase. Mot de fin : « Voici 3 présentateurs : prends celui qui te plaît et retouche-le. ». Pour retoucher le personnage gardé (demande `message`, « ajoute-lui un chapeau ») : `python3 outils/personnage.py --changer <compte> '{"chapeau": "beret"}'`. |
 | `images_reseaux` | **La photo de profil et la bannière YouTube de la chaîne, gratuites** (Clap les dessine lui-même ; rien de payant, aucune IA d'images). Lis le nom (`chaine.nom`), le thème et le ton (`bande_annonce.theme`, `ton`), les couleurs et la mascotte du compte (`style`), et regarde 2 ou 3 couvertures de ses vidéos pour garder leur univers. Dessine **3 photos de profil** très différentes (un signe fort et simple qui dit le sujet de la chaîne, ou sa mascotte ; lisible en tout petit, dans un rond : rien d'important près des coins ; peu ou pas de texte, jamais plus de 2 ou 3 lettres) et **3 bannières** (le nom de la chaîne et une phrase courte qui dit ce qu'on y trouve, posés dans la **zone visible partout : 1546 × 423 au centre** de l'image 2560 × 1440 ; le reste est un décor qui peut être coupé). Chaque image : un fichier `donnees/comptes/<compte>/reseaux/profil-<n>.tsx` ou `banniere-<n>.tsx` (`export const APERCU`, fichier autonome qui n'importe que `react`, `remotion` et, pour la mascotte, `./style/mascotte`), rendu avec `python3 outils/apercu.py <fichier.tsx> <même nom>.png --compte donnees/comptes/<compte> --format profil` (ou `--format banniere`). **Elles doivent être belles**, du niveau d'une vraie identité de chaîne, jamais un simple dessin plat : de la profondeur (dégradés, halo, plusieurs plans), une lumière qui vient de quelque part, 2 ou 3 couleurs qui vont ensemble, une vraie police (chargées pour ces images : Bricolage Grotesque, Baloo 2, Caladea droit et italique, Instrument Sans, Inter, Lilita) et un signe qui dit le sujet de la chaîne. Le niveau attendu est celui de `exemples/reseaux/profil-exemple.tsx` et `banniere-exemple.tsx` : lis-les pour le niveau et la technique, **jamais pour les recopier** (ni leur dessin, ni leurs mots, ni leurs couleurs). **Regarde chaque image** et note-la sur 10 (beauté, univers de la chaîne, lisible réduite à 40 × 40 pour un profil, rien de coupé, rien qui se chevauche, texte de la bannière dans la zone visible) : ne garde que celles notées 8 ou plus, refais les autres. Jamais une image, un logo, une police ou un personnage protégés, jamais une personne réelle. Écris `reseaux_visuels` = {profils: [{image: `reseaux/profil-<n>.png`, description}], bannieres: [{image: `reseaux/banniere-<n>.png`, description}], date}. Mot de fin : une phrase (« Tes images sont prêtes : choisis ta photo et ta bannière »). |
 
 Les demandes au statut `annulee` sont ignorées (l'utilisateur a cliqué « Annuler »).
@@ -329,17 +335,26 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
    fais-la apparaître dans chaque vidéo (narratrice dans un coin, ou personnage de l'histoire), avec les couleurs du `style`.
 3. Écris `<dossier>/config.json` : {"duree": fin du dernier plan, "couverture": temps de l'image de couverture (l'image la plus forte), "musique": {"fichier": …, "volume": 0.12 à 0.18}
    ou null, "sons": [[temps, son, volume?, durée?], …]}.
-   **Les bruitages** : la banque de Clap a environ 4 500 sons libres de droits en près de 50 catégories (`python3 outils/bruitages.py
-   --liste` : passage rapide, impact, casse, chute, verre, métal, bois, pas, porte, clavier, horloge, cloche, clochette, argent,
-   réussite, erreur, comique, ressort, sifflet, bulle, tension, cœur, magie, horreur, explosion, futuriste, rétro, percussion,
-   applaudissements, nature, animaux, orage, feu, vent, eau…). Elle ne se montre jamais à l'utilisateur : elle sert au montage. Pour chaque moment qui en mérite un,
-   prends-le avec `python3 outils/bruitages.py --choisir <catégorie> --compte <compte> --video <id>` (les sons que cette chaîne a
-   le moins entendus d'abord) et écris son chemin tel quel (`"bruitages/passage/passage-s07.mp3"`). **Jamais les mêmes bruitages
-   d'une vidéo à l'autre** ; le bruitage dit ce qu'on voit (un verre qui casse, une porte, une bonne réponse), jamais un son au
-   hasard. Les 8 sons de base (`pop`, `tampon`, `boing`, `ping`, `ampoule`, `caisse`, `clic`, `rafale`) restent possibles, sans
-   en abuser. `tir` : jamais en « tout public » ; `combat` seulement pour une bataille racontée sans sang ; `horreur` pour les
-   histoires qui font peur. Les ambiances (`vent`, `eau`, `orage`, `feu`, `nature`, `vehicule`, `applaudissements`,
-   `horloge`) durent jusqu'à 30 s : donne leur durée (4e valeur) et un volume bas (0,15 à 0,3).
+   **Les bruitages : peu, logiques, et sous la voix.** Un bruitage répond **à quelque chose qu'on voit à l'écran et qui fait
+   ce bruit-là dans la vraie vie** (une porte qui claque, un verre qui casse, des pièces qui tombent, le tonnerre, des pas)
+   ou, dans un jeu (quiz, vrai ou faux, émojis, duel), au signal du jeu (bonne réponse, mauvaise réponse, compte à rebours).
+   **Jamais pour décorer une phrase, souligner un mot ou faire apparaître un texte, un émoji ou une image** : c'est ce qui
+   fait des bruits parasites. Pas de bruitage du tout vaut mieux qu'un bruitage sans raison. Pour chacun, tu dois pouvoir dire
+   ce qu'on voit au même instant.
+   - **Combien** : au plus un toutes les 5 secondes en moyenne (toutes les 3 s dans un jeu), jamais deux à moins de 1,5 s
+     (0,8 s dans un jeu), au plus 3 « passages » (whoosh), et seulement aux vrais changements de lieu ou de scène.
+   - **Où** : pile sur l'image qui le produit (le choc au moment du choc), jamais au milieu d'un mot important.
+   - **Quel son** : `python3 outils/bruitages.py --choisir <catégorie> --compte <compte> --video <id>` donne des sons de la
+     banque (environ 4 300, chacun écouté et vérifié : `entendu` dit ce qu'on y entend vraiment) ; prends celui dont
+     `entendu` correspond à ce qu'on voit, sinon n'en mets pas. Les catégories abstraites (`retro`, `futuriste`, `glitch`,
+     `bip`, `interface`, `jeu`) seulement pour un écran, un robot, un jeu vidéo ou un quiz. `tir` : jamais en « tout
+     public » ; `combat` seulement pour une bataille racontée sans sang ; `horreur` pour les histoires qui font peur.
+   - **À quel volume** (4e colonne, `"sons": [[temps, son, volume, durée?], …]`) : tous les sons de la banque ont déjà le même
+     volume ressenti ; mets **0,15 à 0,25** pour un son discret (clic, bulle, papier, passage), **0,3 à 0,45** pour un son
+     d'action (choc, porte, verre, réussite), **0,5 au plus** pour une explosion ou le tonnerre, et **0,1 à 0,2** pour une
+     ambiance (vent, eau, pluie, nature, foule) avec sa durée (jusqu'à 30 s). La voix doit toujours passer devant.
+   - Les 8 sons de base (`pop`, `tampon`, `boing`, `ping`, `ampoule`, `caisse`, `clic`, `rafale`) suivent les mêmes règles.
+   - `outils/verifier.py` refuse les bruitages trop nombreux, trop rapprochés, trop forts ou retirés de la banque.
    **Musique : une musique composée pour chaque vidéo** (gratuit). Écris `"musique": {"fichier": "composee", "ambiance":
    "<id>", "volume": 0.15, "fort": <seconde du plus gros rebondissement>}` : `outils/rendu.py` compose alors tout seul, sur
    l'ordinateur, une musique jamais entendue (graine neuve), à la durée exacte de la vidéo, qui monte jusqu'à `fort`, se tait

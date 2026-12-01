@@ -42,9 +42,11 @@ describe("la banque de bruitages", () => {
     expect(new Set(v).size).toBeGreaterThan(3);
     expect(variation("a", 1)).toBe(variation("a", 1));
   });
-  it("les consignes : jamais les mêmes bruitages d'une vidéo à l'autre, choisis avec l'outil", () => {
+  it("les consignes (2.52) : peu de bruitages, chacun répond à ce qu'on voit, au bon volume, choisis avec l'outil", () => {
     const c = lire("CLAUDE.md");
-    expect(c).toMatch(/\*\*Jamais les mêmes bruitages\s+d'une vidéo à l'autre\*\*/);
+    expect(c).toMatch(/\*\*Les bruitages : peu, logiques, et sous la voix\.\*\*/);
+    expect(c).toMatch(/\*\*Jamais pour décorer une phrase, souligner un mot ou faire apparaître un texte, un émoji ou une image\*\*/);
+    expect(c).toMatch(/au plus un toutes les 5 secondes en moyenne/);
     expect(c).toMatch(/python3 outils\/bruitages\.py --choisir <catégorie> --compte <compte> --video <id>/);
   });
 });

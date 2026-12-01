@@ -148,7 +148,7 @@ function clapNettoyerLibre(texte) {
 	if (t.length > CLAP_LIBRE_LONGUEUR) { t = t.slice(0, CLAP_LIBRE_LONGUEUR); var k = t.lastIndexOf(' '); if (k > 20) t = t.slice(0, k); t = t.replace(/[\s,;:.\-–]+$/, ''); }
 	return (t.match(/[A-Za-zÀ-ÿœŒæÆ0-9]/g) || []).length >= 2 ? t : '';
 }
-// les 23 styles (une nouveauté achetée peut en ajouter un : modules/<id>/page.js complète la liste de la page)
+// les 24 styles (une nouveauté achetée peut en ajouter un : modules/<id>/page.js complète la liste de la page)
 var CLAP_STYLES = [
 	['dessin', '🎨', 'Dessin animé', 'Des personnages dessinés qui jouent l’histoire'],
 	['reel', '🎞', 'Images réelles', 'La voix sur de vraies photos et vidéos'],
@@ -172,7 +172,8 @@ var CLAP_STYLES = [
 	['echappe', '🔵', 'La balle va-t-elle s’échapper ?', 'Des balles dans des anneaux qui tournent, sans voix'],
 	['course', '🏁', 'La course éliminatoire', 'Des billes-drapeaux, la dernière gagne, sans voix'],
 	['fondhypnotique', '🌀', 'Histoire sur fond hypnotique', 'L’histoire en haut, une animation apaisante en bas'],
-	['illusion', '👁', 'Illusions d’optique', 'Un défi : le voir tourner dans l’autre sens, sans voix']];
+	['illusion', '👁', 'Illusions d’optique', 'Un défi : le voir tourner dans l’autre sens, sans voix'],
+	['presentateur', '🧑‍🏫', 'Le présentateur', 'Ton personnage explique et montre les exemples au tableau']];
 // les styles qui n'ont PAS DE SUJET : de l'animation pure (une chaîne peut n'avoir que ceux-là, sans aucune thématique)
 var CLAP_SANS_SUJET = ['illusion', 'echappe', 'course'];
 // pour chaque style, les sujets qui vont avec lui (les autres ne se marient jamais avec lui)
@@ -191,6 +192,7 @@ var CLAP_COMPAT = {
 	pov: ['histoire', 'mysteres', 'peur', 'nostalgie', 'antiquite', 'moyenage', 'science', 'espace', 'animaux', 'volcans', 'oceans', 'dinos', 'pays', 'villes', 'lieux', 'metiers', 'cuisine', 'compagnie', 'sport', 'mode', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'etsi'],
 	bonhommes: ['histoire', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records', 'etsi', 'explique'],
 	astuce: ['astuces'],
+	presentateur: ['histoire', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records', 'etsi', 'explique', 'astuces'],
 	etsi: ['science', 'espace', 'volcans', 'oceans', 'dinos', 'etsi'],
 	peur: ['mysteres', 'peur', 'lieux', 'mythes', 'contes'],
 	emojis: ['histoire', 'mysteres', 'peur', 'nostalgie', 'antiquite', 'science', 'espace', 'animaux', 'oceans', 'dinos', 'pays', 'langues', 'villes', 'lieux', 'metiers', 'cuisine', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'humour'],

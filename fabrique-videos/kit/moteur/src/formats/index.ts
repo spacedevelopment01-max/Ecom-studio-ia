@@ -19,3 +19,4 @@ export * from './echappe';
 export * from './course';
 export * from './fondhypnotique';
 export * from './illusion';
+export * from './presentateur';

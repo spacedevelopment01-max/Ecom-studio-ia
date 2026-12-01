@@ -8,7 +8,7 @@ import config from './courante/config.json';
 
 const FPS = 30;
 /** entre 0,92 et 1,08, toujours la même pour un son à un moment donné (le rendu est le même à chaque fois) */
-const variation = (n: string, t: number) => { let h = 2166136261; for (const c of n + '@' + t.toFixed(2)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return 0.92 + ((h >>> 0) % 1601) / 10000; };
+const variation = (n: string, t: number) => { let h = 2166136261; for (const c of n + '@' + t.toFixed(2)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return 0.96 + ((h >>> 0) % 801) / 10000; };
 type Config = {duree: number; musique?: {fichier: string; volume: number} | null; sons: [number, string, number?, number?][]; sousTitres?: 'bas' | 'centre' | 'aucun'; sousTitresTaille?: 'grand' | 'petit'; serie?: {partie: number; total: number} | null};
 const C = config as unknown as Config;
 export const DUREE = Math.round(C.duree * FPS);
@@ -126,7 +126,7 @@ export const Film: React.FC = () => {
 				const banque = n.startsWith('bruitages/'), long = /bruitages\/(vent|eau|orage|feu|nature|vehicule|applaudissements|horloge|tension)\//.test(n);
 				return (
 					<Sequence key={'s' + i} from={fr(s)} durationInFrames={fr(d ?? (long ? 30 : banque ? 6 : 1.5))}>
-						<Audio src={staticFile(banque ? n : `sons/${n}.wav`)} volume={v ?? 0.45} playbackRate={banque ? variation(n, s) : 1} />
+						<Audio src={staticFile(banque ? n : `sons/${n}.wav`)} volume={(f) => (v ?? (banque ? 0.3 : 0.4)) * Math.min(1, Math.max(0, (fr(d ?? (long ? 30 : banque ? 6 : 1.5)) - f) / 4))} playbackRate={banque ? variation(n, s) : 1} />
 					</Sequence>
 				);
 			})}

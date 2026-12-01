@@ -198,6 +198,39 @@ def verifier_sujet(v, d, P):
         quoi = medias[0] if medias else appel.group(0).strip('\'"`')
         P.append({'gravite': 'bloquant', 'quoi': f'thématique « {cat} » (œuvres protégées) : la vidéo utilise une image réelle ({quoi}) ; seulement des dessins faits par Clap, des émojis et des mots, jamais une image tirée d’une œuvre'})
 
+# les bruitages : chacun doit répondre à ce qu'on voit, rarement, et sous la voix (volume maximal conseillé par catégorie,
+# après la mise à niveau de la banque : chaque son y a le même volume ressenti)
+AMBIANCES = ('vent', 'eau', 'orage', 'feu', 'nature', 'vehicule', 'applaudissements', 'horloge', 'tension', 'coeur', 'animaux')
+DISCRETS = ('interface', 'clic', 'bip', 'bulle', 'clochette', 'papier', 'clavier', 'passage', 'glitch')
+FORTS = ('explosion', 'orage', 'tir', 'combat', 'feu-artifice')
+def volume_max(cat): return 0.3 if cat in DISCRETS else 0.35 if cat in AMBIANCES else 0.5 if cat in FORTS else 0.45
+def verifier_bruitages(d, style, P):
+    cfg = lire_json(d / 'config.json', {}) or {}
+    sons = [s for s in cfg.get('sons') or [] if isinstance(s, list) and len(s) >= 2]
+    if not sons: return
+    cat_ok = {x['fichier'] for x in (lire_json(M / 'public' / 'bruitages' / 'catalogue.json', []) or [])}
+    duree = float(cfg.get('duree') or 30)
+    ponctuels = []
+    for s in sons:
+        t, n = float(s[0]), str(s[1]); v = float(s[2]) if len(s) > 2 and s[2] is not None else (0.3 if n.startswith('bruitages/') else 0.45)
+        if n.startswith('bruitages/'):
+            cat = n.split('/')[1]
+            if n not in cat_ok: P.append({'gravite': 'bloquant', 'quoi': f'bruitage retiré de la banque (il ne correspondait pas à sa catégorie) : {n} ; choisis-en un autre avec outils/bruitages.py', 'moment': mmss(t)}); continue
+            if v > volume_max(cat) + 1e-6: P.append({'gravite': 'a_corriger', 'quoi': f'bruitage trop fort ({n}, volume {v:g}) : {volume_max(cat):g} au plus pour un son « {cat} », il doit rester sous la voix', 'moment': mmss(t)})
+            if cat in AMBIANCES and len(s) > 3 and s[3] and float(s[3]) > 3: continue
+        elif v > 0.45: P.append({'gravite': 'a_corriger', 'quoi': f'bruitage « {n} » trop fort (volume {v:g}, 0,45 au plus)', 'moment': mmss(t)})
+        ponctuels.append((t, n))
+    ponctuels.sort()
+    jeu = style in JEUX
+    plafond = max(2, int(duree / (3 if jeu else 5)))
+    if len(ponctuels) > plafond:
+        P.append({'gravite': 'a_corriger', 'quoi': f'{len(ponctuels)} bruitages pour {mmss(duree)} : c’est trop, au plus {plafond} ; garde seulement ceux qui répondent à une action qu’on voit (une porte, un choc, une bonne réponse), jamais pour décorer une phrase ou l’apparition d’un texte'})
+    for (t0, n0), (t1, n1) in zip(ponctuels, ponctuels[1:]):
+        if t1 - t0 < (0.8 if jeu else 1.5):
+            P.append({'gravite': 'a_corriger', 'quoi': f'deux bruitages à {t1 - t0:.1f} s d’écart ({n0}, {n1}) : on les entend comme du bruit ; garde le seul qui correspond à ce qu’on voit', 'moment': mmss(t1)})
+    nb_passage = sum(1 for _, n in ponctuels if '/passage/' in n)
+    if nb_passage > 3: P.append({'gravite': 'a_corriger', 'quoi': f'{nb_passage} « passages » (whoosh) : seulement aux vrais changements de lieu ou de scène, 3 au plus'})
+
 def verifier_style(c, v, d, style, P):
     """Ce que chaque style demande en plus (recettes/styles/<style>.md)."""
     cfg = lire_json(d / 'config.json', {}) or {}
@@ -205,12 +238,12 @@ def verifier_style(c, v, d, style, P):
     texte = comptes.lire_texte(d / 'texte.txt') if (d / 'texte.txt').exists() else ''
     st = cfg.get('sousTitres', 'bas')
     # les formats qui dessinent leurs sous-titres (ou n'en ont pas) : sinon ils s'affichent deux fois
-    if style in ('astuce', 'peur', 'preferes', 'fondhypnotique') + SANS_VOIX and st != 'aucun':
+    if style in ('astuce', 'peur', 'preferes', 'fondhypnotique', 'presentateur') + SANS_VOIX and st != 'aucun':
         P.append({'gravite': 'a_corriger', 'quoi': f'style {style} : mets "sousTitres": "aucun" dans config.json (le format dessine les siens, ou n’en a pas), puis refais le rendu'})
     if style in ('etsi', 'duel') and cfg.get('sousTitresTaille') != 'petit':
         P.append({'gravite': 'a_regarder', 'quoi': f'style {style} : "sousTitresTaille": "petit" conseillé dans config.json (le centre de l’écran est déjà occupé)'})
     attendu = {'bonhommes': 'PlanBh', 'astuce': 'PlanAstuce', 'etsi': 'PlanEtsi', 'peur': 'PlanPeur', 'emojis': 'Devinette',
-               'preferes': 'Dilemme', 'duel': 'Duel', 'echappe': 'Echappe', 'course': 'Course'}.get(style)
+               'preferes': 'Dilemme', 'duel': 'Duel', 'echappe': 'Echappe', 'course': 'Course', 'presentateur': 'PlanPresentateur'}.get(style)
     if attendu and plans and not re.search(rf'<{attendu}\b', plans):
         P.append({'gravite': 'a_regarder', 'quoi': f'style {style} sans <{attendu}> dans plans.tsx : la vidéo n’a pas le format de ce style'})
     if style == 'peur' and re.search(r"(?i)d[’']apr[eè]s (la l[ée]gende|les r[ée]cits)", texte) and 'mention=' not in plans:
@@ -298,6 +331,7 @@ def main():
     if style in ('quiz', 'vraifaux') and (d / 'plans.tsx').exists() and 'IntroQuiz' not in comptes.lire_texte(d / 'plans.tsx'):
         P.append({'gravite': 'a_corriger', 'quoi': "pas d'ouverture « Tu fais N/N ? » (IntroQuiz) au début du quiz"})
     verifier_style(c, v, d, style, P)
+    verifier_bruitages(d, style, P)
     verifier_sujet(v, d, P)
     pl = planches(V, d, duree)
     r = {'date': time.strftime('%Y-%m-%d %H:%M'), 'fichier_mtime': os.stat(V).st_mtime, 'duree': round(duree, 1),

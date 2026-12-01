@@ -30,6 +30,7 @@ surtout ceux-là, en les alternant. Les formats sont des composants prêts à re
 | `course` | 🏁 La course éliminatoire | des billes-drapeaux dans une arène dont le mur cède ; la dernière gagne, la physique décide ; **sans voix** (`styles/course.md`) | `aucun` |
 | `fondhypnotique` | 🌀 Histoire sur fond hypnotique | l'histoire racontée en haut, une animation physique apaisante en bas (`styles/fondhypnotique.md`) | `aucun` (sous-titres dans `<SousTitresHaut>`) |
 | `illusion` | 👁 Illusions d'optique | un sujet en points lumineux tourne sur lui-même ; le défi : le voir tourner dans l'autre sens ; **sans voix** (`styles/illusion.md`) | `aucun` |
+| `presentateur` | 🧑‍🏫 Le présentateur | le personnage de la chaîne (créé par le client dans l'atelier) explique en grand, montre les exemples au tableau, bouche calée sur la voix (`styles/presentateur.md`) | `aucun` (ses paroles sont dans une bulle) |
 
 ## Quels sujets pour quel style (la thématique, c'est le sujet ; le style, c'est la forme)
 
@@ -69,6 +70,7 @@ des dessins, jamais une image tirée de l'œuvre).
 | `course` | **aucun** (pas besoin de thématique) |
 | `fondhypnotique` | `histoire`, `mysteres`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `langues`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `argent`, `psycho`, `couple`, `fabrique`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `savais`, `records` |
 | `illusion` | **aucun** (pas besoin de thématique) |
+| `presentateur` | `histoire`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `langues`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `argent`, `psycho`, `couple`, `fabrique`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `savais`, `records`, `etsi`, `explique`, `astuces` |
 
 - **Les styles sans sujet** (`illusion`, `echappe`, `course`) : de l'animation pure. Ne cherche **jamais** de thématique pour
   eux : `categorie` = null. Une chaîne peut n'avoir que ces styles-là, sans aucune thématique : son thème est alors la forme

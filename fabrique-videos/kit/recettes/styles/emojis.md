@@ -43,8 +43,9 @@ lettre de chaque mot tombe à mi-temps). Jamais deux devinettes de la même cat�
   et la pause fait alors 4,5 s).
 - Props : `numero`, `total`, `categorie`, `consigne` (« Devine le pays ! »), `emojis`, `reponse`, `explication` (facultatif),
   `indice` (la plus dure), `palette` (sinon les couleurs changent seules d'une devinette à l'autre).
-- `config.json` : `"sousTitres": "bas"`. Bruitages : `pop` à l'arrivée des émojis, `clic` à chaque seconde du compte à
-  rebours, `ping` à la réponse, `ampoule` à l'indice. Musique joyeuse ou marche comique, 0,14 à 0,18.
+- `config.json` : `"sousTitres": "bas"`. Bruitages (CLAUDE.md, « Les bruitages ») : un tic-tac (catégorie
+  `horloge`, volume 0,15) pendant le compte à rebours, **en un seul son avec sa durée**, `ping` à la réponse (0,3), `ampoule` à
+  l'indice ; rien à l'arrivée des émojis. Musique joyeuse ou marche comique, 0,14 à 0,18.
 
 ## Faire vivre une chaîne sans se répéter
 - Changer de thème (pays, plats, métiers, expressions, animaux, objets du quotidien, films, chansons enfantines connues…).

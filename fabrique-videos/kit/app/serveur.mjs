@@ -292,7 +292,7 @@ const A_LA_CARTE = {
 	payer_voix: [...MONTAGE, ...VOIX], monter: [...MONTAGE, 'gratuite'],
 	bande_annonce: [...IDEES, 'moteur', 'proposer', ...VOIX], autres_idees: IDEES, tendances: IDEES, prolonger_programme: [...IDEES, 'auto'],
 	autres_voix: ['proposer', ...VOIX], voix_gratuites: ['proposer', ...VOIX], extrait_voix: ['proposer', ...VOIX],
-	images_reseaux: ['moteur', 'styles'], creer_style: ['moteur', 'styles'], garder_style: ['styles'], compilation: ['moteur', 'fabriquer'],
+	images_reseaux: ['moteur', 'styles'], creer_style: ['moteur', 'styles'], creer_personnage: ['styles'], garder_style: ['styles'], compilation: ['moteur', 'fabriquer'],
 	traduire: [...IDEES, ...MONTAGE, ...VOIX, 'proposer', 'auto'], verifier_kit: ['moteur', 'gratuite'], gout: [], horaires: ['auto'],
 	ajuster_horaires: ['auto'], bilan_stats: ['auto', 'categories', 'themes', 'styles', 'ecrire'], resultats: ['ecrire'], lire_resultats: ['ecrire', 'auto'],
 	controle: ['controleur', 'ecrire', 'styles', 'categories', 'themes', 'fabriquer', 'sms', 'sketchs', 'nouveautes'],
@@ -385,7 +385,7 @@ La demande : ${JSON.stringify(d)}`;
 // (d'après les commandes lancées) fixe un minimum, et la voix gratuite dit où elle en est, morceau par morceau. ———
 const FICHIER_DUREES = path.join(D, 'durees.json');
 const DUREES_DEFAUT = {nouvelle_video: 480, payer_voix: 660, 'payer_voix:gratuite': 900, monter: 540, corriger: 480, controle: 300, bande_annonce: 540,
-	images_reseaux: 480, creer_style: 420, voix_gratuites: 480, autres_idees: 200, tendances: 300, prolonger_programme: 300, message: 120,
+	images_reseaux: 480, creer_style: 420, creer_personnage: 150, voix_gratuites: 480, autres_idees: 200, tendances: 300, prolonger_programme: 300, message: 120,
 	choisir_accroche: 180, compilation: 360, traduire: 720, verifier_kit: 240, extrait_voix: 60, autres_voix: 90, lire_resultats: 120,
 	ajuster_horaires: 150, bilan_stats: 240, resultats: 90, autre_musique: 240};
 // les étapes reconnues, et le pourcentage déjà atteint quand elles commencent
@@ -819,6 +819,7 @@ const routes = {
 			if (v.video?.fichier) { const m = musiqueDe(c, v); if (m) v.musique_lecture = m; }
 		}
 		e.ambiances = ambiances();
+		e.personnage = json(path.join(dossier(c), 'personnage.json'), null);
 		try { e.version = fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch {}
 		envoyer(res, 200, JSON.stringify(e));
 	},
@@ -954,6 +955,12 @@ const routes = {
 		fabriquerMaVoix(c, id, String(d.nom || 'Ma voix').trim().slice(0, 40) || 'Ma voix', f);
 		envoyer(res, 200, JSON.stringify({ok: true}));
 	},
+	// l'atelier du personnage : garder le personnage composé (gratuit, sans Claude)
+	async 'POST /api/personnage'(req, res) {
+		const {compte, config, nom} = await corpsJson(req).catch(() => ({}));
+		const x = ecrirePersonnage(compteDe(compte), config, nom);
+		envoyer(res, x.erreur ? 400 : 200, JSON.stringify(x));
+	},
 	// supprimer une voix proposée qui ne plaît pas : une voix gratuite est effacée de l'ordinateur, une voix ElevenLabs est
 	// seulement retirée des propositions (elle reste dans sa bibliothèque ElevenLabs) ; jamais la voix de la chaîne
 	async 'POST /api/supprimer-voix'(req, res) {
@@ -969,6 +976,33 @@ const routes = {
 	},
 	async 'GET /api/agenda.ics'(req, res, u) { const c = compteDe(u.searchParams.get('compte')); envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="clap-${c}.ics"`}); },
 };
+// ——— le personnage-présentateur (style « presentateur ») : le client le compose dans l'atelier ; il est rangé dans
+// donnees/comptes/<compte>/personnage.json et outils/rendu.py le donne au moteur. Le dessin (moteur/src/personnage/dessin.js)
+// est le même pour la page et pour les vidéos ———
+const DOSSIER_PERSO = path.join(RACINE, 'moteur', 'src', 'personnage');
+let pagePerso = null;
+function dessinPersonnagePage() {
+	if (pagePerso) return pagePerso;
+	const opt = fs.readFileSync(path.join(DOSSIER_PERSO, 'options.json'), 'utf8');
+	pagePerso = '(function () {\n' + fs.readFileSync(path.join(DOSSIER_PERSO, 'dessin.js'), 'utf8')
+		.replace("import OPTIONS from './options.json';", 'const OPTIONS = ' + opt + ';').replace(/^export \{[^}]*\};?$/m, '')
+		.replace(/^export (const|function|let) /gm, '$1 ') + '\nwindow.ClapPersonnage = {dessinerPersonnage, OPTIONS, PAR_DEFAUT, completer, anglesPose};\n})();\n';
+	return pagePerso;
+}
+const OPTIONS_PERSO = (() => { try { return JSON.parse(fs.readFileSync(path.join(DOSSIER_PERSO, 'options.json'), 'utf8')); } catch { return {}; } })();
+/** une config venue de la page : seulement des réglages connus, avec des valeurs de la liste */
+function configPerso(x) {
+	const c = {};
+	for (const [k, L] of Object.entries(OPTIONS_PERSO)) { const v = x?.[k]; if (typeof v === 'string' && L.some((o) => o[0] === v)) c[k] = v; }
+	return c;
+}
+function ecrirePersonnage(c, config, nom) {
+	const cfg = configPerso(config); if (!Object.keys(cfg).length) return {erreur: 'Ce personnage est vide.'};
+	const x = {nom: String(nom || '').trim().slice(0, 40) || 'Mon présentateur', config: cfg, date: new Date().toISOString()};
+	ecrireJson(path.join(dossier(c), 'personnage.json'), x);
+	journal('personnage gardé', c, x.nom);
+	return {ok: true, personnage: x};
+}
 function supprimerVoix(c, id) {
 	if (!id || id.length > 120) return {erreur: 'Voix inconnue.'};
 	const e0 = lire(c), rg = reglagesDe(c);
@@ -1425,6 +1459,7 @@ async function repondre(req, res, ici) {
 		if (u.pathname === '/favicon.ico') return servirFichier(req, res, path.join(ICI, 'images'), ['clap.ico'], 'max-age=86400');
 		if (u.pathname === '/modules.js') return envoyer(res, 200, [...modulesCharges.keys()].map((id) => { try { return `/* ${id} */\n` + fs.readFileSync(path.join(DMOD, id, 'page.js'), 'utf8'); } catch { return ''; } }).join('\n;\n'), TYPES['.js']);
 		if (u.pathname === '/qrcode.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'qrcode.js')), TYPES['.js']);
+		if (u.pathname === '/personnage.js') return envoyer(res, 200, dessinPersonnagePage(), TYPES['.js']);
 		if (u.pathname === '/plateau.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'plateau.js')), TYPES['.js']);
 		// les images de la page (les styles de la mise en route) : fixes, gardées une journée par le navigateur
 		if (u.pathname.startsWith('/images/')) return servirFichier(req, res, path.join(ICI, 'images'), u.pathname.slice(8).split('/').map(decodeURIComponent), 'max-age=86400');

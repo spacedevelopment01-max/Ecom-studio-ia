@@ -46,8 +46,8 @@ prend parti et le défend en commentaire. Composants : `moteur/src/formats/duel.
   couleurs qui disent chaque adversaire (bleu glacé contre rouge feu, vert contre violet…).
 - Titres longs (« 1995 CONTRE AUJOURD'HUI ») : la taille s'adapte ; `mot="ou"` remplace « contre » si besoin.
 - `config.json` : `"sousTitres": "bas", "sousTitresTaille": "petit"` (les grands sous-titres couvriraient les barres).
-  Bruitages : `tampon` quand le « VS » claque (0,4 s) et au verdict, `pop` à chaque critère, `ping` au « +1 », `clic`
-  pendant le suspense. Musique épique, 0,14 à 0,16.
+  Bruitages (CLAUDE.md, « Les bruitages ») : `tampon` quand le « VS » claque (0,35) et au verdict, `ping` au « +1 » (0,25) ;
+  rien pour l'arrivée d'un critère. Musique épique, 0,14 à 0,16.
 
 ## Faire vivre une chaîne sans se répéter
 - Alterner les familles : animaux, villes, époques (« 1995 contre aujourd'hui » : prix, objets, habitudes), planètes,

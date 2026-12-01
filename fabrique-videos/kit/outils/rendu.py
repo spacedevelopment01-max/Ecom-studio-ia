@@ -33,6 +33,11 @@ def preparer_moteur(D):
     if style.is_dir():
         for f in style.glob('*.tsx'):
             if not f.name.startswith('apercu'): shutil.copy(f, C / 'style' / f.name)
+    # le personnage-présentateur de la chaîne (atelier du personnage), ou celui de Clap par défaut
+    perso = D.parent.parent / 'personnage.json'
+    try: pc = json.loads(perso.read_text(encoding='utf-8')).get('config') if perso.exists() else None
+    except Exception: pc = None
+    (C / 'personnage.json').write_text(json.dumps(pc or json.loads((M / 'src' / 'personnage' / 'defaut.json').read_text(encoding='utf-8')), ensure_ascii=False), encoding='utf-8')
     cfg = json.loads((D / 'config.json').read_text(encoding='utf-8'))
     mus = cfg.get('musique')
     if mus and mus.get('fichier') == 'composee':
@@ -54,6 +59,20 @@ def preparer_moteur(D):
         src = RACINE / 'donnees' / 'musiques' / mus['fichier'][6:]
         if not src.exists(): sys.exit(f"Musique introuvable : {src}")
         dst = P / ('musique' + src.suffix.lower()); shutil.copy(src, dst); mus['fichier'] = 'courante/' + dst.name
+    # les bruitages de la banque : chacun a son réglage de niveau (gain, pour qu'ils aient tous le même volume ressenti) ;
+    # un son retiré de la banque n'est pas joué
+    try: G = {x['fichier']: float(x.get('gain', 1)) for x in json.loads((M / 'public' / 'bruitages' / 'catalogue.json').read_text(encoding='utf-8'))}
+    except Exception: G = {}
+    sons = []
+    for x in cfg.get('sons') or []:
+        if not isinstance(x, list) or len(x) < 2: continue
+        n = str(x[1])
+        if n.startswith('bruitages/'):
+            if G and n not in G: print(f'⚠️ Bruitage retiré de la banque, non joué : {n}'); continue
+            v = float(x[2]) if len(x) > 2 and x[2] is not None else 0.3
+            x = [x[0], n, round(v * G.get(n, 1), 4)] + list(x[3:4])
+        sons.append(x)
+    cfg['sons'] = sons
     (C / 'config.json').write_text(json.dumps(cfg, ensure_ascii=False), encoding='utf-8')
     return cfg
 
