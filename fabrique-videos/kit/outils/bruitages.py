@@ -5,7 +5,7 @@
   python3 outils/bruitages.py --choisir <catégorie> --compte <compte> [--video <id>] [--n 3] [--entendu <mot>]
         -> n sons de cette catégorie (avec `entendu` : ce qu'on y entend vraiment ; --entendu filtre sur ce mot), ceux que la
            chaîne a le moins entendus d'abord ;
-           affiche leurs chemins, à écrire tels quels dans config.json : "sons": [[temps, "bruitages/passage/passage-s07.mp3", volume?], …]
+           affiche leurs chemins, à écrire tels quels dans config.json : "sons": [[temps, "bruitages/passage/passage-s18.mp3", volume?], …]
            et les note comme utilisés par cette chaîne (donnees/comptes/<compte>/bruitages.json)
 Gratuit. Les sons viennent de banques du domaine public (CC0, voir moteur/public/bruitages/LICENCES.txt) ou sont fabriqués par
 le calcul ; au montage, chacun est joué un peu plus grave ou plus aigu selon son moment.

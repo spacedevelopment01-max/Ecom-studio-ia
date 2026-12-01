@@ -55,7 +55,7 @@ CATS = {
     'tension': ['Scary music', 'Ambient music', 'Throbbing', 'Hum', 'Rumble', 'Soundtrack music', 'Drone', 'Tender music', 'Sad music'],
     'coeur': ['Heart sounds, heartbeat', 'Heart murmur'],
     'magie': ['Chime', 'Wind chime', 'Glockenspiel', 'Jingle, tinkle', 'Harp', 'Synthesizer', 'Sound effect', 'Zing', 'Tuning fork', 'Singing bowl'],
-    'horreur': ['Scary music', 'Creak', 'Groan', 'Growling', 'Screaming', 'Wail, moan', 'Whispering', 'Howl', 'Roar', 'Squeal', 'Rumble', 'Breathing', 'Gasp'],
+    'horreur': ['Scary music', 'Creak', 'Growling', 'Howl', 'Roar', 'Squeal', 'Rumble', 'Wail, moan'],
     'explosion': ['Explosion', 'Boom', 'Eruption', 'Burst, pop', 'Fireworks', 'Firecracker', 'Artillery fire', 'Rumble'],
     'feu-artifice': ['Fireworks', 'Firecracker'],
     'tir': ['Gunshot, gunfire', 'Machine gun', 'Fusillade', 'Cap gun', 'Artillery fire'],
@@ -74,9 +74,11 @@ AMBIANCES = {'vent', 'eau', 'orage', 'feu', 'nature', 'vehicule', 'applaudisseme
 # ce qui ne sert jamais de bruitage : une voix (elle se mêlerait à la narration), du silence, du bruit de fond
 INUTILE = {'Speech', 'Male speech, man speaking', 'Female speech, woman speaking', 'Child speech, kid speaking', 'Conversation',
            'Narration, monologue', 'Silence', 'Inside, small room', 'Inside, large room or hall', 'Inside, public space', 'Noise',
-           'Environmental noise', 'Mains hum', 'Sidetone', 'Field recording', 'Television', 'Radio'}
+           'Environmental noise', 'Mains hum', 'Sidetone', 'Field recording', 'Television', 'Radio', 'Sneeze', 'Cough', 'Sniff',
+           'Burping, eructation', 'Fart', 'Hiccup', 'Gasp', 'Breathing', 'Grunt', 'Groan', 'Throat clearing', 'Snoring'}
 # les catégories qui ne se donnent qu'à un son vraiment reconnu (pas de « déplacement » au petit bonheur vers elles)
 SENSIBLES = {'tir', 'combat', 'horreur', 'explosion'}
+ABSTRAITES = {'reussite', 'erreur', 'jeu', 'retro', 'futuriste', 'glitch', 'interface', 'bip', 'magie', 'tension', 'comique'}
 FR = {'Whoosh, swoosh, swish': 'passage rapide (whoosh)', 'Thump, thud': 'choc sourd', 'Bang': 'coup sec', 'Slap, smack': 'claque',
       'Smash, crash': 'fracas', 'Breaking': 'quelque chose qui se brise', 'Shatter': 'verre qui éclate', 'Glass': 'verre', 'Chink, clink': 'tintement',
       'Clang': 'choc métallique', 'Wood': 'bois', 'Knock': 'on frappe', 'Walk, footsteps': 'pas', 'Run': 'course', 'Door': 'porte', 'Slam': 'porte qui claque',
@@ -99,13 +101,17 @@ def decider(x, e):
     cat = x['categorie']; L = etiquettes(e)
     if not L: return 'retire', None, 'rien de reconnu'
     if L[0][0] in INUTILE and L[0][1] >= 0.3: return 'retire', None, f'on y entend surtout : {L[0][0]}'
+    if any(l in INUTILE and l not in ('Inside, small room', 'Inside, large room or hall', 'Noise') and p >= 0.15 for l, p in L[:2]):
+        return 'retire', None, 'on y entend une voix ou un bruit du corps : ' + ', '.join(l for l, _ in L[:2])
     noms = {l for l, _ in L}
     if cat in CATS and noms & set(CATS[cat]): return 'garde', cat, ', '.join(l for l, _ in L[:3])
     score = {}
     for k, ok in CATS.items():
         s = sum(p for l, p in L if l in ok)
         # on ne change un son de catégorie que s'il est clairement reconnu (sinon il sort de la banque)
-        if s >= (0.4 if k in SENSIBLES else 0.25) and k not in ('reussite', 'erreur', 'jeu', 'retro'): score[k] = s
+        # jamais vers une catégorie abstraite (son électronique, interface, magie…) : un son qu'on n'arrive à décrire que
+        # comme « de la musique » ou « un synthé » n'a rien à faire dans une autre catégorie que la sienne
+        if s >= (0.4 if k in SENSIBLES else 0.25) and k not in ABSTRAITES: score[k] = s
     if score:
         k = max(score, key=score.get)
         return 'deplace', k, ', '.join(l for l, _ in L[:3])

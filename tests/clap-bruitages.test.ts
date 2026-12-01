@@ -10,14 +10,15 @@ const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
 
 describe("la banque de bruitages", () => {
   const C = JSON.parse(lire("moteur/public/bruitages/catalogue.json"));
-  it("plus de 1 000 sons, en plus de 20 catégories, chacun présent sur le disque, avec ses licences", () => {
-    expect(C.length).toBeGreaterThan(4000);
+  it("plus de 2 000 sons écoutés et triés (2.52), en plus de 40 catégories, chacun présent sur le disque, réglé et décrit", () => {
+    expect(C.length).toBeGreaterThan(2000);
     expect(new Set(C.map((x: any) => x.categorie)).size).toBeGreaterThan(40);
+    for (const x of C) { expect(x.gain).toBeGreaterThan(0); expect(x.gain).toBeLessThanOrEqual(4); expect(typeof x.entendu).toBe("string"); }
     for (const x of C) expect(fs.existsSync(path.join(KIT, "moteur/public", x.fichier))).toBe(true);
     expect(lire("moteur/public/bruitages/LICENCES.txt")).toMatch(/CC0 1\.0/);
     const nb = (c: string) => C.filter((x: any) => x.categorie === c).length;
-    expect(nb("passage")).toBeGreaterThanOrEqual(40);
-    expect(nb("tension")).toBeGreaterThanOrEqual(20);
+    expect(nb("passage")).toBeGreaterThanOrEqual(30);
+    expect(nb("porte")).toBeGreaterThanOrEqual(30);
   });
   it("le choix prend d'abord les sons que la chaîne a le moins entendus, et le retient", () => {
     const compte = "essai-bruitages-" + process.pid, F = path.join(KIT, "donnees/comptes", compte);
@@ -37,8 +38,8 @@ describe("la banque de bruitages", () => {
     expect(f).toMatch(/playbackRate=\{banque \? variation\(n, s\) : 1\}/);
     const ligne = f.slice(f.indexOf("const variation"), f.indexOf("\n", f.indexOf("const variation"))).replace(/: (string|number)/g, "");
     const variation = new Function(ligne + "\nreturn variation;")();
-    const v = [0, 1, 2, 3, 4, 5].map((t) => variation("bruitages/verre/verre-001.mp3", t));
-    for (const x of v) { expect(x).toBeGreaterThanOrEqual(0.92); expect(x).toBeLessThanOrEqual(1.08); }
+    const v = [0, 1, 2, 3, 4, 5].map((t) => variation("bruitages/verre/verre-035.mp3", t));
+    for (const x of v) { expect(x).toBeGreaterThanOrEqual(0.96); expect(x).toBeLessThanOrEqual(1.04); }
     expect(new Set(v).size).toBeGreaterThan(3);
     expect(variation("a", 1)).toBe(variation("a", 1));
   });
