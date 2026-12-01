@@ -80,3 +80,13 @@ describe("le personnage-présentateur", () => {
     void os;
   });
 });
+
+describe("les présentations des réseaux (2.56)", () => {
+  it("une seule place : Coulisses › Diffusion, aussi pour une chaîne qui existe déjà", () => {
+    const p = fs.readFileSync(path.join(KIT, "app/page.html"), "utf8");
+    const chaine = p.slice(p.indexOf("function coulChaine()"), p.indexOf("function coulPersonnage()"));
+    expect(chaine).not.toMatch(/bio_\$\{k\}/);
+    expect(chaine).toMatch(/sont dans Coulisses › Diffusion/);
+    expect(p).toMatch(/if \(ch\.existe && \['youtube', 'tiktok', 'instagram'\]\.some\(\(k\) => ch\.bios\?\.\[k\]\)\) s \+= `<h3 style="margin-top:6px">Tes présentations<\/h3>/);
+  });
+});
