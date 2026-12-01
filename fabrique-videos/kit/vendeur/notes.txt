@@ -57,3 +57,5 @@ Tes chaînes et tes vidéos passent toutes seules au nouveau Clap, chacune sur l
 2.53 — L'atelier de la voix : tu crées ta voix gratuite en cliquant. Un homme ou une femme, son âge, sa voix (grave, moyenne, aiguë), son grain (claire, chaude, rauque, voilée, chevrotante…), sa personnalité (conteur, mystérieux, qui fait peur, joyeux, déjanté, râleur, savant farfelu, survolté, complice, épique…), son énergie, sa façon de parler, ses petites manies (petits rires, chuchote ses secrets, pauses théâtrales…) et son accent. Clap transforme tes choix en consigne détaillée et en phrase d'essai jouée comme au théâtre : la voix prend vraiment le ton que tu imagines, au lieu de lire à plat. Gratuit, une à trois versions d'un coup.
 
 2.54 — Le présentateur ne sert qu'au style « Le présentateur » : l'atelier du personnage n'apparaît que pour une chaîne qui a choisi ce style, et Clap refuse de le mettre dans une vidéo d'un autre style (ta mascotte reste celle des autres vidéos).
+
+2.55 — Dans l'atelier du personnage, la partie que tu règles (le visage, la tenue…) reste ouverte quand tu cliques une caractéristique.

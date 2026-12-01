@@ -67,6 +67,11 @@ describe("le personnage-présentateur", () => {
     expect(c).toMatch(/\*\*Ce présentateur ne sert qu'au style `presentateur`\*\*/);
     expect(v).toMatch(/if style != 'presentateur' and plans and re\.search/);
   });
+  it("une partie de l'atelier reste ouverte quand on clique un réglage (2.55)", () => {
+    const p = lire("app/page.html");
+    expect(p).toMatch(/const ouv = \(G\.persoOuvert \|\| \{\}\)\[titre\] \?\? \(titre === 'Qui' \|\| titre === 'Les cheveux'\);/);
+    expect(p).toMatch(/document\.addEventListener\('toggle', \(ev\) => \{ const d = ev\.target; if \(d\?\.dataset\?\.persoPartie\)/);
+  });
   it("le serveur ne garde qu'un personnage fait de réglages connus", () => {
     const s = lire("app/serveur.mjs");
     const bloc = s.slice(s.indexOf("const OPTIONS_PERSO"), s.indexOf("function ecrirePersonnage"));

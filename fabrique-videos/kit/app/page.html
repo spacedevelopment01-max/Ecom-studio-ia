@@ -2110,6 +2110,8 @@ const PERSO_REGLAGES = [
 	['Les accessoires', [['lunettes', 'Lunettes', 'tete'], ['chapeau', 'Chapeau'], ['accessoire', 'Accessoire']]],
 	['La tenue', [['tenue', 'Tenue'], ['couleur_tenue', 'Couleur']]],
 ];
+// une partie de l'atelier reste ouverte (ou fermée) quand on clique un réglage : la page se redessine sans tout refermer
+document.addEventListener('toggle', (ev) => { const d = ev.target; if (d?.dataset?.persoPartie) (G.persoOuvert = G.persoOuvert || {})[d.dataset.persoPartie] = d.open; }, true);
 const persoEdite = () => { const P = window.ClapPersonnage; if (!P) return null; if (!G.perso) G.perso = P.completer(E.personnage?.config || {}); return G.perso; };
 function apercuPerso(cfg, id, t, parle) {
 	const P = window.ClapPersonnage; if (!P) return '';
@@ -2149,7 +2151,8 @@ function coulPersonnage() {
 				<label class="ch">Son nom<input class="champ" data-g="perso_nom" value="${h(val('perso_nom', garde?.nom || ''))}" placeholder="Par exemple : Professeur Bulle"></label>
 				<div class="rangee"><button type="button" class="btn ${change ? 'btn-craie' : 'btn-discret'} btn-petit" data-a="persoGarder">${garde ? (change ? 'Garder ces changements' : 'C’est lui, il est gardé') : 'C’est lui : je le garde'}</button><button type="button" class="btn btn-ligne btn-petit" data-a="persoHasard">Au hasard</button></div>
 				${garde ? `<p class="note">${change ? 'Tes changements ne sont pas encore gardés.' : 'Il présentera tes prochaines vidéos de ce style.'}</p>` : ''}</div>
-			<div class="perso-reglages">${PERSO_REGLAGES.map(([titre, L]) => { const x = L.map(ligne).join(''); return x ? `<details class="texte" ${titre === 'Qui' || titre === 'Les cheveux' ? 'open' : ''}><summary>${h(titre)}</summary><div style="display:grid;gap:10px;margin-top:10px">${x}</div></details>` : ''; }).join('')}</div>
+			<div class="perso-reglages">${PERSO_REGLAGES.map(([titre, L]) => { const x = L.map(ligne).join(''); const ouv = (G.persoOuvert || {})[titre] ?? (titre === 'Qui' || titre === 'Les cheveux');
+				return x ? `<details class="texte" data-perso-partie="${h(titre)}" ${ouv ? 'open' : ''}><summary>${h(titre)}</summary><div style="display:grid;gap:10px;margin-top:10px">${x}</div></details>` : ''; }).join('')}</div>
 		</div>
 		<div class="rangee" style="align-items:end;gap:8px;flex-wrap:wrap;margin-top:10px"><label class="ch" style="flex:1;min-width:240px">Ou dis-moi ton idée<input class="champ" data-g="perso_idee" value="${h(val('perso_idee', ''))}" placeholder="Par exemple : un petit vieux aux cheveux blancs, genre professeur"></label><button type="button" class="btn btn-discret btn-petit" data-a="persoProposer">Propose-m’en 3 · gratuit</button></div>${attente('creer_personnage')}
 		${Pr.length ? `<div class="perso-propositions">${Pr.map((x, i) => `<button type="button" data-a="persoPrendre" data-i="${i}" aria-label="Prendre ${h(x.nom || 'cette proposition')}"><span>${apercuPerso(x.config, 'pr' + i, 1.3, false)}</span><b>${h(x.nom || '')}</b><small>${h(x.description || '')}</small></button>`).join('')}</div>` : ''}
