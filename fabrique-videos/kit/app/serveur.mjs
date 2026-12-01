@@ -313,7 +313,9 @@ async function traiter(d, poste) {
 3. Termine par : ${PYN} outils/etat.py --compte ${d.compte} faite ${d.id} "un mot court et clair pour l'utilisateur" — ou, si ça n'a pas marché : ${PYN} outils/etat.py --compte ${d.compte} erreur ${d.id} "explication simple et ce qu'il peut faire".
 Si tu as besoin de son avis ou d'un accord qu'il n'a pas déjà donné (une dépense en plus), ne dépense rien : pose ta question en une phrase dans le mot de fin ; il te répondra par la page.
 La demande : ${JSON.stringify(d)}`;
+	const debut = Date.now();
 	const ctx = await claudeTache(consigne, d.id, poste);
+	if ((lire(d.compte).demandes || []).find((z) => z.id === d.id)?.statut === 'faite') noterDuree(cleDuree(d), (Date.now() - debut) / 1000);
 	modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
 		if (ctx.deconnecte || chef.arret) y.statut = 'en_attente';   // déconnecté, ou Clap quitté : la demande reprendra
 		else { y.statut = 'erreur'; y.reponse = y.reponse || 'Clap n’a pas pu finir cette demande. Réessaie ; si ça recommence, « Quitter Clap » (Coulisses › Aide), puis rouvre Clap avec son icône.'; } });
@@ -322,6 +324,56 @@ La demande : ${JSON.stringify(d)}`;
 	// la vidéo dont la voix est payée reprend toute seule son montage, sans rien repayer
 	if (BESOIN_MOTEUR.has(d.type) && (lire(d.compte).demandes || []).find((z) => z.id === d.id)?.statut === 'erreur') lancerReparation({force: true, essai: true});
 }
+// ——— l'avancement : un pourcentage et le temps restant pour chaque travail. Le temps prévu vient des travaux du même genre
+// déjà faits sur CET ordinateur (donnees/durees.json : les 12 derniers), sinon d'une durée habituelle ; l'étape en cours
+// (d'après les commandes lancées) fixe un minimum, et la voix gratuite dit où elle en est, morceau par morceau. ———
+const FICHIER_DUREES = path.join(D, 'durees.json');
+const DUREES_DEFAUT = {nouvelle_video: 480, payer_voix: 660, 'payer_voix:gratuite': 900, monter: 540, corriger: 480, controle: 300, bande_annonce: 540,
+	images_reseaux: 480, creer_style: 420, voix_gratuites: 480, autres_idees: 200, tendances: 300, prolonger_programme: 300, message: 120,
+	choisir_accroche: 180, compilation: 360, traduire: 720, verifier_kit: 240, extrait_voix: 60, autres_voix: 90, lire_resultats: 120,
+	ajuster_horaires: 150, bilan_stats: 240, resultats: 90};
+// les étapes reconnues, et le pourcentage déjà atteint quand elles commencent
+const ETAPES = {
+	nouvelle_video: [[/cherche sur Internet|lit une page web/, 8], [/^écrit$/, 35], [/relit le texte/, 60], [/dessine/, 72], [/calcule le prix/, 90]],
+	payer_voix: [[/enregistre la voix/, 4], [/prépare la voix/, 38], [/écrit les dessins|cherche des images|dessine/, 46], [/brouillon/, 60], [/monte la vidéo/, 72], [/vérifie la vidéo/, 88]],
+	monter: [[/écrit les dessins|cherche des images|dessine/, 8], [/brouillon/, 40], [/monte la vidéo/, 58], [/vérifie la vidéo/, 85]],
+	corriger: [[/écrit/, 15], [/brouillon/, 40], [/monte la vidéo/, 58], [/vérifie la vidéo/, 85]],
+	controle: [[/relit la vidéo/, 30]],
+	choisir_accroche: [[/relit le texte/, 60], [/calcule le prix/, 88]],
+};
+const cleDuree = (t) => t.type === 'payer_voix' && voixGratuite(t.compte) ? 'payer_voix:gratuite' : t.type;
+function noterDuree(cle, s) {
+	if (!(s > 5 && s < 4 * 3600)) return;
+	try { const t = json(FICHIER_DUREES, {}); t[cle] = [...(t[cle] || []), Math.round(s)].slice(-12); ecrireJson(FICHIER_DUREES, t); } catch {}
+}
+function dureePrevue(cle) {
+	const L = [...(json(FICHIER_DUREES, {})[cle] || [])].sort((a, b) => a - b);
+	if (L.length >= 2) return L[Math.floor(L.length / 2)];
+	return DUREES_DEFAUT[cle] || 300;
+}
+/** {pct, restant_s (null : presque fini), detail} pour un poste au travail */
+function avancementPoste(p) {
+	const t = p.travail; if (!t || !p.depuis) return null;
+	const cle = t.type === 'controle' ? 'controle' : cleDuree(t);
+	if (!p.prevue) p.prevue = dureePrevue(cle);
+	const ecoule = (Date.now() - new Date(p.depuis).getTime()) / 1000;
+	for (const [r, x] of ETAPES[t.type] || []) if (r.test(p.derniere || '')) p.plancher = Math.max(p.plancher || 0, x);
+	let detail = null;
+	if (t.video && /enregistre la voix/.test(p.derniere || '')) {
+		const a = json(path.join(dossier(t.compte), 'videos', t.video, 'voix_libre_avancement.json'), null);
+		if (a?.total) { detail = `voix gratuite : morceau ${Math.min(a.fait + 1, a.total)} sur ${a.total}`; p.plancher = Math.max(p.plancher || 0, 4 + 32 * a.fait / a.total); }
+	}
+	const pct = Math.round(Math.min(97, Math.max(2, p.plancher || 0, 100 * ecoule / p.prevue)));
+	const restant = ecoule > p.prevue * 1.1 ? null : Math.max(10, Math.round(Math.max(p.prevue - ecoule, p.prevue * (100 - pct) / 100)));
+	return {pct, restant_s: restant, detail};
+}
+/** un travail sans étapes connues (installation, copie de voix, réparation) : le temps écoulé sur le temps habituel */
+function avancementTemps(depuis, prevue) {
+	if (!depuis) return null;
+	const ecoule = (Date.now() - new Date(depuis).getTime()) / 1000;
+	return {pct: Math.round(Math.min(97, Math.max(2, 100 * ecoule / prevue))), restant_s: ecoule > prevue * 1.1 ? null : Math.max(10, Math.round(prevue - ecoule))};
+}
+
 // ——— le contrôleur : chaque vidéo finie est relue avant d'être montrée comme prête ou publiée ———
 // 1. outils/verifier.py (sans IA, gratuit) : durée, voix complète, pauses, écran noir, image figée, son, textes.
 // 2. Un second Claude, qui n'a pas fabriqué la vidéo, la relit : faits, images seconde par seconde, quiz, fautes.
@@ -401,6 +453,7 @@ async function controler({c, v, s, partiel}, poste) {
 	const dv = path.join(dossier(c), 'videos', v.id), tours = v.controle?.tours || 0, echecs = v.controle?.echecs || 0;
 	const maj = (o) => modifier(c, (x) => { const vv = x.videos?.[v.id]; if (vv) vv.controle = {...(vv.controle || {}), ...o}; });
 	maj({statut: 'en_cours', depuis: new Date().toISOString(), sig_video: s.video, sig_textes: s.textes, tours, problemes: [], resume: ''});
+	const debut = Date.now();
 	try {
 		const r = await outil([path.join(RACINE, 'outils', 'verifier.py'), '--compte', c, '--video', v.id]);
 		const ver = r.code === 0 ? json(path.join(dv, 'verification.json'), null) : null;
@@ -417,7 +470,7 @@ async function controler({c, v, s, partiel}, poste) {
 			...rel.problemes.map((p) => ({gravite: ['bloquant', 'a_corriger', 'a_regarder'].includes(p.gravite) ? p.gravite : 'a_corriger', quoi: String(p.quoi || ''), moment: p.moment || '', correction: p.correction || '', source: 'relecteur'}))];
 		const graves = P.filter((p) => p.gravite === 'bloquant' || p.gravite === 'a_corriger');
 		const base = {problemes: P, resume: String(rel.resume || ''), planches: ver.planches || [], date: new Date().toISOString(), echecs: 0};
-		journal('contrôle', c, v.id, graves.length ? graves.length + ' problème(s)' : 'ok');
+		journal('contrôle', c, v.id, graves.length ? graves.length + ' problème(s)' : 'ok'); noterDuree('controle', (Date.now() - debut) / 1000);
 		if (!graves.length && rel.ok !== false) return maj({...base, statut: 'ok'});
 		if (tours >= TOURS_MAX) return maj({...base, statut: 'bloquee', tours});
 		const message = `Le contrôleur a trouvé ${graves.length} problème(s) dans cette vidéo. Corrige-les tous :\n` + graves.map((p, i) => `${i + 1}. ${p.moment ? '[' + p.moment + '] ' : ''}${p.quoi}${p.correction ? ' → ' + p.correction : ''}`).join('\n')
@@ -632,7 +685,7 @@ const routes = {
 		const enFile = (n) => { try { return fs.readdirSync(path.join(D, n)).map((f) => String(json(path.join(D, n, f), {}).qui || '').replace(/\\/g, '/')); } catch { return []; } };
 		const file = enFile('moteur-file'), fileVoix = enFile('voix-file');
 		const attend = (F, x) => x.travail?.video && F.some((q) => q.includes(`/comptes/${x.travail.compte}/`) && q.includes(`/videos/${x.travail.video}`));
-		const postes = [...chef.postes.values()].map((x) => ({travail: x.travail, depuis: x.depuis,
+		const postes = [...chef.postes.values()].map((x) => ({travail: x.travail, depuis: x.depuis, avancement: avancementPoste(x),
 			derniere: attend(file, x) ? 'attend son tour pour le montage (une autre vidéo se monte)' : attend(fileVoix, x) ? 'attend son tour pour la voix gratuite (une autre voix se fabrique)' : x.derniere}));
 		e.chef = {actif: chef.actif, connecte: chef.connecte, postes, postes_max: POSTES_MAX, travail: postes[0]?.travail || null, derniere: postes[0]?.derniere || '', depuis: postes[0]?.depuis || null};
 		// une vidéo validée puis modifiée doit être recontrôlée : la page l'affiche « en attente du contrôle »
@@ -642,6 +695,7 @@ const routes = {
 		e.licence = LIC.etat(); e.offre = e.licence.etat === 'ok' ? e.licence.offre : null; e.auto = !!AUTO; e.maj = etatMaj();
 		e.cle_pixabay = {enregistree: !!process.env.PIXABAY_API_KEY || fs.existsSync(path.join(D, 'cle-pixabay.txt'))};
 		e.voix_libre = etatVoixLibre(); e.voix_gratuite = voixGratuite(c);
+		if (e.ma_voix?.etat === 'en_cours') e.ma_voix.avancement = avancementTemps(e.ma_voix.quand, Math.max(120, 90 + 25 * (Number(e.voix_libre.vitesse) || 6)));
 		e.telephone = etatTel(); e.ici = req.ici || 'ordinateur';
 		if (e.ici === 'telephone') e.telephone.adresse = null;   // le code secret ne se réaffiche pas sur le téléphone
 		e.moteur = etatMoteur();
@@ -801,7 +855,9 @@ function etatVoixLibre() {
 	if ((f.etat === 'installation' || f.etat === 'essai') && !installVoix && f.pid && !vivant(f.pid)) { f.etat = 'erreur'; f.erreur = 'L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.'; }
 	return {...(materielVoix || {}), etat: f.etat || 'absente', etape: f.etape || null, pourcent: f.pourcent || 0, erreur: f.erreur || null,
 		vitesse: f.vitesse || null, appareil: f.appareil || materielVoix?.appareil || null, version: f.version || materielVoix?.version || null,
-		prete: f.etat === 'prete', en_cours: f.etat === 'installation' || f.etat === 'essai'};
+		prete: f.etat === 'prete', en_cours: f.etat === 'installation' || f.etat === 'essai',
+		restant_s: (() => { const pc = Number(f.pourcent) || 0, t = f.debut ? (Date.now() - new Date(f.debut).getTime()) / 1000 : 0;
+			return (f.etat === 'installation' || f.etat === 'essai') && pc >= 5 && t > 20 ? Math.max(30, Math.round(t * (100 - pc) / pc)) : null; })()};
 }
 const voixLibrePrete = () => json(FICHIER_VOIX_LIBRE, {}).etat === 'prete';
 const reglagesDe = (c) => json(path.join(dossier(c), 'reglages.json'), json(path.join(D, 'reglages.json'), {}));

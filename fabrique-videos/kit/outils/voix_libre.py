@@ -443,6 +443,9 @@ def fabriquer(dossier, voix_id):
             print(f'La voix « {v} » n’est pas une voix gratuite de cette chaîne (voix/{v}/reference.wav manque).'); sys.exit(1)
     systeme.tour('voix', str(dossier))
     debut = time.time(); sr0 = None; parts = []; notes = []; reprises = 0
+    AV = dossier / 'voix_libre_avancement.json'   # où en est la voix, lu par la page (morceau n sur total)
+    def avance(fait): AV.write_text(json.dumps({'fait': fait, 'total': len(lignes), 'debut': debut}), encoding='utf-8')
+    avance(0)
     m = charger('copie'); prompts = {}
     for v, t, pause in lignes:
         if not t: continue
@@ -455,6 +458,7 @@ def fabriquer(dossier, voix_id):
         sr0 = sr0 or sr; reprises += n - 1; notes.append(round(note, 2))
         parts += [np.asarray(w, dtype='float32'), np.zeros(int(sr0 * pause), dtype='float32')]
         print(f'Morceau {len(notes)}/{len(lignes)} : fait' + (f' (refait {n - 1} fois)' if n > 1 else ''), flush=True)
+        avance(len(notes))
     if not parts: print('Le texte est vide.'); sys.exit(1)
     tout = np.concatenate(parts); pic = float(np.max(np.abs(tout))) or 1.0
     tout = tout * min(1.0, 0.95 / pic)
@@ -464,6 +468,8 @@ def fabriquer(dossier, voix_id):
             'duree': round(len(tout) / sr0, 1), 'calcul_s': round(time.time() - debut), 'morceaux': len(notes), 'reprises': reprises,
             'notes': notes, 'faible': [i + 1 for i, x in enumerate(notes) if x < 0.88]}
     (dossier / 'voix_libre.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf-8')
+    try: AV.unlink()
+    except OSError: pass
     print(f"Voix gratuite enregistrée : {dossier / 'voix.mp3'} ({info['duree']} s, fabriquée en {info['calcul_s']} s)."
           + (f" Morceaux à réécouter : {info['faible']}." if info['faible'] else ''))
     return info
