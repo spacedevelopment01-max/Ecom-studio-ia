@@ -962,7 +962,7 @@ function etatTexte(v) {
 	const a = aToi(v), c = caseV(v), err = derniere(v);
 	if (a === 'moteur') return {txt: '⚠ Le moteur vidéo n’est pas prêt · rien n’est payé', cls: 'err'};
 	if (err?.statut === 'erreur' && a !== 'publier') return {txt: '⚠ ' + messageCarte(err.reponse || 'Ça n’a pas marché').slice(0, 90), cls: 'err'};
-	if (a === 'payer') { const p = pastille(v); return {txt: p?.cls === 'plaf' ? `Plafond atteint · la voix coûte ${euros(clapPrix(v))}` : `Texte prêt · la voix coûte ${euros(clapPrix(v))}`}; }
+	if (a === 'payer') { const p = pastille(v); if (clapPrix(v) === 0) return {txt: 'Texte prêt · voix gratuite'}; return {txt: p?.cls === 'plaf' ? `Plafond atteint · la voix coûte ${euros(clapPrix(v))}` : `Texte prêt · la voix coûte ${euros(clapPrix(v))}`}; }
 	if (a === 'revoir') return {txt: 'Le contrôleur a trouvé un problème', cls: 'err'};
 	if (a === 'publier') return {txt: '✓ Validée par le contrôleur · prête à publier', cls: 'ok'};
 	if (c === 5) {
@@ -1373,7 +1373,7 @@ function bandeauPilote() {
 		return `<div class="bandeau-pilote"><span class="pt"></span><p><b>Pilote en marche.</b> ${c.n} vidéo${c.n > 1 ? 's' : ''} par jour${c.heures.length ? ` à ${h(heuresFr(c.heures))}` : ''}, ${ou}. ${E.voix_gratuite ? 'Voix gratuite : rien à payer.' : `Ce mois-ci : ${euros(dep)} sur ${euros(p.plafond_mois)}.`}</p><button type="button" class="btn btn-ligne btn-petit" data-a="basculerPilote">Mettre en pause</button></div>`;
 	}
 	if (!E.lancee) return '';
-	return `<div class="bandeau-pilote invite"><span class="pt"></span><p><b>Je peux faire tout ça seul.</b> Avec Pilote, ${E.offre === 'pilote' ? 'tu fixes un plafond par mois et ta chaîne tourne sans toi' : 'dans Clap Pilote, ta chaîne tourne sans toi, dans un plafond que tu fixes'}.</p><button type="button" class="btn btn-craie btn-petit" data-a="${E.offre === 'pilote' ? 'preparerPilote' : 'basculerPilote'}">${E.offre === 'pilote' ? 'Préparer Pilote' : 'Découvrir Pilote'}</button></div>`;
+	return `<div class="bandeau-pilote invite"><span class="pt"></span><p><b>Je peux faire tout ça seul.</b> Avec Pilote, ${E.voix_gratuite ? (E.offre === 'pilote' ? 'ta chaîne tourne sans toi, et sa voix est gratuite' : 'dans Clap Pilote, ta chaîne tourne sans toi, et sa voix est gratuite') : E.offre === 'pilote' ? 'tu fixes un plafond par mois et ta chaîne tourne sans toi' : 'dans Clap Pilote, ta chaîne tourne sans toi, dans un plafond que tu fixes'}.</p><button type="button" class="btn btn-craie btn-petit" data-a="${E.offre === 'pilote' ? 'preparerPilote' : 'basculerPilote'}">${E.offre === 'pilote' ? 'Préparer Pilote' : 'Découvrir Pilote'}</button></div>`;
 }
 const heureReprise = () => { const d = new Date(E.chef?.pause_jusqua); return (d.toDateString() === new Date().toDateString() ? '' : 'demain ') + d.getHours() + ' h ' + String(d.getMinutes()).padStart(2, '0'); };
 function bandeaux() {
@@ -1529,7 +1529,7 @@ function annonce(ba) {
 				<div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="bio">Copier</button><small class="note">Tu peux la retoucher directement ici.</small></div></div></div>
 		</div>
 	</div>
-	<div class="final"><p>Rien n’est payé à cette étape. La seule dépense viendra plus tard : la voix de chaque vidéo, avec son prix affiché avant.</p><button type="button" class="btn btn-craie btn-tourner" data-a="tournerChaine" ${noms.length || existant ? '' : 'disabled'}>${(ba.premieres || []).length ? `Tourner ma chaîne · ${gardees(ba).length} vidéo${gardees(ba).length > 1 ? 's' : ''}` : 'Tourner ma chaîne'}</button></div>
+	<div class="final"><p>Rien n’est payé à cette étape. Avec une voix gratuite, tu ne paieras rien ; avec une voix ElevenLabs, chaque voix aura son prix, affiché avant.</p><button type="button" class="btn btn-craie btn-tourner" data-a="tournerChaine" ${noms.length || existant ? '' : 'disabled'}>${(ba.premieres || []).length ? `Tourner ma chaîne · ${gardees(ba).length} vidéo${gardees(ba).length > 1 ? 's' : ''}` : 'Tourner ma chaîne'}</button></div>
 	<div style="padding:0 22px 18px">${attente('tourner_chaine')}</div></div>`;
 }
 /* ce qui va ensemble (choix.js) : choisir un sujet estompe les styles qui ne vont avec aucun des sujets choisis, et choisir un
@@ -2008,7 +2008,7 @@ V.apublier = () => {
 	let s = `<section class="env vue">` + tete('À publier', 'Prêtes à publier', 'Tes vidéos validées par le contrôleur : enregistre-les, copie leurs textes, et dis-moi quand elles sont parties.');
 	s += carteInstaller();
 	if (toi.length) s += `<div class="panneau" style="display:grid;gap:10px"><h2>À toi <span class="puce" style="vertical-align:middle">${toi.length}</span></h2>${toi.map((v) => { const p = pastille(v), i = imageDe(v);
-		return `<a class="mini-tel" href="#montage/${encodeURIComponent(v.id)}">${i ? `<img src="${fichier(i)}" alt="">` : '<span class="plaque"></span>'}<span><b>${h(v.titre || v.id)}</b><br><small class="note">${aToi(v) === 'payer' ? (p?.cls === 'plaf' ? 'Plafond de Pilote atteint : la voix ' : 'La voix à payer : ') + euros(clapPrix(v)) : 'Le contrôleur a trouvé un problème : à revoir'}</small></span></a>`; }).join('')}</div>`;
+		return `<a class="mini-tel" href="#montage/${encodeURIComponent(v.id)}">${i ? `<img src="${fichier(i)}" alt="">` : '<span class="plaque"></span>'}<span><b>${h(v.titre || v.id)}</b><br><small class="note">${aToi(v) === 'payer' ? (clapPrix(v) === 0 ? 'La voix gratuite à lancer' : (p?.cls === 'plaf' ? 'Plafond de Pilote atteint : la voix ' : 'La voix à payer : ') + euros(clapPrix(v))) : 'Le contrôleur a trouvé un problème : à revoir'}</small></span></a>`; }).join('')}</div>`;
 	s += aPublier.map(carteAPublier).join('') || '<div class="vide">Rien à publier pour l’instant. Les vidéos validées par le contrôleur arrivent ici toutes seules.</div>';
 	s += `<div class="panneau" style="display:grid;gap:8px"><a class="btn btn-ligne" href="/api/agenda.ics?compte=${encodeURIComponent(E.compte)}" download style="white-space:normal">Ajouter les rappels de publication à mon agenda</a><p class="note">Un rappel à l’heure de chaque vidéo du programme, même quand l’ordinateur est éteint.</p></div>`;
 	if (faites.length) s += `<details class="texte" ${G.faites_ouvert ? 'open' : ''} ontoggle="G.faites_ouvert=this.open"><summary>Déjà publiées (${faites.length})</summary><div style="display:grid;gap:14px;margin-top:12px">${faites.map(carteAPublier).join('')}</div></details>`;
@@ -2064,7 +2064,7 @@ function blocSecours(court) {
 	if (surTel() && !X.prete) return surOrdi('La voix gratuite s’installe sur l’ordinateur.');
 	if (X.en_cours) return `<div class="voix-gratuite"><b>J’installe la voix gratuite en ${h(langue)}…</b><p class="note">${h(X.etape || '')}. Tu peux continuer à utiliser Clap pendant ce temps.</p>${barreAv({pct: Math.max(1, Math.min(99, X.pourcent || 0)), restant_s: X.restant_s, texte: X.restant_s == null ? (X.pourcent >= 93 ? 'dernier essai' : 'je calcule le temps restant') : ''})}</div>`;
 	if (!X.prete) return `<div class="voix-gratuite"><b>La voix gratuite en ${h(langue)}</b><p class="note">Ta chaîne parle ${h(langue)} : une autre voix gratuite s’en charge, fabriquée sur ton ordinateur, sans clé ni abonnement. Téléchargement d’environ 4,5 Go, une seule fois.</p>${X.etat === 'erreur' ? `<div class="message err">${h(X.erreur || '')}</div>` : ''}<button type="button" class="btn btn-craie btn-petit" data-a="installerSecours" style="justify-self:start">Installer la voix en ${h(langue)} · gratuit</button></div>`;
-	return court ? '' : `<div class="voix-gratuite"><b>La voix gratuite en ${h(langue)} est installée</b> <span class="puce vert">gratuit</span><p class="note">Sa voix de base, ou ta propre voix (enregistre-toi ci-dessous) : demande-moi la voix de base dans la discussion.</p>${blocMaVoix()}</div>`;
+	return court ? '' : `<div class="voix-gratuite"><div class="rangee"><b>La voix gratuite en ${h(langue)} est installée</b><span class="puce vert">gratuit</span></div><p class="note">Sa voix de base, ou ta propre voix (enregistre-toi ci-dessous) : demande-moi la voix de base dans la discussion.</p>${blocMaVoix()}</div>`;
 }
 function blocVoixGratuite(court) {
 	if (E.langue_secours) return blocSecours(court);
@@ -2078,7 +2078,7 @@ function blocVoixGratuite(court) {
 			<button type="button" class="btn btn-craie btn-petit" data-a="installerVoixLibre" style="justify-self:start">${V.etat === 'erreur' ? 'Reprendre l’installation' : 'Installer la voix gratuite'} · gratuit</button></div>`;
 	}
 	if (court) return '';
-	return `<div class="voix-gratuite"><b>La voix gratuite est installée</b> <span class="puce vert">gratuit</span>
+	return `<div class="voix-gratuite"><div class="rangee"><b>La voix gratuite est installée</b><span class="puce vert">gratuit</span></div>
 		<p class="note">${V.appareil === 'carte' ? 'Elle tourne sur ta carte graphique.' : 'Elle tourne sur le processeur de ton ordinateur.'}${V.vitesse ? ` Une voix de 40 secondes : ${tempsVoix(40)}.` : ''}</p>
 		<label class="ch">La voix que tu imagines (facultatif)<input class="champ" data-g="vg_idee" value="${h(val('vg_idee', ''))}" placeholder="Par exemple : une vieille dame qui chuchote, un commentateur sportif survolté"></label>
 		<button type="button" class="btn btn-discret btn-petit" data-a="voixGratuites" style="justify-self:start">Crée-moi 3 voix gratuites</button>${attente('voix_gratuites')}
@@ -2154,8 +2154,8 @@ function panneauReseaux() {
 function coulDiffusion() {
 	let s = panneauReseaux();
 	const p = E.pilote || {};
-	if (E.offre !== 'pilote') s += `<div class="panneau large"><h2>Pilote, et tout le reste, avec Clap Pilote</h2><p class="sous">Avec Clap Pilote, j’allume l’interrupteur Pilote pour toi : je paie la voix et je publie à ta place, sans jamais dépasser ton plafond ; je publie tout seul sur TikTok, YouTube, Instagram, Facebook… à l’heure prévue ; je lis les chiffres de chaque vidéo et j’ajuste tes heures ; ton programme se prolonge tout seul ; et tes vidéos passent dans d’autres langues.</p>${E.licence?.url_pilote ? `<a class="btn btn-craie" style="justify-self:start" href="${h(E.licence.url_pilote)}" target="_blank" rel="noopener">Passer à Clap Pilote</a><p class="note">Tu ne paies que la différence. Ta nouvelle clé s’entre dans Coulisses › Aide.</p>` : ''}</div>`;
-	else s += `<div class="panneau"><h2>Pilote</h2><p class="sous">Allumé, je prends les deux décisions à ta place : je paie la voix et je publie à son créneau, sans jamais dépasser ton plafond. Une vidéo ne part jamais sans l’accord du contrôleur. Chaque jour, je fais aussi entrer sur le plateau les vidéos du jour de ton programme.</p>
+	if (E.offre !== 'pilote') s += `<div class="panneau large"><h2>Pilote, et tout le reste, avec Clap Pilote</h2><p class="sous">Avec Clap Pilote, j’allume l’interrupteur Pilote pour toi : ${E.voix_gratuite ? 'je fabrique la voix gratuite et je publie à ta place' : 'je paie la voix et je publie à ta place, sans jamais dépasser ton plafond'} ; je publie tout seul sur TikTok, YouTube, Instagram, Facebook… à l’heure prévue ; je lis les chiffres de chaque vidéo et j’ajuste tes heures ; ton programme se prolonge tout seul ; et tes vidéos passent dans d’autres langues.</p>${E.licence?.url_pilote ? `<a class="btn btn-craie" style="justify-self:start" href="${h(E.licence.url_pilote)}" target="_blank" rel="noopener">Passer à Clap Pilote</a><p class="note">Tu ne paies que la différence. Ta nouvelle clé s’entre dans Coulisses › Aide.</p>` : ''}</div>`;
+	else s += `<div class="panneau"><h2>Pilote</h2><p class="sous">Allumé, je prends les deux décisions à ta place : ${E.voix_gratuite ? 'je fabrique la voix gratuite et je publie à son créneau' : 'je paie la voix et je publie à son créneau, sans jamais dépasser ton plafond'}. Une vidéo ne part jamais sans l’accord du contrôleur. Chaque jour, je fais aussi entrer sur le plateau les vidéos du jour de ton programme.</p>
 		<label class="bascule">Pilote ${p.actif ? 'en marche' : 'arrêté'}<input type="checkbox" ${p.actif ? 'checked' : ''} onchange="this.checked?(this.checked=false,A.basculerPilote()):A.basculerPilote()"></label>
 		<div class="formulaire" style="grid-template-columns:1fr 1fr"><label class="ch">Plafond de voix par mois (€)<input class="champ" inputmode="decimal" data-g="pl_plafond" value="${h(val('pl_plafond', p.plafond_mois || conseilPlafond()))}"></label><label class="ch">Je lance les vidéos du jour à<input class="champ" data-g="pl_heure" value="${h(val('pl_heure', p.heure || '7h00'))}"></label></div>
 		${p.actif ? `<button type="button" class="btn btn-discret btn-petit" data-a="pilotePlafond" style="justify-self:start">Garder ce plafond et cette heure</button><p class="note">Ton accord, enregistré le ${dateCourte(p.accord?.date || Date.now())} : « ${h(p.accord?.texte || '')} »</p>` : ''}</div>`;
@@ -2204,7 +2204,7 @@ const conseilPlafond = () => { const n = Number(E.horaires?.par_jour) || 1, sec 
 function alertes() {
 	const Al = E.alertes || {}, Q = Al.quoi || {};
 	if (Al.actif) setTimeout(dessinerQrAlertes, 0);
-	const cases = [['valider', 'Les cartes « À toi » (la voix à payer, une vidéo à revoir)'], ['publier', 'L’heure de publier, avec la vidéo jointe et le son TikTok conseillé'], ['problemes', 'Les problèmes (envoi raté, Clap bloqué, plafond atteint)'], ['succes', 'Les bonnes nouvelles (une vidéo qui décolle)']];
+	const cases = [['valider', 'Les cartes « À toi » (la voix à lancer, une vidéo à revoir)'], ['publier', 'L’heure de publier, avec la vidéo jointe et le son TikTok conseillé'], ['problemes', 'Les problèmes (envoi raté, Clap bloqué, plafond atteint)'], ['succes', 'Les bonnes nouvelles (une vidéo qui décolle)']];
 	return `<div class="panneau"><h2>Les alertes sur ton téléphone</h2><p class="sous">Même loin de l’ordinateur. Il faut l’application gratuite ntfy (Android et iPhone, sans compte). L’ordinateur reste allumé avec Clap ouvert : c’est lui qui envoie.</p>
 		${Al.actif && Al.lien ? `${surTel() ? `<a class="btn btn-craie" style="justify-self:start" href="${h(Al.lien.appli)}">M’abonner dans ntfy</a><p class="note">Ou, dans ntfy, touche + et tape : <b style="word-break:break-all">${h(Al.sujet)}</b></p>` : `<div class="qr" id="qr_alertes"></div><p class="note">Scanne ce code avec ton téléphone. Sinon, dans ntfy, touche + et tape : <b style="word-break:break-all">${h(Al.sujet)}</b></p>`}
 				<p class="note">Sur le Wi-Fi de la maison, toucher une alerte ouvre la bonne vidéo dans Clap, sur ton téléphone.</p>
@@ -2234,7 +2234,7 @@ function publicationAuto() {
 }
 function coulArgent() {
 	const D = E.depenses || [], tot = D.reduce((a, d) => a + (d.euros_estimes || 0), 0), p = E.pilote || {}, dep = Number(E.depense_mois) || 0, cr = E.credits;
-	return `<div class="panneau"><h2>Les dépenses</h2><p class="sous">Seule la voix coûte, payée directement à ElevenLabs sur ton compte. Rien n’est dépensé sans ton accord (ou celui de Pilote, dans ton plafond).</p>
+	return `<div class="panneau"><h2>Les dépenses</h2><p class="sous">${E.voix_gratuite ? 'Ta voix est gratuite : rien ne se paie. Seule une voix ElevenLabs se paierait, directement chez eux, jamais sans ton accord.' : 'Seule la voix ElevenLabs coûte, payée directement à ElevenLabs sur ton compte (la voix gratuite ne coûte rien). Rien n’est dépensé sans ton accord (ou celui de Pilote, dans ton plafond).'}</p>
 		<div><div class="ligne-k" style="border:0;padding:0"><span>Ce mois-ci</span><b>${euros(dep)}${p.actif ? ' sur ' + euros(p.plafond_mois) : ''}</b></div>${p.actif && p.plafond_mois ? `<div class="jauge${dep >= p.plafond_mois ? ' rouge' : ''}"><i style="width:${Math.min(100, (100 * dep) / p.plafond_mois)}%"></i></div>` : ''}</div>
 		<ul class="depenses">${D.slice().reverse().slice(0, 12).map((d) => `<li><span>${h(d.date ? dateCourte(d.date) : '')} · ${h(d.quoi === 'voix' ? 'Voix' : d.quoi === 'dialogue' ? 'Voix à deux' : d.quoi || 'Voix')} · ${h((E.videos?.[d.video]?.titre) || d.video || '')}</span><b>${euros(d.euros_estimes)}</b></li>`).join('') || '<li><span>Aucune dépense.</span></li>'}</ul>
 		<p class="note">Total sur cette chaîne : ${euros(tot)}${(E.comptes || []).length > 1 ? ` · toutes chaînes : ${euros(E.depenses_tous || 0)}` : ''}. Ce sont des estimations : ton forfait ElevenLabs décide.</p>
@@ -2381,7 +2381,7 @@ function dessinerDialogue() {
 	if (G.dialogue === 'invitePilote') {
 		const c = chiffresPilote(conseilPlafond()), cr = E.offre === 'pilote';
 		z.innerHTML = `<div class="voile" onclick="if(event.target===this)A.plusTardPilote()"><div class="boite" role="dialog" aria-modal="true" aria-labelledby="ip_titre"><h2 id="ip_titre">Et si je m’occupais de tout ?</h2>
-		<p class="sous">Avec Pilote, chaque jour je fais <b>${c.n} vidéo${c.n > 1 ? 's' : ''}</b> de ta chaîne : je trouve l’idée, j’écris, je paie la voix dans le plafond que tu choisis (environ <b>${euros(c.mois)} par mois</b>), je monte, je vérifie et je publie à l’heure. Tu n’as plus rien à cliquer : tu regardes tes vidéos sortir.</p>
+		<p class="sous">Avec Pilote, chaque jour je fais <b>${c.n} vidéo${c.n > 1 ? 's' : ''}</b> de ta chaîne : je trouve l’idée, j’écris, ${E.voix_gratuite ? 'je fabrique la voix gratuite' : `je paie la voix dans le plafond que tu choisis (environ <b>${euros(c.mois)} par mois</b>)`}, je monte, je vérifie et je publie à l’heure. Tu n’as plus rien à cliquer : tu regardes tes vidéos sortir.</p>
 		${cr ? '' : '<p class="note">Pilote fait partie de Clap Pilote.</p>'}
 		<div class="rangee"><button type="button" class="btn btn-craie" data-a="preparerPilote">${cr ? 'Préparer Pilote' : 'Découvrir Pilote'}</button><button type="button" class="btn btn-ligne" data-a="plusTardPilote">Plus tard</button><button type="button" class="btn btn-discret btn-petit" data-a="jamaisPilote">Ne plus me le proposer</button></div></div></div>`;
 		return;
@@ -2391,14 +2391,14 @@ function dessinerDialogue() {
 	if (E.offre !== 'pilote') {
 		const c = chiffresPilote(conseilPlafond()), url = E.licence?.url_pilote;
 		z.innerHTML = `<div class="voile" onclick="if(event.target===this)A.fermerDialogue()"><div class="boite large" role="dialog" aria-modal="true" aria-labelledby="dl_titre"><h2 id="dl_titre">Pilote : ta chaîne tourne sans toi</h2>
-		<p class="sous">Avec Clap Pilote, tu fixes un plafond par mois, et je prends les deux décisions à ta place : je paie la voix de chaque vidéo et je la publie à son heure. Jamais plus que ton plafond.</p>
+		<p class="sous">${E.voix_gratuite ? 'Avec Clap Pilote, je prends les deux décisions à ta place : je fabrique la voix gratuite de chaque vidéo et je la publie à son heure.' : 'Avec Clap Pilote, tu fixes un plafond par mois, et je prends les deux décisions à ta place : je paie la voix de chaque vidéo et je la publie à son heure. Jamais plus que ton plafond.'}</p>
 		<div class="resume-pilote"><span>Pour ta chaîne : <b>${c.n} vidéo${c.n > 1 ? 's' : ''} par jour</b>${c.heures.length ? `, prêtes à <b>${h(heuresFr(c.heures))}</b>` : ''}.</span><span>Environ <b>${euros(c.prixVideo)} de voix par vidéo</b>, soit environ <b>${euros(c.mois)} par mois</b>, payés directement à ElevenLabs.</span><span>Avec tes réseaux reliés, elles partent toutes seules sur TikTok, YouTube et Instagram.</span></div>
 		<div class="rangee">${url ? `<a class="btn btn-craie" href="${h(url)}" target="_blank" rel="noopener">Passer à Clap Pilote</a>` : ''}<button type="button" class="btn btn-ligne" data-a="fermerDialogue">Pas maintenant</button></div></div></div>`;
 		return;
 	}
 	const plafond0 = Number(p.plafond_mois) || conseilPlafond();
 	z.innerHTML = `<div class="voile" onclick="if(event.target===this)A.fermerDialogue()"><div class="boite large" role="dialog" aria-modal="true" aria-labelledby="dl_titre"><h2 id="dl_titre">Préparer Pilote</h2>
-		<p class="sous">Avec Pilote, je fais tout seul : je trouve les idées, j’écris, je paie la voix, je monte, je vérifie et je publie. Avant de l’allumer, je vérifie que tout est prêt.</p>
+		<p class="sous">Avec Pilote, je fais tout seul : je trouve les idées, j’écris, ${E.voix_gratuite ? 'je fabrique la voix gratuite' : 'je paie la voix'}, je monte, je vérifie et je publie. Avant de l’allumer, je vérifie que tout est prêt.</p>
 		<div id="pl_zone_verifs">${verifsPilote()}</div>
 		<div class="formulaire" style="grid-template-columns:1fr 1fr">${E.voix_gratuite ? `<input type="hidden" id="dl_plafond" value="0">` : `<label class="ch">Plafond de voix par mois (€)<input class="champ" id="dl_plafond" inputmode="decimal" value="${h(plafond0)}" oninput="majResumePilote()"></label>`}<label class="ch">Je lance les vidéos du jour à<input class="champ" id="dl_heure" value="${h(p.heure || '7h00')}" oninput="majResumePilote()"></label></div>
 		<div id="pl_zone_resume">${resumePilote(E.voix_gratuite ? 0 : plafond0, p.heure || '7h00')}</div>

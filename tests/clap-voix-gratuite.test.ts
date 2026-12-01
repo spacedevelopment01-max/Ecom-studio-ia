@@ -186,3 +186,16 @@ describe("le serveur, Pilote et la page", () => {
     expect(c).toMatch(/elle donne le ton de toutes les vidéos/);
   });
 });
+
+describe("une voix gratuite ne parle jamais de prix", () => {
+  const p = lire("app/page.html"), n = lire("app/notifier.mjs");
+  it("cartes, téléphone, alertes, Pilote et dépenses disent « gratuite » au lieu d'un prix à 0 €", () => {
+    expect(p).toMatch(/if \(clapPrix\(v\) === 0\) return \{txt: 'Texte prêt · voix gratuite'\}/);
+    expect(p).toMatch(/clapPrix\(v\) === 0 \? 'La voix gratuite à lancer'/);
+    expect(n).toMatch(/P\.clapPrix\(v\) === 0 \? 'la voix gratuite à lancer'/);
+    expect(p).toMatch(/Avec une voix gratuite, tu ne paieras rien/);
+    expect(p).toMatch(/Ta voix est gratuite : rien ne se paie/);
+    expect(p).toMatch(/E\.voix_gratuite \? 'je fabrique la voix gratuite' : 'je paie la voix'/);
+    expect(p).not.toMatch(/La seule dépense viendra plus tard : la voix/);
+  });
+});

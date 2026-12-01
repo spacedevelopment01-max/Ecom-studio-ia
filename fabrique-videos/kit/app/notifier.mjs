@@ -64,7 +64,7 @@ export function installer(ctx) {
 			// une seule alerte pour tout ce qui attend, envoyée seulement quand quelque chose de nouveau s'y ajoute
 			if (attend.length) L.push({cle: `atoi:${cpt.id}`, cles: attend.map(({v, a}) => `atoi:${cpt.id}:${v.id}@${a}`), quoi: 'valider', tags: ['point_right'], lien: lienTel(cpt.id, attend.length === 1 ? attend[0].v.id : null),
 				titre: attend.length === 1 ? `👉 « ${attend[0].v.titre || attend[0].v.id} » : à toi` : `👉 ${attend.length} cartes t'attendent`,
-				message: `${nom} : ` + attend.slice(0, 4).map(({v, a}) => `« ${v.titre || v.id} », ${a === 'payer' ? 'la voix à payer (' + String((P.clapPrix(v) || 0).toFixed(2)).replace('.', ',') + ' €)' : QUOI_[a]}`).join(' ; ')
+				message: `${nom} : ` + attend.slice(0, 4).map(({v, a}) => `« ${v.titre || v.id} », ${a === 'payer' ? (P.clapPrix(v) === 0 ? 'la voix gratuite à lancer' : 'la voix à payer (' + String((P.clapPrix(v) || 0).toFixed(2)).replace('.', ',') + ' €)') : QUOI_[a]}`).join(' ; ')
 					+ `. Les cartes « À toi » sont sur le plateau de Clap (et sur ton téléphone, sur le même Wi-Fi).`});
 			// le plafond de Pilote atteint : une voix attend l'utilisateur
 			const mois = new Date().toISOString().slice(0, 7);
