@@ -420,9 +420,16 @@ n'est dans aucune des deux listes, la chaîne garde une voix ElevenLabs.
   dans l'univers de la chaîne, une seule conseillée.
 - **Sa propre voix** : la page envoie son enregistrement (Coulisses, « Ta propre voix ») et le serveur la crée lui-même
   (`--ma-voix`), avec son accord écrit que c'est sa voix. Jamais la voix d'une personne connue ou d'un tiers sans accord.
+- **Une voix avec du caractère, jamais une voix plate** : la voix gratuite copie la manière de parler de sa phrase
+  d'essai. Une description neutre et une phrase neutre donnent une lecture neutre, sans âme. Donne-lui donc **une vraie
+  personnalité** : dans la description, ses tics (petit rire, souffle, voix qui chevrote ou qui monte dans les aigus quand il
+  s'emballe), son débit irrégulier (il accélère, s'arrête net, chuchote un secret), son humeur ; et **une phrase d'essai
+  jouée comme au théâtre**, avec ces mêmes tics écrits (« Hé hé… », « Approche ! », « Hi hi ! »), des exclamations et des
+  silences. Ainsi chaque vidéo garde cette énergie.
 - **Écrire pour la voix gratuite** : elle ignore les indications de jeu entre crochets ; le ton vient de sa phrase de
   référence et du texte lui-même. Fais sentir le rythme avec la ponctuation : phrases courtes, points de suspension pour un
-  silence, point d'exclamation pour l'élan. La règle de prononciation (`recettes/prononciation.md`) vaut aussi pour elle.
+  silence, point d'exclamation pour l'élan. **Écris pour son personnage** : ses petits mots à lui (« Hé hé… », « Approche… »,
+  « mon petit »), des apartés, des questions au spectateur, des onomatopées (« hop ! ») ; une phrase plate se lit à plat. La règle de prononciation (`recettes/prononciation.md`) vaut aussi pour elle.
 - **Les sketchs** avec une voix gratuite : crée une voix gratuite par personnage (`--creer`, ids `q-<video>-<personnage>`),
   et n'utilise que des voix gratuites dans `dialogue.json` (jamais un mélange avec des voix ElevenLabs).
 - **Contrôle** : chaque morceau est réécouté par la transcription et refait tout seul s'il manque des mots ; le détail est dans
