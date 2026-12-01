@@ -23,6 +23,23 @@ MOTS0.forEach((m) => {
 	if (p && (/^[:;?!.,…]+$/.test(m.w) || (/^\d+$/.test(p.w) && /^\d{3}\b/.test(m.w)))) { p.w = p.w + (/^[.,…]/.test(m.w) ? '' : ' ') + m.w; p.e = m.e; }
 	else MOTS.push({...m});
 });
+// la musique baisse pendant que la voix parle (« ducking ») et remonte dans les blancs : la voix passe toujours devant.
+// Les moments de parole viennent du minutage (mots réunis quand le blanc entre eux fait moins de 0,35 s).
+const PAROLE: [number, number][] = [];
+MOTS0.forEach((m) => { const p = PAROLE[PAROLE.length - 1]; if (p && m.s - p[1] < 0.35) p[1] = Math.max(p[1], m.e); else PAROLE.push([m.s, m.e]); });
+const SOUS_VOIX = 0.5, PENTE = 0.25;   // la musique à la moitié de son volume sous la voix (-6 dB), en 0,25 s
+/** le facteur de la musique à l'instant t (secondes) : 1 dans les blancs, SOUS_VOIX pendant la parole, avec des pentes douces */
+export const baisseMusique = (t: number) => {
+	let k = 1;
+	for (const [a, b] of PAROLE) {
+		const deb = a - 0.1, fin = b + 0.15;
+		if (t >= deb - PENTE && t <= fin + PENTE) {
+			const x = t < deb ? (deb - t) / PENTE : t > fin ? (t - fin) / PENTE : 0;
+			k = Math.min(k, SOUS_VOIX + (1 - SOUS_VOIX) * Math.min(1, x));
+		}
+	}
+	return k;
+};
 const MODE = C.sousTitres || 'bas';
 const PETIT = C.sousTitresTaille === 'petit';
 const PAR_GROUPE = MODE === 'centre' ? 7 : PETIT ? 4 : 3;
@@ -108,7 +125,10 @@ export const Film: React.FC = () => {
 	useEffect(() => {
 		chargerPolices().then(() => continueRender(h));
 	}, [h]);
-	const mus = C.musique === undefined ? {fichier: 'sons/marche.wav', volume: 0.16} : C.musique;
+	const mus0 = C.musique === undefined ? {fichier: 'sons/marche.wav', volume: 0.16} : C.musique;
+	// avec une voix (réglée à -26 LUFS par outils/rendu.py), la musique (composée à -16 LUFS) est jouée à 40 % du volume
+	// demandé, jamais plus de 0,16 demandé : environ 12 dB sous la voix dans les blancs, et elle baisse encore quand la voix parle
+	const mus = mus0 && PAROLE.length ? {...mus0, volume: Math.min(mus0.volume, 0.16) * 0.4} : mus0;
 	return (
 		<AbsoluteFill style={{background: '#000'}}>
 			{PLANS.map(([a, b, P], i) => (
@@ -119,7 +139,7 @@ export const Film: React.FC = () => {
 			{MODE !== 'aucun' && <SousTitres />}
 			{C.serie && C.serie.total > 1 && <Partie partie={C.serie.partie} total={C.serie.total} />}
 			<Audio src={staticFile('courante/voix.wav')} />
-			{mus && <Audio src={staticFile(mus.fichier)} volume={(f) => interpolate(f, [0, 15, DUREE - 60, DUREE], [0, mus.volume, mus.volume, 0], {extrapolateRight: 'clamp'})} />}
+			{mus && <Audio src={staticFile(mus.fichier)} volume={(f) => interpolate(f, [0, 15, DUREE - 60, DUREE], [0, mus.volume, mus.volume, 0], {extrapolateRight: 'clamp'}) * (PAROLE.length ? baisseMusique(f / FPS) : 1)} />}
 			{C.sons.map(([s, n, v, d], i) => {
 				// un son de la banque (« bruitages/<catégorie>/<id>.mp3 », voir outils/bruitages.py) ou l'un des 8 sons de base ;
 				// chaque bruitage est joué un peu plus grave ou plus aigu selon son moment : jamais deux fois tout à fait le même

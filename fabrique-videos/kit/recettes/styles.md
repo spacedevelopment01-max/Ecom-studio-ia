@@ -112,8 +112,8 @@ si la clé existe.
 - **Quiz** : `<Quiz numero question choix={[…]} bonne={index} reflexion={3} compteA={fin de la question dans le plan} explication="…" />`,
   puis `<FinQuiz />` (« Combien tu en as eu ? Dis-le en commentaire »). La voix lit la question, **se tait pendant le compte à
   rebours** (un `pauses.json` de `reflexion` + 0,5 s après chaque question, voir CLAUDE.md), puis donne la réponse. Le
-  compte à rebours joue **son propre tic-tac** et la musique baisse sans se taire : n'ajoute aucun tic-tac ; un `ping` (0,3) à la
-  bonne réponse et un son d'erreur discret pour un faux, s'il le faut, suffisent.
+  compte à rebours joue **son propre tic-tac** et la musique baisse sans se taire : n'ajoute aucun tic-tac ; la cloche de la bonne
+  réponse (quiz) et le tampon (vrai ou faux) sont déjà dans le format : n'ajoute aucun son de jeu.
 - **Vrai ou faux** : `<VraiFaux affirmation reponse={true|false} reflexion={3} compteA={fin de l'affirmation dans le plan} explication="…" />`,
   avec une pause dans la voix après chaque affirmation (`pauses.json`). Des affirmations qui surprennent vraiment, toutes vérifiées.
 - **SMS** : `<Conversation contact avatar="emoji" messages={[{de: 'moi'|'lui', texte, t}]} />`. Une histoire qui monte, une chute ;

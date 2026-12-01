@@ -35,7 +35,7 @@ facile à écrire). Composants : `moteur/src/formats/preferes.tsx`. Exemple comp
   émoji agrandi est un peu flou). Jamais de personne ni de visage réaliste.
 - `config.json` : `"sousTitres": "aucun"` (le texte est déjà écrit en grand ; des sous-titres le couvriraient). Bruitages
   (CLAUDE.md, « Les bruitages ») : le temps de réflexion joue **son propre tic-tac** (n'en ajoute
-  jamais un autre), `ping` à la fin du temps (0,3) ; rien à l'arrivée des dilemmes ni du « OU ».
+  jamais un autre), la fin du temps sonne déjà toute seule ; rien à l'arrivée des dilemmes ni du « OU ».
   Musique joyeuse, 0,18 à 0,22 (la voix est courte).
 
 ## Faire vivre une chaîne sans se répéter

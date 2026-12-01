@@ -3,7 +3,7 @@
 // de « lui », trois petits points montrent qu'il écrit.
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
-import {INTER, useT, ressort} from './base';
+import {INTER, useT, ressort, SonJeu} from './base';
 
 type Msg = {de: 'moi' | 'lui'; texte: string; t: number};
 export const Conversation: React.FC<{contact: string; avatar?: string; statut?: string; messages: Msg[]; theme?: 'sombre' | 'clair'}> = ({contact, avatar = '🙂', statut = 'en ligne', messages, theme = 'sombre'}) => {
@@ -16,6 +16,7 @@ export const Conversation: React.FC<{contact: string; avatar?: string; statut?: 
 	const ecrit = prochain && prochain.de === 'lui' && t >= prochain.t - 0.9;
 	return (
 		<AbsoluteFill style={{background: S.fond, fontFamily: INTER}}>
+			{messages.map((m, i) => <SonJeu key={'son' + i} t={m.t} son={m.de === 'moi' ? 'bulleMoi' : 'bulleLui'} />)}
 			<div style={{position: 'absolute', top: 0, left: 0, right: 0, height: 250, background: S.entete, display: 'flex', alignItems: 'flex-end', padding: '0 40px 30px', gap: 26, boxShadow: '0 2px 0 rgba(255,255,255,.06)', zIndex: 2}}>
 				<div style={{fontSize: 58, color: '#3b82f6', fontWeight: 600}}>‹</div>
 				<div style={{width: 108, height: 108, borderRadius: '50%', background: 'linear-gradient(135deg,#a78bfa,#f472b6)', display: 'grid', placeItems: 'center', fontSize: 62}}>{avatar}</div>

@@ -4,7 +4,7 @@
 // licence OFL) : ils sont les mêmes sur Windows, Mac et Linux, quel que soit l'ordinateur qui fait le rendu.
 import React, {useEffect, useState} from 'react';
 import {AbsoluteFill, continueRender, delayRender, staticFile} from 'remotion';
-import {INTER, useT, ressort, entre, TicTac} from './base';
+import {INTER, useT, ressort, entre, TicTac, SonJeu} from './base';
 
 const LILITA_E = 'Lilita, Inter, sans-serif';
 /** la famille à mettre sur tout texte qui contient des émojis (avant les polices du système, au cas où) */
@@ -131,6 +131,7 @@ export const Devinette: React.FC<{emojis: string[]; reponse: string; categorie: 
 	const tailleRep = Math.min(104, Math.floor(1500 / Math.max(6, reponse.length)));
 	return (
 		<AbsoluteFill>
+			<SonJeu t={revele} son="trouve" />
 			<FondEmojis palette={palette} numero={numero} />
 			<AbsoluteFill style={{alignItems: 'center', fontFamily: INTER}}>
 				<div style={{position: 'absolute', top: 150, transform: `scale(${kt})`, background: encre, color: '#fff', fontWeight: 800, fontSize: 32, letterSpacing: 4, textTransform: 'uppercase', padding: '12px 30px', borderRadius: 999, whiteSpace: 'nowrap'}}>

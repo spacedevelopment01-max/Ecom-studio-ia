@@ -343,21 +343,27 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
    **Jamais pour décorer une phrase, souligner un mot ou faire apparaître un texte, un émoji ou une image** : c'est ce qui
    fait des bruits parasites. Pas de bruitage du tout vaut mieux qu'un bruitage sans raison. Pour chacun, tu dois pouvoir dire
    ce qu'on voit au même instant.
-   - **Combien** : au plus un toutes les 5 secondes en moyenne (toutes les 3 s dans un jeu), jamais deux à moins de 1,5 s
-     (0,8 s dans un jeu), au plus 3 « passages » (whoosh), et seulement aux vrais changements de lieu ou de scène.
+   - **Combien** : un pour chaque action qu'on voit et qui fait du bruit, **toutes** (si l'histoire montre un verre qui se
+     brise puis des pièces qui roulent, on entend les deux) ; aucun pour décorer. Au plus 3 « passages » (whoosh), seulement
+     aux vrais changements de lieu ou de scène. L'outil décale un son qui tomberait pendant le précédent ; il ne retire jamais
+     une action, seulement, s'il y en a trop, les petits sons discrets.
    - **Où** : pile sur l'image qui le produit (le choc au moment du choc), jamais au milieu d'un mot important.
-   - **Quel son** : `python3 outils/bruitages.py --choisir <catégorie> --compte <compte> --video <id>` donne des sons de la
-     banque (environ 2 300, chacun écouté et vérifié : `entendu` dit ce qu'on y entend vraiment) ; prends celui dont
-     `entendu` correspond à ce qu'on voit, sinon n'en mets pas. Les catégories abstraites (`retro`, `futuriste`, `glitch`,
-     `bip`, `interface`, `jeu`) seulement pour un écran, un robot, un jeu vidéo ou un quiz. `tir` : jamais en « tout
-     public » ; `combat` seulement pour une bataille racontée sans sang ; `horreur` pour les histoires qui font peur.
-   - **À quel volume** (4e colonne, `"sons": [[temps, son, volume, durée?], …]`) : tous les sons de la banque ont déjà le même
-     volume ressenti ; mets **0,15 à 0,25** pour un son discret (clic, bulle, papier, passage), **0,3 à 0,45** pour un son
-     d'action (choc, porte, verre, réussite), **0,5 au plus** pour une explosion ou le tonnerre, et **0,1 à 0,2** pour une
-     ambiance (vent, eau, pluie, nature, foule) avec sa durée (jusqu'à 30 s). La voix doit toujours passer devant.
-   - Les 8 sons de base (`pop`, `tampon`, `boing`, `ping`, `ampoule`, `caisse`, `clic`, `rafale`) suivent les mêmes règles.
-   - **Les comptes à rebours** (quiz, vrai ou faux, émojis, « Tu préfères ») jouent **leur propre tic-tac**, calé sur les
-     secondes : n'en ajoute jamais un autre dans `sons`.
+   - **Comment les poser (toujours ainsi, jamais à la main)** : la banque est rangée par **situations** (« une porte qui
+     claque », « des pièces qui tombent », « la pluie »…), et chaque son n'y est relié que si deux modèles d'écoute sont
+     d'accord sur ce qu'on y entend. `python3 outils/bruitages.py --situations` donne la liste (et `--pour "<ce qu'on
+     voit>"` aide à trouver l'id). Écris `<dossier>/bruitages.json` = les moments où l'on **voit** quelque chose qui fait ce
+     bruit : `[{"situation": "porte-claque", "sur": "la porte claque"}, {"situation": "pluie", "sur": "dehors il pleut",
+     "duree": 10}]` (`sur` = les mots dits à ce moment : le son tombe au début du premier ; ou `t` en secondes), puis
+     `python3 outils/bruitages.py --placer <dossier> --compte <compte>` : il choisit le meilleur son (jamais deux fois le même,
+     ceux que la chaîne a le moins entendus d'abord), le cale, règle son volume selon son type (toujours sous la voix), retire
+     les sons trop nombreux ou trop rapprochés, écrit `sons` dans `config.json` et dit ce qu'il a refusé. **Une situation sans
+     son sûr n'a pas de bruitage** : n'en cherche pas un autre à la place. `tir` : jamais en « tout public » ; les armes
+     seulement pour une bataille racontée sans sang ; les sons qui font peur pour les histoires qui font peur.
+   - **Les sons des jeux sont dans les formats eux-mêmes** : le tic-tac de chaque compte à rebours, la cloche de la bonne
+     réponse (quiz), le tampon du vrai ou faux, la cloche de la devinette trouvée (émojis), la fin du temps (« Tu
+     préfères ») et le petit son de chaque bulle (SMS). N'en ajoute **jamais** un autre dans `sons` ni dans `bruitages.json`.
+   - Les 8 sons de base (`pop`, `tampon`, `boing`, `ping`, `ampoule`, `caisse`, `clic`, `rafale`) restent possibles à la main
+     (« sons » de config.json), avec les mêmes règles : seulement pour une action qu'on voit.
    - `outils/verifier.py` refuse les bruitages trop nombreux, trop rapprochés, trop forts ou retirés de la banque.
    **Musique : une musique composée pour chaque vidéo** (gratuit). Écris `"musique": {"fichier": "composee", "ambiance":
    "<id>", "volume": 0.15, "fort": <seconde du plus gros rebondissement>}` : `outils/rendu.py` compose alors tout seul, sur
@@ -395,7 +401,8 @@ gratuit » quand la chaîne a une voix gratuite : alors **les deux personnages o
 `voix_libre.py --creer`, voir « Les sketchs », et rien ne se paie) ; l'utilisateur peut
 encore la garder « à lire » (bouton « Plutôt à lire » : demande `monter` {sans_voix: true}). Pour une vidéo à lire :
 `outils/sans_voix.py` donne le temps de chaque bulle (assez pour la lire), `"sousTitres": "aucun"`, musique un peu plus forte
-(0,3 à 0,4), un bruitage `pop` ou `ping` à chaque bulle, et la chute reste à l'écran au moins 2,5 s.
+(0,3 à 0,4) et la chute reste à l'écran au moins 2,5 s. Chaque bulle a déjà son petit son (intégré à la conversation) : n'en
+ajoute pas.
 
 ## Les sketchs (deux voix ou plus)
 

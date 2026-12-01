@@ -3,7 +3,7 @@
 // Les temps sont ceux du plan (0 = début du plan).
 import React from 'react';
 import {AbsoluteFill, Img, OffthreadVideo} from 'remotion';
-import {INTER, useT, ressort, entre, media, TicTac} from './base';
+import {INTER, useT, ressort, entre, media, TicTac, SonJeu} from './base';
 import {EmojiCouleur} from './emojis';
 
 /** les paires de couleurs : [clair, foncé, nom dit en commentaire] pour le haut puis pour le bas */
@@ -147,6 +147,7 @@ export const Dilemme: React.FC<{haut: ChoixPreferes; bas: ChoixPreferes; numero?
 	return (
 		<AbsoluteFill style={{background: '#111'}}>
 			<TicTac debut={compteA} duree={reflexion} />
+			<SonJeu t={fin} son="fin" />
 			{moitie(P.haut, true, ombreH)}{moitie(P.bas, false, ombreB)}
 			<div style={{position: 'absolute', left: 0, right: 0, top: 956, height: 8, background: '#fff'}} />
 			<div style={{position: 'absolute', top: 150, width: 1080, textAlign: 'center'}}>

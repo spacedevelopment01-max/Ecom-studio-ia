@@ -43,6 +43,21 @@ export const TicTac: React.FC<{debut: number; duree: number; volume?: number}> =
 			<Audio src={staticFile(`sons/${i % 2 ? 'tac' : 'tic'}.wav`)} volume={volume} />
 		</Sequence>))}</>;
 };
+/** les sons des jeux, intégrés aux formats (comme le tic-tac) : toujours là, toujours au même niveau, sans que Clap ait à les
+ *  écrire dans config.json. Sons de la banque choisis par les deux modèles d'écoute (vendeur/situations.py), volume × gain. */
+export const SONS_JEU = {
+	juste: {f: 'bruitages/clochette/clochette-s17.mp3', v: 0.3 * 0.507},     // une bonne réponse (quiz)
+	trouve: {f: 'bruitages/clochette/clochette-s15.mp3', v: 0.3 * 0.495},    // une devinette trouvée (émojis)
+	fin: {f: 'bruitages/clochette/clochette-s11.mp3', v: 0.25 * 0.501},      // la fin du temps (« Tu préfères »)
+	bulleLui: {f: 'bruitages/bulle/bulle-s11.mp3', v: 0.25 * 0.412},        // un message reçu (SMS)
+	bulleMoi: {f: 'bruitages/bulle/bulle-s19.mp3', v: 0.22 * 0.447},        // un message envoyé (SMS)
+	tampon: {f: 'sons/tampon.wav', v: 0.35},                                 // le tampon du vrai ou faux
+} as const;
+/** un son de jeu à `t` secondes du plan */
+export const SonJeu: React.FC<{t: number; son: keyof typeof SONS_JEU}> = ({t, son}) => {
+	const {fps} = useVideoConfig(), s = SONS_JEU[son];
+	return <Sequence from={Math.max(0, Math.round(t * fps))} durationInFrames={Math.round(1.6 * fps)} layout="none"><Audio src={staticFile(s.f)} volume={s.v} /></Sequence>;
+};
 // Il joue son propre tic-tac (TicTac) : jamais un compte à rebours muet.
 export const CompteARebours: React.FC<{debut: number; duree: number; taille?: number; couleur?: string; son?: boolean}> = ({debut, duree, taille = 210, couleur = '#ffd23f', son = true}) => {
 	const t = useT();

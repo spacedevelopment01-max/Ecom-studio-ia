@@ -222,11 +222,11 @@ def verifier_bruitages(d, style, P):
         ponctuels.append((t, n))
     ponctuels.sort()
     jeu = style in JEUX
-    plafond = max(2, int(duree / (3 if jeu else 5)))
+    plafond = max(3, int(duree / (2 if jeu else 2.5)))
     if len(ponctuels) > plafond:
         P.append({'gravite': 'a_corriger', 'quoi': f'{len(ponctuels)} bruitages pour {mmss(duree)} : c’est trop, au plus {plafond} ; garde seulement ceux qui répondent à une action qu’on voit (une porte, un choc, une bonne réponse), jamais pour décorer une phrase ou l’apparition d’un texte'})
     for (t0, n0), (t1, n1) in zip(ponctuels, ponctuels[1:]):
-        if t1 - t0 < (0.8 if jeu else 1.5):
+        if t1 - t0 < 0.3 and n0 != n1:
             P.append({'gravite': 'a_corriger', 'quoi': f'deux bruitages à {t1 - t0:.1f} s d’écart ({n0}, {n1}) : on les entend comme du bruit ; garde le seul qui correspond à ce qu’on voit', 'moment': mmss(t1)})
     nb_passage = sum(1 for _, n in ponctuels if '/passage/' in n)
     if nb_passage > 3: P.append({'gravite': 'a_corriger', 'quoi': f'{nb_passage} « passages » (whoosh) : seulement aux vrais changements de lieu ou de scène, 3 au plus'})

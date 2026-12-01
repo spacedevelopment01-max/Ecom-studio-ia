@@ -44,8 +44,8 @@ lettre de chaque mot tombe à mi-temps). Jamais deux devinettes de la même cat�
 - Props : `numero`, `total`, `categorie`, `consigne` (« Devine le pays ! »), `emojis`, `reponse`, `explication` (facultatif),
   `indice` (la plus dure), `palette` (sinon les couleurs changent seules d'une devinette à l'autre).
 - `config.json` : `"sousTitres": "bas"`. Bruitages (CLAUDE.md, « Les bruitages ») : le compte à rebours joue
-  **son propre tic-tac** (n'en ajoute jamais un autre), `ping` à la réponse (0,3), `ampoule` à
-  l'indice ; rien à l'arrivée des émojis. Musique joyeuse ou marche comique, 0,14 à 0,18.
+  **son propre tic-tac** (n'en ajoute jamais un autre), la cloche de la devinette trouvée aussi
+  (n'en ajoute pas) ; `ampoule` à l'indice, au plus ; rien à l'arrivée des émojis. Musique joyeuse ou marche comique, 0,14 à 0,18.
 
 ## Faire vivre une chaîne sans se répéter
 - Changer de thème (pays, plats, métiers, expressions, animaux, objets du quotidien, films, chansons enfantines connues…).

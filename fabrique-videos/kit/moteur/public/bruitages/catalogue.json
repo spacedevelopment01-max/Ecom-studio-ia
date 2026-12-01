@@ -8,7 +8,13 @@
   "source": "Digital_SFX_Set",
   "entendu": "petit air",
   "ancien": "bruitages/futuriste/futuriste-001.mp3",
-  "gain": 0.248
+  "gain": 0.248,
+  "situations": [
+   [
+    "chute-comique",
+    0.45
+   ]
+  ]
  },
  {
   "id": "ressort-t002",
@@ -484,7 +490,13 @@
   "duree": 1.23,
   "source": "Digital_SFX_Set",
   "entendu": "petit air",
-  "gain": 0.759
+  "gain": 0.759,
+  "situations": [
+   [
+    "bonus",
+    0.264
+   ]
+  ]
  },
  {
   "id": "futuriste-038",
@@ -639,7 +651,13 @@
   "duree": 0.52,
   "source": "OGG",
   "entendu": "quelque chose qui se brise",
-  "gain": 0.575
+  "gain": 0.575,
+  "situations": [
+   [
+    "assiette-casse",
+    0.281
+   ]
+  ]
  },
  {
   "id": "porte-003",
@@ -689,7 +707,13 @@
   "duree": 0.26,
   "source": "OGG",
   "entendu": "cheval",
-  "gain": 0.891
+  "gain": 0.891,
+  "situations": [
+   [
+    "cheval-galop",
+    0.243
+   ]
+  ]
  },
  {
   "id": "pas-006",
@@ -721,7 +745,13 @@
   "source": "OGG",
   "entendu": "on frappe",
   "ancien": "bruitages/pas/pas-008.mp3",
-  "gain": 0.794
+  "gain": 0.794,
+  "situations": [
+   [
+    "pierre-choc",
+    0.311
+   ]
+  ]
  },
  {
   "id": "bois-t003",
@@ -742,7 +772,13 @@
   "duree": 0.73,
   "source": "OGG",
   "entendu": "pièces qui tombent",
-  "gain": 1.035
+  "gain": 1.035,
+  "situations": [
+   [
+    "pieces",
+    0.228
+   ]
+  ]
  },
  {
   "id": "horloge-t001",
@@ -773,7 +809,13 @@
   "duree": 1.31,
   "source": "OGG",
   "entendu": "choc métallique",
-  "gain": 0.407
+  "gain": 0.407,
+  "situations": [
+   [
+    "assiette-casse",
+    0.339
+   ]
+  ]
  },
  {
   "id": "objet-t001",
@@ -814,7 +856,13 @@
   "duree": 0.13,
   "source": "UI_SFX_Set",
   "entendu": "plop",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "pop",
+    0.333
+   ]
+  ]
  },
  {
   "id": "interface-017",
@@ -824,7 +872,13 @@
   "duree": 0.21,
   "source": "UI_SFX_Set",
   "entendu": "plop",
-  "gain": 0.944
+  "gain": 0.944,
+  "situations": [
+   [
+    "pop",
+    0.221
+   ]
+  ]
  },
  {
   "id": "interface-018",
@@ -932,7 +986,13 @@
   "source": "Audio",
   "entendu": "on frappe",
   "ancien": "bruitages/jeu/jeu-003.mp3",
-  "gain": 0.955
+  "gain": 0.955,
+  "situations": [
+   [
+    "pierre-choc",
+    0.307
+   ]
+  ]
  },
  {
   "id": "jeu-005",
@@ -1109,7 +1169,13 @@
   "source": "Audio",
   "entendu": "on frappe",
   "ancien": "bruitages/jeu/jeu-030.mp3",
-  "gain": 1.012
+  "gain": 1.012,
+  "situations": [
+   [
+    "pierre-choc",
+    0.339
+   ]
+  ]
  },
  {
   "id": "animaux-t005",
@@ -1171,7 +1237,13 @@
   "source": "Audio",
   "entendu": "plop",
   "ancien": "bruitages/objet/objet-009.mp3",
-  "gain": 0.631
+  "gain": 0.631,
+  "situations": [
+   [
+    "bulle-message",
+    0.537
+   ]
+  ]
  },
  {
   "id": "bulle-t004",
@@ -1182,7 +1254,17 @@
   "source": "Audio",
   "entendu": "petit air",
   "ancien": "bruitages/objet/objet-010.mp3",
-  "gain": 0.617
+  "gain": 0.617,
+  "situations": [
+   [
+    "bulle-message",
+    0.572
+   ],
+   [
+    "pop",
+    0.542
+   ]
+  ]
  },
  {
   "id": "erreur-001",
@@ -1272,7 +1354,13 @@
   "duree": 0.29,
   "source": "Audio",
   "entendu": "Chirp tone",
-  "gain": 0.412
+  "gain": 0.412,
+  "situations": [
+   [
+    "piece-jeu",
+    0.546
+   ]
+  ]
  },
  {
   "id": "interface-037",
@@ -1303,7 +1391,13 @@
   "source": "Audio",
   "entendu": "boing",
   "ancien": "bruitages/interface/interface-042.mp3",
-  "gain": 0.302
+  "gain": 0.302,
+  "situations": [
+   [
+    "saut-jeu",
+    0.628
+   ]
+  ]
  },
  {
   "id": "interface-049",
@@ -1404,7 +1498,13 @@
   "duree": 0.78,
   "source": "Audio",
   "entendu": "explosion",
-  "gain": 0.447
+  "gain": 0.447,
+  "situations": [
+   [
+    "explosion",
+    0.542
+   ]
+  ]
  },
  {
   "id": "explosion-002",
@@ -1414,7 +1514,17 @@
   "duree": 1.38,
   "source": "Audio",
   "entendu": "explosion",
-  "gain": 0.351
+  "gain": 0.351,
+  "situations": [
+   [
+    "explosion",
+    0.579
+   ],
+   [
+    "canon",
+    0.555
+   ]
+  ]
  },
  {
   "id": "vent-t001",
@@ -1465,7 +1575,13 @@
   "duree": 0.76,
   "source": "Audio",
   "entendu": "petit air",
-  "gain": 0.26
+  "gain": 0.26,
+  "situations": [
+   [
+    "scanner",
+    0.295
+   ]
+  ]
  },
  {
   "id": "futuriste-058",
@@ -1712,7 +1828,13 @@
   "duree": 5.04,
   "source": "Audio",
   "entendu": "moteur",
-  "gain": 0.123
+  "gain": 0.123,
+  "situations": [
+   [
+    "decollage",
+    0.4
+   ]
+  ]
  },
  {
   "id": "vehicule-032",
@@ -1722,7 +1844,13 @@
   "duree": 5.04,
   "source": "Audio",
   "entendu": "moteur",
-  "gain": 0.11
+  "gain": 0.11,
+  "situations": [
+   [
+    "decollage",
+    0.473
+   ]
+  ]
  },
  {
   "id": "vehicule-033",
@@ -1732,7 +1860,13 @@
   "duree": 5.04,
   "source": "Audio",
   "entendu": "moteur",
-  "gain": 0.129
+  "gain": 0.129,
+  "situations": [
+   [
+    "decollage",
+    0.319
+   ]
+  ]
  },
  {
   "id": "vehicule-039",
@@ -1783,7 +1917,13 @@
   "source": "Audio",
   "entendu": "Vehicle",
   "ancien": "bruitages/feu/feu-001.mp3",
-  "gain": 0.339
+  "gain": 0.339,
+  "situations": [
+   [
+    "decollage",
+    0.358
+   ]
+  ]
  },
  {
   "id": "vehicule-t002",
@@ -1805,7 +1945,13 @@
   "source": "Audio",
   "entendu": "moteur",
   "ancien": "bruitages/feu/feu-003.mp3",
-  "gain": 0.363
+  "gain": 0.363,
+  "situations": [
+   [
+    "decollage",
+    0.352
+   ]
+  ]
  },
  {
   "id": "vehicule-t004",
@@ -1826,7 +1972,13 @@
   "duree": 1.1,
   "source": "100-CC0-SFX_0",
   "entendu": "ding",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "velo",
+    0.519
+   ]
+  ]
  },
  {
   "id": "clochette-t001",
@@ -1847,7 +1999,13 @@
   "duree": 1.2,
   "source": "100-CC0-SFX_0",
   "entendu": "Bicycle bell",
-  "gain": 0.432
+  "gain": 0.432,
+  "situations": [
+   [
+    "velo",
+    0.497
+   ]
+  ]
  },
  {
   "id": "metal-t001",
@@ -1858,7 +2016,17 @@
   "source": "100-CC0-SFX_0",
   "entendu": "tintement",
   "ancien": "bruitages/retro/retro-001.mp3",
-  "gain": 0.832
+  "gain": 0.832,
+  "situations": [
+   [
+    "couverts",
+    0.286
+   ],
+   [
+    "assiette-casse",
+    0.279
+   ]
+  ]
  },
  {
   "id": "verre-t001",
@@ -1869,7 +2037,17 @@
   "source": "100-CC0-SFX_0",
   "entendu": "tintement",
   "ancien": "bruitages/retro/retro-004.mp3",
-  "gain": 0.891
+  "gain": 0.891,
+  "situations": [
+   [
+    "assiette-casse",
+    0.342
+   ],
+   [
+    "couverts",
+    0.279
+   ]
+  ]
  },
  {
   "id": "porte-015",
@@ -1899,7 +2077,17 @@
   "duree": 0.39,
   "source": "100-CC0-SFX_0",
   "entendu": "porte",
-  "gain": 0.582
+  "gain": 0.582,
+  "situations": [
+   [
+    "bois-choc",
+    0.388
+   ],
+   [
+    "livre-ferme",
+    0.314
+   ]
+  ]
  },
  {
   "id": "porte-018",
@@ -1909,7 +2097,17 @@
   "duree": 0.31,
   "source": "100-CC0-SFX_0",
   "entendu": "on frappe",
-  "gain": 0.638
+  "gain": 0.638,
+  "situations": [
+   [
+    "bois-choc",
+    0.394
+   ],
+   [
+    "porte-frappe",
+    0.328
+   ]
+  ]
  },
  {
   "id": "verre-006",
@@ -1919,7 +2117,29 @@
   "duree": 0.31,
   "source": "100-CC0-SFX_0",
   "entendu": "tintement",
-  "gain": 0.603
+  "gain": 0.603,
+  "situations": [
+   [
+    "epee",
+    0.34
+   ],
+   [
+    "marteau",
+    0.338
+   ],
+   [
+    "metal-choc",
+    0.297
+   ],
+   [
+    "couverts",
+    0.286
+   ],
+   [
+    "trinquer",
+    0.25
+   ]
+  ]
  },
  {
   "id": "verre-007",
@@ -1929,7 +2149,25 @@
   "duree": 0.31,
   "source": "100-CC0-SFX_0",
   "entendu": "tintement",
-  "gain": 0.646
+  "gain": 0.646,
+  "situations": [
+   [
+    "trinquer",
+    0.341
+   ],
+   [
+    "couverts",
+    0.331
+   ],
+   [
+    "metal-choc",
+    0.322
+   ],
+   [
+    "epee",
+    0.304
+   ]
+  ]
  },
  {
   "id": "horloge-t003",
@@ -1950,7 +2188,13 @@
   "duree": 0.5,
   "source": "100-CC0-SFX_0",
   "entendu": "tintement",
-  "gain": 0.871
+  "gain": 0.871,
+  "situations": [
+   [
+    "trinquer",
+    0.531
+   ]
+  ]
  },
  {
   "id": "verre-010",
@@ -1960,7 +2204,13 @@
   "duree": 0.29,
   "source": "100-CC0-SFX_0",
   "entendu": "verre",
-  "gain": 0.733
+  "gain": 0.733,
+  "situations": [
+   [
+    "trinquer",
+    0.535
+   ]
+  ]
  },
  {
   "id": "metal-t002",
@@ -1971,7 +2221,21 @@
   "source": "100-CC0-SFX_0",
   "entendu": "choc métallique",
   "ancien": "bruitages/cloche/cloche-004.mp3",
-  "gain": 0.741
+  "gain": 0.741,
+  "situations": [
+   [
+    "epee-degaine",
+    0.3
+   ],
+   [
+    "notification",
+    0.285
+   ],
+   [
+    "epee",
+    0.28
+   ]
+  ]
  },
  {
   "id": "percussion-t002",
@@ -1993,7 +2257,17 @@
   "source": "100-CC0-SFX_0",
   "entendu": "on frappe",
   "ancien": "bruitages/impact/impact-003.mp3",
-  "gain": 0.733
+  "gain": 0.733,
+  "situations": [
+   [
+    "bois-choc",
+    0.352
+   ],
+   [
+    "porte-frappe",
+    0.314
+   ]
+  ]
  },
  {
   "id": "bois-t006",
@@ -2004,7 +2278,17 @@
   "source": "100-CC0-SFX_0",
   "entendu": "on frappe",
   "ancien": "bruitages/impact/impact-004.mp3",
-  "gain": 0.684
+  "gain": 0.684,
+  "situations": [
+   [
+    "bois-choc",
+    0.292
+   ],
+   [
+    "porte-frappe",
+    0.282
+   ]
+  ]
  },
  {
   "id": "animaux-t006",
@@ -2059,7 +2343,17 @@
   "source": "100-CC0-SFX_0",
   "entendu": "on frappe",
   "ancien": "bruitages/metal/metal-013.mp3",
-  "gain": 0.813
+  "gain": 0.813,
+  "situations": [
+   [
+    "bois-choc",
+    0.312
+   ],
+   [
+    "porte-frappe",
+    0.257
+   ]
+  ]
  },
  {
   "id": "metal-015",
@@ -2080,7 +2374,13 @@
   "source": "100-CC0-SFX_0",
   "entendu": "Thunk",
   "ancien": "bruitages/metal/metal-017.mp3",
-  "gain": 0.923
+  "gain": 0.923,
+  "situations": [
+   [
+    "impact-sourd",
+    0.312
+   ]
+  ]
  },
  {
   "id": "porte-t001",
@@ -2102,7 +2402,17 @@
   "source": "100-CC0-SFX_0",
   "entendu": "on frappe",
   "ancien": "bruitages/metal/metal-020.mp3",
-  "gain": 0.582
+  "gain": 0.582,
+  "situations": [
+   [
+    "bois-choc",
+    0.364
+   ],
+   [
+    "porte-frappe",
+    0.342
+   ]
+  ]
  },
  {
   "id": "clavier-t002",
@@ -2154,7 +2464,13 @@
   "duree": 0.31,
   "source": "100-CC0-SFX_0",
   "entendu": "Sound effect",
-  "gain": 0.912
+  "gain": 0.912,
+  "situations": [
+   [
+    "sort",
+    0.252
+   ]
+  ]
  },
  {
   "id": "objet-t009",
@@ -2228,7 +2544,13 @@
   "duree": 0.52,
   "source": "100-CC0-SFX_0",
   "entendu": "petit air",
-  "gain": 0.525
+  "gain": 0.525,
+  "situations": [
+   [
+    "impact-sourd",
+    0.325
+   ]
+  ]
  },
  {
   "id": "impact-007",
@@ -2290,7 +2612,13 @@
   "duree": 1.07,
   "source": "100-CC0-SFX_0",
   "entendu": "boing",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "ressort",
+    0.567
+   ]
+  ]
  },
  {
   "id": "comique-018",
@@ -2300,7 +2628,13 @@
   "duree": 0.73,
   "source": "100-CC0-SFX_0",
   "entendu": "petit air",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "ressort",
+    0.552
+   ]
+  ]
  },
  {
   "id": "comique-019",
@@ -2310,7 +2644,13 @@
   "duree": 0.52,
   "source": "100-CC0-SFX_0",
   "entendu": "boing",
-  "gain": 0.923
+  "gain": 0.923,
+  "situations": [
+   [
+    "ressort",
+    0.497
+   ]
+  ]
  },
  {
   "id": "eau-t001",
@@ -2321,7 +2661,13 @@
   "source": "100-CC0-SFX_0",
   "entendu": "eau",
   "ancien": "bruitages/comique/comique-022.mp3",
-  "gain": 0.432
+  "gain": 0.432,
+  "situations": [
+   [
+    "chasse-eau",
+    0.51
+   ]
+  ]
  },
  {
   "id": "eau-t002",
@@ -2332,7 +2678,13 @@
   "source": "100-CC0-SFX_0",
   "entendu": "eau",
   "ancien": "bruitages/comique/comique-023.mp3",
-  "gain": 0.462
+  "gain": 0.462,
+  "situations": [
+   [
+    "chasse-eau",
+    0.471
+   ]
+  ]
  },
  {
   "id": "metal-t003",
@@ -2343,7 +2695,13 @@
   "source": "100-CC0-SFX_0",
   "entendu": "Dishes",
   "ancien": "bruitages/retro/retro-010.mp3",
-  "gain": 0.944
+  "gain": 0.944,
+  "situations": [
+   [
+    "assiette-casse",
+    0.259
+   ]
+  ]
  },
  {
   "id": "clavier-t003",
@@ -2375,7 +2733,13 @@
   "duree": 0.34,
   "source": "100-CC0-SFX_0",
   "entendu": "on frappe",
-  "gain": 0.708
+  "gain": 0.708,
+  "situations": [
+   [
+    "bois-choc",
+    0.391
+   ]
+  ]
  },
  {
   "id": "bois-002",
@@ -2415,7 +2779,13 @@
   "duree": 6.03,
   "source": "100-cc0-sfx",
   "entendu": "petit air",
-  "gain": 0.668
+  "gain": 0.668,
+  "situations": [
+   [
+    "velo",
+    0.355
+   ]
+  ]
  },
  {
   "id": "animaux-t008",
@@ -2426,7 +2796,17 @@
   "source": "sfx_100_v2",
   "entendu": "Hiss",
   "ancien": "bruitages/retro/retro-015.mp3",
-  "gain": 0.596
+  "gain": 0.596,
+  "situations": [
+   [
+    "canette",
+    0.342
+   ],
+   [
+    "serpent",
+    0.323
+   ]
+  ]
  },
  {
   "id": "animaux-t009",
@@ -2458,7 +2838,13 @@
   "duree": 0.65,
   "source": "sfx_100_v2",
   "entendu": "porte",
-  "gain": 0.589
+  "gain": 0.589,
+  "situations": [
+   [
+    "bois-choc",
+    0.355
+   ]
+  ]
  },
  {
   "id": "clavier-t004",
@@ -2469,7 +2855,17 @@
   "source": "sfx_100_v2",
   "entendu": "frappe au clavier",
   "ancien": "bruitages/porte/porte-026.mp3",
-  "gain": 0.912
+  "gain": 0.912,
+  "situations": [
+   [
+    "machine-ecrire",
+    0.293
+   ],
+   [
+    "clavier",
+    0.255
+   ]
+  ]
  },
  {
   "id": "pas-014",
@@ -2531,7 +2927,13 @@
   "duree": 0.39,
   "source": "sfx_100_v2",
   "entendu": "petit air",
-  "gain": 0.822
+  "gain": 0.822,
+  "situations": [
+   [
+    "chaine",
+    0.321
+   ]
+  ]
  },
  {
   "id": "casse-t002",
@@ -2553,7 +2955,13 @@
   "source": "sfx_100_v2",
   "entendu": "frappe au clavier",
   "ancien": "bruitages/interface/interface-092.mp3",
-  "gain": 1.047
+  "gain": 1.047,
+  "situations": [
+   [
+    "machine-ecrire",
+    0.379
+   ]
+  ]
  },
  {
   "id": "vehicule-t007",
@@ -2607,7 +3015,13 @@
   "source": "sfx_100_v2",
   "entendu": "voiture",
   "ancien": "bruitages/retro/retro-025.mp3",
-  "gain": 0.372
+  "gain": 0.372,
+  "situations": [
+   [
+    "voiture-passe",
+    0.289
+   ]
+  ]
  },
  {
   "id": "vehicule-t011",
@@ -2640,7 +3054,13 @@
   "source": "sfx_100_v2",
   "entendu": "moteur",
   "ancien": "bruitages/comique/comique-032.mp3",
-  "gain": 0.186
+  "gain": 0.186,
+  "situations": [
+   [
+    "machine",
+    0.327
+   ]
+  ]
  },
  {
   "id": "eau-003",
@@ -2650,7 +3070,13 @@
   "duree": 6.4,
   "source": "sfx_100_v2",
   "entendu": "Waves",
-  "gain": 0.226
+  "gain": 0.226,
+  "situations": [
+   [
+    "vagues",
+    0.31
+   ]
+  ]
  },
  {
   "id": "eau-004",
@@ -2671,7 +3097,13 @@
   "source": "sfx_100_v2",
   "entendu": "Vehicle",
   "ancien": "bruitages/eau/eau-005.mp3",
-  "gain": 0.343
+  "gain": 0.343,
+  "situations": [
+   [
+    "train-passe",
+    0.337
+   ]
+  ]
  },
  {
   "id": "verre-t002",
@@ -2682,7 +3114,21 @@
   "source": "sfx_100_v2",
   "entendu": "quelque chose qui se brise",
   "ancien": "bruitages/metal/metal-023.mp3",
-  "gain": 0.531
+  "gain": 0.531,
+  "situations": [
+   [
+    "epee",
+    0.407
+   ],
+   [
+    "assiette-casse",
+    0.401
+   ],
+   [
+    "couverts",
+    0.37
+   ]
+  ]
  },
  {
   "id": "objet-t011",
@@ -2851,7 +3297,25 @@
   "duree": 1.18,
   "source": "sfx_100_v2",
   "entendu": "tintement",
-  "gain": 0.881
+  "gain": 0.881,
+  "situations": [
+   [
+    "assiette-casse",
+    0.447
+   ],
+   [
+    "metal-choc",
+    0.428
+   ],
+   [
+    "epee",
+    0.423
+   ],
+   [
+    "couverts",
+    0.392
+   ]
+  ]
  },
  {
   "id": "retro-047",
@@ -2954,7 +3418,13 @@
   "source": "sfx_100_v2",
   "entendu": "frappe au clavier",
   "ancien": "bruitages/retro/retro-058.mp3",
-  "gain": 0.902
+  "gain": 0.902,
+  "situations": [
+   [
+    "machine-ecrire",
+    0.302
+   ]
+  ]
  },
  {
   "id": "pierre-t001",
@@ -2976,7 +3446,13 @@
   "source": "sfx_100_v2",
   "entendu": "Crunch",
   "ancien": "bruitages/retro/retro-060.mp3",
-  "gain": 0.955
+  "gain": 0.955,
+  "situations": [
+   [
+    "ciseaux",
+    0.298
+   ]
+  ]
  },
  {
   "id": "retro-061",
@@ -2997,7 +3473,13 @@
   "source": "sfx_100_v2",
   "entendu": "Crack",
   "ancien": "bruitages/pierre/pierre-002.mp3",
-  "gain": 0.966
+  "gain": 0.966,
+  "situations": [
+   [
+    "pierre-choc",
+    0.471
+   ]
+  ]
  },
  {
   "id": "clavier-t013",
@@ -3028,7 +3510,17 @@
   "duree": 4.26,
   "source": "sfx_100_v2",
   "entendu": "tonnerre",
-  "gain": 0.389
+  "gain": 0.389,
+  "situations": [
+   [
+    "tonnerre",
+    0.497
+   ],
+   [
+    "tonnerre-loin",
+    0.429
+   ]
+  ]
  },
  {
   "id": "horloge-t004",
@@ -3081,7 +3573,17 @@
   "duree": 0.29,
   "source": "sfx_100_v2",
   "entendu": "on frappe",
-  "gain": 0.519
+  "gain": 0.519,
+  "situations": [
+   [
+    "bois-choc",
+    0.406
+   ],
+   [
+    "porte-frappe",
+    0.374
+   ]
+  ]
  },
  {
   "id": "bois-011",
@@ -3102,7 +3604,13 @@
   "source": "sound_effects",
   "entendu": "Scratch",
   "ancien": "bruitages/passage/passage-001.mp3",
-  "gain": 0.582
+  "gain": 0.582,
+  "situations": [
+   [
+    "fermeture-eclair",
+    0.34
+   ]
+  ]
  },
  {
   "id": "objet-t013",
@@ -3146,7 +3654,13 @@
   "source": "27-Metal-Audio-Samples-blacklodgegames.com",
   "entendu": "plop",
   "ancien": "bruitages/metal/metal-034.mp3",
-  "gain": 0.851
+  "gain": 0.851,
+  "situations": [
+   [
+    "pop",
+    0.478
+   ]
+  ]
  },
  {
   "id": "percussion-t006",
@@ -3168,7 +3682,13 @@
   "source": "27-Metal-Audio-Samples-blacklodgegames.com",
   "entendu": "plop",
   "ancien": "bruitages/metal/metal-036.mp3",
-  "gain": 0.684
+  "gain": 0.684,
+  "situations": [
+   [
+    "pop",
+    0.251
+   ]
+  ]
  },
  {
   "id": "metal-037",
@@ -3189,7 +3709,29 @@
   "source": "27-Metal-Audio-Samples-blacklodgegames.com",
   "entendu": "passage rapide (whoosh)",
   "ancien": "bruitages/metal/metal-038.mp3",
-  "gain": 0.501
+  "gain": 0.501,
+  "situations": [
+   [
+    "fleche",
+    0.319
+   ],
+   [
+    "teleportation",
+    0.285
+   ],
+   [
+    "glissade",
+    0.285
+   ],
+   [
+    "coup-poing",
+    0.252
+   ],
+   [
+    "passage",
+    0.225
+   ]
+  ]
  },
  {
   "id": "bulle-t009",
@@ -3200,7 +3742,13 @@
   "source": "27-Metal-Audio-Samples-blacklodgegames.com",
   "entendu": "petit air",
   "ancien": "bruitages/metal/metal-039.mp3",
-  "gain": 0.519
+  "gain": 0.519,
+  "situations": [
+   [
+    "pop",
+    0.446
+   ]
+  ]
  },
  {
   "id": "metal-041",
@@ -3231,7 +3779,13 @@
   "source": "27-Metal-Audio-Samples-blacklodgegames.com",
   "entendu": "on frappe",
   "ancien": "bruitages/metal/metal-043.mp3",
-  "gain": 0.525
+  "gain": 0.525,
+  "situations": [
+   [
+    "bois-choc",
+    0.449
+   ]
+  ]
  },
  {
   "id": "metal-047",
@@ -3241,7 +3795,17 @@
   "duree": 1.02,
   "source": "27-Metal-Audio-Samples-blacklodgegames.com",
   "entendu": "choc métallique",
-  "gain": 0.617
+  "gain": 0.617,
+  "situations": [
+   [
+    "epee",
+    0.358
+   ],
+   [
+    "metal-choc",
+    0.332
+   ]
+  ]
  },
  {
   "id": "animaux-t011",
@@ -3252,7 +3816,13 @@
   "source": "27-Metal-Audio-Samples-blacklodgegames.com",
   "entendu": "chien",
   "ancien": "bruitages/metal/metal-050.mp3",
-  "gain": 0.519
+  "gain": 0.519,
+  "situations": [
+   [
+    "chien",
+    0.276
+   ]
+  ]
  },
  {
   "id": "bulle-t010",
@@ -3274,7 +3844,13 @@
   "source": "27-Metal-Audio-Samples-blacklodgegames.com",
   "entendu": "plop",
   "ancien": "bruitages/metal/metal-054.mp3",
-  "gain": 0.417
+  "gain": 0.417,
+  "situations": [
+   [
+    "bulle-message",
+    0.378
+   ]
+  ]
  },
  {
   "id": "animaux-t012",
@@ -3296,7 +3872,13 @@
   "source": "27-Metal-Audio-Samples-blacklodgegames.com",
   "entendu": "claque",
   "ancien": "bruitages/metal/metal-057.mp3",
-  "gain": 0.582
+  "gain": 0.582,
+  "situations": [
+   [
+    "coup-poing",
+    0.358
+   ]
+  ]
  },
  {
   "id": "reussite-017",
@@ -3316,7 +3898,17 @@
   "duree": 6.03,
   "source": "35-wooden-crackshitsdestructions",
   "entendu": "quelque chose qui se brise",
-  "gain": 0.716
+  "gain": 0.716,
+  "situations": [
+   [
+    "bois-casse",
+    0.476
+   ],
+   [
+    "ecroulement",
+    0.395
+   ]
+  ]
  },
  {
   "id": "animaux-t013",
@@ -3327,7 +3919,13 @@
   "source": "Alien",
   "entendu": "Animal",
   "ancien": "bruitages/retro/retro-064.mp3",
-  "gain": 0.479
+  "gain": 0.479,
+  "situations": [
+   [
+    "singe",
+    0.327
+   ]
+  ]
  },
  {
   "id": "retro-065",
@@ -3509,7 +4107,13 @@
   "source": "Clusters",
   "entendu": "coup de feu",
   "ancien": "bruitages/explosion/explosion-009.mp3",
-  "gain": 0.295
+  "gain": 0.295,
+  "situations": [
+   [
+    "tir",
+    0.379
+   ]
+  ]
  },
  {
   "id": "explosion-010",
@@ -3530,7 +4134,13 @@
   "source": "Clusters",
   "entendu": "coup de feu",
   "ancien": "bruitages/explosion/explosion-011.mp3",
-  "gain": 0.412
+  "gain": 0.412,
+  "situations": [
+   [
+    "tir",
+    0.329
+   ]
+  ]
  },
  {
   "id": "objet-t014",
@@ -3563,7 +4173,13 @@
   "source": "Clusters",
   "entendu": "coup de feu",
   "ancien": "bruitages/explosion/explosion-016.mp3",
-  "gain": 0.432
+  "gain": 0.432,
+  "situations": [
+   [
+    "tir",
+    0.309
+   ]
+  ]
  },
  {
   "id": "tir-t005",
@@ -3584,7 +4200,13 @@
   "duree": 2.53,
   "source": "Clusters",
   "entendu": "coup de feu",
-  "gain": 0.282
+  "gain": 0.282,
+  "situations": [
+   [
+    "impact-fort",
+    0.404
+   ]
+  ]
  },
  {
   "id": "explosion-019",
@@ -3645,7 +4267,17 @@
   "duree": 2.19,
   "source": "Long",
   "entendu": "explosion",
-  "gain": 0.226
+  "gain": 0.226,
+  "situations": [
+   [
+    "explosion",
+    0.607
+   ],
+   [
+    "canon",
+    0.59
+   ]
+  ]
  },
  {
   "id": "explosion-031",
@@ -3655,7 +4287,13 @@
   "duree": 1.46,
   "source": "Medium Length",
   "entendu": "explosion",
-  "gain": 0.398
+  "gain": 0.398,
+  "situations": [
+   [
+    "explosion",
+    0.522
+   ]
+  ]
  },
  {
   "id": "explosion-032",
@@ -3665,7 +4303,13 @@
   "duree": 1.75,
   "source": "Medium Length",
   "entendu": "coup de feu",
-  "gain": 0.582
+  "gain": 0.582,
+  "situations": [
+   [
+    "canon",
+    0.53
+   ]
+  ]
  },
  {
   "id": "explosion-033",
@@ -3695,7 +4339,13 @@
   "duree": 1.25,
   "source": "Medium Length",
   "entendu": "petit air",
-  "gain": 0.38
+  "gain": 0.38,
+  "situations": [
+   [
+    "explosion-loin",
+    0.38
+   ]
+  ]
  },
  {
   "id": "explosion-039",
@@ -3736,7 +4386,21 @@
   "source": "Odd",
   "entendu": "coup sec",
   "ancien": "bruitages/explosion/explosion-047.mp3",
-  "gain": 0.603
+  "gain": 0.603,
+  "situations": [
+   [
+    "laser",
+    0.444
+   ],
+   [
+    "impact-fort",
+    0.429
+   ],
+   [
+    "teleportation",
+    0.391
+   ]
+  ]
  },
  {
   "id": "impact-t003",
@@ -3747,7 +4411,17 @@
   "source": "Odd",
   "entendu": "coup sec",
   "ancien": "bruitages/explosion/explosion-048.mp3",
-  "gain": 0.531
+  "gain": 0.531,
+  "situations": [
+   [
+    "impact-sourd",
+    0.452
+   ],
+   [
+    "impact-fort",
+    0.444
+   ]
+  ]
  },
  {
   "id": "explosion-050",
@@ -3768,7 +4442,17 @@
   "source": "Short",
   "entendu": "coup sec",
   "ancien": "bruitages/explosion/explosion-052.mp3",
-  "gain": 0.316
+  "gain": 0.316,
+  "situations": [
+   [
+    "impact-sourd",
+    0.473
+   ],
+   [
+    "impact-fort",
+    0.402
+   ]
+  ]
  },
  {
   "id": "explosion-055",
@@ -3789,7 +4473,17 @@
   "source": "Short",
   "entendu": "passage rapide (whoosh)",
   "ancien": "bruitages/explosion/explosion-057.mp3",
-  "gain": 0.32
+  "gain": 0.32,
+  "situations": [
+   [
+    "coup-poing",
+    0.486
+   ],
+   [
+    "teleportation",
+    0.453
+   ]
+  ]
  },
  {
   "id": "impact-t005",
@@ -3800,7 +4494,17 @@
   "source": "Short",
   "entendu": "coup sec",
   "ancien": "bruitages/explosion/explosion-059.mp3",
-  "gain": 0.351
+  "gain": 0.351,
+  "situations": [
+   [
+    "laser",
+    0.483
+   ],
+   [
+    "coup-poing",
+    0.466
+   ]
+  ]
  },
  {
   "id": "impact-t006",
@@ -3811,7 +4515,17 @@
   "source": "Short",
   "entendu": "coup sec",
   "ancien": "bruitages/explosion/explosion-060.mp3",
-  "gain": 0.275
+  "gain": 0.275,
+  "situations": [
+   [
+    "coup-poing",
+    0.46
+   ],
+   [
+    "laser",
+    0.375
+   ]
+  ]
  },
  {
   "id": "impact-t007",
@@ -3822,7 +4536,13 @@
   "source": "Short",
   "entendu": "passage rapide (whoosh)",
   "ancien": "bruitages/explosion/explosion-061.mp3",
-  "gain": 0.331
+  "gain": 0.331,
+  "situations": [
+   [
+    "coup-poing",
+    0.562
+   ]
+  ]
  },
  {
   "id": "passage-t003",
@@ -3855,7 +4575,13 @@
   "source": "Short",
   "entendu": "passage rapide (whoosh)",
   "ancien": "bruitages/explosion/explosion-075.mp3",
-  "gain": 0.339
+  "gain": 0.339,
+  "situations": [
+   [
+    "teleportation",
+    0.354
+   ]
+  ]
  },
  {
   "id": "impact-t008",
@@ -3866,7 +4592,21 @@
   "source": "Shortest",
   "entendu": "coup sec",
   "ancien": "bruitages/explosion/explosion-078.mp3",
-  "gain": 0.279
+  "gain": 0.279,
+  "situations": [
+   [
+    "laser",
+    0.471
+   ],
+   [
+    "impact-fort",
+    0.452
+   ],
+   [
+    "impact-sourd",
+    0.441
+   ]
+  ]
  },
  {
   "id": "ressort-t008",
@@ -3877,7 +4617,13 @@
   "source": "Shortest",
   "entendu": "boing",
   "ancien": "bruitages/explosion/explosion-079.mp3",
-  "gain": 0.457
+  "gain": 0.457,
+  "situations": [
+   [
+    "laser",
+    0.485
+   ]
+  ]
  },
  {
   "id": "impact-t009",
@@ -3888,7 +4634,17 @@
   "source": "Shortest",
   "entendu": "coup sec",
   "ancien": "bruitages/explosion/explosion-081.mp3",
-  "gain": 0.335
+  "gain": 0.335,
+  "situations": [
+   [
+    "coup-poing",
+    0.441
+   ],
+   [
+    "impact-sourd",
+    0.371
+   ]
+  ]
  },
  {
   "id": "objet-t015",
@@ -3910,7 +4666,13 @@
   "source": "Shortest",
   "entendu": "on frappe",
   "ancien": "bruitages/explosion/explosion-089.mp3",
-  "gain": 0.716
+  "gain": 0.716,
+  "situations": [
+   [
+    "porte-claque",
+    0.322
+   ]
+  ]
  },
  {
   "id": "objet-t016",
@@ -3952,7 +4714,17 @@
   "duree": 0.91,
   "source": "Alarms",
   "entendu": "petit air",
-  "gain": 0.26
+  "gain": 0.26,
+  "situations": [
+   [
+    "piece-jeu",
+    0.521
+   ],
+   [
+    "bonus",
+    0.438
+   ]
+  ]
  },
  {
   "id": "retro-098",
@@ -3982,7 +4754,13 @@
   "duree": 0.42,
   "source": "Alarms",
   "entendu": "petit air",
-  "gain": 0.372
+  "gain": 0.372,
+  "situations": [
+   [
+    "saut-jeu",
+    0.719
+   ]
+  ]
  },
  {
   "id": "retro-101",
@@ -4063,7 +4841,13 @@
   "source": "Buttons",
   "entendu": "petit air",
   "ancien": "bruitages/interface/interface-095.mp3",
-  "gain": 0.279
+  "gain": 0.279,
+  "situations": [
+   [
+    "chute-comique",
+    0.413
+   ]
+  ]
  },
  {
   "id": "interface-098",
@@ -4073,7 +4857,13 @@
   "duree": 0.24,
   "source": "Buttons",
   "entendu": "petit air",
-  "gain": 0.339
+  "gain": 0.339,
+  "situations": [
+   [
+    "bulle-message",
+    0.512
+   ]
+  ]
  },
  {
   "id": "animaux-t016",
@@ -4249,7 +5039,13 @@
   "duree": 0.34,
   "source": "Interactions",
   "entendu": "grincement aigu",
-  "gain": 0.394
+  "gain": 0.394,
+  "situations": [
+   [
+    "glissade",
+    0.452
+   ]
+  ]
  },
  {
   "id": "retro-122",
@@ -4439,7 +5235,13 @@
   "duree": 0.47,
   "source": "Interactions",
   "entendu": "boing",
-  "gain": 0.339
+  "gain": 0.339,
+  "situations": [
+   [
+    "teleportation",
+    0.418
+   ]
+  ]
  },
  {
   "id": "retro-142",
@@ -4519,7 +5321,17 @@
   "duree": 0.86,
   "source": "Negative Sounds",
   "entendu": "Sound effect",
-  "gain": 0.359
+  "gain": 0.359,
+  "situations": [
+   [
+    "teleportation",
+    0.437
+   ],
+   [
+    "laser",
+    0.397
+   ]
+  ]
  },
  {
   "id": "erreur-014",
@@ -5001,7 +5813,13 @@
   "duree": 0.34,
   "source": "Positive Sounds",
   "entendu": "petit air",
-  "gain": 0.162
+  "gain": 0.162,
+  "situations": [
+   [
+    "saut-jeu",
+    0.697
+   ]
+  ]
  },
  {
   "id": "reussite-033",
@@ -5021,7 +5839,13 @@
   "duree": 0.44,
   "source": "Positive Sounds",
   "entendu": "petit air",
-  "gain": 0.168
+  "gain": 0.168,
+  "situations": [
+   [
+    "saut-jeu",
+    0.724
+   ]
+  ]
  },
  {
   "id": "retro-171",
@@ -5132,7 +5956,13 @@
   "source": "Weird Sounds",
   "entendu": "Vehicle",
   "ancien": "bruitages/retro/retro-181.mp3",
-  "gain": 0.14
+  "gain": 0.14,
+  "situations": [
+   [
+    "decollage",
+    0.353
+   ]
+  ]
  },
  {
   "id": "vehicule-t018",
@@ -5203,7 +6033,13 @@
   "duree": 0.31,
   "source": "Weird Sounds",
   "entendu": "petit air",
-  "gain": 0.254
+  "gain": 0.254,
+  "situations": [
+   [
+    "saut-jeu",
+    0.574
+   ]
+  ]
  },
  {
   "id": "retro-191",
@@ -5213,7 +6049,17 @@
   "duree": 1.65,
   "source": "Weird Sounds",
   "entendu": "boing",
-  "gain": 0.331
+  "gain": 0.331,
+  "situations": [
+   [
+    "teleportation",
+    0.371
+   ],
+   [
+    "chute-comique",
+    0.334
+   ]
+  ]
  },
  {
   "id": "erreur-025",
@@ -5464,7 +6310,13 @@
   "source": "Falling Sounds",
   "entendu": "boing",
   "ancien": "bruitages/chute/chute-001.mp3",
-  "gain": 0.327
+  "gain": 0.327,
+  "situations": [
+   [
+    "ressort",
+    0.43
+   ]
+  ]
  },
  {
   "id": "porte-t008",
@@ -5537,7 +6389,13 @@
   "duree": 0.42,
   "source": "Jumping and Landing",
   "entendu": "petit air",
-  "gain": 0.16
+  "gain": 0.16,
+  "situations": [
+   [
+    "saut-jeu",
+    0.718
+   ]
+  ]
  },
  {
   "id": "retro-219",
@@ -5697,7 +6555,13 @@
   "duree": 0.24,
   "source": "Jumping and Landing",
   "entendu": "petit air",
-  "gain": 0.153
+  "gain": 0.153,
+  "situations": [
+   [
+    "saut-jeu",
+    0.736
+   ]
+  ]
  },
  {
   "id": "retro-235",
@@ -5747,7 +6611,13 @@
   "duree": 0.5,
   "source": "Jumping and Landing",
   "entendu": "Chirp tone",
-  "gain": 0.174
+  "gain": 0.174,
+  "situations": [
+   [
+    "saut-jeu",
+    0.711
+   ]
+  ]
  },
  {
   "id": "retro-240",
@@ -5870,7 +6740,17 @@
   "duree": 0.91,
   "source": "Portals and Transitions",
   "entendu": "petit air",
-  "gain": 0.343
+  "gain": 0.343,
+  "situations": [
+   [
+    "bonus",
+    0.435
+   ],
+   [
+    "ordinateur",
+    0.421
+   ]
+  ]
  },
  {
   "id": "retro-249",
@@ -5910,7 +6790,13 @@
   "duree": 1.33,
   "source": "Cannon",
   "entendu": "coup de feu",
-  "gain": 0.347
+  "gain": 0.347,
+  "situations": [
+   [
+    "canon",
+    0.561
+   ]
+  ]
  },
  {
   "id": "percussion-t008",
@@ -5964,7 +6850,13 @@
   "source": "Grenade Whistles",
   "entendu": "passage rapide (whoosh)",
   "ancien": "bruitages/tir/tir-012.mp3",
-  "gain": 0.316
+  "gain": 0.316,
+  "situations": [
+   [
+    "teleportation",
+    0.535
+   ]
+  ]
  },
  {
   "id": "futuriste-078",
@@ -6014,7 +6906,13 @@
   "duree": 0.39,
   "source": "Lasers",
   "entendu": "Sound effect",
-  "gain": 0.282
+  "gain": 0.282,
+  "situations": [
+   [
+    "laser",
+    0.454
+   ]
+  ]
  },
  {
   "id": "futuriste-083",
@@ -6024,7 +6922,17 @@
   "duree": 1.07,
   "source": "Lasers",
   "entendu": "petit air",
-  "gain": 0.417
+  "gain": 0.417,
+  "situations": [
+   [
+    "laser",
+    0.37
+   ],
+   [
+    "teleportation",
+    0.368
+   ]
+  ]
  },
  {
   "id": "futuriste-085",
@@ -6074,7 +6982,13 @@
   "duree": 0.5,
   "source": "Machinegun",
   "entendu": "coup de feu",
-  "gain": 0.432
+  "gain": 0.432,
+  "situations": [
+   [
+    "tir",
+    0.263
+   ]
+  ]
  },
  {
   "id": "objet-t024",
@@ -6117,7 +7031,21 @@
   "duree": 0.68,
   "source": "Shotgun",
   "entendu": "coup sec",
-  "gain": 0.7
+  "gain": 0.7,
+  "situations": [
+   [
+    "laser",
+    0.455
+   ],
+   [
+    "impact-fort",
+    0.423
+   ],
+   [
+    "tir",
+    0.374
+   ]
+  ]
  },
  {
   "id": "tir-032",
@@ -6127,7 +7055,13 @@
   "duree": 0.68,
   "source": "Shotgun",
   "entendu": "coup de feu",
-  "gain": 0.302
+  "gain": 0.302,
+  "situations": [
+   [
+    "laser",
+    0.46
+   ]
+  ]
  },
  {
   "id": "objet-t027",
@@ -6265,7 +7199,17 @@
   "source": "75-cc0-breaking-falling-hit-sfx",
   "entendu": "quelque chose qui se brise",
   "ancien": "bruitages/chute/chute-013.mp3",
-  "gain": 0.902
+  "gain": 0.902,
+  "situations": [
+   [
+    "bois-casse",
+    0.358
+   ],
+   [
+    "assiette-casse",
+    0.334
+   ]
+  ]
  },
  {
   "id": "casse-t005",
@@ -6276,7 +7220,13 @@
   "source": "sfx_breaking_and_falling",
   "entendu": "quelque chose qui se brise",
   "ancien": "bruitages/chute/chute-014.mp3",
-  "gain": 0.977
+  "gain": 0.977,
+  "situations": [
+   [
+    "bois-casse",
+    0.27
+   ]
+  ]
  },
  {
   "id": "metal-t004",
@@ -6309,7 +7259,13 @@
   "source": "sfx_breaking_and_falling",
   "entendu": "quelque chose qui se brise",
   "ancien": "bruitages/chute/chute-017.mp3",
-  "gain": 0.822
+  "gain": 0.822,
+  "situations": [
+   [
+    "ecroulement",
+    0.266
+   ]
+  ]
  },
  {
   "id": "verre-t003",
@@ -6320,7 +7276,17 @@
   "source": "sfx_breaking_and_falling",
   "entendu": "tintement",
   "ancien": "bruitages/chute/chute-020.mp3",
-  "gain": 0.966
+  "gain": 0.966,
+  "situations": [
+   [
+    "couverts",
+    0.338
+   ],
+   [
+    "assiette-casse",
+    0.331
+   ]
+  ]
  },
  {
   "id": "passage-t006",
@@ -6331,7 +7297,17 @@
   "source": "sfx_breaking_and_falling",
   "entendu": "claque",
   "ancien": "bruitages/verre/verre-017.mp3",
-  "gain": 0.966
+  "gain": 0.966,
+  "situations": [
+   [
+    "claque",
+    0.423
+   ],
+   [
+    "coup-poing",
+    0.415
+   ]
+  ]
  },
  {
   "id": "percussion-t010",
@@ -6364,7 +7340,13 @@
   "source": "sfx_breaking_and_falling",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/verre/verre-022.mp3",
-  "gain": 0.684
+  "gain": 0.684,
+  "situations": [
+   [
+    "pieces",
+    0.402
+   ]
+  ]
  },
  {
   "id": "verre-023",
@@ -6374,7 +7356,13 @@
   "duree": 0.34,
   "source": "sfx_breaking_and_falling",
   "entendu": "petit air",
-  "gain": 0.531
+  "gain": 0.531,
+  "situations": [
+   [
+    "trinquer",
+    0.222
+   ]
+  ]
  },
  {
   "id": "argent-t002",
@@ -6385,7 +7373,13 @@
   "source": "sfx_breaking_and_falling",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/verre/verre-024.mp3",
-  "gain": 1.023
+  "gain": 1.023,
+  "situations": [
+   [
+    "pieces",
+    0.283
+   ]
+  ]
  },
  {
   "id": "argent-t003",
@@ -6396,7 +7390,13 @@
   "source": "sfx_breaking_and_falling",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/verre/verre-025.mp3",
-  "gain": 0.923
+  "gain": 0.923,
+  "situations": [
+   [
+    "pieces",
+    0.31
+   ]
+  ]
  },
  {
   "id": "verre-026",
@@ -6406,7 +7406,13 @@
   "duree": 0.52,
   "source": "sfx_breaking_and_falling",
   "entendu": "petit air",
-  "gain": 0.759
+  "gain": 0.759,
+  "situations": [
+   [
+    "pieces",
+    0.278
+   ]
+  ]
  },
  {
   "id": "percussion-t012",
@@ -6428,7 +7434,13 @@
   "source": "sfx_breaking_and_falling",
   "entendu": "petit air",
   "ancien": "bruitages/impact/impact-041.mp3",
-  "gain": 0.55
+  "gain": 0.55,
+  "situations": [
+   [
+    "porte-frappe",
+    0.317
+   ]
+  ]
  },
  {
   "id": "impact-046",
@@ -6438,7 +7450,17 @@
   "duree": 0.39,
   "source": "sfx_breaking_and_falling",
   "entendu": "on frappe",
-  "gain": 0.55
+  "gain": 0.55,
+  "situations": [
+   [
+    "impact-sourd",
+    0.461
+   ],
+   [
+    "chute-sol",
+    0.402
+   ]
+  ]
  },
  {
   "id": "bois-t013",
@@ -6459,7 +7481,13 @@
   "duree": 0.78,
   "source": "sfx_breaking_and_falling",
   "entendu": "Dishes",
-  "gain": 0.955
+  "gain": 0.955,
+  "situations": [
+   [
+    "assiette-casse",
+    0.272
+   ]
+  ]
  },
  {
   "id": "porte-t009",
@@ -6502,7 +7530,21 @@
   "source": "sfx_breaking_and_falling",
   "entendu": "quelque chose qui se brise",
   "ancien": "bruitages/metal/metal-104.mp3",
-  "gain": 0.923
+  "gain": 0.923,
+  "situations": [
+   [
+    "vitre-brise",
+    0.549
+   ],
+   [
+    "assiette-casse",
+    0.506
+   ],
+   [
+    "verre-brise",
+    0.497
+   ]
+  ]
  },
  {
   "id": "percussion-t013",
@@ -6524,7 +7566,13 @@
   "source": "sfx_breaking_and_falling",
   "entendu": "on frappe",
   "ancien": "bruitages/metal/metal-106.mp3",
-  "gain": 0.776
+  "gain": 0.776,
+  "situations": [
+   [
+    "porte-frappe",
+    0.26
+   ]
+  ]
  },
  {
   "id": "bois-t015",
@@ -6651,7 +7699,13 @@
   "duree": 19.93,
   "source": "dripping-water-loop",
   "entendu": "goutte",
-  "gain": 0.692
+  "gain": 0.692,
+  "situations": [
+   [
+    "goutte",
+    0.444
+   ]
+  ]
  },
  {
   "id": "clavier-001",
@@ -6661,7 +7715,17 @@
   "duree": 6.03,
   "source": "Generated Typing",
   "entendu": "frappe au clavier",
-  "gain": 0.902
+  "gain": 0.902,
+  "situations": [
+   [
+    "clavier",
+    0.476
+   ],
+   [
+    "machine-ecrire",
+    0.407
+   ]
+  ]
  },
  {
   "id": "clavier-002",
@@ -6671,7 +7735,17 @@
   "duree": 6.03,
   "source": "Generated Typing",
   "entendu": "frappe au clavier",
-  "gain": 0.944
+  "gain": 0.944,
+  "situations": [
+   [
+    "machine-ecrire",
+    0.462
+   ],
+   [
+    "clavier",
+    0.442
+   ]
+  ]
  },
  {
   "id": "clavier-003",
@@ -6681,7 +7755,17 @@
   "duree": 6.03,
   "source": "Generated Typing",
   "entendu": "frappe au clavier",
-  "gain": 0.955
+  "gain": 0.955,
+  "situations": [
+   [
+    "machine-ecrire",
+    0.475
+   ],
+   [
+    "clavier",
+    0.442
+   ]
+  ]
  },
  {
   "id": "clavier-004",
@@ -6691,7 +7775,17 @@
   "duree": 5.85,
   "source": "Generated Typing",
   "entendu": "frappe au clavier",
-  "gain": 0.912
+  "gain": 0.912,
+  "situations": [
+   [
+    "machine-ecrire",
+    0.476
+   ],
+   [
+    "clavier",
+    0.461
+   ]
+  ]
  },
  {
   "id": "clavier-005",
@@ -6701,7 +7795,17 @@
   "duree": 6.03,
   "source": "Generated Typing",
   "entendu": "frappe au clavier",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "machine-ecrire",
+    0.413
+   ],
+   [
+    "clavier",
+    0.374
+   ]
+  ]
  },
  {
   "id": "clavier-006",
@@ -6711,7 +7815,17 @@
   "duree": 6.03,
   "source": "Generated Typing",
   "entendu": "frappe au clavier",
-  "gain": 0.923
+  "gain": 0.923,
+  "situations": [
+   [
+    "machine-ecrire",
+    0.388
+   ],
+   [
+    "clavier",
+    0.387
+   ]
+  ]
  },
  {
   "id": "clavier-007",
@@ -6721,7 +7835,17 @@
   "duree": 6.03,
   "source": "Generated Typing",
   "entendu": "frappe au clavier",
-  "gain": 0.902
+  "gain": 0.902,
+  "situations": [
+   [
+    "clavier",
+    0.393
+   ],
+   [
+    "machine-ecrire",
+    0.371
+   ]
+  ]
  },
  {
   "id": "clavier-008",
@@ -6731,7 +7855,17 @@
   "duree": 6.03,
   "source": "Human Typing",
   "entendu": "frappe au clavier",
-  "gain": 0.966
+  "gain": 0.966,
+  "situations": [
+   [
+    "machine-ecrire",
+    0.457
+   ],
+   [
+    "clavier",
+    0.45
+   ]
+  ]
  },
  {
   "id": "clavier-009",
@@ -6741,7 +7875,17 @@
   "duree": 6.03,
   "source": "Human Typing",
   "entendu": "frappe au clavier",
-  "gain": 0.944
+  "gain": 0.944,
+  "situations": [
+   [
+    "clavier",
+    0.459
+   ],
+   [
+    "machine-ecrire",
+    0.446
+   ]
+  ]
  },
  {
   "id": "clavier-010",
@@ -6751,7 +7895,17 @@
   "duree": 5.88,
   "source": "Human Typing",
   "entendu": "frappe au clavier",
-  "gain": 0.902
+  "gain": 0.902,
+  "situations": [
+   [
+    "machine-ecrire",
+    0.446
+   ],
+   [
+    "clavier",
+    0.428
+   ]
+  ]
  },
  {
   "id": "clavier-011",
@@ -6761,7 +7915,17 @@
   "duree": 5.9,
   "source": "Human Typing",
   "entendu": "frappe au clavier",
-  "gain": 0.966
+  "gain": 0.966,
+  "situations": [
+   [
+    "machine-ecrire",
+    0.492
+   ],
+   [
+    "clavier",
+    0.489
+   ]
+  ]
  },
  {
   "id": "clavier-012",
@@ -6771,7 +7935,17 @@
   "duree": 6.03,
   "source": "Human Typing",
   "entendu": "frappe au clavier",
-  "gain": 0.989
+  "gain": 0.989,
+  "situations": [
+   [
+    "clavier",
+    0.489
+   ],
+   [
+    "machine-ecrire",
+    0.482
+   ]
+  ]
  },
  {
   "id": "clavier-013",
@@ -6781,7 +7955,17 @@
   "duree": 5.41,
   "source": "Human Typing",
   "entendu": "frappe au clavier",
-  "gain": 0.989
+  "gain": 0.989,
+  "situations": [
+   [
+    "clavier",
+    0.455
+   ],
+   [
+    "machine-ecrire",
+    0.443
+   ]
+  ]
  },
  {
   "id": "clavier-014",
@@ -6791,7 +7975,17 @@
   "duree": 6.03,
   "source": "Human Typing",
   "entendu": "frappe au clavier",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "machine-ecrire",
+    0.494
+   ],
+   [
+    "clavier",
+    0.492
+   ]
+  ]
  },
  {
   "id": "clavier-015",
@@ -6801,7 +7995,17 @@
   "duree": 6.03,
   "source": "Human Typing",
   "entendu": "frappe au clavier",
-  "gain": 0.977
+  "gain": 0.977,
+  "situations": [
+   [
+    "machine-ecrire",
+    0.469
+   ],
+   [
+    "clavier",
+    0.433
+   ]
+  ]
  },
  {
   "id": "clavier-016",
@@ -6811,7 +8015,17 @@
   "duree": 4.28,
   "source": "Human Typing",
   "entendu": "frappe au clavier",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "machine-ecrire",
+    0.473
+   ],
+   [
+    "clavier",
+    0.44
+   ]
+  ]
  },
  {
   "id": "clavier-017",
@@ -6831,7 +8045,17 @@
   "duree": 0.21,
   "source": "Single Keys",
   "entendu": "frappe au clavier",
-  "gain": 0.891
+  "gain": 0.891,
+  "situations": [
+   [
+    "clavier",
+    0.41
+   ],
+   [
+    "machine-ecrire",
+    0.31
+   ]
+  ]
  },
  {
   "id": "clavier-019",
@@ -6841,7 +8065,17 @@
   "duree": 0.21,
   "source": "Single Keys",
   "entendu": "frappe au clavier",
-  "gain": 0.912
+  "gain": 0.912,
+  "situations": [
+   [
+    "machine-ecrire",
+    0.299
+   ],
+   [
+    "clavier",
+    0.274
+   ]
+  ]
  },
  {
   "id": "clavier-020",
@@ -6861,7 +8095,17 @@
   "duree": 0.18,
   "source": "Single Keys",
   "entendu": "frappe au clavier",
-  "gain": 0.912
+  "gain": 0.912,
+  "situations": [
+   [
+    "clavier",
+    0.412
+   ],
+   [
+    "machine-ecrire",
+    0.35
+   ]
+  ]
  },
  {
   "id": "clavier-023",
@@ -6871,7 +8115,17 @@
   "duree": 0.18,
   "source": "Single Keys",
   "entendu": "frappe au clavier",
-  "gain": 0.912
+  "gain": 0.912,
+  "situations": [
+   [
+    "clavier",
+    0.33
+   ],
+   [
+    "machine-ecrire",
+    0.249
+   ]
+  ]
  },
  {
   "id": "clavier-025",
@@ -6891,7 +8145,17 @@
   "duree": 0.26,
   "source": "Single Keys",
   "entendu": "frappe au clavier",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "clavier",
+    0.379
+   ],
+   [
+    "machine-ecrire",
+    0.3
+   ]
+  ]
  },
  {
   "id": "clavier-027",
@@ -6901,7 +8165,13 @@
   "duree": 0.18,
   "source": "Single Keys",
   "entendu": "Typewriter",
-  "gain": 0.966
+  "gain": 0.966,
+  "situations": [
+   [
+    "machine-ecrire",
+    0.303
+   ]
+  ]
  },
  {
   "id": "clavier-028",
@@ -6911,7 +8181,13 @@
   "duree": 0.21,
   "source": "Single Keys",
   "entendu": "frappe au clavier",
-  "gain": 0.891
+  "gain": 0.891,
+  "situations": [
+   [
+    "clavier",
+    0.377
+   ]
+  ]
  },
  {
   "id": "clavier-029",
@@ -6921,7 +8197,17 @@
   "duree": 0.24,
   "source": "Single Keys",
   "entendu": "frappe au clavier",
-  "gain": 0.881
+  "gain": 0.881,
+  "situations": [
+   [
+    "clavier",
+    0.423
+   ],
+   [
+    "machine-ecrire",
+    0.356
+   ]
+  ]
  },
  {
   "id": "clavier-031",
@@ -6931,7 +8217,17 @@
   "duree": 0.21,
   "source": "Single Keys",
   "entendu": "frappe au clavier",
-  "gain": 0.977
+  "gain": 0.977,
+  "situations": [
+   [
+    "clavier",
+    0.377
+   ],
+   [
+    "machine-ecrire",
+    0.34
+   ]
+  ]
  },
  {
   "id": "clavier-032",
@@ -6941,7 +8237,17 @@
   "duree": 0.24,
   "source": "Single Keys",
   "entendu": "frappe au clavier",
-  "gain": 0.944
+  "gain": 0.944,
+  "situations": [
+   [
+    "clavier",
+    0.283
+   ],
+   [
+    "machine-ecrire",
+    0.238
+   ]
+  ]
  },
  {
   "id": "clavier-034",
@@ -6951,7 +8257,17 @@
   "duree": 0.21,
   "source": "Single Keys",
   "entendu": "frappe au clavier",
-  "gain": 0.977
+  "gain": 0.977,
+  "situations": [
+   [
+    "clavier",
+    0.455
+   ],
+   [
+    "machine-ecrire",
+    0.379
+   ]
+  ]
  },
  {
   "id": "clavier-035",
@@ -6971,7 +8287,17 @@
   "duree": 0.18,
   "source": "Single Keys",
   "entendu": "frappe au clavier",
-  "gain": 0.944
+  "gain": 0.944,
+  "situations": [
+   [
+    "clavier",
+    0.377
+   ],
+   [
+    "machine-ecrire",
+    0.332
+   ]
+  ]
  },
  {
   "id": "clavier-039",
@@ -6991,7 +8317,17 @@
   "duree": 0.24,
   "source": "Single Keys",
   "entendu": "frappe au clavier",
-  "gain": 0.944
+  "gain": 0.944,
+  "situations": [
+   [
+    "clavier",
+    0.317
+   ],
+   [
+    "machine-ecrire",
+    0.236
+   ]
+  ]
  },
  {
   "id": "clavier-041",
@@ -7031,7 +8367,17 @@
   "duree": 0.24,
   "source": "Single Keys",
   "entendu": "frappe au clavier",
-  "gain": 0.989
+  "gain": 0.989,
+  "situations": [
+   [
+    "clavier",
+    0.358
+   ],
+   [
+    "machine-ecrire",
+    0.323
+   ]
+  ]
  },
  {
   "id": "clavier-045",
@@ -7041,7 +8387,17 @@
   "duree": 0.21,
   "source": "Single Keys",
   "entendu": "frappe au clavier",
-  "gain": 0.902
+  "gain": 0.902,
+  "situations": [
+   [
+    "clavier",
+    0.405
+   ],
+   [
+    "machine-ecrire",
+    0.355
+   ]
+  ]
  },
  {
   "id": "clavier-046",
@@ -7051,7 +8407,17 @@
   "duree": 0.21,
   "source": "Single Keys",
   "entendu": "frappe au clavier",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "clavier",
+    0.304
+   ],
+   [
+    "machine-ecrire",
+    0.252
+   ]
+  ]
  },
  {
   "id": "clavier-047",
@@ -7061,7 +8427,13 @@
   "duree": 0.24,
   "source": "Single Keys",
   "entendu": "frappe au clavier",
-  "gain": 0.944
+  "gain": 0.944,
+  "situations": [
+   [
+    "clavier",
+    0.263
+   ]
+  ]
  },
  {
   "id": "clavier-048",
@@ -7081,7 +8453,17 @@
   "duree": 0.24,
   "source": "Single Keys",
   "entendu": "frappe au clavier",
-  "gain": 0.977
+  "gain": 0.977,
+  "situations": [
+   [
+    "clavier",
+    0.427
+   ],
+   [
+    "machine-ecrire",
+    0.34
+   ]
+  ]
  },
  {
   "id": "coeur-t006",
@@ -7113,7 +8495,13 @@
   "duree": 6.03,
   "source": "scorchers-foley-sounds",
   "entendu": "Animal",
-  "gain": 0.661
+  "gain": 0.661,
+  "situations": [
+   [
+    "cochon",
+    0.488
+   ]
+  ]
  },
  {
   "id": "horloge-001",
@@ -7123,7 +8511,13 @@
   "duree": 3.16,
   "source": "Ambience",
   "entendu": "tic-tac",
-  "gain": 0.389
+  "gain": 0.389,
+  "situations": [
+   [
+    "tic-tac",
+    0.392
+   ]
+  ]
  },
  {
   "id": "vehicule-t022",
@@ -7145,7 +8539,13 @@
   "source": "Cloth, Rustle",
   "entendu": "Zipper (clothing)",
   "ancien": "bruitages/orage/orage-002.mp3",
-  "gain": 0.966
+  "gain": 0.966,
+  "situations": [
+   [
+    "fermeture-eclair",
+    0.464
+   ]
+  ]
  },
  {
   "id": "eau-t004",
@@ -7350,7 +8750,13 @@
   "source": "Impacts",
   "entendu": "on frappe",
   "ancien": "bruitages/pas/pas-047.mp3",
-  "gain": 0.841
+  "gain": 0.841,
+  "situations": [
+   [
+    "bois-choc",
+    0.334
+   ]
+  ]
  },
  {
   "id": "porte-t010",
@@ -7372,7 +8778,17 @@
   "source": "Impacts",
   "entendu": "quelque chose qui se brise",
   "ancien": "bruitages/impact/impact-054.mp3",
-  "gain": 0.832
+  "gain": 0.832,
+  "situations": [
+   [
+    "couverts",
+    0.361
+   ],
+   [
+    "assiette-casse",
+    0.321
+   ]
+  ]
  },
  {
   "id": "verre-t007",
@@ -7383,7 +8799,17 @@
   "source": "Impacts",
   "entendu": "tintement",
   "ancien": "bruitages/impact/impact-055.mp3",
-  "gain": 0.716
+  "gain": 0.716,
+  "situations": [
+   [
+    "couverts",
+    0.425
+   ],
+   [
+    "vitre-brise",
+    0.336
+   ]
+  ]
  },
  {
   "id": "bois-t023",
@@ -7394,7 +8820,17 @@
   "source": "Impacts",
   "entendu": "on frappe",
   "ancien": "bruitages/impact/impact-057.mp3",
-  "gain": 0.923
+  "gain": 0.923,
+  "situations": [
+   [
+    "bois-choc",
+    0.445
+   ],
+   [
+    "porte-frappe",
+    0.366
+   ]
+  ]
  },
  {
   "id": "bois-t024",
@@ -7405,7 +8841,13 @@
   "source": "Impacts",
   "entendu": "on frappe",
   "ancien": "bruitages/impact/impact-059.mp3",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "bois-choc",
+    0.405
+   ]
+  ]
  },
  {
   "id": "bois-t025",
@@ -7416,7 +8858,13 @@
   "source": "Impacts",
   "entendu": "on frappe",
   "ancien": "bruitages/impact/impact-062.mp3",
-  "gain": 0.944
+  "gain": 0.944,
+  "situations": [
+   [
+    "porte-frappe",
+    0.268
+   ]
+  ]
  },
  {
   "id": "verre-t008",
@@ -7427,7 +8875,17 @@
   "source": "Impacts",
   "entendu": "tintement",
   "ancien": "bruitages/impact/impact-063.mp3",
-  "gain": 0.631
+  "gain": 0.631,
+  "situations": [
+   [
+    "trinquer",
+    0.307
+   ],
+   [
+    "couverts",
+    0.301
+   ]
+  ]
  },
  {
   "id": "percussion-t014",
@@ -7448,7 +8906,13 @@
   "duree": 0.52,
   "source": "Impacts",
   "entendu": "Thunk",
-  "gain": 0.638
+  "gain": 0.638,
+  "situations": [
+   [
+    "impact-sourd",
+    0.239
+   ]
+  ]
  },
  {
   "id": "bois-t026",
@@ -7481,7 +8945,17 @@
   "source": "Impacts",
   "entendu": "on frappe",
   "ancien": "bruitages/impact/impact-070.mp3",
-  "gain": 0.61
+  "gain": 0.61,
+  "situations": [
+   [
+    "bois-choc",
+    0.385
+   ],
+   [
+    "porte-frappe",
+    0.362
+   ]
+  ]
  },
  {
   "id": "objet-t036",
@@ -7492,7 +8966,13 @@
   "source": "Impacts",
   "entendu": "Scrape",
   "ancien": "bruitages/impact/impact-075.mp3",
-  "gain": 0.61
+  "gain": 0.61,
+  "situations": [
+   [
+    "epee-degaine",
+    0.298
+   ]
+  ]
  },
  {
   "id": "impact-t012",
@@ -7503,7 +8983,13 @@
   "source": "Impacts",
   "entendu": "coup sec",
   "ancien": "bruitages/pas/pas-050.mp3",
-  "gain": 0.589
+  "gain": 0.589,
+  "situations": [
+   [
+    "coup-poing",
+    0.493
+   ]
+  ]
  },
  {
   "id": "papier-014",
@@ -7513,7 +8999,13 @@
   "duree": 1.44,
   "source": "Paper",
   "entendu": "papier froissé",
-  "gain": 0.989
+  "gain": 0.989,
+  "situations": [
+   [
+    "ecroulement",
+    0.362
+   ]
+  ]
  },
  {
   "id": "papier-015",
@@ -7523,7 +9015,13 @@
   "duree": 1.78,
   "source": "Paper",
   "entendu": "papier froissé",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "ecroulement",
+    0.382
+   ]
+  ]
  },
  {
   "id": "papier-019",
@@ -7544,7 +9042,13 @@
   "source": "Paper",
   "entendu": "Writing",
   "ancien": "bruitages/interface/interface-118.mp3",
-  "gain": 1.035
+  "gain": 1.035,
+  "situations": [
+   [
+    "stylo",
+    0.586
+   ]
+  ]
  },
  {
   "id": "futuriste-089",
@@ -7554,7 +9058,13 @@
   "duree": 5.49,
   "source": "Scifi",
   "entendu": "petit air",
-  "gain": 0.263
+  "gain": 0.263,
+  "situations": [
+   [
+    "teleportation",
+    0.451
+   ]
+  ]
  },
  {
   "id": "vehicule-t023",
@@ -7608,7 +9118,13 @@
   "source": "Scifi",
   "entendu": "Mechanisms",
   "ancien": "bruitages/futuriste/futuriste-095.mp3",
-  "gain": 0.575
+  "gain": 0.575,
+  "situations": [
+   [
+    "robot",
+    0.408
+   ]
+  ]
  },
  {
   "id": "metal-t006",
@@ -7619,7 +9135,13 @@
   "source": "Scifi",
   "entendu": "Mechanisms",
   "ancien": "bruitages/futuriste/futuriste-096.mp3",
-  "gain": 0.447
+  "gain": 0.447,
+  "situations": [
+   [
+    "robot",
+    0.479
+   ]
+  ]
  },
  {
   "id": "metal-t007",
@@ -7651,7 +9173,17 @@
   "source": "Technology",
   "entendu": "frappe au clavier",
   "ancien": "bruitages/futuriste/futuriste-099.mp3",
-  "gain": 0.646
+  "gain": 0.646,
+  "situations": [
+   [
+    "clavier",
+    0.391
+   ],
+   [
+    "machine-ecrire",
+    0.386
+   ]
+  ]
  },
  {
   "id": "interface-131",
@@ -7661,7 +9193,13 @@
   "duree": 1.52,
   "source": "UI",
   "entendu": "petit air",
-  "gain": 0.513
+  "gain": 0.513,
+  "situations": [
+   [
+    "cloche-ecole",
+    0.423
+   ]
+  ]
  },
  {
   "id": "cloche-t001",
@@ -7672,7 +9210,21 @@
   "source": "UI",
   "entendu": "cloche",
   "ancien": "bruitages/interface/interface-133.mp3",
-  "gain": 0.543
+  "gain": 0.543,
+  "situations": [
+   [
+    "cloche-eglise",
+    0.446
+   ],
+   [
+    "cloche-ecole",
+    0.387
+   ],
+   [
+    "reveil",
+    0.348
+   ]
+  ]
  },
  {
   "id": "cloche-t002",
@@ -7694,7 +9246,17 @@
   "source": "UI",
   "entendu": "cloche",
   "ancien": "bruitages/interface/interface-135.mp3",
-  "gain": 0.507
+  "gain": 0.507,
+  "situations": [
+   [
+    "cloche-eglise",
+    0.421
+   ],
+   [
+    "cloche-ecole",
+    0.377
+   ]
+  ]
  },
  {
   "id": "interface-139",
@@ -7745,7 +9307,21 @@
   "source": "UI",
   "entendu": "on frappe",
   "ancien": "bruitages/interface/interface-143.mp3",
-  "gain": 1.023
+  "gain": 1.023,
+  "situations": [
+   [
+    "bois-choc",
+    0.368
+   ],
+   [
+    "pierre-choc",
+    0.327
+   ],
+   [
+    "sort",
+    0.307
+   ]
+  ]
  },
  {
   "id": "metal-t008",
@@ -7786,7 +9362,13 @@
   "duree": 1.38,
   "source": "UI",
   "entendu": "ding",
-  "gain": 0.569
+  "gain": 0.569,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.62
+   ]
+  ]
  },
  {
   "id": "interface-151",
@@ -7796,7 +9378,13 @@
   "duree": 1.23,
   "source": "UI",
   "entendu": "ding",
-  "gain": 0.55
+  "gain": 0.55,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.524
+   ]
+  ]
  },
  {
   "id": "interface-155",
@@ -7806,7 +9394,13 @@
   "duree": 0.5,
   "source": "UI",
   "entendu": "Bouncing",
-  "gain": 0.923
+  "gain": 0.923,
+  "situations": [
+   [
+    "sort",
+    0.375
+   ]
+  ]
  },
  {
   "id": "interface-156",
@@ -7837,7 +9431,13 @@
   "duree": 10.5,
   "source": "Water",
   "entendu": "eau",
-  "gain": 0.417
+  "gain": 0.417,
+  "situations": [
+   [
+    "robinet",
+    0.398
+   ]
+  ]
  },
  {
   "id": "eau-010",
@@ -7847,7 +9447,13 @@
   "duree": 15.1,
   "source": "Water",
   "entendu": "eau",
-  "gain": 0.61
+  "gain": 0.61,
+  "situations": [
+   [
+    "robinet",
+    0.417
+   ]
+  ]
  },
  {
   "id": "objet-t037",
@@ -7912,7 +9518,13 @@
   "duree": 7.99,
   "source": "ticking-clock",
   "entendu": "tic-tac",
-  "gain": 0.716
+  "gain": 0.716,
+  "situations": [
+   [
+    "tic-tac",
+    0.39
+   ]
+  ]
  },
  {
   "id": "horloge-003",
@@ -7942,7 +9554,13 @@
   "duree": 0.55,
   "source": "slime_-_starninjas",
   "entendu": "son mou et mouillé",
-  "gain": 0.692
+  "gain": 0.692,
+  "situations": [
+   [
+    "visqueux",
+    0.358
+   ]
+  ]
  },
  {
   "id": "casse-t008",
@@ -8135,7 +9753,13 @@
   "source": "100-CC0-wood-metal-SFX",
   "entendu": "choc sourd",
   "ancien": "bruitages/metal/metal-142.mp3",
-  "gain": 0.631
+  "gain": 0.631,
+  "situations": [
+   [
+    "impact-sourd",
+    0.313
+   ]
+  ]
  },
  {
   "id": "metal-145",
@@ -8188,7 +9812,13 @@
   "source": "100-CC0-wood-metal-SFX",
   "entendu": "Typewriter",
   "ancien": "bruitages/metal/metal-153.mp3",
-  "gain": 0.7
+  "gain": 0.7,
+  "situations": [
+   [
+    "machine-ecrire",
+    0.299
+   ]
+  ]
  },
  {
   "id": "verre-t009",
@@ -8199,7 +9829,13 @@
   "source": "100-CC0-wood-metal-SFX",
   "entendu": "tintement",
   "ancien": "bruitages/metal/metal-156.mp3",
-  "gain": 0.646
+  "gain": 0.646,
+  "situations": [
+   [
+    "epee",
+    0.281
+   ]
+  ]
  },
  {
   "id": "argent-t004",
@@ -8220,7 +9856,17 @@
   "duree": 0.39,
   "source": "100-CC0-wood-metal-SFX",
   "entendu": "fracas",
-  "gain": 0.569
+  "gain": 0.569,
+  "situations": [
+   [
+    "impact-fort",
+    0.289
+   ],
+   [
+    "assiette-casse",
+    0.238
+   ]
+  ]
  },
  {
   "id": "metal-162",
@@ -8241,7 +9887,21 @@
   "source": "100-CC0-wood-metal-SFX",
   "entendu": "verre",
   "ancien": "bruitages/metal/metal-163.mp3",
-  "gain": 0.759
+  "gain": 0.759,
+  "situations": [
+   [
+    "vitre-brise",
+    0.327
+   ],
+   [
+    "assiette-casse",
+    0.284
+   ],
+   [
+    "verre-brise",
+    0.265
+   ]
+  ]
  },
  {
   "id": "horloge-t006",
@@ -8262,7 +9922,13 @@
   "duree": 0.31,
   "source": "100-CC0-wood-metal-SFX",
   "entendu": "on frappe",
-  "gain": 0.733
+  "gain": 0.733,
+  "situations": [
+   [
+    "porte-frappe",
+    0.222
+   ]
+  ]
  },
  {
   "id": "bois-025",
@@ -8347,7 +10013,17 @@
   "duree": 0.29,
   "source": "100-CC0-wood-metal-SFX",
   "entendu": "on frappe",
-  "gain": 0.569
+  "gain": 0.569,
+  "situations": [
+   [
+    "bois-choc",
+    0.374
+   ],
+   [
+    "porte-frappe",
+    0.324
+   ]
+  ]
  },
  {
   "id": "bois-037",
@@ -8357,7 +10033,17 @@
   "duree": 0.21,
   "source": "100-CC0-wood-metal-SFX",
   "entendu": "on frappe",
-  "gain": 0.479
+  "gain": 0.479,
+  "situations": [
+   [
+    "bois-choc",
+    0.305
+   ],
+   [
+    "porte-frappe",
+    0.257
+   ]
+  ]
  },
  {
   "id": "bois-038",
@@ -8377,7 +10063,13 @@
   "duree": 0.26,
   "source": "100-CC0-wood-metal-SFX",
   "entendu": "on frappe",
-  "gain": 0.891
+  "gain": 0.891,
+  "situations": [
+   [
+    "bois-choc",
+    0.335
+   ]
+  ]
  },
  {
   "id": "bois-044",
@@ -8387,7 +10079,13 @@
   "duree": 0.24,
   "source": "100-CC0-wood-metal-SFX",
   "entendu": "petit air",
-  "gain": 0.412
+  "gain": 0.412,
+  "situations": [
+   [
+    "porte-frappe",
+    0.263
+   ]
+  ]
  },
  {
   "id": "bois-045",
@@ -8397,7 +10095,13 @@
   "duree": 0.29,
   "source": "100-CC0-wood-metal-SFX",
   "entendu": "on frappe",
-  "gain": 0.785
+  "gain": 0.785,
+  "situations": [
+   [
+    "bois-choc",
+    0.318
+   ]
+  ]
  },
  {
   "id": "horloge-t008",
@@ -8449,7 +10153,13 @@
   "duree": 0.37,
   "source": "100-CC0-wood-metal-SFX",
   "entendu": "on frappe",
-  "gain": 0.437
+  "gain": 0.437,
+  "situations": [
+   [
+    "bois-choc",
+    0.453
+   ]
+  ]
  },
  {
   "id": "bois-053",
@@ -8469,7 +10179,17 @@
   "duree": 0.24,
   "source": "100-CC0-wood-metal-SFX",
   "entendu": "on frappe",
-  "gain": 0.716
+  "gain": 0.716,
+  "situations": [
+   [
+    "bois-choc",
+    0.393
+   ],
+   [
+    "porte-frappe",
+    0.297
+   ]
+  ]
  },
  {
   "id": "bois-055",
@@ -8500,7 +10220,13 @@
   "source": "100-CC0-wood-metal-SFX",
   "entendu": "porte",
   "ancien": "bruitages/bois/bois-058.mp3",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "porte-claque",
+    0.252
+   ]
+  ]
  },
  {
   "id": "bois-059",
@@ -8520,7 +10246,17 @@
   "duree": 6.03,
   "source": "2-wooden-squish-splatter-sequences",
   "entendu": "quelque chose qui se brise",
-  "gain": 0.452
+  "gain": 0.452,
+  "situations": [
+   [
+    "vitre-brise",
+    0.529
+   ],
+   [
+    "bois-casse",
+    0.472
+   ]
+  ]
  },
  {
   "id": "verre-t011",
@@ -8564,7 +10300,13 @@
   "source": "sword - StarNinjas",
   "entendu": "verre",
   "ancien": "bruitages/combat/combat-008.mp3",
-  "gain": 0.452
+  "gain": 0.452,
+  "situations": [
+   [
+    "epee",
+    0.372
+   ]
+  ]
  },
  {
   "id": "verre-t015",
@@ -8618,7 +10360,17 @@
   "duree": 0.91,
   "source": "sword_clash_-_starninjas_0",
   "entendu": "choc métallique",
-  "gain": 0.575
+  "gain": 0.575,
+  "situations": [
+   [
+    "epee",
+    0.457
+   ],
+   [
+    "epee-degaine",
+    0.396
+   ]
+  ]
  },
  {
   "id": "percussion-t020",
@@ -8672,7 +10424,17 @@
   "duree": 0.78,
   "source": "sword_clash_-_starninjas_0",
   "entendu": "choc métallique",
-  "gain": 0.966
+  "gain": 0.966,
+  "situations": [
+   [
+    "epee",
+    0.399
+   ],
+   [
+    "epee-degaine",
+    0.384
+   ]
+  ]
  },
  {
   "id": "animaux-t017",
@@ -8704,7 +10466,13 @@
   "source": "Keys, Locks, Door",
   "entendu": "Mechanisms",
   "ancien": "bruitages/porte/porte-033.mp3",
-  "gain": 0.376
+  "gain": 0.376,
+  "situations": [
+   [
+    "robot",
+    0.331
+   ]
+  ]
  },
  {
   "id": "porte-034",
@@ -8747,7 +10515,17 @@
   "source": "Keys, Locks, Door",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/porte/porte-039.mp3",
-  "gain": 0.966
+  "gain": 0.966,
+  "situations": [
+   [
+    "sac-pieces",
+    0.246
+   ],
+   [
+    "pieces",
+    0.244
+   ]
+  ]
  },
  {
   "id": "objet-t042",
@@ -8769,7 +10547,13 @@
   "source": "Keys, Locks, Door",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/porte/porte-041.mp3",
-  "gain": 1.202
+  "gain": 1.202,
+  "situations": [
+   [
+    "sac-pieces",
+    0.238
+   ]
+  ]
  },
  {
   "id": "objet-t044",
@@ -8791,7 +10575,17 @@
   "source": "Keys, Locks, Door",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/porte/porte-043.mp3",
-  "gain": 1.084
+  "gain": 1.084,
+  "situations": [
+   [
+    "pieces",
+    0.261
+   ],
+   [
+    "sac-pieces",
+    0.245
+   ]
+  ]
  },
  {
   "id": "metal-t011",
@@ -8813,7 +10607,21 @@
   "source": "Keys, Locks, Door",
   "entendu": "verre",
   "ancien": "bruitages/porte/porte-045.mp3",
-  "gain": 1.012
+  "gain": 1.012,
+  "situations": [
+   [
+    "verre-brise",
+    0.309
+   ],
+   [
+    "vitre-brise",
+    0.252
+   ],
+   [
+    "cle-serrure",
+    0.231
+   ]
+  ]
  },
  {
   "id": "metal-t012",
@@ -8824,7 +10632,13 @@
   "source": "Keys, Locks, Door",
   "entendu": "Keys jangling",
   "ancien": "bruitages/porte/porte-046.mp3",
-  "gain": 1.023
+  "gain": 1.023,
+  "situations": [
+   [
+    "cle-serrure",
+    0.232
+   ]
+  ]
  },
  {
   "id": "metal-t013",
@@ -8846,7 +10660,17 @@
   "source": "Keys, Locks, Door",
   "entendu": "grelot",
   "ancien": "bruitages/porte/porte-048.mp3",
-  "gain": 1.135
+  "gain": 1.135,
+  "situations": [
+   [
+    "pieces",
+    0.253
+   ],
+   [
+    "sac-pieces",
+    0.225
+   ]
+  ]
  },
  {
   "id": "metal-t014",
@@ -8857,7 +10681,13 @@
   "source": "Keys, Locks, Door",
   "entendu": "voiture",
   "ancien": "bruitages/porte/porte-049.mp3",
-  "gain": 1.95
+  "gain": 1.95,
+  "situations": [
+   [
+    "cle-serrure",
+    0.231
+   ]
+  ]
  },
  {
   "id": "argent-t007",
@@ -8868,7 +10698,17 @@
   "source": "Keys, Locks, Door",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/porte/porte-051.mp3",
-  "gain": 0.955
+  "gain": 0.955,
+  "situations": [
+   [
+    "sac-pieces",
+    0.261
+   ],
+   [
+    "pieces",
+    0.234
+   ]
+  ]
  },
  {
   "id": "verre-t022",
@@ -8879,7 +10719,21 @@
   "source": "Keys, Locks, Door",
   "entendu": "verre",
   "ancien": "bruitages/porte/porte-052.mp3",
-  "gain": 0.851
+  "gain": 0.851,
+  "situations": [
+   [
+    "verre-brise",
+    0.356
+   ],
+   [
+    "vitre-brise",
+    0.32
+   ],
+   [
+    "trinquer",
+    0.268
+   ]
+  ]
  },
  {
   "id": "objet-t045",
@@ -8923,7 +10777,17 @@
   "source": "Keys, Locks, Door",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/porte/porte-060.mp3",
-  "gain": 1.109
+  "gain": 1.109,
+  "situations": [
+   [
+    "pieces",
+    0.374
+   ],
+   [
+    "sac-pieces",
+    0.307
+   ]
+  ]
  },
  {
   "id": "objet-t047",
@@ -8945,7 +10809,13 @@
   "source": "Keys, Locks, Door",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/porte/porte-062.mp3",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "pieces",
+    0.347
+   ]
+  ]
  },
  {
   "id": "vehicule-t027",
@@ -8967,7 +10837,13 @@
   "source": "Keys, Locks, Door",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/porte/porte-064.mp3",
-  "gain": 0.676
+  "gain": 0.676,
+  "situations": [
+   [
+    "pieces",
+    0.482
+   ]
+  ]
  },
  {
   "id": "argent-t011",
@@ -8978,7 +10854,17 @@
   "source": "Keys, Locks, Door",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/porte/porte-065.mp3",
-  "gain": 1.202
+  "gain": 1.202,
+  "situations": [
+   [
+    "pieces",
+    0.37
+   ],
+   [
+    "sac-pieces",
+    0.35
+   ]
+  ]
  },
  {
   "id": "argent-t012",
@@ -8989,7 +10875,13 @@
   "source": "Keys, Locks, Door",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/porte/porte-066.mp3",
-  "gain": 0.871
+  "gain": 0.871,
+  "situations": [
+   [
+    "pieces",
+    0.367
+   ]
+  ]
  },
  {
   "id": "argent-t013",
@@ -9000,7 +10892,17 @@
   "source": "Keys, Locks, Door",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/porte/porte-069.mp3",
-  "gain": 0.989
+  "gain": 0.989,
+  "situations": [
+   [
+    "pieces",
+    0.281
+   ],
+   [
+    "sac-pieces",
+    0.238
+   ]
+  ]
  },
  {
   "id": "casse-t010",
@@ -9011,7 +10913,13 @@
   "source": "Keys, Locks, Door",
   "entendu": "quelque chose qui se brise",
   "ancien": "bruitages/porte/porte-071.mp3",
-  "gain": 0.708
+  "gain": 0.708,
+  "situations": [
+   [
+    "verre-brise",
+    0.351
+   ]
+  ]
  },
  {
   "id": "verre-t023",
@@ -9022,7 +10930,21 @@
   "source": "Keys, Locks, Door",
   "entendu": "quelque chose qui se brise",
   "ancien": "bruitages/porte/porte-072.mp3",
-  "gain": 1.288
+  "gain": 1.288,
+  "situations": [
+   [
+    "pieces",
+    0.315
+   ],
+   [
+    "verre-brise",
+    0.309
+   ],
+   [
+    "vitre-brise",
+    0.282
+   ]
+  ]
  },
  {
   "id": "clavier-t029",
@@ -9065,7 +10987,13 @@
   "source": "Keys, Locks, Door",
   "entendu": "voiture",
   "ancien": "bruitages/porte/porte-077.mp3",
-  "gain": 0.741
+  "gain": 0.741,
+  "situations": [
+   [
+    "cle-serrure",
+    0.343
+   ]
+  ]
  },
  {
   "id": "clavier-t031",
@@ -9086,7 +11014,17 @@
   "duree": 1.25,
   "source": "Keys, Locks, Door",
   "entendu": "porte",
-  "gain": 0.977
+  "gain": 0.977,
+  "situations": [
+   [
+    "porte-claque",
+    0.31
+   ],
+   [
+    "livre-ferme",
+    0.265
+   ]
+  ]
  },
  {
   "id": "argent-t014",
@@ -9097,7 +11035,17 @@
   "source": "Keys, Locks, Door",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/porte/porte-080.mp3",
-  "gain": 1.047
+  "gain": 1.047,
+  "situations": [
+   [
+    "cle-serrure",
+    0.266
+   ],
+   [
+    "sac-pieces",
+    0.264
+   ]
+  ]
  },
  {
   "id": "argent-t015",
@@ -9108,7 +11056,13 @@
   "source": "Keys, Locks, Door",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/porte/porte-082.mp3",
-  "gain": 1.0
+  "gain": 1.0,
+  "situations": [
+   [
+    "pieces",
+    0.313
+   ]
+  ]
  },
  {
   "id": "horloge-t011",
@@ -9129,7 +11083,13 @@
   "duree": 0.57,
   "source": "Money",
   "entendu": "pièces qui tombent",
-  "gain": 0.977
+  "gain": 0.977,
+  "situations": [
+   [
+    "pieces",
+    0.411
+   ]
+  ]
  },
  {
   "id": "clavier-t032",
@@ -9150,7 +11110,17 @@
   "duree": 0.52,
   "source": "Money",
   "entendu": "pièces qui tombent",
-  "gain": 0.708
+  "gain": 0.708,
+  "situations": [
+   [
+    "pieces",
+    0.342
+   ],
+   [
+    "sac-pieces",
+    0.291
+   ]
+  ]
  },
  {
   "id": "argent-037",
@@ -9160,7 +11130,17 @@
   "duree": 0.31,
   "source": "Money",
   "entendu": "pièces qui tombent",
-  "gain": 0.716
+  "gain": 0.716,
+  "situations": [
+   [
+    "pieces",
+    0.419
+   ],
+   [
+    "sac-pieces",
+    0.337
+   ]
+  ]
  },
  {
   "id": "argent-038",
@@ -9170,7 +11150,13 @@
   "duree": 0.29,
   "source": "Money",
   "entendu": "pièces qui tombent",
-  "gain": 1.0
+  "gain": 1.0,
+  "situations": [
+   [
+    "pieces",
+    0.391
+   ]
+  ]
  },
  {
   "id": "argent-040",
@@ -9180,7 +11166,13 @@
   "duree": 0.44,
   "source": "Money",
   "entendu": "pièces qui tombent",
-  "gain": 0.7
+  "gain": 0.7,
+  "situations": [
+   [
+    "pieces",
+    0.381
+   ]
+  ]
  },
  {
   "id": "argent-041",
@@ -9190,7 +11182,17 @@
   "duree": 0.94,
   "source": "Money",
   "entendu": "pièces qui tombent",
-  "gain": 1.0
+  "gain": 1.0,
+  "situations": [
+   [
+    "pieces",
+    0.371
+   ],
+   [
+    "sac-pieces",
+    0.309
+   ]
+  ]
  },
  {
   "id": "casse-t011",
@@ -9222,7 +11224,13 @@
   "duree": 0.39,
   "source": "Money",
   "entendu": "pièces qui tombent",
-  "gain": 1.012
+  "gain": 1.012,
+  "situations": [
+   [
+    "pieces",
+    0.276
+   ]
+  ]
  },
  {
   "id": "argent-047",
@@ -9306,7 +11314,13 @@
   "duree": 1.23,
   "source": "Paper & Stationery",
   "entendu": "Scissors",
-  "gain": 1.072
+  "gain": 1.072,
+  "situations": [
+   [
+    "ciseaux",
+    0.223
+   ]
+  ]
  },
  {
   "id": "papier-023",
@@ -9368,7 +11382,13 @@
   "source": "Paper & Stationery",
   "entendu": "Zipper (clothing)",
   "ancien": "bruitages/papier/papier-029.mp3",
-  "gain": 0.759
+  "gain": 0.759,
+  "situations": [
+   [
+    "fermeture-eclair",
+    0.242
+   ]
+  ]
  },
  {
   "id": "papier-030",
@@ -9564,7 +11584,17 @@
   "duree": 0.78,
   "source": "25-CC0-bang-sfx",
   "entendu": "feux d’artifice",
-  "gain": 0.759
+  "gain": 0.759,
+  "situations": [
+   [
+    "feu-artifice",
+    0.42
+   ],
+   [
+    "petard",
+    0.409
+   ]
+  ]
  },
  {
   "id": "porte-t015",
@@ -9575,7 +11605,21 @@
   "source": "25-CC0-bang-sfx",
   "entendu": "choc sourd",
   "ancien": "bruitages/feu-artifice/feu-artifice-002.mp3",
-  "gain": 0.966
+  "gain": 0.966,
+  "situations": [
+   [
+    "livre-ferme",
+    0.408
+   ],
+   [
+    "chute-objet",
+    0.367
+   ],
+   [
+    "impact-sourd",
+    0.326
+   ]
+  ]
  },
  {
   "id": "bois-t033",
@@ -9596,7 +11640,17 @@
   "duree": 0.84,
   "source": "25-CC0-bang-sfx",
   "entendu": "feux d’artifice",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "petard",
+    0.428
+   ],
+   [
+    "feu-artifice",
+    0.413
+   ]
+  ]
  },
  {
   "id": "feu-artifice-005",
@@ -9606,7 +11660,13 @@
   "duree": 0.55,
   "source": "25-CC0-bang-sfx",
   "entendu": "feux d’artifice",
-  "gain": 0.989
+  "gain": 0.989,
+  "situations": [
+   [
+    "petard",
+    0.507
+   ]
+  ]
  },
  {
   "id": "feu-artifice-006",
@@ -9616,7 +11676,13 @@
   "duree": 0.91,
   "source": "25-CC0-bang-sfx",
   "entendu": "feux d’artifice",
-  "gain": 0.661
+  "gain": 0.661,
+  "situations": [
+   [
+    "petard",
+    0.474
+   ]
+  ]
  },
  {
   "id": "feu-artifice-007",
@@ -9626,7 +11692,17 @@
   "duree": 0.78,
   "source": "25-CC0-bang-sfx",
   "entendu": "feux d’artifice",
-  "gain": 0.661
+  "gain": 0.661,
+  "situations": [
+   [
+    "petard",
+    0.424
+   ],
+   [
+    "feu-artifice",
+    0.384
+   ]
+  ]
  },
  {
   "id": "impact-t014",
@@ -9637,7 +11713,17 @@
   "source": "25-CC0-bang-sfx",
   "entendu": "choc sourd",
   "ancien": "bruitages/feu-artifice/feu-artifice-008.mp3",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "chute-sol",
+    0.305
+   ],
+   [
+    "impact-sourd",
+    0.281
+   ]
+  ]
  },
  {
   "id": "feu-artifice-012",
@@ -9669,7 +11755,17 @@
   "source": "25-CC0-bang-sfx",
   "entendu": "porte",
   "ancien": "bruitages/feu-artifice/feu-artifice-014.mp3",
-  "gain": 0.912
+  "gain": 0.912,
+  "situations": [
+   [
+    "livre-ferme",
+    0.387
+   ],
+   [
+    "porte-claque",
+    0.364
+   ]
+  ]
  },
  {
   "id": "objet-t052",
@@ -9680,7 +11776,13 @@
   "source": "25-CC0-bang-sfx",
   "entendu": "choc sourd",
   "ancien": "bruitages/feu-artifice/feu-artifice-015.mp3",
-  "gain": 0.944
+  "gain": 0.944,
+  "situations": [
+   [
+    "livre-ferme",
+    0.399
+   ]
+  ]
  },
  {
   "id": "feu-artifice-016",
@@ -9690,7 +11792,17 @@
   "duree": 0.81,
   "source": "25-CC0-bang-sfx",
   "entendu": "feux d’artifice",
-  "gain": 0.955
+  "gain": 0.955,
+  "situations": [
+   [
+    "petard",
+    0.425
+   ],
+   [
+    "feu-artifice",
+    0.388
+   ]
+  ]
  },
  {
   "id": "feu-artifice-018",
@@ -9700,7 +11812,17 @@
   "duree": 1.07,
   "source": "25-CC0-bang-sfx",
   "entendu": "feux d’artifice",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "feu-artifice",
+    0.411
+   ],
+   [
+    "petard",
+    0.339
+   ]
+  ]
  },
  {
   "id": "feu-artifice-019",
@@ -9710,7 +11832,13 @@
   "duree": 2.19,
   "source": "25-CC0-bang-sfx",
   "entendu": "feux d’artifice",
-  "gain": 0.912
+  "gain": 0.912,
+  "situations": [
+   [
+    "feu-artifice",
+    0.458
+   ]
+  ]
  },
  {
   "id": "feu-artifice-020",
@@ -9741,7 +11869,17 @@
   "duree": 6.03,
   "source": "25-cc0-bang-firework-sfx",
   "entendu": "feux d’artifice",
-  "gain": 0.767
+  "gain": 0.767,
+  "situations": [
+   [
+    "feu-artifice",
+    0.459
+   ],
+   [
+    "petard",
+    0.4
+   ]
+  ]
  },
  {
   "id": "clavier-t035",
@@ -9784,7 +11922,13 @@
   "source": "25-CC0-mud-sfx",
   "entendu": "Animal",
   "ancien": "bruitages/visqueux/visqueux-020.mp3",
-  "gain": 0.457
+  "gain": 0.457,
+  "situations": [
+   [
+    "cochon",
+    0.308
+   ]
+  ]
  },
  {
   "id": "visqueux-025",
@@ -9794,7 +11938,13 @@
   "duree": 0.29,
   "source": "25-CC0-mud-sfx",
   "entendu": "son mou et mouillé",
-  "gain": 0.582
+  "gain": 0.582,
+  "situations": [
+   [
+    "visqueux",
+    0.45
+   ]
+  ]
  },
  {
   "id": "animaux-t019",
@@ -9816,7 +11966,13 @@
   "source": "25-CC0-mud-sfx",
   "entendu": "cheval",
   "ancien": "bruitages/visqueux/visqueux-027.mp3",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "cheval-galop",
+    0.337
+   ]
+  ]
  },
  {
   "id": "visqueux-032",
@@ -9826,7 +11982,13 @@
   "duree": 0.37,
   "source": "25-CC0-mud-sfx",
   "entendu": "son mou et mouillé",
-  "gain": 0.7
+  "gain": 0.7,
+  "situations": [
+   [
+    "visqueux",
+    0.435
+   ]
+  ]
  },
  {
   "id": "horloge-t013",
@@ -9931,7 +12093,13 @@
   "source": "sfx_loops",
   "entendu": "eau",
   "ancien": "bruitages/comique/comique-039.mp3",
-  "gain": 0.243
+  "gain": 0.243,
+  "situations": [
+   [
+    "robinet",
+    0.224
+   ]
+  ]
  },
  {
   "id": "metal-t019",
@@ -9942,7 +12110,13 @@
   "source": "sfx_loops",
   "entendu": "bois",
   "ancien": "bruitages/comique/comique-042.mp3",
-  "gain": 0.422
+  "gain": 0.422,
+  "situations": [
+   [
+    "mauvaise-reponse",
+    0.53
+   ]
+  ]
  },
  {
   "id": "metal-t020",
@@ -10051,7 +12225,13 @@
   "source": "sfx_loops",
   "entendu": "bois",
   "ancien": "bruitages/retro/retro-262.mp3",
-  "gain": 0.912
+  "gain": 0.912,
+  "situations": [
+   [
+    "scie",
+    0.45
+   ]
+  ]
  },
  {
   "id": "eau-011",
@@ -10072,7 +12252,13 @@
   "source": "sfx_loops",
   "entendu": "moteur",
   "ancien": "bruitages/eau/eau-012.mp3",
-  "gain": 0.245
+  "gain": 0.245,
+  "situations": [
+   [
+    "machine",
+    0.375
+   ]
+  ]
  },
  {
   "id": "retro-263",
@@ -10092,7 +12278,13 @@
   "duree": 0.34,
   "source": "30-cc0-weird-sfx",
   "entendu": "boing",
-  "gain": 0.668
+  "gain": 0.668,
+  "situations": [
+   [
+    "ressort",
+    0.366
+   ]
+  ]
  },
  {
   "id": "pierre-t003",
@@ -10125,7 +12317,17 @@
   "source": "30-cc0-weird-sfx",
   "entendu": "plop",
   "ancien": "bruitages/comique/comique-068.mp3",
-  "gain": 0.861
+  "gain": 0.861,
+  "situations": [
+   [
+    "pop",
+    0.444
+   ],
+   [
+    "bulle-message",
+    0.42
+   ]
+  ]
  },
  {
   "id": "bulle-t014",
@@ -10136,7 +12338,21 @@
   "source": "30-cc0-weird-sfx",
   "entendu": "plop",
   "ancien": "bruitages/comique/comique-069.mp3",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "pop",
+    0.446
+   ],
+   [
+    "bulle-message",
+    0.355
+   ],
+   [
+    "bouchon",
+    0.347
+   ]
+  ]
  },
  {
   "id": "impact-t015",
@@ -10147,7 +12363,13 @@
   "source": "30-cc0-weird-sfx",
   "entendu": "Whack",
   "ancien": "bruitages/comique/comique-070.mp3",
-  "gain": 0.624
+  "gain": 0.624,
+  "situations": [
+   [
+    "coup-poing",
+    0.4
+   ]
+  ]
  },
  {
   "id": "eau-t008",
@@ -10190,7 +12412,13 @@
   "duree": 0.94,
   "source": "30-cc0-weird-sfx",
   "entendu": "petit air",
-  "gain": 0.646
+  "gain": 0.646,
+  "situations": [
+   [
+    "chute-comique",
+    0.41
+   ]
+  ]
  },
  {
   "id": "impact-080",
@@ -10200,7 +12428,13 @@
   "duree": 6.03,
   "source": "37-hitspunches",
   "entendu": "Whack",
-  "gain": 0.668
+  "gain": 0.668,
+  "situations": [
+   [
+    "coup-poing",
+    0.574
+   ]
+  ]
  },
  {
   "id": "vehicule-t034",
@@ -10222,7 +12456,13 @@
   "source": "water-splash-slime-sfx",
   "entendu": "plop",
   "ancien": "bruitages/visqueux/visqueux-040.mp3",
-  "gain": 0.432
+  "gain": 0.432,
+  "situations": [
+   [
+    "bulle-message",
+    0.481
+   ]
+  ]
  },
  {
   "id": "visqueux-041",
@@ -10252,7 +12492,21 @@
   "duree": 3.42,
   "source": "water-splash-slime-sfx",
   "entendu": "eau",
-  "gain": 0.624
+  "gain": 0.624,
+  "situations": [
+   [
+    "verser-eau",
+    0.394
+   ],
+   [
+    "robinet",
+    0.339
+   ],
+   [
+    "chasse-eau",
+    0.324
+   ]
+  ]
  },
  {
   "id": "eau-014",
@@ -10272,7 +12526,13 @@
   "duree": 3.58,
   "source": "water-splash-slime-sfx",
   "entendu": "eau",
-  "gain": 0.871
+  "gain": 0.871,
+  "situations": [
+   [
+    "robinet",
+    0.467
+   ]
+  ]
  },
  {
   "id": "visqueux-044",
@@ -10282,7 +12542,17 @@
   "duree": 0.31,
   "source": "water-splash-slime-sfx",
   "entendu": "goutte",
-  "gain": 0.989
+  "gain": 0.989,
+  "situations": [
+   [
+    "goutte",
+    0.482
+   ],
+   [
+    "visqueux",
+    0.387
+   ]
+  ]
  },
  {
   "id": "clavier-t036",
@@ -10303,7 +12573,13 @@
   "duree": 0.52,
   "source": "water-splash-slime-sfx",
   "entendu": "eau",
-  "gain": 0.977
+  "gain": 0.977,
+  "situations": [
+   [
+    "visqueux",
+    0.546
+   ]
+  ]
  },
  {
   "id": "eau-t009",
@@ -10421,7 +12697,17 @@
   "source": "water-splash-slime-sfx",
   "entendu": "plop",
   "ancien": "bruitages/visqueux/visqueux-059.mp3",
-  "gain": 0.776
+  "gain": 0.776,
+  "situations": [
+   [
+    "bulle-message",
+    0.325
+   ],
+   [
+    "pop",
+    0.299
+   ]
+  ]
  },
  {
   "id": "eau-017",
@@ -10441,7 +12727,17 @@
   "duree": 0.52,
   "source": "water-splash-slime-sfx",
   "entendu": "goutte",
-  "gain": 0.785
+  "gain": 0.785,
+  "situations": [
+   [
+    "visqueux",
+    0.415
+   ],
+   [
+    "goutte",
+    0.393
+   ]
+  ]
  },
  {
   "id": "eau-019",
@@ -10494,7 +12790,21 @@
   "source": "water-splash-slime-sfx",
   "entendu": "plop",
   "ancien": "bruitages/eau/eau-024.mp3",
-  "gain": 0.912
+  "gain": 0.912,
+  "situations": [
+   [
+    "bouchon",
+    0.365
+   ],
+   [
+    "pop",
+    0.355
+   ],
+   [
+    "goutte",
+    0.3
+   ]
+  ]
  },
  {
   "id": "eau-026",
@@ -10504,7 +12814,13 @@
   "duree": 1.04,
   "source": "water-splash-slime-sfx",
   "entendu": "eau",
-  "gain": 0.902
+  "gain": 0.902,
+  "situations": [
+   [
+    "plouf",
+    0.455
+   ]
+  ]
  },
  {
   "id": "eau-027",
@@ -10524,7 +12840,13 @@
   "duree": 0.6,
   "source": "water-splash-slime-sfx",
   "entendu": "son mou et mouillé",
-  "gain": 0.708
+  "gain": 0.708,
+  "situations": [
+   [
+    "visqueux",
+    0.38
+   ]
+  ]
  },
  {
   "id": "eau-029",
@@ -10555,7 +12877,13 @@
   "duree": 30.04,
   "source": "40-cc0-water-splash-slime-sfx",
   "entendu": "plop",
-  "gain": 0.432
+  "gain": 0.432,
+  "situations": [
+   [
+    "bulles",
+    0.503
+   ]
+  ]
  },
  {
   "id": "casse-005",
@@ -10565,7 +12893,13 @@
   "duree": 4.68,
   "source": "5-break-crunch-impacts",
   "entendu": "quelque chose qui se brise",
-  "gain": 0.724
+  "gain": 0.724,
+  "situations": [
+   [
+    "bois-casse",
+    0.511
+   ]
+  ]
  },
  {
   "id": "explosion-106",
@@ -10596,7 +12930,13 @@
   "source": "50-CC0-retro-synth-SFX",
   "entendu": "coup de feu",
   "ancien": "bruitages/explosion/explosion-109.mp3",
-  "gain": 0.61
+  "gain": 0.61,
+  "situations": [
+   [
+    "petard",
+    0.667
+   ]
+  ]
  },
  {
   "id": "explosion-110",
@@ -10636,7 +12976,17 @@
   "duree": 0.86,
   "source": "50-CC0-retro-synth-SFX",
   "entendu": "son électronique",
-  "gain": 0.851
+  "gain": 0.851,
+  "situations": [
+   [
+    "laser",
+    0.387
+   ],
+   [
+    "teleportation",
+    0.377
+   ]
+  ]
  },
  {
   "id": "futuriste-107",
@@ -10719,7 +13069,17 @@
   "source": "sci-fi-sfx",
   "entendu": "moteur",
   "ancien": "bruitages/comique/comique-087.mp3",
-  "gain": 0.468
+  "gain": 0.468,
+  "situations": [
+   [
+    "perceuse",
+    0.272
+   ],
+   [
+    "machine",
+    0.234
+   ]
+  ]
  },
  {
   "id": "futuriste-115",
@@ -10975,7 +13335,13 @@
   "source": "50-Free-SciFi-SFX-blacklodgegames.com",
   "entendu": "petit air",
   "ancien": "bruitages/futuriste/futuriste-156.mp3",
-  "gain": 0.457
+  "gain": 0.457,
+  "situations": [
+   [
+    "dinosaure",
+    0.296
+   ]
+  ]
  },
  {
   "id": "futuriste-157",
@@ -10985,7 +13351,13 @@
   "duree": 1.25,
   "source": "50-Free-SciFi-SFX-blacklodgegames.com",
   "entendu": "Roar",
-  "gain": 0.543
+  "gain": 0.543,
+  "situations": [
+   [
+    "dinosaure",
+    0.295
+   ]
+  ]
  },
  {
   "id": "futuriste-159",
@@ -10995,7 +13367,25 @@
   "duree": 1.2,
   "source": "50-Free-SciFi-SFX-blacklodgegames.com",
   "entendu": "passage rapide (whoosh)",
-  "gain": 0.495
+  "gain": 0.495,
+  "situations": [
+   [
+    "passage",
+    0.365
+   ],
+   [
+    "sort",
+    0.354
+   ],
+   [
+    "teleportation",
+    0.285
+   ],
+   [
+    "passage-lourd",
+    0.27
+   ]
+  ]
  },
  {
   "id": "passage-t009",
@@ -11006,7 +13396,21 @@
   "source": "50-Free-SciFi-SFX-blacklodgegames.com",
   "entendu": "passage rapide (whoosh)",
   "ancien": "bruitages/futuriste/futuriste-160.mp3",
-  "gain": 0.335
+  "gain": 0.335,
+  "situations": [
+   [
+    "teleportation",
+    0.291
+   ],
+   [
+    "passage",
+    0.27
+   ],
+   [
+    "passage-lourd",
+    0.267
+   ]
+  ]
  },
  {
   "id": "futuriste-163",
@@ -11016,7 +13420,17 @@
   "duree": 1.15,
   "source": "50-Free-SciFi-SFX-blacklodgegames.com",
   "entendu": "petit air",
-  "gain": 0.556
+  "gain": 0.556,
+  "situations": [
+   [
+    "teleportation",
+    0.278
+   ],
+   [
+    "sort",
+    0.232
+   ]
+  ]
  },
  {
   "id": "animaux-t025",
@@ -11027,7 +13441,13 @@
   "source": "50-Free-SciFi-SFX-blacklodgegames.com",
   "entendu": "Roar",
   "ancien": "bruitages/futuriste/futuriste-166.mp3",
-  "gain": 0.363
+  "gain": 0.363,
+  "situations": [
+   [
+    "dinosaure",
+    0.419
+   ]
+  ]
  },
  {
   "id": "futuriste-167",
@@ -11057,7 +13477,17 @@
   "duree": 0.99,
   "source": "50-Free-SciFi-SFX-blacklodgegames.com",
   "entendu": "boing",
-  "gain": 0.442
+  "gain": 0.442,
+  "situations": [
+   [
+    "teleportation",
+    0.39
+   ],
+   [
+    "chute-comique",
+    0.348
+   ]
+  ]
  },
  {
   "id": "futuriste-175",
@@ -11118,7 +13548,13 @@
   "duree": 0.68,
   "source": "50-Free-SciFi-SFX-blacklodgegames.com",
   "entendu": "petit air",
-  "gain": 0.422
+  "gain": 0.422,
+  "situations": [
+   [
+    "dinosaure",
+    0.306
+   ]
+  ]
  },
  {
   "id": "futuriste-181",
@@ -11159,7 +13595,13 @@
   "source": "50-Free-SciFi-SFX-blacklodgegames.com",
   "entendu": "petit air",
   "ancien": "bruitages/futuriste/futuriste-187.mp3",
-  "gain": 0.331
+  "gain": 0.331,
+  "situations": [
+   [
+    "dinosaure",
+    0.25
+   ]
+  ]
  },
  {
   "id": "ressort-t011",
@@ -11180,7 +13622,13 @@
   "duree": 1.23,
   "source": "50-Free-SciFi-SFX-blacklodgegames.com",
   "entendu": "petit air",
-  "gain": 0.214
+  "gain": 0.214,
+  "situations": [
+   [
+    "teleportation",
+    0.358
+   ]
+  ]
  },
  {
   "id": "futuriste-192",
@@ -11221,7 +13669,13 @@
   "duree": 0.24,
   "source": "Sound%20Effects",
   "entendu": "plop",
-  "gain": 1.148
+  "gain": 1.148,
+  "situations": [
+   [
+    "bouchon",
+    0.226
+   ]
+  ]
  },
  {
   "id": "bulle-t019",
@@ -11232,7 +13686,13 @@
   "source": "Sound%20Effects",
   "entendu": "plop",
   "ancien": "bruitages/applaudissements/applaudissements-004.mp3",
-  "gain": 1.288
+  "gain": 1.288,
+  "situations": [
+   [
+    "pop",
+    0.331
+   ]
+  ]
  },
  {
   "id": "bois-t036",
@@ -11254,7 +13714,13 @@
   "source": "Sound%20Effects",
   "entendu": "Crunch",
   "ancien": "bruitages/papier/papier-064.mp3",
-  "gain": 1.274
+  "gain": 1.274,
+  "situations": [
+   [
+    "ecroulement",
+    0.352
+   ]
+  ]
  },
  {
   "id": "bois-062",
@@ -11264,7 +13730,17 @@
   "duree": 0.18,
   "source": "Sound%20Effects",
   "entendu": "on frappe",
-  "gain": 0.543
+  "gain": 0.543,
+  "situations": [
+   [
+    "bois-choc",
+    0.506
+   ],
+   [
+    "porte-frappe",
+    0.48
+   ]
+  ]
  },
  {
   "id": "bois-063",
@@ -11274,7 +13750,17 @@
   "duree": 0.42,
   "source": "Sound%20Effects",
   "entendu": "on frappe",
-  "gain": 0.944
+  "gain": 0.944,
+  "situations": [
+   [
+    "porte-frappe",
+    0.5
+   ],
+   [
+    "bois-choc",
+    0.462
+   ]
+  ]
  },
  {
   "id": "verre-030",
@@ -11294,7 +13780,13 @@
   "duree": 0.13,
   "source": "Sound%20Effects",
   "entendu": "plop",
-  "gain": 0.822
+  "gain": 0.822,
+  "situations": [
+   [
+    "bulle-message",
+    0.39
+   ]
+  ]
  },
  {
   "id": "retro-265",
@@ -11548,7 +14040,13 @@
   "source": "60-sci-fi-sfx_0",
   "entendu": "moteur",
   "ancien": "bruitages/retro/retro-295.mp3",
-  "gain": 0.302
+  "gain": 0.302,
+  "situations": [
+   [
+    "machine",
+    0.261
+   ]
+  ]
  },
  {
   "id": "vehicule-t039",
@@ -11611,7 +14109,17 @@
   "source": "60-sci-fi-sfx_0",
   "entendu": "tintement",
   "ancien": "bruitages/retro/retro-301.mp3",
-  "gain": 0.871
+  "gain": 0.871,
+  "situations": [
+   [
+    "vitre-brise",
+    0.264
+   ],
+   [
+    "verre-brise",
+    0.26
+   ]
+  ]
  },
  {
   "id": "retro-303",
@@ -11671,7 +14179,13 @@
   "duree": 0.24,
   "source": "60-sci-fi-sfx_0",
   "entendu": "petit air",
-  "gain": 0.966
+  "gain": 0.966,
+  "situations": [
+   [
+    "teleportation",
+    0.269
+   ]
+  ]
  },
  {
   "id": "retro-309",
@@ -11712,7 +14226,17 @@
   "duree": 2.4,
   "source": "60-sci-fi-sfx_0",
   "entendu": "petit air",
-  "gain": 0.646
+  "gain": 0.646,
+  "situations": [
+   [
+    "teleportation",
+    0.439
+   ],
+   [
+    "sort",
+    0.406
+   ]
+  ]
  },
  {
   "id": "retro-314",
@@ -11812,7 +14336,13 @@
   "duree": 6.03,
   "source": "60-cc0-sci-fi-sfx",
   "entendu": "petit air",
-  "gain": 0.638
+  "gain": 0.638,
+  "situations": [
+   [
+    "teleportation",
+    0.322
+   ]
+  ]
  },
  {
   "id": "clochette-t005",
@@ -11873,7 +14403,17 @@
   "duree": 0.68,
   "source": "Game_SFX_by_OwlishMedia_0",
   "entendu": "Chirp tone",
-  "gain": 0.123
+  "gain": 0.123,
+  "situations": [
+   [
+    "ordinateur",
+    0.433
+   ],
+   [
+    "scanner",
+    0.408
+   ]
+  ]
  },
  {
   "id": "retro-326",
@@ -11893,7 +14433,17 @@
   "duree": 0.86,
   "source": "Game_SFX_by_OwlishMedia_0",
   "entendu": "passage rapide (whoosh)",
-  "gain": 0.376
+  "gain": 0.376,
+  "situations": [
+   [
+    "saut-jeu",
+    0.603
+   ],
+   [
+    "bonus",
+    0.539
+   ]
+  ]
  },
  {
   "id": "retro-328",
@@ -11963,7 +14513,13 @@
   "duree": 0.18,
   "source": "Game_SFX_by_OwlishMedia_0",
   "entendu": "petit air",
-  "gain": 0.245
+  "gain": 0.245,
+  "situations": [
+   [
+    "piece-jeu",
+    0.52
+   ]
+  ]
  },
  {
   "id": "retro-335",
@@ -11993,7 +14549,17 @@
   "duree": 1.1,
   "source": "Game_SFX_by_OwlishMedia_0",
   "entendu": "son électronique",
-  "gain": 0.412
+  "gain": 0.412,
+  "situations": [
+   [
+    "piece-jeu",
+    0.443
+   ],
+   [
+    "ordinateur",
+    0.416
+   ]
+  ]
  },
  {
   "id": "vehicule-t040",
@@ -12035,7 +14601,17 @@
   "source": "Game_SFX_by_OwlishMedia_0",
   "entendu": "explosion",
   "ancien": "bruitages/retro/retro-341.mp3",
-  "gain": 0.427
+  "gain": 0.427,
+  "situations": [
+   [
+    "explosion",
+    0.534
+   ],
+   [
+    "canon",
+    0.533
+   ]
+  ]
  },
  {
   "id": "retro-342",
@@ -12045,7 +14621,17 @@
   "duree": 1.18,
   "source": "Game_SFX_by_OwlishMedia_0",
   "entendu": "explosion",
-  "gain": 0.519
+  "gain": 0.519,
+  "situations": [
+   [
+    "canon",
+    0.553
+   ],
+   [
+    "explosion",
+    0.544
+   ]
+  ]
  },
  {
   "id": "erreur-028",
@@ -12177,7 +14763,13 @@
   "duree": 0.63,
   "source": "Game_SFX_by_OwlishMedia_0",
   "entendu": "petit air",
-  "gain": 0.412
+  "gain": 0.412,
+  "situations": [
+   [
+    "bonus",
+    0.342
+   ]
+  ]
  },
  {
   "id": "retro-353",
@@ -12197,7 +14789,13 @@
   "duree": 0.94,
   "source": "Game_SFX_by_OwlishMedia_0",
   "entendu": "boing",
-  "gain": 0.355
+  "gain": 0.355,
+  "situations": [
+   [
+    "chute-comique",
+    0.483
+   ]
+  ]
  },
  {
   "id": "retro-355",
@@ -12248,7 +14846,13 @@
   "duree": 0.89,
   "source": "Game_SFX_by_OwlishMedia_0",
   "entendu": "boing",
-  "gain": 0.501
+  "gain": 0.501,
+  "situations": [
+   [
+    "saut-jeu",
+    0.689
+   ]
+  ]
  },
  {
   "id": "retro-358",
@@ -12359,7 +14963,13 @@
   "duree": 0.73,
   "source": "Game_SFX_by_OwlishMedia_0",
   "entendu": "boing",
-  "gain": 0.174
+  "gain": 0.174,
+  "situations": [
+   [
+    "chute-comique",
+    0.489
+   ]
+  ]
  },
  {
   "id": "retro-369",
@@ -12369,7 +14979,13 @@
   "duree": 1.15,
   "source": "Game_SFX_by_OwlishMedia_0",
   "entendu": "boing",
-  "gain": 0.209
+  "gain": 0.209,
+  "situations": [
+   [
+    "chute-comique",
+    0.516
+   ]
+  ]
  },
  {
   "id": "retro-370",
@@ -12410,7 +15026,13 @@
   "source": "8-bit%20Sound%20Effects%20Pack%20001",
   "entendu": "Aircraft",
   "ancien": "bruitages/explosion/explosion-116.mp3",
-  "gain": 0.138
+  "gain": 0.138,
+  "situations": [
+   [
+    "decollage",
+    0.53
+   ]
+  ]
  },
  {
   "id": "retro-372",
@@ -12430,7 +15052,17 @@
   "duree": 1.41,
   "source": "8-bit%20Sound%20Effects%20Pack%20001",
   "entendu": "explosion",
-  "gain": 0.211
+  "gain": 0.211,
+  "situations": [
+   [
+    "teleportation",
+    0.5
+   ],
+   [
+    "laser",
+    0.436
+   ]
+  ]
  },
  {
   "id": "retro-374",
@@ -12461,7 +15093,13 @@
   "duree": 0.47,
   "source": "8-bit%20Sound%20Effects%20Pack%20001",
   "entendu": "petit air",
-  "gain": 0.209
+  "gain": 0.209,
+  "situations": [
+   [
+    "saut-jeu",
+    0.681
+   ]
+  ]
  },
  {
   "id": "retro-376",
@@ -12471,7 +15109,13 @@
   "duree": 0.47,
   "source": "8-bit%20Sound%20Effects%20Pack%20001",
   "entendu": "petit air",
-  "gain": 0.327
+  "gain": 0.327,
+  "situations": [
+   [
+    "saut-jeu",
+    0.662
+   ]
+  ]
  },
  {
   "id": "retro-377",
@@ -12501,7 +15145,17 @@
   "duree": 0.91,
   "source": "8-bit%20Sound%20Effects%20Pack%20001",
   "entendu": "petit air",
-  "gain": 0.168
+  "gain": 0.168,
+  "situations": [
+   [
+    "saut-jeu",
+    0.566
+   ],
+   [
+    "scanner",
+    0.493
+   ]
+  ]
  },
  {
   "id": "reussite-043",
@@ -12521,7 +15175,13 @@
   "duree": 0.24,
   "source": "8-bit%20Sound%20Effects%20Pack%20001",
   "entendu": "boing",
-  "gain": 0.232
+  "gain": 0.232,
+  "situations": [
+   [
+    "saut-jeu",
+    0.767
+   ]
+  ]
  },
  {
   "id": "retro-379",
@@ -12662,7 +15322,13 @@
   "duree": 2.53,
   "source": "sounds_4",
   "entendu": "petit air",
-  "gain": 0.624
+  "gain": 0.624,
+  "situations": [
+   [
+    "bonus",
+    0.489
+   ]
+  ]
  },
  {
   "id": "retro-390",
@@ -12733,7 +15399,13 @@
   "duree": 0.29,
   "source": "80-CC0-creature-SFX_0",
   "entendu": "chien",
-  "gain": 0.49
+  "gain": 0.49,
+  "situations": [
+   [
+    "chien",
+    0.361
+   ]
+  ]
  },
  {
   "id": "retro-399",
@@ -12825,7 +15497,13 @@
   "source": "80-CC0-creature-SFX_0",
   "entendu": "Animal",
   "ancien": "bruitages/retro/retro-424.mp3",
-  "gain": 0.891
+  "gain": 0.891,
+  "situations": [
+   [
+    "cochon",
+    0.259
+   ]
+  ]
  },
  {
   "id": "animaux-t031",
@@ -12836,7 +15514,13 @@
   "source": "80-CC0-creature-SFX_0",
   "entendu": "Crow",
   "ancien": "bruitages/retro/retro-432.mp3",
-  "gain": 0.367
+  "gain": 0.367,
+  "situations": [
+   [
+    "singe",
+    0.322
+   ]
+  ]
  },
  {
   "id": "retro-433",
@@ -12909,7 +15593,17 @@
   "duree": 0.42,
   "source": "80-CC0-creature-SFX_0",
   "entendu": "Roar",
-  "gain": 0.442
+  "gain": 0.442,
+  "situations": [
+   [
+    "dinosaure",
+    0.38
+   ],
+   [
+    "lion",
+    0.29
+   ]
+  ]
  },
  {
   "id": "horreur-012",
@@ -12919,7 +15613,17 @@
   "duree": 0.81,
   "source": "80-CC0-creature-SFX_0",
   "entendu": "Roar",
-  "gain": 0.331
+  "gain": 0.331,
+  "situations": [
+   [
+    "dinosaure",
+    0.466
+   ],
+   [
+    "lion",
+    0.402
+   ]
+  ]
  },
  {
   "id": "retro-446",
@@ -12940,7 +15644,17 @@
   "source": "80-CC0-creature-SFX_0",
   "entendu": "Roar",
   "ancien": "bruitages/retro/retro-448.mp3",
-  "gain": 0.519
+  "gain": 0.519,
+  "situations": [
+   [
+    "dinosaure",
+    0.344
+   ],
+   [
+    "lion",
+    0.317
+   ]
+  ]
  },
  {
   "id": "animaux-t033",
@@ -12951,7 +15665,13 @@
   "source": "80-CC0-creature-SFX_0",
   "entendu": "Animal",
   "ancien": "bruitages/retro/retro-452.mp3",
-  "gain": 0.767
+  "gain": 0.767,
+  "situations": [
+   [
+    "cochon",
+    0.569
+   ]
+  ]
  },
  {
   "id": "animaux-t034",
@@ -12983,7 +15703,17 @@
   "source": "80-CC0-creature-SFX_0",
   "entendu": "on frappe",
   "ancien": "bruitages/comique/comique-100.mp3",
-  "gain": 0.785
+  "gain": 0.785,
+  "situations": [
+   [
+    "bois-choc",
+    0.481
+   ],
+   [
+    "pierre-choc",
+    0.407
+   ]
+  ]
  },
  {
   "id": "casse-t017",
@@ -13005,7 +15735,13 @@
   "source": "80-CC0-creature-sfx-2",
   "entendu": "Sound effect",
   "ancien": "bruitages/horreur/horreur-018.mp3",
-  "gain": 0.716
+  "gain": 0.716,
+  "situations": [
+   [
+    "teleportation",
+    0.371
+   ]
+  ]
  },
  {
   "id": "horloge-t018",
@@ -13037,7 +15773,13 @@
   "duree": 0.37,
   "source": "80-CC0-creature-sfx-2",
   "entendu": "son mou et mouillé",
-  "gain": 1.012
+  "gain": 1.012,
+  "situations": [
+   [
+    "visqueux",
+    0.295
+   ]
+  ]
  },
  {
   "id": "eau-t012",
@@ -13081,7 +15823,17 @@
   "source": "80-CC0-creature-sfx-2",
   "entendu": "Roar",
   "ancien": "bruitages/comique/comique-103.mp3",
-  "gain": 0.759
+  "gain": 0.759,
+  "situations": [
+   [
+    "dinosaure",
+    0.34
+   ],
+   [
+    "lion",
+    0.253
+   ]
+  ]
  },
  {
   "id": "objet-t061",
@@ -13124,7 +15876,13 @@
   "duree": 1.04,
   "source": "80-CC0-RPG-SFX_0",
   "entendu": "papier froissé",
-  "gain": 0.966
+  "gain": 0.966,
+  "situations": [
+   [
+    "papier-froisse",
+    0.279
+   ]
+  ]
  },
  {
   "id": "metal-174",
@@ -13155,7 +15913,17 @@
   "duree": 0.73,
   "source": "80-CC0-RPG-SFX_0",
   "entendu": "petit air",
-  "gain": 0.32
+  "gain": 0.32,
+  "situations": [
+   [
+    "dinosaure",
+    0.438
+   ],
+   [
+    "lion",
+    0.417
+   ]
+  ]
  },
  {
   "id": "retro-463",
@@ -13176,7 +15944,13 @@
   "source": "80-CC0-RPG-SFX_0",
   "entendu": "son mou et mouillé",
   "ancien": "bruitages/retro/retro-464.mp3",
-  "gain": 0.861
+  "gain": 0.861,
+  "situations": [
+   [
+    "visqueux",
+    0.428
+   ]
+  ]
  },
  {
   "id": "porte-t018",
@@ -13219,7 +15993,17 @@
   "source": "80-CC0-RPG-SFX_0",
   "entendu": "Animal",
   "ancien": "bruitages/retro/retro-470.mp3",
-  "gain": 0.26
+  "gain": 0.26,
+  "situations": [
+   [
+    "dinosaure",
+    0.45
+   ],
+   [
+    "lion",
+    0.403
+   ]
+  ]
  },
  {
   "id": "retro-471",
@@ -13240,7 +16024,13 @@
   "source": "80-CC0-RPG-SFX_0",
   "entendu": "quelque chose qui se brise",
   "ancien": "bruitages/visqueux/visqueux-070.mp3",
-  "gain": 0.871
+  "gain": 0.871,
+  "situations": [
+   [
+    "coup-poing",
+    0.322
+   ]
+  ]
  },
  {
   "id": "argent-074",
@@ -13271,7 +16061,13 @@
   "duree": 1.52,
   "source": "80-CC0-RPG-SFX_0",
   "entendu": "pièces qui tombent",
-  "gain": 0.902
+  "gain": 0.902,
+  "situations": [
+   [
+    "piece-roule",
+    0.497
+   ]
+  ]
  },
  {
   "id": "retro-473",
@@ -13438,7 +16234,33 @@
   "source": "80-CC0-RPG-SFX_0",
   "entendu": "verre",
   "ancien": "bruitages/metal/metal-178.mp3",
-  "gain": 0.653
+  "gain": 0.653,
+  "situations": [
+   [
+    "assiette-casse",
+    0.289
+   ],
+   [
+    "vitre-brise",
+    0.274
+   ],
+   [
+    "couverts",
+    0.247
+   ],
+   [
+    "verre-brise",
+    0.244
+   ],
+   [
+    "metal-choc",
+    0.235
+   ],
+   [
+    "pieces",
+    0.228
+   ]
+  ]
  },
  {
   "id": "pierre-t007",
@@ -13512,7 +16334,17 @@
   "duree": 0.24,
   "source": "80-CC0-RPG-SFX_0",
   "entendu": "on frappe",
-  "gain": 0.832
+  "gain": 0.832,
+  "situations": [
+   [
+    "bois-choc",
+    0.436
+   ],
+   [
+    "porte-frappe",
+    0.338
+   ]
+  ]
  },
  {
   "id": "bois-072",
@@ -13574,7 +16406,13 @@
   "duree": 0.1,
   "source": "Click_Clips",
   "entendu": "plop",
-  "gain": 0.966
+  "gain": 0.966,
+  "situations": [
+   [
+    "pop",
+    0.318
+   ]
+  ]
  },
  {
   "id": "bois-t040",
@@ -13585,7 +16423,13 @@
   "source": "Click_Clips",
   "entendu": "on frappe",
   "ancien": "bruitages/interface/interface-195.mp3",
-  "gain": 0.785
+  "gain": 0.785,
+  "situations": [
+   [
+    "pierre-choc",
+    0.255
+   ]
+  ]
  },
  {
   "id": "clavier-t046",
@@ -13821,7 +16665,13 @@
   "source": "Click_Clips",
   "entendu": "Typewriter",
   "ancien": "bruitages/interface/interface-249.mp3",
-  "gain": 1.072
+  "gain": 1.072,
+  "situations": [
+   [
+    "machine-ecrire",
+    0.245
+   ]
+  ]
  },
  {
   "id": "clavier-t055",
@@ -13842,7 +16692,13 @@
   "duree": 0.5,
   "source": "8bit-sfx",
   "entendu": "petit air",
-  "gain": 0.305
+  "gain": 0.305,
+  "situations": [
+   [
+    "piece-jeu",
+    0.574
+   ]
+  ]
  },
  {
   "id": "retro-491",
@@ -13872,7 +16728,17 @@
   "duree": 1.07,
   "source": "8bit-sfx",
   "entendu": "petit air",
-  "gain": 0.363
+  "gain": 0.363,
+  "situations": [
+   [
+    "bonus",
+    0.471
+   ],
+   [
+    "victoire",
+    0.455
+   ]
+  ]
  },
  {
   "id": "retro-494",
@@ -13892,7 +16758,13 @@
   "duree": 1.2,
   "source": "8bit-sfx",
   "entendu": "petit air",
-  "gain": 0.316
+  "gain": 0.316,
+  "situations": [
+   [
+    "bonus",
+    0.468
+   ]
+  ]
  },
  {
   "id": "retro-496",
@@ -13902,7 +16774,17 @@
   "duree": 0.63,
   "source": "8bit-sfx",
   "entendu": "petit air",
-  "gain": 0.288
+  "gain": 0.288,
+  "situations": [
+   [
+    "piece-jeu",
+    0.502
+   ],
+   [
+    "bonus",
+    0.461
+   ]
+  ]
  },
  {
   "id": "retro-497",
@@ -13952,7 +16834,13 @@
   "duree": 29.88,
   "source": "ambient-bird-sounds",
   "entendu": "oiseau",
-  "gain": 0.385
+  "gain": 0.385,
+  "situations": [
+   [
+    "oiseaux",
+    0.247
+   ]
+  ]
  },
  {
   "id": "interface-254",
@@ -14002,7 +16890,13 @@
   "duree": 22.94,
   "source": "crickets-ambient-noise-loopable",
   "entendu": "Cricket",
-  "gain": 0.335
+  "gain": 0.335,
+  "situations": [
+   [
+    "nuit",
+    0.323
+   ]
+  ]
  },
  {
   "id": "nature-014",
@@ -14012,7 +16906,13 @@
   "duree": 11.49,
   "source": "crickets-ambient-noise-loopable",
   "entendu": "Cricket",
-  "gain": 0.347
+  "gain": 0.347,
+  "situations": [
+   [
+    "nuit",
+    0.32
+   ]
+  ]
  },
  {
   "id": "casse-t020",
@@ -14034,7 +16934,13 @@
   "source": "%5Bkdd%5DDifferentSteps_0",
   "entendu": "on frappe",
   "ancien": "bruitages/pierre/pierre-025.mp3",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "pierre-choc",
+    0.398
+   ]
+  ]
  },
  {
   "id": "bois-073",
@@ -14054,7 +16960,13 @@
   "duree": 0.21,
   "source": "%5Bkdd%5DDifferentSteps_0",
   "entendu": "petit air",
-  "gain": 0.38
+  "gain": 0.38,
+  "situations": [
+   [
+    "porte-frappe",
+    0.272
+   ]
+  ]
  },
  {
   "id": "bois-075",
@@ -14074,7 +16986,17 @@
   "duree": 0.6,
   "source": "dog-grunt",
   "entendu": "Roar",
-  "gain": 0.339
+  "gain": 0.339,
+  "situations": [
+   [
+    "lion",
+    0.343
+   ],
+   [
+    "dinosaure",
+    0.282
+   ]
+  ]
  },
  {
   "id": "animaux-006",
@@ -14084,7 +17006,17 @@
   "duree": 0.6,
   "source": "dog-grunt",
   "entendu": "Roar",
-  "gain": 0.351
+  "gain": 0.351,
+  "situations": [
+   [
+    "lion",
+    0.32
+   ],
+   [
+    "dinosaure",
+    0.259
+   ]
+  ]
  },
  {
   "id": "horreur-t001",
@@ -14095,7 +17027,17 @@
   "source": "doomsday-laser-cannon-sound-effect",
   "entendu": "petit air",
   "ancien": "bruitages/futuriste/futuriste-202.mp3",
-  "gain": 0.313
+  "gain": 0.313,
+  "situations": [
+   [
+    "tension",
+    0.474
+   ],
+   [
+    "choc-peur",
+    0.443
+   ]
+  ]
  },
  {
   "id": "futuriste-203",
@@ -14105,7 +17047,17 @@
   "duree": 6.03,
   "source": "doomsday-laser-cannon-sound-effect",
   "entendu": "petit air",
-  "gain": 0.234
+  "gain": 0.234,
+  "situations": [
+   [
+    "choc-peur",
+    0.415
+   ],
+   [
+    "tension",
+    0.397
+   ]
+  ]
  },
  {
   "id": "futuriste-204",
@@ -14135,7 +17087,17 @@
   "duree": 6.03,
   "source": "door-open-door-close",
   "entendu": "porte",
-  "gain": 0.785
+  "gain": 0.785,
+  "situations": [
+   [
+    "livre-ferme",
+    0.272
+   ],
+   [
+    "porte-claque",
+    0.254
+   ]
+  ]
  },
  {
   "id": "porte-084",
@@ -14263,7 +17225,13 @@
   "duree": 1.2,
   "source": "sfx",
   "entendu": "pièces qui tombent",
-  "gain": 0.861
+  "gain": 0.861,
+  "situations": [
+   [
+    "pieces",
+    0.489
+   ]
+  ]
  },
  {
   "id": "argent-094",
@@ -14273,7 +17241,17 @@
   "duree": 0.73,
   "source": "sfx",
   "entendu": "pièces qui tombent",
-  "gain": 0.989
+  "gain": 0.989,
+  "situations": [
+   [
+    "pieces",
+    0.386
+   ],
+   [
+    "sac-pieces",
+    0.321
+   ]
+  ]
  },
  {
   "id": "argent-t017",
@@ -14284,7 +17262,13 @@
   "source": "sfx",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/jeu/jeu-032.mp3",
-  "gain": 0.989
+  "gain": 0.989,
+  "situations": [
+   [
+    "piece-roule",
+    0.398
+   ]
+  ]
  },
  {
   "id": "argent-t018",
@@ -14295,7 +17279,13 @@
   "source": "sfx",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/jeu/jeu-033.mp3",
-  "gain": 0.923
+  "gain": 0.923,
+  "situations": [
+   [
+    "piece-roule",
+    0.294
+   ]
+  ]
  },
  {
   "id": "argent-t019",
@@ -14306,7 +17296,17 @@
   "source": "sfx",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/jeu/jeu-034.mp3",
-  "gain": 1.035
+  "gain": 1.035,
+  "situations": [
+   [
+    "piece-roule",
+    0.323
+   ],
+   [
+    "pieces",
+    0.27
+   ]
+  ]
  },
  {
   "id": "argent-t020",
@@ -14328,7 +17328,13 @@
   "source": "sfx",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/jeu/jeu-040.mp3",
-  "gain": 0.966
+  "gain": 0.966,
+  "situations": [
+   [
+    "piece-roule",
+    0.287
+   ]
+  ]
  },
  {
   "id": "argent-t022",
@@ -14339,7 +17345,13 @@
   "source": "sfx",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/jeu/jeu-041.mp3",
-  "gain": 0.861
+  "gain": 0.861,
+  "situations": [
+   [
+    "piece-roule",
+    0.244
+   ]
+  ]
  },
  {
   "id": "argent-t023",
@@ -14350,7 +17362,13 @@
   "source": "sfx",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/jeu/jeu-042.mp3",
-  "gain": 0.977
+  "gain": 0.977,
+  "situations": [
+   [
+    "piece-roule",
+    0.273
+   ]
+  ]
  },
  {
   "id": "argent-t024",
@@ -14361,7 +17379,21 @@
   "source": "sfx",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/orage/orage-012.mp3",
-  "gain": 0.891
+  "gain": 0.891,
+  "situations": [
+   [
+    "pieces",
+    0.378
+   ],
+   [
+    "friture",
+    0.365
+   ],
+   [
+    "piece-roule",
+    0.299
+   ]
+  ]
  },
  {
   "id": "argent-t025",
@@ -14372,7 +17404,13 @@
   "source": "sfx",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/orage/orage-013.mp3",
-  "gain": 0.832
+  "gain": 0.832,
+  "situations": [
+   [
+    "pieces",
+    0.265
+   ]
+  ]
  },
  {
   "id": "argent-t026",
@@ -14383,7 +17421,13 @@
   "source": "sfx",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/metal/metal-180.mp3",
-  "gain": 0.891
+  "gain": 0.891,
+  "situations": [
+   [
+    "piece-roule",
+    0.353
+   ]
+  ]
  },
  {
   "id": "vehicule-t043",
@@ -14416,7 +17460,17 @@
   "source": "sfx",
   "entendu": "plop",
   "ancien": "bruitages/verre/verre-044.mp3",
-  "gain": 0.966
+  "gain": 0.966,
+  "situations": [
+   [
+    "pop",
+    0.494
+   ],
+   [
+    "bouchon",
+    0.474
+   ]
+  ]
  },
  {
   "id": "argent-t027",
@@ -14438,7 +17492,21 @@
   "source": "sfx",
   "entendu": "plop",
   "ancien": "bruitages/verre/verre-048.mp3",
-  "gain": 0.692
+  "gain": 0.692,
+  "situations": [
+   [
+    "pop",
+    0.559
+   ],
+   [
+    "bulle-message",
+    0.492
+   ],
+   [
+    "bouchon",
+    0.467
+   ]
+  ]
  },
  {
   "id": "bulle-t022",
@@ -14449,7 +17517,17 @@
   "source": "sfx",
   "entendu": "plop",
   "ancien": "bruitages/verre/verre-049.mp3",
-  "gain": 0.794
+  "gain": 0.794,
+  "situations": [
+   [
+    "pop",
+    0.531
+   ],
+   [
+    "bulle-message",
+    0.451
+   ]
+  ]
  },
  {
   "id": "bulle-t023",
@@ -14460,7 +17538,13 @@
   "source": "sfx",
   "entendu": "plop",
   "ancien": "bruitages/verre/verre-050.mp3",
-  "gain": 0.832
+  "gain": 0.832,
+  "situations": [
+   [
+    "bulle-message",
+    0.379
+   ]
+  ]
  },
  {
   "id": "bulle-t024",
@@ -14471,7 +17555,21 @@
   "source": "sfx",
   "entendu": "plop",
   "ancien": "bruitages/verre/verre-051.mp3",
-  "gain": 0.495
+  "gain": 0.495,
+  "situations": [
+   [
+    "pop",
+    0.487
+   ],
+   [
+    "bulle-message",
+    0.479
+   ],
+   [
+    "bouchon",
+    0.423
+   ]
+  ]
  },
  {
   "id": "bulle-t025",
@@ -14482,7 +17580,17 @@
   "source": "sfx",
   "entendu": "plop",
   "ancien": "bruitages/verre/verre-052.mp3",
-  "gain": 0.822
+  "gain": 0.822,
+  "situations": [
+   [
+    "pop",
+    0.524
+   ],
+   [
+    "bulle-message",
+    0.496
+   ]
+  ]
  },
  {
   "id": "metal-t024",
@@ -14515,7 +17623,17 @@
   "source": "sfx",
   "entendu": "plop",
   "ancien": "bruitages/verre/verre-057.mp3",
-  "gain": 0.7
+  "gain": 0.7,
+  "situations": [
+   [
+    "bouchon",
+    0.48
+   ],
+   [
+    "pop",
+    0.442
+   ]
+  ]
  },
  {
   "id": "bulle-t027",
@@ -14526,7 +17644,17 @@
   "source": "sfx",
   "entendu": "plop",
   "ancien": "bruitages/verre/verre-058.mp3",
-  "gain": 1.023
+  "gain": 1.023,
+  "situations": [
+   [
+    "bouchon",
+    0.362
+   ],
+   [
+    "pop",
+    0.333
+   ]
+  ]
  },
  {
   "id": "bulle-t028",
@@ -14537,7 +17665,17 @@
   "source": "sfx",
   "entendu": "plop",
   "ancien": "bruitages/verre/verre-060.mp3",
-  "gain": 0.891
+  "gain": 0.891,
+  "situations": [
+   [
+    "pop",
+    0.484
+   ],
+   [
+    "bulle-message",
+    0.387
+   ]
+  ]
  },
  {
   "id": "bulle-t029",
@@ -14548,7 +17686,13 @@
   "source": "sfx",
   "entendu": "plop",
   "ancien": "bruitages/verre/verre-062.mp3",
-  "gain": 0.462
+  "gain": 0.462,
+  "situations": [
+   [
+    "pop",
+    0.578
+   ]
+  ]
  },
  {
   "id": "bulle-t030",
@@ -14559,7 +17703,13 @@
   "source": "sfx",
   "entendu": "plop",
   "ancien": "bruitages/verre/verre-063.mp3",
-  "gain": 0.543
+  "gain": 0.543,
+  "situations": [
+   [
+    "pop",
+    0.6
+   ]
+  ]
  },
  {
   "id": "horloge-t023",
@@ -14625,7 +17775,13 @@
   "source": "sfx",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/orage/orage-015.mp3",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "ecroulement",
+    0.38
+   ]
+  ]
  },
  {
   "id": "casse-t022",
@@ -14636,7 +17792,13 @@
   "source": "sfx",
   "entendu": "pièces qui tombent",
   "ancien": "bruitages/orage/orage-017.mp3",
-  "gain": 0.881
+  "gain": 0.881,
+  "situations": [
+   [
+    "ecroulement",
+    0.497
+   ]
+  ]
  },
  {
   "id": "verre-t027",
@@ -14647,7 +17809,17 @@
   "source": "sfx",
   "entendu": "tintement",
   "ancien": "bruitages/metal/metal-184.mp3",
-  "gain": 0.977
+  "gain": 0.977,
+  "situations": [
+   [
+    "couverts",
+    0.4
+   ],
+   [
+    "assiette-casse",
+    0.328
+   ]
+  ]
  },
  {
   "id": "verre-t028",
@@ -14658,7 +17830,21 @@
   "source": "sfx",
   "entendu": "tintement",
   "ancien": "bruitages/metal/metal-185.mp3",
-  "gain": 0.923
+  "gain": 0.923,
+  "situations": [
+   [
+    "couverts",
+    0.308
+   ],
+   [
+    "pieces",
+    0.263
+   ],
+   [
+    "trinquer",
+    0.225
+   ]
+  ]
  },
  {
   "id": "verre-t029",
@@ -14669,7 +17855,17 @@
   "source": "sfx",
   "entendu": "tintement",
   "ancien": "bruitages/metal/metal-186.mp3",
-  "gain": 0.631
+  "gain": 0.631,
+  "situations": [
+   [
+    "couverts",
+    0.391
+   ],
+   [
+    "trinquer",
+    0.325
+   ]
+  ]
  },
  {
   "id": "objet-t070",
@@ -14766,7 +17962,17 @@
   "source": "sfx",
   "entendu": "tintement",
   "ancien": "bruitages/metal/metal-188.mp3",
-  "gain": 0.741
+  "gain": 0.741,
+  "situations": [
+   [
+    "couverts",
+    0.355
+   ],
+   [
+    "assiette-casse",
+    0.296
+   ]
+  ]
  },
  {
   "id": "bois-093",
@@ -14776,7 +17982,17 @@
   "duree": 0.63,
   "source": "sfx",
   "entendu": "on frappe",
-  "gain": 0.822
+  "gain": 0.822,
+  "situations": [
+   [
+    "porte-frappe",
+    0.415
+   ],
+   [
+    "bois-choc",
+    0.341
+   ]
+  ]
  },
  {
   "id": "bois-094",
@@ -14786,7 +18002,17 @@
   "duree": 0.39,
   "source": "sfx",
   "entendu": "on frappe",
-  "gain": 0.412
+  "gain": 0.412,
+  "situations": [
+   [
+    "porte-frappe",
+    0.51
+   ],
+   [
+    "bois-choc",
+    0.48
+   ]
+  ]
  },
  {
   "id": "bois-095",
@@ -14796,7 +18022,17 @@
   "duree": 0.34,
   "source": "sfx",
   "entendu": "on frappe",
-  "gain": 0.902
+  "gain": 0.902,
+  "situations": [
+   [
+    "bois-choc",
+    0.43
+   ],
+   [
+    "porte-frappe",
+    0.427
+   ]
+  ]
  },
  {
   "id": "bois-096",
@@ -14806,7 +18042,17 @@
   "duree": 0.65,
   "source": "sfx",
   "entendu": "on frappe",
-  "gain": 0.923
+  "gain": 0.923,
+  "situations": [
+   [
+    "porte-frappe",
+    0.378
+   ],
+   [
+    "bois-choc",
+    0.327
+   ]
+  ]
  },
  {
   "id": "bois-097",
@@ -14816,7 +18062,13 @@
   "duree": 0.84,
   "source": "sfx",
   "entendu": "on frappe",
-  "gain": 0.519
+  "gain": 0.519,
+  "situations": [
+   [
+    "impact-sourd",
+    0.444
+   ]
+  ]
  },
  {
   "id": "bois-099",
@@ -14826,7 +18078,17 @@
   "duree": 0.37,
   "source": "sfx",
   "entendu": "on frappe",
-  "gain": 0.733
+  "gain": 0.733,
+  "situations": [
+   [
+    "porte-frappe",
+    0.393
+   ],
+   [
+    "bois-choc",
+    0.38
+   ]
+  ]
  },
  {
   "id": "bois-100",
@@ -14836,7 +18098,13 @@
   "duree": 0.76,
   "source": "sfx",
   "entendu": "on frappe",
-  "gain": 0.631
+  "gain": 0.631,
+  "situations": [
+   [
+    "porte-frappe",
+    0.331
+   ]
+  ]
  },
  {
   "id": "bois-101",
@@ -14846,7 +18114,17 @@
   "duree": 0.5,
   "source": "sfx",
   "entendu": "on frappe",
-  "gain": 0.767
+  "gain": 0.767,
+  "situations": [
+   [
+    "porte-frappe",
+    0.464
+   ],
+   [
+    "bois-choc",
+    0.392
+   ]
+  ]
  },
  {
   "id": "bois-102",
@@ -14856,7 +18134,17 @@
   "duree": 0.26,
   "source": "sfx",
   "entendu": "on frappe",
-  "gain": 0.531
+  "gain": 0.531,
+  "situations": [
+   [
+    "porte-frappe",
+    0.352
+   ],
+   [
+    "bois-choc",
+    0.345
+   ]
+  ]
  },
  {
   "id": "bois-t042",
@@ -14867,7 +18155,13 @@
   "source": "sfx-cc0",
   "entendu": "on frappe",
   "ancien": "bruitages/pas/pas-051.mp3",
-  "gain": 0.525
+  "gain": 0.525,
+  "situations": [
+   [
+    "bois-choc",
+    0.353
+   ]
+  ]
  },
  {
   "id": "clochette-t006",
@@ -14878,7 +18172,13 @@
   "source": "sfx-cc0",
   "entendu": "carillon",
   "ancien": "bruitages/bois/bois-103.mp3",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "carillon",
+    0.377
+   ]
+  ]
  },
  {
   "id": "papier-085",
@@ -14888,7 +18188,21 @@
   "duree": 1.07,
   "source": "sfx-cc0",
   "entendu": "papier froissé",
-  "gain": 1.012
+  "gain": 1.012,
+  "situations": [
+   [
+    "ecroulement",
+    0.29
+   ],
+   [
+    "papier-froisse",
+    0.248
+   ],
+   [
+    "sac-plastique",
+    0.236
+   ]
+  ]
  },
  {
   "id": "vehicule-t044",
@@ -14942,7 +18256,13 @@
   "duree": 6.03,
   "source": "sfx-cc0",
   "entendu": "bois",
-  "gain": 0.617
+  "gain": 0.617,
+  "situations": [
+   [
+    "scie",
+    0.558
+   ]
+  ]
  },
  {
   "id": "verre-t032",
@@ -14953,7 +18273,13 @@
   "source": "sfx-cc0",
   "entendu": "tintement",
   "ancien": "bruitages/metal/metal-192.mp3",
-  "gain": 0.767
+  "gain": 0.767,
+  "situations": [
+   [
+    "metal-choc",
+    0.329
+   ]
+  ]
  },
  {
   "id": "metal-193",
@@ -14973,7 +18299,29 @@
   "duree": 0.97,
   "source": "sfx-cc0",
   "entendu": "choc métallique",
-  "gain": 0.776
+  "gain": 0.776,
+  "situations": [
+   [
+    "epee",
+    0.328
+   ],
+   [
+    "epee-degaine",
+    0.271
+   ],
+   [
+    "metal-choc",
+    0.267
+   ],
+   [
+    "notification",
+    0.253
+   ],
+   [
+    "clochette",
+    0.251
+   ]
+  ]
  },
  {
   "id": "pierre-t008",
@@ -15080,7 +18428,13 @@
   "source": "sfx-cc0",
   "entendu": "plop",
   "ancien": "bruitages/eau/eau-034.mp3",
-  "gain": 0.484
+  "gain": 0.484,
+  "situations": [
+   [
+    "bulle-message",
+    0.626
+   ]
+  ]
  },
  {
   "id": "bulle-t032",
@@ -15091,7 +18445,25 @@
   "source": "sfx-cc0",
   "entendu": "plop",
   "ancien": "bruitages/eau/eau-035.mp3",
-  "gain": 0.871
+  "gain": 0.871,
+  "situations": [
+   [
+    "goutte",
+    0.452
+   ],
+   [
+    "bulle-message",
+    0.438
+   ],
+   [
+    "pop",
+    0.396
+   ],
+   [
+    "bouchon",
+    0.37
+   ]
+  ]
  },
  {
   "id": "bulle-t033",
@@ -15102,7 +18474,25 @@
   "source": "sfx-cc0",
   "entendu": "plop",
   "ancien": "bruitages/eau/eau-036.mp3",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "goutte",
+    0.432
+   ],
+   [
+    "bulle-message",
+    0.417
+   ],
+   [
+    "bouchon",
+    0.376
+   ],
+   [
+    "bulles",
+    0.376
+   ]
+  ]
  },
  {
   "id": "eau-037",
@@ -15112,7 +18502,13 @@
   "duree": 1.44,
   "source": "sfx-cc0",
   "entendu": "goutte",
-  "gain": 0.716
+  "gain": 0.716,
+  "situations": [
+   [
+    "goutte",
+    0.479
+   ]
+  ]
  },
  {
   "id": "objet-t074",
@@ -15145,7 +18541,13 @@
   "source": "sfx",
   "entendu": "quelque chose qui se brise",
   "ancien": "bruitages/tir/tir-065.mp3",
-  "gain": 0.955
+  "gain": 0.955,
+  "situations": [
+   [
+    "bois-casse",
+    0.239
+   ]
+  ]
  },
  {
   "id": "clavier-t057",
@@ -15178,7 +18580,13 @@
   "source": "sfx",
   "entendu": "on frappe",
   "ancien": "bruitages/tir/tir-072.mp3",
-  "gain": 0.822
+  "gain": 0.822,
+  "situations": [
+   [
+    "bois-choc",
+    0.321
+   ]
+  ]
  },
  {
   "id": "pas-053",
@@ -15274,7 +18682,13 @@
   "source": "sfx",
   "entendu": "Animal",
   "ancien": "bruitages/tir/tir-083.mp3",
-  "gain": 0.624
+  "gain": 0.624,
+  "situations": [
+   [
+    "dinosaure",
+    0.306
+   ]
+  ]
  },
  {
   "id": "casse-t026",
@@ -15404,7 +18818,13 @@
   "duree": 1.33,
   "source": "sfx",
   "entendu": "choc métallique",
-  "gain": 0.923
+  "gain": 0.923,
+  "situations": [
+   [
+    "clochette",
+    0.325
+   ]
+  ]
  },
  {
   "id": "combat-037",
@@ -15414,7 +18834,13 @@
   "duree": 0.97,
   "source": "sfx",
   "entendu": "ding",
-  "gain": 1.189
+  "gain": 1.189,
+  "situations": [
+   [
+    "clochette",
+    0.313
+   ]
+  ]
  },
  {
   "id": "combat-038",
@@ -15424,7 +18850,17 @@
   "duree": 1.52,
   "source": "sfx",
   "entendu": "choc métallique",
-  "gain": 0.891
+  "gain": 0.891,
+  "situations": [
+   [
+    "epee-degaine",
+    0.417
+   ],
+   [
+    "epee",
+    0.338
+   ]
+  ]
  },
  {
   "id": "combat-039",
@@ -15434,7 +18870,17 @@
   "duree": 1.2,
   "source": "sfx",
   "entendu": "choc métallique",
-  "gain": 0.841
+  "gain": 0.841,
+  "situations": [
+   [
+    "epee-degaine",
+    0.346
+   ],
+   [
+    "epee",
+    0.273
+   ]
+  ]
  },
  {
   "id": "combat-041",
@@ -15444,7 +18890,17 @@
   "duree": 1.75,
   "source": "sfx",
   "entendu": "choc métallique",
-  "gain": 1.084
+  "gain": 1.084,
+  "situations": [
+   [
+    "epee-degaine",
+    0.374
+   ],
+   [
+    "epee",
+    0.352
+   ]
+  ]
  },
  {
   "id": "combat-042",
@@ -15454,7 +18910,17 @@
   "duree": 1.02,
   "source": "sfx",
   "entendu": "choc métallique",
-  "gain": 0.861
+  "gain": 0.861,
+  "situations": [
+   [
+    "epee-degaine",
+    0.414
+   ],
+   [
+    "epee",
+    0.328
+   ]
+  ]
  },
  {
   "id": "objet-t077",
@@ -15486,7 +18952,17 @@
   "duree": 1.78,
   "source": "sfx",
   "entendu": "ding",
-  "gain": 0.902
+  "gain": 0.902,
+  "situations": [
+   [
+    "epee-degaine",
+    0.369
+   ],
+   [
+    "epee",
+    0.352
+   ]
+  ]
  },
  {
   "id": "combat-050",
@@ -15496,7 +18972,17 @@
   "duree": 1.23,
   "source": "sfx",
   "entendu": "petit air",
-  "gain": 0.75
+  "gain": 0.75,
+  "situations": [
+   [
+    "epee-degaine",
+    0.529
+   ],
+   [
+    "epee",
+    0.446
+   ]
+  ]
  },
  {
   "id": "verre-t034",
@@ -15562,7 +19048,13 @@
   "source": "sfx",
   "entendu": "petit air",
   "ancien": "bruitages/combat/combat-061.mp3",
-  "gain": 1.175
+  "gain": 1.175,
+  "situations": [
+   [
+    "epee",
+    0.272
+   ]
+  ]
  },
  {
   "id": "verre-t038",
@@ -15573,7 +19065,13 @@
   "source": "sfx",
   "entendu": "verre",
   "ancien": "bruitages/combat/combat-063.mp3",
-  "gain": 0.759
+  "gain": 0.759,
+  "situations": [
+   [
+    "pieces",
+    0.252
+   ]
+  ]
  },
  {
   "id": "verre-t039",
@@ -15584,7 +19082,13 @@
   "source": "sfx",
   "entendu": "petit air",
   "ancien": "bruitages/combat/combat-064.mp3",
-  "gain": 1.047
+  "gain": 1.047,
+  "situations": [
+   [
+    "epee",
+    0.239
+   ]
+  ]
  },
  {
   "id": "verre-t040",
@@ -15595,7 +19099,13 @@
   "source": "sfx",
   "entendu": "tintement",
   "ancien": "bruitages/combat/combat-066.mp3",
-  "gain": 0.861
+  "gain": 0.861,
+  "situations": [
+   [
+    "epee",
+    0.259
+   ]
+  ]
  },
  {
   "id": "metal-t027",
@@ -15616,7 +19126,17 @@
   "duree": 1.38,
   "source": "sfx",
   "entendu": "choc métallique",
-  "gain": 0.75
+  "gain": 0.75,
+  "situations": [
+   [
+    "epee-degaine",
+    0.402
+   ],
+   [
+    "epee",
+    0.313
+   ]
+  ]
  },
  {
   "id": "combat-075",
@@ -15626,7 +19146,17 @@
   "duree": 1.7,
   "source": "sfx",
   "entendu": "choc métallique",
-  "gain": 0.676
+  "gain": 0.676,
+  "situations": [
+   [
+    "epee-degaine",
+    0.391
+   ],
+   [
+    "epee",
+    0.308
+   ]
+  ]
  },
  {
   "id": "combat-076",
@@ -15636,7 +19166,13 @@
   "duree": 1.23,
   "source": "sfx",
   "entendu": "choc métallique",
-  "gain": 0.724
+  "gain": 0.724,
+  "situations": [
+   [
+    "epee-degaine",
+    0.396
+   ]
+  ]
  },
  {
   "id": "combat-077",
@@ -15646,7 +19182,21 @@
   "duree": 2.04,
   "source": "sfx",
   "entendu": "choc métallique",
-  "gain": 0.832
+  "gain": 0.832,
+  "situations": [
+   [
+    "epee",
+    0.32
+   ],
+   [
+    "clochette",
+    0.31
+   ],
+   [
+    "epee-degaine",
+    0.301
+   ]
+  ]
  },
  {
   "id": "percussion-t029",
@@ -15657,7 +19207,13 @@
   "source": "sfx",
   "entendu": "petit air",
   "ancien": "bruitages/combat/combat-081.mp3",
-  "gain": 0.519
+  "gain": 0.519,
+  "situations": [
+   [
+    "cymbale",
+    0.538
+   ]
+  ]
  },
  {
   "id": "casse-t030",
@@ -15718,7 +19274,17 @@
   "duree": 1.18,
   "source": "heartbeat-sounds",
   "entendu": "petit air",
-  "gain": 0.254
+  "gain": 0.254,
+  "situations": [
+   [
+    "coeur-rapide",
+    0.62
+   ],
+   [
+    "coeur",
+    0.561
+   ]
+  ]
  },
  {
   "id": "coeur-005",
@@ -15738,7 +19304,17 @@
   "duree": 1.83,
   "source": "heartbeat-sounds",
   "entendu": "battement de cœur",
-  "gain": 0.224
+  "gain": 0.224,
+  "situations": [
+   [
+    "coeur-rapide",
+    0.633
+   ],
+   [
+    "coeur",
+    0.609
+   ]
+  ]
  },
  {
   "id": "pierre-t013",
@@ -15749,7 +19325,13 @@
   "source": "ice-spells",
   "entendu": "Crushing",
   "ancien": "bruitages/magie/magie-006.mp3",
-  "gain": 0.933
+  "gain": 0.933,
+  "situations": [
+   [
+    "ecroulement",
+    0.49
+   ]
+  ]
  },
  {
   "id": "casse-t031",
@@ -15760,7 +19342,17 @@
   "source": "icespells",
   "entendu": "papier froissé",
   "ancien": "bruitages/magie/magie-007.mp3",
-  "gain": 0.902
+  "gain": 0.902,
+  "situations": [
+   [
+    "ecroulement",
+    0.273
+   ],
+   [
+    "glace-craque",
+    0.245
+   ]
+  ]
  },
  {
   "id": "casse-t032",
@@ -15802,7 +19394,21 @@
   "duree": 0.89,
   "source": "Beeps",
   "entendu": "plop",
-  "gain": 0.359
+  "gain": 0.359,
+  "situations": [
+   [
+    "bulle-message",
+    0.572
+   ],
+   [
+    "pop",
+    0.507
+   ],
+   [
+    "bouchon",
+    0.486
+   ]
+  ]
  },
  {
   "id": "percussion-t031",
@@ -15833,7 +19439,13 @@
   "duree": 0.31,
   "source": "jay-the-doggo-sound-effects",
   "entendu": "Scratch",
-  "gain": 0.299
+  "gain": 0.299,
+  "situations": [
+   [
+    "coup-poing",
+    0.484
+   ]
+  ]
  },
  {
   "id": "objet-t080",
@@ -15865,7 +19477,13 @@
   "source": "magic-spell-sfx",
   "entendu": "petit air",
   "ancien": "bruitages/magie/magie-014.mp3",
-  "gain": 0.447
+  "gain": 0.447,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.606
+   ]
+  ]
  },
  {
   "id": "horreur-034",
@@ -15875,7 +19493,13 @@
   "duree": 6.03,
   "source": "monster-or-beast-sounds",
   "entendu": "voiture",
-  "gain": 0.351
+  "gain": 0.351,
+  "situations": [
+   [
+    "dinosaure",
+    0.554
+   ]
+  ]
  },
  {
   "id": "horreur-035",
@@ -15885,7 +19509,17 @@
   "duree": 6.03,
   "source": "monster-snarls",
   "entendu": "Roar",
-  "gain": 0.394
+  "gain": 0.394,
+  "situations": [
+   [
+    "dinosaure",
+    0.51
+   ],
+   [
+    "lion",
+    0.44
+   ]
+  ]
  },
  {
   "id": "horreur-036",
@@ -15905,7 +19539,13 @@
   "duree": 6.03,
   "source": "monster-snarls",
   "entendu": "Roar",
-  "gain": 0.813
+  "gain": 0.813,
+  "situations": [
+   [
+    "dinosaure",
+    0.485
+   ]
+  ]
  },
  {
   "id": "horreur-038",
@@ -15915,7 +19555,17 @@
   "duree": 6.03,
   "source": "monster-snarls",
   "entendu": "Roar",
-  "gain": 0.603
+  "gain": 0.603,
+  "situations": [
+   [
+    "dinosaure",
+    0.519
+   ],
+   [
+    "lion",
+    0.439
+   ]
+  ]
  },
  {
   "id": "horreur-039",
@@ -15925,7 +19575,17 @@
   "duree": 6.03,
   "source": "monster-snarls",
   "entendu": "Roar",
-  "gain": 0.759
+  "gain": 0.759,
+  "situations": [
+   [
+    "dinosaure",
+    0.412
+   ],
+   [
+    "lion",
+    0.333
+   ]
+  ]
  },
  {
   "id": "horreur-040",
@@ -15935,7 +19595,13 @@
   "duree": 6.03,
   "source": "monster-sound-effects-2",
   "entendu": "Roar",
-  "gain": 0.507
+  "gain": 0.507,
+  "situations": [
+   [
+    "dinosaure",
+    0.398
+   ]
+  ]
  },
  {
   "id": "horreur-043",
@@ -15955,7 +19621,17 @@
   "duree": 0.52,
   "source": "monster_sfx_pack_2",
   "entendu": "Roar",
-  "gain": 0.432
+  "gain": 0.432,
+  "situations": [
+   [
+    "dinosaure",
+    0.417
+   ],
+   [
+    "lion",
+    0.349
+   ]
+  ]
  },
  {
   "id": "horreur-046",
@@ -15965,7 +19641,17 @@
   "duree": 0.6,
   "source": "monster_sfx_pack_2",
   "entendu": "Roar",
-  "gain": 0.513
+  "gain": 0.513,
+  "situations": [
+   [
+    "dinosaure",
+    0.301
+   ],
+   [
+    "lion",
+    0.247
+   ]
+  ]
  },
  {
   "id": "horreur-048",
@@ -15975,7 +19661,13 @@
   "duree": 0.52,
   "source": "monster_sfx_pack_2",
   "entendu": "Roar",
-  "gain": 0.468
+  "gain": 0.468,
+  "situations": [
+   [
+    "dinosaure",
+    0.383
+   ]
+  ]
  },
  {
   "id": "horreur-049",
@@ -15985,7 +19677,13 @@
   "duree": 0.34,
   "source": "monster_sfx_pack_2",
   "entendu": "Animal",
-  "gain": 0.501
+  "gain": 0.501,
+  "situations": [
+   [
+    "dinosaure",
+    0.296
+   ]
+  ]
  },
  {
   "id": "horreur-050",
@@ -15995,7 +19693,17 @@
   "duree": 0.42,
   "source": "monster_sfx_pack_2",
   "entendu": "Animal",
-  "gain": 0.38
+  "gain": 0.38,
+  "situations": [
+   [
+    "dinosaure",
+    0.39
+   ],
+   [
+    "lion",
+    0.298
+   ]
+  ]
  },
  {
   "id": "horreur-051",
@@ -16015,7 +19723,17 @@
   "duree": 0.52,
   "source": "monster_sfx_pack_2",
   "entendu": "Roar",
-  "gain": 0.351
+  "gain": 0.351,
+  "situations": [
+   [
+    "lion",
+    0.361
+   ],
+   [
+    "dinosaure",
+    0.349
+   ]
+  ]
  },
  {
   "id": "objet-t081",
@@ -16069,7 +19787,13 @@
   "duree": 0.57,
   "source": "mutant_frog",
   "entendu": "petit air",
-  "gain": 0.989
+  "gain": 0.989,
+  "situations": [
+   [
+    "grenouille",
+    0.391
+   ]
+  ]
  },
  {
   "id": "objet-t082",
@@ -16101,7 +19825,17 @@
   "source": "rain-gutter-loop",
   "entendu": "eau",
   "ancien": "bruitages/orage/orage-019.mp3",
-  "gain": 0.327
+  "gain": 0.327,
+  "situations": [
+   [
+    "chasse-eau",
+    0.309
+   ],
+   [
+    "robinet",
+    0.296
+   ]
+  ]
  },
  {
   "id": "orage-020",
@@ -16111,7 +19845,25 @@
   "duree": 30.04,
   "source": "rain-long-thunder",
   "entendu": "pluie",
-  "gain": 0.266
+  "gain": 0.266,
+  "situations": [
+   [
+    "pluie",
+    0.49
+   ],
+   [
+    "orage",
+    0.478
+   ],
+   [
+    "pluie-toit",
+    0.437
+   ],
+   [
+    "tonnerre",
+    0.403
+   ]
+  ]
  },
  {
   "id": "orage-021",
@@ -16121,7 +19873,21 @@
   "duree": 27.04,
   "source": "rain-loopable",
   "entendu": "pluie",
-  "gain": 0.292
+  "gain": 0.292,
+  "situations": [
+   [
+    "pluie",
+    0.433
+   ],
+   [
+    "pluie-toit",
+    0.422
+   ],
+   [
+    "orage",
+    0.41
+   ]
+  ]
  },
  {
   "id": "vehicule-t045",
@@ -16132,7 +19898,13 @@
   "source": "Rain%20MP3",
   "entendu": "moteur",
   "ancien": "bruitages/orage/orage-022.mp3",
-  "gain": 0.234
+  "gain": 0.234,
+  "situations": [
+   [
+    "machine",
+    0.363
+   ]
+  ]
  },
  {
   "id": "orage-023",
@@ -16142,7 +19914,21 @@
   "duree": 30.04,
   "source": "Rain%20MP3",
   "entendu": "pluie",
-  "gain": 0.359
+  "gain": 0.359,
+  "situations": [
+   [
+    "pluie",
+    0.435
+   ],
+   [
+    "pluie-toit",
+    0.389
+   ],
+   [
+    "orage",
+    0.382
+   ]
+  ]
  },
  {
   "id": "orage-024",
@@ -16152,7 +19938,25 @@
   "duree": 30.04,
   "source": "Rain%20MP3",
   "entendu": "pluie",
-  "gain": 0.447
+  "gain": 0.447,
+  "situations": [
+   [
+    "pluie",
+    0.466
+   ],
+   [
+    "pluie-toit",
+    0.448
+   ],
+   [
+    "robinet",
+    0.409
+   ],
+   [
+    "riviere",
+    0.386
+   ]
+  ]
  },
  {
   "id": "orage-025",
@@ -16162,7 +19966,21 @@
   "duree": 27.04,
   "source": "Rain%20OGG",
   "entendu": "pluie",
-  "gain": 0.275
+  "gain": 0.275,
+  "situations": [
+   [
+    "pluie",
+    0.421
+   ],
+   [
+    "pluie-toit",
+    0.389
+   ],
+   [
+    "orage",
+    0.388
+   ]
+  ]
  },
  {
   "id": "vehicule-t046",
@@ -16183,7 +20001,21 @@
   "duree": 30.04,
   "source": "Rain%20OGG",
   "entendu": "pluie",
-  "gain": 0.351
+  "gain": 0.351,
+  "situations": [
+   [
+    "pluie",
+    0.406
+   ],
+   [
+    "pluie-toit",
+    0.357
+   ],
+   [
+    "orage",
+    0.348
+   ]
+  ]
  },
  {
   "id": "orage-028",
@@ -16193,7 +20025,21 @@
   "duree": 30.04,
   "source": "Rain%20OGG",
   "entendu": "eau",
-  "gain": 0.437
+  "gain": 0.437,
+  "situations": [
+   [
+    "pluie",
+    0.471
+   ],
+   [
+    "pluie-toit",
+    0.452
+   ],
+   [
+    "robinet",
+    0.382
+   ]
+  ]
  },
  {
   "id": "objet-t083",
@@ -16258,7 +20104,13 @@
   "source": "battle",
   "entendu": "verre",
   "ancien": "bruitages/combat/combat-084.mp3",
-  "gain": 0.603
+  "gain": 0.603,
+  "situations": [
+   [
+    "epee",
+    0.271
+   ]
+  ]
  },
  {
   "id": "verre-t042",
@@ -16291,7 +20143,13 @@
   "source": "inventory",
   "entendu": "cloche",
   "ancien": "bruitages/argent/argent-098.mp3",
-  "gain": 0.822
+  "gain": 0.822,
+  "situations": [
+   [
+    "velo",
+    0.305
+   ]
+  ]
  },
  {
   "id": "argent-099",
@@ -16312,7 +20170,21 @@
   "source": "inventory",
   "entendu": "ding",
   "ancien": "bruitages/metal/metal-201.mp3",
-  "gain": 0.417
+  "gain": 0.417,
+  "situations": [
+   [
+    "velo",
+    0.514
+   ],
+   [
+    "cloche-ecole",
+    0.482
+   ],
+   [
+    "reveil",
+    0.473
+   ]
+  ]
  },
  {
   "id": "verre-t043",
@@ -16323,7 +20195,17 @@
   "source": "inventory",
   "entendu": "petit air",
   "ancien": "bruitages/metal/metal-204.mp3",
-  "gain": 0.923
+  "gain": 0.923,
+  "situations": [
+   [
+    "couverts",
+    0.264
+   ],
+   [
+    "epee",
+    0.259
+   ]
+  ]
  },
  {
   "id": "percussion-003",
@@ -16466,7 +20348,13 @@
   "duree": 0.94,
   "source": "Ogg",
   "entendu": "explosion",
-  "gain": 0.32
+  "gain": 0.32,
+  "situations": [
+   [
+    "explosion",
+    0.525
+   ]
+  ]
  },
  {
   "id": "explosion-147",
@@ -16476,7 +20364,17 @@
   "duree": 1.49,
   "source": "Ogg",
   "entendu": "petit air",
-  "gain": 0.38
+  "gain": 0.38,
+  "situations": [
+   [
+    "explosion",
+    0.592
+   ],
+   [
+    "canon",
+    0.556
+   ]
+  ]
  },
  {
   "id": "explosion-149",
@@ -16506,7 +20404,13 @@
   "duree": 0.94,
   "source": "Wav",
   "entendu": "explosion",
-  "gain": 0.299
+  "gain": 0.299,
+  "situations": [
+   [
+    "explosion",
+    0.525
+   ]
+  ]
  },
  {
   "id": "explosion-157",
@@ -16516,7 +20420,17 @@
   "duree": 1.46,
   "source": "Wav",
   "entendu": "explosion",
-  "gain": 0.367
+  "gain": 0.367,
+  "situations": [
+   [
+    "explosion",
+    0.587
+   ],
+   [
+    "canon",
+    0.552
+   ]
+  ]
  },
  {
   "id": "explosion-159",
@@ -16536,7 +20450,17 @@
   "duree": 0.97,
   "source": "Ogg",
   "entendu": "explosion",
-  "gain": 0.479
+  "gain": 0.479,
+  "situations": [
+   [
+    "explosion",
+    0.567
+   ],
+   [
+    "canon",
+    0.558
+   ]
+  ]
  },
  {
   "id": "explosion-164",
@@ -16546,7 +20470,17 @@
   "duree": 1.31,
   "source": "Ogg",
   "entendu": "explosion",
-  "gain": 0.462
+  "gain": 0.462,
+  "situations": [
+   [
+    "explosion",
+    0.562
+   ],
+   [
+    "canon",
+    0.538
+   ]
+  ]
  },
  {
   "id": "explosion-165",
@@ -16566,7 +20500,17 @@
   "duree": 1.25,
   "source": "Ogg",
   "entendu": "explosion",
-  "gain": 0.501
+  "gain": 0.501,
+  "situations": [
+   [
+    "canon",
+    0.566
+   ],
+   [
+    "explosion",
+    0.553
+   ]
+  ]
  },
  {
   "id": "explosion-168",
@@ -16576,7 +20520,17 @@
   "duree": 1.02,
   "source": "Ogg",
   "entendu": "explosion",
-  "gain": 0.543
+  "gain": 0.543,
+  "situations": [
+   [
+    "canon",
+    0.536
+   ],
+   [
+    "explosion",
+    0.528
+   ]
+  ]
  },
  {
   "id": "explosion-169",
@@ -16586,7 +20540,13 @@
   "duree": 1.02,
   "source": "Ogg",
   "entendu": "coup de feu",
-  "gain": 0.457
+  "gain": 0.457,
+  "situations": [
+   [
+    "canon",
+    0.576
+   ]
+  ]
  },
  {
   "id": "explosion-170",
@@ -16596,7 +20556,13 @@
   "duree": 1.02,
   "source": "Ogg",
   "entendu": "explosion",
-  "gain": 0.403
+  "gain": 0.403,
+  "situations": [
+   [
+    "explosion",
+    0.541
+   ]
+  ]
  },
  {
   "id": "explosion-171",
@@ -16606,7 +20572,17 @@
   "duree": 1.02,
   "source": "Ogg",
   "entendu": "explosion",
-  "gain": 0.437
+  "gain": 0.437,
+  "situations": [
+   [
+    "explosion",
+    0.539
+   ],
+   [
+    "canon",
+    0.528
+   ]
+  ]
  },
  {
   "id": "explosion-172",
@@ -16616,7 +20592,17 @@
   "duree": 0.97,
   "source": "Wav",
   "entendu": "explosion",
-  "gain": 0.473
+  "gain": 0.473,
+  "situations": [
+   [
+    "explosion",
+    0.563
+   ],
+   [
+    "canon",
+    0.559
+   ]
+  ]
  },
  {
   "id": "explosion-174",
@@ -16626,7 +20612,13 @@
   "duree": 1.31,
   "source": "Wav",
   "entendu": "explosion",
-  "gain": 0.462
+  "gain": 0.462,
+  "situations": [
+   [
+    "explosion",
+    0.55
+   ]
+  ]
  },
  {
   "id": "explosion-175",
@@ -16646,7 +20638,17 @@
   "duree": 1.25,
   "source": "Wav",
   "entendu": "explosion",
-  "gain": 0.501
+  "gain": 0.501,
+  "situations": [
+   [
+    "canon",
+    0.571
+   ],
+   [
+    "explosion",
+    0.561
+   ]
+  ]
  },
  {
   "id": "explosion-178",
@@ -16656,7 +20658,13 @@
   "duree": 1.02,
   "source": "Wav",
   "entendu": "explosion",
-  "gain": 0.543
+  "gain": 0.543,
+  "situations": [
+   [
+    "canon",
+    0.521
+   ]
+  ]
  },
  {
   "id": "explosion-179",
@@ -16666,7 +20674,17 @@
   "duree": 1.02,
   "source": "Wav",
   "entendu": "explosion",
-  "gain": 0.484
+  "gain": 0.484,
+  "situations": [
+   [
+    "explosion",
+    0.578
+   ],
+   [
+    "canon",
+    0.568
+   ]
+  ]
  },
  {
   "id": "explosion-180",
@@ -16676,7 +20694,13 @@
   "duree": 1.02,
   "source": "Wav",
   "entendu": "explosion",
-  "gain": 0.389
+  "gain": 0.389,
+  "situations": [
+   [
+    "explosion",
+    0.553
+   ]
+  ]
  },
  {
   "id": "explosion-181",
@@ -16686,7 +20710,13 @@
   "duree": 1.02,
   "source": "Wav",
   "entendu": "explosion",
-  "gain": 0.417
+  "gain": 0.417,
+  "situations": [
+   [
+    "explosion",
+    0.531
+   ]
+  ]
  },
  {
   "id": "objet-t087",
@@ -16800,7 +20830,13 @@
   "duree": 0.89,
   "source": "Ogg",
   "entendu": "boing",
-  "gain": 0.389
+  "gain": 0.389,
+  "situations": [
+   [
+    "saut-jeu",
+    0.759
+   ]
+  ]
  },
  {
   "id": "reussite-053",
@@ -16900,7 +20936,13 @@
   "duree": 0.89,
   "source": "Wav",
   "entendu": "boing",
-  "gain": 0.339
+  "gain": 0.339,
+  "situations": [
+   [
+    "saut-jeu",
+    0.748
+   ]
+  ]
  },
  {
   "id": "reussite-063",
@@ -17399,7 +21441,13 @@
   "source": "Ogg",
   "entendu": "coup sec",
   "ancien": "bruitages/explosion/explosion-182.mp3",
-  "gain": 0.447
+  "gain": 0.447,
+  "situations": [
+   [
+    "coup-poing",
+    0.35
+   ]
+  ]
  },
  {
   "id": "explosion-183",
@@ -17409,7 +21457,13 @@
   "duree": 0.86,
   "source": "Ogg",
   "entendu": "coup de feu",
-  "gain": 0.569
+  "gain": 0.569,
+  "situations": [
+   [
+    "canon",
+    0.549
+   ]
+  ]
  },
  {
   "id": "explosion-188",
@@ -17430,7 +21484,21 @@
   "source": "Ogg",
   "entendu": "coup sec",
   "ancien": "bruitages/explosion/explosion-190.mp3",
-  "gain": 0.457
+  "gain": 0.457,
+  "situations": [
+   [
+    "teleportation",
+    0.392
+   ],
+   [
+    "coup-poing",
+    0.377
+   ],
+   [
+    "glissade",
+    0.37
+   ]
+  ]
  },
  {
   "id": "impact-t019",
@@ -17441,7 +21509,13 @@
   "source": "Wav",
   "entendu": "coup sec",
   "ancien": "bruitages/explosion/explosion-192.mp3",
-  "gain": 0.412
+  "gain": 0.412,
+  "situations": [
+   [
+    "coup-poing",
+    0.361
+   ]
+  ]
  },
  {
   "id": "explosion-193",
@@ -17451,7 +21525,13 @@
   "duree": 0.86,
   "source": "Wav",
   "entendu": "coup de feu",
-  "gain": 0.569
+  "gain": 0.569,
+  "situations": [
+   [
+    "canon",
+    0.563
+   ]
+  ]
  },
  {
   "id": "explosion-198",
@@ -17472,7 +21552,29 @@
   "source": "Wav",
   "entendu": "coup sec",
   "ancien": "bruitages/explosion/explosion-200.mp3",
-  "gain": 0.427
+  "gain": 0.427,
+  "situations": [
+   [
+    "laser",
+    0.42
+   ],
+   [
+    "coup-poing",
+    0.39
+   ],
+   [
+    "teleportation",
+    0.387
+   ],
+   [
+    "glissade",
+    0.365
+   ],
+   [
+    "chute-objet",
+    0.358
+   ]
+  ]
  },
  {
   "id": "explosion-204",
@@ -17502,7 +21604,17 @@
   "duree": 1.52,
   "source": "Ogg",
   "entendu": "explosion",
-  "gain": 0.324
+  "gain": 0.324,
+  "situations": [
+   [
+    "canon",
+    0.549
+   ],
+   [
+    "explosion",
+    0.535
+   ]
+  ]
  },
  {
   "id": "explosion-214",
@@ -17532,7 +21644,17 @@
   "duree": 1.52,
   "source": "Wav",
   "entendu": "explosion",
-  "gain": 0.324
+  "gain": 0.324,
+  "situations": [
+   [
+    "canon",
+    0.55
+   ],
+   [
+    "explosion",
+    0.535
+   ]
+  ]
  },
  {
   "id": "explosion-219",
@@ -17552,7 +21674,13 @@
   "duree": 1.2,
   "source": "Ogg",
   "entendu": "explosion",
-  "gain": 0.484
+  "gain": 0.484,
+  "situations": [
+   [
+    "canon",
+    0.575
+   ]
+  ]
  },
  {
   "id": "explosion-223",
@@ -17572,7 +21700,17 @@
   "duree": 1.15,
   "source": "Ogg",
   "entendu": "explosion",
-  "gain": 0.473
+  "gain": 0.473,
+  "situations": [
+   [
+    "canon",
+    0.578
+   ],
+   [
+    "explosion",
+    0.54
+   ]
+  ]
  },
  {
   "id": "explosion-227",
@@ -17582,7 +21720,17 @@
   "duree": 1.28,
   "source": "Ogg",
   "entendu": "explosion",
-  "gain": 0.452
+  "gain": 0.452,
+  "situations": [
+   [
+    "canon",
+    0.584
+   ],
+   [
+    "explosion",
+    0.561
+   ]
+  ]
  },
  {
   "id": "explosion-228",
@@ -17592,7 +21740,13 @@
   "duree": 0.97,
   "source": "Ogg",
   "entendu": "explosion",
-  "gain": 0.457
+  "gain": 0.457,
+  "situations": [
+   [
+    "canon",
+    0.533
+   ]
+  ]
  },
  {
   "id": "explosion-229",
@@ -17602,7 +21756,17 @@
   "duree": 1.04,
   "source": "Ogg",
   "entendu": "explosion",
-  "gain": 0.417
+  "gain": 0.417,
+  "situations": [
+   [
+    "canon",
+    0.534
+   ],
+   [
+    "explosion",
+    0.516
+   ]
+  ]
  },
  {
   "id": "explosion-230",
@@ -17612,7 +21776,17 @@
   "duree": 1.15,
   "source": "Ogg",
   "entendu": "explosion",
-  "gain": 0.462
+  "gain": 0.462,
+  "situations": [
+   [
+    "canon",
+    0.579
+   ],
+   [
+    "explosion",
+    0.516
+   ]
+  ]
  },
  {
   "id": "explosion-231",
@@ -17622,7 +21796,17 @@
   "duree": 1.2,
   "source": "Ogg",
   "entendu": "explosion",
-  "gain": 0.437
+  "gain": 0.437,
+  "situations": [
+   [
+    "canon",
+    0.565
+   ],
+   [
+    "explosion",
+    0.509
+   ]
+  ]
  },
  {
   "id": "explosion-232",
@@ -17632,7 +21816,13 @@
   "duree": 1.2,
   "source": "Wav",
   "entendu": "explosion",
-  "gain": 0.484
+  "gain": 0.484,
+  "situations": [
+   [
+    "canon",
+    0.564
+   ]
+  ]
  },
  {
   "id": "explosion-233",
@@ -17652,7 +21842,17 @@
   "duree": 1.12,
   "source": "Wav",
   "entendu": "explosion",
-  "gain": 0.452
+  "gain": 0.452,
+  "situations": [
+   [
+    "canon",
+    0.566
+   ],
+   [
+    "explosion",
+    0.533
+   ]
+  ]
  },
  {
   "id": "porte-t022",
@@ -17673,7 +21873,17 @@
   "duree": 1.28,
   "source": "Wav",
   "entendu": "explosion",
-  "gain": 0.447
+  "gain": 0.447,
+  "situations": [
+   [
+    "canon",
+    0.57
+   ],
+   [
+    "explosion",
+    0.539
+   ]
+  ]
  },
  {
   "id": "explosion-238",
@@ -17693,7 +21903,13 @@
   "duree": 1.04,
   "source": "Wav",
   "entendu": "explosion",
-  "gain": 0.417
+  "gain": 0.417,
+  "situations": [
+   [
+    "canon",
+    0.519
+   ]
+  ]
  },
  {
   "id": "explosion-240",
@@ -17703,7 +21919,17 @@
   "duree": 1.15,
   "source": "Wav",
   "entendu": "explosion",
-  "gain": 0.442
+  "gain": 0.442,
+  "situations": [
+   [
+    "canon",
+    0.563
+   ],
+   [
+    "explosion",
+    0.509
+   ]
+  ]
  },
  {
   "id": "explosion-241",
@@ -17713,7 +21939,17 @@
   "duree": 1.2,
   "source": "Wav",
   "entendu": "explosion",
-  "gain": 0.447
+  "gain": 0.447,
+  "situations": [
+   [
+    "canon",
+    0.564
+   ],
+   [
+    "explosion",
+    0.511
+   ]
+  ]
  },
  {
   "id": "objet-t090",
@@ -17958,7 +22194,13 @@
   "duree": 1.04,
   "source": "Ogg",
   "entendu": "Siren",
-  "gain": 0.243
+  "gain": 0.243,
+  "situations": [
+   [
+    "sirene-police",
+    0.345
+   ]
+  ]
  },
  {
   "id": "retro-524",
@@ -17968,7 +22210,13 @@
   "duree": 1.04,
   "source": "Ogg",
   "entendu": "Sine wave",
-  "gain": 0.2
+  "gain": 0.2,
+  "situations": [
+   [
+    "sirene-police",
+    0.298
+   ]
+  ]
  },
  {
   "id": "retro-525",
@@ -18019,7 +22267,13 @@
   "source": "Wav",
   "entendu": "Siren",
   "ancien": "bruitages/retro/retro-530.mp3",
-  "gain": 0.136
+  "gain": 0.136,
+  "situations": [
+   [
+    "sirene-police",
+    0.358
+   ]
+  ]
  },
  {
   "id": "retro-532",
@@ -18029,7 +22283,13 @@
   "duree": 1.04,
   "source": "Wav",
   "entendu": "Siren",
-  "gain": 0.234
+  "gain": 0.234,
+  "situations": [
+   [
+    "sirene-police",
+    0.351
+   ]
+  ]
  },
  {
   "id": "vehicule-t054",
@@ -18040,7 +22300,17 @@
   "source": "Wav",
   "entendu": "Air horn",
   "ancien": "bruitages/retro/retro-533.mp3",
-  "gain": 0.111
+  "gain": 0.111,
+  "situations": [
+   [
+    "sirene-police",
+    0.394
+   ],
+   [
+    "sirene-pompiers",
+    0.345
+   ]
+  ]
  },
  {
   "id": "retro-534",
@@ -18050,7 +22320,13 @@
   "duree": 1.04,
   "source": "Wav",
   "entendu": "Sine wave",
-  "gain": 0.193
+  "gain": 0.193,
+  "situations": [
+   [
+    "sirene-police",
+    0.286
+   ]
+  ]
  },
  {
   "id": "retro-535",
@@ -18101,7 +22377,13 @@
   "duree": 0.42,
   "source": "Ogg",
   "entendu": "boing",
-  "gain": 0.407
+  "gain": 0.407,
+  "situations": [
+   [
+    "chute-comique",
+    0.409
+   ]
+  ]
  },
  {
   "id": "retro-541",
@@ -18111,7 +22393,13 @@
   "duree": 0.44,
   "source": "Ogg",
   "entendu": "petit air",
-  "gain": 0.339
+  "gain": 0.339,
+  "situations": [
+   [
+    "saut-jeu",
+    0.727
+   ]
+  ]
  },
  {
   "id": "retro-542",
@@ -18201,7 +22489,13 @@
   "duree": 0.42,
   "source": "Wav",
   "entendu": "boing",
-  "gain": 0.412
+  "gain": 0.412,
+  "situations": [
+   [
+    "saut-jeu",
+    0.602
+   ]
+  ]
  },
  {
   "id": "retro-551",
@@ -18483,7 +22777,13 @@
   "duree": 0.5,
   "source": "Ogg",
   "entendu": "petit air",
-  "gain": 0.519
+  "gain": 0.519,
+  "situations": [
+   [
+    "chute-comique",
+    0.546
+   ]
+  ]
  },
  {
   "id": "retro-580",
@@ -18553,7 +22853,13 @@
   "duree": 0.42,
   "source": "Ogg",
   "entendu": "petit air",
-  "gain": 0.479
+  "gain": 0.479,
+  "situations": [
+   [
+    "chute-comique",
+    0.475
+   ]
+  ]
  },
  {
   "id": "retro-587",
@@ -18563,7 +22869,17 @@
   "duree": 0.5,
   "source": "Ogg",
   "entendu": "petit air",
-  "gain": 0.537
+  "gain": 0.537,
+  "situations": [
+   [
+    "chute-comique",
+    0.51
+   ],
+   [
+    "ressort",
+    0.456
+   ]
+  ]
  },
  {
   "id": "retro-588",
@@ -18583,7 +22899,13 @@
   "duree": 0.5,
   "source": "Wav",
   "entendu": "petit air",
-  "gain": 0.513
+  "gain": 0.513,
+  "situations": [
+   [
+    "chute-comique",
+    0.552
+   ]
+  ]
  },
  {
   "id": "retro-590",
@@ -18653,7 +22975,13 @@
   "duree": 0.42,
   "source": "Wav",
   "entendu": "petit air",
-  "gain": 0.501
+  "gain": 0.501,
+  "situations": [
+   [
+    "chute-comique",
+    0.485
+   ]
+  ]
  },
  {
   "id": "retro-597",
@@ -18663,7 +22991,21 @@
   "duree": 0.5,
   "source": "Wav",
   "entendu": "petit air",
-  "gain": 0.537
+  "gain": 0.537,
+  "situations": [
+   [
+    "saut-jeu",
+    0.567
+   ],
+   [
+    "chute-comique",
+    0.521
+   ],
+   [
+    "ressort",
+    0.469
+   ]
+  ]
  },
  {
   "id": "ressort-t012",
@@ -18674,7 +23016,13 @@
   "source": "Ogg",
   "entendu": "boing",
   "ancien": "bruitages/objet/objet-049.mp3",
-  "gain": 0.462
+  "gain": 0.462,
+  "situations": [
+   [
+    "saut-jeu",
+    0.702
+   ]
+  ]
  },
  {
   "id": "ressort-t013",
@@ -18685,7 +23033,17 @@
   "source": "Ogg",
   "entendu": "boing",
   "ancien": "bruitages/objet/objet-053.mp3",
-  "gain": 0.479
+  "gain": 0.479,
+  "situations": [
+   [
+    "saut-jeu",
+    0.6
+   ],
+   [
+    "chute-comique",
+    0.541
+   ]
+  ]
  },
  {
   "id": "ressort-t014",
@@ -18696,7 +23054,13 @@
   "source": "Wav",
   "entendu": "boing",
   "ancien": "bruitages/objet/objet-059.mp3",
-  "gain": 0.452
+  "gain": 0.452,
+  "situations": [
+   [
+    "saut-jeu",
+    0.715
+   ]
+  ]
  },
  {
   "id": "ressort-t015",
@@ -18707,7 +23071,17 @@
   "source": "Wav",
   "entendu": "boing",
   "ancien": "bruitages/objet/objet-063.mp3",
-  "gain": 0.484
+  "gain": 0.484,
+  "situations": [
+   [
+    "saut-jeu",
+    0.592
+   ],
+   [
+    "chute-comique",
+    0.547
+   ]
+  ]
  },
  {
   "id": "reussite-066",
@@ -18727,7 +23101,17 @@
   "duree": 0.68,
   "source": "Ogg",
   "entendu": "boing",
-  "gain": 0.575
+  "gain": 0.575,
+  "situations": [
+   [
+    "saut-jeu",
+    0.674
+   ],
+   [
+    "chute-comique",
+    0.616
+   ]
+  ]
  },
  {
   "id": "reussite-068",
@@ -18737,7 +23121,25 @@
   "duree": 0.99,
   "source": "Ogg",
   "entendu": "Chirp tone",
-  "gain": 0.331
+  "gain": 0.331,
+  "situations": [
+   [
+    "saut-jeu",
+    0.475
+   ],
+   [
+    "ordinateur",
+    0.408
+   ],
+   [
+    "bonus",
+    0.399
+   ],
+   [
+    "piece-jeu",
+    0.395
+   ]
+  ]
  },
  {
   "id": "reussite-069",
@@ -18807,7 +23209,13 @@
   "duree": 0.99,
   "source": "Ogg",
   "entendu": "son électronique",
-  "gain": 0.324
+  "gain": 0.324,
+  "situations": [
+   [
+    "bonus",
+    0.429
+   ]
+  ]
  },
  {
   "id": "reussite-076",
@@ -18827,7 +23235,17 @@
   "duree": 0.68,
   "source": "Wav",
   "entendu": "boing",
-  "gain": 0.543
+  "gain": 0.543,
+  "situations": [
+   [
+    "saut-jeu",
+    0.688
+   ],
+   [
+    "chute-comique",
+    0.63
+   ]
+  ]
  },
  {
   "id": "reussite-078",
@@ -18837,7 +23255,21 @@
   "duree": 0.99,
   "source": "Wav",
   "entendu": "Chirp tone",
-  "gain": 0.324
+  "gain": 0.324,
+  "situations": [
+   [
+    "ordinateur",
+    0.427
+   ],
+   [
+    "bonus",
+    0.396
+   ],
+   [
+    "piece-jeu",
+    0.393
+   ]
+  ]
  },
  {
   "id": "reussite-079",
@@ -18950,7 +23382,17 @@
   "source": "Ogg",
   "entendu": "on frappe",
   "ancien": "bruitages/impact/impact-144.mp3",
-  "gain": 0.316
+  "gain": 0.316,
+  "situations": [
+   [
+    "porte-frappe",
+    0.372
+   ],
+   [
+    "bois-choc",
+    0.344
+   ]
+  ]
  },
  {
   "id": "bois-t050",
@@ -18961,7 +23403,13 @@
   "source": "Ogg",
   "entendu": "on frappe",
   "ancien": "bruitages/impact/impact-145.mp3",
-  "gain": 0.385
+  "gain": 0.385,
+  "situations": [
+   [
+    "bois-choc",
+    0.317
+   ]
+  ]
  },
  {
   "id": "bois-t051",
@@ -18994,7 +23442,13 @@
   "source": "Wav",
   "entendu": "on frappe",
   "ancien": "bruitages/impact/impact-150.mp3",
-  "gain": 0.331
+  "gain": 0.331,
+  "situations": [
+   [
+    "bois-choc",
+    0.351
+   ]
+  ]
  },
  {
   "id": "porte-t023",
@@ -19016,7 +23470,17 @@
   "source": "Wav",
   "entendu": "on frappe",
   "ancien": "bruitages/impact/impact-154.mp3",
-  "gain": 0.305
+  "gain": 0.305,
+  "situations": [
+   [
+    "porte-frappe",
+    0.366
+   ],
+   [
+    "bois-choc",
+    0.352
+   ]
+  ]
  },
  {
   "id": "bois-t054",
@@ -19038,7 +23502,13 @@
   "source": "Wav",
   "entendu": "on frappe",
   "ancien": "bruitages/impact/impact-156.mp3",
-  "gain": 0.403
+  "gain": 0.403,
+  "situations": [
+   [
+    "laser",
+    0.259
+   ]
+  ]
  },
  {
   "id": "bois-t056",
@@ -19137,7 +23607,13 @@
   "source": "Ogg",
   "entendu": "Siren",
   "ancien": "bruitages/retro/retro-599.mp3",
-  "gain": 0.232
+  "gain": 0.232,
+  "situations": [
+   [
+    "sirene-police",
+    0.382
+   ]
+  ]
  },
  {
   "id": "vehicule-t060",
@@ -19210,7 +23686,17 @@
   "duree": 0.73,
   "source": "Ogg",
   "entendu": "petit air",
-  "gain": 0.347
+  "gain": 0.347,
+  "situations": [
+   [
+    "laser",
+    0.414
+   ],
+   [
+    "teleportation",
+    0.356
+   ]
+  ]
  },
  {
   "id": "vehicule-t063",
@@ -19231,7 +23717,13 @@
   "duree": 1.23,
   "source": "Wav",
   "entendu": "petit air",
-  "gain": 0.462
+  "gain": 0.462,
+  "situations": [
+   [
+    "sirene-police",
+    0.392
+   ]
+  ]
  },
  {
   "id": "vehicule-t064",
@@ -19304,7 +23796,17 @@
   "duree": 0.73,
   "source": "Wav",
   "entendu": "petit air",
-  "gain": 0.331
+  "gain": 0.331,
+  "situations": [
+   [
+    "laser",
+    0.39
+   ],
+   [
+    "teleportation",
+    0.348
+   ]
+  ]
  },
  {
   "id": "percussion-063",
@@ -19355,7 +23857,17 @@
   "source": "Ogg",
   "entendu": "passage rapide (whoosh)",
   "ancien": "bruitages/percussion/percussion-069.mp3",
-  "gain": 0.575
+  "gain": 0.575,
+  "situations": [
+   [
+    "laser",
+    0.439
+   ],
+   [
+    "teleportation",
+    0.381
+   ]
+  ]
  },
  {
   "id": "percussion-070",
@@ -19416,7 +23928,13 @@
   "source": "Wav",
   "entendu": "passage rapide (whoosh)",
   "ancien": "bruitages/percussion/percussion-079.mp3",
-  "gain": 0.661
+  "gain": 0.661,
+  "situations": [
+   [
+    "laser",
+    0.426
+   ]
+  ]
  },
  {
   "id": "percussion-080",
@@ -19580,7 +24098,13 @@
   "duree": 2.01,
   "source": "Wav",
   "entendu": "petit air",
-  "gain": 0.484
+  "gain": 0.484,
+  "situations": [
+   [
+    "teleportation",
+    0.413
+   ]
+  ]
  },
  {
   "id": "vehicule-t071",
@@ -19672,7 +24196,13 @@
   "duree": 1.49,
   "source": "Ogg",
   "entendu": "sifflet",
-  "gain": 0.692
+  "gain": 0.692,
+  "situations": [
+   [
+    "chute-comique",
+    0.434
+   ]
+  ]
  },
  {
   "id": "retro-628",
@@ -19753,7 +24283,13 @@
   "duree": 1.49,
   "source": "Wav",
   "entendu": "sifflet",
-  "gain": 0.7
+  "gain": 0.7,
+  "situations": [
+   [
+    "chute-comique",
+    0.416
+   ]
+  ]
  },
  {
   "id": "retro-638",
@@ -19763,7 +24299,13 @@
   "duree": 0.78,
   "source": "Ogg",
   "entendu": "boing",
-  "gain": 0.457
+  "gain": 0.457,
+  "situations": [
+   [
+    "saut-jeu",
+    0.582
+   ]
+  ]
  },
  {
   "id": "retro-639",
@@ -19783,7 +24325,13 @@
   "duree": 0.78,
   "source": "Ogg",
   "entendu": "boing",
-  "gain": 0.507
+  "gain": 0.507,
+  "situations": [
+   [
+    "chute-comique",
+    0.383
+   ]
+  ]
  },
  {
   "id": "retro-641",
@@ -19865,7 +24413,13 @@
   "duree": 0.78,
   "source": "Wav",
   "entendu": "boing",
-  "gain": 0.452
+  "gain": 0.452,
+  "situations": [
+   [
+    "saut-jeu",
+    0.624
+   ]
+  ]
  },
  {
   "id": "retro-649",
@@ -19885,7 +24439,13 @@
   "duree": 0.78,
   "source": "Wav",
   "entendu": "boing",
-  "gain": 0.495
+  "gain": 0.495,
+  "situations": [
+   [
+    "chute-comique",
+    0.404
+   ]
+  ]
  },
  {
   "id": "retro-651",
@@ -19988,7 +24548,13 @@
   "duree": 1.02,
   "source": "Ogg",
   "entendu": "petit air",
-  "gain": 0.495
+  "gain": 0.495,
+  "situations": [
+   [
+    "bonus",
+    0.424
+   ]
+  ]
  },
  {
   "id": "retro-661",
@@ -20089,7 +24655,13 @@
   "duree": 1.02,
   "source": "Wav",
   "entendu": "petit air",
-  "gain": 0.484
+  "gain": 0.484,
+  "situations": [
+   [
+    "bonus",
+    0.416
+   ]
+  ]
  },
  {
   "id": "retro-671",
@@ -20223,7 +24795,13 @@
   "source": "slimy-monster-or-murder-sounds9",
   "entendu": "Oink",
   "ancien": "bruitages/horreur/horreur-096.mp3",
-  "gain": 0.447
+  "gain": 0.447,
+  "situations": [
+   [
+    "cochon",
+    0.437
+   ]
+  ]
  },
  {
   "id": "animaux-020",
@@ -20233,7 +24811,17 @@
   "duree": 1.44,
   "source": "some-animal-noise",
   "entendu": "Goose",
-  "gain": 0.912
+  "gain": 0.912,
+  "situations": [
+   [
+    "canard",
+    0.355
+   ],
+   [
+    "poule",
+    0.31
+   ]
+  ]
  },
  {
   "id": "animaux-021",
@@ -20243,7 +24831,17 @@
   "duree": 1.44,
   "source": "some-animal-noise",
   "entendu": "Goose",
-  "gain": 0.912
+  "gain": 0.912,
+  "situations": [
+   [
+    "canard",
+    0.329
+   ],
+   [
+    "poule",
+    0.289
+   ]
+  ]
  },
  {
   "id": "passage-t010",
@@ -20276,7 +24874,17 @@
   "source": "Monster RPG 2 Sound Effects - OGG",
   "entendu": "passage rapide (whoosh)",
   "ancien": "bruitages/feu/feu-017.mp3",
-  "gain": 0.385
+  "gain": 0.385,
+  "situations": [
+   [
+    "sort",
+    0.383
+   ],
+   [
+    "passage-lourd",
+    0.362
+   ]
+  ]
  },
  {
   "id": "casse-t034",
@@ -20287,7 +24895,17 @@
   "source": "Monster RPG 2 Sound Effects - OGG",
   "entendu": "verre qui éclate",
   "ancien": "bruitages/horreur/horreur-112.mp3",
-  "gain": 0.684
+  "gain": 0.684,
+  "situations": [
+   [
+    "vitre-brise",
+    0.48
+   ],
+   [
+    "verre-brise",
+    0.478
+   ]
+  ]
  },
  {
   "id": "futuriste-246",
@@ -20297,7 +24915,21 @@
   "duree": 1.46,
   "source": "Monster RPG 2 Sound Effects - OGG",
   "entendu": "Sound effect",
-  "gain": 0.473
+  "gain": 0.473,
+  "situations": [
+   [
+    "laser",
+    0.378
+   ],
+   [
+    "teleportation",
+    0.33
+   ],
+   [
+    "sort",
+    0.291
+   ]
+  ]
  },
  {
   "id": "tir-110",
@@ -20307,7 +24939,13 @@
   "duree": 2.14,
   "source": "Monster RPG 2 Sound Effects - OGG",
   "entendu": "coup de feu",
-  "gain": 0.49
+  "gain": 0.49,
+  "situations": [
+   [
+    "tir",
+    0.309
+   ]
+  ]
  },
  {
   "id": "objet-t095",
@@ -20340,7 +24978,13 @@
   "source": "Monster RPG 2 Sound Effects - OGG",
   "entendu": "petit air",
   "ancien": "bruitages/horreur/horreur-118.mp3",
-  "gain": 0.331
+  "gain": 0.331,
+  "situations": [
+   [
+    "stylo",
+    0.227
+   ]
+  ]
  },
  {
   "id": "eau-t015",
@@ -20351,7 +24995,13 @@
   "source": "Monster RPG 2 Sound Effects - OGG",
   "entendu": "Waterfall",
   "ancien": "bruitages/horreur/horreur-121.mp3",
-  "gain": 0.158
+  "gain": 0.158,
+  "situations": [
+   [
+    "cascade",
+    0.418
+   ]
+  ]
  },
  {
   "id": "impact-t021",
@@ -20362,7 +25012,13 @@
   "source": "Monster RPG 2 Sound Effects - OGG",
   "entendu": "choc sourd",
   "ancien": "bruitages/percussion/percussion-083.mp3",
-  "gain": 0.2
+  "gain": 0.2,
+  "situations": [
+   [
+    "coup-poing",
+    0.46
+   ]
+  ]
  },
  {
   "id": "percussion-t044",
@@ -20406,7 +25062,17 @@
   "source": "Monster RPG 2 Sound Effects - OGG",
   "entendu": "vent",
   "ancien": "bruitages/horreur/horreur-128.mp3",
-  "gain": 0.288
+  "gain": 0.288,
+  "situations": [
+   [
+    "vagues",
+    0.345
+   ],
+   [
+    "vent-fort",
+    0.309
+   ]
+  ]
  },
  {
   "id": "passage-t013",
@@ -20417,7 +25083,17 @@
   "source": "Monster RPG 2 Sound Effects - OGG",
   "entendu": "passage rapide (whoosh)",
   "ancien": "bruitages/horreur/horreur-129.mp3",
-  "gain": 0.556
+  "gain": 0.556,
+  "situations": [
+   [
+    "teleportation",
+    0.398
+   ],
+   [
+    "passage",
+    0.359
+   ]
+  ]
  },
  {
   "id": "passage-t014",
@@ -20450,7 +25126,13 @@
   "source": "Monster RPG 2 Sound Effects - OGG",
   "entendu": "eau",
   "ancien": "bruitages/orage/orage-029.mp3",
-  "gain": 0.432
+  "gain": 0.432,
+  "situations": [
+   [
+    "chasse-eau",
+    0.537
+   ]
+  ]
  },
  {
   "id": "explosion-244",
@@ -20460,7 +25142,13 @@
   "duree": 1.99,
   "source": "Monster RPG 2 Sound Effects - OGG",
   "entendu": "explosion",
-  "gain": 0.495
+  "gain": 0.495,
+  "situations": [
+   [
+    "explosion-loin",
+    0.447
+   ]
+  ]
  },
  {
   "id": "erreur-032",
@@ -20523,7 +25211,13 @@
   "duree": 0.42,
   "source": "Monster RPG 2 Sound Effects - OGG",
   "entendu": "Whack",
-  "gain": 0.468
+  "gain": 0.468,
+  "situations": [
+   [
+    "coup-poing",
+    0.518
+   ]
+  ]
  },
  {
   "id": "vehicule-t078",
@@ -20545,7 +25239,17 @@
   "source": "Monster RPG 2 Sound Effects - OGG",
   "entendu": "ding",
   "ancien": "bruitages/horreur/horreur-151.mp3",
-  "gain": 0.733
+  "gain": 0.733,
+  "situations": [
+   [
+    "epee",
+    0.467
+   ],
+   [
+    "epee-degaine",
+    0.442
+   ]
+  ]
  },
  {
   "id": "visqueux-090",
@@ -20555,7 +25259,13 @@
   "duree": 0.37,
   "source": "Monster RPG 2 Sound Effects - OGG",
   "entendu": "son mou et mouillé",
-  "gain": 0.966
+  "gain": 0.966,
+  "situations": [
+   [
+    "visqueux",
+    0.39
+   ]
+  ]
  },
  {
   "id": "eau-043",
@@ -20974,7 +25684,17 @@
   "duree": 1.1,
   "source": "FLAC",
   "entendu": "explosion",
-  "gain": 0.363
+  "gain": 0.363,
+  "situations": [
+   [
+    "explosion",
+    0.595
+   ],
+   [
+    "canon",
+    0.57
+   ]
+  ]
  },
  {
   "id": "vehicule-t083",
@@ -20995,7 +25715,13 @@
   "duree": 1.57,
   "source": "FLAC",
   "entendu": "explosion",
-  "gain": 0.484
+  "gain": 0.484,
+  "situations": [
+   [
+    "explosion",
+    0.563
+   ]
+  ]
  },
  {
   "id": "explosion-269",
@@ -21015,7 +25741,13 @@
   "duree": 1.12,
   "source": "MP3",
   "entendu": "explosion",
-  "gain": 0.432
+  "gain": 0.432,
+  "situations": [
+   [
+    "explosion",
+    0.536
+   ]
+  ]
  },
  {
   "id": "explosion-272",
@@ -21025,7 +25757,17 @@
   "duree": 1.1,
   "source": "MP3",
   "entendu": "explosion",
-  "gain": 0.351
+  "gain": 0.351,
+  "situations": [
+   [
+    "explosion",
+    0.584
+   ],
+   [
+    "canon",
+    0.566
+   ]
+  ]
  },
  {
   "id": "explosion-277",
@@ -21035,7 +25777,17 @@
   "duree": 1.57,
   "source": "MP3",
   "entendu": "explosion",
-  "gain": 0.484
+  "gain": 0.484,
+  "situations": [
+   [
+    "explosion",
+    0.559
+   ],
+   [
+    "canon",
+    0.536
+   ]
+  ]
  },
  {
   "id": "explosion-279",
@@ -21065,7 +25817,17 @@
   "duree": 1.1,
   "source": "OGG",
   "entendu": "explosion",
-  "gain": 0.376
+  "gain": 0.376,
+  "situations": [
+   [
+    "explosion",
+    0.589
+   ],
+   [
+    "canon",
+    0.569
+   ]
+  ]
  },
  {
   "id": "explosion-287",
@@ -21075,7 +25837,17 @@
   "duree": 1.57,
   "source": "OGG",
   "entendu": "explosion",
-  "gain": 0.457
+  "gain": 0.457,
+  "situations": [
+   [
+    "explosion",
+    0.55
+   ],
+   [
+    "canon",
+    0.523
+   ]
+  ]
  },
  {
   "id": "explosion-289",
@@ -21237,7 +26009,13 @@
   "source": "FLAC",
   "entendu": "boing",
   "ancien": "bruitages/futuriste/futuriste-264.mp3",
-  "gain": 0.15
+  "gain": 0.15,
+  "situations": [
+   [
+    "saut-jeu",
+    0.608
+   ]
+  ]
  },
  {
   "id": "futuriste-266",
@@ -21318,7 +26096,13 @@
   "source": "MP3",
   "entendu": "boing",
   "ancien": "bruitages/futuriste/futuriste-274.mp3",
-  "gain": 0.153
+  "gain": 0.153,
+  "situations": [
+   [
+    "saut-jeu",
+    0.598
+   ]
+  ]
  },
  {
   "id": "futuriste-275",
@@ -21409,7 +26193,13 @@
   "source": "OGG",
   "entendu": "boing",
   "ancien": "bruitages/futuriste/futuriste-284.mp3",
-  "gain": 0.176
+  "gain": 0.176,
+  "situations": [
+   [
+    "saut-jeu",
+    0.587
+   ]
+  ]
  },
  {
   "id": "futuriste-286",
@@ -21479,7 +26269,13 @@
   "duree": 0.73,
   "source": "FLAC",
   "entendu": "Chirp tone",
-  "gain": 0.162
+  "gain": 0.162,
+  "situations": [
+   [
+    "saut-jeu",
+    0.683
+   ]
+  ]
  },
  {
   "id": "reussite-103",
@@ -21509,7 +26305,17 @@
   "duree": 0.84,
   "source": "FLAC",
   "entendu": "Sine wave",
-  "gain": 0.193
+  "gain": 0.193,
+  "situations": [
+   [
+    "saut-jeu",
+    0.634
+   ],
+   [
+    "bonus",
+    0.536
+   ]
+  ]
  },
  {
   "id": "reussite-106",
@@ -21580,7 +26386,13 @@
   "duree": 0.73,
   "source": "MP3",
   "entendu": "petit air",
-  "gain": 0.158
+  "gain": 0.158,
+  "situations": [
+   [
+    "saut-jeu",
+    0.685
+   ]
+  ]
  },
  {
   "id": "reussite-113",
@@ -21610,7 +26422,13 @@
   "duree": 0.84,
   "source": "MP3",
   "entendu": "Sine wave",
-  "gain": 0.195
+  "gain": 0.195,
+  "situations": [
+   [
+    "saut-jeu",
+    0.641
+   ]
+  ]
  },
  {
   "id": "reussite-116",
@@ -21681,7 +26499,13 @@
   "duree": 0.73,
   "source": "OGG",
   "entendu": "petit air",
-  "gain": 0.16
+  "gain": 0.16,
+  "situations": [
+   [
+    "saut-jeu",
+    0.697
+   ]
+  ]
  },
  {
   "id": "reussite-123",
@@ -21711,7 +26535,17 @@
   "duree": 0.84,
   "source": "OGG",
   "entendu": "Sine wave",
-  "gain": 0.219
+  "gain": 0.219,
+  "situations": [
+   [
+    "saut-jeu",
+    0.614
+   ],
+   [
+    "bonus",
+    0.517
+   ]
+  ]
  },
  {
   "id": "reussite-126",
@@ -21772,7 +26606,13 @@
   "duree": 2.51,
   "source": "squeak-toy-sounds",
   "entendu": "grincement aigu",
-  "gain": 0.589
+  "gain": 0.589,
+  "situations": [
+   [
+    "jouet-couine",
+    0.482
+   ]
+  ]
  },
  {
   "id": "comique-109",
@@ -21792,7 +26632,13 @@
   "duree": 0.5,
   "source": "squeak toy",
   "entendu": "grincement aigu",
-  "gain": 0.61
+  "gain": 0.61,
+  "situations": [
+   [
+    "jouet-couine",
+    0.51
+   ]
+  ]
  },
  {
   "id": "comique-111",
@@ -21802,7 +26648,13 @@
   "duree": 0.89,
   "source": "squeak toy",
   "entendu": "grincement aigu",
-  "gain": 0.507
+  "gain": 0.507,
+  "situations": [
+   [
+    "jouet-couine",
+    0.533
+   ]
+  ]
  },
  {
   "id": "comique-112",
@@ -21823,7 +26675,17 @@
   "source": "steps-in-wood-floor",
   "entendu": "battement de cœur",
   "ancien": "bruitages/pas/pas-091.mp3",
-  "gain": 0.457
+  "gain": 0.457,
+  "situations": [
+   [
+    "coeur-rapide",
+    0.562
+   ],
+   [
+    "coeur",
+    0.516
+   ]
+  ]
  },
  {
   "id": "nature-019",
@@ -21833,7 +26695,13 @@
   "duree": 26.23,
   "source": "medieval-fantasy",
   "entendu": "Outside",
-  "gain": 0.759
+  "gain": 0.759,
+  "situations": [
+   [
+    "cascade",
+    0.289
+   ]
+  ]
  },
  {
   "id": "vehicule-t087",
@@ -21864,7 +26732,17 @@
   "duree": 0.29,
   "source": "prehistoric-platformer",
   "entendu": "on frappe",
-  "gain": 0.543
+  "gain": 0.543,
+  "situations": [
+   [
+    "porte-frappe",
+    0.43
+   ],
+   [
+    "bois-choc",
+    0.372
+   ]
+  ]
  },
  {
   "id": "bois-109",
@@ -22006,7 +26884,13 @@
   "duree": 0.65,
   "source": "space-shooter",
   "entendu": "coup sec",
-  "gain": 0.285
+  "gain": 0.285,
+  "situations": [
+   [
+    "impact-sourd",
+    0.36
+   ]
+  ]
  },
  {
   "id": "futuriste-304",
@@ -22026,7 +26910,13 @@
   "duree": 0.63,
   "source": "space-shooter",
   "entendu": "petit air",
-  "gain": 0.457
+  "gain": 0.457,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.56
+   ]
+  ]
  },
  {
   "id": "clochette-t010",
@@ -22098,7 +26988,21 @@
   "duree": 0.55,
   "source": "western-fps-2d",
   "entendu": "quelque chose qui se brise",
-  "gain": 0.596
+  "gain": 0.596,
+  "situations": [
+   [
+    "assiette-casse",
+    0.605
+   ],
+   [
+    "vitre-brise",
+    0.572
+   ],
+   [
+    "verre-brise",
+    0.511
+   ]
+  ]
  },
  {
   "id": "verre-071",
@@ -22108,7 +27012,21 @@
   "duree": 0.81,
   "source": "western-fps-2d",
   "entendu": "verre qui éclate",
-  "gain": 0.495
+  "gain": 0.495,
+  "situations": [
+   [
+    "vitre-brise",
+    0.606
+   ],
+   [
+    "assiette-casse",
+    0.578
+   ],
+   [
+    "verre-brise",
+    0.564
+   ]
+  ]
  },
  {
   "id": "tir-111",
@@ -22128,7 +27046,13 @@
   "duree": 0.65,
   "source": "western-fps-2d",
   "entendu": "coup de feu",
-  "gain": 0.537
+  "gain": 0.537,
+  "situations": [
+   [
+    "tir",
+    0.329
+   ]
+  ]
  },
  {
   "id": "tir-113",
@@ -22170,7 +27094,13 @@
   "source": "western-fps-2d",
   "entendu": "on frappe",
   "ancien": "bruitages/impact/impact-230.mp3",
-  "gain": 0.335
+  "gain": 0.335,
+  "situations": [
+   [
+    "bois-choc",
+    0.364
+   ]
+  ]
  },
  {
   "id": "tir-116",
@@ -22190,7 +27120,13 @@
   "duree": 10.63,
   "source": "swamp_sounds",
   "entendu": "Ringtone",
-  "gain": 0.468
+  "gain": 0.468,
+  "situations": [
+   [
+    "grenouille",
+    0.433
+   ]
+  ]
  },
  {
   "id": "passage-024",
@@ -22200,7 +27136,13 @@
   "duree": 6.03,
   "source": "swish-bamboo-stick-weapon-swhoshes",
   "entendu": "plop",
-  "gain": 0.61
+  "gain": 0.61,
+  "situations": [
+   [
+    "passage",
+    0.6
+   ]
+  ]
  },
  {
   "id": "tir-t010",
@@ -22221,7 +27163,17 @@
   "duree": 6.03,
   "source": "wood-and-metal-sound-effects-volume-2",
   "entendu": "choc métallique",
-  "gain": 0.724
+  "gain": 0.724,
+  "situations": [
+   [
+    "epee",
+    0.343
+   ],
+   [
+    "epee-degaine",
+    0.277
+   ]
+  ]
  },
  {
   "id": "bois-115",
@@ -22252,7 +27204,13 @@
   "duree": 0.84,
   "source": "zipper",
   "entendu": "Zipper (clothing)",
-  "gain": 0.507
+  "gain": 0.507,
+  "situations": [
+   [
+    "fermeture-eclair",
+    0.348
+   ]
+  ]
  },
  {
   "id": "objet-t110",
@@ -22273,7 +27231,13 @@
   "duree": 1.54,
   "source": "zombies",
   "entendu": "Roar",
-  "gain": 0.442
+  "gain": 0.442,
+  "situations": [
+   [
+    "dinosaure",
+    0.417
+   ]
+  ]
  },
  {
   "id": "vehicule-t088",
@@ -22304,7 +27268,21 @@
   "duree": 0.65,
   "source": "fabriqué par Clap",
   "entendu": "passage rapide (whoosh)",
-  "gain": 0.596
+  "gain": 0.596,
+  "situations": [
+   [
+    "passage",
+    0.344
+   ],
+   [
+    "teleportation",
+    0.294
+   ],
+   [
+    "sort",
+    0.28
+   ]
+  ]
  },
  {
   "id": "passage-s05",
@@ -22314,7 +27292,13 @@
   "duree": 0.57,
   "source": "fabriqué par Clap",
   "entendu": "plop",
-  "gain": 0.7
+  "gain": 0.7,
+  "situations": [
+   [
+    "passage",
+    0.568
+   ]
+  ]
  },
  {
   "id": "passage-s06",
@@ -22324,7 +27308,13 @@
   "duree": 0.54,
   "source": "fabriqué par Clap",
   "entendu": "passage rapide (whoosh)",
-  "gain": 0.55
+  "gain": 0.55,
+  "situations": [
+   [
+    "passage",
+    0.504
+   ]
+  ]
  },
  {
   "id": "passage-s09",
@@ -22355,7 +27345,21 @@
   "duree": 0.48,
   "source": "fabriqué par Clap",
   "entendu": "passage rapide (whoosh)",
-  "gain": 0.462
+  "gain": 0.462,
+  "situations": [
+   [
+    "passage",
+    0.359
+   ],
+   [
+    "sort",
+    0.355
+   ],
+   [
+    "teleportation",
+    0.349
+   ]
+  ]
  },
  {
   "id": "passage-s15",
@@ -22375,7 +27379,17 @@
   "duree": 0.48,
   "source": "fabriqué par Clap",
   "entendu": "passage rapide (whoosh)",
-  "gain": 0.661
+  "gain": 0.661,
+  "situations": [
+   [
+    "passage",
+    0.411
+   ],
+   [
+    "sort",
+    0.318
+   ]
+  ]
  },
  {
   "id": "passage-s18",
@@ -22385,7 +27399,21 @@
   "duree": 0.94,
   "source": "fabriqué par Clap",
   "entendu": "passage rapide (whoosh)",
-  "gain": 0.525
+  "gain": 0.525,
+  "situations": [
+   [
+    "teleportation",
+    0.305
+   ],
+   [
+    "sort",
+    0.294
+   ],
+   [
+    "passage",
+    0.285
+   ]
+  ]
  },
  {
   "id": "passage-s21",
@@ -22425,7 +27453,21 @@
   "duree": 0.44,
   "source": "fabriqué par Clap",
   "entendu": "passage rapide (whoosh)",
-  "gain": 0.473
+  "gain": 0.473,
+  "situations": [
+   [
+    "sort",
+    0.398
+   ],
+   [
+    "passage",
+    0.393
+   ],
+   [
+    "teleportation",
+    0.344
+   ]
+  ]
  },
  {
   "id": "passage-s25",
@@ -22476,7 +27518,17 @@
   "duree": 0.58,
   "source": "fabriqué par Clap",
   "entendu": "passage rapide (whoosh)",
-  "gain": 0.617
+  "gain": 0.617,
+  "situations": [
+   [
+    "passage",
+    0.368
+   ],
+   [
+    "teleportation",
+    0.283
+   ]
+  ]
  },
  {
   "id": "passage-s31",
@@ -22516,7 +27568,13 @@
   "duree": 0.42,
   "source": "fabriqué par Clap",
   "entendu": "plop",
-  "gain": 0.531
+  "gain": 0.531,
+  "situations": [
+   [
+    "passage",
+    0.491
+   ]
+  ]
  },
  {
   "id": "vehicule-t089",
@@ -22538,7 +27596,17 @@
   "source": "fabriqué par Clap",
   "entendu": "Sine wave",
   "ancien": "bruitages/tension/tension-s09.mp3",
-  "gain": 0.219
+  "gain": 0.219,
+  "situations": [
+   [
+    "bonus",
+    0.407
+   ],
+   [
+    "scanner",
+    0.315
+   ]
+  ]
  },
  {
   "id": "vehicule-t091",
@@ -22580,7 +27648,13 @@
   "duree": 1.72,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.525
+  "gain": 0.525,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.57
+   ]
+  ]
  },
  {
   "id": "coeur-s01",
@@ -22620,7 +27694,13 @@
   "duree": 0.14,
   "source": "fabriqué par Clap",
   "entendu": "boing",
-  "gain": 0.417
+  "gain": 0.417,
+  "situations": [
+   [
+    "bulle-message",
+    0.636
+   ]
+  ]
  },
  {
   "id": "clochette-s02",
@@ -22630,7 +27710,13 @@
   "duree": 1.05,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.513
+  "gain": 0.513,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.574
+   ]
+  ]
  },
  {
   "id": "coeur-s02",
@@ -22681,7 +27767,13 @@
   "duree": 0.13,
   "source": "fabriqué par Clap",
   "entendu": "plop",
-  "gain": 0.49
+  "gain": 0.49,
+  "situations": [
+   [
+    "bulle-message",
+    0.648
+   ]
+  ]
  },
  {
   "id": "clochette-s03",
@@ -22691,7 +27783,13 @@
   "duree": 0.99,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.543
+  "gain": 0.543,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.584
+   ]
+  ]
  },
  {
   "id": "coeur-s03",
@@ -22721,7 +27819,17 @@
   "duree": 1.58,
   "source": "fabriqué par Clap",
   "entendu": "petit air",
-  "gain": 0.513
+  "gain": 0.513,
+  "situations": [
+   [
+    "piece-jeu",
+    0.512
+   ],
+   [
+    "bulle-message",
+    0.453
+   ]
+  ]
  },
  {
   "id": "coeur-s04",
@@ -22761,7 +27869,17 @@
   "duree": 1.19,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.537
+  "gain": 0.537,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.591
+   ],
+   [
+    "piece-jeu",
+    0.493
+   ]
+  ]
  },
  {
   "id": "coeur-s05",
@@ -22792,7 +27910,17 @@
   "source": "fabriqué par Clap",
   "entendu": "ding",
   "ancien": "bruitages/magie/magie-s05.mp3",
-  "gain": 0.437
+  "gain": 0.437,
+  "situations": [
+   [
+    "piece-jeu",
+    0.54
+   ],
+   [
+    "notification",
+    0.441
+   ]
+  ]
  },
  {
   "id": "bulle-s06",
@@ -22802,7 +27930,13 @@
   "duree": 0.15,
   "source": "fabriqué par Clap",
   "entendu": "plop",
-  "gain": 0.495
+  "gain": 0.495,
+  "situations": [
+   [
+    "bulle-message",
+    0.618
+   ]
+  ]
  },
  {
   "id": "clochette-s06",
@@ -22812,7 +27946,13 @@
   "duree": 0.95,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.513
+  "gain": 0.513,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.595
+   ]
+  ]
  },
  {
   "id": "coeur-s06",
@@ -22832,7 +27972,21 @@
   "duree": 0.54,
   "source": "fabriqué par Clap",
   "entendu": "bip",
-  "gain": 0.49
+  "gain": 0.49,
+  "situations": [
+   [
+    "erreur",
+    0.381
+   ],
+   [
+    "mauvaise-reponse",
+    0.37
+   ],
+   [
+    "ordinateur",
+    0.304
+   ]
+  ]
  },
  {
   "id": "percussion-s06",
@@ -22853,7 +28007,17 @@
   "source": "fabriqué par Clap",
   "entendu": "boing",
   "ancien": "bruitages/sifflet/sifflet-s06.mp3",
-  "gain": 0.18
+  "gain": 0.18,
+  "situations": [
+   [
+    "saut-jeu",
+    0.654
+   ],
+   [
+    "chute-comique",
+    0.567
+   ]
+  ]
  },
  {
   "id": "magie-s06",
@@ -22873,7 +28037,13 @@
   "duree": 0.12,
   "source": "fabriqué par Clap",
   "entendu": "plop",
-  "gain": 0.49
+  "gain": 0.49,
+  "situations": [
+   [
+    "bulle-message",
+    0.649
+   ]
+  ]
  },
  {
   "id": "clochette-s07",
@@ -22883,7 +28053,17 @@
   "duree": 1.72,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.543
+  "gain": 0.543,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.578
+   ],
+   [
+    "piece-jeu",
+    0.503
+   ]
+  ]
  },
  {
   "id": "coeur-s07",
@@ -22913,7 +28093,13 @@
   "duree": 1.37,
   "source": "fabriqué par Clap",
   "entendu": "petit air",
-  "gain": 0.531
+  "gain": 0.531,
+  "situations": [
+   [
+    "piece-jeu",
+    0.479
+   ]
+  ]
  },
  {
   "id": "clochette-s08",
@@ -22923,7 +28109,13 @@
   "duree": 0.82,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.531
+  "gain": 0.531,
+  "situations": [
+   [
+    "piece-jeu",
+    0.527
+   ]
+  ]
  },
  {
   "id": "coeur-s08",
@@ -22953,7 +28145,17 @@
   "duree": 1.05,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.596
+  "gain": 0.596,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.586
+   ],
+   [
+    "piece-jeu",
+    0.567
+   ]
+  ]
  },
  {
   "id": "percussion-t049",
@@ -22974,7 +28176,13 @@
   "duree": 1.49,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.501
+  "gain": 0.501,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.6
+   ]
+  ]
  },
  {
   "id": "coeur-s09",
@@ -23005,7 +28213,13 @@
   "source": "fabriqué par Clap",
   "entendu": "ding",
   "ancien": "bruitages/magie/magie-s09.mp3",
-  "gain": 0.495
+  "gain": 0.495,
+  "situations": [
+   [
+    "piece-jeu",
+    0.555
+   ]
+  ]
  },
  {
   "id": "clochette-s10",
@@ -23015,7 +28229,17 @@
   "duree": 0.82,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.531
+  "gain": 0.531,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.516
+   ],
+   [
+    "piece-jeu",
+    0.516
+   ]
+  ]
  },
  {
   "id": "coeur-s10",
@@ -23025,7 +28249,17 @@
   "duree": 1.05,
   "source": "fabriqué par Clap",
   "entendu": "petit air",
-  "gain": 0.221
+  "gain": 0.221,
+  "situations": [
+   [
+    "coeur-rapide",
+    0.321
+   ],
+   [
+    "coeur",
+    0.311
+   ]
+  ]
  },
  {
   "id": "percussion-s10",
@@ -23055,7 +28289,13 @@
   "duree": 0.13,
   "source": "fabriqué par Clap",
   "entendu": "plop",
-  "gain": 0.412
+  "gain": 0.412,
+  "situations": [
+   [
+    "bulle-message",
+    0.669
+   ]
+  ]
  },
  {
   "id": "clochette-s11",
@@ -23065,7 +28305,13 @@
   "duree": 0.98,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.501
+  "gain": 0.501,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.615
+   ]
+  ]
  },
  {
   "id": "coeur-s11",
@@ -23096,7 +28342,17 @@
   "source": "fabriqué par Clap",
   "entendu": "ding",
   "ancien": "bruitages/magie/magie-s11.mp3",
-  "gain": 0.638
+  "gain": 0.638,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.564
+   ],
+   [
+    "piece-jeu",
+    0.558
+   ]
+  ]
  },
  {
   "id": "bulle-s12",
@@ -23106,7 +28362,17 @@
   "duree": 0.09,
   "source": "fabriqué par Clap",
   "entendu": "plop",
-  "gain": 0.473
+  "gain": 0.473,
+  "situations": [
+   [
+    "bulle-message",
+    0.664
+   ],
+   [
+    "pop",
+    0.594
+   ]
+  ]
  },
  {
   "id": "clochette-s12",
@@ -23116,7 +28382,13 @@
   "duree": 0.85,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.501
+  "gain": 0.501,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.573
+   ]
+  ]
  },
  {
   "id": "coeur-s12",
@@ -23156,7 +28428,13 @@
   "duree": 1.42,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.537
+  "gain": 0.537,
+  "situations": [
+   [
+    "piece-jeu",
+    0.471
+   ]
+  ]
  },
  {
   "id": "coeur-s13",
@@ -23196,7 +28474,17 @@
   "duree": 1.36,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.537
+  "gain": 0.537,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.594
+   ],
+   [
+    "piece-jeu",
+    0.519
+   ]
+  ]
  },
  {
   "id": "coeur-s14",
@@ -23238,7 +28526,13 @@
   "source": "fabriqué par Clap",
   "entendu": "petit air",
   "ancien": "bruitages/sifflet/sifflet-s14.mp3",
-  "gain": 0.209
+  "gain": 0.209,
+  "situations": [
+   [
+    "chute-comique",
+    0.573
+   ]
+  ]
  },
  {
   "id": "magie-s14",
@@ -23258,7 +28552,13 @@
   "duree": 1.46,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.495
+  "gain": 0.495,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.614
+   ]
+  ]
  },
  {
   "id": "percussion-s15",
@@ -23278,7 +28578,21 @@
   "duree": 1.64,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.525
+  "gain": 0.525,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.557
+   ],
+   [
+    "piece-jeu",
+    0.516
+   ],
+   [
+    "bulle-message",
+    0.502
+   ]
+  ]
  },
  {
   "id": "coeur-s16",
@@ -23319,7 +28633,13 @@
   "source": "fabriqué par Clap",
   "entendu": "petit air",
   "ancien": "bruitages/sifflet/sifflet-s16.mp3",
-  "gain": 0.197
+  "gain": 0.197,
+  "situations": [
+   [
+    "chute-comique",
+    0.607
+   ]
+  ]
  },
  {
   "id": "bulle-s17",
@@ -23329,7 +28649,13 @@
   "duree": 0.1,
   "source": "fabriqué par Clap",
   "entendu": "petit air",
-  "gain": 0.331
+  "gain": 0.331,
+  "situations": [
+   [
+    "bulle-message",
+    0.6
+   ]
+  ]
  },
  {
   "id": "clochette-s17",
@@ -23339,7 +28665,13 @@
   "duree": 1.45,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.507
+  "gain": 0.507,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.63
+   ]
+  ]
  },
  {
   "id": "coeur-s17",
@@ -23389,7 +28721,13 @@
   "duree": 1.73,
   "source": "fabriqué par Clap",
   "entendu": "petit air",
-  "gain": 0.513
+  "gain": 0.513,
+  "situations": [
+   [
+    "notification",
+    0.46
+   ]
+  ]
  },
  {
   "id": "coeur-s18",
@@ -23419,7 +28757,17 @@
   "duree": 0.82,
   "source": "fabriqué par Clap",
   "entendu": "carillon",
-  "gain": 0.589
+  "gain": 0.589,
+  "situations": [
+   [
+    "piece-jeu",
+    0.487
+   ],
+   [
+    "ordinateur",
+    0.454
+   ]
+  ]
  },
  {
   "id": "bulle-s19",
@@ -23429,7 +28777,13 @@
   "duree": 0.13,
   "source": "fabriqué par Clap",
   "entendu": "plop",
-  "gain": 0.447
+  "gain": 0.447,
+  "situations": [
+   [
+    "bulle-message",
+    0.661
+   ]
+  ]
  },
  {
   "id": "clochette-s19",
@@ -23439,7 +28793,17 @@
   "duree": 1.22,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.484
+  "gain": 0.484,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.565
+   ],
+   [
+    "piece-jeu",
+    0.538
+   ]
+  ]
  },
  {
   "id": "percussion-t050",
@@ -23470,7 +28834,13 @@
   "duree": 0.99,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.575
+  "gain": 0.575,
+  "situations": [
+   [
+    "piece-jeu",
+    0.534
+   ]
+  ]
  },
  {
   "id": "bulle-s20",
@@ -23480,7 +28850,13 @@
   "duree": 0.15,
   "source": "fabriqué par Clap",
   "entendu": "plop",
-  "gain": 0.38
+  "gain": 0.38,
+  "situations": [
+   [
+    "bulle-message",
+    0.565
+   ]
+  ]
  },
  {
   "id": "clochette-s20",
@@ -23552,7 +28928,21 @@
   "duree": 0.87,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.531
+  "gain": 0.531,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.542
+   ],
+   [
+    "piece-jeu",
+    0.498
+   ],
+   [
+    "bulle-message",
+    0.443
+   ]
+  ]
  },
  {
   "id": "coeur-s21",
@@ -23592,7 +28982,17 @@
   "duree": 1.1,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.513
+  "gain": 0.513,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.558
+   ],
+   [
+    "piece-jeu",
+    0.477
+   ]
+  ]
  },
  {
   "id": "coeur-s22",
@@ -23623,7 +29023,17 @@
   "source": "fabriqué par Clap",
   "entendu": "petit air",
   "ancien": "bruitages/sifflet/sifflet-s22.mp3",
-  "gain": 0.191
+  "gain": 0.191,
+  "situations": [
+   [
+    "saut-jeu",
+    0.629
+   ],
+   [
+    "chute-comique",
+    0.601
+   ]
+  ]
  },
  {
   "id": "clochette-s23",
@@ -23633,7 +29043,21 @@
   "duree": 1.33,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.543
+  "gain": 0.543,
+  "situations": [
+   [
+    "piece-jeu",
+    0.568
+   ],
+   [
+    "bonne-reponse",
+    0.567
+   ],
+   [
+    "bulle-message",
+    0.511
+   ]
+  ]
  },
  {
   "id": "coeur-s23",
@@ -23673,7 +29097,13 @@
   "duree": 0.93,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.501
+  "gain": 0.501,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.58
+   ]
+  ]
  },
  {
   "id": "coeur-s24",
@@ -23714,7 +29144,13 @@
   "duree": 0.17,
   "source": "fabriqué par Clap",
   "entendu": "bip",
-  "gain": 0.14
+  "gain": 0.14,
+  "situations": [
+   [
+    "piece-jeu",
+    0.564
+   ]
+  ]
  },
  {
   "id": "clochette-s25",
@@ -23724,7 +29160,21 @@
   "duree": 0.82,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.479
+  "gain": 0.479,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.529
+   ],
+   [
+    "piece-jeu",
+    0.523
+   ],
+   [
+    "bulle-message",
+    0.448
+   ]
+  ]
  },
  {
   "id": "percussion-t052",
@@ -23755,7 +29205,13 @@
   "duree": 1.15,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.507
+  "gain": 0.507,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.582
+   ]
+  ]
  },
  {
   "id": "coeur-s26",
@@ -23795,7 +29251,21 @@
   "duree": 1.36,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.531
+  "gain": 0.531,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.569
+   ],
+   [
+    "piece-jeu",
+    0.535
+   ],
+   [
+    "bulle-message",
+    0.475
+   ]
+  ]
  },
  {
   "id": "coeur-s27",
@@ -23816,7 +29286,13 @@
   "source": "fabriqué par Clap",
   "entendu": "Vehicle",
   "ancien": "bruitages/glitch/glitch-s27.mp3",
-  "gain": 0.191
+  "gain": 0.191,
+  "situations": [
+   [
+    "accident-voiture",
+    0.245
+   ]
+  ]
  },
  {
   "id": "percussion-s27",
@@ -23857,7 +29333,21 @@
   "duree": 1.38,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.525
+  "gain": 0.525,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.538
+   ],
+   [
+    "piece-jeu",
+    0.523
+   ],
+   [
+    "bulle-message",
+    0.485
+   ]
+  ]
  },
  {
   "id": "coeur-s28",
@@ -23908,7 +29398,13 @@
   "duree": 0.84,
   "source": "fabriqué par Clap",
   "entendu": "petit air",
-  "gain": 0.537
+  "gain": 0.537,
+  "situations": [
+   [
+    "piece-jeu",
+    0.508
+   ]
+  ]
  },
  {
   "id": "coeur-s29",
@@ -23969,7 +29465,17 @@
   "duree": 1.7,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.525
+  "gain": 0.525,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.519
+   ],
+   [
+    "piece-jeu",
+    0.429
+   ]
+  ]
  },
  {
   "id": "coeur-s30",
@@ -24020,7 +29526,13 @@
   "duree": 1.49,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.507
+  "gain": 0.507,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.571
+   ]
+  ]
  },
  {
   "id": "coeur-s31",
@@ -24050,7 +29562,13 @@
   "duree": 0.15,
   "source": "fabriqué par Clap",
   "entendu": "plop",
-  "gain": 0.376
+  "gain": 0.376,
+  "situations": [
+   [
+    "bulle-message",
+    0.607
+   ]
+  ]
  },
  {
   "id": "clochette-s32",
@@ -24060,7 +29578,13 @@
   "duree": 1.54,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.519
+  "gain": 0.519,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.589
+   ]
+  ]
  },
  {
   "id": "percussion-s32",
@@ -24081,7 +29605,17 @@
   "source": "fabriqué par Clap",
   "entendu": "boing",
   "ancien": "bruitages/sifflet/sifflet-s32.mp3",
-  "gain": 0.186
+  "gain": 0.186,
+  "situations": [
+   [
+    "saut-jeu",
+    0.62
+   ],
+   [
+    "chute-comique",
+    0.596
+   ]
+  ]
  },
  {
   "id": "clochette-s33",
@@ -24091,7 +29625,13 @@
   "duree": 1.46,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.513
+  "gain": 0.513,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.59
+   ]
+  ]
  },
  {
   "id": "coeur-s33",
@@ -24101,7 +29641,17 @@
   "duree": 0.96,
   "source": "fabriqué par Clap",
   "entendu": "petit air",
-  "gain": 0.211
+  "gain": 0.211,
+  "situations": [
+   [
+    "coeur-rapide",
+    0.349
+   ],
+   [
+    "coeur",
+    0.341
+   ]
+  ]
  },
  {
   "id": "percussion-s33",
@@ -24121,7 +29671,13 @@
   "duree": 1.5,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.49
+  "gain": 0.49,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.636
+   ]
+  ]
  },
  {
   "id": "coeur-s34",
@@ -24131,7 +29687,13 @@
   "duree": 0.96,
   "source": "fabriqué par Clap",
   "entendu": "petit air",
-  "gain": 0.216
+  "gain": 0.216,
+  "situations": [
+   [
+    "coeur-rapide",
+    0.311
+   ]
+  ]
  },
  {
   "id": "percussion-s34",
@@ -24163,7 +29725,13 @@
   "source": "fabriqué par Clap",
   "entendu": "ding",
   "ancien": "bruitages/magie/magie-s34.mp3",
-  "gain": 0.537
+  "gain": 0.537,
+  "situations": [
+   [
+    "piece-jeu",
+    0.507
+   ]
+  ]
  },
  {
   "id": "bulle-s35",
@@ -24173,7 +29741,13 @@
   "duree": 0.09,
   "source": "fabriqué par Clap",
   "entendu": "plop",
-  "gain": 0.422
+  "gain": 0.422,
+  "situations": [
+   [
+    "bulle-message",
+    0.626
+   ]
+  ]
  },
  {
   "id": "clochette-s35",
@@ -24183,7 +29757,17 @@
   "duree": 1.17,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.543
+  "gain": 0.543,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.592
+   ],
+   [
+    "piece-jeu",
+    0.521
+   ]
+  ]
  },
  {
   "id": "coeur-s35",
@@ -24223,7 +29807,13 @@
   "duree": 0.16,
   "source": "fabriqué par Clap",
   "entendu": "plop",
-  "gain": 0.363
+  "gain": 0.363,
+  "situations": [
+   [
+    "bulle-message",
+    0.623
+   ]
+  ]
  },
  {
   "id": "clochette-s36",
@@ -24233,7 +29823,17 @@
   "duree": 1.57,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.537
+  "gain": 0.537,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.578
+   ],
+   [
+    "piece-jeu",
+    0.479
+   ]
+  ]
  },
  {
   "id": "coeur-s36",
@@ -24273,7 +29873,21 @@
   "duree": 1.23,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.484
+  "gain": 0.484,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.551
+   ],
+   [
+    "piece-jeu",
+    0.507
+   ],
+   [
+    "bulle-message",
+    0.479
+   ]
+  ]
  },
  {
   "id": "coeur-s37",
@@ -24313,7 +29927,13 @@
   "duree": 0.81,
   "source": "fabriqué par Clap",
   "entendu": "petit air",
-  "gain": 0.507
+  "gain": 0.507,
+  "situations": [
+   [
+    "piece-jeu",
+    0.507
+   ]
+  ]
  },
  {
   "id": "bip-s37",
@@ -24323,7 +29943,21 @@
   "duree": 0.51,
   "source": "fabriqué par Clap",
   "entendu": "bip",
-  "gain": 0.166
+  "gain": 0.166,
+  "situations": [
+   [
+    "erreur",
+    0.465
+   ],
+   [
+    "mauvaise-reponse",
+    0.425
+   ],
+   [
+    "scanner",
+    0.382
+   ]
+  ]
  },
  {
   "id": "clochette-s38",
@@ -24333,7 +29967,17 @@
   "duree": 0.99,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.513
+  "gain": 0.513,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.558
+   ],
+   [
+    "piece-jeu",
+    0.458
+   ]
+  ]
  },
  {
   "id": "coeur-s38",
@@ -24373,7 +30017,21 @@
   "duree": 1.5,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.556
+  "gain": 0.556,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.502
+   ],
+   [
+    "piece-jeu",
+    0.497
+   ],
+   [
+    "bulle-message",
+    0.469
+   ]
+  ]
  },
  {
   "id": "coeur-s39",
@@ -24383,7 +30041,17 @@
   "duree": 0.97,
   "source": "fabriqué par Clap",
   "entendu": "petit air",
-  "gain": 0.234
+  "gain": 0.234,
+  "situations": [
+   [
+    "coeur-rapide",
+    0.33
+   ],
+   [
+    "coeur",
+    0.321
+   ]
+  ]
  },
  {
   "id": "percussion-s39",
@@ -24403,7 +30071,13 @@
   "duree": 1.31,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.507
+  "gain": 0.507,
+  "situations": [
+   [
+    "bonne-reponse",
+    0.603
+   ]
+  ]
  },
  {
   "id": "coeur-s40",

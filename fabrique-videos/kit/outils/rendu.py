@@ -21,10 +21,39 @@ import systeme
 def run(*a, **k): subprocess.run([str(x) for x in a], check=True, **k)
 duree = systeme.duree
 
+def voix_au_niveau(D, sortie):
+    """la voix de la vidéo, toujours au même niveau (-26 LUFS) avant le mixage, quelle que soit la voix (gratuite ou
+    ElevenLabs) : les bruitages et la musique sont réglés par rapport à ce niveau (moteur/src/Film.tsx). Un seul gain pour toute
+    la voix (deux passes) : ses nuances restent. Le mixage est ensuite remonté d'un bloc à -14 LUFS (niveau_final)."""
+    ff = systeme.ffmpeg(); src = D / 'voix_finale.wav'
+    r = subprocess.run([ff, '-hide_banner', '-i', str(src), '-af', 'loudnorm=I=-26:TP=-8:LRA=20:print_format=json', '-f', 'null', '-'], capture_output=True, text=True)
+    try:
+        m = json.loads(r.stderr[r.stderr.rindex('{'):r.stderr.rindex('}') + 1])
+        f = (f"loudnorm=I=-26:TP=-8:LRA=20:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
+             f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+        subprocess.run([ff, '-v', 'error', '-y', '-i', str(src), '-af', f, '-ar', '44100', str(sortie)], check=True)
+    except Exception:
+        shutil.copy(src, sortie)
+
+
+def niveau_final(ffmpeg, entree):
+    """le réglage de volume final, mesuré en deux passes : UN SEUL gain pour toute la vidéo (-14 LUFS, crêtes à -1,5 dB).
+    Le réglage en une passe compressait les écarts : les passages calmes (la musique seule, entre deux phrases) étaient remontés
+    presque au niveau de la voix."""
+    r = subprocess.run([ffmpeg, '-hide_banner', '-i', str(entree), '-vn', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=20:print_format=json', '-f', 'null', '-'],
+                       capture_output=True, text=True)
+    try:
+        m = json.loads(r.stderr[r.stderr.rindex('{'):r.stderr.rindex('}') + 1])
+        return (f"loudnorm=I=-14:TP=-1.5:LRA=20:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
+                f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+    except Exception:
+        return 'loudnorm=I=-14:TP=-1.5:LRA=20'
+
+
 def preparer_moteur(D):
     C = M / 'src' / 'courante'; P = M / 'public' / 'courante'; P.mkdir(parents=True, exist_ok=True)
     shutil.copy(D / 'plans.tsx', C / 'plans.tsx'); shutil.copy(D / 'minutage.json', C / 'minutage.json')
-    shutil.copy(D / 'voix_finale.wav', P / 'voix.wav')
+    voix_au_niveau(D, P / 'voix.wav')
     if (P / 'medias').exists(): shutil.rmtree(P / 'medias')
     if (D / 'medias').is_dir(): shutil.copytree(D / 'medias', P / 'medias')
     style = D.parent.parent / 'style'
@@ -101,7 +130,7 @@ def main():
         son = D / 'son-sans-musique.aac'
         run(npx, 'remotion', 'render', 'src/index.ts', 'Video', son, '--codec=aac', *nav, '--log=error', cwd=M)
         out = D / 'video-tiktok.mp4'
-        run(ffmpeg, '-v', 'error', '-y', '-i', V, '-i', son, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11',
+        run(ffmpeg, '-v', 'error', '-y', '-i', V, '-i', son, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', niveau_final(ffmpeg, son),
             '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-shortest', '-movflags', '+faststart', out)
         son.unlink(missing_ok=True)
         print(f'Version sans musique : {out}'); return
@@ -121,7 +150,7 @@ def main():
     else:
         brut = D / 'brut.mp4'; V = D / 'video.mp4'
         run(npx, 'remotion', 'render', 'src/index.ts', 'Video', brut, *nav, *rythme, '--crf=18', '--log=error', cwd=M)
-        run(ffmpeg, '-v', 'error', '-y', '-i', brut, '-c:v', 'copy', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', V)
+        run(ffmpeg, '-v', 'error', '-y', '-i', brut, '-c:v', 'copy', '-af', niveau_final(ffmpeg, brut), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', V)
         brut.unlink()
     d = duree(V); I = M / 'public' / 'courante' / 'planche'
     if I.exists(): shutil.rmtree(I)

@@ -1,0 +1,2639 @@
+[
+ {
+  "id": "porte-claque",
+  "fr": "une porte qui claque",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "porte-079",
+   "porte-t016",
+   "porte-083",
+   "porte-t007",
+   "porte-t014"
+  ]
+ },
+ {
+  "id": "porte-grince",
+  "fr": "une porte qui s'ouvre en grinçant",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "porte-frappe",
+  "fr": "quelqu'un frappe à la porte",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "bois-094",
+   "bois-095",
+   "bois-093",
+   "bois-063",
+   "bois-108",
+   "bois-010",
+   "bois-102",
+   "bois-096",
+   "bois-099",
+   "bois-t053",
+   "bois-t049",
+   "bois-062",
+   "bois-t028",
+   "bois-101",
+   "porte-018",
+   "bois-t006",
+   "bois-036",
+   "bois-037",
+   "bois-t005",
+   "bois-054",
+   "bois-070",
+   "bois-100",
+   "porte-t002",
+   "bois-t007",
+   "bois-t025",
+   "bois-t023",
+   "bois-t012",
+   "bois-t014",
+   "bois-044",
+   "bois-074",
+   "bois-024"
+  ]
+ },
+ {
+  "id": "sonnette",
+  "fr": "une sonnette d'entrée",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "cle-serrure",
+  "fr": "une clé qui tourne dans une serrure",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "metal-t015",
+   "metal-t012",
+   "metal-t014",
+   "argent-t014",
+   "verre-t021"
+  ]
+ },
+ {
+  "id": "tiroir",
+  "fr": "un tiroir qu'on ouvre",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "chaise-grince",
+  "fr": "une chaise qui grince",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "parquet-grince",
+  "fr": "un plancher qui craque",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "interrupteur",
+  "fr": "un interrupteur",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "verre-brise",
+  "fr": "un verre qui se brise",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "verre-071",
+   "verre-070",
+   "casse-t034",
+   "verre-t005",
+   "verre-t022",
+   "verre-t021",
+   "casse-t010",
+   "verre-t023",
+   "verre-t026",
+   "verre-t010",
+   "verre-t024"
+  ]
+ },
+ {
+  "id": "vitre-brise",
+  "fr": "une vitre qui explose",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": [
+   "verre-071",
+   "verre-070",
+   "casse-004",
+   "verre-t005",
+   "casse-t034",
+   "verre-t022",
+   "verre-t010",
+   "verre-t007",
+   "verre-t026",
+   "verre-t021",
+   "verre-t023",
+   "verre-t024"
+  ]
+ },
+ {
+  "id": "assiette-casse",
+  "fr": "une assiette qui casse",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "verre-071",
+   "verre-070",
+   "verre-t005",
+   "retro-046",
+   "verre-t002",
+   "casse-t004",
+   "verre-t006",
+   "verre-t001",
+   "verre-t003",
+   "verre-t027",
+   "verre-t026",
+   "metal-097",
+   "metal-003",
+   "verre-t010",
+   "verre-t031",
+   "metal-t001",
+   "metal-t003",
+   "porte-002",
+   "metal-161"
+  ]
+ },
+ {
+  "id": "trinquer",
+  "fr": "deux verres qui trinquent",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "verre-010",
+   "verre-009",
+   "verre-007",
+   "verre-t008",
+   "verre-t029",
+   "verre-t022",
+   "verre-006",
+   "verre-t028",
+   "verre-023"
+  ]
+ },
+ {
+  "id": "verser-eau",
+  "fr": "de l'eau versée dans un verre",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "eau-013"
+  ]
+ },
+ {
+  "id": "bouchon",
+  "fr": "un bouchon qui saute",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "bulle-t021",
+   "bulle-t024",
+   "bulle-t026",
+   "bulle-t027",
+   "bulle-t014",
+   "bulle-t033",
+   "bulle-t020",
+   "interface-264",
+   "bulle-t032",
+   "bulle-t018",
+   "interface-162"
+  ]
+ },
+ {
+  "id": "bouilloire",
+  "fr": "une bouilloire qui siffle",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "friture",
+  "fr": "quelque chose qui frit dans une poêle",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "argent-t024"
+  ]
+ },
+ {
+  "id": "couverts",
+  "fr": "des couverts qui tintent",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "verre-t003",
+   "retro-046",
+   "verre-t007",
+   "verre-t001",
+   "verre-t027",
+   "verre-t029",
+   "verre-t031",
+   "verre-007",
+   "verre-t002",
+   "verre-t008",
+   "verre-t006",
+   "verre-006",
+   "verre-t028",
+   "metal-t001",
+   "verre-t043",
+   "verre-t026"
+  ]
+ },
+ {
+  "id": "micro-ondes",
+  "fr": "le bip d'un micro-ondes",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "tic-tac",
+  "fr": "une horloge qui fait tic-tac",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "horloge-002",
+   "horloge-001"
+  ]
+ },
+ {
+  "id": "reveil",
+  "fr": "un réveil qui sonne",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "clochette-t008",
+   "cloche-t001"
+  ]
+ },
+ {
+  "id": "vieux-telephone",
+  "fr": "un vieux téléphone qui sonne",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "telephone-vibre",
+  "fr": "un téléphone qui vibre",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "notification",
+  "fr": "la notification d'un téléphone",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "clochette-t011",
+   "clochette-s18",
+   "metal-t002",
+   "metal-194"
+  ]
+ },
+ {
+  "id": "photo",
+  "fr": "le déclic d'un appareil photo",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "clavier",
+  "fr": "quelqu'un tape sur un clavier",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "clavier-014",
+   "clavier-011",
+   "clavier-012",
+   "clavier-001",
+   "clavier-013",
+   "clavier-009",
+   "clavier-004",
+   "clavier-034",
+   "clavier-003",
+   "clavier-008",
+   "clavier-010",
+   "clavier-029",
+   "clavier-002",
+   "clavier-049",
+   "clavier-018",
+   "clavier-t020",
+   "clavier-007",
+   "clavier-031",
+   "clavier-016",
+   "clavier-036",
+   "clavier-026",
+   "clavier-015",
+   "clavier-045",
+   "clavier-021",
+   "clavier-006",
+   "clavier-023",
+   "clavier-005",
+   "clavier-040",
+   "clavier-044",
+   "clavier-019",
+   "clavier-032",
+   "clavier-t004",
+   "clavier-028",
+   "clavier-047",
+   "clavier-046"
+  ]
+ },
+ {
+  "id": "machine-ecrire",
+  "fr": "une machine à écrire",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "clavier-014",
+   "clavier-011",
+   "clavier-012",
+   "clavier-003",
+   "clavier-004",
+   "clavier-013",
+   "clavier-009",
+   "clavier-010",
+   "clavier-008",
+   "clavier-002",
+   "clavier-001",
+   "clavier-034",
+   "clavier-016",
+   "clavier-015",
+   "clavier-t020",
+   "clavier-029",
+   "clavier-007",
+   "clavier-031",
+   "clavier-006",
+   "clavier-036",
+   "clavier-005",
+   "clavier-049",
+   "clavier-018",
+   "clavier-045",
+   "clavier-021",
+   "clavier-026",
+   "clavier-019",
+   "clavier-t004",
+   "clavier-t025",
+   "clavier-t005",
+   "clavier-023",
+   "clavier-044",
+   "clavier-032",
+   "clavier-040",
+   "clavier-t012",
+   "clavier-046",
+   "clavier-027",
+   "clavier-t054"
+  ]
+ },
+ {
+  "id": "souris",
+  "fr": "un clic de souris",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "papier-froisse",
+  "fr": "du papier froissé",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "papier-067",
+   "papier-085"
+  ]
+ },
+ {
+  "id": "page-tourne",
+  "fr": "une page qu'on tourne",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "livre-ferme",
+  "fr": "un gros livre qui se ferme",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "objet-t052",
+   "porte-t015",
+   "porte-t016",
+   "porte-017",
+   "porte-079",
+   "porte-083"
+  ]
+ },
+ {
+  "id": "stylo",
+  "fr": "un stylo qui écrit",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "papier-t006",
+   "objet-t096"
+  ]
+ },
+ {
+  "id": "ciseaux",
+  "fr": "des ciseaux qui coupent",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "papier-022",
+   "pierre-t002"
+  ]
+ },
+ {
+  "id": "fermeture-eclair",
+  "fr": "une fermeture éclair",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "objet-068",
+   "objet-t033",
+   "objet-t012",
+   "objet-t050"
+  ]
+ },
+ {
+  "id": "pieces",
+  "fr": "des pièces qui tombent",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "argent-t010",
+   "argent-092",
+   "argent-t024",
+   "argent-040",
+   "argent-t019",
+   "argent-027",
+   "argent-t001",
+   "argent-t009",
+   "argent-045",
+   "argent-037",
+   "argent-t025",
+   "argent-t012",
+   "argent-t011",
+   "argent-t008",
+   "argent-t006",
+   "argent-041",
+   "argent-t003",
+   "argent-038",
+   "argent-094",
+   "argent-034",
+   "argent-t015",
+   "verre-t023",
+   "argent-t002",
+   "argent-t007",
+   "verre-t028",
+   "argent-t005",
+   "argent-t013",
+   "verre-t026",
+   "verre-026",
+   "argent-001",
+   "verre-t038",
+   "clochette-t004"
+  ]
+ },
+ {
+  "id": "piece-roule",
+  "fr": "une pièce qui roule ou tourne sur elle-même",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "argent-t017",
+   "argent-t019",
+   "argent-076",
+   "argent-t023",
+   "argent-t024",
+   "argent-t021",
+   "argent-t018",
+   "argent-t022",
+   "argent-t026"
+  ]
+ },
+ {
+  "id": "caisse",
+  "fr": "une caisse enregistreuse",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "billets",
+  "fr": "des billets qu’on compte",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "sac-pieces",
+  "fr": "un sac de pièces qui tinte",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "argent-t011",
+   "argent-t006",
+   "argent-041",
+   "argent-t008",
+   "argent-037",
+   "argent-094",
+   "argent-t007",
+   "argent-t014",
+   "argent-034",
+   "argent-t005",
+   "argent-t013",
+   "objet-t043",
+   "clochette-t004"
+  ]
+ },
+ {
+  "id": "metal-choc",
+  "fr": "un choc métallique",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "retro-046",
+   "verre-007",
+   "verre-006",
+   "verre-t032",
+   "metal-194",
+   "metal-047",
+   "verre-t026"
+  ]
+ },
+ {
+  "id": "chaine",
+  "fr": "une chaîne qui cliquette",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "retro-018"
+  ]
+ },
+ {
+  "id": "marteau",
+  "fr": "un marteau qui tape un clou",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "verre-006"
+  ]
+ },
+ {
+  "id": "scie",
+  "fr": "une scie qui coupe du bois",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "bois-104",
+   "bois-t035"
+  ]
+ },
+ {
+  "id": "perceuse",
+  "fr": "une perceuse",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "metal-t022"
+  ]
+ },
+ {
+  "id": "bois-choc",
+  "fr": "un choc sur du bois",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "bois-094",
+   "bois-095",
+   "bois-010",
+   "bois-052",
+   "porte-018",
+   "bois-102",
+   "bois-099",
+   "bois-062",
+   "bois-063",
+   "bois-t028",
+   "bois-t053",
+   "bois-054",
+   "bois-108",
+   "bois-096",
+   "bois-070",
+   "bois-t037",
+   "bois-093",
+   "bois-t049",
+   "bois-036",
+   "bois-037",
+   "bois-t005",
+   "porte-t006",
+   "bois-t024",
+   "porte-017",
+   "bois-t006",
+   "bois-041",
+   "bois-t042",
+   "bois-t044",
+   "porte-024",
+   "bois-t050",
+   "bois-t029",
+   "bois-t052",
+   "bois-045",
+   "bois-t022",
+   "bois-101",
+   "bois-t058",
+   "bois-t023",
+   "porte-t002",
+   "bois-001",
+   "bois-t007"
+  ]
+ },
+ {
+  "id": "bois-casse",
+  "fr": "du bois qui se brise",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "casse-004",
+   "bois-012",
+   "casse-005",
+   "casse-t004",
+   "casse-t005",
+   "casse-t024"
+  ]
+ },
+ {
+  "id": "robinet",
+  "fr": "un robinet qui coule",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "eau-009",
+   "eau-015",
+   "eau-010",
+   "orage-024",
+   "eau-t014",
+   "eau-013",
+   "orage-028",
+   "eau-t007"
+  ]
+ },
+ {
+  "id": "goutte",
+  "fr": "une goutte d'eau qui tombe",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "eau-037",
+   "bulle-t033",
+   "bulle-t032",
+   "visqueux-044",
+   "eau-006",
+   "eau-018",
+   "bulle-t018"
+  ]
+ },
+ {
+  "id": "plouf",
+  "fr": "quelque chose qui tombe dans l'eau",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "eau-026"
+  ]
+ },
+ {
+  "id": "bulles",
+  "fr": "des bulles dans l'eau",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "eau-031",
+   "bulle-t033"
+  ]
+ },
+ {
+  "id": "chasse-eau",
+  "fr": "une chasse d'eau",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "eau-t001",
+   "eau-t002",
+   "eau-t017",
+   "eau-t014",
+   "eau-013"
+  ]
+ },
+ {
+  "id": "visqueux",
+  "fr": "quelque chose de visqueux, de la boue",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "visqueux-046",
+   "visqueux-t001",
+   "visqueux-025",
+   "eau-018",
+   "visqueux-032",
+   "visqueux-044",
+   "visqueux-090",
+   "eau-028",
+   "visqueux-010",
+   "visqueux-064"
+  ]
+ },
+ {
+  "id": "ballon-eclate",
+  "fr": "un ballon qui éclate",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "tissu",
+  "fr": "un tissu qui frotte, un vêtement",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "sac-plastique",
+  "fr": "un sac plastique",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "papier-085"
+  ]
+ },
+ {
+  "id": "canette",
+  "fr": "une canette qu'on ouvre",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "animaux-t008"
+  ]
+ },
+ {
+  "id": "allumette",
+  "fr": "une allumette qu'on gratte",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "briquet",
+  "fr": "un briquet",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "pas-bois",
+  "fr": "des pas sur un plancher",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "pas-gravier",
+  "fr": "des pas sur du gravier",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "pas-neige",
+  "fr": "des pas dans la neige",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "pas-course",
+  "fr": "quelqu'un qui court",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "pas-talons",
+  "fr": "des talons qui claquent",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "chute-sol",
+  "fr": "quelqu'un qui tombe par terre",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "impact-046",
+   "impact-t014"
+  ]
+ },
+ {
+  "id": "coup-poing",
+  "fr": "un coup de poing",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "impact-080",
+   "impact-t007",
+   "combat-088",
+   "impact-t005",
+   "impact-t012",
+   "impact-094",
+   "combat-t002",
+   "impact-t006",
+   "impact-t020",
+   "impact-t009",
+   "impact-t021",
+   "impact-t018",
+   "impact-t019",
+   "passage-t006",
+   "impact-t015",
+   "impact-t017",
+   "passage-t002",
+   "casse-t018",
+   "combat-t001"
+  ]
+ },
+ {
+  "id": "claque",
+  "fr": "une claque",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "passage-t006"
+  ]
+ },
+ {
+  "id": "applaudissements",
+  "fr": "des applaudissements",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": []
+ },
+ {
+  "id": "applaudir-peu",
+  "fr": "quelques applaudissements",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "claquer-doigts",
+  "fr": "un claquement de doigts",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "coeur",
+  "fr": "un cœur qui bat",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "coeur-006",
+   "coeur-t016",
+   "coeur-004",
+   "coeur-s10",
+   "coeur-s39",
+   "coeur-s33"
+  ]
+ },
+ {
+  "id": "coeur-rapide",
+  "fr": "un cœur qui bat très vite",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "coeur-006",
+   "coeur-t016",
+   "coeur-004",
+   "coeur-s10",
+   "coeur-s39",
+   "coeur-s33",
+   "coeur-s34"
+  ]
+ },
+ {
+  "id": "moniteur-coeur",
+  "fr": "le bip d'un moniteur cardiaque",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "impact-sourd",
+  "fr": "un choc sourd",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "bois-097",
+   "impact-t004",
+   "impact-t003",
+   "impact-046",
+   "impact-t008",
+   "impact-006",
+   "futuriste-303",
+   "impact-t009",
+   "impact-t001",
+   "impact-t013",
+   "porte-t015",
+   "impact-t014",
+   "impact-067"
+  ]
+ },
+ {
+  "id": "impact-fort",
+  "fr": "un gros choc",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": [
+   "tir-031",
+   "impact-t003",
+   "impact-t002",
+   "impact-t008",
+   "impact-t004",
+   "explosion-018",
+   "metal-161"
+  ]
+ },
+ {
+  "id": "chute-objet",
+  "fr": "un objet qui tombe",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "impact-t020",
+   "porte-t015"
+  ]
+ },
+ {
+  "id": "ecroulement",
+  "fr": "quelque chose qui s'écroule",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": [
+   "pierre-t013",
+   "casse-t022",
+   "papier-014",
+   "casse-t021",
+   "bois-012",
+   "papier-015",
+   "pierre-t004",
+   "casse-t031",
+   "papier-085",
+   "casse-t006"
+  ]
+ },
+ {
+  "id": "pierre-roule",
+  "fr": "des pierres qui roulent",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "pierre-choc",
+  "fr": "une pierre qui cogne",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "casse-t003",
+   "bois-t037",
+   "bois-t029",
+   "bois-t041",
+   "bois-t002",
+   "objet-t007",
+   "bois-t004",
+   "bois-t040"
+  ]
+ },
+ {
+  "id": "carton",
+  "fr": "un carton qui tombe",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "accident-voiture",
+  "fr": "un accident de voiture",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": [
+   "vehicule-t095"
+  ]
+ },
+ {
+  "id": "craquement",
+  "fr": "un craquement",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "feu",
+  "fr": "un feu qui crépite",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": []
+ },
+ {
+  "id": "feu-souffle",
+  "fr": "un feu qui s'embrase",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "explosion",
+  "fr": "une explosion",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": [
+   "explosion-026",
+   "explosion-262",
+   "explosion-282",
+   "explosion-272",
+   "explosion-227",
+   "explosion-179",
+   "explosion-166",
+   "explosion-176",
+   "explosion-237",
+   "explosion-147",
+   "explosion-031",
+   "explosion-277",
+   "explosion-164",
+   "explosion-157",
+   "explosion-t001",
+   "explosion-174",
+   "explosion-002",
+   "explosion-287",
+   "explosion-267",
+   "explosion-172",
+   "explosion-208",
+   "explosion-171",
+   "explosion-218",
+   "explosion-230",
+   "explosion-240",
+   "explosion-162",
+   "explosion-180",
+   "explosion-231",
+   "explosion-181",
+   "explosion-241",
+   "retro-342",
+   "explosion-234",
+   "explosion-168",
+   "explosion-170",
+   "explosion-229",
+   "explosion-224",
+   "explosion-155",
+   "explosion-001",
+   "explosion-271",
+   "explosion-145"
+  ]
+ },
+ {
+  "id": "explosion-loin",
+  "fr": "une explosion au loin",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "explosion-244",
+   "explosion-038"
+  ]
+ },
+ {
+  "id": "feu-artifice",
+  "fr": "un feu d'artifice",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "feu-artifice-019",
+   "feu-artifice-018",
+   "feu-artifice-023",
+   "feu-artifice-004",
+   "feu-artifice-016",
+   "feu-artifice-007",
+   "feu-artifice-001"
+  ]
+ },
+ {
+  "id": "petard",
+  "fr": "un pétard",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "tir-t006",
+   "feu-artifice-016",
+   "feu-artifice-004",
+   "feu-artifice-005",
+   "feu-artifice-007",
+   "feu-artifice-006",
+   "feu-artifice-018",
+   "feu-artifice-023",
+   "feu-artifice-001"
+  ]
+ },
+ {
+  "id": "canon",
+  "fr": "un coup de canon",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": [
+   "explosion-026",
+   "explosion-227",
+   "explosion-032",
+   "explosion-230",
+   "explosion-237",
+   "explosion-262",
+   "explosion-166",
+   "explosion-240",
+   "explosion-272",
+   "explosion-179",
+   "explosion-231",
+   "explosion-282",
+   "explosion-176",
+   "explosion-241",
+   "tir-005",
+   "explosion-193",
+   "explosion-183",
+   "explosion-t001",
+   "explosion-208",
+   "explosion-234",
+   "explosion-218",
+   "explosion-224",
+   "explosion-222",
+   "explosion-169",
+   "explosion-232",
+   "explosion-172",
+   "explosion-277",
+   "explosion-164",
+   "explosion-229",
+   "retro-342",
+   "explosion-228",
+   "explosion-002",
+   "explosion-147",
+   "explosion-171",
+   "explosion-168",
+   "explosion-178",
+   "explosion-287",
+   "explosion-162",
+   "explosion-239",
+   "explosion-157"
+  ]
+ },
+ {
+  "id": "tir",
+  "fr": "un coup de feu",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": [
+   "tir-t001",
+   "tir-110",
+   "tir-t002",
+   "tir-031",
+   "tir-112",
+   "tir-t004",
+   "tir-020"
+  ]
+ },
+ {
+  "id": "epee",
+  "fr": "des épées qui se croisent",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "retro-046",
+   "metal-205",
+   "clochette-t009",
+   "combat-041",
+   "combat-038",
+   "metal-t002",
+   "combat-014",
+   "combat-042",
+   "combat-023",
+   "combat-039",
+   "combat-050",
+   "verre-t014",
+   "verre-t002",
+   "combat-049",
+   "verre-006",
+   "combat-077",
+   "metal-194",
+   "combat-074",
+   "verre-007",
+   "combat-075",
+   "metal-047",
+   "verre-t043",
+   "verre-t009",
+   "verre-t041",
+   "verre-t037",
+   "verre-t040",
+   "verre-t039"
+  ]
+ },
+ {
+  "id": "epee-degaine",
+  "fr": "une épée qu'on dégaine",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "combat-038",
+   "combat-042",
+   "combat-041",
+   "combat-050",
+   "combat-039",
+   "metal-t002",
+   "clochette-t009",
+   "combat-074",
+   "metal-205",
+   "combat-075",
+   "combat-023",
+   "combat-014",
+   "combat-049",
+   "combat-076",
+   "combat-077",
+   "metal-194",
+   "objet-t036"
+  ]
+ },
+ {
+  "id": "fleche",
+  "fr": "une flèche qui file",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "combat-t001"
+  ]
+ },
+ {
+  "id": "armure",
+  "fr": "une armure qui cliquette",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "bataille",
+  "fr": "le bruit d'une bataille au loin",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": []
+ },
+ {
+  "id": "vent",
+  "fr": "du vent",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": []
+ },
+ {
+  "id": "vent-fort",
+  "fr": "une tempête de vent",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "eau-t016"
+  ]
+ },
+ {
+  "id": "pluie",
+  "fr": "de la pluie",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "orage-020",
+   "orage-025",
+   "orage-021",
+   "orage-023",
+   "orage-024",
+   "orage-027",
+   "orage-028"
+  ]
+ },
+ {
+  "id": "pluie-toit",
+  "fr": "la pluie sur un toit",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "orage-020",
+   "orage-021",
+   "orage-025",
+   "orage-024",
+   "orage-023",
+   "orage-028",
+   "orage-027"
+  ]
+ },
+ {
+  "id": "tonnerre",
+  "fr": "un coup de tonnerre",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": [
+   "orage-001",
+   "orage-020"
+  ]
+ },
+ {
+  "id": "tonnerre-loin",
+  "fr": "du tonnerre au loin",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "orage-001"
+  ]
+ },
+ {
+  "id": "orage",
+  "fr": "un orage",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "orage-020",
+   "orage-021",
+   "orage-025",
+   "orage-023",
+   "orage-027"
+  ]
+ },
+ {
+  "id": "vagues",
+  "fr": "des vagues sur la plage",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "eau-t016",
+   "eau-003"
+  ]
+ },
+ {
+  "id": "riviere",
+  "fr": "une rivière qui coule",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "orage-024"
+  ]
+ },
+ {
+  "id": "cascade",
+  "fr": "une cascade",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "eau-t015",
+   "nature-019"
+  ]
+ },
+ {
+  "id": "foret",
+  "fr": "une forêt calme",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": []
+ },
+ {
+  "id": "nuit",
+  "fr": "la nuit à la campagne, des grillons",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "nature-013",
+   "nature-014"
+  ]
+ },
+ {
+  "id": "jungle",
+  "fr": "la jungle",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": []
+ },
+ {
+  "id": "feuilles",
+  "fr": "des feuilles mortes qui craquent",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "branche",
+  "fr": "une branche qui casse",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "arbre-tombe",
+  "fr": "un arbre qui tombe",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": []
+ },
+ {
+  "id": "glace-craque",
+  "fr": "de la glace qui craque",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "casse-t031"
+  ]
+ },
+ {
+  "id": "volcan",
+  "fr": "un grondement de volcan",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": []
+ },
+ {
+  "id": "tremblement",
+  "fr": "un tremblement de terre",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": []
+ },
+ {
+  "id": "oiseaux",
+  "fr": "des oiseaux qui chantent",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "nature-012"
+  ]
+ },
+ {
+  "id": "corbeau",
+  "fr": "un corbeau",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "hibou",
+  "fr": "un hibou",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "mouette",
+  "fr": "des mouettes",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": []
+ },
+ {
+  "id": "coq",
+  "fr": "un coq qui chante",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "poule",
+  "fr": "des poules",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "animaux-020",
+   "animaux-021"
+  ]
+ },
+ {
+  "id": "chien",
+  "fr": "un chien qui aboie",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "animaux-003",
+   "animaux-t011"
+  ]
+ },
+ {
+  "id": "chien-grogne",
+  "fr": "un chien qui grogne",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "chat",
+  "fr": "un chat qui miaule",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "chat-ronronne",
+  "fr": "un chat qui ronronne",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "cheval",
+  "fr": "un cheval qui hennit",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "cheval-galop",
+  "fr": "un cheval au galop",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "animaux-t020",
+   "pas-005"
+  ]
+ },
+ {
+  "id": "vache",
+  "fr": "une vache",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "mouton",
+  "fr": "un mouton",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "cochon",
+  "fr": "un cochon",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "animaux-001",
+   "animaux-t033",
+   "animaux-t046",
+   "animaux-t018",
+   "animaux-t030"
+  ]
+ },
+ {
+  "id": "canard",
+  "fr": "un canard",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "animaux-020",
+   "animaux-021"
+  ]
+ },
+ {
+  "id": "grenouille",
+  "fr": "une grenouille",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "nature-020",
+   "animaux-018"
+  ]
+ },
+ {
+  "id": "loup",
+  "fr": "un loup qui hurle",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "lion",
+  "fr": "un lion qui rugit",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": [
+   "horreur-038",
+   "horreur-052",
+   "horreur-035",
+   "horreur-012",
+   "horreur-045",
+   "animaux-t037",
+   "horreur-008",
+   "horreur-039",
+   "retro-460",
+   "animaux-005",
+   "animaux-006",
+   "animaux-t032",
+   "horreur-046",
+   "animaux-t036",
+   "horreur-050"
+  ]
+ },
+ {
+  "id": "elephant",
+  "fr": "un éléphant qui barrit",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "singe",
+  "fr": "un singe",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "animaux-t013",
+   "animaux-t031"
+  ]
+ },
+ {
+  "id": "serpent",
+  "fr": "un serpent qui siffle",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "animaux-t008"
+  ]
+ },
+ {
+  "id": "abeille",
+  "fr": "une abeille qui bourdonne",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "mouche",
+  "fr": "une mouche",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "moustique",
+  "fr": "un moustique",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "baleine",
+  "fr": "une baleine",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": []
+ },
+ {
+  "id": "dinosaure",
+  "fr": "un rugissement de monstre",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": [
+   "horreur-038",
+   "horreur-037",
+   "horreur-035",
+   "horreur-012",
+   "horreur-034",
+   "horreur-008",
+   "horreur-045",
+   "horreur-052",
+   "horreur-039",
+   "horreur-040",
+   "animaux-t025",
+   "animaux-t037",
+   "horreur-176",
+   "retro-460",
+   "animaux-t036",
+   "animaux-t032",
+   "horreur-050",
+   "horreur-046",
+   "horreur-048",
+   "futuriste-180",
+   "animaux-005",
+   "animaux-006",
+   "futuriste-157",
+   "animaux-t039",
+   "horreur-049",
+   "animaux-t024",
+   "animaux-t026"
+  ]
+ },
+ {
+  "id": "voiture-moteur",
+  "fr": "une voiture qui démarre",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "voiture-passe",
+  "fr": "une voiture qui passe",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "vehicule-t010"
+  ]
+ },
+ {
+  "id": "klaxon",
+  "fr": "un klaxon",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "freinage",
+  "fr": "un freinage qui crisse",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "moto",
+  "fr": "une moto",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "camion",
+  "fr": "un camion",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "train-sifflet",
+  "fr": "le sifflet d'un train",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "train-passe",
+  "fr": "un train qui passe",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "vehicule-t013"
+  ]
+ },
+ {
+  "id": "avion",
+  "fr": "un avion qui passe",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "decollage",
+  "fr": "une fusée qui décolle",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": [
+   "vehicule-t041",
+   "vehicule-032",
+   "vehicule-031",
+   "vehicule-t017",
+   "vehicule-t003",
+   "vehicule-t001",
+   "vehicule-033"
+  ]
+ },
+ {
+  "id": "helicoptere",
+  "fr": "un hélicoptère",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "bateau-corne",
+  "fr": "la corne d'un bateau",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "velo",
+  "fr": "une sonnette de vélo",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "cloche-003",
+   "cloche-001",
+   "retro-014",
+   "cloche-t008",
+   "clochette-t008"
+  ]
+ },
+ {
+  "id": "sirene-police",
+  "fr": "une sirène de police",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "vehicule-t053",
+   "retro-609",
+   "vehicule-t054",
+   "vehicule-t059",
+   "retro-532",
+   "retro-522",
+   "retro-524",
+   "retro-534"
+  ]
+ },
+ {
+  "id": "sirene-pompiers",
+  "fr": "une sirène de pompiers",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "vehicule-t054"
+  ]
+ },
+ {
+  "id": "ville",
+  "fr": "la circulation en ville",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": []
+ },
+ {
+  "id": "chantier",
+  "fr": "un chantier",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": []
+ },
+ {
+  "id": "foule",
+  "fr": "une foule",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": []
+ },
+ {
+  "id": "stade",
+  "fr": "un stade qui s'enflamme",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": []
+ },
+ {
+  "id": "cloche-eglise",
+  "fr": "une cloche d'église",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "cloche-t003",
+   "cloche-t001"
+  ]
+ },
+ {
+  "id": "cloche-ecole",
+  "fr": "la sonnerie de l'école",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "clochette-t008",
+   "cloche-t001",
+   "cloche-t003",
+   "interface-131"
+  ]
+ },
+ {
+  "id": "clochette",
+  "fr": "une clochette",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "combat-037",
+   "combat-036",
+   "combat-077",
+   "metal-194"
+  ]
+ },
+ {
+  "id": "gong",
+  "fr": "un gong",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "roulement-tambour",
+  "fr": "un roulement de tambour",
+  "type": "jeu",
+  "volume": 0.3,
+  "sons": []
+ },
+ {
+  "id": "cymbale",
+  "fr": "un coup de cymbale",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "percussion-t029"
+  ]
+ },
+ {
+  "id": "harpe",
+  "fr": "une harpe magique qui monte",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "carillon",
+  "fr": "un carillon",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "clochette-t006"
+  ]
+ },
+ {
+  "id": "magie",
+  "fr": "une étincelle de magie",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "sort",
+  "fr": "un sort qu'on lance",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "passage-s24",
+   "passage-t011",
+   "retro-313",
+   "futuriste-159",
+   "interface-155",
+   "passage-s12",
+   "passage-s18",
+   "passage-s02",
+   "bois-t029",
+   "passage-s16",
+   "futuriste-246",
+   "retro-005",
+   "futuriste-163"
+  ]
+ },
+ {
+  "id": "teleportation",
+  "fr": "une apparition, une téléportation",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "combat-t003",
+   "passage-t013",
+   "retro-373",
+   "combat-t002",
+   "pierre-t006",
+   "futuriste-089",
+   "impact-t002",
+   "retro-313",
+   "erreur-013",
+   "retro-141",
+   "futuriste-106",
+   "futuriste-244",
+   "retro-607",
+   "passage-s24",
+   "futuriste-174",
+   "combat-t004",
+   "impact-t018",
+   "passage-t005",
+   "impact-t020",
+   "passage-s12",
+   "retro-617",
+   "retro-191",
+   "passage-s18",
+   "futuriste-083",
+   "passage-s30",
+   "futuriste-191",
+   "passage-s02",
+   "futuriste-246",
+   "futuriste-159",
+   "futuriste-195",
+   "passage-t009",
+   "combat-t001",
+   "retro-308",
+   "futuriste-163"
+  ]
+ },
+ {
+  "id": "fantome",
+  "fr": "un fantôme qui passe",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "ambiance-peur",
+  "fr": "une ambiance qui fait peur",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": []
+ },
+ {
+  "id": "tension",
+  "fr": "une tension qui monte",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "horreur-t001",
+   "futuriste-203"
+  ]
+ },
+ {
+  "id": "choc-peur",
+  "fr": "un sursaut, un coup de théâtre qui fait peur",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": [
+   "horreur-t001",
+   "futuriste-203"
+  ]
+ },
+ {
+  "id": "grincement-peur",
+  "fr": "un grincement inquiétant",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "laser",
+  "fr": "un rayon laser",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "impact-t005",
+   "impact-t008",
+   "impact-t002",
+   "ressort-t008",
+   "tir-031",
+   "tir-032",
+   "retro-607",
+   "futuriste-082",
+   "combat-t004",
+   "combat-t005",
+   "retro-373",
+   "futuriste-106",
+   "retro-617",
+   "impact-t020",
+   "erreur-013",
+   "impact-t006",
+   "futuriste-246",
+   "futuriste-083",
+   "bois-t055"
+  ]
+ },
+ {
+  "id": "vaisseau",
+  "fr": "un vaisseau spatial",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": []
+ },
+ {
+  "id": "robot",
+  "fr": "un robot qui bouge",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "metal-t005",
+   "metal-t006",
+   "metal-t010"
+  ]
+ },
+ {
+  "id": "ordinateur",
+  "fr": "un vieil ordinateur qui calcule",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "reussite-068",
+   "reussite-078",
+   "magie-s18",
+   "retro-248",
+   "futuriste-197",
+   "nature-008",
+   "glitch-s06"
+  ]
+ },
+ {
+  "id": "radio",
+  "fr": "une radio qui grésille",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "electricite",
+  "fr": "une décharge électrique",
+  "type": "action",
+  "volume": 0.35,
+  "sons": []
+ },
+ {
+  "id": "machine",
+  "fr": "une machine qui tourne",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "vehicule-t012",
+   "vehicule-t033",
+   "vehicule-t045",
+   "vehicule-t038",
+   "metal-t022"
+  ]
+ },
+ {
+  "id": "laboratoire",
+  "fr": "un laboratoire qui bouillonne",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": []
+ },
+ {
+  "id": "scanner",
+  "fr": "un scanner qui balaie",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "reussite-042",
+   "nature-008",
+   "bip-s37",
+   "futuriste-057",
+   "vehicule-t090"
+  ]
+ },
+ {
+  "id": "bonne-reponse",
+  "fr": "une bonne réponse dans un jeu",
+  "type": "jeu",
+  "volume": 0.3,
+  "sons": [
+   "clochette-s17",
+   "clochette-s15",
+   "clochette-s11",
+   "clochette-s09",
+   "clochette-s14",
+   "clochette-s32",
+   "clochette-s35",
+   "clochette-s05",
+   "clochette-s02",
+   "clochette-s36",
+   "clochette-s23",
+   "clochette-s26",
+   "clochette-s28",
+   "clochette-s19",
+   "clochette-s34",
+   "clochette-s16",
+   "clochette-s21",
+   "clochette-s37",
+   "clochette-s07",
+   "clochette-s01",
+   "clochette-s25",
+   "clochette-s06",
+   "clochette-s40",
+   "clochette-s38",
+   "clochette-s12",
+   "clochette-s30",
+   "clochette-s22",
+   "interface-150",
+   "clochette-s10",
+   "clochette-s24",
+   "clochette-s27",
+   "interface-151",
+   "clochette-s03",
+   "clochette-s31",
+   "clochette-t007",
+   "clochette-t013",
+   "clochette-s39",
+   "clochette-s33",
+   "magie-s08",
+   "argent-148"
+  ]
+ },
+ {
+  "id": "mauvaise-reponse",
+  "fr": "une mauvaise réponse dans un jeu",
+  "type": "jeu",
+  "volume": 0.3,
+  "sons": [
+   "metal-t019",
+   "bip-s37",
+   "glitch-s06"
+  ]
+ },
+ {
+  "id": "victoire",
+  "fr": "une victoire, un niveau réussi",
+  "type": "jeu",
+  "volume": 0.3,
+  "sons": [
+   "retro-493"
+  ]
+ },
+ {
+  "id": "defaite",
+  "fr": "une défaite, perdu",
+  "type": "jeu",
+  "volume": 0.3,
+  "sons": []
+ },
+ {
+  "id": "piece-jeu",
+  "fr": "une pièce ramassée dans un jeu vidéo",
+  "type": "jeu",
+  "volume": 0.3,
+  "sons": [
+   "clochette-s23",
+   "clochette-s28",
+   "clochette-s14",
+   "clochette-s19",
+   "clochette-s25",
+   "clochette-s35",
+   "clochette-s16",
+   "clochette-s21",
+   "clochette-s37",
+   "clochette-s05",
+   "clochette-s10",
+   "clochette-s36",
+   "clochette-s07",
+   "clochette-s22",
+   "clochette-s30",
+   "clochette-t013",
+   "clochette-s27",
+   "clochette-s38",
+   "clochette-s39",
+   "magie-s19",
+   "clochette-t012",
+   "retro-490",
+   "magie-s18",
+   "clochette-t011",
+   "bip-s24",
+   "magie-s08",
+   "reussite-068",
+   "clochette-s04",
+   "clochette-s08",
+   "interface-035",
+   "clochette-s29",
+   "retro-334",
+   "reussite-078",
+   "clochette-t014",
+   "clochette-s13",
+   "magie-s07",
+   "magie-s37",
+   "retro-097",
+   "retro-496",
+   "futuriste-197"
+  ]
+ },
+ {
+  "id": "saut-jeu",
+  "fr": "un personnage de jeu vidéo qui saute",
+  "type": "jeu",
+  "volume": 0.3,
+  "sons": [
+   "reussite-052",
+   "reussite-062",
+   "reussite-044",
+   "retro-234",
+   "ressort-t022",
+   "ressort-t006",
+   "reussite-034",
+   "reussite-077",
+   "ressort-t014",
+   "ressort-t012",
+   "retro-648",
+   "reussite-102",
+   "reussite-067",
+   "ressort-t026",
+   "reussite-112",
+   "ressort-t019",
+   "retro-100",
+   "retro-218",
+   "reussite-122",
+   "retro-541",
+   "ressort-t020",
+   "reussite-032",
+   "ressort-t013",
+   "retro-638",
+   "retro-239",
+   "reussite-125",
+   "ressort-t015",
+   "retro-189",
+   "ressort-t025",
+   "ressort-t021",
+   "reussite-105",
+   "reussite-042",
+   "reussite-115",
+   "retro-550",
+   "comique-097",
+   "retro-327",
+   "retro-597",
+   "retro-375",
+   "retro-376",
+   "reussite-068"
+  ]
+ },
+ {
+  "id": "bonus",
+  "fr": "un bonus, une amélioration",
+  "type": "jeu",
+  "volume": 0.3,
+  "sons": [
+   "retro-327",
+   "reussite-125",
+   "reussite-105",
+   "reussite-068",
+   "reussite-078",
+   "retro-248",
+   "retro-389",
+   "retro-495",
+   "retro-660",
+   "retro-670",
+   "retro-493",
+   "retro-496",
+   "vehicule-t090",
+   "reussite-075",
+   "retro-097",
+   "retro-352",
+   "futuriste-037"
+  ]
+ },
+ {
+  "id": "bip",
+  "fr": "un bip",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "erreur",
+  "fr": "un message d'erreur",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "bip-s37",
+   "glitch-s06"
+  ]
+ },
+ {
+  "id": "clic-bouton",
+  "fr": "un bouton sur un écran",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": []
+ },
+ {
+  "id": "passage",
+  "fr": "un passage rapide (changement de scène)",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "passage-024",
+   "passage-s05",
+   "passage-s06",
+   "passage-t013",
+   "passage-s38",
+   "passage-s24",
+   "passage-s30",
+   "passage-s16",
+   "futuriste-159",
+   "passage-s12",
+   "passage-s02",
+   "passage-s18",
+   "passage-t009",
+   "combat-t001"
+  ]
+ },
+ {
+  "id": "passage-lourd",
+  "fr": "un passage puissant (changement de lieu)",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "passage-t011",
+   "futuriste-159",
+   "passage-t009"
+  ]
+ },
+ {
+  "id": "pop",
+  "fr": "quelque chose qui apparaît d'un coup",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "bulle-t030",
+   "bulle-t029",
+   "bulle-t021",
+   "bulle-t022",
+   "bulle-t025",
+   "bulle-t028",
+   "bulle-s12",
+   "bulle-t024",
+   "bulle-t007",
+   "bulle-t014",
+   "bulle-t004",
+   "bulle-t013",
+   "bulle-t026",
+   "bulle-t009",
+   "bulle-t020",
+   "bulle-t027",
+   "interface-264",
+   "bulle-t032",
+   "bulle-t017",
+   "bulle-t018",
+   "bulle-t008",
+   "bulle-t019",
+   "interface-013",
+   "interface-193",
+   "interface-017"
+  ]
+ },
+ {
+  "id": "ressort",
+  "fr": "un ressort, un rebond comique",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "comique-014",
+   "retro-587",
+   "retro-597",
+   "comique-018",
+   "comique-019",
+   "ressort-t010",
+   "comique-060"
+  ]
+ },
+ {
+  "id": "chute-comique",
+  "fr": "une chute comique",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "ressort-t026",
+   "reussite-077",
+   "reussite-067",
+   "ressort-t022",
+   "ressort-t025",
+   "ressort-t015",
+   "ressort-t013",
+   "retro-354",
+   "retro-369",
+   "ressort-t024",
+   "retro-587",
+   "retro-597",
+   "ressort-t023",
+   "retro-589",
+   "retro-579",
+   "comique-082",
+   "retro-368",
+   "ressort-t001",
+   "retro-596",
+   "retro-586",
+   "retro-625",
+   "futuriste-174",
+   "retro-540",
+   "retro-650",
+   "ressort-t009",
+   "retro-635",
+   "retro-640",
+   "retro-191"
+  ]
+ },
+ {
+  "id": "glissade",
+  "fr": "une glissade",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "retro-121",
+   "impact-t018",
+   "impact-t020",
+   "combat-t001"
+  ]
+ },
+ {
+  "id": "jouet-couine",
+  "fr": "un jouet qui couine",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "comique-111",
+   "comique-110",
+   "comique-108"
+  ]
+ },
+ {
+  "id": "bulle-message",
+  "fr": "un message qui arrive (bulle)",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "bulle-s11",
+   "bulle-s19",
+   "bulle-t031",
+   "bulle-s12",
+   "bulle-s32",
+   "bulle-s06",
+   "bulle-s36",
+   "bulle-s35",
+   "clochette-s23",
+   "bulle-s03",
+   "clochette-s28",
+   "bulle-t003",
+   "clochette-s16",
+   "bulle-t025",
+   "bulle-t021",
+   "bulle-t024",
+   "bulle-s20",
+   "clochette-s37",
+   "bulle-s07",
+   "bulle-t022",
+   "clochette-s21",
+   "clochette-s25",
+   "bulle-s02",
+   "bulle-t016",
+   "bulle-t004",
+   "bulle-t028",
+   "clochette-s39",
+   "bulle-s17",
+   "clochette-s27",
+   "bulle-t023",
+   "bulle-t013",
+   "interface-264",
+   "bulle-t033",
+   "bulle-t014",
+   "clochette-s04",
+   "interface-098",
+   "bulle-t032",
+   "bulle-t011",
+   "interface-167",
+   "bulle-t017"
+  ]
+ }
+]

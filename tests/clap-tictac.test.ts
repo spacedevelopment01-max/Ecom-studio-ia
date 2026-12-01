@@ -26,7 +26,7 @@ describe("le tic-tac des comptes à rebours", () => {
     expect(lire("outils/moteur.py")).toContain("'rafale', 'tic', 'tac'");
   });
   it("les consignes ne demandent plus d'ajouter un tic-tac à la main", () => {
-    expect(lire("CLAUDE.md")).toContain("jouent **leur propre tic-tac**");
+    expect(lire("CLAUDE.md")).toContain("le tic-tac de chaque compte à rebours");
     expect(lire("recettes/styles/emojis.md")).not.toContain("catégorie\n  `horloge`");
     expect(lire("recettes/styles/preferes.md")).not.toContain("catégorie `horloge`");
   });

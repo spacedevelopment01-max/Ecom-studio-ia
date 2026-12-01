@@ -1,7 +1,7 @@
 // Quiz, « Vrai ou faux ? » et l'écran de fin. Les temps sont ceux du plan (0 = début du plan).
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
-import {INTER, useT, ressort, entre, Fond, Etiquette, CompteARebours} from './base';
+import {INTER, useT, ressort, entre, Fond, Etiquette, CompteARebours, SonJeu} from './base';
 
 const LETTRES = ['A', 'B', 'C', 'D'];
 /** une question à choix : les réponses arrivent, le compte à rebours tourne, puis la bonne s'allume */
@@ -12,6 +12,7 @@ export const Quiz: React.FC<{question: string; choix: string[]; bonne: number; r
 	const kq = ressort(t, 0);
 	return (
 		<AbsoluteFill>
+			<SonJeu t={revele} son="juste" />
 			<Fond palette={palette} />
 			<AbsoluteFill style={{alignItems: 'center', paddingTop: 170, fontFamily: INTER}}>
 				{numero && <Etiquette texte={`Question ${numero}${total ? ' / ' + total : ''}`} style={{transform: `scale(${kq})`}} />}
@@ -51,6 +52,7 @@ export const VraiFaux: React.FC<{affirmation: string; reponse: boolean; reflexio
 	};
 	return (
 		<AbsoluteFill>
+			<SonJeu t={revele} son="tampon" />
 			<Fond palette={palette} />
 			<AbsoluteFill style={{alignItems: 'center', paddingTop: 170, fontFamily: INTER}}>
 				<Etiquette texte={numero ? `Vrai ou faux ? ${numero}${total ? ' / ' + total : ''}` : 'Vrai ou faux ?'} style={{transform: `scale(${ka})`}} />
