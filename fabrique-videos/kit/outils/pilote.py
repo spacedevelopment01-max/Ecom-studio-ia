@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Pilote (Clap Pilote) : appelé par outils/attendre.py pour chaque compte, toutes les minutes. Quand l'interrupteur Pilote est
-allumé : chaque jour à l'heure choisie, les vidéos du jour du programme entrent sur le plateau (une demande « nouvelle_video »
-par vidéo prévue) ; un jour manqué (ordinateur éteint) est rattrapé ; le programme est prolongé d'un mois quand il en reste
+allumé : chaque jour, à partir de l'heure choisie, il prépare les vidéos du LENDEMAIN du programme (une demande « nouvelle_video »
+par vidéo prévue), une à la fois : la suivante part quand la précédente est écrite, pour user le forfait d'IA doucement ;
+les vidéos d'aujourd'hui pas encore faites passent avant ; un jour manqué (ordinateur éteint) est rattrapé ; le programme est prolongé d'un mois quand il en reste
 moins de 4 jours. Les deux décisions (payer la voix, publier) sont prises ensuite par le serveur (app/auto.mjs), dans le
 plafond du mois que l'utilisateur a fixé par écrit."""
 import datetime, time, random, string
@@ -30,17 +31,24 @@ def pilote(c, e):
     fin = max(int(x.get('jour', 0)) for x in e['plan'])
     if fin - jour < 4 and not any(d.get('type') == 'prolonger_programme' and (d.get('statut') in ('en_attente', 'en_cours') or int(d.get('de') or 0) == fin + 1) for d in D_):
         nouvelle_demande(e, c, type='prolonger_programme', de=fin + 1, a=fin + 30, par_jour=int((e.get('horaires') or {}).get('par_jour') or 1)); change = True
-    # 2. le rattrapage : un jour des 3 derniers que Pilote n'a pas pu lancer (ordinateur éteint ou Clap fermé à l'heure)
+    # 2. ce qui reste à lancer, dans l'ordre : les jours manqués (rattrapage, ordinateur éteint ou Clap fermé), puis les vidéos
+    # d'aujourd'hui pas encore faites (Pilote allumé ce matin, ou ordinateur éteint hier), puis, à partir de l'heure choisie,
+    # celles de DEMAIN : Pilote prépare la veille les vidéos du lendemain, pour qu'elles soient prêtes à l'heure
     try: depuis = datetime.date.fromisoformat(str(p.get('depuis') or '')[:10])
     except Exception: depuis = maintenant.date()
     jours = [(j, True) for j in range(max(1, jour - 3), jour) if debut + datetime.timedelta(days=j - 1) >= depuis]
-    # 3. les vidéos du jour, à l'heure choisie
-    if (maintenant.hour, maintenant.minute) >= (h, m): jours.append((jour, False))
+    jours.append((jour, False))
+    if (maintenant.hour, maintenant.minute) >= (h, m): jours.append((jour + 1, False))
+    # 3. une vidéo à la fois : la suivante n'est lancée que quand la précédente est écrite, pour que le forfait d'IA s'use
+    # doucement au fil de la journée, jamais tout d'un coup
+    if any(d.get('type') == 'nouvelle_video' and d.get('source') == 'pilote' and d.get('statut') in ('en_attente', 'en_cours') for d in D_):
+        return change
     for j, rattrapage in jours:
         for i, x in a_faire(j):
             champs = {'type': 'nouvelle_video', 'sujet': x.get('titre'), 'plan': i, 'jour': j, 'heure': x.get('heure')}
             for k in ('categorie', 'style', 'format', 'serie', 'duree'):
                 if x.get(k): champs[k] = x[k]
             if rattrapage: champs['rattrapage'] = True
-            nouvelle_demande(e, c, **champs); lancees.add(i); change = True
+            nouvelle_demande(e, c, **champs)
+            return True
     return change

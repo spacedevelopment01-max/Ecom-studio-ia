@@ -7,9 +7,10 @@ Ce fichier n'existe que dans Clap Pilote. Il complète `CLAUDE.md`.
 Sur un compte où l'utilisateur l'a allumé (`pilote` = {actif, plafond_mois, heure, accord}), son accord écrit est dans
 `pilote.accord` : Clap prend **à sa place les deux décisions** de chaque vidéo, **tant que le plafond du mois n'est pas
 atteint**. Tu n'as rien de spécial à faire : tout arrive par les demandes habituelles.
-- **Chaque jour, à l'heure choisie**, `outils/pilote.py` (lancé par `attendre.py`) fait entrer les vidéos du jour du
-  programme sur le plateau : une demande `nouvelle_video` par entrée (`plan`, `jour`, `heure`, `source` = "pilote"). Fais-la
-  comme toujours, **avec le même soin qu'à la main**.
+- **Chaque jour, à partir de l'heure choisie**, `outils/pilote.py` (lancé par `attendre.py`) prépare **la veille** les
+  vidéos du **lendemain** du programme : une demande `nouvelle_video` par entrée (`plan`, `jour`, `heure`, `source` =
+  "pilote"), **une à la fois** (la suivante arrive quand la précédente est écrite). Celles du jour même pas encore faites
+  passent avant. Fais-la comme toujours, **avec le même soin qu'à la main**.
 - **« Je paie la voix »** : le serveur (`app/auto.mjs`) envoie `payer_voix` {video, accroche: celle que tu as conseillée,
   prix, source: "pilote"} seulement si la voix entre dans le plafond (voix payées ce mois-ci + voix accordées pas encore
   faites). Ajoute `--pilote` à `outils/voix.py … --oui` : l'outil refuse tout seul au-delà. Au-dessus du plafond, la carte

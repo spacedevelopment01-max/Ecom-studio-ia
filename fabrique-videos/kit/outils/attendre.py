@@ -4,8 +4,8 @@
   python3 outils/attendre.py [secondes_max]     (par défaut 540 secondes)
 Claude le lance en boucle pendant une séance de travail : dès qu'il rend la main, Claude traite la demande.
 Il surveille tous les comptes : chaque demande affichée porte son compte (champ « compte »).
-Pilote (interrupteur allumé, Clap Pilote) : pour un compte où il est allumé, il fait entrer chaque jour, à l'heure choisie,
-les vidéos du jour du programme sur le plateau (une demande « nouvelle_video » par vidéo prévue, voir outils/pilote.py).
+Pilote (interrupteur allumé, Clap Pilote) : pour un compte où il est allumé, il prépare chaque jour, à partir de l'heure choisie,
+les vidéos du lendemain du programme, une à la fois (une demande « nouvelle_video » par vidéo prévue, voir outils/pilote.py).
 """
 import datetime, json, os, sys, time, pathlib, random, string
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))

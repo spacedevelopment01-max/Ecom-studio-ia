@@ -19,7 +19,7 @@ describe("Préparer Pilote", () => {
   });
   it("la fenêtre dit combien, quand, où et combien ça coûte, et le bouton reste grisé tant que c'est rouge", () => {
     expect(p).toMatch(/function resumePilote\(plafond, heure\)/);
-    expect(p).toMatch(/je lance <b>\$\{c\.n\} vidéo/);
+    expect(p).toMatch(/je prépare <b>\$\{c\.n === 1 \? 'la vidéo' : `les \$\{c\.n\} vidéos`\} du lendemain<\/b>, une à la fois/);
     expect(p).toMatch(/Elles partent à <b>/);
     expect(p).toMatch(/c’est toi qui publies<\/b>, je te préviens à l’heure/);
     expect(p).toMatch(/couvre environ <b>\$\{c\.joursPlafond\} jour/);
