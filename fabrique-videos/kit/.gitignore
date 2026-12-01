@@ -45,3 +45,6 @@ recettes.clap
 donnees/moteur-file/
 *.verrou
 videos/*/plans/
+donnees/voix-libre.json
+donnees/voix-libre-essai/
+donnees/voix-file/

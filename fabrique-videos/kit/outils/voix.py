@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Fabrique la voix d'une vidéo chez ElevenLabs.
+"""Fabrique la voix d'une vidéo chez ElevenLabs, ou avec la voix gratuite (outils/voix_libre.py) quand la voix de la chaîne
+en est une (son dossier voix/<id>/voix.json dit « qwen ») : même commande, prix 0, rien n'est envoyé à ElevenLabs.
 
   python3 outils/voix.py donnees/comptes/<compte>/videos/<id>  -> affiche seulement le prix estimé, ne dépense rien
   python3 outils/voix.py donnees/comptes/<compte>/videos/<id> --oui -> fabrique la voix (payant)
@@ -119,6 +120,32 @@ def noter(dossier, n, prix, quoi='voix'):
     L.append({'video': dossier.name, 'quoi': quoi, 'caracteres': n, 'euros_estimes': round(prix, 2), 'date': time.strftime('%Y-%m-%d')})
     dep.write_text(json.dumps(L, ensure_ascii=False, indent=1), encoding='utf-8')
 
+def gratuite(dossier, voix):
+    """la voix de cette vidéo est-elle une voix gratuite (Qwen, fabriquée sur l'ordinateur) ? Pour un sketch : toutes ses voix."""
+    import voix_libre
+    compte = compte_de(dossier).name
+    d = pathlib.Path(dossier) / 'dialogue.json'
+    if d.exists():
+        V = {x.get('voix') for x in json.loads(d.read_text(encoding='utf-8'))}
+        g = [voix_libre.est_gratuite(compte, v) for v in V]
+        if any(g) and not all(g):
+            print("Ce sketch mélange des voix gratuites et des voix ElevenLabs : prends des voix d'une seule sorte pour toutes les répliques."); sys.exit(1)
+        return bool(g) and all(g)
+    return voix_libre.est_gratuite(compte, voix)
+
+def voix_gratuite(dossier, voix, args):
+    """la voix gratuite : rien à payer, fabriquée sur cet ordinateur (outils/voix_libre.py). Mêmes garde-fous que la voix payée."""
+    import voix_libre
+    d = pathlib.Path(dossier) / 'dialogue.json'
+    n = sum(len(x['texte']) for x in json.loads(d.read_text(encoding='utf-8'))) if d.exists() else len((pathlib.Path(dossier) / 'texte_joue.txt').read_text(encoding='utf-8'))
+    print(f"Texte : {n} caractères. Voix gratuite ({voix}), fabriquée sur cet ordinateur. Prix : 0,00 €.")
+    if '--oui' not in args: print("Rien à payer. Relancer avec --oui pour la fabriquer."); return
+    if not voix_libre.prete():
+        print("La voix gratuite n'est pas installée sur cet ordinateur : Coulisses › La voix › « Installer la voix gratuite ». "
+              "Rien n'a été fabriqué."); sys.exit(7)
+    garde_fous(dossier)
+    voix_libre.fabriquer(dossier, voix)
+
 def main():
     args = sys.argv[1:]
     if not args: print(__doc__); sys.exit(1)
@@ -157,6 +184,8 @@ def main():
     modele = args[args.index('--modele') + 1] if '--modele' in args else r.get('voix', {}).get('modele', 'eleven_v4')
     tarif = r.get('prix_pour_1000_caracteres', 0.30)
     dialogue = dossier / 'dialogue.json'
+    if gratuite(dossier, voix):
+        voix_gratuite(dossier, voix, args); return
     if dialogue.exists():
         L = json.loads(dialogue.read_text(encoding='utf-8')); n = sum(len(x['texte']) for x in L); prix = n / 1000 * tarif
         print(f"Dialogue : {len(L)} répliques, {n} caractères, en {(len(L) + 6) // 7} morceaux. Prix estimé : environ {prix:.2f} €.")

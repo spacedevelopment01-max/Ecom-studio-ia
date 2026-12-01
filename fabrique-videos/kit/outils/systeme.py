@@ -85,15 +85,25 @@ def tour_moteur(qui=''):
     qui s'en sert (rendu, aperçu, vérification, compilation, images d'illusion) attend ici son tour, puis le garde jusqu'à
     la fin du programme. Un outil lancé par celui qui a le tour (même variable CLAP_TOUR_MOTEUR) passe sans attendre.
     Pendant l'attente, donnees/moteur-file/<pid>.json dit qui attend (la page affiche « attend son tour pour le montage »)."""
+    tour('moteur', qui)
+
+
+TOURS = {'moteur': ('moteur-occupe.verrou', 'moteur-file', 'CLAP_TOUR_MOTEUR', 'Une autre vidéo est au montage : j’attends mon tour…'),
+         'voix': ('voix-occupee.verrou', 'voix-file', 'CLAP_TOUR_VOIX', 'Une autre voix gratuite se fabrique : j’attends mon tour…')}
+
+
+def tour(quoi, qui=''):
+    """Un seul à la fois : « moteur » (le montage) ou « voix » (la voix gratuite, qui prend toute la puissance de l'ordinateur)."""
+    nom_verrou, nom_file, VAR, message = TOURS[quoi]
     D = RACINE / 'donnees'; D.mkdir(exist_ok=True)
-    V = D / 'moteur-occupe.verrou'
-    jeton = os.environ.get('CLAP_TOUR_MOTEUR')
+    V = D / nom_verrou
+    jeton = os.environ.get(VAR)
     if jeton:
         try:
             if _json.loads(V.read_text(encoding='utf-8')).get('jeton') == jeton: return
         except Exception: pass
     jeton = f'{os.getpid()}-{_time.time():.3f}'
-    F = D / 'moteur-file'; F.mkdir(exist_ok=True); moi = F / f'{os.getpid()}.json'
+    F = D / nom_file; F.mkdir(exist_ok=True); moi = F / f'{os.getpid()}.json'
     annonce = False
     while True:
         try:
@@ -113,11 +123,11 @@ def tour_moteur(qui=''):
             if not annonce:
                 try: moi.write_text(_json.dumps({'qui': str(qui), 'depuis': _time.time()}), encoding='utf-8')
                 except OSError: pass
-                print('Une autre vidéo est au montage : j’attends mon tour…', flush=True); annonce = True
+                print(message, flush=True); annonce = True
             _time.sleep(2)
     try: moi.unlink()
     except OSError: pass
-    os.environ['CLAP_TOUR_MOTEUR'] = jeton
+    os.environ[VAR] = jeton
 
     def rendre():
         try:

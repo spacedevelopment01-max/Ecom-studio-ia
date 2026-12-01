@@ -561,8 +561,8 @@ const EXECUTEES = {
 			ch.bios = bios;
 			const vx = (ba.voix || []).find((x) => x.id === d.voix) || (ba.voix || []).find((x) => x.id === ba.voix_choisie);
 			if (vx) { const fr = path.join(dossier(c), 'reglages.json'), rg = json(fr, json(path.join(D, 'reglages.json'), {}));
-				rg.voix = {...(rg.voix || {}), id: vx.id, nom: vx.nom}; ecrireJson(fr, rg);
-				e.voix_choisie = vx.id; e.voix_chaine = {id: vx.id, nom: vx.nom, description: vx.description || '', extrait: vx.extrait || null}; }
+				rg.voix = voixReglage(rg.voix, vx); ecrireJson(fr, rg);
+				e.voix_choisie = vx.id; e.voix_chaine = ficheVoix(vx); }
 			if (!e.plan_debut) e.plan_debut = jourIso(new Date());
 			e.lancee = new Date().toISOString();
 			// le client tourne une, deux ou les trois vidéos proposées ; celles qu'il laisse restent en réserve dans ses idées
@@ -590,12 +590,19 @@ const EXECUTEES = {
 			const L = [...(e.voix_proposees || []), ...(e.bande_annonce?.voix || []), ...(e.voix_chaine ? [e.voix_chaine] : [])];
 			const vx = L.find((x) => x.id === d.voix); if (!vx) throw new Error('Cette voix n’est pas dans mes propositions.');
 			const fr = path.join(dossier(c), 'reglages.json'), rg = json(fr, json(path.join(D, 'reglages.json'), {}));
-			rg.voix = {...(rg.voix || {}), id: vx.id, nom: vx.nom}; ecrireJson(fr, rg);
-			e.voix_choisie = vx.id; e.voix_chaine = {id: vx.id, nom: vx.nom, description: vx.description || '', extrait: vx.extrait || null};
-			return `${vx.nom} racontera tes prochaines vidéos.`;
+			rg.voix = voixReglage(rg.voix, vx); ecrireJson(fr, rg);
+			e.voix_choisie = vx.id; e.voix_chaine = ficheVoix(vx);
+			return `${vx.nom} racontera tes prochaines vidéos${vx.moteur === 'qwen' ? ', gratuitement' : ''}.`;
 		});
 	},
 };
+/** la voix choisie dans reglages.json : une voix gratuite garde « moteur: qwen » (outils/voix.py la fabrique alors sans rien payer) */
+function voixReglage(avant, vx) {
+	const r = {...(avant || {}), id: vx.id, nom: vx.nom};
+	if (vx.moteur === 'qwen') r.moteur = 'qwen'; else delete r.moteur;
+	return r;
+}
+const ficheVoix = (vx) => ({id: vx.id, nom: vx.nom, description: vx.description || '', extrait: vx.extrait || null, ...(vx.moteur === 'qwen' ? {moteur: 'qwen', gratuite: true} : {}), ...(vx.propre ? {propre: true} : {})});
 /** fait une demande du serveur et la range dans l'état, faite ou en erreur */
 function executer(c, d) {
 	let reponse, statut = 'faite';
@@ -622,9 +629,11 @@ const routes = {
 		const fc = path.join(D, 'cle-elevenlabs.txt');
 		e.cle = {enregistree: !!process.env.ELEVENLABS_API_KEY || fs.existsSync(fc), source: fs.existsSync(fc) ? 'page' : process.env.ELEVENLABS_API_KEY ? 'variable' : null};
 		// les postes de travail (3 au plus) ; un montage qui attend son tour (outils/systeme.py, donnees/moteur-file) le dit
-		const file = (() => { try { return fs.readdirSync(path.join(D, 'moteur-file')).map((f) => String(json(path.join(D, 'moteur-file', f), {}).qui || '').replace(/\\/g, '/')); } catch { return []; } })();
+		const enFile = (n) => { try { return fs.readdirSync(path.join(D, n)).map((f) => String(json(path.join(D, n, f), {}).qui || '').replace(/\\/g, '/')); } catch { return []; } };
+		const file = enFile('moteur-file'), fileVoix = enFile('voix-file');
+		const attend = (F, x) => x.travail?.video && F.some((q) => q.includes(`/comptes/${x.travail.compte}/`) && q.includes(`/videos/${x.travail.video}`));
 		const postes = [...chef.postes.values()].map((x) => ({travail: x.travail, depuis: x.depuis,
-			derniere: x.travail?.video && file.some((q) => q.includes(`/comptes/${x.travail.compte}/`) && q.includes(`/videos/${x.travail.video}`)) ? 'attend son tour pour le montage (une autre vidéo se monte)' : x.derniere}));
+			derniere: attend(file, x) ? 'attend son tour pour le montage (une autre vidéo se monte)' : attend(fileVoix, x) ? 'attend son tour pour la voix gratuite (une autre voix se fabrique)' : x.derniere}));
 		e.chef = {actif: chef.actif, connecte: chef.connecte, postes, postes_max: POSTES_MAX, travail: postes[0]?.travail || null, derniere: postes[0]?.derniere || '', depuis: postes[0]?.depuis || null};
 		// une vidéo validée puis modifiée doit être recontrôlée : la page l'affiche « en attente du contrôle »
 		for (const v of Object.values(e.videos || {})) if (v.controle) v.controle.valide = controleOk(c, v);
@@ -632,6 +641,7 @@ const routes = {
 		e.cle_postforme = {enregistree: !!AUTO?.clePFM()};
 		e.licence = LIC.etat(); e.offre = e.licence.etat === 'ok' ? e.licence.offre : null; e.auto = !!AUTO; e.maj = etatMaj();
 		e.cle_pixabay = {enregistree: !!process.env.PIXABAY_API_KEY || fs.existsSync(path.join(D, 'cle-pixabay.txt'))};
+		e.voix_libre = etatVoixLibre(); e.voix_gratuite = voixGratuite(c);
 		e.telephone = etatTel(); e.ici = req.ici || 'ordinateur';
 		if (e.ici === 'telephone') e.telephone.adresse = null;   // le code secret ne se réaffiche pas sur le téléphone
 		e.moteur = etatMoteur();
@@ -747,8 +757,83 @@ const routes = {
 		const {compte, reseau, fait} = await corpsJson(req); if (!['youtube', 'tiktok', 'instagram'].includes(reseau)) return envoyer(res, 400, '{}');
 		modifier(compteDe(compte), (e) => { e.reseaux_crees = {...(e.reseaux_crees || {}), [reseau]: !!fait}; }); envoyer(res, 200, '{}');
 	},
+	// la voix gratuite : l'installer (gratuit, une seule fois)
+	async 'POST /api/voix-libre/installer'(req, res) {
+		if (voixLibrePrete()) return envoyer(res, 200, JSON.stringify({ok: true}));
+		if (!materielVoix) await lireMaterielVoix();
+		if (materielVoix?.impossible) return envoyer(res, 400, JSON.stringify({erreur: materielVoix.impossible}));
+		installerVoixLibre(); envoyer(res, 200, JSON.stringify({ok: true}));
+	},
+	// « Ma propre voix » : un enregistrement du client (5 à 60 s), avec son accord écrit que c'est sa voix
+	async 'POST /api/ma-voix'(req, res) {
+		let d; try { d = JSON.parse((await corps(req, 25e6)).toString('utf8') || '{}'); } catch { return envoyer(res, 400, JSON.stringify({erreur: 'L’enregistrement est trop gros : 60 secondes suffisent.'})); }
+		const c = compteDe(d.compte);
+		if (d.accord !== true) return envoyer(res, 400, JSON.stringify({erreur: 'Coche d’abord la case : c’est ta voix, ou celle d’une personne d’accord.'}));
+		if (!voixLibrePrete()) return envoyer(res, 400, JSON.stringify({erreur: 'Installe d’abord la voix gratuite (juste au-dessus).'}));
+		if (lire(c).ma_voix?.etat === 'en_cours') return envoyer(res, 400, JSON.stringify({erreur: 'Je copie déjà ta voix : encore un peu de patience.'}));
+		const ext = String(d.ext || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+		if (!['webm', 'ogg', 'wav', 'mp3', 'm4a', 'mp4', 'aac', 'opus', 'flac'].includes(ext)) return envoyer(res, 400, JSON.stringify({erreur: 'Ce format n’est pas pris : un fichier audio (MP3, WAV, M4A…).'}));
+		const b = Buffer.from(String(d.audio || '').replace(/^data:[^,]*,/, ''), 'base64');
+		if (b.length < 20000) return envoyer(res, 400, JSON.stringify({erreur: 'L’enregistrement est trop court : parle au moins 10 secondes.'}));
+		const id = 'q-moi-' + crypto.randomBytes(2).toString('hex'), dv = path.join(dossier(c), 'voix', id);
+		fs.mkdirSync(dv, {recursive: true}); const f = path.join(dv, 'import.' + ext); fs.writeFileSync(f, b);
+		modifier(c, (e) => { e.ma_voix = {etat: 'en_cours', id, quand: new Date().toISOString()}; });
+		fabriquerMaVoix(c, id, String(d.nom || 'Ma voix').trim().slice(0, 40) || 'Ma voix', f);
+		envoyer(res, 200, JSON.stringify({ok: true}));
+	},
 	async 'GET /api/agenda.ics'(req, res, u) { const c = compteDe(u.searchParams.get('compte')); envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="clap-${c}.ics"`}); },
 };
+// ——— la voix gratuite (Qwen3-TTS, licence Apache 2.0) : fabriquée sur cet ordinateur par outils/voix_libre.py, sans clé ni
+// abonnement. Elle s'installe d'un clic (gratuit, une seule fois) ; une chaîne dont la voix est gratuite n'a plus rien à payer. ———
+const FICHIER_VOIX_LIBRE = path.join(D, 'voix-libre.json');
+const VOIX_LIBRE = path.join(RACINE, 'outils', 'voix_libre.py');
+let materielVoix = null, installVoix = null;
+/** ce que cet ordinateur peut faire pour la voix gratuite (carte, mémoire, taille, estimation), lu une fois au démarrage */
+function lireMaterielVoix() {
+	return new Promise((ok) => { let out = '';
+		const p = spawn(PY, [VOIX_LIBRE, '--etat'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
+		p.stdout.on('data', (b) => (out += b)); p.on('error', () => ok(null));
+		p.on('close', () => { try { const r = JSON.parse(out); materielVoix = {appareil: r.appareil, carte: r.carte, ram_go: r.ram_go, version: r.version, taille_go: r.taille_go, estimation: r.estimation, impossible: r.impossible}; } catch {} ok(materielVoix); }); });
+}
+const vivant = (pid) => { try { process.kill(Number(pid), 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+function etatVoixLibre() {
+	const f = json(FICHIER_VOIX_LIBRE, {});
+	if ((f.etat === 'installation' || f.etat === 'essai') && !installVoix && f.pid && !vivant(f.pid)) { f.etat = 'erreur'; f.erreur = 'L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.'; }
+	return {...(materielVoix || {}), etat: f.etat || 'absente', etape: f.etape || null, pourcent: f.pourcent || 0, erreur: f.erreur || null,
+		vitesse: f.vitesse || null, appareil: f.appareil || materielVoix?.appareil || null, version: f.version || materielVoix?.version || null,
+		prete: f.etat === 'prete', en_cours: f.etat === 'installation' || f.etat === 'essai'};
+}
+const voixLibrePrete = () => json(FICHIER_VOIX_LIBRE, {}).etat === 'prete';
+const reglagesDe = (c) => json(path.join(dossier(c), 'reglages.json'), json(path.join(D, 'reglages.json'), {}));
+/** la voix de la chaîne est une voix gratuite (rien à payer) */
+const voixGratuite = (c) => reglagesDe(c).voix?.moteur === 'qwen';
+function installerVoixLibre() {
+	if (installVoix || voixLibrePrete()) return;
+	journal('voix gratuite : installation');
+	installVoix = spawn(PY, [VOIX_LIBRE, '--installer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
+	installVoix.on('error', (e) => { journal('voix gratuite :', String(e)); installVoix = null; });
+	installVoix.on('close', (code) => { journal('voix gratuite : installation finie', code); installVoix = null; lireMaterielVoix(); });
+}
+/** « Ma propre voix » : l'enregistrement du client devient une voix gratuite de sa chaîne (outils/voix_libre.py --ma-voix) */
+function fabriquerMaVoix(c, id, nom, f) {
+	let out = '';
+	const p = spawn(PY, [VOIX_LIBRE, '--ma-voix', c, '--id', id, '--nom', nom, '--fichier', f], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
+	p.stdout.on('data', (b) => (out += b));
+	const fin = (code) => {
+		try { fs.unlinkSync(f); } catch {}
+		const der = out.trim().split('\n').pop() || ''; let x = null; try { x = JSON.parse(der); } catch {}
+		modifier(c, (e) => {
+			if (code === 0 && x?.id) {
+				const v = {id: x.id, nom: x.nom, description: 'Ta propre voix, copiée sur ton enregistrement.', extrait: x.extrait, moteur: 'qwen', gratuite: true, propre: true};
+				e.voix_proposees = [v, ...(e.voix_proposees || []).filter((y) => y.id !== v.id)];
+				e.ma_voix = {etat: 'faite', id: x.id, quand: new Date().toISOString()};
+			} else e.ma_voix = {etat: 'erreur', message: der && !der.startsWith('{') ? der.slice(0, 300) : 'Je n’ai pas réussi à copier ta voix : réessaie avec un enregistrement plus clair.', quand: new Date().toISOString()};
+		});
+		journal('ma voix :', c, id, code);
+	};
+	p.on('error', () => fin(-1)); p.on('close', fin);
+}
+
 // ——— le moteur vidéo : contrôlé gratuitement (outils/moteur.py, avec un vrai rendu d'essai) et réparé tout seul.
 // La règle : aucune voix ne se paie (ni à la main, ni avec Pilote) tant que le moteur ne sait pas rendre une vidéo sur cet
 // ordinateur. Une demande qui en a besoin attend (« attente_moteur » : rien n'est lancé ni payé) et repart seule quand il est prêt. ———
@@ -876,7 +961,7 @@ async function chargerAuto() {
 	const l = LIC.etat();
 	if (AUTO && !(l.etat === 'ok' && l.offre === 'pilote')) { AUTO.arreter(); AUTO = null; return; }
 	if (AUTO || l.etat !== 'ok' || l.offre !== 'pilote' || !fs.existsSync(path.join(ICI, 'auto.mjs'))) return;
-	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer, moteurPret, lancerReparation, voixPayee, pilotePret});
+	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer, moteurPret, lancerReparation, voixPayee, pilotePret, voixGratuite});
 }
 // les alertes sur le téléphone (ntfy), pour les deux offres
 const ALERTES = installerAlertes({fs, path, D, RACINE, PY, json, lire, liste, dossier, journal, corpsJson, envoyer, controleOk, routes, spawn, crypto, ecrireJson, P, lienTel});
@@ -1098,6 +1183,7 @@ const serveur = http.createServer(async (req, res) => {
 	// ce qu'une nouvelle version fabrique ou installe en plus de l'installation d'origine (sons d'ambiance, Pillow), en arrière-plan ;
 	// puis le moteur vidéo est contrôlé (et réparé si besoin), à chaque démarrage : rapide quand rien n'a changé
 	moteur.travail = 'reparation'; moteur.depuis = new Date().toISOString();
+	setTimeout(() => lireMaterielVoix(), 4000);
 	let demarre = false; const moteurDemarrage = () => { if (demarre) return; demarre = true; moteur.travail = null; lancerReparation({force: true}); };
 	try { spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), '--completer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'}).on('error', moteurDemarrage).on('close', moteurDemarrage); } catch { moteurDemarrage(); }
 	if (CHEF) {
@@ -1177,7 +1263,8 @@ function pilotePret(c, e = lire(c)) {
 	const L = [
 		{id: 'chaine', obligatoire: true, ok: !!e.lancee, titre: 'Ta chaîne est lancée', detail: 'Termine la mise en route (« Tourner ma chaîne »).', aller: 'plateau'},
 		{id: 'ia', obligatoire: true, ok: !!chef.actif && chef.connecte === true, titre: 'Ton abonnement d’IA est relié', detail: chef.actif ? 'Relie-le dans Coulisses › Aide.' : 'Ouvre Clap avec son icône : Pilote ne travaille que dans ce cas.', aller: 'coulisses/aide'},
-		{id: 'voix', obligatoire: true, ok: cleEL, titre: 'Ta clé ElevenLabs est enregistrée', detail: 'Colle-la dans Coulisses › Argent et clés : c’est elle qui paie les voix.', aller: 'coulisses/argent'},
+		voixGratuite(c) ? {id: 'voix', obligatoire: true, ok: voixLibrePrete(), titre: 'Ta voix gratuite est installée', detail: 'Coulisses › Mes vidéos › La voix › « Installer la voix gratuite ».', aller: 'coulisses/videos'}
+			: {id: 'voix', obligatoire: true, ok: cleEL, titre: 'Ta clé ElevenLabs est enregistrée', detail: 'Colle-la dans Coulisses › Argent et clés : c’est elle qui paie les voix. Ou prends une voix gratuite : Coulisses › Mes vidéos › La voix.', aller: 'coulisses/argent'},
 		{id: 'moteur', obligatoire: true, ok: moteurPret(), titre: 'Le moteur vidéo est prêt', detail: 'Coulisses › Aide › « Vérifier et réparer le moteur vidéo ».', aller: 'coulisses/aide'},
 		{id: 'programme', obligatoire: true, ok: heures.length > 0, titre: 'Tes heures de publication sont choisies', detail: 'Ouvre le Programme et clique « Préparer mon programme ».', aller: 'programme'},
 		{id: 'reseaux', obligatoire: false, ok: reseaux.length > 0, titre: 'Tes réseaux sont reliés', detail: 'Sans eux, je prépare et je paie, mais c’est toi qui publies (je te préviens à l’heure). Coulisses › Diffusion.', aller: 'coulisses/diffusion'},
@@ -1185,7 +1272,7 @@ function pilotePret(c, e = lire(c)) {
 		{id: 'demarrage', obligatoire: false, ok: !!dem.actif, titre: 'Clap démarre avec l’ordinateur', detail: 'Pilote ne travaille que si Clap est ouvert et l’ordinateur allumé. Coulisses › Aide.', aller: 'coulisses/aide'},
 	];
 	return {lignes: L, pret: L.every((x) => !x.obligatoire || x.ok), manque: L.filter((x) => x.obligatoire && !x.ok).map((x) => x.titre),
-		par_jour: Number(H.par_jour) || heures.length || 1, heures, reseaux, credits: e.credits || json(path.join(D, 'credits.json'), null)};
+		par_jour: Number(H.par_jour) || heures.length || 1, heures, reseaux, credits: e.credits || json(path.join(D, 'credits.json'), null), voix_gratuite: voixGratuite(c)};
 }
 const SUPPORT = 'shortsclap@gmail.com';
 function anonyme(s) {
@@ -1205,7 +1292,7 @@ function rapportSupport() {
 	const lignes = [
 		`Clap ${versionClap()} (${L.etat === 'ok' ? 'Clap ' + (L.offre === 'pilote' ? 'Pilote' : 'Créateur') : 'licence : ' + (L.etat || 'aucune')}) · ${WIN ? 'Windows' : process.platform === 'darwin' ? 'Mac' : 'Linux'} ${os.release()} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
 		`Moteur vidéo : ${m.ok ? 'prêt' : 'pas prêt' + (m.manque?.length ? ' (' + m.manque.join(', ') + ')' : '')} · Abonnement d'IA relié : ${chef.connecte === true ? 'oui' : chef.actif ? 'non' : 'Clap ouvert sans son icône'}`,
-		`Clé ElevenLabs : ${process.env.ELEVENLABS_API_KEY || fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) ? 'oui' : 'non'} · Chaînes : ${l.comptes.length}${pp ? ' · Pilote prêt : ' + (pp.pret ? 'oui' : 'non (' + pp.manque.join(' ; ') + ')') : ''}`,
+		`Clé ElevenLabs : ${process.env.ELEVENLABS_API_KEY || fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) ? 'oui' : 'non'} · Voix gratuite : ${(() => { const v = etatVoixLibre(); const det = json(FICHIER_VOIX_LIBRE, {}).detail; return v.etat + (v.appareil ? ', ' + v.appareil : '') + (v.vitesse ? ', ' + v.vitesse + ' s/s' : '') + (v.etat === 'erreur' && det ? ' (' + anonyme(det).slice(-300) + ')' : ''); })()} · Chaînes : ${l.comptes.length}${pp ? ' · Pilote prêt : ' + (pp.pret ? 'oui' : 'non (' + pp.manque.join(' ; ') + ')') : ''}`,
 		erreurs.length ? 'Dernières erreurs :' : 'Aucune erreur récente.',
 		...erreurs.slice(0, 4).map((d) => `- ${String(d.quand || '').slice(0, 16).replace('T', ' ')} ${d.type} : ${String(d.reponse || '').slice(0, 220)}`),
 		'Journal (dernières lignes) :', ...queue(JOURNAL, 10), ...queue(path.join(D, 'fenetre.log'), 3),

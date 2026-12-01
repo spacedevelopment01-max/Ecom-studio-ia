@@ -1,0 +1,499 @@
+#!/usr/bin/env python3
+"""La voix gratuite de Clap : Qwen3-TTS (licence Apache 2.0), fabriquée sur cet ordinateur, sans abonnement ni clé.
+
+  python3 outils/voix_libre.py --etat       -> ce que cet ordinateur peut faire (carte, mémoire) et si c'est installé (JSON, gratuit)
+  python3 outils/voix_libre.py --installer  -> installe la voix gratuite (une seule fois, environ 7 Go) ; l'avancement est écrit
+                                               dans donnees/voix-libre.json ; finit par un essai qui mesure la vitesse
+  python3 outils/voix_libre.py --creer <compte> --id <id> --nom "<nom>" --description "<la voix, en mots>" --phrase "<phrase>"
+        -> crée une voix d'après sa description (timbre, âge, ton, rythme…) : donnees/comptes/<compte>/voix/<id>/reference.wav
+           (la voix de référence), extrait.mp3 (son extrait, gratuit) et voix.json. Affiche la voix en JSON.
+  python3 outils/voix_libre.py --ma-voix <compte> --id <id> --nom "<nom>" --fichier <enregistrement> [--phrase "<phrase>"]
+        -> la voix du client lui-même, d'après un enregistrement de 5 à 60 secondes (seulement sa voix, ou celle d'une
+           personne qui l'a accepté par écrit)
+  python3 outils/voix_libre.py <dossier de la vidéo> [--voix <id>]
+        -> fabrique voix.mp3 (c'est outils/voix.py qui l'appelle quand la voix de la chaîne est une voix gratuite)
+
+Une voix gratuite garde exactement le même timbre d'une vidéo à l'autre : chaque vidéo est lue « à la manière de » sa voix de
+référence. Chaque morceau fabriqué est réécouté par la transcription (gratuite) et refait s'il manque des mots.
+Une seule voix gratuite se fabrique à la fois sur l'ordinateur (les autres attendent leur tour).
+"""
+import json, os, re, sys, time, pathlib, subprocess, shutil, unicodedata, difflib
+
+RACINE = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RACINE / 'outils'))
+import systeme
+
+D = RACINE / 'donnees'
+FICHIER = D / 'voix-libre.json'
+WIN = sys.platform.startswith('win')
+MAC = sys.platform == 'darwin'
+MODELES = {
+    'design': 'Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign',
+    'copie_grand': 'Qwen/Qwen3-TTS-12Hz-1.7B-Base',
+    'copie_petit': 'Qwen/Qwen3-TTS-12Hz-0.6B-Base',
+}
+TAILLES_GO = {'design': 4.3, 'copie_grand': 4.3, 'copie_petit': 2.4}
+LANGUES = {'fr': 'French', 'en': 'English', 'es': 'Spanish', 'de': 'German', 'it': 'Italian', 'pt': 'Portuguese',
+           'ru': 'Russian', 'ja': 'Japanese', 'ko': 'Korean', 'zh': 'Chinese'}
+CARTE_MIN_GO = 6       # en dessous, la carte est trop petite : le processeur fait le travail
+# Sur le processeur, toujours la petite version pour lire les vidéos : aussi rapide que la grande sur un processeur, bien copiée
+# (essai du 1er décembre 2026), et elle laisse de la mémoire au reste de Clap (environ 2,5 Go au lieu de 7).
+
+
+# ——— l'état, partagé avec le serveur (donnees/voix-libre.json) ———
+def lire_etat():
+    try: return json.loads(FICHIER.read_text(encoding='utf-8'))
+    except Exception: return {}
+
+
+def ecrire_etat(**k):
+    e = lire_etat(); e.update(k); e['maj'] = time.strftime('%Y-%m-%dT%H:%M:%S')
+    D.mkdir(exist_ok=True); t = FICHIER.with_suffix('.tmp')
+    t.write_text(json.dumps(e, ensure_ascii=False, indent=1), encoding='utf-8'); os.replace(t, FICHIER)
+    return e
+
+
+def prete():
+    return lire_etat().get('etat') == 'prete'
+
+
+# ——— ce que l'ordinateur peut faire ———
+def memoire_vive_go():
+    try:
+        if WIN:
+            import ctypes
+            class M(ctypes.Structure):
+                _fields_ = [('l', ctypes.c_ulong), ('c', ctypes.c_ulong), ('total', ctypes.c_ulonglong), ('libre', ctypes.c_ulonglong),
+                            ('a', ctypes.c_ulonglong), ('b', ctypes.c_ulonglong), ('v', ctypes.c_ulonglong), ('w', ctypes.c_ulonglong), ('x', ctypes.c_ulonglong)]
+            m = M(); m.l = ctypes.sizeof(M); ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+            return round(m.total / 2**30, 1)
+        if MAC:
+            return round(int(subprocess.run(['sysctl', '-n', 'hw.memsize'], capture_output=True, text=True).stdout) / 2**30, 1)
+        for l in open('/proc/meminfo'):
+            if l.startswith('MemTotal'): return round(int(l.split()[1]) / 2**20, 1)
+    except Exception: pass
+    return None
+
+
+def carte_nvidia():
+    """la carte NVIDIA la plus forte : {nom, memoire_go}, ou None"""
+    exe = shutil.which('nvidia-smi')
+    if not exe and WIN:
+        for p in (r'C:\Windows\System32\nvidia-smi.exe', r'C:\Program Files\NVIDIA Corporation\NVSMI\nvidia-smi.exe'):
+            if os.path.exists(p): exe = p; break
+    if not exe: return None
+    try:
+        o = subprocess.run([exe, '--query-gpu=name,memory.total', '--format=csv,noheader,nounits'], capture_output=True, text=True, timeout=15).stdout
+        L = [(x.split(',')[0].strip(), float(x.split(',')[1])) for x in o.strip().splitlines() if ',' in x]
+        if not L: return None
+        n, m = max(L, key=lambda y: y[1]); return {'nom': n, 'memoire_go': round(m / 1024, 1)}
+    except Exception: return None
+
+
+def materiel():
+    """le choix pour cet ordinateur : la carte si elle est assez forte, sinon le processeur ; la grande ou la petite version"""
+    c, ram, coeurs = carte_nvidia(), memoire_vive_go(), os.cpu_count() or 2
+    sur_carte = bool(c and c['memoire_go'] >= CARTE_MIN_GO)
+    grand = sur_carte
+    if os.environ.get('CLAP_VOIX_VERSION') in ('grande', 'petite'): grand = os.environ['CLAP_VOIX_VERSION'] == 'grande'   # pour les essais
+    copie = 'copie_grand' if grand else 'copie_petit'
+    taille = round(TAILLES_GO['design'] + TAILLES_GO[copie] + (2.5 if sur_carte else 0.8), 1)
+    if sur_carte: estimation = 'Avec ta carte graphique : quelques secondes à une minute par vidéo.'
+    else:
+        estimation = ('Sur le processeur (ta carte graphique est trop petite pour aller plus vite) : ' if c else 'Sur le processeur : ') + \
+                     'environ 3 à 10 minutes pour une vidéo de 40 secondes, selon l’ordinateur. Je le mesure à la fin de l’installation.'
+    pb = None
+    if ram is not None and ram < 7.5:
+        pb = f'Cet ordinateur a {ram:g} Go de mémoire vive : il en faut au moins 8 pour la voix gratuite.'
+    return {'appareil': 'carte' if sur_carte else 'processeur', 'carte': c, 'ram_go': ram, 'coeurs': coeurs,
+            'modeles': {'design': MODELES['design'], 'copie': MODELES[copie]}, 'version': 'grande' if grand else 'petite',
+            'taille_go': taille, 'estimation': estimation, 'impossible': pb}
+
+
+# ——— l'installation (gratuite, une seule fois) ———
+def _pip(args, etape, pourcent):
+    ecrire_etat(etat='installation', etape=etape, pourcent=pourcent)
+    uv = RACINE / 'systeme' / 'uv' / ('uv.exe' if WIN else 'uv')
+    base = [str(uv), 'pip', 'install', '--quiet', '--python', sys.executable] if uv.exists() else [sys.executable, '-m', 'pip', 'install', '--quiet']
+    r = subprocess.run(base + args, capture_output=True, text=True)
+    if r.returncode: raise RuntimeError('installation des outils de la voix impossible : ' + (r.stderr or r.stdout)[-600:])
+
+
+def _taille_dossier(p):
+    t = 0
+    for racine, _, fichiers in os.walk(p):
+        for f in fichiers:
+            try: t += os.path.getsize(os.path.join(racine, f))
+            except OSError: pass
+    return t
+
+
+def _telecharger(nom, de, a):
+    """télécharge un modèle (reprend où il s'était arrêté) en montrant l'avancement, de « de » à « a » pour cent"""
+    import threading
+    from huggingface_hub import snapshot_download, constants
+    attendu = {MODELES[k]: v for k, v in TAILLES_GO.items()}.get(nom, 4) * 2**30
+    dossier = pathlib.Path(constants.HF_HUB_CACHE) / ('models--' + nom.replace('/', '--'))
+    fini = threading.Event()
+    def suivre():
+        while not fini.wait(3):
+            x = min(0.99, _taille_dossier(dossier) / attendu)
+            ecrire_etat(pourcent=int(de + (a - de) * x))
+    threading.Thread(target=suivre, daemon=True).start()
+    try:
+        for essai in range(3):
+            try: return snapshot_download(nom)
+            except Exception:
+                if essai == 2: raise
+                time.sleep(5)
+    finally: fini.set()
+
+
+def installer():
+    M = materiel()
+    if M['impossible']:
+        ecrire_etat(etat='impossible', erreur=M['impossible'], **{k: M[k] for k in ('appareil', 'carte', 'ram_go', 'taille_go', 'estimation')})
+        print(M['impossible']); sys.exit(2)
+    ecrire_etat(etat='installation', pid=os.getpid(), erreur=None, etape='Je prépare', pourcent=1, debut=time.strftime('%Y-%m-%dT%H:%M:%S'),
+                **{k: M[k] for k in ('appareil', 'carte', 'ram_go', 'coeurs', 'modeles', 'version', 'taille_go', 'estimation')})
+    try:
+        index = [] if MAC else ['--index-url', 'https://download.pytorch.org/whl/' + ('cu126' if M['appareil'] == 'carte' else 'cpu')]
+        _pip(['torch', 'torchaudio'] + index, 'J’installe le moteur de calcul', 3)
+        _pip(['transformers==4.57.3', 'accelerate==1.12.0', 'librosa', 'soundfile', 'sox', 'onnxruntime', 'einops', 'huggingface_hub'],
+             'J’installe les outils de la voix', 12)
+        _pip(['--no-deps', 'qwen-tts==0.1.1'], 'J’installe la voix', 18)
+        _telecharger(M['modeles']['copie'], 20, 55)
+        ecrire_etat(etape='Je télécharge la voix (2 sur 2)')
+        _telecharger(M['modeles']['design'], 55, 92)
+        ecrire_etat(etape='Je fais un essai et je mesure la vitesse', pourcent=93)
+        ecrire_etat(etat='essai')
+        v = essai()
+        ecrire_etat(etat='prete', etape='Prête', pourcent=100, vitesse=v, pid=None, fin=time.strftime('%Y-%m-%dT%H:%M:%S'))
+        print(f'Voix gratuite installée. Vitesse mesurée : {v} secondes de calcul par seconde de voix.')
+    except Exception as x:
+        d = str(x)[-800:]
+        msg = ('Le téléchargement s’est interrompu : vérifie ta connexion à Internet, puis relance l’installation (elle reprend où elle en était).'
+               if re.search(r'connect|timed? ?out|resolve|network|SSL|HTTP', d, re.I) else
+               'Il n’y a plus assez de place sur le disque : libère quelques gigaoctets, puis relance l’installation.' if re.search(r'No space|espace|disk', d, re.I) else
+               'L’installation n’a pas abouti. Relance-la (elle reprend où elle en était) ; si ça recommence, envoie le rapport au support (Coulisses › Aide).')
+        ecrire_etat(etat='erreur', erreur=msg, detail=d, pid=None)
+        print('La voix gratuite ne s’installe pas :', d); sys.exit(3)
+
+
+def essai():
+    """crée une petite voix d'essai, la copie sur une autre phrase, et mesure le temps de calcul par seconde de voix"""
+    E = D / 'voix-libre-essai'; E.mkdir(parents=True, exist_ok=True)
+    phrase = 'Bonjour, je suis la voix gratuite de Clap. Je raconte tes histoires, directement sur ton ordinateur.'
+    wav, sr = generer_design(phrase, "Voix d'homme française, chaleureuse et posée, ton de conteur.", 'French')
+    ecrire_wav(E / 'reference.wav', wav, sr)
+    liberer('design')   # jamais les deux modèles en mémoire en même temps
+    t = time.time()
+    w2, sr2 = generer_copie(['Et voici la même voix, sur une autre phrase, pour vérifier que tout marche.'], E / 'reference.wav', phrase, 'French')[0]
+    return round((time.time() - t) / max(0.5, len(w2) / sr2), 1)
+
+
+# ——— les modèles ———
+_charges = {}
+
+
+def _chemin(nom):
+    from huggingface_hub import snapshot_download
+    try: return snapshot_download(nom, local_files_only=True)
+    except Exception: return snapshot_download(nom)
+
+
+def charger(quoi):
+    """'design' (créer une voix d'après sa description) ou 'copie' (lire un texte avec une voix déjà créée)"""
+    if quoi in _charges: return _charges[quoi]
+    import warnings; warnings.filterwarnings('ignore')
+    os.environ.setdefault('HF_HUB_DISABLE_TELEMETRY', '1'); os.environ.setdefault('TRANSFORMERS_VERBOSITY', 'error')
+    import io, contextlib
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        import torch
+        from qwen_tts import Qwen3TTSModel
+    E = lire_etat(); nom = (E.get('modeles') or materiel()['modeles'])[quoi]
+    if E.get('appareil') == 'carte' and torch.cuda.is_available():
+        dm, dt = 'cuda:0', torch.bfloat16 if torch.cuda.get_device_capability(0)[0] >= 8 else torch.float16
+    else:
+        torch.set_num_threads(max(1, (os.cpu_count() or 2) - 1))
+        # sur le processeur : précision complète pour lire les vidéos ; la création de voix (rare) en demi-précision, pour tenir
+        # en mémoire (environ 3,5 Go au lieu de 7)
+        dm, dt = 'cpu', torch.float32 if quoi == 'copie' else torch.bfloat16
+    m = Qwen3TTSModel.from_pretrained(_chemin(nom), device_map=dm, dtype=dt)
+    _charges[quoi] = m
+    return m
+
+
+def liberer(quoi):
+    m = _charges.pop(quoi, None)
+    if m is not None:
+        del m; import gc; gc.collect()
+
+
+def generer_design(texte, description, langue):
+    m = charger('design')
+    w, sr = m.generate_voice_design(text=texte, language=langue, instruct=description)
+    return w[0], sr
+
+
+def generer_copie(textes, reference, texte_reference, langue):
+    """lit chaque texte avec la voix de référence ; rend [(audio, frequence), …]"""
+    m = charger('copie')
+    p = m.create_voice_clone_prompt(ref_audio=str(reference), ref_text=texte_reference)
+    out = []
+    for t in textes:
+        w, sr = m.generate_voice_clone(text=t, language=langue, voice_clone_prompt=p)
+        out.append((w[0], sr))
+    return out
+
+
+# ——— l'audio ———
+def ecrire_wav(f, wav, sr):
+    import soundfile as sf
+    pathlib.Path(f).parent.mkdir(parents=True, exist_ok=True); sf.write(str(f), wav, sr)
+
+
+def lire_wav(f):
+    import soundfile as sf, numpy as np
+    w, sr = sf.read(str(f), dtype='float32', always_2d=False)
+    if getattr(w, 'ndim', 1) > 1: w = w.mean(axis=1)
+    return np.asarray(w, dtype='float32'), sr
+
+
+def rogner(w, sr, seuil=0.012, marge=0.06):
+    """retire le silence au début et à la fin"""
+    import numpy as np
+    if not len(w): return w
+    pas = max(1, int(sr * 0.02)); n = len(w) // pas
+    if n < 2: return w
+    e = np.sqrt(np.mean(np.square(w[:n * pas].reshape(n, pas)), axis=1))
+    i = np.where(e > seuil)[0]
+    if not len(i): return w
+    a = max(0, i[0] * pas - int(sr * marge)); b = min(len(w), (i[-1] + 1) * pas + int(sr * marge))
+    return w[a:b]
+
+
+def vers_mp3(wav, mp3, debit='192k'):
+    subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-i', str(wav), '-b:a', debit, str(mp3)], check=True, timeout=300)
+
+
+# ——— la réécoute : la transcription (déjà installée avec Clap) dit si tous les mots sont là ———
+_whisper = None
+
+
+def mots(t):
+    t = unicodedata.normalize('NFKD', str(t or '').lower())
+    t = ''.join(c for c in t if not unicodedata.combining(c))
+    return re.findall(r'[a-z0-9]+', t)
+
+
+def entendu(w, sr, code_langue):
+    global _whisper
+    import numpy as np
+    if _whisper is False: return None
+    try:
+        if _whisper is None:
+            from faster_whisper import WhisperModel
+            try: _whisper = WhisperModel('small', device='cpu', compute_type='int8', local_files_only=True)
+            except Exception: _whisper = WhisperModel('small', device='cpu', compute_type='int8')
+        x = w if sr == 16000 else __import__('librosa').resample(np.asarray(w, dtype='float32'), orig_sr=sr, target_sr=16000)
+        s, _ = _whisper.transcribe(np.asarray(x, dtype='float32'), language=code_langue, beam_size=1)
+        return ' '.join(y.text for y in s)
+    except Exception:
+        _whisper = False; return None
+
+
+def ressemblance(texte, transcrit):
+    if transcrit is None: return 1.0
+    return difflib.SequenceMatcher(None, mots(texte), mots(transcrit)).ratio()
+
+
+def bon_morceau(fabriquer, texte, code_langue, essais=3, seuil=0.88):
+    """fabrique un morceau, le réécoute, le refait (jusqu'à 3 fois en tout) s'il manque des mots ou si sa durée est anormale ;
+    garde le meilleur. Rend (audio, frequence, note sur 1, nombre d'essais)."""
+    meilleur = None
+    for k in range(essais):
+        w, sr = fabriquer()
+        w = rogner(w, sr); d = len(w) / sr
+        vitesse = len(texte) / max(d, 0.1)
+        note = ressemblance(texte, entendu(w, sr, code_langue))
+        if not 6 <= vitesse <= 32: note = min(note, 0.5)   # trop lent (blancs, bégaiements) ou trop rapide (mots avalés)
+        if meilleur is None or note > meilleur[2]: meilleur = (w, sr, note, k + 1)
+        if note >= seuil: break
+    return meilleur
+
+
+# ——— les textes ———
+def nettoyer(t):
+    """le texte joué sans ses indications de jeu entre crochets (elles servent à ElevenLabs)"""
+    t = re.sub(r'\[[^\]]*\]', ' ', str(t or ''))
+    t = re.sub(r'[ \t]+', ' ', t)
+    return re.sub(r' *\n *', '\n', t).strip()
+
+
+def morceaux(t, maxi=220):
+    """découpe en morceaux de quelques phrases (les longs passages se lisent moins bien d'une traite) ;
+    rend [(texte, pause_apres_en_secondes)]"""
+    sortie = []
+    paragraphes = [p.strip() for p in re.split(r'\n\s*\n|\n', t) if p.strip()]
+    for ip, p in enumerate(paragraphes):
+        phrases = [x.strip() for x in re.split(r'(?<=[.!?…»])\s+', p) if x.strip()]
+        cour = ''
+        for ph in phrases:
+            if cour and len(cour) + 1 + len(ph) > maxi:
+                sortie.append([cour, 0.25]); cour = ph
+            else: cour = (cour + ' ' + ph).strip()
+        if cour: sortie.append([cour, 0.25])
+        if sortie: sortie[-1][1] = 0.45 if ip < len(paragraphes) - 1 else 0.0
+    return [tuple(x) for x in sortie]
+
+
+# ——— une voix ———
+def dossier_voix(compte, vid):
+    return D / 'comptes' / compte / 'voix' / vid
+
+
+def fiche(compte, vid):
+    f = dossier_voix(compte, vid) / 'voix.json'
+    try: return json.loads(f.read_text(encoding='utf-8'))
+    except Exception: return None
+
+
+def est_gratuite(compte, vid):
+    x = fiche(compte, vid) if compte and vid else None
+    return bool(x and x.get('moteur') == 'qwen')
+
+
+def langue_de(dossier=None, compte=None):
+    for p in ([pathlib.Path(dossier) / 'reglages.json', pathlib.Path(dossier).resolve().parent.parent / 'reglages.json'] if dossier else []) + \
+             ([D / 'comptes' / compte / 'reglages.json'] if compte else []) + [D / 'reglages.json']:
+        try:
+            l = json.loads(systeme.lire_texte(p)).get('langue')
+            if l: return l
+        except Exception: pass
+    return 'fr'
+
+
+def verifier_pret():
+    if not prete():
+        print("La voix gratuite n'est pas installée sur cet ordinateur : Coulisses › La voix › « Installer la voix gratuite » "
+              "(gratuit, une seule fois)."); sys.exit(7)
+
+
+def creer(compte, vid, nom, description, phrase):
+    verifier_pret()
+    if not re.fullmatch(r'q-[a-z0-9-]{2,40}', vid): print('Identifiant de voix gratuite : « q- » suivi de lettres, chiffres ou tirets.'); sys.exit(1)
+    if not (D / 'comptes' / compte).is_dir(): print('Compte inconnu :', compte); sys.exit(1)
+    code = langue_de(compte=compte); L = LANGUES.get(code)
+    if not L: print(f'La voix gratuite ne parle pas cette langue ({code}).'); sys.exit(8)
+    phrase = nettoyer(phrase)
+    if len(phrase) < 60: print('La phrase de l’extrait doit faire au moins 60 caractères (une dizaine de secondes de voix).'); sys.exit(1)
+    systeme.tour('voix', f'creer {compte} {vid}')
+    w, sr, note, n = bon_morceau(lambda: generer_design(phrase, description, L), phrase, code)
+    V = dossier_voix(compte, vid)
+    ecrire_wav(V / 'reference.wav', w, sr); vers_mp3(V / 'reference.wav', V / 'extrait.mp3', '160k')
+    (V / 'reference.txt').write_text(phrase, encoding='utf-8')
+    x = {'moteur': 'qwen', 'id': vid, 'nom': nom, 'description': description, 'phrase': phrase, 'langue': code,
+         'note': round(note, 2), 'cree': time.strftime('%Y-%m-%d')}
+    (V / 'voix.json').write_text(json.dumps(x, ensure_ascii=False, indent=1), encoding='utf-8')
+    print(json.dumps({'id': vid, 'nom': nom, 'extrait': f'voix/{vid}/extrait.mp3', 'moteur': 'qwen', 'gratuite': True,
+                      'note_lecture': round(note, 2)}, ensure_ascii=False))
+
+
+def ma_voix(compte, vid, nom, fichier, phrase=None):
+    verifier_pret()
+    if not re.fullmatch(r'q-[a-z0-9-]{2,40}', vid): print('Identifiant de voix gratuite : « q- » suivi de lettres, chiffres ou tirets.'); sys.exit(1)
+    code = langue_de(compte=compte); L = LANGUES.get(code)
+    if not L: print(f'La voix gratuite ne parle pas cette langue ({code}).'); sys.exit(8)
+    V = dossier_voix(compte, vid); V.mkdir(parents=True, exist_ok=True)
+    brut = V / 'enregistrement.wav'
+    subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-i', str(fichier), '-ac', '1', '-ar', '24000', str(brut)], check=True, timeout=120)
+    w, sr = lire_wav(brut); w = rogner(w, sr)
+    if len(w) / sr < 5: print('L’enregistrement est trop court : il faut au moins 5 secondes de voix (10 à 20 secondes, c’est idéal).'); sys.exit(9)
+    w = w[:int(sr * 20)]   # 20 secondes suffisent : au-delà, la voix n'est pas mieux copiée
+    texte = entendu(w, sr, code)
+    if not texte or len(mots(texte)) < 6: print('Je n’entends pas assez de paroles dans l’enregistrement : parle normalement, près du micro, sans musique.'); sys.exit(9)
+    ecrire_wav(V / 'reference.wav', w, sr); (V / 'reference.txt').write_text(texte.strip(), encoding='utf-8')
+    systeme.tour('voix', f'ma voix {compte} {vid}')
+    phrase = nettoyer(phrase or 'Salut, c’est moi. À partir de maintenant, c’est avec ma voix que Clap raconte les histoires de ma chaîne.')
+    w2, sr2, note, n = bon_morceau(lambda: generer_copie([phrase], V / 'reference.wav', texte.strip(), L)[0], phrase, code)
+    ecrire_wav(V / 'extrait.wav', w2, sr2); vers_mp3(V / 'extrait.wav', V / 'extrait.mp3', '160k'); (V / 'extrait.wav').unlink()
+    try: brut.unlink()
+    except OSError: pass
+    x = {'moteur': 'qwen', 'id': vid, 'nom': nom, 'description': 'Ta propre voix', 'propre': True, 'langue': code,
+         'note': round(note, 2), 'cree': time.strftime('%Y-%m-%d')}
+    (V / 'voix.json').write_text(json.dumps(x, ensure_ascii=False, indent=1), encoding='utf-8')
+    print(json.dumps({'id': vid, 'nom': nom, 'extrait': f'voix/{vid}/extrait.mp3', 'moteur': 'qwen', 'gratuite': True, 'propre': True,
+                      'note_lecture': round(note, 2)}, ensure_ascii=False))
+
+
+# ——— la voix d'une vidéo ———
+def fabriquer(dossier, voix_id):
+    """voix.mp3 d'une vidéo (narration : texte_joue.txt ; sketch : dialogue.json), avec la voix gratuite voix_id"""
+    import numpy as np
+    verifier_pret()
+    dossier = pathlib.Path(dossier).resolve(); compte = dossier.parent.parent.name
+    code = langue_de(dossier); L = LANGUES.get(code)
+    if not L: print(f'La voix gratuite ne parle pas cette langue ({code}) : choisis une voix ElevenLabs pour cette chaîne.'); sys.exit(8)
+    dia = dossier / 'dialogue.json'
+    if dia.exists(): lignes = [(x['voix'], nettoyer(x['texte']), 0.3) for x in json.loads(dia.read_text(encoding='utf-8'))]
+    else: lignes = [(voix_id, t, p) for t, p in morceaux(nettoyer(systeme.lire_texte(dossier / 'texte_joue.txt')))]
+    for v in {x[0] for x in lignes}:
+        if not est_gratuite(compte, v) or not (dossier_voix(compte, v) / 'reference.wav').exists():
+            print(f'La voix « {v} » n’est pas une voix gratuite de cette chaîne (voix/{v}/reference.wav manque).'); sys.exit(1)
+    systeme.tour('voix', str(dossier))
+    debut = time.time(); sr0 = None; parts = []; notes = []; reprises = 0
+    m = charger('copie'); prompts = {}
+    for v, t, pause in lignes:
+        if not t: continue
+        if v not in prompts:
+            V = dossier_voix(compte, v)
+            prompts[v] = m.create_voice_clone_prompt(ref_audio=str(V / 'reference.wav'), ref_text=systeme.lire_texte(V / 'reference.txt').strip())
+        def un(v=v, t=t):
+            w, sr = m.generate_voice_clone(text=t, language=L, voice_clone_prompt=prompts[v]); return w[0], sr
+        w, sr, note, n = bon_morceau(un, t, code)
+        sr0 = sr0 or sr; reprises += n - 1; notes.append(round(note, 2))
+        parts += [np.asarray(w, dtype='float32'), np.zeros(int(sr0 * pause), dtype='float32')]
+        print(f'Morceau {len(notes)}/{len(lignes)} : fait' + (f' (refait {n - 1} fois)' if n > 1 else ''), flush=True)
+    if not parts: print('Le texte est vide.'); sys.exit(1)
+    tout = np.concatenate(parts); pic = float(np.max(np.abs(tout))) or 1.0
+    tout = tout * min(1.0, 0.95 / pic)
+    ecrire_wav(dossier / 'voix_libre.wav', tout, sr0)
+    vers_mp3(dossier / 'voix_libre.wav', dossier / 'voix.mp3'); (dossier / 'voix_libre.wav').unlink()
+    info = {'moteur': 'qwen', 'voix': voix_id, 'modele': (lire_etat().get('modeles') or {}).get('copie'), 'appareil': lire_etat().get('appareil'),
+            'duree': round(len(tout) / sr0, 1), 'calcul_s': round(time.time() - debut), 'morceaux': len(notes), 'reprises': reprises,
+            'notes': notes, 'faible': [i + 1 for i, x in enumerate(notes) if x < 0.88]}
+    (dossier / 'voix_libre.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf-8')
+    print(f"Voix gratuite enregistrée : {dossier / 'voix.mp3'} ({info['duree']} s, fabriquée en {info['calcul_s']} s)."
+          + (f" Morceaux à réécouter : {info['faible']}." if info['faible'] else ''))
+    return info
+
+
+def arg(a, nom, defaut=None):
+    return a[a.index(nom) + 1] if nom in a and a.index(nom) + 1 < len(a) else defaut
+
+
+def main():
+    a = sys.argv[1:]
+    if not a: print(__doc__); sys.exit(1)
+    if a[0] == '--etat':
+        e = lire_etat(); M = materiel()
+        if e.get('etat') in ('installation', 'essai') and e.get('pid') and not systeme._vivant(e['pid']):
+            e = ecrire_etat(etat='erreur', erreur='L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.', pid=None)
+        print(json.dumps({**{k: M[k] for k in ('appareil', 'carte', 'ram_go', 'version', 'taille_go', 'estimation', 'impossible')}, **e}, ensure_ascii=False, indent=1)); return
+    if a[0] == '--installer': installer(); return
+    if a[0] == '--creer':
+        creer(a[1], arg(a, '--id'), arg(a, '--nom', 'Ma voix'), arg(a, '--description', ''), arg(a, '--phrase', '')); return
+    if a[0] == '--ma-voix':
+        ma_voix(a[1], arg(a, '--id'), arg(a, '--nom', 'Ma voix'), arg(a, '--fichier'), arg(a, '--phrase')); return
+    d = pathlib.Path(a[0])
+    vid = arg(a, '--voix')
+    if not vid:
+        for p in (d / 'reglages.json', d.resolve().parent.parent / 'reglages.json'):
+            try: vid = vid or (json.loads(systeme.lire_texte(p)).get('voix') or {}).get('id')
+            except Exception: pass
+    fabriquer(d, vid)
+
+
+if __name__ == '__main__':
+    main()

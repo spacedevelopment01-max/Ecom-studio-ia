@@ -49,5 +49,6 @@ function clapEngage(e, depenses, mois) {
 /** Pilote peut-il payer cette voix sans dépasser le plafond du mois ? */
 function clapDansPlafond(e, v, depenses) {
 	var p = e.pilote || {}; if (!p.actif) return false;
+	if (clapPrix(v) === 0) return true;   // une voix gratuite (fabriquée sur l'ordinateur) entre toujours : elle ne coûte rien
 	return clapEngage(e, depenses) + (clapPrix(v) || 0) <= Number(p.plafond_mois || 0) + 1e-9;
 }

@@ -273,10 +273,13 @@ export function installer(ctx) {
 		const p = modifier(c, (e) => {
 			const plafond = Math.max(0, Math.min(500, Number(String(plafond_mois).replace(',', '.')) || 0));
 			const avant = !!e.pilote?.actif;
-			e.pilote = {...(e.pilote || {}), actif: !!actif && plafond > 0, plafond_mois: plafond, heure: String(heure || e.pilote?.heure || '7h00').slice(0, 5)};
+			// une chaîne à la voix gratuite n'a rien à payer : Pilote s'allume sans plafond (0 € : il ne paiera jamais rien)
+			const gratuite = !!ctx.voixGratuite?.(c);
+			e.pilote = {...(e.pilote || {}), actif: !!actif && (plafond > 0 || gratuite), plafond_mois: plafond, heure: String(heure || e.pilote?.heure || '7h00').slice(0, 5)};
 			if (e.pilote.actif && !avant) e.pilote.depuis = new Date().toISOString();   // le rattrapage ne remonte jamais avant ce jour
-			if (e.pilote.actif && !avant) e.pilote.accord = {date: new Date().toISOString(), texte: `J'autorise Clap à payer seul la voix de mes vidéos et à les publier à leur créneau, jusqu'à ${plafond.toFixed(2).replace('.', ',')} € de voix par mois sur ce compte, sans me redemander.`};
-			else if (e.pilote.actif && e.pilote.accord && !e.pilote.accord.texte.includes(plafond.toFixed(2).replace('.', ','))) e.pilote.accord = {date: new Date().toISOString(), texte: `J'autorise Clap à payer seul la voix de mes vidéos et à les publier à leur créneau, jusqu'à ${plafond.toFixed(2).replace('.', ',')} € de voix par mois sur ce compte, sans me redemander.`};
+			const texte = plafond > 0 ? `J'autorise Clap à payer seul la voix de mes vidéos et à les publier à leur créneau, jusqu'à ${plafond.toFixed(2).replace('.', ',')} € de voix par mois sur ce compte, sans me redemander.`
+				: `J'autorise Clap à fabriquer seul la voix gratuite de mes vidéos et à les publier à leur créneau sur ce compte, sans me redemander. Il ne paiera aucune voix.`;
+			if (e.pilote.actif && (!avant || !e.pilote.accord || e.pilote.accord.texte !== texte)) e.pilote.accord = {date: new Date().toISOString(), texte};
 			return e.pilote; });
 		envoyer(res, 200, JSON.stringify(p));
 	},
