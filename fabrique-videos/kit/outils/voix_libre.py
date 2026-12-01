@@ -578,7 +578,7 @@ def ranger_catalogue(compte, vid):
     S, V = CATALOGUE / vid, dossier_voix(compte, vid); V.mkdir(parents=True, exist_ok=True)
     for f in ('reference.flac', 'reference.txt', 'extrait.mp3'): shutil.copyfile(S / f, V / f)
     (V / 'voix.json').write_text(json.dumps({'moteur': 'qwen', 'id': vid, 'nom': x['nom'], 'description': x['description'],
-                                             'pour': x.get('pour'), 'langue': x.get('langue', 'fr'), 'catalogue': True}, ensure_ascii=False, indent=1), encoding='utf-8')
+                                             'pour': x.get('pour'), 'langue': x.get('langue', 'fr'), 'genre': x.get('genre'), 'catalogue': True}, ensure_ascii=False, indent=1), encoding='utf-8')
     return {'id': vid, 'nom': x['nom'], 'description': x['description'], 'extrait': f'voix/{vid}/extrait.mp3', 'moteur': 'qwen', 'gratuite': True}
 
 

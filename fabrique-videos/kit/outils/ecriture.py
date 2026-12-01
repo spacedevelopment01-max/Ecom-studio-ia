@@ -71,6 +71,29 @@ def nb_sources(f):
     if isinstance(f, list): return len([x for x in f if str(x).strip()])
     return len([x for x in re.split(r'[;\n•|]|,\s|\s\+\s|\set\s', str(f or '')) if re.search(r'\w{3}', x)])
 
+def sms_lue(compte, d):
+    """une conversation SMS lue : une voix par personnage (au moins deux, toutes différentes), du même genre que lui"""
+    P = []
+    try: D = json.loads(lire_texte(d / 'dialogue.json'))
+    except Exception: return [{'gravite': 'bloquant', 'quoi': 'conversation lue sans dialogue.json : une réplique par message, avec son personnage et sa voix (CLAUDE.md, « Les conversations SMS »)'}]
+    try: Pe = {x['nom']: x for x in json.loads(lire_texte(d / 'personnages.json'))}
+    except Exception: Pe = {}
+    if not Pe: P.append({'gravite': 'bloquant', 'quoi': 'personnages.json manque : chaque personnage, son genre, son âge, son caractère et sa voix'})
+    voix_de = {}
+    for x in D:
+        n = x.get('personnage')
+        if not n: P.append({'gravite': 'bloquant', 'quoi': f'une réplique sans personnage dans dialogue.json (« {str(x.get("texte", ""))[:40]} »)'}); break
+        if voix_de.setdefault(n, x.get('voix')) != x.get('voix'): P.append({'gravite': 'bloquant', 'quoi': f'« {n} » change de voix en cours de conversation'})
+    if len(set(voix_de)) < 2: P.append({'gravite': 'bloquant', 'quoi': 'une conversation lue a au moins deux personnages, chacun avec sa voix'})
+    if len(set(voix_de.values())) < len(voix_de): P.append({'gravite': 'bloquant', 'quoi': 'deux personnages ont la même voix : une voix différente par personnage'})
+    for n, vx in voix_de.items():
+        g = (Pe.get(n) or {}).get('genre')
+        try: gv = json.loads(lire_texte(comptes.dossier(compte) / 'voix' / str(vx) / 'voix.json')).get('genre')
+        except Exception: gv = None
+        if g and gv and g != gv: P.append({'gravite': 'bloquant', 'quoi': f'« {n} » est {"un homme" if g == "homme" else "une femme"}, mais sa voix est une voix {"d’homme" if gv == "homme" else "de femme"}'})
+    return P
+
+
 def controler(compte, vid, P=None, apres_voix=False):
     P = [] if P is None else P
     base = comptes.dossier(compte); e = json.loads(lire_texte(base / 'etat.json')); v = e.get('videos', {}).get(vid, {})
@@ -107,6 +130,7 @@ def controler(compte, vid, P=None, apres_voix=False):
             P.append({'gravite': 'a_corriger', 'quoi': 'le premier dilemme (« … ou … ? ») doit être dit dès la première phrase'})
         if re.search(r'\d+\s*(%|pour ?cent)', t):
             P.append({'gravite': 'bloquant', 'quoi': 'un pourcentage de votes : personne ne sait ce que les gens choisissent, retire-le'})
+    if style == 'sms' and not v.get('sans_voix'): P += sms_lue(compte, d)
     if style == 'duel' and nb_sources(v.get('faits')) < 2:
         P.append({'gravite': 'a_corriger', 'quoi': 'un duel affiche des chiffres : écris au moins deux sources dans « faits » (recettes/styles/duel.md)'})
     if style == 'astuce':

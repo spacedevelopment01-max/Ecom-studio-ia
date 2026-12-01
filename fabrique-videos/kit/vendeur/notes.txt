@@ -71,3 +71,5 @@ Tes chaînes et tes vidéos passent toutes seules au nouveau Clap, chacune sur l
 2.60 — Quand tu relies un compte de réseau, le réseau te demande toujours lequel prendre : ton navigateur ne reprend plus tout seul le compte d’une autre chaîne.
 
 2.61 — Le tic-tac revient dans chaque compte à rebours (quiz, vrai ou faux, émojis, « Tu préfères »), et la musique ne se coupe plus pendant les 3 secondes : elle baisse seulement. Chaque question de quiz se comprend dès la première lecture. « Relier TikTok » ouvre bien la page du réseau dans ton navigateur, sans fenêtre vide de Windows. Les présentations des réseaux respectent leur longueur (Instagram 150 caractères, TikTok 80) : un compteur les montre, et « Raccourcir » les refait.
+
+2.62 — Les conversations SMS : tu choisis « à lire » ou « lue » pour ta chaîne, puis vidéo par vidéo (« Plutôt lue à deux voix » ou « Plutôt à lire »). Lue, chaque personnage a sa propre voix, choisie pour lui : homme ou femme, âge, caractère.

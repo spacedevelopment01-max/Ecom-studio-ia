@@ -380,7 +380,16 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
 ## Les conversations SMS : à lire ou lues
 
 Une vidéo `sms` est **à lire** (sans voix : la musique et le son de chaque bulle, les gens lisent ; gratuit) ou **lue à deux
-voix** (un petit sketch). Le choix du compte est `sms_voix` (absent ou faux = à lire). À lire : `sans_voix` = true, pas de
+voix** (un petit sketch). **C'est le client qui choisit** : pour toute la chaîne (`sms_voix`, absent ou faux = à lire), puis
+vidéo par vidéo (« Plutôt à lire » ou « Plutôt lue à deux voix » en salle de montage).
+**Lue, c'est toujours une voix par personnage, choisie pour lui** (au moins deux voix différentes, jamais la même pour deux
+personnages) : un homme ou une femme comme le personnage, son âge (une ado ne parle pas comme sa grand-mère) et son
+caractère. Écris `<dossier>/personnages.json` = [{"nom", "genre": "homme"|"femme", "age", "caractere", "voix"}] et, dans
+`dialogue.json`, chaque réplique avec son `personnage` et sa `voix`. La voix de la chaîne ne sert que si elle colle vraiment à
+l'un d'eux. Voix gratuites : prends d'abord une voix prête de Clap qui va au personnage (`voix_libre.py --liste`, puis
+`--catalogue`), sinon crée-la (`--creer`, `--genre` du personnage, ids `q-<video>-<personnage>`) ; voix ElevenLabs : deux voix
+de sa bibliothèque qui vont aux personnages. `outils/ecriture.py` refuse une conversation lue avec une seule voix ou une voix
+d'un autre genre que son personnage. À lire : `sans_voix` = true, pas de
 prix, montage direct (demande `monter`). Lue : la carte attend « Je paie la voix » comme une autre (« Je fabrique la voix ·
 gratuit » quand la chaîne a une voix gratuite : alors **les deux personnages ont une voix gratuite**, la seconde créée avec
 `voix_libre.py --creer`, voir « Les sketchs », et rien ne se paie) ; l'utilisateur peut

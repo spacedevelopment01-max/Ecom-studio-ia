@@ -11,7 +11,7 @@ describe("SMS lus à deux voix", () => {
   it("la page dit gratuit avec une voix gratuite", () => {
     const bloc = p.slice(p.indexOf("<span>Lues à deux voix</span>"), p.indexOf("<span>Lues à deux voix</span>") + 400);
     expect(bloc).toContain("E.voix_chaine?.moteur === 'qwen'");
-    expect(bloc).toContain("avec deux voix gratuites. Gratuit.");
+    expect(bloc).toContain("une voix pour chaque personnage, choisie pour lui. Gratuit.");
     expect(p).not.toContain("Comme un petit sketch. La voix se paie.</small>");
   });
   it("la consigne donne une voix gratuite aux deux personnages", () => {
