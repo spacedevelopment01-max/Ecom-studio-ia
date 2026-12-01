@@ -23,7 +23,7 @@ PERSO=0; [ "$1" = "--perso" ] && PERSO=1
 PERSO=$PERSO python3 - <<'PY'
 import zipfile, tarfile, io, pathlib, fnmatch, json, hashlib, os, subprocess, re, random, tempfile
 v = pathlib.Path('VERSION').read_text().strip()
-EXCLURE = ['dist/*', 'vendeur/*', 'moteur/node_modules*', 'moteur/public/courante/*', 'moteur/public/sons/*.wav', 'donnees/etat.json',
+EXCLURE = ['dist/*', 'vendeur/*', 'moteur/node_modules*', 'moteur/public/courante/*', 'moteur/public/sons/*.wav', 'donnees/etat.json', 'donnees/musiques-graines.json',
            'donnees/depenses.json', 'donnees/gouts.md', 'donnees/voix/*', 'donnees/videos/*', 'donnees/statistiques/*', 'donnees/comptes/*',
            'donnees/comptes.json', 'donnees/credits.json', 'donnees/licence.json', 'donnees/maj/*', 'exemples/video-test/*', 'donnees/musiques/*',
            'donnees/telephone.json', 'donnees/cle-*.txt', 'donnees/*.log', 'systeme/*', 'moteur/public/musiques/*', 'donnees/demarrage.json',

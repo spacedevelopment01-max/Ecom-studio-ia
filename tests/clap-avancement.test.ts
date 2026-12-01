@@ -65,6 +65,20 @@ describe("la voix gratuite : le temps prévu suit la vitesse de l'ordinateur", (
     const a = lent.avancementPoste({travail: {type: "voix_gratuites", compte: "inconnu"}, depuis: ilYA(60), derniere: "travaille"});
     expect(a.detail).toBe("voix 1 sur 3");
   });
+  it("le client choisit 1, 2 ou 3 voix : le temps prévu et la barre suivent ce nombre (2.49)", () => {
+    const A = calcul({"/d/voix-libre.json": {vitesse: 20}});
+    expect(A.dureePrevue("voix_gratuites:1")).toBeLessThan(A.dureePrevue("voix_gratuites:2"));
+    expect(A.dureePrevue("voix_gratuites:2")).toBeLessThan(A.dureePrevue("voix_gratuites:3"));
+    expect(A.dureePrevue("voix_gratuites:3")).toBe(A.dureePrevue("voix_gratuites"));
+    const un = A.avancementPoste({travail: {type: "voix_gratuites", nombre: 1, compte: "inconnu"}, depuis: ilYA(60), derniere: "travaille"});
+    expect(un.detail).toBe("je crée ta voix");
+    const deux = A.avancementPoste({travail: {type: "voix_gratuites", nombre: 2, compte: "inconnu"}, depuis: ilYA(60), derniere: "travaille"});
+    expect(deux.detail).toBe("voix 1 sur 2");
+    expect(s).toMatch(/if \(d\.type === 'voix_gratuites'\) d\.nombre = nombreVoix\(d\);/);
+    expect(p).toMatch(/function choixNombreVoix\(\)/);
+    expect(p).toMatch(/demander\('voix_gratuites', \{nombre:/);
+    expect(p).toMatch(/Crée-moi 1 voix gratuite/);
+  });
   it("la création de voix ne prend la demi-précision que sur un processeur qui la calcule lui-même", () => {
     const v = lire("outils/voix_libre.py");
     expect(v).toMatch(/torch\.cpu\._is_avx512_bf16_supported\(\) or torch\.cpu\._is_amx_tile_supported\(\)/);

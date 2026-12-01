@@ -4,7 +4,7 @@
   python3 outils/voix_libre.py --etat       -> ce que cet ordinateur peut faire (carte, mémoire) et si c'est installé (JSON, gratuit)
   python3 outils/voix_libre.py --installer  -> installe la voix gratuite (une seule fois, environ 7 Go) ; l'avancement est écrit
                                                dans donnees/voix-libre.json ; finit par un essai qui mesure la vitesse
-  python3 outils/voix_libre.py --creer <compte> --id <id> --nom "<nom>" --description "<la voix, en mots>" --phrase "<phrase>"
+  python3 outils/voix_libre.py --creer <compte> --id <id> --nom "<nom>" --genre femme|homme --description "<la voix, en mots>" --phrase "<phrase>"
         -> crée une voix d'après sa description (timbre, âge, ton, rythme…) : donnees/comptes/<compte>/voix/<id>/reference.wav
            (la voix de référence), extrait.mp3 (son extrait, gratuit) et voix.json. Affiche la voix en JSON.
   python3 outils/voix_libre.py --ma-voix <compte> --id <id> --nom "<nom>" --fichier <enregistrement> [--phrase "<phrase>"]
@@ -448,13 +448,66 @@ def hauteur(w, sr):
     except Exception: return None
 
 
+GENRE = RACINE / 'voix-gratuites' / 'genre'   # reconnaître une voix d'homme ou de femme (empreinte de voix + 20 voix connues)
+_empreinte = None
+
+
+def _fbank(y):
+    """les 80 bandes de fréquences que le modèle d'empreinte attend (16 kHz, trames de 25 ms tous les 10 ms)"""
+    import numpy as np
+    y = np.asarray(y, dtype='float64') * 32768
+    fl, fs, nfft = 400, 160, 512
+    n = 1 + (len(y) - fl) // fs
+    if n < 20: return None
+    fr = y[np.arange(fl)[None, :] + fs * np.arange(n)[:, None]]
+    fr = fr - fr.mean(axis=1, keepdims=True)
+    fr = np.concatenate([fr[:, :1], fr[:, 1:] - 0.97 * fr[:, :-1]], axis=1) * np.hamming(fl)
+    p = np.abs(np.fft.rfft(fr, nfft)) ** 2
+    mel = lambda f: 1127 * np.log(1 + f / 700)
+    c = np.linspace(mel(20), mel(8000), 82); fm = mel(np.arange(nfft // 2 + 1) * 16000 / nfft)
+    W = np.stack([np.maximum(0, np.minimum((fm - c[m]) / (c[m + 1] - c[m]), (c[m + 2] - fm) / (c[m + 2] - c[m + 1]))) for m in range(80)])
+    e = np.log(np.maximum(p @ W.T, 1e-10))
+    return (e - e.mean(axis=0)).astype('float32')
+
+
+def ecart_genre(w, sr):
+    """> 0 : la voix sonne comme une femme, < 0 : comme un homme (écart d'empreinte avec les voix connues de Clap) ; None si
+    l'outil manque. Sur les 20 voix du catalogue : 20 bonnes réponses, écarts de 0,12 à 0,58 (essai du 1er décembre 2026)."""
+    global _empreinte
+    try:
+        import numpy as np, onnxruntime as ort
+        if _empreinte is None:
+            _empreinte = ort.InferenceSession(str(GENRE / 'resnet34.onnx'), providers=['CPUExecutionProvider'])
+        y = np.asarray(w, dtype='float32')
+        if sr != 16000:
+            import librosa; y = librosa.resample(y, orig_sr=sr, target_sr=16000)
+        f = _fbank(y)
+        if f is None: return None
+        e = _empreinte.run(None, {_empreinte.get_inputs()[0].name: f[None]})[0][0]; e = e / np.linalg.norm(e)
+        C = json.loads((GENRE / 'centres.json').read_text(encoding='utf-8'))
+        return float(e @ np.array(C['femme']) - e @ np.array(C['homme']))
+    except Exception:
+        return None
+
+
 def bon_genre(genre, w, sr):
-    """seulement les erreurs flagrantes : la hauteur ne suffit pas à reconnaître une voix (un commentateur qui crie monte plus
-    haut qu'une grand-mère) ; le reste, c'est l'oreille du client qui juge, sur l'extrait (essai du 1er décembre 2026)"""
+    """une voix demandée « de femme » doit être reconnue comme une voix de femme, et l'inverse, avec une marge (une voix
+    ambiguë est refaite). Sans l'outil d'empreinte, seulement les erreurs flagrantes de hauteur (la hauteur seule ne suffit
+    pas : un commentateur qui crie monte plus haut qu'une femme à la voix grave)."""
     if not genre: return True
+    x = ecart_genre(w, sr)
+    if x is not None: return x >= 0.08 if genre == 'femme' else x <= -0.08
     h = hauteur(w, sr)
     if h is None: return True
-    return h < 300 if genre == 'homme' else h > 120
+    return h < 300 if genre == 'homme' else h > 150
+
+
+def consigne(description, genre):
+    """la description donnée au modèle qui crée la voix, avec le genre dit en premier, sans ambiguïté (« grave » seul fait
+    parfois une voix d'homme)"""
+    if genre == 'femme': return 'Voix de femme (female voice, a woman speaking). ' + description
+    if genre == 'homme': return 'Voix d’homme (male voice, a man speaking). ' + description
+    return description
 
 
 def bon_morceau(fabriquer, texte, code_langue, essais=3, seuil=0.88, genre=None):
@@ -557,7 +610,7 @@ def verifier_pret():
               "(gratuit, une seule fois)."); sys.exit(7)
 
 
-def creer(compte, vid, nom, description, phrase):
+def creer(compte, vid, nom, description, phrase, genre=None):
     verifier_pret()
     if not re.fullmatch(r'q-[a-z0-9-]{2,40}', vid): print('Identifiant de voix gratuite : « q- » suivi de lettres, chiffres ou tirets.'); sys.exit(1)
     if not (D / 'comptes' / compte).is_dir(): print('Compte inconnu :', compte); sys.exit(1)
@@ -566,14 +619,16 @@ def creer(compte, vid, nom, description, phrase):
     phrase = nettoyer(phrase)
     if len(phrase) < 60: print('La phrase de l’extrait doit faire au moins 60 caractères (une dizaine de secondes de voix).'); sys.exit(1)
     systeme.tour('voix', f'creer {compte} {vid}')
-    g = genre_de(description)
-    w, sr, note, n = bon_morceau(lambda: generer_design(phrase, description, L), phrase, code, essais=5 if g else 3, genre=g)
-    if g and not bon_genre(g, w, sr): print(f'Je n’ai pas réussi à faire sonner cette voix comme une voix {"d’homme" if g == "homme" else "de femme"} : précise la description (plus grave, plus aiguë).'); sys.exit(10)
+    g = genre if genre in ('homme', 'femme') else genre_de(description)
+    w, sr, note, n = bon_morceau(lambda: generer_design(phrase, consigne(description, g), L), phrase, code, essais=5 if g else 3, genre=g)
+    if g and not bon_genre(g, w, sr):
+        print(f'Je n’ai pas réussi à faire sonner cette voix comme une voix {"d’homme" if g == "homme" else "de femme"} en 5 essais : '
+              'rien n’est gardé ; réécris la description (le genre d’abord, puis le timbre et le ton) et relance.'); sys.exit(10)
     # la création est rare et la voix servira à toutes les vidéos : le client l'écoute avant de la prendre
     V = dossier_voix(compte, vid)
     ecrire_wav(V / 'reference.wav', w, sr); vers_mp3(V / 'reference.wav', V / 'extrait.mp3', '160k')
     (V / 'reference.txt').write_text(phrase, encoding='utf-8')
-    x = {'moteur': 'qwen', 'id': vid, 'nom': nom, 'description': description, 'phrase': phrase, 'langue': code,
+    x = {'moteur': 'qwen', 'id': vid, 'nom': nom, 'description': description, 'phrase': phrase, 'langue': code, 'genre': g,
          'note': round(note, 2), 'cree': time.strftime('%Y-%m-%d')}
     (V / 'voix.json').write_text(json.dumps(x, ensure_ascii=False, indent=1), encoding='utf-8')
     print(json.dumps({'id': vid, 'nom': nom, 'extrait': f'voix/{vid}/extrait.mp3', 'moteur': 'qwen', 'gratuite': True,
@@ -706,7 +761,7 @@ def main():
     if a[0] == '--liste': print(json.dumps(catalogue(), ensure_ascii=False, indent=1)); return
     if a[0] == '--catalogue': print(json.dumps(ranger_catalogue(a[1], arg(a, '--id')), ensure_ascii=False)); return
     if a[0] == '--creer':
-        creer(a[1], arg(a, '--id'), arg(a, '--nom', 'Ma voix'), arg(a, '--description', ''), arg(a, '--phrase', '')); return
+        creer(a[1], arg(a, '--id'), arg(a, '--nom', 'Ma voix'), arg(a, '--description', ''), arg(a, '--phrase', ''), arg(a, '--genre')); return
     if a[0] == '--ma-voix':
         ma_voix(a[1], arg(a, '--id'), arg(a, '--nom', 'Ma voix'), arg(a, '--fichier'), arg(a, '--phrase')); return
     d = pathlib.Path(a[0])

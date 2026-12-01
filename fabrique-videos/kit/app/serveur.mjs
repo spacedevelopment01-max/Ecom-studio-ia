@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import {execFileSync, spawn} from 'node:child_process';
+import {execFileSync, spawn, spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {creerLicence} from './licence.mjs';
 import {installer as installerAlertes} from './notifier.mjs';
@@ -387,7 +387,7 @@ const FICHIER_DUREES = path.join(D, 'durees.json');
 const DUREES_DEFAUT = {nouvelle_video: 480, payer_voix: 660, 'payer_voix:gratuite': 900, monter: 540, corriger: 480, controle: 300, bande_annonce: 540,
 	images_reseaux: 480, creer_style: 420, voix_gratuites: 480, autres_idees: 200, tendances: 300, prolonger_programme: 300, message: 120,
 	choisir_accroche: 180, compilation: 360, traduire: 720, verifier_kit: 240, extrait_voix: 60, autres_voix: 90, lire_resultats: 120,
-	ajuster_horaires: 150, bilan_stats: 240, resultats: 90};
+	ajuster_horaires: 150, bilan_stats: 240, resultats: 90, autre_musique: 240};
 // les étapes reconnues, et le pourcentage déjà atteint quand elles commencent
 const ETAPES = {
 	nouvelle_video: [[/cherche sur Internet|lit une page web/, 8], [/^écrit$/, 35], [/relit le texte/, 60], [/dessine/, 72], [/calcule le prix/, 90]],
@@ -397,7 +397,8 @@ const ETAPES = {
 	controle: [[/relit la vidéo/, 30]],
 	choisir_accroche: [[/relit le texte/, 60], [/calcule le prix/, 88]],
 };
-const cleDuree = (t) => t.type === 'payer_voix' && voixGratuite(t.compte) ? 'payer_voix:gratuite' : t.type;
+const nombreVoix = (t) => [1, 2, 3].includes(Number(t?.nombre)) ? Number(t.nombre) : 3;   // voix gratuites demandées d'un coup (1 à 3)
+const cleDuree = (t) => t.type === 'payer_voix' && voixGratuite(t.compte) ? 'payer_voix:gratuite' : t.type === 'voix_gratuites' ? `voix_gratuites:${nombreVoix(t)}` : t.type;
 function noterDuree(cle, s) {
 	if (!(s > 5 && s < 4 * 3600)) return;
 	try { const t = json(FICHIER_DUREES, {}); t[cle] = [...(t[cle] || []), Math.round(s)].slice(-12); ecrireJson(FICHIER_DUREES, t); } catch {}
@@ -407,7 +408,9 @@ function dureePrevue(cle) {
 	if (L.length >= 2) return L[Math.floor(L.length / 2)];
 	// la voix gratuite : d'après la vitesse mesurée sur CET ordinateur à l'installation (secondes de calcul par seconde de voix)
 	const v = Number(json(FICHIER_VOIX_LIBRE, {}).vitesse) || 0;
-	if (v && cle === 'voix_gratuites') return 120 + 3 * (60 + 15 * v * 2);   // 3 voix de ~15 s, avec le modèle qui crée (plus lourd)
+	const nv = /^voix_gratuites(?::([123]))?$/.exec(cle);
+	if (nv && v) return 120 + Number(nv[1] || 3) * (60 + 15 * v * 2);   // n voix de ~15 s, avec le modèle qui crée (plus lourd)
+	if (nv) return Math.round(DUREES_DEFAUT.voix_gratuites * (0.4 + 0.2 * Number(nv[1] || 3)));
 	if (v && cle === 'payer_voix:gratuite') return DUREES_DEFAUT.payer_voix + 40 * v;   // ~40 s de voix
 	return DUREES_DEFAUT[cle] || 300;
 }
@@ -423,7 +426,9 @@ function avancementPoste(p) {
 	if (t.type === 'voix_gratuites') {
 		const dv = path.join(dossier(t.compte), 'voix'); let n = 0;
 		try { for (const v of fs.readdirSync(dv)) { try { if (v.startsWith('q-') && fs.statSync(path.join(dv, v, 'voix.json')).mtimeMs > new Date(p.depuis).getTime()) n++; } catch {} } } catch {}
-		n = Math.min(3, n); detail = n < 3 ? `voix ${n + 1} sur 3` : 'je range tes voix'; p.plancher = Math.max(p.plancher || 0, 5 + 30 * n);
+		const total = nombreVoix(t); n = Math.min(total, n);
+		detail = n < total ? (total === 1 ? 'je crée ta voix' : `voix ${n + 1} sur ${total}`) : total === 1 ? 'je range ta voix' : 'je range tes voix';
+		p.plancher = Math.max(p.plancher || 0, 5 + Math.round(90 * n / total));
 	}
 	if (t.video && /enregistre la voix/.test(p.derniere || '')) {
 		const a = json(path.join(dossier(t.compte), 'videos', t.video, 'voix_libre_avancement.json'), null);
@@ -810,7 +815,9 @@ const routes = {
 		for (const v of Object.values(e.videos || {})) {
 			if (!v.voix?.fichier) { const vd = voixSurDisque(c, v.id); if (vd) v.voix_disque = vd; }
 			if (v.voix?.fichier || v.voix_disque) v.voix_lecture = lectureVoix(c, v);
+			if (v.video?.fichier) { const m = musiqueDe(c, v); if (m) v.musique_lecture = m; }
 		}
+		e.ambiances = ambiances();
 		try { e.version = fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch {}
 		envoyer(res, 200, JSON.stringify(e));
 	},
@@ -822,6 +829,7 @@ const routes = {
 		if (d.type === 'corriger') return envoyer(res, 403, JSON.stringify({erreur: 'Réservé au contrôleur.'}));
 		if (d.source === 'pilote' || d.source === 'controleur') delete d.source;   // seuls Pilote et le contrôleur, côté serveur, signent ainsi
 		for (const k of ['id', 'statut', 'quand', 'reponse']) delete d[k];   // réservés à la demande elle-même
+		if (d.type === 'voix_gratuites') d.nombre = nombreVoix(d);
 		// des heures écrites autrement que « 18h30 » (« midi et le soir ») : Claude les comprend
 		if (EXECUTEES[d.type] && !(d.type === 'horaires' && !heuresDe(d.heures))) { const x = executer(c, d); return envoyer(res, x.statut === 'faite' ? 200 : 400, JSON.stringify(x.statut === 'faite' ? x : {...x, erreur: x.reponse})); }
 		// « Je paie la voix » sur une vidéo dont la voix est déjà payée (fichier présent) : jamais de second paiement, on monte
@@ -945,8 +953,65 @@ const routes = {
 		fabriquerMaVoix(c, id, String(d.nom || 'Ma voix').trim().slice(0, 40) || 'Ma voix', f);
 		envoyer(res, 200, JSON.stringify({ok: true}));
 	},
+	// « Une autre musique » (salle de montage) : Clap compose une musique neuve pour la vidéo et la remonte, sans Claude, gratuit
+	async 'POST /api/autre-musique'(req, res) {
+		const {compte, video, ambiance} = await corpsJson(req).catch(() => ({}));
+		const c = compteDe(compte), x = autreMusique(c, video, ambiance);
+		envoyer(res, x.erreur ? 400 : 200, JSON.stringify(x));
+	},
 	async 'GET /api/agenda.ics'(req, res, u) { const c = compteDe(u.searchParams.get('compte')); envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="clap-${c}.ics"`}); },
 };
+// ——— la musique composée : outils/musique.py écrit une musique neuve pour chaque vidéo (rendu.py la compose tout seul quand
+// config.json dit "fichier": "composee") ; « Une autre musique » en compose une autre et remonte la vidéo, sans Claude ———
+const MUSIQUE = path.join(RACINE, 'outils', 'musique.py');
+const STYLES_SON_MELE = new Set(['echappe', 'course', 'illusion']);   // leur musique est mêlée au son calculé : elle ne se change pas
+const musiquesEnCours = new Map();   // `${compte}/${video}` -> {depuis, ambiance}
+let AMBIANCES = null;
+function ambiances() {
+	if (AMBIANCES) return AMBIANCES;
+	try { AMBIANCES = JSON.parse(spawnSync(PY, [MUSIQUE, '--liste'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, encoding: 'utf8', timeout: 20000}).stdout); }
+	catch { AMBIANCES = []; }
+	return AMBIANCES;
+}
+/** la musique d'une vidéo pour la page : à écouter, son ambiance, et si on peut en demander une autre */
+function musiqueDe(c, v) {
+	if (!idSur(v.id)) return null;
+	const dv = path.join(dossier(c), 'videos', v.id), cle = `${c}/${v.id}`;
+	const x = {possible: !!(v.video?.fichier && !v.publiee && !v.diffusion && !STYLES_SON_MELE.has(v.style)) && fs.existsSync(path.join(dv, 'config.json'))};
+	try { const st = fs.statSync(path.join(dv, 'musique.mp3')); x.fichier = `videos/${v.id}/musique.mp3`; x.v = Math.round(st.mtimeMs); } catch {}
+	const m = json(path.join(dv, 'musique.json'), null);
+	if (m?.ambiance) { x.ambiance = m.ambiance; x.nom = (ambiances().find((a) => a.id === m.ambiance) || {}).nom || m.ambiance; }
+	const t = musiquesEnCours.get(cle); if (t) x.travail = avancementTemps(t.depuis, dureePrevue('autre_musique'));
+	if (v.musique_erreur) x.erreur = v.musique_erreur;
+	return x.possible || x.fichier ? x : null;
+}
+function autreMusique(c, id, ambiance) {
+	const v = lire(c).videos?.[id];
+	if (!v || !idSur(id)) return {erreur: 'Vidéo introuvable.'};
+	if (ambiance && !ambiances().some((a) => a.id === ambiance)) return {erreur: 'Ambiance inconnue.'};
+	if (!musiqueDe(c, v)?.possible) return {erreur: v.publiee || v.diffusion ? 'Cette vidéo est déjà partie : sa musique ne change plus.' : 'La musique de cette vidéo ne se change pas.'};
+	const cle = `${c}/${id}`; if (musiquesEnCours.has(cle)) return {erreur: 'Je compose déjà une autre musique pour cette vidéo.'};
+	const dv = path.join(dossier(c), 'videos', id), debut = Date.now();
+	musiquesEnCours.set(cle, {depuis: new Date().toISOString(), ambiance});
+	modifier(c, (e) => { if (e.videos?.[id]) delete e.videos[id].musique_erreur; });
+	const fini = (erreur) => {
+		musiquesEnCours.delete(cle);
+		if (erreur) { journal('autre musique : échec', c, id, erreur); modifier(c, (e) => { if (e.videos?.[id]) e.videos[id].musique_erreur = 'Je n’ai pas pu changer la musique. Ta vidéo est restée comme avant.'; }); }
+		else { noterDuree('autre_musique', (Date.now() - debut) / 1000); journal('autre musique', c, id); }
+	};
+	const sortie = []; const p = spawn(PY, [MUSIQUE, dv, '--remplacer', ...(ambiance ? ['--ambiance', ambiance] : [])], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
+	p.stdout.on('data', (b) => sortie.push(b)); p.stderr.on('data', (b) => sortie.push(b));
+	p.on('error', () => fini('python introuvable'));
+	p.on('close', (code) => {
+		if (code) return fini(Buffer.concat(sortie).toString('utf8').slice(-400));
+		// la vidéo est remontée avec sa nouvelle musique ; le contrôleur la relira (elle a changé)
+		const r = spawn(PY, [path.join(RACINE, 'outils', 'rendu.py'), dv], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE}); const s2 = [];
+		r.stdout.on('data', (b) => s2.push(b)); r.stderr.on('data', (b) => s2.push(b));
+		r.on('error', () => fini('python introuvable'));
+		r.on('close', (k) => fini(k ? Buffer.concat(s2).toString('utf8').slice(-400) : null));
+	});
+	return {ok: true};
+}
 // ——— la voix gratuite (Qwen3-TTS, licence Apache 2.0) : fabriquée sur cet ordinateur par outils/voix_libre.py, sans clé ni
 // abonnement. Elle s'installe d'un clic (gratuit, une seule fois) ; une chaîne dont la voix est gratuite n'a plus rien à payer. ———
 const FICHIER_VOIX_LIBRE = path.join(D, 'voix-libre.json');
@@ -1352,6 +1417,7 @@ async function repondre(req, res, ici) {
 		req.ici = ici;
 		const r = routes[cleRoute]; if (r) return await r(req, res, u);
 		if (u.pathname.startsWith('/fichiers/')) { const [c, ...reste] = u.pathname.slice(10).split('/').map(decodeURIComponent); return servirFichier(req, res, path.join(D, 'comptes', sansDanger(c)), reste); }
+		if (u.pathname.startsWith('/musiques-exemples/')) return servirFichier(req, res, path.join(RACINE, 'moteur', 'instruments', 'exemples'), [decodeURIComponent(u.pathname.slice(19))]);
 		if (u.pathname.startsWith('/musiques/')) return servirFichier(req, res, path.join(RACINE, 'moteur', 'public', 'musiques'), [decodeURIComponent(u.pathname.slice(10))]);
 		if (u.pathname.startsWith('/sons/')) return servirFichier(req, res, path.join(RACINE, 'moteur', 'public', 'sons'), [decodeURIComponent(u.pathname.slice(6))]);
 		if (u.pathname.startsWith('/voix-gratuites/')) return servirFichier(req, res, path.join(RACINE, 'voix-gratuites'), u.pathname.slice(16).split('/').map(decodeURIComponent));

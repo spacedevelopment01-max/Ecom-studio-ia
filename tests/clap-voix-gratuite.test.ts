@@ -37,7 +37,7 @@ print(json.dumps([v.genre_de("Voix masculine d'homme adulte, grave"), v.genre_de
     expect(r).toEqual(["homme", "femme", "femme", null, true]);
     const s = lire("outils/voix_libre.py");
     expect(s).toMatch(/if genre and not bon_genre\(genre, w, sr\): note = min\(note, 0\.3\)/);
-    expect(s).toMatch(/return h < 300 if genre == 'homme' else h > 120/);
+    expect(s).toMatch(/return h < 300 if genre == 'homme' else h > 150/);
     expect(s).toMatch(/essais=5 if g else 3, genre=g\)/);
   });
   it("choisit la carte graphique si elle est assez forte, sinon le processeur, et dit ce que ça prendra", () => {
@@ -181,7 +181,7 @@ describe("le serveur, Pilote et la page", () => {
   });
   it("les consignes de Clap expliquent la voix gratuite", () => {
     expect(c).toMatch(/## La voix gratuite \(Qwen, sur l'ordinateur\)/);
-    expect(c).toMatch(/\| `voix_gratuites` \{idee\?\}/);
+    expect(c).toMatch(/\| `voix_gratuites` \{idee\?, nombre\}/);
     expect(c).toMatch(/outils\/voix_libre\.py --creer <compte> --id q-<nom>/);
     expect(c).toMatch(/elle donne le ton de toutes les vidéos/);
   });

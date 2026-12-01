@@ -35,6 +35,21 @@ def preparer_moteur(D):
             if not f.name.startswith('apercu'): shutil.copy(f, C / 'style' / f.name)
     cfg = json.loads((D / 'config.json').read_text(encoding='utf-8'))
     mus = cfg.get('musique')
+    if mus and mus.get('fichier') == 'composee':
+        # la musique composée pour cette vidéo (outils/musique.py) : refaite seulement si la durée, l'ambiance ou les silences
+        # ont changé, avec la même graine (la même musique, à la bonne longueur)
+        try:
+            import musique
+            duree = float(cfg.get('duree') or 0) or None
+            if not musique.a_jour(D, mus, duree or 0): print(musique.pour_video(D, mus.get('ambiance'), mus.get('fort'), duree, None, True))
+            shutil.copy(D / 'musique.mp3', P / 'musique.mp3')
+            mus = cfg['musique'] = {'fichier': 'courante/musique.mp3', 'volume': float(mus.get('volume') or 0.15)}
+        except BaseException as x:   # jamais de vidéo bloquée pour la musique : une musique toute faite du même ton
+            secours = {'mystere': 'mystere', 'peur': 'suspense', 'suspense': 'suspense', 'epique': 'epique', 'aventure': 'epique', 'histoire': 'epique',
+                       'energique': 'epique', 'joyeuse': 'joyeuse', 'jeu': 'joyeuse', 'detente': 'joyeuse', 'science': 'mystere', 'comique': 'joyeuse',
+                       'reveuse': 'nostalgie', 'douce': 'nostalgie', 'nostalgie': 'nostalgie', 'triste': 'nostalgie'}.get(mus.get('ambiance'), 'joyeuse')
+            print(f'⚠️ Musique composée impossible ({x}) : je prends la musique toute faite « {secours} ».')
+            mus = cfg['musique'] = {'fichier': f'musiques/{secours}.wav', 'volume': float(mus.get('volume') or 0.15)}
     if mus and str(mus.get('fichier', '')).startswith('perso/'):
         src = RACINE / 'donnees' / 'musiques' / mus['fichier'][6:]
         if not src.exists(): sys.exit(f"Musique introuvable : {src}")
