@@ -24,7 +24,7 @@ describe("la musique composée", () => {
     for (const k of Object.keys(I.instruments)) expect(fs.existsSync(path.join(KIT, "moteur/instruments", k + ".ogg"))).toBe(true);
     expect(lire("moteur/instruments/LICENCE.txt")).toMatch(/MIT/);
   });
-  it.skipIf(!ffmpeg || !numpy)("une vidéo de quiz : la musique dure la vidéo, se tait pendant les réponses, et n'est jamais la même", () => {
+  it.skipIf(!ffmpeg || !numpy)("une vidéo de quiz : la musique dure la vidéo, baisse sans se taire pendant les réponses, et n'est jamais la même", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-musique-"));
     fs.writeFileSync(path.join(d, "config.json"), JSON.stringify({ duree: 14, musique: { fichier: "composee", ambiance: "jeu", volume: 0.15 } }));
     fs.writeFileSync(path.join(d, "pauses_inserees.json"), JSON.stringify([{ t: 4, duree: 3 }]));
@@ -36,8 +36,10 @@ describe("la musique composée", () => {
       const r = spawnSync("ffmpeg", ["-hide_banner", "-ss", String(a), "-to", String(b), "-i", path.join(d, "musique.mp3"), "-af", "volumedetect", "-f", "null", "-"], { encoding: "utf8" });
       return Number(/mean_volume: (-?[\d.]+)/.exec(r.stderr)?.[1]);
     };
-    expect(mesure(4.3, 6.8)).toBeLessThan(-60);   // le temps de répondre : silence
-    expect(mesure(9, 12)).toBeGreaterThan(-35);    // ensuite, elle revient
+    // le temps de répondre : elle baisse (environ -7 dB) mais ne se tait jamais (un silence fait croire que la vidéo a coupé)
+    const pendant = mesure(4.3, 6.8), apres = mesure(9, 12);
+    expect(pendant).toBeGreaterThan(-35);
+    expect(apres).toBeGreaterThan(-35);    // ensuite, elle revient
     // « Une autre musique » : une autre graine, la même ambiance ; l'ancienne est notée
     py(["outils/musique.py", d, "--remplacer"]);
     const m2 = JSON.parse(fs.readFileSync(path.join(d, "musique.json"), "utf8"));

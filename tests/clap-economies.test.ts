@@ -14,12 +14,13 @@ describe("les consignes à la carte", () => {
   const consignesPour = extrait("const PARTIES =", "// Lance Claude en coulisses", "consignesPour");
   it("une demande reçoit ses parties et sa ligne du tableau, pas celles des autres", () => {
     const r = consignesPour(C, "monter");
-    expect(r.length).toBeLessThan(C.length * 0.6);
+    expect(r.length).toBeLessThan(C.length);
     expect(r).toMatch(/\| `monter` \{video/);
     expect(r).not.toMatch(/\| `bande_annonce` \{phrase/);
     expect(r).toMatch(/## Fabriquer la vidéo/);
     expect(r).toMatch(/## L'argent/);
-    expect(r).not.toMatch(/## Écrire \(lire d'abord/);
+    expect(r).toMatch(/## Écrire \(lire d'abord/);   // le montage écrit aussi : jamais sans les règles d'écriture (2.61)
+    expect(r).toMatch(/## Les catégories/);
     expect(r).toMatch(/l'outil « recette » avec le nom « CLAUDE\.md » te donne toutes tes consignes/);
   });
   it("payer la voix garde aussi la ligne de monter (il enchaîne le montage), et les règles de la voix gratuite", () => {

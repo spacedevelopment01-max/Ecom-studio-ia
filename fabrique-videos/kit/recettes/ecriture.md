@@ -65,12 +65,23 @@ Accroche : l'ouverture « Tu fais N/N ? » tient en 1,5 s au plus, la voix dit l
 Déroulé : la question 1 facile (il se sent fort, il reste), puis de plus en plus surprenant, la dernière la plus dure
 (« la dernière est la plus dure » se dit, mais jamais un pourcentage inventé) ; après chaque réponse, une explication d'une
 phrase avec un détail étonnant. Fin : `<FinQuiz />` et une question pour les commentaires (« Combien tu en as eu ? »).
+**Chaque question se comprend seule, à la première lecture, par quelqu'un qui ne connaît pas le sujet** : elle dit en
+clair de quoi on parle et ce qu'on demande (le nom de la chose, puis la question), jamais une devinette sur la question
+elle-même. Mauvais : « 1933 : un gorille géant rugit au cinéma. C'était quels animaux ? » (quel gorille ? quels animaux, de
+quoi ?). Bon : « Le rugissement du gorille géant King Kong, en 1933, mélange les cris de deux animaux. Lesquels ? ». Relis
+chaque question comme un inconnu avant de calculer le prix de la voix : après, la changer demande une nouvelle voix.
+**L'explication après la réponse** est une vraie phrase (qui a fait quoi, et pourquoi c'est étonnant), comprise seule par
+quelqu'un qui n'y connaît rien : jamais un bout de phrase, jamais un mot de métier sans le dire avec une image de tous les
+jours. Mauvais : « Leurs rugissements, ralentis et passés à l'envers. ». Bon : « On a enregistré un lion et un tigre, puis on
+a fait jouer le son plus lentement et à l'envers, comme une cassette qu'on rembobine : un cri que personne n'avait jamais
+entendu. »
 Pièges : une réponse devinable par élimination, une question ambiguë, une réponse dite pendant le compte à rebours.
 
 **✅ Vrai ou faux (`vraifaux`)** — le spectateur parie.
 Accroche : l'ouverture « Tu fais N/N ? », puis la première affirmation avant 2,5 s : celle qui semble la plus fausse alors
 qu'elle est vraie. Déroulé : alterne vrai et faux sans motif prévisible ; chaque affirmation tient en une phrase claire ; après
-le tampon, le « pourquoi » en une phrase. Fin : la plus folle de toutes, puis `<FinQuiz />`. Piège : une affirmation à moitié vraie.
+le tampon, le « pourquoi » en une phrase. Fin : la plus folle de toutes, puis `<FinQuiz />`. Pièges : une affirmation à moitié vraie ;
+une affirmation qu'on ne comprend pas à la première lecture (elle dit en clair de quoi elle parle, comme une question de quiz).
 
 **📖 Histoire à l'écran (`histoire_ecran`)** — on lit une histoire comme un roman, phrase par phrase.
 Accroche : la première ligne d'un roman qu'on ne peut pas lâcher, déjà au milieu de l'action, avec un détail qui cloche. Déroulé : phrases courtes, une par écran, au présent

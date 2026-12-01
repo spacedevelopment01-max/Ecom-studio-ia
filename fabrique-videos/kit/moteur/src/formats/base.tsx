@@ -1,7 +1,7 @@
 // Les briques communes des formats « hors dessin animé » : polices, ressorts, fonds, étiquettes, compte à rebours.
 // Chaque format est un composant à placer dans un plan (plans.tsx) ; son temps est celui du plan (0 = début du plan).
 import React from 'react';
-import {AbsoluteFill, Easing, interpolate, spring, staticFile, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, Audio, Easing, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 
 export const FPS = 30;
 export const INTER = 'Inter, system-ui, sans-serif';
@@ -34,14 +34,26 @@ export const Etiquette: React.FC<{texte: string; couleur?: string; fond?: string
 	<div style={{display: 'inline-block', background: fond, color: couleur, fontFamily: INTER, fontWeight: 900, fontSize: taille, letterSpacing: 2, textTransform: 'uppercase', padding: `${taille * 0.32}px ${taille * 0.75}px`, borderRadius: 999, boxShadow: '0 10px 30px rgba(0,0,0,.35)', ...style}}>{texte}</div>
 );
 /** compte à rebours en anneau : de `duree` à 0, à partir de `debut` (secondes du plan) */
-export const CompteARebours: React.FC<{debut: number; duree: number; taille?: number; couleur?: string}> = ({debut, duree, taille = 210, couleur = '#ffd23f'}) => {
+/** le tic-tac d'un compte à rebours : un coup de bois par seconde (tic, tac, tic…), à partir de `debut` (secondes du plan),
+ *  calé sur le chiffre qui change. Tous les comptes à rebours de Clap le jouent eux-mêmes : jamais un compte à rebours muet. */
+export const TicTac: React.FC<{debut: number; duree: number; volume?: number}> = ({debut, duree, volume = 0.32}) => {
+	const {fps} = useVideoConfig();
+	return <>{Array.from({length: Math.max(1, Math.ceil(duree))}, (_, i) => (
+		<Sequence key={'tt' + i} from={Math.max(0, Math.round((debut + i) * fps))} durationInFrames={Math.round(0.3 * fps)} layout="none">
+			<Audio src={staticFile(`sons/${i % 2 ? 'tac' : 'tic'}.wav`)} volume={volume} />
+		</Sequence>))}</>;
+};
+// Il joue son propre tic-tac (TicTac) : jamais un compte à rebours muet.
+export const CompteARebours: React.FC<{debut: number; duree: number; taille?: number; couleur?: string; son?: boolean}> = ({debut, duree, taille = 210, couleur = '#ffd23f', son = true}) => {
 	const t = useT();
-	if (t < debut - 0.2 || t > debut + duree + 0.4) return null;
+	const tictac = son ? <TicTac debut={debut} duree={duree} /> : null;
+	if (t < debut - 0.2 || t > debut + duree + 0.4) return <>{tictac}</>;
 	const reste = Math.max(0, debut + duree - t), p = Math.min(1, Math.max(0, (t - debut) / duree));
 	const r = taille / 2 - 14, c = 2 * Math.PI * r, k = ressort(t, debut - 0.2);
 	const n = Math.min(Math.ceil(duree), Math.ceil(reste)), pulse = 1 + 0.08 * Math.max(0, 1 - ((t - debut) % 1) * 4);
 	return (
 		<div style={{width: taille, height: taille, position: 'relative', transform: `scale(${k * (reste > 0 ? pulse : 1)})`}}>
+			{tictac}
 			<svg width={taille} height={taille}>
 				<circle cx={taille / 2} cy={taille / 2} r={r} fill="rgba(0,0,0,.55)" stroke="rgba(255,255,255,.18)" strokeWidth={14} />
 				<circle cx={taille / 2} cy={taille / 2} r={r} fill="none" stroke={n <= 1 ? '#ff5d5d' : couleur} strokeWidth={14} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * p} transform={`rotate(-90 ${taille / 2} ${taille / 2})`} />

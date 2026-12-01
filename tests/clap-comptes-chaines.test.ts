@@ -79,3 +79,17 @@ describe("un compte de réseau par chaîne", () => {
     expect(p).toContain("choisis bien le compte de la chaîne");
   });
 });
+
+describe("relier un réseau depuis la fenêtre de Clap (Windows)", () => {
+  it("la page n'ouvre jamais de fenêtre vide d'avance et ne remplace jamais la page de Clap", () => {
+    const p = fs.readFileSync(path.join(KIT, "app/page.html"), "utf8");
+    expect(p).not.toContain("window.open(''");
+    expect(p).not.toMatch(/location\.href = j\.url/);
+    expect(p).toContain("function ouvrirDehors(url) { try { window.open(url, '_blank', 'noopener'); } catch {} }");
+  });
+  it("la fenêtre n'envoie à Windows que de vraies adresses, et un lien parti au navigateur n'est pas un arrêt de Clap", () => {
+    const c = fs.readFileSync(path.join(KIT, "lanceurs/fenetre/Clap.cs"), "utf8");
+    expect(c.match(/if \(!\(a\.Uri\.StartsWith\("http:\/\/"\) \|\| a\.Uri\.StartsWith\("https:\/\/"\) \|\| a\.Uri\.StartsWith\("mailto:"\)\)\) return;/g)?.length).toBe(2);
+    expect(c).toContain("if (!a.IsSuccess && a.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled) return;");
+  });
+});

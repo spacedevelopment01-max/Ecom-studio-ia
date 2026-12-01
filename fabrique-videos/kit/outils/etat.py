@@ -30,6 +30,18 @@ def poser(e, chemin, valeur):
     cles = chemin.split('.'); o = e
     for c in cles[:-1]: o = o.setdefault(c, {})
     o[cles[-1]] = valeur
+# la longueur maximale des présentations sur chaque réseau (un émoji compte pour 2, comme sur les réseaux)
+BIO_MAX = {'youtube': 1000, 'tiktok': 80, 'instagram': 150}
+NOM_R = {'youtube': 'YouTube', 'tiktok': 'TikTok', 'instagram': 'Instagram'}
+def longueur(s): return len(str(s).encode('utf-16-le')) // 2
+def bios_trop_longues(chemin, v):
+    """les présentations trop longues dans ce qu'on écrit à `chemin` : [(réseau, longueur)]"""
+    cl = chemin.split('.')
+    if cl[-1] in BIO_MAX and len(cl) >= 2 and cl[-2] == 'bios': B = {cl[-1]: v}
+    elif cl[-1] == 'bios': B = v if isinstance(v, dict) else {}
+    elif isinstance(v, dict) and isinstance(v.get('bios'), dict): B = v['bios']
+    else: return []
+    return [(r, longueur(x)) for r, x in B.items() if r in BIO_MAX and isinstance(x, str) and longueur(x) > BIO_MAX[r]]
 def _main():
     a = A; e = lire()
     if not a or a[0] == 'voir': print(json.dumps(e, ensure_ascii=False, indent=1))
@@ -37,6 +49,10 @@ def _main():
     elif a[0] == 'ecrire':
         try: v = json.loads(a[2])
         except json.JSONDecodeError: v = a[2]
+        trop = bios_trop_longues(a[1], v)
+        if trop:
+            print('Rien n’est écrit : ' + ' ; '.join(f'la présentation {NOM_R[r]} fait {n} caractères, {BIO_MAX[r]} au plus' for r, n in trop)
+                  + ' (espaces, émojis et hashtags compris, un émoji compte pour 2). Raccourcis-la, puis recommence.'); sys.exit(2)
         poser(e, a[1], v); ecrire(e); print('ok')
     elif a[0] == 'video':
         v = e['videos'].setdefault(a[1], {'id': a[1], 'cree': time.strftime('%Y-%m-%d')})

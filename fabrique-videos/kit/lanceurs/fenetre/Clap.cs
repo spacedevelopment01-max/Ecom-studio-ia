@@ -209,17 +209,22 @@ class Fenetre : Form {
 		// un lien qui sort de Clap (aide, achat, réseaux) : le navigateur habituel
 		c.NewWindowRequested += delegate(object s, CoreWebView2NewWindowRequestedEventArgs a) {
 			a.Handled = true;
+			// une fenêtre vide (« about:blank ») n'est jamais envoyée à Windows : il ne sait pas l'ouvrir
+			if (!(a.Uri.StartsWith("http://") || a.Uri.StartsWith("https://") || a.Uri.StartsWith("mailto:"))) return;
 			try { Process.Start(new ProcessStartInfo(a.Uri) { UseShellExecute = true }); } catch {}
 		};
 		c.NavigationStarting += delegate(object s, CoreWebView2NavigationStartingEventArgs a) {
 			if (a.Uri.StartsWith("data:") || a.Uri.StartsWith("about:") || ChezClap(a.Uri)) return;
 			a.Cancel = true;
+			if (!(a.Uri.StartsWith("http://") || a.Uri.StartsWith("https://") || a.Uri.StartsWith("mailto:"))) return;
 			try { Process.Start(new ProcessStartInfo(a.Uri) { UseShellExecute = true }); } catch {}
 		};
 		// « Quitter Clap » : la page ferme sa fenêtre
 		c.WindowCloseRequested += delegate { fermee = true; Close(); };
 		// Clap s'est arrêté pendant que la fenêtre était ouverte : on le dit, avec un bouton pour le rouvrir
 		c.NavigationCompleted += delegate(object s, CoreWebView2NavigationCompletedEventArgs a) {
+			// une navigation annulée (un lien envoyé au navigateur habituel) n'est pas un arrêt de Clap
+			if (!a.IsSuccess && a.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled) return;
 			if (!a.IsSuccess && prete && !enAttente && !fermee) { prete = false; Message("Clap s'est arrêté.", "Il ne répond plus. Rouvre-le : ce que tu faisais reprend où il en était.", "Rouvrir Clap"); }
 		};
 		c.WebMessageReceived += delegate(object s, CoreWebView2WebMessageReceivedEventArgs a) {

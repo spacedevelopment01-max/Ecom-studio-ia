@@ -11,7 +11,7 @@ Le plus souvent, rien à lancer : config.json "musique": {"fichier": "composee",
 
 Chaque musique part d'une graine jamais utilisée sur cet ordinateur (donnees/musiques-graines.json) : tonalité, tempo,
 instruments, accords, rythmes et mélodie en dépendent, donc deux vidéos n'ont jamais la même musique. Elle dure la vidéo,
-monte jusqu'au moment fort (`fort`, sinon aux deux tiers), se tait pendant les silences de réponse des quiz
+monte jusqu'au moment fort (`fort`, sinon aux deux tiers), baisse pendant les temps de réponse des quiz
 (pauses_inserees.json) et finit sur un accord posé à la dernière seconde de parole. Les instruments viennent de
 moteur/instruments/ (banque FluidR3_GM, licence MIT) ; il ne faut que numpy et FFmpeg.
 """
@@ -503,17 +503,19 @@ def fabriquer(amb_id, duree, graine, sortie, fort=None, calmes=()):
     P, infos = composer(amb_id, duree, graine, fort, calmes)
     son = jouer(P, Banque(), duree)
     son = son[:, : int(duree * R)]
-    # les silences de réponse des quiz : la musique se tait, puis revient doucement
+    # les temps de réponse des quiz : la musique BAISSE (elle ne se tait jamais : un trou de silence fait croire que la vidéo
+    # a coupé), le compte à rebours joue son tic-tac par-dessus, puis elle remonte doucement
+    BAS = 0.45
     if calmes:
         g = np.ones(son.shape[1], np.float32)
         for (a, d) in calmes:
             i0, i1 = int(max(0, a - 0.15) * R), int((a + d) * R)
             if i0 >= len(g): continue
-            g[i0:min(i1, len(g))] = 0.0
-            f0 = int(0.3 * R); j = max(0, i0 - f0); g[j:i0] = np.minimum(g[j:i0], np.linspace(1, 0, i0 - j))
-            k = min(len(g), i1 + int(0.6 * R)); g[i1:k] = np.minimum(g[i1:k], np.linspace(0, 1, max(0, k - i1)))
+            g[i0:min(i1, len(g))] = BAS
+            f0 = int(0.3 * R); j = max(0, i0 - f0); g[j:i0] = np.minimum(g[j:i0], np.linspace(1, BAS, i0 - j))
+            k = min(len(g), i1 + int(0.6 * R)); g[i1:k] = np.minimum(g[i1:k], np.linspace(BAS, 1, max(0, k - i1)))
         son *= g
-        infos['calmes'] = [[round(a, 2), round(d, 2)] for a, d in calmes]
+        infos['calmes'] = [[round(a, 2), round(d, 2)] for a, d in calmes]; infos['calmes_niveau'] = BAS
     pic = float(np.max(np.abs(son))) or 1.0
     son = np.tanh(son / pic * 1.3) / np.tanh(1.3) * 0.9
     import systeme
@@ -588,6 +590,7 @@ def a_jour(D, cfg_mus, duree):
         return ((pathlib.Path(D) / 'musique.mp3').exists() and (not amb or m.get('ambiance') == amb)
                 and abs(float(m.get('duree', 0)) - duree) < 0.3
                 and [[round(a, 2), round(d, 2)] for a, d in calmes_de(D)] == m.get('calmes', [])
+                and (not m.get('calmes') or m.get('calmes_niveau') == 0.45)   # une musique d'avant 2.61 (muette au compte à rebours) se refait
                 and (cfg_mus.get('fort') is None or abs(float(m.get('fort_demande', -99)) - float(cfg_mus['fort'])) < 0.05))
     except Exception:
         return False

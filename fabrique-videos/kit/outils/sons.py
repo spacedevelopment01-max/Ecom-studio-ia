@@ -30,6 +30,12 @@ for k in range(8):
     i=int(k*0.055*R); t=T(0.05)
     x[i:i+len(t)]+=rng.standard_normal(len(t))*np.exp(-t*90)+np.sin(2*np.pi*110*t)*np.exp(-t*60)
 save('rafale',x,0.8)
+# le tic et le tac du compte à rebours : un petit coup de bois sec (deux modes accordés, attaque nette, queue très courte)
+def bois(f,d=0.09):
+    t=T(d); n=rng.standard_normal(len(t))*np.exp(-t*900)
+    return np.sin(2*np.pi*f*t)*np.exp(-t*75)+0.45*np.sin(2*np.pi*f*2.76*t)*np.exp(-t*120)+0.25*n
+save('tic', bois(1850),0.7)
+save('tac', bois(1480),0.7)
 t=T(0.06); save('clic', (np.sin(2*np.pi*2800*t)+0.6*np.sin(2*np.pi*4100*t))*np.exp(-t*140),0.6)
 t=T(0.45); save('boing', osc(170+90*np.exp(-t*5)*np.sin(2*np.pi*14*t)+60*np.exp(-t*8),0.45)*np.exp(-t*6),0.55)
 t=T(0.4); save('ping', osc(2600*np.exp(-t*2.2)+900,0.4)*np.exp(-t*9),0.4)

@@ -4,7 +4,7 @@
 // licence OFL) : ils sont les mêmes sur Windows, Mac et Linux, quel que soit l'ordinateur qui fait le rendu.
 import React, {useEffect, useState} from 'react';
 import {AbsoluteFill, continueRender, delayRender, staticFile} from 'remotion';
-import {INTER, useT, ressort, entre} from './base';
+import {INTER, useT, ressort, entre, TicTac} from './base';
 
 const LILITA_E = 'Lilita, Inter, sans-serif';
 /** la famille à mettre sur tout texte qui contient des émojis (avant les polices du système, au cas où) */
@@ -70,6 +70,7 @@ const Chrono: React.FC<{debut: number; duree: number; encre: string; taille?: nu
 	const r = taille / 2 - 20, c = 2 * Math.PI * r, rouge = !avant && n <= 1;
 	return (
 		<div style={{width: taille, height: taille, position: 'relative', transform: `scale(${(0.6 + 0.4 * k) * battement})`}}>
+			<TicTac debut={debut} duree={duree} />
 			<svg width={taille} height={taille}>
 				<circle cx={taille / 2} cy={taille / 2} r={taille / 2 - 6} fill={encre} />
 				<circle cx={taille / 2} cy={taille / 2} r={r} fill="none" stroke="rgba(255,255,255,.2)" strokeWidth={20} />

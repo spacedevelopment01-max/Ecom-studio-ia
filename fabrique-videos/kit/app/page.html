@@ -1230,6 +1230,7 @@ const A = {
 	licenceVerifier: async () => { await fetch('/api/licence/verifier', {method: 'POST'}); charger(); },
 	licenceLiberer: async () => { if (!confirm('Retirer Clap de cet ordinateur ? Ta clé redevient libre pour un autre ordinateur. Tes vidéos restent ici.')) return; const r = await fetch('/api/licence/liberer', {method: 'POST'}); const j = await r.json().catch(() => ({})); if (!r.ok) dire(j.erreur || 'Ça n’a pas marché.', true); charger(); },
 	acheter: (b) => acheter(b.dataset.v, b.dataset.id),
+	raccourcirBio: async (b) => { const r = b.dataset.r; await demander('message', {bio: r, message: `Raccourcis ma présentation ${NOM_BIO[r]} à ${BIO_MAX[r]} caractères au plus (espaces, émojis et hashtags compris, un émoji compte pour 2), sans perdre ce qu’elle dit, et range-la dans chaine.bios.${r}.`}); dire(`Je raccourcis ta présentation ${NOM_BIO[r]}.`); },
 	ajouterCommande: () => ajouterCommande(),
 	majPlusTard: () => { garder('clap_maj_plus_tard', new Date().toISOString().slice(0, 10)); G.dialogue = null; dessinerDialogue(); },
 	majFenetreLancer: async () => { G.dialogue = null; dessinerDialogue(); aller('coulisses/aide'); await A.majLancer(); },
@@ -1328,10 +1329,9 @@ async function chargerNouveautes() {
 /** un achat sur la boutique (le passage à Pilote, une nouveauté) : la page de paiement s'ouvre, avec l'adresse e-mail de la
  *  licence déjà remplie ; Clap revérifie la licence toutes les 20 s et installe tout seul ce qui vient d'être payé */
 async function acheter(quoi, id) {
-	const f = window.open('', '_blank');
 	const r = await fetch('/api/acheter', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({quoi, id})}); const j = await r.json().catch(() => ({}));
-	if (!r.ok || !j.url) { if (f) f.close(); return dire(j.erreur || 'La boutique ne s’ouvre pas : réessaie dans un moment.', true); }
-	if (f) f.location = j.url; else window.open(j.url, '_blank');
+	if (!r.ok || !j.url) return dire(j.erreur || 'La boutique ne s’ouvre pas : réessaie dans un moment.', true);
+	ouvrirDehors(j.url);
 	const msg = quoi === 'passage' ? 'Paie sur la page qui vient de s’ouvrir : dès que c’est payé, j’installe Clap Pilote tout seul (garde la même adresse e-mail).' : 'Paie sur la page qui vient de s’ouvrir : dès que c’est payé, je l’installe toute seule (garde la même adresse e-mail).';
 	if (id) messagesN[id] = msg; dire(msg); G.attenteAchat = Date.now(); afficher(true);
 	const t = setInterval(async () => { await charger(); if (id) await chargerNouveautes(); if (Date.now() - G.attenteAchat > 20 * 60e3 || (quoi === 'passage' ? E.licence?.offre === 'pilote' : (Array.isArray(nouveautes) && nouveautes.find((n) => n.id === id)?.active))) { clearInterval(t); if (id) delete messagesN[id]; afficher(true); } }, 20000);
@@ -1360,11 +1360,13 @@ async function chargerComptesF() {
 	afficher(true);
 }
 const comptesChoisis = () => (comptesF?.comptes || []).filter((a) => a.pris && !a.ailleurs && G.choixF?.has(a.id)).map((a) => ({id: a.id, platform: a.platform, nom: a.nom}));
+/** une page hors de Clap (réseau, boutique) : dans la fenêtre de Clap, elle part dans le navigateur habituel ; jamais de
+ *  fenêtre vide ouverte d'avance (Windows ne sait pas l'ouvrir) et jamais la page de Clap remplacée */
+function ouvrirDehors(url) { try { window.open(url, '_blank', 'noopener'); } catch {} }
 async function relier(platform) {
-	const f = window.open('', '_blank');
 	const r = await fetch('/api/postforme/relier', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({platform, compte: E.compte})}); const j = await r.json().catch(() => ({}));
-	if (r.ok && j.url) { if (f) f.location = j.url; else location.href = j.url; dire(`Une page ${nomReseau(platform)} s’est ouverte : choisis bien le compte de la chaîne « ${(E.comptes || []).find((c) => c.id === E.compte)?.nom || 'ouverte'} », accepte, puis reviens ici et clique « Actualiser ».`); }
-	else { if (f) f.close(); dire(j.erreur || 'Impossible d’ouvrir la connexion.', true); }
+	if (r.ok && j.url) { ouvrirDehors(j.url); dire(`Une page ${nomReseau(platform)} s’est ouverte : choisis bien le compte de la chaîne « ${(E.comptes || []).find((c) => c.id === E.compte)?.nom || 'ouverte'} », accepte, puis reviens ici et clique « Actualiser ».`); }
+	else dire(j.erreur || 'Impossible d’ouvrir la connexion.', true);
 }
 let enregistrement = null;
 async function envoyerMaVoix(blob, ext) {
@@ -1584,8 +1586,8 @@ function annonce(ba) {
 				<div class="affiches" style="margin-top:10px">${(ba.premieres || []).slice(0, 3).map((x, k) => { const p = enCours().find((d) => d.type === 'bande_annonce' && d.partie === 'idee' && Number(d.index) === k), garde = gardees(ba).includes(k);
 					return `<div class="affiche-bloc${garde ? '' : ' laissee'}"><button type="button" class="affiche" data-a="refaireBande" data-partie="idee" data-i="${k}" ${p ? 'disabled' : ''} aria-label="Couverture : ${h(x.titre)}. Clique pour une autre idée"><span class="im">${p ? '<span class="plaque grande"><span><span class="spin" style="margin:0 auto 8px"></span>Je cherche une autre idée…</span></span>' : x.couverture ? `<img src="${fichier(x.couverture)}" alt="">` : `<span class="plaque grande">${h(x.accroche || x.titre)}</span>`}<span class="autre">Une autre idée</span></span><small>${h(nomStyle(x.style))}</small><b>${h(x.titre)}</b>${x.accroche ? `<span class="acc">« ${h(x.accroche)} »</span>` : ''}</button><button type="button" class="garder" data-a="garderPremiere" data-i="${k}" aria-pressed="${garde}">${garde ? '✓ Je la tourne' : 'Je ne la tourne pas'}</button></div>`; }).join('') || `<div style="grid-column:1/-1"><button type="button" class="btn btn-discret btn-petit" data-a="refaireBande" data-partie="idees" ${part('idees') ? 'disabled' : ''}>${part('idees') ? 'Je cherche tes 3 premières vidéos…' : 'Propose-moi mes 3 premières vidéos'}</button></div>`}</div></div>
 			<div><div class="onglets" role="tablist" aria-label="Présentation de la chaîne">${['youtube', 'tiktok', 'instagram'].map((x) => `<button type="button" role="tab" aria-selected="${x === r}" data-a="ongletBio" data-r="${x}">${{youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram'}[x]}</button>`).join('')}</div>
-				<div class="presentation"><label class="sr" for="bio">Présentation de la chaîne</label><textarea class="champ" id="bio" data-g="bio_${r}" rows="3">${h(bio)}</textarea>
-				<div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="bio">Copier</button><small class="note">Tu peux la retoucher directement ici.</small></div></div></div>
+				<div class="presentation"><label class="sr" for="bio">Présentation de la chaîne</label><textarea class="champ" id="bio" data-g="bio_${r}" rows="3" maxlength="${Math.max(BIO_MAX[r], bio.length)}" oninput="const c=document.getElementById('bio_n');if(c){const n=this.value.length;c.textContent=n+'/${BIO_MAX[r]} caractères'+(n>${BIO_MAX[r]}?' : trop long pour ${NOM_BIO[r]}':'');c.style.color=n>${BIO_MAX[r]}?'#ff6b6b':''}">${h(bio)}</textarea>
+				<div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="bio">Copier</button><small class="note" id="bio_n" ${bio.length > BIO_MAX[r] ? 'style="color:#ff6b6b"' : ''}>${bio.length}/${BIO_MAX[r]} caractères${bio.length > BIO_MAX[r] ? ` : trop long pour ${NOM_BIO[r]}` : ''}</small><small class="note">Tu peux la retoucher directement ici.</small></div></div></div>
 		</div>
 	</div>
 	<div class="final"><p>Rien n’est payé à cette étape. Avec une voix gratuite, tu ne paieras rien ; avec une voix ElevenLabs, chaque voix aura son prix, affiché avant.</p><button type="button" class="btn btn-craie btn-tourner" data-a="tournerChaine" ${noms.length || existant ? '' : 'disabled'}>${(ba.premieres || []).length ? `Tourner ma chaîne · ${gardees(ba).length} vidéo${gardees(ba).length > 1 ? 's' : ''}` : 'Tourner ma chaîne'}</button></div>
@@ -2291,9 +2293,16 @@ const RESEAUX_CREER = [
 	['tiktok', 'TikTok', 'https://www.tiktok.com/signup', ['Inscris-toi avec un e-mail ou un numéro de téléphone.', 'Profil › Modifier le profil : ton nom, ton pseudo (@), ta photo et ta présentation.']],
 	['instagram', 'Instagram', 'https://www.instagram.com/accounts/emailsignup/', ['Inscris-toi avec un e-mail ou un numéro de téléphone, et ton pseudo ci-dessous.', 'Modifier le profil : ton nom, ta photo et ta présentation.']],
 ];
-function champCopie(id, titre, valeur, long) {
+// la longueur maximale des présentations sur chaque réseau (espaces, émojis et hashtags compris ; un émoji compte pour 2)
+const BIO_MAX = {youtube: 1000, tiktok: 80, instagram: 150}, NOM_BIO = {youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram'};
+/** le compteur d'une présentation (« 72/80 »), rouge au-delà de la limite du réseau, avec « Raccourcir » */
+function compteurBio(r, texte, raccourcir) {
+	const n = String(texte || '').length, max = BIO_MAX[r], trop = n > max;
+	return `<span class="note" ${trop ? 'style="color:var(--rouge,#ff6b6b)"' : ''}>${n}/${max} caractères${trop ? ` : trop long pour ${NOM_BIO[r]}` : ''}</span>${trop && raccourcir ? `<button type="button" class="btn btn-discret btn-petit" data-a="raccourcirBio" data-r="${r}" ${enCours().some((d) => d.type === 'message' && d.bio === r) ? 'disabled' : ''}>Raccourcir</button>` : ''}`;
+}
+function champCopie(id, titre, valeur, long, reseau) {
 	if (!valeur) return '';
-	return `<div class="ch"><span>${h(titre)}</span><div class="rangee" style="flex-wrap:nowrap;align-items:flex-start">${long ? `<textarea class="champ" id="${id}" rows="3" readonly style="flex:1">${h(valeur)}</textarea>` : `<input class="champ" id="${id}" value="${h(valeur)}" readonly style="flex:1">`}<button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="${id}">Copier</button></div></div>`;
+	return `<div class="ch"><span>${h(titre)}</span><div class="rangee" style="flex-wrap:nowrap;align-items:flex-start">${long ? `<textarea class="champ" id="${id}" rows="3" readonly style="flex:1">${h(valeur)}</textarea>` : `<input class="champ" id="${id}" value="${h(valeur)}" readonly style="flex:1">`}<button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="${id}">Copier</button></div>${reseau ? `<div class="rangee">${compteurBio(reseau, valeur, true)}</div>` : ''}</div>`;
 }
 function panneauReseaux() {
 	const ch = E.chaine || {}, Vz = E.reseaux_visuels || {}, cr = E.reseaux_crees || {}, pseudo = ch.pseudo ? String(ch.pseudo).replace(/^@/, '') : '';
@@ -2308,12 +2317,12 @@ function panneauReseaux() {
 	}
 	s += `<div class="rangee"><button type="button" class="btn ${(Vz.profils || []).length ? 'btn-discret' : 'btn-craie'} btn-petit" data-a="imagesReseaux" ${enCours().some((d) => d.type === 'images_reseaux') ? 'disabled' : ''}>${(Vz.profils || []).length ? 'Trois autres photos et bannières' : 'Dessine-moi ma photo de profil et ma bannière'}</button><span class="note">Gratuit : je les dessine moi-même.</span></div>${attente('images_reseaux')}`;
 	// les présentations des réseaux (une seule place dans Clap : ici) ; pour une chaîne qui existe déjà, à recopier dans ses profils
-	if (ch.existe && ['youtube', 'tiktok', 'instagram'].some((k) => ch.bios?.[k])) s += `<h3 style="margin-top:6px">Tes présentations</h3><div style="display:grid;gap:10px">${[['youtube', 'YouTube'], ['tiktok', 'TikTok'], ['instagram', 'Instagram']].map(([k, nom]) => champCopie('rx_bio_' + k, 'Ta présentation ' + nom, ch.bios?.[k], true)).join('')}</div>`;
+	if (ch.existe && ['youtube', 'tiktok', 'instagram'].some((k) => ch.bios?.[k])) s += `<h3 style="margin-top:6px">Tes présentations</h3><div style="display:grid;gap:10px">${[['youtube', 'YouTube'], ['tiktok', 'TikTok'], ['instagram', 'Instagram']].map(([k, nom]) => champCopie('rx_bio_' + k, 'Ta présentation ' + nom, ch.bios?.[k], true, k)).join('')}</div>`;
 	if (!ch.existe) {
 		s += `<div class="formulaire" style="grid-template-columns:1fr 1fr;margin-top:8px">${champCopie('rx_nom', 'Le nom de ta chaîne', ch.nom)}${champCopie('rx_pseudo', 'Ton pseudo (@)', pseudo)}</div>`;
 		s += `<div style="display:grid;gap:12px;margin-top:6px">${RESEAUX_CREER.map(([k, nom, lien, etapes, studio]) => `<div class="panneau" style="margin:0;background:var(--nuit-2)"><div class="rangee" style="justify-content:space-between"><h3 style="margin:0">${nom}</h3><label class="bascule" style="margin:0">${cr[k] ? 'Créé' : 'C’est fait'}<input type="checkbox" ${cr[k] ? 'checked' : ''} onchange="poster('/api/reseau-cree',{reseau:'${k}',fait:this.checked})"></label></div>
 			<ol class="sous" style="margin:6px 0 0;padding-left:20px;display:grid;gap:4px">${etapes.map((x) => `<li>${h(x)}</li>`).join('')}</ol>
-			${champCopie('rx_bio_' + k, 'Ta présentation ' + nom, ch.bios?.[k], true)}
+			${champCopie('rx_bio_' + k, 'Ta présentation ' + nom, ch.bios?.[k], true, k)}
 			<div class="rangee"><a class="btn btn-craie btn-petit" href="${lien}" target="_blank" rel="noopener">Ouvrir ${nom}</a>${studio ? `<a class="btn btn-ligne btn-petit" href="${studio}" target="_blank" rel="noopener">Ouvrir YouTube Studio</a>` : ''}</div></div>`).join('')}</div>`;
 		const n = RESEAUX_CREER.filter(([k]) => cr[k]).length;
 		if (n) s += `<p class="note" style="margin-top:8px">${n} réseau${n > 1 ? 'x' : ''} créé${n > 1 ? 's' : ''}. ${E.offre === 'pilote' ? 'Relie-les juste en dessous (« Publication auto ») : je publierai tout seul.' : 'Avec Clap Pilote, je pourrais y publier tout seul.'}</p>`;

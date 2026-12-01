@@ -284,7 +284,9 @@ const PARTIES = {intro: '# Clap', recettes: '## Les recettes', demarrer: '## Dé
 	argent: "## L'argent", ecrire: '## Écrire', fabriquer: '## Fabriquer', sms: '## Les conversations SMS', sketchs: '## Les sketchs',
 	gratuite: '## La voix gratuite', proposer: '## Proposer des voix', voixchaine: '## La voix de la chaîne'};
 const TOUJOURS = ['intro', 'recettes', 'demarrer', 'comptes', 'plateau', 'gouts', 'argent', 'demandes'];
-const MONTAGE = ['moteur', 'fabriquer', 'controleur', 'styles', 'sms', 'sketchs', 'nouveautes'];
+// le montage écrit aussi (textes à l'écran, explications des quiz) et choisit des images : il reçoit toujours les règles d'écriture et
+// celles des sujets (les économies ne touchent jamais à la qualité d'une vidéo)
+const MONTAGE = ['moteur', 'fabriquer', 'controleur', 'styles', 'sms', 'sketchs', 'nouveautes', 'ecrire', 'categories', 'themes'];
 const VOIX = ['gratuite', 'voixchaine', 'sketchs'];
 const IDEES = ['categories', 'themes', 'styles', 'ecrire', 'nouveautes'];
 const A_LA_CARTE = {
@@ -512,7 +514,7 @@ ${consigneStyle(v.style, dv)}${regle}${partiel ? `La vidéo elle-même a déjà 
 Cherche :
 1. Les faits : chaque chiffre, date, nom ou affirmation du texte et des images, vérifié par une recherche sur le web (deux sources sérieuses). Un fait faux, ou douteux présenté comme certain = bloquant.
 2. L'image : texte coupé ou qui sort de l'écran, texte qui en cache un autre, sous-titres qui cachent l'essentiel, faute d'orthographe dans un texte affiché, écran vide, image qui ne va pas avec ce que dit la voix à ce moment-là (compare le temps des planches avec phrases.txt), personnage ou objet coupé bizarrement, visage d'une personne réelle reconnaissable.
-3. Quiz et vrai ou faux : l'ouverture « Tu fais N/N ? » est là, et N est le vrai nombre de questions ; la bonne réponse n'est ni dite ni montrée avant la fin du compte à rebours ; chaque réponse donnée comme juste est juste.
+3. Quiz et vrai ou faux : l'ouverture « Tu fais N/N ? » est là, et N est le vrai nombre de questions ; la bonne réponse n'est ni dite ni montrée avant la fin du compte à rebours ; chaque réponse donnée comme juste est juste ; chaque question (ou affirmation) se comprend seule, à la première lecture, par quelqu'un qui ne connaît pas le sujet : elle dit en clair de quoi elle parle et ce qu'elle demande. Une question qu'on ne comprend pas = bloquant (même si la corriger demande de changer les mots dits). Pareil pour l'explication donnée après chaque réponse : une vraie phrase, comprise seule par quelqu'un qui n'y connaît rien, sans mot de métier inexpliqué ni bout de phrase ; sinon = bloquant.
 4. Le texte : faute, phrase qu'on ne comprend pas, ton contraire aux goûts, aux catégories ou au ton de la chaîne, contenu interdit par CLAUDE.md (partie « Écrire »).
 5. L'accroche et la rétention (règles : recettes/ecriture.md) : dans les 2 premières secondes (planche 1, temps 0 et 1 s), la voix démarre, l'image est déjà l'histoire et un texte à l'écran dit l'enjeu ; quelque chose de nouveau à l'écran toutes les 2 à 4 s ; le mot fort de chaque phrase se voit quand il est dit ; la logique d'écriture du style est suivie. Ce qui se corrige sans nouvelle voix (images, textes à l'écran, rythme du montage) = « a_corriger » ; ce qui demanderait de changer les mots dits = « a_regarder ».`}
 6. La publication (si elle existe dans la fiche) : faute, titre qui promet autre chose que la vidéo, titre de plus de 100 caractères, plus de 5 hashtags, hashtags hors sujet.
@@ -687,7 +689,7 @@ const EXECUTEES = {
 			if (!existant && !n) throw new Error('Choisis d’abord un nom.');
 			nom = existant || n.nom;
 			Object.assign(ch, {nom, pseudo: existant ? '' : n.pseudo || '', noms: ba.noms || [], nom_choisi: existant ? null : i, existe: !!existant});
-			const bios = {...(ba.bios || {})}; for (const k of ['youtube', 'tiktok', 'instagram']) if (typeof d.bios?.[k] === 'string') bios[k] = d.bios[k].slice(0, 2200);
+			const bios = {...(ba.bios || {})}; for (const k of ['youtube', 'tiktok', 'instagram']) if (typeof d.bios?.[k] === 'string') bios[k] = d.bios[k].slice(0, {youtube: 1000, tiktok: 80, instagram: 150}[k]);
 			ch.bios = bios;
 			let vx = (ba.voix || []).find((x) => x.id === d.voix) || (ba.voix || []).find((x) => x.id === ba.voix_choisie);
 			if (vx?.moteur === 'qwen' && !fs.existsSync(path.join(dossier(c), 'voix', vx.id, 'voix.json'))) vx = rangerCatalogue(c, vx.id) || vx;

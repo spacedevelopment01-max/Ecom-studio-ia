@@ -28,7 +28,7 @@ JOURNAL = D / 'moteur.log'
 VERROU = D / 'moteur.verrou'
 WIN = sys.platform.startswith('win')
 ESSAI_VERSION = '1'   # change quand le rendu d'essai change : il se refait alors une fois
-SONS = ['pop', 'tampon', 'boing', 'ping', 'ampoule', 'caisse', 'clic', 'rafale', 'marche', 'vent', 'vagues']
+SONS = ['pop', 'tampon', 'boing', 'ping', 'ampoule', 'caisse', 'clic', 'rafale', 'tic', 'tac', 'marche', 'vent', 'vagues']
 POLICES = ['Lilita.woff2'] + [f'polices/{n}' for n in (
     'Baloo2-800.ttf', 'Bricolage-600.ttf', 'Bricolage-800.ttf', 'Caladea-700-italique.ttf', 'Caladea-700.ttf', 'Instrument-400.ttf',
     'Instrument-700.ttf', 'Inter-400.woff2', 'Inter-600.woff2', 'Inter-800.woff2', 'Inter-900.woff2', 'Inter-ext-400.woff2',
@@ -414,7 +414,7 @@ def reparer_transcription(faites):
 
 def reparer_sons(faites):
     sons = M / 'public' / 'sons'; O = RACINE / 'outils'
-    if not all((sons / f'{n}.wav').exists() for n in ('pop', 'tampon', 'boing', 'ping', 'ampoule', 'caisse', 'clic', 'rafale')):
+    if not all((sons / f'{n}.wav').exists() for n in ('pop', 'tampon', 'boing', 'ping', 'ampoule', 'caisse', 'clic', 'rafale', 'tic', 'tac')):
         executer([sys.executable, O / 'sons.py', sons], cwd=O, minutes=15, quoi='bruitages')
     if not (sons / 'marche.wav').exists():
         executer([sys.executable, O / 'musique_marche.py', sons / 'marche.wav', '120'], cwd=O, minutes=15, quoi='marche comique')
