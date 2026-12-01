@@ -1334,14 +1334,18 @@ async function installerNouveaute(id) {
 let comptesF = null;
 async function chargerComptesF() {
 	comptesF = 'chargement'; afficher(true);
-	try { const r = await fetch('/api/postforme/comptes'); const j = await r.json(); comptesF = r.ok ? j : {erreur: j.erreur}; } catch { comptesF = {erreur: 'Clap ne répond pas.'}; }
+	try { const r = await fetch('/api/postforme/comptes?compte=' + encodeURIComponent(E.compte || '')); const j = await r.json(); comptesF = r.ok ? j : {erreur: j.erreur}; } catch { comptesF = {erreur: 'Clap ne répond pas.'}; }
 	if (!G.choixF) G.choixF = new Set(E.publication_auto?.service === 'postforme' ? (E.publication_auto.comptes || []).map((a) => a.id) : []);
+	// un compte relié depuis cette chaîne se coche tout seul ici (il reste à cliquer « Enregistrer »)
+	const nouveaux = (comptesF?.comptes || []).filter((a) => a.nouveau && a.pris && !G.choixF.has(a.id));
+	for (const a of nouveaux) G.choixF.add(a.id);
+	if (nouveaux.length) dire(`${nouveaux.map((a) => nomReseau(a.platform) + ' · ' + a.nom).join(', ')} : relié depuis cette chaîne, je l’ai coché ici. Clique « ${E.publication_auto?.actif ? 'Enregistrer les changements' : 'Activer la publication automatique'} » pour le garder.`);
 	afficher(true);
 }
-const comptesChoisis = () => (comptesF?.comptes || []).filter((a) => a.pris && G.choixF?.has(a.id)).map((a) => ({id: a.id, platform: a.platform, nom: a.nom}));
+const comptesChoisis = () => (comptesF?.comptes || []).filter((a) => a.pris && !a.ailleurs && G.choixF?.has(a.id)).map((a) => ({id: a.id, platform: a.platform, nom: a.nom}));
 async function relier(platform) {
 	const f = window.open('', '_blank');
-	const r = await fetch('/api/postforme/relier', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({platform})}); const j = await r.json().catch(() => ({}));
+	const r = await fetch('/api/postforme/relier', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({platform, compte: E.compte})}); const j = await r.json().catch(() => ({}));
 	if (r.ok && j.url) { if (f) f.location = j.url; else location.href = j.url; dire(`Une page ${nomReseau(platform)} s’est ouverte : accepte, puis reviens ici et clique « Actualiser ».`); }
 	else { if (f) f.close(); dire(j.erreur || 'Impossible d’ouvrir la connexion.', true); }
 }
@@ -2362,18 +2366,33 @@ function alertes() {
 			<p class="note">Les alertes passent par le serveur public de ntfy, avec ce code secret ; une vidéo jointe y est effacée au bout de quelques heures.</p>`
 		: `<button type="button" class="btn btn-discret btn-petit" data-a="alertes" data-v="activer" style="justify-self:start">Me prévenir sur mon téléphone</button>`}</div>`;
 }
+/** les comptes de réseaux, rangés par chaîne : ceux de cette chaîne, les libres, puis ceux qu'une autre chaîne utilise déjà
+ *  (grisés : un compte ne publie que pour une seule chaîne) */
+function caseComptes(L) {
+	if (!L.length) return '<p class="note">Aucun réseau relié pour l’instant.</p>';
+	const ligne = (a) => {
+		const nom = `${h(nomReseau(a.platform))} · ${h(a.nom)}`;
+		if (!a.pris) return `<label style="opacity:.6"><input type="checkbox" disabled>${nom} (pas encore pris en charge)</label>`;
+		if (a.ailleurs) return `<label style="opacity:.6" title="Un compte ne publie que pour une seule chaîne"><input type="checkbox" disabled>${nom} <span class="puce">sur la chaîne « ${h(a.chaine?.nom || '')} »</span></label>`;
+		return `<label><input type="checkbox" data-a="cocherCompteF" data-id="${h(a.id)}" ${G.choixF?.has(a.id) ? 'checked' : ''}>${nom}${a.actif ? '' : ' (déconnecté : relie-le de nouveau)'}${a.relie_depuis ? ` <small class="note">relié depuis « ${h(a.relie_depuis.nom)} »</small>` : ''}</label>`;
+	};
+	const ici = L.filter((a) => a.ici), libres = L.filter((a) => !a.ici && !a.ailleurs), autres = L.filter((a) => a.ailleurs);
+	return [[ici, 'Les comptes de cette chaîne'], [libres, ici.length ? 'Tes autres comptes, libres' : 'Tes comptes reliés'], [autres, 'Déjà pris par une autre chaîne']]
+		.filter(([X]) => X.length).map(([X, titre]) => `<p class="note groupe-voix">${titre}</p><div class="cases">${X.map(ligne).join('')}</div>`).join('');
+}
 function publicationAuto() {
 	const pa = E.publication_auto || {}, ok = E.cle_postforme?.enregistree, Z = comptesF;
 	let s = `<div class="panneau"><h2>La publication automatique</h2><p class="sous">Tes vidéos décidées partent toutes seules sur tes réseaux, par Post for Me (un service qui ne fait que publier et qui a déjà l’accord des réseaux). Environ 10 $ par mois chez eux (leur site, novembre 2026), tous tes réseaux et toutes tes chaînes compris.</p>
 		${ok ? '<div class="cle"><span>Ta clé Post for Me</span><span class="ok">enregistrée</span></div>' : '<p class="note">Crée un compte sur postforme.dev, un projet en mode « Quickstart », puis une clé d’API, et colle-la ici.</p>'}
 		${surTel() ? surOrdi('Ta clé Post for Me se colle sur l’ordinateur.') : `<div class="rangee"><input class="champ" id="cle_pfm" type="password" autocomplete="off" placeholder="${ok ? 'Remplacer ta clé' : 'Colle ta clé Post for Me'}" style="flex:1;min-width:200px"><button type="button" class="btn btn-discret btn-petit" data-a="enregistrerCle" data-service="postforme" data-champ="cle_pfm">Enregistrer</button></div>`}`;
 	if (ok) {
-		if (!Z || Z === 'chargement') s += '<div class="attente"><div class="spin"></div>Je demande tes réseaux à Post for Me…</div>';
+		if (Z && Z !== 'chargement' && !Z.erreur && Z.compte !== E.compte) { comptesF = null; setTimeout(chargerComptesF, 0); }   // une autre chaîne : ses comptes à elle
+		if (!comptesF || comptesF === 'chargement') s += '<div class="attente"><div class="spin"></div>Je demande tes réseaux à Post for Me…</div>';
 		else if (Z.erreur) s += `<div class="message err">⚠ ${h(Z.erreur)}</div><button type="button" class="btn btn-ligne btn-petit" data-a="chargerReseaux" style="justify-self:start">Réessayer</button>`;
 		else {
 			s += `<div class="rangee">${(Z.relier || []).map((k) => `<button type="button" class="btn btn-ligne btn-petit" data-a="relier" data-v="${k}">+ Relier ${h(nomReseau(k))}</button>`).join('')}<button type="button" class="btn btn-ligne btn-petit" data-a="chargerReseaux">Actualiser</button></div>
 				${(E.stats_auto?.manque || []).length ? `<p class="message err">Je n’arrive pas à lire les vues de ${h(E.stats_auto.manque.map(nomReseau).join(', '))} : relie ce réseau de nouveau.</p>` : ''}
-				<div class="cases">${(Z.comptes || []).map((a) => a.pris ? `<label><input type="checkbox" data-a="cocherCompteF" data-id="${h(a.id)}" ${G.choixF?.has(a.id) ? 'checked' : ''}>${h(nomReseau(a.platform))} · ${h(a.nom)}${a.actif ? '' : ' (déconnecté : relie-le de nouveau)'}</label>` : `<label style="opacity:.6"><input type="checkbox" disabled>${h(nomReseau(a.platform))} · ${h(a.nom)} (pas encore pris en charge)</label>`).join('') || '<p class="note">Aucun réseau relié pour l’instant.</p>'}</div>
+				${caseComptes(Z.comptes || [])}
 				<label class="cases"><label><input type="checkbox" data-g="pfm_accord" ${val('pfm_accord', !!pa.actif) ? 'checked' : ''}>J’autorise Clap à publier seul, en mon nom, mes vidéos validées par le contrôleur sur ces comptes, quand je dis « Je publie » (ou Pilote pour moi), avec leurs textes.</label></label>
 				<div class="rangee"><button type="button" class="btn btn-discret btn-petit" data-a="publicationAuto" data-v="oui">${pa.actif ? 'Enregistrer les changements' : 'Activer la publication automatique'}</button>${pa.actif ? '<button type="button" class="btn btn-ligne btn-petit" data-a="publicationAuto" data-v="non">L’arrêter</button>' : ''}</div>
 				${pa.actif ? `<p class="message ok">Activée sur ${h((pa.comptes || []).map((a) => nomReseau(a.platform)).join(', '))}.</p>` : ''}`;

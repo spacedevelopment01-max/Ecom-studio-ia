@@ -11,6 +11,33 @@ export function installer(ctx) {
 	const RESEAUX_OK = new Set(['tiktok', 'tiktok_business', 'youtube', 'instagram', 'facebook', 'threads', 'x', 'bluesky', 'linkedin']);
 	const RESEAUX_RELIER = ['tiktok', 'youtube', 'instagram', 'facebook', 'threads'];   // reliables d'un clic depuis Clap
 	const NOM_RESEAU = {tiktok: 'TikTok', tiktok_business: 'TikTok', youtube: 'YouTube', instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads', x: 'X', bluesky: 'Bluesky', linkedin: 'LinkedIn'};
+	// ——— à quelle chaîne appartient chaque compte de réseau ———
+	const ETIQUETTE = (c) => `clap:${c}`;
+	/** les comptes Post for Me déjà cochés par les AUTRES chaînes : id -> {id, nom} de la chaîne */
+	function comptesDesChaines(sauf) {
+		const m = new Map();
+		for (const cpt of liste().comptes) {
+			if (cpt.id === sauf) continue;
+			for (const a of lire(cpt.id).publication_auto?.comptes || []) if (!m.has(String(a.id))) m.set(String(a.id), {id: cpt.id, nom: cpt.nom || cpt.id});
+		}
+		return m;
+	}
+	/** pour chaque compte : `ailleurs` = une autre chaîne s'en sert déjà (`chaine` = laquelle ; il ne se coche pas ici) ;
+	 *  `ici` = il est à cette chaîne (coché ici, ou relié depuis elle : `nouveau`, à cocher) ; `relie_depuis` = relié depuis
+	 *  une autre chaîne qui ne s'en sert pas encore (il reste libre). Ordre : ceux d'ici, les libres, ceux des autres chaînes. */
+	function rangerComptes(L, c) {
+		const autres = comptesDesChaines(c), chaines = new Map(liste().comptes.map((x) => [x.id, x.nom || x.id]));
+		const coches = new Set((lire(c).publication_auto?.comptes || []).map((a) => String(a.id)));
+		const R = L.map(({etiquette, ...a}) => {
+			const lab = String(etiquette || '').startsWith('clap:') ? String(etiquette).slice(5) : null, autre = autres.get(a.id);
+			if (autre) return {...a, ailleurs: true, chaine: autre};
+			if (coches.has(a.id)) return {...a, ici: true};
+			if (lab === c) return {...a, ici: true, nouveau: true};
+			return lab && chaines.has(lab) ? {...a, relie_depuis: {id: lab, nom: chaines.get(lab)}} : a;
+		});
+		const rang = (a) => (a.ici ? 0 : a.ailleurs ? 2 : 1);
+		return R.sort((a, b) => rang(a) - rang(b));
+	}
 	const FICHIER_CLE_PFM = path.join(D, 'cle-postforme.txt');
 	const clePFM = () => process.env.POSTFORME_API_KEY || (fs.existsSync(FICHIER_CLE_PFM) ? fs.readFileSync(FICHIER_CLE_PFM, 'utf8').trim() : '');
 	async function pfm(chemin, {method = 'GET', corps, cle = clePFM(), delai = 30000} = {}) {
@@ -293,31 +320,41 @@ export function installer(ctx) {
 		try { execFileSync(PY, [path.join(RACINE, 'outils', 'horaires.py'), '--compte', compteDe(compte), 'revenir', '--client'], {cwd: RACINE, encoding: 'utf8', env: ENV_CLAUDE}); envoyer(res, 200, '{}'); }
 		catch (e) { envoyer(res, 400, JSON.stringify({erreur: String(e.stderr || e.message).trim().split('\n').pop()})); }
 	},
-	// Les comptes de réseaux que l'utilisateur a reliés chez Post for Me.
-	async 'GET /api/postforme/comptes'(req, res) {
+	// Les comptes de réseaux que l'utilisateur a reliés chez Post for Me, chacun avec la chaîne à laquelle il appartient
+	// (comptesDesChaines) : ceux de cette chaîne d'abord, puis les libres, puis ceux des autres chaînes (non cochables).
+	async 'GET /api/postforme/comptes'(req, res, u) {
 		if (!clePFM()) return envoyer(res, 400, JSON.stringify({erreur: 'Pas de clé Post for Me.'}));
+		const c = compteDe(u?.searchParams?.get('compte'));
 		try { const {r, j} = await pfm('/v1/social-accounts?limit=100', {delai: 15000});
 			if (!r.ok) return envoyer(res, 400, JSON.stringify({erreur: messagePFM(r, j)}));
-			const comptes = (j.data || []).map((a) => ({id: String(a.id || ''), platform: String(a.platform || ''), nom: String(a.username || a.platform || ''), actif: a.status !== 'disconnected', pris: RESEAUX_OK.has(a.platform)})).filter((a) => a.id);
-			envoyer(res, 200, JSON.stringify({comptes, relier: RESEAUX_RELIER}));
+			const comptes = rangerComptes((j.data || []).map((a) => ({id: String(a.id || ''), platform: String(a.platform || ''), nom: String(a.username || a.platform || ''), actif: a.status !== 'disconnected', pris: RESEAUX_OK.has(a.platform), etiquette: a.external_id || null})).filter((a) => a.id), c);
+			envoyer(res, 200, JSON.stringify({compte: c, comptes, relier: RESEAUX_RELIER}));
 		} catch { envoyer(res, 400, JSON.stringify({erreur: 'Post for Me ne répond pas : vérifie ta connexion à Internet.'})); }
 	},
-	// « Relier mon TikTok » : Post for Me donne une adresse où l'utilisateur autorise la publication sur son compte.
+	// « Relier mon TikTok » : Post for Me donne une adresse où l'utilisateur autorise la publication sur son compte. Le compte
+	// relié porte l'étiquette de la chaîne d'où il a été relié (external_id = « clap:<chaîne> ») : Clap le range tout seul dans
+	// cette chaîne, et Post for Me refuse qu'une autre chaîne le relie de nouveau sous une autre étiquette.
 	async 'POST /api/postforme/relier'(req, res) {
-		const {platform} = await corpsJson(req);
+		const {platform, compte} = await corpsJson(req); const c = compteDe(compte);
 		if (!RESEAUX_RELIER.includes(platform)) return envoyer(res, 400, JSON.stringify({erreur: 'Ce réseau se relie depuis le site de Post for Me.'}));
-		try { const {r, j} = await pfm('/v1/social-accounts/auth-url', {method: 'POST', corps: {platform, permissions: ['posts', 'feeds'], ...(platform === 'instagram' ? {platform_data: {instagram: {connection_type: 'instagram'}}} : {})}, delai: 15000});
+		try { const {r, j} = await pfm('/v1/social-accounts/auth-url', {method: 'POST', corps: {platform, permissions: ['posts', 'feeds'], external_id: ETIQUETTE(c), ...(platform === 'instagram' ? {platform_data: {instagram: {connection_type: 'instagram'}}} : {})}, delai: 15000});
 			envoyer(res, r.ok && j.url ? 200 : 400, JSON.stringify(r.ok && j.url ? {url: j.url} : {erreur: messagePFM(r, j)}));
 		} catch { envoyer(res, 400, JSON.stringify({erreur: 'Post for Me ne répond pas : vérifie ta connexion à Internet.'})); }
 	},
 	// Ce clic est l'accord écrit de l'utilisateur pour que Clap publie seul ses vidéos finies, à l'heure prévue.
 	async 'POST /api/publication-auto'(req, res) {
 		const {compte, actif, comptes} = await corpsJson(req); const c = compteDe(compte);
+		// un compte de réseau n'appartient qu'à une seule chaîne : sinon les vidéos de deux chaînes partiraient au même endroit
+		const pris = comptesDesChaines(c);
+		const deja = (Array.isArray(comptes) ? comptes : []).filter((a) => a && pris.has(String(a.id)));
+		if (deja.length) return envoyer(res, 400, JSON.stringify({erreur: `${deja.map((a) => (NOM_RESEAU[a.platform] || a.platform) + ' · ' + (a.nom || '')).join(', ')} : ce compte publie déjà pour la chaîne « ${pris.get(String(deja[0].id)).nom} ». Un compte ne sert qu'à une seule chaîne.`}));
 		const r = modifier(c, (e) => {
 			const L = (Array.isArray(comptes) ? comptes : []).filter((a) => a && RESEAUX_OK.has(a.platform) && /^[A-Za-z0-9_-]{4,64}$/.test(String(a.id))).map((a) => ({id: String(a.id), platform: a.platform, nom: String(a.nom || '').slice(0, 80)})).slice(0, 20);
 			const pa = {...(e.publication_auto || {}), actif: !!actif && L.length > 0, comptes: L, service: 'postforme'}; delete pa.profil; delete pa.reseaux;
 			if (pa.actif) pa.accord = {date: new Date().toISOString(), texte: `J'autorise Clap à publier seul, en mon nom, mes vidéos validées par le contrôleur sur ${L.map((a) => (NOM_RESEAU[a.platform] || a.platform) + ' (' + a.nom + ')').join(', ')}, à l'heure prévue, avec leurs textes, sans les revoir une par une.`};
 			e.publication_auto = pa; return pa; });
+		// l'étiquette de la chaîne sur chaque compte coché (pour qu'il se range tout seul ici, même après une reconnexion)
+		for (const a of r.comptes || []) pfm(`/v1/social-accounts/${encodeURIComponent(a.id)}`, {method: 'PATCH', corps: {external_id: ETIQUETTE(c)}, delai: 15000}).catch(() => {});
 		envoyer(res, 200, JSON.stringify(r));
 	},
 	// « Réessayer l'envoi » : une vidéo déjà décidée dont l'envoi chez Post for Me a échoué (ce clic vaut un nouvel accord).
