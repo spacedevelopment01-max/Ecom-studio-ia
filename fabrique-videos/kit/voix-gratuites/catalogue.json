@@ -1,0 +1,182 @@
+[
+ {
+  "id": "q-conteur",
+  "nom": "Le conteur",
+  "description": "Homme, la cinquantaine : grave, posé, il tient en haleine.",
+  "pour": "Histoires vraies, mystères, récits",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d'homme français d'une cinquantaine d'années, grave et posée, ton de conteur captivant, rythme lent avec des silences qui créent le suspense, accent français standard."
+ },
+ {
+  "id": "q-ombre",
+  "nom": "L'ombre",
+  "description": "Homme : rauque, presque chuchoté, inquiétant.",
+  "pour": "Horreur, frissons",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d'homme français grave et rauque, presque chuchotée, lente et inquiétante, souffle audible, comme quelqu'un qui raconte une histoire d'horreur dans le noir, accent français standard."
+ },
+ {
+  "id": "q-minuit",
+  "nom": "La dame de minuit",
+  "description": "Femme : douce, chuchotée, glaçante.",
+  "pour": "Horreur, légendes",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française douce mais glaçante, chuchotée, très lente, comme une conteuse qui sait quelque chose de terrible, ton calme qui fait peur, accent français standard."
+ },
+ {
+  "id": "q-petillante",
+  "nom": "Pétillante",
+  "description": "Jeune femme : pétillante, souriante, pleine d’énergie.",
+  "pour": "Anecdotes, animaux, bonne humeur",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de jeune femme française pétillante et souriante, très énergique, rythme vif, ton enthousiaste et complice, comme une animatrice qui annonce une super nouvelle, accent français standard."
+ },
+ {
+  "id": "q-raleur",
+  "nom": "Le râleur",
+  "description": "Homme : gouailleur, il râle et ça fait rire.",
+  "pour": "Humour décalé, gros mots permis",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d'homme français gouailleur, accent populaire, ton exaspéré et comique, rythme vif, comme un pote qui raconte une galère en râlant, grossier mais drôle."
+ },
+ {
+  "id": "q-epique",
+  "nom": "L'épique",
+  "description": "Homme : puissant et solennel, comme une bande-annonce de film.",
+  "pour": "Batailles, records, grands destins",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d'homme français puissante et profonde, ton épique et solennel, comme la bande-annonce d'un grand film historique, rythme ample, intensité qui monte, accent français standard."
+ },
+ {
+  "id": "q-documentaire",
+  "nom": "La documentariste",
+  "description": "Femme, la quarantaine : claire, posée, passionnée.",
+  "pour": "Sciences, nature, explications",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française d'une quarantaine d'années, claire et posée, ton de documentaire passionné, diction nette, chaleureuse, accent français standard."
+ },
+ {
+  "id": "q-prof",
+  "nom": "Le prof passionné",
+  "description": "Homme, la trentaine : enthousiaste, il explique simplement.",
+  "pour": "Expliqué simplement, astuces",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d'homme français d'environ trente-cinq ans, enthousiaste et pédagogue, ton clair et vivant, comme un professeur qu'on adore écouter, accent français standard."
+ },
+ {
+  "id": "q-copine",
+  "nom": "La copine",
+  "description": "Jeune femme : complice, comme une confidence entre amies.",
+  "pour": "Vie quotidienne, potins, confidences",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française d'environ vingt-cinq ans, complice et naturelle, ton de confidence entre amies, un peu malicieuse, rythme décontracté, accent français standard."
+ },
+ {
+  "id": "q-papy",
+  "nom": "Papy",
+  "description": "Homme âgé : chaleureux, un peu voilé, plein de souvenirs.",
+  "pour": "Souvenirs, histoire, nostalgie",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d'homme français d'environ soixante-quinze ans, chaleureuse et un peu voilée, ton tendre de grand-père qui raconte ses souvenirs, rythme lent, accent français standard."
+ },
+ {
+  "id": "q-ado",
+  "nom": "L'ado",
+  "description": "Jeune homme : décontracté, rapide, un brin moqueur.",
+  "pour": "Jeux vidéo, défis, tendances",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix de jeune homme français d'environ dix-huit ans, décontractée et rapide, ton enjoué et un peu moqueur, langage de tous les jours, accent français standard."
+ },
+ {
+  "id": "q-flash",
+  "nom": "Le flash info",
+  "description": "Homme : net et assuré, comme au journal télévisé.",
+  "pour": "Actualité, faits marquants",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d'homme français d'une quarantaine d'années, ton de présentateur de journal télévisé, net et assuré, rythme soutenu, diction parfaite, accent français standard."
+ },
+ {
+  "id": "q-commentateur",
+  "nom": "Le commentateur",
+  "description": "Homme : survolté, comme un commentateur de match.",
+  "pour": "Sport, courses, compétitions",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d'homme français survoltée de commentateur sportif, très énergique, la voix qui monte dans l'action, rythme rapide, passion débordante, accent français standard."
+ },
+ {
+  "id": "q-enqueteuse",
+  "nom": "L'enquêtrice",
+  "description": "Femme, la trentaine : grave et calme, comme un polar.",
+  "pour": "Faits divers anciens, énigmes, polars",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française d'environ trente-cinq ans, grave et calme, ton de narratrice de polar, sobre et intense, rythme posé, accent français standard."
+ },
+ {
+  "id": "q-zen",
+  "nom": "La voix zen",
+  "description": "Femme : douce, lente, apaisante.",
+  "pour": "Hypnotique, détente, satisfaisant",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française douce et apaisante, très lente, presque murmurée, ton calme et enveloppant, comme pour une méditation, accent français standard."
+ },
+ {
+  "id": "q-pince",
+  "nom": "Le pince-sans-rire",
+  "description": "Homme, la trentaine : ironique, pince-sans-rire.",
+  "pour": "Humour, absurde, ironie",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d'homme français d'une trentaine d'années, flegmatique et ironique, ton pince-sans-rire, débit posé, un humour sec qui ne rit jamais de ses propres blagues, accent français standard."
+ },
+ {
+  "id": "q-aventurier",
+  "nom": "L'aventurier",
+  "description": "Homme, la quarantaine : chaleureux et émerveillé.",
+  "pour": "Voyages, pays, explorations",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d'homme français d'une quarantaine d'années, chaude et énergique, ton d'aventurier qui raconte un voyage incroyable, plein d'émerveillement, accent français standard."
+ },
+ {
+  "id": "q-conteuse",
+  "nom": "La conteuse",
+  "description": "Femme, la cinquantaine : chaleureuse et envoûtante.",
+  "pour": "Contes, mythes, légendes",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française d'une cinquantaine d'années, chaleureuse et envoûtante, ton de conteuse au coin du feu, rythme lent et musical, accent français standard."
+ },
+ {
+  "id": "q-quiz",
+  "nom": "L'animateur",
+  "description": "Homme, la trentaine : dynamique, comme un animateur de jeu.",
+  "pour": "Quiz, vrai ou faux, jeux",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d'homme français d'une trentaine d'années, dynamique et souriante, ton d'animateur de jeu télévisé, rythme entraînant, un brin de suspense, accent français standard."
+ },
+ {
+  "id": "q-mamie",
+  "nom": "Mamie",
+  "description": "Femme âgée : tendre et malicieuse.",
+  "pour": "Astuces, souvenirs, tendresse",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française d'environ soixante-quinze ans, tendre et malicieuse, ton de grand-mère qui partage ses secrets, rythme posé, accent français standard."
+ }
+]

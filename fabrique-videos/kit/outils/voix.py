@@ -127,11 +127,11 @@ def gratuite(dossier, voix):
     d = pathlib.Path(dossier) / 'dialogue.json'
     if d.exists():
         V = {x.get('voix') for x in json.loads(d.read_text(encoding='utf-8'))}
-        g = [voix_libre.est_gratuite(compte, v) for v in V]
+        g = [voix_libre.est_gratuite(compte, v, catalogue_aussi=True) for v in V]
         if any(g) and not all(g):
             print("Ce sketch mélange des voix gratuites et des voix ElevenLabs : prends des voix d'une seule sorte pour toutes les répliques."); sys.exit(1)
         return bool(g) and all(g)
-    return voix_libre.est_gratuite(compte, voix)
+    return voix_libre.est_gratuite(compte, voix, catalogue_aussi=True)
 
 def voix_gratuite(dossier, voix, args):
     """la voix gratuite : rien à payer, fabriquée sur cet ordinateur (outils/voix_libre.py). Mêmes garde-fous que la voix payée."""

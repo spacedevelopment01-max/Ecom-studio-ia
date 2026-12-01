@@ -25,10 +25,11 @@ print(json.dumps({"t": t, "m": v.morceaux(t), "long": v.morceaux(" ".join(["Une 
   });
   it("la réécoute compare les mots dits aux mots écrits", () => {
     const r = JSON.parse(py(`import json, voix_libre as v
-print(json.dumps([v.ressemblance("Le navire est vide.", "le navire est vide"), v.ressemblance("Le navire est vide et personne ne sait pourquoi.", "le navire"), v.ressemblance("x", None)]))`));
+print(json.dumps([v.ressemblance("Le navire est vide.", "le navire est vide"), v.ressemblance("Le navire est vide et personne ne sait pourquoi.", "le navire"), v.ressemblance("x", None), v.ressemblance("Ils étaient trois cents.", "Ils étaient 300.")]))`));
     expect(r[0]).toBe(1);
     expect(r[1]).toBeLessThan(0.6);
     expect(r[2]).toBe(1); // sans transcription, on ne bloque pas
+    expect(r[3]).toBe(1); // « 300 » ou « trois cents » : la même chose dite
   });
   it("choisit la carte graphique si elle est assez forte, sinon le processeur, et dit ce que ça prendra", () => {
     const r = JSON.parse(py(`import json, voix_libre as v
@@ -79,6 +80,60 @@ describe("outils/voix.py : une chaîne à la voix gratuite ne paie rien", () => 
   });
 });
 
+describe("les voix gratuites prêtes de Clap, et 3 gratuites + 3 ElevenLabs à chaque proposition", () => {
+  const cat = JSON.parse(lire("voix-gratuites/catalogue.json"));
+  it("20 voix françaises, chacune avec son extrait, sa référence et ce à quoi elle sert", () => {
+    expect(cat.length).toBe(20);
+    expect(new Set(cat.map((x: any) => x.id)).size).toBe(20);
+    for (const x of cat) {
+      expect(x.id).toMatch(/^q-[a-z-]+$/);
+      expect(x.langue).toBe("fr");
+      expect(x.pour.length).toBeGreaterThan(3);
+      for (const f of ["extrait.mp3", "reference.flac", "reference.txt"]) expect(fs.existsSync(path.join(KIT, "voix-gratuites", x.id, f))).toBe(true);
+    }
+    expect(new Set(cat.map((x: any) => x.genre))).toEqual(new Set(["homme", "femme"]));
+  });
+  it("une voix prête se range dans la chaîne, et outils/voix.py la reconnaît comme gratuite", () => {
+    const compte = "essai-catalogue-" + process.pid, C = path.join(KIT, "donnees", "comptes", compte);
+    fs.mkdirSync(path.join(C, "videos", "v1"), { recursive: true });
+    try {
+      const r = JSON.parse(execFileSync("python3", ["outils/voix_libre.py", "--catalogue", compte, "--id", "q-conteur"], { cwd: KIT, encoding: "utf8" }));
+      expect(r).toMatchObject({ id: "q-conteur", extrait: "voix/q-conteur/extrait.mp3", moteur: "qwen", gratuite: true });
+      expect(JSON.parse(fs.readFileSync(path.join(C, "voix", "q-conteur", "voix.json"), "utf8")).moteur).toBe("qwen");
+      // une voix prête pas encore rangée est déjà gratuite pour outils/voix.py
+      fs.writeFileSync(path.join(C, "reglages.json"), JSON.stringify({ voix: { id: "q-ombre", moteur: "qwen" } }));
+      fs.writeFileSync(path.join(C, "videos", "v1", "texte_joue.txt"), "Une phrase.");
+      expect(execFileSync("python3", ["outils/voix.py", path.join(C, "videos", "v1")], { cwd: KIT, encoding: "utf8" })).toMatch(/Prix : 0,00 €/);
+    } finally { fs.rmSync(C, { recursive: true, force: true }); }
+  });
+  it("les consignes : 6 voix adaptées à la demande, 3 gratuites et 3 ElevenLabs ; la page les range en deux groupes", () => {
+    const c = lire("CLAUDE.md"), p = lire("app/page.html"), s = lire("app/serveur.mjs");
+    expect(c).toMatch(/## Proposer des voix/);
+    expect(c).toMatch(/\*\*3 voix gratuites\*\* et \*\*3 voix ElevenLabs\*\*/);
+    expect(c).toMatch(/\*\*6 voix\*\* : 3 voix gratuites et, si sa clé ElevenLabs est enregistrée, 3 voix de sa bibliothèque ElevenLabs/);
+    expect(p).toMatch(/function groupesVoix\(L\)/);
+    expect(p).toMatch(/ElevenLabs · payantes, environ \$\{euros\(prixVoixVideo\(\)\)\} par vidéo/);
+    expect(p).toMatch(/Toutes les voix gratuites de Clap/);
+    expect(s).toMatch(/function rangerCatalogue\(c, id\)/);
+    expect(s).toMatch(/u\.pathname\.startsWith\('\/voix-gratuites\/'\)/);
+  });
+});
+
+describe("les autres langues : la voix gratuite de secours (Chatterbox, à part)", () => {
+  const v = lire("outils/voix_libre.py"), vs = lire("outils/voix_secours.py"), c = lire("CLAUDE.md");
+  it("13 langues que Qwen ne parle pas, installées dans leur propre Python, et utilisées toutes seules par la fabrication", () => {
+    const r = JSON.parse(py(`import json, voix_libre as v
+print(json.dumps({"s": sorted(v.SECOURS), "q": sorted(v.LANGUES), "commun": sorted(set(v.SECOURS) & set(v.LANGUES))}))`));
+    expect(r.s).toEqual(["ar", "da", "el", "fi", "he", "hi", "ms", "nl", "no", "pl", "sv", "sw", "tr"]);
+    expect(r.commun).toEqual([]);
+    expect(v).toMatch(/PY_SECOURS = RACINE \/ 'systeme' \/ 'python-secours'/);
+    expect(v).toMatch(/'--no-deps', 'chatterbox-tts==0\.1\.7'/);
+    expect(v).toMatch(/if autre: S = Secours\(\)/);
+    expect(vs).toMatch(/ChatterboxMultilingualTTS\.from_pretrained/);
+    expect(c).toMatch(/\*\*Les autres langues\*\*/);
+  });
+});
+
 describe("le serveur, Pilote et la page", () => {
   const s = lire("app/serveur.mjs"), a = lire("app/auto.mjs"), p = lire("app/page.html"), c = lire("CLAUDE.md");
   it("la voix choisie garde « moteur: qwen » dans reglages.json, et la retire pour une voix ElevenLabs", () => {
@@ -96,7 +151,7 @@ describe("le serveur, Pilote et la page", () => {
     expect(s).toMatch(/attend son tour pour la voix gratuite/);
   });
   it("Pilote : la voix gratuite remplace la clé ElevenLabs, et s'allume sans plafond", () => {
-    expect(s).toMatch(/voixGratuite\(c\) \? \{id: 'voix', obligatoire: true, ok: voixLibrePrete\(\), titre: 'Ta voix gratuite est installée'/);
+    expect(s).toMatch(/voixGratuite\(c\) \? \{id: 'voix', obligatoire: true, ok: LANGUES_SECOURS\.includes\(reglagesDe\(c\)\.langue\) \? !!etatVoixLibre\(\)\.secours\.prete : voixLibrePrete\(\), titre: 'Ta voix gratuite est installée'/);
     expect(a).toMatch(/actif: !!actif && \(plafond > 0 \|\| gratuite\)/);
     expect(a).toMatch(/Il ne paiera aucune voix\./);
   });

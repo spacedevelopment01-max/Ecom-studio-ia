@@ -10,6 +10,15 @@
   python3 outils/voix_libre.py --ma-voix <compte> --id <id> --nom "<nom>" --fichier <enregistrement> [--phrase "<phrase>"]
         -> la voix du client lui-même, d'après un enregistrement de 5 à 60 secondes (seulement sa voix, ou celle d'une
            personne qui l'a accepté par écrit)
+  python3 outils/voix_libre.py --liste      -> les voix gratuites prêtes de Clap (voix-gratuites/catalogue.json), en JSON (gratuit)
+  python3 outils/voix_libre.py --catalogue <compte> --id <id>
+        -> range une voix prête de Clap dans la chaîne (voix/<id>/), avec son extrait ; affiche la voix en JSON. Gratuit, instantané,
+           et possible même avant d'installer la voix gratuite (il faudra l'installer pour qu'elle lise les vidéos)
+  python3 outils/voix_libre.py --installer-secours
+        -> installe la voix gratuite des langues que Qwen ne parle pas (Chatterbox : arabe, danois, grec, finnois, hébreu, hindi,
+           malais, néerlandais, norvégien, polonais, suédois, swahili, turc), à part, une seule fois, environ 4,5 Go
+  python3 outils/voix_libre.py --secours-base <compte> --phrase "<phrase dans la langue de la chaîne>"
+        -> la voix de base de ces langues (voix/s-base/), avec son extrait
   python3 outils/voix_libre.py <dossier de la vidéo> [--voix <id>]
         -> fabrique voix.mp3 (c'est outils/voix.py qui l'appelle quand la voix de la chaîne est une voix gratuite)
 
@@ -35,6 +44,12 @@ MODELES = {
 TAILLES_GO = {'design': 4.3, 'copie_grand': 4.3, 'copie_petit': 2.4}
 LANGUES = {'fr': 'French', 'en': 'English', 'es': 'Spanish', 'de': 'German', 'it': 'Italian', 'pt': 'Portuguese',
            'ru': 'Russian', 'ja': 'Japanese', 'ko': 'Korean', 'zh': 'Chinese'}
+# Les langues que Qwen ne parle pas : la voix gratuite de secours, Chatterbox Multilingual (Resemble AI, licence MIT), installée
+# à part (systeme/python-secours : il demande d'autres versions d'outils que Qwen) et lancée par outils/voix_secours.py
+SECOURS = {'ar': 'arabe', 'da': 'danois', 'el': 'grec', 'fi': 'finnois', 'he': 'hébreu', 'hi': 'hindi', 'ms': 'malais',
+           'nl': 'néerlandais', 'no': 'norvégien', 'pl': 'polonais', 'sv': 'suédois', 'sw': 'swahili', 'tr': 'turc'}
+PY_SECOURS = RACINE / 'systeme' / 'python-secours' / ('Scripts/python.exe' if WIN else 'bin/python3')
+FICHIERS_SECOURS = ['ve.pt', 't3_mtl23ls_v2.safetensors', 's3gen.pt', 'grapheme_mtl_merged_expanded_v1.json', 'conds.pt', 'Cangjie5_TC.json']
 CARTE_MIN_GO = 6       # en dessous, la carte est trop petite : le processeur fait le travail
 # Sur le processeur, toujours la petite version pour lire les vidéos : aussi rapide que la grande sur un processeur, bien copiée
 # (essai du 1er décembre 2026), et elle laisse de la mémoire au reste de Clap (environ 2,5 Go au lieu de 7).
@@ -55,6 +70,14 @@ def ecrire_etat(**k):
 
 def prete():
     return lire_etat().get('etat') == 'prete'
+
+
+def ecrire_secours(**k):
+    e = lire_etat(); x = {**(e.get('secours') or {}), **k}; return ecrire_etat(secours=x)
+
+
+def secours_prete():
+    return (lire_etat().get('secours') or {}).get('etat') == 'prete' and PY_SECOURS.exists()
 
 
 # ——— ce que l'ordinateur peut faire ———
@@ -180,6 +203,87 @@ def installer():
         print('La voix gratuite ne s’installe pas :', d); sys.exit(3)
 
 
+def installer_secours():
+    """la voix gratuite des autres langues (Chatterbox), dans son propre Python : gratuit, une seule fois, environ 4,5 Go"""
+    M = materiel()
+    ecrire_secours(etat='installation', pid=os.getpid(), erreur=None, etape='Je prépare', pourcent=1, debut=time.strftime('%Y-%m-%dT%H:%M:%S'))
+    try:
+        dv = PY_SECOURS.parent.parent; uv = RACINE / 'systeme' / 'uv' / ('uv.exe' if WIN else 'uv')
+        if not PY_SECOURS.exists():
+            r = subprocess.run([str(uv), 'venv', '--quiet', '--python', '3.12', str(dv)] if uv.exists() else [sys.executable, '-m', 'venv', str(dv)], capture_output=True, text=True)
+            if r.returncode: raise RuntimeError('le Python des autres langues ne se crée pas : ' + (r.stderr or r.stdout)[-400:])
+        base = [str(uv), 'pip', 'install', '--quiet', '--python', str(PY_SECOURS)] if uv.exists() else [str(PY_SECOURS), '-m', 'pip', 'install', '--quiet']
+        def pip(args, etape, pc):
+            ecrire_secours(etape=etape, pourcent=pc)
+            r = subprocess.run(base + args, capture_output=True, text=True)
+            if r.returncode: raise RuntimeError('installation impossible : ' + (r.stderr or r.stdout)[-600:])
+        index = [] if MAC else ['--index-url', 'https://download.pytorch.org/whl/' + ('cu124' if M['appareil'] == 'carte' else 'cpu')]
+        pip(['torch==2.6.0', 'torchaudio==2.6.0'] + index, 'J’installe le moteur de calcul', 5)
+        pip(['numpy<2', 'librosa==0.11.0', 's3tokenizer', 'transformers==5.2.0', 'diffusers==0.29.0', 'resemble-perth', 'conformer==0.3.2',
+             'safetensors==0.5.3', 'pyloudnorm', 'omegaconf', 'huggingface_hub', 'soundfile'], 'J’installe les outils de la voix', 20)
+        pip(['--no-deps', 'chatterbox-tts==0.1.7'], 'J’installe la voix', 28)
+        ecrire_secours(etape='Je télécharge la voix des autres langues', pourcent=30)
+        code = ('from huggingface_hub import snapshot_download as s; s("ResembleAI/chatterbox", allow_patterns=%r)' % FICHIERS_SECOURS)
+        import threading
+        from huggingface_hub import constants
+        dossier = pathlib.Path(constants.HF_HUB_CACHE) / 'models--ResembleAI--chatterbox'; fini = threading.Event()
+        def suivre():
+            while not fini.wait(3): ecrire_secours(pourcent=int(30 + 60 * min(0.99, _taille_dossier(dossier) / (3.2 * 2**30))))
+        threading.Thread(target=suivre, daemon=True).start()
+        try:
+            for k in range(3):
+                r = subprocess.run([str(PY_SECOURS), '-c', code], capture_output=True, text=True)
+                if not r.returncode: break
+                if k == 2: raise RuntimeError('téléchargement interrompu : ' + (r.stderr or '')[-400:])
+                time.sleep(5)
+        finally: fini.set()
+        ecrire_secours(etape='Je fais un essai et je mesure la vitesse', pourcent=93)
+        E = D / 'voix-libre-essai'; E.mkdir(parents=True, exist_ok=True)
+        S = Secours(); t = time.time()
+        try: w, sr = S.dire('Dit is de gratis stem van Clap. Ik vertel jouw verhalen, rechtstreeks op je computer.', 'nl', None)
+        finally: S.fermer()
+        v = round((time.time() - t) / max(0.5, len(w) / sr), 1)
+        ecrire_secours(etat='prete', etape='Prête', pourcent=100, vitesse=v, pid=None, fin=time.strftime('%Y-%m-%dT%H:%M:%S'))
+        print(f'Voix gratuite des autres langues installée. Vitesse mesurée : {v} secondes de calcul par seconde de voix.')
+    except Exception as x:
+        d = str(x)[-800:]
+        ecrire_secours(etat='erreur', erreur='L’installation n’a pas abouti. Relance-la (elle reprend où elle en était) ; si ça recommence, envoie le rapport au support (Coulisses › Aide).',
+                       detail=d, pid=None)
+        print('La voix des autres langues ne s’installe pas :', d); sys.exit(3)
+
+
+class Secours:
+    """Chatterbox, lancé une fois dans son propre Python ; il reçoit les morceaux un par un (outils/voix_secours.py --serveur)"""
+    def __init__(self):
+        if not PY_SECOURS.exists(): raise RuntimeError('la voix des autres langues n’est pas installée')
+        self.p = subprocess.Popen([str(PY_SECOURS), str(RACINE / 'outils' / 'voix_secours.py'), '--serveur'], stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding='utf-8', bufsize=1)
+        self._lire()
+        self.n = 0
+
+    def _lire(self):
+        while True:
+            l = self.p.stdout.readline()
+            if not l: raise RuntimeError('la voix des autres langues s’est arrêtée')
+            try: return json.loads(l)
+            except Exception: continue
+
+    def dire(self, texte, langue, reference):
+        import tempfile
+        self.n += 1; f = pathlib.Path(tempfile.gettempdir()) / f'clap-secours-{os.getpid()}-{self.n}.wav'
+        self.p.stdin.write(json.dumps({'langue': langue, 'texte': texte, 'sortie': str(f), 'reference': str(reference) if reference else None}) + '\n'); self.p.stdin.flush()
+        r = self._lire()
+        if not r.get('ok'): raise RuntimeError(r.get('erreur') or 'morceau impossible')
+        w, sr = lire_wav(f)
+        try: f.unlink()
+        except OSError: pass
+        return w, sr
+
+    def fermer(self):
+        try: self.p.stdin.close(); self.p.wait(timeout=20)
+        except Exception: self.p.kill()
+
+
 def essai():
     """crée une petite voix d'essai, la copie sur une autre phrase, et mesure le temps de calcul par seconde de voix"""
     E = D / 'voix-libre-essai'; E.mkdir(parents=True, exist_ok=True)
@@ -303,9 +407,18 @@ def entendu(w, sr, code_langue):
         _whisper = False; return None
 
 
+# les nombres : la transcription écrit « 300 » quand le texte dit « trois cents » (et l'inverse) ; on ne les compare pas
+NOMBRES = set('zero un une deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize vingt vingts trente '
+              'quarante cinquante soixante cent cents mille million millions milliard milliards et premier premiere er e eme'.split())
+
+
+def sans_nombres(L):
+    return [m for m in L if not m.isdigit() and m not in NOMBRES]
+
+
 def ressemblance(texte, transcrit):
     if transcrit is None: return 1.0
-    return difflib.SequenceMatcher(None, mots(texte), mots(transcrit)).ratio()
+    return difflib.SequenceMatcher(None, sans_nombres(mots(texte)), sans_nombres(mots(transcrit))).ratio()
 
 
 def bon_morceau(fabriquer, texte, code_langue, essais=3, seuil=0.88):
@@ -349,8 +462,34 @@ def morceaux(t, maxi=220):
 
 
 # ——— une voix ———
+CATALOGUE = RACINE / 'voix-gratuites'
+
+
 def dossier_voix(compte, vid):
     return D / 'comptes' / compte / 'voix' / vid
+
+
+def reference_de(V):
+    for n in ('reference.wav', 'reference.flac'):
+        if (V / n).exists(): return V / n
+    return None
+
+
+def catalogue():
+    try: return json.loads((CATALOGUE / 'catalogue.json').read_text(encoding='utf-8'))
+    except Exception: return []
+
+
+def ranger_catalogue(compte, vid):
+    """copie une voix prête de Clap dans la chaîne (voix/<id>/) ; rend sa fiche pour la page"""
+    x = next((y for y in catalogue() if y['id'] == vid), None)
+    if not x: print('Cette voix n’est pas dans les voix prêtes de Clap :', vid); sys.exit(1)
+    if not (D / 'comptes' / compte).is_dir(): print('Compte inconnu :', compte); sys.exit(1)
+    S, V = CATALOGUE / vid, dossier_voix(compte, vid); V.mkdir(parents=True, exist_ok=True)
+    for f in ('reference.flac', 'reference.txt', 'extrait.mp3'): shutil.copyfile(S / f, V / f)
+    (V / 'voix.json').write_text(json.dumps({'moteur': 'qwen', 'id': vid, 'nom': x['nom'], 'description': x['description'],
+                                             'pour': x.get('pour'), 'langue': x.get('langue', 'fr'), 'catalogue': True}, ensure_ascii=False, indent=1), encoding='utf-8')
+    return {'id': vid, 'nom': x['nom'], 'description': x['description'], 'extrait': f'voix/{vid}/extrait.mp3', 'moteur': 'qwen', 'gratuite': True}
 
 
 def fiche(compte, vid):
@@ -359,9 +498,10 @@ def fiche(compte, vid):
     except Exception: return None
 
 
-def est_gratuite(compte, vid):
+def est_gratuite(compte, vid, catalogue_aussi=False):
+    """une voix gratuite de cette chaîne (ou, avec catalogue_aussi, une voix prête de Clap, rangée dans la chaîne au besoin)"""
     x = fiche(compte, vid) if compte and vid else None
-    return bool(x and x.get('moteur') == 'qwen')
+    return bool(x and x.get('moteur') == 'qwen') or (catalogue_aussi and any(y['id'] == vid for y in catalogue()))
 
 
 def langue_de(dossier=None, compte=None):
@@ -400,11 +540,32 @@ def creer(compte, vid, nom, description, phrase):
                       'note_lecture': round(note, 2)}, ensure_ascii=False))
 
 
+def secours_base(compte, phrase):
+    """la voix de base des autres langues (celle de Chatterbox), avec son extrait dans la langue de la chaîne"""
+    code = langue_de(compte=compte)
+    if code not in SECOURS: print(f'Cette chaîne parle {code} : la voix de base des autres langues ne sert qu’aux langues que Qwen ne parle pas.'); sys.exit(8)
+    if not secours_prete(): print('La voix gratuite des autres langues n’est pas installée : Coulisses › Tes vidéos › La voix.'); sys.exit(7)
+    phrase = nettoyer(phrase)
+    if len(phrase) < 40: print('La phrase de l’extrait doit faire au moins 40 caractères, dans la langue de la chaîne.'); sys.exit(1)
+    systeme.tour('voix', f'base {compte}')
+    S = Secours()
+    try: w, sr, note, n = bon_morceau(lambda: S.dire(phrase, code, None), phrase, code)
+    finally: S.fermer()
+    V = dossier_voix(compte, 's-base'); V.mkdir(parents=True, exist_ok=True)
+    ecrire_wav(V / 'extrait.wav', w, sr); vers_mp3(V / 'extrait.wav', V / 'extrait.mp3', '160k'); (V / 'extrait.wav').unlink()
+    x = {'moteur': 'qwen', 'modele': 'chatterbox', 'id': 's-base', 'nom': 'La voix de base', 'description': f'Voix gratuite en {SECOURS[code]}.',
+         'langue': code, 'note': round(note, 2), 'cree': time.strftime('%Y-%m-%d')}
+    (V / 'voix.json').write_text(json.dumps(x, ensure_ascii=False, indent=1), encoding='utf-8')
+    print(json.dumps({'id': 's-base', 'nom': x['nom'], 'description': x['description'], 'extrait': 'voix/s-base/extrait.mp3', 'moteur': 'qwen', 'gratuite': True}, ensure_ascii=False))
+
+
 def ma_voix(compte, vid, nom, fichier, phrase=None):
-    verifier_pret()
-    if not re.fullmatch(r'q-[a-z0-9-]{2,40}', vid): print('Identifiant de voix gratuite : « q- » suivi de lettres, chiffres ou tirets.'); sys.exit(1)
     code = langue_de(compte=compte); L = LANGUES.get(code)
-    if not L: print(f'La voix gratuite ne parle pas cette langue ({code}).'); sys.exit(8)
+    autre = code in SECOURS   # une langue que Qwen ne parle pas : la voix de secours copie l'enregistrement
+    if autre and not secours_prete(): print('La voix gratuite des autres langues n’est pas installée : Coulisses › Tes vidéos › La voix.'); sys.exit(7)
+    if not autre: verifier_pret()
+    if not re.fullmatch(r'q-[a-z0-9-]{2,40}', vid): print('Identifiant de voix gratuite : « q- » suivi de lettres, chiffres ou tirets.'); sys.exit(1)
+    if not L and not autre: print(f'La voix gratuite ne parle pas cette langue ({code}).'); sys.exit(8)
     V = dossier_voix(compte, vid); V.mkdir(parents=True, exist_ok=True)
     brut = V / 'enregistrement.wav'
     subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-i', str(fichier), '-ac', '1', '-ar', '24000', str(brut)], check=True, timeout=120)
@@ -415,12 +576,16 @@ def ma_voix(compte, vid, nom, fichier, phrase=None):
     if not texte or len(mots(texte)) < 6: print('Je n’entends pas assez de paroles dans l’enregistrement : parle normalement, près du micro, sans musique.'); sys.exit(9)
     ecrire_wav(V / 'reference.wav', w, sr); (V / 'reference.txt').write_text(texte.strip(), encoding='utf-8')
     systeme.tour('voix', f'ma voix {compte} {vid}')
-    phrase = nettoyer(phrase or 'Salut, c’est moi. À partir de maintenant, c’est avec ma voix que Clap raconte les histoires de ma chaîne.')
-    w2, sr2, note, n = bon_morceau(lambda: generer_copie([phrase], V / 'reference.wav', texte.strip(), L)[0], phrase, code)
+    phrase = nettoyer(phrase or ('Salut, c’est moi. À partir de maintenant, c’est avec ma voix que Clap raconte les histoires de ma chaîne.' if code == 'fr' else texte.strip()))
+    if autre:
+        S = Secours()
+        try: w2, sr2, note, n = bon_morceau(lambda: S.dire(phrase, code, V / 'reference.wav'), phrase, code)
+        finally: S.fermer()
+    else: w2, sr2, note, n = bon_morceau(lambda: generer_copie([phrase], V / 'reference.wav', texte.strip(), L)[0], phrase, code)
     ecrire_wav(V / 'extrait.wav', w2, sr2); vers_mp3(V / 'extrait.wav', V / 'extrait.mp3', '160k'); (V / 'extrait.wav').unlink()
     try: brut.unlink()
     except OSError: pass
-    x = {'moteur': 'qwen', 'id': vid, 'nom': nom, 'description': 'Ta propre voix', 'propre': True, 'langue': code,
+    x = {'moteur': 'qwen', **({'modele': 'chatterbox'} if autre else {}), 'id': vid, 'nom': nom, 'description': 'Ta propre voix', 'propre': True, 'langue': code,
          'note': round(note, 2), 'cree': time.strftime('%Y-%m-%d')}
     (V / 'voix.json').write_text(json.dumps(x, ensure_ascii=False, indent=1), encoding='utf-8')
     print(json.dumps({'id': vid, 'nom': nom, 'extrait': f'voix/{vid}/extrait.mp3', 'moteur': 'qwen', 'gratuite': True, 'propre': True,
@@ -431,40 +596,48 @@ def ma_voix(compte, vid, nom, fichier, phrase=None):
 def fabriquer(dossier, voix_id):
     """voix.mp3 d'une vidéo (narration : texte_joue.txt ; sketch : dialogue.json), avec la voix gratuite voix_id"""
     import numpy as np
-    verifier_pret()
     dossier = pathlib.Path(dossier).resolve(); compte = dossier.parent.parent.name
-    code = langue_de(dossier); L = LANGUES.get(code)
-    if not L: print(f'La voix gratuite ne parle pas cette langue ({code}) : choisis une voix ElevenLabs pour cette chaîne.'); sys.exit(8)
+    code = langue_de(dossier); L = LANGUES.get(code); autre = code in SECOURS
+    if not L and not autre: print(f'La voix gratuite ne parle pas cette langue ({code}) : choisis une voix ElevenLabs pour cette chaîne.'); sys.exit(8)
+    if autre and not secours_prete():
+        print(f'La voix gratuite en {SECOURS[code]} n’est pas installée : Coulisses › Tes vidéos › La voix › « Installer la voix des autres langues ».'); sys.exit(7)
+    if not autre: verifier_pret()
     dia = dossier / 'dialogue.json'
     if dia.exists(): lignes = [(x['voix'], nettoyer(x['texte']), 0.3) for x in json.loads(dia.read_text(encoding='utf-8'))]
     else: lignes = [(voix_id, t, p) for t, p in morceaux(nettoyer(systeme.lire_texte(dossier / 'texte_joue.txt')))]
     for v in {x[0] for x in lignes}:
-        if not est_gratuite(compte, v) or not (dossier_voix(compte, v) / 'reference.wav').exists():
-            print(f'La voix « {v} » n’est pas une voix gratuite de cette chaîne (voix/{v}/reference.wav manque).'); sys.exit(1)
+        if not est_gratuite(compte, v) and est_gratuite(compte, v, catalogue_aussi=True): ranger_catalogue(compte, v)
+        if not est_gratuite(compte, v) or not (reference_de(dossier_voix(compte, v)) or (autre and (fiche(compte, v) or {}).get('modele') == 'chatterbox')):
+            print(f'La voix « {v} » n’est pas une voix gratuite de cette chaîne (voix/{v}/reference manque).'); sys.exit(1)
     systeme.tour('voix', str(dossier))
     debut = time.time(); sr0 = None; parts = []; notes = []; reprises = 0
     AV = dossier / 'voix_libre_avancement.json'   # où en est la voix, lu par la page (morceau n sur total)
     def avance(fait): AV.write_text(json.dumps({'fait': fait, 'total': len(lignes), 'debut': debut}), encoding='utf-8')
     avance(0)
-    m = charger('copie'); prompts = {}
+    if autre: S = Secours()
+    else: m = charger('copie'); prompts = {}
     for v, t, pause in lignes:
         if not t: continue
-        if v not in prompts:
-            V = dossier_voix(compte, v)
-            prompts[v] = m.create_voice_clone_prompt(ref_audio=str(V / 'reference.wav'), ref_text=systeme.lire_texte(V / 'reference.txt').strip())
-        def un(v=v, t=t):
-            w, sr = m.generate_voice_clone(text=t, language=L, voice_clone_prompt=prompts[v]); return w[0], sr
+        if autre:
+            def un(v=v, t=t): return S.dire(t, code, reference_de(dossier_voix(compte, v)))
+        else:
+            if v not in prompts:
+                V = dossier_voix(compte, v)
+                prompts[v] = m.create_voice_clone_prompt(ref_audio=str(reference_de(V)), ref_text=systeme.lire_texte(V / 'reference.txt').strip())
+            def un(v=v, t=t):
+                w, sr = m.generate_voice_clone(text=t, language=L, voice_clone_prompt=prompts[v]); return w[0], sr
         w, sr, note, n = bon_morceau(un, t, code)
         sr0 = sr0 or sr; reprises += n - 1; notes.append(round(note, 2))
         parts += [np.asarray(w, dtype='float32'), np.zeros(int(sr0 * pause), dtype='float32')]
         print(f'Morceau {len(notes)}/{len(lignes)} : fait' + (f' (refait {n - 1} fois)' if n > 1 else ''), flush=True)
         avance(len(notes))
+    if autre: S.fermer()
     if not parts: print('Le texte est vide.'); sys.exit(1)
     tout = np.concatenate(parts); pic = float(np.max(np.abs(tout))) or 1.0
     tout = tout * min(1.0, 0.95 / pic)
     ecrire_wav(dossier / 'voix_libre.wav', tout, sr0)
     vers_mp3(dossier / 'voix_libre.wav', dossier / 'voix.mp3'); (dossier / 'voix_libre.wav').unlink()
-    info = {'moteur': 'qwen', 'voix': voix_id, 'modele': (lire_etat().get('modeles') or {}).get('copie'), 'appareil': lire_etat().get('appareil'),
+    info = {'moteur': 'qwen', 'voix': voix_id, 'modele': 'ResembleAI/chatterbox' if autre else (lire_etat().get('modeles') or {}).get('copie'), 'appareil': lire_etat().get('appareil'),
             'duree': round(len(tout) / sr0, 1), 'calcul_s': round(time.time() - debut), 'morceaux': len(notes), 'reprises': reprises,
             'notes': notes, 'faible': [i + 1 for i, x in enumerate(notes) if x < 0.88]}
     (dossier / 'voix_libre.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf-8')
@@ -488,6 +661,10 @@ def main():
             e = ecrire_etat(etat='erreur', erreur='L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.', pid=None)
         print(json.dumps({**{k: M[k] for k in ('appareil', 'carte', 'ram_go', 'version', 'taille_go', 'estimation', 'impossible')}, **e}, ensure_ascii=False, indent=1)); return
     if a[0] == '--installer': installer(); return
+    if a[0] == '--installer-secours': installer_secours(); return
+    if a[0] == '--secours-base': secours_base(a[1], arg(a, '--phrase', '')); return
+    if a[0] == '--liste': print(json.dumps(catalogue(), ensure_ascii=False, indent=1)); return
+    if a[0] == '--catalogue': print(json.dumps(ranger_catalogue(a[1], arg(a, '--id')), ensure_ascii=False)); return
     if a[0] == '--creer':
         creer(a[1], arg(a, '--id'), arg(a, '--nom', 'Ma voix'), arg(a, '--description', ''), arg(a, '--phrase', '')); return
     if a[0] == '--ma-voix':

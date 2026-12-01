@@ -433,6 +433,7 @@ button.famille-tete[aria-expanded="true"] .chevron { transform: rotate(225deg) t
 .choix-pop [aria-pressed="true"] { border-color: var(--craie) }
 .choix-pop small { color: var(--pale); font-size: 12.5px }
 .voix { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; background: var(--nuit-2); border: 1px solid var(--trait); border-radius: 12px; padding: 12px }
+.groupe-voix { margin: 8px 4px 2px; font-weight: 600 }
 .voix-gratuite { display: grid; gap: 10px; background: var(--nuit-2); border: 1px solid var(--trait); border-radius: 12px; padding: 14px; margin: 8px 0 }
 .lecture { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--craie); color: var(--craie-encre); display: grid; place-items: center; flex: none }
 .lecture.petite { width: 34px; height: 34px }
@@ -1145,6 +1146,9 @@ const A = {
 	installerVoixLibre: async () => { const V = E.voix_libre || {};
 		if (!(await confirmer({titre: 'Installer la voix gratuite ?', texte: `Je télécharge environ ${String(V.taille_go || 7).replace('.', ',')} Go, une seule fois, puis je fais un essai. Gratuit. Tu peux continuer à utiliser Clap pendant ce temps.`, oui: 'Oui, installe-la'}))) return;
 		const j = await poster('/api/voix-libre/installer', {}); if (!j.erreur) dire('C’est parti : j’installe la voix gratuite.'); },
+	installerSecours: async () => {
+		if (!(await confirmer({titre: 'Installer la voix gratuite de ta langue ?', texte: 'Je télécharge environ 4,5 Go, une seule fois, puis je fais un essai. Gratuit.', oui: 'Oui, installe-la'}))) return;
+		const j = await poster('/api/voix-libre/installer', {secours: true}); if (!j.erreur) dire('C’est parti : j’installe la voix gratuite de ta langue.'); },
 	voixGratuites: () => demander('voix_gratuites', {idee: String(val('vg_idee', '')).trim().slice(0, 300) || null}),
 	enregistrerVoix: async () => {
 		if (!$('#mv_accord')?.checked) return dire('Coche d’abord la case : c’est ta voix, ou celle d’une personne d’accord.', true);
@@ -1331,9 +1335,10 @@ function attente(types, video) {
 	const d = enCours().find(ok), err = (E.demandes || []).filter((x) => ok(x) && x.statut !== 'annulee').pop();
 	if (!d) return err?.statut === 'erreur' ? `<div class="message err">⚠ ${h(err.reponse || 'Ça n’a pas marché.')}</div>` : err?.statut === 'faite' && err.reponse && Date.now() - new Date(err.quand).getTime() < 15 * 60000 ? `<div class="message ok">${h(err.reponse)}</div>` : '';
 	const ici = posteDe(d.id), vieux = d.statut === 'en_attente' && Date.now() - new Date(d.quand).getTime() > 90000;
-	return `<div class="attente"><div class="spin"></div><span>${d.statut === 'en_cours' ? (ici?.derniere ? elision(ici.derniere) : (LIBELLES[d.type] || 'Je m’en occupe')) + '…' : postesPleins() ? 'Je finis d’autres demandes, la tienne suit.' : 'C’est noté, je m’y mets.'}</span>${d.statut === 'en_cours' ? barreAv(ici?.avancement) : ''}${d.statut === 'en_attente' ? `<button class="btn btn-ligne btn-petit" data-a="annuler" data-id="${h(d.id)}">Annuler</button>` : ''}</div>${vieux ? `<p class="note">${rienNeBouge()}</p>` : ''}`;
+	return `<div class="attente"><div class="spin"></div><span>${d.statut === 'en_cours' ? (ici?.derniere ? elision(ici.derniere) : (LIBELLES[d.type] || 'Je m’en occupe')) + '…' : E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now() ? `Limite du forfait Claude atteinte : je m’y mets à ${heureReprise()}.` : postesPleins() ? 'Je finis d’autres demandes, la tienne suit.' : 'C’est noté, je m’y mets.'}</span>${d.statut === 'en_cours' ? barreAv(ici?.avancement) : ''}${d.statut === 'en_attente' ? `<button class="btn btn-ligne btn-petit" data-a="annuler" data-id="${h(d.id)}">Annuler</button>` : ''}</div>${vieux ? `<p class="note">${rienNeBouge()}</p>` : ''}`;
 }
 function rienNeBouge() {
+	if (E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) return `Ton forfait Claude a atteint sa limite : je reprends tout seul à ${heureReprise()}.`;
 	if (!E.chef?.actif) return 'Rien ne bouge ? Dans le terminal, écris /suite.';
 	if (postesPleins()) return 'Je finis d’abord d’autres demandes : la tienne suit.';
 	return 'Rien ne bouge ? « Quitter Clap » (Coulisses › Aide), puis rouvre-le avec son icône : ta demande n’est pas perdue.';
@@ -1370,8 +1375,10 @@ function bandeauPilote() {
 	if (!E.lancee) return '';
 	return `<div class="bandeau-pilote invite"><span class="pt"></span><p><b>Je peux faire tout ça seul.</b> Avec Pilote, ${E.offre === 'pilote' ? 'tu fixes un plafond par mois et ta chaîne tourne sans toi' : 'dans Clap Pilote, ta chaîne tourne sans toi, dans un plafond que tu fixes'}.</p><button type="button" class="btn btn-craie btn-petit" data-a="${E.offre === 'pilote' ? 'preparerPilote' : 'basculerPilote'}">${E.offre === 'pilote' ? 'Préparer Pilote' : 'Découvrir Pilote'}</button></div>`;
 }
+const heureReprise = () => { const d = new Date(E.chef?.pause_jusqua); return (d.toDateString() === new Date().toDateString() ? '' : 'demain ') + d.getHours() + ' h ' + String(d.getMinutes()).padStart(2, '0'); };
 function bandeaux() {
 	let s = '';
+	if (E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) s += `<div class="message craie"><b>Ton forfait Claude a atteint sa limite pour l’instant.</b> Je reprends tout seul à ${heureReprise()} : tes demandes attendent, rien n’est perdu ni payé en plus.</div>`;
 	if (E.lancee && !E.chaine?.existe && !Object.values(E.reseaux_crees || {}).some(Boolean)) s += `<div class="message">Ta chaîne n’existe pas encore sur les réseaux ? Je t’ai tout préparé : le nom, le pseudo, la présentation, et je dessine ta photo de profil et ta bannière. <a href="#coulisses/diffusion">Créer mes réseaux</a>.</div>`;
 	if (!E.cle?.enregistree && !E.voix_libre?.prete && !E.voix_gratuite) s += `<div class="message craie"><b>Ta clé ElevenLabs manque.</b> Sans elle, je ne peux ni faire écouter les voix ni enregistrer la voix de tes vidéos. <a href="#coulisses/argent">La coller dans les coulisses</a>.</div>`;
 	if (E.maj?.disponible && !E.maj.travail) s += `<div class="message craie"><b>${E.maj.passage_pilote ? 'Clap Pilote est prêt à être installé.' : 'Une nouvelle version de Clap est prête (' + h(E.maj.derniere) + ').'}</b> <a href="#coulisses/aide">La voir</a></div>`;
@@ -1507,10 +1514,9 @@ function annonce(ba) {
 				${vx ? `<div class="voix" style="margin-top:8px">${vx.extrait ? `<button type="button" class="lecture" data-a="lireExtrait" data-src="${h(fichier(vx.extrait))}" aria-label="Écouter l’extrait de ${h(vx.nom)}">${ICONE_LIRE}</button>` : `<button type="button" class="lecture" disabled aria-label="Pas d’extrait">${ICONE_LIRE}</button>`}
 					<div style="min-width:0"><button type="button" class="nom-chaine" data-a="basculer" data-k="pop_voix" aria-expanded="${!!G.pop_voix}" style="padding:2px 6px"><strong style="font-size:18px">${h(vx.nom)}${vx.moteur === 'qwen' ? ' · gratuite' : ''}</strong><span>${h(vx.description || '')}${vx.conseille ? ' Celle que je te conseille.' : ''}</span></button>${onde()}</div></div>
 					${!vx.extrait ? `<div class="rangee" style="margin-top:8px"><span class="note">Extrait payant, environ 0,03 €.</span><button type="button" class="btn btn-ligne btn-petit" data-a="extraitPayant" data-id="${h(vx.id)}" data-nom="${h(vx.nom)}">Fabriquer l’extrait · 0,03 €</button></div>` : ''}`
-				: E.voix_libre?.prete || E.cle?.enregistree ? `<div class="rangee" style="margin-top:8px"><button type="button" class="btn btn-discret btn-petit" data-a="refaireBande" data-partie="voix" ${part('voix') ? 'disabled' : ''}>${part('voix') ? (E.voix_libre?.prete ? 'Je crée tes voix…' : 'J’écoute ta bibliothèque…') : E.voix_libre?.prete ? 'Crée-moi 3 voix gratuites' : 'Écouter 3 voix de ta bibliothèque · gratuit'}</button></div>`
-				: `<div style="margin-top:8px;display:grid;gap:8px">${blocVoixGratuite(true)}<p class="note">Ou colle ta clé ElevenLabs (ci-dessus) : je te ferai écouter 3 voix de ta bibliothèque (payantes à l’usage).</p></div>`}
-				${G.pop_voix ? `<div class="choix-pop" style="margin-top:8px">${voix.map((x) => `<div class="option" ${x.id === vx?.id ? 'aria-pressed="true"' : ''}><div class="rangee" style="justify-content:space-between;flex-wrap:nowrap"><button type="button" class="nom-chaine" data-a="choisirVoixBande" data-id="${h(x.id)}" style="padding:2px 6px"><b>${h(x.nom)}${x.conseille ? ' · je la conseille' : ''}</b><small style="display:block">${h(x.description || '')}</small></button>${x.extrait ? `<button type="button" class="lecture petite" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button>` : `<button type="button" class="btn btn-ligne btn-petit" data-a="extraitPayant" data-id="${h(x.id)}" data-nom="${h(x.nom)}">Extrait payant · 0,03 €</button>`}</div></div>`).join('')}
-					<button type="button" data-a="refaireBande" data-partie="voix" ${part('voix') ? 'disabled' : ''}><b>${part('voix') ? 'Je cherche…' : 'Trois autres voix'}</b><small>${E.voix_libre?.prete ? 'Des voix gratuites, créées pour ta chaîne' : 'Prises dans ta bibliothèque ElevenLabs, extraits gratuits'}</small></button></div>` : ''}
+				: `<div class="rangee" style="margin-top:8px"><button type="button" class="btn btn-discret btn-petit" data-a="refaireBande" data-partie="voix" ${part('voix') ? 'disabled' : ''}>${part('voix') ? 'Je choisis tes voix…' : E.cle?.enregistree ? 'Écouter 6 voix : 3 gratuites, 3 ElevenLabs' : 'Écouter 3 voix gratuites'}</button></div>`}
+				${G.pop_voix ? `<div class="choix-pop" style="margin-top:8px">${groupesVoix(voix).map(([titre, L]) => `<p class="note groupe-voix">${titre}</p>` + L.map((x) => `<div class="option" ${x.id === vx?.id ? 'aria-pressed="true"' : ''}><div class="rangee" style="justify-content:space-between;flex-wrap:nowrap"><button type="button" class="nom-chaine" data-a="choisirVoixBande" data-id="${h(x.id)}" style="padding:2px 6px"><b>${h(x.nom)}${x.conseille ? ' · je la conseille' : ''}</b><small style="display:block">${h(x.description || '')}</small></button>${x.extrait ? `<button type="button" class="lecture petite" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button>` : `<button type="button" class="btn btn-ligne btn-petit" data-a="extraitPayant" data-id="${h(x.id)}" data-nom="${h(x.nom)}">Extrait payant · 0,03 €</button>`}</div></div>`).join('')).join('')}
+					<button type="button" data-a="refaireBande" data-partie="voix" ${part('voix') ? 'disabled' : ''}><b>${part('voix') ? 'Je cherche…' : 'D’autres voix'}</b><small>${E.cle?.enregistree ? '3 gratuites et 3 ElevenLabs, pour ta chaîne' : '3 autres voix gratuites, pour ta chaîne'}</small></button></div>` : ''}
 				${attente('extrait_voix')}
 			</div>
 		</div>
@@ -1687,8 +1693,9 @@ function salleVoix(v, titre) {
 		if (dp?.statut === 'erreur') g += `<div class="message err"><b>La voix n’a pas pu se faire.</b> ${h(dp.reponse || '')}</div>`;
 		g += accroches(v, true) + storyboard(v) + faits(v);
 		g += `<div class="decision"><div><div class="prix">Gratuit</div><p class="det">${v.caracteres ? fr(v.caracteres) + ' caractères · ' : ''}${v.duree ? h(dureeTxt(v)) + ' · ' : ''}voix de ${h(nomVoix)}<br>Fabriquée sur ton ordinateur${t ? `, ${t}` : ''}.</p></div>
-			<div class="boutons">${confirme ? '' : `<button type="button" class="btn btn-craie" data-a="payer" data-id="${h(v.id)}">Je fabrique la voix · gratuit</button>`}${v.style === 'sms' ? `<button type="button" class="btn btn-ligne btn-petit" data-a="plutotALire" data-id="${h(v.id)}">Plutôt à lire, sans voix</button>` : ''}</div>
+			<div class="boutons">${!E.voix_libre?.prete ? '' : confirme ? '' : `<button type="button" class="btn btn-craie" data-a="payer" data-id="${h(v.id)}">Je fabrique la voix · gratuit</button>`}${v.style === 'sms' ? `<button type="button" class="btn btn-ligne btn-petit" data-a="plutotALire" data-id="${h(v.id)}">Plutôt à lire, sans voix</button>` : ''}</div>
 			${confirme ? `<div class="confirme"><p><b>Fabriquer la voix de « ${h(v.titre || v.id)} » ?</b> Je la fabrique sur ton ordinateur, gratuitement, puis je monte et je fais contrôler la vidéo, sans rien te demander.</p><button type="button" class="btn btn-craie btn-petit" id="payer_oui" data-a="payerOui" data-id="${h(v.id)}">Oui, vas-y</button><button type="button" class="btn btn-ligne btn-petit" data-a="payerNon">Non, pas encore</button></div>` : ''}</div>`;
+		if (!E.voix_libre?.prete) g += `<div class="message craie" style="margin-top:10px">Ta voix est une voix gratuite : installe-la une fois sur ton ordinateur, et je fabrique la voix de cette vidéo.</div>${blocVoixGratuite(true)}`;
 		return g + changement(v, 'Avant la voix, changer un mot ne prend que le temps de la refaire.');
 	}
 	let s = `<div class="decision-tete"><span class="sur">Décision <b>1</b> sur 2 · la voix</span>${titre}<p>Le texte est écrit et les faits sont vérifiés. Regarde le story-board, choisis l’accroche qui te donne envie de cliquer, puis paie la voix. Changer un mot maintenant ne coûte rien ; après la voix, si.</p></div>`;
@@ -2038,13 +2045,29 @@ function coulChaine() {
 		<div class="formulaire" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label class="ch">Objectif (abonnés)<input class="champ" inputmode="numeric" data-g="ob_cible" value="${h(val('ob_cible', o.cible))}"></label>${['youtube', 'tiktok', 'instagram'].map((k) => `<label class="ch">Abonnés ${{youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram'}[k]}<input class="champ" inputmode="numeric" data-g="ob_${k}" value="${h(val('ob_' + k, o.abonnes?.[k] ?? ''))}"></label>`).join('')}</div>
 		<div class="rangee"><button type="button" class="btn btn-discret btn-petit" data-a="objectif">Mettre à jour</button>${champCapture('', 'Ou envoie une capture')}</div>${attente('lire_resultats')}</div>`;
 }
+/** le prix d'une voix ElevenLabs pour une vidéo de la durée choisie */
+const prixVoixVideo = () => { const sec = (DUREES.find((d) => d[0] === (E.duree_videos || 'courte')) || DUREES[1])[3]; return Math.max(0.05, sec * 21 / 1000 * (E.prix_1000 || 0.3)); };
+/** les voix proposées, rangées : les gratuites d'abord, puis celles d'ElevenLabs (payantes) */
+function groupesVoix(L) {
+	return [[`Gratuites · fabriquées sur ton ordinateur`, L.filter((x) => x.moteur === 'qwen')], [`ElevenLabs · payantes, environ ${euros(prixVoixVideo())} par vidéo`, L.filter((x) => x.moteur !== 'qwen')]].filter(([, x]) => x.length);
+}
 /** le temps que prendra une voix gratuite de « sec » secondes sur cet ordinateur, en mots */
 function tempsVoix(sec) {
 	const v = Number(E.voix_libre?.vitesse) || 0; if (!v) return '';
 	const s = sec * v; return s < 90 ? 'environ une minute' : `environ ${Math.round(s / 60)} minutes`;
 }
 /** la voix gratuite : l'installer, puis créer des voix pour la chaîne et copier la sienne */
+const NOMS_LANGUES = {ar: 'arabe', da: 'danois', el: 'grec', fi: 'finnois', he: 'hébreu', hi: 'hindi', ms: 'malais', nl: 'néerlandais', no: 'norvégien', pl: 'polonais', sv: 'suédois', sw: 'swahili', tr: 'turc'};
+/** une chaîne dans une langue que la voix gratuite principale ne parle pas : la voix gratuite de secours */
+function blocSecours(court) {
+	const X = E.voix_libre?.secours || {}, langue = NOMS_LANGUES[E.langue] || E.langue;
+	if (surTel() && !X.prete) return surOrdi('La voix gratuite s’installe sur l’ordinateur.');
+	if (X.en_cours) return `<div class="voix-gratuite"><b>J’installe la voix gratuite en ${h(langue)}…</b><p class="note">${h(X.etape || '')}. Tu peux continuer à utiliser Clap pendant ce temps.</p>${barreAv({pct: Math.max(1, Math.min(99, X.pourcent || 0)), restant_s: X.restant_s, texte: X.restant_s == null ? (X.pourcent >= 93 ? 'dernier essai' : 'je calcule le temps restant') : ''})}</div>`;
+	if (!X.prete) return `<div class="voix-gratuite"><b>La voix gratuite en ${h(langue)}</b><p class="note">Ta chaîne parle ${h(langue)} : une autre voix gratuite s’en charge, fabriquée sur ton ordinateur, sans clé ni abonnement. Téléchargement d’environ 4,5 Go, une seule fois.</p>${X.etat === 'erreur' ? `<div class="message err">${h(X.erreur || '')}</div>` : ''}<button type="button" class="btn btn-craie btn-petit" data-a="installerSecours" style="justify-self:start">Installer la voix en ${h(langue)} · gratuit</button></div>`;
+	return court ? '' : `<div class="voix-gratuite"><b>La voix gratuite en ${h(langue)} est installée</b> <span class="puce vert">gratuit</span><p class="note">Sa voix de base, ou ta propre voix (enregistre-toi ci-dessous) : demande-moi la voix de base dans la discussion.</p>${blocMaVoix()}</div>`;
+}
 function blocVoixGratuite(court) {
+	if (E.langue_secours) return blocSecours(court);
 	const V = E.voix_libre || {}, mv = E.ma_voix || {};
 	if (surTel() && !V.prete) return surOrdi('La voix gratuite s’installe sur l’ordinateur.');
 	if (V.en_cours) return `<div class="voix-gratuite"><b>J’installe la voix gratuite…</b><p class="note">${h(V.etape || '')}. Tu peux continuer à utiliser Clap pendant ce temps.</p>${barreAv({pct: Math.max(1, Math.min(99, V.pourcent || 0)), restant_s: V.restant_s, texte: V.restant_s == null ? (V.pourcent >= 93 ? 'dernier essai' : 'je calcule le temps restant') : ''})}</div>`;
@@ -2055,12 +2078,17 @@ function blocVoixGratuite(court) {
 			<button type="button" class="btn btn-craie btn-petit" data-a="installerVoixLibre" style="justify-self:start">${V.etat === 'erreur' ? 'Reprendre l’installation' : 'Installer la voix gratuite'} · gratuit</button></div>`;
 	}
 	if (court) return '';
-	const lit = `Bonjour ! Je m’enregistre pour que Clap raconte mes histoires avec ma voix. Je parle normalement, comme si je racontais quelque chose à un ami, sans me presser.`;
 	return `<div class="voix-gratuite"><b>La voix gratuite est installée</b> <span class="puce vert">gratuit</span>
 		<p class="note">${V.appareil === 'carte' ? 'Elle tourne sur ta carte graphique.' : 'Elle tourne sur le processeur de ton ordinateur.'}${V.vitesse ? ` Une voix de 40 secondes : ${tempsVoix(40)}.` : ''}</p>
 		<label class="ch">La voix que tu imagines (facultatif)<input class="champ" data-g="vg_idee" value="${h(val('vg_idee', ''))}" placeholder="Par exemple : une vieille dame qui chuchote, un commentateur sportif survolté"></label>
 		<button type="button" class="btn btn-discret btn-petit" data-a="voixGratuites" style="justify-self:start">Crée-moi 3 voix gratuites</button>${attente('voix_gratuites')}
-		<details class="texte"${enregistrement || mv.etat === 'en_cours' ? ' open' : ''}><summary>Ta propre voix</summary><div style="display:grid;gap:10px;margin-top:10px">
+		${blocMaVoix()}</div>`;
+}
+/** « Ta propre voix » : s'enregistrer ou envoyer un enregistrement */
+function blocMaVoix() {
+	const mv = E.ma_voix || {};
+	const lit = `Bonjour ! Je m’enregistre pour que Clap raconte mes histoires avec ma voix. Je parle normalement, comme si je racontais quelque chose à un ami, sans me presser.`;
+	return `<details class="texte"${enregistrement || mv.etat === 'en_cours' ? ' open' : ''}><summary>Ta propre voix</summary><div style="display:grid;gap:10px;margin-top:10px">
 			<p class="note">Enregistre-toi 15 à 20 secondes, au calme, près du micro, sans musique. Tu peux lire ceci : « ${h(lit)} »</p>
 			<label class="ch">Son nom<input class="champ" data-g="mv_nom" value="${h(val('mv_nom', 'Ma voix'))}"></label>
 			<label class="cases"><label><input type="checkbox" id="mv_accord">C’est ma voix, ou celle d’une personne qui m’a donné son accord par écrit.</label></label>
@@ -2068,7 +2096,7 @@ function blocVoixGratuite(court) {
 				: `<div class="rangee">${enregistrement ? `<button type="button" class="btn btn-craie btn-petit" data-a="arreterVoix">■ J’ai fini</button><span class="note">J’enregistre… parle normalement.</span>`
 					: `${!surTel() ? '<button type="button" class="btn btn-discret btn-petit" data-a="enregistrerVoix">● M’enregistrer</button>' : ''}<label class="btn btn-ligne btn-petit" style="cursor:pointer">Envoyer un enregistrement<input type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm" hidden onclick="pauseFichier=Date.now()" onchange="envoyerFichierVoix(this)"></label>`}</div>`}
 			${mv.etat === 'erreur' ? `<div class="message err">${h(mv.message || '')}</div>` : mv.etat === 'faite' && Date.now() - new Date(mv.quand).getTime() < 3600e3 ? '<div class="message ok">Ta voix est prête : écoute-la ci-dessus, puis « Prendre ».</div>' : ''}
-		</div></details></div>`;
+		</div></details>`;
 }
 function coulVideos() {
 	const S = E.style || {}, Mx = S.mascotte, Pr = S.propositions || [], L = E.musiques || [], Pe = E.musiques_perso || [], pref = E.musique_preferee;
@@ -2077,7 +2105,8 @@ function coulVideos() {
 	return `<div class="panneau"><h2>Les styles de tes vidéos</h2><p class="sous">Ceux que je propose le plus souvent. Aucun choisi : je mélange.</p>${pucesStyles()}
 		${!(E.styles || []).length || (E.styles || []).includes('sms') ? `<p class="note" style="margin-top:6px">Tes conversations SMS :</p><div class="puces cartes"><button type="button" data-a="preference" data-cle="sms_voix" data-v="false" aria-pressed="${E.sms_voix !== true}"><span>À lire</span><small>Sans voix, la musique et le son des messages. Gratuit.</small></button><button type="button" data-a="preference" data-cle="sms_voix" data-v="true" aria-pressed="${E.sms_voix === true}"><span>Lues à deux voix</span><small>Comme un petit sketch. La voix se paie.</small></button></div>` : ''}</div>
 	<div class="panneau"><h2>La voix</h2>${vc ? `<div class="voix">${vc.extrait ? `<button type="button" class="lecture" data-a="lireExtrait" data-src="${h(fichier(vc.extrait))}" aria-label="Écouter">${ICONE_LIRE}</button>` : `<button type="button" class="lecture" disabled>${ICONE_LIRE}</button>`}<div style="min-width:0"><b>${h(vc.nom)}</b> <span class="puce vert">la tienne${vc.moteur === 'qwen' ? ' · gratuite' : ''}</span><p class="note">${h(vc.description || '')}</p>${onde()}</div></div>` : `<div class="cle"><span>La voix conseillée de Clap (Paul, conteur)</span><span class="ok">la tienne</span></div>`}
-		${VP.map((x) => `<div class="cle">${x.extrait ? `<button type="button" class="lecture petite" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button>` : ''}<span style="flex:1;min-width:0"><b>${h(x.nom)}</b>${x.moteur === 'qwen' ? ' <span class="puce vert">gratuite</span>' : ''}<br><small class="note">${h(x.description || '')}${x.extrait ? '' : ' · extrait payant, environ 0,03 €'}</small></span>${x.extrait ? '' : `<button type="button" class="btn btn-ligne btn-petit" data-a="extraitPayant" data-id="${h(x.id)}" data-nom="${h(x.nom)}">Extrait · 0,03 €</button>`}<button type="button" class="btn btn-discret btn-petit" data-a="choisirVoix" data-id="${h(x.id)}">Prendre</button></div>`).join('')}
+		${groupesVoix(VP).map(([titre, L]) => `<p class="note groupe-voix">${titre}</p>` + L.map((x) => `<div class="cle">${x.extrait ? `<button type="button" class="lecture petite" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button>` : ''}<span style="flex:1;min-width:0"><b>${h(x.nom)}</b>${x.moteur === 'qwen' ? ' <span class="puce vert">gratuite</span>' : ''}<br><small class="note">${h(x.description || '')}${x.extrait ? '' : ' · extrait payant, environ 0,03 €'}</small></span>${x.extrait ? '' : `<button type="button" class="btn btn-ligne btn-petit" data-a="extraitPayant" data-id="${h(x.id)}" data-nom="${h(x.nom)}">Extrait · 0,03 €</button>`}<button type="button" class="btn btn-discret btn-petit" data-a="choisirVoix" data-id="${h(x.id)}">Prendre</button></div>`).join('')).join('')}
+		${(E.voix_catalogue || []).length ? `<details class="texte"><summary>Toutes les voix gratuites de Clap (${E.voix_catalogue.length})</summary><div style="display:grid;gap:8px;margin-top:10px">${E.voix_catalogue.map((x) => `<div class="cle"><button type="button" class="lecture petite" data-a="lireExtrait" data-src="/voix-gratuites/${encodeURIComponent(x.id)}/extrait.mp3" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button><span style="flex:1;min-width:0"><b>${h(x.nom)}</b><br><small class="note">${h(x.description)} Pour : ${h(x.pour || '')}.</small></span>${vc?.id === x.id ? '<span class="puce vert">la tienne</span>' : `<button type="button" class="btn btn-discret btn-petit" data-a="choisirVoix" data-id="${h(x.id)}">Prendre</button>`}</div>`).join('')}</div></details>` : ''}
 		${blocVoixGratuite()}
 		${E.cle?.enregistree ? `<p class="sous">Les voix ElevenLabs de ta bibliothèque (payantes), avec leur extrait gratuit.</p><button type="button" class="btn btn-ligne btn-petit" data-a="autresVoix" style="justify-self:start">Écouter d’autres voix ElevenLabs · gratuit</button>` : ''}${attente(['autres_voix', 'choisir_voix', 'extrait_voix'])}
 		<p class="note" style="margin-top:6px">La durée de mes vidéos</p><div class="puces">${DUREES.map(([k, n, t, sec]) => `<button type="button" data-a="choisirDuree" data-v="${k}" aria-pressed="${(E.duree_videos || 'courte') === k}">${n} · ${t} · ${E.voix_gratuite ? 'voix gratuite' : `voix ≈ ${euros(Math.max(0.05, (sec * 21 / 1000) * (E.prix_1000 || 0.3)))}`}</button>`).join('')}</div></div>

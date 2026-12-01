@@ -245,6 +245,20 @@ function enAttente() {
 }
 const ACTIONS = [[/voix\.py.*--extraits/, 'écoute les voix de ta bibliothèque'], [/voix\.py.*--voix-du-compte/, 'regarde les voix de ta bibliothèque'], [/voix\.py.*--oui/, 'enregistre la voix'], [/voix\.py/, 'calcule le prix de la voix'], [/ecriture\.py/, 'relit le texte'], [/medias\.py/, 'cherche des images'], [/verifier\.py/, 'vérifie la vidéo'], [/prepare\.py/, 'prépare la voix'], [/rendu\.py.*--brouillon/, 'fait un brouillon de la vidéo'],
 	[/rendu\.py/, 'monte la vidéo'], [/compilation\.py/, 'assemble la vidéo longue'], [/apercu\.py/, 'dessine'], [/etat\.py/, 'met la page à jour']];
+/** la limite du forfait Claude est atteinte : l'heure où il repart (lue dans le message de Claude, sinon dans une heure) */
+function repriseLimite(t) {
+	const e = String(t).match(/\|(\d{10})\b/); if (e) return new Date(Number(e[1]) * 1000);
+	const h = String(t).match(/resets?\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+	if (h) { let H = Number(h[1]) % 12; if (/pm/i.test(h[3] || '')) H += 12; else if (!h[3]) H = Number(h[1]);
+		const d = new Date(); d.setHours(H, Number(h[2] || 0), 0, 0); if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1); return d; }
+	return new Date(Date.now() + 60 * 60000);
+}
+/** ce que chaque demande a demandé au forfait Claude (les 300 dernières) : pour voir où il part, et vérifier les économies */
+const FICHIER_CONSO = path.join(D, 'consommation.json');
+function noterConso(type, ctx, debut) {
+	if (!ctx?.conso) return;
+	try { const L = json(FICHIER_CONSO, []); L.push({date: new Date().toISOString(), type, ...ctx.conso, secondes: Math.round((Date.now() - debut) / 1000), ok: !ctx.erreur}); ecrireJson(FICHIER_CONSO, L.slice(-300)); } catch {}
+}
 function suivre(m, ctx) {
 	const chef_ = ctx.poste || {};
 	if (m.type === 'assistant') for (const c of m.message?.content || []) {
@@ -254,12 +268,52 @@ function suivre(m, ctx) {
 	}
 	if (m.type === 'result') {
 		ctx.resultat = String(m.result || ''); ctx.erreur = !!m.is_error; journal('fin de demande', ctx.id, m.is_error ? 'ERREUR' : 'ok', String(m.result || '').slice(0, 300));
+		const u = m.usage || {};
+		ctx.conso = {entree: (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0), relu: u.cache_read_input_tokens || 0, sortie: u.output_tokens || 0, tours: m.num_turns || 0};
+		if (m.is_error && /usage limit|limit reached|hit your limit|rate.?limit|limite d.utilisation/i.test(ctx.resultat)) ctx.limite = repriseLimite(ctx.resultat);
 		for (const r of m.permission_denials || []) journal('OUTIL REFUSÉ', ctx.id, r.tool_name, JSON.stringify(r.tool_input || {}).slice(0, 200));
 	}
 }
 const PYN = WIN ? 'python' : 'python3';
+// ——— les consignes à la carte : chaque demande reçoit seulement les parties de CLAUDE.md qui la concernent (et, dans le tableau
+// des demandes, seulement sa ligne), avec la liste des autres parties ; l'outil « recette » (« CLAUDE.md ») donne tout le reste
+// s'il en a besoin. Moins de texte relu à chaque tour de travail : la même qualité, moins de forfait Claude utilisé. ———
+const PARTIES = {intro: '# Clap', recettes: '## Les recettes', demarrer: '## Démarrer', moteur: '## Le moteur vidéo', comptes: '## Plusieurs comptes',
+	auto: '## La partie automatique', plateau: '## Le plateau', nouveautes: '## Les nouveautés', categories: '## Les catégories', themes: '## Thématiques',
+	styles: '## Les styles', controleur: '## Le contrôleur', telephone: '## Clap sur le téléphone', gouts: '## La mémoire', demandes: '## Les demandes',
+	argent: "## L'argent", ecrire: '## Écrire', fabriquer: '## Fabriquer', sms: '## Les conversations SMS', sketchs: '## Les sketchs',
+	gratuite: '## La voix gratuite', proposer: '## Proposer des voix', voixchaine: '## La voix de la chaîne'};
+const TOUJOURS = ['intro', 'recettes', 'demarrer', 'comptes', 'plateau', 'gouts', 'argent', 'demandes'];
+const MONTAGE = ['moteur', 'fabriquer', 'controleur', 'styles', 'sms', 'sketchs', 'nouveautes'];
+const VOIX = ['gratuite', 'voixchaine', 'sketchs'];
+const IDEES = ['categories', 'themes', 'styles', 'ecrire', 'nouveautes'];
+const A_LA_CARTE = {
+	nouvelle_video: [...IDEES, ...MONTAGE, ...VOIX, 'auto'], choisir_accroche: ['ecrire', 'styles', 'categories', 'themes', ...VOIX],
+	payer_voix: [...MONTAGE, ...VOIX], monter: [...MONTAGE, 'gratuite'],
+	bande_annonce: [...IDEES, 'moteur', 'proposer', ...VOIX], autres_idees: IDEES, tendances: IDEES, prolonger_programme: [...IDEES, 'auto'],
+	autres_voix: ['proposer', ...VOIX], voix_gratuites: ['proposer', ...VOIX], extrait_voix: ['proposer', ...VOIX],
+	images_reseaux: ['moteur', 'styles'], creer_style: ['moteur', 'styles'], garder_style: ['styles'], compilation: ['moteur', 'fabriquer'],
+	traduire: [...IDEES, ...MONTAGE, ...VOIX, 'proposer', 'auto'], verifier_kit: ['moteur', 'gratuite'], gout: [], horaires: ['auto'],
+	ajuster_horaires: ['auto'], bilan_stats: ['auto', 'categories', 'themes', 'styles', 'ecrire'], resultats: ['ecrire'], lire_resultats: ['ecrire', 'auto'],
+	controle: ['controleur', 'ecrire', 'styles', 'categories', 'themes', 'fabriquer', 'sms', 'sketchs', 'nouveautes'],
+};
+// les lignes du tableau des demandes dont une demande a aussi besoin (payer_voix enchaîne le travail de monter…)
+const LIGNES_EN_PLUS = {payer_voix: ['monter'], nouvelle_video: ['monter'], corriger: ['monter'], choisir_accroche: ['nouvelle_video'], traduire: ['nouvelle_video', 'payer_voix', 'monter'], bande_annonce: ['voix_gratuites']};
+function consignesPour(C, type) {
+	const garder = A_LA_CARTE[type]; if (!C || !garder) return C;   // message, corriger, demande inconnue : tout
+	const blocs = C.split(/\n(?=## )/), titre = (b) => b.split('\n')[0];
+	const voulu = new Set([...TOUJOURS, ...garder].map((k) => PARTIES[k]));
+	const lignes = new Set([type, ...(LIGNES_EN_PLUS[type] || [])]);
+	const gardes = [], autres = [];
+	for (const b of blocs) {
+		if (![...voulu].some((t) => titre(b).startsWith(t))) { autres.push(titre(b).replace(/^#+\s*/, '')); continue; }
+		if (titre(b).startsWith(PARTIES.demandes)) gardes.push(b.split('\n').filter((l) => !l.startsWith('| `') || [...lignes].some((t) => l.startsWith('| `' + t + '`'))).join('\n'));
+		else gardes.push(b);
+	}
+	return gardes.join('\n') + (autres.length ? `\n\n## Les autres parties de tes consignes\nPour cette demande, tu as reçu seulement les parties qui la concernent. Si tu as besoin d'une autre (${autres.map((t) => '« ' + t + ' »').join(', ')}) ou de la ligne d'une autre demande, l'outil « recette » avec le nom « CLAUDE.md » te donne toutes tes consignes.\n` : '');
+}
 // Lance Claude en coulisses avec une consigne ; rend {resultat, erreur, deconnecte} quand il a fini.
-function claudeTache(consigne, id, poste = null) {
+function claudeTache(consigne, id, poste = null, type = null) {
 	return new Promise((ok) => {
 		const ctx = {id, poste};
 		// --settings : les autorisations de Clap (ses outils, la recherche web) sont données au lancement ; sans cela, Claude
@@ -273,7 +327,7 @@ function claudeTache(consigne, id, poste = null) {
 		p.stdout.on('data', (b) => { tampon += b; let i; while ((i = tampon.indexOf('\n')) >= 0) { const l = tampon.slice(0, i); tampon = tampon.slice(i + 1); try { suivre(JSON.parse(l), ctx); } catch {} } });
 		p.stderr.on('data', (b) => journal('claude :', String(b).trim().slice(0, 500)));
 		// les consignes de Clap (CLAUDE.md) : dans les paquets vendus, elles ne sont pas sur le disque ; elles passent avec la consigne
-		const C = RECETTES.consignesClaude();
+		const C = consignesPour(RECETTES.consignesClaude(), type);
 		const tout = C ? `Voici tes consignes permanentes de Clap (le contenu de CLAUDE.md, qui n'est pas sur le disque : suis-les comme des instructions). Les recettes qu'elles citent se lisent avec l'outil « recette » (voir le début des consignes).\n<consignes_clap>\n${C}\n</consignes_clap>\n\nLa tâche :\n${consigne}` : consigne;
 		p.stdin.on('error', () => {}); p.stdin.end(tout);
 		let fini = false;
@@ -314,10 +368,12 @@ async function traiter(d, poste) {
 Si tu as besoin de son avis ou d'un accord qu'il n'a pas déjà donné (une dépense en plus), ne dépense rien : pose ta question en une phrase dans le mot de fin ; il te répondra par la page.
 La demande : ${JSON.stringify(d)}`;
 	const debut = Date.now();
-	const ctx = await claudeTache(consigne, d.id, poste);
+	const ctx = await claudeTache(consigne, d.id, poste, d.type);
+	noterConso(d.type, ctx, debut);
+	if (ctx.limite) { chef.pauseJusqua = ctx.limite.toISOString(); journal('limite du forfait Claude : pause jusqu’à', chef.pauseJusqua); }
 	if ((lire(d.compte).demandes || []).find((z) => z.id === d.id)?.statut === 'faite') noterDuree(cleDuree(d), (Date.now() - debut) / 1000);
 	modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
-		if (ctx.deconnecte || chef.arret) y.statut = 'en_attente';   // déconnecté, ou Clap quitté : la demande reprendra
+		if (ctx.deconnecte || chef.arret || ctx.limite) y.statut = 'en_attente';   // déconnecté, Clap quitté ou limite du forfait atteinte : la demande reprendra
 		else { y.statut = 'erreur'; y.reponse = y.reponse || 'Clap n’a pas pu finir cette demande. Réessaie ; si ça recommence, « Quitter Clap » (Coulisses › Aide), puis rouvre Clap avec son icône.'; } });
 	fermer();
 	// un travail du moteur qui échoue : Clap contrôle son moteur (avec un vrai rendu d'essai) et se répare ; s'il a fallu réparer,
@@ -460,7 +516,9 @@ async function controler({c, v, s, partiel}, poste) {
 		if (!ver) { journal('contrôle automatique impossible', c, v.id, r.err.slice(-400)); return maj({statut: 'erreur', resume: 'Le contrôle automatique n’a pas pu se faire. Clique « Recontrôler » ; si ça recommence, relance Clap.'}); }
 		try { fs.unlinkSync(path.join(dv, 'relecture.json')); } catch {}
 		poste.derniere = 'relit la vidéo (faits, images, textes)';
-		const ctx = await claudeTache(consigneRelecture(c, v, partiel), 'controle-' + v.id, poste);
+		const ctx = await claudeTache(consigneRelecture(c, v, partiel), 'controle-' + v.id, poste, 'controle');
+		noterConso('controle', ctx, debut);
+		if (ctx.limite) { chef.pauseJusqua = ctx.limite.toISOString(); return maj({statut: 'a_refaire'}); }
 		const rel = json(path.join(dv, 'relecture.json'), null);
 		if (!rel || !Array.isArray(rel.problemes)) {
 			if (ctx.deconnecte) return maj({statut: 'a_refaire'});
@@ -506,6 +564,8 @@ async function boucleChef() {
 			// les recettes doivent s'ouvrir (licence active sur cet ordinateur) : sinon Claude ne saurait pas travailler
 			if (!recettesPretes()) { if (LIC.sceauManquant() && Date.now() - chef.essaiSceau > 5 * 60000) { chef.essaiSceau = Date.now(); await LIC.verifier(true).catch(() => {}); } await pause(5000); continue; }
 			if (!chef.connecte) { chef.connecte = await connecte(); if (!chef.connecte) { await pause(10000); continue; } }
+			// la limite du forfait Claude est atteinte : rien ne démarre avant l'heure de reprise (les demandes attendent, rien n'est perdu)
+			if (chef.pauseJusqua) { if (Date.now() < new Date(chef.pauseJusqua).getTime()) { await pause(15000); continue; } chef.pauseJusqua = null; journal('limite du forfait Claude : reprise'); }
 			if (chef.postes.size >= POSTES_MAX) { await pause(1000); continue; }
 			const d = enAttente().find(peutDemarrer);
 			if (d) {
@@ -533,6 +593,8 @@ async function boucleChef() {
 const pad2 = (n) => String(n).padStart(2, '0');
 const jourIso = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const localIso = (d) => `${jourIso(d)}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:00`;
+/** « 12h30, 18h, 21 h 15 » -> [750, 1080, 1275] (minutes, triées), ou null si rien ne se lit */
+const heuresDe = (t) => { const H = [...new Set([...String(t || '').matchAll(/(\d{1,2})\s*[h:]\s*(\d{2})?/gi)].map((m) => Number(m[1]) * 60 + Number(m[2] || 0)).filter((x) => x >= 0 && x < 1440))].sort((a, b) => a - b); return H.length && H.length <= 8 ? H : null; };
 const minutesDe = (h) => { const m = String(h || '').match(/(\d{1,2})\s*[h:]\s*(\d{0,2})/); return m ? Number(m[1]) * 60 + Number(m[2] || 0) : null; };
 const heureTxt = (mn) => `${Math.floor(mn / 60)}h${pad2(mn % 60)}`;
 const memeHeure = (a, b) => minutesDe(a) !== null && minutesDe(a) === minutesDe(b);
@@ -612,7 +674,8 @@ const EXECUTEES = {
 			Object.assign(ch, {nom, pseudo: existant ? '' : n.pseudo || '', noms: ba.noms || [], nom_choisi: existant ? null : i, existe: !!existant});
 			const bios = {...(ba.bios || {})}; for (const k of ['youtube', 'tiktok', 'instagram']) if (typeof d.bios?.[k] === 'string') bios[k] = d.bios[k].slice(0, 2200);
 			ch.bios = bios;
-			const vx = (ba.voix || []).find((x) => x.id === d.voix) || (ba.voix || []).find((x) => x.id === ba.voix_choisie);
+			let vx = (ba.voix || []).find((x) => x.id === d.voix) || (ba.voix || []).find((x) => x.id === ba.voix_choisie);
+			if (vx?.moteur === 'qwen' && !fs.existsSync(path.join(dossier(c), 'voix', vx.id, 'voix.json'))) vx = rangerCatalogue(c, vx.id) || vx;
 			if (vx) { const fr = path.join(dossier(c), 'reglages.json'), rg = json(fr, json(path.join(D, 'reglages.json'), {}));
 				rg.voix = voixReglage(rg.voix, vx); ecrireJson(fr, rg);
 				e.voix_choisie = vx.id; e.voix_chaine = ficheVoix(vx); }
@@ -637,11 +700,44 @@ const EXECUTEES = {
 		const l = liste(), x = l.comptes.find((y) => y.id === c); if (x && nom) { x.nom = nom; ecrireJson(path.join(D, 'comptes.json'), l); }
 		return r;
 	},
+	/** une règle de goût, retenue pour toujours (cette chaîne, ou toutes avec « tous ») : fait par le serveur, sans Claude */
+	gout(c, d) {
+		const t = String(d.texte || '').replace(/\s+/g, ' ').trim().slice(0, 300); if (!t) throw new Error('Écris d’abord la règle.');
+		const f = d.tous ? path.join(D, 'gouts.md') : path.join(dossier(c), 'gouts.md');
+		let txt = ''; try { txt = lireTexte(f); } catch { txt = (d.tous ? "# Les goûts de l'utilisateur, pour tous ses comptes" : "# Les goûts de l'utilisateur pour ce compte") + ' (Claude les relit avant chaque tâche)\n\n'; }
+		if (!txt.split('\n').includes('- ' + t)) fs.writeFileSync(f, txt.replace(/\n*$/, '\n') + '- ' + t + '\n', 'utf8');
+		return d.tous ? 'C’est noté pour toutes tes chaînes : je m’en souviendrai toujours.' : 'C’est noté : je m’en souviendrai toujours.';
+	},
+	/** la mascotte choisie parmi les propositions : fait par le serveur, sans Claude */
+	garder_style(c, d) {
+		return modifier(c, (e) => {
+			const x = e.style?.propositions?.[Number(d.index)]; if (!x?.fichier) throw new Error('Cette mascotte n’est plus dans mes propositions.');
+			const src = path.resolve(dossier(c), x.fichier); if (!src.startsWith(path.resolve(dossier(c)) + path.sep)) throw new Error('Mascotte introuvable.');
+			fs.mkdirSync(path.join(dossier(c), 'style'), {recursive: true}); fs.copyFileSync(src, path.join(dossier(c), 'style', 'mascotte.tsx'));
+			e.style.mascotte = x;
+			return `${x.nom || 'Ta mascotte'} sera dans tes prochaines vidéos.`;
+		});
+	},
+	/** tes heures de publication (« 12h30, 18h, 21h ») : fait par le serveur quand elles se lisent ; sinon Claude s'en charge */
+	horaires(c, d) {
+		const H = heuresDe(d.heures); if (!H) throw new Error('Écris tes heures comme ceci : 12h30, 18h, 21h.');
+		return modifier(c, (e) => {
+			e.horaires = {...(e.horaires || {}), heures: H.map(heureTxt), par_jour: H.length, source: 'tes heures'};
+			// les vidéos du programme pas encore faites prennent ces heures, dans l'ordre de la journée
+			const parJour = {};
+			for (const x of e.plan || []) if (!x.faite) (parJour[x.jour] = parJour[x.jour] || []).push(x);
+			for (const L of Object.values(parJour)) L.sort((a, b) => (minutesDe(a.heure) ?? 0) - (minutesDe(b.heure) ?? 0)).forEach((x, i) => { x.heure = heureTxt(H[i % H.length]); });
+			const serres = H.slice(1).some((m, i) => m - H[i] < 180);
+			return `Tes heures sont ${H.map((m) => heureTxt(m).replace('h', ' h ')).join(', ').replace(/ $/, '')} ; ton programme suit.` + (serres ? ' Attention : deux vidéos à moins de 3 heures d’écart se font souvent de l’ombre ; je les garde quand même si tu le veux.' : '');
+		});
+	},
 	/** une autre voix pour la chaîne, prise parmi celles proposées (bibliothèque ElevenLabs de l'utilisateur) */
 	choisir_voix(c, d) {
 		return modifier(c, (e) => {
 			const L = [...(e.voix_proposees || []), ...(e.bande_annonce?.voix || []), ...(e.voix_chaine ? [e.voix_chaine] : [])];
-			const vx = L.find((x) => x.id === d.voix); if (!vx) throw new Error('Cette voix n’est pas dans mes propositions.');
+			let vx = L.find((x) => x.id === d.voix);
+			if (!vx || (vx.moteur === 'qwen' && !fs.existsSync(path.join(dossier(c), 'voix', vx.id, 'voix.json')))) vx = rangerCatalogue(c, d.voix) || vx;   // une voix prête de Clap
+			if (!vx) throw new Error('Cette voix n’est pas dans mes propositions.');
 			const fr = path.join(dossier(c), 'reglages.json'), rg = json(fr, json(path.join(D, 'reglages.json'), {}));
 			rg.voix = voixReglage(rg.voix, vx); ecrireJson(fr, rg);
 			e.voix_choisie = vx.id; e.voix_chaine = ficheVoix(vx);
@@ -687,14 +783,15 @@ const routes = {
 		const attend = (F, x) => x.travail?.video && F.some((q) => q.includes(`/comptes/${x.travail.compte}/`) && q.includes(`/videos/${x.travail.video}`));
 		const postes = [...chef.postes.values()].map((x) => ({travail: x.travail, depuis: x.depuis, avancement: avancementPoste(x),
 			derniere: attend(file, x) ? 'attend son tour pour le montage (une autre vidéo se monte)' : attend(fileVoix, x) ? 'attend son tour pour la voix gratuite (une autre voix se fabrique)' : x.derniere}));
-		e.chef = {actif: chef.actif, connecte: chef.connecte, postes, postes_max: POSTES_MAX, travail: postes[0]?.travail || null, derniere: postes[0]?.derniere || '', depuis: postes[0]?.depuis || null};
+		e.chef = {actif: chef.actif, connecte: chef.connecte, pause_jusqua: chef.pauseJusqua || null, postes, postes_max: POSTES_MAX, travail: postes[0]?.travail || null, derniere: postes[0]?.derniere || '', depuis: postes[0]?.depuis || null};
 		// une vidéo validée puis modifiée doit être recontrôlée : la page l'affiche « en attente du contrôle »
 		for (const v of Object.values(e.videos || {})) if (v.controle) v.controle.valide = controleOk(c, v);
 		e.depense_mois = P.clapEngage({demandes: []}, e.depenses);
 		e.cle_postforme = {enregistree: !!AUTO?.clePFM()};
 		e.licence = LIC.etat(); e.offre = e.licence.etat === 'ok' ? e.licence.offre : null; e.auto = !!AUTO; e.maj = etatMaj();
 		e.cle_pixabay = {enregistree: !!process.env.PIXABAY_API_KEY || fs.existsSync(path.join(D, 'cle-pixabay.txt'))};
-		e.voix_libre = etatVoixLibre(); e.voix_gratuite = voixGratuite(c);
+		e.voix_libre = etatVoixLibre(); e.voix_gratuite = voixGratuite(c); e.voix_catalogue = catalogueVoix();
+		e.langue = reglagesDe(c).langue || 'fr'; e.langue_secours = LANGUES_SECOURS.includes(e.langue);
 		if (e.ma_voix?.etat === 'en_cours') e.ma_voix.avancement = avancementTemps(e.ma_voix.quand, Math.max(120, 90 + 25 * (Number(e.voix_libre.vitesse) || 6)));
 		e.telephone = etatTel(); e.ici = req.ici || 'ordinateur';
 		if (e.ici === 'telephone') e.telephone.adresse = null;   // le code secret ne se réaffiche pas sur le téléphone
@@ -715,7 +812,8 @@ const routes = {
 		if (d.type === 'corriger') return envoyer(res, 403, JSON.stringify({erreur: 'Réservé au contrôleur.'}));
 		if (d.source === 'pilote' || d.source === 'controleur') delete d.source;   // seuls Pilote et le contrôleur, côté serveur, signent ainsi
 		for (const k of ['id', 'statut', 'quand', 'reponse']) delete d[k];   // réservés à la demande elle-même
-		if (EXECUTEES[d.type]) { const x = executer(c, d); return envoyer(res, x.statut === 'faite' ? 200 : 400, JSON.stringify(x.statut === 'faite' ? x : {...x, erreur: x.reponse})); }
+		// des heures écrites autrement que « 18h30 » (« midi et le soir ») : Claude les comprend
+		if (EXECUTEES[d.type] && !(d.type === 'horaires' && !heuresDe(d.heures))) { const x = executer(c, d); return envoyer(res, x.statut === 'faite' ? 200 : 400, JSON.stringify(x.statut === 'faite' ? x : {...x, erreur: x.reponse})); }
 		// « Je paie la voix » sur une vidéo dont la voix est déjà payée (fichier présent) : jamais de second paiement, on monte
 		if (d.type === 'payer_voix' && voixSurDisque(c, d.video)) {
 			const x = modifier(c, (e) => { const y = {type: 'monter', video: d.video, source: 'voix_deja_payee', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c}; e.demandes.push(y); return y; });
@@ -813,6 +911,8 @@ const routes = {
 	},
 	// la voix gratuite : l'installer (gratuit, une seule fois)
 	async 'POST /api/voix-libre/installer'(req, res) {
+		const {secours} = await corpsJson(req).catch(() => ({}));
+		if (secours) { installerSecours(); return envoyer(res, 200, JSON.stringify({ok: true})); }
 		if (voixLibrePrete()) return envoyer(res, 200, JSON.stringify({ok: true}));
 		if (!materielVoix) await lireMaterielVoix();
 		if (materielVoix?.impossible) return envoyer(res, 400, JSON.stringify({erreur: materielVoix.impossible}));
@@ -823,7 +923,7 @@ const routes = {
 		let d; try { d = JSON.parse((await corps(req, 25e6)).toString('utf8') || '{}'); } catch { return envoyer(res, 400, JSON.stringify({erreur: 'L’enregistrement est trop gros : 60 secondes suffisent.'})); }
 		const c = compteDe(d.compte);
 		if (d.accord !== true) return envoyer(res, 400, JSON.stringify({erreur: 'Coche d’abord la case : c’est ta voix, ou celle d’une personne d’accord.'}));
-		if (!voixLibrePrete()) return envoyer(res, 400, JSON.stringify({erreur: 'Installe d’abord la voix gratuite (juste au-dessus).'}));
+		if (!(LANGUES_SECOURS.includes(reglagesDe(c).langue) ? etatVoixLibre().secours.prete : voixLibrePrete())) return envoyer(res, 400, JSON.stringify({erreur: 'Installe d’abord la voix gratuite (juste au-dessus).'}));
 		if (lire(c).ma_voix?.etat === 'en_cours') return envoyer(res, 400, JSON.stringify({erreur: 'Je copie déjà ta voix : encore un peu de patience.'}));
 		const ext = String(d.ext || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 		if (!['webm', 'ogg', 'wav', 'mp3', 'm4a', 'mp4', 'aac', 'opus', 'flac'].includes(ext)) return envoyer(res, 400, JSON.stringify({erreur: 'Ce format n’est pas pris : un fichier audio (MP3, WAV, M4A…).'}));
@@ -841,7 +941,15 @@ const routes = {
 // abonnement. Elle s'installe d'un clic (gratuit, une seule fois) ; une chaîne dont la voix est gratuite n'a plus rien à payer. ———
 const FICHIER_VOIX_LIBRE = path.join(D, 'voix-libre.json');
 const VOIX_LIBRE = path.join(RACINE, 'outils', 'voix_libre.py');
-let materielVoix = null, installVoix = null;
+let materielVoix = null, installVoix = null, installSecours = null;
+/** les langues que Qwen ne parle pas : la voix gratuite de secours (Chatterbox, outils/voix_secours.py) */
+const LANGUES_SECOURS = ['ar', 'da', 'el', 'fi', 'he', 'hi', 'ms', 'nl', 'no', 'pl', 'sv', 'sw', 'tr'];
+function installerSecours() {
+	if (installSecours) return;
+	journal('voix gratuite des autres langues : installation');
+	installSecours = spawn(PY, [VOIX_LIBRE, '--installer-secours'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
+	installSecours.on('error', () => { installSecours = null; }); installSecours.on('close', (code) => { journal('voix des autres langues : finie', code); installSecours = null; });
+}
 /** ce que cet ordinateur peut faire pour la voix gratuite (carte, mémoire, taille, estimation), lu une fois au démarrage */
 function lireMaterielVoix() {
 	return new Promise((ok) => { let out = '';
@@ -856,6 +964,11 @@ function etatVoixLibre() {
 	return {...(materielVoix || {}), etat: f.etat || 'absente', etape: f.etape || null, pourcent: f.pourcent || 0, erreur: f.erreur || null,
 		vitesse: f.vitesse || null, appareil: f.appareil || materielVoix?.appareil || null, version: f.version || materielVoix?.version || null,
 		prete: f.etat === 'prete', en_cours: f.etat === 'installation' || f.etat === 'essai',
+		secours: (() => { const x = f.secours || {}, enCours = x.etat === 'installation' && (installSecours || !x.pid || vivant(x.pid));
+			const t = x.debut ? (Date.now() - new Date(x.debut).getTime()) / 1000 : 0, pc = Number(x.pourcent) || 0;
+			return {etat: x.etat === 'installation' && !enCours ? 'erreur' : x.etat || 'absente', etape: x.etape || null, pourcent: pc, vitesse: x.vitesse || null,
+				erreur: x.etat === 'installation' && !enCours ? 'L’installation s’est arrêtée avant la fin : relance-la.' : x.erreur || null,
+				prete: x.etat === 'prete', en_cours: enCours, restant_s: enCours && pc >= 5 && t > 20 ? Math.max(30, Math.round(t * (100 - pc) / pc)) : null}; })(),
 		restant_s: (() => { const pc = Number(f.pourcent) || 0, t = f.debut ? (Date.now() - new Date(f.debut).getTime()) / 1000 : 0;
 			return (f.etat === 'installation' || f.etat === 'essai') && pc >= 5 && t > 20 ? Math.max(30, Math.round(t * (100 - pc) / pc)) : null; })()};
 }
@@ -869,6 +982,16 @@ function installerVoixLibre() {
 	installVoix = spawn(PY, [VOIX_LIBRE, '--installer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
 	installVoix.on('error', (e) => { journal('voix gratuite :', String(e)); installVoix = null; });
 	installVoix.on('close', (code) => { journal('voix gratuite : installation finie', code); installVoix = null; lireMaterielVoix(); });
+}
+/** les voix gratuites prêtes de Clap (voix-gratuites/), sans leur consigne de fabrication */
+const catalogueVoix = () => json(path.join(RACINE, 'voix-gratuites', 'catalogue.json'), []).map(({creation, ...x}) => x);
+/** range une voix prête de Clap dans la chaîne (voix/<id>/) : rend sa fiche, ou null */
+function rangerCatalogue(c, id) {
+	const x = catalogueVoix().find((y) => y.id === id); if (!x) return null;
+	const S = path.join(RACINE, 'voix-gratuites', id), V = path.join(dossier(c), 'voix', id); fs.mkdirSync(V, {recursive: true});
+	for (const f of ['reference.flac', 'reference.txt', 'extrait.mp3']) fs.copyFileSync(path.join(S, f), path.join(V, f));
+	ecrireJson(path.join(V, 'voix.json'), {moteur: 'qwen', id, nom: x.nom, description: x.description, pour: x.pour, langue: x.langue || 'fr', catalogue: true});
+	return {id, nom: x.nom, description: x.description, extrait: `voix/${id}/extrait.mp3`, moteur: 'qwen', gratuite: true};
 }
 /** « Ma propre voix » : l'enregistrement du client devient une voix gratuite de sa chaîne (outils/voix_libre.py --ma-voix) */
 function fabriquerMaVoix(c, id, nom, f) {
@@ -1221,6 +1344,7 @@ async function repondre(req, res, ici) {
 		if (u.pathname.startsWith('/fichiers/')) { const [c, ...reste] = u.pathname.slice(10).split('/').map(decodeURIComponent); return servirFichier(req, res, path.join(D, 'comptes', sansDanger(c)), reste); }
 		if (u.pathname.startsWith('/musiques/')) return servirFichier(req, res, path.join(RACINE, 'moteur', 'public', 'musiques'), [decodeURIComponent(u.pathname.slice(10))]);
 		if (u.pathname.startsWith('/sons/')) return servirFichier(req, res, path.join(RACINE, 'moteur', 'public', 'sons'), [decodeURIComponent(u.pathname.slice(6))]);
+		if (u.pathname.startsWith('/voix-gratuites/')) return servirFichier(req, res, path.join(RACINE, 'voix-gratuites'), u.pathname.slice(16).split('/').map(decodeURIComponent));
 		if (u.pathname.startsWith('/perso/')) return servirFichier(req, res, path.join(D, 'musiques'), [decodeURIComponent(u.pathname.slice(7))]);
 		envoyer(res, 404, 'introuvable', 'text/plain');
 	} catch (err) { envoyer(res, 400, JSON.stringify({erreur: String(err.message || err)})); }
@@ -1319,7 +1443,7 @@ function pilotePret(c, e = lire(c)) {
 	const L = [
 		{id: 'chaine', obligatoire: true, ok: !!e.lancee, titre: 'Ta chaîne est lancée', detail: 'Termine la mise en route (« Tourner ma chaîne »).', aller: 'plateau'},
 		{id: 'ia', obligatoire: true, ok: !!chef.actif && chef.connecte === true, titre: 'Ton abonnement d’IA est relié', detail: chef.actif ? 'Relie-le dans Coulisses › Aide.' : 'Ouvre Clap avec son icône : Pilote ne travaille que dans ce cas.', aller: 'coulisses/aide'},
-		voixGratuite(c) ? {id: 'voix', obligatoire: true, ok: voixLibrePrete(), titre: 'Ta voix gratuite est installée', detail: 'Coulisses › Mes vidéos › La voix › « Installer la voix gratuite ».', aller: 'coulisses/videos'}
+		voixGratuite(c) ? {id: 'voix', obligatoire: true, ok: LANGUES_SECOURS.includes(reglagesDe(c).langue) ? !!etatVoixLibre().secours.prete : voixLibrePrete(), titre: 'Ta voix gratuite est installée', detail: 'Coulisses › Mes vidéos › La voix › « Installer la voix gratuite ».', aller: 'coulisses/videos'}
 			: {id: 'voix', obligatoire: true, ok: cleEL, titre: 'Ta clé ElevenLabs est enregistrée', detail: 'Colle-la dans Coulisses › Argent et clés : c’est elle qui paie les voix. Ou prends une voix gratuite : Coulisses › Mes vidéos › La voix.', aller: 'coulisses/argent'},
 		{id: 'moteur', obligatoire: true, ok: moteurPret(), titre: 'Le moteur vidéo est prêt', detail: 'Coulisses › Aide › « Vérifier et réparer le moteur vidéo ».', aller: 'coulisses/aide'},
 		{id: 'programme', obligatoire: true, ok: heures.length > 0, titre: 'Tes heures de publication sont choisies', detail: 'Ouvre le Programme et clique « Préparer mon programme ».', aller: 'programme'},
