@@ -31,6 +31,15 @@ print(json.dumps([v.ressemblance("Le navire est vide.", "le navire est vide"), v
     expect(r[2]).toBe(1); // sans transcription, on ne bloque pas
     expect(r[3]).toBe(1); // « 300 » ou « trois cents » : la même chose dite
   });
+  it("une voix décrite « d'homme » doit sonner grave (et l'inverse) : sinon elle est refaite, puis refusée", () => {
+    const r = JSON.parse(py(`import json, voix_libre as v
+print(json.dumps([v.genre_de("Voix masculine d'homme adulte, grave"), v.genre_de("Voix de jeune femme pétillante"), v.genre_de("Voix de grand-mère"), v.genre_de("Voix chaude"), v.bon_genre(None, [], 16000)]))`));
+    expect(r).toEqual(["homme", "femme", "femme", null, true]);
+    const s = lire("outils/voix_libre.py");
+    expect(s).toMatch(/if genre and not bon_genre\(genre, w, sr\): note = min\(note, 0\.3\)/);
+    expect(s).toMatch(/return h < 300 if genre == 'homme' else h > 120/);
+    expect(s).toMatch(/essais=5 if g else 3, genre=g\)/);
+  });
   it("choisit la carte graphique si elle est assez forte, sinon le processeur, et dit ce que ça prendra", () => {
     const r = JSON.parse(py(`import json, voix_libre as v
 print(json.dumps(v.materiel()))`, { CLAP_VOIX_VERSION: "petite" }));
@@ -42,7 +51,7 @@ print(json.dumps(v.materiel()))`, { CLAP_VOIX_VERSION: "petite" }));
     const s = lire("outils/voix_libre.py");
     expect(s).toMatch(/CARTE_MIN_GO = 6/);
     expect(s).toMatch(/'cu126' if M\['appareil'\] == 'carte' else 'cpu'/);
-    expect(s).toMatch(/def bon_morceau\(fabriquer, texte, code_langue, essais=3, seuil=0\.88\)/);
+    expect(s).toMatch(/def bon_morceau\(fabriquer, texte, code_langue, essais=3, seuil=0\.88, genre=None\)/);
     expect(s).toMatch(/systeme\.tour\('voix'/);
   });
   it("un seul tour à la fois : le même verrou que le montage, sous un autre nom", () => {

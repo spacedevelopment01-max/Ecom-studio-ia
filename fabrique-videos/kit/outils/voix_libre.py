@@ -421,7 +421,38 @@ def ressemblance(texte, transcrit):
     return difflib.SequenceMatcher(None, sans_nombres(mots(texte)), sans_nombres(mots(transcrit))).ratio()
 
 
-def bon_morceau(fabriquer, texte, code_langue, essais=3, seuil=0.88):
+# ——— le genre de la voix : une voix décrite « d'homme » doit sonner grave, une voix « de femme » plus aiguë ———
+def genre_de(description):
+    d = ' ' + mots_simples(description) + ' '
+    h = any(m in d for m in (' homme ', ' masculin', ' garcon ', ' grand pere ', ' papy ', ' monsieur ', ' male '))
+    f = any(m in d for m in (' femme ', ' feminin', ' fille ', ' grand mere ', ' mamie ', ' madame ', ' female '))
+    return 'homme' if h and not f else 'femme' if f and not h else None
+
+
+def mots_simples(t):
+    return ' '.join(mots(t))
+
+
+def hauteur(w, sr):
+    """la hauteur médiane de la voix, en hertz (environ 85 à 160 pour un homme, 165 à 280 pour une femme), ou None"""
+    try:
+        import librosa, numpy as np
+        y = w if sr == 16000 else librosa.resample(np.asarray(w, dtype='float32'), orig_sr=sr, target_sr=16000)
+        f0, _, _ = librosa.pyin(np.asarray(y, dtype='float32'), fmin=60, fmax=400, sr=16000, frame_length=1024)
+        m = float(np.nanmedian(f0)); return None if m != m else m
+    except Exception: return None
+
+
+def bon_genre(genre, w, sr):
+    """seulement les erreurs flagrantes : la hauteur ne suffit pas à reconnaître une voix (un commentateur qui crie monte plus
+    haut qu'une grand-mère) ; le reste, c'est l'oreille du client qui juge, sur l'extrait (essai du 1er décembre 2026)"""
+    if not genre: return True
+    h = hauteur(w, sr)
+    if h is None: return True
+    return h < 300 if genre == 'homme' else h > 120
+
+
+def bon_morceau(fabriquer, texte, code_langue, essais=3, seuil=0.88, genre=None):
     """fabrique un morceau, le réécoute, le refait (jusqu'à 3 fois en tout) s'il manque des mots ou si sa durée est anormale ;
     garde le meilleur. Rend (audio, frequence, note sur 1, nombre d'essais)."""
     meilleur = None
@@ -431,6 +462,7 @@ def bon_morceau(fabriquer, texte, code_langue, essais=3, seuil=0.88):
         vitesse = len(texte) / max(d, 0.1)
         note = ressemblance(texte, entendu(w, sr, code_langue))
         if not 6 <= vitesse <= 32: note = min(note, 0.5)   # trop lent (blancs, bégaiements) ou trop rapide (mots avalés)
+        if genre and not bon_genre(genre, w, sr): note = min(note, 0.3)   # une voix d'homme qui sonne comme une femme, ou l'inverse
         if meilleur is None or note > meilleur[2]: meilleur = (w, sr, note, k + 1)
         if note >= seuil: break
     return meilleur
@@ -529,7 +561,10 @@ def creer(compte, vid, nom, description, phrase):
     phrase = nettoyer(phrase)
     if len(phrase) < 60: print('La phrase de l’extrait doit faire au moins 60 caractères (une dizaine de secondes de voix).'); sys.exit(1)
     systeme.tour('voix', f'creer {compte} {vid}')
-    w, sr, note, n = bon_morceau(lambda: generer_design(phrase, description, L), phrase, code)
+    g = genre_de(description)
+    w, sr, note, n = bon_morceau(lambda: generer_design(phrase, description, L), phrase, code, essais=5 if g else 3, genre=g)
+    if g and not bon_genre(g, w, sr): print(f'Je n’ai pas réussi à faire sonner cette voix comme une voix {"d’homme" if g == "homme" else "de femme"} : précise la description (plus grave, plus aiguë).'); sys.exit(10)
+    # la création est rare et la voix servira à toutes les vidéos : le client l'écoute avant de la prendre
     V = dossier_voix(compte, vid)
     ecrire_wav(V / 'reference.wav', w, sr); vers_mp3(V / 'reference.wav', V / 'extrait.mp3', '160k')
     (V / 'reference.txt').write_text(phrase, encoding='utf-8')
