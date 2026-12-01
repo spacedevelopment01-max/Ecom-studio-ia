@@ -293,7 +293,7 @@ const A_LA_CARTE = {
 	nouvelle_video: [...IDEES, ...MONTAGE, ...VOIX, 'auto'], choisir_accroche: ['ecrire', 'styles', 'categories', 'themes', ...VOIX],
 	payer_voix: [...MONTAGE, ...VOIX], monter: [...MONTAGE, 'gratuite'],
 	bande_annonce: [...IDEES, 'moteur', 'proposer', ...VOIX], autres_idees: IDEES, tendances: IDEES, prolonger_programme: [...IDEES, 'auto'],
-	autres_voix: ['proposer', ...VOIX], voix_gratuites: ['proposer', ...VOIX], extrait_voix: ['proposer', ...VOIX],
+	autres_voix: ['proposer', ...VOIX], voix_gratuites: ['proposer', ...VOIX], troupe_voix: ['proposer', ...VOIX, 'categories', 'themes', 'styles'], extrait_voix: ['proposer', ...VOIX],
 	images_reseaux: ['moteur', 'styles'], creer_style: ['moteur', 'styles'], creer_personnage: ['styles'], garder_style: ['styles'], compilation: ['moteur', 'fabriquer'],
 	traduire: [...IDEES, ...MONTAGE, ...VOIX, 'proposer', 'auto'], verifier_kit: ['moteur', 'gratuite'], gout: [], horaires: ['auto'],
 	ajuster_horaires: ['auto'], bilan_stats: ['auto', 'categories', 'themes', 'styles', 'ecrire'], resultats: ['ecrire'], lire_resultats: ['ecrire', 'auto'],
@@ -698,6 +698,9 @@ const EXECUTEES = {
 				e.voix_choisie = vx.id; e.voix_chaine = ficheVoix(vx); }
 			if (!e.plan_debut) e.plan_debut = jourIso(new Date());
 			e.lancee = new Date().toISOString();
+			// une voix gratuite : la troupe de voix de la chaîne (2 femmes, 2 hommes, une par type de vidéo) se crée tout de suite
+			if (vx?.moteur === 'qwen' && !(e.troupe || []).length && !e.demandes.some((x) => x.type === 'troupe_voix' && P.clapPendante(x)))
+				e.demandes.push({type: 'troupe_voix', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c, source: 'tourner_chaine'});
 			// le client tourne une, deux ou les trois vidéos proposées ; celles qu'il laisse restent en réserve dans ses idées
 			const P3 = (ba.premieres || []).filter((x, k) => !Array.isArray(d.premieres) || d.premieres.includes(k));
 			if (Array.isArray(d.premieres) && !P3.length && (ba.premieres || []).length) throw new Error('Garde au moins une vidéo pour lancer ta chaîne.');
@@ -1019,6 +1022,7 @@ function supprimerVoix(c, id) {
 	const e0 = lire(c), rg = reglagesDe(c);
 	if (e0.voix_chaine?.id === id || rg.voix?.id === id || (!e0.lancee && e0.bande_annonce?.voix_choisie === id))
 		return {erreur: 'C’est la voix de ta chaîne : choisis-en d’abord une autre, puis tu pourras supprimer celle-ci.'};
+	if ((e0.troupe || []).some((x) => x.id === id)) return {erreur: 'Cette voix fait partie de ta troupe : clique « Une autre » sur elle pour la remplacer.'};
 	const fiche = [...(e0.voix_proposees || []), ...(e0.bande_annonce?.voix || [])].find((x) => x.id === id);
 	const dv = path.join(dossier(c), 'voix', id), gratuite = /^[qs]-[a-z0-9-]{2,80}$/.test(id);
 	if (!fiche && !(gratuite && fs.existsSync(dv))) return {erreur: 'Cette voix n’est pas dans tes propositions.'};
@@ -1030,6 +1034,19 @@ function supprimerVoix(c, id) {
 	journal('voix supprimée', c, id);
 	return {ok: true, message: gratuite ? 'Voix supprimée.' : 'Voix retirée de mes propositions (elle reste dans ta bibliothèque ElevenLabs).'};
 }
+// ——— la troupe de voix : la voix d'une vidéo, choisie dans la troupe de la chaîne (avant que la voix soit faite). Elle va dans
+// le reglages.json du dossier de la vidéo, qu'outils/voix.py lit avant celui de la chaîne. ———
+routes['POST /api/voix-video'] = async (req, res) => {
+	const {compte, video, voix} = await corpsJson(req); const c = compteDe(compte), e = lire(c), v = e.videos?.[video];
+	if (!v) return envoyer(res, 404, JSON.stringify({erreur: 'Vidéo introuvable.'}));
+	if (v.voix) return envoyer(res, 400, JSON.stringify({erreur: 'La voix de cette vidéo est déjà faite : dis à Clap quelle voix tu veux, il la refera (gratuit).'}));
+	const vx = (e.troupe || []).find((x) => x.id === voix) || (e.voix_chaine?.id === voix ? e.voix_chaine : null);
+	if (!vx) return envoyer(res, 400, JSON.stringify({erreur: 'Cette voix n’est pas dans la troupe de ta chaîne.'}));
+	const dv = path.join(dossier(c), 'videos', String(video).replace(/[^a-z0-9-]/gi, '')), fr = path.join(dv, 'reglages.json');
+	const rg = json(fr, {}); rg.voix = {id: vx.id, nom: vx.nom, moteur: 'qwen'}; try { fs.mkdirSync(dv, {recursive: true}); ecrireJson(fr, rg); } catch {}
+	modifier(c, (x) => { if (x.videos?.[video]) x.videos[video].voix_video = vx.id; });
+	envoyer(res, 200, '{}');
+};
 // ——— la musique composée : outils/musique.py écrit une musique neuve pour chaque vidéo (rendu.py la compose tout seul quand
 // config.json dit "fichier": "composee") ; « Une autre musique » en compose une autre et remonte la vidéo, sans Claude ———
 const MUSIQUE = path.join(RACINE, 'outils', 'musique.py');

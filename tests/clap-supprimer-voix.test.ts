@@ -11,8 +11,8 @@ const s = fs.readFileSync(path.join(KIT, "app/serveur.mjs"), "utf8"), p = fs.rea
 function monter(etat: Record<string, unknown>, reglages: Record<string, unknown> = {}) {
   const racine = fs.mkdtempSync(path.join(os.tmpdir(), "clap-voix-"));
   const bloc = s.slice(s.indexOf("function supprimerVoix"), s.indexOf("// ——— la musique composée :"));
-  const f = new Function("lire", "reglagesDe", "dossier", "path", "fs", "modifier", "journal", bloc + "\nreturn supprimerVoix;")(
-    () => etat, () => reglages, () => racine, path, fs, (_c: string, m: (e: unknown) => void) => m(etat), () => {});
+  const f = new Function("routes", "lire", "reglagesDe", "dossier", "path", "fs", "modifier", "journal", bloc + "\nreturn supprimerVoix;")(
+    {}, () => etat, () => reglages, () => racine, path, fs, (_c: string, m: (e: unknown) => void) => m(etat), () => {});
   return {f, racine};
 }
 
