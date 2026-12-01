@@ -181,7 +181,7 @@ describe("le serveur, Pilote et la page", () => {
   });
   it("les consignes de Clap expliquent la voix gratuite", () => {
     expect(c).toMatch(/## La voix gratuite \(Qwen, sur l'ordinateur\)/);
-    expect(c).toMatch(/\| `voix_gratuites` \{idee\?, nombre\}/);
+    expect(c).toMatch(/\| `voix_gratuites` \{idee\?, nombre, atelier\?\}/);
     expect(c).toMatch(/outils\/voix_libre\.py --creer <compte> --id q-<nom>/);
     expect(c).toMatch(/elle donne le ton de toutes les vidéos/);
   });

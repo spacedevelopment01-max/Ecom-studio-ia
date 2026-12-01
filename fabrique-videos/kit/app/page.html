@@ -749,6 +749,7 @@ audio { width: 100%; max-width: 420px; height: 38px }
 .perso-propositions button{display:grid;gap:4px;text-align:left;background:var(--nuit-2,#1b2140);border:1px solid var(--trait);border-radius:14px;padding:8px;color:inherit;cursor:pointer}
 .perso-propositions span{display:block;aspect-ratio:680/1100;background:#efe4cc;border-radius:10px;overflow:hidden}.perso-propositions svg{width:100%;height:100%}
 @media (max-width:700px){.atelier-perso{grid-template-columns:1fr}.perso-propositions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.atelier-voix{display:grid;gap:10px;border:1px solid var(--trait);border-radius:14px;padding:14px;margin:8px 0}
 </style>
 </head>
 <body>
@@ -1170,6 +1171,12 @@ const A = {
 		if (!(await confirmer({titre: gratuite ? `Supprimer « ${nom} » ?` : `Retirer « ${nom} » de mes propositions ?`, texte: gratuite ? 'Elle est effacée de ton ordinateur. Tu pourras toujours en créer d’autres, gratuitement.' : 'Elle reste dans ta bibliothèque ElevenLabs : je ne te la propose plus, c’est tout.', oui: gratuite ? 'Oui, supprime-la' : 'Oui, retire-la'}))) return;
 		const j = await poster('/api/supprimer-voix', {id}); if (!j.erreur) dire(j.message || 'C’est fait.'); },
 	autreMusique: async (b) => { const id = b.dataset.id, j = await poster('/api/autre-musique', {video: id, ambiance: val('am_' + id, '') || null}); if (!j.erreur) dire('Je compose une autre musique pour cette vidéo, puis je la remonte. Gratuit.'); },
+	vaRegler: (b) => { const c = vaChoix(), k = b.dataset.k, v = b.dataset.v;
+		if (k === 'tics') { c.tics = c.tics.includes(v) ? c.tics.filter((x) => x !== v) : [...c.tics, v].slice(-3); } else c[k] = v; afficher(true); },
+	creerVoixAtelier: async () => { const c = vaChoix(); if (!c.genre) return dire('Choisis d’abord : un homme ou une femme.', true);
+		const n = [1, 2, 3].includes(Number(G.vg_n)) ? Number(G.vg_n) : 1;
+		const j = await poster('/api/voix-atelier', {choix: {...c, detail: String(val('va_detail', '')).trim()}, nombre: n, nom: String(val('va_nom', '')).trim() || null});
+		if (!j.erreur) dire(n === 1 ? 'C’est parti : je crée ta voix. Gratuit.' : `C’est parti : je crée ${n} versions de ta voix. Gratuit.`); },
 	nombreVoix: (b) => { G.vg_n = Number(b.dataset.v); afficher(true); },
 	voixGratuites: () => demander('voix_gratuites', {nombre: [1, 2, 3].includes(Number(G.vg_n)) ? Number(G.vg_n) : 1, idee: String(val('vg_idee', '')).trim().slice(0, 300) || null}),
 	enregistrerVoix: async () => {
@@ -2178,9 +2185,32 @@ function blocVoixGratuite(court) {
 	if (court) return '';
 	return `<div class="voix-gratuite"><div class="rangee"><b>La voix gratuite est installée</b><span class="puce vert">gratuit</span></div>
 		<p class="note">${V.appareil === 'carte' ? 'Elle tourne sur ta carte graphique.' : 'Elle tourne sur le processeur de ton ordinateur.'}${V.vitesse ? ` Une voix de 40 secondes : ${tempsVoix(40)}.` : ''}</p>
-		<label class="ch">La voix que tu imagines (facultatif)<input class="champ" data-g="vg_idee" value="${h(val('vg_idee', ''))}" placeholder="Par exemple : une vieille dame qui chuchote, un commentateur sportif survolté"></label>
-		${choixNombreVoix()}${attente('voix_gratuites')}
+		${atelierVoix()}
+		<details class="texte"><summary>Ou décris-la avec tes mots</summary><div style="display:grid;gap:10px;margin-top:10px">
+			<label class="ch">La voix que tu imagines<input class="champ" data-g="vg_idee" value="${h(val('vg_idee', ''))}" placeholder="Par exemple : une vieille dame qui chuchote, un commentateur sportif survolté"></label>
+			${choixNombreVoix()}${attente('voix_gratuites')}</div></details>
 		${blocMaVoix()}</div>`;
+}
+/** l'atelier de la voix : le client clique ce qu'il veut, Clap écrit la consigne et la phrase d'essai jouée qui vont avec */
+const VA_LIGNES = [['genre', 'C’est'], ['age', 'Son âge'], ['timbre', 'Sa voix'], ['texture', 'Son grain'], ['ton', 'Sa personnalité'], ['energie', 'Son énergie'], ['debit', 'Sa façon de parler'], ['tics', 'Ses petites manies (3 au plus)'], ['accent', 'Son accent']];
+const vaChoix = () => G.va || (G.va = {genre: null, age: 'adulte', timbre: 'medium', texture: 'claire', ton: 'conteur', energie: 'normale', debit: 'normal', tics: [], accent: 'standard'});
+function atelierVoix() {
+	const O = E.atelier_voix; if (!O) return '';
+	const c = vaChoix(), A = E.voix_atelier || {}, enCours = A.etat === 'en_cours';
+	const puce = (k, v, nom) => { const on = k === 'tics' ? c.tics.includes(v) : c[k] === v;
+		return `<button type="button" data-a="vaRegler" data-k="${k}" data-v="${h(v)}" aria-pressed="${on}" ${enCours ? 'disabled' : ''}>${h(nom)}</button>`; };
+	let s = `<div class="atelier-voix"><b>Crée ta voix gratuite</b><p class="note">Clique ce que tu veux : je transforme tes choix en consigne détaillée et en phrase d’essai jouée, pour que la voix ait vraiment le ton que tu imagines.</p>`;
+	s += VA_LIGNES.map(([k, nom]) => `<div class="perso-ligne"><span class="note">${h(nom)}</span><div class="puces">${O[k].map(([v, n]) => puce(k, v, n)).join('')}</div></div>`).join('');
+	s += `<label class="ch">Un détail en plus (facultatif)<input class="champ" data-g="va_detail" value="${h(val('va_detail', ''))}" maxlength="160" placeholder="Par exemple : il parle comme s’il était toujours pressé"></label>
+		<label class="ch">Son nom (facultatif)<input class="champ" data-g="va_nom" value="${h(val('va_nom', ''))}" maxlength="40" placeholder="Je lui en trouve un si tu ne mets rien"></label>`;
+	const n = [1, 2, 3].includes(Number(G.vg_n)) ? Number(G.vg_n) : 1, v = Number(E.voix_libre?.vitesse) || 0, sec = v ? 60 + n * (60 + 30 * v) : 0;
+	const temps = !sec ? '' : sec < 120 ? ' · environ une minute' : ` · environ ${Math.round(sec / 60)} minutes`;
+	if (enCours) s += `<div class="attente"><div class="spin"></div><span>Je crée ${A.total > 1 ? `tes voix (${Math.min(A.fait + 1, A.total)} sur ${A.total})` : 'ta voix'}…</span>${barreAv(A.avancement)}</div>`;
+	else s += `<div class="rangee" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="note">Combien de versions ?</span>${[1, 2, 3].map((k) => `<button type="button" class="btn btn-petit ${k === n ? 'btn-craie' : 'btn-discret'}" data-a="nombreVoix" data-v="${k}" aria-pressed="${k === n}">${k}</button>`).join('')}</div>
+		<button type="button" class="btn btn-craie btn-petit" data-a="creerVoixAtelier" style="justify-self:start" ${c.genre ? '' : 'disabled title="Choisis d’abord : un homme ou une femme"'}>${n === 1 ? 'Crée cette voix' : `Crée ${n} versions de cette voix`} · gratuit${temps}</button>`;
+	if (A.etat === 'faite' && !(A.erreurs || []).length) s += `<p class="note">Ta voix est prête : écoute-la juste au-dessus, dans les voix proposées, et prends-la si elle te plaît.</p>`;
+	if ((A.erreurs || []).length && !enCours) s += `<div class="message err">${h(A.erreurs.length >= (A.total || 1) ? 'Je n’ai pas réussi à créer cette voix.' : 'Une des versions n’a pas pu se faire.')} ${h(/genre|homme|femme/.test(A.erreurs[0]) ? 'Le modèle n’a pas tenu le genre demandé : change un réglage (le timbre, par exemple) et relance.' : 'Relance, ou change un réglage.')}</div>`;
+	return s + '</div>';
 }
 /** combien de voix gratuites créer d'un coup (1, 2 ou 3) : moins de voix, moins d'attente */
 function choixNombreVoix() {

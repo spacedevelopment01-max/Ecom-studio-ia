@@ -820,6 +820,9 @@ const routes = {
 		}
 		e.ambiances = ambiances();
 		e.personnage = json(path.join(dossier(c), 'personnage.json'), null);
+		e.atelier_voix = ATELIER_VOIX ? Object.fromEntries(['genre', 'age', 'timbre', 'texture', 'ton', 'energie', 'debit', 'tics', 'accent'].map((k) => [k, ATELIER_VOIX[k].map((o) => [o[0], o[1]])])) : null;
+		if (e.voix_atelier?.etat === 'en_cours' && !atelierEnCours) e.voix_atelier = {...e.voix_atelier, etat: 'erreur', erreurs: ['La création s’est arrêtée (Clap a été fermé) : relance-la.']};
+		if (e.voix_atelier?.etat === 'en_cours') e.voix_atelier.avancement = avancementTemps(e.voix_atelier.quand, dureePrevue(`voix_gratuites:${e.voix_atelier.total || 1}`));
 		try { e.version = fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch {}
 		envoyer(res, 200, JSON.stringify(e));
 	},
@@ -954,6 +957,12 @@ const routes = {
 		modifier(c, (e) => { e.ma_voix = {etat: 'en_cours', id, quand: new Date().toISOString()}; });
 		fabriquerMaVoix(c, id, String(d.nom || 'Ma voix').trim().slice(0, 40) || 'Ma voix', f);
 		envoyer(res, 200, JSON.stringify({ok: true}));
+	},
+	// l'atelier de la voix : créer une voix gratuite d'après les choix cliqués (gratuit, sans Claude)
+	async 'POST /api/voix-atelier'(req, res) {
+		const {compte, choix, nombre, nom} = await corpsJson(req).catch(() => ({}));
+		const x = creerVoixAtelier(compteDe(compte), choix, nombre, nom);
+		envoyer(res, x.erreur ? 400 : 200, JSON.stringify(x));
 	},
 	// l'atelier du personnage : garder le personnage composé (gratuit, sans Claude)
 	async 'POST /api/personnage'(req, res) {
@@ -1127,6 +1136,50 @@ function rangerCatalogue(c, id) {
 	return {id, nom: x.nom, description: x.description, extrait: `voix/${id}/extrait.mp3`, moteur: 'qwen', gratuite: true};
 }
 /** « Ma propre voix » : l'enregistrement du client devient une voix gratuite de sa chaîne (outils/voix_libre.py --ma-voix) */
+// ——— l'atelier de la voix : le client choisit en cliquant (genre, âge, timbre, grain, ton, énergie, débit, tics, accent) ;
+// outils/voix_atelier.py en tire la consigne et une phrase d'essai jouée, puis crée la voix gratuite, sans Claude ———
+const ATELIER_VOIX = (() => { try { return JSON.parse(fs.readFileSync(path.join(RACINE, 'voix-gratuites', 'atelier.json'), 'utf8')); } catch { return null; } })();
+let atelierEnCours = null;
+function creerVoixAtelier(c, choix, nombre, nom) {
+	if (!ATELIER_VOIX) return {erreur: 'L’atelier de la voix manque : mets Clap à jour.'};
+	if (!voixLibrePrete()) return {erreur: 'Installe d’abord la voix gratuite (juste au-dessus).'};
+	if (atelierEnCours) return {erreur: 'Je crée déjà une voix : encore un peu de patience.'};
+	const n = [1, 2, 3].includes(Number(nombre)) ? Number(nombre) : 1;
+	const ch = {};
+	for (const k of ['genre', 'age', 'timbre', 'texture', 'ton', 'energie', 'debit', 'accent']) if (ATELIER_VOIX[k]?.some((o) => o[0] === choix?.[k])) ch[k] = choix[k];
+	ch.tics = (Array.isArray(choix?.tics) ? choix.tics : []).filter((x) => ATELIER_VOIX.tics.some((o) => o[0] === x)).slice(0, 3);
+	ch.detail = String(choix?.detail || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+	if (!ch.genre) return {erreur: 'Choisis d’abord : un homme ou une femme.'};
+	// une chaîne dans une autre langue : la phrase d'essai doit être dans sa langue, c'est Claude qui l'écrit
+	if ((reglagesDe(c).langue || 'fr') !== 'fr') {
+		const x = modifier(c, (e) => { const d = {type: 'voix_gratuites', nombre: n, atelier: ch, idee: null, id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c}; e.demandes.push(d); return d; });
+		return {ok: true, demande: x.id};
+	}
+	const quand = new Date().toISOString();
+	atelierEnCours = {compte: c, quand};
+	modifier(c, (e) => { e.voix_atelier = {etat: 'en_cours', total: n, fait: 0, quand, erreurs: []}; });
+	const p = spawn(PY, [path.join(RACINE, 'outils', 'voix_atelier.py'), c, JSON.stringify(ch), '--nombre', String(n), ...(nom ? ['--nom', String(nom).slice(0, 40)] : [])], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
+	let reste = '';
+	p.stdout.on('data', (b) => {
+		reste += b; const L = reste.split('\n'); reste = L.pop();
+		for (const l of L) { let x = null; try { x = JSON.parse(l); } catch { continue; }
+			modifier(c, (e) => {
+				const a = e.voix_atelier || {}; a.fait = (a.fait || 0) + 1;
+				if (x.ok) { const v = {id: x.id, nom: x.nom, description: x.description, extrait: x.extrait, moteur: 'qwen', gratuite: true, atelier: true};
+					e.voix_proposees = [v, ...(e.voix_proposees || []).filter((y) => y.id !== v.id)]; }
+				else (a.erreurs = a.erreurs || []).push(String(x.erreur || '').slice(0, 300));
+				e.voix_atelier = a;
+			}); }
+	});
+	const fin = (code) => {
+		atelierEnCours = null;
+		modifier(c, (e) => { const a = e.voix_atelier || {}; a.etat = (a.erreurs || []).length && (a.erreurs.length >= (a.total || 1)) ? 'erreur' : 'faite'; a.fin = new Date().toISOString(); e.voix_atelier = a; });
+		noterDuree(`voix_gratuites:${n}`, (Date.now() - new Date(quand).getTime()) / 1000);
+		journal('atelier de la voix :', c, code);
+	};
+	p.on('error', () => fin(-1)); p.on('close', fin);
+	return {ok: true};
+}
 function fabriquerMaVoix(c, id, nom, f) {
 	let out = '';
 	const p = spawn(PY, [VOIX_LIBRE, '--ma-voix', c, '--id', id, '--nom', nom, '--fichier', f], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
