@@ -61,6 +61,12 @@ describe("le personnage-présentateur", () => {
     expect(lire("recettes/styles/presentateur.md")).toMatch(/Jamais la copie|Copier un personnage connu/);
     expect(fs.existsSync(path.join(KIT, "app/images/styles/presentateur.jpg"))).toBe(true);
   });
+  it("le présentateur ne sert qu'à son style (2.54) : atelier seulement pour une chaîne qui l'a, refusé ailleurs par le contrôle", () => {
+    const p = lire("app/page.html"), c = lire("CLAUDE.md"), v = lire("outils/verifier.py");
+    expect(p).toMatch(/const sert = \(E\.styles \|\| \[\]\)\.includes\('presentateur'\) \|\| videos\(\)\.some\(\(v\) => v\.style === 'presentateur'\);/);
+    expect(c).toMatch(/\*\*Ce présentateur ne sert qu'au style `presentateur`\*\*/);
+    expect(v).toMatch(/if style != 'presentateur' and plans and re\.search/);
+  });
   it("le serveur ne garde qu'un personnage fait de réglages connus", () => {
     const s = lire("app/serveur.mjs");
     const bloc = s.slice(s.indexOf("const OPTIONS_PERSO"), s.indexOf("function ecrirePersonnage"));

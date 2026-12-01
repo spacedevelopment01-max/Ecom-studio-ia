@@ -244,6 +244,9 @@ def verifier_style(c, v, d, style, P):
         P.append({'gravite': 'a_regarder', 'quoi': f'style {style} : "sousTitresTaille": "petit" conseillé dans config.json (le centre de l’écran est déjà occupé)'})
     attendu = {'bonhommes': 'PlanBh', 'astuce': 'PlanAstuce', 'etsi': 'PlanEtsi', 'peur': 'PlanPeur', 'emojis': 'Devinette',
                'preferes': 'Dilemme', 'duel': 'Duel', 'echappe': 'Echappe', 'course': 'Course', 'presentateur': 'PlanPresentateur'}.get(style)
+    # le présentateur ne sert qu'à son style
+    if style != 'presentateur' and plans and re.search(r'<(PlanPresentateur|Personnage)\b|personnage/dessin', plans):
+        P.append({'gravite': 'bloquant', 'quoi': f'le présentateur est dans une vidéo du style « {style} » : il ne sert qu’au style « Le présentateur » ; retire-le (la mascotte de la chaîne reste possible)'})
     if attendu and plans and not re.search(rf'<{attendu}\b', plans):
         P.append({'gravite': 'a_regarder', 'quoi': f'style {style} sans <{attendu}> dans plans.tsx : la vidéo n’a pas le format de ce style'})
     if style == 'peur' and re.search(r"(?i)d[’']apr[eè]s (la l[ée]gende|les r[ée]cits)", texte) and 'mention=' not in plans:

@@ -173,7 +173,9 @@ jamais un calcul pour le changer. Pour une illusion, n'écris rien à la main (n
 **Le présentateur** (`presentateur`, depuis 2.52) : le personnage de la chaîne, que le client compose lui-même dans l'atelier
 du personnage (`donnees/comptes/<compte>/personnage.json`), présente chaque vidéo en grand devant un tableau ; sa bouche suit
 la voix toute seule. Lis `recettes/styles/presentateur.md` avant d'écrire et de monter une vidéo de ce style ; `"sousTitres":
-"aucun"`. Jamais la copie d'un personnage connu.
+"aucun"`. Jamais la copie d'un personnage connu. **Ce présentateur ne sert qu'au style `presentateur`** : jamais dans une
+vidéo d'un autre style (ni `<PlanPresentateur>`, ni `<Personnage>`, ni son dessin) ; la mascotte des autres styles reste
+celle de `style/mascotte.tsx`. N'en propose un (`creer_personnage`) qu'à une chaîne qui a ce style.
 
 **Les styles sans voix** (`echappe`, `course`, `illusion`) suivent le parcours du SMS « à lire » : aucune voix, rien à payer,
 montage direct. À `nouvelle_video`, les 3 accroches sont 3 propositions (règle, équipes ou défi), sans fait à vérifier ;
@@ -345,7 +347,7 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
      (0,8 s dans un jeu), au plus 3 « passages » (whoosh), et seulement aux vrais changements de lieu ou de scène.
    - **Où** : pile sur l'image qui le produit (le choc au moment du choc), jamais au milieu d'un mot important.
    - **Quel son** : `python3 outils/bruitages.py --choisir <catégorie> --compte <compte> --video <id>` donne des sons de la
-     banque (environ 4 300, chacun écouté et vérifié : `entendu` dit ce qu'on y entend vraiment) ; prends celui dont
+     banque (environ 2 300, chacun écouté et vérifié : `entendu` dit ce qu'on y entend vraiment) ; prends celui dont
      `entendu` correspond à ce qu'on voit, sinon n'en mets pas. Les catégories abstraites (`retro`, `futuriste`, `glitch`,
      `bip`, `interface`, `jeu`) seulement pour un écran, un robot, un jeu vidéo ou un quiz. `tir` : jamais en « tout
      public » ; `combat` seulement pour une bataille racontée sans sang ; `horreur` pour les histoires qui font peur.

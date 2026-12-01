@@ -2128,6 +2128,10 @@ function animerPerso() {
 }
 function coulPersonnage() {
 	const P = window.ClapPersonnage; if (!P) return '';
+	// le présentateur ne sert qu'au style « Le présentateur » : l'atelier n'apparaît que pour une chaîne qui l'a choisi
+	// (ou qui a déjà une vidéo de ce style) ; il ne remplace jamais la mascotte des autres styles
+	const sert = (E.styles || []).includes('presentateur') || videos().some((v) => v.style === 'presentateur');
+	if (!sert) return `<div class="panneau"><h2>Ton présentateur</h2><p class="sous">Le personnage qui présente les vidéos du style « Le présentateur », et seulement celles-là. Coche ce style dans « Les styles de tes vidéos » pour le créer.</p></div>`;
 	const c = persoEdite(), O = P.OPTIONS, animal = !['humain', 'robot'].includes(c.espece), Pr = E.personnage_propositions || [];
 	const visible = (cond) => !cond || (cond === 'humain' ? c.espece === 'humain' : cond === 'animal' ? animal : c.espece !== 'robot');
 	const ligne = ([k, nom, cond]) => {
@@ -2139,7 +2143,7 @@ function coulPersonnage() {
 	};
 	setTimeout(animerPerso, 0);
 	const garde = E.personnage, change = !garde || JSON.stringify(P.completer(garde.config)) !== JSON.stringify(c);
-	return `<div class="panneau large"><h2>Ton présentateur</h2><p class="sous">Le personnage qui présente tes vidéos du style « Le présentateur » : il parle, montre les exemples au tableau et réagit. Compose-le toi-même, réglage par réglage, ou donne-moi ton idée et je t’en propose 3. Gratuit : c’est moi qui le dessine.</p>
+	return `<div class="panneau large"><h2>Ton présentateur</h2><p class="sous">Le personnage qui présente tes vidéos du style « Le présentateur », et seulement celles-là : il parle, montre les exemples au tableau et réagit. Compose-le toi-même, réglage par réglage, ou donne-moi ton idée et je t’en propose 3. Gratuit : c’est moi qui le dessine.</p>
 		<div class="atelier-perso">
 			<div><div id="perso_apercu" class="perso-apercu">${apercuPerso(c, 'at', 0, false)}</div>
 				<label class="ch">Son nom<input class="champ" data-g="perso_nom" value="${h(val('perso_nom', garde?.nom || ''))}" placeholder="Par exemple : Professeur Bulle"></label>
