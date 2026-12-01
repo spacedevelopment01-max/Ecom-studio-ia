@@ -752,6 +752,7 @@ const EXECUTEES = {
 			const L = [...(e.voix_proposees || []), ...(e.bande_annonce?.voix || []), ...(e.voix_chaine ? [e.voix_chaine] : [])];
 			let vx = L.find((x) => x.id === d.voix);
 			if (!vx || (vx.moteur === 'qwen' && !fs.existsSync(path.join(dossier(c), 'voix', vx.id, 'voix.json')))) vx = rangerCatalogue(c, d.voix) || vx;   // une voix prête de Clap
+			if (!vx && d.voix === 'MBIQRZjHPU6xEjGuB3b8') vx = {id: d.voix, nom: 'Paul', description: 'La voix conseillée de Clap, conteur'};   // la voix par défaut
 			if (!vx) throw new Error('Cette voix n’est pas dans mes propositions.');
 			const fr = path.join(dossier(c), 'reglages.json'), rg = json(fr, json(path.join(D, 'reglages.json'), {}));
 			rg.voix = voixReglage(rg.voix, vx); ecrireJson(fr, rg);
@@ -953,6 +954,13 @@ const routes = {
 		fabriquerMaVoix(c, id, String(d.nom || 'Ma voix').trim().slice(0, 40) || 'Ma voix', f);
 		envoyer(res, 200, JSON.stringify({ok: true}));
 	},
+	// supprimer une voix proposée qui ne plaît pas : une voix gratuite est effacée de l'ordinateur, une voix ElevenLabs est
+	// seulement retirée des propositions (elle reste dans sa bibliothèque ElevenLabs) ; jamais la voix de la chaîne
+	async 'POST /api/supprimer-voix'(req, res) {
+		const {compte, id} = await corpsJson(req).catch(() => ({}));
+		const x = supprimerVoix(compteDe(compte), String(id || ''));
+		envoyer(res, x.erreur ? 400 : 200, JSON.stringify(x));
+	},
 	// « Une autre musique » (salle de montage) : Clap compose une musique neuve pour la vidéo et la remonte, sans Claude, gratuit
 	async 'POST /api/autre-musique'(req, res) {
 		const {compte, video, ambiance} = await corpsJson(req).catch(() => ({}));
@@ -961,6 +969,22 @@ const routes = {
 	},
 	async 'GET /api/agenda.ics'(req, res, u) { const c = compteDe(u.searchParams.get('compte')); envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="clap-${c}.ics"`}); },
 };
+function supprimerVoix(c, id) {
+	if (!id || id.length > 120) return {erreur: 'Voix inconnue.'};
+	const e0 = lire(c), rg = reglagesDe(c);
+	if (e0.voix_chaine?.id === id || rg.voix?.id === id || (!e0.lancee && e0.bande_annonce?.voix_choisie === id))
+		return {erreur: 'C’est la voix de ta chaîne : choisis-en d’abord une autre, puis tu pourras supprimer celle-ci.'};
+	const fiche = [...(e0.voix_proposees || []), ...(e0.bande_annonce?.voix || [])].find((x) => x.id === id);
+	const dv = path.join(dossier(c), 'voix', id), gratuite = /^[qs]-[a-z0-9-]{2,80}$/.test(id);
+	if (!fiche && !(gratuite && fs.existsSync(dv))) return {erreur: 'Cette voix n’est pas dans tes propositions.'};
+	if (gratuite) { try { fs.rmSync(dv, {recursive: true, force: true}); } catch { return {erreur: 'Je n’ai pas pu effacer cette voix : réessaie dans un instant.'}; } }
+	modifier(c, (e) => {
+		if (e.voix_proposees) e.voix_proposees = e.voix_proposees.filter((x) => x.id !== id);
+		if (e.bande_annonce?.voix) e.bande_annonce.voix = e.bande_annonce.voix.filter((x) => x.id !== id);
+	});
+	journal('voix supprimée', c, id);
+	return {ok: true, message: gratuite ? 'Voix supprimée.' : 'Voix retirée de mes propositions (elle reste dans ta bibliothèque ElevenLabs).'};
+}
 // ——— la musique composée : outils/musique.py écrit une musique neuve pour chaque vidéo (rendu.py la compose tout seul quand
 // config.json dit "fichier": "composee") ; « Une autre musique » en compose une autre et remonte la vidéo, sans Claude ———
 const MUSIQUE = path.join(RACINE, 'outils', 'musique.py');
