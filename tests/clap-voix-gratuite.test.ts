@@ -197,5 +197,6 @@ describe("une voix gratuite ne parle jamais de prix", () => {
     expect(p).toMatch(/Ta voix est gratuite : rien ne se paie/);
     expect(p).toMatch(/E\.voix_gratuite \? 'je fabrique la voix gratuite' : 'je paie la voix'/);
     expect(p).not.toMatch(/La seule dépense viendra plus tard : la voix/);
+    expect(p).not.toMatch(/Seule la nouvelle voix coûte/);
   });
 });

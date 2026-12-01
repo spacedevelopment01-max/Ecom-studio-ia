@@ -1804,7 +1804,7 @@ function resultats(v) {
 }
 function traduire(v) {
 	if (E.offre !== 'pilote') return `<div class="bloc"><h2>La même vidéo dans une autre langue</h2><p class="sous">Avec Clap Pilote, je traduis et j’adapte cette vidéo (les blagues aussi), une voix de la langue la lit, et les textes à l’écran sont traduits. <a href="#coulisses/diffusion">Découvrir Clap Pilote</a></p></div>`;
-	return `<div class="bloc"><h2>La même vidéo dans une autre langue</h2><p class="sous">Je traduis et j’adapte le texte, je choisis une voix de cette langue et je réutilise les images. Seule la nouvelle voix coûte : son prix s’affiche avant, sur une carte « À toi ».</p>
+	return `<div class="bloc"><h2>La même vidéo dans une autre langue</h2><p class="sous">Je traduis et j’adapte le texte, je choisis une voix de cette langue et je réutilise les images. La nouvelle voix est gratuite avec la voix gratuite ; avec une voix ElevenLabs, son prix s’affiche avant, sur une carte « À toi ».</p>
 		<div class="rangee"><select class="champ" style="width:auto" data-g="tr_langue">${[['en', 'Anglais'], ['es', 'Espagnol'], ['pt', 'Portugais'], ['de', 'Allemand'], ['it', 'Italien']].map(([k, n]) => `<option value="${k}" ${val('tr_langue', 'en') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
 		<select class="champ" style="width:auto" data-g="tr_compte">${(E.comptes || []).map((c) => `<option value="${h(c.id)}" ${val('tr_compte', E.compte) === c.id ? 'selected' : ''}>Sur ${h(c.nom)}</option>`).join('')}</select>
 		<button type="button" class="btn btn-discret btn-petit" data-a="traduire" data-id="${h(v.id)}">Traduire cette vidéo</button></div>
