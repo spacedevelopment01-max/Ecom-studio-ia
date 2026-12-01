@@ -1363,7 +1363,7 @@ const comptesChoisis = () => (comptesF?.comptes || []).filter((a) => a.pris && !
 async function relier(platform) {
 	const f = window.open('', '_blank');
 	const r = await fetch('/api/postforme/relier', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({platform, compte: E.compte})}); const j = await r.json().catch(() => ({}));
-	if (r.ok && j.url) { if (f) f.location = j.url; else location.href = j.url; dire(`Une page ${nomReseau(platform)} s’est ouverte : accepte, puis reviens ici et clique « Actualiser ».`); }
+	if (r.ok && j.url) { if (f) f.location = j.url; else location.href = j.url; dire(`Une page ${nomReseau(platform)} s’est ouverte : choisis bien le compte de la chaîne « ${(E.comptes || []).find((c) => c.id === E.compte)?.nom || 'ouverte'} », accepte, puis reviens ici et clique « Actualiser ».`); }
 	else { if (f) f.close(); dire(j.erreur || 'Impossible d’ouvrir la connexion.', true); }
 }
 let enregistrement = null;

@@ -333,11 +333,12 @@ export function installer(ctx) {
 	},
 	// « Relier mon TikTok » : Post for Me donne une adresse où l'utilisateur autorise la publication sur son compte. Le compte
 	// relié porte l'étiquette de la chaîne d'où il a été relié (external_id = « clap:<chaîne> ») : Clap le range tout seul dans
-	// cette chaîne, et Post for Me refuse qu'une autre chaîne le relie de nouveau sous une autre étiquette.
+	// cette chaîne, et Post for Me refuse qu'une autre chaîne le relie de nouveau sous une autre étiquette. force_reauth : le
+	// réseau montre toujours le choix du compte (sinon le navigateur reprend celui déjà connecté, celui d'une autre chaîne).
 	async 'POST /api/postforme/relier'(req, res) {
 		const {platform, compte} = await corpsJson(req); const c = compteDe(compte);
 		if (!RESEAUX_RELIER.includes(platform)) return envoyer(res, 400, JSON.stringify({erreur: 'Ce réseau se relie depuis le site de Post for Me.'}));
-		try { const {r, j} = await pfm('/v1/social-accounts/auth-url', {method: 'POST', corps: {platform, permissions: ['posts', 'feeds'], external_id: ETIQUETTE(c), ...(platform === 'instagram' ? {platform_data: {instagram: {connection_type: 'instagram'}}} : {})}, delai: 15000});
+		try { const {r, j} = await pfm('/v1/social-accounts/auth-url', {method: 'POST', corps: {platform, permissions: ['posts', 'feeds'], external_id: ETIQUETTE(c), force_reauth: true, ...(platform === 'instagram' ? {platform_data: {instagram: {connection_type: 'instagram'}}} : {})}, delai: 15000});
 			envoyer(res, r.ok && j.url ? 200 : 400, JSON.stringify(r.ok && j.url ? {url: j.url} : {erreur: messagePFM(r, j)}));
 		} catch { envoyer(res, 400, JSON.stringify({erreur: 'Post for Me ne répond pas : vérifie ta connexion à Internet.'})); }
 	},

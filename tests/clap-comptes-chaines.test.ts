@@ -50,7 +50,7 @@ describe("un compte de réseau par chaîne", () => {
     vi.useFakeTimers();
     const {routes, appels, A} = await monter({a: {nom: "Histoires"}, b: {nom: "Quiz"}}, []);
     await routes["POST /api/postforme/relier"]({corps: {platform: "tiktok", compte: "b"}}, {});
-    expect(appels.find((x) => x.url.includes("auth-url")).corps.external_id).toBe("clap:b");
+    expect(appels.find((x) => x.url.includes("auth-url")).corps).toMatchObject({external_id: "clap:b", force_reauth: true});
     A.arreter(); vi.useRealTimers();
   });
   it("un compte déjà pris par une autre chaîne est refusé ; un compte gardé reçoit l'étiquette de sa chaîne", async () => {
@@ -76,5 +76,6 @@ describe("un compte de réseau par chaîne", () => {
     expect(p).toContain("filter((a) => a.nouveau && a.pris && !G.choixF.has(a.id))");
     expect(p).toContain("a.pris && !a.ailleurs && G.choixF?.has(a.id)");
     expect(p).toContain("body: JSON.stringify({platform, compte: E.compte})");
+    expect(p).toContain("choisis bien le compte de la chaîne");
   });
 });

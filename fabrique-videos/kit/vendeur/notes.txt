@@ -67,3 +67,5 @@ Tes chaînes et tes vidéos passent toutes seules au nouveau Clap, chacune sur l
 2.58 — Chaque compte de réseau ne publie que pour une seule chaîne. Un compte relié depuis une chaîne s’y coche tout seul, et un compte déjà pris par une autre chaîne est grisé, avec son nom. Dans Diffusion, les comptes de la chaîne passent en premier.
 
 2.59 — Clap se vend sur ta boutique : il s’active avec ton adresse e-mail et ton numéro de commande, sans clé à recopier. Le passage à Pilote et les nouveautés s’achètent depuis Clap et s’installent tout seuls dès qu’ils sont payés. Une petite fenêtre annonce chaque nouvelle version au démarrage.
+
+2.60 — Quand tu relies un compte de réseau, le réseau te demande toujours lequel prendre : ton navigateur ne reprend plus tout seul le compte d’une autre chaîne.
