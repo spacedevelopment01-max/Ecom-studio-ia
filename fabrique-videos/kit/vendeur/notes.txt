@@ -61,3 +61,5 @@ Tes chaînes et tes vidéos passent toutes seules au nouveau Clap, chacune sur l
 2.55 — Dans l'atelier du personnage, la partie que tu règles (le visage, la tenue…) reste ouverte quand tu cliques une caractéristique.
 
 2.56 — Les présentations de tes réseaux (YouTube, TikTok, Instagram) ne sont plus qu'à un seul endroit : Coulisses › Diffusion, même pour une chaîne qui existait déjà.
+
+2.57 — Les conversations SMS lues à deux voix sont gratuites quand ta chaîne a une voix gratuite : les deux personnages reçoivent une voix gratuite. Seule une voix ElevenLabs se paie.

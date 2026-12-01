@@ -379,7 +379,9 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
 
 Une vidéo `sms` est **à lire** (sans voix : la musique et le son de chaque bulle, les gens lisent ; gratuit) ou **lue à deux
 voix** (un petit sketch). Le choix du compte est `sms_voix` (absent ou faux = à lire). À lire : `sans_voix` = true, pas de
-prix, montage direct (demande `monter`). Lue : la carte attend « Je paie la voix » comme une autre ; l'utilisateur peut
+prix, montage direct (demande `monter`). Lue : la carte attend « Je paie la voix » comme une autre (« Je fabrique la voix ·
+gratuit » quand la chaîne a une voix gratuite : alors **les deux personnages ont une voix gratuite**, la seconde créée avec
+`voix_libre.py --creer`, voir « Les sketchs », et rien ne se paie) ; l'utilisateur peut
 encore la garder « à lire » (bouton « Plutôt à lire » : demande `monter` {sans_voix: true}). Pour une vidéo à lire :
 `outils/sans_voix.py` donne le temps de chaque bulle (assez pour la lire), `"sousTitres": "aucun"`, musique un peu plus forte
 (0,3 à 0,4), un bruitage `pop` ou `ping` à chaque bulle, et la chute reste à l'écran au moins 2,5 s.
