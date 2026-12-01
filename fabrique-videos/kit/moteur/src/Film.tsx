@@ -7,7 +7,9 @@ import minutage from './courante/minutage.json';
 import config from './courante/config.json';
 
 const FPS = 30;
-type Config = {duree: number; musique?: {fichier: string; volume: number} | null; sons: [number, string, number?][]; sousTitres?: 'bas' | 'centre' | 'aucun'; sousTitresTaille?: 'grand' | 'petit'; serie?: {partie: number; total: number} | null};
+/** entre 0,92 et 1,08, toujours la même pour un son à un moment donné (le rendu est le même à chaque fois) */
+const variation = (n: string, t: number) => { let h = 2166136261; for (const c of n + '@' + t.toFixed(2)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return 0.92 + ((h >>> 0) % 1601) / 10000; };
+type Config = {duree: number; musique?: {fichier: string; volume: number} | null; sons: [number, string, number?, number?][]; sousTitres?: 'bas' | 'centre' | 'aucun'; sousTitresTaille?: 'grand' | 'petit'; serie?: {partie: number; total: number} | null};
 const C = config as unknown as Config;
 export const DUREE = Math.round(C.duree * FPS);
 const fr = (s: number) => Math.round(s * FPS);
@@ -118,11 +120,16 @@ export const Film: React.FC = () => {
 			{C.serie && C.serie.total > 1 && <Partie partie={C.serie.partie} total={C.serie.total} />}
 			<Audio src={staticFile('courante/voix.wav')} />
 			{mus && <Audio src={staticFile(mus.fichier)} volume={(f) => interpolate(f, [0, 15, DUREE - 60, DUREE], [0, mus.volume, mus.volume, 0], {extrapolateRight: 'clamp'})} />}
-			{C.sons.map(([s, n, v], i) => (
-				<Sequence key={'s' + i} from={fr(s)} durationInFrames={fr(1.5)}>
-					<Audio src={staticFile(`sons/${n}.wav`)} volume={v ?? 0.45} />
-				</Sequence>
-			))}
+			{C.sons.map(([s, n, v, d], i) => {
+				// un son de la banque (« bruitages/<catégorie>/<id>.mp3 », voir outils/bruitages.py) ou l'un des 8 sons de base ;
+				// chaque bruitage est joué un peu plus grave ou plus aigu selon son moment : jamais deux fois tout à fait le même
+				const banque = n.startsWith('bruitages/'), long = /bruitages\/(vent|eau|orage|feu|nature|vehicule|applaudissements|horloge|tension)\//.test(n);
+				return (
+					<Sequence key={'s' + i} from={fr(s)} durationInFrames={fr(d ?? (long ? 30 : banque ? 6 : 1.5))}>
+						<Audio src={staticFile(banque ? n : `sons/${n}.wav`)} volume={v ?? 0.45} playbackRate={banque ? variation(n, s) : 1} />
+					</Sequence>
+				);
+			})}
 		</AbsoluteFill>
 	);
 };

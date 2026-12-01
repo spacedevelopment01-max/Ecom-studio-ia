@@ -12,10 +12,10 @@ const s = lire("app/serveur.mjs"), p = lire("app/page.html");
 // le calcul du serveur, isolé avec de faux fichiers
 function calcul(fichiers: Record<string, unknown>, gratuite = false) {
   const bloc = s.slice(s.indexOf("const FICHIER_DUREES"), s.indexOf("// ——— le contrôleur :"));
-  return new Function("path", "D", "json", "ecrireJson", "dossier", "voixGratuite",
+  return new Function("path", "D", "json", "ecrireJson", "dossier", "voixGratuite", "FICHIER_VOIX_LIBRE", "fs",
     bloc + "\nreturn {avancementPoste, dureePrevue, noterDuree, avancementTemps};")(
     path, "/d", (f: string, def: unknown) => (f in fichiers ? fichiers[f] : def), (f: string, v: unknown) => { fichiers[f] = v; },
-    (c: string) => "/d/comptes/" + c, () => gratuite);
+    (c: string) => "/d/comptes/" + c, () => gratuite, "/d/voix-libre.json", fs);
 }
 const ilYA = (s: number) => new Date(Date.now() - s * 1000).toISOString();
 
@@ -54,6 +54,21 @@ describe("l'avancement d'un travail", () => {
     expect(a.pct).toBe(97);
     expect(a.restant_s).toBe(null);
     expect(A.avancementTemps(ilYA(60), 120).pct).toBe(50);
+  });
+});
+
+describe("la voix gratuite : le temps prévu suit la vitesse de l'ordinateur", () => {
+  it("créer 3 voix sur un ordinateur lent prend plus longtemps, et la barre dit quelle voix se crée", () => {
+    const lent = calcul({"/d/voix-libre.json": {vitesse: 20}}), vif = calcul({"/d/voix-libre.json": {vitesse: 2}});
+    expect(lent.dureePrevue("voix_gratuites")).toBeGreaterThan(vif.dureePrevue("voix_gratuites") * 3);
+    expect(lent.dureePrevue("voix_gratuites")).toBeGreaterThan(1800);
+    const a = lent.avancementPoste({travail: {type: "voix_gratuites", compte: "inconnu"}, depuis: ilYA(60), derniere: "travaille"});
+    expect(a.detail).toBe("voix 1 sur 3");
+  });
+  it("la création de voix ne prend la demi-précision que sur un processeur qui la calcule lui-même", () => {
+    const v = lire("outils/voix_libre.py");
+    expect(v).toMatch(/torch\.cpu\._is_avx512_bf16_supported\(\) or torch\.cpu\._is_amx_tile_supported\(\)/);
+    expect(v).toMatch(/dm, dt = 'cpu', torch\.bfloat16 if demi else torch\.float32/);
   });
 });
 

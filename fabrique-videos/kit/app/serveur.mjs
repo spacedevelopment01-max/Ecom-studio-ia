@@ -405,6 +405,10 @@ function noterDuree(cle, s) {
 function dureePrevue(cle) {
 	const L = [...(json(FICHIER_DUREES, {})[cle] || [])].sort((a, b) => a - b);
 	if (L.length >= 2) return L[Math.floor(L.length / 2)];
+	// la voix gratuite : d'après la vitesse mesurée sur CET ordinateur à l'installation (secondes de calcul par seconde de voix)
+	const v = Number(json(FICHIER_VOIX_LIBRE, {}).vitesse) || 0;
+	if (v && cle === 'voix_gratuites') return 120 + 3 * (60 + 15 * v * 2);   // 3 voix de ~15 s, avec le modèle qui crée (plus lourd)
+	if (v && cle === 'payer_voix:gratuite') return DUREES_DEFAUT.payer_voix + 40 * v;   // ~40 s de voix
 	return DUREES_DEFAUT[cle] || 300;
 }
 /** {pct, restant_s (null : presque fini), detail} pour un poste au travail */
@@ -415,6 +419,12 @@ function avancementPoste(p) {
 	const ecoule = (Date.now() - new Date(p.depuis).getTime()) / 1000;
 	for (const [r, x] of ETAPES[t.type] || []) if (r.test(p.derniere || '')) p.plancher = Math.max(p.plancher || 0, x);
 	let detail = null;
+	// la création de voix gratuites : le nombre de voix déjà créées pendant ce travail (3 en tout)
+	if (t.type === 'voix_gratuites') {
+		const dv = path.join(dossier(t.compte), 'voix'); let n = 0;
+		try { for (const v of fs.readdirSync(dv)) { try { if (v.startsWith('q-') && fs.statSync(path.join(dv, v, 'voix.json')).mtimeMs > new Date(p.depuis).getTime()) n++; } catch {} } } catch {}
+		n = Math.min(3, n); detail = n < 3 ? `voix ${n + 1} sur 3` : 'je range tes voix'; p.plancher = Math.max(p.plancher || 0, 5 + 30 * n);
+	}
 	if (t.video && /enregistre la voix/.test(p.derniere || '')) {
 		const a = json(path.join(dossier(t.compte), 'videos', t.video, 'voix_libre_avancement.json'), null);
 		if (a?.total) { detail = `voix gratuite : morceau ${Math.min(a.fait + 1, a.total)} sur ${a.total}`; p.plancher = Math.max(p.plancher || 0, 4 + 32 * a.fait / a.total); }

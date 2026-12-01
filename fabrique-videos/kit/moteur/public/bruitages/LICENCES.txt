@@ -1,0 +1,168 @@
+Les bruitages de Clap
+
+Tous ces sons sont dans le domaine public (licence CC0 1.0 : https://creativecommons.org/publicdomain/zero/1.0/),
+ou ont été fabriqués par le calcul par Clap (catégories « passage », fichiers passage-sNN, et « tension »).
+Ils peuvent être utilisés librement, y compris dans des vidéos publiées et monétisées, sans citer leurs auteurs.
+
+Banques d'origine (OpenGameArt.org, licence CC0 vérifiée sur chaque page le 1er décembre 2026) :
+- Kenney : Interface Sounds, Casino Audio, RPG Audio, Sci-fi Sounds (kenney.nl)
+- 51 UI sound effects (buttons, switches and clicks) ; 63 Digital sound effects (lasers, phasers, space)
+- rubberduck : 100 CC0 SFX, 100 CC0 SFX #2, 75 CC0 breaking/falling/hit SFX
+- Juhani Junkala : 512 sound effects (8-bit style)
+- Swishes sound pack ; Sound effects pack ; 27 metal audio samples ; Keyboard soundpack (typing and single keystrokes)
+- Scorcher's foley sounds ; Ticking clock ; Applause in a large hall ; 35 wooden cracks/hits/destructions
+- Muffled distant explosion ; Wind ; Dripping water loop ; 7 assorted sound effects ; 18 random video game sound effects
+
+Banques ajoutées en 2.48 (OpenGameArt.org, collections « CC0 Sound Effects », « SoundFX Library [CC0] », « [Airos] [CC0] SFX » ; licence CC0 vérifiée sur chaque page le 1er décembre 2026) :
+- https://opengameart.org/content/10-slimewater-monsterwater
+- https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+- https://opengameart.org/content/16-button-clicks
+- https://opengameart.org/content/2-dice-roll-29-throws
+- https://opengameart.org/content/2-wooden-squish-splatter-sequences
+- https://opengameart.org/content/20-rustles-dry-leaves
+- https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+- https://opengameart.org/content/202-more-sound-effects
+- https://opengameart.org/content/25-cc0-bang-firework-sfx
+- https://opengameart.org/content/25-cc0-mud-sfx
+- https://opengameart.org/content/3-melee-sounds
+- https://opengameart.org/content/3-pop-sounds
+- https://opengameart.org/content/30-cc0-sfx-loops
+- https://opengameart.org/content/30-weird-cc0-sfx
+- https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans
+- https://opengameart.org/content/37-hitspunches
+- https://opengameart.org/content/4-atmospheric-ghostly-loops
+- https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+- https://opengameart.org/content/5-break-crunch-impacts
+- https://opengameart.org/content/50-cc0-retro-synth-sfx
+- https://opengameart.org/content/50-cc0-sci-fi-sfx
+- https://opengameart.org/content/50-free-scifi-soundfx-192khz-64-bit-24576kbps-wav
+- https://opengameart.org/content/50-rpg-sound-effects
+- https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks
+- https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips
+- https://opengameart.org/content/58-random-sound-effects
+- https://opengameart.org/content/60-cc0-sci-fi-sfx
+- https://opengameart.org/content/7-space-sounds
+- https://opengameart.org/content/8-bit-sound-effect-pack
+- https://opengameart.org/content/8-bit-sound-effect-pack-vol-001
+- https://opengameart.org/content/8-bit-sound-effects-0
+- https://opengameart.org/content/8-wet-squish-slurp-impacts
+- https://opengameart.org/content/80-cc0-creature-sfx
+- https://opengameart.org/content/80-cc0-creture-sfx-2
+- https://opengameart.org/content/80-cc0-rpg-sfx
+- https://opengameart.org/content/87-clickety-clips
+- https://opengameart.org/content/8bit-menu-highlight
+- https://opengameart.org/content/8bit-menu-select
+- https://opengameart.org/content/8bit-sfx
+- https://opengameart.org/content/a-kinda-cool-sound-effect
+- https://opengameart.org/content/airvent-loop
+- https://opengameart.org/content/ambient-alien-light-sfx
+- https://opengameart.org/content/ambient-bird-sounds
+- https://opengameart.org/content/atmospheric-interaction-sound-pack
+- https://opengameart.org/content/beep-sound
+- https://opengameart.org/content/bell-arpeggio-24
+- https://opengameart.org/content/book-flip-sounds
+- https://opengameart.org/content/breathing-tired
+- https://opengameart.org/content/button-click-sound-effect-cc0public-domain
+- https://opengameart.org/content/buzzsaw-sound-effect
+- https://opengameart.org/content/camera
+- https://opengameart.org/content/cannon-hit-wall
+- https://opengameart.org/content/car-acceleration
+- https://opengameart.org/content/coin-drop
+- https://opengameart.org/content/crickets-ambient-noise-loopable
+- https://opengameart.org/content/crow-caw
+- https://opengameart.org/content/crows-singing
+- https://opengameart.org/content/dark-ambiences
+- https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud
+- https://opengameart.org/content/dog-grunt
+- https://opengameart.org/content/doomsday-laser-cannon-sound-effect
+- https://opengameart.org/content/door-open-door-close
+- https://opengameart.org/content/door-open-door-close-set
+- https://opengameart.org/content/earth-element-magic-spell
+- https://opengameart.org/content/electronic-device-loop
+- https://opengameart.org/content/elevatordoor
+- https://opengameart.org/content/equipment-clicks-iii
+- https://opengameart.org/content/evil-creature
+- https://opengameart.org/content/explosion-somewhere-far
+- https://opengameart.org/content/fantasy-accessory-sfx-library
+- https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx
+- https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library
+- https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+- https://opengameart.org/content/fast-hammer-sfx
+- https://opengameart.org/content/fireball-1
+- https://opengameart.org/content/flare-ignition
+- https://opengameart.org/content/freeze-spell-0
+- https://opengameart.org/content/get-ruby-se
+- https://opengameart.org/content/ghost
+- https://opengameart.org/content/growl
+- https://opengameart.org/content/handgun-reload-sound-effect
+- https://opengameart.org/content/heartbeat-single-sound
+- https://opengameart.org/content/heartbeat-sounds
+- https://opengameart.org/content/hi-tech-button-sound-pack-i-non-themed
+- https://opengameart.org/content/ice-spells
+- https://opengameart.org/content/impact
+- https://opengameart.org/content/interface-beeps
+- https://opengameart.org/content/jay-the-doggo-sound-effects
+- https://opengameart.org/content/kitten-mew
+- https://opengameart.org/content/level-up-power-up-coin-get-13-sounds
+- https://opengameart.org/content/little-girl-saying-game-over
+- https://opengameart.org/content/loopable-dungeon-ambience
+- https://opengameart.org/content/machine-shutting-down
+- https://opengameart.org/content/magic-spell-sfx
+- https://opengameart.org/content/man-hurt-sounds
+- https://opengameart.org/content/missile-sound
+- https://opengameart.org/content/monster-5
+- https://opengameart.org/content/monster-or-beast-sounds
+- https://opengameart.org/content/monster-snarls
+- https://opengameart.org/content/monster-sound-effects-2
+- https://opengameart.org/content/monster-sound-effects-pack
+- https://opengameart.org/content/monster-sound-pack-volume-1
+- https://opengameart.org/content/monster-spawn-rune-summon-sound-obscure
+- https://opengameart.org/content/mouse-click
+- https://opengameart.org/content/mutant-frog
+- https://opengameart.org/content/nes-sounds
+- https://opengameart.org/content/new-thing-get
+- https://opengameart.org/content/pleasing-bell-sound-effect
+- https://opengameart.org/content/punch
+- https://opengameart.org/content/rage-mode
+- https://opengameart.org/content/rain-gutter-loop
+- https://opengameart.org/content/rain-long-thunder
+- https://opengameart.org/content/rain-loopable
+- https://opengameart.org/content/reversing-time-stuck-in-time
+- https://opengameart.org/content/rpg-sound-pack
+- https://opengameart.org/content/sand-spell
+- https://opengameart.org/content/scrapes
+- https://opengameart.org/content/seamless-energy-emission-loop
+- https://opengameart.org/content/sfx-the-ultimate-2017-16-bit-mini-pack
+- https://opengameart.org/content/sfx-the-ultimate-2017-8-bit-mini-pack
+- https://opengameart.org/content/siclone-sound-effects
+- https://opengameart.org/content/silent-beast-growls4
+- https://opengameart.org/content/sirens-and-alarm-noise
+- https://opengameart.org/content/slime-ultimate-the-best
+- https://opengameart.org/content/slimy-monster-or-murder-sounds9
+- https://opengameart.org/content/some-animal-noise
+- https://opengameart.org/content/sound-effects-from-monster-rpg-2
+- https://opengameart.org/content/sound-effects-mini-pack15
+- https://opengameart.org/content/sound-effects-pack-2
+- https://opengameart.org/content/squeak-toy-sounds
+- https://opengameart.org/content/static
+- https://opengameart.org/content/steam-release-sounds
+- https://opengameart.org/content/steam-whistle
+- https://opengameart.org/content/steps-in-wood-floor
+- https://opengameart.org/content/superpowers-assets-sound-effects
+- https://opengameart.org/content/swamp-environment-audio
+- https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes
+- https://opengameart.org/content/synthesized-explosion
+- https://opengameart.org/content/teleport
+- https://opengameart.org/content/teleport-spell
+- https://opengameart.org/content/the-free-firearm-sound-library
+- https://opengameart.org/content/ticking-clock-0
+- https://opengameart.org/content/time-slow
+- https://opengameart.org/content/trying-to-unlock-sound
+- https://opengameart.org/content/various-sound-effects-pack-1
+- https://opengameart.org/content/witch-cackle
+- https://opengameart.org/content/wood-and-metal-sound-effects-volume-2
+- https://opengameart.org/content/wooden-dice-on-wodden-table-roll
+- https://opengameart.org/content/zipper
+- https://opengameart.org/content/zombie-moans-01-by-emopreben
+- https://opengameart.org/content/zombie-noises-and-moans
+- https://opengameart.org/content/zombies-sound-pack

@@ -320,9 +320,14 @@ def charger(quoi):
         dm, dt = 'cuda:0', torch.bfloat16 if torch.cuda.get_device_capability(0)[0] >= 8 else torch.float16
     else:
         torch.set_num_threads(max(1, (os.cpu_count() or 2) - 1))
-        # sur le processeur : précision complète pour lire les vidéos ; la création de voix (rare) en demi-précision, pour tenir
-        # en mémoire (environ 3,5 Go au lieu de 7)
-        dm, dt = 'cpu', torch.float32 if quoi == 'copie' else torch.bfloat16
+        # sur le processeur : précision complète pour lire les vidéos. La création de voix (rare) en demi-précision seulement si
+        # le processeur la calcule lui-même (récent) ou si la mémoire manque : sur un processeur plus ancien, la demi-précision
+        # est imitée et devient très lente (essai du 1er décembre 2026 : bloquée sur un processeur de 2015)
+        rapide = False
+        try: rapide = bool(torch.cpu._is_avx512_bf16_supported() or torch.cpu._is_amx_tile_supported())
+        except Exception: pass
+        demi = quoi != 'copie' and (rapide or (E.get('ram_go') or materiel().get('ram_go') or 0) < 11)
+        dm, dt = 'cpu', torch.bfloat16 if demi else torch.float32
     m = Qwen3TTSModel.from_pretrained(_chemin(nom), device_map=dm, dtype=dt)
     _charges[quoi] = m
     return m

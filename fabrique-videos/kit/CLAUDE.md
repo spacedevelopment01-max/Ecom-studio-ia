@@ -328,7 +328,18 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
    **Mascotte** : si le compte en a une (`style/mascotte.tsx`), importe-la (`import {Mascotte} from './style/mascotte'`) et
    fais-la apparaître dans chaque vidéo (narratrice dans un coin, ou personnage de l'histoire), avec les couleurs du `style`.
 3. Écris `<dossier>/config.json` : {"duree": fin du dernier plan, "couverture": temps de l'image de couverture (l'image la plus forte), "musique": {"fichier": …, "volume": 0.12 à 0.18}
-   ou null, "sons": [[temps, "pop" | "tampon" | "boing" | "ping" | "ampoule" | "caisse" | "clic" | "rafale", volume?], …]}.
+   ou null, "sons": [[temps, son, volume?, durée?], …]}.
+   **Les bruitages** : la banque de Clap a environ 4 500 sons libres de droits en près de 50 catégories (`python3 outils/bruitages.py
+   --liste` : passage rapide, impact, casse, chute, verre, métal, bois, pas, porte, clavier, horloge, cloche, clochette, argent,
+   réussite, erreur, comique, ressort, sifflet, bulle, tension, cœur, magie, horreur, explosion, futuriste, rétro, percussion,
+   applaudissements, nature, animaux, orage, feu, vent, eau…). Elle ne se montre jamais à l'utilisateur : elle sert au montage. Pour chaque moment qui en mérite un,
+   prends-le avec `python3 outils/bruitages.py --choisir <catégorie> --compte <compte> --video <id>` (les sons que cette chaîne a
+   le moins entendus d'abord) et écris son chemin tel quel (`"bruitages/passage/passage-s07.mp3"`). **Jamais les mêmes bruitages
+   d'une vidéo à l'autre** ; le bruitage dit ce qu'on voit (un verre qui casse, une porte, une bonne réponse), jamais un son au
+   hasard. Les 8 sons de base (`pop`, `tampon`, `boing`, `ping`, `ampoule`, `caisse`, `clic`, `rafale`) restent possibles, sans
+   en abuser. `tir` : jamais en « tout public » ; `combat` seulement pour une bataille racontée sans sang ; `horreur` pour les
+   histoires qui font peur. Les ambiances (`vent`, `eau`, `orage`, `feu`, `nature`, `vehicule`, `applaudissements`,
+   `horloge`) durent jusqu'à 30 s : donne leur durée (4e valeur) et un volume bas (0,15 à 0,3).
    **Musique** : choisis-la selon le ton dans `moteur/public/musiques/liste.json` (`sons/marche.wav` comique, `musiques/mystere.wav`,
    `musiques/joyeuse.wav`, `musiques/epique.wav`, `musiques/nostalgie.wav`, `musiques/suspense.wav`), ou une musique de
    l'utilisateur (`perso/<fichier>` = `donnees/musiques/<fichier>`). Si le compte a une `musique_preferee`, prends-la le plus
