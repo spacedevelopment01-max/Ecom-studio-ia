@@ -1,4 +1,9 @@
 [
- {"id": "3d", "nom": "Explications en 3D", "prix": "4,99 €",
-  "description": "Des vidéos « comment ça marche » en vraie 3D : lumière, ombres, eau, caméra qui vole autour de l'objet et vue en coupe. Clap les propose de temps en temps, dans les thèmes qui s'y prêtent."}
+ {
+  "id": "3d",
+  "nom": "Explications en 3D",
+  "prix": "4,99 €",
+  "description": "Des vidéos « comment ça marche » en vraie 3D : lumière, ombres, eau, caméra qui vole autour de l'objet et vue en coupe. Clap les propose de temps en temps, dans les thèmes qui s'y prêtent.",
+  "variante": "A_REMPLIR : le numéro de la variante Shopify de cette nouveauté (SKU CLAP-NOUVEAUTE-3D)"
+ }
 ]

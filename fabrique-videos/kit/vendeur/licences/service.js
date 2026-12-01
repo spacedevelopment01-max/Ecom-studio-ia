@@ -1,0 +1,186 @@
+// Le service des licences de Clap (Cloudflare Workers, gratuit à cette taille). Il remplace Polar : la vente se fait sur la
+// boutique Shopify du vendeur (sa caisse, ses clients, ses rapports), et ce service vérifie dans la boutique ce que chaque
+// client a acheté. Jamais dans les paquets (dossier vendeur/).
+//
+// Ce que le client fait : il achète sur la boutique, télécharge Clap (lien de l'e-mail de commande : /telecharger), puis tape
+// dans Clap son adresse e-mail et son numéro de commande. Le reste est automatique.
+//
+// Ce que le service sait faire (POST, JSON) :
+//   /activer   {email, commande, ordinateur, nom_ordinateur}  -> la licence (2 ordinateurs ; une place inutilisée depuis
+//              30 jours est reprise toute seule)
+//   /verifier  {licence, ordinateur}                          -> la licence à jour (passage à Pilote, nouveautés, remboursement)
+//   /liberer   {licence, ordinateur}                          -> l'ordinateur rend sa place
+//   /ajouter   {licence, ordinateur, commande, email}         -> une commande faite avec une autre adresse e-mail
+// et GET /telecharger?commande=…&email=…&systeme=windows|mac  -> le paquet de Clap de cet acheteur (dernière version)
+//
+// Ce que Shopify vend (référence, « SKU », de chaque produit) : CLAP-CREATEUR, CLAP-PILOTE, CLAP-PASSAGE-PILOTE (Créateur ->
+// Pilote) et CLAP-NOUVEAUTE-<id> (une nouveauté, ex. CLAP-NOUVEAUTE-3D).
+//
+// Réglages du service (Cloudflare › le service › Paramètres › Variables) :
+//   BOUTIQUE        l'adresse Shopify de la boutique, ex. ma-boutique.myshopify.com
+//   SHOPIFY_ID      et SHOPIFY_SECRET (secret) : l'application de la boutique (Dev Dashboard, accès aux commandes)
+//   le secret maître : rangé dans LICENCES sous « secret_maitre » (ou la variable secrète SECRET_MAITRE) ; il tire le secret
+//                   de chaque offre et de chaque nouveauté, qui ouvre ses recettes dans Clap. vendeur/secret.py le crée une
+//                   fois et le relit pour fabriquer les paquets. Ne jamais le publier ni l'afficher.
+//   MAJ_URL         l'adresse de maj.json en ligne (pour /telecharger)
+//   LICENCES        l'espace de rangement (KV) : les ordinateurs de chaque licence, et les commandes déjà vues
+const PLACES = 2, JOUR = 864e5, ABSENT = 30 * JOUR, VERSION_SHOPIFY = '2026-10';
+
+// ——— ce qu'une liste de commandes donne droit d'utiliser ———
+const payee = (o) => !o.annulee && ['PAID', 'PARTIALLY_REFUNDED'].includes(o.statut);
+/** commandes [{nom, statut, annulee, lignes: [{sku, quantite}]}] -> {offre: 'pilote' | 'createur' | null, base, nouveautes} */
+export function droits(commandes) {
+	let createur = null, pilote = null, passage = false; const nouveautes = new Set();
+	for (const o of commandes) {
+		if (!payee(o)) continue;
+		for (const l of o.lignes || []) {
+			if (!(Number(l.quantite) > 0)) continue;   // ligne remboursée ou retirée
+			const s = String(l.sku || '').toUpperCase().trim();
+			if (s === 'CLAP-PILOTE') pilote = pilote || o.nom;
+			else if (s === 'CLAP-CREATEUR') createur = createur || o.nom;
+			else if (s === 'CLAP-PASSAGE-PILOTE') passage = true;
+			else if (s.startsWith('CLAP-NOUVEAUTE-')) { const id = s.slice(15).toLowerCase(); if (/^[a-z0-9-]{2,40}$/.test(id)) nouveautes.add(id); }
+		}
+	}
+	const offre = pilote || (createur && passage) ? 'pilote' : createur ? 'createur' : null;
+	return {offre, base: createur || pilote, nouveautes: offre ? [...nouveautes].sort() : []};
+}
+
+// ——— les secrets : un par offre et par nouveauté, tirés du secret maître (le même calcul que vendeur/secret.py) ———
+export async function secretDe(maitre, nom) {
+	const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(maitre)), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
+	const s = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode('clap|' + nom)));
+	return [...s].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+// ——— Shopify ———
+const numero = (c) => { const m = String(c || '').match(/\d{3,12}/); return m ? m[0] : null; };
+const memeEmail = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase() && !!String(a || '').trim();
+async function jetonShopify(env) {
+	const garde = await env.LICENCES.get('jeton_shopify', 'json');
+	if (garde?.jeton && garde.fin > Date.now() + 60e3) return garde.jeton;
+	const r = await fetch(`https://${env.BOUTIQUE}/admin/oauth/access_token`, {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+		body: new URLSearchParams({grant_type: 'client_credentials', client_id: env.SHOPIFY_ID, client_secret: env.SHOPIFY_SECRET})});
+	const j = await r.json().catch(() => ({}));
+	if (!r.ok || !j.access_token) throw new Error('shopify_jeton ' + r.status);
+	const fin = Date.now() + (Number(j.expires_in) || 86399) * 1000;
+	await env.LICENCES.put('jeton_shopify', JSON.stringify({jeton: j.access_token, fin}), {expirationTtl: Math.max(60, Math.floor((fin - Date.now()) / 1000))});
+	return j.access_token;
+}
+const REQUETE = `query($q: String!) { orders(first: 50, query: $q, sortKey: CREATED_AT) { nodes { name email cancelledAt displayFinancialStatus
+	customer { email firstName lastName } lineItems(first: 30) { nodes { sku currentQuantity } } } } }`;
+/** les commandes de la boutique qui répondent à cette recherche (ex. « name:#1001 », « email:a@b.fr ») */
+async function commandes(env, q) {
+	const r = await fetch(`https://${env.BOUTIQUE}/admin/api/${env.VERSION_SHOPIFY || VERSION_SHOPIFY}/graphql.json`, {method: 'POST',
+		headers: {'Content-Type': 'application/json', 'X-Shopify-Access-Token': await jetonShopify(env)}, body: JSON.stringify({query: REQUETE, variables: {q}})});
+	const j = await r.json().catch(() => ({}));
+	if (!r.ok || j.errors) throw new Error('shopify ' + r.status);
+	return (j.data?.orders?.nodes || []).map((o) => ({nom: o.name, email: o.email || o.customer?.email || '', annulee: !!o.cancelledAt, statut: o.displayFinancialStatus,
+		client: [o.customer?.firstName, o.customer?.lastName].filter(Boolean).join(' '), lignes: (o.lineItems?.nodes || []).map((l) => ({sku: l.sku, quantite: l.currentQuantity}))}));
+}
+async function commande(env, c) { const n = numero(c); if (!n) return null; return (await commandes(env, `name:#${n}`)).find((o) => numero(o.nom) === n) || null; }
+
+// ——— les licences (rangées dans LICENCES, sous « lic:<commande de base> ») ———
+/** les commandes de cette licence, relues dans la boutique ; une commande qu'on ne voit plus (Shopify ne montre que les
+ *  60 derniers jours sans autorisation spéciale) garde son dernier état connu */
+async function rafraichir(env, L) {
+	const vues = await commandes(env, `email:"${L.email.replace(/"/g, '')}"`);
+	for (const x of L.liees || []) { const o = await commande(env, x); if (o) vues.push(o); }
+	for (const o of vues) L.connues[o.nom] = {statut: o.statut, annulee: o.annulee, lignes: o.lignes};
+	const nom = vues.find((o) => o.client)?.client; if (nom) L.nom = nom;
+	return L;
+}
+const liste = (L) => Object.entries(L.connues || {}).map(([nom, o]) => ({nom, ...o}));
+const maitre = async (env) => { const m = env.SECRET_MAITRE || await env.LICENCES.get('secret_maitre'); if (!m || m.length < 32) throw new Error('secret_maitre'); return m; };
+async function reponse(env, L, ordinateur) {
+	const d = droits(liste(L)), M = await maitre(env);
+	if (!d.offre) return {retiree: true, message: 'Cette licence n’est plus valable : la commande a été remboursée ou annulée.'};
+	const nouveautes = {};
+	for (const id of d.nouveautes) nouveautes[id] = await secretDe(M, 'nouveaute:' + id);
+	return {ok: true, licence: L.base, commande: L.base, offre: d.offre, secret: await secretDe(M, 'offre:' + d.offre), nouveautes,
+		email: L.email, nom: L.nom || null, ordinateurs: L.ordinateurs.length, places: PLACES, ordinateur};
+}
+const lireL = (env, base) => env.LICENCES.get('lic:' + base, 'json');
+const garderL = (env, L) => env.LICENCES.put('lic:' + L.base, JSON.stringify(L));
+
+async function activer(env, {email, commande: c, ordinateur, nom_ordinateur}) {
+	if (!/^[a-f0-9]{16,64}$/.test(String(ordinateur || ''))) return [400, {erreur: 'Demande incomplète.'}];
+	const o = await commande(env, c);
+	// le numéro seul ne suffit pas (ils se suivent) : il faut aussi l'adresse e-mail de la commande
+	if (!o || !memeEmail(o.email, email)) return [404, {erreur: 'Je ne trouve pas cette commande avec cette adresse e-mail. Vérifie le numéro (ex. #1001) et l’adresse utilisée pour l’achat.'}];
+	if (!payee(o)) return [403, {erreur: 'Cette commande n’est pas payée, ou elle a été remboursée.'}];
+	const toutes = await commandes(env, `email:"${String(o.email).replace(/"/g, '')}"`);
+	if (!toutes.some((x) => x.nom === o.nom)) toutes.push(o);
+	const d = droits(toutes);
+	if (!d.offre) return [403, {erreur: 'Cette commande ne contient pas Clap. Pour une nouveauté ou un passage à Pilote, active Clap avec la commande de Clap lui-même.'}];
+	const L = (await lireL(env, d.base)) || {base: d.base, email: o.email, nom: null, ordinateurs: [], liees: [], connues: {}, creee_le: new Date().toISOString()};
+	for (const x of toutes) L.connues[x.nom] = {statut: x.statut, annulee: x.annulee, lignes: x.lignes};
+	L.nom = toutes.find((x) => x.client)?.client || L.nom;
+	const maintenant = Date.now(), deja = L.ordinateurs.find((x) => x.id === ordinateur);
+	if (deja) deja.vu = maintenant;
+	else {
+		if (L.ordinateurs.length >= PLACES) {
+			const vieux = L.ordinateurs.filter((x) => maintenant - x.vu > ABSENT).sort((a, b) => a.vu - b.vu)[0];
+			if (!vieux) return [403, {erreur: `Clap est déjà activé sur ${PLACES} ordinateurs avec cette commande. Retire-le d’abord de l’un d’eux (Coulisses › Aide › « Retirer Clap de cet ordinateur ») ; un ordinateur qui n’a pas ouvert Clap depuis 30 jours libère sa place tout seul.`, ordinateurs: L.ordinateurs.map((x) => x.nom)}];
+			L.ordinateurs = L.ordinateurs.filter((x) => x !== vieux);
+		}
+		L.ordinateurs.push({id: ordinateur, nom: String(nom_ordinateur || 'Ordinateur').slice(0, 60), le: maintenant, vu: maintenant});
+	}
+	await garderL(env, L);
+	return [200, await reponse(env, L, ordinateur)];
+}
+async function verifier(env, {licence, ordinateur}) {
+	const L = await lireL(env, licence);
+	if (!L) return [404, {retiree: true, message: 'Licence inconnue : active de nouveau Clap avec ton adresse e-mail et ton numéro de commande.'}];
+	const moi = L.ordinateurs.find((x) => x.id === ordinateur);
+	if (!moi) return [404, {retiree: true, message: 'Clap a été retiré de cet ordinateur : active-le de nouveau avec ton adresse e-mail et ton numéro de commande.'}];
+	await rafraichir(env, L);
+	moi.vu = Date.now();
+	await garderL(env, L);
+	return [200, await reponse(env, L, ordinateur)];
+}
+async function liberer(env, {licence, ordinateur}) {
+	const L = await lireL(env, licence); if (!L) return [200, {ok: true}];
+	L.ordinateurs = L.ordinateurs.filter((x) => x.id !== ordinateur); await garderL(env, L);
+	return [200, {ok: true}];
+}
+async function ajouter(env, {licence, ordinateur, commande: c, email}) {
+	const L = await lireL(env, licence);
+	if (!L || !L.ordinateurs.some((x) => x.id === ordinateur)) return [404, {erreur: 'Active d’abord Clap sur cet ordinateur.'}];
+	const o = await commande(env, c);
+	if (!o || !memeEmail(o.email, email)) return [404, {erreur: 'Je ne trouve pas cette commande avec cette adresse e-mail.'}];
+	if (!(L.liees || []).includes(o.nom)) L.liees = [...(L.liees || []), o.nom];
+	await rafraichir(env, L); await garderL(env, L);
+	return [200, await reponse(env, L, ordinateur)];
+}
+async function telecharger(env, u) {
+	const page = (texte, code = 404) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Clap</title><body style="font:17px/1.5 system-ui;max-width:560px;margin:60px auto;padding:0 16px"><h1>Clap</h1><p>${texte}</p></body>`, {status: code, headers: {'Content-Type': 'text/html; charset=utf-8'}});
+	const systeme = u.searchParams.get('systeme') === 'mac' ? 'mac' : 'windows';
+	const o = await commande(env, u.searchParams.get('commande'));
+	if (!o || !memeEmail(o.email, u.searchParams.get('email'))) return page('Je ne trouve pas cette commande. Utilise le lien de ton e-mail de commande, ou écris-nous.');
+	const toutes = await commandes(env, `email:"${String(o.email).replace(/"/g, '')}"`);
+	const d = droits(toutes.some((x) => x.nom === o.nom) ? toutes : [...toutes, o]);
+	if (!d.offre) return page('Cette commande ne contient pas Clap, ou elle a été remboursée.', 403);
+	const M = await (await fetch(env.MAJ_URL, {headers: {'Cache-Control': 'no-cache'}})).json().catch(() => null);
+	const f = M?.telechargements?.[d.offre]?.[systeme]?.url;
+	return f ? Response.redirect(f, 302) : page('Le téléchargement n’est pas encore prêt : réessaie dans un moment.', 503);
+}
+
+export default {
+	async fetch(req, env) {
+		const u = new URL(req.url), ok = (code, j) => new Response(JSON.stringify(j), {status: code, headers: {'Content-Type': 'application/json; charset=utf-8'}});
+		try {
+			if (req.method === 'GET' && u.pathname === '/telecharger') return await telecharger(env, u);
+			if (req.method === 'GET' && u.pathname === '/') return ok(200, {service: 'licences Clap'});
+			if (req.method !== 'POST') return ok(405, {erreur: 'Méthode refusée.'});
+			const corps = await req.json().catch(() => ({}));
+			const f = {'/activer': activer, '/verifier': verifier, '/liberer': liberer, '/ajouter': ajouter}[u.pathname];
+			if (!f) return ok(404, {erreur: 'Inconnu.'});
+			const [code, j] = await f(env, corps);
+			return ok(code, j);
+		} catch (e) {
+			// Shopify ne répond pas : Clap réessaiera (il continue 21 jours sans vérification)
+			return ok(503, {erreur: 'Le service de licence est momentanément indisponible : réessaie dans un moment.', detail: String(e?.message || e).slice(0, 120)});
+		}
+	},
+};

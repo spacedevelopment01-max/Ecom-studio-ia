@@ -1,10 +1,11 @@
 {
- "organization_id": "A_REMPLIR : l'identifiant de ton organisation Polar",
- "benefit_createur": "A_REMPLIR : l'identifiant de l'avantage « clés de licence » du produit Clap Créateur",
- "benefit_pilote": "A_REMPLIR : l'identifiant de l'avantage « clés de licence » du produit Clap Pilote",
- "url_achat": "A_REMPLIR : la page où l'on achète Clap",
- "url_pilote": "A_REMPLIR : la page où l'on passe de Créateur à Pilote",
- "url_espace": "https://polar.sh/A_REMPLIR/portal",
+ "_": "La vente de Clap par la boutique Shopify (vendeur/LISEZMOI.md). Aucun secret ici : ce fichier est dans le dépôt.",
+ "service": "A_REMPLIR : l'adresse du service des licences, ex. https://clap-licences.<ton-nom>.workers.dev",
+ "boutique": "A_REMPLIR : l'adresse de ta boutique, ex. https://clap-studio.fr",
+ "url_achat": "A_REMPLIR : la page de ta boutique où l'on achète Clap",
+ "variantes": {"passage": "A_REMPLIR : le numéro de la variante du produit « Passage à Clap Pilote » (SKU CLAP-PASSAGE-PILOTE)"},
  "maj": "A_REMPLIR : l'adresse de maj.json en ligne",
- "adresse_fichiers": "A_REMPLIR : l'adresse du dossier en ligne qui contient les paquets"
+ "adresse_fichiers": "A_REMPLIR : l'adresse du dossier en ligne qui contient les paquets",
+ "cloudflare_compte": "A_REMPLIR : l'identifiant de ton compte Cloudflare",
+ "kv_licences": "A_REMPLIR : l'identifiant du rangement LICENCES du service"
 }

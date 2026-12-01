@@ -12,7 +12,7 @@ Ensuite
   - Pour ouvrir Clap : l'icône Clap, sur le Bureau ou dans le menu Démarrer.
   - Pour l'avoir dans la barre des tâches : menu Démarrer › clic droit sur Clap › « Épingler à la barre des tâches »
     (Windows ne laisse aucun programme s'y épingler tout seul).
-  - La première fois, la page te guide : ta clé de licence, ton compte Claude, ta clé ElevenLabs.
+  - La première fois, la page te guide : ton adresse e-mail et ton numéro de commande (dans l’e-mail de commande), ton compte Claude, puis ta voix.
   - Tes vidéos : le dossier « Mes vidéos Clap » (dans ton dossier Clap : C:\Users\<toi>\Clap).
   - Pour arrêter Clap : « Quitter Clap », dans Coulisses › Aide.
 

@@ -1332,7 +1332,7 @@ async function chargerAuto() {
 const ALERTES = installerAlertes({fs, path, D, RACINE, PY, json, lire, liste, dossier, journal, corpsJson, envoyer, controleOk, routes, spawn, crypto, ecrireJson, P, lienTel});
 await LIC.verifier(true).catch(() => {});
 await chargerAuto();
-setInterval(() => LIC.verifier().then(chargerAuto).catch(() => {}), 6 * 3600e3);
+setInterval(() => apresVerification(false).catch(() => {}), 6 * 3600e3);
 // ——— « Mettre à jour » : réservé aux licences valables ; la liste des versions est à l'adresse « maj » de licence-config ———
 const VERSION_ACTUELLE = () => { try { return fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch { return '?'; } };
 const plusRecente = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
@@ -1464,7 +1464,7 @@ function catalogue() {
 	const actifs = licenceOk() ? LIC.modulesActifs(surDisque()) : [], disque = surDisque();
 	const liste_ = (maj.liste?.nouveautes || []).filter((n) => n && /^[a-z0-9-]{2,40}$/.test(n.id));
 	for (const id of disque) if (!liste_.some((n) => n.id === id)) { const m = json(path.join(DMOD, id, 'module.json'), {}); liste_.push({id, nom: m.nom || id, description: m.description || '', locale: true}); }
-	return liste_.map((n) => ({id: n.id, nom: n.nom, description: n.description, prix: n.prix || null, image: n.image || null, url_achat: n.url_achat || null,
+	return liste_.map((n) => ({id: n.id, nom: n.nom, description: n.description, prix: n.prix || null, image: n.image || null, achetable: !!LIC.urlAchat('nouveaute', n.variante),
 		installee: disque.includes(n.id), active: actifs.includes(n.id), ...LIC.etatModule(n.id), installation: installations[n.id] || null}));
 }
 function installerModule(id) {
@@ -1480,23 +1480,45 @@ function installerModule(id) {
 }
 Object.assign(routes, {
 	async 'GET /api/nouveautes'(req, res) { await listeMaj(); envoyer(res, 200, JSON.stringify({nouveautes: catalogue()})); },
-	async 'POST /api/nouveautes/activer'(req, res) {
-		const {id, cle} = await corpsJson(req); const n = (maj.liste?.nouveautes || []).find((x) => x.id === id);
-		if (!n) return envoyer(res, 404, JSON.stringify({erreur: 'Nouveauté inconnue.'}));
-		const r = await LIC.activerModule(id, cle, n.benefit_empreinte || n.benefit_id); if (!r.ok) return envoyer(res, 400, JSON.stringify(r));
-		const i = fs.existsSync(path.join(DMOD, id, 'module.json')) ? (await chargerModules(), {ok: true}) : await installerModule(id);
-		envoyer(res, i.ok ? 200 : 400, JSON.stringify(i));
-	},
-	async 'POST /api/nouveautes/installer'(req, res) { const {id} = await corpsJson(req); if (!LIC.etatModule(id).achetee) return envoyer(res, 403, JSON.stringify({erreur: 'Active d’abord ta clé.'})); const r = await installerModule(id); envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
+	async 'POST /api/nouveautes/installer'(req, res) { const {id} = await corpsJson(req); if (!LIC.etatModule(id).achetee) return envoyer(res, 403, JSON.stringify({erreur: 'Achète d’abord cette nouveauté (bouton « Je la veux »).'})); const r = await installerModule(id); envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
 });
-await LIC.verifierModules().catch(() => {});
+/** après une vérification de la licence : Pilote s'allume ou s'éteint, les nouveautés achetées s'activent, et celles qui ne
+ *  sont pas encore sur l'ordinateur s'installent toutes seules (un achat fait depuis Clap n'a rien d'autre à faire) */
+async function apresVerification(force) {
+	const r = await LIC.verifier(force);
+	await chargerAuto(); await chargerModules();
+	if (licenceOk()) for (const n of catalogue()) if (n.achetee && !n.installee && !n.locale && installations[n.id]?.statut !== 'en_cours' && installations[n.id]?.statut !== 'erreur') installerModule(n.id).catch(() => {});
+	if (r?.change) { journal('licence changée', r.offre_avant, '->', r.offre); listeMaj(true).catch(() => {}); }
+	return r;
+}
+// après un achat depuis Clap (le passage à Pilote, une nouveauté) : Clap revérifie toutes les 20 s pendant 20 minutes
+const attenteAchat = {fin: 0, minuterie: null};
+function surveillerAchat() {
+	attenteAchat.fin = Date.now() + 20 * 60e3;
+	if (attenteAchat.minuterie) return;
+	attenteAchat.minuterie = setInterval(async () => {
+		if (Date.now() > attenteAchat.fin) { clearInterval(attenteAchat.minuterie); attenteAchat.minuterie = null; return; }
+		try { const r = await apresVerification(true); if (r?.change) attenteAchat.fin = Math.min(attenteAchat.fin, Date.now() + 60e3); } catch {}
+	}, 20000);
+}
 await chargerModules();
-setInterval(() => LIC.verifierModules().then(chargerModules).catch(() => {}), 6 * 3600e3);
+await apresVerification(false).catch(() => {});
 const OUVERT_SANS_LICENCE = new Set(['POST /api/conditions', 'GET /api/rapport', 'GET /api/etat', 'POST /api/licence', 'POST /api/licence/liberer', 'POST /api/licence/verifier', 'GET /api/ping', 'POST /api/fenetre', 'POST /api/quitter']);
 Object.assign(routes, {
-	async 'POST /api/licence'(req, res) { const {cle, accord} = await corpsJson(req); const r = await LIC.activer(cle, accord); if (r.ok) { await chargerAuto(); await chargerModules(); appliquerDemarrage(); } envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
+	async 'POST /api/licence'(req, res) { const {email, commande, accord} = await corpsJson(req); const r = await LIC.activer(email, commande, accord); if (r.ok) { await apresVerification(false); appliquerDemarrage(); } envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
+	// une commande faite avec une autre adresse e-mail (une nouveauté, le passage à Pilote) rejoint cette licence
+	async 'POST /api/licence/commande'(req, res) { const {email, commande} = await corpsJson(req); const r = await LIC.ajouterCommande(commande, email); if (r.ok) await apresVerification(false); envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
+	// un achat sur la boutique : l'adresse de paiement (avec l'e-mail de la licence), puis Clap guette le paiement
+	async 'POST /api/acheter'(req, res) {
+		const {quoi, id} = await corpsJson(req);
+		const n = quoi === 'nouveaute' ? (maj.liste?.nouveautes || []).find((x) => x.id === id) : null;
+		const url = quoi === 'passage' ? LIC.urlAchat('passage') : n ? LIC.urlAchat('nouveaute', n.variante) : null;
+		if (!url) return envoyer(res, 400, JSON.stringify({erreur: 'Cet achat n’est pas encore disponible : réessaie plus tard.'}));
+		surveillerAchat(); journal('achat ouvert', quoi, id || '');
+		envoyer(res, 200, JSON.stringify({url}));
+	},
 	async 'POST /api/conditions'(req, res) { const {accord} = await corpsJson(req); const r = LIC.accepterConditions(accord); if (r.ok) { await chargerAuto(); await chargerModules(); } envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
-	async 'POST /api/licence/verifier'(req, res) { await LIC.verifier(true); await chargerAuto(); envoyer(res, 200, JSON.stringify(LIC.etat())); },
+	async 'POST /api/licence/verifier'(req, res) { await apresVerification(true); envoyer(res, 200, JSON.stringify(LIC.etat())); },
 	async 'POST /api/licence/liberer'(req, res) { const r = await LIC.liberer(); await chargerAuto(); envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
 });
 

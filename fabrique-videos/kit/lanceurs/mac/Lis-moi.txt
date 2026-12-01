@@ -13,7 +13,7 @@ Si ton Mac demande si Terminal peut accéder à un dossier : clique « Autoriser
 Ensuite
   - Pour ouvrir Clap : l'application Clap (Bureau, Launchpad, ou dossier Applications de ton dossier personnel).
   - Pour la garder dans le Dock : fais glisser Clap dans le Dock.
-  - La première fois, la page te guide : ta clé de licence, ton compte Claude, ta clé ElevenLabs.
+  - La première fois, la page te guide : ton adresse e-mail et ton numéro de commande (dans l’e-mail de commande), ton compte Claude, puis ta voix.
   - Tes vidéos : le dossier « Mes vidéos Clap », dans ton dossier personnel › Clap.
   - Pour arrêter Clap : « Quitter Clap », dans Coulisses › Aide.
 

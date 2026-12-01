@@ -51,3 +51,5 @@ donnees/voix-file/
 donnees/durees.json
 donnees/modules-actifs.json
 donnees/musiques-graines.json
+vendeur/licences/secret-maitre.txt
+vendeur/licences/.wrangler/

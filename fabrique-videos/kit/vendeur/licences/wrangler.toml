@@ -1,0 +1,13 @@
+# Le service des licences de Clap sur Cloudflare (voir service.js et vendeur/LISEZMOI.md)
+name = "clap-licences"
+main = "service.js"
+compatibility_date = "2026-11-01"
+
+[[kv_namespaces]]
+binding = "LICENCES"
+id = "A_REMPLIR"
+
+[vars]
+BOUTIQUE = "A_REMPLIR.myshopify.com"
+MAJ_URL = "A_REMPLIR"
+# SHOPIFY_ID et SHOPIFY_SECRET : à saisir dans Cloudflare comme variables secrètes (jamais ici)

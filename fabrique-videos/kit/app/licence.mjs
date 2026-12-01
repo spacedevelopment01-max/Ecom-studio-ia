@@ -1,12 +1,13 @@
-// La licence de Clap, vérifiée chez Polar (le service qui vend Clap, encaisse et gère la TVA).
+// La licence de Clap, vérifiée par le service des licences du vendeur (vendeur/licences/service.js), qui lit les commandes de
+// sa boutique Shopify. Le client active Clap avec son adresse e-mail et son numéro de commande : aucune clé à recopier.
 // - Sans le fichier app/licence-config.json (la copie du vendeur, hors paquet), aucune licence n'est demandée.
-// - Une clé = un acheteur, utilisable sur 2 ordinateurs (limite réglée chez Polar). L'activation est liée à cet ordinateur :
-//   un dossier Clap copié sur un autre ordinateur redemande une clé.
-// - Vérification au démarrage puis une fois par jour ; sans Internet, Clap continue 21 jours. Une clé remboursée ou désactivée
+// - Une commande de Clap = un acheteur, sur 2 ordinateurs (le service les compte ; une place inutilisée depuis 30 jours est
+//   reprise toute seule). L'activation est liée à cet ordinateur : un dossier Clap copié ailleurs redemande l'activation.
+// - Vérification au démarrage puis une fois par jour ; sans Internet, Clap continue 21 jours. Une commande remboursée ou annulée
 //   bloque Clap (les vidéos déjà faites restent sur l'ordinateur).
-// - Le nom et l'e-mail de l'acheteur sont rangés avec l'activation et affichés dans Clap.
-// - licence-config.json ne contient que l'EMPREINTE de chaque offre ; son identifiant, renvoyé par Polar à l'activation et à
-//   chaque vérification, est rangé scellé à cet ordinateur (« sceau ») : c'est lui qui ouvre les recettes (app/coffre.mjs).
+// - Le passage à Pilote et les nouveautés s'achètent sur la boutique depuis Clap (urlAchat) : la vérification suivante les voit.
+// - licence-config.json ne contient que l'EMPREINTE de chaque offre ; son secret, donné par le service à une licence active,
+//   est rangé scellé à cet ordinateur (« sceau ») : c'est lui qui ouvre les recettes (app/coffre.mjs). Pareil pour chaque nouveauté.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -16,38 +17,54 @@ import {cleOffre, empreinteOffre, sceller1, desceller1} from './coffre.mjs';
 const JOUR = 864e5;
 // Les conditions de vente et d'utilisation (app/conditions.html) : acceptées à l'activation, avec leur version et la date. Si on
 // change un jour les conditions, on change CONDITIONS : chaque Clap activé redemande une fois d'accepter la nouvelle version.
-// Une licence activée avant que Clap demande les conditions compte comme ayant accepté la première version.
 export const CONDITIONS = '2026-12-01', CONDITIONS_PREMIERE = '2026-12-01';
-const conditionsAcceptees = (L) => (L?.conditions?.version || (L?.cle ? CONDITIONS_PREMIERE : null));
-/** Polar dit que la clé n'est plus valable : remboursée (avantages retirés), désactivée ou révoquée. Une réponse « valide »
- *  peut aussi porter un statut autre que « granted » : on la traite de même. */
-const cleRetiree = (r, j) => (r.ok && j && j.status && j.status !== 'granted') || r.status === 404 || r.status === 410 || r.status === 422;
+const conditionsAcceptees = (L) => (L?.conditions?.version || (L?.licence ? CONDITIONS_PREMIERE : null));
+const HORS_LIGNE = 'Clap n’arrive pas à joindre le service de licence : vérifie ta connexion à Internet.';
+const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || '').trim());
+const numero = (c) => { const m = String(c || '').match(/\d{3,12}/); return m ? m[0] : null; };
 
 export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 	const CONFIG = json(path.join(RACINE, 'app', 'licence-config.json'), null);
 	const F = path.join(D, 'licence.json');
-	const API = String(process.env.CLAP_LICENCE_API || CONFIG?.polar_api || 'https://api.polar.sh').replace(/\/$/, '');
+	const API = String(process.env.CLAP_LICENCE_API || CONFIG?.service || '').replace(/\/$/, '');
 	const mac = () => { for (const l of Object.values(os.networkInterfaces())) for (const a of l || []) if (!a.internal && a.mac && a.mac !== '00:00:00:00:00:00') return a.mac; return ''; };
 	const empreinte = () => crypto.createHash('sha256').update([os.hostname(), os.platform(), os.arch(), (() => { try { return os.userInfo().username; } catch { return ''; } })(), mac()].join('|')).digest('hex').slice(0, 24);
-	// l'offre d'un identifiant d'avantage Polar : par son empreinte (paquets 2.32 et suivants) ou en clair (anciens paquets)
-	const offreDe = (b) => { if (!b) return null; const e = empreinteOffre(b), O = CONFIG?.offres || {};
-		if (O.pilote === e || b === CONFIG?.benefit_pilote) return 'pilote'; if (O.createur === e || b === CONFIG?.benefit_createur) return 'createur'; return null; };
-	const sceau = (b) => sceller1(b, empreinte());
-	async function polar(action, corps) {
-		const r = await fetch(`${API}/v1/customer-portal/license-keys/${action}`, {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'},
-			body: JSON.stringify({...corps, organization_id: CONFIG.organization_id}), signal: AbortSignal.timeout(15000)});
+	// l'offre d'un secret reçu du service : par son empreinte, rangée dans licence-config.json
+	const offreDe = (s) => { if (!s) return null; const e = empreinteOffre(s), O = CONFIG?.offres || {}; return O.pilote === e ? 'pilote' : O.createur === e ? 'createur' : null; };
+	const sceau = (s) => sceller1(s, empreinte());
+	async function service(action, corps) {
+		const r = await fetch(`${API}/${action}`, {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'}, body: JSON.stringify(corps), signal: AbortSignal.timeout(20000)});
 		return {r, j: await r.json().catch(() => ({}))};
 	}
 	const lireL = () => json(F, null);
+	const nomOrdi = () => `${os.hostname()} (${os.platform() === 'win32' ? 'Windows' : os.platform() === 'darwin' ? 'Mac' : 'Linux'})`.slice(0, 60);
+	/** range la réponse du service : l'offre, son secret scellé, les nouveautés achetées (chacune avec son secret scellé) */
+	function ranger(L, j) {
+		const offre = offreDe(j.secret);
+		if (!offre) return false;
+		L.offre = offre; L.sceau = sceau(j.secret); L.email = j.email || L.email; L.nom = j.nom || L.nom || null;
+		const M = {};
+		for (const [id, s] of Object.entries(j.nouveautes || {})) if (/^[a-z0-9-]{2,40}$/.test(id) && s) M[id] = {sceau: sceau(s)};
+		L.modules = M; L.verifiee_le = new Date().toISOString(); L.revoquee = false; delete L.message;
+		return true;
+	}
 
-	/** l'état de la licence, sans jamais renvoyer la clé */
+	/** l'adresse d'un achat sur la boutique, l'adresse e-mail de la licence déjà remplie (Shopify relie l'achat au même client) */
+	function urlAchat(quoi, variante) {
+		const v = quoi === 'passage' ? CONFIG?.variantes?.passage : variante;
+		if (!CONFIG?.boutique || !/^\d{4,20}$/.test(String(v || ''))) return null;
+		const L = lireL(), u = new URL(`/cart/${v}:1`, CONFIG.boutique);
+		if (L?.email) u.searchParams.set('checkout[email]', L.email);
+		return u.toString();
+	}
+	/** l'état de la licence */
 	function etat() {
 		if (!CONFIG) return {requise: false, etat: 'ok', offre: fs.existsSync(path.join(RACINE, 'app', 'auto.mjs')) ? 'pilote' : 'createur', conditions_version: CONDITIONS};
-		const paquet = CONFIG.paquet || 'pilote', achat = {url_achat: CONFIG.url_achat || null, url_pilote: CONFIG.url_pilote || null, url_espace: CONFIG.url_espace || null};
+		const paquet = CONFIG.paquet || 'pilote', achat = {url_achat: CONFIG.url_achat || null, passage_possible: !!urlAchat('passage')};
 		const L = lireL();
-		if (!L?.cle) return {requise: true, etat: 'absente', paquet, conditions_version: CONDITIONS, ...achat};
-		const qui = {email: L.email || null, nom: L.nom || null, offre: L.offre, paquet, fin: L.cle.slice(-4), conditions_version: CONDITIONS, conditions_le: L.conditions?.date || null, ...achat};
-		if (L.empreinte !== empreinte()) return {requise: true, etat: 'autre_ordinateur', ...qui, message: 'Ce Clap a été copié depuis un autre ordinateur : entre ta clé de licence pour l’activer ici.'};
+		if (!L?.licence) return {requise: true, etat: 'absente', paquet, conditions_version: CONDITIONS, ...achat};
+		const qui = {email: L.email || null, nom: L.nom || null, offre: L.offre, paquet, commande: L.licence, conditions_version: CONDITIONS, conditions_le: L.conditions?.date || null, ...achat};
+		if (L.empreinte !== empreinte()) return {requise: true, etat: 'autre_ordinateur', ...qui, message: 'Ce Clap a été copié depuis un autre ordinateur : active-le ici avec ton adresse e-mail et ton numéro de commande.'};
 		if (L.revoquee) return {requise: true, etat: 'refusee', ...qui, message: L.message || 'Cette licence n’est plus valable.'};
 		if (Date.now() - new Date(L.verifiee_le).getTime() > 21 * JOUR) return {requise: true, etat: 'a_verifier', ...qui, message: 'Clap n’a pas pu vérifier ta licence depuis 3 semaines : connecte l’ordinateur à Internet, puis clique « Vérifier ».'};
 		if (conditionsAcceptees(L) !== CONDITIONS) return {requise: true, etat: 'conditions', ...qui, message: 'Les conditions de vente et d’utilisation de Clap ont changé : lis-les, puis accepte-les pour continuer.'};
@@ -57,124 +74,87 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 	function accepterConditions(version) {
 		if (!CONFIG) return {ok: true};
 		if (version !== CONDITIONS) return {erreur: 'Coche la case pour accepter les conditions.'};
-		const L = lireL(); if (!L?.cle) return {erreur: 'Active d’abord ta clé.'};
+		const L = lireL(); if (!L?.licence) return {erreur: 'Active d’abord Clap.'};
 		L.conditions = {version: CONDITIONS, date: new Date().toISOString()}; ecrireJson(F, L); journal('conditions acceptées', CONDITIONS);
 		return {ok: true};
 	}
 
-	async function activer(cleBrute, accord) {
+	async function activer(email, commande, accord) {
 		if (!CONFIG) return {ok: true};
 		if (accord !== CONDITIONS) return {erreur: 'Coche la case pour accepter les conditions de vente et d’utilisation.'};
-		const cle = String(cleBrute || '').trim();
-		if (!/^[A-Za-z0-9_-]{8,100}$/.test(cle)) return {erreur: 'Ça ne ressemble pas à une clé de licence : copie-la en entier depuis l’e-mail d’achat.'};
+		if (!emailOk(email)) return {erreur: 'Écris l’adresse e-mail utilisée pour l’achat.'};
+		if (!numero(commande)) return {erreur: 'Écris ton numéro de commande : il est dans l’e-mail de commande (par exemple #1001).'};
 		let r, j;
-		try { ({r, j} = await polar('activate', {key: cle, label: `${os.hostname()} · Clap`.slice(0, 80), meta: {systeme: `${os.platform()} ${os.arch()}`}})); }
-		catch { return {erreur: 'Clap n’arrive pas à joindre le service de licence : vérifie ta connexion à Internet.'}; }
-		if (r.status === 403) return {erreur: 'Cette clé est déjà utilisée sur 2 ordinateurs (ou elle a été désactivée). Libère un ordinateur depuis ton espace client (lien dans l’e-mail d’achat), puis réessaie.'};
-		if (r.status === 404 || r.status === 422) return {erreur: 'Clé inconnue, désactivée ou remboursée : vérifie que tu l’as copiée en entier.'};
-		if (!r.ok) return {erreur: `Le service de licence a répondu ${r.status} : réessaie dans un moment.`};
-		const lk = j.license_key || {}, offre = offreDe(lk.benefit_id);
-		if (!offre) {
-			try { await polar('deactivate', {key: cle, activation_id: j.id}); } catch {}
-			return {erreur: 'Cette clé n’est pas une clé Clap.'};
-		}
-		const ancien = lireL();   // une ancienne clé sur cet ordinateur (ex. Créateur → Pilote) : on libère sa place
-		if (ancien?.cle && ancien.empreinte === empreinte() && !(ancien.cle === cle && ancien.activation_id === j.id)) { try { await polar('deactivate', {key: ancien.cle, activation_id: ancien.activation_id}); } catch {} }
-		const L = {cle, activation_id: j.id, offre, sceau: sceau(lk.benefit_id), email: lk.customer?.email || null, nom: lk.customer?.name || null, empreinte: empreinte(),
-			activee_le: new Date().toISOString(), verifiee_le: new Date().toISOString(), conditions: {version: CONDITIONS, date: new Date().toISOString()}};
-		ecrireJson(F, L); journal('licence activée', offre, L.email || '');
-		return {ok: true, offre};
+		try { ({r, j} = await service('activer', {email: String(email).trim(), commande: '#' + numero(commande), ordinateur: empreinte(), nom_ordinateur: nomOrdi()})); }
+		catch { return {erreur: HORS_LIGNE}; }
+		if (!r.ok || !j.ok) return {erreur: j.erreur || `Le service de licence a répondu ${r.status} : réessaie dans un moment.`};
+		const L = {licence: j.licence, empreinte: empreinte(), activee_le: new Date().toISOString(), conditions: {version: CONDITIONS, date: new Date().toISOString()}};
+		if (!ranger(L, j)) return {erreur: 'Cette commande n’est pas une commande Clap.'};
+		ecrireJson(F, L); journal('licence activée', L.offre, L.email || '');
+		return {ok: true, offre: L.offre};
 	}
 
+	/** revérifie la licence (au plus une fois par jour, sauf force) ; rend {offre_avant, offre} quand l'offre a changé */
 	async function verifier(force = false) {
 		if (!CONFIG) return;
-		const L = lireL(); if (!L?.cle || L.empreinte !== empreinte()) return;
+		const L = lireL(); if (!L?.licence || L.empreinte !== empreinte()) return;
 		if (!force && !L.revoquee && L.sceau && Date.now() - new Date(L.verifiee_le).getTime() < JOUR) return;
+		const avant = {offre: L.offre, modules: Object.keys(L.modules || {}).sort().join(',')};
 		try {
-			const {r, j} = await polar('validate', {key: L.cle, activation_id: L.activation_id});
-			if (cleRetiree(r, j)) { L.revoquee = true; L.message = 'Cette licence n’est plus valable : remboursée, désactivée, ou retirée de cet ordinateur depuis ton espace client.'; }
-			else if (r.ok) { L.verifiee_le = new Date().toISOString(); L.revoquee = false; delete L.message; L.offre = offreDe(j.benefit_id) || L.offre;
-				if (offreDe(j.benefit_id)) L.sceau = sceau(j.benefit_id);
-				if (j.customer?.email) L.email = j.customer.email; if (j.customer?.name) L.nom = j.customer.name; }
-			else return;   // autre réponse : on réessaiera plus tard
+			const {r, j} = await service('verifier', {licence: L.licence, ordinateur: empreinte()});
+			if (j?.retiree) { L.revoquee = true; L.message = j.message || 'Cette licence n’est plus valable.'; }
+			else if (r.ok && j.ok) { if (!ranger(L, j)) return; }
+			else return;   // le service ne répond pas comme il faut : on réessaiera plus tard
 			ecrireJson(F, L);
+			const apres = {offre: L.offre, modules: Object.keys(L.modules || {}).sort().join(',')};
+			return {change: avant.offre !== apres.offre || avant.modules !== apres.modules, offre_avant: avant.offre, offre: apres.offre};
 		} catch {}   // pas d'Internet : on réessaiera, Clap continue 21 jours
+	}
+	/** une commande passée avec une autre adresse e-mail (une nouveauté, le passage à Pilote) : elle rejoint cette licence */
+	async function ajouterCommande(commande, email) {
+		const L = lireL(); if (!CONFIG || !L?.licence) return {erreur: 'Active d’abord Clap.'};
+		if (!emailOk(email) || !numero(commande)) return {erreur: 'Écris le numéro de cette commande et l’adresse e-mail utilisée pour elle.'};
+		let r, j;
+		try { ({r, j} = await service('ajouter', {licence: L.licence, ordinateur: empreinte(), commande: '#' + numero(commande), email: String(email).trim()})); }
+		catch { return {erreur: HORS_LIGNE}; }
+		if (!r.ok || !j.ok || !ranger(L, j)) return {erreur: j.erreur || 'Ça n’a pas marché : réessaie dans un moment.'};
+		ecrireJson(F, L); journal('commande ajoutée', numero(commande)); return {ok: true};
 	}
 
 	async function liberer() {
-		const L = lireL(); if (!CONFIG || !L?.cle) return {ok: true};
-		try { const {r} = await polar('deactivate', {key: L.cle, activation_id: L.activation_id}); if (!(r.ok || r.status === 404)) return {erreur: `Le service de licence a répondu ${r.status} : réessaie dans un moment.`}; }
-		catch { return {erreur: 'Clap n’arrive pas à joindre le service de licence : vérifie ta connexion à Internet.'}; }
-		for (const m of Object.values(L.modules || {})) { try { await polar('deactivate', {key: m.cle, activation_id: m.activation_id}); } catch {} }   // les nouveautés libèrent aussi leur place
+		const L = lireL(); if (!CONFIG || !L?.licence) return {ok: true};
+		try { const {r} = await service('liberer', {licence: L.licence, ordinateur: empreinte()}); if (!r.ok) return {erreur: `Le service de licence a répondu ${r.status} : réessaie dans un moment.`}; }
+		catch { return {erreur: HORS_LIGNE}; }
 		fs.rmSync(F, {force: true}); journal('licence libérée'); return {ok: true};
 	}
 
-	// ——— les nouveautés (modules vendus à l'unité) : une clé par nouveauté, liée à cet ordinateur comme la licence ———
+	// ——— les nouveautés (achetées à l'unité sur la boutique) : leur secret arrive avec la licence, scellé à cet ordinateur ———
+	const fraiche = (L) => L && L.empreinte === empreinte() && !L.revoquee && Date.now() - new Date(L.verifiee_le).getTime() < 21 * JOUR;
 	function modulesActifs(surDisque) {
 		if (!CONFIG) return surDisque;   // la copie du vendeur : tout ce qui est sur le disque est actif
-		const M = lireL()?.modules || {};
-		return surDisque.filter((id) => { const m = M[id]; return m && m.empreinte === empreinte() && !m.revoquee && Date.now() - new Date(m.verifiee_le).getTime() < 21 * JOUR; });
+		const L = lireL(); if (!fraiche(L)) return [];
+		return surDisque.filter((id) => !!L.modules?.[id]);
 	}
 	function etatModule(id) {
 		if (!CONFIG) return {achetee: true};
-		const m = lireL()?.modules?.[id]; if (!m) return {achetee: false};
-		if (m.empreinte !== empreinte()) return {achetee: false, message: 'Active de nouveau cette nouveauté sur cet ordinateur.'};
-		if (m.revoquee) return {achetee: false, message: 'Cette clé n’est plus valable.'};
-		return {achetee: true, fin: m.cle.slice(-4)};
+		const L = lireL(); return {achetee: !!(fraiche(L) && L.modules?.[id])};
 	}
-	/** benefit : l'empreinte de l'avantage de la nouveauté (catalogue en ligne), ou son identifiant (anciens catalogues) */
-	async function activerModule(id, cleBrute, benefit) {
-		if (!CONFIG) return {ok: true};
-		const L = lireL(); if (!L?.cle) return {erreur: 'Active d’abord ta licence Clap.'};
-		const cle = String(cleBrute || '').trim();
-		if (!/^[A-Za-z0-9_-]{8,100}$/.test(cle)) return {erreur: 'Ça ne ressemble pas à une clé : copie-la en entier depuis l’e-mail d’achat.'};
-		let r, j;
-		try { ({r, j} = await polar('activate', {key: cle, label: `${os.hostname()} · Clap · ${id}`.slice(0, 80)})); }
-		catch { return {erreur: 'Clap n’arrive pas à joindre le service de licence : vérifie ta connexion à Internet.'}; }
-		if (r.status === 403) return {erreur: 'Cette clé est déjà utilisée sur 2 ordinateurs (ou elle a été désactivée).'};
-		if (r.status === 404 || r.status === 422) return {erreur: 'Clé inconnue, désactivée ou remboursée : vérifie que tu l’as copiée en entier.'};
-		if (!r.ok) return {erreur: `Le service de licence a répondu ${r.status} : réessaie dans un moment.`};
-		const recu = j.license_key?.benefit_id;
-		if (!benefit || !recu || !(recu === benefit || empreinteOffre(recu) === benefit)) {
-			try { await polar('deactivate', {key: cle, activation_id: j.id}); } catch {}
-			return {erreur: 'Cette clé n’est pas celle de cette nouveauté.'};
-		}
-		const M = lireL(); M.modules = M.modules || {};
-		M.modules[id] = {cle, activation_id: j.id, sceau: sceau(recu), empreinte: empreinte(), activee_le: new Date().toISOString(), verifiee_le: new Date().toISOString()};
-		ecrireJson(F, M); journal('nouveauté activée', id); return {ok: true};
-	}
-	async function verifierModules(force = false) {
-		if (!CONFIG) return;
-		const L = lireL(); if (!L?.modules) return;
-		let change = false;
-		for (const [id, m] of Object.entries(L.modules)) {
-			if (m.empreinte !== empreinte() || (!force && !m.revoquee && Date.now() - new Date(m.verifiee_le).getTime() < JOUR)) continue;
-			try {
-				const b = m.benefit || desceller1(m.sceau, empreinte());
-				const {r, j} = await polar('validate', {key: m.cle, activation_id: m.activation_id, ...(b ? {benefit_id: b} : {})});
-				if (cleRetiree(r, j)) { m.revoquee = true; change = true; }
-				else if (r.ok) { m.verifiee_le = new Date().toISOString(); m.revoquee = false; change = true; }
-			} catch {}
-		}
-		if (change) ecrireJson(F, L);
-	}
-
 	// ——— les clés des recettes (app/coffre.mjs) : seulement avec une licence active sur CET ordinateur ———
 	/** la clé qui ouvre recettes.clap, ou null */
 	function cleRecettes() {
 		if (!CONFIG) return cleOffre('');   // paquet sans licence (copie de test du vendeur)
 		if (etat().etat !== 'ok') return null;
-		const b = desceller1(lireL()?.sceau, empreinte());
-		return b && offreDe(b) ? cleOffre(b) : null;
+		const s = desceller1(lireL()?.sceau, empreinte());
+		return s && offreDe(s) ? cleOffre(s) : null;
 	}
 	/** la clé qui ouvre les consignes d'une nouveauté active, ou null */
 	function cleModule(id) {
 		if (!CONFIG) return cleOffre('');
-		const m = lireL()?.modules?.[id]; if (!m || !modulesActifs([id]).length) return null;
-		const b = m.benefit || desceller1(m.sceau, empreinte()); return b ? cleOffre(b) : null;
+		if (!modulesActifs([id]).length) return null;
+		const s = desceller1(lireL()?.modules?.[id]?.sceau, empreinte()); return s ? cleOffre(s) : null;
 	}
-	/** la licence est bonne mais n'a pas encore reçu de Polar ce qui ouvre les recettes (passage d'une 2.31 sans Internet) */
+	/** la licence est bonne mais son secret ne s'ouvre pas sur cet ordinateur : il faut revérifier avec Internet */
 	const sceauManquant = () => !!(CONFIG && etat().etat === 'ok' && !desceller1(lireL()?.sceau, empreinte()));
 
-	return {CONFIG, etat, activer, accepterConditions, verifier, liberer, modulesActifs, etatModule, activerModule, verifierModules, cleRecettes, cleModule, sceauManquant};
+	return {CONFIG, etat, activer, accepterConditions, verifier, ajouterCommande, liberer, urlAchat, modulesActifs, etatModule, cleRecettes, cleModule, sceauManquant};
 }

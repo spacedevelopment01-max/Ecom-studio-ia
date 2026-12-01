@@ -2,7 +2,7 @@
 // les paquets vendus, et ouvertes EN MÉMOIRE seulement, au moment où Claude en a besoin. Rien en clair n'est écrit sur le disque.
 // - recettes.clap : les textes (JSON compressé), chiffrés en AES-256-GCM avec une clé tirée au hasard à chaque paquet ; cette
 //   clé est elle-même enfermée une fois par offre qui a le droit de l'ouvrir (Créateur : les deux offres ; Pilote : Pilote).
-// - La clé d'une offre se tire du code ET de l'identifiant secret de l'offre chez Polar, que seule une licence activée reçoit
+// - La clé d'une offre se tire du code ET du secret de l'offre, que seul le service des licences donne à une licence active
 //   (rangé scellé à cet ordinateur dans donnees/licence.json). Une copie sans licence active ne peut donc pas les ouvrir.
 // - Copie personnelle du vendeur (bash emballer.sh --perso) : les recettes restent en clair, ce fichier les lit telles quelles.
 // Lancé seul (par emballer.sh) : node app/coffre.mjs sceller <sortie> '<offres en JSON>' < textes.json
@@ -17,7 +17,7 @@ const MAGIE = Buffer.from('CLAPR2');
 // le sel du code : jamais écrit d'un bloc
 const SEL = () => { const a = [0x63, 0x6c, 0x61, 0x70], b = [17, 203, 88, 41, 250, 9, 133, 77, 190, 12, 61, 224], c = 'pellicule'.split('').map((x, i) => x.charCodeAt(0) ^ (i * 29 + 7));
 	return crypto.createHash('sha256').update(Buffer.from(a)).update(Buffer.from(b.map((x, i) => x ^ c[i % c.length]))).update(Buffer.from(c.reverse())).digest(); };
-/** la clé d'une offre (identifiant d'avantage Polar ; '' = paquet sans licence, à ne pas vendre) */
+/** la clé d'une offre (secret de l'offre ou de la nouveauté ; '' = paquet sans licence, à ne pas vendre) */
 export const cleOffre = (offre) => Buffer.from(crypto.hkdfSync('sha256', SEL(), Buffer.from('bande-son'), Buffer.from('recettes|' + String(offre || '')), 32));
 /** ce qui se range dans licence-config.json à la place de l'identifiant d'une offre : il permet de la reconnaître, pas de l'ouvrir */
 export const empreinteOffre = (offre) => crypto.createHash('sha256').update('clap-offre|' + String(offre || '')).digest('hex');

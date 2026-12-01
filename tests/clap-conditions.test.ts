@@ -12,10 +12,10 @@ const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
 async function licence(L: object | null) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-cgv-"));
   fs.mkdirSync(path.join(d, "app")); fs.mkdirSync(path.join(d, "donnees"));
-  fs.writeFileSync(path.join(d, "app", "licence-config.json"), JSON.stringify({ paquet: "pilote", organization_id: "essai" }));
+  fs.writeFileSync(path.join(d, "app", "licence-config.json"), JSON.stringify({ paquet: "pilote", service: "https://licences.exemple" }));
   const mac = (() => { for (const l of Object.values(os.networkInterfaces())) for (const a of l || []) if (!a.internal && a.mac && a.mac !== "00:00:00:00:00:00") return a.mac; return ""; })();
   const emp = crypto.createHash("sha256").update([os.hostname(), os.platform(), os.arch(), (() => { try { return os.userInfo().username; } catch { return ""; } })(), mac].join("|")).digest("hex").slice(0, 24);
-  if (L) fs.writeFileSync(path.join(d, "donnees", "licence.json"), JSON.stringify({ cle: "ESSAI-1234-5678", offre: "pilote", empreinte: emp, verifiee_le: new Date().toISOString(), ...L }));
+  if (L) fs.writeFileSync(path.join(d, "donnees", "licence.json"), JSON.stringify({ licence: "#1001", offre: "pilote", empreinte: emp, verifiee_le: new Date().toISOString(), ...L }));
   const m = await import(path.join(KIT, "app", "licence.mjs"));
   const json = (f: string, x: unknown) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return x; } };
   const ecrireJson = (f: string, o: unknown) => fs.writeFileSync(f, JSON.stringify(o));
@@ -40,7 +40,7 @@ describe("les conditions de vente dans Clap", () => {
   });
   it("l'activation refuse sans la case cochée (avant même de joindre le service de licence)", async () => {
     const { lic } = await licence(null);
-    expect((await lic.activer("ESSAI-1234-5678", undefined)).erreur).toMatch(/conditions/);
+    expect((await lic.activer("lea@exemple.fr", "1001", undefined)).erreur).toMatch(/conditions/);
   });
   it("la page propose la case, la page des conditions est servie sans licence, et rien n'est vendu avec « À compléter »", () => {
     expect(lire("app/page.html")).toMatch(/J’ai lu et j’accepte les <a href="\/conditions"/);

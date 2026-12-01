@@ -60,10 +60,8 @@ describe("le tour de montage, pour de vrai", () => {
 });
 
 describe("une licence remboursée bloque Clap", () => {
-  it("toute réponse de Polar qui dit la clé retirée (statut autre que « granted », 404, 410, 422) la marque révoquée", () => {
+  it("quand le service des licences dit la commande remboursée ou annulée, la licence est marquée retirée", () => {
     const l = lire("app/licence.mjs");
-    expect(l).toMatch(/const cleRetiree = \(r, j\) => \(r\.ok && j && j\.status && j\.status !== 'granted'\) \|\| r\.status === 404 \|\| r\.status === 410 \|\| r\.status === 422;/);
-    expect(l.match(/if \(cleRetiree\(r, j\)\)/g)?.length).toBe(2);
+    expect(l).toMatch(/if \(j\?\.retiree\) \{ L\.revoquee = true; L\.message = j\.message/);
   });
 });
-

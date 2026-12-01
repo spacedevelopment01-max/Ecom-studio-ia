@@ -21,7 +21,7 @@ set -e
 cd "$(dirname "$0")"
 PERSO=0; [ "$1" = "--perso" ] && PERSO=1
 PERSO=$PERSO python3 - <<'PY'
-import zipfile, tarfile, io, pathlib, fnmatch, json, hashlib, os, subprocess, re, random, tempfile
+import sys, zipfile, tarfile, io, pathlib, fnmatch, json, hashlib, os, subprocess, re, random, tempfile
 v = pathlib.Path('VERSION').read_text().strip()
 EXCLURE = ['dist/*', 'vendeur/*', 'moteur/node_modules*', 'moteur/public/courante/*', 'moteur/public/sons/*.wav', 'donnees/etat.json', 'donnees/musiques-graines.json',
            'donnees/depenses.json', 'donnees/gouts.md', 'donnees/voix/*', 'donnees/videos/*', 'donnees/statistiques/*', 'donnees/comptes/*',
@@ -212,14 +212,18 @@ if not vente or 'A_REMPLIR' in json.dumps(vente):
 empreinte = lambda b: subprocess.run(['node', 'app/coffre.mjs', 'empreinte', b], capture_output=True, text=True, check=True).stdout.strip()
 base = None
 if vente:
-    # licence-config.json ne contient que l'EMPREINTE de chaque offre : son identifiant (qui ouvre les recettes) n'est donné
-    # par Polar qu'à une licence activée
-    base = {k: vente[k] for k in ('organization_id', 'url_achat', 'url_pilote', 'url_espace', 'maj') if vente.get(k)}
-    base['offres'] = {'createur': empreinte(vente['benefit_createur']), 'pilote': empreinte(vente['benefit_pilote'])}
+    # le secret de chaque offre (vendeur/secret.py) chiffre ses recettes ; licence-config.json n'en garde que l'EMPREINTE :
+    # le service des licences ne donne le secret qu'à une licence active
+    sys.path.insert(0, 'vendeur'); import secret as S
+    M = S.maitre()[0]
+    if not M: raise SystemExit('Secret maître introuvable : python3 vendeur/secret.py --creer (voir vendeur/LISEZMOI.md).')
+    SECRET = {o: S.secret('offre:' + o, M) for o in ('createur', 'pilote')}
+    base = {k: vente[k] for k in ('service', 'boutique', 'url_achat', 'variantes', 'maj') if vente.get(k)}
+    base['offres'] = {o: empreinte(s) for o, s in SECRET.items()}
 adresse = lambda nom: (vente.get('adresse_fichiers', '').rstrip('/') + '/' + nom) if vente else nom
 liste = {'version': v, 'notes': pathlib.Path('vendeur/notes.txt').read_text(encoding='utf-8').strip().split('\n\n')[-1] if pathlib.Path('vendeur/notes.txt').exists() else '', 'paquets': {}, 'telechargements': {}}
 for nom, auto in (('createur', False), ('pilote', True)):
-    offres = ([vente['benefit_createur'], vente['benefit_pilote']] if nom == 'createur' else [vente['benefit_pilote']]) if vente else ['']
+    offres = ([SECRET['createur'], SECRET['pilote']] if nom == 'createur' else [SECRET['pilote']]) if vente else ['']
     scelle, textes = coffre(auto, offres)
     extras = {'recettes.clap': scelle}
     if base: extras['app/licence-config.json'] = json.dumps({**base, 'paquet': nom}, ensure_ascii=False, indent=1).encode()
@@ -238,7 +242,7 @@ for n in cat:
     nid = n.get('id', '')
     if not pathlib.Path(f'modules/{nid}/module.json').exists(): print(f'⚠️  nouveauté « {nid} » : dossier modules/{nid} introuvable, laissée de côté'); continue
     z = pathlib.Path('dist') / f'nouveaute-{nid}-{v}.zip'; textes = {}
-    b = n.get('benefit_id') if n.get('benefit_id') and 'A_REMPLIR' not in str(n.get('benefit_id')) else ''
+    b = S.secret('nouveaute:' + nid, M) if vente else ''   # le secret de la nouveauté chiffre ses consignes
     with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as f:
         for d in (f'modules/{nid}', f'moteur/src/modules/{nid}', f'moteur/public/modules/{nid}'):
             for p in sorted(pathlib.Path(d).rglob('*')) if pathlib.Path(d).exists() else []:
@@ -251,8 +255,7 @@ for n in cat:
                     continue
                 ecrire(f, f'clap/{p.as_posix()}', contenu(p, True))
     verifier_rien_en_clair(z, textes)
-    fiche = {k: n[k] for k in ('id', 'nom', 'description', 'prix', 'image', 'url_achat') if k in n}
-    if b: fiche['benefit_empreinte'] = empreinte(b)
+    fiche = {k: n[k] for k in ('id', 'nom', 'description', 'prix', 'image', 'variante') if k in n and 'A_REMPLIR' not in str(n[k])}
     liste['nouveautes'].append({**fiche, 'paquet': {'url': adresse(z.name), 'sha256': hashlib.sha256(z.read_bytes()).hexdigest()}})
     print(f'Nouveauté prête : {z}')
 pathlib.Path('dist/maj.json').write_text(json.dumps(liste, ensure_ascii=False, indent=1), encoding='utf-8')

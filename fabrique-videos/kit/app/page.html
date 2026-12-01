@@ -871,6 +871,7 @@ async function charger() {
 		E = await r.json(); compteChoisi = E.compte;
 		// Clap vient d'être mis à jour (une autre version répond) : la page se recharge pour prendre la nouvelle
 		if (E.version && versionVue && E.version !== versionVue) { location.reload(); return; } if (E.version) versionVue = E.version;
+		proposerMaj();
 		try { afficher(); erreurAffichage = ''; } catch (err) {
 			// jamais une page bloquée sur « Clap s'ouvre… » : l'erreur exacte s'affiche, et part dans le journal de Clap
 			const detail = String(err && (err.stack || err.message) || err).slice(0, 1500);
@@ -1228,7 +1229,10 @@ const A = {
 	},
 	licenceVerifier: async () => { await fetch('/api/licence/verifier', {method: 'POST'}); charger(); },
 	licenceLiberer: async () => { if (!confirm('Retirer Clap de cet ordinateur ? Ta clé redevient libre pour un autre ordinateur. Tes vidéos restent ici.')) return; const r = await fetch('/api/licence/liberer', {method: 'POST'}); const j = await r.json().catch(() => ({})); if (!r.ok) dire(j.erreur || 'Ça n’a pas marché.', true); charger(); },
-	nouveauteActiver: (b) => activerNouveaute(b.dataset.id),
+	acheter: (b) => acheter(b.dataset.v, b.dataset.id),
+	ajouterCommande: () => ajouterCommande(),
+	majPlusTard: () => { garder('clap_maj_plus_tard', new Date().toISOString().slice(0, 10)); G.dialogue = null; dessinerDialogue(); },
+	majFenetreLancer: async () => { G.dialogue = null; dessinerDialogue(); aller('coulisses/aide'); await A.majLancer(); },
 	nouveauteInstaller: (b) => installerNouveaute(b.dataset.id),
 	installerPlusTard: () => { garder('clap_tel_installer', 'non'); afficher(true); },
 	// Pilote
@@ -1308,10 +1312,11 @@ let messageLicence = '';
 /** la case des conditions de vente et d'utilisation (à l'activation, et quand elles changent) */
 const caseConditions = () => `<label class="cases" style="margin:0"><label><input type="checkbox" id="cgv_ok" ${val('cgv_ok', false) ? 'checked' : ''} onchange="G.cgv_ok=this.checked">J’ai lu et j’accepte les <a href="/conditions" target="_blank" rel="noopener">conditions de vente et d’utilisation</a> de Clap.</label></label>`;
 async function activerLicence() {
-	const v = String($('#cle_lic')?.value || '').trim(); if (!v) return $('#cle_lic')?.focus();
+	const email = String($('#lic_email')?.value || '').trim(), commande = String($('#lic_commande')?.value || '').trim();
+	if (!email) return $('#lic_email')?.focus(); if (!commande) return $('#lic_commande')?.focus();
 	if (!$('#cgv_ok')?.checked) { messageLicence = 'Coche la case pour accepter les conditions de vente et d’utilisation.'; return afficher(true); }
-	messageLicence = 'Vérification de ta clé…'; afficher(true);
-	const r = await fetch('/api/licence', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({cle: v, accord: E.licence?.conditions_version})}); const j = await r.json().catch(() => ({}));
+	messageLicence = 'Je vérifie ta commande…'; afficher(true);
+	const r = await fetch('/api/licence', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email, commande, accord: E.licence?.conditions_version})}); const j = await r.json().catch(() => ({}));
 	messageLicence = r.ok ? '' : (j.erreur || 'L’activation n’a pas marché.'); if (r.ok) dire('Clap est activé. Bienvenue !'); await charger();
 }
 let nouveautes = null; const messagesN = {};
@@ -1320,11 +1325,23 @@ async function chargerNouveautes() {
 	try { const r = await fetch('/api/nouveautes'); const j = await r.json(); nouveautes = r.ok ? j.nouveautes : {erreur: j.erreur || 'Impossible de charger les nouveautés.'}; } catch { nouveautes = {erreur: 'Clap ne répond pas.'}; }
 	afficher(true);
 }
-async function activerNouveaute(id) {
-	const v = String($('#cle_n_' + id)?.value || '').trim(); if (!v) return $('#cle_n_' + id)?.focus();
-	messagesN[id] = 'Vérification de ta clé, puis installation…'; afficher(true);
-	const r = await fetch('/api/nouveautes/activer', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id, cle: v})}); const j = await r.json().catch(() => ({}));
-	messagesN[id] = r.ok ? 'C’est installé. Recharge la page pour en profiter.' : '⚠ ' + (j.erreur || 'Ça n’a pas marché.'); await chargerNouveautes();
+/** un achat sur la boutique (le passage à Pilote, une nouveauté) : la page de paiement s'ouvre, avec l'adresse e-mail de la
+ *  licence déjà remplie ; Clap revérifie la licence toutes les 20 s et installe tout seul ce qui vient d'être payé */
+async function acheter(quoi, id) {
+	const f = window.open('', '_blank');
+	const r = await fetch('/api/acheter', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({quoi, id})}); const j = await r.json().catch(() => ({}));
+	if (!r.ok || !j.url) { if (f) f.close(); return dire(j.erreur || 'La boutique ne s’ouvre pas : réessaie dans un moment.', true); }
+	if (f) f.location = j.url; else window.open(j.url, '_blank');
+	const msg = quoi === 'passage' ? 'Paie sur la page qui vient de s’ouvrir : dès que c’est payé, j’installe Clap Pilote tout seul (garde la même adresse e-mail).' : 'Paie sur la page qui vient de s’ouvrir : dès que c’est payé, je l’installe toute seule (garde la même adresse e-mail).';
+	if (id) messagesN[id] = msg; dire(msg); G.attenteAchat = Date.now(); afficher(true);
+	const t = setInterval(async () => { await charger(); if (id) await chargerNouveautes(); if (Date.now() - G.attenteAchat > 20 * 60e3 || (quoi === 'passage' ? E.licence?.offre === 'pilote' : (Array.isArray(nouveautes) && nouveautes.find((n) => n.id === id)?.active))) { clearInterval(t); if (id) delete messagesN[id]; afficher(true); } }, 20000);
+}
+async function ajouterCommande() {
+	const email = String($('#aj_email')?.value || '').trim(), commande = String($('#aj_commande')?.value || '').trim();
+	if (!commande) return $('#aj_commande')?.focus(); if (!email) return $('#aj_email')?.focus();
+	messageLicence = 'Je vérifie cette commande…'; afficher(true);
+	const r = await fetch('/api/licence/commande', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email, commande})}); const j = await r.json().catch(() => ({}));
+	messageLicence = r.ok ? '' : (j.erreur || 'Ça n’a pas marché.'); if (r.ok) dire('C’est ajouté à ta licence.'); await charger(); if (nouveautes) chargerNouveautes();
 }
 async function installerNouveaute(id) {
 	messagesN[id] = 'Installation…'; afficher(true);
@@ -2306,7 +2323,7 @@ function panneauReseaux() {
 function coulDiffusion() {
 	let s = panneauReseaux();
 	const p = E.pilote || {};
-	if (E.offre !== 'pilote') s += `<div class="panneau large"><h2>Pilote, et tout le reste, avec Clap Pilote</h2><p class="sous">Avec Clap Pilote, j’allume l’interrupteur Pilote pour toi : ${E.voix_gratuite ? 'je fabrique la voix gratuite et je publie à ta place' : 'je paie la voix et je publie à ta place, sans jamais dépasser ton plafond'} ; je publie tout seul sur TikTok, YouTube, Instagram, Facebook… à l’heure prévue ; je lis les chiffres de chaque vidéo et j’ajuste tes heures ; ton programme se prolonge tout seul ; et tes vidéos passent dans d’autres langues.</p>${E.licence?.url_pilote ? `<a class="btn btn-craie" style="justify-self:start" href="${h(E.licence.url_pilote)}" target="_blank" rel="noopener">Passer à Clap Pilote</a><p class="note">Tu ne paies que la différence. Ta nouvelle clé s’entre dans Coulisses › Aide.</p>` : ''}</div>`;
+	if (E.offre !== 'pilote') s += `<div class="panneau large"><h2>Pilote, et tout le reste, avec Clap Pilote</h2><p class="sous">Avec Clap Pilote, j’allume l’interrupteur Pilote pour toi : ${E.voix_gratuite ? 'je fabrique la voix gratuite et je publie à ta place' : 'je paie la voix et je publie à ta place, sans jamais dépasser ton plafond'} ; je publie tout seul sur TikTok, YouTube, Instagram, Facebook… à l’heure prévue ; je lis les chiffres de chaque vidéo et j’ajuste tes heures ; ton programme se prolonge tout seul ; et tes vidéos passent dans d’autres langues.</p>${E.licence?.passage_possible ? `<button type="button" class="btn btn-craie" style="justify-self:start" data-a="acheter" data-v="passage">Passer à Clap Pilote · 40 €</button><p class="note">Tu ne paies que la différence. Dès que c’est payé, j’installe Pilote tout seul : rien à recopier.</p>` : ''}</div>`;
 	else s += `<div class="panneau"><h2>Pilote</h2><p class="sous">Allumé, je prends les deux décisions à ta place : ${E.voix_gratuite ? 'je fabrique la voix gratuite et je publie à son créneau' : 'je paie la voix et je publie à son créneau, sans jamais dépasser ton plafond'}. Une vidéo ne part jamais sans l’accord du contrôleur. Chaque jour, je prépare la veille les vidéos du lendemain de ton programme, une à la fois, pour qu’elles soient prêtes à l’heure sans user ton abonnement d’IA d’un coup.</p>
 		<label class="bascule">Pilote ${p.actif ? 'en marche' : 'arrêté'}<input type="checkbox" ${p.actif ? 'checked' : ''} onchange="this.checked?(this.checked=false,A.basculerPilote()):A.basculerPilote()"></label>
 		${choixVoixPilote()}
@@ -2427,7 +2444,7 @@ function coulNouveautes() {
 		return `<div class="panneau">${n.image ? `<img src="${h(n.image)}" alt="" style="width:100%;border-radius:12px">` : ''}<h2>${h(n.nom)} ${n.active ? '<span class="puce vert">active</span>' : n.achetee && !n.installee ? '<span class="puce">à installer</span>' : ''}</h2><p class="sous" style="white-space:pre-wrap">${h(n.description || '')}</p>
 			${t?.statut === 'en_cours' ? `<div class="attente"><div class="spin"></div>${h(t.message)}${barreAv(avTemps(t.depuis, 120))}</div>` : t?.statut === 'erreur' ? `<p class="message err">⚠ ${h(t.message)}</p>` : t?.statut === 'faite' ? `<p class="message ok">${h(t.message)} <a href="#" onclick="location.reload();return false">Recharger</a></p>` : ''}
 			${n.active ? '' : n.achetee && !n.installee ? `<button type="button" class="btn btn-craie btn-petit" data-a="nouveauteInstaller" data-id="${h(n.id)}" style="justify-self:start">Installer</button>`
-			: `${n.url_achat ? `<a class="btn btn-craie btn-petit" style="justify-self:start" href="${h(n.url_achat)}" target="_blank" rel="noopener">Ajouter${prix ? ' · ' + prix : ''}</a>` : ''}${surTel() ? surOrdi('La clé reçue par e-mail s’active sur l’ordinateur.') : `<div class="rangee"><input class="champ" id="cle_n_${h(n.id)}" autocomplete="off" placeholder="Ta clé, reçue par e-mail après l’achat" style="flex:1;min-width:180px"><button type="button" class="btn btn-discret btn-petit" data-a="nouveauteActiver" data-id="${h(n.id)}">Activer</button></div>`}`}
+			: n.achetable ? (surTel() ? surOrdi('Les nouveautés s’achètent dans Clap sur l’ordinateur.') : `<button type="button" class="btn btn-craie btn-petit" style="justify-self:start" data-a="acheter" data-v="nouveaute" data-id="${h(n.id)}">Je la veux${prix ? ' · ' + prix : ''}</button>`) : '<p class="note">Bientôt disponible.</p>'}
 			${messagesN[n.id] ? `<p class="message ${messagesN[n.id].startsWith('⚠') ? 'err' : 'ok'}">${h(messagesN[n.id])}</p>` : ''}</div>`; }).join('');
 }
 function coulAide() {
@@ -2438,10 +2455,10 @@ function coulAide() {
 		s += `<div class="panneau"><h2>Mettre à jour</h2><p class="sous">Ta version : Clap ${h(M.actuelle)}${M.derniere ? ` · dernière : ${h(M.derniere)}` : ''}</p>
 		${t?.statut === 'en_cours' ? `<div class="attente"><div class="spin"></div>${h(t.message)}${barreAv(avTemps(t.depuis, 120))}</div>` : t?.statut === 'faite' ? `<p class="message ok">${h(t.message)}</p>` : t?.statut === 'erreur' ? `<p class="message err">⚠ ${h(t.message)}</p>` : ''}
 		${M.disponible && t?.statut !== 'en_cours' && t?.statut !== 'faite' ? `${M.notes ? `<p class="note" style="white-space:pre-wrap">${h(M.notes)}</p>` : ''}<button type="button" class="btn btn-craie btn-petit" data-a="majLancer" style="justify-self:start">${M.passage_pilote ? 'Installer Clap Pilote' : 'Mettre à jour maintenant'}</button><p class="note">Tes chaînes, tes vidéos et tes réglages ne bougent pas.</p>` : !t ? '<p class="note">Tu as la dernière version.</p>' : ''}</div>`; }
-	if (Li.requise && !surTel()) s += `<div class="panneau"><h2>Ma licence</h2><p class="sous">${h(NOM_OFFRE[Li.offre] || 'Clap')}${Li.nom || Li.email ? ` · au nom de ${h(Li.nom || Li.email)}` : ''} · clé se terminant par ${h(Li.fin || '')}</p>
-		<div class="rangee"><input class="champ" id="cle_lic" autocomplete="off" placeholder="Entrer une nouvelle clé" style="flex:1;min-width:180px"><button type="button" class="btn btn-discret btn-petit" data-a="licenceActiver">Activer</button></div>
-		<div class="rangee">${Li.offre !== 'pilote' && Li.url_pilote ? `<a class="btn btn-ligne btn-petit" href="${h(Li.url_pilote)}" target="_blank" rel="noopener">Passer à Clap Pilote</a>` : ''}<button type="button" class="btn btn-ligne btn-petit" data-a="licenceLiberer">Retirer Clap de cet ordinateur</button></div>
-		${messageLicence ? `<p class="message err">${h(messageLicence)}</p>` : ''}<p class="note">Ta clé marche sur 2 ordinateurs. Pour changer d’ordinateur, retire d’abord Clap de l’ancien.</p></div>`;
+	if (Li.requise && !surTel()) s += `<div class="panneau"><h2>Ma licence</h2><p class="sous">${h(NOM_OFFRE[Li.offre] || 'Clap')}${Li.nom || Li.email ? ` · au nom de ${h(Li.nom || Li.email)}` : ''}${Li.commande ? ` · commande ${h(Li.commande)}` : ''}</p>
+		<div class="rangee">${Li.offre !== 'pilote' && Li.passage_possible ? '<button type="button" class="btn btn-craie btn-petit" data-a="acheter" data-v="passage">Passer à Clap Pilote · 40 €</button>' : ''}<button type="button" class="btn btn-ligne btn-petit" data-a="licenceVerifier">Vérifier mes achats</button><button type="button" class="btn btn-ligne btn-petit" data-a="licenceLiberer">Retirer Clap de cet ordinateur</button></div>
+		<details><summary class="note">Une nouveauté ou le passage à Pilote acheté avec une autre adresse e-mail ?</summary><div class="rangee" style="margin-top:8px"><input class="champ" id="aj_commande" autocomplete="off" placeholder="Numéro de commande (ex. #1002)" style="flex:1;min-width:160px"><input class="champ" id="aj_email" type="email" autocomplete="email" placeholder="L’adresse e-mail de cette commande" style="flex:2;min-width:200px"><button type="button" class="btn btn-discret btn-petit" data-a="ajouterCommande">Ajouter</button></div></details>
+		${messageLicence ? `<p class="message err">${h(messageLicence)}</p>` : ''}<p class="note">Clap marche sur 2 ordinateurs. Pour changer d’ordinateur, retire-le d’abord de l’ancien ; un ordinateur qui n’a pas ouvert Clap depuis 30 jours libère sa place tout seul.</p></div>`;
 	s += `<div class="panneau"><h2>Comment ça marche</h2><p class="sous">Cette page est ton plateau. Je fais le travail en coulisses : chaque vidéo avance toute seule, case après case, et ne s’arrête que deux fois pour toi : « Je paie la voix » (avec son prix), puis « Je publie ». Avec Pilote allumé, je prends ces deux décisions à ta place, dans ton plafond.</p>
 		<p class="sous">Si rien ne bouge longtemps : « Quitter Clap » ci-dessous, puis rouvre-moi avec mon icône ; tes demandes ne sont pas perdues.</p>
 		<p class="sous">Plusieurs chaînes ? Clique sur le nom en haut pour passer de l’une à l’autre ou en ajouter une. Chacune a ses vidéos, son programme, sa voix et ses goûts.</p></div>
@@ -2511,12 +2528,12 @@ V.licence = () => {
 	const L = E.licence || {}, titre = {absente: 'Active ton Clap', autre_ordinateur: 'Active Clap sur cet ordinateur', refusee: 'Ta licence n’est plus valable', a_verifier: 'Clap doit vérifier ta licence', conditions: 'Les conditions ont changé'}[L.etat] || 'Ta licence';
 	if (surTel()) return `<section class="env vue"><div class="tete-vue"><div><div class="sur">Licence</div><h1>${titre}</h1></div></div><div class="panneau" style="max-width:640px;display:grid;gap:12px">${surOrdi('Ta licence s’active dans Clap sur l’ordinateur.')}</div></section>`;
 	return `<section class="env vue"><div class="tete-vue"><div><div class="sur">Licence</div><h1>${titre}</h1></div></div><div class="panneau" style="max-width:640px;display:grid;gap:12px">
-		${L.message ? `<p class="message ${L.etat === 'refusee' ? 'err' : ''}">${h(L.message)}</p>` : '<p class="sous">Colle la clé de licence reçue par e-mail après ton achat. Elle marche sur 2 ordinateurs.</p>'}
+		${L.message ? `<p class="message ${L.etat === 'refusee' ? 'err' : ''}">${h(L.message)}</p>` : '<p class="sous">Entre l’adresse e-mail de ton achat et ton numéro de commande : ils sont dans l’e-mail de commande. Clap marche sur 2 ordinateurs.</p>'}
 		${L.etat === 'a_verifier' ? '<button type="button" class="btn btn-craie" data-a="licenceVerifier" style="justify-self:start">Vérifier maintenant</button>'
 			: L.etat === 'conditions' ? `${caseConditions()}<button type="button" class="btn btn-craie" data-a="accepterConditions" style="justify-self:start">J’accepte et je continue</button>`
-			: `<div class="rangee"><input class="champ" id="cle_lic" data-g="cle_lic" value="${h(val('cle_lic', ''))}" autocomplete="off" placeholder="Ta clé de licence" style="flex:1;min-width:220px"><button type="button" class="btn btn-craie" data-a="licenceActiver">Activer</button></div>${caseConditions()}`}
+			: `<div class="rangee"><input class="champ" id="lic_email" data-g="lic_email" type="email" value="${h(val('lic_email', L.email || ''))}" autocomplete="email" placeholder="Ton adresse e-mail" style="flex:2;min-width:220px"><input class="champ" id="lic_commande" data-g="lic_commande" value="${h(val('lic_commande', ''))}" autocomplete="off" placeholder="N° de commande" style="flex:1;min-width:160px"><button type="button" class="btn btn-craie" data-a="licenceActiver">Activer</button></div>${caseConditions()}`}
 		${messageLicence ? `<p class="message err">${h(messageLicence)}</p>` : ''}
-		<p class="note">${L.url_espace ? `Ta clé, tes ordinateurs et tes factures : <a href="${h(L.url_espace)}" target="_blank" rel="noopener">ton espace client</a>.` : 'Ta clé est dans l’e-mail reçu après ton achat.'}${L.url_achat ? ` Pas encore de clé ? <a href="${h(L.url_achat)}" target="_blank" rel="noopener">Acheter Clap</a>.` : ''}</p></div></section>`;
+		<p class="note">Ton numéro de commande est dans l’e-mail reçu après ton achat.${L.url_achat ? ` Pas encore Clap ? <a href="${h(L.url_achat)}" target="_blank" rel="noopener">Acheter Clap</a>.` : ''}</p></div></section>`;
 };
 
 // ——— le sélecteur de chaîne, l'interrupteur Pilote, la boîte de dialogue ———
@@ -2538,8 +2555,24 @@ function confirmer({titre, texte = '', oui = 'Oui', non = 'Non'}) {
 	return new Promise((fin) => { confirmation = {titre, texte, oui, non, fin}; G.dialogue = 'confirmer'; dessinerDialogue(); });
 }
 function repondreConfirmation(reponse) { const c = confirmation; confirmation = null; G.dialogue = null; dessinerDialogue(); if (c) c.fin(reponse); }
+/** une nouvelle version est prête : une petite fenêtre au démarrage (une fois par ouverture), avec ce qui est nouveau ;
+ *  « Plus tard » la fait revenir le lendemain seulement */
+function proposerMaj() {
+	const M = E?.maj;
+	if (G.majVue || G.dialogue || surTel() || !M?.disponible || M.travail || (E.licence?.requise && E.licence.etat !== 'ok')) return;
+	if (lu('clap_maj_plus_tard') === new Date().toISOString().slice(0, 10)) return;
+	G.majVue = true; G.dialogue = 'maj'; dessinerDialogue();
+}
 function dessinerDialogue() {
 	const z = $('#dialogue');
+	if (G.dialogue === 'maj' && E?.maj) {
+		const M = E.maj, notes = String(M.notes || '').replace(/^\d+(\.\d+)+\s*[—-]\s*/, '');
+		z.innerHTML = `<div class="voile" onclick="if(event.target===this)A.majPlusTard()"><div class="boite" role="dialog" aria-modal="true" aria-labelledby="mj_titre"><h2 id="mj_titre">${M.passage_pilote ? 'Clap Pilote est prêt à être installé' : 'Une nouvelle version de Clap est prête'}</h2>
+			${M.passage_pilote ? '<p class="sous">Merci ! Ton passage à Pilote est payé : j’ajoute la partie automatique en une minute.</p>' : `<p class="sous">Clap ${h(M.derniere || '')} · tu as la ${h(M.actuelle || '')}</p>${notes ? `<p class="note" style="white-space:pre-wrap">${h(notes)}</p>` : ''}`}
+			<p class="note">Tes chaînes, tes vidéos et tes réglages ne bougent pas.</p>
+			<div class="rangee"><button type="button" class="btn btn-craie" id="mj_oui" data-a="majFenetreLancer">${M.passage_pilote ? 'Installer Clap Pilote' : 'Mettre à jour maintenant'}</button><button type="button" class="btn btn-ligne" data-a="majPlusTard">Plus tard</button></div></div></div>`;
+		setTimeout(() => $('#mj_oui')?.focus(), 30); return;
+	}
 	if (G.dialogue === 'confirmer' && confirmation) {
 		const c = confirmation;
 		z.innerHTML = `<div class="voile" onclick="if(event.target===this)A.confirmerNon()"><div class="boite" role="alertdialog" aria-modal="true" aria-labelledby="cf_titre" aria-describedby="cf_texte"><h2 id="cf_titre">${h(c.titre)}</h2>${c.texte ? `<p class="sous" id="cf_texte">${h(c.texte)}</p>` : ''}
@@ -2557,11 +2590,11 @@ function dessinerDialogue() {
 	if (G.dialogue !== 'pilote') { z.innerHTML = ''; return; }
 	const p = E.pilote || {}, pp = E.pilote_pret || {};
 	if (E.offre !== 'pilote') {
-		const c = chiffresPilote(conseilPlafond()), url = E.licence?.url_pilote;
+		const c = chiffresPilote(conseilPlafond()), url = E.licence?.passage_possible;
 		z.innerHTML = `<div class="voile" onclick="if(event.target===this)A.fermerDialogue()"><div class="boite large" role="dialog" aria-modal="true" aria-labelledby="dl_titre"><h2 id="dl_titre">Pilote : ta chaîne tourne sans toi</h2>
 		<p class="sous">${E.voix_gratuite ? 'Avec Clap Pilote, je prends les deux décisions à ta place : je fabrique la voix gratuite de chaque vidéo et je la publie à son heure.' : 'Avec Clap Pilote, tu fixes un plafond par mois, et je prends les deux décisions à ta place : je paie la voix de chaque vidéo et je la publie à son heure. Jamais plus que ton plafond.'}</p>
 		<div class="resume-pilote"><span>Pour ta chaîne : <b>${c.n} vidéo${c.n > 1 ? 's' : ''} par jour</b>${c.heures.length ? `, prêtes à <b>${h(heuresFr(c.heures))}</b>` : ''}.</span><span>Environ <b>${euros(c.prixVideo)} de voix par vidéo</b>, soit environ <b>${euros(c.mois)} par mois</b>, payés directement à ElevenLabs.</span><span>Avec tes réseaux reliés, elles partent toutes seules sur TikTok, YouTube et Instagram.</span></div>
-		<div class="rangee">${url ? `<a class="btn btn-craie" href="${h(url)}" target="_blank" rel="noopener">Passer à Clap Pilote</a>` : ''}<button type="button" class="btn btn-ligne" data-a="fermerDialogue">Pas maintenant</button></div></div></div>`;
+		<div class="rangee">${url ? '<button type="button" class="btn btn-craie" data-a="acheter" data-v="passage">Passer à Clap Pilote · 40 €</button>' : ''}<button type="button" class="btn btn-ligne" data-a="fermerDialogue">Pas maintenant</button></div></div></div>`;
 		return;
 	}
 	const plafond0 = Number(p.plafond_mois) || conseilPlafond();
