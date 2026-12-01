@@ -1,0 +1,19 @@
+{
+ "espece": [["humain", "Humain"], ["chat", "Chat"], ["chien", "Chien"], ["renard", "Renard"], ["ours", "Ours"], ["lapin", "Lapin"], ["robot", "Robot"]],
+ "silhouette": [["homme", "Homme"], ["femme", "Femme"], ["enfant", "Enfant"]],
+ "age": [["jeune", "Jeune"], ["adulte", "Adulte"], ["age", "Âgé"]],
+ "peau": [["#ffe0c7", "Très claire"], ["#f6cba6", "Claire"], ["#e8b48a", "Dorée"], ["#c98c5e", "Mate"], ["#a46a43", "Brune"], ["#7a4a2c", "Foncée"], ["#5a3420", "Très foncée"]],
+ "fourrure": [["#f0a44a", "Roux"], ["#8a6a52", "Brun"], ["#c9c2bb", "Gris"], ["#3d3a3f", "Noir"], ["#f4efe6", "Blanc"], ["#e2c08d", "Sable"]],
+ "visage": [["rond", "Rond"], ["ovale", "Ovale"], ["carre", "Carré"], ["long", "Long"]],
+ "coiffure": [["chauve", "Chauve"], ["couronne", "Touffes de savant"], ["herisses", "En bataille"], ["courts", "Courts"], ["raie", "Raie sur le côté"], ["frange", "Frange"], ["longs", "Longs"], ["chignon", "Chignon"], ["queue", "Queue de cheval"], ["boucles", "Bouclés"], ["afro", "Afro"]],
+ "cheveux": [["#f2f2ee", "Blancs"], ["#b9b6b0", "Gris"], ["#2b211c", "Noirs"], ["#5b3a24", "Bruns"], ["#9a6a3a", "Châtains"], ["#e8c66a", "Blonds"], ["#c4522e", "Roux"], ["#e46fa8", "Roses"], ["#4f7bd8", "Bleus"]],
+ "sourcils": [["fins", "Fins"], ["epais", "Épais"], ["broussailleux", "Broussailleux"]],
+ "nez": [["petit", "Petit"], ["rond", "Rond"], ["long", "Long"]],
+ "barbe": [["aucune", "Aucune"], ["moustache", "Moustache"], ["bouc", "Bouc"], ["barbe", "Barbe"], ["grande_barbe", "Grande barbe"]],
+ "lunettes": [["aucune", "Aucune"], ["rondes", "Rondes"], ["carrees", "Carrées"], ["demi_lune", "Demi-lune"], ["soleil", "De soleil"]],
+ "tenue": [["blouse", "Blouse de savant"], ["costume", "Costume"], ["chemise", "Chemise"], ["pull", "Pull"], ["sweat", "Sweat à capuche"], ["tshirt", "T-shirt"], ["tablier", "Tablier"], ["robe", "Robe"], ["salopette", "Salopette"], ["uniforme", "Uniforme"]],
+ "couleur_tenue": [["#2f5aa8", "Bleu"], ["#c23b3b", "Rouge"], ["#2f8a5b", "Vert"], ["#e3a72f", "Moutarde"], ["#7a4fb0", "Violet"], ["#e86f9a", "Rose"], ["#3a3a46", "Anthracite"], ["#f4f1ea", "Blanc"], ["#8a5a3a", "Marron"], ["#2aa3b8", "Turquoise"]],
+ "accessoire": [["aucun", "Aucun"], ["noeud_papillon", "Nœud papillon"], ["cravate", "Cravate"], ["foulard", "Foulard"], ["stylo", "Stylo à la poche"], ["collier", "Collier"]],
+ "chapeau": [["aucun", "Aucun"], ["chapeau", "Chapeau"], ["casquette", "Casquette"], ["beret", "Béret"], ["toque", "Toque de chef"], ["bonnet", "Bonnet"]],
+ "joues": [["oui", "Joues roses"], ["non", "Sans"]]
+}
