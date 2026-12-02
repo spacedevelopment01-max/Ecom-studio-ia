@@ -12,7 +12,11 @@ export function installer(ctx) {
 	const RESEAUX_RELIER = ['tiktok', 'youtube', 'instagram', 'facebook', 'threads'];   // reliables d'un clic depuis Clap
 	const NOM_RESEAU = {tiktok: 'TikTok', tiktok_business: 'TikTok', youtube: 'YouTube', instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads', x: 'X', bluesky: 'Bluesky', linkedin: 'LinkedIn'};
 	// ——— à quelle chaîne appartient chaque compte de réseau ———
-	const ETIQUETTE = (c) => `clap:${c}`;
+	// l'étiquette (external_id) d'un compte de réseau : « clap:<chaîne>:<unique> ». Post for Me refuse deux comptes à la même
+	// étiquette (« External Id already exists ») : chaque compte a donc la sienne, et la chaîne se lit au début. Les comptes
+	// étiquetés avant 2.67 (« clap:<chaîne> ») se lisent pareil.
+	const ETIQUETTE = (c, unique) => `clap:${c}:${unique}`;
+	const CHAINE_DE = (etiquette) => (String(etiquette || '').startsWith('clap:') ? String(etiquette).slice(5).split(':')[0] || null : null);
 	/** les comptes Post for Me déjà cochés par les AUTRES chaînes : id -> {id, nom} de la chaîne */
 	function comptesDesChaines(sauf) {
 		const m = new Map();
@@ -29,7 +33,7 @@ export function installer(ctx) {
 		const autres = comptesDesChaines(c), chaines = new Map(liste().comptes.map((x) => [x.id, x.nom || x.id]));
 		const coches = new Set((lire(c).publication_auto?.comptes || []).map((a) => String(a.id)));
 		const R = L.map(({etiquette, ...a}) => {
-			const lab = String(etiquette || '').startsWith('clap:') ? String(etiquette).slice(5) : null, autre = autres.get(a.id);
+			const lab = CHAINE_DE(etiquette), autre = autres.get(a.id);
 			if (autre) return {...a, ailleurs: true, chaine: autre};
 			if (coches.has(a.id)) return {...a, ici: true};
 			if (lab === c) return {...a, ici: true, nouveau: true};
@@ -332,13 +336,13 @@ export function installer(ctx) {
 		} catch { envoyer(res, 400, JSON.stringify({erreur: 'Post for Me ne répond pas : vérifie ta connexion à Internet.'})); }
 	},
 	// « Relier mon TikTok » : Post for Me donne une adresse où l'utilisateur autorise la publication sur son compte. Le compte
-	// relié porte l'étiquette de la chaîne d'où il a été relié (external_id = « clap:<chaîne> ») : Clap le range tout seul dans
+	// relié porte l'étiquette de la chaîne d'où il a été relié (external_id = « clap:<chaîne>:<unique> ») : Clap le range tout seul dans
 	// cette chaîne, et Post for Me refuse qu'une autre chaîne le relie de nouveau sous une autre étiquette. force_reauth : le
 	// réseau montre toujours le choix du compte (sinon le navigateur reprend celui déjà connecté, celui d'une autre chaîne).
 	async 'POST /api/postforme/relier'(req, res) {
 		const {platform, compte} = await corpsJson(req); const c = compteDe(compte);
 		if (!RESEAUX_RELIER.includes(platform)) return envoyer(res, 400, JSON.stringify({erreur: 'Ce réseau se relie depuis le site de Post for Me.'}));
-		try { const {r, j} = await pfm('/v1/social-accounts/auth-url', {method: 'POST', corps: {platform, permissions: ['posts', 'feeds'], external_id: ETIQUETTE(c), force_reauth: true, ...(platform === 'instagram' ? {platform_data: {instagram: {connection_type: 'instagram'}}} : {})}, delai: 15000});
+		try { const {r, j} = await pfm('/v1/social-accounts/auth-url', {method: 'POST', corps: {platform, permissions: ['posts', 'feeds'], external_id: ETIQUETTE(c, `${platform}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`), force_reauth: true, ...(platform === 'instagram' ? {platform_data: {instagram: {connection_type: 'instagram'}}} : {})}, delai: 15000});
 			envoyer(res, r.ok && j.url ? 200 : 400, JSON.stringify(r.ok && j.url ? {url: j.url} : {erreur: messagePFM(r, j)}));
 		} catch { envoyer(res, 400, JSON.stringify({erreur: 'Post for Me ne répond pas : vérifie ta connexion à Internet.'})); }
 	},
@@ -355,7 +359,7 @@ export function installer(ctx) {
 			if (pa.actif) pa.accord = {date: new Date().toISOString(), texte: `J'autorise Clap à publier seul, en mon nom, mes vidéos validées par le contrôleur sur ${L.map((a) => (NOM_RESEAU[a.platform] || a.platform) + ' (' + a.nom + ')').join(', ')}, à l'heure prévue, avec leurs textes, sans les revoir une par une.`};
 			e.publication_auto = pa; return pa; });
 		// l'étiquette de la chaîne sur chaque compte coché (pour qu'il se range tout seul ici, même après une reconnexion)
-		for (const a of r.comptes || []) pfm(`/v1/social-accounts/${encodeURIComponent(a.id)}`, {method: 'PATCH', corps: {external_id: ETIQUETTE(c)}, delai: 15000}).catch(() => {});
+		for (const a of r.comptes || []) pfm(`/v1/social-accounts/${encodeURIComponent(a.id)}`, {method: 'PATCH', corps: {external_id: ETIQUETTE(c, a.id)}, delai: 15000}).catch(() => {});
 		envoyer(res, 200, JSON.stringify(r));
 	},
 	// « Réessayer l'envoi » : une vidéo déjà décidée dont l'envoi chez Post for Me a échoué (ce clic vaut un nouvel accord).

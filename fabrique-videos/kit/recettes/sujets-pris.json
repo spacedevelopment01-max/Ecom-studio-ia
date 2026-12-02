@@ -1,0 +1,486 @@
+{
+ "pourquoi": "Les vidéos que Clap montre sur son site, ses exemples et ses vidéos d'essai : tout le monde peut les avoir vues. Clap ne les propose jamais, ni en idée, ni au programme, ni en vidéo choisie par lui (outils/etat.py refuse de les écrire).",
+ "sujets": [
+  {
+   "sujet": "« Cher Ami », la pigeonne du bataillon perdu (1918)",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "cher ami"
+    ],
+    [
+     "bataillon perdu"
+    ],
+    [
+     "pigeonne",
+     "1918"
+    ],
+    [
+     "pigeon",
+     "1918"
+    ],
+    [
+     "pigeon voyageur",
+     "guerre"
+    ]
+   ]
+  },
+  {
+   "sujet": "Combien pèse un nuage",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "pese",
+     "nuage"
+    ],
+    [
+     "poids",
+     "nuage"
+    ]
+   ]
+  },
+  {
+   "sujet": "Le Paricutín, le volcan né dans un champ de maïs",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "paricutin"
+    ],
+    [
+     "dionisio pulido"
+    ],
+    [
+     "volcan",
+     "champ de mais"
+    ],
+    [
+     "volcan",
+     "ne dans un champ"
+    ]
+   ]
+  },
+  {
+   "sujet": "Les gardiens disparus du phare des îles Flannan",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "flannan"
+    ],
+    [
+     "gardiens",
+     "phare",
+     "dispar"
+    ]
+   ]
+  },
+  {
+   "sujet": "Les « knocker-uppers », les réveilleurs qui tapaient aux fenêtres",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "knocker"
+    ],
+    [
+     "reveilleur"
+    ],
+    [
+     "reveilleuse"
+    ],
+    [
+     "mary smith"
+    ],
+    [
+     "sarbacane",
+     "reveil"
+    ],
+    [
+     "fenetre",
+     "reveil"
+    ],
+    [
+     "fenetre",
+     "avant les reveils"
+    ],
+    [
+     "vise",
+     "fenetre"
+    ]
+   ]
+  },
+  {
+   "sujet": "Les capitales pièges",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "capitales pieges"
+    ],
+    [
+     "capitale piege"
+    ]
+   ]
+  },
+  {
+   "sujet": "La mémoire de 3 secondes du poisson rouge",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "poisson rouge",
+     "memoire"
+    ]
+   ]
+  },
+  {
+   "sujet": "L'origine de « tomber dans les pommes »",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "tomber dans les pommes"
+    ]
+   ]
+  },
+  {
+   "sujet": "Les inventions nées d'un accident",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "invention",
+     "accident"
+    ],
+    [
+     "inventions",
+     "par hasard"
+    ],
+    [
+     "invente",
+     "par accident"
+    ]
+   ]
+  },
+  {
+   "sujet": "Les « Friendly Floatees », les canards de bain tombés d'un cargo",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "friendly floatees"
+    ],
+    [
+     "canards",
+     "cargo"
+    ],
+    [
+     "jouets de bain",
+     "ocean"
+    ],
+    [
+     "canards en plastique",
+     "ocean"
+    ],
+    [
+     "canards de bain",
+     "mer"
+    ]
+   ]
+  },
+  {
+   "sujet": "Le tout premier vol commercial (1914)",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "premier vol commercial"
+    ],
+    [
+     "airboat"
+    ],
+    [
+     "petersburg",
+     "tampa"
+    ]
+   ]
+  },
+  {
+   "sujet": "Le cochon jugé au tribunal (Falaise, 1386)",
+   "ou": "exemple de Clap",
+   "mots": [
+    [
+     "cochon",
+     "proces"
+    ],
+    [
+     "truie",
+     "proces"
+    ],
+    [
+     "cochon",
+     "tribunal"
+    ],
+    [
+     "truie",
+     "tribunal"
+    ],
+    [
+     "cochon",
+     "juge"
+    ],
+    [
+     "truie",
+     "juge"
+    ]
+   ]
+  },
+  {
+   "sujet": "Les rats qui ont gagné un procès",
+   "ou": "exemple de Clap",
+   "mots": [
+    [
+     "rats",
+     "proces"
+    ],
+    [
+     "rats",
+     "tribunal"
+    ]
+   ]
+  },
+  {
+   "sujet": "Le roi mort d'avoir trop mangé de dessert (semla)",
+   "ou": "exemple de Clap",
+   "mots": [
+    [
+     "semla"
+    ],
+    [
+     "adolf frederic"
+    ],
+    [
+     "roi",
+     "dessert",
+     "mort"
+    ],
+    [
+     "roi",
+     "trop mange"
+    ]
+   ]
+  },
+  {
+   "sujet": "Si un lion prend du Viagra",
+   "ou": "exemple de Clap",
+   "mots": [
+    [
+     "lion",
+     "viagra"
+    ]
+   ]
+  },
+  {
+   "sujet": "Et si la gravité disparaissait",
+   "ou": "exemple de Clap",
+   "mots": [
+    [
+     "gravite",
+     "dispar"
+    ],
+    [
+     "sans gravite"
+    ]
+   ]
+  },
+  {
+   "sujet": "Pourquoi on se réveille avec une érection",
+   "ou": "exemple de Clap",
+   "mots": [
+    [
+     "erection",
+     "matin"
+    ],
+    [
+     "erection",
+     "reveil"
+    ],
+    [
+     "reveilles",
+     "barre"
+    ]
+   ]
+  },
+  {
+   "sujet": "Pourquoi les testicules sont à l'extérieur",
+   "ou": "exemple de Clap",
+   "mots": [
+    [
+     "couilles",
+     "dehors"
+    ],
+    [
+     "testicules",
+     "exterieur"
+    ],
+    [
+     "testicules",
+     "dehors"
+    ]
+   ]
+  },
+  {
+   "sujet": "Les pets par devant (yoga)",
+   "ou": "exemple de Clap",
+   "mots": [
+    [
+     "pets",
+     "par devant"
+    ],
+    [
+     "pets",
+     "yoga"
+    ]
+   ]
+  },
+  {
+   "sujet": "Si une baleine bleue prend un laxatif",
+   "ou": "vidéo d'essai de Clap",
+   "mots": [
+    [
+     "baleine",
+     "laxatif"
+    ]
+   ]
+  },
+  {
+   "sujet": "Le burger plus gros que celui de McDonald's qui a été un échec",
+   "ou": "vidéo d'essai de Clap",
+   "mots": [
+    [
+     "burger",
+     "mcdonald",
+     "echec"
+    ],
+    [
+     "tiers de livre"
+    ]
+   ]
+  },
+  {
+   "sujet": "Le « New Coke » de 1985",
+   "ou": "vidéo d'essai de Clap",
+   "mots": [
+    [
+     "new coke"
+    ],
+    [
+     "coca",
+     "recette",
+     "1985"
+    ]
+   ]
+  },
+  {
+   "sujet": "Si un diplodocus mange des haricots",
+   "ou": "vidéo d'essai de Clap",
+   "mots": [
+    [
+     "diplodocus",
+     "haricot"
+    ],
+    [
+     "dinosaure",
+     "haricot"
+    ]
+   ]
+  },
+  {
+   "sujet": "La guerre de l'Australie contre les émeus (1932)",
+   "ou": "vidéo d'essai de Clap",
+   "mots": [
+    [
+     "emeus",
+     "guerre"
+    ],
+    [
+     "emeu",
+     "guerre"
+    ],
+    [
+     "emeus",
+     "1932"
+    ],
+    [
+     "guerre",
+     "oiseaux",
+     "australie"
+    ]
+   ]
+  },
+  {
+   "sujet": "Napoléon attaqué par des lapins (1807)",
+   "ou": "vidéo d'essai de Clap",
+   "mots": [
+    [
+     "napoleon",
+     "lapin"
+    ]
+   ]
+  },
+  {
+   "sujet": "Blockbuster qui a refusé d'acheter Netflix",
+   "ou": "vidéo d'essai de Clap",
+   "mots": [
+    [
+     "blockbuster",
+     "netflix"
+    ]
+   ]
+  },
+  {
+   "sujet": "L'avion de chasse gagné avec des points Pepsi",
+   "ou": "vidéo d'essai de Clap",
+   "mots": [
+    [
+     "points pepsi"
+    ],
+    [
+     "pepsi",
+     "avion"
+    ],
+    [
+     "pepsi",
+     "harrier"
+    ]
+   ]
+  },
+  {
+   "sujet": "Xerxès qui a fait fouetter la mer",
+   "ou": "vidéo d'essai de Clap",
+   "mots": [
+    [
+     "xerxes",
+     "mer"
+    ],
+    [
+     "fouetter la mer"
+    ],
+    [
+     "fouette",
+     "la mer"
+    ]
+   ]
+  },
+  {
+   "sujet": "Tsutomu Yamaguchi, survivant d'Hiroshima et de Nagasaki",
+   "ou": "vidéo d'essai de Clap",
+   "mots": [
+    [
+     "yamaguchi"
+    ],
+    [
+     "hiroshima",
+     "nagasaki",
+     "surviv"
+    ],
+    [
+     "deux bombes",
+     "surviv"
+    ]
+   ]
+  }
+ ]
+}

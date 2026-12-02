@@ -35,10 +35,11 @@ describe("un compte de réseau par chaîne", () => {
     const {routes, res, A} = await monter(etats, [
       {id: "spc_2", platform: "youtube", username: "QuizTube"}, {id: "spc_3", platform: "instagram", username: "libre"},
       {id: "spc_1", platform: "tiktok", username: "@histoires"}, {id: "spc_4", platform: "facebook", username: "Page Histoires", external_id: "clap:a"},
-      {id: "spc_5", platform: "threads", username: "relie_ailleurs", external_id: "clap:b"}]);
+      {id: "spc_5", platform: "threads", username: "relie_ailleurs", external_id: "clap:b:threads-x1"}, {id: "spc_6", platform: "youtube", username: "Histoires TV", external_id: "clap:a:spc_6"}]);
     await routes["GET /api/postforme/comptes"]({}, {}, new URL("http://x/api/postforme/comptes?compte=a"));
     const L = res.corps.comptes;
-    expect(L.map((x: any) => x.id)).toEqual(["spc_1", "spc_4", "spc_3", "spc_5", "spc_2"]);
+    expect(L.map((x: any) => x.id)).toEqual(["spc_1", "spc_4", "spc_6", "spc_3", "spc_5", "spc_2"]);
+    expect(L.find((x: any) => x.id === "spc_6")).toMatchObject({ici: true, nouveau: true});
     expect(L.find((x: any) => x.id === "spc_4")).toMatchObject({ici: true, nouveau: true});
     expect(L.find((x: any) => x.id === "spc_2")).toMatchObject({ailleurs: true, chaine: {id: "b", nom: "Quiz"}});
     expect(L.find((x: any) => x.id === "spc_5")).toMatchObject({relie_depuis: {id: "b", nom: "Quiz"}});
@@ -46,11 +47,16 @@ describe("un compte de réseau par chaîne", () => {
     expect(JSON.stringify(L)).not.toContain("etiquette");
     A.arreter(); vi.useRealTimers();
   });
-  it("relier depuis une chaîne envoie son étiquette à Post for Me", async () => {
+  it("relier depuis une chaîne envoie son étiquette à Post for Me, unique à chaque fois (Post for Me refuse deux comptes à la même étiquette)", async () => {
     vi.useFakeTimers();
     const {routes, appels, A} = await monter({a: {nom: "Histoires"}, b: {nom: "Quiz"}}, []);
     await routes["POST /api/postforme/relier"]({corps: {platform: "tiktok", compte: "b"}}, {});
-    expect(appels.find((x) => x.url.includes("auth-url")).corps).toMatchObject({external_id: "clap:b", force_reauth: true});
+    await routes["POST /api/postforme/relier"]({corps: {platform: "youtube", compte: "b"}}, {});
+    const L = appels.filter((x) => x.url.includes("auth-url")).map((x) => x.corps);
+    expect(L[0]).toMatchObject({force_reauth: true});
+    expect(L[0].external_id).toMatch(/^clap:b:tiktok-[a-z0-9]+$/);
+    expect(L[1].external_id).toMatch(/^clap:b:youtube-[a-z0-9]+$/);
+    expect(L[0].external_id).not.toBe(L[1].external_id);
     A.arreter(); vi.useRealTimers();
   });
   it("un compte déjà pris par une autre chaîne est refusé ; un compte gardé reçoit l'étiquette de sa chaîne", async () => {
@@ -66,7 +72,7 @@ describe("un compte de réseau par chaîne", () => {
     expect(etats.a.publication_auto.comptes.map((x: any) => x.id)).toEqual(["spc_9"]);
     const patch = appels.find((x) => x.method === "PATCH");
     expect(patch.url).toContain("/v1/social-accounts/spc_9");
-    expect(patch.corps).toEqual({external_id: "clap:a"});
+    expect(patch.corps).toEqual({external_id: "clap:a:spc_9"});
     A.arreter(); vi.useRealTimers();
   });
   it("la page range les comptes par chaîne, coche ceux reliés ici et ne coche jamais ceux d'une autre chaîne", () => {

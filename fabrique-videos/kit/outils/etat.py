@@ -12,7 +12,7 @@ Ajoute --compte <id> (celui de la demande) à chaque commande ; sans lui, c'est 
   python3 outils/etat.py erreur <id_demande> "explication" -> la demande a échoué ; la page affiche l'explication en rouge
   python3 outils/etat.py gout "phrase" [--tous]            -> retient un goût pour ce compte, ou pour tous ses comptes (--tous)
 """
-import json, sys, pathlib, time, os
+import json, sys, pathlib, time, os, re, unicodedata
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import comptes
 A = sys.argv[1:]
@@ -42,6 +42,34 @@ def bios_trop_longues(chemin, v):
     elif isinstance(v, dict) and isinstance(v.get('bios'), dict): B = v['bios']
     else: return []
     return [(r, longueur(x)) for r, x in B.items() if r in BIO_MAX and isinstance(x, str) and longueur(x) > BIO_MAX[r]]
+# les sujets déjà pris par Clap (son site, ses exemples, ses vidéos d'essai : recettes/sujets-pris.json) : jamais proposés
+PRIS = pathlib.Path(__file__).resolve().parent.parent / 'recettes' / 'sujets-pris.json'
+def _norm(s):
+    s = unicodedata.normalize('NFD', str(s or '')).encode('ascii', 'ignore').decode().lower()
+    return ' ' + re.sub(r'[^a-z0-9]+', ' ', s).strip() + ' '
+def sujet_pris(texte):
+    """le sujet déjà pris par Clap dont parle ce texte, ou None (tous les mots d'un des groupes s'y trouvent, chacun au début d'un mot)"""
+    try: L = json.loads(PRIS.read_text(encoding='utf-8'))['sujets']
+    except Exception: return None
+    t = _norm(texte)
+    for s in L:
+        for g in s.get('mots', []):
+            if g and all(' ' + _norm(m).strip() in t for m in g): return s['sujet']   # chaque mot au début d'un mot du texte
+    return None
+def _propositions(v):
+    """les idées ou entrées de programme contenues dans ce qu'on écrit : [(titre, texte à vérifier)]"""
+    out = []
+    if isinstance(v, dict):
+        if isinstance(v.get('titre'), str): out.append((v['titre'], ' '.join(str(v.get(k) or '') for k in ('titre', 'accroche', 'sujet'))))
+        for x in v.values():
+            if isinstance(x, (list, dict)): out += _propositions(x)
+    elif isinstance(v, list):
+        for x in v: out += _propositions(x)
+    return out
+def propositions_prises(chemin, v):
+    """les propositions de Clap (idées, programme, premières idées de la mise en route) qui reprennent un sujet déjà pris"""
+    if chemin.split('.')[0] not in ('idees', 'plan', 'bande_annonce'): return []
+    return [(titre, s) for titre, x in _propositions(v) for s in [sujet_pris(x)] if s]
 def _main():
     a = A; e = lire()
     if not a or a[0] == 'voir': print(json.dumps(e, ensure_ascii=False, indent=1))
@@ -53,10 +81,23 @@ def _main():
         if trop:
             print('Rien n’est écrit : ' + ' ; '.join(f'la présentation {NOM_R[r]} fait {n} caractères, {BIO_MAX[r]} au plus' for r, n in trop)
                   + ' (espaces, émojis et hashtags compris, un émoji compte pour 2). Raccourcis-la, puis recommence.'); sys.exit(2)
+        pris = propositions_prises(a[1], v)
+        if pris:
+            print('Rien n’est écrit : ' + ' ; '.join(f'« {ti} » reprend « {s} », une vidéo déjà faite pour Clap (recettes/sujets-pris.json)' for ti, s in pris)
+                  + '. Retire-la et trouve un sujet que personne n’a déjà raconté, puis recommence.'); sys.exit(2)
         poser(e, a[1], v); ecrire(e); print('ok')
     elif a[0] == 'video':
+        nouveau = json.loads(a[2])
+        # une vidéo dont Clap a choisi le sujet (sans sujet donné, ou venue du programme) : jamais un sujet déjà pris par Clap
+        ici = os.environ.get('CLAP_DEMANDE')
+        d0 = next((d for d in e['demandes'] if d.get('statut') == 'en_cours' and d.get('type') == 'nouvelle_video' and (not ici or d.get('id') == ici)), None)
+        if a[1] not in e['videos'] and d0 and (d0.get('choisi_par_clap') or d0.get('plan') is not None) and isinstance(nouveau, dict):
+            s = sujet_pris(' '.join(str(nouveau.get(k) or '') for k in ('titre', 'accroche')))
+            if s:
+                print(f'Rien n’est écrit : ce sujet reprend « {s} », une vidéo déjà faite pour Clap (recettes/sujets-pris.json). '
+                      'Trouve un sujet que personne n’a déjà raconté, puis recommence.'); sys.exit(2)
         v = e['videos'].setdefault(a[1], {'id': a[1], 'cree': time.strftime('%Y-%m-%d')})
-        v.update(json.loads(a[2]))
+        v.update(nouveau)
         # la demande nouvelle_video en cours porte désormais sur cette vidéo : sa carte montre « J'écris… » sur le plateau
         # (plusieurs vidéos à la fois : CLAP_DEMANDE, donné par le serveur à chaque travail, dit laquelle)
         ici = os.environ.get('CLAP_DEMANDE')

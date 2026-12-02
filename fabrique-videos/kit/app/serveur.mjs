@@ -39,6 +39,15 @@ try { comptesPy('preparer'); } catch (e) { journal('Rangement des comptes imposs
 // Lit un fichier texte en UTF-8 ; s'il vient d'une ancienne version sous Windows (autre format), le lit quand même.
 const lireTexte = (p) => { const b = fs.readFileSync(p); try { return new TextDecoder('utf-8', {fatal: true}).decode(b); } catch { return new TextDecoder('windows-1252').decode(b); } };
 const json = (p, defaut) => { try { return JSON.parse(lireTexte(p)); } catch { return defaut; } };
+// les sujets déjà pris par Clap (son site, ses exemples, ses vidéos d'essai) : la même règle que outils/etat.py (sujet_pris)
+const normSujet = (s) => ' ' + String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+let SUJETS_PRIS = null;
+function sujetPris(texte) {
+	if (!SUJETS_PRIS) SUJETS_PRIS = json(path.join(RACINE, 'recettes', 'sujets-pris.json'), {sujets: []}).sujets || [];
+	const t = normSujet(texte);
+	for (const s of SUJETS_PRIS) for (const g of s.mots || []) if (g.length && g.every((m) => t.includes(' ' + normSujet(m).trim()))) return s.sujet;
+	return null;
+}
 const ecrireJson = (p, o) => { fs.mkdirSync(path.dirname(p), {recursive: true}); fs.writeFileSync(p + '.tmp', JSON.stringify(o, null, 1)); fs.renameSync(p + '.tmp', p); };
 const liste = () => json(path.join(D, 'comptes.json'), {actif: null, comptes: []});
 const dossier = (c) => path.join(D, 'comptes', c);
@@ -790,6 +799,8 @@ const routes = {
 		e.depenses_tous = l.comptes.reduce((t, x) => t + json(path.join(dossier(x.id), 'depenses.json'), []).reduce((a, d) => a + (d.euros_estimes || 0), 0), 0);
 		e.gouts = gouts(path.join(dossier(c), 'gouts.md'));
 		e.territoire = json(path.join(dossier(c), 'territoire.json'), null);
+		// une idée proposée avant 2.67 qui reprend une vidéo déjà faite pour Clap n'est plus montrée (outils/etat.py les refuse désormais)
+		e.idees = (e.idees || []).filter((x) => !(x && !x.utilisee && sujetPris([x.titre, x.accroche, x.sujet].join(' '))));
 		e.gouts_tous = gouts(path.join(D, 'gouts.md'));
 		e.credits = json(path.join(D, 'credits.json'), e.credits);
 		e.alertes = ALERTES.etat();
