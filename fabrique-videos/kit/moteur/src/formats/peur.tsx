@@ -5,6 +5,7 @@
 // Zones (1080 × 1920) : date 100, titre 160-340, mention 380, lieu 450-1330, sous-titres 1380-1560.
 import React from 'react';
 import {AbsoluteFill, Audio, Easing, Sequence, staticFile} from 'remotion';
+import {NIVEAU_SONS} from '../niveau-sons';
 import {CALADEA, INSTRUMENT, useTA, useTempsVideo, usePolicesA, val, Anime, ressortA, entreA, hasard, insec, SousTitresA} from './trait';
 
 const NUIT = '#070a12';
@@ -22,8 +23,8 @@ const AmbianceBoucle: React.FC<{fichier: string; volume: number; decalage: numbe
 	const o = ((decalage % longueur) + longueur) % longueur, reste = Math.max(1, Math.round((longueur - o) * 30));
 	return (
 		<>
-			<Sequence from={0} durationInFrames={reste}><Audio src={staticFile(fichier)} volume={volume} startFrom={Math.round(o * 30)} /></Sequence>
-			<Sequence from={reste}><Audio src={staticFile(fichier)} volume={volume} loop /></Sequence>
+			<Sequence from={0} durationInFrames={reste}><Audio src={staticFile(fichier)} volume={volume * NIVEAU_SONS} startFrom={Math.round(o * 30)} /></Sequence>
+			<Sequence from={reste}><Audio src={staticFile(fichier)} volume={volume * NIVEAU_SONS} loop /></Sequence>
 		</>
 	);
 };

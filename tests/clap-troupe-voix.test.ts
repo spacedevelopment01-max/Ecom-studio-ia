@@ -16,7 +16,7 @@ describe("la troupe de voix", () => {
     expect(s).toContain("troupe_voix: ['proposer', ...VOIX, 'categories', 'themes', 'styles']");
   });
   it("Clap sait la composer : 2 femmes, 2 hommes, tous les styles répartis, et la voix de chaque vidéo vient de la troupe", () => {
-    expect(c).toContain("| `troupe_voix` {remplacer?} |");
+    expect(c).toContain("| `troupe_voix` {remplacer?, ajouter?} |");
     expect(c).toContain("4 voix gratuites, **2 femmes et 2 hommes**");
     expect(c).toContain("**la voix de la troupe qui a son style et, quand plusieurs voix ont ce style, sa thématique**");
     expect(c).toContain("**Les 4 voix ont un air de famille**");

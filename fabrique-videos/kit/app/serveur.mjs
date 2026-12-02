@@ -643,7 +643,7 @@ function creneauDe(e, v) {
 	const t = new Date(Date.now() + 3600e3); return {jour: j0, heure: heureTxt(t.getHours() * 60 + t.getMinutes()), t};
 }
 const quandTxt = (d) => d.toLocaleString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'});
-const NOM_RESEAU_ = {tiktok: 'TikTok', youtube: 'YouTube Shorts', instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads', x: 'X', bluesky: 'Bluesky', linkedin: 'LinkedIn'};
+const NOM_RESEAU_ = {tiktok: 'TikTok', youtube: 'YouTube', instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads', x: 'X', bluesky: 'Bluesky', linkedin: 'LinkedIn'};
 const EXECUTEES = {
 	/** « Je publie » {video, moment: 'creneau' | 'maintenant', reseaux} : l'accord de l'utilisateur (ou de Pilote) pour cette vidéo */
 	publier(c, d) {
@@ -822,6 +822,7 @@ const routes = {
 		e.cle_postforme = {enregistree: !!AUTO?.clePFM()};
 		e.licence = LIC.etat(); e.offre = e.licence.etat === 'ok' ? e.licence.offre : null; e.auto = !!AUTO; e.maj = etatMaj();
 		e.cle_pixabay = {enregistree: !!process.env.PIXABAY_API_KEY || fs.existsSync(path.join(D, 'cle-pixabay.txt'))};
+		if ((e.troupe || []).length && !(e.troupe || []).some((y) => y.id === e.voix_chaine?.id) && voixGratuite(c)) { aligneVoixChaine(c); const x = lire(c); e.voix_chaine = x.voix_chaine; e.voix_choisie = x.voix_choisie; }
 		e.voix_libre = etatVoixLibre(); e.voix_gratuite = voixGratuite(c); e.voix_catalogue = catalogueVoix();
 		e.langue = reglagesDe(c).langue || 'fr'; e.langue_secours = LANGUES_SECOURS.includes(e.langue);
 		if (e.ma_voix?.etat === 'en_cours') e.ma_voix.avancement = avancementTemps(e.ma_voix.quand, Math.max(120, 90 + 25 * (Number(e.voix_libre.vitesse) || 6)));
@@ -1081,6 +1082,47 @@ routes['POST /api/voix-video'] = async (req, res) => {
 	modifier(c, (x) => { if (x.videos?.[video]) x.videos[video].voix_video = vx.id; });
 	envoyer(res, 200, '{}');
 };
+// « Choisir une voix de Clap » pour la troupe : une voix prête de Clap prend la place d'une voix de la troupe (elle garde son
+// rôle, ses styles et ses sujets ; l'ancienne va dans les propositions, et les vidéos pas encore lues passent à la nouvelle),
+// ou s'ajoute à la troupe (« Agrandir ma troupe »). Instantané et gratuit, sans Claude.
+const TROUPE_MAX = 8;
+function voixTroupeDuCatalogue(c, {action, voix, ancien}) {
+	const x = catalogueVoix().find((y) => y.id === voix); if (!x) return {erreur: 'Cette voix n’est pas dans les voix de Clap.'};
+	const e0 = lire(c), T0 = e0.troupe || [];
+	if (T0.some((y) => y.id === voix)) return {erreur: `${x.nom} fait déjà partie de ta troupe.`};
+	if (action === 'remplacer' && !T0.some((y) => y.id === ancien)) return {erreur: 'Cette voix n’est plus dans ta troupe.'};
+	if (action === 'ajouter' && T0.length >= TROUPE_MAX) return {erreur: `Ta troupe a déjà ${TROUPE_MAX} voix : remplaces-en une.`};
+	if (!['remplacer', 'ajouter'].includes(action)) return {erreur: 'Demande inconnue.'};
+	const f = rangerCatalogue(c, voix);
+	const neuve = {id: f.id, nom: f.nom, genre: x.genre === 'femme' ? 'femme' : 'homme', description: f.description, extrait: f.extrait};
+	return modifier(c, (e) => {
+		const T = e.troupe || [];
+		if (action === 'ajouter') { T.push({...neuve, role: `Une voix en plus${x.pour ? ` (elle va bien aux ${String(x.pour).toLowerCase()})` : ''} : choisis-la pour une vidéo en salle de montage.`, styles: [], categories: []}); e.troupe = T; return {ok: true, message: `${f.nom} rejoint ta troupe.`}; }
+		const i = T.findIndex((y) => y.id === ancien), vieille = T[i];
+		T[i] = {...vieille, ...neuve}; e.troupe = T;
+		e.voix_proposees = [{id: vieille.id, nom: vieille.nom, description: vieille.description || '', extrait: vieille.extrait, moteur: 'qwen', gratuite: true}, ...(e.voix_proposees || []).filter((y) => y.id !== vieille.id)];
+		// les vidéos qui devaient être lues par l'ancienne voix (voix pas encore faite) passent à la nouvelle
+		for (const v of Object.values(e.videos || {})) if (v.voix_video === ancien && !v.voix) {
+			v.voix_video = f.id; const fr = path.join(dossier(c), 'videos', String(v.id).replace(/[^a-z0-9-]/gi, ''), 'reglages.json');
+			try { const rg = json(fr, {}); rg.voix = {id: f.id, nom: f.nom, moteur: 'qwen'}; ecrireJson(fr, rg); } catch {}
+		}
+		return {ok: true, message: `${f.nom} remplace ${vieille.nom} dans ta troupe, avec le même rôle.`};
+	});
+}
+routes['POST /api/troupe'] = async (req, res) => {
+	const d = await corpsJson(req).catch(() => ({})); const c = compteDe(d.compte);
+	const x = voixTroupeDuCatalogue(c, d); aligneVoixChaine(c);
+	envoyer(res, x.erreur ? 400 : 200, JSON.stringify(x));
+};
+/** une chaîne à troupe de voix : la voix de la chaîne (celle d'une vidéo à qui personne n'a donné de voix) est toujours l'une
+ *  de la troupe, jamais une voix à part qu'on ne voit nulle part */
+function aligneVoixChaine(c) {
+	const e = lire(c), T = e.troupe || [];
+	if (!T.length || !voixGratuite(c) || T.some((y) => y.id === e.voix_chaine?.id)) return;
+	const fr = path.join(dossier(c), 'reglages.json'), rg = json(fr, json(path.join(D, 'reglages.json'), {}));
+	rg.voix = {...(rg.voix || {}), id: T[0].id, nom: T[0].nom, moteur: 'qwen'}; ecrireJson(fr, rg);
+	modifier(c, (x) => { x.voix_chaine = {id: T[0].id, nom: T[0].nom, description: T[0].description || '', extrait: T[0].extrait, moteur: 'qwen', gratuite: true}; x.voix_choisie = T[0].id; });
+}
 // ——— la musique composée : outils/musique.py écrit une musique neuve pour chaque vidéo (rendu.py la compose tout seul quand
 // config.json dit "fichier": "composee") ; « Une autre musique » en compose une autre et remonte la vidéo, sans Claude ———
 const MUSIQUE = path.join(RACINE, 'outils', 'musique.py');

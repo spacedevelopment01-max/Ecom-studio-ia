@@ -5,6 +5,7 @@ import {AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, delayRender,
 import {PLANS} from './courante/plans';
 import minutage from './courante/minutage.json';
 import config from './courante/config.json';
+import {NIVEAU_SONS} from './niveau-sons';
 
 const FPS = 30;
 /** entre 0,92 et 1,08, toujours la même pour un son à un moment donné (le rendu est le même à chaque fois) */
@@ -126,9 +127,9 @@ export const Film: React.FC = () => {
 		chargerPolices().then(() => continueRender(h));
 	}, [h]);
 	const mus0 = C.musique === undefined ? {fichier: 'sons/marche.wav', volume: 0.16} : C.musique;
-	// avec une voix (réglée à -26 LUFS par outils/rendu.py), la musique (composée à -16 LUFS) est jouée à 40 % du volume
+	// avec une voix (réglée à -26 LUFS par outils/rendu.py), la musique (composée à -16 LUFS) est jouée à 48 % du volume (40 % avant le 2 décembre 2026 : « un peu plus, mais juste un peu »)
 	// demandé, jamais plus de 0,16 demandé : environ 12 dB sous la voix dans les blancs, et elle baisse encore quand la voix parle
-	const mus = mus0 && PAROLE.length ? {...mus0, volume: Math.min(mus0.volume, 0.16) * 0.4} : mus0;
+	const mus = mus0 && PAROLE.length ? {...mus0, volume: Math.min(mus0.volume, 0.16) * 0.48} : mus0;
 	return (
 		<AbsoluteFill style={{background: '#000'}}>
 			{PLANS.map(([a, b, P], i) => (
@@ -146,7 +147,7 @@ export const Film: React.FC = () => {
 				const banque = n.startsWith('bruitages/'), long = /bruitages\/(vent|eau|orage|feu|nature|vehicule|applaudissements|horloge|tension)\//.test(n);
 				return (
 					<Sequence key={'s' + i} from={fr(s)} durationInFrames={fr(d ?? (long ? 30 : banque ? 6 : 1.5))}>
-						<Audio src={staticFile(banque ? n : `sons/${n}.wav`)} volume={(f) => (v ?? (banque ? 0.3 : 0.4)) * Math.min(1, Math.max(0, (fr(d ?? (long ? 30 : banque ? 6 : 1.5)) - f) / 4))} playbackRate={banque ? variation(n, s) : 1} />
+						<Audio src={staticFile(banque ? n : `sons/${n}.wav`)} volume={(f) => (v ?? (banque ? 0.3 : 0.4)) * NIVEAU_SONS * Math.min(1, Math.max(0, (fr(d ?? (long ? 30 : banque ? 6 : 1.5)) - f) / 4))} playbackRate={banque ? variation(n, s) : 1} />
 					</Sequence>
 				);
 			})}

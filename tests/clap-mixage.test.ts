@@ -19,7 +19,7 @@ describe("le mixage", () => {
     expect(baisse(1.7)).toBeCloseTo(0.5);
     expect(baisse(3.5)).toBe(1);
     expect(baisse(2.25)).toBeGreaterThan(0.5); expect(baisse(2.25)).toBeLessThan(1);
-    expect(f).toContain("volume: Math.min(mus0.volume, 0.16) * 0.4");
+    expect(f).toContain("volume: Math.min(mus0.volume, 0.16) * 0.48");
     expect(f).toContain("* (PAROLE.length ? baisseMusique(f / FPS) : 1)");
   });
   it("la voix est mise à niveau avant le mixage, et le niveau final est un seul gain mesuré en deux passes", () => {
