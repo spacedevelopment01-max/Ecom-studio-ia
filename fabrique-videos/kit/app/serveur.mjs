@@ -153,6 +153,7 @@ function agenda(c) {
 	const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Clap//FR', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${echap('Clap · ' + nom)}`];
 	const maintenant = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
 	if (e.plan_debut) for (const [i, x] of (e.plan || []).entries()) {
+		if (x.supprimee) continue;
 		const m = String(x.heure || '').match(/(\d{1,2})\s*[h:]\s*(\d{0,2})/); if (!m) continue;
 		const d = new Date(e.plan_debut + 'T12:00:00'); d.setDate(d.getDate() + Number(x.jour || 1) - 1);
 		const j = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
@@ -219,6 +220,46 @@ async function routeTel(req, res) {
 if (json(TEL, {}).actif) demarrerTel();
 
 /** « Je l'ai publiée » (à la main) ou son annulation : une annulation remet la vidéo « à toi » si rien n'est parti tout seul */
+/** retire du programme une entrée pas encore tournée ({plan: i}) ou une vidéo ({video: id}) ; la vidéo reste dans Clap.
+ *  Jamais une vidéo partie ou programmée chez Post for Me (« Ne plus la publier » d'abord), ni une en train d'être tournée. */
+function retirerDuProgramme(e, {plan, video}) {
+	if (Number.isInteger(plan) && !video) {
+		const x = (e.plan || [])[plan]; if (!x || x.supprimee) throw new Error('Cette publication n’est plus au programme.');
+		if (x.faite && e.videos?.[x.faite]) return retirerDuProgramme(e, {video: x.faite});
+		const D0 = (e.demandes || []).filter((d) => d.type === 'nouvelle_video' && Number(d.plan) === plan && d.plan !== null && d.plan !== undefined);
+		if (D0.some((d) => d.statut === 'en_cours')) throw new Error('Je la tourne en ce moment : attends qu’elle soit écrite, puis retire-la.');
+		for (const d of D0) if (d.statut === 'en_attente' || d.statut === 'attente_moteur') d.statut = 'annulee';
+		x.supprimee = true; return;
+	}
+	const v = e.videos?.[video]; if (!v) throw new Error('Vidéo introuvable.');
+	if (v.publiee || v.publication_auto?.statut === 'publiee' || v.publication_auto?.statut === 'envoyee') throw new Error('Elle est déjà partie sur tes réseaux.');
+	if (v.publication_auto?.statut === 'programmee') throw new Error('Elle est programmée chez Post for Me : clique d’abord « Ne plus la publier ».');
+	delete v.publier; if (v.diffusion) delete v.diffusion; delete v.publication_auto; v.pas_par_pilote = true;
+	for (const x of e.plan || []) if (x.faite === video) x.supprimee = true;
+}
+/** ajoute une seule publication dans une case vide : un sujet (ou « choisi par Clap ») et un style, ou une vidéo déjà prête ;
+ *  avec `remplacer`, la publication de cette case est d'abord retirée */
+function ajouterAuProgramme(e, {jour, heure, sujet, style, categorie, video, remplacer}) {
+	const j = Number(jour), mn = minutesDe(heure);
+	if (!Number.isInteger(j) || j < 1 || mn === null) throw new Error('Ce créneau n’existe pas.');
+	if (!e.plan_debut) e.plan_debut = jourIso(new Date());
+	const hx = heureTxt(mn);
+	if (moment(e, j, hx).getTime() < Date.now()) throw new Error('Ce créneau est déjà passé.');
+	if (remplacer) retirerDuProgramme(e, remplacer);
+	const occupe = (e.plan || []).some((x) => !x.supprimee && Number(x.jour) === j && memeHeure(x.heure, hx) && !(x.faite && !e.videos?.[x.faite]))
+		|| Object.values(e.videos || {}).some((v) => !v.publiee && v.publier && Number(v.publier.jour) === j && memeHeure(v.publier.heure, hx));
+	if (occupe) throw new Error('Il y a déjà une publication à ce créneau : remplace-la plutôt.');
+	if (video) {
+		const v = e.videos?.[video]; if (!v) throw new Error('Vidéo introuvable.');
+		if (v.publiee || v.diffusion || v.publication_auto) throw new Error('Cette vidéo est déjà décidée ou publiée.');
+		v.publier = {jour: j, heure: hx}; delete v.pas_par_pilote;
+		for (const x of e.plan || []) if (x.faite === video && !x.supprimee) { x.jour = j; x.heure = hx; }
+		return `« ${v.titre || 'La vidéo'} » passe ${quandTxt(moment(e, j, hx))}.`;
+	}
+	const titre = String(sujet || '').trim().slice(0, 200);
+	(e.plan = e.plan || []).push({jour: j, heure: hx, titre, ...(style ? {style: String(style)} : {}), ...(categorie ? {categorie: String(categorie)} : {}), par: 'toi'});
+	return `${titre ? '« ' + titre + ' »' : 'Une vidéo (sujet choisi par moi)'} est prévue ${quandTxt(moment(e, j, hx))}.`;
+}
 function marquerPubliee(v, publiee) {
 	if (!v) return;
 	// « Annuler la décision » : la vidéo revient « À publier », qu'elle devait partir par le téléphone ou toute seule (tant qu'elle
@@ -634,7 +675,7 @@ function creneauDe(e, v) {
 	if (!e.plan_debut) e.plan_debut = jourIso(new Date());
 	if (v.publier?.jour && v.publier.heure) { const t = moment(e, v.publier.jour, v.publier.heure); if (t.getTime() > Date.now() - 10 * 60000) return {jour: Number(v.publier.jour), heure: v.publier.heure, t}; }
 	const H = [...new Set((e.horaires?.heures || ['18h30']).map(minutesDe).filter((x) => x !== null))].sort((a, b) => a - b);
-	const pris = (jour, heure) => (e.plan || []).some((x) => Number(x.jour) === jour && memeHeure(x.heure, heure) && x.faite !== v.id)
+	const pris = (jour, heure) => (e.plan || []).some((x) => !x.supprimee && Number(x.jour) === jour && memeHeure(x.heure, heure) && x.faite !== v.id)
 		|| Object.values(e.videos || {}).some((w) => w.id !== v.id && !w.publiee && w.publier && Number(w.publier.jour) === jour && memeHeure(w.publier.heure, heure));
 	const j0 = jourAujourdhui(e);
 	for (let k = 0; k < 120; k++) for (const mn of H) {
@@ -676,7 +717,7 @@ const EXECUTEES = {
 			if (![A, B].every((s) => Number.isInteger(s.jour) && s.jour >= 1 && minutesDe(s.heure) !== null)) throw new Error('Créneau inconnu.');
 			B.heure = heureTxt(minutesDe(B.heure)); A.heure = heureTxt(minutesDe(A.heure));
 			if (moment(e, B.jour, B.heure).getTime() < Date.now()) throw new Error('Ce créneau est déjà passé.');
-			const la = (s) => ({plan: (e.plan || []).filter((x) => Number(x.jour) === s.jour && memeHeure(x.heure, s.heure)),
+			const la = (s) => ({plan: (e.plan || []).filter((x) => !x.supprimee && Number(x.jour) === s.jour && memeHeure(x.heure, s.heure)),
 				videos: Object.values(e.videos || {}).filter((v) => !v.publiee && v.publier && Number(v.publier.jour) === s.jour && memeHeure(v.publier.heure, s.heure))});
 			const parti = (v) => v.publiee || ['programmee', 'envoyee', 'publiee'].includes(v.publication_auto?.statut);
 			const a = la(A), b = la(B);
@@ -757,7 +798,7 @@ const EXECUTEES = {
 			e.horaires = {...(e.horaires || {}), heures: H.map(heureTxt), par_jour: H.length, source: 'tes heures'};
 			// les vidéos du programme pas encore faites prennent ces heures, dans l'ordre de la journée
 			const parJour = {};
-			for (const x of e.plan || []) if (!x.faite) (parJour[x.jour] = parJour[x.jour] || []).push(x);
+			for (const x of e.plan || []) if (!x.faite && !x.supprimee) (parJour[x.jour] = parJour[x.jour] || []).push(x);
 			for (const L of Object.values(parJour)) L.sort((a, b) => (minutesDe(a.heure) ?? 0) - (minutesDe(b.heure) ?? 0)).forEach((x, i) => { x.heure = heureTxt(H[i % H.length]); });
 			const serres = H.slice(1).some((m, i) => m - H[i] < 180);
 			return `Tes heures sont ${H.map((m) => heureTxt(m).replace('h', ' h ')).join(', ').replace(/ $/, '')} ; ton programme suit.` + (serres ? ' Attention : deux vidéos à moins de 3 heures d’écart se font souvent de l’ombre ; je les garde quand même si tu le veux.' : '');
@@ -942,6 +983,17 @@ const routes = {
 			else v.controle = {statut: 'a_refaire', tours: 0, echecs: 0};
 			return true; });
 		envoyer(res, r ? 200 : 400, '{}');
+	},
+	// ——— le programme à la main : retirer une publication, en ajouter une dans une case vide, en remplacer une ———
+	async 'POST /api/programme/retirer'(req, res) {
+		const d = await corpsJson(req).catch(() => ({})); const c = compteDe(d.compte);
+		let erreur = ''; const ok = modifier(c, (e) => { try { retirerDuProgramme(e, d); return true; } catch (x) { erreur = x.message; return false; } });
+		envoyer(res, ok ? 200 : 400, JSON.stringify(ok ? {ok: true, message: 'Retirée du programme.'} : {erreur}));
+	},
+	async 'POST /api/programme/ajouter'(req, res) {
+		const d = await corpsJson(req).catch(() => ({})); const c = compteDe(d.compte);
+		let erreur = '', message = ''; const ok = modifier(c, (e) => { try { message = ajouterAuProgramme(e, d); return true; } catch (x) { erreur = x.message; return false; } });
+		envoyer(res, ok ? 200 : 400, JSON.stringify(ok ? {ok: true, message} : {erreur}));
 	},
 	// « Supprimer cette vidéo » : le client n'en veut pas. Elle disparaît de Clap et de l'ordinateur ; ce qui attendait de la
 	// faire est annulé ; un créneau du programme qu'elle occupait n'est pas refait. Jamais pendant que Clap travaille dessus,

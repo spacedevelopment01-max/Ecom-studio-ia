@@ -25,7 +25,7 @@ def pilote(c, e):
     D_ = e.setdefault('demandes', [])
     # une vidéo du programme est « lancée » dès qu'une demande nouvelle_video la porte (quel que soit son sort)
     lancees = {int(d['plan']) for d in D_ if d.get('type') == 'nouvelle_video' and isinstance(d.get('plan'), int) and d.get('statut') != 'annulee'}
-    a_faire = lambda j: [(i, x) for i, x in enumerate(e['plan']) if int(x.get('jour', 0)) == j and not x.get('faite') and i not in lancees]
+    a_faire = lambda j: [(i, x) for i, x in enumerate(e['plan']) if int(x.get('jour', 0)) == j and not x.get('faite') and not x.get('supprimee') and i not in lancees]
     change = False
     # 1. le programme prolongé d'un mois quand il en reste moins de 4 jours
     fin = max(int(x.get('jour', 0)) for x in e['plan'])
@@ -46,6 +46,7 @@ def pilote(c, e):
     for j, rattrapage in jours:
         for i, x in a_faire(j):
             champs = {'type': 'nouvelle_video', 'sujet': x.get('titre'), 'plan': i, 'jour': j, 'heure': x.get('heure')}
+            if not x.get('titre'): champs.update(sujet=None, choisi_par_clap=True)   # ajoutée à la main sans sujet : Clap le choisit
             for k in ('categorie', 'style', 'format', 'serie', 'duree'):
                 if x.get(k): champs[k] = x[k]
             if rattrapage: champs['rattrapage'] = True

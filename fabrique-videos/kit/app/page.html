@@ -592,6 +592,10 @@ audio { width: 100%; max-width: 420px; height: 38px }
 .grille .heure { font: 700 12px/1 var(--f-mono); color: var(--doux); padding: 12px 8px; border-bottom: 1px solid var(--trait); display: flex; align-items: flex-start; justify-content: center }
 .creneau { position: relative; border-left: 1px solid var(--trait); border-bottom: 1px solid var(--trait); padding: 6px; min-height: 118px; display: flex; flex-direction: column; gap: 6px; transition: background .15s }
 .creneau.libre::after { content: "libre"; margin: auto; font: 700 10px/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: color-mix(in srgb, var(--pale) 60%, transparent) }
+.creneau.libre:not(.passe):not(.cible) { cursor: pointer }
+.creneau.libre:not(.passe):not(.cible):hover::after, .creneau.libre:has(.ajout-ici)::after { content: "+ ajouter"; color: var(--craie) }
+.creneau:has(.ajout-ici) { outline: 2px solid var(--craie); outline-offset: -2px }
+.ajout-ici { display: none }
 .creneau.passe { background: repeating-linear-gradient(-45deg, transparent 0 8px, rgba(255,255,255,.015) 8px 16px) }
 .creneau.passe.libre::after { content: "" }
 .creneau.survol { background: color-mix(in srgb, var(--craie) 14%, transparent); box-shadow: inset 0 0 0 2px var(--craie) }
@@ -1141,10 +1145,18 @@ const A = {
 	// le programme
 	prolonger: () => demander('prolonger_programme', {par_jour: Number(val('par_jour', E.horaires?.par_jour || 1)) || 1}),
 	semaine: (b) => { G.semaine = (G.semaine || 0) + Number(b.dataset.d); G.choisie = null; afficher(true); },
+	retirerProg: async (b) => { const cible = JSON.parse(b.dataset.c);
+		if (!(await confirmer({titre: `Retirer « ${b.dataset.t} » du programme ?`, texte: cible.video ? 'La vidéo reste dans Clap (Bobines) : tu pourras la remettre au programme ou la publier quand tu veux.' : 'Elle ne sera pas tournée, et je ne la referai pas.', oui: 'Oui, je la retire', non: 'Non'}))) return;
+		const j = await poster('/api/programme/retirer', cible); if (!j.erreur) { G.choisie = null; dire(j.message); afficher(true); } },
+	remplacerProg: (b) => { G.caseVide = {j: Number(b.dataset.j), h: b.dataset.h, remplacer: JSON.parse(b.dataset.c)}; G.choisie = null; afficher(true); },
+	fermerCase: () => { G.caseVide = null; afficher(true); },
+	ajouterCase: async () => { const C = G.caseVide; if (!C) return;
+		const vid = val('cv_video', ''), j = await poster('/api/programme/ajouter', {jour: C.j, heure: C.h, ...(vid ? {video: vid} : {sujet: String(val('cv_sujet', '')).trim() || null, style: val('cv_style', '') || null}), ...(C.remplacer ? {remplacer: C.remplacer} : {})});
+		if (!j.erreur) { G.caseVide = null; G.cv_sujet = ''; G.cv_video = ''; G.cv_style = ''; dire(j.message); afficher(true); } },
 	tournerPlan: async (b) => { const i = Number(b.dataset.i), x = E.plan?.[i]; if (!x) return; G.choisie = null;
-		const j = await demander('nouvelle_video', {sujet: x.titre, plan: i, jour: x.jour, heure: x.heure, ...(x.categorie ? {categorie: x.categorie} : {}), ...(x.style ? {style: x.style} : {}), ...(x.serie ? {serie: x.serie} : {})});
-		if (!j.erreur) dire('« ' + x.titre + ' » entre sur le plateau.'); },
-	tournerJour: async (b) => { const j = Number(b.dataset.j); for (const [x, i] of (E.plan || []).map((x, i) => [x, i])) if (Number(x.jour) === j && !x.faite && !planLance(i)) await demander('nouvelle_video', {sujet: x.titre, plan: i, jour: x.jour, heure: x.heure, ...(x.style ? {style: x.style} : {}), ...(x.categorie ? {categorie: x.categorie} : {}), ...(x.serie ? {serie: x.serie} : {})}); },
+		const j = await demander('nouvelle_video', {sujet: x.titre || null, choisi_par_clap: !x.titre, plan: i, jour: x.jour, heure: x.heure, ...(x.categorie ? {categorie: x.categorie} : {}), ...(x.style ? {style: x.style} : {}), ...(x.serie ? {serie: x.serie} : {})});
+		if (!j.erreur) dire(x.titre ? '« ' + x.titre + ' » entre sur le plateau.' : 'Je te trouve un sujet, puis il entre sur le plateau.'); },
+	tournerJour: async (b) => { const j = Number(b.dataset.j); for (const [x, i] of (E.plan || []).map((x, i) => [x, i])) if (Number(x.jour) === j && !x.faite && !x.supprimee && !planLance(i)) await demander('nouvelle_video', {sujet: x.titre || null, choisi_par_clap: !x.titre, plan: i, jour: x.jour, heure: x.heure, ...(x.style ? {style: x.style} : {}), ...(x.categorie ? {categorie: x.categorie} : {}), ...(x.serie ? {serie: x.serie} : {})}); },
 	lacher: () => { G.choisie = null; afficher(true); },
 	mesHeures: () => { const v = String(val('mesheures', '')).trim(); if (v) demander('horaires', {heures: v}); },
 	ajusterHeures: () => demander('ajuster_horaires', {texte: String(val('stats_txt', '')).trim()}),
@@ -1504,7 +1516,7 @@ function caseHtml(nom, i, L) {
 	if (i === 0) {
 		// les prochaines vidéos du programme qui ne sont pas encore entrées sur le plateau
 		const j0 = jourAujourdhui();
-		let prevues = (E.plan || []).map((x, k) => [x, k]).filter(([x, k]) => !x.faite && !planLance(k) && Number(x.jour) >= j0 && Number(x.jour) <= j0 + 2)
+		let prevues = (E.plan || []).map((x, k) => [x, k]).filter(([x, k]) => !x.faite && !x.supprimee && !planLance(k) && Number(x.jour) >= j0 && Number(x.jour) <= j0 + 2)
 			.sort(([a], [b]) => momentCreneau(a.jour, a.heure) - momentCreneau(b.jour, b.heure)).slice(0, 3);
 		// les vidéos demandées que Clap n'a pas encore créées (il commence à écrire)
 		const ID = Object.fromEntries((E.idees || []).map((x) => [x.id, x]));
@@ -1536,7 +1548,7 @@ function reserve() {
 function jourAujourdhui() { const d0 = new Date((E.plan_debut || new Date().toISOString().slice(0, 10)) + 'T12:00:00'), d = new Date(); d.setHours(12, 0, 0, 0); return Math.round((d - d0) / 864e5) + 1; }
 function semaine(L) {
 	const venir = L.filter((v) => v.diffusion && !v.publiee && new Date(v.diffusion.prevue) > Date.now() - 3600e3).sort((a, b) => String(a.diffusion.prevue).localeCompare(String(b.diffusion.prevue)))[0];
-	const j0 = jourAujourdhui(), prochainPlan = (E.plan || []).filter((x) => !x.faite && momentCreneau(x.jour, x.heure) > Date.now()).sort((a, b) => momentCreneau(a.jour, a.heure) - momentCreneau(b.jour, b.heure))[0];
+	const j0 = jourAujourdhui(), prochainPlan = (E.plan || []).filter((x) => !x.faite && !x.supprimee && momentCreneau(x.jour, x.heure) > Date.now()).sort((a, b) => momentCreneau(a.jour, a.heure) - momentCreneau(b.jour, b.heure))[0];
 	const sept = Date.now() - 7 * 864e5, publiees = L.filter((v) => v.publiee && new Date(v.publiee).getTime() > sept).length;
 	const p = E.pilote || {}, dep = Number(E.depense_mois) || 0, plaf = Number(p.plafond_mois) || 0;
 	const cr = E.credits, reste = cr?.limite ? Math.max(0, cr.limite - cr.utilises) : null;
@@ -1961,12 +1973,13 @@ V.programme = () => {
 		g += `<div class="heure">${heureJolie(hx)}</div>`;
 		for (const j of jours) {
 			const L = ici.filter((x) => x.jour === j && minutes(x.heure) === mn), passe = momentCreneau(j, hx) < Date.now();
-			const cible = G.choisie && !passe;
-			g += `<div class="creneau${L.length ? '' : ' libre'}${passe ? ' passe' : ''}${cible ? ' cible' : ''}" data-j="${j}" data-h="${hx}" ${cible && !L.length ? `role="button" tabindex="0" aria-label="Poser ici : ${h(heureJolie(hx))}"` : ''}>${L.map(emission).join('')}</div>`;
+			const cible = G.choisie && !G.choisie.verrou && !passe, vide = !L.length && !passe && !G.choisie;
+			g += `<div class="creneau${L.length ? '' : ' libre'}${passe ? ' passe' : ''}${cible ? ' cible' : ''}" data-j="${j}" data-h="${hx}" ${cible && !L.length ? `role="button" tabindex="0" aria-label="Poser ici : ${h(heureJolie(hx))}"` : vide ? `role="button" tabindex="0" aria-label="Ajouter une publication : ${h(heureJolie(hx))}" title="Ajouter une publication ici"` : ''}>${L.map(emission).join('')}${vide && G.caseVide?.j === j && minutes(G.caseVide.h) === mn ? '<span class="ajout-ici">＋</span>' : ''}</div>`;
 		}
 	}
 	s += `<div class="grille-cadre${G.choisie ? ' choisit' : ''}" id="grille_cadre"><div class="grille" id="grille">${g}</div></div>`;
 	if (G.choisie) s += selection();
+	if (G.caseVide) s += panneauCaseVide();
 	s += `<div class="coulisses"><div class="panneau"><h2>Pourquoi ces heures</h2>
 		${(H.heures || []).length ? `<div class="heures">${H.heures.map((x) => `<span>${h(heureJolie(x))}</span>`).join('')}${H.source ? `<span class="puce">${h(H.source)}</span>` : ''}</div>` : ''}
 		<p class="sous">${h(H.pourquoi || 'Je te donne tes heures en même temps que ton programme : des points de départ, à remplacer par les heures où tes abonnés sont là.')}</p>${carteHeuresAuto()}</div>
@@ -1985,15 +1998,37 @@ function emission(x) {
 		if (v.publiee) { st = 'diffusée'; cls = 'ok'; } else if (v.diffusion) { st = 'programmée'; cls = 'ok'; } else if (a) { st = a === 'revoir' ? 'à revoir' : 'à toi'; cls = 'toi'; } else if (c === 0 && !travail(v)) { st = 'idée'; cls = 'prevue'; } else st = 'en tournage';
 	} else if (planLance(x.plan)) st = 'en tournage';
 	else { st = 'prévue · ' + (nomStyle(p?.style) || 'vidéo'); cls = 'prevue'; }
-	const cle = v ? 'v:' + v.id : 'p:' + x.plan, titre = v?.titre || p?.titre || '';
+	const cle = v ? 'v:' + v.id : 'p:' + x.plan, titre = v?.titre || p?.titre || 'Sujet choisi par Clap';
 	const vign = v && imageDe(v) ? `<img src="${fichier(imageDe(v))}" alt="" draggable="false">` : `<span class="plaque emoji" title="${h(nomStyle(v?.style || p?.style))}">${h(sty(v?.style || p?.style)?.[1] || '🎬')}</span>`;
 	return `<button type="button" class="emission${verrou ? ' verrou' : ''}" data-em="${h(cle)}" data-j="${x.jour}" data-h="${h(x.heure)}" ${verrou ? '' : `aria-pressed="${G.choisie?.cle === cle}"`} aria-label="${h(titre)}, ${h(st)}${verrou ? '' : '. Touche pour la déplacer'}"><span class="vign">${vign}</span><span style="min-width:0"><b>${h(titre)}${p?.serie?.total > 1 ? ` · partie ${h(p.serie.partie)}/${h(p.serie.total)}` : ''}</b><small class="${cls}">${h(st)}</small></span></button>`;
 }
 function selection() {
 	const c = G.choisie, v = c.cle.startsWith('v:') ? E.videos?.[c.cle.slice(2)] : null, i = c.cle.startsWith('p:') ? Number(c.cle.slice(2)) : null, p = i !== null ? E.plan?.[i] : null;
-	const titre = v?.titre || p?.titre || '';
-	return `<div class="selection"><p><b>« ${h(titre)} »</b> · ${h(quand(momentCreneau(c.j, c.h)))}. Touche un autre créneau pour l’y déplacer (elle échange sa place avec la vidéo qui s’y trouve).</p>
-		<div class="rangee">${v ? `<button type="button" class="btn btn-discret btn-petit" data-a="ouvrir" data-id="${h(v.id)}">Ouvrir en salle de montage</button>` : p && !planLance(i) ? `<button type="button" class="btn btn-craie btn-petit" data-a="tournerPlan" data-i="${i}">La tourner maintenant</button>` : ''}<button type="button" class="btn btn-ligne btn-petit" data-a="lacher">Annuler</button></div></div>`;
+	const titre = v?.titre || p?.titre || 'Sujet choisi par Clap', cible = v ? {video: v.id} : {plan: i};
+	const btn = (a, txt, cls = 'btn-ligne', extra = '') => `<button type="button" class="btn ${cls} btn-petit" data-a="${a}" ${extra}>${txt}</button>`;
+	const ouvrir = v ? `<button type="button" class="btn btn-discret btn-petit" data-a="ouvrir" data-id="${h(v.id)}">Ouvrir en salle de montage</button>` : '';
+	if (c.verrou) {
+		const prog = v?.publication_auto?.statut === 'programmee';
+		return `<div class="selection"><p><b>« ${h(titre)} »</b> · ${h(quand(momentCreneau(c.j, c.h)))}. ${prog ? 'Elle est programmée chez Post for Me : pour la retirer ou la remplacer, annule d’abord sa publication.' : 'Elle est déjà partie : elle ne peut plus bouger.'}</p>
+			<div class="rangee">${ouvrir}${prog ? `<button type="button" class="btn btn-ligne btn-petit" data-a="nePlusPublier" data-id="${h(v.id)}">Ne plus la publier</button>` : ''}${btn('lacher', 'Fermer')}</div></div>`;
+	}
+	return `<div class="selection"><p><b>« ${h(titre)} »</b> · ${h(quand(momentCreneau(c.j, c.h)))}. Touche un autre créneau pour l’y déplacer (elle échange sa place avec la vidéo qui s’y trouve), ou choisis :</p>
+		<div class="rangee">${ouvrir}${p && !v && !planLance(i) ? `<button type="button" class="btn btn-craie btn-petit" data-a="tournerPlan" data-i="${i}">La tourner maintenant</button>` : ''}${btn('remplacerProg', 'La remplacer par une autre', 'btn-ligne', `data-c='${h(JSON.stringify(cible))}' data-j="${h(c.j)}" data-h="${h(c.h)}"`)}${btn('retirerProg', 'La retirer du programme', 'btn-ligne', `data-c='${h(JSON.stringify(cible))}' data-t="${h(titre)}"`)}${btn('lacher', 'Annuler')}</div></div>`;
+}
+/** une seule publication dans une case vide (ou à la place d'une autre) : un sujet et un style, ou une vidéo déjà prête */
+function panneauCaseVide() {
+	const C = G.caseVide, ps = val('cv_style', ''), pv = val('cv_video', '');
+	const opt = ([id, , n]) => `<option value="${id}" ${ps === id ? 'selected' : ''}>${h(n)}</option>`;
+	const miens = STYLES.filter((s) => (E.styles || []).includes(s[0])), autres = STYLES.filter((s) => !(E.styles || []).includes(s[0]));
+	const styles = miens.length ? `<optgroup label="Les styles de ta chaîne">${miens.map(opt).join('')}</optgroup><optgroup label="Les autres styles">${autres.map(opt).join('')}</optgroup>` : STYLES.map(opt).join('');
+	const pretes = videos().filter((v) => !v.publiee && !v.diffusion && !v.publication_auto && !v.publier && clapMontee(v));
+	return `<div class="selection" style="display:grid;gap:12px;justify-content:stretch"><p><b>${C.remplacer ? 'La remplacer' : 'Ajouter une publication'}</b> · ${h(quand(momentCreneau(C.j, C.h)))}</p>
+		<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+			<label class="ch">Le sujet<input class="champ" data-g="cv_sujet" value="${h(val('cv_sujet', ''))}" placeholder="Facultatif : laisse vide, je choisis pour toi" autocomplete="off"></label>
+			<label class="ch">Le style<select class="champ" data-g="cv_style"><option value="">Je choisis pour toi</option>${styles}</select></label>
+			${pretes.length ? `<label class="ch">Ou une de tes vidéos prêtes<select class="champ" data-g="cv_video"><option value="">Non, une nouvelle</option>${pretes.map((v) => `<option value="${h(v.id)}" ${pv === v.id ? 'selected' : ''}>${h(v.titre || v.id)}</option>`).join('')}</select></label>` : ''}
+		</div>
+		<div class="rangee"><button type="button" class="btn btn-craie btn-petit" data-a="ajouterCase">${C.remplacer ? 'La remplacer' : 'L’ajouter à ce créneau'}</button>${'<button type="button" class="btn btn-ligne btn-petit" data-a="fermerCase">Annuler</button>'}</div></div>`;
 }
 function carteHeuresAuto() {
 	if (E.offre !== 'pilote') return '';
@@ -2037,10 +2072,14 @@ function carteHeuresAuto() {
 			G.choisie = G.choisie?.cle === em.dataset.em ? null : {cle: em.dataset.em, j: em.dataset.j, h: em.dataset.h}; afficher(true);
 			if (G.choisie) dire('Touche maintenant le créneau où la poser.'); return;
 		}
-		if (em && em.classList.contains('verrou')) { const id = em.dataset.em.startsWith('v:') ? em.dataset.em.slice(2) : null; if (id) aller('montage', id); return; }
-		if (cell && G.choisie && cell.classList.contains('cible')) poserSur(cell);
+		if (em && em.classList.contains('verrou')) { G.caseVide = null; G.choisie = G.choisie?.cle === em.dataset.em ? null : {cle: em.dataset.em, j: em.dataset.j, h: em.dataset.h, verrou: true}; return afficher(true); }
+		if (cell && G.choisie && !G.choisie.verrou && cell.classList.contains('cible')) return poserSur(cell);
+		// une case vide (à venir) : y ajouter une seule publication
+		if (cell && !G.choisie && cell.classList.contains('libre') && !cell.classList.contains('passe')) { G.caseVide = {j: Number(cell.dataset.j), h: cell.dataset.h}; afficher(true); }
 	});
-	document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('creneau') && G.choisie) { e.preventDefault(); poserSur(e.target); } });
+	document.addEventListener('keydown', (e) => { if (!((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('creneau'))) return;
+		if (G.choisie && !G.choisie.verrou) { e.preventDefault(); poserSur(e.target); }
+		else if (!G.choisie && e.target.classList.contains('libre')) { e.preventDefault(); G.caseVide = {j: Number(e.target.dataset.j), h: e.target.dataset.h}; afficher(true); } });
 })();
 
 /* ---------- BOBINES ---------- */
