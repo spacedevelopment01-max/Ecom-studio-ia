@@ -1161,6 +1161,7 @@ const A = {
 	installerVoixLibre: async () => { const V = E.voix_libre || {};
 		if (!(await confirmer({titre: 'Installer la voix gratuite ?', texte: `Je télécharge environ ${String(V.taille_go || 7).replace('.', ',')} Go, une seule fois, puis je fais un essai. Gratuit. Tu peux continuer à utiliser Clap pendant ce temps.`, oui: 'Oui, installe-la'}))) return;
 		const j = await poster('/api/voix-libre/installer', {}); if (!j.erreur) dire('C’est parti : j’installe la voix gratuite.'); },
+	ameliorerVoixLibre: async () => { const j = await poster('/api/voix-libre/ameliorer', {}); if (!j.erreur) dire('C’est parti : je télécharge la grande version de ta voix gratuite.'); },
 	installerSecours: async () => {
 		if (!(await confirmer({titre: 'Installer la voix gratuite de ta langue ?', texte: 'Je télécharge environ 4,5 Go, une seule fois, puis je fais un essai. Gratuit.', oui: 'Oui, installe-la'}))) return;
 		const j = await poster('/api/voix-libre/installer', {secours: true}); if (!j.erreur) dire('C’est parti : j’installe la voix gratuite de ta langue.'); },
@@ -2228,11 +2229,18 @@ function blocVoixGratuite(court) {
 	if (court) return '';
 	return `<div class="voix-gratuite"><div class="rangee"><b>La voix gratuite est installée</b><span class="puce vert">gratuit</span></div>
 		<p class="note">${V.appareil === 'carte' ? 'Elle tourne sur ta carte graphique.' : 'Elle tourne sur le processeur de ton ordinateur.'}${V.vitesse ? ` Une voix de 40 secondes : ${tempsVoix(40)}.` : ''}</p>
+		${blocGrandeVersion(V.amelioration || {})}
 		${atelierVoix()}
 		<details class="texte"><summary>Ou décris-la avec tes mots</summary><div style="display:grid;gap:10px;margin-top:10px">
 			<label class="ch">La voix que tu imagines<input class="champ" data-g="vg_idee" value="${h(val('vg_idee', ''))}" placeholder="Par exemple : une vieille dame qui chuchote, un commentateur sportif survolté"></label>
 			${choixNombreVoix()}${attente('voix_gratuites')}</div></details>
 		${blocMaVoix()}</div>`;
+}
+/** la grande version de la voix gratuite, pour un ordinateur installé en petite version qui peut la prendre */
+function blocGrandeVersion(A) {
+	if (A.en_cours) return `<div class="message">J’installe la grande version de ta voix gratuite… Ta voix marche comme avant pendant ce temps.${barreAv({pct: Math.max(1, Math.min(99, A.pourcent || 0)), texte: ''})}</div>`;
+	if (!A.possible) return '';
+	return `<div class="message"><b>Ta voix gratuite peut être plus vivante</b><p class="note">Ton ordinateur a assez de mémoire pour la grande version : même voix, mais une intonation plus vivante, qui monte et descend comme un vrai animateur. Téléchargement d’environ 4,3 Go, une seule fois, gratuit.</p>${A.erreur ? `<div class="message err">${h(A.erreur)}</div>` : ''}<button type="button" class="btn btn-craie btn-petit" data-a="ameliorerVoixLibre" style="justify-self:start">${A.erreur ? 'Reprendre le téléchargement' : 'Passer à la grande version'} · gratuit</button></div>`;
 }
 /** l'atelier de la voix : le client clique ce qu'il veut, Clap écrit la consigne et la phrase d'essai jouée qui vont avec */
 const VA_LIGNES = [['genre', 'C’est'], ['age', 'Son âge'], ['timbre', 'Sa voix'], ['texture', 'Son grain'], ['ton', 'Sa personnalité'], ['energie', 'Son énergie'], ['debit', 'Sa façon de parler'], ['tics', 'Ses petites manies (3 au plus)'], ['accent', 'Son accent']];

@@ -51,6 +51,12 @@ SECOURS = {'ar': 'arabe', 'da': 'danois', 'el': 'grec', 'fi': 'finnois', 'he': '
 PY_SECOURS = RACINE / 'systeme' / 'python-secours' / ('Scripts/python.exe' if WIN else 'bin/python3')
 FICHIERS_SECOURS = ['ve.pt', 't3_mtl23ls_v2.safetensors', 's3gen.pt', 'grapheme_mtl_merged_expanded_v1.json', 'conds.pt', 'Cangjie5_TC.json']
 CARTE_MIN_GO = 6       # en dessous, la carte est trop petite : le processeur fait le travail
+RAM_GRANDE_GO = 15     # sans carte, la grande version (intonation plus vivante) dès 16 Go de mémoire : sur le processeur, elle
+                       # va presque aussi vite que la petite (essai du 2 décembre 2026 : 158 s contre 126 s pour 18 s de voix)
+                       # mais occupe environ 8 Go
+# la lecture : un peu moins de hasard que les réglages d'origine (0,9 partout), pour un ton plus égal d'une phrase à l'autre ;
+# choisie à l'écoute par le propriétaire (essai du 2 décembre 2026, version « D »)
+LECTURE = dict(temperature=0.75, subtalker_temperature=0.75, top_p=0.95)
 # Sur le processeur, toujours la petite version pour lire les vidéos : aussi rapide que la grande sur un processeur, bien copiée
 # (essai du 1er décembre 2026), et elle laisse de la mémoire au reste de Clap (environ 2,5 Go au lieu de 7).
 
@@ -117,7 +123,7 @@ def materiel():
     """le choix pour cet ordinateur : la carte si elle est assez forte, sinon le processeur ; la grande ou la petite version"""
     c, ram, coeurs = carte_nvidia(), memoire_vive_go(), os.cpu_count() or 2
     sur_carte = bool(c and c['memoire_go'] >= CARTE_MIN_GO)
-    grand = sur_carte
+    grand = sur_carte or (ram is not None and ram >= RAM_GRANDE_GO)
     if os.environ.get('CLAP_VOIX_VERSION') in ('grande', 'petite'): grand = os.environ['CLAP_VOIX_VERSION'] == 'grande'   # pour les essais
     copie = 'copie_grand' if grand else 'copie_petit'
     taille = round(TAILLES_GO['design'] + TAILLES_GO[copie] + (2.5 if sur_carte else 0.8), 1)
@@ -151,7 +157,7 @@ def _taille_dossier(p):
     return t
 
 
-def _telecharger(nom, de, a):
+def _telecharger(nom, de, a, noter=None):
     """télécharge un modèle (reprend où il s'était arrêté) en montrant l'avancement, de « de » à « a » pour cent"""
     import threading
     from huggingface_hub import snapshot_download, constants
@@ -161,7 +167,7 @@ def _telecharger(nom, de, a):
     def suivre():
         while not fini.wait(3):
             x = min(0.99, _taille_dossier(dossier) / attendu)
-            ecrire_etat(pourcent=int(de + (a - de) * x))
+            (noter or (lambda p: ecrire_etat(pourcent=p)))(int(de + (a - de) * x))
     threading.Thread(target=suivre, daemon=True).start()
     try:
         for essai in range(3):
@@ -201,6 +207,33 @@ def installer():
                'L’installation n’a pas abouti. Relance-la (elle reprend où elle en était) ; si ça recommence, envoie le rapport au support (Coulisses › Aide).')
         ecrire_etat(etat='erreur', erreur=msg, detail=d, pid=None)
         print('La voix gratuite ne s’installe pas :', d); sys.exit(3)
+
+
+def version_installee(E):
+    """la version vraiment installée, d'après le modèle de copie (les anciennes installations n'écrivaient pas toujours « version »)"""
+    return 'grande' if (E.get('modeles') or {}).get('copie') == MODELES['copie_grand'] else 'petite'
+
+
+def ameliorer():
+    """une voix gratuite déjà installée en petite version, sur un ordinateur qui peut prendre la grande : télécharge la grande
+    (environ 4,3 Go, gratuit), puis la voix s'en sert. Pendant ce temps, la petite continue de servir."""
+    E = lire_etat(); M = materiel()
+    if E.get('etat') != 'prete': print('Installe d’abord la voix gratuite.'); sys.exit(2)
+    if version_installee(E) == 'grande' or M['version'] != 'grande': print('La voix gratuite a déjà la meilleure version pour cet ordinateur.'); return
+    def am(**k): return ecrire_etat(amelioration={**(lire_etat().get('amelioration') or {}), **k})
+    am(etat='en_cours', pid=os.getpid(), erreur=None, pourcent=1, debut=time.strftime('%Y-%m-%dT%H:%M:%S'))
+    try:
+        _telecharger(MODELES['copie_grand'], 1, 99, noter=lambda p: am(pourcent=p))
+        ecrire_etat(modeles={**(E.get('modeles') or {}), 'copie': MODELES['copie_grand']}, version='grande',
+                    taille_go=round(TAILLES_GO['design'] + TAILLES_GO['copie_grand'] + 0.8, 1), amelioration={'etat': 'faite', 'fin': time.strftime('%Y-%m-%dT%H:%M:%S')})
+        print('La voix gratuite passe à la grande version : une intonation plus vivante.')
+    except Exception as x:
+        d = str(x)[-800:]
+        am(etat='erreur', pid=None, detail=d, erreur='Le téléchargement s’est interrompu : vérifie ta connexion à Internet, puis relance-le (il reprend où il en était). '
+           'En attendant, ta voix gratuite marche comme avant.' if re.search(r'connect|timed? ?out|resolve|network|SSL|HTTP', d, re.I) else
+           'Il n’y a plus assez de place sur le disque (il faut environ 4,5 Go) : libère de la place, puis relance. En attendant, ta voix gratuite marche comme avant.'
+           if re.search(r'No space|espace|disk', d, re.I) else 'Le téléchargement n’a pas abouti : relance-le. En attendant, ta voix gratuite marche comme avant.')
+        print('La grande version ne s’installe pas :', d); sys.exit(3)
 
 
 def installer_secours():
@@ -348,10 +381,10 @@ def generer_design(texte, description, langue):
 def generer_copie(textes, reference, texte_reference, langue):
     """lit chaque texte avec la voix de référence ; rend [(audio, frequence), …]"""
     m = charger('copie')
-    p = m.create_voice_clone_prompt(ref_audio=str(reference), ref_text=texte_reference)
+    p = m.create_voice_clone_prompt(ref_audio=str(reference_prete(reference)), ref_text=texte_reference)
     out = []
     for t in textes:
-        w, sr = m.generate_voice_clone(text=t, language=langue, voice_clone_prompt=p)
+        w, sr = m.generate_voice_clone(text=t, language=langue, voice_clone_prompt=p, **LECTURE)
         out.append((w[0], sr))
     return out
 
@@ -559,6 +592,30 @@ def dossier_voix(compte, vid):
     return D / 'comptes' / compte / 'voix' / vid
 
 
+def reference_prete(f):
+    """la référence d'une voix telle que le modèle la copie le mieux : rognée, au même niveau (-20 LUFS), 24 kHz, avec 0,5 s de
+    silence à la fin (la fin de la référence ne déborde plus sur le premier mot) ; faite une fois, à côté de l'originale.
+    En cas de souci, l'originale."""
+    f = pathlib.Path(f); dst = f.with_name(f.stem + '-prete.wav')
+    try:
+        if dst.exists() and dst.stat().st_mtime >= f.stat().st_mtime: return dst
+        w, sr = lire_wav(f); w = rogner(w, sr, marge=0.03)
+        tmp = f.with_name(f.stem + '-tmp.wav'); ecrire_wav(tmp, w, sr)
+        subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-i', str(tmp), '-af', 'loudnorm=I=-20:TP=-2:LRA=11,apad=pad_dur=0.5',
+                        '-ar', '24000', '-ac', '1', str(dst)], check=True, timeout=120)
+        tmp.unlink(missing_ok=True); return dst
+    except Exception:
+        return f
+
+
+def fondu(w, sr, ms=15):
+    """un fondu très court au début et à la fin d'un morceau : pas de petit claquement aux raccords"""
+    import numpy as np
+    n = int(sr * ms / 1000)
+    if len(w) <= 2 * n: return w
+    w = w.copy(); w[:n] *= np.linspace(0, 1, n, dtype=w.dtype); w[-n:] *= np.linspace(1, 0, n, dtype=w.dtype); return w
+
+
 def reference_de(V):
     for n in ('reference.wav', 'reference.flac'):
         if (V / n).exists(): return V / n
@@ -718,12 +775,12 @@ def fabriquer(dossier, voix_id):
         else:
             if v not in prompts:
                 V = dossier_voix(compte, v)
-                prompts[v] = m.create_voice_clone_prompt(ref_audio=str(reference_de(V)), ref_text=systeme.lire_texte(V / 'reference.txt').strip())
+                prompts[v] = m.create_voice_clone_prompt(ref_audio=str(reference_prete(reference_de(V))), ref_text=systeme.lire_texte(V / 'reference.txt').strip())
             def un(v=v, t=t):
-                w, sr = m.generate_voice_clone(text=t, language=L, voice_clone_prompt=prompts[v]); return w[0], sr
+                w, sr = m.generate_voice_clone(text=t, language=L, voice_clone_prompt=prompts[v], **LECTURE); return w[0], sr
         w, sr, note, n = bon_morceau(un, t, code)
         sr0 = sr0 or sr; reprises += n - 1; notes.append(round(note, 2))
-        parts += [np.asarray(w, dtype='float32'), np.zeros(int(sr0 * pause), dtype='float32')]
+        parts += [fondu(np.asarray(w, dtype='float32'), sr), np.zeros(int(sr0 * pause), dtype='float32')]
         print(f'Morceau {len(notes)}/{len(lignes)} : fait' + (f' (refait {n - 1} fois)' if n > 1 else ''), flush=True)
         avance(len(notes))
     if autre: S.fermer()
@@ -754,7 +811,11 @@ def main():
         e = lire_etat(); M = materiel()
         if e.get('etat') in ('installation', 'essai') and e.get('pid') and not systeme._vivant(e['pid']):
             e = ecrire_etat(etat='erreur', erreur='L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.', pid=None)
-        print(json.dumps({**{k: M[k] for k in ('appareil', 'carte', 'ram_go', 'version', 'taille_go', 'estimation', 'impossible')}, **e}, ensure_ascii=False, indent=1)); return
+        am = e.get('amelioration') or {}
+        if am.get('etat') == 'en_cours' and am.get('pid') and not systeme._vivant(am['pid']):
+            e = ecrire_etat(amelioration={**am, 'etat': 'erreur', 'pid': None, 'erreur': 'Le téléchargement s’est arrêté avant la fin : relance-le, il reprend où il en était.'})
+        print(json.dumps({**{k: M[k] for k in ('appareil', 'carte', 'ram_go', 'version', 'taille_go', 'estimation', 'impossible')}, 'version_possible': M['version'], **e, **({'version': version_installee(e)} if e.get('modeles') else {})}, ensure_ascii=False, indent=1)); return
+    if a[0] == '--ameliorer': ameliorer(); return
     if a[0] == '--installer': installer(); return
     if a[0] == '--installer-secours': installer_secours(); return
     if a[0] == '--secours-base': secours_base(a[1], arg(a, '--phrase', '')); return

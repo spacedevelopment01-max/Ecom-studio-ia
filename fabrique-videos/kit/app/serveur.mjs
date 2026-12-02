@@ -965,6 +965,10 @@ const routes = {
 		if (materielVoix?.impossible) return envoyer(res, 400, JSON.stringify({erreur: materielVoix.impossible}));
 		installerVoixLibre(); envoyer(res, 200, JSON.stringify({ok: true}));
 	},
+	async 'POST /api/voix-libre/ameliorer'(req, res) {
+		if (!etatVoixLibre().amelioration.possible) return envoyer(res, 400, JSON.stringify({erreur: 'Ta voix gratuite a déjà la meilleure version pour cet ordinateur.'}));
+		ameliorerVoixLibre(); envoyer(res, 200, JSON.stringify({ok: true}));
+	},
 	// « Ma propre voix » : un enregistrement du client (5 à 60 s), avec son accord écrit que c'est sa voix
 	async 'POST /api/ma-voix'(req, res) {
 		let d; try { d = JSON.parse((await corps(req, 25e6)).toString('utf8') || '{}'); } catch { return envoyer(res, 400, JSON.stringify({erreur: 'L’enregistrement est trop gros : 60 secondes suffisent.'})); }
@@ -1135,7 +1139,7 @@ function lireMaterielVoix() {
 	return new Promise((ok) => { let out = '';
 		const p = spawn(PY, [VOIX_LIBRE, '--etat'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
 		p.stdout.on('data', (b) => (out += b)); p.on('error', () => ok(null));
-		p.on('close', () => { try { const r = JSON.parse(out); materielVoix = {appareil: r.appareil, carte: r.carte, ram_go: r.ram_go, version: r.version, taille_go: r.taille_go, estimation: r.estimation, impossible: r.impossible}; } catch {} ok(materielVoix); }); });
+		p.on('close', () => { try { const r = JSON.parse(out); materielVoix = {appareil: r.appareil, carte: r.carte, ram_go: r.ram_go, version: r.version, version_possible: r.version_possible, taille_go: r.taille_go, estimation: r.estimation, impossible: r.impossible}; } catch {} ok(materielVoix); }); });
 }
 const vivant = (pid) => { try { process.kill(Number(pid), 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 function etatVoixLibre() {
@@ -1144,6 +1148,11 @@ function etatVoixLibre() {
 	return {...(materielVoix || {}), etat: f.etat || 'absente', etape: f.etape || null, pourcent: f.pourcent || 0, erreur: f.erreur || null,
 		vitesse: f.vitesse || null, appareil: f.appareil || materielVoix?.appareil || null, version: f.version || materielVoix?.version || null,
 		prete: f.etat === 'prete', en_cours: f.etat === 'installation' || f.etat === 'essai',
+		// la grande version, pour un ordinateur déjà installé en petite version qui peut la prendre (outils/voix_libre.py --ameliorer)
+		amelioration: (() => { const x = f.amelioration || {}, enCours = x.etat === 'en_cours' && (ameliorVoix || (x.pid && vivant(x.pid)));
+			const possible = f.etat === 'prete' && f.modeles?.copie !== 'Qwen/Qwen3-TTS-12Hz-1.7B-Base' && materielVoix?.version_possible === 'grande';
+			return {possible, en_cours: !!enCours, pourcent: Number(x.pourcent) || 0,
+				erreur: x.etat === 'en_cours' && !enCours ? 'Le téléchargement s’est arrêté avant la fin : relance-le, il reprend où il en était.' : x.etat === 'erreur' ? x.erreur || null : null}; })(),
 		secours: (() => { const x = f.secours || {}, enCours = x.etat === 'installation' && (installSecours || !x.pid || vivant(x.pid));
 			const t = x.debut ? (Date.now() - new Date(x.debut).getTime()) / 1000 : 0, pc = Number(x.pourcent) || 0;
 			return {etat: x.etat === 'installation' && !enCours ? 'erreur' : x.etat || 'absente', etape: x.etape || null, pourcent: pc, vitesse: x.vitesse || null,
@@ -1156,6 +1165,14 @@ const voixLibrePrete = () => json(FICHIER_VOIX_LIBRE, {}).etat === 'prete';
 const reglagesDe = (c) => json(path.join(dossier(c), 'reglages.json'), json(path.join(D, 'reglages.json'), {}));
 /** la voix de la chaîne est une voix gratuite (rien à payer) */
 const voixGratuite = (c) => reglagesDe(c).voix?.moteur === 'qwen';
+let ameliorVoix = null;
+function ameliorerVoixLibre() {
+	if (ameliorVoix) return;
+	journal('voix gratuite : passage à la grande version');
+	ameliorVoix = spawn(PY, [VOIX_LIBRE, '--ameliorer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
+	ameliorVoix.on('error', (e) => { journal('voix gratuite :', String(e)); ameliorVoix = null; });
+	ameliorVoix.on('close', (code) => { journal('voix gratuite : grande version', code); ameliorVoix = null; lireMaterielVoix(); });
+}
 function installerVoixLibre() {
 	if (installVoix || voixLibrePrete()) return;
 	journal('voix gratuite : installation');
