@@ -1031,7 +1031,7 @@ const A = {
 		const j = await demander('nouvelle_video', {sujet: s || null, choisi_par_clap: !s, style: st, duree: val('prise_duree', '') || null, categorie: st && clapSansSujet(st) ? null : val('prise_cat', '') || null, parties});
 		if (!j.erreur) { G.prise_sujet = ''; G.prise_ouverte = false; dire(s ? '« ' + s + ' » entre sur le plateau.' : 'Je te trouve un sujet, puis il entre sur le plateau.'); afficher(true); }
 	},
-	tournerIdee: async (b) => { const i = (E.idees || []).find((x) => x.id === b.dataset.id); if (!i) return; const j = await demander('nouvelle_video', {idee: i.id, categorie: i.categorie || null, style: i.style || null, parties: Number(i.parties) || null}); if (!j.erreur) dire('« ' + i.titre + ' » entre sur le plateau.'); },
+	tournerIdee: async (b) => { const i = (E.idees || []).find((x) => x.id === b.dataset.id); if (!i) return; const j = await demander('nouvelle_video', {idee: i.id, categorie: i.categorie || null, style: (G.style_idee || {})[i.id] || i.style || null, parties: Number(i.parties) || null}); if (!j.erreur) dire('« ' + i.titre + ' » entre sur le plateau.'); },
 	autresIdees: () => demander('autres_idees', {categorie: G.idees_cat || null, style: G.idees_style || null}),
 	tendances: () => demander('tendances', {categorie: G.idees_cat || null}),
 	filtreIdees: (b) => { G.idees_cat = G.idees_cat === b.dataset.v ? '' : b.dataset.v; afficher(true); },
@@ -1126,6 +1126,9 @@ const A = {
 		if (surTel() && !(await confirmer({titre: `Réessayer d’envoyer « ${v?.titre || b.dataset.id} » ?`, texte: 'Elle part tout de suite sur tes réseaux.', oui: 'Oui, réessayer'}))) return;
 		poster('/api/publier/reessayer', {video: b.dataset.id, confirme: true}); },
 	publiee: (b) => poster('/api/publiee', {video: b.dataset.id, publiee: b.dataset.v !== 'non'}),
+	nePlusPublier: async (b) => {
+		if (!(await confirmer({titre: 'Ne plus publier cette vidéo ?', texte: 'Je l’enlève de ton programme et de Post for Me. Elle reste dans Clap, prête à publier quand tu veux.', oui: 'Oui, je la retire', non: 'Non, elle part'}))) return;
+		const j = await poster('/api/publier/annuler', {video: b.dataset.id}); if (!j.erreur) dire(j.message); },
 	recontroler: (b) => poster('/api/controle', {video: b.dataset.id, action: 'refaire'}),
 	accepter: (b) => { if (confirm('Elle te va comme ça, malgré ce que le contrôleur a trouvé ? Elle pourra alors être publiée.')) poster('/api/controle', {video: b.dataset.id, action: 'accepter'}); },
 	direAClap: async (b) => {
@@ -1468,7 +1471,10 @@ function bandeaux() {
 }
 function prise() {
 	const ps = val('prise_style', ''), pc = val('prise_cat', '');
-	const optStyles = STYLES.map(([id, , n]) => `<option value="${id}" ${ps === id ? 'selected' : ''}>${h(n)}${pc && !clapSansSujet(id) && !clapVaAvec(id, pc) ? ' (ne va pas avec cette thématique)' : ''}</option>`).join('');
+	const opt = ([id, , n]) => `<option value="${id}" ${ps === id ? 'selected' : ''}>${h(n)}${pc && !clapSansSujet(id) && !clapVaAvec(id, pc) ? ' (ne va pas avec cette thématique)' : ''}</option>`;
+	// les styles de la chaîne d'abord (ceux choisis au départ), puis tous les autres
+	const miens = STYLES.filter((s) => (E.styles || []).includes(s[0])), autres = STYLES.filter((s) => !(E.styles || []).includes(s[0]));
+	const optStyles = miens.length ? `<optgroup label="Les styles de ta chaîne">${miens.map(opt).join('')}</optgroup><optgroup label="Les autres styles">${autres.map(opt).join('')}</optgroup>` : STYLES.map(opt).join('');
 	const pasBesoin = ps && clapSansSujet(ps), incoherent = ps && pc && !pasBesoin && !clapVaAvec(ps, pc);
 	return `<div class="panneau prise"><div><h2>Une nouvelle prise</h2><p class="sous">Écris ton sujet en une phrase, ou laisse vide : je t’en trouve un dans tes thématiques, jamais déjà raconté. Je l’écris, je vérifie les faits sur deux sources, puis elle t’attend pour la voix.</p></div>
 		<label class="ch" for="prise_sujet">Ton sujet <small class="note" style="display:inline">(facultatif)</small><input class="champ" id="prise_sujet" data-g="prise_sujet" type="text" value="${h(val('prise_sujet', ''))}" placeholder="Laisse vide : je choisis pour toi. Ou par exemple : l’homme qui a vendu la tour Eiffel deux fois" autocomplete="off"></label>
@@ -1481,6 +1487,14 @@ function prise() {
 		${incoherent ? `<p class="alerte-choix">⚠ « ${h(nomStyle(ps))} » ne va pas avec « ${h(cat(pc)?.[1] || pc)} » : je garderai le style et je prendrai une thématique qui lui va.</p>` : ''}
 		${besoinPixabay(val('prise_style', '')) ? `<p class="note">Ce style prend de vraies images : il me faut ta clé Pixabay gratuite (<a href="#coulisses/argent">dans les coulisses</a>).</p>` : ''}
 		<div class="rangee"><button type="button" class="btn btn-craie" data-a="tournerPrise">Tourner cette vidéo</button><button type="button" class="btn btn-ligne" data-a="basculerPrise">Fermer</button></div>${attente('nouvelle_video')}</div>`;
+}
+/** le style dans lequel une idée sera tournée : celui de l'idée, ou un autre style de la chaîne qui va avec son sujet */
+function choixStyleIdee(x) {
+	const pris = (G.style_idee || {})[x.id] || x.style;
+	const ok = (id) => id === x.style || (!x.categorie ? clapSansSujet(id) === clapSansSujet(x.style || '') : !clapSansSujet(id) && clapVaAvec(id, x.categorie));
+	const L = STYLES.filter((s) => s[0] === x.style || ((E.styles || []).includes(s[0]) && ok(s[0])));
+	if (L.length < 2) return '';
+	return `<select class="champ" style="padding:6px 8px;font-size:13px;width:auto;min-width:0" aria-label="Le style de cette vidéo" onchange="G.style_idee = {...(G.style_idee || {}), ['${h(x.id)}']: this.value}">${L.map(([id, , n]) => `<option value="${id}" ${pris === id ? 'selected' : ''}>${h(n)}</option>`).join('')}</select>`;
 }
 const besoinPixabay = (style) => !E.cle_pixabay?.enregistree && IMAGES_REELLES.includes(style);
 function caseHtml(nom, i, L) {
@@ -1516,7 +1530,7 @@ function reserve() {
 	return `<div class="panneau"><div class="tete-vue" style="align-items:center"><div><h2>Idées en réserve</h2><p class="sous">Prises dans le territoire de ta chaîne. Une idée entre sur le plateau d’un clic.</p></div>
 		<div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="tendances">Ce qui fait parler cette semaine</button><button type="button" class="btn btn-discret btn-petit" data-a="autresIdees">D’autres idées</button></div></div>
 		${mes.length > 1 ? `<div class="puces" style="margin-top:12px">${mes.map((k) => `<button type="button" data-a="filtreIdees" data-v="${k}" aria-pressed="${G.idees_cat === k}">${h(cat(k)?.[1] || k)}</button>`).join('')}</div>` : ''}
-		<div class="idees">${I.slice(0, 8).map((x) => `<div class="idee"><div style="min-width:0"><b>${h(x.titre)}</b><small>${h(nomStyle(x.style))}${Number(x.parties) > 1 ? ` · série en ${Number(x.parties)} parties` : ''}${x.accroche ? ' · « ' + h(x.accroche) + ' »' : ''}</small>${x.pourquoi_maintenant ? `<small class="chaud" style="display:block">${h(x.pourquoi_maintenant)}</small>` : ''}</div><button type="button" class="btn btn-discret btn-petit" data-a="tournerIdee" data-id="${h(x.id)}">Tourner</button></div>`).join('') || `<p class="sous">${G.idees_cat ? 'Pas encore d’idée dans cette catégorie.' : 'Plus d’idée en réserve : demande-m’en d’autres.'}</p>`}</div>
+		<div class="idees">${I.slice(0, 8).map((x) => `<div class="idee"><div style="min-width:0"><b>${h(x.titre)}</b><small>${h(nomStyle(x.style))}${Number(x.parties) > 1 ? ` · série en ${Number(x.parties)} parties` : ''}${x.accroche ? ' · « ' + h(x.accroche) + ' »' : ''}</small>${x.pourquoi_maintenant ? `<small class="chaud" style="display:block">${h(x.pourquoi_maintenant)}</small>` : ''}</div><div class="rangee" style="gap:6px;justify-content:flex-end">${choixStyleIdee(x)}<button type="button" class="btn btn-discret btn-petit" data-a="tournerIdee" data-id="${h(x.id)}">Tourner</button></div></div>`).join('') || `<p class="sous">${G.idees_cat ? 'Pas encore d’idée dans cette catégorie.' : 'Plus d’idée en réserve : demande-m’en d’autres.'}</p>`}</div>
 		<div style="margin-top:10px">${attente(['autres_idees', 'tendances'])}</div></div>`;
 }
 function jourAujourdhui() { const d0 = new Date((E.plan_debut || new Date().toISOString().slice(0, 10)) + 'T12:00:00'), d = new Date(); d.setHours(12, 0, 0, 0); return Math.round((d - d0) / 864e5) + 1; }
@@ -1878,6 +1892,7 @@ function salleDiffusee(v, titre) {
 	let s = `<div class="decision-tete"><span class="sur">${v.publiee ? 'Diffusée' : 'Programmée'}</span>${titre}<p>${etat}${d?.par === 'pilote' ? ' Décidé par Pilote.' : ''}</p></div>`;
 	if (pa?.statut === 'publiee') s += `<div class="message ok">Publiée par Clap : ${(pa.resultats || []).map((x) => (x.lien ? `<a href="${h(x.lien)}" target="_blank" rel="noopener">${h(nomReseau(x.reseau))}</a>` : h(nomReseau(x.reseau))) + (x.ok ? ' ✓' : ' ✗' + (x.message ? ' (réponse du réseau, en anglais : « ' + h(x.message) + ' »)' : ''))).join(' · ')}</div>`;
 	s += `<div class="rangee">${pa?.statut === 'erreur' ? `<button type="button" class="btn btn-craie" data-a="reessayerEnvoi" data-id="${h(v.id)}">Réessayer l’envoi</button>` : ''}
+		${!v.publiee && (pa?.statut === 'programmee' || pa?.statut === 'erreur') ? `<button type="button" class="btn btn-ligne btn-petit" data-a="nePlusPublier" data-id="${h(v.id)}">Ne plus la publier</button>` : ''}
 		${!v.publiee && !pa ? `<button type="button" class="btn btn-craie" data-a="publiee" data-id="${h(v.id)}">Je l’ai publiée</button><button type="button" class="btn btn-ligne btn-petit" data-a="publiee" data-v="non" data-id="${h(v.id)}">Annuler la décision</button>` : ''}
 		${v.publiee && !pa ? `<button type="button" class="btn btn-ligne btn-petit" data-a="publiee" data-v="non" data-id="${h(v.id)}">Je ne l’ai pas encore publiée</button>` : ''}
 		<a class="btn btn-ligne btn-petit" download href="${fichier(v.video.fichier)}">Télécharger la vidéo</a></div>`;

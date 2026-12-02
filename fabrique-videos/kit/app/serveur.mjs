@@ -221,7 +221,9 @@ if (json(TEL, {}).actif) demarrerTel();
 /** « Je l'ai publiée » (à la main) ou son annulation : une annulation remet la vidéo « à toi » si rien n'est parti tout seul */
 function marquerPubliee(v, publiee) {
 	if (!v) return;
-	if (publiee === false) { v.publiee = null; if (v.diffusion?.mode === 'telephone') delete v.diffusion; }
+	// « Annuler la décision » : la vidéo revient « À publier », qu'elle devait partir par le téléphone ou toute seule (tant qu'elle
+	// n'est pas encore chez Post for Me : sinon, c'est « Ne plus la publier »)
+	if (publiee === false) { v.publiee = null; if (v.diffusion && !v.publication_auto) { delete v.diffusion; v.pas_par_pilote = true; } }
 	else v.publiee = new Date().toISOString();
 }
 // ——— le chef d'orchestre : Claude travaille en coulisses (lancé par « Lancer Clap »). Depuis 2.40, sur 3 demandes à la fois
@@ -659,6 +661,7 @@ const EXECUTEES = {
 			let t;
 			if (d.moment === 'maintenant') t = new Date();
 			else { const k = creneauDe(e, v); v.publier = {jour: k.jour, heure: k.heure}; t = k.t; }
+			if (d.source !== 'pilote') delete v.pas_par_pilote;
 			v.diffusion = {quand: d.moment === 'maintenant' ? 'maintenant' : 'creneau', prevue: localIso(t), reseaux, mode: auto ? 'auto' : 'telephone', par: d.source === 'pilote' ? 'pilote' : 'toi', decide: new Date().toISOString()};
 			const ou = reseaux.map((r) => NOM_RESEAU_[r] || r).join(', ');
 			if (auto) return d.moment === 'maintenant' ? `C’est parti : je l’envoie maintenant sur ${ou}.` : `Elle partira toute seule ${quandTxt(t)}, sur ${ou}.`;

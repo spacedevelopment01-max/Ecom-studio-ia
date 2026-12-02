@@ -87,7 +87,7 @@ export function installer(ctx) {
 		const f = path.join(dossier(c), v.video.fichier); if (!fs.existsSync(f)) throw new Error('Le fichier de la vidéo est introuvable.');
 		const P = v.publication, prevue = maintenant ? null : heurePrevue(e, v);
 		const futur = !!(prevue && new Date(prevue).getTime() > Date.now() + 2 * 60000);
-		const essai = (v.publication_auto?.essais || 0) + 1, quand = new Date().toISOString(), ref = `clap/${c}/${id}/${essai}`;
+		const essai = Math.max(v.publication_auto?.essais || 0, v.publication_essais || 0) + 1, quand = new Date().toISOString(), ref = `clap/${c}/${id}/${essai}`;
 		let etat;
 		try {
 			// Si un envoi précédent a été coupé en route, Post for Me a peut-être déjà la publication : on ne la double pas.
@@ -281,6 +281,7 @@ export function installer(ctx) {
 				} else if (a === 'publier') {
 					// un refus récent (réseau manquant…) : Pilote ne réessaie pas en boucle, la carte reste « À toi »
 					if ((e.demandes || []).some((d) => d.type === 'publier' && d.video === id && d.source === 'pilote' && d.statut === 'erreur' && Date.now() - new Date(d.quand).getTime() < 6 * 3600e3)) continue;
+					if (e.videos?.[id]?.pas_par_pilote) continue;   // l'utilisateur l'a retirée de la publication : à lui de la relancer
 					const d = executer(cpt.id, {type: 'publier', video: id, moment: 'creneau', source: 'pilote'});
 					journal('Pilote publie', cpt.id, id, d.statut, d.reponse || '');
 				}
@@ -387,6 +388,25 @@ export function installer(ctx) {
 		// l'étiquette de la chaîne sur chaque compte coché (pour qu'il se range tout seul ici, même après une reconnexion)
 		for (const a of r.comptes || []) pfm(`/v1/social-accounts/${encodeURIComponent(a.id)}`, {method: 'PATCH', corps: {external_id: ETIQUETTE(c)}, delai: 15000}).catch(() => {});
 		envoyer(res, 200, JSON.stringify(r));
+	},
+	// « Ne plus la publier » : une vidéo programmée revient « À publier ». Programmée chez Post for Me, elle y est supprimée
+	// d'abord (jamais deux minutes avant son départ, ni une fois partie) ; Pilote ne la reprogramme plus tout seul.
+	async 'POST /api/publier/annuler'(req, res) {
+		const {compte, video} = await corpsJson(req); const c = compteDe(compte);
+		const v = lire(c).videos?.[video], pa = v?.publication_auto;
+		if (!v) return envoyer(res, 404, JSON.stringify({erreur: 'Vidéo introuvable.'}));
+		if (v.publiee || pa?.statut === 'publiee' || pa?.statut === 'envoyee') return envoyer(res, 400, JSON.stringify({erreur: 'Elle est déjà partie sur tes réseaux : supprime-la depuis l’appli du réseau si tu n’en veux plus.'}));
+		if (pa?.statut === 'programmee' && pa.post_id) {
+			if (pa.prevue && new Date(pa.prevue).getTime() < Date.now() + 2 * 60000) return envoyer(res, 400, JSON.stringify({erreur: 'Elle part dans un instant : je ne peux plus l’arrêter.'}));
+			try { const {r, j} = await pfm('/v1/social-posts/' + encodeURIComponent(pa.post_id), {method: 'DELETE', delai: 20000});
+				if (!r.ok && r.status !== 404) return envoyer(res, 400, JSON.stringify({erreur: 'Post for Me n’a pas voulu l’annuler : ' + messagePFM(r, j)}));
+			} catch { return envoyer(res, 400, JSON.stringify({erreur: 'Post for Me ne répond pas : vérifie ta connexion à Internet, puis réessaie.'})); }
+			journal('publication annulée', c, video, pa.post_id);
+		}
+		modifier(c, (e) => { const x = e.videos?.[video]; if (!x) return;
+			x.publication_essais = Math.max(x.publication_essais || 0, x.publication_auto?.essais || 0);
+			delete x.publication_auto; delete x.diffusion; x.pas_par_pilote = true; });
+		envoyer(res, 200, JSON.stringify({ok: true, message: 'Elle ne partira pas : elle t’attend de nouveau, prête à publier quand tu veux.'}));
 	},
 	// « Réessayer l'envoi » : une vidéo déjà décidée dont l'envoi chez Post for Me a échoué (ce clic vaut un nouvel accord).
 	async 'POST /api/publier/reessayer'(req, res) {
