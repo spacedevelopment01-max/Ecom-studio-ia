@@ -928,6 +928,25 @@ const routes = {
 			return true; });
 		envoyer(res, r ? 200 : 400, '{}');
 	},
+	// « Supprimer cette vidéo » : le client n'en veut pas. Elle disparaît de Clap et de l'ordinateur ; ce qui attendait de la
+	// faire est annulé ; un créneau du programme qu'elle occupait n'est pas refait. Jamais pendant que Clap travaille dessus,
+	// ni une vidéo déjà programmée ou partie sur les réseaux.
+	async 'POST /api/supprimer-video'(req, res) {
+		const {compte, video} = await corpsJson(req).catch(() => ({})); const c = compteDe(compte);
+		if (!/^[A-Za-z0-9_-]{1,80}$/.test(String(video || ''))) return envoyer(res, 400, JSON.stringify({erreur: 'Vidéo introuvable.'}));
+		let erreur = '';
+		const ok = modifier(c, (e) => { const v = e.videos?.[video]; if (!v) { erreur = 'Vidéo introuvable.'; return false; }
+			if (v.publiee || ['programmee', 'envoyee', 'publiee'].includes(v.publication_auto?.statut)) { erreur = 'Elle est déjà programmée ou partie sur tes réseaux : je ne peux plus la supprimer d’ici.'; return false; }
+			if ((e.demandes || []).some((d) => d.video === video && d.statut === 'en_cours') || v.controle?.statut === 'en_cours') { erreur = 'Clap travaille dessus en ce moment : attends qu’il ait fini, puis supprime-la.'; return false; }
+			for (const d of e.demandes || []) if (d.video === video && P.clapPendante(d)) d.statut = 'annulee';
+			delete e.videos[video]; e.ordre_videos = (e.ordre_videos || []).filter((x) => x !== video);
+			for (const x of e.plan || []) if (x.faite === video) x.supprimee = true;   // le créneau reste pris : Clap ne la refait pas
+			return true; });
+		if (!ok) return envoyer(res, 400, JSON.stringify({erreur}));
+		fs.rmSync(path.join(dossier(c), 'videos', video), {recursive: true, force: true});
+		journal('vidéo supprimée par le client', c, video);
+		envoyer(res, 200, JSON.stringify({ok: true}));
+	},
 	async 'POST /api/preference'(req, res) {
 		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee', 'compilations_auto', 'sms_voix', 'tiktok_pro'].includes(cle)) return envoyer(res, 400, '{}');
 		modifier(compteDe(compte), (e) => { if (valeur === null || valeur === undefined) delete e[cle]; else e[cle] = typeof valeur === 'boolean' ? valeur : String(valeur).slice(0, 200); }); envoyer(res, 200, '{}');

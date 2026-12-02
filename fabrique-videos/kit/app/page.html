@@ -374,6 +374,7 @@ button.famille-tete[aria-expanded="true"] .chevron { transform: rotate(225deg) t
 .trouves { font-size: 13px; column-span: all; margin: 0 0 10px }
 .famille.libre > .note { font-size: 12.5px; margin: 0 }
 .libre-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: stretch }
+.supprimer-video { margin: 22px 0 0; text-align: right }
 .libre-suppr { width: 38px; border-radius: 12px; background: var(--nuit-2); border: 1px solid var(--trait); color: var(--pale); font: 800 14px/1 var(--f-texte) }
 .libre-suppr:hover { color: var(--rose); border-color: var(--rose) }
 .libre-ajout { display: flex; gap: 8px; align-items: center; min-width: 0 }
@@ -1229,6 +1230,10 @@ const A = {
 		quitte = true; $('#contenu').innerHTML = ''; charger(); setTimeout(() => { try { window.close(); } catch {} }, 1200);
 	},
 	licenceVerifier: async () => { await fetch('/api/licence/verifier', {method: 'POST'}); charger(); },
+	supprimerVideo: async (b) => { const v = E.videos?.[b.dataset.id]; if (!v) return;
+		if (!(await confirmer({titre: `Supprimer « ${v.titre || 'cette vidéo'} » ?`, texte: 'Elle est effacée de Clap et de ton ordinateur, et je ne la referai pas. Ce qui a déjà été payé pour elle ne revient pas.', oui: 'Oui, supprime-la', non: 'Non, je la garde'}))) return;
+		const j = await poster('/api/supprimer-video', {video: v.id}); if (j.erreur) return;
+		dire('La vidéo est supprimée.'); aller('montage'); },
 	licenceLiberer: async () => { if (!confirm('Retirer Clap de cet ordinateur ? Ta clé redevient libre pour un autre ordinateur. Tes vidéos restent ici.')) return; const r = await fetch('/api/licence/liberer', {method: 'POST'}); const j = await r.json().catch(() => ({})); if (!r.ok) dire(j.erreur || 'Ça n’a pas marché.', true); charger(); },
 	acheter: (b) => acheter(b.dataset.v, b.dataset.id),
 	creerTroupe: async () => { await demander('troupe_voix', {}); dire('Je crée ta troupe de voix : 2 femmes et 2 hommes, une voix par type de vidéo.'); },
@@ -1727,6 +1732,7 @@ V.montage = (id) => {
 	else if (a === 'revoir') s += salleRevoir(v, titre);
 	else if (c === 5) s += salleDiffusee(v, titre);
 	else s += salleTournage(v, titre);
+	if (c < 5 && !['programmee', 'envoyee', 'publiee'].includes(v.publication_auto?.statut)) s += `<p class="supprimer-video"><button type="button" class="btn btn-discret btn-petit" data-a="supprimerVideo" data-id="${h(v.id)}">Supprimer cette vidéo</button></p>`;
 	return s + '</div></div></section>';
 };
 const dureeTxt = (v) => (DUREES.find((d) => d[0] === v.duree)?.[2]) || String(v.duree || '');
@@ -1906,7 +1912,7 @@ const minutes = (x) => { const m = String(x || '').match(/(\d{1,2})\D*(\d{0,2})/
 function entreesProgramme() {
 	// une entrée = {jour, heure, plan: index?, video?} ; une vidéo faite depuis le programme remplace son entrée
 	const L = [], vus = new Set();
-	(E.plan || []).forEach((x, i) => { const v = x.faite && E.videos?.[x.faite]; if (v) vus.add(v.id); L.push({jour: Number(v?.publier?.jour || x.jour), heure: v?.publier?.heure || x.heure, plan: i, video: v || null}); });
+	(E.plan || []).forEach((x, i) => { if (x.supprimee) return; const v = x.faite && E.videos?.[x.faite]; if (v) vus.add(v.id); L.push({jour: Number(v?.publier?.jour || x.jour), heure: v?.publier?.heure || x.heure, plan: i, video: v || null}); });
 	for (const v of videos()) if (!vus.has(v.id) && v.publier?.jour && v.publier.heure) L.push({jour: Number(v.publier.jour), heure: v.publier.heure, video: v});
 	return L;
 }
