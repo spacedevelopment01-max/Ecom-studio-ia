@@ -38,7 +38,8 @@ export function installer(ctx) {
 			if (autre) return {...a, ailleurs: true, chaine: autre};
 			if (coches.has(a.id)) return {...a, ici: true};
 			if (lab === c) return {...a, ici: true, nouveau: true};
-			return lab && chaines.has(lab) ? {...a, relie_depuis: {id: lab, nom: chaines.get(lab)}} : a;
+			// relié depuis une autre chaîne (même pas encore enregistré là-bas) : il est à elle, jamais « libre » ici
+			return lab && chaines.has(lab) ? {...a, ailleurs: true, relie_depuis: {id: lab, nom: chaines.get(lab)}, chaine: {id: lab, nom: chaines.get(lab)}} : a;
 		});
 		const rang = (a) => (a.ici ? 0 : a.ailleurs ? 2 : 1);
 		return R.sort((a, b) => rang(a) - rang(b));
@@ -332,7 +333,13 @@ export function installer(ctx) {
 		const c = compteDe(u?.searchParams?.get('compte'));
 		try { const {r, j} = await pfm('/v1/social-accounts?limit=100', {delai: 15000});
 			if (!r.ok) return envoyer(res, 400, JSON.stringify({erreur: messagePFM(r, j)}));
-			const comptes = rangerComptes((j.data || []).map((a) => ({id: String(a.id || ''), platform: String(a.platform || ''), nom: String(a.username || a.platform || ''), actif: a.status !== 'disconnected', pris: RESEAUX_OK.has(a.platform), etiquette: a.external_id || null})).filter((a) => a.id), c);
+			const rel = lire(c).postforme_relier, frais = rel && Date.now() - new Date(rel.quand).getTime() < 2 * 3600e3 ? rel : null;
+			const memeReseau = (p) => frais && String(p).replace('_business', '') === frais.platform;
+			const neufs = (j.data || []).filter((a) => !a.external_id && memeReseau(a.platform) && !frais.avant.includes(String(a.id)));
+			// le compte relié depuis cette chaîne reçoit tout de suite son étiquette : les autres chaînes le voient pris
+			for (const a of neufs) pfm(`/v1/social-accounts/${encodeURIComponent(String(a.id))}`, {method: 'PATCH', corps: {external_id: ETIQUETTE(c)}, delai: 15000}).catch(() => {});
+			const comptes = rangerComptes((j.data || []).map((a) => ({id: String(a.id || ''), platform: String(a.platform || ''), nom: String(a.username || a.platform || ''), actif: a.status !== 'disconnected', pris: RESEAUX_OK.has(a.platform),
+				etiquette: a.external_id || (neufs.includes(a) ? ETIQUETTE(c) : null)})).filter((a) => a.id), c);
 			// où publie chaque chaîne : les comptes cochés par chacune (pour voir d'un coup qu'aucune ne partage un compte)
 			const chaines = liste().comptes.map((x) => { const pa = lire(x.id).publication_auto || {};
 				return {id: x.id, nom: x.nom || x.id, actif: !!pa.actif, comptes: (pa.comptes || []).map((a) => ({id: String(a.id), platform: a.platform, nom: a.nom || ''}))}; });
@@ -347,8 +354,22 @@ export function installer(ctx) {
 	async 'POST /api/postforme/relier'(req, res) {
 		const {platform, compte} = await corpsJson(req); const c = compteDe(compte);
 		if (!RESEAUX_RELIER.includes(platform)) return envoyer(res, 400, JSON.stringify({erreur: 'Ce réseau se relie depuis le site de Post for Me.'}));
+		// les comptes déjà là : celui qui apparaîtra ensuite est le nouveau, relié depuis cette chaîne (il s'y cochera tout seul)
+		try { const {r, j} = await pfm('/v1/social-accounts?limit=100', {delai: 15000});
+			if (r.ok) modifier(c, (e) => { e.postforme_relier = {platform, avant: (j.data || []).map((a) => String(a.id || '')), quand: new Date().toISOString()}; }); } catch {}
 		try { const {r, j} = await pfm('/v1/social-accounts/auth-url', {method: 'POST', corps: {platform, permissions: ['posts', 'feeds'], force_reauth: true, ...(platform === 'instagram' ? {platform_data: {instagram: {connection_type: 'instagram'}}} : {})}, delai: 15000});
 			envoyer(res, r.ok && j.url ? 200 : 400, JSON.stringify(r.ok && j.url ? {url: j.url} : {erreur: messagePFM(r, j)}));
+		} catch { envoyer(res, 400, JSON.stringify({erreur: 'Post for Me ne répond pas : vérifie ta connexion à Internet.'})); }
+	},
+	// « Le prendre pour cette chaîne » : un compte relié depuis une autre chaîne, qui ne l'a pas coché, change de chaîne
+	// (son étiquette devient celle d'ici). Jamais un compte qui publie déjà pour une autre chaîne.
+	async 'POST /api/postforme/prendre'(req, res) {
+		const {compte, id} = await corpsJson(req); const c = compteDe(compte);
+		if (!/^[A-Za-z0-9_-]{4,64}$/.test(String(id || ''))) return envoyer(res, 400, JSON.stringify({erreur: 'Compte inconnu.'}));
+		const pris = comptesDesChaines(c).get(String(id));
+		if (pris) return envoyer(res, 400, JSON.stringify({erreur: `Ce compte publie déjà pour la chaîne « ${pris.nom} » : décoche-le là-bas d’abord.`}));
+		try { const {r, j} = await pfm(`/v1/social-accounts/${encodeURIComponent(String(id))}`, {method: 'PATCH', corps: {external_id: ETIQUETTE(c)}, delai: 15000});
+			envoyer(res, r.ok ? 200 : 400, JSON.stringify(r.ok ? {ok: true} : {erreur: messagePFM(r, j)}));
 		} catch { envoyer(res, 400, JSON.stringify({erreur: 'Post for Me ne répond pas : vérifie ta connexion à Internet.'})); }
 	},
 	// Ce clic est l'accord écrit de l'utilisateur pour que Clap publie seul ses vidéos finies, à l'heure prévue.
@@ -362,7 +383,7 @@ export function installer(ctx) {
 			const L = (Array.isArray(comptes) ? comptes : []).filter((a) => a && RESEAUX_OK.has(a.platform) && /^[A-Za-z0-9_-]{4,64}$/.test(String(a.id))).map((a) => ({id: String(a.id), platform: a.platform, nom: String(a.nom || '').slice(0, 80)})).slice(0, 20);
 			const pa = {...(e.publication_auto || {}), actif: !!actif && L.length > 0, comptes: L, service: 'postforme'}; delete pa.profil; delete pa.reseaux;
 			if (pa.actif) pa.accord = {date: new Date().toISOString(), texte: `J'autorise Clap à publier seul, en mon nom, mes vidéos validées par le contrôleur sur ${L.map((a) => (NOM_RESEAU[a.platform] || a.platform) + ' (' + a.nom + ')').join(', ')}, à l'heure prévue, avec leurs textes, sans les revoir une par une.`};
-			e.publication_auto = pa; return pa; });
+			e.publication_auto = pa; delete e.postforme_relier; return pa; });
 		// l'étiquette de la chaîne sur chaque compte coché (pour qu'il se range tout seul ici, même après une reconnexion)
 		for (const a of r.comptes || []) pfm(`/v1/social-accounts/${encodeURIComponent(a.id)}`, {method: 'PATCH', corps: {external_id: ETIQUETTE(c)}, delai: 15000}).catch(() => {});
 		envoyer(res, 200, JSON.stringify(r));

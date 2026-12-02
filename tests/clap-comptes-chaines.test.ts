@@ -38,12 +38,12 @@ describe("un compte de réseau par chaîne", () => {
       {id: "spc_5", platform: "threads", username: "relie_ailleurs", external_id: "clap:b:threads-x1"}, {id: "spc_6", platform: "youtube", username: "Histoires TV", external_id: "clap:a:spc_6"}]);
     await routes["GET /api/postforme/comptes"]({}, {}, new URL("http://x/api/postforme/comptes?compte=a"));
     const L = res.corps.comptes;
-    expect(L.map((x: any) => x.id)).toEqual(["spc_1", "spc_4", "spc_6", "spc_3", "spc_5", "spc_2"]);
+    expect(L.map((x: any) => x.id)).toEqual(["spc_1", "spc_4", "spc_6", "spc_3", "spc_2", "spc_5"]);
     expect(L.find((x: any) => x.id === "spc_6")).toMatchObject({ici: true, nouveau: true});
     expect(L.find((x: any) => x.id === "spc_4")).toMatchObject({ici: true, nouveau: true});
     expect(L.find((x: any) => x.id === "spc_2")).toMatchObject({ailleurs: true, chaine: {id: "b", nom: "Quiz"}});
-    expect(L.find((x: any) => x.id === "spc_5")).toMatchObject({relie_depuis: {id: "b", nom: "Quiz"}});
-    expect(L.find((x: any) => x.id === "spc_5").ailleurs).toBeFalsy();
+    // relié depuis une autre chaîne, même pas encore enregistré là-bas : il est à elle, jamais « libre » ici (2.69)
+    expect(L.find((x: any) => x.id === "spc_5")).toMatchObject({ailleurs: true, relie_depuis: {id: "b", nom: "Quiz"}, chaine: {id: "b", nom: "Quiz"}});
     expect(JSON.stringify(L)).not.toContain("etiquette");
     // où publie chaque chaîne : ses comptes cochés, pour voir qu'aucune ne partage un compte
     expect(res.corps.chaines).toEqual([{id: "a", nom: "Histoires", actif: false, comptes: [{id: "spc_1", platform: "tiktok", nom: ""}]}, {id: "b", nom: "Quiz", actif: false, comptes: [{id: "spc_2", platform: "youtube", nom: ""}]}]);
@@ -56,6 +56,36 @@ describe("un compte de réseau par chaîne", () => {
     const corps = appels.find((x) => x.url.includes("auth-url")).corps;
     expect(corps).toMatchObject({platform: "tiktok", force_reauth: true});
     expect(corps.external_id).toBeUndefined();
+    A.arreter(); vi.useRealTimers();
+  });
+  it("un compte relié depuis une chaîne s'y coche tout seul à son retour (2.69), sans jamais prendre celui d'une autre chaîne", async () => {
+    vi.useFakeTimers();
+    const etats: any = {a: {nom: "Histoires"}, b: {nom: "Quiz", publication_auto: {comptes: [{id: "spc_8", platform: "youtube"}]}}};
+    const L: any[] = [{id: "spc_1", platform: "instagram", username: "insta"}];
+    const {routes, res, appels, A} = await monter(etats, L);
+    await routes["POST /api/postforme/relier"]({corps: {platform: "youtube", compte: "a"}}, {});
+    expect(etats.a.postforme_relier).toMatchObject({platform: "youtube", avant: ["spc_1"]});
+    L.push({id: "spc_9", platform: "youtube", username: "Ma chaîne YT"}, {id: "spc_8", platform: "youtube", username: "QuizTube"});
+    await routes["GET /api/postforme/comptes"]({}, {}, new URL("http://x/api/postforme/comptes?compte=a"));
+    const C = res.corps.comptes;
+    expect(C.find((x: any) => x.id === "spc_9")).toMatchObject({ici: true, nouveau: true});
+    // il reçoit tout de suite l'étiquette de sa chaîne : les autres chaînes le voient pris
+    expect(appels.find((x) => x.method === "PATCH" && x.url.includes("spc_9")).corps).toEqual({external_id: "clap:a"});
+    expect(C.find((x: any) => x.id === "spc_8")).toMatchObject({ailleurs: true});
+    expect(C.find((x: any) => x.id === "spc_1").ici).toBeFalsy();
+    await routes["POST /api/publication-auto"]({corps: {compte: "a", actif: true, comptes: [{id: "spc_9", platform: "youtube", nom: "Ma chaîne YT"}]}}, {});
+    expect(etats.a.postforme_relier).toBeUndefined();
+    A.arreter(); vi.useRealTimers();
+  });
+  it("« Le prendre ici » : un compte relié depuis une autre chaîne change de chaîne, jamais un compte qui y publie déjà", async () => {
+    vi.useFakeTimers();
+    const etats: any = {a: {nom: "Histoires"}, b: {nom: "Quiz", publication_auto: {comptes: [{id: "spc_2", platform: "youtube"}]}}};
+    const {routes, res, appels, A} = await monter(etats, []);
+    await routes["POST /api/postforme/prendre"]({corps: {compte: "a", id: "spc_2"}}, {});
+    expect(res.code).toBe(400); expect(res.corps.erreur).toContain("publie déjà pour la chaîne « Quiz »");
+    await routes["POST /api/postforme/prendre"]({corps: {compte: "a", id: "spc_7"}}, {});
+    expect(res.code).toBe(200);
+    expect(appels.find((x) => x.method === "PATCH" && x.url.includes("spc_7")).corps).toEqual({external_id: "clap:a"});
     A.arreter(); vi.useRealTimers();
   });
   it("un compte déjà pris par une autre chaîne est refusé ; un compte gardé reçoit l'étiquette de sa chaîne", async () => {
@@ -79,6 +109,8 @@ describe("un compte de réseau par chaîne", () => {
     expect(p).toContain("function caseComptes(L)");
     expect(p).toContain("Déjà pris par une autre chaîne");
     expect(p).toContain("function recapChaines(Z)");
+    expect(p).toContain("window.addEventListener('focus', () => { if (G.relierEnCours");
+    expect(p).toContain("'cette chaîne' : 'à enregistrer'");
     expect(p).toContain("Où publie chacune de tes chaînes");
     expect(p).toContain("il a été relié dans un autre projet Post for Me que celui de ta clé");
     expect(p).toContain("filter((a) => a.nouveau && a.pris && !G.choixF.has(a.id))");

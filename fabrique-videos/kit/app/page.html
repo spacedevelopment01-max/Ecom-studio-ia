@@ -1210,6 +1210,9 @@ const A = {
 	rappels: (b) => { garder('clap_rappels', b.checked ? 'oui' : 'non'); if (b.checked && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); },
 	chargerReseaux: () => chargerComptesF(),
 	relier: (b) => relier(b.dataset.v),
+	prendreCompteF: async (b) => {
+		if (!(await confirmer({titre: 'Prendre ce compte pour cette chaîne ?', texte: `Il a été relié depuis « ${b.dataset.nom} ». Il publiera pour cette chaîne-ci, plus pour l’autre.`, oui: 'Oui, je le prends', non: 'Non'}))) return;
+		const j = await poster('/api/postforme/prendre', {id: b.dataset.id}); if (!j.erreur) { await chargerComptesF(); } },
 	cocherCompteF: (b) => { const s = G.choixF || new Set(); s.has(b.dataset.id) ? s.delete(b.dataset.id) : s.add(b.dataset.id); G.choixF = s; afficher(true); },
 	publicationAuto: (b) => { const on = b.dataset.v === 'oui'; if (on && !val('pfm_accord', E.publication_auto?.actif)) return dire('Coche la case pour donner ton accord.', true); const L = comptesChoisis(); if (on && !L.length) return dire('Coche au moins un compte.', true); poster('/api/publication-auto', {actif: on, comptes: L}); },
 	pilotePlafond: async () => { const p = E.pilote || {}, plafond = val('pl_plafond', p.plafond_mois);
@@ -1377,9 +1380,11 @@ const comptesChoisis = () => (comptesF?.comptes || []).filter((a) => a.pris && !
 /** une page hors de Clap (réseau, boutique) : dans la fenêtre de Clap, elle part dans le navigateur habituel ; jamais de
  *  fenêtre vide ouverte d'avance (Windows ne sait pas l'ouvrir) et jamais la page de Clap remplacée */
 function ouvrirDehors(url) { try { window.open(url, '_blank', 'noopener'); } catch {} }
+// au retour de la page du réseau, la liste se met à jour toute seule (le compte relié s'y coche)
+window.addEventListener('focus', () => { if (G.relierEnCours && comptesF !== 'chargement') { G.relierEnCours = false; chargerComptesF(); } });
 async function relier(platform) {
 	const r = await fetch('/api/postforme/relier', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({platform, compte: E.compte})}); const j = await r.json().catch(() => ({}));
-	if (r.ok && j.url) { ouvrirDehors(j.url); dire(`Une page ${nomReseau(platform)} s’est ouverte : choisis bien le compte de la chaîne « ${(E.comptes || []).find((c) => c.id === E.compte)?.nom || 'ouverte'} », accepte, puis reviens ici, clique « Actualiser » et coche-le pour cette chaîne.`); }
+	if (r.ok && j.url) { G.relierEnCours = true; ouvrirDehors(j.url); dire(`Une page ${nomReseau(platform)} s’est ouverte : choisis bien le compte de la chaîne « ${(E.comptes || []).find((c) => c.id === E.compte)?.nom || 'ouverte'} » et accepte. Quand tu reviens ici, je le coche tout seul pour cette chaîne.`); }
 	else dire(j.erreur || 'Impossible d’ouvrir la connexion.', true);
 }
 let enregistrement = null;
@@ -2445,8 +2450,8 @@ function caseComptes(L) {
 	const ligne = (a) => {
 		const nom = `<span style="flex:1;min-width:0"><b>${h(nomReseau(a.platform))}</b> · ${h(a.nom || 'compte sans nom')}</span>`;
 		if (!a.pris) return `<label style="opacity:.6"><input type="checkbox" disabled>${nom} (pas encore pris en charge)</label>`;
-		if (a.ailleurs) return `<label style="opacity:.6" title="Un compte ne publie que pour une seule chaîne"><input type="checkbox" disabled>${nom} <span class="puce" style="white-space:nowrap">sur « ${h(a.chaine?.nom || '')} »</span></label>`;
-		return `<label><input type="checkbox" data-a="cocherCompteF" data-id="${h(a.id)}" ${G.choixF?.has(a.id) ? 'checked' : ''}>${nom}${a.actif ? '' : ' (déconnecté : relie-le de nouveau)'} <span class="puce" style="white-space:nowrap">${a.ici && !a.nouveau ? 'cette chaîne' : a.nouveau ? 'à cocher' : 'libre'}</span></label>`;
+		if (a.ailleurs) return `<div class="rangee" style="align-items:center;gap:8px"><label style="opacity:.6;flex:1;min-width:0" title="Un compte ne publie que pour une seule chaîne"><input type="checkbox" disabled>${nom} <span class="puce" style="white-space:nowrap">${a.relie_depuis ? 'relié depuis' : 'sur'} « ${h(a.chaine?.nom || '')} »</span></label>${a.relie_depuis ? `<button type="button" class="btn btn-ligne btn-petit" data-a="prendreCompteF" data-id="${h(a.id)}" data-nom="${h(a.chaine?.nom || '')}">Le prendre ici</button>` : ''}</div>`;
+		return `<label><input type="checkbox" data-a="cocherCompteF" data-id="${h(a.id)}" ${G.choixF?.has(a.id) ? 'checked' : ''}>${nom}${a.actif ? '' : ' (déconnecté : relie-le de nouveau)'} <span class="puce" style="white-space:nowrap">${!G.choixF?.has(a.id) ? 'libre' : (E.publication_auto?.comptes || []).some((x) => String(x.id) === a.id) ? 'cette chaîne' : 'à enregistrer'}</span></label>`;
 	};
 	const ici = L.filter((a) => a.ici), libres = L.filter((a) => !a.ici && !a.ailleurs), autres = L.filter((a) => a.ailleurs);
 	return [[ici, 'Les comptes de cette chaîne'], [libres, ici.length ? 'Tes autres comptes, libres' : 'Tes comptes reliés'], [autres, 'Déjà pris par une autre chaîne']]
