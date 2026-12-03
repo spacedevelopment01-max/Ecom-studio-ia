@@ -110,6 +110,17 @@ if (-not (Pareil $DEST $SRC_CLIENT)) {
   # modifié sans changer de taille, comme VERSION « 2.37 » → « 2.71 », n'était jamais remplacé ; vu le 3 décembre 2026)
   & robocopy.exe "$SRC" "$CLAP" /E /IS /IT /XD "$SRC\donnees" "$SRC\systeme" /NFL /NDL /NJH /NJS /NP /R:2 /W:1 | Out-Null
   if ($LASTEXITCODE -ge 8) { throw "la copie de Clap n'a pas marché (code $LASTEXITCODE)" }
+  # la preuve que la nouvelle version a bien remplacé l'ancienne (3 décembre 2026 : après une installation « réussie », le disque
+  # disait encore 2.37) : sinon tout le code est recopié une seconde fois, dossier par dossier, et l'installation s'arrête si
+  # l'ancienne version reste en place, au lieu de dire que tout va bien
+  $vNouvelle = (Get-Content -LiteralPath (Join-Path $SRC "VERSION") -Raw).Trim()
+  $vIci = ""; try { $vIci = (Get-Content -LiteralPath (Join-Path $CLAP "VERSION") -Raw).Trim() } catch {}
+  if ($vIci -ne $vNouvelle) {
+    Info "La copie a laissé Clap $vIci : je recopie tout le code de Clap $vNouvelle…"
+    Get-ChildItem -LiteralPath $SRC -Force | Where-Object { @("donnees", "systeme") -notcontains $_.Name } | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $CLAP -Recurse -Force }
+    $vIci = ""; try { $vIci = (Get-Content -LiteralPath (Join-Path $CLAP "VERSION") -Raw).Trim() } catch {}
+    if ($vIci -ne $vNouvelle) { throw "Clap $vNouvelle n'a pas pu remplacer Clap $vIci dans $CLAP" }
+  }
   & robocopy.exe "$SRC\donnees" "$CLAP\donnees" /E /XC /XN /XO /NFL /NDL /NJH /NJS /NP /R:2 /W:1 | Out-Null
   if ($LASTEXITCODE -ge 8) { throw "la copie des réglages de départ n'a pas marché (code $LASTEXITCODE)" }
   # à la racine : « Lancer Clap » et « Lis-moi » (jamais l'installeur : tout Clap est déjà ici)
@@ -139,7 +150,7 @@ if exist "%S%git\bin\bash.exe" set "CLAUDE_CODE_GIT_BASH_PATH=%S%git\bin\bash.ex
 '@ | Set-Content -Encoding ASCII "$SYS\env.cmd"
 $env:PATH = "$SYS\bin;$SYS\python\Scripts;$SYS\node;$SYS\claude;$env:PATH"
 $env:PYTHONUTF8 = "1"; $env:PYTHONIOENCODING = "utf-8"; $env:HF_HOME = "$SYS\modeles"; $env:UV_PYTHON_INSTALL_DIR = "$SYS\pythons"; $env:UV_CACHE_DIR = "$SYS\cache"
-Ok "Clap est rangé dans $DEST"
+Ok "Clap $((Get-Content -LiteralPath (Join-Path $CLAP "VERSION") -Raw).Trim()) est rangé dans $DEST"
 
 # ——— 2/6 Node et Python ———
 Etape 2 "Node et Python" "1 à 3 minutes"

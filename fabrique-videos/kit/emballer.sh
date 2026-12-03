@@ -38,7 +38,11 @@ ESBUILD = pathlib.Path('moteur/node_modules/.bin/esbuild')
 OS_FICHIERS = {'windows': ['Installer Clap.bat', 'Lancer Clap.bat', 'Lis-moi.txt'], 'mac': ['Installer Clap.command', 'Lancer Clap.command', 'Lis-moi.txt']}
 INSTALLEUR = {'windows': 'Installer Clap.bat', 'mac': 'Installer Clap.command'}
 REPERE = b'\r\n::CLAP-ARCHIVE::\r\n'   # Windows : la ligne qui sépare les lignes de commande de l'archive
-DATE = (2026, 11, 30, 12, 0, 0)
+# la date de tous les fichiers du paquet : le moment où il est fait (avant le 3 décembre 2026, une date fixe : la copie de Windows
+# sautait alors un fichier de même taille, comme VERSION « 2.37 » → « 2.72 », et l'ancien Clap restait en place). Un paquet est
+# ainsi toujours plus récent que ce qu'il remplace.
+import time as _t
+DATE = _t.gmtime()[:5] + (_t.gmtime()[5] // 2 * 2,)
 
 # les conditions de vente que Clap fait accepter (app/conditions.html) : jamais vendues avec un passage « À compléter »
 if os.environ.get('PERSO') != '1' and 'À compléter' in pathlib.Path('app/conditions.html').read_text(encoding='utf-8'):
