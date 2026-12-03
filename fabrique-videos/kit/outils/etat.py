@@ -103,7 +103,14 @@ def _main():
         ici = os.environ.get('CLAP_DEMANDE')
         for d in e['demandes']:
             if ici and d.get('id') != ici: continue
-            if d.get('statut') == 'en_cours' and d.get('type') == 'nouvelle_video' and not d.get('video'): d['video'] = a[1]; break
+            if d.get('statut') == 'en_cours' and d.get('type') == 'nouvelle_video' and not d.get('video'):
+                d['video'] = a[1]
+                # une vidéo tournée depuis une case du programme y est rattachée tout de suite : la case n'est jamais refaite
+                pl = d.get('plan'); P = e.get('plan') or []
+                if isinstance(pl, int) and 0 <= pl < len(P) and not P[pl].get('faite'):
+                    P[pl]['faite'] = a[1]
+                    if P[pl].get('jour') and P[pl].get('heure'): v.setdefault('publier', {'jour': P[pl]['jour'], 'heure': P[pl]['heure']})
+                break
         if a[1] not in e['ordre_videos']:
             # une partie de série se range juste après la partie précédente (la série se lit dans l'ordre)
             se = v.get('serie') or {}

@@ -1,5 +1,6 @@
 // Clap 2.50 (fabrique-videos/kit) : Pilote prépare la veille les vidéos du lendemain, une à la fois (la suivante quand la
-// précédente est écrite), pour user l'abonnement d'IA doucement ; celles du jour pas encore faites passent avant.
+// précédente est écrite), pour user l'abonnement d'IA doucement. Depuis 2.72, la règle du propriétaire : « il doit préparer la
+// veille toutes les vidéos du lendemain et pas les autres » (ni celles du jour pas encore faites, ni un jour manqué).
 import { describe, expect, it } from "vitest";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -24,12 +25,12 @@ print(json.dumps({'lancees': lancees}))
 const lancer = (heure: string) => JSON.parse(execFileSync("python3", ["-c", simuler, heure], { cwd: KIT, encoding: "utf8" }));
 
 describe("Pilote prépare la veille, une vidéo à la fois", () => {
-  it("d'abord les vidéos d'aujourd'hui pas encore faites, puis celles de demain, jamais deux en même temps", () => {
-    expect(lancer("0h00").lancees).toEqual(["A1", "A2", "B1", "B2"]);
+  it("seulement les vidéos de demain, jamais celles du jour pas encore faites, jamais deux en même temps", () => {
+    expect(lancer("0h00").lancees).toEqual(["B1", "B2"]);
   });
-  it("avant l'heure choisie, il ne prépare pas encore demain", () => {
+  it("avant l'heure choisie, il ne prépare rien", () => {
     const h = new Date().getHours();
     if (h >= 23) return;   // le test n'a de sens qu'avant 23 h
-    expect(lancer("23h59").lancees).toEqual(["A1", "A2"]);
+    expect(lancer("23h59").lancees).toEqual([]);
   });
 });

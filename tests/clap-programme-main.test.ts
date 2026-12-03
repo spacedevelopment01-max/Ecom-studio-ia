@@ -46,11 +46,27 @@ describe("le programme à la main", () => {
     F.ajouterAuProgramme(e, {jour: 2, heure: "12h30", sujet: "D", remplacer: {plan: 0}});
     expect(e.plan[0].supprimee).toBe(true); expect(e.plan.at(-1)).toMatchObject({jour: 2, heure: "12h30", titre: "D"});
   });
+  it("une case lancée mais finie sans vidéo n'est plus « en tournage » : elle est « pas tournée », avec la raison", () => {
+    const pick = (nom: string) => { const i = p.indexOf(nom); return p.slice(i, p.indexOf("\n", p.indexOf("\n", i) + 1)); };
+    const code = p.slice(p.indexOf("const demandesPlan"), p.indexOf("V.plateau = () =>"));
+    const f = new Function("E", code + "\nreturn {planLance, planPasTournee};");
+    const E: any = {videos: {v1: {id: "v1"}}, plan: [{titre: "A"}, {titre: "B"}, {titre: "C"}, {titre: "D"}],
+      demandes: [{type: "nouvelle_video", plan: 0, statut: "en_attente"}, {type: "nouvelle_video", plan: 1, statut: "faite", video: "v1"},
+        {type: "nouvelle_video", plan: 2, statut: "faite", reponse: "Ce sujet est déjà traité sur ta chaîne."}]};
+    const F = f(E);
+    expect([0, 1, 2, 3].map(F.planLance)).toEqual([true, true, false, false]);
+    expect(F.planPasTournee(2)).toBe("Ce sujet est déjà traité sur ta chaîne."); expect(F.planPasTournee(3)).toBeNull();
+    expect(p).toContain("st = 'pas tournée'");
+    expect(p).toContain("Pilote la prépare la veille");
+  });
   it("la page : chaque publication se touche, une case vide aussi ; Pilote saute les entrées retirées et choisit le sujet d'une entrée sans sujet", () => {
     expect(p).toContain("btn('remplacerProg', 'La remplacer par une autre'"); expect(p).toContain("La retirer du programme"); expect(p).toContain("function panneauCaseVide()");
     expect(p).toContain("if (cell && !G.choisie && cell.classList.contains('libre') && !cell.classList.contains('passe'))");
     expect(p).toContain("titre = v?.titre || p?.titre || 'Sujet choisi par Clap'");
     const pi = fs.readFileSync(path.join(KIT, "outils/pilote.py"), "utf8");
-    expect(pi).toContain("and not x.get('supprimee')"); expect(pi).toContain("champs.update(sujet=None, choisi_par_clap=True)");
+    expect(pi).toContain("and not x.get('supprimee')");
+    const et = fs.readFileSync(path.join(KIT, "outils/etat.py"), "utf8");
+    expect(et).toContain("P[pl]['faite'] = a[1]");
+    expect(et).toContain("v.setdefault('publier', {'jour': P[pl]['jour'], 'heure': P[pl]['heure']})"); expect(pi).toContain("champs.update(sujet=None, choisi_par_clap=True)");
   });
 });

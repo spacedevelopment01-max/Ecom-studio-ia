@@ -105,8 +105,10 @@ if (-not (Pareil $DEST $SRC_CLIENT)) {
   Info "Je range Clap dans $DEST"
   New-Item -ItemType Directory -Force -Path $CLAP | Out-Null
   & attrib.exe +h +s "$CLAP" | Out-Null   # caché dès sa création
-  # le code : remplacé ; tes données (si Clap était déjà là) : jamais écrasées
-  & robocopy.exe "$SRC" "$CLAP" /E /XD "$SRC\donnees" "$SRC\systeme" /NFL /NDL /NJH /NJS /NP /R:2 /W:1 | Out-Null
+  # le code : remplacé ; tes données (si Clap était déjà là) : jamais écrasées. /IS /IT : TOUT fichier est recopié, même de
+  # même taille et de même date que l'ancien (les paquets donnent la même date à tous leurs fichiers : sans eux, un fichier
+  # modifié sans changer de taille, comme VERSION « 2.37 » → « 2.71 », n'était jamais remplacé ; vu le 3 décembre 2026)
+  & robocopy.exe "$SRC" "$CLAP" /E /IS /IT /XD "$SRC\donnees" "$SRC\systeme" /NFL /NDL /NJH /NJS /NP /R:2 /W:1 | Out-Null
   if ($LASTEXITCODE -ge 8) { throw "la copie de Clap n'a pas marché (code $LASTEXITCODE)" }
   & robocopy.exe "$SRC\donnees" "$CLAP\donnees" /E /XC /XN /XO /NFL /NDL /NJH /NJS /NP /R:2 /W:1 | Out-Null
   if ($LASTEXITCODE -ge 8) { throw "la copie des réglages de départ n'a pas marché (code $LASTEXITCODE)" }

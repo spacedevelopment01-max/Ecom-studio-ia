@@ -122,7 +122,7 @@ export function installer(ctx) {
 		} catch (err) {
 			etat = {statut: 'erreur', message: String(err.name === 'TimeoutError' ? 'Post for Me met trop longtemps à répondre : réessaie dans un moment.' : err.message || err), quand, essais: essai, manuel};
 		}
-		modifier(c, (x) => { const vv = x.videos?.[id]; if (vv) vv.publication_auto = etat; });
+		modifier(c, (x) => { const vv = x.videos?.[id]; if (vv) { vv.publication_auto = etat; delete vv.attente_envoi; } });
 		journal('publication', c, id, etat.statut, etat.message || etat.post_id || '');
 		if (etat.statut === 'erreur') throw new Error(etat.message);
 		return etat;
@@ -168,6 +168,21 @@ export function installer(ctx) {
 		if (!prec) return false;
 		return !!(prec.publiee || ['programmee', 'envoyee', 'publiee'].includes(prec.publication_auto?.statut));
 	}
+	/** ce qui empêche une vidéo décidée de partir chez Post for Me, en mots simples ; null si rien */
+	function raisonAttente(c, e, v, pa) {
+		if (!(pa.actif && pa.service === 'postforme' && (pa.comptes || []).length)) return 'La publication automatique est arrêtée (Coulisses › Publication auto) : elle ne partira pas tant qu’elle est arrêtée.';
+		if (!clePFM()) return 'Ta clé Post for Me manque (Coulisses › Publication auto).';
+		if (!v.publication) return 'Ses textes de publication ne sont pas encore prêts.';
+		if (!controleOk(c, v)) return 'Elle a changé depuis son contrôle : le contrôleur doit la revalider avant qu’elle parte (il le fait tout seul, Clap ouvert).';
+		if (!partiePrecedenteOk(e, v)) return 'Elle attend que la partie précédente de la série soit partie.';
+		return null;
+	}
+	/** une vidéo décidée qui a raté son heure : elle part dès que possible, et la page dit pourquoi elle part en retard */
+	function enRetard(c, id, raison) {
+		modifier(c, (e) => { const v = e.videos?.[id]; if (!v?.diffusion || v.publication_auto || v.publiee || v.diffusion.decalee) return;
+			v.diffusion = {...v.diffusion, decalee: {de: v.diffusion.prevue, raison, quand: new Date().toISOString()}}; delete v.attente_envoi; });
+		journal('publication en retard', c, id, raison);
+	}
 	async function suivrePublications() {
 		if (!clePFM()) return;
 		for (const cpt of liste().comptes) {
@@ -178,9 +193,16 @@ export function installer(ctx) {
 			const suivis = [...Object.values(e.videos || {}).map((v) => ({v, type: 'video'})), ...(e.compilations || []).filter((x) => x.publication_auto).map((x) => ({v: x, type: 'compil'}))];
 			for (const {v, type} of suivis) {
 				const p = v.publication_auto;
-				// une vidéo décidée (« Je publie », ou Pilote) part chez Post for Me ; la partie N d'une série attend la partie N-1
-				if (type === 'video' && pa.actif && pa.service === 'postforme' && !p && !v.publiee && v.diffusion?.mode === 'auto' && v.publication && controleOk(cpt.id, v) && partiePrecedenteOk(e, v)) {
-					try { await publierVideo(cpt.id, v.id, {maintenant: v.diffusion.quand === 'maintenant', manuel: v.diffusion.par === 'toi'}); } catch {}
+				// une vidéo décidée (« Je publie », ou Pilote) part chez Post for Me ; la partie N d'une série attend la partie N-1.
+				// Jamais en silence : ce qui la retient est écrit sur la vidéo (attente_envoi). Elle garde toujours sa date et son heure
+				// de base (règle du propriétaire) ; si cette heure est passée (Clap fermé), elle part dès que possible, en le disant
+				// (diffusion.decalee).
+				if (type === 'video' && !p && !v.publiee && v.diffusion?.mode === 'auto') {
+					const pourquoi = raisonAttente(cpt.id, e, v, pa);
+					if (pourquoi) { if (v.attente_envoi !== pourquoi) modifier(cpt.id, (x) => { const y = x.videos?.[v.id]; if (y && !y.publication_auto) y.attente_envoi = pourquoi; }); continue; }
+					const ratee = v.diffusion.quand !== 'maintenant' && v.diffusion.prevue && new Date(v.diffusion.prevue).getTime() < Date.now() - 15 * 60000;
+					if (ratee) enRetard(cpt.id, v.id, v.attente_envoi || 'Clap était fermé à son heure (c’est lui qui l’envoie chez Post for Me).');
+					try { await publierVideo(cpt.id, v.id, {maintenant: ratee || v.diffusion.quand === 'maintenant', manuel: v.diffusion.par === 'toi'}); } catch {}
 					continue;
 				}
 				if (!p || !p.post_id || !p.ref || !(p.statut === 'envoyee' || p.statut === 'programmee')) continue;
@@ -407,6 +429,15 @@ export function installer(ctx) {
 			x.publication_essais = Math.max(x.publication_essais || 0, x.publication_auto?.essais || 0);
 			delete x.publication_auto; delete x.diffusion; x.pas_par_pilote = true; });
 		envoyer(res, 200, JSON.stringify({ok: true, message: 'Elle ne partira pas : elle t’attend de nouveau, prête à publier quand tu veux.'}));
+	},
+	// « Qu'elle parte toute seule » : une vidéo décidée pendant que la publication automatique était arrêtée (elle attendait le
+	// téléphone) part maintenant par Post for Me, à son heure (ou au prochain créneau libre si son heure est passée)
+	async 'POST /api/publier/auto'(req, res) {
+		const {compte, video} = await corpsJson(req); const c = compteDe(compte), e = lire(c), v = e.videos?.[video], pa = e.publication_auto || {};
+		if (!v?.diffusion || v.publiee || v.publication_auto) return envoyer(res, 400, JSON.stringify({erreur: 'Rien à changer pour cette vidéo.'}));
+		if (!(pa.actif && pa.service === 'postforme' && (pa.comptes || []).length)) return envoyer(res, 400, JSON.stringify({erreur: 'Active d’abord la publication automatique (Coulisses › Publication auto).'}));
+		modifier(c, (x) => { const y = x.videos?.[video]; if (y?.diffusion) y.diffusion.mode = 'auto'; });
+		envoyer(res, 200, JSON.stringify({ok: true, message: 'Elle partira toute seule, par Post for Me.'}));
 	},
 	// « Réessayer l'envoi » : une vidéo déjà décidée dont l'envoi chez Post for Me a échoué (ce clic vaut un nouvel accord).
 	async 'POST /api/publier/reessayer'(req, res) {

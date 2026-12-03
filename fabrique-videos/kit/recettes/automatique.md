@@ -9,8 +9,10 @@ Sur un compte où l'utilisateur l'a allumé (`pilote` = {actif, plafond_mois, he
 atteint**. Tu n'as rien de spécial à faire : tout arrive par les demandes habituelles.
 - **Chaque jour, à partir de l'heure choisie**, `outils/pilote.py` (lancé par `attendre.py`) prépare **la veille** les
   vidéos du **lendemain** du programme : une demande `nouvelle_video` par entrée (`plan`, `jour`, `heure`, `source` =
-  "pilote"), **une à la fois** (la suivante arrive quand la précédente est écrite). Celles du jour même pas encore faites
-  passent avant. Fais-la comme toujours, **avec le même soin qu'à la main**.
+  "pilote"), **une à la fois** (la suivante arrive quand la précédente est écrite), **et seulement celles du lendemain**
+  (règle du propriétaire : ni celles du jour pas encore faites, ni un jour manqué). Fais-la comme toujours, **avec le même
+  soin qu'à la main**, et garde-lui **sa date et son heure** (`publier` = {jour, heure} de l'entrée, `plan[<plan>].faite`) :
+  une vidéo retenue par le contrôleur garde ce créneau ; l'utilisateur la valide et elle part à l'heure prévue.
 - **« Je paie la voix »** : le serveur (`app/auto.mjs`) envoie `payer_voix` {video, accroche: celle que tu as conseillée,
   prix, source: "pilote"} seulement si la voix entre dans le plafond (voix payées ce mois-ci + voix accordées pas encore
   faites). Ajoute `--pilote` à `outils/voix.py … --oui` : l'outil refuse tout seul au-delà. Au-dessus du plafond, la carte
@@ -26,10 +28,9 @@ atteint**. Tu n'as rien de spécial à faire : tout arrive par les demandes habi
 - Une vidéo `echappe`, `course` ou `illusion` est toujours sans voix et sans dépense (hors plafond) : suis sa recette
   (`recettes/styles/<id>.md`) ; pour une illusion, c'est toi qui écris l'accroche et le défi. Pour une course, jamais de
   nouveau calcul pour changer le vainqueur.
-- **Rattrapage** (`nouvelle_video` avec `"rattrapage": true`) : ce jour-là, l'ordinateur était éteint ou Clap fermé à
-  l'heure de Pilote. Fais la vidéo de la même façon, mais son heure prévue est passée : donne-lui (`publier` = {jour, heure})
-  la prochaine heure libre parmi les `horaires`, au plus une vidéo de rattrapage en plus par jour, jamais deux vidéos à moins
-  de 2 h d'écart, quitte à les étaler sur les jours suivants.
+- **Pas de rattrapage** : une entrée du programme dont le jour est passé sans être tournée n'est plus refaite par Pilote ;
+  sa case reste à l'utilisateur (la tourner, la remplacer ou la retirer depuis le programme). Si une demande ancienne arrive
+  encore avec `"rattrapage": true`, fais-la normalement, sans toucher aux autres vidéos.
 - **Le programme prolongé** (`prolonger_programme` {de, a, par_jour} avec `source` = "pilote") : Pilote le demande tout seul
   quand il reste moins de 4 jours de programme. Fais-le comme dans `CLAUDE.md`, sans toucher aux jours existants ni à
   `plan_debut`. Réponse : « Ton programme continue jusqu'au… ».

@@ -286,6 +286,28 @@ const ENV_CLAUDE = (() => { const e = {...process.env, PYTHONUTF8: '1', PYTHONIO
 /** arrête un programme lancé par Clap, et sous Windows tout ce qu'il a lancé (Claude passe par cmd) */
 const tuer = (p) => { try { if (WIN && p?.pid) spawn('taskkill', ['/pid', String(p.pid), '/T', '/F'], {windowsHide: true, stdio: 'ignore'}).on('error', () => {}); else p?.kill(); } catch {} };
 const lancer = (cmd, args, env = ENV_CLAUDE) => spawn(cmd, args, {cwd: RACINE, shell: WIN, windowsHide: true, env});
+/** Le dossier de Clap déclaré « de confiance » pour Claude (ce que Claude Code fait accepter une fois, à la main, dans une fenêtre) :
+ *  sans cela, Claude en coulisses ignore les autorisations de Clap (.claude/settings.json) et refuse ses outils un par un (journal
+ *  du propriétaire, 3 décembre 2026 : « Ignoring 79 permissions.allow entries… this workspace has not been trusted »). L'option
+ *  --settings n'y change rien. On n'écrit que si le réglage manque ; un fichier illisible n'est jamais touché. */
+function confianceAjoutee(texte, cle) {
+	let j; try { j = JSON.parse(texte); } catch { return null; }
+	if (!j || typeof j !== 'object' || Array.isArray(j)) return null;
+	if (!j.projects || typeof j.projects !== 'object' || Array.isArray(j.projects)) j.projects = {};
+	if (j.projects[cle]?.hasTrustDialogAccepted === true) return null;
+	j.projects[cle] = {...(j.projects[cle] || {}), hasTrustDialogAccepted: true};
+	return JSON.stringify(j, null, 2);
+}
+function faireConfiance() {
+	const f = path.join(process.env.CLAUDE_CONFIG_DIR || os.homedir(), '.claude.json');
+	try {
+		// pas encore de fichier : Claude le crée à son premier travail, et le réglage est ajouté au suivant
+		let t; try { t = fs.readFileSync(f, 'utf8'); } catch { return; }
+		const n = confianceAjoutee(t, RACINE.replace(/\\/g, '/')); if (!n) return;
+		const tmp = f + '.clap-tmp'; fs.writeFileSync(tmp, n, {mode: 0o600}); fs.renameSync(tmp, f);
+		journal('Claude : le dossier de Clap est maintenant « de confiance », ses autorisations s’appliquent');
+	} catch (e) { journal('Claude, confiance :', String(e)); }
+}
 function connecte() {
 	return new Promise((ok) => { let o = ''; const p = lancer('claude', ['auth', 'status', '--json']);
 		p.stdout.on('data', (b) => (o += b)); p.on('error', () => ok(false)); p.on('close', () => { try { ok(!!JSON.parse(o).loggedIn); } catch { ok(false); } }); });
@@ -370,8 +392,8 @@ function consignesPour(C, type) {
 function claudeTache(consigne, id, poste = null, type = null) {
 	return new Promise((ok) => {
 		const ctx = {id, poste};
-		// --settings : les autorisations de Clap (ses outils, la recherche web) sont données au lancement ; sans cela, Claude
-		// en coulisses ne les lit pas tant que le dossier n'a jamais été ouvert « de confiance », et tout lui est refusé.
+		// les autorisations de Clap (ses outils, la recherche web) ne s'appliquent que dans un dossier « de confiance » : faireConfiance()
+		faireConfiance();
 		// --mcp-config : l'outil « recette » (app/recettes-mcp.mjs) qui donne les recettes de Clap, ouvertes en mémoire par ce serveur ;
 		// --strict-mcp-config : seulement lui (les autres outils de l'ordinateur ne s'en mêlent pas)
 		const p = lancer('claude', ['-p', '--settings', '.claude/settings.json', '--permission-mode', 'acceptEdits', '--mcp-config', 'app/mcp.json', '--strict-mcp-config', '--output-format', 'stream-json', '--verbose'], {...ENV_CLAUDE, CLAP_DEMANDE: String(id)});
@@ -623,11 +645,27 @@ function peutDemarrer(d) {
 	}
 	return true;
 }
+/** une demande restée « en cours » sans personne pour la faire (Clap fermé ou ordinateur éteint en plein travail) : elle
+ *  reprend toute seule (sinon elle bloquerait la chaîne pour toujours, et Pilote, qui lance une vidéo à la fois, attendrait
+ *  sans fin ; vu le 3 décembre 2026). Une demande réellement en train de se faire a toujours un poste ouvert. */
+function reprendreAbandonnees() {
+	const actives = new Set([...chef.postes.values()].map((x) => x.travail?.id).filter(Boolean));
+	for (const c of liste().comptes) {
+		const ids = (lire(c.id).demandes || []).filter((d) => d.statut === 'en_cours' && !actives.has(d.id)).map((d) => d.id);
+		if (!ids.length) continue;
+		modifier(c.id, (e) => { for (const d of e.demandes || []) if (ids.includes(d.id) && d.statut === 'en_cours' && !actives.has(d.id)) {
+			d.reprise = (d.reprise || 0) + 1;
+			// trois reprises sans aboutir : elle s'arrête et le dit, au lieu de tourner en rond
+			if (d.reprise > 3) { d.statut = 'erreur'; d.reponse = 'Cette demande s’est arrêtée plusieurs fois en route (Clap fermé ou ordinateur éteint pendant le travail). Relance-la quand Clap peut rester ouvert.'; }
+			else d.statut = 'en_attente'; } });
+		journal('demandes abandonnées, reprises', c.id, ids.join(','));
+	}
+}
 async function boucleChef() {
 	let pilote = 0;
 	for (;;) {
 		try {
-			if (Date.now() - pilote > 60000) { pilote = Date.now(); try { execFileSync(PY, [path.join(RACINE, 'outils', 'attendre.py'), '0', ...(AUTO ? ['--pilote'] : [])], {cwd: RACINE, stdio: 'ignore', timeout: 30000}); } catch {} }
+			if (Date.now() - pilote > 60000) { pilote = Date.now(); reprendreAbandonnees(); try { execFileSync(PY, [path.join(RACINE, 'outils', 'attendre.py'), '0', ...(AUTO ? ['--pilote'] : [])], {cwd: RACINE, stdio: 'ignore', timeout: 30000}); } catch {} }
 			if (chef.arret) return;
 			if (!licenceOk()) { await pause(5000); continue; }
 			// les recettes doivent s'ouvrir (licence active sur cet ordinateur) : sinon Claude ne saurait pas travailler
@@ -1598,6 +1636,33 @@ async function apercusPlans() {
 	finally { apercusEnCours = false; }
 }
 setInterval(() => { apercusPlans(); }, 30e3); setTimeout(() => apercusPlans(), 8000);
+/** La nuit du 2 au 3 décembre 2026 (journal du propriétaire), Clap n'a rien fait de 18 h 54 à 0 h 12, l'heure de son retour : même
+ *  les minuteries de Pilote se sont tues, l'ordinateur avait mis Clap en sommeil. Deux choses désormais :
+ *  1. tant que Pilote est allumé sur un compte, Clap demande à Windows de ne pas mettre l'ordinateur en veille quand personne n'y
+ *     touche (l'écran, lui, peut s'éteindre) ; fermer le capot ou choisir « Mettre en veille » l'endort quand même ;
+ *  2. toute coupure de plus de 5 minutes est écrite dans le journal, avec ses heures (le rapport pour l'aide la montre). */
+const SOMMEIL_COUPURE = 5 * 60e3;
+function coupureVue(avant, maintenant) { return maintenant - avant > SOMMEIL_COUPURE ? {de: new Date(avant).toISOString(), a: new Date(maintenant).toISOString(), minutes: Math.round((maintenant - avant) / 60e3)} : null; }
+// le petit programme Windows qui tient l'ordinateur éveillé (SetThreadExecutionState : système requis, en continu), tant que Clap vit
+const EVEIL_PS = (pid) => `Add-Type -Namespace Clap -Name Eveil -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'
+while (Get-Process -Id ${pid} -ErrorAction SilentlyContinue) { [Clap.Eveil]::SetThreadExecutionState([uint32]2147483649) | Out-Null; Start-Sleep -Seconds 50 }`;
+let eveil = null, battement = Date.now();
+function garderEveille() {
+	let besoin = false; try { besoin = liste().comptes.some((c) => lire(c.id).pilote?.actif); } catch {}
+	if (besoin && !eveil && WIN) {
+		try {
+			eveil = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(EVEIL_PS(process.pid), 'utf16le').toString('base64')], {windowsHide: true, stdio: 'ignore'});
+			eveil.on('error', () => { eveil = null; }); eveil.on('exit', () => { eveil = null; });
+			journal('veille : Pilote est allumé, l’ordinateur reste éveillé tant que Clap est ouvert');
+		} catch (e) { eveil = null; journal('veille :', String(e)); }
+	} else if (!besoin && eveil) { try { eveil.kill(); } catch {} eveil = null; journal('veille : Pilote éteint, l’ordinateur peut se mettre en veille'); }
+}
+setInterval(() => {
+	const maintenant = Date.now(), c = coupureVue(battement, maintenant); battement = maintenant;
+	if (c) journal(`coupure : Clap n’a pas pu travailler pendant ${c.minutes} minutes (de ${c.de} à ${c.a}) : ordinateur en veille ou Clap mis en pause par Windows`);
+	garderEveille();
+}, 30e3);
+setTimeout(() => garderEveille(), 10000);
 Object.assign(routes, {
 	async 'POST /api/compilation'(req, res) {
 		const {compte, id, publiee} = await corpsJson(req);
