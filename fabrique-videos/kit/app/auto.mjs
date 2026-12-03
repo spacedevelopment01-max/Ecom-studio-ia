@@ -112,6 +112,10 @@ export function installer(ctx) {
 				// la couverture choisie par Clap (l'image la plus forte, `couverture` de config.json, celle de couverture.jpg) : sans
 				// elle, chaque réseau prenait la première image venue (vu le 3 décembre 2026)
 				const couv = couvertureMs(path.join(path.dirname(f), 'config.json'), duree);
+				// TikTok reçoit la vidéo seule, sans moment de couverture : depuis la 2.74 (couverture envoyée), la première vidéo
+				// programmée est partie sur YouTube et Instagram mais pas sur TikTok (3 décembre 2026). Champ `media` de la
+				// configuration TikTok de Post for Me (il remplace celui de la publication, pour TikTok seulement).
+				tiktok.media = [{url: j.media_url}];
 				const corps = {caption: legende, social_accounts: comptesP.map((a) => a.id), media: [{url: j.media_url, thumbnail_timestamp_ms: couv}], external_id: ref,
 					scheduled_at: futur ? new Date(prevue).toISOString() : null,
 					platform_configurations: {

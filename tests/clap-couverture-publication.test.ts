@@ -27,4 +27,9 @@ describe("la couverture part avec la publication", () => {
     expect(s).toContain("media: [{url: j.media_url, thumbnail_timestamp_ms: 2000}]");
     expect(s).not.toContain("media: [{url: j.media_url}]");
   });
+  it("TikTok reçoit la vidéo sans moment de couverture (2.76 : TikTok manquait depuis la 2.74)", () => {
+    expect(s).toContain("tiktok.media = [{url: j.media_url}];");
+    const i = s.indexOf("tiktok.media = [{url: j.media_url}];");
+    expect(i).toBeGreaterThan(s.indexOf("const tiktok = {")); expect(i).toBeLessThan(s.indexOf("tiktok, tiktok_business: tiktok,"));
+  });
 });

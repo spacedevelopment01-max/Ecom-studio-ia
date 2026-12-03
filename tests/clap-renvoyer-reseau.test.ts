@@ -51,6 +51,8 @@ describe("un réseau qui refuse la vidéo", () => {
     expect(envois).toHaveLength(1);
     expect(envois[0].social_accounts).toEqual(["tt1"]);
     expect(envois[0].external_id).toBe("clap/a/v1/2");
+    expect(envois[0].platform_configurations.tiktok.media).toEqual([{url: "https://m/x"}]);
+    expect(envois[0].media[0].thumbnail_timestamp_ms).toBe(1000);
     const p = etat.videos.v1.publication_auto;
     expect(p.statut).toBe("envoyee");
     expect(p.precedents.map((x: any) => [x.reseau, x.post_id])).toEqual([["youtube", "sp_1"], ["instagram", "sp_1"]]);
