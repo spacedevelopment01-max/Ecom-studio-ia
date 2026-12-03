@@ -11,6 +11,8 @@ hasard dans une catégorie.
              [{"situation": "porte-claque", "sur": "la porte claque"}, {"situation": "pluie", "t": 3.2, "duree": 10}, …]
              "sur" = les mots dits à ce moment (le son tombe au début du premier mot ; "fin": true pour la fin du dernier),
              ou "t" = le temps exact en secondes ; "volume" et "duree" facultatifs (sinon ceux de la situation)
+             chaque son commence dans le plan où l'on voit ce qui le produit et s'arrête à la fin de ce plan (plans.tsx) ;
+             "plans": n = il dure n plans, quand les plans suivants le montrent aussi (la pluie qui continue)
            trouve pour chacun le meilleur son (ceux que la chaîne a le moins entendus d'abord, jamais deux fois le même dans
            une vidéo), le cale, règle son volume selon son type (toujours sous la voix), vérifie qu'il n'y en a ni trop ni
            trop rapprochés, et écrit "sons" dans config.json (les sons de base déjà écrits à la main sont gardés).
@@ -72,6 +74,34 @@ def proches(texte, S, n=5):
     return sorted(S, key=lambda s: -note(s))[:n]
 
 
+def bornes_plans(d):
+    """les plans de la vidéo [(début, fin)], lus dans <dossier>/plans.tsx (les lignes « [début, fin, () => … »), dans l'ordre"""
+    try: t = (pathlib.Path(d) / 'plans.tsx').read_text(encoding='utf-8')
+    except Exception: return []
+    i = t.find('export const PLANS')
+    if i < 0: return []
+    B = [(float(a), float(b)) for a, b in re.findall(r'(?m)^\s*\[\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,', t[i:])]
+    return sorted(B)
+
+
+def fin_du_plan(t, plans, n=1):
+    """un son ne dure que tant qu'on voit ce qui le produit : la fin du plan où il commence, ou des n plans à partir de
+    celui-là (« plans » dans bruitages.json) ; None si les plans sont inconnus"""
+    k = next((j for j, (a, b) in enumerate(plans) if a - 0.05 <= t < b), None)
+    if k is None: return None
+    return plans[min(len(plans) - 1, k + max(1, int(n)) - 1)][1]
+
+
+AMBIANCES = None
+def est_ambiance(fichier):
+    """ce son de la banque est-il une ambiance (un son qui dure : pluie, vent, foule…) ?"""
+    global AMBIANCES
+    if AMBIANCES is None:
+        A = {s['id'] for s in situations() if s.get('type') == 'ambiance'}
+        AMBIANCES = {x['fichier'] for x in catalogue() if any(s[0] in A for s in x.get('situations') or [])}
+    return fichier in AMBIANCES or bool(re.search(r'bruitages/(vent|eau|orage|feu|nature|vehicule|applaudissements|horloge|tension)/', fichier))
+
+
 def moment(x, mots):
     """le temps du son : "t", ou le début (la fin avec "fin") des mots "sur" dans la voix (minutage.json)"""
     if isinstance(x.get('t'), (int, float)): return float(x['t'])
@@ -92,6 +122,7 @@ def placer(d, compte=None):
     S = {s['id']: s for s in situations()}; C = {x['id']: x for x in catalogue()}
     mots = (lire(d / 'minutage.json', {}) or {}).get('mots') or []
     cfg = lire(d / 'config.json', {}) or {}
+    plans = bornes_plans(d)
     etat = lire(d.parent.parent / 'etat.json', {}) if compte is None else lire(RACINE / 'donnees' / 'comptes' / compte / 'etat.json', {})
     style = ((etat.get('videos') or {}).get(d.name) or {}).get('style') or ''
     compte = compte or d.parent.parent.name
@@ -107,10 +138,16 @@ def placer(d, compte=None):
         if not s['sons']: refus.append(f"« {s['fr']} » : la banque n’a aucun son sûr pour cette situation, je n’en mets pas"); continue
         t = moment(x, mots)
         if t is None: refus.append(f"« {s['fr']} » : je ne trouve pas les mots « {x.get('sur')} » dans la voix"); continue
-        monte = 0.0
+        # chaque son appartient à l'image qui le produit : il commence dans le plan où on la voit, et s'arrête à la fin de ce plan
+        # (ou des n plans suivants, « plans » dans bruitages.json, quand eux aussi la montrent) ; jamais il ne déborde sur
+        # une autre image
+        nplans = max(1, int(x.get('plans') or 1))
+        fin_plan = fin_du_plan(t, plans, nplans)
+        limite = (fin_plan - 0.25) if fin_plan is not None else 1e9   # le dernier moment où il peut encore commencer
+        vu, monte = t, 0.0
         if s['type'] != 'ambiance' and not isinstance(x.get('t'), (int, float)):
             b = blanc_apres(t, mots)
-            if b is not None: t = b            # dans le blanc juste après les mots : on l'entend
+            if b is not None and b <= limite: t = b            # dans le blanc juste après les mots : on l'entend
             elif any(float(w['s']) - 0.05 <= t <= float(w['e']) + 0.05 for w in mots): monte = 0.1   # pas de blanc proche : un peu plus fort
         L = [i for i in s['sons'] if i in C and i not in pris]
         if not L: refus.append(f"« {s['fr']} » : plus de son différent pour cette situation dans cette vidéo"); continue
@@ -120,44 +157,56 @@ def placer(d, compte=None):
         son = C[L[0]]; pris.add(son['id'])
         vol = min(float(x.get('volume', s['volume'])) + monte, {'discret': 0.3, 'ambiance': 0.3, 'action': 0.45, 'jeu': 0.4, 'fort': 0.5}[s['type']])
         duree = float(x['duree']) if x.get('duree') else (min(30.0, float(s.get('duree', 12))) if s['type'] == 'ambiance' else None)
-        poses.append([round(max(0.0, t), 2), son['fichier'], round(vol, 2)] + ([round(duree, 1)] if duree else []) + [s['id'], s['type']])
+        poses.append({'t': round(max(0.0, t), 2), 'vu': vu, 'son': son['fichier'], 'vol': round(vol, 2), 'duree': duree, 'nplans': nplans,
+                      'fin_plan': fin_plan, 'limite': limite, 'sit': s['id'], 'type': s['type']})
     # une action qu'on voit n'est jamais retirée : si elle tombe pendant le son d'avant, elle se décale juste après lui (au plus
-    # 2 s plus tard, et dans un blanc de la voix si l'un est tout près). Les ambiances (pluie, vent…) ne comptent pas.
-    poses.sort(key=lambda p: p[0])
+    # 2 s plus tard, dans un blanc de la voix si l'un est tout près, et jamais hors de son image : sinon elle reste à sa place).
+    # Les ambiances (pluie, vent…) ne comptent pas.
+    poses.sort(key=lambda p: p['t'])
     duree_de = {x['fichier']: float(x.get('duree') or 0.5) for x in C.values()}
     garde, fin_avant = [], -9.0
     for p in poses:
-        if p[-1] == 'ambiance': garde.append(p); continue
-        voulu = p[0]
-        if p[0] < fin_avant:
+        if p['type'] == 'ambiance': garde.append(p); continue
+        voulu = p['t']
+        if p['t'] < fin_avant:
             t2 = round(fin_avant, 2); b = blanc_apres(t2, mots, maxi=0.6)
             if b is not None and b - t2 <= 0.6: t2 = b
-            if t2 - voulu > 2.0: refus.append(f"{p[1]} à {voulu} s : la seconde d’avant est déjà pleine de sons, retiré"); continue
-            p[0] = t2
-        n, e = REPETE.get(p[-2], (1, 0))
-        fin_avant = p[0] + min(1.2, duree_de.get(p[1], 0.5)) + (n - 1) * e + 0.1
+            if t2 - voulu > 2.0: refus.append(f"{p['son']} à {voulu} s : la seconde d’avant est déjà pleine de sons, retiré"); continue
+            if t2 <= p['limite']: p['t'] = t2
+        n, e = REPETE.get(p['sit'], (1, 0))
+        fin_avant = p['t'] + min(1.2, duree_de.get(p['son'], 0.5)) + (n - 1) * e + 0.1
         garde.append(p)
     # trop de sons pour la durée : seuls les petits sons discrets partent (les derniers d'abord), jamais une action
     duree_v = float(cfg.get('duree') or (mots[-1]['e'] if mots else 30))
     jeu = style in JEUX; plafond = max(3, int(duree_v / (2 if jeu else 2.5)))
-    ponct = [q for q in garde if q[-1] != 'ambiance']
-    for q in reversed([q for q in ponct if q[-1] == 'discret']):
-        if len([x for x in garde if x[-1] != 'ambiance']) <= plafond: break
-        garde.remove(q); refus.append(f"{q[1]} à {q[0]} s : trop de bruitages pour {duree_v:.0f} s, ce petit son est retiré")
+    for q in reversed([q for q in garde if q['type'] == 'discret']):
+        if len([x for x in garde if x['type'] != 'ambiance']) <= plafond: break
+        garde.remove(q); refus.append(f"{q['son']} à {q['t']} s : trop de bruitages pour {duree_v:.0f} s, ce petit son est retiré")
+    # la fin de chaque son : jamais après la fin de son image (un fondu de 0,3 s au plus au changement de plan)
+    for p in garde:
+        if p['fin_plan'] is None: continue
+        reste = p['fin_plan'] + 0.3 - p['t']
+        long = p['duree'] if p['duree'] is not None else duree_de.get(p['son'], 0.5) * 1.05
+        if long > reste: p['duree'] = round(max(0.4, reste), 2)
     # config.json : les sons de la banque sont remplacés ; les autres (sons de base écrits à la main) restent
     anciens = [s for s in cfg.get('sons') or [] if isinstance(s, list) and len(s) >= 2 and not str(s[1]).startswith('bruitages/')]
     # une suite de coups (« toc-toc-toc ») : le même son répété ; il compte pour un seul bruitage dans les règles ci-dessus
     joues = []
     for p in garde:
-        n, e = REPETE.get(p[-2], (1, 0))
-        joues += [[round(p[0] + k * e, 2)] + p[1:-2] for k in range(n)]
+        n, e = REPETE.get(p['sit'], (1, 0))
+        for k in range(n):
+            t0 = round(p['t'] + k * e, 2)
+            if p['fin_plan'] is not None and k and t0 > p['fin_plan'] - 0.1: break
+            du = p['duree'] if p['duree'] is None or p['fin_plan'] is None else round(min(p['duree'], max(0.3, p['fin_plan'] + 0.3 - t0)), 2)
+            joues.append([t0, p['son'], p['vol']] + ([du] if du is not None or p['nplans'] > 1 else []) + ([p['nplans']] if p['nplans'] > 1 else []))
     cfg['sons'] = sorted(anciens + joues, key=lambda s: float(s[0]))
     (d / 'config.json').write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding='utf-8')
     for p in garde:
-        i = next((x['id'] for x in C.values() if x['fichier'] == p[1]), None)
+        i = next((x['id'] for x in C.values() if x['fichier'] == p['son']), None)
         if i: U[i] = U.get(i, 0) + 1
     FU.parent.mkdir(parents=True, exist_ok=True); FU.write_text(json.dumps(U), encoding='utf-8')
-    r = {'poses': [{'t': p[0], 'son': p[1], 'volume': p[2], 'situation': p[-2], **({'duree': p[3]} if len(p) > 5 else {}), **({'coups': REPETE[p[-2]][0]} if p[-2] in REPETE else {})} for p in garde], 'refus': refus}
+    r = {'poses': [{'t': p['t'], 'son': p['son'], 'volume': p['vol'], 'situation': p['sit'], **({'duree': p['duree']} if p['duree'] is not None else {}),
+                    **({'coups': REPETE[p['sit']][0]} if p['sit'] in REPETE else {})} for p in garde], 'refus': refus}
     print(json.dumps(r, ensure_ascii=False, indent=1))
     return r
 

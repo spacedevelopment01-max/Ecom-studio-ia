@@ -93,13 +93,21 @@ def preparer_moteur(D):
     try: G = {x['fichier']: float(x.get('gain', 1)) for x in json.loads((M / 'public' / 'bruitages' / 'catalogue.json').read_text(encoding='utf-8'))}
     except Exception: G = {}
     sons = []
+    import bruitages
+    plans = bruitages.bornes_plans(D)
     for x in cfg.get('sons') or []:
         if not isinstance(x, list) or len(x) < 2: continue
         n = str(x[1])
         if n.startswith('bruitages/'):
             if G and n not in G: print(f'⚠️ Bruitage retiré de la banque, non joué : {n}'); continue
             v = float(x[2]) if len(x) > 2 and x[2] is not None else 0.3
-            x = [x[0], n, round(v * G.get(n, 1), 4)] + list(x[3:4])
+            d = float(x[3]) if len(x) > 3 and x[3] is not None else None
+            # chaque son s'arrête avec l'image qui le produit (la pluie ne tombe pas jusqu'à la fin de la vidéo, un son long ne
+            # déborde pas sur le plan suivant) : à la fin de son plan, ou des n plans écrits en 5e position par outils/bruitages.py
+            f = bruitages.fin_du_plan(float(x[0]), plans, int(x[4]) if len(x) > 4 and isinstance(x[4], (int, float)) else 1)
+            if f is not None:
+                d = max(0.3, min(d if d is not None else (30.0 if bruitages.est_ambiance(n) else 6.0), f + 0.3 - float(x[0])))
+            x = [x[0], n, round(v * G.get(n, 1), 4)] + ([round(d, 2)] if d is not None else [])
         sons.append(x)
     cfg['sons'] = sons
     (C / 'config.json').write_text(json.dumps(cfg, ensure_ascii=False), encoding='utf-8')

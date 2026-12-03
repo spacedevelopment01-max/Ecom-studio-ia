@@ -156,7 +156,8 @@ export const Film: React.FC = () => {
 				const banque = n.startsWith('bruitages/'), long = /bruitages\/(vent|eau|orage|feu|nature|vehicule|applaudissements|horloge|tension)\//.test(n);
 				return (
 					<Sequence key={'s' + i} from={fr(s)} durationInFrames={fr(d ?? (long ? 30 : banque ? 6 : 1.5))}>
-						<Audio src={staticFile(banque ? n : `sons/${n}.wav`)} volume={(f) => (v ?? (banque ? 0.3 : 0.4)) * NIVEAU_SONS * Math.min(1, Math.max(0, (fr(d ?? (long ? 30 : banque ? 6 : 1.5)) - f) / 4))} playbackRate={banque ? variation(n, s) : 1} />
+						{/* une ambiance (pluie, vent…) s'efface en une demi-seconde à la fin de son plan ; un petit son, en 4 images */}
+						<Audio src={staticFile(banque ? n : `sons/${n}.wav`)} volume={(f) => (v ?? (banque ? 0.3 : 0.4)) * NIVEAU_SONS * Math.min(1, Math.max(0, (fr(d ?? (long ? 30 : banque ? 6 : 1.5)) - f) / (long ? 15 : 4)))} playbackRate={banque ? variation(n, s) : 1} />
 					</Sequence>
 				);
 			})}

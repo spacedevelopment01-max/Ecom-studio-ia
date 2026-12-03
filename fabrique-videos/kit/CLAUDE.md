@@ -362,7 +362,10 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
      d'accord sur ce qu'on y entend. `python3 outils/bruitages.py --situations` donne la liste (et `--pour "<ce qu'on
      voit>"` aide à trouver l'id). Écris `<dossier>/bruitages.json` = les moments où l'on **voit** quelque chose qui fait ce
      bruit : `[{"situation": "porte-claque", "sur": "la porte claque"}, {"situation": "pluie", "sur": "dehors il pleut",
-     "duree": 10}]` (`sur` = les mots dits à ce moment : le son tombe au début du premier ; ou `t` en secondes), puis
+     "duree": 10}]` (`sur` = les mots dits à ce moment : le son tombe au début du premier ; ou `t` en secondes ;
+     **chaque son appartient au plan où l'on voit ce qui le produit** : il commence dans ce plan et s'arrête à sa fin (la
+     pluie, le vent, la foule comme un choc ou une porte), jamais il ne déborde sur une autre image ; si les plans suivants
+     montrent encore la même chose (la pluie continue), ajoute `"plans": <nombre de plans>`), puis
      `python3 outils/bruitages.py --placer <dossier> --compte <compte>` : il choisit le meilleur son (jamais deux fois le même,
      ceux que la chaîne a le moins entendus d'abord), le cale, règle son volume selon son type (toujours sous la voix), retire
      les sons trop nombreux ou trop rapprochés, écrit `sons` dans `config.json` et dit ce qu'il a refusé. **Une situation sans
