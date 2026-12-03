@@ -104,7 +104,10 @@ export function installer(ctx) {
 				const titre = String(P.titre || v.titre || '').slice(0, 100);
 				const duree = Number(json(path.join(dossier(c), 'videos', id, 'verification.json'), {}).duree) || 0;
 				const tiktok = {caption: legende.slice(0, 2200), title: titre, privacy_status: 'public', allow_comment: true, allow_duet: true, allow_stitch: true, is_ai_generated: true};
-				const corps = {caption: legende, social_accounts: comptesP.map((a) => a.id), media: [{url: j.media_url}], external_id: ref,
+				// la couverture choisie par Clap (l'image la plus forte, `couverture` de config.json, celle de couverture.jpg) : sans
+				// elle, chaque réseau prenait la première image venue (vu le 3 décembre 2026)
+				const couv = couvertureMs(path.join(path.dirname(f), 'config.json'), duree);
+				const corps = {caption: legende, social_accounts: comptesP.map((a) => a.id), media: [{url: j.media_url, thumbnail_timestamp_ms: couv}], external_id: ref,
 					scheduled_at: futur ? new Date(prevue).toISOString() : null,
 					platform_configurations: {
 						tiktok, tiktok_business: tiktok,
@@ -126,6 +129,14 @@ export function installer(ctx) {
 		journal('publication', c, id, etat.statut, etat.message || etat.post_id || '');
 		if (etat.statut === 'erreur') throw new Error(etat.message);
 		return etat;
+	}
+	/** le moment de la couverture, en millisecondes : `couverture` de config.json (1 s par défaut, comme outils/rendu.py), jamais
+	 *  après la fin de la vidéo */
+	function couvertureMs(fichierConfig, duree) {
+		const t = Number(json(fichierConfig, {}).couverture);
+		let s = Number.isFinite(t) && t >= 0 ? t : 1;
+		if (duree > 0.5) s = Math.min(s, duree - 0.5);
+		return Math.max(0, Math.round(s * 1000));
 	}
 	/** toutes les 30 s : les vidéos validées à envoyer, et l'état de celles déjà confiées à Post for Me */
 	/** la vidéo longue (compilation faite toute seule) : sur les comptes YouTube cochés seulement, le lendemain à la première heure */
@@ -151,7 +162,7 @@ export function installer(ctx) {
 				const put = await fetch(j.upload_url, {method: 'PUT', headers: {'Content-Type': 'video/mp4'}, body: fs.readFileSync(f), signal: AbortSignal.timeout(40 * 60000)});
 				if (!put.ok) throw new Error('L’envoi de la vidéo longue vers Post for Me a échoué : réessaie plus tard.');
 				const P = x.publication, desc = String(P.description || '').slice(0, 5000);
-				({r, j} = await pfm('/v1/social-posts', {method: 'POST', delai: 5 * 60000, corps: {caption: desc || String(P.titre || ''), social_accounts: yt.map((a) => a.id), media: [{url: j.media_url}], external_id: ref,
+				({r, j} = await pfm('/v1/social-posts', {method: 'POST', delai: 5 * 60000, corps: {caption: desc || String(P.titre || ''), social_accounts: yt.map((a) => a.id), media: [{url: j.media_url, thumbnail_timestamp_ms: 2000}], external_id: ref,
 					scheduled_at: new Date(prevue).toISOString(), platform_configurations: {youtube: {title: String(P.titre || x.titre || '').slice(0, 100), description: desc, privacy_status: 'public', made_for_kids: false, localizations: null}}}}));
 				if (!r.ok) throw new Error(messagePFM(r, j));
 				post = j;
