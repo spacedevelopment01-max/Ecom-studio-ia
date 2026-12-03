@@ -381,7 +381,9 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
    ton (`python3 outils/musique.py --liste` : mystere, peur, suspense, epique, aventure, histoire, joyeuse, comique, energique,
    jeu, science, reveuse, douce, nostalgie, triste, detente) et varie d'une vidéo à l'autre quand le ton change. Si le compte a
    une `musique_preferee` qui commence par `composee:`, prends cette ambiance le plus souvent. Sujet triste ou grave : `douce`,
-   `triste`, ou aucune musique. Volume 0,12 à 0,18 (0,3 à 0,4 pour un SMS à lire). Les musiques toutes faites restent possibles
+   `triste`, ou aucune musique. Volume 0,12 à 0,18 (0,3 à 0,4 pour un SMS à lire). **Sous une voix, la musique reste un fond
+   discret, jamais au premier plan** : le moteur la joue de lui-même loin sous la voix (et plus bas encore quand elle parle) ;
+   ne cherche jamais à la remonter, et si une vidéo avec voix a une musique qui gêne, baisse son volume, ne le monte pas. Les musiques toutes faites restent possibles
    (`moteur/public/musiques/liste.json`), ainsi qu'une musique de l'utilisateur (`perso/<fichier>` = `donnees/musiques/<fichier>`)
    quand `musique_preferee` la désigne. Le client peut demander « Une autre musique » en salle de montage : Clap la compose et
    remonte la vidéo sans toi. Les styles calculés (`echappe`, `course`, `illusion`) gardent leur propre son.

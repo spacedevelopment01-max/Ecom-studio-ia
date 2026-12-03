@@ -16,10 +16,10 @@ describe("le mixage", () => {
     const js = bloc.replace(/: \[number, number\]\[\]/g, "").replace(/export const/g, "const").replace(/\(t: number\)/g, "(t)");
     const baisse = new Function("MOTS0", js + "\nreturn baisseMusique;")([{ w: "Bonjour", s: 1, e: 1.5 }, { w: "toi", s: 1.6, e: 2 }, { w: "Après", s: 5, e: 5.5 }]);
     expect(baisse(0)).toBe(1);
-    expect(baisse(1.7)).toBeCloseTo(0.5);
+    expect(baisse(1.7)).toBeCloseTo(0.4);
     expect(baisse(3.5)).toBe(1);
-    expect(baisse(2.25)).toBeGreaterThan(0.5); expect(baisse(2.25)).toBeLessThan(1);
-    expect(f).toContain("volume: Math.min(mus0.volume, 0.16) * 0.48");
+    expect(baisse(2.25)).toBeGreaterThan(0.4); expect(baisse(2.25)).toBeLessThan(1);
+    expect(f).toContain("volume: Math.min(mus0.volume, 0.16) * 0.34");   // 3 décembre 2026 : « encore trop fortes »
     expect(f).toContain("* (PAROLE.length ? baisseMusique(f / FPS) : 1)");
   });
   it("la voix est mise à niveau avant le mixage, et le niveau final est un seul gain mesuré en deux passes", () => {

@@ -28,7 +28,7 @@ MOTS0.forEach((m) => {
 // Les moments de parole viennent du minutage (mots réunis quand le blanc entre eux fait moins de 0,35 s).
 const PAROLE: [number, number][] = [];
 MOTS0.forEach((m) => { const p = PAROLE[PAROLE.length - 1]; if (p && m.s - p[1] < 0.35) p[1] = Math.max(p[1], m.e); else PAROLE.push([m.s, m.e]); });
-const SOUS_VOIX = 0.5, PENTE = 0.25;   // la musique à la moitié de son volume sous la voix (-6 dB), en 0,25 s
+const SOUS_VOIX = 0.4, PENTE = 0.25;   // la musique à 40 % de son volume sous la voix (-8 dB), en 0,25 s
 /** le facteur de la musique à l'instant t (secondes) : 1 dans les blancs, SOUS_VOIX pendant la parole, avec des pentes douces */
 export const baisseMusique = (t: number) => {
 	let k = 1;
@@ -100,10 +100,17 @@ const SousTitres: React.FC = () => {
 };
 
 // Lilita (titres du dessin animé) et Inter (textes des autres formats), chargées une seule fois.
+// Inter vient en deux fichiers par graisse (le latin, et le latin étendu : ā, ł, ő…) qui ont quelques signes en commun (A,
+// l'espace…). Sans `unicodeRange`, et ajoutés dans l'ordre où ils finissaient de se charger, chaque fenêtre du rendu (4 en même
+// temps) pouvait prendre ces signes dans un fichier différent : les lettres se plaçaient un peu autrement d'une image à
+// l'autre et le texte tremblait (vu le 3 décembre 2026). Le latin étendu ne sert donc qu'à ses propres signes, et les polices
+// s'ajoutent toujours dans le même ordre.
+export const LATIN_ETENDU = 'U+0100-0130, U+0132-0148, U+014A-0151, U+0154-01C3, U+01C5-0254, U+0256-027B, U+027E-0284, U+0286-0290, U+0292-02A4, U+02A6-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9B, U+1E9D-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20AF, U+20B1-20B5, U+20B8-20BA, U+20BC-20BF, U+2113, U+2C7C, U+2C7F, U+A7FF';
 let polices: Promise<void> | null = null;
-export const chargerPolices = () => polices || (polices = Promise.all([
-	['Lilita', 'Lilita.woff2', '400'], ...['400', '600', '800', '900'].flatMap((w) => [['Inter', `polices/Inter-${w}.woff2`, w], ['Inter', `polices/Inter-ext-${w}.woff2`, w]]),
-].map(([nom, f, w]) => new FontFace(nom, `url(${staticFile(f)})`, {weight: w}).load().then((ff) => { (document.fonts as any).add(ff); }).catch(() => {}))).then(() => {}));
+export const chargerPolices = () => polices || (polices = Promise.all(([
+	['Lilita', 'Lilita.woff2', '400'], ...['400', '600', '800', '900'].flatMap((w) => [['Inter', `polices/Inter-${w}.woff2`, w], ['Inter', `polices/Inter-ext-${w}.woff2`, w, LATIN_ETENDU]]),
+] as string[][]).map(([nom, f, w, plage]) => new FontFace(nom, `url(${staticFile(f)})`, {weight: w, ...(plage ? {unicodeRange: plage} : {})}).load().catch(() => null)))
+	.then((L) => { L.forEach((ff) => { if (ff) (document.fonts as any).add(ff); }); }));
 
 // une série : « PARTIE 2/4 » en grand au début, puis en petit dans un coin pendant toute la vidéo
 const Partie: React.FC<{partie: number; total: number}> = ({partie, total}) => {
@@ -127,9 +134,11 @@ export const Film: React.FC = () => {
 		chargerPolices().then(() => continueRender(h));
 	}, [h]);
 	const mus0 = C.musique === undefined ? {fichier: 'sons/marche.wav', volume: 0.16} : C.musique;
-	// avec une voix (réglée à -26 LUFS par outils/rendu.py), la musique (composée à -16 LUFS) est jouée à 48 % du volume (40 % avant le 2 décembre 2026 : « un peu plus, mais juste un peu »)
-	// demandé, jamais plus de 0,16 demandé : environ 12 dB sous la voix dans les blancs, et elle baisse encore quand la voix parle
-	const mus = mus0 && PAROLE.length ? {...mus0, volume: Math.min(mus0.volume, 0.16) * 0.48} : mus0;
+	// avec une voix (réglée à -26 LUFS par outils/rendu.py), la musique (composée à -16 LUFS) est jouée à 34 % du volume
+	// demandé, jamais plus de 0,16 demandé : environ 15 dB sous la voix dans les blancs, et 23 dB sous elle quand elle parle.
+	// 40 % jusqu'au 2 décembre 2026 (« un peu plus, mais juste un peu » : 48 %), puis 34 % le 3 décembre (« les musiques dans
+	// le fond avec une voix parlée sont encore trop fortes » : mesuré 11 dB sous la voix dans les blancs, 17 dB sous elle)
+	const mus = mus0 && PAROLE.length ? {...mus0, volume: Math.min(mus0.volume, 0.16) * 0.34} : mus0;
 	return (
 		<AbsoluteFill style={{background: '#000'}}>
 			{PLANS.map(([a, b, P], i) => (
