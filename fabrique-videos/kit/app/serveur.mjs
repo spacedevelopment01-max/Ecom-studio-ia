@@ -1771,7 +1771,7 @@ async function repondre(req, res, ici) {
 		if (ici === 'telephone' && ACCES.ORDINATEUR_SEULEMENT.has(cleRoute)) return envoyer(res, 403, JSON.stringify({erreur: ACCES.A_FAIRE_SUR_L_ORDINATEUR}));
 		if (!licenceOk() && u.pathname.startsWith('/api/') && !OUVERT_SANS_LICENCE.has(cleRoute)) return envoyer(res, 403, JSON.stringify({erreur: 'Active d’abord ta licence Clap.'}));
 		// depuis le téléphone, une décision qui dépense ou publie n'arrive que confirmée dans la page (« Oui / Non »)
-		if (ici === 'telephone' && req.method === 'POST' && (cleRoute === 'POST /api/demande' || cleRoute === 'POST /api/pilote' || cleRoute === 'POST /api/publier/reessayer')) {
+		if (ici === 'telephone' && req.method === 'POST' && (cleRoute === 'POST /api/demande' || cleRoute === 'POST /api/pilote' || cleRoute === 'POST /api/publier/reessayer' || cleRoute === 'POST /api/publier/renvoyer')) {
 			const brut = await corps(req); let c = {}; try { c = JSON.parse(brut.toString('utf8') || '{}'); } catch {}
 			if (ACCES.confirmationManquante(cleRoute, c)) return envoyer(res, 400, JSON.stringify({erreur: ACCES.A_CONFIRMER}));
 			req.corpsLu = brut;

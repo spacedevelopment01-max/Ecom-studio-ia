@@ -1129,6 +1129,9 @@ const A = {
 	reessayerEnvoi: async (b) => { const v = E.videos?.[b.dataset.id];
 		if (surTel() && !(await confirmer({titre: `Réessayer d’envoyer « ${v?.titre || b.dataset.id} » ?`, texte: 'Elle part tout de suite sur tes réseaux.', oui: 'Oui, réessayer'}))) return;
 		poster('/api/publier/reessayer', {video: b.dataset.id, confirme: true}); },
+	renvoyerEnvoi: async (b) => { const v = E.videos?.[b.dataset.id];
+		if (surTel() && !(await confirmer({titre: `Renvoyer « ${v?.titre || b.dataset.id} » ?`, texte: 'Elle part tout de suite, seulement sur les réseaux qui ne l’ont pas reçue.', oui: 'Oui, la renvoyer'}))) return;
+		poster('/api/publier/renvoyer', {video: b.dataset.id, confirme: true}); },
 	publiee: (b) => poster('/api/publiee', {video: b.dataset.id, publiee: b.dataset.v !== 'non'}),
 	publierAuto: async (b) => { const j = await poster('/api/publier/auto', {video: b.dataset.id}); if (!j.erreur) dire(j.message); },
 	nePlusPublier: async (b) => {
@@ -1912,7 +1915,13 @@ function salleDiffusee(v, titre) {
 	if (!v.publiee && !pa && v.attente_envoi) s += `<div class="message err"><b>Elle ne peut pas partir pour l’instant.</b> ${h(v.attente_envoi)}</div>`;
 	if (d?.decalee) s += `<div class="message">Elle devait partir ${h(quand(new Date(d.decalee.de).getTime()))}, mais n’a pas pu : ${h(d.decalee.raison)} Je l’ai envoyée dès que possible, en retard.</div>`;
 	if (!v.publiee && !pa && d?.mode === 'telephone' && E.publication_auto?.actif) s += `<div class="message">Tu l’as décidée quand la publication automatique était arrêtée : elle t’attend sur ton téléphone. <button type="button" class="btn btn-discret btn-petit" data-a="publierAuto" data-id="${h(v.id)}">Qu’elle parte toute seule</button></div>`;
-	if (pa?.statut === 'publiee') s += `<div class="message ok">Publiée par Clap : ${(pa.resultats || []).map((x) => (x.lien ? `<a href="${h(x.lien)}" target="_blank" rel="noopener">${h(nomReseau(x.reseau))}</a>` : h(nomReseau(x.reseau))) + (x.ok ? ' ✓' : ' ✗' + (x.message ? ' (réponse du réseau, en anglais : « ' + h(x.message) + ' »)' : ''))).join(' · ')}</div>`;
+	if (pa?.statut === 'publiee') {
+		// un réseau qui l'a refusée ne se cache plus dans la ligne verte : il est dit en rouge, avec le bouton pour la lui renvoyer
+		const R = pa.resultats || [], ok = R.filter((x) => x.ok), ko = R.filter((x) => !x.ok), noms = [...new Set(ko.map((x) => nomReseau(x.reseau)))].join(' et ');
+		if (ok.length) s += `<div class="message ok">Publiée par Clap : ${ok.map((x) => (x.lien ? `<a href="${h(x.lien)}" target="_blank" rel="noopener">${h(nomReseau(x.reseau))}</a>` : h(nomReseau(x.reseau))) + ' ✓').join(' · ')}</div>`;
+		if (ko.length) s += `<div class="message err"><b>${h(noms)} ne l’a pas reçue.</b> ${ko.filter((x) => x.message).map((x) => `${h(nomReseau(x.reseau))} a répondu (en anglais) : « ${h(x.message)} ».`).join(' ')}${pa.renvoi_erreur ? ` Le dernier renvoi a échoué : ${h(pa.renvoi_erreur)}` : ''}
+			<div class="rangee"><button type="button" class="btn btn-craie btn-petit" data-a="renvoyerEnvoi" data-id="${h(v.id)}">La renvoyer sur ${h(noms)}</button></div></div>`;
+	}
 	s += `<div class="rangee">${pa?.statut === 'erreur' ? `<button type="button" class="btn btn-craie" data-a="reessayerEnvoi" data-id="${h(v.id)}">Réessayer l’envoi</button>` : ''}
 		${!v.publiee && (pa?.statut === 'programmee' || pa?.statut === 'erreur') ? `<button type="button" class="btn btn-ligne btn-petit" data-a="nePlusPublier" data-id="${h(v.id)}">Ne plus la publier</button>` : ''}
 		${!v.publiee && !pa ? `<button type="button" class="btn btn-craie" data-a="publiee" data-id="${h(v.id)}">Je l’ai publiée</button><button type="button" class="btn btn-ligne btn-petit" data-a="publiee" data-v="non" data-id="${h(v.id)}">Annuler la décision</button>` : ''}

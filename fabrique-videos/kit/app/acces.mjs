@@ -52,7 +52,7 @@ export const A_FAIRE_SUR_L_ORDINATEUR = 'À faire sur l’ordinateur.';
 export function confirmationManquante(cleRoute, corps) {
 	const c = corps || {};
 	if (cleRoute === 'POST /api/demande' && ['payer_voix', 'publier', 'extrait_voix'].includes(c.type)) return c.confirme !== true;
-	if (cleRoute === 'POST /api/pilote' || cleRoute === 'POST /api/publier/reessayer') return c.confirme !== true;
+	if (cleRoute === 'POST /api/pilote' || cleRoute === 'POST /api/publier/reessayer' || cleRoute === 'POST /api/publier/renvoyer') return c.confirme !== true;
 	return false;
 }
 export const A_CONFIRMER = 'Confirme d’abord dans la page (Oui / Non) : rien n’est parti.';

@@ -71,14 +71,17 @@ export function installer(ctx) {
 		const j = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 		return `${j}T${m[1].padStart(2, '0')}:${(m[2] || '00').padStart(2, '0')}:00`;
 	}
-	async function publierVideo(c, id, {maintenant = false, manuel = false} = {}) {
+	const norme = (k) => k === 'tiktok_business' ? 'tiktok' : k;
+	/** `seulement` : publiée sur certains réseaux, refusée par d'autres (« La renvoyer sur TikTok ») : elle repart vers ceux-là
+	 *  seulement, et les réseaux qui l'ont déjà gardent leur résultat (vu le 3 décembre 2026 : TikTok manquait, en silence) */
+	async function publierVideo(c, id, {maintenant = false, manuel = false, seulement = null} = {}) {
 		const cle = clePFM(); if (!cle) throw new Error('Colle d’abord ta clé Post for Me (page « Publication auto »).');
 		const e = lire(c), v = e.videos?.[id], pa = e.publication_auto || {};
 		if (!v) throw new Error('Vidéo introuvable.');
 		// un son TikTok conseillé : il ne s'ajoute que dans l'appli TikTok, donc TikTok attend l'utilisateur (une alerte le prévient)
 		const voulus = v.diffusion?.reseaux;   // les réseaux cochés au moment de « Je publie »
 		const comptesP = pa.service === 'postforme' ? (pa.comptes || []).filter((a) => RESEAUX_OK.has(a.platform) && !(v.son_tiktok && !manuel && /^tiktok/.test(a.platform))
-			&& (!Array.isArray(voulus) || voulus.includes(a.platform === 'tiktok_business' ? 'tiktok' : a.platform))) : [];
+			&& (seulement ? seulement.includes(norme(a.platform)) : (!Array.isArray(voulus) || voulus.includes(norme(a.platform))))) : [];
 		if (!comptesP.length && v.son_tiktok && !manuel) return {attente: 'tiktok'};   // seulement TikTok relié : l'utilisateur publie lui-même avec le son
 		if (!comptesP.length) throw new Error('Choisis d’abord tes réseaux (page « Publication auto »).');
 		if (!v.video?.fichier || /brouillon/.test(v.video.fichier)) throw new Error('La vidéo n’est pas encore finie.');
@@ -88,6 +91,8 @@ export function installer(ctx) {
 		const P = v.publication, prevue = maintenant ? null : heurePrevue(e, v);
 		const futur = !!(prevue && new Date(prevue).getTime() > Date.now() + 2 * 60000);
 		const essai = Math.max(v.publication_auto?.essais || 0, v.publication_essais || 0) + 1, quand = new Date().toISOString(), ref = `clap/${c}/${id}/${essai}`;
+		const avant = seulement ? v.publication_auto || {} : null;
+		const garde = avant ? (avant.resultats || []).filter((x) => !seulement.includes(norme(x.reseau))).map((x) => ({...x, post_id: x.post_id || avant.post_id || null})) : [];
 		let etat;
 		try {
 			// Si un envoi précédent a été coupé en route, Post for Me a peut-être déjà la publication : on ne la double pas.
@@ -121,13 +126,18 @@ export function installer(ctx) {
 				post = j;
 			}
 			etat = {statut: futur ? 'programmee' : 'envoyee', post_id: post.id || null, prevue: futur ? prevue : null, ref,
-				reseaux: comptesP.map((a) => a.platform), comptes: comptesP, resultats: [], quand, essais: essai, manuel, message: ''};
+				reseaux: [...new Set([...garde.map((x) => x.reseau), ...comptesP.map((a) => a.platform)])],
+				comptes: [...(avant?.comptes || []).filter((a) => !seulement.includes(norme(a.platform))), ...comptesP],
+				resultats: [], ...(avant ? {precedents: garde} : {}), quand, essais: essai, manuel, message: ''};
 		} catch (err) {
-			etat = {statut: 'erreur', message: String(err.name === 'TimeoutError' ? 'Post for Me met trop longtemps à répondre : réessaie dans un moment.' : err.message || err), quand, essais: essai, manuel};
+			const message = String(err.name === 'TimeoutError' ? 'Post for Me met trop longtemps à répondre : réessaie dans un moment.' : err.message || err);
+			// un renvoi raté ne fait pas oublier les réseaux où elle est déjà publiée
+			etat = avant ? {...avant, renvoi_erreur: message, essais: essai} : {statut: 'erreur', message, quand, essais: essai, manuel};
 		}
 		modifier(c, (x) => { const vv = x.videos?.[id]; if (vv) { vv.publication_auto = etat; delete vv.attente_envoi; } });
-		journal('publication', c, id, etat.statut, etat.message || etat.post_id || '');
+		journal(avant ? 'renvoi' : 'publication', c, id, etat.renvoi_erreur ? 'erreur' : etat.statut, etat.renvoi_erreur || etat.message || etat.post_id || '');
 		if (etat.statut === 'erreur') throw new Error(etat.message);
+		if (etat.renvoi_erreur) throw new Error(etat.renvoi_erreur);
 		return etat;
 	}
 	/** le moment de la couverture, en millisecondes : `couverture` de config.json (1 s par défaut, comme outils/rendu.py), jamais
@@ -224,8 +234,9 @@ export function installer(ctx) {
 					const b = await pfm('/v1/social-post-results?post_id=' + encodeURIComponent(p.post_id) + '&limit=50', {delai: 15000});
 					if (!b.r.ok) continue;
 					const parCompte = Object.fromEntries((p.comptes || []).map((x) => [x.id, x.platform]));
-					const res = (b.j.data || []).map((x) => ({reseau: parCompte[x.social_account_id] || 'réseau', ok: !!x.success, message: x.success ? '' : texteErreur(x.error), lien: x.platform_data?.url || null}));
-					if (!res.length) continue;
+					const neufs = (b.j.data || []).map((x) => ({reseau: parCompte[x.social_account_id] || 'réseau', ok: !!x.success, message: x.success ? '' : texteErreur(x.error), lien: x.platform_data?.url || null, post_id: p.post_id}));
+					if (!neufs.length) continue;
+					const res = [...(p.precedents || []), ...neufs];   // un renvoi : les réseaux qui l'avaient déjà gardent leur résultat
 					modifier(cpt.id, (x) => { const vv = type === 'video' ? x.videos?.[v.id] : (x.compilations || []).find((y) => y.id === v.id); if (!vv) return;
 						const ok = res.some((y) => y.ok);
 						vv.publication_auto = {...vv.publication_auto, statut: ok ? 'publiee' : 'erreur', resultats: res, message: ok ? '' : (res.find((y) => !y.ok)?.message || 'La publication a échoué.')};
@@ -259,11 +270,12 @@ export function installer(ctx) {
 				if (age > 21 * 24 * H || (v.stats?.maj && Date.now() - new Date(v.stats.maj).getTime() < 6 * H)) continue;
 				const par = {}, erreurs = {};
 				for (const a of p.comptes) {
-					if (!(p.resultats || []).some((x) => x.ok && x.reseau === a.platform)) continue;
+					const fait = (p.resultats || []).find((x) => x.ok && x.reseau === a.platform); if (!fait) continue;
+					const pid = fait.post_id || p.post_id;   // après un renvoi, chaque réseau a sa propre publication chez Post for Me
 					try {
-						const {r, j} = await pfm(`/v1/social-account-feeds/${encodeURIComponent(a.id)}?social_post_id=${encodeURIComponent(p.post_id)}&expand=metrics&limit=5`, {delai: 30000});
+						const {r, j} = await pfm(`/v1/social-account-feeds/${encodeURIComponent(a.id)}?social_post_id=${encodeURIComponent(pid)}&expand=metrics&limit=5`, {delai: 30000});
 						if (!r.ok) { erreurs[a.platform] = r.status; continue; }
-						const it = (j.data || []).find((x) => x.social_post_id === p.post_id) || (j.data || [])[0];
+						const it = (j.data || []).find((x) => x.social_post_id === pid) || (j.data || [])[0];
 						const c = chiffres(it?.metrics); if (c) par[a.platform] = c;
 					} catch {}
 				}
@@ -456,6 +468,16 @@ export function installer(ctx) {
 		const v = lire(c).videos?.[video];
 		if (!v?.diffusion || v.publiee) return envoyer(res, 400, JSON.stringify({erreur: 'Dis d’abord « Je publie » sur cette vidéo.'}));
 		try { const r = await publierVideo(c, video, {maintenant: true, manuel: true}); envoyer(res, 200, JSON.stringify(r)); }
+		catch (e) { envoyer(res, 400, JSON.stringify({erreur: String(e.message || e)})); }
+	},
+	// « La renvoyer sur TikTok » : publiée sur certains réseaux, refusée par d'autres ; elle repart vers ceux-là seulement
+	// (ce clic vaut un nouvel accord : Clap ne renvoie jamais tout seul)
+	async 'POST /api/publier/renvoyer'(req, res) {
+		const {compte, video} = await corpsJson(req); const c = compteDe(compte);
+		const p = lire(c).videos?.[video]?.publication_auto;
+		const manque = p?.statut === 'publiee' ? [...new Set((p.resultats || []).filter((x) => !x.ok && RESEAUX_OK.has(x.reseau)).map((x) => norme(x.reseau)))] : [];
+		if (!manque.length) return envoyer(res, 400, JSON.stringify({erreur: 'Rien à renvoyer : elle est déjà sur tous ses réseaux.'}));
+		try { const r = await publierVideo(c, video, {maintenant: true, manuel: true, seulement: manque}); envoyer(res, 200, JSON.stringify(r)); }
 		catch (e) { envoyer(res, 400, JSON.stringify({erreur: String(e.message || e)})); }
 	},
 	});

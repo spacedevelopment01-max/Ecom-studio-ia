@@ -9,6 +9,7 @@ export function installer(ctx) {
 	const lienTel = ctx.lienTel || (() => null);
 	const F = path.join(D, 'notifications.json');
 	const QUOI = {valider: true, publier: true, problemes: true, succes: true};
+	const NOMS_RESEAUX = {tiktok: 'TikTok', tiktok_business: 'TikTok', youtube: 'YouTube', instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads', x: 'X', bluesky: 'Bluesky', linkedin: 'LinkedIn'};
 	const reglages = () => { const r = json(F, {}); return {actif: false, serveur: 'https://ntfy.sh', ...r, quoi: {...QUOI, ...(r.quoi || {})}, envoyees: r.envoyees || {}}; };
 	const garder = (r) => ecrireJson(F, r);
 	const nouveauSujet = () => 'clap-' + crypto.randomBytes(15).toString('base64url').replace(/[^A-Za-z0-9]/g, '').slice(0, 20).toLowerCase();
@@ -86,6 +87,11 @@ export function installer(ctx) {
 				// 3. les problèmes
 				if (v.publication_auto?.statut === 'erreur') L.push({cle: `pub-erreur:${cpt.id}:${v.id}:${v.publication_auto.essais || 0}`, quoi: 'problemes', tags: ['warning'], priorite: 4, lien: lienTel(cpt.id, v.id),
 					titre: `⚠️ « ${v.titre || v.id} » n'a pas pu être publiée`, message: String(v.publication_auto.message || 'Ouvre Clap pour voir pourquoi.').slice(0, 300)});
+				// publiée ailleurs, mais un réseau l'a refusée (TikTok le 3 décembre 2026) : ça se dit aussi
+				const refus = v.publication_auto?.statut === 'publiee' ? (v.publication_auto.resultats || []).filter((x) => !x.ok) : [];
+				if (refus.length) { const noms = [...new Set(refus.map((x) => NOMS_RESEAUX[x.reseau] || x.reseau))].join(' et ');
+					L.push({cle: `pub-refus:${cpt.id}:${v.id}:${v.publication_auto.essais || 0}`, quoi: 'problemes', tags: ['warning'], priorite: 4, lien: lienTel(cpt.id, v.id),
+						titre: `⚠️ « ${v.titre || v.id} » n'est pas partie sur ${noms}`, message: ('Les autres réseaux l’ont bien reçue. Ouvre Clap : un bouton la renvoie seulement là où elle manque.' + (refus[0].message ? `\n\nRéponse du réseau (en anglais) : ${refus[0].message}` : '')).slice(0, 300)}); }
 				if (['bloquee', 'erreur'].includes(v.controle?.statut) && !v.publiee) L.push({cle: `controle:${cpt.id}:${v.id}:${v.controle.statut}`, quoi: 'problemes', tags: ['warning'], lien: lienTel(cpt.id, v.id),
 					titre: `⚠️ « ${v.titre || v.id} » est à revoir`, message: 'Le contrôleur a trouvé un problème que Clap n’a pas pu corriger seul. Ouvre Clap pour décider.'});
 			}
