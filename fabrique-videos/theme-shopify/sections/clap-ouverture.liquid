@@ -22,7 +22,7 @@
 	<div class="large ouverture">
 		<div>
 			<p class="etiquette">{{ section.settings.etiquette | escape }}</p>
-			<h1 style="margin-top:16px">{% for mot in mots_1 %}<span class="mot" style="--i:{{ forloop.index0 }}">{{ mot }}</span>{% unless forloop.last %} {% endunless %}{% endfor %}{% if mots_2.size > 0 %}<br><mark>{% for mot in mots_2 %}<span class="mot" style="--i:{{ forloop.index0 | plus: decalage }}">{{ mot }}</span>{% unless forloop.last %} {% endunless %}{% endfor %}</mark>{% endif %}</h1>
+			<h1 style="margin-top:16px">{% for mot in mots_1 %}<span class="mot" style="--i:{{ forloop.index0 }}">{{ mot }}</span>{% unless forloop.last %}&#32;{% endunless %}{% endfor %}{% if mots_2.size > 0 %}<br><mark>{% for mot in mots_2 %}<span class="mot" style="--i:{{ forloop.index0 | plus: decalage }}">{{ mot }}</span>{% unless forloop.last %}&#32;{% endunless %}{% endfor %}</mark>{% endif %}</h1>
 			<p class="sous">{{ section.settings.texte | escape }}</p>
 			<div class="boutons">
 				<a class="btn craie" href="{{ section.settings.bouton_1_lien }}">{{ section.settings.bouton_1 | escape }} <span class="fleche">→</span></a>

@@ -83,6 +83,11 @@ describe("le thème Shopify de Clap", () => {
       expect(lire(f), f).toContain('<html data-theme="dark"');
     expect(lire("assets/clap.css")).toContain(':root[data-theme="dark"]');
   });
+  it("les mots du grand titre gardent leur espace, même si Shopify retire les espaces seuls entre deux balises", () => {
+    const o = lire("sections/clap-ouverture.liquid");
+    expect(o.match(/\{% unless forloop\.last %\}&#32;\{% endunless %\}/g)?.length).toBe(2);
+    expect(o).not.toMatch(/\{% unless forloop\.last %\} \{% endunless %\}/);
+  });
   it("les offres retrouvent le produit par son nom, et l'éditeur dit pourquoi un produit ne va pas au panier", () => {
     const o = lire("sections/clap-offres.liquid");
     expect(o).toContain("for p in collections.all.products");
