@@ -80,7 +80,11 @@
    "Bash(python modules/:*)",
    "mcp__clap__recette",
    "Bash(python3 outils/recette.py:*)",
-   "Bash(python outils/recette.py:*)"
+   "Bash(python outils/recette.py:*)",
+   "Bash(python3 outils/physique/:*)",
+   "Bash(python3 outils/ambiances.py:*)",
+   "Bash(python outils/physique/:*)",
+   "Bash(python outils/ambiances.py:*)"
   ]
  },
  "env": {
