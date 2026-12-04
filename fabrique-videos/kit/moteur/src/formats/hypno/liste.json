@@ -1,0 +1,204 @@
+{
+	"motifs": [
+		{
+			"id": "spirographe",
+			"nom": "Le spirographe"
+		},
+		{
+			"id": "rose-polaire",
+			"nom": "La rose de lumière"
+		},
+		{
+			"id": "orbites",
+			"nom": "Les orbites"
+		},
+		{
+			"id": "cercle-de-perles",
+			"nom": "Le cercle de perles"
+		},
+		{
+			"id": "points-sur-droites",
+			"nom": "Les points qui roulent"
+		},
+		{
+			"id": "billard-lumineux",
+			"nom": "Le billard lumineux"
+		},
+		{
+			"id": "billard-carre-tournant",
+			"nom": "Le billard qui tourne"
+		},
+		{
+			"id": "berceau-de-newton",
+			"nom": "Le berceau de Newton"
+		},
+		{
+			"id": "serpent-de-billes",
+			"nom": "Le serpent de billes"
+		},
+		{
+			"id": "danse-des-billes",
+			"nom": "La danse des billes"
+		},
+		{
+			"id": "fontaine",
+			"nom": "La fontaine de lumière"
+		},
+		{
+			"id": "jongleur",
+			"nom": "Le jongleur de lumière"
+		},
+		{
+			"id": "atome",
+			"nom": "L'atome"
+		},
+		{
+			"id": "essaim",
+			"nom": "L'essaim"
+		},
+		{
+			"id": "vague-de-points",
+			"nom": "La vague de points"
+		},
+		{
+			"id": "ondes-croisees",
+			"nom": "Les ondes croisées"
+		},
+		{
+			"id": "rideau-de-lignes",
+			"nom": "Le rideau de lumière"
+		},
+		{
+			"id": "egaliseur",
+			"nom": "L'égaliseur"
+		},
+		{
+			"id": "damier-ondulant",
+			"nom": "Le damier ondulant"
+		},
+		{
+			"id": "cercles-qui-respirent",
+			"nom": "Les cercles qui respirent"
+		},
+		{
+			"id": "fils-ondulants",
+			"nom": "Les fils de soie"
+		},
+		{
+			"id": "collines-synthwave",
+			"nom": "Les collines rétro"
+		},
+		{
+			"id": "tore-filaire",
+			"nom": "Le tore de lumière"
+		},
+		{
+			"id": "sphere-de-points",
+			"nom": "La sphère de points"
+		},
+		{
+			"id": "cube-de-points",
+			"nom": "Le cube de lumière"
+		},
+		{
+			"id": "tunnel-infini",
+			"nom": "Le tunnel infini"
+		},
+		{
+			"id": "tri-de-barres",
+			"nom": "Le tri de barres"
+		},
+		{
+			"id": "tri-en-cercle",
+			"nom": "La roue qui se trie"
+		},
+		{
+			"id": "engrenages",
+			"nom": "Les engrenages"
+		},
+		{
+			"id": "dominos-en-spirale",
+			"nom": "Les dominos en spirale"
+		},
+		{
+			"id": "sablier",
+			"nom": "Le sablier"
+		},
+		{
+			"id": "bocal-de-couleurs",
+			"nom": "Le bocal de couleurs"
+		},
+		{
+			"id": "horloge-de-points",
+			"nom": "L'horloge de points"
+		},
+		{
+			"id": "ruban-torsade",
+			"nom": "Le ruban torsadé"
+		},
+		{
+			"id": "tissage",
+			"nom": "Le métier à tisser"
+		},
+		{
+			"id": "cubes-isometriques",
+			"nom": "Les cubes en vague"
+		},
+		{
+			"id": "anneaux-de-progression",
+			"nom": "Les anneaux de progression"
+		},
+		{
+			"id": "bulles",
+			"nom": "Les bulles"
+		},
+		{
+			"id": "lissajous",
+			"nom": "La figure de Lissajous"
+		},
+		{
+			"id": "harmonographe",
+			"nom": "L’harmonographe"
+		},
+		{
+			"id": "tournesol",
+			"nom": "Le tournesol de lumière"
+		},
+		{
+			"id": "polygones-emboites",
+			"nom": "Les polygones emboîtés"
+		},
+		{
+			"id": "tunnel-de-cercles",
+			"nom": "Le puits de cercles"
+		},
+		{
+			"id": "tables-de-multiplication",
+			"nom": "Le cercle des tables"
+		},
+		{
+			"id": "etoile-qui-respire",
+			"nom": "L'étoile qui respire"
+		},
+		{
+			"id": "kaleidoscope",
+			"nom": "Le kaléidoscope"
+		},
+		{
+			"id": "spirale-archimede",
+			"nom": "La spirale d'Archimède"
+		},
+		{
+			"id": "vortex",
+			"nom": "Le tourbillon de galaxie"
+		},
+		{
+			"id": "pluie-de-neons",
+			"nom": "La pluie de néons"
+		},
+		{
+			"id": "lignes-de-champ",
+			"nom": "Les lignes de champ"
+		}
+	]
+}

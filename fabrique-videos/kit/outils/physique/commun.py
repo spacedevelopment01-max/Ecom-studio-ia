@@ -11,7 +11,7 @@ import datetime, hashlib, json, pathlib, sys
 
 ICI = pathlib.Path(__file__).resolve().parent
 RACINE = ICI.parent.parent
-sys.path.insert(0, str(ICI.parent))
+sys.path.append(str(ICI.parent))   # après physique/ : outils/musique.py et outils/controle.py ne doivent pas cacher ceux d’ici
 import systeme  # noqa: E402  (outils/systeme.py : FFmpeg, durée…)
 
 FPS = 30
