@@ -2169,6 +2169,8 @@ function etatCompil(c) {
 /* ---------- À PUBLIER (sur le téléphone) ---------- */
 // ce que faisait l'ancienne page téléphone : les vidéos validées, à enregistrer, leurs textes à copier, « Je l'ai publiée »
 const pretesAPublier = () => videos().filter((v) => clapMontee(v) && v.publication && (valide(v) || v.publiee));
+// une vidéo que la publication automatique envoie toute seule : rien à faire pour lui (sauf un envoi raté, ou TikTok avec le son conseillé)
+const partSeule = (v) => !v.publiee && (v.diffusion?.mode === 'auto' || !!v.publication_auto) && v.publication_auto?.statut !== 'erreur' && !v.son_tiktok;
 const prevueTel = (v) => v.diffusion?.prevue || (creneauPrevu(v) ? creneauPrevu(v).toISOString() : null);
 const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const NOMS_TEXTES = [['titre', 'Titre (YouTube, TikTok)'], ['description', 'Description (YouTube)'], ['tiktok', 'Texte TikTok, Instagram et Facebook'], ['commentaire', 'Commentaire à épingler']];
@@ -2207,13 +2209,14 @@ function carteInstaller() {
 }
 V.apublier = () => {
 	const L = pretesAPublier(), cle = (v) => new Date(prevueTel(v) || '2999-01-01').getTime();
-	const aPublier = L.filter((v) => !v.publiee).sort((a, b) => cle(a) - cle(b)), faites = L.filter((v) => v.publiee);
+	const aPublier = L.filter((v) => !v.publiee && !partSeule(v)).sort((a, b) => cle(a) - cle(b)), seules = L.filter(partSeule).sort((a, b) => cle(a) - cle(b)), faites = L.filter((v) => v.publiee);
 	const toi = videos().filter((v) => { const a = aToi(v); return a && a !== 'publier'; });
 	let s = `<section class="env vue">` + tete('À publier', 'Prêtes à publier', 'Tes vidéos validées par le contrôleur : enregistre-les, copie leurs textes, et dis-moi quand elles sont parties.');
 	s += carteInstaller();
 	if (toi.length) s += `<div class="panneau" style="display:grid;gap:10px"><h2>À toi <span class="puce" style="vertical-align:middle">${toi.length}</span></h2>${toi.map((v) => { const p = pastille(v), i = imageDe(v);
 		return `<a class="mini-tel" href="#montage/${encodeURIComponent(v.id)}">${i ? `<img src="${fichier(i)}" alt="">` : '<span class="plaque"></span>'}<span><b>${h(v.titre || v.id)}</b><br><small class="note">${aToi(v) === 'payer' ? (clapPrix(v) === 0 ? 'La voix gratuite à lancer' : (p?.cls === 'plaf' ? 'Plafond de Pilote atteint : la voix ' : 'La voix à payer : ') + euros(clapPrix(v))) : 'Le contrôleur a trouvé un problème : à revoir'}</small></span></a>`; }).join('')}</div>`;
-	s += aPublier.map(carteAPublier).join('') || '<div class="vide">Rien à publier pour l’instant. Les vidéos validées par le contrôleur arrivent ici toutes seules.</div>';
+	s += aPublier.map(carteAPublier).join('') || (seules.length ? '<div class="vide">Rien à publier à la main : tes vidéos programmées partent toutes seules, à leur heure.</div>' : '<div class="vide">Rien à publier pour l’instant. Les vidéos validées par le contrôleur arrivent ici toutes seules.</div>');
+	if (seules.length) s += `<details class="texte" ${G.seules_ouvert ? 'open' : ''} ontoggle="G.seules_ouvert=this.open"><summary>Programmées : elles partent toutes seules (${seules.length})</summary><div style="display:grid;gap:14px;margin-top:12px">${seules.map(carteAPublier).join('')}</div></details>`;
 	s += `<div class="panneau" style="display:grid;gap:8px"><a class="btn btn-ligne" href="/api/agenda.ics?compte=${encodeURIComponent(E.compte)}" download style="white-space:normal">Ajouter les rappels de publication à mon agenda</a><p class="note">Un rappel à l’heure de chaque vidéo du programme, même quand l’ordinateur est éteint.</p></div>`;
 	if (faites.length) s += `<details class="texte" ${G.faites_ouvert ? 'open' : ''} ontoggle="G.faites_ouvert=this.open"><summary>Déjà publiées (${faites.length})</summary><div style="display:grid;gap:14px;margin-top:12px">${faites.map(carteAPublier).join('')}</div></details>`;
 	return s + '</section>';
@@ -2944,7 +2947,7 @@ function afficher(force) {
 	const r = route(), L = videos(), toi = L.filter((v) => aToi(v)).length, att = enCours();
 	document.body.classList.toggle('travaille', !!(postes().length || att.length));
 	document.body.classList.toggle('tel', surTel());
-	const nPub = surTel() ? pretesAPublier().filter((v) => !v.publiee).length : 0;
+	const nPub = surTel() ? pretesAPublier().filter((v) => !v.publiee && !partSeule(v)).length : 0;
 	document.title = 'Clap';
 	$$('.nav-haut a, .nav-bas a').forEach((a) => { const on = a.dataset.vue === r.vue; on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
 		const n = a.dataset.vue === 'plateau' ? toi : a.dataset.vue === 'apublier' ? nPub : 0;
