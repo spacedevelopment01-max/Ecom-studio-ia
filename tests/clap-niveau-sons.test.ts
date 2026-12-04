@@ -13,11 +13,10 @@ describe("les sons sous la voix", () => {
     expect(n).toContain("export const NIVEAU_SONS = AVEC_VOIX ? 0.75 : 1;");
     expect(n).toContain("import minutage from './courante/minutage.json';");
   });
-  it("tous les sons passent par ce niveau : bruitages, tic-tac, sons des jeux, ambiance des histoires qui font peur", () => {
-    expect(lire("moteur/src/Film.tsx")).toContain("(v ?? (banque ? 0.3 : 0.4)) * NIVEAU_SONS * Math.min(1,");
+  it("tous les sons passent par ce niveau : bruitages, tic-tac, sons des jeux", () => {
+    expect(lire("moteur/src/Film.tsx")).toContain("(v ?? (banque ? 0.3 : 0.4)) * NIVEAU_SONS * REGLAGE_BRUITAGES * Math.min(1,");
     const b = lire("moteur/src/formats/base.tsx");
-    expect(b).toContain("volume={volume * NIVEAU_SONS}");
-    expect(b).toContain("volume={s.v * NIVEAU_SONS}");
-    expect(lire("moteur/src/formats/peur.tsx").match(/volume=\{volume \* NIVEAU_SONS\}/g)?.length).toBe(2);
+    expect(b).toContain("volume={volume * NIVEAU_SONS * REGLAGE_BRUITAGES}");
+    expect(b).toContain("volume={s.v * NIVEAU_SONS * REGLAGE_BRUITAGES}");
   });
 });

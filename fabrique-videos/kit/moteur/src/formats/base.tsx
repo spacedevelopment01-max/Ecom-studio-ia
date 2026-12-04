@@ -2,7 +2,7 @@
 // Chaque format est un composant à placer dans un plan (plans.tsx) ; son temps est celui du plan (0 = début du plan).
 import React from 'react';
 import {AbsoluteFill, Audio, Easing, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
-import {NIVEAU_SONS} from '../niveau-sons';
+import {NIVEAU_SONS, REGLAGE_BRUITAGES} from '../niveau-sons';
 
 export const FPS = 30;
 export const INTER = 'Inter, system-ui, sans-serif';
@@ -41,7 +41,7 @@ export const TicTac: React.FC<{debut: number; duree: number; volume?: number}> =
 	const {fps} = useVideoConfig();
 	return <>{Array.from({length: Math.max(1, Math.ceil(duree))}, (_, i) => (
 		<Sequence key={'tt' + i} from={Math.max(0, Math.round((debut + i) * fps))} durationInFrames={Math.round(0.3 * fps)} layout="none">
-			<Audio src={staticFile(`sons/${i % 2 ? 'tac' : 'tic'}.wav`)} volume={volume * NIVEAU_SONS} />
+			<Audio src={staticFile(`sons/${i % 2 ? 'tac' : 'tic'}.wav`)} volume={volume * NIVEAU_SONS * REGLAGE_BRUITAGES} />
 		</Sequence>))}</>;
 };
 /** les sons des jeux, intégrés aux formats (comme le tic-tac) : toujours là, toujours au même niveau, sans que Clap ait à les
@@ -57,7 +57,7 @@ export const SONS_JEU = {
 /** un son de jeu à `t` secondes du plan */
 export const SonJeu: React.FC<{t: number; son: keyof typeof SONS_JEU}> = ({t, son}) => {
 	const {fps} = useVideoConfig(), s = SONS_JEU[son];
-	return <Sequence from={Math.max(0, Math.round(t * fps))} durationInFrames={Math.round(1.6 * fps)} layout="none"><Audio src={staticFile(s.f)} volume={s.v * NIVEAU_SONS} /></Sequence>;
+	return <Sequence from={Math.max(0, Math.round(t * fps))} durationInFrames={Math.round(1.6 * fps)} layout="none"><Audio src={staticFile(s.f)} volume={s.v * NIVEAU_SONS * REGLAGE_BRUITAGES} /></Sequence>;
 };
 // Il joue son propre tic-tac (TicTac) : jamais un compte à rebours muet.
 export const CompteARebours: React.FC<{debut: number; duree: number; taille?: number; couleur?: string; son?: boolean}> = ({debut, duree, taille = 210, couleur = '#ffd23f', son = true}) => {

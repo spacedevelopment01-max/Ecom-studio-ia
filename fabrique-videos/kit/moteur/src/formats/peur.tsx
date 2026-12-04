@@ -5,7 +5,7 @@
 // Zones (1080 × 1920) : date 100, titre 160-340, mention 380, lieu 450-1330, sous-titres 1380-1560.
 import React from 'react';
 import {AbsoluteFill, Audio, Easing, Sequence, staticFile} from 'remotion';
-import {NIVEAU_SONS} from '../niveau-sons';
+import {NIVEAU_AMBIANCE, REGLAGE_BRUITAGES, sousLaVoix} from '../niveau-sons';
 import {CALADEA, INSTRUMENT, useTA, useTempsVideo, usePolicesA, val, Anime, ressortA, entreA, hasard, insec, SousTitresA} from './trait';
 
 const NUIT = '#070a12';
@@ -21,10 +21,12 @@ export const SousTitresPeur: React.FC<{y?: number; couleur?: string}> = ({y = 13
 /** un son de fond en boucle qui continue d'un plan à l'autre sans recommencer (il reprend là où la vidéo en est) */
 const AmbianceBoucle: React.FC<{fichier: string; volume: number; decalage: number; longueur: number}> = ({fichier, volume, decalage, longueur}) => {
 	const o = ((decalage % longueur) + longueur) % longueur, reste = Math.max(1, Math.round((longueur - o) * 30));
+	// loin sous la voix, et encore plus bas quand elle parle (t = le temps depuis le début du plan)
+	const niveau = (t: number) => Math.min(volume, 0.6) * NIVEAU_AMBIANCE * REGLAGE_BRUITAGES * sousLaVoix(decalage + t, 0.5);
 	return (
 		<>
-			<Sequence from={0} durationInFrames={reste}><Audio src={staticFile(fichier)} volume={volume * NIVEAU_SONS} startFrom={Math.round(o * 30)} /></Sequence>
-			<Sequence from={reste}><Audio src={staticFile(fichier)} volume={volume * NIVEAU_SONS} loop /></Sequence>
+			<Sequence from={0} durationInFrames={reste}><Audio src={staticFile(fichier)} volume={(f) => niveau(f / 30)} startFrom={Math.round(o * 30)} /></Sequence>
+			<Sequence from={reste}><Audio src={staticFile(fichier)} volume={(f) => niveau((reste + f) / 30)} loop /></Sequence>
 		</>
 	);
 };

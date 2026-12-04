@@ -5,7 +5,7 @@ import {AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, delayRender,
 import {PLANS} from './courante/plans';
 import minutage from './courante/minutage.json';
 import config from './courante/config.json';
-import {NIVEAU_SONS} from './niveau-sons';
+import {NIVEAU_SONS, REGLAGE_MUSIQUE, REGLAGE_BRUITAGES} from './niveau-sons';
 
 const FPS = 30;
 /** entre 0,92 et 1,08, toujours la même pour un son à un moment donné (le rendu est le même à chaque fois) */
@@ -138,7 +138,9 @@ export const Film: React.FC = () => {
 	// demandé, jamais plus de 0,16 demandé : environ 15 dB sous la voix dans les blancs, et 23 dB sous elle quand elle parle.
 	// 40 % jusqu'au 2 décembre 2026 (« un peu plus, mais juste un peu » : 48 %), puis 34 % le 3 décembre (« les musiques dans
 	// le fond avec une voix parlée sont encore trop fortes » : mesuré 11 dB sous la voix dans les blancs, 17 dB sous elle)
-	const mus = mus0 && PAROLE.length ? {...mus0, volume: Math.min(mus0.volume, 0.16) * 0.34} : mus0;
+	const mus1 = mus0 && PAROLE.length ? {...mus0, volume: Math.min(mus0.volume, 0.16) * 0.34} : mus0;
+	// le réglage du client (salle de montage, « Musique ») : 1 = normal, 0 = coupée
+	const mus = mus1 && REGLAGE_MUSIQUE > 0 ? {...mus1, volume: mus1.volume * REGLAGE_MUSIQUE} : null;
 	return (
 		<AbsoluteFill style={{background: '#000'}}>
 			{PLANS.map(([a, b, P], i) => (
@@ -157,7 +159,7 @@ export const Film: React.FC = () => {
 				return (
 					<Sequence key={'s' + i} from={fr(s)} durationInFrames={fr(d ?? (long ? 30 : banque ? 6 : 1.5))}>
 						{/* une ambiance (pluie, vent…) s'efface en une demi-seconde à la fin de son plan ; un petit son, en 4 images */}
-						<Audio src={staticFile(banque ? n : `sons/${n}.wav`)} volume={(f) => (v ?? (banque ? 0.3 : 0.4)) * NIVEAU_SONS * Math.min(1, Math.max(0, (fr(d ?? (long ? 30 : banque ? 6 : 1.5)) - f) / (long ? 15 : 4)))} playbackRate={banque ? variation(n, s) : 1} />
+						<Audio src={staticFile(banque ? n : `sons/${n}.wav`)} volume={(f) => (v ?? (banque ? 0.3 : 0.4)) * NIVEAU_SONS * REGLAGE_BRUITAGES * Math.min(1, Math.max(0, (fr(d ?? (long ? 30 : banque ? 6 : 1.5)) - f) / (long ? 15 : 4)))} playbackRate={banque ? variation(n, s) : 1} />
 					</Sequence>
 				);
 			})}

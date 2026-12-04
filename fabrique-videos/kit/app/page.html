@@ -1224,6 +1224,8 @@ const A = {
 	supprimerVoix: async (b) => { const id = b.dataset.id, nom = b.dataset.nom || 'cette voix', gratuite = b.dataset.gratuite === '1';
 		if (!(await confirmer({titre: gratuite ? `Supprimer « ${nom} » ?` : `Retirer « ${nom} » de mes propositions ?`, texte: gratuite ? 'Elle est effacée de ton ordinateur. Tu pourras toujours en créer d’autres, gratuitement.' : 'Elle reste dans ta bibliothèque ElevenLabs : je ne te la propose plus, c’est tout.', oui: gratuite ? 'Oui, supprime-la' : 'Oui, retire-la'}))) return;
 		const j = await poster('/api/supprimer-voix', {id}); if (!j.erreur) dire(j.message || 'C’est fait.'); },
+	reglerSon: async (b) => { const id = b.dataset.id, m = v_son(id, 'musique'), br = v_son(id, 'bruitages'), tous = !!val('son_tous_' + id, false);
+		const j = await poster('/api/regler-son', {video: id, musique: m, bruitages: br, tous}); if (!j.erreur) dire(j.message || 'Je remonte la vidéo avec ce son. Gratuit.'); },
 	autreMusique: async (b) => { const id = b.dataset.id, j = await poster('/api/autre-musique', {video: id, ambiance: val('am_' + id, '') || null}); if (!j.erreur) dire('Je compose une autre musique pour cette vidéo, puis je la remonte. Gratuit.'); },
 	vaRegler: (b) => { const c = vaChoix(), k = b.dataset.k, v = b.dataset.v;
 		if (k === 'tics') { c.tics = c.tics.includes(v) ? c.tics.filter((x) => x !== v) : [...c.tics, v].slice(-3); } else c[k] = v; afficher(true); },
@@ -1895,15 +1897,27 @@ function sallePublier(v, titre) {
 	s += `<div class="rangee"><a class="btn btn-ligne btn-petit" download href="${fichier(v.video.fichier)}">Télécharger la vidéo</a>${v.video.couverture ? `<a class="btn btn-ligne btn-petit" download href="${fichier(v.video.couverture)}">Télécharger la couverture</a>` : ''}</div>`;
 	return s + storyboard(v) + changement(v, 'Si une nouvelle voix est nécessaire, je te donne son prix avant.');
 }
+/** « Le son » : le client règle la musique et les bruitages de la vidéo (Clap la remonte, gratuit) */
+const NIVEAUX_SON = [[0, 'Coupée', 'Coupés'], [0.35, 'Très basse', 'Très bas'], [0.6, 'Basse', 'Bas'], [1, 'Normale', 'Normaux'], [1.4, 'Plus forte', 'Plus forts']];
+const v_son = (id, k) => Number(val('son_' + k + '_' + id, (videos().find((x) => x.id === id)?.musique_lecture?.niveaux || {})[k] ?? 1));
+function blocSon(v) {
+	const m = v.musique_lecture; if (!m?.son_possible || m.travail) return '';
+	const choix = (k, nom) => `<label class="ch" style="min-width:150px">${nom}<select class="champ" data-g="son_${k}_${h(v.id)}">${NIVEAUX_SON.map(([x, f, m]) => `<option value="${x}" ${v_son(v.id, k) === x ? 'selected' : ''}>${k === 'bruitages' ? m : f}</option>`).join('')}</select></label>`;
+	return `<h3 style="margin-top:14px">Le son sous la voix</h3><p class="note">La voix passe toujours devant. Règle la musique et les bruitages à ton oreille : je remonte la vidéo, gratuitement.</p>
+		<div class="rangee" style="gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px">${choix('musique', 'Musique')}${choix('bruitages', 'Bruitages')}
+		<button type="button" class="btn btn-discret btn-petit" data-a="reglerSon" data-id="${h(v.id)}">Remonter avec ce son · gratuit</button></div>
+		<label class="rangee" style="font-size:13.5px;color:var(--doux);margin-top:6px"><input type="checkbox" data-g="son_tous_${h(v.id)}" ${val('son_tous_' + v.id, false) ? 'checked' : ''} style="accent-color:var(--craie)">Pour toutes mes prochaines vidéos aussi</label>`;
+}
 /** la musique de la vidéo : l'écouter, et en demander une autre (composée tout de suite, gratuite, la vidéo est remontée) */
 function blocMusique(v) {
 	const m = v.musique_lecture; if (!m) return '';
 	const A = E.ambiances || [], k = 'am_' + v.id;
 	let s = `<div class="bloc"><h2>La musique ${m.nom ? `<small>${h(m.nom)} · composée pour cette vidéo, jamais entendue ailleurs</small>` : ''}</h2>`;
 	if (m.fichier && !m.travail) s += `<audio controls preload="none" src="${fichier(m.fichier)}?v=${h(m.v)}"></audio>`;
-	if (m.travail) s += `<div class="attente"><div class="spin"></div><span>Je compose une autre musique, puis je remonte la vidéo…</span>${barreAv(m.travail)}</div>`;
+	if (m.travail) s += `<div class="attente"><div class="spin"></div><span>${m.quoi === 'son' ? 'Je remonte la vidéo avec le son que tu as réglé…' : 'Je compose une autre musique, puis je remonte la vidéo…'}</span>${barreAv(m.travail)}</div>`;
 	else if (m.possible) s += `<div class="rangee" style="gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px"><label class="ch" style="min-width:200px">Ambiance<select class="champ" data-g="${h(k)}"><option value="">${m.nom ? 'La même (' + h(m.nom) + ')' : 'Celle qui va avec la vidéo'}</option>${A.map((a) => `<option value="${h(a.id)}" ${val(k, '') === a.id ? 'selected' : ''}>${h(a.nom)} · ${h(a.pour)}</option>`).join('')}</select></label>
 		<button type="button" class="btn btn-discret btn-petit" data-a="autreMusique" data-id="${h(v.id)}">Une autre musique · gratuit</button></div>`;
+	s += blocSon(v);
 	if (m.erreur && !m.travail) s += `<div class="message err">${h(m.erreur)}</div>`;
 	return s + '</div>';
 }

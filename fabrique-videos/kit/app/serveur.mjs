@@ -1116,6 +1116,11 @@ const routes = {
 		const c = compteDe(compte), x = autreMusique(c, video, ambiance);
 		envoyer(res, x.erreur ? 400 : 200, JSON.stringify(x));
 	},
+	async 'POST /api/regler-son'(req, res) {
+		const {compte, video, musique, bruitages, tous} = await corpsJson(req).catch(() => ({}));
+		const x = reglerSon(compteDe(compte), video, musique, bruitages, !!tous);
+		envoyer(res, x.erreur ? 400 : 200, JSON.stringify(x));
+	},
 	async 'GET /api/agenda.ics'(req, res, u) { const c = compteDe(u.searchParams.get('compte')); envoyer(res, 200, agenda(c), TYPES['.ics'], {'Content-Disposition': `attachment; filename="clap-${c}.ics"`}); },
 };
 // ——— le personnage-présentateur (style « presentateur ») : le client le compose dans l'atelier ; il est rangé dans
@@ -1236,9 +1241,13 @@ function musiqueDe(c, v) {
 	try { const st = fs.statSync(path.join(dv, 'musique.mp3')); x.fichier = `videos/${v.id}/musique.mp3`; x.v = Math.round(st.mtimeMs); } catch {}
 	const m = json(path.join(dv, 'musique.json'), null);
 	if (m?.ambiance) { x.ambiance = m.ambiance; x.nom = (ambiances().find((a) => a.id === m.ambiance) || {}).nom || m.ambiance; }
-	const t = musiquesEnCours.get(cle); if (t) x.travail = avancementTemps(t.depuis, dureePrevue('autre_musique'));
+	const t = musiquesEnCours.get(cle); if (t) { x.travail = avancementTemps(t.depuis, dureePrevue('autre_musique')); x.quoi = t.quoi || 'musique'; }
+	// le son réglé par le client (« Musique » et « Bruitages », 1 = normal) : celui de la vidéo, sinon celui de la chaîne
+	const nv = {musique: 1, bruitages: 1, ...(json(path.join(dossier(c), 'reglages.json'), {})?.niveaux || {}), ...(json(path.join(dv, 'config.json'), {})?.niveaux || {})};
+	x.niveaux = {musique: Number(nv.musique), bruitages: Number(nv.bruitages)};
+	x.son_possible = !!(v.video?.fichier && !v.publiee && !v.diffusion && !STYLES_SON_MELE.has(v.style)) && fs.existsSync(path.join(dv, 'config.json'));
 	if (v.musique_erreur) x.erreur = v.musique_erreur;
-	return x.possible || x.fichier ? x : null;
+	return x.possible || x.fichier || x.son_possible ? x : null;
 }
 function autreMusique(c, id, ambiance) {
 	const v = lire(c).videos?.[id];
@@ -1265,6 +1274,33 @@ function autreMusique(c, id, ambiance) {
 		r.on('error', () => fini('python introuvable'));
 		r.on('close', (k) => fini(k ? Buffer.concat(s2).toString('utf8').slice(-400) : null));
 	});
+	return {ok: true};
+}
+/** « Le son » (salle de montage) : le client règle la musique et les bruitages de la vidéo (0 = coupé, 1 = normal, 1,5 au plus),
+ * et pour toutes ses prochaines vidéos s'il le coche ; Clap remonte la vidéo, sans Claude, gratuit. Le contrôleur la relit ensuite. */
+const NIVEAUX_PERMIS = [0, 0.35, 0.6, 1, 1.4];
+function reglerSon(c, id, musique, bruitages, tous) {
+	const v = lire(c).videos?.[id];
+	if (!v || !idSur(id)) return {erreur: 'Vidéo introuvable.'};
+	const m = Number(musique), b = Number(bruitages);
+	if (!NIVEAUX_PERMIS.includes(m) || !NIVEAUX_PERMIS.includes(b)) return {erreur: 'Réglage inconnu.'};
+	if (tous) { const f = path.join(dossier(c), 'reglages.json'); const r = json(f, {}) || {}; r.niveaux = {musique: m, bruitages: b}; fs.writeFileSync(f, JSON.stringify(r, null, 1)); }
+	if (!musiqueDe(c, v)?.son_possible) return tous ? {ok: true, message: 'C’est noté pour tes prochaines vidéos.'} : {erreur: v.publiee || v.diffusion ? 'Cette vidéo est déjà partie : son son ne change plus.' : 'Le son de cette vidéo ne se règle pas.'};
+	const cle = `${c}/${id}`; if (musiquesEnCours.has(cle)) return {erreur: 'Je remonte déjà cette vidéo.'};
+	const dv = path.join(dossier(c), 'videos', id), fc = path.join(dv, 'config.json'), cfg = json(fc, null);
+	if (!cfg) return {erreur: 'Le son de cette vidéo ne se règle pas.'};
+	cfg.niveaux = {musique: m, bruitages: b}; fs.writeFileSync(fc, JSON.stringify(cfg, null, 1));
+	const debut = Date.now(); musiquesEnCours.set(cle, {depuis: new Date().toISOString(), quoi: 'son'});
+	modifier(c, (e) => { if (e.videos?.[id]) delete e.videos[id].musique_erreur; });
+	const r = spawn(PY, [path.join(RACINE, 'outils', 'rendu.py'), dv], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE}); const s2 = [];
+	const fini = (erreur) => {
+		musiquesEnCours.delete(cle);
+		if (erreur) { journal('son réglé : échec', c, id, erreur); modifier(c, (e) => { if (e.videos?.[id]) e.videos[id].musique_erreur = 'Je n’ai pas pu remonter la vidéo avec ce son. Elle est restée comme avant.'; }); }
+		else { noterDuree('autre_musique', (Date.now() - debut) / 1000); journal('son réglé', c, id, `musique ${m}, bruitages ${b}`); }
+	};
+	r.stdout.on('data', (x) => s2.push(x)); r.stderr.on('data', (x) => s2.push(x));
+	r.on('error', () => fini('python introuvable'));
+	r.on('close', (k) => fini(k ? Buffer.concat(s2).toString('utf8').slice(-400) : null));
 	return {ok: true};
 }
 // ——— la voix gratuite (Qwen3-TTS, licence Apache 2.0) : fabriquée sur cet ordinateur par outils/voix_libre.py, sans clé ni

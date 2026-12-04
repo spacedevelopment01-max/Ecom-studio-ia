@@ -110,6 +110,12 @@ def preparer_moteur(D):
             x = [x[0], n, round(v * G.get(n, 1), 4)] + ([round(d, 2)] if d is not None else [])
         sons.append(x)
     cfg['sons'] = sons
+    # le son réglé par le client (salle de montage : « Musique » et « Bruitages », 1 = normal) : celui de la vidéo, sinon celui
+    # de toute la chaîne (reglages.json du compte), sinon normal
+    try: rg = json.loads((D.parent.parent / 'reglages.json').read_text(encoding='utf-8')).get('niveaux') or {}
+    except Exception: rg = {}
+    nv = {**{'musique': 1, 'bruitages': 1}, **rg, **(cfg.get('niveaux') or {})}
+    cfg['niveaux'] = {k: max(0.0, min(1.5, float(nv[k]))) if isinstance(nv[k], (int, float)) else 1 for k in ('musique', 'bruitages')}
     (C / 'config.json').write_text(json.dumps(cfg, ensure_ascii=False), encoding='utf-8')
     return cfg
 
