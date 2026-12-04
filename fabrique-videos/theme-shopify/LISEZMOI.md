@@ -35,8 +35,10 @@ Ne le publie pas tout de suite : finis d'abord les étapes suivantes.
    leur donne alors les adresses `clap-createur` et `clap-pilote`, et le thème les trouve tout seul.
 3. Pour chacun, dans « Expédition », décoche **« Il s'agit d'un produit physique »** : Clap se télécharge, rien
    n'est envoyé par la poste.
-4. Mets-les en statut **Actif**, et vérifie qu'ils sont disponibles sur le canal **Boutique en ligne**.
-5. Vérifie l'adresse de chacun : en bas de la fiche, dans **Référencement sur les moteurs de recherche ›
+4. Pour chacun, dans « Stock », décoche **« Suivre la quantité »**. Sinon Shopify compte 0 en stock, le produit est
+   épuisé et ne peut pas aller au panier (c'est la cause la plus fréquente d'un bouton qui ne met rien au panier).
+5. Mets-les en statut **Actif**, et vérifie qu'ils sont disponibles sur le canal **Boutique en ligne**.
+6. Vérifie l'adresse de chacun : en bas de la fiche, dans **Référencement sur les moteurs de recherche ›
    Modifier**, l'adresse doit se terminer par `clap-createur` (ou `clap-pilote`). Corrige-la si besoin.
 
 Dès que les deux produits existent, les boutons « Choisir Créateur » et « Choisir Pilote » de la page d'accueil

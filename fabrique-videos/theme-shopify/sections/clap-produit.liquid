@@ -32,6 +32,9 @@
 			{% render 'clap-bouton-achat', variante: variante, texte: s.bouton, classe: 'btn craie produit-acheter', fleche: true, classe_form: 'produit-achat' %}
 			{%- else %}
 			<span class="btn creux produit-acheter" aria-disabled="true">{{ s.indisponible | escape }}</span>
+			{%- if request.design_mode %}
+			<p class="note-editeur">Ce produit est épuisé, donc il ne peut pas aller au panier : dans Produits, ouvre-le et décoche « Suivre la quantité » (Clap se télécharge, il n'a pas de stock).</p>
+			{%- endif %}
 			{%- endif %}
 			{%- if product.description != blank %}
 			<div class="produit-description">{{ product.description }}</div>

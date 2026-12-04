@@ -1,1436 +1,1438 @@
 {
-  "sections": {
-    "ouverture": {
-      "type": "clap-ouverture",
-      "settings": {
-        "etiquette": "TikTok · YouTube Shorts · Instagram Reels",
-        "titre_1": "Ta chaîne publie.",
-        "titre_2": "Toi, tu dors.",
-        "texte": "Clap trouve l'histoire, vérifie chaque fait, écrit, enregistre la voix, monte la vidéo, la relit, puis la publie à la bonne heure. Clap fait tout le travail sur ton ordinateur. À toi de voir : tu valides chaque vidéo, ou tu le laisses tout faire de A à Z.",
-        "bouton_1": "Voir les offres",
-        "bouton_1_lien": "#offres",
-        "bouton_2": "▶ Voir la démo (2 min)",
-        "apercu": "v-dessin",
-        "video_description": "Extrait d'une vidéo fabriquée par Clap",
-        "pastille": "FAIT PAR CLAP",
-        "clap_1": "SCÈNE",
-        "clap_1_valeur": "12",
-        "clap_2": "PRISE",
-        "clap_2_valeur": "1",
-        "clap_3": "FORMAT",
-        "clap_3_valeur": "9:16",
-        "clap_4": "DURÉE",
-        "clap_4_valeur": "30 s"
-      },
-      "blocks": {
-        "preuve-1": {
-          "type": "preuve",
-          "settings": {
-            "texte": "Chaînes illimitées"
-          }
-        },
-        "preuve-2": {
-          "type": "preuve",
-          "settings": {
-            "texte": "Un paiement, à vie"
-          }
-        },
-        "preuve-3": {
-          "type": "preuve",
-          "settings": {
-            "texte": "Mises à jour à vie"
-          }
-        },
-        "preuve-4": {
-          "type": "preuve",
-          "settings": {
-            "texte": "Aucun crédit à recharger"
-          }
-        },
-        "preuve-5": {
-          "type": "preuve",
-          "settings": {
-            "texte": "Plus de 90 langues avec Pilote"
-          }
-        },
-        "preuve-6": {
-          "type": "preuve",
-          "settings": {
-            "texte": "Sur Mac et Windows"
-          }
-        }
-      },
-      "block_order": [
-        "preuve-1",
-        "preuve-2",
-        "preuve-3",
-        "preuve-4",
-        "preuve-5",
-        "preuve-6"
-      ]
-    },
-    "demo": {
-      "type": "clap-demo",
-      "settings": {
-        "etiquette": "La démo",
-        "titre": "Regarde Clap travailler, de l'idée à la vidéo publiée.",
-        "texte": "Le vrai Clap, filmé à l'écran et expliqué pas à pas, de l'installation à la publication. Seules les attentes sont accélérées.",
-        "barre": "Clap",
-        "bouton": "Regarder la démo · 2 min, avec le son",
-        "bouton_description": "Regarder la démo de Clap, avec le son",
-        "lecteur_description": "La démo de Clap"
-      }
-    },
-    "machine": {
-      "type": "clap-machine",
-      "settings": {
-        "etiquette": "Dans les coulisses",
-        "titre": "Ta chaîne entre. Des vidéos prêtes à publier en sortent.",
-        "texte": "Voici ce que Clap fait pour chaque vidéo, sur ton ordinateur. Avec Clap Pilote, la boucle tourne toute seule, chaque jour.",
-        "description": "La boucle de Clap : ta chaîne, puis Clap, puis 8 étapes (le sujet du jour, l'histoire, les faits vérifiés, la voix, le montage, le contrôleur, la publication, les chiffres), qui reviennent à Clap.",
-        "chaine_titre": "Ta chaîne",
-        "chaine_details": "Histoire, Humour, Ton piquant, Voix : Paul, Dessin · Quiz",
-        "coeur_nom": "Clap",
-        "coeur_etat": "prépare la vidéo du jour…",
-        "coeur_rythme": "Avec Clap Pilote,\nla boucle tourne chaque jour",
-        "etats": "choisit le sujet du jour…\nécrit l’histoire…\nvérifie les faits…\nenregistre la voix…\nmonte la vidéo…\nla fait contrôler…\nla publie…\nlit les chiffres…",
-        "legendes": "écrire, fabriquer, publier, apprendre",
-        "e1_titre": "Le sujet du jour",
-        "e1_texte": "pris dans ton plan sur 30 jours",
-        "e1_lignes": "Aujourd’hui | 18 h 30\nHistoire | Dessin animé",
-        "e2_titre": "L’histoire",
-        "e2_texte": "3 versions, une accroche de 2 s",
-        "e2_citation": "« Cette pigeonne a sauvé 194 soldats… »",
-        "e3_titre": "Les faits vérifiés",
-        "e3_lignes": "Deux sources | ✓\nDates et chiffres | ✓",
-        "e4_titre": "La voix",
-        "e4_texte": "une vraie voix de conteur",
-        "e5_titre": "Le montage",
-        "e5_legende": "images, musique, sous-titres mot par mot",
-        "e6_titre": "Le contrôleur",
-        "e6_texte": "relue seconde par seconde par un contrôleur qui ne l’a pas faite",
-        "e6_tampon": "VALIDÉE",
-        "e7_titre": "La publication",
-        "e7_lignes": "TikTok | ✓\nYouTube Shorts | ✓\nInstagram, Facebook | ✓",
-        "e8_titre": "Les chiffres",
-        "e8_texte": "part regardée, partages, abonnés",
-        "legende_bas": "Les étapes sont celles de Clap. Avec Clap Créateur, tu valides chaque étape et tu publies toi-même ; avec Clap Pilote, tout s’enchaîne seul."
-      }
-    },
-    "chiffres": {
-      "type": "clap-chiffres",
-      "settings": {},
-      "blocks": {
-        "chiffre-7": {
-          "type": "chiffre",
-          "settings": {
-            "valeur": "23",
-            "libelle": "styles de vidéos"
-          }
-        },
-        "chiffre-8": {
-          "type": "chiffre",
-          "settings": {
-            "valeur": "∞",
-            "libelle": "chaînes, sans payer plus"
-          }
-        },
-        "chiffre-9": {
-          "type": "chiffre",
-          "settings": {
-            "valeur": "0",
-            "libelle": "crédit à recharger"
-          }
-        },
-        "chiffre-10": {
-          "type": "chiffre",
-          "settings": {
-            "valeur": "2",
-            "libelle": "sources par fait vérifié"
-          }
-        }
-      },
-      "block_order": [
-        "chiffre-7",
-        "chiffre-8",
-        "chiffre-9",
-        "chiffre-10"
-      ]
-    },
-    "comment": {
-      "type": "clap-comment",
-      "settings": {
-        "etiquette": "Ce qui se passe quand tu cliques",
-        "titre": "De l'idée à la vidéo publiée, en quatre prises."
-      },
-      "blocks": {
-        "prise-11": {
-          "type": "prise",
-          "settings": {
-            "titre": "Une idée qui accroche",
-            "texte": "Clap te propose des sujets dans le thème de ta chaîne, chacun avec son accroche des deux premières secondes."
-          }
-        },
-        "prise-12": {
-          "type": "prise",
-          "settings": {
-            "titre": "Un texte vérifié",
-            "texte": "Chaque fait est confirmé par deux sources sérieuses. Le texte est relu avant la voix, pour ne rien payer deux fois."
-          }
-        },
-        "prise-13": {
-          "type": "prise",
-          "settings": {
-            "titre": "La voix et le montage",
-            "texte": "Une vraie voix de conteur, les images, la musique, les sous-titres mot par mot, au format vertical."
-          }
-        },
-        "prise-14": {
-          "type": "prise",
-          "settings": {
-            "titre": "Relue, puis publiée",
-            "texte": "Un contrôleur indépendant la vérifie seconde par seconde. Elle ne part qu'une fois validée."
-          }
-        }
-      },
-      "block_order": [
-        "prise-11",
-        "prise-12",
-        "prise-13",
-        "prise-14"
-      ]
-    },
-    "styles": {
-      "type": "clap-styles",
-      "settings": {
-        "etiquette": "24 styles, 26 vraies vidéos",
-        "titre": "Fais glisser. Choisis. Regarde jusqu'au bout.",
-        "texte": "Chacune a été fabriquée par Clap comme en automatique : l'idée, les faits vérifiés, l'histoire, la voix, le montage, puis le contrôle. Des voix, des musiques et des tons différents selon les vidéos. Rien n'a été retouché à la main.",
-        "indice": "Clique sur une vidéo pour la regarder en entier, avec le son.",
-        "libelle_voix": "Voix :",
-        "galerie_description": "Les [nombre] vidéos, à faire glisser",
-        "lecteur_voix": "Voix",
-        "lecteur_musique": "Musique",
-        "lecteur_ton": "Ton",
-        "lecteur_duree": "Durée",
-        "lecteur_soustitres": "Sous-titres",
-        "lecteur_glisse": "Glisse à gauche ou à droite pour changer de vidéo"
-      },
-      "blocks": {
-        "style-15": {
-          "type": "style",
-          "settings": {
-            "nom": "Présentateur · nouveauté",
-            "emoji": "🧑‍🏫",
-            "titre": "Pourquoi les chats retombent toujours sur leurs pattes ?",
-            "voix": "Le savant farfelu (gratuite)",
-            "ton": "savant déjanté",
-            "musique": "Comique (composée pour la vidéo)",
-            "duree": "25 s",
-            "soustitres": "dans sa bulle",
-            "fichier": "v-presentateur"
-          }
-        },
-        "style-16": {
-          "type": "style",
-          "settings": {
-            "nom": "Dessin animé",
-            "emoji": "🎨",
-            "titre": "Cette pigeonne a sauvé 194 soldats… et ce n’était pas une pigeonne",
-            "voix": "Kevan",
-            "ton": "émouvant",
-            "musique": "Orchestre émouvant (musique ajoutée)",
-            "duree": "1 min 14",
-            "soustitres": "en bas, mot par mot",
-            "fichier": "v-dessin"
-          }
-        },
-        "style-17": {
-          "type": "style",
-          "settings": {
-            "nom": "Conversation SMS",
-            "emoji": "💬",
-            "titre": "Un inconnu t’a livré un lama. Il ne mord pas… sauf le mardi",
-            "voix": "aucune, on lit",
-            "ton": "drôle",
-            "musique": "Lo-fi douce (musique ajoutée)",
-            "duree": "35 s",
-            "soustitres": "aucun (tout est à l’écran)",
-            "fichier": "v-sms"
-          }
-        },
-        "style-18": {
-          "type": "style",
-          "settings": {
-            "nom": "Quiz",
-            "emoji": "❓",
-            "titre": "Capitales pièges : tu fais 4/4 ?",
-            "voix": "Agathe",
-            "ton": "joueur",
-            "musique": "Électro de jeu télé (musique ajoutée)",
-            "duree": "1 min 07",
-            "soustitres": "aucun (tout est à l’écran)",
-            "fichier": "v-quiz"
-          }
-        },
-        "style-19": {
-          "type": "style",
-          "settings": {
-            "nom": "Images réelles",
-            "emoji": "🎞",
-            "titre": "Un volcan est né dans son champ de maïs",
-            "voix": "Paul K",
-            "ton": "mystérieux",
-            "musique": "Mystère (Clap)",
-            "duree": "45 s",
-            "soustitres": "en bas, mot par mot",
-            "fichier": "v-reel"
-          }
-        },
-        "style-20": {
-          "type": "style",
-          "settings": {
-            "nom": "Vrai ou faux",
-            "emoji": "✅",
-            "titre": "Vrai ou faux : même ton corps te piège",
-            "voix": "Hugo",
-            "ton": "piquant",
-            "musique": "Marche comique (Clap)",
-            "duree": "1 min 00",
-            "soustitres": "en bas, mot par mot",
-            "fichier": "v-vraifaux"
-          }
-        },
-        "style-21": {
-          "type": "style",
-          "settings": {
-            "nom": "Top 5",
-            "emoji": "🏆",
-            "titre": "5 inventions nées d’une erreur (la n°1 a sauvé des millions de vies)",
-            "voix": "Léo",
-            "ton": "enthousiaste",
-            "musique": "Joyeuse (Clap)",
-            "duree": "1 min 16",
-            "soustitres": "en bas, mot par mot",
-            "fichier": "v-top"
-          }
-        },
-        "style-22": {
-          "type": "style",
-          "settings": {
-            "nom": "Histoire à l’écran",
-            "emoji": "📖",
-            "titre": "Trois gardiens de phare disparus en 1900 : le vrai et le faux",
-            "voix": "Lola",
-            "ton": "confidence à voix basse",
-            "musique": "Suspense (Clap)",
-            "duree": "1 min 00",
-            "soustitres": "en grand au centre",
-            "fichier": "v-histoire-ecran"
-          }
-        },
-        "style-23": {
-          "type": "style",
-          "settings": {
-            "nom": "Les chiffres",
-            "emoji": "📏",
-            "titre": "Combien pèse un nuage ? Plus que tu ne crois",
-            "voix": "Hélène",
-            "ton": "émerveillé",
-            "musique": "Synthés années 80 (musique ajoutée)",
-            "duree": "46 s",
-            "soustitres": "en bas, mot par mot",
-            "fichier": "v-chiffres"
-          }
-        },
-        "style-24": {
-          "type": "style",
-          "settings": {
-            "nom": "Carte animée",
-            "emoji": "🗺",
-            "titre": "29 000 jouets de bain perdus en mer : leur incroyable voyage",
-            "voix": "Max Doré",
-            "ton": "faux épique",
-            "musique": "Épique (Clap)",
-            "duree": "52 s",
-            "soustitres": "en bas, mot par mot",
-            "fichier": "v-carte"
-          }
-        },
-        "style-25": {
-          "type": "style",
-          "settings": {
-            "nom": "Avant / Après",
-            "emoji": "⏳",
-            "titre": "Quand le réveil coûtait trop cher, on payait quelqu'un pour taper à ta fenêtre",
-            "voix": "Ophélie",
-            "ton": "nostalgique",
-            "musique": "Nostalgie (Clap)",
-            "duree": "42 s",
-            "soustitres": "en bas, mot par mot",
-            "fichier": "v-avantapres"
-          }
-        },
-        "style-26": {
-          "type": "style",
-          "settings": {
-            "nom": "Expressions",
-            "emoji": "🗣",
-            "titre": "Pourquoi on dit « tomber dans les pommes » ?",
-            "voix": "Martin",
-            "ton": "pince-sans-rire",
-            "musique": "Jazz manouche (musique ajoutée)",
-            "duree": "40 s",
-            "soustitres": "en bas, mot par mot",
-            "fichier": "v-expression"
-          }
-        },
-        "style-27": {
-          "type": "style",
-          "settings": {
-            "nom": "POV",
-            "emoji": "👀",
-            "titre": "POV : il pleut de la viande sur ta ferme et tu goûtes",
-            "voix": "Julien",
-            "ton": "très décalé, gros mots permis",
-            "musique": "Piano ragtime (musique ajoutée)",
-            "duree": "45 s",
-            "soustitres": "en bas, mot par mot",
-            "fichier": "v-pov"
-          }
-        },
-        "style-28": {
-          "type": "style",
-          "settings": {
-            "nom": "Bonshommes",
-            "emoji": "✏️",
-            "titre": "Pourquoi on a le hoquet ? C’est un muscle qui se trompe",
-            "voix": "Paul",
-            "ton": "drôle",
-            "musique": "Musique joyeuse (Clap)",
-            "duree": "22 s",
-            "soustitres": "en bas, mot par mot",
-            "fichier": "v-bonhommes"
-          }
-        },
-        "style-29": {
-          "type": "style",
-          "settings": {
-            "nom": "Astuce",
-            "emoji": "💡",
-            "titre": "Un avocat mûr en 1 à 3 jours, avec une banane",
-            "voix": "Paul",
-            "ton": "pratique",
-            "musique": "Musique joyeuse (Clap)",
-            "duree": "25 s",
-            "soustitres": "aucun (tout est à l’écran)",
-            "fichier": "v-astuce"
-          }
-        },
-        "style-30": {
-          "type": "style",
-          "settings": {
-            "nom": "Et si…",
-            "emoji": "🌍",
-            "titre": "Et si la Lune disparaissait ?",
-            "voix": "Paul",
-            "ton": "curieux",
-            "musique": "Suspense (Clap)",
-            "duree": "25 s",
-            "soustitres": "en bas, mot par mot",
-            "fichier": "v-etsi"
-          }
-        },
-        "style-31": {
-          "type": "style",
-          "settings": {
-            "nom": "Histoire qui fait peur",
-            "emoji": "🌙",
-            "titre": "Les trois gardiens disparus du phare",
-            "voix": "Paul",
-            "ton": "mystérieux",
-            "musique": "Mystère (Clap)",
-            "duree": "28 s",
-            "soustitres": "aucun (tout est à l’écran)",
-            "fichier": "v-peur"
-          }
-        },
-        "style-32": {
-          "type": "style",
-          "settings": {
-            "nom": "Devine avec des émojis",
-            "emoji": "😀",
-            "titre": "Tu fais 4/4 ? Devine avec des émojis",
-            "voix": "Paul",
-            "ton": "joueur",
-            "musique": "Musique joyeuse (Clap)",
-            "duree": "34 s",
-            "soustitres": "en bas, mot par mot",
-            "fichier": "v-emojis"
-          }
-        },
-        "style-33": {
-          "type": "style",
-          "settings": {
-            "nom": "Tu préfères",
-            "emoji": "🤔",
-            "titre": "Tu préfères… ? Trois dilemmes, et toi ?",
-            "voix": "Paul",
-            "ton": "joueur",
-            "musique": "Musique joyeuse (Clap)",
-            "duree": "26 s",
-            "soustitres": "aucun (tout est à l’écran)",
-            "fichier": "v-preferes"
-          }
-        },
-        "style-34": {
-          "type": "style",
-          "settings": {
-            "nom": "A contre B",
-            "emoji": "🥊",
-            "titre": "Lion contre tigre : les chiffres vérifiés, à toi de juger",
-            "voix": "Paul",
-            "ton": "épique",
-            "musique": "Épique (Clap)",
-            "duree": "28 s",
-            "soustitres": "en bas, mot par mot",
-            "fichier": "v-duel"
-          }
-        },
-        "style-35": {
-          "type": "style",
-          "settings": {
-            "nom": "Histoire sur fond hypnotique",
-            "emoji": "🌀",
-            "titre": "Le chien qui attendait à la gare",
-            "voix": "Paul",
-            "ton": "émouvant",
-            "musique": "Nostalgie (Clap)",
-            "duree": "27 s",
-            "soustitres": "aucun (tout est à l’écran)",
-            "fichier": "v-fondhypnotique"
-          }
-        },
-        "style-36": {
-          "type": "style",
-          "settings": {
-            "nom": "Évasion des anneaux",
-            "emoji": "⭕",
-            "titre": "Elle va traverser les 11 anneaux ?",
-            "voix": "aucune",
-            "ton": "hypnotique",
-            "musique": "Les rebonds font la musique",
-            "duree": "45 s",
-            "soustitres": "aucun (tout est à l’écran)",
-            "fichier": "v-echappe"
-          }
-        },
-        "style-37": {
-          "type": "style",
-          "settings": {
-            "nom": "Course éliminatoire",
-            "emoji": "🏁",
-            "titre": "La course des pays : lequel restera le dernier ?",
-            "voix": "aucune",
-            "ton": "suspense",
-            "musique": "Les rebonds font la musique",
-            "duree": "32 s",
-            "soustitres": "aucun (tout est à l’écran)",
-            "fichier": "v-course"
-          }
-        },
-        "style-38": {
-          "type": "style",
-          "settings": {
-            "nom": "3D · nouveauté",
-            "emoji": "🧊",
-            "titre": "Comment une écluse fait monter un bateau de 300 tonnes, sans pompe ni moteur",
-            "voix": "Paul",
-            "ton": "pédagogue",
-            "musique": "Lo-fi douce (musique ajoutée)",
-            "duree": "45 s",
-            "soustitres": "en bas, mot par mot",
-            "fichier": "v-3d"
-          }
-        },
-        "style-39": {
-          "type": "style",
-          "settings": {
-            "nom": "Illusion",
-            "emoji": "🌀",
-            "titre": "Ce cône tourne dans le sens que ton cerveau choisit",
-            "voix": "aucune",
-            "ton": "hypnotique",
-            "musique": "Cloches douces (Clap)",
-            "duree": "32 s",
-            "soustitres": "aucun (tout est à l’écran)",
-            "fichier": "v-cone"
-          }
-        },
-        "style-40": {
-          "type": "style",
-          "settings": {
-            "nom": "Illusion",
-            "emoji": "🐧",
-            "titre": "Il marche dans quel sens ? Cligne des yeux : il change",
-            "voix": "aucune",
-            "ton": "hypnotique",
-            "musique": "Musique douce (Clap)",
-            "duree": "33 s",
-            "soustitres": "aucun (tout est à l’écran)",
-            "fichier": "v-pingouin"
-          }
-        }
-      },
-      "block_order": [
-        "style-15",
-        "style-16",
-        "style-17",
-        "style-18",
-        "style-19",
-        "style-20",
-        "style-21",
-        "style-22",
-        "style-23",
-        "style-24",
-        "style-25",
-        "style-26",
-        "style-27",
-        "style-28",
-        "style-29",
-        "style-30",
-        "style-31",
-        "style-32",
-        "style-33",
-        "style-34",
-        "style-35",
-        "style-36",
-        "style-37",
-        "style-38",
-        "style-39",
-        "style-40"
-      ]
-    },
-    "voix_gratuite": {
-      "type": "clap-voix",
-      "settings": {
-        "etiquette": "Nouveau · la voix gratuite",
-        "titre": "Des voix de conteur,",
-        "titre_surligne": "sans payer la voix.",
-        "texte": "Clap fabrique la voix de tes vidéos directement sur ton ordinateur : pas d'abonnement de voix, pas de crédit à recharger, autant de vidéos que tu veux. Tu choisis parmi 20 voix françaises prêtes, Clap en crée d'autres pour ta chaîne, ou il prend ta propre voix à partir d'un enregistrement de 15 secondes.",
-        "ecoute_titre": "Écoute-les",
-        "ecoute_description": "Écouter des voix gratuites",
-        "pied": "Toutes fabriquées par Clap, gratuitement, sur un ordinateur sans carte graphique."
-      },
-      "blocks": {
-        "point-41": {
-          "type": "point",
-          "settings": {
-            "texte": "20 voix prêtes : conteur, horreur, joyeuse, épique, documentaire, et bien d'autres"
-          }
-        },
-        "point-42": {
-          "type": "point",
-          "settings": {
-            "texte": "Chaque phrase est réécoutée, et refaite toute seule s'il manque un mot"
-          }
-        },
-        "point-43": {
-          "type": "point",
-          "settings": {
-            "texte": "23 langues gratuites, et les voix ElevenLabs toujours au choix"
-          }
-        },
-        "voix-44": {
-          "type": "voix",
-          "settings": {
-            "nom": "Le conteur",
-            "genre": "Histoires vraies, mystères",
-            "son": "q-conteur.mp3"
-          }
-        },
-        "voix-45": {
-          "type": "voix",
-          "settings": {
-            "nom": "La dame de minuit",
-            "genre": "Horreur, légendes",
-            "son": "q-minuit.mp3"
-          }
-        },
-        "voix-46": {
-          "type": "voix",
-          "settings": {
-            "nom": "Pétillante",
-            "genre": "Anecdotes, bonne humeur",
-            "son": "q-petillante.mp3"
-          }
-        },
-        "voix-47": {
-          "type": "voix",
-          "settings": {
-            "nom": "Le râleur",
-            "genre": "Humour décalé",
-            "son": "q-raleur.mp3"
-          }
-        },
-        "voix-48": {
-          "type": "voix",
-          "settings": {
-            "nom": "L'épique",
-            "genre": "Batailles, grands destins",
-            "son": "q-epique.mp3"
-          }
-        },
-        "voix-49": {
-          "type": "voix",
-          "settings": {
-            "nom": "Papy",
-            "genre": "Souvenirs, nostalgie",
-            "son": "q-papy.mp3"
-          }
-        }
-      },
-      "block_order": [
-        "point-41",
-        "point-42",
-        "point-43",
-        "voix-44",
-        "voix-45",
-        "voix-46",
-        "voix-47",
-        "voix-48",
-        "voix-49"
-      ]
-    },
-    "langues": {
-      "type": "clap-langues",
-      "settings": {
-        "etiquette": "Le monde entier · avec Clap Pilote",
-        "titre": "La même vidéo, dans une autre langue, en un clic.",
-        "texte": "Clap ne se contente pas de traduire mot à mot : il adapte les jeux de mots, les références et les unités, revérifie que chaque version dit les mêmes faits, puis la fait lire par une voix dont c'est la langue. Les textes à l'écran et les sous-titres suivent. Tu ouvres une chaîne par pays, sans refaire le travail. C'est compris dans Clap Pilote.",
-        "liste_description": "Quelques langues possibles",
-        "pile_titre": "La même accroche, partout",
-        "pile_description": "La même accroche dans plusieurs langues",
-        "pied": "Une voix du pays lit chaque version."
-      },
-      "blocks": {
-        "langue-50": {
-          "type": "langue",
-          "settings": {
-            "nom": "Anglais"
-          }
-        },
-        "langue-51": {
-          "type": "langue",
-          "settings": {
-            "nom": "Espagnol"
-          }
-        },
-        "langue-52": {
-          "type": "langue",
-          "settings": {
-            "nom": "Allemand"
-          }
-        },
-        "langue-53": {
-          "type": "langue",
-          "settings": {
-            "nom": "Portugais"
-          }
-        },
-        "langue-54": {
-          "type": "langue",
-          "settings": {
-            "nom": "Italien"
-          }
-        },
-        "langue-55": {
-          "type": "langue",
-          "settings": {
-            "nom": "Néerlandais"
-          }
-        },
-        "langue-56": {
-          "type": "langue",
-          "settings": {
-            "nom": "Polonais"
-          }
-        },
-        "langue-57": {
-          "type": "langue",
-          "settings": {
-            "nom": "Arabe"
-          }
-        },
-        "langue-58": {
-          "type": "langue",
-          "settings": {
-            "nom": "Japonais"
-          }
-        },
-        "langue-59": {
-          "type": "langue",
-          "settings": {
-            "nom": "Hindi"
-          }
-        },
-        "langue-60": {
-          "type": "langue",
-          "settings": {
-            "nom": "et plus de 80 autres"
-          }
-        },
-        "accroche-61": {
-          "type": "accroche",
-          "settings": {
-            "drapeau": "🇫🇷",
-            "phrase": "Cette invention est née d'une erreur.",
-            "langue": "Français"
-          }
-        },
-        "accroche-62": {
-          "type": "accroche",
-          "settings": {
-            "drapeau": "🇬🇧",
-            "phrase": "This invention was born from a mistake.",
-            "langue": "Anglais"
-          }
-        },
-        "accroche-63": {
-          "type": "accroche",
-          "settings": {
-            "drapeau": "🇪🇸",
-            "phrase": "Este invento nació de un error.",
-            "langue": "Espagnol"
-          }
-        },
-        "accroche-64": {
-          "type": "accroche",
-          "settings": {
-            "drapeau": "🇩🇪",
-            "phrase": "Diese Erfindung entstand aus einem Fehler.",
-            "langue": "Allemand"
-          }
-        },
-        "accroche-65": {
-          "type": "accroche",
-          "settings": {
-            "drapeau": "🇧🇷",
-            "phrase": "Esta invenção nasceu de um erro.",
-            "langue": "Portugais"
-          }
-        },
-        "accroche-66": {
-          "type": "accroche",
-          "settings": {
-            "drapeau": "🇮🇹",
-            "phrase": "Questa invenzione è nata da un errore.",
-            "langue": "Italien"
-          }
-        }
-      },
-      "block_order": [
-        "langue-50",
-        "langue-51",
-        "langue-52",
-        "langue-53",
-        "langue-54",
-        "langue-55",
-        "langue-56",
-        "langue-57",
-        "langue-58",
-        "langue-59",
-        "langue-60",
-        "accroche-61",
-        "accroche-62",
-        "accroche-63",
-        "accroche-64",
-        "accroche-65",
-        "accroche-66"
-      ]
-    },
-    "controleur": {
-      "type": "clap-controleur",
-      "settings": {
-        "etiquette": "Le contrôleur",
-        "titre": "Aucune vidéo ne part avec une erreur.",
-        "texte": "Avant d'être montrée ou publiée, chaque vidéo est relue par un contrôleur qui ne l'a pas fabriquée. Il revérifie les faits sur Internet, regarde chaque seconde de l'image, écoute la voix. S'il trouve un problème, Clap corrige tout seul, puis la vidéo repasse au contrôle.",
-        "rapport_titre": "Exemple de rapport",
-        "bas": "Prête à publier à 18 h 30.",
-        "tampon": "VALIDÉE"
-      },
-      "blocks": {
-        "ligne-67": {
-          "type": "ligne",
-          "settings": {
-            "temps": "0 s",
-            "texte": "La voix démarre tout de suite, l'image est déjà l'histoire"
-          }
-        },
-        "ligne-68": {
-          "type": "ligne",
-          "settings": {
-            "temps": "—",
-            "texte": "Tout le texte est bien dit par la voix"
-          }
-        },
-        "ligne-69": {
-          "type": "ligne",
-          "settings": {
-            "temps": "—",
-            "texte": "Les faits, revérifiés sur deux sources"
-          }
-        },
-        "ligne-70": {
-          "type": "ligne",
-          "settings": {
-            "temps": "12 s",
-            "texte": "3 secondes de silence pour répondre au quiz"
-          }
-        },
-        "ligne-71": {
-          "type": "ligne",
-          "settings": {
-            "temps": "—",
-            "texte": "Aucun texte coupé, aucun écran noir, aucune faute"
-          }
-        },
-        "ligne-72": {
-          "type": "ligne",
-          "settings": {
-            "temps": "—",
-            "texte": "Titre et hashtags prêts pour chaque réseau"
-          }
-        }
-      },
-      "block_order": [
-        "ligne-67",
-        "ligne-68",
-        "ligne-69",
-        "ligne-70",
-        "ligne-71",
-        "ligne-72"
-      ]
-    },
-    "pilote": {
-      "type": "clap-pilote",
-      "settings": {
-        "etiquette": "Avec Clap Pilote",
-        "titre": "Une fois lancé, il tourne tout seul.",
-        "titre_surligne": "Et il apprend.",
-        "texte": "Chaque jour, à l'heure que tu choisis, Clap fabrique les vidéos de ton plan, les fait relire, les publie, puis lit tous leurs chiffres, celles qui marchent comme les autres, pour faire mieux la fois suivante.",
-        "retour": "Et on recommence. Le plan se prolonge tout seul, un jour manqué est rattrapé, et les heures de publication s'ajustent à tes vues, avec un bouton pour revenir en arrière."
-      },
-      "blocks": {
-        "etape-73": {
-          "type": "etape",
-          "settings": {
-            "titre": "Fabriquer",
-            "texte": "les vidéos du jour, avec le même soin qu'à la main"
-          }
-        },
-        "etape-74": {
-          "type": "etape",
-          "settings": {
-            "titre": "Contrôler",
-            "texte": "une relecture complète avant toute publication"
-          }
-        },
-        "etape-75": {
-          "type": "etape",
-          "settings": {
-            "titre": "Publier",
-            "texte": "TikTok, YouTube, Instagram, Facebook, à la bonne heure"
-          }
-        },
-        "etape-76": {
-          "type": "etape",
-          "settings": {
-            "titre": "Lire les chiffres",
-            "texte": "vues, part regardée jusqu'au bout, partages, abonnés gagnés, réseau par réseau"
-          }
-        },
-        "etape-77": {
-          "type": "etape",
-          "settings": {
-            "titre": "Apprendre",
-            "texte": "ce qui marche devient la règle de ta chaîne"
-          }
-        }
-      },
-      "block_order": [
-        "etape-73",
-        "etape-74",
-        "etape-75",
-        "etape-76",
-        "etape-77"
-      ]
-    },
-    "promesses": {
-      "type": "clap-promesses",
-      "settings": {
-        "etiquette": "Ce qui change tout",
-        "titre": "Les autres fabriquent en série. Clap soigne chaque vidéo."
-      },
-      "blocks": {
-        "promesse-78": {
-          "type": "promesse",
-          "settings": {
-            "symbole": "2×",
-            "titre": "Ce qu'il dit est vrai",
-            "texte": "Chaque fait vient de deux sources sérieuses. Ce qui n'est pas prouvé est dit comme une légende, ou disparaît."
-          }
-        },
-        "promesse-79": {
-          "type": "promesse",
-          "settings": {
-            "symbole": "1/1",
-            "titre": "Des histoires à ta chaîne seule",
-            "texte": "Ta chaîne reçoit un territoire tiré au hasard : des régions, des époques, des sujets. Tu ne publies pas la même vidéo que tout le monde."
-          }
-        },
-        "promesse-80": {
-          "type": "promesse",
-          "settings": {
-            "symbole": "∞",
-            "titre": "Pas de crédits, pas de plafond",
-            "texte": "Clap tourne avec tes propres abonnements. Tu fabriques autant de vidéos que tu veux, sur autant de chaînes que tu veux."
-          }
-        }
-      },
-      "block_order": [
-        "promesse-78",
-        "promesse-79",
-        "promesse-80"
-      ]
-    },
-    "revenus": {
-      "type": "clap-revenus",
-      "settings": {
-        "etiquette": "Ce que ta chaîne peut rapporter",
-        "titre": "Fais le calcul avec tes propres chiffres.",
-        "texte": "Les réseaux paient les créateurs selon le nombre de vues. Avec Clap, tu peux lancer autant de chaînes que tu veux, sans payer plus. Règle tes chaînes, tes vidéos et tes vues : le simulateur applique ce que les réseaux versent en ce moment pour un public français.",
-        "l_chaines": "Nombre de chaînes",
-        "l_videos": "Vidéos par jour et par chaîne",
-        "l_vues": "Vues moyennes par vidéo",
-        "l_reseaux": "Réseaux où tu publies",
-        "tiktok_nom": "TikTok",
-        "tiktok_detail": "vidéos d'1 minute et plus",
-        "youtube_nom": "YouTube Shorts",
-        "youtube_detail": "programme partenaire",
-        "facebook_nom": "Facebook",
-        "facebook_detail": "sur invitation de Meta",
-        "instagram_nom": "Instagram",
-        "instagram_detail": "pas payé aux vues en France",
-        "long_nom": "YouTube, vidéos longues",
-        "long_detail": "dès 8 minutes de vidéos dans un même thème, Clap les assemble tout seul en vidéo longue, avec chapitres",
-        "l_compil": "Compilations par mois et par chaîne",
-        "l_vues_long": "Vues moyennes par compilation",
-        "resultat_titre": "Revenus estimés par mois",
-        "long_ligne": "YouTube long",
-        "avertissement": "Une estimation, pas une promesse. Les réseaux ne paient qu'à partir d'un certain seuil : sur TikTok, 10 000 abonnés et 100 000 vues en 30 jours ; sur YouTube, 1 000 abonnés et 10 millions de vues de Shorts en 90 jours, ou 4 000 heures de visionnage en 12 mois pour les vidéos longues. Chaque chaîne doit atteindre ces seuils de son côté, et plus de chaînes veut dire plus de vidéos à fabriquer : tes abonnements à côté doivent suivre. Beaucoup de chaînes débutantes font moins de vues que ça. Les partenariats avec les marques, souvent la plus grosse source de revenus, ne sont pas comptés ici.",
-        "sources_texte": "Montants pour 1 000 vues, public français, d'après des relevés de créateurs publiés en 2026 (aucun réseau ne publie de chiffre officiel) : TikTok 0,35 à 1 €, YouTube Shorts 0,03 à 0,09 €, YouTube vidéos longues 1 à 4 € (divertissement), Facebook 0,02 à 0,17 €. Sources :"
-      },
-      "blocks": {
-        "source-1": {
-          "type": "source",
-          "settings": {
-            "nom": "Flowcree",
-            "lien": "https://www.flowcree.com/fr/blog/programme-recompenses-createurs-tiktok-2026"
-          }
-        },
-        "source-2": {
-          "type": "source",
-          "settings": {
-            "nom": "Uplonic",
-            "lien": "https://uplonic.com/tools/tiktok-creator-rewards-calculator"
-          }
-        },
-        "source-3": {
-          "type": "source",
-          "settings": {
-            "nom": "AIR Media-Tech",
-            "lien": "https://air.io/en/monetization/what-rpm-can-you-expect-from-shorts-in-2026"
-          }
-        },
-        "source-4": {
-          "type": "source",
-          "settings": {
-            "nom": "Fluxnote",
-            "lien": "https://fluxnote.io/guides/youtube-shorts-rpm-by-country"
-          }
-        },
-        "source-5": {
-          "type": "source",
-          "settings": {
-            "nom": "Fluxnote (Facebook)",
-            "lien": "https://fluxnote.io/guides/facebook-reels-monetization-earnings-2026"
-          }
-        },
-        "source-6": {
-          "type": "source",
-          "settings": {
-            "nom": "Ibrahim Kamara",
-            "lien": "https://ibrahimkamara.com/blog/rpm-cpm-youtube-france-2026"
-          }
-        },
-        "source-7": {
-          "type": "source",
-          "settings": {
-            "nom": "Formalive",
-            "lien": "https://www.formalive.fr/remuneration-youtube/"
-          }
-        },
-        "source-8": {
-          "type": "source",
-          "settings": {
-            "nom": "Dynamoi",
-            "lien": "https://dynamoi.com/data/youtube-adsense-rpm/fr"
-          }
-        }
-      },
-      "block_order": [
-        "source-1",
-        "source-2",
-        "source-3",
-        "source-4",
-        "source-5",
-        "source-6",
-        "source-7",
-        "source-8"
-      ]
-    },
-    "mises_a_jour": {
-      "type": "clap-mises-a-jour",
-      "settings": {
-        "etiquette": "Mises à jour à vie",
-        "titre": "Clap ne vieillit pas.",
-        "texte": "Les réseaux changent leurs règles, les services évoluent. Clap est mis à jour à vie pour rester compatible, sans rien payer de plus. Et quand une nouveauté sort, c'est toi qui choisis de l'ajouter, à l'unité, dans l'onglet « Nouveautés » de Clap.",
-        "journal_titre": "Le chemin parcouru (tout est compris dans Clap)"
-      },
-      "blocks": {
-        "atout-81": {
-          "type": "atout",
-          "settings": {
-            "titre": "Compatible à vie",
-            "texte": "Quand un réseau ou un service change, Clap est corrigé pour continuer à publier sans accroc. Gratuit, pour toujours."
-          }
-        },
-        "atout-82": {
-          "type": "atout",
-          "settings": {
-            "titre": "Des nouveautés au choix",
-            "texte": "Nouveaux styles, nouvelles fonctions : tu ajoutes seulement celles qui t'intéressent, à l'unité, dès 4,99 €."
-          }
-        },
-        "atout-83": {
-          "type": "atout",
-          "settings": {
-            "titre": "Un clic, rien à refaire",
-            "texte": "Un bouton « Mettre à jour ». Tes chaînes, tes vidéos et tes réglages restent en place."
-          }
-        },
-        "version-84": {
-          "type": "version",
-          "settings": {
-            "numero": "2.21",
-            "titre": "La vidéo longue toute seule.",
-            "texte": "Dès 8 minutes de vidéos dans un même thème, Clap les assemble en vidéo longue pour YouTube, avec chapitres."
-          }
-        },
-        "version-85": {
-          "type": "version",
-          "settings": {
-            "numero": "2.20",
-            "titre": "Deux offres et la mise à jour d'un clic.",
-            "texte": "Passer de Créateur à Pilote installe la partie automatique toute seule."
-          }
-        },
-        "version-86": {
-          "type": "version",
-          "settings": {
-            "numero": "2.19",
-            "titre": "Les heures qui s'ajustent.",
-            "texte": "Clap déplace tes heures de publication vers celles qui font le plus de vues, avec un retour en arrière si c'est moins bien."
-          }
-        },
-        "version-87": {
-          "type": "version",
-          "settings": {
-            "numero": "2.18",
-            "titre": "Tout tourne seul.",
-            "texte": "Le plan se prolonge, un jour manqué est rattrapé, les chiffres sont lus tout seuls."
-          }
-        },
-        "version-88": {
-          "type": "version",
-          "settings": {
-            "numero": "2.15",
-            "titre": "L'écriture qui retient.",
-            "texte": "Une façon d'écrire propre à chaque style, et une accroche travaillée pour les deux premières secondes."
-          }
-        },
-        "version-89": {
-          "type": "version",
-          "settings": {
-            "numero": "2.14",
-            "titre": "Le contrôleur.",
-            "texte": "Chaque vidéo est relue avant de partir, et les quiz s'ouvrent sur « Tu fais 5/5 ? »."
-          }
-        }
-      },
-      "block_order": [
-        "atout-81",
-        "atout-82",
-        "atout-83",
-        "version-84",
-        "version-85",
-        "version-86",
-        "version-87",
-        "version-88",
-        "version-89"
-      ]
-    },
-    "offres": {
-      "type": "clap-offres",
-      "settings": {
-        "etiquette": "Les offres",
-        "titre": "Tu paies une fois. Clap est à toi.",
-        "texte": "Une clé pour toi, sur 2 ordinateurs, et les mises à jour à vie. Elles s'installent d'un clic, sans perdre tes chaînes ni tes vidéos.",
-        "note": "Tu commences avec Créateur ? Tu passes à Pilote quand tu veux, en payant seulement la différence."
-      },
-      "blocks": {
-        "offre-90": {
-          "type": "offre",
-          "settings": {
-            "handle": "clap-createur",
-            "nom": "Clap Créateur",
-            "accroche": "Clap fabrique, tu valides chaque étape.",
-            "prix": "47 €",
-            "mention": "une seule fois",
-            "mise_en_avant": false,
-            "inclus": "<ul><li>Les 24 styles de vidéos</li><li>Faits vérifiés et contrôleur avant chaque vidéo</li><li><strong>Chaînes illimitées</strong>, chacune avec sa voix, son ton et ses thèmes</li><li>Plan de publication et heures conseillées</li><li>Tes vidéos sur ton téléphone, prêtes à publier</li><li>Une vidéo longue YouTube faite toute seule dès 8 minutes de vidéos, que tu postes toi-même</li><li>Mises à jour à vie : Clap reste compatible avec les réseaux</li></ul>",
-            "non_inclus": "<ul><li>Pilote et publication automatiques</li><li>Vidéos dans d'autres langues</li></ul>",
-            "bouton": "Choisir Créateur"
-          }
-        },
-        "offre-91": {
-          "type": "offre",
-          "settings": {
-            "handle": "clap-pilote",
-            "nom": "Clap Pilote",
-            "accroche": "Tout se fait seul, de A à Z.",
-            "prix": "87 €",
-            "mention": "une seule fois",
-            "mise_en_avant": true,
-            "pastille": "TOUT AUTOMATIQUE",
-            "inclus": "<ul><li>Tout Clap Créateur, <strong>chaînes illimitées</strong></li><li>Les vidéos du jour fabriquées toutes seules</li><li>Publication automatique sur tes réseaux</li><li><strong>Tes vidéos dans plus de 90 langues</strong> : une chaîne par pays</li><li>Vidéos longues YouTube faites et publiées toutes seules</li><li>Tous les chiffres lus tout seuls (vues, part regardée jusqu'au bout, partages, abonnés), leçons tirées pour la suite</li><li>Heures de publication ajustées à tes chiffres</li><li>Plan prolongé tout seul, jours manqués rattrapés</li><li>Mises à jour à vie : Clap reste compatible avec les réseaux</li></ul>",
-            "bouton": "Choisir Pilote"
-          }
-        }
-      },
-      "block_order": [
-        "offre-90",
-        "offre-91"
-      ]
-    },
-    "a_cote": {
-      "type": "clap-a-cote",
-      "settings": {
-        "etiquette": "En toute transparence",
-        "titre": "Ce qu'il te faut à côté.",
-        "texte": "Clap travaille avec tes propres comptes. Tu les paies directement à chaque service, sans intermédiaire, et tu gardes la main.",
-        "colonne_1": "Quoi",
-        "colonne_2": "Pour quoi faire",
-        "colonne_3": "Prix indicatif"
-      },
-      "blocks": {
-        "ligne-92": {
-          "type": "ligne",
-          "settings": {
-            "quoi": "Un abonnement Claude",
-            "usage": "L'intelligence artificielle sur laquelle Clap s'appuie pour écrire, vérifier et relire",
-            "prix": "dès 20 $ / mois"
-          }
-        },
-        "ligne-93": {
-          "type": "ligne",
-          "settings": {
-            "quoi": "La voix gratuite de Clap",
-            "usage": "La voix de tes vidéos, fabriquée sur ton ordinateur (environ 7,5 Go à télécharger une fois)",
-            "prix": "gratuit"
-          }
-        },
-        "ligne-94": {
-          "type": "ligne",
-          "settings": {
-            "quoi": "Un compte ElevenLabs (au choix)",
-            "usage": "Des voix haut de gamme en plus, si tu le veux",
-            "prix": "dès 5 $ / mois environ"
-          }
-        },
-        "ligne-95": {
-          "type": "ligne",
-          "settings": {
-            "quoi": "Post for Me",
-            "usage": "La publication automatique (Clap Pilote)",
-            "prix": "dès 10 $ / mois"
-          }
-        },
-        "ligne-96": {
-          "type": "ligne",
-          "settings": {
-            "quoi": "Pixabay",
-            "usage": "Les vraies photos et vidéos libres de droits",
-            "prix": "gratuit"
-          }
-        },
-        "ligne-97": {
-          "type": "ligne",
-          "settings": {
-            "quoi": "Un ordinateur Mac ou Windows",
-            "usage": "Il reste allumé pendant que Clap fabrique ; 8 Go de mémoire au moins pour la voix gratuite",
-            "prix": "le tien"
-          }
-        }
-      },
-      "block_order": [
-        "ligne-92",
-        "ligne-93",
-        "ligne-94",
-        "ligne-95",
-        "ligne-96",
-        "ligne-97"
-      ]
-    },
-    "questions": {
-      "type": "clap-questions",
-      "settings": {
-        "etiquette": "Questions",
-        "titre": "Ce qu'on nous demande."
-      },
-      "blocks": {
-        "question-98": {
-          "type": "question",
-          "settings": {
-            "question": "Est-ce que je dois savoir coder ?",
-            "reponse": "<p>Non. Tu installes Clap d'un double-clic, puis tout se passe sur une page claire, en français. Clap fait le travail en coulisses.</p>"
-          }
-        },
-        "question-99": {
-          "type": "question",
-          "settings": {
-            "question": "Combien de vidéos je peux faire ?",
-            "reponse": "<p>Autant que tu veux. Clap ne compte rien : la seule limite, c'est ton abonnement d'intelligence artificielle, qui a des limites d'utilisation qui se rechargent (quand elles sont atteintes, Clap se met en pause et reprend tout seul). Avec la voix gratuite, la voix ne coûte rien ; avec ElevenLabs, chaque voix se paie chez eux.</p>"
-          }
-        },
-        "question-100": {
-          "type": "question",
-          "settings": {
-            "question": "La voix est vraiment gratuite ?",
-            "reponse": "<p>Oui. Elle est fabriquée sur ton ordinateur par un modèle de voix libre de droits (Qwen), que Clap installe d'un clic : environ 7,5 Go à télécharger une seule fois. Il faut 8 Go de mémoire au moins. Avec une carte graphique NVIDIA, une voix se fait en quelques secondes ; sans, elle prend quelques minutes par vidéo, ce qui ne gêne pas quand Clap travaille tout seul. Clap mesure la vitesse de ton ordinateur à l'installation.</p>"
-          }
-        },
-        "question-101": {
-          "type": "question",
-          "settings": {
-            "question": "Je peux faire des vidéos dans d'autres langues ?",
-            "reponse": "<p>Oui, avec Clap Pilote. Clap traduit et adapte une vidéo finie (jeux de mots, références, unités), la fait lire par une voix de la langue choisie et traduit les textes à l'écran. La voix gratuite parle 23 langues ; avec ElevenLabs, plus de 90. Chaque langue peut avoir sa propre chaîne, et les chaînes sont illimitées.</p>"
-          }
-        },
-        "question-102": {
-          "type": "question",
-          "settings": {
-            "question": "Les vidéos m'appartiennent ?",
-            "reponse": "<p>Oui. Tu peux les publier et les monétiser. Les images viennent de dessins faits par Clap ou de banques libres de droits, et les musiques fournies peuvent être utilisées dans des vidéos monétisées.</p>"
-          }
-        },
-        "question-103": {
-          "type": "question",
-          "settings": {
-            "question": "Ça marche sur Mac et sur Windows ?",
-            "reponse": "<p>Oui, sur les deux. Ta clé marche sur 2 ordinateurs, et tu peux changer d'ordinateur quand tu veux.</p>"
-          }
-        },
-        "question-104": {
-          "type": "question",
-          "settings": {
-            "question": "Est-ce que les faits sont vraiment vérifiés ?",
-            "reponse": "<p>Oui : chaque fait est cherché dans au moins deux sources sérieuses, puis revérifié par le contrôleur avant la publication. Tu restes responsable de ce que tu publies, et Clap te donne ses sources.</p>"
-          }
-        },
-        "question-105": {
-          "type": "question",
-          "settings": {
-            "question": "Les mises à jour sont comprises ?",
-            "reponse": "<p>Oui, à vie : chaque fois qu'un réseau ou un service change, Clap est corrigé pour rester compatible, sans rien payer. Les nouveautés (nouveaux styles, nouvelles fonctions) sont en option : tu les ajoutes à l'unité, dès 4,99 €, depuis l'onglet « Nouveautés » de Clap.</p>"
-          }
-        },
-        "question-106": {
-          "type": "question",
-          "settings": {
-            "question": "Et si je ne suis pas satisfait ?",
-            "reponse": "<p>Si Clap ne marche pas sur ton ordinateur et que le support n’arrive pas à le réparer, on te rembourse : écris-nous dans les 14 jours après ton achat. Clap n’est pas remboursé pour un simple changement d’avis. Le détail est dans les <a href=\"/pages/conditions-de-vente\">conditions de vente</a>.</p>"
-          }
-        },
-        "question-107": {
-          "type": "question",
-          "settings": {
-            "question": "Je peux payer en plusieurs fois ?",
-            "reponse": "<p>[À compléter : selon le service de paiement choisi]</p>"
-          }
-        },
-        "question-108": {
-          "type": "question",
-          "settings": {
-            "question": "Et si j’ai un souci ou une question ?",
-            "reponse": "<p>Écris-nous à <a href=\"mailto:shortsclap@gmail.com\">shortsclap@gmail.com</a>. Depuis Clap, c’est encore plus simple : Coulisses › Aide › « Écrire au support » prépare l’e-mail pour toi, avec un court rapport qui nous aide à comprendre (jamais tes clés ni rien de personnel).</p>"
-          }
-        }
-      },
-      "block_order": [
-        "question-98",
-        "question-99",
-        "question-100",
-        "question-101",
-        "question-102",
-        "question-103",
-        "question-104",
-        "question-105",
-        "question-106",
-        "question-107",
-        "question-108"
-      ]
-    },
-    "final": {
-      "type": "clap-final",
-      "settings": {
-        "titre": "Ta prochaine vidéo est déjà en train de s'écrire.",
-        "texte": "Choisis ton Clap, installe-le d'un double-clic, et lance ta première vidéo aujourd'hui.",
-        "bouton_1": "Choisir mon Clap",
-        "bouton_1_lien": "#offres",
-        "bouton_2": "Encore une question ?",
-        "bouton_2_lien": "#questions"
-      }
-    }
-  },
-  "order": [
-    "ouverture",
-    "demo",
-    "machine",
-    "chiffres",
-    "comment",
-    "styles",
-    "voix_gratuite",
-    "langues",
-    "controleur",
-    "pilote",
-    "promesses",
-    "revenus",
-    "mises_a_jour",
-    "offres",
-    "a_cote",
-    "questions",
-    "final"
-  ]
+	"sections": {
+		"ouverture": {
+			"type": "clap-ouverture",
+			"settings": {
+				"etiquette": "TikTok · YouTube Shorts · Instagram Reels",
+				"titre_1": "Ta chaîne publie.",
+				"titre_2": "Toi, tu dors.",
+				"texte": "Clap trouve l'histoire, vérifie chaque fait, écrit, enregistre la voix, monte la vidéo, la relit, puis la publie à la bonne heure. Clap fait tout le travail sur ton ordinateur. À toi de voir : tu valides chaque vidéo, ou tu le laisses tout faire de A à Z.",
+				"bouton_1": "Voir les offres",
+				"bouton_1_lien": "#offres",
+				"bouton_2": "▶ Voir la démo (2 min)",
+				"apercu": "v-dessin",
+				"video_description": "Extrait d'une vidéo fabriquée par Clap",
+				"pastille": "FAIT PAR CLAP",
+				"clap_1": "SCÈNE",
+				"clap_1_valeur": "12",
+				"clap_2": "PRISE",
+				"clap_2_valeur": "1",
+				"clap_3": "FORMAT",
+				"clap_3_valeur": "9:16",
+				"clap_4": "DURÉE",
+				"clap_4_valeur": "30 s"
+			},
+			"blocks": {
+				"preuve-1": {
+					"type": "preuve",
+					"settings": {
+						"texte": "Chaînes illimitées"
+					}
+				},
+				"preuve-2": {
+					"type": "preuve",
+					"settings": {
+						"texte": "Un paiement, à vie"
+					}
+				},
+				"preuve-3": {
+					"type": "preuve",
+					"settings": {
+						"texte": "Mises à jour à vie"
+					}
+				},
+				"preuve-4": {
+					"type": "preuve",
+					"settings": {
+						"texte": "Aucun crédit à recharger"
+					}
+				},
+				"preuve-5": {
+					"type": "preuve",
+					"settings": {
+						"texte": "Plus de 90 langues avec Pilote"
+					}
+				},
+				"preuve-6": {
+					"type": "preuve",
+					"settings": {
+						"texte": "Sur Mac et Windows"
+					}
+				}
+			},
+			"block_order": [
+				"preuve-1",
+				"preuve-2",
+				"preuve-3",
+				"preuve-4",
+				"preuve-5",
+				"preuve-6"
+			]
+		},
+		"demo": {
+			"type": "clap-demo",
+			"settings": {
+				"etiquette": "La démo",
+				"titre": "Regarde Clap travailler, de l'idée à la vidéo publiée.",
+				"texte": "Le vrai Clap, filmé à l'écran et expliqué pas à pas, de l'installation à la publication. Seules les attentes sont accélérées.",
+				"barre": "Clap",
+				"bouton": "Regarder la démo · 2 min, avec le son",
+				"bouton_description": "Regarder la démo de Clap, avec le son",
+				"lecteur_description": "La démo de Clap"
+			}
+		},
+		"machine": {
+			"type": "clap-machine",
+			"settings": {
+				"etiquette": "Dans les coulisses",
+				"titre": "Ta chaîne entre. Des vidéos prêtes à publier en sortent.",
+				"texte": "Voici ce que Clap fait pour chaque vidéo, sur ton ordinateur. Avec Clap Pilote, la boucle tourne toute seule, chaque jour.",
+				"description": "La boucle de Clap : ta chaîne, puis Clap, puis 8 étapes (le sujet du jour, l'histoire, les faits vérifiés, la voix, le montage, le contrôleur, la publication, les chiffres), qui reviennent à Clap.",
+				"chaine_titre": "Ta chaîne",
+				"chaine_details": "Histoire, Humour, Ton piquant, Voix : Paul, Dessin · Quiz",
+				"coeur_nom": "Clap",
+				"coeur_etat": "prépare la vidéo du jour…",
+				"coeur_rythme": "Avec Clap Pilote,\nla boucle tourne chaque jour",
+				"etats": "choisit le sujet du jour…\nécrit l’histoire…\nvérifie les faits…\nenregistre la voix…\nmonte la vidéo…\nla fait contrôler…\nla publie…\nlit les chiffres…",
+				"legendes": "écrire, fabriquer, publier, apprendre",
+				"e1_titre": "Le sujet du jour",
+				"e1_texte": "pris dans ton plan sur 30 jours",
+				"e1_lignes": "Aujourd’hui | 18 h 30\nHistoire | Dessin animé",
+				"e2_titre": "L’histoire",
+				"e2_texte": "3 versions, une accroche de 2 s",
+				"e2_citation": "« Cette pigeonne a sauvé 194 soldats… »",
+				"e3_titre": "Les faits vérifiés",
+				"e3_lignes": "Deux sources | ✓\nDates et chiffres | ✓",
+				"e4_titre": "La voix",
+				"e4_texte": "une vraie voix de conteur",
+				"e5_titre": "Le montage",
+				"e5_legende": "images, musique, sous-titres mot par mot",
+				"e6_titre": "Le contrôleur",
+				"e6_texte": "relue seconde par seconde par un contrôleur qui ne l’a pas faite",
+				"e6_tampon": "VALIDÉE",
+				"e7_titre": "La publication",
+				"e7_lignes": "TikTok | ✓\nYouTube Shorts | ✓\nInstagram, Facebook | ✓",
+				"e8_titre": "Les chiffres",
+				"e8_texte": "part regardée, partages, abonnés",
+				"legende_bas": "Les étapes sont celles de Clap. Avec Clap Créateur, tu valides chaque étape et tu publies toi-même ; avec Clap Pilote, tout s’enchaîne seul."
+			}
+		},
+		"chiffres": {
+			"type": "clap-chiffres",
+			"settings": {},
+			"blocks": {
+				"chiffre-7": {
+					"type": "chiffre",
+					"settings": {
+						"valeur": "23",
+						"libelle": "styles de vidéos"
+					}
+				},
+				"chiffre-8": {
+					"type": "chiffre",
+					"settings": {
+						"valeur": "∞",
+						"libelle": "chaînes, sans payer plus"
+					}
+				},
+				"chiffre-9": {
+					"type": "chiffre",
+					"settings": {
+						"valeur": "0",
+						"libelle": "crédit à recharger"
+					}
+				},
+				"chiffre-10": {
+					"type": "chiffre",
+					"settings": {
+						"valeur": "2",
+						"libelle": "sources par fait vérifié"
+					}
+				}
+			},
+			"block_order": [
+				"chiffre-7",
+				"chiffre-8",
+				"chiffre-9",
+				"chiffre-10"
+			]
+		},
+		"comment": {
+			"type": "clap-comment",
+			"settings": {
+				"etiquette": "Ce qui se passe quand tu cliques",
+				"titre": "De l'idée à la vidéo publiée, en quatre prises."
+			},
+			"blocks": {
+				"prise-11": {
+					"type": "prise",
+					"settings": {
+						"titre": "Une idée qui accroche",
+						"texte": "Clap te propose des sujets dans le thème de ta chaîne, chacun avec son accroche des deux premières secondes."
+					}
+				},
+				"prise-12": {
+					"type": "prise",
+					"settings": {
+						"titre": "Un texte vérifié",
+						"texte": "Chaque fait est confirmé par deux sources sérieuses. Le texte est relu avant la voix, pour ne rien payer deux fois."
+					}
+				},
+				"prise-13": {
+					"type": "prise",
+					"settings": {
+						"titre": "La voix et le montage",
+						"texte": "Une vraie voix de conteur, les images, la musique, les sous-titres mot par mot, au format vertical."
+					}
+				},
+				"prise-14": {
+					"type": "prise",
+					"settings": {
+						"titre": "Relue, puis publiée",
+						"texte": "Un contrôleur indépendant la vérifie seconde par seconde. Elle ne part qu'une fois validée."
+					}
+				}
+			},
+			"block_order": [
+				"prise-11",
+				"prise-12",
+				"prise-13",
+				"prise-14"
+			]
+		},
+		"styles": {
+			"type": "clap-styles",
+			"settings": {
+				"etiquette": "24 styles, 26 vraies vidéos",
+				"titre": "Fais glisser. Choisis. Regarde jusqu'au bout.",
+				"texte": "Chacune a été fabriquée par Clap comme en automatique : l'idée, les faits vérifiés, l'histoire, la voix, le montage, puis le contrôle. Des voix, des musiques et des tons différents selon les vidéos. Rien n'a été retouché à la main.",
+				"indice": "Clique sur une vidéo pour la regarder en entier, avec le son.",
+				"libelle_voix": "Voix :",
+				"galerie_description": "Les [nombre] vidéos, à faire glisser",
+				"lecteur_voix": "Voix",
+				"lecteur_musique": "Musique",
+				"lecteur_ton": "Ton",
+				"lecteur_duree": "Durée",
+				"lecteur_soustitres": "Sous-titres",
+				"lecteur_glisse": "Glisse à gauche ou à droite pour changer de vidéo"
+			},
+			"blocks": {
+				"style-15": {
+					"type": "style",
+					"settings": {
+						"nom": "Présentateur · nouveauté",
+						"emoji": "🧑‍🏫",
+						"titre": "Pourquoi les chats retombent toujours sur leurs pattes ?",
+						"voix": "Le savant farfelu (gratuite)",
+						"ton": "savant déjanté",
+						"musique": "Comique (composée pour la vidéo)",
+						"duree": "25 s",
+						"soustitres": "dans sa bulle",
+						"fichier": "v-presentateur"
+					}
+				},
+				"style-16": {
+					"type": "style",
+					"settings": {
+						"nom": "Dessin animé",
+						"emoji": "🎨",
+						"titre": "Cette pigeonne a sauvé 194 soldats… et ce n’était pas une pigeonne",
+						"voix": "Kevan",
+						"ton": "émouvant",
+						"musique": "Orchestre émouvant (musique ajoutée)",
+						"duree": "1 min 14",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-dessin"
+					}
+				},
+				"style-17": {
+					"type": "style",
+					"settings": {
+						"nom": "Conversation SMS",
+						"emoji": "💬",
+						"titre": "Un inconnu t’a livré un lama. Il ne mord pas… sauf le mardi",
+						"voix": "aucune, on lit",
+						"ton": "drôle",
+						"musique": "Lo-fi douce (musique ajoutée)",
+						"duree": "35 s",
+						"soustitres": "aucun (tout est à l’écran)",
+						"fichier": "v-sms"
+					}
+				},
+				"style-18": {
+					"type": "style",
+					"settings": {
+						"nom": "Quiz",
+						"emoji": "❓",
+						"titre": "Capitales pièges : tu fais 4/4 ?",
+						"voix": "Agathe",
+						"ton": "joueur",
+						"musique": "Électro de jeu télé (musique ajoutée)",
+						"duree": "1 min 07",
+						"soustitres": "aucun (tout est à l’écran)",
+						"fichier": "v-quiz"
+					}
+				},
+				"style-19": {
+					"type": "style",
+					"settings": {
+						"nom": "Images réelles",
+						"emoji": "🎞",
+						"titre": "Un volcan est né dans son champ de maïs",
+						"voix": "Paul K",
+						"ton": "mystérieux",
+						"musique": "Mystère (Clap)",
+						"duree": "45 s",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-reel"
+					}
+				},
+				"style-20": {
+					"type": "style",
+					"settings": {
+						"nom": "Vrai ou faux",
+						"emoji": "✅",
+						"titre": "Vrai ou faux : même ton corps te piège",
+						"voix": "Hugo",
+						"ton": "piquant",
+						"musique": "Marche comique (Clap)",
+						"duree": "1 min 00",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-vraifaux"
+					}
+				},
+				"style-21": {
+					"type": "style",
+					"settings": {
+						"nom": "Top 5",
+						"emoji": "🏆",
+						"titre": "5 inventions nées d’une erreur (la n°1 a sauvé des millions de vies)",
+						"voix": "Léo",
+						"ton": "enthousiaste",
+						"musique": "Joyeuse (Clap)",
+						"duree": "1 min 16",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-top"
+					}
+				},
+				"style-22": {
+					"type": "style",
+					"settings": {
+						"nom": "Histoire à l’écran",
+						"emoji": "📖",
+						"titre": "Trois gardiens de phare disparus en 1900 : le vrai et le faux",
+						"voix": "Lola",
+						"ton": "confidence à voix basse",
+						"musique": "Suspense (Clap)",
+						"duree": "1 min 00",
+						"soustitres": "en grand au centre",
+						"fichier": "v-histoire-ecran"
+					}
+				},
+				"style-23": {
+					"type": "style",
+					"settings": {
+						"nom": "Les chiffres",
+						"emoji": "📏",
+						"titre": "Combien pèse un nuage ? Plus que tu ne crois",
+						"voix": "Hélène",
+						"ton": "émerveillé",
+						"musique": "Synthés années 80 (musique ajoutée)",
+						"duree": "46 s",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-chiffres"
+					}
+				},
+				"style-24": {
+					"type": "style",
+					"settings": {
+						"nom": "Carte animée",
+						"emoji": "🗺",
+						"titre": "29 000 jouets de bain perdus en mer : leur incroyable voyage",
+						"voix": "Max Doré",
+						"ton": "faux épique",
+						"musique": "Épique (Clap)",
+						"duree": "52 s",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-carte"
+					}
+				},
+				"style-25": {
+					"type": "style",
+					"settings": {
+						"nom": "Avant / Après",
+						"emoji": "⏳",
+						"titre": "Quand le réveil coûtait trop cher, on payait quelqu'un pour taper à ta fenêtre",
+						"voix": "Ophélie",
+						"ton": "nostalgique",
+						"musique": "Nostalgie (Clap)",
+						"duree": "42 s",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-avantapres"
+					}
+				},
+				"style-26": {
+					"type": "style",
+					"settings": {
+						"nom": "Expressions",
+						"emoji": "🗣",
+						"titre": "Pourquoi on dit « tomber dans les pommes » ?",
+						"voix": "Martin",
+						"ton": "pince-sans-rire",
+						"musique": "Jazz manouche (musique ajoutée)",
+						"duree": "40 s",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-expression"
+					}
+				},
+				"style-27": {
+					"type": "style",
+					"settings": {
+						"nom": "POV",
+						"emoji": "👀",
+						"titre": "POV : il pleut de la viande sur ta ferme et tu goûtes",
+						"voix": "Julien",
+						"ton": "très décalé, gros mots permis",
+						"musique": "Piano ragtime (musique ajoutée)",
+						"duree": "45 s",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-pov"
+					}
+				},
+				"style-28": {
+					"type": "style",
+					"settings": {
+						"nom": "Bonshommes",
+						"emoji": "✏️",
+						"titre": "Pourquoi on a le hoquet ? C’est un muscle qui se trompe",
+						"voix": "Paul",
+						"ton": "drôle",
+						"musique": "Musique joyeuse (Clap)",
+						"duree": "22 s",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-bonhommes"
+					}
+				},
+				"style-29": {
+					"type": "style",
+					"settings": {
+						"nom": "Astuce",
+						"emoji": "💡",
+						"titre": "Un avocat mûr en 1 à 3 jours, avec une banane",
+						"voix": "Paul",
+						"ton": "pratique",
+						"musique": "Musique joyeuse (Clap)",
+						"duree": "25 s",
+						"soustitres": "aucun (tout est à l’écran)",
+						"fichier": "v-astuce"
+					}
+				},
+				"style-30": {
+					"type": "style",
+					"settings": {
+						"nom": "Et si…",
+						"emoji": "🌍",
+						"titre": "Et si la Lune disparaissait ?",
+						"voix": "Paul",
+						"ton": "curieux",
+						"musique": "Suspense (Clap)",
+						"duree": "25 s",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-etsi"
+					}
+				},
+				"style-31": {
+					"type": "style",
+					"settings": {
+						"nom": "Histoire qui fait peur",
+						"emoji": "🌙",
+						"titre": "Les trois gardiens disparus du phare",
+						"voix": "Paul",
+						"ton": "mystérieux",
+						"musique": "Mystère (Clap)",
+						"duree": "28 s",
+						"soustitres": "aucun (tout est à l’écran)",
+						"fichier": "v-peur"
+					}
+				},
+				"style-32": {
+					"type": "style",
+					"settings": {
+						"nom": "Devine avec des émojis",
+						"emoji": "😀",
+						"titre": "Tu fais 4/4 ? Devine avec des émojis",
+						"voix": "Paul",
+						"ton": "joueur",
+						"musique": "Musique joyeuse (Clap)",
+						"duree": "34 s",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-emojis"
+					}
+				},
+				"style-33": {
+					"type": "style",
+					"settings": {
+						"nom": "Tu préfères",
+						"emoji": "🤔",
+						"titre": "Tu préfères… ? Trois dilemmes, et toi ?",
+						"voix": "Paul",
+						"ton": "joueur",
+						"musique": "Musique joyeuse (Clap)",
+						"duree": "26 s",
+						"soustitres": "aucun (tout est à l’écran)",
+						"fichier": "v-preferes"
+					}
+				},
+				"style-34": {
+					"type": "style",
+					"settings": {
+						"nom": "A contre B",
+						"emoji": "🥊",
+						"titre": "Lion contre tigre : les chiffres vérifiés, à toi de juger",
+						"voix": "Paul",
+						"ton": "épique",
+						"musique": "Épique (Clap)",
+						"duree": "28 s",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-duel"
+					}
+				},
+				"style-35": {
+					"type": "style",
+					"settings": {
+						"nom": "Histoire sur fond hypnotique",
+						"emoji": "🌀",
+						"titre": "Le chien qui attendait à la gare",
+						"voix": "Paul",
+						"ton": "émouvant",
+						"musique": "Nostalgie (Clap)",
+						"duree": "27 s",
+						"soustitres": "aucun (tout est à l’écran)",
+						"fichier": "v-fondhypnotique"
+					}
+				},
+				"style-36": {
+					"type": "style",
+					"settings": {
+						"nom": "Évasion des anneaux",
+						"emoji": "⭕",
+						"titre": "Elle va traverser les 11 anneaux ?",
+						"voix": "aucune",
+						"ton": "hypnotique",
+						"musique": "Les rebonds font la musique",
+						"duree": "45 s",
+						"soustitres": "aucun (tout est à l’écran)",
+						"fichier": "v-echappe"
+					}
+				},
+				"style-37": {
+					"type": "style",
+					"settings": {
+						"nom": "Course éliminatoire",
+						"emoji": "🏁",
+						"titre": "La course des pays : lequel restera le dernier ?",
+						"voix": "aucune",
+						"ton": "suspense",
+						"musique": "Les rebonds font la musique",
+						"duree": "32 s",
+						"soustitres": "aucun (tout est à l’écran)",
+						"fichier": "v-course"
+					}
+				},
+				"style-38": {
+					"type": "style",
+					"settings": {
+						"nom": "3D · nouveauté",
+						"emoji": "🧊",
+						"titre": "Comment une écluse fait monter un bateau de 300 tonnes, sans pompe ni moteur",
+						"voix": "Paul",
+						"ton": "pédagogue",
+						"musique": "Lo-fi douce (musique ajoutée)",
+						"duree": "45 s",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-3d"
+					}
+				},
+				"style-39": {
+					"type": "style",
+					"settings": {
+						"nom": "Illusion",
+						"emoji": "🌀",
+						"titre": "Ce cône tourne dans le sens que ton cerveau choisit",
+						"voix": "aucune",
+						"ton": "hypnotique",
+						"musique": "Cloches douces (Clap)",
+						"duree": "32 s",
+						"soustitres": "aucun (tout est à l’écran)",
+						"fichier": "v-cone"
+					}
+				},
+				"style-40": {
+					"type": "style",
+					"settings": {
+						"nom": "Illusion",
+						"emoji": "🐧",
+						"titre": "Il marche dans quel sens ? Cligne des yeux : il change",
+						"voix": "aucune",
+						"ton": "hypnotique",
+						"musique": "Musique douce (Clap)",
+						"duree": "33 s",
+						"soustitres": "aucun (tout est à l’écran)",
+						"fichier": "v-pingouin"
+					}
+				}
+			},
+			"block_order": [
+				"style-15",
+				"style-16",
+				"style-17",
+				"style-18",
+				"style-19",
+				"style-20",
+				"style-21",
+				"style-22",
+				"style-23",
+				"style-24",
+				"style-25",
+				"style-26",
+				"style-27",
+				"style-28",
+				"style-29",
+				"style-30",
+				"style-31",
+				"style-32",
+				"style-33",
+				"style-34",
+				"style-35",
+				"style-36",
+				"style-37",
+				"style-38",
+				"style-39",
+				"style-40"
+			]
+		},
+		"voix_gratuite": {
+			"type": "clap-voix",
+			"settings": {
+				"etiquette": "Nouveau · la voix gratuite",
+				"titre": "Des voix de conteur,",
+				"titre_surligne": "sans payer la voix.",
+				"texte": "Clap fabrique la voix de tes vidéos directement sur ton ordinateur : pas d'abonnement de voix, pas de crédit à recharger, autant de vidéos que tu veux. Tu choisis parmi 20 voix françaises prêtes, Clap en crée d'autres pour ta chaîne, ou il prend ta propre voix à partir d'un enregistrement de 15 secondes.",
+				"ecoute_titre": "Écoute-les",
+				"ecoute_description": "Écouter des voix gratuites",
+				"pied": "Toutes fabriquées par Clap, gratuitement, sur un ordinateur sans carte graphique."
+			},
+			"blocks": {
+				"point-41": {
+					"type": "point",
+					"settings": {
+						"texte": "20 voix prêtes : conteur, horreur, joyeuse, épique, documentaire, et bien d'autres"
+					}
+				},
+				"point-42": {
+					"type": "point",
+					"settings": {
+						"texte": "Chaque phrase est réécoutée, et refaite toute seule s'il manque un mot"
+					}
+				},
+				"point-43": {
+					"type": "point",
+					"settings": {
+						"texte": "23 langues gratuites, et les voix ElevenLabs toujours au choix"
+					}
+				},
+				"voix-44": {
+					"type": "voix",
+					"settings": {
+						"nom": "Le conteur",
+						"genre": "Histoires vraies, mystères",
+						"son": "q-conteur.mp3"
+					}
+				},
+				"voix-45": {
+					"type": "voix",
+					"settings": {
+						"nom": "La dame de minuit",
+						"genre": "Horreur, légendes",
+						"son": "q-minuit.mp3"
+					}
+				},
+				"voix-46": {
+					"type": "voix",
+					"settings": {
+						"nom": "Pétillante",
+						"genre": "Anecdotes, bonne humeur",
+						"son": "q-petillante.mp3"
+					}
+				},
+				"voix-47": {
+					"type": "voix",
+					"settings": {
+						"nom": "Le râleur",
+						"genre": "Humour décalé",
+						"son": "q-raleur.mp3"
+					}
+				},
+				"voix-48": {
+					"type": "voix",
+					"settings": {
+						"nom": "L'épique",
+						"genre": "Batailles, grands destins",
+						"son": "q-epique.mp3"
+					}
+				},
+				"voix-49": {
+					"type": "voix",
+					"settings": {
+						"nom": "Papy",
+						"genre": "Souvenirs, nostalgie",
+						"son": "q-papy.mp3"
+					}
+				}
+			},
+			"block_order": [
+				"point-41",
+				"point-42",
+				"point-43",
+				"voix-44",
+				"voix-45",
+				"voix-46",
+				"voix-47",
+				"voix-48",
+				"voix-49"
+			]
+		},
+		"langues": {
+			"type": "clap-langues",
+			"settings": {
+				"etiquette": "Le monde entier · avec Clap Pilote",
+				"titre": "La même vidéo, dans une autre langue, en un clic.",
+				"texte": "Clap ne se contente pas de traduire mot à mot : il adapte les jeux de mots, les références et les unités, revérifie que chaque version dit les mêmes faits, puis la fait lire par une voix dont c'est la langue. Les textes à l'écran et les sous-titres suivent. Tu ouvres une chaîne par pays, sans refaire le travail. C'est compris dans Clap Pilote.",
+				"liste_description": "Quelques langues possibles",
+				"pile_titre": "La même accroche, partout",
+				"pile_description": "La même accroche dans plusieurs langues",
+				"pied": "Une voix du pays lit chaque version."
+			},
+			"blocks": {
+				"langue-50": {
+					"type": "langue",
+					"settings": {
+						"nom": "Anglais"
+					}
+				},
+				"langue-51": {
+					"type": "langue",
+					"settings": {
+						"nom": "Espagnol"
+					}
+				},
+				"langue-52": {
+					"type": "langue",
+					"settings": {
+						"nom": "Allemand"
+					}
+				},
+				"langue-53": {
+					"type": "langue",
+					"settings": {
+						"nom": "Portugais"
+					}
+				},
+				"langue-54": {
+					"type": "langue",
+					"settings": {
+						"nom": "Italien"
+					}
+				},
+				"langue-55": {
+					"type": "langue",
+					"settings": {
+						"nom": "Néerlandais"
+					}
+				},
+				"langue-56": {
+					"type": "langue",
+					"settings": {
+						"nom": "Polonais"
+					}
+				},
+				"langue-57": {
+					"type": "langue",
+					"settings": {
+						"nom": "Arabe"
+					}
+				},
+				"langue-58": {
+					"type": "langue",
+					"settings": {
+						"nom": "Japonais"
+					}
+				},
+				"langue-59": {
+					"type": "langue",
+					"settings": {
+						"nom": "Hindi"
+					}
+				},
+				"langue-60": {
+					"type": "langue",
+					"settings": {
+						"nom": "et plus de 80 autres"
+					}
+				},
+				"accroche-61": {
+					"type": "accroche",
+					"settings": {
+						"drapeau": "🇫🇷",
+						"phrase": "Cette invention est née d'une erreur.",
+						"langue": "Français"
+					}
+				},
+				"accroche-62": {
+					"type": "accroche",
+					"settings": {
+						"drapeau": "🇬🇧",
+						"phrase": "This invention was born from a mistake.",
+						"langue": "Anglais"
+					}
+				},
+				"accroche-63": {
+					"type": "accroche",
+					"settings": {
+						"drapeau": "🇪🇸",
+						"phrase": "Este invento nació de un error.",
+						"langue": "Espagnol"
+					}
+				},
+				"accroche-64": {
+					"type": "accroche",
+					"settings": {
+						"drapeau": "🇩🇪",
+						"phrase": "Diese Erfindung entstand aus einem Fehler.",
+						"langue": "Allemand"
+					}
+				},
+				"accroche-65": {
+					"type": "accroche",
+					"settings": {
+						"drapeau": "🇧🇷",
+						"phrase": "Esta invenção nasceu de um erro.",
+						"langue": "Portugais"
+					}
+				},
+				"accroche-66": {
+					"type": "accroche",
+					"settings": {
+						"drapeau": "🇮🇹",
+						"phrase": "Questa invenzione è nata da un errore.",
+						"langue": "Italien"
+					}
+				}
+			},
+			"block_order": [
+				"langue-50",
+				"langue-51",
+				"langue-52",
+				"langue-53",
+				"langue-54",
+				"langue-55",
+				"langue-56",
+				"langue-57",
+				"langue-58",
+				"langue-59",
+				"langue-60",
+				"accroche-61",
+				"accroche-62",
+				"accroche-63",
+				"accroche-64",
+				"accroche-65",
+				"accroche-66"
+			]
+		},
+		"controleur": {
+			"type": "clap-controleur",
+			"settings": {
+				"etiquette": "Le contrôleur",
+				"titre": "Aucune vidéo ne part avec une erreur.",
+				"texte": "Avant d'être montrée ou publiée, chaque vidéo est relue par un contrôleur qui ne l'a pas fabriquée. Il revérifie les faits sur Internet, regarde chaque seconde de l'image, écoute la voix. S'il trouve un problème, Clap corrige tout seul, puis la vidéo repasse au contrôle.",
+				"rapport_titre": "Exemple de rapport",
+				"bas": "Prête à publier à 18 h 30.",
+				"tampon": "VALIDÉE"
+			},
+			"blocks": {
+				"ligne-67": {
+					"type": "ligne",
+					"settings": {
+						"temps": "0 s",
+						"texte": "La voix démarre tout de suite, l'image est déjà l'histoire"
+					}
+				},
+				"ligne-68": {
+					"type": "ligne",
+					"settings": {
+						"temps": "—",
+						"texte": "Tout le texte est bien dit par la voix"
+					}
+				},
+				"ligne-69": {
+					"type": "ligne",
+					"settings": {
+						"temps": "—",
+						"texte": "Les faits, revérifiés sur deux sources"
+					}
+				},
+				"ligne-70": {
+					"type": "ligne",
+					"settings": {
+						"temps": "12 s",
+						"texte": "3 secondes de silence pour répondre au quiz"
+					}
+				},
+				"ligne-71": {
+					"type": "ligne",
+					"settings": {
+						"temps": "—",
+						"texte": "Aucun texte coupé, aucun écran noir, aucune faute"
+					}
+				},
+				"ligne-72": {
+					"type": "ligne",
+					"settings": {
+						"temps": "—",
+						"texte": "Titre et hashtags prêts pour chaque réseau"
+					}
+				}
+			},
+			"block_order": [
+				"ligne-67",
+				"ligne-68",
+				"ligne-69",
+				"ligne-70",
+				"ligne-71",
+				"ligne-72"
+			]
+		},
+		"pilote": {
+			"type": "clap-pilote",
+			"settings": {
+				"etiquette": "Avec Clap Pilote",
+				"titre": "Une fois lancé, il tourne tout seul.",
+				"titre_surligne": "Et il apprend.",
+				"texte": "Chaque jour, à l'heure que tu choisis, Clap fabrique les vidéos de ton plan, les fait relire, les publie, puis lit tous leurs chiffres, celles qui marchent comme les autres, pour faire mieux la fois suivante.",
+				"retour": "Et on recommence. Le plan se prolonge tout seul, un jour manqué est rattrapé, et les heures de publication s'ajustent à tes vues, avec un bouton pour revenir en arrière."
+			},
+			"blocks": {
+				"etape-73": {
+					"type": "etape",
+					"settings": {
+						"titre": "Fabriquer",
+						"texte": "les vidéos du jour, avec le même soin qu'à la main"
+					}
+				},
+				"etape-74": {
+					"type": "etape",
+					"settings": {
+						"titre": "Contrôler",
+						"texte": "une relecture complète avant toute publication"
+					}
+				},
+				"etape-75": {
+					"type": "etape",
+					"settings": {
+						"titre": "Publier",
+						"texte": "TikTok, YouTube, Instagram, Facebook, à la bonne heure"
+					}
+				},
+				"etape-76": {
+					"type": "etape",
+					"settings": {
+						"titre": "Lire les chiffres",
+						"texte": "vues, part regardée jusqu'au bout, partages, abonnés gagnés, réseau par réseau"
+					}
+				},
+				"etape-77": {
+					"type": "etape",
+					"settings": {
+						"titre": "Apprendre",
+						"texte": "ce qui marche devient la règle de ta chaîne"
+					}
+				}
+			},
+			"block_order": [
+				"etape-73",
+				"etape-74",
+				"etape-75",
+				"etape-76",
+				"etape-77"
+			]
+		},
+		"promesses": {
+			"type": "clap-promesses",
+			"settings": {
+				"etiquette": "Ce qui change tout",
+				"titre": "Les autres fabriquent en série. Clap soigne chaque vidéo."
+			},
+			"blocks": {
+				"promesse-78": {
+					"type": "promesse",
+					"settings": {
+						"symbole": "2×",
+						"titre": "Ce qu'il dit est vrai",
+						"texte": "Chaque fait vient de deux sources sérieuses. Ce qui n'est pas prouvé est dit comme une légende, ou disparaît."
+					}
+				},
+				"promesse-79": {
+					"type": "promesse",
+					"settings": {
+						"symbole": "1/1",
+						"titre": "Des histoires à ta chaîne seule",
+						"texte": "Ta chaîne reçoit un territoire tiré au hasard : des régions, des époques, des sujets. Tu ne publies pas la même vidéo que tout le monde."
+					}
+				},
+				"promesse-80": {
+					"type": "promesse",
+					"settings": {
+						"symbole": "∞",
+						"titre": "Pas de crédits, pas de plafond",
+						"texte": "Clap tourne avec tes propres abonnements. Tu fabriques autant de vidéos que tu veux, sur autant de chaînes que tu veux."
+					}
+				}
+			},
+			"block_order": [
+				"promesse-78",
+				"promesse-79",
+				"promesse-80"
+			]
+		},
+		"revenus": {
+			"type": "clap-revenus",
+			"settings": {
+				"etiquette": "Ce que ta chaîne peut rapporter",
+				"titre": "Fais le calcul avec tes propres chiffres.",
+				"texte": "Les réseaux paient les créateurs selon le nombre de vues. Avec Clap, tu peux lancer autant de chaînes que tu veux, sans payer plus. Règle tes chaînes, tes vidéos et tes vues : le simulateur applique ce que les réseaux versent en ce moment pour un public français.",
+				"l_chaines": "Nombre de chaînes",
+				"l_videos": "Vidéos par jour et par chaîne",
+				"l_vues": "Vues moyennes par vidéo",
+				"l_reseaux": "Réseaux où tu publies",
+				"tiktok_nom": "TikTok",
+				"tiktok_detail": "vidéos d'1 minute et plus",
+				"youtube_nom": "YouTube Shorts",
+				"youtube_detail": "programme partenaire",
+				"facebook_nom": "Facebook",
+				"facebook_detail": "sur invitation de Meta",
+				"instagram_nom": "Instagram",
+				"instagram_detail": "pas payé aux vues en France",
+				"long_nom": "YouTube, vidéos longues",
+				"long_detail": "dès 8 minutes de vidéos dans un même thème, Clap les assemble tout seul en vidéo longue, avec chapitres",
+				"l_compil": "Compilations par mois et par chaîne",
+				"l_vues_long": "Vues moyennes par compilation",
+				"resultat_titre": "Revenus estimés par mois",
+				"long_ligne": "YouTube long",
+				"avertissement": "Une estimation, pas une promesse. Les réseaux ne paient qu'à partir d'un certain seuil : sur TikTok, 10 000 abonnés et 100 000 vues en 30 jours ; sur YouTube, 1 000 abonnés et 10 millions de vues de Shorts en 90 jours, ou 4 000 heures de visionnage en 12 mois pour les vidéos longues. Chaque chaîne doit atteindre ces seuils de son côté, et plus de chaînes veut dire plus de vidéos à fabriquer : tes abonnements à côté doivent suivre. Beaucoup de chaînes débutantes font moins de vues que ça. Les partenariats avec les marques, souvent la plus grosse source de revenus, ne sont pas comptés ici.",
+				"sources_texte": "Montants pour 1 000 vues, public français, d'après des relevés de créateurs publiés en 2026 (aucun réseau ne publie de chiffre officiel) : TikTok 0,35 à 1 €, YouTube Shorts 0,03 à 0,09 €, YouTube vidéos longues 1 à 4 € (divertissement), Facebook 0,02 à 0,17 €. Sources :"
+			},
+			"blocks": {
+				"source-1": {
+					"type": "source",
+					"settings": {
+						"nom": "Flowcree",
+						"lien": "https://www.flowcree.com/fr/blog/programme-recompenses-createurs-tiktok-2026"
+					}
+				},
+				"source-2": {
+					"type": "source",
+					"settings": {
+						"nom": "Uplonic",
+						"lien": "https://uplonic.com/tools/tiktok-creator-rewards-calculator"
+					}
+				},
+				"source-3": {
+					"type": "source",
+					"settings": {
+						"nom": "AIR Media-Tech",
+						"lien": "https://air.io/en/monetization/what-rpm-can-you-expect-from-shorts-in-2026"
+					}
+				},
+				"source-4": {
+					"type": "source",
+					"settings": {
+						"nom": "Fluxnote",
+						"lien": "https://fluxnote.io/guides/youtube-shorts-rpm-by-country"
+					}
+				},
+				"source-5": {
+					"type": "source",
+					"settings": {
+						"nom": "Fluxnote (Facebook)",
+						"lien": "https://fluxnote.io/guides/facebook-reels-monetization-earnings-2026"
+					}
+				},
+				"source-6": {
+					"type": "source",
+					"settings": {
+						"nom": "Ibrahim Kamara",
+						"lien": "https://ibrahimkamara.com/blog/rpm-cpm-youtube-france-2026"
+					}
+				},
+				"source-7": {
+					"type": "source",
+					"settings": {
+						"nom": "Formalive",
+						"lien": "https://www.formalive.fr/remuneration-youtube/"
+					}
+				},
+				"source-8": {
+					"type": "source",
+					"settings": {
+						"nom": "Dynamoi",
+						"lien": "https://dynamoi.com/data/youtube-adsense-rpm/fr"
+					}
+				}
+			},
+			"block_order": [
+				"source-1",
+				"source-2",
+				"source-3",
+				"source-4",
+				"source-5",
+				"source-6",
+				"source-7",
+				"source-8"
+			]
+		},
+		"mises_a_jour": {
+			"type": "clap-mises-a-jour",
+			"settings": {
+				"etiquette": "Mises à jour à vie",
+				"titre": "Clap ne vieillit pas.",
+				"texte": "Les réseaux changent leurs règles, les services évoluent. Clap est mis à jour à vie pour rester compatible, sans rien payer de plus. Et quand une nouveauté sort, c'est toi qui choisis de l'ajouter, à l'unité, dans l'onglet « Nouveautés » de Clap.",
+				"journal_titre": "Le chemin parcouru (tout est compris dans Clap)"
+			},
+			"blocks": {
+				"atout-81": {
+					"type": "atout",
+					"settings": {
+						"titre": "Compatible à vie",
+						"texte": "Quand un réseau ou un service change, Clap est corrigé pour continuer à publier sans accroc. Gratuit, pour toujours."
+					}
+				},
+				"atout-82": {
+					"type": "atout",
+					"settings": {
+						"titre": "Des nouveautés au choix",
+						"texte": "Nouveaux styles, nouvelles fonctions : tu ajoutes seulement celles qui t'intéressent, à l'unité, dès 4,99 €."
+					}
+				},
+				"atout-83": {
+					"type": "atout",
+					"settings": {
+						"titre": "Un clic, rien à refaire",
+						"texte": "Un bouton « Mettre à jour ». Tes chaînes, tes vidéos et tes réglages restent en place."
+					}
+				},
+				"version-84": {
+					"type": "version",
+					"settings": {
+						"numero": "2.21",
+						"titre": "La vidéo longue toute seule.",
+						"texte": "Dès 8 minutes de vidéos dans un même thème, Clap les assemble en vidéo longue pour YouTube, avec chapitres."
+					}
+				},
+				"version-85": {
+					"type": "version",
+					"settings": {
+						"numero": "2.20",
+						"titre": "Deux offres et la mise à jour d'un clic.",
+						"texte": "Passer de Créateur à Pilote installe la partie automatique toute seule."
+					}
+				},
+				"version-86": {
+					"type": "version",
+					"settings": {
+						"numero": "2.19",
+						"titre": "Les heures qui s'ajustent.",
+						"texte": "Clap déplace tes heures de publication vers celles qui font le plus de vues, avec un retour en arrière si c'est moins bien."
+					}
+				},
+				"version-87": {
+					"type": "version",
+					"settings": {
+						"numero": "2.18",
+						"titre": "Tout tourne seul.",
+						"texte": "Le plan se prolonge, un jour manqué est rattrapé, les chiffres sont lus tout seuls."
+					}
+				},
+				"version-88": {
+					"type": "version",
+					"settings": {
+						"numero": "2.15",
+						"titre": "L'écriture qui retient.",
+						"texte": "Une façon d'écrire propre à chaque style, et une accroche travaillée pour les deux premières secondes."
+					}
+				},
+				"version-89": {
+					"type": "version",
+					"settings": {
+						"numero": "2.14",
+						"titre": "Le contrôleur.",
+						"texte": "Chaque vidéo est relue avant de partir, et les quiz s'ouvrent sur « Tu fais 5/5 ? »."
+					}
+				}
+			},
+			"block_order": [
+				"atout-81",
+				"atout-82",
+				"atout-83",
+				"version-84",
+				"version-85",
+				"version-86",
+				"version-87",
+				"version-88",
+				"version-89"
+			]
+		},
+		"offres": {
+			"type": "clap-offres",
+			"settings": {
+				"etiquette": "Les offres",
+				"titre": "Tu paies une fois. Clap est à toi.",
+				"texte": "Une clé pour toi, sur 2 ordinateurs, et les mises à jour à vie. Elles s'installent d'un clic, sans perdre tes chaînes ni tes vidéos.",
+				"note": "Tu commences avec Créateur ? Tu passes à Pilote quand tu veux, en payant seulement la différence."
+			},
+			"blocks": {
+				"offre-90": {
+					"type": "offre",
+					"settings": {
+						"handle": "clap-createur",
+						"nom": "Clap Créateur",
+						"accroche": "Clap fabrique, tu valides chaque étape.",
+						"prix": "47 €",
+						"mention": "une seule fois",
+						"mise_en_avant": false,
+						"inclus": "<ul><li>Les 24 styles de vidéos</li><li>Faits vérifiés et contrôleur avant chaque vidéo</li><li><strong>Chaînes illimitées</strong>, chacune avec sa voix, son ton et ses thèmes</li><li>Plan de publication et heures conseillées</li><li>Tes vidéos sur ton téléphone, prêtes à publier</li><li>Une vidéo longue YouTube faite toute seule dès 8 minutes de vidéos, que tu postes toi-même</li><li>Mises à jour à vie : Clap reste compatible avec les réseaux</li></ul>",
+						"non_inclus": "<ul><li>Pilote et publication automatiques</li><li>Vidéos dans d'autres langues</li></ul>",
+						"bouton": "Choisir Créateur",
+						"mot": "créateur"
+					}
+				},
+				"offre-91": {
+					"type": "offre",
+					"settings": {
+						"handle": "clap-pilote",
+						"nom": "Clap Pilote",
+						"accroche": "Tout se fait seul, de A à Z.",
+						"prix": "87 €",
+						"mention": "une seule fois",
+						"mise_en_avant": true,
+						"pastille": "TOUT AUTOMATIQUE",
+						"inclus": "<ul><li>Tout Clap Créateur, <strong>chaînes illimitées</strong></li><li>Les vidéos du jour fabriquées toutes seules</li><li>Publication automatique sur tes réseaux</li><li><strong>Tes vidéos dans plus de 90 langues</strong> : une chaîne par pays</li><li>Vidéos longues YouTube faites et publiées toutes seules</li><li>Tous les chiffres lus tout seuls (vues, part regardée jusqu'au bout, partages, abonnés), leçons tirées pour la suite</li><li>Heures de publication ajustées à tes chiffres</li><li>Plan prolongé tout seul, jours manqués rattrapés</li><li>Mises à jour à vie : Clap reste compatible avec les réseaux</li></ul>",
+						"bouton": "Choisir Pilote",
+						"mot": "pilote"
+					}
+				}
+			},
+			"block_order": [
+				"offre-90",
+				"offre-91"
+			]
+		},
+		"a_cote": {
+			"type": "clap-a-cote",
+			"settings": {
+				"etiquette": "En toute transparence",
+				"titre": "Ce qu'il te faut à côté.",
+				"texte": "Clap travaille avec tes propres comptes. Tu les paies directement à chaque service, sans intermédiaire, et tu gardes la main.",
+				"colonne_1": "Quoi",
+				"colonne_2": "Pour quoi faire",
+				"colonne_3": "Prix indicatif"
+			},
+			"blocks": {
+				"ligne-92": {
+					"type": "ligne",
+					"settings": {
+						"quoi": "Un abonnement Claude",
+						"usage": "L'intelligence artificielle sur laquelle Clap s'appuie pour écrire, vérifier et relire",
+						"prix": "dès 20 $ / mois"
+					}
+				},
+				"ligne-93": {
+					"type": "ligne",
+					"settings": {
+						"quoi": "La voix gratuite de Clap",
+						"usage": "La voix de tes vidéos, fabriquée sur ton ordinateur (environ 7,5 Go à télécharger une fois)",
+						"prix": "gratuit"
+					}
+				},
+				"ligne-94": {
+					"type": "ligne",
+					"settings": {
+						"quoi": "Un compte ElevenLabs (au choix)",
+						"usage": "Des voix haut de gamme en plus, si tu le veux",
+						"prix": "dès 5 $ / mois environ"
+					}
+				},
+				"ligne-95": {
+					"type": "ligne",
+					"settings": {
+						"quoi": "Post for Me",
+						"usage": "La publication automatique (Clap Pilote)",
+						"prix": "dès 10 $ / mois"
+					}
+				},
+				"ligne-96": {
+					"type": "ligne",
+					"settings": {
+						"quoi": "Pixabay",
+						"usage": "Les vraies photos et vidéos libres de droits",
+						"prix": "gratuit"
+					}
+				},
+				"ligne-97": {
+					"type": "ligne",
+					"settings": {
+						"quoi": "Un ordinateur Mac ou Windows",
+						"usage": "Il reste allumé pendant que Clap fabrique ; 8 Go de mémoire au moins pour la voix gratuite",
+						"prix": "le tien"
+					}
+				}
+			},
+			"block_order": [
+				"ligne-92",
+				"ligne-93",
+				"ligne-94",
+				"ligne-95",
+				"ligne-96",
+				"ligne-97"
+			]
+		},
+		"questions": {
+			"type": "clap-questions",
+			"settings": {
+				"etiquette": "Questions",
+				"titre": "Ce qu'on nous demande."
+			},
+			"blocks": {
+				"question-98": {
+					"type": "question",
+					"settings": {
+						"question": "Est-ce que je dois savoir coder ?",
+						"reponse": "<p>Non. Tu installes Clap d'un double-clic, puis tout se passe sur une page claire, en français. Clap fait le travail en coulisses.</p>"
+					}
+				},
+				"question-99": {
+					"type": "question",
+					"settings": {
+						"question": "Combien de vidéos je peux faire ?",
+						"reponse": "<p>Autant que tu veux. Clap ne compte rien : la seule limite, c'est ton abonnement d'intelligence artificielle, qui a des limites d'utilisation qui se rechargent (quand elles sont atteintes, Clap se met en pause et reprend tout seul). Avec la voix gratuite, la voix ne coûte rien ; avec ElevenLabs, chaque voix se paie chez eux.</p>"
+					}
+				},
+				"question-100": {
+					"type": "question",
+					"settings": {
+						"question": "La voix est vraiment gratuite ?",
+						"reponse": "<p>Oui. Elle est fabriquée sur ton ordinateur par un modèle de voix libre de droits (Qwen), que Clap installe d'un clic : environ 7,5 Go à télécharger une seule fois. Il faut 8 Go de mémoire au moins. Avec une carte graphique NVIDIA, une voix se fait en quelques secondes ; sans, elle prend quelques minutes par vidéo, ce qui ne gêne pas quand Clap travaille tout seul. Clap mesure la vitesse de ton ordinateur à l'installation.</p>"
+					}
+				},
+				"question-101": {
+					"type": "question",
+					"settings": {
+						"question": "Je peux faire des vidéos dans d'autres langues ?",
+						"reponse": "<p>Oui, avec Clap Pilote. Clap traduit et adapte une vidéo finie (jeux de mots, références, unités), la fait lire par une voix de la langue choisie et traduit les textes à l'écran. La voix gratuite parle 23 langues ; avec ElevenLabs, plus de 90. Chaque langue peut avoir sa propre chaîne, et les chaînes sont illimitées.</p>"
+					}
+				},
+				"question-102": {
+					"type": "question",
+					"settings": {
+						"question": "Les vidéos m'appartiennent ?",
+						"reponse": "<p>Oui. Tu peux les publier et les monétiser. Les images viennent de dessins faits par Clap ou de banques libres de droits, et les musiques fournies peuvent être utilisées dans des vidéos monétisées.</p>"
+					}
+				},
+				"question-103": {
+					"type": "question",
+					"settings": {
+						"question": "Ça marche sur Mac et sur Windows ?",
+						"reponse": "<p>Oui, sur les deux. Ta clé marche sur 2 ordinateurs, et tu peux changer d'ordinateur quand tu veux.</p>"
+					}
+				},
+				"question-104": {
+					"type": "question",
+					"settings": {
+						"question": "Est-ce que les faits sont vraiment vérifiés ?",
+						"reponse": "<p>Oui : chaque fait est cherché dans au moins deux sources sérieuses, puis revérifié par le contrôleur avant la publication. Tu restes responsable de ce que tu publies, et Clap te donne ses sources.</p>"
+					}
+				},
+				"question-105": {
+					"type": "question",
+					"settings": {
+						"question": "Les mises à jour sont comprises ?",
+						"reponse": "<p>Oui, à vie : chaque fois qu'un réseau ou un service change, Clap est corrigé pour rester compatible, sans rien payer. Les nouveautés (nouveaux styles, nouvelles fonctions) sont en option : tu les ajoutes à l'unité, dès 4,99 €, depuis l'onglet « Nouveautés » de Clap.</p>"
+					}
+				},
+				"question-106": {
+					"type": "question",
+					"settings": {
+						"question": "Et si je ne suis pas satisfait ?",
+						"reponse": "<p>Si Clap ne marche pas sur ton ordinateur et que le support n’arrive pas à le réparer, on te rembourse : écris-nous dans les 14 jours après ton achat. Clap n’est pas remboursé pour un simple changement d’avis. Le détail est dans les <a href=\"/pages/conditions-de-vente\">conditions de vente</a>.</p>"
+					}
+				},
+				"question-107": {
+					"type": "question",
+					"settings": {
+						"question": "Je peux payer en plusieurs fois ?",
+						"reponse": "<p>[À compléter : selon le service de paiement choisi]</p>"
+					}
+				},
+				"question-108": {
+					"type": "question",
+					"settings": {
+						"question": "Et si j’ai un souci ou une question ?",
+						"reponse": "<p>Écris-nous à <a href=\"mailto:shortsclap@gmail.com\">shortsclap@gmail.com</a>. Depuis Clap, c’est encore plus simple : Coulisses › Aide › « Écrire au support » prépare l’e-mail pour toi, avec un court rapport qui nous aide à comprendre (jamais tes clés ni rien de personnel).</p>"
+					}
+				}
+			},
+			"block_order": [
+				"question-98",
+				"question-99",
+				"question-100",
+				"question-101",
+				"question-102",
+				"question-103",
+				"question-104",
+				"question-105",
+				"question-106",
+				"question-107",
+				"question-108"
+			]
+		},
+		"final": {
+			"type": "clap-final",
+			"settings": {
+				"titre": "Ta prochaine vidéo est déjà en train de s'écrire.",
+				"texte": "Choisis ton Clap, installe-le d'un double-clic, et lance ta première vidéo aujourd'hui.",
+				"bouton_1": "Choisir mon Clap",
+				"bouton_1_lien": "#offres",
+				"bouton_2": "Encore une question ?",
+				"bouton_2_lien": "#questions"
+			}
+		}
+	},
+	"order": [
+		"ouverture",
+		"demo",
+		"machine",
+		"chiffres",
+		"comment",
+		"styles",
+		"voix_gratuite",
+		"langues",
+		"controleur",
+		"pilote",
+		"promesses",
+		"revenus",
+		"mises_a_jour",
+		"offres",
+		"a_cote",
+		"questions",
+		"final"
+	]
 }

@@ -22,6 +22,18 @@
 						assign handle = b.handle | strip
 						assign produit = all_products[handle]
 					endif
+					if produit.id == blank and b.mot != blank
+						assign mot = b.mot | strip | downcase
+						assign mot_sans = mot | replace: 'é', 'e' | replace: 'è', 'e' | replace: 'ê', 'e' | replace: 'à', 'a'
+						for p in collections.all.products
+							assign nom_p = p.title | downcase
+							assign nom_sans = nom_p | replace: 'é', 'e' | replace: 'è', 'e' | replace: 'ê', 'e' | replace: 'à', 'a'
+							if nom_p contains mot or nom_sans contains mot_sans
+								assign produit = p
+								break
+							endif
+						endfor
+					endif
 					assign variante = nil
 					assign prix = b.prix | escape
 					if produit.id != blank
@@ -48,10 +60,14 @@
 					{{ inclus }}{{ non_inclus }}
 				</ul>
 				{%- if request.design_mode and variante.id == blank %}
-				<p class="note-editeur">Choisis le produit de cette offre dans la colonne de gauche</p>
+				<p class="note-editeur">Produit introuvable : choisis-le dans la colonne de gauche (« Produit »), ou vérifie qu'il est actif et disponible sur la boutique en ligne.</p>
+				{%- elsif request.design_mode and variante.available == false %}
+				<p class="note-editeur">Ce produit est épuisé, donc il ne peut pas aller au panier : dans Produits, ouvre-le et décoche « Suivre la quantité » (Clap se télécharge, il n'a pas de stock).</p>
 				{%- endif %}
 				{%- if variante.id != blank and variante.available %}
 				{% render 'clap-bouton-achat', variante: variante, texte: b.bouton, classe: classe, fleche: b.mise_en_avant, classe_form: 'offre-achat' %}
+				{%- elsif variante.id != blank %}
+				<a class="{{ classe }}" href="{{ produit.url }}">{{ b.bouton | escape }}{% if b.mise_en_avant %} <span class="fleche">→</span>{% endif %}</a>
 				{%- else %}
 				<a class="{{ classe }}" href="#offres">{{ b.bouton | escape }}{% if b.mise_en_avant %} <span class="fleche">→</span>{% endif %}</a>
 				{%- endif %}
@@ -77,6 +93,7 @@
 			"name": "Offre",
 			"settings": [
 				{ "type": "product", "id": "produit", "label": "Produit", "info": "Le prix affiché et le paiement viennent de ce produit." },
+				{ "type": "text", "id": "mot", "label": "Mot du nom du produit", "default": "créateur", "info": "Si le produit n'est trouvé ni ci-dessus ni par son adresse, le thème prend le produit dont le nom contient ce mot." },
 				{ "type": "text", "id": "handle", "label": "Adresse du produit (handle)", "default": "clap-createur", "info": "Utilisée si aucun produit n'est choisi ci-dessus. C'est la fin de l'adresse du produit dans ta boutique." },
 				{ "type": "text", "id": "nom", "label": "Nom de l'offre", "default": "Clap Créateur" },
 				{ "type": "text", "id": "accroche", "label": "Phrase sous le nom", "default": "Clap fabrique, tu valides chaque étape." },

@@ -83,4 +83,11 @@ describe("le thème Shopify de Clap", () => {
       expect(lire(f), f).toContain('<html data-theme="dark"');
     expect(lire("assets/clap.css")).toContain(':root[data-theme="dark"]');
   });
+  it("les offres retrouvent le produit par son nom, et l'éditeur dit pourquoi un produit ne va pas au panier", () => {
+    const o = lire("sections/clap-offres.liquid");
+    expect(o).toContain("for p in collections.all.products");
+    expect(o).toContain("décoche « Suivre la quantité »");
+    expect(o).toContain('href="{{ produit.url }}"');
+    expect(lire("LISEZMOI.md")).toContain("Suivre la quantité");
+  });
 });
