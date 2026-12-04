@@ -1,0 +1,48 @@
+{%- comment -%} Ce qu'il te faut à côté : le tableau (une carte par ligne sur téléphone). {%- endcomment -%}
+{%- assign s = section.settings -%}
+<section class="bande centre" style="padding-top:0">
+	<div class="large">
+		<div class="tete apparait">
+			<p class="etiquette">{{ s.etiquette | escape }}</p>
+			<h2>{{ s.titre | escape }}</h2>
+			<p class="sous">{{ s.texte | escape }}</p>
+		</div>
+		<div class="table apparait">
+			<table>
+				<thead><tr><th>{{ s.colonne_1 | escape }}</th><th>{{ s.colonne_2 | escape }}</th><th>{{ s.colonne_3 | escape }}</th></tr></thead>
+				<tbody>
+					{%- for block in section.blocks %}
+					<tr {{ block.shopify_attributes }}><td>{{ block.settings.quoi | escape }}</td><td>{{ block.settings.usage | escape }}</td><td class="prixc">{{ block.settings.prix | escape }}</td></tr>
+					{%- endfor %}
+				</tbody>
+			</table>
+		</div>
+	</div>
+</section>
+
+{% schema %}
+{
+	"name": "Ce qu'il te faut à côté",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "En toute transparence" },
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "Ce qu'il te faut à côté." },
+		{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Clap travaille avec tes propres comptes. Tu les paies directement à chaque service, sans intermédiaire, et tu gardes la main." },
+		{ "type": "text", "id": "colonne_1", "label": "Colonne 1", "default": "Quoi" },
+		{ "type": "text", "id": "colonne_2", "label": "Colonne 2", "default": "Pour quoi faire" },
+		{ "type": "text", "id": "colonne_3", "label": "Colonne 3", "default": "Prix indicatif" }
+	],
+	"blocks": [
+		{
+			"type": "ligne",
+			"name": "Ligne du tableau",
+			"settings": [
+				{ "type": "text", "id": "quoi", "label": "Quoi", "default": "Un abonnement Claude" },
+				{ "type": "textarea", "id": "usage", "label": "Pour quoi faire", "default": "L'intelligence artificielle sur laquelle Clap s'appuie pour écrire, vérifier et relire" },
+				{ "type": "text", "id": "prix", "label": "Prix indicatif", "default": "dès 20 $ / mois" }
+			]
+		}
+	],
+	"max_blocks": 12,
+	"presets": [ { "name": "Ce qu'il te faut à côté" } ]
+}
+{% endschema %}

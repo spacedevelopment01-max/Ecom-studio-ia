@@ -1,0 +1,9 @@
+{%- comment -%} Carte d'un produit (collections, recherche). Paramètre : produit. {%- endcomment -%}
+<article class="offre carte-produit">
+	{%- if produit.featured_media != blank %}
+	<a href="{{ produit.url }}" class="carte-produit-visuel">{{ produit.featured_media | image_url: width: 800 | image_tag: loading: 'lazy', sizes: '(max-width: 740px) 100vw, 33vw', widths: '400, 600, 800', alt: produit.title }}</a>
+	{%- endif %}
+	<div><h3>{{ produit.title | escape }}</h3></div>
+	<p class="prix">{{ produit.price | money_without_trailing_zeros }}</p>
+	<a class="btn creux" href="{{ produit.url }}">Voir <span class="fleche">→</span></a>
+</article>

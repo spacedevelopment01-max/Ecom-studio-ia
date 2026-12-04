@@ -1,0 +1,42 @@
+{%- comment -%} La boucle du pilote : les étapes s'allument l'une après l'autre. {%- endcomment -%}
+{%- assign s = section.settings -%}
+<section class="bande">
+	<div class="large">
+		<div class="tete apparait">
+			<p class="etiquette">{{ s.etiquette | escape }}</p>
+			<h2>{{ s.titre | escape }}{% if s.titre_surligne != blank %} <mark>{{ s.titre_surligne | escape }}</mark>{% endif %}</h2>
+			<p class="sous">{{ s.texte | escape }}</p>
+		</div>
+		<div class="boucle" id="boucle">
+			{%- for block in section.blocks %}
+			<div class="apparait" style="--i:{{ forloop.index0 }}" {{ block.shopify_attributes }}><b>{{ block.settings.titre | escape }}</b><span>{{ block.settings.texte | escape }}</span></div>
+			{%- endfor %}
+		</div>
+		<p class="retour apparait">{{ s.retour | escape }}</p>
+	</div>
+</section>
+
+{% schema %}
+{
+	"name": "La boucle du pilote",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Avec Clap Pilote" },
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "Une fois lancé, il tourne tout seul." },
+		{ "type": "text", "id": "titre_surligne", "label": "Fin du titre (surlignée en jaune)", "default": "Et il apprend." },
+		{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Chaque jour, à l'heure que tu choisis, Clap fabrique les vidéos de ton plan, les fait relire, les publie, puis lit tous leurs chiffres, celles qui marchent comme les autres, pour faire mieux la fois suivante." },
+		{ "type": "textarea", "id": "retour", "label": "Texte sous la boucle", "default": "Et on recommence. Le plan se prolonge tout seul, un jour manqué est rattrapé, et les heures de publication s'ajustent à tes vues, avec un bouton pour revenir en arrière." }
+	],
+	"blocks": [
+		{
+			"type": "etape",
+			"name": "Étape de la boucle",
+			"settings": [
+				{ "type": "text", "id": "titre", "label": "Titre", "default": "Fabriquer" },
+				{ "type": "text", "id": "texte", "label": "Texte", "default": "les vidéos du jour, avec le même soin qu'à la main" }
+			]
+		}
+	],
+	"max_blocks": 5,
+	"presets": [ { "name": "La boucle du pilote" } ]
+}
+{% endschema %}

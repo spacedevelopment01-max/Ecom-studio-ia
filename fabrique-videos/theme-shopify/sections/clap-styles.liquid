@@ -1,0 +1,137 @@
+{%- comment -%}
+  La salle de projection : une carte par style, à faire glisser. Chaque carte joue son aperçu muet ;
+  un clic ouvre la vidéo complète en grand, avec le son.
+  Pour chaque carte :
+  - l'affiche et l'aperçu viennent du thème (réglage « Nom des fichiers dans le thème », ex. v-dessin) ;
+  - la vidéo complète est choisie dans les fichiers de la boutique (réglage « Vidéo complète »).
+  Si la vidéo complète n'est pas choisie, le lecteur joue l'aperçu à la place.
+{%- endcomment -%}
+{%- assign s = section.settings -%}
+{%- capture donnees -%}
+[{%- for block in section.blocks -%}
+	{%- liquid
+		assign b = block.settings
+		assign fichier = b.fichier | strip
+		assign affiche = ''
+		assign apercu = ''
+		if fichier != blank
+			assign nom_affiche = fichier | append: '.jpg'
+			assign nom_apercu = fichier | append: '-apercu.mp4'
+			assign affiche = nom_affiche | asset_url
+			assign apercu = nom_apercu | asset_url
+		endif
+		if b.affiche != blank
+			assign affiche = b.affiche | image_url: width: 720
+		elsif affiche == blank and b.video != blank
+			assign affiche = b.video.preview_image | image_url: width: 720
+		endif
+	-%}
+	{%- capture complete -%}{%- render 'clap-video-src', video: b.video -%}{%- endcapture -%}
+	{%- liquid
+		if apercu == blank
+			assign apercu = complete
+		endif
+		if complete == blank
+			assign complete = apercu
+		endif
+	-%}
+	{%- unless forloop.first %},{% endunless -%}
+	{"emoji": {{ b.emoji | json }}, "nom": {{ b.nom | json }}, "titre": {{ b.titre | json }}, "voix": {{ b.voix | json }}, "ton": {{ b.ton | json }}, "musique": {{ b.musique | json }}, "duree": {{ b.duree | json }}, "soustitres": {{ b.soustitres | json }}, "affiche": {{ affiche | json }}, "apercu": {{ apercu | json }}, "video": {{ complete | json }}}
+{%- endfor -%}]
+{%- endcapture -%}
+{%- assign videos = donnees | strip -%}
+<section id="styles" class="bande projection" aria-labelledby="titre-salle">
+	<div class="large">
+		<div class="tete apparait">
+			<p class="etiquette">{{ s.etiquette | escape }}</p>
+			<h2 id="titre-salle">{{ s.titre | escape }}</h2>
+			<p class="sous">{{ s.texte | escape }}</p>
+		</div>
+	</div>
+	<div class="galerie" id="galerie" tabindex="0" role="list" aria-label="{{ s.galerie_description | replace: '[nombre]', section.blocks.size | escape }}">
+		{%- for block in section.blocks -%}
+			{%- liquid
+				assign b = block.settings
+				assign fichier = b.fichier | strip
+				assign affiche = ''
+				assign apercu = ''
+				if fichier != blank
+					assign nom_affiche = fichier | append: '.jpg'
+					assign nom_apercu = fichier | append: '-apercu.mp4'
+					assign affiche = nom_affiche | asset_url
+					assign apercu = nom_apercu | asset_url
+				endif
+				if b.affiche != blank
+					assign affiche = b.affiche | image_url: width: 720
+				elsif affiche == blank and b.video != blank
+					assign affiche = b.video.preview_image | image_url: width: 720
+				endif
+			-%}
+			{%- capture complete -%}{%- render 'clap-video-src', video: b.video -%}{%- endcapture -%}
+			{%- if apercu == blank -%}{%- assign apercu = complete -%}{%- endif %}
+			<button type="button" class="carte-v" role="listitem" data-i="{{ forloop.index0 }}" aria-label="{{ b.nom | escape }} : {{ b.titre | escape }}. Regarder la vidéo" {{ block.shopify_attributes }}>
+		<video muted loop playsinline preload="none" poster="{{ affiche }}" src="{{ apercu }}"></video>
+		<span class="cv-style">{{ b.emoji }} {{ b.nom | escape }}</span><span class="cv-lire" aria-hidden="true">▶</span>
+		<span class="cv-bas"><b>{{ b.titre | escape }}</b><small>{{ s.libelle_voix | escape }} {{ b.voix | escape }} · {{ b.ton | escape }}</small></span></button>
+		{%- endfor -%}
+	</div>
+	<div class="large galerie-pied"><button type="button" id="g_prec" aria-label="Vidéo précédente">←</button><span id="g_num" aria-live="polite">1 / {{ section.blocks.size }}</span><button type="button" id="g_suiv" aria-label="Vidéo suivante">→</button></div>
+	<p class="indice">{{ s.indice | escape }}</p>
+	<script type="application/json" id="clap_videos">{{ videos }}</script>
+	<script type="application/json" id="clap_libelles">{"voix": {{ s.lecteur_voix | json }}, "musique": {{ s.lecteur_musique | json }}, "ton": {{ s.lecteur_ton | json }}, "duree": {{ s.lecteur_duree | json }}, "soustitres": {{ s.lecteur_soustitres | json }}}</script>
+</section>
+
+<dialog class="lecteur" id="lecteur" aria-label="Lecteur vidéo">
+	<button type="button" class="l-fermer" id="l_fermer" aria-label="Fermer">✕</button>
+	<div class="l-infos" id="l_infos"></div>
+	<div class="l-ecran" id="l_ecran">
+		<video id="l_video" playsinline preload="auto"></video>
+		<span class="l-pause" aria-hidden="true">▶</span>
+		<button type="button" class="l-son" id="l_son">🔇 Couper le son</button>
+		<div class="l-barre" id="l_barre"><i></i></div>
+	</div>
+	<div class="l-cote"><button type="button" class="l-fl" id="l_prec" aria-label="Vidéo précédente">‹</button><span class="l-num" id="l_num"></span><button type="button" class="l-fl" id="l_suiv" aria-label="Vidéo suivante">›</button></div>
+	<p class="l-glisse">{{ s.lecteur_glisse | escape }}</p>
+</dialog>
+
+{% schema %}
+{
+	"name": "Les styles (galerie)",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "24 styles, 26 vraies vidéos" },
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "Fais glisser. Choisis. Regarde jusqu'au bout." },
+		{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Chacune a été fabriquée par Clap comme en automatique : l'idée, les faits vérifiés, l'histoire, la voix, le montage, puis le contrôle. Des voix, des musiques et des tons différents selon les vidéos. Rien n'a été retouché à la main." },
+		{ "type": "text", "id": "indice", "label": "Texte sous la galerie", "default": "Clique sur une vidéo pour la regarder en entier, avec le son." },
+		{ "type": "text", "id": "libelle_voix", "label": "Mot devant le nom de la voix, sur les cartes", "default": "Voix :" },
+		{ "type": "text", "id": "galerie_description", "label": "Description de la galerie (lue par les lecteurs d'écran)", "default": "Les [nombre] vidéos, à faire glisser", "info": "[nombre] est remplacé par le nombre de cartes." },
+		{ "type": "header", "content": "Le lecteur en grand" },
+		{ "type": "text", "id": "lecteur_voix", "label": "Libellé « Voix »", "default": "Voix" },
+		{ "type": "text", "id": "lecteur_musique", "label": "Libellé « Musique »", "default": "Musique" },
+		{ "type": "text", "id": "lecteur_ton", "label": "Libellé « Ton »", "default": "Ton" },
+		{ "type": "text", "id": "lecteur_duree", "label": "Libellé « Durée »", "default": "Durée" },
+		{ "type": "text", "id": "lecteur_soustitres", "label": "Libellé « Sous-titres »", "default": "Sous-titres" },
+		{ "type": "text", "id": "lecteur_glisse", "label": "Conseil sur téléphone", "default": "Glisse à gauche ou à droite pour changer de vidéo" }
+	],
+	"blocks": [
+		{
+			"type": "style",
+			"name": "Vidéo de style",
+			"settings": [
+				{ "type": "text", "id": "nom", "label": "Nom du style", "default": "Nouveau style" },
+				{ "type": "text", "id": "emoji", "label": "Émoji", "default": "🎬" },
+				{ "type": "text", "id": "titre", "label": "Titre de la vidéo", "default": "Titre de la vidéo" },
+				{ "type": "text", "id": "voix", "label": "Voix", "default": "Paul" },
+				{ "type": "text", "id": "ton", "label": "Ton", "default": "drôle" },
+				{ "type": "text", "id": "musique", "label": "Musique", "default": "Musique joyeuse (Clap)" },
+				{ "type": "text", "id": "duree", "label": "Durée", "default": "30 s" },
+				{ "type": "text", "id": "soustitres", "label": "Sous-titres", "default": "en bas, mot par mot" },
+				{ "type": "video", "id": "video", "label": "Vidéo complète, avec le son", "info": "Choisis dans tes fichiers la vidéo complète de ce style (par exemple v-dessin.mp4). Sans vidéo choisie, le lecteur joue l'aperçu muet." },
+				{ "type": "text", "id": "fichier", "label": "Nom des fichiers d'aperçu dans le thème", "info": "Pour les vidéos livrées avec le thème (par exemple v-dessin). Laisse vide pour une nouvelle vidéo : la carte jouera alors la vidéo complète." },
+				{ "type": "image_picker", "id": "affiche", "label": "Image de la carte (facultatif)", "info": "Sans image, la carte montre l'affiche livrée avec le thème, ou une image tirée de la vidéo." }
+			]
+		}
+	],
+	"max_blocks": 40,
+	"presets": [ { "name": "Les styles (galerie)" } ]
+}
+{% endschema %}

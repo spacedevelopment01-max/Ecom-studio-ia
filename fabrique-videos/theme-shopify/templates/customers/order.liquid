@@ -1,0 +1,17 @@
+<div class="bande">
+	<div class="large simple compte">
+		<div class="tete"><p class="etiquette">Ton compte</p><h1 class="titre-simple">Commande {{ order.name }}</h1><p class="sous">Passée le {{ order.created_at | date: '%d/%m/%Y' }}</p></div>
+		<div class="table">
+			<table>
+				<thead><tr><th>Produit</th><th>Quantité</th><th>Prix</th></tr></thead>
+				<tbody>
+					{%- for line in order.line_items %}
+					<tr><td>{{ line.title | escape }}</td><td>{{ line.quantity }}</td><td class="prixc">{{ line.final_line_price | money }}</td></tr>
+					{%- endfor %}
+				</tbody>
+			</table>
+		</div>
+		<p class="panier-total">Total : <strong>{{ order.total_price | money }}</strong></p>
+		<div class="boutons" style="margin-top:24px"><a class="btn creux" href="{{ routes.account_url }}">← Mon compte</a></div>
+	</div>
+</div>

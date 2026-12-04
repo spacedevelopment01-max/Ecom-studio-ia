@@ -1,0 +1,45 @@
+{%- comment -%} La démo : l'écran qui tourne en boucle, puis la démo complète en grand, avec le son. {%- endcomment -%}
+{%- capture complete -%}{%- render 'clap-video-src', video: section.settings.video -%}{%- endcapture -%}
+{%- liquid
+  assign boucle = 'demo5-clap-boucle.mp4' | asset_url
+  assign affiche = 'demo5-clap.jpg' | asset_url
+  if complete == blank
+    assign complete = boucle
+  endif
+-%}
+<section id="demo" class="bande demo-b" aria-labelledby="titre-demo">
+	<div class="large">
+		<div class="tete apparait">
+			<p class="etiquette">{{ section.settings.etiquette | escape }}</p>
+			<h2 id="titre-demo">{{ section.settings.titre | escape }}</h2>
+			<p class="sous">{{ section.settings.texte | escape }}</p>
+		</div>
+		<button type="button" class="ecran-demo apparait" data-demo aria-label="{{ section.settings.bouton_description | escape }}">
+			<span class="barre-demo"><i></i><i></i><i></i><b>{{ section.settings.barre | escape }}</b></span>
+			<video src="{{ boucle }}" poster="{{ affiche }}" muted loop playsinline autoplay preload="metadata"></video>
+			<span class="lire-demo"><span>▶</span>{{ section.settings.bouton | escape }}</span>
+		</button>
+	</div>
+</section>
+
+<dialog class="lecteur-demo" id="lecteur_demo" aria-label="{{ section.settings.lecteur_description | escape }}">
+	<button type="button" class="l-fermer" id="demo_fermer" aria-label="Fermer">✕</button>
+	<video id="demo_v" controls playsinline preload="none" poster="{{ affiche }}" data-src="{{ complete }}"></video>
+</dialog>
+
+{% schema %}
+{
+	"name": "La démo",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "La démo" },
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "Regarde Clap travailler, de l'idée à la vidéo publiée." },
+		{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Le vrai Clap, filmé à l'écran et expliqué pas à pas, de l'installation à la publication. Seules les attentes sont accélérées." },
+		{ "type": "text", "id": "barre", "label": "Nom dans la barre de la fenêtre", "default": "Clap" },
+		{ "type": "text", "id": "bouton", "label": "Texte du bouton sur l'écran", "default": "Regarder la démo · 2 min, avec le son" },
+		{ "type": "video", "id": "video", "label": "Démo complète, avec le son", "info": "Choisis demo5-clap.mp4 dans tes fichiers. Sans vidéo choisie, c'est l'extrait muet qui s'ouvre en grand." },
+		{ "type": "text", "id": "bouton_description", "label": "Description du bouton (lue par les lecteurs d'écran)", "default": "Regarder la démo de Clap, avec le son" },
+		{ "type": "text", "id": "lecteur_description", "label": "Description du lecteur (lue par les lecteurs d'écran)", "default": "La démo de Clap" }
+	],
+	"presets": [ { "name": "La démo" } ]
+}
+{% endschema %}

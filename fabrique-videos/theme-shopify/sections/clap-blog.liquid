@@ -1,0 +1,32 @@
+{%- comment -%} Un blog : la liste de ses articles. {%- endcomment -%}
+<div class="bande">
+	<div class="large simple">
+		<div class="tete">
+			<p class="etiquette">{{ section.settings.etiquette | escape }}</p>
+			<h1 class="titre-simple">{{ blog.title | escape }}</h1>
+		</div>
+		{%- paginate blog.articles by 12 %}
+		<div class="cartes-produits">
+			{%- for a in blog.articles %}
+			<article class="offre carte-produit">
+				<div><h3>{{ a.title | escape }}</h3><p class="sous" style="margin-top:6px;font-size:15px">{{ a.published_at | date: '%d/%m/%Y' }}</p></div>
+				{%- if a.excerpt != blank %}<div class="sous" style="font-size:15.5px">{{ a.excerpt | strip_html | truncate: 180 }}</div>{% endif %}
+				<a class="btn creux" href="{{ a.url }}">Lire <span class="fleche">→</span></a>
+			</article>
+			{%- else %}
+			<p class="sous">Aucun article pour le moment.</p>
+			{%- endfor %}
+		</div>
+		{%- if paginate.pages > 1 %}<nav class="pagination">{{ paginate | default_pagination: next: 'Suivant →', previous: '← Précédent' }}</nav>{% endif %}
+		{%- endpaginate %}
+	</div>
+</div>
+
+{% schema %}
+{
+	"name": "Blog",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Clap" }
+	]
+}
+{% endschema %}

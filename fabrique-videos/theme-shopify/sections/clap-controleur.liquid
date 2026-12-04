@@ -1,0 +1,45 @@
+{%- comment -%} Le contrôleur : l'ardoise et l'exemple de rapport qui se coche ligne par ligne. {%- endcomment -%}
+{%- assign s = section.settings -%}
+<section class="bande ardoise">
+	<div class="large deux">
+		<div class="tete apparait" style="margin:0">
+			<p class="etiquette">{{ s.etiquette | escape }}</p>
+			<h2>{{ s.titre | escape }}</h2>
+			<p class="sous">{{ s.texte | escape }}</p>
+		</div>
+		<div class="rapport anime" id="rapport" aria-label="{{ s.rapport_titre | escape }}">
+			<p class="etiquette" style="color:var(--nuit-doux)">{{ s.rapport_titre | escape }}</p>
+			{%- for block in section.blocks %}
+			<div class="ligne" style="--i:{{ forloop.index0 }}" {{ block.shopify_attributes }}><span class="t">{{ block.settings.temps | escape }}</span><span class="ok">✓</span><span>{{ block.settings.texte | escape }}</span></div>
+			{%- endfor %}
+			<p class="bas">{{ s.bas | escape }}</p>
+			<span class="tampon">{{ s.tampon | escape }}</span>
+		</div>
+	</div>
+</section>
+
+{% schema %}
+{
+	"name": "Le contrôleur",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Le contrôleur" },
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "Aucune vidéo ne part avec une erreur." },
+		{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Avant d'être montrée ou publiée, chaque vidéo est relue par un contrôleur qui ne l'a pas fabriquée. Il revérifie les faits sur Internet, regarde chaque seconde de l'image, écoute la voix. S'il trouve un problème, Clap corrige tout seul, puis la vidéo repasse au contrôle." },
+		{ "type": "text", "id": "rapport_titre", "label": "Titre du rapport", "default": "Exemple de rapport" },
+		{ "type": "text", "id": "bas", "label": "Dernière ligne du rapport", "default": "Prête à publier à 18 h 30." },
+		{ "type": "text", "id": "tampon", "label": "Tampon vert", "default": "VALIDÉE" }
+	],
+	"blocks": [
+		{
+			"type": "ligne",
+			"name": "Ligne du rapport",
+			"settings": [
+				{ "type": "text", "id": "temps", "label": "Moment (à gauche)", "default": "—" },
+				{ "type": "text", "id": "texte", "label": "Texte", "default": "Tout le texte est bien dit par la voix" }
+			]
+		}
+	],
+	"max_blocks": 10,
+	"presets": [ { "name": "Le contrôleur" } ]
+}
+{% endschema %}

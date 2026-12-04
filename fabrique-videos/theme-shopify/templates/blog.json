@@ -1,0 +1,6 @@
+{
+	"sections": {
+		"principal": { "type": "clap-blog", "settings": {} }
+	},
+	"order": ["principal"]
+}

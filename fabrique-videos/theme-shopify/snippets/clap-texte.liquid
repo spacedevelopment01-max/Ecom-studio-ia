@@ -1,0 +1,25 @@
+{%- comment -%}
+  Affiche un texte riche du propriétaire :
+  - les passages « [À compléter : …] » sont surlignés en jaune (ils disparaissent dès qu'on les remplace) ;
+  - les liens vers les conditions de vente, les mentions légales et l'adresse e-mail suivent les réglages
+    du thème (Paramètres du thème › Contact et liens).
+  Paramètre : texte.
+{%- endcomment -%}
+{%- liquid
+  assign t = texte
+  if t contains '[À compléter'
+    assign t = t | replace: '[À compléter', '<span class="acompleter">[À compléter' | replace: ']', ']</span>'
+  endif
+  if settings.lien_conditions != blank
+    assign cible = 'href="' | append: settings.lien_conditions | append: '"'
+    assign t = t | replace: 'href="/pages/conditions-de-vente"', cible
+  endif
+  if settings.lien_mentions != blank
+    assign cible = 'href="' | append: settings.lien_mentions | append: '"'
+    assign t = t | replace: 'href="/pages/mentions-legales"', cible
+  endif
+  if settings.email_contact != blank and settings.email_contact != 'shortsclap@gmail.com'
+    assign t = t | replace: 'shortsclap@gmail.com', settings.email_contact
+  endif
+  echo t
+-%}

@@ -1,0 +1,6 @@
+{
+	"sections": {
+		"principal": { "type": "clap-page", "settings": {} }
+	},
+	"order": ["principal"]
+}

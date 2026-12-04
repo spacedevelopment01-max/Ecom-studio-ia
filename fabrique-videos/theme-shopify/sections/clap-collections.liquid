@@ -1,0 +1,27 @@
+{%- comment -%} La liste des collections. {%- endcomment -%}
+<div class="bande">
+	<div class="large simple">
+		<div class="tete">
+			<p class="etiquette">{{ section.settings.etiquette | escape }}</p>
+			<h1 class="titre-simple">{{ section.settings.titre | escape }}</h1>
+		</div>
+		<div class="cartes-produits">
+			{%- for c in collections %}
+			<article class="offre carte-produit">
+				<div><h3>{{ c.title | escape }}</h3></div>
+				<a class="btn creux" href="{{ c.url }}">Voir <span class="fleche">→</span></a>
+			</article>
+			{%- endfor %}
+		</div>
+	</div>
+</div>
+
+{% schema %}
+{
+	"name": "Liste des collections",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Clap" },
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "Tout Clap" }
+	]
+}
+{% endschema %}

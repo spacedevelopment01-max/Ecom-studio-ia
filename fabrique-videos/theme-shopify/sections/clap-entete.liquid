@@ -1,0 +1,69 @@
+{%- comment -%}
+  L'en-tête collant (fond nuit). La balise <header class="haut bande"> est le conteneur de la section lui-même
+  (voir "tag" et "class" dans le schéma) : c'est ce qui permet à l'en-tête de rester collé en haut au défilement.
+  Hors de la page d'accueil, les repères (#offres…) mènent vers la page d'accueil.
+{%- endcomment -%}
+{%- liquid
+  assign prefixe = ''
+  unless template.name == 'index'
+    assign prefixe = routes.root_url
+    assign fin = prefixe | slice: -1
+    if fin != '/'
+      assign prefixe = prefixe | append: '/'
+    endif
+  endunless
+-%}
+<div class="large">
+	<a class="marque" href="{% if template.name == 'index' %}#debut{% else %}{{ routes.root_url }}{% endif %}"><i></i>{{ section.settings.marque | escape }}</a>
+	<nav aria-label="Sections">
+		{%- for block in section.blocks -%}
+			{%- assign lien = block.settings.lien | strip -%}
+			{%- assign premier = lien | slice: 0 -%}
+			{%- if premier == '#' -%}{%- assign lien = prefixe | append: lien -%}{%- endif %}
+			<a href="{{ lien }}" {{ block.shopify_attributes }}>{{ block.settings.texte | escape }}</a>
+		{%- endfor %}
+	</nav>
+	{%- liquid
+		assign lien_bouton = section.settings.bouton_lien | strip
+		assign premier = lien_bouton | slice: 0
+		if premier == '#'
+			assign lien_bouton = prefixe | append: lien_bouton
+		endif
+	%}
+	<a class="btn craie" href="{{ lien_bouton }}">{{ section.settings.bouton | escape }}</a>
+</div>
+
+{% schema %}
+{
+	"name": "En-tête",
+	"tag": "header",
+	"class": "haut bande",
+	"settings": [
+		{ "type": "text", "id": "marque", "label": "Nom affiché à côté du clap", "default": "Clap" },
+		{ "type": "text", "id": "bouton", "label": "Texte du bouton jaune", "default": "Choisir mon Clap" },
+		{ "type": "text", "id": "bouton_lien", "label": "Lien du bouton jaune", "default": "#offres", "info": "#offres mène aux offres de la page d'accueil." }
+	],
+	"blocks": [
+		{
+			"type": "lien",
+			"name": "Lien du menu",
+			"settings": [
+				{ "type": "text", "id": "texte", "label": "Texte", "default": "Les offres" },
+				{ "type": "text", "id": "lien", "label": "Lien", "default": "#offres", "info": "Un repère de la page d'accueil (#demo, #machine, #styles, #langues, #revenus, #offres, #questions) ou une adresse." }
+			]
+		}
+	],
+	"max_blocks": 10,
+	"default": {
+		"blocks": [
+			{ "type": "lien", "settings": { "texte": "La démo", "lien": "#demo" } },
+			{ "type": "lien", "settings": { "texte": "Comment ça marche", "lien": "#machine" } },
+			{ "type": "lien", "settings": { "texte": "Les styles", "lien": "#styles" } },
+			{ "type": "lien", "settings": { "texte": "Les langues", "lien": "#langues" } },
+			{ "type": "lien", "settings": { "texte": "Revenus", "lien": "#revenus" } },
+			{ "type": "lien", "settings": { "texte": "Les offres", "lien": "#offres" } },
+			{ "type": "lien", "settings": { "texte": "Questions", "lien": "#questions" } }
+		]
+	}
+}
+{% endschema %}

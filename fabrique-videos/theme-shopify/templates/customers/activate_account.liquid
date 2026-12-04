@@ -1,0 +1,11 @@
+<div class="bande">
+	<div class="large simple compte">
+		<div class="tete"><p class="etiquette">Ton compte</p><h1 class="titre-simple">Activer ton compte</h1></div>
+		{%- form 'activate_customer_password' %}
+			{{ form.errors | default_errors }}
+			<label>Mot de passe<input type="password" name="customer[password]" autocomplete="new-password" required></label>
+			<label>Encore une fois<input type="password" name="customer[password_confirmation]" autocomplete="new-password" required></label>
+			<div class="boutons"><button type="submit" class="btn craie">Activer</button><button type="submit" name="decline" class="btn creux">Refuser</button></div>
+		{%- endform %}
+	</div>
+</div>

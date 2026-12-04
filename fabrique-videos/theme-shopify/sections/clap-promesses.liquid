@@ -1,0 +1,37 @@
+{%- comment -%} Ce qui change tout : les trois promesses. {%- endcomment -%}
+<section class="bande" style="padding-top:0">
+	<div class="large">
+		<div class="tete apparait">
+			<p class="etiquette">{{ section.settings.etiquette | escape }}</p>
+			<h2>{{ section.settings.titre | escape }}</h2>
+		</div>
+		<div class="promesses">
+			{%- for block in section.blocks %}
+			<div class="promesse apparait" style="--i:{{ forloop.index0 }}" {{ block.shopify_attributes }}><span class="sym">{{ block.settings.symbole | escape }}</span><h3>{{ block.settings.titre | escape }}</h3><p>{{ block.settings.texte | escape }}</p></div>
+			{%- endfor %}
+		</div>
+	</div>
+</section>
+
+{% schema %}
+{
+	"name": "Les trois promesses",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Ce qui change tout" },
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "Les autres fabriquent en série. Clap soigne chaque vidéo." }
+	],
+	"blocks": [
+		{
+			"type": "promesse",
+			"name": "Promesse",
+			"settings": [
+				{ "type": "text", "id": "symbole", "label": "Grand symbole", "default": "2×" },
+				{ "type": "text", "id": "titre", "label": "Titre", "default": "Ce qu'il dit est vrai" },
+				{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Chaque fait vient de deux sources sérieuses. Ce qui n'est pas prouvé est dit comme une légende, ou disparaît." }
+			]
+		}
+	],
+	"max_blocks": 6,
+	"presets": [ { "name": "Les trois promesses" } ]
+}
+{% endschema %}

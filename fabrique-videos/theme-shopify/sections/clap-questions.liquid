@@ -1,0 +1,36 @@
+{%- comment -%}
+  Les questions. Les passages « [À compléter : …] » sont surlignés en jaune ; les liens vers les conditions
+  de vente et l'adresse e-mail suivent les réglages du thème (voir snippets/clap-texte.liquid).
+{%- endcomment -%}
+<section id="questions" class="bande centre" style="padding-top:0">
+	<div class="large">
+		<div class="tete apparait"><p class="etiquette">{{ section.settings.etiquette | escape }}</p><h2>{{ section.settings.titre | escape }}</h2></div>
+		<div class="faq">
+			{%- for block in section.blocks %}
+			<details class="apparait" style="--i:{{ forloop.index0 | at_most: 7 }}" {{ block.shopify_attributes }}><summary>{{ block.settings.question | escape }}</summary>{% render 'clap-texte', texte: block.settings.reponse %}</details>
+			{%- endfor %}
+		</div>
+	</div>
+</section>
+
+{% schema %}
+{
+	"name": "Les questions",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Questions" },
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "Ce qu'on nous demande." }
+	],
+	"blocks": [
+		{
+			"type": "question",
+			"name": "Question",
+			"settings": [
+				{ "type": "text", "id": "question", "label": "Question", "default": "Est-ce que je dois savoir coder ?" },
+				{ "type": "richtext", "id": "reponse", "label": "Réponse", "default": "<p>Non. Tu installes Clap d'un double-clic, puis tout se passe sur une page claire, en français. Clap fait le travail en coulisses.</p>" }
+			]
+		}
+	],
+	"max_blocks": 30,
+	"presets": [ { "name": "Les questions" } ]
+}
+{% endschema %}

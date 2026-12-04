@@ -1,0 +1,6 @@
+{%- comment -%}
+  Petites lignes « nom … valeur » des étapes de la machine. Paramètre : texte (une ligne par entrée,
+  le nom et la valeur séparés par une barre « | »).
+{%- endcomment -%}
+{%- assign lignes = texte | newline_to_br | split: '<br />' -%}
+<div class="lignes-m">{% for ligne in lignes %}{% assign l = ligne | strip %}{% if l != blank %}{% assign parts = l | split: '|' %}<div>{{ parts[0] | strip | escape }} <em>{{ parts[1] | strip | escape }}</em></div>{% endif %}{% endfor %}</div>

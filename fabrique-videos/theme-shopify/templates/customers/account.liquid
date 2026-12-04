@@ -1,0 +1,18 @@
+<div class="bande">
+	<div class="large simple compte">
+		<div class="tete"><p class="etiquette">Ton compte</p><h1 class="titre-simple">Bonjour {{ customer.first_name | escape }}</h1></div>
+		<div class="table">
+			<table>
+				<thead><tr><th>Commande</th><th>Date</th><th>Total</th></tr></thead>
+				<tbody>
+					{%- for order in customer.orders %}
+					<tr><td><a href="{{ order.customer_url }}">{{ order.name }}</a></td><td>{{ order.created_at | date: '%d/%m/%Y' }}</td><td class="prixc">{{ order.total_price | money }}</td></tr>
+					{%- else %}
+					<tr><td colspan="3">Aucune commande pour le moment.</td></tr>
+					{%- endfor %}
+				</tbody>
+			</table>
+		</div>
+		<div class="boutons" style="margin-top:24px"><a class="btn creux" href="{{ routes.account_addresses_url }}">Mes adresses</a><a class="btn creux" href="{{ routes.account_logout_url }}">Se déconnecter</a></div>
+	</div>
+</div>

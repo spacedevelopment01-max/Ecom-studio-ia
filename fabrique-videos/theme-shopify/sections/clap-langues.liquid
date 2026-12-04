@@ -1,0 +1,51 @@
+{%- comment -%} Une vidéo, plusieurs langues : la liste des langues et la même accroche qui s'allume langue par langue. {%- endcomment -%}
+{%- assign s = section.settings -%}
+<section id="langues" class="bande" style="padding-block:96px">
+	<div class="large langues">
+		<div class="apparait">
+			<p class="etiquette">{{ s.etiquette | escape }}</p>
+			<h2>{{ s.titre | escape }}</h2>
+			<p class="sous">{{ s.texte | escape }}</p>
+			<div class="liste-l" aria-label="{{ s.liste_description | escape }}">{% for block in section.blocks %}{% if block.type == 'langue' %}<span {{ block.shopify_attributes }}>{{ block.settings.nom | escape }}</span>{% endif %}{% endfor %}</div>
+		</div>
+		<div class="bulle-l apparait" style="--i:1" aria-label="{{ s.pile_description | escape }}">
+			<p class="bl-titre">{{ s.pile_titre | escape }}</p>
+			<div class="bl-pile" id="pile_l">{% for block in section.blocks %}{% if block.type == 'accroche' %}<div {{ block.shopify_attributes }}><span aria-hidden="true">{{ block.settings.drapeau }}</span><b>{{ block.settings.phrase | escape }}<small>{{ block.settings.langue | escape }}</small></b></div>{% endif %}{% endfor %}</div>
+			<p class="bl-pied">{{ s.pied | escape }}</p>
+		</div>
+	</div>
+</section>
+
+{% schema %}
+{
+	"name": "Les langues",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Le monde entier · avec Clap Pilote" },
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "La même vidéo, dans une autre langue, en un clic." },
+		{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Clap ne se contente pas de traduire mot à mot : il adapte les jeux de mots, les références et les unités, revérifie que chaque version dit les mêmes faits, puis la fait lire par une voix dont c'est la langue. Les textes à l'écran et les sous-titres suivent. Tu ouvres une chaîne par pays, sans refaire le travail. C'est compris dans Clap Pilote." },
+		{ "type": "text", "id": "liste_description", "label": "Description de la liste des langues (lue par les lecteurs d'écran)", "default": "Quelques langues possibles" },
+		{ "type": "header", "content": "Le cadre de droite" },
+		{ "type": "text", "id": "pile_titre", "label": "Titre du cadre", "default": "La même accroche, partout" },
+		{ "type": "text", "id": "pile_description", "label": "Description du cadre (lue par les lecteurs d'écran)", "default": "La même accroche dans plusieurs langues" },
+		{ "type": "text", "id": "pied", "label": "Texte sous le cadre", "default": "Une voix du pays lit chaque version." }
+	],
+	"blocks": [
+		{
+			"type": "langue",
+			"name": "Langue de la liste",
+			"settings": [ { "type": "text", "id": "nom", "label": "Langue", "default": "Anglais" } ]
+		},
+		{
+			"type": "accroche",
+			"name": "Accroche traduite",
+			"settings": [
+				{ "type": "text", "id": "drapeau", "label": "Drapeau (émoji)", "default": "🇫🇷" },
+				{ "type": "text", "id": "phrase", "label": "Phrase", "default": "Cette invention est née d'une erreur." },
+				{ "type": "text", "id": "langue", "label": "Nom de la langue", "default": "Français" }
+			]
+		}
+	],
+	"max_blocks": 30,
+	"presets": [ { "name": "Les langues" } ]
+}
+{% endschema %}

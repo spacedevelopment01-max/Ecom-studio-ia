@@ -1,0 +1,27 @@
+<div class="bande">
+	<div class="large simple compte">
+		<div class="tete"><p class="etiquette">Ton compte</p><h1 class="titre-simple">Mes adresses</h1></div>
+		{%- for address in customer.addresses %}
+		<div class="offre" style="margin-bottom:16px">
+			<p>{{ address | format_address }}</p>
+			{%- form 'customer_address', address %}
+				<input type="hidden" name="address[default]" value="{% if address == customer.default_address %}1{% else %}0{% endif %}">
+				<label>Adresse<input type="text" name="address[address1]" value="{{ form.address1 | escape }}"></label>
+				<label>Ville<input type="text" name="address[city]" value="{{ form.city | escape }}"></label>
+				<label>Code postal<input type="text" name="address[zip]" value="{{ form.zip | escape }}"></label>
+				<label>Pays<input type="text" name="address[country]" value="{{ form.country | escape }}"></label>
+				<div class="boutons"><button type="submit" class="btn creux">Enregistrer</button></div>
+			{%- endform %}
+		</div>
+		{%- endfor %}
+		{%- form 'customer_address', customer.new_address %}
+			<p class="etiquette">Nouvelle adresse</p>
+			<label>Adresse<input type="text" name="address[address1]"></label>
+			<label>Ville<input type="text" name="address[city]"></label>
+			<label>Code postal<input type="text" name="address[zip]"></label>
+			<label>Pays<input type="text" name="address[country]"></label>
+			<div class="boutons"><button type="submit" class="btn craie">Ajouter</button></div>
+		{%- endform %}
+		<div class="boutons" style="margin-top:24px"><a class="btn creux" href="{{ routes.account_url }}">← Mon compte</a></div>
+	</div>
+</div>

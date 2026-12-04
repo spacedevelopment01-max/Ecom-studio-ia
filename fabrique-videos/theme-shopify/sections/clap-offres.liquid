@@ -1,0 +1,88 @@
+{%- comment -%}
+  Les offres. Chaque offre est branchée sur un produit de la boutique (réglage « Produit ») :
+  le prix vient de Shopify et le bouton mène droit au paiement. Sans produit choisi, le prix écrit dans
+  le réglage « Prix affiché sans produit » reste affiché et le bouton reste sur la page.
+{%- endcomment -%}
+{%- assign s = section.settings -%}
+<section id="offres" class="bande centre" style="padding-top:0">
+	<div class="large">
+		<div class="tete apparait">
+			<p class="etiquette">{{ s.etiquette | escape }}</p>
+			<h2>{{ s.titre | escape }}</h2>
+			<p class="sous">{{ s.texte | escape }}</p>
+		</div>
+		<div class="offres">
+			{%- for block in section.blocks -%}
+				{%- liquid
+					assign b = block.settings
+					assign produit = b.produit
+					assign variante = nil
+					assign lien = '#offres'
+					assign prix = b.prix | escape
+					if produit != blank
+						assign variante = produit.selected_or_first_available_variant
+						if variante != blank
+							assign prix = variante.price | money_without_trailing_zeros
+							if variante.available
+								assign lien = routes.cart_url | append: '/' | append: variante.id | append: ':1'
+							endif
+						endif
+					endif
+					assign inclus = b.inclus | remove: '<ul>' | remove: '</ul>'
+					assign non_inclus = b.non_inclus | remove: '<ul>' | remove: '</ul>' | replace: '<li>', '<li class="non">'
+				-%}
+			<article class="offre{% if b.mise_en_avant %} forte{% endif %} apparait" style="--i:{{ forloop.index0 }}" {{ block.shopify_attributes }}>
+				{%- if b.pastille != blank %}
+				<span class="pastille">{{ b.pastille | escape }}</span>
+				{%- endif %}
+				<div><h3>{{ b.nom | escape }}</h3><p class="sous" style="margin-top:6px;font-size:16px">{{ b.accroche | escape }}</p></div>
+				<p class="prix">{{ prix }}<small>{{ b.mention | escape }}</small></p>
+				<ul>
+					{{ inclus }}{{ non_inclus }}
+				</ul>
+				{%- if request.design_mode and produit == blank %}
+				<p class="note-editeur">Choisis le produit de cette offre dans la colonne de gauche</p>
+				{%- endif %}
+				{%- if b.mise_en_avant %}
+				<a class="btn" href="{{ lien }}">{{ b.bouton | escape }} <span class="fleche">→</span></a>
+				{%- else %}
+				<a class="btn creux" href="{{ lien }}">{{ b.bouton | escape }}</a>
+				{%- endif %}
+			</article>
+			{%- endfor %}
+		</div>
+		<p class="sous apparait" style="margin-top:20px;font-size:15.5px">{{ s.note | escape }}</p>
+	</div>
+</section>
+
+{% schema %}
+{
+	"name": "Les offres",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Les offres" },
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "Tu paies une fois. Clap est à toi." },
+		{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Une clé pour toi, sur 2 ordinateurs, et les mises à jour à vie. Elles s'installent d'un clic, sans perdre tes chaînes ni tes vidéos." },
+		{ "type": "textarea", "id": "note", "label": "Texte sous les offres", "default": "Tu commences avec Créateur ? Tu passes à Pilote quand tu veux, en payant seulement la différence." }
+	],
+	"blocks": [
+		{
+			"type": "offre",
+			"name": "Offre",
+			"settings": [
+				{ "type": "product", "id": "produit", "label": "Produit", "info": "Le prix affiché et le paiement viennent de ce produit." },
+				{ "type": "text", "id": "nom", "label": "Nom de l'offre", "default": "Clap Créateur" },
+				{ "type": "text", "id": "accroche", "label": "Phrase sous le nom", "default": "Clap fabrique, tu valides chaque étape." },
+				{ "type": "text", "id": "prix", "label": "Prix affiché sans produit", "default": "47 €", "info": "Utilisé seulement tant qu'aucun produit n'est choisi." },
+				{ "type": "text", "id": "mention", "label": "Petit texte après le prix", "default": "une seule fois" },
+				{ "type": "checkbox", "id": "mise_en_avant", "label": "Mettre cette offre en avant (cadre animé, bouton plein)", "default": false },
+				{ "type": "text", "id": "pastille", "label": "Pastille jaune au-dessus (facultatif)" },
+				{ "type": "richtext", "id": "inclus", "label": "Ce qui est compris (une ligne par point, en liste à puces)", "default": "<ul><li>Les 24 styles de vidéos</li></ul>" },
+				{ "type": "richtext", "id": "non_inclus", "label": "Ce qui n'est pas compris (affiché en gris, avec un tiret)", "default": "<ul><li>Pilote et publication automatiques</li></ul>" },
+				{ "type": "text", "id": "bouton", "label": "Texte du bouton", "default": "Choisir Créateur" }
+			]
+		}
+	],
+	"max_blocks": 4,
+	"presets": [ { "name": "Les offres" } ]
+}
+{% endschema %}

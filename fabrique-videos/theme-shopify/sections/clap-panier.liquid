@@ -1,0 +1,47 @@
+{%- comment -%} Le panier : les articles, le total et le bouton de paiement. {%- endcomment -%}
+<div class="bande">
+	<div class="large simple">
+		<div class="tete">
+			<p class="etiquette">{{ section.settings.etiquette | escape }}</p>
+			<h1 class="titre-simple">{{ section.settings.titre | escape }}</h1>
+		</div>
+		{%- if cart.item_count > 0 %}
+		<form action="{{ routes.cart_url }}" method="post" class="panier">
+			<div class="table">
+				<table>
+					<thead><tr><th>Produit</th><th>Quantité</th><th>Prix</th></tr></thead>
+					<tbody>
+						{%- for item in cart.items %}
+						<tr>
+							<td><a href="{{ item.url }}">{{ item.product.title | escape }}</a>{% unless item.product.has_only_default_variant %}<br><small>{{ item.variant.title | escape }}</small>{% endunless %}<br><small><a href="{{ item.url_to_remove }}">Retirer</a></small></td>
+							<td><input class="quantite" type="number" name="updates[]" value="{{ item.quantity }}" min="0" aria-label="Quantité"></td>
+							<td class="prixc">{{ item.final_line_price | money }}</td>
+						</tr>
+						{%- endfor %}
+					</tbody>
+				</table>
+			</div>
+			<p class="panier-total">Total : <strong>{{ cart.total_price | money }}</strong></p>
+			<div class="boutons">
+				<button type="submit" name="checkout" class="btn craie">{{ section.settings.bouton | escape }} <span class="fleche">→</span></button>
+				<button type="submit" name="update" class="btn creux">Mettre à jour</button>
+			</div>
+		</form>
+		{%- else %}
+		<p class="sous">{{ section.settings.vide | escape }}</p>
+		<div class="boutons" style="margin-top:24px"><a class="btn craie" href="{{ routes.root_url }}#offres">Voir les offres <span class="fleche">→</span></a></div>
+		{%- endif %}
+	</div>
+</div>
+
+{% schema %}
+{
+	"name": "Panier",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Clap" },
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "Ton panier" },
+		{ "type": "text", "id": "bouton", "label": "Bouton de paiement", "default": "Passer au paiement" },
+		{ "type": "text", "id": "vide", "label": "Texte quand le panier est vide", "default": "Ton panier est vide." }
+	]
+}
+{% endschema %}

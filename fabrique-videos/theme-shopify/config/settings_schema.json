@@ -1,0 +1,34 @@
+[
+	{
+		"name": "theme_info",
+		"theme_name": "Clap",
+		"theme_version": "1.0.0",
+		"theme_author": "Clap",
+		"theme_documentation_url": "https://help.shopify.com/fr/manual/online-store/themes",
+		"theme_support_url": "https://help.shopify.com/fr"
+	},
+	{
+		"name": "Contact et liens",
+		"settings": [
+			{
+				"type": "text",
+				"id": "email_contact",
+				"label": "Adresse e-mail de contact",
+				"default": "shortsclap@gmail.com",
+				"info": "Affichée dans le pied de page et dans les questions."
+			},
+			{
+				"type": "url",
+				"id": "lien_conditions",
+				"label": "Page des conditions de vente",
+				"info": "Laisse vide pour utiliser /pages/conditions-de-vente."
+			},
+			{
+				"type": "url",
+				"id": "lien_mentions",
+				"label": "Page des mentions légales",
+				"info": "Laisse vide pour utiliser /pages/mentions-legales."
+			}
+		]
+	}
+]

@@ -1,0 +1,93 @@
+{%- comment -%}
+  Ce que ta chaîne peut rapporter : le simulateur. Les montants pour 1 000 vues sont dans assets/clap.js (TAUX) ;
+  les textes se changent ici.
+{%- endcomment -%}
+{%- assign s = section.settings -%}
+<section id="revenus" class="bande" style="padding-top:0">
+	<div class="large">
+		<div class="tete apparait">
+			<p class="etiquette">{{ s.etiquette | escape }}</p>
+			<h2>{{ s.titre | escape }}</h2>
+			<p class="sous">{{ s.texte | escape }}</p>
+		</div>
+		<div class="simu apparait">
+			<div class="reglages">
+				<div class="reglage">
+					<label for="s_chaines">{{ s.l_chaines | escape }} <output id="o_chaines">1</output></label>
+					<input type="range" id="s_chaines" min="1" max="10" step="1" value="1">
+				</div>
+				<div class="reglage">
+					<label for="s_videos">{{ s.l_videos | escape }} <output id="o_videos">2</output></label>
+					<input type="range" id="s_videos" min="1" max="5" step="1" value="2">
+				</div>
+				<div class="reglage">
+					<label for="s_vues">{{ s.l_vues | escape }} <output id="o_vues">10 000</output></label>
+					<input type="range" id="s_vues" min="0" max="12" step="1" value="3">
+				</div>
+				<div class="reglage">
+					<span class="lib">{{ s.l_reseaux | escape }}</span>
+					<div class="reseaux">
+						<label><input type="checkbox" id="r_tiktok" checked><span>{{ s.tiktok_nom | escape }}<small>{{ s.tiktok_detail | escape }}</small></span></label>
+						<label><input type="checkbox" id="r_youtube" checked><span>{{ s.youtube_nom | escape }}<small>{{ s.youtube_detail | escape }}</small></span></label>
+						<label><input type="checkbox" id="r_facebook" checked><span>{{ s.facebook_nom | escape }}<small>{{ s.facebook_detail | escape }}</small></span></label>
+						<label><input type="checkbox" id="r_instagram"><span>{{ s.instagram_nom | escape }}<small>{{ s.instagram_detail | escape }}</small></span></label>
+					</div>
+				</div>
+				<div class="reglage long">
+					<label class="case"><input type="checkbox" id="r_long" checked><span>{{ s.long_nom | escape }}<small>{{ s.long_detail | escape }}</small></span></label>
+					<label for="s_compil">{{ s.l_compil | escape }} <output id="o_compil">4</output></label>
+					<input type="range" id="s_compil" min="1" max="8" step="1" value="4">
+					<label for="s_vues_long">{{ s.l_vues_long | escape }} <output id="o_vues_long">10 000</output></label>
+					<input type="range" id="s_vues_long" min="0" max="12" step="1" value="3">
+				</div>
+			</div>
+			<div class="resultat" aria-live="polite">
+				<p class="etiquette">{{ s.resultat_titre | escape }}</p>
+				<p class="total" id="total">280 € à 916 €<small id="total_vues">pour 600 000 vues par réseau et par mois, plus 40 000 vues de compilations</small></p>
+				<div class="lignes">
+					<div class="lr" id="l_tiktok"><span>{{ s.tiktok_nom | escape }}</span><span class="jauge"><i style="width:79%"></i></span><b>210 – 600 €</b></div>
+					<div class="lr" id="l_youtube"><span>{{ s.youtube_nom | escape }}</span><span class="jauge"><i style="width:7%"></i></span><b>18 – 54 €</b></div>
+					<div class="lr" id="l_facebook"><span>{{ s.facebook_nom | escape }}</span><span class="jauge"><i style="width:13%"></i></span><b>12 – 102 €</b></div>
+					<div class="lr" id="l_long"><span>{{ s.long_ligne | escape }}</span><span class="jauge"><i style="width:27%"></i></span><b>40 – 160 €</b></div>
+					<div class="lr off" id="l_instagram"><span>{{ s.instagram_nom | escape }}</span><span class="jauge"><i></i></span><b>0 €</b></div>
+				</div>
+				<p class="avertir">{{ s.avertissement | escape }}</p>
+			</div>
+		</div>
+		<p class="sources">{{ s.sources | replace: '<a ', '<a target="_blank" rel="noopener" ' }}</p>
+	</div>
+</section>
+
+{% schema %}
+{
+	"name": "Le simulateur de revenus",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Ce que ta chaîne peut rapporter" },
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "Fais le calcul avec tes propres chiffres." },
+		{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Les réseaux paient les créateurs selon le nombre de vues. Avec Clap, tu peux lancer autant de chaînes que tu veux, sans payer plus. Règle tes chaînes, tes vidéos et tes vues : le simulateur applique ce que les réseaux versent en ce moment pour un public français." },
+		{ "type": "header", "content": "Les réglages" },
+		{ "type": "text", "id": "l_chaines", "label": "Réglage des chaînes", "default": "Nombre de chaînes" },
+		{ "type": "text", "id": "l_videos", "label": "Réglage des vidéos", "default": "Vidéos par jour et par chaîne" },
+		{ "type": "text", "id": "l_vues", "label": "Réglage des vues", "default": "Vues moyennes par vidéo" },
+		{ "type": "text", "id": "l_reseaux", "label": "Titre des réseaux", "default": "Réseaux où tu publies" },
+		{ "type": "text", "id": "tiktok_nom", "label": "Réseau 1", "default": "TikTok" },
+		{ "type": "text", "id": "tiktok_detail", "label": "Réseau 1, précision", "default": "vidéos d'1 minute et plus" },
+		{ "type": "text", "id": "youtube_nom", "label": "Réseau 2", "default": "YouTube Shorts" },
+		{ "type": "text", "id": "youtube_detail", "label": "Réseau 2, précision", "default": "programme partenaire" },
+		{ "type": "text", "id": "facebook_nom", "label": "Réseau 3", "default": "Facebook" },
+		{ "type": "text", "id": "facebook_detail", "label": "Réseau 3, précision", "default": "sur invitation de Meta" },
+		{ "type": "text", "id": "instagram_nom", "label": "Réseau 4", "default": "Instagram" },
+		{ "type": "text", "id": "instagram_detail", "label": "Réseau 4, précision", "default": "pas payé aux vues en France" },
+		{ "type": "text", "id": "long_nom", "label": "Vidéos longues", "default": "YouTube, vidéos longues" },
+		{ "type": "text", "id": "long_detail", "label": "Vidéos longues, précision", "default": "dès 8 minutes de vidéos dans un même thème, Clap les assemble tout seul en vidéo longue, avec chapitres" },
+		{ "type": "text", "id": "l_compil", "label": "Réglage des compilations", "default": "Compilations par mois et par chaîne" },
+		{ "type": "text", "id": "l_vues_long", "label": "Réglage des vues des compilations", "default": "Vues moyennes par compilation" },
+		{ "type": "header", "content": "Le résultat" },
+		{ "type": "text", "id": "resultat_titre", "label": "Titre du résultat", "default": "Revenus estimés par mois" },
+		{ "type": "text", "id": "long_ligne", "label": "Nom de la ligne des vidéos longues", "default": "YouTube long" },
+		{ "type": "textarea", "id": "avertissement", "label": "Avertissement", "default": "Une estimation, pas une promesse. Les réseaux ne paient qu'à partir d'un certain seuil : sur TikTok, 10 000 abonnés et 100 000 vues en 30 jours ; sur YouTube, 1 000 abonnés et 10 millions de vues de Shorts en 90 jours, ou 4 000 heures de visionnage en 12 mois pour les vidéos longues. Chaque chaîne doit atteindre ces seuils de son côté, et plus de chaînes veut dire plus de vidéos à fabriquer : tes abonnements à côté doivent suivre. Beaucoup de chaînes débutantes font moins de vues que ça. Les partenariats avec les marques, souvent la plus grosse source de revenus, ne sont pas comptés ici." },
+		{ "type": "inline_richtext", "id": "sources", "label": "Sources (sous le simulateur)", "default": "Montants pour 1 000 vues, public français, d'après des relevés de créateurs publiés en 2026 (aucun réseau ne publie de chiffre officiel) : TikTok 0,35 à 1 €, YouTube Shorts 0,03 à 0,09 €, YouTube vidéos longues 1 à 4 € (divertissement), Facebook 0,02 à 0,17 €. Sources : <a href=\"https://www.flowcree.com/fr/blog/programme-recompenses-createurs-tiktok-2026\">Flowcree</a>, <a href=\"https://uplonic.com/tools/tiktok-creator-rewards-calculator\">Uplonic</a>, <a href=\"https://air.io/en/monetization/what-rpm-can-you-expect-from-shorts-in-2026\">AIR Media-Tech</a>, <a href=\"https://fluxnote.io/guides/youtube-shorts-rpm-by-country\">Fluxnote</a>, <a href=\"https://fluxnote.io/guides/facebook-reels-monetization-earnings-2026\">Fluxnote (Facebook)</a>, <a href=\"https://ibrahimkamara.com/blog/rpm-cpm-youtube-france-2026\">Ibrahim Kamara</a>, <a href=\"https://www.formalive.fr/remuneration-youtube/\">Formalive</a>, <a href=\"https://dynamoi.com/data/youtube-adsense-rpm/fr\">Dynamoi</a>." }
+	],
+	"presets": [ { "name": "Le simulateur de revenus" } ]
+}
+{% endschema %}

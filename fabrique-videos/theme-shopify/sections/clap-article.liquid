@@ -1,0 +1,16 @@
+{%- comment -%} Un article de blog. {%- endcomment -%}
+<div class="bande">
+	<article class="page-texte">
+		<p class="sur">{{ article.published_at | date: '%d/%m/%Y' }}</p>
+		<h1>{{ article.title | escape }}</h1>
+		<div class="contenu-page">{{ article.content }}</div>
+		<p style="margin-top:40px"><a href="{{ blog.url }}">← {{ blog.title | escape }}</a></p>
+	</article>
+</div>
+
+{% schema %}
+{
+	"name": "Article",
+	"settings": []
+}
+{% endschema %}

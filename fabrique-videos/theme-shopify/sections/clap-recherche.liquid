@@ -1,0 +1,37 @@
+{%- comment -%} La recherche. {%- endcomment -%}
+<div class="bande">
+	<div class="large simple">
+		<div class="tete">
+			<p class="etiquette">{{ section.settings.etiquette | escape }}</p>
+			<h1 class="titre-simple">{{ section.settings.titre | escape }}</h1>
+		</div>
+		<form action="{{ routes.search_url }}" method="get" class="recherche" role="search">
+			<input type="search" name="q" value="{{ search.terms | escape }}" placeholder="{{ section.settings.indication | escape }}" aria-label="{{ section.settings.indication | escape }}">
+			<button type="submit" class="btn">Chercher</button>
+		</form>
+		{%- if search.performed %}
+		<div class="cartes-produits" style="margin-top:32px">
+			{%- for r in search.results %}
+				{%- if r.object_type == 'product' %}
+					{% render 'clap-carte-produit', produit: r %}
+				{%- else %}
+				<article class="offre carte-produit"><div><h3>{{ r.title | escape }}</h3></div><a class="btn creux" href="{{ r.url }}">Lire <span class="fleche">→</span></a></article>
+				{%- endif %}
+			{%- else %}
+			<p class="sous">Aucun résultat.</p>
+			{%- endfor %}
+		</div>
+		{%- endif %}
+	</div>
+</div>
+
+{% schema %}
+{
+	"name": "Recherche",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Clap" },
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "Chercher" },
+		{ "type": "text", "id": "indication", "label": "Texte dans le champ", "default": "Ce que tu cherches" }
+	]
+}
+{% endschema %}

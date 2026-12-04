@@ -1,0 +1,67 @@
+{%- comment -%} La voix gratuite : le texte, les points cochés et les voix à écouter (une seule joue à la fois). {%- endcomment -%}
+{%- assign s = section.settings -%}
+<section id="voix-gratuite" class="bande" style="padding-block:96px 0" aria-labelledby="titre-vg">
+	<div class="large langues">
+		<div class="apparait">
+			<p class="etiquette">{{ s.etiquette | escape }}</p>
+			<h2 id="titre-vg">{{ s.titre | escape }}{% if s.titre_surligne != blank %} <mark>{{ s.titre_surligne | escape }}</mark>{% endif %}</h2>
+			<p class="sous">{{ s.texte | escape }}</p>
+			<ul class="vg-points">
+				{%- for block in section.blocks %}{% if block.type == 'point' %}
+				<li {{ block.shopify_attributes }}>{{ block.settings.texte | escape }}</li>
+				{%- endif %}{% endfor %}
+			</ul>
+		</div>
+		<div class="bulle-l apparait" style="--i:1" aria-label="{{ s.ecoute_description | escape }}">
+			<p class="bl-titre">{{ s.ecoute_titre | escape }}</p>
+			<div class="vg-liste" id="vg_liste">
+				{%- for block in section.blocks %}{% if block.type == 'voix' %}
+				{%- liquid
+					assign son = block.settings.son | strip
+					assign debut = son | slice: 0, 4
+					assign premier = son | slice: 0
+					unless debut == 'http' or premier == '/'
+						assign son = son | asset_url
+					endunless
+				%}
+				<button type="button" data-src="{{ son }}" {{ block.shopify_attributes }}><span class="lire" aria-hidden="true">▶</span><span><b>{{ block.settings.nom | escape }}</b><small>{{ block.settings.genre | escape }}</small></span></button>
+				{%- endif %}{% endfor %}
+			</div>
+			<p class="bl-pied">{{ s.pied | escape }}</p>
+		</div>
+	</div>
+</section>
+
+{% schema %}
+{
+	"name": "La voix gratuite",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Nouveau · la voix gratuite" },
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "Des voix de conteur," },
+		{ "type": "text", "id": "titre_surligne", "label": "Fin du titre (surlignée en jaune)", "default": "sans payer la voix." },
+		{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Clap fabrique la voix de tes vidéos directement sur ton ordinateur : pas d'abonnement de voix, pas de crédit à recharger, autant de vidéos que tu veux. Tu choisis parmi 20 voix françaises prêtes, Clap en crée d'autres pour ta chaîne, ou il prend ta propre voix à partir d'un enregistrement de 15 secondes." },
+		{ "type": "header", "content": "Le cadre à écouter" },
+		{ "type": "text", "id": "ecoute_titre", "label": "Titre du cadre", "default": "Écoute-les" },
+		{ "type": "text", "id": "ecoute_description", "label": "Description du cadre (lue par les lecteurs d'écran)", "default": "Écouter des voix gratuites" },
+		{ "type": "text", "id": "pied", "label": "Texte sous les voix", "default": "Toutes fabriquées par Clap, gratuitement, sur un ordinateur sans carte graphique." }
+	],
+	"blocks": [
+		{
+			"type": "point",
+			"name": "Point coché",
+			"settings": [ { "type": "text", "id": "texte", "label": "Texte", "default": "20 voix prêtes" } ]
+		},
+		{
+			"type": "voix",
+			"name": "Voix à écouter",
+			"settings": [
+				{ "type": "text", "id": "nom", "label": "Nom de la voix", "default": "Le conteur" },
+				{ "type": "text", "id": "genre", "label": "Pour quelles vidéos", "default": "Histoires vraies, mystères" },
+				{ "type": "text", "id": "son", "label": "Fichier son", "default": "q-conteur.mp3", "info": "Le nom d'un son livré avec le thème (q-conteur.mp3, q-minuit.mp3, q-petillante.mp3, q-raleur.mp3, q-epique.mp3, q-papy.mp3), ou l'adresse d'un son copiée depuis Contenu › Fichiers." }
+			]
+		}
+	],
+	"max_blocks": 16,
+	"presets": [ { "name": "La voix gratuite" } ]
+}
+{% endschema %}

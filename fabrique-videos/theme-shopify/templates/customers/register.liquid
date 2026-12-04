@@ -1,0 +1,13 @@
+<div class="bande">
+	<div class="large simple compte">
+		<div class="tete"><p class="etiquette">Ton compte</p><h1 class="titre-simple">Créer un compte</h1></div>
+		{%- form 'create_customer' %}
+			{{ form.errors | default_errors }}
+			<label>Prénom<input type="text" name="customer[first_name]" autocomplete="given-name"></label>
+			<label>Nom<input type="text" name="customer[last_name]" autocomplete="family-name"></label>
+			<label>E-mail<input type="email" name="customer[email]" autocomplete="email" required></label>
+			<label>Mot de passe<input type="password" name="customer[password]" autocomplete="new-password" required></label>
+			<div class="boutons"><button type="submit" class="btn craie">Créer mon compte</button></div>
+		{%- endform %}
+	</div>
+</div>

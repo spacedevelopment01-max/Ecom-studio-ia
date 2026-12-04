@@ -1,0 +1,6 @@
+{
+	"sections": {
+		"principal": { "type": "clap-recherche", "settings": {} }
+	},
+	"order": ["principal"]
+}

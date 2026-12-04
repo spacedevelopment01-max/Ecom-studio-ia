@@ -1,0 +1,59 @@
+{%- comment -%} Mises à jour à vie : les trois atouts, puis le journal des versions. {%- endcomment -%}
+{%- assign s = section.settings -%}
+<section id="mises-a-jour" class="bande centre" style="padding-top:0">
+	<div class="large">
+		<div class="tete apparait">
+			<p class="etiquette">{{ s.etiquette | escape }}</p>
+			<h2>{{ s.titre | escape }}</h2>
+			<p class="sous">{{ s.texte | escape }}</p>
+		</div>
+		<div class="atouts">
+			{%- assign n = 0 -%}
+			{%- for block in section.blocks %}{% if block.type == 'atout' %}
+			<div class="atout apparait" style="--i:{{ n }}" {{ block.shopify_attributes }}><h3>{{ block.settings.titre | escape }}</h3><p>{{ block.settings.texte | escape }}</p></div>
+			{%- assign n = n | plus: 1 -%}
+			{%- endif %}{% endfor %}
+		</div>
+		<p class="etiquette apparait" style="margin-bottom:16px;color:var(--doux)">{{ s.journal_titre | escape }}</p>
+		<div class="journal">
+			{%- assign n = 0 -%}
+			{%- for block in section.blocks %}{% if block.type == 'version' %}
+			<div class="version apparait" style="--i:{{ n | minus: 1 | at_least: 0 }}" {{ block.shopify_attributes }}><b>{{ block.settings.numero | escape }}</b><p><strong>{{ block.settings.titre | escape }}</strong> {{ block.settings.texte | escape }}</p></div>
+			{%- assign n = n | plus: 1 -%}
+			{%- endif %}{% endfor %}
+		</div>
+	</div>
+</section>
+
+{% schema %}
+{
+	"name": "Mises à jour à vie",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Mises à jour à vie" },
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "Clap ne vieillit pas." },
+		{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Les réseaux changent leurs règles, les services évoluent. Clap est mis à jour à vie pour rester compatible, sans rien payer de plus. Et quand une nouveauté sort, c'est toi qui choisis de l'ajouter, à l'unité, dans l'onglet « Nouveautés » de Clap." },
+		{ "type": "text", "id": "journal_titre", "label": "Titre du journal des versions", "default": "Le chemin parcouru (tout est compris dans Clap)" }
+	],
+	"blocks": [
+		{
+			"type": "atout",
+			"name": "Atout",
+			"settings": [
+				{ "type": "text", "id": "titre", "label": "Titre", "default": "Compatible à vie" },
+				{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Quand un réseau ou un service change, Clap est corrigé pour continuer à publier sans accroc. Gratuit, pour toujours." }
+			]
+		},
+		{
+			"type": "version",
+			"name": "Version",
+			"settings": [
+				{ "type": "text", "id": "numero", "label": "Numéro", "default": "2.22" },
+				{ "type": "text", "id": "titre", "label": "Titre (en gras)", "default": "Nouveauté." },
+				{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Ce qui change pour toi." }
+			]
+		}
+	],
+	"max_blocks": 30,
+	"presets": [ { "name": "Mises à jour à vie" } ]
+}
+{% endschema %}

@@ -1,0 +1,17 @@
+{%- comment -%} Une page simple : son titre et le texte écrit dans Shopify (Boutique en ligne › Pages). {%- endcomment -%}
+<div class="bande">
+	<article class="page-texte">
+		{%- if section.settings.surtitre != blank %}<p class="sur">{{ section.settings.surtitre | escape }}</p>{% endif %}
+		<h1>{{ page.title | escape }}</h1>
+		<div class="contenu-page">{% render 'clap-texte', texte: page.content %}</div>
+	</article>
+</div>
+
+{% schema %}
+{
+	"name": "Page",
+	"settings": [
+		{ "type": "text", "id": "surtitre", "label": "Petit texte au-dessus du titre", "default": "Clap" }
+	]
+}
+{% endschema %}

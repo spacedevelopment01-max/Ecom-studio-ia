@@ -1,0 +1,35 @@
+{
+	"current": {
+		"email_contact": "shortsclap@gmail.com",
+		"sections": {
+			"clap-entete": {
+				"type": "clap-entete",
+				"settings": {
+					"marque": "Clap",
+					"bouton": "Choisir mon Clap",
+					"bouton_lien": "#offres"
+				},
+				"blocks": {
+					"lien-demo": { "type": "lien", "settings": { "texte": "La démo", "lien": "#demo" } },
+					"lien-machine": { "type": "lien", "settings": { "texte": "Comment ça marche", "lien": "#machine" } },
+					"lien-styles": { "type": "lien", "settings": { "texte": "Les styles", "lien": "#styles" } },
+					"lien-langues": { "type": "lien", "settings": { "texte": "Les langues", "lien": "#langues" } },
+					"lien-revenus": { "type": "lien", "settings": { "texte": "Revenus", "lien": "#revenus" } },
+					"lien-offres": { "type": "lien", "settings": { "texte": "Les offres", "lien": "#offres" } },
+					"lien-questions": { "type": "lien", "settings": { "texte": "Questions", "lien": "#questions" } }
+				},
+				"block_order": ["lien-demo", "lien-machine", "lien-styles", "lien-langues", "lien-revenus", "lien-offres", "lien-questions"]
+			},
+			"clap-pied": {
+				"type": "clap-pied",
+				"settings": {
+					"texte": "© Clap",
+					"conditions": "Conditions de vente",
+					"mentions": "Mentions légales",
+					"contact": "Contact :"
+				}
+			}
+		}
+	},
+	"presets": {}
+}

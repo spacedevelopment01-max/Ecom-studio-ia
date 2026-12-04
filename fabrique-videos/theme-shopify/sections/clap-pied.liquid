@@ -1,0 +1,28 @@
+{%- comment -%}
+  Le pied de page. La balise <footer class="bande"> est le conteneur de la section lui-même.
+  Les liens et l'adresse e-mail viennent des Paramètres du thème › Contact et liens.
+{%- endcomment -%}
+{%- liquid
+  assign lien_conditions = settings.lien_conditions | default: '/pages/conditions-de-vente'
+  assign lien_mentions = settings.lien_mentions | default: '/pages/mentions-legales'
+  assign email = settings.email_contact | default: 'shortsclap@gmail.com'
+-%}
+<div class="large">
+	<span>{{ section.settings.texte | escape }}</span>
+	<span><a href="{{ lien_conditions }}">{{ section.settings.conditions | escape }}</a> · <a href="{{ lien_mentions }}">{{ section.settings.mentions | escape }}</a> · {{ section.settings.contact | escape }} <a href="mailto:{{ email }}">{{ email }}</a></span>
+</div>
+
+{% schema %}
+{
+	"name": "Pied de page",
+	"tag": "footer",
+	"class": "bande",
+	"settings": [
+		{ "type": "text", "id": "texte", "label": "Texte à gauche", "default": "© Clap" },
+		{ "type": "text", "id": "conditions", "label": "Lien vers les conditions de vente", "default": "Conditions de vente" },
+		{ "type": "text", "id": "mentions", "label": "Lien vers les mentions légales", "default": "Mentions légales" },
+		{ "type": "text", "id": "contact", "label": "Mot devant l'adresse e-mail", "default": "Contact :" },
+		{ "type": "paragraph", "content": "Les adresses des liens et l'adresse e-mail se changent dans Paramètres du thème › Contact et liens." }
+	]
+}
+{% endschema %}

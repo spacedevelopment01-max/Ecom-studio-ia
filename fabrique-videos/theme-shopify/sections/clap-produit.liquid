@@ -1,0 +1,54 @@
+{%- comment -%}
+  La page produit, au style de Clap : nom, prix, description et le bouton qui mène droit au paiement
+  (lien permanent de panier /cart/variante:1). Rien sur la livraison : Clap est un logiciel.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign variante = product.selected_or_first_available_variant
+  assign lien = routes.cart_url | append: '/' | append: variante.id | append: ':1'
+-%}
+<div class="bande">
+	<div class="large produit{% if product.featured_media == blank %} produit-seul{% endif %}">
+		{%- if product.featured_media != blank %}
+		<div class="produit-visuel">
+			{{ product.featured_media | image_url: width: 1200 | image_tag: loading: 'eager', sizes: '(max-width: 880px) 100vw, 50vw', widths: '400, 600, 800, 1000, 1200', alt: product.featured_media.alt | default: product.title }}
+		</div>
+		{%- endif %}
+		<div class="produit-infos">
+			{%- if s.etiquette != blank %}<p class="etiquette">{{ s.etiquette | escape }}</p>{% endif %}
+			<h1>{{ product.title | escape }}</h1>
+			<p class="prix" data-produit-prix>{{ variante.price | money_without_trailing_zeros }}{% if s.mention != blank %}<small>{{ s.mention | escape }}</small>{% endif %}</p>
+			{%- if product.has_only_default_variant == false %}
+			<label class="produit-choix">
+				<span>{{ s.choix | escape }}</span>
+				<select data-produit-choix>
+					{%- for v in product.variants %}
+					<option value="{{ v.id }}" data-prix="{{ v.price | money_without_trailing_zeros | escape }}"{% if v.id == variante.id %} selected{% endif %}{% unless v.available %} disabled{% endunless %}>{{ v.title | escape }}</option>
+					{%- endfor %}
+				</select>
+			</label>
+			{%- endif %}
+			{%- if variante.available %}
+			<a class="btn craie produit-acheter" href="{{ lien }}" data-produit-acheter data-panier="{{ routes.cart_url }}">{{ s.bouton | escape }} <span class="fleche">→</span></a>
+			{%- else %}
+			<span class="btn creux produit-acheter" aria-disabled="true">{{ s.indisponible | escape }}</span>
+			{%- endif %}
+			{%- if product.description != blank %}
+			<div class="produit-description">{{ product.description }}</div>
+			{%- endif %}
+		</div>
+	</div>
+</div>
+
+{% schema %}
+{
+	"name": "Produit",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du nom", "default": "Clap" },
+		{ "type": "text", "id": "mention", "label": "Petit texte après le prix", "default": "une seule fois" },
+		{ "type": "text", "id": "bouton", "label": "Texte du bouton", "default": "Acheter" },
+		{ "type": "text", "id": "indisponible", "label": "Texte si le produit n'est pas disponible", "default": "Bientôt disponible" },
+		{ "type": "text", "id": "choix", "label": "Texte au-dessus du choix de version (s'il y en a plusieurs)", "default": "Ta version" }
+	]
+}
+{% endschema %}

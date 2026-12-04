@@ -1,0 +1,6 @@
+{
+	"sections": {
+		"principal": { "type": "clap-collections", "settings": {} }
+	},
+	"order": ["principal"]
+}

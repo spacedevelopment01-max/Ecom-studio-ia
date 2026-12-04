@@ -1,0 +1,17 @@
+{%- comment -%}
+  Rend l'adresse de la meilleure version mp4 d'une vidéo choisie dans l'éditeur (type "video").
+  Paramètre : video (objet vidéo de Shopify). N'affiche rien si aucune vidéo n'est choisie.
+{%- endcomment -%}
+{%- liquid
+  assign meilleure = ''
+  assign hauteur = 0
+  if video != blank
+    for source in video.sources
+      if source.mime_type == 'video/mp4' and source.height > hauteur
+        assign meilleure = source.url
+        assign hauteur = source.height
+      endif
+    endfor
+  endif
+  echo meilleure
+-%}

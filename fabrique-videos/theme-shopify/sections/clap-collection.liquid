@@ -1,0 +1,30 @@
+{%- comment -%} Une collection : ses produits en cartes, au style des offres. {%- endcomment -%}
+<div class="bande">
+	<div class="large simple">
+		<div class="tete">
+			<p class="etiquette">{{ section.settings.etiquette | escape }}</p>
+			<h1 class="titre-simple">{{ collection.title | escape }}</h1>
+			{%- if collection.description != blank %}<div class="sous">{{ collection.description }}</div>{% endif %}
+		</div>
+		{%- paginate collection.products by 24 %}
+		<div class="cartes-produits">
+			{%- for p in collection.products %}
+				{% render 'clap-carte-produit', produit: p %}
+			{%- else %}
+			<p class="sous">{{ section.settings.vide | escape }}</p>
+			{%- endfor %}
+		</div>
+		{%- if paginate.pages > 1 %}<nav class="pagination">{{ paginate | default_pagination: next: 'Suivant →', previous: '← Précédent' }}</nav>{% endif %}
+		{%- endpaginate %}
+	</div>
+</div>
+
+{% schema %}
+{
+	"name": "Collection",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Clap" },
+		{ "type": "text", "id": "vide", "label": "Texte quand la collection est vide", "default": "Rien ici pour le moment." }
+	]
+}
+{% endschema %}

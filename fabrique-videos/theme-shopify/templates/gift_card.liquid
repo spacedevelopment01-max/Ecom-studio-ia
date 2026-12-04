@@ -1,0 +1,33 @@
+{%- layout none -%}
+<!doctype html>
+<html lang="{{ request.locale.iso_code | default: 'fr' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte cadeau · {{ shop.name }}</title>
+<link rel="icon" type="image/png" href="{{ 'clap-192.png' | asset_url }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+{{ 'clap.css' | asset_url | stylesheet_tag }}
+{{ content_for_header }}
+</head>
+<body>
+<main id="debut">
+	<div class="salle bande attente">
+		<div class="large simple">
+			<a class="marque" href="{{ shop.url }}"><i></i>{{ shop.name | escape }}</a>
+			<p class="etiquette">Carte cadeau</p>
+			<h1 class="titre-simple">{{ gift_card.initial_value | money }}</h1>
+			{%- if gift_card.enabled == false or gift_card.expired %}
+			<p class="sous">Cette carte cadeau n'est plus valable.</p>
+			{%- else %}
+			<p class="sous">Il reste {{ gift_card.balance | money }} sur ta carte.{% if gift_card.expires_on %} Valable jusqu'au {{ gift_card.expires_on | date: '%d/%m/%Y' }}.{% endif %}</p>
+			<p class="code-cadeau">{{ gift_card.code | format_code }}</p>
+			<div class="boutons"><a class="btn craie" href="{{ shop.url }}">Utiliser ma carte <span class="fleche">→</span></a></div>
+			{%- endif %}
+		</div>
+	</div>
+</main>
+</body>
+</html>

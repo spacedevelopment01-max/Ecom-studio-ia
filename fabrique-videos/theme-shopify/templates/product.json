@@ -1,0 +1,6 @@
+{
+	"sections": {
+		"principal": { "type": "clap-produit", "settings": {} }
+	},
+	"order": ["principal"]
+}

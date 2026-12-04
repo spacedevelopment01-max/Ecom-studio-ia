@@ -1,0 +1,25 @@
+{%- comment -%} Le final : la salle de nouveau, les bandes du clap et les deux boutons. {%- endcomment -%}
+{%- assign s = section.settings -%}
+<section class="final bande">
+	<div class="large">
+		<div class="bandes" aria-hidden="true"></div>
+		<h2 class="apparait">{{ s.titre | escape }}</h2>
+		<p class="sous apparait" style="--i:1">{{ s.texte | escape }}</p>
+		<div class="boutons apparait" style="--i:2;justify-content:center"><a class="btn craie" href="{{ s.bouton_1_lien }}">{{ s.bouton_1 | escape }} <span class="fleche">→</span></a><a class="btn creux" href="{{ s.bouton_2_lien }}">{{ s.bouton_2 | escape }}</a></div>
+	</div>
+</section>
+
+{% schema %}
+{
+	"name": "Le final",
+	"settings": [
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "Ta prochaine vidéo est déjà en train de s'écrire." },
+		{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Choisis ton Clap, installe-le d'un double-clic, et lance ta première vidéo aujourd'hui." },
+		{ "type": "text", "id": "bouton_1", "label": "Bouton jaune", "default": "Choisir mon Clap" },
+		{ "type": "text", "id": "bouton_1_lien", "label": "Lien du bouton jaune", "default": "#offres" },
+		{ "type": "text", "id": "bouton_2", "label": "Deuxième bouton", "default": "Encore une question ?" },
+		{ "type": "text", "id": "bouton_2_lien", "label": "Lien du deuxième bouton", "default": "#questions" }
+	],
+	"presets": [ { "name": "Le final" } ]
+}
+{% endschema %}

@@ -1,0 +1,22 @@
+{%- comment -%} La page d'attente quand la boutique est protégée par un mot de passe. {%- endcomment -%}
+<div class="salle bande attente">
+	<div class="large simple">
+		<a class="marque" href="{{ routes.root_url }}"><i></i>{{ shop.name | escape }}</a>
+		<h1 class="titre-simple">{{ section.settings.titre | escape }}</h1>
+		{%- if shop.password_message != blank %}<p class="sous">{{ shop.password_message | escape }}</p>{% endif %}
+		{%- form 'storefront_password', class: 'recherche' %}
+			{{ form.errors | default_errors }}
+			<input type="password" name="password" placeholder="Mot de passe" aria-label="Mot de passe" autocomplete="current-password">
+			<button type="submit" class="btn craie">Entrer</button>
+		{%- endform %}
+	</div>
+</div>
+
+{% schema %}
+{
+	"name": "Mot de passe",
+	"settings": [
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "Clap arrive bientôt." }
+	]
+}
+{% endschema %}

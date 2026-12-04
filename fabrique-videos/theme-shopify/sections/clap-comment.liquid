@@ -1,0 +1,36 @@
+{%- comment -%} Ce qui se passe quand tu cliques : les « prises », avec la ligne qui se remplit au défilement. {%- endcomment -%}
+<section id="comment" class="bande">
+	<div class="large">
+		<div class="tete apparait">
+			<p class="etiquette">{{ section.settings.etiquette | escape }}</p>
+			<h2>{{ section.settings.titre | escape }}</h2>
+		</div>
+		<div class="etapes" id="etapes">
+			{%- for block in section.blocks %}
+			<div class="etape apparait" style="--i:{{ forloop.index0 }}" {{ block.shopify_attributes }}><span class="n"></span><h3>{{ block.settings.titre | escape }}</h3><p>{{ block.settings.texte | escape }}</p></div>
+			{%- endfor %}
+		</div>
+	</div>
+</section>
+
+{% schema %}
+{
+	"name": "Les quatre prises",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Ce qui se passe quand tu cliques" },
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "De l'idée à la vidéo publiée, en quatre prises." }
+	],
+	"blocks": [
+		{
+			"type": "prise",
+			"name": "Prise",
+			"settings": [
+				{ "type": "text", "id": "titre", "label": "Titre", "default": "Une idée qui accroche" },
+				{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Clap te propose des sujets dans le thème de ta chaîne, chacun avec son accroche des deux premières secondes." }
+			]
+		}
+	],
+	"max_blocks": 8,
+	"presets": [ { "name": "Les quatre prises" } ]
+}
+{% endschema %}

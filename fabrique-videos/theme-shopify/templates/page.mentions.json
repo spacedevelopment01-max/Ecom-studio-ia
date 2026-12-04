@@ -1,0 +1,73 @@
+{
+	"sections": {
+		"texte": {
+			"type": "clap-page-texte",
+			"settings": {
+				"surtitre": "Clap",
+				"titre": "Mentions légales",
+				"intro": ""
+			},
+			"blocks": {
+				"partie-121": {
+					"type": "partie",
+					"settings": {
+						"titre": "Éditeur du site et de Clap",
+						"texte": "<p>[À compléter : ton nom, ou le nom et la forme de ta société (par exemple : micro-entreprise, SASU…)]<br>Adresse : [À compléter : adresse]<br>Numéro SIRET : [À compléter : numéro SIRET]<br>TVA : [À compléter : numéro de TVA, ou « TVA non applicable, article 293 B du CGI »]<br>E-mail : <a href=\"mailto:shortsclap@gmail.com\">shortsclap@gmail.com</a></p>",
+						"encadre": true
+					}
+				},
+				"partie-122": {
+					"type": "partie",
+					"settings": {
+						"titre": "Directeur de la publication",
+						"texte": "<p>[À compléter : ton nom]</p>",
+						"encadre": false
+					}
+				},
+				"partie-123": {
+					"type": "partie",
+					"settings": {
+						"titre": "Hébergement du site",
+						"texte": "<p>[À compléter : nom, adresse et téléphone de l’hébergeur du site]</p>",
+						"encadre": true
+					}
+				},
+				"partie-124": {
+					"type": "partie",
+					"settings": {
+						"titre": "Paiement",
+						"texte": "<p>Les paiements sont encaissés par Polar (polar.sh), revendeur officiel de Clap, qui établit les factures et gère la TVA.</p>",
+						"encadre": false
+					}
+				},
+				"partie-125": {
+					"type": "partie",
+					"settings": {
+						"titre": "Propriété intellectuelle",
+						"texte": "<p>Le site, le logiciel Clap, ses textes, ses images et ses vidéos de démonstration sont protégés. Toute copie ou réutilisation sans autorisation est interdite. Les polices de caractères utilisées sont sous licence libre (SIL Open Font License). Les noms TikTok, YouTube, Instagram, ElevenLabs, Pixabay et Post for Me, ainsi que celui de l’intelligence artificielle utilisée, appartiennent à leurs propriétaires ; Clap n’est affilié à aucun d’eux.</p>",
+						"encadre": false
+					}
+				},
+				"partie-126": {
+					"type": "partie",
+					"settings": {
+						"titre": "Données personnelles",
+						"texte": "<p>Ce que nous recevons et pourquoi est expliqué dans les <a href=\"/pages/conditions-de-vente\">conditions de vente et d’utilisation</a> (point 10). Pour toute demande : <a href=\"mailto:shortsclap@gmail.com\">shortsclap@gmail.com</a>.</p>",
+						"encadre": false
+					}
+				}
+			},
+			"block_order": [
+				"partie-121",
+				"partie-122",
+				"partie-123",
+				"partie-124",
+				"partie-125",
+				"partie-126"
+			]
+		}
+	},
+	"order": [
+		"texte"
+	]
+}

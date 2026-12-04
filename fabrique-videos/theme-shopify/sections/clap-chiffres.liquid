@@ -1,0 +1,30 @@
+{%- comment -%} Les quatre chiffres. Un chiffre écrit seulement avec des chiffres compte jusqu'à sa valeur quand il apparaît. {%- endcomment -%}
+<section class="bande" style="padding-block:56px 0">
+	<div class="large chiffres">
+		{%- for block in section.blocks -%}
+			{%- liquid
+				assign valeur = block.settings.valeur | strip
+				assign nombre = valeur | plus: 0 | append: ''
+			-%}
+			<div class="chiffre apparait" style="--i:{{ forloop.index0 }}" {{ block.shopify_attributes }}><b{% if nombre == valeur %} data-compte="{{ valeur }}"{% endif %}>{{ valeur | escape }}</b><span>{{ block.settings.libelle | escape }}</span></div>
+		{%- endfor -%}
+	</div>
+</section>
+
+{% schema %}
+{
+	"name": "Les chiffres",
+	"blocks": [
+		{
+			"type": "chiffre",
+			"name": "Chiffre",
+			"settings": [
+				{ "type": "text", "id": "valeur", "label": "Chiffre", "default": "23" },
+				{ "type": "text", "id": "libelle", "label": "Texte dessous", "default": "styles de vidéos" }
+			]
+		}
+	],
+	"max_blocks": 8,
+	"presets": [ { "name": "Les chiffres" } ]
+}
+{% endschema %}

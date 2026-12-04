@@ -1,0 +1,48 @@
+{%- comment -%}
+  Une page de texte au style de Clap (conditions de vente, mentions légales…).
+  Le texte est rangé en parties : un titre et un texte par partie. Les passages « [À compléter : …] »
+  sont surlignés en jaune jusqu'à ce qu'on les remplace. Si la page Shopify a aussi un contenu,
+  il s'affiche sous l'introduction.
+{%- endcomment -%}
+{%- assign s = section.settings -%}
+<div class="bande">
+	<article class="page-texte">
+		{%- if s.surtitre != blank %}<p class="sur">{{ s.surtitre | escape }}</p>{% endif %}
+		<h1>{% if s.titre != blank %}{{ s.titre | escape }}{% else %}{{ page.title | escape }}{% endif %}</h1>
+		{%- if s.intro != blank %}
+		<div class="intro">{% render 'clap-texte', texte: s.intro %}</div>
+		{%- endif %}
+		{%- if page.content != blank %}
+		<div class="contenu-page">{% render 'clap-texte', texte: page.content %}</div>
+		{%- endif %}
+		{%- for block in section.blocks %}
+		<div class="partie" {{ block.shopify_attributes }}>
+			{%- if block.settings.titre != blank %}<h2>{{ block.settings.titre | escape }}</h2>{% endif %}
+			{%- if block.settings.encadre %}<div class="bloc">{% render 'clap-texte', texte: block.settings.texte %}</div>{% else %}{% render 'clap-texte', texte: block.settings.texte %}{% endif %}
+		</div>
+		{%- endfor %}
+	</article>
+</div>
+
+{% schema %}
+{
+	"name": "Texte de la page",
+	"settings": [
+		{ "type": "text", "id": "surtitre", "label": "Petit texte au-dessus du titre", "default": "Clap" },
+		{ "type": "text", "id": "titre", "label": "Titre", "info": "Laisse vide pour reprendre le titre de la page." },
+		{ "type": "richtext", "id": "intro", "label": "Introduction (en gris)" }
+	],
+	"blocks": [
+		{
+			"type": "partie",
+			"name": "Partie",
+			"settings": [
+				{ "type": "text", "id": "titre", "label": "Titre de la partie", "default": "Titre de la partie" },
+				{ "type": "richtext", "id": "texte", "label": "Texte", "default": "<p>Texte de la partie.</p>" },
+				{ "type": "checkbox", "id": "encadre", "label": "Mettre le texte dans un cadre blanc", "default": false }
+			]
+		}
+	],
+	"presets": [ { "name": "Texte de la page" } ]
+}
+{% endschema %}
