@@ -1,11 +1,11 @@
 {%- comment -%}
-  La page produit, au style de Clap : nom, prix, description et le bouton qui mène droit au paiement
-  (lien permanent de panier /cart/variante:1). Rien sur la livraison : Clap est un logiciel.
+  La page produit, au style de Clap : nom, prix, description et le bouton « Acheter », un vrai formulaire qui
+  ajoute le produit au panier (la page du panier a le bouton « Passer au paiement »). Rien sur la livraison :
+  Clap est un logiciel.
 {%- endcomment -%}
 {%- liquid
   assign s = section.settings
   assign variante = product.selected_or_first_available_variant
-  assign lien = routes.cart_url | append: '/' | append: variante.id | append: ':1'
 -%}
 <div class="bande">
 	<div class="large produit{% if product.featured_media == blank %} produit-seul{% endif %}">
@@ -29,7 +29,7 @@
 			</label>
 			{%- endif %}
 			{%- if variante.available %}
-			<a class="btn craie produit-acheter" href="{{ lien }}" data-produit-acheter data-panier="{{ routes.cart_url }}">{{ s.bouton | escape }} <span class="fleche">→</span></a>
+			{% render 'clap-bouton-achat', variante: variante, texte: s.bouton, classe: 'btn craie produit-acheter', fleche: true, classe_form: 'produit-achat' %}
 			{%- else %}
 			<span class="btn creux produit-acheter" aria-disabled="true">{{ s.indisponible | escape }}</span>
 			{%- endif %}

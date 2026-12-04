@@ -1,8 +1,10 @@
 {%- comment -%}
   Une page de texte au style de Clap (conditions de vente, mentions légales…).
-  Le texte est rangé en parties : un titre et un texte par partie. Les passages « [À compléter : …] »
-  sont surlignés en jaune jusqu'à ce qu'on les remplace. Si la page Shopify a aussi un contenu,
-  il s'affiche sous l'introduction.
+  Ce qui s'affiche, dans l'ordre de priorité :
+  1. les parties ajoutées dans l'éditeur (blocs « Partie »), s'il y en a ;
+  2. sinon, le texte écrit dans la page Shopify (Boutique en ligne › Pages), s'il y en a un ;
+  3. sinon, le texte de base livré avec le thème (réglage « Texte de base »).
+  Les passages « [À compléter : …] » sont surlignés en jaune jusqu'à ce qu'on les remplace.
 {%- endcomment -%}
 {%- assign s = section.settings -%}
 <div class="bande">
@@ -12,15 +14,20 @@
 		{%- if s.intro != blank %}
 		<div class="intro">{% render 'clap-texte', texte: s.intro %}</div>
 		{%- endif %}
-		{%- if page.content != blank %}
+		{%- if section.blocks.size > 0 %}
+			{%- for block in section.blocks %}
+			<div class="partie" {{ block.shopify_attributes }}>
+				{%- if block.settings.titre != blank %}<h2>{{ block.settings.titre | escape }}</h2>{% endif %}
+				{%- if block.settings.encadre %}<div class="bloc">{% render 'clap-texte', texte: block.settings.texte %}</div>{% else %}{% render 'clap-texte', texte: block.settings.texte %}{% endif %}
+			</div>
+			{%- endfor %}
+		{%- elsif page.content != blank %}
 		<div class="contenu-page">{% render 'clap-texte', texte: page.content %}</div>
+		{%- elsif s.texte_de_base == 'conditions' %}
+			{% render 'clap-conditions-texte' %}
+		{%- elsif s.texte_de_base == 'mentions' %}
+			{% render 'clap-mentions-texte' %}
 		{%- endif %}
-		{%- for block in section.blocks %}
-		<div class="partie" {{ block.shopify_attributes }}>
-			{%- if block.settings.titre != blank %}<h2>{{ block.settings.titre | escape }}</h2>{% endif %}
-			{%- if block.settings.encadre %}<div class="bloc">{% render 'clap-texte', texte: block.settings.texte %}</div>{% else %}{% render 'clap-texte', texte: block.settings.texte %}{% endif %}
-		</div>
-		{%- endfor %}
 	</article>
 </div>
 
@@ -30,7 +37,19 @@
 	"settings": [
 		{ "type": "text", "id": "surtitre", "label": "Petit texte au-dessus du titre", "default": "Clap" },
 		{ "type": "text", "id": "titre", "label": "Titre", "info": "Laisse vide pour reprendre le titre de la page." },
-		{ "type": "richtext", "id": "intro", "label": "Introduction (en gris)" }
+		{ "type": "richtext", "id": "intro", "label": "Introduction (en gris)" },
+		{
+			"type": "select",
+			"id": "texte_de_base",
+			"label": "Texte de base",
+			"options": [
+				{ "value": "aucun", "label": "Aucun" },
+				{ "value": "conditions", "label": "Conditions de vente" },
+				{ "value": "mentions", "label": "Mentions légales" }
+			],
+			"default": "aucun",
+			"info": "Affiché tant que la page n'a ni texte dans Shopify, ni partie ajoutée ici."
+		}
 	],
 	"blocks": [
 		{

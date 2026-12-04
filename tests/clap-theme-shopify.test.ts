@@ -24,11 +24,50 @@ describe("le thème Shopify de Clap", () => {
     expect(idx.order.at(-1)).toBe("final");
     for (const k of idx.order) expect(fs.existsSync(path.join(T, "sections", idx.sections[k].type + ".liquid")), k).toBe(true);
   });
-  it("les offres prennent le prix et le paiement du vrai produit", () => {
-    const s = fs.readdirSync(path.join(T, "sections")).map((f) => lire("sections/" + f)).join("\n");
-    expect(s).toMatch(/"type": ?"product"/);
-    expect(s).toContain("/cart/");
-    expect(s).toContain("request.design_mode");
+  it("les offres trouvent seules leur produit par son adresse et l'ajoutent au panier", () => {
+    const offres = lire("sections/clap-offres.liquid");
+    expect(offres).toMatch(/"type": ?"product"/);
+    expect(offres).toContain("all_products[handle]");
+    expect(offres).toContain("request.design_mode");
+    expect(offres).toContain('"default": "clap-createur"');
+    const idx = JSON.parse(lire("templates/index.json"));
+    const blocs = Object.values(idx.sections.offres.blocks) as { settings: { handle?: string } }[];
+    expect(blocs.map((b) => b.settings.handle)).toEqual(["clap-createur", "clap-pilote"]);
+    // un vrai formulaire d'ajout au panier, sur les offres comme sur la fiche produit
+    const achat = lire("snippets/clap-bouton-achat.liquid");
+    expect(achat).toMatch(/<form method="post" action="\{\{ routes\.cart_add_url \}\}"/);
+    expect(achat).toContain('name="id" value="{{ variante.id }}"');
+    expect(achat).toContain('name="quantity" value="1"');
+    expect(offres).toContain("render 'clap-bouton-achat'");
+    expect(lire("sections/clap-produit.liquid")).toContain("render 'clap-bouton-achat'");
+    expect(lire("sections/clap-panier.liquid")).toMatch(/name="checkout"[^>]*>\{\{ section\.settings\.bouton/);
+    expect(lire("sections/clap-panier.liquid")).toContain('"default": "Passer au paiement"');
+  });
+  it("les modèles JSON n'ont aucune valeur vide (Shopify refuse le modèle à l'import)", () => {
+    const vides: string[] = [];
+    const parcourir = (o: unknown, ou: string) => {
+      if (o === "" || o === null) vides.push(ou);
+      else if (Array.isArray(o)) o.forEach((x, i) => parcourir(x, `${ou}[${i}]`));
+      else if (typeof o === "object") for (const [k, v] of Object.entries(o as object)) parcourir(v, `${ou}/${k}`);
+      else if (typeof o === "string" && /(?<![\p{Extended_Pictographic}])\uFE0F/u.test(o)) vides.push(`${ou} (sélecteur isolé)`);
+    };
+    for (const f of fs.readdirSync(path.join(T, "templates")).filter((f) => f.endsWith(".json")))
+      parcourir(JSON.parse(lire("templates/" + f)), f);
+    parcourir(JSON.parse(lire("config/settings_data.json")), "settings_data");
+    expect(vides).toEqual([]);
+  });
+  it("les conditions et les mentions s'affichent même si leurs pages n'existent pas encore", () => {
+    const p404 = lire("sections/clap-404.liquid");
+    expect(p404).toContain("request.path");
+    expect(p404).toContain("'conditions-de-vente'");
+    expect(p404).toContain("'mentions-legales'");
+    expect(p404).toContain("render 'clap-conditions-texte'");
+    expect(p404).toContain("render 'clap-mentions-texte'");
+    const cgv = lire("snippets/clap-conditions-texte.liquid");
+    expect(cgv).toContain("encaissé par <b>Shopify</b>");
+    expect(cgv + lire("snippets/clap-mentions-texte.liquid")).not.toMatch(/Polar/);
+    expect(lire("sections/clap-page-texte.liquid")).toContain("render 'clap-conditions-texte'");
+    expect(JSON.parse(lire("templates/page.conditions.json")).sections.texte.settings.texte_de_base).toBe("conditions");
   });
   it("le client ne lit jamais « démo du site » ni « maquette »", () => {
     const tout = ["templates/index.json", ...fs.readdirSync(path.join(T, "sections")).map((f) => "sections/" + f)].map(lire).join("\n");

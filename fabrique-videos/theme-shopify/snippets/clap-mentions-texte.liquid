@@ -1,0 +1,33 @@
+{%- comment -%}
+  Le texte des mentions légales, au style de Clap. Il s'affiche :
+  - sur la page Shopify qui utilise le modèle « mentions », tant que cette page n'a pas son propre texte ;
+  - sur la page introuvable, quand l'adresse se termine par « mentions-legales » (la page n'est pas encore créée).
+  Les passages « [À compléter : …] » sont surlignés en jaune.
+{%- endcomment -%}
+{%- liquid
+  assign lien_conditions = settings.lien_conditions | default: '/pages/conditions-de-vente'
+  assign email = settings.email_contact | default: 'shortsclap@gmail.com'
+-%}
+<h2>Éditeur du site et de Clap</h2>
+<div class="bloc">
+<p><span class="acompleter">[À compléter : ton nom, ou le nom et la forme de ta société (par exemple : micro-entreprise, SASU…)]</span><br>
+Adresse : <span class="acompleter">[À compléter : adresse]</span><br>
+Numéro SIRET : <span class="acompleter">[À compléter : numéro SIRET]</span><br>
+TVA : <span class="acompleter">[À compléter : numéro de TVA, ou « TVA non applicable, article 293 B du CGI »]</span><br>
+E-mail : <a href="mailto:{{ email }}">{{ email }}</a></p>
+</div>
+
+<h2>Directeur de la publication</h2>
+<p><span class="acompleter">[À compléter : ton nom]</span></p>
+
+<h2>Hébergement du site</h2>
+<div class="bloc"><p>Shopify International Limited<br>Adresse et téléphone : <span class="acompleter">[À compléter : à reprendre des conditions d’utilisation de Shopify]</span></p></div>
+
+<h2>Paiement</h2>
+<p>Les paiements sont encaissés par Shopify, sur la page de paiement sécurisée de la boutique. <span class="acompleter">[À compléter : comment les factures sont établies et comment la TVA est gérée]</span></p>
+
+<h2>Propriété intellectuelle</h2>
+<p>Le site, le logiciel Clap, ses textes, ses images et ses vidéos de démonstration sont protégés. Toute copie ou réutilisation sans autorisation est interdite. Les polices de caractères utilisées sont sous licence libre (SIL Open Font License). Les noms TikTok, YouTube, Instagram, ElevenLabs, Pixabay et Post for Me, ainsi que celui de l’intelligence artificielle utilisée, appartiennent à leurs propriétaires ; Clap n’est affilié à aucun d’eux.</p>
+
+<h2>Données personnelles</h2>
+<p>Ce que nous recevons et pourquoi est expliqué dans les <a href="{{ lien_conditions }}">conditions de vente et d’utilisation</a> (point 10). Pour toute demande : <a href="mailto:{{ email }}">{{ email }}</a>.</p>

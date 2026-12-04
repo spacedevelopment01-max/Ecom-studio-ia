@@ -209,11 +209,11 @@
 			if (on === b) { a.pause(); stop(); return; } stop(); a.src = b.dataset.src; a.play().catch(() => {}); on = b; b.classList.add('on'); b.querySelector('.lire').textContent = '❚❚'; });
 	};
 
-	// la page produit : le choix de la version met à jour le prix et le lien de paiement
+	// la page produit : le choix de la version change la variante ajoutée au panier et le prix affiché
 	const produit = (r) => {
-		const choix = r.querySelector('[data-produit-choix]'), acheter = r.querySelector('[data-produit-acheter]'), prix = r.querySelector('[data-produit-prix]'); if (!choix || !acheter) return;
+		const choix = r.querySelector('[data-produit-choix]'), form = r.querySelector('.produit-achat'), prix = r.querySelector('[data-produit-prix]'); if (!choix || !form) return;
 		choix.addEventListener('change', () => { const o = choix.selectedOptions[0];
-			acheter.href = `${acheter.dataset.panier.replace(/\/$/, '')}/${choix.value}:1`;
+			form.querySelector('input[name="id"]').value = choix.value;
 			if (prix && o) prix.firstChild.textContent = o.dataset.prix; });
 	};
 

@@ -1,4 +1,33 @@
-{%- comment -%} La page introuvable. {%- endcomment -%}
+{%- comment -%}
+  La page introuvable. Si l'adresse demandée est celle des conditions de vente ou des mentions légales et que la
+  page n'a pas encore été créée dans Shopify, leur texte s'affiche quand même ici, au style de Clap.
+{%- endcomment -%}
+{%- liquid
+  assign morceaux = request.path | split: '/'
+  assign fin = morceaux | last | default: ''
+  assign lien_conditions = settings.lien_conditions | default: '/pages/conditions-de-vente' | split: '/' | last
+  assign lien_mentions = settings.lien_mentions | default: '/pages/mentions-legales' | split: '/' | last
+  assign texte = ''
+  if fin == 'conditions-de-vente' or fin == lien_conditions
+    assign texte = 'conditions'
+  elsif fin == 'mentions-legales' or fin == lien_mentions
+    assign texte = 'mentions'
+  endif
+-%}
+{%- if texte != '' -%}
+<div class="bande">
+	<article class="page-texte">
+		<p class="sur">Clap</p>
+		{%- if texte == 'conditions' %}
+		<h1>{{ section.settings.titre_conditions | escape }}</h1>
+		{% render 'clap-conditions-texte' %}
+		{%- else %}
+		<h1>{{ section.settings.titre_mentions | escape }}</h1>
+		{% render 'clap-mentions-texte' %}
+		{%- endif %}
+	</article>
+</div>
+{%- else -%}
 <div class="bande">
 	<div class="large simple">
 		<div class="tete">
@@ -9,6 +38,7 @@
 		<div class="boutons"><a class="btn craie" href="{{ routes.root_url }}">{{ section.settings.bouton | escape }} <span class="fleche">→</span></a></div>
 	</div>
 </div>
+{%- endif %}
 
 {% schema %}
 {
@@ -17,7 +47,9 @@
 		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Coupez !" },
 		{ "type": "text", "id": "titre", "label": "Titre", "default": "Cette page n'existe pas." },
 		{ "type": "text", "id": "texte", "label": "Texte", "default": "Le lien est peut-être ancien. Tout Clap est sur la page d'accueil." },
-		{ "type": "text", "id": "bouton", "label": "Bouton", "default": "Revenir à l'accueil" }
+		{ "type": "text", "id": "bouton", "label": "Bouton", "default": "Revenir à l'accueil" },
+		{ "type": "text", "id": "titre_conditions", "label": "Titre des conditions (page pas encore créée)", "default": "Conditions de vente et d’utilisation" },
+		{ "type": "text", "id": "titre_mentions", "label": "Titre des mentions (page pas encore créée)", "default": "Mentions légales" }
 	]
 }
 {% endschema %}

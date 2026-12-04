@@ -1,0 +1,13 @@
+{%- comment -%}
+  Le bouton d'achat : un vrai formulaire qui ajoute la variante au panier (une fois), puis Shopify ouvre la page
+  du panier, où se trouve le bouton « Passer au paiement ».
+  Paramètres : variante (la variante à acheter), texte, classe (classes du bouton), fleche (true pour la flèche →),
+  classe_form (classe du formulaire, facultatif).
+{%- endcomment -%}
+<form method="post" action="{{ routes.cart_add_url }}" class="achat{% if classe_form %} {{ classe_form }}{% endif %}" accept-charset="UTF-8">
+	<input type="hidden" name="form_type" value="product">
+	<input type="hidden" name="utf8" value="✓">
+	<input type="hidden" name="id" value="{{ variante.id }}">
+	<input type="hidden" name="quantity" value="1">
+	<button type="submit" class="{{ classe }}">{{ texte | escape }}{% if fleche %} <span class="fleche">→</span>{% endif %}</button>
+</form>

@@ -54,7 +54,7 @@
 				<p class="avertir">{{ s.avertissement | escape }}</p>
 			</div>
 		</div>
-		<p class="sources">{{ s.sources | replace: '<a ', '<a target="_blank" rel="noopener" ' }}</p>
+		<p class="sources">{{ s.sources_texte | escape }}{% for block in section.blocks %} <a href="{{ block.settings.lien | escape }}" target="_blank" rel="noopener" {{ block.shopify_attributes }}>{{ block.settings.nom | escape }}</a>{% if forloop.last %}.{% else %},{% endif %}{% endfor %}</p>
 	</div>
 </section>
 
@@ -86,8 +86,19 @@
 		{ "type": "text", "id": "resultat_titre", "label": "Titre du résultat", "default": "Revenus estimés par mois" },
 		{ "type": "text", "id": "long_ligne", "label": "Nom de la ligne des vidéos longues", "default": "YouTube long" },
 		{ "type": "textarea", "id": "avertissement", "label": "Avertissement", "default": "Une estimation, pas une promesse. Les réseaux ne paient qu'à partir d'un certain seuil : sur TikTok, 10 000 abonnés et 100 000 vues en 30 jours ; sur YouTube, 1 000 abonnés et 10 millions de vues de Shorts en 90 jours, ou 4 000 heures de visionnage en 12 mois pour les vidéos longues. Chaque chaîne doit atteindre ces seuils de son côté, et plus de chaînes veut dire plus de vidéos à fabriquer : tes abonnements à côté doivent suivre. Beaucoup de chaînes débutantes font moins de vues que ça. Les partenariats avec les marques, souvent la plus grosse source de revenus, ne sont pas comptés ici." },
-		{ "type": "inline_richtext", "id": "sources", "label": "Sources (sous le simulateur)", "default": "Montants pour 1 000 vues, public français, d'après des relevés de créateurs publiés en 2026 (aucun réseau ne publie de chiffre officiel) : TikTok 0,35 à 1 €, YouTube Shorts 0,03 à 0,09 €, YouTube vidéos longues 1 à 4 € (divertissement), Facebook 0,02 à 0,17 €. Sources : <a href=\"https://www.flowcree.com/fr/blog/programme-recompenses-createurs-tiktok-2026\">Flowcree</a>, <a href=\"https://uplonic.com/tools/tiktok-creator-rewards-calculator\">Uplonic</a>, <a href=\"https://air.io/en/monetization/what-rpm-can-you-expect-from-shorts-in-2026\">AIR Media-Tech</a>, <a href=\"https://fluxnote.io/guides/youtube-shorts-rpm-by-country\">Fluxnote</a>, <a href=\"https://fluxnote.io/guides/facebook-reels-monetization-earnings-2026\">Fluxnote (Facebook)</a>, <a href=\"https://ibrahimkamara.com/blog/rpm-cpm-youtube-france-2026\">Ibrahim Kamara</a>, <a href=\"https://www.formalive.fr/remuneration-youtube/\">Formalive</a>, <a href=\"https://dynamoi.com/data/youtube-adsense-rpm/fr\">Dynamoi</a>." }
+		{ "type": "textarea", "id": "sources_texte", "label": "Texte des sources (sous le simulateur)", "default": "Montants pour 1 000 vues, public français, d'après des relevés de créateurs publiés en 2026 (aucun réseau ne publie de chiffre officiel) : TikTok 0,35 à 1 €, YouTube Shorts 0,03 à 0,09 €, YouTube vidéos longues 1 à 4 € (divertissement), Facebook 0,02 à 0,17 €. Sources :" }
 	],
+	"blocks": [
+		{
+			"type": "source",
+			"name": "Source",
+			"settings": [
+				{ "type": "text", "id": "nom", "label": "Nom de la source", "default": "Source" },
+				{ "type": "text", "id": "lien", "label": "Adresse de la source", "default": "https://" }
+			]
+		}
+	],
+	"max_blocks": 20,
 	"presets": [ { "name": "Le simulateur de revenus" } ]
 }
 {% endschema %}

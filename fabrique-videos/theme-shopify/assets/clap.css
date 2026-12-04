@@ -521,3 +521,8 @@ input[type=range] { width: 100%; accent-color: var(--cobalt); height: 28px }
 .produit-description img { max-width: 100%; height: auto }
 @media (max-width: 880px) { .produit { grid-template-columns: 1fr } }
 body:not(.modele-index) #debut { min-height: calc(100vh - 150px) }
+
+/* les boutons d'achat sont de vrais formulaires d'ajout au panier */
+.achat { margin: 0 }
+.offre .offre-achat { margin-top: auto; display: grid }
+.produit-achat { justify-self: start }
