@@ -78,4 +78,9 @@ describe("le thème Shopify de Clap", () => {
     expect(a.filter((f) => /^v-.+-apercu\.mp4$/.test(f)).length).toBe(26);
     expect(lire("sections/clap-styles.liquid")).toMatch(/"type": ?"video"/);
   });
+  it("le site est sur fond sombre, sur toutes les pages (4 décembre 2026 : « je le veux sur fond sombre le theme »)", () => {
+    for (const f of ["layout/theme.liquid", "layout/password.liquid", "templates/gift_card.liquid"])
+      expect(lire(f), f).toContain('<html data-theme="dark"');
+    expect(lire("assets/clap.css")).toContain(':root[data-theme="dark"]');
+  });
 });
