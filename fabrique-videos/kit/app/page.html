@@ -2149,13 +2149,15 @@ function carteHeuresAuto() {
 })();
 
 /* ---------- BOBINES ---------- */
+// les onglets des Bobines : « Programmées » (prêtes, en attente de leur jour) à part de « Publiées » (déjà parties)
+const dansFiltre = (k, v) => k === 'toutes' || (k === 'toi' && !!aToi(v)) || (k === 'tournage' && !aToi(v) && caseV(v) < 5) || (k === 'prog' && !aToi(v) && caseV(v) === 5 && !v.publiee) || (k === 'pub' && caseV(v) === 5 && !!v.publiee);
 V.bobines = () => {
 	const L = videos(), f = G.filtre || 'toutes';
-	const F = L.filter((v) => f === 'toutes' || (f === 'toi' && aToi(v)) || (f === 'pub' && caseV(v) === 5) || (f === 'tournage' && !aToi(v) && caseV(v) < 5));
+	const F = L.filter((v) => dansFiltre(f, v));
 	const finies = (v) => clapMontee(v) && valide(v);
-	const nb = (k) => L.filter((v) => k === 'toutes' || (k === 'toi' && aToi(v)) || (k === 'pub' && caseV(v) === 5) || (k === 'tournage' && !aToi(v) && caseV(v) < 5)).length;
+	const nb = (k) => L.filter((v) => dansFiltre(k, v)).length;
 	let s = `<section class="env vue">` + tete('Bobines', 'Toutes tes vidéos', 'Celles qui se tournent, celles qui t’attendent et celles qui sont parties. Ouvre une bobine pour la revoir en salle de montage.');
-	s += `<div class="filtres" aria-label="Filtrer les vidéos">${[['toutes', 'Toutes'], ['toi', 'À toi'], ['tournage', 'En tournage'], ['pub', 'Publiées']].map(([k, n]) => `<button type="button" data-a="filtre" data-v="${k}" aria-pressed="${f === k}">${n} (${nb(k)})</button>`).join('')}</div>`;
+	s += `<div class="filtres" aria-label="Filtrer les vidéos">${[['toutes', 'Toutes'], ['toi', 'À toi'], ['tournage', 'En tournage'], ['prog', 'Programmées'], ['pub', 'Publiées']].map(([k, n]) => `<button type="button" data-a="filtre" data-v="${k}" aria-pressed="${f === k}">${n} (${nb(k)})</button>`).join('')}</div>`;
 	const co = G.coches || new Set();
 	s += `<div class="panneau assembler"><div style="min-width:0;flex:1 1 300px"><h2>Une vidéo longue pour YouTube</h2><p class="sous">${G.assembler ? (co.size < 2 ? 'Coche au moins 2 vidéos finies. Avec 8 vidéos ou plus, la vidéo dépasse 8 minutes (YouTube y place des publicités).' : `${co.size} vidéos choisies : je les assemble avec un chapitre par histoire et un titre qui accroche toute la série. Gratuit.`) : 'J’assemble tes vidéos finies en une vidéo de plusieurs minutes, avec un chapitre par histoire. Gratuit : aucune nouvelle voix.'}</p></div>
 		<div class="rangee">${G.assembler ? `<select class="champ" style="width:auto" data-g="compil_format"><option value="horizontal">Format YouTube (horizontal)</option><option value="vertical" ${val('compil_format', '') === 'vertical' ? 'selected' : ''}>Format vertical</option></select><button type="button" class="btn btn-craie btn-petit" data-a="assembler" ${co.size < 2 ? 'disabled' : ''}>Assembler ${co.size >= 2 ? 'ces ' + co.size + ' vidéos' : ''}</button>` : ''}<button type="button" class="btn btn-ligne btn-petit" data-a="modeAssembler">${G.assembler ? 'Annuler' : 'Choisir les vidéos'}</button></div>
