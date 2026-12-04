@@ -1766,6 +1766,8 @@ async function repondre(req, res, ici) {
 		if (u.pathname === '/plateau.js') return envoyer(res, 200, fs.readFileSync(path.join(ICI, 'plateau.js')), TYPES['.js']);
 		// les images de la page (les styles de la mise en route) : fixes, gardées une journée par le navigateur
 		if (u.pathname.startsWith('/images/')) return servirFichier(req, res, path.join(ICI, 'images'), u.pathname.slice(8).split('/').map(decodeURIComponent), 'max-age=86400');
+		// les vidéos « Bien démarrer » (2.78), livrées avec Clap
+		if (u.pathname.startsWith('/guide/')) return servirFichier(req, res, path.join(ICI, 'guide'), u.pathname.slice(7).split('/').map(decodeURIComponent), 'max-age=86400');
 		if (u.pathname.startsWith('/polices/')) return servirFichier(req, res, path.join(RACINE, 'moteur', 'public', 'polices'), [decodeURIComponent(u.pathname.slice(9))]);
 		const cleRoute = `${req.method} ${u.pathname}`;
 		if (ici === 'telephone' && ACCES.ORDINATEUR_SEULEMENT.has(cleRoute)) return envoyer(res, 403, JSON.stringify({erreur: ACCES.A_FAIRE_SUR_L_ORDINATEUR}));

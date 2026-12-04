@@ -3,3 +3,4 @@ moteur/out/
 moteur/controle/
 *.mp4
 moteur/public/sons/musique.wav
+!kit/app/guide/*.mp4

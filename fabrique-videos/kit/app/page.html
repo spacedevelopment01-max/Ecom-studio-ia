@@ -755,6 +755,31 @@ audio { width: 100%; max-width: 420px; height: 38px }
 .perso-propositions span{display:block;aspect-ratio:680/1100;background:#efe4cc;border-radius:10px;overflow:hidden}.perso-propositions svg{width:100%;height:100%}
 @media (max-width:700px){.atelier-perso{grid-template-columns:1fr}.perso-propositions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .atelier-voix{display:grid;gap:10px;border:1px solid var(--trait);border-radius:14px;padding:14px;margin:8px 0}
+
+/* « Bien démarrer » : le bouton du haut et le lecteur des vidéos d'explication (2.78) */
+.btn-guide { display: flex; align-items: center; gap: 7px; background: none; border: 1px solid var(--trait); border-radius: 999px; padding: 6px 13px 6px 8px; flex: none; font-weight: 600; font-size: 14px; color: var(--texte); cursor: pointer }
+.btn-guide svg { width: 20px; height: 20px; fill: none; stroke: var(--craie, currentColor); stroke-width: 1.8 }
+.btn-guide svg path { fill: var(--craie, currentColor); stroke: none }
+.btn-guide:hover { border-color: var(--craie, var(--texte)) }
+@media (max-width: 900px) { .btn-guide { margin-left: auto } .btn-guide + .pilote { margin-left: 0 } }
+@media (max-width: 420px) { .btn-guide span { display: none } .btn-guide { padding: 6px } }
+@media (pointer: coarse) { .btn-guide { min-height: 44px } }
+#guide { position: fixed; inset: 0; z-index: 90; background: rgba(4, 5, 12, .9); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 16px }
+#guide[hidden] { display: none }
+.guide-boite { width: min(1180px, 100%); max-height: 100%; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; background: var(--surface, #12142a); border: 1px solid var(--trait); border-radius: 18px; padding: 16px }
+.guide-tete { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px }
+.guide-tete h2 { margin: 0; font-size: 18px; flex: 1; min-width: 0 }
+.guide-ecran { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 12px; overflow: hidden }
+.guide-ecran video { width: 100%; height: 100%; display: block }
+.guide-play { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .35); border: 0; color: #fff; cursor: pointer; font: inherit }
+.guide-play span { display: flex; align-items: center; gap: 10px; background: var(--craie, #f4efe3); color: #111; border-radius: 999px; padding: 14px 24px; font-weight: 700; font-size: 18px }
+.guide-liste { display: grid; gap: 8px; align-content: start; margin: 0; padding: 0; list-style: none }
+.guide-liste button { width: 100%; text-align: left; display: grid; gap: 2px; background: var(--surface-2, #1b1e38); border: 1px solid var(--trait); border-radius: 12px; padding: 10px 12px; color: var(--texte); cursor: pointer; font: inherit }
+.guide-liste button[aria-current="true"] { border-color: var(--craie, #f4efe3); box-shadow: 0 0 0 1px var(--craie, #f4efe3) inset }
+.guide-liste b { font-size: 14px } .guide-liste small { color: var(--doux); font-size: 12.5px }
+.guide-liste .vu::after { content: " · vue"; color: var(--vert, #6fdc8c) }
+.guide-suite { grid-column: 1; display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+@media (max-width: 800px) { .guide-boite { grid-template-columns: 1fr; padding: 12px } .guide-suite { grid-column: auto } #guide { padding: 8px; align-items: start } }
 </style>
 </head>
 <body>
@@ -770,6 +795,7 @@ audio { width: 100%; max-width: 420px; height: 38px }
 			<a href="#coulisses" data-vue="coulisses">Coulisses</a>
 			<a href="#apublier" data-vue="apublier" class="seul-tel">À publier</a>
 		</nav>
+		<button type="button" class="btn-guide" id="btn_guide" data-a="ouvrirGuide" aria-label="Bien démarrer : les vidéos qui expliquent Clap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M10 8.2v7.6l6-3.8z"/></svg><span>Bien démarrer</span></button>
 		<button type="button" class="pilote" id="pilote" role="switch" aria-checked="false" data-a="basculerPilote"><span>Pilote<span class="sr"> : Clap décide à ta place, dans ton plafond</span></span><span class="int" aria-hidden="true"></span></button>
 	</div>
 </header>
@@ -811,6 +837,7 @@ audio { width: 100%; max-width: 420px; height: 38px }
 	<form class="saisie" id="form_chat"><textarea id="msg" class="champ" rows="1" placeholder="Écris à Clap…"></textarea><button class="btn btn-craie" type="submit" aria-label="Envoyer">➤</button></form>
 </aside>
 <div id="dialogue"></div>
+<div id="guide" hidden></div>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
 <script>
@@ -877,7 +904,7 @@ async function charger() {
 		// Clap vient d'être mis à jour (une autre version répond) : la page se recharge pour prendre la nouvelle
 		if (E.version && versionVue && E.version !== versionVue) { location.reload(); return; } if (E.version) versionVue = E.version;
 		proposerMaj();
-		try { afficher(); erreurAffichage = ''; } catch (err) {
+		try { afficher(); erreurAffichage = ''; setTimeout(proposerGuide, 600); } catch (err) {
 			// jamais une page bloquée sur « Clap s'ouvre… » : l'erreur exacte s'affiche, et part dans le journal de Clap
 			const detail = String(err && (err.stack || err.message) || err).slice(0, 1500);
 			if (detail !== erreurAffichage) { erreurAffichage = detail; fetch('/api/journal-page', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({erreur: detail, page: location.hash})}).catch(() => {}); }
@@ -1024,6 +1051,10 @@ addEventListener('hashchange', () => { afficher(true); scrollTo(0, 0); });
 
 // ——— les actions des boutons (data-a="nom", et data-… pour les valeurs) ———
 const A = {
+	ouvrirGuide: (b) => ouvrirGuide(Number(b?.dataset?.n) || G.guide || 1, true),
+	fermerGuide: () => fermerGuide(),
+	guideSuivant: () => ouvrirGuide(guideSuivant(G.guide), true),
+	guideLire: () => { const v = $('#guide video'); if (v) v.play().catch(() => {}); },
 	ouvrir: (b) => aller('montage', b.dataset.id),
 	allerVue: (b) => aller(b.dataset.vue, b.dataset.arg),
 	basculerPrise: () => { G.prise_ouverte = !G.prise_ouverte; afficher(true); if (G.prise_ouverte) setTimeout(() => $('#prise_sujet')?.focus(), 30); },
@@ -2708,6 +2739,66 @@ function proposerMaj() {
 	if (lu('clap_maj_plus_tard') === new Date().toISOString().slice(0, 10)) return;
 	G.majVue = true; G.dialogue = 'maj'; dessinerDialogue();
 }
+// ——— « Bien démarrer » (2.78) : sept vidéos courtes qui guident le client pas à pas, une fois sa chaîne lancée (ses choix de
+// style sont faits à l'ouverture de Clap). La première se lance toute seule à sa première arrivée sur le plateau après le
+// lancement ; elles restent toutes derrière le bouton du haut ; trois sont proposées une fois, au moment où elles servent
+// (ses réseaux, sa première vidéo, publier), et celle de Pilote après trois vidéos publiées, seulement avec Clap Pilote. ———
+const GUIDE = [
+	{n: 1, titre: 'Bienvenue : on règle tout', sous: 'Les étapes, dans l’ordre'},
+	{n: 2, titre: 'Étape 1 · Tes réglages', sous: 'La voix, la clé Pixabay, démarrer avec l’ordinateur'},
+	{n: 3, titre: 'Étape 2 · Clap sur ton téléphone', sous: 'L’écran d’accueil et les alertes'},
+	{n: 4, titre: 'Étape 3 · Tes réseaux', sous: 'YouTube, TikTok, Instagram au nom de ta chaîne'},
+	{n: 5, titre: 'Étape 4 · Ta première vidéo', sous: 'Le plateau, la voix, la salle de montage'},
+	{n: 6, titre: 'Étape 5 · Publier', sous: 'Maintenant, à ton heure, ou du téléphone'},
+	{n: 7, titre: 'Clap Pilote', sous: 'Relier tes réseaux, puis tout lui confier', pilote: true},
+];
+const guideListe = () => GUIDE.filter((g) => !g.pilote || E?.offre === 'pilote');
+const guideVu = (n) => lu('clap-guide-vu-' + n) === '1';
+const guideSuivant = (n) => { const L = guideListe(), i = L.findIndex((g) => g.n === n); return (L[i + 1] || L[0]).n; };
+function ouvrirGuide(n, geste) {
+	const L = guideListe(), g = L.find((x) => x.n === n) || L[0], z = $('#guide');
+	G.guide = g.n; garder('clap-guide-ouvert', '1');
+	const suite = L.find((x) => x.n > g.n);
+	z.innerHTML = `<div class="guide-boite" role="dialog" aria-modal="true" aria-labelledby="gd_titre">
+		<div class="guide-tete"><h2 id="gd_titre">${h(g.titre)}</h2><button type="button" class="fermer" data-a="fermerGuide" aria-label="Fermer la vidéo">✕</button></div>
+		<div class="guide-ecran"><video src="/guide/guide-${g.n}.mp4" controls playsinline preload="auto"></video><button type="button" class="guide-play" data-a="guideLire" hidden><span>▶ Regarder · 1 min</span></button></div>
+		<ol class="guide-liste">${L.map((x) => `<li><button type="button" data-a="ouvrirGuide" data-n="${x.n}" aria-current="${x.n === g.n}"><b class="${guideVu(x.n) ? 'vu' : ''}">${x.n}. ${h(x.titre)}</b><small>${h(x.sous)}</small></button></li>`).join('')}</ol>
+		<div class="guide-suite"><p class="note" style="margin:0;flex:1;min-width:200px">Tu retrouves ces vidéos quand tu veux avec le bouton « Bien démarrer », en haut.</p>${suite ? `<button type="button" class="btn btn-craie" data-a="guideSuivant">Vidéo suivante · ${h(suite.titre)}</button>` : ''}<button type="button" class="btn btn-ligne" data-a="fermerGuide">${suite ? 'Plus tard' : 'Fermer'}</button></div></div>`;
+	z.hidden = false; document.body.style.overflow = 'hidden';
+	const v = z.querySelector('video'), bp = z.querySelector('.guide-play');
+	v.addEventListener('play', () => { bp.hidden = true; });
+	v.addEventListener('ended', () => { garder('clap-guide-vu-' + g.n, '1'); z.querySelector(`[data-n="${g.n}"] b`)?.classList.add('vu'); z.querySelector('[data-a="guideSuivant"]')?.focus(); });
+	// sans un clic juste avant (première visite), le navigateur refuse le son : un grand bouton « Regarder » le remplace
+	v.play().catch(() => { bp.hidden = false; bp.focus(); });
+	if (!geste) bp.hidden = false;
+}
+function fermerGuide() {
+	const z = $('#guide'), v = z.querySelector('video'); if (v) v.pause();
+	z.hidden = true; z.innerHTML = ''; document.body.style.overflow = ''; $('#btn_guide')?.focus();
+}
+/** la première visite lance la vidéo 1 ; ensuite, chaque vidéo est proposée une seule fois, au moment où elle sert */
+function proposerGuide() {
+	if (!E || !E.lancee || !$('#guide').hidden || G.dialogue) return;   // rien avant que la chaîne soit lancée
+	if (!lu('clap-guide-ouvert')) { if (route().vue !== 'plateau') return; garder('clap-guide-propose-1', '1'); return ouvrirGuide(1, false); }
+	const moment = momentGuide();
+	if (!moment) return;
+	garder('clap-guide-propose-' + moment, '1');
+	const g = GUIDE.find((x) => x.n === moment);
+	const t = document.createElement('div'); t.className = 'toast';
+	t.innerHTML = `<span>${moment === 7 ? 'Prêt pour Pilote ?' : 'La suite, en vidéo :'} « ${h(g.titre)} » (1 min)</span><button type="button">▶ Regarder</button>`;
+	t.querySelector('button').onclick = () => { t.remove(); ouvrirGuide(moment, true); };
+	$('#toasts').appendChild(t); setTimeout(() => t.remove(), 15000);
+}
+/** la vidéo qui sert maintenant (jamais vue, jamais proposée) : ses réseaux tant qu'aucun n'est créé, sa première vidéo tant
+ *  qu'aucune n'est montée, publier tant qu'aucune n'est publiée, Pilote après trois vidéos publiées */
+function momentGuide() {
+	const vids = Object.values(E.videos || {}), pub = vids.filter((v) => v.publiee).length, M = [];
+	if (!E.chaine?.existe && !Object.values(E.reseaux_crees || {}).some(Boolean)) M.push(4);
+	if (!vids.some((v) => v.video?.fichier)) M.push(5); else if (pub < 1) M.push(6);
+	if (E.offre === 'pilote' && pub >= 3 && !E.pilote?.actif) M.push(7);
+	return M.find((n) => !guideVu(n) && !lu('clap-guide-propose-' + n)) || 0;
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#guide').hidden) fermerGuide(); });
 function dessinerDialogue() {
 	const z = $('#dialogue');
 	if (G.dialogue === 'maj' && E?.maj) {
