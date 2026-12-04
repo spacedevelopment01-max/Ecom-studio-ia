@@ -1,9 +1,10 @@
 # 🌀 L'histoire sur fond hypnotique (`fondhypnotique`)
 
 L'écran est coupé en deux. **En haut**, l'histoire, racontée par la voix, avec des images réelles ou des dessins et les
-sous-titres mot par mot. **En bas**, une animation physique apaisante calculée par l'ordinateur : des billes qui tombent à
-travers des clous et se rangent en couches de couleur, une vague de pendules, ou des balles lumineuses qui rebondissent
-dans un anneau. Le bas retient l'œil pendant que l'oreille suit l'histoire : c'est ce qui fait rester jusqu'au bout.
+sous-titres mot par mot. **En bas**, une animation hypnotique calculée par l'ordinateur, prise parmi **une cinquantaine** : des billes qui
+tombent à travers des clous et se rangent en couches de couleur, une vague de pendules, des balles lumineuses dans un
+anneau, des orbites, un berceau de Newton, des vagues de points, une sphère ou un tore en 3D, des barres qui se trient,
+des engrenages, un spirographe, une spirale hypnotique, un tunnel infini… (`python3 outils/physique/fond.py --liste`). Le bas retient l'œil pendant que l'oreille suit l'histoire : c'est ce qui fait rester jusqu'au bout.
 
 ## Quand l'utiliser
 - Pour une histoire douce, étonnante ou émouvante, de 20 à 60 s (au-delà, la moitié haute manque de place pour les
@@ -20,7 +21,8 @@ dans un anneau. Le bas retient l'œil pendant que l'oreille suit l'histoire : c'
 2. Les images du haut : `outils/medias.py` (des vidéos d'abord, cadrées au centre ; une vidéo se pose avec sa durée,
    `<Media src="medias/x-1.mp4" duree={12.4} />`), ou des dessins SVG dans `plans.tsx`.
 3. Le bas : `python3 outils/physique/fond.py D --graine auto --compte <compte>` (quelques secondes ; il lit la durée dans
-   `minutage.json`). `--mode galton|pendules|anneaux` pour imposer l'animation, sinon la graine choisit.
+   `minutage.json`). `--mode <animation>` pour imposer l'animation (liste : `--liste`) ; sinon Clap en tire une que la chaîne n'a pas eue
+   récemment (avec `--compte`, le spectateur voit presque toutes les autres avant de revoir la même).
 4. `plans.tsx` (exemple complet : `exemples/styles/fondhypnotique.tsx`) :
    - `[0, D, () => <FondHypnotique />]` en premier (le bas, toute la vidéo) ;
    - un plan par image, calé sur `phrases.txt` : `[a, b, () => <Haut><Media src="medias/x.jpg" /></Haut>]`
@@ -40,7 +42,7 @@ dans un anneau. Le bas retient l'œil pendant que l'oreille suit l'histoire : c'
 ## Varier d'une vidéo à l'autre
 - Une graine nouvelle à chaque vidéo (`--graine auto`) : animation, couleurs, nombre de billes, rythme, cadrage.
   Registre : `donnees/comptes/<compte>/physique-faites.json` (graine, vidéo, date, animation choisie).
-- Alterne les trois animations ; sur une série (« partie 1/3 »), garde la même pour toutes les parties, avec des
+- Laisse Clap choisir l'animation (il ne reprend pas celles de la chaîne vues récemment) ; sur une série (« partie 1/3 »), garde la même pour toutes les parties, avec des
   graines différentes : le spectateur reconnaît la série.
 
 ## Le son

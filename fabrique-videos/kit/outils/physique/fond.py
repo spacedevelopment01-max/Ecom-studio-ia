@@ -3,10 +3,12 @@
 l'histoire se raconte en haut. Elle ne touche ni à la voix ni au minutage : elle se règle sur leur durée.
 
     python3 outils/physique/fond.py <dossier_video> [--graine 48213 | --graine auto --compte <compte>]
-            [--mode galton|pendules|anneaux] [--duree 27.5]
+            [--mode <animation>] [--duree 27.5]
+    python3 outils/physique/fond.py --liste      -> toutes les animations (une cinquantaine)
 
-À lancer APRÈS outils/prepare.py (la durée vient de minutage.json ; --duree pour un essai). Trois animations, chacune
-différente à chaque graine (couleurs, nombre, rythme, cadrage) :
+À lancer APRÈS outils/prepare.py (la durée vient de minutage.json ; --duree pour un essai). Une cinquantaine d'animations,
+chacune différente à chaque graine (couleurs, nombre, rythme, cadrage), jamais une que la chaîne a eue récemment. Trois sont
+calculées ici (la physique), toutes les autres se dessinent directement à l'image (moteur/src/formats/hypno/, liste.json) :
   galton    des billes tombent à travers des clous et se rangent dans des colonnes en couches de couleur ; quand une
             colonne est pleine, le fond s'ouvre, tout s'écoule et ça recommence ;
   pendules  une rangée de pendules de longueurs différentes : leurs balancements dessinent des vagues, des spirales,
@@ -189,8 +191,38 @@ def anneaux(rng, duree):
             'tourne': float(rng.choice([-1, 1]) * rng.uniform(0.15, 0.4))}, T
 
 
+# ---------------- le choix de l'animation ----------------
+CALCULEES = {'galton': galton, 'pendules': pendules, 'anneaux': anneaux}
+LISTE = pathlib.Path(__file__).resolve().parents[2] / 'moteur' / 'src' / 'formats' / 'hypno' / 'liste.json'
+
+
+def motifs():
+    """les animations dessinées directement à l'image (moteur/src/formats/hypno/) : [{id, nom}]"""
+    try: return json.loads(LISTE.read_text(encoding='utf-8'))['motifs']
+    except Exception: return []
+
+
+def toutes_animations():
+    return list(CALCULEES) + [m['id'] for m in motifs()]
+
+
+def choisir_animation(rng, compte):
+    """une animation au hasard, jamais une de celles que la chaîne a eues récemment (le spectateur ne revoit pas la même
+    avant d'avoir vu presque toutes les autres)"""
+    toutes = toutes_animations()
+    deja = [x.get('resume') for x in commun.registre(compte).get('fondhypnotique', [])] if compte else []
+    recentes = set(deja[-max(0, len(toutes) - 5):])
+    libres = [m for m in toutes if m not in recentes] or toutes
+    return str(rng.choice(libres))
+
+
 def main():
     a = commun.arguments(sys.argv[1:], {'graine': 'auto'})
+    if a.get('liste'):
+        print('Les animations du fond (--mode <id>) :')
+        print('  galton : la planche à clous, pendules : la vague de pendules, anneaux : les balles dans un anneau')
+        for m in motifs(): print(f"  {m['id']} : {m['nom']}")
+        return
     if not a['_']: print(__doc__); sys.exit(1)
     D = pathlib.Path(a['_'][0])
     if a.get('duree'): duree = float(a['duree'])
@@ -198,9 +230,11 @@ def main():
     else: sys.exit('Il faut minutage.json (lance d’abord outils/prepare.py) ou --duree.')
     graine = commun.choisir_graine(a, 'fondhypnotique', D.name)
     rng = np.random.default_rng(graine)
-    mode = a.get('mode') or str(rng.choice(['galton', 'pendules', 'anneaux']))
+    mode = a.get('mode') or choisir_animation(rng, a.get('compte'))
+    if mode not in toutes_animations(): sys.exit(f'Animation inconnue : {mode}. Liste : python3 outils/physique/fond.py --liste')
     t0 = time.time()
-    donnees, binaire = {'galton': galton, 'pendules': pendules, 'anneaux': anneaux}[mode](rng, duree)
+    if mode in CALCULEES: donnees, binaire = CALCULEES[mode](rng, duree)
+    else: donnees, binaire = {'mode': 'motif', 'motif': mode}, None
     donnees.update({'graine': graine, 'duree': round(duree, 2)})
     (D / 'medias').mkdir(parents=True, exist_ok=True)
     # fond.bin existe toujours (vide pour les pendules, calculés directement à l'image)

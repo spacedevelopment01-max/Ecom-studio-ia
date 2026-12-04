@@ -1,7 +1,8 @@
 // L'histoire racontée sur un fond hypnotique (style fondhypnotique). L'écran est coupé en deux :
 //  - en haut (1080 × 960), l'histoire : des images réelles (<Media>) ou des dessins, posés dans <Haut>, plan par plan ;
 //  - en bas (1080 × 960), <FondHypnotique /> : l'animation physique calculée par outils/physique/fond.py (medias/fond.json),
-//    différente à chaque graine (billes qui tombent et se rangent, vague de pendules, balles dans un anneau) ;
+//    différente à chaque graine : billes qui tombent et se rangent, vague de pendules, balles dans un anneau, et une
+//    cinquantaine d'animations hypnotiques dessinées directement à l'image (hypno/ : orbites, vagues, 3D, tris, spirales…) ;
 //  - <SousTitresHaut mots={minutage.mots} /> : les sous-titres mot par mot, en bas de la moitié haute (config.json :
 //    "sousTitres": "aucun", car ceux du film tomberaient sur l'animation).
 // Dans plans.tsx (les plans se superposent dans l'ordre : le fond d'abord, les sous-titres en dernier) :
@@ -16,6 +17,7 @@ import React, {useMemo} from 'react';
 import {AbsoluteFill, useCurrentFrame} from 'remotion';
 import {INTER} from './base';
 import {ToilePhysique, useDonnees, useOctets, teinte, halo, billeBrillante, billeHex, borne, compter, typo, IPS} from './physique';
+import {dessinerMotif} from './hypno';
 
 const MI = 960;   // la ligne qui coupe l'écran en deux
 
@@ -76,7 +78,9 @@ type Galton = {mode: 'galton'; palette: string[]; rb: number; rp: number; dx: nu
 	nbCol: number; larg: number; ouvertures: number[]; billes: [number, number, number | null, number | null, number | null, number | null][]; index: [number, number, number][]};
 type Pendules = {mode: 'pendules'; n: number; cycle: number; vue: 'dessus' | 'face'; palette: string[]; amplitude: number; depart: number; periodes: number[]; longueurs: number[]; teinte0: number};
 type Anneaux = {mode: 'anneaux'; centre: [number, number]; R: number; nbEch: number; nbBalles: number; hz: number; teinte0: number; rebonds: [number, number, number, number][]; tourne: number};
-type Fond = (Galton | Pendules | Anneaux) & {graine: number; binaire: boolean};
+/** une des animations hypnotiques de hypno/ (une cinquantaine), dessinée directement à l'image : rien à précalculer */
+type MotifFond = {mode: 'motif'; motif: string};
+type Fond = (Galton | Pendules | Anneaux | MotifFond) & {graine: number; binaire: boolean};
 
 function cadre(c: CanvasRenderingContext2D) {
 	const g = c.createLinearGradient(0, MI, 0, 1920);
@@ -227,7 +231,8 @@ export const FondHypnotique: React.FC = () => {
 	const temps = useMemo(() => (S && S.mode === 'anneaux' ? S.rebonds.map((r) => r[0]) : []), [S]);
 	if (!S || !T) return <AbsoluteFill style={{background: '#07070d'}} />;
 	const dessin = (c: CanvasRenderingContext2D, t: number) => {
-		if (S.mode === 'galton') dessinGalton(c, S, T as Float32Array, t);
+		if (S.mode === 'motif') dessinerMotif(c, S.motif, S.graine, t, MI);
+		else if (S.mode === 'galton') dessinGalton(c, S, T as Float32Array, t);
 		else if (S.mode === 'pendules') dessinPendules(c, S, t);
 		else dessinAnneaux(c, S, T as Float32Array, temps, t);
 	};
