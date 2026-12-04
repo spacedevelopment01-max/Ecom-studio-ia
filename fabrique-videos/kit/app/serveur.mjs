@@ -1304,7 +1304,7 @@ function reglerSon(c, id, musique, bruitages, tous) {
 	return {ok: true};
 }
 // ——— la voix gratuite (Qwen3-TTS, licence Apache 2.0) : fabriquée sur cet ordinateur par outils/voix_libre.py, sans clé ni
-// abonnement. Elle s'installe d'un clic (gratuit, une seule fois) ; une chaîne dont la voix est gratuite n'a plus rien à payer. ———
+// abonnement. Elle s'installe d'un clic (gratuit, une seule fois) ; une chaîne qui a la voix gratuite ne paie plus sa voix. ———
 const FICHIER_VOIX_LIBRE = path.join(D, 'voix-libre.json');
 const VOIX_LIBRE = path.join(RACINE, 'outils', 'voix_libre.py');
 let materielVoix = null, installVoix = null, installSecours = null;

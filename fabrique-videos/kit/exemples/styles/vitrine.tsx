@@ -2,7 +2,7 @@ import React from 'react';
 import {Media, Legende, POV, Conversation, Quiz, VraiFaux, FinQuiz, IntroClassement, Place, Compteur, Comparaison, Barres, Carte, AvantApres, Expression} from '../formats';
 
 export const PLANS: [number, number, React.FC][] = [
-	[0, 6, () => <><Media src="medias/lion-1.jpg" /><Legende texte="Un lion dort jusqu'à 20 heures par jour" sous="Images réelles" /></>],
+	[0, 6, () => <><Media src="medias/lion-dort-1.mp4" duree={14.2} /><Legende texte="Un lion dort jusqu'à 20 heures par jour" sous="Images réelles" /></>],
 	[6, 13, () => <><Media src="medias/boulangerie-2.jpg" mouvement="gauche" /><POV texte="tu es boulanger à Paris en 1789" /></>],
 	[13, 23, () => <Conversation contact="Maman" avatar="👩" messages={[
 		{de: 'moi', texte: "Maman, j'ai un truc à te dire", t: 0.5}, {de: 'lui', texte: 'Quoi ?? 😳', t: 2}, {de: 'moi', texte: "J'ai mangé le gâteau du mariage", t: 3.6},

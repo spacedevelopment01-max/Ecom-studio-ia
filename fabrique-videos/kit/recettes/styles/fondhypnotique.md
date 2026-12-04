@@ -17,7 +17,8 @@ dans un anneau. Le bas retient l'œil pendant que l'oreille suit l'histoire : c'
    affiché) : `outils/voix.py D --oui`, puis `outils/prepare.py D`.
    *Pour essayer le montage sans rien payer* : `python3 outils/physique/voix_muette.py D` (une voix muette au minutage
    plausible ; la vraie voix remplacera tout).
-2. Les images du haut : `outils/medias.py` (photos ou vidéos, cadrées au centre), ou des dessins SVG dans `plans.tsx`.
+2. Les images du haut : `outils/medias.py` (des vidéos d'abord, cadrées au centre ; une vidéo se pose avec sa durée,
+   `<Media src="medias/x-1.mp4" duree={12.4} />`), ou des dessins SVG dans `plans.tsx`.
 3. Le bas : `python3 outils/physique/fond.py D --graine auto --compte <compte>` (quelques secondes ; il lit la durée dans
    `minutage.json`). `--mode galton|pendules|anneaux` pour imposer l'animation, sinon la graine choisit.
 4. `plans.tsx` (exemple complet : `exemples/styles/fondhypnotique.tsx`) :

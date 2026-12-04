@@ -2356,7 +2356,7 @@ function blocVoixGratuite(court) {
 	if (V.en_cours) return `<div class="voix-gratuite"><b>J’installe la voix gratuite…</b><p class="note">${h(V.etape || '')}. Tu peux continuer à utiliser Clap pendant ce temps.</p>${barreAv({pct: Math.max(1, Math.min(99, V.pourcent || 0)), restant_s: V.restant_s, texte: V.restant_s == null ? (V.pourcent >= 93 ? 'dernier essai' : 'je calcule le temps restant') : ''})}</div>`;
 	if (!V.prete) {
 		if (V.impossible) return `<div class="voix-gratuite"><b>La voix gratuite</b><p class="note">${h(V.impossible)}</p></div>`;
-		return `<div class="voix-gratuite"><b>La voix gratuite</b><p class="note">Une voix fabriquée sur ton ordinateur : plus rien à payer, ni clé ni abonnement, autant de vidéos que tu veux. ${h(V.estimation || '')} Téléchargement d’environ ${String(V.taille_go || 7).replace('.', ',')} Go, une seule fois.</p>
+		return `<div class="voix-gratuite"><b>La voix gratuite</b><p class="note">Une voix fabriquée sur ton ordinateur : ta voix ne te coûte plus rien, ni clé ni abonnement, autant de vidéos que tu veux. ${h(V.estimation || '')} Téléchargement d’environ ${String(V.taille_go || 7).replace('.', ',')} Go, une seule fois.</p>
 			${V.etat === 'erreur' ? `<div class="message err">${h(V.erreur || 'L’installation n’a pas abouti.')}</div>` : ''}
 			<button type="button" class="btn btn-craie btn-petit" data-a="installerVoixLibre" style="justify-self:start">${V.etat === 'erreur' ? 'Reprendre l’installation' : 'Installer la voix gratuite'} · gratuit</button></div>`;
 	}

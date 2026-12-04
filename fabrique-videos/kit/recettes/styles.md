@@ -94,13 +94,22 @@ si la clé existe.
 ## Les images réelles (styles reel, histoire_ecran, top, avantapres, expression, pov)
 - **Jamais pour un sujet d'œuvres protégées** (`cinema`, `musique`, `jeuxvideo`, `livres`) : aucune recherche Pixabay, aucune
   image réelle (règle de `recettes/categories.md`). Pour `art`, seulement des œuvres anciennes libres de droits.
-- `python3 outils/medias.py <dossier> "<recherche en anglais>" [--video] [--nombre 3] [--nom prefixe]` (gratuit, Pixabay).
-  Préfère les **vidéos** quand elles existent, les photos sinon. Une image par phrase environ, jamais la même deux fois.
-- **Regarde chaque image avant de l'utiliser** (lis le fichier) : une recherche ramène parfois une personne, un logo, une autre
-  chose que le sujet, ou une image d'une autre époque. Pas de personne reconnaissable mise en scène de façon gênante.
+- `python3 outils/medias.py <dossier> "<recherche en anglais>" [--photo | --video] [--nombre 3] [--nom prefixe]` (gratuit,
+  Pixabay). **Des vidéos d'abord** : l'outil cherche des plans filmés (les plus longs et les verticaux en premier) et ne prend
+  des photos que si Pixabay n'a pas de vidéo pour cette recherche. **Au moins la moitié des plans en vidéo** quand Pixabay en
+  a : une suite de photos fait diaporama, de vrais plans filmés tiennent le spectateur. Les photos restent pour ce qu'aucune
+  vidéo ne montre (une époque ancienne, une œuvre, un objet précis : `--photo`). Une image par phrase environ, jamais la même
+  deux fois.
+- **Regarde chaque image avant de l'utiliser** (lis le fichier ; pour une vidéo, sa planche `medias/apercus/<nom>.jpg` : trois
+  images, au début, au milieu et à la fin) : une recherche ramène parfois une personne, un logo, un texte incrusté, une autre
+  chose que le sujet, ou une image d'une autre époque. Pas de personne reconnaissable mise en scène de façon gênante. Une
+  vidéo qui change de sujet en route (la planche le montre) : prends-en une autre, ou commence plus loin (`depart`).
+- **Une vidéo se pose avec sa durée**, telle que l'outil l'affiche : `<Media src="medias/x-1.mp4" duree={12.4} />`. Un plan
+  plus long que la vidéo la reprend alors au début au lieu de rester figé ; mieux vaut un plan plus court que la vidéo.
 - Pour une époque ancienne, cherche « vintage », « old », « 19th century », « painting »… et dis « reconstitution » si l'image
   n'est pas d'époque. Ne présente jamais une image comme une preuve si elle ne l'est pas.
-- `<Media src="medias/x.jpg" mouvement="avant|arriere|gauche|droite|fixe" />`, avec `<Legende texte="…" sous="…" />` pour une
+- `<Media src="medias/x.jpg" mouvement="avant|arriere|gauche|droite|fixe" />` (photo : un lent mouvement de caméra ; vidéo :
+  le mouvement est celui du film, `depart={3}` pour la commencer à 3 s), avec `<Legende texte="…" sous="…" />` pour une
   date, un lieu, un chiffre ; `<POV texte="tu es boulanger en 1789" />` pour le style POV.
 
 ## Ce que chaque format attend (les détails sont dans `moteur/src/formats/*.tsx`)
@@ -127,7 +136,7 @@ si la clé existe.
   (noms de pays en anglais, comme dans world-atlas ; coordonnées vérifiées).
 - **Avant / Après** : `<AvantApres titre avant={{src, etiquette: '1925', texte}} apres={{src, etiquette: "Aujourd'hui", texte}} />`.
 - **Expression** : `<Expression expression sens />` en ouverture, puis l'histoire en images réelles.
-- **Histoire à l'écran** : `<Media src="medias/fond.mp4" assombrir={0.35} />` pendant toute la vidéo (vagues, route de nuit,
+- **Histoire à l'écran** : `<Media src="medias/fond.mp4" duree={…} assombrir={0.35} />` pendant toute la vidéo (vagues, route de nuit,
   pluie, forêt…) et `"sousTitres": "centre"` : la phrase s'affiche en gros au milieu.
 - **Bonhommes, astuce, Et si…, peur** : tout se place dans le plan du format (`<PlanBh>`, `<PlanAstuce>`, `<PlanEtsi>`,
   `<PlanPeur>`). `astuce` et `peur` dessinent leurs propres sous-titres : `"sousTitres": "aucun"`. Pour `peur`, le son de fond

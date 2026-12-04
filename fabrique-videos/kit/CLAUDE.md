@@ -159,7 +159,8 @@ top, chiffres, carte, avantapres, expression, pov, bonhommes, astuce, etsi, peur
 fondhypnotique, illusion, presentateur). Le compte peut préférer certains styles (`styles` dans son état) :
 propose surtout ceux-là. Chaque idée et chaque entrée du plan porte son `style`. Les formats sont prêts dans
 `moteur/src/formats/` (exemple complet : `exemples/styles/vitrine.tsx`) ; les vraies images viennent de `outils/medias.py`
-(Pixabay, gratuit, clé rangée par la page dans `donnees/cle-pixabay.txt`). Sans clé Pixabay, n'utilise pas les styles à
+(Pixabay, gratuit, clé rangée par la page dans `donnees/cle-pixabay.txt`) : **des vidéos d'abord**, au moins la moitié des
+plans quand Pixabay en a, des photos seulement pour le reste (`recettes/styles.md`, « Les images réelles »). Sans clé Pixabay, n'utilise pas les styles à
 images réelles et dis-lui en une phrase où la coller (Coulisses › Argent et clés).
 
 **Les onze styles ajoutés en 2.27** (de `bonhommes` à `illusion`) sont inclus dans Créateur et Pilote. Chacun a sa recette complète dans

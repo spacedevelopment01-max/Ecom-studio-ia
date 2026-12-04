@@ -1,11 +1,13 @@
 // Images réelles : une photo (avec un lent mouvement de caméra) ou une vidéo libre de droits, en plein écran.
 // Les fichiers viennent de outils/medias.py (Pixabay) et sont dans le dossier « medias » de la vidéo.
+// Une vidéo porte sa durée (`duree`, écrite par outils/medias.py) : un plan plus long qu'elle la reprend au début, au lieu de
+// rester figé sur sa dernière image.
 import React from 'react';
-import {AbsoluteFill, Img, OffthreadVideo} from 'remotion';
+import {AbsoluteFill, Img, Loop, OffthreadVideo} from 'remotion';
 import {media, useT, entre, INTER, Etiquette, ressort} from './base';
 
 type Mouvement = 'avant' | 'arriere' | 'gauche' | 'droite' | 'fixe';
-export const Media: React.FC<{src: string; mouvement?: Mouvement; assombrir?: number; flou?: number; depart?: number}> = ({src, mouvement = 'avant', assombrir = 0.25, flou = 0, depart = 0}) => {
+export const Media: React.FC<{src: string; mouvement?: Mouvement; assombrir?: number; flou?: number; depart?: number; duree?: number}> = ({src, mouvement = 'avant', assombrir = 0.25, flou = 0, depart = 0, duree}) => {
 	const t = useT();
 	const video = /\.(mp4|webm|mov)$/i.test(src);
 	const z = mouvement === 'avant' ? 1.06 + t * 0.018 : mouvement === 'arriere' ? 1.22 - t * 0.018 : 1.12;
@@ -13,7 +15,11 @@ export const Media: React.FC<{src: string; mouvement?: Mouvement; assombrir?: nu
 	const style: React.CSSProperties = {width: '100%', height: '100%', objectFit: 'cover', transform: video ? undefined : `scale(${z}) translateX(${x}px)`, filter: flou ? `blur(${flou}px)` : undefined};
 	return (
 		<AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
-			{video ? <OffthreadVideo src={media(src)} muted startFrom={Math.round(depart * 30)} style={style} /> : <Img src={media(src)} style={style} />}
+			{video ? (() => {
+				const film = <OffthreadVideo src={media(src)} muted startFrom={Math.round(depart * 30)} style={style} />;
+				const boucle = duree ? Math.floor((duree - depart) * 30) - 1 : 0;
+				return boucle >= 30 ? <Loop durationInFrames={boucle}>{film}</Loop> : film;
+			})() : <Img src={media(src)} style={style} />}
 			<AbsoluteFill style={{background: `linear-gradient(180deg, rgba(0,0,0,${assombrir + 0.25}) 0%, rgba(0,0,0,${assombrir * 0.4}) 35%, rgba(0,0,0,${assombrir * 0.4}) 60%, rgba(0,0,0,${assombrir + 0.35}) 100%)`}} />
 		</AbsoluteFill>
 	);

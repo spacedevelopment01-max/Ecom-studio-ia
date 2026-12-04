@@ -1,18 +1,26 @@
 #!/usr/bin/env python3
-"""Cherche et télécharge des photos ou des vidéos libres de droits (Pixabay) pour une vidéo. Gratuit.
+"""Cherche et télécharge des vidéos ou des photos libres de droits (Pixabay) pour une vidéo. Gratuit.
 
-  python3 outils/medias.py <dossier_video> "<recherche>" [--video] [--nombre 3] [--nom prefixe]
+  python3 outils/medias.py <dossier_video> "<recherche>" [--photo | --video] [--nombre 3] [--nom prefixe]
 
-La recherche marche mieux en anglais (« old bakery », « paris 1900 »). **Regarde chaque image** avant de
-l'utiliser : une recherche peut ramener une personne, un logo, ou autre chose que le sujet. Les fichiers vont dans <dossier>/medias/ ; la liste
-(avec la page d'origine et l'auteur) est ajoutée à <dossier>/medias.json. Dans plans.tsx : <Media src="medias/<fichier>" />.
+Par défaut, **des vidéos d'abord** (de vrais plans filmés, plus vivants qu'une photo) ; des photos seulement quand Pixabay n'a
+pas de vidéo pour cette recherche. --photo : des photos seulement ; --video : des vidéos seulement.
+La recherche marche mieux en anglais (« old bakery », « paris 1900 »). **Regarde chaque fichier** avant de l'utiliser : une
+recherche peut ramener une personne, un logo, ou autre chose que le sujet. Pour une vidéo, regarde sa planche
+(medias/apercus/<nom>.jpg : trois images, au début, au milieu et à la fin). Les fichiers vont dans <dossier>/medias/ ; la liste
+(avec la page d'origine, l'auteur et la durée) est ajoutée à <dossier>/medias.json. Dans plans.tsx, recopie la ligne affichée :
+<Media src="medias/<fichier>" /> pour une photo, <Media src="medias/<fichier>.mp4" duree={12.4} /> pour une vidéo (avec sa
+durée, un plan plus long que la vidéo la reprend au début au lieu de rester figé).
 Licence Pixabay : usage gratuit, y compris commercial, sans obligation de citer ; interdit de revendre les fichiers seuls
 ou de montrer une personne reconnaissable de façon dégradante.
 La clé (gratuite, sur pixabay.com › API) : variable PIXABAY_API_KEY, ou donnees/cle-pixabay.txt (rangée par la page).
 """
-import json, os, sys, urllib.parse, urllib.request, pathlib
+import json, os, sys, subprocess, urllib.parse, urllib.request, pathlib
 RACINE = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RACINE / 'outils'))
+import systeme
 ENTETES = {'User-Agent': 'curl/8.5.0'}
+DUREE_MIN = 5.0   # une vidéo plus courte se voit trop vite reprendre au début
 
 def cle():
     c = os.environ.get('PIXABAY_API_KEY')
@@ -21,38 +29,100 @@ def cle():
     if not c: print("Clé Pixabay absente : l'utilisateur la colle dans la page (Aide › Ma clé Pixabay, gratuite)."); sys.exit(2)
     return c
 
-def chercher(q, video, nombre):
-    base = 'https://pixabay.com/api/videos/' if video else 'https://pixabay.com/api/'
-    p = {'key': cle(), 'q': q, 'per_page': max(3, nombre * 3), 'safesearch': 'true', 'lang': 'fr' if any(ord(ch) > 127 for ch in q) else 'en'}
-    if not video: p.update({'image_type': 'photo', 'orientation': 'vertical'})
+def demander(base, p):
     req = urllib.request.Request(base + '?' + urllib.parse.urlencode(p), headers=ENTETES)
-    hits = json.loads(urllib.request.urlopen(req, timeout=30).read()).get('hits', [])
-    if not hits and not video:  # pas assez de photos verticales : on accepte toutes les orientations
-        p.pop('orientation'); req = urllib.request.Request(base + '?' + urllib.parse.urlencode(p), headers=ENTETES)
-        hits = json.loads(urllib.request.urlopen(req, timeout=30).read()).get('hits', [])
+    return json.loads(urllib.request.urlopen(req, timeout=30).read()).get('hits', [])
+
+def rendu_video(h):
+    """le fichier vidéo à télécharger (taille moyenne, sinon une autre) et ses dimensions"""
+    v = h.get('videos', {})
+    for k in ('medium', 'large', 'small'):
+        x = v.get(k) or {}
+        if x.get('url'): return x['url'], int(x.get('width') or 0), int(x.get('height') or 0)
+    return None, 0, 0
+
+def ordre_videos(hits):
+    """assez longues d'abord, puis verticales (le format des vidéos courtes), puis les plus longues"""
+    def note(h):
+        _, w, ht = rendu_video(h); d = float(h.get('duration') or 0)
+        return (d >= DUREE_MIN, ht > w, min(d, 30))
+    return sorted(hits, key=note, reverse=True)
+
+def chercher(q, video, nombre):
+    lang = 'fr' if any(ord(ch) > 127 for ch in q) else 'en'
+    p = {'key': cle(), 'q': q, 'per_page': max(6, nombre * 4), 'safesearch': 'true', 'lang': lang}
+    if video:
+        hits = demander('https://pixabay.com/api/videos/', {**p, 'video_type': 'film'}) or demander('https://pixabay.com/api/videos/', p)
+        hits = [h for h in ordre_videos(hits) if rendu_video(h)[0]]
+        return hits[:nombre]
+    hits = demander('https://pixabay.com/api/', {**p, 'image_type': 'photo', 'orientation': 'vertical'})
+    if not hits: hits = demander('https://pixabay.com/api/', {**p, 'image_type': 'photo'})   # pas assez de photos verticales
     return hits[:nombre]
+
+def planche(f, sortie, duree):
+    """trois images de la vidéo (au début, au milieu, à la fin), côte à côte, pour la regarder comme une photo"""
+    ff = systeme.ffmpeg(); morceaux = []
+    for i, k in enumerate((0.12, 0.5, 0.88)):
+        im = sortie.with_name(f'{sortie.stem}-{i}.jpg')
+        subprocess.run([ff, '-v', 'error', '-y', '-ss', f'{max(0.0, duree * k):.2f}', '-i', str(f), '-frames:v', '1', '-vf', 'scale=-2:360', str(im)], check=False)
+        if im.exists(): morceaux.append(im)
+    if not morceaux: return False
+    entrees = sum((['-i', str(m)] for m in morceaux), [])
+    filtre = f'hstack=inputs={len(morceaux)}' if len(morceaux) > 1 else 'null'
+    r = subprocess.run([ff, '-v', 'error', '-y', *entrees, '-filter_complex', filtre, '-q:v', '3', str(sortie)], check=False)
+    for m in morceaux: m.unlink(missing_ok=True)
+    return r.returncode == 0 and sortie.exists()
+
+def telecharger(src, f):
+    """télécharge un fichier en entier (3 essais : un gros fichier vidéo peut être coupé en route) ; False s'il n'arrive pas"""
+    for essai in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(src, headers=ENTETES), timeout=180) as r, open(f, 'wb') as o:
+                attendu = int(r.headers.get('Content-Length') or 0); n = 0
+                while True:
+                    b = r.read(1 << 20)
+                    if not b: break
+                    o.write(b); n += len(b)
+            if not attendu or n == attendu: return True
+        except Exception:
+            pass
+    f.unlink(missing_ok=True)
+    return False
 
 def main():
     a = sys.argv[1:]
     if len(a) < 2: print(__doc__); sys.exit(1)
-    d = pathlib.Path(a[0]); q = a[1]; video = '--video' in a
+    d = pathlib.Path(a[0]); q = a[1]
     nombre = int(a[a.index('--nombre') + 1]) if '--nombre' in a else 3
     prefixe = a[a.index('--nom') + 1] if '--nom' in a else ''.join(ch for ch in q.lower().replace(' ', '-') if ch.isalnum() or ch == '-')[:24]
     (d / 'medias').mkdir(parents=True, exist_ok=True)
     liste = json.loads((d / 'medias.json').read_text(encoding='utf-8')) if (d / 'medias.json').exists() else []
-    hits = chercher(q, video, nombre)
+    if '--photo' in a: video = False; hits = chercher(q, False, nombre)
+    else:
+        video = True; hits = chercher(q, True, nombre)
+        if not hits and '--video' not in a:
+            print(f'Pas de vidéo pour « {q} » : je prends des photos.'); video = False; hits = chercher(q, False, nombre)
     if not hits: print(f'Rien trouvé pour « {q} » : essaie d’autres mots (en anglais).'); return
     for i, h in enumerate(hits, 1):
-        if video:
-            v = h.get('videos', {}); src = (v.get('medium') or {}).get('url') or (v.get('small') or {}).get('url') or (v.get('large') or {}).get('url'); ext = '.mp4'
-        else:
-            src = h.get('largeImageURL') or h.get('webformatURL'); ext = '.jpg'
+        if video: src, w, ht = rendu_video(h); ext = '.mp4'
+        else: src = h.get('largeImageURL') or h.get('webformatURL'); ext = '.jpg'
         if not src: continue
-        nom = f'{prefixe}-{i}{ext}'
-        data = urllib.request.urlopen(urllib.request.Request(src, headers=ENTETES), timeout=120).read()
-        (d / 'medias' / nom).write_bytes(data)
-        liste.append({'fichier': 'medias/' + nom, 'recherche': q, 'page': h.get('pageURL'), 'auteur': h.get('user'), 'type': 'video' if video else 'photo'})
-        print(f'medias/{nom}  ({h.get("tags", "")})')
-    (d / 'medias.json').write_text(json.dumps(liste, ensure_ascii=False, indent=1), encoding='utf-8')
+        nom = f'{prefixe}-{i}{ext}'; f = d / 'medias' / nom
+        if not telecharger(src, f): print(f'medias/{nom} : le téléchargement n’a pas abouti (3 essais), je passe au suivant.'); continue
+        x = {'fichier': 'medias/' + nom, 'recherche': q, 'page': h.get('pageURL'), 'auteur': h.get('user'), 'type': 'video' if video else 'photo'}
+        if video:
+            try: duree = round(systeme.duree(f), 1)
+            except Exception: duree = float(h.get('duration') or 0)
+            x['duree'] = duree
+            ap = d / 'medias' / 'apercus' / (pathlib.Path(nom).stem + '.jpg'); ap.parent.mkdir(exist_ok=True)
+            vu = planche(f, ap, duree)
+            forme = 'verticale' if ht > w else 'horizontale (recadrée au centre)'
+            print(f'medias/{nom}  ({h.get("tags", "")}) : vidéo de {duree:.1f} s, {forme}'
+                  + (f' ; regarde medias/apercus/{ap.name}' if vu else '')
+                  + f' ; dans plans.tsx : <Media src="medias/{nom}" duree={{{duree:.1f}}} />')
+        else:
+            print(f'medias/{nom}  ({h.get("tags", "")}) : photo ; dans plans.tsx : <Media src="medias/{nom}" />')
+        liste.append(x)
+        (d / 'medias.json').write_text(json.dumps(liste, ensure_ascii=False, indent=1), encoding='utf-8')
 
 if __name__ == '__main__': main()
