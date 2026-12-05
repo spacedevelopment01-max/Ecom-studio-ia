@@ -96,3 +96,15 @@ describe("le thème Shopify de Clap", () => {
     expect(lire("LISEZMOI.md")).toContain("Suivre la quantité");
   });
 });
+
+describe("la livraison dite sous les offres", () => {
+  it("l'accueil dit qu'on reçoit le dossier et la clé d'activation juste après l'achat", () => {
+    const T = path.resolve(import.meta.dirname, "../fabrique-videos/theme-shopify");
+    const sec = fs.readFileSync(path.join(T, "sections/clap-offres.liquid"), "utf8");
+    const idx = fs.readFileSync(path.join(T, "templates/index.json"), "utf8");
+    expect(sec).toMatch(/\{%- if s\.livraison != blank %\}/);
+    expect(sec).toMatch(/"id": "livraison"/);
+    expect(idx).toContain("Juste après ton achat, tu reçois par e‑mail le dossier de Clap avec ta clé d'activation.");
+    expect(fs.readFileSync(path.join(T, "assets/clap.css"), "utf8")).toMatch(/\.livraison \{/);
+  });
+});

@@ -74,6 +74,9 @@
 			</article>
 			{%- endfor %}
 		</div>
+		{%- if s.livraison != blank %}
+		<p class="livraison apparait"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg><span>{{ s.livraison | escape }}</span></p>
+		{%- endif %}
 		<p class="sous apparait" style="margin-top:20px;font-size:15.5px">{{ s.note | escape }}</p>
 	</div>
 </section>
@@ -85,6 +88,7 @@
 		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Les offres" },
 		{ "type": "text", "id": "titre", "label": "Titre", "default": "Tu paies une fois. Clap est à toi." },
 		{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Une clé pour toi, sur 2 ordinateurs, et les mises à jour à vie. Elles s'installent d'un clic, sans perdre tes chaînes ni tes vidéos." },
+		{ "type": "text", "id": "livraison", "label": "Phrase sur la livraison, sous les offres", "default": "Juste après ton achat, tu reçois par e‑mail le dossier de Clap avec ta clé d'activation." },
 		{ "type": "textarea", "id": "note", "label": "Texte sous les offres", "default": "Tu commences avec Créateur ? Tu passes à Pilote quand tu veux, en payant seulement la différence." }
 	],
 	"blocks": [

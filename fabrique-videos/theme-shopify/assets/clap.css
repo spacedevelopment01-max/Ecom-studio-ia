@@ -360,6 +360,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .offre li.non::before { content: "—"; color: var(--doux) }
 .offre .btn { width: 100%; margin-top: auto }
 @media (max-width: 740px) { .offres { grid-template-columns: 1fr } }
+.livraison { display: flex; align-items: center; justify-content: center; gap: 10px; width: fit-content; max-width: 100%; margin: 26px auto 0; padding: 11px 18px; border-radius: 99px; background: color-mix(in srgb, var(--vert) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--vert) 30%, transparent); font-weight: 600; font-size: 15.5px; text-align: left }
+.livraison svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--vert); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+@media (max-width: 740px) { .livraison { border-radius: 16px } }
 
 /* ce qu'il te faut à côté */
 .table { overflow-x: auto; border: 1px solid var(--trait); border-radius: 18px; background: var(--surface); max-width: 940px }
