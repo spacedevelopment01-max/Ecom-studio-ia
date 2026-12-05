@@ -435,7 +435,10 @@ L'utilisateur peut installer **la voix gratuite** (Coulisses › Mes vidéos ›
 avant, c'était Qwen) : ni clé, ni abonnement, ni crédit. `python3 outils/voix_libre.py --etat` (gratuit) dit si elle est prête
 (`etat` = "prete"), sur la carte graphique ou le processeur, et sa `vitesse` (secondes de calcul par seconde de voix). Une
 ancienne installation Qwen se voit (`etat` = "ancienne") : le serveur installe la nouvelle tout seul au démarrage et retire
-l'ancienne ; les voix gardent leur nom. Elle parle **30 langues** : français, anglais, espagnol, allemand, italien, portugais,
+l'ancienne ; les voix gardent leur nom. Depuis 2.83, plus rien ne se lit avec l'ancienne : les voix créées sont refaites par la nouvelle d'après leur
+description, une voix pas encore passée à la nouvelle l'est avant de lire une vidéo, et une vidéo pas encore publiée lue par
+l'ancienne revient à « Je fabrique la voix · gratuit » (l'ancienne voix et l'ancien montage rangés dans `ancien-<date>-ancienne-voix/`) :
+au `payer_voix` qui suit, refais le montage en recalant `plans.tsx` sur le nouveau `phrases.txt`. Elle parle **30 langues** : français, anglais, espagnol, allemand, italien, portugais,
 néerlandais, danois, suédois, norvégien, finnois, polonais, russe, grec, turc, arabe, hébreu, hindi, chinois, japonais, coréen,
 vietnamien, thaï, indonésien, malais, tagalog, khmer, lao, birman, swahili. Pour une autre langue, la chaîne garde une voix
 ElevenLabs. Le marqueur interne d'une voix gratuite reste `"moteur": "qwen"` (ancien nom, gardé pour ne rien casser) ; la voix

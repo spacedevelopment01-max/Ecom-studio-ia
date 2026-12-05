@@ -1348,7 +1348,36 @@ function renouvelerVoix() {
 	renouvellementVoix = spawn(PY, [VOIX_LIBRE, '--renouveler', ...(tout ? [] : ['--catalogue-seulement'])], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: ['ignore', 'pipe', 'ignore']});
 	let n = 0; renouvellementVoix.stdout.on('data', (b) => { n += (String(b).match(/"fait"/g) || []).length; });
 	renouvellementVoix.on('error', (e) => { journal('voix gratuite : renouvellement', String(e)); renouvellementVoix = null; });
-	renouvellementVoix.on('close', () => { if (n) journal('voix gratuite : voix passées à la nouvelle version', n); renouvellementVoix = null; });
+	renouvellementVoix.on('close', () => { if (n) journal('voix gratuite : voix passées à la nouvelle version', n); renouvellementVoix = null; if (tout) relireVideosAnciennes(); });
+}
+/** 2.83 : une vidéo pas encore publiée dont la voix a été lue par l'ancienne voix gratuite (Qwen) : sa voix et son montage
+ *  sont rangés dans ancien-<date>/ (jamais effacés), et la carte revient à « Je fabrique la voix · gratuit » : elle sera lue
+ *  par la nouvelle voix, puis remontée. Le propriétaire, 5 décembre 2026 : « toutes les voix qui servent au montage, je n'en
+ *  veux plus de qwen ». Une vidéo publiée, ou déjà envoyée à la publication, garde la sienne. Rend le nombre de vidéos. */
+function relireVideosAnciennes() {
+	let n = 0; const jour = new Date().toISOString().slice(0, 10);
+	for (const {id: c} of liste().comptes || []) {
+		try {
+			n += modifier(c, (e) => {
+				let k = 0;
+				for (const v of Object.values(e.videos || {})) {
+					if (!v || !idSur(v.id) || v.publiee || v.diffusion || P.clapDemandesVideo(e, v.id).length) continue;
+					const dv = path.join(dossier(c), 'videos', v.id), info = json(path.join(dv, 'voix_libre.json'), null);
+					if (!info || !/qwen/i.test(String(info.modele || '')) || !fs.existsSync(path.join(dv, 'voix.mp3'))) continue;
+					const A = path.join(dv, `ancien-${jour}-ancienne-voix`); fs.mkdirSync(A, {recursive: true});
+					const noms = new Set(['voix.mp3', 'voix_libre.json', 'voix_finale.wav', 'minutage.json', 'phrases.txt', 'controle.txt', 'video.mp4', 'controle.jpg']);
+					for (const f of [v.video?.fichier, v.video?.planche, v.video?.couverture]) if (f) noms.add(path.basename(String(f)));
+					for (const f of noms) { const s = path.join(dv, f); if (fs.existsSync(s) && fs.statSync(s).isFile()) fs.renameSync(s, path.join(A, f)); }
+					delete v.voix; delete v.video; delete v.controle; delete v.voix_disque;
+					if (v.prix_voix == null) v.prix_voix = 0;
+					k++;
+				}
+				return k;
+			}) || 0;
+		} catch (x) { journal('voix gratuite : vidéos à relire', c, String(x)); }
+	}
+	if (n) journal('voix gratuite : vidéos rendues à la nouvelle voix', n);
+	return n;
 }
 /** les voix gratuites prêtes de Clap (voix-gratuites/), sans leur consigne de fabrication */
 const catalogueVoix = () => json(path.join(RACINE, 'voix-gratuites', 'catalogue.json'), []).map(({creation, ...x}) => x);
