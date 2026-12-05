@@ -42,12 +42,13 @@ describe("les conditions de vente dans Clap", () => {
     const { lic } = await licence(null);
     expect((await lic.activer("lea@exemple.fr", "1001", undefined)).erreur).toMatch(/conditions/);
   });
-  it("la page propose la case, la page des conditions est servie sans licence, et rien n'est vendu avec « À compléter »", () => {
+  it("la page propose la case, la page des conditions est servie sans licence, et un « À compléter » est signalé à l'emballage", () => {
     expect(lire("app/page.html")).toMatch(/J’ai lu et j’accepte les <a href="\/conditions"/);
     const s = lire("app/serveur.mjs");
     expect(s).toMatch(/u\.pathname === '\/conditions'/);
     expect(s).toMatch(/'POST \/api\/conditions'/);
     expect(fs.existsSync(path.join(KIT, "app", "conditions.html"))).toBe(true);
-    expect(lire("emballer.sh")).toMatch(/app\/conditions\.html contient encore « À compléter »/);
+    expect(lire("emballer.sh")).toMatch(/Attention : app\/conditions\.html contient encore « À compléter »/);
+    expect(lire("app/conditions.html")).toMatch(/édité par la société Clap/);
   });
 });

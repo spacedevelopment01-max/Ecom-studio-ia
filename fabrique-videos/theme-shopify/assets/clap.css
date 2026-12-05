@@ -362,6 +362,16 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .pastille { position: absolute; top: -13px; left: 28px; background: var(--craie); color: #13152b; font: 700 12px/1 var(--mono); letter-spacing: .08em; padding: 8px 12px; border-radius: 99px }
 .prix { font: 800 60px/1 var(--titre); letter-spacing: -0.035em; font-variant-numeric: tabular-nums }
 .prix small { font: 500 21px var(--texte); color: var(--doux); letter-spacing: 0; margin-left: 6px }
+/* « Payé une seule fois » : les gens ne lisent pas les petits textes, donc une pastille jaune qui bat doucement et qu'un reflet traverse */
+.une-fois { justify-self: start; position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; margin: -6px 0 0;
+	padding: 9px 16px 9px 12px; border-radius: 99px; background: var(--craie); color: #13152b; font: 800 17px/1 var(--texte); letter-spacing: .01em;
+	box-shadow: 0 0 0 0 rgba(255, 207, 51, .7); animation: une-fois-bat 2.2s ease-out infinite }
+.une-fois svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; flex: none }
+.une-fois::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .75) 50%, transparent 65%);
+	transform: translateX(-120%); animation: une-fois-reflet 3.3s ease-in-out infinite }
+@keyframes une-fois-bat { 0% { box-shadow: 0 0 0 0 rgba(255, 207, 51, .75); transform: scale(1) } 18% { transform: scale(1.06) } 36% { transform: scale(1) } 70%, 100% { box-shadow: 0 0 0 14px rgba(255, 207, 51, 0) } }
+@keyframes une-fois-reflet { 0%, 55% { transform: translateX(-120%) } 85%, 100% { transform: translateX(120%) } }
+@media (prefers-reduced-motion: reduce) { .une-fois, .une-fois::after { animation: none } }
 .offre ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; font-size: 15.5px }
 .offre li { position: relative; padding-left: 24px }
 .offre li::before { content: "✓"; color: var(--vert); font-weight: 800; position: absolute; left: 0; top: 0 }

@@ -46,9 +46,10 @@ REPERE = b'\r\n::CLAP-ARCHIVE::\r\n'   # Windows : la ligne qui sépare les lign
 import time as _t
 DATE = _t.gmtime()[:5] + (_t.gmtime()[5] // 2 * 2,)
 
-# les conditions de vente que Clap fait accepter (app/conditions.html) : jamais vendues avec un passage « À compléter »
+# les conditions de vente que Clap fait accepter (app/conditions.html) : un passage « À compléter » est signalé (le vendeur a
+# choisi, le 5 décembre 2026, de vendre sans attendre et de compléter ensuite)
 if os.environ.get('PERSO') != '1' and 'À compléter' in pathlib.Path('app/conditions.html').read_text(encoding='utf-8'):
-    raise SystemExit('Paquets à vendre refusés : app/conditions.html contient encore « À compléter » (ton nom, ta société, le médiateur, ta règle de remboursement…). Remplis-les, ainsi que la page du site, puis recommence.')
+    print('Attention : app/conditions.html contient encore « À compléter » (le médiateur…). Les paquets sont faits ; complète-les dès que possible, puis refais-les.')
 
 def compresser_js(code, nom):
     """Le code du serveur et de la page, compressé : sans commentaires ni noms parlants (plus difficile à recopier).

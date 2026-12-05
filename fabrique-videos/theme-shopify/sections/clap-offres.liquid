@@ -57,7 +57,10 @@
 				<span class="pastille">{{ b.pastille | escape }}</span>
 				{%- endif %}
 				<div><h3>{{ b.nom | escape }}</h3><p class="sous" style="margin-top:6px;font-size:16px">{{ b.accroche | escape }}</p></div>
-				<p class="prix">{{ prix }}<small>{{ b.mention | escape }}</small></p>
+				<p class="prix">{{ prix }}</p>
+				{%- if b.mention != blank %}
+				<p class="une-fois"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Payé {{ b.mention | escape }}</p>
+				{%- endif %}
 				<ul>
 					{{ inclus }}{{ non_inclus }}
 				</ul>
