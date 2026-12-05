@@ -13,12 +13,6 @@
 
 	if (!calme) doc.classList.add('js');
 
-	// le son de la vidéo de l'ouverture
-	const son = (r) => {
-		const v = r.querySelector('#video'), b = r.querySelector('#son'); if (!v || !b) return;
-		b.addEventListener('click', () => { v.muted = !v.muted; if (!v.muted) { v.currentTime = 0; v.play().catch(() => {}); } b.textContent = v.muted ? '🔊 Mettre le son' : '🔇 Couper le son'; });
-	};
-
 	// le simulateur de revenus (montants pour 1 000 vues, en euros, public français)
 	const simulateur = (r) => {
 		const $ = (id) => r.querySelector('#' + id); if (!$('s_chaines')) return;
@@ -217,7 +211,7 @@
 			if (prix && o) prix.firstChild.textContent = o.dataset.prix; });
 	};
 
-	const PARTIES = [son, simulateur, apparitions, boucle, galerie, langues, machine, demo, voix, produit];
+	const PARTIES = [simulateur, apparitions, boucle, galerie, langues, machine, demo, voix, produit];
 	const lancer = (r) => PARTIES.forEach((f) => { try { f(r); } catch (e) { console.error(e); } });
 	const demarrer = () => lancer(document);
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer); else demarrer();

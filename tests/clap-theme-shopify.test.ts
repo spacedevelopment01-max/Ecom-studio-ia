@@ -108,3 +108,15 @@ describe("la livraison dite sous les offres", () => {
     expect(fs.readFileSync(path.join(T, "assets/clap.css"), "utf8")).toMatch(/\.livraison \{/);
   });
 });
+
+describe("la vidéo de l'ouverture, toujours sans son", () => {
+  // le propriétaire, 5 décembre 2026 : « enlève le mettre le son, coupe le son »
+  it("n'a plus de bouton « Mettre le son », et reste muette", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    const T = path.join(__dirname, "../fabrique-videos/theme-shopify");
+    const o = fs.readFileSync(path.join(T, "sections/clap-ouverture.liquid"), "utf8");
+    expect(o).not.toContain('id="son"');
+    expect(o).toMatch(/<video id="video"[^>]* muted /);
+    expect(fs.readFileSync(path.join(T, "assets/clap.js"), "utf8")).not.toMatch(/querySelector\('#son'\)/);
+  });
+});

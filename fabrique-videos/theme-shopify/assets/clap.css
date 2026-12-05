@@ -102,8 +102,6 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 	box-shadow: 0 40px 90px -30px color-mix(in srgb, var(--cobalt) 70%, transparent), 0 0 0 8px rgba(255,255,255,.03); animation: flotte 6s ease-in-out 2s infinite }
 @keyframes flotte { 50% { transform: translateY(-10px) } }
 .telephone video { width: 100%; height: 100%; object-fit: cover; border-radius: 29px; display: block; background: #000 }
-.son { position: absolute; right: 22px; bottom: 22px; border: 0; border-radius: 99px; padding: 10px 15px; font: 600 13px var(--texte); background: rgba(0,0,0,.68); color: #fff; cursor: pointer; backdrop-filter: blur(6px); transition: transform .2s }
-.son:hover { transform: scale(1.05) }
 .enregistre { position: absolute; left: 24px; top: 24px; font: 700 11px/1 var(--mono); letter-spacing: .12em; color: #fff; background: rgba(0,0,0,.55); padding: 7px 10px; border-radius: 99px; display: flex; align-items: center; gap: 7px }
 .enregistre::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #ff4d4d; animation: clignote 1.4s steps(2) infinite }
 @keyframes clignote { 50% { opacity: .15 } }
