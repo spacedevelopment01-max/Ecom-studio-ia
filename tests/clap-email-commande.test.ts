@@ -22,4 +22,8 @@ describe("l'e-mail de commande de Clap", () => {
     expect((await rendre("CLAP-PASSAGE-PILOTE")).trim()).toBe("");
     expect((await rendre("CLAP-NOUVEAUTE-3D")).trim()).toBe("");
   });
+  it("visible dans l'aperçu de Shopify, fait avec une commande d'exemple (produit sans référence Clap)", async () => {
+    expect(await rendre("")).toContain("installer-clap.mp4");
+    expect(await rendre("EXEMPLE-123")).toContain("Télécharger pour Windows");
+  });
 });

@@ -1,13 +1,15 @@
 {%- comment -%}
   Clap : le morceau à coller dans Shopify › Paramètres › Notifications › « Confirmation de commande » (modifier le code),
-  juste après le message de remerciement. Il ne s'affiche que si la commande contient Clap Créateur ou Clap Pilote
-  (pas pour un passage à Pilote ni une nouveauté, qui s'installent seuls depuis Clap).
+  juste après le message de remerciement (sans rien effacer du modèle). Il s'affiche pour toute commande, sauf celle qui ne
+  contient qu'un passage à Pilote ou des nouveautés (ils s'installent seuls depuis Clap) : ainsi l'aperçu de Shopify,
+  fait avec une commande d'exemple, le montre aussi.
   La vidéo ne peut pas jouer dans un e-mail (Gmail, Outlook et les téléphones le refusent) : l'image porte un bouton
   lecture, et un clic ouvre la vidéo dans le navigateur.
 {%- endcomment -%}
 {%- assign clap_achete = false -%}
 {%- for line in line_items -%}
-  {%- if line.sku == 'CLAP-CREATEUR' or line.sku == 'CLAP-PILOTE' -%}{%- assign clap_achete = true -%}{%- endif -%}
+  {%- assign sku = line.sku | default: '' -%}
+  {%- unless sku == 'CLAP-PASSAGE-PILOTE' or sku contains 'CLAP-NOUVEAUTE-' -%}{%- assign clap_achete = true -%}{%- endunless -%}
 {%- endfor -%}
 {%- if clap_achete -%}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 8px">
