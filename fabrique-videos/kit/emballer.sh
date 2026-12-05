@@ -239,6 +239,10 @@ if vente:
     base = {k: vente[k] for k in ('service', 'boutique', 'url_achat', 'variantes', 'maj') if vente.get(k)}
     base['offres'] = {o: empreinte(s) for o, s in SECRET.items()}
 adresse = lambda nom: (vente.get('adresse_fichiers', '').rstrip('/') + '/' + nom) if vente else nom
+# les paquets de mise à jour et de nouveauté passent par le service (/paquet/<nom>), joignable sans chiffrement : certains
+# ordinateurs refusent le certificat du rangement public (Python de Clap avant 2.86) ; l'empreinte (sha256) de maj.json, lue par
+# une connexion chiffrée, contrôle chaque paquet avant son installation
+adresse_paquet = lambda nom: ('http://' + re.sub(r'^https?://', '', vente['service']).rstrip('/') + '/paquet/' + nom) if vente and vente.get('service') and 'A_REMPLIR' not in vente['service'] else adresse(nom)
 liste = {'version': v, 'notes': pathlib.Path('vendeur/notes.txt').read_text(encoding='utf-8').strip().split('\n\n')[-1] if pathlib.Path('vendeur/notes.txt').exists() else '', 'paquets': {}, 'telechargements': {}}
 for nom, auto in (('createur', False), ('pilote', True)):
     offres = ([SECRET['createur'], SECRET['pilote']] if nom == 'createur' else [SECRET['pilote']]) if vente else ['']
@@ -252,7 +256,7 @@ for nom, auto in (('createur', False), ('pilote', True)):
         print(f'   vérifié : aucune des {verifier_rien_en_clair(z, textes)} phrases témoins des consignes n’est en clair')
         liste['telechargements'][nom][s] = {'url': adresse(z.name), 'sha256': hashlib.sha256(z.read_bytes()).hexdigest()}
     z = paquet_maj(f'clap-{nom}-{v}-maj.zip', F, extras); verifier_rien_en_clair(z, textes)
-    liste['paquets'][nom] = {'url': adresse(z.name), 'sha256': hashlib.sha256(z.read_bytes()).hexdigest()}
+    liste['paquets'][nom] = {'url': adresse_paquet(z.name), 'sha256': hashlib.sha256(z.read_bytes()).hexdigest()}
 # les nouveautés : un paquet par nouveauté (consignes chiffrées), et leur fiche dans la liste (catalogue : vendeur/nouveautes.json)
 cat = json.loads(pathlib.Path('vendeur/nouveautes.json').read_text(encoding='utf-8')) if pathlib.Path('vendeur/nouveautes.json').exists() else []
 liste['nouveautes'] = []
@@ -274,7 +278,7 @@ for n in cat:
                 ecrire(f, f'clap/{p.as_posix()}', contenu(p, True))
     verifier_rien_en_clair(z, textes)
     fiche = {k: n[k] for k in ('id', 'nom', 'description', 'prix', 'image', 'variante') if k in n and 'A_REMPLIR' not in str(n[k])}
-    liste['nouveautes'].append({**fiche, 'paquet': {'url': adresse(z.name), 'sha256': hashlib.sha256(z.read_bytes()).hexdigest()}})
+    liste['nouveautes'].append({**fiche, 'paquet': {'url': adresse_paquet(z.name), 'sha256': hashlib.sha256(z.read_bytes()).hexdigest()}})
     print(f'Nouveauté prête : {z}')
 pathlib.Path('dist/maj.json').write_text(json.dumps(liste, ensure_ascii=False, indent=1), encoding='utf-8')
 print('Liste des versions prête : dist/maj.json (à mettre en ligne à l’adresse « maj », avec les paquets dans « adresse_fichiers »)')

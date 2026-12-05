@@ -14,6 +14,10 @@
 //   /tel       {licence, ordinateur, cle, adresse}            -> le lien fixe du téléphone mène désormais à cette adresse
 // et GET /telecharger?commande=…&email=…&systeme=windows|mac  -> le paquet de Clap de cet acheteur (dernière version)
 // et GET /tel/<clé>[?ajouter=1][&suite=/…]                  -> Clap sur le téléphone depuis partout (vers l'adresse du jour)
+// et GET /paquet/<nom>.zip                                 -> un paquet de mise à jour ou de nouveauté, relu depuis le rangement
+//              public (R2) : un second chemin pour les ordinateurs dont la liste de certificats refuse celui du rangement
+//              (Python de Clap, avant 2.86). Joignable aussi sans chiffrement : le paquet est contrôlé par son empreinte,
+//              venue de maj.json par une connexion chiffrée, avant d'être installé.
 //
 // Ce que Shopify vend (référence, « SKU », de chaque produit) : CLAP-CREATEUR, CLAP-PILOTE, CLAP-PASSAGE-PILOTE (Créateur ->
 // Pilote) et CLAP-NOUVEAUTE-<id> (une nouveauté, ex. CLAP-NOUVEAUTE-3D).
@@ -168,6 +172,18 @@ async function telecharger(env, u) {
 	return f ? Response.redirect(f, 302) : page('Le téléchargement n’est pas encore prêt : réessaie dans un moment.', 503);
 }
 
+const NOM_PAQUET = /^(clap-(createur|pilote)-\d+(\.\d+)*-maj|nouveaute-[a-z0-9-]{1,40}-\d+(\.\d+)*)\.zip$/;
+export const nomPaquetOk = (n) => NOM_PAQUET.test(String(n || ''));
+async function paquet(env, nom) {
+	if (!nomPaquetOk(nom)) return new Response('Paquet inconnu.', {status: 404});
+	const base = String(env.MAJ_URL || '').replace(/[^/]+$/, '');
+	const r = await fetch(base + nom);
+	if (!r.ok) return new Response('Paquet introuvable.', {status: r.status === 404 ? 404 : 502});
+	const h = new Headers({'Content-Type': 'application/zip', 'Cache-Control': 'public, max-age=86400'});
+	const l = r.headers.get('Content-Length'); if (l) h.set('Content-Length', l);
+	return new Response(r.body, {status: 200, headers: h});
+}
+
 // ——— Clap sur le téléphone depuis partout (app/partout.mjs) : le lien fixe /tel/<clé> mène à l'adresse du jour ———
 // Clap inscrit l'adresse de son passage (https://….trycloudflare.com/t/<code>/) sous l'empreinte de sa clé ; la clé elle-même
 // n'est jamais rangée. Un ordinateur n'a qu'un lien à la fois : une nouvelle clé (nouveau code secret) efface l'ancien.
@@ -227,6 +243,7 @@ export default {
 		try {
 			if (req.method === 'GET' && u.pathname === '/telecharger') return await telecharger(env, u);
 			if (req.method === 'GET' && u.pathname === '/') return ok(200, {service: 'licences Clap'});
+			const pq = u.pathname.match(/^\/paquet\/([^/]+)$/); if (req.method === 'GET' && pq) return await paquet(env, pq[1]);
 			const t = u.pathname.match(/^\/tel\/([^/]+)\/?$/); if (req.method === 'GET' && t) return await ouvrirTel(env, u, t[1]);
 			if (req.method !== 'POST') return ok(405, {erreur: 'Méthode refusée.'});
 			const corps = await req.json().catch(() => ({}));

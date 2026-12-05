@@ -118,8 +118,12 @@ def materiel():
         estimation = ('Sur le processeur (ta carte graphique est trop petite pour aller plus vite) : ' if c else 'Sur le processeur : ') + \
                      'environ 3 à 8 minutes pour une vidéo de 40 secondes, selon l’ordinateur. Je le mesure à la fin de l’installation.'
     pb = None
-    if ram is not None and ram < 7.5:
-        pb = f'Cet ordinateur a {ram:g} Go de mémoire vive : il en faut au moins 8 pour la voix gratuite.'
+    # depuis 2.86, le mode petite mémoire (chargement_petite_memoire) fait tourner la voix avec environ 1 Go de mémoire propre :
+    # la limite passe de 7,5 Go (un ordinateur de 8 Go, qui en affiche souvent 7,4, était refusé) à 3,5 Go
+    if ram is not None and ram < 3.5:
+        pb = f'Cet ordinateur a {ram:g} Go de mémoire vive : il en faut au moins 4 pour la voix gratuite.'
+    elif ram is not None and ram < 12 and not sur_carte:
+        estimation += ' Avec la mémoire de cet ordinateur, la voix lit son modèle sur le disque (mode petite mémoire) : ça peut prendre un peu plus de temps.'
     return {'appareil': 'carte' if sur_carte else 'processeur', 'carte': c, 'ram_go': ram, 'coeurs': coeurs, 'modele': MODELE,
             'taille_go': taille, 'estimation': estimation, 'impossible': pb}
 
@@ -281,9 +285,98 @@ def chargement_leger():
     V.VoxCPM2Model.from_local = classmethod(from_local)
 
 
+def memoire_go():
+    """(mémoire totale, mémoire libre) de l'ordinateur, en Go ; (None, None) si on ne sait pas la lire"""
+    try:
+        if os.name == 'nt':
+            import ctypes
+            class M(ctypes.Structure):
+                _fields_ = [('dwLength', ctypes.c_ulong), ('dwMemoryLoad', ctypes.c_ulong), ('ullTotalPhys', ctypes.c_ulonglong),
+                            ('ullAvailPhys', ctypes.c_ulonglong), ('ullTotalPageFile', ctypes.c_ulonglong), ('ullAvailPageFile', ctypes.c_ulonglong),
+                            ('ullTotalVirtual', ctypes.c_ulonglong), ('ullAvailVirtual', ctypes.c_ulonglong), ('ullAvailExtendedVirtual', ctypes.c_ulonglong)]
+            m = M(); m.dwLength = ctypes.sizeof(M)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)): return m.ullTotalPhys / 1e9, m.ullAvailPhys / 1e9
+        elif os.path.exists('/proc/meminfo'):
+            I = {l.split(':')[0]: int(l.split()[1]) * 1024 for l in open('/proc/meminfo') if ':' in l}
+            return I['MemTotal'] / 1e9, I.get('MemAvailable', I.get('MemFree', 0)) / 1e9
+        elif sys.platform == 'darwin':
+            total = int(subprocess.run(['sysctl', '-n', 'hw.memsize'], capture_output=True, text=True, timeout=5).stdout.strip())
+            return total / 1e9, None
+    except Exception: pass
+    return None, None
+
+
+def petite_memoire_voulue():
+    """Le mode « petite mémoire » seulement pour les ordinateurs qui en manquent : moins de 12 Go en tout, ou moins de 7 Go
+    libres au moment de charger la voix. Les autres gardent le chargement habituel (un peu plus rapide)."""
+    f = os.environ.get('CLAP_VOIX_PETITE_MEMOIRE')
+    if f in ('0', '1'): return f == '1'
+    total, libre = memoire_go()
+    return (total is not None and total < 12) or (libre is not None and libre < 7)
+
+
+def chargement_petite_memoire():
+    """VoxCPM2 lu directement dans son fichier, sans le recopier en mémoire : ses poids sont déjà rangés dans leur précision
+    finale (bf16), le modèle naît vide (« meta ») et chaque poids devient une simple fenêtre sur le fichier. L'ordinateur ne
+    garde en mémoire que les morceaux qu'il lit, et peut les relâcher s'il en manque : environ 1,2 Go de mémoire propre au plus
+    fort, contre 5,6 Go pour le chargement habituel (mesuré le 5 décembre 2026), avec les mêmes poids, donc le même son. Seuls
+    les petits tableaux de calcul des positions (« rope », environ 100 Mo) sont fabriqués en mémoire, comme d'habitude."""
+    import json, struct
+    import numpy as np, torch
+    from voxcpm.model import voxcpm2 as V
+    from voxcpm.modules.minicpm4 import model as MM
+    def from_local(cls, path, optimize=True, training=False, device=None, lora_config=None):
+        with open(os.path.join(path, 'config.json'), 'r', encoding='utf-8') as f: config = V.VoxCPMConfig.model_validate_json(f.read())
+        tokenizer = V.LlamaTokenizerFast.from_pretrained(path)
+        avc = getattr(config, 'audio_vae_config', None)
+        rope_init = MM.MiniCPMLongRoPE.__init__
+        def rope_cpu(self, *a, **k):
+            with torch.device('cpu'): rope_init(self, *a, **k)
+        MM.MiniCPMLongRoPE.__init__ = rope_cpu
+        lm = V.get_dtype(config.dtype); avant = torch.get_default_dtype()
+        try:
+            with torch.device('meta'):
+                audio_vae = V.AudioVAEV2(config=avc) if avc else V.AudioVAEV2()
+                torch.set_default_dtype(lm)
+                model = cls(config, tokenizer, audio_vae, None, device=device)
+        finally:
+            torch.set_default_dtype(avant); MM.MiniCPMLongRoPE.__init__ = rope_init
+        poids = {}
+        f = os.path.join(path, 'model.safetensors')
+        with open(f, 'rb') as h: n = struct.unpack('<Q', h.read(8))[0]; tete = json.loads(h.read(n))
+        brut = np.memmap(f, dtype=np.uint8, mode='r')
+        T = {'BF16': (np.uint16, torch.bfloat16), 'F16': (np.float16, None), 'F32': (np.float32, None)}
+        for k, v in tete.items():
+            if k == '__metadata__': continue
+            a, b = v['data_offsets']; npd, vue = T[v['dtype']]
+            t = torch.from_numpy(brut[8 + n + a: 8 + n + b].view(npd).reshape(v['shape']))
+            t = t.view(vue) if vue is not None else t
+            poids[k] = t if t.dtype == lm else t.to(lm)
+        st = os.path.join(path, 'audiovae.safetensors')
+        if os.path.exists(st):
+            from safetensors import safe_open
+            with safe_open(st, framework='pt', device='cpu') as g:
+                for k in g.keys(): poids['audio_vae.' + k] = g.get_tensor(k).float()
+        else:
+            ck = torch.load(os.path.join(path, 'audiovae.pth'), map_location='cpu', weights_only=True, mmap=True)
+            for k, t in ck.get('state_dict', ck).items(): poids['audio_vae.' + k] = t.float()
+        model.load_state_dict(poids, strict=False, assign=True)
+        # comme le chargement habituel (« model.to(précision) ») : les tableaux de calcul hors du fichier passent en bf16, sauf
+        # ceux du décodeur audio, qui reste en grande précision ; sans cela le son changerait un peu
+        for nom, mod in model.named_modules():
+            if nom == 'audio_vae' or nom.startswith('audio_vae.'): continue
+            for b, t in list(mod._buffers.items()):
+                if t is not None and t.is_floating_point() and t.dtype != lm and f'{nom}.{b}'.lstrip('.') not in poids: mod._buffers[b] = t.to(lm)
+        vides = [x for x, p in list(model.named_parameters()) + list(model.named_buffers()) if p.is_meta]
+        if vides: raise RuntimeError('poids absents du fichier : ' + ', '.join(vides[:5]))
+        return model.eval().optimize(disable=not optimize)
+    from_local._clap_petite = True
+    V.VoxCPM2Model.from_local = classmethod(from_local)
+
+
 MANQUE_MEMOIRE = re.compile(r'not enough memory|DefaultCPUAllocator|out of memory|MemoryError|Unable to allocate|bad_alloc', re.I)
-MSG_MEMOIRE = ('Ton ordinateur n’a plus assez de mémoire libre pour la voix gratuite (il lui faut environ 6 Go). Ferme les autres '
-               'programmes ouverts (navigateur, jeux, montage…), puis réessaie.')
+MSG_MEMOIRE = ('Ton ordinateur n’a plus assez de mémoire libre pour la voix gratuite, même en mode petite mémoire (il lui faut '
+               'environ 2 Go libres). Ferme les autres programmes ouverts (navigateur, jeux, montage…), puis réessaie.')
 
 
 def charger():
@@ -308,10 +401,16 @@ def charger():
             w, sr = soundfile.read(str(f), dtype='float32', always_2d=True)
             return torch.from_numpy(w.T.copy()), sr
         torchaudio.load = _lire_son
+        petite = appareil == 'cpu' and petite_memoire_voulue()
         if appareil == 'cpu':
-            try: chargement_leger()
+            try: chargement_petite_memoire() if petite else chargement_leger()
             except Exception: pass
-        _modele = VoxCPM(voxcpm_model_path=_chemin(), enable_denoiser=False, optimize=False, device=appareil)
+        try: _modele = VoxCPM(voxcpm_model_path=_chemin(), enable_denoiser=False, optimize=False, device=appareil)
+        except Exception as e:
+            # la mémoire a manqué quand même (beaucoup de programmes ouverts) : on réessaie en lisant la voix dans son fichier
+            if petite or appareil != 'cpu' or not MANQUE_MEMOIRE.search(f'{type(e).__name__} {e}'): raise
+            import gc; gc.collect(); chargement_petite_memoire()
+            _modele = VoxCPM(voxcpm_model_path=_chemin(), enable_denoiser=False, optimize=False, device=appareil)
     return _modele
 
 

@@ -42,6 +42,61 @@ A_LUI = ('systeme', 'moteur/node_modules', 'moteur/public/courante', 'moteur/src
 
 def garde(r): return any(r == g.rstrip('/') or r.startswith(g) for g in GARDER)
 
+def telecharger(url, z):
+    """Le paquet, par plusieurs chemins : certains ordinateurs refusent un certificat que leur liste ne connaît pas (« certificate
+    has expired », « unable to get local issuer certificate »). Après Python et sa liste, la liste de certificats tenue à jour
+    (certifi), puis curl (celui du système, qui sait chercher le certificat qui manque). Quel que soit le chemin, l'empreinte
+    du paquet est contrôlée ensuite : rien d'autre que le bon paquet n'est installé."""
+    import ssl
+    entete = {'User-Agent': 'Clap'}
+    def par_urllib(ctx=None):
+        req = urllib.request.Request(url, headers=entete)
+        with urllib.request.urlopen(req, timeout=120, context=ctx) as r, open(z, 'wb') as f: shutil.copyfileobj(r, f)
+    erreurs = []
+    try: return par_urllib()
+    except Exception as e: erreurs.append(e)
+    if not url.startswith('https:'): raise erreurs[0]
+    try:
+        import certifi
+        return par_urllib(ssl.create_default_context(cafile=certifi.where()))
+    except Exception as e: erreurs.append(e)
+    curl = shutil.which('curl.exe' if WIN else 'curl') or shutil.which('curl')
+    if curl:
+        r = subprocess.run([curl, '-sSfL', '--retry', '2', '-A', 'Clap', '-o', str(z), url], capture_output=True, text=True, timeout=900)
+        if r.returncode == 0 and z.exists() and z.stat().st_size: return
+    raise erreurs[0]
+
+def relancer_si_ancienne(ping='http://127.0.0.1:4317/api/ping', attente=4):
+    """Après une mise à jour : le Clap ouvert tourne encore avec l'ancienne version. Le lanceur l'arrête et démarre la nouvelle,
+    sans ouvrir de fenêtre de plus (la page déjà ouverte se recharge toute seule) : le client n'a rien à faire. Au démarrage
+    normal de Clap, la version qui tourne est celle du disque : rien ne se passe. Lancé à part, après un court délai, pour que
+    l'installation finisse d'abord ; il survit à l'arrêt de l'ancien Clap."""
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(ping, timeout=3) as r: j = json.loads(r.read().decode('utf-8'))
+    except Exception: return False
+    lancee, attendue = str(j.get('lancee') or ''), (RACINE / 'VERSION').read_text(encoding='utf-8').strip() if (RACINE / 'VERSION').exists() else ''
+    if not j.get('clap') or not attendue or lancee == attendue: return False
+    if WIN:
+        ps1 = RACINE / 'lanceurs' / 'lanceur.ps1'
+        if not ps1.exists(): return False
+        psh = os.path.join(os.environ.get('SystemRoot', r'C:\Windows'), 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+        env = {**os.environ, 'CLAP_LANCEUR': str(ps1)}
+        cmd = [psh, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', f'Start-Sleep -Seconds {int(attente)}; & $env:CLAP_LANCEUR -Fond']
+        # CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW, et si possible CREATE_BREAKAWAY_FROM_JOB (hors du groupe que Node arrête avec lui)
+        for drapeaux in (0x00000200 | 0x08000000 | 0x01000000, 0x00000200 | 0x08000000):
+            try:
+                subprocess.Popen(cmd, env=env, cwd=str(RACINE), creationflags=drapeaux,
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
+                break
+            except OSError:
+                if drapeaux == 0x00000200 | 0x08000000: raise
+    else:
+        sh = RACINE / 'lanceurs' / 'lanceur.sh'
+        if not sh.exists(): return False
+        subprocess.Popen(['/bin/bash', '-c', f'sleep {int(attente)}; exec /bin/bash "$0" --fond', str(sh)], cwd=str(RACINE), start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
+    return True
+
 def completer():
     """Ce que « Installer Clap » fabrique chez le client et qu'une mise à jour n'apporte pas (les .wav ne sont pas dans les
     paquets ; les paquets Python ne sont installés qu'à l'installation)."""
@@ -56,6 +111,8 @@ def completer():
     except OSError: pass
     try: rafraichir_icones()
     except (OSError, subprocess.SubprocessError): pass
+    try: relancer_si_ancienne()
+    except (OSError, ValueError, subprocess.SubprocessError): pass
 
 def rafraichir_icones():
     """Une nouvelle icône (app/images) remplace l'ancienne là où le système l'a copiée ou gardée en mémoire : sous Windows, les
@@ -164,8 +221,7 @@ def main():
     T = RACINE / 'donnees' / 'maj'; shutil.rmtree(T, ignore_errors=True); T.mkdir(parents=True)
     z = T / 'clap.zip'
     print('Téléchargement…', flush=True)
-    req = urllib.request.Request(url, headers={'User-Agent': 'Clap'})
-    with urllib.request.urlopen(req, timeout=120) as r, open(z, 'wb') as f: shutil.copyfileobj(r, f)
+    telecharger(url, z)
     h = hashlib.sha256(z.read_bytes()).hexdigest()
     if h != attendu: sys.exit('Le paquet téléchargé est abîmé ou n’est pas le bon (empreinte différente) : rien n’a été changé.')
     N = T / 'nouveau'

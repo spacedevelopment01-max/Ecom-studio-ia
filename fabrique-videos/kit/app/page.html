@@ -305,6 +305,8 @@ select.champ { appearance: auto }
 .idee b { display: block; font-weight: 600; font-size: 14.5px }
 .idee small { color: var(--pale); font-size: 12.5px }
 .idee small.chaud { color: var(--craie) }
+/* sur téléphone : le texte de l'idée prend toute la largeur, le choix du style et « Tourner » passent en dessous */
+@media (max-width: 640px) { .idee { grid-template-columns: 1fr; gap: 8px } .idee > .rangee { justify-content: flex-start !important; flex-wrap: wrap } .idee > .rangee > select { flex: 1; min-width: 0 } }
 .puces { display: flex; flex-wrap: wrap; gap: 6px }
 .puces button { background: var(--nuit-2); border: 1px solid var(--trait); border-radius: 999px; padding: 6px 11px; font-size: 13px; font-weight: 600; color: var(--doux) }
 .puces button[aria-pressed="true"] { border-color: var(--craie); color: var(--texte); background: color-mix(in srgb, var(--craie) 12%, var(--nuit-2)) }
@@ -2647,8 +2649,11 @@ function coulNouveautes() {
 			: n.achetable ? (surTel() ? surOrdi('Les nouveautés s’achètent dans Clap sur l’ordinateur.') : `<button type="button" class="btn btn-craie btn-petit" style="justify-self:start" data-a="acheter" data-v="nouveaute" data-id="${h(n.id)}">Je la veux${prix ? ' · ' + prix : ''}</button>`) : '<p class="note">Bientôt disponible.</p>'}
 			${messagesN[n.id] ? `<p class="message ${messagesN[n.id].startsWith('⚠') ? 'err' : 'ok'}">${h(messagesN[n.id])}</p>` : ''}</div>`; }).join('');
 }
+let majLue = 0;
 function coulAide() {
 	const M = E.maj, Li = E.licence || {}, k = E.kit || {};
+	// la page Aide ouverte : Clap regarde tout de suite s'il y a une nouvelle version (une fois par minute au plus)
+	if (!surTel() && M?.possible && Date.now() - majLue > 60e3) { majLue = Date.now(); fetch('/api/maj').then(() => charger()).catch(() => {}); }
 	let s = '';
 	if (surTel()) s += `<div class="panneau"><h2>Sur l’ordinateur seulement</h2><p class="sous">Tu es sur ton téléphone : tout Clap marche ici, sauf ce qui touche à l’ordinateur lui-même.</p>${surOrdi('Mettre à jour Clap, ta licence, tes clés, relier ton compte Claude, démarrer Clap avec l’ordinateur et quitter Clap : dans Clap sur l’ordinateur, Coulisses › Aide.')}<p class="note">${h(NOM_OFFRE[E.offre] || 'Clap')} ${h(E.version || '')}</p></div>`;
 	if (M?.possible && !surTel()) { const t = M.travail;

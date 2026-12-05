@@ -1624,7 +1624,7 @@ const plusRecente = (a, b) => { const x = String(a).split('.').map(Number), y = 
 const maj = {liste: null, lue: 0, travail: null};
 async function listeMaj(force = false) {
 	const url = LIC.CONFIG?.maj; if (!url) return null;
-	if (!force && maj.liste && Date.now() - maj.lue < 6 * 3600e3) return maj.liste;
+	if (!force && maj.liste && Date.now() - maj.lue < 3600e3) return maj.liste;
 	try { const r = await fetch(url, {signal: AbortSignal.timeout(15000), headers: {'Cache-Control': 'no-cache'}}); if (r.ok) { maj.liste = await r.json(); maj.lue = Date.now(); } } catch {}
 	return maj.liste;
 }
@@ -1635,7 +1635,8 @@ function etatMaj() {
 	return {actuelle, derniere: M?.version || null, notes: M?.notes || '', possible: !!LIC.CONFIG?.maj, paquet: paquetVoulu,
 		disponible: !!(p && (plusRecente(M.version, actuelle) || manqueAuto)), passage_pilote: manqueAuto, travail: maj.travail};
 }
-listeMaj().catch(() => {}); setInterval(() => listeMaj().catch(() => {}), 6 * 3600e3);
+// une nouvelle version se voit dans l'heure, même si Clap reste ouvert des jours (et tout de suite à son ouverture)
+listeMaj().catch(() => {}); setInterval(() => listeMaj().catch(() => {}), 3600e3);
 Object.assign(routes, {
 	async 'GET /api/maj'(req, res) { await listeMaj(true); envoyer(res, 200, JSON.stringify(etatMaj())); },
 	async 'POST /api/maj'(req, res) {
@@ -1647,7 +1648,7 @@ Object.assign(routes, {
 		const pr = spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), p.url, p.sha256], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
 		pr.stdout.on('data', (b) => { sortie += b; const l = String(b).trim().split('\n').pop(); if (l) maj.travail.message = l; });
 		pr.stderr.on('data', (b) => (sortie += b));
-		pr.on('close', (code) => { maj.travail = code === 0 ? {statut: 'faite', message: 'Nouvelle version installée. Clique « Quitter Clap » (ci-dessous), puis rouvre Clap avec son icône pour en profiter.'}
+		pr.on('close', (code) => { maj.travail = code === 0 ? {statut: 'faite', message: 'Nouvelle version installée. Clap redémarre tout seul : la page se recharge dans quelques secondes. Si elle ne bouge pas d’ici une minute : « Quitter Clap » ci-dessous, puis rouvre Clap avec son icône.'}
 			: {statut: 'erreur', message: (sortie.trim().split('\n').pop() || 'La mise à jour n’a pas marché.') + ' Relance « Lancer Clap » et réessaie ; si ça recommence, écris-nous à shortsclap@gmail.com (Coulisses › Aide › Écrire au support).'}; journal('mise à jour', code, sortie.slice(-500)); });
 		envoyer(res, 200, JSON.stringify(etatMaj()));
 	},
