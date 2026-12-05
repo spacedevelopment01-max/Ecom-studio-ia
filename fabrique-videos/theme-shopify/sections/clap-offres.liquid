@@ -1,6 +1,6 @@
 {%- comment -%}
   Les offres. Chaque offre est branchée sur un produit de la boutique : le produit choisi dans le réglage
-  « Produit », sinon le produit dont l'adresse (handle) est écrite dans « Adresse du produit » (clap-createur,
+  « Produit », sinon le produit dont l'adresse (handle) est écrite dans « Adresse du produit » (clap-creator,
   clap-pilote : celles que Shopify donne aux produits « Clap Créateur » et « Clap Pilote »). Le prix vient alors
   de Shopify et le bouton ajoute le produit au panier. Sans produit trouvé, le prix écrit dans « Prix affiché
   sans produit » reste affiché et le bouton reste sur la page.
@@ -100,7 +100,7 @@
 			"settings": [
 				{ "type": "product", "id": "produit", "label": "Produit", "info": "Le prix affiché et le paiement viennent de ce produit." },
 				{ "type": "text", "id": "mot", "label": "Mot du nom du produit", "default": "créateur", "info": "Si le produit n'est trouvé ni ci-dessus ni par son adresse, le thème prend le produit dont le nom contient ce mot." },
-				{ "type": "text", "id": "handle", "label": "Adresse du produit (handle)", "default": "clap-createur", "info": "Utilisée si aucun produit n'est choisi ci-dessus. C'est la fin de l'adresse du produit dans ta boutique." },
+				{ "type": "text", "id": "handle", "label": "Adresse du produit (handle)", "default": "clap-creator", "info": "Utilisée si aucun produit n'est choisi ci-dessus. C'est la fin de l'adresse du produit dans ta boutique." },
 				{ "type": "text", "id": "nom", "label": "Nom de l'offre", "default": "Clap Créateur" },
 				{ "type": "text", "id": "accroche", "label": "Phrase sous le nom", "default": "Clap fabrique, tu valides chaque étape." },
 				{ "type": "text", "id": "prix", "label": "Prix affiché sans produit", "default": "47 €", "info": "Utilisé seulement tant qu'aucun produit n'est trouvé." },

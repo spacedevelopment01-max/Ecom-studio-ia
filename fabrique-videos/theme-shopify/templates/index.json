@@ -1204,7 +1204,7 @@
 				"offre-90": {
 					"type": "offre",
 					"settings": {
-						"handle": "clap-createur",
+						"handle": "clap-creator",
 						"nom": "Clap Créateur",
 						"accroche": "Clap fabrique, tu valides chaque étape.",
 						"prix": "47 €",

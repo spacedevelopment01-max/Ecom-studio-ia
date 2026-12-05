@@ -29,10 +29,10 @@ describe("le thème Shopify de Clap", () => {
     expect(offres).toMatch(/"type": ?"product"/);
     expect(offres).toContain("all_products[handle]");
     expect(offres).toContain("request.design_mode");
-    expect(offres).toContain('"default": "clap-createur"');
+    expect(offres).toContain('"default": "clap-creator"');
     const idx = JSON.parse(lire("templates/index.json"));
     const blocs = Object.values(idx.sections.offres.blocks) as { settings: { handle?: string } }[];
-    expect(blocs.map((b) => b.settings.handle)).toEqual(["clap-createur", "clap-pilote"]);
+    expect(blocs.map((b) => b.settings.handle)).toEqual(["clap-creator", "clap-pilote"]);
     // un vrai formulaire d'ajout au panier, sur les offres comme sur la fiche produit
     const achat = lire("snippets/clap-bouton-achat.liquid");
     expect(achat).toMatch(/<form method="post" action="\{\{ routes\.cart_add_url \}\}"/);

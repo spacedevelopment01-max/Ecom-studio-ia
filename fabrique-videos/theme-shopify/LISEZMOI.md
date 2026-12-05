@@ -32,14 +32,14 @@ Ne le publie pas tout de suite : finis d'abord les étapes suivantes.
 
 1. Ouvre **Produits › Ajouter un produit**.
 2. Crée **Clap Créateur** à **47 €**, puis **Clap Pilote** à **87 €**. Garde exactement ces deux noms : Shopify
-   leur donne alors les adresses `clap-createur` et `clap-pilote`, et le thème les trouve tout seul.
+   leur donne alors les adresses `clap-creator` et `clap-pilote`, et le thème les trouve tout seul.
 3. Pour chacun, dans « Expédition », décoche **« Il s'agit d'un produit physique »** : Clap se télécharge, rien
    n'est envoyé par la poste.
 4. Pour chacun, dans « Stock », décoche **« Suivre la quantité »**. Sinon Shopify compte 0 en stock, le produit est
    épuisé et ne peut pas aller au panier (c'est la cause la plus fréquente d'un bouton qui ne met rien au panier).
 5. Mets-les en statut **Actif**, et vérifie qu'ils sont disponibles sur le canal **Boutique en ligne**.
 6. Vérifie l'adresse de chacun : en bas de la fiche, dans **Référencement sur les moteurs de recherche ›
-   Modifier**, l'adresse doit se terminer par `clap-createur` (ou `clap-pilote`). Corrige-la si besoin.
+   Modifier**, l'adresse doit se terminer par `clap-creator` (ou `clap-pilote`). Corrige-la si besoin.
 
 Dès que les deux produits existent, les boutons « Choisir Créateur » et « Choisir Pilote » de la page d'accueil
 mettent le bon produit dans le panier et ouvrent la page du panier, avec le bouton **Passer au paiement**. Le prix
@@ -55,7 +55,7 @@ pas, envoie le lien toi-même après chaque commande.
 
 1. Dans **Boutique en ligne › Thèmes**, sur le thème Clap, clique sur **Personnaliser**.
 2. La page d'accueil s'ouvre. La colonne de gauche liste les parties de la page.
-3. **Les offres** : rien à faire si tes produits ont les adresses `clap-createur` et `clap-pilote` (partie 3).
+3. **Les offres** : rien à faire si tes produits ont les adresses `clap-creator` et `clap-pilote` (partie 3).
    Si tu leur as donné d'autres adresses, ouvre « Les offres », clique sur l'offre et choisis son produit dans
    **Produit** (ou écris son adresse dans **Adresse du produit**). Tant qu'aucun produit n'est trouvé, un petit
    cadre te le rappelle dans l'aperçu (tes clients ne le voient pas), le prix écrit dans l'offre reste affiché et

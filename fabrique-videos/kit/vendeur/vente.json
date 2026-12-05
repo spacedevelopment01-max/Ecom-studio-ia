@@ -2,9 +2,9 @@
  "_": "La vente de Clap par la boutique Shopify (vendeur/LISEZMOI.md). Aucun secret ici : ce fichier est dans le dépôt.",
  "service": "https://clap-licences.clap-studio.workers.dev",
  "boutique": "https://clapshorts.fr",
- "url_achat": "A_REMPLIR : la page de ta boutique où l'on achète Clap",
+ "url_achat": "https://clapshorts.fr/#offres",
  "variantes": {
-  "passage": "A_REMPLIR : le numéro de la variante du produit « Passage à Clap Pilote » (SKU CLAP-PASSAGE-PILOTE)"
+  "passage": "55778487927122"
  },
  "maj": "https://pub-066b1bdc0c904999acde699755f654ab.r2.dev/maj.json",
  "adresse_fichiers": "https://pub-066b1bdc0c904999acde699755f654ab.r2.dev/",
