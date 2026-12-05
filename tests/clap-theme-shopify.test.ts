@@ -120,3 +120,18 @@ describe("la vidéo de l'ouverture, toujours sans son", () => {
     expect(fs.readFileSync(path.join(T, "assets/clap.js"), "utf8")).not.toMatch(/querySelector\('#son'\)/);
   });
 });
+
+describe("les prix du site, toujours écrits à la française", () => {
+  // le propriétaire, 5 décembre 2026 : « le signe € n'est pas au même endroit et tu dois écrire en plus gros le une seule fois »
+  it("le signe € après le nombre, partout, quel que soit le format de la boutique ; « une seule fois » plus gros", () => {
+    const fs = require("node:fs"), path = require("node:path");
+    const T = path.join(__dirname, "../fabrique-videos/theme-shopify");
+    const lire = (f: string) => fs.readFileSync(path.join(T, f), "utf8");
+    expect(lire("snippets/clap-prix.liquid")).toContain("&nbsp;€");
+    for (const f of ["sections/clap-offres.liquid", "sections/clap-produit.liquid", "snippets/clap-carte-produit.liquid", "sections/clap-panier.liquid", "templates/gift_card.liquid"]) {
+      expect(lire(f), f).not.toMatch(/\|\s*money/);
+      expect(lire(f), f).toContain("'clap-prix'");
+    }
+    expect(lire("assets/clap.css")).toContain(".prix small { font: 500 21px");
+  });
+});

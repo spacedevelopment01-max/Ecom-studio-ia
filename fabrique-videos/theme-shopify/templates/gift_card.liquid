@@ -18,11 +18,11 @@
 		<div class="large simple">
 			<a class="marque" href="{{ shop.url }}"><i></i>{{ shop.name | escape }}</a>
 			<p class="etiquette">Carte cadeau</p>
-			<h1 class="titre-simple">{{ gift_card.initial_value | money }}</h1>
+			<h1 class="titre-simple">{% render 'clap-prix', montant: gift_card.initial_value, centimes: true %}</h1>
 			{%- if gift_card.enabled == false or gift_card.expired %}
 			<p class="sous">Cette carte cadeau n'est plus valable.</p>
 			{%- else %}
-			<p class="sous">Il reste {{ gift_card.balance | money }} sur ta carte.{% if gift_card.expires_on %} Valable jusqu'au {{ gift_card.expires_on | date: '%d/%m/%Y' }}.{% endif %}</p>
+			<p class="sous">Il reste {% render 'clap-prix', montant: gift_card.balance, centimes: true %} sur ta carte.{% if gift_card.expires_on %} Valable jusqu'au {{ gift_card.expires_on | date: '%d/%m/%Y' }}.{% endif %}</p>
 			<p class="code-cadeau">{{ gift_card.code | format_code }}</p>
 			<div class="boutons"><a class="btn craie" href="{{ shop.url }}">Utiliser ma carte <span class="fleche">→</span></a></div>
 			{%- endif %}

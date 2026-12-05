@@ -17,13 +17,13 @@
 		<div class="produit-infos">
 			{%- if s.etiquette != blank %}<p class="etiquette">{{ s.etiquette | escape }}</p>{% endif %}
 			<h1>{{ product.title | escape }}</h1>
-			<p class="prix" data-produit-prix>{{ variante.price | money_without_trailing_zeros }}{% if s.mention != blank %}<small>{{ s.mention | escape }}</small>{% endif %}</p>
+			<p class="prix" data-produit-prix>{% render 'clap-prix', montant: variante.price %}{% if s.mention != blank %}<small>{{ s.mention | escape }}</small>{% endif %}</p>
 			{%- if product.has_only_default_variant == false %}
 			<label class="produit-choix">
 				<span>{{ s.choix | escape }}</span>
 				<select data-produit-choix>
 					{%- for v in product.variants %}
-					<option value="{{ v.id }}" data-prix="{{ v.price | money_without_trailing_zeros | escape }}"{% if v.id == variante.id %} selected{% endif %}{% unless v.available %} disabled{% endunless %}>{{ v.title | escape }}</option>
+					<option value="{{ v.id }}" data-prix="{% render 'clap-prix', montant: v.price %}"{% if v.id == variante.id %} selected{% endif %}{% unless v.available %} disabled{% endunless %}>{{ v.title | escape }}</option>
 					{%- endfor %}
 				</select>
 			</label>

@@ -39,7 +39,9 @@
 					if produit.id != blank
 						assign variante = produit.selected_or_first_available_variant
 						if variante.id != blank
-							assign prix = variante.price | money_without_trailing_zeros
+							capture prix
+								render 'clap-prix', montant: variante.price
+							endcapture
 						endif
 					endif
 					assign inclus = b.inclus | remove: '<ul>' | remove: '</ul>'

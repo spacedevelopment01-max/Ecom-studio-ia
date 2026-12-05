@@ -15,13 +15,13 @@
 						<tr>
 							<td><a href="{{ item.url }}">{{ item.product.title | escape }}</a>{% unless item.product.has_only_default_variant %}<br><small>{{ item.variant.title | escape }}</small>{% endunless %}<br><small><a href="{{ item.url_to_remove }}">Retirer</a></small></td>
 							<td><input class="quantite" type="number" name="updates[]" value="{{ item.quantity }}" min="0" aria-label="Quantité"></td>
-							<td class="prixc">{{ item.final_line_price | money }}</td>
+							<td class="prixc">{% render 'clap-prix', montant: item.final_line_price, centimes: true %}</td>
 						</tr>
 						{%- endfor %}
 					</tbody>
 				</table>
 			</div>
-			<p class="panier-total">Total : <strong>{{ cart.total_price | money }}</strong></p>
+			<p class="panier-total">Total : <strong>{% render 'clap-prix', montant: cart.total_price, centimes: true %}</strong></p>
 			<div class="boutons">
 				<button type="submit" name="checkout" class="btn craie">{{ section.settings.bouton | escape }} <span class="fleche">→</span></button>
 				<button type="submit" name="update" class="btn creux">Mettre à jour</button>

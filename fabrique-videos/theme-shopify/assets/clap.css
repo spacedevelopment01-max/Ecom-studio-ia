@@ -350,7 +350,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 @keyframes tourne { to { --angle: 360deg } }
 .pastille { position: absolute; top: -13px; left: 28px; background: var(--craie); color: #13152b; font: 700 12px/1 var(--mono); letter-spacing: .08em; padding: 8px 12px; border-radius: 99px }
 .prix { font: 800 60px/1 var(--titre); letter-spacing: -0.035em; font-variant-numeric: tabular-nums }
-.prix small { font: 500 15px var(--texte); color: var(--doux); letter-spacing: 0; margin-left: 6px }
+.prix small { font: 500 21px var(--texte); color: var(--doux); letter-spacing: 0; margin-left: 6px }
 .offre ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; font-size: 15.5px }
 .offre li { position: relative; padding-left: 24px }
 .offre li::before { content: "✓"; color: var(--vert); font-weight: 800; position: absolute; left: 0; top: 0 }

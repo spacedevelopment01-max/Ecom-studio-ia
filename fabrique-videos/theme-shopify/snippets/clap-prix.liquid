@@ -1,0 +1,8 @@
+{%- comment -%}
+  Un prix écrit à la française, toujours de la même façon : « 87 € », « 87,50 € », le signe € après le nombre
+  (le format de la boutique peut mettre € devant, « €87 »). montant : en centimes ; centimes : true pour « 87,00 € ».
+{%- endcomment -%}
+{%- assign c = montant | default: 0 | plus: 0 -%}
+{%- assign reste = c | modulo: 100 -%}
+{%- assign euros = c | minus: reste | divided_by: 100 -%}
+{%- if reste > 0 or centimes -%}{%- assign r = reste | prepend: '0' | slice: -2, 2 -%}{{ euros }},{{ r }}{%- else -%}{{ euros }}{%- endif -%}&nbsp;€
