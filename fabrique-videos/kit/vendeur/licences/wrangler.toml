@@ -5,9 +5,9 @@ compatibility_date = "2026-11-01"
 
 [[kv_namespaces]]
 binding = "LICENCES"
-id = "A_REMPLIR"
+id = "6ee66ee335b34732bec82f1d40879836"
 
 [vars]
 BOUTIQUE = "A_REMPLIR.myshopify.com"
-MAJ_URL = "A_REMPLIR"
+MAJ_URL = "https://pub-066b1bdc0c904999acde699755f654ab.r2.dev/maj.json"
 # SHOPIFY_ID et SHOPIFY_SECRET : à saisir dans Cloudflare comme variables secrètes (jamais ici)
