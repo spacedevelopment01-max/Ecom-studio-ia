@@ -638,7 +638,7 @@
 				"point-43": {
 					"type": "point",
 					"settings": {
-						"texte": "23 langues gratuites, et les voix ElevenLabs toujours au choix"
+						"texte": "30 langues gratuites, et les voix ElevenLabs toujours au choix"
 					}
 				},
 				"voix-44": {
@@ -1260,7 +1260,7 @@
 					"type": "ligne",
 					"settings": {
 						"quoi": "La voix gratuite de Clap",
-						"usage": "La voix de tes vidéos, fabriquée sur ton ordinateur (environ 7,5 Go à télécharger une fois)",
+						"usage": "La voix de tes vidéos, fabriquée sur ton ordinateur (environ 5 Go à télécharger une fois)",
 						"prix": "gratuit"
 					}
 				},
@@ -1331,14 +1331,14 @@
 					"type": "question",
 					"settings": {
 						"question": "La voix est vraiment gratuite ?",
-						"reponse": "<p>Oui. Elle est fabriquée sur ton ordinateur par un modèle de voix libre de droits (Qwen), que Clap installe d'un clic : environ 7,5 Go à télécharger une seule fois. Il faut 8 Go de mémoire au moins. Avec une carte graphique NVIDIA, une voix se fait en quelques secondes ; sans, elle prend quelques minutes par vidéo, ce qui ne gêne pas quand Clap travaille tout seul. Clap mesure la vitesse de ton ordinateur à l'installation.</p>"
+						"reponse": "<p>Oui. Elle est fabriquée sur ton ordinateur par un modèle de voix libre de droits, que Clap installe d'un clic : environ 5 Go à télécharger une seule fois. Il faut 8 Go de mémoire au moins. Avec une carte graphique NVIDIA, une voix se fait en quelques secondes ; sans, elle prend quelques minutes par vidéo, ce qui ne gêne pas quand Clap travaille tout seul. Clap mesure la vitesse de ton ordinateur à l'installation.</p>"
 					}
 				},
 				"question-101": {
 					"type": "question",
 					"settings": {
 						"question": "Je peux faire des vidéos dans d'autres langues ?",
-						"reponse": "<p>Oui, avec Clap Pilote. Clap traduit et adapte une vidéo finie (jeux de mots, références, unités), la fait lire par une voix de la langue choisie et traduit les textes à l'écran. La voix gratuite parle 23 langues ; avec ElevenLabs, plus de 90. Chaque langue peut avoir sa propre chaîne, et les chaînes sont illimitées.</p>"
+						"reponse": "<p>Oui, avec Clap Pilote. Clap traduit et adapte une vidéo finie (jeux de mots, références, unités), la fait lire par une voix de la langue choisie et traduit les textes à l'écran. La voix gratuite parle 30 langues ; avec ElevenLabs, plus de 90. Chaque langue peut avoir sa propre chaîne, et les chaînes sont illimitées.</p>"
 					}
 				},
 				"question-102": {

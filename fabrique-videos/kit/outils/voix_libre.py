@@ -538,7 +538,10 @@ def a_renouveler(compte, vid):
     créée ou la propre voix du client, faite avant 2.81 (son extrait se refait avec la nouvelle voix, d'après sa référence) ;
     None : déjà à jour"""
     x = fiche(compte, vid)
-    if not x or x.get('moteur') != 'qwen' or x.get('modele') == MOTEUR: return None
+    if not x or x.get('moteur') != 'qwen': return None
+    cree = not x.get('propre') and (x.get('description') or '').strip()
+    # 2.82 recopiait les voix créées (le timbre de l'ancienne voix restait) : 2.83 les refait
+    if x.get('modele') == MOTEUR and not (x.get('renouvelee') and cree and not x.get('refaite') and not x.get('catalogue')): return None
     if not x.get('propre') and not x.get('cree') and any(y['id'] == vid for y in catalogue()): return 'catalogue'
     return 'copie'
 
@@ -561,15 +564,31 @@ def renouveler(seul=None, catalogue_seulement=False):
             try:
                 systeme.tour('voix', f'renouveler {compte} {vid}')
                 x = fiche(compte, vid)
-                if not preparer_voix(compte, vid): print(json.dumps({'compte': compte, 'voix': vid, 'fait': 'impossible'}), flush=True); continue
+                nouvelle = not x.get('propre') and (x.get('description') or '').strip()
+                if not nouvelle and not preparer_voix(compte, vid): print(json.dumps({'compte': compte, 'voix': vid, 'fait': 'impossible'}), flush=True); continue
                 for f in V.glob('*-prete.wav'): f.unlink(missing_ok=True)
-                ref = reference_de(V); txt = (V / 'reference.txt').read_text(encoding='utf-8').strip()
+                ref = reference_de(V)
+                txt = (V / 'reference.txt').read_text(encoding='utf-8').strip() if (V / 'reference.txt').exists() else ''
                 code = x.get('langue') or langue_de(compte=compte)
                 phrase = nettoyer(x.get('phrase') or ('Salut, c’est moi. À partir de maintenant, c’est avec ma voix que Clap raconte les histoires de ma chaîne.'
-                                                      if x.get('propre') and code == 'fr' else txt))
-                g = x.get('genre') if x.get('genre') in ('homme', 'femme') else None
-                w, sr, note, n = bon_morceau(lambda: generer_copie([phrase], ref, txt)[0], phrase, code, genre=g)
-                if (V / 'extrait.mp3').exists() and not (V / 'extrait-avant-2.81.mp3').exists(): _sh.copyfile(V / 'extrait.mp3', V / 'extrait-avant-2.81.mp3')
+                                                      if x.get('propre') and code == 'fr' else txt) or
+                                  'Bonjour ! À partir de maintenant, c’est moi qui raconte les histoires de ta chaîne. Installe-toi bien, on commence.')
+                g = x.get('genre') if x.get('genre') in ('homme', 'femme') else genre_de(x.get('description') or '')
+                A = V / 'avant-2.81'; A.mkdir(exist_ok=True)   # l'ancienne voix, rangée (jamais effacée)
+                for f in ('extrait.mp3', 'reference.wav', 'reference.flac', 'reference.txt'):
+                    if (V / f).exists() and not (A / f).exists(): _sh.copyfile(V / f, A / f)
+                if nouvelle:
+                    # une voix créée (atelier, troupe, sur mesure) : refaite entièrement par la nouvelle voix, d'après sa
+                    # description et sa phrase. La copier aurait gardé le timbre de l'ancienne (le propriétaire, 5 décembre
+                    # 2026 : « c'est toujours les voix de qwen, je n'en veux plus du tout »)
+                    w, sr, note, n = bon_morceau(lambda: generer_design(phrase, consigne(x['description'], g)), phrase, code, essais=5 if g else 3, genre=g)
+                    for f in ('reference.flac',): (V / f).unlink(missing_ok=True)
+                    ecrire_wav(V / 'reference.wav', w, sr); (V / 'reference.txt').write_text(phrase, encoding='utf-8')
+                    x['phrase'] = phrase; x['refaite'] = True
+                else:
+                    # la propre voix du client : copiée sur son enregistrement, comme à sa création
+                    w, sr, note, n = bon_morceau(lambda: generer_copie([phrase], ref, txt)[0], phrase, code, genre=g)
+                for f in V.glob('*-prete.wav'): f.unlink(missing_ok=True)
                 ecrire_wav(V / 'extrait.wav', w, sr); vers_mp3(V / 'extrait.wav', V / 'extrait.mp3', '160k'); (V / 'extrait.wav').unlink()
                 x['modele'] = MOTEUR; x['renouvelee'] = time.strftime('%Y-%m-%d')
                 (V / 'voix.json').write_text(json.dumps(x, ensure_ascii=False, indent=1), encoding='utf-8')
