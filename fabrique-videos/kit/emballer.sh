@@ -23,6 +23,8 @@ PERSO=0; [ "$1" = "--perso" ] && PERSO=1
 PERSO=$PERSO python3 - <<'PY'
 import sys, zipfile, tarfile, io, pathlib, fnmatch, json, hashlib, os, subprocess, re, random, tempfile
 v = pathlib.Path('VERSION').read_text().strip()
+# de donnees/, seuls ces fichiers partent dans un paquet (tout le reste est à l'ordinateur où il a été fait)
+DONNEES_LIVREES = {'donnees/etat-depart.json', 'donnees/reglages.json'}
 EXCLURE = ['dist/*', 'vendeur/*', 'moteur/node_modules*', 'moteur/public/courante/*', 'moteur/public/sons/*.wav', 'donnees/etat.json', 'donnees/musiques-graines.json',
            'donnees/depenses.json', 'donnees/gouts.md', 'donnees/voix/*', 'donnees/videos/*', 'donnees/statistiques/*', 'donnees/comptes/*',
            'donnees/comptes.json', 'donnees/credits.json', 'donnees/licence.json', 'donnees/maj/*', 'exemples/video-test/*', 'donnees/musiques/*',
@@ -77,6 +79,7 @@ def fichiers_kit(avec_auto, vendu):
     for p in sorted(pathlib.Path('.').rglob('*')):
         r = p.as_posix()
         if p.is_dir() or any(fnmatch.fnmatch(r, e) for e in EXCLURE) or r.startswith('moteur/node_modules') or r.startswith('vendeur/') or '__pycache__' in p.parts: continue
+        if r.startswith('donnees/') and r not in DONNEES_LIVREES: continue   # ses essais, ses vidéos à écouter, ses images : jamais dans un paquet
         if not avec_auto and r in AUTO: continue
         if vendu and (any(fnmatch.fnmatch(r, e) for e in NOUVEAUTES) or CONSIGNES(r)): continue
         L.append(p)
