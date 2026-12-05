@@ -67,7 +67,7 @@ pas, envoie le lien toi-même après chaque commande.
    même.
 5. **La démo** : dans « La démo », choisis `demo5-clap.mp4` dans **Démo complète**.
 6. **L'ouverture** : dans « Ouverture », choisis `v-dessin.mp4` dans **Vidéo complète** (c'est la vidéo du
-   téléphone, celle qu'on peut écouter avec le bouton « Mettre le son »).
+   téléphone ; elle tourne sans son).
 7. Clique sur **Enregistrer** en haut à droite.
 
 ## 5. Créer les pages « Conditions de vente » et « Mentions légales »
