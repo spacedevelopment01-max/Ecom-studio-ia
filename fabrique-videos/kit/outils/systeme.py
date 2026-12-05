@@ -134,3 +134,12 @@ def tour(quoi, qui=''):
             if _json.loads(V.read_text(encoding='utf-8')).get('jeton') == jeton: V.unlink()
         except Exception: pass
     _atexit.register(rendre)
+
+
+def rendre_tour(quoi):
+    """rend le tour avant la fin du programme (un long travail fait de petites étapes laisse passer les autres entre deux)"""
+    nom_verrou, _f, VAR, _m = TOURS[quoi]
+    jeton = os.environ.pop(VAR, None); V = RACINE / 'donnees' / nom_verrou
+    try:
+        if jeton and _json.loads(V.read_text(encoding='utf-8')).get('jeton') == jeton: V.unlink()
+    except Exception: pass

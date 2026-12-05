@@ -525,10 +525,59 @@ def ranger_catalogue(compte, vid):
     if not x: print('Cette voix n’est pas dans les voix prêtes de Clap :', vid); sys.exit(1)
     if not (D / 'comptes' / compte).is_dir(): print('Compte inconnu :', compte); sys.exit(1)
     S, V = CATALOGUE / vid, dossier_voix(compte, vid); V.mkdir(parents=True, exist_ok=True)
+    # l'ancienne référence et sa copie préparée partent : sinon le modèle copierait encore l'ancienne voix
+    for f in ('reference.wav', 'reference-prete.wav', 'reference.flac-prete.wav'): (V / f).unlink(missing_ok=True)
     for f in ('reference.flac', 'reference.txt', 'extrait.mp3'): shutil.copyfile(S / f, V / f)
     (V / 'voix.json').write_text(json.dumps({'moteur': 'qwen', 'id': vid, 'nom': x['nom'], 'description': x['description'],
                                              'pour': x.get('pour'), 'langue': x.get('langue', 'fr'), 'genre': x.get('genre'), 'catalogue': True, 'modele': MOTEUR}, ensure_ascii=False, indent=1), encoding='utf-8')
     return {'id': vid, 'nom': x['nom'], 'description': x['description'], 'extrait': f'voix/{vid}/extrait.mp3', 'moteur': 'qwen', 'gratuite': True}
+
+
+def a_renouveler(compte, vid):
+    """'catalogue' : une voix prête de Clap faite avant 2.81 (sa nouvelle version se copie, sans calcul) ; 'copie' : une voix
+    créée ou la propre voix du client, faite avant 2.81 (son extrait se refait avec la nouvelle voix, d'après sa référence) ;
+    None : déjà à jour"""
+    x = fiche(compte, vid)
+    if not x or x.get('moteur') != 'qwen' or x.get('modele') == MOTEUR: return None
+    if not x.get('propre') and not x.get('cree') and any(y['id'] == vid for y in catalogue()): return 'catalogue'
+    return 'copie'
+
+
+def renouveler(seul=None, catalogue_seulement=False):
+    """passe toutes les voix gratuites des chaînes à la nouvelle voix (2.81), sans changer leur nom : les voix prêtes de Clap
+    reprennent leur nouvelle version ; les voix créées et la propre voix du client refont leur extrait d'après leur
+    référence, pour que le client entende tout de suite sa voix telle qu'elle lira ses vidéos. Une ligne JSON par voix."""
+    import shutil as _sh
+    comptes = sorted(p.name for p in (D / 'comptes').iterdir() if p.is_dir()) if (D / 'comptes').is_dir() else []
+    for compte in comptes:
+        if seul and compte != seul: continue
+        dv = D / 'comptes' / compte / 'voix'
+        for V in sorted(dv.iterdir()) if dv.is_dir() else []:
+            vid = V.name; quoi = a_renouveler(compte, vid)
+            if not quoi: continue
+            if quoi == 'catalogue':
+                ranger_catalogue(compte, vid); print(json.dumps({'compte': compte, 'voix': vid, 'fait': 'catalogue'}), flush=True); continue
+            if catalogue_seulement or not prete(): continue
+            try:
+                systeme.tour('voix', f'renouveler {compte} {vid}')
+                x = fiche(compte, vid)
+                if not preparer_voix(compte, vid): print(json.dumps({'compte': compte, 'voix': vid, 'fait': 'impossible'}), flush=True); continue
+                for f in V.glob('*-prete.wav'): f.unlink(missing_ok=True)
+                ref = reference_de(V); txt = (V / 'reference.txt').read_text(encoding='utf-8').strip()
+                code = x.get('langue') or langue_de(compte=compte)
+                phrase = nettoyer(x.get('phrase') or ('Salut, c’est moi. À partir de maintenant, c’est avec ma voix que Clap raconte les histoires de ma chaîne.'
+                                                      if x.get('propre') and code == 'fr' else txt))
+                g = x.get('genre') if x.get('genre') in ('homme', 'femme') else None
+                w, sr, note, n = bon_morceau(lambda: generer_copie([phrase], ref, txt)[0], phrase, code, genre=g)
+                if (V / 'extrait.mp3').exists() and not (V / 'extrait-avant-2.81.mp3').exists(): _sh.copyfile(V / 'extrait.mp3', V / 'extrait-avant-2.81.mp3')
+                ecrire_wav(V / 'extrait.wav', w, sr); vers_mp3(V / 'extrait.wav', V / 'extrait.mp3', '160k'); (V / 'extrait.wav').unlink()
+                x['modele'] = MOTEUR; x['renouvelee'] = time.strftime('%Y-%m-%d')
+                (V / 'voix.json').write_text(json.dumps(x, ensure_ascii=False, indent=1), encoding='utf-8')
+                print(json.dumps({'compte': compte, 'voix': vid, 'fait': 'copie', 'note': round(note, 2)}), flush=True)
+            except Exception as e:
+                print(json.dumps({'compte': compte, 'voix': vid, 'fait': 'erreur', 'detail': str(e)[-300:]}), flush=True)
+            finally:
+                systeme.rendre_tour('voix')   # une vidéo qui attend sa voix passe entre deux voix renouvelées
 
 
 def fiche(compte, vid):
@@ -696,6 +745,7 @@ def main():
         if e.get('etat') == 'prete' and e.get('moteur') != MOTEUR: x['etat'] = 'ancienne'   # Qwen : à remplacer (gratuit)
         print(json.dumps(x, ensure_ascii=False, indent=1)); return
     if a[0] == '--installer': installer(); return
+    if a[0] == '--renouveler': renouveler(arg(a, '--compte'), '--catalogue-seulement' in a); return
     if a[0] == '--liste': print(json.dumps(catalogue(), ensure_ascii=False, indent=1)); return
     if a[0] == '--catalogue': print(json.dumps(ranger_catalogue(a[1], arg(a, '--id')), ensure_ascii=False)); return
     if a[0] == '--creer':

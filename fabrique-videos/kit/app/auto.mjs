@@ -285,28 +285,47 @@ export function installer(ctx) {
 		if (!clePFM()) return;
 		for (const cpt of liste().comptes) {
 			const e = lire(cpt.id);
+			// les comptes que la chaîne a aujourd'hui : un réseau relié de nouveau a un nouveau compte chez Post for Me, et les
+			// vidéos d'avant gardent l'ancien. Seul un compte d'aujourd'hui qui refuse fait dire « relie ce réseau de nouveau »
+			// (avant, l'ancien compte d'une vieille vidéo le faisait dire pour toujours, même après avoir relié le réseau : vu le
+			// 5 décembre 2026)
+			const actuels = e.publication_auto?.comptes || [], refus = new Set(), lus = new Set();
 			for (const v of Object.values(e.videos || {})) {
 				const p = v.publication_auto;
 				if (!p || p.statut !== 'publiee' || !p.post_id || !(p.comptes || []).length || !v.publiee) continue;
 				const age = Date.now() - new Date(v.publiee).getTime();
 				if (age > 21 * 24 * H || (v.stats?.maj && Date.now() - new Date(v.stats.maj).getTime() < 6 * H)) continue;
 				const par = {}, erreurs = {};
-				for (const a of p.comptes) {
-					const fait = (p.resultats || []).find((x) => x.ok && x.reseau === a.platform); if (!fait) continue;
+				for (const a0 of p.comptes) {
+					const fait = (p.resultats || []).find((x) => x.ok && x.reseau === a0.platform); if (!fait) continue;
 					const pid = fait.post_id || p.post_id;   // après un renvoi, chaque réseau a sa propre publication chez Post for Me
-					try {
-						const {r, j} = await pfm(`/v1/social-account-feeds/${encodeURIComponent(a.id)}?social_post_id=${encodeURIComponent(pid)}&expand=metrics&limit=5`, {delai: 30000});
-						if (!r.ok) { erreurs[a.platform] = r.status; continue; }
-						const it = (j.data || []).find((x) => x.social_post_id === pid) || (j.data || [])[0];
-						const c = chiffres(it?.metrics); if (c) par[a.platform] = c;
-					} catch {}
+					const courant = actuels.some((x) => String(x.id) === String(a0.id));
+					const essais = courant ? [a0] : [a0, ...actuels.filter((x) => norme(x.platform) === norme(a0.platform))];
+					for (const a of essais) {
+						try {
+							const {r, j} = await pfm(`/v1/social-account-feeds/${encodeURIComponent(a.id)}?social_post_id=${encodeURIComponent(pid)}&expand=metrics&limit=5`, {delai: 30000});
+							if (!r.ok) {
+								// l'ancien compte d'une vidéo : son refus ne dit rien du compte d'aujourd'hui ; un compte d'aujourd'hui
+								// qui refuse son accès (401, 403) doit être relié de nouveau
+								if (a !== a0 || courant) { erreurs[a0.platform] = r.status; if (courant || [401, 403].includes(r.status)) refus.add(norme(a0.platform)); }
+								continue;
+							}
+							const it = (j.data || []).find((x) => x.social_post_id === pid) || (a === a0 ? (j.data || [])[0] : null);
+							const c = chiffres(it?.metrics); if (c) { par[a0.platform] = c; lus.add(norme(a0.platform)); delete erreurs[a0.platform]; break; }
+						} catch {}
+					}
 				}
 				const total = Object.values(par).reduce((t, c) => t + (c.vues || 0), 0);
 				modifier(cpt.id, (x) => { const vv = x.videos?.[v.id]; if (!vv) return;
-					vv.stats = {...(vv.stats || {}), maj: new Date().toISOString(), ...(Object.keys(par).length ? {par_reseau: {...(vv.stats?.par_reseau || {}), ...par}, vues_total: total} : {}), erreurs};
-					if (Object.keys(erreurs).length) x.stats_auto = {manque: [...new Set([...(x.stats_auto?.manque || []), ...Object.keys(erreurs)])], date: new Date().toISOString()};
-					else if (Object.keys(par).length && x.stats_auto) x.stats_auto.manque = (x.stats_auto.manque || []).filter((k) => !par[k]); });
+					vv.stats = {...(vv.stats || {}), maj: new Date().toISOString(), ...(Object.keys(par).length ? {par_reseau: {...(vv.stats?.par_reseau || {}), ...par}, vues_total: total} : {}), erreurs}; });
 			}
+			// « relie ce réseau de nouveau » : seulement pour un réseau que la chaîne a encore, dont le compte d'aujourd'hui refuse
+			modifier(cpt.id, (x) => {
+				const reseaux = new Set((x.publication_auto?.comptes || []).map((a) => norme(a.platform)));
+				const avant = (x.stats_auto?.manque || []).map(norme);
+				const manque = [...new Set([...avant, ...refus])].filter((k) => reseaux.has(k) && !lus.has(k) && (refus.has(k) || avant.includes(k)));
+				if (manque.length || x.stats_auto) x.stats_auto = {manque, date: new Date().toISOString()};
+			});
 			// Une fois par jour : Claude lit les chiffres des vidéos publiées depuis plus de 48 h et en tire des leçons.
 			modifier(cpt.id, (x) => {
 				const aLire = Object.values(x.videos || {}).filter((vv) => vv.stats?.par_reseau && !vv.analyse_auto && vv.publiee && Date.now() - new Date(vv.publiee).getTime() > 48 * H).map((vv) => vv.id);
@@ -450,6 +469,10 @@ export function installer(ctx) {
 		const r = modifier(c, (e) => {
 			const L = sansDoublon(Array.isArray(comptes) ? comptes : []).filter((a) => a && RESEAUX_OK.has(a.platform) && /^[A-Za-z0-9_-]{4,64}$/.test(String(a.id))).map((a) => ({id: String(a.id), platform: a.platform, nom: String(a.nom || '').slice(0, 80)})).slice(0, 20);
 			const pa = {...(e.publication_auto || {}), actif: !!actif && L.length > 0, comptes: L, service: 'postforme'}; delete pa.profil; delete pa.reseaux;
+			// un réseau dont le compte vient de changer (relié de nouveau) ou qui n'est plus coché : plus de « relie ce réseau de
+			// nouveau » ; le suivi des chiffres le redira si le nouveau compte refuse aussi
+			if (e.stats_auto?.manque?.length) { const avant = new Map((e.publication_auto?.comptes || []).map((a) => [norme(a.platform), String(a.id)]));
+				e.stats_auto.manque = e.stats_auto.manque.filter((k) => L.some((a) => norme(a.platform) === norme(k) && avant.get(norme(k)) === a.id)); }
 			if (pa.actif) pa.accord = {date: new Date().toISOString(), texte: `J'autorise Clap à publier seul, en mon nom, mes vidéos validées par le contrôleur sur ${L.map((a) => (NOM_RESEAU[a.platform] || a.platform) + ' (' + a.nom + ')').join(', ')}, à l'heure prévue, avec leurs textes, sans les revoir une par une.`};
 			e.publication_auto = pa; delete e.postforme_relier; return pa; });
 		// l'étiquette de la chaîne sur chaque compte coché (pour qu'il se range tout seul ici, même après une reconnexion)
@@ -503,5 +526,5 @@ export function installer(ctx) {
 		catch (e) { envoyer(res, 400, JSON.stringify({erreur: String(e.message || e)})); }
 	},
 	});
-	return {clePFM, enregistrerCle, decisionsPilote, publierVideo, arreter: () => minuteries.forEach((t) => { clearInterval(t); clearTimeout(t); })};
+	return {clePFM, enregistrerCle, decisionsPilote, publierVideo, suivreStats, arreter: () => minuteries.forEach((t) => { clearInterval(t); clearTimeout(t); })};
 }

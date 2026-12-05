@@ -1336,7 +1336,19 @@ function installerVoixLibre() {
 	journal('voix gratuite : installation' + (voixLibreAncienne() ? ' (remplace la voix d’avant 2.81)' : ''));
 	installVoix = spawn(PY, [VOIX_LIBRE, '--installer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
 	installVoix.on('error', (e) => { journal('voix gratuite :', String(e)); installVoix = null; });
-	installVoix.on('close', (code) => { journal('voix gratuite : installation finie', code); installVoix = null; lireMaterielVoix(); });
+	installVoix.on('close', (code) => { journal('voix gratuite : installation finie', code); installVoix = null; lireMaterielVoix(); renouvelerVoix(); });
+}
+/** 2.81 : les voix des chaînes faites avec l'ancienne voix gratuite passent à la nouvelle, sous le même nom. Les voix prêtes de
+ *  Clap tout de suite (une simple copie) ; les voix créées et la propre voix du client dès que la nouvelle voix est prête
+ *  (leur extrait est refait d'après leur référence, une voix après l'autre, sans bloquer les vidéos). */
+let renouvellementVoix = null;
+function renouvelerVoix() {
+	if (renouvellementVoix) return;
+	const tout = voixLibrePrete();
+	renouvellementVoix = spawn(PY, [VOIX_LIBRE, '--renouveler', ...(tout ? [] : ['--catalogue-seulement'])], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: ['ignore', 'pipe', 'ignore']});
+	let n = 0; renouvellementVoix.stdout.on('data', (b) => { n += (String(b).match(/"fait"/g) || []).length; });
+	renouvellementVoix.on('error', (e) => { journal('voix gratuite : renouvellement', String(e)); renouvellementVoix = null; });
+	renouvellementVoix.on('close', () => { if (n) journal('voix gratuite : voix passées à la nouvelle version', n); renouvellementVoix = null; });
 }
 /** les voix gratuites prêtes de Clap (voix-gratuites/), sans leur consigne de fabrication */
 const catalogueVoix = () => json(path.join(RACINE, 'voix-gratuites', 'catalogue.json'), []).map(({creation, ...x}) => x);
@@ -1344,6 +1356,7 @@ const catalogueVoix = () => json(path.join(RACINE, 'voix-gratuites', 'catalogue.
 function rangerCatalogue(c, id) {
 	const x = catalogueVoix().find((y) => y.id === id); if (!x) return null;
 	const S = path.join(RACINE, 'voix-gratuites', id), V = path.join(dossier(c), 'voix', id); fs.mkdirSync(V, {recursive: true});
+	for (const f of ['reference.wav', 'reference-prete.wav', 'reference.flac-prete.wav']) fs.rmSync(path.join(V, f), {force: true});   // sinon l'ancienne voix serait encore copiée
 	for (const f of ['reference.flac', 'reference.txt', 'extrait.mp3']) fs.copyFileSync(path.join(S, f), path.join(V, f));
 	ecrireJson(path.join(V, 'voix.json'), {moteur: 'qwen', id, nom: x.nom, description: x.description, pour: x.pour, langue: x.langue || 'fr', genre: x.genre, catalogue: true, modele: MOTEUR_VOIX_LIBRE});
 	return {id, nom: x.nom, description: x.description, extrait: `voix/${id}/extrait.mp3`, moteur: 'qwen', gratuite: true};
@@ -1817,7 +1830,7 @@ const serveur = http.createServer(async (req, res) => {
 	moteur.travail = 'reparation'; moteur.depuis = new Date().toISOString();
 	// une voix gratuite d'avant 2.81 (Qwen) : la nouvelle (VoxCPM2) s'installe toute seule, gratuitement, à la place
 	// (le client avait déjà installé la voix gratuite : c'est la même, en mieux ; l'ancienne est retirée du disque à la fin)
-	setTimeout(() => lireMaterielVoix().then(() => { if (voixLibreAncienne() && !materielVoix?.impossible) installerVoixLibre(); }), 4000);
+	setTimeout(() => lireMaterielVoix().then(() => { if (voixLibreAncienne() && !materielVoix?.impossible) installerVoixLibre(); renouvelerVoix(); }), 4000);
 	let demarre = false; const moteurDemarrage = () => { if (demarre) return; demarre = true; moteur.travail = null; lancerReparation({force: true}); };
 	try { spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), '--completer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'}).on('error', moteurDemarrage).on('close', moteurDemarrage); } catch { moteurDemarrage(); }
 	if (CHEF) {

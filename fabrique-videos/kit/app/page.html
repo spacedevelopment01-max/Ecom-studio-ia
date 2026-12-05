@@ -2569,6 +2569,16 @@ function recapChaines(Z) {
 	const lignes = C.map((x) => `<li><b>${h(x.nom)}</b>${x.id === E.compte ? ' (celle-ci)' : ''} : ${x.comptes.length ? x.comptes.map((a) => `${h(nomReseau(a.platform))} · ${h(a.nom || '')}`).join(', ') + (x.actif ? '' : ' <small class="note">(publication automatique arrêtée)</small>') : '<span class="note">aucun compte</span>'}</li>`).join('');
 	return `<details class="texte" open><summary>Où publie chacune de tes chaînes</summary><ul style="margin:8px 0 0;padding-left:18px;display:grid;gap:4px">${lignes}</ul><p class="note">Un compte ne publie que pour une seule chaîne : Clap refuse qu’une autre le coche.</p></details>`;
 }
+/** « je n'arrive pas à lire les vues » : seulement pour un réseau que la chaîne a ; si un compte de ce réseau est coché mais pas
+ *  encore enregistré, le message dit d'enregistrer (relier une fois de plus n'y changerait rien) */
+function messageVues(Z) {
+	const norme = (k) => k === 'tiktok_business' ? 'tiktok' : k;
+	const ici = new Set((E.publication_auto?.comptes || []).map((a) => norme(a.platform)));
+	const M = [...new Set((E.stats_auto?.manque || []).map(norme))].filter((k) => ici.has(k)); if (!M.length) return '';
+	const enAttente = M.filter((k) => (Z.comptes || []).some((a) => norme(a.platform) === k && G.choixF?.has(a.id) && !(E.publication_auto?.comptes || []).some((x) => String(x.id) === a.id)));
+	if (enAttente.length) return `<p class="message err">Ton compte ${h(enAttente.map(nomReseau).join(', '))} relié n’est pas encore pris par cette chaîne : clique « Enregistrer les changements », en bas.</p>`;
+	return `<p class="message err">Je n’arrive pas à lire les vues de ${h(M.map(nomReseau).join(', '))} : relie ce réseau de nouveau, puis clique « Enregistrer les changements ».</p>`;
+}
 function publicationAuto() {
 	const pa = E.publication_auto || {}, ok = E.cle_postforme?.enregistree, Z = comptesF;
 	let s = `<div class="panneau"><h2>La publication automatique</h2><p class="sous">Tes vidéos décidées partent toutes seules sur tes réseaux, par Post for Me (un service qui ne fait que publier et qui a déjà l’accord des réseaux). Environ 10 $ par mois chez eux (leur site, novembre 2026), tous tes réseaux et toutes tes chaînes compris.</p>
@@ -2580,7 +2590,7 @@ function publicationAuto() {
 		else if (Z.erreur) s += `<div class="message err">⚠ ${h(Z.erreur)}</div><button type="button" class="btn btn-ligne btn-petit" data-a="chargerReseaux" style="justify-self:start">Réessayer</button>`;
 		else {
 			s += `<div class="rangee">${(Z.relier || []).map((k) => `<button type="button" class="btn btn-ligne btn-petit" data-a="relier" data-v="${k}">+ Relier ${h(nomReseau(k))}</button>`).join('')}<button type="button" class="btn btn-ligne btn-petit" data-a="chargerReseaux">Actualiser</button></div>
-				${(E.stats_auto?.manque || []).length ? `<p class="message err">Je n’arrive pas à lire les vues de ${h(E.stats_auto.manque.map(nomReseau).join(', '))} : relie ce réseau de nouveau.</p>` : ''}
+				${messageVues(Z)}
 				${caseComptes(Z.comptes || [])}
 				${recapChaines(Z)}
 				<label class="cases"><label><input type="checkbox" data-g="pfm_accord" ${val('pfm_accord', !!pa.actif) ? 'checked' : ''}>J’autorise Clap à publier seul, en mon nom, mes vidéos validées par le contrôleur sur ces comptes, quand je dis « Je publie » (ou Pilote pour moi), avec leurs textes.</label></label>
