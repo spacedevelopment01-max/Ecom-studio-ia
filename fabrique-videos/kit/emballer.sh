@@ -209,7 +209,17 @@ def paquet_maj(nom_zip, fichiers, extras):
 
 pathlib.Path('dist').mkdir(exist_ok=True)
 if os.environ.get('PERSO') == '1':
-    for s in ('windows', 'mac'): paquet_os(f'clap-{v}-{s}.zip', s, fichiers_kit(True, False), False, {})
+    # le lien fixe du téléphone pour la copie du vendeur : sa clé de propriétaire (app/proprio.json, seulement ici)
+    extras_perso = {}
+    try:
+        sys.path.insert(0, 'vendeur'); import secret as S
+        M = S.maitre()[0]
+        V = json.loads(pathlib.Path('vendeur/vente.json').read_text(encoding='utf-8'))
+        if M and V.get('service') and 'A_REMPLIR' not in V['service']:
+            extras_perso['app/proprio.json'] = json.dumps({'api': V['service'], 'proprio': S.secret('proprio', M)}).encode()
+    except Exception as e: print('Lien fixe du téléphone non ajouté :', e)
+    if not extras_perso: print('Attention : sans secret maître, ta copie n’a pas le lien fixe du téléphone (l’adresse change à chaque démarrage).')
+    for s in ('windows', 'mac'): paquet_os(f'clap-{v}-{s}.zip', s, fichiers_kit(True, False), False, extras_perso)
     print('Copie personnelle : recettes en clair, sans licence. Jamais à vendre.')
     raise SystemExit
 V = pathlib.Path('vendeur/vente.json')

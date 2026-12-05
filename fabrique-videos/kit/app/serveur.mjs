@@ -15,7 +15,7 @@ import {creerLicence} from './licence.mjs';
 import {installer as installerAlertes} from './notifier.mjs';
 import {creerRecettes} from './coffre.mjs';
 import * as ACCES from './acces.mjs';
-import {creerPartout, lienSuite, suiteSure} from './partout.mjs';
+import {creerPartout, identiteProprio, lienSuite, suiteSure} from './partout.mjs';
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RACINE = path.resolve(ICI, '..');
 const D = path.join(RACINE, 'donnees');
@@ -185,7 +185,7 @@ let serveurTel = null;
 const adresseLocale = () => { for (const l of Object.values(os.networkInterfaces())) for (const a of l || []) if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254')) return a.address; return null; };
 const adressesLocales = () => Object.values(os.networkInterfaces()).flat().filter(Boolean).map((a) => a.address);
 // depuis n'importe où (4G) : un passage sécurisé de Cloudflare jusqu'à cette même porte, et un lien fixe (app/partout.mjs)
-const PARTOUT = creerPartout({RACINE, PORT_TEL, journal, lireTel: () => json(TEL, {}), ecrireTel: (t) => ecrireJson(TEL, t), licence: () => { try { return LIC.identite(); } catch { return null; } }});
+const PARTOUT = creerPartout({RACINE, PORT_TEL, journal, lireTel: () => json(TEL, {}), ecrireTel: (t) => ecrireJson(TEL, t), licence: () => { try { return LIC.CONFIG ? LIC.identite() : identiteProprio(RACINE); } catch { return null; } }});
 /** le lien « depuis partout » à montrer : le lien fixe, ou (copie sans licence) l'adresse du jour avec le code */
 function lienPartout() { const t = json(TEL, {}), P = PARTOUT.lire(); if (P.etat !== 'actif') return null; return P.lien || (P.adresse && t.jeton ? `${P.adresse}/t/${t.jeton}/` : null); }
 function etatTel() {

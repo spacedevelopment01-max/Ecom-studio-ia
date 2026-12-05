@@ -178,16 +178,26 @@ export async function empreinteCle(cle) {
 	const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('clap-tel|' + String(cle))));
 	return [...h].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
-async function inscrireTel(env, {licence, ordinateur, cle, adresse}) {
+async function inscrireTel(env, {licence, ordinateur, cle, adresse, proprio}) {
 	if (!CLE_TEL.test(String(cle || '')) || !ADRESSE_TEL.test(String(adresse || ''))) return [400, {erreur: 'Demande incomplète.'}];
-	const L = await lireL(env, licence);
-	if (!L || !L.ordinateurs.some((x) => x.id === ordinateur)) return [404, {erreur: 'Active d’abord Clap sur cet ordinateur.'}];
+	let L;
+	if (proprio !== undefined) {
+		// la copie personnelle du vendeur (sans licence) : sa clé de propriétaire, tirée du secret maître
+		const attendu = await secretDe(await maitre(env), 'proprio');
+		if (!/^[a-f0-9]{24}$/.test(String(ordinateur || '')) || !egal(String(proprio), attendu)) return [404, {erreur: 'Active d’abord Clap sur cet ordinateur.'}];
+		L = {base: 'proprio'};
+	} else {
+		L = await lireL(env, licence);
+		if (!L || !L.ordinateurs.some((x) => x.id === ordinateur)) return [404, {erreur: 'Active d’abord Clap sur cet ordinateur.'}];
+	}
 	const k = await empreinteCle(cle), avant = await env.LICENCES.get(`telordi:${L.base}:${ordinateur}`);
 	if (avant && avant !== k) await env.LICENCES.delete('tel:' + avant);
 	await env.LICENCES.put('tel:' + k, adresse, {expirationTtl: TEL_TTL});
 	if (avant !== k) await env.LICENCES.put(`telordi:${L.base}:${ordinateur}`, k, {expirationTtl: TEL_TTL});
 	return [200, {ok: true}];
 }
+/** comparaison sans fuite de temps (deux textes de même longueur) */
+function egal(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 const echapper = (t) => String(t).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 function pageTel(titre, texte, {cible = null, icone = null, code = 200} = {}) {
 	return new Response(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clap</title>

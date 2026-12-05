@@ -38,6 +38,17 @@ export function lienSuite(lien, suite) {
 /** la page à ouvrir après l'entrée par le code secret : seulement une adresse de Clap lui-même (jamais un autre site) */
 export const suiteSure = (s) => (typeof s === 'string' && /^\/(?!\/)[^\s\\]*$/.test(s) && s.length < 400 ? s : '/#plateau');
 
+/** la copie personnelle du vendeur (sans licence) : app/proprio.json, posé seulement par « emballer.sh --perso », lui donne
+ *  aussi le lien fixe. Il contient la clé du propriétaire (tirée du secret maître) ; jamais dans un paquet vendu. */
+export function identiteProprio(RACINE) {
+	try {
+		const P = JSON.parse(fs.readFileSync(path.join(RACINE, 'app', 'proprio.json'), 'utf8'));
+		if (!P?.api || !/^[a-f0-9]{64}$/.test(String(P.proprio || ''))) return null;
+		const ordinateur = crypto.createHash('sha256').update(['proprio', os.hostname(), os.platform(), (() => { try { return os.userInfo().username; } catch { return ''; } })()].join('|')).digest('hex').slice(0, 24);
+		return {api: String(P.api).replace(/\/+$/, ''), licence: 'proprio', proprio: P.proprio, ordinateur};
+	} catch { return null; }
+}
+
 export function creerPartout({RACINE, PORT_TEL, journal, lireTel, ecrireTel, licence}) {
 	const DOSSIER = path.join(RACINE, 'systeme', 'passage');
 	const F = fichierPassage(), PROG = path.join(DOSSIER, F.nom);
@@ -69,7 +80,7 @@ export function creerPartout({RACINE, PORT_TEL, journal, lireTel, ecrireTel, lic
 		const id = licence?.();
 		if (!id?.api || !id.licence) { etat.lien = null; return; }   // copie sans licence (la copie du vendeur) : l'adresse du jour seulement
 		const r = await fetch(`${id.api}/tel`, {method: 'POST', headers: {'Content-Type': 'application/json'}, signal: AbortSignal.timeout(20000),
-			body: JSON.stringify({licence: id.licence, ordinateur: id.ordinateur, cle: t.cle_partout, adresse: `${etat.adresse}/t/${t.jeton}/`})});
+			body: JSON.stringify({licence: id.licence, ordinateur: id.ordinateur, cle: t.cle_partout, adresse: `${etat.adresse}/t/${t.jeton}/`, ...(id.proprio ? {proprio: id.proprio} : {})})});
 		const j = await r.json().catch(() => ({}));
 		if (!r.ok || !j.ok) throw new Error(j.erreur || 'inscription ' + r.status);
 		etat.lien = `${id.api}/tel/${t.cle_partout}`;

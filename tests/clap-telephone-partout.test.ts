@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 
 const KIT = path.resolve(import.meta.dirname, "../fabrique-videos/kit");
 const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
@@ -77,9 +78,10 @@ function kv() {
   const m = new Map<string, string>();
   return { m, get: async (k: string, t?: string) => (m.has(k) ? (t === "json" ? JSON.parse(m.get(k)!) : m.get(k)) : null), put: async (k: string, v: string) => { m.set(k, v); }, delete: async (k: string) => { m.delete(k); } };
 }
+const MAITRE = "m".repeat(40);
 async function service(vivant = true) {
   const m = await import(SERVICE + "?t=" + Math.random());
-  const env = { LICENCES: kv() };
+  const env = { LICENCES: kv(), SECRET_MAITRE: MAITRE };
   await env.LICENCES.put("lic:#1001", JSON.stringify({ base: "#1001", email: "lea@exemple.fr", ordinateurs: [{ id: "abcdef0123456789abcdef01" }], liees: [], connues: {} }));
   vi.stubGlobal("fetch", vi.fn(async () => (vivant ? new Response("png") : Promise.reject(new Error("éteint")))));
   const appel = async (chemin: string, corps?: object) => m.default.fetch(new Request("https://lic.exemple" + chemin, corps ? { method: "POST", body: JSON.stringify(corps) } : {}), env);
@@ -131,6 +133,34 @@ describe("le lien fixe /tel/<clé> (service des licences)", () => {
     await appel("/tel", inscription({ cle: CLE2 }));
     expect((await appel(`/tel/${CLE}`)).status).toBe(404);
     expect((await appel(`/tel/${CLE2}`)).status).toBe(302);
+  });
+});
+
+describe("la copie personnelle du vendeur a aussi le lien fixe (clé de propriétaire)", () => {
+  it("le service l'accepte avec la bonne clé, et seulement elle", async () => {
+    const { m, appel } = await service();
+    const cle = await m.secretDe(MAITRE, "proprio");
+    const proprio = (x: object = {}) => ({ licence: "proprio", ordinateur: "0123456789abcdef01234567", cle: CLE, adresse: ADR, proprio: cle, ...x });
+    expect((await appel("/tel", proprio({ proprio: "f".repeat(64) }))).status).toBe(404);
+    expect((await appel("/tel", proprio({ ordinateur: "pas-bon" }))).status).toBe(404);
+    expect((await appel("/tel", proprio())).status).toBe(200);
+    expect((await appel(`/tel/${CLE}`)).status).toBe(302);
+  });
+  it("la copie lit sa clé dans app/proprio.json ; une copie vendue (avec licence) ne s'en sert jamais", async () => {
+    const m = await P();
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "proprio-"));
+    expect(m.identiteProprio(d)).toBe(null);
+    fs.mkdirSync(path.join(d, "app"));
+    fs.writeFileSync(path.join(d, "app/proprio.json"), JSON.stringify({ api: "https://lic.exemple/", proprio: "a".repeat(64) }));
+    const id = m.identiteProprio(d);
+    expect(id).toMatchObject({ api: "https://lic.exemple", licence: "proprio", proprio: "a".repeat(64) });
+    expect(id.ordinateur).toMatch(/^[a-f0-9]{24}$/);
+    expect(lire("app/serveur.mjs")).toMatch(/LIC\.CONFIG \? LIC\.identite\(\) : identiteProprio\(RACINE\)/);
+    // seulement dans la copie personnelle, jamais posé sur le disque du dépôt
+    const e = lire("emballer.sh");
+    expect(e.indexOf("extras_perso['app/proprio.json']")).toBeGreaterThan(e.indexOf("if os.environ.get('PERSO') == '1':"));
+    expect(e.indexOf("extras_perso['app/proprio.json']")).toBeLessThan(e.indexOf("raise SystemExit", e.indexOf("if os.environ.get('PERSO') == '1':")));
+    expect(fs.existsSync(path.join(KIT, "app/proprio.json"))).toBe(false);
   });
 });
 
