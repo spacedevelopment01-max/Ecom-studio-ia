@@ -1,0 +1,27 @@
+{%- comment -%}
+  Clap : le morceau à coller dans Shopify › Paramètres › Notifications › « Confirmation de commande » (modifier le code),
+  juste après le message de remerciement. Il ne s'affiche que si la commande contient Clap Créateur ou Clap Pilote
+  (pas pour un passage à Pilote ni une nouveauté, qui s'installent seuls depuis Clap).
+  La vidéo ne peut pas jouer dans un e-mail (Gmail, Outlook et les téléphones le refusent) : l'image porte un bouton
+  lecture, et un clic ouvre la vidéo dans le navigateur.
+{%- endcomment -%}
+{%- assign clap_achete = false -%}
+{%- for line in line_items -%}
+  {%- if line.sku == 'CLAP-CREATEUR' or line.sku == 'CLAP-PILOTE' -%}{%- assign clap_achete = true -%}{%- endif -%}
+{%- endfor -%}
+{%- if clap_achete -%}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 8px">
+  <tr><td align="center" style="font-family:Helvetica,Arial,sans-serif">
+    <p style="margin:0 0 16px;font-size:18px;font-weight:bold;color:#13152b">Ton Clap est prêt à télécharger</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td style="padding:0 6px 10px"><a href="https://clap-licences.clap-studio.workers.dev/telecharger?commande={{ order.name | url_encode }}&email={{ email | url_encode }}&systeme=windows" target="_blank" style="display:inline-block;padding:13px 22px;border-radius:10px;background:#3f51e0;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none">Télécharger pour Windows</a></td>
+      <td style="padding:0 6px 10px"><a href="https://clap-licences.clap-studio.workers.dev/telecharger?commande={{ order.name | url_encode }}&email={{ email | url_encode }}&systeme=mac" target="_blank" style="display:inline-block;padding:13px 22px;border-radius:10px;background:#13152b;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none">Télécharger pour Mac</a></td>
+    </tr></table>
+    <a href="https://pub-066b1bdc0c904999acde699755f654ab.r2.dev/installer-clap.mp4" target="_blank" style="display:block;margin:18px 0 0">
+      <img src="https://pub-066b1bdc0c904999acde699755f654ab.r2.dev/installer-clap-email.jpg" width="560" alt="Regarde comment installer Clap (1 minute, Windows et Mac)" style="display:block;width:100%;max-width:560px;height:auto;margin:0 auto;border:0;border-radius:12px">
+    </a>
+    <p style="margin:10px 0 0;font-size:14px;color:#555555">Clique sur l'image : la vidéo te montre chaque geste, en 1 minute.</p>
+    <p style="margin:18px 0 0;font-size:15px;line-height:1.5;color:#13152b">Ouvre Clap, puis entre ton adresse e-mail et ton numéro de commande <b>{{ order.name }}</b>.</p>
+  </td></tr>
+</table>
+{%- endif -%}

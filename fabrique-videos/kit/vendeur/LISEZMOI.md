@@ -10,10 +10,11 @@
      l'onglet « Nouveautés » de Clap.
 2. Note le numéro de la variante du passage à Pilote et de chaque nouveauté (dans l'adresse de la page du produit, après
    « variants/ ») : il va dans `vendeur/vente.json` (`variantes.passage`) et `vendeur/nouveautes.json` (`variante`).
-3. Dans Paramètres › Notifications › « Confirmation de commande », ajoute les liens de téléchargement (le service vérifie la
-   commande et donne le bon paquet, toujours la dernière version) et le mode d'emploi :
-   `<service>/telecharger?commande={{ order.name | url_encode }}&email={{ email | url_encode }}&systeme=windows` (et `systeme=mac`),
-   avec la phrase : « Ouvre Clap, puis entre ton adresse e-mail et ton numéro de commande {{ order.name }}. »
+3. Dans Paramètres › Notifications › « Confirmation de commande » › Modifier le code, colle tout `vendeur/email-commande.html`
+   juste après le message de remerciement : les deux boutons de téléchargement (le service vérifie la commande et donne le
+   bon paquet, toujours la dernière version), l'image de la vidéo « Installer Clap » (un clic l'ouvre ; elle est rangée
+   avec les paquets, `installer-clap.mp4` et `installer-clap-email.jpg`) et la phrase « Ouvre Clap, puis entre ton adresse
+   e-mail et ton numéro de commande ». Le morceau ne s'affiche que pour un achat de Clap Créateur ou Clap Pilote.
 4. L'application de la boutique, pour que le service lise les commandes : sur dev.shopify.com, « Créer une application »,
    droits `read_orders` et `read_customers` (et « toutes les commandes », `read_all_orders`, si Shopify le propose : sans lui,
    le service ne voit que les 60 derniers jours ; il garde de toute façon l'état des commandes déjà vues), puis installe-la

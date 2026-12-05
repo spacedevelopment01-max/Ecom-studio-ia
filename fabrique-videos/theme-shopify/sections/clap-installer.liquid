@@ -1,0 +1,49 @@
+{%- comment -%} Installer Clap : la vidéo qui montre quoi faire du dossier reçu après l'achat (adresse directe : #installer). {%- endcomment -%}
+{%- capture complete -%}{%- render 'clap-video-src', video: section.settings.video -%}{%- endcapture -%}
+{%- liquid
+  assign affiche = 'installer-clap.jpg' | asset_url
+  if complete == blank
+    assign complete = 'installer-clap.mp4' | asset_url
+  endif
+-%}
+<section id="installer" class="bande installer-b" aria-labelledby="titre-installer">
+	<div class="large installer-grille">
+		<div class="tete apparait">
+			<p class="etiquette">{{ section.settings.etiquette | escape }}</p>
+			<h2 id="titre-installer">{{ section.settings.titre | escape }}</h2>
+			<p class="sous">{{ section.settings.texte | escape }}</p>
+			<ol class="installer-etapes">
+				{%- for block in section.blocks -%}
+					<li {{ block.shopify_attributes }}><b>{{ forloop.index }}</b><span>{{ block.settings.texte | escape }}</span></li>
+				{%- endfor -%}
+			</ol>
+		</div>
+		<div class="ecran-demo ecran-installer apparait">
+			<span class="barre-demo"><i></i><i></i><i></i><b>{{ section.settings.barre | escape }}</b></span>
+			<video src="{{ complete }}" poster="{{ affiche }}" controls playsinline preload="none" aria-label="{{ section.settings.lecteur_description | escape }}"></video>
+		</div>
+	</div>
+</section>
+
+{% schema %}
+{
+	"name": "Installer Clap",
+	"settings": [
+		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Après ton achat" },
+		{ "type": "text", "id": "titre", "label": "Titre", "default": "Ton Clap s'installe tout seul, pendant que tu prends un café." },
+		{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Un double-clic, quelques minutes d'attente, et Clap s'ouvre dans sa fenêtre. La vidéo te montre chaque geste, sur Windows comme sur Mac." },
+		{ "type": "text", "id": "barre", "label": "Nom dans la barre de la fenêtre", "default": "Installer Clap" },
+		{ "type": "video", "id": "video", "label": "Vidéo complète, en haute qualité", "info": "Choisis installer-clap.mp4 dans tes fichiers. Sans vidéo choisie, le site joue la version plus légère livrée avec le thème." },
+		{ "type": "text", "id": "lecteur_description", "label": "Description de la vidéo (lue par les lecteurs d'écran)", "default": "Comment installer Clap, pas à pas" }
+	],
+	"blocks": [
+		{ "type": "etape", "name": "Étape", "limit": 6, "settings": [ { "type": "text", "id": "texte", "label": "Texte de l'étape" } ] }
+	],
+	"presets": [ { "name": "Installer Clap", "blocks": [
+		{ "type": "etape", "settings": { "texte": "Télécharge ton dossier depuis l'e-mail de ta commande." } },
+		{ "type": "etape", "settings": { "texte": "Ouvre-le, puis double-clique sur « Installer Clap »." } },
+		{ "type": "etape", "settings": { "texte": "Laisse la fenêtre travailler, de 5 à 15 minutes, une seule fois." } },
+		{ "type": "etape", "settings": { "texte": "Entre ton e-mail et ton numéro de commande : Clap est à toi." } }
+	] } ]
+}
+{% endschema %}

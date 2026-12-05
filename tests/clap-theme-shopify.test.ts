@@ -135,3 +135,21 @@ describe("les prix du site, toujours écrits à la française", () => {
     expect(lire("assets/clap.css")).toContain(".prix small { font: 500 21px");
   });
 });
+
+describe("la vidéo « Installer Clap », juste sous les offres", () => {
+  // le propriétaire, 5 décembre 2026 : « tu peux leur mettre une video de ce qu'ils doivent faire avec les dossier ? »
+  it("vient juste après les offres, avec ses quatre gestes, et s'ouvre à l'adresse #installer", () => {
+    const idx = JSON.parse(lire("templates/index.json"));
+    expect(idx.order[idx.order.indexOf("offres") + 1]).toBe("installer");
+    expect(idx.sections.installer.type).toBe("clap-installer");
+    expect(idx.sections.installer.block_order.length).toBe(4);
+    const s = lire("sections/clap-installer.liquid");
+    expect(s).toContain('id="installer"');
+    expect(s).toContain("'installer-clap.mp4' | asset_url");
+    expect(s).toMatch(/<video [^>]*controls[^>]*preload="none"/);
+  });
+  it("la vidéo et son affiche sont livrées avec le thème", () => {
+    for (const f of ["assets/installer-clap.mp4", "assets/installer-clap.jpg"]) expect(fs.existsSync(path.join(T, f)), f).toBe(true);
+    expect(fs.statSync(path.join(T, "assets/installer-clap.mp4")).size).toBeLessThan(10 * 1024 * 1024);
+  });
+});

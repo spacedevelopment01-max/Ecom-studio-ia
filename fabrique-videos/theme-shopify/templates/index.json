@@ -1415,6 +1415,42 @@
 				"bouton_2": "Encore une question ?",
 				"bouton_2_lien": "#questions"
 			}
+		},
+		"installer": {
+			"type": "clap-installer",
+			"blocks": {
+				"etape-1": {
+					"type": "etape",
+					"settings": {
+						"texte": "Télécharge ton dossier depuis l'e-mail de ta commande."
+					}
+				},
+				"etape-2": {
+					"type": "etape",
+					"settings": {
+						"texte": "Ouvre-le, puis double-clique sur « Installer Clap »."
+					}
+				},
+				"etape-3": {
+					"type": "etape",
+					"settings": {
+						"texte": "Laisse la fenêtre travailler, de 5 à 15 minutes, une seule fois."
+					}
+				},
+				"etape-4": {
+					"type": "etape",
+					"settings": {
+						"texte": "Entre ton e-mail et ton numéro de commande : Clap est à toi."
+					}
+				}
+			},
+			"block_order": [
+				"etape-1",
+				"etape-2",
+				"etape-3",
+				"etape-4"
+			],
+			"settings": {}
 		}
 	},
 	"order": [
@@ -1432,6 +1468,7 @@
 		"revenus",
 		"mises_a_jour",
 		"offres",
+		"installer",
 		"a_cote",
 		"questions",
 		"final"

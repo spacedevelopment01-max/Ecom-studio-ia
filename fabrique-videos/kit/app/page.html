@@ -1377,11 +1377,12 @@ async function enregistrerCle(service, champ) {
 let messageLicence = '';
 /** la case des conditions de vente et d'utilisation (à l'activation, et quand elles changent) */
 const caseConditions = () => `<label class="cases" style="margin:0"><label><input type="checkbox" id="cgv_ok" ${val('cgv_ok', false) ? 'checked' : ''} onchange="G.cgv_ok=this.checked">J’ai lu et j’accepte les <a href="/conditions" target="_blank" rel="noopener">conditions de vente et d’utilisation</a> de Clap.</label></label>`;
+const ATTENTE_LICENCE = 'Je vérifie ta commande…';   // une attente, pas une erreur : jamais en rouge
 async function activerLicence() {
 	const email = String($('#lic_email')?.value || '').trim(), commande = String($('#lic_commande')?.value || '').trim();
 	if (!email) return $('#lic_email')?.focus(); if (!commande) return $('#lic_commande')?.focus();
 	if (!$('#cgv_ok')?.checked) { messageLicence = 'Coche la case pour accepter les conditions de vente et d’utilisation.'; return afficher(true); }
-	messageLicence = 'Je vérifie ta commande…'; afficher(true);
+	messageLicence = ATTENTE_LICENCE; afficher(true);
 	const r = await fetch('/api/licence', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email, commande, accord: E.licence?.conditions_version})}); const j = await r.json().catch(() => ({}));
 	messageLicence = r.ok ? '' : (j.erreur || 'L’activation n’a pas marché.'); if (r.ok) dire('Clap est activé. Bienvenue !'); await charger();
 }
@@ -2641,7 +2642,7 @@ function coulAide() {
 	if (Li.requise && !surTel()) s += `<div class="panneau"><h2>Ma licence</h2><p class="sous">${h(NOM_OFFRE[Li.offre] || 'Clap')}${Li.nom || Li.email ? ` · au nom de ${h(Li.nom || Li.email)}` : ''}${Li.commande ? ` · commande ${h(Li.commande)}` : ''}</p>
 		<div class="rangee">${Li.offre !== 'pilote' && Li.passage_possible ? '<button type="button" class="btn btn-craie btn-petit" data-a="acheter" data-v="passage">Passer à Clap Pilote · 40 €</button>' : ''}<button type="button" class="btn btn-ligne btn-petit" data-a="licenceVerifier">Vérifier mes achats</button><button type="button" class="btn btn-ligne btn-petit" data-a="licenceLiberer">Retirer Clap de cet ordinateur</button></div>
 		<details><summary class="note">Une nouveauté ou le passage à Pilote acheté avec une autre adresse e-mail ?</summary><div class="rangee" style="margin-top:8px"><input class="champ" id="aj_commande" autocomplete="off" placeholder="Numéro de commande (ex. #1002)" style="flex:1;min-width:160px"><input class="champ" id="aj_email" type="email" autocomplete="email" placeholder="L’adresse e-mail de cette commande" style="flex:2;min-width:200px"><button type="button" class="btn btn-discret btn-petit" data-a="ajouterCommande">Ajouter</button></div></details>
-		${messageLicence ? `<p class="message err">${h(messageLicence)}</p>` : ''}<p class="note">Clap marche sur 2 ordinateurs. Pour changer d’ordinateur, retire-le d’abord de l’ancien ; un ordinateur qui n’a pas ouvert Clap depuis 30 jours libère sa place tout seul.</p></div>`;
+		${messageLicence ? `<p class="message ${messageLicence === ATTENTE_LICENCE ? '' : 'err'}">${h(messageLicence)}</p>` : ''}<p class="note">Clap marche sur 2 ordinateurs. Pour changer d’ordinateur, retire-le d’abord de l’ancien ; un ordinateur qui n’a pas ouvert Clap depuis 30 jours libère sa place tout seul.</p></div>`;
 	s += `<div class="panneau"><h2>Comment ça marche</h2><p class="sous">Cette page est ton plateau. Je fais le travail en coulisses : chaque vidéo avance toute seule, case après case, et ne s’arrête que deux fois pour toi : « Je paie la voix » (avec son prix), puis « Je publie ». Avec Pilote allumé, je prends ces deux décisions à ta place, dans ton plafond.</p>
 		<p class="sous">Si rien ne bouge longtemps : « Quitter Clap » ci-dessous, puis rouvre-moi avec mon icône ; tes demandes ne sont pas perdues.</p>
 		<p class="sous">Plusieurs chaînes ? Clique sur le nom en haut pour passer de l’une à l’autre ou en ajouter une. Chacune a ses vidéos, son programme, sa voix et ses goûts.</p></div>
@@ -2716,7 +2717,7 @@ V.licence = () => {
 		${L.etat === 'a_verifier' ? '<button type="button" class="btn btn-craie" data-a="licenceVerifier" style="justify-self:start">Vérifier maintenant</button>'
 			: L.etat === 'conditions' ? `${caseConditions()}<button type="button" class="btn btn-craie" data-a="accepterConditions" style="justify-self:start">J’accepte et je continue</button>`
 			: `<div class="rangee"><input class="champ" id="lic_email" data-g="lic_email" type="email" value="${h(val('lic_email', L.email || ''))}" autocomplete="email" placeholder="Ton adresse e-mail" style="flex:2;min-width:220px"><input class="champ" id="lic_commande" data-g="lic_commande" value="${h(val('lic_commande', ''))}" autocomplete="off" placeholder="N° de commande" style="flex:1;min-width:160px"><button type="button" class="btn btn-craie" data-a="licenceActiver">Activer</button></div>${caseConditions()}`}
-		${messageLicence ? `<p class="message err">${h(messageLicence)}</p>` : ''}
+		${messageLicence ? `<p class="message ${messageLicence === ATTENTE_LICENCE ? '' : 'err'}">${h(messageLicence)}</p>` : ''}
 		<p class="note">Ton numéro de commande est dans l’e-mail reçu après ton achat.${L.url_achat ? ` Pas encore Clap ? <a href="${h(L.url_achat)}" target="_blank" rel="noopener">Acheter Clap</a>.` : ''}</p></div></section>`;
 };
 

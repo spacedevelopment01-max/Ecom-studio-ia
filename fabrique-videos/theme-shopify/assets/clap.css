@@ -270,6 +270,17 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .lecteur-demo[open] { display: grid; place-items: center }
 .lecteur-demo video { width: min(94vw, calc(88dvh * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 14px; background: #000; box-shadow: 0 40px 120px -20px rgba(80, 100, 255, .45) }
 @media (max-width: 560px) { .lire-demo { font-size: 13px } .lecteur-demo video { width: 100vw; border-radius: 0 } }
+/* installer Clap : la vidéo à côté des quatre gestes */
+.installer-b { padding-block: 70px 40px }
+.installer-grille { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: center }
+.installer-grille .tete { margin-bottom: 0 }
+.ecran-installer { margin: 0; cursor: default }
+.ecran-installer:hover { transform: none }
+.ecran-installer video { object-fit: contain }
+.installer-etapes { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 12px }
+.installer-etapes li { display: flex; gap: 14px; align-items: flex-start; font: 500 16px/1.5 var(--texte) }
+.installer-etapes b { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--craie); color: #13152b; font: 800 14px/1 var(--texte) }
+@media (max-width: 900px) { .installer-grille { grid-template-columns: 1fr; gap: 30px } }
 
 /* le lecteur plein écran */
 .lecteur { border: 0; padding: 0; margin: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; background: rgba(4, 5, 14, .94); color: #fff; overscroll-behavior: contain }
