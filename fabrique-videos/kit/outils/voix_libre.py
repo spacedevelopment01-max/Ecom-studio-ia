@@ -202,7 +202,8 @@ def installer():
         print(f'Voix gratuite installée. Vitesse mesurée : {v} secondes de calcul par seconde de voix.' + (f' Ancienne voix retirée : {go} Go rendus.' if go else ''))
     except Exception as x:
         d = str(x)[-800:]
-        msg = ('Le téléchargement s’est interrompu : vérifie ta connexion à Internet, puis relance l’installation (elle reprend où elle en était).'
+        msg = (MSG_MEMOIRE if MANQUE_MEMOIRE.search(d) or isinstance(x, MemoryError) else
+               'Le téléchargement s’est interrompu : vérifie ta connexion à Internet, puis relance l’installation (elle reprend où elle en était).'
                if re.search(r'connect|timed? ?out|resolve|network|SSL|HTTP', d, re.I) else
                'Il n’y a plus assez de place sur le disque : libère quelques gigaoctets, puis relance l’installation.' if re.search(r'No space|espace|disk', d, re.I) else
                'L’installation n’a pas abouti. Relance-la (elle reprend où elle en était) ; si ça recommence, envoie le rapport au support (Coulisses › Aide).')
@@ -232,6 +233,59 @@ def _chemin():
     except Exception: return snapshot_download(MODELE)
 
 
+def chargement_leger():
+    """VoxCPM2 chargé morceau par morceau : ses poids naissent directement dans leur précision finale, puis sont remplis un
+    par un depuis le fichier. La façon d'origine construisait tout en grande précision (environ 9 Go) avant de réduire, puis
+    lisait le fichier entier d'un coup : 10,2 Go de mémoire au plus fort, contre 5,6 Go ici (mesuré le 5 décembre 2026), pour
+    exactement le même son. Un ordinateur de 8 Go manquait de mémoire (« not enough memory »). En cas de souci, la façon
+    d'origine reprend la main."""
+    import torch
+    from voxcpm.model import voxcpm2 as V
+    from safetensors import safe_open
+    origine = V.VoxCPM2Model.from_local
+    if getattr(origine, '_clap_leger', False): return
+    def from_local(cls, path, optimize=True, training=False, device=None, lora_config=None):
+        if training or lora_config is not None:
+            return origine.__func__(cls, path, optimize=optimize, training=training, device=device, lora_config=lora_config)
+        try:
+            with open(os.path.join(path, 'config.json'), 'r', encoding='utf-8') as f: config = V.VoxCPMConfig.model_validate_json(f.read())
+            tokenizer = V.LlamaTokenizerFast.from_pretrained(path)
+            avc = getattr(config, 'audio_vae_config', None)
+            audio_vae = V.AudioVAEV2(config=avc) if avc else V.AudioVAEV2()
+            lm = V.get_dtype(config.dtype); avant = torch.get_default_dtype()
+            torch.set_default_dtype(lm)
+            try: model = cls(config, tokenizer, audio_vae, None, device=device)
+            finally: torch.set_default_dtype(avant)
+            model = model.to(lm); model.audio_vae = model.audio_vae.to(torch.float32)
+            cibles = model.state_dict()
+            def verser(cle, t):
+                if cle in cibles:
+                    with torch.no_grad(): cibles[cle].copy_(t)
+            st = os.path.join(path, 'audiovae.safetensors')
+            if os.path.exists(st):
+                with safe_open(st, framework='pt', device='cpu') as f:
+                    for k in f.keys(): verser('audio_vae.' + k, f.get_tensor(k))
+            else:
+                ck = torch.load(os.path.join(path, 'audiovae.pth'), map_location='cpu', weights_only=True, mmap=True)
+                for k, t in ck.get('state_dict', ck).items(): verser('audio_vae.' + k, t)
+                del ck
+            with safe_open(os.path.join(path, 'model.safetensors'), framework='pt', device='cpu') as f:
+                for k in f.keys(): verser(k, f.get_tensor(k))
+            return model.to(model.device).eval().optimize(disable=not optimize)
+        except MemoryError: raise
+        except Exception as e:
+            if MANQUE_MEMOIRE.search(str(e)): raise
+            import gc; gc.collect()
+            return origine.__func__(cls, path, optimize=optimize, training=training, device=device, lora_config=lora_config)
+    from_local._clap_leger = True
+    V.VoxCPM2Model.from_local = classmethod(from_local)
+
+
+MANQUE_MEMOIRE = re.compile(r'not enough memory|DefaultCPUAllocator|out of memory|MemoryError|Unable to allocate|bad_alloc', re.I)
+MSG_MEMOIRE = ('Ton ordinateur n’a plus assez de mémoire libre pour la voix gratuite (il lui faut environ 6 Go). Ferme les autres '
+               'programmes ouverts (navigateur, jeux, montage…), puis réessaie.')
+
+
 def charger():
     """VoxCPM2, chargé une fois : il crée les voix d'après une description et lit les textes avec une voix déjà créée"""
     global _modele
@@ -254,6 +308,9 @@ def charger():
             w, sr = soundfile.read(str(f), dtype='float32', always_2d=True)
             return torch.from_numpy(w.T.copy()), sr
         torchaudio.load = _lire_son
+        if appareil == 'cpu':
+            try: chargement_leger()
+            except Exception: pass
         _modele = VoxCPM(voxcpm_model_path=_chemin(), enable_denoiser=False, optimize=False, device=appareil)
     return _modele
 
