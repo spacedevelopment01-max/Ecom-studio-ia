@@ -19,6 +19,13 @@ Remove-Item Env:CLAP_PAQUET, Env:CLAP_TEMP -ErrorAction SilentlyContinue   # Cla
 $ProgressPreference = "SilentlyContinue"
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13 } catch { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 }
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $Host.UI.RawUI.WindowTitle = "Installation de Clap" } catch {}
+# un clic dans la fenêtre noire la met en « Sélection » : Windows suspend alors l'installation sans rien dire, jusqu'à la
+# touche Échap. On coupe ce mode (« Modification rapide ») pour cette fenêtre : un clic n'arrête plus rien.
+try {
+  Add-Type -Namespace ClapConsole -Name Mode -MemberDefinition '[DllImport("kernel32.dll")] public static extern System.IntPtr GetStdHandle(int h); [DllImport("kernel32.dll")] public static extern bool GetConsoleMode(System.IntPtr h, out uint m); [DllImport("kernel32.dll")] public static extern bool SetConsoleMode(System.IntPtr h, uint m);'
+  $entree = [ClapConsole.Mode]::GetStdHandle(-10); $m = [uint32]0
+  if ([ClapConsole.Mode]::GetConsoleMode($entree, [ref]$m)) { [void][ClapConsole.Mode]::SetConsoleMode($entree, [uint32](($m -band (-bnot 0x40)) -bor 0x80)) }
+} catch {}
 $JOURNAL = Join-Path $env:TEMP "clap-installation.log"
 try { Start-Transcript -Path $JOURNAL -Force | Out-Null } catch {}
 $SRC = $PSScriptRoot                       # le dossier « .clap » sorti d'« Installer Clap » (ou celui de Clap installé)

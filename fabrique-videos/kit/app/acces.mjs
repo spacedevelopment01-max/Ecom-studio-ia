@@ -1,4 +1,4 @@
-// Clap sur le téléphone (même Wi-Fi) : qui peut entrer par la porte du réseau de la maison (port 4318), et ce qu'il peut y faire.
+// Clap sur le téléphone (même Wi-Fi, ou depuis partout par le passage d'app/partout.mjs) : qui peut entrer par la porte du réseau de la maison (port 4318), et ce qu'il peut y faire.
 // - On entre UNIQUEMENT avec le code secret du code QR (Coulisses › Diffusion) : /t/<code>/ pose un jeton de session dans un
 //   cookie (HttpOnly, SameSite=Strict). Le jeton est lié au code : un nouveau code coupe tous les anciens téléphones.
 // - Sans ce jeton : rien (ni la page, ni ses /api, ni les vidéos).
@@ -24,21 +24,24 @@ export const sessionOk = (req, cle, code) => !!(cle && code) && egal(lireCookie(
 /** l'en-tête qui pose le jeton (environ un an ; renouvelé à chaque ouverture par le code QR ou l'appli de l'écran d'accueil) */
 export const poserCookie = (cle, code) => `${COOKIE}=${jetonSession(cle, code)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000`;
 
-/** l'adresse demandée est bien celle de cet ordinateur sur le réseau de la maison (une adresse IP à lui, ou nom.local) :
- *  protège d'un site qui ferait pointer son propre nom vers l'ordinateur */
-export function hoteOk(host, port, adresses) {
-	const h = String(host || '').toLowerCase(); const m = h.match(/^(.+):(\d+)$/);
+/** l'adresse demandée est bien celle de cet ordinateur sur le réseau de la maison (une adresse IP à lui, ou nom.local),
+ *  ou l'adresse du jour du passage « depuis partout » (app/partout.mjs) quand il est ouvert : protège d'un site qui ferait
+ *  pointer son propre nom vers l'ordinateur */
+export function hoteOk(host, port, adresses, hotePartout = null) {
+	const h = String(host || '').toLowerCase();
+	if (hotePartout && h === String(hotePartout).toLowerCase()) return true;
+	const m = h.match(/^(.+):(\d+)$/);
 	if (!m || Number(m[2]) !== Number(port)) return false;
 	const nom = m[1].replace(/^\[|\]$/g, '');
 	return adresses.map((a) => String(a).toLowerCase()).includes(nom) || /^[a-z0-9-]{1,63}\.local$/.test(nom);
 }
 /** une action (tout sauf GET et HEAD) vient de la page de Clap elle-même, jamais d'un autre site */
-export function origineOk(req) {
+export function origineOk(req, hotePartout = null) {
 	if (req.method === 'GET' || req.method === 'HEAD') return true;
 	const site = String(req.headers['sec-fetch-site'] || '');
 	if (site && site !== 'same-origin') return false;
 	const o = req.headers.origin; if (!o) return true;
-	try { return new URL(o).host.toLowerCase() === String(req.headers.host || '').toLowerCase(); } catch { return false; }
+	try { const oh = new URL(o).host.toLowerCase(); return oh === String(req.headers.host || '').toLowerCase() || (!!hotePartout && oh === String(hotePartout).toLowerCase()); } catch { return false; }
 }
 
 /** réservé à l'ordinateur : les clés, la licence, la connexion au compte Claude, quitter, la fenêtre, la mise à jour, les

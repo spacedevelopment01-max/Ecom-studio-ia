@@ -1251,7 +1251,12 @@ const A = {
 	creerStyle: () => demander('creer_style', {idee: String(val('style_idee', '')).trim()}),
 	garderStyle: (b) => demander('garder_style', {index: Number(b.dataset.i)}),
 	objectif: () => poster('/api/objectif', {cible: val('ob_cible', E.objectif?.cible || 1000), abonnes: {youtube: val('ob_youtube', ''), tiktok: val('ob_tiktok', ''), instagram: val('ob_instagram', '')}}),
-	telephone: (b) => poster('/api/telephone', b.dataset.v === 'code' ? {nouveau_code: true} : {actif: b.dataset.v === 'oui'}),
+	telephone: async (b) => {
+		const v = b.dataset.v;
+		await poster('/api/telephone', v === 'code' ? {nouveau_code: true} : v === 'partout' ? {partout: true} : v === 'partout_non' ? {partout: false} : {actif: v === 'oui'});
+		// depuis n'importe où : le passage se télécharge (la première fois) puis s'ouvre ; la page suit jusqu'au bout (3 minutes au plus)
+		if (v === 'partout' || v === 'code') { const debut = Date.now(); const t = setInterval(async () => { await charger(); const e = E.telephone?.partout?.etat; if (!['installation', 'demarrage'].includes(e) || Date.now() - debut > 180e3) clearInterval(t); }, 2000); }
+	},
 	alertes: (b) => poster('/api/notifications', {action: b.dataset.v}),
 	alerteQuoi: (b) => poster('/api/notifications', {action: 'quoi', quoi: {[b.dataset.k]: b.checked}}),
 	essaiAlerte: async (b) => { b.disabled = true; b.textContent = 'Envoi…'; const j = await poster('/api/notifications', {action: 'essai'}); b.textContent = j.erreur ? 'Pas parti' : 'Envoyé : regarde ton téléphone'; setTimeout(() => { b.disabled = false; b.textContent = 'Envoyer un essai'; }, 5000); },
@@ -2485,6 +2490,15 @@ function panneauReseaux() {
 	}
 	return s + '</div>';
 }
+/** Clap sur le téléphone depuis n'importe où (4G) : le passage sécurisé gratuit de Cloudflare et le lien fixe (app/partout.mjs) */
+function partoutPanneau(P) {
+	const titre = '<p class="note" style="margin-top:14px"><b>Hors de chez toi aussi (4G)</b></p>';
+	if (!P.voulu) return titre + `<p class="note">Je peux ouvrir Clap à ton téléphone depuis n’importe où, par un passage sécurisé et gratuit : ton code secret reste demandé, et rien n’est ouvert d’autre que Clap. Ton ordinateur doit rester allumé, avec Clap ouvert.</p><button type="button" class="btn btn-discret btn-petit" data-a="telephone" data-v="partout" style="justify-self:start">Ouvrir Clap depuis n’importe où</button>`;
+	if (P.etat === 'installation') return titre + '<p class="message">Je prépare le passage sécurisé (un petit programme de Cloudflare, environ 30 Mo, une seule fois)…</p>';
+	if (P.etat === 'demarrage') return titre + '<p class="message">J’ouvre le passage…</p>';
+	if (P.etat === 'actif') return titre + `<p class="note">C’est ouvert : le code ci-dessus marche à la maison comme en 4G.${P.fixe ? '' : ' Sur cette copie, l’adresse change à chaque démarrage de Clap : rescanne le code après un redémarrage.'}</p>${P.message ? `<p class="message">${h(P.message)}</p>` : ''}<button type="button" class="btn btn-ligne btn-petit" data-a="telephone" data-v="partout_non" style="justify-self:start">Ne plus l’ouvrir hors de chez moi</button>`;
+	return titre + `<p class="message">${h(P.message || 'Le passage est fermé pour l’instant.')}</p><div class="rangee"><button type="button" class="btn btn-discret btn-petit" data-a="telephone" data-v="partout">Réessayer</button><button type="button" class="btn btn-ligne btn-petit" data-a="telephone" data-v="partout_non">Ne plus l’ouvrir hors de chez moi</button></div>`;
+}
 function coulDiffusion() {
 	let s = panneauReseaux();
 	const p = E.pilote || {};
@@ -2497,9 +2511,11 @@ function coulDiffusion() {
 	if (E.offre === 'pilote') s += publicationAuto();
 	const T = E.telephone || {};
 	if (T.actif) setTimeout(dessinerQr, 0);
-	if (surTel()) s += `<div class="panneau"><h2>Clap sur ton téléphone</h2><p class="sous">Tu y es : tout Clap marche ici, sur le Wi-Fi de ta maison. L’onglet « À publier » garde tes vidéos prêtes, à enregistrer, avec leurs textes à copier.</p>${surOrdi('Changer le code secret ou couper l’accès du téléphone : sur l’ordinateur, Coulisses › Diffusion. Un nouveau code coupe tous les anciens téléphones.')}</div>`;
-	else s += `<div class="panneau"><h2>Clap sur ton téléphone</h2><p class="sous">Tout Clap sur ton téléphone : le plateau, la salle de montage, tes deux décisions (toujours avec « Oui / Non »), et tes vidéos prêtes à publier. Seulement sur le Wi-Fi de ta maison, avec un code secret. Les clés, la licence et la mise à jour restent sur l’ordinateur.</p>
-		${T.actif ? (T.adresse ? `<div class="qr" id="qr"></div><p class="note" style="word-break:break-all">${h(T.adresse)}</p><p class="note">Scanne le code avec ton téléphone : Clap s’ouvre en entier. Ajoute-le ensuite à ton écran d’accueil (l’onglet « À publier » te montre comment, sur iPhone et sur Android) : il s’ouvre comme une application. Ça marche sur le même Wi-Fi que l’ordinateur ; hors de chez toi, ce sont les alertes qui prennent le relais, avec la vidéo jointe.</p><p class="note">Ce code est secret : ne le partage pas. « Changer le code secret » coupe tous les téléphones déjà reliés (rescanne le nouveau).</p><div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="telephone" data-v="code">Changer le code secret</button><button type="button" class="btn btn-ligne btn-petit" data-a="telephone" data-v="non">Désactiver</button></div>` : '<p class="message">L’ordinateur n’est relié à aucun Wi-Fi : connecte-le, puis reviens ici.</p>')
+	if (surTel()) s += `<div class="panneau"><h2>Clap sur ton téléphone</h2><p class="sous">Tu y es : tout Clap marche ici${T.partout?.etat === 'actif' ? ', chez toi comme en 4G' : ', sur le Wi-Fi de ta maison'}. L’onglet « À publier » garde tes vidéos prêtes, à enregistrer, avec leurs textes à copier.</p>${surOrdi('Changer le code secret ou couper l’accès du téléphone : sur l’ordinateur, Coulisses › Diffusion. Un nouveau code coupe tous les anciens téléphones.')}</div>`;
+	else s += `<div class="panneau"><h2>Clap sur ton téléphone</h2><p class="sous">Tout Clap sur ton téléphone : le plateau, la salle de montage, tes deux décisions (toujours avec « Oui / Non »), et tes vidéos prêtes à publier. Sur le Wi-Fi de ta maison, ou depuis n’importe où si tu l’ouvres en 4G, toujours avec un code secret. Les clés, la licence et la mise à jour restent sur l’ordinateur.</p>
+		${T.actif ? (T.adresse ? `<div class="qr" id="qr"></div><p class="note" style="word-break:break-all">${h(T.adresse)}</p>${T.partout?.etat === 'actif'
+			? `<p class="note">Scanne le code avec ton téléphone : une page s’ouvre. Ajoute-la à ton écran d’accueil (elle te montre comment, sur iPhone et sur Android) : l’icône Clap ouvre Clap en entier, <b>où que tu sois</b>, en Wi-Fi comme en 4G, tant que cet ordinateur est allumé avec Clap ouvert.</p>`
+			: `<p class="note">Scanne le code avec ton téléphone : Clap s’ouvre en entier. Ajoute-le ensuite à ton écran d’accueil (l’onglet « À publier » te montre comment, sur iPhone et sur Android) : il s’ouvre comme une application. Ça marche sur le même Wi-Fi que l’ordinateur.</p>`}${partoutPanneau(T.partout || {})}<p class="note">Ce code est secret : ne le partage pas. « Changer le code secret » coupe tous les téléphones déjà reliés (rescanne le nouveau).</p><div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="telephone" data-v="code">Changer le code secret</button><button type="button" class="btn btn-ligne btn-petit" data-a="telephone" data-v="non">Désactiver</button></div>` : '<p class="message">L’ordinateur n’est relié à aucun Wi-Fi : connecte-le, puis reviens ici.</p>')
 		: `<p class="note">Ton ordinateur peut te demander d’autoriser « node » à recevoir des connexions : accepte, pour les réseaux privés seulement. Pas sur un Wi-Fi public.</p><button type="button" class="btn btn-discret btn-petit" data-a="telephone" data-v="oui" style="justify-self:start">Ouvrir Clap à mon téléphone</button>`}</div>`;
 	s += alertes();
 	s += `<div class="panneau"><h2>Tes vidéos dans d’autres langues</h2><p class="sous">${E.offre === 'pilote' ? 'Ouvre une vidéo finie en salle de montage : je la traduis et je l’adapte (les blagues aussi), une voix de la langue la lit, et elle arrive sur la chaîne de ton choix avec sa carte « Je paie la voix ».' : 'Avec Clap Pilote, je refais tes vidéos dans une autre langue, sur une chaîne à part : même histoire, nouvelle voix, textes traduits.'}</p>${(E.comptes || []).length < 2 ? '<p class="note">Pour une chaîne dans une autre langue, ajoute d’abord une chaîne (en haut, à côté du nom).</p>' : ''}</div>`;

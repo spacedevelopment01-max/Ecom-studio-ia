@@ -5,6 +5,10 @@
   de Shopify et le bouton ajoute le produit au panier. Sans produit trouvé, le prix écrit dans « Prix affiché
   sans produit » reste affiché et le bouton reste sur la page.
 {%- endcomment -%}
+{%- comment -%}
+  « Payer une seule fois · Créateur » : les gens ne lisent pas les petits textes, donc le paiement unique est dit sur le
+  bouton d'achat lui-même, jaune et animé (le texte « Bouton » du réglage ne sert que si « mention » est vide).
+{%- endcomment -%}
 {%- assign s = section.settings -%}
 <section id="offres" class="bande centre" style="padding-top:0">
 	<div class="large">
@@ -51,6 +55,12 @@
 					else
 						assign classe = 'btn creux'
 					endif
+					assign texte_bouton = b.bouton
+					if b.mention != blank
+						assign nom_court = b.nom | remove_first: 'Clap ' | strip
+						assign texte_bouton = 'Payer ' | append: b.mention | append: ' · ' | append: nom_court
+						assign classe = 'btn btn-une-fois'
+					endif
 				-%}
 			<article class="offre{% if b.mise_en_avant %} forte{% endif %} apparait" style="--i:{{ forloop.index0 }}" {{ block.shopify_attributes }}>
 				{%- if b.pastille != blank %}
@@ -58,9 +68,6 @@
 				{%- endif %}
 				<div><h3>{{ b.nom | escape }}</h3><p class="sous" style="margin-top:6px;font-size:16px">{{ b.accroche | escape }}</p></div>
 				<p class="prix">{{ prix }}</p>
-				{%- if b.mention != blank %}
-				<p class="une-fois"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Payé {{ b.mention | escape }}</p>
-				{%- endif %}
 				<ul>
 					{{ inclus }}{{ non_inclus }}
 				</ul>
@@ -70,11 +77,11 @@
 				<p class="note-editeur">Ce produit est épuisé, donc il ne peut pas aller au panier : dans Produits, ouvre-le et décoche « Suivre la quantité » (Clap se télécharge, il n'a pas de stock).</p>
 				{%- endif %}
 				{%- if variante.id != blank and variante.available %}
-				{% render 'clap-bouton-achat', variante: variante, texte: b.bouton, classe: classe, fleche: b.mise_en_avant, classe_form: 'offre-achat' %}
+				{% render 'clap-bouton-achat', variante: variante, texte: texte_bouton, classe: classe, fleche: b.mise_en_avant, classe_form: 'offre-achat' %}
 				{%- elsif variante.id != blank %}
-				<a class="{{ classe }}" href="{{ produit.url }}">{{ b.bouton | escape }}{% if b.mise_en_avant %} <span class="fleche">→</span>{% endif %}</a>
+				<a class="{{ classe }}" href="{{ produit.url }}">{{ texte_bouton | escape }}{% if b.mise_en_avant %} <span class="fleche">→</span>{% endif %}</a>
 				{%- else %}
-				<a class="{{ classe }}" href="#offres">{{ b.bouton | escape }}{% if b.mise_en_avant %} <span class="fleche">→</span>{% endif %}</a>
+				<a class="{{ classe }}" href="#offres">{{ texte_bouton | escape }}{% if b.mise_en_avant %} <span class="fleche">→</span>{% endif %}</a>
 				{%- endif %}
 			</article>
 			{%- endfor %}

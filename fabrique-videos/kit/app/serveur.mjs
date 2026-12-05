@@ -15,6 +15,7 @@ import {creerLicence} from './licence.mjs';
 import {installer as installerAlertes} from './notifier.mjs';
 import {creerRecettes} from './coffre.mjs';
 import * as ACCES from './acces.mjs';
+import {creerPartout, lienSuite, suiteSure} from './partout.mjs';
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RACINE = path.resolve(ICI, '..');
 const D = path.join(RACINE, 'donnees');
@@ -183,11 +184,24 @@ const TEL = path.join(D, 'telephone.json');
 let serveurTel = null;
 const adresseLocale = () => { for (const l of Object.values(os.networkInterfaces())) for (const a of l || []) if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254')) return a.address; return null; };
 const adressesLocales = () => Object.values(os.networkInterfaces()).flat().filter(Boolean).map((a) => a.address);
-function etatTel() { const t = json(TEL, {}); const ip = adresseLocale(); return {actif: !!serveurTel, adresse: serveurTel && ip ? `http://${ip}:${PORT_TEL}/t/${t.jeton}/` : null, reseau: !!ip}; }
-/** le lien qui ouvre une vidéo dans Clap sur le téléphone (même Wi-Fi), pour les alertes ; null si la porte est fermée */
+// depuis n'importe où (4G) : un passage sécurisé de Cloudflare jusqu'à cette même porte, et un lien fixe (app/partout.mjs)
+const PARTOUT = creerPartout({RACINE, PORT_TEL, journal, lireTel: () => json(TEL, {}), ecrireTel: (t) => ecrireJson(TEL, t), licence: () => { try { return LIC.identite(); } catch { return null; } }});
+/** le lien « depuis partout » à montrer : le lien fixe, ou (copie sans licence) l'adresse du jour avec le code */
+function lienPartout() { const t = json(TEL, {}), P = PARTOUT.lire(); if (P.etat !== 'actif') return null; return P.lien || (P.adresse && t.jeton ? `${P.adresse}/t/${t.jeton}/` : null); }
+function etatTel() {
+	const t = json(TEL, {}); const ip = adresseLocale(), P = PARTOUT.lire(), lp = lienPartout();
+	// le code à scanner : le lien fixe quand Clap est ouvert « depuis partout » (il marche aussi à la maison), sinon celui du Wi-Fi
+	const local = serveurTel && ip ? `http://${ip}:${PORT_TEL}/t/${t.jeton}/` : null;
+	return {actif: !!serveurTel, adresse: lp ? (P.lien ? lp + '?ajouter=1' : lp) : local, reseau: !!ip, partout: {voulu: !!t.partout, etat: P.etat, message: P.message, fixe: !!P.lien}};
+}
+/** le lien qui ouvre une vidéo dans Clap sur le téléphone, pour les alertes : depuis partout s'il est ouvert, sinon sur le
+ *  même Wi-Fi ; null si la porte est fermée */
 function lienTel(compte, video) {
+	const suite = `/?compte=${encodeURIComponent(compte || '')}#${video ? 'montage/' + encodeURIComponent(video) : 'plateau'}`;
+	const P = PARTOUT.lire(), t = json(TEL, {});
+	if (serveurTel && P.etat === 'actif') { if (P.lien) return lienSuite(P.lien, suite); if (P.adresse && t.jeton) return lienSuite(`${P.adresse}/t/${t.jeton}/`, suite); }
 	const ip = adresseLocale(); if (!serveurTel || !ip) return null;
-	return `http://${ip}:${PORT_TEL}/?compte=${encodeURIComponent(compte || '')}#${video ? 'montage/' + encodeURIComponent(video) : 'plateau'}`;
+	return `http://${ip}:${PORT_TEL}${suite}`;
 }
 function demarrerTel() {
 	if (serveurTel) return; const t = json(TEL, {}); if (!t.jeton) { t.jeton = crypto.randomBytes(9).toString('base64url'); }
@@ -196,17 +210,22 @@ function demarrerTel() {
 	serveurTel = http.createServer((req, res) => routeTel(req, res).catch((err) => envoyer(res, 400, JSON.stringify({erreur: String(err.message || err)}))));
 	serveurTel.on('error', (e) => { console.error('Clap sur le téléphone impossible :', e.message); serveurTel = null; });
 	serveurTel.listen(PORT_TEL, '0.0.0.0');
+	if (t.partout) PARTOUT.demarrer();
 }
 // un nouveau code change le jeton de session attendu : tous les anciens téléphones sont coupés
-function arreterTel(nouveauCode) { if (serveurTel) { serveurTel.close(); serveurTel.closeAllConnections?.(); serveurTel = null; } const t = json(TEL, {}); t.actif = false; if (nouveauCode) delete t.jeton; ecrireJson(TEL, t); }
+function arreterTel(nouveauCode) {
+	if (serveurTel) { serveurTel.close(); serveurTel.closeAllConnections?.(); serveurTel = null; }
+	const t = json(TEL, {}); t.actif = false; if (nouveauCode) { delete t.jeton; delete t.cle_partout; } else t.partout = false; ecrireJson(TEL, t);
+	PARTOUT.arreter();
+}
 async function routeTel(req, res) {
 	const t = json(TEL, {}), u = new URL(req.url, 'http://x');
-	if (!ACCES.hoteOk(req.headers.host, PORT_TEL, adressesLocales())) return envoyer(res, 403, 'Adresse refusée', 'text/plain');
+	if (!ACCES.hoteOk(req.headers.host, PORT_TEL, adressesLocales(), PARTOUT.hote())) return envoyer(res, 403, 'Adresse refusée', 'text/plain');
 	// l'entrée : le code secret du code QR (ou de l'appli de l'écran d'accueil) pose le jeton et ouvre Clap complet
 	const m = u.pathname.match(/^\/t\/([^/]+)\/?/);
 	if (m) {
 		if (!ACCES.codeOk(m[1], t.jeton) || !t.cle_session) return envoyer(res, 404, 'introuvable', 'text/plain');
-		return envoyer(res, 200, ACCES.PAGE_ENTREE('/#plateau'), TYPES['.html'], {'Set-Cookie': ACCES.poserCookie(t.cle_session, t.jeton), 'Referrer-Policy': 'no-referrer'});
+		return envoyer(res, 200, ACCES.PAGE_ENTREE(suiteSure(u.searchParams.get('suite'))), TYPES['.html'], {'Set-Cookie': ACCES.poserCookie(t.cle_session, t.jeton), 'Referrer-Policy': 'no-referrer'});
 	}
 	// l'icône de l'appli (le téléphone la lit sans cookie) : rien de secret
 	if (/^\/images\/clap(-\d+)?\.png$/.test(u.pathname)) return servirFichier(req, res, path.join(ICI, 'images'), [u.pathname.slice(8)], 'max-age=86400');
@@ -214,7 +233,7 @@ async function routeTel(req, res) {
 		if (u.pathname.startsWith('/api/') || req.method !== 'GET') return envoyer(res, 403, JSON.stringify({erreur: 'Code secret manquant : scanne le code de Coulisses › Diffusion.'}));
 		return envoyer(res, 403, ACCES.PAGE_REFUS, TYPES['.html']);
 	}
-	if (!ACCES.origineOk(req)) return envoyer(res, 403, JSON.stringify({erreur: 'Refusé.'}));
+	if (!ACCES.origineOk(req, PARTOUT.hote())) return envoyer(res, 403, JSON.stringify({erreur: 'Refusé.'}));
 	return repondre(req, res, 'telephone');
 }
 if (json(TEL, {}).actif) demarrerTel();
@@ -972,7 +991,18 @@ const routes = {
 		envoyer(res, 200, JSON.stringify(o));
 	},
 	async 'POST /api/envoyer'(req, res, u) { const r = await recevoirImage(req, u); if (u.searchParams.get('lire') !== 'non') demandeLecture(r, 'ordinateur'); envoyer(res, 200, JSON.stringify(r)); },
-	async 'POST /api/telephone'(req, res) { const {actif, nouveau_code} = await corpsJson(req); if (nouveau_code) { arreterTel(true); demarrerTel(); } else if (actif) demarrerTel(); else arreterTel(false); setTimeout(() => envoyer(res, 200, JSON.stringify(etatTel())), 150); },
+	async 'POST /api/telephone'(req, res) {
+		const {actif, nouveau_code, partout} = await corpsJson(req);
+		if (nouveau_code) { const p = !!json(TEL, {}).partout; arreterTel(true); if (p) { const t = json(TEL, {}); t.partout = true; ecrireJson(TEL, t); } demarrerTel(); }
+		else if (partout === true || partout === false) {
+			// depuis n'importe où : seulement quand la porte du téléphone est ouverte
+			if (partout && !serveurTel) demarrerTel();
+			const t = json(TEL, {}); t.partout = partout; ecrireJson(TEL, t);
+			if (partout) PARTOUT.demarrer(); else PARTOUT.arreter();
+		}
+		else if (actif) demarrerTel(); else arreterTel(false);
+		setTimeout(() => envoyer(res, 200, JSON.stringify(etatTel())), 150);
+	},
 	// les textes de publication retouchés sur la page (la vidéo repasse alors par le contrôleur, pour les textes seulement)
 	async 'POST /api/publication'(req, res) {
 		const {compte, video, champ, valeur} = await corpsJson(req);

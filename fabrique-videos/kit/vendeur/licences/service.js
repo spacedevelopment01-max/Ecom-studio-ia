@@ -11,7 +11,9 @@
 //   /verifier  {licence, ordinateur}                          -> la licence à jour (passage à Pilote, nouveautés, remboursement)
 //   /liberer   {licence, ordinateur}                          -> l'ordinateur rend sa place
 //   /ajouter   {licence, ordinateur, commande, email}         -> une commande faite avec une autre adresse e-mail
+//   /tel       {licence, ordinateur, cle, adresse}            -> le lien fixe du téléphone mène désormais à cette adresse
 // et GET /telecharger?commande=…&email=…&systeme=windows|mac  -> le paquet de Clap de cet acheteur (dernière version)
+// et GET /tel/<clé>[?ajouter=1][&suite=/…]                  -> Clap sur le téléphone depuis partout (vers l'adresse du jour)
 //
 // Ce que Shopify vend (référence, « SKU », de chaque produit) : CLAP-CREATEUR, CLAP-PILOTE, CLAP-PASSAGE-PILOTE (Créateur ->
 // Pilote) et CLAP-NOUVEAUTE-<id> (une nouveauté, ex. CLAP-NOUVEAUTE-3D).
@@ -166,15 +168,59 @@ async function telecharger(env, u) {
 	return f ? Response.redirect(f, 302) : page('Le téléchargement n’est pas encore prêt : réessaie dans un moment.', 503);
 }
 
+// ——— Clap sur le téléphone depuis partout (app/partout.mjs) : le lien fixe /tel/<clé> mène à l'adresse du jour ———
+// Clap inscrit l'adresse de son passage (https://….trycloudflare.com/t/<code>/) sous l'empreinte de sa clé ; la clé elle-même
+// n'est jamais rangée. Un ordinateur n'a qu'un lien à la fois : une nouvelle clé (nouveau code secret) efface l'ancien.
+const TEL_TTL = 40 * 86400;
+const ADRESSE_TEL = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/t\/[A-Za-z0-9_-]{6,40}\/$/;
+const CLE_TEL = /^[A-Za-z0-9_-]{20,64}$/;
+export async function empreinteCle(cle) {
+	const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('clap-tel|' + String(cle))));
+	return [...h].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+async function inscrireTel(env, {licence, ordinateur, cle, adresse}) {
+	if (!CLE_TEL.test(String(cle || '')) || !ADRESSE_TEL.test(String(adresse || ''))) return [400, {erreur: 'Demande incomplète.'}];
+	const L = await lireL(env, licence);
+	if (!L || !L.ordinateurs.some((x) => x.id === ordinateur)) return [404, {erreur: 'Active d’abord Clap sur cet ordinateur.'}];
+	const k = await empreinteCle(cle), avant = await env.LICENCES.get(`telordi:${L.base}:${ordinateur}`);
+	if (avant && avant !== k) await env.LICENCES.delete('tel:' + avant);
+	await env.LICENCES.put('tel:' + k, adresse, {expirationTtl: TEL_TTL});
+	if (avant !== k) await env.LICENCES.put(`telordi:${L.base}:${ordinateur}`, k, {expirationTtl: TEL_TTL});
+	return [200, {ok: true}];
+}
+const echapper = (t) => String(t).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+function pageTel(titre, texte, {cible = null, icone = null, code = 200} = {}) {
+	return new Response(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clap</title>
+<meta name="apple-mobile-web-app-title" content="Clap"><meta name="theme-color" content="#0b0d1c">${icone ? `<link rel="apple-touch-icon" href="${echapper(icone)}"><link rel="icon" href="${echapper(icone)}">` : ''}
+<style>body{margin:0;background:#0b0d1c;color:#eef0ff;font:17px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:24px;box-sizing:border-box}div{max-width:440px}h1{font-size:23px;margin:0 0 12px}p{color:#a6acd6;margin:0 0 12px}ol{color:#a6acd6;padding-left:22px}b{color:#eef0ff}a.b{display:block;text-align:center;margin-top:20px;padding:16px;border-radius:14px;background:#ffcf33;color:#13152b;font-weight:800;text-decoration:none}</style></head>
+<body><div><h1>${titre}</h1>${texte}${cible ? `<a class="b" href="${echapper(cible)}">Ouvrir Clap</a>` : ''}</div>
+<script>try{var u=new URL(location.href);if(u.searchParams.has('ajouter')){u.searchParams.delete('ajouter');history.replaceState(null,'',u.pathname+u.search);}}catch(e){}</script></body></html>`,
+		{status: code, headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex'}});
+}
+export async function ouvrirTel(env, u, cle) {
+	const adresse = CLE_TEL.test(cle) ? await env.LICENCES.get('tel:' + await empreinteCle(cle)) : null;
+	if (!adresse) return pageTel('Ce lien Clap ne marche plus', '<p>Le code secret a peut-être été changé. Sur l’ordinateur, ouvre Clap › Coulisses › Diffusion, et scanne le nouveau code.</p>', {code: 404});
+	const base = new URL(adresse).origin, icone = base + '/images/clap-192.png';
+	const suite = u.searchParams.get('suite');
+	const cible = adresse + (suite && /^\/(?!\/)[^\s\\]*$/.test(suite) && suite.length < 400 ? '?suite=' + encodeURIComponent(suite) : '');
+	// l'ordinateur répond-il ? (Clap ouvert, passage actif) : sinon, on le dit au lieu d'une page d'erreur de Cloudflare
+	const vivant = await fetch(icone, {method: 'GET', signal: AbortSignal.timeout(6000)}).then((r) => r.ok).catch(() => false);
+	if (u.searchParams.has('ajouter')) return pageTel('Garde Clap sur ton téléphone',
+		`<p>Ce lien ouvre Clap où que tu sois, en Wi-Fi ou en 4G, tant que ton ordinateur est allumé avec Clap ouvert.</p><ol><li><b>iPhone</b> : touche le bouton Partager, puis <b>Sur l’écran d’accueil</b>.</li><li><b>Android</b> : touche les trois points, puis <b>Ajouter à l’écran d’accueil</b>.</li></ol><p>L’icône Clap apparaît avec tes applications.</p>${vivant ? '' : '<p><b>Ton ordinateur ne répond pas pour l’instant</b> : Clap y est fermé, ou il est éteint.</p>'}`, {cible: vivant ? cible : null, icone});
+	if (!vivant) return pageTel('Ton ordinateur ne répond pas', '<p>Clap travaille sur ton ordinateur : il doit être allumé, avec Clap ouvert et relié à Internet. Rallume-le, puis touche de nouveau l’icône Clap.</p>', {icone, code: 503});
+	return new Response(null, {status: 302, headers: {Location: cible, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'}});
+}
+
 export default {
 	async fetch(req, env) {
 		const u = new URL(req.url), ok = (code, j) => new Response(JSON.stringify(j), {status: code, headers: {'Content-Type': 'application/json; charset=utf-8'}});
 		try {
 			if (req.method === 'GET' && u.pathname === '/telecharger') return await telecharger(env, u);
 			if (req.method === 'GET' && u.pathname === '/') return ok(200, {service: 'licences Clap'});
+			const t = u.pathname.match(/^\/tel\/([^/]+)\/?$/); if (req.method === 'GET' && t) return await ouvrirTel(env, u, t[1]);
 			if (req.method !== 'POST') return ok(405, {erreur: 'Méthode refusée.'});
 			const corps = await req.json().catch(() => ({}));
-			const f = {'/activer': activer, '/verifier': verifier, '/liberer': liberer, '/ajouter': ajouter}[u.pathname];
+			const f = {'/activer': activer, '/verifier': verifier, '/liberer': liberer, '/ajouter': ajouter, '/tel': inscrireTel}[u.pathname];
 			if (!f) return ok(404, {erreur: 'Inconnu.'});
 			const [code, j] = await f(env, corps);
 			return ok(code, j);

@@ -156,5 +156,7 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 	/** la licence est bonne mais son secret ne s'ouvre pas sur cet ordinateur : il faut revérifier avec Internet */
 	const sceauManquant = () => !!(CONFIG && etat().etat === 'ok' && !desceller1(lireL()?.sceau, empreinte()));
 
-	return {CONFIG, etat, activer, accepterConditions, verifier, ajouterCommande, liberer, urlAchat, modulesActifs, etatModule, cleRecettes, cleModule, sceauManquant};
+	/** pour le lien fixe du téléphone (app/partout.mjs) : l'adresse du service, la licence et cet ordinateur ; null sans licence */
+	const identite = () => { const L = lireL(); return CONFIG && API && L?.licence && L.empreinte === empreinte() ? {api: API, licence: L.licence, ordinateur: empreinte()} : null; };
+	return {CONFIG, identite, etat, activer, accepterConditions, verifier, ajouterCommande, liberer, urlAchat, modulesActifs, etatModule, cleRecettes, cleModule, sceauManquant};
 }

@@ -154,14 +154,18 @@ describe("la vidéo « Installer Clap », juste sous les offres", () => {
   });
 });
 
-describe("« Payé une seule fois » se voit sur les offres", () => {
-  it("la mention devient une pastille jaune qui bat, et se calme pour qui refuse les animations", () => {
+describe("« Payer une seule fois » se voit sur les offres", () => {
+  it("le bouton d'achat dit « Payer une seule fois · Créateur », jaune et animé, calme pour qui refuse les animations", () => {
     const o = lire("sections/clap-offres.liquid");
-    expect(o).toMatch(/<p class="une-fois">[\s\S]*Payé \{\{ b\.mention \| escape \}\}<\/p>/);
+    expect(o).toMatch(/assign texte_bouton = 'Payer ' \| append: b\.mention \| append: ' · ' \| append: nom_court/);
+    expect(o).toMatch(/assign nom_court = b\.nom \| remove_first: 'Clap '/);
+    expect(o).toMatch(/assign classe = 'btn btn-une-fois'/);
+    expect(o).toMatch(/render 'clap-bouton-achat', variante: variante, texte: texte_bouton/);
+    expect(o).not.toMatch(/b\.bouton \| escape/);
     expect(o).not.toMatch(/<small>\{\{ b\.mention/);
     const css = lire("assets/clap.css");
-    expect(css).toMatch(/\.une-fois \{[^}]*background: var\(--craie\)[^}]*animation: une-fois-bat/);
+    expect(css).toMatch(/\.btn\.btn-une-fois \{[^}]*background: var\(--craie\)[^}]*animation: une-fois-bat/);
     expect(css).toMatch(/@keyframes une-fois-reflet/);
-    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.une-fois, \.une-fois::after \{ animation: none \} \}/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.btn\.btn-une-fois, \.btn\.btn-une-fois::after \{ animation: none \} \}/);
   });
 });
