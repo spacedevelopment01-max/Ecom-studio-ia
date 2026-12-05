@@ -79,10 +79,10 @@ describe("la voix gratuite : le temps prévu suit la vitesse de l'ordinateur", (
     expect(p).toMatch(/demander\('voix_gratuites', \{nombre:/);
     expect(p).toMatch(/Crée-moi 1 voix gratuite/);
   });
-  it("la création de voix ne prend la demi-précision que sur un processeur qui la calcule lui-même", () => {
+  it("la voix se calcule sur la carte graphique quand elle est assez forte, sinon sur le processeur", () => {
     const v = lire("outils/voix_libre.py");
-    expect(v).toMatch(/torch\.cpu\._is_avx512_bf16_supported\(\) or torch\.cpu\._is_amx_tile_supported\(\)/);
-    expect(v).toMatch(/dm, dt = 'cpu', torch\.bfloat16 if demi else torch\.float32/);
+    expect(v).toMatch(/if E\.get\('appareil'\) == 'carte' and torch\.cuda\.is_available\(\): appareil = 'cuda'/);
+    expect(v).toMatch(/device=appareil\)/);
   });
 });
 

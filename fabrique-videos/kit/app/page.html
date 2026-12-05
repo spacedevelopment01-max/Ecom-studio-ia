@@ -1209,12 +1209,8 @@ const A = {
 	autresVoix: () => demander('autres_voix'),
 	// la voix gratuite : installation (une fois), voix créées pour la chaîne, et la propre voix du client
 	installerVoixLibre: async () => { const V = E.voix_libre || {};
-		if (!(await confirmer({titre: 'Installer la voix gratuite ?', texte: `Je télécharge environ ${String(V.taille_go || 7).replace('.', ',')} Go, une seule fois, puis je fais un essai. Gratuit. Tu peux continuer à utiliser Clap pendant ce temps.`, oui: 'Oui, installe-la'}))) return;
+		if (!(await confirmer({titre: 'Installer la voix gratuite ?', texte: `Je télécharge environ ${String(V.taille_go || 5.7).replace('.', ',')} Go, une seule fois, puis je fais un essai. Gratuit. Tu peux continuer à utiliser Clap pendant ce temps.`, oui: 'Oui, installe-la'}))) return;
 		const j = await poster('/api/voix-libre/installer', {}); if (!j.erreur) dire('C’est parti : j’installe la voix gratuite.'); },
-	ameliorerVoixLibre: async () => { const j = await poster('/api/voix-libre/ameliorer', {}); if (!j.erreur) dire('C’est parti : je télécharge la grande version de ta voix gratuite.'); },
-	installerSecours: async () => {
-		if (!(await confirmer({titre: 'Installer la voix gratuite de ta langue ?', texte: 'Je télécharge environ 4,5 Go, une seule fois, puis je fais un essai. Gratuit.', oui: 'Oui, installe-la'}))) return;
-		const j = await poster('/api/voix-libre/installer', {secours: true}); if (!j.erreur) dire('C’est parti : j’installe la voix gratuite de ta langue.'); },
 	persoRegler: (b) => { const c = persoEdite(); if (!c) return; c[b.dataset.k] = b.dataset.v; afficher(true); },
 	persoHasard: () => { const P = window.ClapPersonnage; if (!P) return; const c = {}; for (const [k, L] of Object.entries(P.OPTIONS)) c[k] = L[Math.floor(Math.random() * L.length)][0];
 		if (Math.random() < 0.75) c.espece = 'humain'; G.perso = P.completer(c); afficher(true); },
@@ -2340,41 +2336,24 @@ function tempsVoix(sec) {
 	const s = sec * v; return s < 90 ? 'environ une minute' : `environ ${Math.round(s / 60)} minutes`;
 }
 /** la voix gratuite : l'installer, puis créer des voix pour la chaîne et copier la sienne */
-const NOMS_LANGUES = {ar: 'arabe', da: 'danois', el: 'grec', fi: 'finnois', he: 'hébreu', hi: 'hindi', ms: 'malais', nl: 'néerlandais', no: 'norvégien', pl: 'polonais', sv: 'suédois', sw: 'swahili', tr: 'turc'};
-/** une chaîne dans une langue que la voix gratuite principale ne parle pas : la voix gratuite de secours */
-function blocSecours(court) {
-	const X = E.voix_libre?.secours || {}, langue = NOMS_LANGUES[E.langue] || E.langue;
-	if (surTel() && !X.prete) return surOrdi('La voix gratuite s’installe sur l’ordinateur.');
-	if (X.en_cours) return `<div class="voix-gratuite"><b>J’installe la voix gratuite en ${h(langue)}…</b><p class="note">${h(X.etape || '')}. Tu peux continuer à utiliser Clap pendant ce temps.</p>${barreAv({pct: Math.max(1, Math.min(99, X.pourcent || 0)), restant_s: X.restant_s, texte: X.restant_s == null ? (X.pourcent >= 93 ? 'dernier essai' : 'je calcule le temps restant') : ''})}</div>`;
-	if (!X.prete) return `<div class="voix-gratuite"><b>La voix gratuite en ${h(langue)}</b><p class="note">Ta chaîne parle ${h(langue)} : une autre voix gratuite s’en charge, fabriquée sur ton ordinateur, sans clé ni abonnement. Téléchargement d’environ 4,5 Go, une seule fois.</p>${X.etat === 'erreur' ? `<div class="message err">${h(X.erreur || '')}</div>` : ''}<button type="button" class="btn btn-craie btn-petit" data-a="installerSecours" style="justify-self:start">Installer la voix en ${h(langue)} · gratuit</button></div>`;
-	return court ? '' : `<div class="voix-gratuite"><div class="rangee"><b>La voix gratuite en ${h(langue)} est installée</b><span class="puce vert">gratuit</span></div><p class="note">Sa voix de base, ou ta propre voix (enregistre-toi ci-dessous) : demande-moi la voix de base dans la discussion.</p>${blocMaVoix()}</div>`;
-}
 function blocVoixGratuite(court) {
-	if (E.langue_secours) return blocSecours(court);
 	const V = E.voix_libre || {}, mv = E.ma_voix || {};
 	if (surTel() && !V.prete) return surOrdi('La voix gratuite s’installe sur l’ordinateur.');
-	if (V.en_cours) return `<div class="voix-gratuite"><b>J’installe la voix gratuite…</b><p class="note">${h(V.etape || '')}. Tu peux continuer à utiliser Clap pendant ce temps.</p>${barreAv({pct: Math.max(1, Math.min(99, V.pourcent || 0)), restant_s: V.restant_s, texte: V.restant_s == null ? (V.pourcent >= 93 ? 'dernier essai' : 'je calcule le temps restant') : ''})}</div>`;
+	if (V.en_cours) return `<div class="voix-gratuite"><b>${V.remplace ? 'Ta voix gratuite passe à sa nouvelle version…' : 'J’installe la voix gratuite…'}</b>${V.remplace ? '<p class="note">Une voix plus naturelle, qui parle 30 langues. Tes voix gardent leur nom ; tes vidéos attendent qu’elle soit prête, puis repartent toutes seules. Gratuit.</p>' : ''}<p class="note">${h(V.etape || '')}. Tu peux continuer à utiliser Clap pendant ce temps.</p>${barreAv({pct: Math.max(1, Math.min(99, V.pourcent || 0)), restant_s: V.restant_s, texte: V.restant_s == null ? (V.pourcent >= 93 ? 'dernier essai' : 'je calcule le temps restant') : ''})}</div>`;
 	if (!V.prete) {
 		if (V.impossible) return `<div class="voix-gratuite"><b>La voix gratuite</b><p class="note">${h(V.impossible)}</p></div>`;
-		return `<div class="voix-gratuite"><b>La voix gratuite</b><p class="note">Une voix fabriquée sur ton ordinateur : ta voix ne te coûte plus rien, ni clé ni abonnement, autant de vidéos que tu veux. ${h(V.estimation || '')} Téléchargement d’environ ${String(V.taille_go || 7).replace('.', ',')} Go, une seule fois.</p>
+		return `<div class="voix-gratuite"><b>La voix gratuite</b><p class="note">Une voix fabriquée sur ton ordinateur : ta voix ne te coûte plus rien, ni clé ni abonnement, autant de vidéos que tu veux. ${h(V.estimation || '')} Téléchargement d’environ ${String(V.taille_go || 5.7).replace('.', ',')} Go, une seule fois.</p>
 			${V.etat === 'erreur' ? `<div class="message err">${h(V.erreur || 'L’installation n’a pas abouti.')}</div>` : ''}
 			<button type="button" class="btn btn-craie btn-petit" data-a="installerVoixLibre" style="justify-self:start">${V.etat === 'erreur' ? 'Reprendre l’installation' : 'Installer la voix gratuite'} · gratuit</button></div>`;
 	}
 	if (court) return '';
 	return `<div class="voix-gratuite"><div class="rangee"><b>La voix gratuite est installée</b><span class="puce vert">gratuit</span></div>
 		<p class="note">${V.appareil === 'carte' ? 'Elle tourne sur ta carte graphique.' : 'Elle tourne sur le processeur de ton ordinateur.'}${V.vitesse ? ` Une voix de 40 secondes : ${tempsVoix(40)}.` : ''}</p>
-		${blocGrandeVersion(V.amelioration || {})}
 		${atelierVoix()}
 		<details class="texte"><summary>Ou décris-la avec tes mots</summary><div style="display:grid;gap:10px;margin-top:10px">
 			<label class="ch">La voix que tu imagines<input class="champ" data-g="vg_idee" value="${h(val('vg_idee', ''))}" placeholder="Par exemple : une vieille dame qui chuchote, un commentateur sportif survolté"></label>
 			${choixNombreVoix()}${attente('voix_gratuites')}</div></details>
 		${blocMaVoix()}</div>`;
-}
-/** la grande version de la voix gratuite, pour un ordinateur installé en petite version qui peut la prendre */
-function blocGrandeVersion(A) {
-	if (A.en_cours) return `<div class="message">J’installe la grande version de ta voix gratuite… Ta voix marche comme avant pendant ce temps.${barreAv({pct: Math.max(1, Math.min(99, A.pourcent || 0)), texte: ''})}</div>`;
-	if (!A.possible) return '';
-	return `<div class="message"><b>Ta voix gratuite peut être plus vivante</b><p class="note">Ton ordinateur a assez de mémoire pour la grande version : même voix, mais une intonation plus vivante, qui monte et descend comme un vrai animateur. Téléchargement d’environ 4,3 Go, une seule fois, gratuit.</p>${A.erreur ? `<div class="message err">${h(A.erreur)}</div>` : ''}<button type="button" class="btn btn-craie btn-petit" data-a="ameliorerVoixLibre" style="justify-self:start">${A.erreur ? 'Reprendre le téléchargement' : 'Passer à la grande version'} · gratuit</button></div>`;
 }
 /** l'atelier de la voix : le client clique ce qu'il veut, Clap écrit la consigne et la phrase d'essai jouée qui vont avec */
 const VA_LIGNES = [['genre', 'C’est'], ['age', 'Son âge'], ['timbre', 'Sa voix'], ['texture', 'Son grain'], ['ton', 'Sa personnalité'], ['energie', 'Son énergie'], ['debit', 'Sa façon de parler'], ['tics', 'Ses petites manies (3 au plus)'], ['accent', 'Son accent']];

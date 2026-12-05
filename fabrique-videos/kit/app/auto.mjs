@@ -57,9 +57,24 @@ export function installer(ctx) {
 		if (r.status === 403) return 'Post for Me refuse cette action pour ton compte : regarde sur postforme.dev.';
 		if (r.status === 404) return 'Post for Me ne trouve plus un de tes comptes : ouvre la page « Publication auto » et coche de nouveau tes réseaux.';
 		if (r.status === 429) return 'Trop de demandes envoyées d’un coup à Post for Me : réessaie dans quelques minutes.';
-		const m = j?.message || j?.error?.message || (typeof j?.error === 'string' ? j.error : '');
-		return m ? `Post for Me a refusé (son message, en anglais : « ${String(Array.isArray(m) ? m.join(' ; ') : m).slice(0, 200)} »).` : `Post for Me a répondu ${r.status} : réessaie dans un moment.`;
+		// la vraie raison d'un refus est dans `errors` (une liste) ; `message` ne dit que « Invalid Request » (vu le 4 décembre 2026)
+		const E = (Array.isArray(j?.errors) ? j.errors : []).map((x) => typeof x === 'string' ? x : String(x?.message || x?.error || JSON.stringify(x))).filter(Boolean);
+		const dits = [...new Set(E.map(raisonPFM).filter(Boolean))];
+		if (dits.length) return dits.join(' ');
+		const m = E.length ? E : (j?.message || j?.error?.message || (typeof j?.error === 'string' ? j.error : ''));
+		return m && String(m) !== 'Invalid Request' ? `Post for Me a refusé (son message, en anglais : « ${String(Array.isArray(m) ? m.join(' ; ') : m).slice(0, 200)} »).` : `Post for Me a répondu ${r.status} : réessaie dans un moment.`;
 	}
+	/** une raison de refus de Post for Me, en français ; null si on ne la connaît pas */
+	function raisonPFM(t) {
+		t = String(t || '');
+		if (/social account/i.test(t) && /(invalid|not owned|not found)/i.test(t)) return 'Un des réseaux cochés n’existe plus chez Post for Me (il a peut-être été débranché puis rebranché) : ouvre la page « Publication auto » et coche de nouveau tes réseaux.';
+		if (/scheduled_at/i.test(t)) return 'L’heure prévue était déjà passée au moment de l’envoi : renvoie la vidéo, elle partira tout de suite.';
+		if (/caption/i.test(t) && /required|empty/i.test(t)) return 'Le texte de la publication est vide : Clap doit l’écrire avant l’envoi.';
+		if (/media|url/i.test(t)) return 'Post for Me n’a pas pu lire le fichier de la vidéo : réessaie dans un moment.';
+		return null;
+	}
+	/** une liste de comptes sans doublon (le même compte coché deux fois faisait refuser toute la publication) */
+	const sansDoublon = (L) => { const vu = new Set(); return (L || []).filter((a) => a && !vu.has(String(a.id)) && vu.add(String(a.id))); };
 	const texteErreur = (x) => !x ? '' : typeof x === 'string' ? x : String(x.message || x.error || JSON.stringify(x)).slice(0, 200);
 	const FUSEAU = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris'; } catch { return 'Europe/Paris'; } })();
 	/** l'heure prévue de la vidéo, en date locale « AAAA-MM-JJTHH:MM:00 », ou null */
@@ -80,7 +95,7 @@ export function installer(ctx) {
 		if (!v) throw new Error('Vidéo introuvable.');
 		// un son TikTok conseillé : il ne s'ajoute que dans l'appli TikTok, donc TikTok attend l'utilisateur (une alerte le prévient)
 		const voulus = v.diffusion?.reseaux;   // les réseaux cochés au moment de « Je publie »
-		const comptesP = pa.service === 'postforme' ? (pa.comptes || []).filter((a) => RESEAUX_OK.has(a.platform) && !(v.son_tiktok && !manuel && /^tiktok/.test(a.platform))
+		const comptesP = pa.service === 'postforme' ? sansDoublon(pa.comptes).filter((a) => RESEAUX_OK.has(a.platform) && !(v.son_tiktok && !manuel && /^tiktok/.test(a.platform))
 			&& (seulement ? seulement.includes(norme(a.platform)) : (!Array.isArray(voulus) || voulus.includes(norme(a.platform))))) : [];
 		if (!comptesP.length && v.son_tiktok && !manuel) return {attente: 'tiktok'};   // seulement TikTok relié : l'utilisateur publie lui-même avec le son
 		if (!comptesP.length) throw new Error('Choisis d’abord tes réseaux (page « Publication auto »).');
@@ -89,7 +104,7 @@ export function installer(ctx) {
 		if (!controleOk(c, v)) throw new Error('Cette vidéo n’est pas encore passée par le contrôleur (ou elle a changé depuis). Clap la publiera dès qu’elle sera validée.');
 		const f = path.join(dossier(c), v.video.fichier); if (!fs.existsSync(f)) throw new Error('Le fichier de la vidéo est introuvable.');
 		const P = v.publication, prevue = maintenant ? null : heurePrevue(e, v);
-		const futur = !!(prevue && new Date(prevue).getTime() > Date.now() + 2 * 60000);
+		let futur = !!(prevue && new Date(prevue).getTime() > Date.now() + 2 * 60000);
 		const essai = Math.max(v.publication_auto?.essais || 0, v.publication_essais || 0) + 1, quand = new Date().toISOString(), ref = `clap/${c}/${id}/${essai}`;
 		const avant = seulement ? v.publication_auto || {} : null;
 		const garde = avant ? (avant.resultats || []).filter((x) => !seulement.includes(norme(x.reseau))).map((x) => ({...x, post_id: x.post_id || avant.post_id || null})) : [];
@@ -116,6 +131,9 @@ export function installer(ctx) {
 				// programmée est partie sur YouTube et Instagram mais pas sur TikTok (3 décembre 2026). Champ `media` de la
 				// configuration TikTok de Post for Me (il remplace celui de la publication, pour TikTok seulement).
 				tiktok.media = [{url: j.media_url}];
+				// l'envoi du fichier peut durer : si l'heure prévue est passée entre-temps, elle part tout de suite (Post for Me refuse une
+				// heure passée)
+				futur = !!(prevue && new Date(prevue).getTime() > Date.now() + 60000);
 				const corps = {caption: legende, social_accounts: comptesP.map((a) => a.id), media: [{url: j.media_url, thumbnail_timestamp_ms: couv}], external_id: ref,
 					scheduled_at: futur ? new Date(prevue).toISOString() : null,
 					platform_configurations: {
@@ -430,7 +448,7 @@ export function installer(ctx) {
 		const deja = (Array.isArray(comptes) ? comptes : []).filter((a) => a && pris.has(String(a.id)));
 		if (deja.length) return envoyer(res, 400, JSON.stringify({erreur: `${deja.map((a) => (NOM_RESEAU[a.platform] || a.platform) + ' · ' + (a.nom || '')).join(', ')} : ce compte publie déjà pour la chaîne « ${pris.get(String(deja[0].id)).nom} ». Un compte ne sert qu'à une seule chaîne.`}));
 		const r = modifier(c, (e) => {
-			const L = (Array.isArray(comptes) ? comptes : []).filter((a) => a && RESEAUX_OK.has(a.platform) && /^[A-Za-z0-9_-]{4,64}$/.test(String(a.id))).map((a) => ({id: String(a.id), platform: a.platform, nom: String(a.nom || '').slice(0, 80)})).slice(0, 20);
+			const L = sansDoublon(Array.isArray(comptes) ? comptes : []).filter((a) => a && RESEAUX_OK.has(a.platform) && /^[A-Za-z0-9_-]{4,64}$/.test(String(a.id))).map((a) => ({id: String(a.id), platform: a.platform, nom: String(a.nom || '').slice(0, 80)})).slice(0, 20);
 			const pa = {...(e.publication_auto || {}), actif: !!actif && L.length > 0, comptes: L, service: 'postforme'}; delete pa.profil; delete pa.reseaux;
 			if (pa.actif) pa.accord = {date: new Date().toISOString(), texte: `J'autorise Clap à publier seul, en mon nom, mes vidéos validées par le contrôleur sur ${L.map((a) => (NOM_RESEAU[a.platform] || a.platform) + ' (' + a.nom + ')').join(', ')}, à l'heure prévue, avec leurs textes, sans les revoir une par une.`};
 			e.publication_auto = pa; delete e.postforme_relier; return pa; });
