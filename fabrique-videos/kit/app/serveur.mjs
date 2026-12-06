@@ -1323,13 +1323,50 @@ function supprimerVoix(c, id) {
 routes['POST /api/voix-video'] = async (req, res) => {
 	const {compte, video, voix} = await corpsJson(req); const c = compteDe(compte), e = lire(c), v = e.videos?.[video];
 	if (!v) return envoyer(res, 404, JSON.stringify({erreur: 'Vidéo introuvable.'}));
-	if (v.voix) return envoyer(res, 400, JSON.stringify({erreur: 'La voix de cette vidéo est déjà faite : dis à Clap quelle voix tu veux, il la refera (gratuit).'}));
+	if (v.voix) return envoyer(res, 400, JSON.stringify({erreur: 'La voix de cette vidéo est déjà faite : pour en changer, utilise « Changer de voix » sur sa carte (gratuit).'}));
 	const vx = (e.troupe || []).find((x) => x.id === voix) || (e.voix_chaine?.id === voix ? e.voix_chaine : null);
 	if (!vx) return envoyer(res, 400, JSON.stringify({erreur: 'Cette voix n’est pas dans la troupe de ta chaîne.'}));
 	const dv = path.join(dossier(c), 'videos', String(video).replace(/[^a-z0-9-]/gi, '')), fr = path.join(dv, 'reglages.json');
 	const rg = json(fr, {}); rg.voix = {id: vx.id, nom: vx.nom, moteur: 'qwen'}; try { fs.mkdirSync(dv, {recursive: true}); ecrireJson(fr, rg); } catch {}
 	modifier(c, (x) => { if (x.videos?.[video]) x.videos[video].voix_video = vx.id; });
 	envoyer(res, 200, '{}');
+};
+// 2.93 « Changer de voix » (« On ne peux pas demander à changer la voix une fois la vidéo montée ») : une vidéo montée, pas
+// encore partie, prend une autre voix de la troupe. Rien n'est effacé : l'ancienne voix, l'ancienne vidéo et ce qui en dépend
+// (minutage, contrôle) vont dans ancien-<date>/ ; la nouvelle voix (gratuite) part aussitôt, puis le montage et le contrôle.
+const FICHIERS_VOIX = ['voix.mp3', 'voix_finale.wav', 'minutage.json', 'minutage_transcrit.json', 'controle.txt', 'verification.json', 'relecture.json', 'controle'];
+function changerVoix(c, video, voix) {
+	const e = lire(c), v = e.videos?.[video];
+	if (!v || !idSur(video)) return {erreur: 'Vidéo introuvable.'};
+	if (P.clapSansVoix(v)) return {erreur: 'Cette vidéo n’a pas de voix.'};
+	if (v.publiee || v.diffusion || ['programmee', 'envoyee', 'publiee'].includes(v.publication_auto?.statut)) return {erreur: 'Elle est déjà programmée ou partie sur tes réseaux : je ne peux plus changer sa voix.'};
+	if ((e.demandes || []).some((d) => d.video === video && P.clapPendante(d)) || chef.postes.has(`${c}/video/${video}`)) return {erreur: 'Clap travaille sur cette vidéo en ce moment : attends qu’il ait fini (ou arrête le contrôle), puis change la voix.'};
+	if (!voixPayee(c, v) && !P.clapMontee(v)) return {erreur: 'Sa voix n’est pas encore faite : choisis-la juste au-dessus, avant de la fabriquer.'};
+	const vx = (e.troupe || []).find((x) => x.id === voix);
+	if (!vx) return {erreur: 'Cette voix n’est pas dans la troupe de ta chaîne.'};
+	if (vx.id === (v.voix_video || e.voix_chaine?.id)) return {erreur: `${vx.nom} lit déjà cette vidéo.`};
+	const dv = path.join(dossier(c), 'videos', video), date = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19), da = path.join(dv, 'ancien-' + date);
+	const aRanger = [...FICHIERS_VOIX, ...[v.video?.fichier, v.video?.tiktok, v.video?.couverture].filter(Boolean).map((x) => path.relative(dv, path.join(dossier(c), String(x))))]
+		.filter((r) => r && !r.startsWith('..') && !path.isAbsolute(r));
+	try {
+		fs.mkdirSync(da, {recursive: true});
+		for (const r of new Set(aRanger)) { const src = path.join(dv, r); if (fs.existsSync(src)) { fs.mkdirSync(path.dirname(path.join(da, r)), {recursive: true}); fs.renameSync(src, path.join(da, r)); } }
+	} catch (x) { journal('changer de voix : rangement impossible', c, video, String(x)); return {erreur: 'Je n’ai pas pu ranger l’ancienne voix (un fichier est peut-être ouvert ailleurs). Ferme la vidéo, puis réessaie.'}; }
+	const fr = path.join(dv, 'reglages.json'), rg = json(fr, {}); rg.voix = {id: vx.id, nom: vx.nom, moteur: 'qwen'}; ecrireJson(fr, rg);
+	modifier(c, (x) => { const vv = x.videos?.[video]; if (!vv) return;
+		for (const k of ['voix', 'video', 'voix_lecture', 'controle', 'publication_auto']) delete vv[k];
+		vv.voix_video = vx.id; vv.prix_voix = 0; vv.ancienne_voix = 'ancien-' + date;
+		// la nouvelle voix (gratuite) part tout de suite, puis le montage et le contrôle, comme après « Je fabrique la voix »
+		const conseillee = (vv.accroches || []).findIndex((y) => y.conseille);
+		x.demandes.push({type: 'payer_voix', video, accroche: Number.isInteger(vv.accroche_choisie) ? vv.accroche_choisie : Math.max(0, conseillee), prix: 0, confirme: true,
+			source: 'changer_voix', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c}); });
+	journal('voix changée par le client', c, video, vx.id);
+	return {ok: true, nom: vx.nom};
+}
+routes['POST /api/changer-voix'] = async (req, res) => {
+	const {compte, video, voix} = await corpsJson(req).catch(() => ({}));
+	const r = changerVoix(compteDe(compte), String(video || ''), String(voix || ''));
+	envoyer(res, r.erreur ? 400 : 200, JSON.stringify(r));
 };
 // « Choisir une voix de Clap » pour la troupe : une voix prête de Clap prend la place d'une voix de la troupe (elle garde son
 // rôle, ses styles et ses sujets ; l'ancienne va dans les propositions, et les vidéos pas encore lues passent à la nouvelle),

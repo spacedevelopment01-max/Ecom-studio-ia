@@ -3,7 +3,7 @@
 // déjà faites ne sont pas refaites : Qwen imite leur enregistrement. Le bon modèle selon l'ordinateur, VoxCPM2 retiré du disque
 // après la première phrase réussie, plus de « renouvellement » ni de vidéos rangées de côté, le vrai nom du modèle dans
 // voix_libre.json, la voix de secours des autres langues revenue, une ligne dans Coulisses › Aide.
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -201,7 +201,10 @@ describe("le temps restant de l'installation de la voix ne promet rien qu'on ne 
   const S2 = lire("app/serveur.mjs"), P2 = lire("app/page.html"), V2 = lire("outils/voix_libre.py");
   const code = S2.slice(S2.indexOf("const ESSAI_VOIX_S"), S2.indexOf("function etatVoixLibre()"));
   const f = new Function(code + "; return {restantInstallation, essaiDepuis};")() as any;
-  const maintenant = Date.now() / 1000;
+  // Horloge figée : sans elle, une machine chargée laisse passer une seconde entre ce calcul et le test (651 au lieu de 650).
+  const maintenant = 1_800_000_000;
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(maintenant * 1000); });
+  afterEach(() => { vi.useRealTimers(); });
   it("pendant le téléchargement : d'après sa vitesse réelle, plus l'essai sur cet appareil", () => {
     // 20 → 55 % en 350 s, depuis 20 % : 10 s par point ; 35 points restants = 350 s, plus 300 s d'essai sur le processeur
     const x = { etat: "installation", pourcent: 55, telechargement: { debut: maintenant - 350, pc0: 20, a: 90 } };
@@ -431,5 +434,65 @@ describe("la copie personnelle ne demande jamais l'activation (2.92)", () => {
     const L = creerLicence({ RACINE: R, D: R, json: (p: string, d: any) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return d; } }, ecrireJson: () => {}, journal: () => {} });
     expect(L.etat().requise).toBe(false);
     fs.rmSync(R, { recursive: true, force: true });
+  });
+});
+
+// Clap 2.93 (« On ne peux pas demander à changer la voix une fois la vidéo monté ») : « Changer de voix » sur une vidéo montée.
+describe("« Changer de voix » sur une vidéo déjà montée (2.93)", () => {
+  const S8 = lire("app/serveur.mjs"), H8 = lire("app/page.html");
+  const i = S8.indexOf("const FICHIERS_VOIX"), code = S8.slice(i, S8.indexOf("\n}\n", S8.indexOf("function changerVoix(", i)) + 3);
+  const preparer = (etat: any, chefPostes = new Map()) => {
+    const R = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "clap-voix-")), dv = path.join(R, "videos", "v1");
+    fs.mkdirSync(path.join(dv, "controle"), { recursive: true });
+    for (const f of ["voix.mp3", "voix_finale.wav", "minutage.json", "video.mp4", "texte.txt", "plans.tsx"]) fs.writeFileSync(path.join(dv, f), "x".repeat(2000));
+    fs.writeFileSync(path.join(dv, "controle", "planche-1.jpg"), "x");
+    const P = { clapSansVoix: (v: any) => v.sans_voix === true, clapMontee: (v: any) => !!v?.video?.fichier, clapPendante: (d: any) => ["en_attente", "en_cours"].includes(d.statut) };
+    const json = (p: string, d: any) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return d; } };
+    const changerVoix = new Function("lire", "idSur", "P", "chef", "voixPayee", "dossier", "path", "fs", "json", "ecrireJson", "modifier", "journal", "nouvelId",
+      code + "; return changerVoix;")(() => etat, (x: string) => /^[a-z0-9]+$/.test(x), P, { postes: chefPostes }, () => true, () => R, path, fs, json,
+      (p: string, o: any) => fs.writeFileSync(p, JSON.stringify(o)), (_c: string, fn: any) => fn(etat), () => {}, () => "d1");
+    return { R, dv, changerVoix };
+  };
+  const etatDe = () => ({ troupe: [{ id: "a", nom: "Anna" }, { id: "b", nom: "Bruno" }], voix_chaine: { id: "a" }, demandes: [] as any[],
+    videos: { v1: { id: "v1", voix_video: "a", voix: { fichier: "videos/v1/voix.mp3" }, video: { fichier: "videos/v1/video.mp4" }, controle: { statut: "bloquee" }, texte: ["t"], accroches: [{}, { conseille: true }] } } });
+  it("range l'ancienne voix et l'ancienne vidéo, choisit la nouvelle voix et lance aussitôt la voix gratuite", () => {
+    const etat: any = etatDe(), { R, dv, changerVoix } = preparer(etat);
+    const r = changerVoix("c", "v1", "b");
+    expect(r).toEqual({ ok: true, nom: "Bruno" });
+    const v = etat.videos.v1, anc = path.join(dv, v.ancienne_voix);
+    for (const f of ["voix.mp3", "voix_finale.wav", "minutage.json", "video.mp4", "controle/planche-1.jpg"]) { expect(fs.existsSync(path.join(anc, f))).toBe(true); expect(fs.existsSync(path.join(dv, f))).toBe(false); }
+    for (const f of ["texte.txt", "plans.tsx"]) expect(fs.existsSync(path.join(dv, f))).toBe(true);
+    expect(v.voix).toBeUndefined(); expect(v.video).toBeUndefined(); expect(v.controle).toBeUndefined();
+    expect(v.voix_video).toBe("b"); expect(v.prix_voix).toBe(0);
+    expect(JSON.parse(fs.readFileSync(path.join(dv, "reglages.json"), "utf8")).voix).toEqual({ id: "b", nom: "Bruno", moteur: "qwen" });
+    expect(etat.demandes[0]).toMatchObject({ type: "payer_voix", video: "v1", prix: 0, accroche: 1, source: "changer_voix", statut: "en_attente" });
+    fs.rmSync(R, { recursive: true, force: true });
+  });
+  it("refuse sans rien toucher : vidéo partie, Clap au travail dessus, même voix, voix hors troupe", () => {
+    const cas: [any, string, string][] = [
+      [(e: any) => { e.videos.v1.publiee = true; }, "b", "déjà programmée ou partie"],
+      [(e: any) => { e.demandes.push({ video: "v1", statut: "en_cours" }); }, "b", "Clap travaille sur cette vidéo"],
+      [() => {}, "a", "Anna lit déjà cette vidéo"],
+      [() => {}, "z", "pas dans la troupe"],
+    ];
+    for (const [modif, voix, attendu] of cas) {
+      const etat: any = etatDe(); modif(etat); const { R, dv, changerVoix } = preparer(etat);
+      expect(changerVoix("c", "v1", voix).erreur).toContain(attendu);
+      expect(fs.existsSync(path.join(dv, "voix.mp3"))).toBe(true);
+      expect(etat.videos.v1.voix_video).toBe("a");
+      fs.rmSync(R, { recursive: true, force: true });
+    }
+  });
+  it("la carte montre « Changer de voix » avec les voix de la troupe à écouter", () => {
+    expect(H8).toContain("data-a=\"changerVoix\" data-id=\"${h(v.id)}\" ${occupe ? 'disabled' : ''}>Changer de voix · gratuit</button>");
+    expect(H8.split("blocMusique(v) + blocChangerVoix(v)").length - 1 + H8.split("${blocMusique(v)}${blocChangerVoix(v)}").length - 1).toBe(3);
+    expect(H8).toContain("poster('/api/changer-voix', {video: b.dataset.id, voix: vx.id})");
+    expect(S8).toContain("routes['POST /api/changer-voix']");
+  });
+
+  it("sur un téléphone, un bouton long passe à la ligne au lieu de pousser le bloc vers la droite", () => {
+    expect(H8).toContain(".btn { max-width: 100% }");
+    expect(H8).toContain("@media (max-width: 600px) { .btn { white-space: normal; text-align: center } }");
+    expect(H8).toContain(".voix-gratuite > *, .atelier-voix > *, .panneau > * { min-width: 0 }");
   });
 });
