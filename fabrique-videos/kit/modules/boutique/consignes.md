@@ -4,8 +4,9 @@ Seulement dans la copie personnelle du vendeur de Clap, jamais vendue. Clap fait
 ligne de l'utilisateur, à partir de son lien : il lit tout le site comme le ferait une agence, comprend ce qui est vendu, à
 qui et pourquoi, puis construit la pub avec les moyens du plateau (scènes dessinées, formats animés, photos et vidéos des
 produits), aux couleurs et aux polices de la boutique. **Une pub qui ne fait que montrer des captures du site est ratée.**
-Exemples complets, à lire avant la première pub : `modules/boutique/exemple.tsx` (le bonhomme bâton) et
-`modules/boutique/exemple-presentateur.tsx` (le présentateur), le même texte (`exemple-texte.txt`), `exemple-config.json`,
+Exemples complets, à lire avant la première pub : `modules/boutique/exemple.tsx` (le bonhomme bâton, texte
+`exemple-texte.txt`) et `modules/boutique/exemple-presentateur.tsx` (le présentateur, texte `exemple-texte-presentateur.txt` :
+**chaque construction a son propre texte**, jamais le texte d'une autre), `exemple-config.json`,
 et la fiche de lecture qui les a guidés, `modules/boutique/exemple-fiche.json` (jamais pour en recopier les mots : chaque boutique a les siens).
 Les briques sont dans `moteur/src/modules/boutique/index.tsx`.
 
@@ -14,6 +15,22 @@ Les briques sont dans `moteur/src/modules/boutique/index.tsx`.
 - Une demande `nouvelle_video` avec `style` = `boutique` : `sujet` est le lien de la boutique (la page l'exige). `categorie`
   = null. Ce style ne se propose jamais tout seul (ni dans les idées, ni dans le programme, ni à la mise en route).
 - Durée : `tres_courte` ou `courte` (20 à 35 s), sauf si la demande dit autre chose.
+
+## 0. Le carnet des pubs (avant tout, et à la fin)
+
+L'utilisateur peut publier **jusqu'à 4 pubs par jour** pour la même boutique : elles ne doivent jamais se ressembler.
+1. Avant d'écrire : `python3 modules/boutique/carnet.py donnees/comptes/<compte> voir <lien>` (gratuit). Il dit ce qui est
+   déjà pris aujourd'hui (constructions, voix, types de client, façons d'accrocher), les pubs des 7 derniers jours, toutes les
+   accroches déjà dites, et les constructions et façons d'accrocher qui ont le plus reposé (prends d'abord celles-là).
+2. Avant de calculer la voix : `carnet.py … verifier '<json de la pub>'` ; s'il trouve un problème, change ce qu'il dit.
+3. Une fois la vidéo montée et vérifiée : `carnet.py … noter '<json de la pub>'` (il refuse une pub trop proche d'une autre).
+La pub = {boutique (le lien), video (son id), construction, client (le type de client visé, une situation tirée de
+`pour_qui`), accroche (la première phrase dite), mecanisme, voix (id), musique (ambiance), decor, premiere_image (ce qu'on voit
+à l'image 0)}. Les règles : jamais deux fois la même accroche ; le même jour, une construction, une voix, un type de client et
+une façon d'accrocher différents à chaque pub ; sur 7 jours, jamais 3 de ces choses en commun avec une autre pub, ni la même
+première image. Varie aussi les images du site d'une pub à l'autre et la musique (`energique`, `joyeuse`, `douce`, `aventure`…).
+Chaque pub relit le site (étape 1 ci-dessous, gratuite) : un nouveau produit, un nouveau texte ou une nouvelle vidéo du site
+sont autant d'idées neuves.
 
 ## 1. Lire la boutique (avant d'écrire quoi que ce soit)
 
@@ -44,25 +61,36 @@ Les briques sont dans `moteur/src/modules/boutique/index.tsx`.
 
 ## 3. Les 3 accroches : 3 constructions de pub différentes
 
-Chaque accroche est une **façon de construire la pub**, choisie d'après la fiche (`mecanisme` = son nom), une seule
-conseillée. Les constructions possibles, avec les formats du plateau (`../formats`) :
-- **Le présentateur** : un personnage devant un écran présente la boutique, sa bouche suit la voix (`PlanPresentateur`, avec
+Chaque accroche est une **façon de construire la pub**, choisie d'après la fiche et le carnet (`mecanisme` = son nom), une
+seule conseillée. Les 8 constructions possibles (leur nom dans le carnet entre parenthèses), avec les formats du plateau (`../formats`) :
+- **Le présentateur** (`presentateur`) : un personnage devant un écran présente la boutique, sa bouche suit la voix (`PlanPresentateur`, avec
   `personnage` = un personnage composé pour cette pub, du genre et de l'âge de la voix : `python3 outils/personnage.py
   --options` ; le décor dont l'écran va le mieux aux couleurs de la boutique). L'écran montre ce que dit la voix : les vraies
   vidéos et photos du site (`Photo`, avec `video` et `depuis`), une liste (`Liste`), un chiffre du site (`GrosChiffre`), le
   logo à la fin. Ses propres bulles font les sous-titres.
-- **Le problème, puis la solution** (le bonhomme bâton) : une scène dessinée (`PlanBh` aux couleurs de la boutique, `Bonhomme`, `PictoBh`,
+- **Le problème, puis la solution** (`bonhomme`, le bonhomme bâton) : une scène dessinée (`PlanBh` aux couleurs de la boutique, `Bonhomme`, `PictoBh`,
   `BulleBh`, `OnomatopeeBh`) montre la galère du client (`probleme`), puis le produit arrive et la règle.
-- **La démonstration** : le vrai produit en grand (photos et vidéos du site : `Photo`, `Telephone` avec une vidéo), ses
+- **La démonstration** (`demonstration`) : le vrai produit en grand (photos et vidéos du site : `Photo`, `Telephone` avec une vidéo), ses
   bénéfices un par un (`Puces`, `CocheBh`).
-- **Avant / après** (`AvantApres`) : la vie sans, la vie avec, d'après ce que le site promet.
-- **Les raisons** (`IntroClassement`, `Place`) : 3 raisons de choisir la boutique, chacune prise dans la fiche.
-- **Le chiffre** (`Compteur`) : seulement un chiffre écrit sur le site.
-- **Le mème** (`MemeDeuxCases`, `MemeReaction`) : une situation que tout le client reconnaît, puis la marque.
+- **Avant / après** (`avant_apres`, avec `AvantApres`) : la vie sans, la vie avec, d'après ce que le site promet.
+- **Les raisons** (`raisons`, avec `IntroClassement`, `Place`) : 3 raisons de choisir la boutique, chacune prise dans la fiche.
+- **Le chiffre** (`chiffre`, avec `Compteur`) : seulement un chiffre écrit sur le site.
+- **Le mème** (`meme`, avec `MemeDeuxCases`, `MemeReaction`) : une situation que tout le client reconnaît, puis la marque.
+- **La scène vue par le client** (`scene_client`) : une petite histoire dessinée à la première personne (« Moi, le soir où… »),
+  vue par ce type de client, sans jamais faire croire à un vrai témoignage (aucun avis, aucun prénom de client).
+Les façons d'accrocher (`mecanisme` du carnet) : `question`, `galere`, `promesse`, `chiffre` (un chiffre du site), `scene`,
+`mystere`, `defi`, `contre_pied`.
 Les 3 accroches ne se ressemblent pas : trois constructions, trois premières phrases, trois premières images.
 
 ## 4. Écrire
 
+- **L'accroche, à chaque pub** : la première phrase dite est une vraie phrase d'accroche (6 à 12 mots, une question, une
+  galère ou une promesse qui donne envie de rester), dite dès la première seconde et **écrite en très grand dès la première
+  image** (`Grand` ou `Titre` avec `taille` 100 ou plus et `t0={-1}`, ou le grand titre d'une scène) ; jamais une simple
+  indication (« Deux heures du matin. ») ni un titre petit. Regarde l'image 0 : si l'accroche ne se lit pas d'un coup d'œil
+  sur un téléphone, refais-la.
+- **Chaque construction a son propre texte** : une pub au présentateur et une pub au bonhomme pour la même boutique n'ont
+  jamais le même texte, ni la même accroche, ni le même ordre d'arguments (le carnet le vérifie pour l'accroche).
 - Les règles d'écriture de Clap valent (accroche des 2 premières secondes, phrases courtes, tutoiement, voix de la troupe,
   `outils/ecriture.py`). L'ordre d'une pub : **l'accroche** (la galère ou la promesse la plus forte) → **ce que c'est** (le
   nom de la marque dit avant la 6ᵉ seconde) → **2 ou 3 preuves ou bénéfices** pris dans la fiche → une objection levée si
@@ -93,7 +121,7 @@ Les 3 accroches ne se ressemblent pas : trois constructions, trois premières ph
   filmé (`Telephone` avec `page-entiere.jpg`, `Loupe`, `Ordinateur`) sert à **2 plans au plus** : « c'est ici » et une vraie
   démonstration. Pour la `Loupe`, la position d'une partie dans la page est la hauteur écrite dans `lecture.md`.
 - Les photos des produits restent entières : jamais déformées, jamais coupées au milieu du produit.
-- **La première image est déjà forte** (`t0={-1}` sur les éléments du premier plan). Une scène, une idée : un plan par
+- **La première image est déjà forte** (`t0={-1}` sur les éléments du premier plan) et l'accroche y est écrite en très grand. Une scène, une idée : un plan par
   phrase, ou presque.
 - **La fin** : `Fin` (bouton « Commente « JE VEUX » », bulle de commentaire ; `icone="fleche"` pour un lien) avec le logo (`images/logo-detoure.png`, le logo du site sans son fond ; sinon `images/logo.*` s'il
   est propre sur le fond), la promesse et l'appel.
@@ -106,6 +134,7 @@ Les 3 accroches ne se ressemblent pas : trois constructions, trois premières ph
 
 ## 6. Publier
 
+Note la pub dans le carnet (`carnet.py … noter`, partie 0) avant d'écrire `video`.
 `publication` : le titre dit ce que vend la boutique, la description reprend la promesse, redit « Commente « je veux » »
 et donne le lien de la boutique ; `commentaire` (le commentaire épinglé) dit la même chose. 5 hashtags au plus ; rien qui
 ne soit écrit sur le site. Les personnes qui commentent reçoivent le lien de l'utilisateur lui-même : Clap ne répond à

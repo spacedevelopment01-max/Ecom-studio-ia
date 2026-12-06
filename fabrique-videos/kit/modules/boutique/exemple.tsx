@@ -1,8 +1,8 @@
 // Exemple complet de « Pub de ma boutique » (clapshorts.fr, 27 s) : construction « Le problème, puis la solution » avec le bonhomme
-// bâton, d'après medias/boutique/fiche.json. Couleurs (couleurs.json) et vraies polices du site (polices.json). Fin : « commente "je veux" ».
+// bâton, d'après medias/boutique/fiche.json. L'accroche est dite et écrite en très grand dès l'image 0. Fin : « commente "je veux" ».
 import React from 'react';
 import {useCurrentFrame} from 'remotion';
-import {Decor, PolicesMarque, Titre, Telephone, Ordinateur, Nombre, Tampon, Fin, SousTitres, marque, themeBh, papierMarque, vient} from '../modules/boutique';
+import {Decor, PolicesMarque, Titre, Grand, Telephone, Ordinateur, Nombre, Tampon, Fin, SousTitres, marque, themeBh, papierMarque, vient} from '../modules/boutique';
 import {PlanBh, Bonhomme, PictoBh, NoteBh, BulleBh, OnomatopeeBh, CocheBh} from '../formats';
 
 const M = marque({fond: '#06070f', fond2: '#1e2142', accent: '#ffd23f', surAccent: '#13152b', texte: '#ffffff', doux: '#a9abc4',
@@ -35,14 +35,14 @@ const Source: React.FC<{x: number; y: number; nom: string; debut: number; coche:
 
 export const PLANS: [number, number, React.FC][] = [
 	// l'accroche : la galère du client, dès la première image
-	[0, 3.0, S(0, <>
-		<Bonhomme x={330} y={1330} s={1.15} pose="tete_mains" humeur="ko" tenue={MOI} entree="aucune" parle={false} />
-		<PictoBh nom="horloge" x={790} y={640} s={1.5} debut={-1} />
-		<NoteBh x={700} y={880} texte="2 h du matin" debut={-1} taille={50} />
-		<PictoBh nom="cafe" x={820} y={1180} s={0.9} debut={0.5} />
-	</>, <Titre m={MP} etiquette="Ce soir encore" avant="Ta vidéo n'est" mot="pas montée." retour t0={-1} taille={84} />)],
+	// (l'accroche est dite et écrite en très grand dès l'image 0 ; pas de sous-titres sous elle : ce serait la même phrase deux fois)
+	[0, 2.4, () => <><PlanBh fond={TH}>
+		<Bonhomme x={330} y={1560} s={1.4} pose="tete_mains" humeur="ko" tenue={MOI} entree="aucune" parle={false} />
+		<PictoBh nom="horloge" x={790} y={920} s={1.8} debut={-1} />
+		<PictoBh nom="cafe" x={800} y={1400} s={1.1} debut={0.4} />
+	</PlanBh><PolicesMarque m={M} /><Grand m={MP} texte="Il est 2 h du matin… et tu montes encore ta vidéo ?" mot="encore" t0={-1} y={110} taille={118} /></>],
 	// tout ce qu'il faut faire, pour chaque vidéo : les tâches tombent une à une
-	[3.0, 7.35, S(3.0, <>
+	[2.4, 6.9, S(2.4, <>
 		<Bonhomme x={540} y={1330} s={1} pose={[[0, 'court'], [3.4, 'bras_leves']]} humeur={[[0, 'perdu'], [3.4, 'fache']]} tenue={MOI} entree="aucune" parle={false} />
 		<PictoBh nom="ampoule" x={220} y={560} s={0.9} debut={0.04} /><NoteBh x={140} y={700} texte="l'histoire" debut={0.1} />
 		<PictoBh nom="loupe" x={850} y={560} s={0.9} debut={1.0} /><NoteBh x={770} y={700} texte="vérifier" debut={1.05} />
@@ -52,36 +52,36 @@ export const PLANS: [number, number, React.FC][] = [
 		<OnomatopeeBh x={760} y={1230} texte="ENCORE ?!" debut={3.5} rot={-8} />
 	</>, <Titre m={MP} etiquette="Pour chaque vidéo" avant="Et ça," mot="tous les soirs." taille={84} />)],
 	// la solution : Clap, et sa vraie démonstration (la vidéo du site)
-	[7.35, 10.95, P(7.35, <>
+	[6.9, 10.45, P(6.9, <>
 		<Titre m={M} etiquette="Clap" avant="Avec Clap," mot="tu cliques." taille={84} />
 		<Ordinateur video={B + 'images/video-2.mp4'} y={520} l={960} t0={0.05} />
 		<Tampon m={M} texte="SUR TON ORDINATEUR" t0={2.4} x={540} y={1170} />
 	</>)],
 	// les faits vérifiés : deux sources, deux coches
-	[10.95, 13.8, S(10.95, <>
+	[10.45, 13.3, S(10.45, <>
 		<Bonhomme x={250} y={1330} s={1} pose="montre" humeur="malin" tenue={MOI} entree="aucune" parle={false} />
 		<PictoBh nom="loupe" x={470} y={980} s={0.8} debut={0.1} />
 		<Source x={760} y={640} nom="Source 1" debut={0.3} coche={1.9} />
 		<Source x={760} y={950} nom="Source 2" debut={0.6} coche={2.2} />
 	</>, <Titre m={MP} etiquette="Les faits" avant="Chaque fait," mot="deux sources." taille={84} />)],
 	// la voix, le montage, le contrôleur : une vraie vidéo faite par Clap
-	[13.8, 18.25, P(13.8, <>
+	[13.3, 17.8, P(13.3, <>
 		<Titre m={M} etiquette="La voix, le montage, le contrôle" avant="Fabriquée," mot="puis relue." taille={84} />
 		<Telephone video={B + 'images/video-1.mp4'} y={380} l={440} incline={-3} />
 		<Tampon m={M} texte="CONTRÔLÉE" t0={3.1} x={800} y={980} />
 	</>)],
 	// la publication pendant la nuit
-	[18.25, 20.5, S(18.25, <>
+	[17.8, 20.05, S(17.8, <>
 		<PictoBh nom="lit" x={560} y={1060} s={2.3} debut={-1} flotte={false} />
 		<PictoBh nom="zzz" x={760} y={800} s={1} debut={1.6} />
 		<PictoBh nom="telephone" x={230} y={640} s={0.9} debut={-1} />
 		<BulleBh x={330} y={480} w={400} texte="Publiée ✓" debut={0.15} queue={[270, 600]} />
 	</>, <Titre m={MP} etiquette="À la bonne heure" avant="Et toi ?" mot="Tu dors." t0={-1} taille={84} />)],
 	// les chiffres du site
-	[20.5, 22.5, P(20.5, <>
+	[20.05, 22.05, P(20.05, <>
 		<Nombre m={M} a={24} legende="styles de vidéos" y={300} t0={0.1} duree={0.7} taille={240} />
 		<Nombre m={M} a={20} legende="voix prêtes" y={820} t0={1.14} duree={0.6} taille={240} />
 	</>)],
 	// la fin : le logo, la promesse, l'appel
-	[22.5, 27.5, () => <><Decor m={M} /><Fin m={M} logo={B + 'images/logo-detoure.png'} phrase="Ta chaîne publie. Toi, tu dors." bouton="Commente « JE VEUX »" tBouton={2.0} /><SousTitres m={M} debut={22.5} /></>],
+	[22.05, 27.0, () => <><Decor m={M} /><Fin m={M} logo={B + 'images/logo-detoure.png'} phrase="Ta chaîne publie. Toi, tu dors." bouton="Commente « JE VEUX »" tBouton={2.0} /><SousTitres m={M} debut={22.05} /></>],
 ];

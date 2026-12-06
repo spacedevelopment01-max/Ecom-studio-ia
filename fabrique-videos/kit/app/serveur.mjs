@@ -301,7 +301,11 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 // on retire ces variables si l'ordinateur en a.
 // CLAP_JETON et CLAP_PORT : l'outil des recettes de Claude (lancé par Claude, il hérite de cet environnement) s'en sert pour
 // demander une recette au serveur.
-const ENV_CLAUDE = (() => { const e = {...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', CLAP_JETON: JETON, CLAP_PORT: String(PORT)}; delete e.ANTHROPIC_API_KEY; delete e.ANTHROPIC_AUTH_TOKEN; delete e.CLAUDE_CODE_USE_BEDROCK; delete e.CLAUDE_CODE_USE_VERTEX; return e; })();
+// BASH_*_TIMEOUT_MS : une commande de Clap (la voix gratuite sur un ordinateur sans carte graphique, le montage) peut durer plus de
+// 10 minutes ; sans ces réglages, Claude la coupait au bout de 2 à 10 minutes et la laissait tourner « en arrière-plan », puis
+// finissait sans avoir écrit l'état : la carte disait « La voix n'a pas pu se faire » (propriétaire, 6 décembre 2026, après 2.86)
+const ENV_CLAUDE = (() => { const e = {...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', CLAP_JETON: JETON, CLAP_PORT: String(PORT),
+	BASH_DEFAULT_TIMEOUT_MS: '10800000', BASH_MAX_TIMEOUT_MS: '10800000', CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'}; delete e.ANTHROPIC_API_KEY; delete e.ANTHROPIC_AUTH_TOKEN; delete e.CLAUDE_CODE_USE_BEDROCK; delete e.CLAUDE_CODE_USE_VERTEX; return e; })();
 /** arrête un programme lancé par Clap, et sous Windows tout ce qu'il a lancé (Claude passe par cmd) */
 const tuer = (p) => { try { if (WIN && p?.pid) spawn('taskkill', ['/pid', String(p.pid), '/T', '/F'], {windowsHide: true, stdio: 'ignore'}).on('error', () => {}); else p?.kill(); } catch {} };
 const lancer = (cmd, args, env = ENV_CLAUDE) => spawn(cmd, args, {cwd: RACINE, shell: WIN, windowsHide: true, env});
@@ -417,7 +421,7 @@ function claudeTache(consigne, id, poste = null, type = null) {
 		// --strict-mcp-config : seulement lui (les autres outils de l'ordinateur ne s'en mêlent pas)
 		const p = lancer('claude', ['-p', '--settings', '.claude/settings.json', '--permission-mode', 'acceptEdits', '--mcp-config', 'app/mcp.json', '--strict-mcp-config', '--output-format', 'stream-json', '--verbose'], {...ENV_CLAUDE, CLAP_DEMANDE: String(id)});
 		if (poste) poste.processus = p;
-		const limite = setTimeout(() => { journal('trop long, arrêt', id); tuer(p); }, 75 * 60000);
+		const limite = setTimeout(() => { journal('trop long, arrêt', id); tuer(p); }, 240 * 60000);   // 4 h : une voix gratuite sur le processeur peut prendre plus d'une heure
 		let tampon = '';
 		p.stdout.on('data', (b) => { tampon += b; let i; while ((i = tampon.indexOf('\n')) >= 0) { const l = tampon.slice(0, i); tampon = tampon.slice(i + 1); try { suivre(JSON.parse(l), ctx); } catch {} } });
 		p.stderr.on('data', (b) => journal('claude :', String(b).trim().slice(0, 500)));
@@ -469,7 +473,17 @@ La demande : ${JSON.stringify(d)}`;
 	if ((lire(d.compte).demandes || []).find((z) => z.id === d.id)?.statut === 'faite') noterDuree(cleDuree(d), (Date.now() - debut) / 1000);
 	modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
 		if (ctx.deconnecte || chef.arret || ctx.limite) y.statut = 'en_attente';   // déconnecté, Clap quitté ou limite du forfait atteinte : la demande reprendra
-		else { y.statut = 'erreur'; y.reponse = y.reponse || 'Clap n’a pas pu finir cette demande. Réessaie ; si ça recommence, « Quitter Clap » (Coulisses › Aide), puis rouvre Clap avec son icône.'; } });
+		else if (!y.reponse) {
+			journal('demande finie sans état', d.id, d.type, String(ctx.resultat || '').slice(0, 400));
+			// la voix est sur le disque : il ne reste que le montage, gratuit (jamais une voix repayée)
+			if (d.type === 'payer_voix' && voixSurDisque(d.compte, d.video)) {
+				y.statut = 'faite'; y.reponse = VOIX_DEJA_FAITE;
+				e.demandes.push({type: 'monter', video: d.video, source: 'voix_deja_payee', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: d.compte});
+			// une voix gratuite (rien de payé) ou un montage repart une fois tout seul ; jamais une voix payante
+			} else if (!y.relance && ((d.type === 'payer_voix' && Number(d.prix) === 0) || d.type === 'monter')) {
+				y.statut = 'en_attente'; y.relance = 1; y.reponse = 'Je reprends ce travail : il s’était arrêté avant la fin (rien n’est payé).';
+			} else { y.statut = 'erreur'; y.reponse = 'Clap n’a pas pu finir cette demande. Réessaie ; si ça recommence, « Quitter Clap » (Coulisses › Aide), puis rouvre Clap avec son icône.'; }
+		} else y.statut = 'erreur'; });
 	fermer();
 	// un travail du moteur qui échoue : Clap contrôle son moteur (avec un vrai rendu d'essai) et se répare ; s'il a fallu réparer,
 	// la vidéo dont la voix est payée reprend toute seule son montage, sans rien repayer
@@ -680,11 +694,33 @@ function reprendreAbandonnees() {
 		journal('demandes abandonnées, reprises', c.id, ids.join(','));
 	}
 }
+/** 2.87 : les voix gratuites coupées en route avant cette version (« La voix n'a pas pu se faire », 6 décembre 2026) repartent
+ *  une fois toutes seules, gratuitement : seulement une voix gratuite (prix 0) ou un montage, pour une vidéo toujours sans voix
+ *  (ou sans vidéo montée), sans autre demande en cours pour elle. Jamais une voix payante. */
+const COUPEE = 'Clap n’a pas pu finir cette demande.';
+let voixCoupeesReprises = false;
+function reprendreVoixCoupees() {
+	if (voixCoupeesReprises) return; voixCoupeesReprises = true;
+	for (const c of liste().comptes) {
+		const e0 = lire(c.id), ids = [];
+		for (const d of e0.demandes || []) {
+			if (d.statut !== 'erreur' || d.relance || !String(d.reponse || '').startsWith(COUPEE)) continue;
+			if (!((d.type === 'payer_voix' && Number(d.prix) === 0) || d.type === 'monter')) continue;
+			const v = e0.videos?.[d.video]; if (!v || (d.type === 'payer_voix' ? v.voix : v.video)) continue;
+			if ((e0.demandes || []).some((x) => x !== d && x.video === d.video && ['en_attente', 'en_cours', 'attente_moteur'].includes(x.statut))) continue;
+			if (ids.some((i) => (e0.demandes.find((x) => x.id === i) || {}).video === d.video)) continue;
+			ids.push(d.id);
+		}
+		if (!ids.length) continue;
+		modifier(c.id, (e) => { for (const d of e.demandes || []) if (ids.includes(d.id) && d.statut === 'erreur') { d.statut = 'en_attente'; d.relance = 1; d.reponse = 'Je reprends ce travail : il s’était arrêté avant la fin (rien n’est payé).'; } });
+		journal('voix coupées avant 2.87, reprises', c.id, ids.join(','));
+	}
+}
 async function boucleChef() {
 	let pilote = 0;
 	for (;;) {
 		try {
-			if (Date.now() - pilote > 60000) { pilote = Date.now(); reprendreAbandonnees(); try { execFileSync(PY, [path.join(RACINE, 'outils', 'attendre.py'), '0', ...(AUTO ? ['--pilote'] : [])], {cwd: RACINE, stdio: 'ignore', timeout: 30000}); } catch {} }
+			if (Date.now() - pilote > 60000) { pilote = Date.now(); reprendreAbandonnees(); try { reprendreVoixCoupees(); } catch {} try { execFileSync(PY, [path.join(RACINE, 'outils', 'attendre.py'), '0', ...(AUTO ? ['--pilote'] : [])], {cwd: RACINE, stdio: 'ignore', timeout: 30000}); } catch {} }
 			if (chef.arret) return;
 			if (!licenceOk()) { await pause(5000); continue; }
 			// les recettes doivent s'ouvrir (licence active sur cet ordinateur) : sinon Claude ne saurait pas travailler
@@ -1491,6 +1527,7 @@ const FICHIER_MOTEUR = path.join(D, 'moteur.json');
 const BESOIN_MOTEUR = new Set(['payer_voix', 'monter', 'corriger', 'compilation', 'traduire', 'creer_style', 'images_reseaux']);
 const ATTENTE_MOTEUR = 'Je prépare d’abord le moteur vidéo, rien n’est payé ; je reprends dès qu’il est prêt.';
 const VOIX_DEJA_PAYEE = 'Cette voix est déjà payée : je monte la vidéo avec elle, sans rien repayer.';
+const VOIX_DEJA_FAITE = 'La voix est faite : je monte la vidéo avec elle, sans rien repayer.';
 const moteur = {travail: null, depuis: null, echecA: 0};
 const versionClap = () => { try { return fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch { return '?'; } };
 // la version que ce serveur fait vraiment tourner (lue à son démarrage) : une installation par-dessus remplace le fichier VERSION
