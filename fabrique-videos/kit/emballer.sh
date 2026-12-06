@@ -219,6 +219,9 @@ if os.environ.get('PERSO') == '1':
             extras_perso['app/proprio.json'] = json.dumps({'api': V['service'], 'proprio': S.secret('proprio', M)}).encode()
     except Exception as e: print('Lien fixe du téléphone non ajouté :', e)
     if not extras_perso: print('Attention : sans secret maître, ta copie n’a pas le lien fixe du téléphone (l’adresse change à chaque démarrage).')
+    # l'installation garde les fichiers déjà là : installée par-dessus un paquet vendu, la copie gardait son licence-config.json
+    # et redemandait l'activation (« c'est encore avec une clé d'activation »). « null » l'écrase : aucune licence n'est demandée.
+    extras_perso['app/licence-config.json'] = b'null'
     for s in ('windows', 'mac'): paquet_os(f'clap-{v}-{s}.zip', s, fichiers_kit(True, False), False, extras_perso)
     print('Copie personnelle : recettes en clair, sans licence. Jamais à vendre.')
     raise SystemExit

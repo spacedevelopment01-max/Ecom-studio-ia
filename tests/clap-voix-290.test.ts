@@ -414,3 +414,22 @@ describe("« Arrêter le contrôle : elle me va comme ça » (2.92)", () => {
     expect(H7).toContain("|| !E.chef?.actif || enControle(v))");
   });
 });
+
+// « c'est encore avec une clé d'activation » : la copie du vendeur installée par-dessus un paquet vendu gardait son
+// licence-config.json. Elle l'écrase par « null » : aucune licence demandée.
+describe("la copie personnelle ne demande jamais l'activation (2.92)", () => {
+  it("emballer --perso écrase licence-config.json par null", () => {
+    const E = lire("emballer.sh");
+    const i = E.indexOf("if os.environ.get('PERSO') == '1':");
+    expect(E.slice(i, E.indexOf("raise SystemExit", i))).toContain("extras_perso['app/licence-config.json'] = b'null'");
+  });
+  it("une licence-config.json à null : aucune licence demandée", async () => {
+    const fs = await import("node:fs"), os = await import("node:os"), path = await import("node:path");
+    const R = fs.mkdtempSync(path.join(os.tmpdir(), "clap-perso-"));
+    fs.mkdirSync(path.join(R, "app")); fs.writeFileSync(path.join(R, "app", "licence-config.json"), "null");
+    const { creerLicence } = await import(path.join(process.cwd(), "fabrique-videos/kit/app/licence.mjs"));
+    const L = creerLicence({ RACINE: R, D: R, json: (p: string, d: any) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return d; } }, ecrireJson: () => {}, journal: () => {} });
+    expect(L.etat().requise).toBe(false);
+    fs.rmSync(R, { recursive: true, force: true });
+  });
+});
