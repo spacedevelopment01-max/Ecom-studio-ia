@@ -184,6 +184,9 @@ def _telecharger(nom, de, a, noter=None, taille_go=None):
     from huggingface_hub import snapshot_download
     attendu = (taille_go or next((TAILLES_GO[k] for k, v in MODELES.items() if v == nom), 3)) * 2**30
     dossier = _dossier_modele(nom)
+    # 2.91 : le début du téléchargement (et ce qui était déjà sur le disque) : la page en tire le temps restant d'après la vitesse
+    # réelle de la connexion, au lieu de diviser le temps écoulé par le pourcentage de toute l'installation
+    if not noter: ecrire_etat(telechargement={'debut': time.time(), 'pc0': int(de + (a - de) * min(0.99, _taille_dossier(dossier) / attendu)), 'a': a})
     fini = threading.Event()
     def suivre():
         while not fini.wait(3):
@@ -217,7 +220,7 @@ def installer():
         print(M['impossible']); sys.exit(2)
     # la vitesse et les modèles d'une installation d'avant sont oubliés : ils ne valent pas pour Qwen
     ecrire_etat(etat='installation', moteur=MOTEUR, pid=os.getpid(), erreur=None, etape='Je prépare', pourcent=1, debut=time.strftime('%Y-%m-%dT%H:%M:%S'),
-                remplace=bool(ancienne()), vitesse=None, vitesse_lecture=None, rendu_go=None,
+                remplace=bool(ancienne()), vitesse=None, vitesse_lecture=None, rendu_go=None, telechargement=None, essai_debut=None,
                 **{k: M[k] for k in ('appareil', 'carte', 'ram_go', 'coeurs', 'modeles', 'version', 'modele', 'taille_go', 'estimation')})
     try:
         index = [] if MAC else ['--index-url', 'https://download.pytorch.org/whl/' + ('cu126' if M['appareil'] == 'carte' else 'cpu')]
@@ -227,7 +230,7 @@ def installer():
         _pip(['--no-deps', 'qwen-tts==0.1.1'], 'J’installe la voix', 18)
         ecrire_etat(etape='Je télécharge la voix')
         _telecharger(M['modeles']['copie'], 20, 90)
-        ecrire_etat(etape='Je fais un essai et je mesure la vitesse', pourcent=92, etat='essai')
+        ecrire_etat(etape='Je fais un essai et je mesure la vitesse', pourcent=92, etat='essai', essai_debut=time.time())
         v = essai()
         go = retirer_anciens()   # seulement après un essai réussi : la voix d'avant reste tant que Qwen n'a pas parlé
         ecrire_etat(etat='prete', etape='Prête', pourcent=100, vitesse=v, pid=None, rendu_go=go, fin=time.strftime('%Y-%m-%dT%H:%M:%S'))
@@ -246,7 +249,8 @@ def installer():
 def installer_secours():
     """la voix gratuite des autres langues (Chatterbox), dans son propre Python : gratuit, une seule fois, environ 4,5 Go"""
     M = materiel()
-    ecrire_secours(etat='installation', pid=os.getpid(), erreur=None, etape='Je prépare', pourcent=1, debut=time.strftime('%Y-%m-%dT%H:%M:%S'))
+    ecrire_secours(etat='installation', pid=os.getpid(), erreur=None, etape='Je prépare', pourcent=1, debut=time.strftime('%Y-%m-%dT%H:%M:%S'),
+                   telechargement=None, essai_debut=None)
     try:
         dv = PY_SECOURS.parent.parent; uv = RACINE / 'systeme' / 'uv' / ('uv.exe' if WIN else 'uv')
         if not PY_SECOURS.exists():
@@ -266,6 +270,7 @@ def installer_secours():
         code = ('from huggingface_hub import snapshot_download as s; s("ResembleAI/chatterbox", allow_patterns=%r)' % FICHIERS_SECOURS)
         import threading
         dossier = _dossier_modele('ResembleAI/chatterbox'); fini = threading.Event()
+        ecrire_secours(telechargement={'debut': time.time(), 'pc0': int(30 + 60 * min(0.99, _taille_dossier(dossier) / (3.2 * 2**30))), 'a': 90})
         def suivre():
             while not fini.wait(3): ecrire_secours(pourcent=int(30 + 60 * min(0.99, _taille_dossier(dossier) / (3.2 * 2**30))))
         threading.Thread(target=suivre, daemon=True).start()
@@ -276,7 +281,7 @@ def installer_secours():
                 if k == 2: raise RuntimeError('téléchargement interrompu : ' + (r.stderr or '')[-400:])
                 time.sleep(5)
         finally: fini.set()
-        ecrire_secours(etape='Je fais un essai et je mesure la vitesse', pourcent=93)
+        ecrire_secours(etape='Je fais un essai et je mesure la vitesse', pourcent=93, essai_debut=time.time())
         S = Secours(); t = time.time()
         try: w, sr = S.dire('Dit is de gratis stem van Clap. Ik vertel jouw verhalen, rechtstreeks op je computer.', 'nl', None)
         finally: S.fermer()
@@ -891,6 +896,9 @@ def main():
         if s.get('etat') == 'installation' and s.get('pid') and not systeme._vivant(s['pid']):
             e = ecrire_secours(etat='erreur', erreur='L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.', pid=None)
         x = {**{k: M[k] for k in ('appareil', 'carte', 'ram_go', 'taille_go', 'estimation', 'impossible', 'modele', 'version')}, **e}
+        # la taille à télécharger et le temps annoncé se mesurent toujours sur cet ordinateur, pour cette version : une installation
+        # d'avant (VoxCPM2, arrêtée en route ou finie) avait noté les siens (5,7 Go, « 3 à 8 minutes ») et ne doit pas les imposer (2.91)
+        x.update({k: M[k] for k in ('taille_go', 'estimation', 'impossible')})
         if e.get('etat') == 'prete' and e.get('moteur') != MOTEUR: x['etat'] = 'ancienne'   # VoxCPM2 ou l'ancien Qwen : à refaire (gratuit)
         print(json.dumps(x, ensure_ascii=False, indent=1)); return
     if a[0] == '--installer': installer(); return

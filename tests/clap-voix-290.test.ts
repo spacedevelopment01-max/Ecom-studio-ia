@@ -160,3 +160,82 @@ describe("le client ne lit jamais le nom du logiciel, sauf une ligne dans Coulis
     expect(C).toMatch(/--secours-base/);
   });
 });
+
+// Clap 2.91 (6 décembre 2026, « Bah oui ») : chez un client dont l'installation de VoxCPM2 s'était arrêtée en 2.89, la 2.90
+// annonçait encore « 5,7 Go » et « 3 à 8 minutes », relus dans cette ancienne installation.
+describe("la taille et le temps annoncés sont ceux de cet ordinateur, pour cette version (2.91)", () => {
+  const etat = (avant: Record<string, unknown>) => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap291-"));
+    const r = py(`import json, io, sys, contextlib, pathlib, voix_libre as V
+D = pathlib.Path(${JSON.stringify(d)}); V.D = D; V.FICHIER = D / 'voix-libre.json'
+V.carte_nvidia = lambda: None
+V.memoire_vive_go = lambda: 16
+V.ecrire_etat(**json.loads(${JSON.stringify(JSON.stringify(avant))}))
+sys.argv = ['voix_libre.py', '--etat']; o = io.StringIO()
+with contextlib.redirect_stdout(o): V.main()
+print(json.dumps(json.loads(o.getvalue())))`, { CLAP_VOIX_VERSION: "" });
+    expect(r.stderr).toBe("");
+    return JSON.parse(r.stdout.trim().split("\n").pop()!);
+  };
+  it("une installation de VoxCPM2 arrêtée en route n'impose plus ses 5,7 Go ni son ancien temps", () => {
+    const x = etat({ etat: "erreur", moteur: "voxcpm2", taille_go: 5.7, estimation: "Sur le processeur : environ 3 à 8 minutes pour une vidéo de 40 secondes", erreur: "arrêtée" });
+    expect(x.etat).toBe("erreur");
+    expect(x.taille_go).toBe(3.2);
+    expect(x.estimation).toContain("quelques minutes pour une vidéo de 40 secondes");
+    expect(x.estimation).not.toContain("3 à 8");
+  });
+  it("une VoxCPM2 prête reste « ancienne », avec la taille de Qwen", () => {
+    const x = etat({ etat: "prete", moteur: "voxcpm2", taille_go: 5.7 });
+    expect(x).toMatchObject({ etat: "ancienne", taille_go: 3.2 });
+  });
+  it("si l'ordinateur n'a pas pu être mesuré, la page annonce la taille de Qwen, plus celle de VoxCPM2", () => {
+    expect(P).not.toContain("V.taille_go || 5.7");
+    expect(P.match(/String\(V\.taille_go \|\| 3\.2\)/g)?.length).toBe(2);
+  });
+});
+
+// Clap 2.91 (« corrige ce problème d'affichage de temps qui peux fausser les choses et nous faire recevoir des email
+// constamment ») : chez le propriétaire, l'installation affichait « 92 % · moins d'une minute » pendant l'essai de la voix,
+// qui prend plusieurs minutes sur son ordinateur.
+describe("le temps restant de l'installation de la voix ne promet rien qu'on ne peut pas tenir (2.91)", () => {
+  const S2 = lire("app/serveur.mjs"), P2 = lire("app/page.html"), V2 = lire("outils/voix_libre.py");
+  const code = S2.slice(S2.indexOf("const ESSAI_VOIX_S"), S2.indexOf("function etatVoixLibre()"));
+  const f = new Function(code + "; return {restantInstallation, essaiDepuis};")() as any;
+  const maintenant = Date.now() / 1000;
+  it("pendant le téléchargement : d'après sa vitesse réelle, plus l'essai sur cet appareil", () => {
+    // 20 → 55 % en 350 s, depuis 20 % : 10 s par point ; 35 points restants = 350 s, plus 300 s d'essai sur le processeur
+    const x = { etat: "installation", pourcent: 55, telechargement: { debut: maintenant - 350, pc0: 20, a: 90 } };
+    expect(f.restantInstallation(x, "processeur")).toBe(650);
+    expect(f.restantInstallation(x, "carte")).toBe(440);
+  });
+  it("une reprise ne compte pas ce qui était déjà sur le disque comme de la vitesse", () => {
+    const x = { etat: "installation", pourcent: 81, telechargement: { debut: maintenant - 90, pc0: 80, a: 90 } };
+    expect(f.restantInstallation(x, "processeur")).toBe(null); // trop peu avancé pour mesurer : « je calcule le temps restant »
+  });
+  it("pendant l'essai : aucun compte à rebours, seulement depuis combien de temps il tourne", () => {
+    const x = { etat: "essai", pourcent: 92, essai_debut: maintenant - 200, telechargement: { debut: maintenant - 900, pc0: 20, a: 90 } };
+    expect(f.restantInstallation(x, "processeur")).toBe(null);
+    expect(f.essaiDepuis(x, true)).toBeGreaterThanOrEqual(199);
+    expect(f.essaiDepuis(x, false)).toBe(null);
+  });
+  it("l'ancien calcul (temps écoulé sur le pourcentage de toute l'installation) a disparu", () => {
+    expect(S2).not.toContain("Math.round(t * (100 - pc) / pc)");
+  });
+  it("la page dit « dernier essai… depuis N min », et après 30 min comment le reprendre", () => {
+    const g = P2.slice(P2.indexOf("function texteInstallVoix(X)"), P2.indexOf("const avDemande"));
+    const h = new Function(g + "; return {texteInstallVoix, noteEssaiLong};")() as any;
+    expect(h.texteInstallVoix({ essai_s: 30 })).toBe("dernier essai : la voix parle pour la première fois, quelques minutes");
+    expect(h.texteInstallVoix({ essai_s: 400 })).toContain("depuis 6 min");
+    expect(h.texteInstallVoix({ restant_s: null })).toBe("je calcule le temps restant");
+    expect(h.texteInstallVoix({ restant_s: 300 })).toBe("");
+    expect(h.noteEssaiLong({ essai_s: 600 })).toBe("");
+    expect(h.noteEssaiLong({ essai_s: 2000 })).toContain("Reprendre l’installation");
+    expect(P2).not.toContain("'presque fini'");
+  });
+  it("l'outil note le début du téléchargement et de l'essai, pour la voix et pour la voix des autres langues", () => {
+    expect(V2).toContain("ecrire_etat(telechargement={'debut': time.time(), 'pc0':");
+    expect(V2).toContain("pourcent=92, etat='essai', essai_debut=time.time())");
+    expect(V2).toContain("ecrire_secours(telechargement={'debut': time.time(), 'pc0':");
+    expect(V2).toContain("pourcent=93, essai_debut=time.time())");
+  });
+});

@@ -48,7 +48,7 @@ describe("l'avancement d'un travail", () => {
     expect(a.detail).toBe("voix gratuite : morceau 3 sur 4");
     expect(a.pct).toBe(20); // 4 + 32 × 2/4
   });
-  it("un travail plus long que d'habitude reste sous 100 % et dit « presque fini »", () => {
+  it("un travail plus long que d'habitude reste sous 100 % et dit qu'il continue (2.91 : plus « presque fini »)", () => {
     const A = calcul({});
     const a = A.avancementPoste({travail: {type: "message", compte: "c"}, depuis: ilYA(600), derniere: "travaille"});
     expect(a.pct).toBe(97);

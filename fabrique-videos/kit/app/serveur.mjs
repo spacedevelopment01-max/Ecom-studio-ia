@@ -1459,6 +1459,19 @@ function attendVoixGratuite(d) {
 }
 /** une voix gratuite d'une autre version encore installée (VoxCPM2 de 2.81 à 2.89) : elle se refait toute seule en Qwen (gratuit) */
 const voixLibreAncienne = (f = json(FICHIER_VOIX_LIBRE, {})) => f.etat === 'prete' && f.moteur !== MOTEUR_VOIX_LIBRE;
+/** 2.91 : le temps restant d'une installation de voix, sans jamais le deviner. L'ancien calcul (temps écoulé divisé par le
+ *  pourcentage de toute l'installation) annonçait « moins d'une minute » à 92 % alors que l'essai de la voix, sur un ordinateur
+ *  sans carte graphique, prend plusieurs minutes. Pendant le téléchargement : d'après sa vitesse réelle, plus le temps de l'essai
+ *  sur cet appareil. Pendant l'essai : pas de compte à rebours (la page dit depuis combien de temps il tourne). Sinon : rien. */
+const ESSAI_VOIX_S = {carte: 90, processeur: 300};
+function restantInstallation(x, appareil) {
+	const T = x?.telechargement, pc = Number(x?.pourcent) || 0;
+	if (!T?.debut || x.essai_debut || x.etat === 'essai' || pc >= (T.a || 90)) return null;
+	const t = Date.now() / 1000 - T.debut, fait = pc - (Number(T.pc0) || 0);
+	if (t < 20 || fait < 2) return null;
+	return Math.max(60, Math.round(((T.a || 90) - pc) * t / fait + (ESSAI_VOIX_S[appareil] || ESSAI_VOIX_S.processeur)));
+}
+const essaiDepuis = (x, enCours) => enCours && x?.essai_debut ? Math.max(0, Math.round(Date.now() / 1000 - x.essai_debut)) : null;
 function etatVoixLibre() {
 	const f = json(FICHIER_VOIX_LIBRE, {});
 	if ((f.etat === 'installation' || f.etat === 'essai') && !installVoix && f.pid && !vivant(f.pid)) { f.etat = 'erreur'; f.erreur = 'L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.'; }
@@ -1474,9 +1487,9 @@ function etatVoixLibre() {
 			const t = x.debut ? (Date.now() - new Date(x.debut).getTime()) / 1000 : 0, pc = Number(x.pourcent) || 0;
 			return {etat: x.etat === 'installation' && !enCours ? 'erreur' : x.etat || 'absente', etape: x.etape || null, pourcent: pc, vitesse: x.vitesse || null,
 				erreur: x.etat === 'installation' && !enCours ? 'L’installation s’est arrêtée avant la fin : relance-la.' : x.erreur || null,
-				prete: x.etat === 'prete', en_cours: enCours, restant_s: enCours && pc >= 5 && t > 20 ? Math.max(30, Math.round(t * (100 - pc) / pc)) : null}; })(),
-		restant_s: (() => { const pc = Number(f.pourcent) || 0, t = f.debut ? (Date.now() - new Date(f.debut).getTime()) / 1000 : 0;
-			return (f.etat === 'installation' || f.etat === 'essai') && pc >= 5 && t > 20 ? Math.max(30, Math.round(t * (100 - pc) / pc)) : null; })()};
+				prete: x.etat === 'prete', en_cours: enCours, restant_s: enCours ? restantInstallation(x, f.appareil || materielVoix?.appareil) : null, essai_s: essaiDepuis(x, enCours)}; })(),
+		restant_s: f.etat === 'installation' || f.etat === 'essai' ? restantInstallation(f, f.appareil || materielVoix?.appareil) : null,
+		essai_s: essaiDepuis(f, f.etat === 'essai')};
 }
 const voixLibrePrete = () => { const f = json(FICHIER_VOIX_LIBRE, {}); return f.etat === 'prete' && f.moteur === MOTEUR_VOIX_LIBRE; };
 const reglagesDe = (c) => json(path.join(dossier(c), 'reglages.json'), json(path.join(D, 'reglages.json'), {}));

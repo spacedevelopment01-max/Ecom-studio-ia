@@ -960,11 +960,19 @@ function pastille(v) {
 	return {txt: 'À toi', cls: ''};
 }
 /** l'avancement d'un travail : une barre, le pourcentage et le temps restant */
-const restantTxt = (s) => s == null ? 'presque fini' : s < 60 ? 'moins d’une minute' : s < 5400 ? `encore ${Math.round(s / 60)} min` : `encore ${Math.round(s / 3600)} h`;
+// 2.91 : un travail plus long que prévu ne dit plus « presque fini » (il pouvait le dire longtemps) : il dit la vérité
+const restantTxt = (s) => s == null ? 'plus long que d’habitude, je continue' : s < 60 ? 'moins d’une minute' : s < 5400 ? `encore ${Math.round(s / 60)} min` : `encore ${Math.round(s / 3600)} h`;
 function barreAv(av, petit) {
 	if (!av || !(av.pct >= 0)) return '';
 	return `<span class="avance${petit ? ' petit' : ''}"><span class="barre-av" role="progressbar" aria-valuenow="${av.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${av.pct}%"></i></span><small>${av.pct} % · ${av.texte || restantTxt(av.restant_s)}${av.detail ? ' · ' + h(av.detail) : ''}</small></span>`;
 }
+/** 2.91 : ce que dit la barre d'une installation de voix. Pendant l'essai (la voix parle pour la première fois : plusieurs minutes
+ *  sur un ordinateur sans carte graphique), pas de compte à rebours qu'on ne peut pas tenir : depuis combien de temps il tourne. */
+function texteInstallVoix(X) {
+	if (X.essai_s != null) { const m = Math.floor(X.essai_s / 60); return 'dernier essai : la voix parle pour la première fois, quelques minutes' + (m >= 1 ? ` · depuis ${m} min` : ''); }
+	return X.restant_s == null ? 'je calcule le temps restant' : '';
+}
+const noteEssaiLong = (X) => X.essai_s > 1800 ? '<p class="note">C’est plus long que prévu. Si ça ne bouge plus, ferme Clap, rouvre-le, puis clique sur « Reprendre l’installation » : elle repart sans tout retélécharger.</p>' : '';
 const avDemande = (id) => posteDe(id)?.avancement || null;
 function avVideo(v) {
 	const d = clapDemandesVideo(E, v.id).find((x) => x.statut === 'en_cours'); if (d) return avDemande(d.id);
@@ -1211,7 +1219,7 @@ const A = {
 	autresVoix: () => demander('autres_voix'),
 	// la voix gratuite : installation (une fois), voix créées pour la chaîne, et la propre voix du client
 	installerVoixLibre: async () => { const V = E.voix_libre || {};
-		if (!(await confirmer({titre: 'Installer la voix gratuite ?', texte: `Je télécharge environ ${String(V.taille_go || 5.7).replace('.', ',')} Go, une seule fois, puis je fais un essai. Gratuit. Tu peux continuer à utiliser Clap pendant ce temps.`, oui: 'Oui, installe-la'}))) return;
+		if (!(await confirmer({titre: 'Installer la voix gratuite ?', texte: `Je télécharge environ ${String(V.taille_go || 3.2).replace('.', ',')} Go, une seule fois, puis je fais un essai. Gratuit. Tu peux continuer à utiliser Clap pendant ce temps.`, oui: 'Oui, installe-la'}))) return;
 		const j = await poster('/api/voix-libre/installer', {}); if (!j.erreur) dire('C’est parti : j’installe la voix gratuite.'); },
 	installerSecours: async () => {
 		if (!(await confirmer({titre: 'Installer la voix gratuite de ta langue ?', texte: 'Je télécharge environ 4,5 Go, une seule fois, puis je fais un essai. Gratuit.', oui: 'Oui, installe-la'}))) return;
@@ -2356,7 +2364,7 @@ const NOMS_LANGUES = {ar: 'arabe', da: 'danois', el: 'grec', fi: 'finnois', he: 
 function blocSecours(court) {
 	const X = E.voix_libre?.secours || {}, langue = NOMS_LANGUES[E.langue] || E.langue;
 	if (surTel() && !X.prete) return surOrdi('La voix gratuite s’installe sur l’ordinateur.');
-	if (X.en_cours) return `<div class="voix-gratuite"><b>J’installe la voix gratuite en ${h(langue)}…</b><p class="note">${h(X.etape || '')}. Tu peux continuer à utiliser Clap pendant ce temps.</p>${barreAv({pct: Math.max(1, Math.min(99, X.pourcent || 0)), restant_s: X.restant_s, texte: X.restant_s == null ? (X.pourcent >= 93 ? 'dernier essai' : 'je calcule le temps restant') : ''})}</div>`;
+	if (X.en_cours) return `<div class="voix-gratuite"><b>J’installe la voix gratuite en ${h(langue)}…</b><p class="note">${h(X.etape || '')}. Tu peux continuer à utiliser Clap pendant ce temps.</p>${barreAv({pct: Math.max(1, Math.min(99, X.pourcent || 0)), restant_s: X.restant_s, texte: texteInstallVoix(X)})}${noteEssaiLong(X)}</div>`;
 	if (!X.prete) return `<div class="voix-gratuite"><b>La voix gratuite en ${h(langue)}</b><p class="note">Ta chaîne parle ${h(langue)} : une autre voix gratuite s’en charge, fabriquée sur ton ordinateur, sans clé ni abonnement. Téléchargement d’environ 4,5 Go, une seule fois.</p>${X.etat === 'erreur' ? `<div class="message err">${h(X.erreur || '')}</div>` : ''}<button type="button" class="btn btn-craie btn-petit" data-a="installerSecours" style="justify-self:start">Installer la voix en ${h(langue)} · gratuit</button></div>`;
 	return court ? '' : `<div class="voix-gratuite"><div class="rangee"><b>La voix gratuite en ${h(langue)} est installée</b><span class="puce vert">gratuit</span></div><p class="note">Sa voix de base, ou ta propre voix (enregistre-toi ci-dessous) : demande-moi la voix de base dans la discussion.</p>${blocMaVoix()}</div>`;
 }
@@ -2365,10 +2373,10 @@ function blocVoixGratuite(court) {
 	if (E.langue_secours) return blocSecours(court);
 	const V = E.voix_libre || {}, mv = E.ma_voix || {};
 	if (surTel() && !V.prete) return surOrdi('La voix gratuite s’installe sur l’ordinateur.');
-	if (V.en_cours) return `<div class="voix-gratuite"><b>${V.remplace ? 'Ta voix gratuite passe en version rapide pour ton ordinateur…' : 'J’installe la voix gratuite…'}</b>${V.remplace ? '<p class="note">Elle fabrique tes voix beaucoup plus vite, avec les mêmes voix : elles gardent leur nom et leur ton ; tes vidéos attendent qu’elle soit prête, puis repartent toutes seules. Gratuit.</p>' : ''}<p class="note">${h(V.etape || '')}. Tu peux continuer à utiliser Clap pendant ce temps.</p>${barreAv({pct: Math.max(1, Math.min(99, V.pourcent || 0)), restant_s: V.restant_s, texte: V.restant_s == null ? (V.pourcent >= 93 ? 'dernier essai' : 'je calcule le temps restant') : ''})}</div>`;
+	if (V.en_cours) return `<div class="voix-gratuite"><b>${V.remplace ? 'Ta voix gratuite passe en version rapide pour ton ordinateur…' : 'J’installe la voix gratuite…'}</b>${V.remplace ? '<p class="note">Elle fabrique tes voix beaucoup plus vite, avec les mêmes voix : elles gardent leur nom et leur ton ; tes vidéos attendent qu’elle soit prête, puis repartent toutes seules. Gratuit.</p>' : ''}<p class="note">${h(V.etape || '')}. Tu peux continuer à utiliser Clap pendant ce temps.</p>${barreAv({pct: Math.max(1, Math.min(99, V.pourcent || 0)), restant_s: V.restant_s, texte: texteInstallVoix(V)})}${noteEssaiLong(V)}</div>`;
 	if (!V.prete) {
 		if (V.impossible) return `<div class="voix-gratuite"><b>La voix gratuite</b><p class="note">${h(V.impossible)}</p></div>`;
-		return `<div class="voix-gratuite"><b>La voix gratuite</b><p class="note">Une voix fabriquée sur ton ordinateur : ta voix ne te coûte plus rien, ni clé ni abonnement, autant de vidéos que tu veux. ${h(V.estimation || '')} Téléchargement d’environ ${String(V.taille_go || 5.7).replace('.', ',')} Go, une seule fois.</p>
+		return `<div class="voix-gratuite"><b>La voix gratuite</b><p class="note">Une voix fabriquée sur ton ordinateur : ta voix ne te coûte plus rien, ni clé ni abonnement, autant de vidéos que tu veux. ${h(V.estimation || '')} Téléchargement d’environ ${String(V.taille_go || 3.2).replace('.', ',')} Go, une seule fois.</p>
 			${V.etat === 'erreur' ? `<div class="message err">${h(V.erreur || 'L’installation n’a pas abouti.')}</div>` : ''}
 			<button type="button" class="btn btn-craie btn-petit" data-a="installerVoixLibre" style="justify-self:start">${V.etat === 'erreur' ? 'Reprendre l’installation' : 'Installer la voix gratuite'} · gratuit</button></div>`;
 	}
