@@ -89,7 +89,14 @@ export function installer(ctx) {
 	const norme = (k) => k === 'tiktok_business' ? 'tiktok' : k;
 	/** `seulement` : publiée sur certains réseaux, refusée par d'autres (« La renvoyer sur TikTok ») : elle repart vers ceux-là
 	 *  seulement, et les réseaux qui l'ont déjà gardent leur résultat (vu le 3 décembre 2026 : TikTok manquait, en silence) */
-	async function publierVideo(c, id, {maintenant = false, manuel = false, seulement = null} = {}) {
+	// une vidéo n'est jamais envoyée deux fois en même temps (double clic sur « Réessayer l'envoi », Pilote au même moment) :
+	// le second appel attend le résultat du premier
+	const enEnvoi = new Map();
+	function publierVideo(c, id, options = {}) {
+		const k = `${c}/${id}`; if (enEnvoi.has(k)) return enEnvoi.get(k);
+		const p = publierVideo1(c, id, options).finally(() => enEnvoi.delete(k)); enEnvoi.set(k, p); return p;
+	}
+	async function publierVideo1(c, id, {maintenant = false, manuel = false, seulement = null} = {}) {
 		const cle = clePFM(); if (!cle) throw new Error('Colle d’abord ta clé Post for Me (page « Publication auto »).');
 		const e = lire(c), v = e.videos?.[id], pa = e.publication_auto || {};
 		if (!v) throw new Error('Vidéo introuvable.');
@@ -350,7 +357,8 @@ export function installer(ctx) {
 				if (a === 'payer') {
 					// un paiement qui a échoué ne se relance jamais tout seul : la carte attend l'utilisateur
 					const derniere = (e.demandes || []).filter((d) => d.type === 'payer_voix' && d.video === id).pop();
-					if (derniere && derniere.statut === 'erreur') continue;
+					// ni une voix qu'il a arrêtée lui-même : Pilote ne la relance pas derrière lui
+					if (derniere && (derniere.statut === 'erreur' || derniere.statut === 'annulee')) continue;
 					// jamais deux fois la même voix, et jamais une voix tant que le moteur vidéo ne sait pas rendre la vidéo :
 					// Pilote attend que le moteur soit réparé (il se répare tout seul), sans rien payer
 					if (voixPayee(cpt.id, v)) continue;
@@ -513,7 +521,7 @@ export function installer(ctx) {
 		const v = lire(c).videos?.[video];
 		if (!v?.diffusion || v.publiee) return envoyer(res, 400, JSON.stringify({erreur: 'Dis d’abord « Je publie » sur cette vidéo.'}));
 		try { const r = await publierVideo(c, video, {maintenant: true, manuel: true}); envoyer(res, 200, JSON.stringify(r)); }
-		catch (e) { envoyer(res, 400, JSON.stringify({erreur: String(e.message || e)})); }
+		catch (e) { envoyer(res, 400, JSON.stringify({erreur: /fetch failed|aborted|^E[A-Z]+:/.test(String(e.message || e)) ? 'Post for Me ne répond pas (Internet coupé ?) : réessaie dans un instant.' : String(e.message || e)})); }
 	},
 	// « La renvoyer sur TikTok » : publiée sur certains réseaux, refusée par d'autres ; elle repart vers ceux-là seulement
 	// (ce clic vaut un nouvel accord : Clap ne renvoie jamais tout seul)
@@ -523,7 +531,7 @@ export function installer(ctx) {
 		const manque = p?.statut === 'publiee' ? [...new Set((p.resultats || []).filter((x) => !x.ok && RESEAUX_OK.has(x.reseau)).map((x) => norme(x.reseau)))] : [];
 		if (!manque.length) return envoyer(res, 400, JSON.stringify({erreur: 'Rien à renvoyer : elle est déjà sur tous ses réseaux.'}));
 		try { const r = await publierVideo(c, video, {maintenant: true, manuel: true, seulement: manque}); envoyer(res, 200, JSON.stringify(r)); }
-		catch (e) { envoyer(res, 400, JSON.stringify({erreur: String(e.message || e)})); }
+		catch (e) { envoyer(res, 400, JSON.stringify({erreur: /fetch failed|aborted|^E[A-Z]+:/.test(String(e.message || e)) ? 'Post for Me ne répond pas (Internet coupé ?) : réessaie dans un instant.' : String(e.message || e)})); }
 	},
 	});
 	return {clePFM, enregistrerCle, decisionsPilote, publierVideo, suivreStats, arreter: () => minuteries.forEach((t) => { clearInterval(t); clearTimeout(t); })};

@@ -35,6 +35,10 @@ const HOTES = new Set([`localhost:${PORT}`, `clap.localhost:${PORT}`, `127.0.0.1
 const JETON = crypto.randomBytes(24).toString('hex');
 const JOURNAL = path.join(RACINE, 'donnees', 'chef.log');
 const journal = (...m) => { try { fs.mkdirSync(path.dirname(JOURNAL), {recursive: true}); fs.appendFileSync(JOURNAL, `[${new Date().toISOString()}] ${m.join(' ')}\n`); } catch {} };
+// 2.94 : une erreur imprévue (fichier bloqué par un antivirus sous Windows, disque plein…) est notée au journal ; avant, elle
+// fermait Clap avec tous ses travaux en cours
+process.on('uncaughtException', (e) => { journal('ERREUR imprévue :', String(e?.stack || e).slice(0, 800)); if (['EADDRINUSE', 'EACCES'].includes(e?.code) && e?.syscall === 'listen') process.exit(1); });
+process.on('unhandledRejection', (e) => { journal('ERREUR imprévue (promesse) :', String(e?.stack || e).slice(0, 800)); });
 try { comptesPy('preparer'); } catch (e) { journal('Rangement des comptes impossible :', String(e)); }
 
 // Lit un fichier texte en UTF-8 ; s'il vient d'une ancienne version sous Windows (autre format), le lit quand même.
@@ -49,12 +53,65 @@ function sujetPris(texte) {
 	for (const s of SUJETS_PRIS) for (const g of s.mots || []) if (g.length && g.every((m) => t.includes(' ' + normSujet(m).trim()))) return s.sujet;
 	return null;
 }
-const ecrireJson = (p, o) => { fs.mkdirSync(path.dirname(p), {recursive: true}); fs.writeFileSync(p + '.tmp', JSON.stringify(o, null, 1)); fs.renameSync(p + '.tmp', p); };
+/** une erreur montrée au client : nos messages (en français) tels quels ; une erreur technique de l'ordinateur (en anglais :
+ *  « ENOSPC: no space left on device », « Unexpected token… ») devient une phrase claire, et part en entier dans le journal */
+export function erreurClaire(err) {
+	const m = String(err?.message || err || '');
+	const c = err?.code || (m.match(/^(E[A-Z]+)\b/) || [])[1];
+	const fr = {ENOSPC: 'Le disque de l’ordinateur est plein : libère de la place, puis réessaie.',
+		EACCES: 'L’ordinateur refuse l’accès à un fichier de Clap (un antivirus, ou un fichier ouvert ailleurs) : réessaie dans un instant.',
+		EPERM: 'L’ordinateur refuse l’accès à un fichier de Clap (un antivirus, ou un fichier ouvert ailleurs) : réessaie dans un instant.',
+		EBUSY: 'Un fichier de Clap est ouvert dans un autre programme : ferme-le, puis réessaie.',
+		ENOENT: 'Un fichier de Clap est introuvable : réessaie ; si ça recommence, envoie le rapport (Coulisses › Aide).',
+		ETIMEDOUT: 'Internet ne répond pas : vérifie la connexion, puis réessaie.', ECONNRESET: 'La connexion a été coupée : réessaie.',
+		ENOTFOUND: 'Pas d’Internet (ou le site ne répond pas) : vérifie la connexion, puis réessaie.', ECONNREFUSED: 'Le service ne répond pas : réessaie dans un instant.'};
+	if (c && fr[c]) { try { journal('erreur technique', m.slice(0, 300)); } catch {} return fr[c]; }
+	if (err instanceof SyntaxError || /^(Unexpected|fetch failed|The operation was aborted|Cannot read|[a-zA-Z]+ is not)/.test(m)) {
+		try { journal('erreur technique', m.slice(0, 300)); } catch {}
+		return /fetch failed|aborted/.test(m) ? 'Internet ne répond pas : vérifie la connexion, puis réessaie.' : 'Clap n’a pas compris cette demande : recharge la page, puis réessaie ; si ça recommence, envoie le rapport (Coulisses › Aide).';
+	}
+	return m.slice(0, 400) || 'Ça n’a pas marché.';
+}
+/** renameSync qui tient bon sous Windows : un fichier ouvert au même moment ailleurs (Python de Clap, antivirus, sauvegarde)
+ *  refuse d'être remplacé (EPERM, EBUSY, EACCES) ; on réessaie quelques secondes au lieu de perdre l'écriture */
+function remplacer(tmp, f) {
+	for (let k = 0; ; k++) {
+		try { return fs.renameSync(tmp, f); } catch (e) {
+			const bloque = ['EPERM', 'EBUSY', 'EACCES'].includes(e.code);
+			if (bloque && k >= 20) {
+				// toujours refusé (vu chez un client Windows le 7 décembre 2026 : « EPERM: operation not permitted, rename », en boucle) :
+				// le contenu est recopié par-dessus le fichier au lieu de le remplacer, ce que l'antivirus laisse faire
+				try { fs.copyFileSync(tmp, f); fs.rmSync(tmp, {force: true}); journal('écriture par copie (remplacement refusé) :', path.basename(f)); return; } catch {}
+			}
+			if (k >= 20 || !bloque) { try { fs.rmSync(tmp, {force: true}); } catch {} throw e; }
+			Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50 + 20 * k);
+		}
+	}
+}
+const ecrireJson = (p, o) => { fs.mkdirSync(path.dirname(p), {recursive: true}); const t = `${p}.${process.pid}-${crypto.randomBytes(4).toString('hex')}.tmp`; fs.writeFileSync(t, JSON.stringify(o, null, 1)); remplacer(t, p); };
 const liste = () => json(path.join(D, 'comptes.json'), {actif: null, comptes: []});
 const dossier = (c) => path.join(D, 'comptes', c);
 const compteDe = (c) => { const l = liste(); return l.comptes.some((x) => x.id === c) ? c : l.actif; };
-const lire = (c) => json(path.join(dossier(c), 'etat.json'), structuredClone(VIDE));
-const ecrire = (c, e) => ecrireJson(path.join(dossier(c), 'etat.json'), e);
+// 2.94 : un etat.json illisible (abîmé, ou bloqué un instant par un antivirus sous Windows) ne devient plus jamais un état vide
+// réécrit sur le disque, ce qui effaçait toutes les vidéos de la chaîne : on relit, puis on prend la copie de secours
+// (etat.json.bak, refaite à chaque écriture) ; si rien ne se lit, modifier() n'écrit pas.
+function lireEtat(c, strict = false) {
+	const f = path.join(dossier(c), 'etat.json');
+	if (!fs.existsSync(f)) return structuredClone(VIDE);
+	for (let i = 0; i < 3; i++) {
+		try { return JSON.parse(lireTexte(f)); } catch {}
+		Atomics.wait(SOMMEIL, 0, 0, 40);
+	}
+	try { const e = JSON.parse(lireTexte(f + '.bak')); journal('etat.json illisible, copie de secours reprise :', c); return e; } catch {}
+	if (strict) throw new Error('L’état de la chaîne ne se lit pas : rien n’est modifié.');
+	return structuredClone(VIDE);
+}
+const lire = (c) => lireEtat(c);
+const ecrire = (c, e) => {
+	const f = path.join(dossier(c), 'etat.json');
+	try { if (fs.existsSync(f)) { JSON.parse(lireTexte(f)); fs.copyFileSync(f, f + '.bak'); } } catch {}   // jamais une copie abîmée
+	ecrireJson(f, e);
+};
 // plusieurs vidéos se font en même temps (2.40) : l'état d'un compte se lit et s'écrit d'un seul geste, sous le même verrou que
 // outils/etat.py (etat.json.verrou). Un verrou oublié (plus de 30 s) est retiré ; au bout de 5 s on écrit quand même.
 const SOMMEIL = new Int32Array(new SharedArrayBuffer(4));
@@ -66,7 +123,7 @@ function sousVerrou(f, fn) {
 	}
 	try { return fn(); } finally { if (a) try { fs.unlinkSync(v); } catch {} }
 }
-const modifier = (c, f) => sousVerrou(path.join(dossier(c), 'etat.json'), () => { const e = lire(c); const r = f(e); ecrire(c, e); return r; });
+const modifier = (c, f) => sousVerrou(path.join(dossier(c), 'etat.json'), () => { const e = lireEtat(c, true); const r = f(e); ecrire(c, e); return r; });
 const gouts = (p) => { try { return lireTexte(p).split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2)); } catch { return []; } };
 const nomDe = (c, e) => { const ch = e.chaine || {}; return ch.nom || ch.noms?.[ch.nom_choisi]?.nom || c.nom; };
 const nouvelId = () => 'd' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex');
@@ -207,7 +264,7 @@ function demarrerTel() {
 	if (serveurTel) return; const t = json(TEL, {}); if (!t.jeton) { t.jeton = crypto.randomBytes(9).toString('base64url'); }
 	if (!t.cle_session) t.cle_session = crypto.randomBytes(32).toString('hex');   // la clé des jetons de session (jamais montrée)
 	t.actif = true; ecrireJson(TEL, t);
-	serveurTel = http.createServer((req, res) => routeTel(req, res).catch((err) => envoyer(res, 400, JSON.stringify({erreur: String(err.message || err)}))));
+	serveurTel = http.createServer((req, res) => routeTel(req, res).catch((err) => envoyer(res, 400, JSON.stringify({erreur: erreurClaire(err)}))));
 	serveurTel.on('error', (e) => { console.error('Clap sur le téléphone impossible :', e.message); serveurTel = null; });
 	serveurTel.listen(PORT_TEL, '0.0.0.0');
 	if (t.partout) PARTOUT.demarrer();
@@ -305,7 +362,7 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 // 10 minutes ; sans ces réglages, Claude la coupait au bout de 2 à 10 minutes et la laissait tourner « en arrière-plan », puis
 // finissait sans avoir écrit l'état : la carte disait « La voix n'a pas pu se faire » (propriétaire, 6 décembre 2026, après 2.86)
 const ENV_CLAUDE = (() => { const e = {...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', CLAP_JETON: JETON, CLAP_PORT: String(PORT),
-	BASH_DEFAULT_TIMEOUT_MS: '10800000', BASH_MAX_TIMEOUT_MS: '10800000', CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1', CLAUDE_CODE_USE_POWERSHELL_TOOL: '0', CLAP_SERVEUR_PID: String(process.pid)}; delete e.ANTHROPIC_API_KEY; delete e.ANTHROPIC_AUTH_TOKEN; delete e.CLAUDE_CODE_USE_BEDROCK; delete e.CLAUDE_CODE_USE_VERTEX; return e; })();
+	BASH_DEFAULT_TIMEOUT_MS: '10800000', BASH_MAX_TIMEOUT_MS: '10800000', CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR: '1', CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1', CLAUDE_CODE_USE_POWERSHELL_TOOL: '0', CLAP_SERVEUR_PID: String(process.pid)}; delete e.ANTHROPIC_API_KEY; delete e.ANTHROPIC_AUTH_TOKEN; delete e.CLAUDE_CODE_USE_BEDROCK; delete e.CLAUDE_CODE_USE_VERTEX; return e; })();
 /** arrête un programme lancé par Clap, et sous Windows tout ce qu'il a lancé (Claude passe par cmd) */
 const tuer = (p) => { try { if (WIN && p?.pid) spawn('taskkill', ['/pid', String(p.pid), '/T', '/F'], {windowsHide: true, stdio: 'ignore'}).on('error', () => {}); else p?.kill(); } catch {} };
 const lancer = (cmd, args, env = ENV_CLAUDE) => spawn(cmd, args, {cwd: RACINE, shell: WIN, windowsHide: true, env});
@@ -327,7 +384,7 @@ function faireConfiance() {
 		// pas encore de fichier : Claude le crée à son premier travail, et le réglage est ajouté au suivant
 		let t; try { t = fs.readFileSync(f, 'utf8'); } catch { return; }
 		const n = confianceAjoutee(t, RACINE.replace(/\\/g, '/')); if (!n) return;
-		const tmp = f + '.clap-tmp'; fs.writeFileSync(tmp, n, {mode: 0o600}); fs.renameSync(tmp, f);
+		const tmp = f + '.clap-tmp'; fs.writeFileSync(tmp, n, {mode: 0o600}); remplacer(tmp, f);
 		journal('Claude : le dossier de Clap est maintenant « de confiance », ses autorisations s’appliquent');
 	} catch (e) { journal('Claude, confiance :', String(e)); }
 }
@@ -397,6 +454,12 @@ const A_LA_CARTE = {
 	controle: ['controleur', 'ecrire', 'styles', 'categories', 'themes', 'fabriquer', 'sms', 'sketchs', 'nouveautes'],
 };
 // les lignes du tableau des demandes dont une demande a aussi besoin (payer_voix enchaîne le travail de monter…)
+/** la même demande déjà envoyée il y a moins de 20 s et pas encore finie (un double clic, deux onglets) */
+export function doublon(e, d, maintenant = Date.now()) {
+	const cle = (x) => JSON.stringify(Object.keys(x).filter((k) => !['id', 'statut', 'quand', 'reponse', 'compte', 'message', 'avancement'].includes(k)).sort().map((k) => [k, x[k]]));
+	const k = cle(d);
+	return (e?.demandes || []).find((x) => ['en_attente', 'en_cours', 'attente_moteur'].includes(x.statut) && maintenant - Date.parse(x.quand || 0) < 20000 && cle(x) === k) || null;
+}
 const LIGNES_EN_PLUS = {payer_voix: ['monter'], nouvelle_video: ['monter'], corriger: ['monter'], choisir_accroche: ['nouvelle_video'], traduire: ['nouvelle_video', 'payer_voix', 'monter'], bande_annonce: ['voix_gratuites']};
 function consignesPour(C, type) {
 	const garder = A_LA_CARTE[type]; if (!C || !garder) return C;   // message, corriger, demande inconnue : tout
@@ -478,7 +541,7 @@ La demande : ${JSON.stringify(d)}`;
 	if ((lire(d.compte).demandes || []).find((z) => z.id === d.id)?.statut === 'faite') noterDuree(cleDuree(d), (Date.now() - debut) / 1000);
 	modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
 		if (ctx.deconnecte || chef.arret || ctx.limite) y.statut = 'en_attente';   // déconnecté, Clap quitté ou limite du forfait atteinte : la demande reprendra
-		else if (!y.reponse) {
+		else if (!y.reponse || y.reponse === REPRISE) {   // 2.94 : le mot de la reprise n'est pas une réponse (avant : erreur affichée avec « Je reprends ce travail »)
 			journal('demande finie sans état', d.id, d.type, String(ctx.resultat || '').slice(0, 400));
 			// la voix est sur le disque : il ne reste que le montage, gratuit (jamais une voix repayée)
 			if (d.type === 'payer_voix' && voixSurDisque(d.compte, d.video)) {
@@ -486,7 +549,7 @@ La demande : ${JSON.stringify(d)}`;
 				e.demandes.push({type: 'monter', video: d.video, source: 'voix_deja_payee', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: d.compte});
 			// une voix gratuite (rien de payé) ou un montage repart une fois tout seul ; jamais une voix payante
 			} else if (!y.relance && ((d.type === 'payer_voix' && Number(d.prix) === 0) || d.type === 'monter')) {
-				y.statut = 'en_attente'; y.relance = 1; y.reponse = 'Je reprends ce travail : il s’était arrêté avant la fin (rien n’est payé).';
+				y.statut = 'en_attente'; y.relance = 1; y.reponse = REPRISE;
 			} else { y.statut = 'erreur'; y.reponse = 'Clap n’a pas pu finir cette demande. Réessaie ; si ça recommence, « Quitter Clap » (Coulisses › Aide), puis rouvre Clap avec son icône.'; }
 		} else y.statut = 'erreur'; });
 	fermer();
@@ -511,6 +574,7 @@ const ETAPES = {
 	controle: [[/relit la vidéo/, 30]],
 	choisir_accroche: [[/relit le texte/, 60], [/calcule le prix/, 88]],
 };
+const REPRISE = 'Je reprends ce travail : il s’était arrêté avant la fin (rien n’est payé).';
 const nombreVoix = (t) => [1, 2, 3].includes(Number(t?.nombre)) ? Number(t.nombre) : 3;   // voix gratuites demandées d'un coup (1 à 3)
 const cleDuree = (t) => t.type === 'payer_voix' && voixGratuite(t.compte) ? 'payer_voix:gratuite' : t.type === 'voix_gratuites' ? `voix_gratuites:${nombreVoix(t)}` : t.type;
 function noterDuree(cle, s) {
@@ -532,6 +596,20 @@ function dureePrevue(cle) {
 	if (v && cle === 'payer_voix:gratuite') return DUREES_DEFAUT.payer_voix + 40 * v;   // ~40 s de voix
 	return DUREES_DEFAUT[cle] || 300;
 }
+/** le temps restant d'une voix gratuite d'après ses morceaux : la durée moyenne d'un morceau déjà fait, sur cet ordinateur,
+ * fois les morceaux qui restent, moins le temps déjà passé sur le morceau en cours ; null avant le premier morceau (le modèle se
+ * charge : aucune mesure encore) */
+function restantMorceaux(a, maintenant, vitesse = 0) {
+	if (!a?.total || !a.debut) return null;
+	const total = Number(a.car_total) || a.total, fait = a.car_total ? Number(a.car_fait) || 0 : a.fait;
+	// avant le premier morceau : la vitesse mesurée sur cet ordinateur (secondes de calcul par seconde de voix), à ~15 signes par
+	// seconde de voix, plus le chargement du modèle
+	if (!(a.fait >= 1)) return vitesse && a.car_total ? Math.max(10, Math.round(60 + a.car_total / 15 * vitesse - (maintenant - a.debut))) : null;
+	const derniere = Math.min(maintenant, Number(a.dernier) || maintenant);
+	const parUnite = (derniere - a.debut) / Math.max(1, fait);
+	return Math.max(10, Math.round(parUnite * (total - fait) - Math.max(0, maintenant - derniere)));
+}
+const pctMorceaux = (a) => Math.round(Math.min(97, Math.max(2, 100 * (a.car_total ? (Number(a.car_fait) || 0) / a.car_total : a.fait / a.total))));
 /** {pct, restant_s (null : presque fini), detail} pour un poste au travail */
 function avancementPoste(p) {
 	const t = p.travail; if (!t || !p.depuis) return null;
@@ -550,7 +628,17 @@ function avancementPoste(p) {
 	}
 	if (t.video && /enregistre la voix/.test(p.derniere || '')) {
 		const a = json(path.join(dossier(t.compte), 'videos', t.video, 'voix_libre_avancement.json'), null);
-		if (a?.total) { detail = `voix gratuite : morceau ${Math.min(a.fait + 1, a.total)} sur ${a.total}`; p.plancher = Math.max(p.plancher || 0, 4 + 32 * a.fait / a.total); }
+		if (a?.total) {
+			detail = `voix gratuite : morceau ${Math.min(a.fait + 1, a.total)} sur ${a.total}`;
+			// 2.94 : la voix fabriquée par Clap seul (voixGratuiteDirecte) n'a que des morceaux : l'avancement, ce sont les morceaux
+			// faits, et le temps restant se calcule sur la vitesse réelle de cet ordinateur. Avant, la barre suivait une durée
+			// habituelle et restait figée à 97 % (« 97 % · morceau 2 sur 13 » chez un client, 6 décembre 2026).
+			if (p.direct) {
+				const r = restantMorceaux(a, Date.now() / 1000, vitesseLecture(json(FICHIER_VOIX_LIBRE, {})));
+				return {pct: pctMorceaux(a), restant_s: r, detail: a.fait ? detail : 'je prépare la voix gratuite (morceau 1 sur ' + a.total + ')'};
+			}
+			p.plancher = Math.max(p.plancher || 0, 4 + 32 * a.fait / a.total);
+		}
 	}
 	const pct = Math.round(Math.min(97, Math.max(2, p.plancher || 0, 100 * ecoule / p.prevue)));
 	const restant = ecoule > p.prevue * 1.1 ? null : Math.max(10, Math.round(Math.max(p.prevue - ecoule, p.prevue * (100 - pct) / 100)));
@@ -582,10 +670,14 @@ function lancerVoix(args, poste) {
 }
 async function voixGratuiteDirecte(d, poste) {
 	const dv = path.join(dossier(d.compte), 'videos', d.video), debut = Date.now();
-	poste.derniere = 'enregistre la voix';
+	poste.derniere = 'enregistre la voix'; poste.direct = true;
 	const essai = await lancerVoix([dv], null);
 	let r = null;
-	if (/Rien à payer\./.test(essai.out)) r = await lancerVoix([dv, '--oui', ...(d.source === 'pilote' ? ['--pilote'] : [])], poste);
+	let bloquee = null;
+	if (/Rien à payer\./.test(essai.out)) {
+		const garde = gardeVoix(path.join(dv, 'voix_libre_avancement.json'), (raison) => { bloquee = raison; journal('voix gratuite bloquée', d.compte, d.video, raison); if (poste.processus) tuer(poste.processus); });
+		try { r = await lancerVoix([dv, '--oui', ...(d.source === 'pilote' ? ['--pilote'] : [])], poste); } finally { clearInterval(garde); }
+	}
 	const faite = !!voixSurDisque(d.compte, d.video);
 	journal('voix gratuite par Clap', d.compte, d.video, faite ? 'faite' : 'ratée', r ? 'code ' + r.code : 'pas gratuite', String((r || essai).out).trim().split('\n').slice(-3).join(' | ').slice(0, 400));
 	if (faite) noterDuree('payer_voix:gratuite', (Date.now() - debut) / 1000);
@@ -595,12 +687,35 @@ async function voixGratuiteDirecte(d, poste) {
 			e.demandes.push({type: 'monter', video: d.video, source: 'voix_deja_payee', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: d.compte});
 		} else if (chef.arret) y.statut = 'en_attente';   // Clap quitté pendant la voix : elle reprendra
 		else if (!r) { y.statut = 'en_attente'; y.direct = false; }   // pas une voix gratuite pour voix.py : Claude s'en charge
-		else if (!y.relance) { y.statut = 'en_attente'; y.relance = 1; y.reponse = 'Je refais la voix : elle s’était arrêtée avant la fin (rien n’est payé).'; }
+		else if (bloquee) {   // pas de relance silencieuse : elle se bloquerait de nouveau ; le client sait quoi faire
+			y.statut = 'erreur'; y.reponse = `La voix gratuite s’est bloquée : ${bloquee}. Ferme les autres programmes ouverts (ils prennent la mémoire dont la voix a besoin), puis réessaie avec « Je fabrique la voix ». Rien n’est payé.`;
+		} else if (!y.relance) { y.statut = 'en_attente'; y.relance = 1; y.reponse = 'Je refais la voix : elle s’était arrêtée avant la fin (rien n’est payé).'; }
 		else {
 			const msg = String(r.out).trim().split('\n').map((l) => l.trim()).filter((l) => l && !/^(Traceback|  File|\s)/.test(l)).pop() || '';
 			y.statut = 'erreur'; y.reponse = 'La voix gratuite n’a pas pu se faire. ' + (msg && msg.length < 300 && !/Error|Exception/.test(msg) ? msg + ' ' : '') + 'Rien n’est payé : réessaie avec « Je fabrique la voix ».';
 		}
 	});
+}
+/** 2.94 : surveille une voix gratuite en train de se fabriquer. Si aucun morceau ne se termine pendant bien plus longtemps que
+ * d'habitude sur cet ordinateur, elle est bloquée (mémoire pleine, processus figé) : on l'arrête et on le dit, au lieu de laisser
+ * la carte tourner sans fin. Délai : 45 min pour le premier morceau (le modèle se charge), puis 6 fois la durée moyenne d'un
+ * morceau, jamais moins de 30 min (un ordinateur lent n'est pas bloqué). */
+const GARDE_VOIX = {premier_s: 90 * 60, minimum_s: 30 * 60, facteur: 6, tous_les_ms: 60000};
+function delaiMorceau(a) {
+	if (!a?.fait || a.debut == null || a.dernier == null) return GARDE_VOIX.premier_s;
+	return Math.max(GARDE_VOIX.minimum_s, GARDE_VOIX.facteur * (a.dernier - a.debut) / a.fait);
+}
+function gardeVoix(fichier, arreter, maintenant = () => Date.now() / 1000) {
+	const debut = maintenant(); let vu = -1, depuis = debut, fini = false;
+	const t = setInterval(() => {
+		if (fini) return;
+		const a = json(fichier, null), fait = a?.fait ?? 0;
+		// pas encore de fichier : la voix attend son tour (une autre voix, l'atelier) ; ce n'est pas un blocage
+		if (a?.debut == null || fait !== vu) { vu = a?.debut != null ? fait : -1; depuis = maintenant(); return; }
+		const attente = maintenant() - depuis;
+		if (attente > delaiMorceau(a)) { fini = true; arreter(`aucun morceau de voix n’a avancé depuis ${Math.round(attente / 60)} minutes (morceau ${Math.min(fait + 1, a?.total || fait + 1)}${a?.total ? ' sur ' + a.total : ''})`); }
+	}, GARDE_VOIX.tous_les_ms);
+	return t;
 }
 /** un travail sans étapes connues (installation, copie de voix, réparation) : le temps écoulé sur le temps habituel */
 function avancementTemps(depuis, prevue) {
@@ -639,7 +754,10 @@ function aControler() {
 			if (v.publication_auto && v.publication_auto.statut !== 'erreur') continue;
 			const s = signature(cpt.id, v); if (!s) continue;
 			const k = v.controle;
-			if (k && k.statut !== 'a_refaire' && k.sig_video === s.video && k.sig_textes === s.textes) {
+			// 2.94 : un contrôle « en cours » sans personne au travail (Clap fermé ou planté pendant la relecture) se refait ; avant, la
+			// carte restait « En attente du contrôleur » pour toujours, sans publication possible
+			const orphelin = k?.statut === 'en_cours' && !chef.postes.has(`${cpt.id}/video/${v.id}`);
+			if (k && !orphelin && k.statut !== 'a_refaire' && k.sig_video === s.video && k.sig_textes === s.textes) {
 				// le fabricant n'a rien changé après la demande de correction (il a échoué ou posé une question)
 				if (k.statut === 'correction') modifier(cpt.id, (x) => { const vv = x.videos?.[v.id]; if (vv?.controle?.statut === 'correction') vv.controle.statut = 'bloquee'; });
 				continue;
@@ -650,10 +768,11 @@ function aControler() {
 	}
 	return null;
 }
-function outil(args, minutes = 15) {
+function outil(args, minutes = 15, poste = null) {
 	return new Promise((ok) => { let err = '';
 		const p = spawn(PY, args, {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
-		const t = setTimeout(() => p.kill(), minutes * 60000);
+		if (poste) poste.processus = p;   // « Arrêter le contrôle » l'arrête aussi
+		const t = setTimeout(() => tuer(p), minutes * 60000);
 		p.stderr.on('data', (b) => (err += b)); p.stdout.on('data', () => {});
 		p.on('error', (e) => { clearTimeout(t); ok({code: -1, err: String(e)}); }); p.on('close', (code) => { clearTimeout(t); ok({code, err}); }); });
 }
@@ -704,13 +823,23 @@ async function controler({c, v, s, partiel}, poste) {
 	maj({statut: 'en_cours', depuis: new Date().toISOString(), sig_video: s.video, sig_textes: s.textes, tours, passages, problemes: [], resume: ''});
 	const debut = Date.now();
 	try {
-		const r = await outil([path.join(RACINE, 'outils', 'verifier.py'), '--compte', c, '--video', v.id]);
+		const r = await outil([path.join(RACINE, 'outils', 'verifier.py'), '--compte', c, '--video', v.id], 75, poste);   // il attend son tour dans l'atelier du moteur (un montage peut passer avant)
+		if (poste.arrete) return;   // arrêté par le client pendant le contrôle automatique : pas de relecture (elle coûte le forfait)
+		if (chef.arret) return maj({statut: 'a_refaire', passages: passages - 1});   // Clap quitté : ce n'est pas un échec
 		const ver = r.code === 0 ? json(path.join(dv, 'verification.json'), null) : null;
-		if (!ver) { journal('contrôle automatique impossible', c, v.id, r.err.slice(-400)); return maj({statut: 'erreur', resume: 'Le contrôle automatique n’a pas pu se faire. Clique « Recontrôler » ; si ça recommence, relance Clap.'}); }
+		if (!ver) {
+			// la dernière ligne d'une erreur Python dit ce qui s'est passé : elle passe en premier (le rapport d'aide coupe à 160 signes)
+			const der = String(r.err || '').trim().split('\n').map((l) => l.trim()).filter(Boolean).pop() || 'sans message';
+			journal('contrôle automatique impossible', c, v.id, der.slice(0, 300), '|', String(r.err || '').slice(-400).replace(/\s+/g, ' '));
+			// une panne technique se réessaie une fois toute seule (avant : la vidéo n'était plus jamais contrôlée ni publiée)
+			return maj(echecs + 1 >= 2 ? {statut: 'erreur', echecs: echecs + 1, resume: 'Le contrôle automatique n’a pas pu se faire. Clique « Recontrôler » ; si ça recommence, relance Clap.'} : {statut: 'a_refaire', echecs: echecs + 1});
+		}
 		try { fs.unlinkSync(path.join(dv, 'relecture.json')); } catch {}
 		poste.derniere = 'relit la vidéo (faits, images, textes)';
 		const ctx = await claudeTache(consigneRelecture(c, v, partiel, avant), 'controle-' + v.id, poste, 'controle');
 		noterConso('controle', ctx, debut);
+		if (poste.arrete) return;
+		if (chef.arret) return maj({statut: 'a_refaire', passages: passages - 1});   // Clap quitté pendant la relecture : on la refera, sans compter d'échec
 		if (ctx.limite) { chef.pauseJusqua = ctx.limite.toISOString(); return maj({statut: 'a_refaire'}); }
 		const rel = json(path.join(dv, 'relecture.json'), null);
 		if (!rel || !Array.isArray(rel.problemes)) {
@@ -729,6 +858,9 @@ async function controler({c, v, s, partiel}, poste) {
 		if (poste.arrete) return;
 		modifier(c, (x) => { x.demandes.push({type: 'corriger', video: v.id, message, source: 'controleur', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c});
 			const vv = x.videos?.[v.id]; if (vv) vv.controle = {...(vv.controle || {}), ...base, statut: 'correction', tours: tours + 1}; });
+	} catch (e) {
+		journal('contrôle, erreur :', c, v.id, String(e?.stack || e).slice(0, 400));
+		maj({statut: 'a_refaire'});   // jamais « en cours » pour toujours ; le plafond des passages arrête une erreur qui revient
 	} finally { chef.postes.delete(poste.cle); }
 }
 /** ce qu'une demande occupe : sa vidéo, sa nouvelle vidéo, ou toute la chaîne ; et l'argent pour un paiement */
@@ -783,7 +915,7 @@ function reprendreVoixCoupees() {
 			ids.push(d.id);
 		}
 		if (!ids.length) continue;
-		modifier(c.id, (e) => { for (const d of e.demandes || []) if (ids.includes(d.id) && d.statut === 'erreur') { d.statut = 'en_attente'; d.relance = 1; d.reponse = 'Je reprends ce travail : il s’était arrêté avant la fin (rien n’est payé).'; } });
+		modifier(c.id, (e) => { for (const d of e.demandes || []) if (ids.includes(d.id) && d.statut === 'erreur') { d.statut = 'en_attente'; d.relance = 1; d.reponse = REPRISE; } });
 		journal('voix coupées avant 2.87, reprises', c.id, ids.join(','));
 	}
 }
@@ -899,6 +1031,7 @@ const EXECUTEES = {
 	tourner_chaine(c, d) {
 		let nom = '';
 		const r = modifier(c, (e) => {
+			if (e.lancee) throw new Error('Ta chaîne est déjà lancée : tes premières vidéos sont sur le plateau.');   // un double clic ne relance rien
 			const ba = e.bande_annonce; if (!ba) throw new Error('La bande-annonce n’est pas encore prête.');
 			const ch = e.chaine = e.chaine || {};
 			const i = Number.isInteger(d.nom_choisi) && ba.noms?.[d.nom_choisi] ? d.nom_choisi : 0, n = ba.noms?.[i];
@@ -1067,10 +1200,13 @@ const routes = {
 		if (EXECUTEES[d.type] && !(d.type === 'horaires' && !heuresDe(d.heures))) { const x = executer(c, d); return envoyer(res, x.statut === 'faite' ? 200 : 400, JSON.stringify(x.statut === 'faite' ? x : {...x, erreur: x.reponse})); }
 		// « Je paie la voix » sur une vidéo dont la voix est déjà payée (fichier présent) : jamais de second paiement, on monte
 		if (d.type === 'payer_voix' && voixSurDisque(c, d.video)) {
+			const deja = (lire(c).demandes || []).find((y) => y.type === 'monter' && y.video === d.video && P.clapPendante(y)); if (deja) return envoyer(res, 200, JSON.stringify({...deja, message: VOIX_DEJA_PAYEE}));
 			const x = modifier(c, (e) => { const y = {type: 'monter', video: d.video, source: 'voix_deja_payee', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c}; e.demandes.push(y); return y; });
 			return envoyer(res, 200, JSON.stringify({...x, message: VOIX_DEJA_PAYEE}));
 		}
 		// le moteur vidéo pas prêt : la demande est gardée sans rien lancer ni payer, le moteur se répare, puis elle repart seule
+		// un double clic : la même demande, envoyée il y a moins de 20 s et pas encore finie, n'est pas créée une seconde fois
+		const pareille = doublon(lire(c), d); if (pareille) return envoyer(res, 200, JSON.stringify(pareille));
 		const attendre = BESOIN_MOTEUR.has(d.type) && !moteurPret();
 		const dem = modifier(c, (e) => { const x = {...d, id: nouvelId(), statut: attendre ? 'attente_moteur' : 'en_attente', quand: new Date().toISOString(), compte: c, ...(attendre ? {reponse: ATTENTE_MOTEUR} : {})}; e.demandes.push(x); return x; });
 		if (attendre) { journal('moteur pas prêt : la demande attend', c, dem.id, dem.type); lancerReparation(); }
@@ -1082,7 +1218,7 @@ const routes = {
 	},
 	async 'POST /api/annuler'(req, res) {
 		const {id, compte} = await corpsJson(req);
-		modifier(compteDe(compte), (e) => { for (const d of e.demandes) if (d.id === id && d.statut === 'en_attente') d.statut = 'annulee'; }); envoyer(res, 200, '{}');
+		modifier(compteDe(compte), (e) => { for (const d of e.demandes) if (d.id === id && (d.statut === 'en_attente' || d.statut === 'attente_moteur')) { d.statut = 'annulee'; delete d.reponse; } }); envoyer(res, 200, '{}');
 	},
 	async 'POST /api/compte'(req, res) {
 		const {action, id, nom} = await corpsJson(req);
@@ -1589,6 +1725,14 @@ function rangerCatalogue(c, id) {
 // outils/voix_atelier.py en tire la consigne et une phrase d'essai jouée, puis crée la voix gratuite, sans Claude ———
 const ATELIER_VOIX = (() => { try { return JSON.parse(fs.readFileSync(path.join(RACINE, 'voix-gratuites', 'atelier.json'), 'utf8')); } catch { return null; } })();
 let atelierEnCours = null;
+/** ce que Clap fait en ce moment et qu'un redémarrage couperait, en quelques mots ; '' s'il ne fait rien */
+function occupation() {
+	if (atelierEnCours) return 'crée une voix';
+	if (installVoix) return 'installe la voix gratuite';
+	if (reparationEnCours) return 'répare son moteur vidéo';
+	if (chef.postes.size) return 'travaille sur tes vidéos';
+	return '';
+}
 function creerVoixAtelier(c, choix, nombre, nom) {
 	if (!ATELIER_VOIX) return {erreur: 'L’atelier de la voix manque : mets Clap à jour.'};
 	if (!voixLibrePrete()) return {erreur: 'Installe d’abord la voix gratuite (juste au-dessus).'};
@@ -1608,23 +1752,33 @@ function creerVoixAtelier(c, choix, nombre, nom) {
 	atelierEnCours = {compte: c, quand};
 	modifier(c, (e) => { e.voix_atelier = {etat: 'en_cours', total: n, fait: 0, quand, erreurs: []}; });
 	const p = spawn(PY, [path.join(RACINE, 'outils', 'voix_atelier.py'), c, JSON.stringify(ch), '--nombre', String(n), ...(nom ? ['--nom', String(nom).slice(0, 40)] : [])], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
-	let reste = '';
+	let reste = '', erreurs = '', reussies = 0, finie = false, trop = false;
+	p.stderr?.on('data', (b) => { erreurs = (erreurs + b).slice(-4000); });
+	// une création figée (modèle bloqué, ordinateur en veille prolongée) ne garde pas l'atelier fermé pour toujours
+	const limite = setTimeout(() => { journal('atelier de la voix : arrêtée, trop longue', c); trop = true; tuer(p); }, n * 90 * 60000);
 	p.stdout.on('data', (b) => {
 		reste += b; const L = reste.split('\n'); reste = L.pop();
 		for (const l of L) { let x = null; try { x = JSON.parse(l); } catch { continue; }
+			if (x.ok) reussies++;
 			modifier(c, (e) => {
 				const a = e.voix_atelier || {}; a.fait = (a.fait || 0) + 1;
 				if (x.ok) { const v = {id: x.id, nom: x.nom, description: x.description, extrait: x.extrait, moteur: 'qwen', gratuite: true, atelier: true};
 					e.voix_proposees = [v, ...(e.voix_proposees || []).filter((y) => y.id !== v.id)]; }
-				else (a.erreurs = a.erreurs || []).push(String(x.erreur || '').slice(0, 300));
+				else { (a.erreurs = a.erreurs || []).push(String(x.erreur || 'La voix ne s’est pas créée.').slice(0, 300));
+					if (x.detail) journal('atelier de la voix, erreur :', c, String(x.erreur || ''), '\n' + String(x.detail).slice(-1500)); }
 				e.voix_atelier = a;
 			}); }
 	});
 	const fin = (code) => {
+		if (finie) return; finie = true; clearTimeout(limite);
 		atelierEnCours = null;
-		modifier(c, (e) => { const a = e.voix_atelier || {}; a.etat = (a.erreurs || []).length && (a.erreurs.length >= (a.total || 1)) ? 'erreur' : 'faite'; a.fin = new Date().toISOString(); e.voix_atelier = a; });
-		noterDuree(`voix_gratuites:${n}`, (Date.now() - new Date(quand).getTime()) / 1000);
-		journal('atelier de la voix :', c, code);
+		// « faite » seulement si au moins une voix est vraiment arrivée ; sinon une erreur qui dit pourquoi (jamais « faite » à vide)
+		modifier(c, (e) => { const a = e.voix_atelier || {};
+			if (!reussies && !(a.erreurs || []).length) a.erreurs = [trop ? 'La création de la voix a pris trop de temps : je l’ai arrêtée. Ferme les autres programmes, puis relance-la.'
+				: `La voix ne s’est pas créée${code ? ` (le créateur de voix s’est arrêté, code ${code})` : ''}. Relance-la ; si ça recommence, envoie le rapport (Coulisses › Aide).`];
+			a.etat = reussies ? 'faite' : 'erreur'; a.fin = new Date().toISOString(); e.voix_atelier = a; });
+		if (reussies === n) noterDuree(`voix_gratuites:${n}`, (Date.now() - new Date(quand).getTime()) / 1000);   // seulement un essai complet
+		journal('atelier de la voix :', c, code, reussies + '/' + n, !reussies && erreurs ? '\n' + erreurs.slice(-1500) : '');
 	};
 	p.on('error', () => fin(-1)); p.on('close', fin);
 	return {ok: true};
@@ -1674,7 +1828,7 @@ function etatMoteur() {
 function lancerMoteur(args, minutes) {
 	return new Promise((ok) => { let out = '', err = '';
 		const p = spawn(PY, [path.join(RACINE, 'outils', 'moteur.py'), ...args], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
-		const t = setTimeout(() => p.kill(), minutes * 60000);
+		const t = setTimeout(() => tuer(p), minutes * 60000);   // sous Windows, tout ce qu'il a lancé (npm, le moteur vidéo)
 		p.stdout.on('data', (b) => (out += b)); p.stderr.on('data', (b) => (err += b));
 		p.on('error', (e) => { clearTimeout(t); ok({code: -1, r: null, err: String(e)}); });
 		p.on('close', (code) => { clearTimeout(t); let r = null; try { r = JSON.parse(out.trim().split('\n').pop()); } catch {} ok({code, r, err: (err || out).slice(-2000)}); }); });
@@ -1808,6 +1962,9 @@ Object.assign(routes, {
 		const e = etatMaj(), p = maj.liste?.paquets?.[e.paquet];
 		if (!e.disponible || !p?.url || !p?.sha256) return envoyer(res, 400, JSON.stringify({erreur: 'Aucune mise à jour à installer.'}));
 		if (maj.travail?.statut === 'en_cours') return envoyer(res, 200, JSON.stringify(etatMaj()));
+		// Clap redémarre après une mise à jour : jamais pendant un travail (une voix de plusieurs heures serait perdue)
+		const occupe = occupation();
+		if (occupe) return envoyer(res, 409, JSON.stringify({erreur: `Clap ${occupe} en ce moment : la mise à jour le couperait. Attends qu’il ait fini (ou arrête ce travail), puis clique de nouveau.`}));
 		maj.travail = {statut: 'en_cours', message: 'Téléchargement de la nouvelle version…', depuis: new Date().toISOString()};
 		let sortie = '';
 		const pr = spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), p.url, p.sha256], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
@@ -1869,7 +2026,7 @@ async function apercusPlans() {
 				fs.writeFileSync(liste_, JSON.stringify(T.map((p) => String(p.phrase || ''))));
 				const r = await new Promise((ok) => { let out = '';
 					const p = spawn(PY, [path.join(RACINE, 'outils', 'apercus_plans.py'), dv, liste_], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
-					const minuteur = setTimeout(() => p.kill(), 5 * 60000);
+					const minuteur = setTimeout(() => tuer(p), 5 * 60000);
 					p.stdout.on('data', (b) => (out += b)); p.on('error', () => { clearTimeout(minuteur); ok(null); });
 					p.on('close', (code) => { clearTimeout(minuteur); try { ok(code === 0 ? JSON.parse(out.trim().split('\n').pop()) : null); } catch { ok(null); } }); });
 				const rel = path.relative(dossier(cpt.id), dv).split(path.sep).join('/');
@@ -2037,7 +2194,7 @@ async function repondre(req, res, ici) {
 		if (u.pathname.startsWith('/voix-gratuites/')) return servirFichier(req, res, path.join(RACINE, 'voix-gratuites'), u.pathname.slice(16).split('/').map(decodeURIComponent));
 		if (u.pathname.startsWith('/perso/')) return servirFichier(req, res, path.join(D, 'musiques'), [decodeURIComponent(u.pathname.slice(7))]);
 		envoyer(res, 404, 'introuvable', 'text/plain');
-	} catch (err) { envoyer(res, 400, JSON.stringify({erreur: String(err.message || err)})); }
+	} catch (err) { envoyer(res, 400, JSON.stringify({erreur: erreurClaire(err)})); }
 }
 const serveur = http.createServer(async (req, res) => {
 	// seulement depuis cet ordinateur, sous les noms de Clap (protège des pages web qui viseraient l'ordinateur), et aucune
@@ -2157,7 +2314,18 @@ function anonyme(s) {
 function rapportSupport() {
 	const L = LIC.etat ? LIC.etat() : {}, m = resultatMoteur() || {}, l = liste();
 	const erreurs = [];
-	for (const c of l.comptes) for (const d of lire(c.id).demandes || []) if (d.statut === 'erreur') erreurs.push(d);
+	// 2.94 : aussi la création de voix ratée et les vidéos arrêtées au contrôle (avant, le rapport disait « Aucune erreur récente »
+	// pendant que le client lisait « Je n'ai pas réussi à créer cette voix »)
+	for (const c of l.comptes) {
+		const e = lire(c.id);
+		for (const d of e.demandes || []) if (d.statut === 'erreur') erreurs.push(d);
+		const A = e.voix_atelier;
+		if (A?.etat === 'erreur' && (A.erreurs || []).length) erreurs.push({quand: A.fin || A.quand, type: 'création de voix', reponse: A.erreurs[0]});
+		for (const v of Object.values(e.videos || {})) {
+			const k = v.controle;
+			if (k && ['erreur', 'bloquee'].includes(k.statut)) erreurs.push({quand: k.depuis || '', type: 'contrôle ' + v.id, reponse: k.statut + (k.resume ? ' : ' + k.resume : '')});
+		}
+	}
 	erreurs.sort((a, b) => String(b.quand).localeCompare(String(a.quand)));
 	const queue = (f, n) => { try { return fs.readFileSync(f, 'utf8').trim().split('\n').slice(-n).map((x) => x.slice(0, 160)); } catch { return []; } };
 	const pp = l.comptes[0] ? pilotePret(l.comptes[0].id) : null;

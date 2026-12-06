@@ -307,20 +307,13 @@ def _wav(chemin, x):
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(y.tobytes())
 
 
-def _ebur(chemin):
-    r = subprocess.run([systeme.ffmpeg(), '-hide_banner', '-nostats', '-i', str(chemin), '-af', 'ebur128=peak=true', '-f', 'null', '-'],
-                       capture_output=True, text=True)
-    return r.stderr
-
-
+# la sonie et la crête vraie par le filtre loudnorm (ebur128 manque au FFmpeg du moteur vidéo, le seul de bien des clients)
 def sonie(chemin):
-    m = re.findall(r'I:\s+(-?[\d.]+) LUFS', _ebur(chemin))
-    return float(m[-1]) if m else None
+    return systeme.sonie(chemin)[0]
 
 
 def crete(chemin):
-    m = re.findall(r'Peak:\s+(-?[\d.]+|-inf) dBFS', _ebur(chemin))
-    return float(m[-1]) if m and m[-1] != '-inf' else None
+    return systeme.sonie(chemin)[1]
 
 
 def silence(chemin, duree):

@@ -234,6 +234,8 @@ if (-not (Existe ffmpeg) -or (Test-Path "$SYS\bin\ffmpeg.cmd")) {
   }
   if (-not $comp) { throw "le compositeur du moteur vidéo manque" }
   foreach ($n in "ffmpeg", "ffprobe") { "@`"%~dp0..\..\moteur\node_modules\@remotion\$comp\$n.exe`" %*" | Set-Content -Encoding ASCII "$SYS\bin\$n.cmd" }
+  # le même raccourci pour le terminal de Claude (Git Bash), qui ne lance pas un .cmd tapé sans son extension
+  foreach ($n in "ffmpeg", "ffprobe") { $sh = '#!/bin/sh' + "`n" + 'D="$(cd "$(dirname "$0")/../.." && pwd)"' + "`n" + ('exec "$D/moteur/node_modules/@remotion/{0}/{1}.exe" "$@"' -f $comp, $n) + "`n"; [IO.File]::WriteAllText("$SYS\bin\$n", $sh, (New-Object Text.UTF8Encoding $false)) }
   Ok "FFmpeg (fourni par le moteur vidéo)"
 } else { Ok "FFmpeg de ton ordinateur" }
 if (-not (Test-Path moteur/public/sons/pop.wav)) { Push-Location outils; & $py sons.py ../moteur/public/sons | Out-Null; & $py musique_marche.py ../moteur/public/sons/marche.wav 120 | Out-Null; Pop-Location }

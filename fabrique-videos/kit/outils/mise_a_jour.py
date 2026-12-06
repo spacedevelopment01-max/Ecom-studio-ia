@@ -208,8 +208,69 @@ def migrer(client, sans_systeme=False):
             if nom == 'systeme' and not WIN: _relier_python(C / 'systeme', N / 'systeme')
     return journal
 
+SECOURS = RACINE / 'donnees' / 'maj-secours'   # hors de donnees/maj, que chaque mise à jour vide en commençant
+
+def remettre_ancienne():
+    """Une mise à jour coupée en route (Clap fermé, ordinateur éteint, disque plein) : les fichiers déjà remplacés reviennent à
+    l'ancienne version, ceux déjà ajoutés sont retirés. Lancé par une mise à jour qui échoue, et au démarrage suivant si elle a
+    été coupée net. Renvoie le nombre de fichiers remis."""
+    j = SECOURS / 'journal.json'
+    if not j.exists(): return 0
+    try: J = json.loads(j.read_text(encoding='utf-8'))
+    except (OSError, ValueError): J = {}
+    n = 0
+    for rel in J.get('ajoutes', []):
+        try: (RACINE / rel).unlink(); n += 1
+        except OSError: pass
+    for rel in J.get('remplaces', []):
+        src = SECOURS / 'fichiers' / rel
+        if src.is_file():
+            d = RACINE / rel; d.parent.mkdir(parents=True, exist_ok=True)
+            try: shutil.copy2(src, d); n += 1
+            except OSError: pass
+    shutil.rmtree(SECOURS, ignore_errors=True)
+    return n
+
+def _noter(J):
+    t = SECOURS / 'journal.tmp'; t.write_text(json.dumps(J), encoding='utf-8'); os.replace(t, SECOURS / 'journal.json')
+
+def remplacer(S, anciens):
+    """copie la nouvelle version (S) sur RACINE en gardant une copie de secours de chaque fichier remplacé ou retiré : si
+    quoi que ce soit échoue en route, tout revient à l'ancienne version"""
+    shutil.rmtree(SECOURS, ignore_errors=True); (SECOURS / 'fichiers').mkdir(parents=True)
+    J = {'remplaces': [], 'ajoutes': []}; _noter(J)
+    nouveaux, n = set(), 0
+    def sauver(rel):
+        d, b = RACINE / rel, SECOURS / 'fichiers' / rel
+        if d.is_file():
+            b.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(d, b); J['remplaces'].append(rel)
+        else: J['ajoutes'].append(rel)
+    try:
+        for f in S.rglob('*'):
+            if not f.is_file(): continue
+            rel = f.relative_to(S).as_posix()
+            if garde(rel) or rel in A_LA_RACINE: continue   # les lanceurs de la racine viennent de lanceurs/ (synchroniser_racine)
+            nouveaux.add(rel); d = RACINE / rel
+            if d.is_file() and d.stat().st_size == f.stat().st_size and d.read_bytes() == f.read_bytes(): continue   # inchangé
+            sauver(rel); n += 1
+            if n % 50 == 0: _noter(J)
+            d.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(f, d)
+        for rel in anciens - nouveaux:
+            if rel and not garde(rel) and (RACINE / rel).is_file():
+                sauver(rel); (RACINE / rel).unlink()
+        _noter(J)
+    except BaseException as e:
+        _noter(J); remettre_ancienne()
+        raise SystemExit('La mise à jour s’est arrêtée en route (' + (str(e) or type(e).__name__)[:160] + ') : Clap est revenu à sa version d’avant, rien n’est perdu. Réessaie dans un moment.')
+    return nouveaux
+
 def main():
-    if '--completer' in sys.argv: completer(); return
+    if '--completer' in sys.argv:
+        # une mise à jour coupée net la dernière fois (ordinateur éteint pendant la copie) : retour à la version d'avant
+        if (SECOURS / 'journal.json').exists() and not (SECOURS / 'fini').exists():
+            print(f'Mise à jour inachevée : {remettre_ancienne()} fichiers remis à la version d’avant.', flush=True)
+        else: shutil.rmtree(SECOURS, ignore_errors=True)
+        completer(); return
     if '--racine' in sys.argv: print(json.dumps({'racine': synchroniser_racine()}, ensure_ascii=False)); return
     if '--migrer' in sys.argv:
         k = sys.argv.index('--migrer'); client = sys.argv[k + 1] if len(sys.argv) > k + 1 and not sys.argv[k + 1].startswith('--') else str(RACINE)
@@ -251,20 +312,16 @@ def main():
     lire_pkg = lambda: b''.join((RACINE / 'moteur' / n).read_bytes() if (RACINE / 'moteur' / n).exists() else b'-' for n in ('package.json', 'package-lock.json'))
     ancien_pkg = lire_pkg()
     anciens = set((RACINE / '.fichiers').read_text(encoding='utf-8').split('\n')) if (RACINE / '.fichiers').exists() else set()
-    nouveaux = set()
-    for f in S.rglob('*'):
-        if not f.is_file(): continue
-        r = f.relative_to(S).as_posix()
-        if garde(r) or r in A_LA_RACINE: continue   # les lanceurs de la racine viennent de lanceurs/ (synchroniser_racine)
-        nouveaux.add(r); d = RACINE / r; d.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(f, d)
-    for r in anciens - nouveaux:
-        if r and not garde(r) and (RACINE / r).is_file(): (RACINE / r).unlink()
+    print('Installation de la nouvelle version…', flush=True)
+    remplacer(S, anciens)
+    (SECOURS / 'fini').write_text('1', encoding='utf-8')   # la copie est complète : plus de retour en arrière au démarrage
     for nom in ('etat-depart.json',):   # le modèle d'un nouveau compte suit la version
         if (S / 'donnees' / nom).exists(): shutil.copy2(S / 'donnees' / nom, RACINE / 'donnees' / nom)
     if lire_pkg() != ancien_pkg:
         print('Mise à jour des modules du moteur…', flush=True)
         # si ça échoue, rien n'est perdu : au démarrage, outils/moteur.py --reparer contrôle le moteur et le répare tout seul
-        r = subprocess.run([shutil.which('npm') or shutil.which('npm.cmd') or 'npm', 'install', '--no-audit', '--no-fund'], cwd=RACINE / 'moteur', check=False)
+        sys.path.insert(0, str(RACINE / 'outils')); import systeme   # npm lancé par node, jamais npm.cmd (voir systeme.npm)
+        r = subprocess.run([*systeme.npm(), 'install', '--no-audit', '--no-fund'], cwd=RACINE / 'moteur', check=False)
         if r.returncode: print('Les modules du moteur se finiront au prochain démarrage de Clap (réparation automatique).', flush=True)
     shutil.rmtree(T, ignore_errors=True)
     synchroniser_racine()

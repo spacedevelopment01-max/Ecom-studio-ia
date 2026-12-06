@@ -37,8 +37,8 @@ def main():
     props = sortie / 'props.json'; props.write_text(json.dumps({'videos': videos, 'format': fmt}), encoding='utf-8')
     brut = sortie / 'brut.mp4'
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
-    subprocess.run([systeme.npx(), 'remotion', 'render', 'src/index.ts', 'Compilation', str(brut), f'--props={props}', *nav,
-                    '--concurrency=4', '--crf=20', '--log=error'], cwd=M, check=True)
+    subprocess.run([*systeme.remotion(), 'render', 'src/index.ts', 'Compilation', str(brut), f'--props={props}', *nav,
+                    f'--concurrency={systeme.concurrence(4)}', '--crf=20', '--log=error'], cwd=M, check=True)
     ff = systeme.ffmpeg()
     subprocess.run([ff, '-v', 'error', '-y', '-i', str(brut), '-c:v', 'copy', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', str(sortie / 'compilation.mp4')], check=True)
     brut.unlink(); props.unlink(); shutil.rmtree(P)

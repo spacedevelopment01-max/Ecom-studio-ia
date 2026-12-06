@@ -38,7 +38,11 @@ son avis ou un accord qu'il n'a pas déjà donné, pose la question en une phras
 recettes ne s'ouvrent que quand Clap fait travailler Claude) : `claude` dans le dossier `.clap`, puis /clap, et les étapes ci-dessous.
 
 Les outils de Clap (Node, Python, FFmpeg) sont dans `systeme/` et déjà sur ton PATH. Sous Windows, remplace `python3` par
-`python` dans toutes les commandes de ce fichier.
+`python` dans toutes les commandes de ce fichier. Le FFmpeg de la plupart des ordinateurs est celui du moteur vidéo, réduit :
+si tu écris toi-même une commande FFmpeg, seulement les filtres `scale`, `crop`, `format`, `trim`, `atrim`, `concat`, `volume`,
+`loudnorm`, `atempo`, `adelay`, `amix`, `apad`, `aresample`, `pan`, `silencedetect` (pas d'`ebur128`, `fps` (prends `-r`),
+`afade`, `drawtext`, `hstack`, `overlay`), aucune sortie `-f s16le`/`rawvideo` et aucune entrée `-f lavfi` : passe plutôt par
+les outils de Clap ou par Python (Pillow, numpy).
 
 **Tes commandes (en coulisses, une commande refusée te fait perdre du temps)** : seulement l'outil Bash (PowerShell n'est
 pas disponible). Tu es déjà dans le dossier de Clap : lance les outils avec des chemins relatifs (`python outils/…`,
@@ -274,7 +278,7 @@ les 3 premières vidéos arrivent comme `nouvelle_video`), `publier` {video, mom
 
 Les demandes au statut `annulee` sont ignorées (l'utilisateur a cliqué « Annuler »).
 
-Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, sans accent : `cochon-falaise`). Les chemins
+Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, sans accent : `cochon-falaise` ; lettres minuscules, chiffres, `-` et `_`, jamais `con`, `nul`, `aux`, `prn`, `com1`… que Windows refuse : `etat.py` les refuse). Les chemins
 écrits dans l'état sont relatifs au dossier du compte (ex. `videos/cochon-falaise/video.mp4`).
 
 ## L'argent

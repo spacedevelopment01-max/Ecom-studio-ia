@@ -154,21 +154,19 @@ def _wav(chemin, x):
     with wave.open(str(chemin), 'wb') as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(y.tobytes())
 
-def ffmpeg():
+def _systeme():
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))   # outils/ (systeme.py)
     import systeme
-    return systeme.ffmpeg()
+    return systeme
+
+def ffmpeg(): return _systeme().ffmpeg()
 
 def mesurer_lufs(chemin):
-    """Sonie intégrée (LUFS) et crête vraie d'un fichier son ou vidéo, par FFmpeg (filtre ebur128)."""
-    r = subprocess.run([ffmpeg(), '-hide_banner', '-nostats', '-i', str(chemin), '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True)
-    m = re.findall(r'I:\s+(-?[\d.]+) LUFS', r.stderr)
-    return float(m[-1]) if m else None
+    """Sonie intégrée (LUFS) d'un fichier son ou vidéo (filtre loudnorm : ebur128 manque au FFmpeg du moteur vidéo)."""
+    return _systeme().sonie(chemin)[0]
 
 def crete_vraie(chemin):
-    r = subprocess.run([ffmpeg(), '-hide_banner', '-nostats', '-i', str(chemin), '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True)
-    m = re.findall(r'Peak:\s+(-?[\d.]+|-inf) dBFS', r.stderr)
-    return float(m[-1]) if m and m[-1] != '-inf' else None
+    return _systeme().sonie(chemin)[1]
 
 # ---------------- la vidéo sans voix ----------------
 def preparer_dossier(dossier, duree, couverture=1.0):
@@ -180,8 +178,9 @@ def preparer_dossier(dossier, duree, couverture=1.0):
     (d / 'controle.txt').write_text('Vidéo sans voix (illusion d’optique) : rien à comparer.\n', encoding='utf-8')
 
 def _lire_mono(fichier):
-    r = subprocess.run([ffmpeg(), '-v', 'error', '-i', str(fichier), '-ac', '1', '-ar', str(SR), '-f', 's16le', '-'], capture_output=True)
-    return np.frombuffer(r.stdout, '<i2').astype(float) / 32768
+    try: b = _systeme().pcm16(['-i', fichier], SR)
+    except Exception: b = b''
+    return np.frombuffer(b, '<i2').astype(float) / 32768
 
 def decalage(video, wav):
     """Décalage (ms) entre le son de la vidéo finie et voix_finale.wav, par corrélation sur les 20 premières secondes.

@@ -15,7 +15,7 @@ Licence Pixabay : usage gratuit, y compris commercial, sans obligation de citer 
 ou de montrer une personne reconnaissable de façon dégradante.
 La clé (gratuite, sur pixabay.com › API) : variable PIXABAY_API_KEY, ou donnees/cle-pixabay.txt (rangée par la page).
 """
-import json, os, sys, subprocess, urllib.parse, urllib.request, pathlib
+import json, os, shutil, sys, subprocess, urllib.parse, urllib.request, pathlib
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / 'outils'))
 import systeme
@@ -67,11 +67,21 @@ def planche(f, sortie, duree):
         subprocess.run([ff, '-v', 'error', '-y', '-ss', f'{max(0.0, duree * k):.2f}', '-i', str(f), '-frames:v', '1', '-vf', 'scale=-2:360', str(im)], check=False)
         if im.exists(): morceaux.append(im)
     if not morceaux: return False
-    entrees = sum((['-i', str(m)] for m in morceaux), [])
-    filtre = f'hstack=inputs={len(morceaux)}' if len(morceaux) > 1 else 'null'
-    r = subprocess.run([ff, '-v', 'error', '-y', *entrees, '-filter_complex', filtre, '-q:v', '3', str(sortie)], check=False)
+    # côte à côte avec Pillow (le filtre hstack manque au FFmpeg du moteur vidéo, le seul de bien des clients)
+    try:
+        from PIL import Image
+        I = [Image.open(m).convert('RGB') for m in morceaux]; h = min(i.height for i in I)
+        I = [i if i.height == h else i.resize((round(i.width * h / i.height), h)) for i in I]
+        G = Image.new('RGB', (sum(i.width for i in I), h))
+        x = 0
+        for i in I: G.paste(i, (x, 0)); x += i.width
+        G.save(sortie, quality=85); ok = True
+    except Exception:
+        ok = False
+        try: shutil.copyfile(morceaux[len(morceaux) // 2], sortie); ok = True   # sans Pillow : l'image du milieu
+        except OSError: pass
     for m in morceaux: m.unlink(missing_ok=True)
-    return r.returncode == 0 and sortie.exists()
+    return ok and sortie.exists()
 
 def telecharger(src, f):
     """télécharge un fichier en entier (3 essais : un gros fichier vidéo peut être coupé en route) ; False s'il n'arrive pas"""

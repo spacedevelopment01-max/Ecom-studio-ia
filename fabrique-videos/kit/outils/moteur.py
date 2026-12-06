@@ -17,7 +17,7 @@
 Résultat : donnees/moteur.json {ok, date, version, manque, messages, erreur, ...} ; tout le détail : donnees/moteur.log.
 La dernière ligne affichée est ce résultat en JSON. Code de sortie : 0 si le moteur est prêt, 1 sinon.
 """
-import glob, hashlib, json, os, pathlib, platform, shutil, subprocess, sys, tempfile, time, wave, struct, math, importlib.util
+import glob, hashlib, json, os, pathlib, platform, re, shutil, subprocess, sys, tempfile, time, wave, struct, math, importlib.util
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 M = RACINE / 'moteur'
@@ -304,7 +304,7 @@ def essai():
         brut, fin = T / 'essai-brut.mp4', T / 'essai.mp4'
         nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
         gl = ['--gl=swangle'] if td else []
-        code, sortie = executer([trouver('npx') or 'npx', 'remotion', 'render', 'essai/index.tsx', 'Essai', brut, f'--props={props}', '--scale=0.25',
+        code, sortie = executer([*remotion_cmd(), 'render', 'essai/index.tsx', 'Essai', brut, f'--props={props}', '--scale=0.25',
                                  '--concurrency=1', *gl, *nav, '--log=error'], cwd=M, minutes=20, quoi='rendu d’essai')
         if code != 0 or not brut.exists(): return False, dernieres(sortie) or f'Le rendu d’essai s’est arrêté (code {code}).'
         ff, fp = ffmpeg()
@@ -364,10 +364,23 @@ def verifier(rapide=False, forcer_essai=False):
 
 # ——— la réparation ———
 def npm_cmd():
-    return trouver('npm') or 'npm'
+    """npm en liste ; sous Windows, son programme JavaScript lancé par node (npm.cmd passe par cmd.exe : voir systeme._cli_npm)"""
+    t = trouver('npm') or 'npm'
+    if WIN and t.lower().endswith(('.cmd', '.bat')):
+        n = trouver('node')
+        for d in ((pathlib.Path(n).resolve().parent, pathlib.Path(n).resolve().parent.parent / 'lib') if n else ()):
+            f = d / 'node_modules' / 'npm' / 'bin' / 'npm-cli.js'
+            if f.exists(): return [n, str(f)]
+    return [t]
+
+def remotion_cmd():
+    """le moteur vidéo en liste : node et le programme de Remotion (jamais npx.cmd sous Windows)"""
+    f = M / 'node_modules' / '@remotion' / 'cli' / 'remotion-cli.js'
+    n = trouver('node')
+    return [n, str(f)] if n and f.exists() else [trouver('npx') or 'npx', 'remotion']
 
 def reparer_modules(faites, essais):
-    code, sortie = executer([npm_cmd(), 'install', '--no-fund', '--no-audit'], cwd=M, minutes=25, quoi='npm install')
+    code, sortie = executer([*npm_cmd(), 'install', '--no-fund', '--no-audit'], cwd=M, minutes=25, quoi='npm install')
     faites.append('modules (npm install)' + ('' if code == 0 else ' : échec'))
     m, _ = controle_modules()
     if 'compositeur' in m:
@@ -377,13 +390,13 @@ def reparer_modules(faites, essais):
         for cle, ent in (lock.get('packages') or {}).items():
             nom = cle.rsplit('node_modules/', 1)[-1]
             if nom.startswith('@remotion/compositor-') and ok_plateforme(ent, os_, cpu, libc):
-                code, sortie = executer([npm_cmd(), 'install', '--no-save', '--no-fund', '--no-audit', f'{nom}@{ent.get("version")}'], cwd=M, minutes=15, quoi='compositeur')
+                code, sortie = executer([*npm_cmd(), 'install', '--no-save', '--no-fund', '--no-audit', f'{nom}@{ent.get("version")}'], cwd=M, minutes=15, quoi='compositeur')
                 faites.append(f'compositeur {nom}' + ('' if code == 0 else ' : échec'))
                 break
         m, _ = controle_modules()
     if m and essais:
         # dernier recours : tout réinstaller à l'identique de package-lock.json (moteur/node_modules seulement)
-        code, sortie = executer([npm_cmd(), 'ci', '--no-fund', '--no-audit'], cwd=M, minutes=30, quoi='npm ci')
+        code, sortie = executer([*npm_cmd(), 'ci', '--no-fund', '--no-audit'], cwd=M, minutes=30, quoi='npm ci')
         faites.append('modules (npm ci)' + ('' if code == 0 else ' : échec'))
 
 def reparer_ffmpeg(faites):
@@ -398,6 +411,9 @@ def reparer_ffmpeg(faites):
             ancien = b / f'{n}.cmd'
             if ancien.exists() or not shutil.which(n):
                 ancien.write_text(f'@"%~dp0..\\..\\moteur\\node_modules\\@remotion\\{comp}\\{n}.exe" %*\r\n', encoding='ascii')
+                # 2.94 : le même raccourci pour le terminal de Claude (Git Bash), qui ne lance pas un .cmd tapé sans son extension
+                # (« ffmpeg: command not found », puis des commandes improvisées refusées chez un client)
+                (b / n).write_bytes(('#!/bin/sh\nD="$(cd "$(dirname "$0")/../.." && pwd)"\nexec "$D/moteur/node_modules/@remotion/%s/%s.exe" "$@"\n' % (comp, n)).encode('utf-8'))
         else:
             f = b / n
             if f.exists() or not shutil.which(n):
@@ -426,18 +442,34 @@ def reparer_musiques(faites):
     executer([sys.executable, RACINE / 'outils' / 'musiques.py', M / 'public' / 'musiques', '120'], minutes=30, quoi='musiques')
     faites.append('musiques')
 
+def raccourcis_bash():
+    """2.94, sous Windows : un Clap déjà installé reçoit les raccourcis ffmpeg / ffprobe pour Git Bash (voir reparer_ffmpeg),
+    à côté des .cmd qu'il a déjà"""
+    if not WIN or not (SYS / 'bin').is_dir(): return
+    for n in ('ffmpeg', 'ffprobe'):
+        c, sh = SYS / 'bin' / f'{n}.cmd', SYS / 'bin' / n
+        if not c.exists() or sh.exists(): continue
+        m = re.search(r'@remotion\\([^\\]+)\\', c.read_text(encoding='ascii', errors='replace'))
+        if m: sh.write_bytes(('#!/bin/sh\nD="$(cd "$(dirname "$0")/../.." && pwd)"\nexec "$D/moteur/node_modules/@remotion/%s/%s.exe" "$@"\n' % (m.group(1), n)).encode('utf-8'))
+
 def reparer(forcer_essai=False):
+    try: raccourcis_bash()
+    except Exception as x: noter(f'raccourcis pour Git Bash : {x}')
     r = verifier(forcer_essai=forcer_essai)
     if r['ok']: r['reparation'] = {'date': r['date'], 'faite': [], 'ok': True}; return r
     faites = []
     noter('Réparation du moteur vidéo…')
     manque = set(r['manque'])
-    if manque & {'modules', 'compositeur', 'typescript'}: reparer_modules(faites, essais=True)
+    if manque & {'modules', 'compositeur', 'typescript'}:
+        # 2.94 : jamais pendant un montage (npm ci vide node_modules sous les pieds d'un rendu en cours) : on attend son tour
+        try: sys.path.insert(0, str(RACINE / 'outils')); import systeme; systeme.tour_moteur('réparation du moteur')
+        except Exception as x: noter(f'tour du moteur : {x}')
+        reparer_modules(faites, essais=True)
     if 'essai' in manque and not manque & {'modules', 'compositeur', 'typescript'}:
         # le rendu échoue sans pièce visiblement absente : on remet les modules d'aplomb (rapide si tout est déjà là)
         reparer_modules(faites, essais=False)
     if manque & {'navigateur', 'essai', 'modules', 'compositeur'}:
-        code, _ = executer([trouver('npx') or 'npx', 'remotion', 'browser', 'ensure'], cwd=M, minutes=20, quoi='navigateur de rendu')
+        code, _ = executer([*remotion_cmd(), 'browser', 'ensure'], cwd=M, minutes=20, quoi='navigateur de rendu')
         faites.append('navigateur de rendu' + ('' if code == 0 else ' : échec'))
     if manque & {'ffmpeg', 'modules', 'compositeur'}: reparer_ffmpeg(faites)
     if 'transcription' in manque: reparer_transcription(faites)

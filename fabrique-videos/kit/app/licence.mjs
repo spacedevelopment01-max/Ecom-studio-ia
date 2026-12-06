@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import {cleOffre, empreinteOffre, sceller1, desceller1} from './coffre.mjs';
 
 const JOUR = 864e5;
@@ -27,8 +28,40 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 	const CONFIG = json(path.join(RACINE, 'app', 'licence-config.json'), null);
 	const F = path.join(D, 'licence.json');
 	const API = String(process.env.CLAP_LICENCE_API || CONFIG?.service || '').replace(/\/$/, '');
+	const utilisateur = () => { try { return os.userInfo().username; } catch { return ''; } };
+	// l'empreinte d'avant 2.94 : elle mêlait le nom de l'ordinateur et l'adresse de la première carte réseau allumée. Elle changeait
+	// quand le Wi-Fi était coupé, sur un autre réseau (adresses Wi-Fi « aléatoires » de Windows 11 et du Mac), avec une station
+	// d'accueil ou un VPN : Clap se croyait copié et se bloquait. Elle ne sert plus qu'à reconnaître une ancienne activation.
 	const mac = () => { for (const l of Object.values(os.networkInterfaces())) for (const a of l || []) if (!a.internal && a.mac && a.mac !== '00:00:00:00:00:00') return a.mac; return ''; };
-	const empreinte = () => crypto.createHash('sha256').update([os.hostname(), os.platform(), os.arch(), (() => { try { return os.userInfo().username; } catch { return ''; } })(), mac()].join('|')).digest('hex').slice(0, 24);
+	const ancienne = () => crypto.createHash('sha256').update([os.hostname(), os.platform(), os.arch(), utilisateur(), mac()].join('|')).digest('hex').slice(0, 24);
+	// 2.94 : l'identifiant fixe de la machine, donné par le système (il ne change ni avec le réseau ni avec le nom de l'ordinateur)
+	let idMachine;
+	const machine = () => {
+		if (idMachine !== undefined) return idMachine;
+		idMachine = '';
+		try {
+			if (process.platform === 'win32') idMachine = (/MachineGuid\s+REG_SZ\s+([0-9a-f-]{20,})/i.exec(execFileSync('reg', ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid', '/reg:64'], {windowsHide: true, encoding: 'utf8', timeout: 10000})) || [])[1] || '';
+			else if (process.platform === 'darwin') idMachine = (/"IOPlatformUUID"\s*=\s*"([^"]+)"/.exec(execFileSync('ioreg', ['-rd1', '-c', 'IOPlatformExpertDevice'], {encoding: 'utf8', timeout: 10000})) || [])[1] || '';
+			else for (const f of ['/etc/machine-id', '/var/lib/dbus/machine-id']) { try { idMachine = fs.readFileSync(f, 'utf8').trim(); if (idMachine) break; } catch {} }
+		} catch {}
+		return idMachine;
+	};
+	const empreinte = () => { const m = machine(); return m ? crypto.createHash('sha256').update(['clap-2', os.platform(), utilisateur(), m.toLowerCase()].join('|')).digest('hex').slice(0, 24) : ancienne(); };
+	// l'identifiant de cet ordinateur auprès du service des licences : celui envoyé à l'activation (une ancienne activation garde
+	// son ancienne empreinte, pour ne pas prendre une seconde place)
+	const idService = (L) => L?.ordinateur || L?.empreinte;
+	/** une activation d'avant 2.94 passe à l'empreinte fixe : sans Internet si l'ancienne empreinte est encore la même (on rouvre
+	 * ses secrets et on les rescelle), sinon à la vérification suivante avec Internet (le service les redonne) */
+	function migrer(L) {
+		if (!L?.licence || L.v2 || L.empreinte === empreinte()) return L;
+		if (L.empreinte !== ancienne()) return L;
+		const s = L.sceau ? desceller1(L.sceau, L.empreinte) : null; if (L.sceau && !s) return L;
+		const M = {};
+		for (const [id, x] of Object.entries(L.modules || {})) { const y = desceller1(x?.sceau, L.empreinte); if (y) M[id] = {sceau: sceller1(y, empreinte())}; }
+		L.ordinateur = L.empreinte; L.empreinte = empreinte(); L.v2 = true; if (s) L.sceau = sceller1(s, L.empreinte); L.modules = M;
+		try { ecrireJson(F, L); journal('licence : empreinte fixe de l’ordinateur'); } catch {}
+		return L;
+	}
 	// l'offre d'un secret reçu du service : par son empreinte, rangée dans licence-config.json
 	const offreDe = (s) => { if (!s) return null; const e = empreinteOffre(s), O = CONFIG?.offres || {}; return O.pilote === e ? 'pilote' : O.createur === e ? 'createur' : null; };
 	const sceau = (s) => sceller1(s, empreinte());
@@ -36,7 +69,7 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 		const r = await fetch(`${API}/${action}`, {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'}, body: JSON.stringify(corps), signal: AbortSignal.timeout(20000)});
 		return {r, j: await r.json().catch(() => ({}))};
 	}
-	const lireL = () => json(F, null);
+	const lireL = () => migrer(json(F, null));
 	const nomOrdi = () => `${os.hostname()} (${os.platform() === 'win32' ? 'Windows' : os.platform() === 'darwin' ? 'Mac' : 'Linux'})`.slice(0, 60);
 	/** range la réponse du service : l'offre, son secret scellé, les nouveautés achetées (chacune avec son secret scellé) */
 	function ranger(L, j) {
@@ -88,7 +121,7 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 		try { ({r, j} = await service('activer', {email: String(email).trim(), commande: '#' + numero(commande), ordinateur: empreinte(), nom_ordinateur: nomOrdi()})); }
 		catch { return {erreur: HORS_LIGNE}; }
 		if (!r.ok || !j.ok) return {erreur: j.erreur || `Le service de licence a répondu ${r.status} : réessaie dans un moment.`};
-		const L = {licence: j.licence, empreinte: empreinte(), activee_le: new Date().toISOString(), conditions: {version: CONDITIONS, date: new Date().toISOString()}};
+		const L = {licence: j.licence, empreinte: empreinte(), ordinateur: empreinte(), v2: true, activee_le: new Date().toISOString(), conditions: {version: CONDITIONS, date: new Date().toISOString()}};
 		if (!ranger(L, j)) return {erreur: 'Cette commande n’est pas une commande Clap.'};
 		ecrireJson(F, L); journal('licence activée', L.offre, L.email || '');
 		return {ok: true, offre: L.offre};
@@ -97,13 +130,19 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 	/** revérifie la licence (au plus une fois par jour, sauf force) ; rend {offre_avant, offre} quand l'offre a changé */
 	async function verifier(force = false) {
 		if (!CONFIG) return;
-		const L = lireL(); if (!L?.licence || L.empreinte !== empreinte()) return;
-		if (!force && !L.revoquee && L.sceau && Date.now() - new Date(L.verifiee_le).getTime() < JOUR) return;
+		// une activation d'avant 2.94 dont l'ancienne empreinte a changé (réseau, Wi-Fi coupé) : le service la reconnaît encore par
+		// son identifiant, et redonne ses secrets, rescellés à l'empreinte fixe
+		const L = lireL(); if (!L?.licence || (L.empreinte !== empreinte() && L.v2)) return;
+		const rattrapage = L.empreinte !== empreinte();
+		if (!force && !rattrapage && !L.revoquee && L.sceau && Date.now() - new Date(L.verifiee_le).getTime() < JOUR) return;
 		const avant = {offre: L.offre, modules: Object.keys(L.modules || {}).sort().join(',')};
 		try {
-			const {r, j} = await service('verifier', {licence: L.licence, ordinateur: empreinte()});
+			const {r, j} = await service('verifier', {licence: L.licence, ordinateur: idService(L)});
 			if (j?.retiree) { L.revoquee = true; L.message = j.message || 'Cette licence n’est plus valable.'; }
-			else if (r.ok && j.ok) { if (!ranger(L, j)) return; }
+			else if (r.ok && j.ok) {
+				if (!ranger(L, j)) return;
+				if (rattrapage) { L.ordinateur = idService(L); L.empreinte = empreinte(); L.v2 = true; journal('licence : empreinte fixe de l’ordinateur (par le service)'); }
+			}
 			else return;   // le service ne répond pas comme il faut : on réessaiera plus tard
 			ecrireJson(F, L);
 			const apres = {offre: L.offre, modules: Object.keys(L.modules || {}).sort().join(',')};
@@ -115,7 +154,7 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 		const L = lireL(); if (!CONFIG || !L?.licence) return {erreur: 'Active d’abord Clap.'};
 		if (!emailOk(email) || !numero(commande)) return {erreur: 'Écris le numéro de cette commande et l’adresse e-mail utilisée pour elle.'};
 		let r, j;
-		try { ({r, j} = await service('ajouter', {licence: L.licence, ordinateur: empreinte(), commande: '#' + numero(commande), email: String(email).trim()})); }
+		try { ({r, j} = await service('ajouter', {licence: L.licence, ordinateur: idService(L), commande: '#' + numero(commande), email: String(email).trim()})); }
 		catch { return {erreur: HORS_LIGNE}; }
 		if (!r.ok || !j.ok || !ranger(L, j)) return {erreur: j.erreur || 'Ça n’a pas marché : réessaie dans un moment.'};
 		ecrireJson(F, L); journal('commande ajoutée', numero(commande)); return {ok: true};
@@ -123,7 +162,7 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 
 	async function liberer() {
 		const L = lireL(); if (!CONFIG || !L?.licence) return {ok: true};
-		try { const {r} = await service('liberer', {licence: L.licence, ordinateur: empreinte()}); if (!r.ok) return {erreur: `Le service de licence a répondu ${r.status} : réessaie dans un moment.`}; }
+		try { const {r} = await service('liberer', {licence: L.licence, ordinateur: idService(L)}); if (!r.ok) return {erreur: `Le service de licence a répondu ${r.status} : réessaie dans un moment.`}; }
 		catch { return {erreur: HORS_LIGNE}; }
 		fs.rmSync(F, {force: true}); journal('licence libérée'); return {ok: true};
 	}
@@ -157,6 +196,6 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 	const sceauManquant = () => !!(CONFIG && etat().etat === 'ok' && !desceller1(lireL()?.sceau, empreinte()));
 
 	/** pour le lien fixe du téléphone (app/partout.mjs) : l'adresse du service, la licence et cet ordinateur ; null sans licence */
-	const identite = () => { const L = lireL(); return CONFIG && API && L?.licence && L.empreinte === empreinte() ? {api: API, licence: L.licence, ordinateur: empreinte()} : null; };
+	const identite = () => { const L = lireL(); return CONFIG && API && L?.licence && L.empreinte === empreinte() ? {api: API, licence: L.licence, ordinateur: idService(L)} : null; };
 	return {CONFIG, identite, etat, activer, accepterConditions, verifier, ajouterCommande, liberer, urlAchat, modulesActifs, etatModule, cleRecettes, cleModule, sceauManquant};
 }

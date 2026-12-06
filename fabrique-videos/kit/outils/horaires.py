@@ -14,7 +14,7 @@ vidéos déjà faites ou déjà envoyées gardent leur heure.
 import json, sys, time, datetime, pathlib, re, os
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import comptes
-from systeme import lire_texte
+from systeme import lire_texte, ecrire_json, verrou
 
 JOURS_ENTRE, MIN_VIDEOS, ECART_MAX, ECART_ENTRE = 14, 12, 120, 180
 
@@ -30,7 +30,7 @@ def date(s):
 def charger(c):
     f = comptes.dossier(c) / 'etat.json'; return f, json.loads(lire_texte(f))
 def sauver(f, e):
-    tmp = f.with_suffix('.tmp'); tmp.write_text(json.dumps(e, ensure_ascii=False, indent=1), encoding='utf-8'); os.replace(tmp, f)
+    ecrire_json(f, e)
 
 def permis(e):
     a = e.get('horaires_auto') or {}
@@ -121,6 +121,10 @@ def main():
     a = sys.argv[1:]
     if '--compte' not in a or len(a) < 3: print(__doc__); sys.exit(1)
     c = a[a.index('--compte') + 1]; reste = [x for i, x in enumerate(a) if x != '--compte' and (i == 0 or a[i - 1] != '--compte')]
+    # lu, changé et écrit sous le verrou d'etat.json (comme le serveur et etat.py) : jamais une écriture du serveur effacée
+    with verrou(comptes.dossier(c) / 'etat.json'): _main(a, c, reste)
+
+def _main(a, c, reste):
     f, e = charger(c); cmd = reste[0]
     if cmd == 'etat': print(json.dumps(bilan(e), ensure_ascii=False, indent=1)); return
     if cmd == 'changer':

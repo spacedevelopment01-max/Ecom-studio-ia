@@ -85,7 +85,15 @@ export function creerPartout({RACINE, PORT_TEL, journal, lireTel, ecrireTel, lic
 		if (!r.ok || !j.ok) throw new Error(j.erreur || 'inscription ' + r.status);
 		etat.lien = `${id.api}/tel/${t.cle_partout}`;
 	}
-	const reinscrire = () => inscrire().catch((e) => { etat.message = 'Le lien fixe n’a pas pu être mis à jour : ' + (e.message || e) + '. Je réessaie.'; journal('passage : inscription', String(e)); });
+	// un échec (Internet coupé, service des licences injoignable) : nouvel essai dans 1, 2, 5, 10 puis 30 minutes, tant que la même
+	// adresse du jour est ouverte ; sinon le lien fixe mènerait à l'adresse d'hier jusqu'au lendemain
+	let reessai = null, rates = 0;
+	const reinscrire = () => { clearTimeout(reessai); const a = etat.adresse;
+		return inscrire().then(() => { rates = 0; if (etat.message?.startsWith('Le lien fixe')) etat.message = null; }).catch((e) => {
+			const min = [1, 2, 5, 10, 30][Math.min(rates++, 4)];
+			etat.message = 'Le lien fixe n’a pas pu être mis à jour : ' + (e.message || e) + `. Je réessaie dans ${min} minute${min > 1 ? 's' : ''}.`; journal('passage : inscription', String(e));
+			reessai = setTimeout(() => { if (voulu && etat.adresse && etat.adresse === a) reinscrire(); }, min * 60000);
+		}); };
 
 	function lancer() {
 		if (!voulu || proc) return;
@@ -121,7 +129,7 @@ export function creerPartout({RACINE, PORT_TEL, journal, lireTel, ecrireTel, lic
 		clearInterval(inscription); inscription = setInterval(() => { if (etat.adresse) reinscrire(); }, 24 * 3600e3);
 	}
 	function arreter() {
-		voulu = false; clearTimeout(minuterie); clearInterval(inscription);
+		voulu = false; clearTimeout(minuterie); clearInterval(inscription); clearTimeout(reessai);
 		if (proc) { try { proc.kill(); } catch {} proc = null; }
 		poser('arrete', {adresse: null});
 	}

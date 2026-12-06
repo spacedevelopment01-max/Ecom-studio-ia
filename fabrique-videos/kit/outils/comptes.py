@@ -15,7 +15,7 @@ partout), credits.json (crédits ElevenLabs), reglages.json (réglages de dépar
 """
 import json, os, re, shutil, sys, time, unicodedata, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from systeme import lire_texte
+from systeme import lire_texte, ecrire_json
 D = pathlib.Path(__file__).resolve().parent.parent / 'donnees'
 LISTE = D / 'comptes.json'
 SOUS = ('videos', 'statistiques', 'voix')
@@ -24,11 +24,17 @@ def lire_liste():
     try: return json.loads(lire_texte(LISTE))
     except Exception: return {'actif': None, 'comptes': []}
 def ecrire_json(p, o):
-    p = pathlib.Path(p); tmp = p.with_suffix('.tmp'); tmp.write_text(json.dumps(o, ensure_ascii=False, indent=1), encoding='utf-8'); os.replace(tmp, p)
+    ecrire_json(p, o)
 def ecrire_liste(l): ecrire_json(LISTE, l)
+# des noms que Windows refuse pour un dossier ou un fichier, quelle que soit l'extension (une chaîne « Con », une vidéo « nul »)
+RESERVES = {'con', 'prn', 'aux', 'nul', *(f'com{i}' for i in range(10)), *(f'lpt{i}' for i in range(10))}
+def id_valide(x):
+    return bool(re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,59}', str(x or ''))) and str(x).split('.')[0] not in RESERVES
+
 def slug(nom):
     s = unicodedata.normalize('NFKD', nom).encode('ascii', 'ignore').decode().lower()
-    return re.sub(r'[^a-z0-9]+', '-', s).strip('-')[:30] or 'compte'
+    s = re.sub(r'[^a-z0-9]+', '-', s).strip('-')[:30] or 'compte'
+    return s + '-chaine' if s in RESERVES else s
 def dossier(id=None):
     l = lire_liste(); id = id or os.environ.get('BOBINE_COMPTE') or l.get('actif')
     if not id or not any(c['id'] == id for c in l['comptes']):

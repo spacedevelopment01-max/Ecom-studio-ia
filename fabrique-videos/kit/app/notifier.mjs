@@ -112,16 +112,21 @@ export function installer(ctx) {
 	async function tour() {
 		const r = reglages(); if (!r.actif || occupe) return; occupe = true;
 		try {
+			// les réglages sont relus avant chaque écriture : un envoi peut durer, et il a pu changer ses réglages entre-temps
+			const noter = (f) => { const x = reglages(); f(x); garder(x); };
 			for (const ev of evenements()) {
 				const cles = ev.cles || [ev.cle];
 				if (cles.every((k) => r.envoyees[k]) || !r.quoi[ev.quoi]) continue;
-				for (const k of cles) r.envoyees[k] = new Date().toISOString();
-				garder(r);   // noté avant l'envoi : jamais deux fois la même alerte
-				await alerter(ev);
+				const quand = new Date().toISOString();
+				for (const k of cles) r.envoyees[k] = quand;
+				noter((x) => { for (const k of cles) x.envoyees[k] = quand; });   // noté avant l'envoi : jamais deux fois la même alerte
+				if (await alerter(ev)) continue;
+				// pas partie (Internet coupé, serveur des alertes injoignable) : elle repart au tour suivant, 3 essais en tout
+				noter((x) => { const n = (x.ratees = x.ratees || {}, x.ratees[cles[0]] = (x.ratees[cles[0]] || 0) + 1);
+					if (n < 3) for (const k of cles) { delete x.envoyees[k]; delete r.envoyees[k]; } });
 			}
 			// on oublie les vieilles alertes (plus de 30 jours)
-			for (const [k, d] of Object.entries(r.envoyees)) if (Date.now() - new Date(d).getTime() > 30 * 86400e3) delete r.envoyees[k];
-			garder(r);
+			noter((x) => { for (const [k, d] of Object.entries(x.envoyees)) if (Date.now() - new Date(d).getTime() > 30 * 86400e3) { delete x.envoyees[k]; if (x.ratees) delete x.ratees[k]; } });
 		} catch (e) { journal('alertes', String(e.message || e)); } finally { occupe = false; }
 	}
 	const minuterie = setInterval(tour, 60000);

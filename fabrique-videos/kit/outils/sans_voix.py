@@ -35,7 +35,7 @@ def main():
     duree = round(force or (t + 1.0), 2)
     if not M and not force: sys.exit('Il faut messages.json, ou --duree.')
     (d / 'messages_temps.json').write_text(json.dumps(sortie, ensure_ascii=False, indent=1), encoding='utf-8')
-    subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=mono', '-t', str(duree), str(d / 'voix_finale.wav')], check=True)
+    systeme.silence_wav(d / 'voix_finale.wav', duree)   # sans FFmpeg : l'entrée lavfi manque au FFmpeg du moteur vidéo
     (d / 'minutage.json').write_text(json.dumps({'duree': duree, 'mots': []}), encoding='utf-8')
     (d / 'phrases.txt').write_text('\n'.join(lignes) + '\n', encoding='utf-8')
     (d / 'controle.txt').write_text('Vidéo à lire, sans voix : rien à comparer.\n', encoding='utf-8')

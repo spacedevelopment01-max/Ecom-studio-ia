@@ -77,6 +77,26 @@ def slug(t):
     return re.sub(r'[^a-z0-9]+', '-', t).strip('-')[:24] or 'voix'
 
 
+def raison(pr, der):
+    """la raison d'un échec, en clair : le message de voix_libre.py s'il en a écrit un (il s'arrête toujours sur une phrase
+    pour le client), sinon la dernière ligne de l'erreur technique (avant 2.94, elle était jetée et le client lisait seulement
+    « Je n'ai pas réussi à créer cette voix »)"""
+    if der and not der.startswith(('{', 'Je télécharge')): return der[:300]
+    err = [l.strip() for l in (pr.stderr or '').strip().split('\n') if l.strip()]
+    if err:
+        t = err[-1]
+        if re.search(r'not enough memory|DefaultCPUAllocator|out of memory|MemoryError|Unable to allocate|bad_alloc', t, re.I):
+            return 'Ton ordinateur n’a plus assez de mémoire libre pour créer une voix. Ferme les autres programmes ouverts, puis relance.'
+        if re.search(r'ConnectionError|HTTPError|Timeout|getaddrinfo|Max retries|SSLError|ProxyError', t, re.I):
+            return 'Le créateur de voix (environ 4,3 Go, une seule fois) n’a pas pu se télécharger : vérifie internet, puis relance.'
+        if re.search(r'No space left|errno 28|disk', t, re.I):
+            return 'Il n’y a plus assez de place sur le disque pour créer la voix : libère quelques Go, puis relance.'
+        return 'Erreur technique : ' + t[:240]
+    if pr.returncode and pr.returncode < 0 or pr.returncode in (3221225477, -1073741819, 137, -9):
+        return 'Le calcul de la voix s’est arrêté brutalement (souvent : mémoire de l’ordinateur pleine). Ferme les autres programmes, puis relance.'
+    return f'La voix ne s’est pas créée (code {pr.returncode}).'
+
+
 def main():
     a = sys.argv[1:]
     arg = lambda n, d=None: a[a.index(n) + 1] if n in a and a.index(n) + 1 < len(a) else d
@@ -91,14 +111,15 @@ def main():
         nom = (nom_client or nom) + (f' {k + 1}' if n > 1 else '')
         vid = f"q-{slug(nom)}-{random.randrange(16 ** 4):04x}"
         pr = subprocess.run([sys.executable, str(RACINE / 'outils' / 'voix_libre.py'), '--creer', compte, '--id', vid, '--nom', nom,
-                             '--genre', g, '--description', d, '--phrase', p], capture_output=True, text=True, cwd=RACINE)
+                             '--genre', g, '--description', d, '--phrase', p], capture_output=True, text=True, encoding='utf-8',
+                            errors='replace', cwd=RACINE)
         der = (pr.stdout.strip().split('\n') or [''])[-1]
         try: x = json.loads(der)
         except Exception: x = None
         if pr.returncode == 0 and x and x.get('id'):
             print(json.dumps({'ok': True, **x, 'description': r}, ensure_ascii=False), flush=True)
         else:
-            print(json.dumps({'erreur': der[:300] or 'La voix ne s’est pas créée.'}, ensure_ascii=False), flush=True)
+            print(json.dumps({'erreur': raison(pr, der), 'detail': (pr.stderr or '').strip()[-1500:]}, ensure_ascii=False), flush=True)
 
 
 if __name__ == '__main__':

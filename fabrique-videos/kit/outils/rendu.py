@@ -128,21 +128,21 @@ def main():
         if (D / 'plans.tsx').exists() and 'formats/illusion' in (D / 'plans.tsx').read_text(encoding='utf-8'):
             run(sys.executable, RACINE / 'outils' / 'illusions' / 'sans_musique.py', D); return
     cfg = preparer_moteur(D)
-    npx = systeme.npx(); ffmpeg = systeme.ffmpeg()
+    rem = systeme.remotion(); ffmpeg = systeme.ffmpeg()
     tsc = systeme.tsc()
     if tsc: run(*tsc, '--noEmit', '-p', '.', cwd=M)
     else: print('⚠️ TypeScript absent du moteur : dessins non vérifiés avant le rendu (python3 outils/moteur.py --reparer l’installe).')
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
     # une vidéo en 3D (nouveauté « 3d ») : rendu logiciel, qui marche sur tous les ordinateurs, même sans carte graphique
     trois_d = "modules/3d'" in (D / 'plans.tsx').read_text(encoding='utf-8')
-    rythme = ['--concurrency=3', '--gl=swangle'] if trois_d else ['--concurrency=4']
+    rythme = [f'--concurrency={systeme.concurrence(3)}', '--gl=swangle'] if trois_d else [f'--concurrency={systeme.concurrence(4)}']
     if '--sans-musique' in sys.argv:
         V = D / 'video.mp4'
         if not V.exists(): sys.exit('Fais d’abord le rendu final (video.mp4).')
         C = M / 'src' / 'courante' / 'config.json'; c2 = dict(cfg); c2['musique'] = None
         C.write_text(json.dumps(c2, ensure_ascii=False), encoding='utf-8')
         son = D / 'son-sans-musique.aac'
-        run(npx, 'remotion', 'render', 'src/index.ts', 'Video', son, '--codec=aac', *nav, '--log=error', cwd=M)
+        run(*rem, 'render', 'src/index.ts', 'Video', son, '--codec=aac', *nav, '--log=error', cwd=M)
         out = D / 'video-tiktok.mp4'
         run(ffmpeg, '-v', 'error', '-y', '-i', V, '-i', son, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', niveau_final(ffmpeg, son),
             '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-shortest', '-movflags', '+faststart', out)
@@ -151,19 +151,19 @@ def main():
     if '--images' in sys.argv:
         temps = [float(x) for x in sys.argv[sys.argv.index('--images') + 1].split(',') if x.strip()]
         paquet = pathlib.Path(tempfile.mkdtemp(prefix='clap-images-'))
-        run(npx, 'remotion', 'bundle', 'src/index.ts', f'--out-dir={paquet}', '--log=error', cwd=M)
+        run(*rem, 'bundle', 'src/index.ts', f'--out-dir={paquet}', '--log=error', cwd=M)
         (D / 'images').mkdir(exist_ok=True)
         for t in temps:
             out = D / 'images' / f'image-{t:05.1f}.jpg'
-            run(npx, 'remotion', 'still', paquet, 'Video', out, f'--frame={round(t * 30)}', *nav, *rythme[1:], '--image-format=jpeg', '--scale=0.5', '--log=error', cwd=M)
+            run(*rem, 'still', paquet, 'Video', out, f'--frame={round(t * 30)}', *nav, *rythme[1:], '--image-format=jpeg', '--scale=0.5', '--log=error', cwd=M)
             print(out)
         shutil.rmtree(paquet, ignore_errors=True); return
     if brouillon:
         V = D / 'brouillon.mp4'
-        run(npx, 'remotion', 'render', 'src/index.ts', 'Video', V, *nav, *rythme, '--scale=0.5', '--log=error', cwd=M)
+        run(*rem, 'render', 'src/index.ts', 'Video', V, *nav, *rythme, '--scale=0.5', '--log=error', cwd=M)
     else:
         brut = D / 'brut.mp4'; V = D / 'video.mp4'
-        run(npx, 'remotion', 'render', 'src/index.ts', 'Video', brut, *nav, *rythme, '--crf=18', '--log=error', cwd=M)
+        run(*rem, 'render', 'src/index.ts', 'Video', brut, *nav, *rythme, '--crf=18', '--log=error', cwd=M)
         run(ffmpeg, '-v', 'error', '-y', '-i', brut, '-c:v', 'copy', '-af', niveau_final(ffmpeg, brut), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', V)
         brut.unlink()
     d = duree(V); I = M / 'public' / 'courante' / 'planche'
@@ -172,7 +172,7 @@ def main():
     for k in range(12):
         run(ffmpeg, '-v', 'error', '-y', '-ss', f'{d * k / 12:.2f}', '-i', V, '-frames:v', '1', '-vf', 'scale=240:-2', I / f'{k:02d}.png')
     # la planche 6 x 2 est assemblée par le moteur vidéo (le FFmpeg fourni avec lui n'a pas l'effet « mosaïque »)
-    run(npx, 'remotion', 'still', 'src/index.ts', 'Planche', D / 'controle.jpg', *nav, '--image-format=jpeg', '--log=error', cwd=M)
+    run(*rem, 'still', 'src/index.ts', 'Planche', D / 'controle.jpg', *nav, '--image-format=jpeg', '--log=error', cwd=M)
     run(ffmpeg, '-v', 'error', '-y', '-ss', str(cfg.get('couverture', 1.0)), '-i', V, '-frames:v', '1', '-q:v', '2', D / 'couverture.jpg')
     print(f'Vidéo : {V} ({d:.1f} s) — planche : {D / "controle.jpg"} — couverture : {D / "couverture.jpg"}')
 

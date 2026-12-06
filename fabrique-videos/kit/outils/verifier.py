@@ -31,7 +31,7 @@ def reecoute(d, nombre, contexte, debut, fin):
         from faster_whisper import WhisperModel
         src = d / 'v16.wav' if (d / 'v16.wav').exists() else d / 'voix.wav'
         if not src.exists() or fin <= debut: return False
-        brut = ff('-ss', f'{max(0, debut - 1.5):.2f}', '-t', f'{fin - debut + 3:.2f}', '-i', src, '-ac', '1', '-ar', '16000', '-f', 's16le', '-')
+        brut = systeme.pcm16(['-ss', f'{max(0, debut - 1.5):.2f}', '-t', f'{fin - debut + 3:.2f}', '-i', src], 16000)
         a = np.frombuffer(brut, dtype=np.int16).astype(np.float32) / 32768
         m = WhisperModel('small', device='cpu', compute_type='int8')
         t = ' '.join(x.text for x in m.transcribe(a, language='fr', initial_prompt=' '.join(contexte))[0])
@@ -75,7 +75,7 @@ def verifier_pauses(d, style, P):
     if style in ('quiz', 'vraifaux', 'emojis', 'preferes') and not pauses:
         P.append({'gravite': 'bloquant', 'quoi': "aucune pause dans la voix pour laisser répondre (pauses.json manquant) : la réponse arrive pendant le compte à rebours"})
     if not pauses or not (d / 'voix_finale.wav').exists(): return pauses
-    _, db = niveaux(ff('-i', d / 'voix_finale.wav', '-ac', '1', '-ar', '16000', '-f', 's16le', '-'))
+    _, db = niveaux(systeme.pcm16(['-i', d / 'voix_finale.wav'], 16000))
     for p in pauses:
         a, b = int((p['t'] + 0.25) / 0.1), int((p['t'] + p['duree'] - 0.25) / 0.1)
         if b > a and len(db) > a and np.max(db[a:b]) > -38:
@@ -85,7 +85,7 @@ def verifier_pauses(d, style, P):
 def verifier_image(V, P, sombre=False):
     """sombre : un fond noir voulu (style illusion) ; une image n'est alors « vide » que si rien ne s'y voit."""
     W, H, R = 36, 64, 4
-    brut = ff('-i', V, '-vf', f'scale={W}:{H},format=gray', '-r', R, '-f', 'rawvideo', '-pix_fmt', 'gray', '-')
+    brut = systeme.images_grises(['-i', V], W, H, R)
     F = np.frombuffer(brut, dtype=np.uint8).reshape(-1, H, W).astype(np.float32)
     if not len(F): P.append({'gravite': 'bloquant', 'quoi': 'la vidéo ne contient aucune image lisible'}); return
     if (F[0].std() < 4 if sombre else F[0].mean() < 12 or F[0].std() < 4): P.append({'gravite': 'bloquant', 'quoi': 'la première image est noire ou vide : il faut accrocher dès la première seconde', 'moment': '0 s'})
@@ -110,7 +110,7 @@ def verifier_image(V, P, sombre=False):
         else: i += 1
 
 def verifier_son(V, pauses, P):
-    x, db = niveaux(ff('-i', V, '-ac', '1', '-ar', '16000', '-f', 's16le', '-'))
+    x, db = niveaux(systeme.pcm16(['-i', V], 16000))
     if not len(db): P.append({'gravite': 'bloquant', 'quoi': 'la vidéo n’a pas de son'}); return
     if np.median(db) < -45: P.append({'gravite': 'bloquant', 'quoi': 'le son est presque muet'})
     dans_pause = lambda t: any(p['t'] - 0.3 <= t <= p['t'] + p['duree'] + 0.3 for p in pauses)
@@ -147,7 +147,7 @@ def planches(V, d, duree):
         lot = images[k:k + 12]
         for i, f in enumerate(lot): shutil.copy(f, P / f'{i:02d}.png')
         out = C / f'planche-{k // 12 + 1}.jpg'
-        subprocess.run([systeme.npx(), 'remotion', 'still', 'src/index.ts', 'Planche', str(out), f'--props={json.dumps({"debut": k, "nombre": len(lot)})}', *nav, '--image-format=jpeg', '--log=error'], cwd=M, check=True)
+        subprocess.run([*systeme.remotion(), 'still', 'src/index.ts', 'Planche', str(out), f'--props={json.dumps({"debut": k, "nombre": len(lot)})}', *nav, '--image-format=jpeg', '--log=error'], cwd=M, check=True)
         sorties.append(str(out.relative_to(d.parent.parent)).replace('\\', '/'))
     for f in images: f.unlink()
     return sorties
@@ -302,8 +302,13 @@ def verifier_style(c, v, d, style, P):
 def main():
     a = sys.argv[1:]
     c, vid = a[a.index('--compte') + 1], a[a.index('--video') + 1]
-    base = comptes.dossier(c); e = json.loads(comptes.lire_texte(base / 'etat.json')); v = e['videos'][vid]
-    d = base / 'videos' / vid; V = base / v['video']['fichier']
+    base = comptes.dossier(c); e = json.loads(comptes.lire_texte(base / 'etat.json'))
+    if vid not in (e.get('videos') or {}): sys.exit(f'La vidéo « {vid} » n’existe pas dans la chaîne « {c} ».')
+    v = e['videos'][vid]; d = base / 'videos' / vid
+    # 2.94 : la consigne de montage demande ce contrôle AVANT d'écrire « video » dans l'état : on prend alors videos/<id>/video.mp4
+    # (avant, une KeyError faisait improviser Claude à chaque montage)
+    V = base / v['video']['fichier'] if (v.get('video') or {}).get('fichier') else d / 'video.mp4'
+    if not V.exists(): sys.exit(f'La vidéo n’est pas encore rendue ({V.name} introuvable) : fais d’abord le rendu final.')
     systeme.tour_moteur(d)   # ses planches passent par l'atelier du moteur : un travail à la fois
     P = []; style = v.get('style') or 'dessin'
     duree = systeme.duree(V)
@@ -326,6 +331,7 @@ def main():
         for p in ([] if style in SANS_VOIX else ecriture.controler(c, vid, apres_voix=True)):
             P.append({'gravite': 'a_regarder', 'quoi': 'écriture : ' + p['quoi']})
     except SystemExit: pass
+    except Exception as x: P.append({'gravite': 'a_regarder', 'quoi': f'écriture : relecture automatique impossible ({x})'})
     pauses = verifier_pauses(d, style, P)
     verifier_image(V, P, sombre=(style == 'illusion'))
     verifier_son(V, pauses, P)

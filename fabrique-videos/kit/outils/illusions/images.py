@@ -26,7 +26,7 @@ def preparer(paquet):
     for n in ('scene.json', 'nuage.bin'): (P / 'medias' / n).write_bytes(b'{}' if n.endswith('json') else b'')
     if (C / 'style').exists(): shutil.rmtree(C / 'style')
     (C / 'style').mkdir()
-    subprocess.run([systeme.npx(), 'remotion', 'bundle', 'src/index.ts', f'--out-dir={paquet}', '--log=error'], cwd=M, check=True)
+    subprocess.run([*systeme.remotion(), 'bundle', 'src/index.ts', f'--out-dir={paquet}', '--log=error'], cwd=M, check=True)
     return next(paquet.rglob('courante/medias'))
 
 
@@ -45,7 +45,7 @@ def main():
         for n in ('scene.json', 'nuage.bin'): shutil.copy(D / 'medias' / n, medias / n)
         for t in temps:
             o = paquet / f'i{len(vignettes)}.jpg'
-            subprocess.run([systeme.npx(), 'remotion', 'still', str(paquet), 'Video', str(o), f'--frame={round(t * 30)}', '--scale=0.4',
+            subprocess.run([*systeme.remotion(), 'still', str(paquet), 'Video', str(o), f'--frame={round(t * 30)}', '--scale=0.4',
                             '--image-format=jpeg', '--log=error'], cwd=RACINE / 'moteur', check=True)
             titre = f"{FA.FAMILLES[S['famille']]} · {SJ.info(S['sujet'])['nom']} · {t:.1f} s"
             vignettes.append((Image.open(o).convert('RGB'), titre, D.name))

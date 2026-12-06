@@ -20,7 +20,7 @@ FF = commun.systeme.ffmpeg
 
 def planche(video, sortie, largeur=180, colonnes=10):
     tmp = pathlib.Path(tempfile.mkdtemp(prefix='clap-phys-'))
-    subprocess.run([FF(), '-v', 'error', '-i', str(video), '-vf', f'fps=1,scale={largeur}:-2', str(tmp / '%03d.png')], check=True)
+    subprocess.run([FF(), '-v', 'error', '-i', str(video), '-vf', f'scale={largeur}:-2', '-r', '1', str(tmp / '%03d.png')], check=True)   # -r : le filtre fps manque au FFmpeg du moteur vidéo
     ims = sorted(tmp.glob('*.png'))
     try:
         from PIL import Image, ImageDraw
@@ -38,8 +38,9 @@ def planche(video, sortie, largeur=180, colonnes=10):
 
 
 def mono(fichier, sr=48000):
-    r = subprocess.run([FF(), '-v', 'error', '-i', str(fichier), '-ac', '1', '-ar', str(sr), '-f', 's16le', '-'], capture_output=True)
-    return np.frombuffer(r.stdout, '<i2').astype(float) / 32768
+    try: b = commun.systeme.pcm16(['-i', fichier], sr)
+    except Exception: b = b''
+    return np.frombuffer(b, '<i2').astype(float) / 32768
 
 
 def decalage_ms(video, wav, sr=48000):

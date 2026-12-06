@@ -9,7 +9,7 @@ les vidéos du lendemain du programme, une à la fois (une demande « nouvelle_v
 """
 import datetime, json, os, sys, time, pathlib, random, string
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from systeme import lire_texte, verrou
+from systeme import lire_texte, verrou, ecrire_json
 D = pathlib.Path(__file__).resolve().parent.parent / 'donnees'
 
 # Le pilote automatique fait partie de Clap Pilote (outils/pilote.py, absent du paquet Clap Créateur).
@@ -35,7 +35,7 @@ while True:
             try: e = json.loads(lire_texte(f))
             except Exception: continue
             if pilote and pilote(c, e):
-                tmp = f.with_suffix('.tmp'); tmp.write_text(json.dumps(e, ensure_ascii=False, indent=1), encoding='utf-8'); os.replace(tmp, f)
+                ecrire_json(f, e)
         att += [{**d, 'compte': d.get('compte') or c['id'], 'nom_du_compte': c.get('nom')} for d in e.get('demandes', []) if d.get('statut') == 'en_attente']
     if att: print(json.dumps(sorted(att, key=lambda d: d.get('quand', '')), ensure_ascii=False, indent=1)); sys.exit(0)
     if time.time() >= fin: break

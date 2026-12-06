@@ -166,7 +166,7 @@ def pixels(D, temps=(0.4, 0.73)):
     from PIL import Image
     D = pathlib.Path(D).resolve(); rendu.preparer_moteur(D); M = RACINE / 'moteur'
     paquet = pathlib.Path(tempfile.mkdtemp(prefix='clap-reflet-'))
-    subprocess.run([systeme.npx(), 'remotion', 'bundle', 'src/index.ts', f'--out-dir={paquet}', '--log=error'], cwd=M, check=True)
+    subprocess.run([*systeme.remotion(), 'bundle', 'src/index.ts', f'--out-dir={paquet}', '--log=error'], cwd=M, check=True)
     nb = next(paquet.rglob('nuage.bin'))
     S, pts, poses, part, col, _ = lire(D); F = S['images']
     images = [int(F * x) for x in temps]
@@ -174,7 +174,7 @@ def pixels(D, temps=(0.4, 0.73)):
         out = []
         for f in images:
             o = paquet / f'{nom}-{f}.png'
-            subprocess.run([systeme.npx(), 'remotion', 'still', str(paquet), 'Video', str(o), f'--frame={f}', '--log=error'], cwd=M, check=True)
+            subprocess.run([*systeme.remotion(), 'still', str(paquet), 'Video', str(o), f'--frame={f}', '--log=error'], cwd=M, check=True)
             out.append(np.asarray(Image.open(o).convert('RGB'), int))
         return out
     a = still('scene')
@@ -193,7 +193,7 @@ def planche(video, sortie, largeur=180, colonnes=9):
     import son
     from PIL import Image, ImageDraw, ImageFont
     tmp = pathlib.Path(tempfile.mkdtemp(prefix='clap-planche-'))
-    subprocess.run([son.ffmpeg(), '-v', 'error', '-i', str(video), '-vf', f'fps=1,scale={largeur}:-2', str(tmp / '%03d.png')], check=True)
+    subprocess.run([son.ffmpeg(), '-v', 'error', '-i', str(video), '-vf', f'scale={largeur}:-2', '-r', '1', str(tmp / '%03d.png')], check=True)   # -r : pas de filtre fps dans le FFmpeg du moteur vidéo
     ims = sorted(tmp.glob('*.png')); ims = [Image.open(f).convert('RGB') for f in ims]
     h = ims[0].height; rangs = (len(ims) + colonnes - 1) // colonnes
     G = Image.new('RGB', (colonnes * largeur, rangs * h), (40, 40, 40)); d = ImageDraw.Draw(G)

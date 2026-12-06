@@ -79,8 +79,7 @@ def lire_etat():
 
 def ecrire_etat(**k):
     e = lire_etat(); e.update(k); e['maj'] = time.strftime('%Y-%m-%dT%H:%M:%S')
-    D.mkdir(exist_ok=True); t = FICHIER.with_suffix('.tmp')
-    t.write_text(json.dumps(e, ensure_ascii=False, indent=1), encoding='utf-8'); os.replace(t, FICHIER)
+    D.mkdir(exist_ok=True); systeme.ecrire_json(FICHIER, e)
     return e
 
 
@@ -400,10 +399,19 @@ def liberer(quoi):
         del m; import gc; gc.collect()
 
 
+def jetons_max(texte):
+    """la longueur de voix permise pour ce texte (le modèle produit 12 « images » de son par seconde). Sans limite, il en permet
+    2048, soit environ 170 s de voix : un morceau qui ne s'arrête pas tout seul tournait près de 3 heures sur un processeur lent
+    (« morceau 2 sur 13 » figé chez un client, 6 décembre 2026). Ici : le texte lu à 6 signes par seconde, la vitesse la plus lente
+    que la réécoute accepte (bon_morceau), plus 3 s de marge ; jamais moins de 10 s."""
+    lent = len(re.findall(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]', texte))   # chinois, japonais, coréen : ~4 signes par seconde
+    return max(120, int(12 * ((len(texte) + 1.5 * lent) / 6 + 3)))
+
+
 def generer_design(texte, description, code='fr'):
     """une voix nouvelle, d'après sa description"""
     m = charger('design')
-    w, sr = m.generate_voice_design(text=texte, language=LANGUES.get(code, 'French'), instruct=description)
+    w, sr = m.generate_voice_design(text=texte, language=LANGUES.get(code, 'French'), instruct=description, max_new_tokens=jetons_max(texte))
     return w[0], sr
 
 
@@ -418,7 +426,8 @@ def generer_copie(textes, reference, texte_reference, code='fr'):
         _prompts[cle] = m.create_voice_clone_prompt(ref_audio=str(reference_prete(reference)), ref_text=texte_reference)
     out = []
     for t in textes:
-        w, sr = m.generate_voice_clone(text=t, language=LANGUES.get(code, 'French'), voice_clone_prompt=_prompts[cle], **LECTURE)
+        w, sr = m.generate_voice_clone(text=t, language=LANGUES.get(code, 'French'), voice_clone_prompt=_prompts[cle],
+                                       **{**LECTURE, 'max_new_tokens': jetons_max(t)})
         out.append((w[0], sr))
     return out
 
@@ -829,6 +838,7 @@ def fabriquer(dossier, voix_id):
     dia = dossier / 'dialogue.json'
     if dia.exists(): lignes = [(x['voix'], nettoyer(x['texte']), 0.3) for x in json.loads(dia.read_text(encoding='utf-8'))]
     else: lignes = [(voix_id, t, p) for t, p in morceaux(nettoyer(systeme.lire_texte(dossier / 'texte_joue.txt')))]
+    lignes = [x for x in lignes if x[1]]   # un morceau vide ne se fabrique pas : il ne compte pas dans « morceau n sur total »
     for v in {x[0] for x in lignes}:
         if not preparer_voix(compte, v, autre):
             print(f'La voix « {v} » n’est pas une voix gratuite de cette chaîne (voix/{v}/reference manque).'); sys.exit(1)
@@ -836,7 +846,11 @@ def fabriquer(dossier, voix_id):
     AV.unlink(missing_ok=True)   # celui d'une voix arrêtée en route ferait croire qu'elle avance pendant qu'elle attend son tour
     systeme.tour('voix', str(dossier))
     debut = time.time(); sr0 = None; parts = []; notes = []; reprises = 0
-    def avance(fait): AV.write_text(json.dumps({'fait': fait, 'total': len(lignes), 'debut': debut}), encoding='utf-8')
+    car_total = sum(len(x[1]) for x in lignes)
+    def avance(fait):   # écrit à côté puis remplacé d'un coup : le serveur ne lit jamais un fichier à moitié écrit
+        x = {'fait': fait, 'total': len(lignes), 'car_fait': sum(len(x[1]) for x in lignes[:fait]), 'car_total': car_total,
+             'debut': debut, 'dernier': time.time()}
+        systeme.ecrire_json(AV, x, indent=None)
     avance(0)
     S = Secours() if autre else None
     refs = {}

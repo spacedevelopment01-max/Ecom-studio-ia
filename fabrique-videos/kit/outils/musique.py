@@ -164,10 +164,8 @@ class Banque:
     def _audio(self, nom):
         if nom not in self.cache:
             import systeme
-            ff = systeme.ffmpeg()
-            p = subprocess.run([ff, '-v', 'error', '-i', str(INSTR / f'{nom}.ogg'), '-f', 'f32le', '-ac', '1', '-ar', str(R), '-'],
-                               capture_output=True, check=True)
-            self.cache[nom] = np.frombuffer(p.stdout, dtype=np.float32).copy()
+            # en WAV 16 bits : le FFmpeg du moteur vidéo (le seul de bien des clients) ne sait pas écrire de -f f32le
+            self.cache[nom] = np.frombuffer(systeme.pcm16(['-i', INSTR / f'{nom}.ogg'], R), dtype='<i2').astype(np.float32) / 32768
         return self.cache[nom]
 
     def note(self, inst, hauteur, duree, desaccord=0.0):
@@ -518,13 +516,14 @@ def fabriquer(amb_id, duree, graine, sortie, fort=None, calmes=()):
         infos['calmes'] = [[round(a, 2), round(d, 2)] for a, d in calmes]; infos['calmes_niveau'] = BAS
     pic = float(np.max(np.abs(son))) or 1.0
     son = np.tanh(son / pic * 1.3) / np.tanh(1.3) * 0.9
+    n0 = min(son.shape[1], int(0.05 * R)); son[:, :n0] *= np.linspace(0, 1, n0, dtype=son.dtype)   # l'attaque adoucie (le filtre afade manque)
     import systeme
     ff = systeme.ffmpeg()
     tmp = str(sortie) + '.raw'
     son.T.astype(np.float32).tofile(tmp)
     try:
         subprocess.run([ff, '-v', 'error', '-y', '-f', 'f32le', '-ar', str(R), '-ac', '2', '-i', tmp, '-af',
-                        'afade=t=in:d=0.05,loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', str(R), '-b:a', '160k', str(sortie)], check=True)
+                        'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', str(R), '-b:a', '160k', str(sortie)], check=True)
     finally:
         try: os.remove(tmp)
         except OSError: pass

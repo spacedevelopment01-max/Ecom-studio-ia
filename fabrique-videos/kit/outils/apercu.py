@@ -16,7 +16,6 @@ sys.path.insert(0, str(RACINE / 'outils'))
 import systeme
 M = RACINE / 'moteur'; C = M / 'src' / 'courante'
 VIDE = "import React from 'react';\nimport {AbsoluteFill} from 'remotion';\nexport const APERCU: React.FC = () => <AbsoluteFill style={{background: '#1a2342'}} />;\n"
-def outil(n): return shutil.which(n) or shutil.which(n + '.cmd') or n
 if len(sys.argv) < 3: print(__doc__); sys.exit(1)
 src, out = pathlib.Path(sys.argv[1]).resolve(), pathlib.Path(sys.argv[2]).resolve()
 systeme.tour_moteur(out.parent)   # un travail à la fois dans l'atelier du moteur
@@ -38,7 +37,7 @@ try:
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
     fmt = sys.argv[sys.argv.index('--format') + 1] if '--format' in sys.argv else ''
     comp = {'profil': 'Profil', 'banniere': 'Banniere'}.get(fmt, 'Apercu')
-    subprocess.run([outil('npx'), 'remotion', 'still', 'src/index.ts', comp, str(out), *nav, '--log=error'], cwd=M, check=True)
+    subprocess.run([*systeme.remotion(), 'still', 'src/index.ts', comp, str(out), *nav, '--log=error'], cwd=M, check=True)
     print('Aperçu :', out)
 finally:
     (C / 'apercu.tsx').write_text("// Remplacé par outils/apercu.py le temps d'une image d'aperçu (mascotte, style d'une chaîne). Ne pas modifier.\n" + VIDE, encoding='utf-8')

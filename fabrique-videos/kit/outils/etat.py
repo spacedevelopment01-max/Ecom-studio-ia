@@ -32,7 +32,7 @@ VIDE = {'version_etat': 2, 'chaine': {}, 'idees': [], 'videos': {}, 'ordre_video
 def lire():
     return json.loads(comptes.lire_texte(F)) if F.exists() else json.loads(json.dumps(VIDE))
 def ecrire(e):
-    tmp = F.with_suffix('.tmp'); tmp.write_text(json.dumps(e, ensure_ascii=False, indent=1), encoding='utf-8'); os.replace(tmp, F)
+    comptes.ecrire_json(F, e)
 def poser(e, chemin, valeur):
     cles = chemin.split('.'); o = e
     for c in cles[:-1]: o = o.setdefault(c, {})
@@ -125,6 +125,9 @@ def _main():
         if isinstance(nouveau, dict) and 'accroches' in nouveau:
             sans = accroches_sans_image(a[1], nouveau['accroches'], {**e['videos'].get(a[1], {}), **nouveau})
             if sans: print(MSG_SANS_IMAGE.format(n=', '.join(map(str, sans)), vid=a[1])); sys.exit(2)
+        if a[1] not in e['videos'] and not comptes.id_valide(a[1]):
+            print(f'Rien n’est écrit : « {a[1]} » ne peut pas servir de nom de dossier (lettres minuscules sans accent, chiffres, tirets, '
+                  '60 signes au plus, jamais con, nul, aux, prn, com1… que Windows refuse). Choisis un autre id court, ex. cochon-falaise.'); sys.exit(2)
         v = e['videos'].setdefault(a[1], {'id': a[1], 'cree': time.strftime('%Y-%m-%d')})
         v.update(nouveau)
         # la demande nouvelle_video en cours porte désormais sur cette vidéo : sa carte montre « J'écris… » sur le plateau

@@ -13,9 +13,141 @@ def _remotion(nom):
         if f.exists(): return str(f)
     return None
 
-def ffmpeg(): return os.environ.get('BOBINE_FFMPEG') or shutil.which('ffmpeg') or _remotion('ffmpeg') or 'ffmpeg'
-def ffprobe(): return os.environ.get('BOBINE_FFPROBE') or shutil.which('ffprobe') or _remotion('ffprobe') or 'ffprobe'
+def _outil(nom, variable):
+    """FFmpeg ou FFprobe, toujours un vrai programme. Sous Windows, jamais le raccourci systeme/bin/<nom>.cmd : un .cmd passe
+    par cmd.exe, qui casse sur un dossier au nom accentué ou avec un signe spécial (chez un client, « C:\\Users\\<nom avec
+    accents> » : tous les appels à FFmpeg échouaient, la création de voix et le contrôle aussi, 6 décembre 2026)."""
+    v = os.environ.get(variable)
+    if v: return v
+    t = shutil.which(nom)
+    if t and WIN and not t.lower().endswith('.exe'): t = _remotion(nom) or shutil.which(nom + '.exe') or t   # .cmd, ou le script de Git Bash
+    return t or _remotion(nom) or nom
+def remplacer(tmp, f, essais=25):
+    """os.replace qui tient bon sous Windows : un fichier lu au même moment par un autre programme (Clap lui-même, un antivirus,
+    la sauvegarde) refuse d'être remplacé (PermissionError) ; on réessaie pendant quelques secondes au lieu d'échouer."""
+    import time
+    for k in range(essais):
+        try: return os.replace(tmp, f)
+        except PermissionError:
+            if k == essais - 1:
+                # toujours refusé : le contenu est recopié par-dessus le fichier au lieu de le remplacer (l'antivirus le laisse faire)
+                shutil.copyfile(tmp, f)
+                try: os.remove(tmp)
+                except OSError: pass
+                return
+            time.sleep(0.05 + 0.02 * k)
+
+def ecrire_json(f, o, **kw):
+    """écrit un fichier JSON d'un seul geste (fichier temporaire propre à ce programme, puis remplacement)"""
+    import json, random
+    f = pathlib.Path(f); tmp = f.with_name(f'{f.name}.{os.getpid()}-{random.randrange(1 << 30)}.tmp')
+    tmp.write_text(json.dumps(o, **{'ensure_ascii': False, 'indent': 1, **kw}), encoding='utf-8')
+    try: remplacer(tmp, f)
+    except BaseException:
+        try: tmp.unlink()
+        except OSError: pass
+        raise
+
+# ——— le FFmpeg du moteur vidéo (Remotion) est réduit : chez la plupart des clients (Windows surtout), c'est le seul FFmpeg de
+# l'ordinateur. Il n'a que 42 filtres (ni ebur128, ni fps, ni afade, ni drawtext, ni hstack), ne sait pas écrire de son ou
+# d'image « brut » (-f s16le, f32le, rawvideo) et n'a pas l'entrée lavfi (anullsrc). Avant 2.94, le contrôle des vidéos, la
+# musique composée et le contrôle des jeux échouaient chez eux. Tout passe donc par ce qu'il sait faire : WAV et AVI, lus ici.
+def _riff(b, pos, fin):
+    while pos + 8 <= fin:
+        i, n = b[pos:pos + 4], int.from_bytes(b[pos + 4:pos + 8], 'little')
+        yield pos, i, n
+        if n == 0xFFFFFFFF: return   # taille inconnue (écrit dans un tuyau) : ce morceau va jusqu'au bout
+        pos += 8 + n + (n & 1)
+
+def donnees_wav(b):
+    """les échantillons d'un WAV (même écrit dans un tuyau, où la taille des données reste inconnue)"""
+    for pos, i, n in _riff(b, 12, len(b)):
+        if i == b'data': return b[pos + 8:] if n == 0xFFFFFFFF or pos + 8 + n > len(b) else b[pos + 8:pos + 8 + n]
+    return b''
+
+def pcm16(entree, sr, canaux=1):
+    """le son de « entree » (liste d'options FFmpeg qui se termine par -i <fichier>) en échantillons 16 bits, comme -f s16le"""
+    import subprocess
+    r = subprocess.run([ffmpeg(), '-v', 'error', *map(str, entree), '-vn', '-ac', str(canaux), '-ar', str(sr), '-c:a', 'pcm_s16le', '-f', 'wav', '-'],
+                       capture_output=True, check=True)
+    x = donnees_wav(r.stdout); return x[:len(x) - len(x) % (2 * canaux)]
+
+def images_grises(entree, largeur, hauteur, par_seconde):
+    """les images de la vidéo, réduites et en gris, mises bout à bout (largeur × hauteur octets chacune), comme -f rawvideo"""
+    import subprocess
+    r = subprocess.run([ffmpeg(), '-v', 'error', *map(str, entree), '-an', '-vf', f'scale={largeur}:{hauteur},format=gray', '-r', str(par_seconde),
+                        '-c:v', 'rawvideo', '-pix_fmt', 'gray', '-f', 'avi', '-'], capture_output=True, check=True)
+    b, t, I = r.stdout, largeur * hauteur, []
+    for pos, i, n in _riff(b, 12, len(b)):
+        if i == b'LIST' and b[pos + 8:pos + 12] == b'movi':
+            for p2, i2, n2 in _riff(b, pos + 12, len(b)):
+                if i2 == b'idx1': break
+                if i2[2:] in (b'db', b'dc') and n2 == t: I.append(b[p2 + 8:p2 + 8 + t])
+            break
+    return b''.join(I)
+
+def sonie(chemin):
+    """(sonie intégrée en LUFS, crête vraie en dB) d'un son ou d'une vidéo, par le filtre loudnorm (ebur128 manque) ; None si muet"""
+    import subprocess, json, re
+    r = subprocess.run([ffmpeg(), '-hide_banner', '-nostats', '-i', str(chemin), '-vn', '-af', 'loudnorm=print_format=json', '-f', 'null', '-'],
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
+    m = re.findall(r'\{[^{}]*"input_i"[^{}]*\}', r.stderr)
+    if not m: return None, None
+    j = json.loads(m[-1]); f = lambda k: None if str(j.get(k)) in ('-inf', 'inf', 'nan', 'None') else float(j[k])
+    return f('input_i'), f('input_tp')
+
+def silence_wav(chemin, duree, sr=44100, canaux=1):
+    """un fichier WAV muet de « duree » secondes (l'entrée lavfi anullsrc manque au FFmpeg du moteur vidéo)"""
+    import wave
+    with wave.open(str(chemin), 'wb') as w:
+        w.setnchannels(canaux); w.setsampwidth(2); w.setframerate(sr); w.writeframes(b'\0\0' * canaux * int(round(float(duree) * sr)))
+
+def ffmpeg(): return _outil('ffmpeg', 'BOBINE_FFMPEG')
+def ffprobe(): return _outil('ffprobe', 'BOBINE_FFPROBE')
 def npx(): return shutil.which('npx') or shutil.which('npx.cmd') or 'npx'
+def _cli_npm(nom):
+    """le vrai programme JavaScript de npm ou npx, à côté de node : sous Windows, npm.cmd et npx.cmd passent par cmd.exe, qui
+    retire des guillemets dès que plus d'un chemin contient une espace (« C:\\Users\\Prénom Nom\\… ») et casse la commande"""
+    n = shutil.which('node') or shutil.which('node.exe')
+    if not n: return None
+    for d in (pathlib.Path(n).resolve().parent, pathlib.Path(n).resolve().parent.parent / 'lib'):
+        f = d / 'node_modules' / 'npm' / 'bin' / f'{nom}-cli.js'
+        if f.exists(): return [n, str(f)]
+    return None
+def memoire_go():
+    """la mémoire vive de l'ordinateur, en Go (None si inconnue)"""
+    try:
+        if WIN:
+            import ctypes
+            class M(ctypes.Structure):
+                _fields_ = [('l', ctypes.c_ulong), ('c', ctypes.c_ulong), ('total', ctypes.c_ulonglong), ('libre', ctypes.c_ulonglong),
+                            ('a', ctypes.c_ulonglong), ('b', ctypes.c_ulonglong), ('v', ctypes.c_ulonglong), ('w', ctypes.c_ulonglong), ('x', ctypes.c_ulonglong)]
+            m = M(); m.l = ctypes.sizeof(M); ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+            return m.total / 2**30
+        if sys.platform == 'darwin':
+            import subprocess
+            return int(subprocess.run(['sysctl', '-n', 'hw.memsize'], capture_output=True, text=True, timeout=10).stdout) / 2**30
+        for l in open('/proc/meminfo', encoding='utf-8'):
+            if l.startswith('MemTotal'): return int(l.split()[1]) / 2**20
+    except Exception: pass
+    return None
+def concurrence(plafond=4):
+    """combien d'images le moteur vidéo calcule en même temps sur cet ordinateur. Toujours 4 avant 2.94 : Remotion refuse plus
+    que le nombre de cœurs (« Maximum for --concurrency is N ») et un petit ordinateur (8 Go) manquait de mémoire, avec la voix
+    gratuite à côté. La moitié des cœurs, 1 par 2 Go de mémoire, entre 1 et le plafond."""
+    coeurs = os.cpu_count() or 2
+    ram = memoire_go()
+    n = min(plafond, max(1, coeurs // 2), max(1, int(ram // 2)) if ram else plafond)
+    return max(1, n)
+def remotion():
+    """la commande du moteur vidéo, en liste : node et le programme de Remotion directement (jamais npx.cmd sous Windows)"""
+    f = RACINE / 'moteur' / 'node_modules' / '@remotion' / 'cli' / 'remotion-cli.js'
+    return [node(), str(f)] if f.exists() else [npx(), 'remotion']
+def npm():
+    """la commande de npm, en liste (sous Windows, sans npm.cmd)"""
+    t = shutil.which('npm') or shutil.which('npm.cmd') or 'npm'
+    if WIN and t.lower().endswith(('.cmd', '.bat')): return _cli_npm('npm') or [t]
+    return [t]
 def node(): return shutil.which('node') or shutil.which('node.exe') or 'node'
 def tsc():
     """La vérification des dessins (TypeScript) du moteur vidéo, jamais « npx tsc » : sur un ordinateur sans TypeScript,
