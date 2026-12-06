@@ -1,5 +1,6 @@
-// Clap (fabrique-videos/kit) : la voix gratuite naturelle. Depuis 2.81, une seule version (VoxCPM2, 30 étapes de calcul) ; la
-// référence préparée, un niveau égal et des raccords adoucis restent. Le passage « grande version » de Qwen n'existe plus.
+// Clap (fabrique-videos/kit) : la voix gratuite naturelle. Depuis 2.90, Qwen de nouveau (VoxCPM2 de 2.81 à 2.89) : la grande
+// version avec une carte graphique, la petite sur le processeur, choisie toute seule ; la référence préparée, un niveau égal et des
+// raccords adoucis restent. Le bouton « grande version » de 2.80 ne revient pas.
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -10,10 +11,10 @@ const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
 const v = lire("outils/voix_libre.py"), s = lire("app/serveur.mjs"), p = lire("app/page.html");
 
 describe("la voix gratuite naturelle", () => {
-  it("chaque lecture copie la référence préparée de la voix, avec 30 étapes de calcul", () => {
-    expect(v).toContain("PAS = 30");
-    expect(v).toMatch(/r = str\(reference_prete\(reference\)\)/);
-    expect(v).toMatch(/prompt_wav_path=r, prompt_text=texte_reference, reference_wav_path=r/);
+  it("chaque lecture copie la référence préparée de la voix, préparée une fois par vidéo", () => {
+    expect(v).toMatch(/create_voice_clone_prompt\(ref_audio=str\(reference_prete\(reference\)\), ref_text=texte_reference\)/);
+    expect(v).toMatch(/generate_voice_clone\(text=t, language=LANGUES\.get\(code, 'French'\), voice_clone_prompt=_prompts\[cle\], \*\*LECTURE\)/);
+    expect(v).toContain("LECTURE = dict(temperature=0.75, subtalker_temperature=0.75, top_p=0.95)");
     expect(v).toContain("'loudnorm=I=-20:TP=-2:LRA=11,apad=pad_dur=0.5'");
     expect(v).toContain("parts += [fondu(np.asarray(w, dtype='float32'), sr),");
   });

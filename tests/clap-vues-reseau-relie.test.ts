@@ -74,43 +74,4 @@ describe("les vues d'un réseau relié de nouveau", () => {
     expect(p).toMatch(/n’est pas encore pris par cette chaîne : clique « Enregistrer les changements », en bas\./);
   });
 });
-
-describe("les voix des chaînes passent à la nouvelle voix gratuite", () => {
-  it("une voix prête de Clap d'avant 2.81 reprend sa nouvelle version, et son ancienne référence part", () => {
-    const compte = "essai-renouveler-" + process.pid, V = path.join(KIT, "donnees", "comptes", compte, "voix", "q-conteur");
-    fs.mkdirSync(V, {recursive: true});
-    try {
-      fs.writeFileSync(path.join(V, "voix.json"), JSON.stringify({moteur: "qwen", id: "q-conteur", nom: "Le conteur", catalogue: true}));
-      for (const f of ["extrait.mp3", "reference.wav", "reference-prete.wav"]) fs.writeFileSync(path.join(V, f), "ancien");
-      const { execFileSync } = require("node:child_process");
-      const o = execFileSync("python3", ["outils/voix_libre.py", "--renouveler", "--compte", compte, "--catalogue-seulement"], {cwd: KIT, encoding: "utf8"});
-      expect(o).toMatch(/"fait": "catalogue"/);
-      expect(fs.readFileSync(path.join(V, "extrait.mp3")).equals(fs.readFileSync(path.join(KIT, "voix-gratuites/q-conteur/extrait.mp3")))).toBe(true);
-      expect(fs.existsSync(path.join(V, "reference.wav"))).toBe(false);
-      expect(fs.existsSync(path.join(V, "reference-prete.wav"))).toBe(false);
-      expect(JSON.parse(fs.readFileSync(path.join(V, "voix.json"), "utf8")).modele).toBe("voxcpm2");
-    } finally { fs.rmSync(path.join(KIT, "donnees", "comptes", compte), {recursive: true, force: true}); }
-  });
-  it("une voix créée est refaite par la nouvelle voix (même recopiée en 2.82) ; la propre voix reste copiée sur l'enregistrement", () => {
-    const code = `import json, voix_libre as V
-F = {'cree': {'moteur': 'qwen', 'description': 'Voix de femme', 'cree': '2026-11-30'},
-     'copiee282': {'moteur': 'qwen', 'description': 'Voix de femme', 'modele': 'voxcpm2', 'renouvelee': '2026-12-05'},
-     'refaite': {'moteur': 'qwen', 'description': 'Voix de femme', 'modele': 'voxcpm2', 'renouvelee': '2026-12-05', 'refaite': True},
-     'propre': {'moteur': 'qwen', 'propre': True, 'modele': 'voxcpm2', 'renouvelee': '2026-12-05'},
-     'neuve': {'moteur': 'qwen', 'description': 'Voix de femme', 'modele': 'voxcpm2'}}
-V.fiche = lambda c, v: F[v]
-print(json.dumps({k: V.a_renouveler('c', k) for k in F}))`;
-    const { execFileSync } = require("node:child_process");
-    const r = JSON.parse(execFileSync("python3", ["-c", code], {cwd: path.join(KIT, "outils"), encoding: "utf8"}));
-    expect(r).toEqual({cree: "copie", copiee282: "copie", refaite: null, propre: null, neuve: null});
-    const v = fs.readFileSync(path.join(KIT, "outils/voix_libre.py"), "utf8");
-    expect(v).toMatch(/bon_morceau\(lambda: generer_design\(phrase, consigne\(x\['description'\], g\)\), phrase, code/);
-    expect(v).toMatch(/A = V \/ 'avant-2\.81'/);
-  });
-  it("le serveur le lance au démarrage, et après l'installation de la nouvelle voix", () => {
-    const s = fs.readFileSync(path.join(KIT, "app/serveur.mjs"), "utf8");
-    expect(s).toMatch(/installerVoixLibre\(\); renouvelerVoix\(\); \}\), 4000\);/);
-    expect(s).toMatch(/lireMaterielVoix\(\); renouvelerVoix\(\); \}\);/);
-    expect(s).toMatch(/'--renouveler', \.\.\.\(tout \? \[\] : \['--catalogue-seulement'\]\)/);
-  });
-});
+// (Le passage des voix des chaînes à VoxCPM2, de 2.81 à 2.89, est retiré en 2.90 : les voix ne sont plus refaites ; voir clap-voix-290.)

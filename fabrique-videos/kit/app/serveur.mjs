@@ -513,9 +513,8 @@ function noterDuree(cle, s) {
 	if (!(s > 5 && s < 4 * 3600)) return;
 	try { const t = json(FICHIER_DUREES, {}); t[cle] = [...(t[cle] || []), Math.round(s)].slice(-12); ecrireJson(FICHIER_DUREES, t); } catch {}
 }
-// la vitesse de la voix gratuite (secondes de calcul par seconde de voix), mesurée à 30 étapes à l'installation : sur un ordinateur
-// lent (12 et plus), elle lit avec 10 étapes depuis 2.88, environ deux fois plus vite (voix_libre.py, pas_lecture)
-const vitesseVoixLibre = (v) => { v = Number(v) || 0; return v >= 12 ? Math.round(v * 5) / 10 : v; };
+// la vitesse de la voix gratuite (secondes de calcul par seconde de voix), mesurée à l'installation par une phrase d'essai
+const vitesseVoixLibre = (v) => Number(v) || 0;
 // depuis 2.89, la vitesse réelle de lecture est notée après chaque voix (vitesse_lecture) : elle passe avant l'estimation
 const vitesseLecture = (f) => Number(f?.vitesse_lecture) > 0 ? Number(f.vitesse_lecture) : vitesseVoixLibre(f?.vitesse);
 function dureePrevue(cle) {
@@ -1016,7 +1015,7 @@ const routes = {
 		e.cle_pixabay = {enregistree: !!process.env.PIXABAY_API_KEY || fs.existsSync(path.join(D, 'cle-pixabay.txt'))};
 		if ((e.troupe || []).length && !(e.troupe || []).some((y) => y.id === e.voix_chaine?.id) && voixGratuite(c)) { aligneVoixChaine(c); const x = lire(c); e.voix_chaine = x.voix_chaine; e.voix_choisie = x.voix_choisie; }
 		e.voix_libre = etatVoixLibre(); e.voix_gratuite = voixGratuite(c); e.voix_catalogue = catalogueVoix();
-		e.langue = reglagesDe(c).langue || 'fr';
+		e.langue = reglagesDe(c).langue || 'fr'; e.langue_secours = LANGUES_SECOURS.includes(e.langue);
 		if (e.ma_voix?.etat === 'en_cours') e.ma_voix.avancement = avancementTemps(e.ma_voix.quand, Math.max(120, 90 + 25 * (Number(e.voix_libre.vitesse) || 6)));
 		e.telephone = etatTel(); e.ici = req.ici || 'ordinateur';
 		if (e.ici === 'telephone') e.telephone.adresse = null;   // le code secret ne se réaffiche pas sur le téléphone
@@ -1184,7 +1183,8 @@ const routes = {
 	},
 	// la voix gratuite : l'installer (gratuit, une seule fois)
 	async 'POST /api/voix-libre/installer'(req, res) {
-		await corpsJson(req).catch(() => ({}));
+		const {secours} = await corpsJson(req).catch(() => ({}));
+		if (secours) { installerSecours(); return envoyer(res, 200, JSON.stringify({ok: true})); }
 		if (voixLibrePrete()) return envoyer(res, 200, JSON.stringify({ok: true}));
 		if (!materielVoix) await lireMaterielVoix();
 		if (materielVoix?.impossible) return envoyer(res, 400, JSON.stringify({erreur: materielVoix.impossible}));
@@ -1195,7 +1195,7 @@ const routes = {
 		let d; try { d = JSON.parse((await corps(req, 25e6)).toString('utf8') || '{}'); } catch { return envoyer(res, 400, JSON.stringify({erreur: 'L’enregistrement est trop gros : 60 secondes suffisent.'})); }
 		const c = compteDe(d.compte);
 		if (d.accord !== true) return envoyer(res, 400, JSON.stringify({erreur: 'Coche d’abord la case : c’est ta voix, ou celle d’une personne d’accord.'}));
-		if (!voixLibrePrete()) return envoyer(res, 400, JSON.stringify({erreur: 'Installe d’abord la voix gratuite (juste au-dessus).'}));
+		if (!voixDeLaChainePrete(c)) return envoyer(res, 400, JSON.stringify({erreur: 'Installe d’abord la voix gratuite (juste au-dessus).'}));
 		if (lire(c).ma_voix?.etat === 'en_cours') return envoyer(res, 400, JSON.stringify({erreur: 'Je copie déjà ta voix : encore un peu de patience.'}));
 		const ext = String(d.ext || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 		if (!['webm', 'ogg', 'wav', 'mp3', 'm4a', 'mp4', 'aac', 'opus', 'flac'].includes(ext)) return envoyer(res, 400, JSON.stringify({erreur: 'Ce format n’est pas pris : un fichier audio (MP3, WAV, M4A…).'}));
@@ -1419,13 +1419,24 @@ function reglerSon(c, id, musique, bruitages, tous) {
 	r.on('close', (k) => fini(k ? Buffer.concat(s2).toString('utf8').slice(-400) : null));
 	return {ok: true};
 }
-// ——— la voix gratuite (VoxCPM2, licence Apache 2.0, depuis 2.81 ; Qwen3-TTS avant) : fabriquée sur cet ordinateur par
-// outils/voix_libre.py, sans clé ni abonnement, en 30 langues. Elle s'installe d'un clic (gratuit, une seule fois) ; une chaîne
-// qui a la voix gratuite ne paie plus sa voix. Dans les fichiers, une voix gratuite garde « moteur: 'qwen' » (son nom d'origine). ———
+// ——— la voix gratuite (Qwen3-TTS, licence Apache 2.0 ; VoxCPM2 de 2.81 à 2.89, trop lent sur les ordinateurs sans grosse
+// carte graphique) : fabriquée sur cet ordinateur par outils/voix_libre.py, sans clé ni abonnement, en 10 langues, plus la voix
+// de secours (Chatterbox) pour 13 autres, installée seulement si une chaîne en a besoin. Elle s'installe d'un clic (gratuit, une
+// seule fois) ; une chaîne qui a la voix gratuite ne paie plus sa voix. Dans les fichiers, une voix gratuite porte « moteur: 'qwen' ». ———
 const FICHIER_VOIX_LIBRE = path.join(D, 'voix-libre.json');
 const VOIX_LIBRE = path.join(RACINE, 'outils', 'voix_libre.py');
-const MOTEUR_VOIX_LIBRE = 'voxcpm2';
-let materielVoix = null, installVoix = null;
+const MOTEUR_VOIX_LIBRE = 'qwen3';   // une installation VoxCPM2 (2.81 à 2.89) se refait toute seule en Qwen au démarrage
+let materielVoix = null, installVoix = null, installSecours = null;
+/** les langues que Qwen ne parle pas : la voix gratuite de secours (Chatterbox, outils/voix_secours.py) */
+const LANGUES_SECOURS = ['ar', 'da', 'el', 'fi', 'he', 'hi', 'ms', 'nl', 'no', 'pl', 'sv', 'sw', 'tr'];
+function installerSecours() {
+	if (installSecours) return;
+	journal('voix gratuite des autres langues : installation');
+	installSecours = spawn(PY, [VOIX_LIBRE, '--installer-secours'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
+	installSecours.on('error', () => { installSecours = null; }); installSecours.on('close', (code) => { journal('voix des autres langues : finie', code); installSecours = null; });
+}
+/** la voix gratuite qui lit cette chaîne est prête : Qwen, ou la voix de secours pour les langues que Qwen ne parle pas */
+const voixDeLaChainePrete = (c) => LANGUES_SECOURS.includes(reglagesDe(c).langue) ? !!etatVoixLibre().secours.prete : voixLibrePrete();
 /** ce que cet ordinateur peut faire pour la voix gratuite (carte, mémoire, taille, estimation), lu une fois au démarrage */
 function lireMaterielVoix() {
 	return new Promise((ok) => { let out = '';
@@ -1434,7 +1445,7 @@ function lireMaterielVoix() {
 		p.on('close', () => { try { const r = JSON.parse(out); materielVoix = {appareil: r.appareil, carte: r.carte, ram_go: r.ram_go, taille_go: r.taille_go, estimation: r.estimation, impossible: r.impossible}; } catch {} ok(materielVoix); }); });
 }
 const vivant = (pid) => { try { process.kill(Number(pid), 0); return true; } catch (e) { return e.code === 'EPERM'; } };
-/** une voix gratuite d'avant 2.81 (Qwen) encore installée : elle se remplace toute seule par VoxCPM2 (gratuit) */
+/** une voix gratuite d'une autre version encore installée (VoxCPM2 de 2.81 à 2.89) : elle se refait toute seule en Qwen (gratuit) */
 const voixLibreAncienne = (f = json(FICHIER_VOIX_LIBRE, {})) => f.etat === 'prete' && f.moteur !== MOTEUR_VOIX_LIBRE;
 function etatVoixLibre() {
 	const f = json(FICHIER_VOIX_LIBRE, {});
@@ -1443,8 +1454,15 @@ function etatVoixLibre() {
 	return {...(materielVoix || {}), etat: ancienne ? 'absente' : f.etat || 'absente', etape: f.etape || null, pourcent: f.pourcent || 0, erreur: f.erreur || null,
 		vitesse: vitesseLecture(f) || null, appareil: f.appareil || materielVoix?.appareil || null,
 		prete: f.etat === 'prete' && !ancienne, en_cours: f.etat === 'installation' || f.etat === 'essai', ancienne,
-		// remplace : la voix d'avant (Qwen) est en train d'être remplacée par la nouvelle (la page le dit)
+		// le logiciel qui lit les voix, dit une seule fois au client, dans Coulisses › Aide (2.90)
+		modele: f.etat === 'prete' && !ancienne ? f.modeles?.copie || null : null,
+		// remplace : la voix d'avant (VoxCPM2) est en train de passer à Qwen (la page le dit)
 		remplace: (f.etat === 'installation' || f.etat === 'essai') && !!f.remplace,
+		secours: (() => { const x = f.secours || {}, enCours = x.etat === 'installation' && (installSecours || !x.pid || vivant(x.pid));
+			const t = x.debut ? (Date.now() - new Date(x.debut).getTime()) / 1000 : 0, pc = Number(x.pourcent) || 0;
+			return {etat: x.etat === 'installation' && !enCours ? 'erreur' : x.etat || 'absente', etape: x.etape || null, pourcent: pc, vitesse: x.vitesse || null,
+				erreur: x.etat === 'installation' && !enCours ? 'L’installation s’est arrêtée avant la fin : relance-la.' : x.erreur || null,
+				prete: x.etat === 'prete', en_cours: enCours, restant_s: enCours && pc >= 5 && t > 20 ? Math.max(30, Math.round(t * (100 - pc) / pc)) : null}; })(),
 		restant_s: (() => { const pc = Number(f.pourcent) || 0, t = f.debut ? (Date.now() - new Date(f.debut).getTime()) / 1000 : 0;
 			return (f.etat === 'installation' || f.etat === 'essai') && pc >= 5 && t > 20 ? Math.max(30, Math.round(t * (100 - pc) / pc)) : null; })()};
 }
@@ -1454,51 +1472,10 @@ const reglagesDe = (c) => json(path.join(dossier(c), 'reglages.json'), json(path
 const voixGratuite = (c) => reglagesDe(c).voix?.moteur === 'qwen';
 function installerVoixLibre() {
 	if (installVoix || voixLibrePrete()) return;
-	journal('voix gratuite : installation' + (voixLibreAncienne() ? ' (remplace la voix d’avant 2.81)' : ''));
+	journal('voix gratuite : installation' + (voixLibreAncienne() ? ' (remplace VoxCPM2)' : ''));
 	installVoix = spawn(PY, [VOIX_LIBRE, '--installer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
 	installVoix.on('error', (e) => { journal('voix gratuite :', String(e)); installVoix = null; });
-	installVoix.on('close', (code) => { journal('voix gratuite : installation finie', code); installVoix = null; lireMaterielVoix(); renouvelerVoix(); });
-}
-/** 2.81 : les voix des chaînes faites avec l'ancienne voix gratuite passent à la nouvelle, sous le même nom. Les voix prêtes de
- *  Clap tout de suite (une simple copie) ; les voix créées et la propre voix du client dès que la nouvelle voix est prête
- *  (leur extrait est refait d'après leur référence, une voix après l'autre, sans bloquer les vidéos). */
-let renouvellementVoix = null;
-function renouvelerVoix() {
-	if (renouvellementVoix) return;
-	const tout = voixLibrePrete();
-	renouvellementVoix = spawn(PY, [VOIX_LIBRE, '--renouveler', ...(tout ? [] : ['--catalogue-seulement'])], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: ['ignore', 'pipe', 'ignore']});
-	let n = 0; renouvellementVoix.stdout.on('data', (b) => { n += (String(b).match(/"fait"/g) || []).length; });
-	renouvellementVoix.on('error', (e) => { journal('voix gratuite : renouvellement', String(e)); renouvellementVoix = null; });
-	renouvellementVoix.on('close', () => { if (n) journal('voix gratuite : voix passées à la nouvelle version', n); renouvellementVoix = null; if (tout) relireVideosAnciennes(); });
-}
-/** 2.83 : une vidéo pas encore publiée dont la voix a été lue par l'ancienne voix gratuite (Qwen) : sa voix et son montage
- *  sont rangés dans ancien-<date>/ (jamais effacés), et la carte revient à « Je fabrique la voix · gratuit » : elle sera lue
- *  par la nouvelle voix, puis remontée. Le propriétaire, 5 décembre 2026 : « toutes les voix qui servent au montage, je n'en
- *  veux plus de qwen ». Une vidéo publiée, ou déjà envoyée à la publication, garde la sienne. Rend le nombre de vidéos. */
-function relireVideosAnciennes() {
-	let n = 0; const jour = new Date().toISOString().slice(0, 10);
-	for (const {id: c} of liste().comptes || []) {
-		try {
-			n += modifier(c, (e) => {
-				let k = 0;
-				for (const v of Object.values(e.videos || {})) {
-					if (!v || !idSur(v.id) || v.publiee || v.diffusion || P.clapDemandesVideo(e, v.id).length) continue;
-					const dv = path.join(dossier(c), 'videos', v.id), info = json(path.join(dv, 'voix_libre.json'), null);
-					if (!info || !/qwen/i.test(String(info.modele || '')) || !fs.existsSync(path.join(dv, 'voix.mp3'))) continue;
-					const A = path.join(dv, `ancien-${jour}-ancienne-voix`); fs.mkdirSync(A, {recursive: true});
-					const noms = new Set(['voix.mp3', 'voix_libre.json', 'voix_finale.wav', 'minutage.json', 'phrases.txt', 'controle.txt', 'video.mp4', 'controle.jpg']);
-					for (const f of [v.video?.fichier, v.video?.planche, v.video?.couverture]) if (f) noms.add(path.basename(String(f)));
-					for (const f of noms) { const s = path.join(dv, f); if (fs.existsSync(s) && fs.statSync(s).isFile()) fs.renameSync(s, path.join(A, f)); }
-					delete v.voix; delete v.video; delete v.controle; delete v.voix_disque;
-					if (v.prix_voix == null) v.prix_voix = 0;
-					k++;
-				}
-				return k;
-			}) || 0;
-		} catch (x) { journal('voix gratuite : vidéos à relire', c, String(x)); }
-	}
-	if (n) journal('voix gratuite : vidéos rendues à la nouvelle voix', n);
-	return n;
+	installVoix.on('close', (code) => { journal('voix gratuite : installation finie', code); installVoix = null; lireMaterielVoix(); });
 }
 /** les voix gratuites prêtes de Clap (voix-gratuites/), sans leur consigne de fabrication */
 const catalogueVoix = () => json(path.join(RACINE, 'voix-gratuites', 'catalogue.json'), []).map(({creation, ...x}) => x);
@@ -1980,9 +1957,9 @@ const serveur = http.createServer(async (req, res) => {
 	// ce qu'une nouvelle version fabrique ou installe en plus de l'installation d'origine (sons d'ambiance, Pillow), en arrière-plan ;
 	// puis le moteur vidéo est contrôlé (et réparé si besoin), à chaque démarrage : rapide quand rien n'a changé
 	moteur.travail = 'reparation'; moteur.depuis = new Date().toISOString();
-	// une voix gratuite d'avant 2.81 (Qwen) : la nouvelle (VoxCPM2) s'installe toute seule, gratuitement, à la place
-	// (le client avait déjà installé la voix gratuite : c'est la même, en mieux ; l'ancienne est retirée du disque à la fin)
-	setTimeout(() => lireMaterielVoix().then(() => { if (voixLibreAncienne() && !materielVoix?.impossible) installerVoixLibre(); renouvelerVoix(); }), 4000);
+	// une voix gratuite VoxCPM2 (2.81 à 2.89) : Qwen s'installe tout seul, gratuitement, à la place (2.90). Les voix déjà faites
+	// restent telles quelles : Qwen les imite. VoxCPM2 est retiré du disque une fois la première phrase de Qwen réussie.
+	setTimeout(() => lireMaterielVoix().then(() => { if (voixLibreAncienne() && !materielVoix?.impossible) installerVoixLibre(); }), 4000);
 	let demarre = false; const moteurDemarrage = () => { if (demarre) return; demarre = true; moteur.travail = null; lancerReparation({force: true}); };
 	try { spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), '--completer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'}).on('error', moteurDemarrage).on('close', moteurDemarrage); } catch { moteurDemarrage(); }
 	if (CHEF) {
@@ -2062,7 +2039,7 @@ function pilotePret(c, e = lire(c)) {
 	const L = [
 		{id: 'chaine', obligatoire: true, ok: !!e.lancee, titre: 'Ta chaîne est lancée', detail: 'Termine la mise en route (« Tourner ma chaîne »).', aller: 'plateau'},
 		{id: 'ia', obligatoire: true, ok: !!chef.actif && chef.connecte === true, titre: 'Ton abonnement d’IA est relié', detail: chef.actif ? 'Relie-le dans Coulisses › Aide.' : 'Ouvre Clap avec son icône : Pilote ne travaille que dans ce cas.', aller: 'coulisses/aide'},
-		voixGratuite(c) ? {id: 'voix', obligatoire: true, ok: voixLibrePrete(), titre: 'Ta voix gratuite est installée', detail: 'Coulisses › Mes vidéos › La voix › « Installer la voix gratuite ».', aller: 'coulisses/videos'}
+		voixGratuite(c) ? {id: 'voix', obligatoire: true, ok: voixDeLaChainePrete(c), titre: 'Ta voix gratuite est installée', detail: 'Coulisses › Mes vidéos › La voix › « Installer la voix gratuite ».', aller: 'coulisses/videos'}
 			: {id: 'voix', obligatoire: true, ok: cleEL, titre: 'Ta clé ElevenLabs est enregistrée', detail: 'Colle-la dans Coulisses › Argent et clés : c’est elle qui paie les voix. Ou prends une voix gratuite : Coulisses › Mes vidéos › La voix.', aller: 'coulisses/argent'},
 		{id: 'moteur', obligatoire: true, ok: moteurPret(), titre: 'Le moteur vidéo est prêt', detail: 'Coulisses › Aide › « Vérifier et réparer le moteur vidéo ».', aller: 'coulisses/aide'},
 		{id: 'programme', obligatoire: true, ok: heures.length > 0, titre: 'Tes heures de publication sont choisies', detail: 'Ouvre le Programme et clique « Préparer mon programme ».', aller: 'programme'},
@@ -2091,7 +2068,7 @@ function rapportSupport() {
 	const lignes = [
 		`Clap ${versionClap()} (${L.etat === 'ok' ? 'Clap ' + (L.offre === 'pilote' ? 'Pilote' : 'Créateur') : 'licence : ' + (L.etat || 'aucune')}) · ${WIN ? 'Windows' : process.platform === 'darwin' ? 'Mac' : 'Linux'} ${os.release()} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
 		`Moteur vidéo : ${m.ok ? 'prêt' : 'pas prêt' + (m.manque?.length ? ' (' + m.manque.join(', ') + ')' : '')} · Abonnement d'IA relié : ${chef.connecte === true ? 'oui' : chef.actif ? 'non' : 'Clap ouvert sans son icône'}`,
-		`Clé ElevenLabs : ${process.env.ELEVENLABS_API_KEY || fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) ? 'oui' : 'non'} · Voix gratuite : ${(() => { const v = etatVoixLibre(); const det = json(FICHIER_VOIX_LIBRE, {}).detail; return v.etat + (v.appareil ? ', ' + v.appareil : '') + (v.ram_go ? ', ' + v.ram_go + ' Go de mémoire' : '') + (v.vitesse ? ', ' + v.vitesse + ' s/s' : '') + (v.etat === 'erreur' && det ? ' (' + anonyme(det).slice(-300) + ')' : ''); })()} · Chaînes : ${l.comptes.length}${pp ? ' · Pilote prêt : ' + (pp.pret ? 'oui' : 'non (' + pp.manque.join(' ; ') + ')') : ''}`,
+		`Clé ElevenLabs : ${process.env.ELEVENLABS_API_KEY || fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) ? 'oui' : 'non'} · Voix gratuite : ${(() => { const v = etatVoixLibre(); const det = json(FICHIER_VOIX_LIBRE, {}).detail; return v.etat + (v.modele ? ', ' + String(v.modele).split('/').pop() : '') + (v.appareil ? ', ' + v.appareil : '') + (v.ram_go ? ', ' + v.ram_go + ' Go de mémoire' : '') + (v.vitesse ? ', ' + v.vitesse + ' s/s' : '') + (v.etat === 'erreur' && det ? ' (' + anonyme(det).slice(-300) + ')' : ''); })()} · Chaînes : ${l.comptes.length}${pp ? ' · Pilote prêt : ' + (pp.pret ? 'oui' : 'non (' + pp.manque.join(' ; ') + ')') : ''}`,
 		erreurs.length ? 'Dernières erreurs :' : 'Aucune erreur récente.',
 		...erreurs.slice(0, 4).map((d) => `- ${String(d.quand || '').slice(0, 16).replace('T', ' ')} ${d.type} : ${String(d.reponse || '').slice(0, 220)}`),
 		'Journal (dernières lignes) :', ...queue(JOURNAL, 10), ...queue(path.join(D, 'fenetre.log'), 3),

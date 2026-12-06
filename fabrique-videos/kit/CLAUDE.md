@@ -436,22 +436,28 @@ ajoute pas.
 le modèle répète et mélange). Après `prepare.py`, vérifie dans `controle.txt` que l'ordre des répliques est bon.
 Un seul personnage est dessiné ; celui qu'on entend au téléphone n'apparaît pas.
 
-## La voix gratuite (VoxCPM2, sur l'ordinateur)
+## La voix gratuite (Qwen3-TTS, sur l'ordinateur)
 
 L'utilisateur peut installer **la voix gratuite** (Coulisses › Mes vidéos › La voix : un clic, gratuit, une seule fois, environ
-5 Go). Elle est fabriquée sur son ordinateur par `outils/voix_libre.py` (VoxCPM2, licence Apache 2.0, depuis la version 2.81 ;
-avant, c'était Qwen) : ni clé, ni abonnement, ni crédit. `python3 outils/voix_libre.py --etat` (gratuit) dit si elle est prête
-(`etat` = "prete"), sur la carte graphique ou le processeur, et sa `vitesse` (secondes de calcul par seconde de voix). Une
-ancienne installation Qwen se voit (`etat` = "ancienne") : le serveur installe la nouvelle tout seul au démarrage et retire
-l'ancienne ; les voix gardent leur nom. Depuis 2.83, plus rien ne se lit avec l'ancienne : les voix créées sont refaites par la nouvelle d'après leur
-description, une voix pas encore passée à la nouvelle l'est avant de lire une vidéo, et une vidéo pas encore publiée lue par
-l'ancienne revient à « Je fabrique la voix · gratuit » (l'ancienne voix et l'ancien montage rangés dans `ancien-<date>-ancienne-voix/`) :
-au `payer_voix` qui suit, refais le montage en recalant `plans.tsx` sur le nouveau `phrases.txt`. Elle parle **30 langues** : français, anglais, espagnol, allemand, italien, portugais,
-néerlandais, danois, suédois, norvégien, finnois, polonais, russe, grec, turc, arabe, hébreu, hindi, chinois, japonais, coréen,
-vietnamien, thaï, indonésien, malais, tagalog, khmer, lao, birman, swahili. Pour une autre langue, la chaîne garde une voix
-ElevenLabs. Le marqueur interne d'une voix gratuite reste `"moteur": "qwen"` (ancien nom, gardé pour ne rien casser) ; la voix
-porte en plus `"modele": "voxcpm2"`. Une parenthèse en début de phrase serait lue comme une consigne de voix : l'outil
-change les parenthèses du texte en virgules.
+3 Go). Elle est fabriquée sur son ordinateur par `outils/voix_libre.py` (Qwen3-TTS, licence Apache 2.0) : ni clé, ni abonnement,
+ni crédit. Avec une carte graphique NVIDIA d'au moins 6 Go, la grande version (1.7B) ; sinon la petite (0.6B), sur le
+processeur, même avec beaucoup de mémoire. De 2.81 à 2.89, c'était VoxCPM2, environ 7 fois plus lent sur un processeur de
+portable : depuis 2.90, une installation VoxCPM2 se voit (`etat` = "ancienne") et le serveur installe Qwen tout seul au
+démarrage, puis retire VoxCPM2 du disque une fois la première phrase de Qwen réussie. **Les voix ne sont pas refaites** : les
+20 voix prêtes de Clap, la troupe et la propre voix du client gardent leur enregistrement (fait par VoxCPM2) et Qwen l'imite ;
+les vidéos déjà faites restent telles quelles. `python3 outils/voix_libre.py --etat` (gratuit) dit si elle est prête (`etat` =
+"prete"), sur la carte graphique ou le processeur, son `modele` et sa `vitesse` (secondes de calcul par seconde de voix ;
+`vitesse_lecture` = celle mesurée sur la dernière vraie vidéo). Le créateur de voix (`--creer`, environ 4,3 Go) se télécharge
+la première fois qu'on s'en sert. Elle parle **10 langues** : français, anglais, espagnol, allemand, italien, portugais,
+russe, japonais, coréen et chinois. **Les autres langues** (arabe, danois, grec, finnois, hébreu, hindi, malais, néerlandais,
+norvégien, polonais, suédois, swahili, turc) ont **leur voix gratuite de secours** (Chatterbox, licence MIT ; installée à part,
+d'un clic, environ 4,5 Go, seulement si une chaîne en a besoin : `etat` de `secours` dans `--etat`) : `outils/voix.py` s'en
+sert tout seul quand la chaîne parle l'une de ces langues. Ses voix : sa voix de base (`python3 outils/voix_libre.py
+--secours-base <compte> --phrase "<phrase dans la langue>"`, voix `s-base`) ou la propre voix du client ; on ne peut pas en
+créer d'après une description. Pour une langue qui n'est dans aucune des deux listes, la chaîne garde une voix ElevenLabs. Le
+marqueur interne d'une voix gratuite est `"moteur": "qwen"` ; `voix_libre.json` (dossier de la vidéo) donne le vrai nom du
+modèle qui a lu. Le client ne lit jamais le nom du logiciel, sauf une ligne dans Coulisses › Aide. Une parenthèse en début de
+phrase serait lue comme une consigne de voix : l'outil change les parenthèses du texte en virgules.
 - **Une voix gratuite = un dossier** `donnees/comptes/<compte>/voix/q-<nom>/` (`voix.json` avec `"moteur": "qwen"`,
   `reference.wav`, `extrait.mp3`). Quand c'est la voix de la chaîne, `reglages.json` a `voix` = {id, nom, moteur: "qwen"} (le
   serveur l'y range à « Tourner ma chaîne » et à `choisir_voix`) ; `outils/voix.py` la fabrique alors tout seul, au prix de 0 €,

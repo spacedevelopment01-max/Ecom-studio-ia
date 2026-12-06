@@ -140,7 +140,8 @@ def voix_gratuite(dossier, voix, args):
     n = sum(len(x['texte']) for x in json.loads(d.read_text(encoding='utf-8'))) if d.exists() else len((pathlib.Path(dossier) / 'texte_joue.txt').read_text(encoding='utf-8'))
     print(f"Texte : {n} caractères. Voix gratuite ({voix}), fabriquée sur cet ordinateur. Prix : 0,00 €.")
     if '--oui' not in args: print("Rien à payer. Relancer avec --oui pour la fabriquer."); return
-    if not voix_libre.prete():
+    if voix_libre.langue_de(dossier) in voix_libre.SECOURS: pass   # la voix de secours : voix_libre.fabriquer vérifie qu'elle est installée
+    elif not voix_libre.prete():
         print("La voix gratuite n'est pas installée sur cet ordinateur : Coulisses › La voix › « Installer la voix gratuite ». "
               "Rien n'a été fabriqué."); sys.exit(7)
     garde_fous(dossier)

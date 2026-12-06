@@ -1,6 +1,5 @@
-// Clap 2.89 (6 décembre 2026, « construi et repare tout pour la 2.89 ») : sur un ordinateur sans carte graphique assez forte,
-// la voix gratuite se calcule en grande précision (float32, 1,5 fois plus vite mesuré sur un processeur de portable) quand la
-// mémoire le permet ; la vitesse réelle de lecture est notée après chaque voix ; une fiche « j'attends » laissée par un
+// Clap 2.89 (6 décembre 2026, « construi et repare tout pour la 2.89 ») : la vitesse réelle de lecture est notée après chaque
+// voix (la grande précision de VoxCPM2 est partie avec lui en 2.90) ; une fiche « j'attends » laissée par un
 // programme arrêté ne fait plus afficher « attend son tour » ; un programme lancé par Clap s'arrête si Clap se ferme.
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
@@ -12,23 +11,11 @@ const KIT = path.resolve(import.meta.dirname, "../fabrique-videos/kit");
 const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
 const py = (code: string, env: Record<string, string> = {}) => spawnSync("python3", ["-c", `import sys; sys.path.insert(0, ${JSON.stringify(path.join(KIT, "outils"))})\n${code}`], { encoding: "utf8", env: { ...process.env, ...env } });
 
-describe("la grande précision sur le processeur", () => {
-  it("choisie seulement avec assez de mémoire (15 Go en tout, 12 Go libres), et forçable", () => {
-    const essai = (total: number, libre: number, f = "") => py(`import voix_libre as V\nV.memoire_go = lambda: (${total}, ${libre})\nprint(V.grande_precision_voulue())`, { CLAP_VOIX_PRECISION: f }).stdout.trim();
-    expect(essai(19.9, 12)).toBe("True");
-    expect(essai(19.9, 8)).toBe("False");
-    expect(essai(19.9, 11)).toBe("False");
-    expect(essai(8, 6)).toBe("False");
-    expect(essai(8, 6, "f32")).toBe("True");
-    expect(essai(32, 30, "bf16")).toBe("False");
-  });
-  it("le chargement règle la précision, retombe sur celle d'origine si la mémoire manque, et la note dans voix_libre.json", () => {
+describe("la vitesse réelle de lecture (2.89, gardée en 2.90)", () => {
+  it("notée après chaque voix de 5 secondes ou plus, et oubliée à chaque installation", () => {
     const V = lire("outils/voix_libre.py");
-    expect(V).toContain("grande = appareil == 'cpu' and not petite and grande_precision_voulue()");
-    expect(V).toContain("grande = False; precision(False)");
-    expect(V).toContain("'precision': getattr(_modele, '_clap_precision', None)");
     expect(V).toContain("ecrire_etat(vitesse_lecture=round(info['calcul_s'] / info['duree'], 1))");
-    expect(V).toContain("vitesse=v, vitesse_lecture=None");
+    expect(V).toContain("vitesse=None, vitesse_lecture=None");
   });
   it("le temps prévu suit la vitesse réelle de lecture quand elle est connue", () => {
     const S = lire("app/serveur.mjs");

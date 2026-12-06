@@ -1,5 +1,5 @@
-// Clap 2.88 : sur un ordinateur lent, la voix gratuite lit avec 10 étapes au lieu de 30 (deux fois moins de calcul). Le
-// propriétaire a réécouté six phrases à 30 et à 10 le 6 décembre 2026 : « tout est dit correctement et pas de changement ».
+// Clap 2.88 : la voix gratuite d'une vidéo est faite par Clap lui-même, et l'essai de l'installation ne calcule qu'une voix.
+// (Les 10 étapes de calcul de VoxCPM2 sur un ordinateur lent sont parties avec lui en 2.90 : Qwen n'en a pas.)
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
@@ -9,34 +9,6 @@ import { spawnSync } from "node:child_process";
 const KIT = path.resolve(import.meta.dirname, "../fabrique-videos/kit");
 const V = fs.readFileSync(path.join(KIT, "outils/voix_libre.py"), "utf8");
 const S = fs.readFileSync(path.join(KIT, "app/serveur.mjs"), "utf8");
-
-const pas = (etat: Record<string, unknown> | null, env: Record<string, string> = {}) => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), "pas-"));
-  const code = `import sys, pathlib, json; sys.path.insert(0, ${JSON.stringify(path.join(KIT, "outils"))}); import voix_libre as V
-V.lire_etat = lambda: ${JSON.stringify(etat ?? {})}
-print(V.pas_lecture())`;
-  const r = spawnSync("python3", ["-c", code], { cwd: d, encoding: "utf8", env: { ...process.env, ...env } });
-  return Number(r.stdout.trim());
-};
-
-describe("la voix gratuite va deux fois plus vite sur un ordinateur lent", () => {
-  it("30 étapes sur un ordinateur rapide ou pas encore mesuré, 10 à partir de 12 s de calcul par seconde de voix", () => {
-    expect(pas({})).toBe(30);
-    expect(pas({ vitesse: 9.6 })).toBe(30);
-    expect(pas({ vitesse: 12 })).toBe(10);
-    expect(pas({ vitesse: 25.3 })).toBe(10);
-    expect(pas({ vitesse: 25.3 }, { CLAP_VOIX_PAS: "30" })).toBe(30);
-  });
-  it("la lecture et sa fiche suivent ce réglage ; la vitesse de l'installation se mesure toujours à 30", () => {
-    expect(V).toContain("inference_timesteps=pas_lecture(),");
-    expect(V).toContain("'pas': pas_lecture(),");
-    expect(V).toContain("t = time.time(); _pas_force = PAS");
-  });
-  it("les temps annoncés tiennent compte du réglage rapide", () => {
-    expect(S).toContain("const vitesseVoixLibre = (v) => { v = Number(v) || 0; return v >= 12 ? Math.round(v * 5) / 10 : v; };");
-    expect(S).toContain("vitesse: vitesseLecture(f) || null,");   // 2.89 : la vitesse réelle d'abord
-  });
-});
 
 describe("la voix gratuite d'une vidéo est faite par Clap lui-même, sans la limite de 10 minutes des commandes de Claude", () => {
   it("Clap lance voix.py, d'abord sans --oui, et ne la fabrique que si elle est gratuite ; puis le montage part comme d'habitude", () => {

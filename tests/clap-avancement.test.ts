@@ -59,7 +59,6 @@ describe("l'avancement d'un travail", () => {
 
 describe("la voix gratuite : le temps prévu suit la vitesse de l'ordinateur", () => {
   it("créer 3 voix sur un ordinateur lent prend plus longtemps, et la barre dit quelle voix se crée", () => {
-    // 2.88 : au-delà de 12 s/s, la voix se calcule en 10 pas au lieu de 30 (deux fois plus vite) : 40 s/s mesurés = 20 s/s réels
     const lent = calcul({"/d/voix-libre.json": {vitesse: 40}}), vif = calcul({"/d/voix-libre.json": {vitesse: 2}});
     expect(lent.dureePrevue("voix_gratuites")).toBeGreaterThan(vif.dureePrevue("voix_gratuites") * 3);
     expect(lent.dureePrevue("voix_gratuites")).toBeGreaterThan(1800);
@@ -82,8 +81,8 @@ describe("la voix gratuite : le temps prévu suit la vitesse de l'ordinateur", (
   });
   it("la voix se calcule sur la carte graphique quand elle est assez forte, sinon sur le processeur", () => {
     const v = lire("outils/voix_libre.py");
-    expect(v).toMatch(/if E\.get\('appareil'\) == 'carte' and torch\.cuda\.is_available\(\): appareil = 'cuda'/);
-    expect(v).toMatch(/device=appareil\)/);
+    expect(v).toMatch(/if E\.get\('appareil'\) == 'carte' and torch\.cuda\.is_available\(\):/);
+    expect(v).toMatch(/Qwen3TTSModel\.from_pretrained\(chemin, device_map=dm, dtype=dt\)/);
   });
 });
 

@@ -1213,6 +1213,9 @@ const A = {
 	installerVoixLibre: async () => { const V = E.voix_libre || {};
 		if (!(await confirmer({titre: 'Installer la voix gratuite ?', texte: `Je télécharge environ ${String(V.taille_go || 5.7).replace('.', ',')} Go, une seule fois, puis je fais un essai. Gratuit. Tu peux continuer à utiliser Clap pendant ce temps.`, oui: 'Oui, installe-la'}))) return;
 		const j = await poster('/api/voix-libre/installer', {}); if (!j.erreur) dire('C’est parti : j’installe la voix gratuite.'); },
+	installerSecours: async () => {
+		if (!(await confirmer({titre: 'Installer la voix gratuite de ta langue ?', texte: 'Je télécharge environ 4,5 Go, une seule fois, puis je fais un essai. Gratuit.', oui: 'Oui, installe-la'}))) return;
+		const j = await poster('/api/voix-libre/installer', {secours: true}); if (!j.erreur) dire('C’est parti : j’installe la voix gratuite de ta langue.'); },
 	persoRegler: (b) => { const c = persoEdite(); if (!c) return; c[b.dataset.k] = b.dataset.v; afficher(true); },
 	persoHasard: () => { const P = window.ClapPersonnage; if (!P) return; const c = {}; for (const [k, L] of Object.entries(P.OPTIONS)) c[k] = L[Math.floor(Math.random() * L.length)][0];
 		if (Math.random() < 0.75) c.espece = 'humain'; G.perso = P.completer(c); afficher(true); },
@@ -2338,16 +2341,31 @@ const boutonSupprimerVoix = (x) => `<button type="button" class="btn btn-ligne b
 function groupesVoix(L) {
 	return [[`Gratuites · fabriquées sur ton ordinateur`, L.filter((x) => x.moteur === 'qwen')], [`ElevenLabs · payantes, environ ${euros(prixVoixVideo())} par vidéo`, L.filter((x) => x.moteur !== 'qwen')]].filter(([, x]) => x.length);
 }
+/** le logiciel de la voix gratuite, en une ligne (Coulisses › Aide, 2.90) : le seul endroit où son nom est écrit */
+function logicielVoix(V) {
+	const grand = /1\.7B/.test(String(V.modele || ''));
+	return `Voix gratuite : Qwen3-TTS, ${grand ? 'grande' : 'petite'} version, ${V.appareil === 'carte' ? 'sur ta carte graphique' : 'sur le processeur'}.`;
+}
 /** le temps que prendra une voix gratuite de « sec » secondes sur cet ordinateur, en mots */
 function tempsVoix(sec) {
 	const v = Number(E.voix_libre?.vitesse) || 0; if (!v) return '';
 	const s = sec * v; return s < 90 ? 'environ une minute' : `environ ${Math.round(s / 60)} minutes`;
 }
+const NOMS_LANGUES = {ar: 'arabe', da: 'danois', el: 'grec', fi: 'finnois', he: 'hébreu', hi: 'hindi', ms: 'malais', nl: 'néerlandais', no: 'norvégien', pl: 'polonais', sv: 'suédois', sw: 'swahili', tr: 'turc'};
+/** une chaîne dans une langue que la voix gratuite principale ne parle pas : la voix gratuite de secours */
+function blocSecours(court) {
+	const X = E.voix_libre?.secours || {}, langue = NOMS_LANGUES[E.langue] || E.langue;
+	if (surTel() && !X.prete) return surOrdi('La voix gratuite s’installe sur l’ordinateur.');
+	if (X.en_cours) return `<div class="voix-gratuite"><b>J’installe la voix gratuite en ${h(langue)}…</b><p class="note">${h(X.etape || '')}. Tu peux continuer à utiliser Clap pendant ce temps.</p>${barreAv({pct: Math.max(1, Math.min(99, X.pourcent || 0)), restant_s: X.restant_s, texte: X.restant_s == null ? (X.pourcent >= 93 ? 'dernier essai' : 'je calcule le temps restant') : ''})}</div>`;
+	if (!X.prete) return `<div class="voix-gratuite"><b>La voix gratuite en ${h(langue)}</b><p class="note">Ta chaîne parle ${h(langue)} : une autre voix gratuite s’en charge, fabriquée sur ton ordinateur, sans clé ni abonnement. Téléchargement d’environ 4,5 Go, une seule fois.</p>${X.etat === 'erreur' ? `<div class="message err">${h(X.erreur || '')}</div>` : ''}<button type="button" class="btn btn-craie btn-petit" data-a="installerSecours" style="justify-self:start">Installer la voix en ${h(langue)} · gratuit</button></div>`;
+	return court ? '' : `<div class="voix-gratuite"><div class="rangee"><b>La voix gratuite en ${h(langue)} est installée</b><span class="puce vert">gratuit</span></div><p class="note">Sa voix de base, ou ta propre voix (enregistre-toi ci-dessous) : demande-moi la voix de base dans la discussion.</p>${blocMaVoix()}</div>`;
+}
 /** la voix gratuite : l'installer, puis créer des voix pour la chaîne et copier la sienne */
 function blocVoixGratuite(court) {
+	if (E.langue_secours) return blocSecours(court);
 	const V = E.voix_libre || {}, mv = E.ma_voix || {};
 	if (surTel() && !V.prete) return surOrdi('La voix gratuite s’installe sur l’ordinateur.');
-	if (V.en_cours) return `<div class="voix-gratuite"><b>${V.remplace ? 'Ta voix gratuite passe à sa nouvelle version…' : 'J’installe la voix gratuite…'}</b>${V.remplace ? '<p class="note">Une voix plus naturelle, qui parle 30 langues. Tes voix gardent leur nom ; tes vidéos attendent qu’elle soit prête, puis repartent toutes seules. Gratuit.</p>' : ''}<p class="note">${h(V.etape || '')}. Tu peux continuer à utiliser Clap pendant ce temps.</p>${barreAv({pct: Math.max(1, Math.min(99, V.pourcent || 0)), restant_s: V.restant_s, texte: V.restant_s == null ? (V.pourcent >= 93 ? 'dernier essai' : 'je calcule le temps restant') : ''})}</div>`;
+	if (V.en_cours) return `<div class="voix-gratuite"><b>${V.remplace ? 'Ta voix gratuite passe en version rapide pour ton ordinateur…' : 'J’installe la voix gratuite…'}</b>${V.remplace ? '<p class="note">Elle fabrique tes voix beaucoup plus vite, avec les mêmes voix : elles gardent leur nom et leur ton ; tes vidéos attendent qu’elle soit prête, puis repartent toutes seules. Gratuit.</p>' : ''}<p class="note">${h(V.etape || '')}. Tu peux continuer à utiliser Clap pendant ce temps.</p>${barreAv({pct: Math.max(1, Math.min(99, V.pourcent || 0)), restant_s: V.restant_s, texte: V.restant_s == null ? (V.pourcent >= 93 ? 'dernier essai' : 'je calcule le temps restant') : ''})}</div>`;
 	if (!V.prete) {
 		if (V.impossible) return `<div class="voix-gratuite"><b>La voix gratuite</b><p class="note">${h(V.impossible)}</p></div>`;
 		return `<div class="voix-gratuite"><b>La voix gratuite</b><p class="note">Une voix fabriquée sur ton ordinateur : ta voix ne te coûte plus rien, ni clé ni abonnement, autant de vidéos que tu veux. ${h(V.estimation || '')} Téléchargement d’environ ${String(V.taille_go || 5.7).replace('.', ',')} Go, une seule fois.</p>
@@ -2673,6 +2691,7 @@ function coulAide() {
 	${panneauSupport()}
 	<div class="panneau"><h2>Conditions de vente et d’utilisation</h2><p class="sous">${E.licence?.conditions_le ? `Acceptées le ${h(new Date(E.licence.conditions_le).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'}))}.` : 'Ce qui est compris dans Clap, ta licence, tes données et le support.'}</p><a class="btn btn-ligne btn-petit" style="justify-self:start" href="/conditions" target="_blank" rel="noopener">Les lire</a></div>
 	<div class="panneau"><h2>Ton installation</h2><div class="kit">${[['node', 'Node'], ['python', 'Python'], ['ffmpeg', 'FFmpeg'], ['moteur', 'Moteur vidéo'], ['transcription', 'Transcription']].map(([x, n]) => `<span>${k[x] === true ? '✓' : k[x] === false ? '✗' : '…'} ${n}</span>`).join('')}<span>${E.voix_libre?.prete || E.cle?.enregistree ? '✓' : '✗'} ${E.voix_libre?.prete ? 'Voix gratuite' : 'Clé ElevenLabs'}</span></div><button type="button" class="btn btn-discret btn-petit" data-a="verifierKit" style="justify-self:start">Vérifier mon installation</button>${attente('verifier_kit')}
+		${E.voix_libre?.prete && E.voix_libre.modele ? `<p class="note">${h(logicielVoix(E.voix_libre))}</p>` : ''}
 		<p class="note">${h(NOM_OFFRE[E.offre] || 'Clap')} ${h(E.version || '')}</p></div>`;
 	return s;
 }

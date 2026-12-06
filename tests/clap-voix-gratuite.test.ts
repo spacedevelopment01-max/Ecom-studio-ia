@@ -1,4 +1,4 @@
-// Clap 2.45 (fabrique-videos/kit) : la voix gratuite ; depuis 2.81, VoxCPM2 (licence Apache 2.0, 30 langues) la fabrique sur l'ordinateur du
+// Clap 2.45 (fabrique-videos/kit) : la voix gratuite ; Qwen3-TTS (licence Apache 2.0 ; VoxCPM2 de 2.81 à 2.89) la fabrique sur l'ordinateur du
 // client, sans clé ni abonnement : installée d'un clic, des voix créées pour la chaîne, sa propre voix, même parcours que la voix
 // payée (prix 0), réécoute automatique de chaque morceau, Pilote sans plafond.
 import { afterAll, describe, expect, it } from "vitest";
@@ -44,14 +44,13 @@ print(json.dumps([v.genre_de("Voix masculine d'homme adulte, grave"), v.genre_de
     const r = JSON.parse(py(`import json, voix_libre as v
 print(json.dumps(v.materiel()))`));
     expect(["carte", "processeur"]).toContain(r.appareil);
-    expect(r.modele).toBe("openbmb/VoxCPM2");
+    expect(r.modele).toBe(r.appareil === "carte" ? "Qwen/Qwen3-TTS-12Hz-1.7B-Base" : "Qwen/Qwen3-TTS-12Hz-0.6B-Base");
     expect(r.estimation.length).toBeGreaterThan(20);
     const s = lire("outils/voix_libre.py");
-    expect(s).toMatch(/CARTE_MIN_GO = 8/);
+    expect(s).toMatch(/CARTE_MIN_GO = 6/);
     expect(s).toMatch(/'cu126' if M\['appareil'\] == 'carte' else 'cpu'/);
     expect(s).toMatch(/def bon_morceau\(fabriquer, texte, code_langue, essais=3, seuil=0\.88, genre=None\)/);
     expect(s).toMatch(/systeme\.tour\('voix'/);
-    expect(s).toMatch(/PAS = 30/); // 30 étapes de calcul : une voix plus naturelle
   });
   it("un seul tour à la fois : le même verrou que le montage, sous un autre nom", () => {
     const s = lire("outils/systeme.py");
@@ -127,28 +126,29 @@ describe("les voix gratuites prêtes de Clap, et 3 gratuites + 3 ElevenLabs à c
   });
 });
 
-describe("VoxCPM2 remplace Qwen et la voix de secours (Clap 2.81)", () => {
+describe("Qwen de nouveau partout (Clap 2.90), avec la voix de secours pour les autres langues", () => {
   const v = lire("outils/voix_libre.py"), srv = lire("app/serveur.mjs"), p = lire("app/page.html");
-  it("30 langues, dont toutes celles de l'ancienne voix de secours ; une autre langue garde ElevenLabs", () => {
+  it("10 langues pour Qwen, 13 pour la voix de secours, aucune en commun ; une autre langue garde ElevenLabs", () => {
     const r = JSON.parse(py(`import json, voix_libre as v
-print(json.dumps(sorted(v.LANGUES)))`));
-    expect(r.length).toBe(30);
-    for (const l of ["fr", "en", "es", "de", "it", "pt", "ru", "ja", "ko", "zh", "ar", "da", "el", "fi", "he", "hi", "ms", "nl", "no", "pl", "sv", "sw", "tr"]) expect(r).toContain(l);
-    expect(fs.existsSync(path.join(KIT, "outils/voix_secours.py"))).toBe(false);
-    expect(v).not.toMatch(/chatterbox-tts|class Secours|--secours-base|--ameliorer/);
+print(json.dumps([sorted(v.LANGUES), sorted(v.SECOURS)]))`));
+    expect(r[0]).toEqual(["de", "en", "es", "fr", "it", "ja", "ko", "pt", "ru", "zh"]);
+    expect(r[1]).toEqual(["ar", "da", "el", "fi", "he", "hi", "ms", "nl", "no", "pl", "sv", "sw", "tr"]);
+    expect(fs.existsSync(path.join(KIT, "outils/voix_secours.py"))).toBe(true);
+    expect(v).toMatch(/'--no-deps', 'chatterbox-tts==0\.1\.7'/);
+    expect(v).toMatch(/ElevenLabs pour cette chaîne/);
   });
-  it("prête seulement avec le nouveau moteur ; une ancienne installation Qwen se voit et se remplace toute seule", () => {
+  it("prête seulement avec Qwen ; une installation VoxCPM2 se voit et se refait toute seule", () => {
     const r = JSON.parse(py(`import json, voix_libre as v
-v.lire_etat = lambda: {'etat': 'prete', 'moteur': 'voxcpm2'}; a = [v.prete(), v.ancienne()]
-v.lire_etat = lambda: {'etat': 'prete'}; b = [v.prete(), v.ancienne()]
-v.lire_etat = lambda: {'etat': 'installation', 'moteur': 'voxcpm2'}; c = [v.prete(), v.ancienne()]
+v.lire_etat = lambda: {'etat': 'prete', 'moteur': 'qwen3'}; a = [v.prete(), v.ancienne()]
+v.lire_etat = lambda: {'etat': 'prete', 'moteur': 'voxcpm2'}; b = [v.prete(), v.ancienne()]
+v.lire_etat = lambda: {'etat': 'installation', 'moteur': 'qwen3'}; c = [v.prete(), v.ancienne()]
 print(json.dumps([a, b, c]))`));
     expect(r).toEqual([[true, false], [false, true], [false, false]]);
-    expect(v).toMatch(/ANCIENS_MODELES = \['Qwen\/Qwen3-TTS-12Hz-1\.7B-VoiceDesign'/);
+    expect(v).toMatch(/ANCIENS_MODELES = \['openbmb\/VoxCPM2'\]/);
+    expect(srv).toMatch(/const MOTEUR_VOIX_LIBRE = 'qwen3';/);
     expect(srv).toMatch(/if \(voixLibreAncienne\(\) && !materielVoix\?\.impossible\) installerVoixLibre\(\);/);
-    expect(srv).not.toMatch(/api\/voix-libre\/ameliorer|LANGUES_SECOURS|installerSecours/);
-    expect(p).toMatch(/Ta voix gratuite passe à sa nouvelle version…/);
-    expect(p).not.toMatch(/blocSecours|blocGrandeVersion|ameliorerVoixLibre/);
+    expect(p).toMatch(/Ta voix gratuite passe en version rapide pour ton ordinateur…/);
+    expect(p).not.toMatch(/30 langues/);
   });
   it("une parenthèse dans le texte ne devient jamais une consigne de voix", () => {
     const r = JSON.parse(py(`import json, voix_libre as v
@@ -157,14 +157,18 @@ print(json.dumps([v.nettoyer("(Chuchoté) Il entre. Le chat (noir) dort."), v.ne
     expect(r[0].startsWith(",")).toBe(false);
     expect(r[1]).not.toMatch(/,\./);
   });
-  it("les voix gardent leur nom : une voix prête de Clap reprend sa nouvelle version, une voix créée se recopie depuis sa référence", () => {
+  it("les voix gardent leur nom et leur enregistrement : Qwen imite les voix faites par VoxCPM2, sans les refaire", () => {
     expect(v).toMatch(/'modele': MOTEUR/);
-    expect(v).toMatch(/def preparer_voix\(compte, v\)/);
+    expect(v).toMatch(/def preparer_voix\(compte, v, autre=False\)/);
+    expect(v).toMatch(/x\.get\('modele'\) not in \('voxcpm2', MOTEUR\)/);
     expect(srv).toMatch(/catalogue: true, modele: MOTEUR_VOIX_LIBRE/);
   });
-  it("copier une voix ne dépend pas de torchcodec : la voix à copier se lit avec soundfile", () => {
-    expect(v).toMatch(/torchaudio\.load = _lire_son/);
-    expect(v).toMatch(/soundfile\.read\(str\(f\), dtype='float32', always_2d=True\)/);
+  it("la voix de secours : installée à part, d'un clic, seulement pour une chaîne qui parle l'une de ces langues", () => {
+    expect(srv).toMatch(/const LANGUES_SECOURS = \['ar', 'da', 'el', 'fi', 'he', 'hi', 'ms', 'nl', 'no', 'pl', 'sv', 'sw', 'tr'\];/);
+    expect(srv).toMatch(/if \(secours\) \{ installerSecours\(\); return envoyer\(res, 200/);
+    expect(srv).toMatch(/e\.langue_secours = LANGUES_SECOURS\.includes\(e\.langue\);/);
+    expect(p).toMatch(/if \(E\.langue_secours\) return blocSecours\(court\);/);
+    expect(p).toMatch(/data-a="installerSecours"/);
   });
 });
 
@@ -185,7 +189,7 @@ describe("le serveur, Pilote et la page", () => {
     expect(s).toMatch(/attend son tour pour la voix gratuite/);
   });
   it("Pilote : la voix gratuite remplace la clé ElevenLabs, et s'allume sans plafond", () => {
-    expect(s).toMatch(/voixGratuite\(c\) \? \{id: 'voix', obligatoire: true, ok: voixLibrePrete\(\), titre: 'Ta voix gratuite est installée'/);
+    expect(s).toMatch(/voixGratuite\(c\) \? \{id: 'voix', obligatoire: true, ok: voixDeLaChainePrete\(c\), titre: 'Ta voix gratuite est installée'/);
     expect(a).toMatch(/actif: !!actif && \(plafond > 0 \|\| gratuite\)/);
     expect(a).toMatch(/Il ne paiera aucune voix\./);
   });
@@ -205,7 +209,7 @@ describe("le serveur, Pilote et la page", () => {
     expect(p).toMatch(/J’autorise Clap à fabriquer seul la voix gratuite de mes vidéos/);
   });
   it("les consignes de Clap expliquent la voix gratuite", () => {
-    expect(c).toMatch(/## La voix gratuite \(VoxCPM2, sur l'ordinateur\)/);
+    expect(c).toMatch(/## La voix gratuite \(Qwen3-TTS, sur l'ordinateur\)/);
     expect(c).toMatch(/\| `voix_gratuites` \{idee\?, nombre, atelier\?\}/);
     expect(c).toMatch(/outils\/voix_libre\.py --creer <compte> --id q-<nom>/);
     expect(c).toMatch(/elle donne le ton de toutes les vidéos/);
