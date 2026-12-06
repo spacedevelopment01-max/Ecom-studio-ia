@@ -34,7 +34,7 @@ describe("la voix gratuite va deux fois plus vite sur un ordinateur lent", () =>
   });
   it("les temps annoncés tiennent compte du réglage rapide", () => {
     expect(S).toContain("const vitesseVoixLibre = (v) => { v = Number(v) || 0; return v >= 12 ? Math.round(v * 5) / 10 : v; };");
-    expect(S).toContain("vitesse: vitesseVoixLibre(f.vitesse) || null,");
+    expect(S).toContain("vitesse: vitesseLecture(f) || null,");   // 2.89 : la vitesse réelle d'abord
   });
 });
 

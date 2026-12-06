@@ -40,6 +40,14 @@ recettes ne s'ouvrent que quand Clap fait travailler Claude) : `claude` dans le 
 Les outils de Clap (Node, Python, FFmpeg) sont dans `systeme/` et déjà sur ton PATH. Sous Windows, remplace `python3` par
 `python` dans toutes les commandes de ce fichier.
 
+**Tes commandes (en coulisses, une commande refusée te fait perdre du temps)** : seulement l'outil Bash (PowerShell n'est
+pas disponible). Tu es déjà dans le dossier de Clap : lance les outils avec des chemins relatifs (`python outils/…`,
+`python modules/…`), sans `cd` vers un chemin complet. Pour lire l'état : `outils/etat.py voir` ou `voir <chemin>` (ex.
+`voir videos.<id>`). Pour écrire un long JSON dans l'état : écris-le d'abord dans un fichier du dossier de la demande avec
+l'outil d'écriture de fichiers, puis `outils/etat.py ecrire <chemin> --fichier <ce fichier>` (ou `video <id> --fichier …`) ;
+jamais `$(cat …)`, ni un script dans un dossier temporaire de l'ordinateur. Un petit script à toi va dans `donnees/` et se
+lance avec `python donnees/…`.
+
 1. `python3 outils/comptes.py preparer` (crée le premier compte, range une ancienne installation, et convertit au plateau de
    tournage un compte fait avec l'ancien parcours d'avant 2.28 ; sans risque).
 2. Si la page ne répond pas déjà (`curl -s http://localhost:4317/api/ping`), lance-la en arrière-plan : `node app/serveur.mjs`.

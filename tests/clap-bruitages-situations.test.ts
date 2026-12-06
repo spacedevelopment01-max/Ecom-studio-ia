@@ -44,7 +44,9 @@ describe("la banque rangée par situations", () => {
     expect(r.refus.join(" ")).toContain("situation inconnue « licorne »");
     const cfg = JSON.parse(fs.readFileSync(path.join(v, "config.json"), "utf8"));
     expect(cfg.sons[0]).toEqual([0.5, "pop", 0.3]);                     // les sons de base écrits à la main restent
-    expect(cfg.sons.some((s: any) => s[1] === "bruitages/verre/verre-071.mp3")).toBe(false);   // les anciens sons de la banque sont remplacés
+    // les anciens sons de la banque sont remplacés (l'ancien, à 9 s, a disparu ; le tirage peut reprendre le même fichier ailleurs,
+    // ce qui faisait échouer ce test de temps en temps)
+    expect(cfg.sons.some((s: any) => s[0] === 9 && s[1] === "bruitages/verre/verre-071.mp3")).toBe(false);
     expect(Object.keys(JSON.parse(fs.readFileSync(path.join(d, "donnees/comptes/c1/bruitages.json"), "utf8"))).length).toBe(3);
   });
   it("les sons des jeux sont dans les formats, et les consignes ne demandent plus de les ajouter", () => {

@@ -305,9 +305,11 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 // 10 minutes ; sans ces réglages, Claude la coupait au bout de 2 à 10 minutes et la laissait tourner « en arrière-plan », puis
 // finissait sans avoir écrit l'état : la carte disait « La voix n'a pas pu se faire » (propriétaire, 6 décembre 2026, après 2.86)
 const ENV_CLAUDE = (() => { const e = {...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', CLAP_JETON: JETON, CLAP_PORT: String(PORT),
-	BASH_DEFAULT_TIMEOUT_MS: '10800000', BASH_MAX_TIMEOUT_MS: '10800000', CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'}; delete e.ANTHROPIC_API_KEY; delete e.ANTHROPIC_AUTH_TOKEN; delete e.CLAUDE_CODE_USE_BEDROCK; delete e.CLAUDE_CODE_USE_VERTEX; return e; })();
+	BASH_DEFAULT_TIMEOUT_MS: '10800000', BASH_MAX_TIMEOUT_MS: '10800000', CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1', CLAUDE_CODE_USE_POWERSHELL_TOOL: '0', CLAP_SERVEUR_PID: String(process.pid)}; delete e.ANTHROPIC_API_KEY; delete e.ANTHROPIC_AUTH_TOKEN; delete e.CLAUDE_CODE_USE_BEDROCK; delete e.CLAUDE_CODE_USE_VERTEX; return e; })();
 /** arrête un programme lancé par Clap, et sous Windows tout ce qu'il a lancé (Claude passe par cmd) */
 const tuer = (p) => { try { if (WIN && p?.pid) spawn('taskkill', ['/pid', String(p.pid), '/T', '/F'], {windowsHide: true, stdio: 'ignore'}).on('error', () => {}); else p?.kill(); } catch {} };
+/** ce programme tourne-t-il encore ? (le signal 0 ne fait que vérifier, aussi sous Windows) */
+const vivant = (pid) => { if (!(pid > 0)) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 const lancer = (cmd, args, env = ENV_CLAUDE) => spawn(cmd, args, {cwd: RACINE, shell: WIN, windowsHide: true, env});
 /** Le dossier de Clap déclaré « de confiance » pour Claude (ce que Claude Code fait accepter une fois, à la main, dans une fenêtre) :
  *  sans cela, Claude en coulisses ignore les autorisations de Clap (.claude/settings.json) et refuse ses outils un par un (journal
@@ -516,11 +518,13 @@ function noterDuree(cle, s) {
 // la vitesse de la voix gratuite (secondes de calcul par seconde de voix), mesurée à 30 étapes à l'installation : sur un ordinateur
 // lent (12 et plus), elle lit avec 10 étapes depuis 2.88, environ deux fois plus vite (voix_libre.py, pas_lecture)
 const vitesseVoixLibre = (v) => { v = Number(v) || 0; return v >= 12 ? Math.round(v * 5) / 10 : v; };
+// depuis 2.89, la vitesse réelle de lecture est notée après chaque voix (vitesse_lecture) : elle passe avant l'estimation
+const vitesseLecture = (f) => Number(f?.vitesse_lecture) > 0 ? Number(f.vitesse_lecture) : vitesseVoixLibre(f?.vitesse);
 function dureePrevue(cle) {
 	const L = [...(json(FICHIER_DUREES, {})[cle] || [])].sort((a, b) => a - b);
 	if (L.length >= 2) return L[Math.floor(L.length / 2)];
 	// la voix gratuite : d'après la vitesse mesurée sur CET ordinateur à l'installation (secondes de calcul par seconde de voix)
-	const v = vitesseVoixLibre(json(FICHIER_VOIX_LIBRE, {}).vitesse);
+	const v = vitesseLecture(json(FICHIER_VOIX_LIBRE, {}));
 	const nv = /^voix_gratuites(?::([123]))?$/.exec(cle);
 	if (nv && v) return 120 + Number(nv[1] || 3) * (60 + 15 * v * 2);   // n voix de ~15 s, avec le modèle qui crée (plus lourd)
 	if (nv) return Math.round(DUREES_DEFAUT.voix_gratuites * (0.4 + 0.2 * Number(nv[1] || 3)));
@@ -997,7 +1001,10 @@ const routes = {
 		const fc = path.join(D, 'cle-elevenlabs.txt');
 		e.cle = {enregistree: !!process.env.ELEVENLABS_API_KEY || fs.existsSync(fc), source: fs.existsSync(fc) ? 'page' : process.env.ELEVENLABS_API_KEY ? 'variable' : null};
 		// les postes de travail (3 au plus) ; un montage qui attend son tour (outils/systeme.py, donnees/moteur-file) le dit
-		const enFile = (n) => { try { return fs.readdirSync(path.join(D, n)).map((f) => String(json(path.join(D, n, f), {}).qui || '').replace(/\\/g, '/')); } catch { return []; } };
+		// 2.89 : la fiche d'un programme arrêté pendant qu'il attendait reste sur le disque ; elle faisait afficher « attend son tour »
+		// à une voix qui se fabriquait déjà (capture du propriétaire : « J'attends son tour… 97 % · morceau 1 sur 5 ») : seules les
+		// fiches d'un programme encore en vie comptent, les autres sont retirées
+		const enFile = (n) => { try { return fs.readdirSync(path.join(D, n)).filter((f) => { const pid = Number.parseInt(f, 10); if (vivant(pid)) return true; try { fs.unlinkSync(path.join(D, n, f)); } catch {} return false; }).map((f) => String(json(path.join(D, n, f), {}).qui || '').replace(/\\/g, '/')); } catch { return []; } };
 		const file = enFile('moteur-file'), fileVoix = enFile('voix-file');
 		const attend = (F, x) => x.travail?.video && F.some((q) => q.includes(`/comptes/${x.travail.compte}/`) && q.includes(`/videos/${x.travail.video}`));
 		const postes = [...chef.postes.values()].map((x) => ({travail: x.travail, depuis: x.depuis, avancement: avancementPoste(x),
@@ -1436,7 +1443,7 @@ function etatVoixLibre() {
 	if ((f.etat === 'installation' || f.etat === 'essai') && !installVoix && f.pid && !vivant(f.pid)) { f.etat = 'erreur'; f.erreur = 'L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.'; }
 	const ancienne = voixLibreAncienne(f);
 	return {...(materielVoix || {}), etat: ancienne ? 'absente' : f.etat || 'absente', etape: f.etape || null, pourcent: f.pourcent || 0, erreur: f.erreur || null,
-		vitesse: vitesseVoixLibre(f.vitesse) || null, appareil: f.appareil || materielVoix?.appareil || null,
+		vitesse: vitesseLecture(f) || null, appareil: f.appareil || materielVoix?.appareil || null,
 		prete: f.etat === 'prete' && !ancienne, en_cours: f.etat === 'installation' || f.etat === 'essai', ancienne,
 		// remplace : la voix d'avant (Qwen) est en train d'être remplacée par la nouvelle (la page le dit)
 		remplace: (f.etat === 'installation' || f.etat === 'essai') && !!f.remplace,

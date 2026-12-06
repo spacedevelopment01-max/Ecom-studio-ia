@@ -2,11 +2,12 @@
 """Lit et modifie l'état d'un compte (donnees/comptes/<id>/etat.json), que la page affiche. Écrit toujours le fichier en entier.
 Ajoute --compte <id> (celui de la demande) à chaque commande ; sans lui, c'est le compte ouvert sur la page.
 
-  python3 outils/etat.py voir                              -> affiche l'état
+  python3 outils/etat.py voir [<chemin>]                   -> affiche l'état, ou seulement une partie (ex. voir videos.lion)
   python3 outils/etat.py demandes                          -> demandes en attente
   python3 outils/etat.py ecrire <chemin> '<json>'          -> ex. ecrire videos.lion.prix_voix 0.33
                                                               ex. ecrire chaine.noms '[{"nom":"…","raison":"…"}]'
   python3 outils/etat.py video <id> '<json>'               -> crée ou complète la vidéo <id>
+  … ecrire <chemin> --fichier <f.json>, video <id> --fichier <f.json> -> la valeur lue dans un fichier (un long JSON)
   python3 outils/etat.py faite <id_demande> ["réponse"]     -> marque une demande comme traitée (avec un mot pour l'utilisateur)
   python3 outils/etat.py travail <id_demande>              -> marque une demande « en cours » (la page affiche « Claude travaille… »)
   python3 outils/etat.py erreur <id_demande> "explication" -> la demande a échoué ; la page affiche l'explication en rouge
@@ -20,6 +21,12 @@ COMPTE = None
 if '--compte' in A: i = A.index('--compte'); COMPTE = A[i + 1]; del A[i:i + 2]
 TOUS = '--tous' in A
 if TOUS: A.remove('--tous')
+# 2.89 : un long JSON se range dans un fichier puis se donne avec --fichier (les « $(cat …) » et les guillemets de Windows
+# faisaient refuser ou casser la commande) ; le fichier est retiré une fois écrit
+FICHIER_VALEUR = None
+if '--fichier' in A:
+    i = A.index('--fichier'); FICHIER_VALEUR = pathlib.Path(A[i + 1])
+    A[i:i + 2] = [FICHIER_VALEUR.read_text(encoding='utf-8-sig').strip()]
 F = comptes.dossier(COMPTE) / 'etat.json'
 VIDE = {'version_etat': 2, 'chaine': {}, 'idees': [], 'videos': {}, 'ordre_videos': [], 'demandes': []}
 def lire():
@@ -72,7 +79,11 @@ def propositions_prises(chemin, v):
     return [(titre, s) for titre, x in _propositions(v) for s in [sujet_pris(x)] if s]
 def _main():
     a = A; e = lire()
-    if not a or a[0] == 'voir': print(json.dumps(e, ensure_ascii=False, indent=1))
+    if not a or a[0] == 'voir':
+        x = e
+        for k in (a[1].split('.') if len(a) > 1 else []):
+            x = x[int(k)] if isinstance(x, list) and k.lstrip('-').isdigit() else (x.get(k) if isinstance(x, dict) else None)
+        print(json.dumps(x, ensure_ascii=False, indent=1))
     elif a[0] == 'demandes': print(json.dumps([d for d in e['demandes'] if d['statut'] in ('en_attente', 'en_cours')], ensure_ascii=False, indent=1))
     elif a[0] == 'ecrire':
         try: v = json.loads(a[2])
@@ -86,6 +97,7 @@ def _main():
             print('Rien n’est écrit : ' + ' ; '.join(f'« {ti} » reprend « {s} », une vidéo déjà faite pour Clap (recettes/sujets-pris.json)' for ti, s in pris)
                   + '. Retire-la et trouve un sujet que personne n’a déjà raconté, puis recommence.'); sys.exit(2)
         poser(e, a[1], v); ecrire(e); print('ok')
+        if FICHIER_VALEUR: FICHIER_VALEUR.unlink(missing_ok=True)
     elif a[0] == 'video':
         nouveau = json.loads(a[2])
         # une vidéo dont Clap a choisi le sujet (sans sujet donné, ou venue du programme) : jamais un sujet déjà pris par Clap
@@ -119,6 +131,7 @@ def _main():
             if prec: e['ordre_videos'].insert(e['ordre_videos'].index(prec) + 1, a[1])
             else: e['ordre_videos'].insert(0, a[1])
         ecrire(e); print('ok')
+        if FICHIER_VALEUR: FICHIER_VALEUR.unlink(missing_ok=True)
     elif a[0] in ('faite', 'travail', 'erreur'):
         for d in e['demandes']:
             if d['id'] == a[1]:

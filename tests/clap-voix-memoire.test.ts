@@ -15,7 +15,7 @@ describe("la voix gratuite tient dans 8 Go", () => {
     expect(v).toMatch(/def chargement_leger\(\):/);
     expect(v).toMatch(/torch\.set_default_dtype\(lm\)/);
     expect(v).toMatch(/safe_open\(os\.path\.join\(path, 'model\.safetensors'\)/);
-    expect(v).toMatch(/if appareil == 'cpu':\n\s+try: chargement_petite_memoire\(\) if petite else chargement_leger\(\)\n\s+except Exception: pass\n\s+try: _modele = VoxCPM\(/);
+    expect(v).toMatch(/if appareil == 'cpu':\n\s+try: chargement_petite_memoire\(\) if petite else chargement_leger\(\)\n\s+except Exception: pass\n\s+try: precision\(grande\)\n\s+except Exception: grande = False\n\s+try: _modele = VoxCPM\(/);
     // en cas de souci autre que la mémoire, la façon d'origine reprend la main
     expect(v).toMatch(/return origine\.__func__\(cls, path/);
   });
@@ -84,7 +84,7 @@ print(json.dumps(r))
     expect(r["16"]).toEqual([null, false]);
   });
   it("prend le relais quand la mémoire manque avec le chargement habituel", () => {
-    expect(v).toMatch(/if petite or appareil != 'cpu' or not MANQUE_MEMOIRE\.search[\s\S]{0,80}chargement_petite_memoire\(\)/);
+    expect(v).toMatch(/if appareil != 'cpu' or not MANQUE_MEMOIRE\.search[\s\S]{0,1200}if petite: raise\n\s+chargement_petite_memoire\(\); petite = True/);   // 2.89 : après la grande précision
     expect(v).toContain("même en mode petite mémoire");
   });
 });

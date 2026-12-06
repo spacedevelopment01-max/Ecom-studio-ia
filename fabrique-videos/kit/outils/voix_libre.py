@@ -219,7 +219,7 @@ def installer():
         ecrire_etat(etape='Je fais un essai et je mesure la vitesse (quelques minutes sur un ordinateur sans carte graphique)', pourcent=93, etat='essai')
         v = essai()
         go = retirer_anciens()
-        ecrire_etat(etat='prete', etape='Prête', pourcent=100, vitesse=v, pid=None, rendu_go=go, fin=time.strftime('%Y-%m-%dT%H:%M:%S'))
+        ecrire_etat(etat='prete', etape='Prête', pourcent=100, vitesse=v, vitesse_lecture=None, pid=None, rendu_go=go, fin=time.strftime('%Y-%m-%dT%H:%M:%S'))
         print(f'Voix gratuite installée. Vitesse mesurée : {v} secondes de calcul par seconde de voix.' + (f' Ancienne voix retirée : {go} Go rendus.' if go else ''))
     except Exception as x:
         d = str(x)[-800:]
@@ -341,6 +341,28 @@ def petite_memoire_voulue():
     return (total is not None and total < 12) or (libre is not None and libre < 7)
 
 
+def grande_precision_voulue():
+    """Sur le processeur, la voix se calcule en grande précision (float32) quand l'ordinateur a assez de mémoire : les processeurs
+    des ordinateurs personnels n'ont pas d'instructions pour la précision réduite (bf16), ils l'imitent, et c'est lent. Mesuré le
+    6 décembre 2026 sur un processeur de portable imité (AVX2, comme celui du propriétaire) : 148,5 s de calcul par seconde de
+    voix en bf16, 97,7 en float32 (30 pas) ; puis, voix copiée à 10 pas : 18,5 contre 9,5, deux fois plus vite. La voix occupe
+    alors 10,7 Go au lieu de 6 (13,6 Go au plus fort pendant le chargement, contre 10,8) : il faut 15 Go en tout et 12 Go
+    libres. CLAP_VOIX_PRECISION = "bf16" ou "f32" force le choix."""
+    f = (os.environ.get('CLAP_VOIX_PRECISION') or '').lower()
+    if f in ('bf16', 'f32'): return f == 'f32'
+    total, libre = memoire_go()
+    return total is not None and total >= 15 and (libre is None or libre >= 12)
+
+
+def precision(grande):
+    """règle la précision du modèle avant son chargement : grande (float32) ou celle d'origine (bf16)"""
+    import torch
+    from voxcpm.model import voxcpm2 as V
+    origine = getattr(V, '_clap_get_dtype', None) or V.get_dtype
+    V._clap_get_dtype = origine
+    V.get_dtype = (lambda d: torch.float32 if str(d).lower() in ('bfloat16', 'bf16', 'float16', 'fp16') else origine(d)) if grande else origine
+
+
 def chargement_petite_memoire():
     """VoxCPM2 lu directement dans son fichier, sans le recopier en mémoire : ses poids sont déjà rangés dans leur précision
     finale (bf16), le modèle naît vide (« meta ») et chaque poids devient une simple fenêtre sur le fichier. L'ordinateur ne
@@ -428,15 +450,30 @@ def charger():
             return torch.from_numpy(w.T.copy()), sr
         torchaudio.load = _lire_son
         petite = appareil == 'cpu' and petite_memoire_voulue()
+        grande = appareil == 'cpu' and not petite and grande_precision_voulue()
         if appareil == 'cpu':
             try: chargement_petite_memoire() if petite else chargement_leger()
             except Exception: pass
+        try: precision(grande)
+        except Exception: grande = False
         try: _modele = VoxCPM(voxcpm_model_path=_chemin(), enable_denoiser=False, optimize=False, device=appareil)
         except Exception as e:
-            # la mémoire a manqué quand même (beaucoup de programmes ouverts) : on réessaie en lisant la voix dans son fichier
-            if petite or appareil != 'cpu' or not MANQUE_MEMOIRE.search(f'{type(e).__name__} {e}'): raise
-            import gc; gc.collect(); chargement_petite_memoire()
-            _modele = VoxCPM(voxcpm_model_path=_chemin(), enable_denoiser=False, optimize=False, device=appareil)
+            if appareil != 'cpu' or not MANQUE_MEMOIRE.search(f'{type(e).__name__} {e}'): raise
+            import gc; gc.collect()
+            if grande:
+                # la grande précision demande trop de mémoire en ce moment : la précision d'origine, comme avant 2.89
+                grande = False; precision(False)
+                try: _modele = VoxCPM(voxcpm_model_path=_chemin(), enable_denoiser=False, optimize=False, device=appareil)
+                except Exception as e2:
+                    if petite or not MANQUE_MEMOIRE.search(f'{type(e2).__name__} {e2}'): raise
+                    gc.collect(); chargement_petite_memoire(); petite = True
+                    _modele = VoxCPM(voxcpm_model_path=_chemin(), enable_denoiser=False, optimize=False, device=appareil)
+            else:
+                # la mémoire a manqué quand même (beaucoup de programmes ouverts) : on réessaie en lisant la voix dans son fichier
+                if petite: raise
+                chargement_petite_memoire(); petite = True
+                _modele = VoxCPM(voxcpm_model_path=_chemin(), enable_denoiser=False, optimize=False, device=appareil)
+        _modele._clap_precision = 'float32' if grande else 'bf16'
     return _modele
 
 
@@ -936,9 +973,14 @@ def fabriquer(dossier, voix_id):
     ecrire_wav(dossier / 'voix_libre.wav', tout, sr0)
     vers_mp3(dossier / 'voix_libre.wav', dossier / 'voix.mp3'); (dossier / 'voix_libre.wav').unlink()
     info = {'moteur': 'qwen', 'voix': voix_id, 'modele': MODELE, 'pas': pas_lecture(), 'appareil': lire_etat().get('appareil'),
+            'precision': getattr(_modele, '_clap_precision', None),
             'duree': round(len(tout) / sr0, 1), 'calcul_s': round(time.time() - debut), 'morceaux': len(notes), 'reprises': reprises,
             'notes': notes, 'faible': [i + 1 for i, x in enumerate(notes) if x < 0.88]}
     (dossier / 'voix_libre.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf-8')
+    # la vitesse réelle de lecture sur cet ordinateur (2.89) : le temps prévu des prochaines voix la suit (le serveur)
+    if info['duree'] >= 5:
+        try: ecrire_etat(vitesse_lecture=round(info['calcul_s'] / info['duree'], 1))
+        except Exception: pass
     try: AV.unlink()
     except OSError: pass
     print(f"Voix gratuite enregistrée : {dossier / 'voix.mp3'} ({info['duree']} s, fabriquée en {info['calcul_s']} s)."
@@ -953,6 +995,7 @@ def arg(a, nom, defaut=None):
 def main():
     a = sys.argv[1:]
     if not a: print(__doc__); sys.exit(1)
+    if a[0] != '--etat': systeme.veiller_serveur()   # s'arrête si Clap se ferme (2.89)
     if a[0] == '--etat':
         e = lire_etat(); M = materiel()
         if e.get('etat') in ('installation', 'essai') and e.get('pid') and not systeme._vivant(e['pid']):

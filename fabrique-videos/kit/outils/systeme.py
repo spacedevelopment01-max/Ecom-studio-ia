@@ -92,9 +92,28 @@ TOURS = {'moteur': ('moteur-occupe.verrou', 'moteur-file', 'CLAP_TOUR_MOTEUR', '
          'voix': ('voix-occupee.verrou', 'voix-file', 'CLAP_TOUR_VOIX', 'Une autre voix gratuite se fabrique : j’attends mon tour…')}
 
 
+_veille = None
+
+
+def veiller_serveur():
+    """2.89 : un programme lancé par Clap (directement ou par Claude) s'arrête de lui-même si Clap s'est fermé. Sous Windows,
+    fermer Clap ne ferme pas ce qu'il a lancé : une voix gratuite continuait seule, gardait le tour et ralentissait tout (le
+    journal du propriétaire, 5 décembre 2026 : plusieurs voix en même temps). Sans Clap (commande à la main), rien ne change."""
+    global _veille
+    pid = os.environ.get('CLAP_SERVEUR_PID')
+    if _veille or not pid or not pid.isdigit(): return
+    import threading
+    def boucle():
+        while True:
+            _time.sleep(20)
+            if not _vivant(int(pid)): os._exit(3)
+    _veille = threading.Thread(target=boucle, daemon=True); _veille.start()
+
+
 def tour(quoi, qui=''):
     """Un seul à la fois : « moteur » (le montage) ou « voix » (la voix gratuite, qui prend toute la puissance de l'ordinateur)."""
     nom_verrou, nom_file, VAR, message = TOURS[quoi]
+    veiller_serveur()
     D = RACINE / 'donnees'; D.mkdir(exist_ok=True)
     V = D / nom_verrou
     jeton = os.environ.get(VAR)
@@ -104,6 +123,10 @@ def tour(quoi, qui=''):
         except Exception: pass
     jeton = f'{os.getpid()}-{_time.time():.3f}'
     F = D / nom_file; F.mkdir(exist_ok=True); moi = F / f'{os.getpid()}.json'
+    for x in F.glob('*.json'):   # les fiches laissées par un programme arrêté pendant qu'il attendait
+        if x.stem.isdigit() and not _vivant(int(x.stem)):
+            try: x.unlink()
+            except OSError: pass
     annonce = False
     while True:
         try:
