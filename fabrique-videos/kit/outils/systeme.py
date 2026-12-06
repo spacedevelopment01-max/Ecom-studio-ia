@@ -113,7 +113,10 @@ def tour(quoi, qui=''):
         except FileExistsError:
             try:
                 h = _json.loads(V.read_text(encoding='utf-8'))
-                perime = not _vivant(h.get('pid')) or _time.time() - float(h.get('depuis', 0)) > 90 * 60
+                # un tour n'est pris de force que si celui qui l'a s'est arrêté : une voix gratuite peut durer plus de 90 minutes sur un
+                # ordinateur lent, et deux voix en même temps se ralentissaient au point de sembler bloquées (2.88) ; au-delà de 5 h,
+                # le tour est perdu quoi qu'il arrive (Clap n'attend jamais une demande plus de 4 h)
+                perime = not _vivant(h.get('pid')) or _time.time() - float(h.get('depuis', 0)) > (5 * 3600 if quoi == 'voix' else 90 * 60)
             except Exception:
                 perime = _time.time() - V.stat().st_mtime > 60 if V.exists() else False
             if perime:

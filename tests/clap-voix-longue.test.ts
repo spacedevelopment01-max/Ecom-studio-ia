@@ -18,7 +18,7 @@ describe("les longues voix gratuites ne font plus échouer la demande", () => {
     expect(S).toContain("if (d.type === 'payer_voix' && voixSurDisque(d.compte, d.video)) {");
     expect(S).toContain("} else if (!y.relance && ((d.type === 'payer_voix' && Number(d.prix) === 0) || d.type === 'monter')) {");
     expect(S).toContain("y.statut = 'en_attente'; y.relance = 1;");
-    expect(fs.readFileSync(path.resolve(import.meta.dirname, "../fabrique-videos/kit/VERSION"), "utf8").trim()).toBe("2.87");
+    expect(fs.readFileSync(path.resolve(import.meta.dirname, "../fabrique-videos/kit/VERSION"), "utf8").trim()).toBe("2.88");
   });
 });
 

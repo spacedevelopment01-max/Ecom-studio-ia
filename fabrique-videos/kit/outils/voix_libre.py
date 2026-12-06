@@ -47,7 +47,24 @@ CARTE_MIN_GO = 8       # en dessous, la carte est trop petite (le modèle en dem
 # la lecture : 30 étapes de calcul. À 10, la voix sonnait robotique (écoute du propriétaire, 5 décembre 2026) ; à 30, elle
 # reste plus rapide que Qwen sur un processeur (essai du 5 décembre 2026 : environ 7 s de calcul par seconde de voix, contre 12)
 PAS = 30
+# Sur un ordinateur lent, 10 étapes : deux fois moins de calcul. Le propriétaire a réécouté le 6 décembre 2026 six phrases de trois
+# voix prêtes, à 30 et à 10 étapes : « tout est dit correctement et pas de changement entre 30 et 10 » (le 5 décembre, une écoute
+# à 10 lui avait paru robotique) ; les ordinateurs rapides gardent donc 30, les lents passent à 10. Lent = au moins 12 s de calcul
+# par seconde de voix, mesurées à 30 étapes à l'installation (la voix y prenait plus de 10 minutes par vidéo).
+PAS_RAPIDE = 10
+LENT = 12
+_pas_force = None
 GUIDAGE = 2.0
+
+
+def pas_lecture():
+    """le nombre d'étapes de calcul de la voix sur cet ordinateur : 30, ou 10 sur un ordinateur lent"""
+    if _pas_force: return _pas_force
+    f = os.environ.get('CLAP_VOIX_PAS', '')
+    if f.isdigit() and 4 <= int(f) <= 50: return int(f)
+    try: v = float(lire_etat().get('vitesse') or 0)
+    except Exception: v = 0
+    return PAS_RAPIDE if v >= LENT else PAS
 # les anciennes voix gratuites, retirées du disque une fois VoxCPM2 prêt (environ 11 Go rendus)
 ANCIENS_MODELES = ['Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign', 'Qwen/Qwen3-TTS-12Hz-1.7B-Base', 'Qwen/Qwen3-TTS-12Hz-0.6B-Base', 'ResembleAI/chatterbox']
 PY_SECOURS = RACINE / 'systeme' / 'python-secours'
@@ -199,7 +216,7 @@ def installer():
         _pip(['--no-deps', 'voxcpm==2.0.3'], 'J’installe la voix', 18)
         ecrire_etat(etape='Je télécharge la voix')
         _telecharger(MODELE, 20, 92)
-        ecrire_etat(etape='Je fais un essai et je mesure la vitesse', pourcent=93, etat='essai')
+        ecrire_etat(etape='Je fais un essai et je mesure la vitesse (quelques minutes sur un ordinateur sans carte graphique)', pourcent=93, etat='essai')
         v = essai()
         go = retirer_anciens()
         ecrire_etat(etat='prete', etape='Prête', pourcent=100, vitesse=v, pid=None, rendu_go=go, fin=time.strftime('%Y-%m-%dT%H:%M:%S'))
@@ -218,11 +235,20 @@ def installer():
 def essai():
     """crée une petite voix d'essai, la copie sur une autre phrase, et mesure le temps de calcul par seconde de voix"""
     E = D / 'voix-libre-essai'; E.mkdir(parents=True, exist_ok=True)
-    phrase = 'Bonjour, je suis la voix gratuite de Clap. Je raconte tes histoires, directement sur ton ordinateur.'
-    wav, sr = generer_design(phrase, "Voix d'homme française, chaleureuse et posée, ton de conteur.")
-    ecrire_wav(E / 'reference.wav', wav, sr)
-    t = time.time()
-    w2, sr2 = generer_copie(['Et voici la même voix, sur une autre phrase, pour vérifier que tout marche.'], E / 'reference.wav', phrase)[0]
+    # depuis 2.88, l'essai lit une voix prête de Clap au lieu d'en créer une d'abord : une seule voix à calculer, deux fois moins
+    # long sur un ordinateur lent (l'installation semblait bloquée à 93 %)
+    C = CATALOGUE / 'q-conteur'
+    if (C / 'reference.flac').exists() and (C / 'reference.txt').exists():
+        w, sr = lire_wav(C / 'reference.flac'); ecrire_wav(E / 'reference.wav', w, sr)
+        phrase = (C / 'reference.txt').read_text(encoding='utf-8').strip()
+    else:
+        phrase = 'Bonjour, je suis la voix gratuite de Clap. Je raconte tes histoires, directement sur ton ordinateur.'
+        wav, sr = generer_design(phrase, "Voix d'homme française, chaleureuse et posée, ton de conteur.")
+        ecrire_wav(E / 'reference.wav', wav, sr)
+    global _pas_force
+    t = time.time(); _pas_force = PAS   # la vitesse se mesure toujours à 30 étapes : c'est elle qui dit si l'ordinateur est lent
+    try: w2, sr2 = generer_copie(['Et voici la même voix, sur une autre phrase, pour vérifier que tout marche.'], E / 'reference.wav', phrase)[0]
+    finally: _pas_force = None
     return round((time.time() - t) / max(0.5, len(w2) / sr2), 1)
 
 
@@ -418,7 +444,7 @@ def _calculer(**k):
     import io, contextlib, numpy as np
     m = charger()
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-        w = m.generate(cfg_value=GUIDAGE, inference_timesteps=PAS, **k)
+        w = m.generate(cfg_value=GUIDAGE, inference_timesteps=pas_lecture(), **k)
     return np.asarray(w, dtype='float32'), m.tts_model.sample_rate
 
 
@@ -887,9 +913,10 @@ def fabriquer(dossier, voix_id):
     for v in {x[0] for x in lignes}:
         if not preparer_voix(compte, v):
             print(f'La voix « {v} » n’est pas une voix gratuite de cette chaîne (voix/{v}/reference manque).'); sys.exit(1)
+    AV = dossier / 'voix_libre_avancement.json'   # où en est la voix, lu par la page (morceau n sur total)
+    AV.unlink(missing_ok=True)   # celui d'une voix arrêtée en route ferait croire qu'elle avance pendant qu'elle attend son tour
     systeme.tour('voix', str(dossier))
     debut = time.time(); sr0 = None; parts = []; notes = []; reprises = 0
-    AV = dossier / 'voix_libre_avancement.json'   # où en est la voix, lu par la page (morceau n sur total)
     def avance(fait): AV.write_text(json.dumps({'fait': fait, 'total': len(lignes), 'debut': debut}), encoding='utf-8')
     avance(0)
     refs = {}
@@ -908,7 +935,7 @@ def fabriquer(dossier, voix_id):
     tout = tout * min(1.0, 0.95 / pic)
     ecrire_wav(dossier / 'voix_libre.wav', tout, sr0)
     vers_mp3(dossier / 'voix_libre.wav', dossier / 'voix.mp3'); (dossier / 'voix_libre.wav').unlink()
-    info = {'moteur': 'qwen', 'voix': voix_id, 'modele': MODELE, 'pas': PAS, 'appareil': lire_etat().get('appareil'),
+    info = {'moteur': 'qwen', 'voix': voix_id, 'modele': MODELE, 'pas': pas_lecture(), 'appareil': lire_etat().get('appareil'),
             'duree': round(len(tout) / sr0, 1), 'calcul_s': round(time.time() - debut), 'morceaux': len(notes), 'reprises': reprises,
             'notes': notes, 'faible': [i + 1 for i, x in enumerate(notes) if x < 0.88]}
     (dossier / 'voix_libre.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf-8')

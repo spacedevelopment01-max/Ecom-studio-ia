@@ -460,6 +460,7 @@ async function traiter(d, poste) {
 		}
 	}
 	modifier(d.compte, (e) => { const x = e.demandes.find((y) => y.id === d.id); if (x && x.statut === 'en_attente') x.statut = 'en_cours'; });
+	if (d.type === 'payer_voix' && Number(d.prix) === 0 && voixDirectePossible(d)) { await voixGratuiteDirecte(d, poste); fermer(); return; }
 	const consigne = `Tu travailles en coulisses pour Clap : l'utilisateur ne voit pas ce que tu écris ici, il ne voit que la page. Traite UNE seule demande, exactement comme le dit CLAUDE.md, puis arrête-toi (pas de boucle avec attendre.py).
 1. Relis donnees/gouts.md et donnees/comptes/${d.compte}/gouts.md (s'ils existent) : ils passent avant tout.
 2. Fais le travail de la demande ci-dessous, dans le compte « ${d.compte} » : ajoute --compte ${d.compte} à chaque commande outils/etat.py. Utilise « ${PYN} » pour lancer les outils.
@@ -512,11 +513,14 @@ function noterDuree(cle, s) {
 	if (!(s > 5 && s < 4 * 3600)) return;
 	try { const t = json(FICHIER_DUREES, {}); t[cle] = [...(t[cle] || []), Math.round(s)].slice(-12); ecrireJson(FICHIER_DUREES, t); } catch {}
 }
+// la vitesse de la voix gratuite (secondes de calcul par seconde de voix), mesurée à 30 étapes à l'installation : sur un ordinateur
+// lent (12 et plus), elle lit avec 10 étapes depuis 2.88, environ deux fois plus vite (voix_libre.py, pas_lecture)
+const vitesseVoixLibre = (v) => { v = Number(v) || 0; return v >= 12 ? Math.round(v * 5) / 10 : v; };
 function dureePrevue(cle) {
 	const L = [...(json(FICHIER_DUREES, {})[cle] || [])].sort((a, b) => a - b);
 	if (L.length >= 2) return L[Math.floor(L.length / 2)];
 	// la voix gratuite : d'après la vitesse mesurée sur CET ordinateur à l'installation (secondes de calcul par seconde de voix)
-	const v = Number(json(FICHIER_VOIX_LIBRE, {}).vitesse) || 0;
+	const v = vitesseVoixLibre(json(FICHIER_VOIX_LIBRE, {}).vitesse);
 	const nv = /^voix_gratuites(?::([123]))?$/.exec(cle);
 	if (nv && v) return 120 + Number(nv[1] || 3) * (60 + 15 * v * 2);   // n voix de ~15 s, avec le modèle qui crée (plus lourd)
 	if (nv) return Math.round(DUREES_DEFAUT.voix_gratuites * (0.4 + 0.2 * Number(nv[1] || 3)));
@@ -546,6 +550,52 @@ function avancementPoste(p) {
 	const pct = Math.round(Math.min(97, Math.max(2, p.plancher || 0, 100 * ecoule / p.prevue)));
 	const restant = ecoule > p.prevue * 1.1 ? null : Math.max(10, Math.round(Math.max(p.prevue - ecoule, p.prevue * (100 - pct) / 100)));
 	return {pct, restant_s: restant, detail};
+}
+// ——— la voix gratuite fabriquée par Clap lui-même (2.88). Elle prend souvent plus de 10 minutes sur un ordinateur sans carte
+// graphique ; lancée par Claude, elle était coupée au bout de 10 minutes (la limite de ses commandes) et la vidéo finissait sur
+// « La voix n'a pas pu se faire » (propriétaire et son client, 6 décembre 2026). Clap la lance donc lui-même, sans limite de temps,
+// puis le montage part à Claude comme d'habitude. Jamais un appel payant ici : voix.py est d'abord lancé sans --oui, et la voix
+// n'est fabriquée que s'il répond qu'elle est gratuite (« Rien à payer. »). ———
+function voixDirectePossible(d) {
+	if (!idSur(d.video) || d.direct === false) return false;
+	const e = lire(d.compte), v = e.videos?.[d.video];
+	if (!v || v.voix?.fichier || voixSurDisque(d.compte, d.video)) return false;
+	if (d.accroche != null && v.accroche_choisie != null && Number(d.accroche) !== Number(v.accroche_choisie)) return false;   // Claude réécrit d'abord
+	const dv = path.join(dossier(d.compte), 'videos', d.video);
+	if (!fs.existsSync(path.join(dv, 'texte_joue.txt')) && !fs.existsSync(path.join(dv, 'dialogue.json'))) return false;
+	// une chaîne qui a une troupe, et une vidéo qui n'a pas encore sa voix : Claude la choisit dans la troupe avant de lire
+	if ((e.troupe || []).length && !v.voix_video && !fs.existsSync(path.join(dv, 'reglages.json'))) return false;
+	return true;
+}
+function lancerVoix(args, poste) {
+	return new Promise((ok) => { let out = '';
+		const p = spawn(PY, [path.join(RACINE, 'outils', 'voix.py'), ...args], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
+		if (poste) poste.processus = p;
+		p.stdout.on('data', (b) => (out += b)); p.stderr.on('data', (b) => (out += b));
+		p.on('error', (e) => ok({code: -1, out: String(e)}));
+		p.on('close', (code) => { if (poste && poste.processus === p) poste.processus = null; ok({code, out}); }); });
+}
+async function voixGratuiteDirecte(d, poste) {
+	const dv = path.join(dossier(d.compte), 'videos', d.video), debut = Date.now();
+	poste.derniere = 'enregistre la voix';
+	const essai = await lancerVoix([dv], null);
+	let r = null;
+	if (/Rien à payer\./.test(essai.out)) r = await lancerVoix([dv, '--oui', ...(d.source === 'pilote' ? ['--pilote'] : [])], poste);
+	const faite = !!voixSurDisque(d.compte, d.video);
+	journal('voix gratuite par Clap', d.compte, d.video, faite ? 'faite' : 'ratée', r ? 'code ' + r.code : 'pas gratuite', String((r || essai).out).trim().split('\n').slice(-3).join(' | ').slice(0, 400));
+	if (faite) noterDuree('payer_voix:gratuite', (Date.now() - debut) / 1000);
+	modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
+		if (faite) {
+			y.statut = 'faite'; y.reponse = VOIX_DEJA_FAITE;
+			e.demandes.push({type: 'monter', video: d.video, source: 'voix_deja_payee', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: d.compte});
+		} else if (chef.arret) y.statut = 'en_attente';   // Clap quitté pendant la voix : elle reprendra
+		else if (!r) { y.statut = 'en_attente'; y.direct = false; }   // pas une voix gratuite pour voix.py : Claude s'en charge
+		else if (!y.relance) { y.statut = 'en_attente'; y.relance = 1; y.reponse = 'Je refais la voix : elle s’était arrêtée avant la fin (rien n’est payé).'; }
+		else {
+			const msg = String(r.out).trim().split('\n').map((l) => l.trim()).filter((l) => l && !/^(Traceback|  File|\s)/.test(l)).pop() || '';
+			y.statut = 'erreur'; y.reponse = 'La voix gratuite n’a pas pu se faire. ' + (msg && msg.length < 300 && !/Error|Exception/.test(msg) ? msg + ' ' : '') + 'Rien n’est payé : réessaie avec « Je fabrique la voix ».';
+		}
+	});
 }
 /** un travail sans étapes connues (installation, copie de voix, réparation) : le temps écoulé sur le temps habituel */
 function avancementTemps(depuis, prevue) {
@@ -1386,7 +1436,7 @@ function etatVoixLibre() {
 	if ((f.etat === 'installation' || f.etat === 'essai') && !installVoix && f.pid && !vivant(f.pid)) { f.etat = 'erreur'; f.erreur = 'L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.'; }
 	const ancienne = voixLibreAncienne(f);
 	return {...(materielVoix || {}), etat: ancienne ? 'absente' : f.etat || 'absente', etape: f.etape || null, pourcent: f.pourcent || 0, erreur: f.erreur || null,
-		vitesse: f.vitesse || null, appareil: f.appareil || materielVoix?.appareil || null,
+		vitesse: vitesseVoixLibre(f.vitesse) || null, appareil: f.appareil || materielVoix?.appareil || null,
 		prete: f.etat === 'prete' && !ancienne, en_cours: f.etat === 'installation' || f.etat === 'essai', ancienne,
 		// remplace : la voix d'avant (Qwen) est en train d'être remplacée par la nouvelle (la page le dit)
 		remplace: (f.etat === 'installation' || f.etat === 'essai') && !!f.remplace,

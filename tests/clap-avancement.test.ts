@@ -59,7 +59,8 @@ describe("l'avancement d'un travail", () => {
 
 describe("la voix gratuite : le temps prévu suit la vitesse de l'ordinateur", () => {
   it("créer 3 voix sur un ordinateur lent prend plus longtemps, et la barre dit quelle voix se crée", () => {
-    const lent = calcul({"/d/voix-libre.json": {vitesse: 20}}), vif = calcul({"/d/voix-libre.json": {vitesse: 2}});
+    // 2.88 : au-delà de 12 s/s, la voix se calcule en 10 pas au lieu de 30 (deux fois plus vite) : 40 s/s mesurés = 20 s/s réels
+    const lent = calcul({"/d/voix-libre.json": {vitesse: 40}}), vif = calcul({"/d/voix-libre.json": {vitesse: 2}});
     expect(lent.dureePrevue("voix_gratuites")).toBeGreaterThan(vif.dureePrevue("voix_gratuites") * 3);
     expect(lent.dureePrevue("voix_gratuites")).toBeGreaterThan(1800);
     const a = lent.avancementPoste({travail: {type: "voix_gratuites", compte: "inconnu"}, depuis: ilYA(60), derniere: "travaille"});
