@@ -63,6 +63,22 @@ describe("le passage de VoxCPM2 à Qwen, tout seul, à la mise à jour", () => {
     expect(S).not.toMatch(/renouvelerVoix|relireVideosAnciennes|--renouveler/);
     expect(S).toContain("const MOTEUR_VOIX_LIBRE = 'qwen3';");
   });
+  it("pendant le passage, une voix gratuite à fabriquer attend au lieu d'échouer, puis repart ; les autres travaux continuent", () => {
+    const f = S.slice(S.indexOf("function voixEnChangement()"), S.indexOf("/** une voix gratuite d'une autre version encore installée"));
+    const essai = (etat: any, installe: boolean, d: any, langue = "fr", gratuite = true) => new Function("json", "FICHIER_VOIX_LIBRE", "installVoix", "voixLibreAncienne", "vivant", "voixGratuite", "LANGUES_SECOURS", "reglagesDe",
+      f + "\nreturn attendVoixGratuite;")(() => etat, "/f", installe ? {} : null, (x: any) => x.etat === "prete" && x.moteur !== "qwen3", () => true, () => gratuite,
+      ["nl"], () => ({ langue }))(d);
+    const voix = { type: "payer_voix", prix: 0, compte: "c" };
+    expect(essai({ etat: "prete", moteur: "voxcpm2" }, false, voix)).toBe(true);          // au démarrage, avant l'installation
+    expect(essai({ etat: "installation", pid: 12 }, true, voix)).toBe(true);              // pendant
+    expect(essai({ etat: "prete", moteur: "qwen3" }, false, voix)).toBe(false);           // après : elle repart
+    expect(essai({ etat: "erreur" }, false, voix)).toBe(false);                           // installation ratée : la demande dit pourquoi
+    expect(essai({ etat: "installation", pid: 12 }, true, { type: "voix_gratuites", compte: "c" })).toBe(true);
+    expect(essai({ etat: "installation", pid: 12 }, true, { type: "monter", compte: "c" })).toBe(false);
+    expect(essai({ etat: "installation", pid: 12 }, true, { type: "payer_voix", prix: 0.3, compte: "c" }, "fr", false)).toBe(false);
+    expect(essai({ etat: "installation", pid: 12 }, true, voix, "nl")).toBe(false);       // la voix de secours n'en dépend pas
+    expect(S).toContain("function peutDemarrer(d) {\n\tif (attendVoixGratuite(d)) return false;");
+  });
   it("le temps annoncé suit la vitesse mesurée, sans la division par deux des 10 étapes de VoxCPM2", () => {
     expect(S).toContain("const vitesseVoixLibre = (v) => Number(v) || 0;");
   });

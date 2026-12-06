@@ -720,6 +720,7 @@ function placeDe(d) {
 }
 /** cette demande peut-elle démarrer à côté de celles qui tournent ? */
 function peutDemarrer(d) {
+	if (attendVoixGratuite(d)) return false;
 	const p = placeDe(d);
 	for (const x of chef.postes.values()) {
 		if (x.travail?.id === d.id || x.cle === p.cle) return false;
@@ -1445,6 +1446,17 @@ function lireMaterielVoix() {
 		p.on('close', () => { try { const r = JSON.parse(out); materielVoix = {appareil: r.appareil, carte: r.carte, ram_go: r.ram_go, taille_go: r.taille_go, estimation: r.estimation, impossible: r.impossible}; } catch {} ok(materielVoix); }); });
 }
 const vivant = (pid) => { try { process.kill(Number(pid), 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+/** 2.90 : pendant que la voix gratuite change de version (installation lancée au démarrage), une voix gratuite à fabriquer
+ *  attend son tour au lieu d'échouer, puis repart toute seule ; de même pour créer des voix. Les langues de la voix de secours
+ *  n'en dépendent pas. Une installation ratée ne retient rien (la demande dit alors pourquoi). */
+function voixEnChangement() {
+	const f = json(FICHIER_VOIX_LIBRE, {});
+	return !!installVoix || voixLibreAncienne(f) || ((f.etat === 'installation' || f.etat === 'essai') && !!f.pid && vivant(f.pid));
+}
+function attendVoixGratuite(d) {
+	const voix = (d.type === 'payer_voix' && Number(d.prix) === 0 && voixGratuite(d.compte)) || d.type === 'voix_gratuites' || d.type === 'troupe_voix';
+	return voix && !LANGUES_SECOURS.includes(reglagesDe(d.compte).langue) && voixEnChangement();
+}
 /** une voix gratuite d'une autre version encore installée (VoxCPM2 de 2.81 à 2.89) : elle se refait toute seule en Qwen (gratuit) */
 const voixLibreAncienne = (f = json(FICHIER_VOIX_LIBRE, {})) => f.etat === 'prete' && f.moteur !== MOTEUR_VOIX_LIBRE;
 function etatVoixLibre() {
