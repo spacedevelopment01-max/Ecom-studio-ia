@@ -1,0 +1,200 @@
+// « Pub de ma boutique » (copie personnelle du vendeur) : les briques d'une publicité pour une boutique en ligne, aux couleurs
+// de la boutique. Le site se montre tel qu'il est (captures de modules/boutique/visiter.py) dans un téléphone qui défile,
+// un ordinateur ou une loupe ; les titres ont un mot surligné à la couleur de la marque ; les sous-titres sont ceux de la
+// marque (config.json : "sousTitres": "aucun", et <SousTitres> dans chaque plan). Exemple complet : modules/boutique/exemple.tsx.
+import React, {useEffect, useState} from 'react';
+import {AbsoluteFill, Img, OffthreadVideo, staticFile, useCurrentFrame, delayRender, continueRender, Easing, interpolate} from 'remotion';
+import minutage from '../../courante/minutage.json';
+
+const FPS = 30;
+const src = (s: string) => staticFile('courante/' + s.replace(/^\/+/, ''));
+const cl = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const doux = Easing.bezier(0.45, 0, 0.25, 1);
+const sortie = Easing.out(Easing.back(1.7));
+/** de 0 à 1 entre t0 et t0 + d (secondes), adouci */
+export const vient = (t: number, t0: number, d = 0.4) => doux(cl((t - t0) / d));
+const useT = () => useCurrentFrame() / FPS;
+
+// ——— la marque : couleurs et polices de la boutique (lues dans medias/boutique/couleurs.json) ———
+export type Marque = {
+	fond: string; fond2: string;     // le fond (foncé ou clair) et sa lumière
+	accent: string; surAccent: string; // la couleur des boutons du site, et celle du texte posé dessus
+	texte: string; doux: string;     // le texte principal, et le texte secondaire
+	titres: string; corps: string;   // les polices : Bricolage Grotesque, Baloo 2, Caladea, Instrument Sans, Inter ou Lilita
+};
+export const marque = (m: Partial<Marque> = {}): Marque => ({fond: '#0b0b10', fond2: '#1d2040', accent: '#ffd23f', surAccent: '#13152b', texte: '#ffffff', doux: '#a9abc4', titres: 'Bricolage Grotesque', corps: 'Instrument Sans', ...m});
+
+const POLICES: [string, string, string, string?][] = [['Bricolage Grotesque', 'polices/Bricolage-600.ttf', '600'], ['Bricolage Grotesque', 'polices/Bricolage-800.ttf', '800'],
+	['Baloo 2', 'polices/Baloo2-800.ttf', '800'], ['Caladea', 'polices/Caladea-700.ttf', '700'], ['Caladea', 'polices/Caladea-700-italique.ttf', '700', 'italic'],
+	['Instrument Sans', 'polices/Instrument-400.ttf', '400'], ['Instrument Sans', 'polices/Instrument-700.ttf', '700']];
+let polices: Promise<unknown> | null = null;
+const Polices: React.FC = () => {
+	const [h] = useState(() => delayRender('polices de la marque'));
+	useEffect(() => {
+		polices = polices || Promise.all(POLICES.map(([n, f, w, s]) => new FontFace(n, `url(${staticFile(f)})`, {weight: w, style: s || 'normal'}).load().then((ff) => { (document.fonts as any).add(ff); }).catch(() => {})));
+		polices.then(() => continueRender(h));
+	}, [h]);
+	return null;
+};
+const clair = (c: string) => { const m = c.replace('#', ''); const v = parseInt(m.length === 3 ? m.split('').map((x) => x + x).join('') : m, 16); return ((v >> 16) * 299 + ((v >> 8) & 255) * 587 + (v & 255) * 114) / 1000 > 150; };
+
+/** le fond de chaque plan : la couleur de la marque, une lumière douce, une grille très discrète qui glisse */
+export const Decor: React.FC<{m: Marque; lumiere?: [number, number]}> = ({m, lumiere = [50, 32]}) => {
+	const t = useT(), c = clair(m.fond) ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.04)';
+	return (
+		<AbsoluteFill style={{background: `radial-gradient(110% 65% at ${lumiere[0]}% ${lumiere[1]}%, ${m.fond2} 0%, ${m.fond} 62%)`}}>
+			<Polices />
+			<AbsoluteFill style={{backgroundImage: `linear-gradient(${c} 1px, transparent 1px), linear-gradient(90deg, ${c} 1px, transparent 1px)`, backgroundSize: '90px 90px', backgroundPosition: `0 ${(t * 8) % 90}px`, maskImage: 'radial-gradient(85% 65% at 50% 40%, #000 30%, transparent 100%)'}} />
+			<div style={{position: 'absolute', left: '50%', top: '38%', width: 900, height: 900, marginLeft: -450, marginTop: -450, borderRadius: 999, background: `radial-gradient(closest-side, ${m.accent}22, transparent)`, transform: `scale(${1 + 0.05 * Math.sin(t * 1.3)})`}} />
+		</AbsoluteFill>
+	);
+};
+
+/** le titre du plan : une petite étiquette, puis une ou deux lignes dont un mot est surligné à la couleur de la marque */
+export const Titre: React.FC<{m: Marque; etiquette?: string; avant?: string; mot?: string; apres?: string; t0?: number; y?: number; taille?: number; centre?: boolean; retour?: boolean}> = ({m, etiquette, avant = '', mot, apres, t0 = 0, y = 110, taille = 70, centre, retour}) => {
+	const t = useT(), a = vient(t, t0, 0.35);
+	return (
+		<div style={{position: 'absolute', left: 64, right: 64, top: y, textAlign: centre ? 'center' : 'left', opacity: a, transform: `translateY(${(1 - a) * 26}px)`}}>
+			{etiquette ? <div style={{font: `700 24px '${m.corps}'`, letterSpacing: '0.24em', textTransform: 'uppercase', color: m.accent, marginBottom: 14}}>{etiquette}</div> : null}
+			<div style={{font: `800 ${taille}px/1.06 '${m.titres}'`, color: m.texte, letterSpacing: '-0.02em'}}>
+				{avant}{mot ? <>{retour ? <br /> : avant ? ' ' : ''}<span style={{background: m.accent, color: m.surAccent, padding: '0 14px', borderRadius: 12, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone'}}>{mot}</span></> : null}{apres ? ' ' + apres : ''}
+			</div>
+		</div>
+	);
+};
+
+/** une grande phrase au centre de l'écran (l'accroche, une promesse) ; ses mots arrivent un à un */
+export const Grand: React.FC<{m: Marque; texte: string; mot?: string; t0?: number; y?: number; taille?: number}> = ({m, texte, mot, t0 = 0, y = 620, taille = 112}) => {
+	const t = useT(), mots = texte.split(' ');
+	return (
+		<div style={{position: 'absolute', left: 60, right: 60, top: y, textAlign: 'center', font: `800 ${taille}px/1.04 '${m.titres}'`, color: m.texte, letterSpacing: '-0.03em'}}>
+			{mots.map((w, i) => { const a = vient(t, t0 + i * 0.07, 0.3), fort = mot && mot.split(' ').includes(w.replace(/[.,!?…]/g, ''));
+				return <span key={i} style={{display: 'inline-block', margin: '0 0.12em', opacity: a, transform: `translateY(${(1 - a) * 40}px) scale(${0.9 + 0.1 * sortie(a)})`, ...(fort ? {background: m.accent, color: m.surAccent, padding: '0 0.14em', borderRadius: 14} : {})}}>{w}</span>; })}
+		</div>
+	);
+};
+
+type Defile = [number, number][];  // [temps du plan en secondes, position dans la page en pixels du site (une page de 390 px de large)]
+const position = (d: Defile | undefined, t: number) => {
+	if (!d || !d.length) return 0; if (t <= d[0][0]) return d[0][1];
+	for (let i = 1; i < d.length; i++) if (t <= d[i][0]) { const [a, ya] = d[i - 1], [b, yb] = d[i]; return ya + (yb - ya) * doux(cl((t - a) / Math.max(0.01, b - a))); }
+	return d[d.length - 1][1];
+};
+/** un téléphone qui montre le site : une capture (src), toute la page qui défile (src = page-entiere.jpg + defile), ou une vidéo du site.
+ *  x, y = le milieu du haut du téléphone ; l = sa largeur. L'écran fait 390 × 844 pixels du site. */
+export const Telephone: React.FC<{src?: string; video?: string; defile?: Defile; x?: number; y?: number; l?: number; t0?: number; incline?: number; reflet?: boolean}> = ({src: s, video, defile, x = 540, y = 330, l = 500, t0 = 0, incline = 0, reflet = true}) => {
+	const t = useT(), a = vient(t, t0, 0.5), bord = l * 0.035, el = l - 2 * bord, eh = el * 844 / 390, k = el / 390;
+	return (
+		<div style={{position: 'absolute', left: x - l / 2, top: y, width: l, height: eh + 2 * bord, borderRadius: l * 0.13, background: 'linear-gradient(160deg, #2a2d3a, #07080d 40%)', padding: bord,
+			boxShadow: '0 60px 120px -30px rgba(0,0,0,.85), 0 0 0 2px rgba(255,255,255,.13) inset', opacity: cl(a * 1.5), transform: `translateY(${(1 - a) * 90}px) rotate(${incline * (1 - 0.3 * a)}deg) scale(${0.94 + 0.06 * a})`}}>
+			<div style={{position: 'relative', width: el, height: eh, borderRadius: l * 0.1, overflow: 'hidden', background: '#000'}}>
+				{video ? <OffthreadVideo src={src(video)} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+					: s ? <Img src={src(s)} style={{position: 'absolute', left: 0, top: -position(defile, t) * k, width: el, maxWidth: 'none'}} /> : null}
+				<div style={{position: 'absolute', left: '50%', top: el * 0.025, width: el * 0.3, height: el * 0.08, marginLeft: -el * 0.15, borderRadius: 99, background: '#000'}} />
+				{reflet ? <div style={{position: 'absolute', inset: 0, background: 'linear-gradient(115deg, rgba(255,255,255,.10) 0%, transparent 28%)', pointerEvents: 'none'}} /> : null}
+			</div>
+		</div>
+	);
+};
+
+/** un ordinateur portable qui montre le haut du site (ordinateur.jpg) ; x, y = le milieu du haut de l'écran, l = sa largeur */
+export const Ordinateur: React.FC<{src: string; x?: number; y?: number; l?: number; t0?: number}> = ({src: s, x = 540, y = 520, l = 940, t0 = 0}) => {
+	const t = useT(), a = vient(t, t0, 0.5), h = l * 0.625, z = 1 + 0.04 * cl((t - t0) / 6);
+	return (
+		<div style={{position: 'absolute', left: x - l / 2, top: y, width: l, opacity: cl(a * 1.5), transform: `translateY(${(1 - a) * 70}px)`}}>
+			<div style={{width: l, height: h, borderRadius: 22, background: '#0b0c12', padding: 16, boxShadow: '0 50px 100px -30px rgba(0,0,0,.85), 0 0 0 2px rgba(255,255,255,.12) inset'}}>
+				<div style={{width: '100%', height: '100%', borderRadius: 8, overflow: 'hidden'}}><Img src={src(s)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top', transform: `scale(${z})`, transformOrigin: '50% 0'}} /></div>
+			</div>
+			<div style={{width: l * 1.12, height: 26, marginLeft: -l * 0.06, borderRadius: '0 0 30px 30px', background: 'linear-gradient(#3a3d4a, #15161d)'}} />
+		</div>
+	);
+};
+
+export type Cam = {x: number; y: number; k: number};  // le point regardé, en pixels du site (page de 390 px de large), et le grossissement
+/** une loupe sur la page : un cadre arrondi où la caméra passe de A à B (puis C) dans la page entière (page-entiere.jpg) */
+export const Loupe: React.FC<{m: Marque; src: string; A: Cam; B?: Cam; C?: Cam; tB?: number; tC?: number; x?: number; y?: number; l?: number; h?: number; t0?: number; titre?: string}> = ({m, src: s, A, B, C, tB = 3, tC, x = 60, y = 330, l = 960, h = 900, t0 = 0, titre}) => {
+	const t = useT(), a = vient(t, t0, 0.45);
+	let c = A; if (B) { const u = doux(cl((t - t0) / Math.max(0.1, tB - t0))); c = {x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u, k: A.k + (B.k - A.k) * u}; }
+	if (B && C && tC !== undefined) { const v = doux(cl((t - tC) / 0.8)); c = {x: c.x + (C.x - c.x) * v, y: c.y + (C.y - c.y) * v, k: c.k + (C.k - c.k) * v}; }
+	const barre = titre ? 58 : 0, vh = h - barre, K = c.k * (l / 390);
+	return (
+		<div style={{position: 'absolute', left: x, top: y, width: l, height: h, borderRadius: 30, overflow: 'hidden', background: m.fond, boxShadow: '0 50px 120px -30px rgba(0,0,0,.85), 0 0 0 1.5px rgba(255,255,255,.1)', opacity: cl(a * 1.6), transform: `translateY(${(1 - a) * 60}px) scale(${0.95 + 0.05 * a})`}}>
+			{titre ? <div style={{height: barre, display: 'flex', alignItems: 'center', gap: 11, padding: '0 24px', background: 'rgba(255,255,255,.05)', font: `600 22px '${m.corps}'`, color: m.doux}}>{['#ff5f57', '#febc2e', '#28c840'].map((q) => <div key={q} style={{width: 14, height: 14, borderRadius: 8, background: q}} />)}<span style={{marginLeft: 12}}>{titre}</span></div> : null}
+			<div style={{position: 'absolute', left: 0, top: barre, width: l, height: vh, overflow: 'hidden'}}>
+				<Img src={src(s)} style={{position: 'absolute', left: l / 2 - c.x * K, top: vh / 2 - c.y * K, width: 390 * K, maxWidth: 'none'}} />
+			</div>
+		</div>
+	);
+};
+
+/** une image du site (produit, photo) en grande carte qui respire */
+export const Photo: React.FC<{src: string; x?: number; y?: number; l?: number; h?: number; t0?: number; legende?: string; m?: Marque; cadrage?: string}> = ({src: s, x = 90, y = 360, l = 900, h = 900, t0 = 0, legende, m, cadrage = 'center'}) => {
+	const t = useT(), a = vient(t, t0, 0.45), z = 1.04 + 0.06 * cl((t - t0) / 6);
+	return (
+		<div style={{position: 'absolute', left: x, top: y, width: l, height: h, borderRadius: 34, overflow: 'hidden', boxShadow: '0 50px 110px -30px rgba(0,0,0,.85)', opacity: cl(a * 1.5), transform: `translateY(${(1 - a) * 60}px)`}}>
+			<Img src={src(s)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: cadrage, transform: `scale(${z})`}} />
+			{legende && m ? <div style={{position: 'absolute', left: 24, bottom: 24, padding: '12px 24px', borderRadius: 999, background: m.accent, color: m.surAccent, font: `800 38px '${m.titres}'`}}>{legende}</div> : null}
+		</div>
+	);
+};
+
+/** une liste de points qui s'allument un à un (chaque point à son temps, en secondes du plan) */
+export const Puces: React.FC<{m: Marque; points: [number, string][]; y?: number; taille?: number}> = ({m, points, y = 1060, taille = 52}) => {
+	const t = useT();
+	return (
+		<div style={{position: 'absolute', left: 90, right: 90, top: y, display: 'flex', flexDirection: 'column', gap: 22}}>
+			{points.map(([t0, texte], i) => { const a = vient(t, t0, 0.3); return (
+				<div key={i} style={{display: 'flex', alignItems: 'center', gap: 24, opacity: a, transform: `translateX(${(1 - a) * -40}px)`}}>
+					<div style={{width: taille * 1.2, height: taille * 1.2, flex: 'none', borderRadius: 999, background: m.accent, color: m.surAccent, display: 'grid', placeItems: 'center', font: `800 ${taille * 0.7}px '${m.titres}'`, transform: `scale(${0.6 + 0.4 * sortie(a)})`}}>✓</div>
+					<div style={{font: `700 ${taille}px/1.12 '${m.corps}'`, color: m.texte}}>{texte}</div>
+				</div>); })}
+		</div>
+	);
+};
+
+/** un tampon qui s'écrase sur l'image (« GRATUIT », « LIVRÉ ») : un mot fort, rarement */
+export const Tampon: React.FC<{m: Marque; texte: string; t0: number; x?: number; y?: number}> = ({m, texte, t0, x = 540, y = 760}) => {
+	const t = useT(), u = cl((t - t0) / 0.18); if (u <= 0) return null;
+	return <div style={{position: 'absolute', left: x, top: y, transform: `translate(-50%,-50%) rotate(-8deg) scale(${1.8 - 0.8 * sortie(u)})`, opacity: u, border: `8px solid ${m.accent}`, color: m.accent, borderRadius: 18, padding: '8px 32px', font: `800 80px '${m.titres}'`, whiteSpace: 'nowrap', background: 'rgba(0,0,0,.45)', boxShadow: `0 0 50px ${m.accent}55`}}>{texte}</div>;
+};
+
+/** la fin : le logo (capture ou fichier), une phrase, et le bouton qui dit où cliquer */
+export const Fin: React.FC<{m: Marque; logo?: string; nom?: string; phrase?: string; bouton: string; t0?: number; tBouton?: number}> = ({m, logo, nom, phrase, bouton, t0 = 0, tBouton = 0.8}) => {
+	const t = useT(), a = vient(t, t0, 0.45), b = vient(t, t0 + tBouton, 0.35);
+	return (
+		<div style={{position: 'absolute', left: 0, right: 0, top: 430, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 44, opacity: a, transform: `scale(${0.9 + 0.1 * sortie(a)})`}}>
+			{logo ? <Img src={src(logo)} style={{maxWidth: 760, maxHeight: 260, objectFit: 'contain', mixBlendMode: clair(m.fond) ? 'darken' : 'lighten'}} /> : <div style={{font: `800 170px '${m.titres}'`, color: m.texte, letterSpacing: '-0.05em'}}>{nom}</div>}
+			{phrase ? <div style={{font: `700 54px/1.15 '${m.corps}'`, color: m.doux, textAlign: 'center', maxWidth: 900}}>{phrase}</div> : null}
+			<div style={{opacity: b, transform: `translateY(${(1 - b) * 30}px)`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14}}>
+				<div style={{padding: '28px 56px', borderRadius: 999, background: m.accent, color: m.surAccent, font: `800 62px '${m.titres}'`, letterSpacing: '-0.02em', boxShadow: `0 20px 70px -10px ${m.accent}88`, whiteSpace: 'nowrap'}}>{bouton}</div>
+				<svg width={100} height={100} viewBox="0 0 90 90" style={{transform: `translateY(${Math.abs(Math.sin(t * 5)) * 18}px)`}}><path d="M45 8 L45 70 M18 46 L45 74 L72 46" stroke={m.accent} strokeWidth={12} fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+			</div>
+		</div>
+	);
+};
+
+// ——— les sous-titres de la marque : les mots s'allument, celui qu'on dit est posé sur la couleur de la marque ———
+type Mot = {w: string; s: number; e: number};
+const MOTS: Mot[] = ((minutage as any).mots || []).filter((x: Mot) => x.w.trim());
+const GROUPES = (() => {
+	const G: {de: number; a: number; mots: number[]}[] = []; let cur: number[] = [];
+	MOTS.forEach((x, i) => {
+		cur.push(i); const long = cur.reduce((s, k) => s + MOTS[k].w.length + 1, 0), suiv = MOTS[i + 1];
+		if (/[.?!…:;,]$/.test(x.w) || cur.length >= 4 || long > 18 || !suiv || suiv.s - x.e > 0.3) { G.push({de: MOTS[cur[0]].s, a: x.e, mots: cur}); cur = []; }
+	});
+	G.forEach((g, i) => { g.a = G[i + 1] ? Math.min(G[i + 1].de, g.a + 0.4) : g.a + 0.6; });
+	return G;
+})();
+/** à mettre dans CHAQUE plan (« debut » = le début du plan en secondes de la vidéo, pour retrouver les mots) ; y = le haut des sous-titres */
+export const SousTitres: React.FC<{m: Marque; debut: number; y?: number; taille?: number}> = ({m, debut, y = 1460, taille = 70}) => {
+	const t = useT() + debut, g = GROUPES.find((x) => t >= x.de - 0.03 && t < x.a);
+	if (!g) return null;
+	const a = interpolate(t, [g.de - 0.03, g.de + 0.07], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+	return (
+		<div style={{position: 'absolute', left: 50, width: 980, top: y, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: taille * 0.22, rowGap: 8,
+			font: `800 ${taille}px/1.15 '${m.titres}'`, letterSpacing: '-0.02em', opacity: a, transform: `translateY(${(1 - a) * 10}px)`}}>
+			{g.mots.map((k) => { const x = MOTS[k], dit = t >= x.s - 0.02, actuel = dit && (MOTS[k + 1] ? t < MOTS[k + 1].s - 0.02 : true);
+				return <span key={k} style={{display: 'inline-block', padding: '0 10px', borderRadius: 10, background: actuel ? m.accent : 'transparent', color: actuel ? m.surAccent : m.texte, opacity: dit ? 1 : 0.35, textShadow: actuel ? 'none' : '0 4px 18px rgba(0,0,0,.5)'}}>{x.w}</span>; })}
+		</div>
+	);
+};

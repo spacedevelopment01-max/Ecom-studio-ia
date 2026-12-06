@@ -101,7 +101,7 @@ const categoriesValides = (L, avant = [], libres = []) => [...new Set((Array.isA
 	.slice(0, Math.max(CH.CLAP_SUJETS_MAX, (Array.isArray(avant) ? avant : []).filter((x) => sujetConnu(x, libres)).length));
 /** le nom d'un sujet (un des 50, ou le texte d'un sujet libre) */
 const nomSujet = (x, libres = []) => CATEGORIES[x]?.[0] || libres.find((l) => 'libre:' + l.id === x)?.texte || x;
-const stylesPermis = () => [...CH.CLAP_STYLES.map((x) => x[0]), ...(modulesCharges.has('3d') ? ['3d'] : [])];
+const stylesPermis = () => [...CH.CLAP_STYLES.map((x) => x[0]), ...['3d', 'boutique'].filter((id) => modulesCharges.has(id))];   // boutique : copie du vendeur seulement
 const stylesValides = (L) => [...new Set((Array.isArray(L) ? L : []).filter((x) => stylesPermis().includes(x)))];
 const TONS_CHAINE = ['tout_public', 'piquant', 'decale'];
 /** La mise en route (bande_annonce sans « partie ») : une phrase, ou des choix faits en cliquant (des sujets et/ou des styles
