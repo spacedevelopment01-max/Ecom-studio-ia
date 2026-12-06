@@ -239,3 +239,178 @@ describe("le temps restant de l'installation de la voix ne promet rien qu'on ne 
     expect(V2).toContain("pourcent=93, essai_debut=time.time())");
   });
 });
+
+// Clap 2.92 (« Tu fais pas qu'une video ») : l'invitation à Pilote disait « chaque jour je fais 1 vidéo » sur une chaîne réglée à
+// 1 vidéo par jour, comme si Pilote n'en faisait qu'une.
+describe("l'invitation à Pilote dit qu'il fait toutes les vidéos du programme (2.92)", () => {
+  const P3 = lire("app/page.html");
+  const bloc = P3.slice(P3.indexOf("Et si je m’occupais de tout ?"), P3.indexOf("if (G.dialogue !== 'pilote')"));
+  it("toutes les vidéos du programme, jusqu'à 4 par jour, et le réglage actuel", () => {
+    expect(bloc).toContain("<b>toutes les vidéos de ton programme</b>, jusqu’à 4 par jour (${c.n} par jour pour l’instant, tu choisis combien)");
+    expect(bloc).not.toContain("chaque jour je fais <b>${c.n} vidéo");
+    expect(P3).toContain("[1, 2, 3, 4].map((n) =>");
+  });
+});
+
+// Clap 2.92 (« Il est sancer y avoir une image à gauche », chez un client) : les accroches s'écrivaient sans leur première image
+// (la consigne disait « quand c'est possible, sinon rien »), et la page montrait des mots à la place.
+describe("chaque accroche a sa première image (2.92)", () => {
+  const essai = (code: string) => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap292-"));
+    const r = py(`import sys, pathlib; sys.argv = ['etat.py']
+import etat; etat.F = pathlib.Path(${JSON.stringify(d)}) / 'etat.json'
+(etat.F.parent / 'videos' / 'v1').mkdir(parents=True); (etat.F.parent / 'videos' / 'v1' / 'accroche-1.png').write_bytes(b'png')
+${code}`);
+    expect(r.stderr).toBe("");
+    return r.stdout.trim().split("\n");
+  };
+  it("une accroche sans image, ou avec une image introuvable, est refusée ; les trois avec image passent", () => {
+    const r = essai(`ok = {'apercu': 'videos/v1/accroche-1.png'}
+print(etat.accroches_sans_image('v1', [ok, {'texte': 'b'}, {'apercu': 'videos/v1/accroche-3.png'}], {}))
+print(etat.accroches_sans_image('v1', [ok, ok, ok], {}))
+print(etat.accroches_sans_image('v1', [{'texte': 'a'}], {'video': {'fichier': 'x'}}))
+print(etat.accroches_sans_image('v1', [{'texte': 'a'}], {'apercu_impossible': 'le moteur vidéo ne marche pas'}))`);
+    expect(r).toEqual(["[2, 3]", "[]", "[]", "[]"]);
+  });
+  it("etat.py refuse d'écrire, par « video » comme par « ecrire », et dit quoi faire", () => {
+    const e = lire("outils/etat.py");
+    expect(e).toContain("if sans: print(MSG_SANS_IMAGE.format(n=', '.join(map(str, sans)), vid=a[1])); sys.exit(2)");
+    expect(e).toContain("m = re.fullmatch(r'videos\\.([^.]+)\\.accroches', a[1])");
+    expect(e).toContain("python outils/moteur.py --reparer, puis réessaie");
+  });
+  it("la consigne dit « toujours, pour chacune des 3 », et la page montre la raison quand le moteur ne peut pas dessiner", () => {
+    expect(lire("CLAUDE.md")).toContain("la première image faite avec `outils/apercu.py`, **toujours, pour chacune des 3**");
+    expect(lire("CLAUDE.md")).not.toContain("quand c'est possible, sinon rien : la page affiche alors `image` en mots");
+    expect(lire("app/page.html")).toContain("Je n’ai pas pu dessiner les premières images : ${h(v.apercu_impossible)}");
+  });
+});
+
+// Clap 2.92 (« Ça fait 45 Minutes que ça tourne entre le vérifie le moteur vidéo et le contrôleur relit ») : pendant une
+// correction demandée par le contrôleur, la carte gardait « Je vérifie le moteur vidéo » ; elle ne disait pas non plus qu'il
+// s'agissait d'un nouveau tour de contrôle.
+describe("la carte dit le vrai travail pendant les corrections du contrôleur (2.92)", () => {
+  const S4 = lire("app/serveur.mjs"), P4 = lire("app/page.html");
+  it("une fois le moteur prêt, l'étiquette « vérifie le moteur vidéo » laisse la place au travail de la demande", () => {
+    const i = S4.indexOf("poste.derniere = 'vérifie le moteur vidéo';");
+    const bloc = S4.slice(i, S4.indexOf("modifier(d.compte, (e) => { const x = e.demandes.find((y) => y.id === d.id); if (x && x.statut === 'en_attente') x.statut = 'en_cours'; });", i));
+    expect(bloc).toContain("poste.derniere = 'lit ta demande';");
+    expect(P4).toContain("if (po && po.derniere && !/lit ta demande|met la page/.test(po.derniere)) return elision(po.derniere) + '…';");
+  });
+  it("le contrôle d'une vidéo corrigée dit son tour, avec le même nombre de tours que le serveur", () => {
+    expect(S4).toContain("const TOURS_MAX = 2;");
+    expect(P4).toContain("const TOURS_CONTROLE = 2;");
+    expect(P4).toContain("`Le contrôleur relit la vidéo corrigée (tour ${k.tours + 1} sur ${TOURS_CONTROLE + 1})…`");
+  });
+});
+
+// Clap 2.92 (« si ça fait ça à l'infini c'est jamais fini ») : le contrôle ne peut plus tourner sans fin.
+describe("le contrôle d'une vidéo a un plafond qui ne saute jamais (2.92)", () => {
+  const S5 = lire("app/serveur.mjs");
+  const i = S5.indexOf("async function controler(");
+  const code = S5.slice(i, S5.indexOf("\n}\n", i) + 3);
+  const lancer = async (relecture: any, ctx: any, tours = 6, controle: any = undefined) => {
+    const etat: any = { videos: { v1: { id: "v1", controle } }, demandes: [] }, journaux: string[] = [], consignes: any[] = [];
+    const f = new Function("modifier", "journal", "outil", "json", "path", "fs", "RACINE", "claudeTache", "consigneRelecture", "noterConso", "chef", "noterDuree", "PYN", "nouvelId", "dossier", "TOURS_MAX", "PASSAGES_MAX",
+      code + "; return controler;")(
+      (_c: string, fn: any) => fn(etat), (...a: any[]) => journaux.push(a.join(" ")), async () => ({ code: 0, err: "" }),
+      (f: string) => (f.endsWith("verification.json") ? { problemes: [], planches: [] } : relecture),
+      { join: (...a: string[]) => a.join("/") }, { unlinkSync: () => {} }, "/r", async () => ctx, (...x: any[]) => { consignes.push(x); return ""; }, () => {}, { postes: new Map() }, () => {}, "python", () => "id", () => "/d", 2, 5);
+    const statuts: string[] = [];
+    for (let n = 0; n < tours; n++) {
+      await f({ c: "c", v: { ...etat.videos.v1 }, s: { video: "1", textes: "t" }, partiel: false }, {});
+      statuts.push(etat.videos.v1.controle.statut);
+    }
+    return { statuts, k: etat.videos.v1.controle, journaux, demandes: etat.demandes || [], consignes };
+  };
+  it("un relecteur qui ne finit jamais (déconnecté) : 5 passages, puis « À revoir » avec une phrase claire, et plus rien", async () => {
+    const { statuts, k, journaux } = await lancer(null, { deconnecte: true }, 7);
+    expect(statuts).toEqual(["a_refaire", "a_refaire", "a_refaire", "a_refaire", "a_refaire", "bloquee", "bloquee"]);
+    expect(k.resume).toContain("J’ai contrôlé cette vidéo 5 fois sans arriver au bout");
+    expect(journaux.filter((j) => j.includes("plafond atteint")).length).toBe(2);
+  });
+  it("un contrôle réussi remet le compte à zéro", async () => {
+    const { statuts, k } = await lancer({ problemes: [], resume: "ok", ok: true }, {}, 3);
+    expect(statuts).toEqual(["ok", "ok", "ok"]);
+    expect(k.passages).toBe(0);
+  });
+  it("« Recontrôler » repart de zéro (le compte disparaît)", () => {
+    expect(S5).toContain("else v.controle = {statut: 'a_refaire', tours: 0, echecs: 0};");
+    expect(lire("app/page.html")).toContain("!graves.length ? 'Je n’ai pas pu finir son contrôle.'");
+  });
+});
+
+// Clap 2.92 (« Peut être plus d'indulgence ou alors faire en sorte qu'il y ai moins d'erreur ») : seules les vraies fautes bloquent.
+describe("le contrôleur est indulgent et le fabricant vérifie avant (2.92)", () => {
+  const S6 = lire("app/serveur.mjs"), K = lire("CLAUDE.md");
+  const i = S6.indexOf("async function controler(");
+  const code = S6.slice(i, S6.indexOf("\n}\n", i) + 3);
+  const lancer = async (relecture: any, controle: any = undefined) => {
+    const etat: any = { videos: { v1: { id: "v1", controle } }, demandes: [] }, consignes: any[] = [];
+    const f = new Function("modifier", "journal", "outil", "json", "path", "fs", "RACINE", "claudeTache", "consigneRelecture", "noterConso", "chef", "noterDuree", "PYN", "nouvelId", "dossier", "TOURS_MAX", "PASSAGES_MAX",
+      code + "; return controler;")(
+      (_c: string, fn: any) => fn(etat), () => {}, async () => ({ code: 0, err: "" }),
+      (f: string) => (f.endsWith("verification.json") ? { problemes: [], planches: [] } : relecture),
+      { join: (...a: string[]) => a.join("/") }, { unlinkSync: () => {} }, "/r", async () => ({}), (...x: any[]) => { consignes.push(x); return ""; }, () => {}, { postes: new Map() }, () => {}, "python", () => "id", () => "/d", 2, 5);
+    await f({ c: "c", v: { ...etat.videos.v1 }, s: { video: "1", textes: "t" }, partiel: false }, {});
+    return { k: etat.videos.v1.controle, demandes: etat.demandes, consignes };
+  };
+  it("une remarque de rythme ou de goût du relecteur devient un conseil : la vidéo est validée, sans correction", async () => {
+    const { k, demandes } = await lancer({ ok: false, resume: "r", problemes: [{ gravite: "a_corriger", quoi: "rythme un peu lent" }] });
+    expect(k.statut).toBe("ok");
+    expect(k.problemes[0].gravite).toBe("a_regarder");
+    expect(demandes.length).toBe(0);
+  });
+  it("une vraie faute renvoie la vidéo en correction", async () => {
+    const { k, demandes } = await lancer({ ok: false, resume: "r", problemes: [{ gravite: "bloquant", quoi: "faute dans le titre affiché" }] });
+    expect(k.statut).toBe("correction");
+    expect(demandes[0].message).toContain("faute dans le titre affiché");
+  });
+  it("après une correction, le relecteur reçoit les problèmes d'avant à vérifier, et seulement eux", async () => {
+    const avant = { tours: 1, problemes: [{ gravite: "bloquant", quoi: "texte coupé" }, { gravite: "a_regarder", quoi: "goût" }] };
+    const { consignes } = await lancer({ ok: true, resume: "r", problemes: [] }, avant);
+    expect(consignes[0][3]).toEqual([{ gravite: "bloquant", quoi: "texte coupé" }]);
+    const premier = await lancer({ ok: true, resume: "r", problemes: [] });
+    expect(premier.consignes[0][3]).toEqual([]);
+  });
+  it("la consigne du relecteur dit d'être indulgent et ne connaît plus « a_corriger »", () => {
+    const j = S6.indexOf("function consigneRelecture("), cons = S6.slice(j, S6.indexOf("\n}\n", j));
+    expect(cons).toContain("SOIS INDULGENT");
+    expect(cons).toContain("C'EST UN CONTRÔLE APRÈS CORRECTION");
+    expect(cons).toContain("Dans le doute, c'est un conseil.");
+    expect(cons).not.toContain("a_corriger");
+  });
+  it("le fabricant reçoit la même liste à vérifier avant de finir", () => {
+    expect(K).toContain("puis regarde toi-même les planches `controle/planche-*.jpg` et vérifie ce que le contrôleur bloque");
+    expect(K).toContain("Il est indulgent : seules les vraies fautes bloquent");
+  });
+});
+
+// Clap 2.92 (« je peux même pas y arrêter ça tourne en rond ») : le client arrête le contrôle quand il veut.
+describe("« Arrêter le contrôle : elle me va comme ça » (2.92)", () => {
+  const S7 = lire("app/serveur.mjs"), H7 = lire("app/page.html");
+  it("un contrôle arrêté n'écrit plus rien par-dessus la décision du client, et ne demande aucune correction", async () => {
+    const i = S7.indexOf("async function controler(");
+    const code = S7.slice(i, S7.indexOf("\n}\n", i) + 3);
+    const etat: any = { videos: { v1: { id: "v1", controle: { statut: "acceptee" } } }, demandes: [] };
+    const poste: any = { cle: "c/video/v1" };
+    const f = new Function("modifier", "journal", "outil", "json", "path", "fs", "RACINE", "claudeTache", "consigneRelecture", "noterConso", "chef", "noterDuree", "PYN", "nouvelId", "dossier", "TOURS_MAX", "PASSAGES_MAX",
+      code + "; return controler;")(
+      (_c: string, fn: any) => fn(etat), () => {}, async () => ({ code: 0, err: "" }),
+      (f: string) => (f.endsWith("verification.json") ? { problemes: [], planches: [] } : { ok: false, resume: "r", problemes: [{ gravite: "bloquant", quoi: "x" }] }),
+      { join: (...a: string[]) => a.join("/") }, { unlinkSync: () => {} }, "/r", async () => { etat.videos.v1.controle = { statut: "acceptee" }; poste.arrete = true; return {}; }, () => "", () => {}, { postes: new Map() }, () => {}, "python", () => "id", () => "/d", 2, 5);
+    await f({ c: "c", v: { id: "v1" }, s: { video: "1", textes: "t" }, partiel: false }, poste);
+    expect(etat.videos.v1.controle.statut).toBe("acceptee");
+    expect(etat.demandes.length).toBe(0);
+  });
+  it("le serveur annule les corrections du contrôleur, arrête le travail en cours et accepte la vidéo", () => {
+    expect(S7).toContain("if (action === 'arreter') {");
+    expect(S7).toContain("d.source === 'controleur' && P.clapPendante(d)) { d.statut = 'annulee'; d.reponse = 'Arrêté par toi.'; annulees.add(d.id); }");
+    expect(S7).toContain("statut: 'acceptee', sig_video: s.video, sig_textes: s.textes, acceptee: new Date().toISOString(), passages: 0}");
+    expect(S7).toContain("if (ok && poste && (poste.travail?.type === 'controle' || annulees.has(poste.travail?.id))) { poste.arrete = true; if (poste.processus) tuer(poste.processus); }");
+  });
+  it("la carte montre le bouton et la vidéo pendant tout le contrôle", () => {
+    expect(H7).toContain("data-a=\"arreterControle\" data-id=\"${h(v.id)}\">Arrêter le contrôle : elle me va comme ça</button>");
+    expect(H7).toContain("poster('/api/controle', {video: b.dataset.id, action: 'arreter'})");
+    expect(H7).toContain("|| !E.chef?.actif || enControle(v))");
+  });
+});

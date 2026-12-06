@@ -458,6 +458,10 @@ async function traiter(d, poste) {
 			journal('moteur pas prêt : la demande attend', d.compte, d.id, d.type, (m.manque || []).join(','));
 			lancerReparation(); fermer(); return;
 		}
+		// 2.92 : le moteur est prêt ; la carte dit de nouveau le vrai travail (« Je corrige ce que le contrôleur a trouvé… »). Avant,
+		// « Je vérifie le moteur vidéo » restait affiché pendant toute une correction faite sans commande reconnue (chez un client,
+		// 45 minutes entre « vérifie le moteur vidéo » et « le contrôleur relit »).
+		poste.derniere = 'lit ta demande';
 	}
 	modifier(d.compte, (e) => { const x = e.demandes.find((y) => y.id === d.id); if (x && x.statut === 'en_attente') x.statut = 'en_cours'; });
 	if (d.type === 'payer_voix' && Number(d.prix) === 0 && voixDirectePossible(d)) { await voixGratuiteDirecte(d, poste); fermer(); return; }
@@ -610,6 +614,11 @@ function avancementTemps(depuis, prevue) {
 // 2. Un second Claude, qui n'a pas fabriqué la vidéo, la relit : faits, images seconde par seconde, quiz, fautes.
 // S'il y a des problèmes, Clap demande lui-même la correction au fabricant (2 tours au plus), puis recontrôle.
 const TOURS_MAX = 2;
+// 2.92 : un plafond qui ne saute jamais. Chez un client, le contrôle repartait en boucle (« si ça fait ça à l'infini c'est jamais
+// fini ») : un relecteur qui ne finit pas (déconnecté, limite du forfait) relançait le contrôle sans compter. Chaque contrôle qui
+// ne finit pas « ok » compte un passage ; au 5e, la carte s'arrête sur « À revoir » et le client décide (« Elle me va comme ça »
+// ou « Recontrôler », qui remet le compte à zéro). Un contrôle réussi remet aussi le compte à zéro.
+const PASSAGES_MAX = 5;
 const fichierVideo = (c, v) => v.video?.fichier && !/brouillon/.test(v.video.fichier) ? path.join(dossier(c), v.video.fichier) : null;
 function signature(c, v) {
 	const f = fichierVideo(c, v); if (!f) return null;
@@ -657,7 +666,7 @@ function consigneStyle(style, dv) {
 	if (style === 'preferes') return `Pour ces « Tu préfères » : aucun pourcentage de votes ni « la plupart des gens choisissent » (personne ne sait ce que les gens choisissent) ; les deux choix de chaque dilemme sont compris en une seconde.\n`;
 	return '';
 }
-function consigneRelecture(c, v, partiel) {
+function consigneRelecture(c, v, partiel, avant = []) {
 	const dv = `donnees/comptes/${c}/videos/${v.id}`;
 	const fiche = {id: v.id, titre: v.titre, style: v.style, categorie: v.categorie, duree: v.duree, publication: v.publication || null, faits: v.faits || null};
 	const libreV = CH.clapEstLibre(v.categorie) ? nomSujet(v.categorie, sujetsLibresValides(lire(c).sujets_libres)) : null;
@@ -674,16 +683,25 @@ Cherche :
 2. L'image : texte coupé ou qui sort de l'écran, texte qui en cache un autre, sous-titres qui cachent l'essentiel, faute d'orthographe dans un texte affiché, écran vide, image qui ne va pas avec ce que dit la voix à ce moment-là (compare le temps des planches avec phrases.txt), personnage ou objet coupé bizarrement, visage d'une personne réelle reconnaissable.
 3. Quiz et vrai ou faux : l'ouverture « Tu fais N/N ? » est là, et N est le vrai nombre de questions ; la bonne réponse n'est ni dite ni montrée avant la fin du compte à rebours ; chaque réponse donnée comme juste est juste ; chaque question (ou affirmation) se comprend seule, à la première lecture, par quelqu'un qui ne connaît pas le sujet : elle dit en clair de quoi elle parle et ce qu'elle demande. Une question qu'on ne comprend pas = bloquant (même si la corriger demande de changer les mots dits). Pareil pour l'explication donnée après chaque réponse : une vraie phrase, comprise seule par quelqu'un qui n'y connaît rien, sans mot de métier inexpliqué ni bout de phrase ; sinon = bloquant.
 4. Le texte : faute, phrase qu'on ne comprend pas, ton contraire aux goûts, aux catégories ou au ton de la chaîne, contenu interdit par CLAUDE.md (partie « Écrire »).
-5. L'accroche et la rétention (règles : recettes/ecriture.md) : dans les 2 premières secondes (planche 1, temps 0 et 1 s), la voix démarre, l'image est déjà l'histoire et un texte à l'écran dit l'enjeu ; quelque chose de nouveau à l'écran toutes les 2 à 4 s ; le mot fort de chaque phrase se voit quand il est dit ; la logique d'écriture du style est suivie. Ce qui se corrige sans nouvelle voix (images, textes à l'écran, rythme du montage) = « a_corriger » ; ce qui demanderait de changer les mots dits = « a_regarder ».`}
+5. L'accroche et la rétention (règles : recettes/ecriture.md) : dans les 2 premières secondes (planche 1, temps 0 et 1 s), la voix démarre, l'image est déjà l'histoire et un texte à l'écran dit l'enjeu ; quelque chose de nouveau à l'écran toutes les 2 à 4 s ; le mot fort de chaque phrase se voit quand il est dit ; la logique d'écriture du style est suivie. Ce point-là est toujours un conseil (« a_regarder ») : il ne bloque jamais la vidéo.`}
 6. La publication (si elle existe dans la fiche) : faute, titre qui promet autre chose que la vidéo, titre de plus de 100 caractères, plus de 5 hashtags, hashtags hors sujet.
+${avant.length ? `C'EST UN CONTRÔLE APRÈS CORRECTION. Au contrôle précédent, ces problèmes ont été signalés :\n${avant.map((p, i) => `${i + 1}. ${p.moment ? '[' + p.moment + '] ' : ''}${p.quoi}`).join('\n')}\nVérifie d'abord que chacun est corrigé (un problème pas corrigé reste « bloquant »). N'ajoute un problème nouveau que s'il est « bloquant » ; ne cherche pas de nouveaux détails.\n` : ''}SOIS INDULGENT : seules les vraies fautes sont « bloquant », c'est-à-dire ce qui ne doit pas être vu par un spectateur : un fait faux ou douteux présenté comme certain, un texte coupé, qui sort de l'écran ou en cache un autre, une faute d'orthographe dans un texte affiché ou dans la publication, un titre qui promet autre chose que la vidéo, un écran vide, une image qui contredit ce que dit la voix, une question ou une explication qu'on ne comprend pas, une réponse fausse, un contenu interdit, le visage reconnaissable d'une personne réelle. Tout le reste (rythme, goût, une image qu'on aurait pu choisir mieux, une accroche qu'on aurait pu rendre plus forte) est un conseil : « a_regarder ». Dans le doute, c'est un conseil.
 Écris ton rapport, et seulement lui, dans ${dv}/relecture.json :
-{"ok": true ou false, "resume": "une phrase simple pour l'utilisateur", "problemes": [{"gravite": "bloquant" ou "a_corriger" ou "a_regarder", "quoi": "le problème, en français simple", "moment": "12 s" (s'il se voit à un moment précis), "correction": "ce que le fabricant doit faire"}]}
-"ok" vaut true seulement s'il n'y a aucun problème « bloquant » ni « a_corriger ». Sois exigeant mais juste : une simple question de goût va en « a_regarder ». Puis arrête-toi.`;
+{"ok": true ou false, "resume": "une phrase simple pour l'utilisateur", "problemes": [{"gravite": "bloquant" ou "a_regarder", "quoi": "le problème, en français simple", "moment": "12 s" (s'il se voit à un moment précis), "correction": "ce que le fabricant doit faire"}]}
+"ok" vaut true seulement s'il n'y a aucun problème « bloquant ». Puis arrête-toi.`;
 }
 async function controler({c, v, s, partiel}, poste) {
 	const dv = path.join(dossier(c), 'videos', v.id), tours = v.controle?.tours || 0, echecs = v.controle?.echecs || 0;
-	const maj = (o) => modifier(c, (x) => { const vv = x.videos?.[v.id]; if (vv) vv.controle = {...(vv.controle || {}), ...o}; });
-	maj({statut: 'en_cours', depuis: new Date().toISOString(), sig_video: s.video, sig_textes: s.textes, tours, problemes: [], resume: ''});
+	// « Arrêter le contrôle » (poste.arrete) : plus rien n'est écrit, la décision du client reste
+	const maj = (o) => { if (poste.arrete) return; modifier(c, (x) => { const vv = x.videos?.[v.id]; if (vv) vv.controle = {...(vv.controle || {}), ...o}; }); };
+	const passages = (v.controle?.passages || 0) + 1;
+	// au tour d'après une correction, le relecteur vérifie ces problèmes-là et ne cherche pas de nouveaux détails
+	const avant = tours > 0 ? (v.controle?.problemes || []).filter((p) => p.gravite === 'bloquant' || p.gravite === 'a_corriger') : [];
+	if (passages > PASSAGES_MAX) {
+		journal('contrôle : plafond atteint', c, v.id, PASSAGES_MAX + ' passages');
+		return maj({statut: 'bloquee', sig_video: s.video, sig_textes: s.textes, resume: `J’ai contrôlé cette vidéo ${PASSAGES_MAX} fois sans arriver au bout. Regarde-la : si elle te va, clique « Elle me va comme ça » ; sinon, dis-moi ce qui ne va pas, ou clique « Recontrôler ».`});
+	}
+	maj({statut: 'en_cours', depuis: new Date().toISOString(), sig_video: s.video, sig_textes: s.textes, tours, passages, problemes: [], resume: ''});
 	const debut = Date.now();
 	try {
 		const r = await outil([path.join(RACINE, 'outils', 'verifier.py'), '--compte', c, '--video', v.id]);
@@ -691,7 +709,7 @@ async function controler({c, v, s, partiel}, poste) {
 		if (!ver) { journal('contrôle automatique impossible', c, v.id, r.err.slice(-400)); return maj({statut: 'erreur', resume: 'Le contrôle automatique n’a pas pu se faire. Clique « Recontrôler » ; si ça recommence, relance Clap.'}); }
 		try { fs.unlinkSync(path.join(dv, 'relecture.json')); } catch {}
 		poste.derniere = 'relit la vidéo (faits, images, textes)';
-		const ctx = await claudeTache(consigneRelecture(c, v, partiel), 'controle-' + v.id, poste, 'controle');
+		const ctx = await claudeTache(consigneRelecture(c, v, partiel, avant), 'controle-' + v.id, poste, 'controle');
 		noterConso('controle', ctx, debut);
 		if (ctx.limite) { chef.pauseJusqua = ctx.limite.toISOString(); return maj({statut: 'a_refaire'}); }
 		const rel = json(path.join(dv, 'relecture.json'), null);
@@ -700,14 +718,15 @@ async function controler({c, v, s, partiel}, poste) {
 			return maj(echecs + 1 >= 2 ? {statut: 'erreur', echecs: echecs + 1, resume: 'Le relecteur n’a pas pu finir. Clique « Recontrôler ».'} : {statut: 'a_refaire', echecs: echecs + 1});
 		}
 		const P = [...(partiel ? ver.problemes.filter((p) => /publication|titre|hashtag/.test(p.quoi)) : ver.problemes).map((p) => ({...p, source: 'auto'})),
-			...rel.problemes.map((p) => ({gravite: ['bloquant', 'a_corriger', 'a_regarder'].includes(p.gravite) ? p.gravite : 'a_corriger', quoi: String(p.quoi || ''), moment: p.moment || '', correction: p.correction || '', source: 'relecteur'}))];
+			...rel.problemes.map((p) => ({gravite: p.gravite === 'bloquant' ? 'bloquant' : 'a_regarder', quoi: String(p.quoi || ''), moment: p.moment || '', correction: p.correction || '', source: 'relecteur'}))];
 		const graves = P.filter((p) => p.gravite === 'bloquant' || p.gravite === 'a_corriger');
 		const base = {problemes: P, resume: String(rel.resume || ''), planches: ver.planches || [], date: new Date().toISOString(), echecs: 0};
 		journal('contrôle', c, v.id, graves.length ? graves.length + ' problème(s)' : 'ok'); noterDuree('controle', (Date.now() - debut) / 1000);
-		if (!graves.length && rel.ok !== false) return maj({...base, statut: 'ok'});
+		if (!graves.length) return maj({...base, statut: 'ok', passages: 0});
 		if (tours >= TOURS_MAX) return maj({...base, statut: 'bloquee', tours});
 		const message = `Le contrôleur a trouvé ${graves.length} problème(s) dans cette vidéo. Corrige-les tous :\n` + graves.map((p, i) => `${i + 1}. ${p.moment ? '[' + p.moment + '] ' : ''}${p.quoi}${p.correction ? ' → ' + p.correction : ''}`).join('\n')
 			+ `\nPuis refais le rendu final, relance « ${PYN} outils/verifier.py --compte ${c} --video ${v.id} » jusqu'à ce qu'il ne trouve plus rien de grave. Ne touche ni à « diffusion » ni à « publier ». Ne refais pas la voix, sauf si c'est le seul moyen : alors ne la paie pas, explique pourquoi dans le mot de fin.`;
+		if (poste.arrete) return;
 		modifier(c, (x) => { x.demandes.push({type: 'corriger', video: v.id, message, source: 'controleur', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c});
 			const vv = x.videos?.[v.id]; if (vv) vv.controle = {...(vv.controle || {}), ...base, statut: 'correction', tours: tours + 1}; });
 	} finally { chef.postes.delete(poste.cle); }
@@ -1135,8 +1154,23 @@ const routes = {
 		}); envoyer(res, 200, '{}');
 	},
 	// « Recontrôler » (on repart de zéro) ou « Elle me va comme ça » (l'utilisateur accepte la vidéo telle qu'elle est).
+	// 2.92 : « Arrêter le contrôle » (« je peux même pas y arrêter ça tourne en rond ») : à tout moment, pendant le contrôle ou la
+	// correction qu'il a demandée. Le travail en cours s'arrête, la correction est annulée, et la vidéo est acceptée telle qu'elle est.
 	async 'POST /api/controle'(req, res) {
 		const {compte, video, action} = await corpsJson(req); const c = compteDe(compte);
+		if (action === 'arreter') {
+			const poste = chef.postes.get(`${c}/video/${video}`), annulees = new Set();
+			const ok = modifier(c, (e) => { const v = e.videos?.[video]; if (!v) return false;
+				for (const d of e.demandes || []) if (d.video === video && d.source === 'controleur' && P.clapPendante(d)) { d.statut = 'annulee'; d.reponse = 'Arrêté par toi.'; annulees.add(d.id); }
+				const s = signature(c, v);
+				v.controle = s ? {...(v.controle || {}), statut: 'acceptee', sig_video: s.video, sig_textes: s.textes, acceptee: new Date().toISOString(), passages: 0}
+					: {...(v.controle || {}), statut: 'bloquee', resume: 'Tu as arrêté le contrôle. Clique « Recontrôler » quand tu veux.', passages: 0};
+				return true; });
+			// seulement le contrôle, ou une correction demandée par le contrôleur ; jamais un travail demandé par le client lui-même
+			if (ok && poste && (poste.travail?.type === 'controle' || annulees.has(poste.travail?.id))) { poste.arrete = true; if (poste.processus) tuer(poste.processus); }
+			if (ok) journal('contrôle arrêté par le client', c, video);
+			return envoyer(res, ok ? 200 : 400, '{}');
+		}
 		const r = modifier(c, (e) => { const v = e.videos?.[video]; if (!v) return false;
 			if (action === 'accepter') { const s = signature(c, v); if (!s) return false; v.controle = {...(v.controle || {}), statut: 'acceptee', sig_video: s.video, sig_textes: s.textes, acceptee: new Date().toISOString()}; }
 			else v.controle = {statut: 'a_refaire', tours: 0, echecs: 0};

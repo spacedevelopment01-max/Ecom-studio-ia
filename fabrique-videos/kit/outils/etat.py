@@ -77,6 +77,17 @@ def propositions_prises(chemin, v):
     """les propositions de Clap (idées, programme, premières idées de la mise en route) qui reprennent un sujet déjà pris"""
     if chemin.split('.')[0] not in ('idees', 'plan', 'bande_annonce'): return []
     return [(titre, s) for titre, x in _propositions(v) for s in [sujet_pris(x)] if s]
+def accroches_sans_image(vid, accroches, v):
+    """2.92 : les accroches dont la première image manque (champ apercu absent, ou fichier introuvable). Chez un client, Clap les
+    laissait sans image « quand ce n'était pas possible » : la page montrait des mots à la place. Une vidéo déjà montée, ou une
+    vidéo dont le moteur ne peut vraiment pas dessiner (apercu_impossible, avec la raison), n'est pas concernée."""
+    if not isinstance(accroches, list) or (v or {}).get('video') or (v or {}).get('apercu_impossible'): return []
+    return [i + 1 for i, x in enumerate(accroches) if isinstance(x, dict)
+            and not (isinstance(x.get('apercu'), str) and x['apercu'] and (F.parent / x['apercu']).is_file())]
+MSG_SANS_IMAGE = ('Rien n’est écrit : l’accroche {n} n’a pas sa première image. Chaque accroche en a une, toujours : apercu = '
+                  'videos/{vid}/accroche-<n>.png, faite avec python outils/apercu.py (gratuit). Fais-les toutes, regarde-les, puis recommence. '
+                  'Si apercu.py échoue : python outils/moteur.py --reparer, puis réessaie. Seulement si le moteur ne se répare pas, '
+                  'écris dans la vidéo "apercu_impossible": "<la raison, en une phrase simple>" (la page la montre au client).')
 def _main():
     a = A; e = lire()
     if not a or a[0] == 'voir':
@@ -92,6 +103,9 @@ def _main():
         if trop:
             print('Rien n’est écrit : ' + ' ; '.join(f'la présentation {NOM_R[r]} fait {n} caractères, {BIO_MAX[r]} au plus' for r, n in trop)
                   + ' (espaces, émojis et hashtags compris, un émoji compte pour 2). Raccourcis-la, puis recommence.'); sys.exit(2)
+        m = re.fullmatch(r'videos\.([^.]+)\.accroches', a[1])
+        sans = accroches_sans_image(m.group(1), v, e['videos'].get(m.group(1))) if m else []
+        if sans: print(MSG_SANS_IMAGE.format(n=', '.join(map(str, sans)), vid=m.group(1))); sys.exit(2)
         pris = propositions_prises(a[1], v)
         if pris:
             print('Rien n’est écrit : ' + ' ; '.join(f'« {ti} » reprend « {s} », une vidéo déjà faite pour Clap (recettes/sujets-pris.json)' for ti, s in pris)
@@ -108,6 +122,9 @@ def _main():
             if s:
                 print(f'Rien n’est écrit : ce sujet reprend « {s} », une vidéo déjà faite pour Clap (recettes/sujets-pris.json). '
                       'Trouve un sujet que personne n’a déjà raconté, puis recommence.'); sys.exit(2)
+        if isinstance(nouveau, dict) and 'accroches' in nouveau:
+            sans = accroches_sans_image(a[1], nouveau['accroches'], {**e['videos'].get(a[1], {}), **nouveau})
+            if sans: print(MSG_SANS_IMAGE.format(n=', '.join(map(str, sans)), vid=a[1])); sys.exit(2)
         v = e['videos'].setdefault(a[1], {'id': a[1], 'cree': time.strftime('%Y-%m-%d')})
         v.update(nouveau)
         # la demande nouvelle_video en cours porte désormais sur cette vidéo : sa carte montre « J'écris… » sur le plateau
