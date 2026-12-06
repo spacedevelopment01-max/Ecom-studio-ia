@@ -68,3 +68,23 @@ describe("le carnet des pubs d'une boutique", () => {
     expect(c).toContain("Chaque construction a son propre texte");
   });
 });
+
+describe("les sous-titres de la marque ne sautent plus", () => {
+  const B = fs.readFileSync(path.join(KIT, "moteur/src/modules/boutique/index.tsx"), "utf8");
+  it("des morceaux de phrase d'une ou deux lignes, qui restent jusqu'au suivant, sans rebond", () => {
+    expect(B).toContain("|| cur.length >= 8 || long > 42 || !suiv || suiv.s - x.e > 0.7)");
+    expect(B).toContain("G[i + 1].de - g.a < 0.8 ? G[i + 1].de - 0.03 : g.a + 0.4");
+    expect(B).not.toContain("transform: `translateY(${(1 - a) * 10}px)`");
+  });
+  it("un plan ne montre que les mots dits pendant lui (la fin de l'accroche ne réapparaît pas en bas)", () => {
+    expect(B).toContain("t < x.a && x.de >= debut - 0.35");
+  });
+});
+
+describe("les polices du site ne se disputent plus le nom de celles de Clap (le texte ne change plus de largeur)", () => {
+  const B = fs.readFileSync(path.join(KIT, "moteur/src/modules/boutique/index.tsx"), "utf8");
+  it("une police du site prend le nom « … site », et la marque s'en sert", () => {
+    expect(B).toContain("const SITE = ' site', nomSite = (f: string, fichiers?: Marque['fichiers']) => (fichiers || []).some((x) => x.famille === f) ? f + SITE : f;");
+    expect(B).toContain("titres: nomSite(r.titres, r.fichiers), corps: nomSite(r.corps, r.fichiers), fichiers: r.fichiers.map((x) => ({...x, famille: x.famille + SITE}))");
+  });
+});

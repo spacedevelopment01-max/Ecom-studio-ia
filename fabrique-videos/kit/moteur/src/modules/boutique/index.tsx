@@ -25,7 +25,14 @@ export type Marque = {
 	titres: string; corps: string;   // les polices du site (avec `fichiers`), sinon : Bricolage Grotesque, Baloo 2, Caladea, Instrument Sans, Inter ou Lilita
 	fichiers?: {famille: string; poids?: string; style?: string; fichier: string}[];   // les vraies polices du site : medias/boutique/polices.json
 };
-export const marque = (m: Partial<Marque> = {}): Marque => ({fond: '#0b0b10', fond2: '#1d2040', accent: '#ffd23f', surAccent: '#13152b', texte: '#ffffff', doux: '#a9abc4', titres: 'Bricolage Grotesque', corps: 'Instrument Sans', ...m});
+// Les polices du site prennent un nom à elles (« … site ») : si le site a une police du même nom que celle de Clap (Bricolage
+// Grotesque…), les deux fichiers ne se disputent plus le même nom, sinon le texte change de largeur d'une image à l'autre et saute.
+const SITE = ' site', nomSite = (f: string, fichiers?: Marque['fichiers']) => (fichiers || []).some((x) => x.famille === f) ? f + SITE : f;
+export const marque = (m: Partial<Marque> = {}): Marque => {
+	const r: Marque = {fond: '#0b0b10', fond2: '#1d2040', accent: '#ffd23f', surAccent: '#13152b', texte: '#ffffff', doux: '#a9abc4', titres: 'Bricolage Grotesque', corps: 'Instrument Sans', ...m};
+	if (!r.fichiers?.length || r.fichiers.some((x) => x.famille.endsWith(SITE))) return r;
+	return {...r, titres: nomSite(r.titres, r.fichiers), corps: nomSite(r.corps, r.fichiers), fichiers: r.fichiers.map((x) => ({...x, famille: x.famille + SITE}))};
+};
 
 const POLICES: [string, string, string, string?][] = [['Bricolage Grotesque', 'polices/Bricolage-600.ttf', '600'], ['Bricolage Grotesque', 'polices/Bricolage-800.ttf', '800'],
 	['Baloo 2', 'polices/Baloo2-800.ttf', '800'], ['Caladea', 'polices/Caladea-700.ttf', '700'], ['Caladea', 'polices/Caladea-700-italique.ttf', '700', 'italic'],
@@ -219,19 +226,25 @@ const GROUPES = (() => {
 	const G: {de: number; a: number; mots: number[]}[] = []; let cur: number[] = [];
 	MOTS.forEach((x, i) => {
 		cur.push(i); const long = cur.reduce((s, k) => s + MOTS[k].w.length + 1, 0), suiv = MOTS[i + 1];
-		if (/[.?!…:;,]$/.test(x.w) || cur.length >= 4 || long > 18 || !suiv || suiv.s - x.e > 0.3) { G.push({de: MOTS[cur[0]].s, a: x.e, mots: cur}); cur = []; }
+		// des morceaux de phrase posés, d'une ou deux lignes (et non des paquets de 2 ou 3 mots qui changent toutes les demi-secondes :
+		// « le texte qui saute », propriétaire, 6 décembre 2026) : coupés à la fin d'une phrase, à une virgule quand il y a déjà
+		// assez de mots, ou au-delà de 8 mots (deux lignes au plus)
+		if (/[.?!…]$/.test(x.w) || (/[,:;]$/.test(x.w) && long >= 14) || cur.length >= 8 || long > 42 || !suiv || suiv.s - x.e > 0.7) { G.push({de: MOTS[cur[0]].s, a: x.e, mots: cur}); cur = []; }
 	});
-	G.forEach((g, i) => { g.a = G[i + 1] ? Math.min(G[i + 1].de, g.a + 0.4) : g.a + 0.6; });
+	// un morceau reste à l'écran jusqu'au suivant quand il arrive vite : pas de trou ni de clignotement entre deux
+	G.forEach((g, i) => { g.a = G[i + 1] ? (G[i + 1].de - g.a < 0.8 ? G[i + 1].de - 0.03 : g.a + 0.4) : g.a + 0.6; });
 	return G;
 })();
 /** à mettre dans CHAQUE plan (« debut » = le début du plan en secondes de la vidéo, pour retrouver les mots) ; y = le haut des sous-titres */
 export const SousTitres: React.FC<{m: Marque; debut: number; y?: number; taille?: number}> = ({m, debut, y = 1460, taille = 70}) => {
-	const t = useT() + debut, g = GROUPES.find((x) => t >= x.de - 0.03 && t < x.a);
+	// un plan ne montre que les morceaux dits pendant lui : la fin d'une phrase du plan d'avant ne réapparaît jamais en bas
+	const t = useT() + debut, g = GROUPES.find((x) => t >= x.de - 0.03 && t < x.a && x.de >= debut - 0.35);
 	if (!g) return null;
-	const a = interpolate(t, [g.de - 0.03, g.de + 0.07], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+	const i = GROUPES.indexOf(g), colle = i > 0 && g.de - GROUPES[i - 1].a < 0.1 && GROUPES[i - 1].de >= debut - 0.35;
+	const a = colle ? 1 : interpolate(t, [g.de - 0.03, g.de + 0.07], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 	return (
 		<div style={{position: 'absolute', left: 50, width: 980, top: y, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: taille * 0.22, rowGap: 8,
-			font: `800 ${taille}px/1.15 '${m.titres}'`, letterSpacing: '-0.02em', opacity: a, transform: `translateY(${(1 - a) * 10}px)`}}>
+			font: `800 ${taille}px/1.15 '${m.titres}'`, letterSpacing: '-0.02em', opacity: a}}>
 			{g.mots.map((k) => { const x = MOTS[k], dit = t >= x.s - 0.02, actuel = dit && (MOTS[k + 1] ? t < MOTS[k + 1].s - 0.02 : true);
 				return <span key={k} style={{display: 'inline-block', padding: '0 10px', borderRadius: 10, background: actuel ? m.accent : 'transparent', color: actuel ? m.surAccent : m.texte, opacity: dit ? 1 : 0.35, textShadow: actuel ? 'none' : '0 4px 18px rgba(0,0,0,.5)'}}>{x.w}</span>; })}
 		</div>
