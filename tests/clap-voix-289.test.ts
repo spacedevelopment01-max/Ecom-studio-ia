@@ -61,3 +61,12 @@ describe("les fiches d'attente et les programmes orphelins", () => {
     expect(lire("app/serveur.mjs")).toContain("CLAUDE_CODE_USE_POWERSHELL_TOOL: '0', CLAP_SERVEUR_PID: String(process.pid)}");
   });
 });
+
+describe("Clap démarre (2.89 : un nom déclaré deux fois empêchait le serveur de se lancer)", () => {
+  it("chaque fichier du serveur et de la page se lit sans erreur de syntaxe", () => {
+    for (const f of fs.readdirSync(path.join(KIT, "app")).filter((x) => x.endsWith(".mjs") || x.endsWith(".js"))) {
+      const r = spawnSync(process.execPath, ["--check", path.join(KIT, "app", f)], { encoding: "utf8" });
+      expect(r.status, `${f} : ${r.stderr}`).toBe(0);
+    }
+  });
+});

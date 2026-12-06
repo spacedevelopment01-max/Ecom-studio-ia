@@ -308,8 +308,6 @@ const ENV_CLAUDE = (() => { const e = {...process.env, PYTHONUTF8: '1', PYTHONIO
 	BASH_DEFAULT_TIMEOUT_MS: '10800000', BASH_MAX_TIMEOUT_MS: '10800000', CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1', CLAUDE_CODE_USE_POWERSHELL_TOOL: '0', CLAP_SERVEUR_PID: String(process.pid)}; delete e.ANTHROPIC_API_KEY; delete e.ANTHROPIC_AUTH_TOKEN; delete e.CLAUDE_CODE_USE_BEDROCK; delete e.CLAUDE_CODE_USE_VERTEX; return e; })();
 /** arrête un programme lancé par Clap, et sous Windows tout ce qu'il a lancé (Claude passe par cmd) */
 const tuer = (p) => { try { if (WIN && p?.pid) spawn('taskkill', ['/pid', String(p.pid), '/T', '/F'], {windowsHide: true, stdio: 'ignore'}).on('error', () => {}); else p?.kill(); } catch {} };
-/** ce programme tourne-t-il encore ? (le signal 0 ne fait que vérifier, aussi sous Windows) */
-const vivant = (pid) => { if (!(pid > 0)) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 const lancer = (cmd, args, env = ENV_CLAUDE) => spawn(cmd, args, {cwd: RACINE, shell: WIN, windowsHide: true, env});
 /** Le dossier de Clap déclaré « de confiance » pour Claude (ce que Claude Code fait accepter une fois, à la main, dans une fenêtre) :
  *  sans cela, Claude en coulisses ignore les autorisations de Clap (.claude/settings.json) et refuse ses outils un par un (journal
