@@ -1,0 +1,32 @@
+{
+ "nom": "Clap",
+ "vend": "Un logiciel sur ton ordinateur qui fabrique et publie les petites vidéos verticales de ta chaîne (TikTok, YouTube Shorts, Reels).",
+ "pour_qui": [
+  {"situation": "Un créateur qui passe ses soirées à monter ses vidéos à la main", "source": "Clap fait tout le travail sur ton ordinateur."},
+  {"situation": "Quelqu'un qui veut lancer une chaîne sans savoir monter", "source": "Clap trouve l'histoire, vérifie chaque fait, écrit, enregistre la voix, monte la vidéo, la relit, puis la publie à la bonne heure."}
+ ],
+ "probleme": {"texte": "Trouver l'histoire, vérifier, écrire, enregistrer, monter : tout ce travail, pour chaque vidéo.", "source": "Clap trouve l'histoire, vérifie chaque fait, écrit, enregistre la voix, monte la vidéo, la relit, puis la publie à la bonne heure."},
+ "promesse": {"texte": "Ta chaîne publie. Toi, tu dors.", "source": "Ta chaîne publie. Toi, tu dors. (titre de l'accueil)"},
+ "benefices": [
+  {"texte": "Chaque fait vérifié dans deux sources", "source": "Chaque fait est confirmé par deux sources sérieuses."},
+  {"texte": "Un contrôleur relit chaque vidéo seconde par seconde", "source": "Un contrôleur indépendant la vérifie seconde par seconde."},
+  {"texte": "Publiée à la bonne heure", "source": "puis la publie à la bonne heure"}
+ ],
+ "preuves": [
+  {"texte": "24 styles", "source": "24 STYLES, 26 VRAIES VIDÉOS"},
+  {"texte": "20 voix prêtes", "source": "20 voix prêtes : conteur, horreur, joyeuse, épique, documentaire, et bien d'autres"},
+  {"texte": "Les vraies vidéos faites par Clap, montrées sur le site", "source": "Chacune a été fabriquée par Clap comme en automatique […] Rien n'a été retouché à la main."}
+ ],
+ "objections": [
+  {"question": "Et si une vidéo a une erreur ?", "reponse": "Avant d'être montrée ou publiée, chaque vidéo est relue par un contrôleur qui ne l'a pas fabriquée.", "source": "Aucune vidéo ne part avec une erreur."}
+ ],
+ "offre": "",
+ "mots_du_site": ["Ta chaîne publie. Toi, tu dors.", "de l'idée à la vidéo publiée", "la bonne heure", "seconde par seconde", "Choisir mon Clap"],
+ "ton": "Direct, complice, tutoiement, phrases courtes ; fond nuit et jaune vif.",
+ "images_fortes": [
+  {"fichier": "images/video-1.mp4", "on_y_voit": "une vraie vidéo verticale faite par Clap"},
+  {"fichier": "page-entiere.jpg", "on_y_voit": "le site : l'accueil et ses parties"},
+  {"fichier": "images/logo-capture.png", "on_y_voit": "le logo Clap"}
+ ],
+ "appel": {"texte": "Choisir mon Clap", "source": "bouton de l'en-tête"}
+}

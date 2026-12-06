@@ -1,10 +1,12 @@
 // « Pub de ma boutique » (copie personnelle du vendeur) : les briques d'une publicité pour une boutique en ligne, aux couleurs
-// de la boutique. Le site se montre tel qu'il est (captures de modules/boutique/visiter.py) dans un téléphone qui défile,
-// un ordinateur ou une loupe ; les titres ont un mot surligné à la couleur de la marque ; les sous-titres sont ceux de la
-// marque (config.json : "sousTitres": "aucun", et <SousTitres> dans chaque plan). Exemple complet : modules/boutique/exemple.tsx.
+// et aux polices de la boutique. La pub se construit avec les formats du plateau (scènes dessinées, chiffres, avant/après,
+// classements, photos et vidéos des produits) ; le site filmé (captures de modules/boutique/visiter.py, dans un téléphone, un
+// ordinateur ou une loupe) ne sert qu'à un ou deux plans. Les sous-titres sont ceux de la marque (config.json : "sousTitres":
+// "aucun", et <SousTitres> dans chaque plan). Mode d'emploi : modules/boutique/consignes.md ; exemple : modules/boutique/exemple.tsx.
 import React, {useEffect, useState} from 'react';
 import {AbsoluteFill, Img, OffthreadVideo, staticFile, useCurrentFrame, delayRender, continueRender, Easing, interpolate} from 'remotion';
 import minutage from '../../courante/minutage.json';
+import type {ThemeBh} from '../../formats/bonhommes';
 
 const FPS = 30;
 const src = (s: string) => staticFile('courante/' + s.replace(/^\/+/, ''));
@@ -20,30 +22,49 @@ export type Marque = {
 	fond: string; fond2: string;     // le fond (foncé ou clair) et sa lumière
 	accent: string; surAccent: string; // la couleur des boutons du site, et celle du texte posé dessus
 	texte: string; doux: string;     // le texte principal, et le texte secondaire
-	titres: string; corps: string;   // les polices : Bricolage Grotesque, Baloo 2, Caladea, Instrument Sans, Inter ou Lilita
+	titres: string; corps: string;   // les polices du site (avec `fichiers`), sinon : Bricolage Grotesque, Baloo 2, Caladea, Instrument Sans, Inter ou Lilita
+	fichiers?: {famille: string; poids?: string; style?: string; fichier: string}[];   // les vraies polices du site : medias/boutique/polices.json
 };
 export const marque = (m: Partial<Marque> = {}): Marque => ({fond: '#0b0b10', fond2: '#1d2040', accent: '#ffd23f', surAccent: '#13152b', texte: '#ffffff', doux: '#a9abc4', titres: 'Bricolage Grotesque', corps: 'Instrument Sans', ...m});
 
 const POLICES: [string, string, string, string?][] = [['Bricolage Grotesque', 'polices/Bricolage-600.ttf', '600'], ['Bricolage Grotesque', 'polices/Bricolage-800.ttf', '800'],
 	['Baloo 2', 'polices/Baloo2-800.ttf', '800'], ['Caladea', 'polices/Caladea-700.ttf', '700'], ['Caladea', 'polices/Caladea-700-italique.ttf', '700', 'italic'],
 	['Instrument Sans', 'polices/Instrument-400.ttf', '400'], ['Instrument Sans', 'polices/Instrument-700.ttf', '700']];
-let polices: Promise<unknown> | null = null;
-const Polices: React.FC = () => {
+const chargees = new Map<string, Promise<unknown>>();
+const charger = (famille: string, url: string, poids = '400', style = 'normal') => {
+	const k = [famille, url, poids, style].join('|');
+	if (!chargees.has(k)) chargees.set(k, new FontFace(famille, `url(${url})`, {weight: poids, style}).load().then((ff) => { (document.fonts as any).add(ff); }).catch(() => {}));
+	return chargees.get(k)!;
+};
+/** charge les polices de Clap et celles du site (m.fichiers) avant la première image ; déjà dans <Decor> */
+export const PolicesMarque: React.FC<{m?: Marque}> = ({m}) => {
 	const [h] = useState(() => delayRender('polices de la marque'));
 	useEffect(() => {
-		polices = polices || Promise.all(POLICES.map(([n, f, w, s]) => new FontFace(n, `url(${staticFile(f)})`, {weight: w, style: s || 'normal'}).load().then((ff) => { (document.fonts as any).add(ff); }).catch(() => {})));
-		polices.then(() => continueRender(h));
-	}, [h]);
+		Promise.all([...POLICES.map(([n, f, w, st]) => charger(n, staticFile(f), w, st || 'normal')),
+			...(m?.fichiers || []).map((x) => charger(x.famille, src(x.fichier), String(x.poids || '400'), x.style || 'normal'))]).then(() => continueRender(h));
+	}, [h, m]);
 	return null;
 };
 const clair = (c: string) => { const m = c.replace('#', ''); const v = parseInt(m.length === 3 ? m.split('').map((x) => x + x).join('') : m, 16); return ((v >> 16) * 299 + ((v >> 8) & 255) * 587 + (v & 255) * 114) / 1000 > 150; };
+
+const melange = (a: string, b: string, k: number) => { const h = (c: string) => { const m = c.replace('#', ''); const v = parseInt(m.length === 3 ? m.split('').map((x) => x + x).join('') : m, 16); return [v >> 16, (v >> 8) & 255, v & 255]; };
+	const A = h(a), B = h(b); return '#' + A.map((x, i) => Math.round(x + (B[i] - x) * k).toString(16).padStart(2, '0')).join(''); };
+/** les scènes dessinées du plateau (bonhommes, pictos, bulles : <PlanBh fond={themeBh(M)}>) aux couleurs de la boutique.
+ *  Les dessins du plateau sont faits pour un papier clair : la scène se pose sur un papier teinté de la marque, l'encre est
+ *  la couleur sombre de la marque. Les textes de la marque posés dessus prennent papierMarque(M). */
+export const themeBh = (m: Marque, motif: ThemeBh['motif'] = 'points'): ThemeBh => {
+	const sombre = clair(m.fond) ? m.texte : m.fond;
+	return {papier: clair(m.fond) ? m.fond : melange('#ffffff', m.fond2, 0.07), encre: sombre, tete: '#ffffff', accent: m.accent, surligne: m.accent, doux: melange('#ffffff', sombre, 0.35), motif};
+};
+/** la marque pour les textes posés sur une scène dessinée (papier clair) */
+export const papierMarque = (m: Marque): Marque => clair(m.fond) ? m : {...m, fond: themeBh(m).papier, fond2: themeBh(m).papier, texte: m.fond, doux: melange(m.fond, '#ffffff', 0.4)};
 
 /** le fond de chaque plan : la couleur de la marque, une lumière douce, une grille très discrète qui glisse */
 export const Decor: React.FC<{m: Marque; lumiere?: [number, number]}> = ({m, lumiere = [50, 32]}) => {
 	const t = useT(), c = clair(m.fond) ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.04)';
 	return (
 		<AbsoluteFill style={{background: `radial-gradient(110% 65% at ${lumiere[0]}% ${lumiere[1]}%, ${m.fond2} 0%, ${m.fond} 62%)`}}>
-			<Polices />
+			<PolicesMarque m={m} />
 			<AbsoluteFill style={{backgroundImage: `linear-gradient(${c} 1px, transparent 1px), linear-gradient(90deg, ${c} 1px, transparent 1px)`, backgroundSize: '90px 90px', backgroundPosition: `0 ${(t * 8) % 90}px`, maskImage: 'radial-gradient(85% 65% at 50% 40%, #000 30%, transparent 100%)'}} />
 			<div style={{position: 'absolute', left: '50%', top: '38%', width: 900, height: 900, marginLeft: -450, marginTop: -450, borderRadius: 999, background: `radial-gradient(closest-side, ${m.accent}22, transparent)`, transform: `scale(${1 + 0.05 * Math.sin(t * 1.3)})`}} />
 		</AbsoluteFill>
@@ -55,7 +76,7 @@ export const Titre: React.FC<{m: Marque; etiquette?: string; avant?: string; mot
 	const t = useT(), a = vient(t, t0, 0.35);
 	return (
 		<div style={{position: 'absolute', left: 64, right: 64, top: y, textAlign: centre ? 'center' : 'left', opacity: a, transform: `translateY(${(1 - a) * 26}px)`}}>
-			{etiquette ? <div style={{font: `700 24px '${m.corps}'`, letterSpacing: '0.24em', textTransform: 'uppercase', color: m.accent, marginBottom: 14}}>{etiquette}</div> : null}
+			{etiquette ? <div style={{font: `700 24px '${m.corps}'`, letterSpacing: '0.24em', textTransform: 'uppercase', color: clair(m.fond) && clair(m.accent) ? m.doux : m.accent, marginBottom: 14}}>{etiquette}</div> : null}
 			<div style={{font: `800 ${taille}px/1.06 '${m.titres}'`, color: m.texte, letterSpacing: '-0.02em'}}>
 				{avant}{mot ? <>{retour ? <br /> : avant ? ' ' : ''}<span style={{background: m.accent, color: m.surAccent, padding: '0 14px', borderRadius: 12, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone'}}>{mot}</span></> : null}{apres ? ' ' + apres : ''}
 			</div>
@@ -70,6 +91,17 @@ export const Grand: React.FC<{m: Marque; texte: string; mot?: string; t0?: numbe
 		<div style={{position: 'absolute', left: 60, right: 60, top: y, textAlign: 'center', font: `800 ${taille}px/1.04 '${m.titres}'`, color: m.texte, letterSpacing: '-0.03em'}}>
 			{mots.map((w, i) => { const a = vient(t, t0 + i * 0.07, 0.3), fort = mot && mot.split(' ').includes(w.replace(/[.,!?…]/g, ''));
 				return <span key={i} style={{display: 'inline-block', margin: '0 0.12em', opacity: a, transform: `translateY(${(1 - a) * 40}px) scale(${0.9 + 0.1 * sortie(a)})`, ...(fort ? {background: m.accent, color: m.surAccent, padding: '0 0.14em', borderRadius: 14} : {})}}>{w}</span>; })}
+		</div>
+	);
+};
+
+/** un chiffre du site qui compte jusqu'à sa valeur, en très grand, avec ce qu'il compte dessous (seulement un chiffre écrit sur le site) */
+export const Nombre: React.FC<{m: Marque; a: number; legende: string; t0?: number; duree?: number; x?: number; y?: number; taille?: number}> = ({m, a, legende, t0 = 0, duree = 0.9, x = 540, y = 560, taille = 260}) => {
+	const t = useT(), p = doux(cl((t - t0) / duree)), e = vient(t, t0 - 0.1, 0.3), fini = t >= t0 + duree, k = fini ? 1 + 0.07 * Math.exp(-(t - t0 - duree) * 6) * Math.cos((t - t0 - duree) * 18) : 1;
+	return (
+		<div style={{position: 'absolute', left: x - 470, width: 940, top: y, textAlign: 'center', opacity: e, transform: `translateY(${(1 - e) * 40}px)`}}>
+			<div style={{font: `800 ${taille}px/1 '${m.titres}'`, color: fini ? m.accent : m.texte, letterSpacing: '-0.04em', fontVariantNumeric: 'tabular-nums', transform: `scale(${k})`}}>{Math.round(a * p)}</div>
+			<div style={{marginTop: 10, font: `700 ${Math.round(taille * 0.24)}px/1.15 '${m.corps}'`, color: m.texte}}>{legende}</div>
 		</div>
 	);
 };
@@ -98,12 +130,14 @@ export const Telephone: React.FC<{src?: string; video?: string; defile?: Defile;
 };
 
 /** un ordinateur portable qui montre le haut du site (ordinateur.jpg) ; x, y = le milieu du haut de l'écran, l = sa largeur */
-export const Ordinateur: React.FC<{src: string; x?: number; y?: number; l?: number; t0?: number}> = ({src: s, x = 540, y = 520, l = 940, t0 = 0}) => {
+export const Ordinateur: React.FC<{src?: string; video?: string; x?: number; y?: number; l?: number; t0?: number}> = ({src: s, video, x = 540, y = 520, l = 940, t0 = 0}) => {
 	const t = useT(), a = vient(t, t0, 0.5), h = l * 0.625, z = 1 + 0.04 * cl((t - t0) / 6);
 	return (
 		<div style={{position: 'absolute', left: x - l / 2, top: y, width: l, opacity: cl(a * 1.5), transform: `translateY(${(1 - a) * 70}px)`}}>
 			<div style={{width: l, height: h, borderRadius: 22, background: '#0b0c12', padding: 16, boxShadow: '0 50px 100px -30px rgba(0,0,0,.85), 0 0 0 2px rgba(255,255,255,.12) inset'}}>
-				<div style={{width: '100%', height: '100%', borderRadius: 8, overflow: 'hidden'}}><Img src={src(s)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top', transform: `scale(${z})`, transformOrigin: '50% 0'}} /></div>
+				<div style={{width: '100%', height: '100%', borderRadius: 8, overflow: 'hidden'}}>{video
+					? <OffthreadVideo src={src(video)} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+					: <Img src={src(s || '')} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top', transform: `scale(${z})`, transformOrigin: '50% 0'}} />}</div>
 			</div>
 			<div style={{width: l * 1.12, height: 26, marginLeft: -l * 0.06, borderRadius: '0 0 30px 30px', background: 'linear-gradient(#3a3d4a, #15161d)'}} />
 		</div>
@@ -128,11 +162,12 @@ export const Loupe: React.FC<{m: Marque; src: string; A: Cam; B?: Cam; C?: Cam; 
 };
 
 /** une image du site (produit, photo) en grande carte qui respire */
-export const Photo: React.FC<{src: string; x?: number; y?: number; l?: number; h?: number; t0?: number; legende?: string; m?: Marque; cadrage?: string}> = ({src: s, x = 90, y = 360, l = 900, h = 900, t0 = 0, legende, m, cadrage = 'center'}) => {
+export const Photo: React.FC<{src: string; video?: boolean; depuis?: number; x?: number; y?: number; l?: number; h?: number; t0?: number; legende?: string; m?: Marque; cadrage?: string}> = ({src: s, video, depuis = 0, x = 90, y = 360, l = 900, h = 900, t0 = 0, legende, m, cadrage = 'center'}) => {
 	const t = useT(), a = vient(t, t0, 0.45), z = 1.04 + 0.06 * cl((t - t0) / 6);
 	return (
 		<div style={{position: 'absolute', left: x, top: y, width: l, height: h, borderRadius: 34, overflow: 'hidden', boxShadow: '0 50px 110px -30px rgba(0,0,0,.85)', opacity: cl(a * 1.5), transform: `translateY(${(1 - a) * 60}px)`}}>
-			<Img src={src(s)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: cadrage, transform: `scale(${z})`}} />
+			{video ? <OffthreadVideo src={src(s)} muted startFrom={Math.round(depuis * FPS)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: cadrage}} />
+				: <Img src={src(s)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: cadrage, transform: `scale(${z})`}} />}
 			{legende && m ? <div style={{position: 'absolute', left: 24, bottom: 24, padding: '12px 24px', borderRadius: 999, background: m.accent, color: m.surAccent, font: `800 38px '${m.titres}'`}}>{legende}</div> : null}
 		</div>
 	);
@@ -159,7 +194,9 @@ export const Tampon: React.FC<{m: Marque; texte: string; t0: number; x?: number;
 };
 
 /** la fin : le logo (capture ou fichier), une phrase, et le bouton qui dit où cliquer */
-export const Fin: React.FC<{m: Marque; logo?: string; nom?: string; phrase?: string; bouton: string; t0?: number; tBouton?: number}> = ({m, logo, nom, phrase, bouton, t0 = 0, tBouton = 0.8}) => {
+/** la fin : le logo, la promesse et l'appel. Par défaut, l'appel des publications : bouton = « Commente "JE VEUX" », avec
+ *  une bulle de commentaire (icone = 'commentaire') ; icone = 'fleche' pour « Le lien est juste en dessous ». */
+export const Fin: React.FC<{m: Marque; logo?: string; nom?: string; phrase?: string; bouton: string; icone?: 'commentaire' | 'fleche'; t0?: number; tBouton?: number}> = ({m, logo, nom, phrase, bouton, icone = 'commentaire', t0 = 0, tBouton = 0.8}) => {
 	const t = useT(), a = vient(t, t0, 0.45), b = vient(t, t0 + tBouton, 0.35);
 	return (
 		<div style={{position: 'absolute', left: 0, right: 0, top: 430, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 44, opacity: a, transform: `scale(${0.9 + 0.1 * sortie(a)})`}}>
@@ -167,7 +204,9 @@ export const Fin: React.FC<{m: Marque; logo?: string; nom?: string; phrase?: str
 			{phrase ? <div style={{font: `700 54px/1.15 '${m.corps}'`, color: m.doux, textAlign: 'center', maxWidth: 900}}>{phrase}</div> : null}
 			<div style={{opacity: b, transform: `translateY(${(1 - b) * 30}px)`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14}}>
 				<div style={{padding: '28px 56px', borderRadius: 999, background: m.accent, color: m.surAccent, font: `800 62px '${m.titres}'`, letterSpacing: '-0.02em', boxShadow: `0 20px 70px -10px ${m.accent}88`, whiteSpace: 'nowrap'}}>{bouton}</div>
-				<svg width={100} height={100} viewBox="0 0 90 90" style={{transform: `translateY(${Math.abs(Math.sin(t * 5)) * 18}px)`}}><path d="M45 8 L45 70 M18 46 L45 74 L72 46" stroke={m.accent} strokeWidth={12} fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+				{icone === 'fleche'
+					? <svg width={100} height={100} viewBox="0 0 90 90" style={{transform: `translateY(${Math.abs(Math.sin(t * 5)) * 18}px)`}}><path d="M45 8 L45 70 M18 46 L45 74 L72 46" stroke={m.accent} strokeWidth={12} fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+					: <svg width={120} height={110} viewBox="0 0 100 92" style={{transform: `scale(${1 + 0.08 * Math.max(0, Math.sin(t * 6))}) rotate(${-6 + 4 * Math.sin(t * 3)}deg)`}}><path d="M14 10 H86 a10 10 0 0 1 10 10 V56 a10 10 0 0 1 -10 10 H46 L26 84 V66 H14 a10 10 0 0 1 -10 -10 V20 a10 10 0 0 1 10 -10 Z" fill={m.accent} /><circle cx={30} cy={38} r={6} fill={m.surAccent} /><circle cx={50} cy={38} r={6} fill={m.surAccent} /><circle cx={70} cy={38} r={6} fill={m.surAccent} /></svg>}
 			</div>
 		</div>
 	);

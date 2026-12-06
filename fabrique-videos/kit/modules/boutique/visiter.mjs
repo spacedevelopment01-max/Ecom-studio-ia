@@ -58,6 +58,31 @@ async function aller(p, url) {
 	const charge = new Promise((ok) => { const f = (m) => { if (m.sessionId === p.s && m.method === 'Page.loadEventFired') { ecoutes.splice(ecoutes.indexOf(f), 1); ok(); } }; ecoutes.push(f); setTimeout(ok, 25000); });
 	await p.c('Page.navigate', {url}); await charge; await attendre(2500);
 }
+// les polices du site : les règles @font-face lisibles dans la page, et les feuilles de style d'ailleurs (Google Fonts…) à relire
+const POLICES = `(() => { const faces = [], feuilles = [];
+	const abs = (u, base) => { try { return new URL(u, base || location.href).href; } catch { return null; } };
+	for (const sh of document.styleSheets) {
+		let regles; try { regles = sh.cssRules; } catch { if (sh.href) feuilles.push(sh.href); continue; }
+		const lire = (R) => { for (const r of R || []) { if (r.cssRules && !(r instanceof CSSFontFaceRule)) lire(r.cssRules);
+			if (r instanceof CSSFontFaceRule) { const st = r.style; const src = (st.getPropertyValue('src').match(/url\\(["']?([^"')]+)["']?\\)/) || [])[1];
+				if (src && !/^data:/.test(src)) faces.push({famille: st.getPropertyValue('font-family').replace(/["']/g, '').trim(), poids: st.getPropertyValue('font-weight') || '400', style: st.getPropertyValue('font-style') || 'normal', src: abs(src, sh.href || location.href)}); }
+			if (r.styleSheet) { try { r.styleSheet.cssRules; } catch { if (r.href) feuilles.push(abs(r.href, sh.href)); } } } };
+		lire(regles);
+	}
+	return {faces, feuilles: [...new Set(feuilles)]}; })()`;
+/** les @font-face d'une feuille de style d'un autre site (Google Fonts…) ; pour Google, seulement le jeu « latin » */
+async function facesDe(url) {
+	try {
+		const r = await fetch(url, {headers: {'user-agent': UA_PC}, signal: AbortSignal.timeout(15000)}); if (!r.ok) return [];
+		const css = await r.text(), out = [];
+		for (const m of css.matchAll(/(\/\*\s*([\w-]+)\s*\*\/\s*)?@font-face\s*{([^}]*)}/g)) {
+			if (m[2] && m[2] !== 'latin') continue; const b = m[3]; const v = (k) => (b.match(new RegExp(k + '\\s*:\\s*([^;]+);')) || [])[1]?.trim();
+			const src = (b.match(/url\(["']?([^"')]+)["']?\)/) || [])[1]; if (!src) continue;
+			out.push({famille: (v('font-family') || '').replace(/["']/g, ''), poids: v('font-weight') || '400', style: v('font-style') || 'normal', src: new URL(src, url).href});
+		}
+		return out;
+	} catch { return []; }
+}
 const js = async (p, code) => { const r = await p.c('Runtime.evaluate', {expression: code, returnByValue: true, awaitPromise: true}); return r.result?.value; };
 async function photo(p, fichier, clip) {
 	const r = await p.c('Page.captureScreenshot', {format: 'jpeg', quality: 90, ...(clip ? {clip, captureBeyondViewport: true} : {})});
@@ -116,6 +141,33 @@ const LIRE = `(() => {
 		hauteur: Math.max(document.body.scrollHeight, document.documentElement.scrollHeight),
 		zone_logo: rl && rl.width > 10 && rl.width < 380 && rl.height > 8 && rl.height < 200 ? {x: rl.left + scrollX, y: rl.top + scrollY, l: rl.width, h: rl.height} : null};
 })()`;
+// la lecture du site, partie par partie, dans l'ordre de la page : chaque titre avec ses textes, ses listes, ses boutons et ses
+// images (et sa hauteur dans la page, pour la retrouver sur page-entiere.jpg). C'est ce que Clap lit pour comprendre la boutique.
+const SECTIONS = `(() => {
+	const vis = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+	const txt = (e) => (e.innerText || '').replace(/\\s+/g, ' ').trim();
+	const abs = (u) => { try { return new URL(u, location.href).href; } catch { return null; } };
+	const parties = []; let cur = {titre: null, niveau: 0, y: 0, textes: [], listes: [], boutons: [], images: []}; const vus = new Set();
+	const els = document.querySelectorAll('h1, h2, h3, h4, p, li, blockquote, figcaption, dt, dd, td, [class*=price i], [class*=prix i], [class*=badge i], a[class*=btn i], a[class*=button i], button, img, video');
+	for (const e of els) {
+		if (!vis(e) || e.closest('nav, [role=dialog], [class*=cookie i]')) continue;
+		const y = Math.round(e.getBoundingClientRect().top + scrollY);
+		if (e.tagName === 'IMG' || e.tagName === 'VIDEO') { const src = abs(e.currentSrc || e.src || e.querySelector?.('source')?.src); if (src && !/^data:/.test(src) && (e.tagName === 'VIDEO' || e.naturalWidth >= 200)) cur.images.push({src, alt: e.alt || '', y, video: e.tagName === 'VIDEO'}); continue; }
+		const t = txt(e); if (!t || t.length < 2 || vus.has(t)) continue;
+		if (/^H[1-3]$/.test(e.tagName)) { if (cur.titre || cur.textes.length) parties.push(cur); vus.add(t); cur = {titre: t.slice(0, 200), niveau: Number(e.tagName[1]), y, textes: [], listes: [], boutons: [], images: []}; continue; }
+		if (e.querySelector('h1, h2, h3, p, li') && e.tagName !== 'LI') continue;   // un bloc qui contient d'autres blocs : on lit ses enfants
+		vus.add(t);
+		if (e.tagName === 'LI' || e.tagName === 'DT' || e.tagName === 'DD' || e.tagName === 'TD') cur.listes.push(t.slice(0, 300));
+		else if (e.tagName === 'BUTTON' || e.tagName === 'A') { if (t.length < 50) cur.boutons.push(t); }
+		else cur.textes.push(t.slice(0, 700));
+	}
+	if (cur.titre || cur.textes.length) parties.push(cur);
+	for (const x of parties) { x.images = x.images.slice(0, 4); if (!x.listes.length) delete x.listes; if (!x.boutons.length) delete x.boutons; if (!x.images.length) delete x.images; }
+	// les pages qui aident à comprendre la boutique (à propos, questions, offres, avis, comment ça marche), sur le même site
+	const cle = /propos|about|histoire|story|qui-sommes|notre|faq|question|aide|offre|tarif|prix|pricing|abonnement|fonctionne|how|avis|temoign|review|garantie|livraison/i;
+	const pages = [...new Set([...document.querySelectorAll('a[href]')].map((a) => ({u: abs(a.getAttribute('href')), t: txt(a)})).filter((x) => x.u && new URL(x.u).host === location.host && !/#/.test(x.u.replace(location.href, '')) && x.u.split('#')[0] !== location.href.split('#')[0] && cle.test(x.u + ' ' + x.t)).map((x) => x.u.split('#')[0]))].slice(0, 6);
+	return {parties: parties.slice(0, 80), pages};
+})()`;
 const PRODUIT = `(() => { const txt = (e) => (e?.innerText || '').replace(/\\s+/g, ' ').trim();
 	const prix = [...document.querySelectorAll('[class*=price i], [itemprop=price], .money')].map(txt).find((t) => /\\d/.test(t) && t.length < 40) || null;
 	const img = [...document.images].filter((i) => i.naturalWidth >= 300).sort((a, b) => b.naturalWidth * b.naturalHeight - a.naturalWidth * a.naturalHeight)[0];
@@ -138,6 +190,9 @@ try {
 	const fermees = await js(p, FERMER); if (fermees) await attendre(800);
 	const hauteur = await js(p, DESCENDRE) || 2000; await js(p, FERMER);
 	const info = await js(p, LIRE);
+	const lecture = {accueil: await js(p, SECTIONS), autres: []};
+	const P0 = await js(p, POLICES) || {faces: [], feuilles: []};
+	const fichiersPolices = [...P0.faces]; for (const f of P0.feuilles.slice(0, 6)) fichiersPolices.push(...await facesDe(f));
 	await photo(p, 'ecran-01.jpg');
 	if (info.zone_logo) { const z = info.zone_logo, m = 6; const r = await p.c('Page.captureScreenshot', {format: 'png', clip: {x: Math.max(0, z.x - m), y: Math.max(0, z.y - m), width: z.l + 2 * m, height: z.h + 2 * m, scale: 3}}); fs.writeFileSync(path.join(SORTIE, 'images', 'logo-capture.png'), Buffer.from(r.data, 'base64')); }
 	const H = Math.min(hauteur, 9000), ecrans = [];
@@ -154,12 +209,18 @@ try {
 	const pc = await ouvrir(false);
 	await aller(pc, ADRESSE); await js(pc, FERMER); await attendre(700); await photo(pc, 'ordinateur.jpg');
 	await cmd('Target.closeTarget', {targetId: pc.targetId});
+	// 2 bis. les pages qui aident à comprendre la boutique : on les lit aussi (et on garde le haut de chacune en capture)
+	for (const [i, url] of (lecture.accueil?.pages || []).slice(0, 4).entries()) {
+		try { await p.c('Emulation.setDeviceMetricsOverride', TEL); await aller(p, url); await js(p, FERMER); await js(p, DESCENDRE);
+			const l = await js(p, SECTIONS); const f = `page-${i + 1}.jpg`; await photo(p, f); lecture.autres.push({adresse: url, titre: await js(p, 'document.title'), capture: f, parties: l?.parties || []}); }
+		catch (e) { lecture.autres.push({adresse: url, erreur: String(e.message || e)}); }
+	}
 	// 3. quelques pages produit
 	const produits = [];
 	for (const [i, url] of (info.liens_produits || []).slice(0, Number(NPROD) || 0).entries()) {
 		try {
 			await p.c('Emulation.setDeviceMetricsOverride', TEL); await aller(p, url); await js(p, FERMER); await attendre(500);
-			const d = await js(p, PRODUIT); const f = `produit-${i + 1}.jpg`; await photo(p, f);
+			const d = await js(p, PRODUIT); const f = `produit-${i + 1}.jpg`; await photo(p, f); await js(p, DESCENDRE); if (d) d.parties = (await js(p, SECTIONS))?.parties || [];
 			if (d?.image) d.image_locale = await telecharger(d.image, `produit-${i + 1}`);
 			produits.push({...d, capture: f});
 		} catch (e) { produits.push({adresse: url, erreur: String(e.message || e)}); }
@@ -172,8 +233,20 @@ try {
 	const partage = info.image_partage ? await telecharger(info.image_partage, 'partage') : null;
 	const icone = info.icone ? await telecharger(info.icone, 'icone') : null;
 	const videos = []; let v = 0; for (const u of (info.videos || []).slice(0, 3)) { const f = await telecharger(u, `video-${++v}`); if (f) videos.push({src: u, fichier: f}); }
+	const polices_fichiers = []; fs.mkdirSync(path.join(SORTIE, 'polices'), {recursive: true});
+	// seulement les familles des titres et du texte du site, une fois par fichier
+	const familles = [info.polices?.titres, info.polices?.texte].map((f) => (f || '').split(',')[0].replace(/["']/g, '').trim().toLowerCase()).filter(Boolean);
+	const dejaPris = new Map(); let np = 0;
+	for (const f of fichiersPolices.filter((x) => familles.includes(x.famille.toLowerCase())).slice(0, 10)) {
+		try { let fichier = dejaPris.get(f.src);
+			if (!fichier) { const r = await fetch(f.src, {headers: {'user-agent': UA_PC, referer: ADRESSE, origin: new URL(ADRESSE).origin}, signal: AbortSignal.timeout(20000)}); if (!r.ok) continue;
+				const ext = (f.src.match(/\.(woff2?|ttf|otf)(\?|$)/i) || [, 'woff2'])[1].toLowerCase(); fichier = path.join('polices', `police-${++np}.${ext}`);
+				fs.writeFileSync(path.join(SORTIE, fichier), Buffer.from(await r.arrayBuffer())); dejaPris.set(f.src, fichier); }
+			polices_fichiers.push({...f, fichier}); } catch {}
+	}
+	fs.writeFileSync(path.join(SORTIE, 'lecture.json'), JSON.stringify(lecture, null, 1));
 	const sortie = {...info, ecrans, page_entiere: 'page-entiere.jpg', ordinateur: 'ordinateur.jpg', produits_pages: produits, images, videos_locales: videos,
-		logo_local: logo || (info.logo_svg ? 'images/logo.svg' : null), logo_capture: info.zone_logo ? 'images/logo-capture.png' : null, image_partage_locale: partage, icone_locale: icone, bandeaux_fermes: fermees, visite: new Date().toISOString()};
+		logo_local: logo || (info.logo_svg ? 'images/logo.svg' : null), logo_capture: info.zone_logo ? 'images/logo-capture.png' : null, image_partage_locale: partage, icone_locale: icone, polices_fichiers, lecture: 'lecture.json', pages_lues: lecture.autres.map((x) => x.capture).filter(Boolean), bandeaux_fermes: fermees, visite: new Date().toISOString()};
 	delete sortie.logo_svg;
 	fs.writeFileSync(path.join(SORTIE, 'boutique.json'), JSON.stringify(sortie, null, 1));
 	console.log(JSON.stringify({ok: true, ecrans: ecrans.length, produits: produits.length, images: images.length, videos: videos.length, logo: !!sortie.logo_local}));
