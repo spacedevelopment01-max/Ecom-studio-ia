@@ -483,3 +483,10 @@ describe("la relecture neuve (2.94, troisième passage)", () => {
     expect(S).toContain("y.reponse === REPRISE || y.reponse === REFAIS_VOIX");
   });
 });
+describe("Clap 2.94 : les paquets", () => {
+  it("la copie préparée d'une voix prête, refaite sur chaque ordinateur, ne part jamais dans un paquet", () => {
+    const e = lire("emballer.sh");
+    expect(e).toContain("'voix-gratuites/*/*-prete.wav', 'voix-gratuites/*/*-tmp.wav'");
+    expect(lire(".gitignore")).toContain("voix-gratuites/*/reference-prete.wav");
+  });
+});
