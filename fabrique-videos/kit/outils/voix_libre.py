@@ -23,6 +23,12 @@ graphique, voir plus bas). Les langues que Qwen ne parle pas ont la voix de seco
            malais, néerlandais, norvégien, polonais, suédois, swahili, turc), à part, une seule fois, environ 4,5 Go
   python3 outils/voix_libre.py --secours-base <compte> --phrase "<phrase dans la langue de la chaîne>"
         -> la voix de base de ces langues (voix/s-base/), avec son extrait
+  python3 outils/voix_libre.py --installer-cosy
+        -> installe la voix qui joue le texte (CosyVoice 3 : elle lit avec la même voix et sait changer de ton), à part, une seule
+           fois, environ 5,6 Go, sur un ordinateur d'au moins 8 Go de mémoire vive ; l'avancement est dans la clé « cosy »
+  python3 outils/voix_libre.py --regler <compte> --id <id> [--hauteur 0.8-1.2] [--souffle oui|non]
+        -> change les réglages d'une voix gratuite de la chaîne (plus grave ou plus aiguë ; respirations effacées) et refait son
+           extrait ; gratuit
   python3 outils/voix_libre.py <dossier de la vidéo> [--voix <id>]
         -> fabrique voix.mp3 (c'est outils/voix.py qui l'appelle quand la voix de la chaîne est une voix gratuite)
 
@@ -58,6 +64,27 @@ SECOURS = {'ar': 'arabe', 'da': 'danois', 'el': 'grec', 'fi': 'finnois', 'he': '
            'nl': 'néerlandais', 'no': 'norvégien', 'pl': 'polonais', 'sv': 'suédois', 'sw': 'swahili', 'tr': 'turc'}
 PY_SECOURS = RACINE / 'systeme' / 'python-secours' / ('Scripts/python.exe' if WIN else 'bin/python3')
 FICHIERS_SECOURS = ['ve.pt', 't3_mtl23ls_v2.safetensors', 's3gen.pt', 'grapheme_mtl_merged_expanded_v1.json', 'conds.pt', 'Cangjie5_TC.json']
+# La voix qui joue le texte (2.95) : CosyVoice 3 (FunAudioLLM, licence Apache 2.0 ; son code est réduit dans outils/cosy/, avec
+# Matcha-TTS, licence MIT), dans son propre Python (systeme/python-cosy : il demande d'autres versions d'outils que Qwen), lancé
+# par outils/voix_cosy.py. Il lit avec la même référence que Qwen (même voix) et sait changer de ton en gardant le timbre : plus
+# fort, plus doux, triste, joyeux, en colère, plus lent, plus vite (les indications de jeu entre crochets de texte_joue.txt). Il
+# lit les vidéos quand il est installé et parle la langue ; sinon Qwen lit, comme avant. Il demande 8 Go de mémoire vive (4,5 Go
+# au plus fort, mesuré le 7 décembre 2026). Les 20 voix prêtes de Clap (2.95) ont été choisies à l'écoute lues par lui.
+PY_COSY = RACINE / 'systeme' / 'python-cosy' / ('Scripts/python.exe' if WIN else 'bin/python3')
+COSY_MODELE, COSY_REVISION = 'FunAudioLLM/Fun-CosyVoice3-0.5B-2512', '29e01c4e8d000f4bcd70751be16fa94bf3d85a18'
+# seulement ce qui sert à lire (environ 4,1 Go) : ni les poids d'origine du petit Qwen qui sert de cerveau (dans llm.pt), ni les
+# variantes d'entraînement
+COSY_FICHIERS = ['cosyvoice3.yaml', 'llm.pt', 'flow.pt', 'hift.pt', 'campplus.onnx', 'speech_tokenizer_v3.onnx',
+                 'CosyVoice-BlankEN/*.json', 'CosyVoice-BlankEN/merges.txt']
+COSY_TAILLE_GO = 4.1
+COSY_LANGUES = {'fr', 'en', 'es', 'de', 'it', 'ru', 'ja', 'ko', 'zh'}   # pas le portugais : Qwen le lit
+COSY_RAM_MIN = 7.5    # un ordinateur de 8 Go en annonce 7,6 à 7,9
+# elle lit sur le processeur, même avec une carte graphique (4 à 6 s de calcul par seconde de voix mesurées sur 4 cœurs)
+# les versions essayées ensemble le 7 décembre 2026 (Python 3.12)
+COSY_TORCH = ['torch==2.15.0', 'torchaudio==2.11.1']
+COSY_OUTILS = ['numpy==2.5.5', 'transformers==4.51.3', 'hyperpyyaml==1.2.3', 'conformer==0.3.2', 'diffusers==0.39.0', 'einops==0.8.2',
+               'inflect==7.6.0', 'omegaconf==2.4.0', 'onnxruntime==1.32.0', 'librosa==1.0.1', 'soundfile==0.14.0', 'regex',
+               'tiktoken==0.14.0', 'x-transformers==2.34.4', 'scipy==1.18.1', 'huggingface_hub==0.36.2']
 CARTE_MIN_GO = 6       # en dessous, la carte est trop petite : le processeur fait le travail
 # Sur le processeur, toujours la petite version, même avec beaucoup de mémoire : c'est elle que le propriétaire a écoutée et
 # gardée le 6 décembre 2026, et elle est rapide sur un processeur de portable (essai sur un processeur bridé comme le sien :
@@ -101,6 +128,21 @@ def secours_prete():
     return (lire_etat().get('secours') or {}).get('etat') == 'prete' and PY_SECOURS.exists()
 
 
+def ecrire_cosy(**k):
+    return ecrire_etat(cosy={**(lire_etat().get('cosy') or {}), **k})
+
+
+def cosy_prete():
+    """la voix qui joue le texte est installée (CLAP_SANS_COSY=1 la met de côté : Qwen lit, comme avant 2.95)"""
+    if os.environ.get('CLAP_SANS_COSY') == '1': return False
+    c = lire_etat().get('cosy') or {}
+    return c.get('etat') == 'prete' and PY_COSY.exists() and bool(c.get('chemin')) and pathlib.Path(c['chemin']).is_dir()
+
+
+def lit_avec_cosy(code):
+    return code in COSY_LANGUES and cosy_prete()
+
+
 # ——— ce que l'ordinateur peut faire ———
 def memoire_vive_go():
     try:
@@ -134,6 +176,14 @@ def carte_nvidia():
     except Exception: return None
 
 
+def mac_recent():
+    """les outils de la voix qui joue le texte n'existent sur Mac que pour les puces Apple et macOS 14 ou plus récent"""
+    if not MAC: return True
+    import platform
+    try: return platform.machine() == 'arm64' and int((platform.mac_ver()[0] or '0').split('.')[0]) >= 14
+    except ValueError: return False
+
+
 def materiel():
     """le choix pour cet ordinateur : la carte si elle est assez forte (grande version), sinon le processeur (petite version)"""
     c, ram, coeurs = carte_nvidia(), memoire_vive_go(), os.cpu_count() or 2
@@ -150,6 +200,7 @@ def materiel():
     if ram is not None and ram < 5.5:
         pb = f'Cet ordinateur a {ram:g} Go de mémoire vive : il en faut au moins 6 pour la voix gratuite.'
     return {'appareil': 'carte' if sur_carte else 'processeur', 'carte': c, 'ram_go': ram, 'coeurs': coeurs,
+            'cosy_possible': bool(ram and ram >= COSY_RAM_MIN and mac_recent()),
             'modeles': {'design': MODELES['design'], 'copie': MODELES[copie]}, 'version': 'grande' if grand else 'petite',
             'modele': MODELES[copie], 'taille_go': taille, 'estimation': estimation, 'impossible': pb}
 
@@ -324,6 +375,148 @@ class Secours:
     def fermer(self):
         try: self.p.stdin.close(); self.p.wait(timeout=20)
         except Exception: self.p.kill()
+
+
+def _cache_hf():
+    """le dossier où les modèles se téléchargent (le même pour les trois Python de Clap)"""
+    if os.environ.get('HF_HUB_CACHE'): return pathlib.Path(os.environ['HF_HUB_CACHE'])
+    return pathlib.Path(os.environ.get('HF_HOME') or pathlib.Path.home() / '.cache' / 'huggingface') / 'hub'
+
+
+def installer_cosy():
+    """la voix qui joue le texte (CosyVoice 3), dans son propre Python : gratuit, une seule fois, environ 5,6 Go (4,1 pour le
+    modèle, 1,5 pour ses outils). Finit par un essai qui mesure la vitesse."""
+    M = materiel()
+    if not M['cosy_possible']:
+        msg = ('La voix qui joue le texte demande un Mac à puce Apple avec macOS 14 ou plus récent. Ta voix gratuite continue comme avant.'
+               if not mac_recent() else
+               f'Cet ordinateur a {M["ram_go"] or "?"} Go de mémoire vive : il en faut 8 pour la voix qui joue le texte. Ta voix gratuite continue comme avant.')
+        ecrire_cosy(etat='impossible', erreur=msg, pid=None); print(msg); sys.exit(2)
+    ecrire_cosy(etat='installation', pid=os.getpid(), erreur=None, detail=None, etape='Je prépare', pourcent=1, debut=time.strftime('%Y-%m-%dT%H:%M:%S'),
+                telechargement=None, essai_debut=None, taille_go=round(COSY_TAILLE_GO + 1.5, 1))
+    try:
+        dossier = _cache_hf() / ('models--' + COSY_MODELE.replace('/', '--'))
+        deja = _taille_dossier(dossier) / 2**30
+        besoin = max(0, COSY_TAILLE_GO - deja) + (0 if PY_COSY.exists() else 1.6) + 1
+        libre = shutil.disk_usage(str(RACINE)).free / 2**30
+        if libre < besoin: raise RuntimeError(f'No space : {libre:.1f} Go libres, il en faut {besoin:.1f}')
+        dv = PY_COSY.parent.parent; uv = RACINE / 'systeme' / 'uv' / ('uv.exe' if WIN else 'uv')
+        if not PY_COSY.exists():
+            r = subprocess.run([str(uv), 'venv', '--quiet', '--python', '3.12', str(dv)] if uv.exists() else [sys.executable, '-m', 'venv', str(dv)], capture_output=True, text=True)
+            if r.returncode: raise RuntimeError('le Python de la voix qui joue le texte ne se crée pas : ' + (r.stderr or r.stdout)[-400:])
+        base = [str(uv), 'pip', 'install', '--quiet', '--python', str(PY_COSY)] if uv.exists() else [str(PY_COSY), '-m', 'pip', 'install', '--quiet']
+        def pip(args, etape, pc):
+            ecrire_cosy(etape=etape, pourcent=pc)
+            r = subprocess.run(base + args, capture_output=True, text=True)
+            if r.returncode: raise RuntimeError('installation impossible : ' + (r.stderr or r.stdout)[-600:])
+        # toujours la version pour le processeur, celle qui a été essayée : celle pour carte graphique de ces versions demande un
+        # pilote NVIDIA très récent (CUDA 13.2)
+        index = [] if MAC else ['--index-url', 'https://download.pytorch.org/whl/cpu']
+        pip(COSY_TORCH + index, 'J’installe le moteur de calcul', 5)
+        pip(COSY_OUTILS, 'J’installe les outils de la voix', 20)
+        ecrire_cosy(etape='Je télécharge la voix qui joue le texte', pourcent=28)
+        code = ('import sys; from huggingface_hub import snapshot_download as s; '
+                'sys.stdout.write("CHEMIN=" + s(%r, revision=%r, allow_patterns=%r))' % (COSY_MODELE, COSY_REVISION, COSY_FICHIERS))
+        import threading
+        fini = threading.Event(); attendu = COSY_TAILLE_GO * 2**30
+        ecrire_cosy(telechargement={'debut': time.time(), 'pc0': int(28 + 62 * min(0.99, deja * 2**30 / attendu)), 'a': 90})
+        def suivre():
+            while not fini.wait(3): ecrire_cosy(pourcent=int(28 + 62 * min(0.99, _taille_dossier(dossier) / attendu)))
+        threading.Thread(target=suivre, daemon=True).start()
+        chemin = None
+        try:
+            for k in range(3):
+                r = subprocess.run([str(PY_COSY), '-c', code], capture_output=True, text=True, env={**os.environ, 'HF_HUB_DISABLE_TELEMETRY': '1'})
+                m = re.search(r'CHEMIN=(.+)$', r.stdout or '')
+                if not r.returncode and m: chemin = m.group(1).strip(); break
+                if k == 2: raise RuntimeError('téléchargement interrompu : ' + (r.stderr or '')[-400:])
+                time.sleep(5)
+        finally: fini.set()
+        ecrire_cosy(chemin=chemin, etape='Je fais un essai et je mesure la vitesse', pourcent=93, essai_debut=time.time())
+        v = essai_cosy(chemin)
+        ecrire_cosy(etat='prete', etape='Prête', pourcent=100, vitesse=v, pid=None, fin=time.strftime('%Y-%m-%dT%H:%M:%S'))
+        print(f'Voix qui joue le texte installée. Vitesse mesurée : {v} secondes de calcul par seconde de voix.')
+    except Exception as x:
+        d = str(x)[-800:]
+        msg = (MSG_MEMOIRE if MANQUE_MEMOIRE.search(d) or isinstance(x, MemoryError) else
+               'Il n’y a plus assez de place sur le disque : libère environ 6 gigaoctets, puis relance l’installation.' if re.search(r'No space|espace|disk', d, re.I) else
+               'Le téléchargement s’est interrompu : vérifie ta connexion à Internet, puis relance l’installation (elle reprend où elle en était).'
+               if re.search(r'connect|timed? ?out|resolve|network|SSL|HTTP|interrompu', d, re.I) else
+               'L’installation n’a pas abouti. Relance-la (elle reprend où elle en était) ; si ça recommence, envoie le rapport au support (Coulisses › Aide). Ta voix gratuite continue comme avant.')
+        ecrire_cosy(etat='erreur', erreur=msg, detail=d, pid=None)
+        print('La voix qui joue le texte ne s’installe pas :', d); sys.exit(3)
+
+
+class CosyErreur(RuntimeError):
+    pass
+
+
+class Cosy:
+    """CosyVoice, lancé une fois dans son propre Python ; il reçoit les morceaux un par un (outils/voix_cosy.py --serveur)"""
+    def __init__(self, chemin=None):
+        chemin = chemin or (lire_etat().get('cosy') or {}).get('chemin')
+        if not PY_COSY.exists() or not chemin: raise CosyErreur('la voix qui joue le texte n’est pas installée')
+        D.mkdir(exist_ok=True); j = D / 'voix-cosy.log'
+        try:
+            if j.exists() and j.stat().st_size > 2**20: j.unlink()
+        except OSError: pass
+        self.journal = open(j, 'a', encoding='utf-8')
+        self.journal.write(f'\n——— {time.strftime("%Y-%m-%d %H:%M:%S")}\n'); self.journal.flush()
+        self.p = subprocess.Popen([str(PY_COSY), str(RACINE / 'outils' / 'voix_cosy.py'), '--serveur', str(chemin)], stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=self.journal, text=True, encoding='utf-8', bufsize=1,
+                                  env={**os.environ, 'HF_HUB_OFFLINE': '1', 'PYTHONIOENCODING': 'utf-8', 'PYTHONWARNINGS': 'ignore'})
+        self._lire(); self.n = 0; self.calcul = 0.0
+
+    def _lire(self):
+        while True:
+            l = self.p.stdout.readline()
+            if not l: raise CosyErreur('la voix qui joue le texte s’est arrêtée (voir donnees/voix-cosy.log)')
+            try: return json.loads(l)
+            except Exception: continue
+
+    def _demander(self, d):
+        try: self.p.stdin.write(json.dumps(d, ensure_ascii=False) + '\n'); self.p.stdin.flush()
+        except OSError: raise CosyErreur('la voix qui joue le texte s’est arrêtée (voir donnees/voix-cosy.log)')
+        r = self._lire()
+        if not r.get('ok'): raise CosyErreur(('mémoire : ' if r.get('memoire') else '') + (r.get('erreur') or 'morceau impossible'))
+        return r
+
+    def preparer(self, voix):
+        """l'empreinte de chaque voix [(reference, texte)] : calculée une fois, gardée à côté de sa référence"""
+        return self._demander({'preparer': [[str(r), t] for r, t in voix]}).get('prepares', 0)
+
+    def dire(self, texte, reference, texte_reference, ton=None):
+        import tempfile
+        self.n += 1; f = pathlib.Path(tempfile.gettempdir()) / f'clap-cosy-{os.getpid()}-{self.n}.wav'
+        r = self._demander({'lire': texte, 'reference': str(reference), 'texte_reference': texte_reference, 'sortie': str(f), 'ton': ton})
+        self.calcul += r.get('calcul_s') or 0
+        w, sr = lire_wav(f)
+        try: f.unlink()
+        except OSError: pass
+        return w, sr
+
+    def fermer(self):
+        try: self.p.stdin.close(); self.p.wait(timeout=30)
+        except Exception:
+            try: self.p.kill()
+            except Exception: pass
+        try: self.journal.close()
+        except Exception: pass
+
+
+def essai_cosy(chemin):
+    """lit une phrase avec une voix prête de Clap (le conteur) et mesure le temps de calcul par seconde de voix"""
+    E = D / 'voix-libre-essai'; E.mkdir(parents=True, exist_ok=True)
+    systeme.tour('voix', 'essai de la voix qui joue le texte')   # jamais en même temps qu'une voix de vidéo : la mémoire ne suffirait pas
+    C = CATALOGUE / 'q-conteur'; ref = E / 'reference-cosy.flac'
+    shutil.copyfile(C / 'reference.flac', ref)
+    phrase = (C / 'reference.txt').read_text(encoding='utf-8').strip()
+    S = Cosy(chemin)
+    try:
+        S.preparer([(ref, phrase)])
+        w, sr = S.dire('Et voici la même voix, sur une autre phrase, pour vérifier que tout marche.', ref, phrase)
+    finally: S.fermer()
+    return round(S.calcul / max(0.5, len(w) / sr), 1)
 
 
 def essai():
@@ -631,6 +824,115 @@ def morceaux(t, maxi=220):
     return [tuple(x) for x in sortie]
 
 
+# ——— les tons (2.95) : les indications de jeu entre crochets que la voix qui joue le texte sait rendre ———
+# les mots anglais d'ElevenLabs (et quelques mots français) ; les autres indications ([deadpan], [pause], [laughs]…) sont ignorées
+TONS = [('colere', r'\bangr|\bfurious|\brage|\bcol[eè]re'),
+        ('fort', r'\bshout|\byell|\bscream|\bloud|\bcri[eé]|\bfort\b'),
+        ('doux', r'\bwhisper|\bmurmur|\bsoft|\bquiet|\bhush|\bchuchot|\bdoucement'),
+        ('triste', r'\bsad|\bsorrow|\bmelanchol|\bgrief|\btriste'),
+        ('joyeux', r'\bhappy|\bexcit|\bcheer|\bjoy|\benthusias|\bjoyeu'),
+        ('lent', r'\bslow|\blent(ement)?\b'),
+        ('rapide', r'\bfast\b|\bquick|\brapid|\bhurr|\bvite\b')]
+
+
+NEUTRE = r'\bdeadpan|\bneutral|\bnormal|\bcalm|\bflat|\bserious|\bmatter.of.fact|\bposé|\bneutre'
+
+
+def ton_de(indication):
+    i = str(indication or '').lower()
+    return next((ton for ton, motif in TONS if re.search(motif, i)), None)
+
+
+def ton_du_texte(t):
+    """le ton de la première indication reconnue dans ce texte, ou None"""
+    return next((x for x in (ton_de(y) for y in re.findall(r'\[([^\]]*)\]', str(t or ''))) if x), None)
+
+
+def morceaux_joues(brut, maxi=220):
+    """comme morceaux(), mais depuis texte_joue.txt avec ses indications : [(texte, pause, ton)]. Une indication reconnue (TONS)
+    vaut jusqu'à la suivante ou jusqu'à la fin du paragraphe (seule sur sa ligne : pour le paragraphe qui suit) ; une indication
+    neutre ([deadpan], [calm]…) revient à la manière de la voix, les autres ([pause], [laughs]…) ne changent rien. Un morceau ne
+    mélange jamais deux tons."""
+    sortie = []
+    paragraphes = [p.strip() for p in re.split(r'\n\s*\n|\n', str(brut or '')) if p.strip()]
+    attente = None
+    for p in paragraphes:
+        ton, attente, n0, cour, ton_cour = attente, None, len(sortie), '', None
+        for bout in re.split(r'(\[[^\]]*\])', p):
+            if bout.startswith('['):
+                x = bout[1:-1]
+                if ton_de(x): ton = ton_de(x)
+                elif re.search(NEUTRE, x.lower()): ton = None
+                continue
+            for ph in [y.strip() for y in re.split(r'(?<=[.!?…»])\s+', bout) if y.strip()]:
+                t = nettoyer(ph)
+                if not t: continue
+                if cour and (ton != ton_cour or len(cour) + 1 + len(t) > maxi):
+                    sortie.append([cour, 0.25, ton_cour]); cour = ''
+                cour, ton_cour = (cour + ' ' + t).strip(), ton
+        if cour: sortie.append([cour, 0.25, ton_cour])
+        if len(sortie) > n0: sortie[-1][1] = 0.45
+        elif re.fullmatch(r'(\s*\[[^\]]*\]\s*)+', p): attente = ton   # une ligne d'indications seule : pour le paragraphe suivant
+    if sortie: sortie[-1][1] = 0.0
+    return [tuple(x) for x in sortie]
+
+
+# ——— les réglages d'une voix (2.95) : voix.json « reglages » = {hauteur, souffle} ———
+# hauteur : la voix plus grave (< 1) ou plus aiguë (> 1), de 0,8 à 1,2 ; appliquée à sa référence, que le modèle imite
+# souffle : les respirations entre les mots presque effacées, sur chaque morceau lu
+def reglages_de(x):
+    r = dict((x or {}).get('reglages') or {})
+    try: h = float(r.get('hauteur') or 1)
+    except (TypeError, ValueError): h = 1.0
+    return {'hauteur': min(1.2, max(0.8, h)), 'souffle': bool(r.get('souffle'))}
+
+
+def reference_reglee(V, x):
+    """la référence de la voix, à la hauteur de ses réglages (faite une fois, à côté de l'originale)"""
+    r = reference_de(V); h = reglages_de(x)['hauteur']
+    if not r or abs(h - 1) < 0.005: return r
+    dst = V / f'reference-h{h:.2f}.wav'
+    try:
+        if dst.exists() and dst.stat().st_mtime >= r.stat().st_mtime: return dst
+        import librosa, math
+        w, sr = lire_wav(r)
+        ecrire_wav(dst, librosa.effects.pitch_shift(w, sr=sr, n_steps=12 * math.log2(h)), sr)
+        return dst
+    except Exception:
+        return r
+
+
+def _modele_transcription():
+    global _whisper
+    if _whisper is None:
+        from faster_whisper import WhisperModel
+        try: _whisper = WhisperModel('small', device='cpu', compute_type='int8', local_files_only=True)
+        except Exception: _whisper = WhisperModel('small', device='cpu', compute_type='int8')
+    return _whisper
+
+
+def baisser_souffles(w, sr, code_langue, gain=0.08, marge=0.04, fondu_s=0.02):
+    """les respirations entre les mots presque effacées : un blanc d'au moins 0,1 s entre deux mots (repérés par la transcription)
+    qui n'est pas déjà un silence est baissé à 8 %, avec un fondu de 20 ms. Essayé à l'écoute le 6 décembre 2026 sur trois voix
+    (l'épique, la voix d'actu, le documentaire). Rend l'audio, ou tel quel si la transcription manque."""
+    import numpy as np
+    try:
+        y = w if sr == 16000 else __import__('librosa').resample(np.asarray(w, dtype='float32'), orig_sr=sr, target_sr=16000)
+        s, _ = _modele_transcription().transcribe(np.asarray(y, dtype='float32'), language=code_langue, word_timestamps=True, beam_size=1)
+        L = [m for seg in s for m in (seg.words or [])]
+    except Exception:
+        return w
+    g = np.ones(len(w), dtype='float32'); f = int(fondu_s * sr)
+    for a, b in zip(L, L[1:]):
+        d, e = a.end + marge, b.start - marge
+        if e - d < 0.1: continue
+        i, j = int(d * sr), min(len(w), int(e * sr))
+        if j - i <= 2 * f: continue
+        if 20 * np.log10(np.sqrt(np.mean(np.square(w[i:j]))) + 1e-9) < -45: continue   # déjà un vrai silence
+        g[i:j] = gain; g[i:i + f] = np.linspace(1, gain, f); g[j - f:j] = np.linspace(gain, 1, f)
+    return (np.asarray(w, dtype='float32') * g).astype('float32')
+
+
 # ——— une voix ———
 CATALOGUE = RACINE / 'voix-gratuites'
 
@@ -680,11 +982,16 @@ def ranger_catalogue(compte, vid):
     if not x: print('Cette voix n’est pas dans les voix prêtes de Clap :', vid); sys.exit(1)
     if not (D / 'comptes' / compte).is_dir(): print('Compte inconnu :', compte); sys.exit(1)
     S, V = CATALOGUE / vid, dossier_voix(compte, vid); V.mkdir(parents=True, exist_ok=True)
-    # l'ancienne référence et sa copie préparée partent : sinon le modèle copierait encore l'ancienne voix
-    for f in ('reference.wav', 'reference-prete.wav', 'reference.flac-prete.wav'): (V / f).unlink(missing_ok=True)
+    # l'ancienne référence, ses copies préparées et son empreinte partent : sinon le modèle copierait encore l'ancienne voix. Les
+    # réglages que le client a fait changer à cette voix (--regler) restent
+    avant = fiche(compte, vid) or {}
+    for f in list(V.glob('reference*')): f.unlink(missing_ok=True)
     for f in ('reference.flac', 'reference.txt', 'extrait.mp3'): shutil.copyfile(S / f, V / f)
-    (V / 'voix.json').write_text(json.dumps({'moteur': 'qwen', 'id': vid, 'nom': x['nom'], 'description': x['description'],
-                                             'pour': x.get('pour'), 'langue': x.get('langue', 'fr'), 'genre': x.get('genre'), 'catalogue': True, 'modele': MOTEUR}, ensure_ascii=False, indent=1), encoding='utf-8')
+    y = {'moteur': 'qwen', 'id': vid, 'nom': x['nom'], 'description': x['description'], 'pour': x.get('pour'), 'langue': x.get('langue', 'fr'),
+         'genre': x.get('genre'), 'catalogue': True, 'modele': MOTEUR, 'version': x.get('version'),
+         'reglages': avant['reglages'] if avant.get('regle_le') else x.get('reglages')}
+    if avant.get('regle_le'): y['regle_le'] = avant['regle_le']
+    (V / 'voix.json').write_text(json.dumps({k: v for k, v in y.items() if v is not None}, ensure_ascii=False, indent=1), encoding='utf-8')
     return {'id': vid, 'nom': x['nom'], 'description': x['description'], 'extrait': f'voix/{vid}/extrait.mp3', 'moteur': 'qwen', 'gratuite': True}
 
 
@@ -745,9 +1052,16 @@ def creer(compte, vid, nom, description, phrase, genre=None):
     V = dossier_voix(compte, vid)
     ecrire_wav(V / 'reference.wav', w, sr); vers_mp3(V / 'reference.wav', V / 'extrait.mp3', '160k')
     (V / 'reference.txt').write_text(phrase, encoding='utf-8')
+    for f in list(V.glob('reference-*')) + list(V.glob('reference.*-cosy.pt')): f.unlink(missing_ok=True)   # celles d'une voix d'avant
     x = {'moteur': 'qwen', 'modele': MOTEUR, 'id': vid, 'nom': nom, 'description': description, 'phrase': phrase, 'langue': code, 'genre': g,
          'note': round(note, 2), 'cree': time.strftime('%Y-%m-%d')}
     (V / 'voix.json').write_text(json.dumps(x, ensure_ascii=False, indent=1), encoding='utf-8')
+    if lit_avec_cosy(code):
+        # 2.95 : l'extrait est lu comme les vidéos le seront, par la voix qui joue le texte (le créateur de voix ne donne que le timbre)
+        try:
+            w2, sr2, note = lire_extrait(compte, vid, phrase, code)
+            ecrire_wav(V / 'extrait.wav', w2, sr2); vers_mp3(V / 'extrait.wav', V / 'extrait.mp3', '160k'); (V / 'extrait.wav').unlink()
+        except Exception as e: print('Extrait gardé tel que le créateur de voix l’a fait :', str(e)[-200:], flush=True)
     print(json.dumps({'id': vid, 'nom': nom, 'extrait': f'voix/{vid}/extrait.mp3', 'moteur': 'qwen', 'gratuite': True,
                       'note_lecture': round(note, 2)}, ensure_ascii=False))
 
@@ -786,7 +1100,7 @@ def ma_voix(compte, vid, nom, fichier, phrase=None):
     w = w[:int(sr * 20)]   # 20 secondes suffisent : au-delà, la voix n'est pas mieux copiée
     texte = entendu(w, sr, code)
     if not texte or len(mots(texte)) < 6: print('Je n’entends pas assez de paroles dans l’enregistrement : parle normalement, près du micro, sans musique.'); sys.exit(9)
-    (V / 'reference-prete.wav').unlink(missing_ok=True)   # la copie préparée d'un enregistrement d'avant
+    for f in list(V.glob('reference*')): f.unlink(missing_ok=True)   # l'enregistrement d'avant, ses copies préparées et son empreinte
     ecrire_wav(V / 'reference.wav', w, sr); (V / 'reference.txt').write_text(texte.strip(), encoding='utf-8')
     systeme.tour('voix', f'ma voix {compte} {vid}')
     phrase = nettoyer(phrase or ('Salut, c’est moi. À partir de maintenant, c’est avec ma voix que Clap raconte les histoires de ma chaîne.' if code == 'fr' else texte.strip()))
@@ -794,7 +1108,7 @@ def ma_voix(compte, vid, nom, fichier, phrase=None):
         S = Secours()
         try: w2, sr2, note, n = bon_morceau(lambda: S.dire(phrase, code, V / 'reference.wav'), phrase, code)
         finally: S.fermer()
-    else: w2, sr2, note, n = bon_morceau(lambda: generer_copie([phrase], V / 'reference.wav', texte.strip(), code)[0], phrase, code)
+    else: w2, sr2, note = lire_extrait(compte, vid, phrase, code)
     ecrire_wav(V / 'extrait.wav', w2, sr2); vers_mp3(V / 'extrait.wav', V / 'extrait.mp3', '160k'); (V / 'extrait.wav').unlink()
     try: brut.unlink()
     except OSError: pass
@@ -805,15 +1119,63 @@ def ma_voix(compte, vid, nom, fichier, phrase=None):
                       'note_lecture': round(note, 2)}, ensure_ascii=False))
 
 
+def lire_extrait(compte, vid, phrase, code):
+    """l'extrait d'une voix, lu comme ses vidéos le seront : par la voix qui joue le texte quand elle est installée et parle la
+    langue, sinon par Qwen, avec les réglages de la voix. Rend (audio, fréquence, note sur 1)."""
+    V = dossier_voix(compte, vid); x = fiche(compte, vid) or {}
+    r = reference_reglee(V, x); rt = systeme.lire_texte(V / 'reference.txt').strip()
+    ligne, refs, fiches = [(vid, nettoyer(phrase), 0.0, None)], {vid: (r, rt)}, {vid: x}
+    lecteur = 'cosy' if lit_avec_cosy(code) else 'qwen'
+    if lecteur == 'qwen': verifier_pret()
+    else: liberer('design')   # jamais deux modèles en mémoire en même temps
+    try: parts, notes, _, sr, *_ = lire_morceaux(lecteur, ligne, refs, fiches, code)
+    except CosyErreur:
+        verifier_pret(); parts, notes, _, sr, *_ = lire_morceaux('qwen', ligne, refs, fiches, code)
+    return parts[0], sr, notes[0]
+
+
+def regler(compte, vid, hauteur=None, souffle=None):
+    """change les réglages d'une voix gratuite de la chaîne (une remarque du client : « trop aiguë », « on l'entend respirer »)
+    et refait son extrait avec eux : gratuit. hauteur de 0,8 (plus grave) à 1,2 (plus aiguë), 1 = telle quelle ; souffle oui|non."""
+    x = fiche(compte, vid)
+    if not x or x.get('moteur') != 'qwen' or x.get('modele') == 'chatterbox' or not reference_de(dossier_voix(compte, vid)):
+        print(f'« {vid} » n’est pas une voix gratuite de cette chaîne qui se règle (il lui faut sa référence : voix/{vid}/).'); sys.exit(1)
+    if hauteur is None and souffle is None: print('Dis ce qu’il faut changer : --hauteur <0,8 à 1,2> et/ou --souffle oui|non.'); sys.exit(1)
+    r = dict(x.get('reglages') or {})
+    if hauteur is not None:
+        try: h = float(str(hauteur).replace(',', '.'))
+        except ValueError: h = 0
+        if not 0.8 <= h <= 1.2: print('La hauteur va de 0,8 (plus grave) à 1,2 (plus aiguë) ; 1 = la voix telle quelle.'); sys.exit(1)
+        if abs(h - 1) < 0.005: r.pop('hauteur', None)
+        else: r['hauteur'] = round(h, 2)
+    if souffle is not None:
+        if str(souffle).lower() in ('oui', 'o', 'yes', '1', 'true', 'vrai'): r['souffle'] = True
+        else: r.pop('souffle', None)
+    x['reglages'] = r; x['regle_le'] = time.strftime('%Y-%m-%d')
+    V = dossier_voix(compte, vid)
+    (V / 'voix.json').write_text(json.dumps(x, ensure_ascii=False, indent=1), encoding='utf-8')
+    code = x.get('langue') or langue_de(compte=compte)
+    systeme.tour('voix', f'regler {compte} {vid}')
+    phrase = x.get('phrase') or systeme.lire_texte(V / 'reference.txt').strip()
+    w, sr, note = lire_extrait(compte, vid, phrase, code)
+    ecrire_wav(V / 'extrait.wav', w, sr); vers_mp3(V / 'extrait.wav', V / 'extrait.mp3', '160k'); (V / 'extrait.wav').unlink()
+    print(json.dumps({'id': vid, 'nom': x.get('nom'), 'reglages': r, 'extrait': f'voix/{vid}/extrait.mp3', 'moteur': 'qwen', 'gratuite': True,
+                      'note_lecture': round(note, 2)}, ensure_ascii=False))
+
+
 def preparer_voix(compte, v, autre=False):
-    """une voix gratuite prête à lire : une voix prête de Clap rangée avant 2.81 (faite par l'ancien Qwen) reprend celle du
-    catalogue (même nom, même rôle, l'enregistrement fait par VoxCPM2 que le propriétaire a gardé) ; une voix qui n'a qu'un
+    """une voix gratuite prête à lire : une voix prête de Clap rangée avant 2.81 (faite par l'ancien Qwen), ou d'une version plus
+    ancienne que celle du catalogue (2.95), reprend celle du catalogue (même nom, même rôle) ; une voix qui n'a qu'un
     extrait en tire sa référence et son texte (transcription). Les autres voix gardent leur référence : Qwen l'imite. Dans une
     langue que Qwen ne parle pas, la voix de base (Chatterbox) lit sans référence. Rend True si la voix peut lire."""
     x = fiche(compte, v)
     if not est_gratuite(compte, v) and est_gratuite(compte, v, catalogue_aussi=True): ranger_catalogue(compte, v); x = fiche(compte, v)
-    elif x and x.get('catalogue') and x.get('modele') not in ('voxcpm2', MOTEUR) and any(y['id'] == v for y in catalogue()):
-        ranger_catalogue(compte, v); x = fiche(compte, v)
+    elif x and x.get('catalogue') and any(y['id'] == v for y in catalogue()):
+        # une voix prête de Clap rangée avant 2.81, ou plus ancienne que celle du catalogue (2.95 : les 20 voix refaites) : la chaîne
+        # reprend celle du catalogue, même nom et même rôle
+        c = next(y for y in catalogue() if y['id'] == v)
+        if x.get('modele') not in ('voxcpm2', MOTEUR) or (x.get('version') or 0) < (c.get('version') or 0):
+            ranger_catalogue(compte, v); x = fiche(compte, v)
     if not x or x.get('moteur') != 'qwen': return False
     V = dossier_voix(compte, v)
     if reference_de(V) and (V / 'reference.txt').exists(): return True
@@ -827,66 +1189,101 @@ def preparer_voix(compte, v, autre=False):
     return False
 
 
+def lire_morceaux(lecteur, lignes, refs, fiches, code, avance=None):
+    """lit chaque ligne (voix, texte, pause, ton) avec « cosy » (la voix qui joue le texte), « qwen » ou « secours » ; chaque
+    morceau est réécouté et refait s'il manque des mots (avec Cosy, le dernier essai se lit sans ton : la phrase passe avant le
+    jeu). Rend (morceaux et pauses, notes, reprises, fréquence, tons joués, temps de calcul)."""
+    import numpy as np
+    parts, notes, reprises, sr0, tons = [], [], 0, None, 0
+    S = Secours() if lecteur == 'secours' else Cosy() if lecteur == 'cosy' else None
+    t0 = time.time()
+    try:
+        if lecteur == 'cosy': S.preparer(sorted({refs[v] for v in refs if refs[v][0]}))
+        t0 = time.time()
+        for v, t, pause, ton in lignes:
+            r, rt = refs[v]
+            if lecteur == 'secours':
+                def un(t=t, r=r): return S.dire(t, code, r)
+            elif lecteur == 'cosy':
+                k = [0]
+                def un(t=t, r=r, rt=rt, ton=ton, k=k):
+                    k[0] += 1; return S.dire(t, r, rt, ton if k[0] < 3 else None)
+            else:
+                def un(t=t, r=r, rt=rt): return generer_copie([t], r, rt, code)[0]
+            w, sr, note, n = bon_morceau(un, t, code)
+            if reglages_de(fiches.get(v))['souffle']: w = baisser_souffles(w, sr, code)
+            sr0 = sr0 or sr; reprises += n - 1; notes.append(round(note, 2))
+            if lecteur == 'cosy' and ton and n < 3: tons += 1
+            parts += [fondu(np.asarray(w, dtype='float32'), sr), np.zeros(int(sr0 * pause), dtype='float32')]
+            print(f'Morceau {len(notes)}/{len(lignes)} : fait' + (f' (refait {n - 1} fois)' if n > 1 else ''), flush=True)
+            if avance: avance(len(notes))
+    finally:
+        if S: S.fermer()
+    return parts, notes, reprises, sr0, tons, time.time() - t0
+
+
 # ——— la voix d'une vidéo ———
 def fabriquer(dossier, voix_id):
-    """voix.mp3 d'une vidéo (narration : texte_joue.txt ; sketch : dialogue.json), avec la voix gratuite voix_id"""
+    """voix.mp3 d'une vidéo (narration : texte_joue.txt ; sketch : dialogue.json), avec la voix gratuite voix_id. La voix qui
+    joue le texte (CosyVoice) lit quand elle est installée et parle la langue, avec les tons des indications de jeu ; si elle
+    s'arrête en route, Qwen relit toute la voix (sans les tons)."""
     import numpy as np
     dossier = pathlib.Path(dossier).resolve(); compte = dossier.parent.parent.name
     code = langue_de(dossier); langue_qwen(code); autre = code in SECOURS
     if autre and not secours_prete():
         print(f'La voix gratuite en {SECOURS[code]} n’est pas installée : Coulisses › Tes vidéos › La voix › « Installer la voix des autres langues ».'); sys.exit(7)
-    if not autre: verifier_pret()
+    lecteur = 'secours' if autre else 'cosy' if lit_avec_cosy(code) else 'qwen'
+    if lecteur == 'qwen': verifier_pret()
     dia = dossier / 'dialogue.json'
-    if dia.exists(): lignes = [(x['voix'], nettoyer(x['texte']), 0.3) for x in json.loads(dia.read_text(encoding='utf-8'))]
-    else: lignes = [(voix_id, t, p) for t, p in morceaux(nettoyer(systeme.lire_texte(dossier / 'texte_joue.txt')))]
+    if dia.exists(): lignes = [(x['voix'], nettoyer(x['texte']), 0.3, ton_du_texte(x['texte'])) for x in json.loads(dia.read_text(encoding='utf-8'))]
+    else: lignes = [(voix_id, t, p, ton) for t, p, ton in morceaux_joues(systeme.lire_texte(dossier / 'texte_joue.txt'))]
     lignes = [x for x in lignes if x[1]]   # un morceau vide ne se fabrique pas : il ne compte pas dans « morceau n sur total »
+    if not lignes: print('Le texte est vide.'); sys.exit(1)
     for v in {x[0] for x in lignes}:
         if not preparer_voix(compte, v, autre):
             print(f'La voix « {v} » n’est pas une voix gratuite de cette chaîne (voix/{v}/reference manque).'); sys.exit(1)
     AV = dossier / 'voix_libre_avancement.json'   # où en est la voix, lu par la page (morceau n sur total)
     AV.unlink(missing_ok=True)   # celui d'une voix arrêtée en route ferait croire qu'elle avance pendant qu'elle attend son tour
     systeme.tour('voix', str(dossier))
-    debut = time.time(); sr0 = None; parts = []; notes = []; reprises = 0
+    debut = time.time()
     car_total = sum(len(x[1]) for x in lignes)
     def avance(fait):   # écrit à côté puis remplacé d'un coup : le serveur ne lit jamais un fichier à moitié écrit
         x = {'fait': fait, 'total': len(lignes), 'car_fait': sum(len(x[1]) for x in lignes[:fait]), 'car_total': car_total,
              'debut': debut, 'dernier': time.time()}
         systeme.ecrire_json(AV, x, indent=None)
+    fiches, refs = {}, {}
+    for v in {x[0] for x in lignes}:
+        V = dossier_voix(compte, v); fiches[v] = fiche(compte, v) or {}; r = reference_reglee(V, fiches[v])
+        refs[v] = (r, systeme.lire_texte(V / 'reference.txt').strip() if r and (V / 'reference.txt').exists() else '')
     avance(0)
-    S = Secours() if autre else None
-    refs = {}
-    try:
-        for v, t, pause in lignes:
-            if not t: continue
-            if v not in refs:
-                V = dossier_voix(compte, v); r = reference_de(V)
-                refs[v] = (r, systeme.lire_texte(V / 'reference.txt').strip() if r and (V / 'reference.txt').exists() else '')
-            if autre:
-                def un(v=v, t=t): return S.dire(t, code, refs[v][0])
-            else:
-                def un(v=v, t=t): return generer_copie([t], refs[v][0], refs[v][1], code)[0]
-            w, sr, note, n = bon_morceau(un, t, code)
-            sr0 = sr0 or sr; reprises += n - 1; notes.append(round(note, 2))
-            parts += [fondu(np.asarray(w, dtype='float32'), sr), np.zeros(int(sr0 * pause), dtype='float32')]
-            print(f'Morceau {len(notes)}/{len(lignes)} : fait' + (f' (refait {n - 1} fois)' if n > 1 else ''), flush=True)
-            avance(len(notes))
-    finally:
-        if S: S.fermer()
-    if not parts: print('Le texte est vide.'); sys.exit(1)
+    try: parts, notes, reprises, sr0, tons, calcul = lire_morceaux(lecteur, lignes, refs, fiches, code, avance)
+    except CosyErreur as e:
+        # la voix qui joue le texte s'est arrêtée (mémoire, installation abîmée) : Qwen relit tout, la vidéo ne reste pas bloquée
+        print(f'La voix qui joue le texte s’est arrêtée ({e}) : je relis toute la voix avec la voix gratuite habituelle, sans les tons.', flush=True)
+        try: ecrire_cosy(derniere_erreur=str(e)[-300:], derniere_erreur_le=time.strftime('%Y-%m-%dT%H:%M:%S'))
+        except Exception: pass
+        verifier_pret(); lecteur = 'qwen'; avance(0)
+        parts, notes, reprises, sr0, tons, calcul = lire_morceaux(lecteur, lignes, refs, fiches, code, avance)
     tout = np.concatenate(parts); pic = float(np.max(np.abs(tout))) or 1.0
     tout = tout * min(1.0, 0.95 / pic)
     ecrire_wav(dossier / 'voix_libre.wav', tout, sr0)
     vers_mp3(dossier / 'voix_libre.wav', dossier / 'voix.mp3'); (dossier / 'voix_libre.wav').unlink()
     E = lire_etat()
     # le vrai nom du modèle qui a lu (en 2.89, « moteur: qwen » trompait : c'était VoxCPM2)
-    info = {'moteur': 'qwen', 'voix': voix_id, 'modele': 'ResembleAI/chatterbox' if autre else modele_de('copie'),
-            'appareil': E.get('appareil'), 'version': None if autre else E.get('version'),
+    info = {'moteur': 'qwen', 'voix': voix_id, 'lecteur': lecteur,
+            'modele': 'ResembleAI/chatterbox' if autre else COSY_MODELE if lecteur == 'cosy' else modele_de('copie'),
+            'appareil': E.get('appareil'), 'version': None if lecteur != 'qwen' else E.get('version'),
             'duree': round(len(tout) / sr0, 1), 'calcul_s': round(time.time() - debut), 'morceaux': len(notes), 'reprises': reprises,
+            'tons_joues': tons, 'reglages': {v: reglages_de(f) for v, f in fiches.items() if (f or {}).get('reglages')} or None,
             'notes': notes, 'faible': [i + 1 for i, x in enumerate(notes) if x < 0.88]}
     (dossier / 'voix_libre.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf-8')
-    # la vitesse réelle de lecture sur cet ordinateur (2.89) : le temps prévu des prochaines voix la suit (le serveur)
+    # la vitesse réelle de lecture sur cet ordinateur (2.89) : le temps prévu des prochaines voix la suit (le serveur) ; celle de
+    # la voix qui joue le texte à part (2.95)
     if info['duree'] >= 5 and not autre:
-        try: ecrire_etat(vitesse_lecture=round(info['calcul_s'] / info['duree'], 1))
+        try:
+            v = round(info['calcul_s'] / info['duree'], 1)
+            if lecteur == 'cosy': ecrire_cosy(vitesse_lecture=v)
+            else: ecrire_etat(vitesse_lecture=v)
         except Exception: pass
     try: AV.unlink()
     except OSError: pass
@@ -910,7 +1307,11 @@ def main():
         s = e.get('secours') or {}
         if s.get('etat') == 'installation' and s.get('pid') and not systeme._vivant(s['pid']):
             e = ecrire_secours(etat='erreur', erreur='L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.', pid=None)
-        x = {**{k: M[k] for k in ('appareil', 'carte', 'ram_go', 'taille_go', 'estimation', 'impossible', 'modele', 'version')}, **e}
+        c = e.get('cosy') or {}
+        if c.get('etat') in ('installation',) and c.get('pid') and not systeme._vivant(c['pid']):
+            e = ecrire_cosy(etat='erreur', erreur='L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.', pid=None)
+        x = {**{k: M[k] for k in ('appareil', 'carte', 'ram_go', 'taille_go', 'estimation', 'impossible', 'modele', 'version', 'cosy_possible')}, **e}
+        x['lecteur'] = 'cosy' if cosy_prete() else 'qwen'   # qui lit les vidéos en français (et dans les langues de COSY_LANGUES)
         # la taille à télécharger et le temps annoncé se mesurent toujours sur cet ordinateur, pour cette version : une installation
         # d'avant (VoxCPM2, arrêtée en route ou finie) avait noté les siens (5,7 Go, « 3 à 8 minutes ») et ne doit pas les imposer (2.91)
         x.update({k: M[k] for k in ('taille_go', 'estimation', 'impossible')})
@@ -918,6 +1319,8 @@ def main():
         print(json.dumps(x, ensure_ascii=False, indent=1)); return
     if a[0] == '--installer': installer(); return
     if a[0] == '--installer-secours': installer_secours(); return
+    if a[0] == '--installer-cosy': installer_cosy(); return
+    if a[0] == '--regler': regler(a[1], arg(a, '--id'), arg(a, '--hauteur'), arg(a, '--souffle')); return
     if a[0] == '--secours-base': secours_base(a[1], arg(a, '--phrase', '')); return
     if a[0] == '--liste': print(json.dumps(catalogue(), ensure_ascii=False, indent=1)); return
     if a[0] == '--catalogue': print(json.dumps(ranger_catalogue(a[1], arg(a, '--id')), ensure_ascii=False)); return

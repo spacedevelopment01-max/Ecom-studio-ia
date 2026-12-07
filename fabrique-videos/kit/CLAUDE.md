@@ -445,16 +445,18 @@ ajoute pas.
 le modèle répète et mélange). Après `prepare.py`, vérifie dans `controle.txt` que l'ordre des répliques est bon.
 Un seul personnage est dessiné ; celui qu'on entend au téléphone n'apparaît pas.
 
-## La voix gratuite (Qwen3-TTS, sur l'ordinateur)
+## La voix gratuite (sur l'ordinateur : Qwen3-TTS et CosyVoice 3)
 
 L'utilisateur peut installer **la voix gratuite** (Coulisses › Mes vidéos › La voix : un clic, gratuit, une seule fois, environ
 3 Go). Elle est fabriquée sur son ordinateur par `outils/voix_libre.py` (Qwen3-TTS, licence Apache 2.0) : ni clé, ni abonnement,
 ni crédit. Avec une carte graphique NVIDIA d'au moins 6 Go, la grande version (1.7B) ; sinon la petite (0.6B), sur le
 processeur, même avec beaucoup de mémoire. De 2.81 à 2.89, c'était VoxCPM2, environ 7 fois plus lent sur un processeur de
 portable : depuis 2.90, une installation VoxCPM2 se voit (`etat` = "ancienne") et le serveur installe Qwen tout seul au
-démarrage, puis retire VoxCPM2 du disque une fois la première phrase de Qwen réussie. **Les voix ne sont pas refaites** : les
-20 voix prêtes de Clap, la troupe et la propre voix du client gardent leur enregistrement (fait par VoxCPM2) et Qwen l'imite ;
-les vidéos déjà faites restent telles quelles. `python3 outils/voix_libre.py --etat` (gratuit) dit si elle est prête (`etat` =
+démarrage, puis retire VoxCPM2 du disque une fois la première phrase de Qwen réussie. **Depuis 2.95, les 20 voix prêtes de
+Clap sont nouvelles** (même rôle ; « Le papy » est remplacé par « La drôle ») : une chaîne qui en a une reprend toute seule la
+nouvelle à sa prochaine vidéo (la `version` de sa fiche est plus ancienne que celle du catalogue). La troupe créée pour elle,
+ses voix créées sur mesure et la propre voix du client gardent leur enregistrement ; les vidéos déjà faites restent telles
+quelles. `python3 outils/voix_libre.py --etat` (gratuit) dit si elle est prête (`etat` =
 "prete"), sur la carte graphique ou le processeur, son `modele` et sa `vitesse` (secondes de calcul par seconde de voix ;
 `vitesse_lecture` = celle mesurée sur la dernière vraie vidéo). Le créateur de voix (`--creer`, environ 4,3 Go) se télécharge
 la première fois qu'on s'en sert. Elle parle **10 langues** : français, anglais, espagnol, allemand, italien, portugais,
@@ -467,6 +469,15 @@ créer d'après une description. Pour une langue qui n'est dans aucune des deux 
 marqueur interne d'une voix gratuite est `"moteur": "qwen"` ; `voix_libre.json` (dossier de la vidéo) donne le vrai nom du
 modèle qui a lu. Le client ne lit jamais le nom du logiciel, sauf une ligne dans Coulisses › Aide. Une parenthèse en début de
 phrase serait lue comme une consigne de voix : l'outil change les parenthèses du texte en virgules.
+
+**La voix qui joue le texte** (depuis 2.95) : CosyVoice 3 (licence Apache 2.0 ; son code est dans `outils/cosy/`, lancé par
+`outils/voix_cosy.py`) s'installe **tout seul**, une fois la voix gratuite prête, sur un ordinateur d'au moins 8 Go de mémoire
+vive (environ 5,6 Go, gratuit ; la clé `cosy` de `--etat` dit où il en est, et `lecteur` = "cosy" quand c'est lui qui lit). Il
+lit alors les vidéos **avec les mêmes voix** (la même référence) et **joue le ton** demandé par les indications de jeu (voir
+« Écrire pour la voix gratuite »), en français, anglais, espagnol, allemand, italien, russe, japonais, coréen et chinois. Qwen
+reste là pour créer les voix (`--creer`), pour le portugais, sur les ordinateurs de moins de 8 Go, et pour relire toute la voix
+si CosyVoice s'arrête en route (sans les tons ; la vidéo ne reste jamais bloquée). Tant que CosyVoice s'installe, Qwen lit
+comme avant : rien n'attend après lui. Les 20 voix prêtes de Clap ont été choisies à l'écoute, lues par CosyVoice.
 - **Une voix gratuite = un dossier** `donnees/comptes/<compte>/voix/q-<nom>/` (`voix.json` avec `"moteur": "qwen"`,
   `reference.wav`, `extrait.mp3`). Quand c'est la voix de la chaîne, `reglages.json` a `voix` = {id, nom, moteur: "qwen"} (le
   serveur l'y range à « Tourner ma chaîne » et à `choisir_voix`) ; `outils/voix.py` la fabrique alors tout seul, au prix de 0 €,
@@ -477,18 +488,21 @@ phrase serait lue comme une consigne de voix : l'outil change les parenthèses d
   L'outil le dit en premier au modèle et **vérifie chaque essai** (empreinte de la voix comparée aux 20 voix connues de Clap) :
   une voix du mauvais genre n'est jamais gardée ; après 5 essais ratés, il s'arrête (code 10) : réécris la description et
   relance. La **description** commence par le genre (« Voix de femme… »), puis dit tout de la voix, en français, comme à un
-  comédien : âge, timbre, ton (conteur mystérieux, pote qui râle, animatrice pétillante…), rythme, accent (« accent français
-  standard » par défaut). **Une voix de femme grave** s'écrit « voix de femme au timbre grave mais clairement féminin, une
+  comédien : âge, timbre, ton (conteur mystérieux, pote qui râle, animatrice pétillante…), rythme et pauses (« débit posé,
+  qui laisse des silences », « rapide, sans jamais avaler les mots »), accent (« accent français standard » par défaut), et
+  finis par la netteté : « voix nette, sans souffle audible entre les phrases » ; pour une voix qui ne doit pas monter, « jamais
+  aiguë, jamais criarde ». C'est ainsi qu'ont été décrites les 20 voix prêtes de Clap (leur `creation` dans le catalogue,
+  `voix-gratuites/catalogue.json`, sert d'exemple de niveau, jamais de texte à recopier). **Une voix de femme grave** s'écrit « voix de femme au timbre grave mais clairement féminin, une
   voix d'alto » ; jamais « grave » seul, ni « voix rauque et puissante » sans le genre (le modèle en fait un homme). La **phrase** (60 à 200 caractères, 10 à 15 secondes)
   est jouée dans le ton de la chaîne : **elle donne le ton de toutes les vidéos**, car chaque vidéo est lue « à la manière de »
   cette phrase (une phrase chuchotée et inquiétante pour une chaîne d'horreur, enjouée pour une chaîne qui fait sourire).
-  Elle devient l'extrait que l'utilisateur écoute. Les 3 voix proposées sont très différentes (âge, timbre, ton), toutes
+  Elle devient l'extrait que l'utilisateur écoute (avec CosyVoice, l'extrait est relu par lui, comme les vidéos le seront). Les 3 voix proposées sont très différentes (âge, timbre, ton), toutes
   dans l'univers de la chaîne, une seule conseillée.
 - **Sa propre voix** : la page envoie son enregistrement (Coulisses, « Ta propre voix ») et le serveur la crée lui-même
   (`--ma-voix`), avec son accord écrit que c'est sa voix. Jamais la voix d'une personne connue ou d'un tiers sans accord.
 - **Une voix avec du caractère, jamais une voix plate** : la voix gratuite copie la manière de parler de sa phrase
   d'essai. Une description neutre et une phrase neutre donnent une lecture neutre, sans âme. Donne-lui donc **une vraie
-  personnalité** : dans la description, ses tics (petit rire, souffle, voix qui chevrote ou qui monte dans les aigus quand il
+  personnalité** : dans la description, ses tics (petit rire, voix qui chevrote ou qui monte dans les aigus quand il
   s'emballe), son débit irrégulier (il accélère, s'arrête net, chuchote un secret), son humeur ; et **une phrase d'essai
   jouée comme au théâtre**, avec ces mêmes tics écrits (« Hé hé… », « Approche ! », « Hi hi ! »), des exclamations et des
   silences. Ainsi chaque vidéo garde cette énergie.
@@ -499,8 +513,26 @@ phrase serait lue comme une consigne de voix : l'outil change les parenthèses d
   après l'écriture, choisis-la au moment de `payer_voix`, avant `voix.py`, s'il n'y a pas encore de `voix_video`. Le client
   peut en prendre une autre de la troupe en salle de montage avant la voix. Pour une conversation SMS lue ou un sketch, prends
   d'abord dans la troupe les voix qui vont aux personnages.
-- **Écrire pour la voix gratuite** : elle ignore les indications de jeu entre crochets ; le ton vient de sa phrase de
-  référence et du texte lui-même. Fais sentir le rythme avec la ponctuation : phrases courtes, points de suspension pour un
+- **Les réglages d'une voix** (2.95) : `voix.json` peut avoir `reglages` = {hauteur, souffle}, appliqués tout seuls à chaque
+  vidéo et à chaque extrait : `hauteur` de 0,8 (plus grave) à 1,2 (plus aiguë), 1 = telle quelle ; `souffle` = les respirations
+  entre les mots presque effacées. Trois voix prêtes l'ont déjà (l'épique, la voix d'actu, le documentaire). **Quand le client
+  fait une remarque sur une voix gratuite, règle-la toi-même** (gratuit, une minute) : `python3 outils/voix_libre.py --regler
+  <compte> --id <id> [--hauteur <0,8 à 1,2>] [--souffle oui|non]`, qui refait aussi son extrait. « Trop aiguë » → `--hauteur
+  0.9` (encore trop → 0.85) ; « trop grave », « trop sourde » → 1.08 ; « on l'entend respirer », « trop de souffle » →
+  `--souffle oui` ; « elle sonne hachée, robotique » sur une voix qui a le souffle effacé → `--souffle non`. Dis-lui d'écouter
+  le nouvel extrait (Coulisses › La voix) ; le réglage vaut pour les vidéos suivantes (une vidéo déjà faite garde sa voix :
+  refaire une voix gratuite ne coûte rien, propose-le). Retiens sa remarque dans ses goûts. Si deux réglages ne suffisent pas,
+  propose-lui une autre voix. Un réglage fait pour une chaîne reste quand la voix prête de Clap est mise à jour.
+- **Écrire pour la voix gratuite** : **avec CosyVoice** (`lecteur` = "cosy"), les indications de jeu entre crochets de
+  `texte_joue.txt` (en anglais, comme pour ElevenLabs) **changent le ton en gardant la même voix** : [whispers] ou [softly] →
+  plus doux, presque chuchoté ; [shouting] → plus fort ; [angry] → en colère ; [sad] → triste ; [happy] ou [excited] →
+  joyeux ; [slowly] → plus lent ; [fast] → plus vite. Une indication vaut jusqu'à la suivante ou jusqu'à la fin du
+  paragraphe (seule sur sa ligne : pour le paragraphe qui suit) ; [deadpan] ou [calm] revient à la manière de la voix ; les
+  autres ([pause], [laughs]…) ne font rien. **Avec parcimonie** : une à trois par vidéo, sur les moments qui le demandent (le
+  secret chuchoté, le cri de la chute, la nouvelle triste) ; le reste se lit à la manière de la voix, qui a déjà son
+  caractère. Un morceau joué qui perd des mots est relu sans ton (`tons_joues` dans `voix_libre.json` compte ceux qui ont
+  gardé leur ton). Dans `dialogue.json`, l'indication en tête d'une réplique vaut pour elle. **Sans CosyVoice** (Qwen), les
+  indications sont ignorées ; le ton vient de sa phrase de référence et du texte lui-même. Dans les deux cas, fais sentir le rythme avec la ponctuation : phrases courtes, points de suspension pour un
   silence, point d'exclamation pour l'élan. **Écris pour son personnage** : ses petits mots à lui (« Hé hé… », « Approche… »,
   « mon petit »), des apartés, des questions au spectateur, des onomatopées (« hop ! ») ; une phrase plate se lit à plat. La règle de prononciation (`recettes/prononciation.md`) vaut aussi pour elle.
 - **Les sketchs** avec une voix gratuite : crée une voix gratuite par personnage (`--creer`, ids `q-<video>-<personnage>`),

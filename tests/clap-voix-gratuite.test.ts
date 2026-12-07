@@ -209,7 +209,7 @@ describe("le serveur, Pilote et la page", () => {
     expect(p).toMatch(/J’autorise Clap à fabriquer seul la voix gratuite de mes vidéos/);
   });
   it("les consignes de Clap expliquent la voix gratuite", () => {
-    expect(c).toMatch(/## La voix gratuite \(Qwen3-TTS, sur l'ordinateur\)/);
+    expect(c).toMatch(/## La voix gratuite \(sur l'ordinateur : Qwen3-TTS et CosyVoice 3\)/);
     expect(c).toMatch(/\| `voix_gratuites` \{idee\?, nombre, atelier\?\}/);
     expect(c).toMatch(/outils\/voix_libre\.py --creer <compte> --id q-<nom>/);
     expect(c).toMatch(/elle donne le ton de toutes les vidéos/);

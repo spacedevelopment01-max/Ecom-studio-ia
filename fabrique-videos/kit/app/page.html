@@ -1246,6 +1246,8 @@ const A = {
 	installerSecours: async () => {
 		if (!(await confirmer({titre: 'Installer la voix gratuite de ta langue ?', texte: 'Je télécharge environ 4,5 Go, une seule fois, puis je fais un essai. Gratuit.', oui: 'Oui, installe-la'}))) return;
 		const j = await poster('/api/voix-libre/installer', {secours: true}); if (!j.erreur) dire('C’est parti : j’installe la voix gratuite de ta langue.'); },
+	installerCosy: async () => {
+		const j = await poster('/api/voix-libre/installer', {cosy: true}); if (!j.erreur) dire('C’est reparti : ta voix gratuite apprend à jouer le texte.'); },
 	persoRegler: (b) => { const c = persoEdite(); if (!c) return; c[b.dataset.k] = b.dataset.v; afficher(true); },
 	persoHasard: () => { const P = window.ClapPersonnage; if (!P) return; const c = {}; for (const [k, L] of Object.entries(P.OPTIONS)) c[k] = L[Math.floor(Math.random() * L.length)][0];
 		if (Math.random() < 0.75) c.espece = 'humain'; G.perso = P.completer(c); afficher(true); },
@@ -2394,8 +2396,17 @@ function groupesVoix(L) {
 }
 /** le logiciel de la voix gratuite, en une ligne (Coulisses › Aide, 2.90) : le seul endroit où son nom est écrit */
 function logicielVoix(V) {
-	const grand = /1\.7B/.test(String(V.modele || ''));
-	return `Voix gratuite : Qwen3-TTS, ${grand ? 'grande' : 'petite'} version, ${V.appareil === 'carte' ? 'sur ta carte graphique' : 'sur le processeur'}.`;
+	const grand = /1\.7B/.test(String(V.modele || '')), ou = V.appareil === 'carte' ? 'sur ta carte graphique' : 'sur le processeur';
+	// 2.95 : CosyVoice 3 lit les vidéos quand il est installé ; Qwen3-TTS crée les voix (et lit le portugais)
+	if (V.cosy?.prete) return `Voix gratuite : CosyVoice 3 lit tes vidéos et joue le ton, Qwen3-TTS crée les voix, ${ou}.`;
+	return `Voix gratuite : Qwen3-TTS, ${grand ? 'grande' : 'petite'} version, ${ou}.`;
+}
+/** 2.95 : la voix qui joue le texte, installée toute seule après la voix gratuite (sur un ordinateur d'au moins 8 Go de mémoire) */
+function blocCosy(V) {
+	const X = V.cosy || {};
+	if (X.en_cours) return `<div class="voix-gratuite"><b>Ta voix gratuite apprend à jouer le texte…</b><p class="note">Bientôt, elle saura chuchoter, crier, être joyeuse ou triste quand ton histoire le demande, avec les mêmes voix. En attendant, elle lit comme avant. ${h(X.etape || '')}.</p>${barreAv({pct: Math.max(1, Math.min(99, X.pourcent || 0)), restant_s: X.restant_s, texte: texteInstallVoix(X)})}${noteEssaiLong(X)}</div>`;
+	if (X.etat === 'erreur' && X.possible) return `<div class="voix-gratuite"><b>Ta voix gratuite n’a pas fini d’apprendre à jouer le texte</b><div class="message err">${h(X.erreur || 'L’installation n’a pas abouti.')}</div><p class="note">Elle lit tes vidéos comme avant en attendant.</p><button type="button" class="btn btn-craie btn-petit" data-a="installerCosy" style="justify-self:start">Reprendre l’installation · gratuit</button></div>`;
+	return '';
 }
 /** le temps que prendra une voix gratuite de « sec » secondes sur cet ordinateur, en mots */
 function tempsVoix(sec) {
@@ -2425,7 +2436,8 @@ function blocVoixGratuite(court) {
 	}
 	if (court) return '';
 	return `<div class="voix-gratuite"><div class="rangee"><b>La voix gratuite est installée</b><span class="puce vert">gratuit</span></div>
-		<p class="note">${V.appareil === 'carte' ? 'Elle tourne sur ta carte graphique.' : 'Elle tourne sur le processeur de ton ordinateur.'}${V.vitesse ? ` Une voix de 40 secondes : ${tempsVoix(40)}.` : ''}</p>
+		<p class="note">${V.appareil === 'carte' ? 'Elle tourne sur ta carte graphique.' : 'Elle tourne sur le processeur de ton ordinateur.'}${V.vitesse ? ` Une voix de 40 secondes : ${tempsVoix(40)}.` : ''}${V.cosy?.prete ? ' Elle joue le ton de tes histoires : elle chuchote, crie, se réjouit ou s’attriste quand le texte le demande.' : ''}</p>
+		${blocCosy(V)}
 		${atelierVoix()}
 		<details class="texte"><summary>Ou décris-la avec tes mots</summary><div style="display:grid;gap:10px;margin-top:10px">
 			<label class="ch">La voix que tu imagines<input class="champ" data-g="vg_idee" value="${h(val('vg_idee', ''))}" placeholder="Par exemple : une vieille dame qui chuchote, un commentateur sportif survolté"></label>

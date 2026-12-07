@@ -155,7 +155,7 @@ describe("le client ne lit jamais le nom du logiciel, sauf une ligne dans Coulis
     expect(sans).not.toMatch(/Qwen|VoxCPM/);
   });
   it("les consignes de Clap décrivent la voix de la 2.90", () => {
-    expect(C).toMatch(/## La voix gratuite \(Qwen3-TTS, sur l'ordinateur\)/);
+    expect(C).toMatch(/## La voix gratuite \(sur l'ordinateur : Qwen3-TTS et CosyVoice 3\)/);
     expect(C).not.toMatch(/--renouveler/);
     expect(C).toMatch(/--secours-base/);
   });

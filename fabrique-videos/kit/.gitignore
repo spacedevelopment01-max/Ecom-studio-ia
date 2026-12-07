@@ -55,3 +55,6 @@ vendeur/licences/secret-maitre.txt
 vendeur/licences/.wrangler/
 # copie préparée de la voix, refaite sur chaque ordinateur
 voix-gratuites/*/reference-prete.wav
+# empreinte de la voix (voix qui joue le texte) et copie réglée en hauteur, refaites sur chaque ordinateur
+voix-gratuites/*/*-cosy.pt
+voix-gratuites/*/reference-h*.wav

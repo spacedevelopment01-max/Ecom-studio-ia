@@ -607,11 +607,13 @@ function noterDuree(cle, s) {
 const vitesseVoixLibre = (v) => Number(v) || 0;
 // depuis 2.89, la vitesse réelle de lecture est notée après chaque voix (vitesse_lecture) : elle passe avant l'estimation
 const vitesseLecture = (f) => Number(f?.vitesse_lecture) > 0 ? Number(f.vitesse_lecture) : vitesseVoixLibre(f?.vitesse);
+// 2.95 : celle de la voix qui lit vraiment les vidéos (la voix qui joue le texte quand elle est prête, sinon Qwen)
+const vitesseActuelle = (f) => (f?.cosy?.etat === 'prete' && vitesseLecture(f.cosy)) || vitesseLecture(f);
 function dureePrevue(cle) {
 	const L = [...(json(FICHIER_DUREES, {})[cle] || [])].sort((a, b) => a - b);
 	if (L.length >= 2) return L[Math.floor(L.length / 2)];
 	// la voix gratuite : d'après la vitesse mesurée sur CET ordinateur à l'installation (secondes de calcul par seconde de voix)
-	const v = vitesseLecture(json(FICHIER_VOIX_LIBRE, {}));
+	const v = vitesseActuelle(json(FICHIER_VOIX_LIBRE, {}));
 	const nv = /^voix_gratuites(?::([123]))?$/.exec(cle);
 	if (nv && v) return 120 + Number(nv[1] || 3) * (60 + 15 * v * 2);   // n voix de ~15 s, avec le modèle qui crée (plus lourd)
 	if (nv) return Math.round(DUREES_DEFAUT.voix_gratuites * (0.4 + 0.2 * Number(nv[1] || 3)));
@@ -1382,8 +1384,9 @@ const routes = {
 	},
 	// la voix gratuite : l'installer (gratuit, une seule fois)
 	async 'POST /api/voix-libre/installer'(req, res) {
-		const {secours} = await corpsJson(req).catch(() => ({}));
+		const {secours, cosy} = await corpsJson(req).catch(() => ({}));
 		if (secours) { installerSecours(); return envoyer(res, 200, JSON.stringify({ok: true})); }
+		if (cosy) { installerCosy(true); return envoyer(res, 200, JSON.stringify({ok: true})); }
 		if (voixLibrePrete()) return envoyer(res, 200, JSON.stringify({ok: true}));
 		if (majEnCours()) return envoyer(res, 409, JSON.stringify({erreur: MAJ_OCCUPE}));
 		if (!materielVoix) await lireMaterielVoix();
@@ -1673,7 +1676,7 @@ function reglerSon(c, id, musique, bruitages, tous) {
 const FICHIER_VOIX_LIBRE = path.join(D, 'voix-libre.json');
 const VOIX_LIBRE = path.join(RACINE, 'outils', 'voix_libre.py');
 const MOTEUR_VOIX_LIBRE = 'qwen3';   // une installation VoxCPM2 (2.81 à 2.89) se refait toute seule en Qwen au démarrage
-let materielVoix = null, installVoix = null, installSecours = null;
+let materielVoix = null, installVoix = null, installSecours = null, installCosy = null;
 /** les langues que Qwen ne parle pas : la voix gratuite de secours (Chatterbox, outils/voix_secours.py) */
 const LANGUES_SECOURS = ['ar', 'da', 'el', 'fi', 'he', 'hi', 'ms', 'nl', 'no', 'pl', 'sv', 'sw', 'tr'];
 function installerSecours() {
@@ -1682,6 +1685,20 @@ function installerSecours() {
 	installSecours = spawn(PY, [VOIX_LIBRE, '--installer-secours'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
 	installSecours.on('error', () => { installSecours = null; }); installSecours.on('close', (code) => { journal('voix des autres langues : finie', code); installSecours = null; });
 }
+/** 2.95 : la voix qui joue le texte (CosyVoice 3, outils/voix_cosy.py), installée toute seule à part une fois la voix gratuite
+ *  prête, sur un ordinateur d'au moins 8 Go de mémoire vive : elle lit les vidéos avec les mêmes voix et joue les tons. Tant
+ *  qu'elle n'est pas là (ou si elle échoue), Qwen lit comme avant : rien n'attend jamais après elle. */
+let cosyEssaye = false;
+function installerCosy(forcer = false) {
+	if (installCosy || installVoix || !voixLibrePrete() || !materielVoix?.cosy_possible) return;
+	const x = json(FICHIER_VOIX_LIBRE, {}).cosy || {};
+	if (x.etat === 'prete' || x.etat === 'impossible' || (x.etat === 'installation' && x.pid && vivant(x.pid))) return;
+	if (x.etat === 'erreur' && !forcer && cosyEssaye) return;   // une installation ratée ne se relance seule qu'une fois par démarrage
+	cosyEssaye = true;
+	journal('voix qui joue le texte : installation');
+	installCosy = spawn(PY, [VOIX_LIBRE, '--installer-cosy'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
+	installCosy.on('error', () => { installCosy = null; }); installCosy.on('close', (code) => { journal('voix qui joue le texte : finie', code); installCosy = null; });
+}
 /** la voix gratuite qui lit cette chaîne est prête : Qwen, ou la voix de secours pour les langues que Qwen ne parle pas */
 const voixDeLaChainePrete = (c) => LANGUES_SECOURS.includes(reglagesDe(c).langue) ? !!etatVoixLibre().secours.prete : voixLibrePrete();
 /** ce que cet ordinateur peut faire pour la voix gratuite (carte, mémoire, taille, estimation), lu une fois au démarrage */
@@ -1689,7 +1706,7 @@ function lireMaterielVoix() {
 	return new Promise((ok) => { let out = '';
 		const p = spawn(PY, [VOIX_LIBRE, '--etat'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
 		p.stdout.on('data', (b) => (out += b)); p.on('error', () => ok(null));
-		p.on('close', () => { try { const r = JSON.parse(out); materielVoix = {appareil: r.appareil, carte: r.carte, ram_go: r.ram_go, taille_go: r.taille_go, estimation: r.estimation, impossible: r.impossible}; } catch {} ok(materielVoix); }); });
+		p.on('close', () => { try { const r = JSON.parse(out); materielVoix = {appareil: r.appareil, carte: r.carte, ram_go: r.ram_go, taille_go: r.taille_go, estimation: r.estimation, impossible: r.impossible, cosy_possible: !!r.cosy_possible}; } catch {} ok(materielVoix); }); });
 }
 const vivant = (pid) => { try { process.kill(Number(pid), 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 /** 2.90 : pendant que la voix gratuite change de version (installation lancée au démarrage), une voix gratuite à fabriquer
@@ -1723,7 +1740,7 @@ function etatVoixLibre() {
 	if ((f.etat === 'installation' || f.etat === 'essai') && !installVoix && f.pid && !vivant(f.pid)) { f.etat = 'erreur'; f.erreur = 'L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.'; }
 	const ancienne = voixLibreAncienne(f);
 	return {...(materielVoix || {}), etat: ancienne ? 'absente' : f.etat || 'absente', etape: f.etape || null, pourcent: f.pourcent || 0, erreur: f.erreur || null,
-		vitesse: vitesseLecture(f) || null, appareil: f.appareil || materielVoix?.appareil || null,
+		vitesse: vitesseActuelle(f) || null, appareil: f.appareil || materielVoix?.appareil || null,
 		prete: f.etat === 'prete' && !ancienne, en_cours: f.etat === 'installation' || f.etat === 'essai', ancienne,
 		// le logiciel qui lit les voix, dit une seule fois au client, dans Coulisses › Aide (2.90)
 		modele: f.etat === 'prete' && !ancienne ? f.modeles?.copie || null : null,
@@ -1734,6 +1751,11 @@ function etatVoixLibre() {
 			return {etat: x.etat === 'installation' && !enCours ? 'erreur' : x.etat || 'absente', etape: x.etape || null, pourcent: pc, vitesse: x.vitesse || null,
 				erreur: x.etat === 'installation' && !enCours ? 'L’installation s’est arrêtée avant la fin : relance-la.' : x.erreur || null,
 				prete: x.etat === 'prete', en_cours: enCours, restant_s: enCours ? restantInstallation(x, f.appareil || materielVoix?.appareil) : null, essai_s: essaiDepuis(x, enCours)}; })(),
+		cosy: (() => { const x = f.cosy || {}, enCours = x.etat === 'installation' && (!!installCosy || !x.pid || vivant(x.pid));
+			return {etat: x.etat === 'installation' && !enCours ? 'erreur' : x.etat || 'absente', etape: x.etape || null, pourcent: Number(x.pourcent) || 0,
+				erreur: x.etat === 'installation' && !enCours ? 'L’installation s’est arrêtée avant la fin : relance-la.' : x.erreur || null,
+				prete: x.etat === 'prete', en_cours: enCours, possible: !!materielVoix?.cosy_possible, vitesse: vitesseLecture(x) || null,
+				restant_s: enCours ? restantInstallation(x, f.appareil || materielVoix?.appareil) : null, essai_s: essaiDepuis(x, enCours)}; })(),
 		restant_s: f.etat === 'installation' || f.etat === 'essai' ? restantInstallation(f, f.appareil || materielVoix?.appareil) : null,
 		essai_s: essaiDepuis(f, f.etat === 'essai')};
 }
@@ -1746,17 +1768,22 @@ function installerVoixLibre() {
 	journal('voix gratuite : installation' + (voixLibreAncienne() ? ' (remplace VoxCPM2)' : ''));
 	installVoix = spawn(PY, [VOIX_LIBRE, '--installer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
 	installVoix.on('error', (e) => { journal('voix gratuite :', String(e)); installVoix = null; });
-	installVoix.on('close', (code) => { journal('voix gratuite : installation finie', code); installVoix = null; lireMaterielVoix(); });
+	installVoix.on('close', (code) => { journal('voix gratuite : installation finie', code); installVoix = null; lireMaterielVoix().then(() => installerCosy()); });
 }
 /** les voix gratuites prêtes de Clap (voix-gratuites/), sans leur consigne de fabrication */
-const catalogueVoix = () => json(path.join(RACINE, 'voix-gratuites', 'catalogue.json'), []).map(({creation, ...x}) => x);
+const catalogueVoix = () => json(path.join(RACINE, 'voix-gratuites', 'catalogue.json'), []).map(({creation, creation_eleven, ...x}) => x);
 /** range une voix prête de Clap dans la chaîne (voix/<id>/) : rend sa fiche, ou null */
 function rangerCatalogue(c, id) {
 	const x = catalogueVoix().find((y) => y.id === id); if (!x) return null;
 	const S = path.join(RACINE, 'voix-gratuites', id), V = path.join(dossier(c), 'voix', id); fs.mkdirSync(V, {recursive: true});
-	for (const f of ['reference.wav', 'reference-prete.wav', 'reference.flac-prete.wav']) fs.rmSync(path.join(V, f), {force: true});   // sinon l'ancienne voix serait encore copiée
+	// l'ancienne référence, ses copies préparées et son empreinte partent (sinon l'ancienne voix serait encore copiée) ; les réglages
+	// que le client a fait changer à cette voix restent (outils/voix_libre.py --regler, 2.95)
+	const avant = json(path.join(V, 'voix.json'), {});
+	for (const f of fs.readdirSync(V)) if (f.startsWith('reference')) fs.rmSync(path.join(V, f), {force: true});
 	for (const f of ['reference.flac', 'reference.txt', 'extrait.mp3']) fs.copyFileSync(path.join(S, f), path.join(V, f));
-	ecrireJson(path.join(V, 'voix.json'), {moteur: 'qwen', id, nom: x.nom, description: x.description, pour: x.pour, langue: x.langue || 'fr', genre: x.genre, catalogue: true, modele: MOTEUR_VOIX_LIBRE});
+	const reglages = avant.regle_le ? avant.reglages : x.reglages;
+	ecrireJson(path.join(V, 'voix.json'), {moteur: 'qwen', id, nom: x.nom, description: x.description, pour: x.pour, langue: x.langue || 'fr', genre: x.genre, catalogue: true, modele: MOTEUR_VOIX_LIBRE,
+		...(x.version ? {version: x.version} : {}), ...(reglages ? {reglages} : {}), ...(avant.regle_le ? {regle_le: avant.regle_le} : {})});
 	return {id, nom: x.nom, description: x.description, extrait: `voix/${id}/extrait.mp3`, moteur: 'qwen', gratuite: true};
 }
 /** « Ma propre voix » : l'enregistrement du client devient une voix gratuite de sa chaîne (outils/voix_libre.py --ma-voix) */
@@ -1768,7 +1795,7 @@ let atelierEnCours = null;
 function occupation() {
 	if (atelierEnCours) return 'crée une voix';
 	if (maVoixEnCours.size) return 'copie ta voix';
-	if (installVoix || installSecours) return 'installe la voix gratuite';
+	if (installVoix || installSecours || installCosy) return 'installe la voix gratuite';
 	if (reparationEnCours) return 'répare son moteur vidéo';
 	if (chef.postes.size) return 'travaille sur tes vidéos';
 	if (musiquesEnCours.size) return 'remonte une de tes vidéos';
@@ -2272,7 +2299,7 @@ const serveur = http.createServer(async (req, res) => {
 	moteur.travail = 'reparation'; moteur.depuis = new Date().toISOString();
 	// une voix gratuite VoxCPM2 (2.81 à 2.89) : Qwen s'installe tout seul, gratuitement, à la place (2.90). Les voix déjà faites
 	// restent telles quelles : Qwen les imite. VoxCPM2 est retiré du disque une fois la première phrase de Qwen réussie.
-	setTimeout(() => lireMaterielVoix().then(() => { if (voixLibreAncienne() && !materielVoix?.impossible) installerVoixLibre(); }), 4000);
+	setTimeout(() => lireMaterielVoix().then(() => { if (voixLibreAncienne() && !materielVoix?.impossible) installerVoixLibre(); else installerCosy(); }), 4000);
 	let demarre = false; const moteurDemarrage = () => { if (demarre) return; demarre = true; moteur.travail = null; lancerReparation({force: true}); };
 	try { spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), '--completer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'}).on('error', moteurDemarrage).on('close', moteurDemarrage); } catch { moteurDemarrage(); }
 	if (CHEF) {

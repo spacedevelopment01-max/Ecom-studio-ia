@@ -14,13 +14,18 @@ const py = (code: string, env: Record<string, string> = {}) => spawnSync("python
 describe("la vitesse réelle de lecture (2.89, gardée en 2.90)", () => {
   it("notée après chaque voix de 5 secondes ou plus, et oubliée à chaque installation", () => {
     const V = lire("outils/voix_libre.py");
-    expect(V).toContain("ecrire_etat(vitesse_lecture=round(info['calcul_s'] / info['duree'], 1))");
+    // 2.95 : celle de la voix qui joue le texte est notée à part (clé « cosy »)
+    expect(V).toContain("v = round(info['calcul_s'] / info['duree'], 1)");
+    expect(V).toContain("if lecteur == 'cosy': ecrire_cosy(vitesse_lecture=v)");
+    expect(V).toContain("else: ecrire_etat(vitesse_lecture=v)");
     expect(V).toContain("vitesse=None, vitesse_lecture=None");
   });
   it("le temps prévu suit la vitesse réelle de lecture quand elle est connue", () => {
     const S = lire("app/serveur.mjs");
     expect(S).toContain("const vitesseLecture = (f) => Number(f?.vitesse_lecture) > 0 ? Number(f.vitesse_lecture) : vitesseVoixLibre(f?.vitesse);");
-    expect(S).toContain("const v = vitesseLecture(json(FICHIER_VOIX_LIBRE, {}));");
+    // 2.95 : la vitesse de la voix qui lit vraiment (la voix qui joue le texte quand elle est prête)
+    expect(S).toContain("const vitesseActuelle = (f) => (f?.cosy?.etat === 'prete' && vitesseLecture(f.cosy)) || vitesseLecture(f);");
+    expect(S).toContain("const v = vitesseActuelle(json(FICHIER_VOIX_LIBRE, {}));");
   });
 });
 
