@@ -1095,7 +1095,7 @@ const A = {
 	tendances: () => demander('tendances', {categorie: G.idees_cat || null}),
 	filtreIdees: (b) => { G.idees_cat = G.idees_cat === b.dataset.v ? '' : b.dataset.v; afficher(true); },
 	// 2.94 : toute la carte est le bouton ; sur le téléphone, un doigt qui fait défiler la touchait et annulait la vidéo sans prévenir
-	annuler: async (b) => { if (!(await confirmer({titre: 'Annuler cette vidéo ?', texte: 'Je ne la fais pas. Rien n’est payé.', oui: 'Oui, annuler', non: 'Non, continue'}))) return;
+	annuler: async (b) => { if (!(await confirmer({titre: 'Annuler ce travail ?', texte: 'Je ne le fais pas. Rien n’est payé.', oui: 'Oui, annuler', non: 'Non, continue'}))) return;
 		await poster('/api/annuler', {id: b.dataset.id, compte: E.compte}); charger(); },
 	// la mise en route
 	montrerChaine: async () => {

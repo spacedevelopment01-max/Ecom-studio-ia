@@ -208,14 +208,18 @@ def main():
         for k in range(0, len(L), 7):
             corps = {'inputs': [{'text': x['texte'], 'voice_id': x['voix']} for x in L[k:k + 7]], 'model_id': modele,
                      'language_code': r.get('langue', 'fr'), 'settings': {'stability': 0.0}}
-            f = dossier / f'morceau_{k // 7}.mp3'; morceaux.append(f)
-            # 2.94 : un morceau déjà reçu (et payé) lors d'un essai coupé n'est jamais repayé ; chaque morceau est noté dès qu'il arrive
+            # 2.94 : un morceau déjà reçu (et payé) lors d'un essai coupé n'est jamais repayé ; chaque morceau est noté dès qu'il arrive.
+            # Son nom porte l'empreinte de ce qui est demandé (répliques, voix, modèle) : un texte corrigé fait toujours un morceau neuf
+            import hashlib
+            h = hashlib.sha256(json.dumps(corps, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()[:10]
+            f = dossier / f'morceau_{k // 7}_{h}.mp3'; morceaux.append(f)
             if f.exists() and f.stat().st_size > 1000: print('Morceau', k // 7, 'déjà reçu'); continue
             nk = sum(len(x['texte']) for x in L[k:k + 7])
             f.write_bytes(appel('/text-to-dialogue', corps)); noter(dossier, nk, nk / 1000 * tarif, 'dialogue')
             print('Morceau', k // 7, 'reçu')
         liste = dossier / 'morceaux.txt'; liste.write_text(''.join(f"file '{m.name}'\n" for m in morceaux), encoding='utf-8')
         subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(liste), '-c', 'copy', str(dossier / 'voix.mp3')], check=True)
+        for m in [*morceaux, liste]: m.unlink(missing_ok=True)   # la voix est assemblée : les morceaux ne servent plus
         print('Voix enregistrée :', dossier / 'voix.mp3'); return
     texte = (dossier / 'texte_joue.txt').read_text(encoding='utf-8'); n = len(texte); prix = n / 1000 * tarif
     print(f"Texte : {n} caractères. Prix estimé : environ {prix:.2f} €. Voix {voix}, modèle {modele}.")

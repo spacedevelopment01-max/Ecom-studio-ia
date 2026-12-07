@@ -265,7 +265,8 @@ def remplacer(S, anciens):
         _noter(J)
     except BaseException as e:
         _noter(J); remettre_ancienne()
-        raise SystemExit('La mise à jour s’est arrêtée en route (' + (str(e) or type(e).__name__)[:160] + ') : Clap est revenu à sa version d’avant, rien n’est perdu. Réessaie dans un moment.')
+        print('détail :', (str(e) or type(e).__name__)[:300], file=sys.stderr, flush=True)   # pour le journal ; le client lit la phrase ci-dessous
+        raise SystemExit('La mise à jour s’est arrêtée en route : Clap est revenu à sa version d’avant, rien n’est perdu. Ferme les autres programmes, puis réessaie dans un moment.')
     return nouveaux
 
 def main():

@@ -388,7 +388,7 @@ for p in pathlib.Path(${JSON.stringify(path.join(KIT, "outils"))}).rglob('*.py')
   });
   it("annulée pendant la vérification du moteur : rien n'est lancé ni payé ; l'annulation se confirme", () => {
     expect(S).toContain("if (!encore) { journal('demande annulée avant le travail : rien de lancé', d.compte, d.id, d.type); fermer(); return; }");
-    expect(P).toContain("titre: 'Annuler cette vidéo ?'");
+    expect(P).toContain("titre: 'Annuler ce travail ?'");
   });
   it("quitter Clap garde le téléphone allumé pour le prochain lancement ; un ancien passage ne touche à rien", () => {
     expect(S).toContain("try { fermerTel(); } catch {}");
@@ -458,5 +458,28 @@ print(len(s.pcm16(['-i', ${JSON.stringify(path.join(d, "m.mp4"))}], 16000)), s.d
     expect(fs.existsSync(path.join(KIT, "outils/rendu.sh"))).toBe(false);
     expect(fs.existsSync(path.join(KIT, "outils/icone.py"))).toBe(false);
     expect(lire("app/acces.mjs")).not.toContain("/api/nouveautes/activer");
+  });
+});
+
+describe("la relecture neuve (2.94, troisième passage)", () => {
+  it("dialogue payant : un texte corrigé fait toujours des morceaux neufs, effacés après l'assemblage", () => {
+    const V = lire("outils/voix.py");
+    expect(V).toContain("f = dossier / f'morceau_{k // 7}_{h}.mp3'; morceaux.append(f)");
+    expect(V).toContain("for m in [*morceaux, liste]: m.unlink(missing_ok=True)");
+  });
+  it("un Clap à moitié démarré s'arrête (le lanceur peut le relancer) ; jamais de copie de secours en retard pour une modification", () => {
+    expect(S).toContain("if (!pret || (['EADDRINUSE', 'EACCES'].includes(e?.code)");
+    expect(S).toContain("}).listen(PORT, '127.0.0.1', () => {\n\tpret = true;");
+    expect(S).toContain("for (let i = 0, n = strict ? 25 : 3; i < n; i++) {");
+  });
+  it("une mise à jour finie sans redémarrage ne bloque le travail que 3 minutes ; son état existe dès le démarrage", () => {
+    expect(S).toContain("(m?.statut === 'faite' && Date.now() - (m.fin || 0) < 180000)");
+    expect(S.indexOf("const maj = {liste: null, lue: 0, travail: null};")).toBeLessThan(S.indexOf("function lireEtat"));
+  });
+  it("le tour du moteur ne patiente pas à l'infini quand Windows refuse le dossier", () => {
+    expect(lire("outils/systeme.py")).toContain("if refus > 15: raise");
+  });
+  it("le mot « Je refais la voix » n'est jamais montré comme une erreur", () => {
+    expect(S).toContain("y.reponse === REPRISE || y.reponse === REFAIS_VOIX");
   });
 });

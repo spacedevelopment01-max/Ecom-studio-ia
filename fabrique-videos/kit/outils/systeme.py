@@ -273,13 +273,17 @@ def tour(quoi, qui=''):
         if x.stem.isdigit() and not _vivant(int(x.stem)):
             try: x.unlink()
             except OSError: pass
-    annonce = False
+    annonce = False; refus = 0
     while True:
         try:
             fd = os.open(str(V), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
             os.write(fd, _json.dumps({'pid': os.getpid(), 'jeton': jeton, 'qui': str(qui), 'depuis': _time.time()}).encode('utf-8')); os.close(fd)
             break
-        except (FileExistsError, PermissionError):   # Windows : un verrou en train d'être effacé refuse aussi (PermissionError)
+        except (FileExistsError, PermissionError) as x:   # Windows : un verrou en train d'être effacé refuse aussi (PermissionError)
+            if isinstance(x, PermissionError) and not V.exists():
+                refus += 1
+                if refus > 15: raise   # le dossier lui-même est refusé (protection de Windows) : une vraie erreur, pas une attente
+                _time.sleep(0.2); continue
             try:
                 h = _json.loads(V.read_text(encoding='utf-8'))
                 # un tour n'est pris de force que si celui qui l'a s'est arrêté : une voix gratuite peut durer plus de 90 minutes sur un

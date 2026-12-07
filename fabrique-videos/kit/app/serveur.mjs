@@ -37,7 +37,12 @@ const JOURNAL = path.join(RACINE, 'donnees', 'chef.log');
 const journal = (...m) => { try { fs.mkdirSync(path.dirname(JOURNAL), {recursive: true}); fs.appendFileSync(JOURNAL, `[${new Date().toISOString()}] ${m.join(' ')}\n`); } catch {} };
 // 2.94 : une erreur imprévue (fichier bloqué par un antivirus sous Windows, disque plein…) est notée au journal ; avant, elle
 // fermait Clap avec tous ses travaux en cours
-process.on('uncaughtException', (e) => { journal('ERREUR imprévue :', String(e?.stack || e).slice(0, 800)); if (['EADDRINUSE', 'EACCES'].includes(e?.code) && e?.syscall === 'listen') process.exit(1); });
+// Avant que Clap ait ouvert sa page (pret), une erreur l'arrête : un Clap à moitié démarré, sans page, resterait sinon en
+// mémoire et le lanceur ne pourrait pas le relancer
+let pret = false;
+// la mise à jour en cours (déclarée ici : la page et le téléphone peuvent la lire dès les premières secondes)
+const maj = {liste: null, lue: 0, travail: null};
+process.on('uncaughtException', (e) => { journal('ERREUR imprévue :', String(e?.stack || e).slice(0, 800)); if (!pret || (['EADDRINUSE', 'EACCES'].includes(e?.code) && e?.syscall === 'listen')) process.exit(1); });
 process.on('unhandledRejection', (e) => { journal('ERREUR imprévue (promesse) :', String(e?.stack || e).slice(0, 800)); });
 try { comptesPy('preparer'); } catch (e) { journal('Rangement des comptes impossible :', String(e)); }
 
@@ -105,9 +110,11 @@ const compteDe = (c) => { const l = liste(); return l.comptes.some((x) => x.id =
 function lireEtat(c, strict = false) {
 	const f = path.join(dossier(c), 'etat.json');
 	if (!fs.existsSync(f)) return structuredClone(VIDE);
-	for (let i = 0; i < 3; i++) {
+	// pour une modification (strict), on attend jusqu'à 2 s : un fichier bloqué un instant (antivirus) ou en train d'être recopié
+	// n'est jamais remplacé par la copie de secours, qui peut avoir plusieurs écritures de retard (celles des outils de Clap)
+	for (let i = 0, n = strict ? 25 : 3; i < n; i++) {
 		try { return JSON.parse(lireTexte(f)); } catch {}
-		Atomics.wait(SOMMEIL, 0, 0, 40);
+		Atomics.wait(SOMMEIL, 0, 0, strict ? 80 : 40);
 	}
 	try { const e = JSON.parse(lireTexte(f + '.bak')); journal('etat.json illisible, copie de secours reprise :', c); return e; } catch {}
 	if (strict) throw new Error('L’état de la chaîne ne se lit pas : rien n’est modifié.');
@@ -555,7 +562,7 @@ La demande : ${JSON.stringify(d)}`;
 	if ((lire(d.compte).demandes || []).find((z) => z.id === d.id)?.statut === 'faite') noterDuree(cleDuree(d), (Date.now() - debut) / 1000);
 	modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
 		if (ctx.deconnecte || chef.arret || ctx.limite) y.statut = 'en_attente';   // déconnecté, Clap quitté ou limite du forfait atteinte : la demande reprendra
-		else if (!y.reponse || y.reponse === REPRISE) {   // 2.94 : le mot de la reprise n'est pas une réponse (avant : erreur affichée avec « Je reprends ce travail »)
+		else if (!y.reponse || y.reponse === REPRISE || y.reponse === REFAIS_VOIX) {   // 2.94 : le mot de la reprise n'est pas une réponse (avant : erreur affichée avec « Je reprends ce travail »)
 			journal('demande finie sans état', d.id, d.type, String(ctx.resultat || '').slice(0, 400));
 			// la voix est sur le disque : il ne reste que le montage, gratuit (jamais une voix repayée)
 			if (d.type === 'payer_voix' && voixSurDisque(d.compte, d.video)) {
@@ -589,6 +596,7 @@ const ETAPES = {
 	choisir_accroche: [[/relit le texte/, 60], [/calcule le prix/, 88]],
 };
 const REPRISE = 'Je reprends ce travail : il s’était arrêté avant la fin (rien n’est payé).';
+const REFAIS_VOIX = 'Je refais la voix : elle s’était arrêtée avant la fin (rien n’est payé).';
 const nombreVoix = (t) => [1, 2, 3].includes(Number(t?.nombre)) ? Number(t.nombre) : 3;   // voix gratuites demandées d'un coup (1 à 3)
 const cleDuree = (t) => t.type === 'payer_voix' && voixGratuite(t.compte) ? 'payer_voix:gratuite' : t.type === 'voix_gratuites' ? `voix_gratuites:${nombreVoix(t)}` : t.type;
 function noterDuree(cle, s) {
@@ -703,7 +711,7 @@ async function voixGratuiteDirecte(d, poste) {
 		else if (!r) { y.statut = 'en_attente'; y.direct = false; }   // pas une voix gratuite pour voix.py : Claude s'en charge
 		else if (bloquee) {   // pas de relance silencieuse : elle se bloquerait de nouveau ; le client sait quoi faire
 			y.statut = 'erreur'; y.reponse = `La voix gratuite s’est bloquée : ${bloquee}. Ferme les autres programmes ouverts (ils prennent la mémoire dont la voix a besoin), puis réessaie avec « Je fabrique la voix ». Rien n’est payé.`;
-		} else if (!y.relance) { y.statut = 'en_attente'; y.relance = 1; y.reponse = 'Je refais la voix : elle s’était arrêtée avant la fin (rien n’est payé).'; }
+		} else if (!y.relance) { y.statut = 'en_attente'; y.relance = 1; y.reponse = REFAIS_VOIX; }
 		else {
 			const msg = String(r.out).trim().split('\n').map((l) => l.trim()).filter((l) => l && !/^(Traceback|  File|\s)/.test(l)).pop() || '';
 			y.statut = 'erreur'; y.reponse = 'La voix gratuite n’a pas pu se faire. ' + (msg && msg.length < 300 && !/Error|Exception/.test(msg) ? msg + ' ' : '') + 'Rien n’est payé : réessaie avec « Je fabrique la voix ».';
@@ -1767,7 +1775,9 @@ function occupation() {
 	return '';
 }
 // 2.94 : pendant une mise à jour, rien de nouveau ne démarre (le redémarrage qui la suit le couperait)
-const majEnCours = () => ['en_cours', 'faite'].includes(maj.travail?.statut);
+// « faite » : Clap va redémarrer ; s'il ne l'a pas fait au bout de 3 minutes (lanceur absent), le travail reprend avec l'ancienne version
+const majEnCours = () => { const m = maj.travail;
+	return m?.statut === 'en_cours' || (m?.statut === 'faite' && Date.now() - (m.fin || 0) < 180000); };
 const MAJ_OCCUPE = 'Clap se met à jour : attends une minute qu’il ait redémarré, puis réessaie.';
 // 2.94 : une vidéo sur laquelle Clap travaille déjà (demande, contrôle, autre musique) ne se remonte ni ne se supprime en même temps
 function videoOccupee(c, id) {
@@ -1985,7 +1995,6 @@ setInterval(() => apresVerification(false).catch(() => {}), 6 * 3600e3);
 // ——— « Mettre à jour » : réservé aux licences valables ; la liste des versions est à l'adresse « maj » de licence-config ———
 const VERSION_ACTUELLE = () => { try { return fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch { return '?'; } };
 const plusRecente = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
-const maj = {liste: null, lue: 0, travail: null};
 async function listeMaj(force = false) {
 	const url = LIC.CONFIG?.maj; if (!url) return null;
 	if (!force && maj.liste && Date.now() - maj.lue < 3600e3) return maj.liste;
@@ -2020,7 +2029,7 @@ Object.assign(routes, {
 		const pr = spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), p.url, p.sha256], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
 		pr.stdout.on('data', (b) => { sortie += b; const l = motMaj(b); if (l !== 'La mise à jour n’a pas marché.') maj.travail.message = l; });
 		pr.stderr.on('data', (b) => (sortie += b));
-		pr.on('close', (code) => { maj.travail = code === 0 ? {statut: 'faite', message: 'Nouvelle version installée. Clap redémarre tout seul : la page se recharge dans quelques secondes. Si elle ne bouge pas d’ici une minute : « Quitter Clap » ci-dessous, puis rouvre Clap avec son icône.'}
+		pr.on('close', (code) => { maj.travail = code === 0 ? {statut: 'faite', fin: Date.now(), message: 'Nouvelle version installée. Clap redémarre tout seul : la page se recharge dans quelques secondes. Si elle ne bouge pas d’ici une minute : « Quitter Clap » ci-dessous, puis rouvre Clap avec son icône.'}
 			: {statut: 'erreur', message: motMaj(sortie) + ' Relance « Lancer Clap » et réessaie ; si ça recommence, écris-nous à shortsclap@gmail.com (Coulisses › Aide › Écrire au support).'}; journal('mise à jour', code, sortie.slice(-500)); });
 		envoyer(res, 200, JSON.stringify(etatMaj()));
 	},
@@ -2257,6 +2266,7 @@ const serveur = http.createServer(async (req, res) => {
 	if (e.code === 'EADDRINUSE') { console.log('Clap est déjà ouvert : ' + ADRESSE); if (CHEF && !SANS_FENETRE) fetch(`http://127.0.0.1:${PORT}/api/fenetre`, {method: 'POST'}).catch(() => ouvrirNavigateur()); setTimeout(() => process.exit(0), 1500); }
 	else { console.log('Clap ne peut pas démarrer : ' + e.message); journal(String(e)); }
 }).listen(PORT, '127.0.0.1', () => {
+	pret = true;
 	// ce qu'une nouvelle version fabrique ou installe en plus de l'installation d'origine (sons d'ambiance, Pillow), en arrière-plan ;
 	// puis le moteur vidéo est contrôlé (et réparé si besoin), à chaque démarrage : rapide quand rien n'a changé
 	moteur.travail = 'reparation'; moteur.depuis = new Date().toISOString();
