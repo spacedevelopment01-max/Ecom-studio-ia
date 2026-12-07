@@ -139,6 +139,7 @@ def main():
         R = json.loads(rp.read_text(encoding='utf-8')); B = m['mots']; M = []; i = 0
         while i < len(B):
             for a, b in R:
+                if not a: continue   # un remplacement vide ne remplace rien (sinon la boucle ne finissait jamais)
                 if [x['w'] for x in B[i:i + len(a)]] == a:
                     s0, e0 = B[i]['s'], B[i + len(a) - 1]['e']
                     for k, w in enumerate(b): M.append({'w': w, 's': round(s0 + (e0 - s0) * k / len(b), 3), 'e': round(s0 + (e0 - s0) * (k + 1) / len(b), 3)})

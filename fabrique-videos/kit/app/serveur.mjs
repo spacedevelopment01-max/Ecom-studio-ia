@@ -66,6 +66,13 @@ export function erreurClaire(err) {
 		ETIMEDOUT: 'Internet ne répond pas : vérifie la connexion, puis réessaie.', ECONNRESET: 'La connexion a été coupée : réessaie.',
 		ENOTFOUND: 'Pas d’Internet (ou le site ne répond pas) : vérifie la connexion, puis réessaie.', ECONNREFUSED: 'Le service ne répond pas : réessaie dans un instant.'};
 	if (c && fr[c]) { try { journal('erreur technique', m.slice(0, 300)); } catch {} return fr[c]; }
+	// un outil de Clap (Python) qui s'est arrêté : sa dernière phrase si elle est pour le client, jamais une trace technique en anglais
+	if (/^Command failed|Traceback|Error:|Exception/.test(m)) {
+		try { journal('erreur technique', m.slice(0, 600)); } catch {}
+		const der = String(err?.stderr || '').trim().split('\n').pop()?.trim() || '';
+		return der && !/Traceback|Error|Exception|errno|File "|^\s*\^/i.test(der) ? der.slice(0, 400)
+			: 'Clap n’a pas réussi cette étape : réessaie ; si ça recommence, envoie le rapport (Coulisses › Aide).';
+	}
 	if (err instanceof SyntaxError || /^(Unexpected|fetch failed|The operation was aborted|Cannot read|[a-zA-Z]+ is not)/.test(m)) {
 		try { journal('erreur technique', m.slice(0, 300)); } catch {}
 		return /fetch failed|aborted/.test(m) ? 'Internet ne répond pas : vérifie la connexion, puis réessaie.' : 'Clap n’a pas compris cette demande : recharge la page, puis réessaie ; si ça recommence, envoie le rapport (Coulisses › Aide).';
@@ -270,6 +277,11 @@ function demarrerTel() {
 	if (t.partout) PARTOUT.demarrer();
 }
 // un nouveau code change le jeton de session attendu : tous les anciens téléphones sont coupés
+// ferme le serveur du téléphone et le passage, sans rien changer aux réglages (en quittant Clap : il les rouvre au prochain lancement)
+function fermerTel() {
+	if (serveurTel) { serveurTel.close(); serveurTel.closeAllConnections?.(); serveurTel = null; }
+	PARTOUT.arreter();
+}
 function arreterTel(nouveauCode) {
 	if (serveurTel) { serveurTel.close(); serveurTel.closeAllConnections?.(); serveurTel = null; }
 	const t = json(TEL, {}); t.actif = false; if (nouveauCode) { delete t.jeton; delete t.cle_partout; } else t.partout = false; ecrireJson(TEL, t);
@@ -350,7 +362,6 @@ function marquerPubliee(v, publiee) {
 const POSTES_MAX = 3;
 const chef = {actif: CHEF, connecte: null, postes: new Map(), arret: false, essaiSceau: 0};
 /** le premier poste occupé (ce que montraient les versions d'avant 2.40) */
-const premierPoste = () => chef.postes.values().next().value || null;
 /** un poste de travail : ce qu'il fait, sa dernière action, depuis quand, son programme Claude */
 function ouvrirPoste(cle, travail, derniere) { const p = {cle, travail, derniere, depuis: new Date().toISOString(), processus: null}; chef.postes.set(cle, p); return p; }
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -429,6 +440,12 @@ function suivre(m, ctx) {
 	}
 }
 const PYN = WIN ? 'python' : 'python3';
+/** la même demande déjà envoyée il y a moins de 20 s et pas encore finie (un double clic, deux onglets) */
+export function doublon(e, d, maintenant = Date.now()) {
+	const cle = (x) => JSON.stringify(Object.keys(x).filter((k) => !['id', 'statut', 'quand', 'reponse', 'compte', 'avancement'].includes(k)).sort().map((k) => [k, x[k]]));
+	const k = cle(d);
+	return (e?.demandes || []).find((x) => ['en_attente', 'en_cours', 'attente_moteur'].includes(x.statut) && maintenant - Date.parse(x.quand || 0) < 20000 && cle(x) === k) || null;
+}
 // ——— les consignes à la carte : chaque demande reçoit seulement les parties de CLAUDE.md qui la concernent (et, dans le tableau
 // des demandes, seulement sa ligne), avec la liste des autres parties ; l'outil « recette » (« CLAUDE.md ») donne tout le reste
 // s'il en a besoin. Moins de texte relu à chaque tour de travail : la même qualité, moins de forfait Claude utilisé. ———
@@ -454,12 +471,6 @@ const A_LA_CARTE = {
 	controle: ['controleur', 'ecrire', 'styles', 'categories', 'themes', 'fabriquer', 'sms', 'sketchs', 'nouveautes'],
 };
 // les lignes du tableau des demandes dont une demande a aussi besoin (payer_voix enchaîne le travail de monter…)
-/** la même demande déjà envoyée il y a moins de 20 s et pas encore finie (un double clic, deux onglets) */
-export function doublon(e, d, maintenant = Date.now()) {
-	const cle = (x) => JSON.stringify(Object.keys(x).filter((k) => !['id', 'statut', 'quand', 'reponse', 'compte', 'message', 'avancement'].includes(k)).sort().map((k) => [k, x[k]]));
-	const k = cle(d);
-	return (e?.demandes || []).find((x) => ['en_attente', 'en_cours', 'attente_moteur'].includes(x.statut) && maintenant - Date.parse(x.quand || 0) < 20000 && cle(x) === k) || null;
-}
 const LIGNES_EN_PLUS = {payer_voix: ['monter'], nouvelle_video: ['monter'], corriger: ['monter'], choisir_accroche: ['nouvelle_video'], traduire: ['nouvelle_video', 'payer_voix', 'monter'], bande_annonce: ['voix_gratuites']};
 function consignesPour(C, type) {
 	const garder = A_LA_CARTE[type]; if (!C || !garder) return C;   // message, corriger, demande inconnue : tout
@@ -526,7 +537,10 @@ async function traiter(d, poste) {
 		// 45 minutes entre « vérifie le moteur vidéo » et « le contrôleur relit »).
 		poste.derniere = 'lit ta demande';
 	}
-	modifier(d.compte, (e) => { const x = e.demandes.find((y) => y.id === d.id); if (x && x.statut === 'en_attente') x.statut = 'en_cours'; });
+	// 2.94 : annulée ou supprimée pendant la vérification du moteur (la carte montrait encore « Annuler ») : rien n'est lancé, rien n'est payé
+	let encore = false;
+	modifier(d.compte, (e) => { const x = e.demandes.find((y) => y.id === d.id); if (x && (x.statut === 'en_attente' || x.statut === 'en_cours')) { x.statut = 'en_cours'; encore = true; } });
+	if (!encore) { journal('demande annulée avant le travail : rien de lancé', d.compte, d.id, d.type); fermer(); return; }
 	if (d.type === 'payer_voix' && Number(d.prix) === 0 && voixDirectePossible(d)) { await voixGratuiteDirecte(d, poste); fermer(); return; }
 	const consigne = `Tu travailles en coulisses pour Clap : l'utilisateur ne voit pas ce que tu écris ici, il ne voit que la page. Traite UNE seule demande, exactement comme le dit CLAUDE.md, puis arrête-toi (pas de boucle avec attendre.py).
 1. Relis donnees/gouts.md et donnees/comptes/${d.compte}/gouts.md (s'ils existent) : ils passent avant tout.
@@ -903,6 +917,8 @@ function reprendreAbandonnees() {
 const COUPEE = 'Clap n’a pas pu finir cette demande.';
 let voixCoupeesReprises = false;
 function reprendreVoixCoupees() {
+	for (const c of liste().comptes) if (lire(c.id).ma_voix?.etat === 'en_cours' && !maVoixEnCours.has(c.id))
+		modifier(c.id, (e) => { if (e.ma_voix?.etat === 'en_cours' && !maVoixEnCours.has(c.id)) e.ma_voix = {etat: 'erreur', message: 'Clap a été fermé pendant la copie de ta voix : renvoie ton enregistrement.', quand: new Date().toISOString()}; });
 	if (voixCoupeesReprises) return; voixCoupeesReprises = true;
 	for (const c of liste().comptes) {
 		const e0 = lire(c.id), ids = [];
@@ -925,6 +941,7 @@ async function boucleChef() {
 		try {
 			if (Date.now() - pilote > 60000) { pilote = Date.now(); reprendreAbandonnees(); try { reprendreVoixCoupees(); } catch {} try { execFileSync(PY, [path.join(RACINE, 'outils', 'attendre.py'), '0', ...(AUTO ? ['--pilote'] : [])], {cwd: RACINE, stdio: 'ignore', timeout: 30000}); } catch {} }
 			if (chef.arret) return;
+			if (majEnCours()) { await pause(2000); continue; }
 			if (!licenceOk()) { await pause(5000); continue; }
 			// les recettes doivent s'ouvrir (licence active sur cet ordinateur) : sinon Claude ne saurait pas travailler
 			if (!recettesPretes()) { if (LIC.sceauManquant() && Date.now() - chef.essaiSceau > 5 * 60000) { chef.essaiSceau = Date.now(); await LIC.verifier(true).catch(() => {}); } await pause(5000); continue; }
@@ -1330,6 +1347,7 @@ const routes = {
 	async 'POST /api/supprimer-video'(req, res) {
 		const {compte, video} = await corpsJson(req).catch(() => ({})); const c = compteDe(compte);
 		if (!/^[A-Za-z0-9_-]{1,80}$/.test(String(video || ''))) return envoyer(res, 400, JSON.stringify({erreur: 'Vidéo introuvable.'}));
+		if (musiquesEnCours.has(`${c}/${video}`) || chef.postes.has(`${c}/video/${video}`)) return envoyer(res, 400, JSON.stringify({erreur: 'Clap travaille dessus en ce moment : attends qu’il ait fini, puis supprime-la.'}));
 		let erreur = '';
 		const ok = modifier(c, (e) => { const v = e.videos?.[video]; if (!v) { erreur = 'Vidéo introuvable.'; return false; }
 			if (v.publiee || ['programmee', 'envoyee', 'publiee'].includes(v.publication_auto?.statut)) { erreur = 'Elle est déjà programmée ou partie sur tes réseaux : je ne peux plus la supprimer d’ici.'; return false; }
@@ -1339,7 +1357,9 @@ const routes = {
 			for (const x of e.plan || []) if (x.faite === video) x.supprimee = true;   // le créneau reste pris : Clap ne la refait pas
 			return true; });
 		if (!ok) return envoyer(res, 400, JSON.stringify({erreur}));
-		fs.rmSync(path.join(dossier(c), 'videos', video), {recursive: true, force: true});
+		// un fichier encore ouvert (lecteur vidéo, antivirus) : la vidéo est déjà retirée de Clap, ses fichiers partent au prochain essai
+		try { fs.rmSync(path.join(dossier(c), 'videos', video), {recursive: true, force: true, maxRetries: 5, retryDelay: 300}); }
+		catch (x) { journal('vidéo supprimée, dossier pas encore effacé', c, video, String(x)); }
 		journal('vidéo supprimée par le client', c, video);
 		envoyer(res, 200, JSON.stringify({ok: true}));
 	},
@@ -1357,6 +1377,7 @@ const routes = {
 		const {secours} = await corpsJson(req).catch(() => ({}));
 		if (secours) { installerSecours(); return envoyer(res, 200, JSON.stringify({ok: true})); }
 		if (voixLibrePrete()) return envoyer(res, 200, JSON.stringify({ok: true}));
+		if (majEnCours()) return envoyer(res, 409, JSON.stringify({erreur: MAJ_OCCUPE}));
 		if (!materielVoix) await lireMaterielVoix();
 		if (materielVoix?.impossible) return envoyer(res, 400, JSON.stringify({erreur: materielVoix.impossible}));
 		installerVoixLibre(); envoyer(res, 200, JSON.stringify({ok: true}));
@@ -1367,7 +1388,8 @@ const routes = {
 		const c = compteDe(d.compte);
 		if (d.accord !== true) return envoyer(res, 400, JSON.stringify({erreur: 'Coche d’abord la case : c’est ta voix, ou celle d’une personne d’accord.'}));
 		if (!voixDeLaChainePrete(c)) return envoyer(res, 400, JSON.stringify({erreur: 'Installe d’abord la voix gratuite (juste au-dessus).'}));
-		if (lire(c).ma_voix?.etat === 'en_cours') return envoyer(res, 400, JSON.stringify({erreur: 'Je copie déjà ta voix : encore un peu de patience.'}));
+		if (majEnCours()) return envoyer(res, 409, JSON.stringify({erreur: MAJ_OCCUPE}));
+		if (maVoixEnCours.has(c)) return envoyer(res, 400, JSON.stringify({erreur: 'Je copie déjà ta voix : encore un peu de patience.'}));
 		const ext = String(d.ext || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 		if (!['webm', 'ogg', 'wav', 'mp3', 'm4a', 'mp4', 'aac', 'opus', 'flac'].includes(ext)) return envoyer(res, 400, JSON.stringify({erreur: 'Ce format n’est pas pris : un fichier audio (MP3, WAV, M4A…).'}));
 		const b = Buffer.from(String(d.audio || '').replace(/^data:[^,]*,/, ''), 'base64');
@@ -1549,6 +1571,7 @@ function aligneVoixChaine(c) {
 // config.json dit "fichier": "composee") ; « Une autre musique » en compose une autre et remonte la vidéo, sans Claude ———
 const MUSIQUE = path.join(RACINE, 'outils', 'musique.py');
 const STYLES_SON_MELE = new Set(['echappe', 'course', 'illusion']);   // leur musique est mêlée au son calculé : elle ne se change pas
+const maVoixEnCours = new Map();   // compte -> processus de « Ma propre voix » (2.94 : « en_cours » sans processus = coupé)
 const musiquesEnCours = new Map();   // `${compte}/${video}` -> {depuis, ambiance}
 let AMBIANCES = null;
 function ambiances() {
@@ -1579,11 +1602,15 @@ function autreMusique(c, id, ambiance) {
 	if (ambiance && !ambiances().some((a) => a.id === ambiance)) return {erreur: 'Ambiance inconnue.'};
 	if (!musiqueDe(c, v)?.possible) return {erreur: v.publiee || v.diffusion ? 'Cette vidéo est déjà partie : sa musique ne change plus.' : 'La musique de cette vidéo ne se change pas.'};
 	const cle = `${c}/${id}`; if (musiquesEnCours.has(cle)) return {erreur: 'Je compose déjà une autre musique pour cette vidéo.'};
+	if (majEnCours()) return {erreur: MAJ_OCCUPE};
+	if (videoOccupee(c, id)) return {erreur: 'Clap travaille sur cette vidéo en ce moment : attends qu’il ait fini, puis change sa musique.'};
 	const dv = path.join(dossier(c), 'videos', id), debut = Date.now();
+	const fc = path.join(dv, 'config.json'); let avant = null; try { avant = fs.readFileSync(fc); } catch {}
 	musiquesEnCours.set(cle, {depuis: new Date().toISOString(), ambiance});
 	modifier(c, (e) => { if (e.videos?.[id]) delete e.videos[id].musique_erreur; });
 	const fini = (erreur) => {
 		musiquesEnCours.delete(cle);
+		if (erreur && avant) { try { fs.writeFileSync(fc, avant); } catch {} }   // la vidéo est restée comme avant : ses réglages aussi
 		if (erreur) { journal('autre musique : échec', c, id, erreur); modifier(c, (e) => { if (e.videos?.[id]) e.videos[id].musique_erreur = 'Je n’ai pas pu changer la musique. Ta vidéo est restée comme avant.'; }); }
 		else { noterDuree('autre_musique', (Date.now() - debut) / 1000); journal('autre musique', c, id); }
 	};
@@ -1611,14 +1638,18 @@ function reglerSon(c, id, musique, bruitages, tous) {
 	if (tous) { const f = path.join(dossier(c), 'reglages.json'); const r = json(f, {}) || {}; r.niveaux = {musique: m, bruitages: b}; fs.writeFileSync(f, JSON.stringify(r, null, 1)); }
 	if (!musiqueDe(c, v)?.son_possible) return tous ? {ok: true, message: 'C’est noté pour tes prochaines vidéos.'} : {erreur: v.publiee || v.diffusion ? 'Cette vidéo est déjà partie : son son ne change plus.' : 'Le son de cette vidéo ne se règle pas.'};
 	const cle = `${c}/${id}`; if (musiquesEnCours.has(cle)) return {erreur: 'Je remonte déjà cette vidéo.'};
+	if (majEnCours()) return {erreur: MAJ_OCCUPE};
+	if (videoOccupee(c, id)) return {erreur: 'Clap travaille sur cette vidéo en ce moment : attends qu’il ait fini, puis règle son son.'};
 	const dv = path.join(dossier(c), 'videos', id), fc = path.join(dv, 'config.json'), cfg = json(fc, null);
 	if (!cfg) return {erreur: 'Le son de cette vidéo ne se règle pas.'};
+	const avant = fs.readFileSync(fc);
 	cfg.niveaux = {musique: m, bruitages: b}; fs.writeFileSync(fc, JSON.stringify(cfg, null, 1));
 	const debut = Date.now(); musiquesEnCours.set(cle, {depuis: new Date().toISOString(), quoi: 'son'});
 	modifier(c, (e) => { if (e.videos?.[id]) delete e.videos[id].musique_erreur; });
 	const r = spawn(PY, [path.join(RACINE, 'outils', 'rendu.py'), dv], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE}); const s2 = [];
 	const fini = (erreur) => {
 		musiquesEnCours.delete(cle);
+		if (erreur) { try { fs.writeFileSync(fc, avant); } catch {} }   // la vidéo est restée comme avant : son réglage aussi
 		if (erreur) { journal('son réglé : échec', c, id, erreur); modifier(c, (e) => { if (e.videos?.[id]) e.videos[id].musique_erreur = 'Je n’ai pas pu remonter la vidéo avec ce son. Elle est restée comme avant.'; }); }
 		else { noterDuree('autre_musique', (Date.now() - debut) / 1000); journal('son réglé', c, id, `musique ${m}, bruitages ${b}`); }
 	};
@@ -1728,15 +1759,27 @@ let atelierEnCours = null;
 /** ce que Clap fait en ce moment et qu'un redémarrage couperait, en quelques mots ; '' s'il ne fait rien */
 function occupation() {
 	if (atelierEnCours) return 'crée une voix';
-	if (installVoix) return 'installe la voix gratuite';
+	if (maVoixEnCours.size) return 'copie ta voix';
+	if (installVoix || installSecours) return 'installe la voix gratuite';
 	if (reparationEnCours) return 'répare son moteur vidéo';
 	if (chef.postes.size) return 'travaille sur tes vidéos';
+	if (musiquesEnCours.size) return 'remonte une de tes vidéos';
 	return '';
+}
+// 2.94 : pendant une mise à jour, rien de nouveau ne démarre (le redémarrage qui la suit le couperait)
+const majEnCours = () => ['en_cours', 'faite'].includes(maj.travail?.statut);
+const MAJ_OCCUPE = 'Clap se met à jour : attends une minute qu’il ait redémarré, puis réessaie.';
+// 2.94 : une vidéo sur laquelle Clap travaille déjà (demande, contrôle, autre musique) ne se remonte ni ne se supprime en même temps
+function videoOccupee(c, id) {
+	if (musiquesEnCours.has(`${c}/${id}`) || chef.postes.has(`${c}/video/${id}`)) return true;
+	const e = lire(c);
+	return (e.demandes || []).some((d) => d.video === id && d.statut === 'en_cours') || e.videos?.[id]?.controle?.statut === 'en_cours';
 }
 function creerVoixAtelier(c, choix, nombre, nom) {
 	if (!ATELIER_VOIX) return {erreur: 'L’atelier de la voix manque : mets Clap à jour.'};
 	if (!voixLibrePrete()) return {erreur: 'Installe d’abord la voix gratuite (juste au-dessus).'};
 	if (atelierEnCours) return {erreur: 'Je crée déjà une voix : encore un peu de patience.'};
+	if (majEnCours()) return {erreur: MAJ_OCCUPE};
 	const n = [1, 2, 3].includes(Number(nombre)) ? Number(nombre) : 1;
 	const ch = {};
 	for (const k of ['genre', 'age', 'timbre', 'texture', 'ton', 'energie', 'debit', 'accent']) if (ATELIER_VOIX[k]?.some((o) => o[0] === choix?.[k])) ch[k] = choix[k];
@@ -1786,8 +1829,10 @@ function creerVoixAtelier(c, choix, nombre, nom) {
 function fabriquerMaVoix(c, id, nom, f) {
 	let out = '';
 	const p = spawn(PY, [VOIX_LIBRE, '--ma-voix', c, '--id', id, '--nom', nom, '--fichier', f], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
+	maVoixEnCours.set(c, p); let finie = false;
 	p.stdout.on('data', (b) => (out += b));
 	const fin = (code) => {
+		if (finie) return; finie = true; maVoixEnCours.delete(c);
 		try { fs.unlinkSync(f); } catch {}
 		const der = out.trim().split('\n').pop() || ''; let x = null; try { x = JSON.parse(der); } catch {}
 		modifier(c, (e) => {
@@ -1930,7 +1975,7 @@ async function chargerAuto() {
 	const l = LIC.etat();
 	if (AUTO && !(l.etat === 'ok' && l.offre === 'pilote')) { AUTO.arreter(); AUTO = null; return; }
 	if (AUTO || l.etat !== 'ok' || l.offre !== 'pilote' || !fs.existsSync(path.join(ICI, 'auto.mjs'))) return;
-	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer, moteurPret, lancerReparation, voixPayee, pilotePret, voixGratuite});
+	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer, moteurPret, lancerReparation, voixPayee, pilotePret, voixGratuite, erreurClaire});
 }
 // les alertes sur le téléphone (ntfy), pour les deux offres
 const ALERTES = installerAlertes({fs, path, D, RACINE, PY, json, lire, liste, dossier, journal, corpsJson, envoyer, controleOk, routes, spawn, crypto, ecrireJson, P, lienTel});
@@ -1955,6 +2000,11 @@ function etatMaj() {
 		disponible: !!(p && (plusRecente(M.version, actuelle) || manqueAuto)), passage_pilote: manqueAuto, travail: maj.travail};
 }
 // une nouvelle version se voit dans l'heure, même si Clap reste ouvert des jours (et tout de suite à son ouverture)
+// la dernière ligne écrite par mise_a_jour.py, si c'est une phrase pour le client (jamais une trace technique en anglais)
+export function motMaj(sortie) {
+	const l = String(sortie || '').trim().split('\n').pop()?.trim() || '';
+	return !l || /Traceback|Error|Exception|errno|File "|^\s*\^|urlopen/i.test(l) ? 'La mise à jour n’a pas marché.' : l;
+}
 listeMaj().catch(() => {}); setInterval(() => listeMaj().catch(() => {}), 3600e3);
 Object.assign(routes, {
 	async 'GET /api/maj'(req, res) { await listeMaj(true); envoyer(res, 200, JSON.stringify(etatMaj())); },
@@ -1968,10 +2018,10 @@ Object.assign(routes, {
 		maj.travail = {statut: 'en_cours', message: 'Téléchargement de la nouvelle version…', depuis: new Date().toISOString()};
 		let sortie = '';
 		const pr = spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), p.url, p.sha256], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
-		pr.stdout.on('data', (b) => { sortie += b; const l = String(b).trim().split('\n').pop(); if (l) maj.travail.message = l; });
+		pr.stdout.on('data', (b) => { sortie += b; const l = motMaj(b); if (l !== 'La mise à jour n’a pas marché.') maj.travail.message = l; });
 		pr.stderr.on('data', (b) => (sortie += b));
 		pr.on('close', (code) => { maj.travail = code === 0 ? {statut: 'faite', message: 'Nouvelle version installée. Clap redémarre tout seul : la page se recharge dans quelques secondes. Si elle ne bouge pas d’ici une minute : « Quitter Clap » ci-dessous, puis rouvre Clap avec son icône.'}
-			: {statut: 'erreur', message: (sortie.trim().split('\n').pop() || 'La mise à jour n’a pas marché.') + ' Relance « Lancer Clap » et réessaie ; si ça recommence, écris-nous à shortsclap@gmail.com (Coulisses › Aide › Écrire au support).'}; journal('mise à jour', code, sortie.slice(-500)); });
+			: {statut: 'erreur', message: motMaj(sortie) + ' Relance « Lancer Clap » et réessaie ; si ça recommence, écris-nous à shortsclap@gmail.com (Coulisses › Aide › Écrire au support).'}; journal('mise à jour', code, sortie.slice(-500)); });
 		envoyer(res, 200, JSON.stringify(etatMaj()));
 	},
 });
@@ -2110,7 +2160,7 @@ function installerModule(id) {
 		const pr = spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), n.paquet.url, n.paquet.sha256, '--module', id], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
 		pr.stdout.on('data', (b) => (sortie += b)); pr.stderr.on('data', (b) => (sortie += b));
 		pr.on('close', async (code) => { journal('installation nouveauté', id, code, sortie.slice(-300));
-			installations[id] = code === 0 ? {statut: 'faite', message: 'Installée. Recharge la page pour la voir.'} : {statut: 'erreur', message: sortie.trim().split('\n').pop() || 'L’installation n’a pas marché.'};
+			installations[id] = code === 0 ? {statut: 'faite', message: 'Installée. Recharge la page pour la voir.'} : {statut: 'erreur', message: motMaj(sortie).replace('La mise à jour n’a pas marché.', 'L’installation n’a pas marché.')};
 			await chargerModules(); ok(code === 0 ? {ok: true} : {erreur: installations[id].message}); }); });
 }
 Object.assign(routes, {
@@ -2383,7 +2433,7 @@ function quitter() {
 	for (const x of chef.postes.values()) if (x.processus) tuer(x.processus);
 	if (connexion.p) tuer(connexion.p);
 	try { serveur.close(); } catch {}
-	try { arreterTel(false); } catch {}
+	try { fermerTel(); } catch {}
 	setTimeout(() => process.exit(0), 2500);
 }
 Object.assign(routes, {

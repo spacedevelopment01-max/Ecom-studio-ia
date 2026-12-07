@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { spawnSync } from "node:child_process";
 
 const KIT = path.resolve(import.meta.dirname, "../fabrique-videos/kit");
@@ -155,7 +156,7 @@ systeme.silence_wav(D / 'm.wav', 1.5); print(len(systeme.pcm16(['-i', D / 'm.wav
 });
 
 describe("un double clic ne lance jamais deux fois le même travail (2.94)", () => {
-  const code = fonction(S, "export function doublon", "const LIGNES_EN_PLUS").replace("export ", "");
+  const code = fonction(S, "export function doublon", "const PARTIES =").replace("export ", "");
   const doublon = new Function(code + "; return doublon;")();
   const t0 = Date.parse("2026-12-06T22:00:00Z");
   const d = { type: "payer_voix", video: "lion", accroche: 1, prix: 0 };
@@ -165,6 +166,12 @@ describe("un double clic ne lance jamais deux fois le même travail (2.94)", () 
     expect(doublon(e, { ...d, accroche: 2 }, t0)).toBeNull();
     expect(doublon(e, d, t0 + 30000)).toBeNull();
     expect(doublon({ demandes: [{ ...e.demandes[0], statut: "faite" }] }, d, t0)).toBeNull();
+  });
+  it("deux messages différents à la suite ne sont jamais pris pour un double clic", () => {
+    const m = { type: "message", video: "lion", message: "fais-la plus courte" };
+    const e = { demandes: [{ ...m, id: "a", statut: "en_cours", quand: new Date(t0 - 3000).toISOString() }] };
+    expect(doublon(e, { ...m, message: "et change la musique" }, t0)).toBeNull();
+    expect(doublon(e, m, t0)?.id).toBe("a");
   });
   it("le serveur s'en sert, et refuse de relancer une chaîne déjà lancée", () => {
     expect(S).toContain("const pareille = doublon(lire(c), d); if (pareille) return envoyer(res, 200, JSON.stringify(pareille));");
@@ -350,5 +357,106 @@ s.memoire_go = lambda: 2; print(s.concurrence(4))`);
     expect(st.env.BASH_DEFAULT_TIMEOUT_MS).toBe("10800000");
     expect(st.env.CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR).toBe("1");
     expect(lire("installer.ps1")).toContain('[IO.File]::WriteAllText("$SYS\\bin\\$n", $sh');
+  });
+});
+
+describe("la relecture complète de la nuit (2.94, deuxième passage)", () => {
+  it("une chaîne se crée et son état s'écrit vraiment (comptes.py et etat.py, sur une copie)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-chaine-"));
+    try {
+      fs.cpSync(path.join(KIT, "outils"), path.join(d, "outils"), { recursive: true, filter: (f) => !f.includes("__pycache__") });
+      fs.mkdirSync(path.join(d, "donnees"));
+      for (const f of ["etat-depart.json", "reglages.json"]) fs.copyFileSync(path.join(KIT, "donnees", f), path.join(d, "donnees", f));
+      const run = (...a: string[]) => spawnSync("python3", a, { cwd: d, encoding: "utf8", timeout: 60000 });
+      const c = run("outils/comptes.py", "creer", "Ma Chaîne");
+      expect(c.status, c.stderr).toBe(0);
+      expect(c.stdout.trim()).toBe("ma-chaine");
+      expect(run("outils/etat.py", "video", "lion", '{"titre":"Le lion"}').status).toBe(0);
+      expect(run("outils/etat.py", "ecrire", "chaine.nom", '"Essai"').status).toBe(0);
+      const e = JSON.parse(fs.readFileSync(path.join(d, "donnees/comptes/ma-chaine/etat.json"), "utf8"));
+      expect(e.videos.lion.titre).toBe("Le lion"); expect(e.chaine.nom).toBe("Essai");
+      expect(JSON.parse(fs.readFileSync(path.join(d, "donnees/comptes.json"), "utf8")).actif).toBe("ma-chaine");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+  });
+  it("aucun outil ne remplace une fonction importée par une fonction du même nom", () => {
+    const r = py(`import ast, pathlib
+for p in pathlib.Path(${JSON.stringify(path.join(KIT, "outils"))}).rglob('*.py'):
+    t = ast.parse(p.read_text(encoding='utf-8')); imp = {a.asname or a.name for n in ast.walk(t) if isinstance(n, ast.ImportFrom) for a in n.names}
+    for n in t.body:
+        if isinstance(n, ast.FunctionDef) and n.name in imp: print(p.name, n.name)`);
+    expect(r.stdout.trim()).toBe("");
+  });
+  it("annulée pendant la vérification du moteur : rien n'est lancé ni payé ; l'annulation se confirme", () => {
+    expect(S).toContain("if (!encore) { journal('demande annulée avant le travail : rien de lancé', d.compte, d.id, d.type); fermer(); return; }");
+    expect(P).toContain("titre: 'Annuler cette vidéo ?'");
+  });
+  it("quitter Clap garde le téléphone allumé pour le prochain lancement ; un ancien passage ne touche à rien", () => {
+    expect(S).toContain("try { fermerTel(); } catch {}");
+    const T = lire("app/partout.mjs");
+    expect(T).toContain("if (proc !== moi) return;\n\t\t\tproc = null; etat.adresse = null;");
+    expect(T).not.toMatch(/\(code \$\{code\}\)|e\.message \|\| e\) \+/);
+  });
+  it("pendant une mise à jour rien ne démarre ; ses messages sont toujours en français", () => {
+    expect(S).toContain("if (majEnCours()) { await pause(2000); continue; }");
+    const motMaj = new Function(fonction(S, "export function motMaj", "listeMaj().catch").replace("export ", "") + "; return motMaj;")();
+    expect(motMaj("Téléchargement…\nurllib.error.URLError: <urlopen error timed out>")).toBe("La mise à jour n’a pas marché.");
+    expect(motMaj("Téléchargement…\nTon disque est plein : fais de la place.")).toBe("Ton disque est plein : fais de la place.");
+    expect(lire("outils/mise_a_jour.py")).toContain("try: telecharger(url, z)");
+    expect(lire("outils/mise_a_jour.py")).toContain("stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)");
+  });
+  it("une erreur d'outil n'arrive jamais en anglais au client", () => {
+    const S2 = S.replace(/try \{ journal\([^)]*\); \} catch \{\}/g, "");
+    const ec = new Function(fonction(S2, "export function erreurClaire", "/** renameSync").replace("export ", "") + "; return erreurClaire;")();
+    expect(ec({ message: "Command failed: python comptes.py\nRecursionError", stderr: "Traceback\nRecursionError: maximum recursion depth" })).toMatch(/^Clap n’a pas réussi cette étape/);
+    expect(ec({ message: "Command failed: python", stderr: "Ce compte n’existe pas." })).toBe("Ce compte n’existe pas.");
+    expect(lire("app/auto.mjs")).toContain("ctx.erreurClaire ||");
+  });
+  it("une vidéo en cours de travail ne se remonte pas en même temps ; un remontage raté garde l'ancienne vidéo", () => {
+    expect(S).toContain("if (videoOccupee(c, id)) return {erreur: 'Clap travaille sur cette vidéo en ce moment : attends qu’il ait fini, puis change sa musique.'};");
+    expect(S).toContain("if (erreur && avant) { try { fs.writeFileSync(fc, avant); } catch {} }");
+    expect(lire("outils/rendu.py")).toContain("systeme.remplacer(neuve, V)");
+  });
+  it("« Ma propre voix » coupée (Clap fermé) ne reste pas bloquée", () => {
+    expect(S).toContain("if (maVoixEnCours.has(c)) return envoyer(res, 400");
+    expect(S).toContain("'Clap a été fermé pendant la copie de ta voix : renvoie ton enregistrement.'");
+  });
+  it("la licence relit l'identifiant de l'ordinateur au lieu de garder un échec", () => {
+    expect(lire("app/licence.mjs")).toContain("if (idMachine || Date.now() - essaiMachine < 30000) return idMachine;");
+  });
+  it("voix payante : un morceau déjà reçu n'est jamais repayé, chaque dépense est notée sous verrou, une coupure n'est jamais relancée seule", () => {
+    const V = lire("outils/voix.py");
+    expect(V).toContain("if f.exists() and f.stat().st_size > 1000: print('Morceau', k // 7, 'déjà reçu'); continue");
+    expect(V).toContain("with systeme.verrou(dep):");
+    expect(V).toContain("except (urllib.error.URLError, OSError) as e:");
+    expect(V).toContain("Je ne peux pas relire les dépenses de ce mois");
+  });
+  it("FFmpeg : une vidéo sans son ou vide ne fait plus planter le contrôle ; une image par seconde, à la bonne seconde", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-img-"));
+    try {
+      if (spawnSync("ffmpeg", ["-version"]).status !== 0) return;
+      spawnSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc=d=4.5:s=160x120:r=30", "-pix_fmt", "yuv420p", path.join(d, "m.mp4")]);
+      fs.writeFileSync(path.join(d, "vide.mp4"), "");
+      fs.mkdirSync(path.join(d, "o"));
+      const r = py(`import systeme as s
+print(len(s.une_image_par_seconde(${JSON.stringify(path.join(d, "m.mp4"))}, ${JSON.stringify(path.join(d, "o"))}, 80)))
+print(len(s.pcm16(['-i', ${JSON.stringify(path.join(d, "m.mp4"))}], 16000)), s.duree(${JSON.stringify(path.join(d, "vide.mp4"))}))`);
+      expect(r.stdout.trim().split("\n")).toEqual(["5", "0 0.0"]);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+    for (const f of ["outils/verifier.py", "outils/physique/controle.py", "outils/illusions/controle_illusion.py"]) expect(lire(f)).not.toContain("'-r', 1");
+  });
+  it("mise à jour : le journal est écrit avant chaque copie, et tout ce qui a été sauvé revient", () => {
+    const M = lire("outils/mise_a_jour.py");
+    expect(M).toContain("_noter(J)   # avant chaque copie");
+    expect(M).toContain("for rel in sorted(set(J.get('remplaces', [])) | sauves):");
+  });
+  it("petites corrections : chiffres lus en entier, remplacement vide, attente prise pour une erreur", () => {
+    expect(Number(py(`import voix_libre as V; print(V.jetons_max('Il a gagné 1 234 567 € en 2024.') - V.jetons_max('Il a gagné un million.'))`).stdout)).toBeGreaterThan(60);
+    expect(lire("outils/prepare.py")).toContain("if not a: continue");
+    expect(lire("outils/voix_atelier.py")).toContain("'j’attends mon tour' not in der");
+  });
+  it("le ménage : plus d'ancien raccourci de rendu ni d'outil du vendeur dans les paquets", () => {
+    expect(fs.existsSync(path.join(KIT, "outils/rendu.sh"))).toBe(false);
+    expect(fs.existsSync(path.join(KIT, "outils/icone.py"))).toBe(false);
+    expect(lire("app/acces.mjs")).not.toContain("/api/nouveautes/activer");
   });
 });

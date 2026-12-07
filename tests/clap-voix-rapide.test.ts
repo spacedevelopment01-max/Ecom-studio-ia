@@ -13,7 +13,8 @@ const S = fs.readFileSync(path.join(KIT, "app/serveur.mjs"), "utf8");
 describe("la voix gratuite d'une vidéo est faite par Clap lui-même, sans la limite de 10 minutes des commandes de Claude", () => {
   it("Clap lance voix.py, d'abord sans --oui, et ne la fabrique que si elle est gratuite ; puis le montage part comme d'habitude", () => {
     expect(S).toContain("if (d.type === 'payer_voix' && Number(d.prix) === 0 && voixDirectePossible(d)) { await voixGratuiteDirecte(d, poste); fermer(); return; }");
-    expect(S).toContain("if (/Rien à payer\\./.test(essai.out)) r = await lancerVoix([dv, '--oui', ...(d.source === 'pilote' ? ['--pilote'] : [])], poste);");
+    expect(S).toContain("if (/Rien à payer\\./.test(essai.out)) {");
+    expect(S).toContain("try { r = await lancerVoix([dv, '--oui', ...(d.source === 'pilote' ? ['--pilote'] : [])], poste); } finally { clearInterval(garde); }");
     expect(S).toContain("e.demandes.push({type: 'monter', video: d.video, source: 'voix_deja_payee'");
     const P = fs.readFileSync(path.join(KIT, "outils/voix.py"), "utf8");
     expect(P).toContain('if \'--oui\' not in args: print("Rien à payer. Relancer avec --oui pour la fabriquer."); return');

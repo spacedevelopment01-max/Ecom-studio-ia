@@ -91,7 +91,7 @@ export function creerPartout({RACINE, PORT_TEL, journal, lireTel, ecrireTel, lic
 	const reinscrire = () => { clearTimeout(reessai); const a = etat.adresse;
 		return inscrire().then(() => { rates = 0; if (etat.message?.startsWith('Le lien fixe')) etat.message = null; }).catch((e) => {
 			const min = [1, 2, 5, 10, 30][Math.min(rates++, 4)];
-			etat.message = 'Le lien fixe n’a pas pu être mis à jour : ' + (e.message || e) + `. Je réessaie dans ${min} minute${min > 1 ? 's' : ''}.`; journal('passage : inscription', String(e));
+			etat.message = `Le lien fixe n’a pas pu être mis à jour (Internet coupé ou trop lent). Je réessaie dans ${min} minute${min > 1 ? 's' : ''}.`; journal('passage : inscription', String(e));
 			reessai = setTimeout(() => { if (voulu && etat.adresse && etat.adresse === a) reinscrire(); }, min * 60000);
 		}); };
 
@@ -99,8 +99,9 @@ export function creerPartout({RACINE, PORT_TEL, journal, lireTel, ecrireTel, lic
 		if (!voulu || proc) return;
 		poser('demarrage', {adresse: null});
 		let tout = '';
-		proc = spawn(PROG, ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${PORT_TEL}`], {windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']});
+		const moi = proc = spawn(PROG, ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${PORT_TEL}`], {windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']});
 		const lire = (b) => {
+			if (proc !== moi) return;   // un ancien passage, déjà remplacé : il ne parle plus
 			tout = (tout + b.toString()).slice(-20000);
 			const a = !etat.adresse && lireAdresse(tout);
 			if (a) { essais = 0; poser('actif', {adresse: a}); journal('passage ouvert', a); reinscrire(); }
@@ -108,11 +109,13 @@ export function creerPartout({RACINE, PORT_TEL, journal, lireTel, ecrireTel, lic
 		proc.stdout.on('data', lire); proc.stderr.on('data', lire);
 		proc.on('error', (e) => { journal('passage : erreur', String(e)); });
 		proc.on('close', (code) => {
+			// 2.94 : l'ancien passage, arrêté puis remplacé (nouveau code, « depuis partout » recoché), se ferme après le nouveau : il ne touche à rien
+			if (proc !== moi) return;
 			proc = null; etat.adresse = null;
 			if (!voulu) return poser('arrete', {lien: etat.lien});
 			essais++;
 			const attente = Math.min(300, 5 * 2 ** Math.min(essais, 6));   // 10 s, 20 s… puis toutes les 5 minutes
-			poser('erreur', {message: `Le passage s’est fermé (code ${code}). Je le rouvre dans ${attente} secondes.`});
+			poser('erreur', {message: `Le passage vers ton téléphone s’est coupé. Je le rouvre dans ${attente} secondes.`});
 			minuterie = setTimeout(lancer, attente * 1000);
 		});
 	}
@@ -121,7 +124,8 @@ export function creerPartout({RACINE, PORT_TEL, journal, lireTel, ecrireTel, lic
 		voulu = true; clearTimeout(minuterie);
 		if (proc) return;
 		try { if (!installe()) await installer(); } catch (e) {
-			poser('erreur', {message: 'Je n’ai pas pu télécharger le passage sécurisé (' + (e.message || e) + '). Vérifie ta connexion, puis réessaie.'});
+			journal('passage : téléchargement', String(e));
+			poser('erreur', {message: 'Je n’ai pas pu télécharger le passage sécurisé. Vérifie ta connexion à Internet, puis réessaie.'});
 			voulu = false; return;
 		}
 		lancer();

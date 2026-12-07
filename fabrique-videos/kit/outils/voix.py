@@ -62,6 +62,11 @@ def appel(chemin, corps=None):
         elif e.code == 402 or 'quota' in msg: print("Crédits ElevenLabs épuisés : l'utilisateur doit recharger son compte.")
         else: print('ElevenLabs a refusé :', e.code, msg)
         print("Ne pas relancer tout seul : demander à l'utilisateur."); sys.exit(3)
+    except (urllib.error.URLError, OSError) as e:
+        # 2.94 : connexion coupée ou réponse trop lente. Pour un appel payant, ElevenLabs a peut-être déjà compté la voix
+        print("ElevenLabs n'a pas répondu (connexion coupée ou trop lente)"
+              + (" : la voix a peut-être déjà été comptée sur ton compte ElevenLabs." if corps is not None else '.'), str(e)[:200])
+        print("Ne pas relancer tout seul : demander à l'utilisateur."); sys.exit(3)
 
 def fiche(v):
     """Une voix de la bibliothèque, en clair : identifiant, nom, langue, description et adresse de l'extrait gratuit."""
@@ -87,8 +92,11 @@ def plafond(dossier, prix):
     except Exception: p = {}
     if not p.get('actif'): print("Le pilote automatique n'est pas activé sur ce compte : pas de voix sans l'accord de l'utilisateur."); sys.exit(4)
     mois = time.strftime('%Y-%m')
-    try: deja = sum(d.get('euros_estimes', 0) for d in json.loads(systeme.lire_texte(c / 'depenses.json')) if str(d.get('date', '')).startswith(mois))
-    except Exception: deja = 0
+    dep = c / 'depenses.json'
+    try: deja = sum(d.get('euros_estimes', 0) for d in json.loads(systeme.lire_texte(dep)) if str(d.get('date', '')).startswith(mois)) if dep.exists() else 0
+    except Exception:
+        # 2.94 : un relevé illisible ne vaut jamais « 0 € dépensé » (le plafond serait dépassé sans le savoir)
+        print("Je ne peux pas relire les dépenses de ce mois : pas de voix payée par le pilote. Rien n'a été dépensé : demander à l'utilisateur."); sys.exit(4)
     if deja + prix > float(p.get('plafond_mois', 0)):
         print(f"Plafond du pilote atteint : {deja:.2f} € déjà dépensés ce mois-ci, plafond {float(p.get('plafond_mois', 0)):.2f} €. "
               "Rien n'a été dépensé : demander à l'utilisateur."); sys.exit(4)
@@ -115,10 +123,13 @@ def garde_fous(dossier):
         sys.exit(5)
 
 def noter(dossier, n, prix, quoi='voix'):
+    """une dépense : d'un seul geste et sous verrou (trois voix en même temps ne s'effacent jamais l'une l'autre)"""
     dep = compte_de(dossier) / 'depenses.json'
-    L = json.loads(systeme.lire_texte(dep)) if dep.exists() else []
-    L.append({'video': dossier.name, 'quoi': quoi, 'caracteres': n, 'euros_estimes': round(prix, 2), 'date': time.strftime('%Y-%m-%d')})
-    dep.write_text(json.dumps(L, ensure_ascii=False, indent=1), encoding='utf-8')
+    with systeme.verrou(dep):
+        try: L = json.loads(systeme.lire_texte(dep)) if dep.exists() else []
+        except Exception: L = []
+        L.append({'video': pathlib.Path(dossier).name, 'quoi': quoi, 'caracteres': n, 'euros_estimes': round(prix, 2), 'date': time.strftime('%Y-%m-%d')})
+        systeme.ecrire_json(dep, L, indent=1)
 
 def gratuite(dossier, voix):
     """la voix de cette vidéo est-elle une voix gratuite (Qwen, fabriquée sur l'ordinateur) ? Pour un sketch : toutes ses voix."""
@@ -197,11 +208,15 @@ def main():
         for k in range(0, len(L), 7):
             corps = {'inputs': [{'text': x['texte'], 'voice_id': x['voix']} for x in L[k:k + 7]], 'model_id': modele,
                      'language_code': r.get('langue', 'fr'), 'settings': {'stability': 0.0}}
-            f = dossier / f'morceau_{k // 7}.mp3'; f.write_bytes(appel('/text-to-dialogue', corps)); morceaux.append(f)
+            f = dossier / f'morceau_{k // 7}.mp3'; morceaux.append(f)
+            # 2.94 : un morceau déjà reçu (et payé) lors d'un essai coupé n'est jamais repayé ; chaque morceau est noté dès qu'il arrive
+            if f.exists() and f.stat().st_size > 1000: print('Morceau', k // 7, 'déjà reçu'); continue
+            nk = sum(len(x['texte']) for x in L[k:k + 7])
+            f.write_bytes(appel('/text-to-dialogue', corps)); noter(dossier, nk, nk / 1000 * tarif, 'dialogue')
             print('Morceau', k // 7, 'reçu')
         liste = dossier / 'morceaux.txt'; liste.write_text(''.join(f"file '{m.name}'\n" for m in morceaux), encoding='utf-8')
         subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(liste), '-c', 'copy', str(dossier / 'voix.mp3')], check=True)
-        noter(dossier, n, prix, 'dialogue'); print('Voix enregistrée :', dossier / 'voix.mp3'); return
+        print('Voix enregistrée :', dossier / 'voix.mp3'); return
     texte = (dossier / 'texte_joue.txt').read_text(encoding='utf-8'); n = len(texte); prix = n / 1000 * tarif
     print(f"Texte : {n} caractères. Prix estimé : environ {prix:.2f} €. Voix {voix}, modèle {modele}.")
     if '--oui' not in args: print("Rien n'a été dépensé. Relancer avec --oui après l'accord écrit de l'utilisateur."); return

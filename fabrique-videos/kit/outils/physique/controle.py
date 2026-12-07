@@ -20,8 +20,7 @@ FF = commun.systeme.ffmpeg
 
 def planche(video, sortie, largeur=180, colonnes=10):
     tmp = pathlib.Path(tempfile.mkdtemp(prefix='clap-phys-'))
-    subprocess.run([FF(), '-v', 'error', '-i', str(video), '-vf', f'scale={largeur}:-2', '-r', '1', str(tmp / '%03d.png')], check=True)   # -r : le filtre fps manque au FFmpeg du moteur vidéo
-    ims = sorted(tmp.glob('*.png'))
+    ims = commun.systeme.une_image_par_seconde(video, tmp, largeur)   # le filtre fps manque au FFmpeg du moteur vidéo
     try:
         from PIL import Image, ImageDraw
         I = [Image.open(f).convert('RGB') for f in ims]; h = I[0].height; lignes = (len(I) + colonnes - 1) // colonnes
@@ -45,7 +44,7 @@ def mono(fichier, sr=48000):
 
 def decalage_ms(video, wav, sr=48000):
     a = mono(video)[: 20 * sr]; b = mono(wav)[: 20 * sr]
-    if np.abs(b).max() < 1e-4: return None
+    if not len(a) or not len(b) or np.abs(b).max() < 1e-4: return None   # un son illisible : « mesure impossible », jamais une erreur
     n = 1 << (len(a) + len(b)).bit_length()
     c = np.fft.irfft(np.fft.rfft(a, n) * np.conj(np.fft.rfft(b, n)), n)
     k = int(np.argmax(c)); k = k - n if k > n // 2 else k

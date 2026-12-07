@@ -193,8 +193,7 @@ def planche(video, sortie, largeur=180, colonnes=9):
     import son
     from PIL import Image, ImageDraw, ImageFont
     tmp = pathlib.Path(tempfile.mkdtemp(prefix='clap-planche-'))
-    subprocess.run([son.ffmpeg(), '-v', 'error', '-i', str(video), '-vf', f'scale={largeur}:-2', '-r', '1', str(tmp / '%03d.png')], check=True)   # -r : pas de filtre fps dans le FFmpeg du moteur vidéo
-    ims = sorted(tmp.glob('*.png')); ims = [Image.open(f).convert('RGB') for f in ims]
+    ims = son._systeme().une_image_par_seconde(video, tmp, largeur); ims = [Image.open(f).convert('RGB') for f in ims]
     h = ims[0].height; rangs = (len(ims) + colonnes - 1) // colonnes
     G = Image.new('RGB', (colonnes * largeur, rangs * h), (40, 40, 40)); d = ImageDraw.Draw(G)
     try: fnt = ImageFont.truetype('DejaVuSans-Bold.ttf', 18)
@@ -217,7 +216,7 @@ def main():
     if V.exists():
         import son
         planche(V, D / 'planche-secondes.jpg'); print('Planche :', D / 'planche-secondes.jpg')
-        print(f"Son : {son.mesurer_lufs(V)} LUFS, crête {son.crete_vraie(V)} dBFS ; décalage avec voix_finale.wav : {son.decalage(V, D / 'voix_finale.wav'):+.1f} ms")
+        print(f"Son : {son.mesurer_lufs(V)} LUFS, crête {son.crete_vraie(V)} dBFS ; décalage avec voix_finale.wav : {(lambda x: 'mesure impossible' if x is None else f'{x:+.1f} ms')(son.decalage(V, D / 'voix_finale.wav'))}")
     sys.exit(0 if b['ok'] else 1)
 
 

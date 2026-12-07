@@ -169,14 +169,6 @@ def crete_vraie(chemin):
     return _systeme().sonie(chemin)[1]
 
 # ---------------- la vidéo sans voix ----------------
-def preparer_dossier(dossier, duree, couverture=1.0):
-    """minutage.json sans mots, config.json sans musique ni bruitages : le son, c'est voix_finale.wav."""
-    d = pathlib.Path(dossier)
-    (d / 'minutage.json').write_text(json.dumps({'duree': duree, 'mots': []}), encoding='utf-8')
-    (d / 'config.json').write_text(json.dumps({'duree': duree, 'couverture': couverture, 'musique': None, 'sons': [], 'sousTitres': 'aucun'}), encoding='utf-8')
-    (d / 'phrases.txt').write_text('', encoding='utf-8')
-    (d / 'controle.txt').write_text('Vidéo sans voix (illusion d’optique) : rien à comparer.\n', encoding='utf-8')
-
 def _lire_mono(fichier):
     try: b = _systeme().pcm16(['-i', fichier], SR)
     except Exception: b = b''
@@ -186,6 +178,7 @@ def decalage(video, wav):
     """Décalage (ms) entre le son de la vidéo finie et voix_finale.wav, par corrélation sur les 20 premières secondes.
     0 = le rendu n'a rien décalé : chaque note reste à l'échantillon où on l'a posée."""
     a = _lire_mono(video)[: 20 * SR]; b = _lire_mono(wav)[: 20 * SR]
+    if not len(a) or not len(b): return None   # un son illisible : jamais un faux « +0,0 ms » (synchronisation parfaite)
     n = 1 << (len(a) + len(b)).bit_length()
     c = np.fft.irfft(np.fft.rfft(a, n) * np.conj(np.fft.rfft(b, n)), n)
     k = int(np.argmax(c)); k = k - n if k > n // 2 else k

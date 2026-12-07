@@ -506,7 +506,8 @@ def main():
         precedent = lire_json(SORTIE, {}) or {}
         if 'reparation' not in r and precedent.get('reparation'): r['reparation'] = precedent['reparation']
         D.mkdir(parents=True, exist_ok=True)
-        SORTIE.with_suffix('.tmp').write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding='utf-8'); os.replace(SORTIE.with_suffix('.tmp'), SORTIE)
+        sys.path.insert(0, str(RACINE / 'outils')); import systeme   # écriture sûre sous Windows (fichier lu au même moment par le serveur)
+        systeme.ecrire_json(SORTIE, r, indent=1)
     finally:
         ecrire_journal()
         try: VERROU.unlink()

@@ -76,7 +76,6 @@ export function installer(ctx) {
 	/** une liste de comptes sans doublon (le même compte coché deux fois faisait refuser toute la publication) */
 	const sansDoublon = (L) => { const vu = new Set(); return (L || []).filter((a) => a && !vu.has(String(a.id)) && vu.add(String(a.id))); };
 	const texteErreur = (x) => !x ? '' : typeof x === 'string' ? x : String(x.message || x.error || JSON.stringify(x)).slice(0, 200);
-	const FUSEAU = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris'; } catch { return 'Europe/Paris'; } })();
 	/** l'heure prévue de la vidéo, en date locale « AAAA-MM-JJTHH:MM:00 », ou null */
 	function heurePrevue(e, v) {
 		if (v.diffusion?.prevue) return v.diffusion.prevue;   // l'heure décidée par « Je publie » (ou par Pilote)
@@ -419,7 +418,7 @@ export function installer(ctx) {
 	async 'POST /api/horaires/revenir'(req, res) {
 		const {compte} = await corpsJson(req);
 		try { execFileSync(PY, [path.join(RACINE, 'outils', 'horaires.py'), '--compte', compteDe(compte), 'revenir', '--client'], {cwd: RACINE, encoding: 'utf8', env: ENV_CLAUDE}); envoyer(res, 200, '{}'); }
-		catch (e) { envoyer(res, 400, JSON.stringify({erreur: String(e.stderr || e.message).trim().split('\n').pop()})); }
+		catch (e) { envoyer(res, 400, JSON.stringify({erreur: (ctx.erreurClaire || ((x) => String(x.stderr || x.message).trim().split('\n').pop()))(e)})); }
 	},
 	// Les comptes de réseaux que l'utilisateur a reliés chez Post for Me, chacun avec la chaîne à laquelle il appartient
 	// (comptesDesChaines) : ceux de cette chaîne d'abord, puis les libres, puis ceux des autres chaînes (non cochables).

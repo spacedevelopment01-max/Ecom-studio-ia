@@ -138,8 +138,7 @@ def planches(V, d, duree):
     C = d / 'controle'
     if C.exists(): shutil.rmtree(C)
     C.mkdir()
-    ff('-y', '-i', V, '-vf', 'scale=240:-2', '-r', 1, C / '%03d.png')
-    images = sorted(C.glob('*.png')); P = M / 'public' / 'courante' / 'planche'; sorties = []
+    images = systeme.une_image_par_seconde(V, C, 240); P = M / 'public' / 'courante' / 'planche'; sorties = []
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
     for k in range(0, len(images), 12):
         if P.exists(): shutil.rmtree(P)

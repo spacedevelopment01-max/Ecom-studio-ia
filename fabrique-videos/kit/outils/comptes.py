@@ -23,8 +23,6 @@ SOUS = ('videos', 'statistiques', 'voix')
 def lire_liste():
     try: return json.loads(lire_texte(LISTE))
     except Exception: return {'actif': None, 'comptes': []}
-def ecrire_json(p, o):
-    ecrire_json(p, o)
 def ecrire_liste(l): ecrire_json(LISTE, l)
 # des noms que Windows refuse pour un dossier ou un fichier, quelle que soit l'extension (une chaîne « Con », une vidéo « nul »)
 RESERVES = {'con', 'prn', 'aux', 'nul', *(f'com{i}' for i in range(10)), *(f'lpt{i}' for i in range(10))}

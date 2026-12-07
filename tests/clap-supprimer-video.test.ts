@@ -13,13 +13,14 @@ const pendante = (d: any) => ["en_attente", "en_cours", "attente_moteur"].includ
 function monter(etat: any) {
   const racine = fs.mkdtempSync(path.join(os.tmpdir(), "clap-suppr-video-"));
   const debut = s.indexOf("async 'POST /api/supprimer-video'"), fin = s.indexOf("async 'POST /api/preference'");
-  const obj = new Function("corpsJson", "compteDe", "modifier", "envoyer", "fs", "path", "dossier", "journal", "P", `return {${s.slice(debut, fin)}};`)(
+  const musiquesEnCours = new Map(), chef = {postes: new Map()};
+  const obj = new Function("corpsJson", "compteDe", "modifier", "envoyer", "fs", "path", "dossier", "journal", "P", "musiquesEnCours", "chef", `return {${s.slice(debut, fin)}};`)(
     async (r: any) => r.corps, (x: string) => x, (_c: string, f: any) => f(etat),
     (_r: any, code: number, corps: string) => { res.code = code; res.corps = JSON.parse(corps); },
-    fs, path, () => racine, () => {}, {clapPendante: pendante});
+    fs, path, () => racine, () => {}, {clapPendante: pendante}, musiquesEnCours, chef);
   const res: any = {};
   const appeler = async (video: string) => { await obj["POST /api/supprimer-video"]({corps: {compte: "c", video}}, {}); return {...res}; };
-  return {appeler, racine};
+  return {appeler, racine, musiquesEnCours, chef};
 }
 
 describe("supprimer une vidéo", () => {
@@ -44,6 +45,14 @@ describe("supprimer une vidéo", () => {
     expect((await appeler("d")).corps.erreur).toMatch(/programmée ou partie/);
     expect((await appeler("../etat")).code).toBe(400);
     expect(Object.keys(e.videos)).toEqual(["a", "b", "c", "d"]);
+  });
+  it("jamais pendant qu'une autre musique ou un réglage du son la remonte (2.94)", async () => {
+    const e: any = {videos: {a: {id: "a"}, b: {id: "b"}}, ordre_videos: ["a", "b"], demandes: []};
+    const {appeler, musiquesEnCours, chef} = monter(e);
+    musiquesEnCours.set("c/a", {}); chef.postes.set("c/video/b", {});
+    expect((await appeler("a")).corps.erreur).toMatch(/travaille dessus/);
+    expect((await appeler("b")).corps.erreur).toMatch(/travaille dessus/);
+    expect(e.videos.a).toBeDefined(); expect(e.videos.b).toBeDefined();
   });
   it("la salle de montage a le bouton, avec une confirmation, et le programme ne montre plus le créneau", () => {
     expect(p).toContain('data-a="supprimerVideo"');

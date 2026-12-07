@@ -35,10 +35,12 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 	const mac = () => { for (const l of Object.values(os.networkInterfaces())) for (const a of l || []) if (!a.internal && a.mac && a.mac !== '00:00:00:00:00:00') return a.mac; return ''; };
 	const ancienne = () => crypto.createHash('sha256').update([os.hostname(), os.platform(), os.arch(), utilisateur(), mac()].join('|')).digest('hex').slice(0, 24);
 	// 2.94 : l'identifiant fixe de la machine, donné par le système (il ne change ni avec le réseau ni avec le nom de l'ordinateur)
-	let idMachine;
+	// une lecture ratée (démarrage lent de l'ordinateur) n'est jamais gardée : elle est refaite 30 s plus tard, sinon Clap se croirait
+	// copié jusqu'à son redémarrage
+	let idMachine = '', essaiMachine = 0;
 	const machine = () => {
-		if (idMachine !== undefined) return idMachine;
-		idMachine = '';
+		if (idMachine || Date.now() - essaiMachine < 30000) return idMachine;
+		essaiMachine = Date.now();
 		try {
 			if (process.platform === 'win32') idMachine = (/MachineGuid\s+REG_SZ\s+([0-9a-f-]{20,})/i.exec(execFileSync('reg', ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid', '/reg:64'], {windowsHide: true, encoding: 'utf8', timeout: 10000})) || [])[1] || '';
 			else if (process.platform === 'darwin') idMachine = (/"IOPlatformUUID"\s*=\s*"([^"]+)"/.exec(execFileSync('ioreg', ['-rd1', '-c', 'IOPlatformExpertDevice'], {encoding: 'utf8', timeout: 10000})) || [])[1] || '';

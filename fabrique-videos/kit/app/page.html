@@ -103,7 +103,6 @@ button { cursor: pointer }
 img { display: block; max-width: 100% }
 [hidden] { display: none !important }
 .env { width: 100%; max-width: 1260px; margin-inline: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
-.mono { font-family: var(--f-mono) }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
 
 /* en-tête */
@@ -220,7 +219,6 @@ main { padding-bottom: 72px; overflow-x: clip; min-height: 70vh }
 .btn-discret:hover { background: var(--trait) }
 .btn-petit { padding: 7px 11px; font-size: 13.5px; border-radius: 8px }
 .btn[disabled] { opacity: .45; cursor: not-allowed }
-.btn-rose { background: transparent; border-color: color-mix(in srgb, var(--rose) 50%, transparent); color: var(--rose) }
 .puce { display: inline-flex; align-items: center; gap: 6px; font: 600 12.5px/1 var(--f-texte); background: var(--surface-2); color: var(--doux); border-radius: 999px; padding: 6px 10px }
 .puce.vert { color: var(--vert); background: color-mix(in srgb, var(--vert) 12%, var(--surface)) }
 .panneau { background: var(--surface); border: 1px solid var(--trait); border-radius: 16px; padding: 18px; min-width: 0 }
@@ -1096,7 +1094,9 @@ const A = {
 	autresIdees: () => demander('autres_idees', {categorie: G.idees_cat || null, style: G.idees_style || null}),
 	tendances: () => demander('tendances', {categorie: G.idees_cat || null}),
 	filtreIdees: (b) => { G.idees_cat = G.idees_cat === b.dataset.v ? '' : b.dataset.v; afficher(true); },
-	annuler: async (b) => { await fetch('/api/annuler', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: b.dataset.id, compte: E.compte})}); charger(); },
+	// 2.94 : toute la carte est le bouton ; sur le téléphone, un doigt qui fait défiler la touchait et annulait la vidéo sans prévenir
+	annuler: async (b) => { if (!(await confirmer({titre: 'Annuler cette vidéo ?', texte: 'Je ne la fais pas. Rien n’est payé.', oui: 'Oui, annuler', non: 'Non, continue'}))) return;
+		await poster('/api/annuler', {id: b.dataset.id, compte: E.compte}); charger(); },
 	// la mise en route
 	montrerChaine: async () => {
 		// deux façons, ou les deux : sa phrase, et/ou ses choix en cliquant (styles en images, thématiques)

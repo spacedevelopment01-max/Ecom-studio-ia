@@ -13,7 +13,7 @@ const v = lire("outils/voix_libre.py"), s = lire("app/serveur.mjs"), p = lire("a
 describe("la voix gratuite naturelle", () => {
   it("chaque lecture copie la référence préparée de la voix, préparée une fois par vidéo", () => {
     expect(v).toMatch(/create_voice_clone_prompt\(ref_audio=str\(reference_prete\(reference\)\), ref_text=texte_reference\)/);
-    expect(v).toMatch(/generate_voice_clone\(text=t, language=LANGUES\.get\(code, 'French'\), voice_clone_prompt=_prompts\[cle\], \*\*LECTURE\)/);
+    expect(v).toMatch(/generate_voice_clone\(text=t, language=LANGUES\.get\(code, 'French'\), voice_clone_prompt=_prompts\[cle\],\s+\*\*\{\*\*LECTURE, 'max_new_tokens': jetons_max\(t\)\}\)/);
     expect(v).toContain("LECTURE = dict(temperature=0.75, subtalker_temperature=0.75, top_p=0.95)");
     expect(v).toContain("'loudnorm=I=-20:TP=-2:LRA=11,apad=pad_dur=0.5'");
     expect(v).toContain("parts += [fondu(np.asarray(w, dtype='float32'), sr),");

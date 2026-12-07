@@ -405,7 +405,8 @@ def jetons_max(texte):
     (« morceau 2 sur 13 » figé chez un client, 6 décembre 2026). Ici : le texte lu à 6 signes par seconde, la vitesse la plus lente
     que la réécoute accepte (bon_morceau), plus 3 s de marge ; jamais moins de 10 s."""
     lent = len(re.findall(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]', texte))   # chinois, japonais, coréen : ~4 signes par seconde
-    return max(120, int(12 * ((len(texte) + 1.5 * lent) / 6 + 3)))
+    chiffres = len(re.findall(r'\d', texte))   # un chiffre se dit bien plus long qu'il ne s'écrit (« 1 234 567 € ») : 5 signes de plus
+    return max(120, int(12 * ((len(texte) + 1.5 * lent + 5 * chiffres) / 6 + 3)))
 
 
 def generer_design(texte, description, code='fr'):

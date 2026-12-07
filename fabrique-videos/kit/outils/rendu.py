@@ -164,7 +164,11 @@ def main():
     else:
         brut = D / 'brut.mp4'; V = D / 'video.mp4'
         run(*rem, 'render', 'src/index.ts', 'Video', brut, *nav, *rythme, '--crf=18', '--log=error', cwd=M)
-        run(ffmpeg, '-v', 'error', '-y', '-i', brut, '-c:v', 'copy', '-af', niveau_final(ffmpeg, brut), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', V)
+        # 2.94 : la vidéo d'avant n'est remplacée que par une vidéo complète (un disque plein en route la gardait abîmée)
+        neuve = D / 'video.nouvelle.mp4'
+        try: run(ffmpeg, '-v', 'error', '-y', '-i', brut, '-c:v', 'copy', '-af', niveau_final(ffmpeg, brut), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', neuve)
+        except BaseException: neuve.unlink(missing_ok=True); raise
+        systeme.remplacer(neuve, V)
         brut.unlink()
     d = duree(V); I = M / 'public' / 'courante' / 'planche'
     if I.exists(): shutil.rmtree(I)

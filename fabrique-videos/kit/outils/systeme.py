@@ -69,14 +69,16 @@ def pcm16(entree, sr, canaux=1):
     """le son de « entree » (liste d'options FFmpeg qui se termine par -i <fichier>) en échantillons 16 bits, comme -f s16le"""
     import subprocess
     r = subprocess.run([ffmpeg(), '-v', 'error', *map(str, entree), '-vn', '-ac', str(canaux), '-ar', str(sr), '-c:a', 'pcm_s16le', '-f', 'wav', '-'],
-                       capture_output=True, check=True)
+                       capture_output=True)
+    if r.returncode: return b''   # pas de piste son (ou fichier illisible) : rien, l'appelant le dit (« la vidéo n'a pas de son »)
     x = donnees_wav(r.stdout); return x[:len(x) - len(x) % (2 * canaux)]
 
 def images_grises(entree, largeur, hauteur, par_seconde):
     """les images de la vidéo, réduites et en gris, mises bout à bout (largeur × hauteur octets chacune), comme -f rawvideo"""
     import subprocess
     r = subprocess.run([ffmpeg(), '-v', 'error', *map(str, entree), '-an', '-vf', f'scale={largeur}:{hauteur},format=gray', '-r', str(par_seconde),
-                        '-c:v', 'rawvideo', '-pix_fmt', 'gray', '-f', 'avi', '-'], capture_output=True, check=True)
+                        '-c:v', 'rawvideo', '-pix_fmt', 'gray', '-f', 'avi', '-'], capture_output=True)
+    if r.returncode: return b''   # pas d'image (ou fichier illisible)
     b, t, I = r.stdout, largeur * hauteur, []
     for pos, i, n in _riff(b, 12, len(b)):
         if i == b'LIST' and b[pos + 8:pos + 12] == b'movi':
@@ -157,9 +159,21 @@ def tsc():
     return [node(), str(t)] if t.exists() else None
 def python(): return sys.executable or ('python' if WIN else 'python3')
 def duree(fichier):
+    """la durée en secondes ; 0 pour un fichier vide ou illisible (ffprobe répond « N/A »)"""
     import subprocess
-    return float(subprocess.run([ffprobe(), '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(fichier)],
-                                capture_output=True, text=True, check=True).stdout.strip())
+    r = subprocess.run([ffprobe(), '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(fichier)], capture_output=True, text=True)
+    try: return float(r.stdout.strip())
+    except ValueError: return 0.0
+
+def une_image_par_seconde(video, dossier, largeur):
+    """une image à 0 s, 1 s, 2 s… (001.png, 002.png…) : l'image numéro k est vraiment celle de k secondes. Avec « -r 1 », FFmpeg
+    doublait la première image et décalait toutes les autres d'environ une seconde."""
+    import subprocess, math
+    d = duree(video); dossier = pathlib.Path(dossier)
+    for k in range(max(1, math.ceil(d - 0.05))):
+        subprocess.run([ffmpeg(), '-v', 'error', '-y', '-ss', f'{min(k, max(0.0, d - 0.1)):.2f}', '-i', str(video), '-frames:v', '1',
+                        '-vf', f'scale={largeur}:-2', str(dossier / f'{k + 1:03d}.png')], capture_output=True)
+    return sorted(dossier.glob('*.png'))
 
 def lire_texte(p):
     """Lit un fichier texte en UTF-8 ; s'il vient d'une ancienne version sous Windows (autre format), le lit quand même."""
@@ -265,7 +279,7 @@ def tour(quoi, qui=''):
             fd = os.open(str(V), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
             os.write(fd, _json.dumps({'pid': os.getpid(), 'jeton': jeton, 'qui': str(qui), 'depuis': _time.time()}).encode('utf-8')); os.close(fd)
             break
-        except FileExistsError:
+        except (FileExistsError, PermissionError):   # Windows : un verrou en train d'être effacé refuse aussi (PermissionError)
             try:
                 h = _json.loads(V.read_text(encoding='utf-8'))
                 # un tour n'est pris de force que si celui qui l'a s'est arrêté : une voix gratuite peut durer plus de 90 minutes sur un
@@ -294,10 +308,3 @@ def tour(quoi, qui=''):
     _atexit.register(rendre)
 
 
-def rendre_tour(quoi):
-    """rend le tour avant la fin du programme (un long travail fait de petites étapes laisse passer les autres entre deux)"""
-    nom_verrou, _f, VAR, _m = TOURS[quoi]
-    jeton = os.environ.pop(VAR, None); V = RACINE / 'donnees' / nom_verrou
-    try:
-        if jeton and _json.loads(V.read_text(encoding='utf-8')).get('jeton') == jeton: V.unlink()
-    except Exception: pass

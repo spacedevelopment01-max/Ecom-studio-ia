@@ -81,7 +81,7 @@ def raison(pr, der):
     """la raison d'un échec, en clair : le message de voix_libre.py s'il en a écrit un (il s'arrête toujours sur une phrase
     pour le client), sinon la dernière ligne de l'erreur technique (avant 2.94, elle était jetée et le client lisait seulement
     « Je n'ai pas réussi à créer cette voix »)"""
-    if der and not der.startswith(('{', 'Je télécharge')): return der[:300]
+    if der and not der.startswith(('{', 'Je télécharge')) and 'j’attends mon tour' not in der: return der[:300]
     err = [l.strip() for l in (pr.stderr or '').strip().split('\n') if l.strip()]
     if err:
         t = err[-1]

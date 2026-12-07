@@ -222,7 +222,9 @@ def remettre_ancienne():
     for rel in J.get('ajoutes', []):
         try: (RACINE / rel).unlink(); n += 1
         except OSError: pass
-    for rel in J.get('remplaces', []):
+    # tout ce qui a été sauvé est remis, même ce que le journal n'a pas eu le temps de noter
+    sauves = {f.relative_to(SECOURS / 'fichiers').as_posix() for f in (SECOURS / 'fichiers').rglob('*') if f.is_file()} if (SECOURS / 'fichiers').is_dir() else set()
+    for rel in sorted(set(J.get('remplaces', [])) | sauves):
         src = SECOURS / 'fichiers' / rel
         if src.is_file():
             d = RACINE / rel; d.parent.mkdir(parents=True, exist_ok=True)
@@ -232,7 +234,9 @@ def remettre_ancienne():
     return n
 
 def _noter(J):
-    t = SECOURS / 'journal.tmp'; t.write_text(json.dumps(J), encoding='utf-8'); os.replace(t, SECOURS / 'journal.json')
+    t = SECOURS / 'journal.tmp'; t.write_text(json.dumps(J), encoding='utf-8')
+    try: os.replace(t, SECOURS / 'journal.json')
+    except PermissionError: (SECOURS / 'journal.json').write_text(json.dumps(J), encoding='utf-8')   # antivirus : écrit directement
 
 def remplacer(S, anciens):
     """copie la nouvelle version (S) sur RACINE en gardant une copie de secours de chaque fichier remplacé ou retiré : si
@@ -253,7 +257,7 @@ def remplacer(S, anciens):
             nouveaux.add(rel); d = RACINE / rel
             if d.is_file() and d.stat().st_size == f.stat().st_size and d.read_bytes() == f.read_bytes(): continue   # inchangé
             sauver(rel); n += 1
-            if n % 50 == 0: _noter(J)
+            _noter(J)   # avant chaque copie : un ordinateur éteint en route laisse toujours un journal complet
             d.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(f, d)
         for rel in anciens - nouveaux:
             if rel and not garde(rel) and (RACINE / rel).is_file():
@@ -282,7 +286,11 @@ def main():
     T = RACINE / 'donnees' / 'maj'; shutil.rmtree(T, ignore_errors=True); T.mkdir(parents=True)
     z = T / 'clap.zip'
     print('Téléchargement…', flush=True)
-    telecharger(url, z)
+    try: telecharger(url, z)
+    except Exception as e:
+        sys.exit('Je n’arrive pas à télécharger la nouvelle version (connexion coupée ou trop lente) : rien n’a été changé. '
+                 'Vérifie ta connexion à internet, puis réessaie.' if not isinstance(e, OSError) or getattr(e, 'errno', None) != 28
+                 else 'Ton disque est plein : la nouvelle version ne peut pas se télécharger. Fais un peu de place, puis réessaie.')
     h = hashlib.sha256(z.read_bytes()).hexdigest()
     if h != attendu: sys.exit('Le paquet téléchargé est abîmé ou n’est pas le bon (empreinte différente) : rien n’a été changé.')
     N = T / 'nouveau'
@@ -321,7 +329,7 @@ def main():
         print('Mise à jour des modules du moteur…', flush=True)
         # si ça échoue, rien n'est perdu : au démarrage, outils/moteur.py --reparer contrôle le moteur et le répare tout seul
         sys.path.insert(0, str(RACINE / 'outils')); import systeme   # npm lancé par node, jamais npm.cmd (voir systeme.npm)
-        r = subprocess.run([*systeme.npm(), 'install', '--no-audit', '--no-fund'], cwd=RACINE / 'moteur', check=False)
+        r = subprocess.run([*systeme.npm(), 'install', '--no-audit', '--no-fund'], cwd=RACINE / 'moteur', check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if r.returncode: print('Les modules du moteur se finiront au prochain démarrage de Clap (réparation automatique).', flush=True)
     shutil.rmtree(T, ignore_errors=True)
     synchroniser_racine()
