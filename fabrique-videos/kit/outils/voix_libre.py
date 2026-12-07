@@ -638,17 +638,37 @@ def lire_wav(f):
     return np.asarray(w, dtype='float32'), sr
 
 
-def rogner(w, sr, seuil=0.012, marge=0.06):
-    """retire le silence au début et à la fin"""
+def rogner(w, sr, seuil=0.012, marge=0.06, blanc_maxi=0.8, blanc_garde=0.5):
+    """retire le silence au début et à la fin, et raccourcit à 0,5 s un blanc de plus de 0,8 s au milieu. Un bruit de moins de
+    60 ms (le petit claquement que CosyVoice laisse au début d'une phrase jouée) ne compte pas comme de la voix : il laissait
+    jusqu'à 4 s de vide avant la phrase."""
     import numpy as np
     if not len(w): return w
     pas = max(1, int(sr * 0.02)); n = len(w) // pas
     if n < 2: return w
     e = np.sqrt(np.mean(np.square(w[:n * pas].reshape(n, pas)), axis=1))
-    i = np.where(e > seuil)[0]
+    fort = e > seuil
+    voix = fort.copy(); k = 0
+    while k < n:   # garde seulement les passages d'au moins 3 tranches (60 ms) au-dessus du seuil
+        if not fort[k]: k += 1; continue
+        j = k
+        while j < n and fort[j]: j += 1
+        if j - k < 3: voix[k:j] = False
+        k = j
+    i = np.where(voix)[0]
     if not len(i): return w
     a = max(0, i[0] * pas - int(sr * marge)); b = min(len(w), (i[-1] + 1) * pas + int(sr * marge))
-    return w[a:b]
+    morceaux, debut, k = [], a, i[0]
+    while k <= i[-1]:
+        if voix[k]: k += 1; continue
+        j = k
+        while j <= i[-1] and not voix[j]: j += 1
+        if (j - k) * 0.02 > blanc_maxi:   # un blanc trop long : on en garde 0,5 s, la moitié de chaque côté
+            g = int(blanc_garde * sr / 2)
+            morceaux.append(w[debut:k * pas + g]); debut = j * pas - g
+        k = j
+    morceaux.append(w[debut:b])
+    return np.concatenate(morceaux) if len(morceaux) > 1 else w[a:b]
 
 
 def vers_mp3(wav, mp3, debit='192k'):

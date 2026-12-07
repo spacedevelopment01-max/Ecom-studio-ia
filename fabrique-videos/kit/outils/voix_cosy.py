@@ -162,10 +162,10 @@ class Lecteur:
         mi = dict(self.voix[cle])
         mi['text'], mi['text_len'] = f._extract_text_token(texte)
         if ton in TONS:
-            # la consigne de jeu remplace le texte de la référence : le modèle garde le timbre (l'empreinte et le son de la
-            # référence) mais ne recopie plus sa manière de dire
-            mi['prompt_text'], mi['prompt_text_len'] = f._extract_text_token('You are a helpful assistant. ' + TONS[ton] + '<|endofprompt|>')
-            mi.pop('llm_prompt_speech_token', None); mi.pop('llm_prompt_speech_token_len', None)
+            # la consigne de jeu s'ajoute devant le texte de la référence, et le modèle garde la référence entendue : il joue le
+            # ton avec la prononciation de la voix (7 décembre 2026 : sans la référence entendue, le ton faisait glisser
+            # l'accent, « un accent belge » à l'écoute)
+            mi['prompt_text'], mi['prompt_text_len'] = f._extract_text_token('You are a helpful assistant. ' + TONS[ton] + '<|endofprompt|>' + texte_reference)
         with torch.no_grad():
             w = torch.cat([o['tts_speech'] for o in self.m.model.tts(**mi, stream=False)], 1).numpy()[0]
         soundfile.write(str(sortie), w, self.sr)

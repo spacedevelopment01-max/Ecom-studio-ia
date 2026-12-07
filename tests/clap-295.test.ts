@@ -55,8 +55,17 @@ print(json.dumps([[list(x[:2]) for x in V.morceaux_joues(t)], [list(x) for x in 
   it("le lecteur reçoit le ton, et le dernier essai d'un morceau se lit sans ton (la phrase passe avant le jeu)", () => {
     const L = lire("outils/voix_cosy.py");
     expect(L).toContain("TONS = {'fort': '请大声地、清楚地说一句话。', 'doux': 'Please say a sentence in a very soft voice.'");
-    expect(L).toContain("mi.pop('llm_prompt_speech_token', None)");
+    // le ton garde la référence entendue (sinon l'accent glisse) : la consigne s'ajoute devant le texte de la référence
+    expect(L).toContain("TONS[ton] + '<|endofprompt|>' + texte_reference)");
+    expect(L).not.toContain("mi.pop('llm_prompt_speech_token'");
     expect(V).toContain("k[0] += 1; return S.dire(t, r, rt, ton if k[0] < 3 else None)");
+  });
+  it("le silence est rogné malgré le petit claquement du début, et un blanc de plus de 0,8 s au milieu passe à 0,5 s", () => {
+    const r = json(py(`import json, numpy as np, voix_libre as V
+sr = 24000; t = np.arange(sr) / sr; v = (0.2 * np.sin(2 * np.pi * 150 * t)).astype('float32'); z = lambda s: np.zeros(int(s * sr), 'float32')
+clic = np.concatenate([0.1 * np.ones(480, 'float32'), z(2), v])
+print(json.dumps([round(len(V.rogner(x, sr)) / sr, 2) for x in (clic, np.concatenate([v, z(1.5), v]), np.concatenate([v, z(0.6), v]))]))`));
+    expect(r).toEqual([1.06, 2.5, 2.6]);
   });
 });
 
