@@ -21,6 +21,9 @@ Publier un peu **avant** le moment fort (30 min à 1 h), pour que la vidéo ait 
 - 2 par jour : midi et soirée (ex. 12h30 et 19h30).
 - 3 par jour : midi, fin d'après-midi, soirée (ex. 12h30, 17h30, 21h).
 - 4 par jour : matin, midi, fin d'après-midi, soirée (ex. 8h, 12h30, 17h30, 21h).
+- 5 par jour : matin, fin de matinée, après-midi, fin d'après-midi, soirée (ex. 8h, 11h30, 14h30, 18h, 21h).
+- 6 par jour : toute la journée, toutes les 3 h (ex. 7h, 10h, 13h, 16h, 19h, 22h). À 5 ou 6 par jour, varie encore plus les
+  formats et les catégories dans la journée : le même public voit plusieurs vidéos de la chaîne le même jour.
 Règles : **au moins 3 h entre deux vidéos** sur le même compte ; la vidéo la plus forte du jour à l'heure la plus forte ;
 jamais deux vidéos du même format à la suite dans la journée ; jamais la même vidéo publiée deux fois.
 La même vidéo peut sortir à la même heure sur TikTok, YouTube Shorts et Instagram.

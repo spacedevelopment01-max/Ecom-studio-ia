@@ -248,10 +248,10 @@ describe("le temps restant de l'installation de la voix ne promet rien qu'on ne 
 describe("l'invitation à Pilote dit qu'il fait toutes les vidéos du programme (2.92)", () => {
   const P3 = lire("app/page.html");
   const bloc = P3.slice(P3.indexOf("Et si je m’occupais de tout ?"), P3.indexOf("if (G.dialogue !== 'pilote')"));
-  it("toutes les vidéos du programme, jusqu'à 4 par jour, et le réglage actuel", () => {
-    expect(bloc).toContain("<b>toutes les vidéos de ton programme</b>, jusqu’à 4 par jour (${c.n} par jour pour l’instant, tu choisis combien)");
+  it("toutes les vidéos du programme, jusqu'à 6 par jour (2.97), et le réglage actuel", () => {
+    expect(bloc).toContain("<b>toutes les vidéos de ton programme</b>, jusqu’à 6 par jour (${c.n} par jour pour l’instant, tu choisis combien)");
     expect(bloc).not.toContain("chaque jour je fais <b>${c.n} vidéo");
-    expect(P3).toContain("[1, 2, 3, 4].map((n) =>");
+    expect(P3).toContain("[1, 2, 3, 4, 5, 6].map((n) =>");
   });
 });
 

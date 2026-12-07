@@ -14,10 +14,15 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import systeme, comptes, ecriture
 RACINE = systeme.RACINE; M = RACINE / 'moteur'
-DUREES = {'tres_courte': (12, 30), 'courte': (25, 52), 'moyenne': (40, 82), 'longue': (80, 185)}
+# 2.97 : jusqu'à 5 minutes. « longue » est passée à 1 min 30 à 2 min, mais une vidéo écrite avant (jusqu'à 3 min) passe encore :
+# la longueur d'un nouveau texte est tenue avant la voix par ecriture.py
+DUREES = {'tres_courte': (12, 30), 'courte': (25, 52), 'moyenne': (40, 82), 'longue': (80, 185),
+          'min3': (110, 190), 'min4': (170, 250), 'min5': (230, 310)}
+LONGUES = ('min4', 'min5')   # plus de 3 minutes, choisies par l'utilisateur : une vidéo normale sur YouTube, pas un Short
 SANS_VOIX = ('echappe', 'course', 'illusion')   # styles toujours sans voix (rien à lire : pas de contrôle de voix ni d'écriture)
 JEUX = ('quiz', 'vraifaux', 'emojis', 'preferes', 'duel')
-NOM_DUREE = {'tres_courte': '15 à 25 s', 'courte': '30 à 45 s', 'moyenne': '45 à 75 s', 'longue': '1 min 30 à 3 min'}
+NOM_DUREE = {'tres_courte': '15 à 25 s', 'courte': '30 à 45 s', 'moyenne': '45 à 75 s', 'longue': '1 min 30 à 2 min',
+             'min3': '2 à 3 min', 'min4': '3 à 4 min', 'min5': '4 à 5 min'}
 
 def ff(*a, sortie=True):
     r = subprocess.run([systeme.ffmpeg(), '-v', 'error', *map(str, a)], capture_output=True, check=True)
@@ -314,7 +319,9 @@ def main():
     voulu = 'courte' if style == 'illusion' else (v.get('duree') or e.get('duree_videos'))   # une illusion fait toujours 35 à 50 s
     if voulu in DUREES and not (DUREES[voulu][0] <= duree <= DUREES[voulu][1]):
         P.append({'gravite': 'a_corriger', 'quoi': f'la vidéo dure {mmss(duree)} alors que la durée choisie est {NOM_DUREE[voulu]}'})
-    if duree > 180: P.append({'gravite': 'bloquant', 'quoi': f'la vidéo dure {mmss(duree)} : plus de 3 min, refusée en Shorts et en Reels'})
+    if duree > 310: P.append({'gravite': 'bloquant', 'quoi': f'la vidéo dure {mmss(duree)} : plus de 5 min, la durée la plus longue de Clap'})
+    elif duree > 190 and voulu not in LONGUES:
+        P.append({'gravite': 'bloquant', 'quoi': f'la vidéo dure {mmss(duree)} : plus de 3 min alors que la chaîne fait des Shorts (refusée en Shorts)'})
     if style == 'illusion': P.append({'gravite': 'a_regarder', 'quoi': "illusion d'optique, sans voix ni sous-titres (normal) : vérifie sur les planches que le sujet se reconnaît, que rien n'est coupé et que chaque phrase du défi reste assez longtemps pour être lue"})
     elif style in SANS_VOIX: P.append({'gravite': 'a_regarder', 'quoi': 'vidéo sans voix, calculée par le moteur physique (normal) : vérifie sur les planches que rien ne sort de l’écran et que l’accroche, la règle et l’issue se lisent'})
     elif v.get('sans_voix') and style == 'sms': P.append({'gravite': 'a_regarder', 'quoi': 'vidéo à lire, sans voix : voix non contrôlée (normal) ; vérifie sur les planches que chaque bulle reste assez longtemps pour être lue'})

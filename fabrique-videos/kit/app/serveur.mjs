@@ -175,6 +175,8 @@ const nomSujet = (x, libres = []) => CATEGORIES[x]?.[0] || libres.find((l) => 'l
 const stylesPermis = () => [...CH.CLAP_STYLES.map((x) => x[0]), ...['3d', 'boutique'].filter((id) => modulesCharges.has(id))];   // boutique : copie du vendeur seulement
 const stylesValides = (L) => [...new Set((Array.isArray(L) ? L : []).filter((x) => stylesPermis().includes(x)))];
 const TONS_CHAINE = ['tout_public', 'piquant', 'decale'];
+// les durées de vidéo qu'une chaîne peut choisir (2.97 : jusqu'à 5 minutes ; « longue » = 1 min 30 à 2 min)
+const DUREES_VIDEOS = ['tres_courte', 'courte', 'moyenne', 'longue', 'min3', 'min4', 'min5'];
 /** La mise en route (bande_annonce sans « partie ») : une phrase, ou des choix faits en cliquant (des sujets et/ou des styles
  *  en images), ou les deux. Range la demande pour Clap : phrase vide = null, sujets valides avec leur nom et leur phrase
  *  (`thematiques`), styles valides avec leur nom et les sujets choisis qui vont avec chacun (`styles_choisis`), ce qui ne va
@@ -1324,7 +1326,7 @@ const routes = {
 			const libres = sujetsLibresValides(e.sujets_libres);
 			if (Array.isArray(categories)) e.categories = categoriesValides(categories, e.categories, libres);
 			if (TONS_CHAINE.includes(ton)) e.ton_chaine = ton;
-			if (['tres_courte', 'courte', 'moyenne', 'longue'].includes(duree)) e.duree_videos = duree;
+			if (DUREES_VIDEOS.includes(duree)) e.duree_videos = duree;
 			if (Array.isArray(styles)) e.styles = stylesValides(styles);
 		}); envoyer(res, 200, '{}');
 	},

@@ -131,6 +131,27 @@ def noter(dossier, n, prix, quoi='voix'):
         L.append({'video': pathlib.Path(dossier).name, 'quoi': quoi, 'caracteres': n, 'euros_estimes': round(prix, 2), 'date': time.strftime('%Y-%m-%d')})
         systeme.ecrire_json(dep, L, indent=1)
 
+MORCEAU_MAXI = 2500   # 2.97 : un texte de 4 ou 5 minutes (jusqu'à 5400 caractères) part en plusieurs morceaux, coupés entre deux phrases
+
+def decouper(texte, maxi=MORCEAU_MAXI):
+    """le texte en morceaux d'au plus `maxi` caractères, coupés entre deux paragraphes, sinon entre deux phrases (jamais au milieu
+    d'une phrase, sauf une phrase plus longue que `maxi` à elle seule). Recollés dans l'ordre, ils redonnent tout le texte."""
+    import re
+    if len(texte) <= maxi: return [texte]
+    unites = []
+    for par in re.split(r'(?<=\n)(?=\s*\S)', texte):           # les paragraphes (chacun garde son retour à la ligne)
+        if len(par) <= maxi: unites.append(par); continue
+        unites += [x for x in re.split(r'(?<=[.!?…])(?=\s)', par) if x]   # puis les phrases
+    L, cour = [], ''
+    for u in unites:
+        while len(u) > maxi:
+            if cour: L.append(cour); cour = ''
+            L.append(u[:maxi]); u = u[maxi:]
+        if cour and len(cour) + len(u) > maxi: L.append(cour); cour = ''
+        cour += u
+    if cour.strip(): L.append(cour)
+    return L
+
 def gratuite(dossier, voix):
     """la voix de cette vidéo est-elle une voix gratuite (Qwen, fabriquée sur l'ordinateur) ? Pour un sketch : toutes ses voix."""
     import voix_libre
@@ -226,9 +247,27 @@ def main():
     if '--oui' not in args: print("Rien n'a été dépensé. Relancer avec --oui après l'accord écrit de l'utilisateur."); return
     garde_fous(dossier)
     if '--pilote' in args: plafond(dossier, prix)
-    audio = appel(f'/text-to-speech/{voix}', {'text': texte, 'model_id': modele, 'language_code': r.get('langue', 'fr'),
-                                                'voice_settings': {'stability': 0.0, 'similarity_boost': 0.8}})
-    (dossier / 'voix.mp3').write_bytes(audio); noter(dossier, n, prix)
+    M = decouper(texte)
+    if len(M) == 1:
+        audio = appel(f'/text-to-speech/{voix}', {'text': texte, 'model_id': modele, 'language_code': r.get('langue', 'fr'),
+                                                    'voice_settings': {'stability': 0.0, 'similarity_boost': 0.8}})
+        (dossier / 'voix.mp3').write_bytes(audio); noter(dossier, n, prix)
+        print('Voix enregistrée :', dossier / 'voix.mp3'); return
+    # 2.97 : un long texte (4 ou 5 minutes) part en morceaux ; comme pour les dialogues, un morceau déjà reçu (et payé) n'est jamais
+    # repayé, et son nom porte l'empreinte de ce qui est demandé
+    import hashlib
+    morceaux = []
+    for k, m in enumerate(M):
+        corps = {'text': m, 'model_id': modele, 'language_code': r.get('langue', 'fr'),
+                 'voice_settings': {'stability': 0.0, 'similarity_boost': 0.8}}
+        h = hashlib.sha256(json.dumps([voix, corps], sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()[:10]
+        f = dossier / f'morceau_{k}_{h}.mp3'; morceaux.append(f)
+        if f.exists() and f.stat().st_size > 1000: print('Morceau', k + 1, 'sur', len(M), 'déjà reçu'); continue
+        f.write_bytes(appel(f'/text-to-speech/{voix}', corps)); noter(dossier, len(m), len(m) / 1000 * tarif)
+        print('Morceau', k + 1, 'sur', len(M), 'reçu')
+    liste = dossier / 'morceaux.txt'; liste.write_text(''.join(f"file '{m.name}'\n" for m in morceaux), encoding='utf-8')
+    subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(liste), '-c', 'copy', str(dossier / 'voix.mp3')], check=True)
+    for m in [*morceaux, liste]: m.unlink(missing_ok=True)
     print('Voix enregistrée :', dossier / 'voix.mp3')
 
 if __name__ == '__main__': main()

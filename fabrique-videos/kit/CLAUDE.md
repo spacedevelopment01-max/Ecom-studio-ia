@@ -329,8 +329,14 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
   - `tres_courte` : 15 à 25 s (270 à 450 caractères). Une seule info, l'accroche et la chute, aucune relance.
   - `courte` : 30 à 45 s (540 à 810 caractères). Le format par défaut.
   - `moyenne` : 45 à 75 s (810 à 1350 caractères). Deux ou trois relances.
-  - `longue` : 1 min 30 à 3 min (1620 à 3240 caractères). Une histoire en parties, une relance toutes les 15 s, jamais plus
-    de 3 min (la limite de YouTube Shorts et d'Instagram).
+  - `longue` : 1 min 30 à 2 min (1620 à 2160 caractères). Une histoire en parties, une relance toutes les 15 s.
+  - `min3` : 2 à 3 min (2160 à 3240 caractères). Même logique ; jamais plus de 3 min (la limite de YouTube Shorts).
+  - `min4` : 3 à 4 min (3240 à 4320 caractères) et `min5` : 4 à 5 min (4320 à 5400 caractères), depuis 2.97, choisies par
+    l'utilisateur (la page lui dit qu'elles ne sont plus des Shorts sur YouTube, qu'Instagram les montre moins aux nouveaux
+    spectateurs et que leur voix est plus longue à fabriquer ; sur TikTok, rien ne change). Une histoire en vrais chapitres,
+    une relance toutes les 15 s, un rebondissement fort toutes les minutes, et toujours l'accroche des 2 premières secondes.
+    La voix ElevenLabs part toute seule en morceaux (`outils/voix.py`), au même prix.
+  Les vidéos `longue` écrites avant 2.97 (jusqu'à 3 min) passent encore le contrôle.
   Écris la durée visée dans la vidéo (`duree`) dès `nouvelle_video`.
 - Tutoiement. Humour, vulgarité légère possible ; rien de sexuellement explicite, rien d'humiliant pour une personne réelle,
   aucune moquerie sur les victimes d'un drame.
