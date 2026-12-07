@@ -1346,6 +1346,8 @@ const A = {
 	troupeChoisir: (b) => { G.troupeChoix = G.troupeChoix === b.dataset.v ? null : b.dataset.v; afficher(true); },
 	troupePrendre: async (b) => { const pour = b.dataset.pour, j = await poster('/api/troupe', pour === 'ajouter' ? {action: 'ajouter', voix: b.dataset.v} : {action: 'remplacer', voix: b.dataset.v, ancien: pour});
 		if (!j.erreur) { G.troupeChoix = null; dire(j.message || 'C’est fait.'); } },
+	prendreVoixProche: async (b) => { b.disabled = true; const j = await poster('/api/voix-proche', {voix: b.dataset.v, hauteur: Number(b.dataset.h) || 1});
+		if (!j.erreur) dire(j.message || 'C’est fait.'); else b.disabled = false; },
 	troupeCreerEnPlus: async () => { await demander('troupe_voix', {ajouter: true}); dire('Je crée une voix en plus pour ta troupe.'); },
 	remplacerVoixTroupe: async (b) => { await demander('troupe_voix', {remplacer: b.dataset.id}); dire('Je cherche une autre voix pour ce rôle.'); },
 	voixVideo: async (id, voix) => { const r = await poster('/api/voix-video', {video: id, voix}); if (!r?.erreur) dire(`Cette vidéo sera lue par ${((E.troupe || []).find((x) => x.id === voix) || {}).nom || 'cette voix'}.`); },
@@ -1672,7 +1674,7 @@ V.miseEnRoute = () => {
 		${replie ? themesReplies() : `<div class="thematiques">
 			<div role="group" aria-labelledby="titre_styles" style="display:grid;gap:12px;min-width:0"><div class="facon-titre"><h2 id="titre_styles">Tes vidéos ressemblent à…</h2><span class="note">${nSt ? `${nSt} style${nSt > 1 ? 's' : ''} choisi${nSt > 1 ? 's' : ''} · touche une image pour l’enlever` : 'Un ou plusieurs styles : touche une image pour la choisir (aucun : je mélange)'}</span></div>
 			${cartesStyles()}</div>
-			<div role="group" aria-labelledby="titre_sujets" style="display:grid;gap:12px;min-width:0"><div class="facon-titre"><h2 id="titre_sujets">Ta chaîne parle de…</h2><span class="note">${nCat ? `${nCat} choisi${nCat > 1 ? 's' : ''} (${CLAP_SUJETS_MAX} au plus)` : `50 sujets : choisis-en jusqu’à ${CLAP_SUJETS_MAX} (aucun : je pars de ta phrase ou de tes styles)`}</span></div>
+			<div role="group" aria-labelledby="titre_sujets" style="display:grid;gap:12px;min-width:0"><div class="facon-titre"><h2 id="titre_sujets">Ta chaîne parle de…</h2><span class="note">${nCat ? `${nCat} choisi${nCat > 1 ? 's' : ''} (${CLAP_SUJETS_MAX} au plus)` : `${CLAP_SUJETS.length} sujets : choisis-en jusqu’à ${CLAP_SUJETS_MAX} (aucun : je pars de ta phrase ou de tes styles)`}</span></div>
 			${choixSujets('depart')}</div>
 			<div class="reglage"><p class="note">Le ton</p>${pucesTons()}</div>
 			<label class="ch" for="nom_existant">Tu as déjà une chaîne ? Son nom exact, tel qu’il apparaît sur YouTube ou TikTok<input class="champ" id="nom_existant" data-g="nom_existant" value="${h(val('nom_existant', ''))}" placeholder="Laisse vide pour une nouvelle chaîne" autocomplete="off"></label>
@@ -1773,7 +1775,7 @@ function lignePris() {
 /** les familles (celles qui répondent à la recherche, s'il y en a une) */
 function listeSujets(ctx) {
 	const q = String(val('cherche_' + ctx, '')).trim(), trouves = q ? new Set(clapChercherSujets(q)) : null, choisis = new Set(sujetsChoisis()), petit = etroit() || ctx === 'coulisses';   // Coulisses : un panneau étroit, familles repliables
-	if (trouves && !trouves.size) return `<p class="note trouves" role="status">Aucun des 50 sujets ne répond à « ${h(q)} ». Essaie un autre mot, ou écris ton sujet juste en dessous.</p>` + blocLibre(ctx, q);
+	if (trouves && !trouves.size) return `<p class="note trouves" role="status">Aucun des 51 sujets ne répond à « ${h(q)} ». Essaie un autre mot, ou écris ton sujet juste en dessous.</p>` + blocLibre(ctx, q);
 	const ouvertes = G['familles_' + ctx] || new Set(famillesOuvertesParDefaut());
 	return (trouves ? `<p class="note trouves" role="status">${trouves.size} sujet${trouves.size > 1 ? 's' : ''} pour « ${h(q)} »</p>` : '') + FAMILLES.map(([f, e, nom]) => {
 		const ids = CATEGORIES.filter((c) => c[3] === f && (!trouves || trouves.has(c[0]))).map((c) => c[0]);
@@ -2480,14 +2482,59 @@ function atelierVoix() {
 	s += VA_LIGNES.map(([k, nom]) => `<div class="perso-ligne"><span class="note">${h(nom)}</span><div class="puces">${O[k].map(([v, n]) => puce(k, v, n)).join('')}</div></div>`).join('');
 	s += `<label class="ch">Un détail en plus (facultatif)<input class="champ" data-g="va_detail" value="${h(val('va_detail', ''))}" maxlength="160" placeholder="Par exemple : il parle comme s’il était toujours pressé"></label>
 		<label class="ch">Son nom (facultatif)<input class="champ" data-g="va_nom" value="${h(val('va_nom', ''))}" maxlength="40" placeholder="Je lui en trouve un si tu ne mets rien"></label>`;
-	const n = [1, 2, 3].includes(Number(G.vg_n)) ? Number(G.vg_n) : 1, v = Number(E.voix_libre?.vitesse) || 0, sec = v ? 60 + n * (60 + 30 * v) : 0;
+	// 2.98 : le temps annoncé est celui de CET ordinateur (mesuré à chaque création, ou estimé d'après la vitesse de sa voix gratuite)
+	const n = [1, 2, 3].includes(Number(G.vg_n)) ? Number(G.vg_n) : 1, sec = (Number(E.atelier_prevu_s) || 0) * n;
 	const temps = !sec ? '' : sec < 120 ? ' · environ une minute' : ` · environ ${Math.round(sec / 60)} minutes`;
+	if (!enCours) s += voixProcheBloc(c, sec);
 	if (enCours) s += `<div class="attente"><div class="spin"></div><span>Je crée ${A.total > 1 ? `tes voix (${Math.min(A.fait + 1, A.total)} sur ${A.total})` : 'ta voix'}…</span>${barreAv(A.avancement)}</div>`;
 	else s += `<div class="rangee" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="note">Combien de versions ?</span>${[1, 2, 3].map((k) => `<button type="button" class="btn btn-petit ${k === n ? 'btn-craie' : 'btn-discret'}" data-a="nombreVoix" data-v="${k}" aria-pressed="${k === n}">${k}</button>`).join('')}</div>
 		<button type="button" class="btn btn-craie btn-petit" data-a="creerVoixAtelier" style="justify-self:start" ${c.genre ? '' : 'disabled title="Choisis d’abord : un homme ou une femme"'}>${n === 1 ? 'Crée cette voix' : `Crée ${n} versions de cette voix`} · gratuit${temps}</button>`;
-	if (A.etat === 'faite' && !(A.erreurs || []).length) s += `<p class="note">Ta voix est prête : écoute-la juste au-dessus, dans les voix proposées, et prends-la si elle te plaît.</p>`;
+	if (A.etat === 'faite') s += voixCreeesBloc(A);
 	if ((A.erreurs || []).length && !enCours) s += `<div class="message err">${h(A.erreurs.length >= (A.total || 1) ? 'Je n’ai pas réussi à créer cette voix.' : 'Une des versions n’a pas pu se faire.')} ${h(/genre|homme|femme/.test(A.erreurs[0]) ? 'Le modèle n’a pas tenu le genre demandé : change un réglage (le timbre, par exemple) et relance.' : (A.erreurs[0] && !/^La voix ne s’est pas créée\.?$/.test(A.erreurs[0]) ? A.erreurs[0] : 'Relance, ou change un réglage.'))}</div>`;
 	return s + '</div>';
+}
+/** 2.98 : la voix prête de Clap la plus proche des choix de l'atelier (même genre ; le ton compte le plus, puis l'âge, l'énergie,
+ *  le timbre, le grain, le débit, les manies ; aucune voix prête n'a d'accent régional). Le timbre se règle : une voix prise
+ *  avec un autre timbre que celui choisi est montée ou descendue un peu (hauteur 0,88 à 1,12). Rend {x, note, hauteur} ou null. */
+const VA_ORDRES = {age: ['ado', 'jeune', 'adulte', 'mur', 'age'], timbre: ['grave', 'medium', 'aigu'], energie: ['calme', 'normale', 'vive', 'survoltee']};
+const VA_TONS = [['conteur', 'mysterieux', 'inquietant'], ['joyeux', 'survolte', 'emerveille', 'epique'], ['dejante', 'raleur', 'ironique'], ['savant', 'documentaire'], ['complice', 'apaisant']];
+function voixProche(c, catalogue) {
+	if (!c?.genre) return null;
+	const pres = (k, a, b) => { const L = VA_ORDRES[k], d = Math.abs(L.indexOf(a) - L.indexOf(b)); return d === 0 ? 1 : d === 1 ? 0.5 : 0; };
+	let best = null;
+	for (const x of catalogue || []) {
+		const a = x.atelier; if (!a || x.genre !== c.genre) continue;
+		let s = 0, max = 0;
+		s += 4 * (c.ton === a.ton ? 1 : VA_TONS.some((g) => g.includes(c.ton) && g.includes(a.ton)) ? 0.5 : 0); max += 4;
+		s += 2 * pres('age', c.age, a.age); max += 2;
+		s += 1.5 * pres('energie', c.energie, a.energie); max += 1.5;
+		s += pres('timbre', c.timbre, a.timbre); max += 1;
+		s += c.texture === a.texture ? 1 : 0; max += 1;
+		s += c.debit === a.debit ? 1 : 0; max += 1;
+		for (const t of c.tics || []) { max += 0.5; if ((a.tics || []).includes(t)) s += 0.5; }
+		if ((c.accent || 'standard') !== 'standard') max += 1;
+		if (!best || s / max > best.note) best = {x, note: s / max};
+	}
+	if (!best) return null;
+	const d = VA_ORDRES.timbre.indexOf(c.timbre) - VA_ORDRES.timbre.indexOf(best.x.atelier.timbre);
+	return {...best, hauteur: c.timbre && d ? Math.round((1 + 0.06 * d) * 100) / 100 : 1};
+}
+function voixProcheBloc(c, sec) {
+	const P = voixProche(c, E.voix_catalogue); if (!P) return '';
+	const x = P.x, troupe = !!((E.troupe || []).length && E.voix_gratuite), dans = (E.troupe || []).some((y) => y.id === x.id) || (!troupe && E.voix_chaine?.id === x.id);
+	const qual = P.note >= 0.75 ? 'très proche de tes choix' : P.note >= 0.5 ? 'assez proche de tes choix' : 'la moins éloignée de tes choix, mais aucune n’est vraiment proche : crée plutôt la tienne';
+	return `<div class="voix-proche" style="display:grid;gap:6px"><p class="note"><b>Prête tout de suite :</b> la voix de Clap ${h(qual)}.${(c.accent || 'standard') !== 'standard' ? ' Aucune voix prête n’a l’accent que tu as choisi.' : ''}</p>
+		<div class="cle"><button type="button" class="lecture petite" data-a="lireExtrait" data-src="/voix-gratuites/${encodeURIComponent(x.id)}/extrait.mp3" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button><span style="flex:1;min-width:0"><b>${h(x.nom)}</b><br><small class="note">${h(x.description || '')}${x.pour ? ' · ' + h(x.pour) : ''}</small></span>${dans ? `<span class="puce vert">${troupe ? 'dans ta troupe' : 'la tienne'}</span>` : `<button type="button" class="btn btn-discret btn-petit" data-a="prendreVoixProche" data-v="${h(x.id)}" data-h="${P.hauteur}">${troupe ? 'L’ajouter à ma troupe' : 'La prendre'}</button>`}</div>
+		${P.hauteur !== 1 && !dans ? `<p class="note">Je la règlerai un peu plus ${P.hauteur < 1 ? 'grave' : 'aiguë'}, comme tu l’as choisie (l’extrait est sa voix d’origine).</p>` : ''}
+		<p class="note">Elle ne te va pas ? Crée la tienne juste en dessous${sec >= 600 ? ` : sur ton ordinateur, compte environ ${Math.round(sec / 60)} minutes` : ''}.</p></div>`;
+}
+/** 2.98 : les voix que l'atelier vient de créer, à écouter et à prendre ici même (dans une chaîne à troupe : à ajouter à la troupe ;
+ *  avant, elles allaient dans les propositions, que la page cache dans une chaîne à troupe : la voix semblait ne pas s'être faite) */
+function voixCreeesBloc(A) {
+	const troupe = !!((E.troupe || []).length && E.voix_gratuite), T = new Set((E.troupe || []).map((y) => y.id));
+	const L = (A.voix || []).map((id) => (E.voix_proposees || []).find((y) => y.id === id) || (E.troupe || []).find((y) => y.id === id) || (E.voix_chaine?.id === id ? E.voix_chaine : null)).filter(Boolean);
+	if (!L.length) return (A.erreurs || []).length ? '' : `<p class="note">Ta voix est prête : écoute-la dans tes voix, juste au-dessus.</p>`;
+	return `<div style="display:grid;gap:6px"><p class="note"><b>${L.length > 1 ? 'Tes voix sont prêtes' : 'Ta voix est prête'}</b> : écoute-la${L.length > 1 ? 's' : ''}, puis ${troupe ? 'ajoute-la à ta troupe (ou, dans ta troupe, « Une voix de Clap » sur celle qu’elle doit remplacer)' : 'prends-la si elle te plaît'}.</p>${L.map((x) => `<div class="cle">${x.extrait ? `<button type="button" class="lecture petite" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button>` : ''}<span style="flex:1;min-width:0"><b>${h(x.nom)}</b><br><small class="note">${h(x.description || '')}</small></span>${T.has(x.id) ? '<span class="puce vert">dans ta troupe</span>' : !troupe && E.voix_chaine?.id === x.id ? '<span class="puce vert">la tienne</span>' : troupe ? `<button type="button" class="btn btn-discret btn-petit" data-a="troupePrendre" data-v="${h(x.id)}" data-pour="ajouter">L’ajouter à ma troupe</button>` : `<button type="button" class="btn btn-discret btn-petit" data-a="choisirVoix" data-id="${h(x.id)}">La prendre</button>`}</div>`).join('')}</div>`;
 }
 /** combien de voix gratuites créer d'un coup (1, 2 ou 3) : moins de voix, moins d'attente */
 function choixNombreVoix() {
@@ -2518,16 +2565,18 @@ function panneauTroupe() {
 	let s = `<div class="panneau"><h2>Ta troupe de voix</h2><p class="sous">Une seule voix ne sait pas tout jouer : ta chaîne a ses voix gratuites (4 au départ, 2 femmes et 2 hommes), chacune pour ses types de vidéos. Le même type de vidéo garde toujours la même voix, pour que tes abonnés la reconnaissent. Remplace une voix par une nouvelle ou par une voix de Clap, ou agrandis ta troupe.</p>`;
 	s += T.map((x) => `<div class="voix">${x.extrait ? `<button type="button" class="lecture" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button>` : `<button type="button" class="lecture" disabled>${ICONE_LIRE}</button>`}<div style="min-width:0"><b>${h(x.nom)}</b> <span class="puce">${x.genre === 'femme' ? 'femme' : 'homme'}</span><p class="note">${h(x.role || x.description || '')}${(x.categories || []).length ? ' · ' + h(x.categories.map((k) => cat(k)?.[1] || k).join(', ')) : (x.styles || []).length ? ' · ' + h(x.styles.map((k) => sty(k)?.[2] || k).join(', ')) : ''}</p></div><div class="rangee" style="grid-column:1/-1"><button type="button" class="btn btn-ligne btn-petit" data-a="remplacerVoixTroupe" data-id="${h(x.id)}" ${enCreation ? 'disabled' : ''}>Une nouvelle, créée pour ce rôle</button><button type="button" class="btn btn-ligne btn-petit" data-a="troupeChoisir" data-v="${h(x.id)}" aria-pressed="${G.troupeChoix === x.id}">Une voix de Clap</button></div>${G.troupeChoix === x.id ? choixVoixClap(x.id, x.genre) : ''}</div>`).join('');
 	if (T.length) s += `<p class="note groupe-voix">Agrandir ma troupe${T.length >= 8 ? ' (8 voix au plus)' : ''}</p>${T.length < 8 ? `<div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="troupeChoisir" data-v="ajouter" aria-pressed="${G.troupeChoix === 'ajouter'}">Ajouter une voix de Clap</button><button type="button" class="btn btn-ligne btn-petit" data-a="troupeCreerEnPlus" ${enCreation ? 'disabled' : ''}>Créer une voix en plus · gratuit</button></div>${G.troupeChoix === 'ajouter' ? choixVoixClap('ajouter') : ''}` : ''}`;
-	if (!T.length && !enCreation) s += `<button type="button" class="btn btn-craie btn-petit" data-a="creerTroupe" style="justify-self:start">Créer ma troupe de voix · gratuit</button><p class="note">Je les fabrique sur ton ordinateur, une ou deux minutes chacune.</p>`;
+	if (!T.length && !enCreation) s += `<button type="button" class="btn btn-craie btn-petit" data-a="creerTroupe" style="justify-self:start">Créer ma troupe de voix · gratuit</button><p class="note">${(E.langue || 'fr') === 'fr' ? 'Je les choisis parmi les voix prêtes de Clap : ta troupe est là en quelques minutes, et tes vidéos continuent de s’écrire pendant ce temps.' : 'Je les crée sur ton ordinateur, dans la langue de ta chaîne : compte un moment pour chacune ; tes vidéos continuent de s’écrire pendant ce temps.'}</p>`;
 	return s + attente('troupe_voix') + '</div>';
 }
 /** les voix prêtes de Clap, à écouter, pour remplacer une voix de la troupe (`pour` = son id) ou l'agrandir (`pour` = 'ajouter') ;
  *  celles du même genre d'abord, jamais une voix déjà dans la troupe */
 function choixVoixClap(pour, genre) {
-	const dans = new Set((E.troupe || []).map((x) => x.id));
-	const L = (E.voix_catalogue || []).filter((x) => !dans.has(x.id)).sort((a, b) => (b.genre === genre) - (a.genre === genre));
+	const dans = new Set((E.troupe || []).map((x) => x.id)), cat = new Set((E.voix_catalogue || []).map((x) => x.id));
+	// 2.98 : d'abord les voix gratuites de la chaîne (créées dans l'atelier, ou retirées de la troupe), puis les voix prêtes de Clap
+	const miennes = (E.voix_proposees || []).filter((x) => x.moteur === 'qwen' && /^q-/.test(x.id) && !cat.has(x.id) && !dans.has(x.id)).map((x) => ({...x, mienne: true}));
+	const L = [...miennes, ...(E.voix_catalogue || []).filter((x) => !dans.has(x.id))].sort((a, b) => (b.genre === genre) - (a.genre === genre) || (b.mienne ? 1 : 0) - (a.mienne ? 1 : 0));
 	if (!L.length) return '<p class="note">Toutes les voix de Clap sont déjà dans ta troupe.</p>';
-	return `<div style="grid-column:1/-1;display:grid;gap:8px;margin-top:8px">${L.map((x) => `<div class="cle"><button type="button" class="lecture petite" data-a="lireExtrait" data-src="/voix-gratuites/${encodeURIComponent(x.id)}/extrait.mp3" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button><span style="flex:1;min-width:0"><b>${h(x.nom)}</b> <span class="puce">${x.genre === 'femme' ? 'femme' : 'homme'}</span><br><small class="note">${h(x.description || '')}${x.pour ? ' · ' + h(x.pour) : ''}</small></span><button type="button" class="btn btn-discret btn-petit" data-a="troupePrendre" data-v="${h(x.id)}" data-pour="${h(pour)}">${pour === 'ajouter' ? 'L’ajouter' : 'Prendre celle-ci'}</button></div>`).join('')}</div>`;
+	return `<div style="grid-column:1/-1;display:grid;gap:8px;margin-top:8px">${L.map((x) => x.mienne ? `<div class="cle">${x.extrait ? `<button type="button" class="lecture petite" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button>` : ''}<span style="flex:1;min-width:0"><b>${h(x.nom)}</b> <span class="puce">ta voix</span><br><small class="note">${h(x.description || '')}</small></span><button type="button" class="btn btn-discret btn-petit" data-a="troupePrendre" data-v="${h(x.id)}" data-pour="${h(pour)}">${pour === 'ajouter' ? 'L’ajouter' : 'Prendre celle-ci'}</button></div>` : `<div class="cle"><button type="button" class="lecture petite" data-a="lireExtrait" data-src="/voix-gratuites/${encodeURIComponent(x.id)}/extrait.mp3" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button><span style="flex:1;min-width:0"><b>${h(x.nom)}</b> <span class="puce">${x.genre === 'femme' ? 'femme' : 'homme'}</span><br><small class="note">${h(x.description || '')}${x.pour ? ' · ' + h(x.pour) : ''}</small></span><button type="button" class="btn btn-discret btn-petit" data-a="troupePrendre" data-v="${h(x.id)}" data-pour="${h(pour)}">${pour === 'ajouter' ? 'L’ajouter' : 'Prendre celle-ci'}</button></div>`).join('')}</div>`;
 }
 function coulVideos() {
 	const S = E.style || {}, Mx = S.mascotte, Pr = S.propositions || [], L = E.musiques || [], Pe = E.musiques_perso || [], pref = E.musique_preferee;

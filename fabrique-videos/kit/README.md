@@ -106,7 +106,7 @@ La page est un **plateau de tournage**, en cinq vues :
 
 **La mise en route tient en un écran** : tu écris en une phrase le thème et le ton de ta chaîne, ou tu choisis en cliquant
 à quoi ressemblent tes vidéos (« Tes vidéos ressemblent à… » : les 23 styles, chacun avec une vraie image de vidéo Clap) et
-de quoi parle ta chaîne (« Ta chaîne parle de… » : 50 thématiques rangées en 7 familles, avec une recherche « Tape un mot :
+de quoi parle ta chaîne (« Ta chaîne parle de… » : 51 thématiques rangées en 7 familles, avec une recherche « Tape un mot :
 foot, Égypte, chats… » ; jusqu'à 8 par chaîne, remontées en haut ; et si aucune ne te va, « Mon sujet à moi » : tu écris
 le tien en quelques mots, jusqu'à 3), ou les deux. Une thématique, c'est le sujet ; un style,
 c'est la forme : quand tu choisis une thématique, les styles qui ne vont pas avec elle s'estompent (et inversement), avec
@@ -131,7 +131,7 @@ Et aussi :
 - **La durée des vidéos** : très courte (15 à 25 s), courte (30 à 45 s), moyenne (45 à 75 s) ou longue (1 min 30 à 3 min),
   pour toute la chaîne ou pour une vidéo précise ; le prix de la voix s'adapte.
 - **Thématiques et ton** : ta chaîne parle d'histoire vraie, d'espace, de cuisine, de jeux vidéo, de mythologies, de lois
-  absurdes… (jusqu'à 8, parmi 50 sujets en 7 familles : Histoire et passé, Sciences et nature, Le monde, Vie quotidienne,
+  absurdes… (jusqu'à 8, parmi 51 sujets en 7 familles : Histoire et passé, Sciences et nature, Le monde, Vie quotidienne,
   Culture et loisirs, Technologie et business, Pour rire et s'étonner, plus jusqu'à 3 sujets écrits par toi), sur un ton tout public, un peu piquant ou très
   décalé. Claude s'y tient pour tes idées et ton programme, toujours avec des styles qui vont avec (la table est dans
   `recettes/styles.md`), et respecte les règles de chaque sujet : jamais d'image ni d'extrait d'une œuvre protégée (cinéma,

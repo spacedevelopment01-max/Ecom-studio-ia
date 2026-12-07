@@ -57,6 +57,6 @@ describe("la troupe se règle à la main", () => {
     expect(p).toContain("Ta chaîne parle avec ta troupe de voix, juste au-dessus");
     expect(p).toContain("${(E.voix_catalogue || []).length && !troupe ?");
     expect(c).toContain("| `troupe_voix` {remplacer?, ajouter?} |");
-    expect(c).toContain("**Avec `ajouter`** (« Créer une voix en plus », la troupe a 8 voix au plus)");
+    expect(c).toContain("**Avec `ajouter`** (« Créer une voix en plus », la troupe a 8 voix au plus : il demande une création)");
   });
 });

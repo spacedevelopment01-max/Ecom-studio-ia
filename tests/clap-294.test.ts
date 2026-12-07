@@ -251,7 +251,7 @@ describe("l'atelier de la voix ne finit jamais « faite » sans voix, et ne rest
   const f = fonction(S, "function creerVoixAtelier", "function fabriquerMaVoix");
   it("« faite » seulement si une voix est arrivée ; sinon une erreur qui dit quoi faire", () => {
     expect(f).toContain("a.etat = reussies ? 'faite' : 'erreur';");
-    expect(f).toContain("if (reussies === n) noterDuree(");
+    expect(f).toContain("if (x.ok) { reussies++; noterEtapesAtelier(c); }");   // 2.98 : chaque étape a sa mesure
     expect(f).toContain("if (finie) return; finie = true;");
   });
   it("une création figée est arrêtée (90 min par voix)", () => {

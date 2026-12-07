@@ -77,7 +77,7 @@ describe("le passage de VoxCPM2 à Qwen, tout seul, à la mise à jour", () => {
     expect(essai({ etat: "installation", pid: 12 }, true, { type: "monter", compte: "c" })).toBe(false);
     expect(essai({ etat: "installation", pid: 12 }, true, { type: "payer_voix", prix: 0.3, compte: "c" }, "fr", false)).toBe(false);
     expect(essai({ etat: "installation", pid: 12 }, true, voix, "nl")).toBe(false);       // la voix de secours n'en dépend pas
-    expect(S).toContain("function peutDemarrer(d) {\n\tif (attendVoixGratuite(d)) return false;");
+    expect(S).toContain("function peutDemarrer(d) {\n\tif (attendVoixGratuite(d) || attendTroupe(d)) return false;");
   });
   it("le temps annoncé suit la vitesse mesurée, sans la division par deux des 10 étapes de VoxCPM2", () => {
     expect(S).toContain("const vitesseVoixLibre = (v) => Number(v) || 0;");

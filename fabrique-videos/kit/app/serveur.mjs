@@ -815,7 +815,7 @@ function consigneRelecture(c, v, partiel, avant = []) {
 	const dv = `donnees/comptes/${c}/videos/${v.id}`;
 	const fiche = {id: v.id, titre: v.titre, style: v.style, categorie: v.categorie, duree: v.duree, publication: v.publication || null, faits: v.faits || null};
 	const libreV = CH.clapEstLibre(v.categorie) ? nomSujet(v.categorie, sujetsLibresValides(lire(c).sujets_libres)) : null;
-	const regle = libreV ? `Sujet libre écrit par l'utilisateur (« ${libreV} ») : les mêmes règles de sécurité que pour les 50 sujets (droits, santé, argent, faits divers récents, rien de sexuel ni d'humiliant ; recettes/categories.md). Ce qui les enfreint est bloquant.\n` : v.categorie && CH.CLAP_REGLES_SUJET[v.categorie] ? `Règle propre à son sujet (« ${CATEGORIES[v.categorie]?.[0] || v.categorie} », recettes/categories.md) : ${CH.CLAP_REGLES_SUJET[v.categorie]} Ce qui l'enfreint est bloquant.\n` : '';
+	const regle = libreV ? `Sujet libre écrit par l'utilisateur (« ${libreV} ») : les mêmes règles de sécurité que pour les 51 sujets (droits, santé, argent, faits divers récents, rien de sexuel ni d'humiliant ; recettes/categories.md). Ce qui les enfreint est bloquant.\n` : v.categorie && CH.CLAP_REGLES_SUJET[v.categorie] ? `Règle propre à son sujet (« ${CATEGORIES[v.categorie]?.[0] || v.categorie} », recettes/categories.md) : ${CH.CLAP_REGLES_SUJET[v.categorie]} Ce qui l'enfreint est bloquant.\n` : '';
 	return `Tu es le CONTRÔLEUR de Clap. Tu n'as pas fabriqué cette vidéo : un autre l'a faite, et elle peut partir seule sur les réseaux. Ton rôle : trouver toute erreur avant qu'un spectateur la voie. Tu ne corriges rien toi-même et tu ne modifies aucun fichier, sauf ton rapport. Tu ne lances aucun outil payant (jamais outils/voix.py).
 La vidéo : ${dv}/ (compte « ${c} »). Sa fiche : ${JSON.stringify(fiche)}
 ${consigneStyle(v.style, dv)}${regle}${partiel ? `La vidéo elle-même a déjà été contrôlée et validée ; seuls les textes de publication ont changé. Contrôle uniquement la publication (point 6 ci-dessous), en t'aidant de ${dv}/texte.txt.` : `À lire :
@@ -892,12 +892,23 @@ async function controler({c, v, s, partiel}, poste) {
 /** ce qu'une demande occupe : sa vidéo, sa nouvelle vidéo, ou toute la chaîne ; et l'argent pour un paiement */
 function placeDe(d) {
 	const c = d.compte;
+	// 2.98 : la troupe de voix n'occupe plus toute la chaîne (elle bloquait l'écriture des 3 premières vidéos d'une nouvelle
+	// chaîne pendant plus d'une heure sur un ordinateur lent, 7 décembre 2026) ; une seule troupe se fait à la fois par chaîne
+	if (d.type === 'troupe_voix') return {compte: c, cle: `${c}/troupe`, chaine: false, argent: false};
 	return {compte: c, cle: d.video ? `${c}/video/${d.video}` : d.type === 'nouvelle_video' ? `${c}/nouvelle/${d.id}` : `${c}/chaine/${d.id}`,
 		chaine: !d.video && d.type !== 'nouvelle_video', argent: d.type === 'payer_voix' || d.type === 'extrait_voix'};
 }
+/** 2.98 : la voix gratuite d'une vidéo qui n'a pas encore sa voix de troupe attend la troupe en préparation (quelques minutes :
+ *  des voix prêtes de Clap), pour que chaque type de vidéo garde toujours la même voix */
+function attendTroupe(d) {
+	if (d.type !== 'payer_voix' || !d.video || !voixGratuite(d.compte)) return false;
+	const e = lire(d.compte);
+	if (e.videos?.[d.video]?.voix_video) return false;
+	return (e.demandes || []).some((x) => x.type === 'troupe_voix' && ['en_attente', 'en_cours'].includes(x.statut));
+}
 /** cette demande peut-elle démarrer à côté de celles qui tournent ? */
 function peutDemarrer(d) {
-	if (attendVoixGratuite(d)) return false;
+	if (attendVoixGratuite(d) || attendTroupe(d)) return false;
 	const p = placeDe(d);
 	for (const x of chef.postes.values()) {
 		if (x.travail?.id === d.id || x.cle === p.cle) return false;
@@ -1213,7 +1224,8 @@ const routes = {
 		e.personnage = json(path.join(dossier(c), 'personnage.json'), null);
 		e.atelier_voix = ATELIER_VOIX ? Object.fromEntries(['genre', 'age', 'timbre', 'texture', 'ton', 'energie', 'debit', 'tics', 'accent'].map((k) => [k, ATELIER_VOIX[k].map((o) => [o[0], o[1]])])) : null;
 		if (e.voix_atelier?.etat === 'en_cours' && !atelierEnCours) e.voix_atelier = {...e.voix_atelier, etat: 'erreur', erreurs: ['La création s’est arrêtée (Clap a été fermé) : relance-la.']};
-		if (e.voix_atelier?.etat === 'en_cours') e.voix_atelier.avancement = avancementTemps(e.voix_atelier.quand, dureePrevue(`voix_gratuites:${e.voix_atelier.total || 1}`));
+		if (e.voix_atelier?.etat === 'en_cours') e.voix_atelier.avancement = avancementAtelier(c, e.voix_atelier);
+		e.atelier_prevu_s = Math.round(dureeAtelierVoix());
 		try { e.version = fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch {}
 		envoyer(res, 200, JSON.stringify(e));
 	},
@@ -1607,17 +1619,27 @@ routes['POST /api/changer-voix'] = async (req, res) => {
 // rôle, ses styles et ses sujets ; l'ancienne va dans les propositions, et les vidéos pas encore lues passent à la nouvelle),
 // ou s'ajoute à la troupe (« Agrandir ma troupe »). Instantané et gratuit, sans Claude.
 const TROUPE_MAX = 8;
+// 2.98 : aussi une voix gratuite de la chaîne (créée dans l'atelier, ou proposée) : avant, une chaîne à troupe ne montrait nulle
+// part la voix qu'elle venait de créer dans l'atelier (les voix gratuites proposées y sont cachées), et ne pouvait pas la prendre
+function voixDeLaChaine(c, id) {
+	if (!/^q-[a-z0-9-]{2,40}$/.test(String(id || ''))) return null;
+	const f = json(path.join(dossier(c), 'voix', id, 'voix.json'), null); if (f?.moteur !== 'qwen' || f.catalogue) return null;
+	const p = (lire(c).voix_proposees || []).find((y) => y.id === id) || {};
+	return {id, nom: f.nom || p.nom || id, description: p.description || f.description || '', genre: f.genre || p.genre, pour: null, extrait: `voix/${id}/extrait.mp3`};
+}
 function voixTroupeDuCatalogue(c, {action, voix, ancien}) {
-	const x = catalogueVoix().find((y) => y.id === voix); if (!x) return {erreur: 'Cette voix n’est pas dans les voix de Clap.'};
+	const propre = catalogueVoix().some((y) => y.id === voix) ? null : voixDeLaChaine(c, voix);
+	const x = propre || catalogueVoix().find((y) => y.id === voix); if (!x) return {erreur: 'Cette voix n’est pas dans les voix de Clap.'};
 	const e0 = lire(c), T0 = e0.troupe || [];
 	if (T0.some((y) => y.id === voix)) return {erreur: `${x.nom} fait déjà partie de ta troupe.`};
 	if (action === 'remplacer' && !T0.some((y) => y.id === ancien)) return {erreur: 'Cette voix n’est plus dans ta troupe.'};
 	if (action === 'ajouter' && T0.length >= TROUPE_MAX) return {erreur: `Ta troupe a déjà ${TROUPE_MAX} voix : remplaces-en une.`};
 	if (!['remplacer', 'ajouter'].includes(action)) return {erreur: 'Demande inconnue.'};
-	const f = rangerCatalogue(c, voix);
+	const f = propre || rangerCatalogue(c, voix);
 	const neuve = {id: f.id, nom: f.nom, genre: x.genre === 'femme' ? 'femme' : 'homme', description: f.description, extrait: f.extrait};
 	return modifier(c, (e) => {
 		const T = e.troupe || [];
+		if (propre) e.voix_proposees = (e.voix_proposees || []).filter((y) => y.id !== f.id);   // elle passe des propositions à la troupe
 		if (action === 'ajouter') { T.push({...neuve, role: `Une voix en plus${x.pour ? ` (elle va bien aux ${String(x.pour).toLowerCase()})` : ''} : choisis-la pour une vidéo en salle de montage.`, styles: [], categories: []}); e.troupe = T; return {ok: true, message: `${f.nom} rejoint ta troupe.`}; }
 		const i = T.findIndex((y) => y.id === ancien), vieille = T[i];
 		T[i] = {...vieille, ...neuve}; e.troupe = T;
@@ -1630,6 +1652,37 @@ function voixTroupeDuCatalogue(c, {action, voix, ancien}) {
 		return {ok: true, message: `${f.nom} remplace ${vieille.nom} dans ta troupe, avec le même rôle.`};
 	});
 }
+/** 2.98, l'atelier de la voix : « la voix prête la plus proche de tes choix », prise en un clic (instantané, gratuit) : elle
+ *  rejoint la troupe (chaîne à troupe) ou devient la voix de la chaîne ; `hauteur` (0,8 à 1,2) la règle un peu plus grave ou plus
+ *  aiguë quand le timbre choisi n'est pas le sien (outils/voix_libre.py --regler --vite : quelques secondes, sans attendre son tour) */
+async function prendreVoixProche(c, voix, hauteur) {
+	const x = catalogueVoix().find((y) => y.id === voix); if (!x) return {erreur: 'Cette voix n’est pas dans les voix de Clap.'};
+	const h = Number(hauteur) || 1;
+	if (h < 0.8 || h > 1.2) return {erreur: 'La hauteur va de 0,8 à 1,2.'};
+	const e = lire(c), troupe = (e.troupe || []).length && voixGratuite(c);
+	let r;
+	if (troupe) {
+		if ((e.troupe || []).some((y) => y.id === voix)) return {erreur: `${x.nom} fait déjà partie de ta troupe.`};
+		if ((e.troupe || []).length >= TROUPE_MAX) return {erreur: `Ta troupe a déjà ${TROUPE_MAX} voix : dans « Ta troupe de voix », clique « Une voix de Clap » sur celle que ${x.nom} doit remplacer.`};
+		r = voixTroupeDuCatalogue(c, {action: 'ajouter', voix}); if (r.erreur) return r;
+		aligneVoixChaine(c);
+	} else {
+		try { r = {ok: true, message: EXECUTEES.choisir_voix(c, {voix})}; } catch (err) { return {erreur: String(err.message || err)}; }
+	}
+	if (Math.abs(h - 1) >= 0.005) {
+		const reglee = await new Promise((ok) => { let out = '';
+			const p = spawn(PY, [VOIX_LIBRE, '--regler', c, '--id', voix, '--hauteur', String(h), '--vite'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
+			p.stdout.on('data', (b) => (out += b)); p.stderr.on('data', (b) => (out += b));
+			p.on('error', () => ok(false)); p.on('close', (code) => { if (code) journal('voix proche, réglage :', c, voix, out.slice(-600)); ok(!code); }); });
+		r.message += reglee ? ` Je l’ai réglée un peu plus ${h < 1 ? 'grave' : 'aiguë'}, comme tu l’as choisie.` : ` Je n’ai pas pu la régler plus ${h < 1 ? 'grave' : 'aiguë'} : elle reste telle quelle.`;
+	}
+	return r;
+}
+routes['POST /api/voix-proche'] = async (req, res) => {
+	const d = await corpsJson(req).catch(() => ({})); const c = compteDe(d.compte);
+	const r = await prendreVoixProche(c, String(d.voix || ''), d.hauteur);
+	envoyer(res, r.erreur ? 400 : 200, JSON.stringify(r));
+};
 routes['POST /api/troupe'] = async (req, res) => {
 	const d = await corpsJson(req).catch(() => ({})); const c = compteDe(d.compte);
 	const x = voixTroupeDuCatalogue(c, d); aligneVoixChaine(c);
@@ -1878,6 +1931,57 @@ function videoOccupee(c, id) {
 	const e = lire(c);
 	return (e.demandes || []).some((d) => d.video === id && d.statut === 'en_cours') || e.videos?.[id]?.controle?.statut === 'en_cours';
 }
+// ——— 2.98 : l'avancement réel de l'atelier de la voix. outils/voix_libre.py --creer écrit son étape (attente de son tour,
+// téléchargement, chargement du créateur, essai k sur 5, relecture) dans voix_atelier_avancement.json ; le temps de chaque étape
+// est mesuré sur CET ordinateur (donnees/durees.json, clés « atelier:… », à part des voix demandées à Clap). Avant, la barre
+// suivait la durée habituelle des voix gratuites (souvent des voix prêtes, prises en une minute) : « 3 minutes » annoncées, puis
+// 97 % pendant 20 minutes (7 décembre 2026). ———
+const avAtelier = (c) => path.join(dossier(c), 'voix_atelier_avancement.json');
+function medianeDuree(cle) { const L = [...(json(FICHIER_DUREES, {})[cle] || [])].sort((a, b) => a - b); return L.length ? L[Math.floor(L.length / 2)] : null; }
+/** le temps de chaque étape d'une création : mesuré ici, sinon d'après la vitesse de la voix gratuite sur cet ordinateur (mesuré
+ *  le 7 décembre 2026 sur 4 processeurs, vitesse 8,9 : chargement 95 s, premier essai 171 s, essai suivant 32 s) */
+function etapesAtelier() {
+	const f = json(FICHIER_VOIX_LIBRE, {}), v = Number(f.vitesse) || vitesseLecture(f) || 10;
+	return {chargement: medianeDuree('atelier:chargement') ?? 11 * v, essai1: medianeDuree('atelier:essai1') ?? 19 * v,
+		essai: medianeDuree('atelier:essai') ?? 4 * v, relecture: medianeDuree('atelier:relecture') ?? 30 + 2 * v};
+}
+/** le temps d'une voix créée dans l'atelier, du début à la fin, quand tout va bien du premier essai */
+function dureeAtelierVoix() { const T = etapesAtelier(); return T.chargement + T.essai1 + T.relecture; }
+const TEXTES_ATELIER = {attente: 'j’attends mon tour : une autre voix se fabrique sur ton ordinateur', telechargement: 'je télécharge le créateur de voix (environ 4,3 Go, une seule fois)',
+	chargement: 'je prépare le créateur de voix', relecture: 'ta nouvelle voix lit sa phrase d’essai'};
+/** {pct, restant_s, detail, texte?} de l'atelier en cours (A = voix_atelier) */
+function avancementAtelier(c, A, maintenant = Date.now() / 1000) {
+	const n = A.total || 1, fait = Math.min(n - 1, A.fait || 0), T = etapesAtelier(), parVoix = T.chargement + T.essai1 + T.relecture;
+	const x = json(avAtelier(c), null), et = x && Number(x.quand) >= new Date(A.quand).getTime() / 1000 - 2 ? x : null;
+	const dans = et ? Math.max(0, maintenant - Number(et.quand)) : 0, k = Number(et?.essai) || 1;
+	let total = parVoix, faitS = 0, detail = 'je commence', long = false;
+	const borne = (d) => { if (dans > d * 1.5) long = true; return Math.min(dans, d * 0.95); };
+	switch (et?.etape) {
+		case 'attente': detail = TEXTES_ATELIER.attente; break;
+		case 'telechargement': detail = TEXTES_ATELIER.telechargement; break;
+		case 'chargement': detail = TEXTES_ATELIER.chargement; faitS = borne(T.chargement); break;
+		case 'essai':
+			total = parVoix + (k - 1) * T.essai;
+			faitS = T.chargement + (k > 1 ? T.essai1 + (k - 2) * T.essai : 0) + borne(k > 1 ? T.essai : T.essai1);
+			detail = k === 1 ? 'je crée ta voix (premier essai, le plus long)' : `nouvel essai (${k} sur ${et.essais || 5}) : le précédent n’était pas assez réussi`;
+			break;
+		case 'relecture': total = parVoix + (k - 1) * T.essai; faitS = total - T.relecture + borne(T.relecture); detail = TEXTES_ATELIER.relecture; break;
+	}
+	if (n > 1) detail += ` · voix ${fait + 1} sur ${n}`;
+	const pct = Math.round(Math.min(97, Math.max(2, 100 * (fait + faitS / total) / n)));
+	const attend = ['attente', 'telechargement'].includes(et?.etape);
+	const restant = attend || long ? null : Math.max(10, Math.round(total - faitS + (n - fait - 1) * parVoix));
+	return {pct, restant_s: restant, detail, ...(attend ? {texte: et.etape === 'attente' ? 'en attente' : 'téléchargement'} : long ? {texte: 'plus long que prévu sur cet ordinateur'} : {})};
+}
+/** une voix de l'atelier vient d'arriver : le temps réel de chacune de ses étapes est noté (pour les prochaines) */
+function noterEtapesAtelier(c) {
+	const H = json(avAtelier(c), {})?.etapes || [], fin = Date.now() / 1000;
+	for (let i = 0; i < H.length; i++) {
+		const [etape, t, essai] = H[i], d = (H[i + 1]?.[1] ?? fin) - t;
+		const cle = etape === 'chargement' ? 'atelier:chargement' : etape === 'essai' ? (essai > 1 ? 'atelier:essai' : 'atelier:essai1') : etape === 'relecture' ? 'atelier:relecture' : null;
+		if (cle && d > 0.5) noterDuree(cle, d);
+	}
+}
 function creerVoixAtelier(c, choix, nombre, nom) {
 	if (!ATELIER_VOIX) return {erreur: 'L’atelier de la voix manque : mets Clap à jour.'};
 	if (!voixLibrePrete()) return {erreur: 'Installe d’abord la voix gratuite (juste au-dessus).'};
@@ -1897,7 +2001,8 @@ function creerVoixAtelier(c, choix, nombre, nom) {
 	const quand = new Date().toISOString();
 	atelierEnCours = {compte: c, quand};
 	modifier(c, (e) => { e.voix_atelier = {etat: 'en_cours', total: n, fait: 0, quand, erreurs: []}; });
-	const p = spawn(PY, [path.join(RACINE, 'outils', 'voix_atelier.py'), c, JSON.stringify(ch), '--nombre', String(n), ...(nom ? ['--nom', String(nom).slice(0, 40)] : [])], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
+	try { fs.rmSync(avAtelier(c), {force: true}); } catch {}
+	const p = spawn(PY, [path.join(RACINE, 'outils', 'voix_atelier.py'), c, JSON.stringify(ch), '--nombre', String(n), ...(nom ? ['--nom', String(nom).slice(0, 40)] : [])], {cwd: RACINE, windowsHide: true, env: {...ENV_CLAUDE, CLAP_AVANCEMENT_VOIX: avAtelier(c)}});
 	let reste = '', erreurs = '', reussies = 0, finie = false, trop = false;
 	p.stderr?.on('data', (b) => { erreurs = (erreurs + b).slice(-4000); });
 	// une création figée (modèle bloqué, ordinateur en veille prolongée) ne garde pas l'atelier fermé pour toujours
@@ -1905,11 +2010,12 @@ function creerVoixAtelier(c, choix, nombre, nom) {
 	p.stdout.on('data', (b) => {
 		reste += b; const L = reste.split('\n'); reste = L.pop();
 		for (const l of L) { let x = null; try { x = JSON.parse(l); } catch { continue; }
-			if (x.ok) reussies++;
+			if (x.ok) { reussies++; noterEtapesAtelier(c); }
 			modifier(c, (e) => {
 				const a = e.voix_atelier || {}; a.fait = (a.fait || 0) + 1;
-				if (x.ok) { const v = {id: x.id, nom: x.nom, description: x.description, extrait: x.extrait, moteur: 'qwen', gratuite: true, atelier: true};
-					e.voix_proposees = [v, ...(e.voix_proposees || []).filter((y) => y.id !== v.id)]; }
+				if (x.ok) { const v = {id: x.id, nom: x.nom, description: x.description, extrait: x.extrait, moteur: 'qwen', gratuite: true, atelier: true, ...(x.genre ? {genre: x.genre} : {})};
+					e.voix_proposees = [v, ...(e.voix_proposees || []).filter((y) => y.id !== v.id)];
+					a.voix = [...(a.voix || []), v.id]; }
 				else { (a.erreurs = a.erreurs || []).push(String(x.erreur || 'La voix ne s’est pas créée.').slice(0, 300));
 					if (x.detail) journal('atelier de la voix, erreur :', c, String(x.erreur || ''), '\n' + String(x.detail).slice(-1500)); }
 				e.voix_atelier = a;
@@ -1923,7 +2029,9 @@ function creerVoixAtelier(c, choix, nombre, nom) {
 			if (!reussies && !(a.erreurs || []).length) a.erreurs = [trop ? 'La création de la voix a pris trop de temps : je l’ai arrêtée. Ferme les autres programmes, puis relance-la.'
 				: `La voix ne s’est pas créée${code ? ` (le créateur de voix s’est arrêté, code ${code})` : ''}. Relance-la ; si ça recommence, envoie le rapport (Coulisses › Aide).`];
 			a.etat = reussies ? 'faite' : 'erreur'; a.fin = new Date().toISOString(); e.voix_atelier = a; });
-		if (reussies === n) noterDuree(`voix_gratuites:${n}`, (Date.now() - new Date(quand).getTime()) / 1000);   // seulement un essai complet
+		// 2.98 : plus de durée notée sous « voix_gratuites » (la clé des voix demandées à Clap, souvent des voix prêtes, prises en une
+		// minute) : chaque étape de l'atelier a sa propre mesure (noterEtapesAtelier)
+		try { fs.rmSync(avAtelier(c), {force: true}); } catch {}
 		journal('atelier de la voix :', c, code, reussies + '/' + n, !reussies && erreurs ? '\n' + erreurs.slice(-1500) : '');
 	};
 	p.on('error', () => fin(-1)); p.on('close', fin);

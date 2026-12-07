@@ -117,7 +117,7 @@ def main():
         try: x = json.loads(der)
         except Exception: x = None
         if pr.returncode == 0 and x and x.get('id'):
-            print(json.dumps({'ok': True, **x, 'description': r}, ensure_ascii=False), flush=True)
+            print(json.dumps({'ok': True, **x, 'description': r, 'genre': g}, ensure_ascii=False), flush=True)
         else:
             print(json.dumps({'erreur': raison(pr, der), 'detail': (pr.stderr or '').strip()[-1500:]}, ensure_ascii=False), flush=True)
 

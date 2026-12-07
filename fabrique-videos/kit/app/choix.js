@@ -2,7 +2,7 @@
 // ce qui va ensemble. Une seule source, partagée par la page (<script src="choix.js">) et par le serveur (new Function).
 // La même table, pour Clap, est dans recettes/styles.md (« Quels sujets pour quel style ») ; un essai vérifie qu'elles
 // disent la même chose.
-// Les 50 sujets (validés le 30 novembre 2026), rangés en 7 familles. Chaque sujet : [id, symbole, nom, ce que c'est, famille].
+// Les 51 sujets (50 validés le 30 novembre 2026, « Affaires criminelles » ajouté en 2.98 à la demande du propriétaire), rangés en 7 familles. Chaque sujet : [id, symbole, nom, ce que c'est, famille].
 // Les 13 identifiants d'avant 2.35 sont gardés tels quels (humour, histoire, pourquoi, etsi, science, animaux, mysteres,
 // marques, sketchs, savais, astuces, explique, peur) : un compte existant n'a rien à convertir.
 var CLAP_FAMILLES = [
@@ -22,6 +22,7 @@ var CLAP_SUJETS = [
 	['antiquite', '🏛️', 'Antiquité', 'Égypte, Rome, Grèce, Mayas : la vie il y a plus de 2 000 ans', 'passe'],
 	['moyenage', '🏰', 'Moyen Âge', 'Châteaux, chevaliers et la vraie vie de tous les jours', 'passe'],
 	['batailles', '🛡️', 'Grandes batailles', 'Les ruses et les retournements des grandes batailles, sans glorifier la guerre', 'passe'],
+	['crimes', '🔍', 'Affaires criminelles', 'Les grandes affaires jugées : l’enquête, les indices, le procès', 'passe'],
 	['science', '🔬', 'Science étonnante', 'Les faits qui font dire « non ?! »', 'nature'],
 	['espace', '🚀', 'Espace et univers', 'Planètes, étoiles et records de l’univers', 'nature'],
 	['animaux', '🐾', 'Animaux incroyables', 'Les bêtes les plus bizarres et leurs super-pouvoirs', 'nature'],
@@ -75,6 +76,7 @@ var CLAP_MOTS_CLES = {
 	antiquite: 'égypte pharaon pyramide rome romain grèce grec mayas aztèques incas gladiateur momie',
 	moyenage: 'médiéval château chevalier roi templier seigneur viking croisade',
 	batailles: 'guerre bataille stratégie armée siège napoléon waterloo histoire militaire',
+	crimes: 'crime criminel tueur en série tueurs meurtrier assassin enquête enquêteur détective police indices faits divers affaire procès prison évasion braquage true crime',
 	science: 'physique chimie expérience laboratoire découverte scientifique',
 	espace: 'planète étoile lune soleil mars astronaute galaxie trou noir fusée nasa cosmos',
 	animaux: 'bête faune requin insecte oiseau serpent félin lion sauvage zoo',
@@ -129,10 +131,11 @@ var CLAP_REGLES_SUJET = {
 	psycho: 'Des faits étonnants, avec légèreté ; jamais de conseil médical ou psychologique, jamais de diagnostic.',
 	couple: 'Des faits étonnants, avec légèreté ; jamais de conseil médical ou psychologique, rien de sexuellement explicite.',
 	batailles: 'Raconter sans glorifier la violence : les ruses, les retournements, les conséquences ; rien de sanglant, aucune moquerie des victimes.',
+	crimes: 'Seulement des affaires jugées et prouvées, d’après au moins deux sources sérieuses : l’enquête, les indices, le procès ; jamais de sang, de détail morbide ni de violence décrite, jamais un criminel présenté en héros ; jamais le nom d’une victime d’une affaire de moins de 50 ans, rien sur une affaire pas encore jugée, aucune moquerie des victimes ni de leurs proches.',
 	vies: 'Des personnes réelles traitées avec respect, des faits vérifiés dans deux sources, rien d’humiliant ; jamais de vie privée inventée.'};
 // une chaîne peut parler de plusieurs sujets à la fois : 8 au plus (dit sur la page)
 var CLAP_SUJETS_MAX = 8;
-// « Mon sujet à moi » : si aucun des 50 ne lui convient, le client écrit son sujet en quelques mots (3 au plus, comptés dans
+// « Mon sujet à moi » : si aucun des 51 ne lui convient, le client écrit son sujet en quelques mots (3 au plus, comptés dans
 // les 8). Ils sont rangés à part dans l'état du compte (`sujets_libres` = [{id, texte}]) ; cochés, ils sont dans `categories`
 // sous la forme "libre:<id>", comme les idées et le programme qui en parlent. Aucun style n'est estompé pour eux : Clap
 // choisit lui-même les styles qui vont avec, avec bon sens (recettes/categories.md, « Les sujets libres »).
@@ -178,21 +181,21 @@ var CLAP_STYLES = [
 var CLAP_SANS_SUJET = ['illusion', 'echappe', 'course'];
 // pour chaque style, les sujets qui vont avec lui (les autres ne se marient jamais avec lui)
 var CLAP_COMPAT = {
-	dessin: ['histoire', 'mysteres', 'peur', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'sketchs', 'savais', 'records', 'etsi', 'explique'],
-	reel: ['histoire', 'mysteres', 'peur', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'sport', 'mode', 'art', 'mythes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records'],
-	quiz: ['histoire', 'mysteres', 'peur', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'astuces', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records'],
-	histoire_ecran: ['histoire', 'mysteres', 'peur', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'science', 'espace', 'animaux', 'oceans', 'dinos', 'lois', 'lieux', 'argent', 'psycho', 'couple', 'mythes', 'contes', 'techno', 'marques', 'aviation', 'humour', 'savais'],
+	dessin: ['histoire', 'mysteres', 'peur', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'crimes', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'sketchs', 'savais', 'records', 'etsi', 'explique'],
+	reel: ['histoire', 'mysteres', 'peur', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'crimes', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'sport', 'mode', 'art', 'mythes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records'],
+	quiz: ['histoire', 'mysteres', 'peur', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'crimes', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'astuces', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records'],
+	histoire_ecran: ['histoire', 'mysteres', 'peur', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'crimes', 'science', 'espace', 'animaux', 'oceans', 'dinos', 'lois', 'lieux', 'argent', 'psycho', 'couple', 'mythes', 'contes', 'techno', 'marques', 'aviation', 'humour', 'savais'],
 	sms: ['couple', 'humour', 'sketchs'],
-	vraifaux: ['histoire', 'mysteres', 'peur', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'astuces', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records'],
-	top: ['histoire', 'mysteres', 'peur', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'astuces', 'cuisine', 'argent', 'psycho', 'couple', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records'],
+	vraifaux: ['histoire', 'mysteres', 'peur', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'crimes', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'astuces', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records'],
+	top: ['histoire', 'mysteres', 'peur', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'crimes', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'astuces', 'cuisine', 'argent', 'psycho', 'couple', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records'],
 	chiffres: ['histoire', 'antiquite', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'langues', 'villes', 'pourquoi', 'cuisine', 'argent', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'savais', 'records', 'etsi'],
-	carte: ['histoire', 'mysteres', 'peur', 'vies', 'antiquite', 'moyenage', 'batailles', 'science', 'animaux', 'volcans', 'oceans', 'dinos', 'pays', 'lois', 'langues', 'villes', 'lieux', 'cuisine', 'sport', 'mythes', 'contes', 'marques', 'internet', 'voitures', 'aviation', 'savais', 'records', 'etsi'],
+	carte: ['histoire', 'mysteres', 'peur', 'vies', 'antiquite', 'moyenage', 'batailles', 'crimes', 'science', 'animaux', 'volcans', 'oceans', 'dinos', 'pays', 'lois', 'langues', 'villes', 'lieux', 'cuisine', 'sport', 'mythes', 'contes', 'marques', 'internet', 'voitures', 'aviation', 'savais', 'records', 'etsi'],
 	avantapres: ['histoire', 'nostalgie', 'antiquite', 'moyenage', 'science', 'villes', 'lieux', 'metiers', 'astuces', 'cuisine', 'fabrique', 'sport', 'mode', 'art', 'techno', 'marques', 'internet', 'voitures', 'aviation'],
 	expression: ['histoire', 'antiquite', 'moyenage', 'langues', 'metiers', 'pourquoi', 'cuisine', 'argent', 'couple', 'compagnie', 'sport', 'mode', 'mythes', 'humour', 'savais'],
-	pov: ['histoire', 'mysteres', 'peur', 'nostalgie', 'antiquite', 'moyenage', 'science', 'espace', 'animaux', 'volcans', 'oceans', 'dinos', 'pays', 'villes', 'lieux', 'metiers', 'cuisine', 'compagnie', 'sport', 'mode', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'etsi'],
+	pov: ['histoire', 'mysteres', 'crimes', 'peur', 'nostalgie', 'antiquite', 'moyenage', 'science', 'espace', 'animaux', 'volcans', 'oceans', 'dinos', 'pays', 'villes', 'lieux', 'metiers', 'cuisine', 'compagnie', 'sport', 'mode', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'etsi'],
 	bonhommes: ['histoire', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records', 'etsi', 'explique'],
 	astuce: ['astuces'],
-	presentateur: ['histoire', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records', 'etsi', 'explique', 'astuces'],
+	presentateur: ['histoire', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'crimes', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records', 'etsi', 'explique', 'astuces'],
 	etsi: ['science', 'espace', 'volcans', 'oceans', 'dinos', 'etsi'],
 	peur: ['mysteres', 'peur', 'lieux', 'mythes', 'contes'],
 	emojis: ['histoire', 'mysteres', 'peur', 'nostalgie', 'antiquite', 'science', 'espace', 'animaux', 'oceans', 'dinos', 'pays', 'langues', 'villes', 'lieux', 'metiers', 'cuisine', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'humour'],
@@ -200,7 +203,7 @@ var CLAP_COMPAT = {
 	duel: ['histoire', 'mysteres', 'antiquite', 'science', 'espace', 'animaux', 'volcans', 'oceans', 'dinos', 'pays', 'langues', 'villes', 'cuisine', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mythes', 'techno', 'voitures', 'aviation', 'humour', 'savais', 'records'],
 	echappe: [],
 	course: [],
-	fondhypnotique: ['histoire', 'mysteres', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records'],
+	fondhypnotique: ['histoire', 'mysteres', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'crimes', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records'],
 	illusion: []
 };
 // les quatre anciennes thématiques (avant 2.34) étaient des formes : elles deviennent des styles préférés

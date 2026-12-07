@@ -37,6 +37,10 @@ CONSEIL_ARGENT = re.compile(r"(?i)\b(investis|investissez|(tu dois|il faut|tu de
                             r"rendement garanti|tu vas gagner|deviens? riche|gagner? de l'argent (facilement|vite|sans effort)|argent facile)\b")
 GLOIRE = re.compile(r"(?i)\b(massacr[ée]s? (avec joie|pour rire)|bain de sang|gloire (de|à) la guerre|la guerre c'est (beau|cool|g[ée]nial)|"
                     r"[ée]ventr[ée]|d[ée]capit[ée]s? (en direct|un par un)|sang (giclait|partout)|corps d[ée]chiquet[ée]s?)\b")
+# 2.98, « Affaires criminelles » : le crime se dit en une phrase sobre, jamais comment ; jamais un criminel en héros
+MORBIDE = re.compile(r"(?i)\b(d[ée]membr\w*|d[ée]coup[ée]e?s? en morceaux|mutil[ée]\w*|[ée]gorg[ée]\w*|tortur[ée]e?s? pendant|"
+                     r"poignard[ée]e?s? \d+ fois|cadavres? (d[ée]compos|en morceaux)|bain de sang|sang (giclait|partout)|"
+                     r"(le|un) (g[ée]nie|h[ée]ros|ma[îi]tre) du crime|(le|les) (pire|plus grand)s? (tueur|meurtrier|criminel)s?)\b")
 def regles_sujet(categorie, tout):
     """Les problèmes de texte liés à la thématique de la vidéo (vide si elle n'en a pas)."""
     P = []
@@ -46,6 +50,9 @@ def regles_sujet(categorie, tout):
     if categorie == 'argent' and CONSEIL_ARGENT.search(tout):
         m = CONSEIL_ARGENT.search(tout).group(0)
         P.append({'gravite': 'bloquant', 'quoi': f'thématique « argent » : jamais de conseil pour investir ni de promesse de gain (« {m} ») ; raconte des faits et des histoires'})
+    if categorie == 'crimes' and MORBIDE.search(tout):
+        m = MORBIDE.search(tout).group(0)
+        P.append({'gravite': 'bloquant', 'quoi': f'thématique « Affaires criminelles » : jamais de détail morbide ni de criminel présenté en héros (« {m} ») ; dis le crime en une phrase sobre, raconte l’enquête'})
     if categorie in ('batailles', 'histoire', 'moyenage', 'antiquite') and GLOIRE.search(tout):
         m = GLOIRE.search(tout).group(0)
         P.append({'gravite': 'bloquant', 'quoi': f'raconte sans glorifier la violence et sans rien de sanglant (« {m} ») : les ruses, les retournements, les conséquences'})

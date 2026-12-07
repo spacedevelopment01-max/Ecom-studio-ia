@@ -26,7 +26,8 @@ graphique, voir plus bas). Les langues que Qwen ne parle pas ont la voix de seco
   python3 outils/voix_libre.py --installer-cosy
         -> installe la voix qui joue le texte (CosyVoice 3 : elle lit avec la même voix et sait changer de ton), à part, une seule
            fois, environ 5,6 Go, sur un ordinateur d'au moins 8 Go de mémoire vive ; l'avancement est dans la clé « cosy »
-  python3 outils/voix_libre.py --regler <compte> --id <id> [--hauteur 0.8-1.2] [--souffle oui|non]
+  python3 outils/voix_libre.py --regler <compte> --id <id> [--hauteur 0.8-1.2] [--souffle oui|non] [--vite]
+        (--vite, 2.98 : la hauteur seule, l'extrait monté ou descendu en quelques secondes, sans relire)
         -> change les réglages d'une voix gratuite de la chaîne (plus grave ou plus aiguë ; respirations effacées) et refait son
            extrait ; gratuit
   python3 outils/voix_libre.py <dossier de la vidéo> [--voix <id>]
@@ -542,7 +543,8 @@ def _chemin(nom):
     from huggingface_hub import snapshot_download
     try: return snapshot_download(nom, local_files_only=True)
     except Exception: pass
-    if nom == MODELES['design']: print('Je télécharge le créateur de voix (une seule fois, environ 4,3 Go, gratuit)…', flush=True)
+    if nom == MODELES['design']:
+        print('Je télécharge le créateur de voix (une seule fois, environ 4,3 Go, gratuit)…', flush=True); avancer('telechargement')
     return snapshot_download(nom)
 
 
@@ -1053,6 +1055,22 @@ def langue_qwen(code):
     return LANGUES.get(code)
 
 
+def avancer(etape, **k):
+    """2.98 : où en est la création d'une voix (l'atelier de la voix), pour la barre de la page : le fichier nommé par
+    CLAP_AVANCEMENT_VOIX reçoit l'étape en cours et l'historique des étapes (le serveur en tire le temps réel de chaque étape sur
+    cet ordinateur). Avant, la barre suivait une durée devinée et restait à 97 % pendant 20 minutes (7 décembre 2026)."""
+    f = os.environ.get('CLAP_AVANCEMENT_VOIX')
+    if not f: return
+    try:
+        F = pathlib.Path(f); t = round(time.time(), 1)
+        try: x = json.loads(F.read_text(encoding='utf-8')) if etape != 'attente' else {}
+        except Exception: x = {}
+        if x.get('pid') != os.getpid(): x = {}
+        H = (x.get('etapes') or []) + [[etape, t, k.get('essai')]]
+        F.write_text(json.dumps({'pid': os.getpid(), 'etape': etape, 'quand': t, **k, 'etapes': H[-20:]}), encoding='utf-8')
+    except Exception: pass
+
+
 def creer(compte, vid, nom, description, phrase, genre=None):
     verifier_pret()
     if not re.fullmatch(r'q-[a-z0-9-]{2,40}', vid): print('Identifiant de voix gratuite : « q- » suivi de lettres, chiffres ou tirets.'); sys.exit(1)
@@ -1062,9 +1080,17 @@ def creer(compte, vid, nom, description, phrase, genre=None):
         print(f'Le créateur de voix ne parle pas cette langue ({code}) : prends la voix de base, ou ta propre voix.'); sys.exit(8)
     phrase = nettoyer(phrase)
     if len(phrase) < 60: print('La phrase de l’extrait doit faire au moins 60 caractères (une dizaine de secondes de voix).'); sys.exit(1)
+    avancer('attente')
     systeme.tour('voix', f'creer {compte} {vid}')
     g = genre if genre in ('homme', 'femme') else genre_de(description)
-    w, sr, note, n = bon_morceau(lambda: generer_design(phrase, consigne(description, g), code), phrase, code, essais=5 if g else 3, genre=g)
+    essais = 5 if g else 3
+    if 'design' not in _charges:
+        avancer('chargement'); charger('design')
+    k = [0]
+    def essai():
+        k[0] += 1; avancer('essai', essai=k[0], essais=essais)
+        return generer_design(phrase, consigne(description, g), code)
+    w, sr, note, n = bon_morceau(essai, phrase, code, essais=essais, genre=g)
     if g and not bon_genre(g, w, sr):
         print(f'Je n’ai pas réussi à faire sonner cette voix comme une voix {"d’homme" if g == "homme" else "de femme"} en 5 essais : '
               'rien n’est gardé ; réécris la description (le genre d’abord, puis le timbre et le ton) et relance.'); sys.exit(10)
@@ -1078,6 +1104,7 @@ def creer(compte, vid, nom, description, phrase, genre=None):
     (V / 'voix.json').write_text(json.dumps(x, ensure_ascii=False, indent=1), encoding='utf-8')
     if lit_avec_cosy(code):
         # 2.95 : l'extrait est lu comme les vidéos le seront, par la voix qui joue le texte (le créateur de voix ne donne que le timbre)
+        avancer('relecture')
         try:
             w2, sr2, note = lire_extrait(compte, vid, phrase, code)
             ecrire_wav(V / 'extrait.wav', w2, sr2); vers_mp3(V / 'extrait.wav', V / 'extrait.mp3', '160k'); (V / 'extrait.wav').unlink()
@@ -1154,7 +1181,7 @@ def lire_extrait(compte, vid, phrase, code):
     return parts[0], sr, notes[0]
 
 
-def regler(compte, vid, hauteur=None, souffle=None):
+def regler(compte, vid, hauteur=None, souffle=None, vite=False):
     """change les réglages d'une voix gratuite de la chaîne (une remarque du client : « trop aiguë », « on l'entend respirer »)
     et refait son extrait avec eux : gratuit. hauteur de 0,8 (plus grave) à 1,2 (plus aiguë), 1 = telle quelle ; souffle oui|non."""
     x = fiche(compte, vid)
@@ -1173,6 +1200,27 @@ def regler(compte, vid, hauteur=None, souffle=None):
         else: r.pop('souffle', None)
     x['reglages'] = r; x['regle_le'] = time.strftime('%Y-%m-%d')
     V = dossier_voix(compte, vid)
+    if vite and souffle is None:
+        # 2.98 (atelier : « la voix prête la plus proche », un peu plus grave ou plus aiguë) : l'extrait est seulement monté ou
+        # descendu, en quelques secondes, sans attendre son tour ni relire (les vidéos, elles, sont lues avec la référence réglée)
+        base = V / 'extrait-base.mp3'
+        if not x.get('extrait_regle') or not base.exists():   # l'extrait d'origine (celui du catalogue pour une voix prête de Clap)
+            S = CATALOGUE / vid / 'extrait.mp3'
+            shutil.copyfile(S if x.get('catalogue') and S.exists() else V / 'extrait.mp3', base)
+        h = reglages_de(x)['hauteur']
+        if abs(h - 1) < 0.005: shutil.copyfile(base, V / 'extrait.mp3')
+        else:
+            import librosa, math
+            brut = V / 'extrait-base.wav'
+            subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-i', str(base), '-ac', '1', '-ar', '24000', str(brut)], check=True, timeout=120)
+            w, sr = lire_wav(brut); brut.unlink(missing_ok=True)
+            ecrire_wav(V / 'extrait.wav', librosa.effects.pitch_shift(w, sr=sr, n_steps=12 * math.log2(h)), sr)
+            vers_mp3(V / 'extrait.wav', V / 'extrait.mp3', '160k'); (V / 'extrait.wav').unlink()
+        x['extrait_regle'] = True
+        (V / 'voix.json').write_text(json.dumps(x, ensure_ascii=False, indent=1), encoding='utf-8')
+        print(json.dumps({'id': vid, 'nom': x.get('nom'), 'reglages': r, 'extrait': f'voix/{vid}/extrait.mp3', 'moteur': 'qwen', 'gratuite': True}, ensure_ascii=False))
+        return
+    x.pop('extrait_regle', None)
     (V / 'voix.json').write_text(json.dumps(x, ensure_ascii=False, indent=1), encoding='utf-8')
     code = x.get('langue') or langue_de(compte=compte)
     systeme.tour('voix', f'regler {compte} {vid}')
@@ -1340,7 +1388,7 @@ def main():
     if a[0] == '--installer': installer(); return
     if a[0] == '--installer-secours': installer_secours(); return
     if a[0] == '--installer-cosy': installer_cosy(); return
-    if a[0] == '--regler': regler(a[1], arg(a, '--id'), arg(a, '--hauteur'), arg(a, '--souffle')); return
+    if a[0] == '--regler': regler(a[1], arg(a, '--id'), arg(a, '--hauteur'), arg(a, '--souffle'), '--vite' in a); return
     if a[0] == '--secours-base': secours_base(a[1], arg(a, '--phrase', '')); return
     if a[0] == '--liste': print(json.dumps(catalogue(), ensure_ascii=False, indent=1)); return
     if a[0] == '--catalogue': print(json.dumps(ranger_catalogue(a[1], arg(a, '--id')), ensure_ascii=False)); return

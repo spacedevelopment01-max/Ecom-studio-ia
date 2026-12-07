@@ -38,7 +38,8 @@ print(json.dumps([v.genre_de("Voix masculine d'homme adulte, grave"), v.genre_de
     const s = lire("outils/voix_libre.py");
     expect(s).toMatch(/if genre and not bon_genre\(genre, w, sr\): note = min\(note, 0\.3\)/);
     expect(s).toMatch(/return h < 300 if genre == 'homme' else h > 150/);
-    expect(s).toMatch(/essais=5 if g else 3, genre=g\)/);
+    expect(s).toMatch(/essais = 5 if g else 3/);   // 2.98 : le nombre d'essais est aussi montré dans l'avancement
+    expect(s).toMatch(/essais=essais, genre=g\)/);
   });
   it("choisit la carte graphique si elle est assez forte, sinon le processeur, et dit ce que ça prendra", () => {
     const r = JSON.parse(py(`import json, voix_libre as v

@@ -16,9 +16,9 @@ Avant 2.34, il y avait quatre autres « thématiques » qui étaient en fait des
 et echappe ; jeux → emojis, preferes, quiz, vraifaux ; duels → duel, avantapres, chiffres ; competitions → course), et
 `categories_avant_2_34` garde ce qu'il avait choisi.
 
-## Les catégories (les 50 sujets, en 7 familles)
+## Les catégories (les 51 sujets, en 7 familles)
 
-Depuis 2.35, il y a 50 sujets, rangés en 7 familles. Les 13 d'avant gardent leur identifiant (`humour`, `histoire`, `pourquoi`,
+Depuis 2.35, il y a 50 sujets, rangés en 7 familles, et 51 depuis 2.98 (« Affaires criminelles », `crimes`). Les 13 d'avant gardent leur identifiant (`humour`, `histoire`, `pourquoi`,
 `etsi`, `science`, `animaux`, `mysteres`, `marques`, `sketchs`, `savais`, `astuces`, `explique`, `peur`) : un compte existant
 n'a rien à convertir. Une chaîne en choisit **8 au plus** (la page le dit ; un compte qui en avait plus avant 2.35 les garde,
 mais ne peut plus en ajouter). La même liste est dans la page (`app/choix.js`), avec la famille et des mots-clés pour la
@@ -37,6 +37,7 @@ mystère, nostalgie, suspense), ou celle de l'utilisateur.
 | `antiquite` | 🏛️ Antiquité | Égypte, Rome, Grèce, Mayas : la vie il y a plus de 2 000 ans | histoire vraie et absurde, point de vue, A contre B | épique, mystère |
 | `moyenage` | 🏰 Moyen Âge | châteaux, chevaliers et la vraie vie de tous les jours | histoire vraie et absurde, point de vue, l'origine des expressions | épique, marche comique |
 | `batailles` | 🛡️ Grandes batailles | les ruses et les retournements des grandes batailles | histoire vraie, carte animée | épique, suspense |
+| `crimes` | 🔍 Affaires criminelles | les grandes affaires jugées : l'enquête, les indices, le procès | histoire vraie (dessin animé, histoire à l'écran, présentateur), point de vue (« tu es l'enquêteur »), carte animée (la traque), quiz | mystère, suspense |
 
 ### 🔬 Sciences et nature
 
@@ -112,7 +113,7 @@ mystère, nostalgie, suspense), ou celle de l'utilisateur.
 
 ## Les sujets libres (« Mon sujet à moi »)
 
-Si aucun des 50 ne lui convient, l'utilisateur écrit son sujet en quelques mots (« la pêche en mer », « les trains anciens »,
+Si aucun des 51 ne lui convient, l'utilisateur écrit son sujet en quelques mots (« la pêche en mer », « les trains anciens »,
 « le e-sport ») : 3 au plus, comptés dans les 8. Ils sont rangés à part dans l'état du compte : `sujets_libres` = [{id, texte}]
 (texte nettoyé par le serveur : 60 caractères au plus, sans balise). Coché, un sujet libre est dans `categories` sous la forme
 `"libre:<id>"`, et **chaque idée ou entrée du programme qui en parle porte `categorie` = `"libre:<id>"`**.
@@ -120,14 +121,16 @@ Si aucun des 50 ne lui convient, l'utilisateur écrit son sujet en quelques mots
 - **Choisis toi-même les styles qui vont avec lui**, avec bon sens : la page n'estompe aucun style pour lui (sauf les
   styles sans sujet, qui n'en ont jamais) ; suis l'esprit de la table de `styles.md` (un sujet d'actualité ne va pas en
   avant / après, un sujet d'œuvres ne va pas en images réelles, une conversation SMS n'explique pas la science).
-- **Les mêmes règles de sécurité que pour les 50** : œuvres protégées (s'il parle de films, de chansons, de jeux, de livres,
+- **Les mêmes règles de sécurité que pour les 51** : œuvres protégées (s'il parle de films, de chansons, de jeux, de livres,
   de personnages : des dessins et des mots uniquement), jamais de conseil de santé, médical, psychologique ni pour
-  investir, aucun fait divers criminel récent, rien de sexuel ni d'humiliant, aucune moquerie d'un peuple ou d'une
-  religion ; et la règle du sujet des 50 le plus proche s'il y en a une (« le e-sport » suit celle des jeux vidéo).
-- **Impossible à traiter honnêtement ou interdit** (violence, contenu pour adultes, haine, conseils médicaux, drogues,
+  investir, rien de sexuel ni d'humiliant, aucune moquerie d'un peuple ou d'une religion ; et la règle du sujet des 51 le
+  plus proche s'il y en a une (« le e-sport » suit celle des jeux vidéo). **Un sujet libre qui parle de crimes, de tueurs en
+  série, d'enquêtes ou de procès (« les tueurs en série », « les braquages célèbres ») n'est pas interdit** : il suit toutes
+  les règles d'« Affaires criminelles » (ci-dessous), et tu lui dis en une phrase que ce sujet existe dans la liste.
+- **Impossible à traiter honnêtement ou interdit** (violence montrée ou recherchée pour elle-même, contenu pour adultes, haine, conseils médicaux, drogues,
   armes, paris d'argent, une personne privée, un sujet où rien ne se vérifie) : ne fabrique rien dessus (aucune idée, aucune
   entrée du programme, aucun nom de chaîne tiré de lui). Dis-le gentiment, en une ou deux phrases, dans `bande_annonce.mot`
-  (ou dans le mot de fin de la demande), sans faire la leçon, et propose les 2 ou 3 sujets les plus proches parmi les 50
+  (ou dans le mot de fin de la demande), sans faire la leçon, et propose les 2 ou 3 sujets les plus proches parmi les 51
   (« Je ne peux pas faire de vidéos sur les régimes, mais je peux te parler du corps humain ou de la cuisine »). Un sujet
   seulement très étroit (« les tracteurs de 1950 ») n'est pas interdit : élargis-le sans le trahir.
 
@@ -136,7 +139,8 @@ Si aucun des 50 ne lui convient, l'utilisateur écrit son sujet en quelques mots
 Pour tous :
 - **Vérité partout** : même en humour absurde, le fait caché est vrai et vérifié ; le délire se voit comme un délire.
 - **Aucun sujet ne permet un fait divers criminel récent** (moins de 50 ans, ou dont les proches des victimes vivent
-  encore) : ni crime, ni meurtre, ni enlèvement, ni attentat, raconté ou évoqué, dans aucune thématique.
+  encore) : ni crime, ni meurtre, ni enlèvement, ni attentat, raconté ou évoqué, dans aucune thématique, **sauf
+  « Affaires criminelles » (`crimes`), qui a ses règles à elle** (ci-dessous) ; un attentat, lui, ne se raconte jamais.
 - **Jamais un sujet avec un style qui ne va pas avec lui** (table de `recettes/styles.md`), et jamais de thématique pour les
   styles sans sujet (`illusion`, `echappe`, `course`) : leurs règles (aucune histoire, aucune voix, le vainqueur jamais choisi)
   sont dans `recettes/styles.md`.
@@ -154,6 +158,28 @@ Histoire et passé :
   dessine pas en caricature moqueuse.
 - **Antiquité, Moyen Âge** : distinguer ce qui est prouvé de ce que racontent les légendes (« d'après les récits ») ; les
   idées reçues célèbres (casques à cornes des Vikings, ceintures de chasteté) se corrigent, elles ne se répètent pas.
+- **Affaires criminelles** (`crimes`, depuis 2.98 : le propriétaire veut que Clap sache faire des chaînes sur les tueurs en
+  série et les grandes affaires) : le genre « true crime » des plateformes, raconté comme une enquête.
+  - **Seulement des affaires jugées et prouvées** (une condamnation définitive, ou un coupable mort avant son procès dont la
+    culpabilité est établie par l'enquête), chaque fait vérifié dans au moins deux sources sérieuses (presse reconnue,
+    archives, livres d'enquête, décisions de justice) ; ce qui n'est pas prouvé s'écrit « selon l'enquête » ou disparaît.
+    **Rien sur une affaire pas encore jugée** (enquête en cours, procès à venir, appel en cours) ni sur un suspect jamais
+    condamné présenté comme coupable. Les affaires jamais résolues (Jack l'Éventreur) vont avec « Mystères » et leurs
+    règles : aucun suspect nommé comme coupable.
+  - **Ce qu'on raconte** : l'enquête, les indices, les erreurs, la traque, le procès, ce que l'affaire a changé (une loi, une
+    méthode de la police). **Jamais de sang, de détail morbide ni de violence décrite** : le crime se dit en une phrase
+    sobre (« il a tué six personnes entre 1987 et 1990 »), jamais comment ; aucun corps, aucune arme ni scène de crime
+    dessinés ; aucune photo réelle d'une victime, d'un criminel ou d'un lieu de crime (un dessin neutre, une carte, des
+    objets d'enquête : une loupe, un dossier, une empreinte).
+  - **Jamais un criminel présenté en héros, en génie ni en modèle** : pas de surnom glorieux en titre, pas de « record »,
+    pas de classement des « pires » ou des « plus forts » (un top 5 ne classe que des enquêtes : les plus ingénieuses, les
+    indices les plus incroyables).
+  - **Les victimes** : jamais moquées, ni elles ni leurs proches, dans aucun ton (même « très décalé ») ; **jamais le nom
+    d'une victime d'une affaire de moins de 50 ans** (« une jeune femme de 22 ans ») ; jamais un enfant victime au centre
+    de l'histoire. Aucun attentat ni tuerie de masse.
+  - Le ton : grave, captivant, respectueux ; la musique `mystere` ou `suspense` (jamais `comique` ni `joyeuse`). Les styles
+    qui font rire ou peur ne vont pas avec ce sujet (table de `styles.md`). YouTube et TikTok acceptent ce genre tant que
+    rien n'est choquant : c'est ce qui garde la vidéo visible et payée.
 - **Grandes batailles** : raconter sans glorifier la violence : les ruses, les retournements, la vie des soldats, les
   conséquences ; rien de sanglant, aucun corps montré, aucune moquerie des victimes ni d'un peuple ; aucune guerre récente
   (après 1950) ni aucun conflit en cours.

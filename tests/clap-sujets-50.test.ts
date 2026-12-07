@@ -21,14 +21,14 @@ const ANCIENS = ["humour", "histoire", "pourquoi", "etsi", "science", "animaux",
 const PROTEGES = ["cinema", "musique", "jeuxvideo", "livres"];
 const py = (code: string, ...args: string[]) => execFileSync("python3", ["-c", code, path.join(KIT, "outils"), ...args], { encoding: "utf8" });
 
-describe("les 50 sujets, en 7 familles", () => {
-  it("7 familles de 8, 8, 6, 8, 9, 5 et 6 sujets, chacun avec un symbole, un nom, une phrase et des mots-clés", () => {
+describe("les 51 sujets, en 7 familles (Affaires criminelles depuis 2.98)", () => {
+  it("7 familles de 9, 8, 6, 8, 9, 5 et 6 sujets, chacun avec un symbole, un nom, une phrase et des mots-clés", () => {
     expect(CH.CLAP_FAMILLES.map((f) => f[0])).toEqual(["passe", "nature", "monde", "quotidien", "culture", "techno", "rire"]);
-    expect(CH.CLAP_FAMILLES.map((f) => CH.CLAP_SUJETS.filter((s) => s[4] === f[0]).length)).toEqual([8, 8, 6, 8, 9, 5, 6]);
-    expect(CH.CLAP_SUJETS).toHaveLength(50);
+    expect(CH.CLAP_FAMILLES.map((f) => CH.CLAP_SUJETS.filter((s) => s[4] === f[0]).length)).toEqual([9, 8, 6, 8, 9, 5, 6]);
+    expect(CH.CLAP_SUJETS).toHaveLength(51);
     const ids = CH.CLAP_SUJETS.map((s) => s[0]);
-    expect(new Set(ids).size).toBe(50);
-    expect(new Set(CH.CLAP_SUJETS.map((s) => s[1])).size).toBe(50);   // jamais deux fois le même symbole
+    expect(new Set(ids).size).toBe(51);
+    expect(new Set(CH.CLAP_SUJETS.map((s) => s[1])).size).toBe(51);   // jamais deux fois le même symbole
     for (const [id, emoji, nom, phrase, fam] of CH.CLAP_SUJETS) {
       expect(id).toMatch(/^[a-z]+$/);
       expect(emoji.length).toBeGreaterThan(0);
@@ -57,7 +57,7 @@ describe("les 50 sujets, en 7 familles", () => {
     expect(CH.clapChercherSujets("lois")).toContain("lois");             // par le nom
     expect(CH.clapChercherSujets("grands fonds")).toEqual(["oceans"]);  // par la phrase
     expect(CH.clapChercherSujets("zzzz")).toEqual([]);
-    expect(CH.clapChercherSujets("  ")).toHaveLength(50);
+    expect(CH.clapChercherSujets("  ")).toHaveLength(51);
   });
 
   it("chaque sujet va avec au moins deux styles ; les œuvres protégées ne vont avec aucun style en images réelles", () => {
@@ -87,7 +87,7 @@ describe("les règles propres à certains sujets", () => {
     expect(cat).toMatch(/des dessins faits par Clap et des mots uniquement/);
     expect(cat).toMatch(/8 au plus/);
     const claude = fs.readFileSync(path.join(KIT, "CLAUDE.md"), "utf8");
-    expect(claude).toMatch(/50, en 7 familles/);
+    expect(claude).toMatch(/51, en 7 familles/);
     expect(claude).not.toMatch(/\(13 : humour/);
     // le serveur donne la règle avec la mise en route et au contrôleur
     const serveur = fs.readFileSync(path.join(KIT, "app/serveur.mjs"), "utf8");

@@ -8,7 +8,17 @@
   "langue": "fr",
   "creation": "Voix d'homme français d'une cinquantaine d'années, grave et posée, ton de conteur captivant, rythme lent avec des silences qui créent le suspense, accent français standard.",
   "creation_eleven": "A French man in his fifties, a captivating storyteller. Deep, warm, slightly husky voice, calm and measured. He builds suspense with real pauses, lowers his voice almost to a whisper for the mysterious parts, then lets the words land with a hint of a smile. Intimate, like telling a true story by the fire at night. French from France, standard accent.",
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "mur",
+   "timbre": "grave",
+   "texture": "chaude",
+   "ton": "conteur",
+   "energie": "calme",
+   "debit": "lent",
+   "tics": [],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-ombre",
@@ -19,7 +29,20 @@
   "langue": "fr",
   "creation": "Voix d'homme français grave et rauque, presque chuchotée, lente et inquiétante, souffle audible, comme quelqu'un qui raconte une histoire d'horreur dans le noir, accent français standard.",
   "creation_eleven": "A French man around forty with a dark, raspy, low voice, almost whispered. Slow and unsettling, he speaks close to the listener as if sharing a forbidden secret, long tense pauses, a cold breath on certain words, never shouting. Creepy horror storyteller. French from France, standard accent.",
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "adulte",
+   "timbre": "grave",
+   "texture": "rauque",
+   "ton": "inquietant",
+   "energie": "calme",
+   "debit": "lent",
+   "tics": [
+    "chuchote",
+    "pauses"
+   ],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-minuit",
@@ -30,7 +53,20 @@
   "langue": "fr",
   "creation": "Voix de femme française douce mais glaçante, chuchotée, très lente, comme une conteuse qui sait quelque chose de terrible, ton calme qui fait peur, accent français standard.",
   "creation_eleven": "A French woman around forty, clearly feminine. Soft, velvety voice, whispered and calm, almost tender, which makes it chilling. She tells ghost stories slowly, close to the ear, with icy pauses and a faint sad smile in her voice, never shouting. French from France, standard accent.",
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "adulte",
+   "timbre": "medium",
+   "texture": "douce",
+   "ton": "mysterieux",
+   "energie": "calme",
+   "debit": "lent",
+   "tics": [
+    "chuchote",
+    "pauses"
+   ],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-petillante",
@@ -41,7 +77,19 @@
   "langue": "fr",
   "creation": "Voix de jeune femme française pétillante et souriante, très énergique, rythme vif, ton enthousiaste et complice, comme une animatrice qui annonce une super nouvelle, accent français standard.",
   "creation_eleven": "A young French woman in her mid-twenties, clearly feminine. Bubbly, sparkling and smiling voice, full of energy, you can hear her smile. She gets excited, speeds up, laughs a little, her voice goes up when she is amazed, then lands with warmth. Cheerful and natural, like a friend sharing an amazing discovery. French from France, standard accent.",
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "jeune",
+   "timbre": "aigu",
+   "texture": "claire",
+   "ton": "joyeux",
+   "energie": "vive",
+   "debit": "rapide",
+   "tics": [
+    "exclamations"
+   ],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-raleur",
@@ -52,7 +100,20 @@
   "langue": "fr",
   "creation": "Voix d'homme français gouailleur, accent populaire, ton exaspéré et comique, rythme vif, comme un pote qui raconte une galère en râlant, grossier mais drôle.",
   "creation_eleven": "A French man in his forties, a funny grumbler with street-smart Parisian banter (gouaille). Lively, slightly husky voice, he complains with exaggerated outrage, sighs loudly, raises his voice in disbelief, then drops a sarcastic punchline. Comic and warm, never really angry, the audience laughs with him. French from France, standard accent.",
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "adulte",
+   "timbre": "medium",
+   "texture": "rauque",
+   "ton": "raleur",
+   "energie": "vive",
+   "debit": "rapide",
+   "tics": [
+    "soupirs",
+    "exclamations"
+   ],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-epique",
@@ -66,7 +127,17 @@
   "reglages": {
    "souffle": true
   },
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "mur",
+   "timbre": "grave",
+   "texture": "chaude",
+   "ton": "epique",
+   "energie": "vive",
+   "debit": "lent",
+   "tics": [],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-documentaire",
@@ -80,7 +151,17 @@
   "reglages": {
    "souffle": true
   },
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "adulte",
+   "timbre": "medium",
+   "texture": "claire",
+   "ton": "documentaire",
+   "energie": "normale",
+   "debit": "normal",
+   "tics": [],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-prof",
@@ -91,7 +172,17 @@
   "langue": "fr",
   "creation": "Voix masculine d'homme adulte d'environ trente-cinq ans, timbre grave à médium, enthousiaste et pédagogue, ton clair et vivant, comme un professeur qu'on adore écouter, accent français standard.",
   "creation_eleven": "A French man in his thirties, a passionate teacher who makes science simple and fun. Warm, bright and lively voice, enthusiastic, he asks the listener questions, pauses to let them guess, then reveals the answer with a joyful burst. Friendly and clear, full clean voice, no breathiness. French from France, standard accent.",
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "adulte",
+   "timbre": "medium",
+   "texture": "claire",
+   "ton": "savant",
+   "energie": "vive",
+   "debit": "normal",
+   "tics": [],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-copine",
@@ -102,7 +193,19 @@
   "langue": "fr",
   "creation": "Voix de femme française d'environ vingt-cinq ans, complice et naturelle, ton de confidence entre amies, un peu malicieuse, rythme décontracté, accent français standard.",
   "creation_eleven": "A young French woman in her late twenties, clearly feminine. Warm, playful and intimate voice, like telling a juicy secret to her best friend. Natural conversational rhythm, she lowers her voice for the secret part, giggles softly, uses little pauses and knowing intonations. Relaxed and real, clean voice. French from France, standard accent.",
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "jeune",
+   "timbre": "medium",
+   "texture": "douce",
+   "ton": "complice",
+   "energie": "normale",
+   "debit": "normal",
+   "tics": [
+    "rires"
+   ],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-drole",
@@ -113,7 +216,19 @@
   "langue": "fr",
   "creation": "Voix de femme française d'une trentaine d'années, timbre moyen à grave, légèrement rauque, clairement féminin ; comique née, malicieuse et expressive, petits rires dans la voix, intonations surprises et taquines, jamais aiguë ni enfantine, accent français standard.",
   "creation_eleven": "A French woman in her thirties with a warm, medium-low, slightly husky voice, a natural comedian. Playful, mischievous and expressive, with comic timing, little laughs in the voice, surprised and teasing intonations. Not high-pitched, not childish, never shrill. French from France, standard accent.",
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "adulte",
+   "timbre": "grave",
+   "texture": "rauque",
+   "ton": "dejante",
+   "energie": "vive",
+   "debit": "irregulier",
+   "tics": [
+    "rires"
+   ],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-ado",
@@ -124,7 +239,17 @@
   "langue": "fr",
   "creation": "Voix de jeune homme français d'environ dix-huit ans, décontractée et rapide, ton enjoué et un peu moqueur, langage de tous les jours, accent français standard.",
   "creation_eleven": "A young French man around nineteen, clearly male. Relaxed, fast and playful voice, a bit cheeky and teasing, like a gamer reacting live on stream: quick rhythm, sudden excitement, mock disbelief, small laughs. Natural street-casual French, clean voice. French from France, standard accent.",
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "ado",
+   "timbre": "medium",
+   "texture": "claire",
+   "ton": "ironique",
+   "energie": "vive",
+   "debit": "rapide",
+   "tics": [],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-flash",
@@ -137,7 +262,17 @@
   "reglages": {
    "souffle": true
   },
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "adulte",
+   "timbre": "medium",
+   "texture": "claire",
+   "ton": "documentaire",
+   "energie": "vive",
+   "debit": "rapide",
+   "tics": [],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-commentateur",
@@ -148,7 +283,20 @@
   "langue": "fr",
   "creation": "Voix d'homme français survoltée de commentateur sportif, très énergique, la voix qui monte dans l'action, rythme rapide, passion débordante, accent français standard.",
   "creation_eleven": "A French man in his thirties, an over-excited live sports commentator. Loud, energetic and breathless with excitement, fast delivery that builds and builds, explodes on the big moment, then marvels. Passionate, fun, contagious energy, clean voice. French from France, standard accent.",
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "adulte",
+   "timbre": "medium",
+   "texture": "claire",
+   "ton": "survolte",
+   "energie": "survoltee",
+   "debit": "rapide",
+   "tics": [
+    "exclamations",
+    "aigus"
+   ],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-enqueteuse",
@@ -159,7 +307,17 @@
   "langue": "fr",
   "creation": "Voix de femme française d'environ trente-cinq ans, grave et calme, ton de narratrice de polar, sobre et intense, rythme posé, accent français standard.",
   "creation_eleven": "A French woman in her mid-thirties, clearly feminine, with a low, warm alto voice. Calm, measured and focused, like a detective narrating a crime mystery: quiet tension, precise words, short silences before each clue, a hint of irony. Clean, full voice, no breathiness. French from France, standard accent.",
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "adulte",
+   "timbre": "grave",
+   "texture": "douce",
+   "ton": "mysterieux",
+   "energie": "calme",
+   "debit": "normal",
+   "tics": [],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-zen",
@@ -170,7 +328,19 @@
   "langue": "fr",
   "creation": "Voix de femme française douce et apaisante, très lente, presque murmurée, ton calme et enveloppant, comme pour une méditation, accent français standard.",
   "creation_eleven": "A French woman in her thirties, clearly feminine. Very soft, slow and soothing voice, warm and gentle, like a guided relaxation for sleep. Long calm pauses, a smile in her voice, perfectly steady and peaceful. Smooth and clean, no audible breathing. French from France, standard accent.",
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "adulte",
+   "timbre": "medium",
+   "texture": "soufflee",
+   "ton": "apaisant",
+   "energie": "calme",
+   "debit": "lent",
+   "tics": [
+    "chuchote"
+   ],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-pince",
@@ -181,7 +351,19 @@
   "langue": "fr",
   "creation": "Voix d'homme français d'une trentaine d'années, flegmatique et ironique, ton pince-sans-rire, débit posé, un humour sec qui ne rit jamais de ses propres blagues, accent français standard.",
   "creation_eleven": "A French man in his thirties with a dry, deadpan, ironic voice. Flat and calm on purpose, perfectly serious while saying absurd things, tiny pauses before the punchline, a barely hidden smile. Medium-low, clear and clean voice. Pince-sans-rire, like a stand-up comedian with a poker face. French from France, standard accent.",
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "adulte",
+   "timbre": "medium",
+   "texture": "claire",
+   "ton": "ironique",
+   "energie": "calme",
+   "debit": "normal",
+   "tics": [
+    "pauses"
+   ],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-aventurier",
@@ -192,7 +374,17 @@
   "langue": "fr",
   "creation": "Voix masculine d'homme d'une quarantaine d'années, timbre grave, chaude et énergique, ton d'aventurier qui raconte un voyage incroyable, plein d'émerveillement, accent français standard.",
   "creation_eleven": "A French man in his forties, a warm and enthusiastic explorer telling his travels. Rich, warm baritone voice full of wonder, he relives the moment as he speaks, slows down to describe a breathtaking view, smiles in his voice, generous and captivating. Clean, full voice. French from France, standard accent.",
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "mur",
+   "timbre": "grave",
+   "texture": "chaude",
+   "ton": "emerveille",
+   "energie": "vive",
+   "debit": "normal",
+   "tics": [],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-conteuse",
@@ -203,7 +395,17 @@
   "langue": "fr",
   "creation": "Voix de femme française d'une cinquantaine d'années, chaleureuse et envoûtante, ton de conteuse au coin du feu, rythme lent et musical, accent français standard.",
   "creation_eleven": "A French woman in her fifties, clearly feminine. Warm, rich and enchanting voice, a storyteller of fairy tales and myths. She draws the listener in, slows down on the magical moments, softens her voice to a near-whisper for secrets, with a gentle smile. Full and clean voice, no breathiness. French from France, standard accent.",
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "mur",
+   "timbre": "medium",
+   "texture": "chaude",
+   "ton": "conteur",
+   "energie": "calme",
+   "debit": "lent",
+   "tics": [],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-quiz",
@@ -214,7 +416,19 @@
   "langue": "fr",
   "creation": "Voix d'homme français de trente-cinq ans, timbre chaud et plein, médium grave, grand sourire dans la voix, animateur de jeu télévisé du samedi soir, articulation nette, énergie joyeuse et naturelle, accent français standard.",
   "creation_eleven": "A French man in his thirties, a dynamic and charismatic game show host. Bright, smiling, punchy voice, lively rhythm, he teases the players, builds suspense before the answer, then celebrates with energy. Fun and warm, clean full voice. French from France, standard accent.",
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "adulte",
+   "timbre": "grave",
+   "texture": "chaude",
+   "ton": "joyeux",
+   "energie": "vive",
+   "debit": "rapide",
+   "tics": [
+    "exclamations"
+   ],
+   "accent": "standard"
+  }
  },
  {
   "id": "q-mamie",
@@ -224,6 +438,18 @@
   "genre": "femme",
   "langue": "fr",
   "creation": "Voix de femme française d'environ soixante-quinze ans, tendre et malicieuse, ton de grand-mère qui partage ses secrets, rythme posé, accent français standard.",
-  "version": 3
+  "version": 3,
+  "atelier": {
+   "age": "age",
+   "timbre": "medium",
+   "texture": "chevrotante",
+   "ton": "complice",
+   "energie": "calme",
+   "debit": "lent",
+   "tics": [
+    "rires"
+   ],
+   "accent": "standard"
+  }
  }
 ]
