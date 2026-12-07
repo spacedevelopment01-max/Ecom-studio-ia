@@ -462,7 +462,7 @@ russe, japonais, coréen et chinois. **Les autres langues** (arabe, danois, grec
 norvégien, polonais, suédois, swahili, turc) ont **leur voix gratuite de secours** (Chatterbox, licence MIT ; installée à part,
 d'un clic, environ 4,5 Go, seulement si une chaîne en a besoin : `etat` de `secours` dans `--etat`) : `outils/voix.py` s'en
 sert tout seul quand la chaîne parle l'une de ces langues. Ses voix : sa voix de base (`python3 outils/voix_libre.py
---secours-base <compte> --phrase "<phrase dans la langue>"`, voix `s-base`) ou la propre voix du client ; on ne peut pas en
+--secours-base <compte> --phrase "<une phrase dans sa langue>"`, voix `s-base`) ou la propre voix du client ; on ne peut pas en
 créer d'après une description. Pour une langue qui n'est dans aucune des deux listes, la chaîne garde une voix ElevenLabs. Le
 marqueur interne d'une voix gratuite est `"moteur": "qwen"` ; `voix_libre.json` (dossier de la vidéo) donne le vrai nom du
 modèle qui a lu. Le client ne lit jamais le nom du logiciel, sauf une ligne dans Coulisses › Aide. Une parenthèse en début de
