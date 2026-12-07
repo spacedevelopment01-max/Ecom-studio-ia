@@ -1163,6 +1163,7 @@ const routes = {
 		const c = compteDe(u.searchParams.get('compte')), e = lire(c), l = liste();
 		e.compte = c;
 		e.comptes = l.comptes.map((x) => { const ex = x.id === c ? e : lire(x.id); return {id: x.id, nom: nomDe(x, ex), videos: (ex.ordre_videos || []).length, en_cours: (ex.demandes || []).filter((d) => P.clapPendante(d)).length}; });
+		e.chaines_de_cote = chainesDeCote();
 		e.depenses = json(path.join(dossier(c), 'depenses.json'), []);
 		e.depenses_tous = l.comptes.reduce((t, x) => t + json(path.join(dossier(x.id), 'depenses.json'), []).reduce((a, d) => a + (d.euros_estimes || 0), 0), 0);
 		e.gouts = gouts(path.join(dossier(c), 'gouts.md'));
@@ -1252,6 +1253,17 @@ const routes = {
 		if (action === 'creer') { const n = String(nom || '').trim().slice(0, 60); if (!n) return envoyer(res, 400, JSON.stringify({erreur: 'Donne un nom au compte.'})); return envoyer(res, 200, JSON.stringify({id: comptesPy('creer', n)})); }
 		if (action === 'choisir') { const l = liste(); if (!l.comptes.some((x) => x.id === id)) return envoyer(res, 404, '{}'); l.actif = id; ecrireJson(path.join(D, 'comptes.json'), l); return envoyer(res, 200, JSON.stringify({id})); }
 		envoyer(res, 400, '{}');
+	},
+	// 2.96 : supprimer une chaîne. Elle est mise de côté 30 jours (donnees/corbeille/), récupérable d'un clic, puis effacée.
+	async 'POST /api/chaine/supprimer'(req, res) {
+		const {compte, nom} = await corpsJson(req).catch(() => ({}));
+		const x = supprimerChaine(String(compte || ''), String(nom || ''));
+		envoyer(res, x.erreur ? 400 : 200, JSON.stringify(x));
+	},
+	async 'POST /api/chaine/reprendre'(req, res) {
+		const {id} = await corpsJson(req).catch(() => ({}));
+		const x = reprendreChaine(String(id || ''));
+		envoyer(res, x.erreur ? 400 : 200, JSON.stringify(x));
 	},
 	async 'POST /api/objectif'(req, res) {
 		const {compte, cible, abonnes} = await corpsJson(req); const c = compteDe(compte);
@@ -1469,6 +1481,58 @@ function ecrirePersonnage(c, config, nom) {
 	ecrireJson(path.join(dossier(c), 'personnage.json'), x);
 	journal('personnage gardé', c, x.nom);
 	return {ok: true, personnage: x};
+}
+// ——— 2.96 : supprimer une chaîne. Son dossier est mis de côté (donnees/corbeille/<id>--<date>) avec sa fiche ; elle se reprend
+// d'un clic pendant 30 jours, puis s'efface. Il reste toujours au moins une chaîne ; rien ne se fait pendant que Clap travaille
+// dessus, ni tant qu'une vidéo est programmée sur ses réseaux (la page l'arrête d'abord, avec « Ne plus la publier »).
+const CORBEILLE = path.join(D, 'corbeille'), GARDE_CORBEILLE_J = 30;
+const nomSimple = (s) => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[’‘`´]/g, '\'').replace(/\s+/g, ' ').trim().toLowerCase();
+function supprimerChaine(c, nom) {
+	const l = liste(), x = l.comptes.find((k) => k.id === c);
+	if (!x) return {erreur: 'Cette chaîne n’existe plus. Recharge la page.'};
+	if (l.comptes.length < 2) return {erreur: 'C’est ta seule chaîne : crée d’abord une autre chaîne, puis tu pourras supprimer celle-ci.'};
+	const e = lire(c), n = nomDe(x, e);
+	if (!nom.trim() || nomSimple(nom) !== nomSimple(n)) return {erreur: `Pour confirmer, retape le nom de la chaîne : « ${n} ».`};
+	if ([...chef.postes.values()].some((p) => p.travail?.compte === c) || [...musiquesEnCours.keys()].some((k) => k.startsWith(c + '/'))
+		|| (e.demandes || []).some((d) => d.statut === 'en_cours')) return {erreur: 'Clap travaille sur cette chaîne en ce moment : attends qu’il ait fini, puis supprime-la.'};
+	const prog = Object.values(e.videos || {}).find((v) => v.publication_auto?.statut === 'programmee');
+	if (prog) return {erreur: `« ${prog.titre || 'Une vidéo'} » est programmée sur tes réseaux : arrête-la d’abord (« Ne plus la publier » sur sa carte), puis supprime la chaîne.`};
+	const quand = new Date(), cible = path.join(CORBEILLE, `${c}--${quand.toISOString().slice(0, 19).replace(/[-:T]/g, '')}`);
+	try { fs.mkdirSync(CORBEILLE, {recursive: true}); fs.renameSync(dossier(c), cible); }
+	catch (err) { journal('chaîne pas mise de côté', c, String(err)); return {erreur: 'Je n’ai pas pu la mettre de côté : un de ses fichiers est sans doute ouvert ailleurs (une vidéo dans un lecteur ?). Ferme-le, puis réessaie. Rien n’est supprimé.'}; }
+	ecrireJson(path.join(cible, 'mise-de-cote.json'), {id: c, nom: n, entree: x, supprimee_le: quand.toISOString()});
+	const l2 = liste(); l2.comptes = l2.comptes.filter((k) => k.id !== c); if (l2.actif === c || !l2.comptes.some((k) => k.id === l2.actif)) l2.actif = l2.comptes[0]?.id || null;
+	ecrireJson(path.join(D, 'comptes.json'), l2);
+	journal('chaîne mise de côté par le client', c);
+	return {ok: true, actif: l2.actif, message: `« ${n} » est supprimée. Je la garde de côté ${GARDE_CORBEILLE_J} jours : tu peux la reprendre dans Coulisses › Ta chaîne.`};
+}
+/** les chaînes mises de côté (les plus récentes d'abord) ; celles de plus de 30 jours sont effacées au passage */
+function chainesDeCote() {
+	let L = []; try { L = fs.readdirSync(CORBEILLE); } catch { return []; }
+	const out = [];
+	for (const f of L) {
+		const m = json(path.join(CORBEILLE, f, 'mise-de-cote.json'), null); if (!m?.supprimee_le) continue;
+		const fin = new Date(new Date(m.supprimee_le).getTime() + GARDE_CORBEILLE_J * 864e5);
+		if (fin.getTime() < Date.now()) {
+			try { fs.rmSync(path.join(CORBEILLE, f), {recursive: true, force: true, maxRetries: 5, retryDelay: 300}); journal('chaîne effacée après 30 jours', m.id); } catch {}
+			continue;
+		}
+		out.push({id: f, nom: m.nom, supprimee_le: m.supprimee_le, jusqu_au: fin.toISOString()});
+	}
+	return out.sort((a, b) => b.supprimee_le.localeCompare(a.supprimee_le));
+}
+function reprendreChaine(f) {
+	if (!/^[a-z0-9_-]{1,80}--\d{14}$/i.test(f)) return {erreur: 'Chaîne introuvable.'};
+	const src = path.join(CORBEILLE, f), m = json(path.join(src, 'mise-de-cote.json'), null);
+	if (!m?.id) return {erreur: 'Cette chaîne n’est plus de côté.'};
+	const l = liste(); let id = m.id, k = 2;
+	while (fs.existsSync(dossier(id)) || l.comptes.some((x) => x.id === id)) id = `${m.id}-${k++}`;   // une chaîne recréée depuis a pris son nom
+	try { fs.mkdirSync(path.dirname(dossier(id)), {recursive: true}); fs.renameSync(src, dossier(id)); }
+	catch (err) { journal('chaîne pas reprise', f, String(err)); return {erreur: 'Je n’ai pas pu la reprendre : réessaie dans un instant.'}; }
+	try { fs.rmSync(path.join(dossier(id), 'mise-de-cote.json'), {force: true}); } catch {}
+	const l2 = liste(); l2.comptes.push({...(m.entree || {}), id, nom: m.nom}); l2.actif = id; ecrireJson(path.join(D, 'comptes.json'), l2);
+	journal('chaîne reprise par le client', id);
+	return {ok: true, actif: id, message: `« ${m.nom} » est de retour, avec toutes ses vidéos.`};
 }
 function supprimerVoix(c, id) {
 	if (!id || id.length > 120) return {erreur: 'Voix inconnue.'};

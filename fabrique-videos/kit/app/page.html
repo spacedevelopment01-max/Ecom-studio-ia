@@ -1328,6 +1328,15 @@ const A = {
 		if (!(await confirmer({titre: `Supprimer « ${v.titre || 'cette vidéo'} » ?`, texte: 'Elle est effacée de Clap et de ton ordinateur, et je ne la referai pas. Ce qui a déjà été payé pour elle ne revient pas.', oui: 'Oui, supprime-la', non: 'Non, je la garde'}))) return;
 		const j = await poster('/api/supprimer-video', {video: v.id}); if (j.erreur) return;
 		dire('La vidéo est supprimée.'); aller('montage'); },
+	// 2.96 : supprimer la chaîne ouverte (mise de côté 30 jours) ; ses vidéos programmées sur les réseaux sont d'abord arrêtées
+	supprimerChaine: async () => { const n = nomChaine();
+		if (!String(val('sup_nom', '')).trim()) return dire(`Pour confirmer, retape le nom de la chaîne : « ${n} ».`, true);
+		if (!(await confirmer({titre: `Supprimer « ${n} » ?`, texte: 'Elle disparaît de Clap avec ses vidéos. Je la garde de côté 30 jours : tu pourras la reprendre dans Coulisses › Ta chaîne. Ce qui a déjà été payé pour elle ne revient pas.', oui: 'Oui, supprime-la', non: 'Non, je la garde'}))) return;
+		for (const v of Object.values(E.videos || {}).filter((x) => x.publication_auto?.statut === 'programmee')) { const a = await poster('/api/publier/annuler', {video: v.id}); if (a.erreur) return; }
+		const j = await poster('/api/chaine/supprimer', {nom: val('sup_nom', '')}); if (j.erreur) return;
+		delete G.sup_nom; compteChoisi = j.actif; garder('clap_compte', j.actif); for (const k of Object.keys(G)) delete G[k]; await charger(); aller('plateau'); dire(j.message); },
+	reprendreChaine: async (b) => { const j = await poster('/api/chaine/reprendre', {id: b.dataset.id}); if (j.erreur) return;
+		compteChoisi = j.actif; garder('clap_compte', j.actif); for (const k of Object.keys(G)) delete G[k]; await charger(); aller('plateau'); dire(j.message); },
 	licenceLiberer: async () => { if (!confirm('Retirer Clap de cet ordinateur ? Ta clé redevient libre pour un autre ordinateur. Tes vidéos restent ici.')) return; const r = await fetch('/api/licence/liberer', {method: 'POST'}); const j = await r.json().catch(() => ({})); if (!r.ok) dire(j.erreur || 'Ça n’a pas marché.', true); charger(); },
 	acheter: (b) => acheter(b.dataset.v, b.dataset.id),
 	creerTroupe: async () => { await demander('troupe_voix', {}); dire('Je crée ta troupe de voix : 2 femmes et 2 hommes, une voix par type de vidéo.'); },
@@ -2326,7 +2335,18 @@ function coulChaine() {
 	<div class="panneau"><h2>Ton objectif</h2>${['youtube', 'tiktok', 'instagram'].filter((k) => o.abonnes?.[k] !== undefined).map((k) => `<div><div class="ligne-k" style="border:0;padding:0"><span>${{youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram'}[k]}</span><b>${fr(o.abonnes[k])} / ${fr(o.cible)}</b></div><div class="jauge"><i style="width:${Math.min(100, (100 * o.abonnes[k]) / o.cible)}%"></i></div></div>`).join('') || '<p class="sous">Note tes abonnés de temps en temps : tu verras ta progression et la date estimée de ton objectif.</p>'}
 		${r ? `<p class="message">${h(r)}</p>` : ''}
 		<div class="formulaire" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label class="ch">Objectif (abonnés)<input class="champ" inputmode="numeric" data-g="ob_cible" value="${h(val('ob_cible', o.cible))}"></label>${['youtube', 'tiktok', 'instagram'].map((k) => `<label class="ch">Abonnés ${{youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram'}[k]}<input class="champ" inputmode="numeric" data-g="ob_${k}" value="${h(val('ob_' + k, o.abonnes?.[k] ?? ''))}"></label>`).join('')}</div>
-		<div class="rangee"><button type="button" class="btn btn-discret btn-petit" data-a="objectif">Mettre à jour</button>${champCapture('', 'Ou envoie une capture')}</div>${attente('lire_resultats')}</div>`;
+		<div class="rangee"><button type="button" class="btn btn-discret btn-petit" data-a="objectif">Mettre à jour</button>${champCapture('', 'Ou envoie une capture')}</div>${attente('lire_resultats')}</div>
+		${panneauSupprimerChaine()}`;
+}
+/** 2.96 : supprimer la chaîne ouverte (le nom retapé pour confirmer), et reprendre une chaîne mise de côté (30 jours) */
+function panneauSupprimerChaine() {
+	const n = nomChaine(), seule = (E.comptes || []).length < 2, C = E.chaines_de_cote || [];
+	const deCote = C.length ? `<p class="note" style="margin-top:14px">Mises de côté</p><ul class="gouts">${C.map((x) => `<li style="flex-wrap:wrap"><span style="flex:1 1 120px">${h(x.nom || x.id)}</span><small>gardée jusqu’au ${h(dateCourte(x.jusqu_au))}</small><button type="button" class="btn btn-ligne btn-petit" data-a="reprendreChaine" data-id="${h(x.id)}">La reprendre</button></li>`).join('')}</ul>` : '';
+	return `<div class="panneau"><h2>Supprimer cette chaîne</h2>${seule
+		? '<p class="sous">C’est ta seule chaîne : pour la supprimer, crée d’abord une autre chaîne (en haut de la page).</p>'
+		: `<p class="sous">« ${h(n)} » disparaît de Clap, avec ses vidéos, son programme et ses voix. Ses vidéos programmées sur tes réseaux sont arrêtées avant. Je la garde de côté 30 jours : tu peux la reprendre d’un clic, puis elle est effacée pour de bon.</p>
+		<label class="ch" for="sup_nom">Pour confirmer, retape son nom<input class="champ" id="sup_nom" data-g="sup_nom" value="${h(val('sup_nom', ''))}" placeholder="${h(n)}" autocomplete="off"></label>
+		<div class="rangee" style="justify-content:flex-end"><button type="button" class="btn btn-discret btn-petit" data-a="supprimerChaine">Supprimer « ${h(n)} »</button></div>`}${deCote}</div>`;
 }
 /** le prix d'une voix ElevenLabs pour une vidéo de la durée choisie */
 const prixVoixVideo = () => { const sec = (DUREES.find((d) => d[0] === (E.duree_videos || 'courte')) || DUREES[1])[3]; return Math.max(0.05, sec * 21 / 1000 * (E.prix_1000 || 0.3)); };

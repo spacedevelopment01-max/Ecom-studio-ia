@@ -96,6 +96,10 @@ L'utilisateur peut avoir plusieurs chaînes ; il passe de l'une à l'autre en ha
 - Chaque compte a sa voix (`reglages.json` du compte), son ton, ses idées et son plan. Ne propose pas sur un compte un sujet
   déjà traité sur un autre de ses comptes, sauf s'il le demande (les plateformes n'aiment pas les vidéos en double).
 - Les crédits ElevenLabs sont communs (`donnees/credits.json`).
+- **Supprimer une chaîne** (depuis 2.96) : le client le fait lui-même dans Coulisses › Ta chaîne, en retapant son nom ; elle
+  est mise de côté 30 jours dans `donnees/corbeille/` (il la reprend d'un clic au même endroit), puis effacée. N'y touche
+  jamais, et ne propose jamais rien d'une chaîne mise de côté. S'il te demande de supprimer une chaîne, dis-lui où est le
+  bouton (tu ne le fais pas à sa place).
 
 ## La partie automatique (Clap Pilote)
 
