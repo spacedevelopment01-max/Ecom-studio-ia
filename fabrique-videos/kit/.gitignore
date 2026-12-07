@@ -53,3 +53,5 @@ donnees/modules-actifs.json
 donnees/musiques-graines.json
 vendeur/licences/secret-maitre.txt
 vendeur/licences/.wrangler/
+# copie préparée de la voix, refaite sur chaque ordinateur
+voix-gratuites/*/reference-prete.wav
