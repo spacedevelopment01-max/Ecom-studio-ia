@@ -1109,6 +1109,7 @@ def creer(compte, vid, nom, description, phrase, genre=None):
             w2, sr2, note = lire_extrait(compte, vid, phrase, code)
             ecrire_wav(V / 'extrait.wav', w2, sr2); vers_mp3(V / 'extrait.wav', V / 'extrait.mp3', '160k'); (V / 'extrait.wav').unlink()
         except Exception as e: print('Extrait gardé tel que le créateur de voix l’a fait :', str(e)[-200:], flush=True)
+    avancer('fini')   # 2.99 : la fin de la dernière étape (le serveur en tire le temps de la relecture)
     print(json.dumps({'id': vid, 'nom': nom, 'extrait': f'voix/{vid}/extrait.mp3', 'moteur': 'qwen', 'gratuite': True,
                       'note_lecture': round(note, 2)}, ensure_ascii=False))
 

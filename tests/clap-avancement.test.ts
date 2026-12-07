@@ -33,7 +33,7 @@ describe("l'avancement d'un travail", () => {
     const A = calcul({});
     const p1 = {travail: {type: "payer_voix", compte: "c", video: "v"}, depuis: ilYA(60), derniere: "enregistre la voix"};
     const a1 = A.avancementPoste(p1);
-    expect(a1.pct).toBe(9); // 60 s sur 660
+    expect(a1.pct).toBe(8); // 60 s sur 660, sur une échelle de 90 % (2.99 : les 10 derniers % sont pour un travail plus long que prévu)
     expect(Math.abs(a1.restant_s - 600)).toBeLessThanOrEqual(2);
     p1.derniere = "monte la vidéo";
     const a2 = A.avancementPoste(p1);
@@ -48,12 +48,13 @@ describe("l'avancement d'un travail", () => {
     expect(a.detail).toBe("voix gratuite : morceau 3 sur 4");
     expect(a.pct).toBe(20); // 4 + 32 × 2/4
   });
-  it("un travail plus long que d'habitude reste sous 100 % et dit qu'il continue (2.91 : plus « presque fini »)", () => {
+  it("un travail plus long que d'habitude reste sous 100 %, le dit, et recalcule le temps qui reste (2.99 : plus de 97 % figé)", () => {
     const A = calcul({});
     const a = A.avancementPoste({travail: {type: "message", compte: "c"}, depuis: ilYA(600), derniere: "travaille"});
     expect(a.pct).toBe(97);
-    expect(a.restant_s).toBe(null);
-    expect(A.avancementTemps(ilYA(60), 120).pct).toBe(50);
+    expect(a.depasse).toBe(true);
+    expect(a.restant_s).toBeGreaterThanOrEqual(10); expect(a.restant_s).toBeLessThanOrEqual(60);   // paliers d'au moins une minute
+    expect(A.avancementTemps(ilYA(60), 120).pct).toBe(45);
   });
 });
 
@@ -63,7 +64,7 @@ describe("la voix gratuite : le temps prévu suit la vitesse de l'ordinateur", (
     expect(lent.dureePrevue("voix_gratuites")).toBeGreaterThan(vif.dureePrevue("voix_gratuites") * 3);
     expect(lent.dureePrevue("voix_gratuites")).toBeGreaterThan(1800);
     const a = lent.avancementPoste({travail: {type: "voix_gratuites", compte: "inconnu"}, depuis: ilYA(60), derniere: "travaille"});
-    expect(a.detail).toBe("voix 1 sur 3");
+    expect(a.detail).toBe("je choisis tes voix (1 sur 3)");   // 2.99 : en français, sans idée, ce sont des voix prêtes
   });
   it("le client choisit 1, 2 ou 3 voix : le temps prévu et la barre suivent ce nombre (2.49)", () => {
     const A = calcul({"/d/voix-libre.json": {vitesse: 20}});
@@ -71,9 +72,9 @@ describe("la voix gratuite : le temps prévu suit la vitesse de l'ordinateur", (
     expect(A.dureePrevue("voix_gratuites:2")).toBeLessThan(A.dureePrevue("voix_gratuites:3"));
     expect(A.dureePrevue("voix_gratuites:3")).toBe(A.dureePrevue("voix_gratuites"));
     const un = A.avancementPoste({travail: {type: "voix_gratuites", nombre: 1, compte: "inconnu"}, depuis: ilYA(60), derniere: "travaille"});
-    expect(un.detail).toBe("je crée ta voix");
+    expect(un.detail).toBe("je choisis ta voix");
     const deux = A.avancementPoste({travail: {type: "voix_gratuites", nombre: 2, compte: "inconnu"}, depuis: ilYA(60), derniere: "travaille"});
-    expect(deux.detail).toBe("voix 1 sur 2");
+    expect(deux.detail).toBe("je choisis tes voix (1 sur 2)");
     expect(s).toMatch(/if \(d\.type === 'voix_gratuites'\) d\.nombre = nombreVoix\(d\);/);
     expect(p).toMatch(/function choixNombreVoix\(\)/);
     expect(p).toMatch(/demander\('voix_gratuites', \{nombre:/);
@@ -89,12 +90,12 @@ describe("la voix gratuite : le temps prévu suit la vitesse de l'ordinateur", (
 describe("la page montre la barre, le pourcentage et le temps restant", () => {
   it("dans les attentes, sur les cartes, en salle de montage, à l'installation et pour sa propre voix", () => {
     expect(p).toMatch(/function barreAv\(av, petit\)/);
-    expect(p).toMatch(/\$\{av\.pct\} % · \$\{av\.texte \|\| restantTxt\(av\.restant_s\)\}/);
+    expect(p).toMatch(/\$\{av\.pct\} % · \$\{av\.texte \|\| restantAv\(av\)\}/);
     expect(p).toMatch(/\$\{d\.statut === 'en_cours' \? barreAv\(ici\?\.avancement\) : ''\}/);
     expect(p).toMatch(/barreAv\(avVideo\(v\), true\)/);
     expect(p).toMatch(/barreAv\(avDemande\(d\.id\), true\)/);
     expect(p).toMatch(/barreAv\(mv\.avancement\)/);
-    expect(p).toMatch(/barreAv\(avTemps\(m\.depuis, 300\)\)/);
+    expect(p).toMatch(/barreAv\(avTemps\(m\.depuis, m\.prevu_s \|\| 300\)\)/);
     expect(s).toMatch(/avancement: avancementPoste\(x\)/);
     expect(lire("outils/voix_libre.py")).toMatch(/voix_libre_avancement\.json/);
   });

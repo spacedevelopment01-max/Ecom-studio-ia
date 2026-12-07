@@ -978,9 +978,11 @@ function pastille(v) {
 /** l'avancement d'un travail : une barre, le pourcentage et le temps restant */
 // 2.91 : un travail plus long que prévu ne dit plus « presque fini » (il pouvait le dire longtemps) : il dit la vérité
 const restantTxt = (s) => s == null ? 'plus long que d’habitude, je continue' : s < 60 ? 'moins d’une minute' : s < 5400 ? `encore ${Math.round(s / 60)} min` : `encore ${Math.round(s / 3600)} h`;
+// 2.99 : plus long que prévu, la barre ne se fige plus : Clap recalcule le temps qui reste et dit qu’il a dépassé
+const restantAv = (av) => av.depasse && av.restant_s != null ? 'plus long que prévu sur cet ordinateur, ' + restantTxt(av.restant_s).replace(/^encore /, 'encore environ ') : restantTxt(av.restant_s);
 function barreAv(av, petit) {
 	if (!av || !(av.pct >= 0)) return '';
-	return `<span class="avance${petit ? ' petit' : ''}"><span class="barre-av" role="progressbar" aria-valuenow="${av.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${av.pct}%"></i></span><small>${av.pct} % · ${av.texte || restantTxt(av.restant_s)}${av.detail ? ' · ' + h(av.detail) : ''}</small></span>`;
+	return `<span class="avance${petit ? ' petit' : ''}"><span class="barre-av" role="progressbar" aria-valuenow="${av.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${av.pct}%"></i></span><small>${av.pct} % · ${av.texte || restantAv(av)}${av.detail ? ' · ' + h(av.detail) : ''}</small></span>`;
 }
 /** 2.91 : ce que dit la barre d'une installation de voix. Pendant l'essai (la voix parle pour la première fois : plusieurs minutes
  *  sur un ordinateur sans carte graphique), pas de compte à rebours qu'on ne peut pas tenir : depuis combien de temps il tourne. */
@@ -995,9 +997,12 @@ function avVideo(v) {
 	return postes().find((p) => p.travail?.type === 'controle' && p.travail.video === v.id)?.avancement || null;
 }
 /** sans étapes connues : le temps écoulé sur le temps habituel (secondes) */
+// 2.99 : comme barreTemps du serveur : 2 à 90 % jusqu’au temps prévu, puis 90 à 97 % avec un temps restant recalculé par paliers
 function avTemps(depuis, prevue) {
-	if (!depuis) return null; const t = (Date.now() - new Date(depuis).getTime()) / 1000;
-	return {pct: Math.round(Math.min(97, Math.max(2, 100 * t / prevue))), restant_s: t > prevue * 1.1 ? null : Math.max(10, Math.round(prevue - t))};
+	if (!depuis) return null; const t = Math.max(0, (Date.now() - new Date(depuis).getTime()) / 1000); prevue = Math.max(10, Number(prevue) || 300);
+	if (t <= prevue) return {pct: Math.round(Math.max(2, 90 * t / prevue)), restant_s: Math.max(10, Math.round(prevue - t))};
+	const pas = Math.max(60, prevue / 4), fin = prevue + (Math.floor((t - prevue) / pas) + 1) * pas;
+	return {pct: Math.round(Math.min(97, 90 + 7 * (1 - Math.exp(-(t - prevue) / prevue)))), restant_s: Math.max(10, Math.round(fin - t)), depasse: true};
 }
 const TOURS_CONTROLE = 2;   // comme TOURS_MAX du serveur : après 2 corrections, la carte attend le client (« À revoir »)
 const elision = (p) => (/^[aeiouyéèêàâîôûh]/i.test(p) ? 'J’' : 'Je ') + p;
@@ -1060,7 +1065,7 @@ function messageCarte(t) {
 /** le bloc « moteur vidéo » d'une carte qui l'attend : ce qui se passe, l'erreur exacte (dépliable) et « Réparer le moteur » */
 function blocMoteur() {
 	const m = E.moteur || {};
-	if (m.travail) return `<div class="attente"><div class="spin"></div><span>Je prépare d’abord le moteur vidéo, rien n’est payé ; je reprends dès qu’il est prêt.</span>${barreAv(avTemps(m.depuis, 300))}</div>`;
+	if (m.travail) return `<div class="attente"><div class="spin"></div><span>Je prépare d’abord le moteur vidéo, rien n’est payé ; je reprends dès qu’il est prêt.</span>${barreAv(avTemps(m.depuis, m.prevu_s || 300))}</div>`;
 	if (!m.echec) return '';
 	return `<div class="message err"><b>Je n’ai pas pu préparer le moteur vidéo sur ton ordinateur.</b> Rien n’est payé. ${h((m.messages || []).join(' '))} Clique « Réparer le moteur » : je réessaie tout de suite, et ta vidéo repart toute seule dès qu’il marche.</div>
 		<div class="rangee"><button type="button" class="btn btn-craie" data-a="reparerMoteur">Réparer le moteur</button></div>
@@ -2877,7 +2882,7 @@ function panneauOrdinateur() {
 /** Coulisses › Aide : l'état du moteur vidéo, l'erreur exacte et « Vérifier et réparer le moteur vidéo » */
 function panneauMoteur() {
 	const m = E.moteur || {};
-	const etat = m.travail ? `<div class="attente"><div class="spin"></div>Je vérifie le moteur vidéo (et je le répare s’il le faut)…${barreAv(avTemps(m.depuis, 300))}</div>`
+	const etat = m.travail ? `<div class="attente"><div class="spin"></div>Je vérifie le moteur vidéo (et je le répare s’il le faut)…${barreAv(avTemps(m.depuis, m.prevu_s || 300))}</div>`
 		: m.ok ? `<p class="message ok">✓ Le moteur vidéo est prêt${m.essai?.date ? ` : vidéo d’essai réussie le ${h(new Date(m.essai.date).toLocaleString('fr-FR', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'}))}` : ''}.</p>`
 		: m.date ? `<p class="message err">✗ Le moteur vidéo n’est pas prêt. ${h((m.messages || []).join(' '))} Je ne paie aucune voix tant qu’il ne marche pas.</p>`
 		: '<p class="note">Pas encore vérifié.</p>';

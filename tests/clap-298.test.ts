@@ -115,7 +115,9 @@ describe("3. l'atelier de la voix", () => {
       const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-atelier-298-"));
       const F = path.join(d, "durees.json"); fs.writeFileSync(F, JSON.stringify(durees));
       const json = (f: string, x: any) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return x; } };
-      const bloc = entre(S, "const avAtelier = (c) =>", "function creerVoixAtelier(");
+      // 2.99 : les étapes d'une création sont avec l'avancement (elles servent aussi à la troupe) ; l'atelier les utilise
+      const bloc = entre(S, "const mediane = (L) =>", "/** un travail fini") + entre(S, "const medianeDuree = (cle) =>", "/** le temps habituel d'un travail")
+        + entre(S, "const avAtelier = (c) =>", "function creerVoixAtelier(");
       const noter = (cle: string, s: number) => { const t = json(F, {}); t[cle] = [...(t[cle] || []), Math.round(s)]; fs.writeFileSync(F, JSON.stringify(t)); };
       const A = new Function("path", "dossier", "json", "FICHIER_DUREES", "FICHIER_VOIX_LIBRE", "vitesseLecture", "noterDuree", bloc + "\nreturn {avancementAtelier, noterEtapesAtelier, dureeAtelierVoix, etapesAtelier};")(
         path, () => d, json, F, path.join(d, "voix-libre.json"), () => 0, noter);
@@ -143,7 +145,8 @@ describe("3. l'atelier de la voix", () => {
       r = av({etape: "relecture", essai: 1, depuis: 500}, 510);
       expect(r.detail).toMatch(/lit sa phrase d’essai/); expect(r.pct).toBe(Math.round(100 * 310 / 350));
       r = av({etape: "essai", essai: 1, essais: 5, depuis: 200}, 200 + 190 * 2);   // bien plus long que prévu : il le dit
-      expect(r).toMatchObject({texte: "plus long que prévu sur cet ordinateur", restant_s: null});
+      // 2.99 : et il recalcule le temps qui reste (la moitié de ce que l'étape a déjà pris, plus la relecture), sans se figer
+      expect(r).toMatchObject({depasse: true, restant_s: Math.round(190 * 0.05 + 380 * 0.5 + 50)});
       expect(r.pct).toBeLessThanOrEqual(97);
       r = av({etape: "chargement", depuis: 10}, 20, {total: 3, fait: 1, quand});
       expect(r.detail).toMatch(/voix 2 sur 3$/); expect(r.restant_s).toBe(350 - 10 + 350);

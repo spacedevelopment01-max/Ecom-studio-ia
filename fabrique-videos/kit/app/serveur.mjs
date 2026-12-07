@@ -417,7 +417,7 @@ function enAttente() {
 	for (const c of liste().comptes) for (const d of lire(c.id).demandes || []) if (d.statut === 'en_attente') L.push({...d, compte: d.compte || c.id});
 	return L.sort((a, b) => String(a.quand).localeCompare(String(b.quand)));
 }
-const ACTIONS = [[/voix\.py.*--extraits/, 'écoute les voix de ta bibliothèque'], [/voix\.py.*--voix-du-compte/, 'regarde les voix de ta bibliothèque'], [/voix\.py.*--oui/, 'enregistre la voix'], [/voix\.py/, 'calcule le prix de la voix'], [/ecriture\.py/, 'relit le texte'], [/medias\.py/, 'cherche des images'], [/verifier\.py/, 'vérifie la vidéo'], [/prepare\.py/, 'prépare la voix'], [/rendu\.py.*--brouillon/, 'fait un brouillon de la vidéo'],
+const ACTIONS = [[/noms\.py/, 'vérifie les noms'], [/voix_libre\.py.*--creer/, 'crée une voix'], [/voix_libre\.py/, 'choisit des voix'], [/voix\.py.*--extraits/, 'écoute les voix de ta bibliothèque'], [/voix\.py.*--voix-du-compte/, 'regarde les voix de ta bibliothèque'], [/voix\.py.*--oui/, 'enregistre la voix'], [/voix\.py/, 'calcule le prix de la voix'], [/ecriture\.py/, 'relit le texte'], [/medias\.py/, 'cherche des images'], [/verifier\.py/, 'vérifie la vidéo'], [/prepare\.py/, 'prépare la voix'], [/rendu\.py.*--brouillon/, 'fait un brouillon de la vidéo'],
 	[/rendu\.py/, 'monte la vidéo'], [/compilation\.py/, 'assemble la vidéo longue'], [/apercu\.py/, 'dessine'], [/etat\.py/, 'met la page à jour']];
 /** la limite du forfait Claude est atteinte : l'heure où il repart (lue dans le message de Claude, sinon dans une heure) */
 function repriseLimite(t) {
@@ -502,7 +502,7 @@ function claudeTache(consigne, id, poste = null, type = null) {
 		faireConfiance();
 		// --mcp-config : l'outil « recette » (app/recettes-mcp.mjs) qui donne les recettes de Clap, ouvertes en mémoire par ce serveur ;
 		// --strict-mcp-config : seulement lui (les autres outils de l'ordinateur ne s'en mêlent pas)
-		const p = lancer('claude', ['-p', '--settings', '.claude/settings.json', '--permission-mode', 'acceptEdits', '--mcp-config', 'app/mcp.json', '--strict-mcp-config', '--output-format', 'stream-json', '--verbose'], {...ENV_CLAUDE, CLAP_DEMANDE: String(id)});
+		const p = lancer('claude', ['-p', '--settings', '.claude/settings.json', '--permission-mode', 'acceptEdits', '--mcp-config', 'app/mcp.json', '--strict-mcp-config', '--output-format', 'stream-json', '--verbose'], {...ENV_CLAUDE, CLAP_DEMANDE: String(id), ...(poste?.avVoix ? {CLAP_AVANCEMENT_VOIX: poste.avVoix} : {})});
 		if (poste) poste.processus = p;
 		const limite = setTimeout(() => { journal('trop long, arrêt', id); tuer(p); }, 240 * 60000);   // 4 h : une voix gratuite sur le processeur peut prendre plus d'une heure
 		let tampon = '';
@@ -558,10 +558,13 @@ async function traiter(d, poste) {
 Si tu as besoin de son avis ou d'un accord qu'il n'a pas déjà donné (une dépense en plus), ne dépense rien : pose ta question en une phrase dans le mot de fin ; il te répondra par la page.
 La demande : ${JSON.stringify(d)}`;
 	const debut = Date.now();
+	// 2.99 : une voix créée pendant ce travail (troupe, voix demandées) dit son étape à la barre, comme dans l'atelier
+	if (d.type === 'troupe_voix' || d.type === 'voix_gratuites') { poste.avVoix = avCreation(d.compte); try { fs.unlinkSync(poste.avVoix); } catch {} }
 	const ctx = await claudeTache(consigne, d.id, poste, d.type);
 	noterConso(d.type, ctx, debut);
 	if (ctx.limite) { chef.pauseJusqua = ctx.limite.toISOString(); journal('limite du forfait Claude : pause jusqu’à', chef.pauseJusqua); }
-	if ((lire(d.compte).demandes || []).find((z) => z.id === d.id)?.statut === 'faite') noterDuree(cleDuree(d), (Date.now() - debut) / 1000);
+	if ((lire(d.compte).demandes || []).find((z) => z.id === d.id)?.statut === 'faite') noterDuree(cleDuree(d), (Date.now() - debut) / 1000, tailleTravail(d));
+	if (poste.avVoix) noterVoixCreee(poste, json(poste.avVoix, null));
 	modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
 		if (ctx.deconnecte || chef.arret || ctx.limite) y.statut = 'en_attente';   // déconnecté, Clap quitté ou limite du forfait atteinte : la demande reprendra
 		else if (!y.reponse || y.reponse === REPRISE || y.reponse === REFAIS_VOIX) {   // 2.94 : le mot de la reprise n'est pas une réponse (avant : erreur affichée avec « Je reprends ce travail »)
@@ -582,12 +585,26 @@ La demande : ${JSON.stringify(d)}`;
 }
 // ——— l'avancement : un pourcentage et le temps restant pour chaque travail. Le temps prévu vient des travaux du même genre
 // déjà faits sur CET ordinateur (donnees/durees.json : les 12 derniers), sinon d'une durée habituelle ; l'étape en cours
-// (d'après les commandes lancées) fixe un minimum, et la voix gratuite dit où elle en est, morceau par morceau. ———
+// (d'après les commandes lancées) fixe un minimum, et la voix gratuite dit où elle en est, morceau par morceau.
+// 2.99 (« Tu dois impérativement faire le nécessaire pour le temps indiqué pour les préparations car les clients vont râler »,
+// propriétaire, 7 décembre 2026 : sa troupe annonçait 5 minutes et restait à « 97 % · plus long que d’habitude » pendant plus
+// d'une heure) :
+// - chaque travail a sa TAILLE : la durée de la vidéo (une vidéo de 5 min ne s'écrit ni ne se monte comme une de 30 s), le
+//   nombre de voix à créer ; les temps notés le sont pour une taille 1, et le temps prévu est multiplié par la taille ;
+// - le RYTHME de l'ordinateur : chaque travail fini dit si cet ordinateur va plus vite ou moins vite que d'habitude (deux
+//   rythmes : le calcul fait par l'ordinateur — voix, montage — et l'écriture faite par Claude) ; un travail jamais fait ici
+//   prend ce rythme, et un seul travail déjà fait compte tout de suite (avant : il en fallait deux) ;
+// - de VRAIES ÉTAPES pour la troupe de voix (voix 2 sur 4, et l'essai en cours quand une voix se crée), la bande-annonce et les
+//   images de la chaîne ;
+// - plus jamais figée : au-delà du temps prévu, la barre continue de monter (90 à 97 %) et le temps restant est recalculé (au
+//   rythme des étapes déjà faites, sinon par paliers), avec « plus long que prévu ». ———
 const FICHIER_DUREES = path.join(D, 'durees.json');
 const DUREES_DEFAUT = {nouvelle_video: 480, payer_voix: 660, 'payer_voix:gratuite': 900, monter: 540, corriger: 480, controle: 300, bande_annonce: 540,
 	images_reseaux: 480, creer_style: 420, creer_personnage: 150, voix_gratuites: 480, autres_idees: 200, tendances: 300, prolonger_programme: 300, message: 120,
 	choisir_accroche: 180, compilation: 360, traduire: 720, verifier_kit: 240, extrait_voix: 60, autres_voix: 90, lire_resultats: 120,
-	ajuster_horaires: 150, bilan_stats: 240, resultats: 90, autre_musique: 240};
+	ajuster_horaires: 150, bilan_stats: 240, resultats: 90, autre_musique: 240,
+	// 2.99 : la troupe en voix prêtes (Claude choisit 4 voix et les range), les voix prêtes demandées, la réparation du moteur
+	troupe_voix: 240, 'voix_gratuites:pretes': 150, reparation: 300, 'reparation:essai': 360};
 // les étapes reconnues, et le pourcentage déjà atteint quand elles commencent
 const ETAPES = {
 	nouvelle_video: [[/cherche sur Internet|lit une page web/, 8], [/^écrit$/, 35], [/relit le texte/, 60], [/dessine/, 72], [/calcule le prix/, 90]],
@@ -596,14 +613,60 @@ const ETAPES = {
 	corriger: [[/écrit/, 15], [/brouillon/, 40], [/monte la vidéo/, 58], [/vérifie la vidéo/, 85]],
 	controle: [[/relit la vidéo/, 30]],
 	choisir_accroche: [[/relit le texte/, 60], [/calcule le prix/, 88]],
+	// 2.99 : la bande-annonce (les noms vérifiés, les voix, puis les couvertures des 3 idées, comptées une à une plus bas)
+	bande_annonce: [[/cherche sur Internet|lit une page web/, 5], [/vérifie les noms/, 20], [/choisit des voix|écoute les voix|regarde les voix|crée une voix/, 40], [/dessine/, 60]],
+	images_reseaux: [[/dessine/, 10]],
+	creer_style: [[/dessine/, 30]],
 };
 const REPRISE = 'Je reprends ce travail : il s’était arrêté avant la fin (rien n’est payé).';
 const REFAIS_VOIX = 'Je refais la voix : elle s’était arrêtée avant la fin (rien n’est payé).';
 const nombreVoix = (t) => [1, 2, 3].includes(Number(t?.nombre)) ? Number(t.nombre) : 3;   // voix gratuites demandées d'un coup (1 à 3)
-const cleDuree = (t) => t.type === 'payer_voix' && voixGratuite(t.compte) ? 'payer_voix:gratuite' : t.type === 'voix_gratuites' ? `voix_gratuites:${nombreVoix(t)}` : t.type;
-function noterDuree(cle, s) {
+/** la langue de la chaîne d'un travail ('fr' sans réglage) */
+function langueDe(c) { try { return reglagesDe(c).langue || 'fr'; } catch { return 'fr'; } }
+/** 2.99 : ce travail crée-t-il des voix (long), ou prend-il des voix prêtes (quelques secondes chacune) ? Depuis 2.98, la troupe
+ *  d'une chaîne en français se fait en voix prêtes ; on crée pour remplacer ou ajouter une voix, et dans une autre langue. */
+const troupeCree = (t) => !!(t.remplacer || t.ajouter) || langueDe(t.compte) !== 'fr';
+const voixGratuitesCree = (t) => !!(t.idee || t.atelier) || langueDe(t.compte) !== 'fr';
+/** combien de voix ce travail fait (troupe : 4, ou 1 pour remplacer ou ajouter) */
+const voixDuTravail = (t) => t.type === 'troupe_voix' ? (t.remplacer || t.ajouter ? 1 : 4) : nombreVoix(t);
+const cleDuree = (t) => t.type === 'payer_voix' && voixGratuite(t.compte) ? 'payer_voix:gratuite'
+	: t.type === 'voix_gratuites' ? (voixGratuitesCree(t) ? 'voix_gratuites:creation' : 'voix_gratuites:pretes')
+	: t.type === 'troupe_voix' ? (troupeCree(t) ? 'troupe_voix:creation' : 'troupe_voix')
+	: t.type === 'moteur' ? (t.essai ? 'reparation:essai' : 'reparation') : t.type;
+// la durée de chaque palier de vidéo (secondes, le milieu du palier), et la part du travail qui grandit avec la vidéo
+const SECONDES_PALIER = {tres_courte: 20, courte: 38, moyenne: 60, longue: 105, min3: 150, min4: 210, min5: 270};
+const PART_VARIABLE = {nouvelle_video: 0.4, choisir_accroche: 0.4, payer_voix: 0.75, 'payer_voix:gratuite': 0.85, monter: 0.6, corriger: 0.5, controle: 0.5, traduire: 0.6};
+// les travaux faits surtout par l'ordinateur (voix, montage) : leur rythme n'est pas celui de l'écriture
+const RYTHME_CALCUL = new Set(['payer_voix', 'payer_voix:gratuite', 'monter', 'corriger', 'controle', 'compilation', 'autre_musique', 'reparation', 'reparation:essai', 'verifier_kit']);
+const familleDuree = (cle) => RYTHME_CALCUL.has(cle) ? 'calcul' : 'ecriture';
+/** la durée (secondes) de la vidéo d'un travail : le palier demandé, sinon celui de la vidéo, sinon celui de la chaîne */
+function secondesVideo(t) {
+	let p = t?.duree;
+	if (!SECONDES_PALIER[p] && t?.compte) { try { const e = lire(t.compte); p = (t.video && e.videos?.[t.video]?.duree) || e.duree_videos; } catch {} }
+	return SECONDES_PALIER[p] || SECONDES_PALIER.courte;
+}
+/** la taille d'un travail : 1 pour une vidéo courte (ou un travail sans vidéo), plus pour une vidéo longue, le nombre de voix
+ *  pour une création de voix */
+function tailleTravail(t, cle = cleDuree(t)) {
+	if (/^(troupe_voix|voix_gratuites)(:|$)/.test(cle)) return voixDuTravail(t);
+	const part = PART_VARIABLE[cle] ?? PART_VARIABLE[t?.type]; if (part == null) return 1;
+	return Math.round(100 * ((1 - part) + part * secondesVideo(t) / SECONDES_PALIER.courte)) / 100;
+}
+const mediane = (L) => { const M = [...L].sort((a, b) => a - b); return M.length ? M[Math.floor(M.length / 2)] : null; };
+/** un travail fini : son temps est noté pour une taille 1 (12 derniers), et son rythme face au temps habituel (20 derniers) */
+function noterDuree(cle, s, taille = 1) {
 	if (!(s > 5 && s < 4 * 3600)) return;
-	try { const t = json(FICHIER_DUREES, {}); t[cle] = [...(t[cle] || []), Math.round(s)].slice(-12); ecrireJson(FICHIER_DUREES, t); } catch {}
+	const u = s / (Number(taille) > 0 ? Number(taille) : 1);
+	try {
+		const t = json(FICHIER_DUREES, {}); t[cle] = [...(t[cle] || []), Math.round(u)].slice(-12);
+		if (DUREES_DEFAUT[cle]) { const R = t._rythme || {}, f = familleDuree(cle); R[f] = [...(R[f] || []), Math.round(100 * u / DUREES_DEFAUT[cle]) / 100].slice(-20); t._rythme = R; }
+		ecrireJson(FICHIER_DUREES, t);
+	} catch {}
+}
+/** le rythme de cet ordinateur pour ce genre de travail : 1 = comme d'habitude, 2 = deux fois plus lent */
+function rythmeOrdi(cle, T = json(FICHIER_DUREES, {})) {
+	const m = mediane(T?._rythme?.[familleDuree(cle)] || []);
+	return m ? Math.min(6, Math.max(0.3, m)) : 1;
 }
 // la vitesse de la voix gratuite (secondes de calcul par seconde de voix), mesurée à l'installation par une phrase d'essai
 const vitesseVoixLibre = (v) => Number(v) || 0;
@@ -611,16 +674,69 @@ const vitesseVoixLibre = (v) => Number(v) || 0;
 const vitesseLecture = (f) => Number(f?.vitesse_lecture) > 0 ? Number(f.vitesse_lecture) : vitesseVoixLibre(f?.vitesse);
 // 2.95 : celle de la voix qui lit vraiment les vidéos (la voix qui joue le texte quand elle est prête, sinon Qwen)
 const vitesseActuelle = (f) => (f?.cosy?.etat === 'prete' && vitesseLecture(f.cosy)) || vitesseLecture(f);
-function dureePrevue(cle) {
-	const L = [...(json(FICHIER_DUREES, {})[cle] || [])].sort((a, b) => a - b);
-	if (L.length >= 2) return L[Math.floor(L.length / 2)];
-	// la voix gratuite : d'après la vitesse mesurée sur CET ordinateur à l'installation (secondes de calcul par seconde de voix)
+// ——— 2.98 : les étapes d'une création de voix (outils/voix_libre.py --creer écrit son étape dans le fichier nommé par
+// CLAP_AVANCEMENT_VOIX), avec le temps de chaque étape mesuré sur CET ordinateur (clés « atelier:… »). 2.99 : aussi pour les voix
+// créées par la troupe et les voix demandées à Clap (avant : un temps deviné) ———
+const medianeDuree = (cle) => mediane(json(FICHIER_DUREES, {})[cle] || []);
+/** le temps de chaque étape d'une création : mesuré ici, sinon d'après la vitesse de la voix gratuite sur cet ordinateur (mesuré
+ *  le 7 décembre 2026 sur 4 processeurs, vitesse 8,9 : chargement 95 s, premier essai 171 s, essai suivant 32 s) */
+function etapesAtelier() {
+	const f = json(FICHIER_VOIX_LIBRE, {}), v = Number(f.vitesse) || vitesseLecture(f) || 10;
+	return {chargement: medianeDuree('atelier:chargement') ?? 11 * v, essai1: medianeDuree('atelier:essai1') ?? 19 * v,
+		essai: medianeDuree('atelier:essai') ?? 4 * v, relecture: medianeDuree('atelier:relecture') ?? 30 + 2 * v};
+}
+/** le temps d'une voix créée, du début à la fin, quand tout va bien du premier essai */
+function dureeAtelierVoix() { const T = etapesAtelier(); return T.chargement + T.essai1 + T.relecture; }
+const TEXTES_ATELIER = {attente: 'j’attends mon tour : une autre voix se fabrique sur ton ordinateur', telechargement: 'je télécharge le créateur de voix (environ 4,3 Go, une seule fois)',
+	chargement: 'je prépare le créateur de voix', relecture: 'ta nouvelle voix lit sa phrase d’essai'};
+/** où en est la voix qui se crée (et = le fichier d'avancement) : {faitS, total (secondes de cette voix), detail, attend, long} */
+function etatCreation(et, maintenant, T = etapesAtelier()) {
+	const parVoix = T.chargement + T.essai1 + T.relecture, dans = et ? Math.max(0, maintenant - Number(et.quand)) : 0, k = Number(et?.essai) || 1;
+	let total = parVoix, faitS = 0, detail = 'je commence', long = false;
+	const borne = (d) => { if (dans > d * 1.5) long = true; return Math.min(dans, d * 0.95); };
+	switch (et?.etape) {
+		case 'attente': detail = TEXTES_ATELIER.attente; break;
+		case 'telechargement': detail = TEXTES_ATELIER.telechargement; break;
+		case 'chargement': detail = TEXTES_ATELIER.chargement; faitS = borne(T.chargement); break;
+		case 'essai':
+			total = parVoix + (k - 1) * T.essai;
+			faitS = T.chargement + (k > 1 ? T.essai1 + (k - 2) * T.essai : 0) + borne(k > 1 ? T.essai : T.essai1);
+			detail = k === 1 ? 'je crée ta voix (premier essai, le plus long)' : `nouvel essai (${k} sur ${et.essais || 5}) : le précédent n’était pas assez réussi`;
+			break;
+		case 'relecture': total = parVoix + (k - 1) * T.essai; faitS = total - T.relecture + borne(T.relecture); detail = TEXTES_ATELIER.relecture; break;
+		case 'fini': total = parVoix + (k - 1) * T.essai; faitS = total; detail = 'je range la voix'; break;
+	}
+	// une étape plus longue que prévu : le temps qui reste est recalculé (la moitié de ce qu'elle a déjà pris, au moins 30 s)
+	const reste = Math.max(0, total - faitS) + (long ? Math.max(30, dans * 0.5) : 0);
+	return {faitS, total, reste, detail, attend: ['attente', 'telechargement'].includes(et?.etape), long, parVoix};
+}
+/** les étapes d'une voix créée sont notées (pour les prochaines) : chaque étape dure jusqu'à la suivante, ou jusqu'à fin */
+function noterEtapesCreation(H, fin = Date.now() / 1000) {
+	for (let i = 0; i < (H || []).length; i++) {
+		const [etape, t, essai] = H[i], d = (H[i + 1]?.[1] ?? fin) - t;
+		const cle = etape === 'chargement' ? 'atelier:chargement' : etape === 'essai' ? (essai > 1 ? 'atelier:essai' : 'atelier:essai1') : etape === 'relecture' ? 'atelier:relecture' : null;
+		if (cle && d > 0.5) noterDuree(cle, d);
+	}
+}
+/** le temps habituel d'un travail de taille 1, avant toute mesure de ce travail ici ; rythme = s'il faut encore lui appliquer le
+ *  rythme de l'ordinateur (pas pour les voix : elles partent déjà de la vitesse mesurée ici) */
+function dureeHabituelle(cle) {
+	if (cle === 'troupe_voix:creation' || cle === 'voix_gratuites:creation') return {s: 30 + dureeAtelierVoix(), rythme: false};
 	const v = vitesseActuelle(json(FICHIER_VOIX_LIBRE, {}));
+	// avant 2.99, « voix_gratuites » et « voix_gratuites:n » : n voix créées
 	const nv = /^voix_gratuites(?::([123]))?$/.exec(cle);
-	if (nv && v) return 120 + Number(nv[1] || 3) * (60 + 15 * v * 2);   // n voix de ~15 s, avec le modèle qui crée (plus lourd)
-	if (nv) return Math.round(DUREES_DEFAUT.voix_gratuites * (0.4 + 0.2 * Number(nv[1] || 3)));
-	if (v && cle === 'payer_voix:gratuite') return DUREES_DEFAUT.payer_voix + 40 * v;   // ~40 s de voix
-	return DUREES_DEFAUT[cle] || 300;
+	if (nv) return {s: v ? 120 + Number(nv[1] || 3) * (60 + 15 * v * 2) : Math.round(DUREES_DEFAUT.voix_gratuites * (0.4 + 0.2 * Number(nv[1] || 3))), rythme: false};
+	if (cle === 'voix_gratuites:pretes') return {s: 60 + 30, rythme: true};
+	if (v && cle === 'payer_voix:gratuite') return {s: DUREES_DEFAUT.payer_voix + 40 * v, rythme: false};   // ~40 s de voix
+	return {s: DUREES_DEFAUT[cle] || 300, rythme: true};
+}
+/** le temps prévu d'un travail (secondes) : la médiane de ceux faits ici (dès le premier, mêlé au temps habituel), sinon le
+ *  temps habituel au rythme de cet ordinateur ; multiplié par la taille du travail */
+function dureePrevue(cle, taille = 1) {
+	const T = json(FICHIER_DUREES, {}), L = T[cle] || [], h = dureeHabituelle(cle);
+	const habituel = h.s * (h.rythme ? rythmeOrdi(cle, T) : 1);
+	const u = L.length >= 2 ? mediane(L) : L.length === 1 ? (L[0] + habituel) / 2 : habituel;
+	return Math.round(u * (Number(taille) > 0 ? Number(taille) : 1));
 }
 /** le temps restant d'une voix gratuite d'après ses morceaux : la durée moyenne d'un morceau déjà fait, sur cet ordinateur,
  * fois les morceaux qui restent, moins le temps déjà passé sur le morceau en cours ; null avant le premier morceau (le modèle se
@@ -636,21 +752,71 @@ function restantMorceaux(a, maintenant, vitesse = 0) {
 	return Math.max(10, Math.round(parUnite * (total - fait) - Math.max(0, maintenant - derniere)));
 }
 const pctMorceaux = (a) => Math.round(Math.min(97, Math.max(2, 100 * (a.car_total ? (Number(a.car_fait) || 0) / a.car_total : a.fait / a.total))));
-/** {pct, restant_s (null : presque fini), detail} pour un poste au travail */
+/** 2.99 : la barre d'un travail qui a un temps prévu. Jusqu'au temps prévu : 2 à 90 % et le temps qui reste. Au-delà, jamais
+ *  figée : elle continue de monter doucement (90 à 97 %) et le temps restant est recalculé par paliers d'un quart du temps
+ *  prévu (au moins une minute), avec depasse = true (« plus long que prévu »). */
+function barreTemps(ecoule, prevue) {
+	prevue = Math.max(10, Number(prevue) || 300); ecoule = Math.max(0, ecoule);
+	if (ecoule <= prevue) return {pct: Math.round(Math.max(2, 90 * ecoule / prevue)), restant_s: Math.max(10, Math.round(prevue - ecoule))};
+	const pas = Math.max(60, prevue / 4), fin = prevue + (Math.floor((ecoule - prevue) / pas) + 1) * pas;
+	return {pct: Math.round(Math.min(97, 90 + 7 * (1 - Math.exp(-(ecoule - prevue) / prevue)))), restant_s: Math.max(10, Math.round(fin - ecoule)), depasse: true};
+}
+/** les fichiers d'un dossier faits depuis ce travail (test sur le nom ; sous = un fichier dans chaque sous-dossier) */
+function faitsDepuis(dir, test, depuisMs, sous = null) {
+	let n = 0;
+	try { for (const f of fs.readdirSync(dir)) { if (!test(f)) continue; try { if (fs.statSync(path.join(dir, f, ...(sous ? [sous] : []))).mtimeMs > depuisMs) n++; } catch {} } } catch {}
+	return n;
+}
+const avCreation = (c) => path.join(dossier(c), 'voix_creation_avancement.json');
+/** une voix créée pendant un travail est finie (étape « fini ») : ses étapes sont notées une seule fois */
+function noterVoixCreee(p, et) {
+	if (et?.etape !== 'fini' || !et.pid) return;
+	p.notes = p.notes || new Set(); if (p.notes.has(et.pid)) return;
+	p.notes.add(et.pid); noterEtapesCreation(et.etapes || []);
+}
+/** {pct, restant_s (null : en attente, sans compte à rebours), detail, depasse?, texte?} pour un poste au travail */
 function avancementPoste(p) {
 	const t = p.travail; if (!t || !p.depuis) return null;
 	const cle = t.type === 'controle' ? 'controle' : cleDuree(t);
-	if (!p.prevue) p.prevue = dureePrevue(cle);
-	const ecoule = (Date.now() - new Date(p.depuis).getTime()) / 1000;
-	for (const [r, x] of ETAPES[t.type] || []) if (r.test(p.derniere || '')) p.plancher = Math.max(p.plancher || 0, x);
+	if (!p.prevue) p.prevue = dureePrevue(cle, tailleTravail(t, cle));
+	const depuisMs = new Date(p.depuis).getTime(), maintenant = Date.now(), ecoule = (maintenant - depuisMs) / 1000;
+	for (const [r, x] of ETAPES[t.type] || []) if (r.test(p.derniere || '') && x > (p.plancher || 0)) { p.plancher = x; p.plancherA = maintenant; }
+	const monter = (x) => { if (x > (p.plancher || 0)) { p.plancher = x; p.plancherA = maintenant; } };
 	let detail = null;
-	// la création de voix gratuites : le nombre de voix déjà créées pendant ce travail (3 en tout)
-	if (t.type === 'voix_gratuites') {
-		const dv = path.join(dossier(t.compte), 'voix'); let n = 0;
-		try { for (const v of fs.readdirSync(dv)) { try { if (v.startsWith('q-') && fs.statSync(path.join(dv, v, 'voix.json')).mtimeMs > new Date(p.depuis).getTime()) n++; } catch {} } } catch {}
-		const total = nombreVoix(t); n = Math.min(total, n);
-		detail = n < total ? (total === 1 ? 'je crée ta voix' : `voix ${n + 1} sur ${total}`) : total === 1 ? 'je range ta voix' : 'je range tes voix';
-		p.plancher = Math.max(p.plancher || 0, 5 + Math.round(90 * n / total));
+	// les voix : la troupe de la chaîne, ou les voix demandées à Clap. Chaque voix rangée compte ; une voix qui se crée dit son
+	// étape (voix_libre.py --creer), et le temps restant se recalcule voix par voix
+	if (t.type === 'voix_gratuites' || t.type === 'troupe_voix') {
+		const total = voixDuTravail(t), n = Math.min(total, faitsDepuis(path.join(dossier(t.compte), 'voix'), (v) => v.startsWith('q-'), depuisMs, 'voix.json'));
+		const x = json(avCreation(t.compte), null), et = x && Number(x.quand) * 1000 >= depuisMs - 2000 ? x : null;
+		const troupe = t.type === 'troupe_voix', une = total === 1;
+		if (et) noterVoixCreee(p, et);
+		if (et && n < total && et.etape !== 'fini') {
+			// une voix se crée en ce moment : son étape, puis les voix qui restent (créées, ou prêtes quand la troupe se fait en voix prêtes)
+			const T = etapesAtelier(), E = etatCreation(et, maintenant / 1000, T), cree = troupe ? troupeCree(t) : true;
+			const suite = (total - n - 1) * (cree ? E.parVoix + 30 : 30);
+			const reste = E.reste + suite + 20, pct = Math.round(Math.min(97, Math.max(2, 100 * (n + E.faitS / E.total) / total)));
+			detail = E.detail + (une ? '' : ` · voix ${n + 1} sur ${total}`);
+			if (E.attend) return {pct, restant_s: null, detail, texte: et.etape === 'attente' ? 'en attente' : 'téléchargement'};
+			p.pctVu = Math.max(p.pctVu || 0, pct);
+			return {pct: p.pctVu, restant_s: Math.max(10, Math.round(reste)), detail, ...(E.long ? {depasse: true} : {})};
+		}
+		const cree = troupe ? troupeCree(t) : voixGratuitesCree(t);
+		detail = n < total ? (une ? (troupe ? 'je crée la nouvelle voix' : cree ? 'je crée ta voix' : 'je choisis ta voix') : `voix ${n + 1} sur ${total}`) : troupe ? 'je range ta troupe' : une ? 'je range ta voix' : 'je range tes voix';
+		if (t.type === 'voix_gratuites' && n < total && !une && !voixGratuitesCree(t)) detail = `je choisis tes voix (${n + 1} sur ${total})`;
+		monter(5 + Math.round(85 * n / total));
+	}
+	if (t.type === 'bande_annonce' && /dessine/.test(p.derniere || '')) {
+		// les couvertures des 3 premières idées, une à une
+		const k = Math.min(3, faitsDepuis(path.join(dossier(t.compte), 'idees'), () => true, depuisMs, 'couverture.png'));
+		detail = k < 3 ? `couverture de l’idée ${k + 1} sur 3` : 'je range ta bande-annonce'; monter(60 + 10 * k);
+	}
+	if (t.type === 'images_reseaux') {
+		const k = Math.min(6, faitsDepuis(path.join(dossier(t.compte), 'reseaux'), (f) => /^(profil|banniere)-\d+\.png$/.test(f), depuisMs));
+		if (k || /dessine/.test(p.derniere || '')) { detail = k < 6 ? `image ${k + 1} sur 6` : 'je range tes images'; monter(10 + Math.round(80 * k / 6)); }
+	}
+	if (t.type === 'creer_style') {
+		const k = Math.min(3, faitsDepuis(path.join(dossier(t.compte), 'style', 'propositions'), (f) => /^apercu\d+\.png$|^\d+\.png$/.test(f), depuisMs));
+		if (k) { detail = k < 3 ? `mascotte ${k + 1} sur 3` : 'je range tes mascottes'; monter(30 + 20 * k); }
 	}
 	if (t.video && /enregistre la voix/.test(p.derniere || '')) {
 		const a = json(path.join(dossier(t.compte), 'videos', t.video, 'voix_libre_avancement.json'), null);
@@ -663,12 +829,20 @@ function avancementPoste(p) {
 				const r = restantMorceaux(a, Date.now() / 1000, vitesseLecture(json(FICHIER_VOIX_LIBRE, {})));
 				return {pct: pctMorceaux(a), restant_s: r, detail: a.fait ? detail : 'je prépare la voix gratuite (morceau 1 sur ' + a.total + ')'};
 			}
-			p.plancher = Math.max(p.plancher || 0, 4 + 32 * a.fait / a.total);
+			monter(4 + 32 * a.fait / a.total);
 		}
 	}
-	const pct = Math.round(Math.min(97, Math.max(2, p.plancher || 0, 100 * ecoule / p.prevue)));
-	const restant = ecoule > p.prevue * 1.1 ? null : Math.max(10, Math.round(Math.max(p.prevue - ecoule, p.prevue * (100 - pct) / 100)));
-	return {pct, restant_s: restant, detail};
+	const b = barreTemps(ecoule, p.prevue), plancher = p.plancher || 0;
+	let pct = Math.max(b.pct, Math.round(plancher)), restant = b.restant_s, depasse = !!b.depasse;
+	// l'étape en cours peut être plus loin que le temps : le temps restant suit alors l'étape (échelle de 90 % jusqu'au temps prévu)
+	if (!depasse) restant = Math.max(10, Math.min(restant, Math.round(p.prevue * (90 - Math.min(90, pct)) / 90)));
+	else if (plancher >= 15 && p.plancherA) {
+		// plus long que prévu : au rythme des étapes déjà faites (le temps pris pour arriver à l'étape en cours)
+		const parPct = (p.plancherA - depuisMs) / 1000 / plancher, r = parPct * (100 - plancher) - (maintenant - p.plancherA) / 1000;
+		if (r > 30) restant = Math.round(r);
+	}
+	pct = Math.min(97, pct); p.pctVu = Math.max(p.pctVu || 0, pct);
+	return {pct: p.pctVu, restant_s: restant, detail, ...(depasse ? {depasse: true} : {})};
 }
 // ——— la voix gratuite fabriquée par Clap lui-même (2.88). Elle prend souvent plus de 10 minutes sur un ordinateur sans carte
 // graphique ; lancée par Claude, elle était coupée au bout de 10 minutes (la limite de ses commandes) et la vidéo finissait sur
@@ -746,8 +920,7 @@ function gardeVoix(fichier, arreter, maintenant = () => Date.now() / 1000) {
 /** un travail sans étapes connues (installation, copie de voix, réparation) : le temps écoulé sur le temps habituel */
 function avancementTemps(depuis, prevue) {
 	if (!depuis) return null;
-	const ecoule = (Date.now() - new Date(depuis).getTime()) / 1000;
-	return {pct: Math.round(Math.min(97, Math.max(2, 100 * ecoule / prevue))), restant_s: ecoule > prevue * 1.1 ? null : Math.max(10, Math.round(prevue - ecoule))};
+	return barreTemps((Date.now() - new Date(depuis).getTime()) / 1000, prevue);
 }
 
 // ——— le contrôleur : chaque vidéo finie est relue avant d'être montrée comme prête ou publiée ———
@@ -1937,51 +2110,21 @@ function videoOccupee(c, id) {
 // suivait la durée habituelle des voix gratuites (souvent des voix prêtes, prises en une minute) : « 3 minutes » annoncées, puis
 // 97 % pendant 20 minutes (7 décembre 2026). ———
 const avAtelier = (c) => path.join(dossier(c), 'voix_atelier_avancement.json');
-function medianeDuree(cle) { const L = [...(json(FICHIER_DUREES, {})[cle] || [])].sort((a, b) => a - b); return L.length ? L[Math.floor(L.length / 2)] : null; }
-/** le temps de chaque étape d'une création : mesuré ici, sinon d'après la vitesse de la voix gratuite sur cet ordinateur (mesuré
- *  le 7 décembre 2026 sur 4 processeurs, vitesse 8,9 : chargement 95 s, premier essai 171 s, essai suivant 32 s) */
-function etapesAtelier() {
-	const f = json(FICHIER_VOIX_LIBRE, {}), v = Number(f.vitesse) || vitesseLecture(f) || 10;
-	return {chargement: medianeDuree('atelier:chargement') ?? 11 * v, essai1: medianeDuree('atelier:essai1') ?? 19 * v,
-		essai: medianeDuree('atelier:essai') ?? 4 * v, relecture: medianeDuree('atelier:relecture') ?? 30 + 2 * v};
-}
-/** le temps d'une voix créée dans l'atelier, du début à la fin, quand tout va bien du premier essai */
-function dureeAtelierVoix() { const T = etapesAtelier(); return T.chargement + T.essai1 + T.relecture; }
-const TEXTES_ATELIER = {attente: 'j’attends mon tour : une autre voix se fabrique sur ton ordinateur', telechargement: 'je télécharge le créateur de voix (environ 4,3 Go, une seule fois)',
-	chargement: 'je prépare le créateur de voix', relecture: 'ta nouvelle voix lit sa phrase d’essai'};
+// medianeDuree, etapesAtelier, dureeAtelierVoix et etatCreation : avec l'avancement (2.99, aussi pour la troupe)
 /** {pct, restant_s, detail, texte?} de l'atelier en cours (A = voix_atelier) */
 function avancementAtelier(c, A, maintenant = Date.now() / 1000) {
-	const n = A.total || 1, fait = Math.min(n - 1, A.fait || 0), T = etapesAtelier(), parVoix = T.chargement + T.essai1 + T.relecture;
+	const n = A.total || 1, fait = Math.min(n - 1, A.fait || 0);
 	const x = json(avAtelier(c), null), et = x && Number(x.quand) >= new Date(A.quand).getTime() / 1000 - 2 ? x : null;
-	const dans = et ? Math.max(0, maintenant - Number(et.quand)) : 0, k = Number(et?.essai) || 1;
-	let total = parVoix, faitS = 0, detail = 'je commence', long = false;
-	const borne = (d) => { if (dans > d * 1.5) long = true; return Math.min(dans, d * 0.95); };
-	switch (et?.etape) {
-		case 'attente': detail = TEXTES_ATELIER.attente; break;
-		case 'telechargement': detail = TEXTES_ATELIER.telechargement; break;
-		case 'chargement': detail = TEXTES_ATELIER.chargement; faitS = borne(T.chargement); break;
-		case 'essai':
-			total = parVoix + (k - 1) * T.essai;
-			faitS = T.chargement + (k > 1 ? T.essai1 + (k - 2) * T.essai : 0) + borne(k > 1 ? T.essai : T.essai1);
-			detail = k === 1 ? 'je crée ta voix (premier essai, le plus long)' : `nouvel essai (${k} sur ${et.essais || 5}) : le précédent n’était pas assez réussi`;
-			break;
-		case 'relecture': total = parVoix + (k - 1) * T.essai; faitS = total - T.relecture + borne(T.relecture); detail = TEXTES_ATELIER.relecture; break;
-	}
+	const E = etatCreation(et, maintenant);
+	let detail = E.detail;
 	if (n > 1) detail += ` · voix ${fait + 1} sur ${n}`;
-	const pct = Math.round(Math.min(97, Math.max(2, 100 * (fait + faitS / total) / n)));
-	const attend = ['attente', 'telechargement'].includes(et?.etape);
-	const restant = attend || long ? null : Math.max(10, Math.round(total - faitS + (n - fait - 1) * parVoix));
-	return {pct, restant_s: restant, detail, ...(attend ? {texte: et.etape === 'attente' ? 'en attente' : 'téléchargement'} : long ? {texte: 'plus long que prévu sur cet ordinateur'} : {})};
+	const pct = Math.round(Math.min(97, Math.max(2, 100 * (fait + E.faitS / E.total) / n)));
+	if (E.attend) return {pct, restant_s: null, detail, texte: et.etape === 'attente' ? 'en attente' : 'téléchargement'};
+	// 2.99 : plus long que prévu, la barre ne se fige plus : le temps restant est recalculé, avec « plus long que prévu »
+	return {pct, restant_s: Math.max(10, Math.round(E.reste + (n - fait - 1) * E.parVoix)), detail, ...(E.long ? {depasse: true} : {})};
 }
 /** une voix de l'atelier vient d'arriver : le temps réel de chacune de ses étapes est noté (pour les prochaines) */
-function noterEtapesAtelier(c) {
-	const H = json(avAtelier(c), {})?.etapes || [], fin = Date.now() / 1000;
-	for (let i = 0; i < H.length; i++) {
-		const [etape, t, essai] = H[i], d = (H[i + 1]?.[1] ?? fin) - t;
-		const cle = etape === 'chargement' ? 'atelier:chargement' : etape === 'essai' ? (essai > 1 ? 'atelier:essai' : 'atelier:essai1') : etape === 'relecture' ? 'atelier:relecture' : null;
-		if (cle && d > 0.5) noterDuree(cle, d);
-	}
-}
+function noterEtapesAtelier(c) { noterEtapesCreation(json(avAtelier(c), {})?.etapes || []); }
 function creerVoixAtelier(c, choix, nombre, nom) {
 	if (!ATELIER_VOIX) return {erreur: 'L’atelier de la voix manque : mets Clap à jour.'};
 	if (!voixLibrePrete()) return {erreur: 'Installe d’abord la voix gratuite (juste au-dessus).'};
@@ -2077,6 +2220,7 @@ function moteurPret() { const m = resultatMoteur(); return !!(m && m.ok === true
 function etatMoteur() {
 	const m = resultatMoteur() || {}, aJour = m.version === versionClap();
 	return {ok: !!(m.ok && aJour && !moteur.travail), travail: moteur.travail, depuis: moteur.depuis, date: m.date || null,
+		prevu_s: moteur.travail ? dureePrevue(moteur.essai ? 'reparation:essai' : 'reparation') : null,
 		echec: !moteur.travail && aJour && m.ok === false && (!!moteur.echecA || (m.reparation?.ok === false && m.reparation.date === m.date)),
 		manque: m.manque || [], messages: m.messages || [], details: m.details || [], erreur: m.erreur || '', reparation: m.reparation || null,
 		essai: m.essai?.date ? {ok: !!m.essai.ok, date: m.essai.date, duree_s: m.essai.duree_s || null} : null};
@@ -2103,10 +2247,12 @@ let reparationEnCours = null;
 function lancerReparation({force = false, essai = false} = {}) {
 	if (reparationEnCours) return reparationEnCours;
 	if (!force && moteur.echecA && Date.now() - moteur.echecA < 30 * 60000) return Promise.resolve(null);
-	moteur.travail = 'reparation'; moteur.depuis = new Date().toISOString();
+	moteur.travail = 'reparation'; moteur.depuis = new Date().toISOString(); moteur.essai = !!essai;
 	const avant = resultatMoteur(), etaitPret = !!(avant?.ok && avant.version === versionClap());
 	journal('moteur : contrôle et réparation si besoin', essai ? '(avec rendu d’essai)' : '');
 	reparationEnCours = lancerMoteur(['--reparer', ...(essai ? ['--essai'] : [])], 120).then(({r, err}) => {
+		// 2.99 : le temps réel de ce contrôle est noté (la barre du moteur suit ensuite celui de cet ordinateur, plus 5 minutes fixes)
+		if (r && moteur.depuis) noterDuree(essai ? 'reparation:essai' : 'reparation', (Date.now() - new Date(moteur.depuis).getTime()) / 1000);
 		moteur.travail = null; moteur.depuis = null; reparationEnCours = null;
 		const ok = !!(r && r.ok), repare = !!r?.reparation?.faite?.length;
 		journal('moteur :', ok ? 'prêt' : 'PAS PRÊT', r ? (r.manque || []).join(',') : String(err).slice(-300), repare ? 'réparé : ' + r.reparation.faite.join(', ') : '');
