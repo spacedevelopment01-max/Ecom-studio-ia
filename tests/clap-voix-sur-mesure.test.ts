@@ -80,9 +80,11 @@ describe("les voix ElevenLabs sur mesure (3.01)", () => {
   });
 });
 
-describe("Clap 3.01", () => {
-  it("la version et sa note disent les gestes et les voix sur mesure", () => {
-    expect(fs.readFileSync(path.join(KIT, "VERSION"), "utf8").trim()).toBe("3.01");
+describe("Clap 3.01 et 3.02", () => {
+  it("la version et ses notes disent les gestes et les voix sur mesure, créées avec le modèle le plus récent", () => {
+    expect(fs.readFileSync(path.join(KIT, "VERSION"), "utf8").trim()).toBe("3.02");
+    expect(fs.readFileSync(path.join(KIT, "outils", "voix.py"), "utf8")).toMatch(/^DESSIN_MODELE = 'eleven_ttv_v3'/m);
+    expect(fs.readFileSync(path.join(KIT, "vendeur", "notes.txt"), "utf8")).toMatch(/^3\.02 — .*modèle le plus récent d’ElevenLabs/m);
     expect(fs.readFileSync(path.join(KIT, "vendeur", "notes.txt"), "utf8")).toMatch(/^3\.01 — .*30 gestes du quotidien.*3 voix ElevenLabs sur mesure/m);
   });
 });
