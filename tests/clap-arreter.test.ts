@@ -110,7 +110,7 @@ print(json.dumps({'vus': vus, 'reste': os.listdir(voix.RACINE / 'donnees' / 'pai
       expect(P.match(new RegExp(`^\\s*${nom}: `, "gm"))?.length, nom).toBe(1);
   });
   it("la version 3.03, sa note, et une salle de montage qui dit clairement que c'est arrêté (un seul « Reprendre »)", () => {
-    expect(lire("VERSION").trim()).toBe("3.03");
+    expect(Number(lire("VERSION").trim())).toBeGreaterThanOrEqual(3.03);
     expect(lire("vendeur/notes.txt")).toMatch(/^3\.03 — .*« Arrêter ».*« Reprendre »/m);
     expect(P).toMatch(/arr \? 'Arrêtée' :/);
     expect(P).toMatch(/!t && !attendMoteur && !arr && c === 2\)/);

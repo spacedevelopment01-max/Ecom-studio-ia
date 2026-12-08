@@ -907,12 +907,21 @@ const surOrdi = (quoi) => `<div class="ordi"><span><b>À faire sur l’ordinateu
 
 let quitte = false;
 let erreurAffichage = '', versionVue = '';
+// 3.04 : la page se rafraîchit toutes les 2,5 s ; une réponse partie avant un changement de chaîne (ou doublée par une plus
+// récente) arrivait après lui et remettait l'ancienne chaîne (« quand je clique sur une chaîne ça saute entre les autres »).
+// Une réponse s'affiche seulement si elle est pour la chaîne encore choisie et plus récente que celle déjà affichée (jamais
+// « seulement la dernière » : sur un ordinateur lent, chaque réponse arrive après le départ de la suivante).
+let tourCharge = 0, tourAffiche = 0;
 async function charger() {
 	if (quitte) { $('#contenu').innerHTML = '<div class="env vue"><div class="panneau" style="max-width:560px"><h2>Clap est fermé</h2><p class="sous">Tu peux fermer cette fenêtre. Pour le rouvrir : l’icône Clap (Bureau, menu Démarrer ou Applications).</p></div></div>'; return; }
 	try {
+		const tour = ++tourCharge, demande = compteChoisi;
 		const r = await fetch('/api/etat' + (compteChoisi ? '?compte=' + encodeURIComponent(compteChoisi) : ''), {signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined});
+		if (tour < tourAffiche || demande !== compteChoisi) return;
 		if (r.status === 403) { $('#contenu').innerHTML = `<div class="env vue"><div class="message err">${h((await r.json().catch(() => ({}))).erreur || 'Accès refusé.')}</div></div>`; return; }
-		E = await r.json(); compteChoisi = E.compte;
+		const lu = await r.json();
+		if (tour < tourAffiche || demande !== compteChoisi) return;
+		tourAffiche = tour; E = lu; compteChoisi = E.compte;
 		// Clap vient d'être mis à jour (une autre version répond) : la page se recharge pour prendre la nouvelle
 		if (E.version && versionVue && E.version !== versionVue) { location.reload(); return; } if (E.version) versionVue = E.version;
 		proposerMaj();
