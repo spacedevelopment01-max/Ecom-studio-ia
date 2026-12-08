@@ -71,7 +71,7 @@ describe("la limite du forfait Claude : pause, puis reprise toute seule", () => 
     expect(x).toBeGreaterThan(59 * 60000);
   });
   it("la demande attend (rien n'est perdu), Clap ne lance rien avant l'heure, et la page le dit", () => {
-    expect(s).toMatch(/if \(ctx\.deconnecte \|\| chef\.arret \|\| ctx\.limite\) y\.statut = 'en_attente'/);
+    expect(s).toMatch(/if \(ctx\.deconnecte \|\| chef\.arret \|\| chef\.coupe \|\| ctx\.limite\) y\.statut = 'en_attente'/);
     expect(s).toMatch(/if \(chef\.pauseJusqua\) \{ if \(Date\.now\(\) < new Date\(chef\.pauseJusqua\)\.getTime\(\)\)/);
     expect(p).toMatch(/Ton forfait Claude a atteint sa limite pour l’instant\.<\/b> Je reprends tout seul à \$\{heureReprise\(\)\}/);
   });

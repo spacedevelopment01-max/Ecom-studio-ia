@@ -26,7 +26,7 @@ describe("la voix gratuite d'une vidéo est faite par Clap lui-même, sans la li
   });
   it("une voix qui dure n'est plus prise de force au bout de 90 minutes, et l'avancement d'une voix arrêtée est effacé", () => {
     const Y = fs.readFileSync(path.join(KIT, "outils/systeme.py"), "utf8");
-    expect(Y).toContain("> (5 * 3600 if quoi == 'voix' else 90 * 60)");
+    expect(Y).toContain("> (5 * 3600 if quoi in ('voix', 'lourd') else 90 * 60)");
     expect(V).toContain("AV.unlink(missing_ok=True)   # celui d'une voix arrêtée en route");
   });
   it("l'essai de l'installation lit une voix prête de Clap (une seule voix à calculer)", () => {

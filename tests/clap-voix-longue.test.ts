@@ -11,7 +11,7 @@ const S = fs.readFileSync(path.resolve(import.meta.dirname, "../fabrique-videos/
 describe("les longues voix gratuites ne font plus échouer la demande", () => {
   it("Claude attend une commande jusqu'à 3 h, sans la passer en arrière-plan", () => {
     expect(S).toContain("BASH_DEFAULT_TIMEOUT_MS: '10800000', BASH_MAX_TIMEOUT_MS: '10800000', CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR: '1', CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'");
-    expect(S).toContain("tuer(p); }, 240 * 60000);");
+    expect(S).toContain("if (minutes >= 240 || Date.now() - t0 > 24 * 3600e3) { clearInterval(limite); journal('trop long, arrêt', id); tuer(p); } }, 60000);");   // 3.04 : 4 h de travail, l'attente de son tour ne compte pas
   });
   it("une demande finie sans état : la voix sur le disque part au montage, la voix gratuite repart une fois, la payante jamais", () => {
     expect(S).toContain("journal('demande finie sans état'");

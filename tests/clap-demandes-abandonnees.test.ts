@@ -20,6 +20,6 @@ describe("les demandes abandonnées reprennent", () => {
     expect(etat.demandes[2].reponse).toContain("s’est arrêtée plusieurs fois");
   });
   it("le chef d'orchestre les reprend chaque minute", () => {
-    expect(s).toContain("if (Date.now() - pilote > 60000) { pilote = Date.now(); reprendreAbandonnees();");
+    expect(s).toContain("if (Date.now() - pilote > 60000) { pilote = Date.now(); for (const c of liste().comptes) try { realignerVoix(c.id); } catch {} reprendreAbandonnees();");
   });
 });

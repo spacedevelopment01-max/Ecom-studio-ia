@@ -204,7 +204,7 @@ describe("la page reste vivante et garde ce qu'il a ouvert ou tapé (2.94)", () 
     expect(P).toContain('id="aj_email" data-g="aj_email"');
   });
   it("les refus du serveur se disent (mise à jour, chaîne) ; un créneau passé n'est plus « prévu »", () => {
-    expect(P).toContain("majLancer: async () => { const j = await poster('/api/maj', {}); if (j.erreur) return;");
+    expect(P).toContain("if (j.code === 409 || j.erreur) { dire(j.message || j.erreur || 'Ça n’a pas marché.', true); return charger(); }");   // 3.04
     expect(P).toContain("dire('Cette chaîne n’existe plus. Recharge la page.', true)");
     expect(P).toContain("momentCreneau(x.jour, x.heure) > Date.now())");
   });
@@ -212,7 +212,8 @@ describe("la page reste vivante et garde ce qu'il a ouvert ou tapé (2.94)", () 
 
 describe("pas de mise à jour pendant un travail, et retour en arrière si elle est coupée (2.94)", () => {
   it("le serveur refuse la mise à jour tant que Clap travaille", () => {
-    expect(S).toMatch(/const occupe = occupation\(\);\s*if \(occupe\) return envoyer\(res, 409/);
+    // 3.04 : refusée sans accord ; avec « Mettre à jour quand même », le travail des vidéos s'arrête et reprend après
+    expect(S).toMatch(/const occupe = occupation\(\);\s*if \(occupe\) \{[\s\S]*?if \(!forcer \|\| !forcable \|\| paye\) return envoyer\(res, 409/);
     expect(fonction(S, "function occupation()", "\n}")).toContain("chef.postes.size");
   });
   const essai = (casser: boolean) => py(`import mise_a_jour as M, pathlib, tempfile, shutil
