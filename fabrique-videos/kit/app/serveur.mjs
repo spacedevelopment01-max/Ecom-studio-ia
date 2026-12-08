@@ -369,7 +369,17 @@ function marquerPubliee(v, publiee) {
 // (3 « postes ») : l'écriture, les recherches et les images de plusieurs vidéos avancent ensemble ; le montage reste un à la
 // fois (outils/systeme.py, tour_moteur) ; jamais deux demandes sur la même vidéo, jamais deux paiements en même temps, et une
 // demande qui touche toute la chaîne (bande-annonce, programme, idées…) travaille seule sur ce compte. ———
-const POSTES_MAX = 3;
+// 3.04 « créer plusieurs vidéos en même temps fait tout beuguer et rend tout long » (propriétaire, 8 décembre 2026) : le nombre
+// de vidéos travaillées en même temps suit l'ordinateur. Chaque travail lance Claude (environ 0,5 à 1 Go de mémoire) ; une voix
+// gratuite en prend 3 à 6 de plus. Les gros travaux (voix gratuite, montage) passent déjà un par un (outils/systeme.py, tour
+// « lourd ») ; à côté, une autre vidéo peut s'écrire. Moins de 10 Go de mémoire : une vidéo à la fois ; moins de 20 Go ou 4 cœurs
+// au plus : deux ; sinon trois, comme avant.
+function postesPourCetOrdinateur(go = os.totalmem() / 1024 ** 3, coeurs = (os.cpus() || []).length || 1) {
+	if (go < 10) return 1;
+	if (go < 20 || coeurs <= 4) return 2;
+	return 3;
+}
+const POSTES_MAX = postesPourCetOrdinateur();
 const chef = {actif: CHEF, connecte: null, postes: new Map(), arret: false, essaiSceau: 0};
 /** le premier poste occupé (ce que montraient les versions d'avant 2.40) */
 /** un poste de travail : ce qu'il fait, sa dernière action, depuis quand, son programme Claude */
@@ -508,6 +518,11 @@ function consignesPour(C, type) {
 	}
 	return gardes.join('\n') + (autres.length ? `\n\n## Les autres parties de tes consignes\nPour cette demande, tu as reçu seulement les parties qui la concernent. Si tu as besoin d'une autre (${autres.map((t) => '« ' + t + ' »').join(', ')}) ou de la ligne d'une autre demande, l'outil « recette » avec le nom « CLAUDE.md » te donne toutes tes consignes.\n` : '');
 }
+/** qui attend son tour (outils/systeme.py : donnees/<file>/<pid>.json), seulement les programmes encore en vie */
+function enFile(n) { try { return fs.readdirSync(path.join(D, n)).filter((f) => { const pid = Number.parseInt(f, 10); if (vivant(pid)) return true; try { fs.unlinkSync(path.join(D, n, f)); } catch {} return false; }).map((f) => String(json(path.join(D, n, f), {}).qui || '').replace(/\\/g, '/')); } catch { return []; } }
+const attendDans = (F, x) => !!(x?.travail?.video && F.some((q) => q.includes(`/comptes/${x.travail.compte}/`) && q.includes(`/videos/${x.travail.video}`)));
+/** 3.04 : ce travail attend son tour (une voix ou un montage passe avant) : ce temps-là ne compte pas dans sa limite de 4 h */
+const attendSonTour = (x) => ['lourd-file', 'moteur-file', 'voix-file'].some((n) => attendDans(enFile(n), x));
 // Lance Claude en coulisses avec une consigne ; rend {resultat, erreur, deconnecte} quand il a fini.
 function claudeTache(consigne, id, poste = null, type = null) {
 	return new Promise((ok) => {
@@ -518,7 +533,11 @@ function claudeTache(consigne, id, poste = null, type = null) {
 		// --strict-mcp-config : seulement lui (les autres outils de l'ordinateur ne s'en mêlent pas)
 		const p = lancer('claude', ['-p', '--settings', '.claude/settings.json', '--permission-mode', 'acceptEdits', '--mcp-config', 'app/mcp.json', '--strict-mcp-config', '--output-format', 'stream-json', '--verbose'], {...ENV_CLAUDE, CLAP_DEMANDE: String(id), ...(poste?.avVoix ? {CLAP_AVANCEMENT_VOIX: poste.avVoix} : {})});
 		if (poste) poste.processus = p;
-		const limite = setTimeout(() => { journal('trop long, arrêt', id); tuer(p); }, 240 * 60000);   // 4 h : une voix gratuite sur le processeur peut prendre plus d'une heure
+		// 4 h de travail : une voix gratuite sur le processeur peut prendre plus d'une heure. 3.04 : le temps passé à attendre son tour
+		// (un seul gros travail à la fois) ne compte pas ; une vraie limite reste (24 h en tout), pour ne jamais tourner sans fin
+		let minutes = 0; const t0 = Date.now();
+		const limite = setInterval(() => { if (!attendSonTour(poste)) minutes++;
+			if (minutes >= 240 || Date.now() - t0 > 24 * 3600e3) { clearInterval(limite); journal('trop long, arrêt', id); tuer(p); } }, 60000);
 		let tampon = '';
 		p.stdout.on('data', (b) => { tampon += b; let i; while ((i = tampon.indexOf('\n')) >= 0) { const l = tampon.slice(0, i); tampon = tampon.slice(i + 1); try { suivre(JSON.parse(l), ctx); } catch {} } });
 		p.stderr.on('data', (b) => journal('claude :', String(b).trim().slice(0, 500)));
@@ -528,7 +547,7 @@ function claudeTache(consigne, id, poste = null, type = null) {
 		p.stdin.on('error', () => {}); p.stdin.end(tout);
 		let fini = false;
 		const fin = () => {
-			if (fini) return; fini = true; clearTimeout(limite); if (poste && poste.processus === p) poste.processus = null;
+			if (fini) return; fini = true; clearInterval(limite); if (poste && poste.processus === p) poste.processus = null;
 			ctx.deconnecte = (ctx.erreur && /log ?in|auth|credential|oauth/i.test(ctx.resultat || '')) || ctx.introuvable;
 			if (ctx.deconnecte) chef.connecte = false;
 			ok(ctx);
@@ -539,6 +558,8 @@ function claudeTache(consigne, id, poste = null, type = null) {
 }
 async function traiter(d, poste) {
 	const fermer = () => chef.postes.delete(poste.cle);
+	// 3.04 : la voix est fabriquée avec la voix d'aujourd'hui (troupe ou voix de la chaîne), jamais une ancienne
+	if (d.type === 'payer_voix') { try { realignerVoix(d.compte); } catch {} }
 	if (BESOIN_MOTEUR.has(d.type)) {
 		// une voix déjà payée ne se repaie jamais : la demande devient un montage, gratuit
 		if (d.type === 'payer_voix' && voixSurDisque(d.compte, d.video)) {
@@ -579,8 +600,9 @@ La demande : ${JSON.stringify(d)}`;
 	if (ctx.limite) { chef.pauseJusqua = ctx.limite.toISOString(); journal('limite du forfait Claude : pause jusqu’à', chef.pauseJusqua); }
 	if ((lire(d.compte).demandes || []).find((z) => z.id === d.id)?.statut === 'faite') noterDuree(cleDuree(d), (Date.now() - debut) / 1000, tailleTravail(d));
 	if (poste.avVoix) noterVoixCreee(poste, json(poste.avVoix, null));
+	if (['troupe_voix', 'voix_gratuites', 'dessiner_voix', 'tourner_chaine'].includes(d.type)) { try { realignerVoix(d.compte); } catch {} }   // 3.04
 	modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
-		if (ctx.deconnecte || chef.arret || ctx.limite) y.statut = 'en_attente';   // déconnecté, Clap quitté ou limite du forfait atteinte : la demande reprendra
+		if (ctx.deconnecte || chef.arret || chef.coupe || ctx.limite) y.statut = 'en_attente';   // déconnecté, Clap quitté ou limite du forfait atteinte : la demande reprendra
 		else if (!y.reponse || y.reponse === REPRISE || y.reponse === REFAIS_VOIX) {   // 2.94 : le mot de la reprise n'est pas une réponse (avant : erreur affichée avec « Je reprends ce travail »)
 			journal('demande finie sans état', d.id, d.type, String(ctx.resultat || '').slice(0, 400));
 			// la voix est sur le disque : il ne reste que le montage, gratuit (jamais une voix repayée)
@@ -899,7 +921,7 @@ async function voixGratuiteDirecte(d, poste) {
 		if (faite) {
 			y.statut = 'faite'; y.reponse = VOIX_DEJA_FAITE;
 			e.demandes.push({type: 'monter', video: d.video, source: 'voix_deja_payee', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: d.compte});
-		} else if (chef.arret) y.statut = 'en_attente';   // Clap quitté pendant la voix : elle reprendra
+		} else if (chef.arret || chef.coupe) y.statut = 'en_attente';   // Clap quitté (ou mis à jour) pendant la voix : elle reprendra
 		else if (!r) { y.statut = 'en_attente'; y.direct = false; }   // pas une voix gratuite pour voix.py : Claude s'en charge
 		else if (bloquee) {   // pas de relance silencieuse : elle se bloquerait de nouveau ; le client sait quoi faire
 			y.statut = 'erreur'; y.reponse = `La voix gratuite s’est bloquée : ${bloquee}. Ferme les autres programmes ouverts (ils prennent la mémoire dont la voix a besoin), puis réessaie avec « Je fabrique la voix ». Rien n’est payé.`;
@@ -1043,7 +1065,7 @@ async function controler({c, v, s, partiel}, poste) {
 	try {
 		const r = await outil([path.join(RACINE, 'outils', 'verifier.py'), '--compte', c, '--video', v.id], 75, poste);   // il attend son tour dans l'atelier du moteur (un montage peut passer avant)
 		if (poste.arrete) return;   // arrêté par le client pendant le contrôle automatique : pas de relecture (elle coûte le forfait)
-		if (chef.arret) return maj({statut: 'a_refaire', passages: passages - 1});   // Clap quitté : ce n'est pas un échec
+		if (chef.arret || chef.coupe) return maj({statut: 'a_refaire', passages: passages - 1});   // Clap quitté : ce n'est pas un échec
 		const ver = r.code === 0 ? json(path.join(dv, 'verification.json'), null) : null;
 		if (!ver) {
 			// la dernière ligne d'une erreur Python dit ce qui s'est passé : elle passe en premier (le rapport d'aide coupe à 160 signes)
@@ -1057,7 +1079,7 @@ async function controler({c, v, s, partiel}, poste) {
 		const ctx = await claudeTache(consigneRelecture(c, v, partiel, avant), 'controle-' + v.id, poste, 'controle');
 		noterConso('controle', ctx, debut);
 		if (poste.arrete) return;
-		if (chef.arret) return maj({statut: 'a_refaire', passages: passages - 1});   // Clap quitté pendant la relecture : on la refera, sans compter d'échec
+		if (chef.arret || chef.coupe) return maj({statut: 'a_refaire', passages: passages - 1});   // Clap quitté pendant la relecture : on la refera, sans compter d'échec
 		if (ctx.limite) { chef.pauseJusqua = ctx.limite.toISOString(); return maj({statut: 'a_refaire'}); }
 		const rel = json(path.join(dv, 'relecture.json'), null);
 		if (!rel || !Array.isArray(rel.problemes)) {
@@ -1154,7 +1176,7 @@ async function boucleChef() {
 	let pilote = 0;
 	for (;;) {
 		try {
-			if (Date.now() - pilote > 60000) { pilote = Date.now(); reprendreAbandonnees(); try { reprendreVoixCoupees(); } catch {} try { execFileSync(PY, [path.join(RACINE, 'outils', 'attendre.py'), '0', ...(AUTO ? ['--pilote'] : [])], {cwd: RACINE, stdio: 'ignore', timeout: 30000}); } catch {} }
+			if (Date.now() - pilote > 60000) { pilote = Date.now(); for (const c of liste().comptes) try { realignerVoix(c.id); } catch {} reprendreAbandonnees(); try { reprendreVoixCoupees(); } catch {} try { execFileSync(PY, [path.join(RACINE, 'outils', 'attendre.py'), '0', ...(AUTO ? ['--pilote'] : [])], {cwd: RACINE, stdio: 'ignore', timeout: 30000}); } catch {} }
 			if (chef.arret) return;
 			if (majEnCours()) { await pause(2000); continue; }
 			if (!licenceOk()) { await pause(5000); continue; }
@@ -1372,11 +1394,15 @@ function voixReglage(avant, vx) {
 	return r;
 }
 const ficheVoix = (vx) => ({id: vx.id, nom: vx.nom, description: vx.description || '', extrait: vx.extrait || null, ...(vx.moteur === 'qwen' ? {moteur: 'qwen', gratuite: true} : {}), ...(vx.propre ? {propre: true} : {})});
+/** 3.04 : ces demandes changent la voix de la chaîne : les vidéos pas encore lues la suivent */
+const VOIX_CHANGEE = new Set(['choisir_voix', 'garder_voix', 'tourner_chaine']);
 /** fait une demande du serveur et la range dans l'état, faite ou en erreur */
 function executer(c, d) {
 	let reponse, statut = 'faite';
 	try { reponse = EXECUTEES[d.type](c, d); } catch (err) { statut = 'erreur'; reponse = String(err.message || err); }
-	return modifier(c, (e) => { const x = {...d, id: nouvelId(), statut, reponse, quand: new Date().toISOString(), compte: c}; e.demandes.push(x); return x; });
+	const r = modifier(c, (e) => { const x = {...d, id: nouvelId(), statut, reponse, quand: new Date().toISOString(), compte: c}; e.demandes.push(x); return x; });
+	if (statut === 'faite' && VOIX_CHANGEE.has(d.type)) { try { realignerVoix(c); } catch (x) { journal('voix des vidéos :', String(x)); } }   // 3.04
+	return r;
 }
 
 // ——— la page de l'ordinateur ———
@@ -1404,11 +1430,10 @@ const routes = {
 		// 2.89 : la fiche d'un programme arrêté pendant qu'il attendait reste sur le disque ; elle faisait afficher « attend son tour »
 		// à une voix qui se fabriquait déjà (capture du propriétaire : « J'attends son tour… 97 % · morceau 1 sur 5 ») : seules les
 		// fiches d'un programme encore en vie comptent, les autres sont retirées
-		const enFile = (n) => { try { return fs.readdirSync(path.join(D, n)).filter((f) => { const pid = Number.parseInt(f, 10); if (vivant(pid)) return true; try { fs.unlinkSync(path.join(D, n, f)); } catch {} return false; }).map((f) => String(json(path.join(D, n, f), {}).qui || '').replace(/\\/g, '/')); } catch { return []; } };
-		const file = enFile('moteur-file'), fileVoix = enFile('voix-file');
-		const attend = (F, x) => x.travail?.video && F.some((q) => q.includes(`/comptes/${x.travail.compte}/`) && q.includes(`/videos/${x.travail.video}`));
+		const file = enFile('moteur-file'), fileVoix = enFile('voix-file'), fileLourd = enFile('lourd-file');
 		const postes = [...chef.postes.values()].map((x) => ({travail: x.travail, depuis: x.depuis, avancement: avancementPoste(x),
-			derniere: attend(file, x) ? 'attend son tour pour le montage (une autre vidéo se monte)' : attend(fileVoix, x) ? 'attend son tour pour la voix gratuite (une autre voix se fabrique)' : x.derniere}));
+			derniere: attendDans(fileLourd, x) ? 'attend son tour : un autre gros travail est en cours (une voix ou un montage), un à la fois pour ne pas ralentir ton ordinateur'
+				: attendDans(file, x) ? 'attend son tour pour le montage (une autre vidéo se monte)' : attendDans(fileVoix, x) ? 'attend son tour pour la voix gratuite (une autre voix se fabrique)' : x.derniere}));
 		e.chef = {actif: chef.actif, connecte: chef.connecte, pause_jusqua: chef.pauseJusqua || null, postes, postes_max: POSTES_MAX, travail: postes[0]?.travail || null, derniere: postes[0]?.derniere || '', depuis: postes[0]?.depuis || null};
 		// une vidéo validée puis modifiée doit être recontrôlée : la page l'affiche « en attente du contrôle »
 		for (const v of Object.values(e.videos || {})) if (v.controle) v.controle.valide = controleOk(c, v);
@@ -1590,16 +1615,24 @@ const routes = {
 	async 'POST /api/supprimer-video'(req, res) {
 		const {compte, video} = await corpsJson(req).catch(() => ({})); const c = compteDe(compte);
 		if (!/^[A-Za-z0-9_-]{1,80}$/.test(String(video || ''))) return envoyer(res, 400, JSON.stringify({erreur: 'Vidéo introuvable.'}));
-		if (musiquesEnCours.has(`${c}/${video}`) || chef.postes.has(`${c}/video/${video}`)) return envoyer(res, 400, JSON.stringify({erreur: 'Clap travaille dessus en ce moment : attends qu’il ait fini, puis supprime-la.'}));
+		// 3.04 « elle ne peut ni arrêter ni supprimer ni rien faire » (une cliente, voix gratuite bloquée) : supprimer une vidéo
+		// arrête d'abord le travail en cours sur elle (voix, montage, contrôle), puis l'efface. Seule exception : une voix payée en
+		// train d'arriver d'ElevenLabs (quelques secondes) n'est jamais coupée
+		const enCours0 = (lire(c).demandes || []).filter((d) => d.video === video && d.statut === 'en_cours');
+		if (enCours0.some((d) => paiementEnCours(d.id))) return envoyer(res, 400, JSON.stringify({erreur: 'ElevenLabs finit une voix payée pour cette vidéo (quelques secondes) : réessaie dans un instant.'}));
+		if (musiquesEnCours.has(`${c}/${video}`)) return envoyer(res, 400, JSON.stringify({erreur: 'Je lui compose une autre musique (une minute) : réessaie juste après.'}));
 		let erreur = '';
 		const ok = modifier(c, (e) => { const v = e.videos?.[video]; if (!v) { erreur = 'Vidéo introuvable.'; return false; }
 			if (v.publiee || ['programmee', 'envoyee', 'publiee'].includes(v.publication_auto?.statut)) { erreur = 'Elle est déjà programmée ou partie sur tes réseaux : je ne peux plus la supprimer d’ici.'; return false; }
-			if ((e.demandes || []).some((d) => d.video === video && d.statut === 'en_cours') || v.controle?.statut === 'en_cours') { erreur = 'Clap travaille dessus en ce moment : attends qu’il ait fini, puis supprime-la.'; return false; }
-			for (const d of e.demandes || []) if (d.video === video && P.clapPendante(d)) d.statut = 'annulee';
+			for (const d of e.demandes || []) if (d.video === video && P.clapPendante(d)) { d.statut = d.statut === 'en_cours' ? 'arretee' : 'annulee'; d.reponse = 'La vidéo a été supprimée.'; d.reprise = 'supprimee'; }
 			delete e.videos[video]; e.ordre_videos = (e.ordre_videos || []).filter((x) => x !== video);
 			for (const x of e.plan || []) if (x.faite === video) x.supprimee = true;   // le créneau reste pris : Clap ne la refait pas
 			return true; });
 		if (!ok) return envoyer(res, 400, JSON.stringify({erreur}));
+		// le travail qui tournait sur elle s'arrête (Claude et ce qu'il a lancé : la voix gratuite, le montage, le contrôle)
+		let arretes = 0;
+		for (const x of chef.postes.values()) if (x.travail?.compte === c && x.travail?.video === video) { x.arrete = true; if (x.processus) tuer(x.processus); arretes++; }
+		if (arretes) { journal('travail arrêté pour supprimer la vidéo', c, video); await pause(1500); }   // le temps que les programmes lâchent ses fichiers
 		// un fichier encore ouvert (lecteur vidéo, antivirus) : la vidéo est déjà retirée de Clap, ses fichiers partent au prochain essai
 		try { fs.rmSync(path.join(dossier(c), 'videos', video), {recursive: true, force: true, maxRetries: 5, retryDelay: 300}); }
 		catch (x) { journal('vidéo supprimée, dossier pas encore effacé', c, video, String(x)); }
@@ -1782,7 +1815,7 @@ routes['POST /api/voix-video'] = async (req, res) => {
 	if (!vx) return envoyer(res, 400, JSON.stringify({erreur: 'Cette voix n’est pas dans la troupe de ta chaîne.'}));
 	const dv = path.join(dossier(c), 'videos', String(video).replace(/[^a-z0-9-]/gi, '')), fr = path.join(dv, 'reglages.json');
 	const rg = json(fr, {}); rg.voix = {id: vx.id, nom: vx.nom, moteur: 'qwen'}; try { fs.mkdirSync(dv, {recursive: true}); ecrireJson(fr, rg); } catch {}
-	modifier(c, (x) => { if (x.videos?.[video]) x.videos[video].voix_video = vx.id; });
+	modifier(c, (x) => { if (x.videos?.[video]) { x.videos[video].voix_video = vx.id; x.videos[video].voix_a_la_main = vx.id; } });   // 3.04 : son choix reste
 	envoyer(res, 200, '{}');
 };
 // 2.93 « Changer de voix » (« On ne peux pas demander à changer la voix une fois la vidéo montée ») : une vidéo montée, pas
@@ -1834,7 +1867,7 @@ function voixDeLaChaine(c, id) {
 	const p = (lire(c).voix_proposees || []).find((y) => y.id === id) || {};
 	return {id, nom: f.nom || p.nom || id, description: p.description || f.description || '', genre: f.genre || p.genre, pour: null, extrait: `voix/${id}/extrait.mp3`};
 }
-function voixTroupeDuCatalogue(c, {action, voix, ancien}) {
+function changerTroupe(c, {action, voix, ancien}) {
 	const propre = catalogueVoix().some((y) => y.id === voix) ? null : voixDeLaChaine(c, voix);
 	const x = propre || catalogueVoix().find((y) => y.id === voix); if (!x) return {erreur: 'Cette voix n’est pas dans les voix de Clap.'};
 	const e0 = lire(c), T0 = e0.troupe || [];
@@ -1859,6 +1892,8 @@ function voixTroupeDuCatalogue(c, {action, voix, ancien}) {
 		return {ok: true, message: `${f.nom} remplace ${vieille.nom} dans ta troupe, avec le même rôle.`};
 	});
 }
+/** 3.04 : la troupe changée (remplacer, ajouter) : les vidéos pas encore lues suivent la nouvelle troupe */
+function voixTroupeDuCatalogue(c, o) { const r = changerTroupe(c, o); if (!r?.erreur) try { realignerVoix(c); } catch {} return r; }
 /** 2.98, l'atelier de la voix : « la voix prête la plus proche de tes choix », prise en un clic (instantané, gratuit) : elle
  *  rejoint la troupe (chaîne à troupe) ou devient la voix de la chaîne ; `hauteur` (0,8 à 1,2) la règle un peu plus grave ou plus
  *  aiguë quand le timbre choisi n'est pas le sien (outils/voix_libre.py --regler --vite : quelques secondes, sans attendre son tour) */
@@ -1903,6 +1938,71 @@ function aligneVoixChaine(c) {
 	const fr = path.join(dossier(c), 'reglages.json'), rg = json(fr, json(path.join(D, 'reglages.json'), {}));
 	rg.voix = {...(rg.voix || {}), id: T[0].id, nom: T[0].nom, moteur: 'qwen'}; ecrireJson(fr, rg);
 	modifier(c, (x) => { x.voix_chaine = {id: T[0].id, nom: T[0].nom, description: T[0].description || '', extrait: T[0].extrait, moteur: 'qwen', gratuite: true}; x.voix_choisie = T[0].id; });
+}
+// ——— 3.04 « Toutes les vidéos dans le programme même non montées prennent encore les anciennes voix qwen au lieu de prendre les
+// nouvelles voix » (propriétaire, 8 décembre 2026) : la voix d'une vidéo était rangée une fois pour toutes dans son reglages.json
+// quand elle s'écrivait ; changer la voix de la chaîne ou la troupe ne touchait pas les vidéos déjà écrites. Désormais, toute
+// vidéo dont la voix n'est pas encore faite suit la voix d'aujourd'hui : la troupe (par style, puis par sujet) quand la chaîne a
+// une voix gratuite, sinon la voix de la chaîne. Une voix de la troupe choisie à la main pour une vidéo reste la sienne. ———
+/** la voix de la troupe qui lit ce style (puis ce sujet), sinon la voix de la chaîne si elle est dans la troupe, sinon la première */
+function voixTroupePour(e, v) {
+	const T = e.troupe || [];
+	return T.find((x) => (x.styles || []).includes(v.style)) || T.find((x) => v.categorie && (x.categories || []).includes(v.categorie))
+		|| T.find((x) => x.id === e.voix_chaine?.id) || T[0] || null;
+}
+const VOIX_GRATUITE_ID = /^[qs]-[a-z0-9-]{2,80}$/;
+/** la voix qu'une vidéo pas encore lue doit avoir : une fiche de la troupe, ou null (la voix de la chaîne, sans voix à elle) */
+function voixAttendue(e, v, gratuite) {
+	const T = e.troupe || [];
+	if (!gratuite || !T.length) return null;
+	return T.find((x) => x.id === v.voix_video) || voixTroupePour(e, v);
+}
+function realignerVoix(c) {
+	let e; try { e = lire(c); } catch { return []; }
+	const gratuite = voixGratuite(c), voixChaine = reglagesDe(c).voix?.id;
+	const occupees = new Set((e.demandes || []).filter((d) => d.statut === 'en_cours' && d.video).map((d) => d.video));
+	const changer = [];
+	for (const v of Object.values(e.videos || {})) {
+		if (!idSur(v.id) || !(v.texte || []).length || v.voix || v.video || v.publiee || P.clapSansVoix(v) || occupees.has(v.id) || voixSurDisque(c, v.id)) continue;   // pas encore écrite (Clap l'écrit) : rien
+		const fr = path.join(dossier(c), 'videos', v.id, 'reglages.json'), rg = json(fr, null), ici = rg?.voix?.id;
+		// choisie à la main pour cette vidéo (salle de montage), et toujours dans la troupe ou voix de la chaîne : elle reste
+		if (v.voix_a_la_main && v.voix_a_la_main === v.voix_video && ((e.troupe || []).some((x) => x.id === v.voix_video) || v.voix_video === voixChaine)) continue;
+		const voulue = voixAttendue(e, v, gratuite);
+		if (voulue) { if (ici === voulue.id && v.voix_video === voulue.id) continue; }
+		else {
+			// la voix de la chaîne : seule une voix gratuite rangée pour cette vidéo (troupe, ancienne voix) est retirée ; une autre
+			// voix à elle (une traduction lue par une autre voix) reste
+			const aRetirer = ici && VOIX_GRATUITE_ID.test(ici) && ici !== voixChaine;
+			if (!aRetirer && !v.voix_video) continue;
+		}
+		changer.push({id: v.id, fr, rg, voix: voulue});
+	}
+	if (!changer.length) return [];
+	for (const x of changer) {
+		try {
+			const rg = {...(x.rg || {})};
+			if (x.voix) rg.voix = {id: x.voix.id, nom: x.voix.nom, moteur: 'qwen'};
+			else if (rg.voix && VOIX_GRATUITE_ID.test(rg.voix.id || '') && rg.voix.id !== voixChaine) delete rg.voix;
+			if (Object.keys(rg).length) { fs.mkdirSync(path.dirname(x.fr), {recursive: true}); ecrireJson(x.fr, rg); }
+			else if (x.rg) fs.rmSync(x.fr, {force: true});
+		} catch {}
+	}
+	modifier(c, (e2) => { for (const x of changer) { const v = e2.videos?.[x.id]; if (!v || v.voix) continue;
+		if (x.voix) v.voix_video = x.voix.id; else delete v.voix_video;
+		delete v.voix_a_la_main;
+		if (gratuite) { if (v.prix_voix != null) v.prix_voix = 0; } else delete v.prix_voix; } });   // payante : le prix se recalcule juste après
+	journal('vidéos passées à la voix d’aujourd’hui', c, changer.map((x) => `${x.id} → ${x.voix?.id || voixChaine || 'voix de la chaîne'}`).join(', '));
+	if (!gratuite) for (const x of changer) prixVoixVideo(c, x.id);
+	return changer.map((x) => x.id);
+}
+/** le prix de la voix d'une vidéo, recalculé sans rien payer (outils/voix.py sans --oui) */
+function prixVoixVideo(c, id) {
+	const dv = path.join(dossier(c), 'videos', id);
+	lancerVoix([dv], null).then((r) => {
+		const p = String(r.out).match(/Prix(?: estimé)?\s*:\s*(?:environ\s*)?(\d+(?:[.,]\d+)?)\s*€/), n = String(r.out).match(/(\d+) caractères/);
+		if (!p) return journal('prix de la voix pas recalculé', c, id, String(r.out).slice(-200));
+		modifier(c, (e) => { const v = e.videos?.[id]; if (!v || v.voix) return; v.prix_voix = Number(p[1].replace(',', '.')); if (n) v.caracteres = Number(n[1]); });
+	});
 }
 // ——— la musique composée : outils/musique.py écrit une musique neuve pour chaque vidéo (rendu.py la compose tout seul quand
 // config.json dit "fichier": "composee") ; « Une autre musique » en compose une autre et remonte la vidéo, sans Claude ———
@@ -2473,15 +2573,29 @@ Object.assign(routes, {
 		if (!e.disponible || !p?.url || !p?.sha256) return envoyer(res, 400, JSON.stringify({erreur: 'Aucune mise à jour à installer.'}));
 		if (maj.travail?.statut === 'en_cours') return envoyer(res, 200, JSON.stringify(etatMaj()));
 		// Clap redémarre après une mise à jour : jamais pendant un travail (une voix de plusieurs heures serait perdue)
+		// 3.04 : une mise à jour n'est plus jamais bloquée par un travail sans fin (une cliente, voix gratuite coincée : « ça bloque
+		// tout son clap ») : la page propose « Mettre à jour quand même » ; le travail des vidéos s'arrête, et reprend tout seul,
+		// de là où il en était, après le redémarrage. Jamais pendant qu'une voix payée arrive d'ElevenLabs.
+		const {forcer} = await corpsJson(req).catch(() => ({}));
 		const occupe = occupation();
-		if (occupe) return envoyer(res, 409, JSON.stringify({erreur: `Clap ${occupe} en ce moment : la mise à jour le couperait. Attends qu’il ait fini (ou arrête ce travail), puis clique de nouveau.`}));
+		if (occupe) {
+			const forcable = !atelierEnCours && !maVoixEnCours.size && !installVoix && !installSecours && !installCosy && !reparationEnCours;
+			const paye = [...chef.postes.values()].some((x) => x.travail?.id && paiementEnCours(x.travail.id));
+			if (!forcer || !forcable || paye) return envoyer(res, 409, JSON.stringify({occupe: `Clap ${occupe} en ce moment.`, forcable: forcable && !paye,
+				message: paye ? 'ElevenLabs finit une voix payée (quelques secondes) : réessaie dans un instant.' : forcable ? '' : `Clap ${occupe} en ce moment : la mise à jour le couperait. Attends qu’il ait fini (ou arrête ce travail), puis clique de nouveau.`}));
+			chef.coupe = true;   // les travaux coupés reprendront après le redémarrage (en attente, pas en erreur)
+			for (const x of chef.postes.values()) if (x.processus) tuer(x.processus);
+			journal('mise à jour forcée : travaux coupés, ils reprendront', [...chef.postes.values()].map((x) => x.travail?.type).join(','));
+			await pause(2000);
+		}
 		maj.travail = {statut: 'en_cours', message: 'Téléchargement de la nouvelle version…', depuis: new Date().toISOString()};
 		let sortie = '';
 		const pr = spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), p.url, p.sha256], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
 		pr.stdout.on('data', (b) => { sortie += b; const l = motMaj(b); if (l !== 'La mise à jour n’a pas marché.') maj.travail.message = l; });
 		pr.stderr.on('data', (b) => (sortie += b));
 		pr.on('close', (code) => { maj.travail = code === 0 ? {statut: 'faite', fin: Date.now(), message: 'Nouvelle version installée. Clap redémarre tout seul : la page se recharge dans quelques secondes. Si elle ne bouge pas d’ici une minute : « Quitter Clap » ci-dessous, puis rouvre Clap avec son icône.'}
-			: {statut: 'erreur', message: motMaj(sortie) + ' Relance « Lancer Clap » et réessaie ; si ça recommence, écris-nous à shortsclap@gmail.com (Coulisses › Aide › Écrire au support).'}; journal('mise à jour', code, sortie.slice(-500)); });
+			: {statut: 'erreur', message: motMaj(sortie) + ' Relance « Lancer Clap » et réessaie ; si ça recommence, écris-nous à shortsclap@gmail.com (Coulisses › Aide › Écrire au support).'}; journal('mise à jour', code, sortie.slice(-500));
+			if (code !== 0) chef.coupe = false; else setTimeout(() => { chef.coupe = false; }, 5 * 60000); });
 		envoyer(res, 200, JSON.stringify(etatMaj()));
 	},
 });

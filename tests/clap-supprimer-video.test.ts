@@ -10,17 +10,17 @@ const KIT = path.resolve(import.meta.dirname, "../fabrique-videos/kit");
 const s = fs.readFileSync(path.join(KIT, "app/serveur.mjs"), "utf8"), p = fs.readFileSync(path.join(KIT, "app/page.html"), "utf8");
 const pendante = (d: any) => ["en_attente", "en_cours", "attente_moteur"].includes(d.statut);
 
-function monter(etat: any) {
+function monter(etat: any, payes: string[] = []) {
   const racine = fs.mkdtempSync(path.join(os.tmpdir(), "clap-suppr-video-"));
   const debut = s.indexOf("async 'POST /api/supprimer-video'"), fin = s.indexOf("async 'POST /api/preference'");
-  const musiquesEnCours = new Map(), chef = {postes: new Map()};
-  const obj = new Function("corpsJson", "compteDe", "modifier", "envoyer", "fs", "path", "dossier", "journal", "P", "musiquesEnCours", "chef", `return {${s.slice(debut, fin)}};`)(
+  const musiquesEnCours = new Map(), chef = {postes: new Map()}, tues: any[] = [];
+  const obj = new Function("corpsJson", "compteDe", "modifier", "envoyer", "fs", "path", "dossier", "journal", "P", "musiquesEnCours", "chef", "lire", "paiementEnCours", "tuer", "pause", `return {${s.slice(debut, fin)}};`)(
     async (r: any) => r.corps, (x: string) => x, (_c: string, f: any) => f(etat),
     (_r: any, code: number, corps: string) => { res.code = code; res.corps = JSON.parse(corps); },
-    fs, path, () => racine, () => {}, {clapPendante: pendante}, musiquesEnCours, chef);
+    fs, path, () => racine, () => {}, {clapPendante: pendante}, musiquesEnCours, chef, () => etat, (id: string) => payes.includes(id), (p: any) => tues.push(p), async () => {});
   const res: any = {};
   const appeler = async (video: string) => { await obj["POST /api/supprimer-video"]({corps: {compte: "c", video}}, {}); return {...res}; };
-  return {appeler, racine, musiquesEnCours, chef};
+  return {appeler, racine, musiquesEnCours, chef, tues};
 }
 
 describe("supprimer une vidéo", () => {
@@ -35,28 +35,42 @@ describe("supprimer une vidéo", () => {
     expect(e.plan[0]).toEqual({jour: 3, faite: "v1", supprimee: true}); expect(e.plan[1].supprimee).toBeUndefined();
     expect(fs.existsSync(path.join(racine, "videos", "v1"))).toBe(false);
   });
-  it("jamais pendant que Clap travaille dessus, ni programmée ou partie, ni un chemin", async () => {
-    const e: any = {videos: {a: {id: "a"}, b: {id: "b", controle: {statut: "en_cours"}}, c: {id: "c", publication_auto: {statut: "programmee"}}, d: {id: "d", publiee: true}},
-      ordre_videos: ["a", "b", "c", "d"], demandes: [{video: "a", statut: "en_cours"}]};
-    const {appeler} = monter(e);
-    expect((await appeler("a")).corps.erreur).toMatch(/travaille dessus/);
-    expect((await appeler("b")).corps.erreur).toMatch(/travaille dessus/);
+  it("3.04 : pendant que Clap travaille dessus, le travail s'arrête d'abord (Claude, la voix gratuite, le contrôle), puis elle est effacée", async () => {
+    const e: any = {videos: {a: {id: "a"}, b: {id: "b", controle: {statut: "en_cours"}}, z: {id: "z"}}, ordre_videos: ["a", "b", "z"],
+      demandes: [{id: "d1", video: "a", statut: "en_cours"}, {id: "d2", video: "a", statut: "en_attente"}]};
+    const {appeler, chef, tues} = monter(e);
+    const pa: any = {travail: {compte: "c", video: "a"}, processus: {pid: 1}}, pb: any = {travail: {compte: "c", video: "b", type: "controle"}, processus: {pid: 2}}, pz: any = {travail: {compte: "c", video: "z"}, processus: {pid: 3}};
+    chef.postes.set("c/video/a", pa); chef.postes.set("c/video/b", pb); chef.postes.set("c/video/z", pz);
+    expect((await appeler("a")).code).toBe(200);
+    expect(e.videos.a).toBeUndefined();
+    expect(e.demandes.map((d: any) => d.statut)).toEqual(["arretee", "annulee"]);
+    expect(e.demandes[0].reprise).toBe("supprimee");   // pas de « Reprendre » pour une vidéo supprimée
+    expect(pa.arrete).toBe(true); expect(tues).toEqual([{pid: 1}]);
+    expect((await appeler("b")).code).toBe(200);
+    expect(pb.arrete).toBe(true); expect(pz.arrete).toBeUndefined();   // la vidéo d'à côté continue
+    expect(Object.keys(e.videos)).toEqual(["z"]);
+  });
+  it("jamais pendant qu'une voix payée arrive d'ElevenLabs, ni programmée ou partie, ni un chemin", async () => {
+    const e: any = {videos: {a: {id: "a"}, c: {id: "c", publication_auto: {statut: "programmee"}}, d: {id: "d", publiee: true}},
+      ordre_videos: ["a", "c", "d"], demandes: [{id: "paye", video: "a", statut: "en_cours"}]};
+    const {appeler} = monter(e, ["paye"]);
+    expect((await appeler("a")).corps.erreur).toMatch(/voix payée/);
     expect((await appeler("c")).corps.erreur).toMatch(/programmée ou partie/);
     expect((await appeler("d")).corps.erreur).toMatch(/programmée ou partie/);
     expect((await appeler("../etat")).code).toBe(400);
-    expect(Object.keys(e.videos)).toEqual(["a", "b", "c", "d"]);
+    expect(Object.keys(e.videos)).toEqual(["a", "c", "d"]);
   });
-  it("jamais pendant qu'une autre musique ou un réglage du son la remonte (2.94)", async () => {
-    const e: any = {videos: {a: {id: "a"}, b: {id: "b"}}, ordre_videos: ["a", "b"], demandes: []};
-    const {appeler, musiquesEnCours, chef} = monter(e);
-    musiquesEnCours.set("c/a", {}); chef.postes.set("c/video/b", {});
-    expect((await appeler("a")).corps.erreur).toMatch(/travaille dessus/);
-    expect((await appeler("b")).corps.erreur).toMatch(/travaille dessus/);
-    expect(e.videos.a).toBeDefined(); expect(e.videos.b).toBeDefined();
+  it("jamais pendant qu'une autre musique la remonte (2.94)", async () => {
+    const e: any = {videos: {a: {id: "a"}}, ordre_videos: ["a"], demandes: []};
+    const {appeler, musiquesEnCours} = monter(e);
+    musiquesEnCours.set("c/a", {});
+    expect((await appeler("a")).corps.erreur).toMatch(/musique/);
+    expect(e.videos.a).toBeDefined();
   });
   it("la salle de montage a le bouton, avec une confirmation, et le programme ne montre plus le créneau", () => {
     expect(p).toContain('data-a="supprimerVideo"');
     expect(p).toContain("Oui, supprime-la', non: 'Non, je la garde'");
+    expect(p).toContain("(occupee ? 'Je m’arrête d’abord de travailler dessus. ' : '')");
     expect(p).toContain("if (x.supprimee) return;");
     expect(fs.readFileSync(path.join(KIT, "CLAUDE.md"), "utf8")).toContain("une entrée `supprimee` = la vidéo que l'utilisateur a supprimée : jamais refaite");
   });

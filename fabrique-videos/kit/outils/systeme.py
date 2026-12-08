@@ -226,15 +226,23 @@ def _vivant(pid):
     except OSError: return False
 
 
-def tour_moteur(qui=''):
+def tour_moteur(qui='', lourd=False):
     """L'atelier du moteur vidéo (moteur/src/courante, moteur/public/courante) ne sert qu'à un montage à la fois : chaque outil
     qui s'en sert (rendu, aperçu, vérification, compilation, images d'illusion) attend ici son tour, puis le garde jusqu'à
     la fin du programme. Un outil lancé par celui qui a le tour (même variable CLAP_TOUR_MOTEUR) passe sans attendre.
     Pendant l'attente, donnees/moteur-file/<pid>.json dit qui attend (la page affiche « attend son tour pour le montage »)."""
+    if lourd: tour('lourd', qui)   # 3.04 : un montage complet est un gros travail : jamais en même temps qu'une voix gratuite
     tour('moteur', qui)
 
 
-TOURS = {'moteur': ('moteur-occupe.verrou', 'moteur-file', 'CLAP_TOUR_MOTEUR', 'Une autre vidéo est au montage : j’attends mon tour…'),
+# 3.04 « créer plusieurs vidéos en même temps fait tout beuguer et rend tout long » (propriétaire, 8 décembre 2026) : la voix
+# gratuite et le montage complet prennent chacun toute la puissance de l'ordinateur ; ensemble, ils se ralentissaient au point
+# de sembler bloqués (une voix de 18 heures chez une cliente). Ils partagent donc un tour : un gros travail à la fois. Il se prend
+# toujours AVANT le tour propre (voix ou moteur) : celui qui attend le gros tour ne garde rien, et les petits travaux du moteur
+# (aperçus des accroches) passent pendant une voix. Et ces gros travaux passent en priorité basse : la page et l'ordinateur
+# restent utilisables pendant qu'ils tournent.
+TOURS = {'lourd': ('travail-lourd.verrou', 'lourd-file', 'CLAP_TOUR_LOURD', 'Un autre gros travail est en cours (une voix ou un montage) : j’attends mon tour…'),
+         'moteur': ('moteur-occupe.verrou', 'moteur-file', 'CLAP_TOUR_MOTEUR', 'Une autre vidéo est au montage : j’attends mon tour…'),
          'voix': ('voix-occupee.verrou', 'voix-file', 'CLAP_TOUR_VOIX', 'Une autre voix gratuite se fabrique : j’attends mon tour…')}
 
 
@@ -256,10 +264,22 @@ def veiller_serveur():
     _veille = threading.Thread(target=boucle, daemon=True); _veille.start()
 
 
+def priorite_basse():
+    """ce programme et ce qu'il lance passent après la page et le reste de l'ordinateur (sous Windows « inférieure à la normale »,
+    héritée par les programmes qu'il lance ; ailleurs, nice) : quand l'ordinateur est libre, il va aussi vite"""
+    try:
+        if WIN:
+            import ctypes
+            k = ctypes.windll.kernel32; k.SetPriorityClass(k.GetCurrentProcess(), 0x4000)   # BELOW_NORMAL_PRIORITY_CLASS
+        elif os.nice(0) < 5: os.nice(5)
+    except Exception: pass
+
+
 def tour(quoi, qui=''):
     """Un seul à la fois : « moteur » (le montage) ou « voix » (la voix gratuite, qui prend toute la puissance de l'ordinateur)."""
     nom_verrou, nom_file, VAR, message = TOURS[quoi]
     veiller_serveur()
+    if quoi == 'voix': tour('lourd', qui)
     D = RACINE / 'donnees'; D.mkdir(exist_ok=True)
     V = D / nom_verrou
     jeton = os.environ.get(VAR)
@@ -277,7 +297,7 @@ def tour(quoi, qui=''):
     while True:
         try:
             fd = os.open(str(V), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.write(fd, _json.dumps({'pid': os.getpid(), 'jeton': jeton, 'qui': str(qui), 'depuis': _time.time()}).encode('utf-8')); os.close(fd)
+            os.write(fd, _json.dumps({'pid': os.getpid(), 'jeton': jeton, 'qui': str(qui), 'quoi': quoi, 'depuis': _time.time()}).encode('utf-8')); os.close(fd)
             break
         except (FileExistsError, PermissionError) as x:   # Windows : un verrou en train d'être effacé refuse aussi (PermissionError)
             if isinstance(x, PermissionError) and not V.exists():
@@ -289,7 +309,7 @@ def tour(quoi, qui=''):
                 # un tour n'est pris de force que si celui qui l'a s'est arrêté : une voix gratuite peut durer plus de 90 minutes sur un
                 # ordinateur lent, et deux voix en même temps se ralentissaient au point de sembler bloquées (2.88) ; au-delà de 5 h,
                 # le tour est perdu quoi qu'il arrive (Clap n'attend jamais une demande plus de 4 h)
-                perime = not _vivant(h.get('pid')) or _time.time() - float(h.get('depuis', 0)) > (5 * 3600 if quoi == 'voix' else 90 * 60)
+                perime = not _vivant(h.get('pid')) or _time.time() - float(h.get('depuis', 0)) > (5 * 3600 if quoi in ('voix', 'lourd') else 90 * 60)
             except Exception:
                 perime = _time.time() - V.stat().st_mtime > 60 if V.exists() else False
             if perime:
@@ -304,6 +324,7 @@ def tour(quoi, qui=''):
     try: moi.unlink()
     except OSError: pass
     os.environ[VAR] = jeton
+    if quoi == 'lourd': priorite_basse()
 
     def rendre():
         try:

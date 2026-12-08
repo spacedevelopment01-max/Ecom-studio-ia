@@ -55,7 +55,7 @@ print(json.dumps(v.materiel()))`));
   });
   it("un seul tour à la fois : le même verrou que le montage, sous un autre nom", () => {
     const s = lire("outils/systeme.py");
-    expect(s).toMatch(/def tour_moteur\(qui=''\):[\s\S]*?tour\('moteur', qui\)/);
+    expect(s).toMatch(/def tour_moteur\(qui='', lourd=False\):[\s\S]*?tour\('moteur', qui\)/);
     expect(s).toMatch(/'voix': \('voix-occupee\.verrou', 'voix-file', 'CLAP_TOUR_VOIX'/);
     const r = py(`import systeme, pathlib
 systeme.tour('voix', 'essai')

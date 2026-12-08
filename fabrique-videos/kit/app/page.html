@@ -1338,7 +1338,16 @@ const A = {
 	pilotePlafond: async () => { const p = E.pilote || {}, plafond = val('pl_plafond', p.plafond_mois);
 		if (surTel() && !(await confirmer({titre: `Garder un plafond de ${euros(String(plafond).replace(',', '.'))} par mois ?`, texte: 'Pilote paiera les voix et publiera à ta place, jusqu’à ce plafond.', oui: 'Oui'}))) return;
 		poster('/api/pilote', {actif: !!p.actif, plafond_mois: plafond, heure: val('pl_heure', p.heure || '7h00'), confirme: true}); },
-	majLancer: async () => { const j = await poster('/api/maj', {}); if (j.erreur) return; const t = setInterval(async () => { await charger(); if (E.maj?.travail?.statut !== 'en_cours') clearInterval(t); }, 2000); },
+	// 3.04 : Clap travaille ? « Mettre à jour quand même » : le travail s'arrête et reprend tout seul après (jamais une voix payée en route)
+	majLancer: async () => {
+		const envoi = async (forcer) => { try { const r = await fetch('/api/maj', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({forcer})}); return {code: r.status, ...(await r.json().catch(() => ({})))}; } catch { return {erreur: 'Clap ne répond pas.'}; } };
+		let j = await envoi(false);
+		if (j.code === 409 && j.forcable) {
+			if (!(await confirmer({titre: 'Mettre à jour maintenant ?', texte: `${j.occupe} Je l’arrête pour me mettre à jour, puis je le reprends tout seul, là où il en était. Rien de payé n’est perdu.`, oui: 'Oui, mettre à jour', non: 'Non, j’attends'}))) return;
+			j = await envoi(true);
+		}
+		if (j.code === 409 || j.erreur) { dire(j.message || j.erreur || 'Ça n’a pas marché.', true); return charger(); }
+		await charger(); const t = setInterval(async () => { await charger(); if (E.maj?.travail?.statut !== 'en_cours') clearInterval(t); }, 2000); },
 	licenceActiver: () => activerLicence(),
 	accepterConditions: async () => {
 		if (!$('#cgv_ok')?.checked) { messageLicence = 'Coche la case pour accepter les conditions.'; return afficher(true); }
@@ -1355,7 +1364,8 @@ const A = {
 	},
 	licenceVerifier: async () => { await fetch('/api/licence/verifier', {method: 'POST'}); charger(); },
 	supprimerVideo: async (b) => { const v = E.videos?.[b.dataset.id]; if (!v) return;
-		if (!(await confirmer({titre: `Supprimer « ${v.titre || 'cette vidéo'} » ?`, texte: 'Elle est effacée de Clap et de ton ordinateur, et je ne la referai pas. Ce qui a déjà été payé pour elle ne revient pas.', oui: 'Oui, supprime-la', non: 'Non, je la garde'}))) return;
+		const occupee = clapDemandesVideo(E, v.id).some((d) => d.statut === 'en_cours');   // 3.04 : le travail en cours s'arrête d'abord
+		if (!(await confirmer({titre: `Supprimer « ${v.titre || 'cette vidéo'} » ?`, texte: (occupee ? 'Je m’arrête d’abord de travailler dessus. ' : '') + 'Elle est effacée de Clap et de ton ordinateur, et je ne la referai pas. Ce qui a déjà été payé pour elle ne revient pas.', oui: 'Oui, supprime-la', non: 'Non, je la garde'}))) return;
 		const j = await poster('/api/supprimer-video', {video: v.id}); if (j.erreur) return;
 		dire('La vidéo est supprimée.'); aller('montage'); },
 	// 2.96 : supprimer la chaîne ouverte (mise de côté 30 jours) ; ses vidéos programmées sur les réseaux sont d'abord arrêtées
@@ -1543,7 +1553,7 @@ const champCapture = (video, texte) => `<label class="btn btn-ligne btn-petit" s
 
 // ——— 3.03 : « Arrêter » sur tout travail en cours (« Annuler » tant qu'il attend), « Reprendre » une fois arrêté ———
 const boutonArret = (d) => d.statut === 'en_attente' || d.statut === 'attente_moteur' ? `<button type="button" class="btn btn-ligne btn-petit" data-a="annuler" data-id="${h(d.id)}">Annuler</button>`
-	: d.statut === 'en_cours' && d.source !== 'controleur' ? `<button type="button" class="btn btn-ligne btn-petit" data-a="arreter" data-id="${h(d.id)}">Arrêter</button>` : '';
+	: d.statut === 'en_cours' ? `<button type="button" class="btn btn-ligne btn-petit" data-a="arreter" data-id="${h(d.id)}">Arrêter</button>` : '';
 const arretee = (d) => d.reprise ? '' : `<div class="message">Arrêté par toi. Ce qui était fait est gardé. <button type="button" class="btn btn-ligne btn-petit" data-a="reprendreTravail" data-id="${h(d.id)}">Reprendre</button></div>`;
 // ——— une demande en cours, son erreur ———
 function attente(types, video) {

@@ -18,7 +18,7 @@ def hms(s): s = int(s); return f'{s // 3600}:{s % 3600 // 60:02d}:{s % 60:02d}' 
 def main():
     a = sys.argv[1:]
     if len(a) < 3: print(__doc__); sys.exit(1)
-    systeme.tour_moteur(a[0])   # un montage à la fois dans l'atelier du moteur
+    systeme.tour_moteur(a[0], lourd=True)   # un montage à la fois, et jamais pendant une voix gratuite (3.04)
     fmt = 'horizontal'
     if '--format' in a: i = a.index('--format'); fmt = a[i + 1]; del a[i:i + 2]
     titres = []
