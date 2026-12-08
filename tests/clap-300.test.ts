@@ -152,8 +152,8 @@ describe("4. les vidéos sur l'accueil du site", () => {
 });
 
 describe("5. la version", () => {
-  it("Clap passe en 3.00, avec sa note pour le bouton « Mettre à jour »", () => {
-    expect(lire("VERSION").trim()).toBe("3.00");
+  it("Clap passe en 3.00 (ou plus tard), avec sa note pour le bouton « Mettre à jour »", () => {
+    expect(Number(lire("VERSION").trim())).toBeGreaterThanOrEqual(3);
     expect(lire("vendeur/notes.txt")).toMatch(/^3\.00 — .*Trouve l’intrus.*Les objets qui parlent.*Le dessin qui prend vie.*La mini-série.*Ton corps en 3D/m);
   });
 });

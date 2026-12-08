@@ -14,6 +14,11 @@ en est une (son dossier voix/<id>/voix.json dit « qwen ») : même commande, pr
                                                         et affiche la liste en JSON. Une voix sans extrait gratuit est marquée
                                                         « extrait_payant » : rien n'est fabriqué (un extrait fait sur mesure se
                                                         paie, environ 0,03 €, et attend l'accord de l'utilisateur)
+  python3 outils/voix.py --dessiner <compte> --description "<la voix en mots>" --texte "<phrase d'essai, 100 à 300 car.>" [--prix <accordé>] --oui
+                                                     -> 3.01 : crée 3 voix d'après la description (ElevenLabs, payant : la phrase
+                                                        d'essai se compte une fois), rangées dans voix/d-<lot>-<n>/ ; affiche la liste en JSON
+  python3 outils/voix.py --garder <compte> --id d-<lot>-<n> [--nom "<Nom>"]
+                                                     -> la voix gardée entre dans sa bibliothèque ElevenLabs (gratuit) ; JSON de sa fiche
 
 Narration : le dossier contient texte_joue.txt (texte avec indications de jeu entre crochets).
 Sketch à plusieurs voix : le dossier contient dialogue.json = [{"voix": "<id>", "texte": "[indication] réplique"}, …] ;
@@ -60,6 +65,7 @@ def appel(chemin, corps=None):
                   "ou ajoute-la depuis la bibliothèque d'ElevenLabs (site ElevenLabs › Voices › Library).")
         elif e.code == 401: print("Clé ElevenLabs refusée : vérifier ELEVENLABS_API_KEY.")
         elif e.code == 402 or 'quota' in msg: print("Crédits ElevenLabs épuisés : l'utilisateur doit recharger son compte.")
+        elif 'voice_limit' in msg or 'custom voices' in msg: print("Ta bibliothèque ElevenLabs est pleine : retire une voix que tu n'utilises plus sur elevenlabs.io (Voices), puis garde celle-ci.")
         else: print('ElevenLabs a refusé :', e.code, msg)
         print("Ne pas relancer tout seul : demander à l'utilisateur."); sys.exit(3)
     except (urllib.error.URLError, OSError) as e:
@@ -130,6 +136,51 @@ def noter(dossier, n, prix, quoi='voix'):
         except Exception: L = []
         L.append({'video': pathlib.Path(dossier).name, 'quoi': quoi, 'caracteres': n, 'euros_estimes': round(prix, 2), 'date': time.strftime('%Y-%m-%d')})
         systeme.ecrire_json(dep, L, indent=1)
+
+# ——— 3.01 : une voix ElevenLabs créée d'après la description du client (« Décris-la avec tes mots ») ———
+# --dessiner : 3 voix à écouter (payant : la phrase d'essai se compte comme du texte lu, une seule fois pour les 3 ; jamais sans
+# --oui, donné après le bouton « Créer 3 voix sur mesure · <prix> » du client). --garder : la voix qu'il garde entre dans sa
+# bibliothèque ElevenLabs (gratuit, une place de voix).
+DESSIN_MODELE = 'eleven_multilingual_ttv_v2'
+def _opt(args, nom, defaut=None):
+    return args[args.index(nom) + 1] if nom in args and args.index(nom) + 1 < len(args) else defaut
+def dessiner(args):
+    import base64
+    compte = RACINE / 'donnees' / 'comptes' / (args[1] if len(args) > 1 else '')
+    if len(args) < 2 or not compte.is_dir(): print('Compte inconnu.'); sys.exit(1)
+    desc = (_opt(args, '--description') or '').strip(); texte = (_opt(args, '--texte') or '').strip()
+    if not 20 <= len(desc) <= 1000: print('La description fait 20 à 1000 caractères.'); sys.exit(1)
+    if not 100 <= len(texte) <= 300: print("La phrase d'essai fait 100 à 300 caractères (ElevenLabs en demande au moins 100)."); sys.exit(1)
+    r = reglages(); tarif = r.get('prix_pour_1000_caracteres', 0.30); prix = len(texte) / 1000 * tarif
+    print(f"Phrase d'essai : {len(texte)} caractères. Prix estimé : environ {prix:.2f} € pour les 3 voix.", file=sys.stderr)
+    accorde = _opt(args, '--prix')
+    if '--oui' not in args: print("Rien n'a été dépensé. Relancer avec --oui après l'accord écrit de l'utilisateur.", file=sys.stderr); return
+    if accorde is not None and prix > float(accorde) + 0.01:
+        print(f"Le prix ({prix:.2f} €) dépasse celui accordé ({float(accorde):.2f} €) : rien n'est dépensé. Raccourcis la phrase d'essai.", file=sys.stderr); sys.exit(4)
+    rep = json.loads(appel('/text-to-voice/design', {'voice_description': desc, 'text': texte, 'model_id': DESSIN_MODELE}))
+    noter(compte / 'voix' / 'sur-mesure', len(texte), prix, 'voix sur mesure')
+    lot = time.strftime('%Y%m%d%H%M%S'); L = []
+    for i, p in enumerate(rep.get('previews') or [], 1):
+        d = compte / 'voix' / f'd-{lot}-{i}'; d.mkdir(parents=True, exist_ok=True)
+        (d / 'extrait.mp3').write_bytes(base64.b64decode(p['audio_base_64']))
+        systeme.ecrire_json(d / 'dessin.json', {'generated_voice_id': p['generated_voice_id'], 'description': desc, 'texte': texte, 'lot': lot})
+        L.append({'id': d.name, 'nom': f'Voix sur mesure {i}', 'description': desc[:200], 'extrait': (d / 'extrait.mp3').relative_to(compte).as_posix()})
+    print(json.dumps(L, ensure_ascii=False, indent=1))
+def garder(args):
+    compte = RACINE / 'donnees' / 'comptes' / (args[1] if len(args) > 1 else '')
+    i = _opt(args, '--id') or ''
+    import re
+    if len(args) < 2 or not compte.is_dir() or not re.fullmatch(r'd-\d{14}-\d', i): print('Voix inconnue.'); sys.exit(1)
+    d = compte / 'voix' / i; f = d / 'dessin.json'
+    if not f.exists(): print('Cette voix sur mesure n’existe plus.'); sys.exit(1)
+    x = json.loads(systeme.lire_texte(f)); nom = (_opt(args, '--nom') or 'Ma voix sur mesure').strip()[:60]
+    v = json.loads(appel('/text-to-voice', {'voice_name': nom, 'voice_description': x['description'][:1000], 'generated_voice_id': x['generated_voice_id']}))
+    vid = v.get('voice_id')
+    if not vid: print("ElevenLabs n'a pas gardé la voix."); sys.exit(3)
+    n = compte / 'voix' / vid; n.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(d / 'extrait.mp3', n / 'extrait.mp3')
+    for s in (compte / 'voix').glob(f"d-{x['lot']}-*"): shutil.rmtree(s, ignore_errors=True)   # les deux autres ne servent plus
+    print(json.dumps({'id': vid, 'nom': nom, 'description': x['description'][:200], 'extrait': (n / 'extrait.mp3').relative_to(compte).as_posix(), 'sur_mesure': True}, ensure_ascii=False))
 
 MORCEAU_MAXI = 2500   # 2.97 : un texte de 4 ou 5 minutes (jusqu'à 5400 caractères) part en plusieurs morceaux, coupés entre deux phrases
 
@@ -212,6 +263,10 @@ def main():
                 except Exception as x: print('Extrait gratuit introuvable pour', v['nom'], ':', x, file=sys.stderr)
             L.append({'id': i, 'nom': v['nom'], 'description': v['description'], 'langue': v['langue'], 'extrait': rel, 'extrait_payant': payant})
         print(json.dumps(L, ensure_ascii=False, indent=1)); return
+    if args[0] == '--dessiner':
+        dessiner(args); return
+    if args[0] == '--garder':
+        garder(args); return
     dossier = pathlib.Path(args[0]); r = reglages(dossier)
     voix = args[args.index('--voix') + 1] if '--voix' in args else r.get('voix', {}).get('id', 'MBIQRZjHPU6xEjGuB3b8')
     modele = args[args.index('--modele') + 1] if '--modele' in args else r.get('voix', {}).get('modele', 'eleven_v4')

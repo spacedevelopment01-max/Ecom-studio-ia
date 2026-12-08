@@ -474,7 +474,7 @@ const A_LA_CARTE = {
 	nouvelle_video: [...IDEES, ...MONTAGE, ...VOIX, 'auto'], choisir_accroche: ['ecrire', 'styles', 'categories', 'themes', ...VOIX],
 	payer_voix: [...MONTAGE, ...VOIX], monter: [...MONTAGE, 'gratuite'],
 	bande_annonce: [...IDEES, 'moteur', 'proposer', ...VOIX], autres_idees: IDEES, tendances: IDEES, prolonger_programme: [...IDEES, 'auto'],
-	autres_voix: ['proposer', ...VOIX], voix_gratuites: ['proposer', ...VOIX], troupe_voix: ['proposer', ...VOIX, 'categories', 'themes', 'styles'], extrait_voix: ['proposer', ...VOIX],
+	autres_voix: ['proposer', ...VOIX], voix_gratuites: ['proposer', ...VOIX], troupe_voix: ['proposer', ...VOIX, 'categories', 'themes', 'styles'], extrait_voix: ['proposer', ...VOIX], dessiner_voix: ['proposer', ...VOIX],
 	images_reseaux: ['moteur', 'styles'], creer_style: ['moteur', 'styles'], creer_personnage: ['styles'], garder_style: ['styles'], compilation: ['moteur', 'fabriquer'],
 	traduire: [...IDEES, ...MONTAGE, ...VOIX, 'proposer', 'auto'], verifier_kit: ['moteur', 'gratuite'], gout: [], horaires: ['auto'],
 	ajuster_horaires: ['auto'], bilan_stats: ['auto', 'categories', 'themes', 'styles', 'ecrire'], resultats: ['ecrire'], lire_resultats: ['ecrire', 'auto'],
@@ -602,7 +602,7 @@ La demande : ${JSON.stringify(d)}`;
 const FICHIER_DUREES = path.join(D, 'durees.json');
 const DUREES_DEFAUT = {nouvelle_video: 480, payer_voix: 660, 'payer_voix:gratuite': 900, monter: 540, corriger: 480, controle: 300, bande_annonce: 540,
 	images_reseaux: 480, creer_style: 420, creer_personnage: 150, voix_gratuites: 480, autres_idees: 200, tendances: 300, prolonger_programme: 300, message: 120,
-	choisir_accroche: 180, compilation: 360, traduire: 720, verifier_kit: 240, extrait_voix: 60, autres_voix: 90, lire_resultats: 120,
+	choisir_accroche: 180, compilation: 360, traduire: 720, verifier_kit: 240, extrait_voix: 60, dessiner_voix: 120, autres_voix: 90, lire_resultats: 120,
 	ajuster_horaires: 150, bilan_stats: 240, resultats: 90, autre_musique: 240,
 	// 2.99 : la troupe en voix prêtes (Claude choisit 4 voix et les range), les voix prêtes demandées, la réparation du moteur
 	troupe_voix: 240, 'voix_gratuites:pretes': 150, reparation: 300, 'reparation:essai': 360};
@@ -1075,7 +1075,7 @@ function placeDe(d) {
 	// chaîne pendant plus d'une heure sur un ordinateur lent, 7 décembre 2026) ; une seule troupe se fait à la fois par chaîne
 	if (d.type === 'troupe_voix') return {compte: c, cle: `${c}/troupe`, chaine: false, argent: false};
 	return {compte: c, cle: d.video ? `${c}/video/${d.video}` : d.type === 'nouvelle_video' ? `${c}/nouvelle/${d.id}` : `${c}/chaine/${d.id}`,
-		chaine: !d.video && d.type !== 'nouvelle_video', argent: d.type === 'payer_voix' || d.type === 'extrait_voix'};
+		chaine: !d.video && d.type !== 'nouvelle_video', argent: d.type === 'payer_voix' || d.type === 'extrait_voix' || d.type === 'dessiner_voix'};
 }
 /** 2.98 : la voix gratuite d'une vidéo qui n'a pas encore sa voix de troupe attend la troupe en préparation (quelques minutes :
  *  des voix prêtes de Clap), pour que chaque type de vidéo garde toujours la même voix */
@@ -1320,6 +1320,23 @@ const EXECUTEES = {
 			return `Tes heures sont ${H.map((m) => heureTxt(m).replace('h', ' h ')).join(', ').replace(/ $/, '')} ; ton programme suit.` + (serres ? ' Attention : deux vidéos à moins de 3 heures d’écart se font souvent de l’ombre ; je les garde quand même si tu le veux.' : '');
 		});
 	},
+	/** 3.01 : la voix sur mesure qu'il garde (parmi les 3 créées d'après sa description) entre dans sa bibliothèque ElevenLabs
+	 *  (gratuit) et en tête de ses voix proposées, prête à « Prendre » ; les deux autres sont effacées */
+	garder_voix(c, d) {
+		const id = String(d.voix || '');
+		if (!/^d-\d{14}-\d$/.test(id) || !(lire(c).voix_dessinees || []).some((x) => x.id === id)) throw new Error('Cette voix sur mesure n’est plus là : crée-en d’autres.');
+		const nom = String(d.nom || '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Ma voix sur mesure';
+		let sortie;
+		try { sortie = execFileSync(PY, [path.join(RACINE, 'outils', 'voix.py'), '--garder', c, '--id', id, '--nom', nom], {cwd: RACINE, encoding: 'utf8', timeout: 90000}); }
+		catch (err) { throw new Error(String(err.stdout || '').trim().split('\n').filter((l) => !/^Ne pas relancer/.test(l)).pop() || 'ElevenLabs n’a pas pu garder cette voix. Réessaie dans un moment.'); }
+		const f = JSON.parse(sortie.trim().split('\n').pop());
+		return modifier(c, (e) => {
+			const lot = id.split('-')[1];
+			e.voix_dessinees = (e.voix_dessinees || []).filter((x) => x.id.split('-')[1] !== lot);
+			e.voix_proposees = [{id: f.id, nom: f.nom, description: f.description, extrait: f.extrait, sur_mesure: true}, ...(e.voix_proposees || []).filter((y) => y.id !== f.id)];
+			return `« ${f.nom} » est dans ta bibliothèque ElevenLabs. Clique « Prendre » pour qu’elle raconte tes vidéos.`;
+		});
+	},
 	/** une autre voix pour la chaîne, prise parmi celles proposées (bibliothèque ElevenLabs de l'utilisateur) */
 	choisir_voix(c, d) {
 		return modifier(c, (e) => {
@@ -1417,6 +1434,13 @@ const routes = {
 		if (d.source === 'pilote' || d.source === 'controleur') delete d.source;   // seuls Pilote et le contrôleur, côté serveur, signent ainsi
 		for (const k of ['id', 'statut', 'quand', 'reponse']) delete d[k];   // réservés à la demande elle-même
 		if (d.type === 'voix_gratuites') d.nombre = nombreVoix(d);
+		// 3.01 : créer 3 voix d'après sa description se paie : seulement avec son « Oui » au prix affiché, et sa clé ElevenLabs
+		if (d.type === 'dessiner_voix') {
+			d.description = String(d.description || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+			if (d.description.length < 20) return envoyer(res, 400, JSON.stringify({erreur: 'Décris la voix en une phrase au moins : son âge, son caractère, sa façon de parler.'}));
+			if (d.confirme !== true || !(Number(d.prix) > 0 && Number(d.prix) <= 0.5)) return envoyer(res, 400, JSON.stringify({erreur: 'Il me faut ton accord pour le prix affiché.'}));
+			if (!fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) && !process.env.ELEVENLABS_API_KEY) return envoyer(res, 400, JSON.stringify({erreur: 'Colle d’abord ta clé ElevenLabs : Coulisses › Argent et clés.'}));
+		}
 		// des heures écrites autrement que « 18h30 » (« midi et le soir ») : Claude les comprend
 		if (EXECUTEES[d.type] && !(d.type === 'horaires' && !heuresDe(d.heures))) { const x = executer(c, d); return envoyer(res, x.statut === 'faite' ? 200 : 400, JSON.stringify(x.statut === 'faite' ? x : {...x, erreur: x.reponse})); }
 		// « Je paie la voix » sur une vidéo dont la voix est déjà payée (fichier présent) : jamais de second paiement, on monte
