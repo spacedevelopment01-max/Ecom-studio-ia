@@ -357,7 +357,7 @@ export function installer(ctx) {
 					// un paiement qui a échoué ne se relance jamais tout seul : la carte attend l'utilisateur
 					const derniere = (e.demandes || []).filter((d) => d.type === 'payer_voix' && d.video === id).pop();
 					// ni une voix qu'il a arrêtée lui-même : Pilote ne la relance pas derrière lui
-					if (derniere && (derniere.statut === 'erreur' || derniere.statut === 'annulee')) continue;
+					if (derniere && ['erreur', 'annulee', 'arretee'].includes(derniere.statut)) continue;
 					// jamais deux fois la même voix, et jamais une voix tant que le moteur vidéo ne sait pas rendre la vidéo :
 					// Pilote attend que le moteur soit réparé (il se répare tout seul), sans rien payer
 					if (voixPayee(cpt.id, v)) continue;

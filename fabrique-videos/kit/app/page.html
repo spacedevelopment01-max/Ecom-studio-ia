@@ -287,6 +287,8 @@ select.champ { appearance: auto }
 .carte .et.err { color: var(--rose) }
 .carte.travail .et { color: var(--cobalt) }
 .carte.prevue { border-style: dashed; background: transparent }
+.carte .arretee-carte { display: grid; grid-template-columns: 54px 1fr; gap: 10px; align-items: start; padding: 8px }
+.carte .arretee-carte .rangee { margin-top: 8px; gap: 6px }
 .carte.toi { border-color: color-mix(in srgb, var(--craie) 65%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--craie) 20%, transparent), 0 14px 30px -18px color-mix(in srgb, var(--craie) 50%, transparent) }
 .pastille { position: absolute; top: -9px; right: 10px; font: 800 11px/1 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; background: var(--craie); color: var(--craie-encre); border-radius: 999px; padding: 5px 8px; box-shadow: 0 4px 12px -4px rgba(0,0,0,.6); pointer-events: none; white-space: nowrap }
 .pastille.pil { background: var(--vert); color: #06210f }
@@ -1036,6 +1038,7 @@ const heureJolie = (x) => { const m = String(x || '').match(/(\d{1,2})\D*(\d{0,2
 /** l'état d'une carte, en une phrase */
 function etatTexte(v) {
 	const t = travail(v); if (t) return {txt: t, cls: 'travail'};
+	if (v.arretee && !v.publiee) return {txt: 'Arrêtée par toi · ouvre-la pour reprendre'};   // 3.03
 	const a = aToi(v), c = caseV(v), err = derniere(v);
 	if (a === 'moteur') return {txt: '⚠ Le moteur vidéo n’est pas prêt · rien n’est payé', cls: 'err'};
 	if (err?.statut === 'erreur' && a !== 'publier') return {txt: '⚠ ' + messageCarte(err.reponse || 'Ça n’a pas marché').slice(0, 90), cls: 'err'};
@@ -1103,6 +1106,12 @@ const A = {
 	tendances: () => demander('tendances', {categorie: G.idees_cat || null}),
 	filtreIdees: (b) => { G.idees_cat = G.idees_cat === b.dataset.v ? '' : b.dataset.v; afficher(true); },
 	// 2.94 : toute la carte est le bouton ; sur le téléphone, un doigt qui fait défiler la touchait et annulait la vidéo sans prévenir
+	arreter: async (b) => { if (!(await confirmer({titre: 'Arrêter ce travail ?', texte: 'Je m’arrête tout de suite. Ce qui est déjà fait est gardé, rien de payé n’est perdu, et tu pourras reprendre plus tard.', oui: 'Oui, arrêter', non: 'Non, continue'}))) return;
+		const j = await poster('/api/arreter', {id: b.dataset.id, compte: E.compte}); if (j && !j.erreur) dire(j.message || 'C’est arrêté.'); charger(); },
+	retirerArretee: async (b) => { await poster('/api/annuler', {id: b.dataset.id, compte: E.compte}); charger(); },
+	reprendreTravail: async (b) => { const j = await poster('/api/reprendre', {id: b.dataset.id, compte: E.compte}); if (j && !j.erreur) dire('C’est reparti : je reprends là où je m’étais arrêté.'); charger(); },
+	arreterCreationVoix: async (b) => { if (!(await confirmer({titre: 'Arrêter cette voix ?', texte: 'Je m’arrête tout de suite. Les voix déjà prêtes sont gardées.', oui: 'Oui, arrêter', non: 'Non, continue'}))) return;
+		await poster('/api/voix/arreter', {quoi: b.dataset.v, compte: E.compte}); charger(); },
 	annuler: async (b) => { if (!(await confirmer({titre: 'Annuler ce travail ?', texte: 'Je ne le fais pas. Rien n’est payé.', oui: 'Oui, annuler', non: 'Non, continue'}))) return;
 		await poster('/api/annuler', {id: b.dataset.id, compte: E.compte}); charger(); },
 	// la mise en route
@@ -1523,13 +1532,18 @@ async function envoyerImage(input, video) {
 window.addEventListener('focus', () => setTimeout(() => (pauseFichier = 0), 1500));
 const champCapture = (video, texte) => `<label class="btn btn-ligne btn-petit" style="cursor:pointer">${h(texte)}<input type="file" accept="image/png,image/jpeg,image/webp" hidden onclick="pauseFichier=Date.now()" onchange="envoyerImage(this,'${h(video || '')}')"></label>`;
 
+// ——— 3.03 : « Arrêter » sur tout travail en cours (« Annuler » tant qu'il attend), « Reprendre » une fois arrêté ———
+const boutonArret = (d) => d.statut === 'en_attente' || d.statut === 'attente_moteur' ? `<button type="button" class="btn btn-ligne btn-petit" data-a="annuler" data-id="${h(d.id)}">Annuler</button>`
+	: d.statut === 'en_cours' && d.source !== 'controleur' ? `<button type="button" class="btn btn-ligne btn-petit" data-a="arreter" data-id="${h(d.id)}">Arrêter</button>` : '';
+const arretee = (d) => d.reprise ? '' : `<div class="message">Arrêté par toi. Ce qui était fait est gardé. <button type="button" class="btn btn-ligne btn-petit" data-a="reprendreTravail" data-id="${h(d.id)}">Reprendre</button></div>`;
 // ——— une demande en cours, son erreur ———
 function attente(types, video) {
 	const ok = (d) => (!types || [].concat(types).includes(d.type)) && (!video || d.video === video);
 	const d = enCours().find(ok), err = (E.demandes || []).filter((x) => ok(x) && x.statut !== 'annulee').pop();
+	if (!d && err?.statut === 'arretee') return arretee(err);
 	if (!d) return err?.statut === 'erreur' ? `<div class="message err">⚠ ${h(err.reponse || 'Ça n’a pas marché.')}</div>` : err?.statut === 'faite' && err.reponse && Date.now() - new Date(err.quand).getTime() < 15 * 60000 ? `<div class="message ok">${h(err.reponse)}</div>` : '';
 	const ici = posteDe(d.id), vieux = d.statut === 'en_attente' && Date.now() - new Date(d.quand).getTime() > 90000;
-	return `<div class="attente"><div class="spin"></div><span>${d.statut === 'en_cours' ? (ici?.derniere ? elision(ici.derniere) : (LIBELLES[d.type] || 'Je m’en occupe')) + '…' : E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now() ? `Limite du forfait Claude atteinte : je m’y mets à ${heureReprise()}.` : postesPleins() ? 'Je finis d’autres demandes, la tienne suit.' : 'C’est noté, je m’y mets.'}</span>${d.statut === 'en_cours' ? barreAv(ici?.avancement) : ''}${d.statut === 'en_attente' ? `<button class="btn btn-ligne btn-petit" data-a="annuler" data-id="${h(d.id)}">Annuler</button>` : ''}</div>${vieux ? `<p class="note">${rienNeBouge()}</p>` : ''}`;
+	return `<div class="attente"><div class="spin"></div><span>${d.statut === 'en_cours' ? (ici?.derniere ? elision(ici.derniere) : (LIBELLES[d.type] || 'Je m’en occupe')) + '…' : E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now() ? `Limite du forfait Claude atteinte : je m’y mets à ${heureReprise()}.` : postesPleins() ? 'Je finis d’autres demandes, la tienne suit.' : 'C’est noté, je m’y mets.'}</span>${d.statut === 'en_cours' ? barreAv(ici?.avancement) : ''}${boutonArret(d)}</div>${vieux ? `<p class="note">${rienNeBouge()}</p>` : ''}`;
 }
 function rienNeBouge() {
 	if (E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) return `Ton forfait Claude a atteint sa limite : je reprends tout seul à ${heureReprise()}.`;
@@ -1552,7 +1566,7 @@ function planLance(i) { return demandesPlan(i).some((d) => ['en_attente', 'en_co
 function planPasTournee(i) { if (planLance(i) || E.plan?.[i]?.faite) return null; const D = demandesPlan(i).filter((d) => d.statut === 'faite' || d.statut === 'erreur'); return D.length ? (D[D.length - 1].reponse || 'Je n’ai pas pu la tourner.') : null; }
 V.plateau = () => {
 	if (!E.lancee) return V.miseEnRoute();
-	const L = videos(), toi = L.filter((v) => aToi(v)).length, tournage = L.filter((v) => !aToi(v) && caseV(v) < 5 && (travail(v) || caseV(v) > 0)).length;
+	const L = videos(), toi = L.filter((v) => aToi(v)).length, tournage = L.filter((v) => !aToi(v) && caseV(v) < 5 && (travail(v) || (caseV(v) > 0 && !v.arretee))).length;
 	let s = `<section class="env vue v-plateau">` + tete('Plateau', 'Le plateau', 'Tes vidéos avancent toutes seules, case après case. Tu n’interviens que sur les cartes marquées « À toi ».',
 		`<div class="compteurs">${toi ? `<span class="compteur toi"><b>${toi}</b> ${toi > 1 ? 'cartes t’attendent' : 'carte t’attend'}</span>` : '<span class="compteur">Rien ne t’attend</span>'}<span class="compteur"><b>${tournage}</b> en tournage</span><button type="button" class="btn btn-craie" data-a="basculerPrise">Nouvelle prise</button></div>`);
 	s += bandeauPilote() + bandeaux();
@@ -1626,7 +1640,10 @@ function caseHtml(nom, i, L) {
 		// les vidéos demandées que Clap n'a pas encore créées (il commence à écrire)
 		const ID = Object.fromEntries((E.idees || []).map((x) => [x.id, x]));
 		extra = enCours().filter((d) => d.type === 'nouvelle_video' && !d.video).map((d) => { const t = d.sujet || ID[d.idee]?.titre || 'Nouvelle vidéo', st = d.style || ID[d.idee]?.style;
-			return `<article class="carte travail"><button type="button" ${d.statut === 'en_attente' || d.statut === 'attente_moteur' ? `data-a="annuler" data-id="${h(d.id)}" aria-label="Annuler « ${h(t)} »"` : 'disabled'}><span class="vign"><span class="plaque emoji">${h(sty(st)?.[1] || '🎬')}</span></span><span style="min-width:0"><b class="t">${h(t)}</b><span class="st">${h(nomStyle(st) || 'style au choix de Clap')}</span><span class="et">${d.statut === 'en_cours' ? (posteDe(d.id)?.derniere && !/lit ta demande|met la page/.test(posteDe(d.id).derniere) ? elision(posteDe(d.id).derniere) : 'J’écris et je vérifie les faits') + '…' : postesPleins() ? 'En file d’attente · toucher pour annuler' : 'J’arrive · toucher pour annuler'}</span>${d.statut === 'en_cours' ? barreAv(avDemande(d.id), true) || '<span class="barre"><i></i></span>' : ''}</span></button></article>`; }).join('');
+			return `<article class="carte travail"><button type="button" ${d.statut === 'en_attente' || d.statut === 'attente_moteur' ? `data-a="annuler" data-id="${h(d.id)}" aria-label="Annuler « ${h(t)} »"` : `data-a="arreter" data-id="${h(d.id)}" aria-label="Arrêter « ${h(t)} »"`}><span class="vign"><span class="plaque emoji">${h(sty(st)?.[1] || '🎬')}</span></span><span style="min-width:0"><b class="t">${h(t)}</b><span class="st">${h(nomStyle(st) || 'style au choix de Clap')}</span><span class="et">${d.statut === 'en_cours' ? (posteDe(d.id)?.derniere && !/lit ta demande|met la page/.test(posteDe(d.id).derniere) ? elision(posteDe(d.id).derniere) : 'J’écris et je vérifie les faits') + '… · toucher pour arrêter' : postesPleins() ? 'En file d’attente · toucher pour annuler' : 'J’arrive · toucher pour annuler'}</span>${d.statut === 'en_cours' ? barreAv(avDemande(d.id), true) || '<span class="barre"><i></i></span>' : ''}</span></button></article>`; }).join('');
+		// 3.03 : une vidéo arrêtée avant d'avoir été créée : « Reprendre » ou « Retirer »
+		extra += (E.demandes || []).filter((d) => d.type === 'nouvelle_video' && !d.video && d.statut === 'arretee' && !d.reprise).map((d) => { const t = d.sujet || ID[d.idee]?.titre || 'Nouvelle vidéo', st = d.style || ID[d.idee]?.style;
+			return `<article class="carte travail"><div class="arretee-carte"><span class="vign"><span class="plaque emoji">${h(sty(st)?.[1] || '🎬')}</span></span><span style="min-width:0"><b class="t">${h(t)}</b><span class="et">Arrêtée par toi</span><span class="rangee"><button type="button" class="btn btn-craie btn-petit" data-a="reprendreTravail" data-id="${h(d.id)}">Reprendre</button><button type="button" class="btn btn-ligne btn-petit" data-a="retirerArretee" data-id="${h(d.id)}">Retirer</button></span></span></div></article>`; }).join('');
 		extra += prevues.map(([x, k]) => `<article class="carte prevue"><button type="button" data-a="allerVue" data-vue="programme" aria-label="« ${h(x.titre)} », prévue au programme"><span class="vign"><span class="plaque">${h(nomStyle(x.style) || 'prévue')}</span></span><span style="min-width:0"><b class="t">${h(x.titre)}</b><span class="st">${h(nomStyle(x.style))}</span><span class="et">Prévue ${h(quand(momentCreneau(x.jour, x.heure)))}${piloteActif() ? (() => { const d = dateDuJour(Number(x.jour) - 1); return d.toISOString().slice(0, 10) < new Date().toISOString().slice(0, 10) ? ' · Pilote s’en occupe' : ` · Pilote la prépare la veille, ${d.toLocaleDateString('fr-FR', {weekday: 'long'})} dès ${h(heureJolie(E.pilote?.heure || '7h00'))}`; })() : ''}</span></span></button></article>`).join('');
 	}
 	const MAX = i === 5 ? 5 : 8;
@@ -2017,13 +2034,16 @@ function enControle(v) {
 }
 function salleTournage(v, titre) {
 	const t = travail(v), c = caseV(v), err = derniere(v);
-	let s = `<div class="decision-tete"><span class="sur">${c === 0 ? 'Idée' : 'En tournage'}</span>${titre}<p>${t ? h(t) + ' ' : ''}Tu n’as rien à faire : la carte t’appellera quand elle aura besoin de toi.</p></div>`;
 	const attendMoteur = clapDemandesVideo(E, v.id).some((d) => d.statut === 'attente_moteur');
+	// 3.03 : il a arrêté le travail sur cette vidéo ; « Reprendre » relance le même travail, de là où il s'était arrêté
+	const arr = !t && !attendMoteur && v.arretee && (E.demandes || []).find((d) => d.id === v.arretee.demande && d.statut === 'arretee');
+	let s = `<div class="decision-tete"><span class="sur">${arr ? 'Arrêtée' : c === 0 ? 'Idée' : 'En tournage'}</span>${titre}<p>${arr ? 'Le travail est en pause : rien n’avance tant que tu ne le reprends pas.' : `${t ? h(t) + ' ' : ''}Tu n’as rien à faire : la carte t’appellera quand elle aura besoin de toi.`}</p></div>`;
 	if (attendMoteur) s += blocMoteur();
-	else if (t && !/^En attente du/.test(t)) s += `<div class="attente"><div class="spin"></div><span>${h(t)}</span>${barreAv(avVideo(v))}${(() => { const d = clapDemandesVideo(E, v.id).find((x) => x.statut === 'en_attente'); return d ? `<button class="btn btn-ligne btn-petit" data-a="annuler" data-id="${h(d.id)}">Annuler</button>` : ''; })()}</div>`;
-	if (!t && !attendMoteur && err?.statut === 'erreur') s += `<div class="message err"><b>Ça n’a pas marché.</b> ${h(messageCarte(err.reponse))}</div><div class="rangee">${(v.texte || []).length || v.voix ? `<button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Reprendre le tournage</button>` : ''}</div>`;
-	else if (!t && !attendMoteur && c >= 1 && c <= 2 && clapSansVoix(v)) s += `<div class="rangee"><button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Monter la vidéo maintenant (gratuit)</button></div>`;
-	else if (!t && !attendMoteur && c === 2) s += `<div class="rangee"><button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Reprendre le montage</button></div>`;
+	else if (t && !/^En attente du/.test(t)) s += `<div class="attente"><div class="spin"></div><span>${h(t)}</span>${barreAv(avVideo(v))}${(() => { const d = clapDemandesVideo(E, v.id).find((x) => x.statut === 'en_attente') || clapDemandesVideo(E, v.id).find((x) => x.statut === 'en_cours'); return d ? boutonArret(d) : ''; })()}</div>`;
+	if (arr) s += arretee(arr);
+	if (!t && !attendMoteur && !arr && err?.statut === 'erreur') s += `<div class="message err"><b>Ça n’a pas marché.</b> ${h(messageCarte(err.reponse))}</div><div class="rangee">${(v.texte || []).length || v.voix ? `<button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Reprendre le tournage</button>` : ''}</div>`;
+	else if (!t && !attendMoteur && !arr && c >= 1 && c <= 2 && clapSansVoix(v)) s += `<div class="rangee"><button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Monter la vidéo maintenant (gratuit)</button></div>`;
+	else if (!t && !attendMoteur && !arr && c === 2) s += `<div class="rangee"><button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Reprendre le montage</button></div>`;
 	if (v.voix?.fichier || v.voix_disque) s += `<div class="bloc"><h2>La voix</h2>${v.voix_lecture ? `<audio controls preload="metadata" src="${fichier(v.voix_lecture.fichier)}?v=${h(v.voix_lecture.v)}"></audio>` : '<p class="note">Le fichier de la voix est en cours de préparation.</p>'}${v.voix?.controle ? `<p class="note">${h(v.voix.controle)}</p>` : ''}</div>`;
 	if (clapMontee(v)) s += blocMusique(v) + blocChangerVoix(v);
 	if (enControle(v)) s += `<div class="rangee"><button type="button" class="btn btn-ligne" data-a="arreterControle" data-id="${h(v.id)}">Arrêter le contrôle : elle me va comme ça</button></div>`;
@@ -2495,10 +2515,11 @@ function atelierVoix() {
 	const n = [1, 2, 3].includes(Number(G.vg_n)) ? Number(G.vg_n) : 1, sec = (Number(E.atelier_prevu_s) || 0) * n;
 	const temps = !sec ? '' : sec < 120 ? ' · environ une minute' : ` · environ ${Math.round(sec / 60)} minutes`;
 	if (!enCours) s += voixProcheBloc(c, sec);
-	if (enCours) s += `<div class="attente"><div class="spin"></div><span>Je crée ${A.total > 1 ? `tes voix (${Math.min(A.fait + 1, A.total)} sur ${A.total})` : 'ta voix'}…</span>${barreAv(A.avancement)}</div>`;
+	if (enCours) s += `<div class="attente"><div class="spin"></div><span>Je crée ${A.total > 1 ? `tes voix (${Math.min(A.fait + 1, A.total)} sur ${A.total})` : 'ta voix'}…</span>${barreAv(A.avancement)}<button type="button" class="btn btn-ligne btn-petit" data-a="arreterCreationVoix" data-v="atelier">Arrêter</button></div>`;
 	else s += `<div class="rangee" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="note">Combien de versions ?</span>${[1, 2, 3].map((k) => `<button type="button" class="btn btn-petit ${k === n ? 'btn-craie' : 'btn-discret'}" data-a="nombreVoix" data-v="${k}" aria-pressed="${k === n}">${k}</button>`).join('')}</div>
 		<button type="button" class="btn btn-craie btn-petit" data-a="creerVoixAtelier" style="justify-self:start" ${c.genre ? '' : 'disabled title="Choisis d’abord : un homme ou une femme"'}>${n === 1 ? 'Crée cette voix' : `Crée ${n} versions de cette voix`} · gratuit${temps}</button>`;
-	if (A.etat === 'faite') s += voixCreeesBloc(A);
+	if (A.etat === 'faite' || (A.etat === 'arretee' && (A.voix || []).length)) s += voixCreeesBloc(A);
+	if (A.etat === 'arretee') s += `<div class="message">Arrêtée par toi${(A.voix || []).length ? ' : les voix déjà prêtes sont gardées' : ''}. Relance-la quand tu veux.</div>`;
 	if ((A.erreurs || []).length && !enCours) s += `<div class="message err">${h(A.erreurs.length >= (A.total || 1) ? 'Je n’ai pas réussi à créer cette voix.' : 'Une des versions n’a pas pu se faire.')} ${h(/genre|homme|femme/.test(A.erreurs[0]) ? 'Le modèle n’a pas tenu le genre demandé : change un réglage (le timbre, par exemple) et relance.' : (A.erreurs[0] && !/^La voix ne s’est pas créée\.?$/.test(A.erreurs[0]) ? A.erreurs[0] : 'Relance, ou change un réglage.'))}</div>`;
 	return s + '</div>';
 }
@@ -2561,10 +2582,10 @@ function blocMaVoix() {
 			<p class="note">Enregistre-toi 15 à 20 secondes, au calme, près du micro, sans musique. Tu peux lire ceci : « ${h(lit)} »</p>
 			<label class="ch">Son nom<input class="champ" data-g="mv_nom" value="${h(val('mv_nom', 'Ma voix'))}"></label>
 			<label class="cases"><label><input type="checkbox" id="mv_accord">C’est ma voix, ou celle d’une personne qui m’a donné son accord par écrit.</label></label>
-			${mv.etat === 'en_cours' ? `<div class="attente"><div class="spin"></div><span>Je copie ta voix…</span>${barreAv(mv.avancement)}</div>`
+			${mv.etat === 'en_cours' ? `<div class="attente"><div class="spin"></div><span>Je copie ta voix…</span>${barreAv(mv.avancement)}<button type="button" class="btn btn-ligne btn-petit" data-a="arreterCreationVoix" data-v="ma_voix">Arrêter</button></div>`
 				: `<div class="rangee">${enregistrement ? `<button type="button" class="btn btn-craie btn-petit" data-a="arreterVoix">■ J’ai fini</button><span class="note">J’enregistre… parle normalement.</span>`
 					: `${!surTel() ? '<button type="button" class="btn btn-discret btn-petit" data-a="enregistrerVoix">● M’enregistrer</button>' : ''}<label class="btn btn-ligne btn-petit" style="cursor:pointer">Envoyer un enregistrement<input type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm" hidden onclick="pauseFichier=Date.now()" onchange="envoyerFichierVoix(this)"></label>`}</div>`}
-			${mv.etat === 'erreur' ? `<div class="message err">${h(mv.message || '')}</div>` : mv.etat === 'faite' && Date.now() - new Date(mv.quand).getTime() < 3600e3 ? '<div class="message ok">Ta voix est prête : écoute-la ci-dessus, puis « Prendre ».</div>' : ''}
+			${mv.etat === 'arretee' ? '<div class="message">Arrêtée par toi. Renvoie ton enregistrement quand tu veux.</div>' : mv.etat === 'erreur' ? `<div class="message err">${h(mv.message || '')}</div>` : mv.etat === 'faite' && Date.now() - new Date(mv.quand).getTime() < 3600e3 ? '<div class="message ok">Ta voix est prête : écoute-la ci-dessus, puis « Prendre ».</div>' : ''}
 		</div></details>`;
 }
 /** la troupe de voix de la chaîne : 4 voix gratuites (2 femmes, 2 hommes), chacune avec son rôle et ses styles */

@@ -54,6 +54,31 @@ def cle():
         c = f.read_text(encoding='utf-8').strip() if f.exists() else ''
     if not c: print("Clé ElevenLabs absente : l'utilisateur la colle dans la page (Mise en route, ou Aide › Ma clé ElevenLabs)."); sys.exit(2)
     return c
+# 3.03 : « Arrêter » ne coupe jamais une voix payée en route. Pendant chaque appel payant (et l'écriture de ce qu'il rend),
+# donnees/paiements/<pid>.json dit au serveur quelle demande paie : il attend la fin avant d'arrêter le travail.
+from contextlib import contextmanager
+def arretee(compte):
+    """vrai si l'utilisateur a arrêté la demande pour laquelle on travaille (CLAP_DEMANDE) : alors on ne paie plus rien"""
+    ici = os.environ.get('CLAP_DEMANDE')
+    if not ici or not compte: return False
+    try: e = json.loads(systeme.lire_texte(pathlib.Path(compte) / 'etat.json'))
+    except Exception: return False
+    d = next((x for x in e.get('demandes') or [] if x.get('id') == ici), None)
+    return bool(d) and d.get('statut') in ('arretee', 'annulee')
+@contextmanager
+def paiement(compte=None):
+    F = RACINE / 'donnees' / 'paiements'; f = F / f'{os.getpid()}.json'
+    try:
+        F.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({'pid': os.getpid(), 'demande': os.environ.get('CLAP_DEMANDE', ''), 'depuis': time.time()}), encoding='utf-8')
+    except OSError: pass
+    # la marque est posée AVANT de relire l'état : soit le serveur la voit (et attend la fin du paiement pour arrêter), soit on voit
+    # ici que la demande est arrêtée (et rien n'est payé)
+    if arretee(compte):
+        f.unlink(missing_ok=True)
+        print("Travail arrêté par l'utilisateur : rien n'est payé."); sys.exit(5)
+    try: yield
+    finally: f.unlink(missing_ok=True)
 def appel(chemin, corps=None):
     req = urllib.request.Request(API + chemin, data=json.dumps(corps).encode() if corps is not None else None,
                                  method='POST' if corps is not None else 'GET', headers={'xi-api-key': cle(), 'Content-Type': 'application/json'})
@@ -157,14 +182,15 @@ def dessiner(args):
     if '--oui' not in args: print("Rien n'a été dépensé. Relancer avec --oui après l'accord écrit de l'utilisateur.", file=sys.stderr); return
     if accorde is not None and prix > float(accorde) + 0.01:
         print(f"Le prix ({prix:.2f} €) dépasse celui accordé ({float(accorde):.2f} €) : rien n'est dépensé. Raccourcis la phrase d'essai.", file=sys.stderr); sys.exit(4)
-    rep = json.loads(appel('/text-to-voice/design', {'voice_description': desc, 'text': texte, 'model_id': DESSIN_MODELE}))
-    noter(compte / 'voix' / 'sur-mesure', len(texte), prix, 'voix sur mesure')
-    lot = time.strftime('%Y%m%d%H%M%S'); L = []
-    for i, p in enumerate(rep.get('previews') or [], 1):
-        d = compte / 'voix' / f'd-{lot}-{i}'; d.mkdir(parents=True, exist_ok=True)
-        (d / 'extrait.mp3').write_bytes(base64.b64decode(p['audio_base_64']))
-        systeme.ecrire_json(d / 'dessin.json', {'generated_voice_id': p['generated_voice_id'], 'description': desc, 'texte': texte, 'lot': lot})
-        L.append({'id': d.name, 'nom': f'Voix sur mesure {i}', 'description': desc[:200], 'extrait': (d / 'extrait.mp3').relative_to(compte).as_posix()})
+    with paiement(compte):
+        rep = json.loads(appel('/text-to-voice/design', {'voice_description': desc, 'text': texte, 'model_id': DESSIN_MODELE}))
+        noter(compte / 'voix' / 'sur-mesure', len(texte), prix, 'voix sur mesure')
+        lot = time.strftime('%Y%m%d%H%M%S'); L = []
+        for i, p in enumerate(rep.get('previews') or [], 1):
+            d = compte / 'voix' / f'd-{lot}-{i}'; d.mkdir(parents=True, exist_ok=True)
+            (d / 'extrait.mp3').write_bytes(base64.b64decode(p['audio_base_64']))
+            systeme.ecrire_json(d / 'dessin.json', {'generated_voice_id': p['generated_voice_id'], 'description': desc, 'texte': texte, 'lot': lot})
+            L.append({'id': d.name, 'nom': f'Voix sur mesure {i}', 'description': desc[:200], 'extrait': (d / 'extrait.mp3').relative_to(compte).as_posix()})
     print(json.dumps(L, ensure_ascii=False, indent=1))
 def garder(args):
     compte = RACINE / 'donnees' / 'comptes' / (args[1] if len(args) > 1 else '')
@@ -291,7 +317,7 @@ def main():
             f = dossier / f'morceau_{k // 7}_{h}.mp3'; morceaux.append(f)
             if f.exists() and f.stat().st_size > 1000: print('Morceau', k // 7, 'déjà reçu'); continue
             nk = sum(len(x['texte']) for x in L[k:k + 7])
-            f.write_bytes(appel('/text-to-dialogue', corps)); noter(dossier, nk, nk / 1000 * tarif, 'dialogue')
+            with paiement(compte_de(dossier)): f.write_bytes(appel('/text-to-dialogue', corps)); noter(dossier, nk, nk / 1000 * tarif, 'dialogue')
             print('Morceau', k // 7, 'reçu')
         liste = dossier / 'morceaux.txt'; liste.write_text(''.join(f"file '{m.name}'\n" for m in morceaux), encoding='utf-8')
         subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(liste), '-c', 'copy', str(dossier / 'voix.mp3')], check=True)
@@ -304,9 +330,10 @@ def main():
     if '--pilote' in args: plafond(dossier, prix)
     M = decouper(texte)
     if len(M) == 1:
-        audio = appel(f'/text-to-speech/{voix}', {'text': texte, 'model_id': modele, 'language_code': r.get('langue', 'fr'),
-                                                    'voice_settings': {'stability': 0.0, 'similarity_boost': 0.8}})
-        (dossier / 'voix.mp3').write_bytes(audio); noter(dossier, n, prix)
+        with paiement(compte_de(dossier)):
+            audio = appel(f'/text-to-speech/{voix}', {'text': texte, 'model_id': modele, 'language_code': r.get('langue', 'fr'),
+                                                        'voice_settings': {'stability': 0.0, 'similarity_boost': 0.8}})
+            (dossier / 'voix.mp3').write_bytes(audio); noter(dossier, n, prix)
         print('Voix enregistrée :', dossier / 'voix.mp3'); return
     # 2.97 : un long texte (4 ou 5 minutes) part en morceaux ; comme pour les dialogues, un morceau déjà reçu (et payé) n'est jamais
     # repayé, et son nom porte l'empreinte de ce qui est demandé
@@ -318,7 +345,7 @@ def main():
         h = hashlib.sha256(json.dumps([voix, corps], sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()[:10]
         f = dossier / f'morceau_{k}_{h}.mp3'; morceaux.append(f)
         if f.exists() and f.stat().st_size > 1000: print('Morceau', k + 1, 'sur', len(M), 'déjà reçu'); continue
-        f.write_bytes(appel(f'/text-to-speech/{voix}', corps)); noter(dossier, len(m), len(m) / 1000 * tarif)
+        with paiement(compte_de(dossier)): f.write_bytes(appel(f'/text-to-speech/{voix}', corps)); noter(dossier, len(m), len(m) / 1000 * tarif)
         print('Morceau', k + 1, 'sur', len(M), 'reçu')
     liste = dossier / 'morceaux.txt'; liste.write_text(''.join(f"file '{m.name}'\n" for m in morceaux), encoding='utf-8')
     subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(liste), '-c', 'copy', str(dossier / 'voix.mp3')], check=True)

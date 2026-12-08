@@ -52,3 +52,25 @@ function clapDansPlafond(e, v, depenses) {
 	if (clapPrix(v) === 0) return true;   // une voix gratuite (fabriquée sur l'ordinateur) entre toujours : elle ne coûte rien
 	return clapEngage(e, depenses) + (clapPrix(v) || 0) <= Number(p.plafond_mois || 0) + 1e-9;
 }
+/** 3.03 « Arrêter » : la demande s'arrête dans l'état du compte. En attente, elle est simplement annulée ; en cours, elle passe
+ *  « arretee » (ce qui est fait est gardé, rien ne la relance tout seul) et sa vidéo le dit. Rend {ok, d, enCours} ou {erreur}. */
+function clapArreter(e, id, quand) {
+	var d = (e.demandes || []).filter(function (x) { return x.id === id; })[0];
+	if (!d || ['en_attente', 'attente_moteur', 'en_cours'].indexOf(d.statut) < 0) return {erreur: 'Ce travail est déjà fini.'};
+	if (d.statut !== 'en_cours') { d.statut = 'annulee'; delete d.reponse; return {ok: true, d: d}; }
+	d.statut = 'arretee'; d.arretee = quand; d.reponse = 'Arrêté par toi. Ce qui était fait est gardé.';
+	var v = d.video && e.videos && e.videos[d.video]; if (v) v.arretee = {quand: quand, demande: d.id, type: d.type};
+	return {ok: true, d: d, enCours: true};
+}
+/** « Reprendre » : le même travail repart (une nouvelle demande, reprise_de = l'ancienne), de ce qui est déjà fait */
+function clapReprendre(e, id, nouvel, quand) {
+	var a = (e.demandes || []).filter(function (x) { return x.id === id; })[0];
+	if (!a || a.statut !== 'arretee' || a.reprise) return {erreur: 'Ce travail n’est plus arrêté.'};
+	if (a.video && clapDemandesVideo(e, a.video).length) return {erreur: 'Clap travaille déjà sur cette vidéo.'};
+	var d = {}, sans = ['id', 'statut', 'quand', 'reponse', 'arretee', 'relance', 'relancee', 'reprise', 'avancement'];
+	Object.keys(a).forEach(function (k) { if (sans.indexOf(k) < 0) d[k] = a[k]; });
+	d.id = nouvel; d.statut = 'en_attente'; d.quand = quand; d.reprise_de = a.id;
+	a.reprise = nouvel; e.demandes.push(d);
+	var v = a.video && e.videos && e.videos[a.video]; if (v) delete v.arretee;
+	return {ok: true, d: d};
+}

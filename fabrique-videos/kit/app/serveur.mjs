@@ -22,7 +22,7 @@ const D = path.join(RACINE, 'donnees');
 const PORT = Number(process.env.PORT || 4317), PORT_TEL = PORT + 1;
 const VIDE = {version_etat: 2, chaine: {}, idees: [], videos: {}, ordre_videos: [], demandes: []};
 // la règle du plateau (les six cases de la bande de film, ce qui attend l'utilisateur), partagée avec la page : app/plateau.js
-const P = new Function(fs.readFileSync(path.join(ICI, 'plateau.js'), 'utf8') + '\nreturn {CLAP_ETAPES, clapSansVoix, clapMontee, clapPrix, clapCase, clapPendante, clapDemandesVideo, clapAToi, clapEngage, clapDansPlafond};')();
+const P = new Function(fs.readFileSync(path.join(ICI, 'plateau.js'), 'utf8') + '\nreturn {CLAP_ETAPES, clapSansVoix, clapMontee, clapPrix, clapCase, clapPendante, clapDemandesVideo, clapAToi, clapEngage, clapDansPlafond, clapArreter, clapReprendre};')();
 // les sujets (thématiques), les styles et ce qui va ensemble, partagés avec la page : app/choix.js
 const CH = new Function(fs.readFileSync(path.join(ICI, 'choix.js'), 'utf8') + '\nreturn {CLAP_SUJETS, CLAP_FAMILLES, CLAP_STYLES, CLAP_SANS_SUJET, CLAP_COMPAT, CLAP_REGLES_SUJET, CLAP_SUJETS_MAX, CLAP_LIBRES_MAX, clapSansSujet, clapEstLibre, clapNettoyerLibre, clapVaAvec, clapIncoherences};')();
 const PY = process.platform === 'win32' ? 'python' : 'python3';
@@ -385,7 +385,20 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const ENV_CLAUDE = (() => { const e = {...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', CLAP_JETON: JETON, CLAP_PORT: String(PORT),
 	BASH_DEFAULT_TIMEOUT_MS: '10800000', BASH_MAX_TIMEOUT_MS: '10800000', CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR: '1', CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1', CLAUDE_CODE_USE_POWERSHELL_TOOL: '0', CLAP_SERVEUR_PID: String(process.pid)}; delete e.ANTHROPIC_API_KEY; delete e.ANTHROPIC_AUTH_TOKEN; delete e.CLAUDE_CODE_USE_BEDROCK; delete e.CLAUDE_CODE_USE_VERTEX; return e; })();
 /** arrête un programme lancé par Clap, et sous Windows tout ce qu'il a lancé (Claude passe par cmd) */
-const tuer = (p) => { try { if (WIN && p?.pid) spawn('taskkill', ['/pid', String(p.pid), '/T', '/F'], {windowsHide: true, stdio: 'ignore'}).on('error', () => {}); else p?.kill(); } catch {} };
+// 3.03 : sur Mac et Linux aussi, tout ce qu'il a lancé (le montage, la voix gratuite, le navigateur du rendu) : « Arrêter »
+// arrête vraiment le travail, au lieu de laisser une voix ou un montage tourner seuls après Claude
+function descendants(pid, table) {
+	const enfants = new Map();
+	for (const l of String(table || '').split('\n')) { const [a, b] = l.trim().split(/\s+/).map(Number); if (!a || !Number.isFinite(b)) continue; if (!enfants.has(b)) enfants.set(b, []); enfants.get(b).push(a); }
+	const L = [], pile = [Number(pid)], vus = new Set();
+	while (pile.length) { const x = pile.pop(); for (const y of enfants.get(x) || []) if (!vus.has(y)) { vus.add(y); L.push(y); pile.push(y); } }
+	return L;
+}
+const tuer = (p) => { try {
+	if (WIN && p?.pid) { spawn('taskkill', ['/pid', String(p.pid), '/T', '/F'], {windowsHide: true, stdio: 'ignore'}).on('error', () => {}); return; }
+	let L = []; if (p?.pid) try { L = descendants(p.pid, execFileSync('ps', ['-A', '-o', 'pid=,ppid='], {encoding: 'utf8', timeout: 5000})); } catch {}
+	p?.kill(); for (const x of L) try { process.kill(x, 'SIGTERM'); } catch {}
+} catch {} };
 const lancer = (cmd, args, env = ENV_CLAUDE) => spawn(cmd, args, {cwd: RACINE, shell: WIN, windowsHide: true, env});
 /** Le dossier de Clap déclaré « de confiance » pour Claude (ce que Claude Code fait accepter une fois, à la main, dans une fenêtre) :
  *  sans cela, Claude en coulisses ignore les autorisations de Clap (.claude/settings.json) et refuse ses outils un par un (journal
@@ -1453,7 +1466,9 @@ const routes = {
 		// un double clic : la même demande, envoyée il y a moins de 20 s et pas encore finie, n'est pas créée une seconde fois
 		const pareille = doublon(lire(c), d); if (pareille) return envoyer(res, 200, JSON.stringify(pareille));
 		const attendre = BESOIN_MOTEUR.has(d.type) && !moteurPret();
-		const dem = modifier(c, (e) => { const x = {...d, id: nouvelId(), statut: attendre ? 'attente_moteur' : 'en_attente', quand: new Date().toISOString(), compte: c, ...(attendre ? {reponse: ATTENTE_MOTEUR} : {})}; e.demandes.push(x); return x; });
+		const dem = modifier(c, (e) => { const x = {...d, id: nouvelId(), statut: attendre ? 'attente_moteur' : 'en_attente', quand: new Date().toISOString(), compte: c, ...(attendre ? {reponse: ATTENTE_MOTEUR} : {})}; e.demandes.push(x);
+			if (d.video && e.videos?.[d.video]) delete e.videos[d.video].arretee;   // 3.03 : il relance lui-même un travail sur cette vidéo
+			return x; });
 		if (attendre) { journal('moteur pas prêt : la demande attend', c, dem.id, dem.type); lancerReparation(); }
 		envoyer(res, 200, JSON.stringify(attendre ? {...dem, message: ATTENTE_MOTEUR} : dem));
 	},
@@ -1463,7 +1478,8 @@ const routes = {
 	},
 	async 'POST /api/annuler'(req, res) {
 		const {id, compte} = await corpsJson(req);
-		modifier(compteDe(compte), (e) => { for (const d of e.demandes) if (d.id === id && (d.statut === 'en_attente' || d.statut === 'attente_moteur')) { d.statut = 'annulee'; delete d.reponse; } }); envoyer(res, 200, '{}');
+		// 3.03 : aussi un travail arrêté qu'il ne reprendra pas (« Retirer »)
+		modifier(compteDe(compte), (e) => { for (const d of e.demandes) if (d.id === id && (d.statut === 'en_attente' || d.statut === 'attente_moteur' || (d.statut === 'arretee' && !d.reprise))) { d.statut = 'annulee'; delete d.reponse; } }); envoyer(res, 200, '{}');
 	},
 	async 'POST /api/compte'(req, res) {
 		const {action, id, nom} = await corpsJson(req);
@@ -1550,19 +1566,7 @@ const routes = {
 	// correction qu'il a demandée. Le travail en cours s'arrête, la correction est annulée, et la vidéo est acceptée telle qu'elle est.
 	async 'POST /api/controle'(req, res) {
 		const {compte, video, action} = await corpsJson(req); const c = compteDe(compte);
-		if (action === 'arreter') {
-			const poste = chef.postes.get(`${c}/video/${video}`), annulees = new Set();
-			const ok = modifier(c, (e) => { const v = e.videos?.[video]; if (!v) return false;
-				for (const d of e.demandes || []) if (d.video === video && d.source === 'controleur' && P.clapPendante(d)) { d.statut = 'annulee'; d.reponse = 'Arrêté par toi.'; annulees.add(d.id); }
-				const s = signature(c, v);
-				v.controle = s ? {...(v.controle || {}), statut: 'acceptee', sig_video: s.video, sig_textes: s.textes, acceptee: new Date().toISOString(), passages: 0}
-					: {...(v.controle || {}), statut: 'bloquee', resume: 'Tu as arrêté le contrôle. Clique « Recontrôler » quand tu veux.', passages: 0};
-				return true; });
-			// seulement le contrôle, ou une correction demandée par le contrôleur ; jamais un travail demandé par le client lui-même
-			if (ok && poste && (poste.travail?.type === 'controle' || annulees.has(poste.travail?.id))) { poste.arrete = true; if (poste.processus) tuer(poste.processus); }
-			if (ok) journal('contrôle arrêté par le client', c, video);
-			return envoyer(res, ok ? 200 : 400, '{}');
-		}
+		if (action === 'arreter') return envoyer(res, arreterControle(c, video) ? 200 : 400, '{}');
 		const r = modifier(c, (e) => { const v = e.videos?.[video]; if (!v) return false;
 			if (action === 'accepter') { const s = signature(c, v); if (!s) return false; v.controle = {...(v.controle || {}), statut: 'acceptee', sig_video: s.video, sig_textes: s.textes, acceptee: new Date().toISOString()}; }
 			else v.controle = {statut: 'a_refaire', tours: 0, echecs: 0};
@@ -1904,7 +1908,7 @@ function aligneVoixChaine(c) {
 // config.json dit "fichier": "composee") ; « Une autre musique » en compose une autre et remonte la vidéo, sans Claude ———
 const MUSIQUE = path.join(RACINE, 'outils', 'musique.py');
 const STYLES_SON_MELE = new Set(['echappe', 'course', 'illusion']);   // leur musique est mêlée au son calculé : elle ne se change pas
-const maVoixEnCours = new Map();   // compte -> processus de « Ma propre voix » (2.94 : « en_cours » sans processus = coupé)
+const maVoixEnCours = new Map(); const maVoixArretee = new Set();   // compte -> processus de « Ma propre voix » (2.94 : « en_cours » sans processus = coupé)
 const musiquesEnCours = new Map();   // `${compte}/${video}` -> {depuis, ambiance}
 let AMBIANCES = null;
 function ambiances() {
@@ -2177,6 +2181,7 @@ function creerVoixAtelier(c, choix, nombre, nom) {
 	try { fs.rmSync(avAtelier(c), {force: true}); } catch {}
 	const p = spawn(PY, [path.join(RACINE, 'outils', 'voix_atelier.py'), c, JSON.stringify(ch), '--nombre', String(n), ...(nom ? ['--nom', String(nom).slice(0, 40)] : [])], {cwd: RACINE, windowsHide: true, env: {...ENV_CLAUDE, CLAP_AVANCEMENT_VOIX: avAtelier(c)}});
 	let reste = '', erreurs = '', reussies = 0, finie = false, trop = false;
+	atelierEnCours.processus = p;   // 3.03 : « Arrêter » (atelierEnCours.arrete)
 	p.stderr?.on('data', (b) => { erreurs = (erreurs + b).slice(-4000); });
 	// une création figée (modèle bloqué, ordinateur en veille prolongée) ne garde pas l'atelier fermé pour toujours
 	const limite = setTimeout(() => { journal('atelier de la voix : arrêtée, trop longue', c); trop = true; tuer(p); }, n * 90 * 60000);
@@ -2196,12 +2201,15 @@ function creerVoixAtelier(c, choix, nombre, nom) {
 	});
 	const fin = (code) => {
 		if (finie) return; finie = true; clearTimeout(limite);
-		atelierEnCours = null;
+		const arrete = !!atelierEnCours?.arrete; atelierEnCours = null;
 		// « faite » seulement si au moins une voix est vraiment arrivée ; sinon une erreur qui dit pourquoi (jamais « faite » à vide)
 		modifier(c, (e) => { const a = e.voix_atelier || {};
 			if (!reussies && !(a.erreurs || []).length) a.erreurs = [trop ? 'La création de la voix a pris trop de temps : je l’ai arrêtée. Ferme les autres programmes, puis relance-la.'
 				: `La voix ne s’est pas créée${code ? ` (le créateur de voix s’est arrêté, code ${code})` : ''}. Relance-la ; si ça recommence, envoie le rapport (Coulisses › Aide).`];
-			a.etat = reussies ? 'faite' : 'erreur'; a.fin = new Date().toISOString(); e.voix_atelier = a; });
+			a.etat = reussies ? 'faite' : 'erreur'; a.fin = new Date().toISOString();
+			// 3.03 : arrêtée par lui ; les voix déjà créées restent dans ses propositions
+			if (arrete) { a.etat = 'arretee'; a.erreurs = []; }
+			e.voix_atelier = a; });
 		// 2.98 : plus de durée notée sous « voix_gratuites » (la clé des voix demandées à Clap, souvent des voix prêtes, prises en une
 		// minute) : chaque étape de l'atelier a sa propre mesure (noterEtapesAtelier)
 		try { fs.rmSync(avAtelier(c), {force: true}); } catch {}
@@ -2213,7 +2221,7 @@ function creerVoixAtelier(c, choix, nombre, nom) {
 function fabriquerMaVoix(c, id, nom, f) {
 	let out = '';
 	const p = spawn(PY, [VOIX_LIBRE, '--ma-voix', c, '--id', id, '--nom', nom, '--fichier', f], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
-	maVoixEnCours.set(c, p); let finie = false;
+	maVoixEnCours.set(c, p); maVoixArretee.delete(c); let finie = false;
 	p.stdout.on('data', (b) => (out += b));
 	const fin = (code) => {
 		if (finie) return; finie = true; maVoixEnCours.delete(c);
@@ -2224,7 +2232,8 @@ function fabriquerMaVoix(c, id, nom, f) {
 				const v = {id: x.id, nom: x.nom, description: 'Ta propre voix, copiée sur ton enregistrement.', extrait: x.extrait, moteur: 'qwen', gratuite: true, propre: true};
 				e.voix_proposees = [v, ...(e.voix_proposees || []).filter((y) => y.id !== v.id)];
 				e.ma_voix = {etat: 'faite', id: x.id, quand: new Date().toISOString()};
-			} else e.ma_voix = {etat: 'erreur', message: der && !der.startsWith('{') ? der.slice(0, 300) : 'Je n’ai pas réussi à copier ta voix : réessaie avec un enregistrement plus clair.', quand: new Date().toISOString()};
+			} else if (maVoixArretee.has(c)) e.ma_voix = {etat: 'arretee', quand: new Date().toISOString()};   // 3.03 : arrêtée par lui
+			else e.ma_voix = {etat: 'erreur', message: der && !der.startsWith('{') ? der.slice(0, 300) : 'Je n’ai pas réussi à copier ta voix : réessaie avec un enregistrement plus clair.', quand: new Date().toISOString()};
 		});
 		journal('ma voix :', c, id, code);
 	};
@@ -2333,7 +2342,72 @@ function reprendreApresMoteur(repare) {
 		}
 	});
 }
+/** « Arrêter le contrôle » : le contrôle ou la correction demandée par le contrôleur s'arrête, et la vidéo est acceptée telle qu'elle est */
+function arreterControle(c, video) {
+	const poste = chef.postes.get(`${c}/video/${video}`), annulees = new Set();
+	const ok = modifier(c, (e) => { const v = e.videos?.[video]; if (!v) return false;
+		for (const d of e.demandes || []) if (d.video === video && d.source === 'controleur' && P.clapPendante(d)) { d.statut = 'annulee'; d.reponse = 'Arrêté par toi.'; annulees.add(d.id); }
+		const s = signature(c, v);
+		v.controle = s ? {...(v.controle || {}), statut: 'acceptee', sig_video: s.video, sig_textes: s.textes, acceptee: new Date().toISOString(), passages: 0}
+			: {...(v.controle || {}), statut: 'bloquee', resume: 'Tu as arrêté le contrôle. Clique « Recontrôler » quand tu veux.', passages: 0};
+		return true; });
+	// seulement le contrôle, ou une correction demandée par le contrôleur ; jamais un travail demandé par le client lui-même
+	if (ok && poste && (poste.travail?.type === 'controle' || annulees.has(poste.travail?.id))) { poste.arrete = true; if (poste.processus) tuer(poste.processus); }
+	if (ok) journal('contrôle arrêté par le client', c, video);
+	return ok;
+}
+// ——— 3.03 « Arrêter » (« On doit pouvoir stopper les vidéos, voix en cours de création », propriétaire, 8 décembre 2026) :
+// tout travail en cours s'arrête d'un clic (confirmé sur la page). La demande passe « arretee » : ce qui est déjà fait est
+// gardé (le texte, la voix payée, les voix déjà créées), rien ne repart tout seul (ni Pilote, ni la reprise après réparation,
+// ni le programme), et « Reprendre » relance le même travail, qui repart de ce qui est fait. Une voix payée en route n'est
+// jamais coupée : outils/voix.py marque chaque appel payant (donnees/paiements/) et refuse d'en commencer un pour une demande
+// arrêtée ; si un paiement est en route, l'arrêt attend qu'il soit fini (quelques secondes) et la voix est gardée. ———
+const DOSSIER_PAIEMENTS = path.join(D, 'paiements');
+/** une voix payée est en train d'arriver d'ElevenLabs pour cette demande */
+function paiementEnCours(id) {
+	let L = []; try { L = fs.readdirSync(DOSSIER_PAIEMENTS); } catch { return false; }
+	for (const f of L) {
+		const x = json(path.join(DOSSIER_PAIEMENTS, f), null); if (!x) continue;
+		let vivant = true; try { process.kill(Number(x.pid), 0); } catch (e) { vivant = e.code === 'EPERM'; }
+		if (!vivant || Date.now() / 1000 - Number(x.depuis || 0) > 15 * 60) { try { fs.unlinkSync(path.join(DOSSIER_PAIEMENTS, f)); } catch {} continue; }
+		if (String(x.demande || '') === String(id)) return true;
+	}
+	return false;
+}
+function arreterPoste(id) { for (const p of chef.postes.values()) if (p.travail?.id === id) { p.arrete = true; if (p.processus) tuer(p.processus); } }
+const PAIEMENT_EN_ROUTE = 'ElevenLabs finit ta voix payée (quelques secondes) : je m’arrête juste après, et elle est gardée.';
 Object.assign(routes, {
+	async 'POST /api/arreter'(req, res) {
+		const {compte, id} = await corpsJson(req).catch(() => ({})); const c = compteDe(compte);
+		const d0 = (lire(c).demandes || []).find((x) => x.id === id);
+		// une correction demandée par le contrôleur : comme « Arrêter le contrôle » (la vidéo est acceptée telle qu'elle est)
+		if (d0?.source === 'controleur' && d0.video && P.clapPendante(d0)) return envoyer(res, arreterControle(c, d0.video) ? 200 : 400, JSON.stringify({ok: true}));
+		let r = {}; modifier(c, (e) => { r = P.clapArreter(e, id, new Date().toISOString()); });
+		if (r.erreur) return envoyer(res, 400, JSON.stringify({erreur: r.erreur}));
+		if (!r.enCours) return envoyer(res, 200, JSON.stringify({ok: true}));
+		journal('travail arrêté par le client', c, id, r.d.type, r.d.video || '');
+		// l'état dit déjà « arrêtée » : voix.py ne commence plus aucun paiement pour elle ; celui qui est en route se finit
+		if (paiementEnCours(id)) {
+			const t0 = Date.now(), i = setInterval(() => { if (!paiementEnCours(id) || Date.now() - t0 > 15 * 60000) { clearInterval(i); arreterPoste(id); } }, 1000);
+			return envoyer(res, 200, JSON.stringify({ok: true, message: PAIEMENT_EN_ROUTE}));
+		}
+		arreterPoste(id);
+		envoyer(res, 200, JSON.stringify({ok: true}));
+	},
+	// l'atelier de la voix et « Ta propre voix » (lancés par le serveur, sans Claude)
+	async 'POST /api/voix/arreter'(req, res) {
+		const {compte, quoi} = await corpsJson(req).catch(() => ({})); const c = compteDe(compte);
+		if (quoi === 'atelier' && atelierEnCours?.compte === c && atelierEnCours.processus) { atelierEnCours.arrete = true; tuer(atelierEnCours.processus); journal('atelier de la voix arrêté par le client', c); return envoyer(res, 200, JSON.stringify({ok: true})); }
+		if (quoi === 'ma_voix' && maVoixEnCours.has(c)) { maVoixArretee.add(c); tuer(maVoixEnCours.get(c)); journal('ma voix arrêtée par le client', c); return envoyer(res, 200, JSON.stringify({ok: true})); }
+		envoyer(res, 400, JSON.stringify({erreur: 'Cette voix est déjà finie.'}));
+	},
+	async 'POST /api/reprendre'(req, res) {
+		const {compte, id} = await corpsJson(req).catch(() => ({})); const c = compteDe(compte);
+		let r = {}; modifier(c, (e) => { r = P.clapReprendre(e, id, nouvelId(), new Date().toISOString()); });
+		if (r.erreur) return envoyer(res, 400, JSON.stringify({erreur: r.erreur}));
+		journal('travail repris par le client', c, id, '→', r.d.id, r.d.type);
+		envoyer(res, 200, JSON.stringify({ok: true, id: r.d.id}));
+	},
 	async 'GET /api/moteur'(req, res) { envoyer(res, 200, JSON.stringify(etatMoteur())); },
 	// « Vérifier et réparer le moteur vidéo » (Coulisses › Aide) et « Réparer le moteur » (sur une carte) : tout de suite, avec un rendu d'essai
 	async 'POST /api/moteur/reparer'(req, res) { lancerReparation({force: true, essai: true}); setTimeout(() => envoyer(res, 200, JSON.stringify(etatMoteur())), 100); },
