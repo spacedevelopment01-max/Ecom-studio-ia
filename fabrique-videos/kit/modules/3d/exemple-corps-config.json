@@ -1,0 +1,20 @@
+{
+ "duree": 35.8,
+ "couverture": 15.5,
+ "sousTitres": "bas",
+ "sousTitresTaille": "petit",
+ "musique": {
+  "fichier": "composee",
+  "ambiance": "science",
+  "volume": 0.12,
+  "fort": 23.4
+ },
+ "sons": [
+  [
+   14.24,
+   "bruitages/coeur/coeur-006.mp3",
+   0.15,
+   2.6
+  ]
+ ]
+}

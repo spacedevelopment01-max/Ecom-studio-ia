@@ -10,7 +10,7 @@ import {BALOO, BRICOLAGE, INSTRUMENT, CALADEA, useTA, useTempsVideo, usePolicesA
 export type HumeurObjet = 'neutre' | 'content' | 'rire' | 'choc' | 'fatigue' | 'vexe' | 'colere' | 'malicieux';
 export type MouvementObjet = 'repos' | 'rebond' | 'penche' | 'tremble' | 'saute' | 'fier' | 'danse';
 export type DecorObjet = 'cuisine' | 'salle_de_bain' | 'chambre' | 'salon' | 'placard' | 'pluie' | 'bureau' | 'studio';
-export const SOL = 1330;
+export const SOL_OBJET = 1330;
 const ENCRE = '#2a1d1a';
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -34,7 +34,7 @@ const melH = (a: ParamsHumeur, b: ParamsHumeur, k: number): ParamsHumeur => ({
 });
 
 /** Le visage seul. `bouche` = ouverture 0 à 1 (la voix), `yeux` = 1 ouverts, 0 fermés (clignement), `regard` = -1 (à gauche) à 1. */
-export const Visage: React.FC<{h: ParamsHumeur; rire?: boolean; bouche: number; yeux: number; regard: number; ecart?: number; paupiere?: string; joue?: string; id: string}> = ({h, rire, bouche, yeux, regard, ecart = 62, paupiere = '#d9d4cc', joue = '#ff7b7b', id}) => {
+export const VisageObjet: React.FC<{h: ParamsHumeur; rire?: boolean; bouche: number; yeux: number; regard: number; ecart?: number; paupiere?: string; joue?: string; id: string}> = ({h, rire, bouche, yeux, regard, ecart = 62, paupiere = '#d9d4cc', joue = '#ff7b7b', id}) => {
 	const ferme = Math.max(h.paupiere, 1 - yeux);
 	const oeil = (cote: -1 | 1) => {
 		const cx = cote * ecart;
@@ -238,9 +238,9 @@ export const OBJETS: Record<string, DessinObjet> = {
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Les décors : le sol (plan de travail, table de nuit, tapis…) est à y = SOL.
+// Les décors : le sol (plan de travail, table de nuit, tapis…) est à y = SOL_OBJET.
 // ---------------------------------------------------------------------------------------------------------------------
-export const Decor: React.FC<{decor: DecorObjet; t: number; couleur?: string; sol?: number}> = ({decor, t, couleur = '#5b3cc4', sol = SOL}) => {
+export const DecorObjets: React.FC<{decor: DecorObjet; t: number; couleur?: string; sol?: number}> = ({decor, t, couleur = '#5b3cc4', sol = SOL_OBJET}) => {
 	const id = useId().replace(/:/g, '');
 	const comptoir = (dessus: string, bord: string, face: string, poignee: string) => <g>
 		<rect x={0} y={sol} width={1080} height={1920 - sol} fill={face} />
@@ -329,7 +329,7 @@ const lisse = (f: (t: number) => number, t: number) => (f(t) + f(t - 1 / 30) * 0
  * son échelle ; `humeur`, `mouvement` : une valeur ou des clés [[temps, valeur], …] ; `regard` = -1 à 1 (ou des clés) ;
  * `action` = 0 à 1 (ou des clés) ; `parle` = la bouche suit la voix ; `entree` = il arrive en sautant au début du plan.
  */
-export const ObjetVivant: React.FC<{objet: string | DessinObjet; x?: number; sol?: number; taille?: Anime; humeur?: Suite<HumeurObjet>; mouvement?: Suite<MouvementObjet>; regard?: Anime; action?: Anime; variante?: string; parle?: boolean; entree?: boolean; ombre?: boolean}> = ({objet, x = 540, sol = SOL, taille = 1, humeur = 'neutre', mouvement = 'repos', regard, action = 0, variante, parle = true, entree = false, ombre = true}) => {
+export const ObjetVivant: React.FC<{objet: string | DessinObjet; x?: number; sol?: number; taille?: Anime; humeur?: Suite<HumeurObjet>; mouvement?: Suite<MouvementObjet>; regard?: Anime; action?: Anime; variante?: string; parle?: boolean; entree?: boolean; ombre?: boolean}> = ({objet, x = 540, sol = SOL_OBJET, taille = 1, humeur = 'neutre', mouvement = 'repos', regard, action = 0, variante, parle = true, entree = false, ombre = true}) => {
 	const t = useTA(), tv = useTempsVideo();
 	const id = 'ob' + useId().replace(/:/g, '');
 	const O = typeof objet === 'string' ? (OBJETS[objet] || OBJETS.grille_pain) : objet;
@@ -365,7 +365,7 @@ export const ObjetVivant: React.FC<{objet: string | DessinObjet; x?: number; sol
 			<g transform={`translate(${x + dx} ${sol + dy}) rotate(${rot}) scale(${s * sx} ${s * sy})`}>
 				{O.dessin({t: tv, action: ac, variante, id})}
 				<g transform={`translate(${v.x} ${v.y}) scale(${v.taille})`}>
-					<Visage h={H} rire={h1 === 'rire' && kh > 0.5} bouche={bouche} yeux={yeux} regard={rg} ecart={v.ecart} paupiere={O.paupiere} joue={O.joue} id={id} />
+					<VisageObjet h={H} rire={h1 === 'rire' && kh > 0.5} bouche={bouche} yeux={yeux} regard={rg} ecart={v.ecart} paupiere={O.paupiere} joue={O.joue} id={id} />
 				</g>
 				{O.devant && O.devant({t: tv, action: ac, variante, id})}
 			</g>
@@ -388,8 +388,8 @@ const TitreObjet: React.FC<{texte: string; accent?: string}> = ({texte, accent})
 };
 
 /**
- * Un plan des objets qui parlent : le décor, l'objet vivant, ce qui illustre (les enfants : Souvenir, Pancarte, GrosChiffre,
- * Tampon, EmojiScene, Etiquette… en coordonnées de l'écran 1080 × 1920), le titre et les sous-titres. `cadrage` = 1 (plan
+ * Un plan des objets qui parlent : le décor, l'objet vivant, ce qui illustre (les enfants : SouvenirObjet, PancarteObjet, ChiffreObjet,
+ * TamponObjet, EmojisObjet, EtiquetteObjet… en coordonnées de l'écran 1080 × 1920), le titre et les sous-titres. `cadrage` = 1 (plan
  * large) à 1.8 (gros plan sur son visage), ou des clés. `x` = où se tient l'objet (540 au milieu ; 300 ou 780 pour laisser de
  * la place à une illustration). `derriere` = ce qui passe derrière l'objet.
  */
@@ -398,12 +398,12 @@ export const PlanObjet: React.FC<{decor?: DecorObjet; couleur?: string; objet: s
 	const t = useTA();
 	const O = typeof objet === 'string' ? (OBJETS[objet] || OBJETS.grille_pain) : objet;
 	const s0 = val(taille, 0, 1);
-	const fy = SOL + (O.visage.y) * s0;
+	const fy = SOL_OBJET + (O.visage.y) * s0;
 	const z = val(cadrage, t, 1, 0.5) * (1 + 0.007 * t);
 	return (
 		<AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
 			<div style={{position: 'absolute', inset: 0, transform: `scale(${z})`, transformOrigin: `${x + O.visage.x * s0}px ${fy}px`}}>
-				<Decor decor={decor} t={t} couleur={couleur} />
+				<DecorObjets decor={decor} t={t} couleur={couleur} />
 				{derriere}
 				<ObjetVivant objet={objet} x={x} taille={taille} humeur={humeur} mouvement={mouvement} regard={regard} action={action} variante={variante} parle={parle} entree={entree} />
 			</div>
@@ -418,7 +418,7 @@ export const PlanObjet: React.FC<{decor?: DecorObjet; couleur?: string; objet: s
 // Ce qui illustre les faits (coordonnées de l'écran)
 // ---------------------------------------------------------------------------------------------------------------------
 /** un souvenir : une photo sépia dessinée (enfants en SVG, 600 × 440) avec sa légende, qui arrive en tournant */
-export const Souvenir: React.FC<{x?: number; y?: number; largeur?: number; rot?: number; legende?: string; debut?: number; sepia?: boolean; children?: React.ReactNode}> = ({x = 540, y = 600, largeur = 640, rot = -4, legende, debut = 0.1, sepia = true, children}) => {
+export const SouvenirObjet: React.FC<{x?: number; y?: number; largeur?: number; rot?: number; legende?: string; debut?: number; sepia?: boolean; children?: React.ReactNode}> = ({x = 540, y = 600, largeur = 640, rot = -4, legende, debut = 0.1, sepia = true, children}) => {
 	const t = useTA(), k = ressortA(t, debut, 170, 13);
 	if (t < debut - 0.02) return null;
 	const h = largeur * 0.74 + 90;
@@ -434,7 +434,7 @@ export const Souvenir: React.FC<{x?: number; y?: number; largeur?: number; rot?:
 	);
 };
 /** une pancarte (un post-it géant) avec 1 à 3 lignes */
-export const Pancarte: React.FC<{lignes: string[]; x?: number; y?: number; rot?: number; debut?: number; couleur?: string; accent?: number; taille?: number}> = ({lignes, x = 540, y = 560, rot = 3, debut = 0.1, couleur = '#ffe066', accent = -1, taille = 74}) => {
+export const PancarteObjet: React.FC<{lignes: string[]; x?: number; y?: number; rot?: number; debut?: number; couleur?: string; accent?: number; taille?: number}> = ({lignes, x = 540, y = 560, rot = 3, debut = 0.1, couleur = '#ffe066', accent = -1, taille = 74}) => {
 	const t = useTA(), k = ressortA(t, debut, 210, 12);
 	if (t < debut - 0.02) return null;
 	return (
@@ -444,7 +444,7 @@ export const Pancarte: React.FC<{lignes: string[]; x?: number; y?: number; rot?:
 	);
 };
 /** un grand nombre qui compte jusqu'à sa valeur (une date, une durée), avec sa légende */
-export const GrosChiffre: React.FC<{valeur: number; avant?: string; apres?: string; legende?: string; x?: number; y?: number; debut?: number; duree?: number; annee?: boolean; couleur?: string}> = ({valeur, avant = '', apres = '', legende, x = 540, y = 520, debut = 0.1, duree = 0.9, annee, couleur = '#ffcf3a'}) => {
+export const ChiffreObjet: React.FC<{valeur: number; avant?: string; apres?: string; legende?: string; x?: number; y?: number; debut?: number; duree?: number; annee?: boolean; couleur?: string}> = ({valeur, avant = '', apres = '', legende, x = 540, y = 520, debut = 0.1, duree = 0.55, annee, couleur = '#ffcf3a'}) => {
 	const t = useTA(), k = ressortA(t, debut, 200, 12);
 	if (t < debut - 0.02) return null;
 	const v = Math.round(valeur * entreA(t, debut, debut + duree, annee ? 0.9 : 0, 1, Easing.out(Easing.cubic)));
@@ -456,7 +456,7 @@ export const GrosChiffre: React.FC<{valeur: number; avant?: string; apres?: stri
 	);
 };
 /** un tampon qui s'écrase sur l'écran (« FAUX ! », « CANULAR », « 100 % VRAI ») */
-export const Tampon: React.FC<{texte: string; x?: number; y?: number; rot?: number; debut?: number; couleur?: string}> = ({texte, x = 540, y = 640, rot = -12, debut = 0.2, couleur = '#e8432e'}) => {
+export const TamponObjet: React.FC<{texte: string; x?: number; y?: number; rot?: number; debut?: number; couleur?: string}> = ({texte, x = 540, y = 640, rot = -12, debut = 0.2, couleur = '#e8432e'}) => {
 	const t = useTA();
 	if (t < debut - 0.02) return null;
 	const k = entreA(t, debut, debut + 0.16, 0, 1, Easing.in(Easing.cubic));
@@ -465,13 +465,13 @@ export const Tampon: React.FC<{texte: string; x?: number; y?: number; rot?: numb
 	);
 };
 /** des émojis posés dans la scène (coordonnées de l'écran), qui arrivent l'un après l'autre et flottent */
-export const EmojiScene: React.FC<{liste: {e: string; x: number; y: number; taille?: number; t?: number; rot?: number}[]; debut?: number; ecart?: number}> = ({liste, debut = 0.1, ecart = 0.25}) => {
+export const EmojisObjet: React.FC<{liste: {e: string; x: number; y: number; taille?: number; t?: number; rot?: number}[]; debut?: number; ecart?: number}> = ({liste, debut = 0.1, ecart = 0.25}) => {
 	const t = useTA();
 	return <>{liste.map((m, i) => { const d = m.t ?? debut + i * ecart; if (t < d - 0.02) return null; const k = ressortA(t, d, 220, 11), ta = m.taille ?? 150;
 		return <div key={i} style={{position: 'absolute', left: m.x - ta / 2, top: m.y - ta / 2 + Math.sin(t * 2 + i) * 8, width: ta, height: ta, fontSize: ta * 0.86, lineHeight: `${ta}px`, textAlign: 'center', transform: `scale(${k}) rotate(${(m.rot ?? 0) + Math.sin(t * 1.6 + i) * 5}deg)`, filter: 'drop-shadow(0 10px 12px rgba(0,0,0,.25))'}}>{m.e}</div>; })}</>;
 };
 /** une étiquette avec une flèche qui montre un endroit de l'écran (une partie de l'objet) */
-export const Etiquette: React.FC<{texte: string; x: number; y: number; versX: number; versY: number; debut?: number}> = ({texte, x, y, versX, versY, debut = 0.2}) => {
+export const EtiquetteObjet: React.FC<{texte: string; x: number; y: number; versX: number; versY: number; debut?: number}> = ({texte, x, y, versX, versY, debut = 0.2}) => {
 	const t = useTA(), k = ressortA(t, debut, 200, 13), p = entreA(t, debut + 0.1, debut + 0.45);
 	if (t < debut - 0.02) return null;
 	return <>
@@ -481,7 +481,7 @@ export const Etiquette: React.FC<{texte: string; x: number; y: number; versX: nu
 };
 
 /** pour les souvenirs : quelques éléments dessinés prêts (en coordonnées du souvenir, 600 × 440) */
-export const Feu: React.FC<{x?: number; y?: number; s?: number}> = ({x = 300, y = 400, s = 1}) => {
+export const FeuObjet: React.FC<{x?: number; y?: number; s?: number}> = ({x = 300, y = 400, s = 1}) => {
 	const t = useTA();
 	return <g transform={`translate(${x} ${y}) scale(${s})`}>
 		<path d="M -110 0 L 110 -30 M -110 -30 L 110 0" stroke="#6b3a1a" strokeWidth={26} strokeLinecap="round" />
@@ -490,7 +490,7 @@ export const Feu: React.FC<{x?: number; y?: number; s?: number}> = ({x = 300, y 
 	</g>;
 };
 /** de la fumée qui monte (coordonnées de l'écran) : du pain qui brûle, une tasse trop chaude, une machine qui surchauffe */
-export const Fumee: React.FC<{x: number; y: number; largeur?: number; force?: number; debut?: number; couleur?: string}> = ({x, y, largeur = 260, force = 1, debut = 0, couleur = '#5b5560'}) => {
+export const FumeeObjet: React.FC<{x: number; y: number; largeur?: number; force?: number; debut?: number; couleur?: string}> = ({x, y, largeur = 260, force = 1, debut = 0, couleur = '#5b5560'}) => {
 	const t = useTA();
 	if (t < debut) return null;
 	const k = entreA(t, debut, debut + 0.6);

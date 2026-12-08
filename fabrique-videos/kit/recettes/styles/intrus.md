@@ -57,7 +57,9 @@ vérifier. Composants : `moteur/src/formats/intrus.tsx`. Exemple complet : `exem
   dans une image de 960 × 620 (x de 70 à 890, y de 70 à 560 pour un objet entier) ; `b` décrit ce qui change en bas :
   `{absent: true}`, `{e: '🦞'}`, `{miroir: true}`, `{x, y}` (déplacé), `{taille}`, `{tourne}`. Le nombre de différences
   (titre, cercles, compteur) se compte tout seul : ce sont les objets qui ont `b`. 6 à 10 objets par scène, de 70 à 230 px,
-  qui ne se cachent pas l'un l'autre.
+  qui ne se cachent pas l'un l'autre. Les cercles se tracent dans l'ordre des objets qui ont `b` : le premier `premier` s
+  après la fin du compte à rebours, puis un toutes les `ecart` s ; cale-les sur la voix qui dit chaque différence
+  (`premier` = début de la première dans `phrases.txt` − fin du compte à rebours, `ecart` ≈ le temps entre deux).
 - `palette` (lagon, citron, raisin, menthe, braise, nuit) : sinon les couleurs changent seules d'une manche à l'autre.
 - `config.json` : `"sousTitres": "aucun"` (le format écrit la manche en grand ; des sous-titres cacheraient la grille).
 - Bruitages (CLAUDE.md, « Les bruitages ») : le compte à rebours joue **son propre tic-tac** et la cloche de la solution est

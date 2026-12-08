@@ -24,12 +24,13 @@ Composants : `moteur/src/formats/objets.tsx`. Exemple complet : `exemples/styles
   personne. **Jamais de marque** (on dit « le grille-pain », jamais le nom d'un fabricant), jamais un personnage connu
   (dessin animé, film, jeu), même si on le demande.
 - Ce qu'il imagine ou exagère se voit comme tel ; un fait douteux disparaît ou s'écrit « d'après la légende ».
-- Les nombres en lettres dans `texte.txt` et `texte_joue.txt`, et `remplacements.json` les remet en chiffres dans les
-  sous-titres (`recettes/prononciation.md`).
+- Les dates et les nombres s'écrivent en lettres dans `texte_joue.txt` (la voix les dit bien) et **en chiffres dans
+  `texte.txt`** (« En 1893 » : `outils/verifier.py` compare ce texte à ce qu'il entend, qu'il note en chiffres) ;
+  `remplacements.json` les remet en chiffres dans les sous-titres (`recettes/prononciation.md`).
 - Avec la voix gratuite, ses tics s'écrivent (« Bon. », « Franchement… », « Hé ! ») et le rythme passe par la ponctuation.
   Prends dans la troupe la voix qui a ce style ; un objet râleur ou fier va bien à une voix gouailleuse.
 
-## Monter les plans (`import {PlanObjet, Souvenir, Pancarte, GrosChiffre, Tampon, EmojiScene, Etiquette, Fumee, Feu, OBJETS} from '../formats'`)
+## Monter les plans (`import {PlanObjet, SouvenirObjet, PancarteObjet, ChiffreObjet, TamponObjet, EmojisObjet, EtiquetteObjet, FumeeObjet, FeuObjet, OBJETS} from '../formats'`)
 
 - **`<PlanObjet objet decor humeur mouvement regard action variante x taille cadrage titre accent derriere>`**, un plan par
   phrase ou presque :
@@ -55,14 +56,16 @@ Composants : `moteur/src/formats/objets.tsx`. Exemple complet : `exemples/styles
     choses à te dire »). Il est là dès l'image 0.
 - **Les illustrations** (enfants de `PlanObjet`, en coordonnées de l'écran 1080 × 1920 ; la scène va de y = 340 à 1360,
   **jamais sous 1400** : c'est la place des sous-titres) :
-  - `Souvenir` : une photo sépia dessinée (ses enfants sont du SVG dans 600 × 440 : `Feu`, ou tes propres dessins),
+  - `SouvenirObjet` : une photo sépia dessinée (ses enfants sont du SVG dans 600 × 440 : `FeuObjet`, ou tes propres dessins),
     avec sa `legende` (« Avant moi… », « 1893 »). Pour ce qui s'est passé avant, ou ailleurs.
-  - `GrosChiffre` : une date (`annee`) ou un nombre qui compte, avec sa `legende`.
-  - `Pancarte` : un grand post-it de 1 à 3 lignes courtes (`accent` = l'index de la ligne en rouge).
-  - `Tampon` : un mot qui s'écrase (« CANULAR ! », « FAUX », « VRAI »).
-  - `EmojiScene` : quelques émojis posés dans la scène, qui arrivent l'un après l'autre.
-  - `Etiquette` : un mot et une flèche qui montre une partie de l'objet (« le ressort »).
-  - `Fumee` : de la fumée qui monte (le pain qui brûle, la tasse brûlante).
+  - `ChiffreObjet` : une date (`annee`) ou un nombre qui compte, avec sa `legende`. Il défile un demi-instant avant de
+    s'arrêter : fais-le partir **au début** de la phrase qui le dit (`debut` 0.1), pour que le bon nombre soit à l'écran
+    quand la voix le prononce.
+  - `PancarteObjet` : un grand post-it de 1 à 3 lignes courtes (`accent` = l'index de la ligne en rouge).
+  - `TamponObjet` : un mot qui s'écrase (« CANULAR ! », « FAUX », « VRAI »).
+  - `EmojisObjet` : quelques émojis posés dans la scène, qui arrivent l'un après l'autre.
+  - `EtiquetteObjet` : un mot et une flèche qui montre une partie de l'objet (« le ressort »).
+  - `FumeeObjet` : de la fumée qui monte (le pain qui brûle, la tasse brûlante).
   Une illustration par plan, posée **là où l'objet n'est pas** ; elle apparaît quand la voix en parle (`debut`, d'après
   `phrases.txt`).
 - `config.json` : `"sousTitres": "aucun"` (le format dessine les siens, dans une pastille blanche, le mot dit en rouge) ;

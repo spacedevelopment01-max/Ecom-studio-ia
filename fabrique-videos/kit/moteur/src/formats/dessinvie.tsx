@@ -5,7 +5,8 @@
 // Coordonnées 1080 × 1920. Le format dessine ses propres sous-titres (à l'encre, en bas) : "sousTitres": "aucun".
 import React, {createContext, useContext, useId, useMemo} from 'react';
 import {AbsoluteFill, Easing, interpolate} from 'remotion';
-import {usePolicesA, useTA, useTempsVideo, val, Anime, entreA, hasard, CALADEA, GROUPES_A, insec} from './trait';
+import {usePolicesA, useTA, useTempsVideo, val, Anime, entreA, hasard, CALADEA, MOTS_A, insec} from './trait';
+import type {Mot} from './trait';
 
 // ---------- les papiers ----------
 export type PapierDv = {papier: string; bord: string; encre: string; accent: string; grain: number; nuit?: boolean};
@@ -303,12 +304,52 @@ const PageTourne: React.FC<{k: number; pap: PapierDv}> = ({k, pap}) => {
 	);
 };
 
+// Les morceaux de sous-titres : 3 mots au plus, coupés à la ponctuation ou à un silence, mais JAMAIS au milieu d'un nombre :
+// « 5 000 », « 29 000 », « 1 893 », « 15 % » et un nombre suivi de son unité (« 5 000 kilomètres », « 3 ans ») restent ensemble.
+const NOMBRE_DV = /^[+-]?\d+([.,]\d+)?%?$/;
+const MILLIERS_DV = /^\d{3}([.,]\d+)?%?$/;
+const UNITE_DV = /^(%|‰|°|°c|€|\$|£|km|km\/h|kilomètres?|m|mètres?|cm|centimètres?|mm|millimètres?|kg|kilos?|g|grammes?|t|tonnes?|l|litres?|ml|ha|hectares?|ans?|années?|mois|semaines?|jours?|h|heures?|min|minutes?|s|secondes?|degrés?|euros?|dollars?|livres?|fois|millions?|milliards?|mille|centaines?|dizaines?|pour|cent|siècles?|habitants?|personnes?|kilos?|w|watts?|v|volts?|km²|m²|m³)$/i;
+const sansPonctDv = (w: string) => w.replace(/[.,!?…:;)»"']+$/, '').trim();
+const finiDv = (w: string) => /[.!?…,:;]$/.test(w);
+const LIENS_DV = /^(ou|à|et|sur|-|–)$/i;
+const VIDES_DV = /^(et|ou|à|au|aux|de|des|du|le|la|les|un|une|en|dans|sur|sous|pour|par|avec|sans|que|qui|quand|mais|donc|car|se|ne|il|elle|ils|elles|on|je|tu|nous|vous|ce|cet|cette|ces|son|sa|ses|leur|leurs|mon|ma|mes|ton|ta|tes|est|sont|était|a|ont|y|plus|moins|comme|puis|alors|ni)$/i;
+const nombreDv = (m?: Mot) => !!m && NOMBRE_DV.test(sansPonctDv(m.w));
+/** faut-il garder le mot suivant avec celui-ci ? un nombre reste avec ses milliers (« 5 000 »), son pourcentage, son unité ou ce
+ *  qu'il compte (« 5 000 kilomètres », « 4 générations »), et une fourchette reste entière (« 3 ou 4 ») */
+export const lieAuSuivantDv = (m: Mot, suiv?: Mot, apres?: Mot, avant?: Mot): boolean => {
+	if (!suiv || finiDv(m.w)) return false;
+	const a = sansPonctDv(m.w), b = sansPonctDv(suiv.w).toLowerCase();
+	if (NOMBRE_DV.test(a)) {
+		if (MILLIERS_DV.test(b) && /^[+-]?\d{1,3}$/.test(a)) return true;
+		if (b === 'pour') return !!apres && /^cent/i.test(sansPonctDv(apres.w));
+		if (LIENS_DV.test(b)) return nombreDv(apres);
+		if (UNITE_DV.test(b)) return true;
+		return !VIDES_DV.test(b) && !/^(d|l|qu|n|j|s|c|m|t)['’]/i.test(b) && /^[a-zàâäéèêëîïôöùûüçœ]/i.test(b);
+	}
+	if (LIENS_DV.test(a) && nombreDv(avant) && nombreDv(suiv)) return true;
+	if (/^pour$/i.test(a) && /^cent/i.test(b) && nombreDv(avant)) return true;
+	return false;
+};
+/** découpe des mots en morceaux de sous-titres (exportée pour être vérifiée) */
+export const grouperDv = (mots: Mot[], maxMots = 3): Mot[][] => {
+	const G: Mot[][] = []; let g: Mot[] = [];
+	mots.forEach((m, i) => {
+		g.push(m);
+		const suiv = mots[i + 1];
+		if (lieAuSuivantDv(m, suiv, mots[i + 2], mots[i - 1])) return;
+		if (finiDv(m.w) || g.length >= maxMots || (suiv && suiv.s - m.e > 0.35)) { G.push(g); g = []; }
+	});
+	if (g.length) G.push(g);
+	return G;
+};
+const GROUPES_DV: Mot[][] = grouperDv(MOTS_A);
+
 /** les sous-titres du format : à l'encre, en italique, sur une bande de papier en bas ; le mot dit prend la couleur d'accent */
 export const SousTitresDv: React.FC<{y?: number; taille?: number}> = ({y = 1500, taille = 70}) => {
 	const pap = usePapierDv(), tv = useTempsVideo();
-	const i = GROUPES_A.findIndex((g, k) => tv >= g[0].s - 0.05 && tv < (GROUPES_A[k + 1] ? Math.min(GROUPES_A[k + 1][0].s - 0.05, g[g.length - 1].e + 0.7) : g[g.length - 1].e + 0.7));
+	const i = GROUPES_DV.findIndex((g, k) => tv >= g[0].s - 0.05 && tv < (GROUPES_DV[k + 1] ? Math.min(GROUPES_DV[k + 1][0].s - 0.05, g[g.length - 1].e + 0.7) : g[g.length - 1].e + 0.7));
 	if (i < 0) return null;
-	const g = GROUPES_A[i];
+	const g = GROUPES_DV[i];
 	const k0 = entreA(tv, g[0].s - 0.05, g[0].s + 0.15);
 	return (
 		<div style={{position: 'absolute', left: 0, right: 0, top: y, display: 'flex', justifyContent: 'center', pointerEvents: 'none'}}>
@@ -518,6 +559,34 @@ export const EtoileDv: React.FC<Base> = ({x = 540, y = 400, s = 1, debut = 0, du
 	return <DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={5} traits={[e]} lavis={[{d: e, c: '#f4c542'}]} vie={(tv, k) => `scale(${1 + k * 0.12 * Math.sin(tv * 4)})`} />;
 };
 /** un cadre ovale de portrait (pour une famille, un personnage), à remplir avec un autre dessin */
+
+// --- la carte de l'Amérique du Nord : un vrai contour (Alaska, baie d'Hudson, île de Baffin, Grands Lacs, Floride, golfe du
+// Mexique, Basse-Californie, Yucatán, jusqu'au Panama), calculé depuis les latitudes et longitudes puis lissé à main levée.
+// Le centre de la carte est son point (0, 0) ; elle mesure 900 de large et 1086 de haut à s = 1.
+// lieuAmeriqueDv(latitude, longitude) donne la position d'un lieu sur cette carte (à multiplier par s et ajouter à x, y).
+const AN_CONTOUR: [number, number][] = [[-332, -524], [-279, -543], [-239, -532], [-217, -526], [-201, -484], [-177, -453], [-137, -425], [-70, -377], [8, -372], [63, -356], [103, -376], [127, -348], [127, -316], [99, -293], [80, -255], [83, -218], [102, -193], [147, -176], [192, -176], [215, -140], [236, -124], [240, -147], [237, -193], [223, -242], [207, -272], [198, -300], [238, -299], [266, -293], [295, -271], [305, -294], [306, -309], [342, -287], [366, -263], [426, -253], [444, -226], [424, -184], [390, -152], [398, -143], [402, -116], [442, -119], [450, -116], [419, -61], [398, -71], [371, -42], [383, -18], [365, 1], [346, 20], [344, 47], [344, 59], [339, 82], [352, 108], [320, 141], [306, 163], [294, 205], [310, 231], [324, 270], [314, 284], [295, 264], [283, 246], [260, 218], [224, 217], [204, 221], [190, 244], [150, 239], [111, 247], [75, 272], [79, 302], [71, 360], [98, 405], [124, 419], [162, 410], [184, 389], [197, 364], [235, 358], [227, 404], [219, 445], [267, 438], [302, 446], [305, 507], [376, 519], [342, 543], [286, 532], [241, 495], [183, 486], [161, 471], [117, 456], [39, 443], [-1, 423], [-43, 382], [-58, 341], [-98, 297], [-117, 261], [-141, 216], [-163, 192], [-149, 239], [-126, 290], [-114, 320], [-110, 341], [-141, 308], [-174, 255], [-181, 217], [-192, 175], [-205, 147], [-229, 133], [-242, 76], [-253, 29], [-241, -11], [-221, -59], [-218, -95], [-238, -138], [-235, -207], [-256, -262], [-257, -287], [-267, -316], [-297, -353], [-342, -367], [-387, -372], [-450, -382], [-421, -385], [-378, -392], [-386, -436], [-381, -476], [-338, -498]];
+const AN_BAFFIN: [number, number][] = [[129, -462], [161, -458], [204, -441], [254, -413], [272, -377], [279, -337], [249, -336], [214, -347], [204, -373], [181, -393], [157, -408], [113, -410], [89, -439]];
+const AN_LACS: [number, number][][] = [
+	[[124, -29], [141, -37], [175, -36], [205, -40], [198, -61], [167, -70], [150, -61], [134, -46]],
+	[[195, -28], [177, -10], [178, 22], [187, 41], [198, 30], [191, 4], [204, -23]],
+	[[213, -33], [223, -19], [222, 4], [241, 10], [248, -16], [240, -28], [239, -42], [218, -39]],
+	[[234, 33], [251, 34], [270, 17], [280, 1], [262, 11], [244, 24]],
+	[[269, -1], [300, -11], [305, -23], [280, -17], [271, -8]],
+];
+export const AMERIQUE_NORD_DV = lisseDv(AN_CONTOUR, true, 0.42);
+export const BAFFIN_DV = lisseDv(AN_BAFFIN, true, 0.45);
+export const GRANDS_LACS_DV = AN_LACS.map((l) => lisseDv(l, true, 0.4));
+export const lieuAmeriqueDv = (lat: number, lon: number): [number, number] => {
+	const r = Math.PI / 180, p = lat * r, l = lon * r, p0 = 48 * r, l0 = -100 * r;
+	const k = Math.sqrt(2 / (1 + Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l - l0)));
+	const X = k * Math.cos(p) * Math.sin(l - l0), Y = -k * (Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(l - l0));
+	return [Math.round((X - (-0.041555)) * 911.067), Math.round((Y - (0.051352)) * 911.067)];
+};
+/** la carte qui se trace (la côte, Baffin, puis les Grands Lacs), puis se colore : terre verte, lacs bleus */
+export const CarteAmeriqueDv: React.FC<Base & {terre?: string; eau?: string; ep?: number}> = ({x = 540, y = 860, s = 1, debut = 0, duree = 2.2, terre = '#c8d6a0', eau = '#7fb0d0', ep = 6}) => (
+	<DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={ep} traits={[AMERIQUE_NORD_DV, BAFFIN_DV, ...GRANDS_LACS_DV]}
+		lavis={[{d: AMERIQUE_NORD_DV, c: terre, op: 0.85}, {d: BAFFIN_DV, c: terre, op: 0.85}, ...GRANDS_LACS_DV.map((l) => ({d: l, c: eau, op: 0.9}))]} />
+);
 export const CadreDv: React.FC<Base & {rx?: number; ry?: number; children?: React.ReactNode}> = ({x = 540, y = 800, s = 1, debut = 0, duree = 0.9, rx = 160, ry = 200, couleur = '#c9a24a', children}) => (
 	<DessinDv x={x} y={y} s={s} debut={debut} duree={duree} ep={6} traits={[ovaleDv(0, 0, rx + 26, ry + 26), ovaleDv(0, 0, rx, ry)]} lavis={[{d: `${ovaleDv(0, 0, rx + 26, ry + 26)} ${ovaleDv(0, 0, rx, ry)}`, c: couleur, op: 0.8}, {d: ovaleDv(0, 0, rx, ry), c: '#fbf6ea', op: 0.7}]}>{children}</DessinDv>
 );

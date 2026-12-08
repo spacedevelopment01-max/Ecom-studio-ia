@@ -1,4 +1,4 @@
-// Exemple complet du style « Trouve l'intrus » (recettes/styles/intrus.md) : 4 manches, environ 44 s.
+// Exemple complet du style « Trouve l'intrus » (recettes/styles/intrus.md) : 4 manches, 47 s.
 // Voix : « Tu fais 4 sur 4 ? Trouve l'intrus, et ça devient vite dur ! / Manche 1, à la ferme : un intrus se cache chez les
 // moutons. [pause 3,5 s] La chèvre ! Facile. / Manche 2 : un poisson n'en fait qu'à sa tête. [pause 4,5 s] Lui, il nage dans
 // l'autre sens ! / Manche 3 : trois différences au fond de la mer. [pause 5,5 s] La tortue a filé, le crabe est devenu un
@@ -19,16 +19,17 @@ const MER: ObjetScene[] = [
 ];
 export const PLANS: [number, number, React.FC][] = [
 	// l'ouverture obligatoire, avec le vrai nombre de manches
-	[0, 3.2, () => <IntroIntrus total={4} />],
+	[0, 3.1, () => <IntroIntrus total={4} />],
 	// facile : un autre animal du même endroit, grille 6 × 9
-	[3.2, 12.3, () => <GrilleIntrus numero={1} total={4} categorie="À la ferme" motif="🐑" intrus="🐐" colonnes={6} lignes={9} ligne={3} colonne={5} reflexion={3} compteA={3.3} />],
+	[3.1, 11.5, () => <GrilleIntrus numero={1} total={4} categorie="À la ferme" motif="🐑" intrus="🐐" colonnes={6} lignes={9} ligne={3} colonne={5} reflexion={3} compteA={3.09} />],
 	// moyen : le même émoji en miroir, grille 8 × 11
-	[12.3, 21.4, () => <GrilleIntrus numero={2} total={4} categorie="Les poissons" motif="🐟" effet="miroir" colonnes={8} lignes={11} ligne={8} colonne={2} reflexion={4} compteA={2.6} />],
-	// une scène des différences au milieu (le titre « Trouve les 3 différences ! » se compte tout seul)
-	[21.4, 35.2, () => <Differences numero={3} total={4} categorie="Au fond de la mer" decor="fondmarin" objets={MER} reflexion={5} compteA={2.7} />],
+	[11.5, 20.1, () => <GrilleIntrus numero={2} total={4} categorie="Les poissons" motif="🐟" effet="miroir" colonnes={8} lignes={11} ligne={8} colonne={2} reflexion={4} compteA={2.4} />],
+	// une scène des différences au milieu (le titre « Trouve les 3 différences ! » se compte tout seul) ;
+	// premier et ecart calent chaque cercle sur la voix qui dit la différence (28,3 s, 29,45 s, 30,5 s dans phrases.txt)
+	[20.1, 32.3, () => <Differences numero={3} total={4} categorie="Au fond de la mer" decor="fondmarin" objets={MER} reflexion={5} compteA={2.46} premier={0.7} ecart={1.1} />],
 	// la plus dure : le même émoji, penché, dans la grille la plus dense (9 × 13)
-	[35.2, 46.5, () => <GrilleIntrus numero={4} total={4} categorie="Les manchots" motif="🐧" effet="penche" colonnes={9} lignes={13} ligne={10} colonne={7} reflexion={5} compteA={3.6} />],
+	[32.3, 43.1, () => <GrilleIntrus numero={4} total={4} categorie="Les manchots" motif="🐧" effet="penche" colonnes={9} lignes={13} ligne={10} colonne={7} reflexion={5} compteA={3.28} />],
 	// le récapitulatif fait revenir en arrière
-	[46.5, 50, () => <FinIntrus manches={[{titre: 'À la ferme', motif: '🐑', intrus: '🐐'}, {titre: 'Les poissons', motif: '🐟', effet: 'miroir'},
+	[43.1, 47.2, () => <FinIntrus manches={[{titre: 'À la ferme', motif: '🐑', intrus: '🐐'}, {titre: 'Les poissons', motif: '🐟', effet: 'miroir'},
 		{titre: 'Au fond de la mer', detail: '3 différences'}, {titre: 'Les manchots', motif: '🐧', effet: 'penche'}]} />],
 ];

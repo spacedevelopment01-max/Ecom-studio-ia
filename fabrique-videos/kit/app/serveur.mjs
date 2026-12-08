@@ -172,7 +172,8 @@ const categoriesValides = (L, avant = [], libres = []) => [...new Set((Array.isA
 	.slice(0, Math.max(CH.CLAP_SUJETS_MAX, (Array.isArray(avant) ? avant : []).filter((x) => sujetConnu(x, libres)).length));
 /** le nom d'un sujet (un des 50, ou le texte d'un sujet libre) */
 const nomSujet = (x, libres = []) => CATEGORIES[x]?.[0] || libres.find((l) => 'libre:' + l.id === x)?.texte || x;
-const stylesPermis = () => [...CH.CLAP_STYLES.map((x) => x[0]), ...['3d', 'boutique'].filter((id) => modulesCharges.has(id))];   // boutique : copie du vendeur seulement
+const STYLES_MODULES = {'3d': ['3d', 'corps3d'], boutique: ['boutique']};   // les styles qu'ajoute chaque nouveauté (boutique : copie du vendeur seulement)
+const stylesPermis = () => [...CH.CLAP_STYLES.map((x) => x[0]), ...Object.entries(STYLES_MODULES).flatMap(([id, s]) => modulesCharges.has(id) ? s : [])];
 const stylesValides = (L) => [...new Set((Array.isArray(L) ? L : []).filter((x) => stylesPermis().includes(x)))];
 const TONS_CHAINE = ['tout_public', 'piquant', 'decale'];
 // les durées de vidéo qu'une chaîne peut choisir (2.97 : jusqu'à 5 minutes ; « longue » = 1 min 30 à 2 min)
@@ -982,6 +983,11 @@ function consigneStyle(style, dv) {
 	if (style === 'duel') return `Pour ce duel : chaque chiffre affiché existe dans au moins deux sources ; s'il varie, il porte « environ » / « ≈ » ou une fourchette ; s'il est contesté, il n'est pas affiché ; le vainqueur annoncé correspond aux critères.\n`;
 	if (style === 'emojis') return `Pour ces devinettes en émojis : chaque devinette n'a qu'une bonne réponse ; aucun mot de la réponse, aucun titre d'œuvre ni nom de marque n'est écrit ou dit avant la réponse (applique-leur le point 3 comme à un quiz).\n`;
 	if (style === 'preferes') return `Pour ces « Tu préfères » : aucun pourcentage de votes ni « la plupart des gens choisissent » (personne ne sait ce que les gens choisissent) ; les deux choix de chaque dilemme sont compris en une seconde.\n`;
+	if (style === 'intrus') return `Pour ce « Trouve l'intrus » : chaque manche a exactement le nombre d'intrus ou de différences annoncé, chacun visible sur les planches et trouvable ; aucun cercle, aucune réponse montrée ni dite avant la fin du compte à rebours ; l'ouverture annonce le vrai nombre de manches.\n`;
+	if (style === 'objets') return `Pour « Les objets qui parlent » : l'objet parle à la première personne, mais chaque fait qu'il raconte sur lui est vrai et vérifié (dates, inventeurs, chiffres) ; le délire se voit comme tel ; jamais de marque ni de personnage connu.\n`;
+	if (style === 'corps3d') return `Pour « Ton corps en 3D » : chaque mécanisme montré est juste (le bon organe, le bon ordre, les bons chiffres, au moins deux sources sérieuses) ; aucun conseil de santé, rien qui fasse peur sans raison ; les étiquettes nomment le bon organe.\n`;
+	if (style === 'dessinvie') return `Pour « Le dessin qui prend vie » : l'histoire racontée est vraie et vérifiée (ce qui n'est pas prouvé est dit « d'après la légende ») ; chaque dessin montre ce que dit la voix au même moment ; aucun dessin d'une œuvre ou d'un personnage protégés.\n`;
+	if (style === 'miniserie') return `Pour cet épisode de mini-série : c'est une fiction assumée (personnages inventés, aucune vraie personne ni vraie marque) ; les personnages ont le même dessin et la même voix que dans les épisodes précédents de la série ; l'épisode finit sur un suspense, jamais sur la résolution ; les répliques sont dans le bon ordre et chacune a la voix de son personnage.\n`;
 	return '';
 }
 function consigneRelecture(c, v, partiel, avant = []) {

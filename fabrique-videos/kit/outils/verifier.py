@@ -20,7 +20,7 @@ DUREES = {'tres_courte': (12, 30), 'courte': (25, 52), 'moyenne': (40, 82), 'lon
           'min3': (110, 190), 'min4': (170, 250), 'min5': (230, 310)}
 LONGUES = ('min4', 'min5')   # plus de 3 minutes, choisies par l'utilisateur : une vidéo normale sur YouTube, pas un Short
 SANS_VOIX = ('echappe', 'course', 'illusion')   # styles toujours sans voix (rien à lire : pas de contrôle de voix ni d'écriture)
-JEUX = ('quiz', 'vraifaux', 'emojis', 'preferes', 'duel')
+JEUX = ('quiz', 'vraifaux', 'emojis', 'preferes', 'duel', 'intrus')
 NOM_DUREE = {'tres_courte': '15 à 25 s', 'courte': '30 à 45 s', 'moyenne': '45 à 75 s', 'longue': '1 min 30 à 2 min',
              'min3': '2 à 3 min', 'min4': '3 à 4 min', 'min5': '4 à 5 min'}
 
@@ -77,7 +77,7 @@ def niveaux(wav_bytes, sr=16000, pas=0.1):
 def verifier_pauses(d, style, P):
     pi = d / 'pauses_inserees.json'
     pauses = json.loads(comptes.lire_texte(pi)) if pi.exists() else []
-    if style in ('quiz', 'vraifaux', 'emojis', 'preferes') and not pauses:
+    if style in ('quiz', 'vraifaux', 'emojis', 'preferes', 'intrus') and not pauses:
         P.append({'gravite': 'bloquant', 'quoi': "aucune pause dans la voix pour laisser répondre (pauses.json manquant) : la réponse arrive pendant le compte à rebours"})
     if not pauses or not (d / 'voix_finale.wav').exists(): return pauses
     _, db = niveaux(systeme.pcm16(['-i', d / 'voix_finale.wav'], 16000))
@@ -242,17 +242,18 @@ def verifier_style(c, v, d, style, P):
     texte = comptes.lire_texte(d / 'texte.txt') if (d / 'texte.txt').exists() else ''
     st = cfg.get('sousTitres', 'bas')
     # les formats qui dessinent leurs sous-titres (ou n'en ont pas) : sinon ils s'affichent deux fois
-    if style in ('astuce', 'peur', 'preferes', 'fondhypnotique', 'presentateur') + SANS_VOIX and st != 'aucun':
+    if style in ('astuce', 'peur', 'preferes', 'fondhypnotique', 'presentateur', 'intrus', 'objets', 'dessinvie') + SANS_VOIX and st != 'aucun':
         P.append({'gravite': 'a_corriger', 'quoi': f'style {style} : mets "sousTitres": "aucun" dans config.json (le format dessine les siens, ou n’en a pas), puis refais le rendu'})
-    if style in ('etsi', 'duel') and cfg.get('sousTitresTaille') != 'petit':
+    if style in ('etsi', 'duel', 'corps3d') and cfg.get('sousTitresTaille') != 'petit':
         P.append({'gravite': 'a_regarder', 'quoi': f'style {style} : "sousTitresTaille": "petit" conseillé dans config.json (le centre de l’écran est déjà occupé)'})
     attendu = {'bonhommes': 'PlanBh', 'astuce': 'PlanAstuce', 'etsi': 'PlanEtsi', 'peur': 'PlanPeur', 'emojis': 'Devinette',
-               'preferes': 'Dilemme', 'duel': 'Duel', 'echappe': 'Echappe', 'course': 'Course', 'presentateur': 'PlanPresentateur'}.get(style)
+               'preferes': 'Dilemme', 'duel': 'Duel', 'echappe': 'Echappe', 'course': 'Course', 'presentateur': 'PlanPresentateur',
+               'intrus': '(?:GrilleIntrus|Differences)', 'objets': 'PlanObjet', 'dessinvie': 'PageDv'}.get(style)
     # le présentateur ne sert qu'à son style
     if style != 'presentateur' and plans and re.search(r'<(PlanPresentateur|Personnage)\b|personnage/dessin', plans):
         P.append({'gravite': 'bloquant', 'quoi': f'le présentateur est dans une vidéo du style « {style} » : il ne sert qu’au style « Le présentateur » ; retire-le (la mascotte de la chaîne reste possible)'})
     if attendu and plans and not re.search(rf'<{attendu}\b', plans):
-        P.append({'gravite': 'a_regarder', 'quoi': f'style {style} sans <{attendu}> dans plans.tsx : la vidéo n’a pas le format de ce style'})
+        P.append({'gravite': 'a_regarder', 'quoi': f'style {style} sans <{attendu.replace("(?:", "").replace(")", "").replace("|", "> ni <")}> dans plans.tsx : la vidéo n’a pas le format de ce style'})
     if style == 'peur' and re.search(r"(?i)d[’']apr[eè]s (la l[ée]gende|les r[ée]cits)", texte) and 'mention=' not in plans:
         P.append({'gravite': 'a_regarder', 'quoi': 'la voix dit « d’après la légende » : mets aussi la mention à l’écran (<PlanPeur mention="D’après la légende">)'})
     # « Devine avec des émojis » : l'ouverture « Tu fais N/N ? » avec le vrai nombre, et la réponse jamais écrite avant l'heure
@@ -264,6 +265,11 @@ def verifier_style(c, v, d, style, P):
         for r in [x[1] for x in re.findall(r"reponse\s*[:=]\s*\{?\s*(['\"])(.*?)\1", plans)]:
             w = next((w for w in re.findall(r'\w{4,}', r.lower()) if re.search(rf'\b{re.escape(w)}\b', indices)), None)
             if w: P.append({'gravite': 'bloquant', 'quoi': f'le mot « {w} » de la réponse « {r} » est écrit pendant la devinette (catégorie ou consigne)'})
+    # « Trouve l'intrus » : l'ouverture annonce le vrai nombre de manches
+    if style == 'intrus' and plans:
+        m, n = re.search(r'<IntroIntrus[^>]*total=\{(\d+)\}', plans), len(re.findall(r'<(?:GrilleIntrus|Differences)\b', plans))
+        if 'IntroIntrus' not in plans: P.append({'gravite': 'a_corriger', 'quoi': "pas d'ouverture « Tu fais N/N ? » (IntroIntrus) au début des manches"})
+        elif m and int(m.group(1)) != n: P.append({'gravite': 'a_corriger', 'quoi': f"l'ouverture annonce {m.group(1)} manches, la vidéo en a {n}"})
     # aucun pourcentage inventé dans les jeux (jamais de votes ; ailleurs, seulement d'une vraie source citée)
     if style in JEUX:
         pc = [x for x in textes_visibles(plans) + [texte] if re.search(r'\d+\s*(%|pour ?cent)', x)]

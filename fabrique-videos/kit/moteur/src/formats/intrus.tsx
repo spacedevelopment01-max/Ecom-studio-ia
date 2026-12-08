@@ -285,10 +285,11 @@ const SceneDessinee: React.FC<{decor: Decor; objets: ObjetScene[]; variante: 'a'
 };
 
 /** une manche « différences » : la même scène en haut et en bas, avec N différences (les objets qui ont `b`).
- *  Les cercles se tracent sur chaque différence, dans les deux images, l'une après l'autre, après le compte à rebours. */
+ *  Les cercles se tracent sur chaque différence, dans les deux images, l'une après l'autre, après le compte à rebours :
+ *  le premier `premier` s après la fin du compte à rebours, puis un toutes les `ecart` s (calés sur la voix qui les dit). */
 export const Differences: React.FC<{decor: Decor; objets: ObjetScene[]; categorie: string; consigne?: string; numero?: number; total?: number;
-	reflexion?: number; compteA?: number; palette?: string; appel?: string}> = ({decor, objets, categorie, consigne, numero, total, reflexion = 6, compteA = 1.4, palette,
-	appel = 'Combien tu en vois ?'}) => {
+	reflexion?: number; compteA?: number; palette?: string; appel?: string; premier?: number; ecart?: number}> = ({decor, objets, categorie, consigne, numero, total, reflexion = 6, compteA = 1.4, palette,
+	appel = 'Combien tu en vois ?', premier = 0.2, ecart = 0.55}) => {
 	usePoliceEmojis();
 	const t = useT(), [, , , encre] = couleurs(palette, numero), revele = compteA + reflexion;
 	const diffs = objets.filter((o) => o.b).map((o) => ({a: {x: o.x, y: o.y}, b: {x: o.b?.x ?? o.x, y: o.b?.y ?? o.y}, r: Math.max(o.taille ?? 110, o.b?.taille ?? 0) * 0.62}));
@@ -296,19 +297,20 @@ export const Differences: React.FC<{decor: Decor; objets: ObjetScene[]; categori
 	// les deux images : 960 × 620, réduites à 0,94 pour laisser l'en-tête et le compte à rebours
 	const S = 0.94, w = W * S, h = H * S, gauche = (1080 - w) / 2, hautA = 300, hautB = hautA + h + 34;
 	const kA = ressort(t, 0, 170, 13), kB = ressort(t, 0.12, 170, 13);
-	const trouve = Math.max(0, Math.min(n, Math.floor((t - revele - 0.2) / 0.55) + 1));
+	const quand = (i: number) => revele + premier + i * ecart;
+	const trouve = diffs.filter((_, i) => t >= quand(i)).length;
 	const cadre = (k: number): React.CSSProperties => ({position: 'absolute', left: gauche, width: w, height: h, borderRadius: 30, overflow: 'hidden',
 		border: '8px solid #fff', boxShadow: `0 12px 0 ${encre}`, transform: `scale(${0.85 + 0.15 * k})`, opacity: Math.min(1, k * 1.5), boxSizing: 'content-box', marginLeft: -8});
 	const image = (variante: 'a' | 'b') => (
 		<div style={{transform: `scale(${S})`, transformOrigin: '0 0', width: W, height: H, position: 'relative'}}>
 			<SceneDessinee decor={decor} objets={objets} variante={variante} />
-			{diffs.map((d, i) => <Entoure key={i} x={d[variante].x} y={d[variante].y} r={d.r} debut={revele + 0.2 + i * 0.55} numero={i + 1} epaisseur={11} />)}
+			{diffs.map((d, i) => <Entoure key={i} x={d[variante].x} y={d[variante].y} r={d.r} debut={quand(i)} numero={i + 1} epaisseur={11} />)}
 		</div>
 	);
 	const sons = useAvecSons();
 	return (
 		<AbsoluteFill>
-			{sons && diffs.map((_, i) => <SonJeu key={i} t={revele + 0.25 + i * 0.55} son="trouve" />)}
+			{sons && diffs.map((_, i) => <SonJeu key={i} t={quand(i) + 0.05} son="trouve" />)}
 			<FondEmojis palette={palette || ORDRE[((numero || 1) - 1) % ORDRE.length]} centreY={900} />
 			<Tete numero={numero} total={total} categorie={categorie} consigne={consigne || `Trouve les ${n} différences !`} encre={encre} />
 			<div style={{...cadre(kA), top: hautA}}>{image('a')}</div>
@@ -323,7 +325,7 @@ export const Differences: React.FC<{decor: Decor; objets: ObjetScene[]; categori
 				) : (
 					<div style={{display: 'flex', gap: 16, alignItems: 'center', marginTop: 20}}>
 						{diffs.map((_, i) => {
-							const k = ressort(t, revele + 0.3 + i * 0.55, 260, 11);
+							const k = ressort(t, quand(i) + 0.1, 260, 11);
 							return <div key={i} style={{width: 92, height: 92, borderRadius: 999, background: i < trouve ? ROUGE : 'rgba(255,255,255,.3)', border: '6px solid #fff', display: 'grid', placeItems: 'center',
 								fontFamily: LILITA_I, fontSize: 52, color: '#fff', transform: `scale(${0.7 + 0.3 * k})`, boxShadow: `0 8px 0 ${encre}`}}>{i + 1}</div>;
 						})}

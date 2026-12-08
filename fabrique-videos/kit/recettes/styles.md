@@ -31,6 +31,9 @@ surtout ceux-là, en les alternant. Les formats sont des composants prêts à re
 | `fondhypnotique` | 🌀 Histoire sur fond hypnotique | l'histoire racontée en haut, une animation physique apaisante en bas (`styles/fondhypnotique.md`) | `aucun` (sous-titres dans `<SousTitresHaut>`) |
 | `illusion` | 👁 Illusions d'optique | un sujet en points lumineux tourne sur lui-même ; le défi : le voir tourner dans l'autre sens ; **sans voix** (`styles/illusion.md`) | `aucun` |
 | `presentateur` | 🧑‍🏫 Le présentateur | le personnage de la chaîne (créé par le client dans l'atelier) explique en grand, montre les exemples au tableau, bouche calée sur la voix (`styles/presentateur.md`) | `aucun` (ses paroles sont dans une bulle) |
+| `intrus` | 🔍 Trouve l'intrus | 3 à 5 manches : une grille d'émojis tous pareils sauf un, ou deux scènes avec N différences ; compte à rebours, puis un cercle rouge sur la solution (`styles/intrus.md`) | `aucun` |
+| `objets` | 🗣 Les objets qui parlent | un objet du quotidien raconte sa propre vie à la première personne, avec humour et des faits vrais ; visage vivant, bouche calée sur la voix (`styles/objets.md`) | `aucun` (le format dessine les siens) |
+| `dessinvie` | ✍️ Le dessin qui prend vie | une plume trace chaque dessin pendant la voix, l'aquarelle le colore, puis il s'anime ; la caméra plonge dedans (`styles/dessinvie.md`) | `aucun` (le format écrit ses sous-titres à l'encre) |
 
 ## Quels sujets pour quel style (la thématique, c'est le sujet ; le style, c'est la forme)
 
@@ -71,6 +74,9 @@ des dessins, jamais une image tirée de l'œuvre).
 | `fondhypnotique` | `histoire`, `mysteres`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `crimes`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `langues`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `argent`, `psycho`, `couple`, `fabrique`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `savais`, `records` |
 | `illusion` | **aucun** (pas besoin de thématique) |
 | `presentateur` | `histoire`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `crimes`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `langues`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `argent`, `psycho`, `couple`, `fabrique`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `savais`, `records`, `etsi`, `explique`, `astuces` |
+| `intrus` | `animaux`, `oceans`, `dinos`, `plantes`, `cuisine`, `espace`, `pays`, `sport`, `nostalgie`, `techno`, `voitures`, `aviation`, `humour`, `villes`, `lieux`, `metiers`, `compagnie`, `musique`, `jeuxvideo`, `cinema`, `mode`, `art`, `contes`, `mythes`, `savais`, `astuces` |
+| `objets` | `histoire`, `nostalgie`, `metiers`, `pourquoi`, `astuces`, `cuisine`, `argent`, `fabrique`, `compagnie`, `mode`, `sport`, `musique`, `techno`, `internet`, `voitures`, `humour`, `sketchs`, `savais`, `records`, `explique` |
+| `dessinvie` | `histoire`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `science`, `espace`, `animaux`, `oceans`, `dinos`, `plantes`, `volcans`, `pays`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `fabrique`, `art`, `mythes`, `contes`, `savais`, `records`, `etsi` |
 
 - **Les styles sans sujet** (`illusion`, `echappe`, `course`) : de l'animation pure. Ne cherche **jamais** de thématique pour
   eux : `categorie` = null. Une chaîne peut n'avoir que ces styles-là, sans aucune thématique : son thème est alors la forme
@@ -86,7 +92,7 @@ des dessins, jamais une image tirée de l'œuvre).
   phrase dans le mot de fin.
 - Un style ajouté par une nouveauté (comme `3d`) va avec les sujets que dit sa consigne.
 
-**Les onze derniers styles ont chacun leur recette complète dans `recettes/styles/<id>.md` (écriture, composants, pièges) :
+**Les styles ajoutés depuis 2.27 ont chacun leur recette complète dans `recettes/styles/<id>.md` (écriture, composants, pièges) :
 lis-la avant d'écrire et de monter une vidéo de ce style.** Leur exemple est dans `exemples/styles/<id>.tsx`. Aucun ne demande
 de clé Pixabay (dessins, émojis et calculs du kit) ; `preferes`, `duel` et `fondhypnotique` peuvent prendre de vraies images
 si la clé existe.
@@ -145,6 +151,14 @@ si la clé existe.
 - **Devine avec des émojis** : `<IntroEmojis total={N} …/>` en premier plan (même règle que les quiz : N = le vrai nombre de
   devinettes, la voix dit « Tu fais N sur N ? »), puis une `<Devinette …/>` par plan, puis `<FinEmojis …/>` ; `pauses.json` :
   3,5 s après chaque catégorie dite. **Jamais le titre d'une œuvre, une marque ni un mot de la réponse écrits avant la réponse.**
+- **Trouve l'intrus** : `<IntroIntrus total={N} />` en premier plan (même règle que les quiz : N = le vrai nombre de manches,
+  la voix dit « Tu fais N sur N ? »), puis un `<GrilleIntrus …/>` ou un `<Differences …/>` par manche, puis `<FinIntrus />` ;
+  `pauses.json` : le temps de chercher après chaque consigne. Le cercle et la réponse ne viennent jamais avant la fin du compte
+  à rebours ; le tic-tac et la cloche sont dans le format. Détails : `styles/intrus.md`.
+- **Les objets qui parlent** : `<PlanObjet …>` pour chaque plan (l'objet, son humeur, son décor, sa bouche calée sur la voix),
+  avec les illustrations du format ; chaque fait qu'il raconte sur lui est vérifié. Détails : `styles/objets.md`.
+- **Le dessin qui prend vie** : `<PageDv …>` pour chaque dessin (le papier, la plume qui trace, l'aquarelle, l'animation) ;
+  les sous-titres sont écrits à l'encre par le format. Détails : `styles/dessinvie.md`.
 - **Tu préfères… ?** : un `<Dilemme …/>` par plan (le premier montre ses deux choix dès 0,5 s), puis `<FinPreferes …/>` ;
   `pauses.json` : 3,5 s après chaque dilemme. **Jamais de pourcentage de votes.**
 - **A contre B** : un seul plan `<Duel …/>`. Chaque valeur vérifiée dans deux sources ; « ≈ » ou une fourchette quand ça
