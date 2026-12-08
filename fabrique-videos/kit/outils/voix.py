@@ -18,6 +18,8 @@ en est une (son dossier voix/<id>/voix.json dit « qwen ») : même commande, pr
                                                      -> 3.01 : crée 3 voix d'après la description (ElevenLabs, payant : la phrase
                                                         d'essai se compte une fois), rangées dans voix/d-<lot>-<n>/ ; affiche la liste en JSON
   python3 outils/voix.py --garder <compte> --id d-<lot>-<n> [--nom "<Nom>"]
+  python3 outils/voix.py --mes-voix                     -> ses voix personnelles ElevenLabs (celles qui prennent une place)
+  python3 outils/voix.py --retirer <id>                 -> retire une voix personnelle de sa bibliothèque (à sa demande)
                                                      -> la voix gardée entre dans sa bibliothèque ElevenLabs (gratuit) ; JSON de sa fiche
 
 Narration : le dossier contient texte_joue.txt (texte avec indications de jeu entre crochets).
@@ -271,6 +273,23 @@ def main():
         for v in L:
             print(f"{v['id']}  {v['nom']}  [{v['langue'] or '?'}]  {'extrait gratuit' if v['preview_url'] else 'pas d’extrait gratuit'}  — {v['description'][:90]}")
         return
+    # 3.06 : « Ta bibliothèque ElevenLabs est pleine » (une cliente, 8 décembre 2026) : Clap montre ses voix personnelles (celles
+    # qui prennent une place : toutes sauf les voix d'ElevenLabs) et en retire une, à sa demande, pour garder la nouvelle
+    if args[0] == '--mes-voix':
+        L = [{'id': f['id'], 'nom': f['nom'], 'categorie': f['categorie'], 'description': f['description'][:160]}
+             for f in (fiche(v) for v in json.loads(appel('/voices')).get('voices', [])) if f['categorie'] != 'premade']
+        print(json.dumps(L, ensure_ascii=False)); return
+    if args[0] == '--retirer':
+        import re
+        i = args[1] if len(args) > 1 else ''
+        if not re.fullmatch(r'[A-Za-z0-9]{8,40}', i): print('Voix inconnue.'); sys.exit(1)
+        if not any(v.get('voice_id') == i and v.get('category') != 'premade' for v in json.loads(appel('/voices')).get('voices', [])):
+            print("Cette voix n'est pas une voix personnelle de ta bibliothèque ElevenLabs."); sys.exit(1)
+        req = urllib.request.Request(API + '/voices/' + i, method='DELETE', headers={'xi-api-key': cle()})
+        try: urllib.request.urlopen(req, timeout=60).read()
+        except urllib.error.HTTPError as e: print('ElevenLabs a refusé de retirer cette voix :', e.code, e.read()[:200].decode(errors='ignore')); sys.exit(3)
+        except (urllib.error.URLError, OSError) as e: print("ElevenLabs n'a pas répondu :", str(e)[:200]); sys.exit(3)
+        print(json.dumps({'retiree': i})); return
     if args[0] == '--extraits':
         compte = RACINE / 'donnees' / 'comptes' / args[1]
         if not compte.is_dir(): print('Compte inconnu :', args[1]); sys.exit(1)

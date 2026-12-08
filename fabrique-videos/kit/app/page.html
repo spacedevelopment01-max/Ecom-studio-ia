@@ -1240,6 +1240,12 @@ const A = {
 	voixVideoEleven: async (b) => { const id = b.dataset.id, t = String(val('vd_' + id, '')).trim(), prix = prixVoixSurMesure();
 		if (t.length < 15) return dire('Décris la voix en une phrase au moins : homme ou femme, son âge, son caractère, sa façon de parler.');
 		if (await confirmer({titre: `Payer environ ${euros(prix)} pour 3 voix ElevenLabs ?`, texte: 'Je les crée sur ton compte ElevenLabs d’après ta description, pour cette vidéo. Tu les écoutes, puis tu prends celle qui te plaît. La lecture de la vidéo se paiera ensuite à part, avec son prix sur « Je paie la voix ». Ton « Oui » vaut ton accord.', oui: `Oui, ${euros(prix)}`})) demander('dessiner_voix', {description: t, prix, confirme: true, video: id}); },
+	voirMesVoixEleven: async () => { if (G.mesVoixElevenCharge) return; G.mesVoixElevenCharge = true; afficher(true); const r = await poster('/api/voix-eleven', {}); G.mesVoixElevenCharge = false; if (!r?.erreur) G.mesVoixEleven = r.voix || []; afficher(true); },
+	retirerVoixEleven: async (b) => {
+		if (!confirm(`Je retire « ${b.dataset.nomv} » de ta bibliothèque ElevenLabs (elle disparaît aussi de ton compte ElevenLabs), puis je garde ta nouvelle voix. Gratuit. D’accord ?`)) return;
+		const r = await poster('/api/voix-eleven/retirer', {voix: b.dataset.id, garder: {voix: b.dataset.gv, nom: b.dataset.gnom, video: b.dataset.gvideo || null}});
+		G.mesVoixEleven = null; if (!r?.erreur) dire(r.message || 'C’est fait.');
+	},
 	garderVoixVideo: (b) => demander('garder_voix', {voix: b.dataset.v, nom: b.dataset.nom || 'Ma voix sur mesure', video: b.dataset.id}),
 	arreterControle: (b) => { if (confirm('J’arrête le contrôle et les corrections en cours. La vidéo reste telle qu’elle est et pourra être publiée. D’accord ?')) poster('/api/controle', {video: b.dataset.id, action: 'arreter'}); },
 	accepter: (b) => { if (confirm('Elle te va comme ça, malgré ce que le contrôleur a trouvé ? Elle pourra alors être publiée.')) poster('/api/controle', {video: b.dataset.id, action: 'accepter'}); },
@@ -1570,9 +1576,19 @@ function attente(types, video) {
 	const ok = (d) => (!types || [].concat(types).includes(d.type)) && (!video || d.video === video);
 	const d = enCours().find(ok), err = (E.demandes || []).filter((x) => ok(x) && x.statut !== 'annulee').pop();
 	if (!d && err?.statut === 'arretee') return arretee(err);
-	if (!d) return err?.statut === 'erreur' ? `<div class="message err">⚠ ${h(err.reponse || 'Ça n’a pas marché.')}</div>` : err?.statut === 'faite' && err.reponse && Date.now() - new Date(err.quand).getTime() < 15 * 60000 ? `<div class="message ok">${h(err.reponse)}</div>` : '';
+	if (!d) return err?.statut === 'erreur' ? `<div class="message err">⚠ ${h(err.reponse || 'Ça n’a pas marché.')}</div>${bibliothequePleine(err)}` : err?.statut === 'faite' && err.reponse && Date.now() - new Date(err.quand).getTime() < 15 * 60000 ? `<div class="message ok">${h(err.reponse)}</div>` : '';
 	const ici = posteDe(d.id), vieux = d.statut === 'en_attente' && Date.now() - new Date(d.quand).getTime() > 90000;
 	return `<div class="attente"><div class="spin"></div><span>${d.statut === 'en_cours' ? (ici?.derniere ? elision(ici.derniere) : (LIBELLES[d.type] || 'Je m’en occupe')) + '…' : E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now() ? `Limite du forfait Claude atteinte : je m’y mets à ${heureReprise()}.` : postesPleins() ? 'Je finis d’autres demandes, la tienne suit.' : 'C’est noté, je m’y mets.'}</span>${d.statut === 'en_cours' ? barreAv(ici?.avancement) : ''}${boutonArret(d)}</div>${vieux ? `<p class="note">${rienNeBouge()}</p>` : ''}`;
+}
+/** 3.06 « Ta bibliothèque ElevenLabs est pleine » : ses voix ElevenLabs à elle, celles qui servent à ses chaînes, et un bouton
+ *  « Retirer » sur les autres ; après le retrait, Clap garde tout seul la voix sur mesure qu'il voulait (gratuit) */
+function bibliothequePleine(err) {
+	if (err.type !== 'garder_voix' || !/bibliothèque ElevenLabs est pleine/.test(err.reponse || '')) return '';
+	const g = `data-gv="${h(err.voix || '')}" data-gnom="${h(err.nom || '')}" data-gvideo="${h(err.video || '')}"`;
+	if (!G.mesVoixEleven) return `<button type="button" class="btn btn-craie btn-petit" data-a="voirMesVoixEleven" style="justify-self:start">${G.mesVoixElevenCharge ? 'Je regarde ta bibliothèque…' : 'Voir mes voix ElevenLabs et en retirer une'}</button>`;
+	const L = G.mesVoixEleven;
+	if (!L.length) return '<p class="note">Je ne trouve aucune voix à toi dans ta bibliothèque ElevenLabs : la place est peut-être prise par des voix ajoutées depuis leur bibliothèque partagée. Regarde sur elevenlabs.io (Voices).</p>';
+	return `<div style="display:grid;gap:6px"><p class="note">Tes voix ElevenLabs : retire celle dont tu ne te sers plus, et je garde ta nouvelle voix aussitôt. Celles qui servent à tes chaînes ne se retirent pas ici.</p>${L.map((x) => `<div class="cle"><span style="flex:1;min-width:0"><b>${h(x.nom)}</b>${x.description ? `<br><small class="note">${h(x.description)}</small>` : ''}</span>${x.chaines.length ? `<span class="puce">sert à ${h(x.chaines.join(', '))}</span>` : `<button type="button" class="btn btn-discret btn-petit" data-a="retirerVoixEleven" data-id="${h(x.id)}" data-nomv="${h(x.nom)}" ${g}>La retirer</button>`}</div>`).join('')}</div>`;
 }
 function rienNeBouge() {
 	if (E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) return `Ton forfait Claude a atteint sa limite : je reprends tout seul à ${heureReprise()}.`;

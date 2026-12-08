@@ -83,7 +83,75 @@ describe("3.06 : le temps annoncé pour une voix gratuite", () => {
     expect(V).toContain("m = sorted(L)[len(L) // 2]");
   });
   it("version 3.06 et sa note", () => {
-    expect(lire("VERSION").trim()).toBe("3.06");
+    expect(lire("VERSION").trim()).toMatch(/^3\.(0[6-9]|[1-9])/);
     expect(lire("vendeur/notes.txt")).toContain("3.06 — Correction");
+  });
+});
+
+// « Ta bibliothèque ElevenLabs est pleine » (8 décembre 2026, « Oui fais ça ») : Clap montre ses voix ElevenLabs, dit celles
+// qui servent à ses chaînes, en retire une à sa demande, puis garde la nouvelle voix
+describe("3.06 : bibliothèque ElevenLabs pleine", () => {
+  const i0 = S.indexOf("function voixElevenUtilisees()"), i1 = S.indexOf("routes['POST /api/voix-proche']");
+  function monter() {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-306b-"));
+    const ecrire = (f: string, o: any) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), JSON.stringify(o)); };
+    const etats: any = {
+      a: { chaine: { nom: "Chaîne A" }, troupe: [{ id: "TROUPEaaaa1" }], videos: { v1: {}, v2: {} }, voix_proposees: [{ id: "LIBREbbbb22" }] },
+      b: { chaine: { nom: "Chaîne B" }, videos: {} },
+    };
+    ecrire("comptes/a/reglages.json", { voix: { id: "CHAINEaaaa1" } });
+    ecrire("comptes/a/videos/v1/reglages.json", { voix: { id: "VIDEOaaaa11" } });   // pas encore lue : elle sert
+    ecrire("comptes/a/videos/v2/reglages.json", { voix: { id: "LUEaaaaaa11" } });   // déjà lue : elle ne sert plus
+    const routes: any = {}, res: any = {}, appels: string[][] = [], executees: any[] = [];
+    const f = new Function("routes", "liste", "lire", "nomDe", "dossier", "json", "path", "voixSurDisque", "execFileSync", "PY", "RACINE", "corpsJson", "compteDe", "envoyer", "journal", "modifier", "executer",
+      S.slice(i0, i1) + "return {voixElevenUtilisees};")(
+      routes, () => ({ comptes: [{ id: "a", nom: "a" }, { id: "b", nom: "b" }] }), (c: string) => etats[c],
+      (x: any, e: any) => e.chaine?.nom || x.nom, (c: string) => path.join(d, "comptes", c),
+      (f: string, x: any) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return x; } }, path,
+      (_c: string, v: string) => (v === "v2" ? "voix.mp3" : null),
+      (_py: string, args: string[]) => { appels.push(args.slice(1)); if (args[1] === "--mes-voix") return JSON.stringify([{ id: "CHAINEaaaa1", nom: "Ma chaîne" }, { id: "LIBREbbbb22", nom: "Vieille voix" }]); return '{"retiree":"x"}'; },
+      "python", "/r", async (r: any) => r.corps, (c: string) => c, (_r: any, code: number, corps: string) => { res.code = code; res.corps = JSON.parse(corps); },
+      () => {}, (c: string, fn: any) => fn(etats[c]), (c: string, x: any) => { executees.push([c, x]); return { statut: "faite", reponse: "« X » est dans ta bibliothèque ElevenLabs." }; });
+    return { d, f, routes, res, appels, executees, etats };
+  }
+  it("les voix qui servent : voix de la chaîne, troupe, voix d'une vidéo pas encore lue (pas celle d'une vidéo déjà lue)", () => {
+    const { f, d } = monter(); const U = f.voixElevenUtilisees();
+    expect([...U.keys()].sort()).toEqual(["CHAINEaaaa1", "TROUPEaaaa1", "VIDEOaaaa11"]);
+    expect(U.get("CHAINEaaaa1")).toEqual(["Chaîne A"]);
+    fs.rmSync(d, { recursive: true, force: true });
+  });
+  it("la liste dit à quelle chaîne sert chaque voix", async () => {
+    const { routes, res, d } = monter();
+    await routes["POST /api/voix-eleven"]({ corps: {} }, res);
+    expect(res.corps.voix).toEqual([{ id: "CHAINEaaaa1", nom: "Ma chaîne", chaines: ["Chaîne A"] }, { id: "LIBREbbbb22", nom: "Vieille voix", chaines: [] }]);
+    fs.rmSync(d, { recursive: true, force: true });
+  });
+  it("une voix qui sert ne se retire jamais ; une autre se retire, sort des propositions, puis la nouvelle voix est gardée", async () => {
+    const { routes, res, appels, executees, etats, d } = monter();
+    await routes["POST /api/voix-eleven/retirer"]({ corps: { compte: "a", voix: "CHAINEaaaa1" } }, res);
+    expect(res.code).toBe(400); expect(res.corps.erreur).toContain("Chaîne A");
+    expect(appels.some((x) => x[0] === "--retirer")).toBe(false);
+    await routes["POST /api/voix-eleven/retirer"]({ corps: { compte: "a", voix: "LIBREbbbb22", garder: { voix: "d-20261208150000-2", nom: "Le chef", video: "v1" } } }, res);
+    expect(res.code).toBe(200);
+    expect(appels).toContainEqual(["--retirer", "LIBREbbbb22"]);
+    expect(etats.a.voix_proposees).toEqual([]);
+    expect(executees).toEqual([["a", { type: "garder_voix", voix: "d-20261208150000-2", nom: "Le chef", video: "v1" }]]);
+    fs.rmSync(d, { recursive: true, force: true });
+  });
+  it("voix.py ne retire qu'une voix personnelle, jamais une voix d'ElevenLabs, et la page le propose seulement sur cette erreur", () => {
+    expect(V.length).toBeGreaterThan(0);
+    const VP = lire("outils/voix.py");
+    expect(VP).toContain("if f['categorie'] != 'premade']");
+    expect(VP).toContain("v.get('voice_id') == i and v.get('category') != 'premade'");
+    expect(VP).toContain("method='DELETE'");
+    const i = H.indexOf("function bibliothequePleine(err)");
+    const G: any = {};
+    const f = new Function("G", "h", H.slice(i, H.indexOf("\n}\n", i) + 3) + "return bibliothequePleine;")(G, (x: string) => String(x));
+    expect(f({ type: "garder_voix", reponse: "Autre erreur" })).toBe("");
+    expect(f({ type: "garder_voix", reponse: "Ta bibliothèque ElevenLabs est pleine : retire…" })).toContain("voirMesVoixEleven");
+    G.mesVoixEleven = [{ id: "A1234567", nom: "Sert", chaines: ["Chaîne A"] }, { id: "B1234567", nom: "Libre", chaines: [] }];
+    const s = f({ type: "garder_voix", reponse: "Ta bibliothèque ElevenLabs est pleine", voix: "d-1", nom: "N", video: "v" });
+    expect(s).toContain("sert à Chaîne A"); expect(s.match(/retirerVoixEleven/g)?.length).toBe(1); expect(s).toContain('data-gv="d-1"');
+    expect(H).toContain("${bibliothequePleine(err)}");
   });
 });

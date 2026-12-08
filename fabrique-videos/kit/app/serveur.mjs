@@ -1973,6 +1973,51 @@ async function prendreVoixProche(c, voix, hauteur) {
 	}
 	return r;
 }
+// ——— 3.06 : « Ta bibliothèque ElevenLabs est pleine » (une cliente, 8 décembre 2026). Clap montre ses voix personnelles, dit
+// celles qui servent à une de ses chaînes (jamais retirables ici), en retire une à sa demande, puis garde la nouvelle ———
+/** les voix ElevenLabs dont Clap se sert : id → noms des chaînes (voix de la chaîne, troupe, voix d'une vidéo pas encore lue) */
+function voixElevenUtilisees() {
+	const U = new Map(), noter = (id, nom) => { if (id) U.set(String(id), [...new Set([...(U.get(String(id)) || []), nom])]); };
+	for (const x of liste().comptes) {
+		const e = lire(x.id), nom = nomDe(x, e), dc = dossier(x.id);
+		noter(json(path.join(dc, 'reglages.json'), {})?.voix?.id, nom); noter(e.voix_chaine?.id, nom);
+		for (const t of e.troupe || []) noter(t.id, nom);
+		for (const v of Object.keys(e.videos || {})) {
+			const dv = path.join(dc, 'videos', v); if (voixSurDisque(x.id, v)) continue;
+			noter(json(path.join(dv, 'reglages.json'), {})?.voix?.id, nom);
+			for (const r of json(path.join(dv, 'dialogue.json'), [])) noter(r?.voix, nom);
+		}
+	}
+	return U;
+}
+function voixPy(args) {
+	try { return {ok: true, sortie: execFileSync(PY, [path.join(RACINE, 'outils', 'voix.py'), ...args], {cwd: RACINE, encoding: 'utf8', timeout: 90000})}; }
+	catch (err) { return {ok: false, erreur: String(err.stdout || '').trim().split('\n').filter((l) => !/^Ne pas relancer/.test(l)).pop() || 'ElevenLabs ne répond pas. Réessaie dans un moment.'}; }
+}
+routes['POST /api/voix-eleven'] = async (req, res) => {
+	const r = voixPy(['--mes-voix']);
+	if (!r.ok) return envoyer(res, 400, JSON.stringify({erreur: r.erreur}));
+	const U = voixElevenUtilisees();
+	const L = JSON.parse(r.sortie.trim().split('\n').pop()).map((v) => ({...v, chaines: U.get(v.id) || []}));
+	envoyer(res, 200, JSON.stringify({voix: L}));
+};
+routes['POST /api/voix-eleven/retirer'] = async (req, res) => {
+	const d = await corpsJson(req).catch(() => ({})); const c = compteDe(d.compte), id = String(d.voix || '');
+	if (!/^[A-Za-z0-9]{8,40}$/.test(id)) return envoyer(res, 400, JSON.stringify({erreur: 'Voix inconnue.'}));
+	const sert = voixElevenUtilisees().get(id);
+	if (sert) return envoyer(res, 400, JSON.stringify({erreur: `Cette voix sert à ${sert.join(', ')} : je ne la retire pas.`}));
+	const r = voixPy(['--retirer', id]);
+	if (!r.ok) return envoyer(res, 400, JSON.stringify({erreur: r.erreur}));
+	journal('voix ElevenLabs retirée à la demande du client', c, id);
+	for (const x of liste().comptes) modifier(x.id, (e) => { if ((e.voix_proposees || []).some((y) => y.id === id)) e.voix_proposees = e.voix_proposees.filter((y) => y.id !== id); });
+	// puis la voix sur mesure qu'il voulait garder (gratuit)
+	const g = d.garder || {};
+	if (/^d-\d{14}-\d$/.test(String(g.voix || ''))) {
+		const x = executer(c, {type: 'garder_voix', voix: String(g.voix), nom: String(g.nom || ''), ...(g.video ? {video: String(g.video)} : {})});
+		return envoyer(res, 200, JSON.stringify({ok: true, ...(x.statut === 'erreur' ? {erreur: x.reponse} : {message: x.reponse || 'C’est fait : ta nouvelle voix est gardée.'})}));
+	}
+	envoyer(res, 200, JSON.stringify({ok: true, message: 'Cette voix est retirée de ta bibliothèque ElevenLabs.'}));
+};
 routes['POST /api/voix-proche'] = async (req, res) => {
 	const d = await corpsJson(req).catch(() => ({})); const c = compteDe(d.compte);
 	const r = await prendreVoixProche(c, String(d.voix || ''), d.hauteur);
