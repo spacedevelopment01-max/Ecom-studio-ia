@@ -203,7 +203,7 @@
 		"styles": {
 			"type": "clap-styles",
 			"settings": {
-				"etiquette": "24 styles, 26 vraies vidéos",
+				"etiquette": "28 styles, 31 vraies vidéos",
 				"titre": "Fais glisser. Choisis. Regarde jusqu'au bout.",
 				"texte": "Chacune a été fabriquée par Clap comme en automatique : l'idée, les faits vérifiés, l'histoire, la voix, le montage, puis le contrôle. Des voix, des musiques et des tons différents selon les vidéos. Rien n'a été retouché à la main.",
 				"indice": "Clique sur une vidéo pour la regarder en entier, avec le son.",
@@ -580,9 +580,84 @@
 						"soustitres": "aucun (tout est à l’écran)",
 						"fichier": "v-pingouin"
 					}
+				},
+				"style-41": {
+					"type": "style",
+					"settings": {
+						"nom": "Trouve l'intrus · nouveauté",
+						"emoji": "🔍",
+						"titre": "Trouve l’intrus : tu fais 4/4 ?",
+						"voix": "L'animateur (gratuite)",
+						"ton": "joueur",
+						"musique": "Jeu (composée pour la vidéo)",
+						"duree": "47 s",
+						"soustitres": "aucun, c'est un jeu",
+						"fichier": "v-intrus"
+					}
+				},
+				"style-42": {
+					"type": "style",
+					"settings": {
+						"nom": "Objets qui parlent · nouveauté",
+						"emoji": "🗣",
+						"titre": "Ton grille-pain a des choses à te dire",
+						"voix": "Le râleur (gratuite)",
+						"ton": "drôle, râleur",
+						"musique": "Comique (composée pour la vidéo)",
+						"duree": "38 s",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-objets"
+					}
+				},
+				"style-43": {
+					"type": "style",
+					"settings": {
+						"nom": "Mini-série · nouveauté",
+						"emoji": "🎬",
+						"titre": "Mamie cache quelque chose · Épisode 1",
+						"voix": "L'enquêtrice, L'ado et Mamie (gratuites)",
+						"ton": "mystère drôle",
+						"musique": "Mystère (composée pour la vidéo)",
+						"duree": "41 s",
+						"soustitres": "avec le nom de celui qui parle",
+						"fichier": "v-miniserie"
+					}
+				},
+				"style-44": {
+					"type": "style",
+					"settings": {
+						"nom": "Dessin qui prend vie · nouveauté",
+						"emoji": "✍️",
+						"titre": "Le voyage impossible des papillons monarques",
+						"voix": "La conteuse (gratuite)",
+						"ton": "émerveillé",
+						"musique": "Rêveuse (composée pour la vidéo)",
+						"duree": "39 s",
+						"soustitres": "écrits à l'encre",
+						"fichier": "v-dessinvie"
+					}
+				},
+				"style-45": {
+					"type": "style",
+					"settings": {
+						"nom": "Ton corps en 3D · nouveauté",
+						"emoji": "🫀",
+						"titre": "Ce qui se passe dans ton corps quand tu retiens ta respiration",
+						"voix": "La documentariste (gratuite)",
+						"ton": "fascinant",
+						"musique": "Science (composée pour la vidéo)",
+						"duree": "36 s",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-corps3d"
+					}
 				}
 			},
 			"block_order": [
+				"style-41",
+				"style-42",
+				"style-43",
+				"style-44",
+				"style-45",
 				"style-15",
 				"style-16",
 				"style-17",
@@ -1210,7 +1285,7 @@
 						"prix": "47 €",
 						"mention": "une seule fois",
 						"mise_en_avant": false,
-						"inclus": "<ul><li>Les 24 styles de vidéos</li><li>Faits vérifiés et contrôleur avant chaque vidéo</li><li><strong>Chaînes illimitées</strong>, chacune avec sa voix, son ton et ses thèmes</li><li>Plan de publication et heures conseillées</li><li>Tes vidéos sur ton téléphone, prêtes à publier</li><li>Une vidéo longue YouTube faite toute seule dès 8 minutes de vidéos, que tu postes toi-même</li><li>Mises à jour à vie : Clap reste compatible avec les réseaux</li></ul>",
+						"inclus": "<ul><li>Les 28 styles de vidéos</li><li>Faits vérifiés et contrôleur avant chaque vidéo</li><li><strong>Chaînes illimitées</strong>, chacune avec sa voix, son ton et ses thèmes</li><li>Plan de publication et heures conseillées</li><li>Tes vidéos sur ton téléphone, prêtes à publier</li><li>Une vidéo longue YouTube faite toute seule dès 8 minutes de vidéos, que tu postes toi-même</li><li>Mises à jour à vie : Clap reste compatible avec les réseaux</li></ul>",
 						"non_inclus": "<ul><li>Pilote et publication automatiques</li><li>Vidéos dans d'autres langues</li></ul>",
 						"bouton": "Choisir Créateur",
 						"mot": "créateur"

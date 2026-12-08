@@ -481,6 +481,101 @@
      "surviv"
     ]
    ]
+  },
+  {
+   "sujet": "Trouve l'intrus : la chèvre parmi les moutons, le poisson à l'envers, 3 différences au fond de la mer, le manchot qui penche",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "intrus",
+     "chèvre"
+    ],
+    [
+     "manchot",
+     "penche"
+    ]
+   ]
+  },
+  {
+   "sujet": "L'histoire du grille-pain racontée par lui-même (1893, Strite 1919, canular MacMasters)",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "grille-pain",
+     "1893"
+    ],
+    [
+     "grille-pain",
+     "ressort"
+    ],
+    [
+     "strite"
+    ],
+    [
+     "macmasters"
+    ],
+    [
+     "grille-pain",
+     "canular"
+    ]
+   ]
+  },
+  {
+   "sujet": "Ce qui se passe dans le corps quand on retient sa respiration (apnée, gaz carbonique, rate)",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "retiens",
+     "respiration"
+    ],
+    [
+     "apnée"
+    ],
+    [
+     "rate",
+     "globules"
+    ],
+    [
+     "retenir",
+     "souffle"
+    ]
+   ]
+  },
+  {
+   "sujet": "La migration des papillons monarques (Canada → Mexique, plusieurs générations)",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "monarque"
+    ],
+    [
+     "papillon",
+     "mexique"
+    ],
+    [
+     "monarch"
+    ],
+    [
+     "papillons",
+     "migration"
+    ]
+   ]
+  },
+  {
+   "sujet": "Mamie cache quelque chose : la cave qui n'existe pas (mini-série, épisode 1)",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "mamie",
+     "cave"
+    ],
+    [
+     "cave qui n'existe pas"
+    ],
+    [
+     "deux plateaux"
+    ]
+   ]
   }
  ]
 }

@@ -242,13 +242,13 @@ def verifier_style(c, v, d, style, P):
     texte = comptes.lire_texte(d / 'texte.txt') if (d / 'texte.txt').exists() else ''
     st = cfg.get('sousTitres', 'bas')
     # les formats qui dessinent leurs sous-titres (ou n'en ont pas) : sinon ils s'affichent deux fois
-    if style in ('astuce', 'peur', 'preferes', 'fondhypnotique', 'presentateur', 'intrus', 'objets', 'dessinvie') + SANS_VOIX and st != 'aucun':
+    if style in ('astuce', 'peur', 'preferes', 'fondhypnotique', 'presentateur', 'intrus', 'objets', 'dessinvie', 'miniserie') + SANS_VOIX and st != 'aucun':
         P.append({'gravite': 'a_corriger', 'quoi': f'style {style} : mets "sousTitres": "aucun" dans config.json (le format dessine les siens, ou n’en a pas), puis refais le rendu'})
     if style in ('etsi', 'duel', 'corps3d') and cfg.get('sousTitresTaille') != 'petit':
         P.append({'gravite': 'a_regarder', 'quoi': f'style {style} : "sousTitresTaille": "petit" conseillé dans config.json (le centre de l’écran est déjà occupé)'})
     attendu = {'bonhommes': 'PlanBh', 'astuce': 'PlanAstuce', 'etsi': 'PlanEtsi', 'peur': 'PlanPeur', 'emojis': 'Devinette',
                'preferes': 'Dilemme', 'duel': 'Duel', 'echappe': 'Echappe', 'course': 'Course', 'presentateur': 'PlanPresentateur',
-               'intrus': '(?:GrilleIntrus|Differences)', 'objets': 'PlanObjet', 'dessinvie': 'PageDv'}.get(style)
+               'intrus': '(?:GrilleIntrus|Differences)', 'objets': 'PlanObjet', 'dessinvie': 'PageDv', 'miniserie': 'Generique'}.get(style)
     # le présentateur ne sert qu'à son style
     if style != 'presentateur' and plans and re.search(r'<(PlanPresentateur|Personnage)\b|personnage/dessin', plans):
         P.append({'gravite': 'bloquant', 'quoi': f'le présentateur est dans une vidéo du style « {style} » : il ne sert qu’au style « Le présentateur » ; retire-le (la mascotte de la chaîne reste possible)'})

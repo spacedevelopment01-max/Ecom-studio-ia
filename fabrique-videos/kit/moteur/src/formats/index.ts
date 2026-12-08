@@ -20,3 +20,7 @@ export * from './course';
 export * from './fondhypnotique';
 export * from './illusion';
 export * from './presentateur';
+export * from './intrus';
+export * from './objets';
+export * from './dessinvie';
+export * from './miniserie';

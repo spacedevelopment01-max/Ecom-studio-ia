@@ -175,7 +175,7 @@ ensemble). Les styles sans sujet (`illusion`, `echappe`, `course`) n'ont jamais 
 
 Une vidéo n'est pas forcément un dessin animé : chaque vidéo a un `style` (dessin, reel, quiz, histoire_ecran, sms, vraifaux,
 top, chiffres, carte, avantapres, expression, pov, bonhommes, astuce, etsi, peur, emojis, preferes, duel, echappe, course,
-fondhypnotique, illusion, presentateur). Le compte peut préférer certains styles (`styles` dans son état) :
+fondhypnotique, illusion, presentateur, intrus, objets, dessinvie, miniserie). Le compte peut préférer certains styles (`styles` dans son état) :
 propose surtout ceux-là. Chaque idée et chaque entrée du plan porte son `style`. Les formats sont prêts dans
 `moteur/src/formats/` (exemple complet : `exemples/styles/vitrine.tsx`) ; les vraies images viennent de `outils/medias.py`
 (Pixabay, gratuit, clé rangée par la page dans `donnees/cle-pixabay.txt`) : **des vidéos d'abord**, au moins la moitié des
@@ -196,6 +196,16 @@ la voix toute seule. Lis `recettes/styles/presentateur.md` avant d'écrire et de
 "aucun"`. Jamais la copie d'un personnage connu. **Ce présentateur ne sert qu'au style `presentateur`** : jamais dans une
 vidéo d'un autre style (ni `<PlanPresentateur>`, ni `<Personnage>`, ni son dessin) ; la mascotte des autres styles reste
 celle de `style/mascotte.tsx`. N'en propose un (`creer_personnage`) qu'à une chaîne qui a ce style.
+
+**Les quatre styles de 3.00** (`intrus` « Trouve l'intrus », `objets` « Les objets qui parlent », `dessinvie` « Le dessin qui
+prend vie », `miniserie` « La mini-série ») sont inclus dans Créateur et Pilote, chacun avec sa recette (`recettes/styles/<id>.md`,
+à lire avant d'écrire et de monter) et son exemple (`exemples/styles/<id>.tsx`) ; aucun ne demande de clé Pixabay, tous ont
+`"sousTitres": "aucun"` (le format dessine les siens). `intrus` est un jeu comme le quiz : ouverture « Tu fais N/N ? »
+(`<IntroIntrus>`), `pauses.json` pour chercher, jamais la réponse avant la fin du compte à rebours. `objets` : chaque fait
+que l'objet raconte sur lui est vérifié, jamais de marque. `miniserie` : une fiction en épisodes, dont les personnages, leurs
+dessins et leurs voix sont rangés dans la bible de la série (`series.<sid>.bible`) et repris tels quels à chaque épisode ; ses
+personnages sont dessinés avec le moteur de personnages, mais **jamais avec le présentateur du client** (`personnage.json`).
+Le style `corps3d` (« Ton corps en 3D ») appartient à la nouveauté « Explications en 3D » : voir ses consignes.
 
 **Les styles sans voix** (`echappe`, `course`, `illusion`) suivent le parcours du SMS « à lire » : aucune voix, rien à payer,
 montage direct. À `nouvelle_video`, les 3 accroches sont 3 propositions (règle, équipes ou défi), sans fait à vérifier ;

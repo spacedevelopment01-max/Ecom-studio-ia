@@ -83,7 +83,7 @@ def pauses(d, m):
         if trouve is None: print(f"⚠️ Pause introuvable : « {p.get('apres')} » (vérifie les mots exacts dans minutage.json)"); continue
         depuis = trouve + 1
         fin = m['mots'][trouve]['e']; suite = m['mots'][trouve + 1]['s'] if trouve + 1 < len(m['mots']) else fin + 0.2
-        ins.append([fin, suite, float(p.get('duree', 3))])
+        ins.append([fin, suite, float(p.get('duree', 3)), trouve])
     if not ins: return
     f = d / 'voix_finale.wav'
     with wave.open(str(f)) as w: prm = w.getparams(); data = w.readframes(w.getnframes())
@@ -107,18 +107,20 @@ def pauses(d, m):
         if not runs: k = min(range(len(en)), key=en.__getitem__); return (i0 + k * pas) / prm.framerate
         _, k0, k1 = max(runs)
         return (i0 + (k0 + k1) // 2 * pas) / prm.framerate
-    ins = [(round(calme(fin - 0.05, max(suite, fin + 0.15) + 0.35), 3), du) for fin, suite, du in ins]
-    for t, du in sorted(ins, reverse=True):
+    ins = [(round(calme(fin - 0.05, max(suite, fin + 0.15) + 0.35), 3), du, i) for fin, suite, du, i in ins]
+    for t, du, _ in sorted(ins, reverse=True):
         k = int(t * prm.framerate) * taille; data = data[:k] + b'\0' * (int(du * prm.framerate) * taille) + data[k:]
     with wave.open(str(f), 'wb') as w: w.setparams(prm); w.writeframes(data)
-    for x in m['mots']:
-        dec = sum(du for t, du in ins if x['s'] >= t)
+    # chaque mot APRÈS le dernier mot de la pause est décalé, d'après sa place dans le texte et non d'après son temps : la
+    # transcription place parfois le début du mot suivant juste avant le point de coupe, et il restait alors en arrière
+    for k, x in enumerate(m['mots']):
+        dec = sum(du for t, du, i in ins if k > i)
         x['s'] = round(x['s'] + dec, 3); x['e'] = round(x['e'] + dec, 3)
-    m['duree'] = round(m['duree'] + sum(du for _, du in ins), 3)
-    for t, du in ins: print(f'Pause de {du:g} s ajoutée à {t:.2f} s')
+    m['duree'] = round(m['duree'] + sum(du for _, du, _ in ins), 3)
+    for t, du, _ in ins: print(f'Pause de {du:g} s ajoutée à {t:.2f} s')
     # temps dans la voix FINALE : chaque pause décale celles qui viennent après elle
     finales, dec = [], 0.0
-    for t, du in sorted(ins): finales.append({'t': round(t + dec, 3), 'duree': du}); dec += du
+    for t, du, _ in sorted(ins): finales.append({'t': round(t + dec, 3), 'duree': du}); dec += du
     (d / 'pauses_inserees.json').write_text(json.dumps(finales), encoding='utf-8')
 
 def main():

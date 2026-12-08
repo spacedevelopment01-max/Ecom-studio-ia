@@ -158,7 +158,8 @@ def controler(compte, vid, P=None, apres_voix=False):
     # 4. la fin (une partie de série qui n'est pas la dernière : suspense, puis « Abonne-toi pour voir la partie N »)
     se = v.get('serie') or {}
     suite = isinstance(se.get('partie'), int) and isinstance(se.get('total'), int) and se['total'] > 1 and se['partie'] < se['total']
-    if suite:
+    if suite and style == 'miniserie': pass   # la mini-série coupe net : « Abonne-toi » est écrit sur sa carte « À suivre… », jamais dit
+    elif suite:
         if not any(re.search(r'(?i)abonn', p) for p in F[-2:]):
             P.append({'gravite': 'a_corriger', 'quoi': f"partie {se['partie']}/{se['total']} : finis sur le suspense, puis « Abonne-toi pour voir la partie {se['partie'] + 1} » (recettes/series.md)"})
     else:

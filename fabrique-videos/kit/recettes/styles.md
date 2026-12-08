@@ -34,6 +34,7 @@ surtout ceux-là, en les alternant. Les formats sont des composants prêts à re
 | `intrus` | 🔍 Trouve l'intrus | 3 à 5 manches : une grille d'émojis tous pareils sauf un, ou deux scènes avec N différences ; compte à rebours, puis un cercle rouge sur la solution (`styles/intrus.md`) | `aucun` |
 | `objets` | 🗣 Les objets qui parlent | un objet du quotidien raconte sa propre vie à la première personne, avec humour et des faits vrais ; visage vivant, bouche calée sur la voix (`styles/objets.md`) | `aucun` (le format dessine les siens) |
 | `dessinvie` | ✍️ Le dessin qui prend vie | une plume trace chaque dessin pendant la voix, l'aquarelle le colore, puis il s'anime ; la caméra plonge dedans (`styles/dessinvie.md`) | `aucun` (le format écrit ses sous-titres à l'encre) |
+| `miniserie` | 🎬 La mini-série | une fiction en épisodes d'une minute, personnages et voix qui reviennent d'un épisode à l'autre, coupe nette sur « À suivre… » (`styles/miniserie.md`) | `aucun` (le format écrit ses sous-titres, avec le nom de celui qui parle) |
 
 ## Quels sujets pour quel style (la thématique, c'est le sujet ; le style, c'est la forme)
 
@@ -77,6 +78,7 @@ des dessins, jamais une image tirée de l'œuvre).
 | `intrus` | `animaux`, `oceans`, `dinos`, `plantes`, `cuisine`, `espace`, `pays`, `sport`, `nostalgie`, `techno`, `voitures`, `aviation`, `humour`, `villes`, `lieux`, `metiers`, `compagnie`, `musique`, `jeuxvideo`, `cinema`, `mode`, `art`, `contes`, `mythes`, `savais`, `astuces` |
 | `objets` | `histoire`, `nostalgie`, `metiers`, `pourquoi`, `astuces`, `cuisine`, `argent`, `fabrique`, `compagnie`, `mode`, `sport`, `musique`, `techno`, `internet`, `voitures`, `humour`, `sketchs`, `savais`, `records`, `explique` |
 | `dessinvie` | `histoire`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `science`, `espace`, `animaux`, `oceans`, `dinos`, `plantes`, `volcans`, `pays`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `fabrique`, `art`, `mythes`, `contes`, `savais`, `records`, `etsi` |
+| `miniserie` | `humour`, `sketchs`, `mysteres`, `peur`, `couple`, `compagnie`, `contes`, `mythes`, `nostalgie`, `metiers`, `etsi` (toujours une fiction : jamais un sujet de faits vrais) |
 
 - **Les styles sans sujet** (`illusion`, `echappe`, `course`) : de l'animation pure. Ne cherche **jamais** de thématique pour
   eux : `categorie` = null. Une chaîne peut n'avoir que ces styles-là, sans aucune thématique : son thème est alors la forme
@@ -159,6 +161,10 @@ si la clé existe.
   avec les illustrations du format ; chaque fait qu'il raconte sur lui est vérifié. Détails : `styles/objets.md`.
 - **Le dessin qui prend vie** : `<PageDv …>` pour chaque dessin (le papier, la plume qui trace, l'aquarelle, l'animation) ;
   les sous-titres sont écrits à l'encre par le format. Détails : `styles/dessinvie.md`.
+- **La mini-série** : `<Generique …/>` au premier plan (le nom de la série et « ÉPISODE N », pendant la première réplique),
+  `<Scene>` et `<Acteur>` pour chaque plan, `<CoupeNette>` autour du dernier plan (« À suivre… Épisode N+1 »). Les personnages et
+  leurs voix viennent de la bible de la série (`series.<sid>.bible` dans l'état), jamais du présentateur du client. Pas de
+  `"serie"` dans `config.json`. Détails : `styles/miniserie.md`.
 - **Tu préfères… ?** : un `<Dilemme …/>` par plan (le premier montre ses deux choix dès 0,5 s), puis `<FinPreferes …/>` ;
   `pauses.json` : 3,5 s après chaque dilemme. **Jamais de pourcentage de votes.**
 - **A contre B** : un seul plan `<Duel …/>`. Chaque valeur vérifiée dans deux sources ; « ≈ » ou une fourchette quand ça

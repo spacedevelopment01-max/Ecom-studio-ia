@@ -179,7 +179,8 @@ var CLAP_STYLES = [
 	['presentateur', '🧑‍🏫', 'Le présentateur', 'Ton personnage explique et montre les exemples au tableau'],
 	['intrus', '🔍', 'Trouve l’intrus', 'Un seul est différent, ou les différences entre deux images'],
 	['objets', '🗣', 'Les objets qui parlent', 'Un objet de ta maison raconte sa vie, avec humour'],
-	['dessinvie', '✍️', 'Le dessin qui prend vie', 'Une plume dessine l’histoire, puis le dessin s’anime']];
+	['dessinvie', '✍️', 'Le dessin qui prend vie', 'Une plume dessine l’histoire, puis le dessin s’anime'],
+	['miniserie', '🎬', 'La mini-série', 'Une histoire en épisodes qui coupe au pire moment']];
 // les styles qui n'ont PAS DE SUJET : de l'animation pure (une chaîne peut n'avoir que ceux-là, sans aucune thématique)
 var CLAP_SANS_SUJET = ['illusion', 'echappe', 'course'];
 // pour chaque style, les sujets qui vont avec lui (les autres ne se marient jamais avec lui)
@@ -210,7 +211,8 @@ var CLAP_COMPAT = {
 	illusion: [],
 	intrus: ['animaux', 'oceans', 'dinos', 'plantes', 'cuisine', 'espace', 'pays', 'sport', 'nostalgie', 'techno', 'voitures', 'aviation', 'humour', 'villes', 'lieux', 'metiers', 'compagnie', 'musique', 'jeuxvideo', 'cinema', 'mode', 'art', 'contes', 'mythes', 'savais', 'astuces'],
 	objets: ['histoire', 'nostalgie', 'metiers', 'pourquoi', 'astuces', 'cuisine', 'argent', 'fabrique', 'compagnie', 'mode', 'sport', 'musique', 'techno', 'internet', 'voitures', 'humour', 'sketchs', 'savais', 'records', 'explique'],
-	dessinvie: ['histoire', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'science', 'espace', 'animaux', 'oceans', 'dinos', 'plantes', 'volcans', 'pays', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'fabrique', 'art', 'mythes', 'contes', 'savais', 'records', 'etsi']
+	dessinvie: ['histoire', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'science', 'espace', 'animaux', 'oceans', 'dinos', 'plantes', 'volcans', 'pays', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'fabrique', 'art', 'mythes', 'contes', 'savais', 'records', 'etsi'],
+	miniserie: ['humour', 'sketchs', 'mysteres', 'peur', 'couple', 'compagnie', 'contes', 'mythes', 'nostalgie', 'metiers', 'etsi']
 };
 // les quatre anciennes thématiques (avant 2.34) étaient des formes : elles deviennent des styles préférés
 var CLAP_ANCIENNES = {hypnotique: ['illusion', 'echappe'], jeux: ['emojis', 'preferes', 'quiz', 'vraifaux'], duels: ['duel', 'avantapres', 'chiffres'], competitions: ['course']};
