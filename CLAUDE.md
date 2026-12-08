@@ -170,7 +170,9 @@ d'eux ne doit se retrouver dans une consigne envoyée à l'IA ni peser sur une d
 
 - Dépôt GitHub : `spacedevelopment01-max/Ecom-studio-ia` (avec cette casse).
 - Avant chaque envoi : `npx tsc --noEmit` puis `npx vitest run` (mettre `NODE_OPTIONS=--max-old-space-size=8192`).
-  Un test pour tout comportement modifié. Thème (`theme-base/`, `src/lib/theme/`) : skill **verifier-theme**.
+  Un test pour tout comportement modifié. **Un envoi qui ne touche qu'à Clap** (`fabrique-videos/`, `tests/clap-*`) ne passe
+  que les contrôles de Clap : `npx vitest run tests/clap-` (accepté le 8 décembre 2026 : le contrôle complet « met des
+  plombes », et aucun autre contrôle ne regarde Clap) ; le contrôle complet reste obligatoire dès qu'on touche au Studio. Thème (`theme-base/`, `src/lib/theme/`) : skill **verifier-theme**.
 - Messages d'enregistrement en français. **Aucun identifiant de modèle d'IA, aucune signature de co-auteur** dans les
   enregistrements, les demandes de fusion ou les fichiers.
 - **Fusion** : seulement un lot prouvé (SINA l'a réussi seule avec la vraie IA, contrôles verts), et seulement après
