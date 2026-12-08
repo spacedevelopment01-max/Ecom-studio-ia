@@ -141,7 +141,7 @@ def noter(dossier, n, prix, quoi='voix'):
 # --dessiner : 3 voix à écouter (payant : la phrase d'essai se compte comme du texte lu, une seule fois pour les 3 ; jamais sans
 # --oui, donné après le bouton « Créer 3 voix sur mesure · <prix> » du client). --garder : la voix qu'il garde entre dans sa
 # bibliothèque ElevenLabs (gratuit, une place de voix).
-DESSIN_MODELE = 'eleven_multilingual_ttv_v2'
+DESSIN_MODELE = 'eleven_ttv_v3'  # le plus récent pour créer une voix (il n'existe pas de v4 pour la création)
 def _opt(args, nom, defaut=None):
     return args[args.index(nom) + 1] if nom in args and args.index(nom) + 1 < len(args) else defaut
 def dessiner(args):
