@@ -293,11 +293,11 @@ def tour(quoi, qui=''):
         if x.stem.isdigit() and not _vivant(int(x.stem)):
             try: x.unlink()
             except OSError: pass
-    annonce = False; refus = 0
+    annonce = False; refus = 0; serveur = os.environ.get('CLAP_SERVEUR_PID', '')
     while True:
         try:
             fd = os.open(str(V), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.write(fd, _json.dumps({'pid': os.getpid(), 'jeton': jeton, 'qui': str(qui), 'quoi': quoi, 'depuis': _time.time()}).encode('utf-8')); os.close(fd)
+            os.write(fd, _json.dumps({'pid': os.getpid(), 'jeton': jeton, 'qui': str(qui), 'quoi': quoi, 'depuis': _time.time(), 'serveur': serveur}).encode('utf-8')); os.close(fd)
             break
         except (FileExistsError, PermissionError) as x:   # Windows : un verrou en train d'être effacé refuse aussi (PermissionError)
             if isinstance(x, PermissionError) and not V.exists():
@@ -310,6 +310,9 @@ def tour(quoi, qui=''):
                 # ordinateur lent, et deux voix en même temps se ralentissaient au point de sembler bloquées (2.88) ; au-delà de 5 h,
                 # le tour est perdu quoi qu'il arrive (Clap n'attend jamais une demande plus de 4 h)
                 perime = not _vivant(h.get('pid')) or _time.time() - float(h.get('depuis', 0)) > (5 * 3600 if quoi in ('voix', 'lourd') else 90 * 60)
+                # 3.06 : un tour pris sous un autre Clap (fermé, réinstallé) est abandonné, même si Windows a redonné son numéro
+                # de programme à un autre logiciel
+                perime = perime or bool(serveur and h.get('serveur') and str(h.get('serveur')) != serveur)
             except Exception:
                 perime = _time.time() - V.stat().st_mtime > 60 if V.exists() else False
             if perime:

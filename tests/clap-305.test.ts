@@ -134,7 +134,7 @@ describe("3.05 : la consigne de Clap, la version", () => {
     expect(C).toContain("**une vidéo dont il a choisi la voix la garde** (`voix_a_la_main`)");
   });
   it("la version et sa note", () => {
-    expect(lire("VERSION").trim()).toBe("3.05");
+    expect(lire("VERSION").trim()).toMatch(/^3\.(0[5-9]|[1-9])/);
     expect(lire("vendeur/notes.txt")).toMatch(/^3\.05 — Sur chaque vidéo, choisis sa voix/m);
   });
 });

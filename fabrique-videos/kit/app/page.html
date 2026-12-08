@@ -1020,11 +1020,18 @@ const elision = (p) => (/^[aeiouyéèêàâîôûh]/i.test(p) ? 'J’' : 'Je ') 
 const LIBELLES = {dessiner_voix: 'Je crée 3 voix sur mesure', garder_voix: 'Je garde cette voix', troupe_voix: 'Je crée ta troupe de voix', creer_personnage: 'Je compose 3 présentateurs pour toi', voix_gratuites: 'Je crée tes voix gratuites', images_reseaux: 'Je dessine ta photo de profil et ta bannière', nouvelle_video: 'J’écris et je vérifie les faits', choisir_accroche: 'Je réécris le texte pour cette accroche', payer_voix: 'J’enregistre la voix, puis je monte', monter: 'Je monte la vidéo',
 	message: 'Je lis ton message', corriger: 'Je corrige ce que le contrôleur a trouvé', traduire: 'Je traduis la vidéo', resultats: 'J’analyse tes résultats', lire_resultats: 'Je lis tes statistiques'};
 /** ce que Clap fait en ce moment sur cette vidéo, ou null */
+/** 3.06 : ce qui passe avant (« en attente, je travaille sur une autre vidéo, alors qu'il ne fait rien ») : son nom, pour que le
+ *  client la retrouve et puisse l'arrêter s'il le veut */
+function enAttenteDe() {
+	const T = postes().map((p) => p.travail).filter(Boolean), noms = T.map((t) => t.video && (t.compte === E.compte || !t.compte) ? E.videos?.[t.video]?.titre : null).filter(Boolean);
+	if (noms.length) return `En attente : je finis d’abord « ${noms.join(' », « ')} ». Tu peux l’arrêter dans sa salle de montage`;
+	return T.length === 1 ? 'En attente : je finis d’abord un autre travail' : `En attente : je finis d’abord ${T.length} autres travaux`;
+}
 function travail(v) {
 	const d = clapDemandesVideo(E, v.id)[0];
 	if (d && d.statut === 'attente_moteur') return E.moteur?.echec ? null : 'Je prépare d’abord le moteur vidéo, rien n’est payé ; je reprends dès qu’il est prêt';
 	if (d) {
-		if (d.statut === 'en_attente') return postesPleins() ? `En attente : je travaille déjà sur ${postes().length} vidéos` : 'Je m’y mets…';
+		if (d.statut === 'en_attente') return postesPleins() ? enAttenteDe() : 'Je m’y mets…';
 		const po = posteDe(d.id);
 		if (po && po.derniere && !/lit ta demande|met la page/.test(po.derniere)) return elision(po.derniere) + '…';
 		return (LIBELLES[d.type] || 'Je travaille') + '…';

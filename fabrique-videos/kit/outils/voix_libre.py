@@ -271,7 +271,7 @@ def installer():
         print(M['impossible']); sys.exit(2)
     # la vitesse et les modèles d'une installation d'avant sont oubliés : ils ne valent pas pour Qwen
     ecrire_etat(etat='installation', moteur=MOTEUR, pid=os.getpid(), erreur=None, etape='Je prépare', pourcent=1, debut=time.strftime('%Y-%m-%dT%H:%M:%S'),
-                remplace=bool(ancienne()), vitesse=None, vitesse_lecture=None, rendu_go=None, telechargement=None, essai_debut=None,
+                remplace=bool(ancienne()), vitesse=None, vitesse_lecture=None, vitesses_lecture=None, rendu_go=None, telechargement=None, essai_debut=None,
                 **{k: M[k] for k in ('appareil', 'carte', 'ram_go', 'coeurs', 'modeles', 'version', 'modele', 'taille_go', 'estimation')})
     try:
         index = [] if MAC else ['--index-url', 'https://download.pytorch.org/whl/' + ('cu126' if M['appareil'] == 'carte' else 'cpu')]
@@ -1316,9 +1316,15 @@ def fabriquer(dossier, voix_id):
     systeme.tour('voix', str(dossier))
     debut = time.time()
     car_total = sum(len(x[1]) for x in lignes)
+    premier = {}
     def avance(fait):   # écrit à côté puis remplacé d'un coup : le serveur ne lit jamais un fichier à moitié écrit
         x = {'fait': fait, 'total': len(lignes), 'car_fait': sum(len(x[1]) for x in lignes[:fait]), 'car_total': car_total,
              'debut': debut, 'dernier': time.time()}
+        # 3.06 : la fin du premier morceau (il compte le chargement du modèle, souvent plusieurs minutes) : le serveur calcule le
+        # temps restant sur les morceaux suivants seulement (« 468 minutes pour enregistrer une voix » chez une cliente)
+        if fait == 0: premier.clear()
+        elif not premier: premier.update(t=x['dernier'], car=x['car_fait'])
+        if premier: x['premier'] = premier['t']; x['car_premier'] = premier['car']
         systeme.ecrire_json(AV, x, indent=None)
     fiches, refs = {}, {}
     for v in {x[0] for x in lignes}:
@@ -1350,9 +1356,14 @@ def fabriquer(dossier, voix_id):
     # la voix qui joue le texte à part (2.95)
     if info['duree'] >= 5 and not autre:
         try:
+            # 3.06 : la médiane des 5 dernières voix, pas la dernière seule (une voix ralentie une fois, ordinateur en veille ou
+            # plein, faisait annoncer des heures pour toutes les suivantes)
             v = round(info['calcul_s'] / info['duree'], 1)
-            if lecteur == 'cosy': ecrire_cosy(vitesse_lecture=v)
-            else: ecrire_etat(vitesse_lecture=v)
+            X = (lire_etat().get('cosy') or {}) if lecteur == 'cosy' else lire_etat()
+            L = [x for x in (X.get('vitesses_lecture') or []) if isinstance(x, (int, float)) and x > 0][-4:] + [v]
+            m = sorted(L)[len(L) // 2]
+            if lecteur == 'cosy': ecrire_cosy(vitesse_lecture=m, vitesses_lecture=L)
+            else: ecrire_etat(vitesse_lecture=m, vitesses_lecture=L)
         except Exception: pass
     try: AV.unlink()
     except OSError: pass

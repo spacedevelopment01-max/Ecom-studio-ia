@@ -521,6 +521,15 @@ function consignesPour(C, type) {
 /** qui attend son tour (outils/systeme.py : donnees/<file>/<pid>.json), seulement les programmes encore en vie */
 function enFile(n) { try { return fs.readdirSync(path.join(D, n)).filter((f) => { const pid = Number.parseInt(f, 10); if (vivant(pid)) return true; try { fs.unlinkSync(path.join(D, n, f)); } catch {} return false; }).map((f) => String(json(path.join(D, n, f), {}).qui || '').replace(/\\/g, '/')); } catch { return []; } }
 const attendDans = (F, x) => !!(x?.travail?.video && F.some((q) => q.includes(`/comptes/${x.travail.compte}/`) && q.includes(`/videos/${x.travail.video}`)));
+/** 3.06 « rien ne se lance et ça dit en attente, alors qu'il ne fait rien » (une cliente, après avoir réinstallé Clap) : les tours
+ *  (un montage, une voix, un gros travail à la fois) sont des fichiers ; celui d'un travail coupé (Clap fermé, réinstallé,
+ *  ordinateur éteint) restait, et sous Windows le numéro de son programme, vite redonné à un autre logiciel, le faisait croire
+ *  vivant : tout attendait jusqu'à 5 heures. Au démarrage du serveur, aucun travail de Clap ne tourne (ceux d'avant s'arrêtent
+ *  d'eux-mêmes quand leur serveur n'est plus là) : les tours et leurs files sont vidés. */
+function nettoyerTours() {
+	for (const f of ['travail-lourd.verrou', 'moteur-occupe.verrou', 'voix-occupee.verrou']) try { fs.rmSync(path.join(D, f), {force: true}); } catch {}
+	for (const n of ['lourd-file', 'moteur-file', 'voix-file']) try { for (const f of fs.readdirSync(path.join(D, n))) fs.rmSync(path.join(D, n, f), {force: true}); } catch {}
+}
 /** 3.04 : ce travail attend son tour (une voix ou un montage passe avant) : ce temps-là ne compte pas dans sa limite de 4 h */
 const attendSonTour = (x) => ['lourd-file', 'moteur-file', 'voix-file'].some((n) => attendDans(enFile(n), x));
 // Lance Claude en coulisses avec une consigne ; rend {resultat, erreur, deconnecte} quand il a fini.
@@ -788,7 +797,10 @@ function restantMorceaux(a, maintenant, vitesse = 0) {
 	// seconde de voix, plus le chargement du modèle
 	if (!(a.fait >= 1)) return vitesse && a.car_total ? Math.max(10, Math.round(60 + a.car_total / 15 * vitesse - (maintenant - a.debut))) : null;
 	const derniere = Math.min(maintenant, Number(a.dernier) || maintenant);
-	const parUnite = (derniere - a.debut) / Math.max(1, fait);
+	// 3.06 : dès le deuxième morceau, le rythme se mesure sans le premier (qui compte le chargement du modèle) ; avant, un
+	// chargement lent faisait annoncer des heures (« 468 minutes pour enregistrer une voix », 8 décembre 2026)
+	const p0 = Number(a.premier) || 0, c0 = a.car_total ? Number(a.car_premier) || 0 : 1;
+	const parUnite = p0 && a.fait >= 2 && fait > c0 && derniere > p0 ? (derniere - p0) / (fait - c0) : (derniere - a.debut) / Math.max(1, fait);
 	return Math.max(10, Math.round(parUnite * (total - fait) - Math.max(0, maintenant - derniere)));
 }
 const pctMorceaux = (a) => Math.round(Math.min(97, Math.max(2, 100 * (a.car_total ? (Number(a.car_fait) || 0) / a.car_total : a.fait / a.total))));
@@ -2873,6 +2885,7 @@ const serveur = http.createServer(async (req, res) => {
 	else { console.log('Clap ne peut pas démarrer : ' + e.message); journal(String(e)); }
 }).listen(PORT, '127.0.0.1', () => {
 	pret = true;
+	nettoyerTours();
 	// ce qu'une nouvelle version fabrique ou installe en plus de l'installation d'origine (sons d'ambiance, Pillow), en arrière-plan ;
 	// puis le moteur vidéo est contrôlé (et réparé si besoin), à chaque démarrage : rapide quand rien n'a changé
 	moteur.travail = 'reparation'; moteur.depuis = new Date().toISOString();
