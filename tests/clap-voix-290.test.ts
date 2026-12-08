@@ -406,7 +406,7 @@ describe("« Arrêter le contrôle : elle me va comme ça » (2.92)", () => {
     expect(etat.demandes.length).toBe(0);
   });
   it("le serveur annule les corrections du contrôleur, arrête le travail en cours et accepte la vidéo", () => {
-    expect(S7).toContain("if (action === 'arreter') {");
+    expect(S7).toContain("if (action === 'arreter') return envoyer(res, arreterControle(c, video) ? 200 : 400, '{}');");
     expect(S7).toContain("d.source === 'controleur' && P.clapPendante(d)) { d.statut = 'annulee'; d.reponse = 'Arrêté par toi.'; annulees.add(d.id); }");
     expect(S7).toContain("statut: 'acceptee', sig_video: s.video, sig_textes: s.textes, acceptee: new Date().toISOString(), passages: 0}");
     expect(S7).toContain("if (ok && poste && (poste.travail?.type === 'controle' || annulees.has(poste.travail?.id))) { poste.arrete = true; if (poste.processus) tuer(poste.processus); }");

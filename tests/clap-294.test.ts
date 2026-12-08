@@ -184,10 +184,10 @@ describe("un double clic ne lance jamais deux fois le même travail (2.94)", () 
   });
   it("une vidéo n'est jamais envoyée deux fois à Post for Me en même temps ; Pilote ne repaie pas une voix arrêtée", () => {
     expect(A).toContain("const k = `${c}/${id}`; if (enEnvoi.has(k)) return enEnvoi.get(k);");
-    expect(A).toContain("derniere.statut === 'erreur' || derniere.statut === 'annulee'");
+    expect(A).toContain("['erreur', 'annulee', 'arretee'].includes(derniere.statut)");
   });
   it("une demande qui attend le moteur vidéo s'annule aussi", () => {
-    expect(S).toContain("d.id === id && (d.statut === 'en_attente' || d.statut === 'attente_moteur')");
+    expect(S).toContain("d.id === id && (d.statut === 'en_attente' || d.statut === 'attente_moteur' ||");
     expect(P).toContain("d.statut === 'en_attente' || d.statut === 'attente_moteur' ? `data-a=\"annuler\"");
   });
 });

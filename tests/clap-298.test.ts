@@ -98,7 +98,7 @@ describe("3. l'atelier de la voix", () => {
   it("la page montre la voix proche et ses voix créées, à prendre ici (dans la troupe pour une chaîne à troupe)", () => {
     const f = entre(P, "function atelierVoix()", "/** 2.98 : la voix prête de Clap la plus proche");
     expect(f).toContain("if (!enCours) s += voixProcheBloc(c, sec);");
-    expect(f).toContain("if (A.etat === 'faite') s += voixCreeesBloc(A);");
+    expect(f).toContain("if (A.etat === 'faite' || (A.etat === 'arretee' && (A.voix || []).length)) s += voixCreeesBloc(A);");
     expect(f).toContain("Number(E.atelier_prevu_s)");
     expect(f).not.toContain("60 + n * (60 + 30 * v)");
     const b = entre(P, "function voixProcheBloc", "/** combien de voix gratuites créer d'un coup");
