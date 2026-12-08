@@ -265,7 +265,8 @@ export const PageDv: React.FC<{fond?: string | PapierDv; titre?: string; titreDe
 	if (ks > 0) { z *= 1 + 3.2 * ks; cx = cx + (sortieVers[0] - cx) * Math.min(1, ks * 1.6); cy = cy + (sortieVers[1] - cy) * Math.min(1, ks * 1.6); }
 	const sx = Math.sin(t * 0.7) * 4, sy = Math.cos(t * 0.55) * 3, r = Math.sin(t * 0.4) * 0.35;
 	const voile = Math.max(ke * 1.4 - 0.4, entreA(t, (sortie ?? 999) + 0.35, (sortie ?? 999) + 0.7));
-	const kp = entree === 'page' ? entreA(t, 0, 0.75, 0, 1, Easing.inOut(Easing.cubic)) : 1;
+	// la page est déjà à moitié tournée à la première image (jamais une page blanche), et finit de tourner en 0,4 s
+	const kp = entree === 'page' ? entreA(t, -0.3, 0.42, 0, 1, Easing.inOut(Easing.cubic)) : 1;
 	return (
 		<PapierCtx.Provider value={pap}>
 			<AbsoluteFill style={{background: pap.papier, overflow: 'hidden'}}>

@@ -83,7 +83,11 @@ changement vaut pour les épisodes suivants, jamais en plein milieu d'un épisod
   « ÉPISODE N » (sinon « PARTIE k/N » s'afficherait en plus).
 - **Musique** : composée, `mystere` ou `suspense` pour un mystère, `comique` pour une comédie, volume 0,12 à 0,15, `fort`
   = le début de la dernière réplique. **Bruitages** : seulement ce qu'on voit (`porte-frappe` quand la porte tremble,
-  `cle-serrure` quand la clé tourne, une porte qui claque) ; aucun pour une réplique.
+  `cle-serrure` quand la clé tourne, une porte qui claque) ; aucun pour une réplique. Après `--placer`, lis les temps qu'il
+  a choisis dans `config.json` (`porte-frappe` donne souvent 3 coups espacés de 0,3 s) et cale dessus `tremble` et `cle`.
+- **Les silences de suspense** (gratuits, sans refaire la voix) : `pauses.json` (voir « Laisser le temps de répondre »)
+  avant `prepare.py`, 0,8 à 2 s, au plus 3 par épisode, là où l'on doit **entendre** quelque chose sans paroles (la clé
+  qui tourne, les coups qui répondent, le pas dans l'escalier). Ils servent aussi à atteindre 40 s sans allonger le texte.
 
 ## Varier d'une série à l'autre (et d'un épisode à l'autre)
 

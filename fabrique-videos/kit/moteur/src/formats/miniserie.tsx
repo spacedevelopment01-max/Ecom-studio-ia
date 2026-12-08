@@ -33,6 +33,10 @@ export const quiParle = (tv: number): string | null => {
 	return q;
 };
 
+// Freeze (la coupe nette) remet le temps à zéro pour ce qu'il fige : la scène figée lit le vrai temps de la vidéo ici
+const FigeCtx = createContext<number | null>(null);
+const useTv = () => { const fige = useContext(FigeCtx), tv = useTempsVideo(); return fige ?? tv; };
+
 // ---------- les décors ----------
 const LumCtx = createContext<LumiereMs>('jour');
 const Plancher: React.FC<{y: number; c1: string; c2: string}> = ({y, c1, c2}) => (
@@ -206,7 +210,7 @@ const CADRES: Record<CadreMs, {w: number; y: number}> = {
  * `regard` : -1 (il regarde à gauche) à 1 (à droite). `entre` : il entre dans le cadre par ce côté au début du plan.
  */
 export const Acteur: React.FC<{qui: string; cadre?: CadreMs; x?: number; decale?: number; pose?: Suite<PoseMs>; expression?: Suite<ExpressionMs>; regard?: Anime; regardY?: number; entre?: 'gauche' | 'droite'; muet?: boolean; ombre?: number}> = ({qui, cadre = 'buste', x = 540, decale = 0, pose = 'repos', expression = 'neutre', regard = 0, regardY = 0, entre, muet, ombre = 0}) => {
-	const t = useTA(), tv = useTempsVideo();
+	const t = useTA(), tv = useTv();
 	const f = EP.acteurs[qui];
 	if (!f) return null;
 	const [p1, p0, d] = etat<PoseMs>(pose, t, 'repos');
@@ -275,6 +279,7 @@ const GROUPES_S: {mots: Mot[]; qui: string | null}[] = (() => {
 /** les sous-titres de la série (posés par `Scene`) : groupe de mots en blanc, le mot dit en jaune, et l'étiquette du personnage */
 export const SousTitresSerie: React.FC<{y?: number}> = ({y = 1450}) => {
 	const tv = useTempsVideo();
+	if (useContext(FigeCtx) !== null) return null;   // rien ne s'écrit sur l'image figée
 	const i = GROUPES_S.findIndex((g, k) => tv >= g.mots[0].s - 0.05 && tv < (GROUPES_S[k + 1] ? Math.min(GROUPES_S[k + 1].mots[0].s - 0.05, g.mots[g.mots.length - 1].e + 0.6) : g.mots[g.mots.length - 1].e + 0.6));
 	if (i < 0) return null;
 	const g = GROUPES_S[i], qui = quiParle(g.mots[0].s + 0.01), f = qui ? EP.acteurs[qui] : undefined;
@@ -337,12 +342,12 @@ export const Precedemment: React.FC<{lignes: string[]; fin: number}> = ({lignes,
  * avec le numéro de l'épisode suivant et l'appel à revenir (`appel`). Les enfants = la scène qui sera figée.
  */
 export const CoupeNette: React.FC<{a: number; appel?: string; children: React.ReactNode}> = ({a, appel = 'Abonne-toi : la suite arrive demain', children}) => {
-	const t = useTA(), f = useCurrentFrame();
+	const t = useTA(), f = useCurrentFrame(), tv = useTempsVideo();
 	const fige = t >= a;
 	const k = entreA(t, a, a + 0.25, 0, 1), flash = t >= a && t < a + 2 / FPS_A;
 	const kt = ressortA(t, a + 0.15, 260, 12), ka = ressortA(t, a + 0.7, 200, 14);
 	return <AbsoluteFill>
-		{fige ? <Freeze frame={Math.round(a * FPS_A)}>{children}</Freeze> : children}
+		{fige ? <FigeCtx.Provider value={tv - t + a}><Freeze frame={Math.round(a * FPS_A)}>{children}</Freeze></FigeCtx.Provider> : children}
 		{fige && <>
 			<AbsoluteFill style={{background: `rgba(8,4,12,${0.62 * k})`}} />
 			<AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 50%, rgba(232,66,63,.0), rgba(232,66,63,.28))', opacity: k}} />

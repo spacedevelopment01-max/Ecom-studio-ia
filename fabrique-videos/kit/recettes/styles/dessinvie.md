@@ -41,6 +41,11 @@ Composants : `moteur/src/formats/dessinvie.tsx`. Exemple complet : `exemples/sty
   `ChenilleDv`, `ChrysalideDv`, `SapinDv` (`grappes` = papillons accrochés, `neige`), `MontagnesDv`, `SoleilDv`, `NuageDv`,
   `OiseauDv`, `MerDv` (les vagues coulent), `ArbreDv`, `FleurDv`, `MaisonDv`, `BateauDv`, `LuneDv`, `EtoileDv`, `CadreDv`
   (portrait ovale, un dessin dedans), `FlecheDv`, `SigneDv` (« ? » ou « ! » en grand).
+- **La carte de l'Amérique du Nord** : `CarteAmeriqueDv` (un vrai contour : Alaska, baie d'Hudson, île de Baffin, Grands
+  Lacs, Floride, golfe du Mexique, Basse-Californie, Yucatán, jusqu'au Panama ; 900 de large, 1086 de haut, centrée sur `x, y`).
+  Les lieux se placent par leur latitude et longitude avec `lieuAmeriqueDv(lat, lon)` (à multiplier par `s` et ajouter à
+  `x, y`) : étiquettes, trajets, essaims tombent ainsi au bon endroit. Pour un autre pays, même méthode (« Dessiner un nouveau
+  dessin ») : des points de côte en latitude et longitude, projetés, puis lissés avec `lisseDv`.
 - **Écrire sur la page** : `EcritDv` (une étiquette de 1 à 4 mots qui s'écrit à la main, `souligne`), `TamponDv` (un chiffre
   qui tombe sur la page : « ≈ 5 000 km »). **Trajets** : `CheminDv` (pointillés qui se tracent), `VoyageDv d debut duree`
   (fait voyager un dessin le long d'un chemin, `tourne` pour suivre la pente).
@@ -67,6 +72,8 @@ Jamais un dessin copié d'une œuvre, d'un logo ou d'un personnage connu ; jamai
 
 `"sousTitres": "aucun"` : le format écrit les siens à l'encre, en italique, en bas de la page (le mot dit prend la couleur
 d'accent du papier). Rien d'important sous y = 1400.
+Un nombre n'est jamais coupé entre deux morceaux : « 5 000 », « 1 893 », « 15 % », « 3 ou 4 » et un nombre suivi de son
+unité ou de ce qu'il compte (« 5 000 kilomètres », « 4 générations ») restent ensemble (`grouperDv`).
 
 ## Le son
 
