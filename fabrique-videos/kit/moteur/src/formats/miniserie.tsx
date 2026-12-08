@@ -1,7 +1,7 @@
 // La mini-série (style `miniserie`) : une histoire en épisodes d'environ une minute, des personnages qui reviennent (même
 // dessin, même voix d'un épisode à l'autre), et chaque épisode coupe net sur un suspense (« À suivre… Épisode 2 »).
-// Fiction assumée, personnages inventés. Les personnages sont dessinés avec le moteur de personnages de Clap, mais ce sont
-// ceux de la série (sa « bible », rangée par Clap), jamais le présentateur du client.
+// Fiction assumée, personnages inventés : chacun vient de la bible de la série (rangée par Clap) ; le présentateur
+// du client n'y entre jamais.
 // Les temps donnés aux composants sont ceux du plan (0 = début du plan), sauf les `repliques` de `episode()` (temps de la vidéo).
 // Zones (1080 × 1920) : générique et heure 90-430, image 0-1920, sous-titres 1430-1700 (laisse ce bas libre de texte).
 import React, {createContext, useContext} from 'react';

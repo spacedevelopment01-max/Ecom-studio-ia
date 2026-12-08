@@ -17,9 +17,9 @@ const LIBRES = ["Le petit cours de yoga du matin", "Pourquoi le ciel est bleu", 
   "Quiz : les capitales d'Afrique", "Les inventions les plus folles du Moyen Âge", "Le procès du siècle à Paris", "Les métiers disparus du XIXe siècle"];
 
 describe("jamais une idée déjà prise", () => {
-  it("la liste contient les 11 démonstrations du site qui ont un sujet, les exemples et les essais", () => {
+  it("la liste contient les 16 démonstrations du site qui ont un sujet (5 de plus en 3.00), les exemples et les essais", () => {
     const L = JSON.parse(lire("recettes/sujets-pris.json")).sujets;
-    expect(L.filter((s: any) => s.ou === "démonstration du site").length).toBe(11);
+    expect(L.filter((s: any) => s.ou === "démonstration du site").length).toBe(16);
     expect(L.length).toBeGreaterThanOrEqual(29);
   });
   it("reconnaît un sujet déjà pris, même dit autrement, sans bloquer les sujets ordinaires", () => {
