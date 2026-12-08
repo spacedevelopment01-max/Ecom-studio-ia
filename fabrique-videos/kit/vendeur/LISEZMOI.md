@@ -47,6 +47,8 @@
    commande donne tout seul la dernière version.
 4. Pour ton propre ordinateur, sans licence : `bash emballer.sh --perso` (`dist/clap-<version>-windows.zip` et `-mac.zip`,
    recettes en clair : jamais à vendre ni à donner).
+   **À chaque version mise en ligne, fabrique aussi cette copie et envoie-la au propriétaire** : elle n'a pas de bouton
+   « Mettre à jour », il n'a la nouvelle version que par elle (oubli du 8 décembre 2026, 3.05).
 
 ## Ce qui protège les recettes (depuis 2.32)
 - Dans les paquets vendus, CLAUDE.md, `recettes/` et les consignes des nouveautés ne sont jamais en clair : ils sont chiffrés
