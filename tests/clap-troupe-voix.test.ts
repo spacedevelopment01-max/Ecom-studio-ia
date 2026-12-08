@@ -26,13 +26,14 @@ describe("la troupe de voix", () => {
   });
   it("une vidéo prend une voix de la troupe dans son propre reglages.json, que voix.py lit avant celui de la chaîne", async () => {
     expect(lire("outils/voix.py")).toContain("[pathlib.Path(dossier) / 'reglages.json', compte_de(dossier) / 'reglages.json']");
-    const bloc = s.slice(s.indexOf("routes['POST /api/voix-video']"), s.indexOf("// ——— la musique composée"));
+    // 3.05 : la route s'appuie sur voixPossibles et poserVoixVideo, juste au-dessus d'elle
+    const bloc = s.slice(s.indexOf("function voixPossibles("), s.indexOf("// ——— la musique composée"));
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-troupe-"));
     const etat: any = { videos: { v1: { id: "v1" }, v2: { id: "v2", voix: { fichier: "x" } } }, troupe: [{ id: "q-animatrice", nom: "L'animatrice", genre: "femme" }], voix_chaine: { id: "q-conteur", nom: "Le conteur" } };
     const routes: any = {}, res: any = {};
-    new Function("routes", "corpsJson", "compteDe", "lire", "envoyer", "path", "dossier", "json", "fs", "ecrireJson", "modifier", bloc)(
+    new Function("routes", "corpsJson", "compteDe", "lire", "envoyer", "path", "dossier", "json", "fs", "ecrireJson", "modifier", "voixSurDisque", bloc)(
       routes, async (r: any) => r.corps, (x: string) => x, () => etat, (_r: any, code: number, corps: string) => { res.code = code; res.corps = JSON.parse(corps); },
-      path, () => d, (f: string, x: any) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return x; } }, fs, (f: string, o: any) => fs.writeFileSync(f, JSON.stringify(o)), (_c: string, f: any) => f(etat));
+      path, () => d, (f: string, x: any) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return x; } }, fs, (f: string, o: any) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(o)); }, (_c: string, f: any) => f(etat), () => null);
     await routes["POST /api/voix-video"]({ corps: { compte: "c", video: "v1", voix: "q-animatrice" } }, {});
     expect(res.code).toBe(200);
     expect(JSON.parse(fs.readFileSync(path.join(d, "videos", "v1", "reglages.json"), "utf8")).voix).toEqual({ id: "q-animatrice", nom: "L'animatrice", moteur: "qwen" });
@@ -46,7 +47,8 @@ describe("la troupe de voix", () => {
     expect(p).toContain("function panneauTroupe()");
     expect(p).toContain('data-a="creerTroupe"');
     expect(p).toContain('data-a="remplacerVoixTroupe"');
-    expect(p).toContain("La voix de cette vidéo <select");
+    expect(p).toContain("${apres ? 'Une autre voix' : 'La voix de cette vidéo'}");
+    expect(p).toContain("onchange=\"A.voixVideo('${h(v.id)}', this.value)\"");
     expect(p).toContain("x.categories.map((k) => cat(k)?.[1] || k)");
     expect(s).toContain("Cette voix fait partie de ta troupe");
   });

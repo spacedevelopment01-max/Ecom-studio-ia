@@ -448,9 +448,11 @@ describe("« Changer de voix » sur une vidéo déjà montée (2.93)", () => {
     fs.writeFileSync(path.join(dv, "controle", "planche-1.jpg"), "x");
     const P = { clapSansVoix: (v: any) => v.sans_voix === true, clapMontee: (v: any) => !!v?.video?.fichier, clapPendante: (d: any) => ["en_attente", "en_cours"].includes(d.statut) };
     const json = (p: string, d: any) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return d; } };
-    const changerVoix = new Function("lire", "idSur", "P", "chef", "voixPayee", "dossier", "path", "fs", "json", "ecrireJson", "modifier", "journal", "nouvelId",
+    // 3.05 : les voix possibles viennent de voixPossibles (ici, la troupe : des voix gratuites)
+    const voixPossibles = (_c: string, e: any) => (e.troupe || []).map((x: any) => ({ ...x, gratuite: true }));
+    const changerVoix = new Function("lire", "idSur", "P", "chef", "voixPayee", "dossier", "path", "fs", "json", "ecrireJson", "modifier", "journal", "nouvelId", "voixPossibles", "prixVoixVideo",
       code + "; return changerVoix;")(() => etat, (x: string) => /^[a-z0-9]+$/.test(x), P, { postes: chefPostes }, () => true, () => R, path, fs, json,
-      (p: string, o: any) => fs.writeFileSync(p, JSON.stringify(o)), (_c: string, fn: any) => fn(etat), () => {}, () => "d1");
+      (p: string, o: any) => fs.writeFileSync(p, JSON.stringify(o)), (_c: string, fn: any) => fn(etat), () => {}, () => "d1", voixPossibles, () => {});
     return { R, dv, changerVoix };
   };
   const etatDe = () => ({ troupe: [{ id: "a", nom: "Anna" }, { id: "b", nom: "Bruno" }], voix_chaine: { id: "a" }, demandes: [] as any[],
@@ -458,7 +460,7 @@ describe("« Changer de voix » sur une vidéo déjà montée (2.93)", () => {
   it("range l'ancienne voix et l'ancienne vidéo, choisit la nouvelle voix et lance aussitôt la voix gratuite", () => {
     const etat: any = etatDe(), { R, dv, changerVoix } = preparer(etat);
     const r = changerVoix("c", "v1", "b");
-    expect(r).toEqual({ ok: true, nom: "Bruno" });
+    expect(r).toEqual({ ok: true, nom: "Bruno", gratuite: true });
     const v = etat.videos.v1, anc = path.join(dv, v.ancienne_voix);
     for (const f of ["voix.mp3", "voix_finale.wav", "minutage.json", "video.mp4", "controle/planche-1.jpg"]) { expect(fs.existsSync(path.join(anc, f))).toBe(true); expect(fs.existsSync(path.join(dv, f))).toBe(false); }
     for (const f of ["texte.txt", "plans.tsx"]) expect(fs.existsSync(path.join(dv, f))).toBe(true);
@@ -473,7 +475,7 @@ describe("« Changer de voix » sur une vidéo déjà montée (2.93)", () => {
       [(e: any) => { e.videos.v1.publiee = true; }, "b", "déjà programmée ou partie"],
       [(e: any) => { e.demandes.push({ video: "v1", statut: "en_cours" }); }, "b", "Clap travaille sur cette vidéo"],
       [() => {}, "a", "Anna lit déjà cette vidéo"],
-      [() => {}, "z", "pas dans la troupe"],
+      [() => {}, "z", "pas dans les voix de ta chaîne"],
     ];
     for (const [modif, voix, attendu] of cas) {
       const etat: any = etatDe(); modif(etat); const { R, dv, changerVoix } = preparer(etat);
@@ -484,9 +486,9 @@ describe("« Changer de voix » sur une vidéo déjà montée (2.93)", () => {
     }
   });
   it("la carte montre « Changer de voix » avec les voix de la troupe à écouter", () => {
-    expect(H8).toContain("data-a=\"changerVoix\" data-id=\"${h(v.id)}\" ${occupe ? 'disabled' : ''}>Changer de voix · gratuit</button>");
+    expect(H8).toContain("data-a=\"changerVoix\" data-id=\"${h(v.id)}\" ${occupe ? 'disabled' : ''}>Changer de voix</button>");
     expect(H8.split("blocMusique(v) + blocChangerVoix(v)").length - 1 + H8.split("${blocMusique(v)}${blocChangerVoix(v)}").length - 1).toBe(3);
-    expect(H8).toContain("poster('/api/changer-voix', {video: b.dataset.id, voix: vx.id})");
+    expect(H8).toContain("poster('/api/changer-voix', {video: id, voix: vx.id})");
     expect(S8).toContain("routes['POST /api/changer-voix']");
   });
 

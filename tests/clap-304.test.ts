@@ -61,7 +61,7 @@ describe("changer de chaîne ne saute plus (3.04)", () => {
     expect(affiches).toEqual(["a"]);
   });
   it("la version et sa note", () => {
-    expect(fs.readFileSync(path.join(KIT, "VERSION"), "utf8").trim()).toBe("3.04");
+    expect(Number(fs.readFileSync(path.join(KIT, "VERSION"), "utf8").trim())).toBeGreaterThanOrEqual(3.04);
     expect(fs.readFileSync(path.join(KIT, "vendeur/notes.txt"), "utf8")).toMatch(/^3\.04 — .*chaîne/m);
   });
 });
@@ -75,12 +75,14 @@ describe("3.04 : les vidéos pas encore lues prennent la nouvelle voix", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-realigne-"));
     const prix: string[] = [];
     const lireJ = (f: string, x: any) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return x; } };
-    const f = new Function("lire", "modifier", "voixGratuite", "reglagesDe", "dossier", "json", "ecrireJson", "fs", "path", "idSur", "P", "voixSurDisque", "journal", "lancerVoix",
+    const f = new Function("lire", "modifier", "voixGratuite", "reglagesDe", "dossier", "json", "ecrireJson", "fs", "path", "idSur", "P", "voixSurDisque", "journal", "lancerVoix", "voixPossibles",
       bloc + "\nreturn {realignerVoix, prixVoixVideo};");
     const o = f(() => etat, (_c: string, g: any) => g(etat), () => voixChaine?.moteur === "qwen", () => ({ voix: voixChaine }), () => d, lireJ,
       (fi: string, x: any) => { fs.mkdirSync(path.dirname(fi), { recursive: true }); fs.writeFileSync(fi, JSON.stringify(x)); }, fs, path,
       (x: string) => /^[a-z0-9_-]+$/.test(x), { clapSansVoix: (v: any) => !!v.sans_voix }, (_c: string, id: string) => (etat.videos[id].disque ? "x" : null), () => {},
-      async (a: string[]) => { prix.push(path.basename(a[0])); return { out: "Texte : 600 caractères. Prix estimé : environ 0.18 €. Voix x" }; });
+      async (a: string[]) => { prix.push(path.basename(a[0])); return { out: "Texte : 600 caractères. Prix estimé : environ 0.18 €. Voix x" }; },
+      // 3.05 : les voix possibles de la chaîne (troupe et voix de la chaîne, ici)
+      (_c: string, e: any) => [...(e.troupe || []), ...(voixChaine ? [voixChaine] : [])].map((x: any) => ({ id: x.id })));
     const ecrire = (id: string, voix: any) => { fs.mkdirSync(path.join(d, "videos", id), { recursive: true }); fs.writeFileSync(path.join(d, "videos", id, "reglages.json"), JSON.stringify({ voix })); };
     const lu = (id: string) => lireJ(path.join(d, "videos", id, "reglages.json"), null)?.voix?.id ?? null;
     return { ...o, d, ecrire, lu, prix };
@@ -125,7 +127,7 @@ describe("3.04 : les vidéos pas encore lues prennent la nouvelle voix", () => {
     expect(S).toContain("function voixTroupeDuCatalogue(c, o) { const r = changerTroupe(c, o); if (!r?.erreur) try { realignerVoix(c); } catch {} return r; }");
     expect(S).toContain("if (d.type === 'payer_voix') { try { realignerVoix(d.compte); } catch {} }");
     expect(S).toContain("for (const c of liste().comptes) try { realignerVoix(c.id); } catch {} reprendreAbandonnees();");
-    expect(S).toContain("x.videos[video].voix_a_la_main = vx.id;");
+    expect(S).toContain("v.voix_video = vx.id; v.voix_a_la_main = vx.id;   // 3.04 : son choix reste");
     const C = fs.readFileSync(path.join(KIT, "CLAUDE.md"), "utf8");
     expect(C).toContain("**une vidéo pas encore lue suit toujours la voix d'aujourd'hui** (depuis 3.04)");
     expect(C).toContain("**et que sa voix est gratuite**");

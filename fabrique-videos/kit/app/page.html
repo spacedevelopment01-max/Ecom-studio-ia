@@ -1017,7 +1017,7 @@ function avTemps(depuis, prevue) {
 }
 const TOURS_CONTROLE = 2;   // comme TOURS_MAX du serveur : après 2 corrections, la carte attend le client (« À revoir »)
 const elision = (p) => (/^[aeiouyéèêàâîôûh]/i.test(p) ? 'J’' : 'Je ') + p;
-const LIBELLES = {troupe_voix: 'Je crée ta troupe de voix', creer_personnage: 'Je compose 3 présentateurs pour toi', voix_gratuites: 'Je crée tes voix gratuites', images_reseaux: 'Je dessine ta photo de profil et ta bannière', nouvelle_video: 'J’écris et je vérifie les faits', choisir_accroche: 'Je réécris le texte pour cette accroche', payer_voix: 'J’enregistre la voix, puis je monte', monter: 'Je monte la vidéo',
+const LIBELLES = {dessiner_voix: 'Je crée 3 voix sur mesure', garder_voix: 'Je garde cette voix', troupe_voix: 'Je crée ta troupe de voix', creer_personnage: 'Je compose 3 présentateurs pour toi', voix_gratuites: 'Je crée tes voix gratuites', images_reseaux: 'Je dessine ta photo de profil et ta bannière', nouvelle_video: 'J’écris et je vérifie les faits', choisir_accroche: 'Je réécris le texte pour cette accroche', payer_voix: 'J’enregistre la voix, puis je monte', monter: 'Je monte la vidéo',
 	message: 'Je lis ton message', corriger: 'Je corrige ce que le contrôleur a trouvé', traduire: 'Je traduis la vidéo', resultats: 'J’analyse tes résultats', lire_resultats: 'Je lis tes statistiques'};
 /** ce que Clap fait en ce moment sur cette vidéo, ou null */
 function travail(v) {
@@ -1225,12 +1225,15 @@ const A = {
 		if (!(await confirmer({titre: 'Ne plus publier cette vidéo ?', texte: 'Je l’enlève de ton programme et de Post for Me. Elle reste dans Clap, prête à publier quand tu veux.', oui: 'Oui, je la retire', non: 'Non, elle part'}))) return;
 		const j = await poster('/api/publier/annuler', {video: b.dataset.id}); if (!j.erreur) dire(j.message); },
 	recontroler: (b) => poster('/api/controle', {video: b.dataset.id, action: 'refaire'}),
-	changerVoix: async (b) => {
-		const sel = document.getElementById('nv_' + b.dataset.id), vx = (E.troupe || []).find((x) => x.id === sel?.value);
-		if (!vx || !confirm(`Je fais relire cette vidéo par ${vx.nom} ? L’ancienne voix et l’ancienne vidéo sont gardées de côté. C’est gratuit.`)) return;
-		const r = await poster('/api/changer-voix', {video: b.dataset.id, voix: vx.id});
-		if (!r?.erreur) dire(`C’est parti : ${vx.nom} relit cette vidéo, puis je la remonte et je la recontrôle.`);
-	},
+	changerVoix: (b) => changerVoixVideo(b.dataset.id, document.getElementById('nv_' + b.dataset.id)?.value),
+	prendreVoixVideo: (b) => b.dataset.apres === '1' ? changerVoixVideo(b.dataset.id, b.dataset.v) : A.voixVideo(b.dataset.id, b.dataset.v),
+	voixVideoGratuite: async (b) => { const id = b.dataset.id, t = String(val('vd_' + id, '')).trim();
+		if (t.length < 15) return dire('Décris la voix en une phrase au moins : homme ou femme, son âge, son caractère, sa façon de parler.');
+		await demander('voix_gratuites', {idee: t, nombre: 1, video: id}); dire('Je crée cette voix sur ton ordinateur. Tu pourras l’écouter ici avant de la prendre.'); },
+	voixVideoEleven: async (b) => { const id = b.dataset.id, t = String(val('vd_' + id, '')).trim(), prix = prixVoixSurMesure();
+		if (t.length < 15) return dire('Décris la voix en une phrase au moins : homme ou femme, son âge, son caractère, sa façon de parler.');
+		if (await confirmer({titre: `Payer environ ${euros(prix)} pour 3 voix ElevenLabs ?`, texte: 'Je les crée sur ton compte ElevenLabs d’après ta description, pour cette vidéo. Tu les écoutes, puis tu prends celle qui te plaît. La lecture de la vidéo se paiera ensuite à part, avec son prix sur « Je paie la voix ». Ton « Oui » vaut ton accord.', oui: `Oui, ${euros(prix)}`})) demander('dessiner_voix', {description: t, prix, confirme: true, video: id}); },
+	garderVoixVideo: (b) => demander('garder_voix', {voix: b.dataset.v, nom: b.dataset.nom || 'Ma voix sur mesure', video: b.dataset.id}),
 	arreterControle: (b) => { if (confirm('J’arrête le contrôle et les corrections en cours. La vidéo reste telle qu’elle est et pourra être publiée. D’accord ?')) poster('/api/controle', {video: b.dataset.id, action: 'arreter'}); },
 	accepter: (b) => { if (confirm('Elle te va comme ça, malgré ce que le contrôleur a trouvé ? Elle pourra alors être publiée.')) poster('/api/controle', {video: b.dataset.id, action: 'accepter'}); },
 	direAClap: async (b) => {
@@ -1387,7 +1390,7 @@ const A = {
 		if (!j.erreur) dire(j.message || 'C’est fait.'); else b.disabled = false; },
 	troupeCreerEnPlus: async () => { await demander('troupe_voix', {ajouter: true}); dire('Je crée une voix en plus pour ta troupe.'); },
 	remplacerVoixTroupe: async (b) => { await demander('troupe_voix', {remplacer: b.dataset.id}); dire('Je cherche une autre voix pour ce rôle.'); },
-	voixVideo: async (id, voix) => { const r = await poster('/api/voix-video', {video: id, voix}); if (!r?.erreur) dire(`Cette vidéo sera lue par ${((E.troupe || []).find((x) => x.id === voix) || {}).nom || 'cette voix'}.`); },
+	voixVideo: async (id, voix) => { if (!voix) return; const r = await poster('/api/voix-video', {video: id, voix}); if (!r?.erreur) dire(`Cette vidéo sera lue par ${r.nom || 'cette voix'}.${r.gratuite === false ? ' Son prix s’affiche sur « Je paie la voix ».' : ''}`); },
 	raccourcirBio: async (b) => { const r = b.dataset.r; await demander('message', {bio: r, message: `Raccourcis ma présentation ${NOM_BIO[r]} à ${BIO_MAX[r]} caractères au plus (espaces, émojis et hashtags compris, un émoji compte pour 2), sans perdre ce qu’elle dit, et range-la dans chaine.bios.${r}.`}); dire(`Je raccourcis ta présentation ${NOM_BIO[r]}.`); },
 	ajouterCommande: () => ajouterCommande(),
 	majPlusTard: () => { garder('clap_maj_plus_tard', new Date().toISOString().slice(0, 10)); G.dialogue = null; dessinerDialogue(); },
@@ -1933,15 +1936,14 @@ function faits(v) {
 }
 function salleVoix(v, titre) {
 	const prix = clapPrix(v), p = pastille(v), dp = derniere(v, 'payer_voix'), confirme = G.confirme_payer === v.id, gratuite = prix === 0;
-	const nomVoix = ((E.troupe || []).find((x) => x.id === v.voix_video) || {}).nom || E.voix_chaine?.nom || 'ta voix';
+	const nomVoix = nomVoixVideo(v);
 	if (gratuite) {
 		const sec = (DUREES.find((d) => d[0] === (v.duree || E.duree_videos || 'courte')) || DUREES[1])[3], t = tempsVoix(sec);
 		let g = `<div class="decision-tete"><span class="sur">Décision <b>1</b> sur 2 · la voix</span>${titre}<p>Le texte est écrit et les faits sont vérifiés. Regarde le story-board, choisis l’accroche qui te donne envie de cliquer, puis lance la voix : elle est gratuite.</p></div>`;
 		if (p?.cls === 'pil') g += `<div class="message ok">Pilote est en marche : il va fabriquer cette voix à ta place.</div>`;
 		if (dp?.statut === 'erreur') g += `<div class="message err"><b>La voix n’a pas pu se faire.</b> ${h(dp.reponse || '')}</div>`;
 		g += accroches(v, true) + storyboard(v) + faits(v);
-		const T = E.troupe || [];
-		if (T.length) g += `<label class="ch" style="margin-top:10px">La voix de cette vidéo <select class="champ" onchange="A.voixVideo('${h(v.id)}', this.value)">${T.map((x) => `<option value="${h(x.id)}" ${(v.voix_video || E.voix_chaine?.id) === x.id ? 'selected' : ''}>${h(x.nom)} · ${h(x.role || '')}</option>`).join('')}${v.voix_video || T.some((x) => x.id === E.voix_chaine?.id) ? '' : `<option value="" selected>${h(E.voix_chaine?.nom || 'la voix de ta chaîne')}</option>`}</select><small class="note">Je l’ai choisie dans ta troupe pour ce type de vidéo. Tu peux en prendre une autre avant de fabriquer la voix.</small></label><div class="rangee" style="margin-top:6px;gap:6px"><small class="note" style="align-self:center">Écouter :</small>${T.filter((x) => x.extrait).map((x) => `<button type="button" class="btn btn-ligne btn-petit" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">▶ ${h(x.nom)}</button>`).join('')}</div>`;
+		g += blocVoixVideo(v, false);
 		g += `<div class="decision"><div><div class="prix">Gratuit</div><p class="det">${v.caracteres ? fr(v.caracteres) + ' caractères · ' : ''}${v.duree ? h(dureeTxt(v)) + ' · ' : ''}voix de ${h(nomVoix)}<br>Fabriquée sur ton ordinateur${t ? `, ${t}` : ''}.</p></div>
 			<div class="boutons">${!E.voix_libre?.prete ? '' : confirme ? '' : `<button type="button" class="btn btn-craie" data-a="payer" data-id="${h(v.id)}">Je fabrique la voix · gratuit</button>`}${v.style === 'sms' ? `<button type="button" class="btn btn-ligne btn-petit" data-a="plutotALire" data-id="${h(v.id)}">Plutôt à lire, sans voix</button>` : ''}</div>
 			${confirme ? `<div class="confirme"><p><b>Fabriquer la voix de « ${h(v.titre || v.id)} » ?</b> Je la fabrique sur ton ordinateur, gratuitement, puis je monte et je fais contrôler la vidéo, sans rien te demander.</p><button type="button" class="btn btn-craie btn-petit" id="payer_oui" data-a="payerOui" data-id="${h(v.id)}">Oui, vas-y</button><button type="button" class="btn btn-ligne btn-petit" data-a="payerNon">Non, pas encore</button></div>` : ''}</div>`;
@@ -1952,7 +1954,8 @@ function salleVoix(v, titre) {
 	if (p?.cls === 'plaf') s += `<div class="message err"><b>Plafond atteint.</b> Pilote a déjà engagé ${euros(clapEngage(E, E.depenses))} sur ${euros(E.pilote?.plafond_mois)} ce mois-ci : cette voix t’attend. Paie-la toi-même, ou relève le plafond dans les <a href="#coulisses/argent">coulisses</a>.</div>`;
 	else if (p?.cls === 'pil') s += `<div class="message ok">Pilote est en marche : il va payer cette voix à ta place (elle entre dans ton plafond).</div>`;
 	if (dp?.statut === 'erreur') s += `<div class="message err"><b>La voix n’a pas pu se faire.</b> ${h(dp.reponse || '')} Je ne la relance pas toute seule.</div>`;
-	s += accroches(v, true) + storyboard(v) + faits(v);
+	s += accroches(v, true) + storyboard(v) + faits(v) + blocVoixVideo(v, false);
+	if (prix == null) return s + `<div class="decision"><div><div class="prix moyen">Je calcule son prix…</div><p class="det">voix de ${h(nomVoix)}. Le bouton « Je paie la voix » arrive dans un instant, avec son prix.</p></div></div>` + changement(v, 'Avant la voix, c’est gratuit.');
 	s += `<div class="decision"><div><div class="prix">${euros(prix)}</div><p class="det">${v.caracteres ? fr(v.caracteres) + ' caractères · ' : ''}${v.duree ? h(dureeTxt(v)) + ' · ' : ''}voix de ${h(nomVoix)}<br>Payé directement à ElevenLabs, sur ton compte.</p></div>
 		<div class="boutons">${confirme ? '' : `<button type="button" class="btn btn-craie" data-a="payer" data-id="${h(v.id)}">Je paie la voix · ${euros(prix)}</button>`}${v.style === 'sms' ? `<button type="button" class="btn btn-ligne btn-petit" data-a="plutotALire" data-id="${h(v.id)}">Plutôt à lire, sans voix (gratuit)</button>` : ''}</div>
 		${confirme ? `<div class="confirme"><p><b>Payer ${euros(prix)} pour la voix de « ${h(v.titre || v.id)} » ?</b> Je les dépense sur ton compte ElevenLabs, puis je monte et je fais contrôler la vidéo, sans rien te demander.</p><button type="button" class="btn btn-craie btn-petit" id="payer_oui" data-a="payerOui" data-id="${h(v.id)}">Oui, je paie</button><button type="button" class="btn btn-ligne btn-petit" data-a="payerNon">Non, pas encore</button></div>` : ''}</div>`;
@@ -2031,18 +2034,63 @@ function salleRevoir(v, titre) {
 		<div class="rangee"><button type="button" class="btn btn-discret" data-a="recontroler" data-id="${h(v.id)}">Recontrôler</button><button type="button" class="btn btn-ligne" data-a="accepter" data-id="${h(v.id)}">Elle me va comme ça</button></div>
 		${blocMusique(v)}${blocChangerVoix(v)}${changement(v, 'Dis-moi ce que tu veux changer : je corrige, puis le contrôleur relit. Une nouvelle voix se paie toujours après ton accord.')}${storyboard(v)}`;
 }
-/** 2.93 : une vidéo montée, pas encore partie, peut prendre une autre voix de la troupe (gratuite) */
+/** 2.93 : une vidéo montée, pas encore partie, peut prendre une autre voix (3.05 : toutes les voix de la chaîne, ou une voix
+ *  décrite pour elle ; une voix gratuite part aussitôt, une voix ElevenLabs attend « Je paie la voix » avec son prix) */
 function blocChangerVoix(v) {
-	const T = E.troupe || [];
-	if (!clapMontee(v) || clapSansVoix(v) || v.publiee || v.diffusion || ['programmee', 'envoyee', 'publiee'].includes(v.publication_auto?.statut) || T.length < 2) return '';
-	const actuelle = v.voix_video || E.voix_chaine?.id, autres = T.filter((x) => x.id !== actuelle);
-	if (!autres.length) return '';
+	if (!clapMontee(v) || clapSansVoix(v) || v.publiee || v.diffusion || ['programmee', 'envoyee', 'publiee'].includes(v.publication_auto?.statut)) return '';
+	return blocVoixVideo(v, true);
+}
+/** une vidéo montée prend une autre voix : gratuite, elle part aussitôt ; ElevenLabs, la carte revient à « Je paie la voix » */
+async function changerVoixVideo(id, voix) {
+	const vx = voixPossibles().find((x) => x.id === voix); if (!vx) return;
+	const ok = await confirmer(vx.gratuite
+		? {titre: `Faire relire cette vidéo par ${vx.nom} ?`, texte: 'L’ancienne voix et l’ancienne vidéo sont gardées de côté. Je fabrique la nouvelle voix, puis je remonte et je recontrôle la vidéo. C’est gratuit.', oui: 'Oui, vas-y'}
+		: {titre: `Faire relire cette vidéo par ${vx.nom} ?`, texte: 'C’est une voix ElevenLabs : rien n’est payé maintenant. L’ancienne voix et l’ancienne vidéo sont gardées de côté, et la vidéo revient à « Je paie la voix », avec le prix de la nouvelle.', oui: 'Oui, sans rien payer'});
+	if (!ok) return;
+	const r = await poster('/api/changer-voix', {video: id, voix: vx.id});
+	if (!r?.erreur) dire(vx.gratuite ? `C’est parti : ${vx.nom} relit cette vidéo, puis je la remonte et je la recontrôle.` : `${vx.nom} lira cette vidéo : son prix s’affiche sur « Je paie la voix ».`);
+}
+/** 3.05 : les voix qu'une vidéo peut prendre (le serveur les donne : troupe, voix de la chaîne, voix gratuites créées,
+ *  voix ElevenLabs gardées) ; les payantes seulement avec la clé ElevenLabs */
+const voixPossibles = () => (E.voix_possibles || []).filter((x) => x.gratuite || E.cle?.enregistree);
+const nomVoixVideo = (v) => ((E.voix_possibles || []).find((x) => x.id === (v.voix_video || E.voix_chaine?.id)) || {}).nom || E.voix_chaine?.nom || 'ta voix';
+const libelleVoix = (x, v) => `${x.nom}${x.role ? ' · ' + x.role : ''}${x.gratuite ? '' : ' · payante'}${x.pour_video === v.id ? ' · créée pour cette vidéo' : ''}`;
+function ecouterVoix(L) {
+	const A = L.filter((x) => x.extrait);
+	return A.length ? `<div class="rangee" style="margin-top:6px;gap:6px;flex-wrap:wrap"><small class="note" style="align-self:center">Écouter :</small>${A.map((x) => `<button type="button" class="btn btn-ligne btn-petit" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">▶ ${h(x.nom)}</button>`).join('')}</div>` : '';
+}
+/** 3.05 « On as plus la possibilité de faire aussi une voix sur chaque video avec une possibilité de décrire ce qu'on veux » :
+ *  la voix de cette vidéo, prise parmi toutes celles de la chaîne, ou décrite et créée pour elle (gratuite sur l'ordinateur,
+ *  ou 3 voix ElevenLabs au prix affiché). Il écoute avant de choisir ; la voix choisie ne lit que cette vidéo. */
+function blocVoixVideo(v, apres) {
+	const P = voixPossibles(), actuelle = v.voix_video || E.voix_chaine?.id, nom = nomVoixVideo(v);
 	const occupe = clapDemandesVideo(E, v.id).length > 0 || postes().some((p) => p.travail?.video === v.id);
-	const nom = (T.find((x) => x.id === actuelle) || {}).nom || E.voix_chaine?.nom || 'la voix de ta chaîne';
-	return `<div class="bloc"><h2>Une autre voix</h2><p class="note">Cette vidéo est lue par <b>${h(nom)}</b>. Tu peux la faire relire par une autre voix de ta troupe : c’est gratuit, l’ancienne est gardée de côté, puis je remonte et je recontrôle la vidéo.</p>
-		<label class="ch">Nouvelle voix <select class="champ" id="nv_${h(v.id)}">${autres.map((x) => `<option value="${h(x.id)}">${h(x.nom)}${x.role ? ' · ' + h(x.role) : ''}</option>`).join('')}</select></label>
-		${autres.some((x) => x.extrait) ? `<div class="rangee" style="margin-top:6px;gap:6px"><small class="note" style="align-self:center">Écouter :</small>${autres.filter((x) => x.extrait).map((x) => `<button type="button" class="btn btn-ligne btn-petit" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">▶ ${h(x.nom)}</button>`).join('')}</div>` : ''}
-		<div class="rangee" style="margin-top:8px"><button type="button" class="btn btn-discret btn-petit" data-a="changerVoix" data-id="${h(v.id)}" ${occupe ? 'disabled' : ''}>Changer de voix · gratuit</button>${occupe ? '<small class="note">Possible dès que Clap a fini son travail sur cette vidéo.</small>' : ''}</div></div>`;
+	const choix = apres ? P.filter((x) => x.id !== actuelle) : P;
+	let s = `<div class="bloc"><h2>${apres ? 'Une autre voix' : 'La voix de cette vidéo'}</h2>`;
+	s += apres ? `<p class="note">Cette vidéo est lue par <b>${h(nom)}</b>. Tu peux la faire relire par une autre voix : l’ancienne est gardée de côté, puis je remonte et je recontrôle la vidéo. Une voix gratuite part aussitôt ; une voix ElevenLabs attend « Je paie la voix », avec son prix.</p>`
+		: `<p class="note">${v.voix_a_la_main && v.voix_a_la_main === v.voix_video ? 'C’est toi qui l’as choisie.' : 'Je l’ai choisie pour ce type de vidéo.'} Tu peux en prendre une autre avant de fabriquer la voix : elle ne lira que cette vidéo.</p>`;
+	if (choix.length) {
+		s += `<label class="ch">${apres ? 'Nouvelle voix' : 'Voix'} <select class="champ" id="nv_${h(v.id)}" ${apres ? '' : `onchange="A.voixVideo('${h(v.id)}', this.value)"`}>${!apres && !choix.some((x) => x.id === actuelle) ? `<option value="" selected>${h(nom)}</option>` : ''}${choix.map((x) => `<option value="${h(x.id)}" ${!apres && x.id === actuelle ? 'selected' : ''}>${h(libelleVoix(x, v))}</option>`).join('')}</select></label>${ecouterVoix(choix)}`;
+		if (apres) s += `<div class="rangee" style="margin-top:8px"><button type="button" class="btn btn-discret btn-petit" data-a="changerVoix" data-id="${h(v.id)}" ${occupe ? 'disabled' : ''}>Changer de voix</button>${occupe ? '<small class="note">Possible dès que Clap a fini son travail sur cette vidéo.</small>' : ''}</div>`;
+	}
+	return s + blocDecrireVoix(v, apres, occupe) + '</div>';
+}
+/** 3.05 : « Ou décris la voix que tu veux » : une voix gratuite créée sur l'ordinateur, ou 3 voix ElevenLabs (payantes, prix sur
+ *  le bouton) ; celles créées pour cette vidéo s'écoutent ici, et il prend celle qui lui plaît */
+function blocDecrireVoix(v, apres, occupe) {
+	const k = 'vd_' + v.id, gratuitePossible = !!E.voix_libre?.prete, eleven = !!E.cle?.enregistree;
+	const creees = voixPossibles().filter((x) => x.pour_video === v.id && x.id !== (v.voix_video || E.voix_chaine?.id));
+	const D = (E.voix_dessinees || []).filter((x) => x.pour_video === v.id);
+	const ligne = (x, bouton) => `<div class="cle">${x.extrait ? `<button type="button" class="lecture petite" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button>` : ''}<span style="flex:1;min-width:0"><b>${h(x.nom)}</b>${x.gratuite === false || bouton === 'garder' ? ' <span class="puce">ElevenLabs · payante</span>' : ' <span class="puce vert">gratuite</span>'}<br><small class="note">${h(x.description || '')}</small></span>${bouton === 'garder'
+		? `<button type="button" class="btn btn-discret btn-petit" data-a="garderVoixVideo" data-id="${h(v.id)}" data-v="${h(x.id)}" data-nom="${h(x.nom)}" ${occupe ? 'disabled' : ''}>La prendre pour cette vidéo</button>`
+		: `<button type="button" class="btn btn-discret btn-petit" data-a="prendreVoixVideo" data-id="${h(v.id)}" data-v="${h(x.id)}" data-apres="${apres ? 1 : 0}" ${occupe ? 'disabled' : ''}>La prendre pour cette vidéo</button>`}</div>`;
+	let s = `<details class="texte" style="margin-top:10px" ${creees.length || D.length ? 'open' : ''}><summary>Ou décris la voix que tu veux pour cette vidéo</summary><div style="display:grid;gap:8px;margin-top:10px">`;
+	if (creees.length || D.length) s += `<p class="note groupe-voix">Créées pour cette vidéo : écoute-les, puis prends celle qui te plaît</p>${creees.map((x) => ligne(x, 'prendre')).join('')}${D.map((x) => ligne(x, 'garder')).join('')}${D.length ? '<p class="note">Garder une voix ElevenLabs ne coûte rien ; c’est la lecture de la vidéo qui se paie, avec son prix sur « Je paie la voix ».</p>' : ''}`;
+	s += `<label class="ch">Ta voix, avec tes mots<textarea class="champ" rows="2" data-g="${h(k)}" placeholder="Par exemple : une grand-mère malicieuse qui chuchote ses secrets et rit doucement">${h(val(k, ''))}</textarea></label><div class="rangee" style="gap:8px;flex-wrap:wrap">`;
+	s += gratuitePossible ? `<button type="button" class="btn btn-ligne btn-petit" data-a="voixVideoGratuite" data-id="${h(v.id)}" ${occupe ? 'disabled' : ''}>Créer une voix gratuite · gratuit</button>` : '';
+	s += eleven ? `<button type="button" class="btn btn-ligne btn-petit" data-a="voixVideoEleven" data-id="${h(v.id)}" ${occupe ? 'disabled' : ''}>Créer 3 voix ElevenLabs · environ ${euros(prixVoixSurMesure())}</button>` : '';
+	s += `</div><p class="note">${gratuitePossible ? 'La voix gratuite se crée sur ton ordinateur : jusqu’à 25 minutes. ' : 'Pour créer une voix gratuite, installe d’abord la voix gratuite (Coulisses › La voix). '}${eleven ? 'Les 3 voix ElevenLabs arrivent en une minute environ ; leur prix est sur le bouton.' : 'Avec ta clé ElevenLabs (Coulisses › Argent et clés), je peux aussi en créer chez ElevenLabs.'} Tu les écoutes avant de choisir ; elles restent ensuite dans les voix de ta chaîne.</p>`;
+	return s + attente(['voix_gratuites', 'dessiner_voix', 'garder_voix'], v.id) + '</div></details>';
 }
 /** 2.92 : le contrôleur relit la vidéo, ou une correction qu'il a demandée est en route : le client peut tout arrêter */
 function enControle(v) {
@@ -2630,7 +2678,7 @@ function choixVoixClap(pour, genre) {
 /** 3.01 : une voix ElevenLabs créée d'après sa description : 3 voix à écouter (le prix est sur le bouton), il en garde une */
 const prixVoixSurMesure = () => Math.max(0.05, Math.round(0.3 * (E.prix_1000 || 0.3) * 100) / 100);
 function blocVoixSurMesure() {
-	const D = E.voix_dessinees || [];
+	const D = (E.voix_dessinees || []).filter((x) => !x.pour_video);   // 3.05 : celles d'une vidéo se choisissent dans sa salle de montage
 	return `<div style="display:grid;gap:8px;margin-top:10px"><label class="ch">Ou décris-la avec tes mots : je la crée pour toi chez ElevenLabs<textarea class="champ" rows="2" data-g="voix_desc" placeholder="Par exemple : un chef de 60 ans, excentrique et drôle, qui s’emballe et rit de ses propres blagues">${h(val('voix_desc', ''))}</textarea></label>
 		<button type="button" class="btn btn-ligne btn-petit" data-a="dessinerVoix" style="justify-self:start">Créer 3 voix sur mesure · environ ${euros(prixVoixSurMesure())}</button>
 		${D.length ? `<p class="note groupe-voix">Tes voix sur mesure : écoute-les, garde celle qui te plaît (gratuit)</p><label class="ch">Son nom<input class="champ" data-g="voix_nom" value="${h(val('voix_nom', ''))}" placeholder="Ma voix sur mesure"></label>${D.map((x) => `<div class="cle"><button type="button" class="lecture petite" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button><span style="flex:1;min-width:0"><b>${h(x.nom)}</b><br><small class="note">${h(x.description || '')}</small></span><button type="button" class="btn btn-discret btn-petit" data-a="garderVoix" data-id="${h(x.id)}">Garder celle-ci</button></div>`).join('')}` : ''}</div>`;

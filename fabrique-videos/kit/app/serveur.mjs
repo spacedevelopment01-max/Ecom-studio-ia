@@ -595,7 +595,11 @@ La demande : ${JSON.stringify(d)}`;
 	const debut = Date.now();
 	// 2.99 : une voix créée pendant ce travail (troupe, voix demandées) dit son étape à la barre, comme dans l'atelier
 	if (d.type === 'troupe_voix' || d.type === 'voix_gratuites') { poste.avVoix = avCreation(d.compte); try { fs.unlinkSync(poste.avVoix); } catch {} }
+	// 3.05 : une voix décrite pour une seule vidéo (gratuite ou ElevenLabs) : les voix créées pendant ce travail sont marquées pour elle
+	const pourVideo = d.video && (d.type === 'voix_gratuites' || d.type === 'dessiner_voix'), avant = new Set();
+	if (pourVideo) { const e0 = lire(d.compte); for (const x of [...(e0.voix_proposees || []), ...(e0.voix_dessinees || [])]) avant.add(x.id); }
 	const ctx = await claudeTache(consigne, d.id, poste, d.type);
+	if (pourVideo) modifier(d.compte, (e) => { for (const x of [...(e.voix_proposees || []), ...(e.voix_dessinees || [])]) if (!avant.has(x.id) && !x.pour_video) x.pour_video = d.video; });
 	noterConso(d.type, ctx, debut);
 	if (ctx.limite) { chef.pauseJusqua = ctx.limite.toISOString(); journal('limite du forfait Claude : pause jusqu’à', chef.pauseJusqua); }
 	if ((lire(d.compte).demandes || []).find((z) => z.id === d.id)?.statut === 'faite') noterDuree(cleDuree(d), (Date.now() - debut) / 1000, tailleTravail(d));
@@ -1368,9 +1372,10 @@ const EXECUTEES = {
 		return modifier(c, (e) => {
 			const lot = id.split('-')[1];
 			e.voix_dessinees = (e.voix_dessinees || []).filter((x) => x.id.split('-')[1] !== lot);
-			e.voix_proposees = [{id: f.id, nom: f.nom, description: f.description, extrait: f.extrait, sur_mesure: true}, ...(e.voix_proposees || []).filter((y) => y.id !== f.id)];
+			e.voix_proposees = [{id: f.id, nom: f.nom, description: f.description, extrait: f.extrait, sur_mesure: true, ...(d.video ? {pour_video: String(d.video)} : {})}, ...(e.voix_proposees || []).filter((y) => y.id !== f.id)];
+			if (d.video) return null;
 			return `« ${f.nom} » est dans ta bibliothèque ElevenLabs. Clique « Prendre » pour qu’elle raconte tes vidéos.`;
-		});
+		}) ?? voixGardeePourVideo(c, String(d.video), f);
 	},
 	/** une autre voix pour la chaîne, prise parmi celles proposées (bibliothèque ElevenLabs de l'utilisateur) */
 	choisir_voix(c, d) {
@@ -1443,6 +1448,7 @@ const routes = {
 		e.cle_pixabay = {enregistree: !!process.env.PIXABAY_API_KEY || fs.existsSync(path.join(D, 'cle-pixabay.txt'))};
 		if ((e.troupe || []).length && !(e.troupe || []).some((y) => y.id === e.voix_chaine?.id) && voixGratuite(c)) { aligneVoixChaine(c); const x = lire(c); e.voix_chaine = x.voix_chaine; e.voix_choisie = x.voix_choisie; }
 		e.voix_libre = etatVoixLibre(); e.voix_gratuite = voixGratuite(c); e.voix_catalogue = catalogueVoix();
+		e.voix_possibles = voixPossibles(c, e);   // 3.05 : les voix qu'une vidéo peut prendre (salle de montage)
 		e.langue = reglagesDe(c).langue || 'fr'; e.langue_secours = LANGUES_SECOURS.includes(e.langue);
 		if (e.ma_voix?.etat === 'en_cours') e.ma_voix.avancement = avancementTemps(e.ma_voix.quand, Math.max(120, 90 + 25 * (Number(e.voix_libre.vitesse) || 6)));
 		e.telephone = etatTel(); e.ici = req.ici || 'ordinateur';
@@ -1807,16 +1813,47 @@ function supprimerVoix(c, id) {
 }
 // ——— la troupe de voix : la voix d'une vidéo, choisie dans la troupe de la chaîne (avant que la voix soit faite). Elle va dans
 // le reglages.json du dossier de la vidéo, qu'outils/voix.py lit avant celui de la chaîne. ———
+// 3.05 « la possibilité de faire aussi une voix sur chaque vidéo avec une possibilité de décrire ce qu'on veut pour ElevenLabs ou
+// une voix gratuite » (propriétaire, 8 décembre 2026) : la voix d'une vidéo se prend parmi toutes celles de la chaîne (sa troupe,
+// sa voix, les voix gardées : gratuites ou ElevenLabs, y compris celles créées pour cette vidéo), pas seulement dans la troupe.
+/** les voix qu'une vidéo peut prendre : {id, nom, description, extrait, gratuite} */
+function voixPossibles(c, e) {
+	const L = [], vu = new Set();
+	const ajouter = (x, gratuite) => { if (!x?.id || vu.has(x.id)) return; vu.add(x.id); L.push({id: x.id, nom: x.nom || x.id, description: x.description || '', extrait: x.extrait || null, role: x.role || null, gratuite, pour_video: x.pour_video || null}); };
+	for (const x of e.troupe || []) ajouter(x, true);
+	if (e.voix_chaine) ajouter(e.voix_chaine, e.voix_chaine.moteur === 'qwen');
+	for (const x of e.voix_proposees || []) {
+		if (x.moteur === 'qwen') { if (/^[qs]-[a-z0-9-]{2,80}$/.test(x.id) && fs.existsSync(path.join(dossier(c), 'voix', x.id, 'voix.json'))) ajouter(x, true); }
+		else if (/^[A-Za-z0-9]{8,40}$/.test(x.id)) ajouter(x, false);   // une voix ElevenLabs (sa bibliothèque, ou sur mesure gardée)
+	}
+	return L;
+}
+/** 3.05 : une voix sur mesure gardée pour une vidéo la lit : avant sa voix, elle est choisie (prix recalculé) ; une vidéo déjà
+ *  lue repasse à « Je paie la voix » avec ce prix (l'ancienne voix et l'ancienne vidéo sont rangées de côté) */
+function voixGardeePourVideo(c, video, f) {
+	const e = lire(c), v = e.videos?.[video], vx = {id: f.id, nom: f.nom, gratuite: false};
+	if (!v) return `« ${f.nom} » est dans ta bibliothèque ElevenLabs.`;
+	if (!v.voix && !voixSurDisque(c, video)) { poserVoixVideo(c, video, vx); return `« ${f.nom} » lira cette vidéo : son prix s’affiche sur « Je paie la voix ».`; }
+	const r = changerVoix(c, video, f.id);
+	return r.erreur ? `« ${f.nom} » est dans ta bibliothèque ElevenLabs. ${r.erreur}` : `« ${f.nom} » lira cette vidéo : l’ancienne voix est gardée de côté, et le prix de la nouvelle s’affiche sur « Je paie la voix ».`;
+}
+/** la voix d'une vidéo pas encore lue : son reglages.json, et son prix (0 pour une gratuite ; recalculé pour une ElevenLabs) */
+function poserVoixVideo(c, video, vx) {
+	const dv = path.join(dossier(c), 'videos', String(video).replace(/[^a-z0-9-]/gi, '')), fr = path.join(dv, 'reglages.json');
+	const rg = json(fr, {}); rg.voix = vx.gratuite ? {id: vx.id, nom: vx.nom, moteur: 'qwen'} : {id: vx.id, nom: vx.nom};
+	try { fs.mkdirSync(dv, {recursive: true}); ecrireJson(fr, rg); } catch {}
+	modifier(c, (x) => { const v = x.videos?.[video]; if (!v) return; v.voix_video = vx.id; v.voix_a_la_main = vx.id;   // 3.04 : son choix reste
+		if (vx.gratuite) { if (v.prix_voix != null || v.texte) v.prix_voix = 0; } else delete v.prix_voix; });
+	if (!vx.gratuite) prixVoixVideo(c, video);
+}
 routes['POST /api/voix-video'] = async (req, res) => {
 	const {compte, video, voix} = await corpsJson(req); const c = compteDe(compte), e = lire(c), v = e.videos?.[video];
 	if (!v) return envoyer(res, 404, JSON.stringify({erreur: 'Vidéo introuvable.'}));
-	if (v.voix) return envoyer(res, 400, JSON.stringify({erreur: 'La voix de cette vidéo est déjà faite : pour en changer, utilise « Changer de voix » sur sa carte (gratuit).'}));
-	const vx = (e.troupe || []).find((x) => x.id === voix) || (e.voix_chaine?.id === voix ? e.voix_chaine : null);
-	if (!vx) return envoyer(res, 400, JSON.stringify({erreur: 'Cette voix n’est pas dans la troupe de ta chaîne.'}));
-	const dv = path.join(dossier(c), 'videos', String(video).replace(/[^a-z0-9-]/gi, '')), fr = path.join(dv, 'reglages.json');
-	const rg = json(fr, {}); rg.voix = {id: vx.id, nom: vx.nom, moteur: 'qwen'}; try { fs.mkdirSync(dv, {recursive: true}); ecrireJson(fr, rg); } catch {}
-	modifier(c, (x) => { if (x.videos?.[video]) { x.videos[video].voix_video = vx.id; x.videos[video].voix_a_la_main = vx.id; } });   // 3.04 : son choix reste
-	envoyer(res, 200, '{}');
+	if (v.voix || voixSurDisque(c, String(video))) return envoyer(res, 400, JSON.stringify({erreur: 'La voix de cette vidéo est déjà faite : pour en changer, utilise « Une autre voix » dans sa salle de montage.'}));
+	const vx = voixPossibles(c, e).find((x) => x.id === voix);
+	if (!vx) return envoyer(res, 400, JSON.stringify({erreur: 'Cette voix n’est pas dans les voix de ta chaîne.'}));
+	poserVoixVideo(c, video, vx);
+	envoyer(res, 200, JSON.stringify({ok: true, nom: vx.nom, gratuite: vx.gratuite}));
 };
 // 2.93 « Changer de voix » (« On ne peux pas demander à changer la voix une fois la vidéo montée ») : une vidéo montée, pas
 // encore partie, prend une autre voix de la troupe. Rien n'est effacé : l'ancienne voix, l'ancienne vidéo et ce qui en dépend
@@ -1829,8 +1866,8 @@ function changerVoix(c, video, voix) {
 	if (v.publiee || v.diffusion || ['programmee', 'envoyee', 'publiee'].includes(v.publication_auto?.statut)) return {erreur: 'Elle est déjà programmée ou partie sur tes réseaux : je ne peux plus changer sa voix.'};
 	if ((e.demandes || []).some((d) => d.video === video && P.clapPendante(d)) || chef.postes.has(`${c}/video/${video}`)) return {erreur: 'Clap travaille sur cette vidéo en ce moment : attends qu’il ait fini (ou arrête le contrôle), puis change la voix.'};
 	if (!voixPayee(c, v) && !P.clapMontee(v)) return {erreur: 'Sa voix n’est pas encore faite : choisis-la juste au-dessus, avant de la fabriquer.'};
-	const vx = (e.troupe || []).find((x) => x.id === voix);
-	if (!vx) return {erreur: 'Cette voix n’est pas dans la troupe de ta chaîne.'};
+	const vx = voixPossibles(c, e).find((x) => x.id === voix);
+	if (!vx) return {erreur: 'Cette voix n’est pas dans les voix de ta chaîne.'};
 	if (vx.id === (v.voix_video || e.voix_chaine?.id)) return {erreur: `${vx.nom} lit déjà cette vidéo.`};
 	const dv = path.join(dossier(c), 'videos', video), date = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19), da = path.join(dv, 'ancien-' + date);
 	const aRanger = [...FICHIERS_VOIX, ...[v.video?.fichier, v.video?.tiktok, v.video?.couverture].filter(Boolean).map((x) => path.relative(dv, path.join(dossier(c), String(x))))]
@@ -1839,16 +1876,20 @@ function changerVoix(c, video, voix) {
 		fs.mkdirSync(da, {recursive: true});
 		for (const r of new Set(aRanger)) { const src = path.join(dv, r); if (fs.existsSync(src)) { fs.mkdirSync(path.dirname(path.join(da, r)), {recursive: true}); fs.renameSync(src, path.join(da, r)); } }
 	} catch (x) { journal('changer de voix : rangement impossible', c, video, String(x)); return {erreur: 'Je n’ai pas pu ranger l’ancienne voix (un fichier est peut-être ouvert ailleurs). Ferme la vidéo, puis réessaie.'}; }
-	const fr = path.join(dv, 'reglages.json'), rg = json(fr, {}); rg.voix = {id: vx.id, nom: vx.nom, moteur: 'qwen'}; ecrireJson(fr, rg);
+	const fr = path.join(dv, 'reglages.json'), rg = json(fr, {}); rg.voix = vx.gratuite ? {id: vx.id, nom: vx.nom, moteur: 'qwen'} : {id: vx.id, nom: vx.nom}; ecrireJson(fr, rg);
 	modifier(c, (x) => { const vv = x.videos?.[video]; if (!vv) return;
 		for (const k of ['voix', 'video', 'voix_lecture', 'controle', 'publication_auto']) delete vv[k];
-		vv.voix_video = vx.id; vv.prix_voix = 0; vv.ancienne_voix = 'ancien-' + date;
+		vv.voix_video = vx.id; vv.voix_a_la_main = vx.id; vv.ancienne_voix = 'ancien-' + date;
+		// 3.05 : une voix ElevenLabs se paie : rien ne part, la carte revient à « Je paie la voix » avec son nouveau prix
+		if (!vx.gratuite) { delete vv.prix_voix; return; }
+		vv.prix_voix = 0;
 		// la nouvelle voix (gratuite) part tout de suite, puis le montage et le contrôle, comme après « Je fabrique la voix »
 		const conseillee = (vv.accroches || []).findIndex((y) => y.conseille);
 		x.demandes.push({type: 'payer_voix', video, accroche: Number.isInteger(vv.accroche_choisie) ? vv.accroche_choisie : Math.max(0, conseillee), prix: 0, confirme: true,
 			source: 'changer_voix', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c}); });
 	journal('voix changée par le client', c, video, vx.id);
-	return {ok: true, nom: vx.nom};
+	if (!vx.gratuite) prixVoixVideo(c, video);
+	return {ok: true, nom: vx.nom, gratuite: vx.gratuite};
 }
 routes['POST /api/changer-voix'] = async (req, res) => {
 	const {compte, video, voix} = await corpsJson(req).catch(() => ({}));
@@ -1961,12 +2002,12 @@ function realignerVoix(c) {
 	let e; try { e = lire(c); } catch { return []; }
 	const gratuite = voixGratuite(c), voixChaine = reglagesDe(c).voix?.id;
 	const occupees = new Set((e.demandes || []).filter((d) => d.statut === 'en_cours' && d.video).map((d) => d.video));
-	const changer = [];
+	const changer = [], possibles = new Set(voixPossibles(c, e).map((x) => x.id));
 	for (const v of Object.values(e.videos || {})) {
 		if (!idSur(v.id) || !(v.texte || []).length || v.voix || v.video || v.publiee || P.clapSansVoix(v) || occupees.has(v.id) || voixSurDisque(c, v.id)) continue;   // pas encore écrite (Clap l'écrit) : rien
 		const fr = path.join(dossier(c), 'videos', v.id, 'reglages.json'), rg = json(fr, null), ici = rg?.voix?.id;
-		// choisie à la main pour cette vidéo (salle de montage), et toujours dans la troupe ou voix de la chaîne : elle reste
-		if (v.voix_a_la_main && v.voix_a_la_main === v.voix_video && ((e.troupe || []).some((x) => x.id === v.voix_video) || v.voix_video === voixChaine)) continue;
+		// choisie à la main pour cette vidéo (salle de montage), et toujours parmi les voix de la chaîne : elle reste
+		if (v.voix_a_la_main && v.voix_a_la_main === v.voix_video && possibles.has(v.voix_video)) continue;
 		const voulue = voixAttendue(e, v, gratuite);
 		if (voulue) { if (ici === voulue.id && v.voix_video === voulue.id) continue; }
 		else {
