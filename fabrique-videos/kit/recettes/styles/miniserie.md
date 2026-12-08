@@ -1,0 +1,102 @@
+# 🎬 La mini-série (`miniserie`)
+
+Une histoire de fiction en **épisodes d'environ une minute**, avec des personnages qui reviennent : même dessin, même voix,
+même maison d'un épisode à l'autre. Chaque épisode **coupe net au pire moment** et finit sur la carte « À suivre…
+Épisode N+1 ». C'est ce qui fait revenir les gens le lendemain et s'abonner. Comédie, mystère léger, aventure, histoire de
+famille ou de voisins : **toujours une fiction assumée, des personnages inventés**, jamais une vraie personne, jamais une
+vraie marque, jamais un fait présenté comme vrai. Composants : `moteur/src/formats/miniserie.tsx`. Exemple complet :
+`exemples/styles/miniserie.tsx`.
+
+## La bible de la série (ce qui ne change jamais d'un épisode à l'autre)
+
+Avant d'écrire l'épisode 1, écris la bible et range-la dans `series.<sid>` de l'état du compte (`recettes/series.md`,
+« Les données »), avec en plus :
+- `bible.pitch` : la série en une phrase (le personnage, ce qu'il veut, ce qui l'en empêche) ;
+- `bible.mystere` : **la réponse** au mystère de toute la saison (connue de Clap seulement, jamais dite avant le dernier
+  épisode) et les 3 à 5 indices qui y mènent, épisode par épisode ;
+- `bible.personnages` = [{cle, nom, couleur, genre, age, caractere, tics (ses petits mots à lui), voix, config}] : `config`
+  = son dessin, avec les réglages du moteur de personnages (`python3 outils/personnage.py --options`), tous écrits un par
+  un ; `voix` = une voix gratuite de la chaîne (d'abord la troupe, puis les voix prêtes de Clap) ; **jamais la même voix
+  pour deux personnages**, et jamais une voix d'un autre genre que le personnage ;
+- `bible.lieux` : les décors de la série (2 ou 3 au plus) et ce qu'ils contiennent (la porte de la cave, la cuisine) ;
+- `bible.episodes` = [{numero, titre, resume (2 phrases), suspense (la dernière image)}] : le résumé de chaque épisode
+  tourné, pour que le suivant reprenne exactement là où on s'est arrêté.
+
+Chaque épisode **relit la bible avant d'écrire**, recopie la même distribution (`ACTEURS` dans `plans.tsx`, mêmes
+`config` et mêmes couleurs) et les mêmes voix (`dialogue.json`), et ajoute son résumé à `bible.episodes` une fois monté.
+Le client peut retoucher un personnage (« Mamie avec des lunettes rouges ») : change sa fiche dans la bible, et le
+changement vaut pour les épisodes suivants, jamais en plein milieu d'un épisode.
+
+## Écrire
+
+- **Toute la saison d'abord** (3 à 5 épisodes), comme une série de `recettes/series.md` : on n'écrit jamais l'épisode 1
+  sans connaître la fin. Chaque épisode a sa petite montée et coupe **juste avant** une révélation (une porte qui s'ouvre,
+  quelqu'un derrière toi, un mot qu'on n'attendait pas).
+- **Ouvrir en pleine action** : la première réplique est déjà l'histoire (« Mamie… ça tape dans la cave ! »), jamais une
+  présentation. Le générique (nom de la série, « ÉPISODE N ») passe **en même temps**, en 2 à 3 secondes, pas avant.
+- **Des répliques courtes, jouées** : 4 à 12 mots, une idée par réplique, des tics propres à chaque personnage (« mon
+  lapin »), des silences (points de suspension), de l'humour dans les répliques et du mystère dans la situation. Une blague
+  ou une surprise toutes les 6 à 8 s.
+- **La narratrice** (une voix à part, posée, comme dans un polar) fait les sauts dans le temps (« Le lendemain matin… »),
+  dit ce qu'on voit d'étrange et relance. Au plus le tiers du texte : la série vit par ses personnages.
+- **Épisode 2 et suivants** : la narratrice ouvre en une phrase sur le rappel (`<Precedemment>` à l'écran), qui reprend le
+  suspense de l'épisode d'avant et relance aussitôt (« Mamie a surpris Léo devant la cave. Et elle n'a pas l'air fâchée. »).
+- **La fin** : la dernière réplique est le choc, et la vidéo **coupe net** dessus (`<CoupeNette>`) ; rien n'est dit après.
+  L'appel à revenir est **écrit sur la carte** « À suivre… » (« Abonne-toi : la suite arrive demain »), pas dit. Le dernier
+  épisode de la saison donne la réponse du mystère, qui boucle sur la première réplique de l'épisode 1, et sa carte dit
+  « Fin de la saison 1 ».
+- **Durée** : 40 à 70 s (`courte` ou `moyenne`) ; 10 à 14 répliques en tout. Les répliques se lisent un peu plus vite
+  qu'une narration : environ 15 à 17 caractères par seconde, pauses de 0,3 s comprises entre les répliques.
+- Les fichiers : `dialogue.json` = [{personnage, voix, texte}] (une ligne par réplique, la narratrice comprise),
+  `personnages.json` (nom, genre, âge, caractère, voix de chacun), `texte.txt` (toutes les répliques dans l'ordre), et
+  `accroches.txt` (5 premières répliques possibles, la plus forte gardée). Pas de `texte_joue.txt`.
+- **Vérité** : rien à vérifier (c'est une fiction), mais rien qui se fasse passer pour vrai : pas de vraie ville avec une
+  vraie adresse, pas de vrai nom, pas de vraie marque, et aucun fait réel détourné. `faits` = [] et le titre dit « Épisode N ».
+
+## Monter les plans (`import {episode, Scene, Acteur, Generique, Heure, Precedemment, CoupeNette, Porte, Plateau} from '../formats/miniserie'`)
+
+- **En haut de `plans.tsx`** : `episode({serie, numero, acteurs: ACTEURS, repliques: R})` : `ACTEURS` = les fiches de la
+  bible ({nom, couleur, config}) ; `R` = [[début de la réplique (seconde de la vidéo, d'après `phrases.txt`), clé du
+  personnage ou 'narration'], …], **une entrée par réplique de `dialogue.json`**, dans l'ordre. C'est ce qui fait bouger la
+  bonne bouche et met le bon nom sur les sous-titres : vérifie chaque début dans `phrases.txt` (ou `minutage.json`).
+- **`<Scene decor lumiere camera vise bouge flou …>`** : un plan. Décors : `maison` (la maison de dehors, avec le soupirail
+  de la cave qui luit la nuit), `couloir` (avec une porte : `porte` = le texte de sa plaque, `tremble` = des coups frappés,
+  `ouverte`, `cle` = une clé qui tourne dans la serrure), `cuisine` (`plateaux` = 1 à 3 plateaux sur le comptoir),
+  `chambre`, `salon`, `cave`, `rue`, `noir`. Lumières : `jour`, `matin`, `soir`, `nuit`, `lampe` (tout est noir sauf le rond
+  de la lampe, `lampe` = [x, y] : la révélation). `camera` = zoom (1 à 1,6, ou des clés [[t, z]]) vers `vise` = [x, y] ;
+  `bouge` = la caméra à l'épaule (0,2 calme, 0,6 tendu) ; `flou` (8 à 14) = le décor flou derrière un gros plan.
+- **`<Acteur qui cadre x pose expression regard entre muet>`** : `cadre` = `pied`, `genoux`, `buste`, `gros`, `visage`.
+  Sa bouche ne suit la voix **que pendant ses répliques** (d'après `repliques`). `regard` de -1 (vers la gauche) à 1 (vers la
+  droite) : deux personnages qui se parlent se regardent. Poses : `repos`, `parle`, `montre`, `explique`, `bras_ouverts`,
+  `index`, `pouce`, `reflechit`, `haussement` ; expressions : `neutre`, `sourire`, `content`, `etonne`, `rire`, `serieux`,
+  `malicieux`, `inquiet` (une valeur ou des clés [[t, valeur]]).
+- **Le découpage d'une vraie série** : un plan large pour poser le lieu, puis **champ / contre-champ** (celui qui parle en
+  `gros` ou `buste`, décor flou), un **gros plan sur la réaction** de celui qui écoute (`muet`, une expression qui change),
+  et un `visage` pour la réplique qui fait rire ou peur. Un plan par réplique ou presque ; jamais le même cadre deux fois
+  de suite.
+- `<Generique />` dans le premier plan (là dès l'image 0, il part tout seul vers 2,8 s) ; `<Heure texte="3 h 00 du matin" />`
+  pour un saut dans le temps (en haut à gauche, jamais en même temps que le générique) ; `<Precedemment lignes fin />` au
+  début des épisodes 2 et suivants ; `<CoupeNette a={…}>…</CoupeNette>` autour du dernier plan : à `a` (temps du plan, la
+  fin du dernier mot + 0,1 s), l'image se fige, s'assombrit, et la carte « À suivre… / ÉPISODE N+1 » tombe.
+- **La carte reste 3 s** : `config.json` `"duree"` = fin du dernier mot + 3,2 s. `"sousTitres": "aucun"` (le format dessine
+  les siens, avec le nom de celui qui parle). Ne mets **pas** `"serie"` dans `config.json` : le générique dit déjà
+  « ÉPISODE N » (sinon « PARTIE k/N » s'afficherait en plus).
+- **Musique** : composée, `mystere` ou `suspense` pour un mystère, `comique` pour une comédie, volume 0,12 à 0,15, `fort`
+  = le début de la dernière réplique. **Bruitages** : seulement ce qu'on voit (`porte-frappe` quand la porte tremble,
+  `cle-serrure` quand la clé tourne, une porte qui claque) ; aucun pour une réplique.
+
+## Varier d'une série à l'autre (et d'un épisode à l'autre)
+
+Change de genre (mystère de famille, comédie de voisins, aventure de vacances, colocation), de personnages (âges, espèces :
+le moteur fait aussi des chats, des renards, des robots), de couleurs et de décors. Dans une même série, les personnages et
+les lieux restent, mais chaque épisode a **son** moment fort, une heure ou un lieu nouveau, et un cadre différent pour la
+coupe finale.
+
+## Pièges
+
+- Une bouche qui bouge pendant la réplique d'un autre : une entrée de `repliques` manque ou commence au mauvais moment.
+- Un personnage qui change de tête ou de voix d'un épisode à l'autre : toujours recopier la bible.
+- Un épisode qui finit sur une explication, ou qui dit « abonne-toi » à voix haute : on coupe sur le choc, l'appel est écrit.
+- Le générique qui cache un visage : en gros plan, garde les yeux sous 500 px pendant les 3 premières secondes.
+- Trop de narration : si la narratrice parle plus que les personnages, c'est un conte, pas une série.
+- Un vrai nom, une vraie marque, un vrai fait divers : jamais. C'est une fiction, elle doit se voir comme telle.

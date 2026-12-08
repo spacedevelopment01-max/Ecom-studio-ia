@@ -3,6 +3,7 @@
 // Contenu : Scene3D (canevas, ciel, soleil, ombres, reflets), Boite, Eau (eau transparente animée), ArbreBoule, Peuplier,
 // Maison (toit de tuiles), Colline, Fleche, Gerbe (jet de particules), Ligne, la caméra animée (cam / kf / Cam),
 // la projection d'un point 3D vers l'écran (projeter), et les textes à l'écran (Pastille, Etiquette).
+// Le style corps3d (corps humain de verre et ses organes : SceneCorps, CorpsHumain, Flux, Signal, Halo, Jauge…) est dans corps.tsx.
 import React, {useLayoutEffect, useMemo, useRef} from 'react';
 import {AbsoluteFill, Easing} from 'remotion';
 import {ThreeCanvas} from '@remotion/three';
@@ -287,3 +288,5 @@ export const Etiquette: React.FC<{p: V3; cam: Cam; texte: string; k?: number; te
 		<div style={{position: 'absolute', left: s.x + dx, top: s.y + dy, transform: `translate(-50%, -50%) scale(${0.6 + 0.4 * Easing.out(Easing.back(2))(clamp(k))})`, opacity: clamp(k * 2), background: C.fond, color: C.texte, fontFamily: 'Inter', fontWeight: 900, fontSize: taille, padding: '8px 20px', borderRadius: 16, boxShadow: '0 8px 22px rgba(0,0,0,0.25)', whiteSpace: 'nowrap'}}>{texte}</div>
 	);
 };
+
+export * from './corps';
