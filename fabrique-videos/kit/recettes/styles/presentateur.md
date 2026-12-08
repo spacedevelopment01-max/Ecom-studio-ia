@@ -28,6 +28,14 @@ le sien. Composants : `moteur/src/formats/presentateur.tsx`. Exemple complet : `
   - `pose` : `parle`, `montre` (il montre le tableau du doigt), `explique`, `bras_ouverts`, `index` (l'index levé : « Attention ! »),
     `pouce`, `reflechit`, `haussement`, `repos` ; une valeur ou des clés `[[temps, pose], …]` calées sur `phrases.txt`
     (il montre le tableau **quand quelque chose y apparaît**).
+    **Les gestes du quotidien** (depuis 3.01), en plus des poses de parole : `cuisiner` (poêle sur le feu), `remuer` (casserole),
+    `couper` (légumes), `gouter` (cuillère), `balayer`, `aspirateur`, `essuyer` (une vitre), `vaisselle`, `lire` (un livre),
+    `ecrire`, `telephoner`, `smartphone`, `ordinateur`, `boire` (un café), `manger`, `dents`, `arroser` (une plante),
+    `porter` (un carton, en marchant), `conduire` (assis au volant), `marcher`, `courir`, `assis`, `dormir`, `etirer`,
+    `saluer` (coucou), `applaudir`, `danser`, `sport` (haltères), `bricoler` (marteau sur un établi), `photo`. Chacun bouge
+    tout seul et apporte ses objets (la cuisine, le bureau, l'établi et la voiture ont leur meuble devant lui, qui cache ses
+    jambes) ; il parle en même temps si la voix parle. Prends le geste **qui montre ce que dit la phrase** (« je fais sauter
+    la crêpe » → `cuisiner`), pas pour décorer ; deux ou trois gestes par vidéo, entre des poses de parole.
   - `expression` : `sourire`, `content`, `etonne`, `rire`, `serieux`, `malicieux`, `inquiet`, `neutre` ; des clés aussi.
   - `titre` (en haut, `accent` = les mots en rouge) : le sujet, sur le premier plan surtout.
   - `cadrage` : `1` (plan large) à `1.7` (gros plan sur lui, le tableau sort du cadre) ; des clés `[[temps, valeur]]` pour

@@ -6,10 +6,10 @@
 import React, {createContext, useContext} from 'react';
 import {AbsoluteFill, Img, staticFile, Easing} from 'remotion';
 import personnageCourant from '../courante/personnage.json';
-import {dessinerPersonnage, anglesPose} from '../personnage/dessin';
+import {dessinerPersonnage, anglesPose, estGeste, etatGeste, GesteQuotidien} from '../personnage/dessin';
 import {BALOO, BRICOLAGE, INSTRUMENT, useTA, useTempsVideo, usePolicesA, val, Anime, etat, Suite, ressortA, entreA, boucheA, hasard, insec, GROUPES_A} from './trait';
 
-export type PosePres = 'repos' | 'parle' | 'montre' | 'explique' | 'bras_ouverts' | 'index' | 'pouce' | 'reflechit' | 'haussement';
+export type PosePres = 'repos' | 'parle' | 'montre' | 'explique' | 'bras_ouverts' | 'index' | 'pouce' | 'reflechit' | 'haussement' | GesteQuotidien;
 export type ExpressionPres = 'neutre' | 'sourire' | 'content' | 'etonne' | 'rire' | 'serieux' | 'malicieux' | 'inquiet';
 export type DecorPres = 'classe' | 'labo' | 'studio' | 'magasin' | 'cuisine' | 'bureau' | 'salon' | 'exterieur';
 
@@ -75,7 +75,10 @@ export const Personnage: React.FC<{config?: Record<string, string>; pose?: Suite
 	const t = useTA(), tv = useTempsVideo();
 	const [p1, p0, d] = etat<PosePres>(pose, t, 'parle');
 	const k = entreA(t, d, d + 0.38, 0, 1, Easing.inOut(Easing.cubic));
-	const a0 = anglesPose(p0, cote, tv), a1 = anglesPose(p1, cote, tv);
+	// une pose de parole ou un geste du quotidien (cuisiner, lire, conduire…) : les bras passent de l'un à l'autre en douceur
+	const brasDe = (p: string) => estGeste(p) ? etatGeste(config || personnageCourant, p, tv).bras : anglesPose(p, cote, tv);
+	const a0 = brasDe(p0), a1 = brasDe(p1);
+	const geste = estGeste(p1) ? p1 : estGeste(p0) ? p0 : undefined, gesteK = estGeste(p1) ? (estGeste(p0) ? 1 : k) : 1 - k;
 	const mix = (u: any[], v: any[]) => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k, k < 0.5 ? u[2] : v[2]];
 	const brasG = mix(a0.gauche, a1.gauche), brasD = mix(a0.droit, a1.droit);
 	const [ex] = etat<ExpressionPres>(expression, t, 'sourire');
@@ -85,7 +88,7 @@ export const Personnage: React.FC<{config?: Record<string, string>; pose?: Suite
 	const per = 3.1 + hasard(Math.floor(tv / 4.3)) * 1.8, ph = tv % per;
 	const yeux = ph < 0.07 ? 0.25 : ph < 0.14 ? 0.05 : ph < 0.2 ? 0.45 : 1;
 	const rg = val(regard, t, p1 === 'montre' ? cote * 0.85 : Math.sin(tv * 0.37) * 0.15, 0.3);
-	const svg = dessinerPersonnage(config || personnageCourant, {bouche, yeux, expression: ex, regard: rg, regardY: p1 === 'montre' ? -0.4 : 0, cote, t: tv, bras: {gauche: brasG, droit: brasD}, id: 'pres'});
+	const svg = dessinerPersonnage(config || personnageCourant, {bouche, yeux, expression: ex, regard: rg, regardY: p1 === 'montre' ? -0.4 : 0, cote, t: tv, bras: {gauche: brasG, droit: brasD}, id: 'pres', geste, gesteK});
 	const h = largeur * 1000 / 600;
 	return <svg viewBox="0 0 600 1000" width={largeur} height={h} style={{position: 'absolute', left: x - largeur / 2, top: y, overflow: 'visible'}} dangerouslySetInnerHTML={{__html: svg}} />;
 };

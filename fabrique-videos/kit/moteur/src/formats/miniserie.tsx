@@ -6,10 +6,10 @@
 // Zones (1080 × 1920) : générique et heure 90-430, image 0-1920, sous-titres 1430-1700 (laisse ce bas libre de texte).
 import React, {createContext, useContext} from 'react';
 import {AbsoluteFill, Freeze, useCurrentFrame, Easing} from 'remotion';
-import {dessinerPersonnage, anglesPose} from '../personnage/dessin';
+import {dessinerPersonnage, anglesPose, estGeste, etatGeste, GesteQuotidien} from '../personnage/dessin';
 import {BALOO, BRICOLAGE, CALADEA, FPS_A, useTA, useTempsVideo, usePolicesA, val, Anime, etat, Suite, ressortA, entreA, boucheA, hasard, insec, MOTS_A, Mot} from './trait';
 
-export type PoseMs = 'repos' | 'parle' | 'montre' | 'explique' | 'bras_ouverts' | 'index' | 'pouce' | 'reflechit' | 'haussement';
+export type PoseMs = 'repos' | 'parle' | 'montre' | 'explique' | 'bras_ouverts' | 'index' | 'pouce' | 'reflechit' | 'haussement' | GesteQuotidien;
 export type ExpressionMs = 'neutre' | 'sourire' | 'content' | 'etonne' | 'rire' | 'serieux' | 'malicieux' | 'inquiet';
 export type DecorMs = 'maison' | 'couloir' | 'cuisine' | 'chambre' | 'salon' | 'cave' | 'rue' | 'noir';
 export type LumiereMs = 'jour' | 'matin' | 'soir' | 'nuit' | 'lampe';
@@ -216,14 +216,17 @@ export const Acteur: React.FC<{qui: string; cadre?: CadreMs; x?: number; decale?
 	const [p1, p0, d] = etat<PoseMs>(pose, t, 'repos');
 	const k = entreA(t, d, d + 0.38, 0, 1, Easing.inOut(Easing.cubic));
 	const rg = val(regard, t, 0, 0.3), cote = rg >= 0 ? 1 : -1;
-	const a0 = anglesPose(p0, cote, tv), a1 = anglesPose(p1, cote, tv);
+	// une pose de parole ou un geste du quotidien (cuisiner, lire, conduire…) : les bras passent de l'un à l'autre en douceur
+	const brasDe = (p: string) => estGeste(p) ? etatGeste(f.config, p, tv + qui.length).bras : anglesPose(p, cote, tv);
+	const a0 = brasDe(p0), a1 = brasDe(p1);
+	const geste = estGeste(p1) ? p1 : estGeste(p0) ? p0 : undefined, gesteK = estGeste(p1) ? (estGeste(p0) ? 1 : k) : 1 - k;
 	const mix = (u: any[], v: any[]) => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k, k < 0.5 ? u[2] : v[2]];
 	const [ex] = etat<ExpressionMs>(expression, t, 'neutre');
 	const sienne = !muet && quiParle(tv) === qui;
 	const bouche = sienne ? Math.min(1, lisse(boucheA, tv) * 0.95) : 0;
 	const per = 2.9 + hasard(Math.floor(tv / 4.1) + qui.length) * 1.9, ph = (tv + qui.length * 0.7) % per;
 	const yeux = ph < 0.07 ? 0.25 : ph < 0.14 ? 0.05 : ph < 0.2 ? 0.45 : 1;
-	const svg = dessinerPersonnage(f.config, {bouche, yeux, expression: ex, regard: rg, regardY, cote, t: tv + qui.length, bras: {gauche: mix(a0.gauche, a1.gauche), droit: mix(a0.droit, a1.droit)}, id: 'ms' + qui});
+	const svg = dessinerPersonnage(f.config, {bouche, yeux, expression: ex, regard: rg, regardY, cote, t: tv + qui.length, bras: {gauche: mix(a0.gauche, a1.gauche), droit: mix(a0.droit, a1.droit)}, id: 'ms' + qui, geste, gesteK});
 	const C = CADRES[cadre];
 	const glisse = entre ? (1 - entreA(t, 0, 0.55, 0, 1, Easing.out(Easing.cubic))) * (entre === 'gauche' ? -900 : 900) : 0;
 	return <svg viewBox="0 0 600 1000" width={C.w} height={C.w * 1000 / 600} style={{position: 'absolute', left: x - C.w / 2 + glisse, top: C.y + decale, overflow: 'visible', filter: ombre ? `brightness(${1 - ombre * 0.6})` : undefined}} dangerouslySetInnerHTML={{__html: svg}} />;
