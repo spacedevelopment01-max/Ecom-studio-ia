@@ -85,15 +85,15 @@ describe("3. l'atelier de la voix", () => {
   const choix = (x: any) => ({genre: null, age: "adulte", timbre: "medium", texture: "claire", ton: "conteur", energie: "normale", debit: "normal", tics: [], accent: "standard", ...x});
   it("propose la voix prête la plus proche des choix, du bon genre, et la règle plus grave ou plus aiguë au besoin", () => {
     expect(VP(choix({}), cat)).toBeNull();   // pas encore de genre
-    expect(VP(choix({genre: "femme", age: "age", ton: "complice", energie: "calme", debit: "lent", texture: "chevrotante"}), cat).x.id).toBe("q-mamie");
+    expect(VP(choix({genre: "femme", ton: "complice", energie: "calme", debit: "lent", texture: "soufflee"}), cat).x.id).toBe("q-mamie");   // 3.09 : La confidente
     expect(VP(choix({genre: "homme", ton: "survolte", energie: "survoltee", debit: "rapide", tics: ["exclamations"]}), cat).x.id).toBe("q-commentateur");
     expect(VP(choix({genre: "femme", ton: "mysterieux", energie: "calme", timbre: "grave"}), cat).x.id).toBe("q-enqueteuse");
-    const conteur = VP(choix({genre: "homme", age: "mur", ton: "conteur", energie: "calme", debit: "lent", texture: "chaude", timbre: "grave"}), cat);
+    const conteur = VP(choix({genre: "homme", ton: "conteur", energie: "calme", debit: "lent", texture: "douce", timbre: "grave"}), cat);
     expect(conteur.x.id).toBe("q-conteur"); expect(conteur.hauteur).toBe(1); expect(conteur.note).toBeGreaterThan(0.9);
     // une femme pétillante mais au timbre grave : la pétillante (aiguë), descendue de deux crans
     const p = VP(choix({genre: "femme", age: "jeune", ton: "joyeux", energie: "vive", debit: "rapide", timbre: "grave"}), cat);
     expect(p.x.id).toBe("q-petillante"); expect(p.hauteur).toBe(0.88);
-    for (const x of cat) expect(VP(choix({genre: x.genre, ...x.atelier}), cat).x.genre).toBe(x.genre);
+    for (const x of cat) expect(VP(choix({genre: x.genre, ...x.atelier}), cat).x.id).toBe(x.id);   // 3.09 : chaque voix se retrouve d'après ses propres choix
   });
   it("la page montre la voix proche et ses voix créées, à prendre ici (dans la troupe pour une chaîne à troupe)", () => {
     const f = entre(P, "function atelierVoix()", "/** 2.98 : la voix prête de Clap la plus proche");

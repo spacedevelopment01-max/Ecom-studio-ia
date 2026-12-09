@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Le vendeur refait les voix prêtes de Clap (voix-gratuites/) avec le créateur de voix de Qwen, gratuitement, sur son ordinateur.
-Les 20 voix actuelles ont été faites par VoxCPM2 (2.81) et gardées en 2.90 : Qwen les imite. Ne les refaire que sur demande du propriétaire.
+Remplacé en 3.09 par vendeur/voix_eleven.py (les 50 voix créées par ElevenLabs). Ne plus s'en servir que sur demande du propriétaire.
 
   python3 vendeur/voix_catalogue.py <dossier de sortie> [id …] [--essais 4]
 

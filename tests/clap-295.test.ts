@@ -98,13 +98,16 @@ import sys
 (D / 'voix-libre.json').write_text(json.dumps({'etat': 'prete', 'moteur': V.MOTEUR, 'modeles': {'copie': 'Qwen/Qwen3-TTS-12Hz-0.6B-Base'}, 'cosy': {'etat': 'prete', 'chemin': str(D)}}))
 v = D / 'comptes' / 'essai' / 'videos' / 'v1'
 (v / 'texte_joue.txt').write_text("Le phare s'est rallumé tout seul. Personne n'y vivait.\\n[whispers] Le gardien est monté, marche après marche.\\n[shouting] Il a couru jusqu'à la porte !", encoding='utf-8')
+V.ranger_catalogue('essai', 'q-epique')   # 3.09 : plus aucune voix prête n'a de réglage ; le client a demandé le souffle effacé
+F = V.dossier_voix('essai', 'q-epique') / 'voix.json'
+F.write_text(json.dumps({**json.loads(F.read_text()), 'reglages': {'souffle': True}, 'regle_le': '2026-12-09'}))
 V.fabriquer(v, 'q-epique')
 print(json.dumps({'info': json.loads((v / 'voix_libre.json').read_text()), 'appels': APPELS, 'etat': json.loads((D / 'voix-libre.json').read_text()),
                   'mp3': (v / 'voix.mp3').exists()}))`);
     fs.rmSync(d, { recursive: true, force: true });
     return json(r);
   };
-  it("CosyVoice lit chaque morceau dans son ton, avec la voix rangée depuis le catalogue et ses réglages (souffle de l'épique)", () => {
+  it("CosyVoice lit chaque morceau dans son ton, avec la voix rangée depuis le catalogue et ses réglages (souffle effacé à la demande du client)", () => {
     const r = lancer(false);
     expect(r.mp3).toBe(true);
     expect(r.info).toMatchObject({ lecteur: "cosy", modele: "FunAudioLLM/Fun-CosyVoice3-0.5B-2512", tons_joues: 2, morceaux: 3, reglages: { "q-epique": { hauteur: 1, souffle: true } } });
@@ -189,7 +192,7 @@ print(json.dumps({'nom': f1.name, 'sans': f0.name, 'hz': V.hauteur(w, sr), 'born
   });
 });
 
-describe("les 20 voix prêtes refaites remplacent celles des chaînes", () => {
+describe("les voix prêtes refaites (2.95, puis les 50 voix de 3.09) remplacent celles des chaînes", () => {
   it("une voix du catalogue rangée avant 2.95 est reprise à sa prochaine vidéo ; l'empreinte et les copies d'avant partent", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-295-"));
     const r = json(py(PREPARER(d) + `
@@ -201,7 +204,8 @@ x = V.fiche('essai', 'q-epique')
 print(json.dumps({'ok': ok, 'fiche': x, 'fichiers': sorted(p.name for p in W.iterdir()),
                   'meme': (W / 'reference.flac').read_bytes() == (V.CATALOGUE / 'q-epique' / 'reference.flac').read_bytes()}))`));
     expect(r.ok).toBe(true);
-    expect(r.fiche).toMatchObject({ nom: "L'épique", version: 3, reglages: { souffle: true }, catalogue: true });
+    expect(r.fiche).toMatchObject({ nom: "La voix épique", version: 4, catalogue: true });
+    expect(r.fiche.reglages).toBeUndefined();
     expect(r.fichiers).toEqual(["extrait.mp3", "reference.flac", "reference.txt", "voix.json"]);
     expect(r.meme).toBe(true);
     fs.rmSync(d, { recursive: true, force: true });
@@ -214,7 +218,7 @@ W = V.dossier_voix('essai', 'q-epique'); W.mkdir(parents=True)
     'reglages': {'hauteur': 0.92}, 'regle_le': '2026-12-08'}))
 V.preparer_voix('essai', 'q-epique')
 print(json.dumps(V.fiche('essai', 'q-epique')))`));
-    expect(r).toMatchObject({ version: 3, reglages: { hauteur: 0.92 }, regle_le: "2026-12-08" });
+    expect(r).toMatchObject({ version: 4, reglages: { hauteur: 0.92 }, regle_le: "2026-12-08" });
     fs.rmSync(d, { recursive: true, force: true });
   });
   it("le serveur range les voix prêtes de la même façon, sans montrer leurs consignes de fabrication", () => {

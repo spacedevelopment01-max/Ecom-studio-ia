@@ -90,9 +90,10 @@ describe("outils/voix.py : une chaîne à la voix gratuite ne paie rien", () => 
 
 describe("les voix gratuites prêtes de Clap, et 3 gratuites + 3 ElevenLabs à chaque proposition", () => {
   const cat = JSON.parse(lire("voix-gratuites/catalogue.json"));
-  it("20 voix françaises, chacune avec son extrait, sa référence et ce à quoi elle sert", () => {
-    expect(cat.length).toBe(20);
-    expect(new Set(cat.map((x: any) => x.id)).size).toBe(20);
+  it("50 voix françaises (25 femmes, 25 hommes), chacune avec son extrait, sa référence et ce à quoi elle sert", () => {
+    expect(cat.length).toBe(50);
+    expect(new Set(cat.map((x: any) => x.id)).size).toBe(50);
+    expect(cat.filter((x: any) => x.genre === "femme").length).toBe(25);
     for (const x of cat) {
       expect(x.id).toMatch(/^q-[a-z-]+$/);
       expect(x.langue).toBe("fr");

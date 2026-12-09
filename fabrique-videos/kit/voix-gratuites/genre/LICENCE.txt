@@ -2,4 +2,4 @@ resnet34.onnx : modèle d'empreinte de voix « wespeaker-voxceleb-resnet34-LM »
 (https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM), publié sous licence Creative Commons Attribution 4.0
 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Utilisé sans modification par Clap pour vérifier qu'une voix
 gratuite créée est bien une voix d'homme ou de femme, comme demandé.
-centres.json : calculé par Clap à partir des 20 voix de son catalogue.
+centres.json : calculé par Clap à partir des 50 voix de son catalogue.

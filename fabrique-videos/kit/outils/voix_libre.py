@@ -739,7 +739,7 @@ def hauteur(w, sr):
     except Exception: return None
 
 
-GENRE = RACINE / 'voix-gratuites' / 'genre'   # reconnaître une voix d'homme ou de femme (empreinte de voix + 20 voix connues)
+GENRE = RACINE / 'voix-gratuites' / 'genre'   # reconnaître une voix d'homme ou de femme (empreinte de voix + 50 voix connues)
 _empreinte = None
 
 
@@ -763,7 +763,7 @@ def _fbank(y):
 
 def ecart_genre(w, sr):
     """> 0 : la voix sonne comme une femme, < 0 : comme un homme (écart d'empreinte avec les voix connues de Clap) ; None si
-    l'outil manque. Sur les 20 voix du catalogue : 20 bonnes réponses, écarts de 0,12 à 0,58 (essai du 1er décembre 2026)."""
+    l'outil manque. Sur les 50 voix du catalogue de 3.09 : 50 bonnes réponses, écart d'au moins 0,34 (essai du 9 décembre 2026)."""
     global _empreinte
     try:
         import numpy as np, onnxruntime as ort
@@ -1240,7 +1240,7 @@ def preparer_voix(compte, v, autre=False):
     x = fiche(compte, v)
     if not est_gratuite(compte, v) and est_gratuite(compte, v, catalogue_aussi=True): ranger_catalogue(compte, v); x = fiche(compte, v)
     elif x and x.get('catalogue') and any(y['id'] == v for y in catalogue()):
-        # une voix prête de Clap rangée avant 2.81, ou plus ancienne que celle du catalogue (2.95 : les 20 voix refaites) : la chaîne
+        # une voix prête de Clap rangée avant 2.81, ou plus ancienne que celle du catalogue (2.95 : les 20 voix refaites ; 3.09 : les 50 voix d'ElevenLabs) : la chaîne
         # reprend celle du catalogue, même nom et même rôle
         c = next(y for y in catalogue() if y['id'] == v)
         if x.get('modele') not in ('voxcpm2', MOTEUR) or (x.get('version') or 0) < (c.get('version') or 0):

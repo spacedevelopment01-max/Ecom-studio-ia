@@ -1,83 +1,15 @@
 [
  {
-  "id": "q-conteur",
-  "nom": "Le conteur",
-  "description": "Homme, la cinquantaine : grave, posé, il tient en haleine.",
-  "pour": "Histoires vraies, mystères, récits",
-  "genre": "homme",
-  "langue": "fr",
-  "creation": "Voix d'homme français d'une cinquantaine d'années, grave et posée, ton de conteur captivant, rythme lent avec des silences qui créent le suspense, accent français standard.",
-  "creation_eleven": "A French man in his fifties, a captivating storyteller. Deep, warm, slightly husky voice, calm and measured. He builds suspense with real pauses, lowers his voice almost to a whisper for the mysterious parts, then lets the words land with a hint of a smile. Intimate, like telling a true story by the fire at night. French from France, standard accent.",
-  "version": 3,
-  "atelier": {
-   "age": "mur",
-   "timbre": "grave",
-   "texture": "chaude",
-   "ton": "conteur",
-   "energie": "calme",
-   "debit": "lent",
-   "tics": [],
-   "accent": "standard"
-  }
- },
- {
-  "id": "q-ombre",
-  "nom": "L'ombre",
-  "description": "Homme : rauque, presque chuchoté, inquiétant.",
-  "pour": "Horreur, frissons",
-  "genre": "homme",
-  "langue": "fr",
-  "creation": "Voix d'homme français grave et rauque, presque chuchotée, lente et inquiétante, souffle audible, comme quelqu'un qui raconte une histoire d'horreur dans le noir, accent français standard.",
-  "creation_eleven": "A French man around forty with a dark, raspy, low voice, almost whispered. Slow and unsettling, he speaks close to the listener as if sharing a forbidden secret, long tense pauses, a cold breath on certain words, never shouting. Creepy horror storyteller. French from France, standard accent.",
-  "version": 3,
-  "atelier": {
-   "age": "adulte",
-   "timbre": "grave",
-   "texture": "rauque",
-   "ton": "inquietant",
-   "energie": "calme",
-   "debit": "lent",
-   "tics": [
-    "chuchote",
-    "pauses"
-   ],
-   "accent": "standard"
-  }
- },
- {
-  "id": "q-minuit",
-  "nom": "La dame de minuit",
-  "description": "Femme : douce, chuchotée, glaçante.",
-  "pour": "Horreur, légendes",
-  "genre": "femme",
-  "langue": "fr",
-  "creation": "Voix de femme française douce mais glaçante, chuchotée, très lente, comme une conteuse qui sait quelque chose de terrible, ton calme qui fait peur, accent français standard.",
-  "creation_eleven": "A French woman around forty, clearly feminine. Soft, velvety voice, whispered and calm, almost tender, which makes it chilling. She tells ghost stories slowly, close to the ear, with icy pauses and a faint sad smile in her voice, never shouting. French from France, standard accent.",
-  "version": 3,
-  "atelier": {
-   "age": "adulte",
-   "timbre": "medium",
-   "texture": "douce",
-   "ton": "mysterieux",
-   "energie": "calme",
-   "debit": "lent",
-   "tics": [
-    "chuchote",
-    "pauses"
-   ],
-   "accent": "standard"
-  }
- },
- {
   "id": "q-petillante",
-  "nom": "Pétillante",
-  "description": "Jeune femme : pétillante, souriante, pleine d’énergie.",
-  "pour": "Anecdotes, animaux, bonne humeur",
+  "nom": "L'animatrice pétillante",
+  "description": "Femme, la vingtaine : rapide, souriante, pleine d'entrain.",
+  "pour": "Tendances, découvertes, top 5, bonne humeur",
   "genre": "femme",
   "langue": "fr",
-  "creation": "Voix de jeune femme française pétillante et souriante, très énergique, rythme vif, ton enthousiaste et complice, comme une animatrice qui annonce une super nouvelle, accent français standard.",
-  "creation_eleven": "A young French woman in her mid-twenties, clearly feminine. Bubbly, sparkling and smiling voice, full of energy, you can hear her smile. She gets excited, speeds up, laughs a little, her voice goes up when she is amazed, then lands with warmth. Cheerful and natural, like a friend sharing an amazing discovery. French from France, standard accent.",
-  "version": 3,
+  "creation": "Voix de femme française : rapide, souriante, pleine d'entrain.",
+  "creation_eleven": "A real, natural human woman in her mid-twenties, a bright, quick, smiling and energetic voice, upbeat social media host. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
   "atelier": {
    "age": "jeune",
    "timbre": "aigu",
@@ -92,70 +24,230 @@
   }
  },
  {
-  "id": "q-raleur",
-  "nom": "Le râleur",
-  "description": "Homme : gouailleur, il râle et ça fait rire.",
-  "pour": "Humour décalé, gros mots permis",
-  "genre": "homme",
+  "id": "q-mysterieuse",
+  "nom": "La mystérieuse",
+  "description": "Femme, la trentaine : voix basse et feutrée, pleine de suspense.",
+  "pour": "Énigmes, légendes, mystères",
+  "genre": "femme",
   "langue": "fr",
-  "creation": "Voix d'homme français gouailleur, accent populaire, ton exaspéré et comique, rythme vif, comme un pote qui raconte une galère en râlant, grossier mais drôle.",
-  "creation_eleven": "A French man in his forties, a funny grumbler with street-smart Parisian banter (gouaille). Lively, slightly husky voice, he complains with exaggerated outrage, sighs loudly, raises his voice in disbelief, then drops a sarcastic punchline. Comic and warm, never really angry, the audience laughs with him. French from France, standard accent.",
-  "version": 3,
+  "creation": "Voix de femme française : voix basse et feutrée, pleine de suspense.",
+  "creation_eleven": "A real, natural human woman in her early thirties, a low, hushed, velvety and intriguing voice, speaks slowly with suspense. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
   "atelier": {
    "age": "adulte",
-   "timbre": "medium",
-   "texture": "rauque",
-   "ton": "raleur",
-   "energie": "vive",
-   "debit": "rapide",
+   "timbre": "grave",
+   "texture": "douce",
+   "ton": "mysterieux",
+   "energie": "calme",
+   "debit": "lent",
    "tics": [
-    "soupirs",
-    "exclamations"
+    "chuchote"
    ],
    "accent": "standard"
   }
  },
  {
-  "id": "q-epique",
-  "nom": "L'épique",
-  "description": "Homme : puissant et solennel, comme une bande-annonce de film.",
-  "pour": "Batailles, records, grands destins",
-  "genre": "homme",
+  "id": "q-conteuse",
+  "nom": "La conteuse douce",
+  "description": "Femme, la trentaine : alto chaude et ronde, tendre et posée.",
+  "pour": "Contes, histoires du soir, légendes",
+  "genre": "femme",
   "langue": "fr",
-  "creation": "Voix d'homme français puissante et profonde, ton épique et solennel, comme la bande-annonce d'un grand film historique, rythme ample, intensité qui monte, accent français standard.",
-  "creation_eleven": "A French man in his forties with a deep, powerful and solemn voice, like a blockbuster movie trailer narrator. Slow, majestic, intense, with dramatic pauses before the key words, rising power on the climax, a sense of destiny. Resonant chest voice, never shouting. French from France, standard accent.",
-  "reglages": {
-   "souffle": true
-  },
-  "version": 3,
+  "creation": "Voix de femme française : alto chaude et ronde, tendre et posée.",
+  "creation_eleven": "A real, natural human woman in her mid-thirties, a low, round, warm alto with a slightly breathy texture, slow and tender. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
   "atelier": {
-   "age": "mur",
+   "age": "adulte",
    "timbre": "grave",
    "texture": "chaude",
-   "ton": "epique",
-   "energie": "vive",
+   "ton": "conteur",
+   "energie": "calme",
    "debit": "lent",
    "tics": [],
    "accent": "standard"
   }
  },
  {
-  "id": "q-documentaire",
-  "nom": "La documentariste",
-  "description": "Femme, la quarantaine : claire, posée, passionnée.",
-  "pour": "Sciences, nature, explications",
+  "id": "q-journaliste",
+  "nom": "La journaliste",
+  "description": "Femme, la quarantaine : nette, précise, crédible.",
+  "pour": "Actualité, faits marquants, informations",
   "genre": "femme",
   "langue": "fr",
-  "creation": "Voix de femme française d'une quarantaine d'années, claire et posée, ton de documentaire passionné, diction nette, chaleureuse, accent français standard.",
-  "creation_eleven": "A French woman in her forties, clearly feminine. Clear, warm and composed voice, a passionate science and nature documentary narrator. She speaks with quiet wonder, a gentle smile in her voice, natural rhythm, lets a short silence hang before the amazing detail. Full and clean voice, no breathiness. French from France, standard accent.",
-  "reglages": {
-   "souffle": true
-  },
-  "version": 3,
+  "creation": "Voix de femme française : nette, précise, crédible.",
+  "creation_eleven": "A real, natural human woman in her around forty, a medium-high, crisp, slightly nasal and very articulate voice, fast, precise and neutral. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
   "atelier": {
    "age": "adulte",
    "timbre": "medium",
    "texture": "claire",
+   "ton": "documentaire",
+   "energie": "normale",
+   "debit": "rapide",
+   "tics": [],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-documentaire",
+  "nom": "La narratrice documentaire",
+  "description": "Femme, la quarantaine : contralto profonde, lente et solennelle.",
+  "pour": "Nature, sciences, documentaires",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française : contralto profonde, lente et solennelle.",
+  "creation_eleven": "A real, natural human woman in her mid-forties, a deep, dark and resonant contralto, very slow and solemn. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "grave",
+   "texture": "chaude",
+   "ton": "documentaire",
+   "energie": "calme",
+   "debit": "lent",
+   "tics": [],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-copine",
+  "nom": "La copine qui raconte",
+  "description": "Femme, la vingtaine : aiguë, pétillante, elle raconte comme à une amie.",
+  "pour": "Vie quotidienne, anecdotes, confidences",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française : aiguë, pétillante, elle raconte comme à une amie.",
+  "creation_eleven": "A real, natural human woman in her early twenties, a high-pitched, bubbly, slightly squeaky young voice with a fast chatty rhythm and a little vocal fry. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "jeune",
+   "timbre": "aigu",
+   "texture": "claire",
+   "ton": "complice",
+   "energie": "vive",
+   "debit": "rapide",
+   "tics": [
+    "exclamations"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-luxe",
+  "nom": "La voix luxe",
+  "description": "Femme, la trentaine : grave, fumée, très lente.",
+  "pour": "Publicités haut de gamme, mode, beauté",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française : grave, fumée, très lente.",
+  "creation_eleven": "A real, natural human woman in her mid-thirties, a smoky, low, husky voice, very slow and sensual, with long pauses. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "grave",
+   "texture": "soufflee",
+   "ton": "apaisant",
+   "energie": "calme",
+   "debit": "lent",
+   "tics": [
+    "pauses"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-coach",
+  "nom": "La coach",
+  "description": "Femme, la trentaine : dynamique, puissante, encourageante.",
+  "pour": "Sport, motivation, défis",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française : dynamique, puissante, encourageante.",
+  "creation_eleven": "A real, natural human woman in her around thirty, a dynamic, powerful and encouraging fitness coach voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "jeune",
+   "timbre": "medium",
+   "texture": "claire",
+   "ton": "survolte",
+   "energie": "survoltee",
+   "debit": "rapide",
+   "tics": [
+    "exclamations"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-zen",
+  "nom": "La chuchoteuse",
+  "description": "Femme, la vingtaine : murmurée, douce, apaisante.",
+  "pour": "Détente, relaxation, vidéos satisfaisantes",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française : murmurée, douce, apaisante.",
+  "creation_eleven": "A real, natural human woman in her late twenties, a soft, whispered, intimate and relaxing voice, very gentle. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "jeune",
+   "timbre": "medium",
+   "texture": "soufflee",
+   "ton": "apaisant",
+   "energie": "calme",
+   "debit": "lent",
+   "tics": [
+    "chuchote"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-enqueteuse",
+  "nom": "L'enquêtrice",
+  "description": "Femme, la quarantaine : sèche, froide, tendue.",
+  "pour": "Faits divers, affaires criminelles, polars",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française : sèche, froide, tendue.",
+  "creation_eleven": "A real, natural human woman in her around forty, a dry, cold, hard and clipped low-medium voice, slightly metallic, no warmth at all. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "medium",
+   "texture": "claire",
+   "ton": "mysterieux",
+   "energie": "calme",
+   "debit": "normal",
+   "tics": [
+    "pauses"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-prof-bienveillante",
+  "nom": "La prof bienveillante",
+  "description": "Femme, la trentaine : ronde, patiente, chantante.",
+  "pour": "Explications simples, astuces, école",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française : ronde, patiente, chantante.",
+  "creation_eleven": "A real, natural human woman in her late thirties, a soft, round, motherly medium voice with a gentle sing-song intonation. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "medium",
+   "texture": "douce",
    "ton": "documentaire",
    "energie": "normale",
    "debit": "normal",
@@ -164,20 +256,45 @@
   }
  },
  {
-  "id": "q-prof",
-  "nom": "Le prof passionné",
-  "description": "Homme, la trentaine : enthousiaste, il explique simplement.",
-  "pour": "Expliqué simplement, astuces",
-  "genre": "homme",
+  "id": "q-drole",
+  "nom": "La rieuse",
+  "description": "Femme, la vingtaine : aiguë, souriante, elle rit facilement.",
+  "pour": "Humour, anecdotes absurdes, animaux",
+  "genre": "femme",
   "langue": "fr",
-  "creation": "Voix masculine d'homme adulte d'environ trente-cinq ans, timbre grave à médium, enthousiaste et pédagogue, ton clair et vivant, comme un professeur qu'on adore écouter, accent français standard.",
-  "creation_eleven": "A French man in his thirties, a passionate teacher who makes science simple and fun. Warm, bright and lively voice, enthusiastic, he asks the listener questions, pauses to let them guess, then reveals the answer with a joyful burst. Friendly and clear, full clean voice, no breathiness. French from France, standard accent.",
-  "version": 3,
+  "creation": "Voix de femme française : aiguë, souriante, elle rit facilement.",
+  "creation_eleven": "A real, natural human woman in her late twenties, a high, bright, giggly and very expressive voice that laughs easily and naturally. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "jeune",
+   "timbre": "aigu",
+   "texture": "claire",
+   "ton": "joyeux",
+   "energie": "vive",
+   "debit": "rapide",
+   "tics": [
+    "rires"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-presentatrice",
+  "nom": "La présentatrice télé",
+  "description": "Femme, la trentaine : riche, assurée, voix de télévision.",
+  "pour": "Émissions, portraits, classements",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française : riche, assurée, voix de télévision.",
+  "creation_eleven": "A real, natural human woman in her mid-thirties, a polished, rich mezzo-soprano with strong projection, a classic broadcaster voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
   "atelier": {
    "age": "adulte",
    "timbre": "medium",
    "texture": "claire",
-   "ton": "savant",
+   "ton": "joyeux",
    "energie": "vive",
    "debit": "normal",
    "tics": [],
@@ -185,65 +302,137 @@
   }
  },
  {
-  "id": "q-copine",
-  "nom": "La copine",
-  "description": "Jeune femme : complice, comme une confidence entre amies.",
-  "pour": "Vie quotidienne, potins, confidences",
+  "id": "q-reveuse",
+  "nom": "La rêveuse",
+  "description": "Femme, la vingtaine : légère, aérienne, poétique.",
+  "pour": "Voyages, paysages, poésie",
   "genre": "femme",
   "langue": "fr",
-  "creation": "Voix de femme française d'environ vingt-cinq ans, complice et naturelle, ton de confidence entre amies, un peu malicieuse, rythme décontracté, accent français standard.",
-  "creation_eleven": "A young French woman in her late twenties, clearly feminine. Warm, playful and intimate voice, like telling a juicy secret to her best friend. Natural conversational rhythm, she lowers her voice for the secret part, giggles softly, uses little pauses and knowing intonations. Relaxed and real, clean voice. French from France, standard accent.",
-  "version": 3,
+  "creation": "Voix de femme française : légère, aérienne, poétique.",
+  "creation_eleven": "A real, natural human woman in her mid-twenties, a light, airy, poetic and dreamy voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
   "atelier": {
    "age": "jeune",
    "timbre": "medium",
    "texture": "douce",
-   "ton": "complice",
-   "energie": "normale",
-   "debit": "normal",
-   "tics": [
-    "rires"
-   ],
+   "ton": "emerveille",
+   "energie": "calme",
+   "debit": "lent",
+   "tics": [],
    "accent": "standard"
   }
  },
  {
-  "id": "q-drole",
-  "nom": "La drôle",
-  "description": "Femme, la trentaine : rieuse et malicieuse, un vrai sens du comique.",
-  "pour": "Humour, anecdotes absurdes, « tu préfères »",
+  "id": "q-rauque",
+  "nom": "La voix rauque",
+  "description": "Femme, la quarantaine : éraillée, forte, avec du caractère.",
+  "pour": "Témoignages, récits forts, franc-parler",
   "genre": "femme",
   "langue": "fr",
-  "creation": "Voix de femme française d'une trentaine d'années, timbre moyen à grave, légèrement rauque, clairement féminin ; comique née, malicieuse et expressive, petits rires dans la voix, intonations surprises et taquines, jamais aiguë ni enfantine, accent français standard.",
-  "creation_eleven": "A French woman in her thirties with a warm, medium-low, slightly husky voice, a natural comedian. Playful, mischievous and expressive, with comic timing, little laughs in the voice, surprised and teasing intonations. Not high-pitched, not childish, never shrill. French from France, standard accent.",
-  "version": 3,
+  "creation": "Voix de femme française : éraillée, forte, avec du caractère.",
+  "creation_eleven": "A real, natural human woman in her mid-forties, a husky, raspy, strong voice with a lot of character. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
   "atelier": {
    "age": "adulte",
    "timbre": "grave",
    "texture": "rauque",
-   "ton": "dejante",
-   "energie": "vive",
-   "debit": "irregulier",
+   "ton": "ironique",
+   "energie": "normale",
+   "debit": "normal",
    "tics": [
-    "rires"
+    "soupirs"
    ],
    "accent": "standard"
   }
  },
  {
-  "id": "q-ado",
-  "nom": "L'ado",
-  "description": "Jeune homme : décontracté, rapide, un brin moqueur.",
-  "pour": "Jeux vidéo, défis, tendances",
-  "genre": "homme",
+  "id": "q-cheffe",
+  "nom": "La cheffe gourmande",
+  "description": "Femme, la quarantaine : pétillante, rapide, passionnée de cuisine.",
+  "pour": "Cuisine, recettes, gourmandise",
+  "genre": "femme",
   "langue": "fr",
-  "creation": "Voix de jeune homme français d'environ dix-huit ans, décontractée et rapide, ton enjoué et un peu moqueur, langage de tous les jours, accent français standard.",
-  "creation_eleven": "A young French man around nineteen, clearly male. Relaxed, fast and playful voice, a bit cheeky and teasing, like a gamer reacting live on stream: quick rhythm, sudden excitement, mock disbelief, small laughs. Natural street-casual French, clean voice. French from France, standard accent.",
-  "version": 3,
+  "creation": "Voix de femme française : pétillante, rapide, passionnée de cuisine.",
+  "creation_eleven": "A real, natural human woman in her around forty, a bright, punchy, bubbly and very energetic chef voice, enthusiastic and fast, full of passion and gourmand joy, like a lively cooking show host. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
   "atelier": {
-   "age": "ado",
-   "timbre": "medium",
+   "age": "adulte",
+   "timbre": "aigu",
    "texture": "claire",
+   "ton": "joyeux",
+   "energie": "survoltee",
+   "debit": "rapide",
+   "tics": [
+    "exclamations"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-scientifique",
+  "nom": "La scientifique",
+  "description": "Femme, la trentaine : fine, rapide, précise.",
+  "pour": "Sciences, espace, inventions",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française : fine, rapide, précise.",
+  "creation_eleven": "A real, natural human woman in her mid-thirties, a thin, light and quick voice, slightly nasal, precise and a bit nerdy. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "aigu",
+   "texture": "nasillarde",
+   "ton": "savant",
+   "energie": "vive",
+   "debit": "rapide",
+   "tics": [],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-commentatrice",
+  "nom": "La commentatrice sportive",
+  "description": "Femme, la trentaine : survoltée, elle crie d'excitation.",
+  "pour": "Sport, courses, compétitions",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française : survoltée, elle crie d'excitation.",
+  "creation_eleven": "A real, natural human woman in her around thirty, an extremely energetic, loud, fast and breathless sports commentator, shouting with excitement, voice rising to ecstatic peaks, pure adrenaline. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "jeune",
+   "timbre": "aigu",
+   "texture": "claire",
+   "ton": "survolte",
+   "energie": "survoltee",
+   "debit": "rapide",
+   "tics": [
+    "exclamations",
+    "aigus"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-joueuse",
+  "nom": "La joueuse",
+  "description": "Femme, la vingtaine : grave, éraillée, piquante.",
+  "pour": "Jeux vidéo, défis, tendances",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française : grave, éraillée, piquante.",
+  "creation_eleven": "A real, natural human woman in her around twenty, a raspy, low-pitched, tomboyish young voice, punchy and sarcastic. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "jeune",
+   "timbre": "grave",
+   "texture": "rauque",
    "ton": "ironique",
    "energie": "vive",
    "debit": "rapide",
@@ -252,38 +441,390 @@
   }
  },
  {
-  "id": "q-flash",
-  "nom": "La voix d’actu",
-  "description": "Homme : direct et percutant, il explique l’actualité simplement.",
-  "pour": "Actualité, argent du quotidien, faits marquants",
-  "genre": "homme",
+  "id": "q-cinema",
+  "nom": "La voix de cinéma",
+  "description": "Femme, la quarantaine : très grave, puissante, dramatique.",
+  "pour": "Bandes-annonces, grands destins, récits épiques",
+  "genre": "femme",
   "langue": "fr",
-  "creation": "Voix d'homme français d'une trentaine d'années, directe et percutante, ton d'explication d'actualité sur les réseaux, phrases courtes et rythmées, questions au spectateur, voix nette et assurée, accent français standard.",
-  "reglages": {
-   "souffle": true
-  },
-  "version": 3,
+  "creation": "Voix de femme française : très grave, puissante, dramatique.",
+  "creation_eleven": "A real, natural human woman in her around forty, a very deep, powerful and commanding dark alto, dramatic and intense. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "grave",
+   "texture": "chaude",
+   "ton": "epique",
+   "energie": "normale",
+   "debit": "lent",
+   "tics": [
+    "pauses"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-mamie",
+  "nom": "La confidente",
+  "description": "Femme, la trentaine : fragile, soufflée, sincère.",
+  "pour": "Témoignages, souvenirs, tendresse",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française : fragile, soufflée, sincère.",
+  "creation_eleven": "A real, natural human woman in her early thirties, a fragile, breathy, slightly trembling soft voice, very close to the microphone. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
   "atelier": {
    "age": "adulte",
    "timbre": "medium",
-   "texture": "claire",
-   "ton": "documentaire",
-   "energie": "vive",
-   "debit": "rapide",
+   "texture": "soufflee",
+   "ton": "complice",
+   "energie": "calme",
+   "debit": "lent",
    "tics": [],
    "accent": "standard"
   }
  },
  {
-  "id": "q-commentateur",
-  "nom": "Le commentateur",
-  "description": "Homme : survolté, comme un commentateur de match.",
-  "pour": "Sport, courses, compétitions",
+  "id": "q-directrice",
+  "nom": "La directrice",
+  "description": "Femme, la cinquantaine : ferme, posée, autoritaire.",
+  "pour": "Argent, entreprise, conseils sérieux",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française : ferme, posée, autoritaire.",
+  "creation_eleven": "A real, natural human woman in her around fifty, a firm, authoritative and composed executive voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "mur",
+   "timbre": "medium",
+   "texture": "claire",
+   "ton": "documentaire",
+   "energie": "normale",
+   "debit": "normal",
+   "tics": [],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-voyageuse",
+  "nom": "La voyageuse",
+  "description": "Femme, la vingtaine : enthousiaste, chaleureuse, aventurière.",
+  "pour": "Voyages, pays, découvertes",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française : enthousiaste, chaleureuse, aventurière.",
+  "creation_eleven": "A real, natural human woman in her late twenties, an enthusiastic, warm and adventurous travel vlogger voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "jeune",
+   "timbre": "medium",
+   "texture": "claire",
+   "ton": "emerveille",
+   "energie": "vive",
+   "debit": "normal",
+   "tics": [
+    "exclamations"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-minuit",
+  "nom": "La conteuse d'horreur",
+  "description": "Femme, la trentaine : à demi chuchotée, froide, glaçante.",
+  "pour": "Horreur, frissons, légendes",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française : à demi chuchotée, froide, glaçante.",
+  "creation_eleven": "A real, natural human woman in her mid-thirties, a thin, airy and eerie half-whispered voice, cold and ghostly, very slow. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "aigu",
+   "texture": "soufflee",
+   "ton": "inquietant",
+   "energie": "calme",
+   "debit": "lent",
+   "tics": [
+    "chuchote",
+    "pauses"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-enfants",
+  "nom": "La voix des enfants",
+  "description": "Femme, la trentaine : aiguë, douce, chantante.",
+  "pour": "Histoires d'enfants, dessins animés, comptines",
+  "genre": "femme",
+  "langue": "fr",
+  "creation": "Voix de femme française : aiguë, douce, chantante.",
+  "creation_eleven": "A real, natural human woman in her early thirties, a high, sweet, sing-song and very animated voice, like a children's television host. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "aigu",
+   "texture": "douce",
+   "ton": "emerveille",
+   "energie": "vive",
+   "debit": "normal",
+   "tics": [
+    "exclamations"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-grave",
+  "nom": "La voix grave",
+  "description": "Homme, la quarantaine : baryton velouté, intime.",
+  "pour": "Récits, motivation, publicités",
   "genre": "homme",
   "langue": "fr",
-  "creation": "Voix d'homme français survoltée de commentateur sportif, très énergique, la voix qui monte dans l'action, rythme rapide, passion débordante, accent français standard.",
-  "creation_eleven": "A French man in his thirties, an over-excited live sports commentator. Loud, energetic and breathless with excitement, fast delivery that builds and builds, explodes on the big moment, then marvels. Passionate, fun, contagious energy, clean voice. French from France, standard accent.",
-  "version": 3,
+  "creation": "Voix d’homme française : baryton velouté, intime.",
+  "creation_eleven": "A real, natural human man in his mid-forties, a deep, warm, velvety baritone voice, relaxed and intimate. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "grave",
+   "texture": "chaude",
+   "ton": "complice",
+   "energie": "calme",
+   "debit": "lent",
+   "tics": [],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-raleur",
+  "nom": "Le copain blagueur",
+  "description": "Homme, la trentaine : complice, taquin, il rit facilement.",
+  "pour": "Humour, anecdotes, défis",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : complice, taquin, il rit facilement.",
+  "creation_eleven": "A real, natural human man in his around thirty, a playful, cheeky and friendly voice, a natural joker who laughs easily. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "jeune",
+   "timbre": "medium",
+   "texture": "claire",
+   "ton": "dejante",
+   "energie": "vive",
+   "debit": "rapide",
+   "tics": [
+    "rires"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-narrateur",
+  "nom": "Le narrateur documentaire",
+  "description": "Homme, la quarantaine : posé, profond, captivant.",
+  "pour": "Nature, histoire, documentaires",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : posé, profond, captivant.",
+  "creation_eleven": "A real, natural human man in his mid-forties, a composed, deep and captivating documentary narrator voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "grave",
+   "texture": "chaude",
+   "ton": "documentaire",
+   "energie": "calme",
+   "debit": "lent",
+   "tics": [],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-quiz",
+  "nom": "Le présentateur pêchu",
+  "description": "Homme, la vingtaine : énergique, rythmé, plein d'enthousiasme.",
+  "pour": "Quiz, astuces, tendances",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : énergique, rythmé, plein d'enthousiasme.",
+  "creation_eleven": "A real, natural human man in his late twenties, an energetic, punchy and enthusiastic social media host voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "jeune",
+   "timbre": "medium",
+   "texture": "claire",
+   "ton": "joyeux",
+   "energie": "survoltee",
+   "debit": "rapide",
+   "tics": [
+    "exclamations"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-flash",
+  "nom": "Le journaliste",
+  "description": "Homme, la quarantaine : net, neutre, crédible.",
+  "pour": "Actualité, argent du quotidien, faits marquants",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : net, neutre, crédible.",
+  "creation_eleven": "A real, natural human man in his around forty, a clear, crisp, neutral and credible news anchor voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "medium",
+   "texture": "claire",
+   "ton": "documentaire",
+   "energie": "normale",
+   "debit": "normal",
+   "tics": [],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-enqueteur",
+  "nom": "L'enquêteur",
+  "description": "Homme, la quarantaine : grave, tendu, captivant.",
+  "pour": "Affaires criminelles, faits divers, polars",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : grave, tendu, captivant.",
+  "creation_eleven": "A real, natural human man in his mid-forties, a low, serious, tense and gripping true crime voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "grave",
+   "texture": "rauque",
+   "ton": "mysterieux",
+   "energie": "calme",
+   "debit": "lent",
+   "tics": [
+    "pauses"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-conteur",
+  "nom": "Le conteur du soir",
+  "description": "Homme, la quarantaine : chaleureux, lent, rassurant.",
+  "pour": "Contes, histoires vraies, récits",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : chaleureux, lent, rassurant.",
+  "creation_eleven": "A real, natural human man in his around forty, a warm, slow and comforting bedtime storyteller voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "grave",
+   "texture": "douce",
+   "ton": "conteur",
+   "energie": "calme",
+   "debit": "lent",
+   "tics": [],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-pirate",
+  "nom": "Le pirate",
+  "description": "Homme, la quarantaine : rauque, tonitruant, il rit fort.",
+  "pour": "Aventures, trésors, histoires de marins",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : rauque, tonitruant, il rit fort.",
+  "creation_eleven": "A real, natural human man in his around forty, a raspy, loud, joyful and boisterous pirate voice who laughs heartily. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "grave",
+   "texture": "rauque",
+   "ton": "dejante",
+   "energie": "survoltee",
+   "debit": "irregulier",
+   "tics": [
+    "rires",
+    "exclamations"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-savant",
+  "nom": "Le savant passionné",
+  "description": "Homme, la trentaine : vif, curieux, plein d'émerveillement.",
+  "pour": "Expériences, sciences, inventions",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : vif, curieux, plein d'émerveillement.",
+  "creation_eleven": "A real, natural human man in his mid-thirties, a lively, curious and passionate scientist voice, full of wonder. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "medium",
+   "texture": "claire",
+   "ton": "savant",
+   "energie": "vive",
+   "debit": "rapide",
+   "tics": [
+    "exclamations"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-coach-h",
+  "nom": "Le coach",
+  "description": "Homme, la trentaine : puissant, intense, motivant.",
+  "pour": "Sport, motivation, dépassement",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : puissant, intense, motivant.",
+  "creation_eleven": "A real, natural human man in his mid-thirties, a powerful, motivating and intense coach voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "grave",
+   "texture": "claire",
+   "ton": "survolte",
+   "energie": "survoltee",
+   "debit": "rapide",
+   "tics": [
+    "exclamations"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-commentateur",
+  "nom": "Le commentateur sportif",
+  "description": "Homme, la trentaine : survolté, il explose d'excitation.",
+  "pour": "Sport, matchs, compétitions",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : survolté, il explose d'excitation.",
+  "creation_eleven": "A real, natural human man in his mid-thirties, an extremely energetic, loud, fast and breathless football commentator, shouting with excitement, voice exploding at the goal, pure adrenaline. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
   "atelier": {
    "age": "adulte",
    "timbre": "medium",
@@ -299,39 +840,43 @@
   }
  },
  {
-  "id": "q-enqueteuse",
-  "nom": "L'enquêtrice",
-  "description": "Femme, la trentaine : grave et calme, comme un polar.",
-  "pour": "Faits divers anciens, énigmes, polars",
-  "genre": "femme",
+  "id": "q-epique",
+  "nom": "La voix épique",
+  "description": "Homme, la quarantaine : très grave, puissante, solennelle.",
+  "pour": "Batailles, records, bandes-annonces",
+  "genre": "homme",
   "langue": "fr",
-  "creation": "Voix de femme française d'environ trente-cinq ans, grave et calme, ton de narratrice de polar, sobre et intense, rythme posé, accent français standard.",
-  "creation_eleven": "A French woman in her mid-thirties, clearly feminine, with a low, warm alto voice. Calm, measured and focused, like a detective narrating a crime mystery: quiet tension, precise words, short silences before each clue, a hint of irony. Clean, full voice, no breathiness. French from France, standard accent.",
-  "version": 3,
+  "creation": "Voix d’homme française : très grave, puissante, solennelle.",
+  "creation_eleven": "A real, natural human man in his mid-forties, a very deep, powerful and epic movie trailer voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
   "atelier": {
    "age": "adulte",
    "timbre": "grave",
-   "texture": "douce",
-   "ton": "mysterieux",
-   "energie": "calme",
-   "debit": "normal",
-   "tics": [],
+   "texture": "chaude",
+   "ton": "epique",
+   "energie": "normale",
+   "debit": "lent",
+   "tics": [
+    "pauses"
+   ],
    "accent": "standard"
   }
  },
  {
-  "id": "q-zen",
-  "nom": "La voix zen",
-  "description": "Femme : douce, lente, apaisante.",
-  "pour": "Hypnotique, détente, satisfaisant",
-  "genre": "femme",
+  "id": "q-chuchoteur",
+  "nom": "Le chuchoteur",
+  "description": "Homme, la trentaine : murmuré, grave, apaisant.",
+  "pour": "Détente, sommeil, vidéos satisfaisantes",
+  "genre": "homme",
   "langue": "fr",
-  "creation": "Voix de femme française douce et apaisante, très lente, presque murmurée, ton calme et enveloppant, comme pour une méditation, accent français standard.",
-  "creation_eleven": "A French woman in her thirties, clearly feminine. Very soft, slow and soothing voice, warm and gentle, like a guided relaxation for sleep. Long calm pauses, a smile in her voice, perfectly steady and peaceful. Smooth and clean, no audible breathing. French from France, standard accent.",
-  "version": 3,
+  "creation": "Voix d’homme française : murmuré, grave, apaisant.",
+  "creation_eleven": "A real, natural human man in his around thirty, a soft, whispered, deep and relaxing voice, very gentle. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
   "atelier": {
-   "age": "adulte",
-   "timbre": "medium",
+   "age": "jeune",
+   "timbre": "grave",
    "texture": "soufflee",
    "ton": "apaisant",
    "energie": "calme",
@@ -343,84 +888,20 @@
   }
  },
  {
-  "id": "q-pince",
-  "nom": "Le pince-sans-rire",
-  "description": "Homme, la trentaine : ironique, pince-sans-rire.",
-  "pour": "Humour, absurde, ironie",
+  "id": "q-ado",
+  "nom": "Le joueur",
+  "description": "Homme, la vingtaine : vif, expressif, rapide.",
+  "pour": "Jeux vidéo, défis, tendances",
   "genre": "homme",
   "langue": "fr",
-  "creation": "Voix d'homme français d'une trentaine d'années, flegmatique et ironique, ton pince-sans-rire, débit posé, un humour sec qui ne rit jamais de ses propres blagues, accent français standard.",
-  "creation_eleven": "A French man in his thirties with a dry, deadpan, ironic voice. Flat and calm on purpose, perfectly serious while saying absurd things, tiny pauses before the punchline, a barely hidden smile. Medium-low, clear and clean voice. Pince-sans-rire, like a stand-up comedian with a poker face. French from France, standard accent.",
-  "version": 3,
+  "creation": "Voix d’homme française : vif, expressif, rapide.",
+  "creation_eleven": "A real, natural human man in his early twenties, a lively, quick and expressive young gamer voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
   "atelier": {
-   "age": "adulte",
+   "age": "jeune",
    "timbre": "medium",
    "texture": "claire",
-   "ton": "ironique",
-   "energie": "calme",
-   "debit": "normal",
-   "tics": [
-    "pauses"
-   ],
-   "accent": "standard"
-  }
- },
- {
-  "id": "q-aventurier",
-  "nom": "L'aventurier",
-  "description": "Homme, la quarantaine : chaleureux et émerveillé.",
-  "pour": "Voyages, pays, explorations",
-  "genre": "homme",
-  "langue": "fr",
-  "creation": "Voix masculine d'homme d'une quarantaine d'années, timbre grave, chaude et énergique, ton d'aventurier qui raconte un voyage incroyable, plein d'émerveillement, accent français standard.",
-  "creation_eleven": "A French man in his forties, a warm and enthusiastic explorer telling his travels. Rich, warm baritone voice full of wonder, he relives the moment as he speaks, slows down to describe a breathtaking view, smiles in his voice, generous and captivating. Clean, full voice. French from France, standard accent.",
-  "version": 3,
-  "atelier": {
-   "age": "mur",
-   "timbre": "grave",
-   "texture": "chaude",
-   "ton": "emerveille",
-   "energie": "vive",
-   "debit": "normal",
-   "tics": [],
-   "accent": "standard"
-  }
- },
- {
-  "id": "q-conteuse",
-  "nom": "La conteuse",
-  "description": "Femme, la cinquantaine : chaleureuse et envoûtante.",
-  "pour": "Contes, mythes, légendes",
-  "genre": "femme",
-  "langue": "fr",
-  "creation": "Voix de femme française d'une cinquantaine d'années, chaleureuse et envoûtante, ton de conteuse au coin du feu, rythme lent et musical, accent français standard.",
-  "creation_eleven": "A French woman in her fifties, clearly feminine. Warm, rich and enchanting voice, a storyteller of fairy tales and myths. She draws the listener in, slows down on the magical moments, softens her voice to a near-whisper for secrets, with a gentle smile. Full and clean voice, no breathiness. French from France, standard accent.",
-  "version": 3,
-  "atelier": {
-   "age": "mur",
-   "timbre": "medium",
-   "texture": "chaude",
-   "ton": "conteur",
-   "energie": "calme",
-   "debit": "lent",
-   "tics": [],
-   "accent": "standard"
-  }
- },
- {
-  "id": "q-quiz",
-  "nom": "L'animateur",
-  "description": "Homme, la trentaine : dynamique, comme un animateur de jeu.",
-  "pour": "Quiz, vrai ou faux, jeux",
-  "genre": "homme",
-  "langue": "fr",
-  "creation": "Voix d'homme français de trente-cinq ans, timbre chaud et plein, médium grave, grand sourire dans la voix, animateur de jeu télévisé du samedi soir, articulation nette, énergie joyeuse et naturelle, accent français standard.",
-  "creation_eleven": "A French man in his thirties, a dynamic and charismatic game show host. Bright, smiling, punchy voice, lively rhythm, he teases the players, builds suspense before the answer, then celebrates with energy. Fun and warm, clean full voice. French from France, standard accent.",
-  "version": 3,
-  "atelier": {
-   "age": "adulte",
-   "timbre": "grave",
-   "texture": "chaude",
    "ton": "joyeux",
    "energie": "vive",
    "debit": "rapide",
@@ -431,23 +912,258 @@
   }
  },
  {
-  "id": "q-mamie",
-  "nom": "Mamie",
-  "description": "Femme âgée : tendre et malicieuse.",
-  "pour": "Astuces, souvenirs, tendresse",
-  "genre": "femme",
+  "id": "q-chef",
+  "nom": "Le chef cuisinier",
+  "description": "Homme, la quarantaine : généreux, tonitruant, passionné de cuisine.",
+  "pour": "Cuisine, recettes, produits du terroir",
+  "genre": "homme",
   "langue": "fr",
-  "creation": "Voix de femme française d'environ soixante-quinze ans, tendre et malicieuse, ton de grand-mère qui partage ses secrets, rythme posé, accent français standard.",
-  "version": 3,
+  "creation": "Voix d’homme française : généreux, tonitruant, passionné de cuisine.",
+  "creation_eleven": "A real, natural human man in his mid-forties, a loud, warm, booming and very energetic chef voice, enthusiastic and fast, full of passion, like a lively cooking show host in a busy kitchen. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
   "atelier": {
-   "age": "age",
+   "age": "adulte",
+   "timbre": "grave",
+   "texture": "chaude",
+   "ton": "joyeux",
+   "energie": "survoltee",
+   "debit": "rapide",
+   "tics": [
+    "exclamations"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-prof",
+  "nom": "Le prof sympa",
+  "description": "Homme, la trentaine : clair, patient, amical.",
+  "pour": "Expliqué simplement, astuces, école",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : clair, patient, amical.",
+  "creation_eleven": "A real, natural human man in his late thirties, a clear, friendly and patient teacher voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
    "timbre": "medium",
-   "texture": "chevrotante",
+   "texture": "chaude",
+   "ton": "documentaire",
+   "energie": "normale",
+   "debit": "normal",
+   "tics": [],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-ombre",
+  "nom": "Le conteur d'horreur",
+  "description": "Homme, la quarantaine : sombre, lent, inquiétant.",
+  "pour": "Horreur, frissons, maisons hantées",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : sombre, lent, inquiétant.",
+  "creation_eleven": "A real, natural human man in his around forty, a slow, dark, unsettling and chilling horror storyteller voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "grave",
+   "texture": "rauque",
+   "ton": "inquietant",
+   "energie": "calme",
+   "debit": "lent",
+   "tics": [
+    "chuchote",
+    "pauses"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-aventurier",
+  "nom": "Le voyageur",
+  "description": "Homme, la trentaine : enthousiaste, chaleureux, curieux.",
+  "pour": "Voyages, villes, explorations",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : enthousiaste, chaleureux, curieux.",
+  "creation_eleven": "A real, natural human man in his around thirty, an enthusiastic, warm and curious travel vlogger voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "jeune",
+   "timbre": "medium",
+   "texture": "claire",
+   "ton": "emerveille",
+   "energie": "vive",
+   "debit": "normal",
+   "tics": [
+    "exclamations"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-gentleman",
+  "nom": "Le gentleman",
+  "description": "Homme, la quarantaine : élégant, lent, raffiné.",
+  "pour": "Publicités haut de gamme, montres, parfums",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : élégant, lent, raffiné.",
+  "creation_eleven": "A real, natural human man in his around forty, an elegant, slow, refined and suave voice for luxury advertising. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "grave",
+   "texture": "douce",
    "ton": "complice",
    "energie": "calme",
    "debit": "lent",
    "tics": [
+    "pauses"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-patron",
+  "nom": "Le patron",
+  "description": "Homme, la cinquantaine : ferme, direct, assuré.",
+  "pour": "Entreprise, argent, réussite",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : ferme, direct, assuré.",
+  "creation_eleven": "A real, natural human man in his around fifty, a firm, assured, authoritative business leader voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "mur",
+   "timbre": "grave",
+   "texture": "claire",
+   "ton": "documentaire",
+   "energie": "normale",
+   "debit": "normal",
+   "tics": [],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-decontracte",
+  "nom": "Le jeune décontracté",
+  "description": "Homme, la vingtaine : naturel, détendu, sympathique.",
+  "pour": "Bons plans, restaurants, vidéos courtes",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : naturel, détendu, sympathique.",
+  "creation_eleven": "A real, natural human man in his early twenties, a natural, laid-back, casual and friendly young voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "jeune",
+   "timbre": "medium",
+   "texture": "claire",
+   "ton": "complice",
+   "energie": "normale",
+   "debit": "normal",
+   "tics": [],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-philosophe",
+  "nom": "Le philosophe",
+  "description": "Homme, la cinquantaine : calme, profond, sage.",
+  "pour": "Réflexions, citations, développement personnel",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : calme, profond, sage.",
+  "creation_eleven": "A real, natural human man in his around fifty, a calm, deep, thoughtful and wise voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "mur",
+   "timbre": "grave",
+   "texture": "douce",
+   "ton": "apaisant",
+   "energie": "calme",
+   "debit": "lent",
+   "tics": [
+    "pauses"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-bricoleur",
+  "nom": "Le bricoleur",
+  "description": "Homme, la quarantaine : simple, bon vivant, joyeux.",
+  "pour": "Bricolage, tutoriels, astuces de la maison",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : simple, bon vivant, joyeux.",
+  "creation_eleven": "A real, natural human man in his around forty, a simple, friendly, down-to-earth and cheerful handyman voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "medium",
+   "texture": "chaude",
+   "ton": "joyeux",
+   "energie": "normale",
+   "debit": "normal",
+   "tics": [],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-pince",
+  "nom": "Le timide drôle",
+  "description": "Homme, la vingtaine : hésitant, attachant, il rit nerveusement.",
+  "pour": "Humour, inventions absurdes, autodérision",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : hésitant, attachant, il rit nerveusement.",
+  "creation_eleven": "A real, natural human man in his late twenties, a shy, hesitant, endearing and funny voice who laughs nervously. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "jeune",
+   "timbre": "medium",
+   "texture": "claire",
+   "ton": "ironique",
+   "energie": "normale",
+   "debit": "irregulier",
+   "tics": [
     "rires"
+   ],
+   "accent": "standard"
+  }
+ },
+ {
+  "id": "q-heros",
+  "nom": "Le héros",
+  "description": "Homme, la trentaine : noble, fort, inspirant.",
+  "pour": "Récits épiques, légendes, grands destins",
+  "genre": "homme",
+  "langue": "fr",
+  "creation": "Voix d’homme française : noble, fort, inspirant.",
+  "creation_eleven": "A real, natural human man in his mid-thirties, a noble, strong, brave and inspiring heroic voice. Natural breathing and lively, varied intonation, never monotone, never robotic. Speaks French with a natural accent from France and clear pronunciation. Recorded close to a quality microphone, clean studio sound, no background noise, no music.",
+  "version": 4,
+  "source": "elevenlabs",
+  "atelier": {
+   "age": "adulte",
+   "timbre": "grave",
+   "texture": "claire",
+   "ton": "epique",
+   "energie": "vive",
+   "debit": "normal",
+   "tics": [
+    "exclamations"
    ],
    "accent": "standard"
   }
