@@ -2249,7 +2249,7 @@ let materielVoix = null, installVoix = null, installSecours = null, installCosy 
 /** les langues que Qwen ne parle pas : la voix gratuite de secours (Chatterbox, outils/voix_secours.py) */
 const LANGUES_SECOURS = ['ar', 'da', 'el', 'fi', 'he', 'hi', 'ms', 'nl', 'no', 'pl', 'sv', 'sw', 'tr'];
 function installerSecours() {
-	if (installSecours) return;
+	if (majEnCours() || installSecours) return;
 	journal('voix gratuite des autres langues : installation');
 	installSecours = spawn(PY, [VOIX_LIBRE, '--installer-secours'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
 	installSecours.on('error', () => { installSecours = null; }); installSecours.on('close', (code) => { journal('voix des autres langues : finie', code); installSecours = null; });
@@ -2259,12 +2259,13 @@ function installerSecours() {
  *  qu'elle n'est pas là (ou si elle échoue), Qwen lit comme avant : rien n'attend jamais après elle. */
 let cosyEssaye = false;
 function installerCosy(forcer = false) {
-	if (installCosy || installVoix || !voixLibrePrete() || !materielVoix?.cosy_possible) return;
+	if (majEnCours() || installCosy || installVoix || !voixLibrePrete() || !materielVoix?.cosy_possible) return;
 	const x = json(FICHIER_VOIX_LIBRE, {}).cosy || {};
 	// 3.09 : une installation d'avant (sans `poids`) reçoit le nouveau cerveau, une fois par démarrage, sans s'arrêter de lire
 	const aJour = x.etat === 'prete' && (x.poids === 'rl' || (x.mise_a_jour?.etat === 'en_cours' && x.mise_a_jour.pid && vivant(x.mise_a_jour.pid)) || cosyEssaye);
 	if (aJour || x.etat === 'impossible' || (x.etat === 'installation' && x.pid && vivant(x.pid))) return;
 	if (x.etat === 'erreur' && !forcer && cosyEssaye) return;   // une installation ratée ne se relance seule qu'une fois par démarrage
+	if (x.etat === 'erreur' && !forcer && x.trop_lente) return;   // 3.10 : trop lente sur cet ordinateur : seulement à la demande du client
 	cosyEssaye = true;
 	journal('voix qui joue le texte : installation');
 	installCosy = spawn(PY, [VOIX_LIBRE, '--installer-cosy'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
@@ -2373,8 +2374,28 @@ const voixLibrePrete = () => { const f = json(FICHIER_VOIX_LIBRE, {}); return f.
 const reglagesDe = (c) => json(path.join(dossier(c), 'reglages.json'), json(path.join(D, 'reglages.json'), {}));
 /** la voix de la chaîne est une voix gratuite (rien à payer) */
 const voixGratuite = (c) => reglagesDe(c).voix?.moteur === 'qwen';
+/** 3.10 « la mise à jour ne peut pas se faire car il installe le logiciel voix » (le propriétaire, chez une cliente, 9 décembre
+ *  2026) : une installation de voix (plusieurs Go, ou un essai coincé) ne bloque plus la mise à jour. Elle est coupée, notée
+ *  ici, et reprend toute seule au redémarrage (ce qui est déjà téléchargé reste), ou tout de suite si la mise à jour échoue. */
+const FICHIER_REPRENDRE = path.join(D, 'installations-a-reprendre.json');
+function couperInstallations() {
+	const R = {voix: !!installVoix, secours: !!installSecours, cosy: !!installCosy};
+	if (!R.voix && !R.secours && !R.cosy) return false;
+	try { ecrireJson(FICHIER_REPRENDRE, R); } catch {}
+	for (const p of [installVoix, installSecours, installCosy]) if (p) tuer(p);
+	journal('mise à jour : installations de voix coupées, elles reprendront', JSON.stringify(R));
+	return true;
+}
+function reprendreInstallations() {
+	const R = json(FICHIER_REPRENDRE, null); if (!R) return false;
+	try { fs.rmSync(FICHIER_REPRENDRE, {force: true}); } catch {}
+	journal('installations de voix reprises', JSON.stringify(R));
+	if (R.secours) installerSecours();
+	if (R.voix && !voixLibrePrete()) installerVoixLibre(); else installerCosy();
+	return true;
+}
 function installerVoixLibre() {
-	if (installVoix || voixLibrePrete()) return;
+	if (majEnCours() || installVoix || voixLibrePrete()) return;
 	journal('voix gratuite : installation' + (voixLibreAncienne() ? ' (remplace VoxCPM2)' : ''));
 	installVoix = spawn(PY, [VOIX_LIBRE, '--installer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
 	installVoix.on('error', (e) => { journal('voix gratuite :', String(e)); installVoix = null; });
@@ -2431,7 +2452,6 @@ let atelierEnCours = null;
 function occupation() {
 	if (atelierEnCours) return 'crée une voix';
 	if (maVoixEnCours.size) return 'copie ta voix';
-	if (installVoix || installSecours || installCosy) return 'installe la voix gratuite';
 	if (reparationEnCours) return 'répare son moteur vidéo';
 	if (chef.postes.size) return 'travaille sur tes vidéos';
 	if (musiquesEnCours.size) return 'remonte une de tes vidéos';
@@ -2789,7 +2809,7 @@ Object.assign(routes, {
 		const {forcer} = await corpsJson(req).catch(() => ({}));
 		const occupe = occupation();
 		if (occupe) {
-			const forcable = !atelierEnCours && !maVoixEnCours.size && !installVoix && !installSecours && !installCosy && !reparationEnCours;
+			const forcable = !atelierEnCours && !maVoixEnCours.size && !reparationEnCours;
 			const paye = [...chef.postes.values()].some((x) => x.travail?.id && paiementEnCours(x.travail.id));
 			if (!forcer || !forcable || paye) return envoyer(res, 409, JSON.stringify({occupe: `Clap ${occupe} en ce moment.`, forcable: forcable && !paye,
 				message: paye ? 'ElevenLabs finit une voix payée (quelques secondes) : réessaie dans un instant.' : forcable ? '' : `Clap ${occupe} en ce moment : la mise à jour le couperait. Attends qu’il ait fini (ou arrête ce travail), puis clique de nouveau.`}));
@@ -2798,6 +2818,7 @@ Object.assign(routes, {
 			journal('mise à jour forcée : travaux coupés, ils reprendront', [...chef.postes.values()].map((x) => x.travail?.type).join(','));
 			await pause(2000);
 		}
+		if (couperInstallations()) await pause(2000);   // 3.10 : une installation de voix reprendra après le redémarrage
 		maj.travail = {statut: 'en_cours', message: 'Téléchargement de la nouvelle version…', depuis: new Date().toISOString()};
 		let sortie = '';
 		const pr = spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), p.url, p.sha256], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
@@ -2805,7 +2826,7 @@ Object.assign(routes, {
 		pr.stderr.on('data', (b) => (sortie += b));
 		pr.on('close', (code) => { maj.travail = code === 0 ? {statut: 'faite', fin: Date.now(), message: 'Nouvelle version installée. Clap redémarre tout seul : la page se recharge dans quelques secondes. Si elle ne bouge pas d’ici une minute : « Quitter Clap » ci-dessous, puis rouvre Clap avec son icône.'}
 			: {statut: 'erreur', message: motMaj(sortie) + ' Relance « Lancer Clap » et réessaie ; si ça recommence, écris-nous à shortsclap@gmail.com (Coulisses › Aide › Écrire au support).'}; journal('mise à jour', code, sortie.slice(-500));
-			if (code !== 0) chef.coupe = false; else setTimeout(() => { chef.coupe = false; }, 5 * 60000); });
+			if (code !== 0) { chef.coupe = false; reprendreInstallations(); } else setTimeout(() => { chef.coupe = false; reprendreInstallations(); }, 5 * 60000); });
 		envoyer(res, 200, JSON.stringify(etatMaj()));
 	},
 });
@@ -3049,7 +3070,7 @@ const serveur = http.createServer(async (req, res) => {
 	moteur.travail = 'reparation'; moteur.depuis = new Date().toISOString();
 	// une voix gratuite VoxCPM2 (2.81 à 2.89) : Qwen s'installe tout seul, gratuitement, à la place (2.90). Les voix déjà faites
 	// restent telles quelles : Qwen les imite. VoxCPM2 est retiré du disque une fois la première phrase de Qwen réussie.
-	setTimeout(() => lireMaterielVoix().then(() => { if (voixLibreAncienne() && !materielVoix?.impossible) installerVoixLibre(); else installerCosy(); }), 4000);
+	setTimeout(() => lireMaterielVoix().then(() => { if (reprendreInstallations()) return; if (voixLibreAncienne() && !materielVoix?.impossible) installerVoixLibre(); else installerCosy(); }), 4000);
 	let demarre = false; const moteurDemarrage = () => { if (demarre) return; demarre = true; moteur.travail = null; lancerReparation({force: true}); };
 	try { spawn(PY, [path.join(RACINE, 'outils', 'mise_a_jour.py'), '--completer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'}).on('error', moteurDemarrage).on('close', moteurDemarrage); } catch { moteurDemarrage(); }
 	if (CHEF) {

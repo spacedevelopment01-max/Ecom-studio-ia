@@ -400,7 +400,7 @@ def installer_cosy():
                f'Cet ordinateur a {M["ram_go"] or "?"} Go de mémoire vive : il en faut 8 pour la voix qui joue le texte. Ta voix gratuite continue comme avant.')
         ecrire_cosy(etat='impossible', erreur=msg, pid=None); print(msg); sys.exit(2)
     ecrire_cosy(etat='installation', pid=os.getpid(), erreur=None, detail=None, etape='Je prépare', pourcent=1, debut=time.strftime('%Y-%m-%dT%H:%M:%S'),
-                telechargement=None, essai_debut=None, taille_go=round(COSY_TAILLE_GO + 1.5, 1))
+                telechargement=None, essai_debut=None, trop_lente=None, taille_go=round(COSY_TAILLE_GO + 1.5, 1))
     try:
         dossier = _cache_hf() / ('models--' + COSY_MODELE.replace('/', '--'))
         deja = _taille_dossier(dossier) / 2**30
@@ -434,6 +434,9 @@ def installer_cosy():
         v = essai_cosy(chemin)
         ecrire_cosy(etat='prete', etape='Prête', pourcent=100, vitesse=v, pid=None, fin=time.strftime('%Y-%m-%dT%H:%M:%S'), poids='rl')
         print(f'Voix qui joue le texte installée. Vitesse mesurée : {v} secondes de calcul par seconde de voix.')
+    except CosyTropLente as x:   # jamais relancée toute seule (le serveur le voit à `trop_lente`) ; le bouton « Réessayer » reste
+        ecrire_cosy(etat='erreur', erreur=MSG_COSY_LENTE, detail=str(x), trop_lente=True, pid=None)
+        print(MSG_COSY_LENTE); sys.exit(3)
     except Exception as x:
         d = str(x)[-800:]
         msg = (MSG_MEMOIRE if MANQUE_MEMOIRE.search(d) or isinstance(x, MemoryError) else
@@ -489,9 +492,13 @@ class CosyErreur(RuntimeError):
     pass
 
 
+class CosyTropLente(CosyErreur):
+    """3.10 : l'essai de l'installation a dépassé sa limite de temps : cet ordinateur est trop lent pour CosyVoice"""
+
+
 class Cosy:
     """CosyVoice, lancé une fois dans son propre Python ; il reçoit les morceaux un par un (outils/voix_cosy.py --serveur)"""
-    def __init__(self, chemin=None):
+    def __init__(self, chemin=None, limite=None):
         chemin = chemin or (lire_etat().get('cosy') or {}).get('chemin')
         if not PY_COSY.exists() or not chemin: raise CosyErreur('la voix qui joue le texte n’est pas installée')
         D.mkdir(exist_ok=True); j = D / 'voix-cosy.log'
@@ -502,12 +509,27 @@ class Cosy:
         self.journal.write(f'\n——— {time.strftime("%Y-%m-%d %H:%M:%S")}\n'); self.journal.flush()
         self.p = subprocess.Popen([str(PY_COSY), str(RACINE / 'outils' / 'voix_cosy.py'), '--serveur', str(chemin)], stdin=subprocess.PIPE,
                                   stdout=subprocess.PIPE, stderr=self.journal, text=True, encoding='utf-8', bufsize=1,
-                                  env={**os.environ, 'HF_HUB_OFFLINE': '1', 'PYTHONIOENCODING': 'utf-8', 'PYTHONWARNINGS': 'ignore'})
+                                  env={**os.environ, 'HF_HUB_OFFLINE': '1', 'PYTHONIOENCODING': 'utf-8', 'PYTHONWARNINGS': 'ignore'},
+                                  start_new_session=bool(limite) and os.name != 'nt')
+        # 3.10 : une limite de temps (l'essai de l'installation) : au-delà, le programme est coupé au lieu de tourner sans fin
+        self.trop_long, self._minuterie = False, None
+        if limite:
+            import threading
+            def couper():   # le programme et ses enfants (sous Windows, le python d'un environnement en lance un second)
+                self.trop_long = True
+                try:
+                    if os.name == 'nt': subprocess.run(['taskkill', '/pid', str(self.p.pid), '/T', '/F'], capture_output=True, timeout=60)
+                    else: os.killpg(self.p.pid, 9)
+                except Exception: pass
+                try: self.p.kill()
+                except Exception: pass
+            self._minuterie = threading.Timer(limite, couper); self._minuterie.daemon = True; self._minuterie.start()
         self._lire(); self.n = 0; self.calcul = 0.0
 
     def _lire(self):
         while True:
             l = self.p.stdout.readline()
+            if not l and self.trop_long: raise CosyTropLente('la voix qui joue le texte a dépassé le temps permis')
             if not l: raise CosyErreur('la voix qui joue le texte s’est arrêtée (voir donnees/voix-cosy.log)')
             try: return json.loads(l)
             except Exception: continue
@@ -534,6 +556,7 @@ class Cosy:
         return w, sr
 
     def fermer(self):
+        if self._minuterie: self._minuterie.cancel()
         try: self.p.stdin.close(); self.p.wait(timeout=30)
         except Exception:
             try: self.p.kill()
@@ -736,14 +759,24 @@ def modal_choisi(dossier):
     return (e.get('videos') or {}).get(pathlib.Path(dossier).name, {}).get('voix_modal') is True
 
 
+# 3.10 « ça bouge pas de 93 % » (le propriétaire, chez une cliente, 9 décembre 2026) : l'essai qui finit l'installation n'avait
+# pas de limite de temps ; sur un ordinateur trop lent il tournait sans fin, et bloquait la mise à jour. Une phrase de quelques
+# secondes ne prend que quelques minutes, même sur un petit processeur : au-delà de 20 minutes (le temps d'attendre son tour
+# n'est pas compté), CosyVoice ne pourrait de toute façon pas lire une vidéo, et Qwen continue de lire comme avant.
+ESSAI_COSY_MAX = 20 * 60
+MSG_COSY_LENTE = ('La voix qui joue le texte est trop lente sur cet ordinateur : son essai a dépassé 20 minutes pour une seule phrase. '
+                  'Ta voix gratuite continue comme avant, sans les tons. En reliant Modal (Coulisses › La voix), tes voix peuvent jouer le ton.')
+
+
 def essai_cosy(chemin):
-    """lit une phrase avec une voix prête de Clap (le conteur) et mesure le temps de calcul par seconde de voix"""
+    """lit une phrase avec une voix prête de Clap (le conteur) et mesure le temps de calcul par seconde de voix (20 minutes au
+    plus, chargement compris)"""
     E = D / 'voix-libre-essai'; E.mkdir(parents=True, exist_ok=True)
     systeme.tour('voix', 'essai de la voix qui joue le texte')   # jamais en même temps qu'une voix de vidéo : la mémoire ne suffirait pas
     C = CATALOGUE / 'q-conteur'; ref = E / 'reference-cosy.flac'
     shutil.copyfile(C / 'reference.flac', ref)
     phrase = (C / 'reference.txt').read_text(encoding='utf-8').strip()
-    S = Cosy(chemin)
+    S = Cosy(chemin, limite=ESSAI_COSY_MAX)
     try:
         S.preparer([(ref, phrase)])
         w, sr = S.dire('Et voici la même voix, sur une autre phrase, pour vérifier que tout marche.', ref, phrase)

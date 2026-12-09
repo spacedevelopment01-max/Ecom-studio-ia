@@ -262,7 +262,7 @@ print(json.dumps(res))`));
     expect(S).toContain("installVoix = null; lireMaterielVoix().then(() => installerCosy()); });");
     expect(S).toContain("else installerCosy(); }), 4000);");
     expect(S).toContain("if (x.etat === 'erreur' && !forcer && cosyEssaye) return;");
-    expect(S).toContain("if (installVoix || installSecours || installCosy) return 'installe la voix gratuite';");
+    // 3.10 : une installation de voix ne bloque plus la mise à jour (coupée, puis reprise : tests/clap-310)
     const att = S.slice(S.indexOf("function voixEnChangement()"), S.indexOf("function attendVoixGratuite"));
     expect(att).not.toMatch(/installCosy|cosy/);
   });
