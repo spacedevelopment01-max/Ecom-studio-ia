@@ -133,7 +133,9 @@ def poids_llm(f):
 
 
 class Lecteur:
-    def __init__(self, dossier):
+    def __init__(self, dossier, econome=True):
+        """econome : les poids lus sans copie en mémoire (l'ordinateur du client) ; sur une carte graphique (Modal, 3.09), lus
+        normalement"""
         _preparer_python()
         import torch, onnxruntime
         # sans l'outil d'analyse de la voix (les empreintes sont prêtes), et les poids lus sans copie en mémoire
@@ -142,8 +144,8 @@ class Lecteur:
         # les poids restent dans leur fichier (lus à la demande) au lieu d'être recopiés : 3 Go de mémoire occupée au lieu de 4,2,
         # et 4,3 Go au plus fort au lieu de 6,3 (mesuré le 7 décembre 2026)
         _tl, _lsd = torch.load, torch.nn.Module.load_state_dict
-        torch.load = lambda f, *a, **k: _tl(poids_llm(f), *a, **{**k, 'mmap': True}) if str(f).endswith(('llm.pt', 'flow.pt', 'hift.pt')) else _tl(f, *a, **k)
-        torch.nn.Module.load_state_dict = lambda self, sd, strict=True, assign=False: _lsd(self, sd, strict=strict, assign=True)
+        torch.load = lambda f, *a, **k: _tl(poids_llm(f), *a, **({**k, 'mmap': True} if econome else k)) if str(f).endswith(('llm.pt', 'flow.pt', 'hift.pt')) else _tl(f, *a, **k)
+        if econome: torch.nn.Module.load_state_dict = lambda self, sd, strict=True, assign=False: _lsd(self, sd, strict=strict, assign=True)
         # le cerveau du modèle (un petit Qwen) est construit vide : ses vrais poids sont dans llm.pt. Ses poids d'origine
         # (environ 1 Go) ne sont donc ni téléchargés ni chargés
         import transformers

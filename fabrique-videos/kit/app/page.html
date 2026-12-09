@@ -1292,6 +1292,14 @@ const A = {
 	installerSecours: async () => {
 		if (!(await confirmer({titre: 'Installer la voix gratuite de ta langue ?', texte: 'Je télécharge environ 4,5 Go, une seule fois, puis je fais un essai. Gratuit.', oui: 'Oui, installe-la'}))) return;
 		const j = await poster('/api/voix-libre/installer', {secours: true}); if (!j.erreur) dire('C’est parti : j’installe la voix gratuite de ta langue.'); },
+	relierModal: async () => {
+		const id = String($('#modal_id')?.value || '').trim(), secret = String($('#modal_secret')?.value || '').trim();
+		if (!id) return $('#modal_id')?.focus(); if (!secret) return $('#modal_secret')?.focus();
+		const j = await poster('/api/modal', {id, secret}); if (!j.erreur) { $('#modal_id').value = ''; $('#modal_secret').value = ''; dire('C’est parti : je relie ton compte Modal.'); } },
+	relierModalEncore: async () => { const j = await poster('/api/modal/relier', {}); if (!j.erreur) dire('C’est reparti : je relie ton compte Modal.'); },
+	delierModal: async () => {
+		if (!(await confirmer({titre: 'Délier Modal ?', texte: 'Tes voix se feront de nouveau sur ton ordinateur. J’efface tes deux codes de Clap ; ton compte Modal, lui, reste tel quel.', oui: 'Oui, délie-le'}))) return;
+		const j = await poster('/api/modal/delier', {}); if (!j.erreur) dire('Modal est délié : tes voix se font sur ton ordinateur.'); },
 	installerCosy: async () => {
 		const j = await poster('/api/voix-libre/installer', {cosy: true}); if (!j.erreur) dire('C’est reparti : ta voix gratuite apprend à jouer le texte.'); },
 	persoRegler: (b) => { const c = persoEdite(); if (!c) return; c[b.dataset.k] = b.dataset.v; afficher(true); },
@@ -2556,6 +2564,7 @@ function groupesVoix(L) {
 function logicielVoix(V) {
 	const grand = /1\.7B/.test(String(V.modele || '')), ou = V.appareil === 'carte' ? 'sur ta carte graphique' : 'sur le processeur';
 	// 2.95 : CosyVoice 3 lit les vidéos quand il est installé ; Qwen3-TTS crée les voix (et lit le portugais)
+	if (V.modal?.reliee) return 'Voix gratuite : CosyVoice 3 lit tes vidéos et joue le ton, sur une carte graphique de Modal (sinon sur ton ordinateur).';
 	if (V.cosy?.prete) return `Voix gratuite : CosyVoice 3 lit tes vidéos et joue le ton, Qwen3-TTS crée les voix, ${ou}.`;
 	return `Voix gratuite : Qwen3-TTS, ${grand ? 'grande' : 'petite'} version, ${ou}.`;
 }
@@ -2565,6 +2574,30 @@ function blocCosy(V) {
 	if (X.en_cours) return `<div class="voix-gratuite"><b>Ta voix gratuite apprend à jouer le texte…</b><p class="note">Bientôt, elle saura chuchoter, crier, être joyeuse ou triste quand ton histoire le demande, avec les mêmes voix. En attendant, elle lit comme avant. ${h(X.etape || '')}.</p>${barreAv({pct: Math.max(1, Math.min(99, X.pourcent || 0)), restant_s: X.restant_s, texte: texteInstallVoix(X)})}${noteEssaiLong(X)}</div>`;
 	if (X.etat === 'erreur' && X.possible) return `<div class="voix-gratuite"><b>Ta voix gratuite n’a pas fini d’apprendre à jouer le texte</b><div class="message err">${h(X.erreur || 'L’installation n’a pas abouti.')}</div><p class="note">Elle lit tes vidéos comme avant en attendant.</p><button type="button" class="btn btn-craie btn-petit" data-a="installerCosy" style="justify-self:start">Reprendre l’installation · gratuit</button></div>`;
 	return '';
+}
+/** 3.09 : « Relier Modal » : une carte graphique chez Modal lit les vidéos (la même voix, les mêmes tons), bien plus vite.
+ *  Expliqué pas à pas ; proposé en premier aux ordinateurs qui n'ont pas assez de mémoire pour la voix qui joue le texte. */
+function blocModal(V) {
+	const M = V.modal || {}, petit = !V.cosy?.possible;
+	if (M.en_cours) return `<div class="voix-gratuite"><b>Je relie ton compte Modal…</b><p class="note">Je dépose chez Modal le programme qui lit tes voix, puis je lui fais lire une phrase d’essai. La première fois, Modal prépare sa machine : quelques minutes. Tu peux continuer à utiliser Clap.${M.depuis ? ` En cours depuis ${M.depuis < 90 ? 'une minute' : Math.round(M.depuis / 60) + ' minutes'}.` : ''}</p></div>`;
+	if (M.reliee) return `<div class="voix-gratuite"><div class="rangee"><b>Modal est relié</b><span class="puce vert">plus rapide</span></div>
+		<p class="note">Une carte graphique chez Modal lit tes vidéos, avec les mêmes voix et les mêmes tons.${V.vitesse ? ` Une voix de 40 secondes : ${tempsVoix(40)}.` : ''} Si Modal ne répond pas (crédit du mois épuisé, pas d’Internet), ta voix se fait sur ton ordinateur, comme avant : aucune vidéo ne reste bloquée.</p>
+		${M.derniere_erreur ? `<div class="message">Le ${h(new Date(M.derniere_erreur.le).toLocaleDateString('fr-FR'))}, Modal n’a pas répondu : la voix a été faite sur ton ordinateur. Regarde ton crédit dans Modal (« Settings › Usage & billing »).</div>` : ''}
+		${surTel() ? '' : `<button type="button" class="btn btn-discret btn-petit" data-a="delierModal" style="justify-self:start">Délier Modal</button>`}</div>`;
+	const etapes = `<ol class="note" style="margin:6px 0 0;padding-left:20px;display:grid;gap:6px">
+		<li>Crée un compte gratuit sur <a href="https://modal.com" target="_blank" rel="noopener">modal.com</a> (bouton « Sign up », avec ton adresse e-mail ou ton compte Google).</li>
+		<li>Modal offre 30 dollars de calcul chaque mois. Pour ne jamais rien payer, ouvre « Settings », puis « Usage & billing », et mets la limite d’utilisation (« Usage limit ») à 30 dollars : Modal s’arrête alors au crédit offert. Modal peut te demander une carte bancaire pour ses cartes graphiques ; avec cette limite, rien n’est prélevé.</li>
+		<li>Toujours dans « Settings », ouvre « API Tokens » et clique sur « New Token ». Modal affiche deux codes : le premier commence par « ak- », le second par « as- » (il ne s’affiche qu’une fois : copie-le tout de suite).</li>
+		<li>Colle-les ci-dessous et clique sur « Relier Modal ». Je fais le reste : je dépose chez Modal le programme qui lit tes voix et je fais un essai.</li></ol>
+		<p class="note">Tes deux codes restent sur cet ordinateur ; je ne les envoie qu’à Modal, jamais ailleurs.</p>`;
+	const champs = surTel() ? surOrdi('Modal se relie depuis l’ordinateur : tes codes ne passent jamais par le téléphone.') : `<div style="display:grid;gap:8px">
+		<input class="champ" id="modal_id" type="password" autocomplete="off" placeholder="Le premier code (ak-…)">
+		<input class="champ" id="modal_secret" type="password" autocomplete="off" placeholder="Le second code (as-…)">
+		<div class="rangee"><button type="button" class="btn btn-craie btn-petit" data-a="relierModal">Relier Modal</button>${M.codes && M.etat === 'erreur' ? '<button type="button" class="btn btn-discret btn-petit" data-a="relierModalEncore">Réessayer avec les mêmes codes</button>' : ''}</div></div>`;
+	const corps = `${M.etat === 'erreur' && M.erreur ? `<div class="message err">${h(M.erreur)}</div>` : ''}${etapes}${champs}`;
+	// un ordinateur trop juste pour la voix qui joue le texte : Modal est la façon d'avoir les tons, proposé ouvert
+	if (petit) return `<div class="voix-gratuite"><b>Des voix qui jouent le texte, même sur ton ordinateur</b><p class="note">Ton ordinateur est trop juste pour que ta voix gratuite chuchote, crie ou se réjouisse quand l’histoire le demande. Une carte graphique chez Modal peut le faire à sa place, gratuitement, et bien plus vite. Sans Modal, ta voix gratuite continue de lire tes vidéos comme maintenant.</p>${corps}</div>`;
+	return `<details class="texte"><summary>Aller plus vite : relier Modal (gratuit)</summary><div style="display:grid;gap:10px;margin-top:10px"><p class="note">Ta voix se fabrique sur ton ordinateur. Si tu veux qu’elle soit prête bien plus vite, une carte graphique chez Modal peut la lire à sa place, avec la même voix et les mêmes tons. C’est facultatif.</p>${corps}</div></details>`;
 }
 /** le temps que prendra une voix gratuite de « sec » secondes sur cet ordinateur, en mots */
 function tempsVoix(sec) {
@@ -2596,6 +2629,7 @@ function blocVoixGratuite(court) {
 	return `<div class="voix-gratuite"><div class="rangee"><b>La voix gratuite est installée</b><span class="puce vert">gratuit</span></div>
 		<p class="note">${V.appareil === 'carte' ? 'Elle tourne sur ta carte graphique.' : 'Elle tourne sur le processeur de ton ordinateur.'}${V.vitesse ? ` Une voix de 40 secondes : ${tempsVoix(40)}.` : ''}${V.cosy?.prete ? ' Elle joue le ton de tes histoires : elle chuchote, crie, se réjouit ou s’attriste quand le texte le demande.' : ''}</p>
 		${blocCosy(V)}
+		${blocModal(V)}
 		${CREER_VOIX ? atelierVoix() : ''}
 		${CREER_VOIX ? `<details class="texte"><summary>Ou décris-la avec tes mots</summary><div style="display:grid;gap:10px;margin-top:10px">
 			<label class="ch">La voix que tu imagines<input class="champ" data-g="vg_idee" value="${h(val('vg_idee', ''))}" placeholder="Par exemple : une vieille dame qui chuchote, un commentateur sportif survolté"></label>

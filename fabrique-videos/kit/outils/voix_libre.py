@@ -542,6 +542,122 @@ class Cosy:
         except Exception: pass
 
 
+# ——— 3.09 : la voix qui joue le texte sur une carte graphique de Modal (outils/voix_modal.py), pour ceux qui veulent aller plus vite ———
+MODAL_VERSION_OUTIL = '1.7.0'   # l'outil de Modal, installé dans le Python de Clap quand le client relie son compte
+FICHIER_MODAL = D / 'modal.json'   # ses deux codes (jamais montrés, jamais envoyés ailleurs qu'à Modal)
+
+
+def version_modal():
+    m = re.search(r"^VERSION = '([^']+)'", (RACINE / 'outils' / 'voix_modal.py').read_text(encoding='utf-8'), re.M)
+    return m.group(1) if m else None
+
+
+def ecrire_modal(**k):
+    return ecrire_etat(modal={**(lire_etat().get('modal') or {}), **k})
+
+
+def codes_modal():
+    try: x = json.loads(FICHIER_MODAL.read_text(encoding='utf-8'))
+    except Exception: return None
+    return x if re.fullmatch(r'ak-[A-Za-z0-9]{8,80}', str(x.get('id', ''))) and re.fullmatch(r'as-[A-Za-z0-9]{8,80}', str(x.get('secret', ''))) else None
+
+
+def env_modal():
+    c = codes_modal() or {}
+    return {**os.environ, 'MODAL_TOKEN_ID': c.get('id', ''), 'MODAL_TOKEN_SECRET': c.get('secret', ''), 'PYTHONIOENCODING': 'utf-8'}
+
+
+def modal_relie():
+    """le compte Modal du client est relié et le programme y est déposé (CLAP_SANS_MODAL=1 le met de côté)"""
+    if os.environ.get('CLAP_SANS_MODAL') == '1': return False
+    return (lire_etat().get('modal') or {}).get('etat') == 'reliee' and codes_modal() is not None
+
+
+def _deposer_modal():
+    """installe l'outil de Modal si besoin, puis dépose le programme de lecture sur le compte Modal du client"""
+    try: import modal  # noqa: F401
+    except ImportError:
+        r = subprocess.run([sys.executable, '-m', 'pip', 'install', '--quiet', f'modal=={MODAL_VERSION_OUTIL}'], capture_output=True, text=True)
+        if r.returncode: raise RuntimeError('installation de l’outil de Modal impossible : ' + (r.stderr or r.stdout)[-400:])
+    r = subprocess.run([sys.executable, '-m', 'modal', 'deploy', str(RACINE / 'outils' / 'voix_modal.py')], capture_output=True, text=True,
+                       env=env_modal(), timeout=3600)
+    if r.returncode: raise RuntimeError('dépôt chez Modal impossible : ' + (r.stderr or r.stdout)[-800:])
+    ecrire_modal(version=version_modal())
+
+
+def message_modal(d):
+    if re.search(r'token|unauthori[sz]ed|401|403|credentials|authenticat', d, re.I):
+        return 'Modal n’accepte pas ces deux codes : recopie-les depuis ton compte Modal (Settings › API Tokens), puis relie de nouveau.'
+    if re.search(r'payment|billing|card|credit|limit|quota', d, re.I):
+        return ('Modal refuse de lancer la machine : ton crédit du mois est peut-être épuisé, ou Modal demande d’ajouter un moyen de paiement '
+                'pour les cartes graphiques (Settings › Usage & billing). Ta voix gratuite continue sur ton ordinateur en attendant.')
+    if re.search(r'connect|timed? ?out|resolve|network|SSL', d, re.I):
+        return 'Je n’arrive pas à joindre Modal : vérifie ta connexion à Internet, puis relie de nouveau.'
+    return 'La liaison avec Modal n’a pas abouti. Relie de nouveau ; si ça recommence, envoie le rapport au support (Coulisses › Aide).'
+
+
+def relier_modal():
+    """le bouton « Relier Modal » : dépôt du programme, puis une phrase d'essai lue chez Modal et réécoutée ici"""
+    if codes_modal() is None: ecrire_modal(etat='erreur', erreur='Il me faut tes deux codes Modal (ils commencent par ak- et as-).', pid=None); sys.exit(2)
+    ecrire_modal(etat='en_cours', pid=os.getpid(), erreur=None, detail=None, debut=time.strftime('%Y-%m-%dT%H:%M:%S'))
+    try:
+        _deposer_modal()
+        C = CATALOGUE / 'q-conteur'; phrase = (C / 'reference.txt').read_text(encoding='utf-8').strip()
+        S = CosyModal(deja=True); S.preparer([(C / 'reference.flac', phrase)])
+        t = time.time(); w, sr = S.dire('Et voici la même voix, sur une autre phrase, lue chez Modal.', C / 'reference.flac', phrase)
+        ecrire_modal(etat='reliee', pid=None, essai_s=round(time.time() - t, 1), vitesse=round(S.calcul / max(0.5, len(w) / sr), 2),
+                     fin=time.strftime('%Y-%m-%dT%H:%M:%S'))
+        print('Modal est relié.')
+    except Exception as x:
+        d = str(x)[-800:]
+        ecrire_modal(etat='erreur', erreur=message_modal(d), detail=d, pid=None); print('Modal n’est pas relié :', d); sys.exit(3)
+
+
+def delier_modal():
+    try: FICHIER_MODAL.unlink()
+    except OSError: pass
+    ecrire_etat(modal=None)
+
+
+class CosyModal:
+    """la même chose que Cosy, mais chaque morceau est lu sur une carte graphique de Modal (outils/voix_modal.py)"""
+    def __init__(self, deja=False):
+        if not deja and not modal_relie(): raise CosyErreur('Modal n’est pas relié')
+        try:
+            if not deja and (lire_etat().get('modal') or {}).get('version') != version_modal(): _deposer_modal()   # une mise à jour de Clap
+            os.environ.update({k: v for k, v in env_modal().items() if k.startswith('MODAL_TOKEN')})
+            import modal
+            self.L = modal.Cls.from_name('clap-voix', 'Lecteur')()
+        except CosyErreur: raise
+        except Exception as e: raise CosyErreur('Modal : ' + str(e)[-300:])
+        self.refs, self.calcul, self.n = {}, 0.0, 0
+
+    def preparer(self, voix):
+        for r, t in voix: self.refs[str(r)] = pathlib.Path(r).read_bytes()
+        return len(voix)
+
+    def dire(self, texte, reference, texte_reference, ton=None):
+        import tempfile
+        ref = self.refs.get(str(reference)) or pathlib.Path(reference).read_bytes()
+        try: x = self.L.lire.remote(ref, texte_reference, texte, ton)
+        except Exception as e: raise CosyErreur('Modal : ' + message_modal(str(e)) + ' (' + str(e)[-200:] + ')')
+        self.n += 1; self.calcul += x.get('calcul_s') or 0
+        f = pathlib.Path(tempfile.gettempdir()) / f'clap-modal-{os.getpid()}-{self.n}.wav'; f.write_bytes(x['wav'])
+        w, sr = lire_wav(f)
+        try: f.unlink()
+        except OSError: pass
+        return w, sr
+
+    def fermer(self):
+        pass
+
+
+def lecteur_pour(code):
+    """qui lit les vidéos dans cette langue : Modal (relié par le client, le plus rapide), CosyVoice sur l'ordinateur, ou Qwen"""
+    if code in COSY_LANGUES and modal_relie(): return 'modal'
+    return 'cosy' if lit_avec_cosy(code) else 'qwen'
+
+
 def essai_cosy(chemin):
     """lit une phrase avec une voix prête de Clap (le conteur) et mesure le temps de calcul par seconde de voix"""
     E = D / 'voix-libre-essai'; E.mkdir(parents=True, exist_ok=True)
@@ -1275,7 +1391,7 @@ def lire_extrait(compte, vid, phrase, code):
     V = dossier_voix(compte, vid); x = fiche(compte, vid) or {}
     r = reference_reglee(V, x); rt = systeme.lire_texte(V / 'reference.txt').strip()
     ligne, refs, fiches = [(vid, nettoyer(phrase), 0.0, None)], {vid: (r, rt)}, {vid: x}
-    lecteur = 'cosy' if lit_avec_cosy(code) else 'qwen'
+    lecteur = lecteur_pour(code)
     if lecteur == 'qwen': verifier_pret()
     else: liberer('design')   # jamais deux modèles en mémoire en même temps
     try: parts, notes, _, sr, *_ = lire_morceaux(lecteur, ligne, refs, fiches, code)
@@ -1366,17 +1482,17 @@ def lire_morceaux(lecteur, lignes, refs, fiches, code, avance=None):
     jeu). Rend (morceaux et pauses, notes, reprises, fréquence, tons joués, temps de calcul)."""
     import numpy as np
     parts, notes, reprises, sr0, tons = [], [], 0, None, 0
-    S = Secours() if lecteur == 'secours' else Cosy() if lecteur == 'cosy' else None
+    S = Secours() if lecteur == 'secours' else Cosy() if lecteur == 'cosy' else CosyModal() if lecteur == 'modal' else None
     t0 = time.time()
     try:
-        if lecteur == 'cosy': S.preparer(sorted({refs[v] for v in refs if refs[v][0]}))
+        if lecteur in ('cosy', 'modal'): S.preparer(sorted({refs[v] for v in refs if refs[v][0]}))
         t0 = time.time()
         for v, t, pause, ton in lignes:
             r, rt = refs[v]
-            if lecteur != 'cosy': t = re.sub(r'\s*\[laughter\]\s*', ' ', t).strip() or t   # seule la voix qui joue le texte sait rire
+            if lecteur not in ('cosy', 'modal'): t = re.sub(r'\s*\[laughter\]\s*', ' ', t).strip() or t   # seule la voix qui joue le texte sait rire
             if lecteur == 'secours':
                 def un(t=t, r=r): return S.dire(t, code, r)
-            elif lecteur == 'cosy':
+            elif lecteur in ('cosy', 'modal'):
                 k = [0]
                 def un(t=t, r=r, rt=rt, ton=ton, k=k):
                     k[0] += 1; return S.dire(t, r, rt, ton if k[0] < 3 else None)
@@ -1385,7 +1501,7 @@ def lire_morceaux(lecteur, lignes, refs, fiches, code, avance=None):
             w, sr, note, n = bon_morceau(un, t, code)
             if reglages_de(fiches.get(v))['souffle']: w = baisser_souffles(w, sr, code)
             sr0 = sr0 or sr; reprises += n - 1; notes.append(round(note, 2))
-            if lecteur == 'cosy' and ton and n < 3: tons += 1
+            if lecteur in ('cosy', 'modal') and ton and n < 3: tons += 1
             parts += [fondu(np.asarray(w, dtype='float32'), sr), np.zeros(int(sr0 * pause), dtype='float32')]
             print(f'Morceau {len(notes)}/{len(lignes)} : fait' + (f' (refait {n - 1} fois)' if n > 1 else ''), flush=True)
             if avance: avance(len(notes))
@@ -1423,13 +1539,13 @@ def fabriquer(dossier, voix_id):
     code = langue_de(dossier); langue_qwen(code); autre = code in SECOURS
     if autre and not secours_prete():
         print(f'La voix gratuite en {SECOURS[code]} n’est pas installée : Coulisses › Tes vidéos › La voix › « Installer la voix des autres langues ».'); sys.exit(7)
-    lecteur = 'secours' if autre else 'cosy' if lit_avec_cosy(code) else 'qwen'
+    lecteur = 'secours' if autre else lecteur_pour(code)
     if lecteur == 'qwen': verifier_pret()
     dia = dossier / 'dialogue.json'
     if dia.exists(): lignes = [(x['voix'], nettoyer(x['texte'], rire=True), 0.3, ton_du_texte(x['texte'])) for x in json.loads(dia.read_text(encoding='utf-8'))]
     else: lignes = [(voix_id, t, p, ton) for t, p, ton in morceaux_joues(systeme.lire_texte(dossier / 'texte_joue.txt'))]
     lignes = [x for x in lignes if x[1]]   # un morceau vide ne se fabrique pas : il ne compte pas dans « morceau n sur total »
-    ton_video = ton_de_la_video(dossier) if lecteur == 'cosy' and not dia.exists() else None
+    ton_video = ton_de_la_video(dossier) if lecteur in ('cosy', 'modal') and not dia.exists() else None
     if ton_video: lignes = [(v, t, p, ton or ton_video) for v, t, p, ton in lignes]
     if not lignes: print('Le texte est vide.'); sys.exit(1)
     for v in {x[0] for x in lignes}:
@@ -1455,14 +1571,22 @@ def fabriquer(dossier, voix_id):
         V = dossier_voix(compte, v); fiches[v] = fiche(compte, v) or {}; r = reference_reglee(V, fiches[v])
         refs[v] = (r, systeme.lire_texte(V / 'reference.txt').strip() if r and (V / 'reference.txt').exists() else '')
     avance(0)
-    try: parts, notes, reprises, sr0, tons, calcul = lire_morceaux(lecteur, lignes, refs, fiches, code, avance)
-    except CosyErreur as e:
-        # la voix qui joue le texte s'est arrêtée (mémoire, installation abîmée) : Qwen relit tout, la vidéo ne reste pas bloquée
-        print(f'La voix qui joue le texte s’est arrêtée ({e}) : je relis toute la voix avec la voix gratuite habituelle, sans les tons.', flush=True)
-        try: ecrire_cosy(derniere_erreur=str(e)[-300:], derniere_erreur_le=time.strftime('%Y-%m-%dT%H:%M:%S'))
-        except Exception: pass
-        verifier_pret(); lecteur = 'qwen'; avance(0)
-        parts, notes, reprises, sr0, tons, calcul = lire_morceaux(lecteur, lignes, refs, fiches, code, avance)
+    # 3.09 : Modal d'abord s'il est relié ; s'il ne répond pas (crédit épuisé, connexion), CosyVoice relit tout sur l'ordinateur ;
+    # si la voix qui joue le texte s'arrête (mémoire, installation abîmée), Qwen relit tout, sans les tons : la vidéo ne reste
+    # jamais bloquée
+    ordre = [lecteur] + (['cosy'] if lecteur == 'modal' and lit_avec_cosy(code) else []) + (['qwen'] if lecteur in ('modal', 'cosy') else [])
+    for k, lec in enumerate(ordre):
+        try:
+            parts, notes, reprises, sr0, tons, calcul = lire_morceaux(lec, lignes, refs, fiches, code, avance); lecteur = lec; break
+        except CosyErreur as e:
+            if k == len(ordre) - 1: raise
+            suivant = ordre[k + 1]
+            print(f'Modal ne répond pas ({e}) : je relis la voix sur ton ordinateur.' if lec == 'modal' else
+                  f'La voix qui joue le texte s’est arrêtée ({e}) : je relis toute la voix avec la voix gratuite habituelle, sans les tons.', flush=True)
+            try: (ecrire_modal if lec == 'modal' else ecrire_cosy)(derniere_erreur=str(e)[-300:], derniere_erreur_le=time.strftime('%Y-%m-%dT%H:%M:%S'))
+            except Exception: pass
+            if suivant == 'qwen': verifier_pret()
+            avance(0)
     tout = np.concatenate(parts); pic = float(np.max(np.abs(tout))) or 1.0
     tout = tout * min(1.0, 0.95 / pic)
     ecrire_wav(dossier / 'voix_libre.wav', tout, sr0)
@@ -1470,7 +1594,7 @@ def fabriquer(dossier, voix_id):
     E = lire_etat()
     # le vrai nom du modèle qui a lu (en 2.89, « moteur: qwen » trompait : c'était VoxCPM2)
     info = {'moteur': 'qwen', 'voix': voix_id, 'lecteur': lecteur,
-            'modele': 'ResembleAI/chatterbox' if autre else COSY_MODELE if lecteur == 'cosy' else modele_de('copie'),
+            'modele': 'ResembleAI/chatterbox' if autre else COSY_MODELE if lecteur in ('cosy', 'modal') else modele_de('copie'),
             'appareil': E.get('appareil'), 'version': None if lecteur != 'qwen' else E.get('version'),
             'duree': round(len(tout) / sr0, 1), 'calcul_s': round(time.time() - debut), 'morceaux': len(notes), 'reprises': reprises,
             'tons_joues': tons, 'ton_video': ton_video, 'reglages': {v: reglages_de(f) for v, f in fiches.items() if (f or {}).get('reglages')} or None,
@@ -1483,10 +1607,11 @@ def fabriquer(dossier, voix_id):
             # 3.06 : la médiane des 5 dernières voix, pas la dernière seule (une voix ralentie une fois, ordinateur en veille ou
             # plein, faisait annoncer des heures pour toutes les suivantes)
             v = round(info['calcul_s'] / info['duree'], 1)
-            X = (lire_etat().get('cosy') or {}) if lecteur == 'cosy' else lire_etat()
+            X = (lire_etat().get(lecteur) or {}) if lecteur in ('cosy', 'modal') else lire_etat()
             L = [x for x in (X.get('vitesses_lecture') or []) if isinstance(x, (int, float)) and x > 0][-4:] + [v]
             m = sorted(L)[len(L) // 2]
             if lecteur == 'cosy': ecrire_cosy(vitesse_lecture=m, vitesses_lecture=L)
+            elif lecteur == 'modal': ecrire_modal(vitesse_lecture=m, vitesses_lecture=L)
             else: ecrire_etat(vitesse_lecture=m, vitesses_lecture=L)
         except Exception: pass
     try: AV.unlink()
@@ -1515,7 +1640,7 @@ def main():
         if c.get('etat') in ('installation',) and c.get('pid') and not systeme._vivant(c['pid']):
             e = ecrire_cosy(etat='erreur', erreur='L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.', pid=None)
         x = {**{k: M[k] for k in ('appareil', 'carte', 'ram_go', 'taille_go', 'estimation', 'impossible', 'modele', 'version', 'cosy_possible')}, **e}
-        x['lecteur'] = 'cosy' if cosy_prete() else 'qwen'   # qui lit les vidéos en français (et dans les langues de COSY_LANGUES)
+        x['lecteur'] = lecteur_pour('fr')   # qui lit les vidéos en français (et dans les langues de COSY_LANGUES)
         # la taille à télécharger et le temps annoncé se mesurent toujours sur cet ordinateur, pour cette version : une installation
         # d'avant (VoxCPM2, arrêtée en route ou finie) avait noté les siens (5,7 Go, « 3 à 8 minutes ») et ne doit pas les imposer (2.91)
         x.update({k: M[k] for k in ('taille_go', 'estimation', 'impossible')})
@@ -1524,6 +1649,8 @@ def main():
     if a[0] == '--installer': installer(); return
     if a[0] == '--installer-secours': installer_secours(); return
     if a[0] == '--installer-cosy': installer_cosy(); return
+    if a[0] == '--relier-modal': relier_modal(); return
+    if a[0] == '--delier-modal': delier_modal(); return
     if a[0] == '--regler': regler(a[1], arg(a, '--id'), arg(a, '--hauteur'), arg(a, '--souffle'), '--vite' in a); return
     if a[0] == '--secours-base': secours_base(a[1], arg(a, '--phrase', '')); return
     if a[0] == '--liste': print(json.dumps(catalogue(), ensure_ascii=False, indent=1)); return

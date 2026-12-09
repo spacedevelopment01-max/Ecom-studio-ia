@@ -722,7 +722,8 @@ const vitesseVoixLibre = (v) => Number(v) || 0;
 // depuis 2.89, la vitesse réelle de lecture est notée après chaque voix (vitesse_lecture) : elle passe avant l'estimation
 const vitesseLecture = (f) => Number(f?.vitesse_lecture) > 0 ? Number(f.vitesse_lecture) : vitesseVoixLibre(f?.vitesse);
 // 2.95 : celle de la voix qui lit vraiment les vidéos (la voix qui joue le texte quand elle est prête, sinon Qwen)
-const vitesseActuelle = (f) => (f?.cosy?.etat === 'prete' && vitesseLecture(f.cosy)) || vitesseLecture(f);
+// 3.09 : Modal, quand le client l'a relié, lit avant tout le monde
+const vitesseActuelle = (f) => (f?.modal?.etat === 'reliee' && vitesseLecture(f.modal)) || (f?.cosy?.etat === 'prete' && vitesseLecture(f.cosy)) || vitesseLecture(f);
 // ——— 2.98 : les étapes d'une création de voix (outils/voix_libre.py --creer écrit son étape dans le fichier nommé par
 // CLAP_AVANCEMENT_VOIX), avec le temps de chaque étape mesuré sur CET ordinateur (clés « atelier:… »). 2.99 : aussi pour les voix
 // créées par la troupe et les voix demandées à Clap (avant : un temps deviné) ———
@@ -1680,6 +1681,27 @@ const routes = {
 		if (materielVoix?.impossible) return envoyer(res, 400, JSON.stringify({erreur: materielVoix.impossible}));
 		installerVoixLibre(); envoyer(res, 200, JSON.stringify({ok: true}));
 	},
+	// 3.09 : « Relier Modal » : les deux codes du compte Modal du client, rangés sur cet ordinateur seulement (jamais renvoyés à
+	// la page), puis le programme de lecture déposé chez Modal et une phrase d'essai (outils/voix_libre.py --relier-modal)
+	async 'POST /api/modal'(req, res) {
+		const {id, secret} = await corpsJson(req).catch(() => ({}));
+		const i = String(id || '').trim(), s = String(secret || '').trim();
+		if (!CODE_MODAL.id.test(i)) return envoyer(res, 400, JSON.stringify({erreur: 'Le premier code commence par « ak- » : copie-le en entier depuis Modal.'}));
+		if (!CODE_MODAL.secret.test(s)) return envoyer(res, 400, JSON.stringify({erreur: 'Le second code commence par « as- » : copie-le en entier depuis Modal (il ne s’affiche qu’une fois).'}));
+		if (relierModal) return envoyer(res, 409, JSON.stringify({erreur: 'Je suis déjà en train de relier Modal.'}));
+		fs.writeFileSync(FICHIER_MODAL, JSON.stringify({id: i, secret: s}), {mode: 0o600});
+		lancerRelierModal(); envoyer(res, 200, JSON.stringify({ok: true}));
+	},
+	async 'POST /api/modal/relier'(req, res) {
+		if (!fs.existsSync(FICHIER_MODAL)) return envoyer(res, 400, JSON.stringify({erreur: 'Colle d’abord tes deux codes Modal.'}));
+		if (!relierModal) lancerRelierModal(); envoyer(res, 200, JSON.stringify({ok: true}));
+	},
+	async 'POST /api/modal/delier'(req, res) {
+		if (relierModal) { try { relierModal.kill(); } catch {} relierModal = null; }
+		try { execFileSync(PY, [VOIX_LIBRE, '--delier-modal'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore', timeout: 30000}); } catch {}
+		try { fs.unlinkSync(FICHIER_MODAL); } catch {}
+		envoyer(res, 200, JSON.stringify({ok: true}));
+	},
 	// « Ma propre voix » : un enregistrement du client (5 à 60 s), avec son accord écrit que c'est sa voix
 	async 'POST /api/ma-voix'(req, res) {
 		let d; try { d = JSON.parse((await corps(req, 25e6)).toString('utf8') || '{}'); } catch { return envoyer(res, 400, JSON.stringify({erreur: 'L’enregistrement est trop gros : 60 secondes suffisent.'})); }
@@ -2206,7 +2228,7 @@ function reglerSon(c, id, musique, bruitages, tous) {
 const FICHIER_VOIX_LIBRE = path.join(D, 'voix-libre.json');
 const VOIX_LIBRE = path.join(RACINE, 'outils', 'voix_libre.py');
 const MOTEUR_VOIX_LIBRE = 'qwen3';   // une installation VoxCPM2 (2.81 à 2.89) se refait toute seule en Qwen au démarrage
-let materielVoix = null, installVoix = null, installSecours = null, installCosy = null;
+let materielVoix = null, installVoix = null, installSecours = null, installCosy = null, relierModal = null;
 /** les langues que Qwen ne parle pas : la voix gratuite de secours (Chatterbox, outils/voix_secours.py) */
 const LANGUES_SECOURS = ['ar', 'da', 'el', 'fi', 'he', 'hi', 'ms', 'nl', 'no', 'pl', 'sv', 'sw', 'tr'];
 function installerSecours() {
@@ -2230,6 +2252,15 @@ function installerCosy(forcer = false) {
 	journal('voix qui joue le texte : installation');
 	installCosy = spawn(PY, [VOIX_LIBRE, '--installer-cosy'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
 	installCosy.on('error', () => { installCosy = null; }); installCosy.on('close', (code) => { journal('voix qui joue le texte : finie', code); installCosy = null; });
+}
+/** 3.09 : relier le compte Modal du client (une carte graphique chez Modal lit les vidéos, bien plus vite qu'un ordinateur sans
+ *  carte graphique). Les codes ne quittent jamais cet ordinateur, sauf vers Modal ; ils ne sont jamais renvoyés à la page. */
+const FICHIER_MODAL = path.join(D, 'modal.json');
+const CODE_MODAL = {id: /^ak-[A-Za-z0-9]{8,80}$/, secret: /^as-[A-Za-z0-9]{8,80}$/};
+function lancerRelierModal() {
+	journal('Modal : liaison');
+	relierModal = spawn(PY, [VOIX_LIBRE, '--relier-modal'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
+	relierModal.on('error', () => { relierModal = null; }); relierModal.on('close', (code) => { journal('Modal : liaison finie', code); relierModal = null; });
 }
 /** la voix gratuite qui lit cette chaîne est prête : Qwen, ou la voix de secours pour les langues que Qwen ne parle pas */
 const voixDeLaChainePrete = (c) => LANGUES_SECOURS.includes(reglagesDe(c).langue) ? !!etatVoixLibre().secours.prete : voixLibrePrete();
@@ -2288,6 +2319,12 @@ function etatVoixLibre() {
 				erreur: x.etat === 'installation' && !enCours ? 'L’installation s’est arrêtée avant la fin : relance-la.' : x.erreur || null,
 				prete: x.etat === 'prete', en_cours: enCours, possible: !!materielVoix?.cosy_possible, vitesse: vitesseLecture(x) || null,
 				restant_s: enCours ? restantInstallation(x, f.appareil || materielVoix?.appareil) : null, essai_s: essaiDepuis(x, enCours)}; })(),
+		modal: (() => { const x = f.modal || {}, enCours = x.etat === 'en_cours' && (!!relierModal || (!!x.pid && vivant(x.pid)));
+			return {etat: x.etat === 'en_cours' && !enCours ? 'erreur' : x.etat || 'absente', reliee: x.etat === 'reliee', en_cours: enCours,
+				erreur: x.etat === 'en_cours' && !enCours ? 'La liaison s’est arrêtée avant la fin : relie de nouveau.' : x.erreur || null,
+				codes: fs.existsSync(FICHIER_MODAL), vitesse: vitesseLecture(x) || null, depuis: enCours && x.debut ? Math.max(0, Math.round((Date.now() - new Date(x.debut).getTime()) / 1000)) : null,
+				// la dernière fois que Modal n'a pas répondu pendant une vidéo (relue alors sur l'ordinateur)
+				derniere_erreur: x.derniere_erreur_le ? {le: x.derniere_erreur_le} : null}; })(),
 		restant_s: f.etat === 'installation' || f.etat === 'essai' ? restantInstallation(f, f.appareil || materielVoix?.appareil) : null,
 		essai_s: essaiDepuis(f, f.etat === 'essai')};
 }
@@ -3091,7 +3128,7 @@ function rapportSupport() {
 	const lignes = [
 		`Clap ${versionClap()} (${L.etat === 'ok' ? 'Clap ' + (L.offre === 'pilote' ? 'Pilote' : 'Créateur') : 'licence : ' + (L.etat || 'aucune')}) · ${WIN ? 'Windows' : process.platform === 'darwin' ? 'Mac' : 'Linux'} ${os.release()} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
 		`Moteur vidéo : ${m.ok ? 'prêt' : 'pas prêt' + (m.manque?.length ? ' (' + m.manque.join(', ') + ')' : '')} · Abonnement d'IA relié : ${chef.connecte === true ? 'oui' : chef.actif ? 'non' : 'Clap ouvert sans son icône'}`,
-		`Clé ElevenLabs : ${process.env.ELEVENLABS_API_KEY || fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) ? 'oui' : 'non'} · Voix gratuite : ${(() => { const v = etatVoixLibre(); const det = json(FICHIER_VOIX_LIBRE, {}).detail; return v.etat + (v.modele ? ', ' + String(v.modele).split('/').pop() : '') + (v.appareil ? ', ' + v.appareil : '') + (v.ram_go ? ', ' + v.ram_go + ' Go de mémoire' : '') + (v.vitesse ? ', ' + v.vitesse + ' s/s' : '') + (v.etat === 'erreur' && det ? ' (' + anonyme(det).slice(-300) + ')' : ''); })()} · Chaînes : ${l.comptes.length}${pp ? ' · Pilote prêt : ' + (pp.pret ? 'oui' : 'non (' + pp.manque.join(' ; ') + ')') : ''}`,
+		`Clé ElevenLabs : ${process.env.ELEVENLABS_API_KEY || fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) ? 'oui' : 'non'} · Voix gratuite : ${(() => { const v = etatVoixLibre(); const det = json(FICHIER_VOIX_LIBRE, {}).detail; return v.etat + (v.modele ? ', ' + String(v.modele).split('/').pop() : '') + (v.appareil ? ', ' + v.appareil : '') + (v.ram_go ? ', ' + v.ram_go + ' Go de mémoire' : '') + (v.vitesse ? ', ' + v.vitesse + ' s/s' : '') + (v.modal?.reliee ? ', Modal relié' : v.modal?.etat === 'erreur' ? ', Modal en erreur' : '') + (v.etat === 'erreur' && det ? ' (' + anonyme(det).slice(-300) + ')' : ''); })()} · Chaînes : ${l.comptes.length}${pp ? ' · Pilote prêt : ' + (pp.pret ? 'oui' : 'non (' + pp.manque.join(' ; ') + ')') : ''}`,
 		erreurs.length ? 'Dernières erreurs :' : 'Aucune erreur récente.',
 		...erreurs.slice(0, 4).map((d) => `- ${String(d.quand || '').slice(0, 16).replace('T', ' ')} ${d.type} : ${String(d.reponse || '').slice(0, 220)}`),
 		'Journal (dernières lignes) :', ...queue(JOURNAL, 10), ...queue(path.join(D, 'fenetre.log'), 3),

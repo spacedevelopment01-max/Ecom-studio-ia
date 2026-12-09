@@ -531,6 +531,17 @@ lit alors les vidéos **avec les mêmes voix** (la même référence) et **joue 
 reste là pour créer les voix (`--creer`), pour le portugais, sur les ordinateurs de moins de 8 Go, et pour relire toute la voix
 si CosyVoice s'arrête en route (sans les tons ; la vidéo ne reste jamais bloquée). Tant que CosyVoice s'installe, Qwen lit
 comme avant : rien n'attend après lui. Les 50 voix prêtes de Clap ont été choisies à l'écoute ; le rire n'est dans la référence que des personnages qui rient de nature.
+- **Modal, pour aller plus vite** (depuis 3.09, Coulisses › La voix › « Relier Modal ») : le client peut relier son propre
+  compte Modal (gratuit, 30 dollars de calcul offerts chaque mois ; la page lui explique pas à pas comment créer le compte,
+  régler la limite d'utilisation à 30 dollars pour ne rien payer et copier ses deux codes `ak-…` et `as-…`). Ses codes restent
+  dans `donnees/modal.json` : **ne les lis pas, ne les affiche jamais, ne les recopie nulle part**. Clap dépose chez Modal le
+  programme `outils/voix_modal.py` (CosyVoice sur une carte graphique, éteinte 2 minutes après le dernier morceau), puis lit
+  une phrase d'essai (`voix_libre.py --relier-modal`). Une fois relié (`modal.etat` = "reliee" dans `--etat`), Modal lit les
+  vidéos dans les langues de CosyVoice (`lecteur` = "modal"), avec les mêmes voix, les mêmes tons et la même réécoute, qui se
+  fait sur l'ordinateur. **S'il ne répond pas** (crédit du mois épuisé, pas d'Internet), la voix se refait toute seule avec
+  CosyVoice sur l'ordinateur, sinon avec Qwen : rien ne bloque, rien ne se paie, et tu n'as rien à relancer. La page le propose
+  d'emblée aux ordinateurs trop justes pour CosyVoice (moins de 8 Go de mémoire) ; aux autres, en option repliée. Ne propose
+  jamais au client de payer Modal, et n'y touche pas de toi-même (`CLAP_SANS_MODAL=1` le met de côté pour un essai).
 - **Une voix gratuite = un dossier** `donnees/comptes/<compte>/voix/q-<nom>/` (`voix.json` avec `"moteur": "qwen"`,
   `reference.wav`, `extrait.mp3`). Quand c'est la voix de la chaîne, `reglages.json` a `voix` = {id, nom, moteur: "qwen"} (le
   serveur l'y range à « Tourner ma chaîne » et à `choisir_voix`) ; `outils/voix.py` la fabrique alors tout seul, au prix de 0 €,
