@@ -1297,6 +1297,7 @@ const A = {
 	relierModalLigne: async () => {
 		const ligne = String($('#modal_ligne')?.value || '').trim(); if (!ligne) { dire('Colle d’abord ici la ligne de Modal, ou clique simplement sur « Relier Modal ».', true); return $('#modal_ligne')?.focus(); }
 		const j = await poster('/api/modal', {ligne}); if (!j.erreur) { $('#modal_ligne').value = ''; dire('C’est parti : je relie ton compte Modal.'); } },
+	creditModal: async () => { await poster('/api/modal/credit', {}); },
 	relierModalEncore: async () => { const j = await poster('/api/modal/relier', {}); if (!j.erreur) dire('C’est reparti : je relie ton compte Modal.'); },
 	delierModal: async () => {
 		if (!(await confirmer({titre: 'Délier Modal ?', texte: 'Tes voix se feront de nouveau sur ton ordinateur. J’efface tes deux codes de Clap ; ton compte Modal, lui, reste tel quel.', oui: 'Oui, délie-le'}))) return;
@@ -1986,7 +1987,7 @@ function salleVoix(v, titre) {
 		g += accroches(v, true) + storyboard(v) + faits(v);
 		g += blocVoixVideo(v, false);
 		const mo = modalRelie(), tm = tempsModal(sec), avecModal = confirme && mo && G.confirme_modal === true;
-		g += `<div class="decision"><div><div class="prix">Gratuit</div><p class="det">${v.caracteres ? fr(v.caracteres) + ' caractères · ' : ''}${v.duree ? h(dureeTxt(v)) + ' · ' : ''}voix de ${h(nomVoix)}<br>${mo ? `Sur ton ordinateur${t ? ` : ${t}` : ''} ; avec Modal${tm ? ` : ${tm}` : ''}, sur ton crédit Modal offert.` : `Fabriquée sur ton ordinateur${t ? `, ${t}` : ''}.`}</p>${mo ? `<p class="note">${PAS_PRESSE}</p>` : ''}</div>
+		g += `<div class="decision"><div><div class="prix">Gratuit</div><p class="det">${v.caracteres ? fr(v.caracteres) + ' caractères · ' : ''}${v.duree ? h(dureeTxt(v)) + ' · ' : ''}voix de ${h(nomVoix)}<br>${mo ? `Sur ton ordinateur${t ? ` : ${t}` : ''} ; avec Modal${tm ? ` : ${tm}` : ''}, sur ton crédit Modal offert${Number.isFinite(E.voix_libre?.modal?.credit?.reste) ? ` (il reste ${dollars(E.voix_libre.modal.credit.reste)} ce mois-ci)` : ''}.` : `Fabriquée sur ton ordinateur${t ? `, ${t}` : ''}.`}</p>${mo ? `<p class="note">${PAS_PRESSE}</p>` : ''}</div>
 			<div class="boutons">${!E.voix_libre?.prete ? '' : confirme ? '' : mo ? `<button type="button" class="btn btn-craie" data-a="payer" data-id="${h(v.id)}">Sur mon ordinateur · gratuit</button><button type="button" class="btn btn-ligne" data-a="payer" data-modal="1" data-id="${h(v.id)}">Avec Modal · plus rapide</button>` : `<button type="button" class="btn btn-craie" data-a="payer" data-id="${h(v.id)}">Je fabrique la voix · gratuit</button>`}${v.style === 'sms' ? `<button type="button" class="btn btn-ligne btn-petit" data-a="plutotALire" data-id="${h(v.id)}">Plutôt à lire, sans voix</button>` : ''}</div>
 			${confirme ? `<div class="confirme"><p><b>Fabriquer la voix de « ${h(v.titre || v.id)} » ?</b> Je la fabrique ${avecModal ? 'avec Modal, sur ton crédit Modal offert' : 'sur ton ordinateur, gratuitement'}, puis je monte et je fais contrôler la vidéo, sans rien te demander.</p><button type="button" class="btn btn-craie btn-petit" id="payer_oui" data-a="payerOui" data-id="${h(v.id)}">Oui, vas-y</button><button type="button" class="btn btn-ligne btn-petit" data-a="payerNon">Non, pas encore</button></div>` : ''}</div>`;
 		if (!E.voix_libre?.prete) g += `<div class="message craie" style="margin-top:10px">Ta voix est une voix gratuite : installe-la une fois sur ton ordinateur, et je fabrique la voix de cette vidéo.</div>${blocVoixGratuite(true)}`;
@@ -2590,6 +2591,17 @@ function blocCosy(V) {
 const PAS_PRESSE = 'Rien ne presse : tes vidéos se préparent dans la journée, bien avant leur heure de publication. Ta voix n’a pas besoin d’être prête en 2 minutes ; garde Modal pour quand tu es pressé.';
 function tempsModal(sec) { const v = Number(E.voix_libre?.modal?.vitesse) || 0; if (!v) return ''; const s = sec * v + 60; return s < 150 ? 'environ 2 minutes' : `environ ${Math.round(s / 60)} minutes`; }
 const modalRelie = () => !!E.voix_libre?.modal?.reliee;
+const dollars = (n) => (Math.round(n * 100) / 100).toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' $';
+/** 3.09 : le crédit Modal du mois (« j'ai pas non plus le reste des quotas de modal sur clap »), d'après Modal */
+function creditModalTxt(M) {
+	const c = M.credit, maj = surTel() ? '' : ` <button type="button" class="btn btn-discret btn-petit" data-a="creditModal" ${c?.lecture ? 'disabled' : ''}>${c?.lecture ? 'Je regarde chez Modal…' : 'Actualiser'}</button>`;
+	if (!c || !Number.isFinite(c.utilise)) return `<div class="rangee" style="gap:8px;align-items:center"><small class="note">${c?.lecture ? 'Je regarde ton crédit chez Modal…' : c?.illisible ? 'Modal ne m’a pas donné ton crédit du mois : tu le vois dans Modal, « Settings › Usage & billing ».' : 'Ton crédit Modal du mois s’affichera ici.'}</small>${maj}</div>`;
+	const pc = Math.max(0, Math.min(100, Math.round(100 * c.reste / (c.offert || 30)))), le = c.le ? new Date(c.le) : null;
+	return `<div style="display:grid;gap:6px"><div class="rangee" style="gap:8px;align-items:center"><b>Crédit Modal du mois : il reste ${dollars(c.reste)} sur ${dollars(c.offert)}</b>${maj}</div>
+		<div style="height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden"><div style="height:100%;width:${pc}%;background:${pc > 20 ? 'var(--vert, #3ecf8e)' : 'var(--craie)'}"></div></div>
+		<small class="note">${dollars(c.utilise)} utilisés ce mois-ci${le ? `, d’après Modal le ${h(le.toLocaleDateString('fr-FR'))} à ${h(le.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}))}` : ''}. Le crédit revient chaque mois.</small>
+		${c.facture > 0 ? `<div class="message err">Modal compte ${dollars(c.facture)} à te facturer ce mois-ci : mets la limite d’utilisation (« Usage limit ») à 30 dollars dans Modal (Settings › Usage & billing).</div>` : ''}</div>`;
+}
 function blocModal(V) {
 	const M = V.modal || {}, petit = !V.cosy?.possible;
 	if (M.en_cours) {
@@ -2601,6 +2613,7 @@ function blocModal(V) {
 	}
 	if (M.reliee) return `<div class="voix-gratuite"><div class="rangee"><b>Modal est relié</b><span class="puce vert">plus rapide</span></div>
 		<p class="note">Pour chaque vidéo, tu choisis où se fait la voix : sur ton ordinateur${tempsVoix(40) ? ` (${tempsVoix(40)} pour 40 secondes de voix)` : ''}, ou avec Modal${tempsModal(40) ? ` (${tempsModal(40)})` : ''}, avec la même voix et les mêmes tons. ${PAS_PRESSE}</p>
+		${creditModalTxt(M)}
 		<p class="note">Modal prend sur ton crédit offert du mois. S’il ne répond pas (crédit épuisé, pas d’Internet), la voix se fait sur ton ordinateur : aucune vidéo ne reste bloquée.</p>
 		${M.derniere_erreur ? `<div class="message">Le ${h(new Date(M.derniere_erreur.le).toLocaleDateString('fr-FR'))}, Modal n’a pas répondu : la voix a été faite sur ton ordinateur. Regarde ton crédit dans Modal (« Settings › Usage & billing »).</div>` : ''}
 		${surTel() ? '' : `<button type="button" class="btn btn-discret btn-petit" data-a="delierModal" style="justify-self:start">Délier Modal</button>`}</div>`;

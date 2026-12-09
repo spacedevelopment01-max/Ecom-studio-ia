@@ -302,3 +302,30 @@ describe("écouter une voix depuis un bouton à nom", () => {
     expect(P).toContain(".btn > svg:not([width]) { width: 18px; height: 18px;");
   });
 });
+
+describe("Modal : le temps restant et le crédit du mois", () => {
+  it("le temps restant se calcule à la vitesse de celui qui lit (Modal, pas l'ordinateur), et la page dit « avec Modal »", () => {
+    expect(V).toContain("'debut': debut, 'dernier': time.time(), 'lecteur': courant[0]}");
+    expect(V).toContain("        courant[0] = lec\n        if k: avance(0)");
+    expect(S).toContain("const vitesseDuLecteur = (lecteur, f = json(FICHIER_VOIX_LIBRE, {})) => lecteur === 'modal' ? vitesseLecture(f.modal) || 0.5");
+    expect(S).toContain("restantMorceaux(a, Date.now() / 1000, vitesseDuLecteur(a.lecteur))");
+    expect(S).toContain("a.lecteur === 'modal' ? 'voix lue avec Modal' : 'voix gratuite'");
+  });
+  it("le crédit du mois se lit chez Modal (gratuit), sans jamais faire échouer la voix, et se montre dans Clap", () => {
+    const f = V.slice(V.indexOf("def credit_modal"), V.indexOf("def ", V.indexOf("def credit_modal") + 10));
+    expect(f).toContain("[sys.executable, '-m', 'modal', 'billing', 'summary', '--json']");
+    expect(f).toContain("'reste': round(max(0.0, MODAL_OFFERT - utilise), 2)");
+    expect(f).toContain("except Exception as e:");
+    expect(V).toContain("    if lecteur == 'modal': credit_modal()");
+    expect(S).toContain("async 'POST /api/modal/credit'(req, res) {");
+    expect(S).toContain("(!force && Date.now() - creditModalLu < 30 * 60e3)");
+    const r = json(py(`import voix_libre as V, tempfile, pathlib
+V.FICHIER_MODAL = pathlib.Path(tempfile.mkdtemp()) / 'absent.json'
+print(json.dumps(V.credit_modal()))`));
+    expect(r).toBeNull();
+    const P = lire("app/page.html");
+    expect(P).toContain("<b>Crédit Modal du mois : il reste ${dollars(c.reste)} sur ${dollars(c.offert)}</b>");
+    expect(P).toContain("${creditModalTxt(M)}");
+    expect(P).toContain("(il reste ${dollars(E.voix_libre.modal.credit.reste)} ce mois-ci)");
+  });
+});

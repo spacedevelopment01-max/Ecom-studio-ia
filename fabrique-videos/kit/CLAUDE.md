@@ -545,7 +545,9 @@ comme avant : rien n'attend après lui. Les 50 voix prêtes de Clap ont été ch
   voix a les mêmes voix, les mêmes tons et la même réécoute, faite sur l'ordinateur. **S'il ne répond pas** (crédit du mois
   épuisé, pas d'Internet), elle se refait toute seule avec CosyVoice sur l'ordinateur, sinon avec Qwen : rien ne bloque, rien
   ne se paie, et tu n'as rien à relancer. La page propose Modal d'emblée aux ordinateurs trop justes pour CosyVoice (moins de
-  8 Go de mémoire) ; aux autres, en option repliée. Ne propose jamais au client de payer Modal, et n'y touche pas de toi-même
+  8 Go de mémoire) ; aux autres, en option repliée. Coulisses › La voix montre le crédit Modal du mois (ce qui reste sur les
+  30 dollars, lu chez Modal sans rien payer, après chaque voix lue chez Modal), et pendant la voix le temps restant suit la vitesse
+  de celui qui lit vraiment. Ne propose jamais au client de payer Modal, et n'y touche pas de toi-même
   (`CLAP_SANS_MODAL=1` le met de côté pour un essai).
 - **Une voix gratuite = un dossier** `donnees/comptes/<compte>/voix/q-<nom>/` (`voix.json` avec `"moteur": "qwen"`,
   `reference.wav`, `extrait.mp3`). Quand c'est la voix de la chaîne, `reglages.json` a `voix` = {id, nom, moteur: "qwen"} (le

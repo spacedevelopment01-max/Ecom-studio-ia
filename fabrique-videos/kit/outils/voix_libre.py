@@ -556,6 +556,28 @@ def ecrire_modal(**k):
     return ecrire_etat(modal={**(lire_etat().get('modal') or {}), **k})
 
 
+MODAL_OFFERT = 30   # dollars de calcul offerts chaque mois par l'offre gratuite de Modal (Starter, page des prix lue le 9 décembre 2026)
+
+
+def credit_modal():
+    """ce que Modal a compté ce mois-ci sur le compte du client (« j'ai pas non plus le reste des quotas de modal sur clap ») :
+    la même lecture que `modal billing summary`, gratuite ; rangé dans modal.credit pour la page. Ne lève jamais d'erreur."""
+    if codes_modal() is None: return None
+    try:
+        _outil_modal()
+        r = subprocess.run([sys.executable, '-m', 'modal', 'billing', 'summary', '--json'], capture_output=True, text=True, env=env_modal(), timeout=90)
+        m = re.search(r'\{.*\}', r.stdout or '', re.S)
+        if r.returncode or not m: raise RuntimeError((r.stderr or r.stdout or '')[-300:])
+        x = json.loads(m.group(0)); utilise = round(float(x.get('metered_cost') or 0), 2); facture = round(float(x.get('billed_cost') or 0), 2)
+        c = {'utilise': utilise, 'facture': facture, 'offert': MODAL_OFFERT, 'reste': round(max(0.0, MODAL_OFFERT - utilise), 2),
+             'le': time.strftime('%Y-%m-%dT%H:%M:%S')}
+        ecrire_modal(credit=c, credit_erreur=None); return c
+    except Exception as e:
+        try: ecrire_modal(credit_erreur=str(e)[-300:], credit_essai_le=time.strftime('%Y-%m-%dT%H:%M:%S'))
+        except Exception: pass
+        return None
+
+
 def codes_modal():
     try: x = json.loads(FICHIER_MODAL.read_text(encoding='utf-8'))
     except Exception: return None
@@ -654,6 +676,7 @@ def relier_modal():
         t = time.time(); w, sr = S.dire('Et voici la même voix, sur une autre phrase, lue chez Modal.', C / 'reference.flac', phrase)
         ecrire_modal(etat='reliee', pid=None, etape=None, essai_s=round(time.time() - t, 1), vitesse=round(S.calcul / max(0.5, len(w) / sr), 2),
                      fin=time.strftime('%Y-%m-%dT%H:%M:%S'))
+        credit_modal()
         print('Modal est relié.')
     except Exception as x:
         d = str(x)[-800:]
@@ -1611,10 +1634,11 @@ def fabriquer(dossier, voix_id):
     systeme.tour('voix', str(dossier))
     debut = time.time()
     car_total = sum(len(x[1]) for x in lignes)
-    premier = {}
+    premier, courant = {}, [lecteur]
     def avance(fait):   # écrit à côté puis remplacé d'un coup : le serveur ne lit jamais un fichier à moitié écrit
+        # 3.09 : qui lit en ce moment (modal, cosy, qwen) : le temps restant se calcule à sa vitesse, et la page dit « avec Modal »
         x = {'fait': fait, 'total': len(lignes), 'car_fait': sum(len(x[1]) for x in lignes[:fait]), 'car_total': car_total,
-             'debut': debut, 'dernier': time.time()}
+             'debut': debut, 'dernier': time.time(), 'lecteur': courant[0]}
         # 3.06 : la fin du premier morceau (il compte le chargement du modèle, souvent plusieurs minutes) : le serveur calcule le
         # temps restant sur les morceaux suivants seulement (« 468 minutes pour enregistrer une voix » chez une cliente)
         if fait == 0: premier.clear()
@@ -1631,6 +1655,8 @@ def fabriquer(dossier, voix_id):
     # jamais bloquée
     ordre = [lecteur] + (['cosy'] if lecteur == 'modal' and lit_avec_cosy(code) else []) + (['qwen'] if lecteur in ('modal', 'cosy') else [])
     for k, lec in enumerate(ordre):
+        courant[0] = lec
+        if k: avance(0)
         try:
             parts, notes, reprises, sr0, tons, calcul = lire_morceaux(lec, lignes, refs, fiches, code, avance); lecteur = lec; break
         except CosyErreur as e:
@@ -1641,7 +1667,6 @@ def fabriquer(dossier, voix_id):
             try: (ecrire_modal if lec == 'modal' else ecrire_cosy)(derniere_erreur=str(e)[-300:], derniere_erreur_le=time.strftime('%Y-%m-%dT%H:%M:%S'))
             except Exception: pass
             if suivant == 'qwen': verifier_pret()
-            avance(0)
     tout = np.concatenate(parts); pic = float(np.max(np.abs(tout))) or 1.0
     tout = tout * min(1.0, 0.95 / pic)
     ecrire_wav(dossier / 'voix_libre.wav', tout, sr0)
@@ -1669,6 +1694,7 @@ def fabriquer(dossier, voix_id):
             elif lecteur == 'modal': ecrire_modal(vitesse_lecture=m, vitesses_lecture=L)
             else: ecrire_etat(vitesse_lecture=m, vitesses_lecture=L)
         except Exception: pass
+    if lecteur == 'modal': credit_modal()   # le crédit du mois, à jour après chaque voix lue chez Modal
     try: AV.unlink()
     except OSError: pass
     print(f"Voix gratuite enregistrée : {dossier / 'voix.mp3'} ({info['duree']} s, fabriquée en {info['calcul_s']} s)."
@@ -1706,6 +1732,7 @@ def main():
     if a[0] == '--installer-cosy': installer_cosy(); return
     if a[0] == '--relier-modal': relier_modal(); return
     if a[0] == '--delier-modal': delier_modal(); return
+    if a[0] == '--credit-modal': print(json.dumps(credit_modal(), ensure_ascii=False)); return
     if a[0] == '--regler': regler(a[1], arg(a, '--id'), arg(a, '--hauteur'), arg(a, '--souffle'), '--vite' in a); return
     if a[0] == '--secours-base': secours_base(a[1], arg(a, '--phrase', '')); return
     if a[0] == '--liste': print(json.dumps(catalogue(), ensure_ascii=False, indent=1)); return

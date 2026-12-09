@@ -723,6 +723,10 @@ const vitesseVoixLibre = (v) => Number(v) || 0;
 const vitesseLecture = (f) => Number(f?.vitesse_lecture) > 0 ? Number(f.vitesse_lecture) : vitesseVoixLibre(f?.vitesse);
 // 2.95 : celle de la voix qui lit vraiment les vidéos (la voix qui joue le texte quand elle est prête, sinon Qwen)
 const vitesseActuelle = (f) => (f?.cosy?.etat === 'prete' && vitesseLecture(f.cosy)) || vitesseLecture(f);
+// 3.09 : la vitesse de celui qui lit vraiment cette voix (avancement de la voix) : Modal, la voix qui joue le texte, ou Qwen. Avant,
+// une voix lue par Modal annonçait d'abord le temps de l'ordinateur (« un problème d'affichage de temps, pas Modal »)
+const vitesseDuLecteur = (lecteur, f = json(FICHIER_VOIX_LIBRE, {})) => lecteur === 'modal' ? vitesseLecture(f.modal) || 0.5
+	: lecteur === 'cosy' ? vitesseLecture(f.cosy) || vitesseActuelle(f) : lecteur === 'qwen' ? vitesseLecture(f) : vitesseActuelle(f);
 // 3.09 : la vitesse de Modal, pour les vidéos où le client l'a choisi (« Avec Modal »)
 const vitesseModal = (f = json(FICHIER_VOIX_LIBRE, {})) => f?.modal?.etat === 'reliee' ? vitesseLecture(f.modal) : 0;
 // ——— 2.98 : les étapes d'une création de voix (outils/voix_libre.py --creer écrit son étape dans le fichier nommé par
@@ -876,13 +880,13 @@ function avancementPoste(p) {
 	if (t.video && /enregistre la voix/.test(p.derniere || '')) {
 		const a = json(path.join(dossier(t.compte), 'videos', t.video, 'voix_libre_avancement.json'), null);
 		if (a?.total) {
-			detail = `voix gratuite : morceau ${Math.min(a.fait + 1, a.total)} sur ${a.total}`;
+			detail = `${a.lecteur === 'modal' ? 'voix lue avec Modal' : 'voix gratuite'} : morceau ${Math.min(a.fait + 1, a.total)} sur ${a.total}`;
 			// 2.94 : la voix fabriquée par Clap seul (voixGratuiteDirecte) n'a que des morceaux : l'avancement, ce sont les morceaux
 			// faits, et le temps restant se calcule sur la vitesse réelle de cet ordinateur. Avant, la barre suivait une durée
 			// habituelle et restait figée à 97 % (« 97 % · morceau 2 sur 13 » chez un client, 6 décembre 2026).
 			if (p.direct) {
-				const r = restantMorceaux(a, Date.now() / 1000, vitesseLecture(json(FICHIER_VOIX_LIBRE, {})));
-				return {pct: pctMorceaux(a), restant_s: r, detail: a.fait ? detail : 'je prépare la voix gratuite (morceau 1 sur ' + a.total + ')'};
+				const r = restantMorceaux(a, Date.now() / 1000, vitesseDuLecteur(a.lecteur));
+				return {pct: pctMorceaux(a), restant_s: r, detail: a.fait ? detail : (a.lecteur === 'modal' ? 'Modal prépare sa machine' : 'je prépare la voix gratuite') + ' (morceau 1 sur ' + a.total + ')'};
 			}
 			monter(4 + 32 * a.fait / a.total);
 		}
@@ -1705,6 +1709,10 @@ const routes = {
 		if (!fs.existsSync(FICHIER_MODAL)) return envoyer(res, 400, JSON.stringify({erreur: 'Colle d’abord tes deux codes Modal.'}));
 		if (!relierModal) lancerRelierModal(); envoyer(res, 200, JSON.stringify({ok: true}));
 	},
+	async 'POST /api/modal/credit'(req, res) {
+		if (!modalRelie()) return envoyer(res, 400, JSON.stringify({erreur: 'Modal n’est pas relié.'}));
+		lireCreditModal(true); envoyer(res, 200, JSON.stringify({ok: true}));
+	},
 	async 'POST /api/modal/delier'(req, res) {
 		if (relierModal) { try { relierModal.kill(); } catch {} relierModal = null; }
 		try { execFileSync(PY, [VOIX_LIBRE, '--delier-modal'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore', timeout: 30000}); } catch {}
@@ -2273,6 +2281,15 @@ function codesModalDe(texte) {
 	return {id: i && CODE_MODAL.id.test(i[0]) ? i[0] : null, secret: s && CODE_MODAL.secret.test(s[0]) ? s[0] : null};
 }
 const modalRelie = () => json(FICHIER_VOIX_LIBRE, {}).modal?.etat === 'reliee' && fs.existsSync(FICHIER_MODAL);
+// 3.09 : le crédit Modal du mois (« le reste des quotas de modal sur clap »), lu chez Modal sans rien payer : après chaque voix lue
+// chez Modal (voix_libre.py), et ici au plus toutes les 30 minutes quand la page est ouverte, ou d'un clic sur « Actualiser »
+let creditModal = null, creditModalLu = 0;
+function lireCreditModal(force = false) {
+	if (creditModal || relierModal || (!force && Date.now() - creditModalLu < 30 * 60e3)) return;
+	creditModalLu = Date.now();
+	creditModal = spawn(PY, [VOIX_LIBRE, '--credit-modal'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
+	creditModal.on('error', () => { creditModal = null; }); creditModal.on('close', () => { creditModal = null; });
+}
 function lancerRelierModal() {
 	journal('Modal : liaison');
 	relierModal = spawn(PY, [VOIX_LIBRE, '--relier-modal'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
@@ -2344,6 +2361,9 @@ function etatVoixLibre() {
 				// la réponse brute de Modal, pour comprendre un refus (jamais les codes : masqués)
 				detail: !enCours && x.etat === 'erreur' && x.detail ? anonyme(String(x.detail)).replace(/\ba[ks]-[A-Za-z0-9]+/g, '•••').slice(-500) : null,
 				codes: fs.existsSync(FICHIER_MODAL), vitesse: vitesseLecture(x) || null, depuis: lance ? 0 : enCours && x.debut ? Math.max(0, Math.round((Date.now() - new Date(x.debut).getTime()) / 1000)) : null,
+				// le crédit du mois, d'après Modal (dollars) ; relu au plus toutes les 30 minutes tant que la page est ouverte
+				credit: (() => { if (x.etat === 'reliee' && !enCours) lireCreditModal(); const c = x.credit;
+					return c && Number.isFinite(Number(c.utilise)) ? {utilise: Number(c.utilise), reste: Number(c.reste), offert: Number(c.offert) || 30, facture: Number(c.facture) || 0, le: c.le, lecture: !!creditModal} : creditModal ? {lecture: true} : x.credit_erreur ? {illisible: true} : null; })(),
 				// la dernière fois que Modal n'a pas répondu pendant une vidéo (relue alors sur l'ordinateur)
 				derniere_erreur: x.derniere_erreur_le ? {le: x.derniere_erreur_le} : null}; })(),
 		restant_s: f.etat === 'installation' || f.etat === 'essai' ? restantInstallation(f, f.appareil || materielVoix?.appareil) : null,
