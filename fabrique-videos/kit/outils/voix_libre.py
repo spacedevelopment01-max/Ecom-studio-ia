@@ -1071,20 +1071,39 @@ def note_morceau(texte, transcrit, duree=None, langue=None):
     return max(0.0, n)
 
 
+def genre_de_voix(fiche, reference=None):
+    """le genre d'une voix gratuite pour la réécoute de ses morceaux : celui de sa fiche, sinon celui qu'on entend dans sa
+    référence (sa propre voix, une voix d'avant) ; None si on ne sait pas (rien n'est alors refusé pour le genre)"""
+    g = (fiche or {}).get('genre')
+    if g in ('homme', 'femme'): return g
+    try:
+        import soundfile
+        w, sr = soundfile.read(str(reference), dtype='float32')
+        if getattr(w, 'ndim', 1) > 1: w = w.mean(axis=1)
+        x = ecart_genre(w, sr)
+        return None if x is None or abs(x) < 0.15 else 'femme' if x > 0 else 'homme'
+    except Exception:
+        return None
+
+
 def bon_morceau(fabriquer, texte, code_langue, essais=3, seuil=0.88, genre=None):
     """fabrique un morceau, le réécoute, le refait (jusqu'à 3 fois en tout) s'il manque des mots, s'il bégaie, si l'accent glisse
     ou si sa durée est anormale ; garde le meilleur. Rend (audio, frequence, note sur 1, numéro de l'essai gardé)."""
-    meilleur = None
-    for k in range(essais):
+    meilleur, k = None, -1
+    while k + 1 < essais:
+        k += 1
         w, sr = fabriquer()
         w = rogner(w, sr); d = len(w) / sr
         vitesse = len(nettoyer(texte)) / max(d, 0.1)
         t = entendu(w, sr, code_langue)
         note = note_morceau(texte, t, d, _langue_entendue)
         if not 6 <= vitesse <= 32: note = min(note, 0.5)   # trop lent (blancs, bégaiements) ou trop rapide (mots avalés)
-        if genre and not bon_genre(genre, w, sr): note = min(note, 0.3)   # une voix d'homme qui sonne comme une femme, ou l'inverse
+        # une voix d'homme qui sonne comme une femme, ou l'inverse (pas sur un morceau trop court pour en juger)
+        if genre and d >= 1.5 and not bon_genre(genre, w, sr): note = min(note, 0.3)
         if meilleur is None or note > meilleur[2]: meilleur = (w, sr, note, k + 1)
         if note >= seuil: break
+        # encore de l'autre genre après les essais prévus : deux essais de plus (sans ton), plutôt qu'une voix qui change en route
+        if k == essais - 1 and genre and meilleur[2] <= 0.3 and essais < 5: essais = 5
     return meilleur
 
 
@@ -1562,6 +1581,10 @@ def lire_morceaux(lecteur, lignes, refs, fiches, code, avance=None):
     parts, notes, reprises, sr0, tons = [], [], 0, None, 0
     S = Secours() if lecteur == 'secours' else Cosy() if lecteur == 'cosy' else CosyModal() if lecteur == 'modal' else None
     t0 = time.time()
+    # 3.09 : chaque morceau est aussi réécouté pour le genre de sa voix (« la voix de l'homme se transforme en femme en plein milieu
+    # et revient à la voix d'homme », première voix lue chez Modal) : un morceau qui sonne de l'autre genre est refait, le dernier
+    # essai sans ton (le ton joué est ce qui fait le plus glisser la voix)
+    genres = {v: genre_de_voix(fiches.get(v), refs[v][0]) for v in refs}
     try:
         if lecteur in ('cosy', 'modal'): S.preparer(sorted({refs[v] for v in refs if refs[v][0]}))
         t0 = time.time()
@@ -1576,7 +1599,7 @@ def lire_morceaux(lecteur, lignes, refs, fiches, code, avance=None):
                     k[0] += 1; return S.dire(t, r, rt, ton if k[0] < 3 else None)
             else:
                 def un(t=t, r=r, rt=rt): return generer_copie([t], r, rt, code)[0]
-            w, sr, note, n = bon_morceau(un, t, code)
+            w, sr, note, n = bon_morceau(un, t, code, genre=genres.get(v))
             if reglages_de(fiches.get(v))['souffle']: w = baisser_souffles(w, sr, code)
             sr0 = sr0 or sr; reprises += n - 1; notes.append(round(note, 2))
             if lecteur in ('cosy', 'modal') and ton and n < 3: tons += 1

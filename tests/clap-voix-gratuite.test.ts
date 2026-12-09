@@ -36,7 +36,7 @@ print(json.dumps([v.ressemblance("Le navire est vide.", "le navire est vide"), v
 print(json.dumps([v.genre_de("Voix masculine d'homme adulte, grave"), v.genre_de("Voix de jeune femme pétillante"), v.genre_de("Voix de grand-mère"), v.genre_de("Voix chaude"), v.bon_genre(None, [], 16000)]))`));
     expect(r).toEqual(["homme", "femme", "femme", null, true]);
     const s = lire("outils/voix_libre.py");
-    expect(s).toMatch(/if genre and not bon_genre\(genre, w, sr\): note = min\(note, 0\.3\)/);
+    expect(s).toMatch(/if genre and d >= 1\.5 and not bon_genre\(genre, w, sr\): note = min\(note, 0\.3\)/);
     expect(s).toMatch(/return h < 300 if genre == 'homme' else h > 150/);
     expect(s).toMatch(/essais = 5 if g else 3/);   // 2.98 : le nombre d'essais est aussi montré dans l'avancement
     expect(s).toMatch(/essais=essais, genre=g\)/);

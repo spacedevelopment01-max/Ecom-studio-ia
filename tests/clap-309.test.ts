@@ -329,3 +329,27 @@ print(json.dumps(V.credit_modal()))`));
     expect(P).toContain("(il reste ${dollars(E.voix_libre.modal.credit.reste)} ce mois-ci)");
   });
 });
+
+describe("une voix qui change de genre en plein milieu", () => {
+  it("chaque morceau d'une vidéo est réécouté pour le genre de sa voix, et refait (jusqu'à 5 fois, sans ton à la fin)", () => {
+    expect(V).toContain("genres = {v: genre_de_voix(fiches.get(v), refs[v][0]) for v in refs}");
+    expect(V).toContain("w, sr, note, n = bon_morceau(un, t, code, genre=genres.get(v))");
+    expect(V).toContain("if genre and d >= 1.5 and not bon_genre(genre, w, sr): note = min(note, 0.3)");
+    expect(V).toContain("if k == essais - 1 and genre and meilleur[2] <= 0.3 and essais < 5: essais = 5");
+    const r = json(py(`import voix_libre as V, numpy as np
+V.entendu = lambda w, sr, code: 'x'; V.note_morceau = lambda *a: 1.0; V.rogner = lambda w, sr: w; V.nettoyer = lambda t: 'a' * 30
+F, H = np.zeros(32000, 'float32') + 0.1, np.zeros(32000, 'float32') - 0.1
+V.bon_genre = lambda g, w, sr: (w[0] < 0) == (g == 'homme')
+out = []
+for suite in (['F', 'H'], ['F', 'F', 'F', 'H'], ['F'] * 6):
+    it = iter(suite); n = [0]
+    def fab():
+        n[0] += 1; return (F if next(it, 'F') == 'F' else H), 16000
+    w, sr, note, k = V.bon_morceau(fab, 'texte', 'fr', genre='homme')
+    out.append([n[0], bool(w[0] < 0), note])
+print(json.dumps(out))`));
+    expect(r).toEqual([[2, true, 1], [4, true, 1], [5, false, 0.3]]);
+    expect(json(py(`import voix_libre as V
+print(json.dumps([V.genre_de_voix({'genre': 'femme'}), V.genre_de_voix({}, '/nulle/part.flac')]))`))).toEqual(["femme", null]);
+  });
+});
