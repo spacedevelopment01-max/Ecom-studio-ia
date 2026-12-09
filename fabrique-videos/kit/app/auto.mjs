@@ -367,8 +367,10 @@ export function installer(ctx) {
 					const conseillee = (v.accroches || []).findIndex((x) => x.conseille);
 					const d = modifier(cpt.id, (x) => {
 						const vv = x.videos?.[id]; if (!vv || P.clapAToi(x, vv, controleOk(cpt.id, vv)) !== 'payer' || !P.clapDansPlafond(x, vv, dep)) return null;
+						// 3.09 : la voix gratuite se fait là où le client l'a choisi pour Pilote (son ordinateur, ou Modal)
+						const modal = x.pilote?.modal === true && P.clapPrix(vv) === 0 && !!ctx.modalRelie?.(); vv.voix_modal = modal;
 						const y = {type: 'payer_voix', video: id, accroche: Number.isInteger(vv.accroche_choisie) ? vv.accroche_choisie : Math.max(0, conseillee), prix: P.clapPrix(vv),
-							id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: cpt.id, source: 'pilote'};
+							id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: cpt.id, source: 'pilote', modal};
 						x.demandes.push(y); return y; });
 					if (d) journal('Pilote paie la voix', cpt.id, id, d.prix);
 				} else if (a === 'publier') {
@@ -394,7 +396,10 @@ export function installer(ctx) {
 	// L'interrupteur Pilote : l'allumer (avec la case cochée) est l'accord écrit de l'utilisateur pour que Clap paie seul la voix
 	// de ses vidéos et les publie à leur créneau, jusqu'au plafond, chaque mois, sur ce compte.
 	async 'POST /api/pilote'(req, res) {
-		const {compte, actif, plafond_mois, heure} = await corpsJson(req); const c = compteDe(compte);
+		const {compte, actif, plafond_mois, heure, modal} = await corpsJson(req); const c = compteDe(compte);
+		// 3.09 : avec Modal relié et une voix gratuite, le client choisit avant d'allumer : voix sur son ordinateur, ou avec Modal
+		const choixModal = !!ctx.modalRelie?.() && !!ctx.voixGratuite?.(c);
+		if (actif && choixModal && typeof modal !== 'boolean' && typeof lire(c).pilote?.modal !== 'boolean') return envoyer(res, 400, JSON.stringify({erreur: 'Choisis d’abord où Pilote fabrique les voix : sur ton ordinateur, ou avec Modal.'}));
 		// jamais allumé si quelque chose d'indispensable manque : il ne ferait rien, ou paierait des voix qu'il ne pourrait pas monter
 		if (actif && !lire(c).pilote?.actif && ctx.pilotePret) { const pp = ctx.pilotePret(c); if (!pp.pret) return envoyer(res, 400, JSON.stringify({erreur: 'Pilote ne peut pas encore s’allumer. Il manque : ' + pp.manque.join(' ; ') + '.', manque: pp.manque})); }
 		const p = modifier(c, (e) => {
@@ -403,6 +408,7 @@ export function installer(ctx) {
 			// une chaîne à la voix gratuite n'a rien à payer : Pilote s'allume sans plafond (0 € : il ne paiera jamais rien)
 			const gratuite = !!ctx.voixGratuite?.(c);
 			e.pilote = {...(e.pilote || {}), actif: !!actif && (plafond > 0 || gratuite), plafond_mois: plafond, heure: String(heure || e.pilote?.heure || '7h00').slice(0, 5)};
+			if (typeof modal === 'boolean') e.pilote.modal = modal && choixModal;
 			if (e.pilote.actif && !avant) e.pilote.depuis = new Date().toISOString();   // le rattrapage ne remonte jamais avant ce jour
 			const texte = plafond > 0 ? `J'autorise Clap à payer seul la voix de mes vidéos et à les publier à leur créneau, jusqu'à ${plafond.toFixed(2).replace('.', ',')} € de voix par mois sur ce compte, sans me redemander.`
 				: `J'autorise Clap à fabriquer seul la voix gratuite de mes vidéos et à les publier à leur créneau sur ce compte, sans me redemander. Il ne paiera aucune voix.`;

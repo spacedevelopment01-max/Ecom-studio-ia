@@ -532,16 +532,21 @@ reste là pour créer les voix (`--creer`), pour le portugais, sur les ordinateu
 si CosyVoice s'arrête en route (sans les tons ; la vidéo ne reste jamais bloquée). Tant que CosyVoice s'installe, Qwen lit
 comme avant : rien n'attend après lui. Les 50 voix prêtes de Clap ont été choisies à l'écoute ; le rire n'est dans la référence que des personnages qui rient de nature.
 - **Modal, pour aller plus vite** (depuis 3.09, Coulisses › La voix › « Relier Modal ») : le client peut relier son propre
-  compte Modal (gratuit, 30 dollars de calcul offerts chaque mois ; la page lui explique pas à pas comment créer le compte,
-  régler la limite d'utilisation à 30 dollars pour ne rien payer et copier ses deux codes `ak-…` et `as-…`). Ses codes restent
-  dans `donnees/modal.json` : **ne les lis pas, ne les affiche jamais, ne les recopie nulle part**. Clap dépose chez Modal le
-  programme `outils/voix_modal.py` (CosyVoice sur une carte graphique, éteinte 2 minutes après le dernier morceau), puis lit
-  une phrase d'essai (`voix_libre.py --relier-modal`). Une fois relié (`modal.etat` = "reliee" dans `--etat`), Modal lit les
-  vidéos dans les langues de CosyVoice (`lecteur` = "modal"), avec les mêmes voix, les mêmes tons et la même réécoute, qui se
-  fait sur l'ordinateur. **S'il ne répond pas** (crédit du mois épuisé, pas d'Internet), la voix se refait toute seule avec
-  CosyVoice sur l'ordinateur, sinon avec Qwen : rien ne bloque, rien ne se paie, et tu n'as rien à relancer. La page le propose
-  d'emblée aux ordinateurs trop justes pour CosyVoice (moins de 8 Go de mémoire) ; aux autres, en option repliée. Ne propose
-  jamais au client de payer Modal, et n'y touche pas de toi-même (`CLAP_SANS_MODAL=1` le met de côté pour un essai).
+  compte Modal (gratuit, 30 dollars de calcul offerts chaque mois). **D'un clic, sans rien copier** : Modal s'ouvre dans son
+  navigateur, il se connecte (ou crée son compte) et accepte, et l'accès arrive tout seul (`voix_libre.py --relier-modal`) ;
+  en secours, il peut coller la ligne que Modal affiche (`modal token set …`). La page lui dit de régler la limite
+  d'utilisation à 30 dollars pour ne rien payer. L'accès reste dans `donnees/modal.json` : **ne le lis pas, ne l'affiche
+  jamais, ne le recopie nulle part**. Clap dépose chez Modal le programme `outils/voix_modal.py` (CosyVoice sur une carte
+  graphique, éteinte 2 minutes après le dernier morceau), puis lit une phrase d'essai. **Le client choisit pour chaque voix**
+  (« Sur mon ordinateur » ou « Avec Modal », à « Je fabrique la voix » et à « Refaire avec une nouvelle voix ») **et pour
+  Pilote** (avant de l'allumer) : le choix est dans `voix_modal` de la vidéo et `pilote.modal` ; sans choix, la voix se fait
+  sur l'ordinateur. La page le prévient que rien ne presse : les vidéos se préparent dans la journée, bien avant leur heure,
+  et la voix n'a pas besoin d'être prête en 2 minutes. Ne touche jamais à `voix_modal` ni à `pilote.modal`. Avec Modal, la
+  voix a les mêmes voix, les mêmes tons et la même réécoute, faite sur l'ordinateur. **S'il ne répond pas** (crédit du mois
+  épuisé, pas d'Internet), elle se refait toute seule avec CosyVoice sur l'ordinateur, sinon avec Qwen : rien ne bloque, rien
+  ne se paie, et tu n'as rien à relancer. La page propose Modal d'emblée aux ordinateurs trop justes pour CosyVoice (moins de
+  8 Go de mémoire) ; aux autres, en option repliée. Ne propose jamais au client de payer Modal, et n'y touche pas de toi-même
+  (`CLAP_SANS_MODAL=1` le met de côté pour un essai).
 - **Une voix gratuite = un dossier** `donnees/comptes/<compte>/voix/q-<nom>/` (`voix.json` avec `"moteur": "qwen"`,
   `reference.wav`, `extrait.mp3`). Quand c'est la voix de la chaîne, `reglages.json` a `voix` = {id, nom, moteur: "qwen"} (le
   serveur l'y range à « Tourner ma chaîne » et à `choisir_voix`) ; `outils/voix.py` la fabrique alors tout seul, au prix de 0 €,

@@ -573,12 +573,47 @@ def modal_relie():
     return (lire_etat().get('modal') or {}).get('etat') == 'reliee' and codes_modal() is not None
 
 
-def _deposer_modal():
-    """installe l'outil de Modal si besoin, puis dépose le programme de lecture sur le compte Modal du client"""
+def _outil_modal():
+    """l'outil de Modal, installé dans le Python de Clap la première fois"""
     try: import modal  # noqa: F401
     except ImportError:
         r = subprocess.run([sys.executable, '-m', 'pip', 'install', '--quiet', f'modal=={MODAL_VERSION_OUTIL}'], capture_output=True, text=True)
         if r.returncode: raise RuntimeError('installation de l’outil de Modal impossible : ' + (r.stderr or r.stdout)[-400:])
+        import importlib; importlib.invalidate_caches()
+
+
+def ranger_codes_modal(token_id, token_secret):
+    FICHIER_MODAL.write_text(json.dumps({'id': token_id, 'secret': token_secret}), encoding='utf-8')
+    try: os.chmod(FICHIER_MODAL, 0o600)
+    except OSError: pass
+
+
+def connexion_modal(attente_s=900):
+    """« Relier Modal » sans rien copier (3.09, « tu peux pas le faire directement sur clap ? ») : Modal s'ouvre dans le
+    navigateur, le client s'y connecte (ou crée son compte gratuit) et accepte ; les deux codes arrivent ici tout seuls, par la
+    même porte que `modal token new`, et sont rangés dans donnees/modal.json"""
+    _outil_modal()
+    import webbrowser
+    from modal.client import Client
+    from modal.config import config
+    from modal.token_flow import TokenFlow
+    r = None
+    with Client.anonymous(config.get('server_url')) as c:
+        tf = TokenFlow(c)
+        with tf.start('clap', None) as (_, lien, code):
+            ecrire_modal(etape='connexion', lien=lien, code=code or None)
+            try: webbrowser.open(lien)
+            except Exception: pass
+            fin = time.time() + attente_s
+            while r is None and time.time() < fin: r = tf.finish(timeout=40)
+    ecrire_modal(lien=None, code=None)
+    if r is None or not getattr(r, 'token_id', None): raise RuntimeError('pas de réponse dans le navigateur')
+    ranger_codes_modal(r.token_id, r.token_secret)
+
+
+def _deposer_modal():
+    """installe l'outil de Modal si besoin, puis dépose le programme de lecture sur le compte Modal du client"""
+    _outil_modal()
     r = subprocess.run([sys.executable, '-m', 'modal', 'deploy', str(RACINE / 'outils' / 'voix_modal.py')], capture_output=True, text=True,
                        env=env_modal(), timeout=3600)
     if r.returncode: raise RuntimeError('dépôt chez Modal impossible : ' + (r.stderr or r.stdout)[-800:])
@@ -586,6 +621,8 @@ def _deposer_modal():
 
 
 def message_modal(d):
+    if 'pas de réponse dans le navigateur' in d:
+        return 'Je n’ai pas reçu ton accord dans Modal : clique de nouveau sur « Relier Modal », puis accepte dans la page de Modal qui s’ouvre.'
     if re.search(r'token|unauthori[sz]ed|401|403|credentials|authenticat', d, re.I):
         return 'Modal n’accepte pas ces deux codes : recopie-les depuis ton compte Modal (Settings › API Tokens), puis relie de nouveau.'
     if re.search(r'payment|billing|card|credit|limit|quota', d, re.I):
@@ -597,20 +634,23 @@ def message_modal(d):
 
 
 def relier_modal():
-    """le bouton « Relier Modal » : dépôt du programme, puis une phrase d'essai lue chez Modal et réécoutée ici"""
-    if codes_modal() is None: ecrire_modal(etat='erreur', erreur='Il me faut tes deux codes Modal (ils commencent par ak- et as-).', pid=None); sys.exit(2)
-    ecrire_modal(etat='en_cours', pid=os.getpid(), erreur=None, detail=None, debut=time.strftime('%Y-%m-%dT%H:%M:%S'))
+    """le bouton « Relier Modal » : l'accès au compte du client (par son navigateur, sauf s'il a collé ses codes), le dépôt du
+    programme, puis une phrase d'essai lue chez Modal et réécoutée ici"""
+    ecrire_modal(etat='en_cours', pid=os.getpid(), erreur=None, detail=None, lien=None, code=None, debut=time.strftime('%Y-%m-%dT%H:%M:%S'))
     try:
+        if codes_modal() is None: connexion_modal()
+        ecrire_modal(etape='depot')
         _deposer_modal()
+        ecrire_modal(etape='essai')
         C = CATALOGUE / 'q-conteur'; phrase = (C / 'reference.txt').read_text(encoding='utf-8').strip()
         S = CosyModal(deja=True); S.preparer([(C / 'reference.flac', phrase)])
         t = time.time(); w, sr = S.dire('Et voici la même voix, sur une autre phrase, lue chez Modal.', C / 'reference.flac', phrase)
-        ecrire_modal(etat='reliee', pid=None, essai_s=round(time.time() - t, 1), vitesse=round(S.calcul / max(0.5, len(w) / sr), 2),
+        ecrire_modal(etat='reliee', pid=None, etape=None, essai_s=round(time.time() - t, 1), vitesse=round(S.calcul / max(0.5, len(w) / sr), 2),
                      fin=time.strftime('%Y-%m-%dT%H:%M:%S'))
         print('Modal est relié.')
     except Exception as x:
         d = str(x)[-800:]
-        ecrire_modal(etat='erreur', erreur=message_modal(d), detail=d, pid=None); print('Modal n’est pas relié :', d); sys.exit(3)
+        ecrire_modal(etat='erreur', erreur=message_modal(d), detail=d, pid=None, etape=None, lien=None, code=None); print('Modal n’est pas relié :', d); sys.exit(3)
 
 
 def delier_modal():
@@ -652,10 +692,18 @@ class CosyModal:
         pass
 
 
-def lecteur_pour(code):
-    """qui lit les vidéos dans cette langue : Modal (relié par le client, le plus rapide), CosyVoice sur l'ordinateur, ou Qwen"""
-    if code in COSY_LANGUES and modal_relie(): return 'modal'
+def lecteur_pour(code, modal=False):
+    """qui lit dans cette langue : Modal seulement quand le client l'a choisi pour cette vidéo (3.09, « le client doit aussi
+    choisir si sa vidéo est faite avec modul ou non »), sinon CosyVoice sur l'ordinateur, ou Qwen"""
+    if modal and code in COSY_LANGUES and modal_relie(): return 'modal'
     return 'cosy' if lit_avec_cosy(code) else 'qwen'
+
+
+def modal_choisi(dossier):
+    """le client a choisi Modal pour cette vidéo (`voix_modal` de la vidéo, écrit par Clap à son clic ou par Pilote)"""
+    try: e = json.loads((pathlib.Path(dossier).parent.parent / 'etat.json').read_text(encoding='utf-8'))
+    except Exception: return False
+    return (e.get('videos') or {}).get(pathlib.Path(dossier).name, {}).get('voix_modal') is True
 
 
 def essai_cosy(chemin):
@@ -1539,7 +1587,7 @@ def fabriquer(dossier, voix_id):
     code = langue_de(dossier); langue_qwen(code); autre = code in SECOURS
     if autre and not secours_prete():
         print(f'La voix gratuite en {SECOURS[code]} n’est pas installée : Coulisses › Tes vidéos › La voix › « Installer la voix des autres langues ».'); sys.exit(7)
-    lecteur = 'secours' if autre else lecteur_pour(code)
+    lecteur = 'secours' if autre else lecteur_pour(code, modal_choisi(dossier))
     if lecteur == 'qwen': verifier_pret()
     dia = dossier / 'dialogue.json'
     if dia.exists(): lignes = [(x['voix'], nettoyer(x['texte'], rire=True), 0.3, ton_du_texte(x['texte'])) for x in json.loads(dia.read_text(encoding='utf-8'))]

@@ -58,7 +58,7 @@ describe("3.05 : toutes les voix de la chaîne, pour chaque vidéo", () => {
     expect(m.reglages("v2")).toEqual({ id: "q-pirate", nom: "Le pirate", moteur: "qwen" });
     expect(etat.demandes.at(-1)).toMatchObject({ type: "payer_voix", video: "v2", prix: 0, source: "changer_voix" });
     expect(H).toContain("groupe('Les voix de Clap · femmes', C.filter((x) => x.genre === 'femme'))");
-    expect(H).toContain(">Refaire avec cette voix</button>");
+    expect(H).toContain("${modalRelie() ? 'Refaire sur mon ordinateur' : 'Refaire avec cette voix'}</button>");
   });
   it("avant la voix : une voix gratuite la lit à 0 € ; une voix ElevenLabs sans moteur, son prix recalculé sans rien payer ; son choix est noté", async () => {
     const etat = etatDe(), m = monter(etat); m.voix("q-grand-mere");

@@ -24,7 +24,7 @@ describe("la vitesse réelle de lecture (2.89, gardée en 2.90)", () => {
     const S = lire("app/serveur.mjs");
     expect(S).toContain("const vitesseLecture = (f) => Number(f?.vitesse_lecture) > 0 ? Number(f.vitesse_lecture) : vitesseVoixLibre(f?.vitesse);");
     // 2.95 : la vitesse de la voix qui lit vraiment (la voix qui joue le texte quand elle est prête)
-    expect(S).toContain("const vitesseActuelle = (f) => (f?.modal?.etat === 'reliee' && vitesseLecture(f.modal)) || (f?.cosy?.etat === 'prete' && vitesseLecture(f.cosy)) || vitesseLecture(f);");
+    expect(S).toContain("const vitesseActuelle = (f) => (f?.cosy?.etat === 'prete' && vitesseLecture(f.cosy)) || vitesseLecture(f);");
     expect(S).toContain("const v = vitesseActuelle(json(FICHIER_VOIX_LIBRE, {}));");
   });
 });

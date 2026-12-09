@@ -678,7 +678,7 @@ const troupeCree = (t) => !!(t.remplacer || t.ajouter) || langueDe(t.compte) !==
 const voixGratuitesCree = (t) => !!(t.idee || t.atelier) || langueDe(t.compte) !== 'fr';
 /** combien de voix ce travail fait (troupe : 4, ou 1 pour remplacer ou ajouter) */
 const voixDuTravail = (t) => t.type === 'troupe_voix' ? (t.remplacer || t.ajouter ? 1 : 4) : nombreVoix(t);
-const cleDuree = (t) => t.type === 'payer_voix' && voixGratuite(t.compte) ? 'payer_voix:gratuite'
+const cleDuree = (t) => t.type === 'payer_voix' && voixGratuite(t.compte) ? (t.modal === true && modalRelie() ? 'payer_voix:modal' : 'payer_voix:gratuite')
 	: t.type === 'voix_gratuites' ? (voixGratuitesCree(t) ? 'voix_gratuites:creation' : 'voix_gratuites:pretes')
 	: t.type === 'troupe_voix' ? (troupeCree(t) ? 'troupe_voix:creation' : 'troupe_voix')
 	: t.type === 'moteur' ? (t.essai ? 'reparation:essai' : 'reparation') : t.type;
@@ -722,8 +722,9 @@ const vitesseVoixLibre = (v) => Number(v) || 0;
 // depuis 2.89, la vitesse réelle de lecture est notée après chaque voix (vitesse_lecture) : elle passe avant l'estimation
 const vitesseLecture = (f) => Number(f?.vitesse_lecture) > 0 ? Number(f.vitesse_lecture) : vitesseVoixLibre(f?.vitesse);
 // 2.95 : celle de la voix qui lit vraiment les vidéos (la voix qui joue le texte quand elle est prête, sinon Qwen)
-// 3.09 : Modal, quand le client l'a relié, lit avant tout le monde
-const vitesseActuelle = (f) => (f?.modal?.etat === 'reliee' && vitesseLecture(f.modal)) || (f?.cosy?.etat === 'prete' && vitesseLecture(f.cosy)) || vitesseLecture(f);
+const vitesseActuelle = (f) => (f?.cosy?.etat === 'prete' && vitesseLecture(f.cosy)) || vitesseLecture(f);
+// 3.09 : la vitesse de Modal, pour les vidéos où le client l'a choisi (« Avec Modal »)
+const vitesseModal = (f = json(FICHIER_VOIX_LIBRE, {})) => f?.modal?.etat === 'reliee' ? vitesseLecture(f.modal) : 0;
 // ——— 2.98 : les étapes d'une création de voix (outils/voix_libre.py --creer écrit son étape dans le fichier nommé par
 // CLAP_AVANCEMENT_VOIX), avec le temps de chaque étape mesuré sur CET ordinateur (clés « atelier:… »). 2.99 : aussi pour les voix
 // créées par la troupe et les voix demandées à Clap (avant : un temps deviné) ———
@@ -778,6 +779,7 @@ function dureeHabituelle(cle) {
 	if (nv) return {s: v ? 120 + Number(nv[1] || 3) * (60 + 15 * v * 2) : Math.round(DUREES_DEFAUT.voix_gratuites * (0.4 + 0.2 * Number(nv[1] || 3))), rythme: false};
 	if (cle === 'voix_gratuites:pretes') return {s: 60 + 30, rythme: true};
 	if (v && cle === 'payer_voix:gratuite') return {s: DUREES_DEFAUT.payer_voix + 40 * v, rythme: false};   // ~40 s de voix
+	if (cle === 'payer_voix:modal') { const vm = vitesseModal(); return {s: DUREES_DEFAUT.payer_voix + 40 * (vm || 0.5) + 60, rythme: false}; }   // + le réveil de la machine
 	return {s: DUREES_DEFAUT[cle] || 300, rythme: true};
 }
 /** le temps prévu d'un travail (secondes) : la médiane de ceux faits ici (dès le premier, mêlé au temps habituel), sinon le
@@ -933,7 +935,7 @@ async function voixGratuiteDirecte(d, poste) {
 	}
 	const faite = !!voixSurDisque(d.compte, d.video);
 	journal('voix gratuite par Clap', d.compte, d.video, faite ? 'faite' : 'ratée', r ? 'code ' + r.code : 'pas gratuite', String((r || essai).out).trim().split('\n').slice(-3).join(' | ').slice(0, 400));
-	if (faite) noterDuree('payer_voix:gratuite', (Date.now() - debut) / 1000);
+	if (faite) noterDuree(d.modal === true ? 'payer_voix:modal' : 'payer_voix:gratuite', (Date.now() - debut) / 1000);
 	modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
 		if (faite) {
 			y.statut = 'faite'; y.reponse = VOIX_DEJA_FAITE;
@@ -1513,7 +1515,10 @@ const routes = {
 		// un double clic : la même demande, envoyée il y a moins de 20 s et pas encore finie, n'est pas créée une seconde fois
 		const pareille = doublon(lire(c), d); if (pareille) return envoyer(res, 200, JSON.stringify(pareille));
 		const attendre = BESOIN_MOTEUR.has(d.type) && !moteurPret();
+		// 3.09 : avec Modal relié, le client choisit pour chaque voix gratuite : sur son ordinateur, ou avec Modal (plus rapide)
+		if (d.type === 'payer_voix') d.modal = d.modal === true && Number(d.prix) === 0 && modalRelie();
 		const dem = modifier(c, (e) => { const x = {...d, id: nouvelId(), statut: attendre ? 'attente_moteur' : 'en_attente', quand: new Date().toISOString(), compte: c, ...(attendre ? {reponse: ATTENTE_MOTEUR} : {})}; e.demandes.push(x);
+			if (d.type === 'payer_voix' && e.videos?.[d.video]) e.videos[d.video].voix_modal = d.modal;
 			if (d.video && e.videos?.[d.video]) delete e.videos[d.video].arretee;   // 3.03 : il relance lui-même un travail sur cette vidéo
 			return x; });
 		if (attendre) { journal('moteur pas prêt : la demande attend', c, dem.id, dem.type); lancerReparation(); }
@@ -1681,15 +1686,19 @@ const routes = {
 		if (materielVoix?.impossible) return envoyer(res, 400, JSON.stringify({erreur: materielVoix.impossible}));
 		installerVoixLibre(); envoyer(res, 200, JSON.stringify({ok: true}));
 	},
-	// 3.09 : « Relier Modal » : les deux codes du compte Modal du client, rangés sur cet ordinateur seulement (jamais renvoyés à
-	// la page), puis le programme de lecture déposé chez Modal et une phrase d'essai (outils/voix_libre.py --relier-modal)
+	// 3.09 : « Relier Modal » : sans rien copier, Modal s'ouvre dans le navigateur, le client s'y connecte et accepte, et l'accès
+	// arrive tout seul (outils/voix_libre.py --relier-modal) ; ou, s'il l'a, la ligne que Modal affiche (« modal token set … ») ou
+	// ses deux codes, collés tels quels. Les codes restent sur cet ordinateur seulement et ne sont jamais renvoyés à la page ;
+	// puis le programme de lecture est déposé chez Modal, avec une phrase d'essai.
 	async 'POST /api/modal'(req, res) {
-		const {id, secret} = await corpsJson(req).catch(() => ({}));
-		const i = String(id || '').trim(), s = String(secret || '').trim();
-		if (!CODE_MODAL.id.test(i)) return envoyer(res, 400, JSON.stringify({erreur: 'Le premier code commence par « ak- » : copie-le en entier depuis Modal.'}));
-		if (!CODE_MODAL.secret.test(s)) return envoyer(res, 400, JSON.stringify({erreur: 'Le second code commence par « as- » : copie-le en entier depuis Modal (il ne s’affiche qu’une fois).'}));
+		const {ligne} = await corpsJson(req).catch(() => ({}));
 		if (relierModal) return envoyer(res, 409, JSON.stringify({erreur: 'Je suis déjà en train de relier Modal.'}));
-		fs.writeFileSync(FICHIER_MODAL, JSON.stringify({id: i, secret: s}), {mode: 0o600});
+		if (ligne !== undefined) {
+			const {id: i, secret: s} = codesModalDe(ligne);
+			if (!i) return envoyer(res, 400, JSON.stringify({erreur: 'Je ne trouve pas le premier code (il commence par « ak- ») : copie toute la ligne que Modal affiche.'}));
+			if (!s) return envoyer(res, 400, JSON.stringify({erreur: 'Je ne trouve pas le second code (il commence par « as- ») : copie toute la ligne que Modal affiche, jusqu’au bout à droite.'}));
+			fs.writeFileSync(FICHIER_MODAL, JSON.stringify({id: i, secret: s}), {mode: 0o600});
+		} else { try { fs.unlinkSync(FICHIER_MODAL); } catch {} }   // par le navigateur : un nouvel accès, jamais un ancien code
 		lancerRelierModal(); envoyer(res, 200, JSON.stringify({ok: true}));
 	},
 	async 'POST /api/modal/relier'(req, res) {
@@ -1899,7 +1908,7 @@ routes['POST /api/voix-video'] = async (req, res) => {
 // encore partie, prend une autre voix de la troupe. Rien n'est effacé : l'ancienne voix, l'ancienne vidéo et ce qui en dépend
 // (minutage, contrôle) vont dans ancien-<date>/ ; la nouvelle voix (gratuite) part aussitôt, puis le montage et le contrôle.
 const FICHIERS_VOIX = ['voix.mp3', 'voix_finale.wav', 'minutage.json', 'minutage_transcrit.json', 'controle.txt', 'verification.json', 'relecture.json', 'controle'];
-function changerVoix(c, video, voix) {
+function changerVoix(c, video, voix, modal = false) {
 	const e = lire(c), v = e.videos?.[video];
 	if (!v || !idSur(video)) return {erreur: 'Vidéo introuvable.'};
 	if (P.clapSansVoix(v)) return {erreur: 'Cette vidéo n’a pas de voix.'};
@@ -1922,18 +1931,18 @@ function changerVoix(c, video, voix) {
 		vv.voix_video = vx.id; vv.voix_a_la_main = vx.id; vv.ancienne_voix = 'ancien-' + date;
 		// 3.05 : une voix ElevenLabs se paie : rien ne part, la carte revient à « Je paie la voix » avec son nouveau prix
 		if (!vx.gratuite) { delete vv.prix_voix; return; }
-		vv.prix_voix = 0;
+		vv.prix_voix = 0; vv.voix_modal = modal === true && modalRelie();
 		// la nouvelle voix (gratuite) part tout de suite, puis le montage et le contrôle, comme après « Je fabrique la voix »
 		const conseillee = (vv.accroches || []).findIndex((y) => y.conseille);
-		x.demandes.push({type: 'payer_voix', video, accroche: Number.isInteger(vv.accroche_choisie) ? vv.accroche_choisie : Math.max(0, conseillee), prix: 0, confirme: true,
+		x.demandes.push({type: 'payer_voix', video, accroche: Number.isInteger(vv.accroche_choisie) ? vv.accroche_choisie : Math.max(0, conseillee), prix: 0, confirme: true, modal: vv.voix_modal,
 			source: 'changer_voix', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c}); });
 	journal('voix changée par le client', c, video, vx.id);
 	if (!vx.gratuite) prixVoixVideo(c, video);
 	return {ok: true, nom: vx.nom, gratuite: vx.gratuite};
 }
 routes['POST /api/changer-voix'] = async (req, res) => {
-	const {compte, video, voix} = await corpsJson(req).catch(() => ({}));
-	const r = changerVoix(compteDe(compte), String(video || ''), String(voix || ''));
+	const {compte, video, voix, modal} = await corpsJson(req).catch(() => ({}));
+	const r = changerVoix(compteDe(compte), String(video || ''), String(voix || ''), modal === true);
 	envoyer(res, r.erreur ? 400 : 200, JSON.stringify(r));
 };
 // « Choisir une voix de Clap » pour la troupe : une voix prête de Clap prend la place d'une voix de la troupe (elle garde son
@@ -2257,6 +2266,13 @@ function installerCosy(forcer = false) {
  *  carte graphique). Les codes ne quittent jamais cet ordinateur, sauf vers Modal ; ils ne sont jamais renvoyés à la page. */
 const FICHIER_MODAL = path.join(D, 'modal.json');
 const CODE_MODAL = {id: /^ak-[A-Za-z0-9]{8,80}$/, secret: /^as-[A-Za-z0-9]{8,80}$/};
+/** les deux codes, où qu'ils soient dans ce qui a été collé (la ligne « modal token set --token-id ak-… --token-secret as-… »,
+ *  ou les deux codes seuls) */
+function codesModalDe(texte) {
+	const t = String(texte || '').slice(0, 2000), i = t.match(/\bak-[A-Za-z0-9]{8,80}\b/), s = t.match(/\bas-[A-Za-z0-9]{8,80}\b/);
+	return {id: i && CODE_MODAL.id.test(i[0]) ? i[0] : null, secret: s && CODE_MODAL.secret.test(s[0]) ? s[0] : null};
+}
+const modalRelie = () => json(FICHIER_VOIX_LIBRE, {}).modal?.etat === 'reliee' && fs.existsSync(FICHIER_MODAL);
 function lancerRelierModal() {
 	journal('Modal : liaison');
 	relierModal = spawn(PY, [VOIX_LIBRE, '--relier-modal'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
@@ -2321,6 +2337,8 @@ function etatVoixLibre() {
 				restant_s: enCours ? restantInstallation(x, f.appareil || materielVoix?.appareil) : null, essai_s: essaiDepuis(x, enCours)}; })(),
 		modal: (() => { const x = f.modal || {}, enCours = x.etat === 'en_cours' && (!!relierModal || (!!x.pid && vivant(x.pid)));
 			return {etat: x.etat === 'en_cours' && !enCours ? 'erreur' : x.etat || 'absente', reliee: x.etat === 'reliee', en_cours: enCours,
+				// pendant la connexion : la page de Modal à ouvrir si le navigateur ne l'a pas ouverte tout seul
+				etape: enCours ? x.etape || null : null, lien: enCours && /^https:\/\/[a-z0-9.-]*modal\.com\//.test(x.lien || '') ? x.lien : null, code: enCours ? x.code || null : null,
 				erreur: x.etat === 'en_cours' && !enCours ? 'La liaison s’est arrêtée avant la fin : relie de nouveau.' : x.erreur || null,
 				codes: fs.existsSync(FICHIER_MODAL), vitesse: vitesseLecture(x) || null, depuis: enCours && x.debut ? Math.max(0, Math.round((Date.now() - new Date(x.debut).getTime()) / 1000)) : null,
 				// la dernière fois que Modal n'a pas répondu pendant une vidéo (relue alors sur l'ordinateur)
@@ -2705,7 +2723,7 @@ async function chargerAuto() {
 	const l = LIC.etat();
 	if (AUTO && !(l.etat === 'ok' && l.offre === 'pilote')) { AUTO.arreter(); AUTO = null; return; }
 	if (AUTO || l.etat !== 'ok' || l.offre !== 'pilote' || !fs.existsSync(path.join(ICI, 'auto.mjs'))) return;
-	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer, moteurPret, lancerReparation, voixPayee, pilotePret, voixGratuite, erreurClaire});
+	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer, moteurPret, lancerReparation, voixPayee, pilotePret, voixGratuite, erreurClaire, modalRelie});
 }
 // les alertes sur le téléphone (ntfy), pour les deux offres
 const ALERTES = installerAlertes({fs, path, D, RACINE, PY, json, lire, liste, dossier, journal, corpsJson, envoyer, controleOk, routes, spawn, crypto, ecrireJson, P, lienTel});

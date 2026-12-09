@@ -1200,11 +1200,11 @@ const A = {
 		const v = E.videos?.[b.dataset.id], i = Number(b.dataset.i); if (!v || i === choixAccroche(v)) return;
 		const j = await demander('choisir_accroche', {video: v.id, index: i}); if (!j.erreur) dire('Je réécris le texte et le story-board pour cette accroche. C’est gratuit.');
 	},
-	payer: (b) => { G.confirme_payer = b.dataset.id; afficher(true); setTimeout(() => $('#payer_oui')?.focus(), 30); },
+	payer: (b) => { G.confirme_payer = b.dataset.id; G.confirme_modal = b.dataset.modal === '1'; afficher(true); setTimeout(() => $('#payer_oui')?.focus(), 30); },
 	payerNon: () => { G.confirme_payer = null; afficher(true); },
 	payerOui: async (b) => {
 		const v = E.videos?.[b.dataset.id]; if (!v) return; G.confirme_payer = null;
-		const j = await demander('payer_voix', {video: v.id, accroche: choixAccroche(v), prix: clapPrix(v), confirme: true});
+		const j = await demander('payer_voix', {video: v.id, accroche: choixAccroche(v), prix: clapPrix(v), confirme: true, modal: clapPrix(v) === 0 && modalRelie() && G.confirme_modal === true});
 		if (!j.erreur && !j.message) dire(`C’est parti : j’enregistre la voix de « ${v.titre} ».`);
 	},
 	plutotLue: (b) => { demander('message', {video: b.dataset.id, message: 'Fais de cette conversation SMS une version lue à deux voix : une voix différente pour chaque personnage, choisie pour lui (homme ou femme, âge, caractère), comme le dit « Les conversations SMS ». Garde la version à lire de côté.'}); dire('Je prépare la version lue à deux voix.'); },
@@ -1232,7 +1232,7 @@ const A = {
 		if (!(await confirmer({titre: 'Ne plus publier cette vidéo ?', texte: 'Je l’enlève de ton programme et de Post for Me. Elle reste dans Clap, prête à publier quand tu veux.', oui: 'Oui, je la retire', non: 'Non, elle part'}))) return;
 		const j = await poster('/api/publier/annuler', {video: b.dataset.id}); if (!j.erreur) dire(j.message); },
 	recontroler: (b) => poster('/api/controle', {video: b.dataset.id, action: 'refaire'}),
-	changerVoix: (b) => changerVoixVideo(b.dataset.id, document.getElementById('nv_' + b.dataset.id)?.value),
+	changerVoix: (b) => changerVoixVideo(b.dataset.id, document.getElementById('nv_' + b.dataset.id)?.value, b.dataset.modal === '1'),
 	prendreVoixVideo: (b) => b.dataset.apres === '1' ? changerVoixVideo(b.dataset.id, b.dataset.v) : A.voixVideo(b.dataset.id, b.dataset.v),
 	voixVideoGratuite: async (b) => { const id = b.dataset.id, t = String(val('vd_' + id, '')).trim();
 		if (t.length < 15) return dire('Décris la voix en une phrase au moins : homme ou femme, son âge, son caractère, sa façon de parler.');
@@ -1292,10 +1292,10 @@ const A = {
 	installerSecours: async () => {
 		if (!(await confirmer({titre: 'Installer la voix gratuite de ta langue ?', texte: 'Je télécharge environ 4,5 Go, une seule fois, puis je fais un essai. Gratuit.', oui: 'Oui, installe-la'}))) return;
 		const j = await poster('/api/voix-libre/installer', {secours: true}); if (!j.erreur) dire('C’est parti : j’installe la voix gratuite de ta langue.'); },
-	relierModal: async () => {
-		const id = String($('#modal_id')?.value || '').trim(), secret = String($('#modal_secret')?.value || '').trim();
-		if (!id) return $('#modal_id')?.focus(); if (!secret) return $('#modal_secret')?.focus();
-		const j = await poster('/api/modal', {id, secret}); if (!j.erreur) { $('#modal_id').value = ''; $('#modal_secret').value = ''; dire('C’est parti : je relie ton compte Modal.'); } },
+	relierModal: async () => { const j = await poster('/api/modal', {}); if (!j.erreur) dire('Modal s’ouvre dans ton navigateur : connecte-toi, puis accepte.'); },
+	relierModalLigne: async () => {
+		const ligne = String($('#modal_ligne')?.value || '').trim(); if (!ligne) return $('#modal_ligne')?.focus();
+		const j = await poster('/api/modal', {ligne}); if (!j.erreur) { $('#modal_ligne').value = ''; dire('C’est parti : je relie ton compte Modal.'); } },
 	relierModalEncore: async () => { const j = await poster('/api/modal/relier', {}); if (!j.erreur) dire('C’est reparti : je relie ton compte Modal.'); },
 	delierModal: async () => {
 		if (!(await confirmer({titre: 'Délier Modal ?', texte: 'Tes voix se feront de nouveau sur ton ordinateur. J’efface tes deux codes de Clap ; ton compte Modal, lui, reste tel quel.', oui: 'Oui, délie-le'}))) return;
@@ -1438,12 +1438,15 @@ const A = {
 		await A.voixPilote(x.id); if (relancer) { G.dialogue = 'pilote'; dessinerDialogue(); } },
 	voixPilote: async (id) => { const j = await demander('choisir_voix', {voix: id}); if (j?.erreur) return;
 		if (G.dialogue === 'pilote') dessinerDialogue(); else afficher(true); },
+	modalPilote: (b) => { G.pilote_modal = b.dataset.v === '1'; for (const x of b.parentElement.querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b)); },   // sans redessiner : le plafond et l’heure tapés restent
 	allumerPilote: async () => {
 		if (!E.pilote_pret?.pret) return dire('Il manque encore : ' + (E.pilote_pret?.manque || []).join(' ; ') + '.', true);
+		const modal = typeof G.pilote_modal === 'boolean' ? G.pilote_modal : E.pilote?.modal;
+		if (besoinChoixModalPilote() && typeof modal !== 'boolean') return dire('Choisis d’abord où Pilote fabrique les voix : sur ton ordinateur, ou avec Modal.', true);
 		if (!$('#pl_accord')?.checked) return dire('Coche la case pour donner ton accord.', true);
 		const plafond = Number(String($('#dl_plafond').value).replace(',', '.')) || 0; if (plafond <= 0 && !E.voix_gratuite) return dire('Choisis un plafond de dépense par mois.', true);
 		G.dialogue = null; dessinerDialogue();
-		const j = await poster('/api/pilote', {actif: true, plafond_mois: plafond, heure: $('#dl_heure')?.value || '7h00', confirme: true});
+		const j = await poster('/api/pilote', {actif: true, plafond_mois: plafond, heure: $('#dl_heure')?.value || '7h00', confirme: true, ...(besoinChoixModalPilote() ? {modal: modal === true} : {})});
 		if (!j.erreur) dire(E.voix_gratuite ? 'Pilote en marche : il fabrique la voix gratuite et publie à ta place.' : `Pilote en marche : il paie les voix et publie à ta place, jusqu’à ${euros(plafond)} par mois.`);
 	},
 	fermerDialogue: () => { if (G.dialogue === 'confirmer') return repondreConfirmation(false); G.dialogue = null; dessinerDialogue(); },
@@ -1977,9 +1980,10 @@ function salleVoix(v, titre) {
 		if (dp?.statut === 'erreur') g += `<div class="message err"><b>La voix n’a pas pu se faire.</b> ${h(dp.reponse || '')}</div>`;
 		g += accroches(v, true) + storyboard(v) + faits(v);
 		g += blocVoixVideo(v, false);
-		g += `<div class="decision"><div><div class="prix">Gratuit</div><p class="det">${v.caracteres ? fr(v.caracteres) + ' caractères · ' : ''}${v.duree ? h(dureeTxt(v)) + ' · ' : ''}voix de ${h(nomVoix)}<br>Fabriquée sur ton ordinateur${t ? `, ${t}` : ''}.</p></div>
-			<div class="boutons">${!E.voix_libre?.prete ? '' : confirme ? '' : `<button type="button" class="btn btn-craie" data-a="payer" data-id="${h(v.id)}">Je fabrique la voix · gratuit</button>`}${v.style === 'sms' ? `<button type="button" class="btn btn-ligne btn-petit" data-a="plutotALire" data-id="${h(v.id)}">Plutôt à lire, sans voix</button>` : ''}</div>
-			${confirme ? `<div class="confirme"><p><b>Fabriquer la voix de « ${h(v.titre || v.id)} » ?</b> Je la fabrique sur ton ordinateur, gratuitement, puis je monte et je fais contrôler la vidéo, sans rien te demander.</p><button type="button" class="btn btn-craie btn-petit" id="payer_oui" data-a="payerOui" data-id="${h(v.id)}">Oui, vas-y</button><button type="button" class="btn btn-ligne btn-petit" data-a="payerNon">Non, pas encore</button></div>` : ''}</div>`;
+		const mo = modalRelie(), tm = tempsModal(sec), avecModal = confirme && mo && G.confirme_modal === true;
+		g += `<div class="decision"><div><div class="prix">Gratuit</div><p class="det">${v.caracteres ? fr(v.caracteres) + ' caractères · ' : ''}${v.duree ? h(dureeTxt(v)) + ' · ' : ''}voix de ${h(nomVoix)}<br>${mo ? `Sur ton ordinateur${t ? ` : ${t}` : ''} ; avec Modal${tm ? ` : ${tm}` : ''}, sur ton crédit Modal offert.` : `Fabriquée sur ton ordinateur${t ? `, ${t}` : ''}.`}</p>${mo ? `<p class="note">${PAS_PRESSE}</p>` : ''}</div>
+			<div class="boutons">${!E.voix_libre?.prete ? '' : confirme ? '' : mo ? `<button type="button" class="btn btn-craie" data-a="payer" data-id="${h(v.id)}">Sur mon ordinateur · gratuit</button><button type="button" class="btn btn-ligne" data-a="payer" data-modal="1" data-id="${h(v.id)}">Avec Modal · plus rapide</button>` : `<button type="button" class="btn btn-craie" data-a="payer" data-id="${h(v.id)}">Je fabrique la voix · gratuit</button>`}${v.style === 'sms' ? `<button type="button" class="btn btn-ligne btn-petit" data-a="plutotALire" data-id="${h(v.id)}">Plutôt à lire, sans voix</button>` : ''}</div>
+			${confirme ? `<div class="confirme"><p><b>Fabriquer la voix de « ${h(v.titre || v.id)} » ?</b> Je la fabrique ${avecModal ? 'avec Modal, sur ton crédit Modal offert' : 'sur ton ordinateur, gratuitement'}, puis je monte et je fais contrôler la vidéo, sans rien te demander.</p><button type="button" class="btn btn-craie btn-petit" id="payer_oui" data-a="payerOui" data-id="${h(v.id)}">Oui, vas-y</button><button type="button" class="btn btn-ligne btn-petit" data-a="payerNon">Non, pas encore</button></div>` : ''}</div>`;
 		if (!E.voix_libre?.prete) g += `<div class="message craie" style="margin-top:10px">Ta voix est une voix gratuite : installe-la une fois sur ton ordinateur, et je fabrique la voix de cette vidéo.</div>${blocVoixGratuite(true)}`;
 		return g + changement(v, 'Avant la voix, changer un mot ne prend que le temps de la refaire.');
 	}
@@ -2074,13 +2078,13 @@ function blocChangerVoix(v) {
 	return blocVoixVideo(v, true);
 }
 /** une vidéo montée prend une autre voix : gratuite, elle part aussitôt ; ElevenLabs, la carte revient à « Je paie la voix » */
-async function changerVoixVideo(id, voix) {
+async function changerVoixVideo(id, voix, modal = false) {
 	const vx = voixPossibles().find((x) => x.id === voix); if (!vx) return;
 	const ok = await confirmer(vx.gratuite
-		? {titre: `Faire relire cette vidéo par ${vx.nom} ?`, texte: 'L’ancienne voix et l’ancienne vidéo sont gardées de côté. Je fabrique la nouvelle voix, puis je remonte et je recontrôle la vidéo. C’est gratuit.', oui: 'Oui, vas-y'}
+		? {titre: `Faire relire cette vidéo par ${vx.nom} ?`, texte: `L’ancienne voix et l’ancienne vidéo sont gardées de côté. Je fabrique la nouvelle voix ${modal && modalRelie() ? 'avec Modal (sur ton crédit Modal offert)' : 'sur ton ordinateur'}, puis je remonte et je recontrôle la vidéo. C’est gratuit.`, oui: 'Oui, vas-y'}
 		: {titre: `Faire relire cette vidéo par ${vx.nom} ?`, texte: 'C’est une voix ElevenLabs : rien n’est payé maintenant. L’ancienne voix et l’ancienne vidéo sont gardées de côté, et la vidéo revient à « Je paie la voix », avec le prix de la nouvelle.', oui: 'Oui, sans rien payer'});
 	if (!ok) return;
-	const r = await poster('/api/changer-voix', {video: id, voix: vx.id});
+	const r = await poster('/api/changer-voix', {video: id, voix: vx.id, modal: !!(modal && vx.gratuite && modalRelie())});
 	if (!r?.erreur) dire(vx.gratuite ? `C’est parti : ${vx.nom} relit cette vidéo, puis je la remonte et je la recontrôle.` : `${vx.nom} lira cette vidéo : son prix s’affiche sur « Je paie la voix ».`);
 }
 /** 3.05 : les voix qu'une vidéo peut prendre (le serveur les donne : troupe, voix de la chaîne, voix gratuites créées,
@@ -2115,7 +2119,7 @@ function blocVoixVideo(v, apres) {
 		: `<p class="note">${v.voix_a_la_main && v.voix_a_la_main === v.voix_video ? 'C’est toi qui l’as choisie.' : 'Je l’ai choisie pour ce type de vidéo.'} Tu peux en prendre une autre avant de fabriquer la voix : elle ne lira que cette vidéo.</p>`;
 	if (choix.length) {
 		s += `<label class="ch">${apres ? 'Nouvelle voix' : 'Voix'} <select class="champ" id="nv_${h(v.id)}" ${apres ? '' : `onchange="A.voixVideo('${h(v.id)}', this.value)"`}>${!apres && !choix.some((x) => x.id === actuelle) ? `<option value="" selected>${h(nom)}</option>` : ''}${optionsVoix(choix, v, apres ? null : actuelle)}</select></label>${ecouterVoix(choix.filter((x) => !x.clap))}${choix.some((x) => x.clap) ? `<button type="button" class="btn btn-ligne btn-petit" style="margin-top:6px" data-a="ecouterChoisie" data-sel="nv_${h(v.id)}">▶ Écouter la voix choisie</button>` : ''}`;
-		if (apres) s += `<div class="rangee" style="margin-top:8px"><button type="button" class="btn btn-discret btn-petit" data-a="changerVoix" data-id="${h(v.id)}" ${occupe ? 'disabled' : ''}>Refaire avec cette voix</button>${occupe ? '<small class="note">Possible dès que Clap a fini son travail sur cette vidéo.</small>' : ''}</div>`;
+		if (apres) s += `<div class="rangee" style="margin-top:8px"><button type="button" class="btn btn-discret btn-petit" data-a="changerVoix" data-id="${h(v.id)}" ${occupe ? 'disabled' : ''}>${modalRelie() ? 'Refaire sur mon ordinateur' : 'Refaire avec cette voix'}</button>${modalRelie() ? `<button type="button" class="btn btn-discret btn-petit" data-a="changerVoix" data-modal="1" data-id="${h(v.id)}" ${occupe ? 'disabled' : ''}>Refaire avec Modal</button>` : ''}${occupe ? '<small class="note">Possible dès que Clap a fini son travail sur cette vidéo.</small>' : ''}</div>`;
 	}
 	return s + (CREER_VOIX ? blocDecrireVoix(v, apres, occupe) : '') + '</div>';
 }
@@ -2576,28 +2580,38 @@ function blocCosy(V) {
 	return '';
 }
 /** 3.09 : « Relier Modal » : une carte graphique chez Modal lit les vidéos (la même voix, les mêmes tons), bien plus vite.
- *  Expliqué pas à pas ; proposé en premier aux ordinateurs qui n'ont pas assez de mémoire pour la voix qui joue le texte. */
+ *  Le client relie son compte d'un clic (Modal s'ouvre dans son navigateur, il accepte ; rien à copier), puis choisit vidéo par
+ *  vidéo, et pour Pilote, si la voix se fait sur son ordinateur ou avec Modal. Proposé en premier aux ordinateurs trop justes. */
+const PAS_PRESSE = 'Rien ne presse : tes vidéos se préparent dans la journée, bien avant leur heure de publication. Ta voix n’a pas besoin d’être prête en 2 minutes ; garde Modal pour quand tu es pressé.';
+function tempsModal(sec) { const v = Number(E.voix_libre?.modal?.vitesse) || 0; if (!v) return ''; const s = sec * v + 60; return s < 150 ? 'environ 2 minutes' : `environ ${Math.round(s / 60)} minutes`; }
+const modalRelie = () => !!E.voix_libre?.modal?.reliee;
 function blocModal(V) {
 	const M = V.modal || {}, petit = !V.cosy?.possible;
-	if (M.en_cours) return `<div class="voix-gratuite"><b>Je relie ton compte Modal…</b><p class="note">Je dépose chez Modal le programme qui lit tes voix, puis je lui fais lire une phrase d’essai. La première fois, Modal prépare sa machine : quelques minutes. Tu peux continuer à utiliser Clap.${M.depuis ? ` En cours depuis ${M.depuis < 90 ? 'une minute' : Math.round(M.depuis / 60) + ' minutes'}.` : ''}</p></div>`;
+	if (M.en_cours) {
+		const etape = M.etape === 'connexion' ? `Modal s’est ouvert dans ton navigateur : connecte-toi (ou crée ton compte gratuit, avec ton adresse e-mail ou ton compte Google), puis accepte. Je m’occupe du reste.${M.lien ? ` <a href="${h(M.lien)}" target="_blank" rel="noopener">La page de Modal ne s’est pas ouverte ? Clique ici.</a>` : ''}${M.code ? ` Si Modal te demande un code : <b>${h(M.code)}</b>.` : ''}`
+			: M.etape === 'essai' ? 'Modal lit une phrase d’essai avec une de tes voix. La première fois, sa machine se prépare : quelques minutes.'
+			: 'Je dépose chez Modal le programme qui lit tes voix. La première fois, ça prend quelques minutes.';
+		return `<div class="voix-gratuite"><b>Je relie ton compte Modal…</b><p class="note">${etape} Tu peux continuer à utiliser Clap.</p></div>`;
+	}
 	if (M.reliee) return `<div class="voix-gratuite"><div class="rangee"><b>Modal est relié</b><span class="puce vert">plus rapide</span></div>
-		<p class="note">Une carte graphique chez Modal lit tes vidéos, avec les mêmes voix et les mêmes tons.${V.vitesse ? ` Une voix de 40 secondes : ${tempsVoix(40)}.` : ''} Si Modal ne répond pas (crédit du mois épuisé, pas d’Internet), ta voix se fait sur ton ordinateur, comme avant : aucune vidéo ne reste bloquée.</p>
+		<p class="note">Pour chaque vidéo, tu choisis où se fait la voix : sur ton ordinateur${tempsVoix(40) ? ` (${tempsVoix(40)} pour 40 secondes de voix)` : ''}, ou avec Modal${tempsModal(40) ? ` (${tempsModal(40)})` : ''}, avec la même voix et les mêmes tons. ${PAS_PRESSE}</p>
+		<p class="note">Modal prend sur ton crédit offert du mois. S’il ne répond pas (crédit épuisé, pas d’Internet), la voix se fait sur ton ordinateur : aucune vidéo ne reste bloquée.</p>
 		${M.derniere_erreur ? `<div class="message">Le ${h(new Date(M.derniere_erreur.le).toLocaleDateString('fr-FR'))}, Modal n’a pas répondu : la voix a été faite sur ton ordinateur. Regarde ton crédit dans Modal (« Settings › Usage & billing »).</div>` : ''}
 		${surTel() ? '' : `<button type="button" class="btn btn-discret btn-petit" data-a="delierModal" style="justify-self:start">Délier Modal</button>`}</div>`;
 	const etapes = `<ol class="note" style="margin:6px 0 0;padding-left:20px;display:grid;gap:6px">
-		<li>Crée un compte gratuit sur <a href="https://modal.com" target="_blank" rel="noopener">modal.com</a> (bouton « Sign up », avec ton adresse e-mail ou ton compte Google).</li>
-		<li>Modal offre 30 dollars de calcul chaque mois. Pour ne jamais rien payer, ouvre « Settings », puis « Usage & billing », et mets la limite d’utilisation (« Usage limit ») à 30 dollars : Modal s’arrête alors au crédit offert. Modal peut te demander une carte bancaire pour ses cartes graphiques ; avec cette limite, rien n’est prélevé.</li>
-		<li>Toujours dans « Settings », ouvre « API Tokens » et clique sur « New Token ». Modal affiche deux codes : le premier commence par « ak- », le second par « as- » (il ne s’affiche qu’une fois : copie-le tout de suite).</li>
-		<li>Colle-les ci-dessous et clique sur « Relier Modal ». Je fais le reste : je dépose chez Modal le programme qui lit tes voix et je fais un essai.</li></ol>
-		<p class="note">Tes deux codes restent sur cet ordinateur ; je ne les envoie qu’à Modal, jamais ailleurs.</p>`;
-	const champs = surTel() ? surOrdi('Modal se relie depuis l’ordinateur : tes codes ne passent jamais par le téléphone.') : `<div style="display:grid;gap:8px">
-		<input class="champ" id="modal_id" type="password" autocomplete="off" placeholder="Le premier code (ak-…)">
-		<input class="champ" id="modal_secret" type="password" autocomplete="off" placeholder="Le second code (as-…)">
-		<div class="rangee"><button type="button" class="btn btn-craie btn-petit" data-a="relierModal">Relier Modal</button>${M.codes && M.etat === 'erreur' ? '<button type="button" class="btn btn-discret btn-petit" data-a="relierModalEncore">Réessayer avec les mêmes codes</button>' : ''}</div></div>`;
-	const corps = `${M.etat === 'erreur' && M.erreur ? `<div class="message err">${h(M.erreur)}</div>` : ''}${etapes}${champs}`;
+		<li>Clique sur « Relier Modal » : Modal s’ouvre dans ton navigateur.</li>
+		<li>Crée ton compte gratuit (ou connecte-toi), puis accepte. C’est tout : je récupère l’accès tout seul et je fais un essai. Rien à copier.</li>
+		<li>Pour ne jamais rien payer : dans Modal, ouvre « Settings », puis « Usage & billing », et mets la limite d’utilisation (« Usage limit ») à 30 dollars. Modal offre 30 dollars de calcul chaque mois et s’arrête alors à ce crédit. Il peut te demander une carte bancaire pour ses cartes graphiques ; avec cette limite, rien n’est prélevé.</li></ol>
+		<p class="note">${PAS_PRESSE}</p>`;
+	const boutons = surTel() ? surOrdi('Modal se relie depuis l’ordinateur.') : `<div class="rangee"><button type="button" class="btn btn-craie btn-petit" data-a="relierModal">Relier Modal</button>${M.codes && M.etat === 'erreur' ? '<button type="button" class="btn btn-discret btn-petit" data-a="relierModalEncore">Réessayer</button>' : ''}</div>
+		<details class="texte"><summary>Tu as déjà créé un code dans Modal ?</summary><div style="display:grid;gap:8px;margin-top:8px"><p class="note">Copie toute la ligne que Modal affiche (« modal token set --token-id ak-… --token-secret as-… »), jusqu’au bout à droite, et colle-la ici.</p>
+		<input class="champ" id="modal_ligne" type="password" autocomplete="off" placeholder="Colle ici la ligne de Modal">
+		<button type="button" class="btn btn-discret btn-petit" data-a="relierModalLigne" style="justify-self:start">Relier avec ce code</button></div></details>
+		<p class="note">L’accès à ton compte Modal reste sur cet ordinateur ; je ne l’envoie qu’à Modal, jamais ailleurs.</p>`;
+	const corps = `${M.etat === 'erreur' && M.erreur ? `<div class="message err">${h(M.erreur)}</div>` : ''}${etapes}${boutons}`;
 	// un ordinateur trop juste pour la voix qui joue le texte : Modal est la façon d'avoir les tons, proposé ouvert
-	if (petit) return `<div class="voix-gratuite"><b>Des voix qui jouent le texte, même sur ton ordinateur</b><p class="note">Ton ordinateur est trop juste pour que ta voix gratuite chuchote, crie ou se réjouisse quand l’histoire le demande. Une carte graphique chez Modal peut le faire à sa place, gratuitement, et bien plus vite. Sans Modal, ta voix gratuite continue de lire tes vidéos comme maintenant.</p>${corps}</div>`;
-	return `<details class="texte"><summary>Aller plus vite : relier Modal (gratuit)</summary><div style="display:grid;gap:10px;margin-top:10px"><p class="note">Ta voix se fabrique sur ton ordinateur. Si tu veux qu’elle soit prête bien plus vite, une carte graphique chez Modal peut la lire à sa place, avec la même voix et les mêmes tons. C’est facultatif.</p>${corps}</div></details>`;
+	if (petit) return `<div class="voix-gratuite"><b>Des voix qui jouent le texte, même sur ton ordinateur</b><p class="note">Ton ordinateur est trop juste pour que ta voix gratuite chuchote, crie ou se réjouisse quand l’histoire le demande. Une carte graphique chez Modal peut le faire à sa place, gratuitement. Sans Modal, ta voix gratuite continue de lire tes vidéos comme maintenant.</p>${corps}</div>`;
+	return `<details class="texte"><summary>Aller plus vite : relier Modal (gratuit)</summary><div style="display:grid;gap:10px;margin-top:10px"><p class="note">Ta voix se fabrique sur ton ordinateur. Si un jour tu es pressé, une carte graphique chez Modal peut la lire à sa place, bien plus vite, avec la même voix et les mêmes tons. C’est facultatif, et tu choisiras vidéo par vidéo.</p>${corps}</div></details>`;
 }
 /** le temps que prendra une voix gratuite de « sec » secondes sur cet ordinateur, en mots */
 function tempsVoix(sec) {
@@ -3198,6 +3212,7 @@ function dessinerDialogue() {
 	z.innerHTML = `<div class="voile" onclick="if(event.target===this)A.fermerDialogue()"><div class="boite large" role="dialog" aria-modal="true" aria-labelledby="dl_titre"><h2 id="dl_titre">Préparer Pilote</h2>
 		<p class="sous">Avec Pilote, je fais tout seul : je trouve les idées, j’écris, ${E.voix_gratuite ? 'je fabrique la voix gratuite' : 'je paie la voix'}, je monte, je vérifie et je publie. Avant de l’allumer, je vérifie que tout est prêt.</p>
 		${choixVoixPilote()}
+		${choixModalPilote()}
 		<div id="pl_zone_verifs">${verifsPilote()}</div>
 		<div class="formulaire" style="grid-template-columns:1fr 1fr">${E.voix_gratuite ? `<input type="hidden" id="dl_plafond" value="0">` : `<label class="ch">Plafond de voix par mois (€) <small class="note">conseillé : ${h(euros(conseilPlafond()))}</small><input class="champ" id="dl_plafond" inputmode="decimal" value="${h(plafond0)}" oninput="majResumePilote()"></label>`}<label class="ch">Je prépare les vidéos du lendemain dès<input class="champ" id="dl_heure" value="${h(p.heure || '7h00')}" oninput="majResumePilote()"></label></div>
 		<div id="pl_zone_resume">${resumePilote(E.voix_gratuite ? 0 : plafond0, p.heure || '7h00')}</div>
@@ -3220,6 +3235,16 @@ function choixVoixPilote() {
 		<button type="button" data-a="modeVoixPilote" data-v="gratuite" aria-pressed="${gr}"><span>Voix gratuite</span><small>Fabriquée sur ton ordinateur. Rien à payer, pas de plafond.</small></button>
 		<button type="button" data-a="modeVoixPilote" data-v="eleven" aria-pressed="${!gr}" ${cle || !gr ? '' : 'disabled'}><span>Voix ElevenLabs</span><small>${cle ? 'Payante, jamais plus que le plafond du mois que tu fixes.' : 'Enregistre d’abord ta clé ElevenLabs : Coulisses › Argent et clés.'}</small></button></div>
 		${L.length ? `<label class="ch">${gr ? 'Quelle voix gratuite' : 'Quelle voix ElevenLabs'}<select class="champ" onchange="A.voixPilote(this.value)">${L.map((x) => `<option value="${h(x.id)}" ${x.id === V.actuelle ? 'selected' : ''}>${h(x.nom)}</option>`).join('')}</select></label>` : ''}</div>`;
+}
+/** 3.09 : avec Modal relié et une voix gratuite, le client choisit avant d'allumer où Pilote fabrique les voix */
+const besoinChoixModalPilote = () => !!E.voix_gratuite && modalRelie();
+function choixModalPilote() {
+	if (!besoinChoixModalPilote()) return '';
+	const m = typeof G.pilote_modal === 'boolean' ? G.pilote_modal : typeof E.pilote?.modal === 'boolean' ? E.pilote.modal : null;
+	return `<div style="display:grid;gap:8px;margin:6px 0 4px"><b>Où Pilote fabrique les voix</b><div class="puces cartes">
+		<button type="button" data-a="modalPilote" data-v="0" aria-pressed="${m === false}"><span>Sur mon ordinateur</span><small>Gratuit, sans limite.${tempsVoix(40) ? ` Une voix de 40 secondes : ${h(tempsVoix(40))}.` : ''}</small></button>
+		<button type="button" data-a="modalPilote" data-v="1" aria-pressed="${m === true}"><span>Avec Modal</span><small>Plus rapide${tempsModal(40) ? ` (${h(tempsModal(40))})` : ''}, sur ton crédit Modal offert du mois.</small></button></div>
+		<p class="note">${PAS_PRESSE} Pilote prépare tes vidéos dès le matin : sur ton ordinateur, elles sont prêtes bien avant leur heure.</p></div>`;
 }
 /** la fenêtre de Pilote reste ouverte pendant que le client règle ce qui manque : la liste et le bouton se mettent à jour */
 function majResumePilote() {

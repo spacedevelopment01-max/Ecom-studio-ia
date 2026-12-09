@@ -177,59 +177,90 @@ print(json.dumps([sorted(b), [k for k in b if a.get(k) != b[k]]]))`));
     expect(M).toContain("llm.rl.pt");
     expect(M).toMatch(/scaledown_window=ATTENTE_S/);   // la machine s'éteint après 2 minutes sans travail
   });
-  it("Modal ne lit que s'il est relié avec deux codes valables, dans les langues de CosyVoice ; on peut le mettre de côté", () => {
+  it("Modal ne lit que les vidéos où le client l'a choisi, s'il est relié avec deux codes valables, dans les langues de CosyVoice", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-modal-"));
     const r = json(py(`import os, pathlib, voix_libre as V
 d = pathlib.Path(${JSON.stringify(d)}); V.FICHIER = d / 'voix-libre.json'; V.FICHIER_MODAL = d / 'modal.json'
 V.cosy_prete = lambda: False
-out = [V.lecteur_pour('fr')]
-V.FICHIER_MODAL.write_text(json.dumps({'id': 'ak-abcdefgh1234', 'secret': 'as-abcdefgh5678'}))
-out.append(V.lecteur_pour('fr'))
+out = [V.lecteur_pour('fr', True)]
+V.ranger_codes_modal('ak-abcdefgh1234', 'as-abcdefgh5678')
+out.append(V.lecteur_pour('fr', True))
 V.ecrire_modal(etat='reliee', version=V.version_modal())
-out += [V.lecteur_pour('fr'), V.lecteur_pour('pt')]
-os.environ['CLAP_SANS_MODAL'] = '1'; out.append(V.lecteur_pour('fr')); del os.environ['CLAP_SANS_MODAL']
+out += [V.lecteur_pour('fr', True), V.lecteur_pour('pt', True)]
+os.environ['CLAP_SANS_MODAL'] = '1'; out.append(V.lecteur_pour('fr', True)); del os.environ['CLAP_SANS_MODAL']
+out.append(V.lecteur_pour('fr'))   # relié, mais pas choisi pour cette vidéo : l'ordinateur
+c = d / 'comptes' / 'ch'; (c / 'videos' / 'v1').mkdir(parents=True); (c / 'videos' / 'v2').mkdir()
+(c / 'etat.json').write_text(json.dumps({'videos': {'v1': {'voix_modal': True}, 'v2': {'voix_modal': False}}}))
+out += [V.modal_choisi(c / 'videos' / 'v1'), V.modal_choisi(c / 'videos' / 'v2'), V.modal_choisi(d / 'ailleurs')]
 V.FICHIER_MODAL.write_text(json.dumps({'id': 'cle', 'secret': 'as-abcdefgh5678'})); out.append(V.codes_modal())
 V.FICHIER_MODAL.write_text(json.dumps({'id': 'ak-abcdefgh1234', 'secret': 'as-abcdefgh5678'}))
 V.delier_modal(); out += [V.FICHIER_MODAL.exists(), V.lire_etat().get('modal'), V.version_modal()]
 print(json.dumps(out))`));
-    expect(r.slice(0, 5)).toEqual(["qwen", "qwen", "modal", "qwen", "qwen"]);
-    expect(r[5]).toBeNull();                 // un code qui n'a pas la forme de Modal n'est jamais utilisé
-    expect(r[6]).toBe(false); expect(r[7]).toBeNull();   // délier efface les codes et l'état
-    expect(r[8]).toMatch(/^3\.09-/);
+    expect(r.slice(0, 6)).toEqual(["qwen", "qwen", "modal", "qwen", "qwen", "qwen"]);
+    expect(r.slice(6, 9)).toEqual([true, false, false]);   // le choix du client, vidéo par vidéo
+    expect(r[9]).toBeNull();                 // un code qui n'a pas la forme de Modal n'est jamais utilisé
+    expect(r[10]).toBe(false); expect(r[11]).toBeNull();   // délier efface les codes et l'état
+    expect(r[12]).toMatch(/^3\.09-/);
     fs.rmSync(d, {recursive: true, force: true});
   });
   it("chaque refus de Modal donne au client une explication claire, sans mot d'initié", () => {
     const r = json(py(`import voix_libre as V
-print(json.dumps([V.message_modal(x) for x in ['401 Unauthorized: invalid token', 'Workspace billing limit reached', 'Connection timed out', 'boom']]))`));
+print(json.dumps([V.message_modal(x) for x in ['401 Unauthorized: invalid token', 'Workspace billing limit reached', 'Connection timed out', 'boom', 'pas de réponse dans le navigateur']]))`));
     expect(r[0]).toMatch(/n’accepte pas ces deux codes/);
     expect(r[1]).toMatch(/crédit du mois/); expect(r[1]).toMatch(/ton ordinateur/);
     expect(r[2]).toMatch(/connexion à Internet/);
     expect(r[3]).toMatch(/Relie de nouveau/);
+    expect(r[4]).toMatch(/clique de nouveau sur « Relier Modal »/);
   });
   it("si Modal ne répond pas pendant une vidéo, CosyVoice relit sur l'ordinateur, puis Qwen : la vidéo ne reste jamais bloquée", () => {
     expect(V).toContain("ordre = [lecteur] + (['cosy'] if lecteur == 'modal' and lit_avec_cosy(code) else []) + (['qwen'] if lecteur in ('modal', 'cosy') else [])");
     expect(V).toContain("x['lecteur'] = lecteur_pour('fr')");
+    expect(V).toContain("lecteur = 'secours' if autre else lecteur_pour(code, modal_choisi(dossier))");
+    // relier sans rien copier : la même porte que « modal token new », le navigateur s'ouvre, l'accès arrive tout seul
+    expect(V).toContain("if codes_modal() is None: connexion_modal()");
+    expect(V).toMatch(/with tf\.start\('clap', None\) as \(_, lien, code\):[\s\S]*webbrowser\.open\(lien\)[\s\S]*ranger_codes_modal\(r\.token_id, r\.token_secret\)/);
     expect(V).toContain("if a[0] == '--relier-modal': relier_modal(); return");
     // une mise à jour de Clap qui change le programme le redépose tout seul
     expect(V).toContain("(lire_etat().get('modal') or {}).get('version') != version_modal(): _deposer_modal()");
   });
-  it("le serveur range les deux codes sur l'ordinateur seulement et ne les renvoie jamais à la page", () => {
+  it("le serveur relie par le navigateur ou par la ligne collée, garde les codes sur l'ordinateur et ne les renvoie jamais", () => {
     expect(S).toContain("const CODE_MODAL = {id: /^ak-[A-Za-z0-9]{8,80}$/, secret: /^as-[A-Za-z0-9]{8,80}$/};");
     expect(S).toContain("fs.writeFileSync(FICHIER_MODAL, JSON.stringify({id: i, secret: s}), {mode: 0o600});");
+    expect(S).toContain("} else { try { fs.unlinkSync(FICHIER_MODAL); } catch {} }");   // par le navigateur : jamais un ancien code
     for (const r of ["'POST /api/modal'", "'POST /api/modal/relier'", "'POST /api/modal/delier'"]) expect(S).toContain(r);
+    const CODE_MODAL = {id: /^ak-[A-Za-z0-9]{8,80}$/, secret: /^as-[A-Za-z0-9]{8,80}$/};
+    const codesModalDe = new Function("CODE_MODAL", S.slice(S.indexOf("function codesModalDe"), S.indexOf("const modalRelie")) + "; return codesModalDe;")(CODE_MODAL);
+    expect(codesModalDe("$ modal token set --token-id ak-G8wonXUnut8Bi --token-secret as-Zz12345678abcd --profile=x")).toEqual({id: "ak-G8wonXUnut8Bi", secret: "as-Zz12345678abcd"});
+    expect(codesModalDe("modal token set --token-id ak-G8wonXUnut8Bi")).toEqual({id: "ak-G8wonXUnut8Bi", secret: null});   // ligne coupée
     const etat = S.slice(S.indexOf("modal: (() => { const x = f.modal"), S.indexOf("restant_s: f.etat === 'installation'"));
     expect(etat).toContain("codes: fs.existsSync(FICHIER_MODAL)");
     expect(etat).not.toMatch(/\.id\b|\.secret\b|json\(FICHIER_MODAL/);
-    expect(S).toContain("(f?.modal?.etat === 'reliee' && vitesseLecture(f.modal))");
+    expect(etat).toContain("lien: enCours && /^https:\\/\\/[a-z0-9.-]*modal\\.com\\//.test(x.lien || '') ? x.lien : null");
   });
-  it("la page explique pas à pas, propose Modal d'emblée aux ordinateurs trop justes, et ne prend pas les codes sur le téléphone", () => {
+  it("le client choisit pour chaque voix et pour Pilote : son ordinateur ou Modal ; sans choix, l'ordinateur", () => {
+    const A = lire("app/auto.mjs");
+    expect(S).toContain("if (d.type === 'payer_voix') d.modal = d.modal === true && Number(d.prix) === 0 && modalRelie();");
+    expect(S).toContain("if (d.type === 'payer_voix' && e.videos?.[d.video]) e.videos[d.video].voix_modal = d.modal;");
+    expect(S).toContain("vv.prix_voix = 0; vv.voix_modal = modal === true && modalRelie();");
+    expect(S).toContain("const vitesseActuelle = (f) => (f?.cosy?.etat === 'prete' && vitesseLecture(f.cosy)) || vitesseLecture(f);");   // l'ordinateur
+    expect(A).toContain("Choisis d’abord où Pilote fabrique les voix : sur ton ordinateur, ou avec Modal.");
+    expect(A).toContain("const modal = x.pilote?.modal === true && P.clapPrix(vv) === 0 && !!ctx.modalRelie?.(); vv.voix_modal = modal;");
+    expect(P).toContain("data-a=\"payer\" data-id=\"${h(v.id)}\">Sur mon ordinateur · gratuit</button><button type=\"button\" class=\"btn btn-ligne\" data-a=\"payer\" data-modal=\"1\"");
+    expect(P).toContain("modal: clapPrix(v) === 0 && modalRelie() && G.confirme_modal === true");
+    expect(P).toContain("if (besoinChoixModalPilote() && typeof modal !== 'boolean') return dire(");
+    expect(P).toContain("const PAS_PRESSE = 'Rien ne presse : tes vidéos se préparent dans la journée, bien avant leur heure de publication. Ta voix n’a pas besoin d’être prête en 2 minutes");
+    for (const k of ["${mo ? `<p class=\"note\">${PAS_PRESSE}</p>` : ''}", "<p class=\"note\">${PAS_PRESSE} Pilote prépare"]) expect(P).toContain(k);
+  });
+  it("la page relie Modal d'un clic (rien à copier), avec la ligne collée en secours, et le propose d'emblée aux ordinateurs trop justes", () => {
     const b = P.slice(P.indexOf("function blocModal(V)"), P.indexOf("/** le temps que prendra une voix gratuite"));
-    for (const t of ["modal.com", "« Sign up »", "« Usage limit »", "30 dollars", "« API Tokens »", "« New Token »", "« ak- »", "« as- »", "Relier Modal", "jamais ailleurs"]) expect(b).toContain(t);
+    for (const t of ["Clique sur « Relier Modal » : Modal s’ouvre dans ton navigateur.", "Rien à copier.", "« Usage limit »", "30 dollars", "jusqu’au bout à droite", "La page de Modal ne s’est pas ouverte ? Clique ici.", "jamais ailleurs", "${PAS_PRESSE}"]) expect(b).toContain(t);
     expect(b).toContain("const M = V.modal || {}, petit = !V.cosy?.possible;");
     expect(b).toMatch(/if \(petit\) return `<div class="voix-gratuite"><b>Des voix qui jouent le texte, même sur ton ordinateur/);
     expect(b).toContain("<details class=\"texte\"><summary>Aller plus vite : relier Modal (gratuit)</summary>");
     expect(b).toContain("surTel() ? surOrdi(");
     expect(P).toContain("${blocCosy(V)}\n\t\t${blocModal(V)}");
+    expect(P).toContain("relierModal: async () => { const j = await poster('/api/modal', {});");
     expect(P).toMatch(/delierModal: async \(\) => \{\n\t\tif \(!\(await confirmer\(/);
   });
+
 });
