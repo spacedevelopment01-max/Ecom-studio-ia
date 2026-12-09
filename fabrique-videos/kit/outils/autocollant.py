@@ -3,6 +3,7 @@
 
   python3 outils/autocollant.py logo "<marque>" <dossier_video> --id <id> [--wiki fr:Article] [--fichier logo.png|svg]
   python3 outils/autocollant.py photo <fichier ou adresse> <dossier_video> --id <id> [--credit "Auteur, licence"]
+                                      [--cadre gauche,haut,droite,bas] [--bas-net]
   python3 outils/autocollant.py planche <dossier_video>
 
 « logo » : le VRAI logo de la marque, cherché d'abord en dessin vectoriel (banque de logos), puis dans l'article Wikipédia de
@@ -10,6 +11,11 @@ la marque (--wiki langue:Article, sinon l'article anglais au nom de la marque) ;
 relié au bord est retiré (jamais le blanc à l'intérieur du logo).
 « photo » : un animal, un bâtiment, un objet, une personne d'une gravure ancienne… pris sur une photo libre de droits (Wikimédia,
 Pixabay) et détouré sur l'ordinateur (modèle BiRefNet, téléchargé une fois, environ 220 Mo).
+**Un bâtiment dont le bas est caché** (arbres, voitures, clôture, foule devant lui) : jamais détouré le long de ce qui le
+cache (le bas serait en dents de scie). `--bas-net` coupe le bas d'un trait droit, juste au-dessus de ce qui le cache, et
+garde tout le bâtiment au-dessus ; `--cadre` (en pixels de la photo, ou en fractions de 0 à 1) ne garde que cette partie de la
+photo avant le détourage (ex. retirer les arbres du bas, un autre bâtiment sur le côté). Ex. :
+`--cadre 0.17,0.25,0.76,0.61 --bas-net`.
 Une photo sous licence CC BY ou CC BY-SA demande son --credit (auteur et licence, écrits sur sa page Wikimédia) : il
 va dans la fiche et dans la description de la publication. Chacun devient un autocollant (contour blanc, petite ombre) : <dossier>/medias/logos/<id>.png, et sa fiche va dans
 <dossier>/autocollants.json (source, licence à citer si besoin).
@@ -162,7 +168,45 @@ def detourer(im):
 
 # ---------- le tri ----------
 
-def nettoyer(im, photo):
+def bas_net(im):
+    """Coupe le bas d'un trait droit : sous le contour du haut, tout est gardé jusqu'à une ligne choisie au-dessus de ce
+    qui cache le pied du sujet (arbres, voitures). Rend l'image coupée à cette ligne."""
+    a = np.array(im)
+    fort = a[..., 3] > 160
+    h, w = fort.shape
+    cols = np.nonzero(fort.any(axis=0))[0]
+    if len(cols) < 10: raise Refus('rien de net à garder (fond seul ou image vide)')
+    haut = np.full(w, -1)
+    bas = np.full(w, -1)
+    for x in cols:
+        ys = np.nonzero(fort[:, x])[0]
+        haut[x], bas[x] = ys[0], ys[-1]
+    x0, x1 = cols[0], cols[-1]
+    m = max(1, int((x1 - x0) * 0.1))
+    milieu = [x for x in range(x0 + m, x1 - m + 1) if bas[x] >= 0]
+    if not milieu: raise Refus('rien de net à garder (fond seul ou image vide)')
+    # la ligne : là où 80 % des colonnes du milieu descendent encore (le pied caché est sous cette ligne)
+    ligne = int(np.percentile(bas[milieu], 20))
+    if ligne - np.median(haut[milieu]) < 0.15 * h: raise Refus('le trait du bas couperait presque tout le sujet : prends une autre photo')
+    al = a[..., 3].astype(np.int32)
+    for x in cols:
+        if 0 <= haut[x] < ligne: al[haut[x] + 3:ligne + 1, x] = 255
+    al[ligne + 1:, :] = 0
+    a[..., 3] = al.clip(0, 255).astype(np.uint8)
+    out = Image.fromarray(a)
+    return out.crop((0, 0, w, ligne + 1))
+
+
+def cadre(im, c):
+    v = [float(x) for x in c.split(',')]
+    if len(v) != 4: raise SystemExit('--cadre : gauche,haut,droite,bas')
+    if all(0 <= x <= 1 for x in v): v = [v[0] * im.width, v[1] * im.height, v[2] * im.width, v[3] * im.height]
+    g, h, d, b = (round(x) for x in v)
+    if not (0 <= g < d <= im.width and 0 <= h < b <= im.height): raise SystemExit('--cadre : en dehors de la photo')
+    return im.crop((g, h, d, b))
+
+
+def nettoyer(im, photo, coupe_bas=False):
     """Garde le sujet (la plus grande pièce et les pièces assez grandes) ; refuse un détourage en miettes ou coupé."""
     a = np.array(im)
     plein = a[..., 3] > 40
@@ -180,8 +224,10 @@ def nettoyer(im, photo):
     garde_m = np.asarray(Image.fromarray(np.isin(lab, garde).astype(np.uint8) * 255).resize((w, h), Image.NEAREST)) > 0
     a[..., 3] = np.where(garde_m, a[..., 3], 0)
     if photo:
-        for bord, long in ((plein[0], w), (plein[-1], w), (plein[:, 0], h), (plein[:, -1], h)):
-            if bord.sum() > 0.12 * long: raise Refus('sujet coupé par le bord de la photo')
+        bords = [(plein[0], w, 0.12), (plein[:, 0], h, 0.25 if coupe_bas else 0.12), (plein[:, -1], h, 0.25 if coupe_bas else 0.12)]
+        if not coupe_bas: bords.append((plein[-1], w, 0.12))
+        for bord, long, part_max in bords:
+            if bord.sum() > part_max * long: raise Refus('sujet coupé par le bord de la photo')
         if plein.mean() > 0.9: raise Refus('le fond n’a pas été retiré')
     out = Image.fromarray(a)
     return out.crop(out.getbbox())
@@ -251,18 +297,22 @@ def cmd_logo(marque, dossier, ident, wiki, fichier):
     sys.exit(3)
 
 
-def cmd_photo(src, dossier, ident, credit=None):
+def cmd_photo(src, dossier, ident, credit=None, cadre_=None, coupe_bas=False):
     b = lire(src) if re.match(r'https?://', src) else pathlib.Path(src).read_bytes()
     im = Image.open(io.BytesIO(b)).convert('RGBA')
+    if cadre_: im = cadre(im, cadre_)
     if min(im.size) < 500:
         print(f'Refusé : photo trop petite ({im.width} × {im.height} pixels) ; il en faut une d’au moins 500 pixels.'); sys.exit(3)
     im.thumbnail((2000, 2000), Image.LANCZOS)
     try:
-        d = nettoyer(detourer(im), photo=True)
+        d = detourer(im)
+        if coupe_bas: d = bas_net(d)
+        d = nettoyer(d, photo=True, coupe_bas=coupe_bas)
         net(d)
     except Refus as e:
         print(f'Refusé : {e}. Prends une autre photo (sujet entier, bien séparé du fond).'); sys.exit(3)
-    ranger(dossier, ident, d, {'type': 'photo', 'source': src, **({'credit': credit} if credit else {})})
+    ranger(dossier, ident, d, {'type': 'photo', 'source': src, **({'credit': credit} if credit else {}),
+                               **({'cadre': cadre_} if cadre_ else {}), **({'bas_net': True} if coupe_bas else {})})
 
 
 def cmd_planche(dossier):
@@ -286,7 +336,7 @@ def main():
     if a[0] == 'planche': return cmd_planche(pathlib.Path(a[1]))
     if len(a) < 3 or not opt('--id'): print(__doc__); sys.exit(1)
     if a[0] == 'logo': cmd_logo(a[1], pathlib.Path(a[2]), opt('--id'), opt('--wiki'), opt('--fichier'))
-    else: cmd_photo(a[1], pathlib.Path(a[2]), opt('--id'), opt('--credit'))
+    else: cmd_photo(a[1], pathlib.Path(a[2]), opt('--id'), opt('--credit'), opt('--cadre'), '--bas-net' in a)
 
 
 if __name__ == '__main__':

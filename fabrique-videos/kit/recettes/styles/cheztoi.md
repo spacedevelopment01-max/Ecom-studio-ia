@@ -28,7 +28,9 @@ Exemple complet : `exemples/styles/cheztoi.tsx`.
   et plus naturel ; ailleurs : eox). Crédits dans `medias/carte/CREDITS.txt`, à mettre dans la description.
 - **Les lieux connus** (Notre-Dame, la tour Eiffel, un stade) : une vraie photo détourée, passée dans
   `outils/autocollant.py` ; les images du lieu d'origine (la ville abandonnée, l'arche) : pareil, en autocollant, jamais en
-  photo carrée.
+  photo carrée. **Un bâtiment dont le pied est caché** (arbres, voitures, clôture devant lui) se détoure avec `--bas-net`
+  (et `--cadre` pour ne garder que lui) : le bas est coupé d'un trait droit, jamais en dents de scie le long des arbres.
+  Regarde chaque autocollant sur un fond vif (`autocollant.py planche`) avant le montage : un bord abîmé se refait.
 
 ## Monter les plans (`import {FondSatellite, cameraSat, CercleSat, …} from '../formats'`)
 

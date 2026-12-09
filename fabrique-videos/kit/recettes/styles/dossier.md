@@ -26,7 +26,8 @@ archives. Composants : `moteur/src/formats/dossier.tsx`. Exemple complet : `exem
 - **Les gravures et photos anciennes** : du **domaine public** seulement (Wikimédia Commons : vérifie la licence sur la page du
   fichier, et note-la dans `faits`), en `medias/gravures/<nom>.jpg`, passées en sépia. **Jamais une image sanglante ou
   choquante** (on en écarte une plutôt que de la recadrer). Un animal, un objet ou un lieu d'aujourd'hui : une vraie photo
-  détourée avec `outils/autocollant.py` (crédit dans `autocollants.json`).
+  détourée avec `outils/autocollant.py` (crédit dans `autocollants.json`) ; un bâtiment dont le pied est caché (arbres,
+  voitures) : `--bas-net`, jamais un bas en dents de scie.
 
 ## Monter les plans (`import {usePretDossier, CarteDossier, …} from '../formats'`)
 

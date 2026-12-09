@@ -29,7 +29,8 @@ attendre le sien. Composants : `moteur/src/formats/satellite.tsx`. Exemple compl
   'world-atlas/countries-50m.json'`), dessinés avec `d3-geo` en couleur vive semi-transparente sur le satellite.
 - **Les logos et les objets** : **les vrais logos** (le propriétaire le veut), trouvés sur le web en PNG détouré ou sur fond
   blanc, puis passés dans `python3 outils/autocollant.py` (il les détoure et ajoute le bord blanc d'autocollant ; crédits
-  dans `autocollants.json`). Un logo n'est **jamais redessiné, recoloré ni déformé**, jamais présenté comme un partenaire.
+  dans `autocollants.json`). Un monument ou un bâtiment dont le pied est caché (arbres, voitures) : `--bas-net`, jamais un
+  bas en dents de scie. Un logo n'est **jamais redessiné, recoloré ni déformé**, jamais présenté comme un partenaire.
   Pour une chose sans logo (un plat, un animal, un objet), une vraie photo détourée de la chose seule. **Jamais une photo
   de produit, de paquet, de gâteau ou de plat posée telle quelle, jamais un carré de photo** : le contrôleur refuse un PNG
   qui n'est pas détouré.

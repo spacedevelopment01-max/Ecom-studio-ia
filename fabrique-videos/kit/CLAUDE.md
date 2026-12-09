@@ -216,7 +216,8 @@ premier fait : « En France, c'est… »), **un titre permanent en haut de l'éc
 première à la dernière image (`<TitreSujetSat>`, `<TitreDossier>`), et **des images vraies seulement** : la vraie Terre vue
 du ciel (`python3 outils/carte.py <dossier> '<couches>'`, gratuit, EOX et IGN, crédits dans `medias/carte/CREDITS.txt` à
 mettre dans la description), les vrais logos et les vraies choses **détourés** en autocollants (`python3 outils/autocollant.py`,
-gratuit, crédits dans `autocollants.json` ; le contrôleur refuse une image qui n'est pas détourée), les gravures et photos
+gratuit, crédits dans `autocollants.json` ; le contrôleur refuse une image qui n'est pas détourée ; un bâtiment dont le
+pied est caché par des arbres ou des voitures se détoure avec `--bas-net`, coupé d'un trait droit, jamais en dents de scie), les gravures et photos
 anciennes du domaine public ; jamais une photo de produit, de gâteau ou de plat, jamais un logo redessiné. Briques :
 `moteur/src/formats/satellite.tsx` et `moteur/src/formats/dossier.tsx` (la carte des départements est dans Clap).
 

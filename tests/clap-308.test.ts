@@ -98,6 +98,33 @@ print(json.dumps(P, ensure_ascii=False))`);
   });
 });
 
+describe("2 bis. un bâtiment au pied caché se coupe d'un trait droit (--bas-net)", () => {
+  it("le bas déchiqueté par des arbres devient une ligne droite, le haut du bâtiment reste entier", () => {
+    const r = PY(`
+import sys, numpy as np
+sys.path.insert(0, 'outils')
+import autocollant as A
+from PIL import Image
+h, w = 400, 600
+a = np.zeros((h, w, 4), np.uint8); a[..., :3] = 128
+a[100:330, 50:550, 3] = 255            # le bâtiment
+for x in range(50, 550, 40): a[260:330, x:x + 18, 3] = 0   # des arbres qui mangent le pied
+a[30:100, 280:300, 3] = 255            # la cheminée
+out = np.asarray(A.bas_net(Image.fromarray(a)))[..., 3]
+bas = out[-1] > 128
+print(out.shape[0], round(float(bas[50:550].mean()), 2), int(out[40, 290]), int(out[60, 100]))`).trim().split(" ");
+    expect(Number(r[0])).toBeLessThanOrEqual(331);     // coupé au-dessus des arbres ou juste à leur pied
+    expect(Number(r[1])).toBeGreaterThan(0.97);       // la dernière ligne est pleine : un trait droit
+    expect(Number(r[2])).toBe(255);                   // la cheminée est gardée
+    expect(Number(r[3])).toBe(0);                     // le ciel reste transparent
+  });
+  it("les recettes des trois styles cartes et CLAUDE.md le demandent", () => {
+    for (const f of ["recettes/styles/cheztoi.md", "recettes/styles/dossier.md", "recettes/styles/chaquepays.md", "CLAUDE.md"])
+      expect(lire(f)).toContain("--bas-net");
+    expect(lire("outils/autocollant.py")).toContain("--cadre");
+  });
+});
+
 describe("3. l'outil des cartes", () => {
   it("refuse une couche trop grande ou une source inconnue, sans rien télécharger", () => {
     const essai = (spec: string) => PY(`
