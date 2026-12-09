@@ -254,6 +254,23 @@ def verifier_style(c, v, d, style, P):
         P.append({'gravite': 'bloquant', 'quoi': f'le présentateur est dans une vidéo du style « {style} » : il ne sert qu’au style « Le présentateur » ; retire-le (la mascotte de la chaîne reste possible)'})
     if attendu and plans and not re.search(rf'<{attendu}\b', plans):
         P.append({'gravite': 'a_regarder', 'quoi': f'style {style} sans <{attendu.replace("(?:", "").replace(")", "").replace("|", "> ni <")}> dans plans.tsx : la vidéo n’a pas le format de ce style'})
+    # les styles cartes (3.08) : chaque logo, monument ou animal est un autocollant détouré (outils/autocollant.py), jamais
+    # une photo carrée posée telle quelle
+    if style in ('chaquepays', 'cheztoi', 'dossier') and (d / 'medias' / 'logos').is_dir():
+        try:
+            from PIL import Image
+            for f in sorted((d / 'medias' / 'logos').glob('*')):
+                if f.suffix.lower() != '.png':
+                    P.append({'gravite': 'a_corriger', 'quoi': f'{f.name} : les autocollants sont des PNG détourés (outils/autocollant.py), pas des {f.suffix}'})
+                    continue
+                with Image.open(f) as im:
+                    a = im.convert('RGBA').getchannel('A')
+                    w, h = a.size
+                    coins = [a.getpixel((0, 0)), a.getpixel((w - 1, 0)), a.getpixel((0, h - 1)), a.getpixel((w - 1, h - 1))]
+                if min(coins) > 20:
+                    P.append({'gravite': 'a_corriger', 'quoi': f'{f.name} n’est pas détouré (ses coins sont pleins) : passe-le dans outils/autocollant.py'})
+        except ImportError:
+            pass
     if style == 'peur' and re.search(r"(?i)d[’']apr[eè]s (la l[ée]gende|les r[ée]cits)", texte) and 'mention=' not in plans:
         P.append({'gravite': 'a_regarder', 'quoi': 'la voix dit « d’après la légende » : mets aussi la mention à l’écran (<PlanPeur mention="D’après la légende">)'})
     # « Devine avec des émojis » : l'ouverture « Tu fais N/N ? » avec le vrai nombre, et la réponse jamais écrite avant l'heure

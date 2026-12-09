@@ -576,6 +576,74 @@
      "deux plateaux"
     ]
    ]
+  },
+  {
+   "sujet": "Les bonbons et gâteaux de chaque pays",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "bonbons",
+     "chaque pays"
+    ],
+    [
+     "bonbons",
+     "du monde"
+    ],
+    [
+     "gateaux",
+     "chaque pays"
+    ],
+    [
+     "confiseries",
+     "chaque pays"
+    ],
+    [
+     "sucreries",
+     "chaque pays"
+    ]
+   ]
+  },
+  {
+   "sujet": "Tchernobyl posé sur Paris",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "tchernobyl",
+     "paris"
+    ],
+    [
+     "tchernobyl",
+     "chez toi"
+    ],
+    [
+     "zone d exclusion",
+     "paris"
+    ],
+    [
+     "pripiat",
+     "paris"
+    ]
+   ]
+  },
+  {
+   "sujet": "La Bête du Gévaudan",
+   "ou": "démonstration du site",
+   "mots": [
+    [
+     "gevaudan"
+    ],
+    [
+     "bete",
+     "lozere"
+    ],
+    [
+     "jean chastel"
+    ],
+    [
+     "francois antoine",
+     "loup"
+    ]
+   ]
   }
  ]
 }

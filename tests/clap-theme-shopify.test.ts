@@ -73,9 +73,9 @@ describe("le thème Shopify de Clap", () => {
     const tout = ["templates/index.json", ...fs.readdirSync(path.join(T, "sections")).map((f) => "sections/" + f)].map(lire).join("\n");
     expect(tout).not.toMatch(/démo du site|maquette|page de démonstration/i);
   });
-  it("les aperçus des 31 styles sont dans le thème, les vidéos complètes se choisissent dans les Fichiers", () => {
+  it("les aperçus des 34 vidéos sont dans le thème (trois cartes en 3.08), les vidéos complètes se choisissent dans les Fichiers", () => {
     const a = fs.readdirSync(path.join(T, "assets"));
-    expect(a.filter((f) => /^v-.+-apercu\.mp4$/.test(f)).length).toBe(31);
+    expect(a.filter((f) => /^v-.+-apercu\.mp4$/.test(f)).length).toBe(34);
     expect(lire("sections/clap-styles.liquid")).toMatch(/"type": ?"video"/);
   });
   it("le site est sur fond sombre, sur toutes les pages (4 décembre 2026 : « je le veux sur fond sombre le theme »)", () => {

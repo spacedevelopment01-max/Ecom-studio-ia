@@ -7,7 +7,7 @@ dessine, monte et prépare la publication.
 ## Les deux offres
 
 - **Clap Créateur** : Claude fabrique tes vidéos, qui avancent toutes seules jusqu'à tes deux décisions : « Je paie la
-  voix » et « Je publie » (les 28 styles, l'écriture travaillée, le contrôleur, plusieurs chaînes, tout Clap sur ton téléphone).
+  voix » et « Je publie » (les 31 styles, l'écriture travaillée, le contrôleur, plusieurs chaînes, tout Clap sur ton téléphone).
 - **Clap Pilote** : tout Créateur, plus la partie automatique : l'interrupteur Pilote (Clap prend tes deux décisions dans
   ton plafond), les vidéos du jour lancées toutes seules, publication sur les réseaux, lecture des
   vues, amélioration et heures ajustées toutes seules, et tes vidéos dans d'autres langues (traduites, adaptées et lues par une
@@ -105,7 +105,7 @@ La page est un **plateau de tournage**, en cinq vues :
   publiée ».
 
 **La mise en route tient en un écran** : tu écris en une phrase le thème et le ton de ta chaîne, ou tu choisis en cliquant
-à quoi ressemblent tes vidéos (« Tes vidéos ressemblent à… » : les 28 styles, chacun avec une vraie image de vidéo Clap) et
+à quoi ressemblent tes vidéos (« Tes vidéos ressemblent à… » : les 31 styles, chacun avec une vraie image de vidéo Clap) et
 de quoi parle ta chaîne (« Ta chaîne parle de… » : 51 thématiques rangées en 7 familles, avec une recherche « Tape un mot :
 foot, Égypte, chats… » ; jusqu'à 8 par chaîne, remontées en haut ; et si aucune ne te va, « Mon sujet à moi » : tu écris
 le tien en quelques mots, jusqu'à 3), ou les deux. Une thématique, c'est le sujet ; un style,
@@ -121,7 +121,7 @@ pour passer de l'une à l'autre ou en ajouter une (chacune a ses vidéos, son pr
 plafond de voix par mois que tu fixes par écrit en l'allumant. Au-delà, la carte reste « À toi » avec « Plafond atteint ».
 
 Et aussi :
-- **28 styles de vidéo**, pas seulement le dessin animé : images réelles, quiz et défis, histoire à l'écran, conversation
+- **31 styles de vidéo**, pas seulement le dessin animé : images réelles, quiz et défis, histoire à l'écran, conversation
   SMS, vrai ou faux, top 5, l'échelle et les chiffres, carte animée, avant / après, l'origine des expressions, POV. Les
   vraies images viennent de Pixabay (libres de droits, gratuites : il te faut juste une clé gratuite, à coller dans la page).
   Nouveaux et compris dans les deux offres : bonhommes et mèmes, l'astuce du quotidien, « Et si… ? », histoires qui font

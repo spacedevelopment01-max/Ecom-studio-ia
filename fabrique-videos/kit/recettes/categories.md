@@ -235,7 +235,7 @@ Culture et loisirs :
   les versions anciennes, pas celles des films (jamais un personnage de dessin animé reproduit).
 
 Technologie et business :
-- **Marques** : des faits publics et vérifiés, aucune moquerie méchante contre une personne ; pas de logo réel dessiné.
+- **Marques** : des faits publics et vérifiés, aucune moquerie méchante contre une personne ; pas de logo réel dessiné (seule exception, style `chaquepays` : le vrai logo, détouré avec `outils/autocollant.py`, jamais redessiné ni modifié, pour montrer la marque dont parle la voix).
 - **Technologie, Internet, Voitures, Avions** : pas de logo réel dessiné ; aucun accident récent ; jamais de conseil d'achat ;
   pour Internet, aucune personne ordinaire devenue célèbre malgré elle, aucun harcèlement raconté en humour.
 

@@ -883,7 +883,7 @@ const FAMILLES = CLAP_FAMILLES.map((x) => x.slice());   // 7 familles : [id, sym
 const etroit = () => matchMedia('(max-width: 720px)').matches;
 const SYMBOLE = Object.fromEntries(CLAP_SUJETS.map(([id, e]) => [id, e]));
 const TONS = [['tout_public', 'Tout public', 'Aucun gros mot, regardable en famille'], ['piquant', 'Un peu piquant', 'Taquin, quelques allusions, jamais vulgaire'], ['decale', 'Très décalé', 'Gros mots permis, humour gênant, rien d’explicite']];
-// les 28 styles (une nouveauté achetée peut en ajouter : modules/<id>/page.js complète cette liste) ; chacun a sa vraie image
+// les 31 styles (une nouveauté achetée peut en ajouter : modules/<id>/page.js complète cette liste) ; chacun a sa vraie image
 // de vidéo Clap (images/styles/<id>.jpg), comme le style corps3d de la nouveauté 3D
 const STYLES = CLAP_STYLES.map((x) => x.slice());
 const IMAGE_STYLE = new Set([...CLAP_STYLES.map((x) => x[0]), 'corps3d']);

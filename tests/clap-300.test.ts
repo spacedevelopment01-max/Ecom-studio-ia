@@ -30,7 +30,7 @@ describe("1. les quatre styles inclus", () => {
       expect(fs.existsSync(path.join(KIT, "moteur/src/formats", `${id}.tsx`)), id).toBe(true);
       expect(lire("moteur/src/formats/index.ts"), id).toContain(`export * from './${id}'`);
     }
-    expect(CH.CLAP_STYLES).toHaveLength(28);
+    expect(CH.CLAP_STYLES.length).toBeGreaterThanOrEqual(28);   // 31 depuis 3.08 (tests/clap-308.test.ts)
   });
   it("chacun ne se marie qu'aux sujets qui vont avec lui, et la mini-série reste une fiction", () => {
     const sujets = new Set(CH.CLAP_SUJETS.map((x) => x[0]));
@@ -128,21 +128,23 @@ print(json.dumps(m))`);
 describe("4. les vidéos sur l'accueil du site", () => {
   const index = JSON.parse(fs.readFileSync(path.join(THEME, "templates/index.json"), "utf8").replace(/^\/\*[\s\S]*?\*\/\s*/, ""));
   const styles = index.sections.styles;
-  it("cinq cartes en tête des styles, chacune avec son affiche et son aperçu dans le thème", () => {
-    const tete = styles.block_order.slice(0, 5).map((b: string) => styles.blocks[b].settings);
+  it("cinq cartes à la suite parmi les styles (en tête jusqu'à 3.07), chacune avec son affiche et son aperçu dans le thème", () => {
+    const debut = styles.block_order.findIndex((b: string) => styles.blocks[b].settings.fichier === "v-intrus");
+    const tete = styles.block_order.slice(debut, debut + 5).map((b: string) => styles.blocks[b].settings);
     expect(tete.map((s: { fichier: string }) => s.fichier)).toEqual(["v-intrus", "v-objets", "v-miniserie", "v-dessinvie", "v-corps3d"]);
     for (const s of tete) {
       expect(s.nom, s.fichier).toContain("nouveauté");
       expect(fs.existsSync(path.join(THEME, "assets", `${s.fichier}.jpg`)), s.fichier).toBe(true);
       expect(fs.existsSync(path.join(THEME, "assets", `${s.fichier}-apercu.mp4`)), s.fichier).toBe(true);
     }
-    expect(styles.block_order).toHaveLength(31);
-    expect(styles.settings.etiquette).toBe("28 styles, 31 vraies vidéos");
+    expect(styles.block_order.length).toBeGreaterThanOrEqual(31);
+    expect(styles.settings.etiquette).toBe(`${styles.block_order.length - 3} styles, ${styles.block_order.length} vraies vidéos`);
   });
   it("les nombres du site et des notices sont à jour", () => {
-    expect(fs.readFileSync(path.join(THEME, "sections/clap-styles.liquid"), "utf8")).toContain('"default": "28 styles, 31 vraies vidéos"');
-    expect(fs.readFileSync(path.join(THEME, "sections/clap-offres.liquid"), "utf8")).toContain("Les 28 styles de vidéos");
-    expect(fs.readFileSync(path.join(THEME, "LISEZMOI.md"), "utf8")).toContain("les 31 vidéos complètes");
+    const n = CH.CLAP_STYLES.length, v = styles.block_order.length;
+    expect(fs.readFileSync(path.join(THEME, "sections/clap-styles.liquid"), "utf8")).toContain(`"default": "${n} styles, ${v} vraies vidéos"`);
+    expect(fs.readFileSync(path.join(THEME, "sections/clap-offres.liquid"), "utf8")).toContain(`Les ${n} styles de vidéos`);
+    expect(fs.readFileSync(path.join(THEME, "LISEZMOI.md"), "utf8")).toContain(`les ${v} vidéos complètes`);
     expect(lire("README.md")).not.toMatch(/\b2[34] styles/);
   });
   it("aucun sujet des démonstrations ne peut être repris pour un client", () => {

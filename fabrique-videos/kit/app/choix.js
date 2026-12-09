@@ -151,7 +151,7 @@ function clapNettoyerLibre(texte) {
 	if (t.length > CLAP_LIBRE_LONGUEUR) { t = t.slice(0, CLAP_LIBRE_LONGUEUR); var k = t.lastIndexOf(' '); if (k > 20) t = t.slice(0, k); t = t.replace(/[\s,;:.\-–]+$/, ''); }
 	return (t.match(/[A-Za-zÀ-ÿœŒæÆ0-9]/g) || []).length >= 2 ? t : '';
 }
-// les 28 styles (une nouveauté achetée peut en ajouter un : modules/<id>/page.js complète la liste de la page)
+// les 31 styles (une nouveauté achetée peut en ajouter un : modules/<id>/page.js complète la liste de la page)
 var CLAP_STYLES = [
 	['dessin', '🎨', 'Dessin animé', 'Des personnages dessinés qui jouent l’histoire'],
 	['reel', '🎞', 'Images réelles', 'La voix sur de vraies photos et vidéos'],
@@ -180,7 +180,10 @@ var CLAP_STYLES = [
 	['intrus', '🔍', 'Trouve l’intrus', 'Un seul est différent, ou les différences entre deux images'],
 	['objets', '🗣', 'Les objets qui parlent', 'Un objet de ta maison raconte sa vie, avec humour'],
 	['dessinvie', '✍️', 'Le dessin qui prend vie', 'Une plume dessine l’histoire, puis le dessin s’anime'],
-	['miniserie', '🎬', 'La mini-série', 'Une histoire en épisodes qui coupe au pire moment']];
+	['miniserie', '🎬', 'La mini-série', 'Une histoire en épisodes qui coupe au pire moment'],
+	['chaquepays', '🌐', 'De chaque pays', 'On survole la vraie Terre, pays après pays, avec les vrais logos'],
+	['cheztoi', '📍', 'Et si c’était chez toi ?', 'Un lieu célèbre posé sur ta ville, en vraie vue satellite'],
+	['dossier', '🗂', 'Le dossier d’enquête', 'Une affaire vraie : carte, archives, notes à la machine, tampons']];
 // les styles qui n'ont PAS DE SUJET : de l'animation pure (une chaîne peut n'avoir que ceux-là, sans aucune thématique)
 var CLAP_SANS_SUJET = ['illusion', 'echappe', 'course'];
 // pour chaque style, les sujets qui vont avec lui (les autres ne se marient jamais avec lui)
@@ -212,7 +215,10 @@ var CLAP_COMPAT = {
 	intrus: ['animaux', 'oceans', 'dinos', 'plantes', 'cuisine', 'espace', 'pays', 'sport', 'nostalgie', 'techno', 'voitures', 'aviation', 'humour', 'villes', 'lieux', 'metiers', 'compagnie', 'musique', 'jeuxvideo', 'cinema', 'mode', 'art', 'contes', 'mythes', 'savais', 'astuces'],
 	objets: ['histoire', 'nostalgie', 'metiers', 'pourquoi', 'astuces', 'cuisine', 'argent', 'fabrique', 'compagnie', 'mode', 'sport', 'musique', 'techno', 'internet', 'voitures', 'humour', 'sketchs', 'savais', 'records', 'explique'],
 	dessinvie: ['histoire', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'science', 'espace', 'animaux', 'oceans', 'dinos', 'plantes', 'volcans', 'pays', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'fabrique', 'art', 'mythes', 'contes', 'savais', 'records', 'etsi'],
-	miniserie: ['humour', 'sketchs', 'mysteres', 'peur', 'couple', 'compagnie', 'contes', 'mythes', 'nostalgie', 'metiers', 'etsi']
+	miniserie: ['humour', 'sketchs', 'mysteres', 'peur', 'couple', 'compagnie', 'contes', 'mythes', 'nostalgie', 'metiers', 'etsi'],
+	chaquepays: ['pays', 'cuisine', 'marques', 'animaux', 'villes', 'lieux', 'langues', 'lois', 'argent', 'metiers', 'nostalgie', 'mythes', 'savais', 'records'],
+	cheztoi: ['etsi', 'villes', 'lieux', 'pays', 'science', 'volcans', 'oceans', 'espace', 'histoire', 'batailles', 'aviation', 'records', 'savais'],
+	dossier: ['mysteres', 'crimes', 'histoire', 'peur', 'mythes', 'contes', 'lieux', 'moyenage', 'batailles', 'vies', 'savais']
 };
 // les quatre anciennes thématiques (avant 2.34) étaient des formes : elles deviennent des styles préférés
 var CLAP_ANCIENNES = {hypnotique: ['illusion', 'echappe'], jeux: ['emojis', 'preferes', 'quiz', 'vraifaux'], duels: ['duel', 'avantapres', 'chiffres'], competitions: ['course']};

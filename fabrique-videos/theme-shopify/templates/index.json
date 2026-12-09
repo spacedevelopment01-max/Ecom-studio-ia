@@ -203,7 +203,7 @@
 		"styles": {
 			"type": "clap-styles",
 			"settings": {
-				"etiquette": "28 styles, 31 vraies vidéos",
+				"etiquette": "31 styles, 34 vraies vidéos",
 				"titre": "Fais glisser. Choisis. Regarde jusqu'au bout.",
 				"texte": "Chacune a été fabriquée par Clap comme en automatique : l'idée, les faits vérifiés, l'histoire, la voix, le montage, puis le contrôle. Des voix, des musiques et des tons différents selon les vidéos. Rien n'a été retouché à la main.",
 				"indice": "Clique sur une vidéo pour la regarder en entier, avec le son.",
@@ -650,9 +650,54 @@
 						"soustitres": "en bas, mot par mot",
 						"fichier": "v-corps3d"
 					}
+				},
+				"style-46": {
+					"type": "style",
+					"settings": {
+						"nom": "De chaque pays · nouveauté",
+						"emoji": "🌐",
+						"titre": "Les bonbons et gâteaux de chaque pays",
+						"voix": "L'aventurier (gratuite)",
+						"ton": "curieux, enjoué",
+						"musique": "Joyeuse (composée pour la vidéo)",
+						"duree": "60 s",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-chaquepays"
+					}
+				},
+				"style-47": {
+					"type": "style",
+					"settings": {
+						"nom": "Et si c'était chez toi ? · nouveauté",
+						"emoji": "📍",
+						"titre": "Tchernobyl posé sur Paris",
+						"voix": "La documentariste (gratuite)",
+						"ton": "grave, saisissant",
+						"musique": "Suspense (composée pour la vidéo)",
+						"duree": "38 s",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-cheztoi"
+					}
+				},
+				"style-48": {
+					"type": "style",
+					"settings": {
+						"nom": "Le dossier d'enquête · nouveauté",
+						"emoji": "🗂",
+						"titre": "Dossier 48 : la Bête du Gévaudan",
+						"voix": "Le conteur (gratuite)",
+						"ton": "mystérieux",
+						"musique": "Mystère (composée pour la vidéo)",
+						"duree": "52 s",
+						"soustitres": "en bas, mot par mot",
+						"fichier": "v-dossier"
+					}
 				}
 			},
 			"block_order": [
+				"style-46",
+				"style-47",
+				"style-48",
 				"style-41",
 				"style-42",
 				"style-43",
@@ -1285,7 +1330,7 @@
 						"prix": "47 €",
 						"mention": "une seule fois",
 						"mise_en_avant": false,
-						"inclus": "<ul><li>Les 28 styles de vidéos</li><li>Faits vérifiés et contrôleur avant chaque vidéo</li><li><strong>Chaînes illimitées</strong>, chacune avec sa voix, son ton et ses thèmes</li><li>Plan de publication et heures conseillées</li><li>Tes vidéos sur ton téléphone, prêtes à publier</li><li>Une vidéo longue YouTube faite toute seule dès 8 minutes de vidéos, que tu postes toi-même</li><li>Mises à jour à vie : Clap reste compatible avec les réseaux</li></ul>",
+						"inclus": "<ul><li>Les 31 styles de vidéos</li><li>Faits vérifiés et contrôleur avant chaque vidéo</li><li><strong>Chaînes illimitées</strong>, chacune avec sa voix, son ton et ses thèmes</li><li>Plan de publication et heures conseillées</li><li>Tes vidéos sur ton téléphone, prêtes à publier</li><li>Une vidéo longue YouTube faite toute seule dès 8 minutes de vidéos, que tu postes toi-même</li><li>Mises à jour à vie : Clap reste compatible avec les réseaux</li></ul>",
 						"non_inclus": "<ul><li>Pilote et publication automatiques</li><li>Vidéos dans d'autres langues</li></ul>",
 						"bouton": "Choisir Créateur",
 						"mot": "créateur"

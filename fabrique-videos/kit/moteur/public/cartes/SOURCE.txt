@@ -1,0 +1,2 @@
+departements.geojson : contours des départements français (version simplifiée), d'après france-geojson de Grégoire David,
+lui-même tiré d'Admin Express (IGN), Licence Ouverte Etalab 2.0. Contours orientés pour d3-geo, propriétés {code, nom}.

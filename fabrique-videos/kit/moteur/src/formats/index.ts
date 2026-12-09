@@ -24,3 +24,6 @@ export * from './intrus';
 export * from './objets';
 export * from './dessinvie';
 export * from './miniserie';
+// Les styles cartes de 3.08 : « De chaque pays » et « Et si c'était chez toi ? » (satellite), « Le dossier » (dossier)
+export * from './satellite';
+export * from './dossier';

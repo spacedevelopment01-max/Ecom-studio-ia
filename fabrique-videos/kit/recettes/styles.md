@@ -35,6 +35,9 @@ surtout ceux-là, en les alternant. Les formats sont des composants prêts à re
 | `objets` | 🗣 Les objets qui parlent | un objet du quotidien raconte sa propre vie à la première personne, avec humour et des faits vrais ; visage vivant, bouche calée sur la voix (`styles/objets.md`) | `aucun` (le format dessine les siens) |
 | `dessinvie` | ✍️ Le dessin qui prend vie | une plume trace chaque dessin pendant la voix, l'aquarelle le colore, puis il s'anime ; la caméra plonge dedans (`styles/dessinvie.md`) | `aucun` (le format écrit ses sous-titres à l'encre) |
 | `miniserie` | 🎬 La mini-série | une fiction en épisodes d'une minute, personnages et voix qui reviennent d'un épisode à l'autre, coupe nette sur « À suivre… » (`styles/miniserie.md`) | `aucun` (le format écrit ses sous-titres, avec le nom de celui qui parle) |
+| `chaquepays` | 🌐 De chaque pays | le même sujet pays après pays (les bonbons, le petit-déjeuner, la façon de dire bonjour…) : la caméra survole la vraie Terre en vue satellite, chaque pays se colore et ses vrais logos ou ses vraies choses détourées s'y posent ; commence directement par le premier pays (`styles/chaquepays.md`) | `bas` |
+| `cheztoi` | 📍 Et si c'était chez toi ? | un lieu, un événement ou une zone célèbre posés à la vraie échelle sur une ville que tout le monde connaît, en vraie vue satellite : cercles, distances, lieux qui tombent dedans (`styles/cheztoi.md`) | `bas` |
+| `dossier` | 🗂 Le dossier d'enquête | une affaire vraie racontée comme un dossier posé sur un bureau : carte des départements, gravures et photos anciennes du domaine public, notes à la machine, tampons (`styles/dossier.md`) | `bas` |
 
 ## Quels sujets pour quel style (la thématique, c'est le sujet ; le style, c'est la forme)
 
@@ -79,6 +82,9 @@ des dessins, jamais une image tirée de l'œuvre).
 | `objets` | `histoire`, `nostalgie`, `metiers`, `pourquoi`, `astuces`, `cuisine`, `argent`, `fabrique`, `compagnie`, `mode`, `sport`, `musique`, `techno`, `internet`, `voitures`, `humour`, `sketchs`, `savais`, `records`, `explique` |
 | `dessinvie` | `histoire`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `science`, `espace`, `animaux`, `oceans`, `dinos`, `plantes`, `volcans`, `pays`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `fabrique`, `art`, `mythes`, `contes`, `savais`, `records`, `etsi` |
 | `miniserie` | `humour`, `sketchs`, `mysteres`, `peur`, `couple`, `compagnie`, `contes`, `mythes`, `nostalgie`, `metiers`, `etsi` (toujours une fiction : jamais un sujet de faits vrais) |
+| `chaquepays` | `pays`, `cuisine`, `marques`, `animaux`, `villes`, `lieux`, `langues`, `lois`, `argent`, `metiers`, `nostalgie`, `mythes`, `savais`, `records` |
+| `cheztoi` | `etsi`, `villes`, `lieux`, `pays`, `science`, `volcans`, `oceans`, `espace`, `histoire`, `batailles`, `aviation`, `records`, `savais` |
+| `dossier` | `mysteres`, `crimes`, `histoire`, `peur`, `mythes`, `contes`, `lieux`, `moyenage`, `batailles`, `vies`, `savais` |
 
 - **Les styles sans sujet** (`illusion`, `echappe`, `course`) : de l'animation pure. Ne cherche **jamais** de thématique pour
   eux : `categorie` = null. Une chaîne peut n'avoir que ces styles-là, sans aucune thématique : son thème est alors la forme
@@ -161,6 +167,13 @@ si la clé existe.
   avec les illustrations du format ; chaque fait qu'il raconte sur lui est vérifié. Détails : `styles/objets.md`.
 - **Le dessin qui prend vie** : `<PageDv …>` pour chaque dessin (le papier, la plume qui trace, l'aquarelle, l'animation) ;
   les sous-titres sont écrits à l'encre par le format. Détails : `styles/dessinvie.md`.
+- **Les trois styles cartes** (`chaquepays`, `cheztoi`, `dossier`, depuis 3.08) : **aucune présentation**, la vidéo commence
+  directement par le premier fait (« En France, c'est… »), jamais par un titre lu ou une phrase d'introduction ; **un titre
+  permanent en haut de l'écran dit de quoi parle la vidéo, de la première à la dernière image** (`<TitreSujetSat>`,
+  `<TitreDossier>`) ; des vraies images uniquement : vue satellite (`outils/carte.py`, gratuit), vrais logos et vrais objets
+  **détourés** en autocollants (`outils/autocollant.py`), gravures et photos anciennes du domaine public ; jamais une photo
+  de produit, de gâteau ou de plat, jamais un dessin à la place d'un logo. Détails : `styles/chaquepays.md`,
+  `styles/cheztoi.md`, `styles/dossier.md`.
 - **La mini-série** : `<Generique …/>` au premier plan (le nom de la série et « ÉPISODE N », pendant la première réplique),
   `<Scene>` et `<Acteur>` pour chaque plan, `<CoupeNette>` autour du dernier plan (« À suivre… Épisode N+1 »). Les personnages et
   leurs voix viennent de la bible de la série (`series.<sid>.bible` dans l'état), jamais du présentateur du client. Pas de

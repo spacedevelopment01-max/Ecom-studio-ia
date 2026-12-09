@@ -176,7 +176,7 @@ ensemble). Les styles sans sujet (`illusion`, `echappe`, `course`) n'ont jamais 
 
 Une vidéo n'est pas forcément un dessin animé : chaque vidéo a un `style` (dessin, reel, quiz, histoire_ecran, sms, vraifaux,
 top, chiffres, carte, avantapres, expression, pov, bonhommes, astuce, etsi, peur, emojis, preferes, duel, echappe, course,
-fondhypnotique, illusion, presentateur, intrus, objets, dessinvie, miniserie). Le compte peut préférer certains styles (`styles` dans son état) :
+fondhypnotique, illusion, presentateur, intrus, objets, dessinvie, miniserie, chaquepays, cheztoi, dossier). Le compte peut préférer certains styles (`styles` dans son état) :
 propose surtout ceux-là. Chaque idée et chaque entrée du plan porte son `style`. Les formats sont prêts dans
 `moteur/src/formats/` (exemple complet : `exemples/styles/vitrine.tsx`) ; les vraies images viennent de `outils/medias.py`
 (Pixabay, gratuit, clé rangée par la page dans `donnees/cle-pixabay.txt`) : **des vidéos d'abord**, au moins la moitié des
@@ -207,6 +207,18 @@ que l'objet raconte sur lui est vérifié, jamais de marque. `miniserie` : une f
 dessins et leurs voix sont rangés dans la bible de la série (`series.<sid>.bible`) et repris tels quels à chaque épisode ; ses
 personnages sont dessinés avec le moteur de personnages, mais **jamais avec le présentateur du client** (`personnage.json`).
 Le style `corps3d` (« Ton corps en 3D ») appartient à la nouveauté « Explications en 3D » : voir ses consignes.
+
+**Les trois styles cartes de 3.08** (`chaquepays` « De chaque pays », `cheztoi` « Et si c'était chez toi ? », `dossier` « Le
+dossier d'enquête ») sont inclus dans Créateur et Pilote, chacun avec sa recette (`recettes/styles/<id>.md`, à lire avant
+d'écrire et de monter) et son exemple (`exemples/styles/<id>.tsx`) ; aucun ne demande de clé Pixabay ; `"sousTitres": "bas"`.
+Trois règles du propriétaire, aussi strictes que les autres : **aucune présentation** (la vidéo commence directement par le
+premier fait : « En France, c'est… »), **un titre permanent en haut de l'écran** qui dit de quoi parle la vidéo, de la
+première à la dernière image (`<TitreSujetSat>`, `<TitreDossier>`), et **des images vraies seulement** : la vraie Terre vue
+du ciel (`python3 outils/carte.py <dossier> '<couches>'`, gratuit, EOX et IGN, crédits dans `medias/carte/CREDITS.txt` à
+mettre dans la description), les vrais logos et les vraies choses **détourés** en autocollants (`python3 outils/autocollant.py`,
+gratuit, crédits dans `autocollants.json` ; le contrôleur refuse une image qui n'est pas détourée), les gravures et photos
+anciennes du domaine public ; jamais une photo de produit, de gâteau ou de plat, jamais un logo redessiné. Briques :
+`moteur/src/formats/satellite.tsx` et `moteur/src/formats/dossier.tsx` (la carte des départements est dans Clap).
 
 **Les styles sans voix** (`echappe`, `course`, `illusion`) suivent le parcours du SMS « à lire » : aucune voix, rien à payer,
 montage direct. À `nouvelle_video`, les 3 accroches sont 3 propositions (règle, équipes ou défi), sans fait à vérifier ;
