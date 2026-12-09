@@ -1,0 +1,96 @@
+// Clap 3.09 (9 décembre 2026, « oui construi 3.09 ») : les 50 voix prêtes créées avec ElevenLabs, lues par CosyVoice avec son
+// cerveau affiné (llm.rl.pt), une réécoute plus stricte (bégaiement, accent, durée, rire) et les répétitions lues à part.
+import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+
+const KIT = path.resolve(import.meta.dirname, "../fabrique-videos/kit");
+const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
+const V = lire("outils/voix_libre.py"), S = lire("app/serveur.mjs");
+const py = (code: string) =>
+  spawnSync("python3", ["-c", `import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(KIT, "outils"))})\n${code}`],
+    { encoding: "utf8", env: { ...process.env, CLAP_SERVEUR_PID: "" }, timeout: 180000 });
+const json = (r: ReturnType<typeof py>) => {
+  if (r.status !== 0) throw new Error(r.stderr || r.stdout);
+  return JSON.parse(r.stdout.trim().split("\n").pop() as string);
+};
+
+describe("la réécoute stricte d'un morceau", () => {
+  it("un bégaiement, un accent qui glisse, un morceau trop long font refaire ; tous les mots bien dits passent", () => {
+    const r = json(py(`import voix_libre as V
+t = 'Sous la cloche, il y avait un coffre.'
+print(json.dumps([round(V.note_morceau(t, 'Sous la cloche il y avait un coffre', 2.5, 0.99), 2),
+  round(V.note_morceau(t, 'Sous la la cloche il y avait un coffre', 2.5, 0.99), 2),
+  round(V.note_morceau(t, 'Sous la cloche il y avait un coffre', 2.5, 0.84), 2),
+  round(V.note_morceau(t, 'Sous la cloche il y avait un coffre', 9, 0.99), 2),
+  round(V.note_morceau(t, 'Sous la cloche il y avait un coffre', 2.5, None), 2)]))`));
+    expect(r[0]).toBe(1); expect(r[4]).toBe(1);
+    for (const n of r.slice(1, 4)) expect(n).toBeLessThan(0.88);   // sous le seuil de bon_morceau : le morceau est refait
+  });
+  it("le rire demandé n'est pas compté comme des mots en trop, mais il doit s'entendre ; un vrai mot n'est jamais pris pour un rire", () => {
+    const r = json(py(`import voix_libre as V
+t = 'Ha ! [laughter] Approche, moussaillon !'
+print(json.dumps([V.note_morceau(t, 'Ha ! Hahaha ! Approche, moussaillon !', 3, 0.99), V.note_morceau(t, 'Ha approche moussaillon', 3, 0.99),
+  [bool(V.RIRE.match(m)) for m in ['hahaha', 'hihi', 'oh', 'oui', 'ou', 'a', 'eau']]]))`));
+    expect(r[0]).toBe(1);
+    expect(r[1]).toBeLessThan(0.88);
+    expect(r[2]).toEqual([true, true, true, false, false, false, false]);
+  });
+  it("bon_morceau garde la prise la mieux notée, accent compris", () => {
+    const r = json(py(`import numpy as np, voix_libre as V
+prises = iter([('Sous la cloche il y avait un coffre', 0.80), ('Sous la cloche il y avait un coffre', 0.99)])
+def entendu(w, sr, c):
+    t, V._langue_entendue = next(prises); return t
+V.entendu = entendu
+n = [0]
+def un():
+    n[0] += 1; return (np.random.RandomState(n[0]).randn(24000 * 2) * 0.1).astype('float32'), 24000
+w, sr, note, k = V.bon_morceau(un, 'Sous la cloche, il y avait un coffre.', 'fr')
+print(json.dumps([round(note, 2), k, n[0]]))`));
+    expect(r).toEqual([1, 2, 2]);
+  });
+});
+
+describe("les textes joués", () => {
+  it("une phrase répétée est lue à part, et la phrase qui reprend la fin de la précédente la coupe", () => {
+    const r = json(py(`import voix_libre as V
+print(json.dumps(V.morceaux_joues("J'ai gratté le sable, sous la cloche ! Sous la cloche ! Et là, un coffre.\\n[shouting] Tout l'or est à moi !")))`));
+    expect(r).toEqual([["J'ai gratté le sable", 0.15, null], ["sous la cloche !", 0.15, null], ["Sous la cloche !", 0.15, null],
+      ["Et là, un coffre.", 0.45, null], ["Tout l'or est à moi !", 0, "fort"]]);
+  });
+  it("un rire écrit ([laughs]) devient [laughter] pour la voix qui joue le texte ; les autres voix le sautent", () => {
+    const r = json(py(`import voix_libre as V
+print(json.dumps([V.morceaux_joues('Ha ! [laughs] Approche !'), V.nettoyer('Ha ! [chuckles] Approche !', rire=True), V.nettoyer('Ha ! [laughs] Approche !'),
+  V.mots('Ha ! [laughter] Approche')]))`));
+    expect(r).toEqual([[["Ha ! [laughter] Approche !", 0, null]], "Ha ! [laughter] Approche !", "Ha ! Approche !", ["ha", "approche"]]);
+    expect(V).toContain("if lecteur != 'cosy': t = re.sub(r'\\s*\\[laughter\\]\\s*', ' ', t).strip() or t");
+  });
+});
+
+describe("CosyVoice lit avec son cerveau affiné", () => {
+  it("seul llm.rl.pt se télécharge ; il est lu à la place de llm.pt ; l'ancien part du disque après l'essai", () => {
+    expect(V).toMatch(/COSY_FICHIERS = \['cosyvoice3\.yaml', 'llm\.rl\.pt',/);
+    expect(V).not.toMatch(/COSY_FICHIERS = \[[^\]]*'llm\.pt'/);
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-309-"));
+    fs.mkdirSync(path.join(d, "blobs")); fs.mkdirSync(path.join(d, "snap"));
+    fs.writeFileSync(path.join(d, "blobs", "ancien"), "x"); fs.symlinkSync(path.join(d, "blobs", "ancien"), path.join(d, "snap", "llm.pt"));
+    const r = json(py(`import pathlib, voix_cosy as C, voix_libre as V
+s = pathlib.Path(${JSON.stringify(path.join(d, "snap"))})
+avant = [C.poids_llm(s / 'llm.pt').name, V.retirer_ancien_cerveau(s)]
+(s / 'llm.rl.pt').write_text('x')
+print(json.dumps(avant + [C.poids_llm(s / 'llm.pt').name, C.poids_llm(s / 'flow.pt').name, V.retirer_ancien_cerveau(s),
+  (s / 'llm.pt').exists(), (s.parent / 'blobs' / 'ancien').exists()]))`));
+    expect(r).toEqual(["llm.pt", false, "llm.rl.pt", "flow.pt", true, false, false]);
+    fs.rmSync(d, { recursive: true, force: true });
+  });
+  it("une installation d'avant se met à jour toute seule, une fois par démarrage, sans s'arrêter de lire", () => {
+    expect(V).toContain("if avant.get('etat') == 'prete' and avant.get('poids') != 'rl' and cosy_prete(): return mettre_a_jour_cosy(avant)");
+    const m = V.slice(V.indexOf("def mettre_a_jour_cosy"), V.indexOf("class CosyErreur"));
+    expect(m).not.toContain("etat='installation'");
+    expect(m.indexOf("retirer_ancien_cerveau(chemin)")).toBeGreaterThan(m.indexOf("v = essai_cosy(chemin)"));
+    expect(V).toContain("pid=None, fin=time.strftime('%Y-%m-%dT%H:%M:%S'), poids='rl')");
+    expect(S).toContain("const aJour = x.etat === 'prete' && (x.poids === 'rl' ||");
+  });
+});

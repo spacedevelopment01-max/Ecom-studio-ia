@@ -2219,7 +2219,9 @@ let cosyEssaye = false;
 function installerCosy(forcer = false) {
 	if (installCosy || installVoix || !voixLibrePrete() || !materielVoix?.cosy_possible) return;
 	const x = json(FICHIER_VOIX_LIBRE, {}).cosy || {};
-	if (x.etat === 'prete' || x.etat === 'impossible' || (x.etat === 'installation' && x.pid && vivant(x.pid))) return;
+	// 3.09 : une installation d'avant (sans `poids`) reçoit le nouveau cerveau, une fois par démarrage, sans s'arrêter de lire
+	const aJour = x.etat === 'prete' && (x.poids === 'rl' || (x.mise_a_jour?.etat === 'en_cours' && x.mise_a_jour.pid && vivant(x.mise_a_jour.pid)) || cosyEssaye);
+	if (aJour || x.etat === 'impossible' || (x.etat === 'installation' && x.pid && vivant(x.pid))) return;
 	if (x.etat === 'erreur' && !forcer && cosyEssaye) return;   // une installation ratée ne se relance seule qu'une fois par démarrage
 	cosyEssaye = true;
 	journal('voix qui joue le texte : installation');

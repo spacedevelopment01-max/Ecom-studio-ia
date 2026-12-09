@@ -124,6 +124,14 @@ def preparer(dossier, voix):
     return len(a_faire)
 
 
+def poids_llm(f):
+    """3.09 : le cerveau affiné par renforcement (llm.rl.pt, même dépôt, même révision) à la place de llm.pt quand il est là : il
+    garde mieux l'accent français, prononce plus juste et bégaie moins (essais du 9 décembre 2026)"""
+    f = pathlib.Path(f)
+    rl = f.with_name('llm.rl.pt')
+    return rl if f.name == 'llm.pt' and rl.exists() else f
+
+
 class Lecteur:
     def __init__(self, dossier):
         _preparer_python()
@@ -134,7 +142,7 @@ class Lecteur:
         # les poids restent dans leur fichier (lus à la demande) au lieu d'être recopiés : 3 Go de mémoire occupée au lieu de 4,2,
         # et 4,3 Go au plus fort au lieu de 6,3 (mesuré le 7 décembre 2026)
         _tl, _lsd = torch.load, torch.nn.Module.load_state_dict
-        torch.load = lambda f, *a, **k: _tl(f, *a, **{**k, 'mmap': True}) if str(f).endswith(('llm.pt', 'flow.pt', 'hift.pt')) else _tl(f, *a, **k)
+        torch.load = lambda f, *a, **k: _tl(poids_llm(f), *a, **{**k, 'mmap': True}) if str(f).endswith(('llm.pt', 'flow.pt', 'hift.pt')) else _tl(f, *a, **k)
         torch.nn.Module.load_state_dict = lambda self, sd, strict=True, assign=False: _lsd(self, sd, strict=strict, assign=True)
         # le cerveau du modèle (un petit Qwen) est construit vide : ses vrais poids sont dans llm.pt. Ses poids d'origine
         # (environ 1 Go) ne sont donc ni téléchargés ni chargés

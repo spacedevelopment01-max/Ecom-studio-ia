@@ -254,7 +254,8 @@ print(json.dumps(res))`));
     expect(V).toContain("PY_COSY = RACINE / 'systeme' / 'python-cosy'");
     const inst = V.slice(V.indexOf("def installer_cosy():"), V.indexOf("class CosyErreur"));
     expect(inst).toContain("if libre < besoin: raise RuntimeError");
-    expect(inst.indexOf("v = essai_cosy(chemin)")).toBeGreaterThan(inst.indexOf("snapshot_download"));
+    expect(inst.indexOf("v = essai_cosy(chemin)")).toBeGreaterThan(inst.indexOf("chemin = _telecharger_cosy()"));
+    expect(V.slice(V.indexOf("def _telecharger_cosy():"), V.indexOf("def retirer_ancien_cerveau"))).toContain("snapshot_download");
     expect(V).toContain("systeme.tour('voix', 'essai de la voix qui joue le texte')");
   });
   it("le serveur l'installe tout seul une fois la voix gratuite prête, une seule fois par démarrage si elle échoue ; rien ne l'attend", () => {

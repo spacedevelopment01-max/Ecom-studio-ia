@@ -579,11 +579,13 @@ comme avant : rien n'attend après lui. Les 50 voix prêtes de Clap ont été ch
   `texte_joue.txt` (en anglais, comme pour ElevenLabs) **changent le ton en gardant la même voix** : [whispers] ou [softly] →
   plus doux, presque chuchoté ; [shouting] → plus fort ; [angry] → en colère ; [sad] → triste ; [happy] ou [excited] →
   joyeux ; [slowly] → plus lent ; [fast] → plus vite. Une indication vaut jusqu'à la suivante ou jusqu'à la fin du
-  paragraphe (seule sur sa ligne : pour le paragraphe qui suit) ; [deadpan] ou [calm] revient à la manière de la voix ; les
-  autres ([pause], [laughs]…) ne font rien. **Avec parcimonie** : une à trois par vidéo, sur les moments qui le demandent (le
+  paragraphe (seule sur sa ligne : pour le paragraphe qui suit) ; [deadpan] ou [calm] revient à la manière de la voix ;
+  [laughs] fait rire la voix (depuis 3.09), **seulement pour une voix dont le personnage rit de nature** (celles qui ont le tic
+  `rires` dans le catalogue) ; les autres ([pause]…) ne font rien. Une phrase répétée (« Sous la cloche ! Sous la cloche ! »)
+  se lit toute seule à part : écris-la telle quelle. **Avec parcimonie** : une à trois par vidéo, sur les moments qui le demandent (le
   secret chuchoté, le cri de la chute, la nouvelle triste) ; le reste se lit à la manière de la voix, qui a déjà son
-  caractère. Un morceau joué qui perd des mots est relu sans ton (`tons_joues` dans `voix_libre.json` compte ceux qui ont
-  gardé leur ton). Dans `dialogue.json`, l'indication en tête d'une réplique vaut pour elle. **Sans CosyVoice** (Qwen), les
+  caractère. Un morceau joué qui perd des mots, bégaie ou dont l'accent glisse est relu sans ton (`tons_joues` dans
+  `voix_libre.json` compte ceux qui ont gardé leur ton). Dans `dialogue.json`, l'indication en tête d'une réplique vaut pour elle. **Sans CosyVoice** (Qwen), les
   indications sont ignorées ; le ton vient de sa phrase de référence et du texte lui-même. Dans les deux cas, fais sentir le rythme avec la ponctuation : phrases courtes, points de suspension pour un
   silence, point d'exclamation pour l'élan. **Écris pour son personnage** : ses petits mots à lui (« Hé hé… », « Approche… »,
   « mon petit »), des apartés, des questions au spectateur, des onomatopées (« hop ! ») ; une phrase plate se lit à plat. La règle de prononciation (`recettes/prononciation.md`) vaut aussi pour elle.

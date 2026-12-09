@@ -75,7 +75,10 @@ PY_COSY = RACINE / 'systeme' / 'python-cosy' / ('Scripts/python.exe' if WIN else
 COSY_MODELE, COSY_REVISION = 'FunAudioLLM/Fun-CosyVoice3-0.5B-2512', '29e01c4e8d000f4bcd70751be16fa94bf3d85a18'
 # seulement ce qui sert à lire (environ 4,1 Go) : ni les poids d'origine du petit Qwen qui sert de cerveau (dans llm.pt), ni les
 # variantes d'entraînement
-COSY_FICHIERS = ['cosyvoice3.yaml', 'llm.pt', 'flow.pt', 'hift.pt', 'campplus.onnx', 'speech_tokenizer_v3.onnx',
+# 3.09 : le cerveau affiné par renforcement (llm.rl.pt, même taille) à la place de llm.pt : il garde mieux l'accent français, prononce
+# plus juste et bégaie moins (essais du 9 décembre 2026). Une installation d'avant le reçoit toute seule (mise à jour, environ 2 Go) ;
+# l'ancien lit en attendant, puis part du disque
+COSY_FICHIERS = ['cosyvoice3.yaml', 'llm.rl.pt', 'flow.pt', 'hift.pt', 'campplus.onnx', 'speech_tokenizer_v3.onnx',
                  'CosyVoice-BlankEN/*.json', 'CosyVoice-BlankEN/merges.txt']
 COSY_TAILLE_GO = 4.1
 COSY_LANGUES = {'fr', 'en', 'es', 'de', 'it', 'ru', 'ja', 'ko', 'zh'}   # pas le portugais : Qwen le lit
@@ -386,7 +389,10 @@ def _cache_hf():
 
 def installer_cosy():
     """la voix qui joue le texte (CosyVoice 3), dans son propre Python : gratuit, une seule fois, environ 5,6 Go (4,1 pour le
-    modèle, 1,5 pour ses outils). Finit par un essai qui mesure la vitesse."""
+    modèle, 1,5 pour ses outils). Finit par un essai qui mesure la vitesse. Sur une installation d'avant 3.09 (`poids` absent),
+    c'est une mise à jour : seul le nouveau cerveau (llm.rl.pt) se télécharge, et l'ancien continue de lire jusqu'au bout."""
+    avant = lire_etat().get('cosy') or {}
+    if avant.get('etat') == 'prete' and avant.get('poids') != 'rl' and cosy_prete(): return mettre_a_jour_cosy(avant)
     M = materiel()
     if not M['cosy_possible']:
         msg = ('La voix qui joue le texte demande un Mac à puce Apple avec macOS 14 ou plus récent. Ta voix gratuite continue comme avant.'
@@ -416,26 +422,17 @@ def installer_cosy():
         pip(COSY_TORCH + index, 'J’installe le moteur de calcul', 5)
         pip(COSY_OUTILS, 'J’installe les outils de la voix', 20)
         ecrire_cosy(etape='Je télécharge la voix qui joue le texte', pourcent=28)
-        code = ('import sys; from huggingface_hub import snapshot_download as s; '
-                'sys.stdout.write("CHEMIN=" + s(%r, revision=%r, allow_patterns=%r))' % (COSY_MODELE, COSY_REVISION, COSY_FICHIERS))
         import threading
         fini = threading.Event(); attendu = COSY_TAILLE_GO * 2**30
         ecrire_cosy(telechargement={'debut': time.time(), 'pc0': int(28 + 62 * min(0.99, deja * 2**30 / attendu)), 'a': 90})
         def suivre():
             while not fini.wait(3): ecrire_cosy(pourcent=int(28 + 62 * min(0.99, _taille_dossier(dossier) / attendu)))
         threading.Thread(target=suivre, daemon=True).start()
-        chemin = None
-        try:
-            for k in range(3):
-                r = subprocess.run([str(PY_COSY), '-c', code], capture_output=True, text=True, env={**os.environ, 'HF_HUB_DISABLE_TELEMETRY': '1'})
-                m = re.search(r'CHEMIN=(.+)$', r.stdout or '')
-                if not r.returncode and m: chemin = m.group(1).strip(); break
-                if k == 2: raise RuntimeError('téléchargement interrompu : ' + (r.stderr or '')[-400:])
-                time.sleep(5)
+        try: chemin = _telecharger_cosy()
         finally: fini.set()
         ecrire_cosy(chemin=chemin, etape='Je fais un essai et je mesure la vitesse', pourcent=93, essai_debut=time.time())
         v = essai_cosy(chemin)
-        ecrire_cosy(etat='prete', etape='Prête', pourcent=100, vitesse=v, pid=None, fin=time.strftime('%Y-%m-%dT%H:%M:%S'))
+        ecrire_cosy(etat='prete', etape='Prête', pourcent=100, vitesse=v, pid=None, fin=time.strftime('%Y-%m-%dT%H:%M:%S'), poids='rl')
         print(f'Voix qui joue le texte installée. Vitesse mesurée : {v} secondes de calcul par seconde de voix.')
     except Exception as x:
         d = str(x)[-800:]
@@ -446,6 +443,46 @@ def installer_cosy():
                'L’installation n’a pas abouti. Relance-la (elle reprend où elle en était) ; si ça recommence, envoie le rapport au support (Coulisses › Aide). Ta voix gratuite continue comme avant.')
         ecrire_cosy(etat='erreur', erreur=msg, detail=d, pid=None)
         print('La voix qui joue le texte ne s’installe pas :', d); sys.exit(3)
+
+
+def _telecharger_cosy():
+    code = ('import sys; from huggingface_hub import snapshot_download as s; '
+            'sys.stdout.write("CHEMIN=" + s(%r, revision=%r, allow_patterns=%r))' % (COSY_MODELE, COSY_REVISION, COSY_FICHIERS))
+    for k in range(3):
+        r = subprocess.run([str(PY_COSY), '-c', code], capture_output=True, text=True, env={**os.environ, 'HF_HUB_DISABLE_TELEMETRY': '1'})
+        m = re.search(r'CHEMIN=(.+)$', r.stdout or '')
+        if not r.returncode and m: return m.group(1).strip()
+        if k == 2: raise RuntimeError('téléchargement interrompu : ' + (r.stderr or '')[-400:])
+        time.sleep(5)
+
+
+def retirer_ancien_cerveau(chemin):
+    """l'ancien llm.pt (environ 2 Go) part du disque une fois le nouveau essayé : le lien du modèle et le fichier qu'il désigne"""
+    f = pathlib.Path(chemin) / 'llm.pt'
+    if not (pathlib.Path(chemin) / 'llm.rl.pt').exists(): return False
+    try:
+        cible = f.resolve() if f.is_symlink() else None
+        if f.exists() or f.is_symlink(): f.unlink()
+        if cible and cible.exists() and cible != f: cible.unlink()
+        return True
+    except OSError:   # Windows : encore ouvert par une lecture ; il partira à la prochaine mise à jour
+        return False
+
+
+def mettre_a_jour_cosy(avant):
+    """3.09 : une installation d'avant reçoit le nouveau cerveau sans s'arrêter de lire (son état reste « prête »)"""
+    ecrire_cosy(mise_a_jour={'etat': 'en_cours', 'pid': os.getpid(), 'debut': time.strftime('%Y-%m-%dT%H:%M:%S')})
+    try:
+        libre = shutil.disk_usage(str(RACINE)).free / 2**30
+        if libre < 3: raise RuntimeError(f'No space : {libre:.1f} Go libres, il en faut 3')
+        chemin = _telecharger_cosy()
+        v = essai_cosy(chemin)
+        retirer_ancien_cerveau(chemin)
+        ecrire_cosy(chemin=chemin, vitesse=v, poids='rl', mise_a_jour=None)
+        print(f'Voix qui joue le texte mise à jour. Vitesse mesurée : {v} secondes de calcul par seconde de voix.')
+    except Exception as x:
+        ecrire_cosy(mise_a_jour={'etat': 'erreur', 'detail': str(x)[-600:], 'fin': time.strftime('%Y-%m-%dT%H:%M:%S')})
+        print('La mise à jour de la voix qui joue le texte n’a pas abouti (l’ancienne continue de lire) :', str(x)[-400:]); sys.exit(3)
 
 
 class CosyErreur(RuntimeError):
@@ -682,14 +719,19 @@ _whisper = None
 
 
 def mots(t):
-    t = unicodedata.normalize('NFKD', str(t or '').lower())
+    t = re.sub(r'\[[^\]]*\]', ' ', str(t or ''))   # les indications ([laughter]…) ne sont pas des mots dits
+    t = unicodedata.normalize('NFKD', t.lower())
     t = ''.join(c for c in t if not unicodedata.combining(c))
     return re.findall(r'[a-z0-9]+', t)
 
 
+_langue_entendue = None   # 3.09 : la probabilité que la dernière voix réécoutée parle bien sa langue (l'accent), ou None
+
+
 def entendu(w, sr, code_langue):
-    global _whisper
+    global _whisper, _langue_entendue
     import numpy as np
+    _langue_entendue = None
     if _whisper is False: return None
     try:
         if _whisper is None:
@@ -698,7 +740,12 @@ def entendu(w, sr, code_langue):
             except Exception: _whisper = WhisperModel('small', device='cpu', compute_type='int8')
         x = w if sr == 16000 else __import__('librosa').resample(np.asarray(w, dtype='float32'), orig_sr=sr, target_sr=16000)
         s, _ = _whisper.transcribe(np.asarray(x, dtype='float32'), language=code_langue, beam_size=1)
-        return ' '.join(y.text for y in s)
+        texte = ' '.join(y.text for y in s)
+        try:   # l'accent : une voix qui glisse vers l'anglais (un ton trop forcé) sonne moins française à l'oreille de la transcription
+            p = dict(_whisper.detect_language(np.asarray(x, dtype='float32'))[-1])
+            _langue_entendue = float(p[code_langue]) if code_langue in p else None
+        except Exception: pass
+        return texte
     except Exception:
         _whisper = False; return None
 
@@ -801,15 +848,45 @@ def consigne(description, genre):
     return description
 
 
+# un rire entendu (« ha ha », « hihi », « oh ») : seulement des voyelles et au moins un h
+RIRE = re.compile(r'^(?=[aeiouh]*h)[aeiouh]{2,}$')
+
+
+def _doubles(L):
+    return sum(1 for i in range(1, len(L)) if L[i] == L[i - 1])
+
+
+def note_morceau(texte, transcrit, duree=None, langue=None):
+    """3.09 : la réécoute stricte d'un morceau, sur 1 : tous les mots là ; un mot dit deux fois de suite (bégaiement) coûte ; un
+    morceau bien trop long pour son texte (bruits, blancs ajoutés) coûte ; une phrase assez longue doit sonner dans sa langue
+    (l'accent : `langue` = sa probabilité à l'oreille de la transcription) ; le rire demandé ([laughter]) n'est pas une faute,
+    mais il doit s'entendre. Essais du 9 décembre 2026 : sans ces règles, un rire comptait comme des mots en trop et la meilleure
+    prise gardée était celle sans rire, et un ton crié qui finissait avec un accent anglais passait."""
+    if transcrit is None: return 1.0
+    rit = '[laughter]' in str(texte)
+    a0, b0 = sans_nombres(mots(texte)), sans_nombres(mots(transcrit))
+    a, b = ([m for m in L if not (rit and RIRE.match(m))] for L in (a0, b0))
+    n = difflib.SequenceMatcher(None, a, b).ratio()
+    beg = _doubles(b) - _doubles(a)
+    if beg > 0: n -= 0.15 * beg
+    if duree:
+        attendu = len(nettoyer(texte)) / 15 + 1.2 * str(texte).count('[laughter]')
+        if duree > 1.4 * attendu + 1: n -= 0.2
+    if langue is not None and len(a) >= 5 and langue < 0.95: n -= 2 * (0.95 - langue)
+    if rit and len(b0) - len(b) <= len(a0) - len(a): n -= 0.15   # aucun rire de plus que ceux écrits (« Ha ! ») : il ne s'entend pas
+    return max(0.0, n)
+
+
 def bon_morceau(fabriquer, texte, code_langue, essais=3, seuil=0.88, genre=None):
-    """fabrique un morceau, le réécoute, le refait (jusqu'à 3 fois en tout) s'il manque des mots ou si sa durée est anormale ;
-    garde le meilleur. Rend (audio, frequence, note sur 1, nombre d'essais)."""
+    """fabrique un morceau, le réécoute, le refait (jusqu'à 3 fois en tout) s'il manque des mots, s'il bégaie, si l'accent glisse
+    ou si sa durée est anormale ; garde le meilleur. Rend (audio, frequence, note sur 1, numéro de l'essai gardé)."""
     meilleur = None
     for k in range(essais):
         w, sr = fabriquer()
         w = rogner(w, sr); d = len(w) / sr
-        vitesse = len(texte) / max(d, 0.1)
-        note = ressemblance(texte, entendu(w, sr, code_langue))
+        vitesse = len(nettoyer(texte)) / max(d, 0.1)
+        t = entendu(w, sr, code_langue)
+        note = note_morceau(texte, t, d, _langue_entendue)
         if not 6 <= vitesse <= 32: note = min(note, 0.5)   # trop lent (blancs, bégaiements) ou trop rapide (mots avalés)
         if genre and not bon_genre(genre, w, sr): note = min(note, 0.3)   # une voix d'homme qui sonne comme une femme, ou l'inverse
         if meilleur is None or note > meilleur[2]: meilleur = (w, sr, note, k + 1)
@@ -818,10 +895,14 @@ def bon_morceau(fabriquer, texte, code_langue, essais=3, seuil=0.88, genre=None)
 
 
 # ——— les textes ———
-def nettoyer(t):
+RIRES = r'\blaugh|\bchuckl|\bgiggl|\bris?\b|\brire'   # [laughs], [chuckles], [rit]… : CosyVoice sait rire ([laughter])
+
+
+def nettoyer(t, rire=False):
     """le texte joué sans ses indications de jeu entre crochets (elles servent à ElevenLabs), et sans parenthèses : la voix
-    prendrait des parenthèses au début d'un morceau pour une consigne de voix et ne les dirait pas (elles deviennent une pause)"""
-    t = re.sub(r'\[[^\]]*\]', ' ', str(t or ''))
+    prendrait des parenthèses au début d'un morceau pour une consigne de voix et ne les dirait pas (elles deviennent une pause).
+    3.09 : avec `rire`, une indication de rire devient [laughter], que la voix qui joue le texte sait faire"""
+    t = re.sub(r'\[([^\]]*)\]', lambda m: ' [laughter] ' if rire and re.search(RIRES, m.group(1).lower()) else ' ', str(t or ''))
     t = re.sub(r'\s*[()]\s*', ', ', t)
     t = re.sub(r'^[ ,]+|[ ,]+$', '', t, flags=re.M)
     t = re.sub(r',\s*([,.!?…;:])', r'\1', t)
@@ -870,11 +951,28 @@ def ton_du_texte(t):
     return next((x for x in (ton_de(y) for y in re.findall(r'\[([^\]]*)\]', str(t or ''))) if x), None)
 
 
+def repetitions(phrases):
+    """3.09 : une phrase répétée (« Sous la cloche ! Sous la cloche ! ») se lit à part, chaque fois : lue d'une traite, la voix
+    avalait ou bégayait la répétition (essais du 9 décembre 2026). Une phrase qui reprend la fin de la précédente (« J'ai
+    trouvé, sous la cloche ! Sous la cloche ! ») coupe la précédente avant la partie reprise. Rend [(phrase, à part)]."""
+    ph = list(phrases); i = 1
+    while i < len(ph):
+        rr, av = mots(ph[i]), mots(ph[i - 1])
+        if rr and len(av) > len(rr) and av[-len(rr):] == rr:
+            premier = re.sub(r'^[\s«»"]+', '', ph[i]).split()[0].strip(',;:!?.…')
+            k = ph[i - 1].lower().rfind(premier.lower())
+            if k > 0: ph[i - 1:i] = [ph[i - 1][:k].rstrip(), ph[i - 1][k:]]; i += 1
+        i += 1
+    return [(p, bool(mots(p)) and ((i > 0 and mots(p) == mots(ph[i - 1])) or (i + 1 < len(ph) and mots(p) == mots(ph[i + 1]))))
+            for i, p in enumerate(ph)]
+
+
 def morceaux_joues(brut, maxi=220):
     """comme morceaux(), mais depuis texte_joue.txt avec ses indications : [(texte, pause, ton)]. Une indication reconnue (TONS)
     vaut jusqu'à la suivante ou jusqu'à la fin du paragraphe (seule sur sa ligne : pour le paragraphe qui suit) ; une indication
-    neutre ([deadpan], [calm]…) revient à la manière de la voix, les autres ([pause], [laughs]…) ne changent rien. Un morceau ne
-    mélange jamais deux tons."""
+    neutre ([deadpan], [calm]…) revient à la manière de la voix, un rire ([laughs]) devient [laughter] (la voix qui joue le texte
+    rit ; les autres voix le sautent), les autres ([pause]…) ne changent rien. Un morceau ne mélange jamais deux tons, et une
+    phrase répétée est un morceau à elle seule (repetitions)."""
     sortie = []
     paragraphes = [p.strip() for p in re.split(r'\n\s*\n|\n', str(brut or '')) if p.strip()]
     attente = None
@@ -883,15 +981,19 @@ def morceaux_joues(brut, maxi=220):
         for bout in re.split(r'(\[[^\]]*\])', p):
             if bout.startswith('['):
                 x = bout[1:-1]
+                if re.search(RIRES, x.lower()):
+                    if not cour: ton_cour = ton
+                    cour = (cour + ' [laughter]').strip(); continue
                 if ton_de(x): ton = ton_de(x)
                 elif re.search(NEUTRE, x.lower()): ton = None
                 continue
-            for ph in [y.strip() for y in re.split(r'(?<=[.!?…»])\s+', bout) if y.strip()]:
+            for ph, seule in repetitions([y.strip() for y in re.split(r'(?<=[.!?…»])\s+', bout) if y.strip()]):
                 t = nettoyer(ph)
                 if not t: continue
-                if cour and (ton != ton_cour or len(cour) + 1 + len(t) > maxi):
-                    sortie.append([cour, 0.25, ton_cour]); cour = ''
+                if cour and (seule or ton != ton_cour or len(cour) + 1 + len(t) > maxi):
+                    sortie.append([cour, 0.25 if not seule else 0.15, ton_cour]); cour = ''
                 cour, ton_cour = (cour + ' ' + t).strip(), ton
+                if seule: sortie.append([cour, 0.15, ton_cour]); cour = ''
         if cour: sortie.append([cour, 0.25, ton_cour])
         if len(sortie) > n0: sortie[-1][1] = 0.45
         elif re.fullmatch(r'(\s*\[[^\]]*\]\s*)+', p): attente = ton   # une ligne d'indications seule : pour le paragraphe suivant
@@ -1271,6 +1373,7 @@ def lire_morceaux(lecteur, lignes, refs, fiches, code, avance=None):
         t0 = time.time()
         for v, t, pause, ton in lignes:
             r, rt = refs[v]
+            if lecteur != 'cosy': t = re.sub(r'\s*\[laughter\]\s*', ' ', t).strip() or t   # seule la voix qui joue le texte sait rire
             if lecteur == 'secours':
                 def un(t=t, r=r): return S.dire(t, code, r)
             elif lecteur == 'cosy':
@@ -1304,7 +1407,7 @@ def fabriquer(dossier, voix_id):
     lecteur = 'secours' if autre else 'cosy' if lit_avec_cosy(code) else 'qwen'
     if lecteur == 'qwen': verifier_pret()
     dia = dossier / 'dialogue.json'
-    if dia.exists(): lignes = [(x['voix'], nettoyer(x['texte']), 0.3, ton_du_texte(x['texte'])) for x in json.loads(dia.read_text(encoding='utf-8'))]
+    if dia.exists(): lignes = [(x['voix'], nettoyer(x['texte'], rire=True), 0.3, ton_du_texte(x['texte'])) for x in json.loads(dia.read_text(encoding='utf-8'))]
     else: lignes = [(voix_id, t, p, ton) for t, p, ton in morceaux_joues(systeme.lire_texte(dossier / 'texte_joue.txt'))]
     lignes = [x for x in lignes if x[1]]   # un morceau vide ne se fabrique pas : il ne compte pas dans « morceau n sur total »
     if not lignes: print('Le texte est vide.'); sys.exit(1)
