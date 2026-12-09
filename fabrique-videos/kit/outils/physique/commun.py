@@ -1,4 +1,4 @@
-"""Clap — moteur physique : ce qui sert aux trois formats calculés (echappe, course, fondhypnotique).
+"""Clap — moteur physique : ce qui sert aux formats calculés (echappe, course, fondhypnotique, decoupe).
 
 - La graine : un nombre qui décide de tout le hasard d'une vidéo. Même graine = même vidéo ; graine nouvelle = vidéo
   nouvelle. `--graine auto --compte <compte>` en prend une jamais utilisée sur ce compte et la note dans

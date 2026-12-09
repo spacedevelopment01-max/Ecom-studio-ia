@@ -38,6 +38,7 @@ surtout ceux-là, en les alternant. Les formats sont des composants prêts à re
 | `chaquepays` | 🌐 De chaque pays | le même sujet pays après pays (les bonbons, le petit-déjeuner, la façon de dire bonjour…) : la caméra survole la vraie Terre en vue satellite, chaque pays se colore et ses vrais logos ou ses vraies choses détourées s'y posent ; commence directement par le premier pays (`styles/chaquepays.md`) | `bas` |
 | `cheztoi` | 📍 Et si c'était chez toi ? | un lieu, un événement ou une zone célèbre posés à la vraie échelle sur une ville que tout le monde connaît, en vraie vue satellite : cercles, distances, lieux qui tombent dedans (`styles/cheztoi.md`) | `bas` |
 | `dossier` | 🗂 Le dossier d'enquête | une affaire vraie racontée comme un dossier posé sur un bureau : carte des départements, gravures et photos anciennes du domaine public, notes à la machine, tampons (`styles/dossier.md`) | `bas` |
+| `decoupe` | 🔪 La découpe satisfaisante | un fruit, un légume ou un savon en 3D coupé de plus en plus fin, manche après manche, qui s'effondre en milliers de cubes comptés ; **sans voix**, calculé par l'ordinateur, image et son (`styles/decoupe.md`) | `aucun` |
 
 ## Quels sujets pour quel style (la thématique, c'est le sujet ; le style, c'est la forme)
 
@@ -75,6 +76,7 @@ des dessins, jamais une image tirée de l'œuvre).
 | `duel` | `histoire`, `mysteres`, `antiquite`, `science`, `espace`, `animaux`, `volcans`, `oceans`, `dinos`, `pays`, `langues`, `villes`, `cuisine`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mythes`, `techno`, `voitures`, `aviation`, `humour`, `savais`, `records` |
 | `echappe` | **aucun** (pas besoin de thématique) |
 | `course` | **aucun** (pas besoin de thématique) |
+| `decoupe` | **aucun** (pas besoin de thématique) |
 | `fondhypnotique` | `histoire`, `mysteres`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `crimes`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `langues`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `argent`, `psycho`, `couple`, `fabrique`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `savais`, `records` |
 | `illusion` | **aucun** (pas besoin de thématique) |
 | `presentateur` | `histoire`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `crimes`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `langues`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `argent`, `psycho`, `couple`, `fabrique`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `savais`, `records`, `etsi`, `explique`, `astuces` |
@@ -86,7 +88,7 @@ des dessins, jamais une image tirée de l'œuvre).
 | `cheztoi` | `etsi`, `villes`, `lieux`, `pays`, `science`, `volcans`, `oceans`, `espace`, `histoire`, `batailles`, `aviation`, `records`, `savais` |
 | `dossier` | `mysteres`, `crimes`, `histoire`, `peur`, `mythes`, `contes`, `lieux`, `moyenage`, `batailles`, `vies`, `savais` |
 
-- **Les styles sans sujet** (`illusion`, `echappe`, `course`) : de l'animation pure. Ne cherche **jamais** de thématique pour
+- **Les styles sans sujet** (`illusion`, `echappe`, `course`, `decoupe`) : de l'animation pure. Ne cherche **jamais** de thématique pour
   eux : `categorie` = null. Une chaîne peut n'avoir que ces styles-là, sans aucune thématique : son thème est alors la forme
   (« Illusions et défis pour les yeux », « Courses de billes »), et ses idées sont des défis, des règles, des équipes, jamais
   une histoire. AUCUNE histoire, aucun « Et si… », aucune explication, aucune voix : juste l'animation qui tourne, rebondit
@@ -187,11 +189,13 @@ si la clé existe.
 - **Illusions d'optique** : rien à écrire dans `plans.tsx` ni dans `config.json` : `outils/illusions/fabriquer.py` fait tout,
   `outils/illusions/controle_illusion.py` vérifie la règle d'or.
 
-## Les formats calculés par l'ordinateur (echappe, course, fondhypnotique, illusion)
+## Les formats calculés par l'ordinateur (echappe, course, fondhypnotique, illusion, decoupe)
 - Le calcul se fait AVANT le rendu, en Python, gratuitement, avec une graine : `outils/physique/echappe.py`, `course.py` ou
   `fond.py <dossier> --graine auto --compte <compte>` ; `outils/illusions/fabriquer.py` pour les illusions. Même graine = même
   vidéo ; chaque compte a son registre (`physique-faites.json`, `illusions-faites.json`) pour ne jamais refaire la même.
-- `echappe`, `course` et `illusion` sont **sans voix** : le script écrit le son (`voix_finale.wav` = la musique et les notes),
+- **La découpe** : `outils/physique/decoupe.py <dossier> --graine auto --compte <compte> --duree <palier>` écrit tout,
+  `plans.tsx` compris (rendu 3D) ; voir `styles/decoupe.md`. Pas de version TikTok sans musique : il n'y a pas de musique.
+- `echappe`, `course`, `illusion` et `decoupe` sont **sans voix** : le script écrit le son (`voix_finale.wav` = la musique et les notes),
   `config.json` et `minutage.json`. `fondhypnotique` a une voix comme `reel` : `fond.py` se lance APRÈS `prepare.py`.
 - Version TikTok sans musique : `outils/physique/tiktok.py <dossier>` (echappe, course) ou `outils/illusions/sans_musique.py`
   (illusion) ; jamais `rendu.py --sans-musique`, qui garderait la musique (elle est dans la piste voix).

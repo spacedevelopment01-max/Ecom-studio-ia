@@ -183,9 +183,10 @@ var CLAP_STYLES = [
 	['miniserie', '🎬', 'La mini-série', 'Une histoire en épisodes qui coupe au pire moment'],
 	['chaquepays', '🌐', 'De chaque pays', 'On survole la vraie Terre, pays après pays, avec les vrais logos'],
 	['cheztoi', '📍', 'Et si c’était chez toi ?', 'Un lieu célèbre posé sur ta ville, en vraie vue satellite'],
-	['dossier', '🗂', 'Le dossier d’enquête', 'Une affaire vraie : carte, archives, notes à la machine, tampons']];
+	['dossier', '🗂', 'Le dossier d’enquête', 'Une affaire vraie : carte, archives, notes à la machine, tampons'],
+	['decoupe', '🔪', 'La découpe satisfaisante', 'Un fruit ou un savon coupé de plus en plus fin, en milliers de cubes, sans voix']];
 // les styles qui n'ont PAS DE SUJET : de l'animation pure (une chaîne peut n'avoir que ceux-là, sans aucune thématique)
-var CLAP_SANS_SUJET = ['illusion', 'echappe', 'course'];
+var CLAP_SANS_SUJET = ['illusion', 'echappe', 'course', 'decoupe'];
 // pour chaque style, les sujets qui vont avec lui (les autres ne se marient jamais avec lui)
 var CLAP_COMPAT = {
 	dessin: ['histoire', 'mysteres', 'peur', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'crimes', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'sketchs', 'savais', 'records', 'etsi', 'explique'],
@@ -210,6 +211,7 @@ var CLAP_COMPAT = {
 	duel: ['histoire', 'mysteres', 'antiquite', 'science', 'espace', 'animaux', 'volcans', 'oceans', 'dinos', 'pays', 'langues', 'villes', 'cuisine', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mythes', 'techno', 'voitures', 'aviation', 'humour', 'savais', 'records'],
 	echappe: [],
 	course: [],
+	decoupe: [],
 	fondhypnotique: ['histoire', 'mysteres', 'nostalgie', 'vies', 'antiquite', 'moyenage', 'batailles', 'crimes', 'science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'lois', 'langues', 'villes', 'lieux', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'couple', 'fabrique', 'compagnie', 'cinema', 'musique', 'jeuxvideo', 'sport', 'mode', 'art', 'livres', 'mythes', 'contes', 'techno', 'marques', 'internet', 'voitures', 'aviation', 'humour', 'savais', 'records'],
 	illusion: [],
 	intrus: ['animaux', 'oceans', 'dinos', 'plantes', 'cuisine', 'espace', 'pays', 'sport', 'nostalgie', 'techno', 'voitures', 'aviation', 'humour', 'villes', 'lieux', 'metiers', 'compagnie', 'musique', 'jeuxvideo', 'cinema', 'mode', 'art', 'contes', 'mythes', 'savais', 'astuces'],

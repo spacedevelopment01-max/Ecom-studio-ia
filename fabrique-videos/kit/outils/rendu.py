@@ -133,8 +133,10 @@ def main():
     if tsc: run(*tsc, '--noEmit', '-p', '.', cwd=M)
     else: print('⚠️ TypeScript absent du moteur : dessins non vérifiés avant le rendu (python3 outils/moteur.py --reparer l’installe).')
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
-    # une vidéo en 3D (nouveauté « 3d ») : rendu logiciel, qui marche sur tous les ordinateurs, même sans carte graphique
-    trois_d = "modules/3d'" in (D / 'plans.tsx').read_text(encoding='utf-8')
+    # une vidéo en 3D (nouveauté « 3d », ou le style « La découpe satisfaisante ») : rendu logiciel, qui marche sur tous les
+    # ordinateurs, même sans carte graphique
+    pt = (D / 'plans.tsx').read_text(encoding='utf-8')
+    trois_d = "modules/3d'" in pt or "formats/decoupe'" in pt
     rythme = [f'--concurrency={systeme.concurrence(3)}', '--gl=swangle'] if trois_d else [f'--concurrency={systeme.concurrence(4)}']
     if '--sans-musique' in sys.argv:
         V = D / 'video.mp4'

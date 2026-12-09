@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Le contrôle d'une vidéo physique finie (echappe, course, fondhypnotique), gratuit, en plus de outils/verifier.py :
+"""Le contrôle d'une vidéo physique finie (echappe, course, fondhypnotique, decoupe), gratuit, en plus de outils/verifier.py :
 
     python3 outils/physique/controle.py <dossier_video>
 

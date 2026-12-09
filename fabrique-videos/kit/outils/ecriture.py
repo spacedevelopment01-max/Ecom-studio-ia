@@ -19,7 +19,7 @@ from systeme import lire_texte
 PAR_SECONDE = 18
 LONGUEUR = {'tres_courte': (270, 450), 'courte': (540, 810), 'moyenne': (810, 1350), 'longue': (1620, 2160),
             'min3': (2160, 3240), 'min4': (3240, 4320), 'min5': (4320, 5400)}   # 2.97 : jusqu'à 5 minutes
-SANS_VOIX = ('echappe', 'course', 'illusion')   # rien à lire : pas de relecture avant la voix
+SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe')   # rien à lire : pas de relecture avant la voix
 DANGER = re.compile(r"(?i)\b(eau de javel|javel|ammoniaque|chlore|soude caustique|prise [ée]lectrique|fuite de gaz|bouteille de gaz|"
                     r"vinaigre et (du )?bicarbonate dans une bouteille ferm[ée]e|m[ée]langer? (des|deux) produits)\b")
 NOM_DUREE = {'tres_courte': '15 à 25 s', 'courte': '30 à 45 s', 'moyenne': '45 à 75 s', 'longue': '1 min 30 à 2 min',
@@ -110,7 +110,7 @@ def controler(compte, vid, P=None, apres_voix=False):
     t = lire_texte(d / 'texte.txt') if (d / 'texte.txt').exists() else '\n'.join(x.get('phrase', '') for x in v.get('texte') or [])
     F = phrases(t)
     style, duree = v.get('style') or 'dessin', v.get('duree') or e.get('duree_videos') or 'courte'
-    if style in SANS_VOIX: return P   # echappe, course, illusion : aucune voix, la recette du style dit quoi vérifier
+    if style in SANS_VOIX: return P   # echappe, course, illusion, decoupe : aucune voix, la recette du style dit quoi vérifier
     if not F: P.append({'gravite': 'bloquant', 'quoi': 'pas de texte à relire (texte.txt vide)'}); return P
     # 1. l'accroche
     p1 = F[0]; n = len(mots(p1))

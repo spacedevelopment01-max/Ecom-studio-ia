@@ -51,7 +51,7 @@ describe("1. les trois styles cartes", () => {
   });
   it("les consignes disent les trois règles du propriétaire : pas de présentation, un titre permanent, des images vraies et détourées", () => {
     const c = lire("CLAUDE.md");
-    expect(c).toContain("chaquepays, cheztoi, dossier)");
+    expect(c).toMatch(/chaquepays, cheztoi, dossier[,)]/);
     expect(c).toContain("**Les trois styles cartes de 3.08**");
     expect(c).toContain("**aucune présentation**");
     expect(c).toContain("**un titre permanent en haut de l'écran**");
@@ -159,7 +159,7 @@ describe("4. les vidéos sur l'accueil du site", () => {
       expect(fs.existsSync(path.join(THEME, "assets", `${s.fichier}.jpg`)), s.fichier).toBe(true);
       expect(fs.existsSync(path.join(THEME, "assets", `${s.fichier}-apercu.mp4`)), s.fichier).toBe(true);
     }
-    expect(styles.settings.etiquette).toBe("31 styles, 34 vraies vidéos");
+    expect(styles.settings.etiquette).toBe(`${styles.block_order.length - 3} styles, ${styles.block_order.length} vraies vidéos`);
   });
   it("aucun sujet des démonstrations ne peut être repris pour un client", () => {
     const sortie = PY(`

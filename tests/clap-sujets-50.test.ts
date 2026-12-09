@@ -134,7 +134,7 @@ describe("« Mon sujet à moi » : un sujet écrit par le client", () => {
     expect(CH.clapEstLibre("libre:ab12")).toBe(true);
     expect(CH.clapEstLibre("libre:")).toBe(false);
     expect(CH.clapEstLibre("histoire")).toBe(false);
-    for (const [st] of CH.CLAP_STYLES) expect(CH.clapVaAvec(st, "libre:ab12")).toBe(!["illusion", "echappe", "course"].includes(st));
+    for (const [st] of CH.CLAP_STYLES) expect(CH.clapVaAvec(st, "libre:ab12")).toBe(!["illusion", "echappe", "course", "decoupe"].includes(st));
     expect(CH.clapStyleEstompe("sms", ["libre:ab12", "histoire"])).toBe(false);   // aucun style estompé à cause de lui
   });
 

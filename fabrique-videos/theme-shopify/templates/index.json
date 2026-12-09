@@ -203,7 +203,7 @@
 		"styles": {
 			"type": "clap-styles",
 			"settings": {
-				"etiquette": "31 styles, 34 vraies vidéos",
+				"etiquette": "32 styles, 35 vraies vidéos",
 				"titre": "Fais glisser. Choisis. Regarde jusqu'au bout.",
 				"texte": "Chacune a été fabriquée par Clap comme en automatique : l'idée, les faits vérifiés, l'histoire, la voix, le montage, puis le contrôle. Des voix, des musiques et des tons différents selon les vidéos. Rien n'a été retouché à la main.",
 				"indice": "Clique sur une vidéo pour la regarder en entier, avec le son.",
@@ -692,12 +692,27 @@
 						"soustitres": "en bas, mot par mot",
 						"fichier": "v-dossier"
 					}
+				},
+				"style-49": {
+					"type": "style",
+					"settings": {
+						"nom": "La découpe satisfaisante · nouveauté",
+						"emoji": "🔪",
+						"titre": "Jusqu’à 99 coups de couteau. Combien de cubes ?",
+						"voix": "aucune",
+						"ton": "satisfaisant",
+						"musique": "Chaque coup de couteau fait le son",
+						"duree": "36 s",
+						"soustitres": "aucun (tout est à l’écran)",
+						"fichier": "v-decoupe"
+					}
 				}
 			},
 			"block_order": [
 				"style-46",
 				"style-47",
 				"style-48",
+				"style-49",
 				"style-41",
 				"style-42",
 				"style-43",
@@ -1330,7 +1345,7 @@
 						"prix": "47 €",
 						"mention": "une seule fois",
 						"mise_en_avant": false,
-						"inclus": "<ul><li>Les 31 styles de vidéos</li><li>Faits vérifiés et contrôleur avant chaque vidéo</li><li><strong>Chaînes illimitées</strong>, chacune avec sa voix, son ton et ses thèmes</li><li>Plan de publication et heures conseillées</li><li>Tes vidéos sur ton téléphone, prêtes à publier</li><li>Une vidéo longue YouTube faite toute seule dès 8 minutes de vidéos, que tu postes toi-même</li><li>Mises à jour à vie : Clap reste compatible avec les réseaux</li></ul>",
+						"inclus": "<ul><li>Les 32 styles de vidéos</li><li>Faits vérifiés et contrôleur avant chaque vidéo</li><li><strong>Chaînes illimitées</strong>, chacune avec sa voix, son ton et ses thèmes</li><li>Plan de publication et heures conseillées</li><li>Tes vidéos sur ton téléphone, prêtes à publier</li><li>Une vidéo longue YouTube faite toute seule dès 8 minutes de vidéos, que tu postes toi-même</li><li>Mises à jour à vie : Clap reste compatible avec les réseaux</li></ul>",
 						"non_inclus": "<ul><li>Pilote et publication automatiques</li><li>Vidéos dans d'autres langues</li></ul>",
 						"bouton": "Choisir Créateur",
 						"mot": "créateur"

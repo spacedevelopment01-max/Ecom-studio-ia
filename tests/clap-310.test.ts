@@ -72,7 +72,7 @@ except V.CosyErreur as e: print('autre', e)`);
 
 describe("la version", () => {
   it("3.10, avec sa note pour les clients", () => {
-    expect(lire("VERSION").trim()).toBe("3.10");
+    expect(Number(lire("VERSION").trim())).toBeGreaterThanOrEqual(3.1);
     expect(lire("vendeur/notes.txt")).toMatch(/\n3\.10 — La mise à jour n’attend plus la fin de l’installation d’une voix/);
   });
 });

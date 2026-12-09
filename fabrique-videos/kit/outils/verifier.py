@@ -19,7 +19,7 @@ RACINE = systeme.RACINE; M = RACINE / 'moteur'
 DUREES = {'tres_courte': (12, 30), 'courte': (25, 52), 'moyenne': (40, 82), 'longue': (80, 185),
           'min3': (110, 190), 'min4': (170, 250), 'min5': (230, 310)}
 LONGUES = ('min4', 'min5')   # plus de 3 minutes, choisies par l'utilisateur : une vidéo normale sur YouTube, pas un Short
-SANS_VOIX = ('echappe', 'course', 'illusion')   # styles toujours sans voix (rien à lire : pas de contrôle de voix ni d'écriture)
+SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe')   # styles toujours sans voix (rien à lire : pas de contrôle de voix ni d'écriture)
 JEUX = ('quiz', 'vraifaux', 'emojis', 'preferes', 'duel', 'intrus')
 NOM_DUREE = {'tres_courte': '15 à 25 s', 'courte': '30 à 45 s', 'moyenne': '45 à 75 s', 'longue': '1 min 30 à 2 min',
              'min3': '2 à 3 min', 'min4': '3 à 4 min', 'min5': '4 à 5 min'}
@@ -247,7 +247,7 @@ def verifier_style(c, v, d, style, P):
     if style in ('etsi', 'duel', 'corps3d') and cfg.get('sousTitresTaille') != 'petit':
         P.append({'gravite': 'a_regarder', 'quoi': f'style {style} : "sousTitresTaille": "petit" conseillé dans config.json (le centre de l’écran est déjà occupé)'})
     attendu = {'bonhommes': 'PlanBh', 'astuce': 'PlanAstuce', 'etsi': 'PlanEtsi', 'peur': 'PlanPeur', 'emojis': 'Devinette',
-               'preferes': 'Dilemme', 'duel': 'Duel', 'echappe': 'Echappe', 'course': 'Course', 'presentateur': 'PlanPresentateur',
+               'preferes': 'Dilemme', 'duel': 'Duel', 'echappe': 'Echappe', 'course': 'Course', 'decoupe': 'Decoupe', 'presentateur': 'PlanPresentateur',
                'intrus': '(?:GrilleIntrus|Differences)', 'objets': 'PlanObjet', 'dessinvie': 'PageDv', 'miniserie': 'Generique'}.get(style)
     # le présentateur ne sert qu'à son style
     if style != 'presentateur' and plans and re.search(r'<(PlanPresentateur|Personnage)\b|personnage/dessin', plans):
@@ -292,8 +292,8 @@ def verifier_style(c, v, d, style, P):
         pc = [x for x in textes_visibles(plans) + [texte] if re.search(r'\d+\s*(%|pour ?cent)', x)]
         if pc: P.append({'gravite': 'a_corriger' if style == 'preferes' else 'a_regarder', 'quoi': 'un pourcentage est écrit ou dit : jamais de pourcentage de votes ; ailleurs, seulement s’il vient d’une vraie source citée' + (f' (« {pc[0][:60]} »)' if pc[0] is not texte else '')})
     # les formats calculés par l'ordinateur (outils/physique/) : les données du calcul, la durée, le registre de la chaîne
-    if style in ('echappe', 'course', 'fondhypnotique'):
-        nom = {'echappe': 'echappe', 'course': 'course', 'fondhypnotique': 'fond'}[style]
+    if style in ('echappe', 'course', 'fondhypnotique', 'decoupe'):
+        nom = {'echappe': 'echappe', 'course': 'course', 'fondhypnotique': 'fond', 'decoupe': 'decoupe'}[style]
         ph, md = lire_json(d / 'physique.json'), lire_json(d / 'medias' / f'{nom}.json')
         if md is None or (style != 'fondhypnotique' and ph is None):
             P.append({'gravite': 'bloquant', 'quoi': f'le calcul manque (medias/{nom}.json ou physique.json) : relance outils/physique/{nom}.py, sinon l’écran est vide'})
@@ -317,6 +317,12 @@ def verifier_style(c, v, d, style, P):
             P.append({'gravite': 'a_corriger', 'quoi': f'le vainqueur (« {gagnant} ») est écrit dans le titre ou le texte TikTok : ça gâche le suspense'})
         if ph.get('fin') and float(cfg.get('couverture', 0)) >= float(ph['fin']):
             P.append({'gravite': 'a_corriger', 'quoi': 'la couverture est prise après la victoire : elle montrerait le vainqueur'})
+    # la découpe : le nombre final de cubes ne se dit pas avant la fin (titre, texte TikTok), sinon plus rien à deviner
+    if style == 'decoupe':
+        ph = lire_json(d / 'physique.json', {}) or {}; n = ph.get('cubes')
+        pub = v.get('publication') or {}
+        if n and any(re.search(rf'\b{n}\b|\b{n // 1000}[  .]{n % 1000:03d}\b', str(pub.get(k, ''))) for k in ('titre', 'tiktok')):
+            P.append({'gravite': 'a_corriger', 'quoi': f'le nombre final de cubes ({n}) est écrit dans le titre ou le texte TikTok : il n’y a plus rien à deviner'})
     # l'illusion : la règle d'or, le cadre, les textes, aucun bruit de pas (outils/illusions/controle_illusion.py)
     if style == 'illusion':
         sys.path.insert(0, str(RACINE / 'outils' / 'illusions'))
@@ -340,6 +346,7 @@ def main():
     P = []; style = v.get('style') or 'dessin'
     duree = systeme.duree(V)
     voulu = 'courte' if style == 'illusion' else (v.get('duree') or e.get('duree_videos'))   # une illusion fait toujours 35 à 50 s
+    if style == 'decoupe': voulu = (lire_json(d / 'physique.json', {}) or {}).get('palier') or voulu   # la découpe : le palier du calcul (au plus « moyenne »)
     if voulu in DUREES and not (DUREES[voulu][0] <= duree <= DUREES[voulu][1]):
         P.append({'gravite': 'a_corriger', 'quoi': f'la vidéo dure {mmss(duree)} alors que la durée choisie est {NOM_DUREE[voulu]}'})
     if duree > 310: P.append({'gravite': 'bloquant', 'quoi': f'la vidéo dure {mmss(duree)} : plus de 5 min, la durée la plus longue de Clap'})

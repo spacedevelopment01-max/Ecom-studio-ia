@@ -28,10 +28,10 @@ const SUJETS = ["histoire", "mysteres", "peur", "nostalgie", "vies", "antiquite"
   "humour", "sketchs", "savais", "records", "etsi", "explique"];
 
 describe("les thématiques (sujets) et les styles (formes)", () => {
-  it("51 sujets, sans les quatre anciennes formes, et 31 styles avec chacun une vraie image (le présentateur depuis 2.52, quatre de plus en 3.00, trois cartes en 3.08)", () => {
+  it("51 sujets, sans les quatre anciennes formes, et 32 styles avec chacun une vraie image (le présentateur depuis 2.52, quatre de plus en 3.00, trois cartes en 3.08, la découpe en 3.11)", () => {
     expect(CH.CLAP_SUJETS.map((x) => x[0])).toEqual(SUJETS);
     for (const vieux of ["hypnotique", "jeux", "duels", "competitions"]) expect(SUJETS).not.toContain(vieux);
-    expect(CH.CLAP_STYLES).toHaveLength(31);
+    expect(CH.CLAP_STYLES).toHaveLength(32);
     const vues = new Set<string>();
     for (const [id] of CH.CLAP_STYLES) {
       const f = path.join(KIT, "app/images/styles", `${id}.jpg`);
@@ -61,7 +61,7 @@ describe("les thématiques (sujets) et les styles (formes)", () => {
   });
 
   it("estompe ce qui ne va pas ensemble, et laisse les styles sans sujet sans thématique", () => {
-    expect(CH.CLAP_SANS_SUJET.sort()).toEqual(["course", "echappe", "illusion"]);
+    expect(CH.CLAP_SANS_SUJET.sort()).toEqual(["course", "decoupe", "echappe", "illusion"]);
     expect(CH.clapVaAvec("course", "histoire")).toBe(false);
     expect(CH.clapStyleEstompe("course", ["histoire"])).toBe(false); // « pas besoin de thématique », jamais estompé
     expect(CH.clapStyleEstompe("avantapres", ["humour"])).toBe(true);

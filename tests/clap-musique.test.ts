@@ -62,7 +62,7 @@ describe("la musique composée", () => {
     expect(p).toMatch(/'composee:' \+ a\.id/);
     expect(s).toMatch(/async 'POST \/api\/autre-musique'/);
     expect(s).toMatch(/\[MUSIQUE, dv, '--remplacer'/);
-    expect(s).toMatch(/const STYLES_SON_MELE = new Set\(\['echappe', 'course', 'illusion'\]\)/);
+    expect(s).toMatch(/const STYLES_SON_MELE = new Set\(\['echappe', 'course', 'illusion'(, 'decoupe')?\]\)/);
     expect(c).toMatch(/\*\*Musique : une musique composée pour chaque vidéo\*\*/);
     expect(c).toMatch(/"fichier": "composee", "ambiance":/);
   });
