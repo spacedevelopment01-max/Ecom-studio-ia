@@ -292,3 +292,13 @@ print(json.dumps([V.message_modal('installation de l’outil de Modal impossible
   });
 
 });
+
+describe("écouter une voix depuis un bouton à nom", () => {
+  it("le bouton garde son nom (« ❚❚ L'enquêtrice »), jamais une icône géante, et le retrouve à la fin", () => {
+    const P = lire("app/page.html");
+    const f = P.slice(P.indexOf("function arreterSon()"), P.indexOf("const onde = () =>"));
+    expect(f).toContain("sonBouton.classList.contains('lecture') ? ICONE_LIRE : sonBouton.dataset.texte ?? sonBouton.innerHTML");
+    expect(f).toContain("if (b.classList.contains('lecture')) b.innerHTML = ICONE_PAUSE; else { b.dataset.texte = b.innerHTML; b.textContent = '❚❚ ' +");
+    expect(P).toContain(".btn > svg:not([width]) { width: 18px; height: 18px;");
+  });
+});

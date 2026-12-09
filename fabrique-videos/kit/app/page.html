@@ -450,6 +450,7 @@ button.famille-tete[aria-expanded="true"] .chevron { transform: rotate(225deg) t
 .lecture.petite { width: 34px; height: 34px }
 .lecture[disabled] { background: var(--surface-2); color: var(--pale) }
 .lecture svg { width: 18px; height: 18px; fill: currentColor }
+.btn > svg:not([width]) { width: 18px; height: 18px; fill: currentColor; flex: none }   /* jamais une icône sans taille dans un bouton */
 .onde { display: flex; gap: 3px; align-items: center; height: 26px; margin-top: 6px }
 .onde i { flex: 1; max-width: 5px; border-radius: 2px; background: var(--trait); height: calc(var(--h) * 1%) }
 .onde.joue i { background: var(--craie); animation: onde 1s ease-in-out infinite alternate; animation-delay: calc(var(--k) * -73ms) }
@@ -1479,10 +1480,14 @@ function grandir(t) { if (!t || !t.offsetParent) return; t.style.height = 'auto'
 
 // ——— un seul son à la fois (extraits de voix, musiques) ———
 let son = null, sonBouton = null;
-function arreterSon() { if (son) { son.pause(); son = null; } if (sonBouton) { sonBouton.innerHTML = ICONE_LIRE; sonBouton.closest('.voix')?.querySelector('.onde')?.classList.remove('joue'); sonBouton = null; } }
+// les petits boutons ronds (.lecture) passent de l'icône lecture à pause ; un bouton qui porte un nom (« ▶ L'enquêtrice ») garde
+// son nom avec « ❚❚ » devant, puis le retrouve tel quel (sinon l'icône, sans taille, remplissait toute la page)
+function arreterSon() { if (son) { son.pause(); son = null; } if (sonBouton) { sonBouton.innerHTML = sonBouton.classList.contains('lecture') ? ICONE_LIRE : sonBouton.dataset.texte ?? sonBouton.innerHTML; sonBouton.closest('.voix')?.querySelector('.onde')?.classList.remove('joue'); sonBouton = null; } }
 function lireSon(src, b) {
 	if (sonBouton === b) return arreterSon();
-	arreterSon(); son = new Audio(src); sonBouton = b; b.innerHTML = ICONE_PAUSE; b.closest('.voix')?.querySelector('.onde')?.classList.add('joue');
+	arreterSon(); son = new Audio(src); sonBouton = b;
+	if (b.classList.contains('lecture')) b.innerHTML = ICONE_PAUSE; else { b.dataset.texte = b.innerHTML; b.textContent = '❚❚ ' + b.textContent.replace(/^\s*▶\s*/, ''); }
+	b.closest('.voix')?.querySelector('.onde')?.classList.add('joue');
 	son.play().catch(() => { dire('Cet extrait ne se lit pas.', true); arreterSon(); }); son.onended = arreterSon;
 }
 const onde = () => `<div class="onde" aria-hidden="true">${Array.from({length: 46}, (_, i) => `<i style="--h:${Math.round(25 + 70 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .45)))};--k:${i}"></i>`).join('')}</div>`;
