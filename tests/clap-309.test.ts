@@ -94,3 +94,19 @@ print(json.dumps(avant + [C.poids_llm(s / 'llm.pt').name, C.poids_llm(s / 'flow.
     expect(S).toContain("const aJour = x.etat === 'prete' && (x.poids === 'rl' ||");
   });
 });
+
+describe("le ton de la vidéo", () => {
+  it("une vidéo qui fait peur se lit plus doucement, un jeu ou une vidéo drôle plus joyeusement ; Clap peut le fixer ou l'enlever", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-309-"));
+    const videos = {a: {style: "peur"}, b: {style: "quiz"}, c: {style: "histoire", categorie: "humour"}, d: {style: "histoire", categorie: "batailles"},
+      e: {style: "quiz", ton_voix: "aucun"}, f: {style: "histoire", ton_voix: "triste"}};
+    fs.writeFileSync(path.join(d, "etat.json"), JSON.stringify({videos}));
+    const r = json(py(`import pathlib, voix_libre as V
+D = pathlib.Path(${JSON.stringify(d)}) / 'videos'
+print(json.dumps([V.ton_de_la_video(D / x) for x in 'abcdefz']))`));
+    expect(r).toEqual(["doux", "joyeux", "joyeux", null, null, "triste", null]);
+    fs.rmSync(d, { recursive: true, force: true });
+    expect(V).toContain("ton_video = ton_de_la_video(dossier) if lecteur == 'cosy' and not dia.exists() else None");
+    expect(V).toContain("lignes = [(v, t, p, ton or ton_video) for v, t, p, ton in lignes]");
+  });
+});

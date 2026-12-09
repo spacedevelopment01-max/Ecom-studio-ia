@@ -584,7 +584,10 @@ comme avant : rien n'attend après lui. Les 50 voix prêtes de Clap ont été ch
   `rires` dans le catalogue) ; les autres ([pause]…) ne font rien. Une phrase répétée (« Sous la cloche ! Sous la cloche ! »)
   se lit toute seule à part : écris-la telle quelle. **Avec parcimonie** : une à trois par vidéo, sur les moments qui le demandent (le
   secret chuchoté, le cri de la chute, la nouvelle triste) ; le reste se lit à la manière de la voix, qui a déjà son
-  caractère. Un morceau joué qui perd des mots, bégaie ou dont l'accent glisse est relu sans ton (`tons_joues` dans
+  caractère. **Le ton de la vidéo** (depuis 3.09) : partout où le texte n'indique pas de ton, CosyVoice joue celui de la vidéo,
+  d'après son style et son sujet (une vidéo qui fait peur plus doucement ; un quiz, un vrai ou faux, un jeu, une vidéo drôle ou
+  de sport plus joyeusement ; les autres à la manière de la voix). Pour le fixer toi-même sur une vidéo, écris `ton_voix` (doux,
+  fort, colere, triste, joyeux, lent, rapide) ou `"aucun"` dans la vidéo. Un morceau joué qui perd des mots, bégaie ou dont l'accent glisse est relu sans ton (`tons_joues` dans
   `voix_libre.json` compte ceux qui ont gardé leur ton). Dans `dialogue.json`, l'indication en tête d'une réplique vaut pour elle. **Sans CosyVoice** (Qwen), les
   indications sont ignorées ; le ton vient de sa phrase de référence et du texte lui-même. Dans les deux cas, fais sentir le rythme avec la ponctuation : phrases courtes, points de suspension pour un
   silence, point d'exclamation pour l'élan. **Écris pour son personnage** : ses petits mots à lui (« Hé hé… », « Approche… »,

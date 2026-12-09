@@ -1394,6 +1394,25 @@ def lire_morceaux(lecteur, lignes, refs, fiches, code, avance=None):
     return parts, notes, reprises, sr0, tons, time.time() - t0
 
 
+# ——— 3.09 : le ton de la vidéo, joué par la voix qui joue le texte partout où le texte n'en indique pas d'autre ———
+# une vidéo qui fait peur se lit plus doucement, un jeu ou une vidéo drôle plus joyeusement ; les autres gardent la manière de
+# leur voix (sa référence a déjà son caractère). Clap peut le fixer lui-même pour une vidéo : `ton_voix` (un ton de TONS, ou
+# "aucun"). Un passage dont l'accent glisse avec ce ton est relu sans lui (bon_morceau : la dernière prise est sans ton).
+TON_DU_STYLE = {'peur': 'doux', 'fondhypnotique': 'doux', 'quiz': 'joyeux', 'vraifaux': 'joyeux', 'emojis': 'joyeux',
+                'intrus': 'joyeux', 'preferes': 'joyeux', 'duel': 'joyeux'}
+TON_DU_SUJET = {'peur': 'doux', 'humour': 'joyeux', 'sport': 'joyeux'}
+
+
+def ton_de_la_video(dossier):
+    try:
+        v = json.loads((pathlib.Path(dossier).parent.parent / 'etat.json').read_text(encoding='utf-8'))['videos'][pathlib.Path(dossier).name]
+    except Exception: return None
+    x = v.get('ton_voix')
+    if x == 'aucun': return None
+    if x in dict(TONS): return x
+    return TON_DU_STYLE.get(v.get('style')) or TON_DU_SUJET.get(v.get('categorie'))
+
+
 # ——— la voix d'une vidéo ———
 def fabriquer(dossier, voix_id):
     """voix.mp3 d'une vidéo (narration : texte_joue.txt ; sketch : dialogue.json), avec la voix gratuite voix_id. La voix qui
@@ -1410,6 +1429,8 @@ def fabriquer(dossier, voix_id):
     if dia.exists(): lignes = [(x['voix'], nettoyer(x['texte'], rire=True), 0.3, ton_du_texte(x['texte'])) for x in json.loads(dia.read_text(encoding='utf-8'))]
     else: lignes = [(voix_id, t, p, ton) for t, p, ton in morceaux_joues(systeme.lire_texte(dossier / 'texte_joue.txt'))]
     lignes = [x for x in lignes if x[1]]   # un morceau vide ne se fabrique pas : il ne compte pas dans « morceau n sur total »
+    ton_video = ton_de_la_video(dossier) if lecteur == 'cosy' and not dia.exists() else None
+    if ton_video: lignes = [(v, t, p, ton or ton_video) for v, t, p, ton in lignes]
     if not lignes: print('Le texte est vide.'); sys.exit(1)
     for v in {x[0] for x in lignes}:
         if not preparer_voix(compte, v, autre):
@@ -1452,7 +1473,7 @@ def fabriquer(dossier, voix_id):
             'modele': 'ResembleAI/chatterbox' if autre else COSY_MODELE if lecteur == 'cosy' else modele_de('copie'),
             'appareil': E.get('appareil'), 'version': None if lecteur != 'qwen' else E.get('version'),
             'duree': round(len(tout) / sr0, 1), 'calcul_s': round(time.time() - debut), 'morceaux': len(notes), 'reprises': reprises,
-            'tons_joues': tons, 'reglages': {v: reglages_de(f) for v, f in fiches.items() if (f or {}).get('reglages')} or None,
+            'tons_joues': tons, 'ton_video': ton_video, 'reglages': {v: reglages_de(f) for v, f in fiches.items() if (f or {}).get('reglages')} or None,
             'notes': notes, 'faible': [i + 1 for i, x in enumerate(notes) if x < 0.88]}
     (dossier / 'voix_libre.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf-8')
     # la vitesse réelle de lecture sur cet ordinateur (2.89) : le temps prévu des prochaines voix la suit (le serveur) ; celle de
