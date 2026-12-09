@@ -577,7 +577,10 @@ def _outil_modal():
     """l'outil de Modal, installé dans le Python de Clap la première fois"""
     try: import modal  # noqa: F401
     except ImportError:
-        r = subprocess.run([sys.executable, '-m', 'pip', 'install', '--quiet', f'modal=={MODAL_VERSION_OUTIL}'], capture_output=True, text=True)
+        # comme pour les autres outils : l'installeur de Clap (le Python de Clap n'a pas « pip » chez les clients)
+        uv = RACINE / 'systeme' / 'uv' / ('uv.exe' if WIN else 'uv')
+        base = [str(uv), 'pip', 'install', '--quiet', '--python', sys.executable] if uv.exists() else [sys.executable, '-m', 'pip', 'install', '--quiet']
+        r = subprocess.run(base + [f'modal=={MODAL_VERSION_OUTIL}'], capture_output=True, text=True)
         if r.returncode: raise RuntimeError('installation de l’outil de Modal impossible : ' + (r.stderr or r.stdout)[-400:])
         import importlib; importlib.invalidate_caches()
 
@@ -621,6 +624,8 @@ def _deposer_modal():
 
 
 def message_modal(d):
+    if 'outil de Modal impossible' in d:
+        return 'Je n’ai pas pu installer l’outil de Modal sur ton ordinateur : vérifie ta connexion à Internet, puis clique sur « Réessayer ».'
     if 'pas de réponse dans le navigateur' in d:
         return 'Je n’ai pas reçu ton accord dans Modal : clique de nouveau sur « Relier Modal », puis accepte dans la page de Modal qui s’ouvre.'
     if re.search(r'token|unauthori[sz]ed|401|403|credentials|authenticat', d, re.I):
@@ -630,7 +635,9 @@ def message_modal(d):
                 'pour les cartes graphiques (Settings › Usage & billing). Ta voix gratuite continue sur ton ordinateur en attendant.')
     if re.search(r'connect|timed? ?out|resolve|network|SSL', d, re.I):
         return 'Je n’arrive pas à joindre Modal : vérifie ta connexion à Internet, puis relie de nouveau.'
-    return 'La liaison avec Modal n’a pas abouti. Relie de nouveau ; si ça recommence, envoie le rapport au support (Coulisses › Aide).'
+    if 'dépôt chez Modal impossible' in d:
+        return 'Modal n’a pas accepté le programme qui lit tes voix. Clique sur « Réessayer » ; si ça recommence, montre-moi ce que Modal a répondu (juste en dessous).'
+    return 'La liaison avec Modal n’a pas abouti. Clique sur « Réessayer » ; si ça recommence, montre-moi ce que Modal a répondu (juste en dessous).'
 
 
 def relier_modal():

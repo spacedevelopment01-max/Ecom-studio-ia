@@ -209,7 +209,7 @@ print(json.dumps([V.message_modal(x) for x in ['401 Unauthorized: invalid token'
     expect(r[0]).toMatch(/n’accepte pas ces deux codes/);
     expect(r[1]).toMatch(/crédit du mois/); expect(r[1]).toMatch(/ton ordinateur/);
     expect(r[2]).toMatch(/connexion à Internet/);
-    expect(r[3]).toMatch(/Relie de nouveau/);
+    expect(r[3]).toMatch(/Clique sur « Réessayer »/);
     expect(r[4]).toMatch(/clique de nouveau sur « Relier Modal »/);
   });
   it("si Modal ne répond pas pendant une vidéo, CosyVoice relit sur l'ordinateur, puis Qwen : la vidéo ne reste jamais bloquée", () => {
@@ -274,6 +274,21 @@ print(json.dumps([V.message_modal(x) for x in ['401 Unauthorized: invalid token'
     // le premier code seul : Modal ne montre le second qu'une fois, on renvoie vers le bouton sans rien copier
     expect(S).toContain("Modal ne le montre qu’une fois, quand le code est créé : le plus simple est de cliquer sur « Relier Modal », sans rien copier.");
     expect(P).toContain("dire('Colle d’abord ici la ligne de Modal, ou clique simplement sur « Relier Modal ».', true)");
+  });
+
+  it("l'outil de Modal s'installe avec l'installeur de Clap (pas de pip chez les clients), et la vraie réponse de Modal se voit", () => {
+    const f = V.slice(V.indexOf("def _outil_modal"), V.indexOf("def ranger_codes_modal"));
+    expect(f).toContain("uv = RACINE / 'systeme' / 'uv' / ('uv.exe' if WIN else 'uv')");
+    expect(f).toContain("[str(uv), 'pip', 'install', '--quiet', '--python', sys.executable] if uv.exists()");
+    const r = json(py(`import voix_libre as V
+print(json.dumps([V.message_modal('installation de l’outil de Modal impossible : No module named pip'),
+  V.message_modal('dépôt chez Modal impossible : Image build failed'), V.message_modal('quelque chose d’inconnu')], ensure_ascii=False))`));
+    expect(r[0]).toContain("Je n’ai pas pu installer l’outil de Modal");
+    expect(r[1]).toContain("Modal n’a pas accepté le programme");
+    expect(r[2]).toContain("montre-moi ce que Modal a répondu");
+    // la réponse brute, jamais les codes
+    expect(S).toContain(".replace(/\\ba[ks]-[A-Za-z0-9]+/g, '•••').slice(-500)");
+    expect(lire("app/page.html")).toContain("<summary>Ce que Modal a répondu</summary>");
   });
 
 });

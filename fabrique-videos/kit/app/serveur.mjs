@@ -2341,6 +2341,8 @@ function etatVoixLibre() {
 				// pendant la connexion : la page de Modal à ouvrir si le navigateur ne l'a pas ouverte tout seul
 				etape: enCours ? (lance ? 'outil' : x.etape || null) : null, lien: enCours && /^https:\/\/[a-z0-9.-]*modal\.com\//.test(x.lien || '') ? x.lien : null, code: enCours ? x.code || null : null,
 				erreur: enCours ? null : x.etat === 'en_cours' ? 'La liaison s’est arrêtée avant la fin : relie de nouveau.' : x.erreur || null,
+				// la réponse brute de Modal, pour comprendre un refus (jamais les codes : masqués)
+				detail: !enCours && x.etat === 'erreur' && x.detail ? anonyme(String(x.detail)).replace(/\ba[ks]-[A-Za-z0-9]+/g, '•••').slice(-500) : null,
 				codes: fs.existsSync(FICHIER_MODAL), vitesse: vitesseLecture(x) || null, depuis: lance ? 0 : enCours && x.debut ? Math.max(0, Math.round((Date.now() - new Date(x.debut).getTime()) / 1000)) : null,
 				// la dernière fois que Modal n'a pas répondu pendant une vidéo (relue alors sur l'ordinateur)
 				derniere_erreur: x.derniere_erreur_le ? {le: x.derniere_erreur_le} : null}; })(),
