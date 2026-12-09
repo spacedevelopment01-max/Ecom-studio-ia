@@ -6,7 +6,7 @@
   assign affiche = section.settings.apercu | strip | append: '.jpg'
   assign apercu = section.settings.apercu | strip | append: '-apercu.mp4'
 -%}
-{%- capture complete -%}{%- render 'clap-video-src', video: section.settings.video -%}{%- endcapture -%}
+{%- capture complete -%}{%- render 'clap-video-src', video: section.settings.video, nom: section.settings.apercu -%}{%- endcapture -%}
 {%- liquid
   if section.settings.apercu != blank
     assign src_poster = affiche | asset_url
@@ -60,7 +60,7 @@
 		{ "type": "text", "id": "bouton_1_lien", "label": "Lien du bouton jaune", "default": "#offres" },
 		{ "type": "text", "id": "bouton_2", "label": "Bouton de la démo", "default": "▶ Voir la démo (2 min)", "info": "Ouvre la démo de la section « La démo »." },
 		{ "type": "header", "content": "Le téléphone" },
-		{ "type": "video", "id": "video", "label": "Vidéo complète, avec le son", "info": "Choisis v-dessin.mp4 dans tes fichiers. Sans vidéo choisie, le téléphone joue l'aperçu muet de quelques secondes." },
+		{ "type": "video", "id": "video", "label": "Vidéo complète, avec le son", "info": "Rien à choisir : sans vidéo choisie ici, le thème prend tout seul la vidéo complète rangée en ligne. Choisis une vidéo seulement pour en mettre une autre." },
 		{ "type": "text", "id": "apercu", "label": "Nom de l'aperçu et de l'affiche dans le thème", "default": "v-dessin", "info": "Sans changement, laisse v-dessin." },
 		{ "type": "text", "id": "video_description", "label": "Description de la vidéo (lue par les lecteurs d'écran)", "default": "Extrait d'une vidéo fabriquée par Clap" },
 		{ "type": "text", "id": "pastille", "label": "Pastille rouge sur la vidéo", "default": "FAIT PAR CLAP" },

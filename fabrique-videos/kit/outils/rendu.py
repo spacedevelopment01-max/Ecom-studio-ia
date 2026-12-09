@@ -36,18 +36,19 @@ def voix_au_niveau(D, sortie):
         shutil.copy(src, sortie)
 
 
-def niveau_final(ffmpeg, entree):
+def niveau_final(ffmpeg, entree, cible=-14.0):
     """le réglage de volume final, mesuré en deux passes : UN SEUL gain pour toute la vidéo (-14 LUFS, crêtes à -1,5 dB).
     Le réglage en une passe compressait les écarts : les passages calmes (la musique seule, entre deux phrases) étaient remontés
     presque au niveau de la voix."""
-    r = subprocess.run([ffmpeg, '-hide_banner', '-i', str(entree), '-vn', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=20:print_format=json', '-f', 'null', '-'],
+    # cible : -14 LUFS, sauf un format qui demande moins fort dans son config.json (« sonie » : la découpe, -22)
+    r = subprocess.run([ffmpeg, '-hide_banner', '-i', str(entree), '-vn', '-af', f'loudnorm=I={cible}:TP=-1.5:LRA=20:print_format=json', '-f', 'null', '-'],
                        capture_output=True, text=True)
     try:
         m = json.loads(r.stderr[r.stderr.rindex('{'):r.stderr.rindex('}') + 1])
-        return (f"loudnorm=I=-14:TP=-1.5:LRA=20:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
+        return (f"loudnorm=I={cible}:TP=-1.5:LRA=20:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
                 f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
     except Exception:
-        return 'loudnorm=I=-14:TP=-1.5:LRA=20'
+        return f'loudnorm=I={cible}:TP=-1.5:LRA=20'
 
 
 def preparer_moteur(D):
@@ -168,7 +169,7 @@ def main():
         run(*rem, 'render', 'src/index.ts', 'Video', brut, *nav, *rythme, '--crf=18', '--log=error', cwd=M)
         # 2.94 : la vidéo d'avant n'est remplacée que par une vidéo complète (un disque plein en route la gardait abîmée)
         neuve = D / 'video.nouvelle.mp4'
-        try: run(ffmpeg, '-v', 'error', '-y', '-i', brut, '-c:v', 'copy', '-af', niveau_final(ffmpeg, brut), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', neuve)
+        try: run(ffmpeg, '-v', 'error', '-y', '-i', brut, '-c:v', 'copy', '-af', niveau_final(ffmpeg, brut, float(cfg.get('sonie', -14.0))), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', neuve)
         except BaseException: neuve.unlink(missing_ok=True); raise
         systeme.remplacer(neuve, V)
         brut.unlink()

@@ -66,13 +66,20 @@ describe("2. le calcul", () => {
       const ph = JSON.parse(fs.readFileSync(path.join(D, "physique.json"), "utf8"));
       const cfg = JSON.parse(fs.readFileSync(path.join(D, "config.json"), "utf8"));
       expect(S.objet).toBe("savon");
-      expect(S.manches).toHaveLength(3);
+      expect(S.manches).toHaveLength(4);
       const n = S.manches.map((m: { n: number }) => m.n);
       for (let i = 1; i < n.length; i++) expect(n[i]).toBeGreaterThan(n[i - 1]);
       // un savon est une boîte : (n + 1)³ cubes, tous comptés
-      for (const m of S.manches) { expect(m.cubes).toBe((m.n + 1) ** 3); expect(m.coupes).toBe(3 * m.n); expect(m.cubes).toBeLessThanOrEqual(30000); }
-      // chaque manche laisse le temps de voir le tas avant la suivante
-      for (const m of S.manches) expect(m.accord + m.vague + 0.08 + S.chute).toBeLessThan(m.duree - 0.5);
+      for (const m of S.manches) { expect(m.cubes).toBe((m.n + 1) ** 3); expect(m.coupes).toBe(3 * m.n); expect(m.cubes).toBeLessThanOrEqual(120000); }
+      // chaque manche laisse voir le tas, mais sans attente (« le temps entre les découpes quand les dés tombent, c'est beaucoup
+      // trop ») : moins d'une demi-seconde entre la chute des derniers cubes et l'objet suivant ; plus de coupes, plus de temps
+      S.manches.slice(0, -1).forEach((m: { accord: number; vague: number; duree: number }) => {
+        const tas = m.duree - (m.accord + m.vague + 0.08 + S.chute);
+        expect(tas).toBeGreaterThan(0.3); expect(tas).toBeLessThan(0.5);
+      });
+      for (let i = 1; i < S.manches.length; i++) expect(S.manches[i].dc).toBeGreaterThan(S.manches[i - 1].dc);
+      // un son bien plus bas que les vidéos parlées : la vidéo finie est réglée à -22 LUFS
+      expect(cfg.sonie).toBe(-22);
       expect(cfg.sousTitres).toBe("aucun");
       expect(cfg.musique).toBeNull();
       expect(cfg.duree).toBe(ph.duree);
@@ -80,10 +87,14 @@ describe("2. le calcul", () => {
       expect(cfg.duree).toBeGreaterThanOrEqual(15); expect(cfg.duree).toBeLessThanOrEqual(25);
       expect(fs.readFileSync(path.join(D, "plans.tsx"), "utf8")).toContain("import {Decoupe} from '../formats/decoupe';");
       expect(fs.statSync(path.join(D, "voix_finale.wav")).size).toBeGreaterThan(100000);
-      const total = String(S.manches[2].cubes);
+      const total = String(S.manches[3].cubes);
       expect(S.accroche).not.toContain(total);
     } finally { fs.rmSync(D, { recursive: true, force: true }); }
   }, 120000);
+  it("des coupes bien plus fines à la dernière manche : jusqu'à 120 000 cubes environ", () => {
+    const sortie = PY("import sys, numpy as np; sys.path.insert(0, 'outils/physique'); import decoupe; print(max(decoupe.suite_manches(decoupe.OBJETS['pasteque'], 6, np.random.default_rng(1))))");
+    expect(Number(sortie.trim())).toBeGreaterThanOrEqual(45);
+  });
   it("le nombre de cubes d'une forme ronde suit la grille du moteur (centres des cellules dans l'ellipsoïde)", () => {
     const n = Number(PY("import sys; sys.path.insert(0, 'outils/physique'); import decoupe; print(decoupe.nombre_cubes(decoupe.OBJETS['oignon'], 2))").trim());
     // 3 × 3 × 3 cellules d'un oignon de rayons 1 / 0,9 / 1 : les 8 coins sortent, il en reste 19

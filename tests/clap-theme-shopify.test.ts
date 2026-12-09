@@ -73,10 +73,22 @@ describe("le thème Shopify de Clap", () => {
     const tout = ["templates/index.json", ...fs.readdirSync(path.join(T, "sections")).map((f) => "sections/" + f)].map(lire).join("\n");
     expect(tout).not.toMatch(/démo du site|maquette|page de démonstration/i);
   });
-  it("les aperçus des 35 vidéos sont dans le thème (trois cartes en 3.08, la découpe en 3.11), les vidéos complètes se choisissent dans les Fichiers", () => {
+  it("les aperçus des 34 vidéos sont dans le thème (trois cartes en 3.08 ; la découpe de 3.11 attend d’être refaite), les vidéos complètes se choisissent dans les Fichiers", () => {
     const a = fs.readdirSync(path.join(T, "assets"));
-    expect(a.filter((f) => /^v-.+-apercu\.mp4$/.test(f)).length).toBe(35);
+    expect(a.filter((f) => /^v-.+-apercu\.mp4$/.test(f)).length).toBe(34);
     expect(lire("sections/clap-styles.liquid")).toMatch(/"type": ?"video"/);
+  });
+  it("les vidéos complètes se trouvent toutes seules en ligne : rien à téléverser ni à choisir après un nouveau thème (9 décembre 2026)", () => {
+    const sn = lire("snippets/clap-video-src.liquid");
+    expect(sn).toContain("https://pub-066b1bdc0c904999acde699755f654ab.r2.dev/site/");
+    expect(sn).toContain("assign meilleure = base | append: nom | append: '.mp4'");
+    expect(lire("config/settings_schema.json")).toContain('"id": "adresse_videos"');
+    expect(lire("sections/clap-styles.liquid").match(/render 'clap-video-src', video: b\.video, nom: b\.fichier/g)?.length).toBe(2);
+    expect(lire("sections/clap-demo.liquid")).toContain("nom: 'demo5-clap'");
+    expect(lire("sections/clap-installer.liquid")).toContain("nom: 'installer-clap'");
+    expect(lire("sections/clap-ouverture.liquid")).toContain("nom: section.settings.apercu");
+    expect(lire("LISEZMOI.md")).toContain("le thème les trouve tout seul");
+    expect(lire("LISEZMOI.md")).not.toContain("choisis `v-dessin.mp4`");
   });
   it("le site est sur fond sombre, sur toutes les pages (4 décembre 2026 : « je le veux sur fond sombre le theme »)", () => {
     for (const f of ["layout/theme.liquid", "layout/password.liquid", "templates/gift_card.liquid"])
@@ -167,5 +179,23 @@ describe("« Payer une seule fois » se voit sur les offres", () => {
     expect(css).toMatch(/\.btn\.btn-une-fois \{[^}]*background: var\(--craie\)[^}]*animation: une-fois-bat/);
     expect(css).toMatch(/@keyframes une-fois-reflet/);
     expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.btn\.btn-une-fois, \.btn\.btn-une-fois::after \{ animation: none \} \}/);
+  });
+});
+
+describe("la partie des voix montre les voix d'aujourd'hui (3.09)", () => {
+  it("50 voix prêtes, 23 langues, aucune voix âgée, et Clap ne promet plus de créer des voix", () => {
+    const tout = lire("templates/index.json") + lire("sections/clap-voix.liquid");
+    expect(tout).toContain("50 voix françaises prêtes, 25 femmes et 25 hommes");
+    expect(tout).toContain("23 langues gratuites");
+    for (const ancien of ["Papy", "q-papy", "20 voix", "30 langues", "en crée d'autres", "sans carte graphique"])
+      expect(tout, ancien).not.toContain(ancien);
+    const sons = [...lire("templates/index.json").matchAll(/"son": "(q-[a-z]+\.mp3)"/g)].map((m) => m[1]);
+    expect(sons).toEqual(["q-conteur.mp3", "q-minuit.mp3", "q-petillante.mp3", "q-raleur.mp3", "q-epique.mp3", "q-enqueteuse.mp3"]);
+    for (const s of sons) {
+      const id = s.replace(".mp3", "");
+      expect(fs.existsSync(path.join(T, "assets", s)), s).toBe(true);
+      expect(fs.existsSync(path.resolve(T, "../kit/voix-gratuites", id, "extrait.mp3")), id).toBe(true);
+    }
+    expect(fs.existsSync(path.join(T, "assets/q-papy.mp3"))).toBe(false);
   });
 });

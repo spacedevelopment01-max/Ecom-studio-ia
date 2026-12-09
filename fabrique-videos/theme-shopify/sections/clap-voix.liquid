@@ -39,25 +39,25 @@
 		{ "type": "text", "id": "etiquette", "label": "Petit texte au-dessus du titre", "default": "Nouveau · la voix gratuite" },
 		{ "type": "text", "id": "titre", "label": "Titre", "default": "Des voix de conteur," },
 		{ "type": "text", "id": "titre_surligne", "label": "Fin du titre (surlignée en jaune)", "default": "sans payer la voix." },
-		{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Clap fabrique la voix de tes vidéos directement sur ton ordinateur : pas d'abonnement de voix, pas de crédit à recharger, autant de vidéos que tu veux. Tu choisis parmi 20 voix françaises prêtes, Clap en crée d'autres pour ta chaîne, ou il prend ta propre voix à partir d'un enregistrement de 15 secondes." },
+		{ "type": "textarea", "id": "texte", "label": "Texte", "default": "Clap fabrique la voix de tes vidéos directement sur ton ordinateur : pas d'abonnement de voix, pas de crédit à recharger, autant de vidéos que tu veux. Tu choisis parmi 50 voix françaises prêtes, 25 femmes et 25 hommes, et Clap joue le ton de chaque vidéo : plus doux pour faire peur, plus joyeux pour un quiz. Ou il prend ta propre voix à partir d'un enregistrement de 15 secondes." },
 		{ "type": "header", "content": "Le cadre à écouter" },
 		{ "type": "text", "id": "ecoute_titre", "label": "Titre du cadre", "default": "Écoute-les" },
 		{ "type": "text", "id": "ecoute_description", "label": "Description du cadre (lue par les lecteurs d'écran)", "default": "Écouter des voix gratuites" },
-		{ "type": "text", "id": "pied", "label": "Texte sous les voix", "default": "Toutes fabriquées par Clap, gratuitement, sur un ordinateur sans carte graphique." }
+		{ "type": "text", "id": "pied", "label": "Texte sous les voix", "default": "Toutes lues par Clap, gratuitement, sur ton ordinateur." }
 	],
 	"blocks": [
 		{
 			"type": "point",
 			"name": "Point coché",
-			"settings": [ { "type": "text", "id": "texte", "label": "Texte", "default": "20 voix prêtes" } ]
+			"settings": [ { "type": "text", "id": "texte", "label": "Texte", "default": "50 voix prêtes" } ]
 		},
 		{
 			"type": "voix",
 			"name": "Voix à écouter",
 			"settings": [
-				{ "type": "text", "id": "nom", "label": "Nom de la voix", "default": "Le conteur" },
-				{ "type": "text", "id": "genre", "label": "Pour quelles vidéos", "default": "Histoires vraies, mystères" },
-				{ "type": "text", "id": "son", "label": "Fichier son", "default": "q-conteur.mp3", "info": "Le nom d'un son livré avec le thème (q-conteur.mp3, q-minuit.mp3, q-petillante.mp3, q-raleur.mp3, q-epique.mp3, q-papy.mp3), ou l'adresse d'un son copiée depuis Contenu › Fichiers." }
+				{ "type": "text", "id": "nom", "label": "Nom de la voix", "default": "Le conteur du soir" },
+				{ "type": "text", "id": "genre", "label": "Pour quelles vidéos", "default": "Contes, histoires vraies" },
+				{ "type": "text", "id": "son", "label": "Fichier son", "default": "q-conteur.mp3", "info": "Le nom d'un son livré avec le thème (q-conteur.mp3, q-minuit.mp3, q-petillante.mp3, q-raleur.mp3, q-epique.mp3, q-enqueteuse.mp3), ou l'adresse d'un son copiée depuis Contenu › Fichiers." }
 			]
 		}
 	],

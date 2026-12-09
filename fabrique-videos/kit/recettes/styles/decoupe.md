@@ -3,7 +3,8 @@
 Un objet en 3D (un oignon rouge, une pomme, une orange, un citron, une pastèque, un kiwi, un savon ou un concombre) est posé
 sur une planche en bois. Un couteau le coupe dans les trois sens, puis il s'effondre en petits cubes qui s'empilent.
 Manche après manche, il y a de plus en plus de coupes, donc de plus en plus de cubes : quelques gros morceaux au début,
-des dizaines de milliers à la fin. Deux compteurs, en haut et en bas, comptent les coupes et les cubes ; ils sont justes,
+jusqu'à près de 120 000 à la fin. Aucune attente : le tas reste moins d'une demi-seconde, puis l'objet suivant
+tombe ; tout le reste du temps va aux coupes (de plus en plus rapides). Deux compteurs, en haut et en bas, comptent les coupes et les cubes ; ils sont justes,
 car ils viennent de la même grille que l'image. **Sans voix, rien à payer** : l'ordinateur calcule tout, l'image et le son
 (chaque coup de couteau, le bois de la planche, la pluie des cubes).
 
@@ -15,7 +16,7 @@ car ils viennent de la même grille que l'image. **Sans voix, rien à payer** : 
 
 ## La fabrication (dossier de la vidéo = D)
 1. `python3 outils/physique/decoupe.py D --graine auto --compte <compte> --duree <palier>` (une dizaine de secondes).
-   - `--duree` : `tres_courte` (20 s, 3 manches), `courte` (36 s, 5 manches) ou `moyenne` (58 s, 7 manches). Prends la
+   - `--duree` : `tres_courte` (20 s, 4 manches), `courte` (36 s, 6 manches) ou `moyenne` (58 s, 8 manches). Prends la
      durée de la demande ou de la chaîne ; une durée plus longue devient `moyenne` (au-delà, la découpe lasse). Écris
      dans la vidéo `duree` = le palier utilisé.
    - `--objet` : sinon la graine en choisit un, en évitant les 4 derniers de la chaîne.
@@ -27,7 +28,7 @@ car ils viennent de la même grille que l'image. **Sans voix, rien à payer** : 
    quelques images avant : `python3 outils/rendu.py D --images 3,20,35`.
 3. `python3 outils/physique/controle.py D` : **regarde `planche-secondes.jpg` en entier** (une image par seconde).
    À chaque manche, l'objet est entier, le couteau passe, l'objet s'effondre en cubes qui s'empilent, et les compteurs
-   montent. Vérifie aussi que l'accroche et le mot de la fin se lisent.
+   montent. Vérifie aussi que l'accroche et le mot de la fin se lisent, et que le son est à environ -22 LUFS.
 4. Dans l'état de la vidéo : `sans_voix` = true. Puis `python3 outils/verifier.py …` comme pour toute vidéo.
 
 ## Les 3 accroches (`nouvelle_video`)
@@ -63,6 +64,8 @@ qui ne sait pas dessiner la 3D).
     pour le savon ;
   - le bois de la planche quand la lame la touche ;
   - un petit grain pour chaque cube qui tombe.
+- La vidéo finie est réglée bien plus bas que les vidéos parlées (-22 LUFS au lieu de -14, `"sonie"` de
+  `config.json`, que `outils/rendu.py` lit) : des coups de couteau au niveau d'une voix agressent l'oreille. N'y touche pas.
 - Aucune musique : c'est le son de la découpe qu'on vient écouter. Pas de version TikTok sans musique, il n'y en a pas.
   Ne conseille pas de son TikTok : le vrai son fait la vidéo.
 

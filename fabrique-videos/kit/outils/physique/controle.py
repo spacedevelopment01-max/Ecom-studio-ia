@@ -59,7 +59,9 @@ def main():
     duree = commun.systeme.duree(V)
     print(f'Planche : {D / "planche-secondes.jpg"} ({duree:.1f} s)')
     I, P = musique.sonie(V), musique.crete(V)
-    print(f'Son : {I} LUFS (visé -14), crête {P} dBFS' + ('  ⚠️ trop fort' if P is not None and P > -1.0 else ''))
+    cf = D / 'config.json'
+    vise = json.loads(cf.read_text(encoding='utf-8')).get('sonie', -14) if cf.exists() else -14
+    print(f'Son : {I} LUFS (visé {vise:g}), crête {P} dBFS' + ('  ⚠️ trop fort' if P is not None and P > -1.0 else ''))
     dm = decalage_ms(V, D / 'voix_finale.wav')
     print('Calage : voix_finale.wav muette (rien à mesurer)' if dm is None else f'Calage du son : décalage {dm:+.1f} ms entre le calcul et la vidéo finie')
     pj = D / 'physique.json'

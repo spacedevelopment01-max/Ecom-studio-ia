@@ -30,5 +30,17 @@
 				"info": "Laisse vide pour utiliser /pages/mentions-legales."
 			}
 		]
+	},
+	{
+		"name": "Vidéos complètes",
+		"settings": [
+			{
+				"type": "text",
+				"id": "adresse_videos",
+				"label": "Adresse des vidéos complètes",
+				"default": "https://pub-066b1bdc0c904999acde699755f654ab.r2.dev/site/",
+				"info": "Les vidéos complètes du site sont rangées en ligne à cette adresse : le thème les trouve tout seul. N'y touche pas."
+			}
+		]
 	}
 ]

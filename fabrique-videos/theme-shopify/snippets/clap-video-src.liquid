@@ -1,6 +1,9 @@
 {%- comment -%}
-  Rend l'adresse de la meilleure version mp4 d'une vidéo choisie dans l'éditeur (type "video").
-  Paramètre : video (objet vidéo de Shopify). N'affiche rien si aucune vidéo n'est choisie.
+  Rend l'adresse de la vidéo complète, en mp4.
+  - video : la vidéo choisie dans l'éditeur (type "video"), facultative : si elle est choisie, sa meilleure version mp4.
+  - nom : le nom du fichier sans « .mp4 » (ex. v-dessin). Sans vidéo choisie, le thème prend la vidéo rangée en ligne à
+    l'adresse des vidéos (Réglages du thème › Vidéos complètes) : rien à téléverser dans Shopify, rien à choisir.
+  N'affiche rien s'il n'y a ni l'une ni l'autre.
 {%- endcomment -%}
 {%- liquid
   assign meilleure = ''
@@ -12,6 +15,14 @@
         assign hauteur = source.height
       endif
     endfor
+  endif
+  if meilleure == blank and nom != blank
+    assign base = settings.adresse_videos | default: 'https://pub-066b1bdc0c904999acde699755f654ab.r2.dev/site/' | strip
+    assign fin = base | slice: -1
+    if fin != '/'
+      assign base = base | append: '/'
+    endif
+    assign meilleure = base | append: nom | append: '.mp4'
   endif
   echo meilleure
 -%}

@@ -4,7 +4,7 @@ s'effondre en petits cubes. Sans voix, gratuit, calculé sur l'ordinateur (numpy
 
     python3 outils/physique/decoupe.py <dossier_video> --graine auto --compte <compte>
         [--objet oignon|pomme|orange|citron|pasteque|kiwi|savon|concombre]   (sinon la graine choisit, en évitant les derniers)
-        [--duree tres_courte|courte|moyenne]   (20 s, 36 s ou 58 s ; une durée plus longue devient « moyenne »)
+        [--duree tres_courte|courte|moyenne]   (20 s en 4 manches, 36 s en 6, 58 s en 8 ; plus long devient « moyenne »)
         [--accroche "…"] [--fin "…"]           (sinon tirées par la graine)
     python3 outils/physique/decoupe.py <dossier_video> --objet savon --apercu <sortie.png> [--graine …]
         -> seulement une image fixe (la dernière manche, au moment où l'objet s'effondre), sans rien noter : pour les
@@ -36,9 +36,14 @@ OBJETS = {
 }
 TEINTES_SAVON = ['#b9a3e3', '#f4a7b9', '#9fe2c4', '#f6e58d', '#9cc9f0']
 AMBIANCES = ['noyer', 'ardoise', 'lin']
-PALIERS = {'tres_courte': (20.0, 3), 'courte': (36.0, 5), 'moyenne': (58.0, 7)}   # durée totale, nombre de manches
-CUBES_MAX = 30000   # au-delà, le rendu devient lent sans que l'œil voie la différence
+PALIERS = {'tres_courte': (20.0, 4), 'courte': (36.0, 6), 'moyenne': (58.0, 8)}   # durée totale, nombre de manches
+# 3.11, après le premier essai (« encore plus de découpe en plus petit ») : jusqu'à environ 120 000 cubes à la dernière manche
+CUBES_MAX, N_MAX = 120000, 64
 DEBUT_COUPES, CHUTE, TENUE_FIN = 0.75, 0.55, 1.5
+# le tas reste ce temps-là à l'écran, puis l'objet suivant tombe : jamais d'attente (« le temps entre les découpes quand les
+# dés tombent, c'est beaucoup trop ») ; tout le reste du temps va aux coupes
+APRES = 0.4
+SONIE = -22.0   # la vidéo finie : bien plus bas que les vidéos parlées (-14), un bruit de couteau fort agresse l'oreille
 
 ACCROCHES = [
     'Jusqu’à {coupes} coups de couteau. Combien de cubes ?',
@@ -75,7 +80,7 @@ def nombre_cubes(obj, n):
 def suite_manches(obj, manches, rng):
     """le nombre de coupes par axe à chaque manche : de 1 ou 2 jusqu'au plus grand qui reste sous CUBES_MAX, en croissant"""
     plafond = 1
-    while nombre_cubes(obj, plafond + 1) <= CUBES_MAX and plafond < 44: plafond += 1
+    while nombre_cubes(obj, plafond + 1) <= CUBES_MAX and plafond < N_MAX: plafond += 1
     haut = int(round(plafond * rng.uniform(0.82, 1.0)))
     bas = int(rng.choice([1, 2]))
     S = []
@@ -85,13 +90,30 @@ def suite_manches(obj, manches, rng):
     return S
 
 
-def temps_manche(n, Lm):
-    total = 3 * n
-    vague = float(np.clip(Lm * 0.16, 0.6, 1.2))
-    dc = min(0.36 * total, Lm * 0.42)
-    dc = min(dc, Lm - DEBUT_COUPES - 0.3 - vague - 0.08 - CHUTE - 0.6)   # toujours le temps de voir le tas
-    accord = DEBUT_COUPES + dc + 0.3
-    return round(dc, 4), round(accord, 4), round(vague, 4)
+def vague_de(n):
+    """le temps que met la vague (les cubes qui tombent de gauche à droite)"""
+    return round(0.55 + 0.3 * min(1.0, n / 40), 4)
+
+
+def fixe(n):
+    """ce qui ne dépend pas des coupes : l'objet qui tombe, la vague, la chute des derniers cubes, le tas qu'on voit"""
+    return DEBUT_COUPES + 0.3 + vague_de(n) + 0.08 + CHUTE + APRES
+
+
+def repartir(suite, total_s):
+    """le temps des coupes de chaque manche : tout le temps qui reste, plus pour les manches qui ont plus de coupes, mais
+    jamais plus lent que 0,4 s par coupe (les premières manches ne traînent pas)"""
+    reste = total_s - TENUE_FIN - sum(fixe(n) for n in suite)
+    poids = [(3 * n) ** 0.55 for n in suite]; lent = [0.4 * 3 * n for n in suite]
+    dc = [0.0] * len(suite); libres = list(range(len(suite)))
+    while libres:
+        P = sum(poids[i] for i in libres); R = reste - sum(dc[i] for i in range(len(suite)) if i not in libres)
+        trop = [i for i in libres if R * poids[i] / P > lent[i]]
+        if not trop:
+            for i in libres: dc[i] = R * poids[i] / P
+            break
+        for i in trop: dc[i] = lent[i]; libres.remove(i)
+    return [round(max(0.25, d), 4) for d in dc]
 
 
 # ---------------- le son (bruit filtré, numpy seul) ----------------
@@ -111,8 +133,8 @@ def coup(profil, rng):
         for _ in range(60):
             k = int(rng.uniform(0, 0.085) * SR); m = int(0.002 * SR)
             x[k:k + m] += rng.standard_normal(m) * env(m, 0.0006) * rng.uniform(0.3, 1)
-        return bande(x, 2600, 12000) * 1.4
-    haut, bas = (1800, 7500) if profil == 'croquant' else (900, 5200)
+        return bande(x, 2200, 8000) * 1.2
+    haut, bas = (1300, 5500) if profil == 'croquant' else (700, 4200)
     x = bande(rng.standard_normal(n), haut, bas) * env(n, 0.014)
     for _ in range(5 if profil == 'croquant' else 3):   # les couches qui cèdent
         k = int(rng.uniform(0.002, 0.04) * SR); m = int(0.006 * SR)
@@ -136,7 +158,7 @@ def choc(rng):
 
 def grain(profil, rng):
     n = int(0.014 * SR)
-    f1, f2 = {'croquant': (2200, 9000), 'juteux': (1300, 6000), 'craie': (3200, 11000)}[profil]
+    f1, f2 = {'croquant': (1600, 6500), 'juteux': (1000, 4800), 'craie': (2400, 8000)}[profil]
     return bande(rng.standard_normal(n), f1, f2) * env(n, 0.0022)
 
 
@@ -154,12 +176,11 @@ def calculer(D, a, noter=True):
     obj = OBJETS[objet]
     palier = a.get('duree') if a.get('duree') in PALIERS else ('courte' if not a.get('duree') else 'moyenne')
     total_s, k = PALIERS[palier]
-    Lm = (total_s - TENUE_FIN) / k
     suite = suite_manches(obj, k, rng)
     manches, debut = [], 0.0
-    for i, n in enumerate(suite):
-        d = Lm + (TENUE_FIN if i == k - 1 else 0)
-        dc, accord, vague = temps_manche(n, Lm)
+    for i, (n, dc) in enumerate(zip(suite, repartir(suite, total_s))):
+        vague = vague_de(n); accord = round(DEBUT_COUPES + dc + 0.3, 4)
+        d = fixe(n) + dc + (TENUE_FIN if i == k - 1 else 0)
         manches.append({'n': n, 'debut': round(debut, 4), 'duree': round(d, 4), 'coupes': 3 * n, 'cubes': nombre_cubes(obj, n),
                         'dc': dc, 'accord': accord, 'vague': vague})
         debut += d
@@ -196,9 +217,11 @@ def calculer(D, a, noter=True):
             t = t0 + m['accord'] + m['vague'] * (x + A) / (2 * A) + rng.uniform(0, 0.08) + CHUTE * rng.uniform(0.85, 1.0)
             piste.poser(t, banque['grain'][int(rng.integers(32))], gain=g * rng.uniform(0.5, 1.0), pan=float(x / A) * 0.6)
     piste.reverb(1.2, 0.12, 7000)
-    lufs = piste.ecrire(D / 'voix_finale.wav', crete_db=-6.0)   # des coups secs : crêtes tenues basses, sinon le mixage final sature
+    lufs = piste.ecrire(D / 'voix_finale.wav', lufs=SONIE, crete_db=-8.0)   # des coups secs : crêtes tenues basses
     couverture = der['debut'] + der['accord'] + der['vague'] * 0.45
     commun.preparer_sans_voix(D, duree, couverture=couverture, phrases=f'0.0\t{accroche}\n{duree - 2.2:.1f}\t{fin}\n')
+    cfg = commun.json.loads((D / 'config.json').read_text(encoding='utf-8')); cfg['sonie'] = SONIE   # lu par outils/rendu.py
+    commun.ecrire_json(D / 'config.json', cfg, joli=True)
     (D / 'plans.tsx').write_text(
         "// La découpe satisfaisante : tout vient du calcul (outils/physique/decoupe.py, medias/decoupe.json).\n"
         "// <Decoupe accroche=\"…\" fin=\"…\" /> change les textes sans refaire le calcul.\n"

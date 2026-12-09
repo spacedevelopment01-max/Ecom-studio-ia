@@ -3,13 +3,15 @@
 Ce thème met en ligne le site de vente de Clap dans ta boutique Shopify : la même page d'accueil, avec les mêmes
 textes, les mêmes animations et les mêmes vidéos. Les boutons d'achat mènent au vrai paiement de Shopify.
 
-Tu as besoin de deux choses, rangées dans le dossier `theme-shopify-dist` :
+Tu n'as besoin que d'une chose : **`clap-theme.zip`**, le thème à importer (environ 15 Mo, avec les affiches, les
+aperçus des vidéos et les voix), rangé dans le dossier `theme-shopify-dist`.
 
-- **`clap-theme.zip`** : le thème à importer (environ 14 Mo, avec les affiches, les aperçus des vidéos et les voix) ;
-- **`videos-a-televerser/`** : les 35 vidéos complètes et la démo de 2 minutes (environ 170 Mo). Elles sont trop
-  lourdes pour le thème : elles se mettent dans les fichiers de ta boutique.
+Les grandes vidéos (les 34 vidéos complètes, la démo de 2 minutes et « Installer Clap ») sont trop lourdes pour un thème : elles
+sont rangées en ligne, au même endroit que les mises à jour de Clap, et **le thème les trouve tout seul**. Tu n'as
+rien à téléverser dans Shopify et aucune vidéo à choisir, ni maintenant ni quand tu charges un nouveau thème.
 
-Compte une petite heure pour tout faire la première fois.
+Compte une demi-heure pour tout faire la première fois. Ensuite, pour passer à un nouveau thème, il suffit de le
+charger (partie 1) et de le publier (partie 7).
 
 ---
 
@@ -21,12 +23,11 @@ Compte une petite heure pour tout faire la première fois.
 
 Ne le publie pas tout de suite : finis d'abord les étapes suivantes.
 
-## 2. Téléverser les vidéos complètes
+## 2. Les vidéos complètes : rien à faire
 
-1. Ouvre **Contenu › Fichiers**.
-2. Clique sur **Téléverser des fichiers** et choisis toutes les vidéos du dossier `videos-a-televerser`
-   (tu peux toutes les sélectionner d'un coup).
-3. Attends que chaque vidéo soit prête (Shopify les prépare quelques minutes).
+Elles sont déjà en ligne et le thème les trouve tout seul (adresse dans **Personnaliser › Paramètres du thème ›
+Vidéos complètes** ; n'y touche pas). Les vidéos que tu avais téléversées dans **Contenu › Fichiers** avec un ancien
+thème ne servent plus : tu peux les laisser ou les supprimer.
 
 ## 3. Créer les deux produits
 
@@ -60,15 +61,9 @@ pas, envoie le lien toi-même après chaque commande.
    **Produit** (ou écris son adresse dans **Adresse du produit**). Tant qu'aucun produit n'est trouvé, un petit
    cadre te le rappelle dans l'aperçu (tes clients ne le voient pas), le prix écrit dans l'offre reste affiché et
    le bouton reste sur la page.
-4. **Les vidéos des styles** : ouvre « Les styles (galerie) ». Chaque carte a un réglage **Vidéo complète** :
-   choisis la vidéo qui porte le même nom que la carte (le nom est écrit dans « Nom des fichiers d'aperçu dans le
-   thème », par exemple `v-dessin` pour la carte « Dessin animé » : choisis `v-dessin.mp4`). Il y a 26 cartes.
-   Tant qu'une vidéo n'est pas choisie, la carte joue son aperçu muet de quelques secondes, et la page marche quand
-   même.
-5. **La démo** : dans « La démo », choisis `demo5-clap.mp4` dans **Démo complète**.
-6. **L'ouverture** : dans « Ouverture », choisis `v-dessin.mp4` dans **Vidéo complète** (c'est la vidéo du
-   téléphone ; elle tourne sans son).
-7. Clique sur **Enregistrer** en haut à droite.
+4. **Les vidéos** (styles, démo, ouverture, « Installer Clap ») : rien à faire, le thème prend tout seul chaque vidéo
+   complète. Le réglage **Vidéo complète** de chaque partie ne sert que si tu veux en mettre une autre.
+5. Clique sur **Enregistrer** en haut à droite.
 
 ## 5. Créer les pages « Conditions de vente » et « Mentions légales »
 
@@ -120,6 +115,9 @@ tableau, les offres…) sont des éléments que tu peux modifier, déplacer, ajo
 L'adresse e-mail de contact se change à un seul endroit : **Paramètres du thème › Contact et liens**.
 
 ## Ajouter un nouveau style de vidéo
+
+Le plus simple : chaque nouveau style arrive déjà dans le prochain `clap-theme.zip`, avec sa vidéo rangée en ligne.
+Charge-le et publie-le. Pour en ajouter un toi-même :
 
 1. Téléverse la vidéo complète dans **Contenu › Fichiers**.
 2. Dans « Les styles (galerie) », clique sur **Ajouter un bloc › Vidéo de style**.

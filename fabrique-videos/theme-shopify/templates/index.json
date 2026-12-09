@@ -203,7 +203,7 @@
 		"styles": {
 			"type": "clap-styles",
 			"settings": {
-				"etiquette": "32 styles, 35 vraies vidéos",
+				"etiquette": "31 styles, 34 vraies vidéos",
 				"titre": "Fais glisser. Choisis. Regarde jusqu'au bout.",
 				"texte": "Chacune a été fabriquée par Clap comme en automatique : l'idée, les faits vérifiés, l'histoire, la voix, le montage, puis le contrôle. Des voix, des musiques et des tons différents selon les vidéos. Rien n'a été retouché à la main.",
 				"indice": "Clique sur une vidéo pour la regarder en entier, avec le son.",
@@ -692,27 +692,12 @@
 						"soustitres": "en bas, mot par mot",
 						"fichier": "v-dossier"
 					}
-				},
-				"style-49": {
-					"type": "style",
-					"settings": {
-						"nom": "La découpe satisfaisante · nouveauté",
-						"emoji": "🔪",
-						"titre": "Jusqu’à 99 coups de couteau. Combien de cubes ?",
-						"voix": "aucune",
-						"ton": "satisfaisant",
-						"musique": "Chaque coup de couteau fait le son",
-						"duree": "36 s",
-						"soustitres": "aucun (tout est à l’écran)",
-						"fichier": "v-decoupe"
-					}
 				}
 			},
 			"block_order": [
 				"style-46",
 				"style-47",
 				"style-48",
-				"style-49",
 				"style-41",
 				"style-42",
 				"style-43",
@@ -752,16 +737,16 @@
 				"etiquette": "Nouveau · la voix gratuite",
 				"titre": "Des voix de conteur,",
 				"titre_surligne": "sans payer la voix.",
-				"texte": "Clap fabrique la voix de tes vidéos directement sur ton ordinateur : pas d'abonnement de voix, pas de crédit à recharger, autant de vidéos que tu veux. Tu choisis parmi 20 voix françaises prêtes, Clap en crée d'autres pour ta chaîne, ou il prend ta propre voix à partir d'un enregistrement de 15 secondes.",
+				"texte": "Clap fabrique la voix de tes vidéos directement sur ton ordinateur : pas d'abonnement de voix, pas de crédit à recharger, autant de vidéos que tu veux. Tu choisis parmi 50 voix françaises prêtes, 25 femmes et 25 hommes, et Clap joue le ton de chaque vidéo : plus doux pour faire peur, plus joyeux pour un quiz. Ou il prend ta propre voix à partir d'un enregistrement de 15 secondes.",
 				"ecoute_titre": "Écoute-les",
 				"ecoute_description": "Écouter des voix gratuites",
-				"pied": "Toutes fabriquées par Clap, gratuitement, sur un ordinateur sans carte graphique."
+				"pied": "Toutes lues par Clap, gratuitement, sur ton ordinateur."
 			},
 			"blocks": {
 				"point-41": {
 					"type": "point",
 					"settings": {
-						"texte": "20 voix prêtes : conteur, horreur, joyeuse, épique, documentaire, et bien d'autres"
+						"texte": "50 voix prêtes : conteur, horreur, enquête, épique, humour, et bien d'autres"
 					}
 				},
 				"point-42": {
@@ -773,55 +758,55 @@
 				"point-43": {
 					"type": "point",
 					"settings": {
-						"texte": "30 langues gratuites, et les voix ElevenLabs toujours au choix"
+						"texte": "23 langues gratuites, et les voix ElevenLabs toujours au choix"
 					}
 				},
 				"voix-44": {
 					"type": "voix",
 					"settings": {
-						"nom": "Le conteur",
-						"genre": "Histoires vraies, mystères",
+						"nom": "Le conteur du soir",
+						"genre": "Contes, histoires vraies",
 						"son": "q-conteur.mp3"
 					}
 				},
 				"voix-45": {
 					"type": "voix",
 					"settings": {
-						"nom": "La dame de minuit",
-						"genre": "Horreur, légendes",
+						"nom": "La conteuse d'horreur",
+						"genre": "Horreur, frissons, légendes",
 						"son": "q-minuit.mp3"
 					}
 				},
 				"voix-46": {
 					"type": "voix",
 					"settings": {
-						"nom": "Pétillante",
-						"genre": "Anecdotes, bonne humeur",
+						"nom": "L'animatrice pétillante",
+						"genre": "Tops, découvertes, bonne humeur",
 						"son": "q-petillante.mp3"
 					}
 				},
 				"voix-47": {
 					"type": "voix",
 					"settings": {
-						"nom": "Le râleur",
-						"genre": "Humour décalé",
+						"nom": "Le copain blagueur",
+						"genre": "Humour, anecdotes, défis",
 						"son": "q-raleur.mp3"
 					}
 				},
 				"voix-48": {
 					"type": "voix",
 					"settings": {
-						"nom": "L'épique",
-						"genre": "Batailles, grands destins",
+						"nom": "La voix épique",
+						"genre": "Batailles, records",
 						"son": "q-epique.mp3"
 					}
 				},
 				"voix-49": {
 					"type": "voix",
 					"settings": {
-						"nom": "Papy",
-						"genre": "Souvenirs, nostalgie",
-						"son": "q-papy.mp3"
+						"nom": "L'enquêtrice",
+						"genre": "Faits divers, affaires criminelles",
+						"son": "q-enqueteuse.mp3"
 					}
 				}
 			},
@@ -1345,7 +1330,7 @@
 						"prix": "47 €",
 						"mention": "une seule fois",
 						"mise_en_avant": false,
-						"inclus": "<ul><li>Les 32 styles de vidéos</li><li>Faits vérifiés et contrôleur avant chaque vidéo</li><li><strong>Chaînes illimitées</strong>, chacune avec sa voix, son ton et ses thèmes</li><li>Plan de publication et heures conseillées</li><li>Tes vidéos sur ton téléphone, prêtes à publier</li><li>Une vidéo longue YouTube faite toute seule dès 8 minutes de vidéos, que tu postes toi-même</li><li>Mises à jour à vie : Clap reste compatible avec les réseaux</li></ul>",
+						"inclus": "<ul><li>Les 31 styles de vidéos</li><li>Faits vérifiés et contrôleur avant chaque vidéo</li><li><strong>Chaînes illimitées</strong>, chacune avec sa voix, son ton et ses thèmes</li><li>Plan de publication et heures conseillées</li><li>Tes vidéos sur ton téléphone, prêtes à publier</li><li>Une vidéo longue YouTube faite toute seule dès 8 minutes de vidéos, que tu postes toi-même</li><li>Mises à jour à vie : Clap reste compatible avec les réseaux</li></ul>",
 						"non_inclus": "<ul><li>Pilote et publication automatiques</li><li>Vidéos dans d'autres langues</li></ul>",
 						"bouton": "Choisir Créateur",
 						"mot": "créateur"
@@ -1466,14 +1451,14 @@
 					"type": "question",
 					"settings": {
 						"question": "La voix est vraiment gratuite ?",
-						"reponse": "<p>Oui. Elle est fabriquée sur ton ordinateur par un modèle de voix libre de droits, que Clap installe d'un clic : environ 5 Go à télécharger une seule fois. Il faut 8 Go de mémoire au moins. Avec une carte graphique NVIDIA, une voix se fait en quelques secondes ; sans, elle prend quelques minutes par vidéo, ce qui ne gêne pas quand Clap travaille tout seul. Clap mesure la vitesse de ton ordinateur à l'installation.</p>"
+						"reponse": "<p>Oui. Elle est fabriquée sur ton ordinateur par des modèles de voix libres de droits, que Clap installe d'un clic : environ 9 Go à télécharger une seule fois. Avec une carte graphique NVIDIA, une voix se fait en quelques secondes ; sans, elle prend quelques minutes par vidéo, ce qui ne gêne pas quand Clap travaille tout seul. Pour aller plus vite, ou sur un ordinateur de moins de 8 Go de mémoire, tu peux relier ton propre compte Modal : il offre chaque mois un crédit de calcul gratuit. Clap mesure la vitesse de ton ordinateur à l'installation.</p>"
 					}
 				},
 				"question-101": {
 					"type": "question",
 					"settings": {
 						"question": "Je peux faire des vidéos dans d'autres langues ?",
-						"reponse": "<p>Oui, avec Clap Pilote. Clap traduit et adapte une vidéo finie (jeux de mots, références, unités), la fait lire par une voix de la langue choisie et traduit les textes à l'écran. La voix gratuite parle 30 langues ; avec ElevenLabs, plus de 90. Chaque langue peut avoir sa propre chaîne, et les chaînes sont illimitées.</p>"
+						"reponse": "<p>Oui, avec Clap Pilote. Clap traduit et adapte une vidéo finie (jeux de mots, références, unités), la fait lire par une voix de la langue choisie et traduit les textes à l'écran. La voix gratuite parle 23 langues ; avec ElevenLabs, plus de 90. Chaque langue peut avoir sa propre chaîne, et les chaînes sont illimitées.</p>"
 					}
 				},
 				"question-102": {
