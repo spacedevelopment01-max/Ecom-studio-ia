@@ -1696,7 +1696,7 @@ const routes = {
 		if (ligne !== undefined) {
 			const {id: i, secret: s} = codesModalDe(ligne);
 			if (!i) return envoyer(res, 400, JSON.stringify({erreur: 'Je ne trouve pas le premier code (il commence par « ak- ») : copie toute la ligne que Modal affiche.'}));
-			if (!s) return envoyer(res, 400, JSON.stringify({erreur: 'Je ne trouve pas le second code (il commence par « as- ») : copie toute la ligne que Modal affiche, jusqu’au bout à droite.'}));
+			if (!s) return envoyer(res, 400, JSON.stringify({erreur: 'Il manque le second code (il commence par « as- »). Modal ne le montre qu’une fois, quand le code est créé : le plus simple est de cliquer sur « Relier Modal », sans rien copier.'}));
 			fs.writeFileSync(FICHIER_MODAL, JSON.stringify({id: i, secret: s}), {mode: 0o600});
 		} else { try { fs.unlinkSync(FICHIER_MODAL); } catch {} }   // par le navigateur : un nouvel accès, jamais un ancien code
 		lancerRelierModal(); envoyer(res, 200, JSON.stringify({ok: true}));
@@ -2335,12 +2335,13 @@ function etatVoixLibre() {
 				erreur: x.etat === 'installation' && !enCours ? 'L’installation s’est arrêtée avant la fin : relance-la.' : x.erreur || null,
 				prete: x.etat === 'prete', en_cours: enCours, possible: !!materielVoix?.cosy_possible, vitesse: vitesseLecture(x) || null,
 				restant_s: enCours ? restantInstallation(x, f.appareil || materielVoix?.appareil) : null, essai_s: essaiDepuis(x, enCours)}; })(),
-		modal: (() => { const x = f.modal || {}, enCours = x.etat === 'en_cours' && (!!relierModal || (!!x.pid && vivant(x.pid)));
-			return {etat: x.etat === 'en_cours' && !enCours ? 'erreur' : x.etat || 'absente', reliee: x.etat === 'reliee', en_cours: enCours,
+		// en cours dès le clic, même avant que la liaison ait écrit son état (sinon la page semblait ne rien faire)
+		modal: (() => { const x = f.modal || {}, lance = !!relierModal && x.etat !== 'en_cours', enCours = !!relierModal || (x.etat === 'en_cours' && !!x.pid && vivant(x.pid));
+			return {etat: enCours ? 'en_cours' : x.etat === 'en_cours' ? 'erreur' : x.etat || 'absente', reliee: !enCours && x.etat === 'reliee', en_cours: enCours,
 				// pendant la connexion : la page de Modal à ouvrir si le navigateur ne l'a pas ouverte tout seul
-				etape: enCours ? x.etape || null : null, lien: enCours && /^https:\/\/[a-z0-9.-]*modal\.com\//.test(x.lien || '') ? x.lien : null, code: enCours ? x.code || null : null,
-				erreur: x.etat === 'en_cours' && !enCours ? 'La liaison s’est arrêtée avant la fin : relie de nouveau.' : x.erreur || null,
-				codes: fs.existsSync(FICHIER_MODAL), vitesse: vitesseLecture(x) || null, depuis: enCours && x.debut ? Math.max(0, Math.round((Date.now() - new Date(x.debut).getTime()) / 1000)) : null,
+				etape: enCours ? (lance ? 'outil' : x.etape || null) : null, lien: enCours && /^https:\/\/[a-z0-9.-]*modal\.com\//.test(x.lien || '') ? x.lien : null, code: enCours ? x.code || null : null,
+				erreur: enCours ? null : x.etat === 'en_cours' ? 'La liaison s’est arrêtée avant la fin : relie de nouveau.' : x.erreur || null,
+				codes: fs.existsSync(FICHIER_MODAL), vitesse: vitesseLecture(x) || null, depuis: lance ? 0 : enCours && x.debut ? Math.max(0, Math.round((Date.now() - new Date(x.debut).getTime()) / 1000)) : null,
 				// la dernière fois que Modal n'a pas répondu pendant une vidéo (relue alors sur l'ordinateur)
 				derniere_erreur: x.derniere_erreur_le ? {le: x.derniere_erreur_le} : null}; })(),
 		restant_s: f.etat === 'installation' || f.etat === 'essai' ? restantInstallation(f, f.appareil || materielVoix?.appareil) : null,

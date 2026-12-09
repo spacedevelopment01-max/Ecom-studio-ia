@@ -263,4 +263,17 @@ print(json.dumps([V.message_modal(x) for x in ['401 Unauthorized: invalid token'
     expect(P).toMatch(/delierModal: async \(\) => \{\n\t\tif \(!\(await confirmer\(/);
   });
 
+  it("« rien ne se passe quand je clique » : la liaison se voit dès le clic, et un code incomplet dit quoi faire", () => {
+    const P = lire("app/page.html");
+    // dès que la liaison est lancée, la page la montre en cours, même avant qu'elle ait écrit son état
+    expect(S).toContain("lance = !!relierModal && x.etat !== 'en_cours', enCours = !!relierModal || (x.etat === 'en_cours' && !!x.pid && vivant(x.pid));");
+    expect(S).toContain("etape: enCours ? (lance ? 'outil' : x.etape || null) : null,");
+    expect(S).toContain("erreur: enCours ? null :");
+    expect(V).toContain("ecrire_modal(etat='en_cours', pid=os.getpid(), etape='outil',");
+    expect(P).toContain("M.etape === 'outil' ? (M.codes ? 'Je prépare la liaison (la première fois, environ une minute).'");
+    // le premier code seul : Modal ne montre le second qu'une fois, on renvoie vers le bouton sans rien copier
+    expect(S).toContain("Modal ne le montre qu’une fois, quand le code est créé : le plus simple est de cliquer sur « Relier Modal », sans rien copier.");
+    expect(P).toContain("dire('Colle d’abord ici la ligne de Modal, ou clique simplement sur « Relier Modal ».', true)");
+  });
+
 });

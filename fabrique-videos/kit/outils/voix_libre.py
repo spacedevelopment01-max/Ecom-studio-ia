@@ -636,7 +636,7 @@ def message_modal(d):
 def relier_modal():
     """le bouton « Relier Modal » : l'accès au compte du client (par son navigateur, sauf s'il a collé ses codes), le dépôt du
     programme, puis une phrase d'essai lue chez Modal et réécoutée ici"""
-    ecrire_modal(etat='en_cours', pid=os.getpid(), erreur=None, detail=None, lien=None, code=None, debut=time.strftime('%Y-%m-%dT%H:%M:%S'))
+    ecrire_modal(etat='en_cours', pid=os.getpid(), etape='outil', erreur=None, detail=None, lien=None, code=None, debut=time.strftime('%Y-%m-%dT%H:%M:%S'))
     try:
         if codes_modal() is None: connexion_modal()
         ecrire_modal(etape='depot')

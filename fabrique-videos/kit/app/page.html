@@ -1294,7 +1294,7 @@ const A = {
 		const j = await poster('/api/voix-libre/installer', {secours: true}); if (!j.erreur) dire('C’est parti : j’installe la voix gratuite de ta langue.'); },
 	relierModal: async () => { const j = await poster('/api/modal', {}); if (!j.erreur) dire('Modal s’ouvre dans ton navigateur : connecte-toi, puis accepte.'); },
 	relierModalLigne: async () => {
-		const ligne = String($('#modal_ligne')?.value || '').trim(); if (!ligne) return $('#modal_ligne')?.focus();
+		const ligne = String($('#modal_ligne')?.value || '').trim(); if (!ligne) { dire('Colle d’abord ici la ligne de Modal, ou clique simplement sur « Relier Modal ».', true); return $('#modal_ligne')?.focus(); }
 		const j = await poster('/api/modal', {ligne}); if (!j.erreur) { $('#modal_ligne').value = ''; dire('C’est parti : je relie ton compte Modal.'); } },
 	relierModalEncore: async () => { const j = await poster('/api/modal/relier', {}); if (!j.erreur) dire('C’est reparti : je relie ton compte Modal.'); },
 	delierModal: async () => {
@@ -2589,6 +2589,7 @@ function blocModal(V) {
 	const M = V.modal || {}, petit = !V.cosy?.possible;
 	if (M.en_cours) {
 		const etape = M.etape === 'connexion' ? `Modal s’est ouvert dans ton navigateur : connecte-toi (ou crée ton compte gratuit, avec ton adresse e-mail ou ton compte Google), puis accepte. Je m’occupe du reste.${M.lien ? ` <a href="${h(M.lien)}" target="_blank" rel="noopener">La page de Modal ne s’est pas ouverte ? Clique ici.</a>` : ''}${M.code ? ` Si Modal te demande un code : <b>${h(M.code)}</b>.` : ''}`
+			: M.etape === 'outil' ? (M.codes ? 'Je prépare la liaison (la première fois, environ une minute).' : 'Je prépare la liaison (la première fois, environ une minute), puis Modal s’ouvrira dans ton navigateur.')
 			: M.etape === 'essai' ? 'Modal lit une phrase d’essai avec une de tes voix. La première fois, sa machine se prépare : quelques minutes.'
 			: 'Je dépose chez Modal le programme qui lit tes voix. La première fois, ça prend quelques minutes.';
 		return `<div class="voix-gratuite"><b>Je relie ton compte Modal…</b><p class="note">${etape} Tu peux continuer à utiliser Clap.</p></div>`;
