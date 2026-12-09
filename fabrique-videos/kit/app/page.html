@@ -1451,6 +1451,8 @@ const A = {
 	fermerChat: () => fermerChat(),
 	suggestion: (b) => envoyerMessage(b.dataset.t),
 	lireExtrait: (b) => lireSon(b.dataset.src, b),
+	ecouterChoisie: (b) => { const id = document.getElementById(b.dataset.sel)?.value, x = (E.voix_possibles || []).find((y) => y.id === id);
+		if (!x) return; lireSon(x.clap ? `/voix-gratuites/${encodeURIComponent(x.id)}/extrait.mp3` : x.extrait ? fichier(x.extrait) : '', b); },
 };
 document.addEventListener('click', (ev) => {
 	const b = ev.target.closest('[data-a]'), dansChaine = !!ev.target.closest('.chaine');
@@ -2078,6 +2080,13 @@ async function changerVoixVideo(id, voix) {
 const voixPossibles = () => (E.voix_possibles || []).filter((x) => x.gratuite || E.cle?.enregistree);
 const nomVoixVideo = (v) => ((E.voix_possibles || []).find((x) => x.id === (v.voix_video || E.voix_chaine?.id)) || {}).nom || E.voix_chaine?.nom || 'ta voix';
 const libelleVoix = (x, v) => `${x.nom}${x.role ? ' · ' + x.role : ''}${x.gratuite ? '' : ' · payante'}${x.pour_video === v.id ? ' · créée pour cette vidéo' : ''}`;
+/** 3.09 : les voix de la chaîne d'abord, puis les 50 voix prêtes de Clap, rangées en femmes et en hommes */
+function optionsVoix(choix, v, actuelle) {
+	const o = (x) => `<option value="${h(x.id)}" ${x.id === actuelle ? 'selected' : ''}>${h(libelleVoix(x, v))}</option>`;
+	const groupe = (titre, L) => L.length ? `<optgroup label="${h(titre)}">${L.map(o).join('')}</optgroup>` : '';
+	const C = choix.filter((x) => x.clap), M = choix.filter((x) => !x.clap);
+	return C.length ? groupe('Les voix de ta chaîne', M) + groupe('Les voix de Clap · femmes', C.filter((x) => x.genre === 'femme')) + groupe('Les voix de Clap · hommes', C.filter((x) => x.genre !== 'femme')) : M.map(o).join('');
+}
 function ecouterVoix(L) {
 	const A = L.filter((x) => x.extrait);
 	return A.length ? `<div class="rangee" style="margin-top:6px;gap:6px;flex-wrap:wrap"><small class="note" style="align-self:center">Écouter :</small>${A.map((x) => `<button type="button" class="btn btn-ligne btn-petit" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">▶ ${h(x.nom)}</button>`).join('')}</div>` : '';
@@ -2085,18 +2094,22 @@ function ecouterVoix(L) {
 /** 3.05 « On as plus la possibilité de faire aussi une voix sur chaque video avec une possibilité de décrire ce qu'on veux » :
  *  la voix de cette vidéo, prise parmi toutes celles de la chaîne, ou décrite et créée pour elle (gratuite sur l'ordinateur,
  *  ou 3 voix ElevenLabs au prix affiché). Il écoute avant de choisir ; la voix choisie ne lit que cette vidéo. */
+/** 3.09 : la fabrication de voix est cachée (« on enlève la fabrication de voix avec qwen, on le fera plus tard ») : l'atelier, « Décris
+ * ta voix » (gratuite ou ElevenLabs), « Une nouvelle, créée pour ce rôle » et « Créer une voix en plus ». Leur code reste ; les 50
+ * voix prêtes de Clap et « Ta propre voix » restent. */
+const CREER_VOIX = false;
 function blocVoixVideo(v, apres) {
 	const P = voixPossibles(), actuelle = v.voix_video || E.voix_chaine?.id, nom = nomVoixVideo(v);
 	const occupe = clapDemandesVideo(E, v.id).length > 0 || postes().some((p) => p.travail?.video === v.id);
 	const choix = apres ? P.filter((x) => x.id !== actuelle) : P;
-	let s = `<div class="bloc"><h2>${apres ? 'Une autre voix' : 'La voix de cette vidéo'}</h2>`;
+	let s = `<div class="bloc"><h2>${apres ? 'Refaire avec une nouvelle voix' : 'La voix de cette vidéo'}</h2>`;
 	s += apres ? `<p class="note">Cette vidéo est lue par <b>${h(nom)}</b>. Tu peux la faire relire par une autre voix : l’ancienne est gardée de côté, puis je remonte et je recontrôle la vidéo. Une voix gratuite part aussitôt ; une voix ElevenLabs attend « Je paie la voix », avec son prix.</p>`
 		: `<p class="note">${v.voix_a_la_main && v.voix_a_la_main === v.voix_video ? 'C’est toi qui l’as choisie.' : 'Je l’ai choisie pour ce type de vidéo.'} Tu peux en prendre une autre avant de fabriquer la voix : elle ne lira que cette vidéo.</p>`;
 	if (choix.length) {
-		s += `<label class="ch">${apres ? 'Nouvelle voix' : 'Voix'} <select class="champ" id="nv_${h(v.id)}" ${apres ? '' : `onchange="A.voixVideo('${h(v.id)}', this.value)"`}>${!apres && !choix.some((x) => x.id === actuelle) ? `<option value="" selected>${h(nom)}</option>` : ''}${choix.map((x) => `<option value="${h(x.id)}" ${!apres && x.id === actuelle ? 'selected' : ''}>${h(libelleVoix(x, v))}</option>`).join('')}</select></label>${ecouterVoix(choix)}`;
-		if (apres) s += `<div class="rangee" style="margin-top:8px"><button type="button" class="btn btn-discret btn-petit" data-a="changerVoix" data-id="${h(v.id)}" ${occupe ? 'disabled' : ''}>Changer de voix</button>${occupe ? '<small class="note">Possible dès que Clap a fini son travail sur cette vidéo.</small>' : ''}</div>`;
+		s += `<label class="ch">${apres ? 'Nouvelle voix' : 'Voix'} <select class="champ" id="nv_${h(v.id)}" ${apres ? '' : `onchange="A.voixVideo('${h(v.id)}', this.value)"`}>${!apres && !choix.some((x) => x.id === actuelle) ? `<option value="" selected>${h(nom)}</option>` : ''}${optionsVoix(choix, v, apres ? null : actuelle)}</select></label>${ecouterVoix(choix.filter((x) => !x.clap))}${choix.some((x) => x.clap) ? `<button type="button" class="btn btn-ligne btn-petit" style="margin-top:6px" data-a="ecouterChoisie" data-sel="nv_${h(v.id)}">▶ Écouter la voix choisie</button>` : ''}`;
+		if (apres) s += `<div class="rangee" style="margin-top:8px"><button type="button" class="btn btn-discret btn-petit" data-a="changerVoix" data-id="${h(v.id)}" ${occupe ? 'disabled' : ''}>Refaire avec cette voix</button>${occupe ? '<small class="note">Possible dès que Clap a fini son travail sur cette vidéo.</small>' : ''}</div>`;
 	}
-	return s + blocDecrireVoix(v, apres, occupe) + '</div>';
+	return s + (CREER_VOIX ? blocDecrireVoix(v, apres, occupe) : '') + '</div>';
 }
 /** 3.05 : « Ou décris la voix que tu veux » : une voix gratuite créée sur l'ordinateur, ou 3 voix ElevenLabs (payantes, prix sur
  *  le bouton) ; celles créées pour cette vidéo s'écoutent ici, et il prend celle qui lui plaît */
@@ -2583,10 +2596,10 @@ function blocVoixGratuite(court) {
 	return `<div class="voix-gratuite"><div class="rangee"><b>La voix gratuite est installée</b><span class="puce vert">gratuit</span></div>
 		<p class="note">${V.appareil === 'carte' ? 'Elle tourne sur ta carte graphique.' : 'Elle tourne sur le processeur de ton ordinateur.'}${V.vitesse ? ` Une voix de 40 secondes : ${tempsVoix(40)}.` : ''}${V.cosy?.prete ? ' Elle joue le ton de tes histoires : elle chuchote, crie, se réjouit ou s’attriste quand le texte le demande.' : ''}</p>
 		${blocCosy(V)}
-		${atelierVoix()}
-		<details class="texte"><summary>Ou décris-la avec tes mots</summary><div style="display:grid;gap:10px;margin-top:10px">
+		${CREER_VOIX ? atelierVoix() : ''}
+		${CREER_VOIX ? `<details class="texte"><summary>Ou décris-la avec tes mots</summary><div style="display:grid;gap:10px;margin-top:10px">
 			<label class="ch">La voix que tu imagines<input class="champ" data-g="vg_idee" value="${h(val('vg_idee', ''))}" placeholder="Par exemple : une vieille dame qui chuchote, un commentateur sportif survolté"></label>
-			${choixNombreVoix()}${attente('voix_gratuites')}</div></details>
+			${choixNombreVoix()}${attente('voix_gratuites')}</div></details>` : ''}
 		${blocMaVoix()}</div>`;
 }
 /** l'atelier de la voix : le client clique ce qu'il veut, Clap écrit la consigne et la phrase d'essai jouée qui vont avec */
@@ -2683,8 +2696,8 @@ function panneauTroupe() {
 	if (!E.voix_gratuite && !(E.troupe || []).length) return '';
 	const T = E.troupe || [], enCreation = enCours().some((d) => d.type === 'troupe_voix');
 	let s = `<div class="panneau"><h2>Ta troupe de voix</h2><p class="sous">Une seule voix ne sait pas tout jouer : ta chaîne a ses voix gratuites (4 au départ, 2 femmes et 2 hommes), chacune pour ses types de vidéos. Le même type de vidéo garde toujours la même voix, pour que tes abonnés la reconnaissent. Remplace une voix par une nouvelle ou par une voix de Clap, ou agrandis ta troupe.</p>`;
-	s += T.map((x) => `<div class="voix">${x.extrait ? `<button type="button" class="lecture" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button>` : `<button type="button" class="lecture" disabled>${ICONE_LIRE}</button>`}<div style="min-width:0"><b>${h(x.nom)}</b> <span class="puce">${x.genre === 'femme' ? 'femme' : 'homme'}</span><p class="note">${h(x.role || x.description || '')}${(x.categories || []).length ? ' · ' + h(x.categories.map((k) => cat(k)?.[1] || k).join(', ')) : (x.styles || []).length ? ' · ' + h(x.styles.map((k) => sty(k)?.[2] || k).join(', ')) : ''}</p></div><div class="rangee" style="grid-column:1/-1"><button type="button" class="btn btn-ligne btn-petit" data-a="remplacerVoixTroupe" data-id="${h(x.id)}" ${enCreation ? 'disabled' : ''}>Une nouvelle, créée pour ce rôle</button><button type="button" class="btn btn-ligne btn-petit" data-a="troupeChoisir" data-v="${h(x.id)}" aria-pressed="${G.troupeChoix === x.id}">Une voix de Clap</button></div>${G.troupeChoix === x.id ? choixVoixClap(x.id, x.genre) : ''}</div>`).join('');
-	if (T.length) s += `<p class="note groupe-voix">Agrandir ma troupe${T.length >= 8 ? ' (8 voix au plus)' : ''}</p>${T.length < 8 ? `<div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="troupeChoisir" data-v="ajouter" aria-pressed="${G.troupeChoix === 'ajouter'}">Ajouter une voix de Clap</button><button type="button" class="btn btn-ligne btn-petit" data-a="troupeCreerEnPlus" ${enCreation ? 'disabled' : ''}>Créer une voix en plus · gratuit</button></div>${G.troupeChoix === 'ajouter' ? choixVoixClap('ajouter') : ''}` : ''}`;
+	s += T.map((x) => `<div class="voix">${x.extrait ? `<button type="button" class="lecture" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button>` : `<button type="button" class="lecture" disabled>${ICONE_LIRE}</button>`}<div style="min-width:0"><b>${h(x.nom)}</b> <span class="puce">${x.genre === 'femme' ? 'femme' : 'homme'}</span><p class="note">${h(x.role || x.description || '')}${(x.categories || []).length ? ' · ' + h(x.categories.map((k) => cat(k)?.[1] || k).join(', ')) : (x.styles || []).length ? ' · ' + h(x.styles.map((k) => sty(k)?.[2] || k).join(', ')) : ''}</p></div><div class="rangee" style="grid-column:1/-1">${CREER_VOIX ? `<button type="button" class="btn btn-ligne btn-petit" data-a="remplacerVoixTroupe" data-id="${h(x.id)}" ${enCreation ? 'disabled' : ''}>Une nouvelle, créée pour ce rôle</button>` : ''}<button type="button" class="btn btn-ligne btn-petit" data-a="troupeChoisir" data-v="${h(x.id)}" aria-pressed="${G.troupeChoix === x.id}">Une voix de Clap</button></div>${G.troupeChoix === x.id ? choixVoixClap(x.id, x.genre) : ''}</div>`).join('');
+	if (T.length) s += `<p class="note groupe-voix">Agrandir ma troupe${T.length >= 8 ? ' (8 voix au plus)' : ''}</p>${T.length < 8 ? `<div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="troupeChoisir" data-v="ajouter" aria-pressed="${G.troupeChoix === 'ajouter'}">Ajouter une voix de Clap</button>${CREER_VOIX ? `<button type="button" class="btn btn-ligne btn-petit" data-a="troupeCreerEnPlus" ${enCreation ? 'disabled' : ''}>Créer une voix en plus · gratuit</button>` : ''}</div>${G.troupeChoix === 'ajouter' ? choixVoixClap('ajouter') : ''}` : ''}`;
 	if (!T.length && !enCreation) s += `<button type="button" class="btn btn-craie btn-petit" data-a="creerTroupe" style="justify-self:start">Créer ma troupe de voix · gratuit</button><p class="note">${(E.langue || 'fr') === 'fr' ? 'Je les choisis parmi les voix prêtes de Clap : ta troupe est là en quelques minutes, et tes vidéos continuent de s’écrire pendant ce temps.' : 'Je les crée sur ton ordinateur, dans la langue de ta chaîne : compte un moment pour chacune ; tes vidéos continuent de s’écrire pendant ce temps.'}</p>`;
 	return s + attente('troupe_voix') + '</div>';
 }
@@ -2719,7 +2732,7 @@ function coulVideos() {
 		${groupesVoix(VP).map(([titre, L]) => `<p class="note groupe-voix">${titre}</p>` + L.map((x) => `<div class="cle">${x.extrait ? `<button type="button" class="lecture petite" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button>` : ''}<span style="flex:1;min-width:0"><b>${h(x.nom)}</b>${x.moteur === 'qwen' ? ' <span class="puce vert">gratuite</span>' : ''}<br><small class="note">${h(x.description || '')}${x.extrait ? '' : ' · extrait payant, environ 0,03 €'}</small></span>${x.extrait ? '' : `<button type="button" class="btn btn-ligne btn-petit" data-a="extraitPayant" data-id="${h(x.id)}" data-nom="${h(x.nom)}">Extrait · 0,03 €</button>`}<button type="button" class="btn btn-discret btn-petit" data-a="choisirVoix" data-id="${h(x.id)}">Prendre</button>${boutonSupprimerVoix(x)}</div>`).join('')).join('')}
 		${(E.voix_catalogue || []).length && !troupe ? `<details class="texte"><summary>Toutes les voix gratuites de Clap (${E.voix_catalogue.length})</summary><div style="display:grid;gap:8px;margin-top:10px">${E.voix_catalogue.map((x) => `<div class="cle"><button type="button" class="lecture petite" data-a="lireExtrait" data-src="/voix-gratuites/${encodeURIComponent(x.id)}/extrait.mp3" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button><span style="flex:1;min-width:0"><b>${h(x.nom)}</b><br><small class="note">${h(x.description)} Pour : ${h(x.pour || '')}.</small></span>${vc?.id === x.id ? '<span class="puce vert">la tienne</span>' : `<button type="button" class="btn btn-discret btn-petit" data-a="choisirVoix" data-id="${h(x.id)}">Prendre</button>`}</div>`).join('')}</div></details>` : ''}
 		${blocVoixGratuite()}
-		${E.cle?.enregistree ? `<p class="sous">Les voix ElevenLabs de ta bibliothèque (payantes), avec leur extrait gratuit.</p><button type="button" class="btn btn-ligne btn-petit" data-a="autresVoix" style="justify-self:start">Écouter d’autres voix ElevenLabs · gratuit</button>${blocVoixSurMesure()}` : ''}${attente(['autres_voix', 'choisir_voix', 'extrait_voix', 'dessiner_voix', 'garder_voix'])}
+		${E.cle?.enregistree ? `<p class="sous">Les voix ElevenLabs de ta bibliothèque (payantes), avec leur extrait gratuit.</p><button type="button" class="btn btn-ligne btn-petit" data-a="autresVoix" style="justify-self:start">Écouter d’autres voix ElevenLabs · gratuit</button>${CREER_VOIX ? blocVoixSurMesure() : ''}` : ''}${attente(['autres_voix', 'choisir_voix', 'extrait_voix', 'dessiner_voix', 'garder_voix'])}
 		<p class="note" style="margin-top:6px">La durée de mes vidéos</p><div class="puces">${DUREES.map(([k, n, t, sec]) => `<button type="button" data-a="choisirDuree" data-v="${k}" aria-pressed="${(E.duree_videos || 'courte') === k}">${n} · ${t} · ${E.voix_gratuite ? 'voix gratuite' : `voix ≈ ${euros(Math.max(0.05, (sec * 21 / 1000) * (E.prix_1000 || 0.3)))}`}</button>`).join('')}</div>
 		<p class="note">${NOTE_DUREES_LONGUES}</p></div>
 	<div class="panneau"><h2>La musique</h2><p class="sous">Pour chaque vidéo, je compose une musique nouvelle, que personne n’a jamais entendue, à la durée exacte de la vidéo : elle monte au moment fort, se tait quand tu réfléchis à un quiz et finit pile sur la chute. Gratuit, libre de droits. Je choisis l’ambiance selon le ton de chaque vidéo ; ta préférée passe le plus souvent. Écoute un exemple de chaque ambiance (chaque vidéo aura la sienne, différente).</p>

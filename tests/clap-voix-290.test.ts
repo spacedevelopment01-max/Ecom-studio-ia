@@ -486,7 +486,7 @@ describe("« Changer de voix » sur une vidéo déjà montée (2.93)", () => {
     }
   });
   it("la carte montre « Changer de voix » avec les voix de la troupe à écouter", () => {
-    expect(H8).toContain("data-a=\"changerVoix\" data-id=\"${h(v.id)}\" ${occupe ? 'disabled' : ''}>Changer de voix</button>");
+    expect(H8).toContain("data-a=\"changerVoix\" data-id=\"${h(v.id)}\" ${occupe ? 'disabled' : ''}>Refaire avec cette voix</button>");
     expect(H8.split("blocMusique(v) + blocChangerVoix(v)").length - 1 + H8.split("${blocMusique(v)}${blocChangerVoix(v)}").length - 1).toBe(3);
     expect(H8).toContain("poster('/api/changer-voix', {video: id, voix: vx.id})");
     expect(S8).toContain("routes['POST /api/changer-voix']");

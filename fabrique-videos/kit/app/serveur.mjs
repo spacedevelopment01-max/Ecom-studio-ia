@@ -1834,13 +1834,16 @@ function supprimerVoix(c, id) {
 /** les voix qu'une vidéo peut prendre : {id, nom, description, extrait, gratuite} */
 function voixPossibles(c, e) {
 	const L = [], vu = new Set();
-	const ajouter = (x, gratuite) => { if (!x?.id || vu.has(x.id)) return; vu.add(x.id); L.push({id: x.id, nom: x.nom || x.id, description: x.description || '', extrait: x.extrait || null, role: x.role || null, gratuite, pour_video: x.pour_video || null}); };
+	const ajouter = (x, gratuite) => { if (!x?.id || vu.has(x.id)) return; vu.add(x.id); L.push({id: x.id, nom: x.nom || x.id, description: x.description || '', extrait: x.extrait || null, role: x.role || null, gratuite, pour_video: x.pour_video || null, ...(x.clap ? {clap: true, genre: x.genre} : {})}); };
 	for (const x of e.troupe || []) ajouter(x, true);
 	if (e.voix_chaine) ajouter(e.voix_chaine, e.voix_chaine.moteur === 'qwen');
 	for (const x of e.voix_proposees || []) {
 		if (x.moteur === 'qwen') { if (/^[qs]-[a-z0-9-]{2,80}$/.test(x.id) && fs.existsSync(path.join(dossier(c), 'voix', x.id, 'voix.json'))) ajouter(x, true); }
 		else if (/^[A-Za-z0-9]{8,40}$/.test(x.id)) ajouter(x, false);   // une voix ElevenLabs (sa bibliothèque, ou sur mesure gardée)
 	}
+	// 3.09 : les 50 voix prêtes de Clap (en français) : toute vidéo peut en prendre une, même montée (« Refaire avec une nouvelle
+	// voix ») ; la voix gratuite la range toute seule dans la chaîne au moment de lire (voix_libre.preparer_voix)
+	if ((reglagesDe(c).langue || 'fr') === 'fr') for (const x of catalogueVoix()) ajouter({...x, role: x.pour, extrait: null, clap: true}, true);
 	return L;
 }
 /** 3.05 : une voix sur mesure gardée pour une vidéo la lit : avant sa voix, elle est choisie (prix recalculé) ; une vidéo déjà

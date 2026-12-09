@@ -21,11 +21,12 @@ function monter(etat: any) {
   const routes: any = {}, res: any = {}, prix: string[] = [];
   const P = { clapSansVoix: (v: any) => !!v.sans_voix, clapMontee: (v: any) => !!v?.video?.fichier, clapPendante: (x: any) => ["en_attente", "en_cours"].includes(x.statut) };
   const o = new Function("routes", "corpsJson", "compteDe", "lire", "envoyer", "path", "dossier", "json", "fs", "ecrireJson", "modifier", "voixSurDisque",
-    "prixVoixVideo", "P", "idSur", "chef", "voixPayee", "journal", "nouvelId",
+    "prixVoixVideo", "P", "idSur", "chef", "voixPayee", "journal", "nouvelId", "reglagesDe", "catalogueVoix",
     bloc + "\nreturn {voixPossibles, poserVoixVideo, voixGardeePourVideo, changerVoix};")(
     routes, async (r: any) => r.corps, (x: string) => x, () => etat, (_r: any, code: number, corps: string) => { res.code = code; res.corps = JSON.parse(corps); },
     path, () => d, lireJ, fs, ecrireJ, (_c: string, f: any) => f(etat), (_c: string, id: string) => (etat.videos[id]?.disque ? "x" : null),
-    (_c: string, id: string) => prix.push(id), P, (x: string) => /^[a-z0-9-]+$/.test(x), { postes: new Map() }, (_c: string, v: any) => !!v.voix, () => {}, () => "d1");
+    (_c: string, id: string) => prix.push(id), P, (x: string) => /^[a-z0-9-]+$/.test(x), { postes: new Map() }, (_c: string, v: any) => !!v.voix, () => {}, () => "d1",
+    () => ({ langue: etat.langue }), () => (etat.langue === "fr" ? [{ id: "q-pirate", nom: "Le pirate", genre: "homme", pour: "Aventures" }] : []));
   const voix = (id: string) => ecrireJ(path.join(d, "voix", id, "voix.json"), { moteur: "qwen" });
   const reglages = (id: string) => lireJ(path.join(d, "videos", id, "reglages.json"), null)?.voix;
   return { ...o, routes, res, prix, d, voix, reglages };
@@ -48,6 +49,16 @@ describe("3.05 : toutes les voix de la chaîne, pour chaque vidéo", () => {
     const L = m.voixPossibles("c", etatDe());
     expect(L.map((x: any) => [x.id, x.gratuite, x.pour_video])).toEqual([["q-anna", true, null], ["q-grand-mere", true, "v1"], ["AbCdEf123456", false, "v1"]]);
     expect(S).toContain("e.voix_possibles = voixPossibles(c, e);");
+  });
+  it("3.09 : en français, les 50 voix de Clap s'ajoutent, et une vidéo montée peut être refaite avec l'une d'elles", () => {
+    const etat = { ...etatDe(), langue: "fr" }, m = monter(etat);
+    const L = m.voixPossibles("c", etat);
+    expect(L.at(-1)).toEqual({ id: "q-pirate", nom: "Le pirate", description: "", extrait: null, role: "Aventures", gratuite: true, pour_video: null, clap: true, genre: "homme" });
+    expect(m.changerVoix("c", "v2", "q-pirate")).toEqual({ ok: true, nom: "Le pirate", gratuite: true });
+    expect(m.reglages("v2")).toEqual({ id: "q-pirate", nom: "Le pirate", moteur: "qwen" });
+    expect(etat.demandes.at(-1)).toMatchObject({ type: "payer_voix", video: "v2", prix: 0, source: "changer_voix" });
+    expect(H).toContain("groupe('Les voix de Clap · femmes', C.filter((x) => x.genre === 'femme'))");
+    expect(H).toContain(">Refaire avec cette voix</button>");
   });
   it("avant la voix : une voix gratuite la lit à 0 € ; une voix ElevenLabs sans moteur, son prix recalculé sans rien payer ; son choix est noté", async () => {
     const etat = etatDe(), m = monter(etat); m.voix("q-grand-mere");
@@ -104,7 +115,8 @@ describe("3.05 : la salle de montage", () => {
     expect(H).toContain("\treturn blocVoixVideo(v, true);");
     expect(H).toContain("const voixPossibles = () => (E.voix_possibles || []).filter((x) => x.gratuite || E.cle?.enregistree);");
     expect(H).toContain("${x.gratuite ? '' : ' · payante'}${x.pour_video === v.id ? ' · créée pour cette vidéo' : ''}");
-    expect(H).toContain("${ecouterVoix(choix)}");
+    expect(H).toContain("${ecouterVoix(choix.filter((x) => !x.clap))}");
+    expect(H).toContain('data-a="ecouterChoisie" data-sel="nv_${h(v.id)}">▶ Écouter la voix choisie</button>');
   });
   it("« Ou décris la voix que tu veux » : une voix gratuite, ou 3 voix ElevenLabs avec le prix sur le bouton et un « Oui » qui vaut accord", () => {
     expect(H).toContain("<summary>Ou décris la voix que tu veux pour cette vidéo</summary>");
