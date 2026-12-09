@@ -124,3 +124,31 @@ describe("la fabrication de voix est cachée, « Ta propre voix » reste", () =>
     expect(H).toMatch(/\$\{CREER_VOIX \? atelierVoix\(\) : ''\}[\s\S]{0,900}\$\{blocMaVoix\(\)\}/);
   });
 });
+
+describe("les chaînes qui existent passent sur les nouvelles voix au démarrage", () => {
+  it("une voix prête plus ancienne est reprise, la troupe et la voix de la chaîne prennent son nouveau nom ; une voix créée pour la chaîne ne bouge pas", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-309-"));
+    const lireJ = (f: string, x: any) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return x; } };
+    const ecrireJ = (f: string, o: any) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(o)); };
+    ecrireJ(path.join(d, "voix", "q-mamie", "voix.json"), { moteur: "qwen", catalogue: true, version: 3, nom: "La mamie" });
+    ecrireJ(path.join(d, "voix", "q-pirate", "voix.json"), { moteur: "qwen", nom: "Mon pirate à moi" });   // créée pour la chaîne avant 3.09
+    ecrireJ(path.join(d, "voix", "q-conteur", "voix.json"), { moteur: "qwen", catalogue: true, version: 4, nom: "Le conteur du soir" });
+    ecrireJ(path.join(d, "reglages.json"), { voix: { id: "q-mamie", nom: "La mamie", moteur: "qwen" } });
+    const etat: any = { troupe: [{ id: "q-mamie", nom: "La mamie", genre: "femme" }, { id: "q-pirate", nom: "Mon pirate à moi" }],
+      voix_chaine: { id: "q-mamie", nom: "La mamie", moteur: "qwen" }, voix_proposees: [{ id: "AbCdEf123456", nom: "Paul" }] };
+    const ranges: string[] = [];
+    const cat = [{ id: "q-mamie", nom: "La confidente", description: "Femme, la trentaine", genre: "femme", version: 4 },
+      { id: "q-pirate", nom: "Le pirate", description: "Homme", genre: "homme", version: 4 }, { id: "q-conteur", nom: "Le conteur du soir", version: 4 }];
+    const bloc = S.slice(S.indexOf("function voixClapAJour("), S.indexOf("function voixClapAJourPartout("));
+    const f = new Function("catalogueVoix", "dossier", "json", "fs", "path", "rangerCatalogue", "modifier", "ecrireJson", "journal", bloc + "\nreturn voixClapAJour;")(
+      () => cat, () => d, lireJ, fs, path, (_c: string, id: string) => ranges.push(id), (_c: string, g: any) => g(etat), ecrireJ, () => {});
+    expect(f("c")).toBe(1);
+    expect(ranges).toEqual(["q-mamie"]);
+    expect(etat.troupe).toEqual([{ id: "q-mamie", nom: "La confidente", description: "Femme, la trentaine", genre: "femme", extrait: "voix/q-mamie/extrait.mp3" }, { id: "q-pirate", nom: "Mon pirate à moi" }]);
+    expect(etat.voix_chaine.nom).toBe("La confidente");
+    expect(etat.voix_proposees).toEqual([{ id: "AbCdEf123456", nom: "Paul" }]);
+    expect(lireJ(path.join(d, "reglages.json"), null).voix.nom).toBe("La confidente");
+    expect(S).toContain("\tnettoyerTours();\n\tvoixClapAJourPartout();");
+    fs.rmSync(d, { recursive: true, force: true });
+  });
+});

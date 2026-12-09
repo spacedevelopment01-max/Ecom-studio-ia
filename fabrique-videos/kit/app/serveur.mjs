@@ -2318,6 +2318,32 @@ function rangerCatalogue(c, id) {
 		...(x.version ? {version: x.version} : {}), ...(reglages ? {reglages} : {}), ...(avant.regle_le ? {regle_le: avant.regle_le} : {})});
 	return {id, nom: x.nom, description: x.description, extrait: `voix/${id}/extrait.mp3`, moteur: 'qwen', gratuite: true};
 }
+/** 3.09 : les chaînes qui existent passent sur les nouvelles voix prêtes de Clap dès le démarrage : chaque voix prête rangée dans
+ *  la chaîne avant sa nouvelle version reprend la nouvelle (son extrait à écouter, son enregistrement, son nom), et la troupe, la
+ *  voix de la chaîne et les voix proposées prennent son nouveau nom. Une voix créée pour la chaîne (sans `catalogue`) ne bouge
+ *  pas ; les vidéos déjà faites gardent leur voix (le client peut les refaire avec une nouvelle). Rend le nombre de voix reprises. */
+function voixClapAJour(c) {
+	const C = new Map(catalogueVoix().map((x) => [x.id, x])), D = path.join(dossier(c), 'voix'), siennes = new Set();
+	let n = 0;
+	for (const id of (() => { try { return fs.readdirSync(D); } catch { return []; } })()) {
+		const x = C.get(id), f = json(path.join(D, id, 'voix.json'), null);
+		if (!x || !f) continue;
+		if (!f.catalogue) { siennes.add(id); continue; }
+		if ((f.version || 0) < (x.version || 0)) { try { rangerCatalogue(c, id); n++; } catch (e) { journal('voix prête non reprise', c, id, String(e)); } }
+	}
+	const neuve = (y) => { const x = y && C.get(y.id); return x && !siennes.has(y.id) && (y.moteur === 'qwen' || y.gratuite || !y.moteur) ? x : null; };
+	modifier(c, (e) => {
+		for (const y of e.troupe || []) { const x = neuve(y); if (x) Object.assign(y, {nom: x.nom, description: x.description, genre: x.genre, extrait: `voix/${y.id}/extrait.mp3`}); }
+		for (const y of e.voix_proposees || []) { const x = neuve(y); if (x) Object.assign(y, {nom: x.nom, description: x.description, extrait: `voix/${y.id}/extrait.mp3`}); }
+		const x = neuve(e.voix_chaine); if (x) e.voix_chaine.nom = x.nom;
+	});
+	const fr = path.join(dossier(c), 'reglages.json'), rg = json(fr, null), xr = rg?.voix?.moteur === 'qwen' && neuve(rg.voix);
+	if (xr && rg.voix.nom !== xr.nom) { rg.voix.nom = xr.nom; ecrireJson(fr, rg); }
+	return n;
+}
+function voixClapAJourPartout() {
+	for (const c of liste().comptes) { try { const n = voixClapAJour(c.id); if (n) journal('3.09 : voix prêtes reprises', c.id, n); } catch (e) { journal('3.09 : voix prêtes', c.id, String(e)); } }
+}
 /** « Ma propre voix » : l'enregistrement du client devient une voix gratuite de sa chaîne (outils/voix_libre.py --ma-voix) */
 // ——— l'atelier de la voix : le client choisit en cliquant (genre, âge, timbre, grain, ton, énergie, débit, tics, accent) ;
 // outils/voix_atelier.py en tire la consigne et une phrase d'essai jouée, puis crée la voix gratuite, sans Claude ———
@@ -2939,6 +2965,7 @@ const serveur = http.createServer(async (req, res) => {
 }).listen(PORT, '127.0.0.1', () => {
 	pret = true;
 	nettoyerTours();
+	voixClapAJourPartout();
 	// ce qu'une nouvelle version fabrique ou installe en plus de l'installation d'origine (sons d'ambiance, Pillow), en arrière-plan ;
 	// puis le moteur vidéo est contrôlé (et réparé si besoin), à chaque démarrage : rapide quand rien n'a changé
 	moteur.travail = 'reparation'; moteur.depuis = new Date().toISOString();
