@@ -93,3 +93,14 @@ bruitage seulement pour ce qu'on voit faire du bruit (la mer, le vent, une porte
   ses nervures disparaissent ; garde les détails pour les dessins en grand.
 - Une `sortie` qui plonge dans un vide : vise toujours un point du dessin (`sortieVers`).
 - Un lavis dont la zone n'est pas fermée : la couleur déborde. Ferme le chemin (`Z`) ou fais un chemin de lavis à part.
+
+## Leçons de l'essai « Les frites en forme de petits poissons » (jugé 6/10)
+- **Le vrai débat est la pépite** : quand les spécialistes ne sont pas d'accord (la frite belge ou parisienne ?), ce
+  désaccord porte la vidéo, avec les deux camps nommés et leurs preuves ; jamais seulement la légende puis « un historien
+  en doute ».
+- **Des repères concrets** : une date, un lieu, un nom (« vers 1680, à Namur ») ; jamais « à cette époque » sans date.
+- **Jamais une page presque vide ou presque noire** pendant qu'on change de page : la page suivante arrive déjà dessinée
+  aux trois quarts, comme l'image 0.
+- **La chute tient la promesse** : après une légende contestée, la fin dit ce qu'on sait vraiment, avec une image qui
+  fait sourire, jamais une phrase molle (« tu vas regarder tes frites autrement »).
+

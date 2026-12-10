@@ -514,6 +514,7 @@ par un autre agent qui ne l'a pas faite et ne reçoit que les planches, la couve
 | dossier | affaires criminelles, le Mary Celeste | 36,0 s | 6,5 / 10 | vers 8 s : une carte bleue sans nom ; l'accroche donne déjà l'explication |
 | peur | affaires criminelles, l'homme de Somerton | 34,0 s | 6 / 10 | vers 9 s : la date et le lieu après une liste ; les pièces les plus fortes (le code, la cause de la mort, le nom de 2022) manquent |
 | emojis | quiz du monde, deviner le pays par sa fête | 37,0 s | 6 / 10 | vers 2 à 3 s : la voix redit l'accroche puis le défi, et les deux premières devinettes sont trop faciles |
+| dessinvie | saveurs et histoire, les frites en forme de petits poissons | 32,0 s | 6 / 10 | vers 4 à 5 s : page pâle presque vide et « d'après une légende » qui fait retomber l'enjeu ; le vrai débat (frite belge ou parisienne) manque |
 
 Ce que ces trois vidéos ont appris à Clap (corrigé, avec contrôles automatiques) :
 - **Quiz** :

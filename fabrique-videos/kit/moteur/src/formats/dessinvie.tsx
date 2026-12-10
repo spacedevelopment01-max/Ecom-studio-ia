@@ -355,11 +355,12 @@ export const SousTitresDv: React.FC<{y?: number; taille?: number}> = ({y = 1500,
 	const k0 = entreA(tv, g[0].s - 0.05, g[0].s + 0.15);
 	return (
 		<div style={{position: 'absolute', left: 0, right: 0, top: y, display: 'flex', justifyContent: 'center', pointerEvents: 'none'}}>
-			<div style={{maxWidth: 960, textAlign: 'center', lineHeight: 1.12, opacity: k0, transform: `translateY(${(1 - k0) * 10}px)`}}>
+			{/* essai « frites » (juge : sous-titres gris sur beige, illisibles) : une plaque sous les mots, et les mots à venir bien visibles */}
+			<div style={{maxWidth: 960, textAlign: 'center', lineHeight: 1.12, opacity: k0, transform: `translateY(${(1 - k0) * 10}px)`, background: pap.nuit ? 'rgba(6,10,20,.62)' : 'rgba(255,252,244,.82)', borderRadius: 26, padding: '10px 26px'}}>
 				{g.map((m, k) => {
 					const dit = tv >= m.s - 0.04 && tv <= m.e + 0.05, vu = tv >= m.s - 0.04;
 					return (
-						<span key={k} style={{display: 'inline-block', margin: `0 ${taille * 0.16}px`, fontFamily: CALADEA, fontStyle: 'italic', fontWeight: 700, fontSize: taille, color: dit ? pap.accent : pap.encre, opacity: vu ? 1 : 0.35, textShadow: pap.nuit ? '0 2px 14px rgba(0,0,0,.6)' : `0 0 18px ${pap.papier}, 0 0 8px ${pap.papier}`}}>
+						<span key={k} style={{display: 'inline-block', margin: `0 ${taille * 0.16}px`, fontFamily: CALADEA, fontStyle: 'italic', fontWeight: 700, fontSize: taille, color: dit ? pap.accent : pap.encre, opacity: vu ? 1 : 0.6, textShadow: pap.nuit ? '0 2px 14px rgba(0,0,0,.6)' : `0 0 18px ${pap.papier}, 0 0 8px ${pap.papier}`}}>
 							{m.w.replace(/[,:;]$/, '')}
 						</span>
 					);

@@ -392,3 +392,16 @@ print('pays' in v.GENRES_DEVINETTE, 'saint' in v.GENRES_DEVINETTE)
     expect(lire("recettes/demande.md")).toContain("« prévu » compte aussi les idées qui attendent");
   });
 });
+
+describe("Après le juge de l'essai « Le dessin qui prend vie »", () => {
+  it("les sous-titres du dessin qui prend vie se lisent sur le papier clair", () => {
+    const f = lire("moteur/src/formats/dessinvie.tsx");
+    expect(f).toContain("background: pap.nuit ? 'rgba(6,10,20,.62)' : 'rgba(255,252,244,.82)'");
+    expect(f).toContain("opacity: vu ? 1 : 0.6,");
+  });
+  it("la recette garde les leçons du juge", () => {
+    const r = lire("recettes/styles/dessinvie.md");
+    expect(r).toContain("**Le vrai débat est la pépite**");
+    expect(r).toContain("**Jamais une page presque vide ou presque noire**");
+  });
+});
