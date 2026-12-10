@@ -3,11 +3,10 @@
 import React, {useMemo} from 'react';
 import {AbsoluteFill} from 'remotion';
 import {geoMercator, geoPath, geoInterpolate} from 'd3-geo';
-import {feature} from 'topojson-client';
-import monde from 'world-atlas/countries-50m.json';
+import {PAYS_GEO} from './pays';
 import {INTER, useT, entre, ressort} from './base';
 
-const PAYS: any[] = (feature(monde as any, (monde as any).objects.countries) as any).features;
+const PAYS: any[] = PAYS_GEO;   // la Crimée avec l'Ukraine (formats/pays.ts)
 type Point = {nom: string; lon: number; lat: number; t?: number};
 export const Carte: React.FC<{centre: [number, number]; zoom?: number; zoomFin?: number; duree?: number; pays?: string[]; couleur?: string; trajet?: [number, number][]; trajetDebut?: number; trajetDuree?: number; points?: Point[]; titre?: string}> = ({centre, zoom = 1, zoomFin, duree = 6, pays = [], couleur = '#ffc23f', trajet, trajetDebut = 0.8, trajetDuree = 3, points = [], titre}) => {
 	const t = useT();
@@ -46,7 +45,7 @@ export const Carte: React.FC<{centre: [number, number]; zoom?: number; zoomFin?:
 					</g>;
 				})}
 			</svg>
-			{titre && <AbsoluteFill style={{alignItems: 'center', paddingTop: 170}}><div style={{background: 'rgba(0,0,0,.6)', borderRadius: 28, padding: '18px 36px', fontFamily: INTER, fontWeight: 900, fontSize: 60, color: '#fff', opacity: entre(t, 0, 0.4)}}>{titre}</div></AbsoluteFill>}
+			{titre && <AbsoluteFill style={{alignItems: 'center', paddingTop: 190}}><div style={{background: 'rgba(0,0,0,.6)', borderRadius: 28, padding: '18px 36px', fontFamily: INTER, fontWeight: 900, fontSize: 60, color: '#fff', opacity: entre(t, 0, 0.4)}}>{titre}</div></AbsoluteFill>}
 		</AbsoluteFill>
 	);
 };

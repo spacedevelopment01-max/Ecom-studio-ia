@@ -43,7 +43,8 @@ const Question: React.FC<{texte: string; accent?: string; kicker?: string; debut
 	const br = (s: string) => insec(s).split('\n').map((x, j) => <React.Fragment key={j}>{j > 0 && <br />}{x}</React.Fragment>);
 	const c = clair ? '#0b2544' : '#fff';
 	return (
-		<AbsoluteFill style={{alignItems: 'center', paddingTop: 140, pointerEvents: 'none'}}>
+		// 3.17 (essai « eau-titanic ») : l'étiquette du haut commence à 190 px, sous les onglets des applications
+		<AbsoluteFill style={{alignItems: 'center', paddingTop: 190, pointerEvents: 'none'}}>
 			{kicker && <div style={{fontFamily: INSTRUMENT, fontWeight: 700, fontSize: 30, letterSpacing: 6, color: clair ? '#1f5fd1' : '#8fd8ff', opacity: kk, textTransform: 'uppercase'}}>{kicker}</div>}
 			<div style={{marginTop: 10, width: 960, textAlign: 'center', fontFamily: BRICOLAGE, fontWeight: 800, fontSize: taille, lineHeight: 0.98, letterSpacing: -2.5, color: c, transform: `translateY(${(1 - k) * 40}px) scale(${0.94 + 0.06 * k})`, opacity: Math.min(1, k * 1.5), textShadow: clair ? 'none' : '0 6px 30px rgba(0,0,0,.5)'}}>
 				{i >= 0 ? <>{br(texte.slice(0, i))}<span style={{background: 'linear-gradient(90deg,#9ee7ff,#c9a8ff)', WebkitBackgroundClip: 'text', color: 'transparent', textShadow: 'none'} as React.CSSProperties}>{br(accent!)}</span>{br(texte.slice(i + accent!.length))}</> : br(texte)}

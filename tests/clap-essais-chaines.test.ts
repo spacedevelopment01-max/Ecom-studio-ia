@@ -254,3 +254,46 @@ describe("Après l'essai « Top 5 »", () => {
     expect(lire("CLAUDE.md")).toContain("un tableau ou une gravure ancienne d'un personnage historique mort");
   });
 });
+
+// Clap 3.17 : les vidéos d'essai « Et si… » (5 sur 10), « De chaque pays » (6 sur 10) et « Dossier » (6,5 sur 10)
+describe("Après les essais « Et si… », « De chaque pays » et « Dossier »", () => {
+  it("la carte du monde montre la Crimée ukrainienne, partout", () => {
+    const p = lire("moteur/src/formats/pays.ts");
+    expect(p).toContain("const crimee = ru.geometry.coordinates.filter(dansCrimee);");
+    expect(lire("moteur/src/formats/carte.tsx")).toContain("const PAYS: any[] = PAYS_GEO;");
+    expect(lire("moteur/src/formats/carte.tsx")).not.toContain("world-atlas/countries-50m.json");
+    expect(lire("exemples/styles/chaquepays.tsx")).not.toContain("world-atlas/countries-50m.json");
+    expect(lire("moteur/src/formats/index.ts")).toContain("export * from './pays';");
+    expect(lire("recettes/styles/chaquepays.md")).toContain("jamais `world-atlas` directement");
+  });
+  it("Wikimédia reçoit une signature avec le contact de Clap", () => {
+    expect(lire("outils/medias.py")).toContain("'User-Agent': 'Clap/3.17 (https://clapshorts.fr; contact@clapshorts.fr) images'");
+    expect(lire("outils/autocollant.py")).toContain("'User-Agent': 'Clap/3.17 (https://clapshorts.fr; contact@clapshorts.fr) autocollants'");
+  });
+  it("les textes du haut sont sous les onglets, les sous-titres au-dessus de la légende, et lisibles", () => {
+    expect(lire("moteur/src/formats/etsi.tsx")).toContain("paddingTop: 190, pointerEvents: 'none'");
+    expect(lire("moteur/src/formats/astuce.tsx")).toContain("paddingTop: 190, pointerEvents: 'none'");
+    expect(lire("moteur/src/formats/astuce.tsx")).toContain("<SousTitresA y={1420}");
+    expect(lire("moteur/src/formats/peur.tsx")).toContain("paddingTop: 190,");
+    expect(lire("moteur/src/formats/carte.tsx")).toContain("paddingTop: 190}}>");
+    const f = lire("moteur/src/Film.tsx");
+    expect(f).not.toContain("paddingBottom: 1920 - 1580");
+    expect(f).toContain("background: 'rgba(8,12,24,.62)'");
+  });
+  it("la couverture se fait sans sous-titres, avec un repli", () => {
+    const r = lire("outils/rendu.py");
+    expect(r).toContain(`'--props={"couverture":true}'`);
+    expect(r).toContain("except Exception: run(ffmpeg, '-v', 'error', '-y', '-ss', str(tc)");
+    expect(lire("moteur/src/Film.tsx")).toContain("{MODE !== 'aucun' && !COUVERTURE && <SousTitres />}");
+    expect(lire("moteur/src/formats/trait.tsx")).toContain("if (COUVERTURE_A) return null;");
+  });
+  it("les recettes gardent les leçons de ces essais", () => {
+    const e = lire("recettes/styles/etsi.md");
+    expect(e).toContain("**« Et si tu… » : mets-le dedans**");
+    expect(e).toContain("un élément nouveau toutes les 1,5 à 2 s");
+    expect(e).toContain("jamais la première phrase redite");
+    expect(lire("recettes/styles/chaquepays.md")).toContain("**Des choses qui étonnent, pas les plus connues**");
+    expect(lire("recettes/accroche.md")).toContain("**Jamais\n  l'explication dans l'accroche**");
+    expect(lire("CLAUDE.md")).toContain("**Un style de la chaîne qui ne va avec aucun de ses sujets**");
+  });
+});

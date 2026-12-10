@@ -509,6 +509,9 @@ par un autre agent qui ne l'a pas faite et ne reçoit que les planches, la couve
 | histoire_ecran | affaires criminelles, le col Dyatlov | 32,3 s | 5,5 / 10 | vers 11 s : une liste de pistes sur des sapins sans rapport, aucune vraie image de l'affaire |
 | reel | quiz du monde, les plats qui ne viennent pas du pays qu'on croit | 32,5 s | 6 / 10 | vers 16 s : un pont, une pagode, une grande roue au lieu des plats |
 | top | cuisine et histoire, ce que Napoléon a mis dans ton assiette | 35,4 s | 5,5 / 10 | vers 4 à 5 s : un tableau flou et un « ? », on ne sait pas de quoi parle le Top |
+| etsi | cuisine et histoire, et si tu tombais dans l'eau du Titanic | 28,2 s | 5 / 10 | vers 3 à 4 s : image presque figée, sous-titres gris illisibles, « un tableau de chiffres regardé de loin » |
+| chaquepays | quiz du monde, les décorations de Noël de chaque pays | 23,7 s | 6 / 10 | vers 9 à 12 s : après l'Ukraine, que des choses que tout le monde connaît |
+| dossier | affaires criminelles, le Mary Celeste | 36,0 s | 6,5 / 10 | vers 8 s : une carte bleue sans nom ; l'accroche donne déjà l'explication |
 
 Ce que ces trois vidéos ont appris à Clap (corrigé, avec contrôles automatiques) :
 - **Quiz** :
@@ -568,8 +571,25 @@ Ce que ces trois vidéos ont appris à Clap (corrigé, avec contrôles automatiq
 - **Deux textes au plus en même temps à l'écran**, et jamais la même mention deux fois.
 - **Un tableau ancien d'un personnage historique** est permis (sauf affaires criminelles) : la règle « aucun visage réel »
   visait les personnes d'aujourd'hui.
+- **Une erreur grave sur la carte du monde, corrigée** : les frontières rangeaient la Crimée avec la Russie. Toute carte de
+  Clap la montre maintenant ukrainienne, comme le reconnaît l'ONU, sans retouche à la main (contrôle automatique).
+- **Wikimédia refusait Clap** parce que sa signature ne donnait pas de contact : elle donne maintenant le site et l'adresse
+  de contact de Clap (pas celle du client).
+- **Les textes du haut** de « Et si… », « Astuce », « Peur » et des cartes descendent sous les onglets des applications
+  (190 px) ; les sous-titres d'« Astuce » et les petits sous-titres remontent au-dessus de la légende (1510 px). Vérifié sur
+  une image de chaque style.
+- **Les petits sous-titres** ont une bande sombre derrière eux : sur un fond clair, le blanc se lisait gris.
+- **La couverture** se fait sans sous-titres (un bout de phrase collé dessus ne donne pas envie de cliquer), avec un repli
+  sur l'ancienne façon si ce rendu échoue. 👁 Vérifié au prochain montage.
+- **Et si…** : mettre le spectateur dedans (le moment fort vu de ses yeux), un élément neuf toutes les 1,5 à 2 s (la recette
+  disait encore 2 à 4 s), une chute qui ne redit jamais la première phrase ; un drame ancien se traite sobrement, un drame
+  récent jamais. Un style de la chaîne qui ne va avec aucun de ses sujets prend le sujet permis le plus proche du thème.
+- **De chaque pays** : durée courte par défaut (la recette disait « moyenne »), 6 à 8 pays, des choses qui étonnent, le nom
+  du pays au moment où la voix le dit.
+- **Mystères** : jamais l'explication dans l'accroche ; la piste arrive aux deux tiers comme un retournement.
+- **Top 5 et outil d'écriture** : un verrou d'accroche en deux phrases n'est plus signalé à tort.
 - ⬜ Refaire le quiz avec des images, pour vérifier que la note monte.
-- ⬜ Faire les 28 autres styles.
+- ⬜ Faire les 25 autres styles.
 
 ## Preuve (à faire, gratuitement)
 

@@ -120,7 +120,7 @@ def telecharger(src, f, entetes=None):
     f.unlink(missing_ok=True)
     return False
 
-ENTETES_COMMONS = {'User-Agent': 'Clap/3.17 (images pour une video ; gratuit)'}
+ENTETES_COMMONS = {'User-Agent': 'Clap/3.17 (https://clapshorts.fr; contact@clapshorts.fr) images'}   # Wikimédia refuse une signature sans contact
 LIBRES = ('public domain', 'pd', 'cc0', 'cc by', 'cc-by', 'cc by-sa', 'cc-by-sa', 'no restrictions')
 
 def sans_html(t):

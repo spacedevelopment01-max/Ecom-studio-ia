@@ -1,7 +1,9 @@
 // Le film : assemble les plans de la vidéo courante (src/courante/plans.tsx), la voix, les sous-titres mot par mot,
 // la musique et les bruitages (src/courante/config.json). Ce fichier ne change pas d'une vidéo à l'autre.
 import React, {useEffect, useState} from 'react';
-import {AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, delayRender, continueRender, interpolate, Easing} from 'remotion';
+import {AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, delayRender, continueRender, interpolate, Easing, getInputProps} from 'remotion';
+// 3.17 (essai « mary-celeste » : un bout de sous-titre collé sur la couverture) : la couverture se fait sans sous-titres
+export const COUVERTURE = Boolean((getInputProps() as {couverture?: boolean})?.couverture);
 import {PLANS} from './courante/plans';
 import minutage from './courante/minutage.json';
 import config from './courante/config.json';
@@ -98,8 +100,10 @@ const SousTitres: React.FC = () => {
 		// petits sous-titres en bas (style « explication en 3D ») : blanc, le mot dit passe en jaune
 		const o = interpolate(t, [gr[0].s - 0.05, gr[0].s + 0.08], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 		return (
-			<AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 1920 - 1580}}>
-				<div style={{opacity: o, textAlign: 'center', maxWidth: 900, lineHeight: 1.15}}>
+			// 3.17 (essai « eau-titanic ») : comme les grands, jamais sous 1510 px (la légende des applications est dessous)
+			<AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 1920 - 1510}}>
+				{/* 3.17 (essai « eau-titanic ») : sur un fond clair, le blanc se lisait gris ; une bande sombre derrière le rend lisible partout */}
+				<div style={{opacity: o, textAlign: 'center', maxWidth: 900, lineHeight: 1.15, background: 'rgba(8,12,24,.62)', borderRadius: 22, padding: '10px 18px'}}>
 					{gr.map((m, i) => (
 						<span key={i} style={{fontFamily: 'Inter, sans-serif', fontWeight: 800, fontSize: 54, color: t >= m.s - 0.03 ? '#FFD23F' : '#ffffff', margin: '0 8px', display: 'inline-block', textShadow: '0 3px 0 rgba(0,0,0,0.55), 0 0 18px rgba(0,0,0,0.45)'}}>
 							{m.w.replace(/\s*[,:;]$/, '')}
@@ -175,7 +179,7 @@ export const Film: React.FC = () => {
 					<P />
 				</Sequence>
 			))}
-			{MODE !== 'aucun' && <SousTitres />}
+			{MODE !== 'aucun' && !COUVERTURE && <SousTitres />}
 			{C.serie && C.serie.total > 1 && <Partie partie={C.serie.partie} total={C.serie.total} />}
 			<Audio src={staticFile('courante/voix.wav')} />
 			{mus && <Audio src={staticFile(mus.fichier)} volume={(f) => interpolate(f, [0, 15, DUREE - 60, DUREE], [0, mus.volume, mus.volume, 0], {extrapolateRight: 'clamp'}) * (PAROLE.length ? baisseMusique(f / FPS) : 1)} />}

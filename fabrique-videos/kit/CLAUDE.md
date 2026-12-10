@@ -173,7 +173,9 @@ sécurité ; un sujet libre impossible à traiter honnêtement ou interdit ne do
 gentiment et propose les sujets les plus proches parmi les 51 (`recettes/categories.md`, « Les sujets libres »). Un **style**
 est une **forme** : à quoi ressemble la vidéo. **Tu ne proposes jamais une idée, un programme ou une vidéo qui marie un style et un sujet incompatibles** : la table
 « Quels sujets pour quel style » de `recettes/styles.md` décide (la page montre la même, et estompe ce qui ne va pas
-ensemble). Les styles sans sujet (`illusion`, `echappe`, `course`, `decoupe`) n'ont jamais de thématique : ne cherches-en pas,
+ensemble). **Un style de la chaîne qui ne va avec aucun de ses sujets** (essai : « Et si… » sur une chaîne cuisine et histoire) :
+prends, parmi les sujets qui vont avec ce style, celui qui touche le plus au thème de la chaîne (le froid d'un frigo pour
+une chaîne de cuisine), mets-le dans `categorie` et dis-le en une phrase dans le mot de fin. Les styles sans sujet (`illusion`, `echappe`, `course`, `decoupe`) n'ont jamais de thématique : ne cherches-en pas,
 `categorie` = null. Cela vaut pour `bande_annonce`, `autres_idees`, `tendances`, `prolonger_programme` et `nouvelle_video`.
 
 ## Les styles de vidéo (lire `recettes/styles.md`)

@@ -19,7 +19,12 @@ Composants : `moteur/src/formats/etsi.tsx`. Exemple complet : `exemples/styles/e
   étiquette `temps`), une conséquence par étape, de la plus proche à la plus vertigineuse. Une relance toutes les 8 à 12 s.
   Le plus gros bouleversement aux deux tiers.
 - **La chute** : on revient à l'image du début (la Terre et la Lune comme au départ), avec une phrase qui boucle (« Ce
-  soir, elle est encore là »), ou le fait vrai le plus étonnant découvert en chemin. Jamais « il ne se passerait rien ».
+  soir, elle est encore là »), ou le fait vrai le plus étonnant découvert en chemin. Jamais « il ne se passerait rien »,
+  et jamais la première phrase redite : boucler, c'est reprendre l'image du début avec un dernier fait neuf.
+- **« Et si tu… » : mets-le dedans** (essai « eau-titanic », 5 sur 10 : « un tableau de chiffres regardé de loin ») :
+  quand la question parle de lui (tu tombes, tu vis, tu manges), au moins le moment le plus fort se voit de ses yeux (la
+  surface de l'eau à hauteur de visage, ses mains, ce qu'il voit au-dessus de lui), pas seulement en schéma vu de loin.
+  Ce que la voix nomme se voit (« 400 places vides » : des canots à moitié vides, jamais pleins).
 - **Durée** : 20 à 35 s (`courte`), 45 à 75 s si la question a beaucoup de conséquences.
 
 ## Monter les plans (`import {PlanEtsi, Terre, Lune, …} from '../formats'`)
@@ -28,7 +33,7 @@ Composants : `moteur/src/formats/etsi.tsx`. Exemple complet : `exemples/styles/e
   `plan` (bleu d'architecte), `aube`. Garde la même `question` sur tous les plans (en plus petit après le premier :
   `questionTaille={72}`) : on sait toujours de quoi on parle. `constat` = {texte, fort, y, debut} : la conséquence en gros,
   la partie forte en jaune. `kicker` = la petite ligne au-dessus (« QUESTION FOLLE » par défaut, ou « ET SI… », « EXPÉRIENCE »).
-- **Zones** : question 140-390, étiquette de temps 420, scène 450-1150, constat ou cadre 900-1540 ; sous-titres petits dessous.
+- **Zones** : question 190-440 (sous les onglets des applications), étiquette de temps 460, scène 450-1150, constat ou cadre 900-1540 ; sous-titres petits dessous.
 - **Astres** : `Terre` (`maree` = renflement des marées, `axe` = inclinaison affichée, `chaleur`, `glace`, `nuit`,
   `vitesse` de rotation), `Lune` (`disparait={[début, fin]}` = elle s'effrite en poussière, `fantome` = sa place vide),
   `SoleilEtsi`, `Orbite` (avec un `corps` qui tourne dessus). Sans `debut`, ils sont là dès l'image 0 ; avec `debut`, ils
@@ -55,6 +60,8 @@ animaux, ville, technologie.
 
 - Une conséquence inventée ou exagérée pour faire peur : interdit. « Pourrait » quand c'est discuté.
 - Une avalanche de chiffres : un chiffre par conséquence au plus, toujours comparé à quelque chose de connu.
-- Une scène vide pendant que la voix parle : un élément nouveau toutes les 2 à 4 s (un astre qui bouge, une étiquette, un
-  niveau qui monte).
-- Un sujet de catastrophe réelle (séisme récent, guerre) traité en « et si » : non.
+- Une scène vide ou figée pendant que la voix parle : un élément nouveau toutes les 1,5 à 2 s (un astre qui bouge, une
+  étiquette, un niveau qui monte, un détail de près), jamais un même schéma seul 5 s (essai « eau-titanic », 5 sur 10 : des
+  poumons seuls de 7 à 12 s).
+- Un sujet de catastrophe réelle récente (séisme, attentat, guerre, moins de 50 ans) traité en « et si » : non. Un drame
+  ancien et connu de tous (le Titanic) se peut, sobrement, sans détail morbide, sans humour sur les victimes.

@@ -13,8 +13,8 @@ attendre le sien. Composants : `moteur/src/formats/satellite.tsx`. Exemple compl
   est dit par **le titre permanent en haut de l'écran** (voir « Monter »), pas par la voix.
 - **Le sujet** : une chose que chaque pays fait à sa façon et que tout le monde connaît chez soi. 6 à 12 pays, en voyage
   logique (pays voisins à la suite, jamais d'aller-retour au bout du monde). **Le premier pays est celui dont la réponse
-  surprend le plus** (`recettes/accroche.md` : les 2 premières secondes passent avant tout) ; le pays du spectateur vient
-  juste après, en tête du voyage, sauf si c'est lui qui surprend le plus.
+  surprend le plus** (`recettes/accroche.md` : les 2 premières secondes passent avant tout) ; le deuxième surprend lui
+  aussi (le verrou), et le pays du spectateur ne vient jamais en tête pour lui faire plaisir.
 - **Le titre d'une idée est toujours au pluriel** (règle du propriétaire) : « Les desserts de Noël de chaque pays », « Les
   animaux de Noël de chaque pays », jamais « Le dessert… » ni « L'animal… » : au singulier, il n'y a qu'une chose par pays, et
   la vidéo est pauvre. Chaque pays en cite 2, 3 ou plus (règle du propriétaire : « 2, 3 ou plus même ») : tout ce que le pays a vraiment de connu sur ce sujet. Le sujet est une liste de choses, jamais une histoire, une dispute ou une
@@ -47,15 +47,22 @@ attendre le sien. Composants : `moteur/src/formats/satellite.tsx`. Exemple compl
 - **La fin** : une question au spectateur qui le fait commenter (« Et chez toi, c'est lequel ? »).
 - **Vérité** : chaque chose vient vraiment de ce pays ou y est vraiment la plus connue, avec au moins deux sources
   (`faits`). Une marque née ailleurs mais adoptée se dit « adoptée » (« le Nutella, né en Italie »).
-- **Durée** : `moyenne` (45 à 75 s). Au-delà de 12 pays, fais une série (`recettes/series.md`).
+- **Durée** : celle de la chaîne (`courte` par défaut, 20 à 35 s : 6 à 8 pays, un pays toutes les 2 à 3 s), ou `moyenne`
+  (45 à 75 s, jusqu'à 12 pays). Au-delà de 12 pays, fais une série (`recettes/series.md`).
+- **Des choses qui étonnent, pas les plus connues** (essai « deco-noel », 6 sur 10 : « après l'Ukraine, casse-noisette,
+  couronne, crèche, chaussettes, tout le monde les connaît ») : prends les pays et les choses qui surprennent un spectateur
+  d'ici (la bûche qui « fait caca » en Catalogne, le poulet frit à Noël au Japon), et garde la plus grosse surprise pour
+  les deux tiers ; le pays du spectateur n'y figure que s'il apporte une chose qu'il ne connaît pas lui-même. Le nom du
+  pays s'affiche **au moment où la voix le dit**, jamais après.
 
 ## Les images (toujours vraies, jamais dessinées)
 
 - **La carte** : `python3 outils/carte.py <dossier> '<couches>'` (gratuit, sources libres EOX et IGN). Une couche
   `monde` (eox, zoom 3 ou 4) en premier, puis une couche plus fine par grande région traversée (eox, zoom 5 à 7). Les crédits
   (`medias/carte/CREDITS.txt`) vont dans la description de publication.
-- **Les pays colorés** : les contours viennent de `world-atlas` (déjà dans le moteur : `import monde from
-  'world-atlas/countries-50m.json'`), dessinés avec `d3-geo` en couleur vive semi-transparente sur le satellite.
+- **Les pays colorés** : les contours viennent de `PAYS_GEO` (`import {PAYS_GEO} from '../formats/pays'` : world-atlas
+  corrigé, la Crimée avec l'Ukraine comme le reconnaît l'ONU ; jamais `world-atlas` directement), dessinés avec `d3-geo`
+  en couleur vive semi-transparente sur le satellite.
 - **Les logos et les objets** : **les vrais logos** (le propriétaire le veut), trouvés sur le web en PNG détouré ou sur fond
   blanc, puis passés dans `python3 outils/autocollant.py` (il les détoure et ajoute le bord blanc d'autocollant ; crédits
   dans `autocollants.json`). Un monument ou un bâtiment dont le pied est caché (arbres, voitures) : `--bas-net`, jamais un

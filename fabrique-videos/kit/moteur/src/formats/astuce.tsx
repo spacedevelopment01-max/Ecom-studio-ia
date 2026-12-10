@@ -27,7 +27,7 @@ const TitreAstuce: React.FC<{texte: string; accent?: string; p: PaletteAstuce; d
 	const morceaux = i >= 0 ? [texte.slice(0, i), accent!, texte.slice(i + accent!.length)] : [texte, '', ''];
 	const br = (s: string) => insec(s).split('\n').map((x, j) => <React.Fragment key={j}>{j > 0 && <br />}{x}</React.Fragment>);
 	return (
-		<AbsoluteFill style={{alignItems: 'center', paddingTop: 140, pointerEvents: 'none'}}>
+		<AbsoluteFill style={{alignItems: 'center', paddingTop: 190, pointerEvents: 'none'}}>
 			<div style={{width: 900, textAlign: 'center', fontFamily: BRICOLAGE, fontWeight: 800, fontSize: taille, lineHeight: 1.02, letterSpacing: -1.5, color: p.encre, transform: `translateY(${(1 - k) * 30}px)`, opacity: Math.min(1, k * 1.5)}}>
 				{br(morceaux[0])}<span style={{color: p.accent}}>{br(morceaux[1])}</span>{br(morceaux[2])}
 			</div>
@@ -107,7 +107,7 @@ export const PlanAstuce: React.FC<{palette?: string; titre?: string; accent?: st
 					</div>
 				)}
 				{chrono}
-				{sousTitres && <SousTitresA y={1618} police={BRICOLAGE} poids={800} taille={58} couleur={enc(p)} actif={p.accent} fond={p.carte} />}
+				{sousTitres && <SousTitresA y={1420} police={BRICOLAGE} poids={800} taille={58} couleur={enc(p)} actif={p.accent} fond={p.carte} />}
 			</AbsoluteFill>
 		</PalCtx.Provider>
 	);

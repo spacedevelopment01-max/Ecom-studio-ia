@@ -3,7 +3,8 @@
 // des flèches, l'effet « crayon » qui fait vivre les traits, et des valeurs qui changent dans le temps (images clés).
 // Ce fichier n'est pas exporté par formats/index.ts : chaque format l'importe lui-même.
 import React, {useContext, useEffect, useState} from 'react';
-import {Internals, continueRender, delayRender, staticFile, useCurrentFrame, interpolate, Easing, spring} from 'remotion';
+import {Internals, continueRender, delayRender, staticFile, useCurrentFrame, interpolate, Easing, spring, getInputProps} from 'remotion';
+const COUVERTURE_A = Boolean((getInputProps() as {couverture?: boolean})?.couverture);   // la couverture se fait sans sous-titres
 import minutage from '../courante/minutage.json';
 
 export const FPS_A = 30;
@@ -165,6 +166,7 @@ export const GROUPES_A: Mot[][] = (() => {
  */
 export const SousTitresA: React.FC<{y?: number; police?: string; poids?: number; taille?: number; couleur?: string; actif?: string; contour?: string; fond?: string; unParUn?: boolean; grossit?: number}> = ({y = 1390, police = 'Inter, sans-serif', poids = 900, taille = 84, couleur = '#ffd400', actif = '#ffd400', contour, fond, unParUn, grossit = 1}) => {
 	const tv = useTempsVideo();
+	if (COUVERTURE_A) return null;
 	const i = GROUPES_A.findIndex((g, k) => tv >= g[0].s - 0.05 && tv < (GROUPES_A[k + 1] ? Math.min(GROUPES_A[k + 1][0].s - 0.05, g[g.length - 1].e + 0.7) : g[g.length - 1].e + 0.7));
 	if (i < 0) return null;
 	const g = GROUPES_A[i];

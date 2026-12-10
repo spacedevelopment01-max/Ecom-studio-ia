@@ -9,13 +9,11 @@
 import React from 'react';
 import {AbsoluteFill, Img, Easing, interpolate} from 'remotion';
 import {geoMercator, geoPath} from 'd3-geo';
-import {feature} from 'topojson-client';
-import monde from 'world-atlas/countries-50m.json';
 import {media, useT, ressort, entre, LILITA} from '../formats/base';
+import {PAYS_GEO} from '../formats/pays';   // contours des pays, la Crimée avec l'Ukraine
 import {mxSat, mySat, CamSat, TitreSujetSat, usePolicesSat} from '../formats/satellite';
 const COUCHES = {"monde": {"x0": 0.0, "y0": 0.0, "x1": 1.0, "y1": 1.0, "l": 4096, "h": 4096}, "europe": {"x0": 0.4609375, "y0": 0.28125, "x1": 0.5625, "y1": 0.40625, "l": 3328, "h": 4096}, "nord": {"x0": 0.5, "y0": 0.203125, "x1": 0.59375, "y1": 0.328125, "l": 1536, "h": 2048}, "turquie": {"x0": 0.5625, "y0": 0.359375, "x1": 0.640625, "y1": 0.40625, "l": 1280, "h": 768}, "usa": {"x0": 0.140625, "y0": 0.328125, "x1": 0.328125, "y1": 0.4375, "l": 3072, "h": 1792}, "japon": {"x0": 0.8359375, "y0": 0.3515625, "x1": 0.9140625, "y1": 0.421875, "l": 2560, "h": 2304}, "canada": {"x0": 0.09375, "y0": 0.1875, "x1": 0.375, "y1": 0.40625, "l": 2304, "h": 1792}, "mexique": {"x0": 0.171875, "y0": 0.390625, "x1": 0.265625, "y1": 0.46875, "l": 1536, "h": 1280}, "bresil": {"x0": 0.28125, "y0": 0.46875, "x1": 0.4375, "y1": 0.625, "l": 1280, "h": 1280}, "australie": {"x0": 0.796875, "y0": 0.515625, "x1": 0.9375, "y1": 0.65625, "l": 2304, "h": 2304}};
 
-const PAYS_GEO: any[] = (feature(monde as any, (monde as any).objects.countries) as any).features;
 
 // moments (en secondes) : remplis d'après phrases.txt
 const T = {"france": 0.56, "carambar": 1.51, "malabar": 2.35, "belgique": 3.25, "cotedor": 4.38, "paysbas": 5.04, "drop": 6.56, "allemagne": 7.42, "haribo": 8.85, "ritter": 9.96, "suisse": 11.22, "toblerone": 11.95, "italie": 13.96, "kinder": 15.62, "rocher": 16.31, "tictac": 17.4, "ru": 18.34, "cadbury": 19.29, "smarties": 20.33, "kitkat": 21.2, "suede": 22.22, "daim": 22.96, "finlande": 23.84, "salmiakki": 24.56, "turquie": 26.58, "ulker": 28.02, "canada": 30.42, "coffeecrisp": 31.43, "usa": 32.73, "mms": 33.56, "reeses": 34.38, "mexique": 35.04, "piment": 36.16, "bresil": 37.78, "lacta": 39.18, "japon": 39.98, "pocky": 41.18, "matcha": 42.8, "coree": 43.6, "pepero": 45.36, "australie": 46.56, "timtam": 47.56, "espagne": 49.13, "chupa": 50.0, "question": 56.45, "fin": 56.65, "fin_video": 59.47};

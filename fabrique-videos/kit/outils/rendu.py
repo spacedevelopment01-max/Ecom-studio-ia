@@ -182,7 +182,11 @@ def main():
         run(ffmpeg, '-v', 'error', '-y', '-ss', f'{d * k / 12:.2f}', '-i', V, '-frames:v', '1', '-vf', 'scale=240:-2', I / f'{k:02d}.png')
     # la planche 6 x 2 est assemblée par le moteur vidéo (le FFmpeg fourni avec lui n'a pas l'effet « mosaïque »)
     run(*rem, 'still', 'src/index.ts', 'Planche', D / 'controle.jpg', *nav, '--image-format=jpeg', '--log=error', cwd=M)
-    run(ffmpeg, '-v', 'error', '-y', '-ss', str(cfg.get('couverture', 1.0)), '-i', V, '-frames:v', '1', '-q:v', '2', D / 'couverture.jpg')
+    # 3.17 (essai « mary-celeste ») : la couverture est l'image de la vidéo SANS les sous-titres (un bout de phrase collé
+    # dessus ne donne pas envie de cliquer) ; si ce rendu échoue, on garde l'image prise dans la vidéo
+    tc = float(cfg.get('couverture', 1.0))
+    try: run(*rem, 'still', 'src/index.ts', 'Video', D / 'couverture.jpg', f'--frame={min(round(tc * 30), max(0, round(d * 30) - 1))}', '--props={"couverture":true}', *nav, '--image-format=jpeg', '--jpeg-quality=92', '--log=error', cwd=M)
+    except Exception: run(ffmpeg, '-v', 'error', '-y', '-ss', str(tc), '-i', V, '-frames:v', '1', '-q:v', '2', D / 'couverture.jpg')
     print(f'Vidéo : {V} ({d:.1f} s) — planche : {D / "controle.jpg"} — couverture : {D / "couverture.jpg"}')
 
 if __name__ == '__main__': main()

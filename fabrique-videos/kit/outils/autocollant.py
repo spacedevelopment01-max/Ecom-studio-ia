@@ -30,7 +30,7 @@ import numpy as np
 from PIL import Image, ImageFilter, ImageDraw
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / 'outils'))
-ENTETES = {'User-Agent': 'Clap/3 (autocollants pour une video ; gratuit)'}
+ENTETES = {'User-Agent': 'Clap/3.17 (https://clapshorts.fr; contact@clapshorts.fr) autocollants'}   # Wikimédia refuse une signature sans contact
 MODELE = RACINE / 'donnees' / 'modeles' / 'detourage.onnx'
 MODELE_URL = 'https://github.com/danielgatis/rembg/releases/download/v0.0.0/BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx'
 TAILLE = 700          # plus grand côté de l'autocollant (pixels, avant le contour)

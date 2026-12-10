@@ -317,7 +317,10 @@ style (point 7).
 
 **📜 Histoire et passé**
 - `histoire` : la mort, le raté ou le hasard le plus absurde, avec la conséquence énorme. Fin d'abord, renversement.
-- `mysteres` : le détail précis que personne n'explique (une heure, un objet, une distance). Curiosité, frisson.
+- `mysteres` : le détail précis que personne n'explique (une heure, un objet, une distance). Curiosité, frisson. **Jamais
+  l'explication dans l'accroche** (essai « mary-celeste », 6,5 sur 10 : « neuf tonneaux vides ont peut-être fait fuir
+  l'équipage » résout le mystère avant de l'ouvrir) : on ouvre sur ce qui ne colle pas (le navire intact, personne à bord),
+  la piste arrive aux deux tiers comme un retournement, et la fin pose une vraie question qui divise.
 - `peur` : ce qui manque ou ne va pas, dit concrètement ; jamais la date d'abord. Frisson.
 - `nostalgie` : l'objet que tout le monde avait, et ce qu'on ne savait pas sur lui. Toi, renversement.
 - `vies` : le moment où le destin bascule, avec respect. Enjeu, fin d'abord.
