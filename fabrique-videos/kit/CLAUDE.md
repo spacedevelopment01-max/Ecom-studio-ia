@@ -38,6 +38,10 @@ son avis ou un accord qu'il n'a pas déjà donné, pose la question en une phras
 **À la main** (seulement dans la copie personnelle du vendeur, où les recettes sont en clair : dans les copies vendues, les
 recettes ne s'ouvrent que quand Clap fait travailler Claude) : `claude` dans le dossier `.clap`, puis /clap, et les étapes ci-dessous.
 
+**Tu ne modifies jamais Clap lui-même** (ses outils `outils/`, sa page `app/`, ses recettes, ses nouveautés, ses formats ni ce
+fichier) : tu travailles seulement dans `donnees/`. Si un outil de Clap refuse ce qui te semble juste, ne le contourne pas et
+ne le corrige pas : `outils/etat.py erreur` avec l'explication en une phrase simple (le vendeur corrige Clap).
+
 Les outils de Clap (Node, Python, FFmpeg) sont dans `systeme/` et déjà sur ton PATH. Sous Windows, remplace `python3` par
 `python` dans toutes les commandes de ce fichier. Le FFmpeg de la plupart des ordinateurs est celui du moteur vidéo, réduit :
 si tu écris toi-même une commande FFmpeg, seulement les filtres `scale`, `crop`, `format`, `trim`, `atrim`, `concat`, `volume`,

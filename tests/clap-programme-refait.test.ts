@@ -132,3 +132,20 @@ describe("Clap le fait seul, et le client le lit", () => {
     expect(p).toMatch(/pr\?\.statut === 'fait' && pr\.phrase/);
   });
 });
+
+describe("Ce que l'essai sur une vraie ancienne chaîne a appris (10 décembre 2026)", () => {
+  it("une vidéo déjà faite qui reprenait une démonstration de Clap ne bloque plus le programme refait (elle n'est plus une proposition)", () => {
+    const r = execFileSync("python3", ["-c", String.raw`
+import sys, json; sys.argv = ['etat.py']; sys.path.insert(0, 'outils'); import etat
+P = [{'titre': 'Tchernobyl posé sur Paris', 'style': 'cheztoi', 'faite': 'v1'}, {'titre': 'Le dessert de Noël de chaque pays', 'style': 'chaquepays', 'supprimee': True},
+     {'titre': 'Tchernobyl posé sur Paris', 'style': 'cheztoi'}]
+print(json.dumps([len(etat.propositions_prises('plan', P)), len(etat.pays_mal_proposes('plan', P[:2]))]))`], { cwd: KIT, encoding: "utf8" });
+    expect(JSON.parse(r.trim().split("\n").pop() as string)).toEqual([1, 0]);
+  });
+  it("Clap ne modifie jamais ses propres outils, sa page ni ses recettes : il le dit au lieu de les corriger", () => {
+    const deny: string[] = JSON.parse(lire(".claude/settings.json")).permissions.deny;
+    for (const d of ["outils", "app", "recettes", "modules"]) expect(deny).toContain(`Edit(./${d}/**)`);
+    expect(deny).toContain("Edit(./CLAUDE.md)");
+    expect(lire("CLAUDE.md")).toMatch(/\*\*Tu ne modifies jamais Clap lui-même\*\*/);
+  });
+});

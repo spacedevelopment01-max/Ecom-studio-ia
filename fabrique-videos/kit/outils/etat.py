@@ -81,7 +81,9 @@ def _texte(x): return ' '.join(str(x.get(k) or '') for k in ('titre', 'accroche'
 def propositions_prises(chemin, v):
     """les propositions de Clap (idées, programme, premières idées de la mise en route) qui refont une démonstration de Clap"""
     if chemin.split('.')[0] not in ('idees', 'plan', 'bande_annonce'): return []
-    return [(x['titre'], s) for x in _items(v) for s in [sujet_pris(_texte(x), x.get('style'))] if s]
+    # une vidéo déjà faite, une idée déjà tournée ou une entrée supprimée n'est plus une proposition : elle reste telle quelle
+    return [(x['titre'], s) for x in _items(v) if not (x.get('faite') or x.get('utilisee') or x.get('supprimee'))
+            for s in [sujet_pris(_texte(x), x.get('style'))] if s]
 
 # 3.17 : la règle absolue du propriétaire : Clap ne propose QUE des sujets qui ont déjà cartonné. Chaque idée, entrée du
 # programme et première idée de la mise en route porte sa preuve, prise dans la carte de la demande de la chaîne
@@ -139,6 +141,7 @@ def pays_mal_proposes(chemin, v):
     out = []
     def voir(x):
         if isinstance(x, dict):
+            if x.get('faite') or x.get('utilisee') or x.get('supprimee'): return   # déjà tournée ou retirée : plus une proposition
             if x.get('style') == 'chaquepays' and isinstance(x.get('titre'), str):
                 t = x['titre'].strip()
                 if not re.match(r"(?i)^(les|des)\s", t):
