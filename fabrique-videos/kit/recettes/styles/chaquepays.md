@@ -20,6 +20,11 @@ attendre le sien. Composants : `moteur/src/formats/satellite.tsx`. Exemple compl
   origine, une explication ni une anecdote** (pas « Strasbourg tient son marché depuis 1570 », mais « En France, le marché de
   Strasbourg et ses petits gâteaux, les bredele. »). La surprise vient de la chose elle-même (« au thé vert »), jamais d'une
   histoire sur elle. Un détail qui fait voir la chose (« et ses petits triangles ») est permis ; un détail qui raconte ne l'est pas.
+- **Un sujet « le plus grand… de chaque pays »** (les plus grands marchés de Noël, la plus haute tour, le plus grand
+  parc…) : la chose de chaque pays, c'est le lieu lui-même, cité par son nom (« En Allemagne, celui de Nuremberg. »), avec
+  au plus un détail qui le fait voir (« et son immense sapin »), jamais son histoire. « Le plus grand » se vérifie dans deux
+  sources pour chaque pays ; si elles ne sont pas d'accord, prends le plus connu et dis-le dans le titre (« Les marchés de
+  Noël les plus célèbres de chaque pays »), jamais « le plus grand » au hasard.
 - **On dit juste les choses, pays après pays, comme à un ami (règle du propriétaire : « on est pas là pour faire des
   discours »)** :
   - **jamais une phrase de liaison** entre deux pays (« On change de pays », « Direction… », « Cap sur… », « Passons à… »,
