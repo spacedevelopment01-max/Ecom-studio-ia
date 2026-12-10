@@ -14,7 +14,7 @@ Composants : `moteur/src/formats/dessinvie.tsx`. Exemple complet : `exemples/sty
 - **Le ton** : un conte vrai, au présent, tutoiement, émerveillé. Des phrases simples qu'on voit : « Là-haut, ils dorment
   serrés dans les sapins ». Jamais de liste ; une seule histoire qui avance.
 - **L'accroche (2 premières secondes)** : la phrase qui promet le plus étonnant (« Ce petit papillon va faire un voyage que
-  personne ne lui a jamais appris »), pendant que le dessin vedette est **déjà aux trois quarts tracé à l'image 0** et se reconnaît au premier regard, dans
+  personne ne lui a jamais appris »), pendant que le dessin vedette est **déjà aux trois quarts tracé à l'image 0** et se reconnaît au premier regard (pour ce style, c'est cela « le sujet à son moment le plus fort » : déjà reconnaissable, avec ses couleurs principales posées, pas un simple contour), dans
   une scène qui remplit la page (jamais un trait seul au milieu du vide : c'est l'image qu'on voit en arrivant).
 - **Le rythme** : un dessin par phrase ou par deux phrases (4 à 6 s). Une relance aux deux tiers (« Et voici le plus fou… »),
   souvent sur une page qui change de papier (la nuit, le kraft). La chute reprend le mot de l'accroche et boucle.

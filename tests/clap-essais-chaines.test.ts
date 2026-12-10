@@ -342,3 +342,53 @@ describe("Après le juge de l'essai « Peur »", () => {
     expect(r).toContain("**Une vraie pièce d'archive**");
   });
 });
+
+describe("Après les essais « Émojis » et « Le dessin qui prend vie »", () => {
+  it("les temps des plans se lisent par le moteur, même écrits avec des constantes", () => {
+    const r = PY(String.raw`
+import sys, tempfile, pathlib
+sys.path.insert(0, 'outils'); import bruitages as b
+d = pathlib.Path(tempfile.mkdtemp())
+(d / 'plans.tsx').write_text("const S = [0, 2.5, 6];\nconst FIN = 9.25;\nexport const PLANS = [\n\t[S[0], S[1], () => null],\n\t[S[1], S[2], () => null],\n\t[S[2], FIN, () => null],\n];\n")
+print(b.bornes_plans(d))
+`);
+    expect(r.trim()).toBe("[(0.0, 2.5), (2.5, 6.0), (6.0, 9.25)]");
+  });
+  it("un sous-titre ne reste pas sur l'image suivante", () => {
+    const f = lire("moteur/src/Film.tsx");
+    expect(f).toContain("const coupeApres = (e: number) => COUPES.find((c) => c >= e - 0.02) ?? 1e9;");
+    expect(f).toContain("coupeApres(gr[gr.length - 1].e)");
+  });
+  it("les émojis : étiquette sous les onglets, explication au-dessus des sous-titres, défi jamais coupé", () => {
+    const e = lire("moteur/src/formats/emojis.tsx");
+    expect(e).toContain("const dy = defi ? 70 : 40;");
+    expect(e).toContain("{!defi && <div style={{position: 'absolute', top: 190,");
+    expect(e).toContain("{explication && apres && <div style={{position: 'absolute', top: 1080 + dy");
+    expect(lire("moteur/src/formats/base.tsx")).not.toContain("textOverflow: 'ellipsis'}}>{sous}");
+  });
+  it("la couverture du dessin qui prend vie et de la mini-série se fait sans sous-titres", () => {
+    expect(lire("moteur/src/formats/dessinvie.tsx")).toContain("if (COUVERTURE_A) return null;");
+    expect(lire("moteur/src/formats/miniserie.tsx")).toContain("if (COUVERTURE_A) return null;");
+  });
+  it("le contrôle n'accuse plus « pays » dans « Pays-Bas », et voit une image presque noire", () => {
+    const r = PY(String.raw`
+import sys; sys.path.insert(0, 'outils'); import verifier as v
+print('pays' in v.GENRES_DEVINETTE, 'saint' in v.GENRES_DEVINETTE)
+`);
+    expect(r.trim()).toBe("True False");
+    expect(lire("outils/verifier.py")).toContain("image presque noire pendant");
+  });
+  it("le juge lit les recettes, respecte l'ouverture des jeux et voit les anachronismes", () => {
+    const j = lire("outils/juge_accroches.py");
+    expect(j).toContain("`python3 outils/recette.py <nom>` donne la même recette");
+    expect(j).toContain("elle ne compte jamais contre la nouveauté (critère 8)");
+    expect(j).toContain("un anachronisme");
+  });
+  it("les recettes gardent les leçons", () => {
+    const e = lire("recettes/styles/emojis.md");
+    expect(e).toContain("**Une seule phrase avant la première devinette**");
+    expect(e).toContain("**De vrais pièges**");
+    expect(e).toContain("**un détail vrai qui étonne**");
+    expect(lire("recettes/demande.md")).toContain("« prévu » compte aussi les idées qui attendent");
+  });
+});

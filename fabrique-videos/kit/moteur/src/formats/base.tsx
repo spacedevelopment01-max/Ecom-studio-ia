@@ -83,7 +83,8 @@ export const BandeauDefi: React.FC<{defi: Defi; top?: number}> = ({defi, top = B
 		<div style={{position: 'absolute', top, left: 0, width: 1080, display: 'flex', justifyContent: 'center', pointerEvents: 'none', zIndex: 5}}>
 			<div style={{display: 'flex', alignItems: 'baseline', gap: 18, background: 'rgba(8,10,24,.82)', border: `3px solid ${ID?.accent || '#ffd23f'}`, borderRadius: ID ? arrondiEtiquette(60) : 999, padding: '10px 34px', fontFamily: INTER, whiteSpace: 'nowrap', boxShadow: '0 10px 30px rgba(0,0,0,.35)'}}>
 				<span style={{fontWeight: 900, fontSize: 50, color: '#fff'}}>{defi.texte || 'Tu fais'} <span style={{color: ID?.accent || '#ffd23f'}}>{defi.total}/{defi.total} ?</span></span>
-				{sous && <span style={{fontWeight: 800, fontSize: 32, color: ID?.accent || '#ffd23f', maxWidth: 520, overflow: 'hidden', textOverflow: 'ellipsis'}}>{sous}</span>}
+				{/* la phrase qui pique rapetisse pour tenir sur la ligne, jamais coupée (essai « Émojis ») ; 40 caractères au plus */}
+				{sous && <span style={{fontWeight: 800, fontSize: Math.max(24, Math.min(32, Math.floor(560 / (sous.length * 0.56)))), color: ID?.accent || '#ffd23f'}}>{sous}</span>}
 			</div>
 		</div>
 	);

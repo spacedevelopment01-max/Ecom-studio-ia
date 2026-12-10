@@ -5,7 +5,7 @@
 // Coordonnées 1080 × 1920. Le format dessine ses propres sous-titres (à l'encre, en bas) : "sousTitres": "aucun".
 import React, {createContext, useContext, useId, useMemo} from 'react';
 import {AbsoluteFill, Easing, interpolate} from 'remotion';
-import {usePolicesA, useTA, useTempsVideo, val, Anime, entreA, hasard, CALADEA, MOTS_A, insec} from './trait';
+import {usePolicesA, useTA, useTempsVideo, val, Anime, entreA, hasard, CALADEA, MOTS_A, insec, COUVERTURE_A} from './trait';
 import type {Mot} from './trait';
 
 // ---------- les papiers ----------
@@ -348,6 +348,7 @@ const GROUPES_DV: Mot[][] = grouperDv(MOTS_A);
 /** les sous-titres du format : à l'encre, en italique, sur une bande de papier en bas ; le mot dit prend la couleur d'accent */
 export const SousTitresDv: React.FC<{y?: number; taille?: number}> = ({y = 1500, taille = 70}) => {
 	const pap = usePapierDv(), tv = useTempsVideo();
+	if (COUVERTURE_A) return null;   // essai « Le dessin qui prend vie » : la couverture se fait sans sous-titres
 	const i = GROUPES_DV.findIndex((g, k) => tv >= g[0].s - 0.05 && tv < (GROUPES_DV[k + 1] ? Math.min(GROUPES_DV[k + 1][0].s - 0.05, g[g.length - 1].e + 0.7) : g[g.length - 1].e + 0.7));
 	if (i < 0) return null;
 	const g = GROUPES_DV[i];

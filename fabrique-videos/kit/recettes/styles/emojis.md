@@ -12,6 +12,9 @@ score en commentaire. Composants : `moteur/src/formats/emojis.tsx`. Exemple comp
   `faits`) : la réponse est libre, il n'y a pas de chance au hasard à calculer (`recettes/accroche.md`).
 - L'ouverture tient en 1,5 s au plus (« Trois secondes chacune » est écrit, pas dit) ; la devinette 1 est à l'écran avant
   1,5 s, avec le défi écrit en haut (`defi={{total: N, pique: "…"}}` sur la première devinette).
+- **Une seule phrase avant la première devinette** (essai « Émojis », jugé 6/10 : « trop lent ») : le défi, avec au plus
+  quelques mots du thème. Le piège annoncé ou le pari s'écrivent (`pique`, 40 caractères au plus), ils ne se disent pas : la
+  voix passe tout de suite à la catégorie de la devinette 1.
 - Jamais de pourcentage inventé (« 95 % des gens ratent la dernière »). « La dernière est la plus dure » se dit.
 
 ## Choisir les devinettes
@@ -31,14 +34,19 @@ score en commentaire. Composants : `moteur/src/formats/emojis.tsx`. Exemple comp
 ## L'ordre
 1. Facile (il se sent fort, il reste). 2 et 3 : de plus en plus dures. La dernière : la plus dure, avec `indice` (la première
 lettre de chaque mot tombe à mi-temps). Jamais deux devinettes de la même catégorie à la suite.
+**De vrais pièges** : à partir de la 2, chaque devinette a une mauvaise réponse qui vient d'abord à l'esprit (la fête qu'on
+croit italienne et qui est espagnole) ; « la plus dure » doit l'être vraiment pour un Français. Une suite de devinettes
+faciles ne pique personne et fait défiler.
 
 ## La voix (texte.txt) et les pauses
 - Pour chaque devinette, la voix dit seulement la catégorie (« Un métier. ») ; jamais un indice qui donne la réponse.
 - `pauses.json` : une pause de `reflexion` + 0,5 s (3,5 s pour 3 s) après chaque catégorie. La voix ne parle jamais
   pendant le compte à rebours.
-- Après la pause : la réponse, et au plus une courte phrase qui explique les émojis (« Sushis, mont Fuji, cerisiers »).
+- Après la pause : la réponse, et au plus une courte phrase avec **un détail vrai qui étonne** (un chiffre, une origine
+  inattendue), jamais l'indice redit : c'est la récompense qui fait rester pour la suivante (`explication`, vérifiée dans `faits`).
 - Fin : « Combien tu en as eu ? Dis-le en commentaire. » (avec tes mots, pas toujours la même phrase).
-- Durée : 4 devinettes ≈ 35 à 40 s ; 5 ≈ 45 s ; 6 ≈ 55 s (choisir la durée moyenne).
+- Durée (« courte ») : environ 5 à 6 s par devinette (catégorie, 3 s pour chercher, réponse) ; 4 devinettes ≈ 25 à 30 s,
+  5 ≈ 32 s ; 6 devinettes ou plus : durée moyenne.
 
 ## Monter les plans
 - `[0, fin de l'ouverture] <IntroEmojis />`, puis un plan `<Devinette>` par devinette, du début de la catégorie dite jusqu'à

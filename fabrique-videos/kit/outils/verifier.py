@@ -159,6 +159,18 @@ def verifier_image(V, P, sombre=False, figee=FIGEE_MAX, pauses=()):
             if (j - i) / R >= 0.5: P.append({'gravite': 'a_corriger', 'quoi': f'écran noir pendant {mmss((j - i) / R)}', 'moment': mmss(i / R)})
             i = j
         else: i += 1
+    # essai « Le dessin qui prend vie » : une image presque noire (un passage de page, une nuit sans lumière) fait défiler
+    if not sombre:
+        M = F.reshape(len(F), -1)
+        presque = (M.mean(axis=1) < 24) & (M.max(axis=1) < 90) & ~noir
+        i = 0
+        while i < len(presque):
+            if presque[i]:
+                j = i
+                while j < len(presque) and presque[j]: j += 1
+                if (j - i) / R >= 1: P.append({'gravite': 'a_regarder', 'quoi': f'image presque noire pendant {mmss((j - i) / R)} : on ne voit plus rien sur un téléphone', 'moment': mmss(i / R)})
+                i = j
+            else: i += 1
     diff = np.abs(np.diff(F, axis=0)).reshape(len(F) - 1, -1).mean(axis=1) if len(F) > 1 else np.array([])
     i = 0
     while i < len(diff):
@@ -333,6 +345,9 @@ def verifier_bruitages(d, style, P):
 # 3.12 (recettes/accroche.md) : sous le défi « N/N ? » des jeux, ce qui pique : la vraie chance d'avoir tout bon au hasard
 # (`chances`, recalculée ici à partir des questions de la vidéo) ou une phrase vraie (`pique`)
 CHANCE = re.compile(r"(?i)\d+(,\d+)?\s*(%|pour ?cent) de chances?|1 chance sur [\d\s\u202f]+")
+GENRES_DEVINETTE = {'pays', 'ville', 'villes', 'film', 'films', 'métier', 'metier', 'plat', 'plats', 'animal', 'animaux', 'objet',
+                    'lieu', 'fête', 'fete', 'chanson', 'expression', 'sport', 'marque', 'personnage', 'dessin', 'anime', 'série', 'serie',
+                    'jeux', 'livre', 'fruit', 'fruits', 'légume', 'legume', 'monument', 'île', 'ile'}
 INTRO_JEU = {'quiz': 'IntroQuiz', 'vraifaux': 'IntroQuiz', 'emojis': 'IntroEmojis', 'intrus': 'IntroIntrus'}
 
 
@@ -493,7 +508,8 @@ def verifier_style(c, v, d, style, P):
         elif m and int(m.group(1)) != n: P.append({'gravite': 'a_corriger', 'quoi': f"l'ouverture annonce {m.group(1)} devinettes, la vidéo en a {n}"})
         indices = ' '.join(x[1] for x in re.findall(r"(?:consigne|categorie)\s*=\s*\{?\s*(['\"])(.*?)\1", plans)).lower()
         for r in [x[1] for x in re.findall(r"reponse\s*[:=]\s*\{?\s*(['\"])(.*?)\1", plans)]:
-            w = next((w for w in re.findall(r'\w{4,}', r.lower()) if re.search(rf'\b{re.escape(w)}\b', indices)), None)
+            # les mots qui disent le genre de la devinette ne trahissent rien (« Devine le pays ! » pour « Pays-Bas » : essai « Émojis »)
+            w = next((w for w in re.findall(r'\w{4,}', r.lower()) if w not in GENRES_DEVINETTE and re.search(rf'\b{re.escape(w)}\b', indices)), None)
             if w: P.append({'gravite': 'bloquant', 'quoi': f'le mot « {w} » de la réponse « {r} » est écrit pendant la devinette (catégorie ou consigne)'})
     # « Trouve l'intrus » : l'ouverture annonce le vrai nombre de manches
     if style == 'intrus' and plans:

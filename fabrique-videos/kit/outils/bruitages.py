@@ -19,7 +19,7 @@ hasard dans une catégorie.
 Gratuit. Les sons viennent de banques du domaine public (CC0, voir moteur/public/bruitages/LICENCES.txt) ou sont fabriqués par
 le calcul ; au montage, chacun est joué un peu plus grave ou plus aigu selon son moment.
 """
-import difflib, json, pathlib, random, re, sys, time, unicodedata
+import difflib, json, pathlib, random, re, shutil, subprocess, sys, time, unicodedata
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 BANQUE = RACINE / 'moteur' / 'public' / 'bruitages'
 JEUX = ('quiz', 'vraifaux', 'emojis', 'duel', 'preferes')
@@ -75,7 +75,14 @@ def proches(texte, S, n=5):
 
 
 def bornes_plans(d):
-    """les plans de la vidéo [(début, fin)], lus dans <dossier>/plans.tsx (les lignes « [début, fin, () => … »), dans l'ordre"""
+    """les plans de la vidéo [(début, fin)], dans l'ordre : lus par le moteur (outils/plans_temps.mjs, qui comprend les
+    constantes et les calculs : « [S[2], S[3], … »), sinon dans les lignes « [début, fin, () => … » de <dossier>/plans.tsx"""
+    try:
+        node = shutil.which('node')
+        r = subprocess.run([node, str(RACINE / 'outils' / 'plans_temps.mjs'), str(d)], capture_output=True, text=True, timeout=90) if node else None
+        P = json.loads(r.stdout) if r and r.stdout.strip() else []
+        if P: return sorted((float(a), float(b)) for a, b in P)
+    except Exception: pass
     try: t = (pathlib.Path(d) / 'plans.tsx').read_text(encoding='utf-8')
     except Exception: return []
     i = t.find('export const PLANS')

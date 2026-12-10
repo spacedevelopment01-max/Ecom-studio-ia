@@ -512,6 +512,8 @@ par un autre agent qui ne l'a pas faite et ne reçoit que les planches, la couve
 | etsi | cuisine et histoire, et si tu tombais dans l'eau du Titanic | 28,2 s | 5 / 10 | vers 3 à 4 s : image presque figée, sous-titres gris illisibles, « un tableau de chiffres regardé de loin » |
 | chaquepays | quiz du monde, les décorations de Noël de chaque pays | 23,7 s | 6 / 10 | vers 9 à 12 s : après l'Ukraine, que des choses que tout le monde connaît |
 | dossier | affaires criminelles, le Mary Celeste | 36,0 s | 6,5 / 10 | vers 8 s : une carte bleue sans nom ; l'accroche donne déjà l'explication |
+| peur | affaires criminelles, l'homme de Somerton | 34,0 s | 6 / 10 | vers 9 s : la date et le lieu après une liste ; les pièces les plus fortes (le code, la cause de la mort, le nom de 2022) manquent |
+| emojis | quiz du monde, deviner le pays par sa fête | 37,0 s | 6 / 10 | vers 2 à 3 s : la voix redit l'accroche puis le défi, et les deux premières devinettes sont trop faciles |
 
 Ce que ces trois vidéos ont appris à Clap (corrigé, avec contrôles automatiques) :
 - **Quiz** :

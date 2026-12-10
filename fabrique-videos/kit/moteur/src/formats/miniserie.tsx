@@ -7,7 +7,7 @@
 import React, {createContext, useContext} from 'react';
 import {AbsoluteFill, Freeze, useCurrentFrame, Easing} from 'remotion';
 import {dessinerPersonnage, anglesPose, estGeste, etatGeste, GesteQuotidien} from '../personnage/dessin';
-import {BALOO, BRICOLAGE, CALADEA, FPS_A, useTA, useTempsVideo, usePolicesA, val, Anime, etat, Suite, ressortA, entreA, boucheA, hasard, insec, MOTS_A, Mot} from './trait';
+import {BALOO, BRICOLAGE, CALADEA, FPS_A, useTA, useTempsVideo, usePolicesA, val, Anime, etat, Suite, ressortA, entreA, boucheA, hasard, insec, MOTS_A, Mot, COUVERTURE_A} from './trait';
 
 export type PoseMs = 'repos' | 'parle' | 'montre' | 'explique' | 'bras_ouverts' | 'index' | 'pouce' | 'reflechit' | 'haussement' | GesteQuotidien;
 export type ExpressionMs = 'neutre' | 'sourire' | 'content' | 'etonne' | 'rire' | 'serieux' | 'malicieux' | 'inquiet';
@@ -283,6 +283,7 @@ const GROUPES_S: {mots: Mot[]; qui: string | null}[] = (() => {
 export const SousTitresSerie: React.FC<{y?: number}> = ({y = 1450}) => {
 	const tv = useTempsVideo();
 	if (useContext(FigeCtx) !== null) return null;   // rien ne s'écrit sur l'image figée
+	if (COUVERTURE_A) return null;   // la couverture se fait sans sous-titres
 	const i = GROUPES_S.findIndex((g, k) => tv >= g.mots[0].s - 0.05 && tv < (GROUPES_S[k + 1] ? Math.min(GROUPES_S[k + 1].mots[0].s - 0.05, g.mots[g.mots.length - 1].e + 0.6) : g.mots[g.mots.length - 1].e + 0.6));
 	if (i < 0) return null;
 	const g = GROUPES_S[i], qui = quiParle(g.mots[0].s + 0.01), f = qui ? EP.acteurs[qui] : undefined;

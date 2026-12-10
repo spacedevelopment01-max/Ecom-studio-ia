@@ -4,7 +4,7 @@
 // Ce fichier n'est pas exporté par formats/index.ts : chaque format l'importe lui-même.
 import React, {useContext, useEffect, useState} from 'react';
 import {Internals, continueRender, delayRender, staticFile, useCurrentFrame, interpolate, Easing, spring, getInputProps} from 'remotion';
-const COUVERTURE_A = Boolean((getInputProps() as {couverture?: boolean})?.couverture);   // la couverture se fait sans sous-titres
+export const COUVERTURE_A = Boolean(((typeof window === 'undefined' ? {} : getInputProps()) as {couverture?: boolean})?.couverture);   // la couverture se fait sans sous-titres
 import minutage from '../courante/minutage.json';
 
 export const FPS_A = 30;

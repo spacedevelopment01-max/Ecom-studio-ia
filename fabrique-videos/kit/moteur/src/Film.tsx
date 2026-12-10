@@ -3,7 +3,7 @@
 import React, {useEffect, useState} from 'react';
 import {AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, delayRender, continueRender, interpolate, Easing, getInputProps} from 'remotion';
 // 3.17 (essai « mary-celeste » : un bout de sous-titre collé sur la couverture) : la couverture se fait sans sous-titres
-export const COUVERTURE = Boolean((getInputProps() as {couverture?: boolean})?.couverture);
+export const COUVERTURE = Boolean(((typeof window === 'undefined' ? {} : getInputProps()) as {couverture?: boolean})?.couverture);
 import {PLANS} from './courante/plans';
 import minutage from './courante/minutage.json';
 import config from './courante/config.json';
@@ -78,9 +78,12 @@ MOTS.forEach((m, i) => {
 });
 if (g.length) GROUPES.push(g);
 
+// essai « Émojis » : la fin d'une phrase ne reste pas à l'écran sur l'image suivante (la réponse d'avant sous la question d'après)
+const COUPES = (PLANS as [number, number, unknown][]).map((p) => p[0]).filter((x) => x > 0).sort((x, y) => x - y);
+const coupeApres = (e: number) => COUPES.find((c) => c >= e - 0.02) ?? 1e9;
 const SousTitres: React.FC = () => {
 	const t = useCurrentFrame() / FPS;
-	const idx = GROUPES.findIndex((gr, i) => t >= gr[0].s - 0.05 && t < (GROUPES[i + 1] ? Math.min(GROUPES[i + 1][0].s - 0.05, gr[gr.length - 1].e + 0.6) : gr[gr.length - 1].e + 0.6));
+	const idx = GROUPES.findIndex((gr, i) => t >= gr[0].s - 0.05 && t < Math.min(GROUPES[i + 1] ? GROUPES[i + 1][0].s - 0.05 : 1e9, gr[gr.length - 1].e + 0.6, coupeApres(gr[gr.length - 1].e)));
 	if (idx < 0) return null;
 	const gr = GROUPES[idx];
 	if (MODE === 'centre') {

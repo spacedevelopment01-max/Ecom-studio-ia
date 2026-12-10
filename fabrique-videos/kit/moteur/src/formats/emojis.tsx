@@ -138,14 +138,15 @@ export const Devinette: React.FC<{emojis: string[]; reponse: string; categorie: 
 	const kr = ressort(t, revele, 220, 11);
 	const tailleRep = Math.min(104, Math.floor(1500 / Math.max(6, reponse.length)));
 	// 3.17 (audit) : le défi « Tu fais N/N ? » descend sous les onglets de l'application (190 px) et prend la place de l'étiquette
-	const dy = defi ? 70 : 0;
+	// sans défi, l'étiquette est elle aussi sous les onglets (190) et tout descend de 40 (essai « Émojis »)
+	const dy = defi ? 70 : 40;
 	return (
 		<AbsoluteFill>
 			<SonJeu t={revele} son="trouve" />
 			<FondEmojis palette={palette} numero={numero} />
 			{defi && <BandeauDefi defi={defi} />}
 			<AbsoluteFill style={{alignItems: 'center', fontFamily: INTER}}>
-				{!defi && <div style={{position: 'absolute', top: 150, transform: `scale(${kt})`, background: encre, color: '#fff', fontWeight: 800, fontSize: 32, letterSpacing: 4, textTransform: 'uppercase', padding: '12px 30px', borderRadius: 999, whiteSpace: 'nowrap'}}>
+				{!defi && <div style={{position: 'absolute', top: 190, transform: `scale(${kt})`, background: encre, color: '#fff', fontWeight: 800, fontSize: 32, letterSpacing: 4, textTransform: 'uppercase', padding: '12px 30px', borderRadius: 999, whiteSpace: 'nowrap'}}>
 					{numero ? `${numero}${total ? '/' + total : ''} · ` : ''}{categorie}
 				</div>}
 				<div style={{position: 'absolute', top: 222 + dy, width: 980, textAlign: 'center', fontFamily: LILITA_E, fontSize: consigne.length > 16 ? 104 : 124, lineHeight: 1, color: '#fff',
@@ -168,13 +169,15 @@ export const Devinette: React.FC<{emojis: string[]; reponse: string; categorie: 
 						</div>
 					</div>
 				)}
-				<div style={{position: 'absolute', top: 1095 + dy}}><Cases reponse={reponse} indice={indice ? compteA + reflexion / 2 : null} revele={revele + 0.1} encre={encre} /></div>
+				{/* l'explication prend la place des cases, au-dessus des sous-titres (la voix la dit : en bas, les sous-titres la cachaient) */}
+				<div style={{position: 'absolute', top: 1095 + dy, opacity: explication ? 1 - entre(t, revele + 0.9, revele + 1.2) : 1}}><Cases reponse={reponse} indice={indice ? compteA + reflexion / 2 : null} revele={revele + 0.1} encre={encre} /></div>
+				{explication && apres && <div style={{position: 'absolute', top: 1080 + dy, width: 960, textAlign: 'center', opacity: entre(t, revele + 1.1, revele + 1.4)}}>
+					<span style={{display: 'inline-block', color: '#fff', fontWeight: 800, fontSize: explication.length > 60 ? 38 : 44, lineHeight: 1.2, textShadow: `0 4px 0 ${encre}`, textWrap: 'balance'} as React.CSSProperties}>{explication}</span>
+				</div>}
 				<div style={{position: 'absolute', top: 1255 + dy, width: 960, textAlign: 'center'}}>
 					{!apres ? (
 						<span style={{display: 'inline-block', background: encre, color: '#fff', fontWeight: 800, fontSize: 44, padding: '14px 34px', borderRadius: 999,
-							opacity: entre(t, compteA - 0.2, compteA + 0.2), transform: `scale(${1 + 0.04 * Math.sin(t * 8)})`}}>{appel}</span>
-					) : explication ? (
-						<span style={{display: 'inline-block', color: '#fff', fontWeight: 800, fontSize: 44, lineHeight: 1.25, textShadow: `0 4px 0 ${encre}`, opacity: entre(t, revele + 0.5, revele + 0.9)}}>{explication}</span>
+							opacity: entre(t, compteA + 0.1, compteA + 0.4), transform: `scale(${1 + 0.04 * Math.sin(t * 8)})`}}>{appel}</span>
 					) : null}
 				</div>
 			</AbsoluteFill>

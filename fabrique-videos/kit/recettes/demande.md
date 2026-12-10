@@ -108,7 +108,7 @@ quelqu'un.
 
 Beaucoup de clients de Clap ont les mêmes thématiques, donc la même carte. Chaque chaîne a sa **graine**, tirée à sa
 création : `demande.py --voir` range les sujets par paliers de force, puis mélange chaque palier dans l'ordre propre à la
-chaîne. Prends les sujets **dans cet ordre** (le premier qui n'est pas déjà fait ou prévu), et cherche un angle que
+chaîne. Prends les sujets **dans cet ordre** (le premier qui n'est pas déjà fait ou prévu ; « prévu » compte aussi les idées qui attendent : `idees` non utilisées, `bande_annonce.premieres` et le programme, sinon le client tourne deux fois la même vidéo), et cherche un angle que
 `angles_pris` n'a pas. Le territoire de la chaîne (`territoire.json` : régions, époques, domaines tirés au hasard pour
 elle) ne retire jamais un sujet : il peut seulement donner un angle d'entrée quand il va avec (« ce que mangeaient les
 marins du Titanic »).
