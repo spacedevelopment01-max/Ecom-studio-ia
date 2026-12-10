@@ -27,7 +27,9 @@ sujet n'est pas plus vraie : elle est mieux construite.
 `python3 outils/calque.py --lire <lien>` (gratuit) : titre, durée, vues, chapitres et, quand la plateforme la donne, la
 transcription minutée. Si la plateforme refuse, cherche sa transcription ou un résumé minuté sur le web (2 recherches au
 plus) ; à défaut, sa description et ses chapitres. **Jamais un temps inventé** : un moment que tu n'as pas pu dater a
-`t` = null, et `lu` dit ce que tu as vraiment lu (`transcription`, `chapitres`, `resume`, `images`, `page`).
+`t` = null, et `lu` dit ce que tu as vraiment lu (`transcription`, `chapitres`, `resume`, `images`, `page`). Avec une
+transcription sans temps, donne sa place dans le texte : `part` = de 0 à 1 (0,5 = à la moitié du texte) ; la comparaison
+se fait alors avec elle.
 
 ## 3. La décortiquer, puis poser la nôtre à côté
 
@@ -67,7 +69,8 @@ seconde) :
 
 Pour une vidéo longue, garde **l'ordre et le rôle** de ses temps forts, ramenés aux bornes de Clap : le crochet de 0 à 2 s,
 le verrou de 2 à 5 s, une relance toutes les 8 s, le plus gros rebondissement aux deux tiers, la chute qui tient la
-promesse. Chaque reprise s'écrit dans `reprises`. Une vidéo plus rapide, plus surprenante et plus osée que la leur sur
+promesse. Chaque reprise s'écrit dans `reprises` (`avant` = ce que
+ton premier plan prévoyait, avant de comparer ; `apres` = ce que la vidéo fait maintenant). Une vidéo plus rapide, plus surprenante et plus osée que la leur sur
 tous les points n'a rien à reprendre : `reprises` = [] et dis-le dans `remarque`.
 
 Puis écris les accroches et le texte **d'après `notre` corrigée** (les accroches gardent leurs règles,

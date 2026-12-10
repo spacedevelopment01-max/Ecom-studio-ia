@@ -189,7 +189,8 @@ Histoire et passé :
     dont la condamnation n'est pas définitive (présomption d'innocence) ; une personne pas encore jugée menottée ou
     entravée (interdit par la loi en France) ; une photo ou un extrait de télévision, de presse ou d'agence (protégés :
     la plateforme bloque la vidéo ou lui retire ses revenus) ; une image générée ou redessinée qui ferait croire à une
-    vraie photo. Les enquêteurs, juges et avocats : seulement s'ils se sont exprimés en public sur l'affaire, avec une
+    vraie photo. La photo prise à son arrestation, avant le procès, se montre une fois la condamnation définitive. Les
+    enquêteurs, juges et avocats : seulement s'ils se sont exprimés en public sur l'affaire, avec une
     image libre.
   - **Jamais un criminel présenté en héros, en génie ni en modèle** : pas de surnom glorieux en titre, pas de « record »,
     pas de classement des « pires » ou des « plus forts » (un top 5 ne classe que des enquêtes : les plus ingénieuses, les

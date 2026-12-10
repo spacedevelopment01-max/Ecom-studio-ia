@@ -91,6 +91,8 @@ def proportion(cote, cle):
     m = cote.get(cle)
     d = cote.get('duree')
     if isinstance(m, dict) and _nombre(m.get('t')) and _nombre(d) and d > 0: return m['t'] / d
+    # 3.17 : un temps fort qu'on n'a pas pu dater, mais dont on connaît la place dans le texte (une transcription sans temps)
+    if isinstance(m, dict) and _nombre(m.get('part')) and 0 <= m['part'] <= 1: return float(m['part'])
     return None
 
 def verifier(dossier):
@@ -117,6 +119,7 @@ def verifier(dossier):
             if not isinstance(m, dict) or not _texte(m.get('quoi')): faute(f'« {nom}.{k}.quoi » manque'); continue
             if exige_t and not _nombre(m.get('t')): faute(f'« {nom}.{k}.t » = la seconde où il arrive chez nous')
             if m.get('t') is not None and not _nombre(m.get('t')): faute(f'« {nom}.{k}.t » est un nombre de secondes, ou null s’il n’a pas pu être daté')
+            if m.get('part') is not None and not (_nombre(m.get('part')) and 0 <= m['part'] <= 1): faute(f'« {nom}.{k}.part » est sa place dans le texte, de 0 à 1')
         if not _texte(cote.get('derniere_phrase')): faute(f'« {nom}.derniere_phrase » manque')
         tf = cote.get('temps_forts')
         if not isinstance(tf, list) or len(tf) < 5: faute(f'« {nom}.temps_forts » : 5 à 12 temps forts, dans l’ordre'); continue
@@ -147,7 +150,9 @@ def _t(cote, k):
     m = cote.get(k) if isinstance(cote.get(k), dict) else None
     if not m: return '—', ''
     t, d = m.get('t'), cote.get('duree')
-    if not _nombre(t): return 'non daté', m.get('quoi') or ''
+    if not _nombre(t):
+        if _nombre(m.get('part')): return f"vers {m['part']:.0%} du texte", m.get('quoi') or ''
+        return 'non daté', m.get('quoi') or ''
     s = f'{int(t // 60)} min {int(t % 60):02d}' if t >= 60 else f'{t:.1f} s'.replace('.', ',')
     return (s + (f' ({t / d:.0%})' if _nombre(d) and d else '')), m.get('quoi') or ''
 

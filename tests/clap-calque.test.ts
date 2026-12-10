@@ -113,3 +113,19 @@ describe("Le vrai visage du condamné (décision du propriétaire)", () => {
     expect(lire("app/serveur.mjs")).toMatch(/seule exception, dans une affaire criminelle/);
   });
 });
+
+describe("Le calque avec une transcription sans temps", () => {
+  it("la place dans le texte (part) sert à comparer quand le temps est inconnu", () => {
+    const r = PY(DEBUT + String.raw`
+import copy
+c = copy.deepcopy(BASE)
+for k in ('retournement', 'revelation', 'toi'): c['leur'][k]['t'] = None
+c['leur']['revelation']['part'] = 0.5; c['notre']['revelation']['t'] = 24
+ecrire(c); a = quoi()
+c['leur']['revelation']['part'] = 0.75; ecrire(c); b = quoi()
+print(json.dumps([any('révélation' in x for x in a), b, calque.tableau(D)]))`);
+    expect(r[0]).toBe(true);
+    expect(r[1]).toEqual([]);
+    expect(r[2]).toMatch(/vers 75% du texte/);
+  });
+});

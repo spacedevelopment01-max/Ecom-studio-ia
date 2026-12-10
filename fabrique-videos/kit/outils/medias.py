@@ -154,6 +154,14 @@ def chercher_commons(q, nombre):
         if len(res) >= nombre: break
     return res
 
+def vraie_extension(f):
+    """le nom du fichier suit ce qu'il contient vraiment (PNG ou JPEG), quel que soit le nom donné par la source"""
+    try: tete = f.read_bytes()[:8]
+    except Exception: return f
+    ext = '.png' if tete.startswith(b'\x89PNG') else '.jpg' if tete.startswith(b'\xff\xd8') else f.suffix
+    if ext == f.suffix: return f
+    g = f.with_suffix(ext); f.replace(g); return g
+
 def commons(d, q, nombre, prefixe, liste, deja):
     try: hits = chercher_commons(q, nombre)
     except Exception as e: print(f'Wikimédia Commons ne répond pas ({e}) : réessaie plus tard ou prends une autre source.'); return
@@ -165,6 +173,7 @@ def commons(d, q, nombre, prefixe, liste, deja):
         nom = f'{prefixe}-c{i}{ext}'; f = d / 'medias' / nom
         time.sleep(1)
         if not telecharger(h['src'], f, ENTETES_COMMONS): print(f'medias/{nom} : le téléchargement n’a pas abouti, je passe au suivant.'); continue
+        f, nom = vraie_extension(f), vraie_extension(f).name   # 3.17 : une image PNG (transparente) rangée sous un nom en .jpg trompait le moteur
         x = {'fichier': 'medias/' + nom, 'recherche': q, 'page': h['page'], 'auteur': h['auteur'], 'licence': h['licence'],
              'source': 'Wikimedia Commons', 'type': 'photo'}
         if h['credit']: x['credit'] = h['credit']
