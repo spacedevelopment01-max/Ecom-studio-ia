@@ -1811,7 +1811,7 @@ function avantDeCommencer(k, kitOk) {
 	return `<div class="panneau" style="display:grid;gap:12px"><div><h2>Avant de commencer</h2><p class="sous">Je vérifie que tout est installé${voixOk ? '' : ', et il me faut une voix : la voix gratuite (fabriquée sur ton ordinateur), ou ta clé ElevenLabs (payante à l’usage)'}.</p></div>
 		${!voixOk ? blocVoixGratuite(true) : ''}
 		${!kitOk ? `<div class="kit">${L.map(([x, n]) => `<span>${k[x] === true ? '✓' : k[x] === false ? '✗' : '…'} ${n}</span>`).join('')}</div><div class="rangee"><button type="button" class="btn btn-discret btn-petit" data-a="verifierKit">Vérifier mon installation</button>${attente('verifier_kit')}</div>` : ''}
-		${!E.cle?.enregistree ? champCle('ElevenLabs', 'cle_el', '', 'Connecte-toi sur elevenlabs.io, clique sur ton profil, puis « API Keys » › « Create API Key », et copie-la ici.') : ''}</div>`;
+		${!E.cle?.enregistree ? champCle('ElevenLabs', 'cle_el', '', 'Connecte-toi sur elevenlabs.io, clique sur ton profil, puis « API Keys » (tes clés) › « Create API Key » (créer une clé), et copie-la ici.') : ''}</div>`;
 }
 function annonce(ba) {
 	const noms = ba.noms || [], iNom = Math.min(noms.length - 1, val('ba_nom', indexNomConseille(ba))), n = noms[iNom] || {};
@@ -1980,7 +1980,7 @@ V.montage = (id) => {
 	const c = caseV(v), a = aToi(v);
 	const suivi = CLAP_ETAPES.map((n, i) => { const fait = i < c || c === 5; const ici = i === c && c < 5;
 		const plus = ici && a === 'payer' ? ' · <span>la voix, à toi</span>' : ici && a === 'publier' ? ' · <span>publier, à toi</span>' : ici && a === 'revoir' ? ' · <span>à revoir</span>' : '';
-		return `<div class="${fait ? 'fait' : ici ? 'ici' : ''}"><i>${fait ? '✓' : ''}</i>${n}${plus}</div>`; }).join('');
+		return `<div class="${fait ? 'fait' : ici ? 'ici' : ''}"><i>${fait ? '✓' : ''}</i>${i === 5 && c === 5 && !v.publiee ? (v.diffusion?.mode === 'auto' ? 'Programmée' : 'À publier par toi') : n}${plus}</div>`; }).join('');
 	const ecran = clapMontee(v) && (valide(v) || a === 'revoir' || !E.chef?.actif || enControle(v))
 		? `<video controls playsinline preload="metadata" ${v.video.couverture ? `poster="${fichier(v.video.couverture)}"` : ''} src="${fichier(v.video.fichier)}"></video>`
 		: (imageDe(v) ? `<img src="${fichier(imageDe(v))}" alt="">` : `<span class="plaque grande">${h((v.accroches?.[choixAccroche(v)]?.image) || nomStyle(v.style) || 'Clap')}</span>`);
@@ -2445,7 +2445,7 @@ V.bobines = () => {
 		${[['titre', 'Titre'], ['description', 'Description avec chapitres']].map(([k, n]) => c.publication?.[k] ? `<div class="txt-pub"><div class="h"><label for="c_${h(c.id)}_${k}">${n}</label><button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="c_${h(c.id)}_${k}">Copier</button></div><textarea class="champ" readonly id="c_${h(c.id)}_${k}" rows="${k === 'titre' ? 2 : 4}">${h(c.publication[k])}</textarea></div>` : '').join('')}
 		${c.fichier ? `<div class="rangee"><a class="btn btn-ligne btn-petit" download href="${fichier(c.fichier)}">Télécharger</a>${c.couverture ? `<a class="btn btn-ligne btn-petit" download href="${fichier(c.couverture)}">Couverture</a>` : ''}</div>` : ''}</div></div>`).join('')}</div>`;
 	s += `<div class="rayon">${F.map((v) => { const a = aToi(v), c = caseV(v), p = pastille(v);
-		const etq = a ? `<span class="etq ${a === 'revoir' || p?.cls === 'plaf' ? 'rev' : 'toi'}">${h(p?.txt || 'À toi')}</span>` : c === 5 ? `<span class="etq pub">${v.publiee ? 'Publiée' : 'Programmée'}</span>` : `<span class="etq">${CLAP_ETAPES[c]}</span>`;
+		const etq = a ? `<span class="etq ${a === 'revoir' || p?.cls === 'plaf' ? 'rev' : 'toi'}">${h(p?.txt || 'À toi')}</span>` : c === 5 ? `<span class="etq pub">${v.publiee ? 'Publiée' : v.diffusion?.mode === 'auto' ? 'Programmée' : 'À publier par toi'}</span>` : `<span class="etq">${CLAP_ETAPES[c]}</span>`;
 		const R = v.stats?.vues_total ?? v.resultats?.vues;
 		return `<div class="bobine">${G.assembler && finies(v) ? `<input type="checkbox" class="coche" ${co.has(v.id) ? 'checked' : ''} aria-label="Ajouter « ${h(v.titre)} » à la vidéo longue" onchange="this.checked?G.coches.add('${h(v.id)}'):G.coches.delete('${h(v.id)}');afficher(true)">` : ''}<button type="button" data-a="ouvrir" data-id="${h(v.id)}">${vignette(v, 'im')}<b>${h(v.titre || v.id)}</b></button><small>${h(nomStyle(v.style))}${v.duree ? ' · ' + h(dureeTxt(v)) : ''}${v.serie?.total > 1 ? ' · partie ' + h(v.serie.partie) + '/' + h(v.serie.total) : ''}</small>${R ? `<small>${fr(R)} vues${v.resultats?.fin ? ' · ' + h(v.resultats.fin) + ' % jusqu’au bout' : ''}</small>` : ''}${v.diffusion?.par === 'pilote' ? '<small>décidée par Pilote</small>' : ''}</div>`.replace('<span class="im">', '<span class="im">' + etq); }).join('') || `<div class="vide" style="grid-column:1/-1">${L.length ? 'Aucune vidéo ici.' : 'Aucune vidéo pour l’instant.'}</div>`}</div>`;
 	return s + '</section>';
@@ -2647,7 +2647,7 @@ const dollars = (n) => (Math.round(n * 100) / 100).toLocaleString('fr-FR', {mini
 /** 3.09 : le crédit Modal du mois (« j'ai pas non plus le reste des quotas de modal sur clap »), d'après Modal */
 function creditModalTxt(M) {
 	const c = M.credit, maj = surTel() ? '' : ` <button type="button" class="btn btn-discret btn-petit" data-a="creditModal" ${c?.lecture ? 'disabled' : ''}>${c?.lecture ? 'Je regarde chez Modal…' : 'Actualiser'}</button>`;
-	if (!c || !Number.isFinite(c.utilise)) return `<div class="rangee" style="gap:8px;align-items:center"><small class="note">${c?.lecture ? 'Je regarde ton crédit chez Modal…' : c?.illisible ? 'Modal ne m’a pas donné ton crédit du mois : tu le vois dans Modal, « Settings › Usage & billing ».' : 'Ton crédit Modal du mois s’affichera ici.'}</small>${maj}</div>`;
+	if (!c || !Number.isFinite(c.utilise)) return `<div class="rangee" style="gap:8px;align-items:center"><small class="note">${c?.lecture ? 'Je regarde ton crédit chez Modal…' : c?.illisible ? 'Modal ne m’a pas donné ton crédit du mois : tu le vois dans Modal, « Settings › Usage & billing » (réglages › utilisation et paiement).' : 'Ton crédit Modal du mois s’affichera ici.'}</small>${maj}</div>`;
 	const pc = Math.max(0, Math.min(100, Math.round(100 * c.reste / (c.offert || 30)))), le = c.le ? new Date(c.le) : null;
 	return `<div style="display:grid;gap:6px"><div class="rangee" style="gap:8px;align-items:center"><b>Crédit Modal du mois : il reste ${dollars(c.reste)} sur ${dollars(c.offert)}</b>${maj}</div>
 		<div style="height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden"><div style="height:100%;width:${pc}%;background:${pc > 20 ? 'var(--vert, #3ecf8e)' : 'var(--craie)'}"></div></div>
@@ -2667,12 +2667,12 @@ function blocModal(V) {
 		<p class="note">Pour chaque vidéo, tu choisis où se fait la voix : sur ton ordinateur${tempsVoix(40) ? ` (${tempsVoix(40)} pour 40 secondes de voix)` : ''}, ou avec Modal${tempsModal(40) ? ` (${tempsModal(40)})` : ''}, avec la même voix et les mêmes tons. ${PAS_PRESSE}</p>
 		${creditModalTxt(M)}
 		<p class="note">Modal prend sur ton crédit offert du mois. S’il ne répond pas (crédit épuisé, pas d’Internet), la voix se fait sur ton ordinateur : aucune vidéo ne reste bloquée.</p>
-		${M.derniere_erreur ? `<div class="message">Le ${h(new Date(M.derniere_erreur.le).toLocaleDateString('fr-FR'))}, Modal n’a pas répondu : la voix a été faite sur ton ordinateur. Regarde ton crédit dans Modal (« Settings › Usage & billing »).</div>` : ''}
+		${M.derniere_erreur ? `<div class="message">Le ${h(new Date(M.derniere_erreur.le).toLocaleDateString('fr-FR'))}, Modal n’a pas répondu : la voix a été faite sur ton ordinateur. Regarde ton crédit dans Modal (« Settings › Usage & billing » (réglages › utilisation et paiement)).</div>` : ''}
 		${surTel() ? '' : `<button type="button" class="btn btn-discret btn-petit" data-a="delierModal" style="justify-self:start">Délier Modal</button>`}</div>`;
 	const etapes = `<ol class="note" style="margin:6px 0 0;padding-left:20px;display:grid;gap:6px">
 		<li>Clique sur « Relier Modal » : Modal s’ouvre dans ton navigateur.</li>
 		<li>Crée ton compte gratuit (ou connecte-toi), puis accepte. C’est tout : je récupère l’accès tout seul et je fais un essai. Rien à copier.</li>
-		<li>Pour ne jamais rien payer : dans Modal, ouvre « Settings », puis « Usage & billing », et mets la limite d’utilisation (« Usage limit ») à 30 dollars. Modal offre 30 dollars de calcul chaque mois et s’arrête alors à ce crédit. Il peut te demander une carte bancaire pour ses cartes graphiques ; avec cette limite, rien n’est prélevé.</li></ol>
+		<li>Pour ne jamais rien payer : dans Modal, ouvre « Settings » (les réglages), puis « Usage & billing » (utilisation et paiement), et mets la limite d’utilisation (« Usage limit ») à 30 dollars. Modal offre 30 dollars de calcul chaque mois et s’arrête alors à ce crédit. Il peut te demander une carte bancaire pour ses cartes graphiques ; avec cette limite, rien n’est prélevé.</li></ol>
 		<p class="note">${PAS_PRESSE}</p>`;
 	const boutons = surTel() ? surOrdi('Modal se relie depuis l’ordinateur.') : `<div class="rangee"><button type="button" class="btn btn-craie btn-petit" data-a="relierModal">Relier Modal</button>${M.codes && M.etat === 'erreur' ? '<button type="button" class="btn btn-discret btn-petit" data-a="relierModalEncore">Réessayer</button>' : ''}</div>
 		<details class="texte"><summary>Tu as déjà créé un code dans Modal ?</summary><div style="display:grid;gap:8px;margin-top:8px"><p class="note">Copie toute la ligne que Modal affiche (« modal token set --token-id ak-… --token-secret as-… »), jusqu’au bout à droite, et colle-la ici.</p>
@@ -3043,7 +3043,7 @@ function coulArgent() {
 		${E.offre === 'pilote' ? `<label class="ch">Plafond de Pilote par mois (€)<input class="champ" inputmode="decimal" data-g="pl_plafond" value="${h(val('pl_plafond', p.plafond_mois || conseilPlafond()))}"></label>${p.actif ? '<button type="button" class="btn btn-discret btn-petit" data-a="pilotePlafond" style="justify-self:start">Garder ce plafond</button>' : '<p class="note">Il compte quand tu allumes Pilote, en haut à droite.</p>'}` : ''}</div>
 	<div class="panneau"><h2>Tes clés</h2>
 		<div class="cle"><span>ElevenLabs (la voix)</span>${E.cle?.enregistree ? '<span class="ok">enregistrée</span>' : '<span class="non">à coller</span>'}</div>
-		${champCle('ElevenLabs', 'cle_el2', '', E.cle?.enregistree ? '' : 'Sur elevenlabs.io : ton profil › « API Keys » › « Create API Key ».')}
+		${champCle('ElevenLabs', 'cle_el2', '', E.cle?.enregistree ? '' : 'Sur elevenlabs.io : ton profil › « API Keys » (tes clés) › « Create API Key » (créer une clé).')}
 		<div class="cle"><span>Pixabay (les vraies images, gratuit)</span>${E.cle_pixabay?.enregistree ? '<span class="ok">enregistrée</span>' : '<span class="non">à coller</span>'}</div>
 		${champCle('Pixabay', 'cle_px', 'pixabay', E.cle_pixabay?.enregistree ? '' : 'Crée un compte gratuit sur pixabay.com, puis va sur pixabay.com/api/docs : ta clé est écrite dans la page.')}
 		<p class="note">Elles restent sur ton ordinateur. Je ne les affiche jamais.</p></div>

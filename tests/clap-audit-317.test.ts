@@ -105,3 +105,19 @@ describe("D et H. La fin nette, les hashtags YouTube, les séries reliées, les 
     expect(A).not.toContain("legende.slice(0, 270)");
   });
 });
+
+describe("N. Une vidéo n'est jamais marquée « Publiée » avant d'être en ligne", () => {
+  it("après « Je publie » sans publication automatique, la page dit « À publier par toi » ; avec, « Programmée »", () => {
+    const P = lire("app/page.html");
+    expect(P).toContain("v.publiee ? 'Publiée' : v.diffusion?.mode === 'auto' ? 'Programmée' : 'À publier par toi'");
+    expect(P).toContain("i === 5 && c === 5 && !v.publiee ? (v.diffusion?.mode === 'auto' ? 'Programmée' : 'À publier par toi') : n");
+  });
+});
+describe("N. Les mots anglais des autres sites sont expliqués", () => {
+  it("les boutons d'ElevenLabs et de Modal gardent leur nom (c'est ce qu'il voit), avec leur sens en français", () => {
+    const P = lire("app/page.html");
+    expect(P).toContain("« API Keys » (tes clés) › « Create API Key » (créer une clé)");
+    expect(P).toContain("« Settings » (les réglages), puis « Usage & billing » (utilisation et paiement)");
+    expect(P).not.toContain("« API Keys » › « Create API Key »");
+  });
+});
