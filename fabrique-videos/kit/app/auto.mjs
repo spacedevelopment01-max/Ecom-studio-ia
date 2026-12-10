@@ -147,7 +147,7 @@ export function installer(ctx) {
 						youtube: {title: titre, description: String(P.description || legende).slice(0, 5000), privacy_status: 'public', made_for_kids: false, localizations: null},
 						instagram: {caption: legende.slice(0, 2200), placement: 'reels', share_to_feed: true},
 						facebook: {caption: legende, placement: duree >= 3 && duree <= 90 ? 'reels' : 'timeline'},
-						threads: {caption: legende.slice(0, 500)}, x: {caption: legende.slice(0, 270)}, bluesky: {caption: legende.slice(0, 300)},
+						threads: {caption: coupeMot(legende, 500)}, x: {caption: coupeMot(legende, 270)}, bluesky: {caption: coupeMot(legende, 300)},
 						linkedin: {caption: String(P.description || legende).slice(0, 3000)}}};
 				({r, j} = await pfm('/v1/social-posts', {method: 'POST', corps, delai: 5 * 60000}));
 				if (!r.ok) throw new Error(messagePFM(r, j));
@@ -183,6 +183,12 @@ export function installer(ctx) {
 		const d = new Date(); d.setDate(d.getDate() + 1);
 		const j = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 		return `${j}T${(m?.[1] || '18').padStart(2, '0')}:${(m?.[2] || '30').padStart(2, '0')}:00`;
+	}
+	// 3.17 : un texte trop long pour un réseau se coupe à la fin d'un mot (avant : au milieu d'un mot), avec « … »
+	function coupeMot(t, n) {
+		t = String(t || ''); if (t.length <= n) return t;
+		const c = t.slice(0, n - 1), i = c.lastIndexOf(' ');
+		return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[\s,;:.]+$/, '') + '…';
 	}
 	async function publierCompilation(c, cid) {
 		const e = lire(c), x = (e.compilations || []).find((y) => y.id === cid), pa = e.publication_auto || {};

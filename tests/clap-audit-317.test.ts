@@ -80,3 +80,28 @@ describe("I. La vidéo longue assemblée toute seule ne part qu'avec Pilote allu
     expect(lire("app/page.html")).toContain("!(c.auto && E.offre === 'pilote' && E.publication_auto?.actif && E.pilote?.actif)");
   });
 });
+
+describe("D et H. La fin nette, les hashtags YouTube, les séries reliées, les textes coupés proprement", () => {
+  it("la vidéo s'arrête dès que la promesse est tenue, et l'image change toutes les 1,5 à 2 s partout", () => {
+    const E = lire("recettes/ecriture.md");
+    expect(E).toContain("**La vidéo s'arrête dès que la promesse est tenue** (depuis 3.17)");
+    expect(E).not.toContain("quelque chose de nouveau toutes les 2 à 4 s");
+  });
+  it("les 3 hashtags les plus précis en tête de la description, et les parties d'une série se renvoient l'une à l'autre", () => {
+    expect(lire("CLAUDE.md")).toContain("dans `description`, les 3 hashtags les plus précis d'abord : YouTube les montre au-dessus du titre");
+    expect(lire("recettes/series.md")).toContain("**Relier les parties** (depuis 3.17)");
+  });
+  it("un texte trop long pour X, Threads ou Bluesky se coupe à la fin d'un mot", () => {
+    const A = lire("app/auto.mjs");
+    const i = A.indexOf("function coupeMot"), j = A.indexOf("async function publierCompilation");
+    const coupe = new Function(A.slice(i, j) + "; return coupeMot;")();
+    expect(coupe("court", 270)).toBe("court");
+    const t = "Le phare de Tévennec est le plus hanté de France et personne ne veut y vivre depuis cent ans #phare #mystere";
+    const r = coupe(t, 60);
+    expect(r.length).toBeLessThanOrEqual(60);
+    expect(r.endsWith("…")).toBe(true);
+    expect(t.startsWith(r.slice(0, -1))).toBe(true);
+    expect(t[r.length - 1]).toBe(" ");
+    expect(A).not.toContain("legende.slice(0, 270)");
+  });
+});

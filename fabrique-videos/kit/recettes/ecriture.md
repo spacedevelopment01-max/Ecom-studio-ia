@@ -29,10 +29,10 @@ rappel : en cas de doute, `accroche.md` décide.
 - **Le plus gros rebondissement aux deux tiers**, là où l'attention baisse le plus.
 - **Ne jamais annoncer la fin** (« pour finir », « en conclusion », « voilà », « bref » en ouverture de la dernière phrase) :
   le spectateur part dès qu'il la sent.
-- **La fin** : la réponse promise, une chute courte, puis on coupe. La dernière phrase renvoie à la première pour que la vidéo
+- **La fin** : la réponse promise, une chute courte, puis on coupe. **La vidéo s'arrête dès que la promesse est tenue** (depuis 3.17) : aucune phrase d'explication ni de morale après la réponse ; c'est le modèle des vidéos courtes sans visage les plus vues (la question à 0 s, la réponse, la fin). La dernière phrase renvoie à la première pour que la vidéo
   boucle (les plateformes comptent les revisionnages). Pas de « abonne-toi », pas de « like » (seule exception : la fin d'une partie de série, `recettes/series.md`). Une question qui fait commenter
   est permise si elle est naturelle (« Tu l'aurais su, toi ? »).
-- **L'image suit** : quelque chose de nouveau toutes les 2 à 4 s ; le mot fort de chaque phrase se voit à l'écran au moment où
+- **L'image suit** : quelque chose de nouveau toutes les 1,5 à 2 s (`recettes/dessin.md`) ; le mot fort de chaque phrase se voit à l'écran au moment où
   il est dit.
 
 ## 3. La logique d'écriture de chaque style

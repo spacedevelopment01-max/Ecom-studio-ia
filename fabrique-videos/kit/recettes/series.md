@@ -53,6 +53,7 @@ conversation SMS qui dure, une enquête, une vie extraordinaire, un mystère, un
 - `publication.titre` contient « (partie k/N) » ; la description de la partie k renvoie à la partie 1 (« Le début de
   l'histoire : partie 1 sur mon profil. »). Mêmes hashtags pour toute la série.
 - Les parties sortent **dans l'ordre, un jour après l'autre, à la même heure** (la meilleure heure du compte).
+- **Relier les parties** (depuis 3.17) : le `commentaire` de la partie k dit « La suite : partie k+1 demain sur mon profil » (« Fin de l'histoire » pour la dernière). YouTube permet de relier un Short à une autre vidéo de la chaîne (« vidéo associée », à régler dans YouTube Studio : Clap ne peut pas le faire lui-même) : dans le mot de fin de la partie k+1, rappelle au client en une phrase de relier la partie k à la partie k+1.
 - Avec la publication automatique, Clap ne publie la partie k qu'une fois la partie k-1 publiée ou programmée : **une partie
   bloquée bloque la suite**, rien ne sort dans le désordre.
 
