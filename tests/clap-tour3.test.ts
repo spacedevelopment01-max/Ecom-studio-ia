@@ -81,3 +81,12 @@ print(json.dumps(E.raconte(E.phrases(${JSON.stringify(texte)}), {'cree': '${cree
     expect(lire("app/serveur.mjs")).toMatch(/sonne comme une dictée/);
   });
 });
+
+describe("Un bruitage tombe sur les mots exacts", () => {
+  it("« Et là » ne tombe plus sur le premier « et la » du texte ; un mot un peu différent se retrouve encore", () => {
+    const code = `import sys, json; sys.path.insert(0, 'outils'); import bruitages as B
+m = [{'w': 'Treize', 's': 0, 'e': .5}, {'w': 'et', 's': .9, 'e': 1}, {'w': 'la', 's': 1, 'e': 1.1}, {'w': 'piste', 's': 1.1, 'e': 1.3}, {'w': 'Et', 's': 10.5, 'e': 10.7}, {'w': 'là,', 's': 10.7, 'e': 10.9}]
+print(json.dumps([B.moment({'sur': 'Et là'}, m), B.moment({'sur': 'la pistes'}, m)]))`;
+    expect(JSON.parse(execFileSync("python3", ["-c", code], { cwd: KIT, encoding: "utf8" }).trim().split("\n").pop()!)).toEqual([10.5, 1]);
+  });
+});

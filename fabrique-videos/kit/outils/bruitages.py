@@ -121,6 +121,14 @@ def moment(x, mots):
     if isinstance(x.get('t'), (int, float)): return float(x['t'])
     cible = [w for w in simple(x.get('sur', ''))]
     if not cible or not mots: return None
+    # 3.17 (essai « poignee-portiere » : « Et là » tombait sur le premier « et la » du texte) : d'abord les mots exacts, accents
+    # compris ; seulement s'ils manquent, les mots qui ressemblent (la transcription écrit parfois un mot un peu autrement)
+    exact = lambda t: re.findall(r"[a-zà-ÿœæç0-9]+", str(t).lower())
+    ce = exact(x.get('sur', ''))
+    E = [(s, w) for w in mots for s in (exact(w.get('w', '')) or [''])]
+    for i in range(len(E) - len(ce) + 1):
+        if ce and [E[i + k][0] for k in range(len(ce))] == ce:
+            return float(E[i + len(ce) - 1][1]['e'] if x.get('fin') else E[i][1]['s'])
     M = [(simple(w.get('w', '')), w) for w in mots]
     plats = [(s, w) for ws, w in M for s in (ws or [''])]
     for i in range(len(plats)):
