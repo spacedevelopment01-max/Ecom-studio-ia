@@ -44,6 +44,11 @@ où la tienne serait plus lente, plus prévisible ou plus sage. `outils/ecriture
   répétée trois fois sonne comme un robot, et `outils/ecriture.py` la refuse), jamais de style télégraphique (« Bâle :
   1978. »), jamais un chiffre qu'il faut calculer pour le comprendre. Relis le texte à voix haute dans ta tête : une phrase
   que personne ne dirait se réécrit.
+- **Ne saute jamais l'étape que le début promet** (depuis 3.17, leçon du juge à 6 sur 10 : « elle promet le comment et le
+  saute ») : si l'accroche promet « comment », la vidéo le montre en une phrase concrète qui fait dire « ah oui, c'est
+  fou », jamais un « … plus tard » qui l'enjambe. Un écho (« Personne. », « Oui, policier. ») sert une fois par vidéo, pas
+  deux. Les mots sont ceux d'ici, jamais un calque de l'anglais (« arbre généalogique », pas « arbre de famille »), et
+  chaque « son », « il », « ils » renvoie à quelqu'un déjà nommé.
 - **Raconter comme une vraie personne** (règle du propriétaire, depuis 3.17 : « c'est une vraie dictée, donc c'est plat ;
   on veut que ce soit une vraie personne qui la raconte ») : une histoire (dessin, histoire à l'écran, peur, dossier
   d'enquête, affaire criminelle, présentateur…) se raconte comme à un ami, avec **un langage familier**, jamais comme une

@@ -22,6 +22,13 @@
 - **Le texte à l'écran se relit comme un inconnu** (depuis 3.17) : aucun double sens (« LA BOMBE DU SIÈCLE » : une vraie bombe,
   ou une grande nouvelle ?), jamais en contradiction avec ce que dit la voix au même moment (« ARRÊTÉ » à l'écran pendant
   « la police le laisse repartir »), aucune date ou aucun chiffre qui ne sert à rien.
+- **Le titre à l'écran ajoute, il ne répète pas** (depuis 3.17, leçon du juge à 6 sur 10 : « six fois, le titre n'apporte
+  rien de plus que la voix ») : quand la voix dit « treize meurtres », l'écran dit ce qu'elle ne dit pas (« Jamais arrêté
+  en 40 ans ») ; un compteur à l'écran n'affiche jamais un autre chiffre que celui que dit la voix au même instant. **La
+  couverture ne donne jamais la fin** (ni le nom, ni la condamnation, ni la réponse) : elle promet, avec l'image la plus
+  forte et une phrase lisible, et remplit tout l'écran. **La dernière image est neuve** : jamais une image déjà vue reprise
+  pour finir. Aucun élément (un tube, une flèche, un objet) ne passe sur un texte, et aucun décor ne couvre un visage au
+  moment où on le découvre.
 - **Rien ne se chevauche, rien ne se répète** (depuis 3.17, leçon du juge à 5 sur 10) : un titre n'est jamais posé sur
   une étiquette, une fiche ou une enseigne ; aucune étiquette ni aucun texte utile dans le bas de l'écran où passent les
   sous-titres (en dessous de 1250 sur 1920) ; le titre et le sous-titre ne disent jamais les mêmes mots en même temps ; un

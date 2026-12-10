@@ -90,3 +90,13 @@ print(json.dumps([B.moment({'sur': 'Et là'}, m), B.moment({'sur': 'la pistes'},
     expect(JSON.parse(execFileSync("python3", ["-c", code], { cwd: KIT, encoding: "utf8" }).trim().split("\n").pop()!)).toEqual([10.5, 1]);
   });
 });
+
+describe("Leçons du troisième tour (6 sur 10)", () => {
+  it("les recettes le disent", () => {
+    expect(lire("recettes/dessin.md")).toMatch(/Le titre à l'écran ajoute, il ne répète pas/);
+    expect(lire("recettes/dessin.md")).toMatch(/La\s+couverture ne donne jamais la fin/);
+    expect(lire("recettes/faits.md")).toMatch(/Le fait le plus fort, tel qu'il est/);
+    expect(lire("recettes/ecriture.md")).toMatch(/Ne saute jamais l'étape que le début promet/);
+    expect(lire("recettes/accroche.md")).toMatch(/toujours quelque part/);
+  });
+});
