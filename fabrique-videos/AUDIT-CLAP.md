@@ -508,6 +508,7 @@ par un autre agent qui ne l'a pas faite et ne reçoit que les planches, la couve
 | dessin | affaires criminelles, le coton-tige qui a fait tomber le tueur du Golden State | 31,4 s | 7 / 10 | vers 25 s : une cellule grise et vide |
 | histoire_ecran | affaires criminelles, le col Dyatlov | 32,3 s | 5,5 / 10 | vers 11 s : une liste de pistes sur des sapins sans rapport, aucune vraie image de l'affaire |
 | reel | quiz du monde, les plats qui ne viennent pas du pays qu'on croit | 32,5 s | 6 / 10 | vers 16 s : un pont, une pagode, une grande roue au lieu des plats |
+| top | cuisine et histoire, ce que Napoléon a mis dans ton assiette | 35,4 s | 5,5 / 10 | vers 4 à 5 s : un tableau flou et un « ? », on ne sait pas de quoi parle le Top |
 
 Ce que ces trois vidéos ont appris à Clap (corrigé, avec contrôles automatiques) :
 - **Quiz** :
@@ -555,8 +556,20 @@ Ce que ces trois vidéos ont appris à Clap (corrigé, avec contrôles automatiq
 
   À l'essai, ces fichiers avaient rempli tout le disque de l'ordinateur.
 - **La banque de bruitages** : « une tempête de vent » était reliée à un bruit d'eau. Le lien est retiré.
+- **Top 5** :
+  - l'ouverture est pleine dès la première image, avec le sujet du classement écrit et une image nette de son sujet derrière ;
+  - le rang et les textes restent sous la zone que cachent les applications et à l'écart des boutons de droite ;
+  - chaque place a sa surprise, et la fin montre le numéro 1 en vrai.
+- **Vraies images d'époque** : l'outil d'images prend maintenant aussi les images d'archives libres de Wikimédia Commons
+  (gratuit, sans clé, licence et crédit notés). Une invention de 1810 se montre avec son image d'époque, jamais avec une
+  boîte de conserve moderne. **Limite de cet ordinateur** : Wikimédia y limite fortement les demandes ; une image a été
+  trouvée et sa licence bien lue, le reste n'a pas pu être essayé ici. 👁 À essayer chez le propriétaire.
+- **Sous-titres** : plus jamais un mot seul en bas de l'écran (simulé sur la vidéo Top 5 : aucun mot seul).
+- **Deux textes au plus en même temps à l'écran**, et jamais la même mention deux fois.
+- **Un tableau ancien d'un personnage historique** est permis (sauf affaires criminelles) : la règle « aucun visage réel »
+  visait les personnes d'aujourd'hui.
 - ⬜ Refaire le quiz avec des images, pour vérifier que la note monte.
-- ⬜ Faire les 29 autres styles.
+- ⬜ Faire les 28 autres styles.
 
 ## Preuve (à faire, gratuitement)
 

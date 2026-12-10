@@ -198,7 +198,6 @@ describe("Après l'essai « Histoire à l'écran »", () => {
     const f = lire("moteur/src/Film.tsx");
     expect(f).toContain("const PETITS_MOTS = /^(de|du|des|");
     expect(f).toContain("while (k > 3 && PETITS_MOTS.test(");
-    expect(f).toContain("if (/[.!?…]$/.test(m.w) || /[,:]$/.test(m.w) || g.length >= PAR_GROUPE || pause)");
   });
   it("une histoire vraie montre ses vraies images et dit où et quand ; la phrase au centre tient le rythme", () => {
     const s = lire("recettes/styles.md");
@@ -219,5 +218,36 @@ describe("Après l'essai « Histoire à l'écran »", () => {
   it("« une tempête de vent » n'est plus reliée à un bruit d'eau", () => {
     const s = JSON.parse(lire("moteur/public/bruitages/situations.json"));
     expect(s.find((x: { id: string }) => x.id === "vent-fort").sons).not.toContain("eau-t016");
+  });
+});
+
+// Clap 3.17 : la vidéo d'essai « Top 5 » (napoleon-assiette, 5,5 sur 10)
+describe("Après l'essai « Top 5 »", () => {
+  it("l'ouverture du Top est pleine dès la première image, avec une image de son sujet, et le rang sous la zone cachée", () => {
+    const c = lire("moteur/src/formats/classement.tsx");
+    expect(c).toContain("k = ressort(t, -0.4)");
+    expect(c).toContain("image ? <Media src={image} duree={imageDuree} assombrir={0.6} /> : <Fond palette={palette} />");
+    expect(c).toContain("paddingTop: 190");
+    expect(c).not.toContain("paddingTop: 120");
+    expect(lire("recettes/styles.md")).toContain("**Le sujet du\n  classement est écrit à l'écran dès 0 s**");
+  });
+  it("en bas aussi, jamais un mot seul en sous-titre", () => {
+    const f = lire("moteur/src/Film.tsx");
+    expect(f).toContain("(g.length >= 2 && (/[,:;]$/.test(m.w) || pause))");
+    expect(f).toContain("while (k > 2 && PETITS_MOTS.test(");
+  });
+  it("l'outil d'images prend les images d'archives libres de Wikimédia Commons, avec leur licence", () => {
+    const m = lire("outils/medias.py");
+    expect(m).toContain("if '--commons' in a: return commons(d, q, nombre, prefixe, liste, deja)");
+    expect(m).toContain("'iiurlwidth': 1280");
+    expect(m).toContain("if e.code != 429 or attente is None: raise");
+    expect(m).toContain("'nc' in l.replace('-', ' ').split()");
+    expect(lire("CLAUDE.md")).toContain("d'archives libres de Wikimédia Commons avec `--commons`");
+  });
+  it("deux textes au plus à l'écran, une image qu'on reconnaît, et les portraits anciens permis", () => {
+    const s = lire("recettes/styles.md");
+    expect(s).toContain("**Deux textes à l'écran au plus en même temps**");
+    expect(s).toContain("ni une image qu'on ne reconnaît pas");
+    expect(lire("CLAUDE.md")).toContain("un tableau ou une gravure ancienne d'un personnage historique mort");
   });
 });

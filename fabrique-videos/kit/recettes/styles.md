@@ -127,8 +127,11 @@ si la clé existe.
 - Pour une époque ancienne, cherche « vintage », « old », « 19th century », « painting »… et dis « reconstitution » si l'image
   n'est pas d'époque. Ne présente jamais une image comme une preuve si elle ne l'est pas.
 - **Une histoire vraie montre ses vraies images** (depuis 3.17 : « aucune vraie image de l'affaire » a valu 5,5 sur 10 à
-  l'essai) : pour le moment clé (le lieu, l'objet, le document), cherche d'abord une photo d'archives du **domaine public** sur
-  Wikimédia Commons (vérifie la licence sur la page du fichier et note-la dans `faits`), rangée dans `medias/`. Pour une affaire
+  l'essai) : pour le moment clé (le lieu, l'objet, le document), cherche d'abord une image d'archives libre sur Wikimédia
+  Commons avec `python3 outils/medias.py <dossier> "<recherche>" --commons` (gratuit : il ne garde que les images libres, note
+  leur licence dans `medias.json` et donne la ligne de crédit à mettre dans la description quand elle est demandée).
+  **La bonne époque** : une invention de 1810 se montre avec sa gravure ou son bocal d'époque, jamais avec une boîte de
+  conserve moderne de Pixabay (essai « napoleon-assiette », 5,5 sur 10). Pour une affaire
   criminelle (`crimes`), la règle du sujet passe avant : aucune photo réelle d'une victime, d'un criminel ni d'un lieu de
   crime (`recettes/categories.md`) ; seulement des lieux d'enquête, des documents, des objets, jamais rien de choquant. Pixabay complète avec l'ambiance
   (la neige, la nuit, la forêt), **jamais avec une image qui contredit la voix** (une tente neuve et intacte sur « la toile est
@@ -136,7 +139,12 @@ si la clé existe.
 - **On voit ce dont la voix parle** (essai « plats-menteurs », 6 sur 10 : « un pont, une pagode, une grande roue » sur des
   phrases qui parlaient de plats) : la voix parle d'un plat, d'un objet, d'un geste, on voit ce plat, cet objet, ce geste ;
   jamais une carte postale de la ville à la place, et jamais une image fausse sur un détail que la voix nomme (une boîte de
-  pois chiches sur « l'ananas en boîte »). Faute d'image juste, le nom de la chose écrit en grand vaut mieux.
+  pois chiches sur « l'ananas en boîte »), ni une image qu'on ne reconnaît pas (une viande sombre sur « le poulet Marengo »,
+  une tasse entourée de citrouilles sur « des racines grillées »). Faute d'image juste, le nom de la chose écrit en grand
+  vaut mieux.
+- **Deux textes à l'écran au plus en même temps** (le sous-titre compris) : un titre, une étiquette et un sous-titre ensemble
+  se lisent mal, et la même mention ne s'écrit jamais deux fois sur la même image (« d'après la légende » en étiquette et
+  en sous-titre).
 - **Une histoire vraie dit où et quand dès les premières secondes** (le pays, l'année, et le nom sous lequel on la connaît),
   dans la phrase ou à l'écran : un inconnu doit savoir de quoi on parle avant 3 s.
 - `<Media src="medias/x.jpg" mouvement="avant|arriere|gauche|droite|fixe" />` (photo : un lent mouvement de caméra ; vidéo :
@@ -177,7 +185,13 @@ si la clé existe.
   personnages **toujours inventés** (jamais une vraie personne, jamais une vraie marque qui répond). **À lire** par défaut (sans
   voix : `outils/sans_voix.py`, musique seule, `"sousTitres": "aucun"`) ; **lue à deux voix** (`dialogue.json`) si le compte a
   `sms_voix` = true ou si l'utilisateur l'a choisi pour cette vidéo (voir CLAUDE.md, « Les conversations SMS »).
-- **Top 5** : `<IntroClassement titre sous />`, puis `<Place rang titre sous src|emoji />` du 5 au 1.
+- **Top 5** : `<IntroClassement titre sous image? />`, puis `<Place rang titre sous src|emoji />` du 5 au 1. **Le sujet du
+  classement est écrit à l'écran dès 0 s** (`titre` de `<IntroClassement>`, déjà plein à la première image : « Ce que
+  Napoléon a mis dans ta cuisine »), sur une image **nette** de son sujet (`image`, assombrie par le format) ; jamais un
+  « ? » seul ni un tableau flou à l'ouverture (essai « napoleon-assiette », 5,5 sur 10 : « on ne sait pas de quoi parle ce
+  Top 5 »). Chaque place a sa surprise (un chiffre, un détail inattendu), pas seulement un nom : une place sans surprise se
+  remplace. Le numéro 1 se garde pour la fin et ne se montre pas avant ; la fin le montre en vrai (sa vraie image), jamais
+  le même dessin qu'au début.
 - **Chiffres** : `<Compteur avant a unite legende decimales />`, `<Barres titre unite elements={[{nom, valeur, emoji}]} />`,
   `<Comparaison titre gauche={{nom, emoji, taille}} droite={…} />`. Calculs vérifiés deux fois.
 - **Carte** : `<Carte titre centre={[lon, lat]} zoom zoomFin duree pays={['France', …]} trajet={[[lon, lat], …]} points={[{nom, lon, lat, t}]} />`

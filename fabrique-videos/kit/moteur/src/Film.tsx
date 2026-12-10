@@ -63,7 +63,16 @@ MOTS.forEach((m, i) => {
 		}
 		return;
 	}
-	if (/[.!?…]$/.test(m.w) || /[,:]$/.test(m.w) || g.length >= PAR_GROUPE || pause) { GROUPES.push(g); g = []; }
+	// 3.17 (essai « napoleon-assiette » : des mots seuls en sous-titre) : en bas aussi, jamais un mot seul. Une virgule ou un
+	// silence ne coupent qu'après 2 mots ; un groupe plein garde le dernier mot de sa phrase plutôt que de le laisser seul
+	// (« … en 1810. ») ; et il ne finit pas sur un petit mot qui attend la suite (« de », « la »…).
+	const suivant = MOTS[i + 1];
+	if (/[.!?…]$/.test(m.w) || (g.length >= 2 && (/[,:;]$/.test(m.w) || pause))) { GROUPES.push(g); g = []; }
+	else if (g.length >= PAR_GROUPE && !(suivant && /[.!?…]$/.test(suivant.w) && g.length === PAR_GROUPE)) {
+		let k = g.length;
+		while (k > 2 && PETITS_MOTS.test(g[k - 1].w.replace(/[«»"]/g, ''))) k--;
+		GROUPES.push(g.slice(0, k)); g = g.slice(k);
+	}
 });
 if (g.length) GROUPES.push(g);
 

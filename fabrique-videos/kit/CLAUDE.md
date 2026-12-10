@@ -183,7 +183,8 @@ top, chiffres, carte, avantapres, expression, pov, bonhommes, astuce, etsi, peur
 fondhypnotique, illusion, presentateur, intrus, objets, dessinvie, miniserie, chaquepays, cheztoi, dossier, decoupe). Le compte peut préférer certains styles (`styles` dans son état) :
 propose surtout ceux-là. Chaque idée et chaque entrée du plan porte son `style`. Les formats sont prêts dans
 `moteur/src/formats/` (exemple complet : `exemples/styles/vitrine.tsx`) ; les vraies images viennent de `outils/medias.py`
-(Pixabay, gratuit, clé rangée par la page dans `donnees/cle-pixabay.txt`) : **des vidéos d'abord**, au moins la moitié des
+(Pixabay, gratuit, clé rangée par la page dans `donnees/cle-pixabay.txt` ; et, pour une histoire vraie, les images
+d'archives libres de Wikimédia Commons avec `--commons`, gratuit et sans clé) : **des vidéos d'abord**, au moins la moitié des
 plans quand Pixabay en a, des photos seulement pour le reste (`recettes/styles.md`, « Les images réelles »). Sans clé Pixabay, n'utilise pas les styles à
 images réelles et dis-lui en une phrase où la coller (Coulisses › Argent et clés).
 
@@ -254,7 +255,8 @@ publiée** (la case « Contrôlée » du plateau). Tu n'as rien à lancer : le c
   puis regarde toi-même les planches `controle/planche-*.jpg` et vérifie ce que le contrôleur bloque : aucun fait faux ou douteux
   présenté comme certain ; aucun texte coupé, qui sort de l'écran ou en cache un autre ; aucune faute dans un texte affiché ; aucun
   écran vide ; aucune image qui contredit ce que dit la voix ; chaque question, réponse et explication juste et comprise seule ;
-  aucun visage reconnaissable d'une personne réelle ; et, depuis 3.12, les 3 premières secondes à l'image (`recettes/accroche.md`) :
+  aucun visage reconnaissable d'une personne réelle (un tableau ou une gravure ancienne d'un personnage historique mort
+  depuis longtemps est permis, sauf dans les affaires criminelles) ; et, depuis 3.12, les 3 premières secondes à l'image (`recettes/accroche.md`) :
   à 0 s le sujet déjà là, le texte d'enjeu lisible à 0 ou 1 s, la voix partie avant 0,35 s, la première question d'un jeu à
   l'écran avant 1,5 s, avec le défi « N/N ? » écrit en haut. Ainsi la vidéo passe du premier coup. Le reste (rythme, goût) n'est qu'un
   conseil du contrôleur et ne bloque jamais.

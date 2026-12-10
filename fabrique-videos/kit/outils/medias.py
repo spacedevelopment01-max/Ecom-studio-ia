@@ -14,8 +14,17 @@ durée, un plan plus long que la vidéo la reprend au début au lieu de rester f
 Licence Pixabay : usage gratuit, y compris commercial, sans obligation de citer ; interdit de revendre les fichiers seuls
 ou de montrer une personne reconnaissable de façon dégradante.
 La clé (gratuite, sur pixabay.com › API) : variable PIXABAY_API_KEY, ou donnees/cle-pixabay.txt (rangée par la page).
+
+  python3 outils/medias.py <dossier_video> "<recherche>" --commons [--nombre 3] [--nom prefixe]
+
+--commons (3.17) : de **vraies images d'archives** prises sur Wikimédia Commons (gratuit, sans clé) : tableaux, gravures,
+photos anciennes, documents, vrais objets d'une époque. Pour une histoire vraie, quand Pixabay ne montre pas la bonne chose
+(un objet moderne pour une invention de 1810, une autre époque, un autre pays). Seules les images libres sont gardées
+(domaine public, CC0, CC BY, CC BY-SA ; jamais « pas d'usage commercial » ni « pas de modification ») ; l'auteur et la licence
+vont dans medias.json, et l'outil écrit la ligne de crédit à mettre dans la description de la publication quand la licence
+le demande (CC BY, CC BY-SA). La recherche marche en anglais ou dans la langue du sujet (« Nicolas Appert jar »).
 """
-import json, os, shutil, sys, subprocess, urllib.parse, urllib.request, pathlib
+import json, os, shutil, sys, subprocess, time, urllib.error, urllib.parse, urllib.request, pathlib
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / 'outils'))
 import systeme
@@ -95,11 +104,11 @@ def planche(f, sortie, duree):
     for m in morceaux: m.unlink(missing_ok=True)
     return ok and sortie.exists()
 
-def telecharger(src, f):
+def telecharger(src, f, entetes=None):
     """télécharge un fichier en entier (3 essais : un gros fichier vidéo peut être coupé en route) ; False s'il n'arrive pas"""
     for essai in range(3):
         try:
-            with urllib.request.urlopen(urllib.request.Request(src, headers=ENTETES), timeout=180) as r, open(f, 'wb') as o:
+            with urllib.request.urlopen(urllib.request.Request(src, headers=entetes or ENTETES), timeout=180) as r, open(f, 'wb') as o:
                 attendu = int(r.headers.get('Content-Length') or 0); n = 0
                 while True:
                     b = r.read(1 << 20)
@@ -110,6 +119,59 @@ def telecharger(src, f):
             pass
     f.unlink(missing_ok=True)
     return False
+
+ENTETES_COMMONS = {'User-Agent': 'Clap/3.17 (images pour une video ; gratuit)'}
+LIBRES = ('public domain', 'pd', 'cc0', 'cc by', 'cc-by', 'cc by-sa', 'cc-by-sa', 'no restrictions')
+
+def sans_html(t):
+    import re, html
+    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', t or ''))).strip()
+
+def chercher_commons(q, nombre):
+    """images libres de Wikimédia Commons : [{src, page, auteur, licence, credit, titre}]"""
+    p = urllib.parse.urlencode({'action': 'query', 'format': 'json', 'generator': 'search', 'gsrnamespace': 6,
+                                'gsrsearch': f'{q} filetype:bitmap', 'gsrlimit': 20, 'prop': 'imageinfo',
+                                'iiprop': 'url|extmetadata|size|mime', 'iiurlwidth': 1280})   # tailles de vignettes standard de Wikimédia (960, 1280, 1920) : les autres sont refusées
+    req = urllib.request.Request('https://commons.wikimedia.org/w/api.php?' + p, headers=ENTETES_COMMONS)
+    for attente in (15, 45, None):       # Wikimédia ralentit parfois les demandes trop rapprochées (« 429 ») : on patiente
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r: pages = json.load(r).get('query', {}).get('pages', {})
+            break
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or attente is None: raise
+            print(f'Wikimédia demande de patienter : j’attends {attente} s.', flush=True); time.sleep(attente)
+    res = []
+    for pg in sorted(pages.values(), key=lambda x: x.get('index', 0)):
+        ii = (pg.get('imageinfo') or [{}])[0]; m = ii.get('extmetadata', {})
+        lic = sans_html(m.get('LicenseShortName', {}).get('value', '')); l = lic.lower()
+        if ii.get('mime') not in ('image/jpeg', 'image/png') or (ii.get('width') or 0) < 700: continue
+        if not l or 'nc' in l.replace('-', ' ').split() or 'nd' in l.replace('-', ' ').split() or not any(x in l for x in LIBRES): continue
+        auteur = sans_html(m.get('Artist', {}).get('value', ''))[:120] or 'auteur inconnu'
+        demande = 'by' in l.replace('-', ' ').split() or l.startswith('cc by')
+        res.append({'src': ii.get('thumburl') or ii.get('url'), 'page': ii.get('descriptionurl'), 'auteur': auteur, 'licence': lic,
+                    'credit': f'{auteur}, {lic}, Wikimedia Commons' if demande else '',
+                    'titre': pg.get('title', '').replace('File:', '')})
+        if len(res) >= nombre: break
+    return res
+
+def commons(d, q, nombre, prefixe, liste, deja):
+    try: hits = chercher_commons(q, nombre)
+    except Exception as e: print(f'Wikimédia Commons ne répond pas ({e}) : réessaie plus tard ou prends une autre source.'); return
+    if not hits: print(f'Rien de libre trouvé sur Wikimédia Commons pour « {q} » : essaie d’autres mots (anglais, ou la langue du sujet).'); return
+    for i, h in enumerate(hits, 1):
+        if h['page'] in deja:
+            print(f'{deja[h["page"]]["fichier"]}  ({h["titre"]}) : déjà téléchargé (même image) ; dans plans.tsx : <Media src="{deja[h["page"]]["fichier"]}" />'); continue
+        ext = '.png' if h['src'].lower().endswith('.png') else '.jpg'
+        nom = f'{prefixe}-c{i}{ext}'; f = d / 'medias' / nom
+        time.sleep(1)
+        if not telecharger(h['src'], f, ENTETES_COMMONS): print(f'medias/{nom} : le téléchargement n’a pas abouti, je passe au suivant.'); continue
+        x = {'fichier': 'medias/' + nom, 'recherche': q, 'page': h['page'], 'auteur': h['auteur'], 'licence': h['licence'],
+             'source': 'Wikimedia Commons', 'type': 'photo'}
+        if h['credit']: x['credit'] = h['credit']
+        liste.append(x); deja[h['page']] = x
+        print(f'medias/{nom}  ({h["titre"]}) : {h["licence"]}' + (f' ; crédit à mettre dans la description : « {h["credit"]} »' if h['credit'] else ' ; aucun crédit obligatoire')
+              + f' ; dans plans.tsx : <Media src="medias/{nom}" />')
+        (d / 'medias.json').write_text(json.dumps(liste, ensure_ascii=False, indent=1), encoding='utf-8')
 
 def main():
     a = sys.argv[1:]
@@ -123,6 +185,7 @@ def main():
     # photo déjà téléchargés (même page Pixabay) ne se retéléchargent pas : l'outil redonne le fichier qu'on a déjà
     liste = [x for x in liste if (d / x.get('fichier', '')).exists()]
     deja = {x.get('page'): x for x in liste if x.get('page')}
+    if '--commons' in a: return commons(d, q, nombre, prefixe, liste, deja)
     if '--photo' in a: video = False; hits = chercher(q, False, nombre)
     else:
         video = True; hits = chercher(q, True, nombre)
