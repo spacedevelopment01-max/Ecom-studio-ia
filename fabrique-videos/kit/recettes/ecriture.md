@@ -200,7 +200,8 @@ de phrases déjà utilisée sur la chaîne. Détails : `styles/illusion.md`.
 **Lis `recettes/demande.md`** : elle passe avant toutes les règles de sujet. Le sujet vient de la carte de la demande de la
 chaîne (ce que le public du monde entier regarde déjà en masse), et chaque proposition porte sa preuve ; le travail de Clap,
 c'est l'angle (le détail raté, le moment le plus tendu vu de près, « et si c'était toi », un point de vue, une série).
-- **Jamais une copie** : ni le texte, ni la structure, ni les images d'une autre vidéo, ni la formulation d'un article.
+- **Jamais une copie** : ni le texte, ni les images, ni l'enchaînement des scènes d'une autre vidéo, ni la formulation d'un article.
+  Seule sa construction se reprend (à quel moment tombent l'accroche, le retournement, la révélation, le « toi » : `recettes/calque.md`).
   L'accroche, l'angle et la chute viennent de ce compte (son ton, sa mascotte, son territoire quand il va avec le sujet).
 - **Deux clients, deux vidéos différentes** : chaque chaîne prend les sujets prouvés dans son propre ordre et cherche un
   angle que personne n'a pris (`recettes/demande.md`, point 4).

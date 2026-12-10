@@ -106,7 +106,7 @@ tiennent :
 - **un point de vue** (l'enquêteur, le voisin, le témoin, l'objet qui a tout vu) ;
 - **une série** pour une grande affaire (une partie par moment fort, `recettes/series.md`).
 Regarde `angles_pris` dans la carte : un angle déjà pris par une vidéo à succès ne se refait pas tel quel. **Jamais une copie**
-du texte, de la structure ou des images d'une autre vidéo : on prend le sujet que le public aime, jamais la vidéo de
+du texte, des images ou de l'enchaînement des scènes d'une autre vidéo (seule sa construction se reprend, `recettes/calque.md`) : on prend le sujet que le public aime, jamais la vidéo de
 quelqu'un.
 
 ## 4. Deux clients ne sortent jamais la même vidéo la même semaine

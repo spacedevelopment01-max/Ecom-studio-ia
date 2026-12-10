@@ -332,11 +332,11 @@ style (point 7).
 - `batailles` : la ruse ou le retournement, jamais le sang. Enjeu, fin d'abord.
 - `crimes` : l'indice minuscule qui a tout fait basculer, ou le moment où l'enquête a failli tout rater, sobre, jamais
   morbide. Curiosité, enjeu. **Dans les 3 premières secondes, de qui on parle** : le nom sous lequel le public connaît l'affaire
-  (« l'affaire du tueur du Golden State », « l'affaire Grégory » ; jamais un surnom glorieux, `recettes/categories.md`) et son
+  (« l'affaire Grégory », « l'affaire du Zodiac » ; jamais un surnom glorieux, `recettes/categories.md`) et son
   ampleur dite sobrement, dits ou écrits, jamais « un homme » resté flou (le juge
   de l'essai : 7 sur 10, « on n'apprend qu'à 25 s ce qu'il a fait »). **Un nom d'affaire étranger ne dit rien au public
-  français** (« le tueur du Golden State ») : dis d'abord ce qu'il était, en mots d'ici (« le tueur le plus recherché de
-  Californie »), le surnom ensuite ou à l'écran. **Montre la menace avant la méthode** (depuis 3.17, leçon du juge à 5 sur
+  français** (« le Zodiac ») : dis d'abord ce qu'il était, en mots d'ici (« le tueur qui narguait la police de San
+  Francisco avec des lettres codées »), le surnom ensuite ou à l'écran. **Montre la menace avant la méthode** (depuis 3.17, leçon du juge à 5 sur
   10, « elle ne fait jamais peur ») : dans les 3 à 5 premières secondes, l'ampleur se voit (une carte dont les points
   s'allument année après année, les dossiers qui s'empilent), sobrement, sans rien de sanglant ; une vidéo d'enquête
   sans frisson est une vidéo qu'on quitte. **La surprise la plus forte pour le spectateur** (souvent : qui l'a vraiment

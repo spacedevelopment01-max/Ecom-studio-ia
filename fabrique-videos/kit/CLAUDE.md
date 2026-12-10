@@ -388,7 +388,7 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
   de vue, une série), et le style n'est qu'une variante. **Toute idée, entrée du programme, série ou vidéo dont tu choisis le
   sujet porte sa `preuve`** = {sujet (tel que dans la carte), liens, pourquoi, angle} : `outils/etat.py` refuse une
   proposition sans preuve. Prends les sujets dans l'ordre propre à la chaîne (`demande.py --voir`) : deux clients ne sortent
-  pas la même vidéo la même semaine. Jamais une copie du texte, de la structure ou des images d'une autre vidéo, jamais un
+  pas la même vidéo la même semaine. Jamais une copie du texte, des images ou de l'enchaînement des scènes d'une autre vidéo (seule sa construction se calque), jamais un
   nombre de vues inventé, jamais une phrase d'exemple des recettes. Restent interdits : le même sujet sous le même angle sur
   ses chaînes, le même sujet deux fois de suite, une démonstration ou un exemple de Clap refait dans le même style
   (`recettes/sujets-pris.json`, refusé par `etat.py`), un sujet de `idees_effacees`. Lis `apprentissage.json` de la chaîne

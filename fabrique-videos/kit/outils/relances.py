@@ -62,7 +62,9 @@ def instants(texte, d, apres):
         if t is None and P:
             debut = norm(ph).split()[:3]
             for k in range(j, len(P)):
-                if debut and norm(P[k][1]).split()[:len(debut)] == debut: t, j = P[k][0], k + 1; break
+                # une ligne de phrases.txt peut ne tenir que deux mots (« Joseph DeAngelo, ») : on lit la suite avec
+                suite = ' '.join(norm(P[m][1]) for m in range(k, min(k + 3, len(P)))).split()
+                if debut and suite[:len(debut)] == debut: t, j = P[k][0], k + 1; break
         out.append(t if t is not None else cumul)
         cumul += len(ph) / PAR_SECONDE
     return out, cumul
