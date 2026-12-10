@@ -19,6 +19,15 @@
   zoom lent seul ne suffit pas, et les sous-titres ne comptent pas (sauf dans `histoire_ecran`, où la phrase au centre est
   l'image : `recettes/styles.md`). `outils/verifier.py` signale tout passage de plus de
   3,5 s sans rien de nouveau à l'image et toute image figée 3 s ou plus (sauf le temps de répondre d'un jeu).
+- **Jamais une image pauvre** (depuis 3.17, leçon du juge : « là, je fais défiler ») : chaque plan a **un sujet net qui
+  occupe au moins le tiers de l'écran**, bien contrasté sur son fond, et **soit un mouvement, soit un étonnement** (un
+  détail qu'on n'attendait pas, un geste, un objet qui casse, un chiffre qui tombe). Une image qui ne fait qu'illustrer le
+  mot dit est sage : montre plutôt ce que la phrase a de plus fort. **Une phrase de bilan** (une condamnation, un résultat,
+  un chiffre final) **se montre par la pièce la plus forte ou par un geste** (le marteau qui tombe, la porte qui se
+  referme, la pièce à conviction sous le tampon), **jamais par un décor** (un mur, une pièce grise, une silhouette perdue
+  au loin). Pendant le passage d'un plan à l'autre aussi : le nouveau plan arrive avec son sujet, jamais avec un fond vide
+  qui se remplit. **L'épreuve du pouce, sur la planche** : pour chaque seconde de `controle/planche-*.jpg`, demande-toi
+  « est-ce que je ferais défiler ici ? » ; une seconde où la réponse est oui se refait avant de montrer la vidéo.
 - Personnages : `Humain` (poses, humeurs, chapeaux dans `dessins.tsx`) ; animaux et objets dans `exemples/`.
 - Sujets gênants : on suggère (une couverture en tente, deux petites boules rigolotes, une onomatopée), on ne montre jamais.
 - Ton sobre pour les drames : pas de violence montrée (un gibet vide plutôt qu'une pendaison).

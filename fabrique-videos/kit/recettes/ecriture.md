@@ -13,6 +13,11 @@ texte à l'écran qui disent la même chose forte), le verrou (2 à 5 s), la det
 premiers mots, et la fiche de chaque style et de chaque sujet. Les accroches de la partie 3 ci-dessous n'en sont qu'un
 rappel : en cas de doute, `accroche.md` décide.
 
+**Avant d'écrire, calque la vidéo qui a déjà marché** (`recettes/calque.md`, depuis 3.17, tous les styles) : décortique la
+vidéo à succès de ce sujet (son accroche, son premier retournement, sa révélation, le moment où elle parle au spectateur,
+ses silences, sa musique, sa dernière phrase), pose la tienne à côté dans `calque.json`, et reprends sa construction partout
+où la tienne serait plus lente, plus prévisible ou plus sage. `outils/ecriture.py` refuse un texte sans calque.
+
 ## 2. Faire rester jusqu'au bout
 
 - **Une boucle ouverte avant 3 s** : la question posée par l'accroche n'est fermée qu'à la fin. Jamais la réponse avant.

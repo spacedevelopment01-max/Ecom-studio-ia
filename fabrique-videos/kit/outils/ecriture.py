@@ -15,6 +15,7 @@ import json, re, sys, difflib, pathlib, collections
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import comptes
 import juge_accroches as JA
+import calque as CQ
 from systeme import lire_texte
 
 # 18 caractères lus par seconde : mesuré sur 8 vraies voix (eleven_v4, après prepare.py, pauses ajoutées retirées : 15 à 21)
@@ -235,6 +236,14 @@ def controler(compte, vid, P=None, apres_voix=False):
     if n > 14: P.append({'gravite': 'a_corriger', 'quoi': f'la première phrase fait {n} mots : 6 à 12 pour accrocher en 2 secondes'})
     if n < 3: P.append({'gravite': 'a_regarder', 'quoi': 'la première phrase est très courte : vérifie qu’elle dit déjà l’étonnant'})
     P.extend(accroche(compte, v, d, F, style, apres_voix))
+    # 1 bis. 3.17, recettes/calque.md : la construction de la vidéo qui a déjà marché sur ce sujet, décortiquée et reprise
+    # partout où la nôtre serait plus lente, plus prévisible ou plus sage. Exigé pour un sujet choisi par Clap (avec sa
+    # preuve) ; conseillé pour un sujet imposé ; une partie de série après la première reprend le calque de la première.
+    se0 = v.get('serie') or {}
+    if not apres_voix and not (isinstance(se0.get('partie'), int) and se0['partie'] > 1):
+        C = CQ.verifier(d)
+        if not (d / 'calque.json').exists() and not v.get('preuve'): C = [dict(x, gravite='a_regarder') for x in C]
+        P.extend(C)
     # 2. la longueur pour la durée choisie (texte_joue.txt sans les indications de jeu)
     j = d / 'texte_joue.txt'
     if j.exists() and duree in LONGUEUR and not (d / 'dialogue.json').exists():

@@ -304,7 +304,9 @@ def nettoyer_lien(l):
     p = str(l.get('plateforme') or '').strip().lower()
     return {'url': url, 'titre': str(l.get('titre') or '').strip(), 'vues': int(v) if v is not None else None,
             'langue': str(l['langue']).strip().lower() or None if l.get('langue') else None,
-            'plateforme': p if p in PLATEFORMES else 'autre'}
+            'plateforme': p if p in PLATEFORMES else 'autre',
+            # 3.17 (recettes/calque.md) : la durée lue, pour calquer de préférence une vidéo au même format (moins de 3 min)
+            'duree': int(nombre(l.get('duree'))) if nombre(l.get('duree')) is not None else None}
 
 def unir(avant, nouveaux):
     k = lambda x: str(x).strip().casefold()

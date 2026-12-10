@@ -45,7 +45,7 @@ client a rangé une clé), les chaînes qui dominent le sujet et **les angles d�
 3. Range-les et fais-les mesurer, une thématique à la fois :
    `python3 outils/demande.py --compte <compte> --thematique <id> --sujets '[…]' --videos '{"<sujet>": {"videos": <nombre
    de vidéos vues>, "createurs": <nombre de créateurs différents>, "liens": [{"url", "titre", "vues" (null si illisible),
-   "langue", "plateforme"}], "chaines": […], "angles_pris": […], "langues": […]}}'`, ou mieux, écris d'abord ces
+   "langue", "plateforme", "duree" (en secondes, null si illisible)}], "chaines": […], "angles_pris": […], "langues": […]}}'`, ou mieux, écris d'abord ces
    données dans un fichier du dossier de la chaîne (`demande-<thématique>.json` = {"sujets": […], "videos": {…}}) avec
    l'outil d'écriture de fichiers, puis `python3 outils/demande.py --compte <compte> --thematique <id> --fichier <ce
    fichier>` : rien à échapper dans la commande. L'outil mesure lui-même Wikipédia (et
@@ -75,6 +75,11 @@ rangé une clé YouTube, 3 créateurs ou plus avec des vues médianes de 50 000 
 consultations Wikipédia disent que le sujet intéresse : elles font monter le score, **elles ne prouvent jamais** qu'une
 vidéo a marché. Des liens sans vues lues, ou un nombre de vidéos, ne prouvent rien non plus. Un sujet « PAS ENCORE PROUVÉ »
 dans `--voir` ne se propose pas : cherche sa vidéo à succès, ou prends le suivant.
+
+**Au même format d'abord** (depuis 3.17) : Clap fait des vidéos courtes. Parmi les liens d'un sujet, garde de préférence
+au moins une vidéo courte (moins de 3 minutes) à succès, avec sa `duree` lue : c'est elle que Clap décortiquera avant
+d'écrire (`recettes/calque.md`). Un sujet prouvé seulement par des vidéos longues reste prouvé, mais si les vidéos courtes
+sur le même angle font peu de vues, l'angle qui retient est ailleurs : dis-le dans `angles_pris`.
 
 **Toute idée, toute entrée du programme, toute vidéo dont Clap choisit le sujet, toute série vient de la carte** et porte
 son champ `preuve` = {`sujet` (exactement comme dans la carte), `liens` (1 à 3 liens de la carte, les plus forts),

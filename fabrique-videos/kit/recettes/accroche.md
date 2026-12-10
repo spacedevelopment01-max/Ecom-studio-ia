@@ -99,6 +99,9 @@ dire « non ?! » à quelqu'un qui n'y connaît rien. Écris-la en une phrase da
 
 ## 4. La méthode (gratuite, avant de calculer le prix de la voix)
 
+0. **Décortique d'abord la vidéo qui a déjà marché sur ce sujet** (`recettes/calque.md`, depuis 3.17) : où arrivent son
+   accroche, son premier retournement, sa révélation, le moment où elle parle au spectateur, sa dernière phrase. Tes
+   accroches et ton texte partent de `calque.json` (sa construction, jamais son contenu).
 1. **Lis le bilan de la chaîne** : `python3 outils/bilan_accroches.py --compte <compte>` (gratuit). Dès que des vidéos ont
    leurs résultats, il dit quels leviers ont gardé le plus de monde sur cette chaîne : prends-en compte, sans jamais faire
    deux vidéos de suite avec le même levier.
