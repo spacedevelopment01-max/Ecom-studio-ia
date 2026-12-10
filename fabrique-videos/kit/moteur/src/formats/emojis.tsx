@@ -137,18 +137,20 @@ export const Devinette: React.FC<{emojis: string[]; reponse: string; categorie: 
 	const saut = apres ? 1 + 0.06 * Math.max(0, 1 - (t - revele) * 3) : 1;
 	const kr = ressort(t, revele, 220, 11);
 	const tailleRep = Math.min(104, Math.floor(1500 / Math.max(6, reponse.length)));
+	// 3.17 (audit) : le défi « Tu fais N/N ? » descend sous les onglets de l'application (190 px) et prend la place de l'étiquette
+	const dy = defi ? 70 : 0;
 	return (
 		<AbsoluteFill>
 			<SonJeu t={revele} son="trouve" />
 			<FondEmojis palette={palette} numero={numero} />
-			{defi && <BandeauDefi defi={defi} top={40} />}
+			{defi && <BandeauDefi defi={defi} />}
 			<AbsoluteFill style={{alignItems: 'center', fontFamily: INTER}}>
-				<div style={{position: 'absolute', top: 150, transform: `scale(${kt})`, background: encre, color: '#fff', fontWeight: 800, fontSize: 32, letterSpacing: 4, textTransform: 'uppercase', padding: '12px 30px', borderRadius: 999, whiteSpace: 'nowrap'}}>
+				{!defi && <div style={{position: 'absolute', top: 150, transform: `scale(${kt})`, background: encre, color: '#fff', fontWeight: 800, fontSize: 32, letterSpacing: 4, textTransform: 'uppercase', padding: '12px 30px', borderRadius: 999, whiteSpace: 'nowrap'}}>
 					{numero ? `${numero}${total ? '/' + total : ''} · ` : ''}{categorie}
-				</div>
-				<div style={{position: 'absolute', top: 222, width: 980, textAlign: 'center', fontFamily: LILITA_E, fontSize: consigne.length > 16 ? 104 : 124, lineHeight: 1, color: '#fff',
+				</div>}
+				<div style={{position: 'absolute', top: 222 + dy, width: 980, textAlign: 'center', fontFamily: LILITA_E, fontSize: consigne.length > 16 ? 104 : 124, lineHeight: 1, color: '#fff',
 					textShadow: `0 10px 0 ${encre}`, transform: `translateY(${(1 - kh) * -50}px) scale(${0.85 + 0.15 * kh})`, opacity: Math.min(1, kh * 2)}}>{consigne}</div>
-				<div style={{position: 'absolute', top: 405, left: 70, width: 940, height: 360, borderRadius: 56, background: '#fff', boxShadow: `0 18px 0 ${encre}`,
+				<div style={{position: 'absolute', top: 405 + dy, left: 70, width: 940, height: 360, borderRadius: 56, background: '#fff', boxShadow: `0 18px 0 ${encre}`,
 					display: 'flex', alignItems: 'center', justifyContent: 'center', gap: emojis.length > 4 ? 8 : 22,
 					transform: `scale(${(0.75 + 0.25 * kc) * saut}) rotate(${tremble}deg)`}}>
 					{emojis.map((e, i) => {
@@ -157,17 +159,17 @@ export const Devinette: React.FC<{emojis: string[]; reponse: string; categorie: 
 					})}
 				</div>
 				{!apres ? (
-					<div style={{position: 'absolute', top: 805}}><Chrono debut={compteA} duree={reflexion} encre={encre} /></div>
+					<div style={{position: 'absolute', top: 805 + dy}}><Chrono debut={compteA} duree={reflexion} encre={encre} /></div>
 				) : (
-					<div style={{position: 'absolute', top: 835, width: 960, display: 'flex', justifyContent: 'center'}}>
+					<div style={{position: 'absolute', top: 835 + dy, width: 960, display: 'flex', justifyContent: 'center'}}>
 						<div style={{background: '#fff', borderRadius: 40, padding: '26px 46px', boxShadow: `0 14px 0 ${encre}`, transform: `rotate(${-3 + 3 * (1 - kr)}deg) scale(${0.4 + 0.6 * kr})`, maxWidth: 960, textAlign: 'center', position: 'relative'}}>
 							<div style={{fontFamily: LILITA_E, fontSize: tailleRep, lineHeight: 1.02, color: encre}}>{reponse}</div>
 							<div style={{position: 'absolute', right: -26, top: -30, width: 74, height: 74, borderRadius: 999, background: '#22c55e', border: '6px solid #fff', display: 'grid', placeItems: 'center', color: '#fff', fontWeight: 900, fontSize: 42, transform: `scale(${ressort(t, revele + 0.25, 260, 10)})`}}>✓</div>
 						</div>
 					</div>
 				)}
-				<div style={{position: 'absolute', top: 1095}}><Cases reponse={reponse} indice={indice ? compteA + reflexion / 2 : null} revele={revele + 0.1} encre={encre} /></div>
-				<div style={{position: 'absolute', top: 1255, width: 960, textAlign: 'center'}}>
+				<div style={{position: 'absolute', top: 1095 + dy}}><Cases reponse={reponse} indice={indice ? compteA + reflexion / 2 : null} revele={revele + 0.1} encre={encre} /></div>
+				<div style={{position: 'absolute', top: 1255 + dy, width: 960, textAlign: 'center'}}>
 					{!apres ? (
 						<span style={{display: 'inline-block', background: encre, color: '#fff', fontWeight: 800, fontSize: 44, padding: '14px 34px', borderRadius: 999,
 							opacity: entre(t, compteA - 0.2, compteA + 0.2), transform: `scale(${1 + 0.04 * Math.sin(t * 8)})`}}>{appel}</span>

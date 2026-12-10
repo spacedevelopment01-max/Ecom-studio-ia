@@ -73,7 +73,10 @@ export const PiqueDefi: React.FC<{total: number; chances?: number | number[]; pi
  *  1,5 s : l'ouverture ne dure que le temps de dire le défi, et le défi ne quitte pas l'écran). Déjà en entier à la première
  *  image du plan. `chances` : la vraie chance au hasard (calculée) ; sinon `pique` (une phrase vraie). */
 export type Defi = {total: number; texte?: string; chances?: number | number[]; pique?: string};
-export const BandeauDefi: React.FC<{defi: Defi; top?: number}> = ({defi, top = 52}) => {
+// 3.17 (audit) : à 190 px du haut, sous les onglets « Suivis / Pour toi » de TikTok et les boutons du haut de YouTube et
+// d'Instagram (avant : 40 à 52 px, caché par eux sur un téléphone)
+export const BANDEAU_DEFI_HAUT = 190;
+export const BandeauDefi: React.FC<{defi: Defi; top?: number}> = ({defi, top = BANDEAU_DEFI_HAUT}) => {
 	const c = defi.chances ? chanceAuHasard(defi.total, defi.chances) : null;
 	const sous = c ? (c.startsWith('1 chance') ? `${c} au hasard` : `${c} de chances au hasard`) : defi.pique;
 	return (

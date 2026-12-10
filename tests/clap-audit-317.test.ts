@@ -142,3 +142,18 @@ print(json.dumps({'chaine': B['chaine'], 'ecarts': [(x['id'], x['ecart_reste'], 
     expect(r.app).toContain("heures");
   });
 });
+
+describe("G. Rien d'important sous les onglets du haut de l'application", () => {
+  it("le défi « Tu fais N/N ? » des jeux, la pastille de l'intrus et la mini-série commencent à 190 px ou plus", () => {
+    const B = lire("moteur/src/formats/base.tsx");
+    expect(B).toContain("export const BANDEAU_DEFI_HAUT = 190;");
+    expect(B).toContain("({defi, top = BANDEAU_DEFI_HAUT})");
+    for (const f of ["quiz", "emojis"]) expect(lire(`moteur/src/formats/${f}.tsx`)).not.toMatch(/<BandeauDefi defi=\{defi\} top=/);
+    const I = lire("moteur/src/formats/intrus.tsx");
+    expect(I).toContain("position: 'absolute', top: 190, width: 1080");
+    expect(I).toContain("sommet = 400;");
+    const M = lire("moteur/src/formats/miniserie.tsx");
+    expect(M).not.toMatch(/top: 1[0-2]0[,}]/);
+    expect((M.match(/top: 250/g) || []).length).toBe(3);
+  });
+});

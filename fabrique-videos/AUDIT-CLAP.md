@@ -296,9 +296,12 @@ une opinion, pas une mesure) :
      `clap-audit-317`. Je ne suis pas monté jusqu'à 65 % : cela aurait posé le texte sur les personnages de tous les
      formats, qui réservent ce bas de l'écran.
    - ⬜ un contrôle de la zone sûre dans le contrôleur.
-   - ⬜ des formats posent encore leur titre ou leur défi entre 70 et 230 px du haut (sous les onglets « Suivis / Pour
-     toi » sur un téléphone) : `intrus` (96), `emojis` (150), `preferes` (70 et 150), `objets` (74), `presentateur` (70),
-     `fondhypnotique` (70). À descendre un par un, en regardant chaque format, pas d'un seul coup.
+   - ✅ **Le défi des jeux était caché par les onglets** (faute de ma propre 3.17 : « Tu fais 5/5 ? » posé à 40-52 px du
+     haut). Il est maintenant à 190 px, dans le quiz, le vrai ou faux et les émojis, et prend la place de l'étiquette
+     « Question 1/5 » sur la première question ; la tête de « Trouve l'intrus » est descendue de 94 px. Vérifié à l'image :
+     rien ne se chevauche (contrôle `clap-audit-317`).
+   - ⬜ restent dans le haut : `preferes` (« Tu préfères… » à 150 px, le numéro à 70), `objets` (74), `presentateur` (70),
+     `fondhypnotique` (70). À descendre un par un, en regardant chaque format.
 5. **La preuve** : les planches des vidéos d'essai. 👁 Le vrai test est de les regarder sur un téléphone, dans TikTok.
 
 ## 8. F. Le son et la voix
@@ -317,8 +320,9 @@ une opinion, pas une mesure) :
    - pour les sons tendance : aucune mesure solide.
 3. **L'écart** :
    - **la qualité perçue de la voix et de la musique** (relecture) : une voix de synthèse s'entend en une seconde, et la
-     musique est composée avec des instruments de synthèse simples (`outils/musique.py`), qui peuvent sonner « vieux jeu
-     vidéo ». Clap n'utilise jamais un son tendance dans la vidéo elle-même (il le conseille seulement pour TikTok). C'est
+     musique est composée note par note. Correction de la relecture : ses instruments ne sont pas des sons de synthèse
+     simples, ce sont des instruments enregistrés (banque FluidR3, `moteur/instruments/`). Mais une musique écrite note par
+     note peut sonner « musique de logiciel » à côté d'une vraie musique produite. Clap n'utilise jamais un son tendance dans la vidéo elle-même (il le conseille seulement pour TikTok). C'est
      peut-être la première cause ; je ne peux pas l'entendre ici. 👁
    - le tempo de 7 ambiances sur 16 reste sous 100. La source étant faible (publicités, 2020), **je ne change pas la
      règle** : l'ambiance suit le sujet (on ne met pas une musique rapide sous une histoire qui fait peur) ;

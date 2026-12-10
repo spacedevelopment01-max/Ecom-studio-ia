@@ -66,12 +66,12 @@ const Tete: React.FC<{numero?: number; total?: number; categorie: string; consig
 	const t = useT(), d0 = defi ? -0.4 : 0, kt = ressort(t, d0 - 0.2, 200, 14), kh = ressort(t, d0 - 0.1, 170, 12);
 	return (
 		<>
-			<div style={{position: 'absolute', top: 96, width: 1080, display: 'flex', justifyContent: 'center'}}>
+			<div style={{position: 'absolute', top: 190, width: 1080, display: 'flex', justifyContent: 'center'}}>
 				<div style={{transform: `scale(${kt})`, background: encre, color: '#fff', fontFamily: INTER, fontWeight: 800, fontSize: 32, letterSpacing: 4, textTransform: 'uppercase', padding: '12px 30px', borderRadius: 999, whiteSpace: 'nowrap'}}>
 					{defi ? <span style={{color: '#ffd23f'}}>{defi.texte || 'Tu fais'} {defi.total}/{defi.total} ? · </span> : null}{numero ? `${numero}${total ? '/' + total : ''} · ` : ''}{categorie}
 				</div>
 			</div>
-			<div style={{position: 'absolute', top: 168, width: 1080, textAlign: 'center', fontFamily: LILITA_I, fontSize: consigne.length > 22 ? 82 : 96, lineHeight: 1, color: '#fff',
+			<div style={{position: 'absolute', top: 262, width: 1080, textAlign: 'center', fontFamily: LILITA_I, fontSize: consigne.length > 22 ? 82 : 96, lineHeight: 1, color: '#fff',
 				textShadow: `0 9px 0 ${encre}`, transform: `translateY(${(1 - kh) * -50}px) scale(${0.85 + 0.15 * kh})`, opacity: Math.min(1, kh * 2), whiteSpace: 'nowrap'}}>{consigne}</div>
 		</>
 	);
@@ -114,7 +114,7 @@ export const GrilleIntrus: React.FC<{motif: string; intrus?: string; effet?: 'mi
 	const t = useT(), [, , , encre] = couleurs(palette, numero), revele = compteA + reflexion, apres = t >= revele;
 	// la carte blanche : 1000 px de large au plus, 1150 de haut au plus ; des cases carrées
 	const L = 1000, H = 1150, marge = 30, cote = Math.floor(Math.min((L - 2 * marge) / colonnes, (H - 2 * marge) / lignes));
-	const larg = cote * colonnes + 2 * marge, haut = cote * lignes + 2 * marge, gauche = (1080 - larg) / 2, sommet = 330;
+	const larg = cote * colonnes + 2 * marge, haut = cote * lignes + 2 * marge, gauche = (1080 - larg) / 2, sommet = 400;   // 3.17 (audit) : la tête descend sous les onglets de l'application
 	const taille = Math.round(cote * (texte ? 0.86 : 0.8));
 	const xi = marge + (colonne - 0.5) * cote, yi = marge + (ligne - 0.5) * cote;
 	// à la solution : on zoome un peu vers l'intrus, les autres pâlissent, lui grossit
