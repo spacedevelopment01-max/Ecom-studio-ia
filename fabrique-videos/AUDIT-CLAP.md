@@ -31,7 +31,7 @@ ce point, et est-ce que Clap le fait aussi bien ? »
   demandes », même avec un nom de programme et une adresse de contact) : c'est l'adresse de ce serveur qui est bloquée. La
   carte de la demande des chaînes d'essai n'a donc que les vues lues sur YouTube. Les vues de TikTok et d'Instagram ne se
   lisent pas sans navigateur. 👁 à vérifier chez le propriétaire : `python3 outils/demande.py` doit y mesurer Wikipédia.
-- **Pas de clé Pixabay ici** : les styles à vraies images de Pixabay (reel, pov…) ne peuvent pas être essayés ici. 👁
+- **La clé Pixabay est bien là** (réglage de l'environnement, pas le fichier rangé par la page : je ne l'avais d'abord pas vue, faute corrigée le 10 décembre) : les styles à vraies images s'essaient ici aussi.
 - **Ce qui marche ici** : le montage complet, les aperçus, le contrôleur, tous les contrôles automatiques de Clap.
 
 ## Les sources principales (relevées le 10 décembre 2026)
