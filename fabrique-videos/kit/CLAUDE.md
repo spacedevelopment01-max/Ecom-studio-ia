@@ -354,7 +354,7 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
 - Une relance toutes les 8 à 12 s, le plus gros rebondissement aux deux tiers, jamais de fin annoncée, une chute qui boucle sur
   le début. Dans les styles en liste (De chaque pays, top, chiffres, Et si c'était chez toi), la relance, c'est l'élément
   suivant : **jamais de phrase de liaison** (« On change de pays », « Direction… »). **De chaque pays : on cite ce qu'il y a
-  dans chaque pays, on ne raconte pas** (ni date, ni « depuis… », ni origine, ni anecdote), 2 ou 3 choses par pays, et le
+  dans chaque pays, on ne raconte pas** (ni date, ni « depuis… », ni origine, ni anecdote), 2, 3 choses ou plus par pays, et le
   titre d'une idée est toujours au pluriel (« Les desserts de Noël de chaque pays » ; `outils/etat.py` refuse le singulier).
 - **Écrire comme on parle, jamais un discours** (depuis 3.15) : jamais la même phrase ni la même tournure qui revient, jamais
   de style télégraphique (« Bâle : 1978. »), des chiffres dits simplement. `outils/ecriture.py` refuse une phrase répétée.

@@ -34,7 +34,8 @@ describe("1. De chaque pays : des idées au pluriel, qui citent", () => {
     expect(lire("outils/etat.py")).toContain("mal = pays_mal_proposes(a[1], v)");
     const r = lire("recettes/styles/chaquepays.md");
     expect(r).toContain("Le titre d'une idée est toujours au pluriel");
-    expect(r).toContain("2 ou 3 choses");
+    expect(r).toContain("2, 3 ou plus");
+    expect(r).not.toContain("2 ou 3");
     expect(r).not.toContain("1 à 3 choses");
     expect(lire("CLAUDE.md")).toContain("titre d'une idée est toujours au pluriel");
   });

@@ -15,12 +15,12 @@ attendre le sien. Composants : `moteur/src/formats/satellite.tsx`. Exemple compl
   logique (pays voisins à la suite, jamais d'aller-retour au bout du monde), le pays du spectateur d'abord.
 - **Le titre d'une idée est toujours au pluriel** (règle du propriétaire) : « Les desserts de Noël de chaque pays », « Les
   animaux de Noël de chaque pays », jamais « Le dessert… » ni « L'animal… » : au singulier, il n'y a qu'une chose par pays, et
-  la vidéo est pauvre. Chaque pays en cite 2 ou 3. Le sujet est une liste de choses, jamais une histoire, une dispute ou une
+  la vidéo est pauvre. Chaque pays en cite 2, 3 ou plus (règle du propriétaire : « 2, 3 ou plus même ») : tout ce que le pays a vraiment de connu sur ce sujet. Le sujet est une liste de choses, jamais une histoire, une dispute ou une
   coutume à expliquer (« Le dessert que deux pays se disputent », « Le jour où l'on ouvre les cadeaux » ne sont pas des
   sujets de ce style). Chaque étape est un **pays** (jamais une région : pas « En Lorraine »). L'accroche de l'idée est la
   première phrase de la vidéo : le premier pays et ses choses, cités (« En Allemagne, le stollen, les lebkuchen et le vin
   chaud. »), sans date ni histoire. `outils/etat.py` refuse une idée de ce style au singulier ou dont l'accroche raconte.
-- **Chaque pays : une phrase courte** qui le nomme et dit ses 2 ou 3 choses (« En Belgique, la Côte d'Or et les Speculoos. »).
+- **Chaque pays : une phrase courte** qui le nomme et dit ses 2, 3 choses ou plus (« En Belgique, la Côte d'Or et les Speculoos. »).
   Une petite surprise toutes les 3 ou 4 étapes (« Au Japon, le Kit Kat… au thé vert. »).
 - **On cite, on ne raconte pas (règle du propriétaire : « je ne veux pas d'histoire, on cite juste ce qu'il y a dans chaque
   pays »)** : chaque phrase = le pays + sa ou ses choses, et rien d'autre. **Jamais une date, une année, un « depuis… », une
@@ -28,7 +28,7 @@ attendre le sien. Composants : `moteur/src/formats/satellite.tsx`. Exemple compl
   Strasbourg et ses petits gâteaux, les bredele. »). La surprise vient de la chose elle-même (« au thé vert »), jamais d'une
   histoire sur elle. Un détail qui fait voir la chose (« et ses petits triangles ») est permis ; un détail qui raconte ne l'est pas.
 - **Un sujet « les plus grands… de chaque pays »** (les plus grands marchés de Noël, les plus hautes tours…) : **au pluriel,
-  donc 2 ou 3 par pays**, cités par leur nom, à la suite, dans une seule phrase (« En France, Strasbourg, Colmar et
+  donc 2, 3 ou plus par pays**, cités par leur nom, à la suite, dans une seule phrase (« En France, Strasbourg, Colmar et
   Mulhouse. »), jamais leur histoire. Au singulier (« le plus grand… »), un seul par pays. Chaque nom se vérifie dans deux
   sources ; si elles ne sont pas d'accord, prends les plus connus et dis-le dans le titre (« les plus célèbres »), jamais
   un classement au hasard.
@@ -72,6 +72,8 @@ attendre le sien. Composants : `moteur/src/formats/satellite.tsx`. Exemple compl
 - **`<FondSatellite couches cam>`** : le fond (les couches de `medias/carte/couches.json`, dans leur ordre).
 - **Les autocollants** : `<AutocollantSat image a b titre x y l>` posés autour du pays (jamais sur le nom), chacun relié à
   son pays par un trait fin ; 2 secondes à l'écran au moins.
+  Un autocollant par chose citée, toutes : au-delà de 3, ils sont plus petits et se posent tout autour du pays, sans jamais
+  se chevaucher ni cacher le nom ; chacun arrive au moment où la voix le dit.
 - **Le titre permanent** : `<TitreSujetSat t lignes={[['LES BONBONS ET GÂTEAUX', '#fff'], ['DE CHAQUE PAYS', '#ffe14d']]}
   fond="#e8314a" fin={début de la question finale} />`, visible **dès la première image**, jusqu'à la question finale.
 - **La fin** : on dézoome sur le monde entier où tous les pays visités restent colorés, et la question s'affiche en grand.

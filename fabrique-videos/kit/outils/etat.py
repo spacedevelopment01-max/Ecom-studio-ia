@@ -90,7 +90,7 @@ def pays_mal_proposes(chemin, v):
             if x.get('style') == 'chaquepays' and isinstance(x.get('titre'), str):
                 t = x['titre'].strip()
                 if not re.match(r"(?i)^(les|des)\s", t):
-                    out.append((t, 'le titre doit être au pluriel (« Les … de chaque pays ») : 2 ou 3 choses par pays, jamais une seule'))
+                    out.append((t, 'le titre doit être au pluriel (« Les … de chaque pays ») : 2, 3 choses ou plus par pays, jamais une seule'))
                 elif RACONTE.search(str(x.get('accroche') or '')):
                     out.append((t, 'l’accroche raconte (date, « depuis », origine) : elle cite juste le premier pays et ses choses'))
             for y in x.values():
