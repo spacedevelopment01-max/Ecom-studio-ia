@@ -122,7 +122,7 @@ export const PlanPresentateur: React.FC<{decor?: DecorPres; cote?: 'gauche' | 'd
 	const t = useTA(), T = TABLEAUX[decor] || TABLEAUX.classe;
 	const droite = cote === 'droite', cx = droite ? 790 : 290, versTableau = droite ? -1 : 1;
 	const z = val(cadrage, t, 1, 0.6) * (1 + 0.006 * t);
-	const tabX = droite ? 40 : 440, tabY = 320, tabW = 600, tabH = 640;
+	const tabX = droite ? 40 : 440, tabY = 380, tabW = 600, tabH = 640;   // 3.17 (audit) : le titre descend sous les onglets, le tableau suit
 	const kt = ressortA(t, 0, 200, 16);
 	return (
 		<TabCtx.Provider value={T}>
@@ -149,7 +149,7 @@ const TitrePres: React.FC<{texte: string; accent?: string}> = ({texte, accent}) 
 	const t = useTA(), k = 1 + 0 * t;   // le titre est là dès la première image (l'accroche)
 	const parts = accent && texte.includes(accent) ? texte.split(accent) : [texte];
 	return (
-		<div style={{position: 'absolute', left: 40, right: 40, top: 70, textAlign: 'center', transform: `translateY(${(1 - k) * -60}px)`, opacity: Math.min(1, k * 1.4)}}>
+		<div style={{position: 'absolute', left: 40, right: 40, top: 185, textAlign: 'center', transform: `translateY(${(1 - k) * -60}px)`, opacity: Math.min(1, k * 1.4)}}>
 			<span style={{display: 'inline-block', padding: '18px 34px', background: '#fff', border: '7px solid #221c2e', borderRadius: 34, boxShadow: '0 12px 0 rgba(34,28,46,.25)', fontFamily: BRICOLAGE, fontWeight: 800, fontSize: texte.length > 30 ? 62 : 74, lineHeight: 1.02, letterSpacing: -2, color: '#221c2e', whiteSpace: 'pre-line'}}>
 				{parts.length > 1 ? <>{insec(parts[0])}<span style={{color: '#e8423f'}}>{insec(accent!)}</span>{insec(parts[1])}</> : insec(texte)}
 			</span>

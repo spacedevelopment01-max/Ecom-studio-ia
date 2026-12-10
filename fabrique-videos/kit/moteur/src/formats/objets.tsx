@@ -379,7 +379,7 @@ export const ObjetVivant: React.FC<{objet: string | DessinObjet; x?: number; sol
 const TitreObjet: React.FC<{texte: string; accent?: string}> = ({texte, accent}) => {
 	const parts = accent && texte.includes(accent) ? texte.split(accent) : [texte];
 	return (
-		<div style={{position: 'absolute', left: 40, right: 40, top: 74, textAlign: 'center'}}>
+		<div style={{position: 'absolute', left: 40, right: 40, top: 180, textAlign: 'center'}}>{/* 3.17 (audit) : sous les onglets de l'application */}
 			<span style={{display: 'inline-block', padding: '16px 34px 20px', background: '#fff', border: `7px solid ${ENCRE}`, borderRadius: 34, boxShadow: '0 12px 0 rgba(42,29,26,.28)', fontFamily: BRICOLAGE, fontWeight: 800, fontSize: texte.length > 34 ? 60 : 72, lineHeight: 1.02, letterSpacing: -2, color: ENCRE, whiteSpace: 'pre-line'}}>
 				{parts.length > 1 ? <>{insec(parts[0])}<span style={{color: '#e8432e'}}>{insec(accent!)}</span>{insec(parts[1])}</> : insec(texte)}
 			</span>

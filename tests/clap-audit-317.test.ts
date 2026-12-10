@@ -158,5 +158,9 @@ describe("G. Rien d'important sous les onglets du haut de l'application", () => 
     const P = lire("moteur/src/formats/preferes.tsx");
     expect(P).toContain("position: 'absolute', top: 196, width: 1080");
     expect(P).toContain("position: 'absolute', top: 214, right: 40");
+    expect(lire("moteur/src/formats/objets.tsx")).toContain("position: 'absolute', left: 40, right: 40, top: 180, textAlign: 'center'");
+    const R = lire("moteur/src/formats/presentateur.tsx");
+    expect(R).toContain("position: 'absolute', left: 40, right: 40, top: 185, textAlign: 'center'");
+    expect(R).toContain("tabY = 380");
   });
 });

@@ -301,7 +301,10 @@ une opinion, pas une mesure) :
      « Question 1/5 » sur la première question ; la tête de « Trouve l'intrus » est descendue de 94 px. Vérifié à l'image :
      rien ne se chevauche (contrôle `clap-audit-317`).
    - ✅ « Tu préfères… » descendu à 196 px, son numéro à 214, le dessin du haut un peu réduit (vérifié à l'image).
-   - ⬜ restent dans le haut : `objets` (74), `presentateur` (70), `fondhypnotique` (70). À descendre un par un, en regardant chaque format.
+   - ✅ le titre des « Objets qui parlent » (180 px) et du « Présentateur » (185 px, le tableau suit à 380) : vérifiés à
+     l'image.
+   - ⬜ reste `fondhypnotique` (70 px) : son exemple ne se rend pas en aperçu seul (il lui faut son calcul) ; à regarder
+     sur la vidéo d'essai du style. À descendre un par un, en regardant chaque format.
 5. **La preuve** : les planches des vidéos d'essai. 👁 Le vrai test est de les regarder sur un téléphone, dans TikTok.
 
 ## 8. F. Le son et la voix
