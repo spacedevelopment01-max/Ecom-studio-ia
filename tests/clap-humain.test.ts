@@ -25,6 +25,16 @@ describe("Clap 3.15 : écrire comme on parle", () => {
     expect(P.some((p) => p.quoi.includes("phrase de liaison"))).toBe(true);
     expect(P.some((p) => p.quoi.includes("télégraphique") && p.quoi.includes("Bâle : 1978"))).toBe(true);
   });
+  it("De chaque pays : on cite, on ne raconte pas (ni date ni « depuis »)", () => {
+    for (const t of ["En France, Strasbourg tient son marché depuis 1570.", "En Allemagne, le pain d'épices, inventé par des moines.",
+      "En Autriche, un marché vieux de trois siècles."]) {
+      expect(humain(t, "chaquepays").some((p) => p.quoi.includes("on cite juste"))).toBe(true);
+    }
+    expect(humain("En France, le marché de Strasbourg et ses bredele. En Allemagne, le vin chaud.", "chaquepays")).toEqual([]);
+    const pays = readFileSync(join(KIT, "recettes", "styles", "chaquepays.md"), "utf8");
+    expect(pays).toContain("On cite, on ne raconte pas");
+    expect(pays).not.toContain("depuis 1570 »), jamais");
+  });
   it("laisse passer le texte de démonstration validé", () => {
     const bon = "En France, c'est le Carambar et le Malabar. En Belgique, le chocolat Côte d'Or. Aux Pays-Bas, la réglisse noire Venco. " +
       "En Allemagne, les oursons Haribo et le carré Ritter Sport. En Suisse, le Toblerone et ses petits triangles. Et toi, tu préfères lequel ?";

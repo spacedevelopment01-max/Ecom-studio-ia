@@ -353,7 +353,8 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
   une vraie enquête publiée, rangée dans `faits`, le permet). Aucune introduction.
 - Une relance toutes les 8 à 12 s, le plus gros rebondissement aux deux tiers, jamais de fin annoncée, une chute qui boucle sur
   le début. Dans les styles en liste (De chaque pays, top, chiffres, Et si c'était chez toi), la relance, c'est l'élément
-  suivant : **jamais de phrase de liaison** (« On change de pays », « Direction… »).
+  suivant : **jamais de phrase de liaison** (« On change de pays », « Direction… »). **De chaque pays : on cite ce qu'il y a
+  dans chaque pays, on ne raconte pas** (ni date, ni « depuis… », ni origine, ni anecdote).
 - **Écrire comme on parle, jamais un discours** (depuis 3.15) : jamais la même phrase ni la même tournure qui revient, jamais
   de style télégraphique (« Bâle : 1978. »), des chiffres dits simplement. `outils/ecriture.py` refuse une phrase répétée.
 - **Les séries** (une histoire en 2 à 5 vidéos, « PARTIE 2/4 » à l'écran) : `recettes/series.md`. C'est le seul cas où une

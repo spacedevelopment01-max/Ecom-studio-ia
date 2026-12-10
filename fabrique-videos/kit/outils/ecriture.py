@@ -172,6 +172,8 @@ LIAISON = re.compile(r"(?i)^\W*(et\s+)?(on\s+change\s+de\s+pays|on\s+(file|part|
                      r"direction\b|cap\s+sur\b|passons\b|place\s+[àa]\b|au\s+tour\s+de\b|et\s+maintenant\b|maintenant,?\s+direction\b|"
                      r"pays\s+suivant|prochaine?\s+(escale|[ée]tape|destination|arr[eê]t)|suivant\s*!?$)")
 TELEGRAPHE = re.compile(r"^[^:]{2,60}:\s*(en\s+)?\d{2,4}\s*\.?$")   # « En Suisse, Bâle : 1978. »
+HISTOIRE = re.compile(r"(?i)\b(1[0-9]{3}|20[0-9]{2})\b|\bdepuis\b|\bsi[eè]cles?\b|\bhivers\b|\bans\s+d[’']histoire\b|"
+                      r"\b(invent[ée]e?s?|cr[ée]{2}e?s?|n[ée]e?s?)\s+(en|par|au|à|il\s+y\s+a)\b|\bil\s+y\s+a\s+\d|\bautrefois\b|\bjadis\b|\bl[ée]gende\b")
 
 def humain(F, style):
     P = []
@@ -184,7 +186,10 @@ def humain(F, style):
         L = [p for p in F if LIAISON.search(p)]
         if L: P.append({'gravite': 'a_corriger', 'quoi': f'phrase de liaison « {L[0][:40]} » : dans ce style, on passe à la suite sans l’annoncer (la caméra fait la transition) ; retire-la'})
         T = [p for p in F if TELEGRAPHE.search(p.strip())]
-        if T: P.append({'gravite': 'a_corriger', 'quoi': f'phrase en style télégraphique « {T[0][:40]} » : fais une vraie phrase, comme on la dirait à un ami (« À Bâle, le marché existe depuis 1978. »)'})
+        if T: P.append({'gravite': 'a_corriger', 'quoi': f'phrase en style télégraphique « {T[0][:40]} » : fais une phrase simple, qui se dit à voix haute'})
+    if style == 'chaquepays':   # on cite ce qu'il y a dans chaque pays, on ne raconte pas (règle du propriétaire)
+        D = [p for p in F if HISTOIRE.search(p)]
+        if D: P.append({'gravite': 'a_corriger', 'quoi': f'« {D[0][:50]} » raconte : dans De chaque pays, on cite juste la chose du pays, sans date, sans « depuis », sans origine ni anecdote'})
     return P
 
 def controler(compte, vid, P=None, apres_voix=False):

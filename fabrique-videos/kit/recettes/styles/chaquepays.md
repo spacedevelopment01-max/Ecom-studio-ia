@@ -15,6 +15,11 @@ attendre le sien. Composants : `moteur/src/formats/satellite.tsx`. Exemple compl
   logique (pays voisins à la suite, jamais d'aller-retour au bout du monde), le pays du spectateur d'abord.
 - **Chaque pays : une phrase courte** qui le nomme et dit ses 1 à 3 choses (« En Belgique, la Côte d'Or et les Speculoos. »).
   Une petite surprise toutes les 3 ou 4 étapes (« Au Japon, le Kit Kat… au thé vert. »).
+- **On cite, on ne raconte pas (règle du propriétaire : « je ne veux pas d'histoire, on cite juste ce qu'il y a dans chaque
+  pays »)** : chaque phrase = le pays + sa ou ses choses, et rien d'autre. **Jamais une date, une année, un « depuis… », une
+  origine, une explication ni une anecdote** (pas « Strasbourg tient son marché depuis 1570 », mais « En France, le marché de
+  Strasbourg et ses petits gâteaux, les bredele. »). La surprise vient de la chose elle-même (« au thé vert »), jamais d'une
+  histoire sur elle. Un détail qui fait voir la chose (« et ses petits triangles ») est permis ; un détail qui raconte ne l'est pas.
 - **On dit juste les choses, pays après pays, comme à un ami (règle du propriétaire : « on est pas là pour faire des
   discours »)** :
   - **jamais une phrase de liaison** entre deux pays (« On change de pays », « Direction… », « Cap sur… », « Passons à… »,
@@ -22,11 +27,9 @@ attendre le sien. Composants : `moteur/src/formats/satellite.tsx`. Exemple compl
   - **jamais deux fois la même tournure** : varie la construction d'une phrase à l'autre (« En Allemagne, c'est… », « Les
     Suisses, eux, … », « Chez les Italiens, … », « Aux Pays-Bas, impossible d'échapper à… »), sans jamais perdre le nom du
     pays ;
-  - **jamais de style télégraphique** (« En Suisse, Bâle : 1978. ») : une vraie phrase, qui se dit à voix haute ;
-  - **les chiffres dits simplement** : une année ou un nombre que tout le monde comprend tout de suite (« depuis 1570 »), jamais
-    un calcul à faire (« depuis 456 hivers ») ;
+  - **jamais de style télégraphique** (« En Suisse, Bâle : 1978. ») : une phrase simple, qui se dit à voix haute ;
   - aucune phrase qui commente le voyage ou la vidéo : chaque phrase apporte une chose du pays.
-  `outils/ecriture.py` refuse une phrase répétée et signale les phrases de liaison et le style télégraphique.
+  `outils/ecriture.py` refuse une phrase répétée et signale les phrases de liaison, le style télégraphique et les dates.
 - **La fin** : une question au spectateur qui le fait commenter (« Et chez toi, c'est lequel ? »).
 - **Vérité** : chaque chose vient vraiment de ce pays ou y est vraiment la plus connue, avec au moins deux sources
   (`faits`). Une marque née ailleurs mais adoptée se dit « adoptée » (« le Nutella, né en Italie »).
