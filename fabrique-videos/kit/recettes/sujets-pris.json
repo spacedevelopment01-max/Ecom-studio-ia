@@ -1,5 +1,5 @@
 {
- "pourquoi": "Les vidéos que Clap montre sur son site, ses exemples et ses vidéos d'essai : tout le monde peut les avoir vues. Clap ne les propose jamais, ni en idée, ni au programme, ni en vidéo choisie par lui (outils/etat.py refuse de les écrire).",
+ "pourquoi": "Depuis 3.17, Clap va chercher les sujets qui ont déjà cartonné : un sujet de cette liste n'est donc PAS interdit. Seul est refusé le même sujet dans le même style qu'une vidéo de démonstration du site de Clap ou qu'un exemple de Clap : tous les acheteurs de Clap ont vu ces vidéos, et Clap lit ces exemples comme modèles, donc ce mélange donnerait une copie de la démonstration (même sujet, même forme, même outil). Dans un autre style, ou avec un autre angle, le sujet est permis.",
  "sujets": [
   {
    "sujet": "« Cher Ami », la pigeonne du bataillon perdu (1918)",
@@ -23,6 +23,9 @@
      "pigeon voyageur",
      "guerre"
     ]
+   ],
+   "styles": [
+    "dessin"
    ]
   },
   {
@@ -37,6 +40,9 @@
      "poids",
      "nuage"
     ]
+   ],
+   "styles": [
+    "chiffres"
    ]
   },
   {
@@ -57,6 +63,9 @@
      "volcan",
      "ne dans un champ"
     ]
+   ],
+   "styles": [
+    "reel"
    ]
   },
   {
@@ -71,6 +80,10 @@
      "phare",
      "dispar"
     ]
+   ],
+   "styles": [
+    "peur",
+    "histoire_ecran"
    ]
   },
   {
@@ -105,6 +118,9 @@
      "vise",
      "fenetre"
     ]
+   ],
+   "styles": [
+    "avantapres"
    ]
   },
   {
@@ -117,6 +133,9 @@
     [
      "capitale piege"
     ]
+   ],
+   "styles": [
+    "quiz"
    ]
   },
   {
@@ -127,6 +146,9 @@
      "poisson rouge",
      "memoire"
     ]
+   ],
+   "styles": [
+    "vraifaux"
    ]
   },
   {
@@ -136,6 +158,9 @@
     [
      "tomber dans les pommes"
     ]
+   ],
+   "styles": [
+    "expression"
    ]
   },
   {
@@ -154,6 +179,9 @@
      "invente",
      "par accident"
     ]
+   ],
+   "styles": [
+    "top"
    ]
   },
   {
@@ -179,22 +207,9 @@
      "canards de bain",
      "mer"
     ]
-   ]
-  },
-  {
-   "sujet": "Le tout premier vol commercial (1914)",
-   "ou": "démonstration du site",
-   "mots": [
-    [
-     "premier vol commercial"
-    ],
-    [
-     "airboat"
-    ],
-    [
-     "petersburg",
-     "tampa"
-    ]
+   ],
+   "styles": [
+    "carte"
    ]
   },
   {
@@ -225,6 +240,9 @@
      "truie",
      "juge"
     ]
+   ],
+   "styles": [
+    "dessin"
    ]
   },
   {
@@ -239,6 +257,9 @@
      "rats",
      "tribunal"
     ]
+   ],
+   "styles": [
+    "dessin"
    ]
   },
   {
@@ -260,6 +281,9 @@
      "roi",
      "trop mange"
     ]
+   ],
+   "styles": [
+    "dessin"
    ]
   },
   {
@@ -270,6 +294,9 @@
      "lion",
      "viagra"
     ]
+   ],
+   "styles": [
+    "dessin"
    ]
   },
   {
@@ -283,6 +310,9 @@
     [
      "sans gravite"
     ]
+   ],
+   "styles": [
+    "dessin"
    ]
   },
   {
@@ -301,6 +331,9 @@
      "reveilles",
      "barre"
     ]
+   ],
+   "styles": [
+    "dessin"
    ]
   },
   {
@@ -319,6 +352,9 @@
      "testicules",
      "dehors"
     ]
+   ],
+   "styles": [
+    "dessin"
    ]
   },
   {
@@ -333,153 +369,9 @@
      "pets",
      "yoga"
     ]
-   ]
-  },
-  {
-   "sujet": "Si une baleine bleue prend un laxatif",
-   "ou": "vidéo d'essai de Clap",
-   "mots": [
-    [
-     "baleine",
-     "laxatif"
-    ]
-   ]
-  },
-  {
-   "sujet": "Le burger plus gros que celui de McDonald's qui a été un échec",
-   "ou": "vidéo d'essai de Clap",
-   "mots": [
-    [
-     "burger",
-     "mcdonald",
-     "echec"
-    ],
-    [
-     "tiers de livre"
-    ]
-   ]
-  },
-  {
-   "sujet": "Le « New Coke » de 1985",
-   "ou": "vidéo d'essai de Clap",
-   "mots": [
-    [
-     "new coke"
-    ],
-    [
-     "coca",
-     "recette",
-     "1985"
-    ]
-   ]
-  },
-  {
-   "sujet": "Si un diplodocus mange des haricots",
-   "ou": "vidéo d'essai de Clap",
-   "mots": [
-    [
-     "diplodocus",
-     "haricot"
-    ],
-    [
-     "dinosaure",
-     "haricot"
-    ]
-   ]
-  },
-  {
-   "sujet": "La guerre de l'Australie contre les émeus (1932)",
-   "ou": "vidéo d'essai de Clap",
-   "mots": [
-    [
-     "emeus",
-     "guerre"
-    ],
-    [
-     "emeu",
-     "guerre"
-    ],
-    [
-     "emeus",
-     "1932"
-    ],
-    [
-     "guerre",
-     "oiseaux",
-     "australie"
-    ]
-   ]
-  },
-  {
-   "sujet": "Napoléon attaqué par des lapins (1807)",
-   "ou": "vidéo d'essai de Clap",
-   "mots": [
-    [
-     "napoleon",
-     "lapin"
-    ]
-   ]
-  },
-  {
-   "sujet": "Blockbuster qui a refusé d'acheter Netflix",
-   "ou": "vidéo d'essai de Clap",
-   "mots": [
-    [
-     "blockbuster",
-     "netflix"
-    ]
-   ]
-  },
-  {
-   "sujet": "L'avion de chasse gagné avec des points Pepsi",
-   "ou": "vidéo d'essai de Clap",
-   "mots": [
-    [
-     "points pepsi"
-    ],
-    [
-     "pepsi",
-     "avion"
-    ],
-    [
-     "pepsi",
-     "harrier"
-    ]
-   ]
-  },
-  {
-   "sujet": "Xerxès qui a fait fouetter la mer",
-   "ou": "vidéo d'essai de Clap",
-   "mots": [
-    [
-     "xerxes",
-     "mer"
-    ],
-    [
-     "fouetter la mer"
-    ],
-    [
-     "fouette",
-     "la mer"
-    ]
-   ]
-  },
-  {
-   "sujet": "Tsutomu Yamaguchi, survivant d'Hiroshima et de Nagasaki",
-   "ou": "vidéo d'essai de Clap",
-   "mots": [
-    [
-     "yamaguchi"
-    ],
-    [
-     "hiroshima",
-     "nagasaki",
-     "surviv"
-    ],
-    [
-     "deux bombes",
-     "surviv"
-    ]
+   ],
+   "styles": [
+    "dessin"
    ]
   },
   {
@@ -494,6 +386,9 @@
      "manchot",
      "penche"
     ]
+   ],
+   "styles": [
+    "intrus"
    ]
   },
   {
@@ -518,6 +413,9 @@
      "grille-pain",
      "canular"
     ]
+   ],
+   "styles": [
+    "objets"
    ]
   },
   {
@@ -539,6 +437,9 @@
      "retenir",
      "souffle"
     ]
+   ],
+   "styles": [
+    "corps3d"
    ]
   },
   {
@@ -559,6 +460,9 @@
      "papillons",
      "migration"
     ]
+   ],
+   "styles": [
+    "dessinvie"
    ]
   },
   {
@@ -575,6 +479,9 @@
     [
      "deux plateaux"
     ]
+   ],
+   "styles": [
+    "miniserie"
    ]
   },
   {
@@ -601,6 +508,9 @@
      "sucreries",
      "chaque pays"
     ]
+   ],
+   "styles": [
+    "chaquepays"
    ]
   },
   {
@@ -623,6 +533,9 @@
      "pripiat",
      "paris"
     ]
+   ],
+   "styles": [
+    "cheztoi"
    ]
   },
   {
@@ -643,6 +556,9 @@
      "francois antoine",
      "loup"
     ]
+   ],
+   "styles": [
+    "dossier"
    ]
   }
  ]

@@ -49,34 +49,74 @@ def bios_trop_longues(chemin, v):
     elif isinstance(v, dict) and isinstance(v.get('bios'), dict): B = v['bios']
     else: return []
     return [(r, longueur(x)) for r, x in B.items() if r in BIO_MAX and isinstance(x, str) and longueur(x) > BIO_MAX[r]]
-# les sujets déjà pris par Clap (son site, ses exemples, ses vidéos d'essai : recettes/sujets-pris.json) : jamais proposés
+# 3.17 : les vidéos de démonstration du site de Clap et ses exemples (recettes/sujets-pris.json). Un sujet de cette liste n'est
+# plus interdit (Clap va chercher ce qui a déjà cartonné) : seul est refusé le même sujet DANS LE MÊME STYLE, car tous les
+# acheteurs de Clap ont vu ces démonstrations, et ce mélange en ferait une copie.
 PRIS = pathlib.Path(__file__).resolve().parent.parent / 'recettes' / 'sujets-pris.json'
 def _norm(s):
     s = unicodedata.normalize('NFD', str(s or '')).encode('ascii', 'ignore').decode().lower()
     return ' ' + re.sub(r'[^a-z0-9]+', ' ', s).strip() + ' '
-def sujet_pris(texte):
-    """le sujet déjà pris par Clap dont parle ce texte, ou None (tous les mots d'un des groupes s'y trouvent, chacun au début d'un mot)"""
+def sujet_pris(texte, style=None):
+    """la démonstration de Clap dont ce texte reprend le sujet, ou None (tous les mots d'un des groupes s'y trouvent, chacun au
+    début d'un mot). Avec `style` : seulement si la démonstration a ce style (un autre style est une autre vidéo)."""
     try: L = json.loads(PRIS.read_text(encoding='utf-8'))['sujets']
     except Exception: return None
     t = _norm(texte)
     for s in L:
+        if style and s.get('styles') and style not in s['styles']: continue
         for g in s.get('mots', []):
             if g and all(' ' + _norm(m).strip() in t for m in g): return s['sujet']   # chaque mot au début d'un mot du texte
     return None
-def _propositions(v):
-    """les idées ou entrées de programme contenues dans ce qu'on écrit : [(titre, texte à vérifier)]"""
+def _items(v):
+    """les idées ou entrées de programme contenues dans ce qu'on écrit (les objets qui ont un titre)"""
     out = []
     if isinstance(v, dict):
-        if isinstance(v.get('titre'), str): out.append((v['titre'], ' '.join(str(v.get(k) or '') for k in ('titre', 'accroche', 'sujet'))))
+        if isinstance(v.get('titre'), str): out.append(v)
         for x in v.values():
-            if isinstance(x, (list, dict)): out += _propositions(x)
+            if isinstance(x, (list, dict)): out += _items(x)
     elif isinstance(v, list):
-        for x in v: out += _propositions(x)
+        for x in v: out += _items(x)
     return out
+def _texte(x): return ' '.join(str(x.get(k) or '') for k in ('titre', 'accroche', 'sujet'))
 def propositions_prises(chemin, v):
-    """les propositions de Clap (idées, programme, premières idées de la mise en route) qui reprennent un sujet déjà pris"""
+    """les propositions de Clap (idées, programme, premières idées de la mise en route) qui refont une démonstration de Clap"""
     if chemin.split('.')[0] not in ('idees', 'plan', 'bande_annonce'): return []
-    return [(titre, s) for titre, x in _propositions(v) for s in [sujet_pris(x)] if s]
+    return [(x['titre'], s) for x in _items(v) for s in [sujet_pris(_texte(x), x.get('style'))] if s]
+
+# 3.17 : la règle absolue du propriétaire : Clap ne propose QUE des sujets qui ont déjà cartonné. Chaque idée, entrée du
+# programme et première idée de la mise en route porte sa preuve, prise dans la carte de la demande de la chaîne
+# (demande.json, faite par outils/demande.py) : preuve = {"sujet": "<le sujet tel qu'il est dans la carte>",
+# "liens": ["<vidéo à succès>", …] (au moins un, ou des consultations Wikipédia mesurées dans la carte),
+# "pourquoi": "<une phrase : ce qui prouve que ça plaît>", "angle": "<l'angle de cette idée, que les autres n'ont pas pris>"}.
+def _cle(x): return (_norm(x.get('titre')), str(x.get('jour') or ''), str(x.get('heure') or ''))
+def sans_preuve(chemin, v, e, dossier):
+    """les nouvelles propositions de Clap sans preuve valable dans la carte de la demande : [(titre, raison)]"""
+    racine = chemin.split('.')[0]
+    if racine not in ('idees', 'plan', 'bande_annonce'): return []
+    if racine == 'bande_annonce':   # seules les 3 premières idées de la mise en route sont des propositions de sujets
+        if 'premieres' in chemin.split('.'): cible = v
+        elif isinstance(v, dict) and 'premieres' in v: cible = v['premieres']
+        else: return []
+        deja = (e.get('bande_annonce') or {}).get('premieres') or []
+    else: cible, deja = v, e.get(racine) or []
+    anciens = {_cle(x) for x in _items(deja)}
+    try:
+        import demande
+    except Exception: return []   # l'outil manque (installation abîmée) : on n'empêche pas le travail
+    out = []
+    for x in _items(cible):
+        if x.get('utilisee') or x.get('faite') or x.get('supprimee') or _cle(x) in anciens: continue
+        p = x.get('preuve')
+        if not isinstance(p, dict) or not str(p.get('sujet') or '').strip():
+            out.append((x['titre'], 'pas de preuve (champ « preuve » avec le sujet de la carte de la demande)')); continue
+        if not demande.prouve(dossier, p['sujet']):
+            out.append((x['titre'], f'« {p["sujet"]} » n’est pas dans la carte de la demande de la chaîne avec une vraie preuve de succès'))
+    return out
+MSG_PREUVE = ('Rien n’est écrit : {liste}. Règle du propriétaire : Clap ne propose que des sujets qui ont déjà cartonné. Mesure le '
+              'sujet avec python outils/demande.py --compte <compte> --sujets \'["…"]\' --videos \'{{…liens trouvés…}}\', puis donne à '
+              'l’idée sa preuve = {{"sujet": "<sujet de la carte>", "liens": [...], "pourquoi": "...", "angle": "..."}}. Un sujet sans '
+              'succès prouvé ne se propose jamais : prends-en un autre dans la carte.')
+
 # 3.16 : « De chaque pays » cite plusieurs choses par pays, sans raconter (règle du propriétaire) : le titre d'une idée est au
 # pluriel (« Les desserts de Noël de chaque pays », jamais « Le dessert… »), et son accroche cite, sans date ni histoire.
 RACONTE = re.compile(r"(?i)\b(1[0-9]{3}|20[0-9]{2})\b|\bdepuis\b|\bsi[eè]cles?\b|\bhivers\b|\bil\s+y\s+a\s+\d|\bautrefois\b|\bjadis\b|"
@@ -129,8 +169,10 @@ def _main():
         if sans: print(MSG_SANS_IMAGE.format(n=', '.join(map(str, sans)), vid=m.group(1))); sys.exit(2)
         pris = propositions_prises(a[1], v)
         if pris:
-            print('Rien n’est écrit : ' + ' ; '.join(f'« {ti} » reprend « {s} », une vidéo déjà faite pour Clap (recettes/sujets-pris.json)' for ti, s in pris)
-                  + '. Retire-la et trouve un sujet que personne n’a déjà raconté, puis recommence.'); sys.exit(2)
+            print('Rien n’est écrit : ' + ' ; '.join(f'« {ti} » refait « {s} », une démonstration de Clap dans le même style (recettes/sujets-pris.json)' for ti, s in pris)
+                  + '. Garde le sujet s’il est prouvé, mais dans un autre style, ou prends un autre sujet de la carte, puis recommence.'); sys.exit(2)
+        sp = sans_preuve(a[1], v, e, F.parent)
+        if sp: print(MSG_PREUVE.format(liste=' ; '.join(f'« {t} » : {r}' for t, r in sp))); sys.exit(2)
         mal = pays_mal_proposes(a[1], v)
         if mal:
             print('Rien n’est écrit : ' + ' ; '.join(f'« {ti} » (De chaque pays) : {r}' for ti, r in mal)
@@ -143,10 +185,12 @@ def _main():
         ici = os.environ.get('CLAP_DEMANDE')
         d0 = next((d for d in e['demandes'] if d.get('statut') == 'en_cours' and d.get('type') == 'nouvelle_video' and (not ici or d.get('id') == ici)), None)
         if a[1] not in e['videos'] and d0 and (d0.get('choisi_par_clap') or d0.get('plan') is not None) and isinstance(nouveau, dict):
-            s = sujet_pris(' '.join(str(nouveau.get(k) or '') for k in ('titre', 'accroche')))
+            s = sujet_pris(' '.join(str(nouveau.get(k) or '') for k in ('titre', 'accroche')), nouveau.get('style'))
             if s:
-                print(f'Rien n’est écrit : ce sujet reprend « {s} », une vidéo déjà faite pour Clap (recettes/sujets-pris.json). '
-                      'Trouve un sujet que personne n’a déjà raconté, puis recommence.'); sys.exit(2)
+                print(f'Rien n’est écrit : ce sujet dans ce style refait « {s} », une démonstration de Clap que tous ses acheteurs ont '
+                      'vue (recettes/sujets-pris.json). Prends un autre style ou un autre sujet de la carte, puis recommence.'); sys.exit(2)
+            sp = sans_preuve('idees', [nouveau], e, F.parent) if not d0.get('idee') else []
+            if sp: print(MSG_PREUVE.format(liste=' ; '.join(f'« {t} » : {r}' for t, r in sp))); sys.exit(2)
         if isinstance(nouveau, dict) and 'accroches' in nouveau:
             sans = accroches_sans_image(a[1], nouveau['accroches'], {**e['videos'].get(a[1], {}), **nouveau})
             if sans: print(MSG_SANS_IMAGE.format(n=', '.join(map(str, sans)), vid=a[1])); sys.exit(2)

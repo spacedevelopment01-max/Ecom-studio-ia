@@ -61,8 +61,11 @@ conversation SMS qui dure, une enquête, une vie extraordinaire, un mystère, un
 - Dans le programme (`prolonger_programme`), place **de temps en temps** une série : environ une par tranche de 10 à 15
   jours, de 2 à 4 parties, sur des jours qui se suivent, à la même heure. Chaque entrée du plan porte alors `serie` =
   {id, partie, total} et le titre de la série. Choisis des histoires qui ont vraiment assez de matière (une vraie suite de
-  rebondissements), jamais une histoire qu'on étire.
-- Dans les idées (`autres_idees`, `tendances`), une idée sur 6 ou 7 peut être une série : ajoute `parties` (2 à 4) à l'idée.
+  rebondissements), jamais une histoire qu'on étire : **les grandes affaires et les grands sujets de la carte de la demande**
+  (`recettes/demande.md`), ceux que le public regarde déjà en masse, sont faits pour ça. Chaque entrée porte la `preuve` de
+  son sujet, la même pour toute la série, et chaque partie a son propre angle (un moment fort par partie).
+- Dans les idées (`autres_idees`, `tendances`), une idée sur 6 ou 7 peut être une série : ajoute `parties` (2 à 4) à l'idée,
+  avec sa `preuve` comme toute idée.
 - Si les statistiques montrent que les séries de ce compte marchent mal (beaucoup moins de vues de la partie 1 à la partie
   2 que pour d'autres chaînes, voir plus bas), espace-les ; si elles marchent bien, rapproche-les. Retiens-le dans les goûts.
 

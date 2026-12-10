@@ -29,7 +29,8 @@ rester**, sans répondre à la première. Ses formes :
 - **le compte** : combien d'indices, d'étapes, de questions ; le spectateur voit que c'est court et qu'il peut aller au bout ;
 - **le contre-pied** : un détail qui contredit ce que la première phrase laissait croire ;
 - **le lien avec toi** : la même chose existe chez lui, dans son corps, sa ville, son assiette, sa poche ;
-- **le jeu qui commence** : pour un jeu, la première question est déjà à l'écran (avant 2,5 s), le compte à rebours tourne.
+- **le jeu qui commence** : pour un jeu, la première question est déjà à l'écran (avant 1,5 s, le défi écrit en haut), le
+  compte à rebours tourne.
 Jamais une phrase de transition, jamais un contexte (date, lieu, biographie) à cet endroit.
 
 **La dette (la fin).** L'accroche est une promesse : la vidéo la tient, **pas avant la fin** (ou, pour un jeu, à la fin de
@@ -72,8 +73,8 @@ hasard** : 5 questions à 3 choix = « Au hasard, tu as 0,4 % de chances d'avoir
 12 cases = « 1 chance sur 20 736 ». C'est un vrai calcul, pas un sondage inventé : le format le fait lui-même avec
 `chances={3}` (le nombre de réponses possibles, le même pour toutes les questions) ou `chances={[3, 3, 2, 4]}` (un par question,
 dans l'ordre), et `outils/verifier.py` le refait à partir des questions de la vidéo (un chiffre faux, à l'écran ou dans la
-voix, bloque). La voix le dit juste après le défi, comme verrou : « Tu fais 5 sur 5 ? Au hasard, tu as 0,4 % de chances. »
-(le chiffre dit est exactement celui de l'écran). Quand le calcul n'existe pas (les devinettes en émojis, dont la réponse est
+voix, bloque). Depuis 3.17, la voix ne le dit plus (il retarderait la première question, qui arrive avant 1,5 s) : il reste
+écrit sous le défi, puis en haut de la première question (`defi` = {total, chances}), et c'est la question 1 qui sert de verrou. Quand le calcul n'existe pas (les devinettes en émojis, dont la réponse est
 libre ; le jeu des différences), le défi porte une phrase vraie qui pique : `pique="…"` (une vraie enquête rangée dans
 `faits`, le piège annoncé, le pari « Je parie que tu bloques à la 4 », le groupe nommé). Le défi n'est jamais sans rien qui
 pique. Les pastilles de progression ont été retirées : le spectateur ne s'en soucie pas.
@@ -82,7 +83,10 @@ pique. Les pastilles de progression ont été retirées : le spectateur ne s'en 
 
 Avant d'écrire une seule accroche, trouve **la pépite** : la seule chose vraie, précise et vérifiée de cette vidéo qui fait
 dire « non ?! » à quelqu'un qui n'y connaît rien. Écris-la en une phrase dans `accroches.json` (`pepite`).
-- Si la vidéo n'a pas de pépite, **change de sujet ou d'angle** : aucune phrase ne sauve un sujet plat.
+- Le sujet, lui, est déjà prouvé (il vient de la carte de la demande, `recettes/demande.md`) : si la vidéo n'a pas de pépite,
+  **change d'angle**, pas de sujet. Un grand sujet connu a toujours un détail que les autres vidéos ont raté.
+- Avant d'écrire, regarde ce qui a fait cartonner ce sujet (les liens de sa `preuve` et `angles_pris` dans la carte) : garde
+  ce qui accroche le public (la question qu'il se pose, le moment qu'il veut voir), jamais les mots d'une autre vidéo.
 - La pépite est souvent un **détail** (un chiffre exact, un objet, un geste, un mot) plutôt que le sujet entier.
 - L'accroche porte la pépite ou la promet ; la fin la livre.
 
@@ -162,12 +166,11 @@ belle image qui ne montre pas ce que dit la voix.
 
 **❓ Quiz (`quiz`).** Image 0 : le défi « N/N ? » déjà en entier (rien qui grossit depuis rien), le thème en étiquette. Écran :
 le défi, et sous lui une précision qui pique (la génération, le piège, « sans te tromper »). Phrase : le défi, à la deuxième
-personne, avec le vrai nombre de questions et le thème, en une phrase. Verrou : **la question 1 est à l'écran avant 2,5 s**
-et le compte à rebours tourne. Sous le défi, la vraie chance au hasard (`chances`), dite aussi par la voix juste après le
-défi. Leviers : orgueil, toi. Piège : un thème flou, une première question trop dure (il part vexé) ou une ouverture qui traîne.
+personne, avec le vrai nombre de questions et le thème, en une phrase. Verrou : **la question 1 est à l'écran avant 1,5 s**,
+le défi écrit en haut (`defi`), et le compte à rebours tourne. Sous le défi, la vraie chance au hasard (`chances`), écrite. Leviers : orgueil, toi. Piège : un thème flou, une première question trop dure (il part vexé) ou une ouverture qui traîne.
 
 **✅ Vrai ou faux (`vraifaux`).** Image 0 : le défi « N/N ? », avec sa vraie chance au hasard (`chances={2}`). Phrase : le défi et le thème. Verrou : la première affirmation à
-l'écran avant 2,5 s, **celle qui semble la plus fausse alors qu'elle est vraie**. Leviers : orgueil, renversement. Piège :
+l'écran avant 1,5 s (le défi écrit en haut, `defi`), **celle qui semble la plus fausse alors qu'elle est vraie**. Leviers : orgueil, renversement. Piège :
 une affirmation à moitié vraie, ou qu'on ne comprend pas à la première lecture.
 
 **📖 Histoire à l'écran (`histoire_ecran`).** Image 0 : la première ligne, déjà écrite en grand (pas lettre à lettre depuis le
@@ -223,7 +226,7 @@ inquiétant, concret (un nombre, un lieu). Phrase : le plus inquiétant d'abord,
 détail qui rend l'explication simple impossible. Leviers : frisson, curiosité. Piège : un adjectif qui fait peur sans fait.
 
 **🤔 Devine avec des émojis (`emojis`).** Image 0 : le défi « N/N ? » en entier, avec sa phrase vraie qui pique (`pique`). Phrase : le défi et la catégorie. Verrou : la
-devinette 1 à l'écran avant 3 s. Leviers : orgueil. Piège : une première devinette trop dure.
+devinette 1 à l'écran avant 1,5 s, le défi écrit en haut (`defi`). Leviers : orgueil. Piège : une première devinette trop dure.
 
 **🔴 Tu préfères… ? (`preferes`).** Image 0 : **le premier dilemme**, ses deux choix déjà à l'écran, de chaque côté.
 Phrase : le dilemme, dit en entier. Verrou : le compte à rebours pour choisir. Leviers : camp, toi. Piège : un choix
@@ -252,8 +255,8 @@ curiosité, toi. Piège : un « bonjour » du présentateur.
 
 **🔍 Trouve l'intrus (`intrus`).** Image 0 : l'ouverture `<IntroIntrus>` (le défi « N/N ? » sur un fond de grille), avec la
 vraie chance au hasard (`chances` = le nombre de cases de chaque grille) ou, pour le jeu des différences, une phrase vraie
-qui pique (`pique`) ; la manche 1 à l'écran avant 3,5 s. Phrase : le défi,
-avec le vrai nombre de manches, et le temps. Verrou : le compte à rebours de la manche 1. Leviers : orgueil. Piège : une
+qui pique (`pique`) ; la manche 1 à l'écran avant 1,5 s, le défi dans la pastille du haut (`defi`). Phrase : le défi,
+avec le vrai nombre de manches. Verrou : le compte à rebours de la manche 1. Leviers : orgueil. Piège : une
 ouverture séparée qui retarde la première grille.
 
 **🗣 Les objets qui parlent (`objets`).** Image 0 : l'objet, avec un visage qui exprime déjà quelque chose (colère, honte,
@@ -295,6 +298,9 @@ quand même. Leviers : toi, vertige. Piège : un cours d'anatomie.
 
 ## 8. Les sujets : où chercher la pépite
 
+Le sujet vient de la carte de la demande (`recettes/demande.md`) : ce que le monde regarde déjà en masse. Une pépite dans un
+sujet que tout le monde connaît accroche bien plus qu'une pépite dans un sujet dont personne n'a entendu parler : le public
+s'arrête sur un nom qu'il reconnaît, et reste pour le détail qu'il ne connaissait pas.
 La thématique dit où se cache la pépite, et quel levier vient le plus naturellement. Le levier doit aussi aller avec le
 style (point 7).
 
@@ -307,7 +313,8 @@ style (point 7).
 - `antiquite` : un geste de tous les jours de l'époque qui nous semble fou aujourd'hui. Toi, renversement, rire.
 - `moyenage` : l'idée reçue fausse sur le Moyen Âge, ou le quotidien surprenant. Renversement.
 - `batailles` : la ruse ou le retournement, jamais le sang. Enjeu, fin d'abord.
-- `crimes` : l'indice minuscule qui a tout fait basculer, sobre, jamais morbide. Curiosité, enjeu.
+- `crimes` : l'indice minuscule qui a tout fait basculer, ou le moment où l'enquête a failli tout rater, sobre, jamais
+  morbide. Curiosité, enjeu.
 
 **🔬 Sciences et nature**
 - `science` : le fait qui contredit l'intuition, avec une preuve. Renversement, impossible.
@@ -382,7 +389,8 @@ Pour chaque accroche, il donne 0, 0,5 ou 1 à chaque critère :
 7. **Vraie** : chaque mot est vrai et appuyé par `faits` ; aucun chiffre, pourcentage, « presque personne » ou « la plupart
    des gens » inventé ; la vidéo tient la promesse.
 8. **Neuve** : elle ne ressemble à aucune accroche de la chaîne ni des autres chaînes de l'ordinateur, à aucune formule usée
-   (point 5), à aucun exemple d'une recette.
+   (point 5), à aucun exemple d'une recette, ni aux titres des vidéos à succès de la carte (le sujet est le même, les mots
+   jamais).
 9. **Le verrou** : la phrase de 2 à 5 s donne une deuxième raison de rester, sans répondre.
 10. **À voix haute** : 6 à 12 mots, d'un souffle, un mot fort en tête ou en fin, dans le ton de la chaîne et de sa voix.
 La note est la somme, sur 10. **Une accroche qui n'a pas 1 aux critères 1 (claire) et 7 (vraie) a 0** : ni la clarté ni la
@@ -392,5 +400,6 @@ vérité ne se négocient. Le juge est exigeant : 8, c'est une accroche qu'il ar
 
 Quand le client entre les résultats d'une vidéo (« % qui restent au lieu de faire défiler », en plus du « % regardé jusqu'au
 bout » et de la seconde où ils partent), Clap les range avec le levier de l'accroche choisie. `outils/bilan_accroches.py`
-fait le bilan par levier pour la chaîne. Une seconde de départ dans les 5 premières secondes veut dire : le crochet ou le
+fait le bilan pour la chaîne : par levier, et depuis 3.17 par sujet, angle, durée et style ; avec `--ecrire`, il range ses
+règles dans `apprentissage.json` (seulement à partir de 3 vidéos notées et d'un écart net), lu avant chaque proposition. Une seconde de départ dans les 5 premières secondes veut dire : le crochet ou le
 verrou n'a pas tenu ; écris-le dans l'`analyse` de la vidéo et change de forme à la vidéo suivante.

@@ -8,7 +8,8 @@ export const PLANS: [number, number, React.FC][] = [
 		{de: 'moi', texte: "Maman, j'ai un truc à te dire", t: 0.5}, {de: 'lui', texte: 'Quoi ?? 😳', t: 2}, {de: 'moi', texte: "J'ai mangé le gâteau du mariage", t: 3.6},
 		{de: 'lui', texte: 'LE gâteau ?', t: 5.2}, {de: 'lui', texte: 'Celui de ta sœur ???', t: 6.4}, {de: 'moi', texte: 'Il était très bon 🙂', t: 8}]} />],
 	// Dans une vraie vidéo quiz ou vrai ou faux, le PREMIER plan est l'ouverture, avec le vrai nombre de questions :
-	// [0, 3, () => <IntroQuiz total={5} theme="Animaux" reflexion={3} chances={3} />],   (et la voix : « Tu fais 5 sur 5 ? Au hasard, tu as 0,4 % de chances. »)
+	// [0, 1.3, () => <IntroQuiz total={5} theme="Animaux" reflexion={3} chances={3} />],   (la voix : « Tu fais 5 sur 5 ? », rien d'autre)
+	// puis la question 1 avant 1,5 s, le défi écrit en haut : <Quiz numero={1} total={5} defi={{total: 5, chances: 3}} … />
 	[23, 31, () => <Quiz numero={1} total={5} question="Quel animal dort le plus ?" choix={['Le chat', 'Le koala', 'Le chien']} bonne={1} explication="Le koala dort jusqu'à 22 heures par jour." />],
 	[31, 39, () => <VraiFaux affirmation="Le cœur d'une crevette se trouve dans sa tête." reponse={true} explication="Il est logé dans la partie avant de son corps, avec la tête." />],
 	[39, 42, () => <IntroClassement titre="Les animaux les plus rapides" sous="Le numéro 1 va te surprendre" />],

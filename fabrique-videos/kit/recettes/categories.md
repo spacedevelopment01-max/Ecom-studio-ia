@@ -37,7 +37,7 @@ mystère, nostalgie, suspense), ou celle de l'utilisateur.
 | `antiquite` | 🏛️ Antiquité | Égypte, Rome, Grèce, Mayas : la vie il y a plus de 2 000 ans | histoire vraie et absurde, point de vue, A contre B | épique, mystère |
 | `moyenage` | 🏰 Moyen Âge | châteaux, chevaliers et la vraie vie de tous les jours | histoire vraie et absurde, point de vue, l'origine des expressions | épique, marche comique |
 | `batailles` | 🛡️ Grandes batailles | les ruses et les retournements des grandes batailles | histoire vraie, carte animée | épique, suspense |
-| `crimes` | 🔍 Affaires criminelles | les grandes affaires jugées : l'enquête, les indices, le procès | histoire vraie (dessin animé, histoire à l'écran, présentateur), point de vue (« tu es l'enquêteur »), carte animée (la traque), quiz | mystère, suspense |
+| `crimes` | 🔍 Affaires criminelles | les grandes affaires : l'enquête, les indices, le procès, les disparitions | histoire vraie (dessin animé, histoire à l'écran, présentateur), point de vue (« tu es l'enquêteur »), carte animée (la traque), quiz | mystère, suspense |
 
 ### 🔬 Sciences et nature
 
@@ -160,23 +160,31 @@ Histoire et passé :
   idées reçues célèbres (casques à cornes des Vikings, ceintures de chasteté) se corrigent, elles ne se répètent pas.
 - **Affaires criminelles** (`crimes`, depuis 2.98 : le propriétaire veut que Clap sache faire des chaînes sur les tueurs en
   série et les grandes affaires) : le genre « true crime » des plateformes, raconté comme une enquête.
-  - **Seulement des affaires jugées et prouvées** (une condamnation définitive, ou un coupable mort avant son procès dont la
-    culpabilité est établie par l'enquête), chaque fait vérifié dans au moins deux sources sérieuses (presse reconnue,
-    archives, livres d'enquête, décisions de justice) ; ce qui n'est pas prouvé s'écrit « selon l'enquête » ou disparaît.
-    **Rien sur une affaire pas encore jugée** (enquête en cours, procès à venir, appel en cours) ni sur un suspect jamais
-    condamné présenté comme coupable. Les affaires jamais résolues (Jack l'Éventreur) vont avec « Mystères » et leurs
-    règles : aucun suspect nommé comme coupable.
+  - **Les grandes affaires, celles que le public regarde déjà en masse** (depuis 3.17, `recettes/demande.md`) : toute affaire
+    réelle **largement couverte par la presse sérieuse**, jugée ou non, y compris les disparitions jamais résolues. Chaque
+    fait vérifié dans **au moins deux sources sérieuses** (presse reconnue, archives, livres d'enquête, décisions de
+    justice) ; ce qui n'est pas prouvé s'écrit « selon l'enquête », « selon la presse » ou disparaît.
+  - **Jugée** : « condamné pour… », « reconnu coupable de… », avec la décision.
+  - **Pas jugée, ou auteur mort avant son procès** : **la présomption d'innocence** (article 9-1 du Code civil). Personne
+    n'est présenté comme coupable : « soupçonné de », « mis en cause », « mis en examen », « selon l'enquête », « selon la
+    presse », et ce que la justice a établi ou non (« il est mort avant d'être jugé », « l'enquête est toujours en
+    cours »). Jamais une hypothèse donnée comme un fait, jamais une accusation dans le titre ou l'accroche.
+  - **Aucune spéculation sur une personne vivante qui n'est pas mise en cause** (un proche, un témoin, une personnalité
+    citée dans un dossier) : on ne la nomme pas, ou seulement pour ce que la justice ou la presse sérieuse ont établi.
   - **Ce qu'on raconte** : l'enquête, les indices, les erreurs, la traque, le procès, ce que l'affaire a changé (une loi, une
     méthode de la police). **Jamais de sang, de détail morbide ni de violence décrite** : le crime se dit en une phrase
-    sobre (« il a tué six personnes entre 1987 et 1990 »), jamais comment ; aucun corps, aucune arme ni scène de crime
+    sobre (« il a tué six personnes entre 1987 et 1990 »), jamais comment ; **aucun détail sexuel**, surtout quand des
+    mineurs sont victimes : le fait se dit sobrement, une fois (« des enfants ont été enlevés et abusés »), jamais
+    décrit ; aucun corps, aucune arme ni scène de crime
     dessinés ; aucune photo réelle d'une victime, d'un criminel ou d'un lieu de crime (un dessin neutre, une carte, des
     objets d'enquête : une loupe, un dossier, une empreinte).
   - **Jamais un criminel présenté en héros, en génie ni en modèle** : pas de surnom glorieux en titre, pas de « record »,
     pas de classement des « pires » ou des « plus forts » (un top 5 ne classe que des enquêtes : les plus ingénieuses, les
     indices les plus incroyables).
   - **Les victimes** : jamais moquées, ni elles ni leurs proches, dans aucun ton (même « très décalé ») ; **jamais le nom
-    d'une victime d'une affaire de moins de 50 ans** (« une jeune femme de 22 ans ») ; jamais un enfant victime au centre
-    de l'histoire. Aucun attentat ni tuerie de masse.
+    d'une victime d'une affaire de moins de 50 ans** (« une jeune femme de 22 ans »), sauf s'il est indispensable et déjà
+    public partout (une disparition dont le nom est l'affaire elle-même) ; l'histoire suit l'enquête, jamais la souffrance
+    d'un enfant. Aucun attentat ni tuerie de masse.
   - Le ton : grave, captivant, respectueux ; la musique `mystere` ou `suspense` (jamais `comique` ni `joyeuse`). Les styles
     qui font rire ou peur ne vont pas avec ce sujet (table de `styles.md`). YouTube et TikTok acceptent ce genre tant que
     rien n'est choquant : c'est ce qui garde la vidéo visible et payée.

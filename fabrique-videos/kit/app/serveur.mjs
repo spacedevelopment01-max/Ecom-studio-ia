@@ -49,14 +49,28 @@ try { comptesPy('preparer'); } catch (e) { journal('Rangement des comptes imposs
 // Lit un fichier texte en UTF-8 ; s'il vient d'une ancienne version sous Windows (autre format), le lit quand même.
 const lireTexte = (p) => { const b = fs.readFileSync(p); try { return new TextDecoder('utf-8', {fatal: true}).decode(b); } catch { return new TextDecoder('windows-1252').decode(b); } };
 const json = (p, defaut) => { try { return JSON.parse(lireTexte(p)); } catch { return defaut; } };
-// les sujets déjà pris par Clap (son site, ses exemples, ses vidéos d'essai) : la même règle que outils/etat.py (sujet_pris)
+// les démonstrations et exemples de Clap (sujet + style) : la même règle que outils/etat.py (sujet_pris). Un sujet n'est refusé
+// que dans le style où Clap l'a déjà montré : le même sujet dans un autre style est permis (le style n'est qu'une variante).
 const normSujet = (s) => ' ' + String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
 let SUJETS_PRIS = null;
-function sujetPris(texte) {
+function sujetPris(texte, style = null) {
 	if (!SUJETS_PRIS) SUJETS_PRIS = json(path.join(RACINE, 'recettes', 'sujets-pris.json'), {sujets: []}).sujets || [];
 	const t = normSujet(texte);
-	for (const s of SUJETS_PRIS) for (const g of s.mots || []) if (g.length && g.every((m) => t.includes(' ' + normSujet(m).trim()))) return s.sujet;
+	for (const s of SUJETS_PRIS) if (!style || !s.styles || s.styles.includes(style)) for (const g of s.mots || []) if (g.length && g.every((m) => t.includes(' ' + normSujet(m).trim()))) return s.sujet;
 	return null;
+}
+/** 3.17 : la carte de la demande résumée pour la page (outils/demande.py) : les sujets dans l'ordre de la chaîne (`rang`),
+ *  chacun avec son niveau et ses preuves en quelques mots ; jamais un chiffre qui n'est pas dans la carte */
+const milliers = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.', ',').replace(',0', '')} M` : n >= 1e3 ? `${Math.round(n / 1e3)} k` : String(Math.round(n));
+export function resumeDemande(D) {
+	if (!D || !Array.isArray(D.sujets)) return null;
+	const L = D.sujets.filter((x) => x && x.sujet).slice().sort((a, b) => (a.rang ?? 1e9) - (b.rang ?? 1e9) || (b.score || 0) - (a.score || 0));
+	return {date: D.date || null, sujets: L.slice(0, 30).map((x) => {
+		const W = x.wikipedia || {}, wiki = ['fr', 'en'].reduce((t, l) => t + (Number(W[l]?.vues_mois) || 0), 0);
+		const nv = Number(x.videos?.videos) || 0, nc = Number(x.videos?.createurs) || 0;
+		const morceaux = [wiki ? `${milliers(wiki)} lectures Wikipédia par mois` : '', nv ? `${nv} vidéos${nc ? ` de ${nc} créateurs` : ''}` : ''].filter(Boolean);
+		return {sujet: String(x.sujet), niveau: x.niveau || '', score: x.score ?? null, traite: !!x.traite, resume: morceaux.join(' · ')};
+	})};
 }
 /** une erreur montrée au client : nos messages (en français) tels quels ; une erreur technique de l'ordinateur (en anglais :
  *  « ENOSPC: no space left on device », « Unexpected token… ») devient une phrase claire, et part en entier dans le journal */
@@ -1487,8 +1501,9 @@ const routes = {
 		e.depenses_tous = l.comptes.reduce((t, x) => t + json(path.join(dossier(x.id), 'depenses.json'), []).reduce((a, d) => a + (d.euros_estimes || 0), 0), 0);
 		e.gouts = gouts(path.join(dossier(c), 'gouts.md'));
 		e.territoire = json(path.join(dossier(c), 'territoire.json'), null);
+		e.demande = resumeDemande(json(path.join(dossier(c), 'demande.json'), null));
 		// une idée proposée avant 2.67 qui reprend une vidéo déjà faite pour Clap n'est plus montrée (outils/etat.py les refuse désormais)
-		e.idees = (e.idees || []).filter((x) => !(x && !x.utilisee && sujetPris([x.titre, x.accroche, x.sujet].join(' '))));
+		e.idees = (e.idees || []).filter((x) => !(x && !x.utilisee && sujetPris([x.titre, x.accroche, x.sujet].join(' '), x.style)));
 		e.gouts_tous = gouts(path.join(D, 'gouts.md'));
 		e.credits = json(path.join(D, 'credits.json'), e.credits);
 		e.alertes = ALERTES.etat();

@@ -1,0 +1,156 @@
+// Clap 3.17 : la demande d'abord (seulement des sujets qui ont déjà cartonné, chacun avec sa preuve), les démonstrations
+// refusées seulement dans leur style, les grandes affaires criminelles (présomption d'innocence), le défi des jeux en haut
+// de la première question.
+import { describe, it, expect } from "vitest";
+import { execFileSync } from "node:child_process";
+import { readFileSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const KIT = join(__dirname, "..", "fabrique-videos", "kit");
+const lire = (f: string) => readFileSync(join(KIT, f), "utf8");
+const PY = (code: string) => execFileSync("python3", ["-c", code], { cwd: KIT, encoding: "utf8" });
+const PYJ = (code: string) => JSON.parse(PY(`import sys, json; sys.path.insert(0, 'outils')\n${code}`).trim().split("\n").pop()!);
+
+/** un dossier de chaîne factice avec sa carte de la demande */
+function chaine(sujets: object[]) {
+  const d = mkdtempSync(join(tmpdir(), "clap317-"));
+  writeFileSync(join(d, "demande.json"), JSON.stringify({ date: "2026-12-10", graine: "abc", sujets }));
+  return d;
+}
+const CARTE = [
+  { sujet: "Affaire Dutroux", score: 73, niveau: "très forte", wikipedia: { fr: { titre: "Affaire Dutroux", vues_mois: 9749 }, en: null }, liens: [] },
+  { sujet: "Le Titanic", score: 60, niveau: "forte", wikipedia: {}, liens: [{ url: "https://www.youtube.com/shorts/x", vues: 2400000 }] },
+  { sujet: "Un lien seul", score: 10, niveau: "faible", wikipedia: {}, liens: [{ url: "https://www.tiktok.com/@a/video/1", vues: null }] },
+];
+const sansPreuve = (d: string, chemin: string, v: unknown, e: object = {}) =>
+  PYJ(`import etat\nprint(json.dumps(etat.sans_preuve(${JSON.stringify(chemin)}, json.loads(${JSON.stringify(JSON.stringify(v))}), json.loads(${JSON.stringify(JSON.stringify(e))}), ${JSON.stringify(d)})))`) as [string, string][];
+
+describe("1. Chaque proposition de Clap porte sa preuve", () => {
+  const d = chaine(CARTE);
+  it("refuse une idée sans preuve, ou dont le sujet n'est pas prouvé dans la carte", () => {
+    const r = sansPreuve(d, "idees", [
+      { id: "a", titre: "Sans preuve" },
+      { id: "b", titre: "Sujet absent", preuve: { sujet: "La vie des fourmis" } },
+      { id: "c", titre: "Un seul lien sans vues", preuve: { sujet: "Un lien seul" } },
+    ]);
+    expect(r.map((x) => x[0])).toEqual(["Sans preuve", "Sujet absent", "Un seul lien sans vues"]);
+    expect(r[0][1]).toContain("pas de preuve");
+  });
+  it("accepte une idée dont le sujet est prouvé (Wikipédia, ou une vidéo à plus de 100 000 vues)", () => {
+    expect(sansPreuve(d, "idees", [
+      { id: "a", titre: "Le détail que l'enquête a raté", preuve: { sujet: "affaire  dutroux", angle: "le détail raté" } },
+      { id: "b", titre: "La dernière heure du Titanic", preuve: { sujet: "Le Titanic" } },
+    ])).toEqual([]);
+  });
+  it("ne regarde que les nouvelles propositions (les anciennes idées, les idées utilisées et les programmes déjà écrits passent)", () => {
+    const e = { idees: [{ id: "x", titre: "Ancienne idée" }], plan: [{ jour: 1, heure: "18h", titre: "Vieux plan" }] };
+    expect(sansPreuve(d, "idees", [{ id: "x", titre: "Ancienne idée" }, { id: "y", titre: "Tournée", utilisee: true }], e)).toEqual([]);
+    expect(sansPreuve(d, "plan", [{ jour: 1, heure: "18h", titre: "Vieux plan" }, { jour: 2, heure: "18h", titre: "Nouveau" }], e).map((x) => x[0])).toEqual(["Nouveau"]);
+  });
+  it("à la mise en route, seules les 3 premières idées sont vérifiées", () => {
+    expect(sansPreuve(d, "bande_annonce", { noms: [], premieres: [{ id: "p", titre: "Sans preuve" }] }).length).toBe(1);
+    expect(sansPreuve(d, "bande_annonce.noms", [{ nom: "X" }])).toEqual([]);
+  });
+  it("l'état refuse d'écrire, et une vidéo choisie par Clap doit aussi avoir sa preuve", () => {
+    const t = lire("outils/etat.py");
+    expect(t).toContain("sans_preuve(a[1], v, e, F.parent)");
+    expect(t).toContain("sans_preuve('idees', [nouveau], e, F.parent)");
+  });
+});
+
+describe("1 bis. Les démonstrations de Clap : refusées seulement dans leur style", () => {
+  const pris = (texte: string, style?: string) => PYJ(`import etat\nprint(json.dumps(etat.sujet_pris(${JSON.stringify(texte)}${style ? `, ${JSON.stringify(style)}` : ""})))`);
+  it("le même sujet dans le même style est refusé, dans un autre style il est permis", () => {
+    expect(pris("Les bonbons de chaque pays", "chaquepays")).not.toBeNull();
+    expect(pris("Les bonbons de chaque pays", "quiz")).toBeNull();
+    expect(pris("La bête du Gévaudan", "dossier")).not.toBeNull();
+    expect(pris("La bête du Gévaudan", "dessin")).toBeNull();
+  });
+  it("le fichier dit pourquoi, chaque démonstration a ses styles, et le serveur suit la même règle", () => {
+    const j = JSON.parse(lire("recettes/sujets-pris.json"));
+    expect(j.sujets.every((s: any) => Array.isArray(s.styles) && s.styles.length)).toBe(true);
+    expect(j.pourquoi).toContain("style");
+    expect(lire("app/serveur.mjs")).toContain("sujetPris([x.titre, x.accroche, x.sujet].join(' '), x.style)");
+  });
+});
+
+describe("1 ter. Une seule règle partout : la demande d'abord", () => {
+  it("les anciennes règles (« jamais les histoires les plus vues », recherche qui écarte les succès) ont disparu", () => {
+    for (const f of ["CLAUDE.md", "recettes/ecriture.md", "recettes/accroche.md", "recettes/series.md", "recettes/styles/peur.md", "recettes/categories.md"]) {
+      const t = lire(f);
+      expect(t, f).not.toMatch(/histoires les plus vues/);
+      expect(t, f).not.toMatch(/vidéos à succès (le|la) racontent déjà/);
+      expect(t, f).not.toMatch(/trop connue/);
+    }
+  });
+  it("la recette de la demande donne la règle du propriétaire, le budget de recherches et sa raison", () => {
+    const t = lire("recettes/demande.md");
+    expect(t).toContain("Il ne doit jamais aller chercher un sujet qui n'a jamais");
+    expect(t).toContain("20 recherches au plus");
+    expect(t).toContain("6 recherches au plus");
+    expect(t).toContain("limites de l'abonnement Claude");
+    expect(t).toContain("Jamais une copie");
+    const c = lire("CLAUDE.md");
+    expect(c).toContain("Seulement des sujets qui ont déjà cartonné");
+    for (const ligne of ["`autres_idees`", "`tendances`", "`prolonger_programme`", "`nouvelle_video`"])
+      expect(c.split("\n").find((l) => l.startsWith("| " + ligne)), ligne).toMatch(/preuve/);
+  });
+  it("la page montre la preuve de chaque idée et la carte de la chaîne", () => {
+    const p = lire("app/page.html");
+    expect(p).toContain("function preuveIdee(x)");
+    expect(p).toContain("Ce que le public regarde déjà");
+    expect(p).not.toContain("Prises dans le territoire de ta chaîne");
+  });
+});
+
+describe("1 quater. Le résumé de la carte pour la page", () => {
+  it("range les sujets dans l'ordre de la chaîne, sans chiffre inventé", () => {
+    // la fonction est extraite du serveur (le charger entier le démarrerait)
+    const src = lire("app/serveur.mjs");
+    const a = src.indexOf("const milliers = (n)"), b = src.indexOf("/** une erreur montrée au client");
+    const resumeDemande = new Function(src.slice(a, b).replace("export function", "function") + "\nreturn resumeDemande;")();
+    const r = resumeDemande({ date: "2026-12-10", sujets: [{ sujet: "B", rang: 2, niveau: "forte" }, { sujet: "A", rang: 1, niveau: "très forte", wikipedia: { fr: { vues_mois: 12000 } }, videos: { videos: 40, createurs: 25 } }] });
+    expect(r.sujets.map((x: any) => x.sujet)).toEqual(["A", "B"]);
+    expect(r.sujets[0].resume).toBe("12 k lectures Wikipédia par mois · 40 vidéos de 25 créateurs");
+    expect(r.sujets[1].resume).toBe("");
+    expect(resumeDemande(null)).toBeNull();
+  });
+});
+
+describe("3. Les grandes affaires criminelles", () => {
+  const regles = (t: string, affaire?: object) =>
+    PYJ(`import ecriture\nprint(json.dumps(ecriture.regles_sujet('crimes', ${JSON.stringify(t)}, ${affaire ? `json.loads(${JSON.stringify(JSON.stringify(affaire))})` : "None"})))`) as { gravite: string; quoi: string }[];
+  it("une affaire pas jugée : personne n'est présenté comme coupable", () => {
+    const r = regles("Ce soir-là, il a tué sa femme et ses quatre enfants.", { jugee: false });
+    expect(r.some((x) => x.gravite === "bloquant" && x.quoi.includes("présomption"))).toBe(true);
+  });
+  it("une affaire pas jugée bien écrite passe (soupçonné, selon l'enquête, mort avant son procès)", () => {
+    const t = "Le financier, soupçonné de trafic de mineures, est mort en prison avant son procès. Selon l’enquête, des dizaines de jeunes filles ont été abusées. Les enquêteurs cherchent encore qui savait.";
+    expect(regles(t, { jugee: false, decision: "mort avant son procès" })).toEqual([]);
+  });
+  it("une affaire jugée dit « condamné pour », et passe", () => {
+    expect(regles("Il a été condamné pour l'enlèvement de six enfants. Il a enlevé des enfants entre 1995 et 1996.", { jugee: true })).toEqual([]);
+  });
+  it("aucun détail sexuel, et l'état de l'affaire est demandé", () => {
+    expect(regles("Il y a eu des actes sexuels sur les victimes.", { jugee: true }).some((x) => x.quoi.includes("détail sexuel"))).toBe(true);
+    expect(regles("Une disparition jamais résolue.").some((x) => x.quoi.includes("\"jugee\""))).toBe(true);
+  });
+  it("la règle est la même dans les recettes, le CLAUDE.md et le contrôleur", () => {
+    const c = lire("recettes/categories.md");
+    expect(c).toContain("article 9-1 du Code civil");
+    expect(c).toContain("jugée ou non");
+    expect(c).not.toContain("Rien sur une affaire pas encore jugée");
+    expect(lire("app/choix.js")).toContain("présomption d’innocence");
+    expect(lire("CLAUDE.md")).toContain("présomption d'innocence");
+    expect(lire("CLAUDE.md")).not.toContain("rien sur une affaire pas encore jugée");
+  });
+});
+
+describe("4. Le défi des jeux reste en haut de la première question", () => {
+  it("les quatre jeux acceptent `defi` et le montrent déjà net à la première image", () => {
+    expect(lire("moteur/src/formats/base.tsx")).toContain("export const BandeauDefi");
+    for (const [f, n] of [["quiz.tsx", 2], ["emojis.tsx", 1]] as const) expect(lire("moteur/src/formats/" + f).split("<BandeauDefi").length - 1, f).toBe(n);
+    expect(lire("moteur/src/formats/intrus.tsx")).toContain("defi={defi}");
+  });
+});

@@ -60,11 +60,28 @@ export const PiqueDefi: React.FC<{total: number; chances?: number | number[]; pi
 		</div>
 	);
 };
+/** 3.17 : le défi « Tu fais N/N ? » qui reste écrit en haut pendant la première question (la première question arrive avant
+ *  1,5 s : l'ouverture ne dure que le temps de dire le défi, et le défi ne quitte pas l'écran). Déjà en entier à la première
+ *  image du plan. `chances` : la vraie chance au hasard (calculée) ; sinon `pique` (une phrase vraie). */
+export type Defi = {total: number; texte?: string; chances?: number | number[]; pique?: string};
+export const BandeauDefi: React.FC<{defi: Defi; top?: number}> = ({defi, top = 52}) => {
+	const c = defi.chances ? chanceAuHasard(defi.total, defi.chances) : null;
+	const sous = c ? (c.startsWith('1 chance') ? `${c} au hasard` : `${c} de chances au hasard`) : defi.pique;
+	return (
+		<div style={{position: 'absolute', top, left: 0, width: 1080, display: 'flex', justifyContent: 'center', pointerEvents: 'none', zIndex: 5}}>
+			<div style={{display: 'flex', alignItems: 'baseline', gap: 18, background: 'rgba(8,10,24,.82)', border: '3px solid #ffd23f', borderRadius: 999, padding: '10px 34px', fontFamily: INTER, whiteSpace: 'nowrap', boxShadow: '0 10px 30px rgba(0,0,0,.35)'}}>
+				<span style={{fontWeight: 900, fontSize: 50, color: '#fff'}}>{defi.texte || 'Tu fais'} <span style={{color: '#ffd23f'}}>{defi.total}/{defi.total} ?</span></span>
+				{sous && <span style={{fontWeight: 800, fontSize: 32, color: '#ffd23f', maxWidth: 520, overflow: 'hidden', textOverflow: 'ellipsis'}}>{sous}</span>}
+			</div>
+		</div>
+	);
+};
 /** compte à rebours en anneau : de `duree` à 0, à partir de `debut` (secondes du plan) */
 /** le tic-tac d'un compte à rebours : un coup de bois par seconde (tic, tac, tic…), à partir de `debut` (secondes du plan),
  *  calé sur le chiffre qui change. Tous les comptes à rebours de Clap le jouent eux-mêmes : jamais un compte à rebours muet. */
 export const TicTac: React.FC<{debut: number; duree: number; volume?: number}> = ({debut, duree, volume = 0.32}) => {
-	const {fps} = useVideoConfig();
+	const {fps, durationInFrames} = useVideoConfig();
+	if (durationInFrames <= 1) return null;
 	return <>{Array.from({length: Math.max(1, Math.ceil(duree))}, (_, i) => (
 		<Sequence key={'tt' + i} from={Math.max(0, Math.round((debut + i) * fps))} durationInFrames={Math.round(0.3 * fps)} layout="none">
 			<Audio src={staticFile(`sons/${i % 2 ? 'tac' : 'tic'}.wav`)} volume={volume * NIVEAU_SONS * REGLAGE_BRUITAGES} />
@@ -82,7 +99,8 @@ export const SONS_JEU = {
 } as const;
 /** un son de jeu à `t` secondes du plan */
 export const SonJeu: React.FC<{t: number; son: keyof typeof SONS_JEU}> = ({t, son}) => {
-	const {fps} = useVideoConfig(), s = SONS_JEU[son];
+	const {fps, durationInFrames} = useVideoConfig(), s = SONS_JEU[son];
+	if (durationInFrames <= 1) return null;   // une image fixe (aperçu, couverture) : pas de son
 	return <Sequence from={Math.max(0, Math.round(t * fps))} durationInFrames={Math.round(1.6 * fps)} layout="none"><Audio src={staticFile(s.f)} volume={s.v * NIVEAU_SONS * REGLAGE_BRUITAGES} /></Sequence>;
 };
 // Il joue son propre tic-tac (TicTac) : jamais un compte à rebours muet.

@@ -251,19 +251,21 @@ describe("3. l'atelier de la voix", () => {
 describe("4. le sujet « Affaires criminelles »", () => {
   const CH = new Function(lire("app/choix.js") + "\nreturn {CLAP_SUJETS, CLAP_REGLES_SUJET, CLAP_COMPAT, clapVaAvec, clapChercherSujets, clapFamille};")();
   it("est dans « Histoire et passé », avec ses mots de recherche et sa règle", () => {
-    expect(CH.CLAP_SUJETS.find((s: string[]) => s[0] === "crimes")).toEqual(["crimes", "🔍", "Affaires criminelles", "Les grandes affaires jugées : l’enquête, les indices, le procès", "passe"]);
+    expect(CH.CLAP_SUJETS.find((s: string[]) => s[0] === "crimes")).toEqual(["crimes", "🔍", "Affaires criminelles", "Les grandes affaires : l’enquête, les indices, le procès, les disparitions", "passe"]);
     expect(CH.clapChercherSujets("tueur en série")).toEqual(["crimes"]);
     expect(CH.clapChercherSujets("meurtrier")).toEqual(["crimes"]);
-    expect(CH.CLAP_REGLES_SUJET.crimes).toMatch(/affaires jugées et prouvées.*jamais de sang, de détail morbide.*jamais un criminel présenté en héros.*jamais le nom d’une victime d’une affaire de moins de 50 ans, rien sur une affaire pas encore jugée/);
+    // 3.17 : ouvert aux grandes affaires, jugées ou non (présomption d’innocence)
+    expect(CH.CLAP_REGLES_SUJET.crimes).toMatch(/largement couvertes par la presse sérieuse.*Jugée : « condamné pour… ».*présomption d’innocence.*Jamais de sang, de détail morbide.*jamais un criminel présenté en héros ; jamais le nom d’une victime d’une affaire de moins de 50 ans, sauf s’il est indispensable/);
   });
   it("va avec les styles qui racontent sérieusement, jamais avec ceux qui font rire ou peur", () => {
     for (const st of ["dessin", "reel", "quiz", "histoire_ecran", "vraifaux", "top", "carte", "pov", "presentateur", "fondhypnotique"]) expect(CH.clapVaAvec(st, "crimes"), st).toBe(true);
     for (const st of ["bonhommes", "peur", "emojis", "preferes", "duel", "sms", "etsi", "chiffres", "avantapres", "expression", "astuce"]) expect(CH.clapVaAvec(st, "crimes"), st).toBe(false);
   });
-  it("les recettes et les consignes le disent : affaires jugées, rien de morbide, et un sujet libre sur les tueurs en série n'est plus refusé", () => {
+  it("les recettes et les consignes le disent : grandes affaires jugées ou non, rien de morbide, et un sujet libre sur les tueurs en série n'est plus refusé", () => {
     const cat = lire("recettes/categories.md");
-    expect(cat).toMatch(/\*\*Seulement des affaires jugées et prouvées\*\*/);
-    expect(cat).toMatch(/\*\*Rien sur une affaire pas encore jugée\*\*/);
+    expect(cat).toMatch(/\*\*largement couverte par la presse sérieuse\*\*, jugée ou non/);
+    expect(cat).toMatch(/\*\*la présomption d'innocence\*\* \(article 9-1 du Code civil\)/);
+    expect(cat).not.toMatch(/\*\*Rien sur une affaire pas encore jugée\*\*/);
     expect(cat).toMatch(/\*\*Jamais de sang, de détail morbide ni de violence décrite\*\*/);
     expect(cat).toMatch(/\*\*Jamais un criminel présenté en héros, en génie ni en modèle\*\*/);
     expect(cat).toMatch(/jamais le nom\s+d'une victime d'une affaire de moins de 50 ans/);
@@ -274,7 +276,7 @@ describe("4. le sujet « Affaires criminelles »", () => {
     expect(lire("recettes/styles.md")).toMatch(/et 51 depuis 2\.98 \(`crimes`/);
   });
   it("la relecture du texte bloque le détail morbide et le criminel en héros, pas le récit sobre de l'enquête", () => {
-    const code = "import sys, json; sys.path.insert(0, sys.argv[1]); import ecriture; print(json.dumps([len(ecriture.regles_sujet('crimes', t)) for t in json.loads(sys.argv[2])]))";
+    const code = "import sys, json; sys.path.insert(0, sys.argv[1]); import ecriture; print(json.dumps([len(ecriture.regles_sujet('crimes', t, {'jugee': True})) for t in json.loads(sys.argv[2])]))";
     const cas = ["Entre 1987 et 1990, il a tué six personnes. Une empreinte sur un ticket de bus a tout changé.",
       "Le corps a été découpé en morceaux.", "On l'appelait le génie du crime.", "C'est le plus grand tueur de l'histoire de France.",
       "Le procès a duré trois semaines, et le jury a délibéré deux jours."];

@@ -49,13 +49,14 @@ une personne, jamais de violence, jamais de sang**. Composants : `moteur/src/for
 
 Change de lieu (phare, forêt, route, maison, île, cimetière, bateau), de ciel (brume, orage, neige, lune rouge), d'ambiance
 sonore (vent, vagues) et de type d'histoire (disparition, objet maudit, lieu abandonné, signal inexpliqué, légende locale
-d'une région du territoire du compte). Les séries marchent très bien ici (« Les phares maudits », « Les villages
+prouvée par la carte de la demande, `recettes/demande.md`). Les séries marchent très bien ici (« Les phares maudits », « Les villages
 abandonnés »).
 
 ## Pièges
 
 - Une légende racontée comme un fait (ou l'inverse) : la `mention` à l'écran doit dire ce qu'il en est.
-- Une histoire trop connue (déjà racontée partout) : cherche une légende locale, un fait divers d'archive.
+- Une histoire connue racontée comme les autres : garde-la (le public la veut), mais trouve l'angle que personne n'a pris
+  (le détail raté, le témoin, la nuit vue de près).
 - Un écran trop noir : il faut toujours une lumière (lune, fenêtre, lanterne) et une silhouette lisible. Vérifie la planche.
 - Un visage, un corps, du sang, un cadavre : jamais, même en silhouette.
 - Des sous-titres en double : `"sousTitres": "aucun"` dans `config.json`.

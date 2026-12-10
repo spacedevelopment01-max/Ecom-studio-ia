@@ -87,10 +87,11 @@ describe("2.89 : l'état se lit par morceaux et s'écrit depuis un fichier (plus
     expect(JSON.parse(etat(["voir", "videos.lion.titre"]).r.stdout)).toBe("Le lion");
   });
   it("ecrire <chemin> --fichier : la valeur vient du fichier (guillemets et accents compris), puis le fichier est retiré", () => {
-    const f = "donnees/comptes/essai/_plan.json";
-    const { r, d, e } = etat(["ecrire", "plan", "--fichier", f], (d) => fs.writeFileSync(path.join(d, f), '﻿[{"jour": 1, "titre": "L’été « 1816 »"}]\n'));
+    // (3.17 : une entrée du programme sans preuve est refusée ; on écrit ici un champ libre)
+    const f = "donnees/comptes/essai/_objectif.json";
+    const { r, d, e } = etat(["ecrire", "objectif", "--fichier", f], (d) => fs.writeFileSync(path.join(d, f), '﻿[{"jour": 1, "titre": "L’été « 1816 »"}]\n'));
     expect(r.stdout).toContain("ok");
-    expect(e.plan).toEqual([{ jour: 1, titre: "L’été « 1816 »" }]);
+    expect(e.objectif).toEqual([{ jour: 1, titre: "L’été « 1816 »" }]);
     expect(fs.existsSync(path.join(d, f))).toBe(false);
   });
 });

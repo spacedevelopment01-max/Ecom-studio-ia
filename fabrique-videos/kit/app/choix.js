@@ -22,7 +22,7 @@ var CLAP_SUJETS = [
 	['antiquite', '🏛️', 'Antiquité', 'Égypte, Rome, Grèce, Mayas : la vie il y a plus de 2 000 ans', 'passe'],
 	['moyenage', '🏰', 'Moyen Âge', 'Châteaux, chevaliers et la vraie vie de tous les jours', 'passe'],
 	['batailles', '🛡️', 'Grandes batailles', 'Les ruses et les retournements des grandes batailles, sans glorifier la guerre', 'passe'],
-	['crimes', '🔍', 'Affaires criminelles', 'Les grandes affaires jugées : l’enquête, les indices, le procès', 'passe'],
+	['crimes', '🔍', 'Affaires criminelles', 'Les grandes affaires : l’enquête, les indices, le procès, les disparitions', 'passe'],
 	['science', '🔬', 'Science étonnante', 'Les faits qui font dire « non ?! »', 'nature'],
 	['espace', '🚀', 'Espace et univers', 'Planètes, étoiles et records de l’univers', 'nature'],
 	['animaux', '🐾', 'Animaux incroyables', 'Les bêtes les plus bizarres et leurs super-pouvoirs', 'nature'],
@@ -131,7 +131,7 @@ var CLAP_REGLES_SUJET = {
 	psycho: 'Des faits étonnants, avec légèreté ; jamais de conseil médical ou psychologique, jamais de diagnostic.',
 	couple: 'Des faits étonnants, avec légèreté ; jamais de conseil médical ou psychologique, rien de sexuellement explicite.',
 	batailles: 'Raconter sans glorifier la violence : les ruses, les retournements, les conséquences ; rien de sanglant, aucune moquerie des victimes.',
-	crimes: 'Seulement des affaires jugées et prouvées, d’après au moins deux sources sérieuses : l’enquête, les indices, le procès ; jamais de sang, de détail morbide ni de violence décrite, jamais un criminel présenté en héros ; jamais le nom d’une victime d’une affaire de moins de 50 ans, rien sur une affaire pas encore jugée, aucune moquerie des victimes ni de leurs proches.',
+	crimes: 'Seulement des affaires réelles largement couvertes par la presse sérieuse, chaque fait dans au moins deux sources sérieuses. Jugée : « condamné pour… ». Pas jugée, ou auteur mort avant son procès : présomption d’innocence, personne présenté comme coupable (« soupçonné de », « mis en cause », « selon l’enquête », « selon la presse »), jamais une accusation dans le titre ou l’accroche. Jamais de sang, de détail morbide, de violence décrite ni de détail sexuel (surtout avec des mineurs : dit sobrement, une fois) ; jamais un criminel présenté en héros ; jamais le nom d’une victime d’une affaire de moins de 50 ans, sauf s’il est indispensable et déjà public partout ; aucune spéculation sur une personne vivante qui n’est pas mise en cause ; aucune moquerie des victimes ni de leurs proches.',
 	vies: 'Des personnes réelles traitées avec respect, des faits vérifiés dans deux sources, rien d’humiliant ; jamais de vie privée inventée.'};
 // une chaîne peut parler de plusieurs sujets à la fois : 8 au plus (dit sur la page)
 var CLAP_SUJETS_MAX = 8;

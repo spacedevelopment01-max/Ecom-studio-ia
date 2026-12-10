@@ -55,9 +55,29 @@ GLOIRE = re.compile(r"(?i)\b(massacr[ée]s? (avec joie|pour rire)|bain de sang|g
 MORBIDE = re.compile(r"(?i)\b(d[ée]membr\w*|d[ée]coup[ée]e?s? en morceaux|mutil[ée]\w*|[ée]gorg[ée]\w*|tortur[ée]e?s? pendant|"
                      r"poignard[ée]e?s? \d+ fois|cadavres? (d[ée]compos|en morceaux)|bain de sang|sang (giclait|partout)|"
                      r"(le|un) (g[ée]nie|h[ée]ros|ma[îi]tre) du crime|(le|les) (pire|plus grand)s? (tueur|meurtrier|criminel)s?)\b")
-def regles_sujet(categorie, tout):
-    """Les problèmes de texte liés à la thématique de la vidéo (vide si elle n'en a pas)."""
+# 3.17, les grandes affaires : aucun détail sexuel ; une affaire pas jugée suit la présomption d'innocence (article 9-1 du
+# Code civil) : une phrase qui dit la culpabilité sans « soupçonné », « selon l'enquête »… est refusée.
+SEXUEL = re.compile(r"(?i)\b(sodomi\w*|fellations?|masturb\w*|p[ée]n[ée]tr[ée]e?s?|parties intimes|organes? g[ée]nitaux|"
+                    r"attouchements? (sur|de) (son|sa|ses|leurs?) (corps|sexe)|nue?s? devant (lui|eux|elle)|actes? sexuels? (sur|avec))\b")
+CULPABLE = re.compile(r"(?i)\b((il|elle|ils|elles) (a|ont|avait|avaient) (tu[ée]|assassin[ée]|viol[ée]|enlev[ée]|s[ée]questr[ée]|abus[ée])\w*|"
+                      r"(le|la|un|une|ce|cet|cette) (tueu(r|se)|meurtri[eè]re?|assassin|violeur|p[ée]dophile|pr[ée]dateur|criminel(le)?)|"
+                      r"(est|[ée]tait|reste) (le |la )?coupable)\b")
+PRUDENT = re.compile(r"(?i)\b(soup[çc]onn\w*|pr[ée]sum\w*|selon|d['’]apr[eè]s|accus\w*|mis(e)? en (cause|examen)|aurai(t|ent)|"
+                     r"jamais (été )?jug\w*|pas (été )?jug\w*|condamn\w*|reconnu\w* coupable|enqu[êe]teurs? (pensent|croient|cherchent))\b")
+def regles_sujet(categorie, tout, affaire=None):
+    """Les problèmes de texte liés à la thématique de la vidéo (vide si elle n'en a pas). `affaire` = {"jugee": vrai ou faux,
+    "decision": "…"} pour une affaire criminelle."""
     P = []
+    if categorie == 'crimes':
+        if SEXUEL.search(tout):
+            P.append({'gravite': 'bloquant', 'quoi': f'thématique « Affaires criminelles » : aucun détail sexuel (« {SEXUEL.search(tout).group(0)} ») ; dis le fait sobrement, une fois (« des enfants ont été enlevés et abusés »), jamais comment'})
+        if not isinstance(affaire, dict) or 'jugee' not in affaire:
+            P.append({'gravite': 'a_corriger', 'quoi': 'thématique « Affaires criminelles » : écris dans la vidéo « affaire » = {"jugee": true ou false, "decision": "la décision de justice ou ce que l’enquête a établi"} (une affaire pas jugée suit la présomption d’innocence)'})
+        elif affaire.get('jugee') is False:
+            for f in phrases(tout):
+                m = CULPABLE.search(f)
+                if m and not PRUDENT.search(f):
+                    P.append({'gravite': 'bloquant', 'quoi': f'affaire pas jugée : présomption d’innocence ; « {f[:90]} » présente quelqu’un comme coupable (« {m.group(0)} ») : écris « soupçonné de », « mis en cause », « selon l’enquête » ou « selon la presse »'})
     if categorie in ('corps', 'psycho', 'couple', 'compagnie', 'cuisine', 'plantes', 'mode') and CONSEIL_SANTE.search(tout):
         m = CONSEIL_SANTE.search(tout).group(0)
         P.append({'gravite': 'bloquant', 'quoi': f'thématique « {categorie} » : jamais de conseil de santé, médical ou psychologique, ni de diagnostic (« {m} ») ; garde la curiosité, enlève le conseil'})
@@ -237,7 +257,7 @@ def controler(compte, vid, P=None, apres_voix=False):
     if style == 'peur':
         if re.search(r'(?i)\b(fant[ôo]mes?|esprits?|maudite?s?|mal[ée]dictions?|hant[ée]e?s?)\b', tout) and not re.search(r"(?i)l[ée]gende|r[ée]cits|on raconte|selon|para[iî]t-il", tout):
             P.append({'gravite': 'a_corriger', 'quoi': 'peur : un fait surnaturel est raconté comme vrai ; écris « d’après la légende » ou « d’après les récits »'})
-    P.extend(regles_sujet(v.get('categorie'), tout))
+    P.extend(regles_sujet(v.get('categorie'), tout, v.get('affaire')))
     P.extend(humain(F, style))
     if style == 'etsi' and not re.search(r'(?i)^\W*et si\b', p1):
         P.append({'gravite': 'a_regarder', 'quoi': 'Et si… : la première phrase pose la question (« Et si… ? »)'})

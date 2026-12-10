@@ -1,25 +1,28 @@
 // Quiz, « Vrai ou faux ? » et l'écran de fin. Les temps sont ceux du plan (0 = début du plan).
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
-import {INTER, useT, ressort, entre, Fond, Etiquette, CompteARebours, SonJeu, PiqueDefi} from './base';
+import {INTER, useT, ressort, entre, Fond, Etiquette, CompteARebours, SonJeu, PiqueDefi, BandeauDefi, Defi} from './base';
 
 const LETTRES = ['A', 'B', 'C', 'D'];
 /** une question à choix : les réponses arrivent, le compte à rebours tourne, puis la bonne s'allume */
-export const Quiz: React.FC<{question: string; choix: string[]; bonne: number; reflexion?: number; numero?: number; total?: number; explication?: string; palette?: string; debutChoix?: number; compteA?: number}> = ({question, choix, bonne, reflexion = 3, numero, total, explication, palette = 'violet', debutChoix = 1.2, compteA}) => {
+export const Quiz: React.FC<{question: string; choix: string[]; bonne: number; reflexion?: number; numero?: number; total?: number; explication?: string; palette?: string; debutChoix?: number; compteA?: number; defi?: Defi}> = ({question, choix, bonne, reflexion = 3, numero, total, explication, palette = 'violet', debutChoix = 1.2, compteA, defi}) => {
 	const t = useT();
 	// compteA : la seconde (dans le plan) où commence le compte à rebours = le début de la pause de la voix
-	const finChoix = compteA ?? debutChoix + choix.length * 0.25, revele = finChoix + reflexion;
-	const kq = ressort(t, 0);
+	const dc = defi ? Math.min(debutChoix, 0.3) : debutChoix;   // la première question (avec le défi) : les réponses arrivent tout de suite
+	const finChoix = compteA ?? dc + choix.length * 0.25, revele = finChoix + reflexion;
+	// la première question (avec le défi en haut) est déjà nette à la première image du plan
+	const kq = ressort(t, defi ? -0.5 : 0);
 	return (
 		<AbsoluteFill>
 			<SonJeu t={revele} son="juste" />
 			<Fond palette={palette} />
+			{defi && <BandeauDefi defi={defi} />}
 			<AbsoluteFill style={{alignItems: 'center', paddingTop: 170, fontFamily: INTER}}>
 				{numero && <Etiquette texte={`Question ${numero}${total ? ' / ' + total : ''}`} style={{transform: `scale(${kq})`}} />}
 				<div style={{marginTop: 46, width: 940, textAlign: 'center', fontWeight: 900, fontSize: 74, lineHeight: 1.12, color: '#fff', transform: `translateY(${(1 - kq) * 40}px)`, opacity: Math.min(1, kq * 1.5), textShadow: '0 6px 24px rgba(0,0,0,.35)'}}>{question}</div>
 				<div style={{marginTop: 60, width: 920, display: 'flex', flexDirection: 'column', gap: 26}}>
 					{choix.map((c, i) => {
-						const k = ressort(t, debutChoix + i * 0.25, 200, 15), estBonne = i === bonne, apres = t >= revele;
+						const k = ressort(t, dc + i * 0.25, 200, 15), estBonne = i === bonne, apres = t >= revele;
 						const fond = apres ? (estBonne ? 'linear-gradient(90deg,#16a34a,#22c55e)' : 'rgba(255,255,255,.08)') : 'rgba(255,255,255,.14)';
 						return (
 							<div key={i} style={{display: 'flex', alignItems: 'center', gap: 28, padding: '28px 34px', borderRadius: 30, background: fond, border: `3px solid ${apres && estBonne ? '#86efac' : 'rgba(255,255,255,.22)'}`, transform: `translateX(${(1 - k) * (i % 2 ? 120 : -120)}px) scale(${apres && estBonne ? 1 + 0.04 * Math.max(0, 1 - (t - revele) * 3) : 1})`, opacity: Math.min(1, k * 1.5) * (apres && !estBonne ? 0.45 : 1)}}>
@@ -39,9 +42,9 @@ export const Quiz: React.FC<{question: string; choix: string[]; bonne: number; r
 	);
 };
 /** « Vrai ou faux ? » : une affirmation, deux gros boutons, le compte à rebours, puis le tampon */
-export const VraiFaux: React.FC<{affirmation: string; reponse: boolean; reflexion?: number; explication?: string; numero?: number; total?: number; palette?: string; compteA?: number}> = ({affirmation, reponse, reflexion = 3, explication, numero, total, palette = 'nuit', compteA = 1.4}) => {
+export const VraiFaux: React.FC<{affirmation: string; reponse: boolean; reflexion?: number; explication?: string; numero?: number; total?: number; palette?: string; compteA?: number; defi?: Defi}> = ({affirmation, reponse, reflexion = 3, explication, numero, total, palette = 'nuit', compteA = 1.4, defi}) => {
 	const t = useT(), revele = compteA + reflexion, apres = t >= revele;
-	const ka = ressort(t, 0), kb = ressort(t, 0.8), ks = ressort(t, revele, 260, 12);
+	const ka = ressort(t, defi ? -0.5 : 0), kb = ressort(t, defi ? 0.3 : 0.8), ks = ressort(t, revele, 260, 12);
 	const bouton = (vrai: boolean) => {
 		const juste = vrai === reponse;
 		return (
@@ -54,6 +57,7 @@ export const VraiFaux: React.FC<{affirmation: string; reponse: boolean; reflexio
 		<AbsoluteFill>
 			<SonJeu t={revele} son="tampon" />
 			<Fond palette={palette} />
+			{defi && <BandeauDefi defi={defi} />}
 			<AbsoluteFill style={{alignItems: 'center', paddingTop: 170, fontFamily: INTER}}>
 				<Etiquette texte={numero ? `Vrai ou faux ? ${numero}${total ? ' / ' + total : ''}` : 'Vrai ou faux ?'} style={{transform: `scale(${ka})`}} />
 				<div style={{marginTop: 50, width: 930, minHeight: 420, display: 'grid', placeItems: 'center', background: 'rgba(255,255,255,.96)', borderRadius: 40, padding: '50px 50px', boxShadow: '0 24px 60px rgba(0,0,0,.4)', transform: `rotate(${(1 - ka) * -4}deg) scale(${0.85 + 0.15 * ka})`, opacity: Math.min(1, ka * 1.5)}}>

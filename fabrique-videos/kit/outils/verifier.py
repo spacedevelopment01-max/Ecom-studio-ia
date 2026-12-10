@@ -310,6 +310,38 @@ def chances_des_questions(plans):
     return L
 
 
+# 3.17 : la première question d'un jeu est à l'écran avant 1,5 s, avec le défi « N/N ? » écrit en haut (`defi`)
+QUESTION_JEU = re.compile(r'<(Quiz|VraiFaux|Devinette|GrilleIntrus|Differences)\b')
+DEBUT_PLAN = re.compile(r'\[\s*(\d+(?:\.\d+)?)\s*,\s*\d+(?:\.\d+)?\s*,\s*\(\)\s*=>')
+PREMIERE_QUESTION_MAX = 1.5
+
+def premiere_question(plans):
+    """(début du plan de la première question, son texte) d'après plans.tsx ; (None, None) si on ne peut pas le lire"""
+    q = QUESTION_JEU.search(plans or '')
+    if not q: return None, None
+    debuts = [m for m in DEBUT_PLAN.finditer(plans) if m.start() < q.start()]
+    if not debuts: return None, None
+    fin = plans.find('\n', q.start())
+    return float(debuts[-1].group(1)), plans[q.start():fin if fin > 0 else None]
+
+def verifier_premiere_question(style, plans, P):
+    if style not in INTRO_JEU or not plans: return
+    t, q = premiere_question(plans)
+    if t is None: return
+    if t > PREMIERE_QUESTION_MAX:
+        P.append({'gravite': 'a_corriger', 'quoi': f'la première question arrive à {mmss(t)} : elle doit être à l’écran avant {mmss(PREMIERE_QUESTION_MAX)} ; l’ouverture « Tu fais N/N ? » ne dure que le temps de dire le défi (la chance au hasard reste écrite, la voix ne la dit pas)', 'moment': mmss(t)})
+    if 'defi=' not in q:
+        P.append({'gravite': 'a_corriger', 'quoi': 'la première question n’a pas le défi écrit en haut : ajoute-lui defi={{total: N, chances: …}} (ou pique: …), le même que l’ouverture'})
+        return
+    # le défi du haut dit la même chose que l'ouverture (même nombre, même chance)
+    m = re.search(rf'<{INTRO_JEU[style]}\b([^>]*?)/?>', plans, re.S)
+    if m:
+        norm = lambda x: re.sub(r'\s+', '', x or '')
+        for nom, a, b in (('le même nombre', r'total=\{(\d+)\}', r'total:\s*(\d+)'), ('la même chance', r'chances=\{\s*(\[[\d,\s]*\]|\d+)\s*\}', r'chances:\s*(\[[\d,\s]*\]|\d+)')):
+            x, y = re.search(a, m.group(1)), re.search(b, q)
+            if x and y and norm(x.group(1)) != norm(y.group(1)):
+                P.append({'gravite': 'bloquant', 'quoi': f'le défi écrit en haut de la première question n’a pas {nom} que l’ouverture ({y.group(1)} au lieu de {x.group(1)})'})
+
 def verifier_pique(style, plans, texte, P):
     intro = INTRO_JEU.get(style)
     if not intro or not plans: return
@@ -388,6 +420,7 @@ def verifier_style(c, v, d, style, P):
         if 'IntroIntrus' not in plans: P.append({'gravite': 'a_corriger', 'quoi': "pas d'ouverture « Tu fais N/N ? » (IntroIntrus) au début des manches"})
         elif m and int(m.group(1)) != n: P.append({'gravite': 'a_corriger', 'quoi': f"l'ouverture annonce {m.group(1)} manches, la vidéo en a {n}"})
     verifier_pique(style, plans, texte, P)
+    verifier_premiere_question(style, plans, P)
     # aucun pourcentage inventé dans les jeux (jamais de votes ; ailleurs, seulement d'une vraie source citée) ; la vraie chance
     # au hasard (« 0,4 % de chances », calculée et contrôlée par verifier_pique) est permise
     if style in JEUX:

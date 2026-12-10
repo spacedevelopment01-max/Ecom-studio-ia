@@ -8,8 +8,9 @@ vérifier. Composants : `moteur/src/formats/intrus.tsx`. Exemple complet : `exem
 
 ## L'accroche (les 2 premières secondes)
 - Premier plan obligatoire : `<IntroIntrus total={N} />` (« Tu fais 4/4 ? », N = le vrai nombre de manches). La première
-  phrase de la voix dit le défi avec ses mots : « Tu fais 4 sur 4 ? Trouve l'intrus, et ça devient vite dur ! ».
-- L'ouverture tient en 3 s au plus ; la manche 1 est à l'écran avant 3,5 s.
+  phrase de la voix dit le défi avec ses mots : « Tu fais 4 sur 4 ? », et rien d'autre avant la manche 1.
+- L'ouverture tient en 1,5 s au plus ; la manche 1 est à l'écran avant 1,5 s, avec le défi écrit dans la pastille du haut
+  (`defi={{total: N, chances: …}}` ou `pique` sur la première manche).
 - Sous le défi, ce qui pique (3.12, `recettes/accroche.md`) : `chances={[12, 12, 16, 20]}` (le nombre de cases de chaque
   grille, dans l'ordre) affiche la vraie chance au hasard (« 1 chance sur 46 080 »), dite aussi par la voix ; pour le jeu des
   différences, une phrase vraie qui pique : un pari ou un piège annoncé (`pique="Je parie que tu bloques à la 4"`), jamais

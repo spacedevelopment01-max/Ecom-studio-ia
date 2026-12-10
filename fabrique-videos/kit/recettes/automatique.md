@@ -45,7 +45,10 @@ atteint**. Tu n'as rien de spécial à faire : tout arrive par les demandes habi
   avec peu de rétention, c'est une bonne accroche et une histoire qui lâche ; peu de vues avec une forte rétention, c'est une
   bonne vidéo à mieux accrocher ou à republier à une autre heure. Pour une vidéo qui a peu marché, cherche où les gens partent
   (la phrase dite à ce moment-là) et ce qui la distingue des bonnes.
-  À partir de 3 vidéos analysées, ajoute aux goûts du compte ce qui marche le mieux. Ne devine jamais un chiffre qui manque.
+  Puis `python3 outils/bilan_accroches.py --compte <compte> --ecrire` (`apprentissage.json` : ce qui garde les gens par
+  sujet, angle, durée et style) et `python3 outils/demande.py --compte <compte> --resultats` (la carte de la demande apprend :
+  `recettes/demande.md`). À partir de 3 vidéos analysées, ajoute aux goûts du compte ce qui marche le mieux. Ne devine jamais
+  un chiffre qui manque.
   Pour une série dont toutes les parties ont leurs chiffres, écris `series.<id>.analyse` (la part qui revient d'une partie à
   l'autre, la rétention de chaque partie, et ce que ça dit des coupes) : `recettes/series.md`, « Ce qu'on mesure ».
 - **Les heures** (à chaque `bilan_stats`, après l'analyse) : `python3 outils/horaires.py --compte <compte> verifier` (14 jours

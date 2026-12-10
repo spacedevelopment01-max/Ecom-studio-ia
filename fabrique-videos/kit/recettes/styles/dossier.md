@@ -17,7 +17,8 @@ archives. Composants : `moteur/src/formats/dossier.tsx`. Exemple complet : `exem
   faux dénouement (« Affaire classée. Sauf que trois mois plus tard… »), le vrai, puis **la question qui reste ouverte**.
 - **Vérité** : chaque date, lieu et chiffre affiché a au moins deux sources (`faits`) ; ce qui n'est pas prouvé se dit
   « selon les récits » ou « d'après la légende », à la voix **et** à l'écran. Pour `crimes`, les règles du sujet
-  (`recettes/categories.md`) : affaire jugée, aucun nom de victime de moins de 50 ans, rien de sanglant.
+  (`recettes/categories.md`) : affaire largement couverte par la presse sérieuse, présomption d'innocence si elle n'est pas
+  jugée, aucun nom de victime de moins de 50 ans (sauf indispensable et public partout), rien de sanglant ni de sexuel.
 - **Durée** : `moyenne` (45 à 75 s).
 
 ## Les images (toujours vraies)

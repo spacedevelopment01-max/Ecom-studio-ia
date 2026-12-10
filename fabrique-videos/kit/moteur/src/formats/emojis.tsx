@@ -4,7 +4,7 @@
 // licence OFL) : ils sont les mêmes sur Windows, Mac et Linux, quel que soit l'ordinateur qui fait le rendu.
 import React, {useEffect, useState} from 'react';
 import {AbsoluteFill, continueRender, delayRender, staticFile} from 'remotion';
-import {INTER, useT, ressort, entre, TicTac, SonJeu, PiqueDefi} from './base';
+import {INTER, useT, ressort, entre, TicTac, SonJeu, PiqueDefi, BandeauDefi, Defi} from './base';
 
 const LILITA_E = 'Lilita, Inter, sans-serif';
 /** la famille à mettre sur tout texte qui contient des émojis (avant les polices du système, au cas où) */
@@ -118,11 +118,11 @@ const Cases: React.FC<{reponse: string; indice?: number | null; revele: number; 
  *  compteA : la seconde du plan où commence le compte à rebours = le début de la pause de la voix (pauses.json).
  *  indice : true = la première lettre de chaque mot tombe à mi-temps (pour la devinette la plus dure). */
 export const Devinette: React.FC<{emojis: string[]; reponse: string; categorie: string; consigne?: string; numero?: number; total?: number;
-	reflexion?: number; compteA?: number; explication?: string; palette?: string; indice?: boolean; appel?: string}> = ({
-	emojis, reponse, categorie, consigne = 'Devine !', numero, total, reflexion = 3, compteA = 1.4, explication, palette, indice, appel = 'Ta réponse en commentaire'}) => {
+	reflexion?: number; compteA?: number; explication?: string; palette?: string; indice?: boolean; appel?: string; defi?: Defi}> = ({
+	emojis, reponse, categorie, consigne = 'Devine !', numero, total, reflexion = 3, compteA = 1.4, explication, palette, indice, appel = 'Ta réponse en commentaire', defi}) => {
 	usePoliceEmojis();
 	const t = useT(), revele = compteA + reflexion, apres = t >= revele, encre = choisir(palette, numero)[3];
-	const kt = ressort(t, -0.2, 200, 14), kh = ressort(t, -0.1, 170, 12), kc = ressort(t, 0, 160, 13);
+	const d0 = defi ? -0.4 : 0, kt = ressort(t, d0 - 0.2, 200, 14), kh = ressort(t, d0 - 0.1, 170, 12), kc = ressort(t, d0, 160, 13);
 	const taille = emojis.length <= 3 ? 172 : emojis.length === 4 ? 150 : 124;
 	// la dernière seconde : la carte tremble ; à la réponse : elle saute
 	const tremble = !apres && t > revele - 1 && t < revele ? Math.sin(t * 60) * 2.2 : 0;
@@ -133,6 +133,7 @@ export const Devinette: React.FC<{emojis: string[]; reponse: string; categorie: 
 		<AbsoluteFill>
 			<SonJeu t={revele} son="trouve" />
 			<FondEmojis palette={palette} numero={numero} />
+			{defi && <BandeauDefi defi={defi} top={40} />}
 			<AbsoluteFill style={{alignItems: 'center', fontFamily: INTER}}>
 				<div style={{position: 'absolute', top: 150, transform: `scale(${kt})`, background: encre, color: '#fff', fontWeight: 800, fontSize: 32, letterSpacing: 4, textTransform: 'uppercase', padding: '12px 30px', borderRadius: 999, whiteSpace: 'nowrap'}}>
 					{numero ? `${numero}${total ? '/' + total : ''} · ` : ''}{categorie}
@@ -143,7 +144,7 @@ export const Devinette: React.FC<{emojis: string[]; reponse: string; categorie: 
 					display: 'flex', alignItems: 'center', justifyContent: 'center', gap: emojis.length > 4 ? 8 : 22,
 					transform: `scale(${(0.75 + 0.25 * kc) * saut}) rotate(${tremble}deg)`}}>
 					{emojis.map((e, i) => {
-						const k = ressort(t, 0.05 + i * 0.28, 210, 11), vit = Math.sin(t * 2.6 + i * 1.7);
+						const k = ressort(t, (defi ? -0.6 : 0.05) + i * (defi ? 0.1 : 0.28), 210, 11), vit = Math.sin(t * 2.6 + i * 1.7);   // avec le défi : déjà là
 						return <div key={i} style={{transform: `scale(${k}) rotate(${(1 - k) * -40 + vit * 4}deg) translateY(${vit * 8}px)`, filter: `drop-shadow(0 8px 0 rgba(0,0,0,.12))`}}><EmojiCouleur e={e} taille={taille} /></div>;
 					})}
 				</div>

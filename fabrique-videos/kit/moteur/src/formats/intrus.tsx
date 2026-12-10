@@ -4,7 +4,7 @@
 // Les temps sont ceux du plan (0 = début du plan). Recette : recettes/styles/intrus.md ; exemple : exemples/styles/intrus.tsx.
 import React from 'react';
 import {AbsoluteFill, useVideoConfig} from 'remotion';
-import {INTER, useT, ressort, entre, TicTac, SonJeu, PiqueDefi} from './base';
+import {INTER, useT, ressort, entre, TicTac, SonJeu, PiqueDefi, Defi} from './base';
 import {EmojiCouleur, FondEmojis, PALETTES_EMOJIS, POLICE_EMOJIS, usePoliceEmojis} from './emojis';
 
 const LILITA_I = 'Lilita, Inter, sans-serif';
@@ -60,13 +60,14 @@ const Entoure: React.FC<{x: number; y: number; r: number; debut: number; epaisse
 };
 
 /** l'en-tête d'une manche : la pastille (« 2/4 · Les poissons ») et la consigne en grand */
-const Tete: React.FC<{numero?: number; total?: number; categorie: string; consigne: string; encre: string}> = ({numero, total, categorie, consigne, encre}) => {
-	const t = useT(), kt = ressort(t, -0.2, 200, 14), kh = ressort(t, -0.1, 170, 12);
+const Tete: React.FC<{numero?: number; total?: number; categorie: string; consigne: string; encre: string; defi?: Defi}> = ({numero, total, categorie, consigne, encre, defi}) => {
+	// 3.17 : avec `defi` (la première manche), le défi « Tu fais N/N ? » reste écrit dans la pastille du haut, déjà net à l'image 0
+	const t = useT(), d0 = defi ? -0.4 : 0, kt = ressort(t, d0 - 0.2, 200, 14), kh = ressort(t, d0 - 0.1, 170, 12);
 	return (
 		<>
 			<div style={{position: 'absolute', top: 96, width: 1080, display: 'flex', justifyContent: 'center'}}>
 				<div style={{transform: `scale(${kt})`, background: encre, color: '#fff', fontFamily: INTER, fontWeight: 800, fontSize: 32, letterSpacing: 4, textTransform: 'uppercase', padding: '12px 30px', borderRadius: 999, whiteSpace: 'nowrap'}}>
-					{numero ? `${numero}${total ? '/' + total : ''} · ` : ''}{categorie}
+					{defi ? <span style={{color: '#ffd23f'}}>{defi.texte || 'Tu fais'} {defi.total}/{defi.total} ? · </span> : null}{numero ? `${numero}${total ? '/' + total : ''} · ` : ''}{categorie}
 				</div>
 			</div>
 			<div style={{position: 'absolute', top: 168, width: 1080, textAlign: 'center', fontFamily: LILITA_I, fontSize: consigne.length > 22 ? 82 : 96, lineHeight: 1, color: '#fff',
@@ -105,8 +106,8 @@ const Pied: React.FC<{compteA: number; reflexion: number; encre: string; appel: 
  *  solution : ce que dit la bulle à la fin (par défaut « Ligne 3, colonne 5 »). */
 export const GrilleIntrus: React.FC<{motif: string; intrus?: string; effet?: 'miroir' | 'tourne' | 'penche' | 'petit'; colonnes: number; lignes: number;
 	ligne: number; colonne: number; categorie: string; consigne?: string; numero?: number; total?: number; reflexion?: number; compteA?: number;
-	palette?: string; appel?: string; solution?: string; texte?: boolean}> = ({
-	motif, intrus, effet, colonnes, lignes, ligne, colonne, categorie, consigne = 'Trouve l’intrus !', numero, total, reflexion = 5, compteA = 1.4,
+	palette?: string; appel?: string; solution?: string; texte?: boolean; defi?: Defi}> = ({
+	motif, intrus, effet, colonnes, lignes, ligne, colonne, categorie, consigne = 'Trouve l’intrus !', numero, total, reflexion = 5, compteA = 1.4, defi,
 	palette, appel = 'Tu l’as vu ? Dis où en commentaire', solution, texte}) => {
 	usePoliceEmojis();
 	const t = useT(), [, , , encre] = couleurs(palette, numero), revele = compteA + reflexion, apres = t >= revele;
@@ -118,7 +119,7 @@ export const GrilleIntrus: React.FC<{motif: string; intrus?: string; effet?: 'mi
 	// à la solution : on zoome un peu vers l'intrus, les autres pâlissent, lui grossit
 	const z = 1 + 0.12 * entre(t, revele, revele + 0.5), pali = entre(t, revele, revele + 0.3);
 	const tremble = !apres && t > revele - 1 ? Math.sin(t * 60) * 1.6 : 0;
-	const kc = ressort(t, 0, 160, 13);
+	const kc = ressort(t, defi ? -0.4 : 0, 160, 13);
 	const effetCss = effet === 'miroir' ? 'scaleX(-1)' : effet === 'tourne' ? 'rotate(180deg)' : effet === 'penche' ? 'rotate(24deg)' : effet === 'petit' ? 'scale(.72)' : '';
 	// la carte respire à peine pendant qu'on cherche (jamais un reflet ou un voile : on croirait à une case différente)
 	const souffle = apres ? 1 : 1 + 0.006 * Math.sin(t * 2.2);
@@ -134,7 +135,7 @@ export const GrilleIntrus: React.FC<{motif: string; intrus?: string; effet?: 'mi
 		<AbsoluteFill>
 			{sons && <SonJeu t={revele} son="trouve" />}
 			<FondEmojis palette={palette || ORDRE[((numero || 1) - 1) % ORDRE.length]} centreY={sommet + haut / 2} />
-			<Tete numero={numero} total={total} categorie={categorie} consigne={consigne} encre={encre} />
+			<Tete numero={numero} total={total} categorie={categorie} consigne={consigne} encre={encre} defi={defi} />
 			<div style={{position: 'absolute', left: gauche, top: sommet, width: larg, height: haut, borderRadius: 48, background: '#fff', boxShadow: `0 16px 0 ${encre}`,
 				transform: `scale(${(0.8 + 0.2 * kc) * souffle}) rotate(${tremble}deg)`, overflow: 'hidden'}}>
 				<div style={{position: 'absolute', inset: 0, transform: `scale(${z})`, transformOrigin: `${xi}px ${yi}px`}}>
@@ -142,7 +143,7 @@ export const GrilleIntrus: React.FC<{motif: string; intrus?: string; effet?: 'mi
 						const estIntrus = l + 1 === ligne && c + 1 === colonne;
 						// les cases arrivent en vague depuis le centre, en 0,5 s
 						const dist = Math.hypot(c - (colonnes - 1) / 2, l - (lignes - 1) / 2) / Math.hypot(colonnes / 2, lignes / 2);
-						const k = ressort(t, -0.15 + dist * 0.45, 220, 14);
+						const k = ressort(t, (defi ? -0.7 : -0.15) + dist * 0.45, 220, 14);   // avec le défi (1re manche) : la grille est déjà pleine
 						const ki = estIntrus ? 1 + 0.55 * ressort(t, revele + 0.15, 200, 10) : 1;
 						return (
 							<div key={`${l}-${c}`} style={{position: 'absolute', left: marge + c * cote, top: marge + l * cote, width: cote, height: cote, display: 'grid', placeItems: 'center',
@@ -288,7 +289,7 @@ const SceneDessinee: React.FC<{decor: Decor; objets: ObjetScene[]; variante: 'a'
  *  Les cercles se tracent sur chaque différence, dans les deux images, l'une après l'autre, après le compte à rebours :
  *  le premier `premier` s après la fin du compte à rebours, puis un toutes les `ecart` s (calés sur la voix qui les dit). */
 export const Differences: React.FC<{decor: Decor; objets: ObjetScene[]; categorie: string; consigne?: string; numero?: number; total?: number;
-	reflexion?: number; compteA?: number; palette?: string; appel?: string; premier?: number; ecart?: number}> = ({decor, objets, categorie, consigne, numero, total, reflexion = 6, compteA = 1.4, palette,
+	reflexion?: number; compteA?: number; palette?: string; appel?: string; premier?: number; ecart?: number; defi?: Defi}> = ({decor, objets, categorie, consigne, numero, total, reflexion = 6, compteA = 1.4, palette, defi,
 	appel = 'Combien tu en vois ?', premier = 0.2, ecart = 0.55}) => {
 	usePoliceEmojis();
 	const t = useT(), [, , , encre] = couleurs(palette, numero), revele = compteA + reflexion;
@@ -296,7 +297,7 @@ export const Differences: React.FC<{decor: Decor; objets: ObjetScene[]; categori
 	const n = diffs.length;
 	// les deux images : 960 × 620, réduites à 0,94 pour laisser l'en-tête et le compte à rebours
 	const S = 0.94, w = W * S, h = H * S, gauche = (1080 - w) / 2, hautA = 300, hautB = hautA + h + 34;
-	const kA = ressort(t, 0, 170, 13), kB = ressort(t, 0.12, 170, 13);
+	const kA = ressort(t, defi ? -0.4 : 0, 170, 13), kB = ressort(t, defi ? -0.3 : 0.12, 170, 13);
 	const quand = (i: number) => revele + premier + i * ecart;
 	const trouve = diffs.filter((_, i) => t >= quand(i)).length;
 	const cadre = (k: number): React.CSSProperties => ({position: 'absolute', left: gauche, width: w, height: h, borderRadius: 30, overflow: 'hidden',
@@ -312,7 +313,7 @@ export const Differences: React.FC<{decor: Decor; objets: ObjetScene[]; categori
 		<AbsoluteFill>
 			{sons && diffs.map((_, i) => <SonJeu key={i} t={quand(i) + 0.05} son="trouve" />)}
 			<FondEmojis palette={palette || ORDRE[((numero || 1) - 1) % ORDRE.length]} centreY={900} />
-			<Tete numero={numero} total={total} categorie={categorie} consigne={consigne || `Trouve les ${n} différences !`} encre={encre} />
+			<Tete numero={numero} total={total} categorie={categorie} consigne={consigne || `Trouve les ${n} différences !`} encre={encre} defi={defi} />
 			<div style={{...cadre(kA), top: hautA}}>{image('a')}</div>
 			<div style={{...cadre(kB), top: hautB}}>{image('b')}</div>
 			<div style={{position: 'absolute', top: hautB + h + 40, width: 1080, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 30}}>

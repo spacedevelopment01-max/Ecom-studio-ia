@@ -18,10 +18,10 @@ const MER: ObjetScene[] = [
 	{e: '🐚', x: 880, y: 560, taille: 70}, {e: '🪼', x: 880, y: 160, taille: 100},
 ];
 export const PLANS: [number, number, React.FC][] = [
-	// l'ouverture obligatoire, avec le vrai nombre de manches
-	[0, 3.1, () => <IntroIntrus total={4} pique="Je parie que tu bloques à la 4" />],
-	// facile : un autre animal du même endroit, grille 6 × 9
-	[3.1, 11.5, () => <GrilleIntrus numero={1} total={4} categorie="À la ferme" motif="🐑" intrus="🐐" colonnes={6} lignes={9} ligne={3} colonne={5} reflexion={3} compteA={3.09} />],
+	// l'ouverture obligatoire : le temps de dire le défi (1,5 s au plus), avec le vrai nombre de manches
+	[0, 1.3, () => <IntroIntrus total={4} pique="Je parie que tu bloques à la 4" />],
+	// facile : un autre animal du même endroit, grille 6 × 9 ; la première manche garde le défi dans la pastille du haut
+	[1.3, 11.5, () => <GrilleIntrus numero={1} total={4} defi={{total: 4, pique: 'Je parie que tu bloques à la 4'}} categorie="À la ferme" motif="🐑" intrus="🐐" colonnes={6} lignes={9} ligne={3} colonne={5} reflexion={3} compteA={4.89} />],
 	// moyen : le même émoji en miroir, grille 8 × 11
 	[11.5, 20.1, () => <GrilleIntrus numero={2} total={4} categorie="Les poissons" motif="🐟" effet="miroir" colonnes={8} lignes={11} ligne={8} colonne={2} reflexion={4} compteA={2.4} />],
 	// une scène des différences au milieu (le titre « Trouve les 3 différences ! » se compte tout seul) ;

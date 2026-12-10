@@ -180,8 +180,9 @@ describe("la page et les comptes existants", () => {
   });
 
   it("le territoire tiré au hasard reste le même pour un compte existant, et vit à l'intérieur des thématiques", () => {
-    const ecr = fs.readFileSync(path.join(KIT, "recettes/ecriture.md"), "utf8");
-    expect(ecr).toMatch(/Le territoire vit à l'intérieur des thématiques/);
+    // 3.17 : le territoire ne retire plus un sujet, il donne seulement un angle (recettes/demande.md)
+    const dem = fs.readFileSync(path.join(KIT, "recettes/demande.md"), "utf8");
+    expect(dem).toMatch(/ne retire jamais un sujet : il peut seulement donner un angle/);
     const out = py("import sys, json; sys.path.insert(0, sys.argv[1]); import comptes; print(json.dumps([len(comptes.REGIONS), len(comptes.EPOQUES), len(comptes.DOMAINES), len(set(comptes.DOMAINES))]))");
     const [r, e, dom, uniques] = JSON.parse(out);
     expect(r).toBeGreaterThanOrEqual(4); expect(e).toBeGreaterThanOrEqual(3); expect(dom).toBe(uniques); expect(dom).toBeGreaterThanOrEqual(30);

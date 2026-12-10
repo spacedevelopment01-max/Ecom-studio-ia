@@ -135,7 +135,7 @@ phrase qui fait froid dans le dos et renvoie au titre. Jamais de personne, de vi
 réelles. Détails : `styles/peur.md`.
 
 **🤔 Devine avec des émojis (`emojis`)** — un jeu où le spectateur se mesure.
-Accroche : l'ouverture « Tu fais N/N ? » en 2,5 s au plus, la devinette 1 à l'écran avant 3 s. Déroulé : la voix ne dit que
+Accroche : l'ouverture « Tu fais N/N ? » en 1,5 s au plus, la devinette 1 à l'écran avant 1,5 s (le défi écrit en haut). Déroulé : la voix ne dit que
 la catégorie (« Un métier. »), se tait pendant le compte à rebours, puis donne la réponse ; de la plus facile à la plus dure,
 jamais deux catégories pareilles à la suite. Fin : « Combien tu en as eu ? ». Pièges : une devinette qui accepte deux
 réponses, un titre, une marque ou un mot de la réponse écrits avant la réponse. Détails : `styles/emojis.md`.
@@ -173,27 +173,13 @@ regard pour faire changer le sens ; **la première dit le vrai sens calculé** (
 d'écrire). Fin : une question qui fait commenter. Pièges : un sens faux, une astuce qui ne colle pas au sujet, une suite
 de phrases déjà utilisée sur la chaîne. Détails : `styles/illusion.md`.
 
-## 4. Des histoires à cette chaîne seule
+## 4. Des sujets qui ont déjà cartonné, racontés à notre façon
 
-Beaucoup de clients de Clap ont les mêmes réglages : si chacun prend « la première histoire qui vient », ils publient tous
-la même vidéo, et les plateformes la montrent moins. Donc :
-- **Le territoire du compte** (`donnees/comptes/<compte>/territoire.json`, tiré au hasard une fois pour toutes) : des régions
-  du monde, des époques et des domaines. Les idées, le plan et les tendances viennent d'abord de ce territoire : chaque idée en
-  porte au moins un trait, et la plupart en portent deux. Pour un sujet sans lieu ni époque (le corps, la science), le
-  territoire donne l'angle d'entrée (une anecdote de cette région ou de cette époque pour ouvrir).
-- **Le territoire vit à l'intérieur des thématiques** (50 sujets depuis 2.35) : la thématique dit de quoi on parle, le
-  territoire dit où, quand et par quel bout. Il ne fait jamais sortir des thématiques du compte : un domaine du territoire
-  qui n'est pas une de ses thématiques devient un angle dans l'une d'elles (thématique Espace + domaine « cuisine et
-  aliments » = ce que mangent les astronautes), jamais un sujet à part. Quand la thématique fixe déjà l'époque (Antiquité,
-  Moyen Âge, Nostalgie, Dinosaures et préhistoire) ou le lieu (Pays et coutumes, Villes, Lieux insolites), garde les autres
-  traits du territoire (une région, un domaine). Si aucun trait ne va vraiment avec une thématique, la thématique passe
-  d'abord, et l'idée reste loin des histoires les plus vues (point suivant). Les règles propres à une thématique
-  (`recettes/categories.md`) passent avant le territoire : le domaine « armées et ruses » ne permet rien de sanglant, le
-  domaine « cinéma et télévision » ne permet aucune image d'une œuvre.
-- **Jamais les histoires les plus vues** : si un sujet sort dans les premiers résultats des recherches du type « histoires
-  insolites », « faits incroyables », « top anecdotes », il a déjà fait le tour des réseaux. Prends un sujet moins connu, ou
-  un détail de ce sujet que personne ne raconte. Cherche dans les archives de journaux anciens, les procès, les brevets, les
-  faits divers locaux, les musées régionaux.
-- **Même sujet, autre angle** : quand un sujet est imposé (tendance, demande du client), l'angle, l'accroche et la chute
-  viennent de ce compte (son ton, son territoire, sa mascotte), jamais de la formulation d'un article ou d'une autre vidéo.
+**Lis `recettes/demande.md`** : elle passe avant toutes les règles de sujet. Le sujet vient de la carte de la demande de la
+chaîne (ce que le public du monde entier regarde déjà en masse), et chaque proposition porte sa preuve ; le travail de Clap,
+c'est l'angle (le détail raté, le moment le plus tendu vu de près, « et si c'était toi », un point de vue, une série).
+- **Jamais une copie** : ni le texte, ni la structure, ni les images d'une autre vidéo, ni la formulation d'un article.
+  L'accroche, l'angle et la chute viennent de ce compte (son ton, sa mascotte, son territoire quand il va avec le sujet).
+- **Deux clients, deux vidéos différentes** : chaque chaîne prend les sujets prouvés dans son propre ordre et cherche un
+  angle que personne n'a pris (`recettes/demande.md`, point 4).
 - Une tendance n'est jamais racontée avec le titre de l'actualité : on garde le fait, on trouve l'angle à nous.

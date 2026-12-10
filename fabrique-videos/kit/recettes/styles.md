@@ -129,12 +129,14 @@ si la clé existe.
   date, un lieu, un chiffre ; `<POV texte="tu es boulanger en 1789" />` pour le style POV.
 
 ## Ce que chaque format attend (les détails sont dans `moteur/src/formats/*.tsx`)
-- **L'ouverture d'un quiz ou d'un vrai ou faux (obligatoire)** : le premier plan est `<IntroQuiz total={N} theme="…" reflexion={3} />`
+- **L'ouverture d'un quiz ou d'un vrai ou faux (obligatoire)** : le premier plan est `<IntroQuiz total={N} theme="…" reflexion={3} />`,
+  **1,5 s au plus** (le temps de dire le défi) ; la première question suit avec `defi={{total: N, chances: …}}` (ou `pique`) :
+  le défi reste écrit en haut pendant qu'elle se pose, et `outils/verifier.py` refuse une première question après 1,5 s
   (« Tu fais 5/5 ? »), où N est **le vrai nombre de questions** de la vidéo. La première phrase de la voix le dit avec ses mots,
-  sans détour : « Tu fais 5 sur 5 ? Trois secondes par question. » (variante permise : `defi="Personne ne fait"`, `defi="Tu tiens jusqu'à"`).
+  sans détour, et rien d'autre : « Tu fais 5 sur 5 ? » (la règle « 3 secondes pour répondre » est écrite, pas dite) (variante permise : `defi="Personne ne fait"`, `defi="Tu tiens jusqu'à"`).
   Jamais de pourcentage inventé (« 95 % des gens se trompent ») : seulement s'il vient d'une vraie source citée.
   **Sous le défi, ce qui pique (3.12)** : `chances={3}` (ou `{[3, 3, 2]}`, une valeur par question) affiche la vraie chance
-  d'avoir tout bon au hasard (« Au hasard, tu as 0,4 % de chances d'avoir 5/5 »), et la voix la dit juste après le défi ;
+  d'avoir tout bon au hasard (« Au hasard, tu as 0,4 % de chances d'avoir 5/5 »), écrite (la voix ne la dit pas) ;
   voir `recettes/accroche.md`, « L'orgueil, et la vérité ». Le contrôleur vérifie qu'elle est là, que N est juste et que la
   chance est exacte.
 - **Quiz** : `<Quiz numero question choix={[…]} bonne={index} reflexion={3} compteA={fin de la question dans le plan} explication="…" />`,

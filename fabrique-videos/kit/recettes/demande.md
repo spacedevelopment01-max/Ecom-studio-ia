@@ -1,0 +1,103 @@
+# La demande d'abord : seulement des sujets qui ont déjà cartonné
+
+La règle du propriétaire, qui passe avant toutes les autres règles de sujet (thématiques, styles, sujets libres) :
+
+> « Clap doit obligatoirement aller chercher tout ce qui cartonne le plus dans le monde entier sur le sujet que mon client a
+> choisi. Le style de vidéo, au pire, c'est juste une variante. Il ne doit jamais aller chercher un sujet qui n'a jamais
+> fonctionné ou qui n'a jamais été sorti. Aller chercher ce qui fonctionne déjà et le refaire d'une autre façon, c'est même
+> la logique. »
+
+Donc : **le sujet vient de la demande prouvée, le travail de Clap, c'est l'angle.** Une histoire que personne n'a jamais
+regardée n'est pas une trouvaille : c'est un pari perdu d'avance. Un sujet que des millions de gens ont déjà regardé est la
+preuve que le public en veut encore ; on le refait autrement, jamais à l'identique.
+
+## 1. La carte de la demande (une par chaîne)
+
+`donnees/comptes/<compte>/demande.json`, tenue par `outils/demande.py` (gratuit). Chaque sujet y a son score sur 100, son
+niveau (très forte, forte, moyenne, faible), ses preuves (liens vers des vidéos à succès avec leurs vues quand elles se
+lisent, nombre de vidéos et de créateurs, consultations Wikipédia par mois en français et en anglais, vues YouTube si le
+client a rangé une clé), les chaînes qui dominent le sujet et **les angles déjà pris** par les autres.
+
+### À la mise en route (`bande_annonce`) : la grande recherche, une seule fois
+
+1. **Pour chaque thématique et chaque sujet libre de la chaîne**, cherche sur le web ce qui cartonne le plus **dans le monde
+   entier** : les Shorts, TikTok et Reels les plus vus sur ce sujet, les chaînes qui dominent, les histoires qui reviennent
+   chez plusieurs créateurs. **4 recherches par thématique** : en français, en anglais, dans une autre grande langue où ce
+   sujet marche (espagnol, portugais, allemand, hindi, japonais…), et une sur les chaînes qui dominent (« top channels »,
+   « most viewed shorts »). **20 recherches au plus pour toute la mise en route.** Lis les titres, les vues quand elles
+   s'affichent, et note les sujets qui reviennent chez plusieurs créateurs ou dans plusieurs langues : ce sont eux.
+2. Garde **8 à 15 sujets par thématique**, nommés comme le public les cherche (« Affaire Dutroux », « Le Titanic »,
+   « Le triangle des Bermudes ») : un sujet, pas un titre de vidéo.
+3. Range-les et fais-les mesurer, une thématique à la fois :
+   `python3 outils/demande.py --compte <compte> --thematique <id> --sujets '[…]' --videos '{"<sujet>": {"videos": <nombre
+   de vidéos vues>, "createurs": <nombre de créateurs différents>, "liens": [{"url", "titre", "vues" (null si illisible),
+   "langue", "plateforme"}], "chaines": […], "angles_pris": […], "langues": […]}}'`. L'outil mesure lui-même Wikipédia (et
+   YouTube avec une clé), calcule le score et range la carte. **Jamais un nombre de vues inventé** : une vue qui ne se lit
+   pas reste `null`.
+4. `python3 outils/demande.py --compte <compte> --voir` montre la carte rangée **dans l'ordre de cette chaîne** (voir 4) :
+   les 3 premières idées viennent de là.
+
+### Chaque semaine : une mise à jour légère
+
+Quand une demande qui propose des sujets arrive (`autres_idees`, `tendances`, `prolonger_programme`, `nouvelle_video`
+choisie par Clap) et que la carte a 7 jours ou plus (`--voir` le dit) : **6 recherches au plus** sur ce qui a décollé cette
+semaine dans les thématiques de la chaîne, rangées avec `demande.py` comme ci-dessus ; les sujets mesurés il y a moins de
+7 jours ne sont pas remesurés. Puis `python3 outils/demande.py --compte <compte> --resultats` (gratuit) : la carte tient
+compte des vidéos de la chaîne (voir 5).
+
+**Pourquoi ces nombres** : chaque recherche sur le web consomme une part des limites de l'abonnement Claude du client. Une
+grande recherche à la création (20 au plus) donne une carte qui sert des semaines ; une mise à jour de 6 recherches par
+semaine suffit à suivre ce qui monte sans manger ses limites. La mesure Wikipédia, elle, ne coûte rien (l'outil espace ses
+appels et garde ses réponses 7 jours) ; si Wikipédia refuse, l'outil continue avec les autres preuves et le dit.
+
+## 2. Chaque proposition porte sa preuve
+
+**Toute idée, toute entrée du programme, toute vidéo dont Clap choisit le sujet, toute série vient de la carte** et porte
+son champ `preuve` = {`sujet` (exactement comme dans la carte), `liens` (1 à 3 liens de la carte, les plus forts),
+`pourquoi` (une phrase simple : ce qui prouve que le public en veut, avec les vrais chiffres de la carte), `angle` (l'angle
+de cette vidéo, voir 3)}. `outils/etat.py` refuse une proposition sans preuve, ou dont le sujet n'est pas dans la carte avec
+une vraie preuve de succès : range d'abord le sujet avec `demande.py`, puis écris l'idée.
+
+Une **tendance** (`tendances`) suit la même règle : ce qui fait parler cette semaine se range dans la carte avec ses
+preuves (vidéos qui décollent, articles), puis devient une idée avec sa preuve. Jamais le titre de l'actualité : on garde le
+fait, on trouve notre angle.
+
+**Un sujet imposé par le client** (une idée à lui, `nouvelle_video` avec `sujet`, un sujet libre précis) : Clap le fait,
+sans preuve exigée ; mais il cherche quand même ce qui a marché sur ce sujet (1 ou 2 recherches) pour choisir l'angle et
+l'accroche.
+
+## 3. L'angle, c'est le travail de Clap
+
+Le même grand sujet peut revenir sur une chaîne, **jamais sous le même angle, jamais deux fois de suite, jamais avec le
+même texte** ; le style n'est qu'une variante (un même sujet peut revenir en quiz, en dossier, en dessin). Les angles qui
+tiennent :
+- **le détail que tout le monde a raté** (l'objet, le chiffre, la phrase que les autres vidéos oublient) ;
+- **le moment le plus tendu, vu de près** (la minute où tout bascule, racontée comme si on y était) ;
+- **« et si c'était toi ? »** (le spectateur à la place de quelqu'un, avec ses vrais choix) ;
+- **un point de vue** (l'enquêteur, le voisin, le témoin, l'objet qui a tout vu) ;
+- **une série** pour une grande affaire (une partie par moment fort, `recettes/series.md`).
+Regarde `angles_pris` dans la carte : un angle déjà pris par une vidéo à succès ne se refait pas tel quel. **Jamais une copie**
+du texte, de la structure ou des images d'une autre vidéo : on prend le sujet que le public aime, jamais la vidéo de
+quelqu'un.
+
+## 4. Deux clients ne sortent jamais la même vidéo la même semaine
+
+Beaucoup de clients de Clap ont les mêmes thématiques, donc la même carte. Chaque chaîne a sa **graine**, tirée à sa
+création : `demande.py --voir` range les sujets par paliers de force, puis mélange chaque palier dans l'ordre propre à la
+chaîne. Prends les sujets **dans cet ordre** (le premier qui n'est pas déjà fait ou prévu), et cherche un angle que
+`angles_pris` n'a pas. Le territoire de la chaîne (`territoire.json` : régions, époques, domaines tirés au hasard pour
+elle) ne retire jamais un sujet : il peut seulement donner un angle d'entrée quand il va avec (« ce que mangeaient les
+marins du Titanic »).
+
+## 5. Ce qui reste interdit, et ce que la carte apprend
+
+- jamais un sujet déjà traité ou prévu sur cette chaîne ou sur une autre chaîne du même client **sous le même angle**, ni
+  deux fois de suite le même sujet (les plateformes n'aiment pas les doublons) ;
+- jamais une démonstration ou un exemple de Clap refait **dans le même style** (`recettes/sujets-pris.json` : tous les
+  acheteurs les ont vus ; `outils/etat.py` refuse) ; le même sujet dans un autre style est permis ;
+- jamais un sujet dont le titre est dans `idees_effacees` ;
+- les règles propres aux thématiques (`recettes/categories.md`) passent avant tout.
+
+**La carte apprend** : `demande.py --resultats` fait monter les sujets voisins de ceux qui ont gardé les gens (70 % ou plus
+restés) et descendre ceux qui les ont perdus (moins de 50 %) ; `outils/bilan_accroches.py --compte <compte> --ecrire` écrit
+`apprentissage.json` (ce qui marche sur cette chaîne : sujet, angle, durée, style) : **lis-le avant de proposer**.
