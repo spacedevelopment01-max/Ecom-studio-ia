@@ -275,6 +275,66 @@ def verifier_bruitages(d, style, P):
     nb_passage = sum(1 for _, n in ponctuels if '/passage/' in n)
     if nb_passage > 3: P.append({'gravite': 'a_corriger', 'quoi': f'{nb_passage} « passages » (whoosh) : seulement aux vrais changements de lieu ou de scène, 3 au plus'})
 
+# 3.12 (recettes/accroche.md) : sous le défi « N/N ? » des jeux, ce qui pique : la vraie chance d'avoir tout bon au hasard
+# (`chances`, recalculée ici à partir des questions de la vidéo) ou une phrase vraie (`pique`)
+CHANCE = re.compile(r"(?i)\d+(,\d+)?\s*(%|pour ?cent) de chances?|1 chance sur [\d\s\u202f]+")
+INTRO_JEU = {'quiz': 'IntroQuiz', 'vraifaux': 'IntroQuiz', 'emojis': 'IntroEmojis', 'intrus': 'IntroIntrus'}
+
+
+def chance_au_hasard(L):
+    """la même phrase que chanceAuHasard (moteur/src/formats/base.tsx)"""
+    n = 1
+    for x in L: n *= x
+    p = 100 / n
+    if p >= 1: return f'{round(p)} %'
+    if p >= 0.1: return f'{p:.1f} %'.replace('.', ',')
+    if p >= 0.01: return f'{p:.2f} %'.replace('.', ',')
+    return '1 chance sur ' + f'{n:,}'.replace(',', ' ')
+
+
+def chances_des_questions(plans):
+    """le nombre de réponses possibles de chaque question, dans l'ordre de la vidéo (None si on ne peut pas le savoir)"""
+    L = []
+    for m in re.finditer(r'<(Quiz|VraiFaux|GrilleIntrus|Differences)\b([^>]*?)/?>', plans, re.S):
+        nom, attr = m.group(1), m.group(2)
+        if nom == 'VraiFaux': L.append(2)
+        elif nom == 'Quiz':
+            c = re.search(r'choix=\{\[(.*?)\]\}', attr, re.S)
+            if not c: return None
+            L.append(len(re.findall(r"'(?:[^'\\]|\\.)*'" + '|' + r'"(?:[^"\\]|\\.)*"', c.group(1))))
+        elif nom == 'GrilleIntrus':
+            co, li = re.search(r'colonnes=\{(\d+)\}', attr), re.search(r'lignes=\{(\d+)\}', attr)
+            if not (co and li): return None
+            L.append(int(co.group(1)) * int(li.group(1)))
+        else: return None
+    return L
+
+
+def verifier_pique(style, plans, texte, P):
+    intro = INTRO_JEU.get(style)
+    if not intro or not plans: return
+    m = re.search(rf'<{intro}\b([^>]*?)/?>', plans, re.S)
+    if not m: return
+    attr = m.group(1)
+    if 'chances=' not in attr and 'pique=' not in attr:
+        P.append({'gravite': 'a_corriger', 'quoi': f'le défi « N/N ? » ne pique pas : donne à {intro} la vraie chance au hasard (chances=) ou une phrase vraie qui pique (pique=), voir recettes/accroche.md'})
+    c = re.search(r'chances=\{\s*(\[[\d,\s]*\]|\d+)\s*\}', attr)
+    if c:
+        L, t = chances_des_questions(plans), re.search(r'total=\{(\d+)\}', attr)
+        dit = json.loads(c.group(1)) if c.group(1).startswith('[') else [int(c.group(1))] * (int(t.group(1)) if t else 0)
+        if L is None:
+            P.append({'gravite': 'a_corriger', 'quoi': 'la chance au hasard ne peut pas être vérifiée ici (jeu des différences, ou choix illisibles) : mets plutôt une phrase vraie (pique=)'})
+        elif sorted(dit) != sorted(L):
+            P.append({'gravite': 'bloquant', 'quoi': f'la chance au hasard est fausse : les questions ont {L} réponses possibles, {intro} dit {dit}'})
+        else:
+            vrai = chance_au_hasard(L)
+            for x in CHANCE.finditer(texte):
+                if x.group(0).replace('\u202f', ' ').split(' de chance')[0].strip() not in (vrai, vrai.replace(' %', ' pour cent')) and not vrai.startswith('1 chance sur'):
+                    P.append({'gravite': 'bloquant', 'quoi': f'la voix dit « {x.group(0)} », la vraie chance au hasard est {vrai}'})
+    elif re.search(r'chances=', attr):
+        P.append({'gravite': 'a_corriger', 'quoi': 'chances= doit être un nombre ou une liste de nombres'})
+
+
 def verifier_style(c, v, d, style, P):
     """Ce que chaque style demande en plus (recettes/styles/<style>.md)."""
     cfg = lire_json(d / 'config.json', {}) or {}
@@ -327,9 +387,11 @@ def verifier_style(c, v, d, style, P):
         m, n = re.search(r'<IntroIntrus[^>]*total=\{(\d+)\}', plans), len(re.findall(r'<(?:GrilleIntrus|Differences)\b', plans))
         if 'IntroIntrus' not in plans: P.append({'gravite': 'a_corriger', 'quoi': "pas d'ouverture « Tu fais N/N ? » (IntroIntrus) au début des manches"})
         elif m and int(m.group(1)) != n: P.append({'gravite': 'a_corriger', 'quoi': f"l'ouverture annonce {m.group(1)} manches, la vidéo en a {n}"})
-    # aucun pourcentage inventé dans les jeux (jamais de votes ; ailleurs, seulement d'une vraie source citée)
+    verifier_pique(style, plans, texte, P)
+    # aucun pourcentage inventé dans les jeux (jamais de votes ; ailleurs, seulement d'une vraie source citée) ; la vraie chance
+    # au hasard (« 0,4 % de chances », calculée et contrôlée par verifier_pique) est permise
     if style in JEUX:
-        pc = [x for x in textes_visibles(plans) + [texte] if re.search(r'\d+\s*(%|pour ?cent)', x)]
+        pc = [x for x in textes_visibles(plans) + [texte] if re.search(r'\d+\s*(%|pour ?cent)', CHANCE.sub('', x))]
         if pc: P.append({'gravite': 'a_corriger' if style == 'preferes' else 'a_regarder', 'quoi': 'un pourcentage est écrit ou dit : jamais de pourcentage de votes ; ailleurs, seulement s’il vient d’une vraie source citée' + (f' (« {pc[0][:60]} »)' if pc[0] is not texte else '')})
     # les formats calculés par l'ordinateur (outils/physique/) : les données du calcul, la durée, le registre de la chaîne
     if style in ('echappe', 'course', 'fondhypnotique', 'decoupe'):

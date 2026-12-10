@@ -4,7 +4,7 @@
 // licence OFL) : ils sont les mêmes sur Windows, Mac et Linux, quel que soit l'ordinateur qui fait le rendu.
 import React, {useEffect, useState} from 'react';
 import {AbsoluteFill, continueRender, delayRender, staticFile} from 'remotion';
-import {INTER, useT, ressort, entre, TicTac, SonJeu} from './base';
+import {INTER, useT, ressort, entre, TicTac, SonJeu, PiqueDefi} from './base';
 
 const LILITA_E = 'Lilita, Inter, sans-serif';
 /** la famille à mettre sur tout texte qui contient des émojis (avant les polices du système, au cas où) */
@@ -174,7 +174,7 @@ export const Devinette: React.FC<{emojis: string[]; reponse: string; categorie: 
 
 /** l'ouverture obligatoire (comme un quiz) : « Tu fais 5/5 ? », avec le vrai nombre de devinettes, dès l'image 0.
  *  Les émojis qui volent autour sont neutres : jamais ceux d'une devinette (ce serait un indice). */
-export const IntroEmojis: React.FC<{total: number; defi?: string; theme?: string; reflexion?: number; palette?: string; decor?: string[]}> = ({total, defi, theme, reflexion = 3, palette = 'braise', decor = ['🤔', '🧠', '⏱️', '🎯', '🔥', '✨', '😎', '🤯']}) => {
+export const IntroEmojis: React.FC<{total: number; defi?: string; theme?: string; reflexion?: number; palette?: string; decor?: string[]; pique?: string}> = ({total, defi, theme, reflexion = 3, palette = 'braise', pique, decor = ['🤔', '🧠', '⏱️', '🎯', '🔥', '✨', '😎', '🤯']}) => {
 	usePoliceEmojis();
 	// 3.12 : tout est déjà là à l'image 0 (recettes/accroche.md)
 	const t = useT(), k = ressort(t, -0.4, 200, 12), k2 = ressort(t, -0.25), encre = choisir(palette)[3], pulse = 1 + 0.04 * Math.sin(t * 6);
@@ -190,7 +190,7 @@ export const IntroEmojis: React.FC<{total: number; defi?: string; theme?: string
 				{theme && <div style={{background: encre, color: '#fff', fontWeight: 800, fontSize: 36, letterSpacing: 4, textTransform: 'uppercase', padding: '12px 32px', borderRadius: 999, marginBottom: 34, transform: `scale(${k2})`}}>{theme}</div>}
 				<div style={{fontFamily: LILITA_E, fontSize: 112, color: '#fff', lineHeight: 1, textShadow: `0 9px 0 ${encre}`, opacity: Math.min(1, k * 1.6), width: 960}}>{defi || 'Tu fais'}</div>
 				<div style={{fontFamily: LILITA_E, fontSize: 300, lineHeight: 1, color: '#fff', marginTop: 6, textShadow: `0 16px 0 ${encre}`, transform: `scale(${Math.max(0.2, k) * pulse}) rotate(${(1 - k) * -10}deg)`}}>{total}/{total}<span style={{color: '#ffe14d'}}> ?</span></div>
-				<div style={{marginTop: 30, background: '#fff', color: encre, fontWeight: 800, fontSize: 46, padding: '14px 36px', borderRadius: 999, opacity: k2, transform: `translateY(${(1 - k2) * 30}px)`}}>{total} devinettes · {reflexion} secondes chacune</div>
+				{pique ? <PiqueDefi total={total} pique={pique} regle="" k={k2} fond="#fff" encre={encre} police={LILITA_E} /> : <div style={{marginTop: 30, background: '#fff', color: encre, fontWeight: 800, fontSize: 46, padding: '14px 36px', borderRadius: 999, opacity: k2, transform: `translateY(${(1 - k2) * 30}px)`}}>{total} devinettes · {reflexion} secondes chacune</div>}
 			</AbsoluteFill>
 		</AbsoluteFill>
 	);

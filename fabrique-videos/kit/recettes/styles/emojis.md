@@ -7,6 +7,8 @@ score en commentaire. Composants : `moteur/src/formats/emojis.tsx`. Exemple comp
 ## L'accroche (les 2 premières secondes)
 - Premier plan obligatoire : `<IntroEmojis total={N} theme="…" reflexion={3} />` (« Tu fais 5/5 ? »), N = le vrai nombre
   de devinettes. La première phrase de la voix dit le défi avec ses mots : « Tu fais 5 sur 5 avec des émojis ? ».
+- Sous le défi, une phrase vraie qui pique (`pique="Je parie que tu bloques à la 3"`, un piège annoncé, une vraie enquête des
+  `faits`) : la réponse est libre, il n'y a pas de chance au hasard à calculer (`recettes/accroche.md`).
 - L'ouverture tient en 2,5 s au plus (« Trois secondes chacune » est écrit, pas dit) ; la devinette 1 est à l'écran avant 3 s.
 - Jamais de pourcentage inventé (« 95 % des gens ratent la dernière »). « La dernière est la plus dure » se dit.
 

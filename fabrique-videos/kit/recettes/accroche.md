@@ -64,7 +64,19 @@ vraies qui piquent autant :
 - la difficulté qu'on a construite soi-même, et qui est donc vraie (la dernière question est la plus dure, et elle l'est) ;
 - le groupe nommé (une génération, un métier, une région, les gens qui ont fait telle chose) ;
 - le piège annoncé : une question où la réponse évidente est fausse, et la vidéo le dit ;
-- le score visible dès la première image (« N/N ? »), qui reste en haut pendant tout le jeu.
+- le score visible dès la première image (« N/N ? »).
+
+**Le pourcentage qui pique, et qui est vrai : la chance au hasard** (règle du propriétaire, 3.12 : « sur les défis, tu dois
+piquer avec tant de % »). Sous le défi « N/N ? » de chaque jeu, en grand, **la vraie chance d'avoir tout bon en répondant au
+hasard** : 5 questions à 3 choix = « Au hasard, tu as 0,4 % de chances d'avoir 5/5 » ; 10 vrai ou faux = 0,10 % ; 4 grilles de
+12 cases = « 1 chance sur 20 736 ». C'est un vrai calcul, pas un sondage inventé : le format le fait lui-même avec
+`chances={3}` (le nombre de réponses possibles, le même pour toutes les questions) ou `chances={[3, 3, 2, 4]}` (un par question,
+dans l'ordre), et `outils/verifier.py` le refait à partir des questions de la vidéo (un chiffre faux, à l'écran ou dans la
+voix, bloque). La voix le dit juste après le défi, comme verrou : « Tu fais 5 sur 5 ? Au hasard, tu as 0,4 % de chances. »
+(le chiffre dit est exactement celui de l'écran). Quand le calcul n'existe pas (les devinettes en émojis, dont la réponse est
+libre ; le jeu des différences), le défi porte une phrase vraie qui pique : `pique="…"` (une vraie enquête rangée dans
+`faits`, le piège annoncé, le pari « Je parie que tu bloques à la 4 », le groupe nommé). Le défi n'est jamais sans rien qui
+pique. Les pastilles de progression ont été retirées : le spectateur ne s'en soucie pas.
 
 ## 3. La pépite : on ne peut pas accrocher avec rien
 
@@ -151,10 +163,10 @@ belle image qui ne montre pas ce que dit la voix.
 **❓ Quiz (`quiz`).** Image 0 : le défi « N/N ? » déjà en entier (rien qui grossit depuis rien), le thème en étiquette. Écran :
 le défi, et sous lui une précision qui pique (la génération, le piège, « sans te tromper »). Phrase : le défi, à la deuxième
 personne, avec le vrai nombre de questions et le thème, en une phrase. Verrou : **la question 1 est à l'écran avant 2,5 s**
-et le compte à rebours tourne. Les points du jeu (une pastille par question) restent en haut pendant toute la vidéo.
-Leviers : orgueil, toi. Piège : un thème flou, une première question trop dure (il part vexé) ou une ouverture qui traîne.
+et le compte à rebours tourne. Sous le défi, la vraie chance au hasard (`chances`), dite aussi par la voix juste après le
+défi. Leviers : orgueil, toi. Piège : un thème flou, une première question trop dure (il part vexé) ou une ouverture qui traîne.
 
-**✅ Vrai ou faux (`vraifaux`).** Image 0 : le défi « N/N ? ». Phrase : le défi et le thème. Verrou : la première affirmation à
+**✅ Vrai ou faux (`vraifaux`).** Image 0 : le défi « N/N ? », avec sa vraie chance au hasard (`chances={2}`). Phrase : le défi et le thème. Verrou : la première affirmation à
 l'écran avant 2,5 s, **celle qui semble la plus fausse alors qu'elle est vraie**. Leviers : orgueil, renversement. Piège :
 une affirmation à moitié vraie, ou qu'on ne comprend pas à la première lecture.
 
@@ -210,7 +222,7 @@ impossible, vertige, toi. Piège : une question sans image.
 inquiétant, concret (un nombre, un lieu). Phrase : le plus inquiétant d'abord, dit bas, jamais la date d'abord. Verrou : le
 détail qui rend l'explication simple impossible. Leviers : frisson, curiosité. Piège : un adjectif qui fait peur sans fait.
 
-**🤔 Devine avec des émojis (`emojis`).** Image 0 : le défi « N/N ? » en entier. Phrase : le défi et la catégorie. Verrou : la
+**🤔 Devine avec des émojis (`emojis`).** Image 0 : le défi « N/N ? » en entier, avec sa phrase vraie qui pique (`pique`). Phrase : le défi et la catégorie. Verrou : la
 devinette 1 à l'écran avant 3 s. Leviers : orgueil. Piège : une première devinette trop dure.
 
 **🔴 Tu préfères… ? (`preferes`).** Image 0 : **le premier dilemme**, ses deux choix déjà à l'écran, de chaque côté.
@@ -238,7 +250,9 @@ consigne qui guide le regard. Leviers : orgueil, satisfaction. Piège : un défi
 écrite au tableau**. Phrase : la chose étonnante, dite par lui. Verrou : le « pourquoi » promis. Leviers : renversement,
 curiosité, toi. Piège : un « bonjour » du présentateur.
 
-**🔍 Trouve l'intrus (`intrus`).** Image 0 : la grille ou les deux scènes **déjà là**, et le défi « N/N ? ». Phrase : le défi,
+**🔍 Trouve l'intrus (`intrus`).** Image 0 : l'ouverture `<IntroIntrus>` (le défi « N/N ? » sur un fond de grille), avec la
+vraie chance au hasard (`chances` = le nombre de cases de chaque grille) ou, pour le jeu des différences, une phrase vraie
+qui pique (`pique`) ; la manche 1 à l'écran avant 3,5 s. Phrase : le défi,
 avec le vrai nombre de manches, et le temps. Verrou : le compte à rebours de la manche 1. Leviers : orgueil. Piège : une
 ouverture séparée qui retarde la première grille.
 

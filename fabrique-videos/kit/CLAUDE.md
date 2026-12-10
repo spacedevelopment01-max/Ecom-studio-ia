@@ -391,6 +391,9 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
 - Deux fichiers par vidéo : `texte.txt` (propre, pour les sous-titres) et `texte_joue.txt` (avec les indications de jeu entre
   crochets en anglais, ex. [deadpan], [shouting]). Varie le ton d'une vidéo à l'autre (`recettes/tons.md`).
 - Un mot mal prononcé s'écrit comme il se dit dans `texte_joue.txt` seulement (`recettes/prononciation.md`).
+- **Les défis piquent** (jeux : quiz, vrai ou faux, émojis, intrus) : sous « Tu fais N/N ? », la vraie chance d'avoir tout bon
+  au hasard (`chances`, calculée par le format et revérifiée par `outils/verifier.py`), dite par la voix juste après le défi ;
+  sans calcul possible, une phrase vraie qui pique (`pique`). Jamais un pourcentage de réussite inventé (`recettes/accroche.md`).
 - **Quiz et vrai ou faux** : le premier plan est toujours l'ouverture « Tu fais N/N ? » (`<IntroQuiz>`, voir `recettes/styles.md`),
   avec le vrai nombre de questions, et la voix le dit dès la première phrase.
 - **Devine avec des émojis** : même ouverture « Tu fais N/N ? » (`<IntroEmojis>`), avec le vrai nombre de devinettes ; jamais

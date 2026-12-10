@@ -117,12 +117,29 @@ describe("la recette, les consignes, les jeux et la page", () => {
     expect(c).not.toContain("accroches.txt");
     expect(lire("recettes/ecriture.md")).toContain("**Tout est dans `recettes/accroche.md`");
   });
-  it("les jeux : le défi en entier dès l'image 0, une pastille par question", () => {
+  it("les jeux : le défi en entier dès l'image 0, et sous lui ce qui pique (plus de pastilles)", () => {
     const q = lire("moteur/src/formats/quiz.tsx");
-    expect(q).toContain("export const PointsDefi");
+    expect(q).not.toContain("PointsDefi");
     expect(q).toContain("k = ressort(t, -0.4, 200, 12)");
-    expect(q.match(/<PointsDefi total=\{total\} actuelle=\{numero\} \/>/g)?.length).toBe(2);
+    expect(q).toContain("<PiqueDefi total={total} chances={chances} pique={pique}");
     expect(lire("moteur/src/formats/emojis.tsx")).toContain("k = ressort(t, -0.4, 200, 12)");
+    expect(lire("moteur/src/formats/emojis.tsx")).toContain("<PiqueDefi total={total} pique={pique}");
+    expect(lire("moteur/src/formats/intrus.tsx")).toContain("<PiqueDefi total={total} chances={chances} pique={pique}");
+    expect(lire("recettes/accroche.md")).toContain("**Le pourcentage qui pique, et qui est vrai : la chance au hasard**");
+  });
+  it("la chance au hasard : la même dans le moteur et dans le contrôle, recalculée à partir des questions", () => {
+    expect(lire("moteur/src/formats/base.tsx")).toContain("export const chanceAuHasard");
+    const py = (code: string) => spawnSync("python3", ["-c", `import sys;sys.path.insert(0,'outils');import verifier as V;${code}`], { cwd: KIT, encoding: "utf8" }).stdout.trim();
+    expect(py("print(V.chance_au_hasard([3]*5))")).toBe("0,4 %");
+    expect(py("print(V.chance_au_hasard([4]*3))")).toBe("2 %");
+    expect(py("print(V.chance_au_hasard([12]*4))")).toBe("1 chance sur 20 736");
+    const plans = `[0,3,()=> <IntroQuiz total={3} chances={3} />],[3,5,()=> <Quiz numero={1} choix={['a', 'b', "c'd"]} bonne={1} />],[5,7,()=> <Quiz choix={['a','b','c']} />],[7,9,()=> <VraiFaux affirmation="x" reponse={true} />]`;
+    const essai = (p: string, texte: string) => py(`import json;P=[];V.verifier_pique('quiz',${JSON.stringify(p)},${JSON.stringify(texte)},P);print(json.dumps(P,ensure_ascii=False))`);
+    expect(essai(plans, "x")).toContain("la chance au hasard est fausse");
+    const juste = plans.replace("chances={3}", "chances={[3,3,2]}");
+    expect(essai(juste, "Tu fais 3 sur 3 ? Au hasard, tu as 6 % de chances.")).toBe("[]");
+    expect(essai(juste, "Tu fais 3 sur 3 ? Au hasard, tu as 2 % de chances.")).toContain("la vraie chance au hasard est 6 %");
+    expect(essai(plans.replace(" chances={3}", ""), "x")).toContain("ne pique pas");
   });
   it("la page : la note du juge sur chaque accroche, et le « % qui restent » des résultats", () => {
     const p = lire("app/page.html");

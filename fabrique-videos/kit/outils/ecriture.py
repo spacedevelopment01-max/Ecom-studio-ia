@@ -137,7 +137,7 @@ def accroche(compte, v, d, F, style, apres_voix):
         P.append({'gravite': 'a_corriger', 'quoi': f'l’accroche dit « {VAGUE.search(p1).group(0)} » sans rien de concret (un nom, un chiffre, un lieu, un objet) : le fait doit faire le travail, pas l’adjectif'})
     elif not concret(p1) and style not in ('preferes', 'sms', 'miniserie'):
         P.append({'gravite': 'a_regarder', 'quoi': 'l’accroche n’a ni chiffre ni nom : vérifie qu’elle porte un élément concret'})
-    s = STAT_PUBLIC.search(deux)
+    s = STAT_PUBLIC.search(re.sub(r"(?i)\d+(,\d+)?\s*(%|pour ?cent) de chances?", '', deux))   # la vraie chance au hasard d'un jeu est permise (verifier.py la recalcule)
     if s:
         faits = json.dumps(v.get('faits') or [], ensure_ascii=False).lower()
         nombre = re.search(r'\d+(,\d+)?', s.group(0))

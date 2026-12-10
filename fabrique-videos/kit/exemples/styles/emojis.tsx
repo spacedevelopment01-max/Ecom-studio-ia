@@ -15,7 +15,7 @@ const M = [
 ];
 export const PLANS: [number, number, React.FC][] = [
 	// l'ouverture obligatoire (2,5 s au plus), avec le vrai nombre de devinettes
-	[0, 2.6, () => <IntroEmojis total={4} theme="Devine avec des émojis" reflexion={3} />],
+	[0, 2.6, () => <IntroEmojis total={4} theme="Devine avec des émojis" reflexion={3} pique="Je parie que tu bloques à la 3" />],
 	// une devinette par plan : les couleurs changent toutes seules d'une devinette à l'autre (palette = numero)
 	[2.6, 10.65, () => <Devinette numero={1} total={4} categorie="Un pays" consigne="Devine le pays !" {...M[0]} compteA={1.32} explication="Sushis, mont Fuji, cerisiers" />],
 	[10.65, 17.7, () => <Devinette numero={2} total={4} categorie="Un métier" consigne="Devine le métier !" {...M[1]} compteA={0.89} />],

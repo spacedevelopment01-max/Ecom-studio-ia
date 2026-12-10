@@ -133,7 +133,10 @@ si la clé existe.
   (« Tu fais 5/5 ? »), où N est **le vrai nombre de questions** de la vidéo. La première phrase de la voix le dit avec ses mots,
   sans détour : « Tu fais 5 sur 5 ? Trois secondes par question. » (variante permise : `defi="Personne ne fait"`, `defi="Tu tiens jusqu'à"`).
   Jamais de pourcentage inventé (« 95 % des gens se trompent ») : seulement s'il vient d'une vraie source citée.
-  Le contrôleur vérifie qu'elle est là et que N est juste.
+  **Sous le défi, ce qui pique (3.12)** : `chances={3}` (ou `{[3, 3, 2]}`, une valeur par question) affiche la vraie chance
+  d'avoir tout bon au hasard (« Au hasard, tu as 0,4 % de chances d'avoir 5/5 »), et la voix la dit juste après le défi ;
+  voir `recettes/accroche.md`, « L'orgueil, et la vérité ». Le contrôleur vérifie qu'elle est là, que N est juste et que la
+  chance est exacte.
 - **Quiz** : `<Quiz numero question choix={[…]} bonne={index} reflexion={3} compteA={fin de la question dans le plan} explication="…" />`,
   puis `<FinQuiz />` (« Combien tu en as eu ? Dis-le en commentaire »). La voix lit la question, **se tait pendant le compte à
   rebours** (un `pauses.json` de `reflexion` + 0,5 s après chaque question, voir CLAUDE.md), puis donne la réponse. Le

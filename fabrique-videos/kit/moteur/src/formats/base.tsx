@@ -34,6 +34,32 @@ export const Fond: React.FC<{palette?: string; motif?: boolean}> = ({palette = '
 export const Etiquette: React.FC<{texte: string; couleur?: string; fond?: string; taille?: number; style?: React.CSSProperties}> = ({texte, couleur = '#0b1020', fond = '#ffd23f', taille = 38, style}) => (
 	<div style={{display: 'inline-block', background: fond, color: couleur, fontFamily: INTER, fontWeight: 900, fontSize: taille, letterSpacing: 2, textTransform: 'uppercase', padding: `${taille * 0.32}px ${taille * 0.75}px`, borderRadius: 999, boxShadow: '0 10px 30px rgba(0,0,0,.35)', ...style}}>{texte}</div>
 );
+/** 3.12 (recettes/accroche.md) : la vraie chance d'avoir tout bon en répondant au hasard, calculée et jamais inventée.
+ *  `chances` = le nombre de réponses possibles, un pour toutes les questions ou un par question (3 choix, 2 pour vrai ou faux,
+ *  le nombre de cases d'une grille). outils/verifier.py refait le même calcul à partir des questions de la vidéo. */
+export const chanceAuHasard = (total: number, chances: number | number[]): string => {
+	const L = Array.isArray(chances) ? chances : Array.from({length: total}, () => chances);
+	const n = L.reduce((a, b) => a * b, 1), p = 100 / n;
+	if (p >= 1) return `${Math.round(p)} %`;
+	if (p >= 0.1) return `${p.toFixed(1).replace('.', ',')} %`;
+	if (p >= 0.01) return `${p.toFixed(2).replace('.', ',')} %`;
+	return `1 chance sur ${n.toLocaleString('fr-FR')}`;
+};
+/** ce qui pique sous le défi « N/N ? » : la vraie chance au hasard (`chances`), ou une phrase vraie qui pique (`pique` : une
+ *  vraie enquête rangée dans les faits, un piège annoncé, un pari) ; sinon la règle du jeu, en petit */
+export const PiqueDefi: React.FC<{total: number; chances?: number | number[]; pique?: string; regle: string; k: number; fond?: string; encre?: string; police?: string}> = ({total, chances, pique, regle, k, fond = '#ffd23f', encre = '#0b1020', police = INTER}) => {
+	const c = chances ? chanceAuHasard(total, chances) : null;
+	if (!c && !pique) return <div style={{marginTop: 34, fontWeight: 700, fontSize: 48, color: 'rgba(255,255,255,.9)', opacity: Math.max(0.3, k), transform: `translateY(${(1 - k) * 30}px)`}}>{regle}</div>;
+	return (
+		<div style={{marginTop: 34, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, opacity: Math.max(0.3, k), transform: `translateY(${(1 - k) * 30}px) rotate(-2deg)`}}>
+			{c && <div style={{fontFamily: INTER, fontWeight: 800, fontSize: 46, color: '#fff'}}>Au hasard, tu as</div>}
+			<div style={{background: fond, color: encre, fontFamily: police, fontWeight: 900, fontSize: c ? 84 : (pique!.length > 26 ? 50 : 62), lineHeight: 1.08, padding: '14px 40px', borderRadius: 26, maxWidth: 960, textWrap: 'balance', boxShadow: '0 14px 40px rgba(0,0,0,.4)'} as React.CSSProperties}>
+				{c ? (c.startsWith('1 chance') ? c : `${c} de chances`) : pique}
+			</div>
+			{c && <div style={{fontFamily: INTER, fontWeight: 800, fontSize: 46, color: '#fff'}}>d’avoir {total}/{total}</div>}
+		</div>
+	);
+};
 /** compte à rebours en anneau : de `duree` à 0, à partir de `debut` (secondes du plan) */
 /** le tic-tac d'un compte à rebours : un coup de bois par seconde (tic, tac, tic…), à partir de `debut` (secondes du plan),
  *  calé sur le chiffre qui change. Tous les comptes à rebours de Clap le jouent eux-mêmes : jamais un compte à rebours muet. */

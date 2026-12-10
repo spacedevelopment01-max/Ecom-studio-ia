@@ -19,7 +19,7 @@ const MER: ObjetScene[] = [
 ];
 export const PLANS: [number, number, React.FC][] = [
 	// l'ouverture obligatoire, avec le vrai nombre de manches
-	[0, 3.1, () => <IntroIntrus total={4} />],
+	[0, 3.1, () => <IntroIntrus total={4} pique="Je parie que tu bloques à la 4" />],
 	// facile : un autre animal du même endroit, grille 6 × 9
 	[3.1, 11.5, () => <GrilleIntrus numero={1} total={4} categorie="À la ferme" motif="🐑" intrus="🐐" colonnes={6} lignes={9} ligne={3} colonne={5} reflexion={3} compteA={3.09} />],
 	// moyen : le même émoji en miroir, grille 8 × 11

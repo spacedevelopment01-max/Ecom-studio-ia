@@ -4,7 +4,7 @@
 // Les temps sont ceux du plan (0 = début du plan). Recette : recettes/styles/intrus.md ; exemple : exemples/styles/intrus.tsx.
 import React from 'react';
 import {AbsoluteFill, useVideoConfig} from 'remotion';
-import {INTER, useT, ressort, entre, TicTac, SonJeu} from './base';
+import {INTER, useT, ressort, entre, TicTac, SonJeu, PiqueDefi} from './base';
 import {EmojiCouleur, FondEmojis, PALETTES_EMOJIS, POLICE_EMOJIS, usePoliceEmojis} from './emojis';
 
 const LILITA_I = 'Lilita, Inter, sans-serif';
@@ -339,7 +339,7 @@ export const Differences: React.FC<{decor: Decor; objets: ObjetScene[]; categori
 
 /** l'ouverture obligatoire (comme un quiz) : « Tu fais 4/4 ? », avec le vrai nombre de manches, dès l'image 0.
  *  Derrière, une loupe passe sur une grille floue : jamais un émoji d'une manche (ce serait un indice). */
-export const IntroIntrus: React.FC<{total: number; defi?: string; theme?: string; sous?: string; palette?: string}> = ({total, defi, theme = 'Trouve l’intrus', sous, palette = 'raisin'}) => {
+export const IntroIntrus: React.FC<{total: number; defi?: string; theme?: string; sous?: string; palette?: string; chances?: number | number[]; pique?: string}> = ({total, defi, theme = 'Trouve l’intrus', sous, palette = 'raisin', chances, pique}) => {
 	usePoliceEmojis();
 	const t = useT(), k = ressort(t, -0.3, 200, 12), k2 = ressort(t, -0.2), [, , , encre] = couleurs(palette), pulse = 1 + 0.04 * Math.sin(t * 6);
 	const lx = 540 + Math.sin(t * 1.3) * 300, ly = 1480 + Math.cos(t * 1.7) * 120;
@@ -356,7 +356,7 @@ export const IntroIntrus: React.FC<{total: number; defi?: string; theme?: string
 				<div style={{background: encre, color: '#fff', fontWeight: 800, fontSize: 36, letterSpacing: 4, textTransform: 'uppercase', padding: '12px 32px', borderRadius: 999, marginBottom: 34, transform: `scale(${Math.max(0.3, k2)})`}}>{theme}</div>
 				<div style={{fontFamily: LILITA_I, fontSize: 112, color: '#fff', lineHeight: 1, textShadow: `0 9px 0 ${encre}`, opacity: Math.max(0.4, Math.min(1, k * 1.6)), width: 960}}>{defi || 'Tu fais'}</div>
 				<div style={{fontFamily: LILITA_I, fontSize: 300, lineHeight: 1, color: '#fff', marginTop: 6, textShadow: `0 16px 0 ${encre}`, transform: `scale(${Math.max(0.3, k) * pulse}) rotate(${(1 - k) * -10}deg)`}}>{total}/{total}<span style={{color: '#ffe14d'}}> ?</span></div>
-				<div style={{marginTop: 30, background: '#fff', color: encre, fontWeight: 800, fontSize: 46, padding: '14px 36px', borderRadius: 999, opacity: Math.max(0.3, k2), transform: `translateY(${(1 - k2) * 30}px)`}}>{sous || `${total} manches · de plus en plus dur`}</div>
+				{chances || pique ? <PiqueDefi total={total} chances={chances} pique={pique} regle="" k={k2} fond="#fff" encre={encre} police={LILITA_I} /> : <div style={{marginTop: 30, background: '#fff', color: encre, fontWeight: 800, fontSize: 46, padding: '14px 36px', borderRadius: 999, opacity: Math.max(0.3, k2), transform: `translateY(${(1 - k2) * 30}px)`}}>{sous || `${total} manches · de plus en plus dur`}</div>}
 			</AbsoluteFill>
 			<div style={{position: 'absolute', left: lx - 90, top: ly - 90, transform: `rotate(${Math.sin(t * 2) * 10}deg)`, filter: 'drop-shadow(0 12px 10px rgba(0,0,0,.3))'}}><EmojiCouleur e="🔍" taille={180} /></div>
 		</AbsoluteFill>
