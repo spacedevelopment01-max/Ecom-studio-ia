@@ -565,6 +565,17 @@ def verifier_style(c, v, d, style, P):
         except Exception as x:
             P.append({'gravite': 'bloquant', 'quoi': f"illusion : contrôle impossible ({x}) ; lance outils/illusions/controle_illusion.py"})
 
+def verifier_fin(v, d, style, duree, P):
+    """3.17 (essai « poignee-portiere », le juge : « la question finale n'a aucun temps pour faire son effet ») : la dernière
+    phrase dite reste à l'image au moins 1,5 s avant la fin, le temps qu'elle fasse son effet"""
+    if style in SANS_VOIX or v.get('sans_voix'): return
+    mi = lire_json(d / 'minutage.json', {}) or {}
+    mots = [m for m in mi.get('mots') or [] if isinstance(m, dict) and str(m.get('w', '')).strip()]
+    if not mots: return
+    reste = duree - float(mots[-1].get('e') or 0)
+    if reste < 1.45:
+        P.append({'gravite': 'a_corriger', 'quoi': f'la dernière phrase finit {reste:.1f} s avant la fin : laisse la dernière image au moins 1,5 s après le dernier mot (« duree » de config.json et le dernier plan), le temps que la chute fasse son effet', 'moment': mmss(duree)})
+
 def main():
     a = sys.argv[1:]
     c, vid = a[a.index('--compte') + 1], a[a.index('--video') + 1]
@@ -616,6 +627,7 @@ def main():
     verifier_bruitages(d, style, P)
     verifier_sujet(v, d, P)
     P.extend(relances.controler(v, d, duree, apres=True))   # 3.17 : jamais plus de 12 s sans relance (outils/relances.py)
+    verifier_fin(v, d, style, duree, P)
     pl = planches(V, d, duree)
     r = {'date': time.strftime('%Y-%m-%d %H:%M'), 'fichier_mtime': os.stat(V).st_mtime, 'duree': round(duree, 1),
          'ok': not any(p['gravite'] in ('bloquant', 'a_corriger') for p in P), 'problemes': P, 'planches': pl}

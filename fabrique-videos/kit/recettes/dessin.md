@@ -22,6 +22,14 @@
 - **Le texte à l'écran se relit comme un inconnu** (depuis 3.17) : aucun double sens (« LA BOMBE DU SIÈCLE » : une vraie bombe,
   ou une grande nouvelle ?), jamais en contradiction avec ce que dit la voix au même moment (« ARRÊTÉ » à l'écran pendant
   « la police le laisse repartir »), aucune date ou aucun chiffre qui ne sert à rien.
+- **Rien ne se chevauche, rien ne se répète** (depuis 3.17, leçon du juge à 5 sur 10) : un titre n'est jamais posé sur
+  une étiquette, une fiche ou une enseigne ; aucune étiquette ni aucun texte utile dans le bas de l'écran où passent les
+  sous-titres (en dessous de 1250 sur 1920) ; le titre et le sous-titre ne disent jamais les mêmes mots en même temps ; un
+  titre ne se lit pas avec le sous-titre comme une seule phrase fausse (« ILS CHERCHENT LEUR FAMILLE » au-dessus de « Les
+  enquêteurs »). Un objet clé se reconnaît au premier coup d'œil : dessine-le avec le détail qui le dit (un emballage, une
+  marque de pliure, une étiquette), sinon il devient une forme. Un texte qui compte fait au moins 40 pixels de haut (sur
+  1920) : à la taille d'un téléphone, plus petit ne se lit pas. **La dernière image reste au moins 1,5 s après le dernier
+  mot** (`outils/verifier.py` le contrôle), le temps que la chute fasse son effet.
 - **Jamais une image pauvre** (depuis 3.17, leçon du juge : « là, je fais défiler ») : chaque plan a **un sujet net qui
   occupe au moins le tiers de l'écran**, bien contrasté sur son fond, et **soit un mouvement, soit un étonnement** (un
   détail qu'on n'attendait pas, un geste, un objet qui casse, un chiffre qui tombe). Une image qui ne fait qu'illustrer le

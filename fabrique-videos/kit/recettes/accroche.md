@@ -23,7 +23,10 @@ connaît ni la chaîne ni le sujet. Elle porte **la pépite** de la vidéo (poin
 chiffre, un lieu, un objet, une action précise). Elle ouvre une question que seule la fin ferme.
 
 **Le verrou (2 à 5 s).** C'est là que la plupart des gens repartent. La deuxième phrase donne **une deuxième raison de
-rester**, sans répondre à la première. Ses formes :
+rester**, sans répondre à la première. **Le verrou promet, il ne raconte pas** (depuis 3.17, leçon du juge à 5 sur 10 :
+« à 3 s, je sais déjà tout ») : jamais la réponse, la méthode ni la pièce décisive dans les 5 premières secondes ; chaque
+chose dite à 3 s est une relance de moins pour le milieu. Le plus fort retournement (qui il était vraiment, ce qui a
+vraiment tout décidé) arrive à sa place, annoncé par un « sauf que… ». Ses formes :
 - **l'enjeu qui monte** : la chose est encore plus grave, plus grande ou plus proche que ce qu'on croyait ;
 - **la promesse précise** : ce qu'on saura à la fin, dit en clair (le nom, le chiffre, le coupable), sans le dévoiler ;
 - **le compte** : combien d'indices, d'étapes, de questions ; le spectateur voit que c'est court et qu'il peut aller au bout ;
@@ -340,7 +343,11 @@ style (point 7).
   10, « elle ne fait jamais peur ») : dans les 3 à 5 premières secondes, l'ampleur se voit (une carte dont les points
   s'allument année après année, les dossiers qui s'empilent), sobrement, sans rien de sanglant ; une vidéo d'enquête
   sans frisson est une vidéo qu'on quitte. **La surprise la plus forte pour le spectateur** (souvent : qui l'a vraiment
-  livré, ou ce que ça change pour lui) **est promise dès l'accroche**, jamais gardée pour les dernières secondes.
+  livré, ou ce que ça change pour lui) **est promise dès l'accroche, sans être dite** (« ce n'est pas lui qui s'est trahi » promet ; « ses cousins l'ont
+livré » raconte), et tenue avant les dernières secondes. **L'image 0 fait peur, sobrement** : la menace se voit (le
+portrait-robot ou une archive libre, une silhouette dans la nuit, la pièce la plus forte en grand), dans des couleurs
+sombres et des ombres, jamais un dessin doux et propre de cours d'école ; le chiffre choc est à l'écran au moment même où
+la voix le dit.
 
 **🔬 Sciences et nature**
 - `science` : le fait qui contredit l'intuition, avec une preuve. Renversement, impossible.

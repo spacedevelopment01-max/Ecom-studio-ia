@@ -195,7 +195,7 @@ describe("Après les vidéos d'essai jugées", () => {
 // Clap 3.17 : la vidéo d'essai « Histoire à l'écran » (col Dyatlov, 5,5 sur 10)
 describe("Après l'essai « Histoire à l'écran »", () => {
   it("au centre, la phrase se coupe au sens, jamais sur un petit mot", () => {
-    const f = lire("moteur/src/Film.tsx");
+    const f = lire("moteur/src/groupes.ts");
     expect(f).toContain("const PETITS_MOTS = /^(de|du|des|");
     expect(f).toContain("while (k > 3 && PETITS_MOTS.test(");
   });
@@ -232,7 +232,7 @@ describe("Après l'essai « Top 5 »", () => {
     expect(lire("recettes/styles.md")).toContain("**Le sujet du\n  classement est écrit à l'écran dès 0 s**");
   });
   it("en bas aussi, jamais un mot seul en sous-titre", () => {
-    const f = lire("moteur/src/Film.tsx");
+    const f = lire("moteur/src/groupes.ts");
     expect(f).toContain("(g.length >= 2 && (/[,:;]$/.test(m.w) || pause))");
     expect(f).toContain("while (k > 2 && PETITS_MOTS.test(");
   });

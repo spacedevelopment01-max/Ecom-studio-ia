@@ -1,0 +1,54 @@
+// Clap 3.17 : leçons du juge au deuxième tour du coton-tige (5 sur 10), mises dans Clap pour toutes les vidéos.
+import { describe, it, expect } from "vitest";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { grouperMots } from "../fabrique-videos/kit/moteur/src/groupes";
+
+const KIT = path.join(__dirname, "..", "fabrique-videos", "kit");
+const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
+const mots = (s: string) => s.split(" ").map((w, i) => ({ w, s: i * 0.25, e: i * 0.25 + 0.2 }));
+const textes = (G: { w: string }[][]) => G.map((g) => g.map((m) => m.w).join(" "));
+
+describe("Les sous-titres se coupent au sens", () => {
+  it("le bout de phrase qui finit sur une virgule rejoint le groupe d'avant (« sont et » n'existe plus)", () => {
+    const G = textes(grouperMots(mots("Des cousins à lui y sont, et leur arbre mène à un seul homme."), "bas", 3));
+    expect(G).not.toContain("sont, et");
+    expect(G.some((t) => t.endsWith("sont,"))).toBe(true);
+    expect(G.every((t) => t.split(" ").length >= 2)).toBe(true);
+  });
+  it("« si : » reste avec ce qui le précède, jamais collé à « il est »", () => {
+    const G = textes(grouperMots(mots("Le mouchoir de sa poubelle, si: il est arrêté."), "bas", 3));
+    expect(G.some((t) => /^si: il/.test(t))).toBe(false);
+  });
+  it("au centre, la règle tient aussi", () => {
+    const G = textes(grouperMots(mots("Il ouvre la porte du grenier, et là, tout bascule."), "centre", 7));
+    expect(G.every((t) => !/^(et|là,)/.test(t) || t.split(" ").length >= 3)).toBe(true);
+  });
+});
+
+describe("La dernière image reste 1,5 s après le dernier mot", () => {
+  const essai = (fin: number, duree: number) => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-fin-"));
+    fs.writeFileSync(path.join(d, "minutage.json"), JSON.stringify({ duree, mots: [{ w: "ligne ?", s: fin - 0.3, e: fin }] }));
+    const code = `import sys, json, pathlib; sys.path.insert(0, 'outils'); import verifier
+P = []; verifier.verifier_fin({'style': 'dessin'}, pathlib.Path(${JSON.stringify(d)}), 'dessin', ${duree}, P); print(json.dumps(P))`;
+    return JSON.parse(execFileSync("python3", ["-c", code], { cwd: KIT, encoding: "utf8" }).trim().split("\n").pop()!);
+  };
+  it("0,7 s après la question finale : à corriger", () => {
+    expect(essai(31.0, 31.7)[0].quoi).toMatch(/au moins 1,5 s après le dernier mot/);
+  });
+  it("1,8 s : passe", () => {
+    expect(essai(31.0, 32.8)).toEqual([]);
+  });
+});
+
+describe("Les recettes le disent", () => {
+  it("le verrou promet sans raconter, l'image 0 fait peur, rien ne se chevauche", () => {
+    expect(lire("recettes/accroche.md")).toMatch(/Le verrou promet, il ne raconte pas/);
+    expect(lire("recettes/accroche.md")).toMatch(/promise dès l'accroche, sans être dite/);
+    expect(lire("recettes/dessin.md")).toMatch(/Rien ne se chevauche, rien ne se répète/);
+    expect(lire("app/serveur.mjs")).toMatch(/titre et sous-titre qui disent les mêmes mots/);
+  });
+});
