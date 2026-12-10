@@ -237,7 +237,7 @@ export function installer(ctx) {
 		for (const cpt of liste().comptes) {
 			const e = lire(cpt.id), pa = e.publication_auto || {};
 			for (const x of e.compilations || []) {
-				if (x.auto && pa.actif && pa.service === 'postforme' && !x.publication_auto && !x.publiee && x.fichier && x.publication) { try { await publierCompilation(cpt.id, x.id); } catch {} }
+				if (x.auto && pa.actif && e.pilote?.actif && pa.service === 'postforme' && !x.publication_auto && !x.publiee && x.fichier && x.publication) { try { await publierCompilation(cpt.id, x.id); } catch {} }
 			}
 			const suivis = [...Object.values(e.videos || {}).map((v) => ({v, type: 'video'})), ...(e.compilations || []).filter((x) => x.publication_auto).map((x) => ({v: x, type: 'compil'}))];
 			for (const {v, type} of suivis) {

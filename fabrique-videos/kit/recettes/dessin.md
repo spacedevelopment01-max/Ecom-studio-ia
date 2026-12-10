@@ -1,6 +1,6 @@
 # Dessiner une vidéo
 
-- Format 1080 × 1920, 30 images par seconde. Les sous-titres occupent la bande y ≈ 1395–1500 : **les personnages et objets
+- Format 1080 × 1920, 30 images par seconde. Les sous-titres occupent la bande y ≈ 1400–1510 (1290–1510 sur deux lignes, depuis 3.17) : **les personnages et objets
   importants restent au-dessus (y < 1350) ou nettement en dessous**. Les grands titres : `T(t, debut, 'TEXTE', taille, couleur, y)`
   avec y = 400 puis 560 ; taille ≤ 100 pour plus de 18 lettres (sinon le titre déborde).
 - Premier plan : `sansEntree`, titre visible dès l'image 0 (`T(t, -1, …)`).

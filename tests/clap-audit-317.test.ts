@@ -1,0 +1,82 @@
+// Clap 3.17, l'audit complet (fabrique-videos/AUDIT-CLAP.md) : ce qui a été corrigé après comparaison avec les meilleures
+// chaînes du monde, élément par élément.
+import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+
+const KIT = path.join(__dirname, "..", "fabrique-videos", "kit");
+const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
+const CH = new Function(lire("app/choix.js") + "\nreturn {CLAP_SUJETS, clapFamille};")();
+
+describe("B. Les repères mondiaux, thématique par thématique", () => {
+  const R = lire("recettes/reperes-thematiques.md");
+  it("chacune des 51 thématiques a sa ligne, et la recherche de la mise en route commence par là", () => {
+    const ids: string[] = CH.CLAP_SUJETS.map((s: string[]) => s[0]);
+    expect(ids.length).toBe(51);
+    for (const id of ids) expect(R, id).toContain("| `" + id + "` |");
+    expect(lire("recettes/demande.md")).toContain("**Lis d'abord `recettes/reperes-thematiques.md`**");
+  });
+  it("aucun chiffre sans source : chaque ligne qui cite un chiffre a un lien, ou dit qu'il n'y en a pas", () => {
+    for (const l of R.split("\n").filter((x) => /^\| `/.test(x))) {
+      if (/\d+([,.]\d+)? ?(M|millions|milliards|%)/.test(l)) expect(l, l.slice(0, 40)).toMatch(/https?:\/\/|Wikipédia|Guinness|The Tab|Revid|vendeur|Zack D\. Films|Thomasnet|Pew|à revérifier/);
+    }
+    expect(R).toContain("Jamais un de ces chiffres dans une vidéo ni dans un texte pour le client");
+  });
+});
+
+describe("N. Le parcours du client : la page conseille les choix qui font des vues", () => {
+  const P = lire("app/page.html");
+  it("1 à 3 sujets proches, 2 ou 3 styles, 1 vidéo par jour au départ", () => {
+    expect(P).toContain("Conseil : 1 à 3 sujets proches, pour qu’on sache tout de suite de quoi parle ta chaîne");
+    expect(P).toContain("Conseil : 2 ou 3 styles, pour qu’on reconnaisse ta chaîne au premier coup d’œil");
+    expect(P).toContain("je te conseille 1 par jour au départ, puis 2 quand tes vidéos sont toujours prêtes à temps");
+    expect(P).not.toContain("aucun : je mélange");
+  });
+  it("le conseil doux s'affiche au-delà de 3 sujets de plus de 2 familles, ou de 4 styles", () => {
+    const i = P.indexOf("function alerteDispersion"), j = P.indexOf("function texteEnvoi");
+    const f = new Function("clapFamille", P.slice(i, j) + "; return alerteDispersion;")(CH.clapFamille);
+    const L = CH.CLAP_SUJETS.map((s: string[]) => s[0]);
+    expect(f(["histoire", "mysteres", "crimes"], ["dessin"])).toEqual([]);
+    const loin = ["histoire", "science", "cuisine", "sport"].filter((x) => L.includes(x));
+    expect(f(loin, ["dessin"]).length).toBe(1);
+    expect(f(["histoire"], ["dessin", "quiz", "reel", "top", "sms"]).length).toBe(1);
+  });
+  it("le programme se prépare dès « Tourner ma chaîne », à une vidéo par jour", () => {
+    const S = lire("app/serveur.mjs");
+    const t = S.slice(S.indexOf("tourner_chaine(c, d) {"), S.indexOf("const VOIX_CHANGEE"));
+    expect(t).toContain("type: 'prolonger_programme', par_jour: 1");
+  });
+  it("les 3 premières idées montrent leur preuve, les styles à vraies images annoncent la clé Pixabay, et plus de « vidéos de 45 s »", () => {
+    expect(P).toContain("</button>${preuveIdee(x)}<button type=\"button\" class=\"garder\"");
+    expect(P).toContain("${besoinPixabay(id) ? '<span class=\"sans\">Clé Pixabay gratuite à coller</span>' : ''}");
+    expect(P).not.toContain("vidéos de 45 s");
+    expect(P).toContain("sec * 18 / 1000");
+    expect(P).toContain("<b>Il manque une voix à ta chaîne.</b> Installe la voix gratuite");
+  });
+});
+
+describe("G. Les sous-titres restent hors de la zone des réseaux", () => {
+  it("le bas du texte ne descend jamais sous 79 % de la hauteur, et 90 px de marge de chaque côté", () => {
+    const F = lire("moteur/src/Film.tsx");
+    expect(F).toContain("paddingBottom: 1920 - 1510");
+    expect(F).toContain("maxWidth: 900, lineHeight: 1.05");
+    expect(F).not.toContain("paddingTop: 1395");
+    expect(lire("outils/verifier.py")).toContain("BANDE_SOUS_TITRES = {'bas': (0.66, 0.80), 'petit': (0.76, 0.84)}");
+  });
+});
+
+describe("C. La mini-série : la scène se voit dès la première image", () => {
+  it("le générique est une petite pastille en haut à gauche, plus le nom en très grand", () => {
+    const M = lire("moteur/src/formats/miniserie.tsx");
+    const g = M.slice(M.indexOf("export const Generique"), M.indexOf("export const Heure"));
+    expect(g).toContain("ÉP. {EP.numero}");
+    expect(g).not.toContain("fontSize: 96");
+  });
+});
+
+describe("I. La vidéo longue assemblée toute seule ne part qu'avec Pilote allumé", () => {
+  it("sans Pilote, elle attend que le client la poste", () => {
+    expect(lire("app/auto.mjs")).toContain("if (x.auto && pa.actif && e.pilote?.actif && pa.service === 'postforme'");
+    expect(lire("app/page.html")).toContain("!(c.auto && E.offre === 'pilote' && E.publication_auto?.actif && E.pilote?.actif)");
+  });
+});

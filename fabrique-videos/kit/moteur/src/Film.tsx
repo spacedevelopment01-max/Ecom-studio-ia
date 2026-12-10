@@ -75,7 +75,7 @@ const SousTitres: React.FC = () => {
 		// petits sous-titres en bas (style « explication en 3D ») : blanc, le mot dit passe en jaune
 		const o = interpolate(t, [gr[0].s - 0.05, gr[0].s + 0.08], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 		return (
-			<AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'center', paddingTop: 1590}}>
+			<AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 1920 - 1580}}>
 				<div style={{opacity: o, textAlign: 'center', maxWidth: 900, lineHeight: 1.15}}>
 					{gr.map((m, i) => (
 						<span key={i} style={{fontFamily: 'Inter, sans-serif', fontWeight: 800, fontSize: 54, color: t >= m.s - 0.03 ? '#FFD23F' : '#ffffff', margin: '0 8px', display: 'inline-block', textShadow: '0 3px 0 rgba(0,0,0,0.55), 0 0 18px rgba(0,0,0,0.45)'}}>
@@ -88,8 +88,11 @@ const SousTitres: React.FC = () => {
 	}
 	const k = interpolate(t, [gr[0].s - 0.05, gr[0].s + 0.12], [0.75, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.back(2.5))});
 	return (
-		<AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'center', paddingTop: 1395}}>
-			<div style={{transform: `scale(${k})`, textAlign: 'center', maxWidth: 980, lineHeight: 1.05}}>
+		// 3.17 : le bas du texte ne descend jamais sous 1510 px (79 % de la hauteur) et il garde 90 px de chaque côté : en dessous et
+		// sur le bord droit, TikTok, Reels et Shorts posent le nom du compte, la légende et leurs boutons. Avant 3.17, un groupe
+		// sur deux lignes descendait jusqu'à 84 % et touchait la légende.
+		<AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 1920 - 1510}}>
+			<div style={{transform: `scale(${k})`, transformOrigin: '50% 100%', textAlign: 'center', maxWidth: 900, lineHeight: 1.05}}>
 				{gr.map((m, i) => (
 					<span key={i} style={{fontFamily: ID?.sous_titres.police === 'titre' ? POLICE_TITRE : 'Lilita', fontSize: 104, color: t >= m.s - 0.03 ? (ID?.sous_titres.dit || '#FFD23F') : '#ffffff', WebkitTextStroke: '20px #1a0f08', paintOrder: 'stroke fill', margin: '0 12px', display: 'inline-block', textShadow: '0 10px 0 rgba(0,0,0,0.35)'}}>
 						{m.w.replace(/[.,:]$/, '')}

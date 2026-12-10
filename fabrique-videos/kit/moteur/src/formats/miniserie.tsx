@@ -301,20 +301,17 @@ export const SousTitresSerie: React.FC<{y?: number}> = ({y = 1450}) => {
 };
 
 // ---------- le générique, l'heure, le rappel, la carte de suspense ----------
-/** le générique court : le nom de la série et « ÉPISODE N », là dès l'image 0, pendant que la première réplique est dite */
+/** le générique court (3.17) : une petite pastille « NOM DE LA SÉRIE · ÉP. N » en haut à gauche, là dès l'image 0, qui laisse
+ *  toute la scène visible (avant 3.17, le nom en très grand prenait tout le haut de l'écran pendant les 3 premières secondes) */
 export const Generique: React.FC<{fin?: number; couleur?: string}> = ({fin = 2.8, couleur = '#e8423f'}) => {
 	const t = useTA();
 	const sort = entreA(t, fin, fin + 0.35, 0, 1, Easing.in(Easing.cubic));
 	if (sort >= 1) return null;
-	const k = ressortA(t, 0.2, 220, 14);
+	const k = ressortA(t, 0.05, 220, 14);
 	return (
-		<div style={{position: 'absolute', left: 0, right: 0, top: 110, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, transform: `translateY(${-sort * 260}px)`, opacity: 1 - sort, pointerEvents: 'none'}}>
-			<div style={{fontFamily: CALADEA, fontStyle: 'italic', fontWeight: 700, fontSize: 96, lineHeight: 0.98, color: '#fff7e6', textAlign: 'center', padding: '0 70px', textWrap: 'balance', textShadow: '0 6px 0 rgba(0,0,0,.45), 0 0 40px rgba(0,0,0,.6)', letterSpacing: -1}}>{insec(EP.serie)}</div>
-			<div style={{display: 'flex', alignItems: 'center', gap: 16, transform: `scale(${0.7 + 0.3 * k})`}}>
-				<span style={{width: 70, height: 6, background: '#fff7e6', borderRadius: 3, opacity: 0.8}} />
-				<span style={{fontFamily: BRICOLAGE, fontWeight: 800, fontSize: 44, letterSpacing: 8, color: '#fff', background: couleur, padding: '8px 26px', borderRadius: 12, boxShadow: '0 8px 0 rgba(0,0,0,.35)'}}>ÉPISODE {EP.numero}</span>
-				<span style={{width: 70, height: 6, background: '#fff7e6', borderRadius: 3, opacity: 0.8}} />
-			</div>
+		<div style={{position: 'absolute', left: 48, top: 110, display: 'flex', alignItems: 'center', gap: 0, transform: `translateX(${-sort * 120}px) scale(${0.85 + 0.15 * k})`, transformOrigin: '0 50%', opacity: 1 - sort, pointerEvents: 'none', boxShadow: '0 8px 24px rgba(0,0,0,.45)', borderRadius: 14, overflow: 'hidden'}}>
+			<span style={{fontFamily: CALADEA, fontStyle: 'italic', fontWeight: 700, fontSize: 40, color: '#fff7e6', background: 'rgba(10,8,6,.72)', padding: '8px 18px', maxWidth: 640, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>{insec(EP.serie)}</span>
+			<span style={{fontFamily: BRICOLAGE, fontWeight: 800, fontSize: 32, letterSpacing: 3, color: '#fff', background: couleur, padding: '13px 16px'}}>ÉP. {EP.numero}</span>
 		</div>
 	);
 };

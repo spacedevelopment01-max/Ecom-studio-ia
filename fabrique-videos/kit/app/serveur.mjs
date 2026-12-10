@@ -1402,6 +1402,9 @@ const EXECUTEES = {
 				if (!e.idees.some((y) => y.id === id)) e.idees.unshift({...x, id});
 				e.demandes.push({type: 'nouvelle_video', idee: id, categorie: x.categorie || null, style: x.style || null, id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c, source: 'bande_annonce'});
 			}
+			// 3.17 : le programme se prépare tout de suite (une vidéo par jour pour démarrer), sans attendre que le client le trouve
+			if (!(e.plan || []).length && !e.demandes.some((x) => x.type === 'prolonger_programme' && P.clapPendante(x)))
+				e.demandes.push({type: 'prolonger_programme', par_jour: 1, id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c, source: 'tourner_chaine'});
 			const reste = (ba.premieres || []).length - P3.length;
 			return `« ${nom} » entre sur le plateau : ${P3.length > 1 ? `tes ${P3.length} premières vidéos sont` : 'ta première vidéo est'} en tournage.${reste > 0 ? ` ${reste > 1 ? 'Les deux autres idées t’attendent' : 'L’autre idée t’attend'} dans tes idées, pour plus tard.` : ''}`;
 		});

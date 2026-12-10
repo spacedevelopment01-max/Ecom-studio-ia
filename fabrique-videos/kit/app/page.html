@@ -1214,7 +1214,7 @@ const A = {
 	// la salle de montage
 	choisirAccroche: async (b) => {
 		const v = E.videos?.[b.dataset.id], i = Number(b.dataset.i); if (!v || i === choixAccroche(v)) return;
-		const j = await demander('choisir_accroche', {video: v.id, index: i}); if (!j.erreur) dire('Je réécris le texte et le story-board pour cette accroche. C’est gratuit.');
+		const j = await demander('choisir_accroche', {video: v.id, index: i}); if (!j.erreur) dire('Je réécris le texte et le déroulé pour cette accroche. C’est gratuit.');
 	},
 	payer: (b) => { G.confirme_payer = b.dataset.id; G.confirme_modal = b.dataset.modal === '1'; afficher(true); setTimeout(() => $('#payer_oui')?.focus(), 30); },
 	payerNon: () => { G.confirme_payer = null; afficher(true); },
@@ -1672,9 +1672,9 @@ function bandeaux() {
 	let s = '';
 	if (E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) s += `<div class="message craie"><b>Ton forfait Claude a atteint sa limite pour l’instant.</b> Je reprends tout seul à ${heureReprise()} : tes demandes attendent, rien n’est perdu ni payé en plus.</div>`;
 	if (E.lancee && !E.chaine?.existe && !Object.values(E.reseaux_crees || {}).some(Boolean)) s += `<div class="message">Ta chaîne n’existe pas encore sur les réseaux ? Je t’ai tout préparé : le nom, le pseudo, la présentation, et je dessine ta photo de profil et ta bannière. <a href="#coulisses/diffusion">Créer mes réseaux</a>.</div>`;
-	if (!E.cle?.enregistree && !E.voix_libre?.prete && !E.voix_gratuite) s += `<div class="message craie"><b>Ta clé ElevenLabs manque.</b> Sans elle, je ne peux ni faire écouter les voix ni enregistrer la voix de tes vidéos. <a href="#coulisses/argent">La coller dans les coulisses</a>.</div>`;
+	if (!E.cle?.enregistree && !E.voix_libre?.prete && !E.voix_gratuite) s += `<div class="message craie"><b>Il manque une voix à ta chaîne.</b> Installe la voix gratuite (un clic, rien à payer) dans <a href="#coulisses/videos">Coulisses › Tes vidéos › La voix</a>, ou colle ta clé ElevenLabs dans <a href="#coulisses/argent">Coulisses › Argent et clés</a>.</div>`;
 	if (E.maj?.disponible && !E.maj.travail) s += `<div class="message craie"><b>${E.maj.passage_pilote ? 'Clap Pilote est prêt à être installé.' : 'Une nouvelle version de Clap est prête (' + h(E.maj.derniere) + ').'}</b> <a href="#coulisses/aide">La voir</a></div>`;
-	const compil = (E.compilations || []).filter((c) => c.fichier && !c.publiee && !c.publication_auto && !(c.auto && E.offre === 'pilote' && E.publication_auto?.actif));
+	const compil = (E.compilations || []).filter((c) => c.fichier && !c.publiee && !c.publication_auto && !(c.auto && E.offre === 'pilote' && E.publication_auto?.actif && E.pilote?.actif));
 	if (compil.length) s += `<div class="message ok"><b>${compil.length > 1 ? compil.length + ' vidéos longues sont prêtes' : 'Ta vidéo longue « ' + h(compil[0].titre || '') + ' » est prête'}</b> à poster sur YouTube. <a href="#bobines">La voir</a></div>`;
 	return s;
 }
@@ -1772,7 +1772,7 @@ function semaine(L) {
 		<div class="ligne-k"><span>Prochaine diffusion</span><b>${venir ? `${h(quand(venir.diffusion.prevue))}<small>${h(venir.titre)}</small>` : prochainPlan ? `${h(quand(momentCreneau(prochainPlan.jour, prochainPlan.heure)))}<small>${h(prochainPlan.titre)} (prévue)</small>` : 'rien de prévu'}</b></div>
 		<div class="ligne-k"><span>Publiées cette semaine</span><b>${publiees} vidéo${publiees > 1 ? 's' : ''}</b></div>
 		<div class="ligne-k"><span>Pilote</span><b>${E.offre !== 'pilote' ? 'dans Clap Pilote' : p.actif ? '<span style="color:var(--vert)">en marche</span>' : 'arrêté, tu décides'}</b></div>
-		${reste !== null ? `<div class="ligne-k"><span>Crédits de voix ElevenLabs</span><b>${fr(reste)} caractères<small>environ ${Math.floor(reste / 1300)} vidéos de 45 s</small></b></div>` : ''}
+		${reste !== null ? `<div class="ligne-k"><span>Crédits de voix ElevenLabs</span><b>${fr(reste)} caractères<small>environ ${Math.floor(reste / 500)} vidéos courtes</small></b></div>` : ''}
 		${o && meilleur ? `<div class="ligne-k"><span>Objectif</span><b>${fr(meilleur)} / ${fr(o.cible)} abonnés</b></div>` : ''}
 	</div><div style="margin-top:14px"><div class="ligne-k" style="border:0;padding:0"><span>Voix payées ce mois-ci</span><b>${euros(dep)}${p.actif ? ' sur ' + euros(plaf) : ''}</b></div>${p.actif && plaf ? `<div class="jauge${dep >= plaf ? ' rouge' : ''}"><i style="width:${Math.min(100, (100 * dep) / plaf)}%"></i></div>` : ''}</div></div>`;
 }
@@ -1791,9 +1791,9 @@ V.miseEnRoute = () => {
 		<div class="facon"><div class="facon-titre"><h2 id="titre_phrase">En une phrase</h2><span class="note" id="aide_phrase">le thème et le ton de ta chaîne</span></div><textarea class="champ" id="phrase" data-g="phrase" rows="2" aria-labelledby="titre_phrase" aria-describedby="aide_phrase" placeholder="Par exemple : des histoires vraies et étonnantes du passé, racontées avec humour, pour tout le monde.">${h(val('phrase', ba?.phrase || ''))}</textarea></div>
 		<div class="ou" aria-hidden="true">ou</div>
 		${replie ? themesReplies() : `<div class="thematiques">
-			<div role="group" aria-labelledby="titre_styles" style="display:grid;gap:12px;min-width:0"><div class="facon-titre"><h2 id="titre_styles">Tes vidéos ressemblent à…</h2><span class="note">${nSt ? `${nSt} style${nSt > 1 ? 's' : ''} choisi${nSt > 1 ? 's' : ''} · touche une image pour l’enlever` : 'Un ou plusieurs styles : touche une image pour la choisir (aucun : je mélange)'}</span></div>
+			<div role="group" aria-labelledby="titre_styles" style="display:grid;gap:12px;min-width:0"><div class="facon-titre"><h2 id="titre_styles">Tes vidéos ressemblent à…</h2><span class="note">${nSt ? `${nSt} style${nSt > 1 ? 's' : ''} choisi${nSt > 1 ? 's' : ''} · touche une image pour l’enlever` : 'Conseil : 2 ou 3 styles, pour qu’on reconnaisse ta chaîne au premier coup d’œil (aucun : je choisis ceux qui vont avec tes sujets)'}</span></div>
 			${cartesStyles()}</div>
-			<div role="group" aria-labelledby="titre_sujets" style="display:grid;gap:12px;min-width:0"><div class="facon-titre"><h2 id="titre_sujets">Ta chaîne parle de…</h2><span class="note">${nCat ? `${nCat} choisi${nCat > 1 ? 's' : ''} (${CLAP_SUJETS_MAX} au plus)` : `${CLAP_SUJETS.length} sujets : choisis-en jusqu’à ${CLAP_SUJETS_MAX} (aucun : je pars de ta phrase ou de tes styles)`}</span></div>
+			<div role="group" aria-labelledby="titre_sujets" style="display:grid;gap:12px;min-width:0"><div class="facon-titre"><h2 id="titre_sujets">Ta chaîne parle de…</h2><span class="note">${nCat ? `${nCat} choisi${nCat > 1 ? 's' : ''} (${CLAP_SUJETS_MAX} au plus)` : `${CLAP_SUJETS.length} sujets. Conseil : 1 à 3 sujets proches, pour qu’on sache tout de suite de quoi parle ta chaîne (${CLAP_SUJETS_MAX} au plus ; aucun : je pars de ta phrase ou de tes styles)`}</span></div>
 			${choixSujets('depart')}</div>
 			<div class="reglage"><p class="note">Le ton</p>${pucesTons()}</div>
 			<label class="ch" for="nom_existant">Tu as déjà une chaîne ? Son nom exact, tel qu’il apparaît sur YouTube ou TikTok<input class="champ" id="nom_existant" data-g="nom_existant" value="${h(val('nom_existant', ''))}" placeholder="Laisse vide pour une nouvelle chaîne" autocomplete="off"></label>
@@ -1844,7 +1844,7 @@ function annonce(ba) {
 		<div style="display:grid;gap:16px;align-content:start;min-width:0">
 			<div><span class="retouche">Je te propose 3 vidéos · tourne-les toutes, ou seulement une ou deux · clique sur une couverture pour une autre idée</span>
 				<div class="affiches" style="margin-top:10px">${(ba.premieres || []).slice(0, 3).map((x, k) => { const p = enCours().find((d) => d.type === 'bande_annonce' && d.partie === 'idee' && Number(d.index) === k), garde = gardees(ba).includes(k);
-					return `<div class="affiche-bloc${garde ? '' : ' laissee'}"><button type="button" class="affiche" data-a="refaireBande" data-partie="idee" data-i="${k}" ${p ? 'disabled' : ''} aria-label="Couverture : ${h(x.titre)}. Clique pour une autre idée"><span class="im">${p ? '<span class="plaque grande"><span><span class="spin" style="margin:0 auto 8px"></span>Je cherche une autre idée…</span></span>' : x.couverture ? `<img src="${fichier(x.couverture)}" alt="">` : `<span class="plaque grande">${h(x.accroche || x.titre)}</span>`}<span class="autre">Une autre idée</span></span><small>${h(nomStyle(x.style))}</small><b>${h(x.titre)}</b>${x.accroche ? `<span class="acc">« ${h(x.accroche)} »</span>` : ''}</button><button type="button" class="garder" data-a="garderPremiere" data-i="${k}" aria-pressed="${garde}">${garde ? '✓ Je la tourne' : 'Je ne la tourne pas'}</button></div>`; }).join('') || `<div style="grid-column:1/-1"><button type="button" class="btn btn-discret btn-petit" data-a="refaireBande" data-partie="idees" ${part('idees') ? 'disabled' : ''}>${part('idees') ? 'Je cherche tes 3 premières vidéos…' : 'Propose-moi mes 3 premières vidéos'}</button></div>`}</div></div>
+					return `<div class="affiche-bloc${garde ? '' : ' laissee'}"><button type="button" class="affiche" data-a="refaireBande" data-partie="idee" data-i="${k}" ${p ? 'disabled' : ''} aria-label="Couverture : ${h(x.titre)}. Clique pour une autre idée"><span class="im">${p ? '<span class="plaque grande"><span><span class="spin" style="margin:0 auto 8px"></span>Je cherche une autre idée…</span></span>' : x.couverture ? `<img src="${fichier(x.couverture)}" alt="">` : `<span class="plaque grande">${h(x.accroche || x.titre)}</span>`}<span class="autre">Une autre idée</span></span><small>${h(nomStyle(x.style))}</small><b>${h(x.titre)}</b>${x.accroche ? `<span class="acc">« ${h(x.accroche)} »</span>` : ''}</button>${preuveIdee(x)}<button type="button" class="garder" data-a="garderPremiere" data-i="${k}" aria-pressed="${garde}">${garde ? '✓ Je la tourne' : 'Je ne la tourne pas'}</button></div>`; }).join('') || `<div style="grid-column:1/-1"><button type="button" class="btn btn-discret btn-petit" data-a="refaireBande" data-partie="idees" ${part('idees') ? 'disabled' : ''}>${part('idees') ? 'Je cherche tes 3 premières vidéos…' : 'Propose-moi mes 3 premières vidéos'}</button></div>`}</div></div>
 			<div><div class="onglets" role="tablist" aria-label="Présentation de la chaîne">${['youtube', 'tiktok', 'instagram'].map((x) => `<button type="button" role="tab" aria-selected="${x === r}" data-a="ongletBio" data-r="${x}">${{youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram'}[x]}</button>`).join('')}</div>
 				<div class="presentation"><label class="sr" for="bio">Présentation de la chaîne</label><textarea class="champ" id="bio" data-g="bio_${r}" rows="3" maxlength="${Math.max(BIO_MAX[r], bio.length)}" oninput="const c=document.getElementById('bio_n');if(c){const n=this.value.length;c.textContent=n+'/${BIO_MAX[r]} caractères'+(n>${BIO_MAX[r]}?' : trop long pour ${NOM_BIO[r]}':'');c.style.color=n>${BIO_MAX[r]}?'#ff6b6b':''}">${h(bio)}</textarea>
 				<div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="bio">Copier</button><small class="note" id="bio_n" ${bio.length > BIO_MAX[r] ? 'style="color:#ff6b6b"' : ''}>${bio.length}/${BIO_MAX[r]} caractères${bio.length > BIO_MAX[r] ? ` : trop long pour ${NOM_BIO[r]}` : ''}</small><small class="note">Tu peux la retoucher directement ici.</small></div></div></div>
@@ -1870,7 +1870,7 @@ function raisonSujet(id, styles = stylesChoisis()) {
 const imageStyle = (id, emoji) => (IMAGE_STYLE.has(id) ? `<img src="/images/styles/${id}.jpg" alt="" width="240" height="427" loading="lazy" decoding="async">` : `<span class="plaque grande"><span style="font-size:40px">${h(emoji || '🎬')}</span></span>`);
 /** « Tes vidéos ressemblent à… » : une carte par style, avec une vraie image de vidéo Clap (images/styles/<id>.jpg) */
 const cartesStyles = () => `<div class="themes">${STYLES.map(([id, emoji, n, d]) => { const on = (E.styles || []).includes(id), r = raisonStyle(id), sans = clapSansSujet(id);
-	return `<button type="button" class="theme${r ? ' estompe' : ''}" data-a="basculerStyle" data-v="${id}" aria-pressed="${on}"><span class="im">${imageStyle(id, emoji)}<span class="coche" aria-hidden="true">✓</span>${sans ? '<span class="sans">Pas besoin de thématique</span>' : ''}${on ? '<span class="choisie" aria-hidden="true">Choisi</span>' : ''}</span><b>${h(n)}</b><small class="${r ? 'raison' : ''}">${h(r || d)}</small></button>`; }).join('')}</div>`;
+	return `<button type="button" class="theme${r ? ' estompe' : ''}" data-a="basculerStyle" data-v="${id}" aria-pressed="${on}"><span class="im">${imageStyle(id, emoji)}<span class="coche" aria-hidden="true">✓</span>${sans ? '<span class="sans">Pas besoin de thématique</span>' : ''}${besoinPixabay(id) ? '<span class="sans">Clé Pixabay gratuite à coller</span>' : ''}${on ? '<span class="choisie" aria-hidden="true">Choisi</span>' : ''}</span><b>${h(n)}</b><small class="${r ? 'raison' : ''}">${h(r || d)}</small></button>`; }).join('')}</div>`;
 /** un sujet : un simple bouton (un symbole, son nom, sa petite phrase, ou pourquoi il est estompé) */
 const boutonSujet = (id) => { const c = cat(id), on = (E.categories || []).includes(id), r = raisonSujet(id);
 	return `<button type="button" class="sujet${r ? ' estompe' : ''}" data-a="basculerCat" data-v="${id}" aria-pressed="${on}"><span class="ic" aria-hidden="true">${symbole(id)}</span><span style="min-width:0"><b>${h(c[1])}</b><small class="${r ? 'raison' : ''}">${h(r || c[2])}</small></span></button>`; };
@@ -1887,7 +1887,7 @@ function choixSujets(ctx) {
 /** les sujets choisis, en haut : touche-en un pour l'enlever */
 function lignePris() {
 	const L = sujetsChoisis();
-	if (!L.length) return `<span class="note">Rien de choisi pour l’instant : touche un sujet ci-dessous, jusqu’à ${CLAP_SUJETS_MAX}.</span>`;
+	if (!L.length) return `<span class="note">Rien de choisi pour l’instant : touche un sujet ci-dessous (1 à 3 sujets proches, c’est ce que je te conseille).</span>`;
 	return L.map((id) => { const r = raisonSujet(id); return `<button type="button" class="pris${r ? ' estompe' : ''}" data-a="enleverCat" data-v="${id}" title="${h(r || 'Enlever')}" aria-label="Enlever ${h(cat(id)[1])}${r ? ' (' + h(r) + ')' : ''}"><span aria-hidden="true">${symbole(id)}</span>${h(cat(id)[1])}<i aria-hidden="true">✕</i></button>`; }).join('')
 		+ (L.length > CLAP_SUJETS_MAX ? `<span class="note">Tu en as ${L.length} : enlève-en pour revenir à ${CLAP_SUJETS_MAX} avant d’en ajouter.</span>` : '');
 }
@@ -1932,12 +1932,20 @@ function alertesChoix(cats, styles) {
 		: styles.every((y) => clapSansSujet(y)) ? `⚠ « ${h(cat(x.sujet)[1])} » : tes styles n’ont pas besoin de thématique, je ne m’en servirai pas avec eux.`
 		: `⚠ « ${h(cat(x.sujet)[1])} » ne va avec aucun de tes styles : je ne les mélangerai pas.`);
 }
+/** 3.17 : un conseil doux (jamais un refus) quand la chaîne part dans trop de directions : plus de 3 sujets venus de plus de
+ *  2 familles, ou plus de 4 styles. Une chaîne qu'on reconnaît tout de suite garde mieux ceux qui la découvrent. */
+function alerteDispersion(cats, styles) {
+	const A = [], familles = new Set(cats.map((c) => clapFamille(c)).filter(Boolean));
+	if (cats.length > 3 && familles.size > 2) A.push(`Conseil : ${cats.length} sujets de ${familles.size} familles différentes, c’est beaucoup pour une chaîne qui démarre. 1 à 3 sujets proches, et on sait tout de suite de quoi elle parle.`);
+	if (styles.length > 4) A.push(`Conseil : ${styles.length} styles, c’est beaucoup. Avec 2 ou 3, on reconnaît ta chaîne au premier coup d’œil.`);
+	return A;
+}
 function texteEnvoi(d) {
 	const court = (L) => (L.length > 3 ? L.slice(0, 3).join(', ') + ` et ${L.length - 3} autre${L.length > 4 ? 's' : ''}` : L.join(', '));
 	const st = d.styles.length ? `${d.styles.length} style${d.styles.length > 1 ? 's' : ''} : <b>${h(court(d.styles.map(nomStyle)))}</b>` : '';
 	const th = d.cats.length ? `${d.cats.length} thématique${d.cats.length > 1 ? 's' : ''} : <b>${h(court(d.cats.map((c) => cat(c)[1])))}</b>` : '';
 	const choix = [st, th].filter(Boolean).join(' · ');
-	const alertes = alertesChoix(d.cats, d.styles).map((a) => `<span class="alerte-choix">${a}</span>`).join('');
+	const alertes = [...alertesChoix(d.cats, d.styles), ...alerteDispersion(d.cats, d.styles)].map((a) => `<span class="alerte-choix">${a}</span>`).join('');
 	if (d.phrase.length >= 8) return (choix ? `Ta phrase · ${choix}` : '<b>Ta phrase</b>. Tu peux aussi choisir des styles et des thématiques.') + alertes;
 	if (choix) return (d.phrase ? `${choix}, avec ta phrase` : choix) + alertes;
 	return d.phrase ? 'Écris un peu plus (une phrase), ou choisis au moins un style ou une thématique.' : 'Écris ta phrase, ou choisis au moins un style ou une thématique.';
@@ -1996,7 +2004,7 @@ function accroches(v, actif) {
 }
 function storyboard(v) {
 	const T = v.texte || []; if (!T.length) return '';
-	return `<div class="bloc"><h2>Le story-board <small>${T.length} plan${T.length > 1 ? 's' : ''}${v.duree ? ' · ' + h(dureeTxt(v)) : ''}</small></h2><div class="storyboard" tabindex="0" aria-label="Story-board : ce qu’on voit, et la phrase dite sous chaque image">${T.map((p, i) => `<figure class="plan"><div class="im">${p.apercu ? `<img src="${fichier(p.apercu)}" alt="" loading="lazy">` : `<span class="plaque">${h(p.image || '')}</span>`}<span class="tc">${String(i + 1).padStart(2, '0')}${p.t !== undefined ? ' · ' + h(p.t) + ' s' : ''}</span></div><figcaption><p>${h(p.phrase)}</p></figcaption></figure>`).join('')}</div></div>`;
+	return `<div class="bloc"><h2>Le déroulé <small>${T.length} plan${T.length > 1 ? 's' : ''}${v.duree ? ' · ' + h(dureeTxt(v)) : ''}</small></h2><div class="storyboard" tabindex="0" aria-label="Le déroulé : ce qu’on voit, et la phrase dite sous chaque image">${T.map((p, i) => `<figure class="plan"><div class="im">${p.apercu ? `<img src="${fichier(p.apercu)}" alt="" loading="lazy">` : `<span class="plaque">${h(p.image || '')}</span>`}<span class="tc">${String(i + 1).padStart(2, '0')}${p.t !== undefined ? ' · ' + h(p.t) + ' s' : ''}</span></div><figcaption><p>${h(p.phrase)}</p></figcaption></figure>`).join('')}</div></div>`;
 }
 function faits(v) {
 	const F = v.faits; if (!F || (Array.isArray(F) && !F.length)) return '';
@@ -2010,7 +2018,7 @@ function salleVoix(v, titre) {
 	const nomVoix = nomVoixVideo(v);
 	if (gratuite) {
 		const sec = (DUREES.find((d) => d[0] === (v.duree || E.duree_videos || 'courte')) || DUREES[1])[3], t = tempsVoix(sec);
-		let g = `<div class="decision-tete"><span class="sur">Décision <b>1</b> sur 2 · la voix</span>${titre}<p>Le texte est écrit et les faits sont vérifiés. Regarde le story-board, choisis l’accroche qui te donne envie de cliquer, puis lance la voix : elle est gratuite.</p></div>`;
+		let g = `<div class="decision-tete"><span class="sur">Décision <b>1</b> sur 2 · la voix</span>${titre}<p>Le texte est écrit et les faits sont vérifiés. Regarde le déroulé, choisis l’accroche qui te donne envie de cliquer, puis lance la voix : elle est gratuite.</p></div>`;
 		if (p?.cls === 'pil') g += `<div class="message ok">Pilote est en marche : il va fabriquer cette voix à ta place.</div>`;
 		if (dp?.statut === 'erreur') g += `<div class="message err"><b>La voix n’a pas pu se faire.</b> ${h(dp.reponse || '')}</div>`;
 		g += accroches(v, true) + storyboard(v) + faits(v);
@@ -2022,7 +2030,7 @@ function salleVoix(v, titre) {
 		if (!E.voix_libre?.prete) g += `<div class="message craie" style="margin-top:10px">Ta voix est une voix gratuite : installe-la une fois sur ton ordinateur, et je fabrique la voix de cette vidéo.</div>${blocVoixGratuite(true)}`;
 		return g + changement(v, 'Avant la voix, changer un mot ne prend que le temps de la refaire.');
 	}
-	let s = `<div class="decision-tete"><span class="sur">Décision <b>1</b> sur 2 · la voix</span>${titre}<p>Le texte est écrit et les faits sont vérifiés. Regarde le story-board, choisis l’accroche qui te donne envie de cliquer, puis paie la voix. Changer un mot maintenant ne coûte rien ; après la voix, si.</p></div>`;
+	let s = `<div class="decision-tete"><span class="sur">Décision <b>1</b> sur 2 · la voix</span>${titre}<p>Le texte est écrit et les faits sont vérifiés. Regarde le déroulé, choisis l’accroche qui te donne envie de cliquer, puis paie la voix. Changer un mot maintenant ne coûte rien ; après la voix, si.</p></div>`;
 	if (p?.cls === 'plaf') s += `<div class="message err"><b>Plafond atteint.</b> Pilote a déjà engagé ${euros(clapEngage(E, E.depenses))} sur ${euros(E.pilote?.plafond_mois)} ce mois-ci : cette voix t’attend. Paie-la toi-même, ou relève le plafond dans les <a href="#coulisses/argent">coulisses</a>.</div>`;
 	else if (p?.cls === 'pil') s += `<div class="message ok">Pilote est en marche : il va payer cette voix à ta place (elle entre dans ton plafond).</div>`;
 	if (dp?.statut === 'erreur') s += `<div class="message err"><b>La voix n’a pas pu se faire.</b> ${h(dp.reponse || '')} Je ne la relance pas toute seule.</div>`;
@@ -2297,7 +2305,7 @@ V.programme = () => {
 		<label class="ch" style="grid-auto-flow:column;align-items:center">Par jour<select class="champ" data-g="par_jour" data-redessine style="width:auto;padding:7px 10px">${[1, 2, 3, 4, 5, 6].map((n) => `<option ${n === parJour ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
 		<button type="button" class="btn btn-ligne btn-petit" data-a="prolonger">${(E.plan || []).length ? 'Prolonger d’un mois' : 'Préparer mon programme'}</button></div>`);
 	s += attente('prolonger_programme');
-	if (!(E.plan || []).length) s += `<div class="message craie"><b>Ton programme est vide.</b> Je te prépare un mois de vidéos (${parJour} par jour, aux meilleures heures pour commencer ; tu peux en choisir jusqu’à 6 par jour avec « Par jour », juste au-dessus), dans les catégories et les styles de ta chaîne. Chaque vidéo garde ses deux décisions : la voix et la publication.</div>`;
+	if (!(E.plan || []).length) s += `<div class="message craie"><b>Ton programme est vide.</b> Je te prépare un mois de vidéos (${parJour} par jour, aux meilleures heures pour commencer ; je te conseille 1 par jour au départ, puis 2 quand tes vidéos sont toujours prêtes à temps ; tu peux en choisir jusqu’à 6 par jour avec « Par jour », juste au-dessus), dans les catégories et les styles de ta chaîne. Chaque vidéo garde ses deux décisions : la voix et la publication.</div>`;
 	s += `<p class="note">${ALTERNER} Si deux se suivent dans ta grille, je te le signale ; c’est toi qui choisis.</p>`;
 	s += `<div class="legende"><span><i style="background:var(--vert)"></i>diffusée ou programmée</span><span><i style="background:var(--craie)"></i>t’attend</span><span><i style="background:var(--doux)"></i>en tournage</span><span><i style="background:var(--cobalt)"></i>prévue, pas encore commencée</span></div>`;
 	let g = '<div class="coin"></div>' + jours.map((j) => { const d = dateDuJour(j); return `<div class="jour${j === j0 ? ' auj' : ''}${j < j0 ? ' passe' : ''}"><b>${JOURS_C[d.getDay()]}</b><span>${j === j0 ? 'aujourd’hui' : d.toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'})}</span></div>`; }).join('');
@@ -2430,7 +2438,7 @@ V.bobines = () => {
 	const co = G.coches || new Set();
 	s += `<div class="panneau assembler"><div style="min-width:0;flex:1 1 300px"><h2>Une vidéo longue pour YouTube</h2><p class="sous">${G.assembler ? (co.size < 2 ? 'Coche au moins 2 vidéos finies. Avec 8 vidéos ou plus, la vidéo dépasse 8 minutes (YouTube y place des publicités).' : `${co.size} vidéos choisies : je les assemble avec un chapitre par histoire et un titre qui accroche toute la série. Gratuit.`) : 'J’assemble tes vidéos finies en une vidéo de plusieurs minutes, avec un chapitre par histoire. Gratuit : aucune nouvelle voix.'}</p></div>
 		<div class="rangee">${G.assembler ? `<select class="champ" style="width:auto" data-g="compil_format"><option value="horizontal">Format YouTube (horizontal)</option><option value="vertical" ${val('compil_format', '') === 'vertical' ? 'selected' : ''}>Format vertical</option></select><button type="button" class="btn btn-craie btn-petit" data-a="assembler" ${co.size < 2 ? 'disabled' : ''}>Assembler ${co.size >= 2 ? 'ces ' + co.size + ' vidéos' : ''}</button>` : ''}<button type="button" class="btn btn-ligne btn-petit" data-a="modeAssembler">${G.assembler ? 'Annuler' : 'Choisir les vidéos'}</button></div>
-		<label class="bascule" style="flex-basis:100%;font-weight:500;font-size:14px">Faire toute seule une vidéo longue dès que j’ai 8 minutes de vidéos finies dans le même thème${E.offre === 'pilote' ? ' (avec la publication automatique, elle part sur YouTube le lendemain)' : ' (tu la postes toi-même sur YouTube)'}<input type="checkbox" ${E.compilations_auto === false ? '' : 'checked'} onchange="poster('/api/preference',{cle:'compilations_auto',valeur:this.checked})"></label>
+		<label class="bascule" style="flex-basis:100%;font-weight:500;font-size:14px">Faire toute seule une vidéo longue dès que j’ai 8 minutes de vidéos finies dans le même thème${E.offre === 'pilote' ? ' (avec Pilote allumé et la publication automatique, elle part sur YouTube le lendemain ; sinon, tu la postes toi-même)' : ' (tu la postes toi-même sur YouTube)'}<input type="checkbox" ${E.compilations_auto === false ? '' : 'checked'} onchange="poster('/api/preference',{cle:'compilations_auto',valeur:this.checked})"></label>
 		<div style="flex-basis:100%">${attente('compilation')}</div></div>`;
 	const C = (E.compilations || []).slice().reverse();
 	if (C.length) s += `<div class="longues">${C.map((c) => `<div class="panneau longue"><div>${c.fichier ? `<video controls preload="metadata" src="${fichier(c.fichier)}" ${c.couverture ? `poster="${fichier(c.couverture)}"` : ''}></video>` : '<div class="vide">J’assemble…</div>'}</div><div style="display:grid;gap:10px;min-width:0"><h3>${h(c.titre || 'Vidéo longue')}${c.auto ? ' <span class="puce">faite toute seule</span>' : ''}</h3><p class="note">${h(c.duree || '')} · ${(c.videos || []).length} vidéos</p>${etatCompil(c)}
@@ -2549,7 +2557,7 @@ function panneauSupprimerChaine() {
 		<div class="rangee" style="justify-content:flex-end"><button type="button" class="btn btn-discret btn-petit" data-a="supprimerChaine">Supprimer « ${h(n)} »</button></div>`}${deCote}</div>`;
 }
 /** le prix d'une voix ElevenLabs pour une vidéo de la durée choisie */
-const prixVoixVideo = () => { const sec = (DUREES.find((d) => d[0] === (E.duree_videos || 'courte')) || DUREES[1])[3]; return Math.max(0.05, sec * 21 / 1000 * (E.prix_1000 || 0.3)); };
+const prixVoixVideo = () => { const sec = (DUREES.find((d) => d[0] === (E.duree_videos || 'courte')) || DUREES[1])[3]; return Math.max(0.05, sec * 18 / 1000 * (E.prix_1000 || 0.3)); };
 /** les voix proposées, rangées : les gratuites d'abord, puis celles d'ElevenLabs (payantes) */
 /* ---------- L'atelier du personnage (style « Le présentateur ») : le client compose son présentateur, réglage par réglage,
    avec un aperçu qui parle et cligne des yeux ; ou Clap lui en propose 3 d'après son idée. Le dessin est le même que
@@ -3039,7 +3047,7 @@ function coulArgent() {
 		<div class="cle"><span>Pixabay (les vraies images, gratuit)</span>${E.cle_pixabay?.enregistree ? '<span class="ok">enregistrée</span>' : '<span class="non">à coller</span>'}</div>
 		${champCle('Pixabay', 'cle_px', 'pixabay', E.cle_pixabay?.enregistree ? '' : 'Crée un compte gratuit sur pixabay.com, puis va sur pixabay.com/api/docs : ta clé est écrite dans la page.')}
 		<p class="note">Elles restent sur ton ordinateur. Je ne les affiche jamais.</p></div>
-	<div class="panneau"><h2>Tes crédits et tes abonnements</h2>${cr?.limite ? `<div class="ligne-k" style="border:0;padding:0"><span>Crédits de voix ElevenLabs</span><b>${fr(Math.max(0, cr.limite - cr.utilises))} caractères</b></div><div class="jauge"><i style="width:${Math.max(0, Math.min(100, 100 - (100 * cr.utilises) / cr.limite))}%"></i></div><p class="note">Environ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 1300)} vidéos de 45 s.</p>` : '<p class="note">Tes crédits ElevenLabs s’affichent ici dès que ta clé est enregistrée.</p>'}
+	<div class="panneau"><h2>Tes crédits et tes abonnements</h2>${cr?.limite ? `<div class="ligne-k" style="border:0;padding:0"><span>Crédits de voix ElevenLabs</span><b>${fr(Math.max(0, cr.limite - cr.utilises))} caractères</b></div><div class="jauge"><i style="width:${Math.max(0, Math.min(100, 100 - (100 * cr.utilises) / cr.limite))}%"></i></div><p class="note">Environ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 500)} vidéos courtes.</p>` : '<p class="note">Tes crédits ElevenLabs s’affichent ici dès que ta clé est enregistrée.</p>'}
 		<p class="sous">Clap travaille avec ton abonnement Claude (jamais une facturation à l’usage) : s’il atteint sa limite du moment, je reprends dès qu’elle se recharge.</p></div>`;
 }
 const champCle = (nom, id, service, aide) => surTel() ? surOrdi(`Ta clé ${nom} se colle dans Clap sur l’ordinateur (Coulisses › Argent et clés) : elle ne passe jamais par le téléphone.`) : `${aide ? `<p class="note">${h(aide)}</p>` : ''}<div class="rangee"><input class="champ" id="${id}" type="password" autocomplete="off" placeholder="Colle ta clé ${h(nom)} ici" style="flex:1;min-width:200px"><button type="button" class="btn btn-discret btn-petit" data-a="enregistrerCle" data-service="${service}" data-champ="${id}">Enregistrer</button></div>`;

@@ -98,7 +98,7 @@ FIGEE_MAX = 3.0
 RYTHME_MAX = 3.5
 RYTHME_VISE = (1.5, 2.0)
 RYTHME_SANS = SANS_VOIX + ('fondhypnotique',)
-BANDE_SOUS_TITRES = {'bas': (0.70, 0.88), 'petit': (0.81, 0.92)}
+BANDE_SOUS_TITRES = {'bas': (0.66, 0.80), 'petit': (0.76, 0.84)}   # 3.17 : les sous-titres ne descendent plus sous 79 % (82 % en petit)
 
 def changements(F, R, grand=0.12, pop=0.012):
     """Les moments où quelque chose de nouveau arrive à l'image : un plan qui change, un élément qui apparaît, ou un mouvement

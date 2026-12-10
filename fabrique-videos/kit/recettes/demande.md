@@ -20,6 +20,8 @@ client a rangé une clé), les chaînes qui dominent le sujet et **les angles d�
 
 ### À la mise en route (`bande_annonce`) : la grande recherche, une seule fois
 
+**Lis d'abord `recettes/reperes-thematiques.md`** (depuis 3.17) : pour chaque thématique de la chaîne, ce qui a déjà cartonné dans le monde, la forme qui marche et le niveau de la demande, avec les sources. C'est là que la grande recherche commence ; une ligne « pas de source » veut dire : cherche, et ne garde que ce que tu prouves.
+
 1. **Pour chaque thématique et chaque sujet libre de la chaîne**, cherche sur le web ce qui cartonne le plus **dans le monde
    entier** : les Shorts, TikTok et Reels les plus vus sur ce sujet, les chaînes qui dominent, les histoires qui reviennent
    chez plusieurs créateurs. **4 recherches par thématique** : en français, en anglais, dans une autre grande langue où ce
