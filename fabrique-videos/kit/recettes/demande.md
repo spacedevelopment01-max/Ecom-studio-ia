@@ -54,6 +54,13 @@ appels et garde ses réponses 7 jours) ; si Wikipédia refuse, l'outil continue 
 
 ## 2. Chaque proposition porte sa preuve
 
+**Ce qui est une preuve** (depuis 3.17, resserré après la relecture de l'audit) : **une vidéo sur ce sujet à 100 000 vues ou
+plus, dont tu as lu le nombre de vues** (sur la page de la vidéo ou dans le résultat de recherche), ou, si le client a
+rangé une clé YouTube, 3 créateurs ou plus avec des vues médianes de 50 000 ou plus, mesurés par YouTube lui-même. Les
+consultations Wikipédia disent que le sujet intéresse : elles font monter le score, **elles ne prouvent jamais** qu'une
+vidéo a marché. Des liens sans vues lues, ou un nombre de vidéos, ne prouvent rien non plus. Un sujet « PAS ENCORE PROUVÉ »
+dans `--voir` ne se propose pas : cherche sa vidéo à succès, ou prends le suivant.
+
 **Toute idée, toute entrée du programme, toute vidéo dont Clap choisit le sujet, toute série vient de la carte** et porte
 son champ `preuve` = {`sujet` (exactement comme dans la carte), `liens` (1 à 3 liens de la carte, les plus forts),
 `pourquoi` (une phrase simple : ce qui prouve que le public en veut, avec les vrais chiffres de la carte), `angle` (l'angle

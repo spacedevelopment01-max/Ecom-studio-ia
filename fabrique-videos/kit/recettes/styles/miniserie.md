@@ -82,7 +82,7 @@ changement vaut pour les épisodes suivants, jamais en plein milieu d'un épisod
   `gros` ou `buste`, décor flou), un **gros plan sur la réaction** de celui qui écoute (`muet`, une expression qui change),
   et un `visage` pour la réplique qui fait rire ou peur. Un plan par réplique ou presque ; jamais le même cadre deux fois
   de suite.
-- `<Generique />` dans le premier plan (depuis 3.17, une petite pastille « nom de la série · ÉP. N » en haut à gauche, là dès l'image 0, qui laisse toute la scène visible ; elle part toute seule vers 2,8 s) ; `<Heure texte="3 h 00 du matin" />`
+- `<Generique />` dans le premier plan (depuis 3.17, une petite pastille « nom de la série · ÉP. N » en haut à gauche, sous la zone des onglets de l'application (250 px du haut), là dès l'image 0, qui laisse toute la scène visible ; elle part toute seule vers 2,8 s) ; `<Heure texte="3 h 00 du matin" />`
   pour un saut dans le temps (en haut à gauche, jamais en même temps que le générique) ; `<Precedemment lignes fin />` au
   début des épisodes 2 et suivants ; `<CoupeNette a={…}>…</CoupeNette>` autour du dernier plan : à `a` (temps du plan, la
   fin du dernier mot + 0,1 s), l'image se fige, s'assombrit, et la carte « À suivre… / ÉPISODE N+1 » tombe.

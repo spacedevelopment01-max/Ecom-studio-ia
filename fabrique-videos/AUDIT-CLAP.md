@@ -2,7 +2,8 @@
 
 Commencé le 10 décembre 2026. **Ce fichier sert à reprendre le travail** si la conversation s'arrête : chaque élément dit ce
 que Clap fait, ce que font les meilleurs (avec les sources), l'écart, la correction (avec ses contrôles automatiques) et la
-preuve. Les éléments sont rangés **par effet attendu sur les vues**, du plus fort au plus faible.
+preuve. Les chapitres gardent leur numéro ; **l'ordre par effet attendu sur les vues est celui de la partie « Ce que le
+relecteur indépendant a trouvé »**, juste après les sources (revu le 10 décembre après sa relecture).
 
 **La question posée à chaque élément** : « Qu'est-ce que font les chaînes et les vidéos qui cartonnent le plus au monde sur
 ce point, et est-ce que Clap le fait aussi bien ? »
@@ -47,6 +48,39 @@ reprises dans les recettes) :
   extérieur, plusieurs comptes sur un appareil) repose sur des études de vendeurs, souvent contradictoires.
 - **La demande par thématique** : résumée dans `kit/recettes/reperes-thematiques.md`, avec ses liens.
 
+## Ce que le relecteur indépendant a trouvé (10 décembre)
+
+Un agent qui n'a rien fabriqué a relu cet audit et vérifié 8 affirmations dans le code, sans mes explications. Son avis,
+franc : **l'audit améliore surtout l'outil, alors qu'on ne sait toujours pas pourquoi les vidéos ne marchent pas**, puisque
+aucune des 10 chaînes n'a été regardée. Il a raison. Ce qu'il a trouvé, et ce que j'en ai fait :
+
+| Ce qu'il a trouvé | Juste ? | Ce que j'ai fait |
+|---|---|---|
+| « Seulement des sujets qui ont déjà cartonné » était très surestimé : 1 000 lectures Wikipédia par mois, ou 3 liens sans aucun nombre de vues, suffisaient comme « preuve » | Oui | ✅ Resserré : il faut **une vidéo à 100 000 vues lues**, ou une mesure faite par YouTube lui-même (3 créateurs, vues médianes de 50 000). Wikipédia ne compte plus que dans le score (`demande.a_une_preuve`, contrôle `clap-demande`). Reste vrai : les vues sont lues par Clap dans ses recherches, pas vérifiées par une machine, sauf avec une clé YouTube. |
+| « Une police d'une famille qu'aucune autre chaîne n'a » est faux à partir de la 4e chaîne (3 familles seulement) ; l'identité change couleurs, police et décor, pas la mise en page | Oui | ✅ Corrigé dans le chapitre 5 : ce qui est vrai, c'est « jamais la même palette ni la même police tant qu'il en reste ». Les mises en page restent celles des styles. |
+| La pastille de la mini-série était dans les 14 % du haut (onglets de l'application) | Oui | ✅ Descendue à 250 px, avec l'heure et le « Précédemment » ; vérifiée à l'image. ⬜ D'autres formats posent encore leur défi entre 70 et 230 px du haut (intrus, émojis, tu préfères, objets, présentateur) : relevé ci-dessous, chapitre 7. |
+| Le contrôle du rythme compte 1,2 % de pixels qui bougent : un clignement d'yeux passe pour « du nouveau » | Oui | Écrit au chapitre 9 ; ⬜ mesurer la nouveauté (un plan, un élément qui arrive) plutôt que le mouvement. |
+| Les contrôles automatiques cités comme preuves vérifient souvent qu'une phrase est écrite, sans regarder une vidéo | Oui | C'est pourquoi la vraie preuve reste les vidéos d'essai regardées image par image, et les chiffres des vraies chaînes. |
+| « 93 % regardent TikTok avec le son » vient d'une reprise de seconde main | Oui | ✅ Corrigé au chapitre 7. |
+| **Causes oubliées des moins de 300 vues** : la voix de synthèse qui s'entend dès la 1re seconde ; une image qui fait « produit en masse » (dessin plat, images de banque) ; la musique composée par des instruments de synthèse simples (son de vieux jeu vidéo) ; des grands sujets face à des chaînes géantes sans angle vraiment neuf ; le français, public plus petit ; un juge d'accroches qui ressemble trop à l'auteur ; des consignes si longues que les règles importantes se diluent | Plausible, non mesuré | Ajoutées ci-dessous, à leur rang. Je ne peux ni écouter ni regarder sur un téléphone ici : la voix et la musique sont 👁 à juger chez le propriétaire, par des gens qui ne connaissent pas Clap. |
+
+**L'ordre par effet attendu sur les vues, revu** (le sien, que je reprends : mettre le sujet devant la voix et l'image était
+une opinion, pas une mesure) :
+1. **Regarder les vraies chaînes et leurs chiffres** (chapitre 0). Rien d'autre ne se décide avec certitude avant.
+2. **Ce qu'on perçoit dans les 2 premières secondes** : la voix (chapitre 8), l'image (chapitre 5), le premier mot
+   (chapitre 2).
+3. **L'angle et l'accroche** (chapitre 2).
+4. **Le sujet** (chapitre 1).
+5. **L'identité visuelle** (chapitre 5).
+6. **La publication, les sous-titres, les séries et le reste** (chapitres 6, 7, 10 à 13). Les sous-titres et les hashtags ne
+   font pas passer de 300 à 30 000 vues.
+
+**Les essais qu'il propose et que je reprends** (tous gratuits ou presque, tous à faire avec le propriétaire) :
+- 👁 Faire écouter la même accroche lue par la voix gratuite des clients et par une voix ElevenLabs à 5 personnes qui ne
+  connaissent pas Clap. Si la voix gratuite perd nettement, elle ne doit plus être proposée d'abord.
+- 👁 Sur une de ses chaînes : 10 vidéos faites comme aujourd'hui, 10 avec une meilleure voix, une image plus travaillée et un
+  son tendance, mêmes sujets, mêmes heures, et comparer « resté pour regarder ». C'est la seule preuve qui compte.
+
 ---
 
 ## 0. M. Les 10 chaînes du propriétaire (moins de 300 vues chacune)
@@ -54,8 +88,9 @@ reprises dans les recettes) :
 1. **Aujourd'hui** : je ne peux pas les voir d'ici (ni liens, ni statistiques).
 2. **Les meilleurs** : sans objet.
 3. **L'écart** : c'est la seule vraie mesure, et elle me manque.
-4. **La correction** : demander au propriétaire, en une phrase, les liens de ses 10 chaînes et, pour chacune, une capture
-   des statistiques d'une vidéo (« resté pour regarder », « vu en entier », seconde où les gens partent). ⬜
+4. **La correction** : 🔶 demandé au propriétaire le 10 décembre, en une phrase : les liens de ses 10 chaînes, pour 3
+   vidéos une capture des statistiques (« resté pour regarder »), combien de vidéos sur chacune, et si elles partent toutes
+   du même téléphone. En attente de sa réponse.
 5. **La preuve** : l'analyse vidéo par vidéo, puis les mêmes chiffres quelques semaines après 3.17. ⬜
 
 ## 1. A et B. Le sujet : seulement ce qui a déjà cartonné (la carte de la demande)
@@ -64,11 +99,14 @@ reprises dans les recettes) :
 2. **Les meilleurs** : ils reprennent des sujets dont la demande est prouvée (la Seconde Guerre mondiale, le Titanic,
    Pompéi, le col Dyatlov, les points de suture…) et gagnent sur l'angle. Wikipédia, Guinness et les pages de statistiques
    le montrent (`recettes/reperes-thematiques.md`).
-3. **L'écart** : énorme. C'était, à mon avis, la première cause des chaînes à moins de 300 vues.
+3. **L'écart** : grand. Je le croyais la première cause des chaînes à moins de 300 vues ; c'était une opinion (voir la
+   relecture) : le sujet passe après la voix, l'image et l'accroche.
 4. **La correction** ✅
    - La carte de la demande de chaque chaîne (`outils/demande.py`, `recettes/demande.md`).
    - Une preuve obligatoire sur chaque idée, entrée du programme, série et vidéo choisie par Clap : `outils/etat.py`
-     refuse sans preuve.
+     refuse sans preuve. **Depuis la relecture, une preuve = une vidéo à 100 000 vues lues** (ou une mesure YouTube) ;
+     Wikipédia ne prouve plus rien à lui seul.
+   - Reste faible : la preuve porte sur le sujet (« le Titanic »), jamais sur l'angle ni sur la forme.
    - Les repères mondiaux pour les 51 thématiques, avec leurs sources (`recettes/reperes-thematiques.md`). Pour 16
      thématiques, aucune source chiffrée n'a été trouvée : c'est écrit, et Clap cherche lui-même.
    - Les grandes affaires criminelles ouvertes, avec la règle stricte.
@@ -93,9 +131,11 @@ reprises dans les recettes) :
    - la boucle de fin était imposée partout, alors que la seule mesure trouvée ne montre un gain que sous 10 s (Emplifi,
      vendeur).
 4. **La correction** :
-   - ⬜ écrire dans `recettes/ecriture.md` : « la vidéo s'arrête dès que la promesse est tenue ; aucune phrase après la
-     réponse » ;
-   - ⬜ garder la chute qui boucle, sans la présenter comme une source de vues au-delà de 10 s.
+   - ✅ écrit dans `recettes/ecriture.md` : « la vidéo s'arrête dès que la promesse est tenue » (contrôle `clap-audit-317`) ;
+   - ✅ « toutes les 2 à 4 s », qui contredisait la règle du dessin, corrigé en « toutes les 1,5 à 2 s » ;
+   - ⬜ garder la chute qui boucle, sans la présenter comme une source de vues au-delà de 10 s ;
+   - ⬜ le juge des accroches est un autre Claude : rien ne prouve que sa note prédit qu'un humain reste. Seuls les chiffres
+     des vraies vidéos (« resté pour regarder ») le diront ; le bilan les compare déjà par levier d'accroche.
 5. **La preuve** : les vidéos d'essai, regardées comme un inconnu qui fait défiler. ⬜
 
 ## 3. C. Les styles (une vidéo d'essai par style)
@@ -179,10 +219,15 @@ reprises dans les recettes) :
 4. **La correction** ✅
    - **Ce que reçoit chaque chaîne** (`outils/identite.py`, tirée à la mise en route) :
      - sa palette, parmi 12 ;
-     - une police de titres d'une famille qu'aucune autre chaîne de l'ordinateur n'a (droite, ronde ou à empattements) ;
+     - une police de titres jamais prise par une autre chaîne de l'ordinateur tant qu'il en reste (6 polices, de 3
+       familles : au-delà de 3 chaînes, une famille revient forcément ; au-delà de 6, une police) ;
      - ses étiquettes et son décor (points, lignes, grille, grain ou rayons).
    - Le moteur s'en sert partout (fonds, étiquettes, défis, quiz, devinettes, sous-titres).
-   - Vérifié à l'image sur 3 chaînes d'essai : elles ne se ressemblent plus.
+   - Vérifié à l'image sur 3 chaînes d'essai : leurs couleurs, leurs titres et leur décor diffèrent nettement. **Mais la
+     mise en page reste celle du style** : deux chaînes de quiz de Clap se reconnaissent comme cousines. 12 palettes et 6
+     polices pour tous les clients de Clap, c'est peu.
+   - ⬜ **Le vrai écart, d'après la relecture** : l'image peut faire « produit en masse » (dessin plat, images de banque),
+     face à des chaînes en vraie 3D travaillée. À juger sur les vidéos d'essai par un regard séparé.
    - Contrôles : `clap-317`, partie 7.
    - **Rythme de l'image** : le contrôleur demande une correction au-delà de 3,5 s sans rien de nouveau. Note honnête :
      aucune mesure publiée ne prouve la règle « un changement toutes les 1,5 à 2 s » (seule une étude de vendeur dit même
@@ -224,10 +269,12 @@ reprises dans les recettes) :
    - les hashtags YouTube ne sont pas mis en tête de la description ;
    - les parties d'une série ne sont pas reliées entre elles.
 4. **La correction** :
+   - ✅ les 3 hashtags les plus précis en tête de la description YouTube (consigne du montage) ;
+   - ✅ une coupe propre au mot près pour X, Bluesky et Threads (`auto.mjs`, contrôle `clap-audit-317`) ;
+   - ✅ les parties d'une série reliées (« La suite : partie 2 demain sur mon profil » dans le commentaire, et la « vidéo
+     associée » à régler dans YouTube Studio, `recettes/series.md`) ;
    - ⬜ étiquette IA sur YouTube et Instagram : je dois d'abord lire la documentation de Post for Me pour connaître le nom
      exact du réglage. Je ne l'invente pas : sans réglage sûr, rien n'est envoyé de travers ;
-   - ⬜ les 3 hashtags les plus précis en tête de la description YouTube ;
-   - ⬜ une coupe propre pour X (pas au milieu d'un mot) ;
    - ⬜ mesurer nous-mêmes la portée d'une vidéo publiée par Clap contre une vidéo publiée à la main (sur les chaînes du
      propriétaire).
 5. **La preuve** : les textes de publication des vidéos d'essai, relus par un regard séparé. ⬜
@@ -241,14 +288,17 @@ reprises dans les recettes) :
    - sous-titres incrustés, 2 à 4 mots, gros caractères ;
    - zones à laisser libres sur les publicités Reels : 14 % en haut, 35 % en bas, 6 % sur chaque côté (lu de seconde
      main) ;
-   - sur TikTok, 93 % des gens regardent avec le son, et sur Instagram plus de 75 % des vues de Reels se font avec le son :
-     les sous-titres aident sans remplacer la voix.
+   - la plupart des vues se font avec le son (TikTok le dit pour ses publicités ; le « 93 % » souvent cité vient d'une
+     reprise de seconde main, sans source officielle retrouvée) : les sous-titres aident sans remplacer la voix.
 3. **L'écart** : le bas des sous-titres était dans la zone des réseaux.
 4. **La correction** ✅
    - Le bas du texte ne descend plus sous 79 % (82 % en petit), avec 90 px de marge de chaque côté : `Film.tsx`, contrôle
      `clap-audit-317`. Je ne suis pas monté jusqu'à 65 % : cela aurait posé le texte sur les personnages de tous les
      formats, qui réservent ce bas de l'écran.
    - ⬜ un contrôle de la zone sûre dans le contrôleur.
+   - ⬜ des formats posent encore leur titre ou leur défi entre 70 et 230 px du haut (sous les onglets « Suivis / Pour
+     toi » sur un téléphone) : `intrus` (96), `emojis` (150), `preferes` (70 et 150), `objets` (74), `presentateur` (70),
+     `fondhypnotique` (70). À descendre un par un, en regardant chaque format, pas d'un seul coup.
 5. **La preuve** : les planches des vidéos d'essai. 👁 Le vrai test est de les regarder sur un téléphone, dans TikTok.
 
 ## 8. F. Le son et la voix
@@ -266,6 +316,10 @@ reprises dans les recettes) :
      2020) ;
    - pour les sons tendance : aucune mesure solide.
 3. **L'écart** :
+   - **la qualité perçue de la voix et de la musique** (relecture) : une voix de synthèse s'entend en une seconde, et la
+     musique est composée avec des instruments de synthèse simples (`outils/musique.py`), qui peuvent sonner « vieux jeu
+     vidéo ». Clap n'utilise jamais un son tendance dans la vidéo elle-même (il le conseille seulement pour TikTok). C'est
+     peut-être la première cause ; je ne peux pas l'entendre ici. 👁
    - le tempo de 7 ambiances sur 16 reste sous 100. La source étant faible (publicités, 2020), **je ne change pas la
      règle** : l'ambiance suit le sujet (on ne met pas une musique rapide sous une histoire qui fait peur) ;
    - la voix gratuite n'a pas pu être écoutée ici telle que les clients l'entendent.
@@ -291,6 +345,8 @@ reprises dans les recettes) :
    - le texte d'enjeu à l'écran dans la première seconde (hors jeux) ;
    - la zone sûre des sous-titres ;
    - la variété visuelle (le même plan qui revient) ;
+   - la nouveauté elle-même : le rythme compte les pixels qui bougent (1,2 % suffit), donc un clignement d'yeux passe pour
+     « quelque chose de nouveau » ;
    - la qualité de la voix ;
    - l'écart réel entre la musique et la voix.
 4. **La correction** : ⬜ ajouter, dans cet ordre :
@@ -318,8 +374,7 @@ reprises dans les recettes) :
 4. **La correction** :
    - ✅ la vidéo longue faite toute seule ne part que si Pilote est allumé (il prend les décisions à la place du client) ;
      sinon elle attend que le client la poste (`auto.mjs`, `page.html`, contrôle `clap-audit-317`) ;
-   - ⬜ conseiller dans `recettes/series.md` de régler la « vidéo associée » vers la partie suivante dans YouTube Studio (à
-     la main : l'outil ne le fait pas) ;
+   - ✅ `recettes/series.md` relie les parties (commentaire, et « vidéo associée » à régler à la main dans YouTube Studio) ;
    - ⬜ donner à la vidéo longue une vraie valeur (une phrase de liaison dite entre les parties, un ordre qui raconte
      quelque chose) plutôt qu'un collage.
 5. **La preuve** : une série d'essai en 2 parties. ⬜
@@ -378,7 +433,7 @@ reprises dans les recettes) :
   propriétaire avec la vraie). Chacune est regardée image par image, puis jugée par un agent séparé qui ne l'a pas faite et
   dit s'il ferait défiler, et pourquoi ; puis corrigée jusqu'au niveau des meilleurs.
 - ⬜ **Une relecture critique de tout Clap** par un regard séparé, puis les corrections.
-- ⬜ **Un relecteur séparé relit cet audit** et dit ce qui est faux ou faible.
+- ✅ **Un relecteur séparé a relu cet audit** (10 décembre) : voir « Ce que le relecteur indépendant a trouvé ».
 - ⬜ **Un compte rendu honnête** : fait, vu de mes yeux, pas vérifiable ici.
 
 ## Journal
@@ -389,3 +444,6 @@ reprises dans les recettes) :
   - les repères mondiaux, le parcours dans la page, les sous-titres, la mini-série et la vidéo longue.
   
   Tous les contrôles de Clap sont verts.
+- **10 décembre, après la relecture** : la preuve de demande resserrée (une vidéo à 100 000 vues lues), la pastille de la
+  mini-série descendue sous les onglets, l'audit corrigé là où il exagérait, l'ordre revu, la question des 10 chaînes posée
+  au propriétaire.

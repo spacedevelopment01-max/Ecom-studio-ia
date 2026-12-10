@@ -301,7 +301,7 @@ export const SousTitresSerie: React.FC<{y?: number}> = ({y = 1450}) => {
 };
 
 // ---------- le générique, l'heure, le rappel, la carte de suspense ----------
-/** le générique court (3.17) : une petite pastille « NOM DE LA SÉRIE · ÉP. N » en haut à gauche, là dès l'image 0, qui laisse
+/** le générique court (3.17) : une petite pastille « NOM DE LA SÉRIE · ÉP. N » en haut à gauche, sous la zone des onglets de l'application (250 px du haut), là dès l'image 0, qui laisse
  *  toute la scène visible (avant 3.17, le nom en très grand prenait tout le haut de l'écran pendant les 3 premières secondes) */
 export const Generique: React.FC<{fin?: number; couleur?: string}> = ({fin = 2.8, couleur = '#e8423f'}) => {
 	const t = useTA();
@@ -309,7 +309,7 @@ export const Generique: React.FC<{fin?: number; couleur?: string}> = ({fin = 2.8
 	if (sort >= 1) return null;
 	const k = ressortA(t, 0.05, 220, 14);
 	return (
-		<div style={{position: 'absolute', left: 48, top: 110, display: 'flex', alignItems: 'center', gap: 0, transform: `translateX(${-sort * 120}px) scale(${0.85 + 0.15 * k})`, transformOrigin: '0 50%', opacity: 1 - sort, pointerEvents: 'none', boxShadow: '0 8px 24px rgba(0,0,0,.45)', borderRadius: 14, overflow: 'hidden'}}>
+		<div style={{position: 'absolute', left: 48, top: 250, display: 'flex', alignItems: 'center', gap: 0, transform: `translateX(${-sort * 120}px) scale(${0.85 + 0.15 * k})`, transformOrigin: '0 50%', opacity: 1 - sort, pointerEvents: 'none', boxShadow: '0 8px 24px rgba(0,0,0,.45)', borderRadius: 14, overflow: 'hidden'}}>
 			<span style={{fontFamily: CALADEA, fontStyle: 'italic', fontWeight: 700, fontSize: 40, color: '#fff7e6', background: 'rgba(10,8,6,.72)', padding: '8px 18px', maxWidth: 640, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>{insec(EP.serie)}</span>
 			<span style={{fontFamily: BRICOLAGE, fontWeight: 800, fontSize: 32, letterSpacing: 3, color: '#fff', background: couleur, padding: '13px 16px'}}>ÉP. {EP.numero}</span>
 		</div>
@@ -320,7 +320,7 @@ export const Heure: React.FC<{texte: string; debut?: number; duree?: number}> = 
 	const t = useTA();
 	if (t < debut || t > debut + duree + 0.3) return null;
 	const n = Math.floor((t - debut) * 26), sort = entreA(t, debut + duree, debut + duree + 0.3, 1, 0);
-	return <div style={{position: 'absolute', left: 60, top: 120, fontFamily: 'Inter, monospace', fontWeight: 800, fontSize: 46, color: '#fff', letterSpacing: 2, opacity: sort, textShadow: '0 4px 14px rgba(0,0,0,.8)', background: 'rgba(0,0,0,.35)', padding: '10px 20px', borderLeft: '8px solid #e8423f'}}>
+	return <div style={{position: 'absolute', left: 60, top: 250, fontFamily: 'Inter, monospace', fontWeight: 800, fontSize: 46, color: '#fff', letterSpacing: 2, opacity: sort, textShadow: '0 4px 14px rgba(0,0,0,.8)', background: 'rgba(0,0,0,.35)', padding: '10px 20px', borderLeft: '8px solid #e8423f'}}>
 		{insec(texte.slice(0, n))}<span style={{opacity: Math.floor(t * 3) % 2 ? 1 : 0}}>▍</span></div>;
 };
 /** le rappel de l'épisode précédent (épisode 2 et suivants), en début de vidéo, pendant que la narratrice le résume */
@@ -330,7 +330,7 @@ export const Precedemment: React.FC<{lignes: string[]; fin: number}> = ({lignes,
 	if (sort >= 1) return null;
 	return <AbsoluteFill style={{pointerEvents: 'none', opacity: 1 - sort}}>
 		<AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(10,8,20,.82), rgba(10,8,20,.35) 40%, rgba(10,8,20,0) 60%)'}} />
-		<div style={{position: 'absolute', left: 70, right: 70, top: 120}}>
+		<div style={{position: 'absolute', left: 70, right: 70, top: 250}}>
 			<div style={{fontFamily: BRICOLAGE, fontWeight: 800, fontSize: 40, letterSpacing: 10, color: '#ffd43b'}}>PRÉCÉDEMMENT…</div>
 			{lignes.map((l, i) => { const d = 0.3 + i * Math.max(0.6, (fin - 1) / Math.max(1, lignes.length)), k = ressortA(t, d, 200, 15); if (t < d) return null;
 				return <div key={i} style={{fontFamily: CALADEA, fontStyle: 'italic', fontWeight: 700, fontSize: 56, lineHeight: 1.1, color: '#fff', marginTop: 18, transform: `translateX(${(1 - k) * -60}px)`, opacity: Math.min(1, k * 1.4), textShadow: '0 4px 18px rgba(0,0,0,.8)'}}>— {insec(l)}</div>; })}

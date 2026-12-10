@@ -279,24 +279,27 @@ print(json.dumps([demande.noter(b)['score'], demande.noter(c)['score']]))`);
     expect(s[1]).toBeGreaterThan(s[0]);
   });
 
-  it("prouve() rend l'entrée seulement avec une vraie preuve (une vidéo à 100 000 vues, 3 vidéos, ou 1 000 vues Wikipédia)", () => {
+  it("prouve() rend l'entrée seulement si une VIDÉO a cartonné (100 000 vues lues, ou YouTube mesuré) : ni Wikipédia ni des liens sans vues", () => {
     const r = PYJ(`
-FR['Sujet moyen'] = 1500
+FR['Sujet moyen'] = 150000
 demande.mesurer(D, ['Affaire Dutroux', 'Petit sujet', 'Sujet moyen', 'Sujet obscur'])
-demande.mesurer(D, [], {'Sujet obscur': {'videos': 2}})
-a = demande.prouve(D, 'affaire  DUTROUX !')
-b = demande.prouve(str(D), 'Petit sujet')
-c = demande.prouve(D, 'Sujet moyen')
-d = demande.prouve(D, 'Sujet obscur')
-demande.mesurer(D, [], {'Sujet obscur': {'videos': 3}})
-e = demande.prouve(D, 'Sujet obscur')
-demande.mesurer(D, [], {'Petit sujet': {'liens': [{'url': 'https://www.tiktok.com/@a/video/2', 'vues': None}]}})
-f = demande.prouve(D, 'Pétit sujet')     # un seul lien sans vues : pas une preuve
+a = demande.prouve(D, 'affaire  DUTROUX !')   # 41 000 lectures Wikipédia : intéresse, ne prouve pas
+c = demande.prouve(D, 'Sujet moyen')          # 150 000 lectures : pas plus
+demande.mesurer(D, [], {'Sujet obscur': {'videos': 40, 'createurs': 25}})
+d = demande.prouve(D, 'Sujet obscur')         # des nombres de vidéos sans vues : non
+demande.mesurer(D, [], {'Petit sujet': {'liens': [{'url': f'https://www.tiktok.com/@a/video/{i}', 'vues': None} for i in range(5)]}})
+f = demande.prouve(D, 'Pétit sujet')          # 5 liens sans vues : non
+demande.mesurer(D, [], {'Petit sujet': {'liens': [{'url': 'https://www.tiktok.com/@a/video/9', 'vues': 90000}]}})
+f2 = demande.prouve(D, 'Pétit sujet')         # 90 000 vues : pas encore
 demande.mesurer(D, [], {'Petit sujet': {'liens': [{'url': 'https://www.tiktok.com/@a/video/3', 'vues': 250000}]}})
-h = demande.prouve(D, 'Pétit sujet')     # une vidéo à 250 000 vues : preuve
+h = demande.prouve(D, 'Pétit sujet')          # une vidéo à 250 000 vues : preuve
 g = demande.prouve(D, 'Sujet absent')
-print(json.dumps([a and a['sujet'], b, c and c['sujet'], d, e and e['sujet'], f, h and h['sujet'], g]))`);
-    expect(r).toEqual(["Affaire Dutroux", null, "Sujet moyen", null, "Sujet obscur", null, "Petit sujet", null]);
+e = {'liens': [], 'youtube': {'createurs': 12, 'vues_mediane': 80000}}
+y1 = demande.a_une_preuve(e)                  # mesuré par YouTube lui-même : preuve
+y2 = demande.a_une_preuve({'youtube': {'createurs': 12, 'vues_mediane': 8000}})
+y3 = demande.a_une_preuve({'videos': {'createurs': 12, 'vues_mediane': 80000}})   # écrit par Clap, pas mesuré : non
+print(json.dumps([a, c, d, f, f2, h and h['sujet'], g, y1, y2, y3]))`);
+    expect(r).toEqual([null, null, null, null, null, "Petit sujet", null, true, false, false]);
   });
 
   it("--resultats : une thématique qui garde bien monte, une qui garde mal baisse, et un sujet traité reste marqué", () => {

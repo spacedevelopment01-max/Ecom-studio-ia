@@ -86,7 +86,7 @@ def propositions_prises(chemin, v):
 # 3.17 : la règle absolue du propriétaire : Clap ne propose QUE des sujets qui ont déjà cartonné. Chaque idée, entrée du
 # programme et première idée de la mise en route porte sa preuve, prise dans la carte de la demande de la chaîne
 # (demande.json, faite par outils/demande.py) : preuve = {"sujet": "<le sujet tel qu'il est dans la carte>",
-# "liens": ["<vidéo à succès>", …] (au moins un, ou des consultations Wikipédia mesurées dans la carte),
+# "liens": ["<vidéo à succès>", …] (une vidéo à 100 000 vues lues, ou YouTube mesuré : demande.a_une_preuve),
 # "pourquoi": "<une phrase : ce qui prouve que ça plaît>", "angle": "<l'angle de cette idée, que les autres n'ont pas pris>"}.
 def _cle(x): return (_norm(x.get('titre')), str(x.get('jour') or ''), str(x.get('heure') or ''))
 def sans_preuve(chemin, v, e, dossier):

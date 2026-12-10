@@ -390,13 +390,14 @@ def vues_wikipedia(e):
     return sum((W.get(l) or {}).get('vues_mois') or 0 for l in ('fr', 'en') if isinstance(W.get(l), dict))
 
 def a_une_preuve(e):
-    """une vraie preuve que le public en veut déjà : une vidéo à 100 000 vues ou plus, ou 3 vidéos de créateurs différents
-    (3 liens, ou le nombre de vidéos trouvées), ou 1 000 lectures Wikipédia par mois. Un seul lien sans vues ne prouve rien."""
+    """une vraie preuve qu'une VIDÉO sur ce sujet a déjà cartonné (depuis 3.17, après la relecture de l'audit) : au moins une
+    vidéo à 100 000 vues lues, ou, mesuré par YouTube lui-même (clé), 3 créateurs ou plus et des vues médianes de 50 000 ou
+    plus. Les consultations Wikipédia disent que le sujet intéresse, pas qu'une vidéo a marché : elles comptent dans le
+    score, jamais comme preuve. Des liens ou un nombre de vidéos sans vues lues ne prouvent rien."""
     L = [l for l in e.get('liens') or [] if isinstance(l, dict) and re.match(r'https?://', str(l.get('url') or ''))]
     if any((nombre(l.get('vues')) or 0) >= SUCCES for l in L): return True
-    if len(L) >= 3: return True
-    if vues_wikipedia(e) >= 1000: return True
-    return (nombre((e.get('videos') or {}).get('videos')) or 0) >= 3
+    y = e.get('youtube') or {}
+    return (nombre(y.get('createurs')) or 0) >= 3 and (nombre(y.get('vues_mediane')) or 0) >= SUCCES // 2
 
 def prouve(compte_ou_dossier, sujet):
     """l'entrée de la carte si le sujet y est et qu'il a une vraie preuve de succès (a_une_preuve), sinon None"""
@@ -448,7 +449,9 @@ def mesurer(dossier, sujets, preuves=None, thematique=None, forcer=False, aujour
             e['wikipedia'] = {l: W.get(l) if W.get(l) is not None else avant.get(l) for l in ('fr', 'en')}
             if cle:
                 y = mesurer_youtube(s, cle, sources, erreurs)
-                if y: e['videos'] = {**(e.get('videos') or {}), **y}
+                if y:
+                    e['videos'] = {**(e.get('videos') or {}), **y}
+                    e['youtube'] = {'createurs': y['createurs'], 'vues_mediane': y['vues_mediane']}   # mesuré par YouTube : peut prouver
             e['sources'], e['erreurs'], e['date'] = sources, erreurs, aujourdhui.isoformat()
         if thematique: e['thematique'] = thematique
         e.setdefault('thematique', None)

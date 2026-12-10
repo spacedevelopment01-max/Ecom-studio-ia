@@ -37,11 +37,13 @@ describe("1. Chaque proposition de Clap porte sa preuve", () => {
     expect(r.map((x) => x[0])).toEqual(["Sans preuve", "Sujet absent", "Un seul lien sans vues"]);
     expect(r[0][1]).toContain("pas de preuve");
   });
-  it("accepte une idée dont le sujet est prouvé (Wikipédia, ou une vidéo à plus de 100 000 vues)", () => {
+  it("accepte une idée dont une vidéo a cartonné (100 000 vues lues) ; Wikipédia seul ne prouve plus rien (relecture de l'audit)", () => {
     expect(sansPreuve(d, "idees", [
-      { id: "a", titre: "Le détail que l'enquête a raté", preuve: { sujet: "affaire  dutroux", angle: "le détail raté" } },
       { id: "b", titre: "La dernière heure du Titanic", preuve: { sujet: "Le Titanic" } },
     ])).toEqual([]);
+    expect(sansPreuve(d, "idees", [
+      { id: "a", titre: "Le détail que l'enquête a raté", preuve: { sujet: "affaire  dutroux", angle: "le détail raté" } },
+    ]).map((x: any) => x[0])).toEqual(["Le détail que l'enquête a raté"]);
   });
   it("ne regarde que les nouvelles propositions (les anciennes idées, les idées utilisées et les programmes déjà écrits passent)", () => {
     const e = { idees: [{ id: "x", titre: "Ancienne idée" }], plan: [{ jour: 1, heure: "18h", titre: "Vieux plan" }] };
