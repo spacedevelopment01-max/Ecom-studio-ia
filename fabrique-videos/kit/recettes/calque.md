@@ -34,6 +34,15 @@ Avant d'écrire une histoire, Clap trouve **les 5 Shorts les plus vus sur cette 
    les voir côte à côte.
 4. **Si YouTube refuse le téléchargement** (l'outil le dit) : repli sur les titres et les vues, la construction se tire
    de ce qu'ils promettent ; **dis-le au client dans le mot de fin**.
+5. **La roue de secours : une panne de YouTube ne bloque jamais la fabrication.** Si la recherche ne trouve aucun Short
+   (page changée, panne), l'outil prend tout seul les liens de preuve du sujet dans la carte de la demande et les décortique
+   à la place (donne-lui le sujet de la carte avec `--sujet "<preuve.sujet>"` ; tu peux aussi les passer avec `--lien`).
+   **S'il n'y a vraiment rien à regarder** (l'outil écrit « Aucun Short n'a pu être regardé ») : écris quand même
+   l'histoire ; note-le dans la vidéo (`outils/etat.py video <id> '{"decortique": "decortique/<histoire>/decortique.json"}'`),
+   calque la vidéo de la preuve si tu peux la lire (point 2, par une autre source que YouTube au besoin), et **dis-le au
+   client dans le mot de fin** en une phrase simple (« YouTube ne répondait pas : je n'ai pas pu regarder les vidéos qui
+   ont marché sur cette histoire, je l'ai écrite d'après ses sources »). `outils/ecriture.py` ne bloque pas ce texte ; à
+   la vidéo suivante sur cette histoire, l'outil retente tout seul.
 
 Puis le calque ci-dessous : la vidéo décortiquée en détail (`preuve`) est **la plus vue des 5**, et
 `preuve.decortique` = `decortique/<histoire>/decortique.json`. On écrit et on monte **notre** version avec leur

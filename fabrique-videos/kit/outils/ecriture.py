@@ -268,12 +268,20 @@ def controler(compte, vid, P=None, apres_voix=False):
     se0 = v.get('serie') or {}
     if not apres_voix and not (isinstance(se0.get('partie'), int) and se0['partie'] > 1):
         C = CQ.verifier(d)
-        if not (d / 'calque.json').exists() and not v.get('preuve'): C = [dict(x, gravite='a_regarder') for x in C]
-        P.extend(C)
         # 3.17 « Décortiquer les 5 meilleures » (règle du propriétaire) : les 5 Shorts les plus vus de l'histoire, regardés et notés
-        if str(v.get('cree') or '') >= DATE_DECORTIQUE and v.get('style') not in SANS_VOIX:
+        decortique = str(v.get('cree') or '') >= DATE_DECORTIQUE and v.get('style') not in SANS_VOIX
+        dc = panne = None
+        if decortique:
             try: dc = (json.loads(lire_texte(d / 'calque.json')).get('preuve') or {}).get('decortique')
             except Exception: dc = None
+            dc = dc or v.get('decortique')   # noté dans la vidéo quand il n'y a pas de calque (la roue de secours)
+            panne = DC.panne(compte, dc)
+        # la roue de secours : YouTube en panne et rien dans la carte, l'histoire s'écrit quand même (jamais bloquée)
+        if not (d / 'calque.json').exists() and (not v.get('preuve') or panne): C = [dict(x, gravite='a_regarder') for x in C]
+        P.extend(C)
+        if panne:
+            P.append({'gravite': 'a_regarder', 'quoi': f'aucun Short décortiqué ({panne}) : l’histoire est écrite quand même ; dis-le au client dans le mot de fin'})
+        elif decortique:
             ok, err = DC.valable(compte, dc)
             if not ok: P.append({'gravite': 'a_corriger', 'quoi': err})
     # 1 ter. 3.17 : les relances notées dans le story-board (outils/relances.py), estimées à 18 caractères par seconde

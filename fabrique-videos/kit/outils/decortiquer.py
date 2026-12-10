@@ -4,7 +4,7 @@ vus sur cette même histoire, les regarde vraiment, et note comment ils sont con
 
   python3 outils/decortiquer.py --chercher "<histoire>"
         -> les Shorts les plus vus de la recherche YouTube (filtre « Shorts »), avec leurs vues ; rien n'est téléchargé
-  python3 outils/decortiquer.py --compte <compte> --histoire "<histoire>" [--recherche "<autres mots>"]… [--lien <lien YouTube>]… [--refaire]
+  python3 outils/decortiquer.py --compte <compte> --histoire "<histoire>" [--sujet "<sujet de la carte>"] [--recherche "<autres mots>"]… [--lien <lien YouTube>]… [--refaire]
         -> cherche (1 recherche par « --recherche », la première étant l'histoire elle-même), garde les 5 plus vus,
            les télécharge un par un dans un dossier provisoire, les transcrit (la transcription de Clap), détecte chaque
            changement d'image, garde une dizaine d'images clés par vidéo, puis EFFACE la vidéo aussitôt.
@@ -17,6 +17,11 @@ TikTok : Clap cherche sur le web « <histoire> tiktok », puis la même vidéo e
 Jamais Instagram ni Facebook (ils exigent une connexion). Jamais avec le compte du client : aucun cookie, aucune connexion,
 aucun navigateur (un compte qui télécharge risque d'être bloqué).
 Si YouTube refuse le téléchargement : repli sur les titres et les vues, écrit dans le fichier (« repli ») et dit au client.
+La roue de secours (3.17) : si la recherche YouTube ne trouve aucun Short (page changée, panne), l'outil prend les liens de
+preuve du sujet dans la carte de la demande (« --sujet », sinon le sujet de la carte qui correspond à l'histoire) et les
+décortique à la place (« secours » = "carte"). S'il n'y a vraiment rien à regarder, il l'écrit (« aucune_video » et sa
+raison) : Clap écrit quand même l'histoire, le note dans la vidéo (« decortique ») et le dit au client ; une panne de YouTube
+ne bloque jamais la fabrication. Une histoire restée sans Short est retentée à la vidéo suivante (sans --refaire).
 
 Ce que l'outil remplit seul : titre, vues, durée, lien, transcription minutée, la phrase de la première seconde, les
 changements d'image (et le temps moyen d'un plan), les images clés, des indices de relances, la dernière phrase.
@@ -222,20 +227,55 @@ def ranger_dans_la_carte(compte, histoire):
     e['decortique'] = f'decortique/{cle(histoire)}/decortique.json'
     DM.ecrire_carte(base, carte)
 
-def decortiquer(compte, histoire, recherches=(), liens=(), dire=print):
+ID_YT = re.compile(r'(?:v=|youtu\.be/|/shorts/)([A-Za-z0-9_-]{11})')
+
+def _vues(x): return int(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else None
+
+def liens_de_la_carte(compte, histoire, sujet=None):
+    """la roue de secours : les liens YouTube de preuve du sujet, pris dans la carte de la demande (le sujet donné, sinon le
+    sujet de la carte qui est dans l'histoire, ou qui la contient ; le plus précis d'abord), les plus vus d'abord"""
+    try: carte = DM.lire_carte(comptes.dossier(compte))
+    except (Exception, SystemExit): return []
+    S = [e for e in carte.get('sujets') or [] if isinstance(e, dict)]
+    k = DM.cle_sujet(sujet) if sujet else None
+    if k: E = [e for e in S if DM.cle_sujet(e.get('sujet')) == k]
+    else:
+        h = f' {DM.cle_sujet(histoire)} '
+        E = [e for e in S if len(DM.cle_sujet(e.get('sujet'))) >= 5
+             and (f" {DM.cle_sujet(e.get('sujet'))} " in h or h in f" {DM.cle_sujet(e.get('sujet'))} ")]
+        E.sort(key=lambda e: -len(DM.cle_sujet(e.get('sujet'))))
+    R, vus = [], set()
+    for e in E:
+        for l in e.get('liens') or []:
+            m = ID_YT.search(str((l or {}).get('url') or '')) if isinstance(l, dict) else None
+            if not m or m.group(1) in vus: continue
+            vus.add(m.group(1))
+            R.append({'id': m.group(1), 'url': f'https://www.youtube.com/shorts/{m.group(1)}', 'titre': None, 'vues': _vues(l.get('vues')),
+                      'duree': None, 'carte': e.get('sujet')})
+        if R: break
+    return R
+
+def decortiquer(compte, histoire, recherches=(), liens=(), dire=print, sujet=None):
     d = dossier_histoire(compte, histoire); d.mkdir(parents=True, exist_ok=True)
     L, refus = [], []
     for q in [histoire, *recherches]:
         R, r = chercher(q)
         L.append(R)
         if r: refus.append(f'« {q} » : {r}')
+    secours = None
+    if not any(L):   # la roue de secours : la recherche ne donne aucun Short (page changée, panne)
+        C = liens_de_la_carte(compte, histoire, sujet)
+        if C:
+            L.append(C); secours = 'carte'
+            dire(f'La recherche YouTube ne donne aucun Short : je prends les {len(C)} liens de preuve de la carte de la demande.')
     for l in liens:
-        m = re.search(r'(?:v=|youtu\.be/|/shorts/)([A-Za-z0-9_-]{11})', l)
+        m = ID_YT.search(l)
         if m: L.append([{'id': m.group(1), 'url': f'https://www.youtube.com/shorts/{m.group(1)}', 'titre': None, 'vues': None, 'duree': None, 'tiktok': True}])
         else: refus.append(f'lien ignoré (seulement YouTube : la même vidéo que sur TikTok, en Short) : {l}')
     choisis = meilleurs(L)
     sortie = {'histoire': histoire, 'date': time.strftime('%Y-%m-%d %H:%M'), 'recherches': [histoire, *recherches], 'liens_tiktok': list(liens),
-              'refus': refus, 'repli': False, 'raison_repli': None, 'videos': [], 'construction': None, 'remarque': None}
+              'refus': refus, 'secours': secours, 'repli': False, 'raison_repli': None, 'aucune_video': False, 'raison_aucune': None,
+              'videos': [], 'construction': None, 'remarque': None}
     tmp = pathlib.Path(tempfile.mkdtemp(prefix='clap-decortique-', dir=str(RACINE / 'donnees')))
     try:
         for i, x in enumerate(choisis, 1):
@@ -265,6 +305,10 @@ def decortiquer(compte, histoire, recherches=(), liens=(), dire=print):
     if not any(v['lu'] == 'video' for v in sortie['videos']):
         sortie['repli'] = True
         sortie['raison_repli'] = next((v['refus'] for v in sortie['videos'] if v['refus']), None) or (refus[0] if refus else 'aucun Short trouvé')
+        if not any(v['titre'] for v in sortie['videos']):   # rien de regardé, pas même un titre : il n'y a vraiment rien
+            sortie['aucune_video'] = True
+            sortie['raison_aucune'] = ('aucun Short trouvé sur YouTube, ni dans la carte de la demande' if not sortie['videos']
+                                       else 'les Shorts de la carte de la demande n’ont pas pu être regardés') + (f' ({sortie["raison_repli"]})' if sortie['raison_repli'] else '')
     ecrire_json(d / 'decortique.json', sortie, ensure_ascii=False, indent=1)
     ranger_dans_la_carte(compte, histoire)
     return sortie
@@ -279,6 +323,7 @@ def verifier(f):
     try: j = json.loads(lire_texte(f))
     except Exception: return ['le décorticage manque : lance outils/decortiquer.py --compte <compte> --histoire "<histoire>"']
     P, V = [], j.get('videos') or []
+    if j.get('aucune_video'): return []   # la roue de secours : rien à regarder, l'histoire s'écrit quand même (panne() le dit)
     if not V: P.append('aucun Short décortiqué : relance avec d’autres mots (--recherche), ou passe des liens (--lien)')
     elif len(V) < N and not _t(j.get('remarque')): P.append(f'{len(V)} Shorts seulement : dis dans « remarque » pourquoi (rien d’autre de vu sur cette histoire)')
     for v in V:
@@ -303,7 +348,9 @@ def verifier(f):
 
 def tableau(f):
     j = json.loads(lire_texte(f)); L = [f"Les {len(j.get('videos') or [])} Shorts les plus vus : {j.get('histoire')}"]
-    if j.get('repli'): L.append(f"⚠️ Repli sur les titres et les vues seulement : {j.get('raison_repli')}")
+    if j.get('aucune_video'): L.append(f"⚠️ Aucun Short regardé : {j.get('raison_aucune')}")
+    elif j.get('secours') == 'carte': L.append('Roue de secours : la recherche YouTube ne donnait rien, ces Shorts sont les liens de preuve de la carte de la demande.')
+    if j.get('repli') and not j.get('aucune_video'): L.append(f"⚠️ Repli sur les titres et les vues seulement : {j.get('raison_repli')}")
     for v in j.get('videos') or []:
         L.append(f"\n{v.get('rang')}. {v.get('titre')} — {v.get('vues') if v.get('vues') is not None else '?'} vues, {v.get('duree') or '?'} s ({v.get('lu')})")
         if v.get('lu') != 'video': continue
@@ -324,6 +371,13 @@ def valable(compte, chemin_rel):
     P = verifier(f)
     return (not P), ('décorticage incomplet : ' + P[0] if P else None)
 
+def panne(compte, chemin_rel):
+    """la raison si ce décorticage n'a rien pu regarder (panne de YouTube, rien dans la carte), sinon None"""
+    if not chemin_rel: return None
+    try: j = json.loads(lire_texte(comptes.dossier(compte) / str(chemin_rel)))
+    except Exception: return None
+    return (j.get('raison_aucune') or 'aucun Short regardé') if j.get('aucune_video') else None
+
 
 def main():
     a = sys.argv[1:]
@@ -343,11 +397,20 @@ def main():
         for p in P: print('  - ' + p)
         sys.exit(0 if not P else 1)
     if '--tableau' in a: print(tableau(f)); return
-    if f.exists() and '--refaire' not in a:
+    deja = None
+    try: deja = json.loads(lire_texte(f)) if f.exists() else None
+    except Exception: pass
+    if f.exists() and '--refaire' not in a and not (deja or {}).get('aucune_video'):   # une histoire restée sans Short se retente
         print(f'Déjà décortiquée (une seule fois par histoire) : {f.relative_to(comptes.dossier(compte))}'); print(tableau(f)); return
-    s = decortiquer(compte, histoire, tous('--recherche'), tous('--lien'))
-    print(f"\n✅ Écrit : decortique/{cle(histoire)}/decortique.json (rangé dans la carte de la demande)")
-    if s['repli']: print(f"⚠️ Repli sur les titres et les vues seulement : {s['raison_repli']}. Dis-le dans le mot de fin.")
+    s = decortiquer(compte, histoire, tous('--recherche'), tous('--lien'), sujet=val('--sujet'))
+    rel = f'decortique/{cle(histoire)}/decortique.json'
+    print(f"\n✅ Écrit : {rel} (rangé dans la carte de la demande)")
+    if s['aucune_video']:
+        print(f"⚠️ Aucun Short n'a pu être regardé : {s['raison_aucune']}.\n"
+              f"Écris quand même l'histoire (une panne de YouTube ne bloque jamais la vidéo) : note-le dans la vidéo, "
+              f"outils/etat.py video <id> '{{\"decortique\": \"{rel}\"}}' --compte {compte}, "
+              f"calque la vidéo de la preuve si tu peux la lire (recettes/calque.md), et dis-le au client dans le mot de fin.")
+    elif s['repli']: print(f"⚠️ Repli sur les titres et les vues seulement : {s['raison_repli']}. Dis-le dans le mot de fin.")
     else: print('Maintenant : regarde les images (decortique/…/images/), lis les transcriptions, et remplis pour chaque Short « relances », '
                 '« rebondissement », « fin », « texte_ecran », puis « construction ». Puis --verifier.')
 

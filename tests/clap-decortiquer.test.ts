@@ -104,6 +104,111 @@ print(json.dumps([s['repli'], s['raison_repli'], s['videos'][0]['lu']]))`;
   });
 });
 
+describe("La roue de secours : une panne de YouTube ne bloque jamais la fabrication", () => {
+  // une page de recherche vide (page changée, panne) : aucun Short lu
+  const pageVide = "<html><head></head><body><div id=\"contents\"></div></body></html>";
+  const carte = (liens: unknown[]) => JSON.stringify({ sujets: [
+    { sujet: "Golden State Killer", liens },
+    { sujet: "Zodiac", liens: [{ url: "https://www.youtube.com/shorts/ZZZZZZZZZZZ", vues: 900000 }] },
+  ] });
+  const prepare = (liens: unknown[] | null) => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-secours-"));
+    if (liens) fs.writeFileSync(path.join(d, "demande.json"), carte(liens));
+    return d;
+  };
+  // la vraie fonction de recherche, sur une page vide : rien n'est téléchargé d'Internet
+  const avecPageVide = `import pathlib, io
+base = pathlib.Path(sys.argv[1]); D.comptes.dossier = lambda c=None: base
+class Rep(io.BytesIO):
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+D.urllib.request.urlopen = lambda req, timeout=0: Rep(sys.argv[2].encode())
+`;
+  it("une page de recherche vide ne donne aucun Short, et le dit", () => {
+    expect(py(`print(json.dumps(D.lire_resultats(sys.argv[1])))`, pageVide)).toEqual([]);
+    const [R, raison] = py(`${avecPageVide}print(json.dumps(D.chercher('Golden State Killer')))`, prepare(null), pageVide);
+    expect(R).toEqual([]);
+    expect(raison).toMatch(/aucun Short lu/);
+  });
+  it("recherche vide : les liens de preuve du sujet sont pris dans la carte de la demande, et décortiqués", () => {
+    const d = prepare([{ url: "https://www.tiktok.com/@x/video/1", vues: 3000000 }, { url: "https://www.youtube.com/shorts/CD_2ECusdRc", vues: 289000 },
+      { url: "https://www.youtube.com/watch?v=BBBBBBBBBBB", vues: 1200000 }]);
+    const code = `${avecPageVide}vus = []
+def faux(url, w):
+    vus.append(url); f = pathlib.Path(w) / 'video.mp4'; f.write_bytes(b'x'); return {'title': 'Short ' + url[-3:], 'duration': 20}, f
+D.telecharger = faux
+D.transcrire = lambda f: ([{'t': 0.1, 'fin': 2, 'texte': 'Il a tué treize fois.'}], 'fr')
+D.coupes = lambda f: [2.0]
+D.extraire_images = lambda f, T, d, p: []
+s = D.decortiquer('essai', 'Golden State Killer arrêté par son ADN', dire=lambda *a: None)
+print(json.dumps({'secours': s['secours'], 'vus': vus, 'lu': [v['lu'] for v in s['videos']], 'aucune': s['aucune_video'],
+  'verif': D.verifier(base / 'decortique' / D.cle(s['histoire']) / 'decortique.json')}))`;
+    const r = py(code, d, pageVide);
+    expect(r.secours).toBe("carte");
+    // seulement YouTube (TikTok ne se télécharge pas), les plus vus d'abord, et seulement le sujet de l'histoire (pas Zodiac)
+    expect(r.vus).toEqual(["https://www.youtube.com/shorts/BBBBBBBBBBB", "https://www.youtube.com/shorts/CD_2ECusdRc"]);
+    expect(r.lu).toEqual(["video", "video"]);
+    expect(r.aucune).toBe(false);
+    expect(r.verif.join(" ")).toMatch(/relances|construction/);   // regardés : Clap les décortique comme d'habitude
+  });
+  it("le sujet de la carte se donne aussi à la main (--sujet)", () => {
+    const d = prepare([{ url: "https://www.youtube.com/shorts/CD_2ECusdRc", vues: 289000 }]);
+    const r = py(`base = __import__('pathlib').Path(sys.argv[1]); D.comptes.dossier = lambda c=None: base
+print(json.dumps([x['id'] for x in D.liens_de_la_carte('essai', 'Le tueur de Sacramento', 'Zodiac')]))`, d);
+    expect(r).toEqual(["ZZZZZZZZZZZ"]);
+  });
+  it("vraiment rien (recherche vide, rien dans la carte) : c'est écrit, le contrôle passe, l'histoire s'écrit quand même, et elle est retentée la fois suivante", () => {
+    const d = prepare(null);
+    const code = `${avecPageVide}D.telecharger = lambda url, w: (_ for _ in ()).throw(AssertionError('rien à télécharger'))
+s = D.decortiquer('essai', 'Golden State Killer', dire=lambda *a: None)
+rel = 'decortique/' + D.cle('Golden State Killer') + '/decortique.json'
+print(json.dumps({'aucune': s['aucune_video'], 'raison': s['raison_aucune'], 'verif': D.verifier(base / rel), 'valable': D.valable('essai', rel),
+  'panne': D.panne('essai', rel), 'tableau': D.tableau(base / rel)}))`;
+    const r = py(code, d, pageVide);
+    expect(r.aucune).toBe(true);
+    expect(r.raison).toMatch(/aucun Short trouvé sur YouTube, ni dans la carte de la demande/);
+    expect(r.verif).toEqual([]);
+    expect(r.valable).toEqual([true, null]);
+    expect(r.panne).toMatch(/aucun Short/);
+    expect(r.tableau).toMatch(/Aucun Short regardé/);
+    // la fois suivante (YouTube revenu), l'outil retente sans --refaire
+    const s = lire("outils/decortiquer.py");
+    expect(s).toMatch(/not \(deja or \{\}\)\.get\('aucune_video'\)/);
+    expect(s).toMatch(/dis-le au client dans le mot de fin/);
+    expect(lire("recettes/calque.md")).toMatch(/La roue de secours : une panne de YouTube ne bloque jamais la fabrication/);
+    expect(lire("CLAUDE.md")).toMatch(/une panne de YouTube ne bloque jamais : l'outil prend alors les liens de preuve de la carte/);
+  });
+  it("les liens de la carte ne s'ouvrent pas : rien à regarder non plus, et jamais bloqué", () => {
+    const d = prepare([{ url: "https://www.youtube.com/shorts/CD_2ECusdRc", vues: 289000 }]);
+    const code = `${avecPageVide}def refus(url, w): raise RuntimeError('YouTube ne répond pas')
+D.telecharger = refus
+s = D.decortiquer('essai', 'Golden State Killer', dire=lambda *a: None)
+print(json.dumps([s['secours'], s['aucune_video'], s['raison_aucune']]))`;
+    const [secours, aucune, raison] = py(code, d, pageVide);
+    expect(secours).toBe("carte");
+    expect(aucune).toBe(true);
+    expect(raison).toMatch(/n’ont pas pu être regardés.*YouTube ne répond pas/);
+  });
+  it("ecriture.py ne bloque pas une histoire écrite pendant la panne : une simple remarque, à dire au client", () => {
+    const d = prepare(null);
+    const vid = path.join(d, "videos", "gsk"); fs.mkdirSync(vid, { recursive: true });
+    fs.writeFileSync(path.join(vid, "texte.txt"), "Il a tué treize fois sans laisser de nom. Sauf que son ADN l'attendait.");
+    const rel = "decortique/golden-state-killer/decortique.json";
+    fs.mkdirSync(path.join(d, "decortique", "golden-state-killer"), { recursive: true });
+    fs.writeFileSync(path.join(d, rel), JSON.stringify({ histoire: "Golden State Killer", aucune_video: true, raison_aucune: "aucun Short trouvé sur YouTube, ni dans la carte de la demande", videos: [] }));
+    fs.writeFileSync(path.join(d, "etat.json"), JSON.stringify({ videos: { gsk: { titre: "GSK", style: "histoire", duree: "courte", cree: "2026-12-10",
+      preuve: { sujet: "Golden State Killer", liens: [], pourquoi: "p", angle: "a" }, decortique: rel } } }));
+    const code = `import pathlib; sys.path.insert(0, 'outils'); import ecriture as E
+base = pathlib.Path(sys.argv[1]); E.comptes.dossier = lambda c=None: base
+P = E.controler('essai', 'gsk')
+print(json.dumps([p for p in P if 'calque' in p['quoi'] or 'Short' in p['quoi'] or 'décortiqu' in p['quoi']]))`;
+    const P = py(code, d);
+    expect(P.length).toBeGreaterThan(0);
+    expect(P.every((p: any) => p.gravite === "a_regarder")).toBe(true);
+    expect(P.map((p: any) => p.quoi).join(" ")).toMatch(/aucun Short décortiqué .*dis-le au client dans le mot de fin/);
+  });
+});
+
 describe("Le contrôle : décortiqué en entier, sinon refusé", () => {
   const complet = {
     histoire: "H", videos: [1, 2, 3, 4, 5].map((rang) => ({
