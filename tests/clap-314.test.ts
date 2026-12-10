@@ -26,3 +26,17 @@ describe("Clap 3.14 : SMS et mini-série élargis", () => {
 		for (const st of ["sms", "miniserie"]) expect(ligne(st).sort()).toEqual([...CH.CLAP_COMPAT[st]].sort());
 	});
 });
+
+describe("Clap 3.14 : ce que le propriétaire a vu sur son écran", () => {
+	const P = fs.readFileSync(path.join(KIT, "app/page.html"), "utf8");
+	it("les idées les plus récentes d'abord (« Ce qui fait parler cette semaine » n'est plus caché), et toutes visibles d'un clic", () => {
+		expect(P).toMatch(/d\.statut !== 'erreur'\) && \(!G\.idees_cat \|\| i\.categorie === G\.idees_cat\)\)\.reverse\(\);/);
+		expect(P).toContain("I.slice(0, VUES)");
+		expect(P).toContain("toutesIdees: () => { G.idees_tout = !G.idees_tout; afficher(true); },");
+		expect(P).toMatch(/Voir les \$\{I\.length - 8\} autres idées/);
+	});
+	it("« Par jour » redessine la page, et le message dit qu'on peut aller jusqu'à 6", () => {
+		expect(P).toContain('data-g="par_jour" data-redessine');
+		expect(P).toContain("tu peux en choisir jusqu’à 6 par jour avec « Par jour », juste au-dessus");
+	});
+});
