@@ -65,7 +65,8 @@ vraies qui piquent autant :
 - la difficulté qu'on a construite soi-même, et qui est donc vraie (la dernière question est la plus dure, et elle l'est) ;
 - le groupe nommé (une génération, un métier, une région, les gens qui ont fait telle chose) ;
 - le piège annoncé : **une** question où la réponse évidente est fausse, et la vidéo le dit (jamais « toutes » : le
-  spectateur choisirait alors la moins évidente, et le jeu meurt) ;
+  spectateur choisirait alors la moins évidente, et le jeu meurt), **sans dire laquelle** : aucune étiquette « Le piège »
+  ni « Attention » sur sa question (elle écarte d'office la réponse évidente : le juge de l'essai l'a vu tout de suite) ;
 - le score visible dès la première image (« N/N ? »).
 
 **Le pourcentage qui pique, et qui est vrai : la chance au hasard** (règle du propriétaire, 3.12 : « sur les défis, tu dois
@@ -101,7 +102,8 @@ dire « non ?! » à quelqu'un qui n'y connaît rien. Écris-la en une phrase da
 1. **Lis le bilan de la chaîne** : `python3 outils/bilan_accroches.py --compte <compte>` (gratuit). Dès que des vidéos ont
    leurs résultats, il dit quels leviers ont gardé le plus de monde sur cette chaîne : prends-en compte, sans jamais faire
    deux vidéos de suite avec le même levier.
-2. **Écris 10 accroches** dans `<dossier>/accroches.json`, **au moins 5 leviers différents** :
+2. **Écris 10 accroches** dans `<dossier>/accroches.json`, **au moins 5 leviers différents** (3 pour un jeu : quiz, vrai ou
+   faux, émojis, intrus, dont la forme est imposée ; jamais un levier qui dévoile une réponse) :
    ```
    {"pepite": "…", "accroches": [{"texte": "la première phrase dite (6 à 12 mots)",
      "ecran": "le texte à l'écran, 3 à 7 mots", "image": "ce qu'on voit à l'image 0, précisément",
@@ -112,7 +114,10 @@ dire « non ?! » à quelqu'un qui n'y connaît rien. Écris-la en une phrase da
    `frisson`, `rire`, `camp`, `vertige`, `satisfaction`.
 3. **L'épreuve du pouce** : relis chacune comme trois inconnus qui font défiler : celui qui ne connaît rien au sujet, celui
    qui s'ennuie, celui qui regarde sans le son. S'il en reste un qui part, réécris-la.
-4. **Fais-les juger** : `python3 outils/juge_accroches.py --compte <compte> --video <id>`. Un autre Claude, qui ne les a pas
+4. **Fais-les juger** : d'abord, range dans `faits` de la vidéo (deux sources chacun) chaque fait, chiffre et nom de tes
+   accroches, de leurs textes à l'écran et de leurs verrous : sinon le juge le cherche lui-même, et une recherche ratée vaut 0
+   (c'est ce qui faisait passer une même accroche de 0 à 9 d'un jugement à l'autre). Puis
+   `python3 outils/juge_accroches.py --compte <compte> --video <id>`. Un autre Claude, qui ne les a pas
    écrites, les note sur 10 (point 9) et dit ce qui cloche. **Seules les accroches notées 8 ou plus peuvent être montrées.**
    S'il y en a moins de 3 à 8 ou plus (de leviers différents), écris-en de nouvelles en tenant compte de ses remarques,
    ajoute-les à `accroches.json` et refais-les juger. Le jugement ne vaut que pour la liste jugée : changer une accroche
@@ -320,7 +325,9 @@ style (point 7).
 - `moyenage` : l'idée reçue fausse sur le Moyen Âge, ou le quotidien surprenant. Renversement.
 - `batailles` : la ruse ou le retournement, jamais le sang. Enjeu, fin d'abord.
 - `crimes` : l'indice minuscule qui a tout fait basculer, ou le moment où l'enquête a failli tout rater, sobre, jamais
-  morbide. Curiosité, enjeu.
+  morbide. Curiosité, enjeu. **Dans les 3 premières secondes, de qui on parle** : le nom sous lequel le public connaît l'affaire
+  (« le tueur du Golden State », « l'affaire Grégory ») et son ampleur, dits ou écrits, jamais « un homme » resté flou (le juge
+  de l'essai : 7 sur 10, « on n'apprend qu'à 25 s ce qu'il a fait »).
 
 **🔬 Sciences et nature**
 - `science` : le fait qui contredit l'intuition, avec une preuve. Renversement, impossible.

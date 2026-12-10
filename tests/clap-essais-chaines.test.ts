@@ -88,7 +88,7 @@ describe("Les consignes qui se contredisaient", () => {
     expect(lire("CLAUDE.md")).toContain("jamais une photo de produit, de gâteau ou de plat posée telle quelle (détourée seule en autocollant, elle va)");
   });
   it("« Tu fais N sur N ? » est la forme du jeu, pas une phrase d'exemple à ne pas recopier", () => {
-    expect(lire("recettes/styles.md")).toContain("c'est la forme du jeu, pas une phrase d'exemple");
+    expect(lire("recettes/styles.md")).toContain("est la forme du jeu, jamais une phrase d'exemple à recopier");
     expect(lire("recettes/styles/emojis.md")).toContain("(la forme du jeu, pas une phrase");
   });
   it("le dossier d'enquête dit quoi montrer pour une affaire criminelle et pour une affaire hors de France", () => {
@@ -133,5 +133,61 @@ describe("Ce que le relecteur indépendant des 3 chaînes a trouvé", () => {
   });
   it("un nom de chaîne se comprend seul et n'a pas de double sens", () => {
     expect(lire("CLAUDE.md")).toContain("un inconnu comprend de quoi parle la chaîne rien qu'en lisant le nom, sans explication, et aucun nom n'a de double sens");
+  });
+});
+
+// Clap 3.17 : les trois vidéos d'essai (quiz, objets qui parlent, dessin) et leurs juges indépendants (5,5, 6,5 et 7 sur 10)
+describe("Après les vidéos d'essai jugées", () => {
+  it("quiz : toutes les réponses sont là avant le compte à rebours, seule la lettre bat, l'écran de fin est plein dès sa 1re image", () => {
+    const q = lire("moteur/src/formats/quiz.tsx");
+    expect(q).toContain("Math.min(dc0, compteA - choix.length * 0.25 - 0.2)");
+    expect(q).not.toContain("allume ? '#fff'");
+    expect(q).toContain("allume ? ACCENT");
+    expect(q).toContain("k = ressort(t, -0.4), k2 = ressort(t, 0.25)");
+  });
+  it("quiz : une vraie image derrière chaque question, jamais la réponse", () => {
+    const q = lire("moteur/src/formats/quiz.tsx");
+    expect(q).toContain("image ? <Media src={image} duree={imageDuree} assombrir={0.6} />");
+    expect((q.match(/<FondQuiz palette=\{palette\} image=\{image\}/g) || []).length).toBe(3);
+    expect(lire("recettes/styles.md")).toContain("**le sujet de la\n  question, jamais sa réponse**");
+    expect(q).toContain("{insecable(question)}");
+    expect(q).toContain("{insecable(affirmation)}");
+  });
+  it("les jeux demandent 3 leviers, pas 5 ; le piège annoncé n'est jamais marqué sur sa question", () => {
+    expect(PY("import sys; sys.path.insert(0,'outils'); import juge_accroches as j; print(j.minimum('quiz'), j.minimum('dessin'), j.minimum('echappe'))").trim()).toBe("(10, 3) (10, 5) (6, 3)");
+    expect(lire("recettes/accroche.md")).toContain("aucune étiquette « Le piège »");
+  });
+  it("une seule règle de temps pour la 1re question (1,5 s), et un seul rythme d'image (1,5 à 2 s)", () => {
+    expect(lire("recettes/ecriture.md")).not.toContain("2,5 s");
+    expect(lire("recettes/methode.md")).toContain("toutes les 1,5 à 2 s");
+  });
+  it("les faits des accroches sont rangés avant le juge ; une affaire criminelle dit de qui elle parle dès le début", () => {
+    const a = lire("recettes/accroche.md");
+    expect(a).toContain("range dans `faits` de la vidéo (deux sources chacun) chaque fait, chiffre et nom de tes");
+    expect(a).toContain("**Dans les 3 premières secondes, de qui on parle**");
+  });
+  it("objets : la promesse se tient tôt, ce que la voix nomme se voit ; les nombres de texte.txt en chiffres suffisent", () => {
+    const o = lire("recettes/styles/objets.md");
+    expect(o).toContain("**La promesse de l'accroche se tient tôt**");
+    expect(o).toContain("**Ce que la voix nomme se voit au même moment**");
+    expect(o).toContain("pas besoin de `remplacements.json`");
+    expect(lire("recettes/prononciation.md")).toContain("ne sert que si `texte.txt` les a en lettres");
+  });
+  it("le contrôle de la voix dit en clair ce qui manque ou est en trop", () => {
+    const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "ctl-"));
+    fs.writeFileSync(path.join(dir, "a.txt"), "un deux trois quatre cinq six sept huit neuf dix");
+    fs.writeFileSync(path.join(dir, "m.json"), JSON.stringify("un deux trois sept huit neuf dix".split(" ").map((w) => ({ w }))));
+    const s = execFileSync("python3", ["outils/controle.py", path.join(dir, "a.txt"), path.join(dir, "m.json")], { cwd: KIT, encoding: "utf8" });
+    expect(s).toContain("MANQUE dans la voix | quatre cinq six");
+    fs.writeFileSync(path.join(dir, "m.json"), JSON.stringify("un deux trois quatre cinq six sept huit neuf dix".split(" ").map((w) => ({ w }))));
+    expect(execFileSync("python3", ["outils/controle.py", path.join(dir, "a.txt"), path.join(dir, "m.json")], { cwd: KIT, encoding: "utf8" })).toContain("aucun passage de plus de 2 mots ne manque");
+  });
+  it("CLAUDE.md : etat.py --fichier efface le fichier, les premières idées n'ont rien à marquer, pas d'heure sans horaires ; la zone cachée par les applications", () => {
+    const c = lire("CLAUDE.md");
+    expect(c).toContain("qui **efface ce fichier** une fois");
+    expect(c).toContain("une idée de `bande_annonce.premieres`, venue de « Tourner ma chaîne », n'a rien à marquer");
+    expect(c).toContain("(une chaîne qui n'a pas encore d'`horaires` : n'écris pas `publier`)");
+    expect(lire("recettes/dessin.md")).toContain("tout texte qui compte commence à y ≥ 190");
+    expect(lire("outils/voix.py")).not.toContain("rien n'a été envoyé à ElevenLabs");
   });
 });

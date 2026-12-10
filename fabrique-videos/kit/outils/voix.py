@@ -149,8 +149,8 @@ def garde_fous(dossier):
     except SystemExit: raise
     except Exception as x: r = {'ok': False, 'manque': ['controle'], 'erreur': f'contrôle impossible : {x}'}
     if not r.get('ok'):
-        print("Je ne paie pas la voix : le moteur vidéo n'est pas prêt sur cet ordinateur (" + ', '.join(r.get('manque') or []) + "). "
-              "Rien n'a été dépensé, rien n'a été envoyé à ElevenLabs. Lance « python3 outils/moteur.py --reparer » (gratuit), "
+        print("Je ne fais pas la voix : le moteur vidéo n'est pas prêt sur cet ordinateur (" + ', '.join(r.get('manque') or []) + "). "
+              "Rien n'a été dépensé ni envoyé nulle part. Lance « python3 outils/moteur.py --reparer » (gratuit), "
               "puis recommence.")
         if r.get('erreur'): print('Détail :', str(r['erreur'])[-600:])
         sys.exit(5)

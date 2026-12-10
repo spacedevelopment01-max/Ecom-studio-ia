@@ -133,11 +133,17 @@ si la clé existe.
 ## Ce que chaque format attend (les détails sont dans `moteur/src/formats/*.tsx`)
 - **L'ouverture d'un quiz ou d'un vrai ou faux (obligatoire)** : le premier plan est `<IntroQuiz total={N} theme="…" reflexion={3} />`
   (« Tu fais 5/5 ? »), où N est **le vrai nombre de questions** de la vidéo, **1,5 s au plus** (le temps de dire le défi). La
-  première phrase de la voix le dit sans détour, et rien d'autre : « Tu fais 5 sur 5 ? » (c'est la forme du jeu, pas une phrase d'exemple : elle se dit telle quelle, avec le vrai nombre ; la règle « 3 secondes
-  pour répondre » est écrite, pas dite) (variante permise : `defi="Personne ne fait"`, `defi="Tu tiens jusqu'à"`). La première
+  première phrase de la voix dit le défi sans détour, avec le vrai nombre et le thème en quelques mots, en une seule phrase
+  courte (« Tu fais N sur N ? » est la forme du jeu, jamais une phrase d'exemple à recopier ; la fiche du quiz de
+  `recettes/accroche.md` décide ; la règle « 3 secondes pour répondre » est écrite, pas dite) (variante permise : `defi="Personne ne fait"`, `defi="Tu tiens jusqu'à"`). La première
   question suit avec `defi={{total: N, chances: …}}` (ou `pique`) : le défi reste écrit en haut pendant qu'elle se pose, et
   `outils/verifier.py` refuse une première question après 1,5 s.
   Jamais de pourcentage inventé (« 95 % des gens se trompent ») : seulement s'il vient d'une vraie source citée.
+- **Une vraie image derrière chaque question d'un quiz ou d'un vrai ou faux** (depuis 3.17 : « que du texte sur fond uni » a
+  valu 5,5 sur 10 à l'essai) : `image="medias/…"` (et `imageDuree` pour une vidéo) sur `<IntroQuiz>`, `<Quiz>` et `<VraiFaux>`,
+  prise avec `outils/medias.py` (vidéos d'abord), assombrie toute seule pour que le texte se lise. Elle montre **le sujet de la
+  question, jamais sa réponse** (des pyramides dans le désert, jamais un drapeau ou un lieu qui la donne). Sans clé Pixabay, le
+  fond de la chaîne reste.
   **Sous le défi, ce qui pique (3.12)** : `chances={3}` (ou `{[3, 3, 2]}`, une valeur par question) affiche la vraie chance
   d'avoir tout bon au hasard (« Au hasard, tu as 0,4 % de chances d'avoir 5/5 »), écrite (la voix ne la dit pas) ;
   voir `recettes/accroche.md`, « L'orgueil, et la vérité ». Le contrôleur vérifie qu'elle est là, que N est juste et que la

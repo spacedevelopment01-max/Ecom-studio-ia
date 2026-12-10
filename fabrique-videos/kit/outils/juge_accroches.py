@@ -25,7 +25,10 @@ SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe')
 NOTE_MIN = 8
 CHAMPS = ('texte', 'ecran', 'image', 'verrou', 'levier')
 
-def minimum(style): return (6, 3) if style in SANS_VOIX else (10, 5)
+# 3.17 : un jeu (quiz, vrai ou faux, émojis, intrus) a sa forme imposée (le défi « N/N ? ») et deux leviers naturels
+# (l'orgueil, le « toi ») : 3 leviers suffisent ; forcer les autres (le camp, le renversement) dévoilait des réponses
+JEUX = ('quiz', 'vraifaux', 'emojis', 'intrus')
+def minimum(style): return (6, 3) if style in SANS_VOIX else ((10, 3) if style in JEUX else (10, 5))
 
 def lire_accroches(d):
     """(pépite, liste des accroches) de accroches.json, ou une explication de ce qui ne va pas."""

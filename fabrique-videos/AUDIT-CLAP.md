@@ -496,6 +496,52 @@ Puis un relecteur séparé, qui n'avait rien fait et n'a reçu aucune explicatio
   seul avis : la zone sûre se vérifie sur un vrai téléphone. 👁
 - ⬜ Refaire les 3 chaînes d'essai avec les consignes corrigées, pour vérifier que les défauts ont disparu.
 
+## Les vidéos d'essai par style (10 décembre)
+
+Chaque vidéo est faite comme Clap la fait (voix gratuite, 0 €), regardée image par image par celui qui l'a faite, puis jugée
+par un autre agent qui ne l'a pas faite et ne reçoit que les planches, la couverture et le texte.
+
+| Style | Chaîne, sujet | Durée | Note du juge | Où il ferait défiler |
+|---|---|---|---|---|
+| quiz | quiz du monde, records des pays (4 questions, un piège) | 35,1 s | 5,5 / 10 | vers 2 s : « que du texte sur fond uni, sans image » |
+| objets | cuisine et histoire, la tarte remplie d'eau de 1929 | 31,5 s | 6,5 / 10 | vers 6 à 9 s : 15 s de contexte avant le secret promis |
+| dessin | affaires criminelles, le coton-tige qui a fait tomber le tueur du Golden State | 31,4 s | 7 / 10 | vers 25 s : une cellule grise et vide |
+
+Ce que ces trois vidéos ont appris à Clap (corrigé, avec contrôles automatiques) :
+- **Quiz** :
+  - une vraie image derrière chaque question (`image`), qui montre le sujet, jamais la réponse ;
+  - toutes les réponses sont à l'écran avant le compte à rebours ;
+  - la réponse lue n'est plus surlignée en blanc (on la croyait choisie) : seule sa lettre bat ;
+  - l'écran de fin est plein dès sa première image ;
+  - un nombre ne se coupe plus en fin de ligne ;
+  - le piège annoncé n'est jamais marqué sur sa question ;
+  - 3 leviers suffisent pour l'accroche d'un jeu.
+- **Une seule règle là où il y en avait deux** :
+  - la première question avant 1,5 s, partout ;
+  - quelque chose de neuf toutes les 1,5 à 2 s, partout ;
+  - la première phrase d'un quiz dit le défi avec son thème ;
+  - les nombres en chiffres dans `texte.txt` suffisent pour les sous-titres.
+- **Objets** :
+  - la promesse de l'accroche se tient avant la moitié ;
+  - ce que la voix nomme se voit au même moment ;
+  - jamais un mot de métier sans l'expliquer ;
+  - une fin sur une sensation.
+- **Affaires criminelles** : dès les 3 premières secondes, le nom sous lequel le public connaît l'affaire, et son ampleur.
+- **Le juge des accroches** donnait 0 puis 9 à la même accroche quand il devait chercher lui-même un fait. Les faits des
+  accroches sont maintenant rangés avant le jugement.
+- **Les outils** :
+  - le contrôle de la voix dit en clair ce qui manque ou ce qui est en trop ;
+  - l'outil d'écriture de l'état prévient qu'il efface son fichier ;
+  - le message d'un moteur pas prêt ne parle plus d'ElevenLabs pour une voix gratuite ;
+  - la zone que cachent les applications est écrite en chiffres (texte qui compte à y ≥ 190).
+- **Fausses alertes vérifiées** :
+  - un bruitage qui « dépasse » son plan de 0,3 s : c'est le fondu voulu au changement de plan ;
+  - « la question 1 n'arrive qu'à 2 s » : elle arrive à 1,45 s ; la planche ne montre qu'une image par seconde.
+- **Limite de cet ordinateur** : CosyVoice (la voix qui joue le ton) n'y tourne pas. Les trois vidéos ont donc la voix
+  gratuite d'avant, plus plate. 👁 À réécouter chez le propriétaire.
+- ⬜ Refaire le quiz avec des images, pour vérifier que la note monte.
+- ⬜ Faire les 29 autres styles.
+
 ## Preuve (à faire, gratuitement)
 
 - ✅ **3 chaînes d'essai** très différentes, dont une d'affaires criminelles, avec leur carte de la demande et la preuve de

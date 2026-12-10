@@ -48,7 +48,7 @@ par phrase, chaque image prouve ce que dit la voix ; légendes (date, lieu, chif
 répond à la question du début. Piège : une image décorative qui ne montre pas ce qui est dit.
 
 **❓ Quiz (`quiz`)** — un jeu où le spectateur se mesure.
-Accroche : l'ouverture « Tu fais N/N ? » tient en 1,5 s au plus, la voix dit le défi, **la question 1 est à l'écran avant 2,5 s**.
+Accroche : l'ouverture « Tu fais N/N ? » tient en 1,5 s au plus, la voix dit le défi, **la question 1 est à l'écran avant 1,5 s**.
 Déroulé : la question 1 facile (il se sent fort, il reste), puis de plus en plus surprenant, la dernière la plus dure
 (« la dernière est la plus dure » se dit, mais jamais un pourcentage inventé) ; après chaque réponse, une explication d'une
 phrase avec un détail étonnant. Fin : `<FinQuiz />` et une question pour les commentaires (« Combien tu en as eu ? »).
@@ -65,7 +65,7 @@ entendu. »
 Pièges : une réponse devinable par élimination, une question ambiguë, une réponse dite pendant le compte à rebours.
 
 **✅ Vrai ou faux (`vraifaux`)** — le spectateur parie.
-Accroche : l'ouverture « Tu fais N/N ? », puis la première affirmation avant 2,5 s : celle qui semble la plus fausse alors
+Accroche : l'ouverture « Tu fais N/N ? », puis la première affirmation avant 1,5 s : celle qui semble la plus fausse alors
 qu'elle est vraie. Déroulé : alterne vrai et faux sans motif prévisible ; chaque affirmation tient en une phrase claire ; après
 le tampon, le « pourquoi » en une phrase. Fin : la plus folle de toutes, puis `<FinQuiz />`. Pièges : une affirmation à moitié vraie ;
 une affirmation qu'on ne comprend pas à la première lecture (elle dit en clair de quoi elle parle, comme une question de quiz).
