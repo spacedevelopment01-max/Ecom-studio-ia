@@ -67,6 +67,11 @@ seconde) :
   décor. Ils parlent au spectateur (« toi », ce que ça change pour lui) ; nous racontons de loin. Leur dernière phrase
   laisse une question ou un frisson ; la nôtre résume. Reprends leur façon.
 
+**Ce qu'ils montrent en premier** (la menace, l'ampleur, ce qui fait peur ou envie) se garde toujours, condensé en 2 à 5 s,
+même quand on ne garde pas leur ouverture dans l'ordre des dates : c'est ce qui fait rester avant toute méthode. **Leur
+surprise la plus forte** (ce que le spectateur ne savait pas, ce qui le concerne) ne se garde jamais pour nos dernières
+secondes : elle est promise dès l'accroche et tenue à la fin.
+
 Pour une vidéo longue, garde **l'ordre et le rôle** de ses temps forts, ramenés aux bornes de Clap : le crochet de 0 à 2 s,
 le verrou de 2 à 5 s, une relance toutes les 8 s, le plus gros rebondissement aux deux tiers, la chute qui tient la
 promesse. Chaque reprise s'écrit dans `reprises` (`avant` = ce que

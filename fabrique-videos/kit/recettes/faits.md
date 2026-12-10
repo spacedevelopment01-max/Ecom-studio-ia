@@ -6,6 +6,11 @@
   ou la justice n'a pas reconnu, une étude pas encore vérifiée) : dis qui l'affirme et que ce n'est pas confirmé
   (« selon des chercheurs, peut-être… ; la police ne l'a pas confirmé »), jamais comme un fait établi, et jamais en chute
   qui fait croire que le mystère est résolu.
+- **Le rôle exact de chaque pièce** (depuis 3.17, leçon du juge : « la poignée n'a pas suffi, c'est le mouchoir ») : dans
+  une enquête, une découverte, une invention, distingue ce qui a **trouvé** (la piste, le nom), ce qui a **confirmé** et ce
+  qui a **décidé** (l'arrestation, la preuve retenue). Le détail le plus étonnant n'est souvent qu'une étape : il ne
+  devient jamais « ce qui a tout fait » dans l'accroche, le titre ou un texte à l'écran (« IDENTIQUES », « A FAIT
+  TOMBER ») si les sources disent autre chose. Écris le rôle de chaque pièce dans `faits`, avec ses sources.
 - Un chiffre incertain s'arrondit vers le bas ou s'écrit « environ », « jusqu'à », « près de ».
 - Un calcul (« de combien monterait la mer… ») se refait soi-même et se dit : « on a fait le calcul ».
 - Les drames réels (guerres, catastrophes) : ton sobre, aucune blague sur les victimes.

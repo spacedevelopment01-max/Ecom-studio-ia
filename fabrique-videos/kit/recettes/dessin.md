@@ -19,6 +19,9 @@
   zoom lent seul ne suffit pas, et les sous-titres ne comptent pas (sauf dans `histoire_ecran`, où la phrase au centre est
   l'image : `recettes/styles.md`). `outils/verifier.py` signale tout passage de plus de
   3,5 s sans rien de nouveau à l'image et toute image figée 3 s ou plus (sauf le temps de répondre d'un jeu).
+- **Le texte à l'écran se relit comme un inconnu** (depuis 3.17) : aucun double sens (« 13 MEURTRES, UNE POIGNÉE » se lit
+  aussi « une poignée de meurtres »), jamais en contradiction avec ce que dit la voix au même moment (« SON ADN EST
+  CONNU » pendant « il ne correspondait à personne »), aucune date ou aucun chiffre qui ne sert à rien.
 - **Jamais une image pauvre** (depuis 3.17, leçon du juge : « là, je fais défiler ») : chaque plan a **un sujet net qui
   occupe au moins le tiers de l'écran**, bien contrasté sur son fond, et **soit un mouvement, soit un étonnement** (un
   détail qu'on n'attendait pas, un geste, un objet qui casse, un chiffre qui tombe). Une image qui ne fait qu'illustrer le

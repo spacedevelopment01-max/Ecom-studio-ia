@@ -31,6 +31,10 @@ où la tienne serait plus lente, plus prévisible ou plus sage. `outils/ecriture
   répétée trois fois sonne comme un robot, et `outils/ecriture.py` la refuse), jamais de style télégraphique (« Bâle :
   1978. »), jamais un chiffre qu'il faut calculer pour le comprendre. Relis le texte à voix haute dans ta tête : une phrase
   que personne ne dirait se réécrit.
+- **Qui fait quoi, sans doute possible** (depuis 3.17) : chaque « il », « elle », « ils » désigne sans hésiter la dernière
+  personne nommée ; quand celui qui agit change (la police après le suspect), nomme-le (« La police envoie son ADN… »).
+- **Le moment fort a son silence** : avant ou après la révélation (le nom, la pièce décisive), une vraie pause (0,8 à 1,2 s,
+  `pauses.json`) et l'image en grand ; une révélation dite d'une traite passe inaperçue.
 - **Le plus gros rebondissement aux deux tiers**, là où l'attention baisse le plus.
 - **Ne jamais annoncer la fin** (« pour finir », « en conclusion », « voilà », « bref » en ouverture de la dernière phrase) :
   le spectateur part dès qu'il la sent.
