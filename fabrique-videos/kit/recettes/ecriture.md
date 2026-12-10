@@ -44,6 +44,21 @@ où la tienne serait plus lente, plus prévisible ou plus sage. `outils/ecriture
   répétée trois fois sonne comme un robot, et `outils/ecriture.py` la refuse), jamais de style télégraphique (« Bâle :
   1978. »), jamais un chiffre qu'il faut calculer pour le comprendre. Relis le texte à voix haute dans ta tête : une phrase
   que personne ne dirait se réécrit.
+- **Raconter comme une vraie personne** (règle du propriétaire, depuis 3.17 : « c'est une vraie dictée, donc c'est plat ;
+  on veut que ce soit une vraie personne qui la raconte ») : une histoire (dessin, histoire à l'écran, peur, dossier
+  d'enquête, affaire criminelle, présentateur…) se raconte comme à un ami, avec **un langage familier**, jamais comme une
+  suite de phrases sujet-verbe-complément qui énumèrent des faits. Le conteur :
+  - **parle au spectateur** : il le tutoie, lui pose des questions (« Tu sais ce qu'ils font ? »), le met dans la scène
+    (« Imagine : … ») ;
+  - **réagit à ce qu'il raconte** : « Dingue, non ? », « Franchement… », « Et c'est là que ça devient fou. » ;
+  - **lie comme à l'oral** : « et là », « sauf que », « du coup », « en fait », « bref », « bon » ; « on » plutôt que « les
+    enquêteurs », « le type » ou « un mec » plutôt que « l'individu », le présent de narration ;
+  - **varie le souffle** : une phrase très courte qui claque (« Rien. »), une reprise (« Trois jours. Trois. »), une
+    phrase qui s'emballe ; jamais neuf phrases de la même longueur.
+  Les faits restent exacts, les mots vrais (« condamné », « soupçonné ») ne changent pas, et le ton de la chaîne décide du
+  registre : en « tout public », familier sans gros mot (« la police », pas « les flics ») ; en « piquant » ou « décalé »,
+  plus libre. `outils/ecriture.py` refuse un récit où moins d'une phrase sur deux a quelque chose de parlé, ou sans aucune
+  phrase courte. Ce n'est pas une vraie personne, mais ça doit s'en approcher le plus possible.
 - **Qui fait quoi, sans doute possible** (depuis 3.17) : chaque « il », « elle », « ils » désigne sans hésiter la dernière
   personne nommée ; quand celui qui agit change (la police après le suspect), nomme-le (« La police envoie son ADN… »).
 - **Le moment fort a son silence** : avant ou après la révélation (le nom, la pièce décisive), une vraie pause (0,8 à 1,2 s,

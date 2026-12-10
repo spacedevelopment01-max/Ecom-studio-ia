@@ -374,6 +374,10 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
   suivant : **jamais de phrase de liaison** (« On change de pays », « Direction… »). **De chaque pays : on cite ce qu'il y a
   dans chaque pays, on ne raconte pas** (ni date, ni « depuis… », ni origine, ni anecdote), 2, 3 choses ou plus par pays, et le
   titre d'une idée est toujours au pluriel (« Les desserts de Noël de chaque pays » ; `outils/etat.py` refuse le singulier).
+- **Raconter comme une vraie personne, jamais une dictée** (règle du propriétaire, depuis 3.17 ; `recettes/ecriture.md`) :
+  une histoire se raconte comme à un ami, avec un langage familier (le spectateur tutoyé et questionné, des réactions,
+  « et là », « sauf que », « on », des phrases courtes qui claquent) ; `outils/ecriture.py` refuse un récit qui sonne comme
+  une dictée.
 - **Écrire comme on parle, jamais un discours** (depuis 3.15) : jamais la même phrase ni la même tournure qui revient, jamais
   de style télégraphique (« Bâle : 1978. »), des chiffres dits simplement. `outils/ecriture.py` refuse une phrase répétée.
 - **Les séries** (une histoire en 2 à 5 vidéos, « PARTIE 2/4 » à l'écran) : `recettes/series.md`. C'est le seul cas où une

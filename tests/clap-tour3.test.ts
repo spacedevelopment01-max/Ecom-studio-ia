@@ -52,3 +52,32 @@ describe("Les recettes le disent", () => {
     expect(lire("app/serveur.mjs")).toMatch(/titre et sous-titre qui disent les mêmes mots/);
   });
 });
+
+describe("Raconter comme une vraie personne, jamais une dictée (règle du propriétaire)", () => {
+  const essai = (texte: string, cree = "2026-12-10", style = "dessin", apres = "False") => {
+    const code = `import sys, json; sys.path.insert(0, 'outils'); import ecriture as E
+print(json.dumps(E.raconte(E.phrases(${JSON.stringify(texte)}), {'cree': '${cree}'}, '${style}', ${apres})))`;
+    return JSON.parse(execFileSync("python3", ["-c", code], { cwd: KIT, encoding: "utf8" }).trim().split("\n").pop()!);
+  };
+  const DICTEE = "Le navire quitte le port en mars. Le capitaine connaît bien la route. Le temps reste calme pendant dix jours. Une tempête arrive au large des côtes. Le mât principal se brise pendant la nuit. Le navire dérive pendant trois semaines.";
+  const RACONTE = "Dix jours de calme plat. Et là, la tempête. Le mât casse en pleine nuit. Tu imagines la scène ? Trois semaines à dériver. Trois. Sauf que personne ne sait encore où ils vont finir.";
+  it("un récit en dictée est à corriger avant la voix", () => {
+    const r = essai(DICTEE);
+    expect(r.map((p: any) => p.quoi).join(" ")).toMatch(/on dirait une dictée/);
+    expect(r.map((p: any) => p.quoi).join(" ")).toMatch(/même longueur/);
+    expect(r.every((p: any) => p.gravite === "a_corriger")).toBe(true);
+  });
+  it("le même récit raconté comme à un ami passe", () => {
+    expect(essai(RACONTE)).toEqual([]);
+  });
+  it("après la voix, ou pour une vidéo d'avant la règle, ce n'est qu'à regarder ; un jeu ou une liste n'est pas concerné", () => {
+    expect(essai(DICTEE, "2026-12-10", "dessin", "True").every((p: any) => p.gravite === "a_regarder")).toBe(true);
+    expect(essai(DICTEE, "2026-12-01").every((p: any) => p.gravite === "a_regarder")).toBe(true);
+    expect(essai(DICTEE, "2026-12-10", "quiz")).toEqual([]);
+  });
+  it("les consignes le disent", () => {
+    expect(lire("recettes/ecriture.md")).toMatch(/Raconter comme une vraie personne/);
+    expect(lire("CLAUDE.md")).toMatch(/Raconter comme une vraie personne, jamais une dictée/);
+    expect(lire("app/serveur.mjs")).toMatch(/sonne comme une dictée/);
+  });
+});

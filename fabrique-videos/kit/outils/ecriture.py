@@ -222,6 +222,28 @@ def humain(F, style):
         if D: P.append({'gravite': 'a_corriger', 'quoi': f'« {D[0][:50]} » raconte : dans De chaque pays, on cite juste la chose du pays, sans date, sans « depuis », sans origine ni anecdote'})
     return P
 
+# 3.17 (règle du propriétaire, essai « poignee-portiere » : « c'est une vraie dictée, donc c'est plat ») : une histoire se
+# raconte comme une vraie personne la raconterait à un ami, avec un langage familier. Au moins une phrase sur deux porte
+# une marque de l'oral (le spectateur tutoyé, une question, une exclamation, « et là », « sauf que », « on »…), et un
+# récit de 6 phrases ou plus a au moins une phrase très courte qui claque (« Rien. », « Treize. »).
+RACONTES = ('dessin', 'histoire_ecran', 'reel', 'peur', 'dossier', 'bonhommes', 'dessinvie', 'presentateur', 'pov', 'etsi', 'objets')
+ORAL = re.compile(r"(?i)[?!…]|\b(tu|toi|ton|ta|tes|t[’']|on|et\s+l[àa]|sauf\s+que|du\s+coup|en\s+fait|bref|imagine|franchement|"
+                  r"attends?|[ée]coute|bon|alors|genre|carr[ée]ment|dingue|fou|incroyable|eh\s+bien|voil[àa]|ouais|hein|"
+                  r"le\s+type|un\s+type|le\s+mec|un\s+mec|truc|vraiment|m[êe]me\s+pas|pile|non)\b")
+DATE_RACONTE = '2026-12-10'
+
+def raconte(F, v, style, apres_voix):
+    if style not in RACONTES or len(F) < 4: return []
+    neuve = str(v.get('cree') or '') >= DATE_RACONTE
+    g = 'a_regarder' if apres_voix or not neuve else 'a_corriger'
+    P, orales = [], [p for p in F if ORAL.search(p) or len(mots(p)) <= 3]
+    if len(orales) < len(F) / 2:
+        plates = [p for p in F if p not in orales]
+        P.append({'gravite': g, 'quoi': f'on dirait une dictée : {len(F) - len(orales)} phrases sur {len(F)} énumèrent des faits sans rien de parlé (ex. « {plates[0][:60]} »). Raconte comme une vraie personne à un ami : tutoie le spectateur, pose-lui des questions, réagis (« Dingue, non ? »), « et là », « sauf que », « on », des phrases courtes qui claquent (recettes/ecriture.md, « Raconter comme une vraie personne »)'})
+    if len(F) >= 6 and not any(len(mots(p)) <= 4 for p in F):
+        P.append({'gravite': g, 'quoi': 'toutes les phrases ont la même longueur : glisse au moins une phrase très courte qui claque (« Rien. », « Trois jours. Trois. »), comme quand on raconte'})
+    return P
+
 def controler(compte, vid, P=None, apres_voix=False):
     P = [] if P is None else P
     base = comptes.dossier(compte); e = json.loads(lire_texte(base / 'etat.json')); v = e.get('videos', {}).get(vid, {})
@@ -279,6 +301,7 @@ def controler(compte, vid, P=None, apres_voix=False):
             P.append({'gravite': 'a_corriger', 'quoi': 'peur : un fait surnaturel est raconté comme vrai ; écris « d’après la légende » ou « d’après les récits »'})
     P.extend(regles_sujet(v.get('categorie'), tout, v.get('affaire')))
     P.extend(humain(F, style))
+    P.extend(raconte(F, v, style, apres_voix))
     if style == 'etsi' and not re.search(r'(?i)^\W*et si\b', p1):
         P.append({'gravite': 'a_regarder', 'quoi': 'Et si… : la première phrase pose la question (« Et si… ? »)'})
     # 4. la fin (une partie de série qui n'est pas la dernière : suspense, puis « Abonne-toi pour voir la partie N »)
