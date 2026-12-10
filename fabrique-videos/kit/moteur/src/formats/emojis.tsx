@@ -176,13 +176,14 @@ export const Devinette: React.FC<{emojis: string[]; reponse: string; categorie: 
  *  Les émojis qui volent autour sont neutres : jamais ceux d'une devinette (ce serait un indice). */
 export const IntroEmojis: React.FC<{total: number; defi?: string; theme?: string; reflexion?: number; palette?: string; decor?: string[]}> = ({total, defi, theme, reflexion = 3, palette = 'braise', decor = ['🤔', '🧠', '⏱️', '🎯', '🔥', '✨', '😎', '🤯']}) => {
 	usePoliceEmojis();
-	const t = useT(), k = ressort(t, -0.12, 200, 12), k2 = ressort(t, 0.3), encre = choisir(palette)[3], pulse = 1 + 0.04 * Math.sin(t * 6);
+	// 3.12 : tout est déjà là à l'image 0 (recettes/accroche.md)
+	const t = useT(), k = ressort(t, -0.4, 200, 12), k2 = ressort(t, -0.25), encre = choisir(palette)[3], pulse = 1 + 0.04 * Math.sin(t * 6);
 	const places = [[150, 250], [540, 170], [930, 260], [330, 420], [760, 430], [170, 1640], [910, 1620], [540, 1760]];
 	return (
 		<AbsoluteFill>
 			<FondEmojis palette={palette} centreY={900} />
 			{decor.slice(0, places.length).map((e, i) => {
-				const ke = ressort(t, -0.15 + i * 0.07, 160, 10), [x, y] = places[i];
+				const ke = ressort(t, -0.45 + i * 0.04, 160, 10), [x, y] = places[i];
 				return <div key={i} style={{position: 'absolute', left: x - 60, top: y - 60 + Math.sin(t * 2 + i) * 18, transform: `scale(${ke}) rotate(${Math.sin(t * 1.5 + i * 2) * 12}deg)`}}><EmojiCouleur e={e} taille={110} /></div>;
 			})}
 			<AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontFamily: INTER}}>

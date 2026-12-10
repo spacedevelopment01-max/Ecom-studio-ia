@@ -1,0 +1,148 @@
+// Clap 3.12 (fabrique-videos/kit) : les 3 premières secondes de chaque vidéo (recettes/accroche.md). 10 accroches jugées par un
+// autre Claude (outils/juge_accroches.py) ; outils/ecriture.py refuse un texte qui ne commence pas par une accroche notée 8 ou
+// plus, une date d'abord, un chiffre inventé sur les gens ; outils/verifier.py mesure le départ de la voix et l'image 0.
+import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+
+const KIT = path.resolve(import.meta.dirname, "../fabrique-videos/kit");
+const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
+const LEVIERS = ["curiosite", "orgueil", "toi", "renversement", "impossible", "enjeu", "fin_dabord", "frisson", "rire", "camp"];
+const ACC = LEVIERS.map((l, i) => ({ texte: `Ce lac du Cameroun a tué 1 700 personnes en une nuit, version ${i}.`, ecran: "1 700 morts, aucun bruit", image: "le lac au petit matin", verrou: "Et personne n'a rien entendu.", levier: l, mecanisme: "La fin d'abord" }));
+
+function essai(o: { texte: string; accroches?: object[] | null; notes?: number[] | null; changer?: boolean; faits?: object[]; style?: string }) {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-acc-"));
+  const c = path.join(d, "donnees", "comptes", "essai"), v = path.join(c, "videos", "lac");
+  fs.mkdirSync(v, { recursive: true });
+  fs.writeFileSync(path.join(d, "donnees", "comptes.json"), JSON.stringify({ actif: "essai", comptes: [{ id: "essai", nom: "Essai" }] }));
+  fs.writeFileSync(path.join(c, "etat.json"), JSON.stringify({ demandes: [], ordre_videos: ["lac"], videos: { lac: { id: "lac", style: o.style || "dessin", duree: "courte", faits: o.faits || [] } } }));
+  fs.writeFileSync(path.join(v, "texte.txt"), o.texte);
+  fs.cpSync(path.join(KIT, "outils"), path.join(d, "outils"), { recursive: true });
+  const A = o.accroches === undefined ? ACC : o.accroches;
+  if (A) fs.writeFileSync(path.join(v, "accroches.json"), JSON.stringify({ pepite: "Un lac a tué tout un village en silence.", accroches: A }));
+  if (A && o.notes) {
+    // le jugement comme l'écrit outils/juge_accroches.py (sa signature est celle de la liste jugée)
+    const sig = spawnSync("python3", ["-c", "import sys,json;sys.path.insert(0,'outils');import juge_accroches as J;j=json.load(open(sys.argv[1]));print(J.signature(j['pepite'],j['accroches']))", path.join(v, "accroches.json")], { cwd: d, encoding: "utf8" }).stdout.trim();
+    const notes = o.notes.map((n, i) => ({ n: i, note: n, criteres: [], defaut: "trop long", mieux: "" }));
+    fs.writeFileSync(path.join(v, "accroches-jugement.json"), JSON.stringify({ signature: sig, notes, meilleures: notes.filter((x) => x.note >= 8).map((x) => x.n) }));
+    if (o.changer) fs.writeFileSync(path.join(v, "accroches.json"), JSON.stringify({ pepite: "autre", accroches: A }));
+  }
+  return spawnSync("python3", ["outils/ecriture.py", "--compte", "essai", "--video", "lac"], { cwd: d, encoding: "utf8" }).stdout;
+}
+const BON = "Ce lac du Cameroun a tué 1 700 personnes en une nuit, version 0. Et personne n'a rien entendu. La suite de l'histoire.";
+
+describe("l'accroche avant la voix (outils/ecriture.py)", () => {
+  it("sans accroches.json, ou sans jugement : bloquant", () => {
+    expect(essai({ texte: BON, accroches: null })).toContain("accroches.json manque");
+    expect(essai({ texte: BON })).toContain("n’ont pas été jugées");
+  });
+  it("le texte commence par une accroche notée 8 ou plus : aucun problème d'accroche", () => {
+    const out = essai({ texte: BON, notes: [9, 7, 6, 8, 5, 5, 5, 5, 5, 5] });
+    expect(out).not.toContain("jugées");
+    expect(out).not.toContain("notée");
+    expect(out).not.toContain("accroches.json");
+  });
+  it("une accroche notée moins de 8, des accroches changées depuis le jugement : bloquant", () => {
+    expect(essai({ texte: BON, notes: [6, 9, 9, 9, 5, 5, 5, 5, 5, 5] })).toContain("notée 6/10 par le juge");
+    expect(essai({ texte: BON, notes: [9, 9, 9, 9, 9, 9, 9, 9, 9, 9], changer: true })).toContain("ont changé depuis leur jugement");
+  });
+  it("un texte qui ne reprend aucune accroche jugée : bloquant", () => {
+    expect(essai({ texte: "Une tout autre phrase sans rapport avec le lac. Puis la suite.", notes: Array(10).fill(9) })).toContain("n’est aucune des accroches jugées");
+  });
+  it("moins de 10 accroches ou de 5 leviers : à corriger", () => {
+    const out = essai({ texte: BON, accroches: ACC.slice(0, 4), notes: [9, 9, 9, 9] });
+    expect(out).toContain("il en faut 10 au moins");
+    expect(out).toContain("il en faut 5 au moins");
+  });
+  it("une date d'abord, une formule usée, un chiffre inventé sur les gens", () => {
+    expect(essai({ texte: "En 1986, un lac a tué tout un village. Puis la suite." })).toContain("commence par une date");
+    expect(essai({ texte: "Tu ne vas pas croire ce lac du Cameroun. Puis la suite." })).toContain("formule usée");
+    const q = essai({ style: "quiz", texte: "Tu fais 5 sur 5 ? Seulement 2 % des gens trouvent tout. La suite." });
+    expect(q).toContain("vraie enquête publiée");
+    const vrai = essai({ style: "quiz", texte: "Tu fais 5 sur 5 ? Seulement 2 % des gens trouvent tout. La suite.", faits: [{ fait: "Un sondage publié : 2 % trouvent tout", sources: [{ nom: "Sondage", url: "https://exemple.org" }] }] });
+    expect(vrai).not.toContain("vraie enquête publiée");
+  });
+});
+
+describe("le juge (outils/juge_accroches.py)", () => {
+  const py = (code: string) => spawnSync("python3", ["-c", `import sys;sys.path.insert(0,'outils');import juge_accroches as J;${code}`], { cwd: KIT, encoding: "utf8" }).stdout.trim();
+  it("recalcule la note : 0 si la clarté ou la vérité ne valent pas 1", () => {
+    expect(py("print(J.compter([1]*10))")).toBe("10.0");
+    expect(py("print(J.compter([0.5]+[1]*9))")).toBe("0.0");
+    expect(py("print(J.compter([1]*6+[0.5]+[1]*3))")).toBe("0.0");
+    expect(py("print(J.compter([1,1,0.5,1,1,1,1,1,0.5,1]))")).toBe("9.0");
+  });
+  it("passe par le serveur de Clap, réservé à ses outils", () => {
+    const s = lire("app/serveur.mjs");
+    expect(s).toContain("async 'POST /api/juge-accroches'(req, res)");
+    expect(s).toContain("claudeTache(consigne, 'juge-' + v, null, 'juge')");
+    expect(s).toMatch(/juge: \['ecrire', 'styles', 'categories', 'themes'\]/);
+  });
+});
+
+describe("après le montage (outils/verifier.py) et le contrôleur", () => {
+  it("mesure le départ de la voix dans voix_finale.wav", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-voix-"));
+    const code = `import sys,wave,numpy as np,pathlib;sys.path.insert(0,'outils');import verifier as V
+d=pathlib.Path(sys.argv[1]);sr=16000;t=np.arange(sr)/sr;a=np.concatenate([np.zeros(int(sr*0.6)),0.5*np.sin(2*np.pi*220*t)])
+w=wave.open(str(d/'voix_finale.wav'),'wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(sr);w.writeframes((a*32767).astype(np.int16).tobytes());w.close()
+print(round(V.depart_voix(d),1))`;
+    expect(spawnSync("python3", ["-c", code, d], { cwd: KIT, encoding: "utf8" }).stdout.trim()).toBe("0.6");
+  });
+  it("les 3 premières secondes à l'image deviennent bloquantes pour le contrôleur", () => {
+    const s = lire("app/serveur.mjs");
+    expect(s).toContain("5. Les 3 premières secondes (règles : recettes/accroche.md");
+    expect(s).not.toContain("Ce point-là est toujours un conseil (« a_regarder ») : il ne bloque jamais la vidéo.");
+  });
+});
+
+describe("la recette, les consignes, les jeux et la page", () => {
+  const r = lire("recettes/accroche.md");
+  it("la recette a une fiche pour chaque style et chaque sujet", () => {
+    const styles = [...lire("recettes/styles.md").matchAll(/^\| `([a-z_0-9]+)` \| [^|]*\| /gm)].map((m) => m[1]);
+    expect(styles.length).toBeGreaterThan(30);
+    for (const s of [...new Set(styles)]) expect(r, s).toContain("(`" + s + "`");
+    const sujets = [...lire("recettes/categories.md").matchAll(/^\| `([a-z]+)` \| /gm)].map((m) => m[1]);
+    expect(sujets.length).toBe(51);
+    for (const s of sujets) expect(r, s).toContain("- `" + s + "` :");
+    expect(r).toContain("## 9. Le juge : ses 10 critères");
+    expect(r).toContain("**Une accroche qui n'a pas 1 aux critères 1 (claire) et 7 (vraie) a 0**");
+  });
+  it("les consignes envoient vers la recette et le juge", () => {
+    const c = lire("CLAUDE.md");
+    expect(c).toContain("outils/juge_accroches.py");
+    expect(c).toContain("**Les 3 premières secondes : le plus important de toute la vidéo**");
+    expect(c).not.toContain("accroches.txt");
+    expect(lire("recettes/ecriture.md")).toContain("**Tout est dans `recettes/accroche.md`");
+  });
+  it("les jeux : le défi en entier dès l'image 0, une pastille par question", () => {
+    const q = lire("moteur/src/formats/quiz.tsx");
+    expect(q).toContain("export const PointsDefi");
+    expect(q).toContain("k = ressort(t, -0.4, 200, 12)");
+    expect(q.match(/<PointsDefi total=\{total\} actuelle=\{numero\} \/>/g)?.length).toBe(2);
+    expect(lire("moteur/src/formats/emojis.tsx")).toContain("k = ressort(t, -0.4, 200, 12)");
+  });
+  it("la page : la note du juge sur chaque accroche, et le « % qui restent » des résultats", () => {
+    const p = lire("app/page.html");
+    expect(p).toContain("notée ${String(x.note).replace('.', ',')}/10");
+    expect(p).toContain("reste: val('r_reste_' + id, '')");
+  });
+});
+
+describe("les vidéos d'aide de chaque écran (3.12)", () => {
+  it("onze vidéos, de 11 à 21, chacune rangée dans Clap et légère", () => {
+    const p = lire("app/page.html");
+    expect(p).toContain("const AIDES = [");
+    expect(p).toContain("const AIDE_ECRAN = {Plateau: 11, Programme: 13, Bobines: 14, Coulisses: 15};");
+    expect(p).toContain("const AIDE_COULISSES = {chaine: 16, videos: 17, diffusion: 18, argent: 19, nouveautes: 20, aide: 21};");
+    expect(p).toContain("const serieGuide = (n) => (n >= 11 ? AIDES : guideListe());");
+    for (let n = 11; n <= 21; n++) {
+      expect(p, String(n)).toContain(`{n: ${n}, titre:`);
+      const f = path.join(KIT, "app/guide", `guide-${n}.mp4`);
+      expect(fs.existsSync(f), f).toBe(true);
+      expect(fs.statSync(f).size).toBeLessThan(12 * 1024 * 1024);
+    }
+  });
+});

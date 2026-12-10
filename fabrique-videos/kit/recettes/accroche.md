@@ -1,0 +1,382 @@
+# Les 3 premières secondes (l'accroche)
+
+C'est la partie la plus importante de toute vidéo de Clap. Un spectateur fait défiler son fil : il décide en moins de
+2 secondes s'il reste, puis il repart vers la 4e ou la 5e seconde si rien ne le retient. YouTube compte, pour chaque Short,
+la part des gens qui l'ont regardé au lieu de le faire défiler : autour de 70 %, c'est correct ; au-delà de 80 %, la
+plateforme montre la vidéo à beaucoup plus de monde. **Le but de cette recette : que chaque vidéo de Clap passe 80 %.**
+Une vidéo parfaite après la 5e seconde ne sert à rien si personne n'y arrive.
+
+**Ne recopie jamais une phrase d'exemple de ce fichier** : tous les clients de Clap lisent les mêmes recettes, et des vidéos
+qui commencent pareil se repèrent (les plateformes les montrent moins). Ici, on donne des **formes**, jamais des phrases.
+
+## 1. Les trois temps
+
+**Le crochet (0 à 2 s).** Trois choses arrivent **à la même image**, et disent **la même chose forte** :
+- **la voix** part tout de suite (avant 0,3 s), sans souffle, sans musique ni bruit avant elle ;
+- **l'image 0** est déjà le sujet, à son moment le plus fort, déjà là (jamais un fondu depuis le noir, jamais un élément qui
+  « apparaît » depuis rien, jamais un fond vide, un logo, un titre de chaîne ou un décor qui attend) ;
+- **le texte à l'écran** (3 à 7 mots, grand, lisible en une seconde, jamais caché par les sous-titres) donne l'enjeu à
+  ceux qui regardent sans le son. Il ne recopie pas la phrase dite (les sous-titres le font déjà) : il en est le titre.
+
+La première phrase dite : **6 à 12 mots**, dite d'un seul souffle, comprise à la première écoute par quelqu'un qui ne
+connaît ni la chaîne ni le sujet. Elle porte **la pépite** de la vidéo (point 3) et **un élément concret** (un nom, un
+chiffre, un lieu, un objet, une action précise). Elle ouvre une question que seule la fin ferme.
+
+**Le verrou (2 à 5 s).** C'est là que la plupart des gens repartent. La deuxième phrase donne **une deuxième raison de
+rester**, sans répondre à la première. Ses formes :
+- **l'enjeu qui monte** : la chose est encore plus grave, plus grande ou plus proche que ce qu'on croyait ;
+- **la promesse précise** : ce qu'on saura à la fin, dit en clair (le nom, le chiffre, le coupable), sans le dévoiler ;
+- **le compte** : combien d'indices, d'étapes, de questions ; le spectateur voit que c'est court et qu'il peut aller au bout ;
+- **le contre-pied** : un détail qui contredit ce que la première phrase laissait croire ;
+- **le lien avec toi** : la même chose existe chez lui, dans son corps, sa ville, son assiette, sa poche ;
+- **le jeu qui commence** : pour un jeu, la première question est déjà à l'écran (avant 2,5 s), le compte à rebours tourne.
+Jamais une phrase de transition, jamais un contexte (date, lieu, biographie) à cet endroit.
+
+**La dette (la fin).** L'accroche est une promesse : la vidéo la tient, **pas avant la fin** (ou, pour un jeu, à la fin de
+chaque manche). La dernière phrase renvoie à la première (la vidéo boucle, et les plateformes comptent les revisionnages).
+Une accroche que la vidéo ne tient pas fait partir les gens fâchés, et la plateforme le voit : **c'est interdit**.
+
+## 2. Les leviers : pourquoi un humain reste
+
+Chaque accroche s'appuie sur un levier. Choisis celui qui va avec le style, le sujet et le ton de la chaîne (fiches des
+points 7 et 8), et change de levier d'une vidéo à l'autre.
+
+| levier | ce qui se passe dans la tête | quand il marche | le piège |
+|---|---|---|---|
+| **La curiosité** | il manque un morceau à un fait précis : le cerveau veut le morceau | histoires vraies, mystères, science | un trou vague (« un secret étonnant ») au lieu d'un fait précis qui ne colle pas |
+| **L'orgueil** | « moi, je vais y arriver » : il se mesure | quiz, vrai ou faux, émojis, intrus | un pourcentage inventé ; un défi trop facile ou flou |
+| **Le « toi »** | ça le concerne, lui, son corps, sa maison, son argent, son enfance | corps, pourquoi, astuces, nostalgie, argent | « toi » plaqué sur un sujet qui ne le concerne pas |
+| **Le renversement** | ce qu'il croit vrai est faux : il veut vérifier | science, histoire, langues, animaux | une idée reçue que personne n'a vraiment |
+| **L'image impossible** | ce qu'il voit ne peut pas exister, et la voix dit que c'est vrai | images réelles, carte, chez toi, Et si | une image banale avec une phrase qui exagère |
+| **L'enjeu** | quelqu'un va perdre quelque chose d'énorme, bientôt | histoires, batailles, dossiers, POV | un enjeu passé et réglé dès la première phrase |
+| **La fin d'abord** | il voit la conséquence folle et veut le chemin | histoires vraies, marques, inventions | dire aussi le « comment » dans l'accroche |
+| **Le frisson** | quelque chose manque, ou ne va pas : il veut savoir pourquoi | peur, mystères, lieux, dossiers | du sang, de l'horreur, une victime réelle ; le « fantôme » donné comme vrai |
+| **Le rire** | l'absurde se voit dès la première image | humour, sketchs, objets, SMS, bonhommes | une blague qu'on comprend seulement après 10 s |
+| **Le camp** | il doit choisir, tout de suite, et il veut savoir s'il a raison | duel, tu préfères, course | deux choix dont l'un est évident |
+| **Le vertige** | un nombre devient physique, il le sent | chiffres, espace, océans, records | un chiffre sans rien de connu à côté pour le sentir |
+| **La satisfaction** | les yeux veulent voir la suite du mouvement | découpe, balle, fond hypnotique, illusion | un mouvement qui démarre lentement ou après une seconde |
+
+**L'orgueil, et la vérité.** « Seulement 2 % des gens trouvent tout » fait rester, mais c'est un chiffre que personne n'a
+mesuré : **jamais un pourcentage, un « presque personne » ou un « la plupart des gens » sur les spectateurs, sauf s'il vient
+d'une vraie enquête publiée** (rangée dans `faits` avec sa source, et l'enquête porte bien sur cette question-là). Les formes
+vraies qui piquent autant :
+- le défi chiffré et précis : le nombre exact de questions, « sans te tromper une seule fois » ;
+- la difficulté qu'on a construite soi-même, et qui est donc vraie (la dernière question est la plus dure, et elle l'est) ;
+- le groupe nommé (une génération, un métier, une région, les gens qui ont fait telle chose) ;
+- le piège annoncé : une question où la réponse évidente est fausse, et la vidéo le dit ;
+- le score visible dès la première image (« N/N ? »), qui reste en haut pendant tout le jeu.
+
+## 3. La pépite : on ne peut pas accrocher avec rien
+
+Avant d'écrire une seule accroche, trouve **la pépite** : la seule chose vraie, précise et vérifiée de cette vidéo qui fait
+dire « non ?! » à quelqu'un qui n'y connaît rien. Écris-la en une phrase dans `accroches.json` (`pepite`).
+- Si la vidéo n'a pas de pépite, **change de sujet ou d'angle** : aucune phrase ne sauve un sujet plat.
+- La pépite est souvent un **détail** (un chiffre exact, un objet, un geste, un mot) plutôt que le sujet entier.
+- L'accroche porte la pépite ou la promet ; la fin la livre.
+
+## 4. La méthode (gratuite, avant de calculer le prix de la voix)
+
+1. **Lis le bilan de la chaîne** : `python3 outils/bilan_accroches.py --compte <compte>` (gratuit). Dès que des vidéos ont
+   leurs résultats, il dit quels leviers ont gardé le plus de monde sur cette chaîne : prends-en compte, sans jamais faire
+   deux vidéos de suite avec le même levier.
+2. **Écris 10 accroches** dans `<dossier>/accroches.json`, **au moins 5 leviers différents** :
+   ```
+   {"pepite": "…", "accroches": [{"texte": "la première phrase dite (6 à 12 mots)",
+     "ecran": "le texte à l'écran, 3 à 7 mots", "image": "ce qu'on voit à l'image 0, précisément",
+     "verrou": "la phrase dite de 2 à 5 s", "levier": "curiosite", "mecanisme": "2 à 4 mots",
+     "ton": "comment la voix dit les premiers mots"}, …]}
+   ```
+   Les leviers s'écrivent : `curiosite`, `orgueil`, `toi`, `renversement`, `impossible`, `enjeu`, `fin_dabord`,
+   `frisson`, `rire`, `camp`, `vertige`, `satisfaction`.
+3. **L'épreuve du pouce** : relis chacune comme trois inconnus qui font défiler : celui qui ne connaît rien au sujet, celui
+   qui s'ennuie, celui qui regarde sans le son. S'il en reste un qui part, réécris-la.
+4. **Fais-les juger** : `python3 outils/juge_accroches.py --compte <compte> --video <id>`. Un autre Claude, qui ne les a pas
+   écrites, les note sur 10 (point 9) et dit ce qui cloche. **Seules les accroches notées 8 ou plus peuvent être montrées.**
+   S'il y en a moins de 3 à 8 ou plus (de leviers différents), écris-en de nouvelles en tenant compte de ses remarques,
+   ajoute-les à `accroches.json` et refais-les juger. Le jugement ne vaut que pour la liste jugée : changer une accroche
+   demande un nouveau jugement.
+5. **Montre les 3 meilleures** (`accroches` dans la vidéo, avec leur image `apercu`), de 3 leviers différents, la mieux notée
+   conseillée. Chacune garde `texte`, `image`, `mecanisme`, et ajoute `ecran`, `levier` et `note` (la note du juge).
+6. **Le texte de la vidéo** commence par la phrase de l'accroche choisie, mot pour mot, puis son verrou ; le story-board
+   (`texte[0]`) met à l'image 0 ce que dit `image`, et le montage écrit `ecran` à l'écran dès l'image 0.
+7. `python3 outils/ecriture.py --compte <compte> --video <id>` refuse un texte dont l'accroche n'a pas été jugée 8 ou plus.
+
+Pour une vidéo sans voix (`echappe`, `course`, `illusion`, `decoupe`) : même méthode, mais l'accroche est seulement écrite à
+l'écran (`texte` = la phrase écrite, `verrou` = ce que montre l'écran de 2 à 5 s : la règle, le compteur, le premier
+mouvement) ; 6 accroches au moins, 3 leviers au moins, jugées pareil.
+
+## 5. Ce qui est interdit, et pourquoi
+
+- **Les formules usées**, que le spectateur a entendues mille fois et qui disent « vidéo sans valeur » : bonjour, salut,
+  bienvenue, aujourd'hui, dans cette vidéo, le saviez-vous, savais-tu, tu ne vas pas croire, attends la fin, reste jusqu'au
+  bout, regarde bien, personne ne parle de ça, ce qu'on ne t'a jamais dit, incroyable mais vrai, voici, l'histoire de,
+  il était une fois (sauf la première ligne d'un conte, et seulement si elle porte déjà la pépite), c'est fou, tu vas halluciner.
+- **Le contexte avant l'étonnant** : une date, un lieu, un nom de personnage ou une époque en premier mot. On dit d'abord ce
+  qui s'est passé de fou ; la date vient après, à l'écran.
+- **Un adjectif à la place d'un fait** : « mystérieux », « étrange », « incroyable », « terrifiant », « fou », « dingue »,
+  sans la chose précise qui l'est. Le fait fait le travail ; l'adjectif l'affaiblit.
+- **Un chiffre, un pourcentage ou un « presque personne » inventés** (point 2), et toute promesse que la vidéo ne tient pas.
+- **La réponse dans l'accroche** : la vidéo n'a plus de raison d'exister.
+- **Une question fermée qu'on règle en une seconde** (« tu aimes le chocolat ? ») : le spectateur répond et part.
+- **Une devinette sur la phrase elle-même** : un mot d'initié, un sous-entendu, un « ça » ou un « il » qu'on ne peut pas
+  rattacher à rien. Clair d'abord : l'émotion ne passe jamais avant le sens.
+- **Le nom de la chaîne, un logo, un écran titre, un fondu au noir, une musique seule avant la voix.**
+- **La même accroche, ou la même forme, que les dernières vidéos de la chaîne** (l'outil d'écriture compare).
+
+## 6. La voix sur les premiers mots
+
+- Elle part **sur le mot fort**, sans « euh », sans respiration, sans silence avant (le montage n'ajoute rien avant elle).
+- Le ton suit le levier : le frisson se dit bas et lent ([softly]) ; l'orgueil et le jeu, vif et souriant ([excited]) ; le
+  renversement et le rire, très sûr de lui, presque impassible ([deadpan]) ; l'enjeu, serré et rapide ([fast]). **Une seule
+  indication** au début, s'il en faut une ; le reste se lit à la manière de la voix (CLAUDE.md, « Écrire pour la voix gratuite »).
+- La première phrase n'a qu'**une virgule au plus** : une phrase hachée perd l'élan.
+- Le mot fort est **en tête ou en fin** de phrase, jamais au milieu, et il se voit à l'écran au moment où il est dit.
+- Avec une voix ElevenLabs, même chose : une indication de jeu au plus, en tête.
+
+## 7. Les fiches de chaque style
+
+Pour chaque style : ce que montre l'image 0, ce que dit le texte à l'écran, la forme de la première phrase, le verrou, les
+leviers qui marchent, et le piège. Ce sont des formes : la phrase est toujours à inventer pour cette vidéo.
+
+**🎨 Dessin animé (`dessin`).** Image 0 : la scène la plus folle de l'histoire, dessinée en plein mouvement, le personnage déjà
+en train de la vivre. Écran : la conséquence en 3 à 5 mots, ou un chiffre. Phrase : [qui] + [ce qu'il a fait ou subi
+d'impossible], au passé, avec un détail concret. Verrou : l'enjeu qui monte, ou la promesse du « comment ». Leviers : fin
+d'abord, curiosité, enjeu, rire. Piège : commencer au début de l'histoire.
+
+**🎞 Images réelles (`reel`).** Image 0 : la vidéo ou la photo la plus frappante de toute la sélection, plein cadre, déjà en
+mouvement. Écran : ce qu'elle a d'impossible, avec un chiffre ou un lieu. Phrase : la voix confirme que c'est vrai et dit ce
+qui cloche. Verrou : ce qu'on ne voit pas encore sur l'image. Leviers : image impossible, renversement, vertige. Piège : une
+belle image qui ne montre pas ce que dit la voix.
+
+**❓ Quiz (`quiz`).** Image 0 : le défi « N/N ? » déjà en entier (rien qui grossit depuis rien), le thème en étiquette. Écran :
+le défi, et sous lui une précision qui pique (la génération, le piège, « sans te tromper »). Phrase : le défi, à la deuxième
+personne, avec le vrai nombre de questions et le thème, en une phrase. Verrou : **la question 1 est à l'écran avant 2,5 s**
+et le compte à rebours tourne. Les points du jeu (une pastille par question) restent en haut pendant toute la vidéo.
+Leviers : orgueil, toi. Piège : un thème flou, une première question trop dure (il part vexé) ou une ouverture qui traîne.
+
+**✅ Vrai ou faux (`vraifaux`).** Image 0 : le défi « N/N ? ». Phrase : le défi et le thème. Verrou : la première affirmation à
+l'écran avant 2,5 s, **celle qui semble la plus fausse alors qu'elle est vraie**. Leviers : orgueil, renversement. Piège :
+une affirmation à moitié vraie, ou qu'on ne comprend pas à la première lecture.
+
+**📖 Histoire à l'écran (`histoire_ecran`).** Image 0 : la première ligne, déjà écrite en grand (pas lettre à lettre depuis le
+vide), sur une vidéo calme. Phrase : la première ligne d'un roman qu'on ne peut pas lâcher, au milieu de l'action, avec un
+détail qui cloche. Verrou : la deuxième ligne rend le détail plus inquiétant ou plus drôle. Leviers : curiosité, frisson,
+enjeu. Piège : une ligne trop longue pour être lue d'un coup d'œil.
+
+**💬 Conversation SMS (`sms`).** Image 0 : le premier message est **déjà là**, choquant ou intrigant, avec un nom de contact
+qui dit la relation. Écran : la conversation elle-même (pas de titre en plus). Verrou : « … en train d'écrire » puis une
+réponse qui aggrave tout. Leviers : rire, enjeu, curiosité. Piège : un premier message banal (« salut ça va ? »).
+
+**🏆 Top 5 (`top`).** Image 0 : le numéro 1 flouté ou caché, et le thème du classement. Écran : le thème en 3 à 5 mots, avec ce
+qui le rend fou. Phrase : le thème et un indice sur le numéro 1, sans le dire. Verrou : le numéro 5 arrive déjà avec un fait
+qui surprend. Leviers : curiosité, vertige. Piège : un classement sans enjeu (« les 5 plus beaux… »).
+
+**📏 L'échelle et les chiffres (`chiffres`).** Image 0 : le chiffre fou en grand, déjà posé à côté d'une chose que tout le
+monde connaît. Phrase : le chiffre et ce qu'il veut dire pour toi. Verrou : la première comparaison, déjà vertigineuse.
+Leviers : vertige, toi. Piège : un chiffre seul, sans rien pour le sentir.
+
+**🗺 Carte animée (`carte`).** Image 0 : la carte est **déjà zoomée sur le lieu**, le trajet déjà commencé. Écran : la
+distance ou la durée folle. Phrase : ce qui s'est passé là, ou le voyage impossible, en une phrase concrète. Verrou :
+l'obstacle sur le trajet. Leviers : enjeu, vertige, fin d'abord. Piège : une carte du monde entier qui zoome lentement.
+
+**⏳ Avant / Après (`avantapres`).** Image 0 : les deux époques déjà côte à côte, la différence qui choque au même endroit.
+Écran : les deux dates, ou ce qui a disparu. Phrase : ce qui a changé de plus fou, en une phrase. Verrou : le détail qui
+n'a pas bougé, annoncé sans être montré. Leviers : impossible, toi (nostalgie). Piège : deux images qui ne montrent pas
+vraiment le même endroit.
+
+**🗣 L'origine des expressions (`expression`).** Image 0 : l'expression **prise au pied de la lettre**, l'image absurde
+qu'elle donne. Écran : l'expression elle-même. Phrase : tu la dis tous les jours, et elle vient de [quelque chose de
+surprenant, sans le dire]. Verrou : un indice concret sur l'origine (une époque, un métier). Leviers : toi, renversement,
+rire. Piège : donner l'origine dans l'accroche.
+
+**👀 POV (`pov`).** Image 0 : la scène vue par ses yeux, déjà en galère. Écran : « POV : tu es [qui] en [quand/où] ». Phrase :
+le problème tombe dans la même seconde, au présent. Verrou : le problème suivant, pire. Leviers : toi, enjeu. Piège : une
+visite guidée au lieu d'une galère vécue.
+
+**✏️ Bonhommes et mèmes (`bonhommes`).** Image 0 : le bonhomme qui réagit déjà à la chose étonnante, dessinée. Écran : la
+question de tous les jours. Phrase : la réponse surprenante en une phrase, ou la question que tout le monde se pose avec
+le détail qui la rend bizarre. Verrou : le mécanisme annoncé (« ça tient à une seule chose »), sans le dire. Leviers :
+toi, renversement, rire. Piège : une liste de faits sans mécanisme.
+
+**💡 L'astuce du quotidien (`astuce`).** Image 0 : le problème que tout le monde connaît, déjà à l'écran (l'objet abîmé, le
+nœud, la tache). Écran : le résultat promis, chiffré et vrai (le temps, le prix). Phrase : le problème + la promesse vraie.
+Verrou : la première étape commence. Leviers : toi, satisfaction. Piège : une promesse exagérée.
+
+**🌍 Et si… ? (`etsi`).** Image 0 : l'impossible déjà en train d'arriver à l'écran. Écran : la question. Phrase : « Et si
+… ? » avec une conséquence concrète tout de suite. Verrou : la première conséquence, vérifiée, déjà grave. Leviers :
+impossible, vertige, toi. Piège : une question sans image.
+
+**🌒 Histoires qui font peur (`peur`).** Image 0 : le lieu, de nuit, avec la chose qui manque ou qui ne va pas. Écran : le fait
+inquiétant, concret (un nombre, un lieu). Phrase : le plus inquiétant d'abord, dit bas, jamais la date d'abord. Verrou : le
+détail qui rend l'explication simple impossible. Leviers : frisson, curiosité. Piège : un adjectif qui fait peur sans fait.
+
+**🤔 Devine avec des émojis (`emojis`).** Image 0 : le défi « N/N ? » en entier. Phrase : le défi et la catégorie. Verrou : la
+devinette 1 à l'écran avant 3 s. Leviers : orgueil. Piège : une première devinette trop dure.
+
+**🔴 Tu préfères… ? (`preferes`).** Image 0 : **le premier dilemme**, ses deux choix déjà à l'écran, de chaque côté.
+Phrase : le dilemme, dit en entier. Verrou : le compte à rebours pour choisir. Leviers : camp, toi. Piège : un choix
+évident, un dilemme qu'on doit relire.
+
+**⚔️ A contre B (`duel`).** Image 0 : les deux adversaires et « VS » déjà en place. Écran : la question du duel. Phrase :
+la question qui force à choisir un camp, avec ce qui rend le duel serré. Verrou : le premier critère, déjà surprenant.
+Leviers : camp, vertige. Piège : un duel joué d'avance.
+
+**🔵 La balle va-t-elle s'échapper ? (`echappe`).** Image 0 : les anneaux tournent déjà, la balle bouge déjà. Écran : la vraie
+question (4 à 8 mots) avec l'enjeu concret. Verrou : le premier anneau qui cède, ou le compteur qui monte. Leviers :
+satisfaction, camp. Piège : une question qui ne dit pas l'enjeu.
+
+**🏁 La course éliminatoire (`course`).** Image 0 : les billes déjà lancées. Écran : la question qui fait choisir un pays.
+Verrou : la première élimination. Leviers : camp. Piège : le vainqueur dans le titre ou la couverture.
+
+**🌀 Histoire sur fond hypnotique (`fondhypnotique`).** Comme `reel` en haut (même accroche), et le bas déjà en mouvement à
+l'image 0. Le titre du haut (3 à 7 mots) est le texte à l'écran du crochet.
+
+**👁 Illusions d'optique (`illusion`).** Image 0 : le sujet tourne déjà. Écran : le défi pour les yeux. Verrou : la première
+consigne qui guide le regard. Leviers : orgueil, satisfaction. Piège : un défi qu'on ne comprend pas sans relire.
+
+**🧑‍🏫 Le présentateur (`presentateur`).** Image 0 : le présentateur, déjà en train de parler, et **la chose étonnante déjà
+écrite au tableau**. Phrase : la chose étonnante, dite par lui. Verrou : le « pourquoi » promis. Leviers : renversement,
+curiosité, toi. Piège : un « bonjour » du présentateur.
+
+**🔍 Trouve l'intrus (`intrus`).** Image 0 : la grille ou les deux scènes **déjà là**, et le défi « N/N ? ». Phrase : le défi,
+avec le vrai nombre de manches, et le temps. Verrou : le compte à rebours de la manche 1. Leviers : orgueil. Piège : une
+ouverture séparée qui retarde la première grille.
+
+**🗣 Les objets qui parlent (`objets`).** Image 0 : l'objet, avec un visage qui exprime déjà quelque chose (colère, honte,
+fierté). Phrase : sa plainte, son secret ou son aveu, dit par lui, avec un fait vrai dedans. Verrou : le fait le plus fou
+de sa vie, annoncé. Leviers : rire, curiosité, toi. Piège : un objet qui se présente (« Je suis le grille-pain »).
+
+**✍️ Le dessin qui prend vie (`dessinvie`).** Image 0 : le dessin le plus fort de la vidéo, **déjà à moitié tracé** (jamais
+une page blanche). Phrase : la promesse de l'histoire la plus étonnante. Verrou : le dessin s'anime. Leviers : curiosité,
+impossible. Piège : commencer par une page vide.
+
+**🎬 La mini-série (`miniserie`).** Image 0 : les personnages en pleine situation. Épisode 1 : la première réplique est déjà
+le conflit. Épisodes suivants : la scène reprend **au moment le plus tendu de l'épisode d'avant**, sans résumé lent (un
+rappel de 2 s au plus, en image). Verrou : la réplique qui aggrave tout. Leviers : enjeu, rire, curiosité. Piège : un
+« précédemment » parlé.
+
+**🌐 De chaque pays (`chaquepays`).** Aucune présentation (règle du propriétaire) : la vidéo commence par le premier pays.
+**Le titre permanent est le crochet** : il dit le sujet avec ce qui le rend intrigant, pas seulement le sujet. Le premier
+pays est **celui dont la réponse surprend le plus** (jamais celui dont la réponse est évidente) ; la caméra est déjà sur lui
+à l'image 0. Verrou : le deuxième pays, encore plus inattendu. Leviers : curiosité, toi. Piège : ouvrir sur la réponse que
+tout le monde connaît.
+
+**📍 Et si c'était chez toi ? (`cheztoi`).** Image 0 : **la zone est déjà posée sur la ville**, à la vraie échelle. Écran : le
+titre permanent. Phrase : ce que ça veut dire, concrètement, pour la ville que tout le monde connaît (ce qui disparaît, ce
+qui est touché), jamais une date d'abord. Verrou : un lieu connu de la ville, dedans ou tout au bord. Leviers : impossible,
+toi, vertige. Piège : ouvrir sur la date de l'événement.
+
+**🗂 Le dossier d'enquête (`dossier`).** Image 0 : le dossier ouvert, le lieu rougi sur la carte, et **la pièce la plus
+troublante** déjà posée dessus. Phrase : le détail qui ne colle pas, concret (un nombre, un objet, une distance), jamais un
+titre vague sur l'affaire. Verrou : ce que les enquêteurs n'ont jamais pu expliquer, ou la promesse de la réponse. Leviers :
+curiosité, frisson, enjeu. Piège : « l'affaire qui… » sans le fait.
+
+**🔪 La découpe satisfaisante (`decoupe`).** Image 0 : la lame est déjà dans l'objet. Écran : le défi chiffré (combien de
+cubes à la fin ?), sans le nombre final. Verrou : la première manche qui tombe et le compteur qui monte. Leviers :
+satisfaction, camp. Piège : un objet qui tourne longtemps avant la première coupe.
+
+**🫀 Ton corps en 3D (`corps3d`, nouveauté).** Image 0 : l'organe en 3D, déjà en train de faire la chose étonnante. Écran :
+ce qu'il fait, chiffré. Phrase : ce qui se passe en ce moment dans ton corps. Verrou : ce que tu ne sens pas et qui arrive
+quand même. Leviers : toi, vertige. Piège : un cours d'anatomie.
+
+## 8. Les sujets : où chercher la pépite
+
+La thématique dit où se cache la pépite, et quel levier vient le plus naturellement. Le levier doit aussi aller avec le
+style (point 7).
+
+**📜 Histoire et passé**
+- `histoire` : la mort, le raté ou le hasard le plus absurde, avec la conséquence énorme. Fin d'abord, renversement.
+- `mysteres` : le détail précis que personne n'explique (une heure, un objet, une distance). Curiosité, frisson.
+- `peur` : ce qui manque ou ne va pas, dit concrètement ; jamais la date d'abord. Frisson.
+- `nostalgie` : l'objet que tout le monde avait, et ce qu'on ne savait pas sur lui. Toi, renversement.
+- `vies` : le moment où le destin bascule, avec respect. Enjeu, fin d'abord.
+- `antiquite` : un geste de tous les jours de l'époque qui nous semble fou aujourd'hui. Toi, renversement, rire.
+- `moyenage` : l'idée reçue fausse sur le Moyen Âge, ou le quotidien surprenant. Renversement.
+- `batailles` : la ruse ou le retournement, jamais le sang. Enjeu, fin d'abord.
+- `crimes` : l'indice minuscule qui a tout fait basculer, sobre, jamais morbide. Curiosité, enjeu.
+
+**🔬 Sciences et nature**
+- `science` : le fait qui contredit l'intuition, avec une preuve. Renversement, impossible.
+- `espace` : un nombre rendu physique, ou ce qui se passerait pour toi là-bas. Vertige, toi.
+- `animaux` : le super-pouvoir réel, chiffré. Impossible, rire.
+- `corps` : ce que ton corps fait en ce moment sans que tu le saches, sans aucun conseil de santé. Toi.
+- `volcans` : la force chiffrée, ou le phénomène qui semble impossible. Vertige, impossible.
+- `oceans` : la créature ou la profondeur qui donne le vertige. Vertige, frisson.
+- `dinos` : la vraie taille ou la vraie allure, contre l'image qu'on en a. Renversement, vertige.
+- `plantes` : la plante qui fait une chose d'animal. Impossible, rire.
+
+**🌎 Le monde**
+- `pays` : la coutume qui choque chez nous et qui est normale là-bas. Renversement, toi.
+- `lois` : la loi vraie la plus absurde, et la raison encore plus absurde. Rire, curiosité.
+- `langues` : le mot de tous les jours et son origine inattendue. Toi, renversement.
+- `villes` : le bâtiment ou la ville qui défie la logique, avec un chiffre. Impossible, vertige.
+- `lieux` : l'endroit qui ne devrait pas exister. Impossible, frisson.
+- `metiers` : le métier qu'on ne croirait pas réel, ou son salaire, ou sa galère. Rire, toi.
+
+**🏠 Vie quotidienne**
+- `pourquoi` : la question qu'on n'ose pas poser, dite crûment (sans vulgarité gratuite). Toi, curiosité.
+- `astuces` : le problème connu de tous, et le résultat vrai, chiffré. Toi, satisfaction.
+- `cuisine` : l'aliment de tous les jours et son secret ou son origine. Toi, renversement.
+- `argent` : l'histoire vraie d'une fortune ou d'une ruine absurde, jamais un conseil. Enjeu, fin d'abord.
+- `psycho` : le réflexe du cerveau qu'il peut tester sur lui tout de suite, sans aucun diagnostic. Toi, orgueil.
+- `couple` : le fait étonnant de l'amour, avec légèreté. Toi, rire.
+- `fabrique` : l'objet de tous les jours et l'étape de fabrication qu'on n'imagine pas. Curiosité, satisfaction.
+- `compagnie` : le comportement de son animal qu'il voit tous les jours et ne comprend pas. Toi, rire.
+
+**🎬 Culture et loisirs** (œuvres protégées : des mots et des dessins faits par Clap, jamais l'œuvre)
+- `cinema` : l'accident de tournage ou le secret qui a changé le film. Curiosité, fin d'abord.
+- `musique` : l'histoire derrière une chanson que tout le monde connaît. Curiosité, toi.
+- `jeuxvideo` : le bug, la contrainte ou le hasard devenu culte. Fin d'abord, renversement.
+- `sport` : l'exploit ou le raté le plus improbable, chiffré. Enjeu, vertige.
+- `mode` : l'habitude de beauté d'aujourd'hui et son origine qui choque. Renversement, toi.
+- `art` : le détail caché dans un tableau ancien. Curiosité.
+- `livres` : l'auteur et la contrainte ou le hasard derrière le livre. Curiosité, fin d'abord.
+- `mythes` : le monstre ou le dieu le plus étrange, raconté « d'après le mythe ». Impossible, frisson.
+- `contes` : la version d'origine, plus sombre ou plus drôle que celle qu'on connaît. Renversement.
+
+**💻 Technologie et business**
+- `techno` : l'invention née d'un raté, ou le raté d'une invention. Fin d'abord, rire.
+- `marques` : le flop ou le coup de génie, chiffré. Fin d'abord, enjeu.
+- `internet` : la première fois de quelque chose qu'on fait tous les jours. Toi, nostalgie, renversement.
+- `voitures` : le record ou l'idée folle des transports. Vertige, impossible.
+- `aviation` : le vol ou le pionnier qui n'aurait pas dû survivre. Enjeu, fin d'abord.
+
+**😂 Pour rire et s'étonner**
+- `humour` : le délire se voit à l'image 0, et un vrai fait est caché dedans. Rire.
+- `sketchs` : la situation absurde est déjà installée à la première réplique. Rire.
+- `savais` : l'anecdote dite en une phrase, la pépite tout de suite (le format est court). Renversement, curiosité.
+- `records` : le record rendu physique, comparé à toi. Vertige, toi.
+- `etsi` : le scénario impossible déjà à l'écran. Impossible, vertige.
+- `explique` : la grande question posée simplement, et la promesse de la comprendre en une minute. Toi, curiosité.
+
+**Les sujets libres** : cherche la pépite de la même façon (le détail vrai qui fait dire « non ?! »), et choisis le levier
+le plus naturel pour ce sujet et ce style.
+
+## 9. Le juge : ses 10 critères
+
+Le juge lit `accroches.json`, les accroches des autres vidéos de la chaîne, ses goûts et cette recette ; il ne fabrique rien.
+Pour chaque accroche, il donne 0, 0,5 ou 1 à chaque critère :
+1. **Claire** : comprise à la première écoute par un inconnu qui ne connaît ni la chaîne ni le sujet ; aucun mot d'initié,
+   aucun « ça » ou « il » sans rien à quoi le rattacher, aucune devinette sur la phrase elle-même.
+2. **Concrète** : un nom, un chiffre, un lieu, un objet ou une action précise ; aucun adjectif à la place d'un fait.
+3. **Le plus fort d'abord** : la pépite est dans la phrase, ou promise sans être dévoilée ; aucune mise en place, aucune
+   date ni contexte en premier.
+4. **Une question ouverte** : il veut savoir quelque chose que seule la suite lui donnera ; la réponse n'y est pas.
+5. **Le bon levier** : il va avec le style, le sujet, le ton de la chaîne et la fiche du style.
+6. **Les trois ensemble** : l'image 0, le texte à l'écran et la phrase portent la même promesse ; l'image montre le sujet ;
+   le texte à l'écran se comprend sans le son.
+7. **Vraie** : chaque mot est vrai et appuyé par `faits` ; aucun chiffre, pourcentage, « presque personne » ou « la plupart
+   des gens » inventé ; la vidéo tient la promesse.
+8. **Neuve** : elle ne ressemble à aucune accroche de la chaîne ni des autres chaînes de l'ordinateur, à aucune formule usée
+   (point 5), à aucun exemple d'une recette.
+9. **Le verrou** : la phrase de 2 à 5 s donne une deuxième raison de rester, sans répondre.
+10. **À voix haute** : 6 à 12 mots, d'un souffle, un mot fort en tête ou en fin, dans le ton de la chaîne et de sa voix.
+La note est la somme, sur 10. **Une accroche qui n'a pas 1 aux critères 1 (claire) et 7 (vraie) a 0** : ni la clarté ni la
+vérité ne se négocient. Le juge est exigeant : 8, c'est une accroche qu'il arrêterait lui-même de faire défiler.
+
+## 10. Apprendre de chaque chaîne
+
+Quand le client entre les résultats d'une vidéo (« % qui restent au lieu de faire défiler », en plus du « % regardé jusqu'au
+bout » et de la seconde où ils partent), Clap les range avec le levier de l'accroche choisie. `outils/bilan_accroches.py`
+fait le bilan par levier pour la chaîne. Une seconde de départ dans les 5 premières secondes veut dire : le crochet ou le
+verrou n'a pas tenu ; écris-le dans l'`analyse` de la vidéo et change de forme à la vidéo suivante.

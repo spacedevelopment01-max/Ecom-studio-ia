@@ -13,6 +13,7 @@ import json, os, re, shutil, subprocess, sys, time, difflib, pathlib
 import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import systeme, comptes, ecriture
+import juge_accroches as JA
 RACINE = systeme.RACINE; M = RACINE / 'moteur'
 # 2.97 : jusqu'à 5 minutes. « longue » est passée à 1 min 30 à 2 min, mais une vidéo écrite avant (jusqu'à 3 min) passe encore :
 # la longueur d'un nouveau texte est tenue avant la voix par ecriture.py
@@ -113,6 +114,45 @@ def verifier_image(V, P, sombre=False):
             if (j - i) / R >= 6: P.append({'gravite': 'a_regarder', 'quoi': f'image presque figée pendant {mmss((j - i) / R)} (rien ne bouge)', 'moment': mmss(i / R)})
             i = j
         else: i += 1
+
+def depart_voix(d):
+    """3.12 : la seconde où la voix part vraiment dans voix_finale.wav (le premier vingtième de seconde au-dessus de 10 % du plus
+    fort des 3 premières secondes) ; None si on ne peut pas le mesurer. Mesuré sur les vidéos de Clap : 0,04 à 0,06 s d'habitude."""
+    f = d / 'voix_finale.wav'
+    if not f.exists(): return None
+    try:
+        import wave
+        with wave.open(str(f)) as w:
+            sr, n = w.getframerate(), w.getnchannels()
+            a = np.frombuffer(w.readframes(sr * 3), dtype=np.int16).astype(np.float32)
+        if n > 1: a = a[:len(a) // n * n].reshape(-1, n).mean(axis=1)
+        pas = max(1, int(sr * 0.02)); r = np.array([np.sqrt((a[i:i + pas] ** 2).mean()) for i in range(0, len(a) - pas, pas)])
+        if not len(r) or r.max() < 50: return None
+        return float(np.argmax(r > r.max() * 0.1) * 0.02)
+    except Exception: return None
+
+def verifier_debut(V, d, v, style, P):
+    """3.12, recettes/accroche.md : les 3 premières secondes. La voix part tout de suite ; l'image 0 est déjà là (jamais un fondu
+    depuis le noir) ; l'accroche a été jugée."""
+    if style not in SANS_VOIX and not v.get('sans_voix'):
+        t = depart_voix(d)
+        if t is not None and t > 0.35:
+            P.append({'gravite': 'a_corriger', 'quoi': f'la voix part à {mmss(t)} : elle doit partir dès la première image (retire le silence au début de voix_finale.wav, puis refais le rendu)', 'moment': '0 s'})
+    try:
+        brut = systeme.images_grises(['-t', '2', '-i', V], 36, 64, 8)
+        F = np.frombuffer(brut, dtype=np.uint8).reshape(-1, 64, 36).astype(np.float32)
+        if len(F) > 4 and style != 'illusion':
+            s0, s1 = float(F[0].std()), float(max(f.std() for f in F[1:12]))
+            if s1 > 8 and s0 < 0.6 * s1:
+                P.append({'gravite': 'a_corriger', 'quoi': 'l’image 0 apparaît en fondu ou presque vide : à la première image, le sujet doit déjà être là (aucune entrée depuis le noir ou depuis rien)', 'moment': '0 s'})
+    except Exception: pass
+    if not (d / 'accroches.json').exists(): return   # une vidéo écrite avant 3.12 : rien à juger
+    j, err = JA.jugement_valable(d)
+    if err:
+        # après la voix, l'accroche ne se change plus sans payer : un simple conseil ; sans voix, elle se refait gratuitement
+        P.append({'gravite': 'a_corriger' if style in SANS_VOIX else 'a_regarder', 'quoi': 'accroche : ' + err})
+    elif style in SANS_VOIX and not j.get('meilleures'):
+        P.append({'gravite': 'a_corriger', 'quoi': f'accroche : aucune accroche notée {JA.NOTE_MIN} ou plus par le juge'})
 
 def verifier_son(V, pauses, P):
     x, db = niveaux(systeme.pcm16(['-i', V], 16000))
@@ -370,6 +410,7 @@ def main():
     except Exception as x: P.append({'gravite': 'a_regarder', 'quoi': f'écriture : relecture automatique impossible ({x})'})
     pauses = verifier_pauses(d, style, P)
     verifier_image(V, P, sombre=(style == 'illusion'))
+    verifier_debut(V, d, v, style, P)
     verifier_son(V, pauses, P)
     verifier_textes(v, P)
     verifier_serie(v, d, P)

@@ -49,7 +49,7 @@ changement vaut pour les épisodes suivants, jamais en plein milieu d'un épisod
   qu'une narration : environ 15 à 17 caractères par seconde, pauses de 0,3 s comprises entre les répliques.
 - Les fichiers : `dialogue.json` = [{personnage, voix, texte}] (une ligne par réplique, la narratrice comprise),
   `personnages.json` (nom, genre, âge, caractère, voix de chacun), `texte.txt` (toutes les répliques dans l'ordre), et
-  `accroches.txt` (5 premières répliques possibles, la plus forte gardée). Pas de `texte_joue.txt`.
+  `accroches.json` (10 premières répliques possibles, jugées : `recettes/accroche.md`, point 4 ; la mieux notée ouvre l'épisode). Pas de `texte_joue.txt`.
 - **Vérité** : rien à vérifier (c'est une fiction), mais rien qui se fasse passer pour vrai : pas de vraie ville avec une
   vraie adresse, pas de vrai nom, pas de vraie marque, et aucun fait réel détourné. `faits` = [] et le titre dit « Épisode N ».
 

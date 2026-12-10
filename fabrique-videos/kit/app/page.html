@@ -774,6 +774,14 @@ audio { width: 100%; max-width: 420px; height: 38px }
 @media (max-width: 900px) { .btn-guide { margin-left: auto } .btn-guide + .pilote { margin-left: 0 } }
 @media (max-width: 420px) { .btn-guide span { display: none } .btn-guide { padding: 6px } }
 @media (pointer: coarse) { .btn-guide { min-height: 44px } }
+.btn-aide { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; background: none; border: 1px solid var(--trait); border-radius: 999px; padding: 5px 12px 5px 7px; font: inherit; font-weight: 600; font-size: 13px; color: var(--doux); cursor: pointer; white-space: nowrap }
+.btn-aide svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--craie, currentColor); stroke-width: 1.8 }
+.btn-aide svg path { fill: var(--craie, currentColor); stroke: none }
+.btn-aide:hover { color: var(--texte); border-color: var(--craie, var(--texte)) }
+.onglets-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px }
+.onglets-ligne .btn-aide { margin-top: 0 }
+.decision-tete .btn-aide { margin: 2px 0 8px; justify-self: start; width: fit-content }
+@media (pointer: coarse) { .btn-aide { min-height: 44px } }
 #guide { position: fixed; inset: 0; z-index: 90; background: rgba(4, 5, 12, .9); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 16px }
 #guide[hidden] { display: none }
 .guide-boite { width: min(1180px, 100%); max-height: 100%; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; background: var(--surface, #12142a); border: 1px solid var(--trait); border-radius: 18px; padding: 16px }
@@ -1103,7 +1111,7 @@ addEventListener('hashchange', () => { afficher(true); scrollTo(0, 0); });
 
 // ——— les actions des boutons (data-a="nom", et data-… pour les valeurs) ———
 const A = {
-	ouvrirGuide: (b) => ouvrirGuide(Number(b?.dataset?.n) || G.guide || 1, true),
+	ouvrirGuide: (b) => ouvrirGuide(Number(b?.dataset?.n) || (G.guide < 11 && G.guide) || 1, true),   // « Bien démarrer » rouvre sa série
 	fermerGuide: () => fermerGuide(),
 	guideSuivant: () => ouvrirGuide(guideSuivant(G.guide), true),
 	guideLire: () => { const v = $('#guide video'); if (v) v.play().catch(() => {}); },
@@ -1255,7 +1263,7 @@ const A = {
 		const j = await demander('message', {message: t, video: id, retenir: val('retenir_' + id, true) !== false});
 		if (!j.erreur) { G['chg_' + id] = ''; dire('Reçu. Je m’y mets.'); afficher(true); }
 	},
-	resultats: (b) => { const id = b.dataset.id; demander('resultats', {video: id, vues: val('r_vues_' + id, ''), fin: val('r_fin_' + id, ''), depart: val('r_depart_' + id, ''), heure: val('r_heure_' + id, '')}); },
+	resultats: (b) => { const id = b.dataset.id; demander('resultats', {video: id, vues: val('r_vues_' + id, ''), reste: val('r_reste_' + id, ''), fin: val('r_fin_' + id, ''), depart: val('r_depart_' + id, ''), heure: val('r_heure_' + id, '')}); },
 	traduire: (b) => demander('traduire', {video: b.dataset.id, langue: val('tr_langue', 'en'), vers_compte: val('tr_compte', E.compte)}),
 	// le programme
 	prolonger: () => demander('prolonger_programme', {par_jour: Number(val('par_jour', E.horaires?.par_jour || 1)) || 1}),
@@ -1618,7 +1626,7 @@ function rienNeBouge() {
 
 // ——— les vues ———
 const V = {};
-const tete = (sur, titre, sous, droite = '') => `<div class="tete-vue"><div><div class="sur">${sur} · <b>${h(nomChaine())}</b></div><h1>${titre}</h1>${sous ? `<p class="sous">${sous}</p>` : ''}</div>${droite}</div>`;
+const tete = (sur, titre, sous, droite = '') => `<div class="tete-vue"><div><div class="sur">${sur} · <b>${h(nomChaine())}</b></div><h1>${titre}</h1>${sous ? `<p class="sous">${sous}</p>` : ''}${AIDE_ECRAN[sur] ? boutonAide(AIDE_ECRAN[sur]) : ''}</div>${droite}</div>`;
 const nomChaine = () => (E.comptes || []).find((c) => c.id === E.compte)?.nom || E.chaine?.nom || 'Ta chaîne';
 
 /* ---------- PLATEAU ---------- */
@@ -1948,7 +1956,7 @@ V.montage = (id) => {
 		? `<video controls playsinline preload="metadata" ${v.video.couverture ? `poster="${fichier(v.video.couverture)}"` : ''} src="${fichier(v.video.fichier)}"></video>`
 		: (imageDe(v) ? `<img src="${fichier(imageDe(v))}" alt="">` : `<span class="plaque grande">${h((v.accroches?.[choixAccroche(v)]?.image) || nomStyle(v.style) || 'Clap')}</span>`);
 	s += `<div class="montage"><div class="moniteur"><div class="ecran">${ecran}<span class="tc">${h(nomStyle(v.style))}${v.duree ? ' · ' + h(dureeTxt(v)) : ''}</span>${c >= 4 && valide(v) ? '<span class="tampon">VALIDÉE</span>' : ''}</div><div class="suivi" aria-label="Où en est la vidéo">${suivi}</div></div><div class="salle">`;
-	const titre = `<h1>${h(v.titre || 'Nouvelle vidéo')}</h1>`;
+	const titre = `<h1>${h(v.titre || 'Nouvelle vidéo')}</h1>${boutonAide(12)}`;
 	if (a === 'payer') s += salleVoix(v, titre);
 	else if (a === 'publier') s += sallePublier(v, titre);
 	else if (a === 'revoir') s += salleRevoir(v, titre);
@@ -1963,7 +1971,7 @@ function accroches(v, actif) {
 	const pris = choixAccroche(v), enRe = enCours().find((d) => d.type === 'choisir_accroche' && d.video === v.id);
 	return `<div class="bloc"><h2>${L.length > 1 ? 'Trois accroches' : 'L’accroche'} <small>la première image et la première phrase, telles qu’on les verra${actif && L.length > 1 ? ' · en choisir une autre réécrit le texte, gratuitement' : ''}</small></h2>${v.apercu_impossible && !v.video ? `<p class="message err">⚠ Je n’ai pas pu dessiner les premières images : ${h(v.apercu_impossible)}</p>` : ''}
 		<div class="versions" role="radiogroup" aria-label="Choisir l’accroche">${L.map((x, i) => { const on = i === pris;
-			return `<button type="button" class="version" role="radio" aria-checked="${on}" ${actif && !enRe ? `data-a="choisirAccroche" data-id="${h(v.id)}" data-i="${i}"` : 'disabled'}>${x.conseille ? '<span class="conseil">Je la conseille</span>' : ''}<span class="im">${x.apercu ? `<img src="${fichier(x.apercu)}" alt="">` : `<span class="plaque grande">${h(x.image || 'Première image')}</span>`}</span><span class="txt"><span class="meca">${h(x.mecanisme || x.ton || '')}</span><p>« ${h(x.texte)} »</p><span class="choisi">${on ? (enRe ? 'Je réécris le texte…' : 'Celle-ci ouvre la vidéo') : actif ? 'Prendre celle-ci' : ''}</span></span></button>`; }).join('')}</div></div>`;
+			return `<button type="button" class="version" role="radio" aria-checked="${on}" ${actif && !enRe ? `data-a="choisirAccroche" data-id="${h(v.id)}" data-i="${i}"` : 'disabled'}>${x.conseille ? '<span class="conseil">Je la conseille</span>' : ''}<span class="im">${x.apercu ? `<img src="${fichier(x.apercu)}" alt="">` : `<span class="plaque grande">${h(x.image || 'Première image')}</span>`}</span><span class="txt"><span class="meca">${h(x.mecanisme || x.ton || '')}${typeof x.note === 'number' ? ` · notée ${String(x.note).replace('.', ',')}/10` : ''}</span><p>« ${h(x.texte)} »</p><span class="choisi">${on ? (enRe ? 'Je réécris le texte…' : 'Celle-ci ouvre la vidéo') : actif ? 'Prendre celle-ci' : ''}</span></span></button>`; }).join('')}</div></div>`;
 }
 function storyboard(v) {
 	const T = v.texte || []; if (!T.length) return '';
@@ -2212,7 +2220,7 @@ function resultats(v) {
 	if (v.analyse) s += `<div class="bloc"><h2>Ce que j’en retiens</h2><p class="sous" style="color:var(--doux)">${h(v.analyse)}</p></div>`;
 	const id = v.id;
 	s += `<details class="texte"><summary>Noter mes résultats à la main, ou envoyer une capture</summary><div style="display:grid;gap:12px;margin-top:12px">
-		<div class="formulaire"><label class="ch">Vues<input class="champ" inputmode="numeric" data-g="r_vues_${id}" value="${h(val('r_vues_' + id, R.vues || ''))}"></label><label class="ch">% regardé jusqu’au bout<input class="champ" inputmode="numeric" data-g="r_fin_${id}" value="${h(val('r_fin_' + id, R.fin || ''))}"></label><label class="ch">Seconde où ils partent<input class="champ" inputmode="numeric" data-g="r_depart_${id}" value="${h(val('r_depart_' + id, R.depart || ''))}"></label><label class="ch">Heure de publication<input class="champ" data-g="r_heure_${id}" value="${h(val('r_heure_' + id, R.heure || v.publier?.heure || ''))}"></label></div>
+		<div class="formulaire"><label class="ch">Vues<input class="champ" inputmode="numeric" data-g="r_vues_${id}" value="${h(val('r_vues_' + id, R.vues || ''))}"></label><label class="ch">% qui restent au lieu de faire défiler<input class="champ" inputmode="numeric" data-g="r_reste_${id}" value="${h(val('r_reste_' + id, R.reste || ''))}"></label><label class="ch">% regardé jusqu’au bout<input class="champ" inputmode="numeric" data-g="r_fin_${id}" value="${h(val('r_fin_' + id, R.fin || ''))}"></label><label class="ch">Seconde où ils partent<input class="champ" inputmode="numeric" data-g="r_depart_${id}" value="${h(val('r_depart_' + id, R.depart || ''))}"></label><label class="ch">Heure de publication<input class="champ" data-g="r_heure_${id}" value="${h(val('r_heure_' + id, R.heure || v.publier?.heure || ''))}"></label></div>
 		<div class="rangee"><button type="button" class="btn btn-discret btn-petit" data-a="resultats" data-id="${h(id)}">Enregistrer mes résultats</button>${champCapture(id, 'Envoyer une capture de mes statistiques')}</div>${attente(['resultats', 'lire_resultats'], id)}</div></details>`;
 	return `<div class="bloc"><h2>Ses chiffres</h2>${s}</div>`;
 }
@@ -2471,7 +2479,7 @@ V.coulisses = (o) => {
 	if (on === 'diffusion' && E.cle_postforme?.enregistree && comptesF === null && E.offre === 'pilote') setTimeout(chargerComptesF, 0);
 	const nbN = Array.isArray(nouveautes) ? nouveautes.filter((n) => !n.active && !n.locale).length : 0;
 	let s = `<section class="env vue">` + tete('Coulisses', 'Les coulisses', 'Tout ce que je retiens de toi et de ta chaîne. Ce que tu me dis une fois vaut pour toujours.');
-	s += `<div class="onglets" role="tablist">${ONGLETS.map(([k, n]) => `<button type="button" role="tab" aria-selected="${k === on}" data-a="onglet" data-v="${k}">${n}${k === 'nouveautes' && nbN ? `<i>${nbN}</i>` : ''}</button>`).join('')}</div>`;
+	s += `<div class="onglets-ligne"><div class="onglets" role="tablist">${ONGLETS.map(([k, n]) => `<button type="button" role="tab" aria-selected="${k === on}" data-a="onglet" data-v="${k}">${n}${k === 'nouveautes' && nbN ? `<i>${nbN}</i>` : ''}</button>`).join('')}</div>${boutonAide(AIDE_COULISSES[on], `« ${ONGLETS.find((x) => x[0] === on)[1]} » en vidéo`)}</div>`;
 	s += `<div class="coulisses">${({chaine: coulChaine, videos: coulVideos, diffusion: coulDiffusion, argent: coulArgent, nouveautes: coulNouveautes, aide: coulAide}[on])()}</div>`;
 	return s + '</section>';
 };
@@ -3146,18 +3154,41 @@ const GUIDE = [
 	{n: 6, titre: 'Étape 5 · Publier', sous: 'Maintenant, à ton heure, ou du téléphone'},
 	{n: 7, titre: 'Clap Pilote', sous: 'Relier tes réseaux, puis tout lui confier', pilote: true},
 ];
+// 3.12 : chaque écran de Clap a aussi sa vidéo courte (les cinq onglets et les six parties des Coulisses), ouverte par le
+// bouton « ▶ … en vidéo » en haut de l'écran, et rangée dans le même lecteur que « Bien démarrer ».
+const AIDES = [
+	{n: 11, titre: 'Le plateau', sous: 'Tes vidéos case après case, et ce qui t’attend', duree: '40 s'},
+	{n: 12, titre: 'La salle de montage', sous: 'Une vidéo en détail, et tes changements', duree: '35 s'},
+	{n: 13, titre: 'Le programme', sous: 'Ta semaine, l’ordre et tes heures', duree: '30 s'},
+	{n: 14, titre: 'Les bobines', sous: 'Toutes tes vidéos, rangées', duree: '25 s'},
+	{n: 15, titre: 'Les coulisses', sous: 'Tes réglages, en six parties', duree: '25 s'},
+	{n: 16, titre: 'Coulisses · Ta chaîne', sous: 'Tes goûts, tes thématiques, ton ton', duree: '30 s'},
+	{n: 17, titre: 'Coulisses · Tes vidéos', sous: 'Tes styles, tes voix, la musique', duree: '30 s'},
+	{n: 18, titre: 'Coulisses · Diffusion', sous: 'Tes réseaux, Pilote, ton téléphone', duree: '30 s'},
+	{n: 19, titre: 'Coulisses · Argent et clés', sous: 'Ce que tu dépenses, tes clés', duree: '25 s'},
+	{n: 20, titre: 'Coulisses · Nouveautés', sous: 'Les options de Clap', duree: '20 s'},
+	{n: 21, titre: 'Coulisses · Aide', sous: 'Mettre à jour, réparer, nous écrire', duree: '25 s'},
+];
+const AIDE_ECRAN = {Plateau: 11, Programme: 13, Bobines: 14, Coulisses: 15};
+const AIDE_COULISSES = {chaine: 16, videos: 17, diffusion: 18, argent: 19, nouveautes: 20, aide: 21};
+const aide = (n) => AIDES.find((x) => x.n === n);
+function boutonAide(n, texte) {
+	const a = aide(n); if (!a) return '';
+	return `<button type="button" class="btn-aide" data-a="ouvrirGuide" data-n="${n}" aria-label="${h(a.titre)} : la vidéo qui explique cet écran"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M10 8.2v7.6l6-3.8z"/></svg>${h(texte || 'Cet écran en vidéo')} · ${h(a.duree)}</button>`;
+}
 const guideListe = () => GUIDE.filter((g) => !g.pilote || E?.offre === 'pilote');
+const serieGuide = (n) => (n >= 11 ? AIDES : guideListe());
 const guideVu = (n) => lu('clap-guide-vu-' + n) === '1';
-const guideSuivant = (n) => { const L = guideListe(), i = L.findIndex((g) => g.n === n); return (L[i + 1] || L[0]).n; };
+const guideSuivant = (n) => { const L = serieGuide(n), i = L.findIndex((g) => g.n === n); return (L[i + 1] || L[0]).n; };
 function ouvrirGuide(n, geste) {
-	const L = guideListe(), g = L.find((x) => x.n === n) || L[0], z = $('#guide');
-	G.guide = g.n; garder('clap-guide-ouvert', '1');
+	const L = serieGuide(n), g = L.find((x) => x.n === n) || L[0], z = $('#guide'), ecrans = g.n >= 11;
+	G.guide = g.n; if (!ecrans) garder('clap-guide-ouvert', '1');   // une vidéo d'écran n'empêche pas la bienvenue
 	const suite = L.find((x) => x.n > g.n);
 	z.innerHTML = `<div class="guide-boite" role="dialog" aria-modal="true" aria-labelledby="gd_titre">
 		<div class="guide-tete"><h2 id="gd_titre">${h(g.titre)}</h2><button type="button" class="fermer" data-a="fermerGuide" aria-label="Fermer la vidéo">✕</button></div>
-		<div class="guide-ecran"><video src="/guide/guide-${g.n}.mp4" controls playsinline preload="auto"></video><button type="button" class="guide-play" data-a="guideLire" hidden><span>▶ Regarder · 1 min</span></button></div>
-		<ol class="guide-liste">${L.map((x) => `<li><button type="button" data-a="ouvrirGuide" data-n="${x.n}" aria-current="${x.n === g.n}"><b class="${guideVu(x.n) ? 'vu' : ''}">${x.n}. ${h(x.titre)}</b><small>${h(x.sous)}</small></button></li>`).join('')}</ol>
-		<div class="guide-suite"><p class="note" style="margin:0;flex:1;min-width:200px">Tu retrouves ces vidéos quand tu veux avec le bouton « Bien démarrer », en haut.</p>${suite ? `<button type="button" class="btn btn-craie" data-a="guideSuivant">Vidéo suivante · ${h(suite.titre)}</button>` : ''}<button type="button" class="btn btn-ligne" data-a="fermerGuide">${suite ? 'Plus tard' : 'Fermer'}</button></div></div>`;
+		<div class="guide-ecran"><video src="/guide/guide-${g.n}.mp4" controls playsinline preload="auto"></video><button type="button" class="guide-play" data-a="guideLire" hidden><span>▶ Regarder · ${h(g.duree || '1 min')}</span></button></div>
+		<ol class="guide-liste">${L.map((x) => `<li><button type="button" data-a="ouvrirGuide" data-n="${x.n}" aria-current="${x.n === g.n}"><b class="${guideVu(x.n) ? 'vu' : ''}">${ecrans ? '' : x.n + '. '}${h(x.titre)}</b><small>${h(x.sous)}</small></button></li>`).join('')}</ol>
+		<div class="guide-suite"><p class="note" style="margin:0;flex:1;min-width:200px">${ecrans ? 'Chaque écran a sa vidéo : le bouton « en vidéo », en haut de l’écran, l’ouvre.' : 'Tu retrouves ces vidéos quand tu veux avec le bouton « Bien démarrer », en haut.'}</p>${suite ? `<button type="button" class="btn btn-craie" data-a="guideSuivant">Vidéo suivante · ${h(suite.titre)}</button>` : ''}<button type="button" class="btn btn-ligne" data-a="ouvrirGuide" data-n="${ecrans ? 1 : 11}">${ecrans ? 'Bien démarrer, pas à pas' : 'Chaque écran en vidéo'}</button><button type="button" class="btn btn-ligne" data-a="fermerGuide">${suite ? 'Plus tard' : 'Fermer'}</button></div></div>`;
 	z.hidden = false; document.body.style.overflow = 'hidden';
 	const v = z.querySelector('video'), bp = z.querySelector('.guide-play');
 	v.addEventListener('play', () => { bp.hidden = true; });

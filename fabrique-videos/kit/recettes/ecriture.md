@@ -5,33 +5,13 @@ Ensuite, il repart dès qu'il s'ennuie ou qu'il sent la fin arriver. Tout ce qui
 **Ne recopie jamais mot pour mot une phrase d'exemple de ce fichier** : tous les clients de Clap lisent les mêmes recettes,
 et des vidéos qui commencent pareil se repèrent tout de suite (et les plateformes les montrent moins).
 
-## 1. L'accroche : les 2 premières secondes
+## 1. L'accroche : les 3 premières secondes
 
-À la seconde 0, trois choses arrivent **ensemble** :
-- **la voix démarre tout de suite** (avant 0,3 s), sans bruit ni silence avant ;
-- **l'image est déjà l'histoire** : le personnage, l'objet ou la scène dont parle la première phrase, jamais un fond vide ni un logo ;
-- **un texte à l'écran de 3 à 7 mots** qui dit l'enjeu (il double l'accroche pour ceux qui regardent sans le son).
-
-La première phrase :
-- 6 à 12 mots, compris sans aucun contexte par quelqu'un qui ne connaît ni la chaîne ni le sujet ;
-- elle contient **le plus étonnant de la vidéo** et **un élément concret** (un nom, un chiffre, un lieu, une date, un objet) ;
-- elle ouvre une question que seule la suite de la vidéo ferme.
-
-Les mécanismes qui marchent (change de mécanisme d'une vidéo à l'autre) :
-1. **Le renversement** : une chose que tout le monde croit vraie, contredite d'entrée.
-2. **La fin d'abord** : on montre la conséquence folle, puis on remonte au « comment ».
-3. **Le chiffre qui ne colle pas** : un nombre absurde, concret, vérifié.
-4. **L'enjeu immédiat** : quelqu'un va perdre quelque chose d'énorme dans les secondes qui viennent.
-5. **Le « toi »** : une question ou une situation qui concerne le spectateur lui-même, tout de suite.
-6. **L'image impossible** : ce qu'on voit semble ne pas pouvoir exister, la voix confirme que c'est vrai.
-7. **Le défi** : « tu fais combien ? », « tu tiens jusqu'où ? » (quiz, vrai ou faux).
-
-Interdit dans les 2 premières secondes : « bonjour », « salut », « bienvenue », « aujourd'hui on va », « dans cette vidéo »,
-« saviez-vous que » / « le saviez-vous » (formule usée), « attends la fin », le nom de la chaîne, une date ou un contexte
-avant l'étonnant, une accroche qui irait sur n'importe quelle vidéo, et **toute promesse que la vidéo ne tient pas**.
-
-Méthode : écris **5 accroches** avec des mécanismes différents dans `<dossier>/accroches.txt`, relis-les comme un inconnu
-qui fait défiler, garde la meilleure. Elle devient la première phrase de `texte.txt`.
+**Tout est dans `recettes/accroche.md`, à lire avant d'écrire la moindre accroche** : le crochet (0 à 2 s, voix, image 0 et
+texte à l'écran qui disent la même chose forte), le verrou (2 à 5 s), la dette tenue à la fin, les leviers, la pépite, les
+10 accroches jugées par un autre Claude (seules celles notées 8 ou plus sont montrées), les formules interdites, le ton des
+premiers mots, et la fiche de chaque style et de chaque sujet. Les accroches de la partie 3 ci-dessous n'en sont qu'un
+rappel : en cas de doute, `accroche.md` décide.
 
 ## 2. Faire rester jusqu'au bout
 

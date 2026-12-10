@@ -79,6 +79,6 @@ describe("Bien démarrer", () => {
   });
   it("sans un clic juste avant, le navigateur refuse le son : un grand bouton « Regarder » prend le relais", () => {
     expect(page).toContain("v.play().catch(() => { bp.hidden = false; bp.focus(); });");
-    expect(page).toContain("▶ Regarder · 1 min");
+    expect(page).toContain("▶ Regarder · ${h(g.duree || '1 min')}"); // 1 min pour Bien démarrer, la durée de chaque vidéo d'écran (3.12)
   });
 });

@@ -4,6 +4,19 @@ import {AbsoluteFill} from 'remotion';
 import {INTER, useT, ressort, entre, Fond, Etiquette, CompteARebours, SonJeu} from './base';
 
 const LETTRES = ['A', 'B', 'C', 'D'];
+/** 3.12 (recettes/accroche.md) : le défi reste visible pendant tout le jeu, une pastille par question (faites, en cours, à venir) :
+ *  le spectateur voit que c'est court et où il en est, et le « N/N » de l'ouverture continue de le piquer */
+export const PointsDefi: React.FC<{total: number; actuelle: number}> = ({total, actuelle}) => {
+	const t = useT();
+	return (
+		<div style={{display: 'flex', alignItems: 'center', gap: 12}}>
+			{Array.from({length: total}, (_, i) => {
+				const fait = i + 1 < actuelle, ici = i + 1 === actuelle, s = ici ? 1 + 0.12 * Math.sin(t * 6) : 1;
+				return <div key={i} style={{width: 26, height: 26, borderRadius: 99, transform: `scale(${s})`, background: fait ? '#fff' : ici ? '#ffd23f' : 'transparent', border: `4px solid ${fait || ici ? 'transparent' : 'rgba(255,255,255,.55)'}`, boxShadow: ici ? '0 0 18px rgba(255,210,63,.8)' : 'none'}} />;
+			})}
+		</div>
+	);
+};
 /** une question à choix : les réponses arrivent, le compte à rebours tourne, puis la bonne s'allume */
 export const Quiz: React.FC<{question: string; choix: string[]; bonne: number; reflexion?: number; numero?: number; total?: number; explication?: string; palette?: string; debutChoix?: number; compteA?: number}> = ({question, choix, bonne, reflexion = 3, numero, total, explication, palette = 'violet', debutChoix = 1.2, compteA}) => {
 	const t = useT();
@@ -15,7 +28,7 @@ export const Quiz: React.FC<{question: string; choix: string[]; bonne: number; r
 			<SonJeu t={revele} son="juste" />
 			<Fond palette={palette} />
 			<AbsoluteFill style={{alignItems: 'center', paddingTop: 170, fontFamily: INTER}}>
-				{numero && <Etiquette texte={`Question ${numero}${total ? ' / ' + total : ''}`} style={{transform: `scale(${kq})`}} />}
+				{numero && <div style={{display: 'flex', alignItems: 'center', gap: 22, transform: `scale(${kq})`}}><Etiquette texte={`Question ${numero}${total ? ' / ' + total : ''}`} />{total ? <PointsDefi total={total} actuelle={numero} /> : null}</div>}
 				<div style={{marginTop: 46, width: 940, textAlign: 'center', fontWeight: 900, fontSize: 74, lineHeight: 1.12, color: '#fff', transform: `translateY(${(1 - kq) * 40}px)`, opacity: Math.min(1, kq * 1.5), textShadow: '0 6px 24px rgba(0,0,0,.35)'}}>{question}</div>
 				<div style={{marginTop: 60, width: 920, display: 'flex', flexDirection: 'column', gap: 26}}>
 					{choix.map((c, i) => {
@@ -55,7 +68,7 @@ export const VraiFaux: React.FC<{affirmation: string; reponse: boolean; reflexio
 			<SonJeu t={revele} son="tampon" />
 			<Fond palette={palette} />
 			<AbsoluteFill style={{alignItems: 'center', paddingTop: 170, fontFamily: INTER}}>
-				<Etiquette texte={numero ? `Vrai ou faux ? ${numero}${total ? ' / ' + total : ''}` : 'Vrai ou faux ?'} style={{transform: `scale(${ka})`}} />
+				<div style={{display: 'flex', alignItems: 'center', gap: 22, transform: `scale(${ka})`}}><Etiquette texte={numero ? `Vrai ou faux ? ${numero}${total ? ' / ' + total : ''}` : 'Vrai ou faux ?'} />{numero && total ? <PointsDefi total={total} actuelle={numero} /> : null}</div>
 				<div style={{marginTop: 50, width: 930, minHeight: 420, display: 'grid', placeItems: 'center', background: 'rgba(255,255,255,.96)', borderRadius: 40, padding: '50px 50px', boxShadow: '0 24px 60px rgba(0,0,0,.4)', transform: `rotate(${(1 - ka) * -4}deg) scale(${0.85 + 0.15 * ka})`, opacity: Math.min(1, ka * 1.5)}}>
 					<div style={{fontWeight: 900, fontSize: 70, lineHeight: 1.15, color: '#111', textAlign: 'center'}}>{affirmation}</div>
 				</div>
@@ -75,7 +88,8 @@ export const VraiFaux: React.FC<{affirmation: string; reponse: boolean; reflexio
 /** l'ouverture obligatoire des quiz et des « Vrai ou faux » : le défi, avec le vrai nombre de questions, dès l'image 0.
  *  La voix dit la même chose dans sa première phrase (« Tu fais 5 sur 5 ? »). Jamais de pourcentage inventé. */
 export const IntroQuiz: React.FC<{total: number; defi?: string; theme?: string; reflexion?: number; palette?: string}> = ({total, defi, theme, reflexion = 3, palette = 'violet'}) => {
-	const t = useT(), k = ressort(t, -0.05, 200, 12), k2 = ressort(t, 0.35), pulse = 1 + 0.04 * Math.sin(t * 6);
+	// 3.12 (recettes/accroche.md) : l'image 0 est l'accroche, déjà en entier (avant, le « N/N » partait de rien et la première image était presque vide)
+	const t = useT(), k = ressort(t, -0.4, 200, 12), k2 = ressort(t, -0.25), pulse = 1 + 0.04 * Math.sin(t * 6);
 	return (
 		<AbsoluteFill>
 			<Fond palette={palette} />

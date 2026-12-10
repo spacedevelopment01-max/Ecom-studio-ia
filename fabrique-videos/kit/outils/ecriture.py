@@ -4,7 +4,8 @@ le prix de la voix (une fois la voix payée, changer un mot coûte une nouvelle 
 
   python3 outils/ecriture.py --compte <compte> --video <id>
 
-Vérifie l'accroche (première phrase courte, aucune formule interdite, 5 accroches essayées), la longueur pour la durée
+Vérifie l'accroche (recettes/accroche.md : première phrase courte, aucune formule usée, ni date d'abord, ni chiffre inventé sur les
+gens ; le texte commence par une des accroches notées 8 ou plus par le juge, outils/juge_accroches.py), la longueur pour la durée
 choisie (18 caractères lus par seconde), l'ouverture « Tu fais N/N ? » des quiz et des émojis, ce que demandent certains styles
 (tu préfères, duel, astuce, peur, Et si), la fin (pas d'« abonne-toi », pas de fin annoncée), et que ni l'accroche ni
 l'histoire ne reprennent une autre vidéo des comptes de cet ordinateur. Règles : recettes/ecriture.md.
@@ -13,6 +14,7 @@ l'histoire ne reprennent une autre vidéo des comptes de cet ordinateur. Règles
 import json, re, sys, difflib, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import comptes
+import juge_accroches as JA
 from systeme import lire_texte
 
 # 18 caractères lus par seconde : mesuré sur 8 vraies voix (eleven_v4, après prepare.py, pauses ajoutées retirées : 15 à 21)
@@ -25,7 +27,19 @@ DANGER = re.compile(r"(?i)\b(eau de javel|javel|ammoniaque|chlore|soude caustiqu
 NOM_DUREE = {'tres_courte': '15 à 25 s', 'courte': '30 à 45 s', 'moyenne': '45 à 75 s', 'longue': '1 min 30 à 2 min',
              'min3': '2 à 3 min', 'min4': '3 à 4 min', 'min5': '4 à 5 min'}
 INTERDIT_DEBUT = re.compile(r"(?i)^\W*(bonjour|bonsoir|salut|hello|coucou|bienvenue|aujourd'?hui|dans cette vid[ée]o|"
-                            r"le saviez-vous|saviez-vous|savais-tu|tu savais|attends? la fin|reste jusqu'à la fin|abonne)")
+                            r"le saviez-vous|saviez-vous|savais-tu|tu savais|attends? la fin|reste jusqu'à la fin|abonne|voici|voilà)")
+# 3.12, recettes/accroche.md point 5 : les formules usées, partout dans les deux premières phrases
+CLICHES = re.compile(r"(?i)\b(tu ne vas (jamais |pas )croire|tu vas halluciner|regarde (bien|jusqu'au bout)|reste jusqu'au bout|"
+                     r"personne ne (te )?parle (de|jamais)|ce qu'on ne t'a jamais dit|incroyable mais vrai|c'est (fou|dingue)|"
+                     r"l'histoire (incroyable |vraie )?de)\b")
+IL_ETAIT = re.compile(r"(?i)^\W*il [ée]tait une fois\b")
+MOIS = r"(janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre)"
+DATE_DEBUT = re.compile(rf"(?i)^\W*((en|le|la|au|dans les|vers)\s+)?(\d{{1,2}}(er)?\s+)?({MOIS}\s+)?(1\d{{3}}|20\d{{2}}|ann[ée]es \d0)\b(?!\s?\d)")
+VAGUE = re.compile(r"(?i)\b(myst[ée]rieu\w*|[ée]trange\w*|incroyable\w*|terrifiant\w*|fou|folle|dingue|hallucinant\w*|insolite\w*|bizarre\w*)\b")
+# un chiffre, un pourcentage ou un « presque personne » sur les spectateurs : seulement s'il vient d'une vraie enquête (faits)
+STAT_PUBLIC = re.compile(r"(?i)(\d+(,\d+)?\s*(%|pour ?cent)|presque personne|la plupart des gens|personne ne (trouve|r[ée]ussit|y arrive|a (tout|toutes))|"
+                         r"(une?|1) (personne|fran[çc]ais\w*|gens) sur \d+)")
+NOMBRE_MOT = re.compile(r"(?i)^(un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|vingt|trente|cent|cents|mille|million\w*|milliard\w*)$")
 APPEL = re.compile(r"(?i)\b(abonne[- ]?toi|abonnez|like|liker|partage[sz]? (la|cette)|clique|lien en bio|active la cloche)\b")
 FIN_ANNONCEE = re.compile(r"(?i)^\W*(pour finir|en conclusion|pour conclure|voil[àa]|et c'est tout|fin de l'histoire)\b")
 # Les règles propres à certaines thématiques (recettes/categories.md, « Règles par catégorie ») : ce qui se voit dans le texte.
@@ -103,6 +117,54 @@ def sms_lue(compte, d):
     return P
 
 
+def ressemble(a, b): return difflib.SequenceMatcher(None, norm(a), norm(b)).ratio()
+
+def concret(p):
+    """un chiffre, un nombre écrit, ou un nom propre (une majuscule ailleurs qu'en tête de phrase)"""
+    M = mots(p)
+    return bool(re.search(r'\d', p)) or any(NOMBRE_MOT.match(w) for w in M) or any(w[:1].isupper() for w in M[1:])
+
+def accroche(compte, v, d, F, style, apres_voix):
+    """3.12 : l'accroche des 3 premières secondes (recettes/accroche.md). Avant la voix, le texte doit commencer par une accroche
+    jugée 8 ou plus par le juge (outils/juge_accroches.py) ; après, ce ne sont plus que des remarques."""
+    P = []
+    p1, deux = F[0], ' '.join(F[:2])
+    if DATE_DEBUT.search(p1): P.append({'gravite': 'a_corriger', 'quoi': f'l’accroche commence par une date ou une époque (« {p1[:40]} ») : le plus étonnant d’abord, la date ensuite, à l’écran'})
+    if IL_ETAIT.search(p1) and v.get('categorie') != 'contes': P.append({'gravite': 'a_corriger', 'quoi': '« Il était une fois » est une mise en place : commence par la pépite'})
+    m = CLICHES.search(deux)
+    if m: P.append({'gravite': 'a_corriger', 'quoi': f'formule usée au début (« {m.group(0)} ») : le spectateur l’a entendue mille fois (recettes/accroche.md, point 5)'})
+    if VAGUE.search(p1) and not concret(p1):
+        P.append({'gravite': 'a_corriger', 'quoi': f'l’accroche dit « {VAGUE.search(p1).group(0)} » sans rien de concret (un nom, un chiffre, un lieu, un objet) : le fait doit faire le travail, pas l’adjectif'})
+    elif not concret(p1) and style not in ('preferes', 'sms', 'miniserie'):
+        P.append({'gravite': 'a_regarder', 'quoi': 'l’accroche n’a ni chiffre ni nom : vérifie qu’elle porte un élément concret'})
+    s = STAT_PUBLIC.search(deux)
+    if s:
+        faits = json.dumps(v.get('faits') or [], ensure_ascii=False).lower()
+        nombre = re.search(r'\d+(,\d+)?', s.group(0))
+        source = re.search(r'sondage|enqu[êe]te|[ée]tude|survey|poll', faits) and (not nombre or nombre.group(0) in faits)
+        if not source: P.append({'gravite': 'bloquant', 'quoi': f'« {s.group(0)} » au début : un chiffre ou un « presque personne » sur les gens n’est permis qu’avec une vraie enquête publiée, rangée dans faits avec sa source (recettes/accroche.md, point 2)'})
+    if apres_voix: return P
+    pep, A, err = JA.lire_accroches(d)
+    if err: return P + [{'gravite': 'bloquant', 'quoi': err}]
+    P += [{'gravite': 'a_corriger', 'quoi': 'accroches : ' + q} for q in JA.problemes_liste(pep, A, style)]
+    j, err = JA.jugement_valable(d)
+    if err: return P + [{'gravite': 'bloquant', 'quoi': err}]
+    notes = {x.get('n'): x for x in j.get('notes') or []}
+    r, i = max((ressemble(p1, x.get('texte', '')), k) for k, x in enumerate(A))
+    note = (notes.get(i) or {}).get('note', 0)
+    if r < 0.85: P.append({'gravite': 'bloquant', 'quoi': f'la première phrase du texte (« {p1[:60]} ») n’est aucune des accroches jugées : elle doit reprendre mot pour mot une accroche notée {JA.NOTE_MIN} ou plus'})
+    elif note < JA.NOTE_MIN: P.append({'gravite': 'bloquant', 'quoi': f'l’accroche du texte est notée {note}/10 par le juge : seules celles notées {JA.NOTE_MIN} ou plus peuvent servir ({(notes.get(i) or {}).get("defaut", "")})'})
+    elif len(F) > 1 and A[i].get('verrou') and ressemble(F[1], A[i]['verrou']) < 0.6:
+        P.append({'gravite': 'a_regarder', 'quoi': 'la deuxième phrase n’est pas le verrou de l’accroche choisie : vérifie qu’elle donne une deuxième raison de rester'})
+    for k, x in enumerate(v.get('accroches') or []):
+        t = str((x or {}).get('texte') or '')
+        if not t: continue
+        r2, i2 = max((ressemble(t, y.get('texte', '')), n) for n, y in enumerate(A))
+        n2 = (notes.get(i2) or {}).get('note', 0)
+        if r2 < 0.85 or n2 < JA.NOTE_MIN:
+            P.append({'gravite': 'a_corriger', 'quoi': f'l’accroche montrée n° {k + 1} (« {t[:50]} ») n’est pas une accroche notée {JA.NOTE_MIN} ou plus par le juge'})
+    return P
+
 def controler(compte, vid, P=None, apres_voix=False):
     P = [] if P is None else P
     base = comptes.dossier(compte); e = json.loads(lire_texte(base / 'etat.json')); v = e.get('videos', {}).get(vid, {})
@@ -117,9 +179,7 @@ def controler(compte, vid, P=None, apres_voix=False):
     if INTERDIT_DEBUT.search(p1): P.append({'gravite': 'bloquant', 'quoi': f'l’accroche commence par une formule interdite : « {p1[:60]} » (recettes/ecriture.md, partie 1)'})
     if n > 14: P.append({'gravite': 'a_corriger', 'quoi': f'la première phrase fait {n} mots : 6 à 12 pour accrocher en 2 secondes'})
     if n < 3: P.append({'gravite': 'a_regarder', 'quoi': 'la première phrase est très courte : vérifie qu’elle dit déjà l’étonnant'})
-    acc = d / 'accroches.txt'
-    if not apres_voix and (not acc.exists() or len([l for l in lire_texte(acc).splitlines() if l.strip()]) < 3):
-        P.append({'gravite': 'a_corriger', 'quoi': 'écris 5 accroches différentes dans accroches.txt et garde la meilleure'})
+    P.extend(accroche(compte, v, d, F, style, apres_voix))
     # 2. la longueur pour la durée choisie (texte_joue.txt sans les indications de jeu)
     j = d / 'texte_joue.txt'
     if j.exists() and duree in LONGUEUR and not (d / 'dialogue.json').exists():
@@ -150,8 +210,6 @@ def controler(compte, vid, P=None, apres_voix=False):
     if style == 'peur':
         if re.search(r'(?i)\b(fant[ôo]mes?|esprits?|maudite?s?|mal[ée]dictions?|hant[ée]e?s?)\b', tout) and not re.search(r"(?i)l[ée]gende|r[ée]cits|on raconte|selon|para[iî]t-il", tout):
             P.append({'gravite': 'a_corriger', 'quoi': 'peur : un fait surnaturel est raconté comme vrai ; écris « d’après la légende » ou « d’après les récits »'})
-        if re.match(r'(?i)^\W*(en|le|la|au)?\s*(\d{1,2}(er)?\s+)?((janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\s+)?\d{4}\b', p1):
-            P.append({'gravite': 'a_corriger', 'quoi': 'peur : l’accroche commence par une date ; mets le plus inquiétant d’abord'})
     P.extend(regles_sujet(v.get('categorie'), tout))
     if style == 'etsi' and not re.search(r'(?i)^\W*et si\b', p1):
         P.append({'gravite': 'a_regarder', 'quoi': 'Et si… : la première phrase pose la question (« Et si… ? »)'})
