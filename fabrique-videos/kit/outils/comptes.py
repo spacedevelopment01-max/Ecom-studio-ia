@@ -7,6 +7,8 @@ partout), credits.json (crédits ElevenLabs), reglages.json (réglages de dépar
   python3 outils/comptes.py preparer          -> crée le premier compte, range une ancienne installation et convertit les comptes
                                                  faits avec l'ancien parcours (avant 2.28) au plateau de tournage (sans risque)
                                                  ; en 2.34, les anciennes thématiques-formes deviennent des styles préférés
+                                                 ; en 3.17, une chaîne qui tournait sans carte de la demande reçoit, une
+                                                 seule fois, la demande « refaire_programme » (sujets prouvés)
   python3 outils/comptes.py migrer <etat.json> -> convertit un seul fichier d'état (essai sur une copie)
   python3 outils/comptes.py liste             -> les comptes et le compte ouvert
   python3 outils/comptes.py creer "Nom"       -> crée un compte et l'ouvre ; affiche son identifiant
@@ -252,6 +254,32 @@ def migrer_fichier(f, cid=''):
     if not sauvegarde.exists(): shutil.copy(f, sauvegarde)   # l'ancien état reste à côté, au cas où
     ecrire_json(f, e); return True
 
+# ——— 3.17 : les chaînes d'avant la règle « seulement des sujets qui ont déjà cartonné » ———
+# Elles n'ont pas de carte de la demande, et leur programme à venir a été fait avec l'ancienne règle. À la première ouverture
+# de la nouvelle version, Clap fait pour chacune la grande recherche de la mise en route et refait les vidéos du programme pas
+# encore fabriquées avec des sujets prouvés (demande « refaire_programme », outils/programme.py), une seule fois, sans rien
+# demander au client. Le nom, l'identité visuelle, les vidéos et leurs chiffres ne bougent pas.
+def programme_a_refaire(e, dossier):
+    """vrai pour une chaîne qui tournait déjà, sans carte de la demande, et pas encore passée par là"""
+    return bool(e.get('lancee')) and not (pathlib.Path(dossier) / 'demande.json').exists() and not e.get('programme_refait')
+
+def demander_programme_refait(e, cid, dossier):
+    """ajoute la demande (une seule fois). Renvoie vrai si l'état a changé."""
+    if not programme_a_refaire(e, dossier): return False
+    e.setdefault('demandes', [])
+    d = _demande(e, cid, type='refaire_programme')
+    e['programme_refait'] = {'statut': 'demande', 'demande': d['id'], 'quand': time.strftime('%Y-%m-%d')}
+    return True
+
+def programme_refait_fichier(f, cid=''):
+    f = pathlib.Path(f)
+    try: e = json.loads(lire_texte(f))
+    except Exception: return False
+    if not demander_programme_refait(e, cid, f.parent): return False
+    sauvegarde = f.with_name('etat-avant-3.17.json')
+    if not sauvegarde.exists(): shutil.copy(f, sauvegarde)   # l'ancien état reste à côté, au cas où
+    ecrire_json(f, e); return True
+
 def preparer():
     reparer_encodage()
     l = lire_liste()
@@ -264,6 +292,8 @@ def preparer():
             except Exception as x: print('Conversion impossible pour', c['id'], ':', x, file=sys.stderr)
             try: migrer_categories_fichier(D / 'comptes' / c['id'] / 'etat.json')
             except Exception as x: print('Conversion des thématiques impossible pour', c['id'], ':', x, file=sys.stderr)
+            try: programme_refait_fichier(D / 'comptes' / c['id'] / 'etat.json', c['id'])
+            except Exception as x: print('Programme à refaire impossible pour', c['id'], ':', x, file=sys.stderr)
         if l.get('actif') not in [c['id'] for c in l['comptes']]: l['actif'] = l['comptes'][0]['id']; ecrire_liste(l)
         return l['actif']
     ancien = D / 'etat.json'
@@ -280,7 +310,7 @@ def preparer():
             for f in (D / s).iterdir():
                 if f.name != '.garder': shutil.move(str(f), d / s / f.name)
     shutil.move(str(ancien), d / 'etat.json')
-    migrer_fichier(d / 'etat.json', id); migrer_categories_fichier(d / 'etat.json')
+    migrer_fichier(d / 'etat.json', id); migrer_categories_fichier(d / 'etat.json'); programme_refait_fichier(d / 'etat.json', id)
     l['comptes'].append({'id': id, 'nom': nom, 'cree': time.strftime('%Y-%m-%d')}); l['actif'] = id; ecrire_liste(l)
     return id
 

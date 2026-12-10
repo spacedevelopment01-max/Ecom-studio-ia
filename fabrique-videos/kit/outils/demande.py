@@ -207,7 +207,9 @@ def ecrire_carte(dossier, carte):
         carte['graine'] = ancienne or secrets.token_hex(8)
     carte['sujets'] = ordre_chaine(carte)
     for i, e in enumerate(carte['sujets'], 1): e['rang'] = i
-    ecrire_json(pathlib.Path(dossier) / 'demande.json', {'date': carte.get('date'), 'graine': carte['graine'], 'sujets': carte['sujets']})
+    garde = {'date': carte.get('date'), 'graine': carte['graine'], 'sujets': carte['sujets']}
+    if carte.get('resultats'): garde['resultats'] = carte['resultats']   # quand la carte a tenu compte des vidéos de la chaîne
+    ecrire_json(pathlib.Path(dossier) / 'demande.json', garde)
     return carte
 
 
@@ -476,11 +478,13 @@ def tenir_compte_des_resultats(dossier):
     """monte ou baisse les sujets d'une thématique d'après ce que ses vidéos ont gardé, et marque les sujets déjà traités"""
     try: etat = json.loads(lire_texte(pathlib.Path(dossier) / 'etat.json'))
     except Exception: etat = {}
-    par_theme, traites = {}, {}
+    par_theme, traites, titres, notees = {}, {}, {}, 0
     for vid, v in (etat.get('videos') or {}).items():
         if not isinstance(v, dict): continue
         p = v.get('preuve') if isinstance(v.get('preuve'), dict) else {}
         if p.get('sujet'): traites.setdefault(cle_sujet(p['sujet']), []).append(vid)
+        elif v.get('titre'): titres[vid] = f" {cle_sujet(v['titre'])} "   # une vidéo d'avant 3.17, sans preuve : son titre dit son sujet
+        if isinstance(v.get('resultats'), dict) and v['resultats']: notees += 1
         R = v.get('resultats') if isinstance(v.get('resultats'), dict) else {}
         reste = nombre(R.get('reste'))
         th = v.get('categorie') or p.get('thematique')
@@ -495,11 +499,16 @@ def tenir_compte_des_resultats(dossier):
             e['ajustement'] = signe
             e['ajuste'] = (f"{'+' if signe > 0 else '−'}{BONUS} points : les vidéos de la thématique « {th} » ont "
                            f"{'bien' if signe > 0 else 'mal'} gardé les gens ({round(m)} % restés en moyenne, sur {n} vidéo{'s' if n > 1 else ''})")
-        t = traites.get(cle_sujet(e.get('sujet')))
+        k = cle_sujet(e.get('sujet'))
+        t = list(traites.get(k) or [])
+        # les vidéos d'avant 3.17 n'ont pas de preuve : le sujet est traité quand leur titre le nomme (« Le Titanic » dans
+        # « Le Titanic aurait pu être sauvé »), seulement pour un nom de sujet assez long pour ne pas se tromper
+        if len(k) >= 5: t += [vid for vid, ti in titres.items() if f' {k} ' in ti and vid not in t]
         if t: e['traite'] = t
         else: e.pop('traite', None)
         noter(e)
     carte['date'] = carte.get('date') or datetime.date.today().isoformat()
+    carte['resultats'] = {'date': datetime.date.today().isoformat(), 'videos_notees': notees}
     return ecrire_carte(dossier, carte)
 
 

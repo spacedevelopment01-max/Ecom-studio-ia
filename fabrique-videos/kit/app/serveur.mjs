@@ -510,7 +510,7 @@ const IDEES = ['categories', 'themes', 'styles', 'ecrire', 'nouveautes'];
 const A_LA_CARTE = {
 	nouvelle_video: [...IDEES, ...MONTAGE, ...VOIX, 'auto'], choisir_accroche: ['ecrire', 'styles', 'categories', 'themes', ...VOIX],
 	payer_voix: [...MONTAGE, ...VOIX], monter: [...MONTAGE, 'gratuite'],
-	bande_annonce: [...IDEES, 'moteur', 'proposer', ...VOIX], autres_idees: IDEES, tendances: IDEES, prolonger_programme: [...IDEES, 'auto'],
+	bande_annonce: [...IDEES, 'moteur', 'proposer', ...VOIX], autres_idees: IDEES, tendances: IDEES, prolonger_programme: [...IDEES, 'auto'], refaire_programme: [...IDEES, 'auto'],
 	autres_voix: ['proposer', ...VOIX], voix_gratuites: ['proposer', ...VOIX], troupe_voix: ['proposer', ...VOIX, 'categories', 'themes', 'styles'], extrait_voix: ['proposer', ...VOIX], dessiner_voix: ['proposer', ...VOIX],
 	images_reseaux: ['moteur', 'styles'], creer_style: ['moteur', 'styles'], creer_personnage: ['styles'], garder_style: ['styles'], compilation: ['moteur', 'fabriquer'],
 	traduire: [...IDEES, ...MONTAGE, ...VOIX, 'proposer', 'auto'], verifier_kit: ['moteur', 'gratuite'], gout: [], horaires: ['auto'],
@@ -519,7 +519,7 @@ const A_LA_CARTE = {
 	controle: ['controleur', 'ecrire', 'styles', 'categories', 'themes', 'fabriquer', 'sms', 'sketchs', 'nouveautes'],
 };
 // les lignes du tableau des demandes dont une demande a aussi besoin (payer_voix enchaîne le travail de monter…)
-const LIGNES_EN_PLUS = {payer_voix: ['monter'], nouvelle_video: ['monter'], corriger: ['monter'], choisir_accroche: ['nouvelle_video'], traduire: ['nouvelle_video', 'payer_voix', 'monter'], bande_annonce: ['voix_gratuites']};
+const LIGNES_EN_PLUS = {payer_voix: ['monter'], nouvelle_video: ['monter'], corriger: ['monter'], choisir_accroche: ['nouvelle_video'], traduire: ['nouvelle_video', 'payer_voix', 'monter'], bande_annonce: ['voix_gratuites'], refaire_programme: ['prolonger_programme']};
 function consignesPour(C, type) {
 	const garder = A_LA_CARTE[type]; if (!C || !garder) return C;   // message, corriger, demande inconnue : tout
 	const blocs = C.split(/\n(?=## )/), titre = (b) => b.split('\n')[0];
@@ -666,7 +666,7 @@ La demande : ${JSON.stringify(d)}`;
 //   rythme des étapes déjà faites, sinon par paliers), avec « plus long que prévu ». ———
 const FICHIER_DUREES = path.join(D, 'durees.json');
 const DUREES_DEFAUT = {nouvelle_video: 480, payer_voix: 660, 'payer_voix:gratuite': 900, monter: 540, corriger: 480, controle: 300, bande_annonce: 540,
-	images_reseaux: 480, creer_style: 420, creer_personnage: 150, voix_gratuites: 480, autres_idees: 200, tendances: 300, prolonger_programme: 300, message: 120,
+	images_reseaux: 480, creer_style: 420, creer_personnage: 150, voix_gratuites: 480, autres_idees: 200, tendances: 300, prolonger_programme: 300, refaire_programme: 1200, message: 120,
 	choisir_accroche: 180, compilation: 360, traduire: 720, verifier_kit: 240, extrait_voix: 60, dessiner_voix: 120, autres_voix: 90, lire_resultats: 120,
 	ajuster_horaires: 150, bilan_stats: 240, resultats: 90, autre_musique: 240,
 	// 2.99 : la troupe en voix prêtes (Claude choisit 4 voix et les range), les voix prêtes demandées, la réparation du moteur

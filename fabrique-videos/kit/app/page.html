@@ -1027,7 +1027,7 @@ function avTemps(depuis, prevue) {
 const TOURS_CONTROLE = 2;   // comme TOURS_MAX du serveur : après 2 corrections, la carte attend le client (« À revoir »)
 const elision = (p) => (/^[aeiouyéèêàâîôûh]/i.test(p) ? 'J’' : 'Je ') + p;
 const LIBELLES = {dessiner_voix: 'Je crée 3 voix sur mesure', garder_voix: 'Je garde cette voix', troupe_voix: 'Je crée ta troupe de voix', creer_personnage: 'Je compose 3 présentateurs pour toi', voix_gratuites: 'Je crée tes voix gratuites', images_reseaux: 'Je dessine ta photo de profil et ta bannière', nouvelle_video: 'J’écris et je vérifie les faits', choisir_accroche: 'Je réécris le texte pour cette accroche', payer_voix: 'J’enregistre la voix, puis je monte', monter: 'Je monte la vidéo',
-	message: 'Je lis ton message', corriger: 'Je corrige ce que le contrôleur a trouvé', traduire: 'Je traduis la vidéo', resultats: 'J’analyse tes résultats', lire_resultats: 'Je lis tes statistiques'};
+	message: 'Je lis ton message', corriger: 'Je corrige ce que le contrôleur a trouvé', traduire: 'Je traduis la vidéo', resultats: 'J’analyse tes résultats', lire_resultats: 'Je lis tes statistiques', refaire_programme: 'Je cherche ce qui cartonne déjà sur tes sujets'};
 /** ce que Clap fait en ce moment sur cette vidéo, ou null */
 /** 3.06 : ce qui passe avant (« en attente, je travaille sur une autre vidéo, alors qu'il ne fait rien ») : son nom, pour que le
  *  client la retrouve et puisse l'arrêter s'il le veut */
@@ -2305,6 +2305,10 @@ V.programme = () => {
 		<label class="ch" style="grid-auto-flow:column;align-items:center">Par jour<select class="champ" data-g="par_jour" data-redessine style="width:auto;padding:7px 10px">${[1, 2, 3, 4, 5, 6].map((n) => `<option ${n === parJour ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
 		<button type="button" class="btn btn-ligne btn-petit" data-a="prolonger">${(E.plan || []).length ? 'Prolonger d’un mois' : 'Préparer mon programme'}</button></div>`);
 	s += attente('prolonger_programme');
+	// 3.17 : une chaîne d'avant la règle « seulement des sujets qui ont déjà cartonné » : son programme est refait une fois
+	s += attente('refaire_programme').replace(/<div class="message ok">.*?<\/div>/, '');
+	const pr = E.programme_refait;
+	if (pr?.statut === 'fait' && pr.phrase && Date.now() - new Date(pr.date).getTime() < 7 * 86400000) s += `<div class="message ok">${h(pr.phrase)}</div>`;
 	if (!(E.plan || []).length) s += `<div class="message craie"><b>Ton programme est vide.</b> Je te prépare un mois de vidéos (${parJour} par jour, aux meilleures heures pour commencer ; je te conseille 1 par jour au départ, puis 2 quand tes vidéos sont toujours prêtes à temps ; tu peux en choisir jusqu’à 6 par jour avec « Par jour », juste au-dessus), dans les catégories et les styles de ta chaîne. Chaque vidéo garde ses deux décisions : la voix et la publication.</div>`;
 	s += `<p class="note">${ALTERNER} Si deux se suivent dans ta grille, je te le signale ; c’est toi qui choisis.</p>`;
 	s += `<div class="legende"><span><i style="background:var(--vert)"></i>diffusée ou programmée</span><span><i style="background:var(--craie)"></i>t’attend</span><span><i style="background:var(--doux)"></i>en tournage</span><span><i style="background:var(--cobalt)"></i>prévue, pas encore commencée</span></div>`;

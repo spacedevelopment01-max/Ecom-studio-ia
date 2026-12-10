@@ -54,6 +54,19 @@ client a rangé une clé), les chaînes qui dominent le sujet et **les angles d�
 4. `python3 outils/demande.py --compte <compte> --voir` montre la carte rangée **dans l'ordre de cette chaîne** (voir 4) :
    les 3 premières idées viennent de là.
 
+### Les chaînes d'avant 3.17 (`refaire_programme`) : la même grande recherche, une seule fois
+
+Une chaîne qui tournait avant la règle n'a pas de carte, et son programme à venir a été fait avec l'ancienne règle, qui
+évitait les sujets à succès. À la première ouverture de la nouvelle version, Clap lui envoie seul la demande
+`refaire_programme` (une seule fois ; le client n'a rien à faire). Fais la grande recherche ci-dessus, en partant de ce que
+la chaîne est **déjà** : ses thématiques, ses styles, son ton, le nom et la phrase de sa bande-annonce. **Si elle a des
+vidéos publiées**, regarde d'abord leurs résultats (`python3 outils/bilan_accroches.py --compte <compte>`) : les thématiques
+et les angles qui ont gardé les gens passent en tête de tes recherches, et après le rangement,
+`python3 outils/demande.py --compte <compte> --resultats` fait monter ou baisser leurs sujets dans la carte et marque ceux
+que ses vidéos ont déjà traités (`outils/programme.py` refuse tant que ce n'est pas fait). Puis remplace seulement les vidéos
+du programme pas encore fabriquées (`outils/programme.py`), chacune avec sa preuve : un sujet déjà traité par une vidéo de
+la chaîne ne revient que sous un autre angle. Rien d'autre ne change : nom, identité visuelle, idées, vidéos, chiffres.
+
 ### Chaque semaine : une mise à jour légère
 
 Quand une demande qui propose des sujets arrive (`autres_idees`, `tendances`, `prolonger_programme`, `nouvelle_video`
