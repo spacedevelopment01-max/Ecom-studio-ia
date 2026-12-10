@@ -202,10 +202,10 @@ une opinion, pas une mesure) :
      - le prix estimé de la voix est calculé à 18 caractères par seconde, comme partout ailleurs ;
      - sans voix, la page propose d'abord la voix gratuite.
    - « déroulé » au lieu de « story-board ».
-   - ⬜ **Reste à faire** :
-     - les mots anglais obligés (« API Keys » est le nom du bouton chez ElevenLabs : à expliquer, pas à traduire) ;
-     - « Je publie » sans publication automatique marque la vidéo « Publiée » avant qu'elle soit en ligne : à renommer
-       « À publier ».
+   - ✅ « Je publie » sans publication automatique affichait « Publiée » avant la mise en ligne : la page dit maintenant
+     « À publier par toi » (« Programmée » avec la publication automatique).
+   - ✅ Les boutons anglais d'ElevenLabs et de Modal gardent leur nom (c'est ce qu'il voit à l'écran), suivis de leur sens
+     en français.
 5. **La preuve** : un regard séparé parcourt la page comme un nouveau client. ⬜ 👁 (la page elle-même n'a pas été ouverte dans un navigateur ici)
 
 ## 5. E. L'image et l'animation
@@ -392,8 +392,11 @@ une opinion, pas une mesure) :
    - pas de comparaison avec la moyenne de la chaîne ;
    - pas de détail par réseau.
 4. **La correction** :
-   - ⬜ comparer chaque vidéo à la moyenne de sa chaîne ;
-   - ⬜ ajouter l'heure et le réseau au bilan ;
+   - ✅ chaque vidéo comparée à la moyenne de sa chaîne, en points de « resté pour regarder » et en vues (à partir de 3
+     vidéos notées), et l'analyse de chaque résultat s'y réfère (`bilan_accroches.py`, contrôle `clap-audit-317`) ;
+   - ✅ l'heure de publication rangée comme un groupe (matin, midi, après-midi, soir, nuit), sans règle à elle seule :
+     l'heure se règle toujours avec `horaires.py`, sur les vues ;
+   - ⬜ le réseau (TikTok, YouTube, Instagram) : les résultats saisis ne disent pas encore de quel réseau ils viennent ;
    - ⬜ tant qu'aucun outil ne donne « resté pour regarder », demander au client une capture par semaine (déjà possible avec
      « lire mes résultats »).
 5. **La preuve** : un bilan d'essai sur des résultats inventés et marqués comme tels (contrôle automatique). ⬜
