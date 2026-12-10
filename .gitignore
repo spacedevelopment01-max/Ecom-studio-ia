@@ -41,3 +41,6 @@ clients/*/**/*.jpeg
 clients/*/**/*.png
 clients/*/**/*.webp
 a-voir/
+
+# vidéos à regarder avant envoi (jamais enregistrées)
+fabrique-videos/a-regarder/
