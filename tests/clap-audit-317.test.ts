@@ -155,5 +155,8 @@ describe("G. Rien d'important sous les onglets du haut de l'application", () => 
     const M = lire("moteur/src/formats/miniserie.tsx");
     expect(M).not.toMatch(/top: 1[0-2]0[,}]/);
     expect((M.match(/top: 250/g) || []).length).toBe(3);
+    const P = lire("moteur/src/formats/preferes.tsx");
+    expect(P).toContain("position: 'absolute', top: 196, width: 1080");
+    expect(P).toContain("position: 'absolute', top: 214, right: 40");
   });
 });

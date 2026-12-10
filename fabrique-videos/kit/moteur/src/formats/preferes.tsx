@@ -150,12 +150,12 @@ export const Dilemme: React.FC<{haut: ChoixPreferes; bas: ChoixPreferes; numero?
 			<SonJeu t={fin} son="fin" />
 			{moitie(P.haut, true, ombreH)}{moitie(P.bas, false, ombreB)}
 			<div style={{position: 'absolute', left: 0, right: 0, top: 956, height: 8, background: '#fff'}} />
-			<div style={{position: 'absolute', top: 150, width: 1080, textAlign: 'center'}}>
+			<div style={{position: 'absolute', top: 196, width: 1080, textAlign: 'center'}}>{/* 3.17 (audit) : sous les onglets de l'application */}
 				<span style={{display: 'inline-block', padding: '10px 34px 16px', background: '#fff', color: P.haut[1], borderRadius: 22, fontFamily: INTER, fontWeight: 900, fontSize: 66, letterSpacing: -1,
 					transform: `rotate(-2deg) scale(${kt})`, boxShadow: '0 10px 0 rgba(0,0,0,.18)'}}>{titre}</span>
 			</div>
-			{numero && total ? <div style={{position: 'absolute', top: 70, right: 60, fontFamily: INTER, fontWeight: 900, fontSize: 34, color: '#fff', background: 'rgba(0,0,0,.22)', borderRadius: 999, padding: '6px 20px', opacity: kt}}>{numero}/{total}</div> : null}
-			<div style={{position: 'absolute', top: 270, left: 330, width: 420, height: 420}}><Illustration choix={haut} t={t} debut={tHaut + 0.1} mis={pendant && bal > 0 ? 1 + 0.05 * bal : 1} /></div>
+			{numero && total ? <div style={{position: 'absolute', top: 214, right: 40, fontFamily: INTER, fontWeight: 900, fontSize: 34, color: '#fff', background: 'rgba(0,0,0,.22)', borderRadius: 999, padding: '6px 20px', opacity: kt}}>{numero}/{total}</div> : null}
+			<div style={{position: 'absolute', top: 302, left: 345, width: 390, height: 390}}><Illustration taille={390} choix={haut} t={t} debut={tHaut + 0.1} mis={pendant && bal > 0 ? 1 + 0.05 * bal : 1} /></div>
 			<Mystere t={t} jusqua={tHaut} y={480} />
 			<Mystere t={t} jusqua={tBas} y={1300} />
 			{texte(haut, kh, 700)}

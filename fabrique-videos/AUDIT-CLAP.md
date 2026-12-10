@@ -300,8 +300,8 @@ une opinion, pas une mesure) :
      haut). Il est maintenant à 190 px, dans le quiz, le vrai ou faux et les émojis, et prend la place de l'étiquette
      « Question 1/5 » sur la première question ; la tête de « Trouve l'intrus » est descendue de 94 px. Vérifié à l'image :
      rien ne se chevauche (contrôle `clap-audit-317`).
-   - ⬜ restent dans le haut : `preferes` (« Tu préfères… » à 150 px, le numéro à 70), `objets` (74), `presentateur` (70),
-     `fondhypnotique` (70). À descendre un par un, en regardant chaque format.
+   - ✅ « Tu préfères… » descendu à 196 px, son numéro à 214, le dessin du haut un peu réduit (vérifié à l'image).
+   - ⬜ restent dans le haut : `objets` (74), `presentateur` (70), `fondhypnotique` (70). À descendre un par un, en regardant chaque format.
 5. **La preuve** : les planches des vidéos d'essai. 👁 Le vrai test est de les regarder sur un téléphone, dans TikTok.
 
 ## 8. F. Le son et la voix
