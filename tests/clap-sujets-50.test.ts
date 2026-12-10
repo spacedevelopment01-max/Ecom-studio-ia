@@ -67,7 +67,7 @@ describe("les 51 sujets, en 7 familles (Affaires criminelles depuis 2.98)", () =
     for (const st of ["reel", "histoire_ecran", "avantapres", "expression", "pov"]) for (const s of PROTEGES) expect(CH.clapVaAvec(st, s), `${st} + ${s}`).toBe(false);
     for (const s of PROTEGES) { expect(CH.clapVaAvec("dessin", s)).toBe(true); expect(CH.clapVaAvec("emojis", s)).toBe(true); }
     // les couples d'avant 2.35 n'ont pas changé
-    expect(CH.CLAP_COMPAT.sms).toEqual(["couple", "humour", "sketchs"]);
+    expect(CH.CLAP_COMPAT.sms).toEqual(["couple", "humour", "sketchs", "peur", "mysteres", "mythes", "contes", "animaux", "espace", "moyenage", "antiquite", "nostalgie", "metiers", "cuisine", "sport", "internet", "etsi"]);   // 3.14 : élargi à la demande du propriétaire
     expect(CH.CLAP_COMPAT.astuce).toEqual(["astuces"]);
     expect(CH.clapVaAvec("avantapres", "humour")).toBe(false);
   });
