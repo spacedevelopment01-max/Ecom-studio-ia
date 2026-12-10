@@ -1224,13 +1224,10 @@ const A = {
 		const v = E.videos?.[b.dataset.id]; if (!v) return;
 		const reseaux = $$(`#reseaux_${v.id} input:checked`).map((x) => x.value);
 		if (!reseaux.length) return dire('Coche au moins un réseau.', true);
-		// 3.13 : « maintenant » juste après une vidéo du même style se confirme
-		const avant = b.dataset.quand === 'maintenant' ? memeStyleAvant(v) : null;
-		if (avant && !(await confirmer({titre: 'Publier quand même maintenant ?', texte: `Ta dernière vidéo, « ${avant.titre || avant.id} », est du même style. ${ALTERNER} À son créneau, une vidéo d’un autre style passera entre les deux.`, oui: 'Oui, maintenant quand même', non: 'Non'}))) return;
 		// sur le téléphone, jamais une publication d'un seul toucher : « Oui / Non » dans la page
-		if (!avant && surTel()) { const cr = creneauPrevu(v), quandTxt = b.dataset.quand === 'maintenant' ? 'maintenant' : cr ? quand(cr) : 'au prochain créneau libre';
+		if (surTel()) { const cr = creneauPrevu(v), quandTxt = b.dataset.quand === 'maintenant' ? 'maintenant' : cr ? quand(cr) : 'au prochain créneau libre';
 			if (!(await confirmer({titre: `Publier « ${v.titre || v.id} » ${quandTxt} ?`, texte: `Sur ${reseaux.map(nomReseau).join(', ')}.`, oui: 'Oui, je publie'}))) return; }
-		demander('publier', {video: v.id, moment: b.dataset.quand, reseaux, ...(avant ? {quand_meme: true} : {}), ...(surTel() ? {confirme: true} : {})});
+		demander('publier', {video: v.id, moment: b.dataset.quand, reseaux, ...(surTel() ? {confirme: true} : {})});
 	},
 	reessayerEnvoi: async (b) => { const v = E.videos?.[b.dataset.id];
 		if (surTel() && !(await confirmer({titre: `Réessayer d’envoyer « ${v?.titre || b.dataset.id} » ?`, texte: 'Elle part tout de suite sur tes réseaux.', oui: 'Oui, réessayer'}))) return;
@@ -2049,8 +2046,8 @@ function sallePublier(v, titre) {
 	s += `<div class="bloc"><h2>Où publier</h2><div class="reseaux" id="reseaux_${h(v.id)}">${R.L.map((r) => `<label><input type="checkbox" value="${r}" ${r === 'facebook' && !R.auto ? '' : 'checked'}>${h(nomReseau(r))}</label>`).join('')}</div>
 		<p class="note">${R.auto ? 'Elle part toute seule sur ces réseaux, par ton service de publication.' : 'Elle t’attendra sur ton téléphone, avec ses textes à copier, et je te préviens à l’heure.'}${R.auto && v.son_tiktok ? ' Sur TikTok, je te laisse la publier toi-même avec le son conseillé si tu ne coches pas TikTok.' : ''}</p></div>`;
 	const avant = memeStyleAvant(v);
-	s += `<p class="note">${ALTERNER} À son créneau, je la place toujours après une vidéo d’un autre style.</p>`;
-	if (avant) s += `<div class="message craie">Ta dernière vidéo, « ${h(avant.titre || avant.id)} », est du même style${nomStyle(v.style) ? ` (« ${h(nomStyle(v.style))} »)` : ''}. Publie plutôt celle-ci à son créneau : une vidéo d’un autre style passera entre les deux.</div>`;
+	s += `<p class="note">${ALTERNER} Tu restes libre de ton choix.</p>`;
+	if (avant) s += `<div class="message craie">Ta dernière vidéo, « ${h(avant.titre || avant.id)} », est du même style${nomStyle(v.style) ? ` (« ${h(nomStyle(v.style))} »)` : ''}. TikTok risque de montrer moins celle-ci : mieux vaut publier une vidéo d’un autre style entre les deux. C’est toi qui choisis.</div>`;
 	s += `<div class="decision"><div><div class="prix moyen">${h(cr ? quand(cr) : 'au prochain créneau libre')}</div><p class="det">Son créneau dans le programme. Publier ne coûte rien.</p></div>
 		<div class="boutons"><button type="button" class="btn btn-craie" data-a="publier" data-quand="creneau" data-id="${h(v.id)}">Je publie à son créneau</button><button type="button" class="btn btn-ligne" data-a="publier" data-quand="maintenant" data-id="${h(v.id)}">Je publie maintenant</button></div></div>`;
 	s += `<div class="rangee"><a class="btn btn-ligne btn-petit" download href="${fichier(v.video.fichier)}">Télécharger la vidéo</a>${v.video.couverture ? `<a class="btn btn-ligne btn-petit" download href="${fichier(v.video.couverture)}">Télécharger la couverture</a>` : ''}</div>`;
@@ -2080,9 +2077,9 @@ function blocMusique(v) {
 	if (m.erreur && !m.travail) s += `<div class="message err">${h(m.erreur)}</div>`;
 	return s + '</div>';
 }
-/** 3.13 : jamais deux vidéos du même style à la suite. La dernière vidéo partie, si elle a le même style que `v`
- * (sauf une partie de la même série, et sauf une chaîne qui n'a qu'un style) */
-const ALTERNER = 'Jamais deux vidéos du même style à la suite : TikTok montre moins ce qui se répète.';
+/** 3.13 : Clap prévient (sans rien bloquer) quand deux vidéos du même style se suivraient. La dernière vidéo partie, si
+ * elle a le même style que `v` (sauf une partie de la même série, et sauf une chaîne qui n'a qu'un style) */
+const ALTERNER = 'Conseil : évite deux vidéos du même style à la suite, TikTok montre moins ce qui se répète.';
 function memeStyleAvant(v) {
 	if (!v?.style) return null;
 	const L = Object.values(E.videos || {});
@@ -2280,7 +2277,7 @@ V.programme = () => {
 		<button type="button" class="btn btn-ligne btn-petit" data-a="prolonger">${(E.plan || []).length ? 'Prolonger d’un mois' : 'Préparer mon programme'}</button></div>`);
 	s += attente('prolonger_programme');
 	if (!(E.plan || []).length) s += `<div class="message craie"><b>Ton programme est vide.</b> Je te prépare un mois de vidéos (${parJour} par jour, aux meilleures heures pour commencer), dans les catégories et les styles de ta chaîne. Chaque vidéo garde ses deux décisions : la voix et la publication.</div>`;
-	s += `<p class="note">${ALTERNER} Je les alterne pour toi ; si tu en glisses deux côte à côte, je te préviens.</p>`;
+	s += `<p class="note">${ALTERNER} Si deux se suivent dans ta grille, je te le signale ; c’est toi qui choisis.</p>`;
 	s += `<div class="legende"><span><i style="background:var(--vert)"></i>diffusée ou programmée</span><span><i style="background:var(--craie)"></i>t’attend</span><span><i style="background:var(--doux)"></i>en tournage</span><span><i style="background:var(--cobalt)"></i>prévue, pas encore commencée</span></div>`;
 	let g = '<div class="coin"></div>' + jours.map((j) => { const d = dateDuJour(j); return `<div class="jour${j === j0 ? ' auj' : ''}${j < j0 ? ' passe' : ''}"><b>${JOURS_C[d.getDay()]}</b><span>${j === j0 ? 'aujourd’hui' : d.toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'})}</span></div>`; }).join('');
 	for (const mn of heures) {
