@@ -100,3 +100,63 @@ describe("Leçons du troisième tour (6 sur 10)", () => {
     expect(lire("recettes/accroche.md")).toMatch(/toujours quelque part/);
   });
 });
+
+describe("Clair d'abord : l'épreuve du spectateur qui ne connaît pas l'histoire", () => {
+  const TEXTE = "Un tueur en série terrorise la Californie dans les années 1970. Pendant quarante ans, la police ne sait pas qui c'est. Son ADN ne correspond à personne. Alors les enquêteurs l'envoient sur un site de généalogie. Ils y trouvent des cousins éloignés et remontent jusqu'à un seul homme : Joseph DeAngelo. Un ancien policier. Il est arrêté en 2018.";
+  const evaluer = (rapport: unknown) => {
+    const code = `import sys, json; sys.path.insert(0, 'outils'); import juge_clarte as J
+pts, P = J.evaluer(json.loads(sys.argv[1]), sys.argv[2]); print(json.dumps(P, ensure_ascii=False))`;
+    return JSON.parse(execFileSync("python3", ["-c", code, JSON.stringify(rapport), TEXTE], { cwd: KIT, encoding: "utf8" }).trim().split("\n").pop()!);
+  };
+  const point = (phrase: string, clair = true) => ({ compris: "…", phrase, clair, manque: "" });
+  const BON = {
+    points: {
+      qui: point("Un tueur en série terrorise la Californie"), quoi: point("Un tueur en série terrorise la Californie dans les années 1970"),
+      ou_quand: point("la Californie dans les années 1970"), probleme: point("Pendant quarante ans, la police ne sait pas qui c'est"),
+      comment: point("Alors les enquêteurs l'envoient sur un site de généalogie"), fin: point("Il est arrêté en 2018"),
+    },
+    recit: "…", sauts: [], flous: [],
+  };
+  it("un texte où tout est dit, phrase à l'appui, passe", () => {
+    expect(evaluer(BON)).toEqual([]);
+  });
+  it("une phrase citée qui n'est pas dans le texte (le juge l'a sue d'ailleurs) : le point manque", () => {
+    const r = evaluer({ ...BON, points: { ...BON.points, comment: point("Les enquêteurs ont utilisé un mouchoir trouvé dans sa poubelle") } });
+    expect(r.join(" ")).toMatch(/aucune phrase du texte ne le dit/);
+  });
+  it("un point flou, une étape sautée, un « il » sans personne : à corriger", () => {
+    const r = evaluer({ ...BON, points: { ...BON.points, fin: point("Il est arrêté en 2018", false) }, sauts: ["on passe des cousins à l'arrestation sans savoir comment"], flous: ["« son ADN » : de qui ?"] });
+    expect(r.length).toBe(3);
+    expect(r.join(" ")).toMatch(/flou.*étape sautée.*pas compris/s);
+  });
+  it("« où et quand » peut être sans objet, pas les autres points", () => {
+    expect(evaluer({ ...BON, points: { ...BON.points, ou_quand: { sans_objet: true } } })).toEqual([]);
+    expect(evaluer({ ...BON, points: { ...BON.points, fin: { sans_objet: true } } }).length).toBe(1);
+  });
+  it("ecriture.py refuse une histoire racontée sans épreuve, et accepte celle qui l'a passée sur ce texte-là", () => {
+    const code = `import sys, json, pathlib, tempfile; sys.path.insert(0, 'outils'); import juge_clarte as J
+d = pathlib.Path(tempfile.mkdtemp()); t = sys.argv[1]; v = {'style': 'dessin', 'cree': '2026-12-10T10:00:00'}
+r = [J.jugement_valable(d, t)[1] is not None]
+(d / 'clarte.json').write_text(json.dumps({'signature': J.signature(t), 'ok': True, 'problemes': []}))
+r += [J.jugement_valable(d, t)[1] is None, J.jugement_valable(d, t + ' Un mot de plus.')[1] is not None,
+      J.exigee(v, 'dessin'), J.exigee(v, 'quiz'), J.exigee({'cree': '2026-12-01'}, 'dessin')]
+print(json.dumps(r))`;
+    expect(JSON.parse(execFileSync("python3", ["-c", code, TEXTE], { cwd: KIT, encoding: "utf8" }).trim().split("\n").pop()!)).toEqual([true, true, true, true, false, false]);
+    expect(lire("outils/ecriture.py")).toMatch(/JC\.jugement_valable\(d, t\)/);
+  });
+  it("le juge ne cherche rien sur le web et ne reçoit pas les consignes de Clap", () => {
+    const s = lire("app/serveur.mjs");
+    expect(s).toMatch(/'POST \/api\/juge-clarte'/);
+    expect(s).toMatch(/neuf \? \['--disallowedTools', 'WebSearch,WebFetch'\]/);
+    expect(s).toMatch(/const tout = C && !neuf \?/);
+    expect(lire("outils/juge_clarte.py")).toMatch(/--disallowedTools', 'WebSearch,WebFetch'/);
+  });
+  it("les consignes le disent", () => {
+    expect(lire("recettes/ecriture.md")).toMatch(/\*\*Clair d'abord\*\*/);
+    expect(lire("recettes/ecriture.md")).toMatch(/la clarté passe avant tout le reste/);
+    expect(lire("recettes/accroche.md")).toMatch(/Promettre n'est jamais rester flou/);
+    expect(lire("CLAUDE.md")).toMatch(/\*\*Clair d'abord\*\*/);
+    expect(lire("CLAUDE.md")).toMatch(/juge_clarte\.py --compte <compte> --video <id>/);
+    expect(lire("app/serveur.mjs")).toMatch(/D'ABORD, avant toute recherche \(« Clair d'abord »/);
+  });
+});

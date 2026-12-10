@@ -17,6 +17,7 @@ import comptes
 import juge_accroches as JA
 import calque as CQ
 import relances as RL
+import juge_clarte as JC
 from systeme import lire_texte
 
 # 18 caractères lus par seconde : mesuré sur 8 vraies voix (eleven_v4, après prepare.py, pauses ajoutées retirées : 15 à 21)
@@ -302,6 +303,11 @@ def controler(compte, vid, P=None, apres_voix=False):
     P.extend(regles_sujet(v.get('categorie'), tout, v.get('affaire')))
     P.extend(humain(F, style))
     P.extend(raconte(F, v, style, apres_voix))
+    # 3.17 « Clair d'abord » (« j'ai rien compris à l'histoire ») : un spectateur qui ne la connaît pas la comprend du premier coup
+    if not apres_voix and len(F) >= 4 and JC.exigee(v, style):
+        jc, err = JC.jugement_valable(d, t)
+        if err: P.append({'gravite': 'a_corriger', 'quoi': err})
+        else: P.extend({'gravite': 'a_corriger', 'quoi': 'clarté : ' + q} for q in (jc.get('problemes') or [])[:8])
     if style == 'etsi' and not re.search(r'(?i)^\W*et si\b', p1):
         P.append({'gravite': 'a_regarder', 'quoi': 'Et si… : la première phrase pose la question (« Et si… ? »)'})
     # 4. la fin (une partie de série qui n'est pas la dernière : suspense, puis « Abonne-toi pour voir la partie N »)

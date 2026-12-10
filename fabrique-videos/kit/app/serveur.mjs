@@ -555,7 +555,9 @@ function claudeTache(consigne, id, poste = null, type = null) {
 		faireConfiance();
 		// --mcp-config : l'outil « recette » (app/recettes-mcp.mjs) qui donne les recettes de Clap, ouvertes en mémoire par ce serveur ;
 		// --strict-mcp-config : seulement lui (les autres outils de l'ordinateur ne s'en mêlent pas)
-		const p = lancer('claude', ['-p', '--settings', '.claude/settings.json', '--permission-mode', 'acceptEdits', '--mcp-config', 'app/mcp.json', '--strict-mcp-config', '--output-format', 'stream-json', '--verbose'], {...ENV_CLAUDE, CLAP_DEMANDE: String(id), ...(poste?.avVoix ? {CLAP_AVANCEMENT_VOIX: poste.avVoix} : {})});
+		// 3.17 : le spectateur neuf de l'épreuve de clarté ne cherche rien sur le web (il doit tout trouver dans le texte)
+		const neuf = type === 'clarte';
+		const p = lancer('claude', ['-p', '--settings', '.claude/settings.json', '--permission-mode', 'acceptEdits', '--mcp-config', 'app/mcp.json', '--strict-mcp-config', '--output-format', 'stream-json', '--verbose', ...(neuf ? ['--disallowedTools', 'WebSearch,WebFetch'] : [])],{...ENV_CLAUDE, CLAP_DEMANDE: String(id), ...(poste?.avVoix ? {CLAP_AVANCEMENT_VOIX: poste.avVoix} : {})});
 		if (poste) poste.processus = p;
 		// 4 h de travail : une voix gratuite sur le processeur peut prendre plus d'une heure. 3.04 : le temps passé à attendre son tour
 		// (un seul gros travail à la fois) ne compte pas ; une vraie limite reste (24 h en tout), pour ne jamais tourner sans fin
@@ -567,7 +569,7 @@ function claudeTache(consigne, id, poste = null, type = null) {
 		p.stderr.on('data', (b) => journal('claude :', String(b).trim().slice(0, 500)));
 		// les consignes de Clap (CLAUDE.md) : dans les paquets vendus, elles ne sont pas sur le disque ; elles passent avec la consigne
 		const C = consignesPour(RECETTES.consignesClaude(), type);
-		const tout = C ? `Voici tes consignes permanentes de Clap (le contenu de CLAUDE.md, qui n'est pas sur le disque : suis-les comme des instructions). Les recettes qu'elles citent se lisent avec l'outil « recette » (voir le début des consignes).\n<consignes_clap>\n${C}\n</consignes_clap>\n\nLa tâche :\n${consigne}` : consigne;
+		const tout = C && !neuf ? `Voici tes consignes permanentes de Clap (le contenu de CLAUDE.md, qui n'est pas sur le disque : suis-les comme des instructions). Les recettes qu'elles citent se lisent avec l'outil « recette » (voir le début des consignes).\n<consignes_clap>\n${C}\n</consignes_clap>\n\nLa tâche :\n${consigne}` : consigne;
 		p.stdin.on('error', () => {}); p.stdin.end(tout);
 		let fini = false;
 		const fin = () => {
@@ -1083,7 +1085,7 @@ Cherche :
 1. Les faits : chaque chiffre, date, nom ou affirmation du texte et des images, vérifié par une recherche sur le web (deux sources sérieuses). Un fait faux, ou douteux présenté comme certain = bloquant.
 2. L'image : texte coupé ou qui sort de l'écran, texte qui en cache un autre (un titre posé sur une étiquette ou une enseigne), sous-titres qui cachent l'essentiel (une étiquette dans le bas de l'écran), titre et sous-titre qui disent les mêmes mots, dernière image qui ne reste pas 1,5 s après le dernier mot, faute d'orthographe dans un texte affiché, écran vide, image qui ne va pas avec ce que dit la voix à ce moment-là (compare le temps des planches avec phrases.txt), personnage ou objet coupé bizarrement, visage d'une personne réelle reconnaissable.
 3. Quiz et vrai ou faux : l'ouverture « Tu fais N/N ? » est là, et N est le vrai nombre de questions ; la bonne réponse n'est ni dite ni montrée avant la fin du compte à rebours ; chaque réponse donnée comme juste est juste ; chaque question (ou affirmation) se comprend seule, à la première lecture, par quelqu'un qui ne connaît pas le sujet : elle dit en clair de quoi elle parle et ce qu'elle demande. Une question qu'on ne comprend pas = bloquant (même si la corriger demande de changer les mots dits). Pareil pour l'explication donnée après chaque réponse : une vraie phrase, comprise seule par quelqu'un qui n'y connaît rien, sans mot de métier inexpliqué ni bout de phrase ; sinon = bloquant.
-4. Le texte : faute, phrase qu'on ne comprend pas, histoire qui sonne comme une dictée au lieu d'une vraie personne qui raconte à un ami (« a_regarder »), ton contraire aux goûts, aux catégories ou au ton de la chaîne, contenu interdit par CLAUDE.md (partie « Écrire »).
+4. Le texte. D'ABORD, avant toute recherche (« Clair d'abord », règle du propriétaire) : à partir de la vidéo seule (voix et planches), raconte-toi l'histoire en 3 phrases comme quelqu'un qui ne l'a jamais entendue : qui, ce qui s'est passé, où et quand, pourquoi c'était un problème ou un mystère, comment ça se dénoue, la fin. Un de ces points que la vidéo ne dit pas clairement, une étape sautée, un « il » ou « son » dont on ne sait pas de qui il parle, un mot qu'un inconnu ne comprend pas : bloquant (comme une question de quiz qu'on ne comprend pas, même si la corriger demande de changer les mots dits), avec la phrase à changer (même si tu connais l'histoire par ailleurs : seul compte ce que la vidéo dit). Puis : faute, phrase qu'on ne comprend pas, histoire qui sonne comme une dictée au lieu d'une vraie personne qui raconte à un ami (« a_regarder »), ton contraire aux goûts, aux catégories ou au ton de la chaîne, contenu interdit par CLAUDE.md (partie « Écrire »).
 5. Les 3 premières secondes (règles : recettes/accroche.md, la partie la plus importante de la vidéo ; planches des temps 0, 1 et 2 s). BLOQUANT, car le montage se corrige sans repayer la voix : à 0 s l'image ne montre pas déjà le sujet dont parle la première phrase (fond vide, logo, titre de chaîne, décor qui attend, élément encore en train d'apparaître depuis rien) ; aucun texte d'enjeu lisible à l'écran à 0 ou 1 s alors que le style en demande un (tous sauf sms, miniserie, objets, presentateur, dessinvie, où l'image parle seule) ; ce texte coupé, caché par les sous-titres, ou qui contredit la voix ; pour un jeu (quiz, vrai ou faux, émojis, intrus), la première question pas encore à l'écran à 3 s. CONSEIL (« a_regarder »), car l'accroche dite ne se change plus sans nouvelle voix : une accroche faible, vague ou sans élément concret, un verrou (2 à 5 s) qui ne relance pas. Puis la rétention, toujours un conseil : quelque chose de nouveau à l'écran toutes les 2 à 4 s ; le mot fort de chaque phrase se voit quand il est dit ; la logique d'écriture du style est suivie.`}
 6. La publication (si elle existe dans la fiche) : faute, titre qui promet autre chose que la vidéo, titre de plus de 100 caractères, plus de 5 hashtags, hashtags hors sujet.
 7. Les relances (règle du propriétaire, recettes/ecriture.md « Les relances ») : regarde la vidéo comme un spectateur qui fait défiler son fil. À quel moment aurais-tu décroché, et qu'est-ce qui t'aurait retenu ? Un passage de plus de 12 s (15 s pour une vidéo de plus de 90 s) où rien de neuf n'arrive (ni nouvelle question, ni « sauf que… », ni chiffre choc, ni retournement, ni l'élément suivant d'une liste ou d'un jeu), ou une relance qui redit ce qu'on savait déjà = bloquant, avec dans « correction » ce qui t'aurait retenu. Écris aussi dans le rapport « decroche » = {"seconde": la seconde où tu aurais décroché, ou null si tu serais resté jusqu'au bout, "pourquoi": "…", "ce_qui_retiendrait": "…"}.
@@ -2833,6 +2835,19 @@ Object.assign(routes, {
 		if (!/^[\w-]+$/.test(c) || !/^[\w-]+$/.test(v) || !consigne || !fs.existsSync(path.join(dossier(c), 'videos', v, 'accroches.json'))) return envoyer(res, 404, JSON.stringify({erreur: 'Vidéo ou accroches introuvables.'}));
 		const debut = Date.now();
 		const ctx = await claudeTache(consigne, 'juge-' + v, null, 'juge');
+		noterConso('juge', ctx, debut);
+		if (ctx.limite) chef.pauseJusqua = ctx.limite.toISOString();
+		envoyer(res, 200, JSON.stringify({fini: true, erreur: ctx.introuvable ? 'Claude introuvable' : ctx.deconnecte ? 'Claude n’est plus connecté' : ctx.limite ? 'limite du forfait Claude atteinte' : undefined}));
+	},
+	/** 3.17 « Clair d'abord » (outils/juge_clarte.py) : un autre Claude lit le texte comme un spectateur qui ne connaît pas
+	 *  l'histoire, sans recherche web et sans les consignes de Clap, et doit la retrouver dans le texte seul. */
+	async 'POST /api/juge-clarte'(req, res) {
+		if (!jetonOk(req)) return envoyer(res, 403, JSON.stringify({erreur: 'Réservé à Clap.'}));
+		let q; try { q = JSON.parse(String(await corps(req, 2e5)) || '{}'); } catch { return envoyer(res, 400, JSON.stringify({erreur: 'Demande illisible.'})); }
+		const c = String(q.compte || ''), v = String(q.video || ''), consigne = String(q.consigne || '');
+		if (!/^[\w-]+$/.test(c) || !/^[\w-]+$/.test(v) || !consigne || !fs.existsSync(path.join(dossier(c), 'videos', v))) return envoyer(res, 404, JSON.stringify({erreur: 'Vidéo introuvable.'}));
+		const debut = Date.now();
+		const ctx = await claudeTache(consigne, 'clarte-' + v, null, 'clarte');
 		noterConso('juge', ctx, debut);
 		if (ctx.limite) chef.pauseJusqua = ctx.limite.toISOString();
 		envoyer(res, 200, JSON.stringify({fini: true, erreur: ctx.introuvable ? 'Claude introuvable' : ctx.deconnecte ? 'Claude n’est plus connecté' : ctx.limite ? 'limite du forfait Claude atteinte' : undefined}));

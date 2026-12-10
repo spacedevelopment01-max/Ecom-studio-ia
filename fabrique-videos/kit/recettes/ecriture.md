@@ -49,6 +49,26 @@ où la tienne serait plus lente, plus prévisible ou plus sage. `outils/ecriture
   fou », jamais un « … plus tard » qui l'enjambe. Un écho (« Personne. », « Oui, policier. ») sert une fois par vidéo, pas
   deux. Les mots sont ceux d'ici, jamais un calque de l'anglais (« arbre généalogique », pas « arbre de famille »), et
   chaque « son », « il », « ils » renvoie à quelqu'un déjà nommé.
+- **Clair d'abord** (règle du propriétaire, depuis 3.17 : « j'ai rien compris à l'histoire en l'écoutant et en
+  regardant ») : **la clarté passe avant tout le reste** (l'accroche, le verrou, les relances, le rythme, le langage
+  familier). Quand une règle de ce fichier ou de `recettes/accroche.md` pousse à couper, à taire ou à promettre sans dire,
+  et que l'histoire devient floue, c'est la clarté qui gagne. Quelqu'un qui n'a **jamais** entendu parler de l'histoire
+  doit la comprendre en l'écoutant **une seule fois** :
+  - **qui** : la personne (ou la chose) est présentée par ce qu'elle est (« un violeur et tueur en série »,
+    « un policier »), et nommée si son nom compte ; jamais un « il », « son », « ce type » avant d'avoir dit de qui on parle ;
+  - **ce qui s'est passé**, **où et quand** (une fois, en clair : « en Californie, dans les années 1970 et 1980 ») ;
+  - **pourquoi c'était un problème ou un mystère** (« pendant 40 ans, personne n'a su qui c'était ») ;
+  - **comment ça se dénoue, étape par étape** : chaque étape en une phrase simple, aucune étape sautée (on ne passe pas de
+    « son ADN ne colle à personne » à « on l'arrête » sans dire comment) ;
+  - **la fin**, dite clairement.
+  Le langage familier et les relances habillent ces étapes, ils ne les remplacent jamais. Un mot qu'un inconnu ne
+  comprend pas (mot technique, mot anglais, sigle) s'explique en trois mots ou disparaît. **Si l'histoire ne tient pas
+  clairement dans la durée choisie, prends un angle plus simple (un seul moment de l'histoire, raconté en entier) ou une
+  durée plus longue** : jamais une histoire compressée qu'on ne suit plus. **L'épreuve de clarté** : avant la voix, lance
+  `outils/juge_clarte.py --compte <compte> --video <id>` ; un autre Claude, qui ne connaît pas l'histoire et ne fait
+  aucune recherche, doit retrouver chacun de ces points dans le texte seul, phrase à l'appui, et la raconter en 3 phrases.
+  `outils/ecriture.py` refuse un texte qui ne l'a pas passée (histoires racontées écrites depuis 3.17) ; tout changement
+  du texte demande une nouvelle épreuve.
 - **Raconter comme une vraie personne** (règle du propriétaire, depuis 3.17 : « c'est une vraie dictée, donc c'est plat ;
   on veut que ce soit une vraie personne qui la raconte ») : une histoire (dessin, histoire à l'écran, peur, dossier
   d'enquête, affaire criminelle, présentateur…) se raconte comme à un ami, avec **un langage familier**, jamais comme une
