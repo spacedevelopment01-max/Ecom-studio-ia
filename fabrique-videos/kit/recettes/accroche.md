@@ -64,7 +64,8 @@ vraies qui piquent autant :
 - le défi chiffré et précis : le nombre exact de questions, « sans te tromper une seule fois » ;
 - la difficulté qu'on a construite soi-même, et qui est donc vraie (la dernière question est la plus dure, et elle l'est) ;
 - le groupe nommé (une génération, un métier, une région, les gens qui ont fait telle chose) ;
-- le piège annoncé : une question où la réponse évidente est fausse, et la vidéo le dit ;
+- le piège annoncé : **une** question où la réponse évidente est fausse, et la vidéo le dit (jamais « toutes » : le
+  spectateur choisirait alors la moins évidente, et le jeu meurt) ;
 - le score visible dès la première image (« N/N ? »).
 
 **Le pourcentage qui pique, et qui est vrai : la chance au hasard** (règle du propriétaire, 3.12 : « sur les défis, tu dois
@@ -77,7 +78,10 @@ voix, bloque). Depuis 3.17, la voix ne le dit plus (il retarderait la première 
 écrit sous le défi, puis en haut de la première question (`defi` = {total, chances}), et c'est la question 1 qui sert de verrou. Quand le calcul n'existe pas (les devinettes en émojis, dont la réponse est
 libre ; le jeu des différences), le défi porte une phrase vraie qui pique : `pique="…"` (une vraie enquête rangée dans
 `faits`, le piège annoncé, le pari « Je parie que tu bloques à la 4 », le groupe nommé). Le défi n'est jamais sans rien qui
-pique. Les pastilles de progression ont été retirées : le spectateur ne s'en soucie pas.
+pique. **La phrase qui pique ne donne jamais d'indice sur une réponse** (une taille, une couleur, une initiale qui désigne
+la réponse d'une devinette), et **le jeu est vraiment difficile** pour le public de la chaîne : la première question se
+trouve, mais au moins une question sur trois piège ceux qui croient savoir (un jeu dont toutes les réponses sont évidentes
+pour un spectateur de ce pays se fait défiler : on ne reste que si on croit pouvoir perdre). Les pastilles de progression ont été retirées : le spectateur ne s'en soucie pas.
 
 ## 3. La pépite : on ne peut pas accrocher avec rien
 
@@ -88,7 +92,9 @@ dire « non ?! » à quelqu'un qui n'y connaît rien. Écris-la en une phrase da
 - Avant d'écrire, regarde ce qui a fait cartonner ce sujet (les liens de sa `preuve` et `angles_pris` dans la carte) : garde
   ce qui accroche le public (la question qu'il se pose, le moment qu'il veut voir), jamais les mots d'une autre vidéo.
 - La pépite est souvent un **détail** (un chiffre exact, un objet, un geste, un mot) plutôt que le sujet entier.
-- L'accroche porte la pépite ou la promet ; la fin la livre.
+- L'accroche porte la pépite ou la promet ; la fin la livre. **La première phrase dit le détail neuf, jamais l'angle que
+  `angles_pris` donne comme déjà pris** : si toutes les vidéos à succès racontent déjà « ce qu'on a trouvé », ta première
+  phrase parle du détail qu'aucune n'a mis en avant (c'est lui qui fait qu'on regarde une vidéo de plus sur ce sujet).
 
 ## 4. La méthode (gratuite, avant de calculer le prix de la voix)
 
@@ -263,7 +269,7 @@ ouverture séparée qui retarde la première grille.
 fierté). Phrase : sa plainte, son secret ou son aveu, dit par lui, avec un fait vrai dedans. Verrou : le fait le plus fou
 de sa vie, annoncé. Leviers : rire, curiosité, toi. Piège : un objet qui se présente (« Je suis le grille-pain »).
 
-**✍️ Le dessin qui prend vie (`dessinvie`).** Image 0 : le dessin le plus fort de la vidéo, **déjà à moitié tracé** (jamais
+**✍️ Le dessin qui prend vie (`dessinvie`).** Image 0 : le dessin le plus fort de la vidéo, **déjà aux trois quarts tracé et reconnaissable**, dans une scène qui remplit la page (jamais
 une page blanche). Phrase : la promesse de l'histoire la plus étonnante. Verrou : le dessin s'anime. Leviers : curiosité,
 impossible. Piège : commencer par une page vide.
 

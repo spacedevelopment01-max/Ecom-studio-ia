@@ -59,9 +59,12 @@ def chaines_locales():
 
 def main():
     a = sys.argv[1:]; P, N = [], []
+    if not a or any(x in a for x in ('-h', '--help', '--aide')):
+        print(__doc__); return
     while a:
         x = a.pop(0)
         if x == '--nom' and a: N.append(a.pop(0))
+        elif x.startswith('-'): print(f'Option inconnue ignorée : {x}', file=sys.stderr)
         else: P.append(x.lstrip('@'))
     noms, pseudos = chaines_locales()
     R = {'pseudos': {}, 'noms': {}}

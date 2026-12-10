@@ -2,6 +2,7 @@
 import React from 'react';
 import {AbsoluteFill, Img, OffthreadVideo} from 'remotion';
 import {INTER, useT, ressort, entre, Fond, Etiquette, media} from './base';
+import {ACCENT, SUR_ACCENT} from '../identite';
 
 /** l'écran d'ouverture : « Top 5 des … » */
 export const IntroClassement: React.FC<{titre: string; sous?: string; palette?: string}> = ({titre, sous, palette = 'feu'}) => {
@@ -10,7 +11,7 @@ export const IntroClassement: React.FC<{titre: string; sous?: string; palette?: 
 		<AbsoluteFill>
 			<Fond palette={palette} />
 			<AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', fontFamily: INTER, textAlign: 'center'}}>
-				<div style={{fontWeight: 900, fontSize: 300, lineHeight: 0.9, color: '#ffd23f', transform: `scale(${k}) rotate(${(1 - k) * -8}deg)`, textShadow: '0 16px 0 rgba(0,0,0,.35)'}}>TOP 5</div>
+				<div style={{fontWeight: 900, fontSize: 300, lineHeight: 0.9, color: ACCENT, transform: `scale(${k}) rotate(${(1 - k) * -8}deg)`, textShadow: '0 16px 0 rgba(0,0,0,.35)'}}>TOP 5</div>
 				<div style={{marginTop: 30, width: 940, fontWeight: 900, fontSize: 78, lineHeight: 1.1, color: '#fff', opacity: k2, transform: `translateY(${(1 - k2) * 40}px)`}}>{titre}</div>
 				{sous && <div style={{marginTop: 24, fontWeight: 600, fontSize: 44, color: 'rgba(255,255,255,.85)', opacity: k2}}>{sous}</div>}
 			</AbsoluteFill>
@@ -27,7 +28,7 @@ export const Place: React.FC<{rang: number; titre: string; sous?: string; src?: 
 			<AbsoluteFill style={{alignItems: 'center', paddingTop: 120, fontFamily: INTER}}>
 				<div style={{display: 'flex', gap: 14}}>
 					{Array.from({length: total}, (_, i) => total - i).map((n) => (
-						<div key={n} style={{width: 74, height: 74, borderRadius: 20, display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: 38, background: n === rang ? '#ffd23f' : n < rang ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.3)', color: n === rang ? '#111' : 'rgba(255,255,255,.75)'}}>{n}</div>
+						<div key={n} style={{width: 74, height: 74, borderRadius: 20, display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: 38, background: n === rang ? ACCENT : n < rang ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.3)', color: n === rang ? SUR_ACCENT : 'rgba(255,255,255,.75)'}}>{n}</div>
 					))}
 				</div>
 				<div style={{marginTop: 34, width: 900, height: 900, borderRadius: 46, overflow: 'hidden', position: 'relative', background: 'rgba(0,0,0,.35)', boxShadow: '0 30px 70px rgba(0,0,0,.5)', transform: `scale(${0.8 + 0.2 * kc})`, opacity: Math.min(1, kc * 1.5)}}>

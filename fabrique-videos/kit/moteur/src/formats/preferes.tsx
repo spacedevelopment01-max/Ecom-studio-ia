@@ -5,6 +5,7 @@ import React from 'react';
 import {AbsoluteFill, Img, OffthreadVideo} from 'remotion';
 import {INTER, useT, ressort, entre, media, TicTac, SonJeu} from './base';
 import {EmojiCouleur} from './emojis';
+import {ACCENT} from '../identite';
 
 /** les paires de couleurs : [clair, foncé, nom dit en commentaire] pour le haut puis pour le bas */
 export const PAIRES_PREFERES: Record<string, {haut: [string, string, string]; bas: [string, string, string]}> = {
@@ -187,7 +188,7 @@ export const FinPreferes: React.FC<{dilemmes: {haut: string; bas: string; couleu
 		<AbsoluteFill style={{background: 'radial-gradient(1200px 1000px at 50% 30%, #2a2f45, #0d0f17 75%)', alignItems: 'center', justifyContent: 'center', fontFamily: INTER, paddingBottom: 120}}>
 			<AbsoluteFill style={{opacity: 0.12, backgroundImage: 'radial-gradient(#fff 2px, transparent 2.5px)', backgroundSize: '40px 40px', backgroundPosition: `0 ${t * 12}px`}} />
 			<div style={{fontWeight: 900, fontSize: 180, color: '#fff', letterSpacing: -4, transform: `scale(${k}) rotate(${(1 - k) * -6}deg)`}}>{texte}</div>
-			<div style={{marginTop: 10, fontWeight: 800, fontSize: 58, color: '#ffd23f', width: 980, textAlign: 'center', opacity: k2, transform: `translateY(${(1 - k2) * 30}px)`}}>{sous}</div>
+			<div style={{marginTop: 10, fontWeight: 800, fontSize: 58, color: ACCENT, width: 980, textAlign: 'center', opacity: k2, transform: `translateY(${(1 - k2) * 30}px)`}}>{sous}</div>
 			<div style={{marginTop: 70, display: 'flex', flexDirection: 'column', gap: 34, width: 1000}}>
 				{dilemmes.map((d, i) => {
 					const P = paire(d.couleurs, i + 1), kd = ressort(t, 0.6 + i * 0.25);

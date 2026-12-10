@@ -29,6 +29,13 @@ archives. Composants : `moteur/src/formats/dossier.tsx`. Exemple complet : `exem
   choquante** (on en écarte une plutôt que de la recadrer). Un animal, un objet ou un lieu d'aujourd'hui : une vraie photo
   détourée avec `outils/autocollant.py` (crédit dans `autocollants.json`) ; un bâtiment dont le pied est caché (arbres,
   voitures) : `--bas-net`, jamais un bas en dents de scie.
+- **Une affaire criminelle** (`crimes`) : la règle du sujet passe avant celle du style (`recettes/categories.md`) : aucune
+  photo d'une victime, d'un criminel ou d'un lieu de crime, même ancienne ; le dossier se remplit de la carte, des dates, des
+  unes de journaux d'époque du domaine public (sans photo de personne), d'objets d'enquête détourés (une loupe, une
+  empreinte, une clé, une portière) et des tampons.
+- **Une affaire hors de France** : la carte des départements ne sert pas ; mets le lieu sur la vraie Terre vue du ciel
+  (`python3 outils/carte.py`, comme les styles cartes) ou garde le dossier sans carte (le numéro est l'année). Si l'affaire
+  n'a ni lieu ni document à montrer, prends plutôt l'histoire à l'écran ou le dessin animé.
 
 ## Monter les plans (`import {usePretDossier, CarteDossier, …} from '../formats'`)
 

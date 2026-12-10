@@ -69,7 +69,7 @@ des dessins, jamais une image tirée de l'œuvre).
 | `pov` | `histoire`, `mysteres`, `crimes`, `peur`, `nostalgie`, `antiquite`, `moyenage`, `science`, `espace`, `animaux`, `volcans`, `oceans`, `dinos`, `pays`, `villes`, `lieux`, `metiers`, `cuisine`, `compagnie`, `sport`, `mode`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `etsi` |
 | `bonhommes` | `histoire`, `nostalgie`, `vies`, `antiquite`, `moyenage`, `batailles`, `science`, `espace`, `animaux`, `corps`, `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `lois`, `langues`, `villes`, `lieux`, `metiers`, `pourquoi`, `cuisine`, `argent`, `psycho`, `couple`, `fabrique`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `savais`, `records`, `etsi`, `explique` |
 | `astuce` | `astuces` |
-| `etsi` | `science`, `espace`, `volcans`, `oceans`, `dinos`, `etsi` |
+| `etsi` | `science`, `espace`, `volcans`, `oceans`, `dinos`, `corps` (jamais un conseil de santé), `animaux`, `plantes`, `villes`, `techno`, `pourquoi`, `etsi` |
 | `peur` | `mysteres`, `peur`, `lieux`, `mythes`, `contes` |
 | `emojis` | `histoire`, `mysteres`, `peur`, `nostalgie`, `antiquite`, `science`, `espace`, `animaux`, `oceans`, `dinos`, `pays`, `langues`, `villes`, `lieux`, `metiers`, `cuisine`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `art`, `livres`, `mythes`, `contes`, `techno`, `marques`, `internet`, `voitures`, `humour` |
 | `preferes` | `histoire`, `mysteres`, `peur`, `nostalgie`, `antiquite`, `moyenage`, `science`, `espace`, `animaux`, `oceans`, `dinos`, `pays`, `villes`, `lieux`, `metiers`, `cuisine`, `argent`, `couple`, `compagnie`, `cinema`, `musique`, `jeuxvideo`, `sport`, `mode`, `livres`, `mythes`, `techno`, `marques`, `internet`, `voitures`, `aviation`, `humour`, `etsi` |
@@ -133,7 +133,7 @@ si la clé existe.
 ## Ce que chaque format attend (les détails sont dans `moteur/src/formats/*.tsx`)
 - **L'ouverture d'un quiz ou d'un vrai ou faux (obligatoire)** : le premier plan est `<IntroQuiz total={N} theme="…" reflexion={3} />`
   (« Tu fais 5/5 ? »), où N est **le vrai nombre de questions** de la vidéo, **1,5 s au plus** (le temps de dire le défi). La
-  première phrase de la voix le dit avec ses mots, sans détour, et rien d'autre : « Tu fais 5 sur 5 ? » (la règle « 3 secondes
+  première phrase de la voix le dit sans détour, et rien d'autre : « Tu fais 5 sur 5 ? » (c'est la forme du jeu, pas une phrase d'exemple : elle se dit telle quelle, avec le vrai nombre ; la règle « 3 secondes
   pour répondre » est écrite, pas dite) (variante permise : `defi="Personne ne fait"`, `defi="Tu tiens jusqu'à"`). La première
   question suit avec `defi={{total: N, chances: …}}` (ou `pique`) : le défi reste écrit en haut pendant qu'elle se pose, et
   `outils/verifier.py` refuse une première question après 1,5 s.

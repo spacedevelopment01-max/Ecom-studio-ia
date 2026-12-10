@@ -12,7 +12,9 @@ attendre le sien. Composants : `moteur/src/formats/satellite.tsx`. Exemple compl
   c'est le Carambar et le Malabar. »). Jamais de titre lu, jamais « Aujourd'hui on va voir… », jamais « Voici… ». Le sujet
   est dit par **le titre permanent en haut de l'écran** (voir « Monter »), pas par la voix.
 - **Le sujet** : une chose que chaque pays fait à sa façon et que tout le monde connaît chez soi. 6 à 12 pays, en voyage
-  logique (pays voisins à la suite, jamais d'aller-retour au bout du monde), le pays du spectateur d'abord.
+  logique (pays voisins à la suite, jamais d'aller-retour au bout du monde). **Le premier pays est celui dont la réponse
+  surprend le plus** (`recettes/accroche.md` : les 2 premières secondes passent avant tout) ; le pays du spectateur vient
+  juste après, en tête du voyage, sauf si c'est lui qui surprend le plus.
 - **Le titre d'une idée est toujours au pluriel** (règle du propriétaire) : « Les desserts de Noël de chaque pays », « Les
   animaux de Noël de chaque pays », jamais « Le dessert… » ni « L'animal… » : au singulier, il n'y a qu'une chose par pays, et
   la vidéo est pauvre. Chaque pays en cite 2, 3 ou plus (règle du propriétaire : « 2, 3 ou plus même ») : tout ce que le pays a vraiment de connu sur ce sujet. Le sujet est une liste de choses, jamais une histoire, une dispute ou une

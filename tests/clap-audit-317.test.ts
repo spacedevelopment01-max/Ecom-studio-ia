@@ -162,6 +162,7 @@ describe("G. Rien d'important sous les onglets du haut de l'application", () => 
     const R = lire("moteur/src/formats/presentateur.tsx");
     expect(R).toContain("position: 'absolute', left: 40, right: 40, top: 185, textAlign: 'center'");
     expect(R).toContain("tabY = 380");
+    expect(lire("moteur/src/formats/fondhypnotique.tsx")).toContain("position: 'absolute', top: 185, left: 0, right: 0, display: 'flex', flexDirection: 'column'");
   });
 });
 

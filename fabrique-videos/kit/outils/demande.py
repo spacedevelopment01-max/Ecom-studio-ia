@@ -4,6 +4,9 @@
   python3 outils/demande.py --compte <compte> --sujets '["Affaire Dutroux", "Jeffrey Epstein"]' [--thematique <id>]
                             [--videos '{"Affaire Dutroux": {"videos": 40, "createurs": 25, "liens": [...], ...}}']
                             [--resultats] [--forcer] [--json]
+  python3 outils/demande.py --compte <compte> --fichier <fichier.json> [--thematique <id>] [--forcer] [--json]
+                            -> la même chose depuis un fichier {"sujets": [...], "videos": {...}, "thematique"?: "<id>"}
+                               (écrit avec l'outil d'écriture de fichiers : pas d'apostrophes à échapper dans la commande)
   python3 outils/demande.py --compte <compte> --voir [--json]     -> affiche la carte, dans l'ordre propre à cette chaîne
   python3 outils/demande.py --compte <compte> --resultats         -> tient compte des résultats des vidéos de la chaîne
 
@@ -43,7 +46,7 @@ for f in (sys.stdout, sys.stderr):
     except Exception: pass
 
 # Wikipédia refuse (429) un appel sans vrai nom de programme.
-ENTETES = {'User-Agent': 'Clap/3.17 (atelier de videos; outil de demande)', 'Accept': 'application/json'}
+ENTETES = {'User-Agent': 'Clap/3.17 (https://clapshorts.fr; contact@clapshorts.fr) outil de demande', 'Accept': 'application/json'}
 DELAI = 8            # secondes d'attente au plus par appel
 PAUSE = 1.0          # au moins une seconde entre deux appels au même serveur
 ATTENTE_MAX = 10     # attente plafonnée avant l'unique nouvelle tentative, après un refus (429 ou 503)
@@ -514,8 +517,9 @@ def ligne(e):
     L = e.get('liens') or []
     if L:
         connues = [l['vues'] for l in L if isinstance(l.get('vues'), (int, float))]
-        t = f"{len(L)} lien{'s' if len(L) > 1 else ''} de preuve"
+        t = f"{len(L)} lien{'s' if len(L) > 1 else ''}"
         if connues: t += f' ({milliers(sum(connues))} vues connues au total)'
+        if not any(v >= SUCCES for v in connues): t += f', aucun à {milliers(SUCCES)} vues lues'
         d.append(t)
     s = f"{e['sujet']} : {e['score']}/100, {e['niveau']} ({', '.join(d)})"
     if e.get('thematique'): s += f" ; thématique {e['thematique']}"
@@ -550,17 +554,24 @@ def main(argv=None):
             print(f"  (elle a {age} jours : fais d'abord la mise à jour légère de la semaine, recettes/demande.md)")
         for e in c['sujets']: print('  ' + ligne(e))
         return 0
+    theme = valeur(a, '--thematique')
     try:
-        sujets = json.loads(valeur(a, '--sujets') or '[]')
+        if '--fichier' in a:
+            F = json.loads(lire_texte(pathlib.Path(valeur(a, '--fichier') or '')))
+            if not isinstance(F, dict): raise ValueError
+            sujets, preuves, theme = F.get('sujets') or [], F.get('videos') or {}, theme or F.get('thematique')
+        else:
+            sujets = json.loads(valeur(a, '--sujets') or '[]')
+            preuves = json.loads(valeur(a, '--videos') or '{}')
         if isinstance(sujets, str): sujets = [sujets]
-        preuves = json.loads(valeur(a, '--videos') or '{}')
         if not isinstance(sujets, list) or not isinstance(preuves, dict): raise ValueError
-    except ValueError:
-        print('--sujets attend une liste JSON (["Sujet 1", "Sujet 2"]) et --videos un objet JSON ({"Sujet 1": {"videos": 40}}).')
+    except (ValueError, OSError):
+        print('--sujets attend une liste JSON (["Sujet 1", "Sujet 2"]) et --videos un objet JSON ({"Sujet 1": {"videos": 40}}) ; '
+              '--fichier, un fichier JSON lisible {"sujets": [...], "videos": {...}}.')
         return 1
     if not sujets and not preuves and '--resultats' not in a:
         print('Aucun sujet à mesurer : donne-les avec --sujets \'["Sujet 1", "Sujet 2"]\'.'); return 1
-    rendus = mesurer(d, sujets, preuves, thematique=valeur(a, '--thematique'), forcer='--forcer' in a) if (sujets or preuves) else []
+    rendus = mesurer(d, sujets, preuves, thematique=theme, forcer='--forcer' in a) if (sujets or preuves) else []
     if '--resultats' in a:
         carte = tenir_compte_des_resultats(d)
         neufs = {cle_sujet(e['sujet']): e for e in carte['sujets']}

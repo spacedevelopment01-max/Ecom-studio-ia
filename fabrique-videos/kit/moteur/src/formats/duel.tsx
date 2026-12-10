@@ -5,6 +5,7 @@ import React from 'react';
 import {AbsoluteFill, Img, OffthreadVideo} from 'remotion';
 import {INTER, useT, ressort, entre, media, nombreFr} from './base';
 import {EmojiCouleur} from './emojis';
+import {ACCENT, SUR_ACCENT} from '../identite';
 
 type Dessin = React.ReactNode | ((t: number) => React.ReactNode) | string;
 /** un côté du duel. couleurs = [lumière, couleur, ombre] ; dessin : SVG centré sur 0,0 (environ ±220), ou le nom d'un
@@ -153,7 +154,7 @@ const LigneCritere: React.FC<{c: CritereDuel; t: number; G: [string, string, str
 	const val = (v?: number, txt?: string) => txt ? txt : v == null ? '' : `${c.environ ? '≈ ' : ''}${nombreFr(p >= 1 ? v : v * p, c.decimales || 0)}${c.unite ? ' ' + c.unite : ''}`;
 	const point = (cote: 'gauche' | 'droite') => c.gagnant === cote && t > c.t + 1.15;
 	const kp = ressort(t, c.t + 1.15, 260, 10);
-	const badge = (cote: 'gauche' | 'droite') => point(cote) ? <span style={{display: 'inline-block', margin: '0 14px', background: '#ffd23f', color: '#140b05', fontSize: 30, borderRadius: 999, padding: '2px 14px', verticalAlign: 'middle',
+	const badge = (cote: 'gauche' | 'droite') => point(cote) ? <span style={{display: 'inline-block', margin: '0 14px', background: ACCENT, color: SUR_ACCENT, fontSize: 30, borderRadius: 999, padding: '2px 14px', verticalAlign: 'middle',
 		transform: `scale(${kp}) translateY(${(1 - kp) * 20}px)`}}>+1</span> : null;
 	const valeur = (cote: 'gauche' | 'droite', v?: number, txt?: string) => (
 		<div style={{position: 'absolute', top: 44, [cote === 'gauche' ? 'left' : 'right']: 0, fontWeight: 900, fontSize: 46, color: '#fff', whiteSpace: 'nowrap',

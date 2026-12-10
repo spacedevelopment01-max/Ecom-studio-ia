@@ -19,5 +19,8 @@ export const fondsChaine = (nom: string): [string, string, string] | null => {
 	let h = 0; for (const c of nom) h = (h * 31 + c.charCodeAt(0)) >>> 0;
 	return ID.fonds[h % ID.fonds.length];
 };
+/** la couleur vive de la chaîne (le jaune de Clap sans identité), et la couleur d'un texte posé dessus */
+export const ACCENT = ID?.accent || '#ffd23f';
+export const SUR_ACCENT = ID?.sur_accent || '#0b1020';
 /** l'arrondi d'une étiquette selon la forme de la chaîne */
 export const arrondiEtiquette = (taille: number) => !ID || ID.etiquette === 'pilule' ? 999 : ID.etiquette === 'carre' ? Math.round(taille * 0.22) : 0;

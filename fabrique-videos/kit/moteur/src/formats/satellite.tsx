@@ -111,7 +111,7 @@ export const AutocollantSat: React.FC<{t: number; a: number; b?: number; image: 
  *  des lignes [texte, couleur] (ou une ligne en plusieurs couleurs : [[texte, couleur], [texte, couleur]]), sur une
  *  pastille ; il s'efface seulement à `fin` (la question finale, par exemple) */
 type LigneSat = [string, string] | [string, string][];
-export const TitreSujetSat: React.FC<{t: number; lignes: LigneSat[]; fond?: string; bord?: string; taille?: number; fin?: number; y?: number; angle?: number}> = ({t, lignes, fond = NOIR_SAT, bord = '#fff', taille = 60, fin = 999, y = 88, angle = -1.5}) => {
+export const TitreSujetSat: React.FC<{t: number; lignes: LigneSat[]; fond?: string; bord?: string; taille?: number; fin?: number; y?: number; angle?: number}> = ({t, lignes, fond = NOIR_SAT, bord = '#fff', taille = 60, fin = 999, y = 190, angle = -1.5}) => {
 	const o = 1 - entre(t, fin - 0.4, fin - 0.1);
 	if (o <= 0) return null;
 	return (

@@ -26,14 +26,29 @@ client a rangé une clé), les chaînes qui dominent le sujet et **les angles d�
    entier** : les Shorts, TikTok et Reels les plus vus sur ce sujet, les chaînes qui dominent, les histoires qui reviennent
    chez plusieurs créateurs. **4 recherches par thématique** : en français, en anglais, dans une autre grande langue où ce
    sujet marche (espagnol, portugais, allemand, hindi, japonais…), et une sur les chaînes qui dominent (« top channels »,
-   « most viewed shorts »). **20 recherches au plus pour toute la mise en route.** Lis les titres, les vues quand elles
-   s'affichent, et note les sujets qui reviennent chez plusieurs créateurs ou dans plusieurs langues : ce sont eux.
-2. Garde **8 à 15 sujets par thématique**, nommés comme le public les cherche (« Affaire Dutroux », « Le Titanic »,
-   « Le triangle des Bermudes ») : un sujet, pas un titre de vidéo.
+   « most viewed shorts »). **20 recherches au plus pour toute la mise en route.** Une recherche = une recherche sur le web
+   **ou** une page ouverte pour lire des vues. **Les vues se lisent le mieux sur la page de résultats de YouTube**
+   (`https://www.youtube.com/results?search_query=<les mots>`, ouverte comme une page) : elle affiche les vues de chaque
+   vidéo, ce que la recherche sur le web ne fait pas. Un nombre arrondi par la plateforme (« 1,4 million de vues ») est un
+   nombre lu : écris 1400000. Les vues de TikTok et d'Instagram ne se lisent souvent pas sans navigateur : laisse-les à null.
+   Vérifier les faits des 3 premières idées (deux sources chacun, « Écrire ») ne compte pas dans ces 20 : 2 recherches au
+   plus par idée. Note les sujets qui reviennent chez plusieurs créateurs ou dans plusieurs langues : ce sont eux.
+   **Les grands classiques du genre d'abord** (ceux que tout le monde connaît et que toutes les chaînes du genre ont
+   faits : ils ont fait leurs preuves partout), puis ce qui monte. **Une chaîne qui marie plusieurs thématiques cherche à
+   leur croisement** (une chaîne cuisine et histoire : l'histoire de ce qu'on mange, jamais une bataille sans rapport avec
+   la table) : un sujet qui n'est que d'une seule de ses thématiques ne va pas dans sa carte, même s'il a cartonné.
+2. Garde **tous les sujets que tes recherches font apparaître** (souvent 4 à 10 par thématique, 15 au plus), nommés comme
+   le public les cherche (« Affaire Dutroux », « Le Titanic », « Le triangle des Bermudes ») : un sujet, pas un titre de
+   vidéo. Il en faut au moins 3 prouvés pour les 3 premières idées ; s'il en manque, garde des recherches pour eux.
+   `videos` et `createurs` = ce que **tu as vu** dans tes résultats : le nombre de vidéos différentes sur ce sujet, le
+   nombre de chaînes différentes qui les ont faites (null si la page ne montre pas la chaîne). Jamais une estimation.
 3. Range-les et fais-les mesurer, une thématique à la fois :
    `python3 outils/demande.py --compte <compte> --thematique <id> --sujets '[…]' --videos '{"<sujet>": {"videos": <nombre
    de vidéos vues>, "createurs": <nombre de créateurs différents>, "liens": [{"url", "titre", "vues" (null si illisible),
-   "langue", "plateforme"}], "chaines": […], "angles_pris": […], "langues": […]}}'`. L'outil mesure lui-même Wikipédia (et
+   "langue", "plateforme"}], "chaines": […], "angles_pris": […], "langues": […]}}'`, ou mieux, écris d'abord ces
+   données dans un fichier du dossier de la chaîne (`demande-<thématique>.json` = {"sujets": […], "videos": {…}}) avec
+   l'outil d'écriture de fichiers, puis `python3 outils/demande.py --compte <compte> --thematique <id> --fichier <ce
+   fichier>` : rien à échapper dans la commande. L'outil mesure lui-même Wikipédia (et
    YouTube avec une clé), calcule le score et range la carte. **Jamais un nombre de vues inventé** : une vue qui ne se lit
    pas reste `null`.
 4. `python3 outils/demande.py --compte <compte> --voir` montre la carte rangée **dans l'ordre de cette chaîne** (voir 4) :

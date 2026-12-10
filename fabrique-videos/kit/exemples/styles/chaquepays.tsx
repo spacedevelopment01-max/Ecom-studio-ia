@@ -4,6 +4,8 @@
 // les contours des pays de world-atlas, les vrais logos détourés d'outils/autocollant.py (medias/logos/<nom>.png), chacun
 // relié à son pays par un trait. Les temps (T) et les couches (COUCHES) sont écrits par un petit script (caler.py).
 // Ne recopie jamais ce sujet (recettes/sujets-pris.json) : c'est la manière qui sert d'exemple.
+// Attention : cette démo date d'avant la règle « 2, 3 choses ou plus par pays » ; plusieurs pays n'y en citent qu'une.
+// Une nouvelle vidéo en cite toujours 2 ou plus par pays (recettes/styles/chaquepays.md).
 import React from 'react';
 import {AbsoluteFill, Img, Easing, interpolate} from 'remotion';
 import {geoMercator, geoPath} from 'd3-geo';

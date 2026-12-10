@@ -54,7 +54,7 @@ export const SousTitresHaut: React.FC<{mots: Mot[]; titre?: string; partie?: str
 	return (
 		<AbsoluteFill style={{pointerEvents: 'none'}}>
 			{titre && (
-				<div style={{position: 'absolute', top: 70, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14}}>
+				<div style={{position: 'absolute', top: 185, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14}}>
 					{partie && <div style={{padding: '8px 22px', borderRadius: 999, background: 'rgba(30,20,60,0.75)', fontFamily: INTER, fontWeight: 900, fontSize: 30, letterSpacing: 2, color: '#fff'}}>{partie}</div>}
 					<div style={{width: 940, textAlign: 'center', fontFamily: INTER, fontWeight: 900, fontSize: 62, lineHeight: 1.1, color: '#fff', textShadow: '0 4px 18px rgba(0,0,0,0.55), 0 3px 0 rgba(0,0,0,0.35)', textWrap: 'balance'} as React.CSSProperties}>{typo(titre)}</div>
 				</div>

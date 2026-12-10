@@ -4,6 +4,7 @@
 // Zones (1080 × 1920) : question 140-390, scène 420-1150, constat ou carte 1050-1540, sous-titres « petit » dessous.
 import React from 'react';
 import {AbsoluteFill, Easing} from 'remotion';
+import {ACCENT, SUR_ACCENT} from '../identite';
 import {BRICOLAGE, INSTRUMENT, useTA, usePolicesA, val, Anime, ressortA, entreA, hasard, insec} from './trait';
 
 export const FONDS_ETSI = ['espace', 'nuit', 'jour', 'ocean', 'plan', 'aube'] as const;
@@ -56,7 +57,7 @@ const Temps: React.FC<{texte: string; y: number; debut: number}> = ({texte, y, d
 	const t = useTA(), k = ressortA(t, debut, 230, 12);
 	return (
 		<AbsoluteFill style={{alignItems: 'center', paddingTop: y, pointerEvents: 'none'}}>
-			<div style={{transform: `scale(${k})`, display: 'flex', alignItems: 'center', gap: 14, padding: '12px 30px 12px 16px', borderRadius: 999, background: '#ffd23f', color: '#0b1020', fontFamily: INSTRUMENT, fontWeight: 700, fontSize: 32, letterSpacing: 3, textTransform: 'uppercase', boxShadow: '0 10px 30px rgba(0,0,0,.35)'}}>
+			<div style={{transform: `scale(${k})`, display: 'flex', alignItems: 'center', gap: 14, padding: '12px 30px 12px 16px', borderRadius: 999, background: ACCENT, color: SUR_ACCENT, fontFamily: INSTRUMENT, fontWeight: 700, fontSize: 32, letterSpacing: 3, textTransform: 'uppercase', boxShadow: '0 10px 30px rgba(0,0,0,.35)'}}>
 				<svg width={40} height={40}><circle cx={20} cy={20} r={16} fill="none" stroke="#0b1020" strokeWidth={4} /><path d={`M 20 20 L ${20 + Math.sin(t * 4) * 11} ${20 - Math.cos(t * 4) * 11}`} stroke="#0b1020" strokeWidth={4} strokeLinecap="round" /></svg>{texte}
 			</div>
 		</AbsoluteFill>
@@ -69,7 +70,7 @@ const Constat: React.FC<{texte: string; fort?: string; y: number; debut: number;
 	return (
 		<AbsoluteFill style={{alignItems: 'center', paddingTop: y, pointerEvents: 'none'}}>
 			<div style={{width: 900, textAlign: 'center', fontFamily: BRICOLAGE, fontWeight: 800, fontSize: 56, lineHeight: 1.08, color: clair ? '#0b2544' : '#fff', textShadow: clair ? 'none' : '0 4px 18px #000', opacity: Math.min(1, k * 1.5), transform: `translateY(${(1 - k) * 30}px)`}}>
-				{insec(texte)}{fort && <><br /><span style={{color: clair ? '#d9480f' : '#ffd23f', display: 'inline-block', transform: `scale(${0.8 + 0.2 * kf})`, opacity: Math.min(1, kf * 1.5)}}>{insec(fort)}</span></>}
+				{insec(texte)}{fort && <><br /><span style={{color: clair ? '#d9480f' : ACCENT, display: 'inline-block', transform: `scale(${0.8 + 0.2 * kf})`, opacity: Math.min(1, kf * 1.5)}}>{insec(fort)}</span></>}
 			</div>
 		</AbsoluteFill>
 	);
@@ -305,7 +306,7 @@ export const Recif: React.FC<{ponte?: Anime; lune?: Anime; debut?: number; y?: n
 };
 
 /** un grand chiffre posé dans la scène (« ×2 », « 22 h »), avec sa légende */
-export const ChiffreEtsi: React.FC<{x?: number; y?: number; texte: string; legende?: string; debut?: number; couleur?: string; taille?: number}> = ({x = 540, y = 800, texte, legende, debut = 0, couleur = '#ffd23f', taille = 180}) => {
+export const ChiffreEtsi: React.FC<{x?: number; y?: number; texte: string; legende?: string; debut?: number; couleur?: string; taille?: number}> = ({x = 540, y = 800, texte, legende, debut = 0, couleur = ACCENT, taille = 180}) => {
 	const t = useTA(), k = ressortA(t, debut, 220, 11);
 	if (t < debut - 0.05) return null;
 	return (

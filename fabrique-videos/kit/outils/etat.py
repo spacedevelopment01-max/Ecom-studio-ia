@@ -112,6 +112,18 @@ def sans_preuve(chemin, v, e, dossier):
         if not demande.prouve(dossier, p['sujet']):
             out.append((x['titre'], f'« {p["sujet"]} » n’est pas dans la carte de la demande de la chaîne avec une vraie preuve de succès'))
     return out
+# 3.17 : chaque première idée de la mise en route montre sa couverture (la page l'affiche) : le fichier doit exister.
+def premieres_sans_couverture(chemin, v, dossier):
+    """les premières idées de la mise en route sans image de couverture sur le disque : [titres]"""
+    if chemin.split('.')[0] != 'bande_annonce': return []
+    if 'premieres' in chemin.split('.'): cible = v
+    elif isinstance(v, dict) and 'premieres' in v: cible = v['premieres']
+    else: return []
+    out = []
+    for x in _items(cible):
+        c = str(x.get('couverture') or '').strip()
+        if not c or not (pathlib.Path(dossier) / c).is_file(): out.append(x.get('titre') or x.get('id') or '?')
+    return out
 MSG_PREUVE = ('Rien n’est écrit : {liste}. Règle du propriétaire : Clap ne propose que des sujets qui ont déjà cartonné. Mesure le '
               'sujet avec python outils/demande.py --compte <compte> --sujets \'["…"]\' --videos \'{{…liens trouvés…}}\', puis donne à '
               'l’idée sa preuve = {{"sujet": "<sujet de la carte>", "liens": [...], "pourquoi": "...", "angle": "..."}}. Un sujet sans '
@@ -173,6 +185,10 @@ def _main():
                   + '. Garde le sujet s’il est prouvé, mais dans un autre style, ou prends un autre sujet de la carte, puis recommence.'); sys.exit(2)
         sp = sans_preuve(a[1], v, e, F.parent)
         if sp: print(MSG_PREUVE.format(liste=' ; '.join(f'« {t} » : {r}' for t, r in sp))); sys.exit(2)
+        sc = premieres_sans_couverture(a[1], v, F.parent)
+        if sc:
+            print('Rien n’est écrit : ' + ' ; '.join(f'« {t} » n’a pas sa couverture (couverture = idees/<id>/couverture.png, faite avec outils/apercu.py)' for t in sc)
+                  + '. Fais-la, regarde-la, puis recommence.'); sys.exit(2)
         mal = pays_mal_proposes(a[1], v)
         if mal:
             print('Rien n’est écrit : ' + ' ; '.join(f'« {ti} » (De chaque pays) : {r}' for ti, r in mal)

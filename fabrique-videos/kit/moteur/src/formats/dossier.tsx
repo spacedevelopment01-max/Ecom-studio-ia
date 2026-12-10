@@ -143,7 +143,7 @@ export const RatureDossier: React.FC<{t: number; a: number; x: number; y: number
 	);
 };
 /** le titre permanent : « DOSSIER <numéro> » en rouge, puis le sujet sur papier ; toujours en haut */
-export const TitreDossier: React.FC<{numero: string; titre: string; y?: number}> = ({numero, titre, y = 92}) => (
+export const TitreDossier: React.FC<{numero: string; titre: string; y?: number}> = ({numero, titre, y = 190}) => (
 	<AbsoluteFill style={{alignItems: 'center', paddingTop: y}}>
 		<div style={{display: 'flex', alignItems: 'stretch', boxShadow: '0 10px 26px rgba(0,0,0,.55)'}}>
 			<div style={{background: ROUGE_DOS, color: CREME_DOS, fontFamily: SERRE_DOS, fontWeight: 700, fontSize: 46, padding: '10px 20px 12px', letterSpacing: 2}}>DOSSIER {numero}</div>

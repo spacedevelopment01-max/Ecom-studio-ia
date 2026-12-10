@@ -14,7 +14,7 @@ export const AvantApres: React.FC<{avant: Cote; apres: Cote; titre?: string; rev
 			<Image src={c.src} z={z} />
 			<div style={{position: 'absolute', inset: 0, background: haut ? 'linear-gradient(180deg,rgba(0,0,0,.45),transparent 40%)' : 'linear-gradient(0deg,rgba(0,0,0,.55),transparent 45%)'}} />
 			<div style={{position: 'absolute', left: 40, [haut ? 'top' : 'bottom']: haut ? (titre ? 190 : 60) : 520, transform: `scale(${k})`, transformOrigin: '0 50%'} as React.CSSProperties}>
-				<Etiquette texte={c.etiquette} fond={haut ? '#fff' : '#ffd23f'} taille={50} />
+				<Etiquette texte={c.etiquette} fond={haut ? '#fff' : undefined} couleur={haut ? '#0b1020' : undefined} taille={50} />
 				{c.texte && <div style={{marginTop: 16, maxWidth: 900, display: 'inline-block', background: 'rgba(0,0,0,.62)', borderRadius: 22, padding: '12px 24px', fontFamily: INTER, fontWeight: 800, fontSize: 46, color: '#fff'}}>{c.texte}</div>}
 			</div>
 		</div>

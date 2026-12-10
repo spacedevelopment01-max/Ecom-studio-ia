@@ -27,6 +27,11 @@ ce point, et est-ce que Clap le fait aussi bien ? »
   vue sur un téléphone. 👁
 - **Les vidéos des autres chaînes** : je n'ai visionné aucune vidéo. Les recherches viennent d'articles, de pages de
   statistiques et de titres de vidéos.
+- **Wikipédia et les vues des réseaux** : ici, Wikipédia refuse toutes les demandes de mesure (erreur « trop de
+  demandes », même avec un nom de programme et une adresse de contact) : c'est l'adresse de ce serveur qui est bloquée. La
+  carte de la demande des chaînes d'essai n'a donc que les vues lues sur YouTube. Les vues de TikTok et d'Instagram ne se
+  lisent pas sans navigateur. 👁 à vérifier chez le propriétaire : `python3 outils/demande.py` doit y mesurer Wikipédia.
+- **Pas de clé Pixabay ici** : les styles à vraies images de Pixabay (reel, pov…) ne peuvent pas être essayés ici. 👁
 - **Ce qui marche ici** : le montage complet, les aperçus, le contrôleur, tous les contrôles automatiques de Clap.
 
 ## Les sources principales (relevées le 10 décembre 2026)
@@ -303,7 +308,7 @@ une opinion, pas une mesure) :
    - ✅ « Tu préfères… » descendu à 196 px, son numéro à 214, le dessin du haut un peu réduit (vérifié à l'image).
    - ✅ le titre des « Objets qui parlent » (180 px) et du « Présentateur » (185 px, le tableau suit à 380) : vérifiés à
      l'image.
-   - ⬜ reste `fondhypnotique` (70 px) : son exemple ne se rend pas en aperçu seul (il lui faut son calcul) ; à regarder
+   - ✅ `fondhypnotique` : titre descendu à 185 px comme le présentateur (son exemple ne se rend pas en aperçu seul : il lui faut son calcul ; à regarder sur une vraie vidéo d'essai)
      sur la vidéo d'essai du style. À descendre un par un, en regardant chaque format.
 5. **La preuve** : les planches des vidéos d'essai. 👁 Le vrai test est de les regarder sur un téléphone, dans TikTok.
 
@@ -435,10 +440,67 @@ une opinion, pas une mesure) :
 
 ---
 
+## Les 3 chaînes d'essai (10 décembre)
+
+Trois agents ont joué Clap, chacun sur une chaîne, en suivant ses consignes à la lettre (gratuit, rien de payé) : carte de
+la demande, identité, noms, présentations, 3 voix gratuites, 3 idées avec leur couverture. Chacun a dit ce qui coinçait.
+Puis un relecteur séparé, qui n'avait rien fait et n'a reçu aucune explication, a jugé les trois chaînes.
+
+| Chaîne | Sujets | Styles | Idées | Avis du relecteur |
+|---|---|---|---|---|
+| `affaires-noires` | crimes, mystères | dossier, histoire à l'écran, dessin | col Dyatlov, poignée de portière (Golden State Killer), Mary Celeste | la plus prometteuse ; meilleure idée : la poignée (7,5/10) ; Dyatlov 4/10 |
+| `quiz-du-monde` | pays, le saviez-vous | quiz, de chaque pays, émojis | pays voisins en émojis, Noël de chaque pays, records pièges | très proche ; couvertures au niveau, défis trop faciles |
+| `saveurs-et-histoire` | cuisine, histoire | objets, dessin qui prend vie, et si | tarte à l'eau, boulanger du Titanic, frites en poissons | la moins prometteuse : liste à moitié hors sujet, couvertures vides |
+
+**Ce qui coinçait, et ce qui est corrigé** (contrôles dans `tests/clap-essais-chaines.test.ts`) :
+- ✅ `demande.py` n'acceptait pas de fichier : une apostrophe cassait la commande (deux sujets mal écrits pour toujours).
+  `--fichier` ajouté.
+- ✅ « 2 liens de preuve » s'affichait pour un sujet non prouvé : il dit maintenant « aucun à 100 000 vues lues ».
+- ✅ La recette ne disait ni ce qu'est une recherche, ni où lire les vues (la recherche sur le web ne les montre pas) :
+  la page de résultats de YouTube, un nombre arrondi compte comme lu ; « 8 à 15 sujets par thème » était irréaliste avec
+  4 recherches (devenu « tous ceux que tes recherches font apparaître ») ; vérifier les faits des 3 idées ne compte plus dans
+  les 20 recherches.
+- ✅ Les couvertures d'idées ne pouvaient montrer aucune vraie image (carte vue du ciel, photo, autocollant) : `apercu.py`
+  donne maintenant au moteur le dossier `medias/` de l'idée ou de la vidéo, comme au montage. Cela vaut aussi pour les
+  images des 3 accroches de chaque vidéo.
+- ✅ `etat.py` acceptait une première idée sans couverture : il la refuse.
+- ✅ « Et si » était interdit avec le corps, les animaux, les villes, alors que sa recette les conseillait et que ce sont
+  ses sujets qui marchent le plus : ouvert à corps (jamais un conseil de santé), animaux, plantes, villes, technologie,
+  pourquoi.
+- ✅ Contradictions tranchées : le premier pays de « De chaque pays » est celui qui surprend le plus (les 2 premières
+  secondes passent avant tout) ; une photo de plat détourée en autocollant est permise, posée telle quelle non ; « Tu fais
+  N sur N ? » est la forme du jeu, pas une phrase d'exemple ; l'exemple « De chaque pays » dit qu'il date d'avant la règle
+  « 2 ou 3 choses par pays » ; le dossier d'enquête dit quoi montrer pour une affaire criminelle (aucune photo de
+  personne) et hors de France (la vraie Terre vue du ciel, ou pas de carte) ; le champ `format` d'une idée est défini.
+- ✅ `noms.py --help` cherchait un pseudo « --help » sur YouTube.
+- ✅ L'identité de la chaîne n'était reprise que par un tiers des styles : la couleur vive de la chaîne remplace maintenant
+  le jaune de Clap dans « Et si », « Tu préfères », « A contre B », le top et avant/après (vu à l'image).
+- ✅ Fausses alertes vérifiées : la clé Pixabay est au même endroit partout ; deux aperçus en même temps ne se mélangent
+  pas (chacun attend son tour) : le mélange venait de ma manipulation pendant l'essai, pas de Clap.
+
+**Ce que le relecteur a trouvé, et ce qui est corrigé** :
+- ✅ Les titres du dossier d'enquête, des styles cartes et du dessin qui prend vie étaient sous les onglets de TikTok
+  (vu sur les couvertures) : descendus à 190 et 262 px, vus à l'image.
+- ✅ Le dessin qui prend vie commençait à moitié tracé : l'image d'arrivée paraissait vide. Désormais aux trois quarts et
+  reconnaissable, dans une scène qui remplit la page.
+- ✅ Les premières phrases racontaient l'angle que tout le monde a déjà pris : la recette exige maintenant le détail neuf
+  (`angles_pris` de la carte), aussi pour les 3 idées de la mise en route.
+- ✅ Les jeux étaient trop faciles ou donnaient un indice (« le 5e est plus petit que Paris » désigne Monaco ; « la réponse
+  évidente est toujours fausse ») : la phrase qui pique ne donne jamais d'indice, une question sur trois piège, un piège
+  annoncé ne vaut que pour une question.
+- ✅ Les listes de sujets oubliaient les grands classiques et prenaient des sujets hors du croisement des thématiques
+  (Waterloo sur une chaîne de cuisine et d'histoire) : la recette commence par les classiques et cherche au croisement.
+- ✅ Aucun nom n'atteignait 8/10 (« Casserole d'Histoire » : « traîner des casseroles ») : un nom se comprend seul, sans
+  double sens, noté 8 au moins.
+- ⬜ Le bandeau « Tu fais N/N ? » est à 190 px : le relecteur le juge encore sous les onglets. Je ne le descends pas sur ce
+  seul avis : la zone sûre se vérifie sur un vrai téléphone. 👁
+- ⬜ Refaire les 3 chaînes d'essai avec les consignes corrigées, pour vérifier que les défauts ont disparu.
+
 ## Preuve (à faire, gratuitement)
 
-- ⬜ **3 chaînes d'essai** très différentes, dont une d'affaires criminelles, avec leur carte de la demande et la preuve de
-  chaque idée : affaires criminelles (sombre), quiz du monde (vif), cuisine et histoire (chaud).
+- ✅ **3 chaînes d'essai** très différentes, dont une d'affaires criminelles, avec leur carte de la demande et la preuve de
+  chaque idée : affaires criminelles (sombre), quiz du monde (vif), cuisine et histoire (chaud). Jugées par un relecteur
+  séparé ; corrections faites (ci-dessus).
 - ⬜ **Au moins une vidéo d'essai par style** (32 styles), avec l'ancienne voix gratuite ici (👁 à réécouter chez le
   propriétaire avec la vraie). Chacune est regardée image par image, puis jugée par un agent séparé qui ne l'a pas faite et
   dit s'il ferait défiler, et pourquoi ; puis corrigée jusqu'au niveau des meilleurs.

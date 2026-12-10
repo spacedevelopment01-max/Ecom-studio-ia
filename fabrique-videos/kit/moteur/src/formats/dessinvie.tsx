@@ -237,7 +237,7 @@ const Grain: React.FC<{pap: PapierDv}> = ({pap}) => (
 );
 
 /** le titre écrit à la main en haut de la page, souligné */
-export const TitreDv: React.FC<{texte: string; debut?: number; y?: number; taille?: number}> = ({texte, debut = -1, y = 200, taille = 76}) => {
+export const TitreDv: React.FC<{texte: string; debut?: number; y?: number; taille?: number}> = ({texte, debut = -1, y = 262, taille = 76}) => {
 	const pap = usePapierDv();
 	const lignes = texte.split('\n');
 	return (
@@ -253,7 +253,7 @@ export const TitreDv: React.FC<{texte: string; debut?: number; y?: number; taill
  * (du plan) où la caméra plonge dans le dessin vers `sortieVers` pour passer au plan suivant (0,7 s ; mets-le 0,7 s avant la
  * fin du plan). `titre` = un titre écrit à la main en haut (visible dès l'image 0 avec titreDebut={-1}).
  */
-export const PageDv: React.FC<{fond?: string | PapierDv; titre?: string; titreDebut?: number; titreY?: number; zoom?: Anime; vers?: [number, number]; entree?: 'zoom' | 'page' | 'aucune'; sortie?: number; sortieVers?: [number, number]; sousTitres?: boolean; children?: React.ReactNode}> = ({fond = 'creme', titre, titreDebut = -1, titreY = 200, zoom, vers = [540, 820], entree = 'zoom', sortie, sortieVers = [540, 800], sousTitres = true, children}) => {
+export const PageDv: React.FC<{fond?: string | PapierDv; titre?: string; titreDebut?: number; titreY?: number; zoom?: Anime; vers?: [number, number]; entree?: 'zoom' | 'page' | 'aucune'; sortie?: number; sortieVers?: [number, number]; sousTitres?: boolean; children?: React.ReactNode}> = ({fond = 'creme', titre, titreDebut = -1, titreY = 262, zoom, vers = [540, 820], entree = 'zoom', sortie, sortieVers = [540, 800], sousTitres = true, children}) => {
 	usePolicesA();
 	const t = useTA();
 	const pap = typeof fond === 'string' ? (PAPIERS_DV[fond] || PAPIERS_DV.creme) : fond;

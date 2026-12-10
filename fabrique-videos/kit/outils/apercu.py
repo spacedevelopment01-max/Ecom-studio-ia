@@ -8,6 +8,9 @@
 Le fichier exporte  export const APERCU: React.FC = () => …  (une scène fixe, comme un plan à l'image 0).
 Il peut importer '../dessins', '../commun', '../scene', et './style/…' ou './style/propositions/…' (les dessins du compte,
 copiés avec --compte). Une mascotte est un fichier autonome : elle n'importe que 'react' (ainsi elle marche partout).
+Les vraies images (3.17) : si le dossier du fichier .tsx a un dossier medias/ (ou avec --medias <dossier>), il est donné au
+moteur comme pour un rendu : media('medias/…') de '../formats/base' y trouve les photos, la carte vue du ciel, les autocollants.
+Une couverture d'idée se fait donc dans idees/<id>/ avec ses images dans idees/<id>/medias/.
 Gratuit : rien n'est envoyé à aucun service.
 """
 import shutil, subprocess, sys, os, pathlib
@@ -30,6 +33,11 @@ if '--compte' in sys.argv:
             (C / 'style' / 'propositions').mkdir()
             for f in (style / 'propositions').glob('*.tsx'):
                 if not f.name.startswith('apercu'): shutil.copy(f, C / 'style' / 'propositions' / f.name)
+# 3.17 : les vraies images de la vidéo ou de l'idée (photos, carte vue du ciel, autocollants), comme au rendu
+P = M / 'public' / 'courante'
+med = pathlib.Path(sys.argv[sys.argv.index('--medias') + 1]).resolve() if '--medias' in sys.argv else src.parent / 'medias'
+if (P / 'medias').exists(): shutil.rmtree(P / 'medias')
+if med.is_dir(): P.mkdir(parents=True, exist_ok=True); shutil.copytree(med, P / 'medias')
 import identite   # 3.17 : l'aperçu prend l'identité visuelle de la chaîne (rendu de base sans --compte)
 identite.vers_moteur(pathlib.Path(sys.argv[sys.argv.index('--compte') + 1]).resolve() if '--compte' in sys.argv else None, M / 'src')
 shutil.copy(src, C / 'apercu.tsx')
@@ -42,4 +50,5 @@ try:
     subprocess.run([*systeme.remotion(), 'still', 'src/index.ts', comp, str(out), *nav, '--log=error'], cwd=M, check=True)
     print('Aperçu :', out)
 finally:
+    if (P / 'medias').exists(): shutil.rmtree(P / 'medias', ignore_errors=True)
     (C / 'apercu.tsx').write_text("// Remplacé par outils/apercu.py le temps d'une image d'aperçu (mascotte, style d'une chaîne). Ne pas modifier.\n" + VIDE, encoding='utf-8')

@@ -14,7 +14,8 @@ Composants : `moteur/src/formats/dessinvie.tsx`. Exemple complet : `exemples/sty
 - **Le ton** : un conte vrai, au présent, tutoiement, émerveillé. Des phrases simples qu'on voit : « Là-haut, ils dorment
   serrés dans les sapins ». Jamais de liste ; une seule histoire qui avance.
 - **L'accroche (2 premières secondes)** : la phrase qui promet le plus étonnant (« Ce petit papillon va faire un voyage que
-  personne ne lui a jamais appris »), pendant que le dessin vedette est **déjà à moitié tracé à l'image 0**.
+  personne ne lui a jamais appris »), pendant que le dessin vedette est **déjà aux trois quarts tracé à l'image 0** et se reconnaît au premier regard, dans
+  une scène qui remplit la page (jamais un trait seul au milieu du vide : c'est l'image qu'on voit en arrivant).
 - **Le rythme** : un dessin par phrase ou par deux phrases (4 à 6 s). Une relance aux deux tiers (« Et voici le plus fou… »),
   souvent sur une page qui change de papier (la nuit, le kraft). La chute reprend le mot de l'accroche et boucle.
 - **Durée** : `courte` (20 à 35 s) ; `moyenne` pour une histoire en deux temps. Au-delà, le tracé lasse.
@@ -84,7 +85,7 @@ bruitage seulement pour ce qu'on voit faire du bruit (la mer, le vent, une porte
 ## Pièges
 
 - Un dessin qui se trace **après** que la voix en a parlé : décale son `debut` pour qu'il naisse pendant la phrase.
-- Le premier plan vide : à l'image 0, le dessin vedette doit déjà être à moitié tracé (`debut` négatif, ex. -1,1) et le titre
+- Le premier plan vide : à l'image 0, le dessin vedette doit déjà être aux trois quarts tracé et reconnaissable (`debut` négatif, au moins les trois quarts de sa `duree`) et le titre
   écrit (`titreDebut={-1}`).
 - Trop de dessins à la fois : un dessin vedette par page, deux ou trois petits autour au plus.
 - Un dessin qui reste figé plus de 3 s : donne-lui une `vie`, ou fais avancer la caméra (`zoom`), ou trace un détail.
