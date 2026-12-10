@@ -247,12 +247,52 @@ def bilan_de_etat(e, dossier=None):
     def levier(vid, v):
         lv = levier_de(v)
         return (lv, NOM_LEVIER.get(lv, lv)) if lv else None
+    def heure(vid, v):
+        h = heure_de(v)
+        return (h[0], h[1]) if h else None
     groupes = {'sujets': grouper(lignes, sujet), 'angles': grouper(lignes, angle), 'durees': grouper(lignes, palier),
-               'tranches': grouper(lignes, tranche), 'styles': grouper(lignes, style), 'leviers': grouper(lignes, levier)}
+               'tranches': grouper(lignes, tranche), 'styles': grouper(lignes, style), 'leviers': grouper(lignes, levier),
+               'heures': grouper(lignes, heure)}
     nb = len(lignes)
     return {'nb_videos_notees': nb, 'leviers': leviers_de_etat(e), 'sujets': groupes['sujets'], 'angles': groupes['angles'],
-            'durees': groupes['durees'], 'tranches': groupes['tranches'], 'styles': groupes['styles'],
+            'durees': groupes['durees'], 'tranches': groupes['tranches'], 'styles': groupes['styles'], 'heures': groupes['heures'],
+            'chaine': moyenne_chaine(lignes), 'ecarts': ecarts(lignes),
             'regles': regles_de(groupes, nb), '_groupes': groupes}
+
+# 3.17 (audit, élément K) : chaque vidéo comparée à la moyenne de SA chaîne (une vidéo à 60 % sur une chaîne à 50 % a marché ;
+# la même sur une chaîne à 75 % a raté), et l'heure de publication rangée comme un groupe de plus.
+def heure_de(v):
+    """la tranche d'heure de publication : (cle, nom) d'après resultats.heure, sinon la date publiée, sinon l'heure prévue"""
+    R = v.get('resultats') if isinstance(v.get('resultats'), dict) else {}
+    brut = R.get('heure') or (str(v.get('publiee') or '')[11:16] if 'T' in str(v.get('publiee') or '') else None) \
+        or ((v.get('publier') or {}).get('heure') if isinstance(v.get('publier'), dict) else None)
+    m = re.search(r'(\d{1,2})\s*[h:]', str(brut or ''))
+    if not m: return None
+    h = int(m.group(1)) % 24
+    for a, b, cle, nom in ((5, 11, 'matin', 'le matin (5 h – 11 h)'), (11, 14, 'midi', 'à midi (11 h – 14 h)'),
+                           (14, 18, 'apres_midi', 'l’après-midi (14 h – 18 h)'), (18, 22, 'soir', 'le soir (18 h – 22 h)')):
+        if a <= h < b: return (cle, nom)
+    return ('nuit', 'la nuit (22 h – 5 h)')
+
+def moyenne_chaine(lignes):
+    R = [c['reste'] for _, _, c in lignes if c['reste'] is not None]
+    F = [c['fin'] for _, _, c in lignes if c['fin'] is not None]
+    V = [c['vues'] for _, _, c in lignes if c['vues'] is not None]
+    return {'reste': moyenne(R), 'fin': moyenne(F), 'vues': mediane(V), 'videos': len(lignes)}
+
+def ecarts(lignes):
+    """chaque vidéo notée et son écart à la moyenne de la chaîne (en points de « reste », et vues comparées à la médiane),
+    de la plus au-dessus à la plus en dessous. Rien avant 3 vidéos notées : une moyenne de 2 ne veut rien dire."""
+    if len(lignes) < MIN_NOTEES: return []
+    m = moyenne_chaine(lignes)
+    out = []
+    for vid, v, c in lignes:
+        x = {'id': vid, 'titre': v.get('titre') or vid, 'reste': c['reste'], 'vues': c['vues'],
+             'ecart_reste': round(c['reste'] - m['reste'], 1) if c['reste'] is not None and m['reste'] is not None else None,
+             'fois_vues': round(c['vues'] / m['vues'], 1) if c['vues'] is not None and m['vues'] else None}
+        out.append(x)
+    out.sort(key=lambda x: (-(x['ecart_reste'] if x['ecart_reste'] is not None else -999), -(x['fois_vues'] or 0)))
+    return out
 
 def bilan(compte):
     d = comptes.dossier(compte)
@@ -261,7 +301,8 @@ def bilan(compte):
 def apprentissage(B):
     G = B['_groupes']
     return {'date': time.strftime('%Y-%m-%d'), 'nb_videos_notees': B['nb_videos_notees'], 'regles': B['regles'],
-            'groupes': {k: G[k] for k in ('sujets', 'angles', 'durees', 'tranches', 'styles', 'leviers')}}
+            'chaine': B['chaine'], 'ecarts': B['ecarts'],
+            'groupes': {k: G[k] for k in ('sujets', 'angles', 'durees', 'tranches', 'styles', 'leviers', 'heures')}}
 
 def ecrire(dossier, B):
     f = pathlib.Path(dossier) / 'apprentissage.json'
@@ -292,10 +333,19 @@ def afficher(B):
         print('Garde la variété : jamais deux vidéos de suite avec le même levier, même s’il marche.')
     if not B['nb_videos_notees']: return
     for cle, titre in (('sujets', 'Par sujet'), ('angles', 'Par angle'), ('durees', 'Par durée choisie'),
-                       ('tranches', 'Par durée réelle'), ('styles', 'Par style')):
+                       ('tranches', 'Par durée réelle'), ('styles', 'Par style'), ('heures', 'Par heure de publication')):
         if not B[cle]: continue
         print(f"\n{titre} (moyennes, du meilleur au moins bon) :")
         for g in B[cle]: print(ligne_groupe(g))
+    if B['ecarts']:
+        m = B['chaine']
+        print(f"\nPar rapport à la moyenne de la chaîne ({pct(m['reste']) + ' restent' if m['reste'] is not None else 'reste inconnu'}"
+              f"{', ' + format(int(m['vues']), ',').replace(',', ' ') + ' vues en médiane' if m['vues'] is not None else ''}) :")
+        for x in B['ecarts']:
+            r = (f"{'+' if x['ecart_reste'] >= 0 else ''}{sec(x['ecart_reste'])} points" if x['ecart_reste'] is not None else 'reste inconnu')
+            v = f", {sec(x['fois_vues'])} fois les vues habituelles" if x['fois_vues'] is not None else ''
+            print(f"  {x['titre']} : {r}{v}")
+        print('Regarde ce qu’ont en commun les vidéos du haut, et ce qui manque à celles du bas.')
     nb = B['nb_videos_notees']
     print()
     if nb < MIN_NOTEES:

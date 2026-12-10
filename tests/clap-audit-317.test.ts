@@ -121,3 +121,24 @@ describe("N. Les mots anglais des autres sites sont expliqués", () => {
     expect(P).not.toContain("« API Keys » › « Create API Key »");
   });
 });
+
+describe("K. Chaque vidéo comparée à la moyenne de sa chaîne, et l'heure de publication", () => {
+  it("le bilan range les écarts à la moyenne (à partir de 3 vidéos notées) et les heures de publication", async () => {
+    const { execFileSync } = await import("node:child_process");
+    const code = `
+import sys, json; sys.path.insert(0, 'outils')
+import bilan_accroches as b
+V = lambda r, vues, h: {'titre': f'v{r}', 'categorie': 'crimes', 'resultats': {'reste': f'{r} %', 'vues': vues, 'heure': h}}
+e = {'videos': {'a': V(80, 3000, '19h30'), 'b': V(50, 200, '12h'), 'c': V(65, 1000, '19h'), 'd': V(45, 150, '12h30')}}
+B = b.bilan_de_etat(e)
+deux = b.bilan_de_etat({'videos': {'a': V(80, 3000, '19h30'), 'b': V(50, 200, '12h')}})
+print(json.dumps({'chaine': B['chaine'], 'ecarts': [(x['id'], x['ecart_reste'], x['fois_vues']) for x in B['ecarts']],
+  'heures': [(g['cle'], g['videos']) for g in B['heures']], 'deux': deux['ecarts'], 'app': sorted(b.apprentissage(B)['groupes'])}))`;
+    const r = JSON.parse(execFileSync("python3", ["-c", code], { cwd: KIT, encoding: "utf8" }));
+    expect(r.chaine).toEqual({ reste: 60, fin: null, vues: 600, videos: 4 });
+    expect(r.ecarts).toEqual([["a", 20, 5], ["c", 5, 1.7], ["b", -10, 0.3], ["d", -15, 0.2]]);
+    expect(r.heures).toEqual([["soir", 2], ["midi", 2]]);
+    expect(r.deux).toEqual([]);
+    expect(r.app).toContain("heures");
+  });
+});

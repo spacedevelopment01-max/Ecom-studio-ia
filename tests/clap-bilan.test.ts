@@ -170,7 +170,7 @@ describe("l'outil", () => {
     expect(existsSync(join(d, "apprentissage.json"))).toBe(false);
     expect(cli(d, "--ecrire")).toContain("apprentissage.json");
     const a = JSON.parse(readFileSync(join(d, "apprentissage.json"), "utf8"));
-    expect(Object.keys(a).sort()).toEqual(["date", "groupes", "nb_videos_notees", "regles"]);
+    expect(Object.keys(a).sort()).toEqual(["chaine", "date", "ecarts", "groupes", "nb_videos_notees", "regles"]);
     expect(a.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(a.nb_videos_notees).toBe(5);
     expect(a.regles).toEqual(bilan(d).regles);
