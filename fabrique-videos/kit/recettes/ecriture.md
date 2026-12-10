@@ -21,10 +21,23 @@ où la tienne serait plus lente, plus prévisible ou plus sage. `outils/ecriture
 ## 2. Faire rester jusqu'au bout
 
 - **Une boucle ouverte avant 3 s** : la question posée par l'accroche n'est fermée qu'à la fin. Jamais la réponse avant.
-- **Une relance toutes les 8 à 12 s, dans une histoire** : on ferme une petite question et on en ouvre une plus grosse
-  (« sauf que… », « problème : », un chiffre qui tombe, un nouveau personnage). Varie les formules (`tons.md`). **Dans une
-  liste** (De chaque pays, top, chiffres, Et si c'était chez toi) **la relance, c'est l'élément suivant** : on n'ajoute rien
-  entre deux éléments.
+- **Les relances : obligatoires, notées et contrôlées** (depuis 3.17, règle du propriétaire, pour toutes les vidéos de tous
+  les styles avec voix : « la vidéo perd le spectateur vers 25 s »). Une relance ferme une petite question et en ouvre une
+  plus grosse : une nouvelle question, un « sauf que… », un chiffre choc, un retournement, une révélation, un danger, ce que
+  ça change pour le spectateur. **Dans une liste ou un jeu** (De chaque pays, top, chiffres, Et si c'était chez toi, quiz,
+  émojis, intrus) **la relance, c'est l'élément suivant** (la question suivante dans un jeu) : on n'ajoute rien entre deux éléments. Varie les
+  formules (`tons.md`).
+  - **Combien** : jamais plus de **12 s sans relance**, du début à la fin (une toutes les 8 à 12 s) ; au-delà de 30 s, au
+    moins une vraie relance **au milieu** (entre 30 et 70 % de la vidéo) ; au-delà de 90 s, une toutes les **15 s** au plus
+    et **un gros rebondissement chaque minute** (retournement, révélation, rebondissement).
+  - **Noter chaque relance dans le story-board**, sur la phrase qui la dit : `texte[i].relance` = {`type` : `question`,
+    `sauf_que`, `chiffre`, `retournement`, `revelation`, `rebondissement`, `danger`, `toi` ou `element` (l'élément ou la
+    question suivante d'une liste ou d'un jeu) ; `neuf` : ce que le spectateur apprend ou se demande de neuf à cet
+    instant}. Son instant est celui de la phrase (`texte[i].t`, posé après le montage).
+  - **Une relance apporte du neuf** : jamais une phrase qui redit ce qui a déjà été dit, jamais deux relances au même
+    « neuf ». `python3 outils/relances.py --compte <compte> --video <id>` montre chaque relance et son instant.
+    `outils/ecriture.py` refuse avant la voix un passage de plus de 12 s sans relance (estimé à 18 caractères par
+    seconde), et `outils/verifier.py` **bloque** la vidéo montée s'il en trouve un, ou une relance qui n'apporte rien.
 - **Aucune phrase de transition** : chaque phrase apporte une info, une image ou un rire. Sinon, elle saute.
 - **Écrire comme on parle** (règle du propriétaire : « il va vraiment falloir humaniser les textes ») : le texte se dit comme
   on raconterait à un ami, pas comme un discours. **Jamais la même phrase ni la même tournure qui revient** (une formule

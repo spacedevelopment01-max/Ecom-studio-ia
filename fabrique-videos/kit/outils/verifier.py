@@ -12,7 +12,7 @@ gravite : « bloquant » (la vidéo ne doit pas partir), « a_corriger », « a_
 import json, os, re, shutil, subprocess, sys, time, difflib, pathlib
 import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import systeme, comptes, ecriture
+import systeme, comptes, ecriture, relances
 import juge_accroches as JA
 RACINE = systeme.RACINE; M = RACINE / 'moteur'
 # 2.97 : jusqu'à 5 minutes. « longue » est passée à 1 min 30 à 2 min, mais une vidéo écrite avant (jusqu'à 3 min) passe encore :
@@ -615,6 +615,7 @@ def main():
     verifier_style(c, v, d, style, P)
     verifier_bruitages(d, style, P)
     verifier_sujet(v, d, P)
+    P.extend(relances.controler(v, d, duree, apres=True))   # 3.17 : jamais plus de 12 s sans relance (outils/relances.py)
     pl = planches(V, d, duree)
     r = {'date': time.strftime('%Y-%m-%d %H:%M'), 'fichier_mtime': os.stat(V).st_mtime, 'duree': round(duree, 1),
          'ok': not any(p['gravite'] in ('bloquant', 'a_corriger') for p in P), 'problemes': P, 'planches': pl}

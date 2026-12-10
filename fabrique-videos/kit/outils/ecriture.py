@@ -16,6 +16,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import comptes
 import juge_accroches as JA
 import calque as CQ
+import relances as RL
 from systeme import lire_texte
 
 # 18 caractères lus par seconde : mesuré sur 8 vraies voix (eleven_v4, après prepare.py, pauses ajoutées retirées : 15 à 21)
@@ -244,6 +245,8 @@ def controler(compte, vid, P=None, apres_voix=False):
         C = CQ.verifier(d)
         if not (d / 'calque.json').exists() and not v.get('preuve'): C = [dict(x, gravite='a_regarder') for x in C]
         P.extend(C)
+    # 1 ter. 3.17 : les relances notées dans le story-board (outils/relances.py), estimées à 18 caractères par seconde
+    if not apres_voix: P.extend(RL.controler(v, d, None, apres=False))
     # 2. la longueur pour la durée choisie (texte_joue.txt sans les indications de jeu)
     j = d / 'texte_joue.txt'
     if j.exists() and duree in LONGUEUR and not (d / 'dialogue.json').exists():
