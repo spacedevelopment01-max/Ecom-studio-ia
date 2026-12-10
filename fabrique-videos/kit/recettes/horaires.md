@@ -25,7 +25,11 @@ Publier un peu **avant** le moment fort (30 min à 1 h), pour que la vidéo ait 
 - 6 par jour : toute la journée, toutes les 3 h (ex. 7h, 10h, 13h, 16h, 19h, 22h). À 5 ou 6 par jour, varie encore plus les
   formats et les catégories dans la journée : le même public voit plusieurs vidéos de la chaîne le même jour.
 Règles : **au moins 3 h entre deux vidéos** sur le même compte ; la vidéo la plus forte du jour à l'heure la plus forte ;
-jamais deux vidéos du même format à la suite dans la journée ; jamais la même vidéo publiée deux fois.
+**jamais deux vidéos du même style à la suite**, ni dans la journée ni d'un jour à l'autre (la dernière vidéo d'hier
+et la première d'aujourd'hui se suivent aussi, et la dernière vidéo publiée ou programmée compte) : TikTok montre moins ce
+qui se répète, et alterner garde la chaîne fraîche. Seule exception : les parties d'une même série, qui se suivent. Une
+chaîne qui n'a qu'un style ne peut pas alterner : alterne alors les catégories et les formats. Le serveur remet lui-même en
+ordre ce qui se suivrait, mais écris le programme juste dès le départ. Jamais la même vidéo publiée deux fois.
 La même vidéo peut sortir à la même heure sur TikTok, YouTube Shorts et Instagram.
 
 ## Ajuster avec ses statistiques (les noms des menus peuvent changer d'une version à l'autre)

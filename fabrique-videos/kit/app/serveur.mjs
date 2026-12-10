@@ -615,6 +615,8 @@ La demande : ${JSON.stringify(d)}`;
 	if ((lire(d.compte).demandes || []).find((z) => z.id === d.id)?.statut === 'faite') noterDuree(cleDuree(d), (Date.now() - debut) / 1000, tailleTravail(d));
 	if (poste.avVoix) noterVoixCreee(poste, json(poste.avVoix, null));
 	if (['troupe_voix', 'voix_gratuites', 'dessiner_voix', 'tourner_chaine'].includes(d.type)) { try { realignerVoix(d.compte); } catch {} }   // 3.04
+	// 3.13 : le programme écrit ou recalé ne met jamais deux vidéos du même style à la suite
+	if (['prolonger_programme', 'horaires', 'ajuster_horaires', 'bande_annonce'].includes(d.type)) { try { const n = modifier(d.compte, alternerProgramme); if (n) journal('programme : styles alternés', d.compte, n); } catch (x) { journal('programme :', String(x)); } }
 	modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
 		if (ctx.deconnecte || chef.arret || chef.coupe || ctx.limite) y.statut = 'en_attente';   // déconnecté, Clap quitté ou limite du forfait atteinte : la demande reprendra
 		else if (!y.reponse || y.reponse === REPRISE || y.reponse === REFAIS_VOIX) {   // 2.94 : le mot de la reprise n'est pas une réponse (avant : erreur affichée avec « Je reprends ce travail »)
@@ -1248,19 +1250,76 @@ const memeHeure = (a, b) => minutesDe(a) !== null && minutesDe(a) === minutesDe(
 /** le moment d'un créneau du programme (jour 1 = plan_debut) */
 function moment(e, jour, heure) { const d = new Date(e.plan_debut + 'T12:00:00'); d.setDate(d.getDate() + Number(jour) - 1); const mn = minutesDe(heure) ?? 18 * 60 + 30; d.setHours(Math.floor(mn / 60), mn % 60, 0, 0); return d; }
 const jourAujourdhui = (e) => Math.round((new Date(jourIso(new Date()) + 'T12:00:00') - new Date(e.plan_debut + 'T12:00:00')) / 864e5) + 1;
-/** le créneau d'une vidéo : le sien s'il est encore à venir, sinon le prochain créneau libre des heures de la chaîne */
+// ——— 3.13 : jamais deux vidéos du même style à la suite (TikTok montre moins ce qui se répète). Seule exception : les
+// parties d'une même série, qui se suivent. Une chaîne qui n'a qu'un style ne peut pas alterner : la règle ne la gêne pas. ———
+/** la chaîne a-t-elle plusieurs styles pour alterner ? */
+const plusieursStyles = (e) => new Set([...(e.styles || []), ...Object.values(e.videos || {}).map((w) => w.style), ...(e.plan || []).filter((x) => !x.supprimee).map((x) => x.style)].filter(Boolean)).size > 1;
+/** le moment de départ d'une vidéo : publiée, programmée, ou son créneau du programme ; null si elle n'en a pas */
+function departDe(e, w) {
+	const q = w.publiee ? new Date(w.publiee) : w.diffusion?.prevue ? new Date(w.diffusion.prevue) : w.publier?.jour && w.publier.heure && e.plan_debut ? moment(e, w.publier.jour, w.publier.heure) : null;
+	return q && !isNaN(q.getTime()) ? q.getTime() : null;
+}
+/** tout ce qui part à un moment connu, dans l'ordre : les vidéos (publiées, programmées, au programme) et les entrées du
+ * programme pas encore tournées. `x` = l'entrée du programme (qui peut changer de place), `w` = la vidéo. */
+function fileDeDepart(e, sauf) {
+	const L = [];
+	for (const w of Object.values(e.videos || {})) { if (w.id === sauf) continue; const t = departDe(e, w); if (t !== null) L.push({t, style: w.style || null, serie: w.serie?.id || null, w}); }
+	if (e.plan_debut) for (const x of e.plan || []) if (!x.supprimee && !x.faite) L.push({t: moment(e, x.jour, x.heure).getTime(), style: x.style || null, serie: x.serie?.id || null, x});
+	return L.sort((a, b) => a.t - b.t);
+}
+const repete = (a, b) => !!(a && b && a.style && a.style === b.style && !(a.serie && a.serie === b.serie));
+/** la vidéo voisine du même style si `v` partait au moment t (celle d'avant, sinon celle d'après), ou null */
+function repetition(e, v, t) {
+	if (!v.style || !plusieursStyles(e)) return null;
+	const T = t.getTime(), moi = {style: v.style, serie: v.serie?.id || null};
+	let avant = null, apres = null;
+	for (const y of fileDeDepart(e, v.id)) { if (y.t === T) continue; if (y.t < T) avant = y; else { apres = y; break; } }
+	return repete(avant, moi) ? avant : repete(apres, moi) ? apres : null;
+}
+const titreDe = (y) => y?.w?.titre || y?.x?.titre || 'la vidéo d’avant';
+/** remet le programme à venir en ordre : une entrée qui suivrait une vidéo du même style échange sa place avec une entrée
+ * plus loin, d'un autre style. Ne bouge jamais une vidéo déjà tournée, programmée ou publiée, ni une partie de série. */
+function alternerProgramme(e) {
+	if (!e.plan_debut || !plusieursStyles(e)) return 0;
+	const F = fileDeDepart(e), tot = Date.now() + 5 * 60000, libre = (y) => y.x && !y.serie && y.t > tot;
+	let n = 0;
+	for (let i = 1; i < F.length; i++) {
+		if (!repete(F[i - 1], F[i])) continue;
+		// la place i est à reprendre : soit par l'entrée i elle-même déplacée plus loin, soit par une entrée de plus loin
+		for (let j = i + 1; j < F.length; j++) {
+			const b = F[i], c = F[j];
+			if (!libre(b) || !libre(c) || repete(F[i - 1], c)) continue;
+			const ordre = F.slice(); ordre[i] = c; ordre[j] = b;
+			if (repete(ordre[i], ordre[i + 1]) || repete(ordre[j - 1], ordre[j]) || repete(ordre[j], ordre[j + 1])) continue;
+			const pb = {jour: b.x.jour, heure: b.x.heure, t: b.t};
+			b.x.jour = c.x.jour; b.x.heure = c.x.heure; b.t = c.t; c.x.jour = pb.jour; c.x.heure = pb.heure; c.t = pb.t;
+			F[i] = c; F[j] = b; n++; break;
+		}
+	}
+	return n;
+}
+/** le créneau d'une vidéo : le sien s'il est encore à venir, sinon le prochain créneau libre des heures de la chaîne ;
+ * jamais juste avant ou juste après une vidéo du même style (3.13) */
 function creneauDe(e, v) {
 	if (!e.plan_debut) e.plan_debut = jourIso(new Date());
-	if (v.publier?.jour && v.publier.heure) { const t = moment(e, v.publier.jour, v.publier.heure); if (t.getTime() > Date.now() - 10 * 60000) return {jour: Number(v.publier.jour), heure: v.publier.heure, t}; }
+	let sien = null;
+	if (v.publier?.jour && v.publier.heure) { const t = moment(e, v.publier.jour, v.publier.heure); if (t.getTime() > Date.now() - 10 * 60000) sien = {jour: Number(v.publier.jour), heure: v.publier.heure, t}; }
+	if (sien && !repetition(e, v, sien.t)) return sien;
 	const H = [...new Set((e.horaires?.heures || ['18h30']).map(minutesDe).filter((x) => x !== null))].sort((a, b) => a - b);
 	const pris = (jour, heure) => (e.plan || []).some((x) => !x.supprimee && Number(x.jour) === jour && memeHeure(x.heure, heure) && x.faite !== v.id)
 		|| Object.values(e.videos || {}).some((w) => w.id !== v.id && !w.publiee && w.publier && Number(w.publier.jour) === jour && memeHeure(w.publier.heure, heure));
 	const j0 = jourAujourdhui(e);
+	// son créneau du programme donnerait deux fois le même style : un créneau libre dans les 2 jours qui suivent, sinon le sien
+	const jusqua = sien ? sien.t.getTime() + 2 * 864e5 : Infinity;
+	let premier = null;
 	for (let k = 0; k < 120; k++) for (const mn of H) {
 		const jour = j0 + k, heure = heureTxt(mn), t = moment(e, jour, heure);
-		if (t.getTime() < Date.now() + 5 * 60000 || pris(jour, heure)) continue;
-		return {jour, heure, t};
+		if (t.getTime() < Date.now() + 5 * 60000 || pris(jour, heure) || (sien && t.getTime() <= sien.t.getTime())) continue;
+		if (t.getTime() > jusqua) return sien;
+		if (!repetition(e, v, t)) return {jour, heure, t};
+		premier = premier || {jour, heure, t};
 	}
+	if (sien || premier) return sien || premier;
 	const t = new Date(Date.now() + 3600e3); return {jour: j0, heure: heureTxt(t.getHours() * 60 + t.getMinutes()), t};
 }
 const quandTxt = (d) => d.toLocaleString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'});
@@ -1278,6 +1337,9 @@ const EXECUTEES = {
 			const reseaux = (Array.isArray(d.reseaux) && d.reseaux.length ? d.reseaux.map(String) : dispo.filter((r) => auto || r !== 'facebook')).filter((r) => dispo.includes(r)).slice(0, 10);
 			if (!reseaux.length) throw new Error('Coche au moins un réseau.');
 			let t;
+			// 3.13 : « maintenant » juste après une vidéo du même style se confirme (la page demande « Publier quand même ? »)
+			const r = d.moment === 'maintenant' && !d.quand_meme ? repetition(e, v, new Date()) : null;
+			if (r) throw new Error(`« ${titreDe(r)} » est déjà une vidéo de ce style, ${r.t <= Date.now() ? 'juste avant' : 'juste après'}. TikTok montre moins ce qui se répète : publie-la plutôt à son créneau, je la place après une vidéo d’un autre style.`);
 			if (d.moment === 'maintenant') t = new Date();
 			else { const k = creneauDe(e, v); v.publier = {jour: k.jour, heure: k.heure}; t = k.t; }
 			if (d.source !== 'pilote') delete v.pas_par_pilote;
@@ -1306,7 +1368,9 @@ const EXECUTEES = {
 				it.videos.forEach((v) => { v.publier = {jour: s.jour, heure: s.heure}; if (v.diffusion) v.diffusion.prevue = localIso(moment(e, s.jour, s.heure)); }); };
 			poser(a, B); poser(b, A);
 			const titre = a.videos[0]?.titre || a.plan[0]?.titre || 'La vidéo';
-			return `« ${titre} » passe ${quandTxt(moment(e, B.jour, B.heure))}${b.plan.length || b.videos.length ? ', à la place de l’autre' : ''}.`;
+			// 3.13 : c'est son choix, mais il le sait
+			const y = a.videos[0] || a.plan[0], r = y ? repetition(e, {id: a.videos[0]?.id, style: y.style, serie: y.serie}, moment(e, B.jour, B.heure)) : null;
+			return `« ${titre} » passe ${quandTxt(moment(e, B.jour, B.heure))}${b.plan.length || b.videos.length ? ', à la place de l’autre' : ''}.${r ? ` Attention : elle touche « ${titreDe(r)} », du même style. TikTok montre moins ce qui se répète : mieux vaut une vidéo d’un autre style entre les deux.` : ''}`;
 		});
 	},
 	/** « Tourner ma chaîne » : la bande-annonce retouchée devient la chaîne, et les 3 premières vidéos entrent sur le plateau */
