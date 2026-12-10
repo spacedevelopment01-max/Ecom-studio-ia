@@ -1293,6 +1293,19 @@ function creneauDe(e, v) {
 const quandTxt = (d) => d.toLocaleString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'});
 const NOM_RESEAU_ = {tiktok: 'TikTok', youtube: 'YouTube', instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads', x: 'X', bluesky: 'Bluesky', linkedin: 'LinkedIn'};
 const EXECUTEES = {
+	/** 3.16 : « Tout effacer et recommencer » : la réserve d'idées se vide (sauf celles déjà tournées ou en train de l'être) ;
+	 * leurs titres restent dans idees_effacees pour que Clap ne les repropose pas. La page demande ensuite 6 nouvelles idées. */
+	effacer_idees(c) {
+		return modifier(c, (e) => {
+			const enCours = new Set((e.demandes || []).filter((d) => d.type === 'nouvelle_video' && d.idee && !['annulee', 'erreur'].includes(d.statut)).map((d) => d.idee));
+			const garde = (x) => !x || x.utilisee || enCours.has(x.id);
+			const parties = (e.idees || []).filter((x) => !garde(x));
+			if (!parties.length) throw new Error('Il n’y a aucune idée à effacer.');
+			e.idees = (e.idees || []).filter(garde);
+			e.idees_effacees = [...(e.idees_effacees || []), ...parties.map((x) => String(x.titre || '')).filter(Boolean)].slice(-300);
+			return `J’ai effacé ${parties.length} idée${parties.length > 1 ? 's' : ''}. Je t’en prépare de nouvelles.`;
+		});
+	},
 	/** « Je publie » {video, moment: 'creneau' | 'maintenant', reseaux} : l'accord de l'utilisateur (ou de Pilote) pour cette vidéo */
 	publier(c, d) {
 		return modifier(c, (e) => {

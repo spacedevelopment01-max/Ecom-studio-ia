@@ -1130,6 +1130,12 @@ const A = {
 	autresIdees: () => demander('autres_idees', {categorie: G.idees_cat || null, style: G.idees_style || null}),
 	tendances: () => demander('tendances', {categorie: G.idees_cat || null}),
 	toutesIdees: () => { G.idees_tout = !G.idees_tout; afficher(true); },
+	// 3.16 : vider la réserve et repartir de zéro (les idées effacées ne reviennent pas)
+	effacerIdees: async (b) => {
+		if (!confirm(`J’efface les ${b.dataset.n} idées de ta réserve et je t’en propose de nouvelles, toutes différentes. Gratuit. D’accord ?`)) return;
+		const r = await demander('effacer_idees', {});
+		if (!r.erreur) { G.idees_tout = false; demander('autres_idees', {categorie: G.idees_cat || null, style: G.idees_style || null}); }
+	},
 	filtreIdees: (b) => { G.idees_cat = G.idees_cat === b.dataset.v ? '' : b.dataset.v; afficher(true); },
 	// 2.94 : toute la carte est le bouton ; sur le téléphone, un doigt qui fait défiler la touchait et annulait la vidéo sans prévenir
 	arreter: async (b) => { if (!(await confirmer({titre: 'Arrêter ce travail ?', texte: 'Je m’arrête tout de suite. Ce qui est déjà fait est gardé, rien de payé n’est perdu, et tu pourras reprendre plus tard.', oui: 'Oui, arrêter', non: 'Non, continue'}))) return;
@@ -1737,7 +1743,7 @@ function reserve() {
 	const I = (E.idees || []).filter((i) => !i.utilisee && !(E.demandes || []).some((d) => d.type === 'nouvelle_video' && d.idee === i.id && d.statut !== 'annulee' && d.statut !== 'erreur') && (!G.idees_cat || i.categorie === G.idees_cat)).reverse();
 	const VUES = G.idees_tout ? I.length : 8;
 	return `<div class="panneau"><div class="tete-vue" style="align-items:center"><div><h2>Idées en réserve</h2><p class="sous">Prises dans le territoire de ta chaîne. Une idée entre sur le plateau d’un clic.</p></div>
-		<div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="tendances">Ce qui fait parler cette semaine</button><button type="button" class="btn btn-discret btn-petit" data-a="autresIdees">D’autres idées</button></div></div>
+		<div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="tendances">Ce qui fait parler cette semaine</button><button type="button" class="btn btn-discret btn-petit" data-a="autresIdees">D’autres idées</button>${(E.idees || []).some((i) => !i.utilisee) ? `<button type="button" class="btn btn-discret btn-petit" data-a="effacerIdees" data-n="${(E.idees || []).filter((i) => !i.utilisee).length}">Tout effacer et recommencer</button>` : ''}</div></div>
 		${mes.length > 1 ? `<div class="puces" style="margin-top:12px">${mes.map((k) => `<button type="button" data-a="filtreIdees" data-v="${k}" aria-pressed="${G.idees_cat === k}">${h(cat(k)?.[1] || k)}</button>`).join('')}</div>` : ''}
 		<div class="idees">${I.slice(0, VUES).map((x) => `<div class="idee"><div style="min-width:0"><b>${h(x.titre)}</b><small>${h(nomStyle(x.style))}${Number(x.parties) > 1 ? ` · série en ${Number(x.parties)} parties` : ''}${x.accroche ? ' · « ' + h(x.accroche) + ' »' : ''}</small>${x.pourquoi_maintenant ? `<small class="chaud" style="display:block">${h(x.pourquoi_maintenant)}</small>` : ''}</div><div class="rangee" style="gap:6px;justify-content:flex-end">${choixStyleIdee(x)}<button type="button" class="btn btn-discret btn-petit" data-a="tournerIdee" data-id="${h(x.id)}">Tourner</button></div></div>`).join('') || `<p class="sous">${G.idees_cat ? 'Pas encore d’idée dans cette catégorie.' : 'Plus d’idée en réserve : demande-m’en d’autres.'}</p>`}${I.length > 8 ? `<button type="button" class="btn btn-ligne btn-petit" data-a="toutesIdees" style="justify-self:start">${G.idees_tout ? 'Montrer moins d’idées' : `Voir les ${I.length - 8} autres idées`}</button>` : ''}</div>
 		<div style="margin-top:10px">${attente(['autres_idees', 'tendances'])}</div></div>`;

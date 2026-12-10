@@ -1,7 +1,7 @@
 # 🌐 De chaque pays (`chaquepays`)
 
-Le même sujet, pays après pays : les bonbons et gâteaux, le petit-déjeuner, la façon de dire « santé », l'animal national,
-le plat de Noël… La caméra survole **la vraie Terre vue du ciel** ; à chaque pays, il se colore, son nom s'affiche, et ses
+Le même sujet, pays après pays : les bonbons et gâteaux, les petits-déjeuners, les façons de dire « santé », les animaux de Noël,
+les plats de Noël… La caméra survole **la vraie Terre vue du ciel** ; à chaque pays, il se colore, son nom s'affiche, et ses
 vraies choses (les vrais logos, les vrais objets, détourés comme des autocollants) se posent dessus, reliées à leur pays par
 un fil. Puis la caméra repart vers le pays suivant. On reste pour voir ce que mange, dit ou fait le pays d'après, et pour
 attendre le sien. Composants : `moteur/src/formats/satellite.tsx`. Exemple complet : `exemples/styles/chaquepays.tsx`.
@@ -13,7 +13,14 @@ attendre le sien. Composants : `moteur/src/formats/satellite.tsx`. Exemple compl
   est dit par **le titre permanent en haut de l'écran** (voir « Monter »), pas par la voix.
 - **Le sujet** : une chose que chaque pays fait à sa façon et que tout le monde connaît chez soi. 6 à 12 pays, en voyage
   logique (pays voisins à la suite, jamais d'aller-retour au bout du monde), le pays du spectateur d'abord.
-- **Chaque pays : une phrase courte** qui le nomme et dit ses 1 à 3 choses (« En Belgique, la Côte d'Or et les Speculoos. »).
+- **Le titre d'une idée est toujours au pluriel** (règle du propriétaire) : « Les desserts de Noël de chaque pays », « Les
+  animaux de Noël de chaque pays », jamais « Le dessert… » ni « L'animal… » : au singulier, il n'y a qu'une chose par pays, et
+  la vidéo est pauvre. Chaque pays en cite 2 ou 3. Le sujet est une liste de choses, jamais une histoire, une dispute ou une
+  coutume à expliquer (« Le dessert que deux pays se disputent », « Le jour où l'on ouvre les cadeaux » ne sont pas des
+  sujets de ce style). Chaque étape est un **pays** (jamais une région : pas « En Lorraine »). L'accroche de l'idée est la
+  première phrase de la vidéo : le premier pays et ses choses, cités (« En Allemagne, le stollen, les lebkuchen et le vin
+  chaud. »), sans date ni histoire. `outils/etat.py` refuse une idée de ce style au singulier ou dont l'accroche raconte.
+- **Chaque pays : une phrase courte** qui le nomme et dit ses 2 ou 3 choses (« En Belgique, la Côte d'Or et les Speculoos. »).
   Une petite surprise toutes les 3 ou 4 étapes (« Au Japon, le Kit Kat… au thé vert. »).
 - **On cite, on ne raconte pas (règle du propriétaire : « je ne veux pas d'histoire, on cite juste ce qu'il y a dans chaque
   pays »)** : chaque phrase = le pays + sa ou ses choses, et rien d'autre. **Jamais une date, une année, un « depuis… », une

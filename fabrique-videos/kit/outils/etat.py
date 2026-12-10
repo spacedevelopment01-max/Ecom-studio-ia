@@ -77,6 +77,27 @@ def propositions_prises(chemin, v):
     """les propositions de Clap (idées, programme, premières idées de la mise en route) qui reprennent un sujet déjà pris"""
     if chemin.split('.')[0] not in ('idees', 'plan', 'bande_annonce'): return []
     return [(titre, s) for titre, x in _propositions(v) for s in [sujet_pris(x)] if s]
+# 3.16 : « De chaque pays » cite plusieurs choses par pays, sans raconter (règle du propriétaire) : le titre d'une idée est au
+# pluriel (« Les desserts de Noël de chaque pays », jamais « Le dessert… »), et son accroche cite, sans date ni histoire.
+RACONTE = re.compile(r"(?i)\b(1[0-9]{3}|20[0-9]{2})\b|\bdepuis\b|\bsi[eè]cles?\b|\bhivers\b|\bil\s+y\s+a\s+\d|\bautrefois\b|\bjadis\b|"
+                     r"\bl[ée]gende\b|\b(serait|seraient|aurait|auraient)\b|\b(invent[ée]e?s?|n[ée]e?s?)\s+(en|par|au|à|a)\b")
+def pays_mal_proposes(chemin, v):
+    """les idées « De chaque pays » au singulier, ou dont l'accroche raconte : [(titre, raison)]"""
+    if chemin.split('.')[0] not in ('idees', 'plan', 'bande_annonce'): return []
+    out = []
+    def voir(x):
+        if isinstance(x, dict):
+            if x.get('style') == 'chaquepays' and isinstance(x.get('titre'), str):
+                t = x['titre'].strip()
+                if not re.match(r"(?i)^(les|des)\s", t):
+                    out.append((t, 'le titre doit être au pluriel (« Les … de chaque pays ») : 2 ou 3 choses par pays, jamais une seule'))
+                elif RACONTE.search(str(x.get('accroche') or '')):
+                    out.append((t, 'l’accroche raconte (date, « depuis », origine) : elle cite juste le premier pays et ses choses'))
+            for y in x.values():
+                if isinstance(y, (list, dict)): voir(y)
+        elif isinstance(x, list):
+            for y in x: voir(y)
+    voir(v); return out
 def accroches_sans_image(vid, accroches, v):
     """2.92 : les accroches dont la première image manque (champ apercu absent, ou fichier introuvable). Chez un client, Clap les
     laissait sans image « quand ce n'était pas possible » : la page montrait des mots à la place. Une vidéo déjà montée, ou une
@@ -110,6 +131,10 @@ def _main():
         if pris:
             print('Rien n’est écrit : ' + ' ; '.join(f'« {ti} » reprend « {s} », une vidéo déjà faite pour Clap (recettes/sujets-pris.json)' for ti, s in pris)
                   + '. Retire-la et trouve un sujet que personne n’a déjà raconté, puis recommence.'); sys.exit(2)
+        mal = pays_mal_proposes(a[1], v)
+        if mal:
+            print('Rien n’est écrit : ' + ' ; '.join(f'« {ti} » (De chaque pays) : {r}' for ti, r in mal)
+                  + ' (recettes/styles/chaquepays.md). Corrige, puis recommence.'); sys.exit(2)
         poser(e, a[1], v); ecrire(e); print('ok')
         if FICHIER_VALEUR: FICHIER_VALEUR.unlink(missing_ok=True)
     elif a[0] == 'video':
