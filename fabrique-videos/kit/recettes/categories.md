@@ -176,8 +176,21 @@ Histoire et passé :
     sobre (« il a tué six personnes entre 1987 et 1990 »), jamais comment ; **aucun détail sexuel**, surtout quand des
     mineurs sont victimes : le fait se dit sobrement, une fois (« des enfants ont été enlevés et abusés »), jamais
     décrit ; aucun corps, aucune arme ni scène de crime
-    dessinés ; aucune photo réelle d'une victime, d'un criminel ou d'un lieu de crime (un dessin neutre, une carte, des
-    objets d'enquête : une loupe, un dossier, une empreinte).
+    dessinés ; aucune photo réelle d'une victime ni d'un lieu de crime (un dessin neutre, une carte, des objets d'enquête :
+    une loupe, un dossier, une empreinte).
+  - **Le vrai visage du condamné** (depuis 3.17, décision du propriétaire : les vidéos courtes qui font des millions de vues
+    sur ces affaires montrent le vrai visage de l'accusé) : **permis, et conseillé quand c'est la pièce la plus forte**, pour
+    une personne **condamnée définitivement** pour les faits racontés (ou qui a plaidé coupable et a été condamnée), avec
+    **une image libre** : la photo d'identité judiciaire ou le portrait-robot publiés par la police, une photo du domaine
+    public ou sous licence libre (Wikimédia Commons : `outils/medias.py --commons`, ses crédits dans la description), et
+    rien d'autre. Montrée en document d'enquête (la fiche, le portrait-robot à côté de la vraie photo, le tampon
+    « CONDAMNÉ »), jamais retouchée pour la rendre ridicule ou effrayante. **Toujours interdits** : le visage d'une
+    victime, d'un proche, d'un témoin ou d'un mineur ; celui d'une personne qui n'est pas jugée, qui a été acquittée ou
+    dont la condamnation n'est pas définitive (présomption d'innocence) ; une personne pas encore jugée menottée ou
+    entravée (interdit par la loi en France) ; une photo ou un extrait de télévision, de presse ou d'agence (protégés :
+    la plateforme bloque la vidéo ou lui retire ses revenus) ; une image générée ou redessinée qui ferait croire à une
+    vraie photo. Les enquêteurs, juges et avocats : seulement s'ils se sont exprimés en public sur l'affaire, avec une
+    image libre.
   - **Jamais un criminel présenté en héros, en génie ni en modèle** : pas de surnom glorieux en titre, pas de « record »,
     pas de classement des « pires » ou des « plus forts » (un top 5 ne classe que des enquêtes : les plus ingénieuses, les
     indices les plus incroyables).

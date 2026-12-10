@@ -100,3 +100,16 @@ print(json.dumps(calque.chapitres("Intro\n0:00 Le début\n1:33 La méthode\n1:02
     expect(lire("recettes/dessin.md")).toMatch(/Jamais une image pauvre/);
   });
 });
+
+describe("Le vrai visage du condamné (décision du propriétaire)", () => {
+  it("permis pour une personne condamnée définitivement, avec une image libre, et jamais pour les autres", () => {
+    const c = lire("recettes/categories.md");
+    expect(c).toMatch(/Le vrai visage du condamné/);
+    expect(c).toMatch(/condamnée définitivement/);
+    expect(c).toMatch(/--commons/);
+    expect(c).toMatch(/le visage d'une\s+victime, d'un proche, d'un témoin ou d'un mineur/);
+    expect(c).toMatch(/extrait de télévision, de presse ou d'agence/);
+    expect(lire("CLAUDE.md")).toMatch(/seulement le vrai visage d'une personne\s+condamnée définitivement/);
+    expect(lire("app/serveur.mjs")).toMatch(/seule exception, dans une affaire criminelle/);
+  });
+});

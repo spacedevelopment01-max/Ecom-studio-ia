@@ -18,8 +18,9 @@ sujet n'est pas plus vraie : elle est mieux construite.
 - **Si les vidéos courtes sur ce sujet font peu de vues alors qu'une longue en fait des millions**, écris-le dans
   `remarque` : l'angle qui retient est dans la longue (ce qu'elle garde pour la fin, la question qu'elle pose au
   spectateur), pas dans les vidéos courtes qui ont déjà essayé ton angle. Reprends celui de la longue.
-- Une vidéo qui doit son succès à ce que Clap n'a pas le droit de montrer (le vrai visage d'une personne, des images
-  d'actualité, une œuvre protégée) se décortique quand même : on prend sa construction, jamais ses images.
+- Une vidéo qui doit son succès à ses images se décortique aussi : ce qu'elle montre au moment fort est une leçon. Le vrai
+  visage d'un condamné se montre comme elle, avec une image libre (`recettes/categories.md`, « Le vrai visage du
+  condamné ») ; des images d'actualité ou une œuvre protégée, jamais : on prend sa construction, pas ses images.
 
 ## 2. La lire
 

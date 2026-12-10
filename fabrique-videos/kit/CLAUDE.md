@@ -258,7 +258,8 @@ publiée** (la case « Contrôlée » du plateau). Tu n'as rien à lancer : le c
   présenté comme certain ; aucun texte coupé, qui sort de l'écran ou en cache un autre ; aucune faute dans un texte affiché ; aucun
   écran vide ; aucune image qui contredit ce que dit la voix ; chaque question, réponse et explication juste et comprise seule ;
   aucun visage reconnaissable d'une personne réelle (un tableau ou une gravure ancienne d'un personnage historique mort
-  depuis longtemps est permis, sauf dans les affaires criminelles) ; et, depuis 3.12, les 3 premières secondes à l'image (`recettes/accroche.md`) :
+  depuis longtemps est permis ; dans les affaires criminelles, depuis 3.17, seulement le vrai visage d'une personne
+  condamnée définitivement, avec une image libre : `recettes/categories.md`, « Le vrai visage du condamné ») ; et, depuis 3.12, les 3 premières secondes à l'image (`recettes/accroche.md`) :
   à 0 s le sujet déjà là, le texte d'enjeu lisible à 0 ou 1 s, la voix partie avant 0,35 s, la première question d'un jeu à
   l'écran avant 1,5 s, avec le défi « N/N ? » écrit en haut. Ainsi la vidéo passe du premier coup. Le reste (rythme, goût) n'est qu'un
   conseil du contrôleur et ne bloque jamais.
