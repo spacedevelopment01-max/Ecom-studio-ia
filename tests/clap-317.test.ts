@@ -154,3 +154,57 @@ describe("4. Le défi des jeux reste en haut de la première question", () => {
     expect(lire("moteur/src/formats/intrus.tsx")).toContain("defi={defi}");
   });
 });
+
+describe("5. Quelque chose change à l'image toutes les 1,5 à 2 s", () => {
+  it("le contrôleur trouve un passage de plus de 3,5 s sans rien de nouveau, mais pas le temps de répondre d'un jeu", () => {
+    // 10 images par seconde, 12 s : l'image change à 1 s, 2 s, 3 s, puis plus rien jusqu'à 12 s
+    const r = PYJ(`import numpy as np, verifier as V
+F = np.zeros((120, 128, 72), np.float32)
+for k, a in enumerate((10, 20, 30)): F[a:] = 60 * (k + 1)
+t = V.changements(F, 10)
+print(json.dumps([[round(x, 1) for x in t], [[round(a, 1), round(n, 1)] for a, n in V.trous_rythme(t, 12)], [[round(a, 1), round(n, 1)] for a, n in V.trous_rythme(t, 12, [{'t': 4, 'duree': 4}])], [[round(a, 1), round(n, 1)] for a, n in V.trous_rythme(t, 12, [{'t': 4, 'duree': 6}])]]))`);
+    expect(r[0]).toEqual([1, 2, 3]);
+    expect(r[1]).toEqual([[3, 9]]);
+    expect(r[2]).toEqual([[3, 9]]);   // 9 s moins 4,5 s de temps de répondre : encore 4,5 s immobiles
+    expect(r[3]).toEqual([]);         // 9 s moins 6,5 s de temps de répondre : 2,5 s, c'est bon
+  });
+  it("image figée dès 3 s, rythme mesuré hors sous-titres, et la règle est dans les recettes", () => {
+    const v = lire("outils/verifier.py");
+    expect(v).toContain("FIGEE_MAX = 3.0");
+    expect(v).toContain("RYTHME_MAX = 3.5");
+    expect(v).toContain("verifier_rythme(V, style");
+    expect(lire("recettes/dessin.md")).toContain("**Quelque chose change à l'image toutes les 1,5 à 2 s**");
+    expect(lire("recettes/styles.md")).toContain("**Une nouvelle image toutes les 1,5 à 2 s**");
+    expect(lire("CLAUDE.md")).toContain("**Quelque chose change à l'image toutes les 1,5 à 2 s**");
+    expect(lire("moteur/src/formats/quiz.tsx")).toContain("chaque réponse s'allume à son tour");
+  });
+});
+
+describe("6. Des vidéos de 20 à 35 s par défaut, 6 à 8 s par question", () => {
+  it("« courte » vaut 20 à 35 s partout (texte, contrôle, page), et une vidéo d'avant 3.17 garde l'ancienne mesure", () => {
+    const r = PYJ(`import ecriture, verifier as V
+print(json.dumps([ecriture.LONGUEUR['courte'], V.DUREES['courte'], V.NOM_DUREE['courte'], V.DUREES_AVANT_317['courte'], V.DATE_317]))`);
+    expect(r).toEqual([[360, 630], [17, 40], "20 à 35 s", [25, 52], "2026-12-10"]);
+    expect(lire("app/page.html")).toContain("['courte', 'Courte', '20 à 35 s', 28]");
+    expect(lire("CLAUDE.md")).toContain("`courte` : 20 à 35 s (360 à 630 caractères). Le format par défaut");
+    for (const f of ["recettes/styles/peur.md", "recettes/styles/dessinvie.md", "recettes/styles/etsi.md", "recettes/styles/cheztoi.md", "CLAUDE.md"]) expect(lire(f), f).not.toContain("30 à 45 s (");
+  });
+  it("le contrôleur mesure chaque question d'un jeu dans plans.tsx", () => {
+    const plans = `export const PLANS = [
+  [0, 1.3, () => <IntroQuiz total={3} />],
+  [1.3, 8.6, () => <Quiz numero={1} defi={{total: 3, chances: 3}} question="A ?" choix={['a', 'b']} bonne={0} compteA={2} />],
+  [8.6, 20.1, () => <Quiz numero={2} question="B ?" choix={['a', 'b']} bonne={1} compteA={5} />],
+  [20.1, 24, () => <VraiFaux affirmation="C" reponse={true} />],
+  [24, 26, () => <FinQuiz />],
+];`;
+    const r = PYJ(`import verifier as V
+plans = ${JSON.stringify(plans)}
+P = []; V.verifier_tempo_jeu('quiz', plans, {'cree': '2026-12-11'}, P)
+Q = []; V.verifier_tempo_jeu('quiz', plans, {'cree': '2026-11-01'}, Q)
+print(json.dumps([[[round(a, 1), round(n, 1), f] for a, n, f in V.durees_questions(plans)], [p['gravite'] for p in P], len(Q)]))`);
+    expect(r[0]).toEqual([[1.3, 7.3, "Quiz"], [8.6, 11.5, "Quiz"], [20.1, 3.9, "VraiFaux"]]);
+    expect(r[1]).toEqual(["a_corriger", "a_regarder"]);
+    expect(r[2]).toBe(0);
+    expect(lire("recettes/styles.md")).toContain("**Le tempo des jeux (depuis 3.17) : 6 à 8 s par question**");
+  });
+});

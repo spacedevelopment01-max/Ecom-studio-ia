@@ -19,7 +19,7 @@ Exemple complet : `exemples/styles/cheztoi.tsx`.
   amusé par le malheur.
 - **La ville** : celle que la chaîne vise (Paris par défaut pour une chaîne française ; une autre grande ville sinon). Une
   version par grande ville peut faire une série.
-- **Durée** : `courte` (30 à 45 s).
+- **Durée** : `courte` (20 à 35 s).
 
 ## Les images (toujours vraies)
 

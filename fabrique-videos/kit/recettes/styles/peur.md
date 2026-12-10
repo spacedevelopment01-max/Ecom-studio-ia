@@ -22,7 +22,7 @@ une personne, jamais de violence, jamais de sang**. Composants : `moteur/src/for
   12 s (« Personne ne l'attend. »). Le détail le plus troublant aux deux tiers.
 - **La chute** : la dernière phrase fait froid dans le dos et renvoie au titre (« Et plus personne n'y dort. »), ou laisse
   la question ouverte (« On ne sait toujours pas. »). Jamais « abonne-toi pour la suite » (sauf une série, `recettes/series.md`).
-- **Durée** : 30 à 45 s (`courte`) ; 45 à 75 s pour une histoire en deux temps. Une voix posée, plus lente (moins de
+- **Durée** : 20 à 35 s (`courte`) ; 45 à 75 s pour une histoire en deux temps. Une voix posée, plus lente (moins de
   caractères par seconde que d'habitude) : vise 15 à 16 caractères par seconde, pauses comprises.
 
 ## Monter les plans (`import {PlanPeur, Phare, …} from '../formats'`)

@@ -12,6 +12,9 @@ export const Quiz: React.FC<{question: string; choix: string[]; bonne: number; r
 	const finChoix = compteA ?? dc + choix.length * 0.25, revele = finChoix + reflexion;
 	// la première question (avec le défi en haut) est déjà nette à la première image du plan
 	const kq = ressort(t, defi ? -0.5 : 0);
+	// 3.17 (« quelque chose change à l'image toutes les 1,5 à 2 s ») : pendant que la voix lit les réponses, avant le compte à
+	// rebours, chaque réponse s'allume à son tour, toutes de la même façon (rien n'indique la bonne)
+	const lu0 = dc + choix.length * 0.25 + 0.35, lu = compteA !== undefined && t >= lu0 && t < finChoix ? Math.floor((t - lu0) / 1.1) % choix.length : -1;
 	return (
 		<AbsoluteFill>
 			<SonJeu t={revele} son="juste" />
@@ -23,11 +26,12 @@ export const Quiz: React.FC<{question: string; choix: string[]; bonne: number; r
 				<div style={{marginTop: 60, width: 920, display: 'flex', flexDirection: 'column', gap: 26}}>
 					{choix.map((c, i) => {
 						const k = ressort(t, dc + i * 0.25, 200, 15), estBonne = i === bonne, apres = t >= revele;
-						const fond = apres ? (estBonne ? 'linear-gradient(90deg,#16a34a,#22c55e)' : 'rgba(255,255,255,.08)') : 'rgba(255,255,255,.14)';
+						const allume = i === lu;
+						const fond = apres ? (estBonne ? 'linear-gradient(90deg,#16a34a,#22c55e)' : 'rgba(255,255,255,.08)') : allume ? '#fff' : 'rgba(255,255,255,.14)';
 						return (
-							<div key={i} style={{display: 'flex', alignItems: 'center', gap: 28, padding: '28px 34px', borderRadius: 30, background: fond, border: `3px solid ${apres && estBonne ? '#86efac' : 'rgba(255,255,255,.22)'}`, transform: `translateX(${(1 - k) * (i % 2 ? 120 : -120)}px) scale(${apres && estBonne ? 1 + 0.04 * Math.max(0, 1 - (t - revele) * 3) : 1})`, opacity: Math.min(1, k * 1.5) * (apres && !estBonne ? 0.45 : 1)}}>
-								<div style={{width: 78, height: 78, borderRadius: 22, background: apres && estBonne ? '#fff' : 'rgba(255,255,255,.2)', color: apres && estBonne ? '#16a34a' : '#fff', display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: 44}}>{apres && estBonne ? '✓' : LETTRES[i]}</div>
-								<div style={{fontWeight: 800, fontSize: 54, color: '#fff'}}>{c}</div>
+							<div key={i} style={{display: 'flex', alignItems: 'center', gap: 28, padding: '28px 34px', borderRadius: 30, background: fond, border: `3px solid ${apres && estBonne ? '#86efac' : 'rgba(255,255,255,.22)'}`, transform: `translateX(${(1 - k) * (i % 2 ? 120 : -120)}px) scale(${apres && estBonne ? 1 + 0.04 * Math.max(0, 1 - (t - revele) * 3) : allume ? 1.04 : 1})`, opacity: Math.min(1, k * 1.5) * (apres && !estBonne ? 0.45 : 1)}}>
+								<div style={{width: 78, height: 78, borderRadius: 22, background: apres && estBonne ? '#fff' : allume ? '#1a1033' : 'rgba(255,255,255,.2)', color: apres && estBonne ? '#16a34a' : '#fff', display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: 44}}>{apres && estBonne ? '✓' : LETTRES[i]}</div>
+								<div style={{fontWeight: 800, fontSize: 54, color: allume ? '#1a1033' : '#fff'}}>{c}</div>
 							</div>
 						);
 					})}

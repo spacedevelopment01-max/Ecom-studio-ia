@@ -9,7 +9,7 @@ surtout ceux-là, en les alternant. Les formats sont des composants prêts à re
 |---|---|---|---|
 | `dessin` | 🎨 Dessin animé | le style historique de Clap (dessins SVG, voir `dessin.md`) | `bas` |
 | `reel` | 🎞 Images réelles | la voix sur de vraies photos et vidéos libres de droits | `bas` |
-| `quiz` | ❓ Quiz et défis | 3 à 5 questions, compte à rebours, réponse | `bas` (ou `aucun`) |
+| `quiz` | ❓ Quiz et défis | 3 à 4 questions de 6 à 8 s, compte à rebours, réponse | `bas` (ou `aucun`) |
 | `histoire_ecran` | 📖 Histoire à l'écran | la phrase en gros au milieu, sur une vidéo apaisante | `centre` |
 | `sms` | 💬 Conversation SMS | une histoire en messages, personnages inventés | `aucun` |
 | `vraifaux` | ✅ Vrai ou faux ? | 3 à 5 affirmations étonnantes, la réponse après 3 s | `bas` (ou `aucun`) |
@@ -114,8 +114,10 @@ si la clé existe.
   Pixabay). **Des vidéos d'abord** : l'outil cherche des plans filmés (les plus longs et les verticaux en premier) et ne prend
   des photos que si Pixabay n'a pas de vidéo pour cette recherche. **Au moins la moitié des plans en vidéo** quand Pixabay en
   a : une suite de photos fait diaporama, de vrais plans filmés tiennent le spectateur. Les photos restent pour ce qu'aucune
-  vidéo ne montre (une époque ancienne, une œuvre, un objet précis : `--photo`). Une image par phrase environ, jamais la même
-  deux fois.
+  vidéo ne montre (une époque ancienne, une œuvre, un objet précis : `--photo`). **Une nouvelle image toutes les 1,5 à 2 s**
+  (depuis 3.17 : deux ou trois images par phrase, pas une seule ; un même plan filmé ne reste jamais plus de 2 s, sauf s'il
+  change vraiment en route), jamais la même deux fois ; un titre ou un chiffre qui arrive compte aussi comme un changement
+  (`recettes/dessin.md`).
 - **Regarde chaque image avant de l'utiliser** (lis le fichier ; pour une vidéo, sa planche `medias/apercus/<nom>.jpg` : trois
   images, au début, au milieu et à la fin) : une recherche ramène parfois une personne, un logo, un texte incrusté, une autre
   chose que le sujet, ou une image d'une autre époque. Pas de personne reconnaissable mise en scène de façon gênante. Une
@@ -129,16 +131,22 @@ si la clé existe.
   date, un lieu, un chiffre ; `<POV texte="tu es boulanger en 1789" />` pour le style POV.
 
 ## Ce que chaque format attend (les détails sont dans `moteur/src/formats/*.tsx`)
-- **L'ouverture d'un quiz ou d'un vrai ou faux (obligatoire)** : le premier plan est `<IntroQuiz total={N} theme="…" reflexion={3} />`,
-  **1,5 s au plus** (le temps de dire le défi) ; la première question suit avec `defi={{total: N, chances: …}}` (ou `pique`) :
-  le défi reste écrit en haut pendant qu'elle se pose, et `outils/verifier.py` refuse une première question après 1,5 s
-  (« Tu fais 5/5 ? »), où N est **le vrai nombre de questions** de la vidéo. La première phrase de la voix le dit avec ses mots,
-  sans détour, et rien d'autre : « Tu fais 5 sur 5 ? » (la règle « 3 secondes pour répondre » est écrite, pas dite) (variante permise : `defi="Personne ne fait"`, `defi="Tu tiens jusqu'à"`).
+- **L'ouverture d'un quiz ou d'un vrai ou faux (obligatoire)** : le premier plan est `<IntroQuiz total={N} theme="…" reflexion={3} />`
+  (« Tu fais 5/5 ? »), où N est **le vrai nombre de questions** de la vidéo, **1,5 s au plus** (le temps de dire le défi). La
+  première phrase de la voix le dit avec ses mots, sans détour, et rien d'autre : « Tu fais 5 sur 5 ? » (la règle « 3 secondes
+  pour répondre » est écrite, pas dite) (variante permise : `defi="Personne ne fait"`, `defi="Tu tiens jusqu'à"`). La première
+  question suit avec `defi={{total: N, chances: …}}` (ou `pique`) : le défi reste écrit en haut pendant qu'elle se pose, et
+  `outils/verifier.py` refuse une première question après 1,5 s.
   Jamais de pourcentage inventé (« 95 % des gens se trompent ») : seulement s'il vient d'une vraie source citée.
   **Sous le défi, ce qui pique (3.12)** : `chances={3}` (ou `{[3, 3, 2]}`, une valeur par question) affiche la vraie chance
   d'avoir tout bon au hasard (« Au hasard, tu as 0,4 % de chances d'avoir 5/5 »), écrite (la voix ne la dit pas) ;
   voir `recettes/accroche.md`, « L'orgueil, et la vérité ». Le contrôleur vérifie qu'elle est là, que N est juste et que la
   chance est exacte.
+- **Le tempo des jeux (depuis 3.17) : 6 à 8 s par question**, de la question posée à la réponse donnée : une question courte
+  (2 s au plus à dire), les réponses à l'écran (la voix ne les relit que si elles tiennent en un mot chacune), 3 s de compte à
+  rebours, la réponse en une phrase, et l'explication en quelques mots à l'écran (jamais un paragraphe dit). 4 questions
+  font environ 30 s : le palier `courte`. `outils/verifier.py` signale une question de plus de 9 s (10,5 s pour les 3
+  différences).
 - **Quiz** : `<Quiz numero question choix={[…]} bonne={index} reflexion={3} compteA={fin de la question dans le plan} explication="…" />`,
   puis `<FinQuiz />` (« Combien tu en as eu ? Dis-le en commentaire »). La voix lit la question, **se tait pendant le compte à
   rebours** (un `pauses.json` de `reflexion` + 0,5 s après chaque question, voir CLAUDE.md), puis donne la réponse. Le

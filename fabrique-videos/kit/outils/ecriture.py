@@ -19,12 +19,12 @@ from systeme import lire_texte
 
 # 18 caractères lus par seconde : mesuré sur 8 vraies voix (eleven_v4, après prepare.py, pauses ajoutées retirées : 15 à 21)
 PAR_SECONDE = 18
-LONGUEUR = {'tres_courte': (270, 450), 'courte': (540, 810), 'moyenne': (810, 1350), 'longue': (1620, 2160),
+LONGUEUR = {'tres_courte': (270, 450), 'courte': (360, 630), 'moyenne': (810, 1350), 'longue': (1620, 2160),
             'min3': (2160, 3240), 'min4': (3240, 4320), 'min5': (4320, 5400)}   # 2.97 : jusqu'à 5 minutes
 SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe')   # rien à lire : pas de relecture avant la voix
 DANGER = re.compile(r"(?i)\b(eau de javel|javel|ammoniaque|chlore|soude caustique|prise [ée]lectrique|fuite de gaz|bouteille de gaz|"
                     r"vinaigre et (du )?bicarbonate dans une bouteille ferm[ée]e|m[ée]langer? (des|deux) produits)\b")
-NOM_DUREE = {'tres_courte': '15 à 25 s', 'courte': '30 à 45 s', 'moyenne': '45 à 75 s', 'longue': '1 min 30 à 2 min',
+NOM_DUREE = {'tres_courte': '15 à 25 s', 'courte': '20 à 35 s', 'moyenne': '45 à 75 s', 'longue': '1 min 30 à 2 min',
              'min3': '2 à 3 min', 'min4': '3 à 4 min', 'min5': '4 à 5 min'}
 INTERDIT_DEBUT = re.compile(r"(?i)^\W*(bonjour|bonsoir|salut|hello|coucou|bienvenue|aujourd'?hui|dans cette vid[ée]o|"
                             r"le saviez-vous|saviez-vous|savais-tu|tu savais|attends? la fin|reste jusqu'à la fin|abonne|voici|voilà)")

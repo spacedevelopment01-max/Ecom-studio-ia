@@ -106,7 +106,7 @@ describe("les règles", () => {
     writeFileSync(join(d, "etat.json"), JSON.stringify({ videos: { a: sans(v.a), b: sans(v.b), c: v.c, d: v.d } }));
     const B = bilan(d);
     expect(B.tranches).toEqual([]);
-    expect(B.regles).toContain("Sur cette chaîne, les vidéos courtes (30 à 45 s) gardent 78 % des gens contre 52 % pour les vidéos moyennes (45 à 75 s), sur 2 vidéos de chaque côté : reste court.");
+    expect(B.regles).toContain("Sur cette chaîne, les vidéos courtes (20 à 35 s) gardent 78 % des gens contre 52 % pour les vidéos moyennes (45 à 75 s), sur 2 vidéos de chaque côté : reste court.");
   });
   it("aucune règle sous 3 vidéos notées, même avec un grand écart", () => {
     const v = ETAT.videos;

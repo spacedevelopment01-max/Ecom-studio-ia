@@ -897,7 +897,7 @@ const TONS = [['tout_public', 'Tout public', 'Aucun gros mot, regardable en fami
 const STYLES = CLAP_STYLES.map((x) => x.slice());
 const IMAGE_STYLE = new Set([...CLAP_STYLES.map((x) => x[0]), 'corps3d']);
 const IMAGES_REELLES = ['reel', 'histoire_ecran', 'top', 'avantapres', 'expression', 'pov'];
-const DUREES = [['tres_courte', 'Très courte', '15 à 25 s', 20], ['courte', 'Courte', '30 à 45 s', 38], ['moyenne', 'Moyenne', '45 à 75 s', 60], ['longue', 'Longue', '1 min 30 à 2 min', 105], ['min3', '3 minutes', '2 à 3 min', 150], ['min4', '4 minutes', '3 à 4 min', 210], ['min5', '5 minutes', '4 à 5 min', 270]];
+const DUREES = [['tres_courte', 'Très courte', '15 à 25 s', 20], ['courte', 'Courte', '20 à 35 s', 28], ['moyenne', 'Moyenne', '45 à 75 s', 60], ['longue', 'Longue', '1 min 30 à 2 min', 105], ['min3', '3 minutes', '2 à 3 min', 150], ['min4', '4 minutes', '3 à 4 min', 210], ['min5', '5 minutes', '4 à 5 min', 270]];
 // 2.97 : au-delà de 3 minutes, ce n'est plus un Short sur YouTube (vidéo normale), et Instagram la montre moins aux nouveaux spectateurs
 const DUREES_LONGUES = ['min4', 'min5'];
 const NOTE_DUREES_LONGUES = 'À 4 et 5 minutes, ta vidéo n’est plus un Short sur YouTube (elle y devient une vidéo normale), Instagram la montre moins à ceux qui ne te suivent pas encore, et sa voix est plus longue à fabriquer. Sur TikTok, rien ne change.';

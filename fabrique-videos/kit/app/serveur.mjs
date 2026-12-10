@@ -698,7 +698,7 @@ const cleDuree = (t) => t.type === 'payer_voix' && voixGratuite(t.compte) ? (t.m
 	: t.type === 'troupe_voix' ? (troupeCree(t) ? 'troupe_voix:creation' : 'troupe_voix')
 	: t.type === 'moteur' ? (t.essai ? 'reparation:essai' : 'reparation') : t.type;
 // la durée de chaque palier de vidéo (secondes, le milieu du palier), et la part du travail qui grandit avec la vidéo
-const SECONDES_PALIER = {tres_courte: 20, courte: 38, moyenne: 60, longue: 105, min3: 150, min4: 210, min5: 270};
+const SECONDES_PALIER = {tres_courte: 20, courte: 28, moyenne: 60, longue: 105, min3: 150, min4: 210, min5: 270};
 const PART_VARIABLE = {nouvelle_video: 0.4, choisir_accroche: 0.4, payer_voix: 0.75, 'payer_voix:gratuite': 0.85, monter: 0.6, corriger: 0.5, controle: 0.5, traduire: 0.6};
 // les travaux faits surtout par l'ordinateur (voix, montage) : leur rythme n'est pas celui de l'écriture
 const RYTHME_CALCUL = new Set(['payer_voix', 'payer_voix:gratuite', 'monter', 'corriger', 'controle', 'compilation', 'autre_musique', 'reparation', 'reparation:essai', 'verifier_kit']);

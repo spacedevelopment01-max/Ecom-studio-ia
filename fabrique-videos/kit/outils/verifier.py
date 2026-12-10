@@ -17,12 +17,14 @@ import juge_accroches as JA
 RACINE = systeme.RACINE; M = RACINE / 'moteur'
 # 2.97 : jusqu'à 5 minutes. « longue » est passée à 1 min 30 à 2 min, mais une vidéo écrite avant (jusqu'à 3 min) passe encore :
 # la longueur d'un nouveau texte est tenue avant la voix par ecriture.py
-DUREES = {'tres_courte': (12, 30), 'courte': (25, 52), 'moyenne': (40, 82), 'longue': (80, 185),
+# 3.17 : « courte » (le format par défaut) passe à 20 à 35 s ; une vidéo faite avant garde 30 à 45 s (DUREES_AVANT_317)
+DUREES = {'tres_courte': (12, 30), 'courte': (17, 40), 'moyenne': (40, 82), 'longue': (80, 185),
           'min3': (110, 190), 'min4': (170, 250), 'min5': (230, 310)}
+DUREES_AVANT_317 = {'courte': (25, 52)}
 LONGUES = ('min4', 'min5')   # plus de 3 minutes, choisies par l'utilisateur : une vidéo normale sur YouTube, pas un Short
 SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe')   # styles toujours sans voix (rien à lire : pas de contrôle de voix ni d'écriture)
 JEUX = ('quiz', 'vraifaux', 'emojis', 'preferes', 'duel', 'intrus')
-NOM_DUREE = {'tres_courte': '15 à 25 s', 'courte': '30 à 45 s', 'moyenne': '45 à 75 s', 'longue': '1 min 30 à 2 min',
+NOM_DUREE = {'tres_courte': '15 à 25 s', 'courte': '20 à 35 s', 'moyenne': '45 à 75 s', 'longue': '1 min 30 à 2 min',
              'min3': '2 à 3 min', 'min4': '3 à 4 min', 'min5': '4 à 5 min'}
 
 def ff(*a, sortie=True):
@@ -88,7 +90,59 @@ def verifier_pauses(d, style, P):
             P.append({'gravite': 'bloquant', 'quoi': 'la voix parle pendant la pause prévue pour répondre', 'moment': mmss(p['t'])})
     return pauses
 
-def verifier_image(V, P, sombre=False):
+# 3.17 (règle du propriétaire : « quelque chose change à l'image toutes les 1,5 à 2 s ») : une image presque figée gêne dès
+# 3 s (avant : 6 s), et un passage de plus de 3,5 s sans rien de nouveau à l'image (ni nouveau plan, ni élément qui arrive,
+# ni mouvement qui change vraiment l'image) est à corriger. Les sous-titres ne comptent pas (ils changent à chaque mot), ni les
+# temps de réponse des jeux (le compte à rebours), ni les styles calculés qui bougent sans cesse.
+FIGEE_MAX = 3.0
+RYTHME_MAX = 3.5
+RYTHME_VISE = (1.5, 2.0)
+RYTHME_SANS = SANS_VOIX + ('fondhypnotique',)
+BANDE_SOUS_TITRES = {'bas': (0.70, 0.88), 'petit': (0.81, 0.92)}
+
+def changements(F, R, grand=0.12, pop=0.012):
+    """Les moments où quelque chose de nouveau arrive à l'image : un plan qui change, un élément qui apparaît, ou un mouvement
+    qui a changé plus de 12 % de l'image depuis le dernier changement. Mesuré sur les démonstrations du site : un dessin animé
+    bien rythmé change toutes les 0,7 s en moyenne ; un plan réel de 4 s sur le même paysage n'a aucun changement."""
+    a, t = 0, []
+    for j in range(2, len(F)):
+        if (np.abs(F[j] - F[a]) > 25).mean() > grand or (np.abs(F[j] - F[j - 2]) > 40).mean() > pop:
+            if not t or j / R - t[-1] >= 0.4: t.append(j / R)
+            a = j
+    return t
+
+def trous_rythme(t, duree, pauses=()):
+    """Les passages sans changement [(début, longueur)], hors temps de réponse des jeux (pauses)."""
+    bornes = [0.0] + list(t) + [duree]
+    out = []
+    for a, b in zip(bornes, bornes[1:]):
+        libre = b - a
+        for p in pauses:
+            x, y = max(a, p['t']), min(b, p['t'] + p['duree'] + 0.5)
+            if y > x: libre -= (y - x)
+        if libre > RYTHME_MAX: out.append((a, b - a))
+    return out
+
+def verifier_rythme(V, style, cfg, pauses, P):
+    if style in RYTHME_SANS: return
+    mode = 'petit' if cfg.get('sousTitresTaille') == 'petit' else cfg.get('sousTitres', 'bas')
+    if mode == 'centre': return   # la phrase en grand au centre est l'image elle-même
+    W, H, R = 72, 128, 10
+    F = np.frombuffer(systeme.images_grises(['-i', V], W, H, R), dtype=np.uint8).reshape(-1, H, W).astype(np.float32)
+    if len(F) < 3: return
+    if mode in BANDE_SOUS_TITRES:
+        a, b = BANDE_SOUS_TITRES[mode]; F[:, int(H * a):int(H * b), :] = 0
+    t = changements(F, R)
+    trous = trous_rythme(t, len(F) / R, pauses)
+    for debut, n in trous[:4]:
+        P.append({'gravite': 'a_corriger', 'moment': mmss(debut), 'quoi': f'rien de nouveau à l’image pendant {mmss(n)} : il faut un changement '
+                  f'toutes les {RYTHME_VISE[0]:.1f} à {RYTHME_VISE[1]:.0f} s (un autre plan, un élément qui arrive, un zoom marqué, un détail montré de près)'.replace('.', ',')})
+    if len(trous) > 4: P.append({'gravite': 'a_corriger', 'quoi': f'et {len(trous) - 4} autres passages de plus de {mmss(RYTHME_MAX)} sans rien de nouveau à l’image'})
+    moy = (len(F) / R) / max(1, len(t))
+    if not trous and moy > 2.5:
+        P.append({'gravite': 'a_regarder', 'quoi': f'image peu rythmée : un changement toutes les {mmss(moy)} en moyenne (visé : 1,5 à 2 s)'})
+
+def verifier_image(V, P, sombre=False, figee=FIGEE_MAX, pauses=()):
     """sombre : un fond noir voulu (style illusion) ; une image n'est alors « vide » que si rien ne s'y voit."""
     W, H, R = 36, 64, 4
     brut = systeme.images_grises(['-i', V], W, H, R)
@@ -111,7 +165,8 @@ def verifier_image(V, P, sombre=False):
         if diff[i] < 0.6:
             j = i
             while j < len(diff) and diff[j] < 0.6: j += 1
-            if (j - i) / R >= 6: P.append({'gravite': 'a_regarder', 'quoi': f'image presque figée pendant {mmss((j - i) / R)} (rien ne bouge)', 'moment': mmss(i / R)})
+            libre = (j - i) / R - sum(max(0, min(j / R, p['t'] + p['duree'] + 0.5) - max(i / R, p['t'])) for p in pauses)   # le temps de répondre ne compte pas
+            if libre >= figee: P.append({'gravite': 'a_corriger' if figee < 6 else 'a_regarder', 'quoi': f'image presque figée pendant {mmss((j - i) / R)} (rien ne bouge)', 'moment': mmss(i / R)})
             i = j
         else: i += 1
 
@@ -324,6 +379,32 @@ def premiere_question(plans):
     fin = plans.find('\n', q.start())
     return float(debuts[-1].group(1)), plans[q.start():fin if fin > 0 else None]
 
+# 3.17 (règle du propriétaire) : 6 à 8 s par question dans un jeu, de la question posée à la réponse donnée (la recherche d'une
+# grille de différences peut aller jusqu'à 10 s). Les vidéos faites avant 3.17 gardent leur rythme (refaire coûterait une voix).
+DATE_317 = '2026-12-10'
+QUESTION_VISEE = (6, 8)
+PLAN_TUPLE = re.compile(r'\[\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*\(\)\s*=>')
+
+def durees_questions(plans):
+    """[(début, durée, format)] de chaque plan de question d'un jeu, d'après plans.tsx"""
+    m = list(PLAN_TUPLE.finditer(plans or ''))
+    out = []
+    for i, x in enumerate(m):
+        bout = plans[x.end():m[i + 1].start() if i + 1 < len(m) else None]
+        q = QUESTION_JEU.search(bout)
+        if q: out.append((float(x.group(1)), float(x.group(2)) - float(x.group(1)), q.group(1)))
+    return out
+
+def verifier_tempo_jeu(style, plans, v, P):
+    if style not in INTRO_JEU or not plans or str(v.get('cree') or '') < DATE_317: return
+    for debut, n, fmt in durees_questions(plans):
+        haut = 10.5 if fmt == 'Differences' else QUESTION_VISEE[1] + 1
+        if n > haut:
+            P.append({'gravite': 'a_corriger', 'moment': mmss(debut), 'quoi': f'une question dure {mmss(n)} : {QUESTION_VISEE[0]} à {QUESTION_VISEE[1]} s visées '
+                      '(question courte, compte à rebours de 3 s, réponse en une phrase, explication de quelques mots à l’écran)'})
+        elif n < QUESTION_VISEE[0] - 1:
+            P.append({'gravite': 'a_regarder', 'moment': mmss(debut), 'quoi': f'une question ne dure que {mmss(n)} : le spectateur a-t-il le temps de lire et de répondre ?'})
+
 def verifier_premiere_question(style, plans, P):
     if style not in INTRO_JEU or not plans: return
     t, q = premiere_question(plans)
@@ -421,6 +502,7 @@ def verifier_style(c, v, d, style, P):
         elif m and int(m.group(1)) != n: P.append({'gravite': 'a_corriger', 'quoi': f"l'ouverture annonce {m.group(1)} manches, la vidéo en a {n}"})
     verifier_pique(style, plans, texte, P)
     verifier_premiere_question(style, plans, P)
+    verifier_tempo_jeu(style, plans, v, P)
     # aucun pourcentage inventé dans les jeux (jamais de votes ; ailleurs, seulement d'une vraie source citée) ; la vraie chance
     # au hasard (« 0,4 % de chances », calculée et contrôlée par verifier_pique) est permise
     if style in JEUX:
@@ -482,7 +564,8 @@ def main():
     duree = systeme.duree(V)
     voulu = 'courte' if style == 'illusion' else (v.get('duree') or e.get('duree_videos'))   # une illusion fait toujours 35 à 50 s
     if style == 'decoupe': voulu = (lire_json(d / 'physique.json', {}) or {}).get('palier') or voulu   # la découpe : le palier du calcul (au plus « moyenne »)
-    if voulu in DUREES and not (DUREES[voulu][0] <= duree <= DUREES[voulu][1]):
+    bornes = DUREES_AVANT_317.get(voulu) if str(v.get('cree') or '') < DATE_317 and voulu in DUREES_AVANT_317 else DUREES.get(voulu)
+    if bornes and not (bornes[0] <= duree <= bornes[1]):
         P.append({'gravite': 'a_corriger', 'quoi': f'la vidéo dure {mmss(duree)} alors que la durée choisie est {NOM_DUREE[voulu]}'})
     if duree > 310: P.append({'gravite': 'bloquant', 'quoi': f'la vidéo dure {mmss(duree)} : plus de 5 min, la durée la plus longue de Clap'})
     elif duree > 190 and voulu not in LONGUES:
@@ -504,7 +587,9 @@ def main():
     except SystemExit: pass
     except Exception as x: P.append({'gravite': 'a_regarder', 'quoi': f'écriture : relecture automatique impossible ({x})'})
     pauses = verifier_pauses(d, style, P)
-    verifier_image(V, P, sombre=(style == 'illusion'))
+    # une vidéo à lire (SMS) ou calculée garde son temps de lecture : image figée seulement au-delà de 6 s
+    verifier_image(V, P, sombre=(style == 'illusion'), figee=6 if (style in RYTHME_SANS or v.get('sans_voix')) else FIGEE_MAX, pauses=pauses)
+    if not v.get('sans_voix'): verifier_rythme(V, style, lire_json(d / 'config.json', {}) or {}, pauses, P)
     verifier_debut(V, d, v, style, P)
     verifier_son(V, pauses, P)
     verifier_textes(v, P)

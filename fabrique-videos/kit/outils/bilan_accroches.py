@@ -34,7 +34,7 @@ MIN_GROUPE = 2     # vidéos (avec ce chiffre) dans un groupe pour qu'il compte 
 ECART = 8          # points d'écart (de « reste », sinon de « fin ») entre le meilleur et le moins bon groupe
 
 PALIERS = ['tres_courte', 'courte', 'moyenne', 'longue', 'min3', 'min4', 'min5']
-NOM_PALIER = {'tres_courte': 'très courtes (15 à 25 s)', 'courte': 'courtes (30 à 45 s)', 'moyenne': 'moyennes (45 à 75 s)',
+NOM_PALIER = {'tres_courte': 'très courtes (15 à 25 s)', 'courte': 'courtes (20 à 35 s)', 'moyenne': 'moyennes (45 à 75 s)',
               'longue': 'longues (1 min 30 à 2 min)', 'min3': 'de 2 à 3 min', 'min4': 'de 3 à 4 min', 'min5': 'de 4 à 5 min'}
 TRANCHES = [(0, 20, 'moins_20', 'de moins de 20 s'), (20, 35, '20_35', 'de 20 à 35 s'), (35, 60, '35_60', 'de 35 à 60 s'),
             (60, 120, '1_2min', 'de 1 à 2 min'), (120, 180, '2_3min', 'de 2 à 3 min'), (180, 10 ** 9, 'plus_3min', 'de plus de 3 min')]

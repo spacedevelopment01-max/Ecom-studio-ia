@@ -17,7 +17,7 @@ Composants : `moteur/src/formats/dessinvie.tsx`. Exemple complet : `exemples/sty
   personne ne lui a jamais appris »), pendant que le dessin vedette est **déjà à moitié tracé à l'image 0**.
 - **Le rythme** : un dessin par phrase ou par deux phrases (4 à 6 s). Une relance aux deux tiers (« Et voici le plus fou… »),
   souvent sur une page qui change de papier (la nuit, le kraft). La chute reprend le mot de l'accroche et boucle.
-- **Durée** : `courte` (30 à 45 s) ; `moyenne` pour une histoire en deux temps. Au-delà, le tracé lasse.
+- **Durée** : `courte` (20 à 35 s) ; `moyenne` pour une histoire en deux temps. Au-delà, le tracé lasse.
 
 ## Monter les plans (`import {PageDv, DessinDv, …} from '../formats/dessinvie'`)
 

@@ -95,7 +95,7 @@ tu retiens ta respiration », 36 s) et `modules/3d/exemple-corps-config.json`. L
   chémorécepteurs du bulbe ». Le mot savant peut s'afficher sur une étiquette (« CO₂ »), jamais seul dans la voix.
 - Faits vérifiés dans au moins 2 sources sérieuses (revues, universités, encyclopédies médicales) ; « environ » quand ça
   varie d'une personne à l'autre ; ce qui n'est pas sûr disparaît.
-- Durée : `courte` (30 à 45 s), jamais `longue` (le calcul 3D est long). Ambiance de musique `science` (ou `reveuse`).
+- Durée : `courte` (20 à 35 s), jamais `longue` (le calcul 3D est long). Ambiance de musique `science` (ou `reveuse`).
 
 ## Monter (les briques de `corps.tsx`)
 

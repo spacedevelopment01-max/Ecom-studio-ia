@@ -24,7 +24,7 @@ describe("les sept durées, jusqu'à 5 minutes", () => {
   const DUREES = new Function(P.slice(P.indexOf("const DUREES = "), P.indexOf("const NOTE_DUREES_LONGUES")) + "return [DUREES, DUREES_LONGUES];")();
   it("la page les propose dans l'ordre, avec leur temps et des secondes qui montent", () => {
     expect(DUREES[0].map((d: string[]) => d[0])).toEqual(IDS);
-    expect(DUREES[0].map((d: string[]) => d[2])).toEqual(["15 à 25 s", "30 à 45 s", "45 à 75 s", "1 min 30 à 2 min", "2 à 3 min", "3 à 4 min", "4 à 5 min"]);
+    expect(DUREES[0].map((d: string[]) => d[2])).toEqual(["15 à 25 s", "20 à 35 s", "45 à 75 s", "1 min 30 à 2 min", "2 à 3 min", "3 à 4 min", "4 à 5 min"]);
     const sec = DUREES[0].map((d: number[]) => d[3]);
     expect(sec).toEqual([...sec].sort((a, b) => a - b));
     expect(DUREES[1]).toEqual(["min4", "min5"]);

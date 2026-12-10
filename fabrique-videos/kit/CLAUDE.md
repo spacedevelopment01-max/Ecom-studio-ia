@@ -239,7 +239,8 @@ montage direct. À `nouvelle_video`, les 3 accroches sont 3 propositions (règle
 Quand Clap est ouvert (son icône ou « Lancer Clap »), **chaque vidéo montée est contrôlée avant d'être montrée comme prête ou
 publiée** (la case « Contrôlée » du plateau). Tu n'as rien à lancer : le chef d'orchestre s'en charge dès qu'aucune demande n'attend.
 1. `outils/verifier.py --compte <compte> --video <id>` (gratuit, sans IA) : durée choisie, voix complète par rapport à
-   `texte.txt`, silences des pauses, première image, écran noir, image figée, son, textes de publication, ouverture des quiz.
+   `texte.txt`, silences des pauses, première image, écran noir, image figée (3 s), rythme de l'image (un changement toutes
+   les 1,5 à 2 s ; plus de 3,5 s sans rien de nouveau est à corriger), son, textes de publication, ouverture des quiz.
    Il prépare aussi `controle/planche-<n>.jpg` : une image par seconde, avec le temps écrit dessus.
 2. Un second Claude, qui n'a pas fabriqué la vidéo, la relit (faits revérifiés sur le web, planches image par image, quiz,
    fautes, goûts, règle propre au sujet de la vidéo) et écrit `relecture.json`. Il est indulgent : seules les vraies fautes bloquent ; après une correction, il vérifie seulement
@@ -384,7 +385,8 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
   nombre de caractères dans `texte_joue.txt` (sans les crochets ; chaque seconde de `pauses.json` en retire 18), et vérifie
   la durée réelle après `prepare.py` (`minutage.json`).
   - `tres_courte` : 15 à 25 s (270 à 450 caractères). Une seule info, l'accroche et la chute, aucune relance.
-  - `courte` : 30 à 45 s (540 à 810 caractères). Le format par défaut.
+  - `courte` : 20 à 35 s (360 à 630 caractères). Le format par défaut (depuis 3.17 ; avant, 30 à 45 s : les vidéos qui
+    cartonnent sont courtes, et une vidéo courte se regarde plus souvent jusqu'au bout). Un jeu : 6 à 8 s par question.
   - `moyenne` : 45 à 75 s (810 à 1350 caractères). Deux ou trois relances.
   - `longue` : 1 min 30 à 2 min (1620 à 2160 caractères). Une histoire en parties, une relance toutes les 15 s.
   - `min3` : 2 à 3 min (2160 à 3240 caractères). Même logique ; jamais plus de 3 min (la limite de YouTube Shorts).
@@ -426,6 +428,8 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
 2. Écris `<dossier>/plans.tsx` : une suite de plans `Plan` (voir `moteur/src/scene.tsx`) calés sur `phrases.txt`, avec les
    dessins de `moteur/src/dessins.tsx` et `moteur/src/commun.tsx`, et de nouveaux dessins SVG si besoin (dans le fichier
    de la vidéo). Exporte `PLANS: [debut, fin, Composant][]`. Imports : `../scene`, `../dessins`, `../commun`.
+   **Quelque chose change à l'image toutes les 1,5 à 2 s** (depuis 3.17, `recettes/dessin.md`) : un nouveau plan, un élément
+   qui arrive, un détail de près ; jamais une image qui reste plus de 2 s sans rien de nouveau (sauf le temps de répondre d'un jeu).
    Les exemples complets de `exemples/` montrent comment faire.
    **Si le style n'est pas `dessin`** : utilise les formats de `moteur/src/formats/` (import `../formats`) et de vraies images
    (`outils/medias.py`), comme le montre `exemples/styles/vitrine.tsx`, et mets `"sousTitres"` dans `config.json` selon le

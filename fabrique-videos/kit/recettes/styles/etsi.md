@@ -20,7 +20,7 @@ Composants : `moteur/src/formats/etsi.tsx`. Exemple complet : `exemples/styles/e
   Le plus gros bouleversement aux deux tiers.
 - **La chute** : on revient à l'image du début (la Terre et la Lune comme au départ), avec une phrase qui boucle (« Ce
   soir, elle est encore là »), ou le fait vrai le plus étonnant découvert en chemin. Jamais « il ne se passerait rien ».
-- **Durée** : 30 à 45 s (`courte`), 45 à 75 s si la question a beaucoup de conséquences.
+- **Durée** : 20 à 35 s (`courte`), 45 à 75 s si la question a beaucoup de conséquences.
 
 ## Monter les plans (`import {PlanEtsi, Terre, Lune, …} from '../formats'`)
 
