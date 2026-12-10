@@ -3,6 +3,9 @@
 - Format 1080 × 1920, 30 images par seconde. Les sous-titres occupent la bande y ≈ 1400–1510 (1290–1510 sur deux lignes, depuis 3.17) : **les personnages et objets
   importants restent au-dessus (y < 1350) ou nettement en dessous**. Les grands titres : `T(t, debut, 'TEXTE', taille, couleur, y)`
   avec y = 400 puis 560 ; taille ≤ 100 pour plus de 18 lettres (sinon le titre déborde).
+- **Un mot écrit à l'image s'écrit pareil dans `texte.txt`** (accents, majuscules, orthographe d'un nom étranger) : les
+  sous-titres viennent de `texte.txt`, et deux orthographes du même mot à l'écran (« Tamám Shud » sur l'image, « Tamam
+  Shud » en sous-titre) se voient comme une faute. Une prononciation se corrige dans `texte_joue.txt` seulement.
 - **Ce que les applications cachent** (depuis 3.17) : en haut, leurs onglets (« Abonnements · Pour toi ») jusqu'à y ≈ 180 :
   tout texte qui compte commence à y ≥ 190 ; à droite, leurs boutons (j'aime, commentaires, partage) au-delà de x ≈ 940, entre
   y ≈ 900 et 1650 ; en bas, le nom de la chaîne et la légende sous y ≈ 1520. Un écran vide à la place d'une image (une cellule

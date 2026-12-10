@@ -17,6 +17,13 @@ une personne, jamais de violence, jamais de sang**. Composants : `moteur/src/for
 - **L'accroche (2 premières secondes)** : le plus inquiétant d'abord, en une phrase concrète (« Trois gardiens de phare se
   sont volatilisés, et on ne les a jamais retrouvés. »). Jamais la date ou le lieu d'abord : ils viennent juste après. Le
   titre à l'écran (`titre` + `italique`) intrigue sans tout dire.
+- **Les pièces les plus fortes de l'affaire** (essai « Peur ») : avant d'écrire, liste les 3 éléments les plus troublants
+  d'après tes sources (un code jamais déchiffré, une cause de mort inconnue, un indice qui mène quelque part) : la vidéo
+  en contient au moins 2, le plus fort aux deux tiers. Ce que le verrou promet (« on sait peut-être qui il était ») se
+  donne avant la fin, avec la prudence de `recettes/faits.md` ; une promesse non tenue fait partir le spectateur déçu.
+- **Le moment et la lumière vrais** : la nuit est l'ambiance du style, mais quand les faits disent un moment (découvert à
+  l'aube, un matin de brume), dessine ce moment-là (`ciel="brume"`, lumière basse et froide du petit matin) : jamais
+  une image qui contredit les faits.
 - **Le rythme** : des phrases courtes, au passé ou au présent, des silences (les points), des détails des sens (le froid, le
   bruit qui manque, la lumière éteinte). Les dates s'affichent (`date`, tapée à la machine). Une relance toutes les 8 à
   12 s (« Personne ne l'attend. »). Le détail le plus troublant aux deux tiers.
@@ -39,6 +46,13 @@ une personne, jamais de violence, jamais de sang**. Composants : `moteur/src/for
   `ombre`), `MaisonPeur` (`fenetre`, `porte`, `allumee`, `ombre`), `ArbresMorts` (`yeux` = deux yeux s'allument entre les
   arbres), `RoutePeur` (lampadaire qui grésille), `Cimetiere`, `HorlogePeur`, `TablePeur` (repas resté là, bougie),
   `Empreintes` (pas qui apparaissent un à un), `BateauPeur`, `VaguePeur` (une vague énorme qui se brise), `Corbeaux`, `LunePeur`.
+- **L'image 0 se comprend sans la voix** : l'objet de l'accroche doit être reconnaissable au premier coup d'œil (une
+  étiquette arrachée a ses fils qui pendent et la marque des ciseaux ; un simple rectangle en pointillés ne se comprend
+  pas). Les sous-titres montrent la voix mot à mot : la première phrase commence par un mot fort, jamais par « Sur »
+  ou « Dans » seul à l'écran.
+- **Une vraie pièce d'archive** (histoire vraie) : un document ou un objet du domaine public (un papier, une lettre, la
+  une d'un journal d'époque, jamais une personne ni un corps) se montre en grand avec `<Media>` et
+  `outils/medias.py --commons` ; c'est souvent l'image la plus forte de la vidéo.
 - Un lieu qui manque (une église, un pont, une mine, un hôtel) se dessine dans `plans.tsx` en silhouettes noires
   (`#070a12`), une seule source de lumière chaude (fenêtre, lanterne), un reflet froid de lune. Jamais de personnage :
   une ombre floue derrière une fenêtre (`ombre`) suffit, et elle doit rester ambiguë.

@@ -90,6 +90,8 @@ export const PlanPeur: React.FC<{ciel?: AmbiancePeur; titre?: string; italique?:
 	const ecl = eclairs.reduce((a, e) => Math.max(a, t >= e && t < e + 0.5 ? (1 - (t - e) / 0.5) * (Math.sin((t - e) * 60) > -0.3 ? 1 : 0.3) : 0), 0);
 	const debutPlan = tv - t, longueur = 24;
 	const kt = entreA(t, titreDebut, titreDebut + 1.2), km = entreA(t, mentionDebut, mentionDebut + 0.6);
+	// la date se lit sur un téléphone : 44 au plus, plus petite seulement si elle est longue (elle tient sur une ligne de 940)
+	const tailleDate = date ? Math.min(44, Math.floor(940 / (date.length * 0.78))) : 44;
 	const nd = date ? Math.floor(entreA(t, titreDebut + 0.2, titreDebut + 0.2 + date.length * 0.05, 0, date.length + 1, Easing.linear)) : 0;
 	return (
 		<AbsoluteFill style={{background: c0, overflow: 'hidden'}}>
@@ -109,15 +111,15 @@ export const PlanPeur: React.FC<{ciel?: AmbiancePeur; titre?: string; italique?:
 			<AbsoluteFill style={{background: 'radial-gradient(1250px 1250px at 50% 47%, rgba(0,0,0,0) 40%, rgba(0,0,0,.78) 100%)'}} />
 			<Grain />
 			{val(noir, t, 0) > 0 && <AbsoluteFill style={{background: '#000', opacity: val(noir, t, 0, 0.6)}} />}
-			{date && <AbsoluteFill style={{alignItems: 'center', paddingTop: 190, pointerEvents: 'none'}}><div style={{fontFamily: INSTRUMENT, fontWeight: 700, fontSize: 32, letterSpacing: 7, color: '#9fb0d0', textTransform: 'uppercase'}}>{date.slice(0, nd)}<span style={{opacity: nd <= date.length && Math.sin(t * 12) > 0 ? 1 : 0}}>▍</span></div></AbsoluteFill>}
+			{date && <AbsoluteFill style={{alignItems: 'center', paddingTop: 190, pointerEvents: 'none'}}><div style={{fontFamily: INSTRUMENT, fontWeight: 700, fontSize: tailleDate, letterSpacing: tailleDate * 0.14, color: '#b4c2dd', textTransform: 'uppercase', whiteSpace: 'nowrap', textShadow: '0 2px 10px #000'}}>{date.slice(0, nd)}<span style={{opacity: nd <= date.length && Math.sin(t * 12) > 0 ? 1 : 0}}>▍</span></div></AbsoluteFill>}
 			{titre && (
-				<AbsoluteFill style={{alignItems: 'center', paddingTop: date ? 250 : 190, pointerEvents: 'none'}}>
+				<AbsoluteFill style={{alignItems: 'center', paddingTop: date ? 264 : 190, pointerEvents: 'none'}}>
 					<div style={{width: 900, textAlign: 'center', fontFamily: CALADEA, fontWeight: 700, fontSize: 76, lineHeight: 1.06, color: '#e9ecf5', opacity: kt, filter: `blur(${(1 - kt) * 10}px)`, letterSpacing: (1 - kt) * 6, textShadow: '0 0 30px rgba(160,180,255,.25), 0 4px 12px #000'}}>
 						{insec(titre)}{italique && <><br /><em style={{fontStyle: 'italic', color: '#c9d2ea'}}>{insec(italique)}</em></>}
 					</div>
 				</AbsoluteFill>
 			)}
-			{mention && <AbsoluteFill style={{alignItems: 'center', paddingTop: (date ? 60 : 0) + (titre ? (italique ? 410 : 330) : 190), pointerEvents: 'none'}}><div style={{opacity: km, transform: `scale(${0.9 + 0.1 * km})`, fontFamily: INSTRUMENT, fontWeight: 700, fontSize: 28, letterSpacing: 5, color: '#ff8f7a', textTransform: 'uppercase', border: '2px solid #ff8f7a88', borderRadius: 10, padding: '8px 22px', background: 'rgba(0,0,0,.35)'}}>{mention}</div></AbsoluteFill>}
+			{mention && <AbsoluteFill style={{alignItems: 'center', paddingTop: (date ? 74 : 0) + (titre ? (italique ? 410 : 330) : 190), pointerEvents: 'none'}}><div style={{opacity: km, transform: `scale(${0.9 + 0.1 * km})`, fontFamily: INSTRUMENT, fontWeight: 700, fontSize: 34, letterSpacing: 5, color: '#ff8f7a', textTransform: 'uppercase', border: '2px solid #ff8f7a88', borderRadius: 10, padding: '8px 22px', background: 'rgba(0,0,0,.35)'}}>{mention}</div></AbsoluteFill>}
 			{sousTitres && <SousTitresPeur />}
 		</AbsoluteFill>
 	);

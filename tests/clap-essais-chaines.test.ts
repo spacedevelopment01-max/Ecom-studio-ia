@@ -297,3 +297,48 @@ describe("Après les essais « Et si… », « De chaque pays » et « Dossier �
     expect(lire("CLAUDE.md")).toContain("**Un style de la chaîne qui ne va avec aucun de ses sujets**");
   });
 });
+
+describe("Après l'essai « Peur »", () => {
+  it("les bruitages lisent les plans faits depuis une liste de temps, et s'arrêtent avec leur image", () => {
+    const r = PY(String.raw`
+import sys, tempfile, pathlib
+sys.path.insert(0, 'outils'); import bruitages as b
+d = pathlib.Path(tempfile.mkdtemp())
+(d / 'plans.tsx').write_text("export const TL: [number, number][] = [\n\t[0, 3.84], [3.84, 5.5], [15.13, 19.13],\n];\nconst S = [];\nexport const PLANS = TL.map(([a, b], i) => [a, b, S[i]]);\n")
+P = b.bornes_plans(d); print(len(P), b.fin_du_plan(15.2, P))
+`);
+    expect(r.trim()).toBe("3 19.13");
+    expect(lire("outils/bruitages.py")).toContain("les sons ne seront pas coupés à la fin de leur image");
+  });
+  it("le juge des accroches respecte la recette du style", () => {
+    expect(lire("outils/juge_accroches.py")).toContain("jamais un défaut reproché ni une piste « mieux » qui demande ce que cette recette interdit");
+  });
+  it("une accroche notée 9 ou plus n'a plus la remarque « ni chiffre ni nom »", () => {
+    const r = PY(String.raw`
+import sys; sys.path.insert(0, 'outils'); import ecriture as e
+print(e.juge_haut({'accroches': [{'note': 9.5}], 'accroche_choisie': 0}), e.juge_haut({'accroches': [{'note': 8}], 'accroche_choisie': 0}), e.juge_haut({}))
+`);
+    expect(r.trim()).toBe("True False False");
+  });
+  it("les recettes gardent les leçons de l'essai", () => {
+    expect(lire("recettes/faits.md")).toContain("Une découverte annoncée mais pas confirmée par l'autorité qui en décide");
+    expect(lire("recettes/dessin.md")).toContain("**Un mot écrit à l'image s'écrit pareil dans `texte.txt`**");
+  });
+});
+
+describe("Après le juge de l'essai « Peur »", () => {
+  it("la date et la mention de la peur se lisent sur un téléphone, sur une ligne", () => {
+    const f = lire("moteur/src/formats/peur.tsx");
+    expect(f).toContain("const tailleDate = date ? Math.min(44, Math.floor(940 / (date.length * 0.78))) : 44;");
+    expect(f).toContain("whiteSpace: 'nowrap'");
+    expect(f).toContain("paddingTop: date ? 264 : 190");
+    expect(f).toContain("fontSize: 34, letterSpacing: 5, color: '#ff8f7a'");
+  });
+  it("la recette peur garde les leçons du juge", () => {
+    const r = lire("recettes/styles/peur.md");
+    expect(r).toContain("**Les pièces les plus fortes de l'affaire**");
+    expect(r).toContain("**Le moment et la lumière vrais**");
+    expect(r).toContain("**L'image 0 se comprend sans la voix**");
+    expect(r).toContain("**Une vraie pièce d'archive**");
+  });
+});

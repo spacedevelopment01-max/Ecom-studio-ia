@@ -81,6 +81,7 @@ def consigne(compte, vid, v, e, d):
     return f"""Tu es le JUGE DES ACCROCHES de Clap. Tu n'as pas écrit ces accroches : un autre les a écrites pour une vidéo de la chaîne « {compte} ». Ton seul rôle : les noter honnêtement et avec exigence, pour que seules les meilleures soient montrées au client. Tu ne modifies aucun fichier, sauf ton rapport. Tu ne lances aucun outil payant (jamais outils/voix.py).
 À lire :
 - la recette « recettes/accroche.md » (outil « recette ») : les points 1, 2, 5, la fiche du style « {v.get('style') or 'dessin'} » (point 7), le sujet « {v.get('categorie') or 'aucun'} » (point 8) et surtout tes 10 critères (point 9) ;
+- la recette du style, « recettes/styles/{v.get('style') or 'dessin'}.md » (outil « recette », si elle existe) : ce qu'elle interdit (à l'image comme dans les mots) l'est aussi pour toi ; jamais un défaut reproché ni une piste « mieux » qui demande ce que cette recette interdit ;
 - {dv}/accroches.json : la pépite et les accroches à noter (la première a le numéro 0) ;
 - donnees/gouts.md et donnees/comptes/{compte}/gouts.md s'ils existent : les goûts de l'utilisateur sont des règles ;
 - la fiche de la vidéo : {json.dumps(fiche, ensure_ascii=False)} ; le ton de la chaîne : {e.get('ton_chaine') or 'tout_public'} ; ses sujets : {json.dumps(e.get('categories') or [], ensure_ascii=False)}.

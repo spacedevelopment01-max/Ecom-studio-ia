@@ -144,6 +144,13 @@ def concret(p):
     M = mots(p)
     return bool(re.search(r'\d', p)) or any(NOMBRE_MOT.match(w) for w in M) or any(w[:1].isupper() for w in M[1:])
 
+def juge_haut(v):
+    """l'accroche choisie a été notée 9 ou plus par le juge : il a déjà vu qu'elle porte un élément concret (essai « Peur »)"""
+    try:
+        A = v.get('accroches') or []
+        return float(A[int(v.get('accroche_choisie') or 0)].get('note') or 0) >= 9
+    except Exception: return False
+
 def accroche(compte, v, d, F, style, apres_voix):
     """3.12 : l'accroche des 3 premières secondes (recettes/accroche.md). Avant la voix, le texte doit commencer par une accroche
     jugée 8 ou plus par le juge (outils/juge_accroches.py) ; après, ce ne sont plus que des remarques."""
@@ -155,7 +162,7 @@ def accroche(compte, v, d, F, style, apres_voix):
     if m: P.append({'gravite': 'a_corriger', 'quoi': f'formule usée au début (« {m.group(0)} ») : le spectateur l’a entendue mille fois (recettes/accroche.md, point 5)'})
     if VAGUE.search(p1) and not concret(p1):
         P.append({'gravite': 'a_corriger', 'quoi': f'l’accroche dit « {VAGUE.search(p1).group(0)} » sans rien de concret (un nom, un chiffre, un lieu, un objet) : le fait doit faire le travail, pas l’adjectif'})
-    elif not concret(p1) and style not in ('preferes', 'sms', 'miniserie'):
+    elif not concret(p1) and style not in ('preferes', 'sms', 'miniserie') and not juge_haut(v):
         P.append({'gravite': 'a_regarder', 'quoi': 'l’accroche n’a ni chiffre ni nom : vérifie qu’elle porte un élément concret'})
     s = STAT_PUBLIC.search(re.sub(r"(?i)\d+(,\d+)?\s*(%|pour ?cent) de chances?", '', deux))   # la vraie chance au hasard d'un jeu est permise (verifier.py la recalcule)
     if s:

@@ -81,6 +81,13 @@ def bornes_plans(d):
     i = t.find('export const PLANS')
     if i < 0: return []
     B = [(float(a), float(b)) for a, b in re.findall(r'(?m)^\s*\[\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,', t[i:])]
+    if not B:
+        # PLANS fabriqué depuis une liste de temps (« export const PLANS = TL.map(([a, b], i) => [a, b, S[i]]) ») : on lit la liste
+        m = re.search(r'PLANS[^=]*=\s*(\w+)\s*\.map', t[i:])
+        j = t.find(f'const {m.group(1)}') if m else -1
+        if j >= 0:
+            k = t.find('];', j)
+            B = [(float(a), float(b)) for a, b in re.findall(r'\[\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\]', t[j:k if k > 0 else None])]
     return sorted(B)
 
 
@@ -123,6 +130,7 @@ def placer(d, compte=None):
     mots = (lire(d / 'minutage.json', {}) or {}).get('mots') or []
     cfg = lire(d / 'config.json', {}) or {}
     plans = bornes_plans(d)
+    if not plans: print('Attention : je ne trouve pas les temps des plans dans plans.tsx ; les sons ne seront pas coupés à la fin de leur image.', file=sys.stderr)
     etat = lire(d.parent.parent / 'etat.json', {}) if compte is None else lire(RACINE / 'donnees' / 'comptes' / compte / 'etat.json', {})
     style = ((etat.get('videos') or {}).get(d.name) or {}).get('style') or ''
     compte = compte or d.parent.parent.name
