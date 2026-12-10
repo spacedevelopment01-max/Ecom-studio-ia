@@ -244,6 +244,9 @@ describe("Après l'essai « Top 5 »", () => {
     expect(m).toContain("'nc' in l.replace('-', ' ').split()");
     expect(lire("CLAUDE.md")).toContain("d'archives libres de Wikimédia Commons avec `--commons`");
   });
+  it("un verrou en deux phrases n'est plus signalé à tort", () => {
+    expect(lire("outils/ecriture.py")).toContain("ressemble(' '.join(F[1:3]), A[i]['verrou'])");
+  });
   it("deux textes au plus à l'écran, une image qu'on reconnaît, et les portraits anciens permis", () => {
     const s = lire("recettes/styles.md");
     expect(s).toContain("**Deux textes à l'écran au plus en même temps**");

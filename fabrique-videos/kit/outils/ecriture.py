@@ -174,7 +174,8 @@ def accroche(compte, v, d, F, style, apres_voix):
     note = (notes.get(i) or {}).get('note', 0)
     if r < 0.85: P.append({'gravite': 'bloquant', 'quoi': f'la première phrase du texte (« {p1[:60]} ») n’est aucune des accroches jugées : elle doit reprendre mot pour mot une accroche notée {JA.NOTE_MIN} ou plus'})
     elif note < JA.NOTE_MIN: P.append({'gravite': 'bloquant', 'quoi': f'l’accroche du texte est notée {note}/10 par le juge : seules celles notées {JA.NOTE_MIN} ou plus peuvent servir ({(notes.get(i) or {}).get("defaut", "")})'})
-    elif len(F) > 1 and A[i].get('verrou') and ressemble(F[1], A[i]['verrou']) < 0.6:
+    # 3.17 (essai « napoleon-assiette ») : un verrou peut tenir en deux phrases (« Une usine de quoi ? C'est le numéro un… »)
+    elif len(F) > 1 and A[i].get('verrou') and max(ressemble(F[1], A[i]['verrou']), ressemble(' '.join(F[1:3]), A[i]['verrou'])) < 0.6:
         P.append({'gravite': 'a_regarder', 'quoi': 'la deuxième phrase n’est pas le verrou de l’accroche choisie : vérifie qu’elle donne une deuxième raison de rester'})
     for k, x in enumerate(v.get('accroches') or []):
         t = str((x or {}).get('texte') or '')
