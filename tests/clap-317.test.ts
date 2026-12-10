@@ -208,3 +208,44 @@ print(json.dumps([[[round(a, 1), round(n, 1), f] for a, n, f in V.durees_questio
     expect(lire("recettes/styles.md")).toContain("**Le tempo des jeux (depuis 3.17) : 6 à 8 s par question**");
   });
 });
+
+describe("7. Chaque chaîne a son identité visuelle", () => {
+  const tirer = (dossier: string, compte: string, cats: string[]) => PYJ(`import identite
+from pathlib import Path
+identite.COMPTES = Path(${JSON.stringify(dossier)})
+d = identite.tirer(${JSON.stringify(compte)}, categories=${JSON.stringify(cats)})
+(identite.COMPTES / ${JSON.stringify(compte)}).mkdir(parents=True, exist_ok=True)
+(identite.COMPTES / ${JSON.stringify(compte)} / 'identite.json').write_text(json.dumps(d))
+print(json.dumps(d))`);
+  it("le tirage est toujours le même pour une chaîne, et l'humeur suit ses thématiques", () => {
+    const a = mkdtempSync(join(tmpdir(), "clap-id-")), b = mkdtempSync(join(tmpdir(), "clap-id-"));
+    const x = tirer(a, "affaires-noires", ["crimes"]), y = tirer(b, "affaires-noires", ["crimes"]);
+    expect(x).toEqual(y);
+    expect(x.humeur).toBe("sombre");
+    expect(PYJ(`import identite\nprint(json.dumps([identite.humeur_de(['humour']), identite.humeur_de(['cuisine', 'histoire']), identite.humeur_de(['crimes', 'peur'])]))`)).toEqual(["vive", "chaude", "sombre"]);
+  });
+  it("deux chaînes du même ordinateur n'ont ni la même palette, ni la même police, ni la même famille de lettres", () => {
+    const d = mkdtempSync(join(tmpdir(), "clap-id-"));
+    const L = [tirer(d, "un", ["crimes"]), tirer(d, "deux", ["crimes"]), tirer(d, "trois", ["crimes"])];
+    expect(new Set(L.map((i) => i.palette)).size).toBe(3);
+    expect(new Set(L.map((i) => i.police)).size).toBe(3);
+    const fam = PYJ(`import identite\nprint(json.dumps(identite.FAMILLES))`);
+    expect(new Set(L.map((i) => fam[i.police])).size).toBe(3);
+  });
+  it("le rendu et les aperçus passent l'identité au moteur, et le moteur s'en sert", () => {
+    expect(lire("outils/rendu.py")).toContain("identite.vers_moteur(");
+    expect(lire("outils/apercu.py")).toContain("identite.vers_moteur(");
+    expect(lire("moteur/src/courante/identite.json").trim()).toBe("{}");
+    expect(lire("moteur/src/Film.tsx")).toContain("['ClapTitre', ID.titre.fichier, ID.titre.graisse]");
+    for (const f of ["formats/base.tsx", "formats/quiz.tsx", "formats/emojis.tsx"]) expect(lire("moteur/src/" + f), f).toContain("POLICE_TITRE");
+    expect(lire("CLAUDE.md")).toContain("`python3 outils/identite.py --tirer <compte>`");
+  });
+  it("pour_dossier : une vidéo de chaîne prend son identité, un dossier hors chaîne n'en prend aucune", () => {
+    const d = mkdtempSync(join(tmpdir(), "clap-id-"));
+    writeFileSync(join(d, "etat.json"), JSON.stringify({ categories: ["humour"] }));
+    const r = PYJ(`import identite
+from pathlib import Path
+print(json.dumps([identite.pour_dossier(Path(${JSON.stringify(d)})).get('humeur'), identite.pour_dossier(Path(${JSON.stringify(tmpdir())}) / 'rien-du-tout')]))`);
+    expect(r).toEqual(["vive", {}]);
+  });
+});

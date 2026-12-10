@@ -6,6 +6,7 @@ import {PLANS} from './courante/plans';
 import minutage from './courante/minutage.json';
 import config from './courante/config.json';
 import {NIVEAU_SONS, REGLAGE_MUSIQUE, REGLAGE_BRUITAGES} from './niveau-sons';
+import {ID, POLICE_TITRE} from './identite';
 
 const FPS = 30;
 /** entre 0,92 et 1,08, toujours la même pour un son à un moment donné (le rendu est le même à chaque fois) */
@@ -90,7 +91,7 @@ const SousTitres: React.FC = () => {
 		<AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'center', paddingTop: 1395}}>
 			<div style={{transform: `scale(${k})`, textAlign: 'center', maxWidth: 980, lineHeight: 1.05}}>
 				{gr.map((m, i) => (
-					<span key={i} style={{fontFamily: 'Lilita', fontSize: 104, color: t >= m.s - 0.03 ? '#FFD23F' : '#ffffff', WebkitTextStroke: '20px #1a0f08', paintOrder: 'stroke fill', margin: '0 12px', display: 'inline-block', textShadow: '0 10px 0 rgba(0,0,0,0.35)'}}>
+					<span key={i} style={{fontFamily: ID?.sous_titres.police === 'titre' ? POLICE_TITRE : 'Lilita', fontSize: 104, color: t >= m.s - 0.03 ? (ID?.sous_titres.dit || '#FFD23F') : '#ffffff', WebkitTextStroke: '20px #1a0f08', paintOrder: 'stroke fill', margin: '0 12px', display: 'inline-block', textShadow: '0 10px 0 rgba(0,0,0,0.35)'}}>
 						{m.w.replace(/[.,:]$/, '')}
 					</span>
 				))}
@@ -108,7 +109,7 @@ const SousTitres: React.FC = () => {
 export const LATIN_ETENDU = 'U+0100-0130, U+0132-0148, U+014A-0151, U+0154-01C3, U+01C5-0254, U+0256-027B, U+027E-0284, U+0286-0290, U+0292-02A4, U+02A6-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9B, U+1E9D-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20AF, U+20B1-20B5, U+20B8-20BA, U+20BC-20BF, U+2113, U+2C7C, U+2C7F, U+A7FF';
 let polices: Promise<void> | null = null;
 export const chargerPolices = () => polices || (polices = Promise.all(([
-	['Lilita', 'Lilita.woff2', '400'], ...['400', '600', '800', '900'].flatMap((w) => [['Inter', `polices/Inter-${w}.woff2`, w], ['Inter', `polices/Inter-ext-${w}.woff2`, w, LATIN_ETENDU]]),
+	['Lilita', 'Lilita.woff2', '400'], ...(ID ? [['ClapTitre', ID.titre.fichier, ID.titre.graisse]] : []), ...['400', '600', '800', '900'].flatMap((w) => [['Inter', `polices/Inter-${w}.woff2`, w], ['Inter', `polices/Inter-ext-${w}.woff2`, w, LATIN_ETENDU]]),
 ] as string[][]).map(([nom, f, w, plage]) => new FontFace(nom, `url(${staticFile(f)})`, {weight: w, ...(plage ? {unicodeRange: plage} : {})}).load().catch(() => null)))
 	.then((L) => { L.forEach((ff) => { if (ff) (document.fonts as any).add(ff); }); }));
 

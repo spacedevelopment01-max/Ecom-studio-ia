@@ -3,10 +3,11 @@
 import React from 'react';
 import {AbsoluteFill, Audio, Easing, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {NIVEAU_SONS, REGLAGE_BRUITAGES} from '../niveau-sons';
+import {ID, POLICE_TITRE, fondsChaine, arrondiEtiquette} from '../identite';
 
 export const FPS = 30;
 export const INTER = 'Inter, system-ui, sans-serif';
-export const LILITA = 'Lilita, Inter, sans-serif';
+export const LILITA = POLICE_TITRE;   // 3.17 : la police des titres de la chaîne (Lilita sans identité)
 export const media = (src: string) => staticFile('courante/' + src.replace(/^\/+/, ''));
 export const useT = () => useCurrentFrame() / FPS;
 /** un ressort de 0 à 1 qui démarre à `debut` secondes (rebond léger) */
@@ -21,18 +22,26 @@ export const PALETTES: Record<string, [string, string, string]> = {
 	foret: ['#0c2216', '#1d4d32', '#5fd38d'], soleil: ['#3a1d05', '#8a4708', '#ffc23f'], violet: ['#1d0b2e', '#4a1a6e', '#c27cff'],
 	creme: ['#f7efe1', '#f1dcc0', '#d9773b'],
 };
+/** 3.17 : le motif du fond, selon l'identité de la chaîne (des points par défaut) */
+export const MOTIF: Record<string, (c: string, t: number) => React.CSSProperties | null> = {
+	points: (c, t) => ({backgroundImage: `radial-gradient(${c} 2px, transparent 2.5px)`, backgroundSize: '54px 54px', backgroundPosition: `0 ${t * 12}px`}),
+	lignes: (c, t) => ({backgroundImage: `repeating-linear-gradient(135deg, ${c} 0 3px, transparent 3px 46px)`, backgroundPosition: `${t * 10}px 0`}),
+	grille: (c, t) => ({backgroundImage: `linear-gradient(${c} 2px, transparent 2px), linear-gradient(90deg, ${c} 2px, transparent 2px)`, backgroundSize: '72px 72px', backgroundPosition: `0 ${t * 10}px`}),
+	grain: (c, t) => ({backgroundImage: `radial-gradient(${c} 1px, transparent 1.4px), radial-gradient(${c} 1px, transparent 1.4px)`, backgroundSize: '23px 23px, 37px 37px', backgroundPosition: `0 ${t * 6}px, 11px ${-t * 4}px`}),
+	aucun: () => null,
+};
 export const Fond: React.FC<{palette?: string; motif?: boolean}> = ({palette = 'nuit', motif = true}) => {
-	const [a, b, c] = PALETTES[palette] || PALETTES.nuit;
-	const t = useT();
+	const [a, b, c] = fondsChaine(palette) || PALETTES[palette] || PALETTES.nuit;
+	const t = useT(), m = motif ? MOTIF[ID?.motif || 'points'](c, t) : null;
 	return (
 		<AbsoluteFill style={{background: `radial-gradient(1400px 1100px at 50% 18%, ${b} 0%, ${a} 70%)`}}>
-			{motif && <AbsoluteFill style={{opacity: 0.12, backgroundImage: `radial-gradient(${c} 2px, transparent 2.5px)`, backgroundSize: '54px 54px', backgroundPosition: `0 ${t * 12}px`}} />}
+			{m && <AbsoluteFill style={{opacity: 0.12, ...m}} />}
 		</AbsoluteFill>
 	);
 };
 /** petite étiquette arrondie (« QUESTION 2/5 », « POV », « 1925 »…) */
-export const Etiquette: React.FC<{texte: string; couleur?: string; fond?: string; taille?: number; style?: React.CSSProperties}> = ({texte, couleur = '#0b1020', fond = '#ffd23f', taille = 38, style}) => (
-	<div style={{display: 'inline-block', background: fond, color: couleur, fontFamily: INTER, fontWeight: 900, fontSize: taille, letterSpacing: 2, textTransform: 'uppercase', padding: `${taille * 0.32}px ${taille * 0.75}px`, borderRadius: 999, boxShadow: '0 10px 30px rgba(0,0,0,.35)', ...style}}>{texte}</div>
+export const Etiquette: React.FC<{texte: string; couleur?: string; fond?: string; taille?: number; style?: React.CSSProperties}> = ({texte, couleur = ID?.sur_accent || '#0b1020', fond = ID?.accent || '#ffd23f', taille = 38, style}) => (
+	<div style={{display: 'inline-block', background: fond, color: couleur, fontFamily: ID ? POLICE_TITRE : INTER, fontWeight: 900, fontSize: taille, letterSpacing: 2, textTransform: 'uppercase', padding: `${taille * 0.32}px ${taille * 0.75}px`, borderRadius: arrondiEtiquette(taille), transform: ID?.etiquette === 'biseau' ? 'skewX(-8deg)' : undefined, boxShadow: '0 10px 30px rgba(0,0,0,.35)', ...style}}>{texte}</div>
 );
 /** 3.12 (recettes/accroche.md) : la vraie chance d'avoir tout bon en répondant au hasard, calculée et jamais inventée.
  *  `chances` = le nombre de réponses possibles, un pour toutes les questions ou un par question (3 choix, 2 pour vrai ou faux,
@@ -69,9 +78,9 @@ export const BandeauDefi: React.FC<{defi: Defi; top?: number}> = ({defi, top = 5
 	const sous = c ? (c.startsWith('1 chance') ? `${c} au hasard` : `${c} de chances au hasard`) : defi.pique;
 	return (
 		<div style={{position: 'absolute', top, left: 0, width: 1080, display: 'flex', justifyContent: 'center', pointerEvents: 'none', zIndex: 5}}>
-			<div style={{display: 'flex', alignItems: 'baseline', gap: 18, background: 'rgba(8,10,24,.82)', border: '3px solid #ffd23f', borderRadius: 999, padding: '10px 34px', fontFamily: INTER, whiteSpace: 'nowrap', boxShadow: '0 10px 30px rgba(0,0,0,.35)'}}>
-				<span style={{fontWeight: 900, fontSize: 50, color: '#fff'}}>{defi.texte || 'Tu fais'} <span style={{color: '#ffd23f'}}>{defi.total}/{defi.total} ?</span></span>
-				{sous && <span style={{fontWeight: 800, fontSize: 32, color: '#ffd23f', maxWidth: 520, overflow: 'hidden', textOverflow: 'ellipsis'}}>{sous}</span>}
+			<div style={{display: 'flex', alignItems: 'baseline', gap: 18, background: 'rgba(8,10,24,.82)', border: `3px solid ${ID?.accent || '#ffd23f'}`, borderRadius: ID ? arrondiEtiquette(60) : 999, padding: '10px 34px', fontFamily: INTER, whiteSpace: 'nowrap', boxShadow: '0 10px 30px rgba(0,0,0,.35)'}}>
+				<span style={{fontWeight: 900, fontSize: 50, color: '#fff'}}>{defi.texte || 'Tu fais'} <span style={{color: ID?.accent || '#ffd23f'}}>{defi.total}/{defi.total} ?</span></span>
+				{sous && <span style={{fontWeight: 800, fontSize: 32, color: ID?.accent || '#ffd23f', maxWidth: 520, overflow: 'hidden', textOverflow: 'ellipsis'}}>{sous}</span>}
 			</div>
 		</div>
 	);
@@ -123,7 +132,7 @@ export const CompteARebours: React.FC<{debut: number; duree: number; taille?: nu
 	);
 };
 /** grand titre moderne (blanc, ombre), centré */
-export const GrosTitre: React.FC<{texte: string; debut?: number; taille?: number; couleur?: string; y?: number; police?: string}> = ({texte, debut = 0, taille = 92, couleur = '#fff', y = 330, police = INTER}) => {
+export const GrosTitre: React.FC<{texte: string; debut?: number; taille?: number; couleur?: string; y?: number; police?: string}> = ({texte, debut = 0, taille = 92, couleur = '#fff', y = 330, police = ID ? POLICE_TITRE : INTER}) => {
 	const t = useT(), k = ressort(t, debut);
 	return (
 		<AbsoluteFill style={{alignItems: 'center', paddingTop: y, pointerEvents: 'none'}}>

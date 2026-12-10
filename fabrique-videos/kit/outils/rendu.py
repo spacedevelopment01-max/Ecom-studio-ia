@@ -68,6 +68,8 @@ def preparer_moteur(D):
     try: pc = json.loads(perso.read_text(encoding='utf-8')).get('config') if perso.exists() else None
     except Exception: pc = None
     (C / 'personnage.json').write_text(json.dumps(pc or json.loads((M / 'src' / 'personnage' / 'defaut.json').read_text(encoding='utf-8')), ensure_ascii=False), encoding='utf-8')
+    # 3.17 : l'identité visuelle de la chaîne (couleurs, police des titres, étiquettes, sous-titres), tirée si elle manque
+    import identite; identite.vers_moteur(D.parent.parent, M / 'src')
     cfg = json.loads((D / 'config.json').read_text(encoding='utf-8'))
     mus = cfg.get('musique')
     if mus and mus.get('fichier') == 'composee':

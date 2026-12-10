@@ -4,10 +4,11 @@
 // Les temps sont ceux du plan (0 = début du plan). Recette : recettes/styles/intrus.md ; exemple : exemples/styles/intrus.tsx.
 import React from 'react';
 import {AbsoluteFill, useVideoConfig} from 'remotion';
+import {POLICE_TITRE} from '../identite';
 import {INTER, useT, ressort, entre, TicTac, SonJeu, PiqueDefi, Defi} from './base';
 import {EmojiCouleur, FondEmojis, PALETTES_EMOJIS, POLICE_EMOJIS, usePoliceEmojis} from './emojis';
 
-const LILITA_I = 'Lilita, Inter, sans-serif';
+const LILITA_I = POLICE_TITRE;   // 3.17 : la police des titres de la chaîne
 const ORDRE = ['lagon', 'citron', 'raisin', 'menthe', 'braise', 'nuit'];
 /** [haut, milieu, bas, encre] : la palette donnée, sinon elle tourne d'une manche à l'autre */
 const couleurs = (palette?: string, numero?: number) => PALETTES_EMOJIS[palette || ORDRE[((numero || 1) - 1) % ORDRE.length]] || PALETTES_EMOJIS.lagon;

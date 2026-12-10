@@ -30,6 +30,8 @@ if '--compte' in sys.argv:
             (C / 'style' / 'propositions').mkdir()
             for f in (style / 'propositions').glob('*.tsx'):
                 if not f.name.startswith('apercu'): shutil.copy(f, C / 'style' / 'propositions' / f.name)
+import identite   # 3.17 : l'aperçu prend l'identité visuelle de la chaîne (rendu de base sans --compte)
+identite.vers_moteur(pathlib.Path(sys.argv[sys.argv.index('--compte') + 1]).resolve() if '--compte' in sys.argv else None, M / 'src')
 shutil.copy(src, C / 'apercu.tsx')
 try:
     tsc = systeme.tsc()

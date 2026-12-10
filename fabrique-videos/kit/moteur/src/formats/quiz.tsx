@@ -2,6 +2,7 @@
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {INTER, useT, ressort, entre, Fond, Etiquette, CompteARebours, SonJeu, PiqueDefi, BandeauDefi, Defi} from './base';
+import {ID, POLICE_TITRE} from '../identite';
 
 const LETTRES = ['A', 'B', 'C', 'D'];
 /** une question à choix : les réponses arrivent, le compte à rebours tourne, puis la bonne s'allume */
@@ -22,7 +23,7 @@ export const Quiz: React.FC<{question: string; choix: string[]; bonne: number; r
 			{defi && <BandeauDefi defi={defi} />}
 			<AbsoluteFill style={{alignItems: 'center', paddingTop: 170, fontFamily: INTER}}>
 				{numero && <Etiquette texte={`Question ${numero}${total ? ' / ' + total : ''}`} style={{transform: `scale(${kq})`}} />}
-				<div style={{marginTop: 46, width: 940, textAlign: 'center', fontWeight: 900, fontSize: 74, lineHeight: 1.12, color: '#fff', transform: `translateY(${(1 - kq) * 40}px)`, opacity: Math.min(1, kq * 1.5), textShadow: '0 6px 24px rgba(0,0,0,.35)'}}>{question}</div>
+				<div style={{marginTop: 46, width: 940, textAlign: 'center', fontFamily: ID ? POLICE_TITRE : INTER, fontWeight: 900, fontSize: 74, lineHeight: 1.12, color: '#fff', transform: `translateY(${(1 - kq) * 40}px)`, opacity: Math.min(1, kq * 1.5), textShadow: '0 6px 24px rgba(0,0,0,.35)'}}>{question}</div>
 				<div style={{marginTop: 60, width: 920, display: 'flex', flexDirection: 'column', gap: 26}}>
 					{choix.map((c, i) => {
 						const k = ressort(t, dc + i * 0.25, 200, 15), estBonne = i === bonne, apres = t >= revele;

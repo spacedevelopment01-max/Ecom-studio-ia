@@ -4,9 +4,10 @@
 // licence OFL) : ils sont les mêmes sur Windows, Mac et Linux, quel que soit l'ordinateur qui fait le rendu.
 import React, {useEffect, useState} from 'react';
 import {AbsoluteFill, continueRender, delayRender, staticFile} from 'remotion';
-import {INTER, useT, ressort, entre, TicTac, SonJeu, PiqueDefi, BandeauDefi, Defi} from './base';
+import {INTER, useT, ressort, entre, TicTac, SonJeu, PiqueDefi, BandeauDefi, Defi, MOTIF} from './base';
+import {ID, POLICE_TITRE, fondsChaine} from '../identite';
 
-const LILITA_E = 'Lilita, Inter, sans-serif';
+const LILITA_E = POLICE_TITRE;   // 3.17 : la police des titres de la chaîne
 /** la famille à mettre sur tout texte qui contient des émojis (avant les polices du système, au cas où) */
 export const POLICE_EMOJIS = "ClapEmoji, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
 let promesseEmojis: Promise<void> | null = null;
@@ -31,15 +32,22 @@ export const PALETTES_EMOJIS: Record<string, [string, string, string, string]> =
 	menthe: ['#3ddc84', '#16b39a', '#0f7ea8', '#062b33'], nuit: ['#3b3bff', '#6a2cf0', '#c02bd8', '#120a3a'],
 };
 const ORDRE = ['braise', 'lagon', 'raisin', 'citron', 'menthe', 'nuit'];
-const choisir = (palette?: string, numero?: number) => PALETTES_EMOJIS[palette || ORDRE[((numero || 1) - 1) % ORDRE.length]] || PALETTES_EMOJIS.braise;
+const choisir = (palette?: string, numero?: number): [string, string, string, string] => {
+	// 3.17 : les couleurs de la chaîne (une de ses trois palettes par manche), sinon celles de Clap qui tournent
+	const f = fondsChaine(palette || 'manche' + (numero || 1));
+	if (f) return [f[1], f[1], f[0], f[0]];
+	return PALETTES_EMOJIS[palette || ORDRE[((numero || 1) - 1) % ORDRE.length]] || PALETTES_EMOJIS.braise;
+};
 
 /** le fond : dégradé vif et rayons de soleil qui tournent lentement */
 export const FondEmojis: React.FC<{palette?: string; numero?: number; centreY?: number}> = ({palette, numero, centreY = 620}) => {
 	const t = useT(), [a, b, c] = choisir(palette, numero);
 	return (
 		<AbsoluteFill style={{background: `linear-gradient(165deg, ${a} 0%, ${b} 50%, ${c} 100%)`, overflow: 'hidden'}}>
-			<div style={{position: 'absolute', left: 540 - 1500, top: centreY - 1500, width: 3000, height: 3000, transform: `rotate(${t * 7}deg)`,
+			{/* 3.17 : les rayons, sauf pour une chaîne dont le décor est un motif (points, grille, grain) : elle garde le sien */}
+			{!ID || ID.motif === 'lignes' || ID.motif === 'aucun' ? <div style={{position: 'absolute', left: 540 - 1500, top: centreY - 1500, width: 3000, height: 3000, transform: `rotate(${t * 7}deg)`,
 				background: 'repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.10) 0 7deg, transparent 7deg 18deg)'}} />
+				: <AbsoluteFill style={{opacity: 0.16, ...(MOTIF[ID.motif]?.('#ffffff', t) || {})}} />}
 			<AbsoluteFill style={{background: 'radial-gradient(900px 700px at 50% 32%, rgba(255,255,255,.18), transparent 70%)'}} />
 		</AbsoluteFill>
 	);
