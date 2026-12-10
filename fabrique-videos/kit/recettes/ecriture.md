@@ -16,9 +16,16 @@ rappel : en cas de doute, `accroche.md` décide.
 ## 2. Faire rester jusqu'au bout
 
 - **Une boucle ouverte avant 3 s** : la question posée par l'accroche n'est fermée qu'à la fin. Jamais la réponse avant.
-- **Une relance toutes les 8 à 12 s** : on ferme une petite question et on en ouvre une plus grosse (« sauf que… »,
-  « problème : », un chiffre qui tombe, un nouveau personnage). Varie les formules (`tons.md`).
+- **Une relance toutes les 8 à 12 s, dans une histoire** : on ferme une petite question et on en ouvre une plus grosse
+  (« sauf que… », « problème : », un chiffre qui tombe, un nouveau personnage). Varie les formules (`tons.md`). **Dans une
+  liste** (De chaque pays, top, chiffres, Et si c'était chez toi) **la relance, c'est l'élément suivant** : on n'ajoute rien
+  entre deux éléments.
 - **Aucune phrase de transition** : chaque phrase apporte une info, une image ou un rire. Sinon, elle saute.
+- **Écrire comme on parle** (règle du propriétaire : « il va vraiment falloir humaniser les textes ») : le texte se dit comme
+  on raconterait à un ami, pas comme un discours. **Jamais la même phrase ni la même tournure qui revient** (une formule
+  répétée trois fois sonne comme un robot, et `outils/ecriture.py` la refuse), jamais de style télégraphique (« Bâle :
+  1978. »), jamais un chiffre qu'il faut calculer pour le comprendre. Relis le texte à voix haute dans ta tête : une phrase
+  que personne ne dirait se réécrit.
 - **Le plus gros rebondissement aux deux tiers**, là où l'attention baisse le plus.
 - **Ne jamais annoncer la fin** (« pour finir », « en conclusion », « voilà », « bref » en ouverture de la dernière phrase) :
   le spectateur part dès qu'il la sent.

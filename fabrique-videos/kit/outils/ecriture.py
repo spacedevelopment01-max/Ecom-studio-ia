@@ -11,7 +11,7 @@ choisie (18 caractères lus par seconde), l'ouverture « Tu fais N/N ? » des qu
 l'histoire ne reprennent une autre vidéo des comptes de cet ordinateur. Règles : recettes/ecriture.md.
 Écrit <dossier>/ecriture.json = {ok, problemes: [{gravite, quoi}]}.
 """
-import json, re, sys, difflib, pathlib
+import json, re, sys, difflib, pathlib, collections
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import comptes
 import juge_accroches as JA
@@ -165,6 +165,28 @@ def accroche(compte, v, d, F, style, apres_voix):
             P.append({'gravite': 'a_corriger', 'quoi': f'l’accroche montrée n° {k + 1} (« {t[:50]} ») n’est pas une accroche notée {JA.NOTE_MIN} ou plus par le juge'})
     return P
 
+# 3.15 : un texte écrit comme on parle (« On change de pays. On change de pays. On change de pays. » : on dirait un robot).
+JEUX = ('quiz', 'vraifaux', 'emojis', 'intrus', 'preferes')   # un jeu peut avoir un refrain voulu (« Vrai ou faux ? »)
+LISTES = ('chaquepays', 'top', 'chiffres', 'cheztoi')         # dans une liste, l'élément suivant est la relance : la caméra fait la transition
+LIAISON = re.compile(r"(?i)^\W*(et\s+)?(on\s+change\s+de\s+pays|on\s+(file|part|s[’']envole|passe|continue|traverse|repart|met\s+le\s+cap)\b|"
+                     r"direction\b|cap\s+sur\b|passons\b|place\s+[àa]\b|au\s+tour\s+de\b|et\s+maintenant\b|maintenant,?\s+direction\b|"
+                     r"pays\s+suivant|prochaine?\s+(escale|[ée]tape|destination|arr[eê]t)|suivant\s*!?$)")
+TELEGRAPHE = re.compile(r"^[^:]{2,60}:\s*(en\s+)?\d{2,4}\s*\.?$")   # « En Suisse, Bâle : 1978. »
+
+def humain(F, style):
+    P = []
+    c = collections.Counter(norm(p) for p in F if len(norm(p).split()) >= 2)
+    for p, n in c.items():
+        if n >= 3:
+            P.append({'gravite': 'a_regarder' if style in JEUX else 'bloquant',
+                      'quoi': f'« {p} » revient {n} fois : on dirait un robot. Écris comme on parle, jamais deux fois la même phrase'})
+    if style in LISTES:
+        L = [p for p in F if LIAISON.search(p)]
+        if L: P.append({'gravite': 'a_corriger', 'quoi': f'phrase de liaison « {L[0][:40]} » : dans ce style, on passe à la suite sans l’annoncer (la caméra fait la transition) ; retire-la'})
+        T = [p for p in F if TELEGRAPHE.search(p.strip())]
+        if T: P.append({'gravite': 'a_corriger', 'quoi': f'phrase en style télégraphique « {T[0][:40]} » : fais une vraie phrase, comme on la dirait à un ami (« À Bâle, le marché existe depuis 1978. »)'})
+    return P
+
 def controler(compte, vid, P=None, apres_voix=False):
     P = [] if P is None else P
     base = comptes.dossier(compte); e = json.loads(lire_texte(base / 'etat.json')); v = e.get('videos', {}).get(vid, {})
@@ -211,6 +233,7 @@ def controler(compte, vid, P=None, apres_voix=False):
         if re.search(r'(?i)\b(fant[ôo]mes?|esprits?|maudite?s?|mal[ée]dictions?|hant[ée]e?s?)\b', tout) and not re.search(r"(?i)l[ée]gende|r[ée]cits|on raconte|selon|para[iî]t-il", tout):
             P.append({'gravite': 'a_corriger', 'quoi': 'peur : un fait surnaturel est raconté comme vrai ; écris « d’après la légende » ou « d’après les récits »'})
     P.extend(regles_sujet(v.get('categorie'), tout))
+    P.extend(humain(F, style))
     if style == 'etsi' and not re.search(r'(?i)^\W*et si\b', p1):
         P.append({'gravite': 'a_regarder', 'quoi': 'Et si… : la première phrase pose la question (« Et si… ? »)'})
     # 4. la fin (une partie de série qui n'est pas la dernière : suspense, puis « Abonne-toi pour voir la partie N »)

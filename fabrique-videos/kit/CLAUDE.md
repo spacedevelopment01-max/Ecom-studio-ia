@@ -352,7 +352,10 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
   commence pas par l'une d'elles. **Jamais un chiffre, un pourcentage ou un « presque personne » inventé sur les gens** (seule
   une vraie enquête publiée, rangée dans `faits`, le permet). Aucune introduction.
 - Une relance toutes les 8 à 12 s, le plus gros rebondissement aux deux tiers, jamais de fin annoncée, une chute qui boucle sur
-  le début.
+  le début. Dans les styles en liste (De chaque pays, top, chiffres, Et si c'était chez toi), la relance, c'est l'élément
+  suivant : **jamais de phrase de liaison** (« On change de pays », « Direction… »).
+- **Écrire comme on parle, jamais un discours** (depuis 3.15) : jamais la même phrase ni la même tournure qui revient, jamais
+  de style télégraphique (« Bâle : 1978. »), des chiffres dits simplement. `outils/ecriture.py` refuse une phrase répétée.
 - **Les séries** (une histoire en 2 à 5 vidéos, « PARTIE 2/4 » à l'écran) : `recettes/series.md`. C'est le seul cas où une
   vidéo finit sur « Abonne-toi pour voir la partie suivante ».
 - **Avant de calculer le prix de la voix**, lance `python3 outils/ecriture.py --compte <compte> --video <id>` et corrige tout ce
