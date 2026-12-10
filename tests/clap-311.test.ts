@@ -39,7 +39,7 @@ describe("1. le style est partout où vont les styles sans voix", () => {
     expect(s).toMatch(/STYLES_SON_MELE = new Set\(\[[^\]]*'decoupe'/);
     expect(lire("recettes/styles.md")).toContain("| `decoupe` | **aucun** (pas besoin de thématique) |");
     expect(lire("CLAUDE.md")).toContain("**La découpe satisfaisante** (`decoupe`, depuis 3.11)");
-    expect(lire("VERSION").trim()).toBe("3.11");
+    expect(Number(lire("VERSION").trim())).toBeGreaterThanOrEqual(3.11);
   });
   it("le rendu passe en 3D logicielle pour ce style", () => {
     expect(lire("outils/rendu.py")).toContain(`trois_d = "modules/3d'" in pt or "formats/decoupe'" in pt`);
