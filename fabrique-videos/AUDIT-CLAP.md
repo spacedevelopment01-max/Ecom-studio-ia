@@ -506,6 +506,8 @@ par un autre agent qui ne l'a pas faite et ne reçoit que les planches, la couve
 | quiz | quiz du monde, records des pays (4 questions, un piège) | 35,1 s | 5,5 / 10 | vers 2 s : « que du texte sur fond uni, sans image » |
 | objets | cuisine et histoire, la tarte remplie d'eau de 1929 | 31,5 s | 6,5 / 10 | vers 6 à 9 s : 15 s de contexte avant le secret promis |
 | dessin | affaires criminelles, le coton-tige qui a fait tomber le tueur du Golden State | 31,4 s | 7 / 10 | vers 25 s : une cellule grise et vide |
+| histoire_ecran | affaires criminelles, le col Dyatlov | 32,3 s | 5,5 / 10 | vers 11 s : une liste de pistes sur des sapins sans rapport, aucune vraie image de l'affaire |
+| reel | quiz du monde, les plats qui ne viennent pas du pays qu'on croit | 32,5 s | 6 / 10 | vers 16 s : un pont, une pagode, une grande roue au lieu des plats |
 
 Ce que ces trois vidéos ont appris à Clap (corrigé, avec contrôles automatiques) :
 - **Quiz** :
@@ -539,6 +541,20 @@ Ce que ces trois vidéos ont appris à Clap (corrigé, avec contrôles automatiq
   - « la question 1 n'arrive qu'à 2 s » : elle arrive à 1,45 s ; la planche ne montre qu'une image par seconde.
 - **Limite de cet ordinateur** : CosyVoice (la voix qui joue le ton) n'y tourne pas. Les trois vidéos ont donc la voix
   gratuite d'avant, plus plate. 👁 À réécouter chez le propriétaire.
+- **Styles à vraies images** (histoire à l'écran, vidéo réelle) :
+  - une histoire vraie montre ses vraies images d'archives, du domaine public, sauf ce qu'interdit la règle des affaires criminelles ;
+  - on voit ce dont la voix parle, jamais une carte postale à la place ;
+  - jamais une image qui contredit la voix ;
+  - une histoire vraie dit où et quand dès les premières secondes.
+- **Histoire à l'écran** :
+  - la phrase au centre se coupe au sens, jamais sur « de » ou « leur » ;
+  - c'est elle qui tient le rythme, et le fond ne change qu'à chaque grande étape (la règle du rythme la contredisait).
+- **L'outil d'images** :
+  - il ne retélécharge plus la même vidéo (4 copies de 50 Mo à l'essai) ;
+  - il ramène toute vidéo de plus de 15 Mo à 20 s sans le son (17,6 Mo → 2,3 Mo, essayé).
+
+  À l'essai, ces fichiers avaient rempli tout le disque de l'ordinateur.
+- **La banque de bruitages** : « une tempête de vent » était reliée à un bruit d'eau. Le lien est retiré.
 - ⬜ Refaire le quiz avec des images, pour vérifier que la note monte.
 - ⬜ Faire les 29 autres styles.
 

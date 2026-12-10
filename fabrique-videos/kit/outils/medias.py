@@ -33,6 +33,18 @@ def demander(base, p):
     req = urllib.request.Request(base + '?' + urllib.parse.urlencode(p), headers=ENTETES)
     return json.loads(urllib.request.urlopen(req, timeout=30).read()).get('hits', [])
 
+LOURD = 15 * 1024 * 1024   # 3.17 (essai « plats-menteurs » : des vidéos de 81 Mo ont rempli le disque)
+GARDE = 20.0               # secondes gardées d'une vidéo lourde : un plan n'en montre jamais autant
+
+def alleger(f):
+    """une vidéo de plus de 15 Mo est ramenée à ses 20 premières secondes, sans le son, 1080 points de haut au plus"""
+    if f.stat().st_size <= LOURD: return
+    tmp = f.with_name(f.stem + '.leger.mp4')
+    r = subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-i', str(f), '-t', str(GARDE), '-an', '-vf', "scale=-2:'min(1080,ih)'",
+                        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', str(tmp)], capture_output=True)
+    if r.returncode == 0 and tmp.exists() and tmp.stat().st_size > 1000: tmp.replace(f)
+    else: tmp.unlink(missing_ok=True)
+
 def rendu_video(h):
     """le fichier vidéo à télécharger (taille moyenne, sinon une autre) et ses dimensions"""
     v = h.get('videos', {})
@@ -107,6 +119,10 @@ def main():
     prefixe = a[a.index('--nom') + 1] if '--nom' in a else ''.join(ch for ch in q.lower().replace(' ', '-') if ch.isalnum() or ch == '-')[:24]
     (d / 'medias').mkdir(parents=True, exist_ok=True)
     liste = json.loads((d / 'medias.json').read_text(encoding='utf-8')) if (d / 'medias.json').exists() else []
+    # 3.17 (essai « col-dyatlov » : 4 copies de 50 Mo du même film) : la liste oublie les fichiers effacés, et un film ou une
+    # photo déjà téléchargés (même page Pixabay) ne se retéléchargent pas : l'outil redonne le fichier qu'on a déjà
+    liste = [x for x in liste if (d / x.get('fichier', '')).exists()]
+    deja = {x.get('page'): x for x in liste if x.get('page')}
     if '--photo' in a: video = False; hits = chercher(q, False, nombre)
     else:
         video = True; hits = chercher(q, True, nombre)
@@ -117,10 +133,16 @@ def main():
         if video: src, w, ht = rendu_video(h); ext = '.mp4'
         else: src = h.get('largeImageURL') or h.get('webformatURL'); ext = '.jpg'
         if not src: continue
+        if h.get('pageURL') and h.get('pageURL') in deja:
+            x = deja[h.get('pageURL')]
+            print(f'{x["fichier"]}  ({h.get("tags", "")}) : déjà téléchargé (même image) ; dans plans.tsx : <Media src="{x["fichier"]}"'
+                  + (f' duree={{{x["duree"]:.1f}}}' if x.get('duree') else '') + ' />')
+            continue
         nom = f'{prefixe}-{i}{ext}'; f = d / 'medias' / nom
         if not telecharger(src, f): print(f'medias/{nom} : le téléchargement n’a pas abouti (3 essais), je passe au suivant.'); continue
         x = {'fichier': 'medias/' + nom, 'recherche': q, 'page': h.get('pageURL'), 'auteur': h.get('user'), 'type': 'video' if video else 'photo'}
         if video:
+            alleger(f)
             try: duree = round(systeme.duree(f), 1)
             except Exception: duree = float(h.get('duration') or 0)
             x['duree'] = duree
@@ -133,6 +155,7 @@ def main():
         else:
             print(f'medias/{nom}  ({h.get("tags", "")}) : photo ; dans plans.tsx : <Media src="medias/{nom}" />')
         liste.append(x)
+        if x.get('page'): deja[x['page']] = x
         (d / 'medias.json').write_text(json.dumps(liste, ensure_ascii=False, indent=1), encoding='utf-8')
 
 if __name__ == '__main__': main()

@@ -437,7 +437,8 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
    style (voir `recettes/styles.md`).
    **Style `illusion`** : n'écris rien à la main (ni `plans.tsx`, ni `config.json`) : suis `recettes/styles/illusion.md`.
    **Mascotte** : si le compte en a une (`style/mascotte.tsx`), importe-la (`import {Mascotte} from './style/mascotte'`) et
-   fais-la apparaître dans chaque vidéo (narratrice dans un coin, ou personnage de l'histoire), avec les couleurs du `style`.
+   fais-la apparaître dans chaque vidéo dessinée (narratrice dans un coin, ou personnage de l'histoire), avec les couleurs du `style` ;
+   un style à vraies images ou qui a sa propre recette suit sa recette.
 3. Écris `<dossier>/config.json` : {"duree": fin du dernier plan, "couverture": temps de l'image de couverture (l'image la plus forte), "musique": {"fichier": …, "volume": 0.12 à 0.18}
    ou null, "sons": [[temps, son, volume?, durée?], …]}.
    **`niveaux` ({musique, bruitages}) appartient au client** (« Le son sous la voix » en salle de montage, ou `niveaux` de

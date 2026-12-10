@@ -1329,9 +1329,7 @@
   "type": "ambiance",
   "volume": 0.15,
   "duree": 12,
-  "sons": [
-   "eau-t016"
-  ]
+  "sons": []
  },
  {
   "id": "pluie",

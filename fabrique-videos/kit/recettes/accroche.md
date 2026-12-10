@@ -326,7 +326,8 @@ style (point 7).
 - `batailles` : la ruse ou le retournement, jamais le sang. Enjeu, fin d'abord.
 - `crimes` : l'indice minuscule qui a tout fait basculer, ou le moment où l'enquête a failli tout rater, sobre, jamais
   morbide. Curiosité, enjeu. **Dans les 3 premières secondes, de qui on parle** : le nom sous lequel le public connaît l'affaire
-  (« le tueur du Golden State », « l'affaire Grégory ») et son ampleur, dits ou écrits, jamais « un homme » resté flou (le juge
+  (« l'affaire du tueur du Golden State », « l'affaire Grégory » ; jamais un surnom glorieux, `recettes/categories.md`) et son
+  ampleur dite sobrement, dits ou écrits, jamais « un homme » resté flou (le juge
   de l'essai : 7 sur 10, « on n'apprend qu'à 25 s ce qu'il a fait »).
 
 **🔬 Sciences et nature**

@@ -191,3 +191,33 @@ describe("Après les vidéos d'essai jugées", () => {
     expect(lire("outils/voix.py")).not.toContain("rien n'a été envoyé à ElevenLabs");
   });
 });
+
+// Clap 3.17 : la vidéo d'essai « Histoire à l'écran » (col Dyatlov, 5,5 sur 10)
+describe("Après l'essai « Histoire à l'écran »", () => {
+  it("au centre, la phrase se coupe au sens, jamais sur un petit mot", () => {
+    const f = lire("moteur/src/Film.tsx");
+    expect(f).toContain("const PETITS_MOTS = /^(de|du|des|");
+    expect(f).toContain("while (k > 3 && PETITS_MOTS.test(");
+    expect(f).toContain("if (/[.!?…]$/.test(m.w) || /[,:]$/.test(m.w) || g.length >= PAR_GROUPE || pause)");
+  });
+  it("une histoire vraie montre ses vraies images et dit où et quand ; la phrase au centre tient le rythme", () => {
+    const s = lire("recettes/styles.md");
+    expect(s).toContain("**Une histoire vraie montre ses vraies images**");
+    expect(s).toContain("**jamais avec une image qui contredit la voix**");
+    expect(s).toContain("**Une histoire vraie dit où et quand dès les premières secondes**");
+    expect(s).toContain("**Ici, la phrase au centre\n  est l'image**");
+    expect(lire("recettes/dessin.md")).toContain("sauf dans `histoire_ecran`");
+    expect(lire("recettes/accroche.md")).toContain("jamais un surnom glorieux, `recettes/categories.md`");
+  });
+  it("l'outil d'images ne retélécharge jamais la même image, et oublie les fichiers effacés", () => {
+    const m = lire("outils/medias.py");
+    expect(m).toContain("liste = [x for x in liste if (d / x.get('fichier', '')).exists()]");
+    expect(m).toContain("déjà téléchargé (même image)");
+    expect(m).toContain("LOURD = 15 * 1024 * 1024");
+    expect(m).toContain("alleger(f)");
+  });
+  it("« une tempête de vent » n'est plus reliée à un bruit d'eau", () => {
+    const s = JSON.parse(lire("moteur/public/bruitages/situations.json"));
+    expect(s.find((x: { id: string }) => x.id === "vent-fort").sons).not.toContain("eau-t016");
+  });
+});

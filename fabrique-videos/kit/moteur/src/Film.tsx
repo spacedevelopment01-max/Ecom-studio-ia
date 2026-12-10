@@ -47,9 +47,23 @@ const PETIT = C.sousTitresTaille === 'petit';
 const PAR_GROUPE = MODE === 'centre' ? 7 : PETIT ? 4 : 3;
 const GROUPES: Mot[][] = [];
 let g: Mot[] = [];
+// 3.17 (essai « col-dyatlov ») : au centre, la phrase se coupe au sens, jamais sur un petit mot qui attend la suite
+// (« sortent de » / « leur tente ») ni en laissant un bout seul (« En 2021, » seul 2 s) : on coupe à la ponctuation, à une
+// virgule ou à un silence quand le groupe a déjà 3 mots, et un groupe plein ne finit jamais sur « de », « la », « leur »…
+const PETITS_MOTS = /^(de|du|des|d'|d’|la|le|les|l'|l’|un|une|à|au|aux|en|et|ou|leur|leurs|son|sa|ses|sur|dans|par|pour|avec|sans|qui|que|qu'|qu’|ce|cette|ces|mon|ma|mes|ton|ta|tes|ne|n'|n’|se|s'|s’|il|elle|ils|elles|on|je|tu|nous|vous|plus|très|si|mais|car|comme)$/i;
 MOTS.forEach((m, i) => {
 	g.push(m);
-	if (/[.!?…]$/.test(m.w) || (MODE !== 'centre' && /[,:]$/.test(m.w)) || g.length >= PAR_GROUPE || (MOTS[i + 1] && MOTS[i + 1].s - m.e > 0.35)) { GROUPES.push(g); g = []; }
+	const pause = MOTS[i + 1] && MOTS[i + 1].s - m.e > 0.35;
+	if (MODE === 'centre') {
+		if (/[.!?…]$/.test(m.w) || (g.length >= 3 && (/[,:;]$/.test(m.w) || pause))) { GROUPES.push(g); g = []; }
+		else if (g.length >= PAR_GROUPE) {
+			let k = g.length;
+			while (k > 3 && PETITS_MOTS.test(g[k - 1].w.replace(/[«»"]/g, ''))) k--;
+			GROUPES.push(g.slice(0, k)); g = g.slice(k);
+		}
+		return;
+	}
+	if (/[.!?…]$/.test(m.w) || /[,:]$/.test(m.w) || g.length >= PAR_GROUPE || pause) { GROUPES.push(g); g = []; }
 });
 if (g.length) GROUPES.push(g);
 

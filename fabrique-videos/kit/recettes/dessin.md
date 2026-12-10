@@ -13,7 +13,8 @@
 - **Quelque chose change à l'image toutes les 1,5 à 2 s** (règle du propriétaire, depuis 3.17) : un nouveau plan, un élément
   qui arrive, un détail montré de près, un zoom franc, un chiffre qui tombe. Un plan de plus de 2 s se découpe en temps : au
   début l'image de la phrase, puis ce qui change (dans un `Plan` de 4 s, au moins un élément qui entre vers 1,5–2 s). Un
-  zoom lent seul ne suffit pas, et les sous-titres ne comptent pas. `outils/verifier.py` signale tout passage de plus de
+  zoom lent seul ne suffit pas, et les sous-titres ne comptent pas (sauf dans `histoire_ecran`, où la phrase au centre est
+  l'image : `recettes/styles.md`). `outils/verifier.py` signale tout passage de plus de
   3,5 s sans rien de nouveau à l'image et toute image figée 3 s ou plus (sauf le temps de répondre d'un jeu).
 - Personnages : `Humain` (poses, humeurs, chapeaux dans `dessins.tsx`) ; animaux et objets dans `exemples/`.
 - Sujets gênants : on suggère (une couverture en tente, deux petites boules rigolotes, une onomatopée), on ne montre jamais.

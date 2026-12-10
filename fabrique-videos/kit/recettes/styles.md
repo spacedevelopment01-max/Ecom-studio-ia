@@ -126,6 +126,19 @@ si la clé existe.
   plus long que la vidéo la reprend alors au début au lieu de rester figé ; mieux vaut un plan plus court que la vidéo.
 - Pour une époque ancienne, cherche « vintage », « old », « 19th century », « painting »… et dis « reconstitution » si l'image
   n'est pas d'époque. Ne présente jamais une image comme une preuve si elle ne l'est pas.
+- **Une histoire vraie montre ses vraies images** (depuis 3.17 : « aucune vraie image de l'affaire » a valu 5,5 sur 10 à
+  l'essai) : pour le moment clé (le lieu, l'objet, le document), cherche d'abord une photo d'archives du **domaine public** sur
+  Wikimédia Commons (vérifie la licence sur la page du fichier et note-la dans `faits`), rangée dans `medias/`. Pour une affaire
+  criminelle (`crimes`), la règle du sujet passe avant : aucune photo réelle d'une victime, d'un criminel ni d'un lieu de
+  crime (`recettes/categories.md`) ; seulement des lieux d'enquête, des documents, des objets, jamais rien de choquant. Pixabay complète avec l'ambiance
+  (la neige, la nuit, la forêt), **jamais avec une image qui contredit la voix** (une tente neuve et intacte sur « la toile est
+  fendue ») : sans la bonne image, montre le lieu ou l'ambiance, ou écris la chose à l'écran.
+- **On voit ce dont la voix parle** (essai « plats-menteurs », 6 sur 10 : « un pont, une pagode, une grande roue » sur des
+  phrases qui parlaient de plats) : la voix parle d'un plat, d'un objet, d'un geste, on voit ce plat, cet objet, ce geste ;
+  jamais une carte postale de la ville à la place, et jamais une image fausse sur un détail que la voix nomme (une boîte de
+  pois chiches sur « l'ananas en boîte »). Faute d'image juste, le nom de la chose écrit en grand vaut mieux.
+- **Une histoire vraie dit où et quand dès les premières secondes** (le pays, l'année, et le nom sous lequel on la connaît),
+  dans la phrase ou à l'écran : un inconnu doit savoir de quoi on parle avant 3 s.
 - `<Media src="medias/x.jpg" mouvement="avant|arriere|gauche|droite|fixe" />` (photo : un lent mouvement de caméra ; vidéo :
   le mouvement est celui du film, `depart={3}` pour la commencer à 3 s), avec `<Legende texte="…" sous="…" />` pour une
   date, un lieu, un chiffre ; `<POV texte="tu es boulanger en 1789" />` pour le style POV.
@@ -171,8 +184,11 @@ si la clé existe.
   (noms de pays en anglais, comme dans world-atlas ; coordonnées vérifiées).
 - **Avant / Après** : `<AvantApres titre avant={{src, etiquette: '1925', texte}} apres={{src, etiquette: "Aujourd'hui", texte}} />`.
 - **Expression** : `<Expression expression sens />` en ouverture, puis l'histoire en images réelles.
-- **Histoire à l'écran** : `<Media src="medias/fond.mp4" duree={…} assombrir={0.35} />` pendant toute la vidéo (vagues, route de nuit,
-  pluie, forêt…) et `"sousTitres": "centre"` : la phrase s'affiche en gros au milieu.
+- **Histoire à l'écran** : `<Media src="medias/fond.mp4" duree={…} assombrir={0.35} />` (vagues, route de nuit, pluie, forêt…)
+  et `"sousTitres": "centre"` : la phrase s'affiche en gros au milieu, coupée au sens par le moteur. **Ici, la phrase au centre
+  est l'image** : elle change toutes les 1 à 2 s et tient le rythme (le contrôleur ne demande pas d'autre changement). Le fond
+  change seulement à chaque grande étape de l'histoire (3 à 5 fonds dans une vidéo courte), et chacun montre ce que dit
+  l'étape (le lieu, l'objet, l'archive), jamais un décor sans rapport. Écris des phrases courtes qui se lisent seules.
 - **Bonhommes, astuce, Et si…, peur** : tout se place dans le plan du format (`<PlanBh>`, `<PlanAstuce>`, `<PlanEtsi>`,
   `<PlanPeur>`). `astuce` et `peur` dessinent leurs propres sous-titres : `"sousTitres": "aucun"`. Pour `peur`, le son de fond
   se règle dans le plan (`<PlanPeur ambiance="vent" volume={0.4}>`) ; s'il manque `moteur/public/sons/vent.wav`, lance
