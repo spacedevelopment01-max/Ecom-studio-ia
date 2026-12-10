@@ -18,6 +18,8 @@ import juge_accroches as JA
 import calque as CQ
 import relances as RL
 import juge_clarte as JC
+import decortiquer as DC
+DATE_DECORTIQUE = '2026-12-10'   # les vidéos écrites depuis la règle « Décortiquer les 5 meilleures »
 from systeme import lire_texte
 
 # 18 caractères lus par seconde : mesuré sur 8 vraies voix (eleven_v4, après prepare.py, pauses ajoutées retirées : 15 à 21)
@@ -268,6 +270,12 @@ def controler(compte, vid, P=None, apres_voix=False):
         C = CQ.verifier(d)
         if not (d / 'calque.json').exists() and not v.get('preuve'): C = [dict(x, gravite='a_regarder') for x in C]
         P.extend(C)
+        # 3.17 « Décortiquer les 5 meilleures » (règle du propriétaire) : les 5 Shorts les plus vus de l'histoire, regardés et notés
+        if str(v.get('cree') or '') >= DATE_DECORTIQUE and v.get('style') not in SANS_VOIX:
+            try: dc = (json.loads(lire_texte(d / 'calque.json')).get('preuve') or {}).get('decortique')
+            except Exception: dc = None
+            ok, err = DC.valable(compte, dc)
+            if not ok: P.append({'gravite': 'a_corriger', 'quoi': err})
     # 1 ter. 3.17 : les relances notées dans le story-board (outils/relances.py), estimées à 18 caractères par seconde
     if not apres_voix: P.extend(RL.controler(v, d, None, apres=False))
     # 2. la longueur pour la durée choisie (texte_joue.txt sans les indications de jeu)

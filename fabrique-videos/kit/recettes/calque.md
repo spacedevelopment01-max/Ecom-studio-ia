@@ -10,17 +10,42 @@ Pourquoi : le propriétaire de Clap a fait juger ses vidéos d'essai par des rel
 étaient toutes « sages » : justes, propres, et pourtant on les quitte. La vidéo qui a fait des millions de vues sur le même
 sujet n'est pas plus vraie : elle est mieux construite.
 
-## 1. Choisir la vidéo à décortiquer
+## 1. Décortiquer les 5 meilleures (règle du propriétaire, depuis 3.17 : « la base de tout »)
 
-- Parmi les liens de la preuve (`preuve.liens`) et 1 ou 2 recherches (« <sujet> shorts », « <sujet> tiktok ») : **la plus
-  vue au même format** (une vidéo courte, de moins de 3 minutes) dès qu'il en existe une à 50 000 vues lues ou plus ;
-  sinon la plus vue tout court (une vidéo longue).
-- **Si les vidéos courtes sur ce sujet font peu de vues alors qu'une longue en fait des millions**, écris-le dans
-  `remarque` : l'angle qui retient est dans la longue (ce qu'elle garde pour la fin, la question qu'elle pose au
-  spectateur), pas dans les vidéos courtes qui ont déjà essayé ton angle. Reprends celui de la longue.
-- Une vidéo qui doit son succès à ses images se décortique aussi : ce qu'elle montre au moment fort est une leçon. Le vrai
-  visage d'un condamné se montre comme elle, avec une image libre (`recettes/categories.md`, « Le vrai visage du
-  condamné ») ; des images d'actualité ou une œuvre protégée, jamais : on prend sa construction, pas ses images.
+Avant d'écrire une histoire, Clap trouve **les 5 Shorts les plus vus sur cette même histoire** et les regarde vraiment :
+
+1. `python3 outils/decortiquer.py --compte <compte> --histoire "<histoire>" [--recherche "<autres mots>"]… [--lien <Short>]…`
+   (gratuit). Il cherche sur YouTube avec le filtre « Shorts » (la page de résultats, 2 à 4 recherches : l'histoire en
+   français, son nom anglais, le moment raconté), garde les 5 plus vus, les **télécharge un par un, les transcrit avec la
+   transcription de Clap, et les efface aussitôt**. Pour chacun, il écrit la transcription minutée, la phrase de la
+   première seconde, chaque changement d'image (et le temps moyen d'un plan), une dizaine d'images clés et des indices de
+   relances. **TikTok** : cherche sur le web « <histoire> tiktok » (2 recherches au plus), puis la même vidéo en Short
+   sur YouTube, et passe-la avec `--lien`. **Jamais Instagram ni Facebook** (ils exigent une connexion), **jamais avec le
+   compte du client** (l'outil n'utilise ni cookie, ni connexion, ni navigateur : un compte qui télécharge risque d'être
+   bloqué). **Une seule fois par histoire** : c'est rangé dans la carte de la demande, et l'outil ne refait rien s'il l'a
+   déjà fait.
+2. **Regarde les images clés** (`decortique/<histoire>/images/`) et lis chaque transcription, puis complète
+   `decortique/<histoire>/decortique.json` (outil d'écriture de fichiers), pour chaque Short : `relances` = [{t, phrase,
+   type}] (chaque relance et sa seconde ; types : question, sauf_que, chiffre, promesse_fin, retournement, revelation,
+   danger, toi, element), `rebondissement` = {t, quoi}, `fin` (la dernière phrase et ce qu'elle laisse), `texte_ecran`
+   (ce qui est écrit à l'écran, les zooms, le moment fort montré) ; puis, pour les 5 ensemble, `construction` =
+   {accroche, relances, rebondissement, fin, rythme} : **la construction commune** que notre vidéo reprend.
+3. `python3 outils/decortiquer.py --compte <compte> --histoire "<histoire>" --verifier` jusqu'à ✅, et `--tableau` pour
+   les voir côte à côte.
+4. **Si YouTube refuse le téléchargement** (l'outil le dit) : repli sur les titres et les vues, la construction se tire
+   de ce qu'ils promettent ; **dis-le au client dans le mot de fin**.
+
+Puis le calque ci-dessous : la vidéo décortiquée en détail (`preuve`) est **la plus vue des 5**, et
+`preuve.decortique` = `decortique/<histoire>/decortique.json`. On écrit et on monte **notre** version avec leur
+construction, **jamais leurs phrases ni leurs images**. `outils/ecriture.py` refuse un texte dont l'histoire n'a pas été
+décortiquée (vidéos écrites depuis 3.17).
+
+Pour un sujet qui n'est pas une histoire (un jeu, une liste, une astuce) : même outil, avec le sujet à la place de
+l'histoire. **Si les vidéos courtes sur ce sujet font peu de vues alors qu'une longue en fait des millions**, écris-le
+dans `remarque` du calque : l'angle qui retient est dans la longue. Une vidéo qui doit son succès à ses images se
+décortique aussi : ce qu'elle montre au moment fort est une leçon. Le vrai visage d'un condamné se montre comme elle, avec
+une image libre (`recettes/categories.md`, « Le vrai visage du condamné ») ; des images d'actualité ou une œuvre
+protégée, jamais : on prend sa construction, pas ses images.
 
 ## 2. La lire
 
@@ -36,7 +61,8 @@ se fait alors avec elle.
 Écris `<dossier>/calque.json` avant les accroches :
 
 ```
-{"preuve": {"url": "…", "titre": "…", "vues": 1234567, "duree": 61, "format": "court" | "long", "lu": "transcription"},
+{"preuve": {"url": "…", "titre": "…", "vues": 1234567, "duree": 61, "format": "court" | "long", "lu": "transcription",
+            "decortique": "decortique/<histoire>/decortique.json"},
  "remarque": "…",
  "leur": {"accroche": {"t": 0, "quoi": "ce qui est dit et montré"},
           "retournement": {"t": 9, "quoi": "le premier moment où ce qu'on croyait change"},
