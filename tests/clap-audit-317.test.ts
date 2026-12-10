@@ -164,3 +164,9 @@ describe("G. Rien d'important sous les onglets du haut de l'application", () => 
     expect(R).toContain("tabY = 380");
   });
 });
+
+describe("A. La photo de profil et la bannière reprennent l'identité de la chaîne", () => {
+  it("la consigne images_reseaux lit identite.json du compte", () => {
+    expect(lire("CLAUDE.md")).toContain("**son identité visuelle** (`identite.json` du compte, depuis 3.17");
+  });
+});

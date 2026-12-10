@@ -428,7 +428,7 @@ une opinion, pas une mesure) :
 |---|---|---|---|
 | Nom | 3 noms, pseudo vérifié libre sur YouTube, TikTok et l'ordinateur | court, facile à dire, qui annonce le contenu, le même partout (vidIQ, conseil) | ✅ déjà ainsi |
 | Présentations | une par réseau, longueur contrôlée | rien de mesuré | ✅ |
-| Photo de profil, bannière | 3 de chaque, dessinées gratuitement ; bannière 2560 × 1440, texte dans 1546 × 423 | YouTube : texte dans la zone centrale ; profil lisible en tout petit | ✅ ; ⬜ les dessiner avec l'identité de la chaîne (mêmes couleurs, même police) |
+| Photo de profil, bannière | 3 de chaque, dessinées gratuitement ; bannière 2560 × 1440, texte dans 1546 × 423 | YouTube : texte dans la zone centrale ; profil lisible en tout petit | ✅ ; ✅ ils reprennent maintenant l'identité de la chaîne (fonds, couleur vive, police de titres : consigne `images_reseaux`) ; ⬜ à voir sur une chaîne d'essai |
 | Voix et troupe | 4 voix prêtes, 2 femmes et 2 hommes, une par type de vidéo | la qualité de la voix compte plus que son origine | 👁 à écouter chez le propriétaire |
 | 3 premières idées | prises en tête de la carte de la demande, avec leur preuve, maintenant montrée | — | ✅ |
 | Identité visuelle | tirée à la mise en route | un look qu'on reconnaît | ✅ |
