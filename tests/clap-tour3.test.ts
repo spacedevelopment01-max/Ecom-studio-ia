@@ -124,6 +124,10 @@ pts, P = J.evaluer(json.loads(sys.argv[1]), sys.argv[2]); print(json.dumps(P, en
     const r = evaluer({ ...BON, points: { ...BON.points, comment: point("Les enquêteurs ont utilisé un mouchoir trouvé dans sa poubelle") } });
     expect(r.join(" ")).toMatch(/aucune phrase du texte ne le dit/);
   });
+  it("une citation en deux morceaux (« … […] … ») compte si chaque morceau est dans le texte", () => {
+    expect(evaluer({ ...BON, points: { ...BON.points, comment: point("Son ADN ne correspond à personne. […] les enquêteurs l'envoient sur un site de généalogie") } })).toEqual([]);
+    expect(evaluer({ ...BON, points: { ...BON.points, comment: point("Son ADN ne correspond à personne. […] un mouchoir dans sa poubelle") } }).length).toBe(1);
+  });
   it("un point flou, une étape sautée, un « il » sans personne : à corriger", () => {
     const r = evaluer({ ...BON, points: { ...BON.points, fin: point("Il est arrêté en 2018", false) }, sauts: ["on passe des cousins à l'arrestation sans savoir comment"], flous: ["« son ADN » : de qui ?"] });
     expect(r.length).toBe(3);

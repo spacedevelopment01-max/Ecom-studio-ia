@@ -39,7 +39,10 @@ def signature(texte):
     return hashlib.sha256(norm(texte).encode('utf-8')).hexdigest()[:24]
 
 def cite(q, texte):
-    """La phrase citée par le juge est bien dans le texte (à quelques mots près sur les bords)."""
+    """La phrase citée par le juge est bien dans le texte (à quelques mots près sur les bords). Une citation en plusieurs
+    morceaux (« … […] … », « … / … ») compte si chacun de ses morceaux y est."""
+    bouts = [b for b in re.split(r'\[\s*(?:…|\.\.\.)\s*\]|\s(?:…|\.\.\.)\s|\s/\s', str(q)) if len(norm(b)) >= 6]
+    if len(bouts) > 1: return all(cite(b, texte) for b in bouts)
     nq, nt = norm(q), norm(texte)
     if len(nq) < 6: return False
     if nq in nt: return True
