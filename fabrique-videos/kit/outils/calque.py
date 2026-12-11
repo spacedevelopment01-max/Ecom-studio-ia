@@ -107,8 +107,12 @@ def verifier(dossier):
     def faute(q): P.append({'gravite': 'a_corriger', 'quoi': 'calque : ' + q})
     p = c.get('preuve') or {}
     if not re.match(r'https?://\S+$', str(p.get('url') or '')): faute('« preuve.url » = le lien de la vidéo décortiquée')
-    if not (_nombre(p.get('duree')) and p['duree'] > 0): faute('« preuve.duree » = sa durée en secondes')
-    if p.get('format') not in ('court', 'long'): faute('« preuve.format » = "court" (moins de 3 min) ou "long"')
+    # 3.18 (vidéo du croissant) : une durée illisible s'écrit null, jamais inventée ; sans elle, les temps forts se comparent
+    # par leur place dans le texte (« part »), et le format se lit au lien (/shorts/ = court).
+    if 'duree' not in p or not (p['duree'] is None or (_nombre(p['duree']) and p['duree'] > 0)):
+        faute('« preuve.duree » = sa durée en secondes, ou null si elle n’a pas pu être lue (jamais une durée inventée)')
+    if p.get('format') not in ('court', 'long') and not (p.get('format') is None and '/shorts/' in str(p.get('url') or '')):
+        faute('« preuve.format » = "court" (moins de 3 min) ou "long"')
     if p.get('lu') not in LU: faute('« preuve.lu » = ce que tu as vraiment lu (' + ', '.join(LU) + ')')
     leur, notre = c.get('leur') or {}, c.get('notre') or {}
     leur = dict(leur, duree=leur.get('duree') or p.get('duree'))

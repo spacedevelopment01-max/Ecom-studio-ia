@@ -24,6 +24,12 @@ Avant d'écrire une histoire, Clap trouve **les 5 Shorts les plus vus sur cette 
    compte du client** (l'outil n'utilise ni cookie, ni connexion, ni navigateur : un compte qui télécharge risque d'être
    bloqué). **Une seule fois par histoire** : c'est rangé dans la carte de la demande, et l'outil ne refait rien s'il l'a
    déjà fait.
+   **Les 5 doivent parler de la même chose que notre vidéo** (3.18, vidéo du croissant : « histoire du croissant » a
+   ramené 4 recettes, plus vues que les vraies histoires). Chaque recherche dit le sujet ET l'angle (« origine du
+   croissant », « d'où vient le croissant »), jamais le sujet seul ; l'outil fait passer d'abord les Shorts dont le titre a
+   tous les mots d'une recherche (`sur_le_sujet`) et signale les autres ; `--exclure recette` (ou `tuto`…) retire les
+   titres hors sujet ; `--chercher "<recherche>"` montre la liste avant (✗ = sans doute hors sujet). Un Short hors sujet ne
+   se calque jamais : relance avec `--refaire` et de meilleures recherches.
 2. **Regarde les images clés** (`decortique/<histoire>/images/`) et lis chaque transcription, puis complète
    `decortique/<histoire>/decortique.json` (outil d'écriture de fichiers), pour chaque Short : `relances` = [{t, phrase,
    type}] (chaque relance et sa seconde ; types : question, sauf_que, chiffre, promesse_fin, retournement, revelation,
@@ -85,6 +91,9 @@ se fait alors avec elle.
  "notre": { les mêmes champs, pour la vidéo que tu vas écrire (t estimé à 18 caractères lus par seconde) },
  "reprises": [{"temps_fort": "retournement", "leur": "…", "avant": "ce que la nôtre faisait", "apres": "ce qu'elle fait"}]}
 ```
+
+`preuve.duree` = la vraie durée lue ; si elle n'a pas pu être lue, `null` (jamais une durée devinée) : les temps forts se
+comparent alors par leur place dans le texte (`part`, de 0 à 1), et `format` peut rester `null` pour un lien `/shorts/`.
 
 Rôles des `temps_forts` : `accroche`, `verrou`, `retournement`, `obstacle`, `revelation`, `toi`, `chute`. Mets-en 5 à 12,
 dans l'ordre, pour chacune des deux vidéos.

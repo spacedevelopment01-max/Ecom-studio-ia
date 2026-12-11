@@ -153,7 +153,8 @@ export const DessinDv: React.FC<{x?: number; y?: number; s?: number; rot?: numbe
 					const dur = (mes[i] / somme) * utile, p = entreA(t, debuts[i], debuts[i] + dur, 0, 1, Easing.linear);
 					if (p <= 0) return null;
 					const o: {c?: string; ep?: number; op?: number} = typeof tr === 'string' ? {} : tr;
-					return <path key={i} d={dTrait(tr)} fill="none" stroke={o.c || E} strokeWidth={(o.ep ?? ep) / Math.sqrt(s)} strokeOpacity={o.op ?? 0.94} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} filter="url(#encre-dv)" />;
+					const sw = (o.ep ?? ep) / Math.sqrt(s), d = dTrait(tr), en = encreDv(d, sw, `en${id}${i}`, t);
+					return <g key={i}>{en.def}<path d={d} fill="none" stroke={o.c || E} strokeWidth={sw} strokeOpacity={o.op ?? 0.94} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} filter={en.filter} /></g>;
 				})}
 				{children}
 			</g>
@@ -187,18 +188,37 @@ export const VoyageDv: React.FC<{d: string; debut?: number; duree?: number; tour
 	return <g transform={`translate(${x} ${y}) rotate(${tourne ? (a * 180) / Math.PI : 0})`}>{children}</g>;
 };
 
+/** 3.18 (essai du croissant) : le filtre d'encre posé sur un trait. Le filtre commun prend 10 % autour de la boîte du tracé,
+ * sans compter son épaisseur : un trait parfaitement droit (boîte de largeur ou de hauteur nulle : la barre d'un « ! », un mât)
+ * disparaissait, et un trait presque droit perdait son épaisseur. Pour ces traits-là, la même encre a sa zone à elle, mesurée
+ * sur le trait et son épaisseur. */
+export const encreDv = (d: string, ep: number, cle: string, t: number): {filter: string; def: React.ReactNode} => {
+	const b = mesurerDv(d).b, m = ep + 6;
+	if (b.w * 0.1 >= m && b.h * 0.1 >= m) return {filter: 'url(#encre-dv)', def: null};
+	return {
+		filter: `url(#${cle})`,
+		def: (
+			<filter id={cle} filterUnits="userSpaceOnUse" x={b.x - m} y={b.y - m} width={b.w + 2 * m} height={b.h + 2 * m}>
+				<feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves={2} seed={1 + (Math.floor(t * 30 / 5) % 3)} />
+				<feDisplacementMap in="SourceGraphic" scale={2.6} />
+			</filter>
+		),
+	};
+};
+
 /** un chemin en pointillés qui se dessine (une route, une migration, un trajet) */
 export const CheminDv: React.FC<{d: string; debut?: number; duree?: number; couleur?: string; ep?: number; pas?: number}> = ({d, debut = 0, duree = 1.5, couleur, ep = 6, pas = 22}) => {
 	const t = useTA(), pap = usePapierDv(), id = useId().replace(/[^a-zA-Z0-9]/g, '');
 	const p = entreA(t, debut, debut + duree, 0, 1, Easing.inOut(Easing.quad));
 	if (p <= 0) return null;
-	const b = mesurerDv(d).b;
+	const b = mesurerDv(d).b, en = encreDv(d, ep, `che${id}`, t);
 	return (
 		<g>
+			{en.def}
 			<mask id={`ch${id}`} maskUnits="userSpaceOnUse" x={b.x - 50} y={b.y - 50} width={b.w + 100} height={b.h + 100}>
 				<path d={d} fill="none" stroke="#fff" strokeWidth={ep * 4} strokeLinecap="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} />
 			</mask>
-			<path d={d} fill="none" stroke={couleur || pap.accent} strokeWidth={ep} strokeLinecap="round" strokeDasharray={`${ep * 0.2} ${pas}`} mask={`url(#ch${id})`} filter="url(#encre-dv)" />
+			<path d={d} fill="none" stroke={couleur || pap.accent} strokeWidth={ep} strokeLinecap="round" strokeDasharray={`${ep * 0.2} ${pas}`} mask={`url(#ch${id})`} filter={en.filter} />
 		</g>
 	);
 };
@@ -264,7 +284,10 @@ export const PageDv: React.FC<{fond?: string | PapierDv; titre?: string; titreDe
 	const ks = sortie !== undefined ? entreA(t, sortie, sortie + 0.7, 0, 1, Easing.in(Easing.cubic)) : 0;
 	if (ks > 0) { z *= 1 + 3.2 * ks; cx = cx + (sortieVers[0] - cx) * Math.min(1, ks * 1.6); cy = cy + (sortieVers[1] - cy) * Math.min(1, ks * 1.6); }
 	const sx = Math.sin(t * 0.7) * 4, sy = Math.cos(t * 0.55) * 3, r = Math.sin(t * 0.4) * 0.35;
-	const voile = Math.max(ke * 1.4 - 0.4, entreA(t, (sortie ?? 999) + 0.35, (sortie ?? 999) + 0.7));
+	// 3.18 : l'entrée « zoom » ne voile plus la page. Avant, elle la couvrait de papier pendant 0,25 s : collée au voile de la
+	// sortie du plan d'avant, ça faisait un écran vide de 0,3 s à chaque passage (vu sur la vidéo du croissant, 4 fois). La
+	// page arrive maintenant déjà dessinée, un peu grossie, et recule à sa place.
+	const voile = entreA(t, (sortie ?? 999) + 0.45, (sortie ?? 999) + 0.7);
 	// la page est déjà à moitié tournée à la première image (jamais une page blanche), et finit de tourner en 0,4 s
 	const kp = entree === 'page' ? entreA(t, -0.3, 0.42, 0, 1, Easing.inOut(Easing.cubic)) : 1;
 	return (

@@ -4,12 +4,15 @@ vus sur cette même histoire, les regarde vraiment, et note comment ils sont con
 
   python3 outils/decortiquer.py --chercher "<histoire>"
         -> les Shorts les plus vus de la recherche YouTube (filtre « Shorts »), avec leurs vues ; rien n'est téléchargé
-  python3 outils/decortiquer.py --compte <compte> --histoire "<histoire>" [--sujet "<sujet de la carte>"] [--recherche "<autres mots>"]… [--lien <lien YouTube>]… [--refaire]
+  python3 outils/decortiquer.py --compte <compte> --histoire "<histoire>" [--sujet "<sujet de la carte>"] [--recherche "<autres mots>"]… [--exclure <mot>]… [--lien <lien YouTube>]… [--refaire]
         -> cherche (1 recherche par « --recherche », la première étant l'histoire elle-même), garde les 5 plus vus,
            les télécharge un par un dans un dossier provisoire, les transcrit (la transcription de Clap), détecte chaque
            changement d'image, garde une dizaine d'images clés par vidéo, puis EFFACE la vidéo aussitôt.
            Écrit donnees/comptes/<compte>/decortique/<histoire>/decortique.json et le range dans la carte de la demande.
            Déjà fait pour cette histoire : rien n'est refait (sauf --refaire).
+           Depuis 3.18, les Shorts dont le titre parle de tout le sujet d'une recherche passent d'abord (« sur_le_sujet ») :
+           les plus vus d'une recherche sont souvent à côté (des recettes pour « histoire du croissant »). --exclure retire
+           les titres qui ont ce mot.
   python3 outils/decortiquer.py --compte <compte> --histoire "<histoire>" --verifier     -> le contrôle (complet ou non)
   python3 outils/decortiquer.py --compte <compte> --histoire "<histoire>" --tableau      -> les 5 côte à côte
 
@@ -30,7 +33,7 @@ un fichier de la chaîne, écrit avec l'outil d'écriture de fichiers) : pour ch
 « rebondissement » {t, quoi}, « fin », « texte_ecran » ; et pour les 5 ensemble « construction » {accroche, relances,
 rebondissement, fin, rythme} : la construction commune qu'il reprend (jamais leurs phrases ni leurs images).
 """
-import html, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time, urllib.parse, urllib.request
+import html, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time, unicodedata, urllib.parse, urllib.request
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import comptes
 import demande as DM
@@ -114,14 +117,35 @@ def chercher(q):
     R = lire_resultats(page)
     return R, (None if R else 'aucun Short lu sur la page de recherche')
 
-def meilleurs(listes, n=N):
-    """les n plus vus, sans doublon (une vue inconnue passe après les vues connues)"""
+VIDES = set('dans pour avec sans plus moins tout tous toute toutes cette celui celle ceux elle elles nous vous leur leurs mais donc '
+             'comme quand quoi quel quelle quels quelles sont etait etre avoir fait faire very what when with from that this '
+             'the and your vraie vrai vraiment shorts short video videos'.split())
+
+def _plat(t): return ''.join(c for c in unicodedata.normalize('NFD', str(t or '').lower()) if unicodedata.category(c) != 'Mn')
+
+def mots_cles(q):
+    """les mots qui disent le sujet d'une recherche (4 lettres ou plus, sans les petits mots)"""
+    return {m for m in re.findall(r"[a-z0-9]+", _plat(q)) if len(m) >= 4 and m not in VIDES}
+
+def sur_le_sujet(titre, recherches):
+    """3.18 (vidéo du croissant : « histoire du croissant » ramenait 4 recettes, les plus vues) : un titre est sur le sujet
+    s'il a tous les mots qui comptent d'au moins une des recherches. Sans titre (un lien donné à la main), il l'est."""
+    if not titre: return True
+    t = set(re.findall(r"[a-z0-9]+", _plat(titre)))
+    return any(m and all(any(x.startswith(w[:max(4, len(w) - 2)]) for x in t) for w in m) for m in map(mots_cles, recherches))
+
+def meilleurs(listes, n=N, recherches=(), exclure=()):
+    """les n plus vus, sans doublon (une vue inconnue passe après les vues connues). Avec « recherches » : ceux qui sont sur le
+    sujet passent d'abord (les plus vus d'entre eux), les autres seulement s'il en manque ; « exclure » retire les titres
+    qui ont l'un de ces mots (« recette », « tuto »…)."""
     vus, tout = set(), []
+    ex = [_plat(e) for e in exclure if e]
     for L in listes:
         for x in L:
-            if x['id'] in vus: continue
+            if x['id'] in vus or any(e in _plat(x.get('titre')) for e in ex): continue
             vus.add(x['id']); tout.append(x)
-    return sorted(tout, key=lambda x: -(x['vues'] if x['vues'] is not None else -1))[:n]
+    cle_tri = lambda x: (0 if not recherches or sur_le_sujet(x.get('titre'), recherches) else 1, -(x['vues'] if x['vues'] is not None else -1))
+    return sorted(tout, key=cle_tri)[:n]
 
 
 # ——— télécharger, transcrire, regarder ———
@@ -255,7 +279,7 @@ def liens_de_la_carte(compte, histoire, sujet=None):
         if R: break
     return R
 
-def decortiquer(compte, histoire, recherches=(), liens=(), dire=print, sujet=None):
+def decortiquer(compte, histoire, recherches=(), liens=(), dire=print, sujet=None, exclure=()):
     d = dossier_histoire(compte, histoire); d.mkdir(parents=True, exist_ok=True)
     L, refus = [], []
     for q in [histoire, *recherches]:
@@ -272,14 +296,15 @@ def decortiquer(compte, histoire, recherches=(), liens=(), dire=print, sujet=Non
         m = ID_YT.search(l)
         if m: L.append([{'id': m.group(1), 'url': f'https://www.youtube.com/shorts/{m.group(1)}', 'titre': None, 'vues': None, 'duree': None, 'tiktok': True}])
         else: refus.append(f'lien ignoré (seulement YouTube : la même vidéo que sur TikTok, en Short) : {l}')
-    choisis = meilleurs(L)
-    sortie = {'histoire': histoire, 'date': time.strftime('%Y-%m-%d %H:%M'), 'recherches': [histoire, *recherches], 'liens_tiktok': list(liens),
+    choisis = meilleurs(L, recherches=[histoire, *recherches], exclure=exclure)
+    sortie = {'histoire': histoire, 'date': time.strftime('%Y-%m-%d %H:%M'), 'recherches': [histoire, *recherches], 'liens_tiktok': list(liens), 'exclure': list(exclure),
               'refus': refus, 'secours': secours, 'repli': False, 'raison_repli': None, 'aucune_video': False, 'raison_aucune': None,
               'videos': [], 'construction': None, 'remarque': None}
     tmp = pathlib.Path(tempfile.mkdtemp(prefix='clap-decortique-', dir=str(RACINE / 'donnees')))
     try:
         for i, x in enumerate(choisis, 1):
             v = {'rang': i, 'url': x['url'], 'titre': x['titre'], 'vues': x['vues'], 'duree': x['duree'], 'chaine': None, 'lu': 'titre',
+                 'sur_le_sujet': sur_le_sujet(x['titre'], [histoire, *recherches]),
                  'refus': None, 'langue': None, 'premiere_seconde': '', 'transcription': [], 'coupes': [], 'plan_moyen': None, 'images': [],
                  'indices_relances': [], 'relances': [], 'rebondissement': None, 'fin': '', 'texte_ecran': None}
             dire(f'[{i}/{len(choisis)}] {x["titre"] or x["url"]} ({x["vues"] if x["vues"] is not None else "?"} vues)…')
@@ -386,7 +411,10 @@ def main():
     if '--chercher' in a:
         R, r = chercher(val('--chercher'))
         if r: print('⚠️ ' + r)
-        for x in meilleurs([R], 15): print(f"{x['vues'] if x['vues'] is not None else '?':>10} vues  {x['url']}  {x['titre']}")
+        q = val('--chercher')
+        for x in meilleurs([R], 15, recherches=[q], exclure=tous('--exclure')):
+            print(f"{'  ' if sur_le_sujet(x['titre'], [q]) else '✗ '}{x['vues'] if x['vues'] is not None else '?':>10} vues  {x['url']}  {x['titre']}")
+        print('(✗ = le titre ne parle pas de tout ce que tu cherches : sans doute hors sujet)')
         return
     compte, histoire = val('--compte'), val('--histoire')
     if not compte or not histoire: print(__doc__); sys.exit(1)
@@ -402,7 +430,7 @@ def main():
     except Exception: pass
     if f.exists() and '--refaire' not in a and not (deja or {}).get('aucune_video'):   # une histoire restée sans Short se retente
         print(f'Déjà décortiquée (une seule fois par histoire) : {f.relative_to(comptes.dossier(compte))}'); print(tableau(f)); return
-    s = decortiquer(compte, histoire, tous('--recherche'), tous('--lien'), sujet=val('--sujet'))
+    s = decortiquer(compte, histoire, tous('--recherche'), tous('--lien'), sujet=val('--sujet'), exclure=tous('--exclure'))
     rel = f'decortique/{cle(histoire)}/decortique.json'
     print(f"\n✅ Écrit : {rel} (rangé dans la carte de la demande)")
     if s['aucune_video']:
@@ -410,7 +438,12 @@ def main():
               f"Écris quand même l'histoire (une panne de YouTube ne bloque jamais la vidéo) : note-le dans la vidéo, "
               f"outils/etat.py video <id> '{{\"decortique\": \"{rel}\"}}' --compte {compte}, "
               f"calque la vidéo de la preuve si tu peux la lire (recettes/calque.md), et dis-le au client dans le mot de fin.")
-    elif s['repli']: print(f"⚠️ Repli sur les titres et les vues seulement : {s['raison_repli']}. Dis-le dans le mot de fin.")
+    hors = [v for v in s['videos'] if not v.get('sur_le_sujet', True)]
+    if hors and not s['aucune_video']:
+        print(f"⚠️ {len(hors)} des {len(s['videos'])} Shorts ne parlent pas de tout ton sujet ({', '.join(repr(v['titre']) for v in hors)}) : "
+              "regarde-les ; s'ils parlent d'autre chose (des recettes pour une histoire), relance avec --refaire, des "
+              "--recherche plus précises (« origine du … », « d'où vient … ») et --exclure <mot>, et ne calque jamais un Short hors sujet.")
+    if s['repli']: print(f"⚠️ Repli sur les titres et les vues seulement : {s['raison_repli']}. Dis-le dans le mot de fin.")
     else: print('Maintenant : regarde les images (decortique/…/images/), lis les transcriptions, et remplis pour chaque Short « relances », '
                 '« rebondissement », « fin », « texte_ecran », puis « construction ». Puis --verifier.')
 

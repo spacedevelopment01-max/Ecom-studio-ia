@@ -171,6 +171,7 @@ def verifier_image(V, P, sombre=False, figee=FIGEE_MAX, pauses=()):
                 if (j - i) / R >= 1: P.append({'gravite': 'a_regarder', 'quoi': f'image presque noire pendant {mmss((j - i) / R)} : on ne voit plus rien sur un téléphone', 'moment': mmss(i / R)})
                 i = j
             else: i += 1
+    if not sombre: verifier_ecran_vide(V, P)
     diff = np.abs(np.diff(F, axis=0)).reshape(len(F) - 1, -1).mean(axis=1) if len(F) > 1 else np.array([])
     i = 0
     while i < len(diff):
@@ -181,6 +182,36 @@ def verifier_image(V, P, sombre=False, figee=FIGEE_MAX, pauses=()):
             if libre >= figee: P.append({'gravite': 'a_corriger' if figee < 6 else 'a_regarder', 'quoi': f'image presque figée pendant {mmss((j - i) / R)} (rien ne bouge)', 'moment': mmss(i / R)})
             i = j
         else: i += 1
+
+VIDE_MIN = 0.2   # secondes d'écran uni qui se voient (et font défiler) au milieu d'une vidéo
+
+def ecrans_vides(ecarts, R, duree_fin=0.5):
+    """[(debut, duree)] des moments où l'écran est uni (papier sans dessin, fond tout bleu…) pendant VIDE_MIN ou plus.
+    ecarts = l'écart des gris de chaque image (36 × 64). Uni = presque rien ne s'y voit (écart sous 5, et sous le tiers de
+    l'écart habituel de la vidéo). La première image a son propre contrôle, et la dernière demi-seconde peut finir en fondu."""
+    e = np.asarray(ecarts, dtype=np.float32)
+    if len(e) < 3: return []
+    uni = (e < 5) & (e < np.median(e) * 0.35)
+    fin = len(e) - int(duree_fin * R)
+    res, i = [], 1
+    while i < fin:
+        if uni[i]:
+            j = i
+            while j < len(e) and uni[j]: j += 1
+            if (j - i) / R >= VIDE_MIN - 1e-6: res.append((i / R, (j - i) / R))
+            i = j
+        else: i += 1
+    return res
+
+def verifier_ecran_vide(V, P):
+    """3.18 (vidéo du croissant) : un passage de page laissait l'écran tout uni 0,3 s, quatre fois, et rien ne le voyait (le
+    contrôle regardait 4 images par seconde, et seulement le noir). Ici 15 images par seconde, toutes couleurs."""
+    R = 15
+    try: brut = systeme.images_grises(['-i', V], 36, 64, R)
+    except Exception: return
+    F = np.frombuffer(brut, dtype=np.uint8).reshape(-1, 64, 36).astype(np.float32)
+    for t, d in ecrans_vides(F.reshape(len(F), -1).std(axis=1), R):
+        P.append({'gravite': 'a_corriger', 'quoi': f'écran vide pendant {d:.1f} s (la page est toute unie, sans dessin ni texte) : un passage de plan ne doit jamais montrer une page vide', 'moment': mmss(t)})
 
 def depart_voix(d):
     """3.12 : la seconde où la voix part vraiment dans voix_finale.wav (le premier vingtième de seconde au-dessus de 10 % du plus
