@@ -31,6 +31,17 @@ POINTS = (('qui', 'de qui (ou de quoi) parle l’histoire'),
           ('probleme', 'pourquoi c’était un problème, un mystère, ou pourquoi ça compte'),
           ('comment', 'comment ça avance ou se dénoue, étape par étape'),
           ('fin', 'comment ça finit'))
+# 3.18 (essais de la fleuriste, 11 décembre 2026 : « on peut pas donner au client un Clap qui met 8 ans à faire une vidéo ») :
+# une vidéo qui explique (le pourquoi, un objet qui parle de lui) n'est pas une histoire : le juge y cherche la question, la
+# réponse et ses étapes, pas « où et quand »
+EXPLIQUES = ('lepourquoi', 'objets')
+POINTS_EXPLIQUE = (('sujet', 'de quoi (ou de qui) parle la vidéo'),
+                   ('question', 'la question, le mystère ou l’étonnement posé au début'),
+                   ('reponse', 'la réponse'),
+                   ('etapes', 'comment ça marche ou pourquoi, étape par étape'),
+                   ('fin', 'la conclusion'))
+LIMITE = 3   # au bout de 3 épreuves sur une vidéo, ce qui reste ne la bloque plus : il est noté pour le contrôleur
+def points_du(style): return POINTS_EXPLIQUE if style in EXPLIQUES else POINTS
 SANS_OBJET = {'ou_quand'}   # une histoire « Et si… » ou un objet qui parle n'a pas toujours de lieu ni de date
 
 def norm(t): return ' '.join(re.findall(r"[\wÀ-ÿœ]+", re.sub(r'\[[^\]]*\]', ' ', str(t)).lower().replace('’', "'")))
@@ -50,13 +61,14 @@ def cite(q, texte):
     return m.size >= 0.8 * len(nq)
 
 def consigne(texte, style, dv):
-    pts = '\n'.join(f'- « {k} » : {l}' for k, l in POINTS)
+    pts = '\n'.join(f'- « {k} » : {l}' for k, l in points_du(style))
     return f"""Tu es le SPECTATEUR NEUF de Clap. Tu n'as pas écrit ce texte : c'est celui d'une petite vidéo verticale (style « {style} »), tel qu'on l'entend, mot pour mot. Imagine quelqu'un qui fait défiler son téléphone, qui n'a JAMAIS entendu parler de cette histoire ni de ce sujet, et qui l'entend une seule fois.
 Règles strictes :
 - N'ouvre aucune page web, ne fais aucune recherche, ne lis aucun autre fichier. Tu juges le texte ci-dessous, et rien d'autre.
 - Ce que tu sais déjà de cette histoire ne compte pas. Pour chaque point, tu dois citer, MOT POUR MOT, la phrase du texte qui le dit. Si aucune phrase ne le dit clairement, le point manque, même si tu connais la réponse par ailleurs.
 - Un « il », « elle », « son », « ce type » compte seulement si on sait sans hésiter de qui il parle. Un mot qu'un inconnu pressé ne comprend pas (mot technique, mot anglais, sigle, nom jamais présenté) rend le point flou.
-- Sois exigeant : si tu as dû relire ou deviner, ce n'est pas clair.
+- Sois exigeant sur ce qui empêche de comprendre, et seulement là-dessus : si tu as dû relire ou deviner l'essentiel, ce n'est pas clair. Une vidéo de 30 secondes ne dit pas tout : une précision en plus, un détail qu'on devine sans effort, une tournure que tu aurais préférée ne sont PAS des problèmes. Ne cherche pas la petite bête.
+- Pour chaque étape sautée et chaque mot flou, dis s'il est GRAVE : « grave » = sans ça, ce spectateur ne comprend pas l'histoire ou l'explication, il décroche. Tout le reste est un détail (« grave »: false).
 
 Le texte :
 <<<
@@ -65,13 +77,14 @@ Le texte :
 
 Les points à retrouver :
 {pts}
-(« ou_quand » peut valoir « sans_objet » seulement pour une histoire imaginaire, un « Et si… » ou un objet qui parle de lui.)
+{'' if style in EXPLIQUES else '(« ou_quand » peut valoir « sans_objet » seulement pour une histoire imaginaire ou un « Et si… ».)'}
 
 Écris ton rapport, et seulement lui, dans {dv}/clarte-jugement.json :
-{{"points": {{"qui": {{"compris": "ce que tu as compris, en mots simples", "phrase": "la phrase du texte, mot pour mot", "clair": true, "manque": "ce qui manque pour comprendre, ou vide"}}, …un objet par point… , "ou_quand": {{"sans_objet": false, …}}}},
- "recit": "l'histoire racontée en 3 phrases, seulement avec ce que dit le texte",
- "sauts": ["une étape qui manque entre deux phrases : on passe de … à … sans savoir comment", …],
- "flous": ["« le mot ou le pronom » : pourquoi on ne comprend pas", …]}}
+{{"points": {{"{points_du(style)[0][0]}": {{"compris": "ce que tu as compris, en mots simples", "phrase": "la phrase du texte, mot pour mot", "clair": true, "manque": "ce qui manque pour comprendre, ou vide"}}, …un objet par point de la liste…}},
+ "recit": "l'histoire ou l'explication racontée en 3 phrases, seulement avec ce que dit le texte",
+ "sauts": [{{"texte": "une étape qui manque entre deux phrases : on passe de … à … sans savoir comment", "grave": true}}, …],
+ "flous": [{{"texte": "« le mot ou le pronom » : pourquoi on ne comprend pas", "grave": false}}, …]}}
+« clair » vaut false seulement si on ne comprend vraiment pas ce point.
 Listes vides s'il n'y a rien. Puis arrête-toi."""
 
 def juger_par_clap(compte, vid, texte):
@@ -98,11 +111,24 @@ def juger_a_la_main(texte):
                        encoding='utf-8', cwd=str(RACINE), capture_output=True, timeout=3600)
     return None if r.returncode == 0 else (r.stderr or r.stdout or 'le juge s’est arrêté')[-300:]
 
-def evaluer(j, texte):
-    """Le rapport du juge → (points, problèmes). Chaque phrase citée est revérifiée dans le texte : une citation introuvable
-    veut dire que le juge l'a sue d'ailleurs, et le point manque."""
+def remarque(s):
+    """(texte, grave) d'une étape sautée ou d'un mot flou ; écrite sans gravité (ancien rapport), elle compte comme grave"""
+    if isinstance(s, dict): return str(s.get('texte') or '').strip(), s.get('grave') is not False
+    return str(s).strip(), True
+
+def details(j):
+    """les remarques que le juge dit lui-même sans gravité : des conseils, qui ne bloquent jamais"""
+    if not isinstance(j, dict): return []
+    D = [('étape à préciser : ' if c == 'sauts' else 'mot à préciser : ') + q for c in ('sauts', 'flous')
+         for q, g in map(remarque, j.get(c) or []) if q and not g]
+    return [x[:220] for x in D][:6]
+
+def evaluer(j, texte, style=None):
+    """Le rapport du juge → (points, problèmes qui empêchent de comprendre). Chaque phrase citée est revérifiée dans le
+    texte : une citation introuvable veut dire que le juge l'a sue d'ailleurs, et le point manque. Les remarques que le
+    juge dit sans gravité ne sont pas des problèmes (details())."""
     P, pts, R = [], [], (j.get('points') if isinstance(j, dict) else None) or {}
-    for k, l in POINTS:
+    for k, l in points_du(style):
         x = R.get(k) if isinstance(R.get(k), dict) else {}
         q, clair, manque = str(x.get('phrase') or ''), x.get('clair') is True, str(x.get('manque') or '').strip()
         so = k in SANS_OBJET and x.get('sans_objet') is True
@@ -114,9 +140,11 @@ def evaluer(j, texte):
         elif not clair:
             P.append(f'{l} : flou pour un spectateur qui ne connaît pas l’histoire' + (f' ({manque})' if manque else '') + f' ; phrase concernée : « {q[:70]} »')
     for s in (j.get('sauts') or [])[:5] if isinstance(j, dict) else []:
-        if str(s).strip(): P.append(f'étape sautée : {str(s)[:200]}')
+        q, g = remarque(s)
+        if q and g: P.append(f'étape sautée : {q[:200]}')
     for s in (j.get('flous') or [])[:6] if isinstance(j, dict) else []:
-        if str(s).strip(): P.append(f'pas compris : {str(s)[:200]}')
+        q, g = remarque(s)
+        if q and g: P.append(f'pas compris : {q[:200]}')
     return pts, P
 
 def lire_texte_video(d, v):
@@ -136,6 +164,14 @@ def jugement_valable(d, texte):
     if j.get('signature') != signature(texte): return None, 'le texte a changé depuis l’épreuve de clarté : refais-la (outils/juge_clarte.py)'
     return j, None
 
+def bilan(j, texte, style, essais):
+    """Ce que clarte.json garde de cette épreuve. Au bout de LIMITE épreuves, la vidéo continue : jamais un Clap qui tourne
+    en rond devant son juge ; ce qui reste passe dans « reste » (à regarder par le contrôleur), plus dans « problemes »."""
+    pts, P = evaluer(j, texte, style)
+    accepte = bool(P) and essais >= LIMITE
+    return {'signature': signature(texte), 'date': time.strftime('%Y-%m-%d %H:%M'), 'ok': not P or accepte, 'recit': str(j.get('recit') or ''),
+            'points': pts, 'problemes': [] if accepte else P, 'reste': P if accepte else [], 'details': details(j), 'essais': essais}
+
 def main():
     a = sys.argv[1:]
     if '--compte' not in a or '--video' not in a: print(__doc__); sys.exit(1)
@@ -146,6 +182,9 @@ def main():
     d = base / 'videos' / vid
     texte = lire_texte_video(d, v)
     if len(JA.phrases(texte)) < 2: sys.exit('⚠️ Pas de texte à juger (texte.txt vide).')
+    try: avant = json.loads(lire_texte(d / 'clarte.json'))
+    except Exception: avant = {}
+    essais = int(avant.get('essais') or (1 if avant else 0)) + 1
     f = d / 'clarte-jugement.json'
     try: f.unlink()
     except FileNotFoundError: pass
@@ -157,17 +196,21 @@ def main():
     except Exception: j = None
     if not isinstance(j, dict) or not isinstance(j.get('points'), dict):
         sys.exit(f'⚠️ Le juge n’a pas rendu son rapport{" (" + err + ")" if err else ""}. Relance-le une fois ; s’il échoue encore, dis-le dans le mot de fin.')
-    pts, P = evaluer(j, texte)
-    sortie = {'signature': signature(texte), 'date': time.strftime('%Y-%m-%d %H:%M'), 'ok': not P, 'recit': str(j.get('recit') or ''),
-              'points': pts, 'problemes': P}
+    sortie = bilan(j, texte, v.get('style') or 'dessin', essais)
+    P, accepte = sortie['problemes'] or sortie['reste'], bool(sortie['reste'])
     ecrire_json(d / 'clarte.json', sortie, ensure_ascii=False, indent=1)
     try: f.unlink()
     except OSError: pass
     print('Ce qu’il a compris : ' + sortie['recit'])
+    if accepte:
+        print(f'✅ {essais} épreuves faites : la vidéo continue. Ce qui reste est noté pour le contrôleur (ne refais plus l’épreuve) :')
+        for p in P: print('  - ' + p)
+        return
     if P:
-        print('⚠️ Pas assez clair. Réécris ces passages (une phrase simple pour chaque étape), puis refais l’épreuve :')
+        print(f'⚠️ Pas assez clair (épreuve {essais} sur {LIMITE} au plus). Réécris ces passages (une phrase simple pour chaque étape), puis refais l’épreuve :')
         for p in P: print('  - ' + p)
         sys.exit(2)
     print('✅ Clair : un spectateur qui ne connaît pas l’histoire la comprend du premier coup.')
+    for x in sortie['details']: print('  (conseil, sans obligation) ' + x)
 
 if __name__ == '__main__': main()

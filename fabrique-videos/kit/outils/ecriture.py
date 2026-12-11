@@ -325,7 +325,10 @@ def controler(compte, vid, P=None, apres_voix=False):
     if not apres_voix and len(F) >= 4 and JC.exigee(v, style):
         jc, err = JC.jugement_valable(d, t)
         if err: P.append({'gravite': 'a_corriger', 'quoi': err})
-        else: P.extend({'gravite': 'a_corriger', 'quoi': 'clarté : ' + q} for q in (jc.get('problemes') or [])[:8])
+        else:
+            P.extend({'gravite': 'a_corriger', 'quoi': 'clarté : ' + q} for q in (jc.get('problemes') or [])[:8])
+            # 3.18 : au bout de 3 épreuves, ce qui reste ne bloque plus (« un Clap qui met 8 ans à faire une vidéo ») ; les détails non plus
+            P.extend({'gravite': 'a_regarder', 'quoi': 'clarté (après 3 épreuves) : ' + q} for q in (jc.get('reste') or [])[:4])
     if style == 'etsi' and not re.search(r'(?i)^\W*et si\b', p1):
         P.append({'gravite': 'a_regarder', 'quoi': 'Et si… : la première phrase pose la question (« Et si… ? »)'})
     # 4. la fin (une partie de série qui n'est pas la dernière : suspense, puis « Abonne-toi pour voir la partie N »)

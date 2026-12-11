@@ -406,7 +406,9 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
   premier coup qui, ce qui s'est passé, où et quand, pourquoi c'était un mystère, comment ça se dénoue (chaque étape) et la
   fin ; sinon, un angle plus simple ou une durée plus longue. Avant la voix, **l'épreuve de clarté**
   (`outils/juge_clarte.py --compte <compte> --video <id>`, gratuit : un autre Claude qui ne connaît pas l'histoire et ne
-  cherche rien doit la retrouver dans le texte seul) ; `outils/ecriture.py` refuse un récit qui ne l'a pas passée.
+  cherche rien doit la retrouver dans le texte seul ; il ne bloque que ce qui empêche vraiment de comprendre, une vidéo
+  qui explique est jugée sur sa question, sa réponse et ses étapes, et **au bout de 3 épreuves la vidéo continue**, le reste
+  étant noté pour le contrôleur) ; `outils/ecriture.py` refuse un récit qui ne l'a pas passée.
 - **Raconter comme une vraie personne, jamais une dictée** (règle du propriétaire, depuis 3.17 ; `recettes/ecriture.md`) :
   une histoire se raconte comme à un ami, avec un langage familier (le spectateur tutoyé et questionné, des réactions,
   « et là », « sauf que », « on », des phrases courtes qui claquent) ; `outils/ecriture.py` refuse un récit qui sonne comme

@@ -69,6 +69,12 @@ où la tienne serait plus lente, plus prévisible ou plus sage. `outils/ecriture
   aucune recherche, doit retrouver chacun de ces points dans le texte seul, phrase à l'appui, et la raconter en 3 phrases.
   `outils/ecriture.py` refuse un texte qui ne l'a pas passée (histoires racontées écrites depuis 3.17) ; tout changement
   du texte demande une nouvelle épreuve.
+  **Écris clair dès le premier jet, l'épreuve ne sert qu'à le confirmer** (3.18 : « on peut pas donner au client un Clap
+  qui met 8 ans à faire une vidéo parce que ça ne passe pas les juges »). Le juge ne bloque que ce qui empêche vraiment de
+  comprendre (une étape sautée sans laquelle on décroche, un « il » dont on ne sait pas qui c'est) ; les détails qu'il
+  signale sont des conseils. Une vidéo qui explique (`lepourquoi`, `objets`) est jugée sur le sujet, la question, la
+  réponse, ses étapes et la conclusion, pas sur « où et quand ». **Au bout de 3 épreuves, la vidéo continue** : ce qui
+  reste est noté pour le contrôleur ; ne cherche pas à repasser l'épreuve une quatrième fois.
 - **Raconter comme une vraie personne** (règle du propriétaire, depuis 3.17 : « c'est une vraie dictée, donc c'est plat ;
   on veut que ce soit une vraie personne qui la raconte ») : une histoire (dessin, histoire à l'écran, peur, dossier
   d'enquête, affaire criminelle, présentateur…) se raconte comme à un ami, avec **un langage familier**, jamais comme une

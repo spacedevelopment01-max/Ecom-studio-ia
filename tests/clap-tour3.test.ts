@@ -148,6 +148,32 @@ print(json.dumps(r))`;
     expect(JSON.parse(execFileSync("python3", ["-c", code, TEXTE], { cwd: KIT, encoding: "utf8" }).trim().split("\n").pop()!)).toEqual([true, true, true, true, false, false]);
     expect(lire("outils/ecriture.py")).toMatch(/JC\.jugement_valable\(d, t\)/);
   });
+  const py = (code: string, ...args: string[]) =>
+    JSON.parse(execFileSync("python3", ["-c", `import sys, json; sys.path.insert(0, 'outils'); import juge_clarte as J\n${code}`, ...args], { cwd: KIT, encoding: "utf8" }).trim().split("\n").pop()!);
+  it("3.18 : seuls les sauts et les mots flous graves bloquent, les détails deviennent des conseils", () => {
+    const r = py(`j = json.loads(sys.argv[1]); pts, P = J.evaluer(j, sys.argv[2]); print(json.dumps([P, J.details(j)], ensure_ascii=False))`,
+      JSON.stringify({ ...BON, sauts: [{ texte: "on passe des cousins à l'arrestation", grave: true }, { texte: "on aimerait savoir quel site", grave: false }], flous: [{ texte: "« généalogie » : un peu savant", grave: false }] }), TEXTE);
+    expect(r[0].length).toBe(1);
+    expect(r[0][0]).toMatch(/étape sautée : on passe des cousins/);
+    expect(r[1].length).toBe(2);
+    expect(r[1].join(" ")).toMatch(/quel site.*savant/s);
+  });
+  it("3.18 : une vidéo qui explique (le pourquoi, les objets) est jugée sur sa question, sa réponse et ses étapes", () => {
+    const r = py(`print(json.dumps([[k for k, _ in J.points_du(s)] for s in ('lepourquoi', 'objets', 'dessin')]))`);
+    expect(r[0]).toEqual(["sujet", "question", "reponse", "etapes", "fin"]);
+    expect(r[1]).toEqual(r[0]);
+    expect(r[2]).toEqual(["qui", "quoi", "ou_quand", "probleme", "comment", "fin"]);
+    expect(py(`print(json.dumps('« reponse »' in J.consigne('a. b.', 'lepourquoi', 'x') and '« ou_quand »' not in J.consigne('a. b.', 'lepourquoi', 'x')))`)).toBe(true);
+  });
+  it("3.18 : au bout de 3 épreuves, la vidéo continue et ce qui reste est à regarder (jamais un Clap qui tourne en rond)", () => {
+    const MAUVAIS = JSON.stringify({ ...BON, sauts: ["on passe des cousins à l'arrestation"] });
+    const r = py(`j = json.loads(sys.argv[1]); print(json.dumps([J.bilan(j, sys.argv[2], 'dessin', n) for n in (1, 2, 3, 4)], ensure_ascii=False))`, MAUVAIS, TEXTE);
+    expect(r.map((b: { ok: boolean }) => b.ok)).toEqual([false, false, true, true]);
+    expect(r[2].problemes).toEqual([]);
+    expect(r[2].reste[0]).toMatch(/étape sautée/);
+    expect(lire("outils/ecriture.py")).toMatch(/'a_regarder', 'quoi': 'clarté \(après 3 épreuves\) : ' \+ q\} for q in \(jc\.get\('reste'\)/);
+    expect(lire("recettes/ecriture.md")).toMatch(/Au bout de 3 épreuves, la vidéo continue/);
+  });
   it("le juge ne cherche rien sur le web et ne reçoit pas les consignes de Clap", () => {
     const s = lire("app/serveur.mjs");
     expect(s).toMatch(/'POST \/api\/juge-clarte'/);
