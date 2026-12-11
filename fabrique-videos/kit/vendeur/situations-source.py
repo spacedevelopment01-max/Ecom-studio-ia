@@ -242,6 +242,20 @@ S = [
  ['verre-plastique', "de l'eau versée dans un verre en plastique", 'water pouring into a plastic cup', 'discret'],
  ['vitre-traverse', "quelqu'un qui passe à travers une vitre", 'a person crashing through a window', 'fort'],
  ['verre-colere', "quelqu'un en colère qui jette des objets en verre", 'throwing and smashing many glass objects', 'fort'],
+ # deuxième écoute
+ ['applaudir-dehors', 'des applaudissements en plein air', 'a crowd applauding outdoors', 'ambiance'],
+ ['applaudir-seul', 'une seule personne qui applaudit', 'a single person clapping', 'discret'],
+ ['diarrhee', "quelqu'un qui a la diarrhée (seulement pour les chaînes très décalées)", 'a comedic diarrhea toilet sound', 'action'],
+ ['canette-tombe', 'une canette vide qui tombe', 'an empty aluminium can falling and bouncing', 'action'],
+ ['crayon-tombe', 'un crayon (un objet léger) qui tombe sur un parquet', 'a pencil dropping on a wooden floor', 'discret'],
+ ['coup-lame', "un coup de lame qui fend l'air", 'a blade swinging through the air', 'action'],
+ ['couteau-degaine', "un couteau qu'on sort de son étui", 'a knife being drawn from its sheath', 'action'],
+ ['poisson-eau', "un poisson qui frétille et fait clapoter l'eau", 'a fish splashing its tail in water', 'discret'],
+ ['goutte-verre', 'une goutte qui tombe dans un verre plein', 'a drop falling into a full glass of water', 'discret'],
+ ['pas-feuilles', 'des pas sur des feuilles mortes', 'footsteps on dry autumn leaves', 'discret'],
+ ['eau-enfant', "un enfant qui joue dans l'eau", 'a child splashing and playing in water', 'ambiance'],
+ ['baignoire', 'une baignoire qui se remplit', 'a bathtub filling with water', 'ambiance'],
+ ['tir-sniper', "un tir de fusil de précision", 'a sniper rifle shot', 'fort'],
 ]
 
 # Ce que le second modèle d'écoute (PANNs, les étiquettes d'AudioSet) doit entendre dans le son pour chaque situation : un son
