@@ -5,11 +5,7 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "porte-079",
-   "porte-t016",
-   "porte-083",
-   "porte-t007",
-   "porte-t014"
+   "porte-claque-1"
   ]
  },
  {
@@ -17,7 +13,10 @@
   "fr": "une porte qui s'ouvre en grinçant",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "porte-grince-1",
+   "porte-grince-2"
+  ]
  },
  {
   "id": "porte-frappe",
@@ -25,37 +24,12 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "bois-094",
-   "bois-095",
-   "bois-093",
-   "bois-063",
-   "bois-108",
-   "bois-010",
-   "bois-102",
-   "bois-096",
-   "bois-099",
-   "bois-t053",
-   "bois-t049",
-   "bois-062",
-   "bois-t028",
-   "bois-101",
-   "porte-018",
-   "bois-t006",
-   "bois-036",
-   "bois-037",
-   "bois-t005",
-   "bois-054",
-   "bois-070",
-   "bois-100",
-   "porte-t002",
-   "bois-t007",
-   "bois-t025",
-   "bois-t023",
-   "bois-t012",
-   "bois-t014",
-   "bois-044",
-   "bois-074",
-   "bois-024"
+   "porte-frappe-1",
+   "porte-frappe-2",
+   "porte-frappe-3",
+   "porte-frappe-4",
+   "porte-frappe-5",
+   "porte-frappe-6"
   ]
  },
  {
@@ -63,7 +37,11 @@
   "fr": "une sonnette d'entrée",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "sonnette-1",
+   "sonnette-2",
+   "sonnette-3"
+  ]
  },
  {
   "id": "cle-serrure",
@@ -71,11 +49,8 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "metal-t015",
-   "metal-t012",
-   "metal-t014",
-   "argent-t014",
-   "verre-t021"
+   "cle-serrure-1",
+   "cle-serrure-2"
   ]
  },
  {
@@ -83,7 +58,9 @@
   "fr": "un tiroir qu'on ouvre",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "tiroir-1"
+  ]
  },
  {
   "id": "chaise-grince",
@@ -97,14 +74,20 @@
   "fr": "un plancher qui craque",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "parquet-grince-1",
+   "parquet-grince-2"
+  ]
  },
  {
   "id": "interrupteur",
   "fr": "un interrupteur",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "interrupteur-1",
+   "interrupteur-2"
+  ]
  },
  {
   "id": "verre-brise",
@@ -112,17 +95,10 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "verre-071",
-   "verre-070",
-   "casse-t034",
-   "verre-t005",
-   "verre-t022",
-   "verre-t021",
-   "casse-t010",
-   "verre-t023",
-   "verre-t026",
-   "verre-t010",
-   "verre-t024"
+   "verre-brise-1",
+   "verre-brise-2",
+   "verre-brise-3",
+   "verre-brise-4"
   ]
  },
  {
@@ -131,18 +107,9 @@
   "type": "fort",
   "volume": 0.45,
   "sons": [
-   "verre-071",
-   "verre-070",
-   "casse-004",
-   "verre-t005",
-   "casse-t034",
-   "verre-t022",
-   "verre-t010",
-   "verre-t007",
-   "verre-t026",
-   "verre-t021",
-   "verre-t023",
-   "verre-t024"
+   "vitre-brise-1",
+   "vitre-brise-2",
+   "vitre-brise-3"
   ]
  },
  {
@@ -151,25 +118,7 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "verre-071",
-   "verre-070",
-   "verre-t005",
-   "retro-046",
-   "verre-t002",
-   "casse-t004",
-   "verre-t006",
-   "verre-t001",
-   "verre-t003",
-   "verre-t027",
-   "verre-t026",
-   "metal-097",
-   "metal-003",
-   "verre-t010",
-   "verre-t031",
-   "metal-t001",
-   "metal-t003",
-   "porte-002",
-   "metal-161"
+   "assiette-casse-1"
   ]
  },
  {
@@ -178,15 +127,7 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "verre-010",
-   "verre-009",
-   "verre-007",
-   "verre-t008",
-   "verre-t029",
-   "verre-t022",
-   "verre-006",
-   "verre-t028",
-   "verre-023"
+   "trinquer-1"
   ]
  },
  {
@@ -195,7 +136,8 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "eau-013"
+   "verser-eau-1",
+   "verser-eau-2"
   ]
  },
  {
@@ -204,17 +146,8 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "bulle-t021",
-   "bulle-t024",
-   "bulle-t026",
-   "bulle-t027",
-   "bulle-t014",
-   "bulle-t033",
-   "bulle-t020",
-   "interface-264",
-   "bulle-t032",
-   "bulle-t018",
-   "interface-162"
+   "bouchon-1",
+   "bouchon-2"
   ]
  },
  {
@@ -222,7 +155,11 @@
   "fr": "une bouilloire qui siffle",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "bouilloire-1",
+   "bouilloire-2",
+   "bouilloire-3"
+  ]
  },
  {
   "id": "friture",
@@ -231,7 +168,8 @@
   "volume": 0.15,
   "duree": 12,
   "sons": [
-   "argent-t024"
+   "friture-1",
+   "friture-2"
   ]
  },
  {
@@ -240,22 +178,7 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "verre-t003",
-   "retro-046",
-   "verre-t007",
-   "verre-t001",
-   "verre-t027",
-   "verre-t029",
-   "verre-t031",
-   "verre-007",
-   "verre-t002",
-   "verre-t008",
-   "verre-t006",
-   "verre-006",
-   "verre-t028",
-   "metal-t001",
-   "verre-t043",
-   "verre-t026"
+   "couverts-1"
   ]
  },
  {
@@ -263,7 +186,9 @@
   "fr": "le bip d'un micro-ondes",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "micro-ondes-1"
+  ]
  },
  {
   "id": "tic-tac",
@@ -272,8 +197,9 @@
   "volume": 0.15,
   "duree": 12,
   "sons": [
-   "horloge-002",
-   "horloge-001"
+   "tic-tac-1",
+   "tic-tac-2",
+   "tic-tac-3"
   ]
  },
  {
@@ -282,8 +208,9 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "clochette-t008",
-   "cloche-t001"
+   "reveil-1",
+   "reveil-2",
+   "reveil-3"
   ]
  },
  {
@@ -291,25 +218,31 @@
   "fr": "un vieux téléphone qui sonne",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "vieux-telephone-1",
+   "vieux-telephone-2",
+   "vieux-telephone-3",
+   "vieux-telephone-4"
+  ]
  },
  {
   "id": "telephone-vibre",
   "fr": "un téléphone qui vibre",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "telephone-vibre-1",
+   "telephone-vibre-2",
+   "telephone-vibre-3"
+  ]
  },
  {
   "id": "notification",
-  "fr": "la notification d'un téléphone",
+  "fr": "un téléphone portable qui sonne ou reçoit une notification",
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "clochette-t011",
-   "clochette-s18",
-   "metal-t002",
-   "metal-194"
+   "notification-1"
   ]
  },
  {
@@ -317,7 +250,11 @@
   "fr": "le déclic d'un appareil photo",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "photo-1",
+   "photo-2",
+   "photo-3"
+  ]
  },
  {
   "id": "clavier",
@@ -325,41 +262,11 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "clavier-014",
-   "clavier-011",
-   "clavier-012",
-   "clavier-001",
-   "clavier-013",
-   "clavier-009",
-   "clavier-004",
-   "clavier-034",
-   "clavier-003",
-   "clavier-008",
-   "clavier-010",
-   "clavier-029",
-   "clavier-002",
-   "clavier-049",
-   "clavier-018",
-   "clavier-t020",
-   "clavier-007",
-   "clavier-031",
-   "clavier-016",
-   "clavier-036",
-   "clavier-026",
-   "clavier-015",
-   "clavier-045",
-   "clavier-021",
-   "clavier-006",
-   "clavier-023",
-   "clavier-005",
-   "clavier-040",
-   "clavier-044",
-   "clavier-019",
-   "clavier-032",
-   "clavier-t004",
-   "clavier-028",
-   "clavier-047",
-   "clavier-046"
+   "clavier-1",
+   "clavier-2",
+   "clavier-3",
+   "clavier-4",
+   "clavier-5"
   ]
  },
  {
@@ -368,44 +275,8 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "clavier-014",
-   "clavier-011",
-   "clavier-012",
-   "clavier-003",
-   "clavier-004",
-   "clavier-013",
-   "clavier-009",
-   "clavier-010",
-   "clavier-008",
-   "clavier-002",
-   "clavier-001",
-   "clavier-034",
-   "clavier-016",
-   "clavier-015",
-   "clavier-t020",
-   "clavier-029",
-   "clavier-007",
-   "clavier-031",
-   "clavier-006",
-   "clavier-036",
-   "clavier-005",
-   "clavier-049",
-   "clavier-018",
-   "clavier-045",
-   "clavier-021",
-   "clavier-026",
-   "clavier-019",
-   "clavier-t004",
-   "clavier-t025",
-   "clavier-t005",
-   "clavier-023",
-   "clavier-044",
-   "clavier-032",
-   "clavier-040",
-   "clavier-t012",
-   "clavier-046",
-   "clavier-027",
-   "clavier-t054"
+   "machine-ecrire-1",
+   "machine-ecrire-2"
   ]
  },
  {
@@ -413,7 +284,11 @@
   "fr": "un clic de souris",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "souris-1",
+   "souris-2",
+   "souris-3"
+  ]
  },
  {
   "id": "papier-froisse",
@@ -421,8 +296,8 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "papier-067",
-   "papier-085"
+   "papier-froisse-1",
+   "papier-froisse-2"
   ]
  },
  {
@@ -437,14 +312,7 @@
   "fr": "un gros livre qui se ferme",
   "type": "action",
   "volume": 0.35,
-  "sons": [
-   "objet-t052",
-   "porte-t015",
-   "porte-t016",
-   "porte-017",
-   "porte-079",
-   "porte-083"
-  ]
+  "sons": []
  },
  {
   "id": "stylo",
@@ -452,8 +320,9 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "papier-t006",
-   "objet-t096"
+   "stylo-1",
+   "stylo-2",
+   "stylo-3"
   ]
  },
  {
@@ -462,8 +331,34 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "papier-022",
-   "pierre-t002"
+   "ciseaux-1",
+   "ciseaux-2",
+   "ciseaux-3"
+  ]
+ },
+ {
+  "id": "couteau",
+  "fr": "un couteau qui hache sur une planche",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "couteau-1"
+  ]
+ },
+ {
+  "id": "lame-tranche",
+  "fr": "une lame qui tranche (pain, viande, fruit)",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "lame-tranche-1",
+   "lame-tranche-2",
+   "lame-tranche-3",
+   "lame-tranche-4",
+   "lame-tranche-5",
+   "lame-tranche-6",
+   "lame-tranche-7",
+   "lame-tranche-8"
   ]
  },
  {
@@ -472,10 +367,9 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "objet-068",
-   "objet-t033",
-   "objet-t012",
-   "objet-t050"
+   "fermeture-eclair-1",
+   "fermeture-eclair-2",
+   "fermeture-eclair-3"
   ]
  },
  {
@@ -484,38 +378,8 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "argent-t010",
-   "argent-092",
-   "argent-t024",
-   "argent-040",
-   "argent-t019",
-   "argent-027",
-   "argent-t001",
-   "argent-t009",
-   "argent-045",
-   "argent-037",
-   "argent-t025",
-   "argent-t012",
-   "argent-t011",
-   "argent-t008",
-   "argent-t006",
-   "argent-041",
-   "argent-t003",
-   "argent-038",
-   "argent-094",
-   "argent-034",
-   "argent-t015",
-   "verre-t023",
-   "argent-t002",
-   "argent-t007",
-   "verre-t028",
-   "argent-t005",
-   "argent-t013",
-   "verre-t026",
-   "verre-026",
-   "argent-001",
-   "verre-t038",
-   "clochette-t004"
+   "pieces-1",
+   "pieces-2"
   ]
  },
  {
@@ -524,15 +388,9 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "argent-t017",
-   "argent-t019",
-   "argent-076",
-   "argent-t023",
-   "argent-t024",
-   "argent-t021",
-   "argent-t018",
-   "argent-t022",
-   "argent-t026"
+   "piece-roule-1",
+   "piece-roule-2",
+   "piece-roule-3"
   ]
  },
  {
@@ -540,14 +398,18 @@
   "fr": "une caisse enregistreuse",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "caisse-1"
+  ]
  },
  {
   "id": "billets",
   "fr": "des billets qu’on compte",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "billets-1"
+  ]
  },
  {
   "id": "sac-pieces",
@@ -555,19 +417,9 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "argent-t011",
-   "argent-t006",
-   "argent-041",
-   "argent-t008",
-   "argent-037",
-   "argent-094",
-   "argent-t007",
-   "argent-t014",
-   "argent-034",
-   "argent-t005",
-   "argent-t013",
-   "objet-t043",
-   "clochette-t004"
+   "sac-pieces-1",
+   "sac-pieces-2",
+   "sac-pieces-3"
   ]
  },
  {
@@ -575,15 +427,7 @@
   "fr": "un choc métallique",
   "type": "action",
   "volume": 0.35,
-  "sons": [
-   "retro-046",
-   "verre-007",
-   "verre-006",
-   "verre-t032",
-   "metal-194",
-   "metal-047",
-   "verre-t026"
-  ]
+  "sons": []
  },
  {
   "id": "chaine",
@@ -591,7 +435,9 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "retro-018"
+   "chaine-1",
+   "chaine-2",
+   "chaine-3"
   ]
  },
  {
@@ -600,7 +446,9 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "verre-006"
+   "marteau-1",
+   "marteau-2",
+   "marteau-3"
   ]
  },
  {
@@ -609,8 +457,10 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "bois-104",
-   "bois-t035"
+   "scie-1",
+   "scie-2",
+   "scie-3",
+   "scie-4"
   ]
  },
  {
@@ -619,7 +469,9 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "metal-t022"
+   "perceuse-1",
+   "perceuse-2",
+   "perceuse-3"
   ]
  },
  {
@@ -628,46 +480,9 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "bois-094",
-   "bois-095",
-   "bois-010",
-   "bois-052",
-   "porte-018",
-   "bois-102",
-   "bois-099",
-   "bois-062",
-   "bois-063",
-   "bois-t028",
-   "bois-t053",
-   "bois-054",
-   "bois-108",
-   "bois-096",
-   "bois-070",
-   "bois-t037",
-   "bois-093",
-   "bois-t049",
-   "bois-036",
-   "bois-037",
-   "bois-t005",
-   "porte-t006",
-   "bois-t024",
-   "porte-017",
-   "bois-t006",
-   "bois-041",
-   "bois-t042",
-   "bois-t044",
-   "porte-024",
-   "bois-t050",
-   "bois-t029",
-   "bois-t052",
-   "bois-045",
-   "bois-t022",
-   "bois-101",
-   "bois-t058",
-   "bois-t023",
-   "porte-t002",
-   "bois-001",
-   "bois-t007"
+   "bois-choc-1",
+   "bois-choc-2",
+   "bois-choc-3"
   ]
  },
  {
@@ -676,12 +491,9 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "casse-004",
-   "bois-012",
-   "casse-005",
-   "casse-t004",
-   "casse-t005",
-   "casse-t024"
+   "bois-casse-1",
+   "bois-casse-2",
+   "bois-casse-3"
   ]
  },
  {
@@ -691,14 +503,8 @@
   "volume": 0.15,
   "duree": 12,
   "sons": [
-   "eau-009",
-   "eau-015",
-   "eau-010",
-   "orage-024",
-   "eau-t014",
-   "eau-013",
-   "orage-028",
-   "eau-t007"
+   "robinet-1",
+   "robinet-2"
   ]
  },
  {
@@ -707,13 +513,7 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "eau-037",
-   "bulle-t033",
-   "bulle-t032",
-   "visqueux-044",
-   "eau-006",
-   "eau-018",
-   "bulle-t018"
+   "goutte-1"
   ]
  },
  {
@@ -722,7 +522,9 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "eau-026"
+   "plouf-1",
+   "plouf-2",
+   "plouf-3"
   ]
  },
  {
@@ -731,8 +533,9 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "eau-031",
-   "bulle-t033"
+   "bulles-1",
+   "bulles-2",
+   "bulles-3"
   ]
  },
  {
@@ -741,11 +544,10 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "eau-t001",
-   "eau-t002",
-   "eau-t017",
-   "eau-t014",
-   "eau-013"
+   "chasse-eau-1",
+   "chasse-eau-2",
+   "chasse-eau-3",
+   "chasse-eau-4"
   ]
  },
  {
@@ -754,16 +556,10 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "visqueux-046",
-   "visqueux-t001",
-   "visqueux-025",
-   "eau-018",
-   "visqueux-032",
-   "visqueux-044",
-   "visqueux-090",
-   "eau-028",
-   "visqueux-010",
-   "visqueux-064"
+   "visqueux-1",
+   "visqueux-2",
+   "visqueux-3",
+   "visqueux-4"
   ]
  },
  {
@@ -786,7 +582,10 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "papier-085"
+   "sac-plastique-1",
+   "sac-plastique-2",
+   "sac-plastique-3",
+   "sac-plastique-4"
   ]
  },
  {
@@ -795,7 +594,10 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "animaux-t008"
+   "canette-1",
+   "canette-2",
+   "canette-3",
+   "canette-4"
   ]
  },
  {
@@ -803,49 +605,75 @@
   "fr": "une allumette qu'on gratte",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "allumette-1",
+   "allumette-2"
+  ]
  },
  {
   "id": "briquet",
   "fr": "un briquet",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "briquet-1",
+   "briquet-2",
+   "briquet-3",
+   "briquet-4"
+  ]
  },
  {
   "id": "pas-bois",
   "fr": "des pas sur un plancher",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "pas-bois-1",
+   "pas-bois-2",
+   "pas-bois-3",
+   "pas-bois-4"
+  ]
  },
  {
   "id": "pas-gravier",
   "fr": "des pas sur du gravier",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "pas-gravier-1",
+   "pas-gravier-2"
+  ]
  },
  {
   "id": "pas-neige",
   "fr": "des pas dans la neige",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "pas-neige-1",
+   "pas-neige-2",
+   "pas-neige-3"
+  ]
  },
  {
   "id": "pas-course",
   "fr": "quelqu'un qui court",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "pas-course-1",
+   "pas-course-2"
+  ]
  },
  {
   "id": "pas-talons",
   "fr": "des talons qui claquent",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "pas-talons-1",
+   "pas-talons-2"
+  ]
  },
  {
   "id": "chute-sol",
@@ -853,8 +681,8 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "impact-046",
-   "impact-t014"
+   "chute-sol-1",
+   "chute-sol-2"
   ]
  },
  {
@@ -863,25 +691,9 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "impact-080",
-   "impact-t007",
-   "combat-088",
-   "impact-t005",
-   "impact-t012",
-   "impact-094",
-   "combat-t002",
-   "impact-t006",
-   "impact-t020",
-   "impact-t009",
-   "impact-t021",
-   "impact-t018",
-   "impact-t019",
-   "passage-t006",
-   "impact-t015",
-   "impact-t017",
-   "passage-t002",
-   "casse-t018",
-   "combat-t001"
+   "coup-poing-1",
+   "coup-poing-2",
+   "coup-poing-3"
   ]
  },
  {
@@ -890,7 +702,8 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "passage-t006"
+   "claque-1",
+   "claque-2"
   ]
  },
  {
@@ -899,21 +712,32 @@
   "type": "ambiance",
   "volume": 0.15,
   "duree": 12,
-  "sons": []
+  "sons": [
+   "applaudissements-1",
+   "applaudissements-2",
+   "applaudissements-3"
+  ]
  },
  {
   "id": "applaudir-peu",
   "fr": "quelques applaudissements",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "applaudir-peu-1",
+   "applaudir-peu-2"
+  ]
  },
  {
   "id": "claquer-doigts",
   "fr": "un claquement de doigts",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "claquer-doigts-1",
+   "claquer-doigts-2",
+   "claquer-doigts-3"
+  ]
  },
  {
   "id": "coeur",
@@ -922,12 +746,9 @@
   "volume": 0.15,
   "duree": 12,
   "sons": [
-   "coeur-006",
-   "coeur-t016",
-   "coeur-004",
-   "coeur-s10",
-   "coeur-s39",
-   "coeur-s33"
+   "coeur-1",
+   "coeur-2",
+   "coeur-3"
   ]
  },
  {
@@ -936,22 +757,19 @@
   "type": "ambiance",
   "volume": 0.15,
   "duree": 12,
-  "sons": [
-   "coeur-006",
-   "coeur-t016",
-   "coeur-004",
-   "coeur-s10",
-   "coeur-s39",
-   "coeur-s33",
-   "coeur-s34"
-  ]
+  "sons": []
  },
  {
   "id": "moniteur-coeur",
   "fr": "le bip d'un moniteur cardiaque",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "moniteur-coeur-1",
+   "moniteur-coeur-2",
+   "moniteur-coeur-3",
+   "moniteur-coeur-4"
+  ]
  },
  {
   "id": "impact-sourd",
@@ -959,19 +777,9 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "bois-097",
-   "impact-t004",
-   "impact-t003",
-   "impact-046",
-   "impact-t008",
-   "impact-006",
-   "futuriste-303",
-   "impact-t009",
-   "impact-t001",
-   "impact-t013",
-   "porte-t015",
-   "impact-t014",
-   "impact-067"
+   "impact-sourd-1",
+   "impact-sourd-2",
+   "impact-sourd-3"
   ]
  },
  {
@@ -980,13 +788,7 @@
   "type": "fort",
   "volume": 0.45,
   "sons": [
-   "tir-031",
-   "impact-t003",
-   "impact-t002",
-   "impact-t008",
-   "impact-t004",
-   "explosion-018",
-   "metal-161"
+   "impact-fort-1"
   ]
  },
  {
@@ -995,8 +797,8 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "impact-t020",
-   "porte-t015"
+   "chute-objet-1",
+   "chute-objet-2"
   ]
  },
  {
@@ -1004,18 +806,7 @@
   "fr": "quelque chose qui s'écroule",
   "type": "fort",
   "volume": 0.45,
-  "sons": [
-   "pierre-t013",
-   "casse-t022",
-   "papier-014",
-   "casse-t021",
-   "bois-012",
-   "papier-015",
-   "pierre-t004",
-   "casse-t031",
-   "papier-085",
-   "casse-t006"
-  ]
+  "sons": []
  },
  {
   "id": "pierre-roule",
@@ -1030,14 +821,8 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "casse-t003",
-   "bois-t037",
-   "bois-t029",
-   "bois-t041",
-   "bois-t002",
-   "objet-t007",
-   "bois-t004",
-   "bois-t040"
+   "pierre-choc-1",
+   "pierre-choc-2"
   ]
  },
  {
@@ -1053,7 +838,7 @@
   "type": "fort",
   "volume": 0.45,
   "sons": [
-   "vehicule-t095"
+   "accident-voiture-1"
   ]
  },
  {
@@ -1069,7 +854,11 @@
   "type": "ambiance",
   "volume": 0.15,
   "duree": 12,
-  "sons": []
+  "sons": [
+   "feu-1",
+   "feu-2",
+   "feu-3"
+  ]
  },
  {
   "id": "feu-souffle",
@@ -1083,48 +872,7 @@
   "fr": "une explosion",
   "type": "fort",
   "volume": 0.45,
-  "sons": [
-   "explosion-026",
-   "explosion-262",
-   "explosion-282",
-   "explosion-272",
-   "explosion-227",
-   "explosion-179",
-   "explosion-166",
-   "explosion-176",
-   "explosion-237",
-   "explosion-147",
-   "explosion-031",
-   "explosion-277",
-   "explosion-164",
-   "explosion-157",
-   "explosion-t001",
-   "explosion-174",
-   "explosion-002",
-   "explosion-287",
-   "explosion-267",
-   "explosion-172",
-   "explosion-208",
-   "explosion-171",
-   "explosion-218",
-   "explosion-230",
-   "explosion-240",
-   "explosion-162",
-   "explosion-180",
-   "explosion-231",
-   "explosion-181",
-   "explosion-241",
-   "retro-342",
-   "explosion-234",
-   "explosion-168",
-   "explosion-170",
-   "explosion-229",
-   "explosion-224",
-   "explosion-155",
-   "explosion-001",
-   "explosion-271",
-   "explosion-145"
-  ]
+  "sons": []
  },
  {
   "id": "explosion-loin",
@@ -1132,8 +880,7 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "explosion-244",
-   "explosion-038"
+   "explosion-loin-1"
   ]
  },
  {
@@ -1142,13 +889,9 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "feu-artifice-019",
-   "feu-artifice-018",
-   "feu-artifice-023",
-   "feu-artifice-004",
-   "feu-artifice-016",
-   "feu-artifice-007",
-   "feu-artifice-001"
+   "feu-artifice-1",
+   "feu-artifice-2",
+   "feu-artifice-3"
   ]
  },
  {
@@ -1157,15 +900,9 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "tir-t006",
-   "feu-artifice-016",
-   "feu-artifice-004",
-   "feu-artifice-005",
-   "feu-artifice-007",
-   "feu-artifice-006",
-   "feu-artifice-018",
-   "feu-artifice-023",
-   "feu-artifice-001"
+   "petard-1",
+   "petard-2",
+   "petard-3"
   ]
  },
  {
@@ -1174,46 +911,8 @@
   "type": "fort",
   "volume": 0.45,
   "sons": [
-   "explosion-026",
-   "explosion-227",
-   "explosion-032",
-   "explosion-230",
-   "explosion-237",
-   "explosion-262",
-   "explosion-166",
-   "explosion-240",
-   "explosion-272",
-   "explosion-179",
-   "explosion-231",
-   "explosion-282",
-   "explosion-176",
-   "explosion-241",
-   "tir-005",
-   "explosion-193",
-   "explosion-183",
-   "explosion-t001",
-   "explosion-208",
-   "explosion-234",
-   "explosion-218",
-   "explosion-224",
-   "explosion-222",
-   "explosion-169",
-   "explosion-232",
-   "explosion-172",
-   "explosion-277",
-   "explosion-164",
-   "explosion-229",
-   "retro-342",
-   "explosion-228",
-   "explosion-002",
-   "explosion-147",
-   "explosion-171",
-   "explosion-168",
-   "explosion-178",
-   "explosion-287",
-   "explosion-162",
-   "explosion-239",
-   "explosion-157"
+   "canon-1",
+   "canon-2"
   ]
  },
  {
@@ -1222,13 +921,7 @@
   "type": "fort",
   "volume": 0.45,
   "sons": [
-   "tir-t001",
-   "tir-110",
-   "tir-t002",
-   "tir-031",
-   "tir-112",
-   "tir-t004",
-   "tir-020"
+   "tir-1"
   ]
  },
  {
@@ -1237,33 +930,8 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "retro-046",
-   "metal-205",
-   "clochette-t009",
-   "combat-041",
-   "combat-038",
-   "metal-t002",
-   "combat-014",
-   "combat-042",
-   "combat-023",
-   "combat-039",
-   "combat-050",
-   "verre-t014",
-   "verre-t002",
-   "combat-049",
-   "verre-006",
-   "combat-077",
-   "metal-194",
-   "combat-074",
-   "verre-007",
-   "combat-075",
-   "metal-047",
-   "verre-t043",
-   "verre-t009",
-   "verre-t041",
-   "verre-t037",
-   "verre-t040",
-   "verre-t039"
+   "epee-1",
+   "epee-2"
   ]
  },
  {
@@ -1272,23 +940,7 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "combat-038",
-   "combat-042",
-   "combat-041",
-   "combat-050",
-   "combat-039",
-   "metal-t002",
-   "clochette-t009",
-   "combat-074",
-   "metal-205",
-   "combat-075",
-   "combat-023",
-   "combat-014",
-   "combat-049",
-   "combat-076",
-   "combat-077",
-   "metal-194",
-   "objet-t036"
+   "epee-degaine-1"
   ]
  },
  {
@@ -1296,9 +948,7 @@
   "fr": "une flèche qui file",
   "type": "action",
   "volume": 0.35,
-  "sons": [
-   "combat-t001"
-  ]
+  "sons": []
  },
  {
   "id": "armure",
@@ -1321,7 +971,9 @@
   "type": "ambiance",
   "volume": 0.15,
   "duree": 12,
-  "sons": []
+  "sons": [
+   "vent-1"
+  ]
  },
  {
   "id": "vent-fort",
@@ -1329,7 +981,11 @@
   "type": "ambiance",
   "volume": 0.15,
   "duree": 12,
-  "sons": []
+  "sons": [
+   "vent-fort-1",
+   "vent-fort-2",
+   "vent-fort-3"
+  ]
  },
  {
   "id": "pluie",
@@ -1338,13 +994,9 @@
   "volume": 0.15,
   "duree": 12,
   "sons": [
-   "orage-020",
-   "orage-025",
-   "orage-021",
-   "orage-023",
-   "orage-024",
-   "orage-027",
-   "orage-028"
+   "pluie-1",
+   "pluie-2",
+   "pluie-3"
   ]
  },
  {
@@ -1354,13 +1006,7 @@
   "volume": 0.15,
   "duree": 12,
   "sons": [
-   "orage-020",
-   "orage-021",
-   "orage-025",
-   "orage-024",
-   "orage-023",
-   "orage-028",
-   "orage-027"
+   "pluie-toit-1"
   ]
  },
  {
@@ -1369,8 +1015,11 @@
   "type": "fort",
   "volume": 0.45,
   "sons": [
-   "orage-001",
-   "orage-020"
+   "tonnerre-1",
+   "tonnerre-2",
+   "tonnerre-3",
+   "tonnerre-4",
+   "tonnerre-5"
   ]
  },
  {
@@ -1380,7 +1029,8 @@
   "volume": 0.15,
   "duree": 12,
   "sons": [
-   "orage-001"
+   "tonnerre-loin-1",
+   "tonnerre-loin-2"
   ]
  },
  {
@@ -1390,11 +1040,8 @@
   "volume": 0.15,
   "duree": 12,
   "sons": [
-   "orage-020",
-   "orage-021",
-   "orage-025",
-   "orage-023",
-   "orage-027"
+   "orage-1",
+   "orage-2"
   ]
  },
  {
@@ -1404,8 +1051,9 @@
   "volume": 0.15,
   "duree": 12,
   "sons": [
-   "eau-t016",
-   "eau-003"
+   "vagues-1",
+   "vagues-2",
+   "vagues-3"
   ]
  },
  {
@@ -1415,7 +1063,9 @@
   "volume": 0.15,
   "duree": 12,
   "sons": [
-   "orage-024"
+   "riviere-1",
+   "riviere-2",
+   "riviere-3"
   ]
  },
  {
@@ -1425,8 +1075,9 @@
   "volume": 0.15,
   "duree": 12,
   "sons": [
-   "eau-t015",
-   "nature-019"
+   "cascade-1",
+   "cascade-2",
+   "cascade-3"
   ]
  },
  {
@@ -1435,7 +1086,11 @@
   "type": "ambiance",
   "volume": 0.15,
   "duree": 12,
-  "sons": []
+  "sons": [
+   "foret-1",
+   "foret-2",
+   "foret-3"
+  ]
  },
  {
   "id": "nuit",
@@ -1444,8 +1099,9 @@
   "volume": 0.15,
   "duree": 12,
   "sons": [
-   "nature-013",
-   "nature-014"
+   "nuit-1",
+   "nuit-2",
+   "nuit-3"
   ]
  },
  {
@@ -1454,7 +1110,11 @@
   "type": "ambiance",
   "volume": 0.15,
   "duree": 12,
-  "sons": []
+  "sons": [
+   "jungle-1",
+   "jungle-2",
+   "jungle-3"
+  ]
  },
  {
   "id": "feuilles",
@@ -1468,14 +1128,21 @@
   "fr": "une branche qui casse",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "branche-1",
+   "branche-2",
+   "branche-3",
+   "branche-4"
+  ]
  },
  {
   "id": "arbre-tombe",
   "fr": "un arbre qui tombe",
   "type": "fort",
   "volume": 0.45,
-  "sons": []
+  "sons": [
+   "arbre-tombe-1"
+  ]
  },
  {
   "id": "glace-craque",
@@ -1483,7 +1150,7 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "casse-t031"
+   "glace-craque-1"
   ]
  },
  {
@@ -1491,14 +1158,22 @@
   "fr": "un grondement de volcan",
   "type": "fort",
   "volume": 0.45,
-  "sons": []
+  "sons": [
+   "volcan-1",
+   "volcan-2"
+  ]
  },
  {
   "id": "tremblement",
   "fr": "un tremblement de terre",
   "type": "fort",
   "volume": 0.45,
-  "sons": []
+  "sons": [
+   "tremblement-1",
+   "tremblement-2",
+   "tremblement-3",
+   "tremblement-4"
+  ]
  },
  {
   "id": "oiseaux",
@@ -1507,7 +1182,9 @@
   "volume": 0.15,
   "duree": 12,
   "sons": [
-   "nature-012"
+   "oiseaux-1",
+   "oiseaux-2",
+   "oiseaux-3"
   ]
  },
  {
@@ -1515,14 +1192,23 @@
   "fr": "un corbeau",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "corbeau-1",
+   "corbeau-2",
+   "corbeau-3"
+  ]
  },
  {
   "id": "hibou",
   "fr": "un hibou",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "hibou-1",
+   "hibou-2",
+   "hibou-3",
+   "hibou-4"
+  ]
  },
  {
   "id": "mouette",
@@ -1530,14 +1216,21 @@
   "type": "ambiance",
   "volume": 0.15,
   "duree": 12,
-  "sons": []
+  "sons": [
+   "mouette-1",
+   "mouette-2"
+  ]
  },
  {
   "id": "coq",
   "fr": "un coq qui chante",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "coq-1",
+   "coq-2",
+   "coq-3"
+  ]
  },
  {
   "id": "poule",
@@ -1545,8 +1238,10 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "animaux-020",
-   "animaux-021"
+   "poule-1",
+   "poule-2",
+   "poule-3",
+   "poule-4"
   ]
  },
  {
@@ -1555,8 +1250,11 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "animaux-003",
-   "animaux-t011"
+   "chien-1",
+   "chien-2",
+   "chien-3",
+   "chien-4",
+   "chien-5"
   ]
  },
  {
@@ -1564,28 +1262,49 @@
   "fr": "un chien qui grogne",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "chien-grogne-1",
+   "chien-grogne-2",
+   "chien-grogne-3",
+   "chien-grogne-4",
+   "chien-grogne-5"
+  ]
  },
  {
   "id": "chat",
   "fr": "un chat qui miaule",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "chat-1",
+   "chat-2",
+   "chat-3",
+   "chat-4"
+  ]
  },
  {
   "id": "chat-ronronne",
   "fr": "un chat qui ronronne",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "chat-ronronne-1",
+   "chat-ronronne-2",
+   "chat-ronronne-3",
+   "chat-ronronne-4"
+  ]
  },
  {
   "id": "cheval",
   "fr": "un cheval qui hennit",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "cheval-1",
+   "cheval-2",
+   "cheval-3",
+   "cheval-4"
+  ]
  },
  {
   "id": "cheval-galop",
@@ -1593,8 +1312,8 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "animaux-t020",
-   "pas-005"
+   "cheval-galop-1",
+   "cheval-galop-2"
   ]
  },
  {
@@ -1602,14 +1321,23 @@
   "fr": "une vache",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "vache-1",
+   "vache-2",
+   "vache-3"
+  ]
  },
  {
   "id": "mouton",
   "fr": "un mouton",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "mouton-1",
+   "mouton-2",
+   "mouton-3",
+   "mouton-4"
+  ]
  },
  {
   "id": "cochon",
@@ -1617,11 +1345,11 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "animaux-001",
-   "animaux-t033",
-   "animaux-t046",
-   "animaux-t018",
-   "animaux-t030"
+   "cochon-1",
+   "cochon-2",
+   "cochon-3",
+   "cochon-4",
+   "cochon-5"
   ]
  },
  {
@@ -1630,8 +1358,9 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "animaux-020",
-   "animaux-021"
+   "canard-1",
+   "canard-2",
+   "canard-3"
   ]
  },
  {
@@ -1640,8 +1369,9 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "nature-020",
-   "animaux-018"
+   "grenouille-1",
+   "grenouille-2",
+   "grenouille-3"
   ]
  },
  {
@@ -1649,7 +1379,13 @@
   "fr": "un loup qui hurle",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "loup-1",
+   "loup-2",
+   "loup-3",
+   "loup-4",
+   "loup-5"
+  ]
  },
  {
   "id": "lion",
@@ -1657,21 +1393,10 @@
   "type": "fort",
   "volume": 0.45,
   "sons": [
-   "horreur-038",
-   "horreur-052",
-   "horreur-035",
-   "horreur-012",
-   "horreur-045",
-   "animaux-t037",
-   "horreur-008",
-   "horreur-039",
-   "retro-460",
-   "animaux-005",
-   "animaux-006",
-   "animaux-t032",
-   "horreur-046",
-   "animaux-t036",
-   "horreur-050"
+   "lion-1",
+   "lion-2",
+   "lion-3",
+   "lion-4"
   ]
  },
  {
@@ -1679,7 +1404,10 @@
   "fr": "un éléphant qui barrit",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "elephant-1",
+   "elephant-2"
+  ]
  },
  {
   "id": "singe",
@@ -1687,8 +1415,9 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "animaux-t013",
-   "animaux-t031"
+   "singe-1",
+   "singe-2",
+   "singe-3"
   ]
  },
  {
@@ -1697,7 +1426,8 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "animaux-t008"
+   "serpent-1",
+   "serpent-2"
   ]
  },
  {
@@ -1705,21 +1435,29 @@
   "fr": "une abeille qui bourdonne",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "abeille-1",
+   "abeille-2"
+  ]
  },
  {
   "id": "mouche",
   "fr": "une mouche",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "mouche-1",
+   "mouche-2"
+  ]
  },
  {
   "id": "moustique",
   "fr": "un moustique",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "moustique-1"
+  ]
  },
  {
   "id": "baleine",
@@ -1727,7 +1465,10 @@
   "type": "ambiance",
   "volume": 0.15,
   "duree": 12,
-  "sons": []
+  "sons": [
+   "baleine-1",
+   "baleine-2"
+  ]
  },
  {
   "id": "dinosaure",
@@ -1735,33 +1476,11 @@
   "type": "fort",
   "volume": 0.45,
   "sons": [
-   "horreur-038",
-   "horreur-037",
-   "horreur-035",
-   "horreur-012",
-   "horreur-034",
-   "horreur-008",
-   "horreur-045",
-   "horreur-052",
-   "horreur-039",
-   "horreur-040",
-   "animaux-t025",
-   "animaux-t037",
-   "horreur-176",
-   "retro-460",
-   "animaux-t036",
-   "animaux-t032",
-   "horreur-050",
-   "horreur-046",
-   "horreur-048",
-   "futuriste-180",
-   "animaux-005",
-   "animaux-006",
-   "futuriste-157",
-   "animaux-t039",
-   "horreur-049",
-   "animaux-t024",
-   "animaux-t026"
+   "dinosaure-1",
+   "dinosaure-2",
+   "dinosaure-3",
+   "dinosaure-4",
+   "dinosaure-5"
   ]
  },
  {
@@ -1769,7 +1488,9 @@
   "fr": "une voiture qui démarre",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "voiture-moteur-1"
+  ]
  },
  {
   "id": "voiture-passe",
@@ -1777,7 +1498,8 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "vehicule-t010"
+   "voiture-passe-1",
+   "voiture-passe-2"
   ]
  },
  {
@@ -1785,14 +1507,23 @@
   "fr": "un klaxon",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "klaxon-1",
+   "klaxon-2",
+   "klaxon-3",
+   "klaxon-4",
+   "klaxon-5"
+  ]
  },
  {
   "id": "freinage",
   "fr": "un freinage qui crisse",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "freinage-1",
+   "freinage-2"
+  ]
  },
  {
   "id": "moto",
@@ -1806,7 +1537,9 @@
   "fr": "un camion",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "camion-1"
+  ]
  },
  {
   "id": "train-sifflet",
@@ -1821,7 +1554,8 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "vehicule-t013"
+   "train-passe-1",
+   "train-passe-2"
   ]
  },
  {
@@ -1829,7 +1563,9 @@
   "fr": "un avion qui passe",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "avion-1"
+  ]
  },
  {
   "id": "decollage",
@@ -1837,13 +1573,8 @@
   "type": "fort",
   "volume": 0.45,
   "sons": [
-   "vehicule-t041",
-   "vehicule-032",
-   "vehicule-031",
-   "vehicule-t017",
-   "vehicule-t003",
-   "vehicule-t001",
-   "vehicule-033"
+   "decollage-1",
+   "decollage-2"
   ]
  },
  {
@@ -1851,14 +1582,22 @@
   "fr": "un hélicoptère",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "helicoptere-1"
+  ]
  },
  {
   "id": "bateau-corne",
   "fr": "la corne d'un bateau",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "bateau-corne-1",
+   "bateau-corne-2",
+   "bateau-corne-3",
+   "bateau-corne-4",
+   "bateau-corne-5"
+  ]
  },
  {
   "id": "velo",
@@ -1866,11 +1605,11 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "cloche-003",
-   "cloche-001",
-   "retro-014",
-   "cloche-t008",
-   "clochette-t008"
+   "velo-1",
+   "velo-2",
+   "velo-3",
+   "velo-4",
+   "velo-5"
   ]
  },
  {
@@ -1879,14 +1618,10 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "vehicule-t053",
-   "retro-609",
-   "vehicule-t054",
-   "vehicule-t059",
-   "retro-532",
-   "retro-522",
-   "retro-524",
-   "retro-534"
+   "sirene-police-1",
+   "sirene-police-2",
+   "sirene-police-3",
+   "sirene-police-4"
   ]
  },
  {
@@ -1895,7 +1630,8 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "vehicule-t054"
+   "sirene-pompiers-1",
+   "sirene-pompiers-2"
   ]
  },
  {
@@ -1920,7 +1656,11 @@
   "type": "ambiance",
   "volume": 0.15,
   "duree": 12,
-  "sons": []
+  "sons": [
+   "foule-1",
+   "foule-2",
+   "foule-3"
+  ]
  },
  {
   "id": "stade",
@@ -1928,7 +1668,9 @@
   "type": "ambiance",
   "volume": 0.15,
   "duree": 12,
-  "sons": []
+  "sons": [
+   "stade-1"
+  ]
  },
  {
   "id": "cloche-eglise",
@@ -1936,8 +1678,10 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "cloche-t003",
-   "cloche-t001"
+   "cloche-eglise-1",
+   "cloche-eglise-2",
+   "cloche-eglise-3",
+   "cloche-eglise-4"
   ]
  },
  {
@@ -1946,10 +1690,10 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "clochette-t008",
-   "cloche-t001",
-   "cloche-t003",
-   "interface-131"
+   "cloche-ecole-1",
+   "cloche-ecole-2",
+   "cloche-ecole-3",
+   "cloche-ecole-4"
   ]
  },
  {
@@ -1958,10 +1702,11 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "combat-037",
-   "combat-036",
-   "combat-077",
-   "metal-194"
+   "clochette-1",
+   "clochette-2",
+   "clochette-3",
+   "clochette-4",
+   "clochette-5"
   ]
  },
  {
@@ -1969,14 +1714,26 @@
   "fr": "un gong",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "gong-1",
+   "gong-2",
+   "gong-3",
+   "gong-4",
+   "gong-5"
+  ]
  },
  {
   "id": "roulement-tambour",
   "fr": "un roulement de tambour",
   "type": "jeu",
   "volume": 0.3,
-  "sons": []
+  "sons": [
+   "roulement-tambour-1",
+   "roulement-tambour-2",
+   "roulement-tambour-3",
+   "roulement-tambour-4",
+   "roulement-tambour-5"
+  ]
  },
  {
   "id": "cymbale",
@@ -1984,7 +1741,11 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "percussion-t029"
+   "cymbale-1",
+   "cymbale-2",
+   "cymbale-3",
+   "cymbale-4",
+   "cymbale-5"
   ]
  },
  {
@@ -1992,7 +1753,13 @@
   "fr": "une harpe magique qui monte",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "harpe-1",
+   "harpe-2",
+   "harpe-3",
+   "harpe-4",
+   "harpe-5"
+  ]
  },
  {
   "id": "carillon",
@@ -2000,7 +1767,11 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "clochette-t006"
+   "carillon-1",
+   "carillon-2",
+   "carillon-3",
+   "carillon-4",
+   "carillon-5"
   ]
  },
  {
@@ -2008,28 +1779,16 @@
   "fr": "une étincelle de magie",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "magie-1"
+  ]
  },
  {
   "id": "sort",
   "fr": "un sort qu'on lance",
   "type": "action",
   "volume": 0.35,
-  "sons": [
-   "passage-s24",
-   "passage-t011",
-   "retro-313",
-   "futuriste-159",
-   "interface-155",
-   "passage-s12",
-   "passage-s18",
-   "passage-s02",
-   "bois-t029",
-   "passage-s16",
-   "futuriste-246",
-   "retro-005",
-   "futuriste-163"
-  ]
+  "sons": []
  },
  {
   "id": "teleportation",
@@ -2037,40 +1796,9 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "combat-t003",
-   "passage-t013",
-   "retro-373",
-   "combat-t002",
-   "pierre-t006",
-   "futuriste-089",
-   "impact-t002",
-   "retro-313",
-   "erreur-013",
-   "retro-141",
-   "futuriste-106",
-   "futuriste-244",
-   "retro-607",
-   "passage-s24",
-   "futuriste-174",
-   "combat-t004",
-   "impact-t018",
-   "passage-t005",
-   "impact-t020",
-   "passage-s12",
-   "retro-617",
-   "retro-191",
-   "passage-s18",
-   "futuriste-083",
-   "passage-s30",
-   "futuriste-191",
-   "passage-s02",
-   "futuriste-246",
-   "futuriste-159",
-   "futuriste-195",
-   "passage-t009",
-   "combat-t001",
-   "retro-308",
-   "futuriste-163"
+   "teleportation-1",
+   "teleportation-2",
+   "teleportation-3"
   ]
  },
  {
@@ -2086,7 +1814,11 @@
   "type": "ambiance",
   "volume": 0.15,
   "duree": 12,
-  "sons": []
+  "sons": [
+   "ambiance-peur-1",
+   "ambiance-peur-2",
+   "ambiance-peur-3"
+  ]
  },
  {
   "id": "tension",
@@ -2095,8 +1827,9 @@
   "volume": 0.15,
   "duree": 12,
   "sons": [
-   "horreur-t001",
-   "futuriste-203"
+   "tension-1",
+   "tension-2",
+   "tension-3"
   ]
  },
  {
@@ -2105,8 +1838,11 @@
   "type": "fort",
   "volume": 0.45,
   "sons": [
-   "horreur-t001",
-   "futuriste-203"
+   "choc-peur-1",
+   "choc-peur-2",
+   "choc-peur-3",
+   "choc-peur-4",
+   "choc-peur-5"
   ]
  },
  {
@@ -2114,7 +1850,9 @@
   "fr": "un grincement inquiétant",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "grincement-peur-1"
+  ]
  },
  {
   "id": "laser",
@@ -2122,25 +1860,8 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "impact-t005",
-   "impact-t008",
-   "impact-t002",
-   "ressort-t008",
-   "tir-031",
-   "tir-032",
-   "retro-607",
-   "futuriste-082",
-   "combat-t004",
-   "combat-t005",
-   "retro-373",
-   "futuriste-106",
-   "retro-617",
-   "impact-t020",
-   "erreur-013",
-   "impact-t006",
-   "futuriste-246",
-   "futuriste-083",
-   "bois-t055"
+   "laser-1",
+   "laser-2"
   ]
  },
  {
@@ -2157,9 +1878,8 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "metal-t005",
-   "metal-t006",
-   "metal-t010"
+   "robot-1",
+   "robot-2"
   ]
  },
  {
@@ -2167,29 +1887,26 @@
   "fr": "un vieil ordinateur qui calcule",
   "type": "discret",
   "volume": 0.2,
-  "sons": [
-   "reussite-068",
-   "reussite-078",
-   "magie-s18",
-   "retro-248",
-   "futuriste-197",
-   "nature-008",
-   "glitch-s06"
-  ]
+  "sons": []
  },
  {
   "id": "radio",
   "fr": "une radio qui grésille",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "radio-1",
+   "radio-2"
+  ]
  },
  {
   "id": "electricite",
   "fr": "une décharge électrique",
   "type": "action",
   "volume": 0.35,
-  "sons": []
+  "sons": [
+   "electricite-1"
+  ]
  },
  {
   "id": "machine",
@@ -2198,11 +1915,9 @@
   "volume": 0.15,
   "duree": 12,
   "sons": [
-   "vehicule-t012",
-   "vehicule-t033",
-   "vehicule-t045",
-   "vehicule-t038",
-   "metal-t022"
+   "machine-1",
+   "machine-2",
+   "machine-3"
   ]
  },
  {
@@ -2211,20 +1926,18 @@
   "type": "ambiance",
   "volume": 0.15,
   "duree": 12,
-  "sons": []
+  "sons": [
+   "laboratoire-1",
+   "laboratoire-2",
+   "laboratoire-3"
+  ]
  },
  {
   "id": "scanner",
   "fr": "un scanner qui balaie",
   "type": "discret",
   "volume": 0.2,
-  "sons": [
-   "reussite-042",
-   "nature-008",
-   "bip-s37",
-   "futuriste-057",
-   "vehicule-t090"
-  ]
+  "sons": []
  },
  {
   "id": "bonne-reponse",
@@ -2232,46 +1945,10 @@
   "type": "jeu",
   "volume": 0.3,
   "sons": [
-   "clochette-s17",
-   "clochette-s15",
-   "clochette-s11",
-   "clochette-s09",
-   "clochette-s14",
-   "clochette-s32",
-   "clochette-s35",
-   "clochette-s05",
-   "clochette-s02",
-   "clochette-s36",
-   "clochette-s23",
-   "clochette-s26",
-   "clochette-s28",
-   "clochette-s19",
-   "clochette-s34",
-   "clochette-s16",
-   "clochette-s21",
-   "clochette-s37",
-   "clochette-s07",
-   "clochette-s01",
-   "clochette-s25",
-   "clochette-s06",
-   "clochette-s40",
-   "clochette-s38",
-   "clochette-s12",
-   "clochette-s30",
-   "clochette-s22",
-   "interface-150",
-   "clochette-s10",
-   "clochette-s24",
-   "clochette-s27",
-   "interface-151",
-   "clochette-s03",
-   "clochette-s31",
-   "clochette-t007",
-   "clochette-t013",
-   "clochette-s39",
-   "clochette-s33",
-   "magie-s08",
-   "argent-148"
+   "bonne-reponse-1",
+   "bonne-reponse-2",
+   "bonne-reponse-3",
+   "bonne-reponse-4"
   ]
  },
  {
@@ -2280,9 +1957,11 @@
   "type": "jeu",
   "volume": 0.3,
   "sons": [
-   "metal-t019",
-   "bip-s37",
-   "glitch-s06"
+   "mauvaise-reponse-1",
+   "mauvaise-reponse-2",
+   "mauvaise-reponse-3",
+   "mauvaise-reponse-4",
+   "mauvaise-reponse-5"
   ]
  },
  {
@@ -2291,7 +1970,10 @@
   "type": "jeu",
   "volume": 0.3,
   "sons": [
-   "retro-493"
+   "victoire-1",
+   "victoire-2",
+   "victoire-3",
+   "victoire-4"
   ]
  },
  {
@@ -2302,132 +1984,13 @@
   "sons": []
  },
  {
-  "id": "piece-jeu",
-  "fr": "une pièce ramassée dans un jeu vidéo",
-  "type": "jeu",
-  "volume": 0.3,
-  "sons": [
-   "clochette-s23",
-   "clochette-s28",
-   "clochette-s14",
-   "clochette-s19",
-   "clochette-s25",
-   "clochette-s35",
-   "clochette-s16",
-   "clochette-s21",
-   "clochette-s37",
-   "clochette-s05",
-   "clochette-s10",
-   "clochette-s36",
-   "clochette-s07",
-   "clochette-s22",
-   "clochette-s30",
-   "clochette-t013",
-   "clochette-s27",
-   "clochette-s38",
-   "clochette-s39",
-   "magie-s19",
-   "clochette-t012",
-   "retro-490",
-   "magie-s18",
-   "clochette-t011",
-   "bip-s24",
-   "magie-s08",
-   "reussite-068",
-   "clochette-s04",
-   "clochette-s08",
-   "interface-035",
-   "clochette-s29",
-   "retro-334",
-   "reussite-078",
-   "clochette-t014",
-   "clochette-s13",
-   "magie-s07",
-   "magie-s37",
-   "retro-097",
-   "retro-496",
-   "futuriste-197"
-  ]
- },
- {
-  "id": "saut-jeu",
-  "fr": "un personnage de jeu vidéo qui saute",
-  "type": "jeu",
-  "volume": 0.3,
-  "sons": [
-   "reussite-052",
-   "reussite-062",
-   "reussite-044",
-   "retro-234",
-   "ressort-t022",
-   "ressort-t006",
-   "reussite-034",
-   "reussite-077",
-   "ressort-t014",
-   "ressort-t012",
-   "retro-648",
-   "reussite-102",
-   "reussite-067",
-   "ressort-t026",
-   "reussite-112",
-   "ressort-t019",
-   "retro-100",
-   "retro-218",
-   "reussite-122",
-   "retro-541",
-   "ressort-t020",
-   "reussite-032",
-   "ressort-t013",
-   "retro-638",
-   "retro-239",
-   "reussite-125",
-   "ressort-t015",
-   "retro-189",
-   "ressort-t025",
-   "ressort-t021",
-   "reussite-105",
-   "reussite-042",
-   "reussite-115",
-   "retro-550",
-   "comique-097",
-   "retro-327",
-   "retro-597",
-   "retro-375",
-   "retro-376",
-   "reussite-068"
-  ]
- },
- {
-  "id": "bonus",
-  "fr": "un bonus, une amélioration",
-  "type": "jeu",
-  "volume": 0.3,
-  "sons": [
-   "retro-327",
-   "reussite-125",
-   "reussite-105",
-   "reussite-068",
-   "reussite-078",
-   "retro-248",
-   "retro-389",
-   "retro-495",
-   "retro-660",
-   "retro-670",
-   "retro-493",
-   "retro-496",
-   "vehicule-t090",
-   "reussite-075",
-   "retro-097",
-   "retro-352",
-   "futuriste-037"
-  ]
- },
- {
   "id": "bip",
   "fr": "un bip",
   "type": "discret",
   "volume": 0.2,
-  "sons": []
+  "sons": [
+   "bip-1"
+  ]
  },
  {
   "id": "erreur",
@@ -2435,8 +1998,7 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "bip-s37",
-   "glitch-s06"
+   "erreur-1"
   ]
  },
  {
@@ -2452,20 +2014,8 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "passage-024",
-   "passage-s05",
-   "passage-s06",
-   "passage-t013",
-   "passage-s38",
-   "passage-s24",
-   "passage-s30",
-   "passage-s16",
-   "futuriste-159",
-   "passage-s12",
-   "passage-s02",
-   "passage-s18",
-   "passage-t009",
-   "combat-t001"
+   "passage-1",
+   "passage-2"
   ]
  },
  {
@@ -2474,9 +2024,7 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "passage-t011",
-   "futuriste-159",
-   "passage-t009"
+   "passage-lourd-1"
   ]
  },
  {
@@ -2485,31 +2033,11 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "bulle-t030",
-   "bulle-t029",
-   "bulle-t021",
-   "bulle-t022",
-   "bulle-t025",
-   "bulle-t028",
-   "bulle-s12",
-   "bulle-t024",
-   "bulle-t007",
-   "bulle-t014",
-   "bulle-t004",
-   "bulle-t013",
-   "bulle-t026",
-   "bulle-t009",
-   "bulle-t020",
-   "bulle-t027",
-   "interface-264",
-   "bulle-t032",
-   "bulle-t017",
-   "bulle-t018",
-   "bulle-t008",
-   "bulle-t019",
-   "interface-013",
-   "interface-193",
-   "interface-017"
+   "pop-1",
+   "pop-2",
+   "pop-3",
+   "pop-4",
+   "pop-5"
   ]
  },
  {
@@ -2518,13 +2046,11 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "comique-014",
-   "retro-587",
-   "retro-597",
-   "comique-018",
-   "comique-019",
-   "ressort-t010",
-   "comique-060"
+   "ressort-1",
+   "ressort-2",
+   "ressort-3",
+   "ressort-4",
+   "ressort-5"
   ]
  },
  {
@@ -2533,34 +2059,11 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "ressort-t026",
-   "reussite-077",
-   "reussite-067",
-   "ressort-t022",
-   "ressort-t025",
-   "ressort-t015",
-   "ressort-t013",
-   "retro-354",
-   "retro-369",
-   "ressort-t024",
-   "retro-587",
-   "retro-597",
-   "ressort-t023",
-   "retro-589",
-   "retro-579",
-   "comique-082",
-   "retro-368",
-   "ressort-t001",
-   "retro-596",
-   "retro-586",
-   "retro-625",
-   "futuriste-174",
-   "retro-540",
-   "retro-650",
-   "ressort-t009",
-   "retro-635",
-   "retro-640",
-   "retro-191"
+   "chute-comique-1",
+   "chute-comique-2",
+   "chute-comique-3",
+   "chute-comique-4",
+   "chute-comique-5"
   ]
  },
  {
@@ -2569,10 +2072,8 @@
   "type": "action",
   "volume": 0.35,
   "sons": [
-   "retro-121",
-   "impact-t018",
-   "impact-t020",
-   "combat-t001"
+   "glissade-1",
+   "glissade-2"
   ]
  },
  {
@@ -2581,9 +2082,11 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "comique-111",
-   "comique-110",
-   "comique-108"
+   "jouet-couine-1",
+   "jouet-couine-2",
+   "jouet-couine-3",
+   "jouet-couine-4",
+   "jouet-couine-5"
   ]
  },
  {
@@ -2592,46 +2095,536 @@
   "type": "discret",
   "volume": 0.2,
   "sons": [
-   "bulle-s11",
-   "bulle-s19",
-   "bulle-t031",
-   "bulle-s12",
-   "bulle-s32",
-   "bulle-s06",
-   "bulle-s36",
-   "bulle-s35",
-   "clochette-s23",
-   "bulle-s03",
-   "clochette-s28",
-   "bulle-t003",
-   "clochette-s16",
-   "bulle-t025",
-   "bulle-t021",
-   "bulle-t024",
-   "bulle-s20",
-   "clochette-s37",
-   "bulle-s07",
-   "bulle-t022",
-   "clochette-s21",
-   "clochette-s25",
-   "bulle-s02",
-   "bulle-t016",
-   "bulle-t004",
-   "bulle-t028",
-   "clochette-s39",
-   "bulle-s17",
-   "clochette-s27",
-   "bulle-t023",
-   "bulle-t013",
-   "interface-264",
-   "bulle-t033",
-   "bulle-t014",
-   "clochette-s04",
-   "interface-098",
-   "bulle-t032",
-   "bulle-t011",
-   "interface-167",
-   "bulle-t017"
+   "bulle-message-1",
+   "bulle-message-2",
+   "bulle-message-3",
+   "bulle-message-4",
+   "bulle-message-5"
+  ]
+ },
+ {
+  "id": "verre-pietine",
+  "fr": "quelqu'un qui marche sur du verre cassé",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "verre-pietine-1"
+  ]
+ },
+ {
+  "id": "fauteuil-bascule",
+  "fr": "un fauteuil à bascule qui grince",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "fauteuil-bascule-1"
+  ]
+ },
+ {
+  "id": "salade-coupe",
+  "fr": "un couteau qui coupe de la salade",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "salade-coupe-1"
+  ]
+ },
+ {
+  "id": "legume-dur",
+  "fr": "un couteau qui coupe une carotte (un légume dur)",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "legume-dur-1"
+  ]
+ },
+ {
+  "id": "couverts-assiette",
+  "fr": "des couverts sur une assiette",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "couverts-assiette-1"
+  ]
+ },
+ {
+  "id": "couverts-tombent",
+  "fr": "des couverts qui tombent",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "couverts-tombent-1"
+  ]
+ },
+ {
+  "id": "assiettes-choc",
+  "fr": "des assiettes qui s'entrechoquent",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "assiettes-choc-1"
+  ]
+ },
+ {
+  "id": "cartes",
+  "fr": "quelqu'un qui manipule des cartes ou du papier épais",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "cartes-1"
+  ]
+ },
+ {
+  "id": "porte-bois-ferme",
+  "fr": "une porte en bois qui se ferme",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "porte-bois-ferme-1"
+  ]
+ },
+ {
+  "id": "porte-metal-couloir",
+  "fr": "une porte métallique qui se ferme au fond d'un couloir",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "porte-metal-couloir-1"
+  ]
+ },
+ {
+  "id": "porte-casier",
+  "fr": "une porte de casier en métal",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "porte-casier-1"
+  ]
+ },
+ {
+  "id": "forge",
+  "fr": "quelqu'un qui tape sur de la ferraille pour la façonner",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "forge-1"
+  ]
+ },
+ {
+  "id": "micro-ondes-marche",
+  "fr": "un micro-ondes qui démarre",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "micro-ondes-marche-1"
+  ]
+ },
+ {
+  "id": "meuleuse",
+  "fr": "une ponceuse ou une meuleuse",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": [
+   "meuleuse-1"
+  ]
+ },
+ {
+  "id": "perforateur",
+  "fr": "un perforateur",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": [
+   "perforateur-1"
+  ]
+ },
+ {
+  "id": "piece-tombe",
+  "fr": "une seule pièce qui tombe",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "piece-tombe-1",
+   "piece-tombe-2"
+  ]
+ },
+ {
+  "id": "cloche-gare",
+  "fr": "une cloche de gare",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "cloche-gare-1"
+  ]
+ },
+ {
+  "id": "rature",
+  "fr": "quelqu'un qui rature au stylo",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "rature-1"
+  ]
+ },
+ {
+  "id": "dessin",
+  "fr": "quelqu'un qui dessine",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "dessin-1"
+  ]
+ },
+ {
+  "id": "tondeuse-cheveux",
+  "fr": "une tondeuse à cheveux",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "tondeuse-cheveux-1"
+  ]
+ },
+ {
+  "id": "verre-tape",
+  "fr": "quelqu'un qui tape sur son verre pour prendre la parole",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "verre-tape-1"
+  ]
+ },
+ {
+  "id": "verre-plastique",
+  "fr": "de l'eau versée dans un verre en plastique",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "verre-plastique-1"
+  ]
+ },
+ {
+  "id": "vitre-traverse",
+  "fr": "quelqu'un qui passe à travers une vitre",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": [
+   "vitre-traverse-1"
+  ]
+ },
+ {
+  "id": "verre-colere",
+  "fr": "quelqu'un en colère qui jette des objets en verre",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": [
+   "verre-colere-1"
+  ]
+ },
+ {
+  "id": "applaudir-dehors",
+  "fr": "des applaudissements en plein air",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "applaudir-dehors-1"
+  ]
+ },
+ {
+  "id": "applaudir-seul",
+  "fr": "une seule personne qui applaudit",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "applaudir-seul-1"
+  ]
+ },
+ {
+  "id": "diarrhee",
+  "fr": "quelqu'un qui a la diarrhée (seulement pour les chaînes très décalées)",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "diarrhee-1",
+   "diarrhee-2"
+  ]
+ },
+ {
+  "id": "canette-tombe",
+  "fr": "une canette vide qui tombe",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "canette-tombe-1"
+  ]
+ },
+ {
+  "id": "crayon-tombe",
+  "fr": "un crayon (un objet léger) qui tombe sur un parquet",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "crayon-tombe-1"
+  ]
+ },
+ {
+  "id": "coup-lame",
+  "fr": "un coup de lame qui fend l'air",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "coup-lame-1"
+  ]
+ },
+ {
+  "id": "couteau-degaine",
+  "fr": "un couteau qu'on sort de son étui",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "couteau-degaine-1"
+  ]
+ },
+ {
+  "id": "poisson-eau",
+  "fr": "un poisson qui frétille et fait clapoter l'eau",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "poisson-eau-1"
+  ]
+ },
+ {
+  "id": "goutte-verre",
+  "fr": "une goutte qui tombe dans un verre plein",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "goutte-verre-1"
+  ]
+ },
+ {
+  "id": "pas-feuilles",
+  "fr": "des pas sur des feuilles mortes",
+  "type": "discret",
+  "volume": 0.2,
+  "sons": [
+   "pas-feuilles-1"
+  ]
+ },
+ {
+  "id": "eau-enfant",
+  "fr": "un enfant qui joue dans l'eau",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "eau-enfant-1"
+  ]
+ },
+ {
+  "id": "baignoire",
+  "fr": "une baignoire qui se remplit",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "baignoire-1"
+  ]
+ },
+ {
+  "id": "tir-sniper",
+  "fr": "un tir de fusil de précision",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": [
+   "tir-sniper-1"
+  ]
+ },
+ {
+  "id": "chevaux-galop",
+  "fr": "plusieurs chevaux au galop",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "chevaux-galop-1"
+  ]
+ },
+ {
+  "id": "pluie-vitre",
+  "fr": "la pluie qui tombe sur une baie vitrée",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "pluie-vitre-1"
+  ]
+ },
+ {
+  "id": "veau",
+  "fr": "un petit veau qui meugle",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "veau-1"
+  ]
+ },
+ {
+  "id": "avion-chasse",
+  "fr": "un avion de chasse qui passe",
+  "type": "fort",
+  "volume": 0.45,
+  "sons": [
+   "avion-chasse-1",
+   "avion-chasse-2"
+  ]
+ },
+ {
+  "id": "avion-petit",
+  "fr": "un petit avion à hélice",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "avion-petit-1",
+   "avion-petit-2"
+  ]
+ },
+ {
+  "id": "camion-ralenti",
+  "fr": "un camion au ralenti, moteur qui tourne",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "camion-ralenti-1"
+  ]
+ },
+ {
+  "id": "camion-manoeuvre",
+  "fr": "un camion qui manœuvre",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "camion-manoeuvre-1"
+  ]
+ },
+ {
+  "id": "pneus-crissent",
+  "fr": "des pneus qui crissent dans un parking souterrain",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "pneus-crissent-1"
+  ]
+ },
+ {
+  "id": "helicoptere-loin",
+  "fr": "un hélicoptère au loin",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "helicoptere-loin-1"
+  ]
+ },
+ {
+  "id": "helicoptere-decolle",
+  "fr": "un hélicoptère qui décolle",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "helicoptere-decolle-1"
+  ]
+ },
+ {
+  "id": "helicoptere-dedans",
+  "fr": "à l'intérieur d'un hélicoptère en vol",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "helicoptere-dedans-1"
+  ]
+ },
+ {
+  "id": "moto-route",
+  "fr": "une grosse moto sur la route",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "moto-route-1"
+  ]
+ },
+ {
+  "id": "mobylette",
+  "fr": "un petit scooter de 50 cm³",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "mobylette-1"
+  ]
+ },
+ {
+  "id": "moto-trial",
+  "fr": "une moto de trial",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "moto-trial-1"
+  ]
+ },
+ {
+  "id": "moto-cross",
+  "fr": "une moto de cross",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "moto-cross-1"
+  ]
+ },
+ {
+  "id": "sirenes-secours",
+  "fr": "les sirènes du SAMU et des pompiers ensemble",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "sirenes-secours-1"
+  ]
+ },
+ {
+  "id": "klaxons-bouchon",
+  "fr": "des voitures qui klaxonnent dans un bouchon",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "klaxons-bouchon-1"
+  ]
+ },
+ {
+  "id": "train-roues",
+  "fr": "les roues d'un train vues de près",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "train-roues-1"
+  ]
+ },
+ {
+  "id": "train-vapeur",
+  "fr": "le sifflet d'un train à vapeur",
+  "type": "action",
+  "volume": 0.35,
+  "sons": [
+   "train-vapeur-1"
+  ]
+ },
+ {
+  "id": "voiture-dedans",
+  "fr": "à l'intérieur d'une voiture qui roule",
+  "type": "ambiance",
+  "volume": 0.15,
+  "duree": 12,
+  "sons": [
+   "voiture-dedans-1"
   ]
  }
 ]

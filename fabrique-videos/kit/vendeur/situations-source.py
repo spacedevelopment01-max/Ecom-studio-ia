@@ -260,6 +260,24 @@ S = [
  ['chevaux-galop', 'plusieurs chevaux au galop', 'a herd of horses galloping', 'action'],
  ['pluie-vitre', 'la pluie qui tombe sur une baie vitrée', 'rain pattering on a large window', 'ambiance'],
  ['veau', 'un petit veau qui meugle', 'a calf mooing', 'action'],
+# quatrième écoute (véhicules)
+ ['avion-chasse', "un avion de chasse qui passe", 'a fighter jet flying by', 'fort'],
+ ['avion-petit', "un petit avion à hélice", 'a small propeller plane', 'action'],
+ ['camion-ralenti', "un camion au ralenti, moteur qui tourne", 'a truck engine idling', 'action'],
+ ['camion-manoeuvre', "un camion qui manœuvre", 'a truck maneuvering', 'action'],
+ ['pneus-crissent', "des pneus qui crissent dans un parking souterrain", 'tires squealing in an underground car park', 'action'],
+ ['helicoptere-loin', "un hélicoptère au loin", 'a helicopter in the distance', 'ambiance'],
+ ['helicoptere-decolle', "un hélicoptère qui décolle", 'a helicopter taking off', 'action'],
+ ['helicoptere-dedans', "à l'intérieur d'un hélicoptère en vol", 'inside a flying helicopter', 'ambiance'],
+ ['moto-route', "une grosse moto sur la route", 'a road motorcycle', 'action'],
+ ['mobylette', "un petit scooter de 50 cm³", 'a small 50cc moped', 'action'],
+ ['moto-trial', "une moto de trial", 'a trial motorbike', 'action'],
+ ['moto-cross', "une moto de cross", 'a motocross bike', 'action'],
+ ['sirenes-secours', "les sirènes du SAMU et des pompiers ensemble", 'ambulance and fire truck sirens together', 'action'],
+ ['klaxons-bouchon', "des voitures qui klaxonnent dans un bouchon", 'cars honking in a traffic jam', 'ambiance'],
+ ['train-roues', "les roues d'un train vues de près", 'train wheels on the rails close up', 'action'],
+ ['train-vapeur', "le sifflet d'un train à vapeur", 'a steam train whistle', 'action'],
+ ['voiture-dedans', "à l'intérieur d'une voiture qui roule", 'inside a moving car', 'ambiance'],
 ]
 
 # Ce que le second modèle d'écoute (PANNs, les étiquettes d'AudioSet) doit entendre dans le son pour chaque situation : un son

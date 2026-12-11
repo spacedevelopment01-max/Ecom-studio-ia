@@ -409,8 +409,8 @@ def ecrire(travail):
                       'situations': [[sid, m['clap']]]})
             ids.append(nid); licences.append(f"{rel} : {m['url']} ({m['auteur']})")
         sortie.append({'id': sid, 'fr': fr, 'type': typ, 'volume': VOLUME[typ], **({'duree': 12} if amb else {}), 'sons': ids})
-    (neuf / 'catalogue.json').write_text(json.dumps(C, ensure_ascii=False, indent=1), encoding='utf-8')
-    (neuf / 'situations.json').write_text(json.dumps(sortie, ensure_ascii=False, indent=1), encoding='utf-8')
+    (neuf / 'catalogue.json').write_text(json.dumps(C, ensure_ascii=False, indent=1, default=float), encoding='utf-8')
+    (neuf / 'situations.json').write_text(json.dumps(sortie, ensure_ascii=False, indent=1, default=float), encoding='utf-8')
     (neuf / 'LICENCES.txt').write_text(
         "Les bruitages de Clap\n\nCe sont de vrais enregistrements, tous dans le domaine public (licence CC0 1.0 :\n"
         "https://creativecommons.org/publicdomain/zero/1.0/), pris sur Freesound.org (licence vérifiée par le filtre CC0 de la\n"

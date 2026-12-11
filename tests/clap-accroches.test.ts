@@ -51,6 +51,11 @@ describe("l'accroche avant la voix (outils/ecriture.py)", () => {
   it("un texte qui ne reprend aucune accroche jugée : bloquant", () => {
     expect(essai({ texte: "Une tout autre phrase sans rapport avec le lac. Puis la suite.", notes: Array(10).fill(9) })).toContain("n’est aucune des accroches jugées");
   });
+  it("une accroche avec « … » au milieu, reprise mot pour mot : reconnue (essai de la renoncule, 11 décembre 2026)", () => {
+    const A = ACC.map((a, i) => (i === 0 ? { ...a, texte: "Ce lac du Cameroun a tué 1 700 personnes… et personne n'a rien entendu !" } : a));
+    const out = essai({ texte: "Ce lac du Cameroun a tué 1 700 personnes… et personne n'a rien entendu ! La suite de l'histoire.", accroches: A, notes: Array(10).fill(9) });
+    expect(out).not.toContain("n’est aucune des accroches jugées");
+  });
   it("moins de 10 accroches ou de 5 leviers : à corriger", () => {
     const out = essai({ texte: BON, accroches: ACC.slice(0, 4), notes: [9, 9, 9, 9] });
     expect(out).toContain("il en faut 10 au moins");

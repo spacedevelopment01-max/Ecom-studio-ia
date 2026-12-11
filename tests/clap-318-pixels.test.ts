@@ -169,4 +169,27 @@ print(json.dumps({'phys': json.loads((d / 'videos' / 'v1' / 'physique.json').rea
     expect(lire("outils/physique/pixels.py")).toMatch(/def tranche\(rng, d\):/);   // une lame qui tranche, pas un choc
     expect(lire("outils/physique/pixels.py")).not.toMatch(/def coup\(rng\)/);
   });
+  it("le couteau, c'est une vraie lame qui tranche (la n° 3 choisie à l'écoute par le propriétaire), sèche, sans les aigus qui font mal", () => {
+    const D = fs.mkdtempSync(path.join(os.tmpdir(), "clap-pixels-couteau-"));
+    try {
+      const r = PY(`
+import sys, json, pathlib, wave, numpy as np
+sys.path.insert(0, 'outils/physique')
+from PIL import Image
+import pixels
+d = pathlib.Path(${JSON.stringify(D)})
+Image.fromarray(np.full((300, 300, 3), 120, np.uint8)).save(d / 'photo.png')
+F = pixels.lame_banque(); L = pixels.lire_lame(F)
+pixels.calculer(d / 'v', {'image': str(d / 'photo.png'), 'reponse': 'Un test', 'graine': '5', 'duree': 'tres_courte'}, noter=False)
+w = wave.open(str(d / 'v' / 'voix_finale.wav')); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(float).reshape(-1, w.getnchannels()).mean(1)
+X = np.abs(np.fft.rfft(x)) ** 2; fr = np.fft.rfftfreq(len(x), 1 / w.getframerate())
+print(json.dumps({'fichier': F.name, 'lame': len(L) / 48000, 'aigus': float(X[fr > 5000].sum() / X.sum())}))`);
+      const o = JSON.parse(r.trim().split("\n").pop()!);
+      expect(o.fichier).toBe("lame-tranche-1.mp3");  // « la 3 c'est la meilleure » (11 décembre 2026), rangée en premier
+      expect(o.lame).toBeGreaterThan(0.2);
+      expect(o.aigus).toBeLessThan(0.25);             // l'ancien couteau calculé : 70 % de son énergie au-dessus de 5 kHz
+      const py = lire("outils/physique/pixels.py");
+      expect(py).toContain("piste.reverb(1.4, 0.14, 7000)\n    piste.g += couteau.g");   // le couteau, ajouté après l'écho : sec
+    } finally { fs.rmSync(D, { recursive: true, force: true }); }
+  });
 });

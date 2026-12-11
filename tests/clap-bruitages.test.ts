@@ -10,14 +10,14 @@ const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
 
 describe("la banque de bruitages", () => {
   const C = JSON.parse(lire("moteur/public/bruitages/catalogue.json"));
-  it("plus de 2 000 sons écoutés et triés (2.52), en plus de 40 catégories, chacun présent sur le disque, réglé et décrit", () => {
-    expect(C.length).toBeGreaterThan(2000);
-    expect(new Set(C.map((x: any) => x.categorie)).size).toBeGreaterThan(40);
+  it("plus de 500 sons, chacun gardé à l'écoute par le propriétaire (décembre 2026), en plus de 150 situations, présents sur le disque, réglés et décrits", () => {
+    expect(C.length).toBeGreaterThan(500);
+    expect(new Set(C.map((x: any) => x.categorie)).size).toBeGreaterThan(150);
     for (const x of C) { expect(x.gain).toBeGreaterThan(0); expect(x.gain).toBeLessThanOrEqual(4); expect(typeof x.entendu).toBe("string"); }
     for (const x of C) expect(fs.existsSync(path.join(KIT, "moteur/public", x.fichier))).toBe(true);
     expect(lire("moteur/public/bruitages/LICENCES.txt")).toMatch(/CC0 1\.0/);
     const nb = (c: string) => C.filter((x: any) => x.categorie === c).length;
-    expect(nb("passage")).toBeGreaterThanOrEqual(30);
+    expect(nb("passage")).toBeGreaterThanOrEqual(2);
   });
   it("le montage joue les sons de la banque, chacun un peu plus grave ou plus aigu selon son moment", () => {
     const f = lire("moteur/src/Film.tsx");

@@ -13,17 +13,17 @@ const S = JSON.parse(lire("moteur/public/bruitages/situations.json"));
 const C = JSON.parse(lire("moteur/public/bruitages/catalogue.json"));
 
 describe("la banque rangée par situations", () => {
-  it("plus de 100 situations ont des sons sûrs, plus de 600 sons reliés, chaque son lié existe dans la banque", () => {
+  it("plus de 200 situations ont des sons gardés à l'écoute, plus de 500 sons reliés, chaque son lié existe dans la banque", () => {
     const pleines = S.filter((s: any) => s.sons.length);
-    expect(pleines.length).toBeGreaterThan(100);
+    expect(pleines.length).toBeGreaterThan(200);
     const ids = new Set(C.map((x: any) => x.id));
     for (const s of S) for (const i of s.sons) expect(ids.has(i)).toBe(true);
-    expect(C.filter((x: any) => (x.situations || []).length).length).toBeGreaterThan(600);
+    expect(C.filter((x: any) => (x.situations || []).length).length).toBeGreaterThan(500);
     for (const s of S) { expect(["action", "discret", "fort", "ambiance", "jeu"]).toContain(s.type); expect(s.volume).toBeLessThanOrEqual(0.45); }
   });
-  it("des situations courantes ont leurs sons (porte, verre, pièces, pluie, tonnerre, clavier, explosion, bonne réponse)", () => {
+  it("des situations courantes ont leurs sons (porte, verre, pièces, pluie, tonnerre, clavier, pétard, bonne réponse)", () => {
     const n = (id: string) => S.find((s: any) => s.id === id)?.sons.length || 0;
-    for (const id of ["porte-frappe", "porte-claque", "verre-brise", "pieces", "pluie", "tonnerre", "clavier", "explosion", "bonne-reponse", "bulle-message"]) expect(n(id)).toBeGreaterThan(0);
+    for (const id of ["porte-frappe", "porte-claque", "verre-brise", "pieces", "pluie", "tonnerre", "clavier", "petard", "bonne-reponse", "bulle-message"]) expect(n(id)).toBeGreaterThan(0);
   });
   it("l'outil pose les sons aux bons moments, au bon volume, sans doublon, et dit ce qu'il refuse", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-bruit-")), v = path.join(d, "donnees/comptes/c1/videos/v1");

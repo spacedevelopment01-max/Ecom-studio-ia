@@ -1,168 +1,560 @@
 Les bruitages de Clap
 
-Tous ces sons sont dans le domaine public (licence CC0 1.0 : https://creativecommons.org/publicdomain/zero/1.0/),
-ou ont été fabriqués par le calcul par Clap (catégories « passage », fichiers passage-sNN, et « tension »).
-Ils peuvent être utilisés librement, y compris dans des vidéos publiées et monétisées, sans citer leurs auteurs.
+Ce sont de vrais enregistrements, tous dans le domaine public (licence CC0 1.0 :
+https://creativecommons.org/publicdomain/zero/1.0/), pris sur Freesound.org (licence vérifiée par le filtre CC0 de la
+recherche, le 11/12/2026). Ils peuvent être utilisés librement, y compris dans des vidéos publiées et
+monétisées, sans citer leurs auteurs ; Clap les cite quand même ici, par respect.
+Les sons des jeux (clochette, bulle) viennent de l'ancienne banque, CC0 aussi (OpenGameArt.org).
 
-Banques d'origine (OpenGameArt.org, licence CC0 vérifiée sur chaque page le 1er décembre 2026) :
-- Kenney : Interface Sounds, Casino Audio, RPG Audio, Sci-fi Sounds (kenney.nl)
-- 51 UI sound effects (buttons, switches and clicks) ; 63 Digital sound effects (lasers, phasers, space)
-- rubberduck : 100 CC0 SFX, 100 CC0 SFX #2, 75 CC0 breaking/falling/hit SFX
-- Juhani Junkala : 512 sound effects (8-bit style)
-- Swishes sound pack ; Sound effects pack ; 27 metal audio samples ; Keyboard soundpack (typing and single keystrokes)
-- Scorcher's foley sounds ; Ticking clock ; Applause in a large hall ; 35 wooden cracks/hits/destructions
-- Muffled distant explosion ; Wind ; Dripping water loop ; 7 assorted sound effects ; 18 random video game sound effects
-
-Banques ajoutées en 2.48 (OpenGameArt.org, collections « CC0 Sound Effects », « SoundFX Library [CC0] », « [Airos] [CC0] SFX » ; licence CC0 vérifiée sur chaque page le 1er décembre 2026) :
-- https://opengameart.org/content/10-slimewater-monsterwater
-- https://opengameart.org/content/100-cc0-metal-and-wood-sfx
-- https://opengameart.org/content/16-button-clicks
-- https://opengameart.org/content/2-dice-roll-29-throws
-- https://opengameart.org/content/2-wooden-squish-splatter-sequences
-- https://opengameart.org/content/20-rustles-dry-leaves
-- https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
-- https://opengameart.org/content/202-more-sound-effects
-- https://opengameart.org/content/25-cc0-bang-firework-sfx
-- https://opengameart.org/content/25-cc0-mud-sfx
-- https://opengameart.org/content/3-melee-sounds
-- https://opengameart.org/content/3-pop-sounds
-- https://opengameart.org/content/30-cc0-sfx-loops
-- https://opengameart.org/content/30-weird-cc0-sfx
-- https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans
-- https://opengameart.org/content/37-hitspunches
-- https://opengameart.org/content/4-atmospheric-ghostly-loops
-- https://opengameart.org/content/40-cc0-water-splash-slime-sfx
-- https://opengameart.org/content/5-break-crunch-impacts
-- https://opengameart.org/content/50-cc0-retro-synth-sfx
-- https://opengameart.org/content/50-cc0-sci-fi-sfx
-- https://opengameart.org/content/50-free-scifi-soundfx-192khz-64-bit-24576kbps-wav
-- https://opengameart.org/content/50-rpg-sound-effects
-- https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks
-- https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips
-- https://opengameart.org/content/58-random-sound-effects
-- https://opengameart.org/content/60-cc0-sci-fi-sfx
-- https://opengameart.org/content/7-space-sounds
-- https://opengameart.org/content/8-bit-sound-effect-pack
-- https://opengameart.org/content/8-bit-sound-effect-pack-vol-001
-- https://opengameart.org/content/8-bit-sound-effects-0
-- https://opengameart.org/content/8-wet-squish-slurp-impacts
-- https://opengameart.org/content/80-cc0-creature-sfx
-- https://opengameart.org/content/80-cc0-creture-sfx-2
-- https://opengameart.org/content/80-cc0-rpg-sfx
-- https://opengameart.org/content/87-clickety-clips
-- https://opengameart.org/content/8bit-menu-highlight
-- https://opengameart.org/content/8bit-menu-select
-- https://opengameart.org/content/8bit-sfx
-- https://opengameart.org/content/a-kinda-cool-sound-effect
-- https://opengameart.org/content/airvent-loop
-- https://opengameart.org/content/ambient-alien-light-sfx
-- https://opengameart.org/content/ambient-bird-sounds
-- https://opengameart.org/content/atmospheric-interaction-sound-pack
-- https://opengameart.org/content/beep-sound
-- https://opengameart.org/content/bell-arpeggio-24
-- https://opengameart.org/content/book-flip-sounds
-- https://opengameart.org/content/breathing-tired
-- https://opengameart.org/content/button-click-sound-effect-cc0public-domain
-- https://opengameart.org/content/buzzsaw-sound-effect
-- https://opengameart.org/content/camera
-- https://opengameart.org/content/cannon-hit-wall
-- https://opengameart.org/content/car-acceleration
-- https://opengameart.org/content/coin-drop
-- https://opengameart.org/content/crickets-ambient-noise-loopable
-- https://opengameart.org/content/crow-caw
-- https://opengameart.org/content/crows-singing
-- https://opengameart.org/content/dark-ambiences
-- https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud
-- https://opengameart.org/content/dog-grunt
-- https://opengameart.org/content/doomsday-laser-cannon-sound-effect
-- https://opengameart.org/content/door-open-door-close
-- https://opengameart.org/content/door-open-door-close-set
-- https://opengameart.org/content/earth-element-magic-spell
-- https://opengameart.org/content/electronic-device-loop
-- https://opengameart.org/content/elevatordoor
-- https://opengameart.org/content/equipment-clicks-iii
-- https://opengameart.org/content/evil-creature
-- https://opengameart.org/content/explosion-somewhere-far
-- https://opengameart.org/content/fantasy-accessory-sfx-library
-- https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx
-- https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library
-- https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
-- https://opengameart.org/content/fast-hammer-sfx
-- https://opengameart.org/content/fireball-1
-- https://opengameart.org/content/flare-ignition
-- https://opengameart.org/content/freeze-spell-0
-- https://opengameart.org/content/get-ruby-se
-- https://opengameart.org/content/ghost
-- https://opengameart.org/content/growl
-- https://opengameart.org/content/handgun-reload-sound-effect
-- https://opengameart.org/content/heartbeat-single-sound
-- https://opengameart.org/content/heartbeat-sounds
-- https://opengameart.org/content/hi-tech-button-sound-pack-i-non-themed
-- https://opengameart.org/content/ice-spells
-- https://opengameart.org/content/impact
-- https://opengameart.org/content/interface-beeps
-- https://opengameart.org/content/jay-the-doggo-sound-effects
-- https://opengameart.org/content/kitten-mew
-- https://opengameart.org/content/level-up-power-up-coin-get-13-sounds
-- https://opengameart.org/content/little-girl-saying-game-over
-- https://opengameart.org/content/loopable-dungeon-ambience
-- https://opengameart.org/content/machine-shutting-down
-- https://opengameart.org/content/magic-spell-sfx
-- https://opengameart.org/content/man-hurt-sounds
-- https://opengameart.org/content/missile-sound
-- https://opengameart.org/content/monster-5
-- https://opengameart.org/content/monster-or-beast-sounds
-- https://opengameart.org/content/monster-snarls
-- https://opengameart.org/content/monster-sound-effects-2
-- https://opengameart.org/content/monster-sound-effects-pack
-- https://opengameart.org/content/monster-sound-pack-volume-1
-- https://opengameart.org/content/monster-spawn-rune-summon-sound-obscure
-- https://opengameart.org/content/mouse-click
-- https://opengameart.org/content/mutant-frog
-- https://opengameart.org/content/nes-sounds
-- https://opengameart.org/content/new-thing-get
-- https://opengameart.org/content/pleasing-bell-sound-effect
-- https://opengameart.org/content/punch
-- https://opengameart.org/content/rage-mode
-- https://opengameart.org/content/rain-gutter-loop
-- https://opengameart.org/content/rain-long-thunder
-- https://opengameart.org/content/rain-loopable
-- https://opengameart.org/content/reversing-time-stuck-in-time
-- https://opengameart.org/content/rpg-sound-pack
-- https://opengameart.org/content/sand-spell
-- https://opengameart.org/content/scrapes
-- https://opengameart.org/content/seamless-energy-emission-loop
-- https://opengameart.org/content/sfx-the-ultimate-2017-16-bit-mini-pack
-- https://opengameart.org/content/sfx-the-ultimate-2017-8-bit-mini-pack
-- https://opengameart.org/content/siclone-sound-effects
-- https://opengameart.org/content/silent-beast-growls4
-- https://opengameart.org/content/sirens-and-alarm-noise
-- https://opengameart.org/content/slime-ultimate-the-best
-- https://opengameart.org/content/slimy-monster-or-murder-sounds9
-- https://opengameart.org/content/some-animal-noise
-- https://opengameart.org/content/sound-effects-from-monster-rpg-2
-- https://opengameart.org/content/sound-effects-mini-pack15
-- https://opengameart.org/content/sound-effects-pack-2
-- https://opengameart.org/content/squeak-toy-sounds
-- https://opengameart.org/content/static
-- https://opengameart.org/content/steam-release-sounds
-- https://opengameart.org/content/steam-whistle
-- https://opengameart.org/content/steps-in-wood-floor
-- https://opengameart.org/content/superpowers-assets-sound-effects
-- https://opengameart.org/content/swamp-environment-audio
-- https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes
-- https://opengameart.org/content/synthesized-explosion
-- https://opengameart.org/content/teleport
-- https://opengameart.org/content/teleport-spell
-- https://opengameart.org/content/the-free-firearm-sound-library
-- https://opengameart.org/content/ticking-clock-0
-- https://opengameart.org/content/time-slow
-- https://opengameart.org/content/trying-to-unlock-sound
-- https://opengameart.org/content/various-sound-effects-pack-1
-- https://opengameart.org/content/witch-cackle
-- https://opengameart.org/content/wood-and-metal-sound-effects-volume-2
-- https://opengameart.org/content/wooden-dice-on-wodden-table-roll
-- https://opengameart.org/content/zipper
-- https://opengameart.org/content/zombie-moans-01-by-emopreben
-- https://opengameart.org/content/zombie-noises-and-moans
-- https://opengameart.org/content/zombies-sound-pack
+bruitages/porte-claque/porte-claque-1.mp3 : https://freesound.org/people/_stubb/sounds/406595/ (_stubb)
+bruitages/porte-grince/porte-grince-1.mp3 : https://freesound.org/people/kyles/sounds/452605/ (kyles)
+bruitages/porte-grince/porte-grince-2.mp3 : https://freesound.org/people/OldGuy67/sounds/316876/ (OldGuy67)
+bruitages/porte-frappe/porte-frappe-1.mp3 : https://freesound.org/people/SoundsForHim/sounds/412858/ (SoundsForHim)
+bruitages/porte-frappe/porte-frappe-2.mp3 : https://freesound.org/people/jjohnsharpp/sounds/808949/ (jjohnsharpp)
+bruitages/porte-frappe/porte-frappe-3.mp3 : https://freesound.org/people/colo777/sounds/251426/ (colo777)
+bruitages/porte-frappe/porte-frappe-4.mp3 : https://freesound.org/people/arseniiv/sounds/614846/ (arseniiv)
+bruitages/porte-frappe/porte-frappe-5.mp3 : https://freesound.org/people/Lukeo135/sounds/514091/ (Lukeo135)
+bruitages/porte-frappe/porte-frappe-6.mp3 : https://freesound.org/people/Ultra-Edward/sounds/828194/ (Ultra-Edward)
+bruitages/sonnette/sonnette-1.mp3 : https://freesound.org/people/kyles/sounds/629906/ (kyles)
+bruitages/sonnette/sonnette-2.mp3 : https://freesound.org/people/Fantasmax/sounds/524316/ (Fantasmax)
+bruitages/sonnette/sonnette-3.mp3 : https://freesound.org/people/Sassaby/sounds/673542/ (Sassaby)
+bruitages/cle-serrure/cle-serrure-1.mp3 : https://freesound.org/people/Wildersound/sounds/515916/ (Wildersound)
+bruitages/cle-serrure/cle-serrure-2.mp3 : https://freesound.org/people/Vrymaa/sounds/797575/ (Vrymaa)
+bruitages/tiroir/tiroir-1.mp3 : https://freesound.org/people/quantumriver/sounds/552153/ (quantumriver)
+bruitages/parquet-grince/parquet-grince-1.mp3 : https://freesound.org/people/kbnevel/sounds/119837/ (kbnevel)
+bruitages/parquet-grince/parquet-grince-2.mp3 : https://freesound.org/people/qubodup/sounds/802598/ (qubodup)
+bruitages/interrupteur/interrupteur-1.mp3 : https://freesound.org/people/Zabuhailo/sounds/144269/ (Zabuhailo)
+bruitages/interrupteur/interrupteur-2.mp3 : https://freesound.org/people/TheWoodlandNomad/sounds/363086/ (TheWoodlandNomad)
+bruitages/verre-brise/verre-brise-1.mp3 : https://freesound.org/people/dwswords/sounds/848312/ (dwswords)
+bruitages/verre-brise/verre-brise-2.mp3 : https://freesound.org/people/TRP/sounds/574882/ (TRP)
+bruitages/verre-brise/verre-brise-3.mp3 : https://freesound.org/people/TRP/sounds/575211/ (TRP)
+bruitages/verre-brise/verre-brise-4.mp3 : https://freesound.org/people/sandb1ns/sounds/558969/ (sandb1ns)
+bruitages/vitre-brise/vitre-brise-1.mp3 : https://freesound.org/people/eZZin/sounds/613311/ (eZZin)
+bruitages/vitre-brise/vitre-brise-2.mp3 : https://freesound.org/people/Kneeling/sounds/448004/ (Kneeling)
+bruitages/vitre-brise/vitre-brise-3.mp3 : https://freesound.org/people/kyles/sounds/452670/ (kyles)
+bruitages/assiette-casse/assiette-casse-1.mp3 : https://freesound.org/people/geraldfiebig/sounds/524999/ (geraldfiebig)
+bruitages/trinquer/trinquer-1.mp3 : https://freesound.org/people/KenRT/sounds/319994/ (KenRT)
+bruitages/verser-eau/verser-eau-1.mp3 : https://freesound.org/people/kmyers1316/sounds/344595/ (kmyers1316)
+bruitages/verser-eau/verser-eau-2.mp3 : https://freesound.org/people/Frontmusic/sounds/817350/ (Frontmusic)
+bruitages/bouchon/bouchon-1.mp3 : https://freesound.org/people/dermotte/sounds/610756/ (dermotte)
+bruitages/bouchon/bouchon-2.mp3 : https://freesound.org/people/dr19/sounds/575527/ (dr19)
+bruitages/bouilloire/bouilloire-1.mp3 : https://freesound.org/people/sethlind/sounds/265017/ (sethlind)
+bruitages/bouilloire/bouilloire-2.mp3 : https://freesound.org/people/keweldog/sounds/181718/ (keweldog)
+bruitages/bouilloire/bouilloire-3.mp3 : https://freesound.org/people/3bagbrew/sounds/59572/ (3bagbrew)
+bruitages/ambiance/friture-1.mp3 : https://freesound.org/people/Squidems/sounds/709951/ (Squidems)
+bruitages/ambiance/friture-2.mp3 : https://freesound.org/people/jay_mar/sounds/561315/ (jay_mar)
+bruitages/couverts/couverts-1.mp3 : https://freesound.org/people/moxobna/sounds/33986/ (moxobna)
+bruitages/micro-ondes/micro-ondes-1.mp3 : https://freesound.org/people/photogtony/sounds/242006/ (photogtony)
+bruitages/ambiance/tic-tac-1.mp3 : https://freesound.org/people/tripjazz/sounds/620795/ (tripjazz)
+bruitages/ambiance/tic-tac-2.mp3 : https://freesound.org/people/klangfabrik/sounds/232257/ (klangfabrik)
+bruitages/ambiance/tic-tac-3.mp3 : https://freesound.org/people/Greaseball/sounds/666582/ (Greaseball)
+bruitages/reveil/reveil-1.mp3 : https://freesound.org/people/jaythurber/sounds/535267/ (jaythurber)
+bruitages/reveil/reveil-2.mp3 : https://freesound.org/people/Kinoton/sounds/468081/ (Kinoton)
+bruitages/reveil/reveil-3.mp3 : https://freesound.org/people/xyzr_kx/sounds/14262/ (xyzr_kx)
+bruitages/vieux-telephone/vieux-telephone-1.mp3 : https://freesound.org/people/Hockinfinger/sounds/274436/ (Hockinfinger)
+bruitages/vieux-telephone/vieux-telephone-2.mp3 : https://freesound.org/people/cookies+policy/sounds/556499/ (cookies+policy)
+bruitages/vieux-telephone/vieux-telephone-3.mp3 : https://freesound.org/people/AberNStein/sounds/274289/ (AberNStein)
+bruitages/vieux-telephone/vieux-telephone-4.mp3 : https://freesound.org/people/KeeKee/sounds/389604/ (KeeKee)
+bruitages/telephone-vibre/telephone-vibre-1.mp3 : https://freesound.org/people/jazbavac/sounds/184441/ (jazbavac)
+bruitages/telephone-vibre/telephone-vibre-2.mp3 : https://freesound.org/people/LudwigMueller/sounds/459069/ (LudwigMueller)
+bruitages/telephone-vibre/telephone-vibre-3.mp3 : https://freesound.org/people/SpliceSound/sounds/369839/ (SpliceSound)
+bruitages/notification/notification-1.mp3 : https://freesound.org/people/moodyfingers/sounds/750534/ (moodyfingers)
+bruitages/photo/photo-1.mp3 : https://freesound.org/people/ThunderQuads/sounds/467185/ (ThunderQuads)
+bruitages/photo/photo-2.mp3 : https://freesound.org/people/Tony01726/sounds/362817/ (Tony01726)
+bruitages/photo/photo-3.mp3 : https://freesound.org/people/kyles/sounds/637342/ (kyles)
+bruitages/clavier/clavier-1.mp3 : https://freesound.org/people/lnab/sounds/527726/ (lnab)
+bruitages/clavier/clavier-2.mp3 : https://freesound.org/people/Audiofreak1978/sounds/543758/ (Audiofreak1978)
+bruitages/clavier/clavier-3.mp3 : https://freesound.org/people/khenshom/sounds/563505/ (khenshom)
+bruitages/clavier/clavier-4.mp3 : https://freesound.org/people/deleted_user_15584536/sounds/791928/ (deleted_user_15584536)
+bruitages/clavier/clavier-5.mp3 : https://freesound.org/people/achinverma/sounds/332000/ (achinverma)
+bruitages/machine-ecrire/machine-ecrire-1.mp3 : https://freesound.org/people/NHumphrey/sounds/204465/ (NHumphrey)
+bruitages/machine-ecrire/machine-ecrire-2.mp3 : https://freesound.org/people/drewtait/sounds/676368/ (drewtait)
+bruitages/souris/souris-1.mp3 : https://freesound.org/people/el_boss/sounds/643560/ (el_boss)
+bruitages/souris/souris-2.mp3 : https://freesound.org/people/some45bucks/sounds/577420/ (some45bucks)
+bruitages/souris/souris-3.mp3 : https://freesound.org/people/Torikari/sounds/861041/ (Torikari)
+bruitages/papier-froisse/papier-froisse-1.mp3 : https://freesound.org/people/victoriarey91/sounds/152992/ (victoriarey91)
+bruitages/papier-froisse/papier-froisse-2.mp3 : https://freesound.org/people/Valerie-Vivegnis/sounds/759400/ (Valerie-Vivegnis)
+bruitages/stylo/stylo-1.mp3 : https://freesound.org/people/PanosA/sounds/546367/ (PanosA)
+bruitages/stylo/stylo-2.mp3 : https://freesound.org/people/florianreichelt/sounds/447158/ (florianreichelt)
+bruitages/stylo/stylo-3.mp3 : https://freesound.org/people/Lukeo135/sounds/540449/ (Lukeo135)
+bruitages/ciseaux/ciseaux-1.mp3 : https://freesound.org/people/husky70/sounds/157857/ (husky70)
+bruitages/ciseaux/ciseaux-2.mp3 : https://freesound.org/people/simone_ds/sounds/366070/ (simone_ds)
+bruitages/ciseaux/ciseaux-3.mp3 : https://freesound.org/people/SamuelGremaud/sounds/437633/ (SamuelGremaud)
+bruitages/couteau/couteau-1.mp3 : https://freesound.org/people/KaleidacousticsAudio/sounds/627197/ (KaleidacousticsAudio)
+bruitages/lame-tranche/lame-tranche-1.mp3 : https://freesound.org/people/Vrymaa/sounds/807394/ (Vrymaa)
+bruitages/lame-tranche/lame-tranche-2.mp3 : https://freesound.org/people/simonjeffery13/sounds/349847/ (simonjeffery13)
+bruitages/lame-tranche/lame-tranche-3.mp3 : https://freesound.org/people/levypeck/sounds/593682/ (levypeck)
+bruitages/lame-tranche/lame-tranche-4.mp3 : https://freesound.org/people/NeoSpica/sounds/504610/ (NeoSpica)
+bruitages/lame-tranche/lame-tranche-5.mp3 : https://freesound.org/people/Colonnades/sounds/760374/ (Colonnades)
+bruitages/lame-tranche/lame-tranche-6.mp3 : https://freesound.org/people/NeoSpica/sounds/504615/ (NeoSpica)
+bruitages/lame-tranche/lame-tranche-7.mp3 : https://freesound.org/people/dutchlady/sounds/360796/ (dutchlady)
+bruitages/lame-tranche/lame-tranche-8.mp3 : https://freesound.org/people/BogumilaMerc/sounds/835792/ (BogumilaMerc)
+bruitages/fermeture-eclair/fermeture-eclair-1.mp3 : https://freesound.org/people/richwise/sounds/476837/ (richwise)
+bruitages/fermeture-eclair/fermeture-eclair-2.mp3 : https://freesound.org/people/RobSp1derp1g/sounds/615428/ (RobSp1derp1g)
+bruitages/fermeture-eclair/fermeture-eclair-3.mp3 : https://freesound.org/people/WavJunction.com/sounds/497016/ (WavJunction.com)
+bruitages/pieces/pieces-1.mp3 : https://freesound.org/people/FlatHill/sounds/211454/ (FlatHill)
+bruitages/pieces/pieces-2.mp3 : https://freesound.org/people/FlatHill/sounds/211453/ (FlatHill)
+bruitages/piece-roule/piece-roule-1.mp3 : https://freesound.org/people/mushroomjesus/sounds/141708/ (mushroomjesus)
+bruitages/piece-roule/piece-roule-2.mp3 : https://freesound.org/people/humanoide9000/sounds/329033/ (humanoide9000)
+bruitages/piece-roule/piece-roule-3.mp3 : https://freesound.org/people/jon.k.clancy/sounds/402934/ (jon.k.clancy)
+bruitages/caisse/caisse-1.mp3 : https://freesound.org/people/deleted_user_96253/sounds/351304/ (deleted_user_96253)
+bruitages/billets/billets-1.mp3 : https://freesound.org/people/contadordehistoriascast/sounds/407137/ (contadordehistoriascast)
+bruitages/sac-pieces/sac-pieces-1.mp3 : https://freesound.org/people/Nickisawsome74/sounds/705327/ (Nickisawsome74)
+bruitages/sac-pieces/sac-pieces-2.mp3 : https://freesound.org/people/severaltimes/sounds/173989/ (severaltimes)
+bruitages/sac-pieces/sac-pieces-3.mp3 : https://freesound.org/people/yuliana_yurukova/sounds/776102/ (yuliana_yurukova)
+bruitages/chaine/chaine-1.mp3 : https://freesound.org/people/Roxis_Boy/sounds/401622/ (Roxis_Boy)
+bruitages/chaine/chaine-2.mp3 : https://freesound.org/people/georgesavic/sounds/593458/ (georgesavic)
+bruitages/chaine/chaine-3.mp3 : https://freesound.org/people/metrostock99/sounds/345070/ (metrostock99)
+bruitages/marteau/marteau-1.mp3 : https://freesound.org/people/MulisaNdou/sounds/711730/ (MulisaNdou)
+bruitages/marteau/marteau-2.mp3 : https://freesound.org/people/Kate_is_yellow/sounds/708204/ (Kate_is_yellow)
+bruitages/marteau/marteau-3.mp3 : https://freesound.org/people/Soup_UnderScore/sounds/708024/ (Soup_UnderScore)
+bruitages/scie/scie-1.mp3 : https://freesound.org/people/RdmnPrd/sounds/841714/ (RdmnPrd)
+bruitages/scie/scie-2.mp3 : https://freesound.org/people/Pagey1969/sounds/566040/ (Pagey1969)
+bruitages/scie/scie-3.mp3 : https://freesound.org/people/Pagey1969/sounds/566037/ (Pagey1969)
+bruitages/scie/scie-4.mp3 : https://freesound.org/people/jameswrowles/sounds/516610/ (jameswrowles)
+bruitages/perceuse/perceuse-1.mp3 : https://freesound.org/people/stomachache/sounds/262213/ (stomachache)
+bruitages/perceuse/perceuse-2.mp3 : https://freesound.org/people/uniuniversal/sounds/634322/ (uniuniversal)
+bruitages/perceuse/perceuse-3.mp3 : https://freesound.org/people/NinjaSharkStudios/sounds/566206/ (NinjaSharkStudios)
+bruitages/bois-choc/bois-choc-1.mp3 : https://freesound.org/people/Colonnades/sounds/804993/ (Colonnades)
+bruitages/bois-choc/bois-choc-2.mp3 : https://freesound.org/people/wjtaylor/sounds/268500/ (wjtaylor)
+bruitages/bois-choc/bois-choc-3.mp3 : https://freesound.org/people/HenryHardhat/sounds/822460/ (HenryHardhat)
+bruitages/bois-casse/bois-casse-1.mp3 : https://freesound.org/people/harrisonlace/sounds/873248/ (harrisonlace)
+bruitages/bois-casse/bois-casse-2.mp3 : https://freesound.org/people/shutup_outcast/sounds/367826/ (shutup_outcast)
+bruitages/bois-casse/bois-casse-3.mp3 : https://freesound.org/people/LampEight/sounds/400653/ (LampEight)
+bruitages/ambiance/robinet-1.mp3 : https://freesound.org/people/Glitchedtones/sounds/372546/ (Glitchedtones)
+bruitages/ambiance/robinet-2.mp3 : https://freesound.org/people/BonnyOrbit/sounds/442539/ (BonnyOrbit)
+bruitages/goutte/goutte-1.mp3 : https://freesound.org/people/Patricio_San/sounds/807590/ (Patricio_San)
+bruitages/plouf/plouf-1.mp3 : https://freesound.org/people/rabban625/sounds/436473/ (rabban625)
+bruitages/plouf/plouf-2.mp3 : https://freesound.org/people/Atrius1/sounds/470164/ (Atrius1)
+bruitages/plouf/plouf-3.mp3 : https://freesound.org/people/bolkmar/sounds/451126/ (bolkmar)
+bruitages/bulles/bulles-1.mp3 : https://freesound.org/people/SilentStrikeZ/sounds/389626/ (SilentStrikeZ)
+bruitages/bulles/bulles-2.mp3 : https://freesound.org/people/KevinHilt/sounds/496242/ (KevinHilt)
+bruitages/bulles/bulles-3.mp3 : https://freesound.org/people/romulofs/sounds/127540/ (romulofs)
+bruitages/chasse-eau/chasse-eau-1.mp3 : https://freesound.org/people/LanDub/sounds/182404/ (LanDub)
+bruitages/chasse-eau/chasse-eau-2.mp3 : https://freesound.org/people/Musik-Fan/sounds/631850/ (Musik-Fan)
+bruitages/chasse-eau/chasse-eau-3.mp3 : https://freesound.org/people/simosco/sounds/235554/ (simosco)
+bruitages/chasse-eau/chasse-eau-4.mp3 : https://freesound.org/people/Glitchedtones/sounds/322391/ (Glitchedtones)
+bruitages/visqueux/visqueux-1.mp3 : https://freesound.org/people/vestibule-door/sounds/669675/ (vestibule-door)
+bruitages/visqueux/visqueux-2.mp3 : https://freesound.org/people/letaidye/sounds/803188/ (letaidye)
+bruitages/visqueux/visqueux-3.mp3 : https://freesound.org/people/DigPro120/sounds/432653/ (DigPro120)
+bruitages/visqueux/visqueux-4.mp3 : https://freesound.org/people/Shamewap/sounds/389689/ (Shamewap)
+bruitages/sac-plastique/sac-plastique-1.mp3 : https://freesound.org/people/Joedozer/sounds/396426/ (Joedozer)
+bruitages/sac-plastique/sac-plastique-2.mp3 : https://freesound.org/people/philberts/sounds/71513/ (philberts)
+bruitages/sac-plastique/sac-plastique-3.mp3 : https://freesound.org/people/Chelly01/sounds/541092/ (Chelly01)
+bruitages/sac-plastique/sac-plastique-4.mp3 : https://freesound.org/people/Solar01/sounds/663672/ (Solar01)
+bruitages/canette/canette-1.mp3 : https://freesound.org/people/Sadiquecat/sounds/789028/ (Sadiquecat)
+bruitages/canette/canette-2.mp3 : https://freesound.org/people/Kodack/sounds/256317/ (Kodack)
+bruitages/canette/canette-3.mp3 : https://freesound.org/people/SAMAMM101/sounds/594217/ (SAMAMM101)
+bruitages/canette/canette-4.mp3 : https://freesound.org/people/jmayoff/sounds/253944/ (jmayoff)
+bruitages/allumette/allumette-1.mp3 : https://freesound.org/people/scalywhale/sounds/423811/ (scalywhale)
+bruitages/allumette/allumette-2.mp3 : https://freesound.org/people/Bricklover/sounds/532892/ (Bricklover)
+bruitages/briquet/briquet-1.mp3 : https://freesound.org/people/Smukey9/sounds/415148/ (Smukey9)
+bruitages/briquet/briquet-2.mp3 : https://freesound.org/people/kbnevel/sounds/119841/ (kbnevel)
+bruitages/briquet/briquet-3.mp3 : https://freesound.org/people/Ezcah/sounds/242041/ (Ezcah)
+bruitages/briquet/briquet-4.mp3 : https://freesound.org/people/Yin_Yang_Jake007/sounds/415205/ (Yin_Yang_Jake007)
+bruitages/pas-bois/pas-bois-1.mp3 : https://freesound.org/people/ralph.whitehead/sounds/331446/ (ralph.whitehead)
+bruitages/pas-bois/pas-bois-2.mp3 : https://freesound.org/people/Stefan021/sounds/798871/ (Stefan021)
+bruitages/pas-bois/pas-bois-3.mp3 : https://freesound.org/people/ChloePieterse/sounds/764473/ (ChloePieterse)
+bruitages/pas-bois/pas-bois-4.mp3 : https://freesound.org/people/Stefan021/sounds/798870/ (Stefan021)
+bruitages/pas-gravier/pas-gravier-1.mp3 : https://freesound.org/people/Snstro/sounds/614053/ (Snstro)
+bruitages/pas-gravier/pas-gravier-2.mp3 : https://freesound.org/people/leoanderson67/sounds/710763/ (leoanderson67)
+bruitages/pas-neige/pas-neige-1.mp3 : https://freesound.org/people/florianreichelt/sounds/453168/ (florianreichelt)
+bruitages/pas-neige/pas-neige-2.mp3 : https://freesound.org/people/jc144940/sounds/178720/ (jc144940)
+bruitages/pas-neige/pas-neige-3.mp3 : https://freesound.org/people/deia15/sounds/91322/ (deia15)
+bruitages/pas-course/pas-course-1.mp3 : https://freesound.org/people/sturmankin/sounds/272557/ (sturmankin)
+bruitages/pas-course/pas-course-2.mp3 : https://freesound.org/people/Vendarro/sounds/584323/ (Vendarro)
+bruitages/pas-talons/pas-talons-1.mp3 : https://freesound.org/people/LOVEBURD/sounds/343390/ (LOVEBURD)
+bruitages/pas-talons/pas-talons-2.mp3 : https://freesound.org/people/craigsmith/sounds/480603/ (craigsmith)
+bruitages/chute-sol/chute-sol-1.mp3 : https://freesound.org/people/craigsmith/sounds/675895/ (craigsmith)
+bruitages/chute-sol/chute-sol-2.mp3 : https://freesound.org/people/craigsmith/sounds/675930/ (craigsmith)
+bruitages/coup-poing/coup-poing-1.mp3 : https://freesound.org/people/craigsmith/sounds/675997/ (craigsmith)
+bruitages/coup-poing/coup-poing-2.mp3 : https://freesound.org/people/NearTheAtmoshphere/sounds/676468/ (NearTheAtmoshphere)
+bruitages/coup-poing/coup-poing-3.mp3 : https://freesound.org/people/newagesoup/sounds/348243/ (newagesoup)
+bruitages/claque/claque-1.mp3 : https://freesound.org/people/GoatsheadCastle/sounds/741624/ (GoatsheadCastle)
+bruitages/claque/claque-2.mp3 : https://freesound.org/people/xUMR/sounds/478657/ (xUMR)
+bruitages/ambiance/applaudissements-1.mp3 : https://freesound.org/people/itinerantmonk108/sounds/707212/ (itinerantmonk108)
+bruitages/ambiance/applaudissements-2.mp3 : https://freesound.org/people/3to1video/sounds/845594/ (3to1video)
+bruitages/ambiance/applaudissements-3.mp3 : https://freesound.org/people/pluralz/sounds/735578/ (pluralz)
+bruitages/applaudir-peu/applaudir-peu-1.mp3 : https://freesound.org/people/eZZin/sounds/716568/ (eZZin)
+bruitages/applaudir-peu/applaudir-peu-2.mp3 : https://freesound.org/people/Clagnar/sounds/149465/ (Clagnar)
+bruitages/claquer-doigts/claquer-doigts-1.mp3 : https://freesound.org/people/drummy/sounds/465554/ (drummy)
+bruitages/claquer-doigts/claquer-doigts-2.mp3 : https://freesound.org/people/rafael45/sounds/241879/ (rafael45)
+bruitages/claquer-doigts/claquer-doigts-3.mp3 : https://freesound.org/people/Espinho123/sounds/275103/ (Espinho123)
+bruitages/ambiance/coeur-1.mp3 : https://freesound.org/people/lydgutten/sounds/815791/ (lydgutten)
+bruitages/ambiance/coeur-2.mp3 : https://freesound.org/people/AlixKubdel1236/sounds/709262/ (AlixKubdel1236)
+bruitages/ambiance/coeur-3.mp3 : https://freesound.org/people/AppleCorey/sounds/693144/ (AppleCorey)
+bruitages/moniteur-coeur/moniteur-coeur-1.mp3 : https://freesound.org/people/samfk360/sounds/148897/ (samfk360)
+bruitages/moniteur-coeur/moniteur-coeur-2.mp3 : https://freesound.org/people/valli39/sounds/466341/ (valli39)
+bruitages/moniteur-coeur/moniteur-coeur-3.mp3 : https://freesound.org/people/HOrvi64/sounds/832259/ (HOrvi64)
+bruitages/moniteur-coeur/moniteur-coeur-4.mp3 : https://freesound.org/people/vestibule-door/sounds/668978/ (vestibule-door)
+bruitages/impact-sourd/impact-sourd-1.mp3 : https://freesound.org/people/Kneeling/sounds/448005/ (Kneeling)
+bruitages/impact-sourd/impact-sourd-2.mp3 : https://freesound.org/people/DasWaff/sounds/724653/ (DasWaff)
+bruitages/impact-sourd/impact-sourd-3.mp3 : https://freesound.org/people/AudioPapkin/sounds/814882/ (AudioPapkin)
+bruitages/impact-fort/impact-fort-1.mp3 : https://freesound.org/people/AudioPapkin/sounds/812750/ (AudioPapkin)
+bruitages/chute-objet/chute-objet-1.mp3 : https://freesound.org/people/moxobna/sounds/131230/ (moxobna)
+bruitages/chute-objet/chute-objet-2.mp3 : https://freesound.org/people/juliandmc4/sounds/443562/ (juliandmc4)
+bruitages/pierre-choc/pierre-choc-1.mp3 : https://freesound.org/people/Group39/sounds/708492/ (Group39)
+bruitages/pierre-choc/pierre-choc-2.mp3 : https://freesound.org/people/Bricklover/sounds/560966/ (Bricklover)
+bruitages/accident-voiture/accident-voiture-1.mp3 : https://freesound.org/people/craigsmith/sounds/675289/ (craigsmith)
+bruitages/ambiance/feu-1.mp3 : https://freesound.org/people/bassimat/sounds/865164/ (bassimat)
+bruitages/ambiance/feu-2.mp3 : https://freesound.org/people/SMKoski02/sounds/868895/ (SMKoski02)
+bruitages/ambiance/feu-3.mp3 : https://freesound.org/people/OwennewO/sounds/549208/ (OwennewO)
+bruitages/explosion-loin/explosion-loin-1.mp3 : https://freesound.org/people/Kneeling/sounds/642947/ (Kneeling)
+bruitages/feu-artifice/feu-artifice-1.mp3 : https://freesound.org/people/LOVEBURD/sounds/376661/ (LOVEBURD)
+bruitages/feu-artifice/feu-artifice-2.mp3 : https://freesound.org/people/kyles/sounds/404998/ (kyles)
+bruitages/feu-artifice/feu-artifice-3.mp3 : https://freesound.org/people/Mr Sensible/sounds/14742/ (Mr Sensible)
+bruitages/petard/petard-1.mp3 : https://freesound.org/people/greybrother01/sounds/463610/ (greybrother01)
+bruitages/petard/petard-2.mp3 : https://freesound.org/people/greybrother01/sounds/463611/ (greybrother01)
+bruitages/petard/petard-3.mp3 : https://freesound.org/people/Walking.With.Microphones/sounds/559842/ (Walking.With.Microphones)
+bruitages/canon/canon-1.mp3 : https://freesound.org/people/PicassoCT/sounds/260939/ (PicassoCT)
+bruitages/canon/canon-2.mp3 : https://freesound.org/people/ReadeOnly/sounds/186930/ (ReadeOnly)
+bruitages/tir/tir-1.mp3 : https://freesound.org/people/areniporgen/sounds/828786/ (areniporgen)
+bruitages/epee/epee-1.mp3 : https://freesound.org/people/spycrah/sounds/471095/ (spycrah)
+bruitages/epee/epee-2.mp3 : https://freesound.org/people/orcomarcio/sounds/750514/ (orcomarcio)
+bruitages/epee-degaine/epee-degaine-1.mp3 : https://freesound.org/people/SamsterBirdies/sounds/581594/ (SamsterBirdies)
+bruitages/ambiance/vent-1.mp3 : https://freesound.org/people/schulmancreative/sounds/843461/ (schulmancreative)
+bruitages/ambiance/vent-fort-1.mp3 : https://freesound.org/people/Tim_Verberne/sounds/518090/ (Tim_Verberne)
+bruitages/ambiance/vent-fort-2.mp3 : https://freesound.org/people/Nox_Sound/sounds/591664/ (Nox_Sound)
+bruitages/ambiance/vent-fort-3.mp3 : https://freesound.org/people/keirofinch/sounds/376534/ (keirofinch)
+bruitages/ambiance/pluie-1.mp3 : https://freesound.org/people/softcoresoft/sounds/341846/ (softcoresoft)
+bruitages/ambiance/pluie-2.mp3 : https://freesound.org/people/felix.blume/sounds/667770/ (felix.blume)
+bruitages/ambiance/pluie-3.mp3 : https://freesound.org/people/theStorm666/sounds/555321/ (theStorm666)
+bruitages/ambiance/pluie-toit-1.mp3 : https://freesound.org/people/craigsmith/sounds/675987/ (craigsmith)
+bruitages/tonnerre/tonnerre-1.mp3 : https://freesound.org/people/loganzsound/sounds/840628/ (loganzsound)
+bruitages/tonnerre/tonnerre-2.mp3 : https://freesound.org/people/TRP/sounds/567945/ (TRP)
+bruitages/tonnerre/tonnerre-3.mp3 : https://freesound.org/people/hifijohn/sounds/242586/ (hifijohn)
+bruitages/tonnerre/tonnerre-4.mp3 : https://freesound.org/people/cognito perceptu/sounds/721072/ (cognito perceptu)
+bruitages/tonnerre/tonnerre-5.mp3 : https://freesound.org/people/letaidye/sounds/803185/ (letaidye)
+bruitages/ambiance/tonnerre-loin-1.mp3 : https://freesound.org/people/TRP/sounds/572443/ (TRP)
+bruitages/ambiance/tonnerre-loin-2.mp3 : https://freesound.org/people/unfa/sounds/177477/ (unfa)
+bruitages/ambiance/orage-1.mp3 : https://freesound.org/people/FlatHill/sounds/237732/ (FlatHill)
+bruitages/ambiance/orage-2.mp3 : https://freesound.org/people/Samot_Ekschotz/sounds/375999/ (Samot_Ekschotz)
+bruitages/ambiance/vagues-1.mp3 : https://freesound.org/people/rj13/sounds/570950/ (rj13)
+bruitages/ambiance/vagues-2.mp3 : https://freesound.org/people/TRP/sounds/717858/ (TRP)
+bruitages/ambiance/vagues-3.mp3 : https://freesound.org/people/rj13/sounds/570956/ (rj13)
+bruitages/ambiance/riviere-1.mp3 : https://freesound.org/people/ultraaccel/sounds/617253/ (ultraaccel)
+bruitages/ambiance/riviere-2.mp3 : https://freesound.org/people/kyles/sounds/637790/ (kyles)
+bruitages/ambiance/riviere-3.mp3 : https://freesound.org/people/freedomfightervictor/sounds/387923/ (freedomfightervictor)
+bruitages/ambiance/cascade-1.mp3 : https://freesound.org/people/jc144940/sounds/178734/ (jc144940)
+bruitages/ambiance/cascade-2.mp3 : https://freesound.org/people/hargissssound/sounds/621107/ (hargissssound)
+bruitages/ambiance/cascade-3.mp3 : https://freesound.org/people/MarleneAyni/sounds/731703/ (MarleneAyni)
+bruitages/ambiance/foret-1.mp3 : https://freesound.org/people/klangfabrik/sounds/234892/ (klangfabrik)
+bruitages/ambiance/foret-2.mp3 : https://freesound.org/people/hoshisato/sounds/853671/ (hoshisato)
+bruitages/ambiance/foret-3.mp3 : https://freesound.org/people/apintofmild/sounds/640187/ (apintofmild)
+bruitages/ambiance/nuit-1.mp3 : https://freesound.org/people/whi1ter1ce/sounds/708069/ (whi1ter1ce)
+bruitages/ambiance/nuit-2.mp3 : https://freesound.org/people/SamuelGremaud/sounds/436999/ (SamuelGremaud)
+bruitages/ambiance/nuit-3.mp3 : https://freesound.org/people/AnthonyRamirez/sounds/425425/ (AnthonyRamirez)
+bruitages/ambiance/jungle-1.mp3 : https://freesound.org/people/CHRISFOPFILMS/sounds/346225/ (CHRISFOPFILMS)
+bruitages/ambiance/jungle-2.mp3 : https://freesound.org/people/nonamethefish/sounds/653743/ (nonamethefish)
+bruitages/ambiance/jungle-3.mp3 : https://freesound.org/people/pmoss2/sounds/516157/ (pmoss2)
+bruitages/branche/branche-1.mp3 : https://freesound.org/people/shutup_outcast/sounds/367826/ (shutup_outcast)
+bruitages/branche/branche-2.mp3 : https://freesound.org/people/danielrutterfilms/sounds/134025/ (danielrutterfilms)
+bruitages/branche/branche-3.mp3 : https://freesound.org/people/Bini_trns/sounds/354103/ (Bini_trns)
+bruitages/branche/branche-4.mp3 : https://freesound.org/people/jedg/sounds/505967/ (jedg)
+bruitages/arbre-tombe/arbre-tombe-1.mp3 : https://freesound.org/people/ozymandias37/sounds/869103/ (ozymandias37)
+bruitages/glace-craque/glace-craque-1.mp3 : https://freesound.org/people/humanoide9000/sounds/329744/ (humanoide9000)
+bruitages/volcan/volcan-1.mp3 : https://freesound.org/people/pwigger0029/sounds/710561/ (pwigger0029)
+bruitages/volcan/volcan-2.mp3 : https://freesound.org/people/craigsmith/sounds/675740/ (craigsmith)
+bruitages/tremblement/tremblement-1.mp3 : https://freesound.org/people/qubodup/sounds/184936/ (qubodup)
+bruitages/tremblement/tremblement-2.mp3 : https://freesound.org/people/cheetahzbrain/sounds/431859/ (cheetahzbrain)
+bruitages/tremblement/tremblement-3.mp3 : https://freesound.org/people/uagadugu/sounds/222521/ (uagadugu)
+bruitages/tremblement/tremblement-4.mp3 : https://freesound.org/people/betostado99/sounds/719551/ (betostado99)
+bruitages/ambiance/oiseaux-1.mp3 : https://freesound.org/people/hmoosher/sounds/393655/ (hmoosher)
+bruitages/ambiance/oiseaux-2.mp3 : https://freesound.org/people/HighPeakEmma/sounds/520772/ (HighPeakEmma)
+bruitages/ambiance/oiseaux-3.mp3 : https://freesound.org/people/hoshisato/sounds/853671/ (hoshisato)
+bruitages/corbeau/corbeau-1.mp3 : https://freesound.org/people/PuzzleAudio/sounds/440805/ (PuzzleAudio)
+bruitages/corbeau/corbeau-2.mp3 : https://freesound.org/people/Mish7913/sounds/741366/ (Mish7913)
+bruitages/corbeau/corbeau-3.mp3 : https://freesound.org/people/TRP/sounds/616975/ (TRP)
+bruitages/hibou/hibou-1.mp3 : https://freesound.org/people/Breviceps/sounds/465697/ (Breviceps)
+bruitages/hibou/hibou-2.mp3 : https://freesound.org/people/opalmirage/sounds/666760/ (opalmirage)
+bruitages/hibou/hibou-3.mp3 : https://freesound.org/people/craigsmith/sounds/479588/ (craigsmith)
+bruitages/hibou/hibou-4.mp3 : https://freesound.org/people/Gerent/sounds/558398/ (Gerent)
+bruitages/ambiance/mouette-1.mp3 : https://freesound.org/people/nomentero/sounds/784947/ (nomentero)
+bruitages/ambiance/mouette-2.mp3 : https://freesound.org/people/mycompasstv/sounds/738675/ (mycompasstv)
+bruitages/coq/coq-1.mp3 : https://freesound.org/people/TRP/sounds/717897/ (TRP)
+bruitages/coq/coq-2.mp3 : https://freesound.org/people/Vrymaa/sounds/784317/ (Vrymaa)
+bruitages/coq/coq-3.mp3 : https://freesound.org/people/cabled_mess/sounds/391313/ (cabled_mess)
+bruitages/poule/poule-1.mp3 : https://freesound.org/people/stomachache/sounds/521895/ (stomachache)
+bruitages/poule/poule-2.mp3 : https://freesound.org/people/elricadavis/sounds/764586/ (elricadavis)
+bruitages/poule/poule-3.mp3 : https://freesound.org/people/Rudmer_Rotteveel/sounds/316921/ (Rudmer_Rotteveel)
+bruitages/poule/poule-4.mp3 : https://freesound.org/people/roboroo/sounds/494613/ (roboroo)
+bruitages/chien/chien-1.mp3 : https://freesound.org/people/cognito perceptu/sounds/99185/ (cognito perceptu)
+bruitages/chien/chien-2.mp3 : https://freesound.org/people/spirit.zip/sounds/849570/ (spirit.zip)
+bruitages/chien/chien-3.mp3 : https://freesound.org/people/se2001/sounds/519283/ (se2001)
+bruitages/chien/chien-4.mp3 : https://freesound.org/people/qubodup/sounds/184725/ (qubodup)
+bruitages/chien/chien-5.mp3 : https://freesound.org/people/unfa/sounds/245114/ (unfa)
+bruitages/chien-grogne/chien-grogne-1.mp3 : https://freesound.org/people/Steph_Rabe_Bern/sounds/844385/ (Steph_Rabe_Bern)
+bruitages/chien-grogne/chien-grogne-2.mp3 : https://freesound.org/people/SpaceJoe/sounds/483190/ (SpaceJoe)
+bruitages/chien-grogne/chien-grogne-3.mp3 : https://freesound.org/people/Geekilee/sounds/690708/ (Geekilee)
+bruitages/chien-grogne/chien-grogne-4.mp3 : https://freesound.org/people/DaniloSFX/sounds/672732/ (DaniloSFX)
+bruitages/chien-grogne/chien-grogne-5.mp3 : https://freesound.org/people/qubodup/sounds/442816/ (qubodup)
+bruitages/chat/chat-1.mp3 : https://freesound.org/people/Ineedfreesoundeffectspls/sounds/877612/ (Ineedfreesoundeffectspls)
+bruitages/chat/chat-2.mp3 : https://freesound.org/people/pushkin/sounds/319412/ (pushkin)
+bruitages/chat/chat-3.mp3 : https://freesound.org/people/moxobna/sounds/97892/ (moxobna)
+bruitages/chat/chat-4.mp3 : https://freesound.org/people/itinerantmonk108/sounds/582745/ (itinerantmonk108)
+bruitages/chat-ronronne/chat-ronronne-1.mp3 : https://freesound.org/people/busukbangak/sounds/866343/ (busukbangak)
+bruitages/chat-ronronne/chat-ronronne-2.mp3 : https://freesound.org/people/odarmonix/sounds/855008/ (odarmonix)
+bruitages/chat-ronronne/chat-ronronne-3.mp3 : https://freesound.org/people/atakantrcn/sounds/624162/ (atakantrcn)
+bruitages/chat-ronronne/chat-ronronne-4.mp3 : https://freesound.org/people/locontrario23/sounds/395918/ (locontrario23)
+bruitages/cheval/cheval-1.mp3 : https://freesound.org/people/craigsmith/sounds/437110/ (craigsmith)
+bruitages/cheval/cheval-2.mp3 : https://freesound.org/people/Salsero_classic/sounds/826753/ (Salsero_classic)
+bruitages/cheval/cheval-3.mp3 : https://freesound.org/people/shadoWisp/sounds/269571/ (shadoWisp)
+bruitages/cheval/cheval-4.mp3 : https://freesound.org/people/Lydmakeren/sounds/510903/ (Lydmakeren)
+bruitages/cheval-galop/cheval-galop-1.mp3 : https://freesound.org/people/SGAK/sounds/467749/ (SGAK)
+bruitages/cheval-galop/cheval-galop-2.mp3 : https://freesound.org/people/craigsmith/sounds/437098/ (craigsmith)
+bruitages/vache/vache-1.mp3 : https://freesound.org/people/JosephSardin/sounds/177253/ (JosephSardin)
+bruitages/vache/vache-2.mp3 : https://freesound.org/people/Mystikuum/sounds/401636/ (Mystikuum)
+bruitages/vache/vache-3.mp3 : https://freesound.org/people/felix.blume/sounds/163727/ (felix.blume)
+bruitages/mouton/mouton-1.mp3 : https://freesound.org/people/zachrau/sounds/362283/ (zachrau)
+bruitages/mouton/mouton-2.mp3 : https://freesound.org/people/SergioJbs/sounds/669872/ (SergioJbs)
+bruitages/mouton/mouton-3.mp3 : https://freesound.org/people/satoristudios3/sounds/692899/ (satoristudios3)
+bruitages/mouton/mouton-4.mp3 : https://freesound.org/people/swiftoid/sounds/182509/ (swiftoid)
+bruitages/cochon/cochon-1.mp3 : https://freesound.org/people/awr1001/sounds/473519/ (awr1001)
+bruitages/cochon/cochon-2.mp3 : https://freesound.org/people/zachrau/sounds/449577/ (zachrau)
+bruitages/cochon/cochon-3.mp3 : https://freesound.org/people/Jofae/sounds/352698/ (Jofae)
+bruitages/cochon/cochon-4.mp3 : https://freesound.org/people/DanGasior/sounds/262947/ (DanGasior)
+bruitages/cochon/cochon-5.mp3 : https://freesound.org/people/Framefive/sounds/127989/ (Framefive)
+bruitages/canard/canard-1.mp3 : https://freesound.org/people/WavJunction.com/sounds/456770/ (WavJunction.com)
+bruitages/canard/canard-2.mp3 : https://freesound.org/people/JoMungus/sounds/717648/ (JoMungus)
+bruitages/canard/canard-3.mp3 : https://freesound.org/people/Mastersoundboy2005/sounds/754978/ (Mastersoundboy2005)
+bruitages/grenouille/grenouille-1.mp3 : https://freesound.org/people/macdaddyno1/sounds/396490/ (macdaddyno1)
+bruitages/grenouille/grenouille-2.mp3 : https://freesound.org/people/MushroomMan123/sounds/705953/ (MushroomMan123)
+bruitages/grenouille/grenouille-3.mp3 : https://freesound.org/people/MLaudio/sounds/521666/ (MLaudio)
+bruitages/loup/loup-1.mp3 : https://freesound.org/people/taure/sounds/380156/ (taure)
+bruitages/loup/loup-2.mp3 : https://freesound.org/people/sandboks/sounds/503516/ (sandboks)
+bruitages/loup/loup-3.mp3 : https://freesound.org/people/genel/sounds/399186/ (genel)
+bruitages/loup/loup-4.mp3 : https://freesound.org/people/taure/sounds/369589/ (taure)
+bruitages/loup/loup-5.mp3 : https://freesound.org/people/NaturesTemper/sounds/398430/ (NaturesTemper)
+bruitages/lion/lion-1.mp3 : https://freesound.org/people/craigsmith/sounds/675442/ (craigsmith)
+bruitages/lion/lion-2.mp3 : https://freesound.org/people/Filmscore/sounds/869003/ (Filmscore)
+bruitages/lion/lion-3.mp3 : https://freesound.org/people/SGAK/sounds/467762/ (SGAK)
+bruitages/lion/lion-4.mp3 : https://freesound.org/people/Dreeme/sounds/546391/ (Dreeme)
+bruitages/elephant/elephant-1.mp3 : https://freesound.org/people/D.jones/sounds/527845/ (D.jones)
+bruitages/elephant/elephant-2.mp3 : https://freesound.org/people/craigsmith/sounds/437949/ (craigsmith)
+bruitages/singe/singe-1.mp3 : https://freesound.org/people/riippumattog/sounds/833439/ (riippumattog)
+bruitages/singe/singe-2.mp3 : https://freesound.org/people/CrazyGreenFluff/sounds/674253/ (CrazyGreenFluff)
+bruitages/singe/singe-3.mp3 : https://freesound.org/people/J0ck0/sounds/397054/ (J0ck0)
+bruitages/serpent/serpent-1.mp3 : https://freesound.org/people/CrownieYT/sounds/447636/ (CrownieYT)
+bruitages/serpent/serpent-2.mp3 : https://freesound.org/people/schreibsel/sounds/540162/ (schreibsel)
+bruitages/abeille/abeille-1.mp3 : https://freesound.org/people/dappen/sounds/641909/ (dappen)
+bruitages/abeille/abeille-2.mp3 : https://freesound.org/people/simongray/sounds/372595/ (simongray)
+bruitages/mouche/mouche-1.mp3 : https://freesound.org/people/TRP/sounds/717567/ (TRP)
+bruitages/mouche/mouche-2.mp3 : https://freesound.org/people/mudflea2/sounds/703589/ (mudflea2)
+bruitages/moustique/moustique-1.mp3 : https://freesound.org/people/IanFSA/sounds/662970/ (IanFSA)
+bruitages/ambiance/baleine-1.mp3 : https://freesound.org/people/McDrok_the_RhythmDoc/sounds/673463/ (McDrok_the_RhythmDoc)
+bruitages/ambiance/baleine-2.mp3 : https://freesound.org/people/MPooman/sounds/653612/ (MPooman)
+bruitages/dinosaure/dinosaure-1.mp3 : https://freesound.org/people/RafMOL/sounds/584734/ (RafMOL)
+bruitages/dinosaure/dinosaure-2.mp3 : https://freesound.org/people/kennysvoice/sounds/651606/ (kennysvoice)
+bruitages/dinosaure/dinosaure-3.mp3 : https://freesound.org/people/LucasDuff/sounds/467694/ (LucasDuff)
+bruitages/dinosaure/dinosaure-4.mp3 : https://freesound.org/people/J.R.Mythical/sounds/563689/ (J.R.Mythical)
+bruitages/dinosaure/dinosaure-5.mp3 : https://freesound.org/people/Mastersoundboy2005/sounds/748258/ (Mastersoundboy2005)
+bruitages/voiture-moteur/voiture-moteur-1.mp3 : https://freesound.org/people/lndip/sounds/660321/ (lndip)
+bruitages/voiture-passe/voiture-passe-1.mp3 : https://freesound.org/people/TRP/sounds/717854/ (TRP)
+bruitages/voiture-passe/voiture-passe-2.mp3 : https://freesound.org/people/extrafonia2/sounds/534125/ (extrafonia2)
+bruitages/klaxon/klaxon-1.mp3 : https://freesound.org/people/jmpeeples/sounds/331540/ (jmpeeples)
+bruitages/klaxon/klaxon-2.mp3 : https://freesound.org/people/cj_ascoli/sounds/444369/ (cj_ascoli)
+bruitages/klaxon/klaxon-3.mp3 : https://freesound.org/people/DeVern/sounds/349922/ (DeVern)
+bruitages/klaxon/klaxon-4.mp3 : https://freesound.org/people/boedie/sounds/457425/ (boedie)
+bruitages/klaxon/klaxon-5.mp3 : https://freesound.org/people/mudflea2/sounds/705723/ (mudflea2)
+bruitages/freinage/freinage-1.mp3 : https://freesound.org/people/audible-edge/sounds/76804/ (audible-edge)
+bruitages/freinage/freinage-2.mp3 : https://freesound.org/people/audible-edge/sounds/76806/ (audible-edge)
+bruitages/camion/camion-1.mp3 : https://freesound.org/people/Tom_Kaszuba/sounds/671908/ (Tom_Kaszuba)
+bruitages/train-passe/train-passe-1.mp3 : https://freesound.org/people/FunWithSound/sounds/593096/ (FunWithSound)
+bruitages/train-passe/train-passe-2.mp3 : https://freesound.org/people/BassmanJourney/sounds/608146/ (BassmanJourney)
+bruitages/avion/avion-1.mp3 : https://freesound.org/people/mffm/sounds/235957/ (mffm)
+bruitages/decollage/decollage-1.mp3 : https://freesound.org/people/insanity54/sounds/763148/ (insanity54)
+bruitages/decollage/decollage-2.mp3 : https://freesound.org/people/DylanTheFish/sounds/453369/ (DylanTheFish)
+bruitages/helicoptere/helicoptere-1.mp3 : https://freesound.org/people/TheNashvilleJason/sounds/420442/ (TheNashvilleJason)
+bruitages/bateau-corne/bateau-corne-1.mp3 : https://freesound.org/people/Kinoton/sounds/352374/ (Kinoton)
+bruitages/bateau-corne/bateau-corne-2.mp3 : https://freesound.org/people/nathanvladimirovich/sounds/261846/ (nathanvladimirovich)
+bruitages/bateau-corne/bateau-corne-3.mp3 : https://freesound.org/people/TRP/sounds/573826/ (TRP)
+bruitages/bateau-corne/bateau-corne-4.mp3 : https://freesound.org/people/germboss/sounds/726544/ (germboss)
+bruitages/bateau-corne/bateau-corne-5.mp3 : https://freesound.org/people/skitchscharff/sounds/252865/ (skitchscharff)
+bruitages/velo/velo-1.mp3 : https://freesound.org/people/Garuda1982/sounds/417076/ (Garuda1982)
+bruitages/velo/velo-2.mp3 : https://freesound.org/people/PanosA/sounds/546371/ (PanosA)
+bruitages/velo/velo-3.mp3 : https://freesound.org/people/Hockinfinger/sounds/684102/ (Hockinfinger)
+bruitages/velo/velo-4.mp3 : https://freesound.org/people/13gkopeckak/sounds/378912/ (13gkopeckak)
+bruitages/velo/velo-5.mp3 : https://freesound.org/people/RutgerMuller/sounds/364806/ (RutgerMuller)
+bruitages/sirene-police/sirene-police-1.mp3 : https://freesound.org/people/Halbwachs/sounds/744777/ (Halbwachs)
+bruitages/sirene-police/sirene-police-2.mp3 : https://freesound.org/people/conleec/sounds/159754/ (conleec)
+bruitages/sirene-police/sirene-police-3.mp3 : https://freesound.org/people/WBJB1/sounds/223824/ (WBJB1)
+bruitages/sirene-police/sirene-police-4.mp3 : https://freesound.org/people/ratchetmusicintheory/sounds/632399/ (ratchetmusicintheory)
+bruitages/sirene-pompiers/sirene-pompiers-1.mp3 : https://freesound.org/people/Mxsmanic/sounds/139324/ (Mxsmanic)
+bruitages/sirene-pompiers/sirene-pompiers-2.mp3 : https://freesound.org/people/chripei/sounds/393668/ (chripei)
+bruitages/ambiance/foule-1.mp3 : https://freesound.org/people/Salomé_Lubczanski/sounds/733849/ (Salomé_Lubczanski)
+bruitages/ambiance/foule-2.mp3 : https://freesound.org/people/kyles/sounds/453906/ (kyles)
+bruitages/ambiance/foule-3.mp3 : https://freesound.org/people/Marschal/sounds/785259/ (Marschal)
+bruitages/ambiance/stade-1.mp3 : https://freesound.org/people/Sadiquecat/sounds/777709/ (Sadiquecat)
+bruitages/cloche-eglise/cloche-eglise-1.mp3 : https://freesound.org/people/Sadiquecat/sounds/827399/ (Sadiquecat)
+bruitages/cloche-eglise/cloche-eglise-2.mp3 : https://freesound.org/people/freemaster2/sounds/402382/ (freemaster2)
+bruitages/cloche-eglise/cloche-eglise-3.mp3 : https://freesound.org/people/DisasterServices/sounds/252789/ (DisasterServices)
+bruitages/cloche-eglise/cloche-eglise-4.mp3 : https://freesound.org/people/16F_Panska_Veltrusky_David/sounds/498506/ (16F_Panska_Veltrusky_David)
+bruitages/cloche-ecole/cloche-ecole-1.mp3 : https://freesound.org/people/WebbFilmsUK/sounds/200318/ (WebbFilmsUK)
+bruitages/cloche-ecole/cloche-ecole-2.mp3 : https://freesound.org/people/jameswrowles/sounds/323239/ (jameswrowles)
+bruitages/cloche-ecole/cloche-ecole-3.mp3 : https://freesound.org/people/deleted_user_7020630/sounds/378394/ (deleted_user_7020630)
+bruitages/cloche-ecole/cloche-ecole-4.mp3 : https://freesound.org/people/sbyandiji/sounds/217486/ (sbyandiji)
+bruitages/clochette/clochette-1.mp3 : https://freesound.org/people/Sadiquecat/sounds/801801/ (Sadiquecat)
+bruitages/clochette/clochette-2.mp3 : https://freesound.org/people/LloydEvans09/sounds/185821/ (LloydEvans09)
+bruitages/clochette/clochette-3.mp3 : https://freesound.org/people/Trancox/sounds/391905/ (Trancox)
+bruitages/clochette/clochette-4.mp3 : https://freesound.org/people/arseniiv/sounds/614832/ (arseniiv)
+bruitages/clochette/clochette-5.mp3 : https://freesound.org/people/SamuelGremaud/sounds/517611/ (SamuelGremaud)
+bruitages/gong/gong-1.mp3 : https://freesound.org/people/jfmcrae/sounds/512923/ (jfmcrae)
+bruitages/gong/gong-2.mp3 : https://freesound.org/people/bevibeldesign/sounds/316642/ (bevibeldesign)
+bruitages/gong/gong-3.mp3 : https://freesound.org/people/megashroom/sounds/391495/ (megashroom)
+bruitages/gong/gong-4.mp3 : https://freesound.org/people/megashroom/sounds/391488/ (megashroom)
+bruitages/gong/gong-5.mp3 : https://freesound.org/people/ceich93/sounds/266392/ (ceich93)
+bruitages/roulement-tambour/roulement-tambour-1.mp3 : https://freesound.org/people/waldschrat1510/sounds/561814/ (waldschrat1510)
+bruitages/roulement-tambour/roulement-tambour-2.mp3 : https://freesound.org/people/craigsmith/sounds/486244/ (craigsmith)
+bruitages/roulement-tambour/roulement-tambour-3.mp3 : https://freesound.org/people/lucianodato/sounds/265181/ (lucianodato)
+bruitages/roulement-tambour/roulement-tambour-4.mp3 : https://freesound.org/people/SOOTHSAYER_ORCHESTRA/sounds/556454/ (SOOTHSAYER_ORCHESTRA)
+bruitages/roulement-tambour/roulement-tambour-5.mp3 : https://freesound.org/people/tlwmdbt/sounds/440829/ (tlwmdbt)
+bruitages/cymbale/cymbale-1.mp3 : https://freesound.org/people/minorr/sounds/104215/ (minorr)
+bruitages/cymbale/cymbale-2.mp3 : https://freesound.org/people/soneproject/sounds/459265/ (soneproject)
+bruitages/cymbale/cymbale-3.mp3 : https://freesound.org/people/minorr/sounds/104219/ (minorr)
+bruitages/cymbale/cymbale-4.mp3 : https://freesound.org/people/trivialAccapella/sounds/425454/ (trivialAccapella)
+bruitages/cymbale/cymbale-5.mp3 : https://freesound.org/people/xaq9000/sounds/555835/ (xaq9000)
+bruitages/harpe/harpe-1.mp3 : https://freesound.org/people/oggraphics/sounds/610703/ (oggraphics)
+bruitages/harpe/harpe-2.mp3 : https://freesound.org/people/sidequesting/sounds/541546/ (sidequesting)
+bruitages/harpe/harpe-3.mp3 : https://freesound.org/people/OverlookHotelRecords/sounds/321141/ (OverlookHotelRecords)
+bruitages/harpe/harpe-4.mp3 : https://freesound.org/people/3bagbrew/sounds/72946/ (3bagbrew)
+bruitages/harpe/harpe-5.mp3 : https://freesound.org/people/Cunningar0807/sounds/436129/ (Cunningar0807)
+bruitages/carillon/carillon-1.mp3 : https://freesound.org/people/Mark_Ward/sounds/169281/ (Mark_Ward)
+bruitages/carillon/carillon-2.mp3 : https://freesound.org/people/Cigaro30/sounds/644684/ (Cigaro30)
+bruitages/carillon/carillon-3.mp3 : https://freesound.org/people/SamuelGremaud/sounds/459400/ (SamuelGremaud)
+bruitages/carillon/carillon-4.mp3 : https://freesound.org/people/BigDino1995/sounds/567304/ (BigDino1995)
+bruitages/carillon/carillon-5.mp3 : https://freesound.org/people/Audeption/sounds/547645/ (Audeption)
+bruitages/magie/magie-1.mp3 : https://freesound.org/people/opticaillusions/sounds/614868/ (opticaillusions)
+bruitages/teleportation/teleportation-1.mp3 : https://freesound.org/people/Euphrosyyn/sounds/592787/ (Euphrosyyn)
+bruitages/teleportation/teleportation-2.mp3 : https://freesound.org/people/Udderdude/sounds/257567/ (Udderdude)
+bruitages/teleportation/teleportation-3.mp3 : https://freesound.org/people/GammaGool/sounds/735062/ (GammaGool)
+bruitages/ambiance/ambiance-peur-1.mp3 : https://freesound.org/people/szegvari/sounds/560618/ (szegvari)
+bruitages/ambiance/ambiance-peur-2.mp3 : https://freesound.org/people/szegvari/sounds/595406/ (szegvari)
+bruitages/ambiance/ambiance-peur-3.mp3 : https://freesound.org/people/NachtmahrTV/sounds/553236/ (NachtmahrTV)
+bruitages/ambiance/tension-1.mp3 : https://freesound.org/people/AudioPapkin/sounds/812628/ (AudioPapkin)
+bruitages/ambiance/tension-2.mp3 : https://freesound.org/people/acid.riot.atti/sounds/622846/ (acid.riot.atti)
+bruitages/ambiance/tension-3.mp3 : https://freesound.org/people/WelvynZPorterSamples/sounds/621849/ (WelvynZPorterSamples)
+bruitages/choc-peur/choc-peur-1.mp3 : https://freesound.org/people/waffle.guy/sounds/867757/ (waffle.guy)
+bruitages/choc-peur/choc-peur-2.mp3 : https://freesound.org/people/Cloud-10/sounds/713696/ (Cloud-10)
+bruitages/choc-peur/choc-peur-3.mp3 : https://freesound.org/people/micronmark/sounds/408973/ (micronmark)
+bruitages/choc-peur/choc-peur-4.mp3 : https://freesound.org/people/jdupre01/sounds/484986/ (jdupre01)
+bruitages/choc-peur/choc-peur-5.mp3 : https://freesound.org/people/qubodup/sounds/814048/ (qubodup)
+bruitages/grincement-peur/grincement-peur-1.mp3 : https://freesound.org/people/sgarrison2127/sounds/174754/ (sgarrison2127)
+bruitages/laser/laser-1.mp3 : https://freesound.org/people/tradeachest/sounds/730564/ (tradeachest)
+bruitages/laser/laser-2.mp3 : https://freesound.org/people/dimapain/sounds/867558/ (dimapain)
+bruitages/robot/robot-1.mp3 : https://freesound.org/people/harrisonlace/sounds/875419/ (harrisonlace)
+bruitages/robot/robot-2.mp3 : https://freesound.org/people/IENBA/sounds/697379/ (IENBA)
+bruitages/radio/radio-1.mp3 : https://freesound.org/people/Tissman/sounds/444673/ (Tissman)
+bruitages/radio/radio-2.mp3 : https://freesound.org/people/LimitSnap_Creations/sounds/346852/ (LimitSnap_Creations)
+bruitages/electricite/electricite-1.mp3 : https://freesound.org/people/mrspivey/sounds/805190/ (mrspivey)
+bruitages/ambiance/machine-1.mp3 : https://freesound.org/people/conradzbikowski/sounds/262592/ (conradzbikowski)
+bruitages/ambiance/machine-2.mp3 : https://freesound.org/people/SoundDesigner0101/sounds/765962/ (SoundDesigner0101)
+bruitages/ambiance/machine-3.mp3 : https://freesound.org/people/AudioPapkin/sounds/629721/ (AudioPapkin)
+bruitages/ambiance/laboratoire-1.mp3 : https://freesound.org/people/arseniiv/sounds/380658/ (arseniiv)
+bruitages/ambiance/laboratoire-2.mp3 : https://freesound.org/people/Elenalostale/sounds/648662/ (Elenalostale)
+bruitages/ambiance/laboratoire-3.mp3 : https://freesound.org/people/jasonmchl/sounds/55246/ (jasonmchl)
+bruitages/bonne-reponse/bonne-reponse-1.mp3 : https://freesound.org/people/LaurenPonder/sounds/635665/ (LaurenPonder)
+bruitages/bonne-reponse/bonne-reponse-2.mp3 : https://freesound.org/people/Qvantor/sounds/878602/ (Qvantor)
+bruitages/bonne-reponse/bonne-reponse-3.mp3 : https://freesound.org/people/Fupicat/sounds/538147/ (Fupicat)
+bruitages/bonne-reponse/bonne-reponse-4.mp3 : https://freesound.org/people/lionelmatthew001/sounds/538333/ (lionelmatthew001)
+bruitages/mauvaise-reponse/mauvaise-reponse-1.mp3 : https://freesound.org/people/Breviceps/sounds/493163/ (Breviceps)
+bruitages/mauvaise-reponse/mauvaise-reponse-2.mp3 : https://freesound.org/people/-Andreas/sounds/648462/ (-Andreas)
+bruitages/mauvaise-reponse/mauvaise-reponse-3.mp3 : https://freesound.org/people/guitarguy1985/sounds/54047/ (guitarguy1985)
+bruitages/mauvaise-reponse/mauvaise-reponse-4.mp3 : https://freesound.org/people/cognito perceptu/sounds/17468/ (cognito perceptu)
+bruitages/mauvaise-reponse/mauvaise-reponse-5.mp3 : https://freesound.org/people/Jacco18/sounds/419023/ (Jacco18)
+bruitages/victoire/victoire-1.mp3 : https://freesound.org/people/FunWithSound/sounds/456966/ (FunWithSound)
+bruitages/victoire/victoire-2.mp3 : https://freesound.org/people/DylanTheFish/sounds/423293/ (DylanTheFish)
+bruitages/victoire/victoire-3.mp3 : https://freesound.org/people/colorsCrimsonTears/sounds/580310/ (colorsCrimsonTears)
+bruitages/victoire/victoire-4.mp3 : https://freesound.org/people/qubodup/sounds/855458/ (qubodup)
+bruitages/bip/bip-1.mp3 : https://freesound.org/people/HOrvi64/sounds/832259/ (HOrvi64)
+bruitages/erreur/erreur-1.mp3 : https://freesound.org/people/G.M_Isaac/sounds/864985/ (G.M_Isaac)
+bruitages/passage/passage-1.mp3 : https://freesound.org/people/AudioPapkin/sounds/812685/ (AudioPapkin)
+bruitages/passage/passage-2.mp3 : https://freesound.org/people/AudioPapkin/sounds/812681/ (AudioPapkin)
+bruitages/passage-lourd/passage-lourd-1.mp3 : https://freesound.org/people/AudioPapkin/sounds/812758/ (AudioPapkin)
+bruitages/pop/pop-1.mp3 : https://freesound.org/people/cbenci/sounds/325583/ (cbenci)
+bruitages/pop/pop-2.mp3 : https://freesound.org/people/magicjoshua/sounds/704167/ (magicjoshua)
+bruitages/pop/pop-3.mp3 : https://freesound.org/people/EugeneEverett/sounds/596476/ (EugeneEverett)
+bruitages/pop/pop-4.mp3 : https://freesound.org/people/musselmox/sounds/846281/ (musselmox)
+bruitages/pop/pop-5.mp3 : https://freesound.org/people/JelloApocalypse/sounds/802607/ (JelloApocalypse)
+bruitages/ressort/ressort-1.mp3 : https://freesound.org/people/Johnny2810/sounds/577061/ (Johnny2810)
+bruitages/ressort/ressort-2.mp3 : https://freesound.org/people/suzenako/sounds/537060/ (suzenako)
+bruitages/ressort/ressort-3.mp3 : https://freesound.org/people/stevielematt/sounds/538066/ (stevielematt)
+bruitages/ressort/ressort-4.mp3 : https://freesound.org/people/Denis Chapon/sounds/109435/ (Denis Chapon)
+bruitages/ressort/ressort-5.mp3 : https://freesound.org/people/D.jones/sounds/527779/ (D.jones)
+bruitages/chute-comique/chute-comique-1.mp3 : https://freesound.org/people/SamuelGremaud/sounds/517636/ (SamuelGremaud)
+bruitages/chute-comique/chute-comique-2.mp3 : https://freesound.org/people/edschaefer/sounds/351646/ (edschaefer)
+bruitages/chute-comique/chute-comique-3.mp3 : https://freesound.org/people/v0idation/sounds/497093/ (v0idation)
+bruitages/chute-comique/chute-comique-4.mp3 : https://freesound.org/people/SamuelGremaud/sounds/517637/ (SamuelGremaud)
+bruitages/chute-comique/chute-comique-5.mp3 : https://freesound.org/people/sheepfilms/sounds/202753/ (sheepfilms)
+bruitages/glissade/glissade-1.mp3 : https://freesound.org/people/danlucaz/sounds/500030/ (danlucaz)
+bruitages/glissade/glissade-2.mp3 : https://freesound.org/people/iggy1345/sounds/731606/ (iggy1345)
+bruitages/jouet-couine/jouet-couine-1.mp3 : https://freesound.org/people/Aiyumi/sounds/245083/ (Aiyumi)
+bruitages/jouet-couine/jouet-couine-2.mp3 : https://freesound.org/people/aunrea/sounds/485959/ (aunrea)
+bruitages/jouet-couine/jouet-couine-3.mp3 : https://freesound.org/people/Breviceps/sounds/468444/ (Breviceps)
+bruitages/jouet-couine/jouet-couine-4.mp3 : https://freesound.org/people/High3eam/sounds/319769/ (High3eam)
+bruitages/jouet-couine/jouet-couine-5.mp3 : https://freesound.org/people/randbsoundbites/sounds/844284/ (randbsoundbites)
+bruitages/bulle-message/bulle-message-1.mp3 : https://freesound.org/people/EugeneEverett/sounds/596476/ (EugeneEverett)
+bruitages/bulle-message/bulle-message-2.mp3 : https://freesound.org/people/C-V/sounds/515919/ (C-V)
+bruitages/bulle-message/bulle-message-3.mp3 : https://freesound.org/people/OZØNA/sounds/721074/ (OZØNA)
+bruitages/bulle-message/bulle-message-4.mp3 : https://freesound.org/people/deadrobotmusic/sounds/750610/ (deadrobotmusic)
+bruitages/bulle-message/bulle-message-5.mp3 : https://freesound.org/people/alestorm24/sounds/719744/ (alestorm24)
+bruitages/verre-pietine/verre-pietine-1.mp3 : https://freesound.org/people/Lorettov/sounds/507806/ (Lorettov)
+bruitages/fauteuil-bascule/fauteuil-bascule-1.mp3 : https://freesound.org/people/xkeril/sounds/613945/ (xkeril)
+bruitages/salade-coupe/salade-coupe-1.mp3 : https://freesound.org/people/krissyeliot/sounds/125521/ (krissyeliot)
+bruitages/legume-dur/legume-dur-1.mp3 : https://freesound.org/people/Christiaan_Bot00+/sounds/766124/ (Christiaan_Bot00+)
+bruitages/couverts-assiette/couverts-assiette-1.mp3 : https://freesound.org/people/j1987/sounds/123008/ (j1987)
+bruitages/couverts-tombent/couverts-tombent-1.mp3 : https://freesound.org/people/AlfredHitch/sounds/519219/ (AlfredHitch)
+bruitages/assiettes-choc/assiettes-choc-1.mp3 : https://freesound.org/people/Marschal/sounds/785256/ (Marschal)
+bruitages/cartes/cartes-1.mp3 : https://freesound.org/people/Zott820/sounds/209577/ (Zott820)
+bruitages/porte-bois-ferme/porte-bois-ferme-1.mp3 : https://freesound.org/people/craigsmith/sounds/483191/ (craigsmith)
+bruitages/porte-metal-couloir/porte-metal-couloir-1.mp3 : https://freesound.org/people/smjosephrn/sounds/863433/ (smjosephrn)
+bruitages/porte-casier/porte-casier-1.mp3 : https://freesound.org/people/kyles/sounds/406193/ (kyles)
+bruitages/forge/forge-1.mp3 : https://freesound.org/people/13FPanská_Tolar_David/sounds/378684/ (13FPanská_Tolar_David)
+bruitages/micro-ondes-marche/micro-ondes-marche-1.mp3 : https://freesound.org/people/IENBA/sounds/483895/ (IENBA)
+bruitages/meuleuse/meuleuse-1.mp3 : https://freesound.org/people/jedg/sounds/505826/ (jedg)
+bruitages/perforateur/perforateur-1.mp3 : https://freesound.org/people/VIPERSTRONG/sounds/655743/ (VIPERSTRONG)
+bruitages/piece-tombe/piece-tombe-1.mp3 : https://freesound.org/people/VSokorelos/sounds/346168/ (VSokorelos)
+bruitages/piece-tombe/piece-tombe-2.mp3 : https://freesound.org/people/keatonmarek/sounds/533775/ (keatonmarek)
+bruitages/cloche-gare/cloche-gare-1.mp3 : https://freesound.org/people/PlayPauseAndRewind/sounds/132340/ (PlayPauseAndRewind)
+bruitages/rature/rature-1.mp3 : https://freesound.org/people/aleKfx/sounds/562153/ (aleKfx)
+bruitages/dessin/dessin-1.mp3 : https://freesound.org/people/Valerie-Vivegnis/sounds/843922/ (Valerie-Vivegnis)
+bruitages/tondeuse-cheveux/tondeuse-cheveux-1.mp3 : https://freesound.org/people/15GPanskaZacekSamuel/sounds/461808/ (15GPanskaZacekSamuel)
+bruitages/verre-tape/verre-tape-1.mp3 : https://freesound.org/people/TheWah/sounds/104815/ (TheWah)
+bruitages/verre-plastique/verre-plastique-1.mp3 : https://freesound.org/people/150112/sounds/400928/ (150112)
+bruitages/vitre-traverse/vitre-traverse-1.mp3 : https://freesound.org/people/5plus5equalspatata/sounds/648134/ (5plus5equalspatata)
+bruitages/verre-colere/verre-colere-1.mp3 : https://freesound.org/people/harrisonlace/sounds/803540/ (harrisonlace)
+bruitages/ambiance/applaudir-dehors-1.mp3 : https://freesound.org/people/schafferdavid/sounds/198320/ (schafferdavid)
+bruitages/applaudir-seul/applaudir-seul-1.mp3 : https://freesound.org/people/_lourii/sounds/491905/ (_lourii)
+bruitages/diarrhee/diarrhee-1.mp3 : https://freesound.org/people/FaKexxChaos/sounds/700428/ (FaKexxChaos)
+bruitages/diarrhee/diarrhee-2.mp3 : https://freesound.org/people/Yuval/sounds/186384/ (Yuval)
+bruitages/canette-tombe/canette-tombe-1.mp3 : https://freesound.org/people/Nox_Sound/sounds/556384/ (Nox_Sound)
+bruitages/crayon-tombe/crayon-tombe-1.mp3 : https://freesound.org/people/sleepskraper/sounds/491055/ (sleepskraper)
+bruitages/coup-lame/coup-lame-1.mp3 : https://freesound.org/people/SecureSubset/sounds/788532/ (SecureSubset)
+bruitages/couteau-degaine/couteau-degaine-1.mp3 : https://freesound.org/people/AuDRoger/sounds/471147/ (AuDRoger)
+bruitages/poisson-eau/poisson-eau-1.mp3 : https://freesound.org/people/itinerantmonk108/sounds/705157/ (itinerantmonk108)
+bruitages/goutte-verre/goutte-verre-1.mp3 : https://freesound.org/people/qubodup/sounds/792927/ (qubodup)
+bruitages/pas-feuilles/pas-feuilles-1.mp3 : https://freesound.org/people/SoundDesignForYou/sounds/646685/ (SoundDesignForYou)
+bruitages/ambiance/eau-enfant-1.mp3 : https://freesound.org/people/Sheyvan/sounds/470081/ (Sheyvan)
+bruitages/ambiance/baignoire-1.mp3 : https://freesound.org/people/FairSonicStudio/sounds/530624/ (FairSonicStudio)
+bruitages/tir-sniper/tir-sniper-1.mp3 : https://freesound.org/people/modusmogulus/sounds/734096/ (modusmogulus)
+bruitages/chevaux-galop/chevaux-galop-1.mp3 : https://freesound.org/people/D4XX/sounds/564626/ (D4XX)
+bruitages/ambiance/pluie-vitre-1.mp3 : https://freesound.org/people/Anya_Media/sounds/872569/ (Anya_Media)
+bruitages/veau/veau-1.mp3 : https://freesound.org/people/SamuelGremaud/sounds/517641/ (SamuelGremaud)
+bruitages/avion-chasse/avion-chasse-1.mp3 : https://freesound.org/people/Nice_Audio/sounds/420560/ (Nice_Audio)
+bruitages/avion-chasse/avion-chasse-2.mp3 : https://freesound.org/people/Kevaaq/sounds/607302/ (Kevaaq)
+bruitages/avion-petit/avion-petit-1.mp3 : https://freesound.org/people/FartMuffin/sounds/571552/ (FartMuffin)
+bruitages/avion-petit/avion-petit-2.mp3 : https://freesound.org/people/jasonlee3071/sounds/625346/ (jasonlee3071)
+bruitages/camion-ralenti/camion-ralenti-1.mp3 : https://freesound.org/people/ReadeOnly/sounds/186935/ (ReadeOnly)
+bruitages/camion-manoeuvre/camion-manoeuvre-1.mp3 : https://freesound.org/people/rodrigocswm/sounds/449437/ (rodrigocswm)
+bruitages/pneus-crissent/pneus-crissent-1.mp3 : https://freesound.org/people/RutgerMuller/sounds/104026/ (RutgerMuller)
+bruitages/ambiance/helicoptere-loin-1.mp3 : https://freesound.org/people/derjuli/sounds/467225/ (derjuli)
+bruitages/helicoptere-decolle/helicoptere-decolle-1.mp3 : https://freesound.org/people/Jadis0x/sounds/540801/ (Jadis0x)
+bruitages/ambiance/helicoptere-dedans-1.mp3 : https://freesound.org/people/Jadis0x/sounds/540805/ (Jadis0x)
+bruitages/moto-route/moto-route-1.mp3 : https://freesound.org/people/jaava73/sounds/54271/ (jaava73)
+bruitages/mobylette/mobylette-1.mp3 : https://freesound.org/people/ashwinrajashekar/sounds/683250/ (ashwinrajashekar)
+bruitages/moto-trial/moto-trial-1.mp3 : https://freesound.org/people/Squidems/sounds/709959/ (Squidems)
+bruitages/moto-cross/moto-cross-1.mp3 : https://freesound.org/people/kgopong/sounds/766224/ (kgopong)
+bruitages/sirenes-secours/sirenes-secours-1.mp3 : https://freesound.org/people/felix.blume/sounds/502997/ (felix.blume)
+bruitages/ambiance/klaxons-bouchon-1.mp3 : https://freesound.org/people/itinerantmonk108/sounds/736259/ (itinerantmonk108)
+bruitages/train-roues/train-roues-1.mp3 : https://freesound.org/people/kyles/sounds/455775/ (kyles)
+bruitages/train-vapeur/train-vapeur-1.mp3 : https://freesound.org/people/relwin/sounds/686065/ (relwin)
+bruitages/ambiance/voiture-dedans-1.mp3 : https://freesound.org/people/ellanjellan/sounds/524829/ (ellanjellan)

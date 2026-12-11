@@ -182,7 +182,9 @@ def accroche(compte, v, d, F, style, apres_voix):
     j, err = JA.jugement_valable(d)
     if err: return P + [{'gravite': 'bloquant', 'quoi': err}]
     notes = {x.get('n'): x for x in j.get('notes') or []}
-    r, i = max((ressemble(p1, x.get('texte', '')), k) for k, x in enumerate(A))
+    # une accroche peut avoir « … » au milieu (« Mon nom veut dire grenouille… et pourtant, je suis une fleur ! ») : le texte
+    # la reprend sur une, deux ou trois phrases découpées
+    r, i = max((max(ressemble(' '.join(F[:n]), x.get('texte', '')) for n in (1, 2, 3)), k) for k, x in enumerate(A))
     note = (notes.get(i) or {}).get('note', 0)
     if r < 0.85: P.append({'gravite': 'bloquant', 'quoi': f'la première phrase du texte (« {p1[:60]} ») n’est aucune des accroches jugées : elle doit reprendre mot pour mot une accroche notée {JA.NOTE_MIN} ou plus'})
     elif note < JA.NOTE_MIN: P.append({'gravite': 'bloquant', 'quoi': f'l’accroche du texte est notée {note}/10 par le juge : seules celles notées {JA.NOTE_MIN} ou plus peuvent servir ({(notes.get(i) or {}).get("defaut", "")})'})
