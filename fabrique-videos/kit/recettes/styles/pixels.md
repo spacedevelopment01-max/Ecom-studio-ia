@@ -1,0 +1,72 @@
+# 🧩 Devine l'image en pixels (`pixels`)
+
+Une **vraie photo** (un animal, un plat, un monument, une voiture, un tableau ancien…) est posée sur un bloc, sur une
+planche en bois, en 3D. Un couteau coupe le bloc en carrés de plus en plus petits, et chaque carré prend la couleur moyenne
+de la photo à cet endroit : d'abord **un seul carré** de couleur, puis 4, 8, 16, 100, 1 000… jusqu'à **16 384**. On devine
+de plus en plus ; à la fin, la photo devient nette et la réponse s'écrit en grand à la place de la question. Deux compteurs
+justes (les coupes et les pixels) montent sous le bloc. **Sans voix, rien à payer** : l'ordinateur calcule tout, l'image et
+le son (chaque coup de couteau, une nappe qui monte doucement, la cloche de la réponse).
+
+## Quand l'utiliser
+- Un jeu qu'on regarde jusqu'au bout (on veut savoir si on avait raison) et qu'on commente (« je l'avais à 90 pixels ! »).
+- Le sujet de la chaîne décide de la photo : `animaux` (le plus fort), `compagnie`, `oceans`, `plantes`, `cuisine` (un plat,
+  un fruit), `lieux` / `villes` / `pays` (un monument, une ville vue d'en haut), `voitures`, `aviation`, `espace` (une
+  planète, une photo de la NASA), `art` (un tableau ancien du domaine public), `nostalgie` (un objet d'enfance), `savais`.
+
+## Choisir la photo (le plus important)
+- **Une vraie photo libre** : `python3 outils/medias.py D "<recherche en anglais>" --photo --nombre 4 --nom photo` (Pixabay,
+  gratuit), ou `--commons` pour un tableau ancien ou une photo d'archive libre. **Regarde chaque photo** et garde celle qui :
+  - montre **une seule chose**, en gros, bien au centre, qui remplit le carré (un portrait de renard, pas un renard au loin
+    dans un champ) ;
+  - a un **fond simple et d'une autre couleur** que le sujet (sinon les gros carrés ne disent rien) ;
+  - a une **forme ou une couleur qui se devine petit à petit** (un flamant rose, une tour Eiffel, une pastèque) ;
+  - n'a **ni personne, ni visage humain, ni marque, ni logo, ni texte, ni œuvre protégée** (un tableau seulement s'il est
+    ancien et du domaine public).
+- `--centre x,y` (de 0 à 1) recadre en carré autour du sujet (0.5,0.42 = un peu au-dessus du milieu, pour un portrait).
+- **La réponse** est une seule, sans doute possible : « Un renard ! », « La tour Eiffel ! », « Une pastèque ! ». Jamais une
+  race ou une espèce que personne ne connaît : le nom que tout le monde dirait.
+
+## La fabrication (dossier de la vidéo = D)
+1. `python3 outils/physique/pixels.py D --image <photo> --reponse "<réponse>" --question "<question>" --graine auto
+   --compte <compte> --duree <palier> [--centre x,y]` (quelques secondes).
+   - `--duree` : `tres_courte` (18 s, 24 coups de couteau), `courte` (28 s, 34 coups) ou `moyenne` (48 s, 54 coups).
+     Une durée plus longue devient `moyenne`. Écris dans la vidéo `duree` = le palier utilisé.
+   - `--question` : 2 à 5 mots, ce qu'il faut deviner (« Devine l'animal », « Quel monument ? », « Tu trouves le plat ? »).
+   Il écrit tout : `medias/pixels.jpg` (la photo recadrée), `medias/pixels.bin` (les couleurs), `medias/pixels.json`,
+   `voix_finale.wav`, `plans.tsx`, `config.json` (`"sousTitres": "aucun"`, `"musique": null`), `minutage.json` sans mots,
+   `phrases.txt`, `physique.json`, et la graine dans le registre du compte. **N'écris rien à la main** dans `plans.tsx`
+   ni dans `config.json`.
+2. Avant le rendu complet, regarde quelques images : `python3 outils/rendu.py D --images 1,10,18,24,27`. La photo doit
+   rester **impossible à reconnaître au début**, se deviner vers les deux tiers, et être évidente à la fin.
+3. `python3 outils/rendu.py D` (rendu 3D : quelques minutes), puis `python3 outils/physique/controle.py D` et **regarde la
+   planche** en entier.
+4. Dans l'état de la vidéo : `sans_voix` = true. Puis `python3 outils/verifier.py …` comme pour toute vidéo.
+
+## Les 3 accroches (`nouvelle_video`)
+Les 3 propositions sont **3 photos différentes** (trois animaux, trois monuments…), chacune avec sa question et son image :
+`python3 outils/physique/pixels.py D --image <photo> --reponse "…" --question "…" --apercu videos/<id>/accroche-<n>.png`
+(une image fixe vers 40 % de la vidéo, quand on ne devine pas encore ; rien n'est noté). `mecanisme` = ce qu'il faut deviner
+(« Un animal », « Un monument »). La couverture d'une idée se fait de la même façon (`--apercu idees/<id>/couverture.png`),
+jamais avec `outils/apercu.py`, qui ne sait pas dessiner la 3D.
+
+## La réponse ne se donne jamais avant la fin
+- Ni dans la question, ni dans le titre, ni dans le texte TikTok (`outils/verifier.py` le refuse), ni sur la couverture (le
+  calcul la prend quand on devine à peine).
+- Le titre pose le défi : « Tu le reconnais avant 1 000 pixels ? », « Devine l'animal avant la fin ».
+- Le commentaire appelle la réponse : « À combien de pixels tu l'as trouvé ? ».
+
+## Varier d'une vidéo à l'autre
+- **Une graine nouvelle à chaque vidéo** (`--graine auto --compte <compte>`) : l'ambiance (noyer, ardoise ou lin), le
+  mouvement de la caméra, la tonalité de la musique, la place des coups de couteau.
+- Jamais deux fois de suite le même genre de photo (pas deux chats de suite), et jamais deux fois la même réponse sur une chaîne.
+
+## Le son
+- Tout est dans `voix_finale.wav` : chaque coup de couteau, le bois de la planche, une nappe douce qui monte jusqu'à la
+  réponse, puis une cloche. Réglé à -20 LUFS (`"sonie"` de `config.json`, lu par `outils/rendu.py`) ; n'y touche pas.
+- Pas de version TikTok sans musique, et ne conseille pas de son TikTok : le son de la découpe fait la vidéo.
+
+## Les pièges
+- Une photo où le sujet est petit ou au bord : les gros carrés ne montrent qu'un fond, et la fin déçoit.
+- Une photo trop facile (le sujet se reconnaît à 16 carrés) : prends-en une autre, ou un sujet moins évident.
+- Une personne, un visage humain, une marque, un logo ou une œuvre protégée : jamais.
+- Ne change pas les compteurs à la main : ils viennent de la grille (nx × nz pixels, (nx − 1) + (nz − 1) coupes).

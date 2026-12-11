@@ -26,7 +26,7 @@ from systeme import lire_texte
 PAR_SECONDE = 18
 LONGUEUR = {'tres_courte': (270, 450), 'courte': (360, 630), 'moyenne': (810, 1350), 'longue': (1620, 2160),
             'min3': (2160, 3240), 'min4': (3240, 4320), 'min5': (4320, 5400)}   # 2.97 : jusqu'à 5 minutes
-SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe')   # rien à lire : pas de relecture avant la voix
+SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe', 'pixels')   # rien à lire : pas de relecture avant la voix
 DANGER = re.compile(r"(?i)\b(eau de javel|javel|ammoniaque|chlore|soude caustique|prise [ée]lectrique|fuite de gaz|bouteille de gaz|"
                     r"vinaigre et (du )?bicarbonate dans une bouteille ferm[ée]e|m[ée]langer? (des|deux) produits)\b")
 NOM_DUREE = {'tres_courte': '15 à 25 s', 'courte': '20 à 35 s', 'moyenne': '45 à 75 s', 'longue': '1 min 30 à 2 min',

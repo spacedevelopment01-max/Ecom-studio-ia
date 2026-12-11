@@ -22,7 +22,7 @@ from systeme import lire_texte
 
 TYPES = ('question', 'sauf_que', 'chiffre', 'retournement', 'revelation', 'rebondissement', 'danger', 'toi', 'element')
 GROS = ('retournement', 'revelation', 'rebondissement')
-SANS = ('echappe', 'course', 'illusion', 'decoupe')   # sans voix, calculés : leur rythme vient des manches et des événements calculés
+SANS = ('echappe', 'course', 'illusion', 'decoupe', 'pixels')   # sans voix, calculés : leur rythme vient des manches et des événements calculés
 DATE = '2026-12-10'   # les vidéos créées avant ne sont pas bloquées (elles n'avaient pas cette règle)
 PAR_SECONDE = 18
 VIDES = set('''le la les un une des de du d l à au aux et ou mais donc or ni car que qui quoi dont où ce cet cette ces son sa ses

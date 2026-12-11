@@ -118,7 +118,7 @@ def reparer_encodage():
 # décisions (la voix, la publication). Rien n'est perdu : chaque vidéo retombe sur la bonne case du plateau, et ce qui
 # attendait un clic de l'ancien parcours est confié à Clap (sans rien dépenser : une voix ne se paie qu'après accord).
 VERSION_ETAT = 2
-SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe')
+SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe', 'pixels')
 ANCIENS_MISE_EN_ROUTE = ('chaine_existe', 'garder_nom', 'autres_noms', 'proposer_voix', 'garder_voix', 'pilote_jour')
 
 def prix_nombre(p):

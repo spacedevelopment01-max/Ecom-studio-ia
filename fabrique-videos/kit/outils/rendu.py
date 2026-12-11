@@ -149,7 +149,7 @@ def main():
     # une vidéo en 3D (nouveauté « 3d », ou le style « La découpe satisfaisante ») : rendu logiciel, qui marche sur tous les
     # ordinateurs, même sans carte graphique
     pt = (D / 'plans.tsx').read_text(encoding='utf-8')
-    trois_d = "modules/3d'" in pt or "formats/decoupe'" in pt
+    trois_d = "modules/3d'" in pt or "formats/decoupe'" in pt or "formats/pixels'" in pt
     rythme = [f'--concurrency={systeme.concurrence(3)}', '--gl=swangle'] if trois_d else [f'--concurrency={systeme.concurrence(4)}']
     if '--sans-musique' in sys.argv:
         V = D / 'video.mp4'

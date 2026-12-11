@@ -21,7 +21,7 @@ for f in (sys.stdout, sys.stderr):
 
 LEVIERS = ('curiosite', 'orgueil', 'toi', 'renversement', 'impossible', 'enjeu', 'fin_dabord', 'frisson', 'rire', 'camp',
            'vertige', 'satisfaction')
-SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe')
+SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe', 'pixels')
 NOTE_MIN = 8
 CHAMPS = ('texte', 'ecran', 'image', 'verrou', 'levier')
 

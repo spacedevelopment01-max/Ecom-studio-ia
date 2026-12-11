@@ -40,6 +40,7 @@ surtout ceux-là, en les alternant. Les formats sont des composants prêts à re
 | `dossier` | 🗂 Le dossier d'enquête | une affaire vraie racontée comme un dossier posé sur un bureau : carte des départements, gravures et photos anciennes du domaine public, notes à la machine, tampons (`styles/dossier.md`) | `bas` |
 | `decoupe` | 🔪 La découpe satisfaisante | un fruit, un légume ou un savon en 3D coupé de plus en plus fin, manche après manche, qui s'effondre en milliers de cubes comptés ; **sans voix**, calculé par l'ordinateur, image et son (`styles/decoupe.md`) | `aucun` |
 | `lepourquoi` | 🧐 Le pourquoi du quotidien | une chose que tout le monde vit sans savoir pourquoi (la paupière qui saute, les doigts fripés), expliquée étape par étape : un visage rond qui la vit, un titre fixe en haut avec sa barre, des étiquettes de partie, des tuiles d'icônes, une chaîne de causes, une loupe (`styles/lepourquoi.md`) | `bas` |
+| `pixels` | 🧩 Devine l'image en pixels | une vraie photo sur un bloc en 3D, coupé en carrés de plus en plus fins (1, 4, 16… jusqu'à 16 384 pixels comptés) : on devine de plus en plus, la réponse s'écrit à la fin ; **sans voix**, calculé par l'ordinateur, image et son (`styles/pixels.md`) | `aucun` |
 
 ## Quels sujets pour quel style (la thématique, c'est le sujet ; le style, c'est la forme)
 
@@ -89,6 +90,7 @@ des dessins, jamais une image tirée de l'œuvre).
 | `cheztoi` | `etsi`, `villes`, `lieux`, `pays`, `science`, `volcans`, `oceans`, `espace`, `histoire`, `batailles`, `aviation`, `records`, `savais` |
 | `dossier` | `mysteres`, `crimes`, `histoire`, `peur`, `mythes`, `contes`, `lieux`, `moyenage`, `batailles`, `vies`, `savais` |
 | `lepourquoi` | `pourquoi`, `corps` (jamais un conseil de santé), `savais`, `science`, `animaux`, `compagnie`, `plantes`, `cuisine`, `fabrique`, `techno`, `mode`, `voitures`, `aviation`, `psycho` (jamais un conseil psychologique), `internet`, `sport`, `explique`, `langues`, `nostalgie` |
+| `pixels` | `animaux`, `compagnie`, `oceans`, `plantes`, `cuisine`, `lieux`, `villes`, `pays`, `voitures`, `aviation`, `espace`, `art` (seulement un tableau ancien du domaine public), `nostalgie`, `savais` (toujours une vraie photo libre, jamais une personne, une marque ni un logo) |
 
 - **Les styles sans sujet** (`illusion`, `echappe`, `course`, `decoupe`) : de l'animation pure. Ne cherche **jamais** de thématique pour
   eux : `categorie` = null. Une chaîne peut n'avoir que ces styles-là, sans aucune thématique : son thème est alors la forme
@@ -240,13 +242,15 @@ si la clé existe.
 - **Illusions d'optique** : rien à écrire dans `plans.tsx` ni dans `config.json` : `outils/illusions/fabriquer.py` fait tout,
   `outils/illusions/controle_illusion.py` vérifie la règle d'or.
 
-## Les formats calculés par l'ordinateur (echappe, course, fondhypnotique, illusion, decoupe)
+## Les formats calculés par l'ordinateur (echappe, course, fondhypnotique, illusion, decoupe, pixels)
 - Le calcul se fait AVANT le rendu, en Python, gratuitement, avec une graine : `outils/physique/echappe.py`, `course.py` ou
   `fond.py <dossier> --graine auto --compte <compte>` ; `outils/illusions/fabriquer.py` pour les illusions. Même graine = même
   vidéo ; chaque compte a son registre (`physique-faites.json`, `illusions-faites.json`) pour ne jamais refaire la même.
 - **La découpe** : `outils/physique/decoupe.py <dossier> --graine auto --compte <compte> --duree <palier>` écrit tout,
   `plans.tsx` compris (rendu 3D) ; voir `styles/decoupe.md`. Pas de version TikTok sans musique : il n'y a pas de musique.
-- `echappe`, `course`, `illusion` et `decoupe` sont **sans voix** : le script écrit le son (`voix_finale.wav` = la musique et les notes),
+- **Devine l'image en pixels** : `outils/physique/pixels.py <dossier> --image <photo> --reponse "…" --graine auto --compte <compte>
+  --duree <palier>` écrit tout, `plans.tsx` compris (rendu 3D) ; voir `styles/pixels.md`. Pas de version TikTok sans musique.
+- `echappe`, `course`, `illusion`, `decoupe` et `pixels` sont **sans voix** : le script écrit le son (`voix_finale.wav` = la musique et les notes),
   `config.json` et `minutage.json`. `fondhypnotique` a une voix comme `reel` : `fond.py` se lance APRÈS `prepare.py`.
 - Version TikTok sans musique : `outils/physique/tiktok.py <dossier>` (echappe, course) ou `outils/illusions/sans_musique.py`
   (illusion) ; jamais `rendu.py --sans-musique`, qui garderait la musique (elle est dans la piste voix).

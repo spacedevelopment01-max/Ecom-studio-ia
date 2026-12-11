@@ -136,7 +136,7 @@ dire « non ?! » à quelqu'un qui n'y connaît rien. Écris-la en une phrase da
    (`texte[0]`) met à l'image 0 ce que dit `image`, et le montage écrit `ecran` à l'écran dès l'image 0.
 7. `python3 outils/ecriture.py --compte <compte> --video <id>` refuse un texte dont l'accroche n'a pas été jugée 8 ou plus.
 
-Pour une vidéo sans voix (`echappe`, `course`, `illusion`, `decoupe`) : même méthode, mais l'accroche est seulement écrite à
+Pour une vidéo sans voix (`echappe`, `course`, `illusion`, `decoupe`, `pixels`) : même méthode, mais l'accroche est seulement écrite à
 l'écran (`texte` = la phrase écrite, `verrou` = ce que montre l'écran de 2 à 5 s : la règle, le compteur, le premier
 mouvement) ; 6 accroches au moins, 3 leviers au moins, jugées pareil.
 
@@ -315,6 +315,10 @@ satisfaction, camp. Piège : un objet qui tourne longtemps avant la première co
 l'objet ou la scène à côté. Écran : le titre fixe, la question en 4 à 9 mots. Phrase : la question au spectateur, tutoyé, sur
 ce qu'il a vécu (« Pourquoi ta paupière se met à trembler toute seule ? »). Verrou : ce que tout le monde croit, barré, ou
 « ça a un nom ». Leviers : toi, curiosité, idée reçue. Piège : ouvrir sur une définition savante, ou sur une réponse évidente.
+
+**🧩 Devine l'image en pixels (`pixels`).** Image 0 : le bloc d'une seule couleur, la lame déjà au-dessus. Écran : le défi
+(« Devine l'animal »), jamais la réponse. Verrou : les premiers carrés qui montrent deux couleurs, et le compteur de pixels
+qui monte. Leviers : défi, camp, satisfaction. Piège : une photo qui se reconnaît dès les premiers carrés.
 
 **🫀 Ton corps en 3D (`corps3d`, nouveauté).** Image 0 : l'organe en 3D, déjà en train de faire la chose étonnante. Écran :
 ce qu'il fait, chiffré. Phrase : ce qui se passe en ce moment dans ton corps. Verrou : ce que tu ne sens pas et qui arrive

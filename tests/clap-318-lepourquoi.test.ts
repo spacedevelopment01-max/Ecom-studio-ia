@@ -54,7 +54,7 @@ describe("le style « Le pourquoi du quotidien »", () => {
     expect(lire("outils/juge_clarte.py")).toMatch(/RACONTES = \(.*'lepourquoi'\)/);
     expect(lire("app/serveur.mjs")).toContain("if (style === 'lepourquoi') return `Pour ");
     const c = lire("CLAUDE.md");
-    expect(c).toMatch(/chaquepays, cheztoi, dossier, decoupe, lepourquoi\)/);
+    expect(c).toMatch(/chaquepays, cheztoi, dossier, decoupe, lepourquoi(, pixels)?\)/);
     expect(c).toContain("**Le pourquoi du quotidien** (`lepourquoi`, depuis 3.18)");
     expect(c).toContain("**jamais un conseil de santé ni un remède**");
   });
