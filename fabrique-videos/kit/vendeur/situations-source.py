@@ -256,6 +256,10 @@ S = [
  ['eau-enfant', "un enfant qui joue dans l'eau", 'a child splashing and playing in water', 'ambiance'],
  ['baignoire', 'une baignoire qui se remplit', 'a bathtub filling with water', 'ambiance'],
  ['tir-sniper', "un tir de fusil de précision", 'a sniper rifle shot', 'fort'],
+ # troisième écoute (animaux et nature)
+ ['chevaux-galop', 'plusieurs chevaux au galop', 'a herd of horses galloping', 'action'],
+ ['pluie-vitre', 'la pluie qui tombe sur une baie vitrée', 'rain pattering on a large window', 'ambiance'],
+ ['veau', 'un petit veau qui meugle', 'a calf mooing', 'action'],
 ]
 
 # Ce que le second modèle d'écoute (PANNs, les étiquettes d'AudioSet) doit entendre dans le son pour chaque situation : un son
