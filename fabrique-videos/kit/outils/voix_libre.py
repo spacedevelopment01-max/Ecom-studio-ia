@@ -1096,6 +1096,12 @@ def note_morceau(texte, transcrit, duree=None, langue=None):
     n = difflib.SequenceMatcher(None, a, b).ratio()
     beg = _doubles(b) - _doubles(a)
     if beg > 0: n -= 0.15 * beg
+    # 3.18 (démo des monarques, « vers le nord » lu sans « nord ») : un mot qui compte, sans rien en face à l'écoute, fait
+    # refaire le morceau (avant, un mot sur onze manquant laissait encore 95 % de ressemblance, et le morceau passait)
+    try:
+        import mots_dits
+        n -= 0.15 * len(mots_dits.absents(a, b))
+    except Exception: pass
     if duree:
         attendu = len(nettoyer(texte)) / 15 + 1.2 * str(texte).count('[laughter]')
         if duree > 1.4 * attendu + 1: n -= 0.2

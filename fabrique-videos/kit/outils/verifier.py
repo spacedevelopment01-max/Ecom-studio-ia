@@ -14,6 +14,7 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import systeme, comptes, ecriture, relances
 import juge_accroches as JA
+import mots_dits as MD
 RACINE = systeme.RACINE; M = RACINE / 'moteur'
 # 2.97 : jusqu'à 5 minutes. « longue » est passée à 1 min 30 à 2 min, mais une vidéo écrite avant (jusqu'à 3 min) passe encore :
 # la longueur d'un nouveau texte est tenue avant la voix par ecriture.py
@@ -69,6 +70,67 @@ def verifier_voix(d, P):
             if re.fullmatch(r'\d{2,}', x) and x not in B[b1:b2] and not reecoute(d, x, A[max(0, a1 - 8):a2 + 8], T[b1][0] if b1 < len(T) else 0, T[b2 - 1][1] if b2 - 1 < len(T) else 0):
                 P.append({'gravite': 'a_corriger', 'quoi': f"le nombre « {x} » n'est pas entendu tel quel (on entend « {' '.join(B[b1:b2])} ») : réécoute ce passage ; s'il est faux, écris ce nombre en chiffres dans texte_joue.txt avant de refaire la voix"})
     if sm.ratio() < 0.7: P.append({'gravite': 'a_corriger', 'quoi': f'la voix ressemble peu au texte ({round(sm.ratio() * 100)} %) : réécouter'})
+    verifier_mots_dits(d, A, B, T, sm, P, [w for w in comptes.lire_texte(d / 'texte.txt').replace('’', "'").split() if n(w)])
+
+def mots_a_reecouter(A, B, sm):
+    """3.18 (outils/mots_dits.py) : les mots qui comptent que la première transcription n'a pas entendus, avec leur passage
+    [(index dans A, b1, b2)]. Un seul mot suffit (avant : 3 d'affilée)."""
+    res = []
+    for op, a1, a2, b1, b2 in sm.get_opcodes():
+        if op not in ('delete', 'replace'): continue
+        # large à ce stade (« le nord » transcrit « l'automne » : autant de mots de chaque côté) : c'est la réécoute sans
+        # souffleur, ensuite, qui décide
+        voisins = [MD.norme(w) for w in B[max(0, b1 - 2):b2 + 2]]
+        for k in range(a1, a2):
+            if MD.compte(A[k]) and not any(MD.proche(MD.norme(A[k]), h) for h in voisins): res.append((k, b1, b2))
+    return res
+
+def reecoute_mots(d, debut, fin, modele=[]):
+    """Réécoute un passage de la voix SANS lui souffler la phrase attendue (un transcripteur à qui on donne le texte croit
+    l'entendre) : les mots entendus, ou None si on ne peut pas réécouter."""
+    try:
+        from faster_whisper import WhisperModel
+        src = d / 'v16.wav' if (d / 'v16.wav').exists() else d / 'voix.wav'
+        if not src.exists(): return None
+        brut = systeme.pcm16(['-ss', f'{max(0, debut - 1.2):.2f}', '-t', f'{max(0.5, fin - debut) + 2.4:.2f}', '-i', src], 16000)
+        a = np.frombuffer(brut, dtype=np.int16).astype(np.float32) / 32768
+        if not modele: modele.append(WhisperModel('small', device='cpu', compute_type='int8'))
+        n = lambda w: re.sub(r"[^a-zàâçéèêëîïôûùüÿœ0-9]", '', w.lower())
+        return [n(w) for x in modele[0].transcribe(a, language='fr', condition_on_previous_text=False)[0] for w in x.text.replace("'", ' ').split() if n(w)]
+    except Exception: return None
+
+def manque_a_sa_place(A, k, entendus):
+    """Ce qui arrive au mot k, réécouté seul (outils/mots_dits.py) : "absent" (la voix passe de ses voisins au mot d'après),
+    "remplace" (on entend un autre mot à sa place), ou None (il est dit, même mal écrit ; ou réécoute impossible)."""
+    if not entendus: return None
+    a0 = max(0, k - 4)
+    return dict(MD.manquants(A[a0:k + 5], entendus)).get(k - a0)
+
+def verifier_mots_dits(d, A, B, T, sm, P, Ao=()):
+    sus = mots_a_reecouter(A, B, sm)
+    if not sus: return
+    mm = d / 'minutage.json'
+    M = []
+    try:
+        if mm.exists():
+            n = lambda w: re.sub(r"[^a-zàâçéèêëîïôûùüÿœ0-9]", '', w.lower())
+            M = [x for x in json.loads(comptes.lire_texte(mm))['mots'] if n(x['w'])]
+    except Exception: M = []
+    for k, b1, b2 in sus[:12]:
+        debut = T[b1 - 1][1] if 0 < b1 <= len(T) else (T[0][0] if T else 0)
+        fin = T[b2][0] if b2 < len(T) else debut + 1
+        entendus = reecoute_mots(d, debut, fin)
+        genre = manque_a_sa_place(A, k, entendus)
+        if not genre: continue
+        quand = f" (vers {mmss(M[k]['s'])} dans la vidéo)" if len(M) == len(A) else ''
+        cite = f"« {A[k]} » (« … {' '.join(A[max(0, k - 3):k + 1])} »){quand}"
+        if genre == 'absent':
+            P.append({'gravite': 'a_corriger', 'quoi': f"la voix ne dit pas le mot {cite}, alors que les sous-titres l'écrivent : réécouté seul, la voix passe directement au mot suivant. Refais la voix (une voix gratuite ne coûte rien ; une voix payée attend l'accord du client)"})
+        else:
+            on = ' '.join(entendus)
+            # un nom propre (souvent étranger : « Tamam Shud ») peut sonner autrement sans être oublié : à réécouter, sans bloquer
+            propre = k < len(Ao) and Ao[k][:1].isupper() and (k == 0 or not Ao[k - 1].endswith(('.', '!', '?', '…')))
+            P.append({'gravite': 'a_regarder' if propre else 'a_corriger', 'quoi': f"la voix ne dit pas le mot {cite} : réécouté deux fois, on entend un autre mot à sa place (« {on} »), alors que les sous-titres écrivent ce mot. " + ("Réécoute ce nom : s'il est mal prononcé, écris-le comme il se dit dans texte_joue.txt avant de refaire la voix" if propre else "Refais la voix (une voix gratuite ne coûte rien ; une voix payée attend l'accord du client)")})
 
 def niveaux(wav_bytes, sr=16000, pas=0.1):
     x = np.frombuffer(wav_bytes, dtype=np.int16).astype(np.float32) / 32768
