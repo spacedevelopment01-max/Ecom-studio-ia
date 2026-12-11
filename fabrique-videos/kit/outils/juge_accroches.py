@@ -4,9 +4,9 @@ Gratuit (il passe par l'abonnement Claude de l'utilisateur, comme tout le travai
 
   python3 outils/juge_accroches.py --compte <compte> --video <id>
 
-Lit <dossier>/accroches.json = {pepite, accroches: [{texte, ecran, image, verrou, levier, mecanisme, ton}]} (10 au moins,
-5 leviers au moins ; 6 et 3 pour une vidéo sans voix), le fait juger, recalcule chaque note à partir des 10 critères
-(0 si la clarté ou la vérité ne valent pas 1), et écrit <dossier>/accroches-jugement.json = {signature, date, notes:
+Lit <dossier>/accroches.json = {pepite, accroches: [{texte, ecran, image, verrou, levier, sentiment, mecanisme, ton}]} (10 au
+moins, 5 leviers et 4 sentiments au moins ; 6, 3 et 3 pour une vidéo sans voix), le fait juger, recalcule chaque note à partir
+des 10 critères (0 si la clarté ou la vérité ne valent pas 1, ou si le juge n'a pas ressenti le sentiment annoncé), et écrit <dossier>/accroches-jugement.json = {signature, date, notes:
 [{n, texte, levier, note, criteres, defaut, mieux}], meilleures, resume}. Le jugement ne vaut que pour la liste jugée :
 changer une accroche demande un nouveau jugement (outils/ecriture.py le vérifie).
 """
@@ -21,6 +21,9 @@ for f in (sys.stdout, sys.stderr):
 
 LEVIERS = ('curiosite', 'orgueil', 'toi', 'renversement', 'impossible', 'enjeu', 'fin_dabord', 'frisson', 'rire', 'camp',
            'vertige', 'satisfaction')
+# 3.18, règle du propriétaire (« je te parle pas de phrase mais plutôt de sentiment, quel sentiment fait que les gens
+# s'arrêtent ») : chaque accroche dit le sentiment qu'elle donne à la première seconde (recettes/accroche.md, point 0)
+SENTIMENTS = ('menti', 'moi', 'la_fin', 'envie', 'boulette', 'sourire', 'defi', 'camp', 'frisson', 'fascination')
 SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe', 'pixels')
 NOTE_MIN = 8
 CHAMPS = ('texte', 'ecran', 'image', 'verrou', 'levier')
@@ -29,6 +32,7 @@ CHAMPS = ('texte', 'ecran', 'image', 'verrou', 'levier')
 # (l'orgueil, le « toi ») : 3 leviers suffisent ; forcer les autres (le camp, le renversement) dévoilait des réponses
 JEUX = ('quiz', 'vraifaux', 'emojis', 'intrus')
 def minimum(style): return (6, 3) if style in SANS_VOIX else ((10, 3) if style in JEUX else (10, 5))
+def minimum_sentiments(style): return 3 if style in SANS_VOIX or style in JEUX else 4
 
 def lire_accroches(d):
     """(pépite, liste des accroches) de accroches.json, ou une explication de ce qui ne va pas."""
@@ -50,13 +54,19 @@ def problemes_liste(pepite, A, style):
         manque = [k for k in CHAMPS if not str((x or {}).get(k) or '').strip()]
         if manque: P.append(f'accroche {i + 1} : il manque {", ".join(manque)}')
         elif x['levier'] not in LEVIERS: P.append(f'accroche {i + 1} : levier « {x["levier"]} » inconnu ({", ".join(LEVIERS)})')
+        if not manque and (x or {}).get('sentiment') not in SENTIMENTS:
+            P.append(f'accroche {i + 1} : « sentiment » manque ou est inconnu ({", ".join(SENTIMENTS)}) : ce que le spectateur ressent à la première seconde (recettes/accroche.md, point 0)')
     lv = {str((x or {}).get('levier')) for x in A if (x or {}).get('levier') in LEVIERS}
     if len(lv) < nl: P.append(f'{len(lv)} leviers différents : il en faut {nl} au moins')
+    st = {str((x or {}).get('sentiment')) for x in A if (x or {}).get('sentiment') in SENTIMENTS}
+    if st and len(st) < minimum_sentiments(style): P.append(f'{len(st)} sentiments différents : il en faut {minimum_sentiments(style)} au moins (recettes/accroche.md, point 0)')
     return P
 
 def signature(pepite, A):
     """L'empreinte de la liste jugée : la moindre retouche d'une accroche demande un nouveau jugement."""
-    s = json.dumps({'p': pepite, 'a': [{k: (x or {}).get(k) for k in CHAMPS} for x in A]}, ensure_ascii=False, sort_keys=True)
+    # le sentiment n'entre dans l'empreinte que s'il est écrit : les jugements d'avant 3.18 restent valables
+    s = json.dumps({'p': pepite, 'a': [{k: (x or {}).get(k) for k in CHAMPS + (('sentiment',) if (x or {}).get('sentiment') else ())} for x in A]},
+                   ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(s.encode('utf-8')).hexdigest()[:24]
 
 def phrases(t):
@@ -80,7 +90,7 @@ def consigne(compte, vid, v, e, d):
     autres = deja_utilisees(compte, vid)
     return f"""Tu es le JUGE DES ACCROCHES de Clap. Tu n'as pas écrit ces accroches : un autre les a écrites pour une vidéo de la chaîne « {compte} ». Ton seul rôle : les noter honnêtement et avec exigence, pour que seules les meilleures soient montrées au client. Tu ne modifies aucun fichier, sauf ton rapport. Tu ne lances aucun outil payant (jamais outils/voix.py).
 À lire :
-- la recette « recettes/accroche.md » (outil « recette ») : les points 1, 2, 5, la fiche du style « {v.get('style') or 'dessin'} » (point 7), le sujet « {v.get('categorie') or 'aucun'} » (point 8) et surtout tes 10 critères (point 9) ;
+- la recette « recettes/accroche.md » (outil « recette ») : les points 0 (le sentiment), 1, 2, 5, la fiche du style « {v.get('style') or 'dessin'} » (point 7), le sujet « {v.get('categorie') or 'aucun'} » (point 8) et surtout tes 10 critères (point 9) ;
 - la recette du style, « recettes/styles/{v.get('style') or 'dessin'}.md » (outil « recette », si elle existe) : ce qu'elle interdit (à l'image comme dans les mots) l'est aussi pour toi ; jamais un défaut reproché ni une piste « mieux » qui demande ce que cette recette interdit ;
 - {dv}/accroches.json : la pépite et les accroches à noter (la première a le numéro 0) ;
 - donnees/gouts.md et donnees/comptes/{compte}/gouts.md s'ils existent : les goûts de l'utilisateur sont des règles ;
@@ -90,9 +100,11 @@ Les premières phrases déjà utilisées sur cet ordinateur (critère 8 : une ac
 Si l'outil « recette » ne répond pas ou t'est refusé : `python3 outils/recette.py <nom>` donne la même recette ; ne note jamais sans avoir lu la recette du style.
 Dans un jeu (quiz, vrai ou faux, émojis, intrus), l'ouverture « Tu fais N sur N » est imposée par la recette du style : elle ne compte jamais contre la nouveauté (critère 8) ; juge ce qui la suit et ce qui l'entoure.
 Critère 7 (vraie) : un anachronisme (un pays, un nom, un mot ou un objet qui n'existait pas encore à l'époque racontée) est une erreur de fait. Chaque chiffre, nom ou fait de l'accroche, de son texte à l'écran et de son verrou doit être dans « faits » ; s'il n'y est pas, cherche-le sur le web (deux sources sérieuses) ; introuvable ou douteux = 0. Un pourcentage, un « presque personne » ou un « la plupart des gens » sur les spectateurs sans vraie enquête publiée = 0.
+LE SENTIMENT D'ABORD (point 0, règle du propriétaire) : avant les critères, mets-toi à la place d'un spectateur pressé qui fait défiler, vois l'image 0, lis le texte à l'écran, entends la phrase, et écris en quelques mots ce que tu as RESSENTI à la première seconde (« ressenti »). Puis « sentiment » = 1 seulement si tu as vraiment ressenti le sentiment annoncé (« sentiment » de l'accroche : menti = on m'a menti, moi = ça me touche moi, la_fin = il faut que je sache la fin, envie = j'en ai envie, boulette = je ne veux pas me tromper ou avoir l'air bête, sourire = ça me fait sourire, defi = je vais y arriver, camp = je dois choisir, frisson = quelque chose ne va pas, fascination = mes yeux veulent la suite) et assez fort pour arrêter ton pouce ; 0 si tu as seulement compris une information (« ah bon »), si c'est une astuce bien tournée qui ne fait rien ressentir, ou si le sentiment vient d'un autre sujet que celui de la vidéo. Une accroche à 0 en sentiment a 0, même bien tournée.
+Critère 10 (à voix haute) : elle se dit comme un pote qui raconte à un ami un truc qu'il vient d'apprendre (mots de tous les jours, « ton … de tous les matins », un petit silence avant le mot fort), jamais comme un documentaire ou un texte écrit ; une phrase de documentaire vaut au plus 0,5.
 Note chaque accroche, critère par critère (0, 0,5 ou 1), comme un spectateur pressé qui ne connaît ni la chaîne ni le sujet. Critère 1 (claire) : demande-toi d'abord si la plupart des gens ont déjà vu ou vécu ce dont elle parle ; une question sur un problème que seuls les connaisseurs connaissent (« ton X fait Y ? » alors que presque personne n'a vu X faire Y) vaut 0, même si chaque mot est simple : seul le fait dit en clair passe. Sois exigeant : 8, c'est une accroche qui t'arrêterait toi-même de faire défiler.
 Écris ton rapport, et seulement lui, dans {dv}/accroches-jugement.json :
-{{"notes": [{{"n": 0, "criteres": [1, 1, 0.5, 1, 1, 1, 1, 1, 0.5, 1], "defaut": "ce qui l'empêche d'avoir 10, en une phrase simple", "mieux": "une piste pour la rendre meilleure (jamais une phrase toute faite)"}}, …une entrée par accroche…], "resume": "une phrase : ce qui manque le plus à cette série d'accroches"}}
+{{"notes": [{{"n": 0, "ressenti": "ce que j'ai ressenti à la première seconde, en quelques mots", "sentiment": 1, "criteres": [1, 1, 0.5, 1, 1, 1, 1, 1, 0.5, 1], "defaut": "ce qui l'empêche d'avoir 10, en une phrase simple", "mieux": "une piste pour la rendre meilleure (jamais une phrase toute faite)"}}, …une entrée par accroche…], "resume": "une phrase : ce qui manque le plus à cette série d'accroches"}}
 Puis arrête-toi."""
 
 def juger_par_clap(compte, vid, texte):
@@ -117,11 +129,16 @@ def juger_a_la_main(texte):
                        cwd=str(RACINE), capture_output=True, timeout=3600)
     return None if r.returncode == 0 else (r.stderr or r.stdout or 'le juge s’est arrêté')[-300:]
 
-def compter(criteres):
-    """La note sur 10, recalculée ici (jamais la somme écrite par le juge) : 0 si la clarté (1) ou la vérité (7) ne valent pas 1."""
+def compter(criteres, sentiment=None):
+    """La note sur 10, recalculée ici (jamais la somme écrite par le juge) : 0 si la clarté (1) ou la vérité (7) ne valent pas 1,
+    ou (3.18) si le juge n'a pas ressenti le sentiment annoncé (`sentiment` < 1 ; absent de son rapport, il vaut 0)."""
     try: c = [min(1.0, max(0.0, float(x))) for x in criteres][:10]
     except Exception: return 0.0
     if len(c) < 10: return 0.0
+    if sentiment is not None:
+        try:
+            if float(sentiment) < 1: return 0.0
+        except Exception: return 0.0
     return 0.0 if c[0] < 1 or c[6] < 1 else round(sum(c), 1)
 
 def jugement_valable(d):
@@ -161,19 +178,22 @@ def main():
     notes = []
     for i, x in enumerate(A):
         r = par_n.get(i, {})
-        notes.append({'n': i, 'texte': x['texte'], 'levier': x['levier'], 'note': compter(r.get('criteres') or []),
+        notes.append({'n': i, 'texte': x['texte'], 'levier': x['levier'], 'sentiment': x.get('sentiment'),
+                      'note': compter(r.get('criteres') or [], r.get('sentiment', 0)), 'ressenti': str(r.get('ressenti') or ''),
                       'criteres': r.get('criteres') or [], 'defaut': str(r.get('defaut') or ''), 'mieux': str(r.get('mieux') or '')})
     meilleures = [x['n'] for x in sorted(notes, key=lambda x: -x['note']) if x['note'] >= NOTE_MIN]
     sortie = {'signature': signature(pepite, A), 'date': time.strftime('%Y-%m-%d %H:%M'), 'notes': notes, 'meilleures': meilleures,
               'resume': str(j.get('resume') or '')}
     ecrire_json(f, sortie, ensure_ascii=False, indent=1)
     for x in sorted(notes, key=lambda x: -x['note']):
-        print(f"  {x['note']:>4}/10  [{x['n']}] ({x['levier']}) {x['texte'][:80]}" + (f"\n           → {x['defaut']} {x['mieux']}" if x['note'] < 10 else ''))
+        print(f"  {x['note']:>4}/10  [{x['n']}] ({x['levier']}, {x['sentiment']}) {x['texte'][:80]}" + (f"\n           ressenti : {x['ressenti']}" if x['ressenti'] else '')
+              + (f"\n           → {x['defaut']} {x['mieux']}" if x['note'] < 10 else ''))
     leviers = {notes[i]['levier'] for i in meilleures}
-    if len(meilleures) >= 3 and len(leviers) >= 3:
-        print(f'✅ {len(meilleures)} accroches notées {NOTE_MIN} ou plus, de {len(leviers)} leviers : montre les 3 meilleures de leviers différents.')
+    senti = {notes[i]['sentiment'] for i in meilleures}
+    if len(meilleures) >= 3 and len(leviers) >= 3 and len(senti) >= 3:
+        print(f'✅ {len(meilleures)} accroches notées {NOTE_MIN} ou plus, de {len(leviers)} leviers et {len(senti)} sentiments : montre les 3 meilleures, de sentiments différents.')
     else:
-        print(f'⚠️ {len(meilleures)} accroche(s) notée(s) {NOTE_MIN} ou plus ({len(leviers)} levier(s)) : il en faut 3 de leviers différents. '
+        print(f'⚠️ {len(meilleures)} accroche(s) notée(s) {NOTE_MIN} ou plus ({len(leviers)} levier(s), {len(senti)} sentiment(s)) : il en faut 3 de leviers et de sentiments différents. '
               'Écris-en de nouvelles avec les remarques du juge, ajoute-les à accroches.json et refais juger.')
         if sortie['resume']: print('  Le juge : ' + sortie['resume'])
 

@@ -9,6 +9,48 @@ Une vidéo parfaite après la 5e seconde ne sert à rien si personne n'y arrive.
 **Ne recopie jamais une phrase d'exemple de ce fichier** : tous les clients de Clap lisent les mêmes recettes, et des vidéos
 qui commencent pareil se repèrent (les plateformes les montrent moins). Ici, on donne des **formes**, jamais des phrases.
 
+## 0. Le sentiment d'abord : ce qui arrête le pouce
+
+Règle du propriétaire (3.18) : « je te parle pas de phrase mais plutôt de sentiments, quel sentiment fait que les gens
+s'arrêtent et regardent la vidéo ». **Personne ne s'arrête pour une information : on s'arrête parce qu'on ressent quelque
+chose, en moins d'une seconde, avant même de réfléchir.** Une accroche maline qui ne fait rien ressentir (une comparaison
+astucieuse, un fait juste mais froid) se fait défiler : le spectateur comprend, se dit « ah bon », et part. Leçon de l'essai
+du croissant (11 décembre 2026) : une comparaison bien tournée entre l'âge du croissant feuilleté et celui d'un monument a eu
+9,5 du juge, et le propriétaire l'a trouvée « nulle » : elle ne faisait rien ressentir.
+
+**Avant d'écrire une seule phrase, choisis le sentiment**, d'après la pépite de **cette** vidéo, son sujet, son style et le
+ton de la chaîne : il s'adapte à chaque vidéo, jamais par habitude. Les sentiments qui arrêtent :
+
+| `sentiment` | ce que le spectateur ressent | comment le faire naître |
+|---|---|---|
+| `menti` « On m'a menti » | ce qu'il croit depuis toujours est faux : une petite piqûre, presque vexé | une croyance que presque tout le monde a vraiment, contredite en clair |
+| `moi` « Ça me touche, moi » | ça parle de lui : ce qu'il mange, touche, dit, fait tous les jours, sa ville, sa fierté | la chose de **sa** vie, à lui (la sienne, ce matin, chez lui), jamais la chose en général |
+| `la_fin` « Il faut que je sache la fin » | une tension ouverte : il reste pour être soulagé | une situation en suspens, un « à moitié », un « et le pire… », jamais la réponse |
+| `envie` « J'en ai envie » | la gourmandise, le beau, le doux : il a faim ou envie avant le moindre mot | l'image 0 qui donne envie (gros plan, matière, le bruit qui va avec) et une phrase qui la sert |
+| `boulette` « Je ne veux pas me tromper » | la peur de mal faire, ou d'avoir l'air bête devant les autres | la situation où il se ferait reprendre (à table, devant un ami), ou ce qu'il fait peut-être de travers |
+| `sourire` « Ça me fait sourire » | l'absurde, l'image bizarre qui surprend l'œil, la métaphore juste | une image comprise en une seconde, qui fait sourire avant d'expliquer |
+
+Pour les formes qui ont leur propre sentiment : `defi` « je vais y arriver » (quiz, vrai ou faux, émojis, intrus), `camp`
+« je dois choisir » (duel, tu préfères, course), `frisson` « quelque chose ne va pas » (peur, mystères),
+`fascination` « mes yeux veulent la suite » (styles sans voix). Le levier (point 2) est la mécanique ; le sentiment est ce
+que le spectateur ressent : écris les deux.
+- **Il se sent à la première seconde** : l'image 0, le texte à l'écran et la phrase le donnent ensemble.
+- **Il reste sur le sujet de la vidéo** : un sentiment pris sur un autre sujet (parler du beurre dans une vidéo sur
+  l'origine d'une viennoiserie) promet une vidéo qui n'existe pas ; c'est interdit (la dette, point 1).
+- **Il est vrai** : une provocation (« X n'est pas ce que tu crois ») est permise seulement si la vidéo dit toute la vérité
+  avant la fin, et que la fin rend ce qu'elle a piqué (une fierté piquée au début est rendue à la fin).
+- **Il varie** : sur les 10 accroches, 4 sentiments au moins (3 pour un jeu ou une vidéo sans voix) ; les 3 montrées au
+  client ont 3 sentiments différents.
+
+**Dite comme un pote** (règle du propriétaire, 3.18 : « il faut être encore plus humain dans la façon de parler […] faire
+comme si c'était un pote qui parlait ») : l'accroche se dit comme un ami qui te raconte un truc qu'il vient d'apprendre,
+jamais comme un documentaire. Les mots de tous les jours et la négation parlée (« il est même pas… »), ce qui est à toi
+(« ton … de ce matin », « le … que tu … tous les soirs »), un petit mot qui lance (« attends… », « bah », « en vrai »,
+« nan mais », « et le pire… ») et un petit silence (« … ») avant le mot fort. Jamais une tournure écrite (passé simple,
+« il s'avère que », « saviez-vous »). **Clair d'abord** reste au-dessus : chaque mot familier se comprend par tout le monde,
+et le ton de la chaîne décide (en « tout public », familier sans gros mot). Ces petits mots sont des outils, pas une
+recette : jamais les mêmes d'une vidéo à l'autre.
+
 ## 1. Les trois temps
 
 **Le crochet (0 à 2 s).** Trois choses arrivent **à la même image**, et disent **la même chose forte** :
@@ -115,11 +157,13 @@ dire « non ?! » à quelqu'un qui n'y connaît rien. Écris-la en une phrase da
    ```
    {"pepite": "…", "accroches": [{"texte": "la première phrase dite (6 à 12 mots)",
      "ecran": "le texte à l'écran, 3 à 7 mots", "image": "ce qu'on voit à l'image 0, précisément",
-     "verrou": "la phrase dite de 2 à 5 s", "levier": "curiosite", "mecanisme": "2 à 4 mots",
+     "verrou": "la phrase dite de 2 à 5 s", "levier": "curiosite", "sentiment": "menti", "mecanisme": "2 à 4 mots",
      "ton": "comment la voix dit les premiers mots"}, …]}
    ```
    Les leviers s'écrivent : `curiosite`, `orgueil`, `toi`, `renversement`, `impossible`, `enjeu`, `fin_dabord`,
-   `frisson`, `rire`, `camp`, `vertige`, `satisfaction`.
+   `frisson`, `rire`, `camp`, `vertige`, `satisfaction` ; les sentiments (point 0) : `menti`, `moi`, `la_fin`, `envie`,
+   `boulette`, `sourire`, `defi`, `camp`, `frisson`, `fascination`. Chaque accroche part de son sentiment : choisis-le
+   d'abord, puis trouve l'image 0, le texte à l'écran et la phrase qui le font ressentir.
 3. **L'épreuve du pouce** : relis chacune comme trois inconnus qui font défiler : celui qui ne connaît rien au sujet, celui
    qui s'ennuie, celui qui regarde sans le son. S'il en reste un qui part, réécris-la.
 4. **Fais-les juger** : d'abord, range dans `faits` de la vidéo (deux sources chacun) chaque fait, chiffre et nom de tes
@@ -130,7 +174,7 @@ dire « non ?! » à quelqu'un qui n'y connaît rien. Écris-la en une phrase da
    S'il y en a moins de 3 à 8 ou plus (de leviers différents), écris-en de nouvelles en tenant compte de ses remarques,
    ajoute-les à `accroches.json` et refais-les juger. Le jugement ne vaut que pour la liste jugée : changer une accroche
    demande un nouveau jugement.
-5. **Montre les 3 meilleures** (`accroches` dans la vidéo, avec leur image `apercu`), de 3 leviers différents, la mieux notée
+5. **Montre les 3 meilleures** (`accroches` dans la vidéo, avec leur image `apercu`), de 3 leviers et de 3 sentiments différents, la mieux notée
    conseillée. Chacune garde `texte`, `image`, `mecanisme`, et ajoute `ecran`, `levier` et `note` (la note du juge).
 6. **Le texte de la vidéo** commence par la phrase de l'accroche choisie, mot pour mot, puis son verrou ; le story-board
    (`texte[0]`) met à l'image 0 ce que dit `image`, et le montage écrit `ecran` à l'écran dès l'image 0.
@@ -142,7 +186,7 @@ mouvement) ; 6 accroches au moins, 3 leviers au moins, jugées pareil.
 
 ## 5. Ce qui est interdit, et pourquoi
 
-- **Les formules usées**, que le spectateur a entendues mille fois et qui disent « vidéo sans valeur » : bonjour, salut,
+- **Les formules usées** (un « attends… » de pote qui lance la phrase n'en est pas une ; « attends la fin » en est une), que le spectateur a entendues mille fois et qui disent « vidéo sans valeur » : bonjour, salut,
   bienvenue, aujourd'hui, dans cette vidéo, le saviez-vous, savais-tu, tu ne vas pas croire, attends la fin, reste jusqu'au
   bout, regarde bien, personne ne parle de ça, ce qu'on ne t'a jamais dit, incroyable mais vrai, voici, l'histoire de,
   il était une fois (sauf la première ligne d'un conte, et seulement si elle porte déjà la pépite), c'est fou, tu vas halluciner.
@@ -421,10 +465,15 @@ la voix le dit.
 **Les sujets libres** : cherche la pépite de la même façon (le détail vrai qui fait dire « non ?! »), et choisis le levier
 le plus naturel pour ce sujet et ce style.
 
-## 9. Le juge : ses 10 critères
+## 9. Le juge : le sentiment, puis ses 10 critères
 
 Le juge lit `accroches.json`, les accroches des autres vidéos de la chaîne, ses goûts et cette recette ; il ne fabrique rien.
-Pour chaque accroche, il donne 0, 0,5 ou 1 à chaque critère :
+**D'abord, le sentiment (point 0)** : à la place d'un spectateur pressé, il regarde l'image 0, lit le texte à l'écran,
+entend la phrase, et écrit ce qu'il a ressenti à la première seconde (`ressenti`). Il donne 1 seulement s'il a vraiment
+ressenti le sentiment annoncé, assez fort pour arrêter son pouce ; 0 s'il a seulement compris une information, si c'est
+une astuce qui ne fait rien ressentir, ou si le sentiment vient d'un autre sujet que la vidéo. **À 0, l'accroche a 0**, même
+bien tournée (`outils/juge_accroches.py` recalcule la note).
+Puis, pour chaque accroche, il donne 0, 0,5 ou 1 à chaque critère :
 1. **Claire** : comprise à la première écoute par un inconnu qui ne connaît ni la chaîne ni le sujet ; aucun mot d'initié,
    aucun « ça » ou « il » sans rien à quoi le rattacher, aucune devinette sur la phrase elle-même.
    **Elle part d'une chose que tout le monde a vue ou vécue, ou d'un fait étonnant dit en clair** (règle du propriétaire,
@@ -444,7 +493,8 @@ Pour chaque accroche, il donne 0, 0,5 ou 1 à chaque critère :
    (point 5), à aucun exemple d'une recette, ni aux titres des vidéos à succès de la carte (le sujet est le même, les mots
    jamais).
 9. **Le verrou** : la phrase de 2 à 5 s donne une deuxième raison de rester, sans répondre.
-10. **À voix haute** : 6 à 12 mots, d'un souffle, un mot fort en tête ou en fin, dans le ton de la chaîne et de sa voix.
+10. **À voix haute** : 6 à 12 mots, d'un souffle, un mot fort en tête ou en fin, dans le ton de la chaîne et de sa voix,
+   **dite comme un pote** (point 0) : une phrase de documentaire ou de texte écrit vaut au plus 0,5.
 La note est la somme, sur 10. **Une accroche qui n'a pas 1 aux critères 1 (claire) et 7 (vraie) a 0** : ni la clarté ni la
 vérité ne se négocient. Le juge est exigeant : 8, c'est une accroche qu'il arrêterait lui-même de faire défiler.
 

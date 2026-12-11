@@ -10,7 +10,8 @@ import { spawnSync } from "node:child_process";
 const KIT = path.resolve(import.meta.dirname, "../fabrique-videos/kit");
 const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
 const LEVIERS = ["curiosite", "orgueil", "toi", "renversement", "impossible", "enjeu", "fin_dabord", "frisson", "rire", "camp"];
-const ACC = LEVIERS.map((l, i) => ({ texte: `Ce lac du Cameroun a tué 1 700 personnes en une nuit, version ${i}.`, ecran: "1 700 morts, aucun bruit", image: "le lac au petit matin", verrou: "Et personne n'a rien entendu.", levier: l, mecanisme: "La fin d'abord" }));
+const SENTIMENTS = ["la_fin", "moi", "menti", "frisson"];
+const ACC = LEVIERS.map((l, i) => ({ texte: `Ce lac du Cameroun a tué 1 700 personnes en une nuit, version ${i}.`, ecran: "1 700 morts, aucun bruit", image: "le lac au petit matin", verrou: "Et personne n'a rien entendu.", levier: l, sentiment: SENTIMENTS[i % 4], mecanisme: "La fin d'abord" }));
 
 function essai(o: { texte: string; accroches?: object[] | null; notes?: number[] | null; changer?: boolean; faits?: object[]; style?: string }) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-acc-"));
@@ -56,6 +57,13 @@ describe("l'accroche avant la voix (outils/ecriture.py)", () => {
     const out = essai({ texte: "Ce lac du Cameroun a tué 1 700 personnes… et personne n'a rien entendu ! La suite de l'histoire.", accroches: A, notes: Array(10).fill(9) });
     expect(out).not.toContain("n’est aucune des accroches jugées");
   });
+  it("3.18 : une accroche sans sentiment, ou moins de 4 sentiments : à corriger", () => {
+    const sans = essai({ texte: BON, accroches: ACC.map((a, i) => (i === 2 ? { ...a, sentiment: undefined } : a)), notes: Array(10).fill(9) });
+    expect(sans).toContain("accroche 3 : « sentiment » manque");
+    const pareil = essai({ texte: BON, accroches: ACC.map((a) => ({ ...a, sentiment: "moi" })), notes: Array(10).fill(9) });
+    expect(pareil).toContain("1 sentiments différents : il en faut 4 au moins");
+    expect(essai({ texte: BON, notes: Array(10).fill(9) })).not.toContain("sentiment");
+  });
   it("moins de 10 accroches ou de 5 leviers : à corriger", () => {
     const out = essai({ texte: BON, accroches: ACC.slice(0, 4), notes: [9, 9, 9, 9] });
     expect(out).toContain("il en faut 10 au moins");
@@ -78,6 +86,11 @@ describe("le juge (outils/juge_accroches.py)", () => {
     expect(py("print(J.compter([0.5]+[1]*9))")).toBe("0.0");
     expect(py("print(J.compter([1]*6+[0.5]+[1]*3))")).toBe("0.0");
     expect(py("print(J.compter([1,1,0.5,1,1,1,1,1,0.5,1]))")).toBe("9.0");
+    // 3.18 : une accroche qui ne fait rien ressentir au juge a 0, même parfaite ; son rapport sans « sentiment » vaut 0
+    expect(py("print(J.compter([1]*10, 0))")).toBe("0.0");
+    expect(py("print(J.compter([1]*10, 1))")).toBe("10.0");
+    expect(py("print(J.compter([1]*10, None if False else 0.5))")).toBe("0.0");
+    expect(lire("outils/juge_accroches.py")).toContain("'note': compter(r.get('criteres') or [], r.get('sentiment', 0))");
   });
   it("passe par le serveur de Clap, réservé à ses outils", () => {
     const s = lire("app/serveur.mjs");
@@ -112,7 +125,7 @@ describe("la recette, les consignes, les jeux et la page", () => {
     const sujets = [...lire("recettes/categories.md").matchAll(/^\| `([a-z]+)` \| /gm)].map((m) => m[1]);
     expect(sujets.length).toBe(51);
     for (const s of sujets) expect(r, s).toContain("- `" + s + "` :");
-    expect(r).toContain("## 9. Le juge : ses 10 critères");
+    expect(r).toContain("## 9. Le juge : le sentiment, puis ses 10 critères");
     expect(r).toContain("**Une accroche qui n'a pas 1 aux critères 1 (claire) et 7 (vraie) a 0**");
   });
   it("les consignes envoient vers la recette et le juge", () => {
@@ -170,6 +183,18 @@ describe("les vidéos d'aide de chaque écran (3.12)", () => {
 });
 
 describe("3.18 : une accroche part d'une chose que tout le monde connaît (« ça veut rien dire et c'est pas commun »)", () => {
+  it("3.18 : le sentiment d'abord, dit comme un pote, dans la recette, le juge et les consignes", () => {
+    const r = lire("recettes/accroche.md");
+    expect(r).toContain("## 0. Le sentiment d'abord : ce qui arrête le pouce");
+    for (const x of ["`menti`", "`moi`", "`la_fin`", "`envie`", "`boulette`", "`sourire`"]) expect(r).toContain(x);
+    expect(r).toContain("**Dite comme un pote**");
+    expect(r).toContain("**Il reste sur le sujet de la vidéo**");
+    const j = lire("outils/juge_accroches.py");
+    expect(j).toContain("LE SENTIMENT D'ABORD");
+    expect(j).toContain("comme un pote qui raconte");
+    expect(j).toMatch(/"ressenti": "ce que j'ai ressenti à la première seconde/);
+    expect(lire("CLAUDE.md")).toContain("**Le sentiment d'abord** (règle du propriétaire, 3.18");
+  });
   it("le juge et la recette mettent 0 en clarté à une question sur un problème que seuls les connaisseurs ont vu", () => {
     expect(lire("outils/juge_accroches.py")).toMatch(/demande-toi d'abord si la plupart des gens ont déjà vu ou vécu ce dont elle parle/);
     expect(lire("outils/juge_accroches.py")).toMatch(/seuls les connaisseurs connaissent .* vaut 0/);
