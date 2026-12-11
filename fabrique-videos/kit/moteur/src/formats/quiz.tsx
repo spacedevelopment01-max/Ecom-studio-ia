@@ -12,7 +12,7 @@ type ImageFond = {image?: string; imageDuree?: number};
 // un nombre ne se coupe jamais en fin de ligne (« 7 / 000 m » à l'essai) : espaces insécables dans « 7 000 », « 3 s », « 12 % »
 const insecable = (s: string) => s.replace(/(\d) (?=\d{3}\b)/g, '$1\u00a0').replace(/(\d) (?=(?:%|m|km|s|ans?|€|°)\b|%)/g, '$1\u00a0');
 const FondQuiz: React.FC<{palette: string} & ImageFond> = ({palette, image, imageDuree}) =>
-	image ? <Media src={image} duree={imageDuree} assombrir={0.6} /> : <Fond palette={palette} />;
+	image ? <Media src={image} duree={imageDuree} assombrir={0.75} /> : <Fond palette={palette} />;   // 3.18 : le voile de Media est plus clair au milieu ; 0,75 garde les réponses aussi lisibles qu’avant
 
 const LETTRES = ['A', 'B', 'C', 'D'];
 /** une question à choix : les réponses arrivent, le compte à rebours tourne, puis la bonne s'allume */

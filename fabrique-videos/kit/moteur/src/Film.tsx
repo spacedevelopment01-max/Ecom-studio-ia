@@ -1,7 +1,7 @@
 // Le film : assemble les plans de la vidéo courante (src/courante/plans.tsx), la voix, les sous-titres mot par mot,
 // la musique et les bruitages (src/courante/config.json). Ce fichier ne change pas d'une vidéo à l'autre.
 import React, {useEffect, useState} from 'react';
-import {AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, delayRender, continueRender, interpolate, Easing, getInputProps} from 'remotion';
+import {AbsoluteFill, Audio, Img, Sequence, staticFile, useCurrentFrame, delayRender, continueRender, interpolate, Easing, getInputProps} from 'remotion';
 // 3.17 (essai « mary-celeste » : un bout de sous-titre collé sur la couverture) : la couverture se fait sans sous-titres
 export const COUVERTURE = Boolean(((typeof window === 'undefined' ? {} : getInputProps()) as {couverture?: boolean})?.couverture);
 import {PLANS} from './courante/plans';
@@ -13,7 +13,7 @@ import {ID, POLICE_TITRE} from './identite';
 const FPS = 30;
 /** entre 0,92 et 1,08, toujours la même pour un son à un moment donné (le rendu est le même à chaque fois) */
 const variation = (n: string, t: number) => { let h = 2166136261; for (const c of n + '@' + t.toFixed(2)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return 0.96 + ((h >>> 0) % 801) / 10000; };
-type Config = {duree: number; musique?: {fichier: string; volume: number} | null; sons: [number, string, number?, number?][]; sousTitres?: 'bas' | 'centre' | 'aucun'; sousTitresTaille?: 'grand' | 'petit'; serie?: {partie: number; total: number} | null};
+type Config = {duree: number; musique?: {fichier: string; volume: number} | null; sons: [number, string, number?, number?][]; sousTitres?: 'bas' | 'centre' | 'aucun'; sousTitresTaille?: 'grand' | 'petit'; serie?: {partie: number; total: number} | null; grain?: boolean};
 const C = config as unknown as Config;
 export const DUREE = Math.round(C.duree * FPS);
 const fr = (s: number) => Math.round(s * FPS);
@@ -133,6 +133,17 @@ const Partie: React.FC<{partie: number; total: number}> = ({partie, total}) => {
 	);
 };
 
+// Le grain (3.18, « améliore au maximum la qualité visuelle ») : un voile de grain très fin, différent à chaque image, posé
+// sur toute l'image sous les sous-titres. Il casse les « marches d'escalier » des dégradés sombres (vignettes, ciels, fonds
+// de nuit) que la compression de TikTok et d'Instagram fait apparaître, et donne la matière d'une vraie image filmée.
+// L'image est plus grande que l'écran et glisse d'une image à l'autre (jamais un bord visible). Pas sur une illusion
+// d'optique (outils/rendu.py écrit "grain": false), dont les motifs fins doivent rester purs.
+export const GRAIN = 0.075;
+const Grain: React.FC = () => {
+	const f = useCurrentFrame(), h = Math.imul(f + 1, 2654435761) >>> 0;
+	return <Img src={staticFile('grain.jpg')} style={{position: 'absolute', left: -(h % 190), top: -((h >>> 9) % 120), width: 1280, height: 2048, maxWidth: 'none', mixBlendMode: 'overlay', opacity: GRAIN, pointerEvents: 'none'}} />;
+};
+
 export const Film: React.FC = () => {
 	const [h] = useState(() => delayRender('police'));
 	useEffect(() => {
@@ -153,6 +164,7 @@ export const Film: React.FC = () => {
 					<P />
 				</Sequence>
 			))}
+			{C.grain !== false && <Grain />}
 			{MODE !== 'aucun' && !COUVERTURE && <SousTitres />}
 			{C.serie && C.serie.total > 1 && <Partie partie={C.serie.partie} total={C.serie.total} />}
 			<Audio src={staticFile('courante/voix.wav')} />

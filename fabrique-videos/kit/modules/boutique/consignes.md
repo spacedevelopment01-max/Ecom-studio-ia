@@ -105,7 +105,7 @@ Les 3 accroches ne se ressemblent pas : trois constructions, trois premières ph
 
 ## 5. Monter
 
-- Imports : `../modules/boutique` (Decor, PolicesMarque, Titre, Grand, Nombre, Photo, Puces, Tampon, Telephone, Ordinateur,
+- Imports : `../modules/boutique` (Decor, PolicesMarque, Titre, Grand, Nombre, Photo, Vitrine, Puces, Tampon, Telephone, Ordinateur,
   Loupe, Fin, SousTitres, marque, themeBh, papierMarque, vient), `../formats` (PlanBh, Bonhomme, PictoBh, BulleBh, OnomatopeeBh, CocheBh,
   EntoureBh, Compteur, AvantApres, IntroClassement, Place, MemeDeuxCases…) et `../formats/trait` (Fleche, Trace).
 - **La marque** : `const M = marque({...})` d'après `couleurs.json` (le fond du site, la couleur de ses boutons en
@@ -120,7 +120,13 @@ Les 3 accroches ne se ressemblent pas : trois constructions, trois premières ph
 - **Répartition** : au moins la moitié des plans sont des scènes construites (dessins, formats, produits en grand). Le site
   filmé (`Telephone` avec `page-entiere.jpg`, `Loupe`, `Ordinateur`) sert à **2 plans au plus** : « c'est ici » et une vraie
   démonstration. Pour la `Loupe`, la position d'une partie dans la page est la hauteur écrite dans `lecture.md`.
-- Les photos des produits restent entières : jamais déformées, jamais coupées au milieu du produit.
+- Les photos des produits restent entières : jamais déformées, jamais coupées au milieu du produit (`<Photo … entier />` :
+  le produit entier, posé sur un fond flou de sa propre photo, quand son cadre ne va pas à la carte).
+- **Le produit en studio** (depuis 3.18) : `<Vitrine m={M} src=… legende=… />` pose le vrai produit sur un socle éclairé à
+  la couleur de la marque, avec son ombre et son reflet, comme une photo de catalogue haut de gamme. Un produit sur fond
+  blanc ou uni se détoure d'abord (`python3 outils/autocollant.py photo <fichier> <dossier> --id <id>`, gratuit) et se pose
+  avec `detoure` ; sinon la photo est posée en cadre sur le socle. C'est la meilleure image pour « ce que c'est » et pour
+  l'arrivée du produit dans « le problème, puis la solution » : au moins un plan `Vitrine` par pub qui vend un objet.
 - **La première image est déjà forte** (`t0={-1}` sur les éléments du premier plan) et l'accroche y est écrite en très grand. Une scène, une idée : un plan par
   phrase, ou presque.
 - **La fin** : `Fin` (bouton « Commente « JE VEUX » », bulle de commentaire ; `icone="fleche"` pour un lien) avec le logo (`images/logo-detoure.png`, le logo du site sans son fond ; sinon `images/logo.*` s'il

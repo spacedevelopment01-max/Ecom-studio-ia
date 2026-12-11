@@ -11,7 +11,7 @@ export const IntroClassement: React.FC<{titre: string; sous?: string; palette?: 
 	const t = useT(), k = ressort(t, -0.4), k2 = ressort(t, 0.1);
 	return (
 		<AbsoluteFill>
-			{image ? <Media src={image} duree={imageDuree} assombrir={0.6} /> : <Fond palette={palette} />}
+			{image ? <Media src={image} duree={imageDuree} assombrir={0.48} /> : <Fond palette={palette} />}
 			<AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', fontFamily: INTER, textAlign: 'center', textWrap: 'balance'} as React.CSSProperties}>
 				<div style={{fontWeight: 900, fontSize: 300, lineHeight: 0.9, color: ACCENT, transform: `scale(${k}) rotate(${(1 - k) * -8}deg)`, textShadow: '0 16px 0 rgba(0,0,0,.35)'}}>TOP 5</div>
 				<div style={{marginTop: 30, width: 860, fontWeight: 900, fontSize: 78, lineHeight: 1.1, color: '#fff', opacity: Math.max(0.85, k2), transform: `translateY(${(1 - k2) * 40}px)`}}>{titre}</div>

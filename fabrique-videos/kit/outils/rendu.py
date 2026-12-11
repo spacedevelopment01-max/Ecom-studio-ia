@@ -119,8 +119,18 @@ def preparer_moteur(D):
     except Exception: rg = {}
     nv = {**{'musique': 1, 'bruitages': 1}, **rg, **(cfg.get('niveaux') or {})}
     cfg['niveaux'] = {k: max(0.0, min(1.5, float(nv[k]))) if isinstance(nv[k], (int, float)) else 1 for k in ('musique', 'bruitages')}
+    # 3.18 : le grain fin de toute l'image (moteur/src/Film.tsx), jamais sur une illusion d'optique (ses motifs fins restent purs)
+    try: cfg['grain'] = 'formats/illusion' not in (D / 'plans.tsx').read_text(encoding='utf-8')
+    except Exception: cfg['grain'] = True
     (C / 'config.json').write_text(json.dumps(cfg, ensure_ascii=False), encoding='utf-8')
     return cfg
+
+# 3.18 (« améliore au maximum la qualité visuelle ») : le rendu final. Les images passent du navigateur à l'encodeur en JPEG
+# presque sans perte (95 au lieu de 80 : plus de halo autour des lettres ni de taches dans les dégradés), les couleurs sont
+# marquées comme celles d'une vidéo HD (BT.709 : les téléphones les montrent telles qu'on les a dessinées, sans rouge ni vert
+# décalés) et l'encodeur prend plus de soin à qualité égale (preset « slow » : des détails plus fins pour le même poids). Les
+# réseaux recompressent la vidéo : plus elle arrive propre, plus elle reste belle après.
+FINITION = ['--crf=17', '--jpeg-quality=95', '--color-space=bt709', '--x264-preset=slow']
 
 def main():
     if len(sys.argv) < 2: print(__doc__); sys.exit(1)
@@ -168,7 +178,7 @@ def main():
         run(*rem, 'render', 'src/index.ts', 'Video', V, *nav, *rythme, '--scale=0.5', '--log=error', cwd=M)
     else:
         brut = D / 'brut.mp4'; V = D / 'video.mp4'
-        run(*rem, 'render', 'src/index.ts', 'Video', brut, *nav, *rythme, '--crf=18', '--log=error', cwd=M)
+        run(*rem, 'render', 'src/index.ts', 'Video', brut, *nav, *rythme, *FINITION, '--log=error', cwd=M)
         # 2.94 : la vidéo d'avant n'est remplacée que par une vidéo complète (un disque plein en route la gardait abîmée)
         neuve = D / 'video.nouvelle.mp4'
         try: run(ffmpeg, '-v', 'error', '-y', '-i', brut, '-c:v', 'copy', '-af', niveau_final(ffmpeg, brut, float(cfg.get('sonie', -14.0))), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', neuve)

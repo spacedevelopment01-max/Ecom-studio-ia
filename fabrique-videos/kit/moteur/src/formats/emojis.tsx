@@ -177,7 +177,9 @@ export const Devinette: React.FC<{emojis: string[]; reponse: string; categorie: 
 				<div style={{position: 'absolute', top: 1255 + dy, width: 960, textAlign: 'center'}}>
 					{!apres ? (
 						<span style={{display: 'inline-block', background: encre, color: '#fff', fontWeight: 800, fontSize: 44, padding: '14px 34px', borderRadius: 999,
-							opacity: entre(t, compteA + 0.1, compteA + 0.4), transform: `scale(${1 + 0.04 * Math.sin(t * 8)})`}}>{appel}</span>
+							// 3.18 (audit : le sous-titre de la question se posait sur ce bouton) : il arrive après le dernier mot dit, une fois
+							// les sous-titres partis (ils restent 0,6 s au plus après le dernier mot, moteur/src/Film.tsx)
+							opacity: entre(t, compteA + 0.65, compteA + 0.95), transform: `scale(${1 + 0.04 * Math.sin(t * 8)})`}}>{appel}</span>
 					) : null}
 				</div>
 			</AbsoluteFill>

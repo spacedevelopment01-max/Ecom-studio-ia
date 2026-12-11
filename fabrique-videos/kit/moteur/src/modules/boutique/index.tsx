@@ -74,6 +74,8 @@ export const Decor: React.FC<{m: Marque; lumiere?: [number, number]}> = ({m, lum
 			<PolicesMarque m={m} />
 			<AbsoluteFill style={{backgroundImage: `linear-gradient(${c} 1px, transparent 1px), linear-gradient(90deg, ${c} 1px, transparent 1px)`, backgroundSize: '90px 90px', backgroundPosition: `0 ${(t * 8) % 90}px`, maskImage: 'radial-gradient(85% 65% at 50% 40%, #000 30%, transparent 100%)'}} />
 			<div style={{position: 'absolute', left: '50%', top: '38%', width: 900, height: 900, marginLeft: -450, marginTop: -450, borderRadius: 999, background: `radial-gradient(closest-side, ${m.accent}22, transparent)`, transform: `scale(${1 + 0.05 * Math.sin(t * 1.3)})`}} />
+			{/* 3.18 : une vignette douce sur les bords (de la profondeur, l'œil revient au centre) */}
+			<AbsoluteFill style={{background: `radial-gradient(130% 85% at 50% 42%, transparent 55%, ${clair(m.fond) ? 'rgba(0,0,0,.10)' : 'rgba(0,0,0,.45)'} 100%)`}} />
 		</AbsoluteFill>
 	);
 };
@@ -168,15 +170,67 @@ export const Loupe: React.FC<{m: Marque; src: string; A: Cam; B?: Cam; C?: Cam; 
 	);
 };
 
-/** une image du site (produit, photo) en grande carte qui respire */
-export const Photo: React.FC<{src: string; video?: boolean; depuis?: number; x?: number; y?: number; l?: number; h?: number; t0?: number; legende?: string; m?: Marque; cadrage?: string}> = ({src: s, video, depuis = 0, x = 90, y = 360, l = 900, h = 900, t0 = 0, legende, m, cadrage = 'center'}) => {
+const ETALONNAGE = 'saturate(1.1) contrast(1.05)';   // 3.18 : les photos du site un peu plus vivantes, sans les dénaturer
+/** une image du site (produit, photo) en grande carte qui respire.
+ *  entier (3.18) : le produit se voit en entier, jamais coupé ni déformé (objectFit contain), posé sur un fond flou de la même
+ *  photo : à prendre pour toute photo de produit dont le cadre ne va pas à la carte (« les photos des produits restent entières »). */
+export const Photo: React.FC<{src: string; video?: boolean; depuis?: number; x?: number; y?: number; l?: number; h?: number; t0?: number; legende?: string; m?: Marque; cadrage?: string; entier?: boolean}> = ({src: s, video, depuis = 0, x = 90, y = 360, l = 900, h = 900, t0 = 0, legende, m, cadrage = 'center', entier}) => {
 	const t = useT(), a = vient(t, t0, 0.45), z = 1.04 + 0.06 * cl((t - t0) / 6);
 	return (
-		<div style={{position: 'absolute', left: x, top: y, width: l, height: h, borderRadius: 34, overflow: 'hidden', boxShadow: '0 50px 110px -30px rgba(0,0,0,.85)', opacity: cl(a * 1.5), transform: `translateY(${(1 - a) * 60}px)`}}>
-			{video ? <OffthreadVideo src={src(s)} muted startFrom={Math.round(depuis * FPS)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: cadrage}} />
-				: <Img src={src(s)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: cadrage, transform: `scale(${z})`}} />}
+		<div style={{position: 'absolute', left: x, top: y, width: l, height: h, borderRadius: 34, overflow: 'hidden', boxShadow: '0 50px 110px -30px rgba(0,0,0,.85), 0 0 0 1.5px rgba(255,255,255,.10) inset', opacity: cl(a * 1.5), transform: `translateY(${(1 - a) * 60}px)`}}>
+			{entier && !video ? <>
+				<Img src={src(s)} style={{position: 'absolute', inset: -40, width: l + 80, height: h + 80, objectFit: 'cover', filter: 'blur(36px) saturate(1.2) brightness(.75)'}} />
+				<Img src={src(s)} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', transform: `scale(${0.96 + 0.04 * cl((t - t0) / 6)})`, filter: `${ETALONNAGE} drop-shadow(0 30px 40px rgba(0,0,0,.45))`}} />
+			</> : video ? <OffthreadVideo src={src(s)} muted startFrom={Math.round(depuis * FPS)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: cadrage, filter: ETALONNAGE}} />
+				: <Img src={src(s)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: cadrage, transform: `scale(${z})`, filter: ETALONNAGE}} />}
+			{/* un reflet de vitre très léger : la carte a l'air d'un objet, pas d'un rectangle collé */}
+			<div style={{position: 'absolute', inset: 0, background: 'linear-gradient(125deg, rgba(255,255,255,.12) 0%, transparent 30%)', pointerEvents: 'none'}} />
 			{legende && m ? <div style={{position: 'absolute', left: 24, bottom: 24, padding: '12px 24px', borderRadius: 999, background: m.accent, color: m.surAccent, font: `800 38px '${m.titres}'`}}>{legende}</div> : null}
 		</div>
+	);
+};
+
+/** 3.18 : le produit en studio, comme une photo de catalogue haut de gamme : posé sur un socle, sous une lumière à la couleur
+ *  de la marque, avec son ombre et son reflet, qui tourne doucement. src = la photo du produit : détourée (png sans fond,
+ *  detoure = true) elle se pose sur le socle ; sinon, elle y est posée en cadre. x, y = le milieu du socle ; l = la largeur
+ *  du produit. legende = un mot fort sous le socle (le nom du produit, jamais un prix), au-dessus des sous-titres (y ≤ 1120). */
+export const Vitrine: React.FC<{m: Marque; src: string; detoure?: boolean; x?: number; y?: number; l?: number; t0?: number; legende?: string}> = ({m, src: s, detoure, x = 540, y = 1090, l = 620, t0 = 0, legende}) => {
+	const t = useT(), a = vient(t, t0, 0.6), b = vient(t, t0 + 0.2, 0.5), flotte = Math.sin((t - t0) * 1.6) * 8, tourne = Math.sin((t - t0) * 0.7) * 4;
+	const hp = l * 1.05, W = l * 1.3, E = W * 0.17, H = 70, nuit = !clair(m.fond);
+	const haut = melange(m.fond2, '#ffffff', nuit ? 0.22 : 0.6), bord = melange(m.fond2, '#000000', nuit ? 0.35 : 0.12), cote = melange(m.fond2, '#000000', nuit ? 0.55 : 0.25);
+	const produit = detoure
+		? <Img src={src(s)} style={{width: l, height: hp, objectFit: 'contain', objectPosition: '50% 100%', filter: `${ETALONNAGE} drop-shadow(0 22px 26px rgba(0,0,0,.45))`}} />
+		: <div style={{width: l, height: hp, borderRadius: 30, overflow: 'hidden', background: '#fff', boxShadow: '0 40px 80px -20px rgba(0,0,0,.7), 0 0 0 2px rgba(255,255,255,.18) inset'}}><Img src={src(s)} style={{width: '100%', height: '100%', objectFit: 'contain', filter: ETALONNAGE}} /></div>;
+	return (
+		<>
+			{/* la lumière du studio : un faisceau doux qui tombe d'en haut sur le socle, et une flaque de lumière à la couleur de la marque */}
+			<div style={{position: 'absolute', left: x - W * 0.75, top: y - hp * 1.6, width: W * 1.5, height: hp * 1.6 + E, opacity: a * (nuit ? 1 : 0.7), pointerEvents: 'none',
+				clipPath: 'polygon(38% 0, 62% 0, 100% 100%, 0 100%)', filter: 'blur(18px)',
+				background: `linear-gradient(180deg, transparent 0%, ${nuit ? 'rgba(255,255,255,.09)' : 'rgba(255,255,255,.55)'} 45%, ${nuit ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.7)'} 100%)`}} />
+			<div style={{position: 'absolute', left: x - W, top: y - E * 2, width: W * 2, height: E * 4, borderRadius: '50%', background: `radial-gradient(closest-side, ${m.accent}44, transparent)`, opacity: b, pointerEvents: 'none'}} />
+			{/* le socle : un cylindre éclairé (dessus clair, côté dans l'ombre), son liseré à la couleur de la marque, son ombre au sol */}
+			<svg width={W + 120} height={E + H + 80} viewBox={`${-60} ${-E / 2 - 10} ${W + 120} ${E + H + 80}`} style={{position: 'absolute', left: x - W / 2 - 60, top: y - E / 2 - 10, opacity: b, transform: `translateY(${(1 - b) * 40}px)`, overflow: 'visible'}}>
+				<defs>
+					<linearGradient id="vitrine-cote" x1="0" x2="1"><stop offset="0" stopColor={cote} /><stop offset="0.45" stopColor={bord} /><stop offset="0.55" stopColor={bord} /><stop offset="1" stopColor={cote} /></linearGradient>
+					<radialGradient id="vitrine-dessus" cx="0.5" cy="0.4" r="0.6"><stop offset="0" stopColor={melange(haut, '#ffffff', 0.25)} /><stop offset="1" stopColor={haut} /></radialGradient>
+					<filter id="vitrine-ombre"><feGaussianBlur stdDeviation="14" /></filter>
+				</defs>
+				<ellipse cx={W / 2} cy={E / 2 + H + 18} rx={W * 0.56} ry={E * 0.55} fill="rgba(0,0,0,.5)" filter="url(#vitrine-ombre)" />
+				<path d={`M0 ${E / 2} L0 ${E / 2 + H} A${W / 2} ${E / 2} 0 0 0 ${W} ${E / 2 + H} L${W} ${E / 2} Z`} fill="url(#vitrine-cote)" />
+				<ellipse cx={W / 2} cy={E / 2} rx={W / 2} ry={E / 2} fill="url(#vitrine-dessus)" />
+				<ellipse cx={W / 2} cy={E / 2} rx={W / 2 - 2} ry={E / 2 - 2} fill="none" stroke={m.accent} strokeOpacity={0.75} strokeWidth={4} />
+			</svg>
+			{/* le produit, qui flotte et tourne à peine, et son reflet sur le dessus du socle */}
+			<div style={{position: 'absolute', left: x - l / 2, top: y - hp + E * 0.32, width: l, height: hp, opacity: cl(a * 1.4), transform: `translateY(${(1 - a) * 120}px) scale(${0.85 + 0.15 * sortie(a)})`, transformOrigin: '50% 100%'}}>
+				<div style={{transform: `perspective(1400px) rotateY(${tourne}deg) translateY(${flotte - 6}px)`}}>{produit}</div>
+			</div>
+			<div style={{position: 'absolute', left: x - l / 2, top: y + E * 0.32, width: l, height: E * 0.5, overflow: 'hidden', opacity: a * 0.25, pointerEvents: 'none', WebkitMaskImage: 'linear-gradient(180deg, #000, transparent)', maskImage: 'linear-gradient(180deg, #000, transparent)'}}>
+				<div style={{transform: `scaleY(-1) perspective(1400px) rotateY(${tourne}deg)`, transformOrigin: '50% 0', marginTop: hp}}>{produit}</div>
+			</div>
+			{legende ? <div style={{position: 'absolute', left: 0, right: 0, top: y + E / 2 + H + 74, textAlign: 'center', opacity: vient(t, t0 + 0.5, 0.35), transform: `translateY(${(1 - vient(t, t0 + 0.5, 0.35)) * 20}px)`}}>
+				<span style={{display: 'inline-block', padding: '12px 30px', borderRadius: 999, background: m.accent, color: m.surAccent, font: `800 44px '${m.titres}'`, letterSpacing: '-0.01em', boxShadow: `0 16px 50px -10px ${m.accent}99`}}>{legende}</span>
+			</div> : null}
+		</>
 	);
 };
 

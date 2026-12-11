@@ -147,7 +147,7 @@ describe("Après les vidéos d'essai jugées", () => {
   });
   it("quiz : une vraie image derrière chaque question, jamais la réponse", () => {
     const q = lire("moteur/src/formats/quiz.tsx");
-    expect(q).toContain("image ? <Media src={image} duree={imageDuree} assombrir={0.6} />");
+    expect(q).toContain("image ? <Media src={image} duree={imageDuree} assombrir={0.75} />");   // 3.18 : voile de Media plus clair au milieu
     expect((q.match(/<FondQuiz palette=\{palette\} image=\{image\}/g) || []).length).toBe(3);
     expect(lire("recettes/styles.md")).toContain("**le sujet de la\n  question, jamais sa réponse**");
     expect(q).toContain("{insecable(question)}");
@@ -226,7 +226,7 @@ describe("Après l'essai « Top 5 »", () => {
   it("l'ouverture du Top est pleine dès la première image, avec une image de son sujet, et le rang sous la zone cachée", () => {
     const c = lire("moteur/src/formats/classement.tsx");
     expect(c).toContain("k = ressort(t, -0.4)");
-    expect(c).toContain("image ? <Media src={image} duree={imageDuree} assombrir={0.6} /> : <Fond palette={palette} />");
+    expect(c).toContain("image ? <Media src={image} duree={imageDuree} assombrir={0.48} /> : <Fond palette={palette} />");   // 3.18 : moins sombre
     expect(c).toContain("paddingTop: 190");
     expect(c).not.toContain("paddingTop: 120");
     expect(lire("recettes/styles.md")).toContain("**Le sujet du\n  classement est écrit à l'écran dès 0 s**");

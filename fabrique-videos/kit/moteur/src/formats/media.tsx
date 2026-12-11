@@ -7,12 +7,15 @@ import {AbsoluteFill, Img, Loop, OffthreadVideo} from 'remotion';
 import {media, useT, entre, INTER, Etiquette, ressort} from './base';
 
 type Mouvement = 'avant' | 'arriere' | 'gauche' | 'droite' | 'fixe';
+export const ETALONNAGE = 'saturate(1.12) contrast(1.06)';
 export const Media: React.FC<{src: string; mouvement?: Mouvement; assombrir?: number; flou?: number; depart?: number; duree?: number}> = ({src, mouvement = 'avant', assombrir = 0.25, flou = 0, depart = 0, duree}) => {
 	const t = useT();
 	const video = /\.(mp4|webm|mov)$/i.test(src);
 	const z = mouvement === 'avant' ? 1.06 + t * 0.018 : mouvement === 'arriere' ? 1.22 - t * 0.018 : 1.12;
 	const x = mouvement === 'gauche' ? -t * 9 : mouvement === 'droite' ? t * 9 : 0;
-	const style: React.CSSProperties = {width: '100%', height: '100%', objectFit: 'cover', transform: video ? undefined : `scale(${z}) translateX(${x}px)`, filter: flou ? `blur(${flou}px)` : undefined};
+	// 3.18 (« améliore au maximum la qualité visuelle ») : un étalonnage léger, comme au cinéma : les photos et vidéos libres de
+	// droits sortent souvent ternes ; un peu plus de couleur et de contraste les rend vivantes sans les dénaturer
+	const style: React.CSSProperties = {width: '100%', height: '100%', objectFit: 'cover', transform: video ? undefined : `scale(${z}) translateX(${x}px)`, filter: `${flou ? `blur(${flou}px) ` : ''}${ETALONNAGE}`};
 	return (
 		<AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
 			{video ? (() => {
@@ -20,7 +23,10 @@ export const Media: React.FC<{src: string; mouvement?: Mouvement; assombrir?: nu
 				const boucle = duree ? Math.floor((duree - depart) * 30) - 1 : 0;
 				return boucle >= 30 ? <Loop durationInFrames={boucle}>{film}</Loop> : film;
 			})() : <Img src={media(src)} style={style} />}
-			<AbsoluteFill style={{background: `linear-gradient(180deg, rgba(0,0,0,${assombrir + 0.25}) 0%, rgba(0,0,0,${assombrir * 0.4}) 35%, rgba(0,0,0,${assombrir * 0.4}) 60%, rgba(0,0,0,${assombrir + 0.35}) 100%)`}} />
+			{/* 3.18 : le haut et le bas restent sombres (les titres et les sous-titres s'y lisent), le milieu reste plus clair qu'avant
+			    (l'image du sujet ne paraît plus boueuse), et une vignette ramène l'œil au centre */}
+			<AbsoluteFill style={{background: `linear-gradient(180deg, rgba(0,0,0,${Math.min(0.85, assombrir + 0.25)}) 0%, rgba(0,0,0,${assombrir * 0.25}) 32%, rgba(0,0,0,${assombrir * 0.25}) 58%, rgba(0,0,0,${Math.min(0.9, assombrir + 0.35)}) 100%)`}} />
+			<AbsoluteFill style={{background: 'radial-gradient(120% 80% at 50% 45%, transparent 55%, rgba(0,0,0,.35) 100%)'}} />
 		</AbsoluteFill>
 	);
 };
