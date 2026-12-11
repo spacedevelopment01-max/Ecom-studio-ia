@@ -48,7 +48,9 @@ describe("chaque son reste dans son plan", () => {
     // (le son est tiré au hasard parmi les meilleurs : la durée n'est écrite que quand il faut le couper)
     const banque = JSON.parse(execFileSync("python3", ["-c", "import json,sys; sys.path.insert(0,'outils'); import bruitages as b; print(json.dumps({x['fichier']: x.get('duree') for x in b.catalogue()}))"], { cwd: KIT, encoding: "utf8" }));
     const du = cfg.sons[0][3] ?? Number(banque[cfg.sons[0][1]] ?? 0.5) * 1.05;
-    expect(du).toBeLessThanOrEqual(2.3 + 0.3 - 1.6 + 1e-9);
+    // (3.18 : un fichier qui commence par un petit silence part d'autant plus tôt, sa fin ne bouge pas)
+    expect(cfg.sons[0][0]).toBeGreaterThanOrEqual(0);
+    expect(cfg.sons[0][0] + du).toBeLessThanOrEqual(2.3 + 0.3 + 1e-9);
   });
   it("sans changement d'image, le son se pose comme avant, dans le blanc après les mots", () => {
     const { r } = video([{ situation: "porte-claque", sur: "porte claque" }], [[0, 20]], MOTS);

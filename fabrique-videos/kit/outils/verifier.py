@@ -331,7 +331,8 @@ def verifier_bruitages(d, style, P):
         if n.startswith('bruitages/'):
             cat = n.split('/')[1]
             if n not in cat_ok: P.append({'gravite': 'bloquant', 'quoi': f'bruitage retiré de la banque (il ne correspondait pas à sa catégorie) : {n} ; choisis-en un autre avec outils/bruitages.py', 'moment': mmss(t)}); continue
-            if v / BR.egal_joue(n, float(s[3]) if len(s) > 3 and s[3] else None) > volume_max(cat) + 1e-6: P.append({'gravite': 'a_corriger', 'quoi': f'bruitage trop fort ({n}, volume {v:g}) : {volume_max(cat):g} au plus pour un son « {cat} », il doit rester sous la voix', 'moment': mmss(t)})
+            # (1 % de marge : le volume est écrit arrondi à 3 chiffres)
+            if v / BR.egal_joue(n, float(s[3]) if len(s) > 3 and s[3] else None) > volume_max(cat) * 1.01: P.append({'gravite': 'a_corriger', 'quoi': f'bruitage trop fort ({n}, volume {v:g}) : {volume_max(cat):g} au plus pour un son « {cat} », il doit rester sous la voix', 'moment': mmss(t)})
             if cat in AMBIANCES and len(s) > 3 and s[3] and float(s[3]) > 3: continue
         elif v > 0.45: P.append({'gravite': 'a_corriger', 'quoi': f'bruitage « {n} » trop fort (volume {v:g}, 0,45 au plus)', 'moment': mmss(t)})
         ponctuels.append((t, n))

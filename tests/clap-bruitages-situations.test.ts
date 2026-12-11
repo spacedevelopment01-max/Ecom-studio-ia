@@ -110,6 +110,16 @@ describe("3.18 : tous les sons à la même force ressentie (« ils doivent pas t
     expect(lire("vendeur/banque_reelle.py")).toMatch(/BR\.force\(y, SR\)/);
     expect(C.filter((x: { egal?: number }) => typeof x.egal === "number").length).toBeGreaterThan(500);
   });
+  it("un fichier qui commence par un petit silence part d'autant plus tôt : le bruit tombe pile sur l'image", () => {
+    const [a, b] = py(`print(json.dumps([B.attaque('bruitages/porte-claque/porte-claque-1.mp3'), B.attaque('bruitages/verre-brise/verre-brise-2.mp3')]))`);
+    expect(a).toBeGreaterThan(0.1);
+    expect(a).toBeLessThanOrEqual(0.3);
+    expect(b).toBeLessThan(0.05);
+    const s = lire("outils/bruitages.py");
+    expect(s).toMatch(/av = round\(min\(attaque\(p\['son'\]\), max\(0\.0, t0 - deb\)\), 2\)/);
+    expect(s).toMatch(/if p\['type'\] != 'ambiance':/);
+    expect(lire("outils/verifier.py")).toMatch(/> volume_max\(cat\) \* 1\.01:/);
+  });
   it("l'hélicoptère qu'on voit est un son d'action, pas une ambiance de fond", () => {
     const h = S.find((s: { id: string }) => s.id === "helicoptere-loin");
     expect(h.type).toBe("action");

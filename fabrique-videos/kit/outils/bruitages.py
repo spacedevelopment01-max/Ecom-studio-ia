@@ -76,6 +76,27 @@ def force(y, sr=22050):
     db = 20 * np.log10(e); actif = db[db > db.max() - 20]
     return float(20 * np.log10(np.sqrt((10 ** (actif / 10)).mean())))
 
+_ATTAQUE = {}
+def attaque(fichier):
+    """le temps (secondes, 0,3 au plus) entre le début du fichier et le moment où son bruit arrive vraiment (le premier
+    instant à 30 % de sa force la plus haute) : certains fichiers commencent par un petit silence, qui ferait arriver le choc
+    après l'image ; la pose le joue donc d'autant plus tôt"""
+    if fichier in _ATTAQUE: return _ATTAQUE[fichier]
+    a = 0.0
+    try:
+        import numpy as np, tempfile, wave
+        tmp = pathlib.Path(tempfile.mkstemp(suffix='.wav')[1])
+        try:
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(BANQUE.parent / fichier), '-t', '3', '-ac', '1', '-ar', '22050',
+                            '-c:a', 'pcm_s16le', str(tmp)], check=True, capture_output=True)
+            with wave.open(str(tmp)) as w: y = np.frombuffer(w.readframes(w.getnframes()), np.int16) / 32768.0
+        finally: tmp.unlink(missing_ok=True)
+        h = 220
+        e = np.sqrt((y[:len(y) // h * h].reshape(-1, h) ** 2).mean(1)) if len(y) >= h else np.array([0.0])
+        if e.max() > 0: a = min(0.3, float(np.argmax(e >= 0.3 * e.max())) * h / 22050)
+    except Exception: pass
+    _ATTAQUE[fichier] = round(a, 2); return _ATTAQUE[fichier]
+
 _CRETE = {}
 def vol_permis(fichier, du=None):
     """le volume le plus haut permis pour la partie jouée de ce son : au-delà de 1 pour un fichier enregistré trop bas (le moteur
@@ -275,6 +296,12 @@ def placer(d, compte=None):
             t0 = round(p['t'] + k * e, 2)
             if p['fin_plan'] is not None and k and t0 > p['fin_plan'] - 0.1: break
             du = p['duree'] if p['duree'] is None or p['fin_plan'] is None else round(min(p['duree'], max(0.3, p['fin_plan'] + 0.3 - t0)), 2)
+            # le bruit tombe pile sur l'image : un fichier qui commence par un petit silence part d'autant plus tôt (jamais avant le
+            # début de son plan), et dure d'autant plus (sa fin ne bouge pas)
+            if p['type'] != 'ambiance':
+                deb = next((a for a, b in plans if a - 0.05 <= t0 < b), 0.0)
+                av = round(min(attaque(p['son']), max(0.0, t0 - deb)), 2)
+                if av >= 0.03: t0 = round(t0 - av, 2); du = round(du + av, 2) if du is not None else None
             joues.append([t0, p['son'], round(min(vol_permis(p['son'], du), p['vol'] * egal_joue(p['son'], du)), 3)] + ([du] if du is not None or p['nplans'] > 1 else []) + ([p['nplans']] if p['nplans'] > 1 else []))
     cfg['sons'] = sorted(anciens + joues, key=lambda s: float(s[0]))
     (d / 'config.json').write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding='utf-8')
