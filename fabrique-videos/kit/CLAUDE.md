@@ -186,7 +186,7 @@ une chaîne de cuisine), mets-le dans `categorie` et dis-le en une phrase dans l
 
 Une vidéo n'est pas forcément un dessin animé : chaque vidéo a un `style` (dessin, reel, quiz, histoire_ecran, sms, vraifaux,
 top, chiffres, carte, avantapres, expression, pov, bonhommes, astuce, etsi, peur, emojis, preferes, duel, echappe, course,
-fondhypnotique, illusion, presentateur, intrus, objets, dessinvie, miniserie, chaquepays, cheztoi, dossier, decoupe). Le compte peut préférer certains styles (`styles` dans son état) :
+fondhypnotique, illusion, presentateur, intrus, objets, dessinvie, miniserie, chaquepays, cheztoi, dossier, decoupe, lepourquoi). Le compte peut préférer certains styles (`styles` dans son état) :
 propose surtout ceux-là. Chaque idée et chaque entrée du plan porte son `style`. Les formats sont prêts dans
 `moteur/src/formats/` (exemple complet : `exemples/styles/vitrine.tsx`) ; les vraies images viennent de `outils/medias.py`
 (Pixabay, gratuit, clé rangée par la page dans `donnees/cle-pixabay.txt` ; et, pour une histoire vraie, les images
@@ -236,6 +236,14 @@ anciennes du domaine public ; jamais une photo de produit, de gâteau ou de plat
 coupé de plus en plus finement manche après manche, qui s'effondre en milliers de cubes comptés ; sans voix, sans sujet,
 image et son calculés par `outils/physique/decoupe.py` (il écrit tout, `plans.tsx` compris : n'écris rien à la main). Ses 3
 accroches sont 3 objets différents (`--apercu`). Lis `recettes/styles/decoupe.md` avant d'en faire une.
+
+**Le pourquoi du quotidien** (`lepourquoi`, depuis 3.18), inclus dans Créateur et Pilote : une chose que tout le monde a,
+vit ou connaît sans savoir pourquoi (la paupière qui saute, les doigts fripés dans le bain), expliquée étape par étape. Un
+visage rond dessiné la vit, un titre fixe en haut pose la question de la première à la dernière image avec une barre qui
+avance, des étiquettes de partie, des tuiles d'icônes, une chaîne de causes et une loupe montrent la réponse ; aucune clé
+Pixabay ; `"sousTitres": "bas"`. Chaque explication est vérifiée dans deux sources (une piste discutée se dit comme une
+piste) et **jamais un conseil de santé ni un remède**. Lis `recettes/styles/lepourquoi.md` avant d'en faire une ; briques :
+`moteur/src/formats/quotidien.tsx` ; exemple : `exemples/styles/lepourquoi.tsx`.
 
 **Les styles sans voix** (`echappe`, `course`, `illusion`, `decoupe`) suivent le parcours du SMS « à lire » : aucune voix, rien à payer,
 montage direct. À `nouvelle_video`, les 3 accroches sont 3 propositions (règle, équipes ou défi), sans fait à vérifier, choisies parmi 6 accroches écrites à l'écran et jugées comme les autres (`recettes/accroche.md`, point 4) ;

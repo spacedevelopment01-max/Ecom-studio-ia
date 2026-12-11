@@ -28,3 +28,4 @@ export * from './miniserie';
 export * from './satellite';
 export * from './dossier';
 export * from './pays';
+export * from './quotidien';

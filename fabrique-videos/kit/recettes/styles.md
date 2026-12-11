@@ -39,6 +39,7 @@ surtout ceux-là, en les alternant. Les formats sont des composants prêts à re
 | `cheztoi` | 📍 Et si c'était chez toi ? | un lieu, un événement ou une zone célèbre posés à la vraie échelle sur une ville que tout le monde connaît, en vraie vue satellite : cercles, distances, lieux qui tombent dedans (`styles/cheztoi.md`) | `bas` |
 | `dossier` | 🗂 Le dossier d'enquête | une affaire vraie racontée comme un dossier posé sur un bureau : carte des départements, gravures et photos anciennes du domaine public, notes à la machine, tampons (`styles/dossier.md`) | `bas` |
 | `decoupe` | 🔪 La découpe satisfaisante | un fruit, un légume ou un savon en 3D coupé de plus en plus fin, manche après manche, qui s'effondre en milliers de cubes comptés ; **sans voix**, calculé par l'ordinateur, image et son (`styles/decoupe.md`) | `aucun` |
+| `lepourquoi` | 🧐 Le pourquoi du quotidien | une chose que tout le monde vit sans savoir pourquoi (la paupière qui saute, les doigts fripés), expliquée étape par étape : un visage rond qui la vit, un titre fixe en haut avec sa barre, des étiquettes de partie, des tuiles d'icônes, une chaîne de causes, une loupe (`styles/lepourquoi.md`) | `bas` |
 
 ## Quels sujets pour quel style (la thématique, c'est le sujet ; le style, c'est la forme)
 
@@ -87,6 +88,7 @@ des dessins, jamais une image tirée de l'œuvre).
 | `chaquepays` | `pays`, `cuisine`, `marques`, `animaux`, `villes`, `lieux`, `langues`, `lois`, `argent`, `metiers`, `nostalgie`, `mythes`, `savais`, `records` |
 | `cheztoi` | `etsi`, `villes`, `lieux`, `pays`, `science`, `volcans`, `oceans`, `espace`, `histoire`, `batailles`, `aviation`, `records`, `savais` |
 | `dossier` | `mysteres`, `crimes`, `histoire`, `peur`, `mythes`, `contes`, `lieux`, `moyenage`, `batailles`, `vies`, `savais` |
+| `lepourquoi` | `pourquoi`, `corps` (jamais un conseil de santé), `savais`, `science`, `animaux`, `compagnie`, `plantes`, `cuisine`, `fabrique`, `techno`, `mode`, `voitures`, `aviation`, `psycho` (jamais un conseil psychologique), `internet`, `sport`, `explique`, `langues`, `nostalgie` |
 
 - **Les styles sans sujet** (`illusion`, `echappe`, `course`, `decoupe`) : de l'animation pure. Ne cherche **jamais** de thématique pour
   eux : `categorie` = null. Une chaîne peut n'avoir que ces styles-là, sans aucune thématique : son thème est alors la forme

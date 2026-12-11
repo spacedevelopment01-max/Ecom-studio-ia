@@ -311,6 +311,11 @@ curiosité, frisson, enjeu. Piège : « l'affaire qui… » sans le fait.
 cubes à la fin ?), sans le nombre final. Verrou : la première manche qui tombe et le compteur qui monte. Leviers :
 satisfaction, camp. Piège : un objet qui tourne longtemps avant la première coupe.
 
+**🧐 Le pourquoi du quotidien (`lepourquoi`).** Image 0 : le visage **vit déjà la chose** (l'œil qui saute, la main fripée), avec
+l'objet ou la scène à côté. Écran : le titre fixe, la question en 4 à 9 mots. Phrase : la question au spectateur, tutoyé, sur
+ce qu'il a vécu (« Pourquoi ta paupière se met à trembler toute seule ? »). Verrou : ce que tout le monde croit, barré, ou
+« ça a un nom ». Leviers : toi, curiosité, idée reçue. Piège : ouvrir sur une définition savante, ou sur une réponse évidente.
+
 **🫀 Ton corps en 3D (`corps3d`, nouveauté).** Image 0 : l'organe en 3D, déjà en train de faire la chose étonnante. Écran :
 ce qu'il fait, chiffré. Phrase : ce qui se passe en ce moment dans ton corps. Verrou : ce que tu ne sens pas et qui arrive
 quand même. Leviers : toi, vertige. Piège : un cours d'anatomie.

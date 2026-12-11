@@ -1,0 +1,86 @@
+# 🧐 « Le pourquoi du quotidien » (`lepourquoi`)
+
+Une chose que **tout le monde a, vit ou connaît** (la paupière qui saute toute seule, les doigts fripés dans le bain, le
+petit trou du capuchon de stylo, le frisson en entendant une craie, le « déjà-vu », le hoquet) et que **presque personne ne
+sait expliquer**. Un visage rond dessiné la vit à l'écran ; un titre fixe en haut pose la question de la première à la
+dernière image, avec une barre qui avance de la question à la réponse ; des étiquettes de partie rythment l'explication,
+et des tuiles d'icônes, une chaîne de causes et une loupe la montrent. Composants : `moteur/src/formats/quotidien.tsx`.
+Exemple complet : `exemples/styles/lepourquoi.tsx`.
+
+## Choisir le sujet
+
+- **Le spectateur doit se reconnaître dans la première seconde** : « ça m'est arrivé ce matin », « j'en ai un dans ma
+  poche ». Une chose de son corps, de sa maison, de sa cuisine, de son téléphone, de la rue, de son animal. Jamais une
+  curiosité lointaine (un animal rare, un pays) : c'est le rôle d'autres styles.
+- **La réponse doit surprendre** : le sujet est bon seulement si la vraie raison n'est pas celle que tout le monde croit
+  (« la peau boit l'eau » → non, ce sont les nerfs) ou si personne ne s'était jamais posé la question (le trou du
+  capuchon). Une réponse évidente (« on bâille parce qu'on est fatigué ») ne fait pas une vidéo.
+- Le sujet vient de la carte de la demande comme pour tous les styles (`recettes/demande.md`) : les « pourquoi » qui ont
+  déjà cartonné, traités par un angle à la chaîne.
+
+## Écrire
+
+- **La vérité avant tout** : chaque fait vérifié dans au moins deux sources sérieuses (universités, revues scientifiques,
+  encyclopédies, organismes officiels). Quand les chercheurs ne sont pas d'accord, on le dit simplement (« la piste la
+  plus sérieuse », « les chercheurs pensent que… ») ; jamais une hypothèse présentée comme certaine. Jamais un chiffre sur
+  les gens inventé (« 90 % des gens… ») : seule une vraie enquête publiée, rangée dans `faits`, le permet.
+- **Pas de conseil de santé, jamais** (règle de `corps`, `psycho`) : on explique ce qui se passe, on ne dit jamais quoi
+  prendre ni quoi faire pour se soigner, et on ne rassure ni n'inquiète sur un cas personnel. Pas de « remède ». Si le
+  sujet touche au corps, une phrase neutre suffit (« si ça dure, c'est une question pour un médecin »), sans détail.
+- **La structure** (20 à 35 s, `courte` ; 45 à 60 s pour un sujet à plusieurs causes) :
+  1. **La question, déjà vécue** (0-2 s) : le visage vit la chose à l'image 0 (l'œil qui saute, la main fripée), la
+     voix pose la question en tutoyant (« Pourquoi ta paupière se met à trembler toute seule ? »).
+  2. **Le verrou** (2-5 s) : ce que tout le monde croit, et une croix (« Tu crois que c'est la fatigue ? Pas seulement. »),
+     ou le fait qu'il y a un vrai nom savant (« Ça a un nom. »).
+  3. **Le nom** si la chose en a un (`GrosMot` : « LA MYOKYMIE ») : les gens adorent apprendre le vrai mot.
+  4. **Ce qui se passe vraiment, étape par étape** (`Chaine` : 3 ou 4 étapes, chacune en 2 à 4 mots) : c'est le cœur de la
+     vidéo. Clair d'abord : quelqu'un qui n'a jamais ouvert un livre de biologie comprend chaque étape.
+  5. **Le détail fou** aux deux tiers (la relance la plus forte) : le fait que personne ne connaît (« un doigt dont le nerf
+     est coupé ne se fripe pas »), montré de près (`LoupeQuotidien`).
+  6. **La chute qui boucle** : une réponse en une image (`Coche`) puis la question au spectateur (`FinQuotidien` : « Ça
+     t'arrive aussi ? », « Tu le savais ? ») ; jamais « abonne-toi » (sauf série).
+- **Raconter comme à un ami** : « et là », « sauf que », des questions au spectateur, des phrases courtes. Les relances
+  de `recettes/ecriture.md` s'appliquent : chaque étiquette de partie (`Rubrique`) en est une, notée dans le story-board.
+
+## Monter les plans (`import {PlanQuotidien, Rubrique, Tete, …} from '../formats'`)
+
+- **`<PlanQuotidien titre debut palette?>`** sur chaque plan : le fond (la nuit violette par défaut, ou les fonds de
+  l'identité de la chaîne), et le **titre fixe** sous les onglets des applications (y 190), avec sa barre. Le `titre` est
+  **le même sur tous les plans** (la question de la vidéo, 4 à 9 mots) ; `debut` = le début du plan en secondes dans la
+  vidéo (la barre avance alors juste, de 0 au début à pleine à la fin).
+- **Zones** : titre 190-280, étiquette de partie 345, scène 450-1250, sous-titres en bas (`"sousTitres": "bas"`). Rien
+  d'important sous 1300.
+- **`<Rubrique texte ton t0>`** : l'étiquette de la partie, qui saute en arrivant (`ton` : `clair` pour ce qu'on vit, `alerte`
+  pour ce qu'on croit à tort ou le détail fou, `vif` pour la vraie raison, `ok` pour la bonne nouvelle). 2 à 4 mots en
+  majuscules. Une par plan, qui change à chaque partie.
+- **`<Tete humeur effet peau cheveux coiffure regard>`** : le visage rond qui vit la chose. Humeurs : `neutre`, `sourire`,
+  `surpris`, `inquiet`, `fatigue`, `ravi`, `grimace`. Effets : `tic` (l'œil droit qui saute), `eclairs`, `zzz`, `sueur`,
+  `question`, `idee`, `frisson` (il tremble). Il cligne tout seul. Varie la peau, les cheveux et la coiffure d'une vidéo à
+  l'autre, mais **garde le même visage dans toute une vidéo**. `t0` négatif : déjà là à l'image 0.
+- **`<Icone e effet>`** : un grand émoji dans un halo (l'objet, l'organe, la scène) ; effets `pulse`, `eclairs`, `tourne`, `zzz`.
+- **`<Tuiles items colonnes>`** : les causes ou les exemples, une tuile par cause, qui arrivent une à une ([temps, émoji,
+  2 à 4 mots]) ; 4 au plus en 2 colonnes, 6 en 3 colonnes.
+- **`<Chaine etapes>`** : ce qui se passe, dans l'ordre, relié par des flèches ; la dernière étape (le résultat qu'on
+  voit) est en couleur vive.
+- **`<LoupeQuotidien e vers legende>`** : le détail de près, avec son trait vers la chose regardée.
+- **`<GrosMot>`** (le nom savant, un chiffre court), **`<Coche ok>`** (vrai / faux), **`<FinQuotidien question sous>`**.
+- Un dessin qui manque (un organe en coupe, un objet précis) se dessine dans `plans.tsx` dans le même esprit : formes
+  rondes, aplats, une ombre douce, jamais réaliste.
+
+## Rythme
+
+Quelque chose de nouveau toutes les 1,5 à 2 s : une tuile, une étape de la chaîne, une étiquette, la loupe, l'effet du
+visage. Un plan par partie (3 à 5 s), jamais le même plan plus de 5 s.
+
+## Sous-titres
+
+`"sousTitres": "bas"` (les mots importants ressortent dans la couleur vive de la chaîne).
+
+## Pièges
+
+- Une hypothèse dite comme un fait, une explication « qu'on lit partout » mais fausse : vérifie dans deux sources sérieuses.
+- Un conseil de santé, un remède, un « ce n'est pas grave » sur un symptôme : interdit.
+- Un sujet que personne ne vit (une maladie rare, un objet de collection) : ce n'est pas ce style.
+- Le visage partout et rien d'autre : il ouvre et il ferme la vidéo ; au milieu, ce sont les icônes et la chaîne des causes
+  qui expliquent.
+- Un titre qui change d'un plan à l'autre : c'est toujours la même question, du début à la fin.

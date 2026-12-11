@@ -23,7 +23,7 @@ for f in (sys.stdout, sys.stderr):
     except Exception: pass
 
 # les styles qui racontent une histoire (les mêmes que la règle « vraie personne » d'outils/ecriture.py)
-RACONTES = ('dessin', 'histoire_ecran', 'reel', 'peur', 'dossier', 'bonhommes', 'dessinvie', 'presentateur', 'pov', 'etsi', 'objets')
+RACONTES = ('dessin', 'histoire_ecran', 'reel', 'peur', 'dossier', 'bonhommes', 'dessinvie', 'presentateur', 'pov', 'etsi', 'objets', 'lepourquoi')
 DATE = '2026-12-10'
 POINTS = (('qui', 'de qui (ou de quoi) parle l’histoire'),
           ('quoi', 'ce qui s’est passé : ce que cette personne a fait, ou ce qui lui est arrivé'),

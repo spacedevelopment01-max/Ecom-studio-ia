@@ -229,7 +229,7 @@ def humain(F, style):
 # raconte comme une vraie personne la raconterait à un ami, avec un langage familier. Au moins une phrase sur deux porte
 # une marque de l'oral (le spectateur tutoyé, une question, une exclamation, « et là », « sauf que », « on »…), et un
 # récit de 6 phrases ou plus a au moins une phrase très courte qui claque (« Rien. », « Treize. »).
-RACONTES = ('dessin', 'histoire_ecran', 'reel', 'peur', 'dossier', 'bonhommes', 'dessinvie', 'presentateur', 'pov', 'etsi', 'objets')
+RACONTES = ('dessin', 'histoire_ecran', 'reel', 'peur', 'dossier', 'bonhommes', 'dessinvie', 'presentateur', 'pov', 'etsi', 'objets', 'lepourquoi')
 ORAL = re.compile(r"(?i)[?!…]|\b(tu|toi|ton|ta|tes|t[’']|on|et\s+l[àa]|sauf\s+que|du\s+coup|en\s+fait|bref|imagine|franchement|"
                   r"attends?|[ée]coute|bon|alors|genre|carr[ée]ment|dingue|fou|incroyable|eh\s+bien|voil[àa]|ouais|hein|"
                   r"le\s+type|un\s+type|le\s+mec|un\s+mec|truc|vraiment|m[êe]me\s+pas|pile|non)\b")
