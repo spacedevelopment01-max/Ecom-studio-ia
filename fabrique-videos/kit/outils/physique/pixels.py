@@ -187,7 +187,7 @@ def calculer(D, a, noter=True):
     for e in etapes[1:]:
         contact = e['t'] + e['d'] * CONTACT
         pan = (e['cut'] / FIN - 0.5) * 0.5 if e['axe'] == 'x' else 0.0
-        gain = 0.8 if e['d'] > 0.25 else (0.5 if e['d'] > 0.1 else 0.3)   # quand les coups se serrent, chacun plus doux
+        gain = 0.4 if e['d'] > 0.25 else (0.25 if e['d'] > 0.1 else 0.15)   # sous la musique, jamais trop fort (« attention à pas mettre trop fort le son ») ; quand les coups se serrent, chacun plus doux
         if lame is not None:
             # la lame traverse le bloc pendant TRAVERSE de son coup : le son tranche pendant ce temps
             couteau.poser(contact - min(0.25, max(0.04, e['d'] * TRAVERSE)), coup_de_lame(rng, lame, e['d']), gain=gain, pan=pan)
