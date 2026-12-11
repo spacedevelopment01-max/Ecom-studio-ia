@@ -40,7 +40,7 @@ surtout ceux-là, en les alternant. Les formats sont des composants prêts à re
 | `dossier` | 🗂 Le dossier d'enquête | une affaire vraie racontée comme un dossier posé sur un bureau : carte des départements, gravures et photos anciennes du domaine public, notes à la machine, tampons (`styles/dossier.md`) | `bas` |
 | `decoupe` | 🔪 La découpe satisfaisante | un fruit, un légume ou un savon en 3D coupé de plus en plus fin, manche après manche, qui s'effondre en milliers de cubes comptés ; **sans voix**, calculé par l'ordinateur, image et son (`styles/decoupe.md`) | `aucun` |
 | `lepourquoi` | 🧐 Le pourquoi du quotidien | une chose que tout le monde vit sans savoir pourquoi (la paupière qui saute, les doigts fripés), expliquée étape par étape : un visage rond qui la vit, un titre fixe en haut avec sa barre, des étiquettes de partie, des tuiles d'icônes, une chaîne de causes, une loupe (`styles/lepourquoi.md`) | `bas` |
-| `pixels` | 🧩 Devine l'image en pixels | une vraie photo sur un bloc en 3D, coupé en carrés de plus en plus fins (1, 4, 16… jusqu'à 16 384 pixels comptés) : on devine de plus en plus, la réponse s'écrit à la fin ; **sans voix**, calculé par l'ordinateur, image et son (`styles/pixels.md`) | `aucun` |
+| `pixels` | 🧩 Devine l'image en pixels | une vraie photo sur un bloc en 3D, coupé bande par bande en carrés de plus en plus fins (1, 2, 4… jusqu'à 16 384 pixels comptés) : on devine de plus en plus, la réponse s'écrit à la fin ; **sans voix**, calculé par l'ordinateur, image et son (`styles/pixels.md`) | `aucun` |
 
 ## Quels sujets pour quel style (la thématique, c'est le sujet ; le style, c'est la forme)
 

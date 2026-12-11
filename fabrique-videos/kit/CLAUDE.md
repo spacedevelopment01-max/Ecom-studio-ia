@@ -246,7 +246,7 @@ piste) et **jamais un conseil de santé ni un remède**. Lis `recettes/styles/le
 `moteur/src/formats/quotidien.tsx` ; exemple : `exemples/styles/lepourquoi.tsx`.
 
 **Devine l'image en pixels** (`pixels`, depuis 3.18), inclus dans Créateur et Pilote : une vraie photo libre (un animal, un
-plat, un monument, un tableau ancien) posée sur un bloc en 3D, coupé en carrés de plus en plus fins (1, 4, 16… jusqu'à
+plat, un monument, un tableau ancien) posée sur un bloc en 3D, coupé bande par bande en carrés de plus en plus fins (1, 2, 4… jusqu'à
 16 384 pixels comptés) ; on devine de plus en plus, la photo devient nette et la réponse s'écrit à la fin. Sans voix ; image
 et son calculés par `outils/physique/pixels.py` (il écrit tout, `plans.tsx` compris : n'écris rien à la main), à partir d'une
 photo prise avec `outils/medias.py` (clé Pixabay) ou Wikimédia Commons, **jamais une personne, un visage humain, une marque,

@@ -44,7 +44,7 @@ describe("le style « Devine l'image en pixels »", () => {
     expect(c).toContain("**Les styles sans voix** (`echappe`, `course`, `illusion`, `decoupe`, `pixels`)");
     expect(lire("recettes/accroche.md")).toContain("**🧩 Devine l'image en pixels (`pixels`).**");
   });
-  it("le calcul : de 1 à 16 384 carrés, compteurs justes, couleurs moyennes exactes, son, plans.tsx", () => {
+  it("le calcul : chaque coup coupe UNE bande en deux, en avançant sur le bloc, de 1 à 16 384 carrés en 254 coups", () => {
     const D = fs.mkdtempSync(path.join(os.tmpdir(), "clap-pixels-"));
     try {
       const r = PY(`
@@ -59,30 +59,47 @@ pixels.calculer(d / 'v', {'image': str(d / 'photo.png'), 'reponse': 'Un test !',
 S = json.loads((d / 'v' / 'medias' / 'pixels.json').read_text())
 B = (d / 'v' / 'medias' / 'pixels.bin').read_bytes()
 E = S['etapes']
-ok_compte = all(e['pixels'] == e['nx'] * e['nz'] and e['coupes'] == e['nx'] - 1 + e['nz'] - 1 for e in E)
-croit = all(E[i]['pixels'] > E[i - 1]['pixels'] and E[i]['t'] > E[i - 1]['t'] for i in range(1, len(E)))
-taille = sum(e['nx'] * e['nz'] * 3 for e in E) == len(B)
-e1 = E[1]; c = B[e1['o']:e1['o'] + e1['nx'] * e1['nz'] * 3]
+une = all(E[i]['coupes'] == i and E[i]['coupes'] == E[i]['nx'] - 1 + E[i]['nz'] - 1 and E[i]['pixels'] == E[i]['nx'] * E[i]['nz'] for i in range(len(E)))
+# une seule bande de plus à chaque coup, et dans une même passe le couteau avance (gauche -> droite, haut -> bas)
+pas = all((E[i]['nx'] - E[i-1]['nx']) + (E[i]['nz'] - E[i-1]['nz']) == 1 for i in range(1, len(E)))
+avance = all(E[i]['cut'] > E[i-1]['cut'] for i in range(2, len(E)) if E[i]['axe'] == E[i-1]['axe'])
+temps = all(E[i]['t'] > E[i-1]['t'] and E[i]['d'] <= E[i-1]['d'] + 1e-9 for i in range(2, len(E)))
 cfg = json.loads((d / 'v' / 'config.json').read_text())
-print(json.dumps({'n': len(E), 'premier': E[0]['pixels'], 'dernier': E[-1]['pixels'], 'coupes': E[-1]['coupes'], 'compte': ok_compte, 'croit': croit,
-  'taille': taille, 'e1': [e1['nx'], e1['nz']], 'gauche': list(c[:3]), 'droite': list(c[3:6]), 'revele': S['revele'], 'duree': S['duree'],
-  'son': (d / 'v' / 'voix_finale.wav').exists(), 'plans': '<Pixels />' in (d / 'v' / 'plans.tsx').read_text(), 'st': cfg['sousTitres'], 'couv': cfg['couverture']}))`);
+pix = np.frombuffer(B, np.uint8).reshape(128, 128, 3)
+print(json.dumps({'n': len(E), 'dernier': E[-1]['pixels'], 'coupes': E[-1]['coupes'], 'une': une, 'pas': pas, 'avance': avance, 'temps': temps,
+  'debut': [E[i]['pixels'] for i in range(1, 9)], 'taille': len(B), 'gauche': pix[64, 10].tolist(), 'droite': pix[64, 120].tolist(),
+  'revele': S['revele'], 'duree': S['duree'], 'son': (d / 'v' / 'voix_finale.wav').exists(),
+  'plans': '<Pixels />' in (d / 'v' / 'plans.tsx').read_text(), 'st': cfg['sousTitres'], 'couv': cfg['couverture'],
+  'couv_pixels': max(e['pixels'] for e in E if e['t'] + e.get('d', 0) * 0.65 <= cfg['couverture'])}))`);
       const o = JSON.parse(r.trim().split("\n").pop()!);
-      expect(o.n).toBe(25);                       // 24 coups de couteau + le bloc entier
-      expect(o.premier).toBe(1);
+      expect(o.n).toBe(255);                     // le bloc entier + 254 coups
       expect(o.dernier).toBe(16384);
       expect(o.coupes).toBe(254);
-      expect(o.compte).toBe(true);
-      expect(o.croit).toBe(true);
-      expect(o.taille).toBe(true);
-      expect(o.e1).toEqual([2, 1]);              // le premier coup coupe le bloc en deux
+      expect(o.une).toBe(true);
+      expect(o.pas).toBe(true);                  // une seule bande coupée par coup (« ligne par ligne »)
+      expect(o.avance).toBe(true);
+      expect(o.temps).toBe(true);                // des coups de plus en plus serrés
+      expect(o.debut).toEqual([2, 4, 6, 8, 12, 16, 20, 24]);
+      expect(o.taille).toBe(128 * 128 * 3);      // la photo en 128 × 128 carrés
       expect(o.gauche).toEqual([200, 40, 40]);   // moitié gauche de la photo (recadrée au milieu) : rouge
       expect(o.droite).toEqual([40, 40, 200]);   // moitié droite : bleue
+      expect(o.duree).toBe(22);
       expect(o.revele).toBeLessThan(o.duree - 2);
       expect(o.couv).toBeLessThan(o.revele - 1.5); // la couverture ne donne pas la réponse
+      expect(o.couv_pixels).toBe(64);            // une soixantaine de carrés : on devine à peine
       expect(o.son).toBe(true);
       expect(o.plans).toBe(true);
       expect(o.st).toBe("aucun");
     } finally { fs.rmSync(D, { recursive: true, force: true }); }
+  });
+  it("la 3D refait les mêmes coupes et tire la couleur de chaque bande de la photo 128 × 128", () => {
+    const t = lire("moteur/src/formats/pixels.tsx");
+    expect(t).toContain("const GLISSE = 0.3, CONTACT = 0.65, TRAVERSE = 0.2;");
+    expect(lire("outils/physique/pixels.py")).toContain("CONTACT = 0.65");
+    expect(lire("outils/physique/pixels.py")).toContain("TRAVERSE = 0.2");
+    expect(t).toMatch(/function bords\(S: ScenePixels, i: number\)/);
+    expect(t).toMatch(/function sommes\(oct: Uint8Array\)/);
+    expect(lire("outils/physique/pixels.py")).toMatch(/def tranche\(rng, d\):/);   // une lame qui tranche, pas un choc
+    expect(lire("outils/physique/pixels.py")).not.toMatch(/def coup\(rng\)/);
   });
 });

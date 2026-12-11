@@ -1,24 +1,25 @@
 #!/usr/bin/env python3
-"""« Devine l'image en pixels » (style pixels) : une vraie photo posée sur un bloc, sur une planche ; un couteau le coupe en
-carrés de plus en plus petits, et chaque carré prend la couleur moyenne de la photo à cet endroit. D'abord un seul carré
-de couleur, puis 4, 8, 16… jusqu'à 16 384 : on devine de plus en plus, et la réponse s'écrit à la fin. Sans voix, gratuit,
+"""« Devine l'image en pixels » (style pixels) : une vraie photo posée sur un bloc, sur une planche ; chaque coup de couteau
+coupe une seule bande en deux, l'une après l'autre en avançant sur le bloc, et chaque carré prend la couleur moyenne de la
+photo à cet endroit. D'abord un seul carré de couleur, puis 2, 4, 6, 8, 12, 16, 20… jusqu'à 16 384 (254 coups) : on devine
+de plus en plus, et la réponse s'écrit à la fin. Sans voix, gratuit,
 calculé sur l'ordinateur (Pillow et numpy).
 
     python3 outils/physique/pixels.py <dossier_video> --image <photo> --reponse "UN CHAT" [--question "Devine l'animal"]
         [--centre 0.5,0.45]                   (le point de la photo à garder au centre du carré, de 0 à 1 ; sinon le milieu)
-        [--duree tres_courte|courte|moyenne]  (18 s en 24 coups de couteau, 28 s en 34, 48 s en 54)
+        [--duree tres_courte|courte|moyenne]  (22 s, 32 s ou 48 s ; toujours 254 coups de couteau)
         [--graine auto --compte <compte>]
-    python3 outils/physique/pixels.py <dossier_video> --image <photo> --reponse "…" --apercu <sortie.png> [--etape 0.4]
-        -> seulement une image fixe (au moment --etape de la vidéo, de 0 à 1 ; 0,4 par défaut : on ne devine pas encore),
+    python3 outils/physique/pixels.py <dossier_video> --image <photo> --reponse "…" --apercu <sortie.png> [--etape 0.06]
+        -> seulement une image fixe (au moment --etape des coups, de 0 à 1 ; 0,06 par défaut : une soixantaine de carrés, on ne devine pas encore),
            sans rien noter : pour les 3 accroches de nouvelle_video. Le calcul se fait dans un sous-dossier jetable.
 
 La photo vient de outils/medias.py (Pixabay, gratuit) ou d'une image libre ; JAMAIS une personne reconnaissable, une marque,
 un logo ni une œuvre protégée. Il écrit tout : medias/pixels.jpg (la photo recadrée en carré), medias/pixels.bin (la
-couleur de chaque carré, étape par étape), medias/pixels.json (les étapes et leurs temps, la question, la réponse),
-voix_finale.wav (le son : chaque coup de couteau, une nappe qui monte, la cloche de la réponse), plans.tsx (rien à écrire à
+photo en 128 × 128 carrés, d'où la 3D tire la couleur de chaque bande), medias/pixels.json (les étapes et leurs temps, la question, la réponse),
+voix_finale.wav (le son : chaque lame qui tranche, une nappe qui monte, la cloche de la réponse), plans.tsx (rien à écrire à
 la main), config.json (« sousTitres »: « aucun »), minutage.json sans mots, phrases.txt, physique.json, et note la graine
 dans le registre du compte (physique-faites.json).
-Les compteurs sont justes : nx × nz carrés et (nx − 1) + (nz − 1) coupes, la même grille que la 3D (moteur/src/formats/pixels.tsx).
+Les compteurs sont justes : nx × nz carrés et (nx − 1) + (nz − 1) coupes, les mêmes coupes que la 3D (moteur/src/formats/pixels.tsx).
 """
 import math, pathlib, shutil, subprocess, sys
 import numpy as np
@@ -28,42 +29,44 @@ import commun, musique  # noqa: E402
 SR = musique.SR
 FIN = 128                 # la dernière grille : 128 × 128 = 16 384 carrés
 COTE = 1024               # la photo recadrée en carré
-PALIERS = {'tres_courte': (18.0, 24), 'courte': (28.0, 34), 'moyenne': (48.0, 54)}   # durée totale, nombre de coups de couteau
+PALIERS = {'tres_courte': 22.0, 'courte': 32.0, 'moyenne': 48.0}   # durée totale ; toujours 254 coups de couteau
+FORME = 0.55              # le rythme des coups : lents au début (on regarde la couleur), puis de plus en plus serrés
+CONTACT = 0.65            # la lame touche la planche à 65 % de son coup (mêmes valeurs que moteur/src/formats/pixels.tsx)
+TRAVERSE = 0.2            # elle traverse le bloc pendant les 20 % d'avant
 DEBUT, TENUE = 0.45, 3.0  # le premier coup ; la réponse reste à l'écran ce temps-là
 SONIE = -20.0
 AMBIANCES = ['noyer', 'ardoise', 'lin']
 QUESTIONS = ['Devine l’animal', 'Tu le reconnais ?', 'Devine ce que c’est', 'Tu trouves avant la fin ?']
 
 
-def suite_grilles(k, rng):
-    """les grilles (nx, nz) après chaque coup : d'un carré à 128 × 128, une dimension puis l'autre, de plus en plus vite"""
-    G, nx, nz = [], 1, 1
-    for i in range(1, k + 1):
-        cible = max(2, int(round(FIN ** ((i / k) ** 1.2))))   # un peu lent au milieu : on reconnaît vers les deux tiers
-        if i == k: nx = nz = FIN
-        elif nx <= nz: nx = min(FIN, max(nx + 1, cible))
-        else: nz = min(FIN, max(nz + 1, cible))
-        G.append((nx, nz))
-    return G
+def suite_coupes():
+    """chaque coup de couteau coupe UNE bande en deux, l'une après l'autre en avançant sur le bloc (comme la vidéo de
+    référence) : les colonnes de gauche à droite, puis les lignes du haut vers le bas, et on recommence, jusqu'à 128 × 128.
+    Rend [(axe, position de la coupe en 128es, nx, nz)] : 127 + 127 = 254 coups."""
+    bx, bz, C, axe = [0, FIN], [0, FIN], [], 'x'
+    while len(bx) - 1 < FIN or len(bz) - 1 < FIN:
+        b = bx if axe == 'x' else bz
+        if len(b) - 1 < FIN:
+            for a, c in list(zip(b, b[1:])):
+                m = (a + c) // 2
+                b.insert(b.index(c), m)
+                C.append((axe, m, len(bx) - 1, len(bz) - 1))
+        axe = 'z' if axe == 'x' else 'x'
+    return C
 
 
-def temps_coups(k, duree):
-    """le moment de chaque coup : les premiers lents (on regarde la couleur), puis de plus en plus serrés"""
+def temps_coups(n, duree):
+    """le début de chaque coup et sa durée : le premier prend plus d'une seconde, les derniers quelques images"""
     utile = duree - DEBUT - TENUE
-    poids = np.array([1.0 / (1 + 0.035 * i) for i in range(k)])
-    pas = utile * poids / poids.sum()
-    return [round(DEBUT + float(pas[:i].sum()), 4) for i in range(k)], [round(float(p), 4) for p in pas]
+    T = [DEBUT + utile * (i / n) ** FORME for i in range(n + 1)]
+    return [round(T[i], 4) for i in range(n)], [round(T[i + 1] - T[i], 4) for i in range(n)]
 
 
-def moyennes(img, nx, nz):
-    """la couleur moyenne de chaque carré (ligne par ligne, du haut de la photo vers le bas), en octets RVB"""
-    H, W, _ = img.shape
-    xs = np.linspace(0, W, nx + 1).astype(int); zs = np.linspace(0, H, nz + 1).astype(int)
-    out = np.zeros((nz, nx, 3), np.float64)
-    for j in range(nz):
-        bande = img[zs[j]:zs[j + 1]]
-        for i in range(nx): out[j, i] = bande[:, xs[i]:xs[i + 1]].reshape(-1, 3).mean(0)
-    return np.clip(out.round(), 0, 255).astype(np.uint8)
+def fines(img):
+    """la photo en 128 × 128 carrés (moyenne exacte de chaque carré de 8 × 8 points) : toutes les couleurs de toutes les
+    étapes en découlent, la 3D faisant la moyenne des carrés qu'une bande contient"""
+    a = np.asarray(img, np.float64).reshape(FIN, COTE // FIN, FIN, COTE // FIN, 3).mean((1, 3))
+    return np.clip(a.round(), 0, 255).astype(np.uint8)
 
 
 def recadrer(source, centre):
@@ -76,16 +79,26 @@ def recadrer(source, centre):
 
 
 # ---------------- le son ----------------
-def coup(rng):
-    """le couteau qui traverse le bloc : un craquement sec, puis le bois de la planche"""
-    n = int(0.12 * SR); t = np.arange(n) / SR
-    x = musique.filtre(rng.standard_normal(n), 1400, 6000) * np.exp(-t / 0.012)
-    for _ in range(3):
-        k = int(rng.uniform(0.002, 0.03) * SR); m = int(0.005 * SR)
-        x[k:k + m] += musique.filtre(rng.standard_normal(m), 2000, 7000)[:m] * np.exp(-np.arange(m) / (0.0015 * SR)) * 0.7
-    b = np.sin(2 * math.pi * rng.uniform(180, 230) * t) * np.exp(-t / 0.02) * 0.6
-    k = int(0.035 * SR); x[k:] += b[:n - k]
-    return x
+def tranche(rng, d):
+    """la lame qui TRANCHE (pas un choc) : un frottement aigu qui glisse dans la matière, de fines fibres qui cèdent, le fil
+    du métal qui chante à peine, et la planche presque muette sous la lame"""
+    d = min(0.30, max(0.06, d)); m = int(d * SR); n = m + int(0.14 * SR); t = np.arange(n) / SR
+    env = np.zeros(n); a = int(0.010 * SR)
+    env[:a] = np.linspace(0, 1, a) ** 2
+    env[a:m] = np.linspace(1.0, 0.6, m - a)
+    env[m:] = 0.6 * np.exp(-np.arange(n - m) / (0.022 * SR))
+    glisse = np.clip(t / d, 0, 1)
+    x = musique.filtre(rng.standard_normal(n), 3800, 11000) * env * (0.75 + 0.25 * glisse)     # le fil qui frotte
+    x += musique.filtre(rng.standard_normal(n), 1300, 3600) * env * 0.55 * (1 - glisse)        # la matière qui s'ouvre
+    for _ in range(int(rng.integers(5, 12))):                                                 # les fibres qui cèdent
+        k = int(rng.uniform(0.0, d * 0.95) * SR); g = int(0.002 * SR)
+        x[k:k + g] += musique.filtre(rng.standard_normal(g + 256), 3000, 9000)[:g] * np.hanning(g) * rng.uniform(0.15, 0.35)
+    for f, amp, tau in ((rng.uniform(2900, 3300), 0.05, 0.10), (rng.uniform(5100, 5600), 0.035, 0.07), (rng.uniform(7400, 8300), 0.02, 0.05)):
+        x += np.sin(2 * math.pi * f * t + rng.uniform(0, 6.28)) * np.exp(-t / tau) * amp * env.max()   # le métal
+    b = np.zeros(n); tb = np.arange(n - m) / SR
+    b[m:] = musique.filtre(rng.standard_normal(n - m), 90, 500) * np.exp(-tb / 0.012) * 0.25        # la planche, à peine
+    x += b
+    return x / (np.abs(x).max() + 1e-9) * 0.8
 
 
 def calculer(D, a, noter=True):
@@ -95,29 +108,18 @@ def calculer(D, a, noter=True):
     graine = commun.choisir_graine(a, 'pixels', D.name)
     rng = np.random.default_rng(graine)
     palier = a.get('duree') if a.get('duree') in PALIERS else ('courte' if not a.get('duree') else 'moyenne')
-    duree, k = PALIERS[palier]
+    duree = PALIERS[palier]
     centre = tuple(float(v) for v in str(a.get('centre') or '0.5,0.5').split(','))[:2]
     im = recadrer(a['image'], centre)
     (D / 'medias').mkdir(parents=True, exist_ok=True)
     im.save(D / 'medias' / 'pixels.jpg', quality=92)
-    tab = np.asarray(im)
-    grilles = [(1, 1)] + suite_grilles(k, rng)
+    (D / 'medias' / 'pixels.bin').write_bytes(fines(im).tobytes())   # 128 × 128 × RVB, ligne par ligne du haut
+    coupes = suite_coupes(); k = len(coupes)
     tc, pas = temps_coups(k, duree)
-    octets, etapes, o = bytearray(), [], 0
-    for i, (nx, nz) in enumerate(grilles):
-        c = moyennes(tab, nx, nz).tobytes(); octets += c
-        e = {'nx': nx, 'nz': nz, 'o': o, 'coupes': (nx - 1) + (nz - 1), 'pixels': nx * nz}
-        if i:
-            px, pz = grilles[i - 1]
-            axe = 'x' if nx != px else 'z'
-            n = nx if axe == 'x' else nz
-            # le couteau descend sur une des nouvelles lignes, jamais deux fois au même endroit de suite
-            pos = round(-0.5 + (int(rng.integers(1, n)) / n), 4)
-            e.update({'t': tc[i - 1], 'd': round(min(0.55, pas[i - 1] * 0.9), 4), 'axe': axe, 'pos': pos})
-        else: e['t'] = 0.0
-        etapes.append(e); o += len(c)
-    (D / 'medias' / 'pixels.bin').write_bytes(bytes(octets))
-    revele = round(tc[-1] + min(0.55, pas[-1] * 0.9) * 0.6 + 0.35, 3)
+    etapes = [{'nx': 1, 'nz': 1, 'coupes': 0, 'pixels': 1, 't': 0.0}]
+    for i, (axe, cut, nx, nz) in enumerate(coupes):
+        etapes.append({'nx': nx, 'nz': nz, 'coupes': i + 1, 'pixels': nx * nz, 't': tc[i], 'd': pas[i], 'axe': axe, 'cut': cut})
+    revele = round(tc[-1] + pas[-1] + 0.3, 3)
     question = a.get('question') or str(rng.choice(QUESTIONS))
     reponse = str(a['reponse']).strip()
     scene = {'format': 'pixels', 'graine': graine, 'ambiance': str(rng.choice(AMBIANCES)), 'question': question, 'reponse': reponse,
@@ -126,17 +128,21 @@ def calculer(D, a, noter=True):
 
     # ---------- le son : chaque coup, une nappe qui monte doucement, la cloche de la réponse ----------
     piste = musique.Piste(duree)
-    banque = [coup(rng) for _ in range(12)]
     for e in etapes[1:]:
-        contact = e['t'] + e['d'] * 0.55
-        piste.poser(contact - 0.02, banque[int(rng.integers(12))], gain=0.85, pan=float(e['pos']) * 0.6 if e['axe'] == 'x' else 0.0)
+        contact = e['t'] + e['d'] * CONTACT
+        pan = (e['cut'] / FIN - 0.5) * 0.7 if e['axe'] == 'x' else 0.0
+        gain = 0.9 if e['d'] > 0.25 else (0.6 if e['d'] > 0.1 else 0.42)   # quand les coups se serrent, chacun plus doux
+        # la lame traverse le bloc pendant TRAVERSE de son coup : le son tranche pendant ce temps et finit sur la planche
+        piste.poser(contact - min(0.30, max(0.06, e['d'] * TRAVERSE)), tranche(rng, e['d'] * TRAVERSE), gain=gain, pan=pan)
     h = musique.Harmonie(rng, mode=str(rng.choice(['majeur', 'lydien', 'mixolydien'])))
     h.nappe(piste, 0.0, duree, gain=0.07)
     h.pulsation(piste, DEBUT, revele, bpm=int(rng.integers(100, 118)), gain=0.05, monte=lambda t: 0.5 + 0.5 * min(1.0, t / revele))
     for j, r in enumerate((0, 2, 4)): piste.poser(revele + 0.04 * j, musique.cloche(musique.hz(h.degre(r) + 24), 2.6), gain=0.35)
     piste.reverb(1.4, 0.14, 7000)
     lufs = piste.ecrire(D / 'voix_finale.wav', lufs=SONIE, crete_db=-6.0)
-    couverture = round(tc[int(k * 0.55)] + 0.4, 2)   # on devine à peine : la plus forte envie de rester
+    # la couverture : le bloc en 64 carrés, on devine à peine (la plus forte envie de rester), jamais la réponse
+    e64 = next(e for e in etapes if e['pixels'] >= 64)
+    couverture = round(e64['t'] + e64['d'] * (CONTACT + 0.3), 2)   # avant le coup suivant
     commun.preparer_sans_voix(D, duree, couverture=couverture, phrases=f'0.0\t{question}\n{revele:.1f}\t{reponse}\n')
     cfg = commun.json.loads((D / 'config.json').read_text(encoding='utf-8')); cfg['sonie'] = SONIE
     commun.ecrire_json(D / 'config.json', cfg, joli=True)
@@ -163,7 +169,7 @@ def main():
         T = D / '.apercu-pixels'
         if T.exists(): shutil.rmtree(T)
         scene, _ = calculer(T, a, noter=False)
-        k = float(a.get('etape') or 0.4)
+        k = float(a.get('etape') or 0.06)
         t = min(scene['duree'] - 0.1, max(0.0, scene['etapes'][max(1, int(len(scene['etapes']) * k))]['t'] + 0.5))
         subprocess.run([sys.executable, str(commun.RACINE / 'outils' / 'rendu.py'), str(T), '--images', f'{t:.1f}'], check=True)
         im = next((T / 'images').glob('*.jpg'))

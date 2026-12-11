@@ -1,11 +1,13 @@
 # 🧩 Devine l'image en pixels (`pixels`)
 
 Une **vraie photo** (un animal, un plat, un monument, une voiture, un tableau ancien…) est posée sur un bloc, sur une
-planche en bois, en 3D. Un couteau coupe le bloc en carrés de plus en plus petits, et chaque carré prend la couleur moyenne
-de la photo à cet endroit : d'abord **un seul carré** de couleur, puis 4, 8, 16, 100, 1 000… jusqu'à **16 384**. On devine
+planche en bois, en 3D. **Chaque coup de couteau coupe une seule bande en deux**, l'une après l'autre en avançant sur le
+bloc (les colonnes de gauche à droite, puis les lignes du haut vers le bas), et chaque carré prend la couleur moyenne de la
+photo à cet endroit : d'abord **un seul carré** de couleur, puis 2, 4, 6, 8, 12, 16, 20… jusqu'à **16 384** en 254 coups,
+de plus en plus rapides. On devine
 de plus en plus ; à la fin, la photo devient nette et la réponse s'écrit en grand à la place de la question. Deux compteurs
 justes (les coupes et les pixels) montent sous le bloc. **Sans voix, rien à payer** : l'ordinateur calcule tout, l'image et
-le son (chaque coup de couteau, une nappe qui monte doucement, la cloche de la réponse).
+le son (la lame qui tranche à chaque coup, une nappe qui monte doucement, la cloche de la réponse).
 
 ## Quand l'utiliser
 - Un jeu qu'on regarde jusqu'au bout (on veut savoir si on avait raison) et qu'on commente (« je l'avais à 90 pixels ! »).
@@ -29,15 +31,16 @@ le son (chaque coup de couteau, une nappe qui monte doucement, la cloche de la r
 ## La fabrication (dossier de la vidéo = D)
 1. `python3 outils/physique/pixels.py D --image <photo> --reponse "<réponse>" --question "<question>" --graine auto
    --compte <compte> --duree <palier> [--centre x,y]` (quelques secondes).
-   - `--duree` : `tres_courte` (18 s, 24 coups de couteau), `courte` (28 s, 34 coups) ou `moyenne` (48 s, 54 coups).
+   - `--duree` : `tres_courte` (22 s), `courte` (32 s) ou `moyenne` (48 s), toujours en 254 coups de couteau.
      Une durée plus longue devient `moyenne`. Écris dans la vidéo `duree` = le palier utilisé.
    - `--question` : 2 à 5 mots, ce qu'il faut deviner (« Devine l'animal », « Quel monument ? », « Tu trouves le plat ? »).
-   Il écrit tout : `medias/pixels.jpg` (la photo recadrée), `medias/pixels.bin` (les couleurs), `medias/pixels.json`,
+   Il écrit tout : `medias/pixels.jpg` (la photo recadrée), `medias/pixels.bin` (la photo en 128 × 128 carrés), `medias/pixels.json`,
    `voix_finale.wav`, `plans.tsx`, `config.json` (`"sousTitres": "aucun"`, `"musique": null`), `minutage.json` sans mots,
    `phrases.txt`, `physique.json`, et la graine dans le registre du compte. **N'écris rien à la main** dans `plans.tsx`
    ni dans `config.json`.
-2. Avant le rendu complet, regarde quelques images : `python3 outils/rendu.py D --images 1,10,18,24,27`. La photo doit
-   rester **impossible à reconnaître au début**, se deviner vers les deux tiers, et être évidente à la fin.
+2. Avant le rendu complet, regarde quelques images : `python3 outils/rendu.py D --images 1,5,10,14,20,30`. La photo doit
+   rester **impossible à reconnaître au début** (jusqu'à une centaine de carrés), se deviner vers le milieu, et devenir de
+   plus en plus nette jusqu'à la fin.
 3. `python3 outils/rendu.py D` (rendu 3D : quelques minutes), puis `python3 outils/physique/controle.py D` et **regarde la
    planche** en entier.
 4. Dans l'état de la vidéo : `sans_voix` = true. Puis `python3 outils/verifier.py …` comme pour toute vidéo.
@@ -61,7 +64,8 @@ jamais avec `outils/apercu.py`, qui ne sait pas dessiner la 3D.
 - Jamais deux fois de suite le même genre de photo (pas deux chats de suite), et jamais deux fois la même réponse sur une chaîne.
 
 ## Le son
-- Tout est dans `voix_finale.wav` : chaque coup de couteau, le bois de la planche, une nappe douce qui monte jusqu'à la
+- Tout est dans `voix_finale.wav` : la lame qui tranche à chaque coup (un frottement qui glisse dans la matière, jamais un
+  coup sec), une nappe douce qui monte jusqu'à la
   réponse, puis une cloche. Réglé à -20 LUFS (`"sonie"` de `config.json`, lu par `outils/rendu.py`) ; n'y touche pas.
 - Pas de version TikTok sans musique, et ne conseille pas de son TikTok : le son de la découpe fait la vidéo.
 
@@ -69,4 +73,5 @@ jamais avec `outils/apercu.py`, qui ne sait pas dessiner la 3D.
 - Une photo où le sujet est petit ou au bord : les gros carrés ne montrent qu'un fond, et la fin déçoit.
 - Une photo trop facile (le sujet se reconnaît à 16 carrés) : prends-en une autre, ou un sujet moins évident.
 - Une personne, un visage humain, une marque, un logo ou une œuvre protégée : jamais.
-- Ne change pas les compteurs à la main : ils viennent de la grille (nx × nz pixels, (nx − 1) + (nz − 1) coupes).
+- Ne change pas les compteurs à la main : ils viennent des coupes (nx × nz pixels, (nx − 1) + (nz − 1) coupes, une de plus
+  à chaque coup).
