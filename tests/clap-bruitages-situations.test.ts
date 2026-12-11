@@ -49,6 +49,26 @@ describe("la banque rangée par situations", () => {
     expect(cfg.sons.some((s: any) => s[0] === 9 && s[1] === "bruitages/verre/verre-071.mp3")).toBe(false);
     expect(Object.keys(JSON.parse(fs.readFileSync(path.join(d, "donnees/comptes/c1/bruitages.json"), "utf8"))).length).toBe(3);
   });
+  it("tous les sons gardés d'une situation servent, au hasard d'une chaîne à l'autre (pas toujours les premiers)", () => {
+    // le propriétaire garde parfois plusieurs sons pour la même image, pour que deux chaînes n'aient pas le même son
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-bruit-"));
+    const b = path.join(d, "moteur/public/bruitages"); fs.mkdirSync(b, { recursive: true });
+    const ids = ["x-1", "x-2", "x-3", "x-4", "x-5", "x-6", "x-7"];
+    fs.writeFileSync(path.join(b, "situations.json"), JSON.stringify([{ id: "x", fr: "un choc", type: "action", volume: 0.3, sons: ids }]));
+    fs.writeFileSync(path.join(b, "catalogue.json"), JSON.stringify(ids.map((i) => ({ id: i, fichier: `bruitages/x/${i}.mp3`, duree: 0.5, situations: [["x", 0.5]] }))));
+    const outils = path.join(d, "outils"); fs.mkdirSync(outils); fs.copyFileSync(path.join(KIT, "outils/bruitages.py"), path.join(outils, "bruitages.py"));
+    const vus = new Set<string>();
+    for (let k = 0; k < 30; k++) {
+      const v = path.join(d, `donnees/comptes/c${k}/videos/v1`); fs.mkdirSync(v, { recursive: true });
+      fs.writeFileSync(path.join(d, `donnees/comptes/c${k}/etat.json`), JSON.stringify({ videos: { v1: { style: "dessin" } } }));
+      fs.writeFileSync(path.join(v, "config.json"), JSON.stringify({ duree: 5, sons: [] }));
+      fs.writeFileSync(path.join(v, "bruitages.json"), JSON.stringify([{ situation: "x", t: 1 }]));
+      const r = JSON.parse(execFileSync("python3", ["outils/bruitages.py", "--placer", v, "--compte", `c${k}`], { cwd: d, encoding: "utf8" }));
+      vus.add(r.poses[0].son);
+    }
+    expect(vus.has("bruitages/x/x-6.mp3") || vus.has("bruitages/x/x-7.mp3")).toBe(true);
+    expect(vus.size).toBeGreaterThanOrEqual(5);
+  });
   it("les sons des jeux sont dans les formats, et les consignes ne demandent plus de les ajouter", () => {
     const b = lire("moteur/src/formats/base.tsx");
     expect(b).toContain("export const SONS_JEU");

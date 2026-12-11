@@ -130,8 +130,13 @@ def lame_banque():
 def lire_lame(f):
     """le son de la lame, de son attaque à sa fin, sans les aigus qui piquent (« ça fait mal aux oreilles »)"""
     sys.path.insert(0, str(KIT / "outils")); import systeme
-    b = subprocess.run([systeme.ffmpeg(), '-v', 'error', '-i', str(f), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True).stdout
-    x = np.frombuffer(b, np.float32).astype(np.float64)
+    # en wav (le FFmpeg réduit des clients n'écrit pas de son « brut ») : un fichier de passage, lu puis effacé
+    import tempfile, wave
+    with tempfile.TemporaryDirectory() as tmp:
+        w = pathlib.Path(tmp) / 'lame.wav'
+        subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-i', str(f), '-ac', '1', '-ar', str(SR), '-c:a', 'pcm_s16le', str(w)], capture_output=True)
+        if not w.exists(): return None
+        with wave.open(str(w)) as r: x = np.frombuffer(r.readframes(r.getnframes()), np.int16).astype(np.float64) / 32768.0
     if len(x) < int(0.1 * SR): return None
     e = np.abs(x); i = int(np.argmax(e > e.max() * 0.08))   # l'attaque
     y = musique.filtre(x[max(0, i - int(0.005 * SR)):], 50, 8000)

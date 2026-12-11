@@ -175,9 +175,9 @@ def placer(d, compte=None):
             elif any(float(w['s']) - 0.05 <= t <= float(w['e']) + 0.05 for w in mots): monte = 0.1   # pas de blanc proche : un peu plus fort
         L = [i for i in s['sons'] if i in C and i not in pris]
         if not L: refus.append(f"« {s['fr']} » : plus de son différent pour cette situation dans cette vidéo"); continue
-        # les mieux notés d'abord (l'ordre de la situation), mais ceux que la chaîne a le moins entendus passent devant
-        rang = {i: k for k, i in enumerate(s['sons'])}
-        L.sort(key=lambda i: (U.get(i, 0), rang[i] // 5, random.random()))
+        # chaque son d'une situation a été gardé à l'écoute, et plusieurs exprès pour que deux chaînes n'aient pas le même son sur la
+        # même image : ceux que la chaîne a le moins entendus d'abord, puis au hasard parmi tous (jamais toujours le premier)
+        L.sort(key=lambda i: (U.get(i, 0), random.random()))
         son = C[L[0]]; pris.add(son['id'])
         vol = min(float(x.get('volume', s['volume'])) + monte, {'discret': 0.3, 'ambiance': 0.3, 'action': 0.45, 'jeu': 0.4, 'fort': 0.5}[s['type']])
         duree = float(x['duree']) if x.get('duree') else (min(30.0, float(s.get('duree', 12))) if s['type'] == 'ambiance' else None)
