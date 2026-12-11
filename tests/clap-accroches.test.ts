@@ -176,3 +176,14 @@ describe("3.18 : une accroche part d'une chose que tout le monde connaît (« ç
     expect(lire("recettes/accroche.md")).toMatch(/Elle part d'une chose que tout le monde a vue ou vécue, ou d'un fait étonnant dit en clair/);
   });
 });
+
+describe("3.18 : l'image d'une accroche ne bloque plus quand l'atelier garde la vidéo d'une autre chaîne", () => {
+  it("apercu.py vide les plans laissés dans l'atelier avant de remplacer les dessins de la chaîne", () => {
+    const a = lire("outils/apercu.py");
+    const i = a.indexOf("(C / 'plans.tsx').write_text(");
+    expect(i).toBeGreaterThan(0);
+    expect(i).toBeLessThan(a.indexOf("shutil.rmtree(C / 'style')"));
+    expect(a).toMatch(/export const PLANS: \[number, number, React\.FC\]\[\] = \[\];/);
+    expect(lire("outils/rendu.py")).toMatch(/shutil\.copy\(D \/ 'plans\.tsx', C \/ 'plans\.tsx'\)/);
+  });
+});

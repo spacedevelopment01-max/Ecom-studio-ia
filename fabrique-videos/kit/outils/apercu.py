@@ -23,6 +23,9 @@ if len(sys.argv) < 3: print(__doc__); sys.exit(1)
 src, out = pathlib.Path(sys.argv[1]).resolve(), pathlib.Path(sys.argv[2]).resolve()
 systeme.tour_moteur(out.parent)   # un travail à la fois dans l'atelier du moteur
 if '--compte' in sys.argv:
+    # 3.18 : la dernière vidéo montée (peut-être d'une autre chaîne) reste dans l'atelier et importe les dessins de SA chaîne ;
+    # ils vont être remplacés par ceux de ce compte, et le contrôle du moteur échouerait sur elle. Le rendu la remet toujours.
+    (C / 'plans.tsx').write_text("import React from 'react';\nexport const PLANS: [number, number, React.FC][] = [];\n", encoding='utf-8')
     style = pathlib.Path(sys.argv[sys.argv.index('--compte') + 1]).resolve() / 'style'
     if (C / 'style').exists(): shutil.rmtree(C / 'style')
     (C / 'style').mkdir()
