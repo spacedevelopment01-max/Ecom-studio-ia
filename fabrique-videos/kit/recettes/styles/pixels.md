@@ -52,6 +52,22 @@ Les 3 propositions sont **3 photos différentes** (trois animaux, trois monument
 (« Un animal », « Un monument »). La couverture d'une idée se fait de la même façon (`--apercu idees/<id>/couverture.png`),
 jamais avec `outils/apercu.py`, qui ne sait pas dessiner la 3D.
 
+## La version décalée (pour les chaînes « piquant » ou « très décalé », et le sujet `humour`)
+La même découpe, mais la photo du bout est **drôle** et la fin est une **chute** au lieu de la simple réponse : on croit
+deviner un animal sérieux, et c'est un chat qui hurle, une chèvre qui tire la langue, un chien qui fait une tête
+impossible. Au moment où la photo devient nette, la caméra fonce vers elle et tremble un instant, un « boing » remplace la
+cloche, et la chute s'écrit en grand.
+- **La photo** : une vraie photo libre et drôle, prise sur Pixabay (`--photo`, recherches comme « cat yawning », « goat
+  tongue », « funny dog face », « surprised owl »), avec les mêmes règles que les autres : une seule chose en gros, fond
+  simple, ni personne, ni visage humain, ni marque, ni logo. **Regarde-la** : elle doit faire sourire à elle seule.
+- **La question** reste sérieuse (« Devine l'animal ») : c'est le contraste qui fait rire.
+- **La chute** (`--chute "…"`, 30 caractères au plus) : la réponse et ce que la photo raconte, en quelques mots qui claquent
+  (« Un chat… qui te hurle dessus », « Une chèvre très polie », « Le chien du lundi matin »). Elle se comprend seule, sans
+  connaître la chaîne. Jamais une moquerie envers une personne, jamais un gros mot en « tout public ».
+- **Jamais un geste vulgaire**, ni une image fabriquée par une IA : seulement de vraies photos libres. Les 3 accroches sont
+  3 photos drôles différentes (`--apercu`, avec leur `--chute`).
+- Le titre et le texte TikTok ne disent ni la réponse ni la chute (`outils/verifier.py` le refuse).
+
 ## La réponse ne se donne jamais avant la fin
 - Ni dans la question, ni dans le titre, ni dans le texte TikTok (`outils/verifier.py` le refuse), ni sur la couverture (le
   calcul la prend quand on devine à peine).

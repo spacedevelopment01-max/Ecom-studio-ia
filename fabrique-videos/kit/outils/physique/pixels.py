@@ -6,6 +6,8 @@ de plus en plus, et la réponse s'écrit à la fin. Sans voix, gratuit,
 calculé sur l'ordinateur (Pillow et numpy).
 
     python3 outils/physique/pixels.py <dossier_video> --image <photo> --reponse "UN CHAT" [--question "Devine l'animal"]
+        [--chute "Un chat… qui te hurle dessus"]  (la version décalée : une photo drôle, et cette chute écrite à la fin à la
+                                               place de la réponse, avec un saut de la caméra et un « boing » au lieu des cloches)
         [--centre 0.5,0.45]                   (le point de la photo à garder au centre du carré, de 0 à 1 ; sinon le milieu)
         [--duree tres_courte|courte|moyenne]  (22 s, 32 s ou 48 s ; toujours 254 coups de couteau)
         [--graine auto --compte <compte>]
@@ -79,6 +81,15 @@ def recadrer(source, centre):
 
 
 # ---------------- le son ----------------
+def boing(rng):
+    """le « boing » de dessin animé de la version décalée : un ressort qui vibre en descendant"""
+    d = 0.7; t = np.arange(int(d * SR)) / SR
+    f = rng.uniform(150, 190) * (1 + 0.9 * np.exp(-t / 0.08)) * (1 + 0.12 * np.exp(-t / 0.3) * np.sin(2 * math.pi * rng.uniform(11, 15) * t))
+    ph = 2 * math.pi * np.cumsum(f) / SR
+    x = (np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.12 * np.sin(3 * ph)) * np.exp(-t / 0.22) * np.minimum(1, t / 0.004)
+    return x / np.abs(x).max() * 0.8
+
+
 def tranche(rng, d):
     """la lame qui TRANCHE (pas un choc) : un frottement aigu qui glisse dans la matière, de fines fibres qui cèdent, le fil
     du métal qui chante à peine, et la planche presque muette sous la lame"""
@@ -122,7 +133,9 @@ def calculer(D, a, noter=True):
     revele = round(tc[-1] + pas[-1] + 0.3, 3)
     question = a.get('question') or str(rng.choice(QUESTIONS))
     reponse = str(a['reponse']).strip()
-    scene = {'format': 'pixels', 'graine': graine, 'ambiance': str(rng.choice(AMBIANCES)), 'question': question, 'reponse': reponse,
+    chute = str(a.get('chute') or '').strip() or None   # la version décalée : la chute drôle s'écrit à la place de la réponse
+    if chute and len(chute) > 30: sys.exit('La chute tient en 30 caractères au plus : elle doit claquer, en grand, sur deux lignes au plus.')
+    scene = {'format': 'pixels', 'graine': graine, 'ambiance': str(rng.choice(AMBIANCES)), 'question': question, 'reponse': reponse, 'chute': chute,
              'duree': duree, 'revele': revele, 'balancement': round(float(rng.uniform(0, 6.28)), 3), 'etapes': etapes}
     commun.ecrire_json(D / 'medias' / 'pixels.json', scene, joli=True)
 
@@ -137,13 +150,17 @@ def calculer(D, a, noter=True):
     h = musique.Harmonie(rng, mode=str(rng.choice(['majeur', 'lydien', 'mixolydien'])))
     h.nappe(piste, 0.0, duree, gain=0.07)
     h.pulsation(piste, DEBUT, revele, bpm=int(rng.integers(100, 118)), gain=0.05, monte=lambda t: 0.5 + 0.5 * min(1.0, t / revele))
-    for j, r in enumerate((0, 2, 4)): piste.poser(revele + 0.04 * j, musique.cloche(musique.hz(h.degre(r) + 24), 2.6), gain=0.35)
+    if chute:   # décalé : un « boing » de dessin animé quand la photo saute, puis un accord léger
+        piste.poser(revele, boing(rng), gain=0.55)
+        for j, r in enumerate((0, 4)): piste.poser(revele + 0.45 + 0.05 * j, musique.cloche(musique.hz(h.degre(r) + 24), 1.8), gain=0.2)
+    else:
+        for j, r in enumerate((0, 2, 4)): piste.poser(revele + 0.04 * j, musique.cloche(musique.hz(h.degre(r) + 24), 2.6), gain=0.35)
     piste.reverb(1.4, 0.14, 7000)
     lufs = piste.ecrire(D / 'voix_finale.wav', lufs=SONIE, crete_db=-6.0)
     # la couverture : le bloc en 64 carrés, on devine à peine (la plus forte envie de rester), jamais la réponse
     e64 = next(e for e in etapes if e['pixels'] >= 64)
     couverture = round(e64['t'] + e64['d'] * (CONTACT + 0.3), 2)   # avant le coup suivant
-    commun.preparer_sans_voix(D, duree, couverture=couverture, phrases=f'0.0\t{question}\n{revele:.1f}\t{reponse}\n')
+    commun.preparer_sans_voix(D, duree, couverture=couverture, phrases=f'0.0\t{question}\n{revele:.1f}\t{chute or reponse}\n')
     cfg = commun.json.loads((D / 'config.json').read_text(encoding='utf-8')); cfg['sonie'] = SONIE
     commun.ecrire_json(D / 'config.json', cfg, joli=True)
     (D / 'plans.tsx').write_text(
@@ -153,7 +170,7 @@ def calculer(D, a, noter=True):
         f"export const PLANS: [number, number, React.FC][] = [[0, {duree}, () => <Pixels />]];\n", encoding='utf-8')
     der = etapes[-1]
     commun.resume_physique(D, 'pixels', graine, 0, {'palier': palier, 'duree': duree, 'coups': k, 'coupes': der['coupes'], 'pixels': der['pixels'],
-                                                    'question': question, 'reponse': reponse, 'revele': revele, 'couverture': couverture, 'lufs': lufs,
+                                                    'question': question, 'reponse': reponse, 'chute': chute, 'revele': revele, 'couverture': couverture, 'lufs': lufs,
                                                     'image': str(a['image'])})
     if noter: commun.noter_graine(a.get('compte'), 'pixels', graine, D.name, f"{reponse}, {k} coups")
     print(f'{k} coups de couteau, de 1 à {der["pixels"]} carrés ({der["coupes"]} coupes), réponse « {reponse} » à {revele} s, '

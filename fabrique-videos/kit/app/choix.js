@@ -224,7 +224,7 @@ var CLAP_COMPAT = {
 	cheztoi: ['etsi', 'villes', 'lieux', 'pays', 'science', 'volcans', 'oceans', 'espace', 'histoire', 'batailles', 'aviation', 'records', 'savais'],
 	dossier: ['mysteres', 'crimes', 'histoire', 'peur', 'mythes', 'contes', 'lieux', 'moyenage', 'batailles', 'vies', 'savais'],
 	lepourquoi: ['pourquoi', 'corps', 'savais', 'science', 'animaux', 'compagnie', 'plantes', 'cuisine', 'fabrique', 'techno', 'mode', 'voitures', 'aviation', 'psycho', 'internet', 'sport', 'explique', 'langues', 'nostalgie'],
-	pixels: ['animaux', 'compagnie', 'oceans', 'plantes', 'cuisine', 'lieux', 'villes', 'pays', 'voitures', 'aviation', 'espace', 'art', 'nostalgie', 'savais']
+	pixels: ['animaux', 'compagnie', 'oceans', 'plantes', 'cuisine', 'lieux', 'villes', 'pays', 'voitures', 'aviation', 'espace', 'art', 'nostalgie', 'savais', 'humour']
 };
 // les quatre anciennes thématiques (avant 2.34) étaient des formes : elles deviennent des styles préférés
 var CLAP_ANCIENNES = {hypnotique: ['illusion', 'echappe'], jeux: ['emojis', 'preferes', 'quiz', 'vraifaux'], duels: ['duel', 'avantapres', 'chiffres'], competitions: ['course']};

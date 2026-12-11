@@ -92,6 +92,37 @@ print(json.dumps({'n': len(E), 'dernier': E[-1]['pixels'], 'coupes': E[-1]['coup
       expect(o.st).toBe("aucun");
     } finally { fs.rmSync(D, { recursive: true, force: true }); }
   });
+  it("la version décalée : une chute drôle à la place de la réponse, un « boing », un saut de caméra, et rien de tout ça avant la fin", () => {
+    const D = fs.mkdtempSync(path.join(os.tmpdir(), "clap-pixels-chute-"));
+    try {
+      const r = PY(`
+import sys, json, pathlib, numpy as np
+sys.path.insert(0, 'outils/physique')
+from PIL import Image
+import pixels
+d = pathlib.Path(${JSON.stringify(D)})
+Image.fromarray(np.full((300, 300, 3), 120, np.uint8)).save(d / 'photo.png')
+pixels.calculer(d / 'v', {'image': str(d / 'photo.png'), 'reponse': 'Un chat !', 'chute': 'Un chat… qui te hurle dessus', 'graine': '3', 'duree': 'tres_courte'}, noter=False)
+S = json.loads((d / 'v' / 'medias' / 'pixels.json').read_text())
+P = json.loads((d / 'v' / 'physique.json').read_text())
+ph = (d / 'v' / 'phrases.txt').read_text()
+try:
+    pixels.calculer(d / 'w', {'image': str(d / 'photo.png'), 'reponse': 'Un chat !', 'chute': 'x' * 31, 'graine': '3'}, noter=False); trop = False
+except SystemExit: trop = True
+print(json.dumps({'chute': S['chute'], 'phys': P['chute'], 'phrases': ph, 'trop': trop}))`);
+      const o = JSON.parse(r.trim().split("\n").pop()!);
+      expect(o.chute).toBe("Un chat… qui te hurle dessus");
+      expect(o.phys).toBe("Un chat… qui te hurle dessus");
+      expect(o.phrases).toContain("\tUn chat… qui te hurle dessus\n");
+      expect(o.phrases).not.toContain("Un chat !");
+      expect(o.trop).toBe(true);                 // une chute trop longue est refusée
+      const py = lire("outils/physique/pixels.py");
+      expect(py).toMatch(/def boing\(rng\):/);
+      expect(lire("moteur/src/formats/pixels.tsx")).toContain("saut={S.chute ?");
+      expect(lire("outils/verifier.py")).toContain("{ph.get('chute') or ''}");   // la chute non plus ne s'écrit pas dans le titre
+      expect(lire("recettes/styles/pixels.md")).toContain("## La version décalée");
+    } finally { fs.rmSync(D, { recursive: true, force: true }); }
+  });
   it("la 3D refait les mêmes coupes et tire la couleur de chaque bande de la photo 128 × 128", () => {
     const t = lire("moteur/src/formats/pixels.tsx");
     expect(t).toContain("const GLISSE = 0.3, CONTACT = 0.65, TRAVERSE = 0.2;");

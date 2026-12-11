@@ -559,10 +559,10 @@ def verifier_style(c, v, d, style, P):
     # devine l'image en pixels : la réponse ne se dit pas avant la fin (titre, texte TikTok), et la couverture est prise avant elle
     if style == 'pixels':
         ph = lire_json(d / 'physique.json', {}) or {}
-        mots = [m for m in re.findall(r"[\wÀ-ÿ'’-]{4,}", str(ph.get('reponse') or '')) if m.lower() not in ('voici', 'cest', 'c’est')]
+        mots = [m for m in re.findall(r"[\wÀ-ÿ'’-]{4,}", f"{ph.get('reponse') or ''} {ph.get('chute') or ''}") if m.lower() not in ('voici', 'cest', 'c’est')]
         pub = v.get('publication') or {}
         if any(re.search(rf'(?i)\b{re.escape(m)}', str(pub.get(k, ''))) for m in mots for k in ('titre', 'tiktok')):
-            P.append({'gravite': 'a_corriger', 'quoi': f"la réponse (« {ph.get('reponse')} ») est écrite dans le titre ou le texte TikTok : il n’y a plus rien à deviner"})
+            P.append({'gravite': 'a_corriger', 'quoi': f"la réponse (« {ph.get('chute') or ph.get('reponse')} ») est écrite dans le titre ou le texte TikTok : il n’y a plus rien à deviner"})
         if ph.get('revele') and float(cfg.get('couverture', 0)) >= float(ph['revele']) - 1.5:
             P.append({'gravite': 'a_corriger', 'quoi': 'la couverture est prise quand la photo est déjà nette : elle donnerait la réponse'})
     # l'illusion : la règle d'or, le cadre, les textes, aucun bruit de pas (outils/illusions/controle_illusion.py)

@@ -26,7 +26,7 @@ const GLISSE = 0.3, CONTACT = 0.65, TRAVERSE = 0.2;
 
 type Etape = {nx: number; nz: number; coupes: number; pixels: number; t: number; d?: number; axe?: 'x' | 'z'; cut?: number};
 export type ScenePixels = {format: 'pixels'; graine: number; ambiance: 'noyer' | 'ardoise' | 'lin'; question: string; reponse: string;
-	duree: number; revele: number; balancement: number; etapes: Etape[]};
+	chute?: string | null; duree: number; revele: number; balancement: number; etapes: Etape[]};
 type Amb = typeof AMBIANCES.noyer;
 
 /** l'étape visible au temps t : la bande se coupe quand la lame touche la planche */
@@ -69,11 +69,13 @@ function usePhoto(): THREE.Texture | null {
 	return tex;
 }
 
-const Camera: React.FC<{t: number; b: number}> = ({t, b}) => {
+/** saut est le saut de la version décalée (0 → 1 à la révélation) : la caméra fonce vers la photo et tremble un instant */
+const Camera: React.FC<{t: number; b: number; saut?: number; secousse?: number}> = ({t, b, saut = 0, secousse = 0}) => {
 	const {camera} = useThree();
 	useLayoutEffect(() => {
-		const c = camera as THREE.PerspectiveCamera;
-		c.position.set(Math.sin(t * 0.22 + b) * 0.35, 8.6 + Math.sin(t * 0.35 + b) * 0.08, 5.6); c.fov = 38; c.near = 0.1; c.far = 100;
+		const c = camera as THREE.PerspectiveCamera, z = 1 - 0.1 * saut, tr = secousse * 0.06;
+		c.position.set(Math.sin(t * 0.22 + b) * 0.35 * z + Math.sin(t * 61) * tr, (8.6 + Math.sin(t * 0.35 + b) * 0.08) * z + Math.sin(t * 47) * tr, 5.6 * z + 0.25 * (1 - z));
+		c.fov = 38; c.near = 0.1; c.far = 100;
 		c.lookAt(0, 0, 0.25); c.updateProjectionMatrix(); c.updateMatrixWorld();
 	});
 	return null;
@@ -128,7 +130,8 @@ const Monde: React.FC<{S: ScenePixels; t: number; som: Float64Array; photo: THRE
 	let c = 1; for (let k = 1; k < S.etapes.length; k++) if (t >= S.etapes[k].t) c = k; else break;
 	const net = clamp((t - S.revele) / 0.7) * 0.9;
 	return <>
-		<Camera t={t} b={S.balancement} />
+		<Camera t={t} b={S.balancement} saut={S.chute ? Easing.out(Easing.back(1.8))(clamp((t - S.revele) / 0.45)) : 0}
+			secousse={S.chute ? clamp(1 - (t - S.revele) / 0.4) * (t >= S.revele ? 1 : 0) : 0} />
 		<color attach="background" args={[amb.fond]} />
 		<hemisphereLight args={['#fff3e6', '#3a2a20', 1.0]} />
 		<ambientLight intensity={0.35} />
@@ -151,7 +154,7 @@ const ombre = (a: Amb, f = 1) => a === AMBIANCES.lin ? `0 ${4 * f}px ${18 * f}px
 const nb = (v: number) => v.toLocaleString('fr-FR').replace(/ | /g, ' ');
 
 /** La vidéo entière, en un seul plan (de 0 à la durée de config.json). question / reponse changent les textes du calcul. */
-export const Pixels: React.FC<{question?: string; reponse?: string}> = ({question, reponse}) => {
+export const Pixels: React.FC<{question?: string; reponse?: string; chute?: string}> = ({question, reponse, chute}) => {
 	const S = useDonnees<ScenePixels>('pixels.json');
 	const bin = useOctets('pixels.bin');
 	const photo = usePhoto();
@@ -161,7 +164,8 @@ export const Pixels: React.FC<{question?: string; reponse?: string}> = ({questio
 	const amb = AMBIANCES[S.ambiance] || AMBIANCES.noyer, e = S.etapes[etapeA(S, t)];
 	// la question s'efface d'abord (0,12 s), puis la réponse saute à sa place : jamais les deux mêlées
 	const efface = clamp((t - S.revele) / 0.12), r = clamp((t - S.revele - 0.12) / 0.35), saut = r < 1 ? Easing.out(Easing.back(2.2))(r) : 1;
-	const q = (question || S.question).toUpperCase(), rep = (reponse || S.reponse).toUpperCase();
+	const q = (question || S.question).toUpperCase(), rep = (chute || S.chute || reponse || S.reponse).toUpperCase();
+	const tf = rep.length <= 12 ? 124 : rep.length <= 20 ? 104 : rep.length <= 30 ? 88 : 76;   // une chute plus longue tient sur deux lignes
 	return <AbsoluteFill style={{background: amb.fond}}>
 		<AbsoluteFill>
 			<ThreeCanvas width={L} height={H} shadows gl={{antialias: true} as any} dpr={1} camera={{position: [0, 8.6, 5.6], fov: 38}}
@@ -173,7 +177,7 @@ export const Pixels: React.FC<{question?: string; reponse?: string}> = ({questio
 		{/* la question, en haut, sous les onglets des applications ; la réponse prend sa place à la fin */}
 		<div style={{position: 'absolute', top: 230, left: 60, width: L - 120, textAlign: 'center', fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: 76, lineHeight: 1.08,
 			color: amb.texte, letterSpacing: 1, textShadow: ombre(amb), opacity: 1 - efface}}>{q}</div>
-		{r > 0 && <div style={{position: 'absolute', top: 205, left: 40, width: L - 80, textAlign: 'center', fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: 124, lineHeight: 1,
+		{r > 0 && <div style={{position: 'absolute', top: tf >= 124 ? 205 : 150, left: 40, width: L - 80, textAlign: 'center', fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: tf, lineHeight: 1.02,
 			color: amb.mot, textShadow: ombre(amb, 1.3), transform: `scale(${0.4 + 0.6 * saut})`}}>{rep}</div>}
 		<div style={{position: 'absolute', top: 1440, width: L, textAlign: 'center', fontFamily: 'Inter, sans-serif', textShadow: ombre(amb)}}>
 			<div style={{fontWeight: 800, fontSize: 40, color: amb.texte, opacity: 0.85, letterSpacing: 6}}>{nb(e.coupes)} {e.coupes > 1 ? 'COUPES' : 'COUPE'}</div>

@@ -251,7 +251,9 @@ plat, un monument, un tableau ancien) posée sur un bloc en 3D, coupé bande par
 et son calculés par `outils/physique/pixels.py` (il écrit tout, `plans.tsx` compris : n'écris rien à la main), à partir d'une
 photo prise avec `outils/medias.py` (clé Pixabay) ou Wikimédia Commons, **jamais une personne, un visage humain, une marque,
 un logo ni une œuvre protégée** ; la réponse ne s'écrit jamais avant la fin (ni titre, ni texte TikTok, ni couverture). Ses 3
-accroches sont 3 photos différentes (`--apercu`). Lis `recettes/styles/pixels.md` avant d'en faire une.
+accroches sont 3 photos différentes (`--apercu`). **La version décalée** (`--chute`, chaînes « piquant » ou « très décalé »,
+sujet `humour`) : une vraie photo libre et drôle, une chute écrite à la fin ; jamais un geste vulgaire ni une image fabriquée.
+Lis `recettes/styles/pixels.md` avant d'en faire une.
 
 **Les styles sans voix** (`echappe`, `course`, `illusion`, `decoupe`, `pixels`) suivent le parcours du SMS « à lire » : aucune voix, rien à payer,
 montage direct. À `nouvelle_video`, les 3 accroches sont 3 propositions (règle, équipes ou défi), sans fait à vérifier, choisies parmi 6 accroches écrites à l'écran et jugées comme les autres (`recettes/accroche.md`, point 4) ;
