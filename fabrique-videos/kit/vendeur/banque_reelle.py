@@ -55,6 +55,7 @@ LONG_SIT = {'tonnerre': 5.0, 'explosion': 4.5, 'reveil': 3.0, 'vieux-telephone':
             'coeur-rapide': 3.0, 'moniteur-coeur': 3.0, 'ordinateur': 3.0, 'radio': 3.0, 'carillon': 3.0, 'tic-tac': 12}
 # ce qu'on cherche sur Freesound, quand la phrase anglaise de la situation ne suffit pas
 CHERCHE = {
+    'notification': ['smartphone ringtone', 'mobile phone ringtone', 'cell phone ringing', 'phone notification'],   # « sonnerie de téléphone portable style iPhone » (jamais la vraie sonnerie d'Apple, protégée)
     'couteau': ['knife chopping board', 'knife cutting vegetables', 'chopping vegetables knife'],
     'porte-claque': ['door slam', 'door slamming shut'], 'verre-brise': ['glass shatter', 'glass smash break'],
     'vitre-brise': ['window smash', 'window glass break'], 'tonnerre': ['thunder crack close', 'thunderclap loud'],
@@ -347,6 +348,9 @@ def avis(travail, fichier):
     R = json.loads(rf.read_text(encoding='utf-8')) if rf.exists() else {}
     (travail / 'gardes' / 'fichiers').mkdir(parents=True, exist_ok=True)
     autres, N = [], {}   # ses commentaires (« ce n'est pas une porte qui claque, c'est… ») : lus avant de chercher d'autres sons
+    # un son gardé dont il dit « ça, c'est plutôt… » change de situation (RECLASSE, écrit d'après ses mots) ; None : jamais dans Clap
+    rc = travail / 'reclasse.json'
+    RC = json.loads(rc.read_text(encoding='utf-8')) if rc.exists() else {}
     for sid, a in A.items():
         M = {cle(m): m for m in a_ecouter(travail, sid)}
         G = [m for m in gardes(travail, sid) if cle(m) not in set(a.get('jete', []))]
@@ -358,12 +362,23 @@ def avis(travail, fichier):
         for k in a.get('jete', []):
             son = int(k.split('@')[0])
             if son not in R.setdefault(sid, []): R[sid].append(son)
+        for k, cible in RC.get(sid, {}).items():
+            m = next((m for m in G if cle(m) == k), None)
+            if m is None: continue
+            G.remove(m)
+            if m['son'] not in R.setdefault(sid, []): R[sid].append(m['son'])   # plus jamais proposé ici
+            if cible:
+                (travail / 'gardes').mkdir(exist_ok=True)
+                H = gardes(travail, cible)
+                if all(cle(x) != k for x in H):
+                    H.append(dict(m, de=sid, note=a.get('notes', {}).get(k, '')))
+                    (travail / 'gardes' / f'{cible}.json').write_text(json.dumps(H, ensure_ascii=False, indent=1), encoding='utf-8')
         (travail / 'gardes' / f'{sid}.json').write_text(json.dumps(G, ensure_ascii=False, indent=1), encoding='utf-8')
         if a.get('autres'): autres.append(sid)
         if a.get('notes') or a.get('note'): N[sid] = {'situation': a.get('note', ''), 'sons': a.get('notes', {})}
     (travail / 'commentaires.json').write_text(json.dumps(N, ensure_ascii=False, indent=1), encoding='utf-8')
     rf.write_text(json.dumps(R, ensure_ascii=False, indent=1), encoding='utf-8')
-    print(f"{sum(len(gardes(travail, s)) for s in A)} sons gardés, {sum(len(v) for v in R.values())} enregistrements jetés")
+    print(f"{sum(len(gardes(travail, s[0])) for s in S)} sons gardés, {sum(len(v) for v in R.values())} enregistrements jetés")
     print('d\'autres sons pour : ' + (','.join(autres) or 'aucune'))
     for sid, n in N.items():
         print(f"{sid} : {n['situation']}" if n['situation'] else sid, *[f"  {k} : {t}" for k, t in n['sons'].items()], sep='\n')
