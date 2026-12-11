@@ -252,7 +252,9 @@ et son calculés par `outils/physique/pixels.py` (il écrit tout, `plans.tsx` co
 photo prise avec `outils/medias.py` (clé Pixabay) ou Wikimédia Commons, **jamais une personne, un visage humain, une marque,
 un logo ni une œuvre protégée** ; la réponse ne s'écrit jamais avant la fin (ni titre, ni texte TikTok, ni couverture). Ses 3
 accroches sont 3 photos différentes (`--apercu`). **La version décalée** (`--chute`, chaînes « piquant » ou « très décalé »,
-sujet `humour`) : une vraie photo libre et drôle, une chute écrite à la fin ; jamais un geste vulgaire ni une image fabriquée.
+sujet `humour`) : un mème que tout le monde connaît (`outils/memes.py`, jamais deux fois sur une chaîne, un geste vulgaire
+seulement en « très décalé ») ou, en « tout public », une vraie photo libre et drôle ; une chute écrite à la fin ; jamais une
+personne réelle, un personnage de dessin animé ni une image fabriquée.
 Lis `recettes/styles/pixels.md` avant d'en faire une.
 
 **Les styles sans voix** (`echappe`, `course`, `illusion`, `decoupe`, `pixels`) suivent le parcours du SMS « à lire » : aucune voix, rien à payer,

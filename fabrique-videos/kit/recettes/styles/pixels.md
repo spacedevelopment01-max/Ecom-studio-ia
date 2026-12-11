@@ -57,15 +57,26 @@ La même découpe, mais la photo du bout est **drôle** et la fin est une **chut
 deviner un animal sérieux, et c'est un chat qui hurle, une chèvre qui tire la langue, un chien qui fait une tête
 impossible. Au moment où la photo devient nette, la caméra fonce vers elle et tremble un instant, un « boing » remplace la
 cloche, et la chute s'écrit en grand.
-- **La photo** : une vraie photo libre et drôle, prise sur Pixabay (`--photo`, recherches comme « cat yawning », « goat
-  tongue », « funny dog face », « surprised owl »), avec les mêmes règles que les autres : une seule chose en gros, fond
-  simple, ni personne, ni visage humain, ni marque, ni logo. **Regarde-la** : elle doit faire sourire à elle seule.
+- **La photo, sur une chaîne « piquant » ou « très décalé » : un mème que tout le monde connaît.** `python3 outils/memes.py
+  --liste --compte <compte>` donne les mèmes prêts (le chat grincheux, Doge, le chat qui pleure, le hamster triste…), avec
+  ce qu'on y voit et le centre du cadrage ; `deja` = déjà sorti sur cette chaîne, **jamais deux fois le même**. Puis
+  `python3 outils/memes.py <dossier> --meme <id>` prend son image d'origine sur Know Your Meme (gratuit, sans clé) dans
+  `medias/meme-<id>.jpg`, et `pixels.py … --image medias/meme-<id>.jpg --meme <id> --centre <le centre donné>`. Un mème
+  qui n'est pas dans la liste (un mème du moment trouvé par une recherche) : `--page https://knowyourmeme.com/memes/<nom>`,
+  avec les mêmes règles. **Regarde toujours l'image** avant de t'en servir.
+- **Les règles des mèmes** : jamais une vraie personne reconnaissable (une main ou un bras qui dépasse se recadre avec
+  `--centre`), jamais un personnage de dessin animé, de film ou de jeu vidéo, jamais un texte incrusté vulgaire ; **un
+  geste vulgaire seulement sur une chaîne « très décalé »** (`ton_chaine` = « decale »), jamais en « piquant ».
+  `outils/verifier.py` refuse un mème sur une chaîne « tout public » et un mème déjà sorti sur la chaîne.
+- **La photo, sur une chaîne « tout public » : une vraie photo libre et drôle**, prise sur Pixabay (`--photo`, recherches
+  comme « cat yawning », « goat tongue », « funny dog face », « surprised owl »), avec les mêmes règles que les autres : une
+  seule chose en gros, fond simple, ni personne, ni visage humain, ni marque, ni logo, ni geste vulgaire. **Regarde-la** :
+  elle doit faire sourire à elle seule.
 - **La question** reste sérieuse (« Devine l'animal ») : c'est le contraste qui fait rire.
 - **La chute** (`--chute "…"`, 30 caractères au plus) : la réponse et ce que la photo raconte, en quelques mots qui claquent
   (« Un chat… qui te hurle dessus », « Une chèvre très polie », « Le chien du lundi matin »). Elle se comprend seule, sans
-  connaître la chaîne. Jamais une moquerie envers une personne, jamais un gros mot en « tout public ».
-- **Jamais un geste vulgaire**, ni une image fabriquée par une IA : seulement de vraies photos libres. Les 3 accroches sont
-  3 photos drôles différentes (`--apercu`, avec leur `--chute`).
+  connaître la chaîne ni le mème. Jamais une moquerie envers une personne, jamais un gros mot en « tout public ».
+- Jamais une image fabriquée par une IA. Les 3 accroches sont 3 photos ou mèmes différents (`--apercu`, avec leur `--chute`).
 - Le titre et le texte TikTok ne disent ni la réponse ni la chute (`outils/verifier.py` le refuse).
 
 ## La réponse ne se donne jamais avant la fin

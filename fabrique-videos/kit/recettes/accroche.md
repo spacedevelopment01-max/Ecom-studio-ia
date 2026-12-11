@@ -319,7 +319,8 @@ ce qu'il a vécu (« Pourquoi ta paupière se met à trembler toute seule ? »).
 **🧩 Devine l'image en pixels (`pixels`).** Image 0 : le bloc d'une seule couleur, la lame déjà au-dessus. Écran : le défi
 (« Devine l'animal »), jamais la réponse. Verrou : les premiers carrés qui montrent deux couleurs, et le compteur de pixels
 qui monte. Leviers : défi, camp, satisfaction. Piège : une photo qui se reconnaît dès les premiers carrés. Version décalée
-(`--chute`) : la même ouverture, sérieuse ; le rire vient seulement à la fin, avec la photo drôle et sa chute.
+(`--chute`) : la même ouverture, sérieuse ; le rire vient seulement à la fin, avec le mème (ou la photo drôle) et sa chute ; on ne
+reconnaît jamais le mème dans les premiers carrés.
 
 **🫀 Ton corps en 3D (`corps3d`, nouveauté).** Image 0 : l'organe en 3D, déjà en train de faire la chose étonnante. Écran :
 ce qu'il fait, chiffré. Phrase : ce qui se passe en ce moment dans ton corps. Verrou : ce que tu ne sens pas et qui arrive

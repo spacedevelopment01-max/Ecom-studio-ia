@@ -8,6 +8,8 @@ calculé sur l'ordinateur (Pillow et numpy).
     python3 outils/physique/pixels.py <dossier_video> --image <photo> --reponse "UN CHAT" [--question "Devine l'animal"]
         [--chute "Un chat… qui te hurle dessus"]  (la version décalée : une photo drôle, et cette chute écrite à la fin à la
                                                place de la réponse, avec un saut de la caméra et un « boing » au lieu des cloches)
+        [--meme grumpy-cat]                   (la photo est un mème connu, pris avec outils/memes.py : noté pour ne jamais
+                                               ressortir sur la chaîne ; seulement avec --chute)
         [--centre 0.5,0.45]                   (le point de la photo à garder au centre du carré, de 0 à 1 ; sinon le milieu)
         [--duree tres_courte|courte|moyenne]  (22 s, 32 s ou 48 s ; toujours 254 coups de couteau)
         [--graine auto --compte <compte>]
@@ -135,6 +137,8 @@ def calculer(D, a, noter=True):
     reponse = str(a['reponse']).strip()
     chute = str(a.get('chute') or '').strip() or None   # la version décalée : la chute drôle s'écrit à la place de la réponse
     if chute and len(chute) > 30: sys.exit('La chute tient en 30 caractères au plus : elle doit claquer, en grand, sur deux lignes au plus.')
+    meme = str(a.get('meme') or '').strip() or None   # un mème connu (outils/memes.py) : seulement dans la version décalée
+    if meme and not chute: sys.exit('Un mème va avec la version décalée : ajoute --chute "…".')
     scene = {'format': 'pixels', 'graine': graine, 'ambiance': str(rng.choice(AMBIANCES)), 'question': question, 'reponse': reponse, 'chute': chute,
              'duree': duree, 'revele': revele, 'balancement': round(float(rng.uniform(0, 6.28)), 3), 'etapes': etapes}
     commun.ecrire_json(D / 'medias' / 'pixels.json', scene, joli=True)
@@ -170,8 +174,8 @@ def calculer(D, a, noter=True):
         f"export const PLANS: [number, number, React.FC][] = [[0, {duree}, () => <Pixels />]];\n", encoding='utf-8')
     der = etapes[-1]
     commun.resume_physique(D, 'pixels', graine, 0, {'palier': palier, 'duree': duree, 'coups': k, 'coupes': der['coupes'], 'pixels': der['pixels'],
-                                                    'question': question, 'reponse': reponse, 'chute': chute, 'revele': revele, 'couverture': couverture, 'lufs': lufs,
-                                                    'image': str(a['image'])})
+                                                    'question': question, 'reponse': reponse, 'chute': chute, 'meme': meme, 'revele': revele, 'couverture': couverture,
+                                                    'lufs': lufs, 'image': str(a['image'])})
     if noter: commun.noter_graine(a.get('compte'), 'pixels', graine, D.name, f"{reponse}, {k} coups")
     print(f'{k} coups de couteau, de 1 à {der["pixels"]} carrés ({der["coupes"]} coupes), réponse « {reponse} » à {revele} s, '
           f'vidéo de {duree} s ({palier}), son à {lufs} LUFS. Question : « {question} »')

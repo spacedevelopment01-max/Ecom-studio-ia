@@ -565,6 +565,16 @@ def verifier_style(c, v, d, style, P):
             P.append({'gravite': 'a_corriger', 'quoi': f"la réponse (« {ph.get('chute') or ph.get('reponse')} ») est écrite dans le titre ou le texte TikTok : il n’y a plus rien à deviner"})
         if ph.get('revele') and float(cfg.get('couverture', 0)) >= float(ph['revele']) - 1.5:
             P.append({'gravite': 'a_corriger', 'quoi': 'la couverture est prise quand la photo est déjà nette : elle donnerait la réponse'})
+        # un mème connu (outils/memes.py) : seulement sur une chaîne « piquant » ou « très décalé », et jamais deux fois sur la chaîne
+        if ph.get('meme'):
+            ton = (lire_json(comptes.dossier(c) / 'etat.json', {}) or {}).get('ton_chaine') or 'tout_public'
+            if ton == 'tout_public':
+                P.append({'gravite': 'a_corriger', 'quoi': f"un mème (« {ph['meme']} ») sur une chaîne « tout public » : prends plutôt une vraie photo libre et drôle (outils/medias.py)"})
+            vids = comptes.dossier(c) / 'videos'
+            autres = [f.parent.name for f in vids.glob('*/physique.json') if f.parent.name != d.name
+                      and (lire_json(f, {}) or {}).get('meme') == ph['meme']] if vids.exists() else []
+            if autres:
+                P.append({'gravite': 'a_corriger', 'quoi': f"le mème « {ph['meme']} » est déjà sorti sur cette chaîne ({autres[0]}) : prends-en un autre (outils/memes.py --liste --compte …)"})
     # l'illusion : la règle d'or, le cadre, les textes, aucun bruit de pas (outils/illusions/controle_illusion.py)
     if style == 'illusion':
         sys.path.insert(0, str(RACINE / 'outils' / 'illusions'))

@@ -123,6 +123,42 @@ print(json.dumps({'chute': S['chute'], 'phys': P['chute'], 'phrases': ph, 'trop'
       expect(lire("recettes/styles/pixels.md")).toContain("## La version décalée");
     } finally { fs.rmSync(D, { recursive: true, force: true }); }
   });
+  it("les mèmes connus (« des mèmes gratuits il y en a de partout ») : pris sur Know Your Meme, jamais deux fois sur une chaîne, jamais en « tout public »", () => {
+    const D = fs.mkdtempSync(path.join(os.tmpdir(), "clap-pixels-meme-"));
+    try {
+      const r = PY(`
+import sys, json, pathlib, numpy as np
+sys.path.insert(0, 'outils'); sys.path.insert(0, 'outils/physique')
+from PIL import Image
+import pixels, memes, comptes
+d = pathlib.Path(${JSON.stringify(D)})
+Image.fromarray(np.full((300, 300, 3), 120, np.uint8)).save(d / 'photo.png')
+pixels.calculer(d / 'videos' / 'v1', {'image': str(d / 'photo.png'), 'reponse': 'Un chat', 'chute': 'Le chat du lundi matin', 'meme': 'grumpy-cat', 'graine': '3', 'duree': 'tres_courte'}, noter=False)
+try:
+    pixels.calculer(d / 'videos' / 'v2', {'image': str(d / 'photo.png'), 'reponse': 'Un chat', 'meme': 'doge', 'graine': '3'}, noter=False); sans_chute = False
+except SystemExit: sans_chute = True
+comptes.dossier = lambda c: d
+ids = [x['id'] for x in memes.CATALOGUE]
+print(json.dumps({'phys': json.loads((d / 'videos' / 'v1' / 'physique.json').read_text())['meme'], 'sans_chute': sans_chute,
+  'deja': sorted(memes.chaine_deja('essai')), 'ids': ids, 'uniques': len(set(ids)) == len(ids),
+  'centres': all(0 <= float(v) <= 1 for x in memes.CATALOGUE for v in x['centre'].split(','))}))`);
+      const o = JSON.parse(r.trim().split("\n").pop()!);
+      expect(o.phys).toBe("grumpy-cat");          // le mème est noté dans la vidéo
+      expect(o.sans_chute).toBe(true);            // un mème va toujours avec la version décalée
+      expect(o.deja).toEqual(["grumpy-cat"]);     // --liste le marque « déjà sorti » sur cette chaîne
+      expect(o.uniques).toBe(true);
+      expect(o.centres).toBe(true);
+      expect(o.ids.length).toBeGreaterThanOrEqual(12);
+      const m = lire("outils/memes.py");
+      expect(m).toContain("PAGE = 'https://knowyourmeme.com/memes/'");
+      expect(m).toContain("og:image");
+      const v = lire("outils/verifier.py");
+      expect(v).toContain("un mème (« {ph['meme']} ») sur une chaîne « tout public »");
+      expect(v).toContain("est déjà sorti sur cette chaîne");
+      expect(lire("recettes/styles/pixels.md")).toContain("**un\n  geste vulgaire seulement sur une chaîne « très décalé »**");
+      expect(lire("CLAUDE.md")).toContain("un mème que tout le monde connaît (`outils/memes.py`");
+    } finally { fs.rmSync(D, { recursive: true, force: true }); }
+  });
   it("la 3D refait les mêmes coupes et tire la couleur de chaque bande de la photo 128 × 128", () => {
     const t = lire("moteur/src/formats/pixels.tsx");
     expect(t).toContain("const GLISSE = 0.3, CONTACT = 0.65, TRAVERSE = 0.2;");
