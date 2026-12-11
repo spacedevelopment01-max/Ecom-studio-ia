@@ -1,6 +1,6 @@
 // Clap 2.63 (fabrique-videos/kit) : la musique ne prend jamais le dessus sur la voix. La voix est mise à un niveau fixe avant le
 // mixage, la musique est jouée bien en dessous et baisse encore quand la voix parle, le niveau final est un seul gain (deux
-// passes) ; un bruitage posé sur un mot tombe dans le blanc juste après, et « on frappe » fait trois coups.
+// passes) ; un bruitage posé sur un mot tombe dans le blanc juste après, et « on frappe » était joué trois fois (plus depuis les vrais enregistrements, décembre 2026).
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -30,10 +30,10 @@ describe("le mixage", () => {
     expect(r.match(/niveau_final\(ffmpeg, /g)?.length).toBe(3);   // sa définition, la vidéo, la version sans musique
     expect(r).not.toContain("'loudnorm=I=-14:TP=-1.5:LRA=11'");
   });
-  it("un bruitage posé sur un mot tombe dans le premier blanc après ; « on frappe » fait trois coups", () => {
+  it("un bruitage posé sur un mot tombe dans le premier blanc après ; « on frappe » n'est plus répété (le vrai enregistrement a déjà ses coups)", () => {
     const r = spawnSync("python3", ["-c", `import sys; sys.path.insert(0, 'outils'); import bruitages as B
 mots = [{'w': 'Puis', 's': 7.69, 'e': 7.9}, {'w': 'frappe', 's': 8.38, 'e': 8.7}, {'w': 'porte.', 's': 8.86, 'e': 9.02}]
-print(B.blanc_apres(8.38, mots), B.blanc_apres(9.6, mots), B.REPETE['porte-frappe'])`], { cwd: KIT, encoding: "utf8" });
-    expect(r.stdout.trim()).toBe("9.07 None (3, 0.3)");
+print(B.blanc_apres(8.38, mots), B.blanc_apres(9.6, mots), B.REPETE.get('porte-frappe'))`], { cwd: KIT, encoding: "utf8" });
+    expect(r.stdout.trim()).toBe("9.07 None None");
   });
 });

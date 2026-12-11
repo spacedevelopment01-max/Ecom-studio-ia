@@ -23,8 +23,9 @@ import difflib, json, pathlib, random, re, shutil, subprocess, sys, time, unicod
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 BANQUE = RACINE / 'moteur' / 'public' / 'bruitages'
 JEUX = ('quiz', 'vraifaux', 'emojis', 'duel', 'preferes')
-# les situations qui sont une suite de petits coups : le son est joué n fois, à cet écart (« toc-toc-toc »)
-REPETE = {'porte-frappe': (3, 0.3), 'marteau': (3, 0.45)}
+# depuis la banque de vrais enregistrements (décembre 2026), « on frappe » ou un marteau sont déjà plusieurs coups dans le même
+# son : plus rien n'est répété (un son répété trois fois en ferait neuf)
+REPETE = {}
 
 
 def blanc_apres(t, mots, maxi=1.5):
@@ -113,7 +114,7 @@ def est_ambiance(fichier):
     if AMBIANCES is None:
         A = {s['id'] for s in situations() if s.get('type') == 'ambiance'}
         AMBIANCES = {x['fichier'] for x in catalogue() if any(s[0] in A for s in x.get('situations') or [])}
-    return fichier in AMBIANCES or bool(re.search(r'bruitages/(vent|eau|orage|feu|nature|vehicule|applaudissements|horloge|tension)/', fichier))
+    return fichier in AMBIANCES or bool(re.search(r'bruitages/(ambiance|vent|eau|orage|feu|nature|vehicule|applaudissements|horloge|tension)/', fichier))
 
 
 def moment(x, mots):

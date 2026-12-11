@@ -114,6 +114,43 @@ def tranche(rng, d):
     return x / (np.abs(x).max() + 1e-9) * 0.8
 
 
+KIT = pathlib.Path(__file__).resolve().parents[2]
+
+
+def couteaux_banque():
+    """les vrais enregistrements d'un couteau qui tranche sur une planche (la banque de bruitages, situation « couteau »)"""
+    B = KIT / 'moteur' / 'public'
+    try: C = commun.json.loads((B / 'bruitages' / 'catalogue.json').read_text(encoding='utf-8'))
+    except Exception: return []
+    return [B / x['fichier'] for x in C if any(s[0] == 'couteau' for s in x.get('situations') or []) and (B / x['fichier']).exists()]
+
+
+def coups_reels(fichiers):
+    """chaque coup de lame de ces enregistrements, séparé : de son attaque jusqu'au coup suivant (0,32 s au plus), avec un
+    fondu, sans les aigus qui piquent (« ça fait mal aux oreilles », décembre 2026)"""
+    sys.path.insert(0, str(KIT / "outils")); import systeme
+    coups = []
+    for f in fichiers:
+        b = subprocess.run([systeme.ffmpeg(), '-v', 'error', '-i', str(f), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True).stdout
+        x = np.frombuffer(b, np.float32).astype(np.float64)
+        h = int(0.005 * SR); m = len(x) // h
+        if m < 20: continue
+        e = 20 * np.log10(np.sqrt((x[:m * h].reshape(m, h) ** 2).mean(1)) + 1e-7)
+        seuil = e.max() - 22; debuts, bas = [], True
+        for i in range(2, m):
+            if bas and e[i] > seuil and e[i] - e[max(0, i - 10):i].min() > 10: debuts.append(i); bas = False
+            elif e[i] < seuil - 6: bas = True
+        for k, i in enumerate(debuts):
+            a0 = max(0, i * h - int(0.004 * SR))
+            fin = min(a0 + int(0.32 * SR), (debuts[k + 1] * h - int(0.01 * SR)) if k + 1 < len(debuts) else len(x))
+            y = x[a0:fin]
+            if len(y) < int(0.06 * SR): continue
+            y = musique.filtre(y, 50, 7000)
+            fo = min(len(y) // 3, int(0.04 * SR)); y[-fo:] *= np.linspace(1, 0, fo)
+            coups.append(y / (np.abs(y).max() + 1e-9) * 0.8)
+    return coups
+
+
 def calculer(D, a, noter=True):
     D = pathlib.Path(D); D.mkdir(parents=True, exist_ok=True)
     if not a.get('image') or not pathlib.Path(a['image']).exists(): sys.exit('Il faut --image <photo> (une vraie photo, prise avec outils/medias.py).')
@@ -145,12 +182,22 @@ def calculer(D, a, noter=True):
 
     # ---------- le son : chaque coup, une nappe qui monte doucement, la cloche de la réponse ----------
     piste = musique.Piste(duree)
+    # le couteau : de vrais coups de lame sur une planche (banque de bruitages, Freesound CC0), jamais deux fois de suite le
+    # même ; sans banque (installation abîmée), le couteau calculé d'avant, plus doux
+    reels = coups_reels(a.get('couteaux') or couteaux_banque()); avant = -1
     for e in etapes[1:]:
         contact = e['t'] + e['d'] * CONTACT
-        pan = (e['cut'] / FIN - 0.5) * 0.7 if e['axe'] == 'x' else 0.0
-        gain = 0.9 if e['d'] > 0.25 else (0.6 if e['d'] > 0.1 else 0.42)   # quand les coups se serrent, chacun plus doux
-        # la lame traverse le bloc pendant TRAVERSE de son coup : le son tranche pendant ce temps et finit sur la planche
-        piste.poser(contact - min(0.30, max(0.06, e['d'] * TRAVERSE)), tranche(rng, e['d'] * TRAVERSE), gain=gain, pan=pan)
+        pan = (e['cut'] / FIN - 0.5) * 0.5 if e['axe'] == 'x' else 0.0
+        gain = 0.8 if e['d'] > 0.25 else (0.5 if e['d'] > 0.1 else 0.3)   # quand les coups se serrent, chacun plus doux
+        if reels:
+            kc = int(rng.integers(len(reels)))
+            if kc == avant and len(reels) > 1: kc = (kc + 1) % len(reels)
+            avant = kc; y = reels[kc]
+            if e['d'] < 0.3: y = y[:max(int(0.06 * SR), int(e['d'] * 1.2 * SR))].copy(); f = min(len(y) // 3, int(0.02 * SR)); y[-f:] *= np.linspace(1, 0, f)
+            piste.poser(contact - 0.01, y, gain=gain, pan=pan)   # l'attaque du vrai coup tombe quand la lame touche la planche
+        else:
+            # la lame traverse le bloc pendant TRAVERSE de son coup : le son tranche pendant ce temps et finit sur la planche
+            piste.poser(contact - min(0.30, max(0.06, e['d'] * TRAVERSE)), musique.filtre(tranche(rng, e['d'] * TRAVERSE), 60, 6000), gain=gain * 0.7, pan=pan)
     h = musique.Harmonie(rng, mode=str(rng.choice(['majeur', 'lydien', 'mixolydien'])))
     h.nappe(piste, 0.0, duree, gain=0.07)
     h.pulsation(piste, DEBUT, revele, bpm=int(rng.integers(100, 118)), gain=0.05, monte=lambda t: 0.5 + 0.5 * min(1.0, t / revele))

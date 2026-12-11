@@ -172,7 +172,7 @@ export const Film: React.FC = () => {
 			{C.sons.map(([s, n, v, d], i) => {
 				// un son de la banque (« bruitages/<catégorie>/<id>.mp3 », voir outils/bruitages.py) ou l'un des 8 sons de base ;
 				// chaque bruitage est joué un peu plus grave ou plus aigu selon son moment : jamais deux fois tout à fait le même
-				const banque = n.startsWith('bruitages/'), long = /bruitages\/(vent|eau|orage|feu|nature|vehicule|applaudissements|horloge|tension)\//.test(n);
+				const banque = n.startsWith('bruitages/'), long = /bruitages\/(ambiance|vent|eau|orage|feu|nature|vehicule|applaudissements|horloge|tension)\//.test(n);
 				return (
 					<Sequence key={'s' + i} from={fr(s)} durationInFrames={fr(d ?? (long ? 30 : banque ? 6 : 1.5))}>
 						{/* une ambiance (pluie, vent…) s'efface en une demi-seconde à la fin de son plan ; un petit son, en 4 images */}
