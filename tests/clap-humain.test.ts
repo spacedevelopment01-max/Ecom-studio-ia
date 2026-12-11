@@ -61,3 +61,29 @@ describe("Clap 3.15 : écrire comme on parle", () => {
     expect(cl).toContain("jamais de phrase de liaison");
   });
 });
+
+// Règle du propriétaire (11 décembre 2026) : « pk juste les medecins : je preferais les medecins disent que ».
+// Dans une histoire racontée ou une mini-série, jamais un mot posé devant deux points ; les listes et les jeux ne sont pas concernés.
+describe("Clap : jamais un mot posé devant deux points dans une histoire", () => {
+  const DANSE = "Des gens dansent jusqu'à s'effondrer… et la ville leur paie un orchestre. Strasbourg, été 1518 : une femme danse dans la rue. " +
+    "Les médecins : c'est le sang trop chaud, faut danser encore pour guérir. Du coup, demi-tour : musique interdite, ou presque. " +
+    "Moralité : contre une danse folle… n'engage jamais d'orchestre.";
+  it("signale « Les médecins : » dans une histoire racontée et une mini-série", () => {
+    for (const style of ["dessin", "miniserie", "peur"]) {
+      expect(humain(DANSE, style).some((p) => p.gravite === "a_corriger" && p.quoi.includes("devant deux points"))).toBe(true);
+    }
+  });
+  it("laisse passer les formules qu'on dit vraiment et la phrase entière", () => {
+    const bon = "Les médecins disent que c'est le sang trop chaud. Moralité : n'engage jamais d'orchestre. Et voici le plus fou : aucun d'eux. " +
+      "Mais j'ai un secret : la farine. Le piège : quel pays ?";
+    expect(humain(bon, "dessin").some((p) => p.quoi.includes("devant deux points"))).toBe(false);
+  });
+  it("ne touche pas aux listes ni aux jeux (De chaque pays, quiz)", () => {
+    for (const style of ["chaquepays", "cheztoi", "top", "quiz", "intrus"]) {
+      expect(humain("Orly et Roissy : fermés. Les médecins : c'est le sang.", style).some((p) => p.quoi.includes("devant deux points"))).toBe(false);
+    }
+  });
+  it("la recette le dit", () => {
+    expect(readFileSync(join(KIT, "recettes", "ecriture.md"), "utf8")).toContain("jamais un mot posé devant deux points");
+  });
+});

@@ -11,7 +11,7 @@ choisie (18 caractères lus par seconde), l'ouverture « Tu fais N/N ? » des qu
 l'histoire ne reprennent une autre vidéo des comptes de cet ordinateur. Règles : recettes/ecriture.md.
 Écrit <dossier>/ecriture.json = {ok, problemes: [{gravite, quoi}]}.
 """
-import json, re, sys, difflib, pathlib, collections
+import unicodedata, json, re, sys, difflib, pathlib, collections
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import comptes
 import juge_accroches as JA
@@ -207,6 +207,29 @@ LIAISON = re.compile(r"(?i)^\W*(et\s+)?(on\s+change\s+de\s+pays|on\s+(file|part|
                      r"direction\b|cap\s+sur\b|passons\b|place\s+[àa]\b|au\s+tour\s+de\b|et\s+maintenant\b|maintenant,?\s+direction\b|"
                      r"pays\s+suivant|prochaine?\s+(escale|[ée]tape|destination|arr[eê]t)|suivant\s*!?$)")
 TELEGRAPHE = re.compile(r"^[^:]{2,60}:\s*(en\s+)?\d{2,4}\s*\.?$")   # « En Suisse, Bâle : 1978. »
+# 3.18 (règle du propriétaire : « pourquoi juste "Les médecins :" ? je préférais "les médecins disent que" ; j'ai demandé que ce soit
+# expliqué correctement, pas juste avec un mot posé comme ça ») : un mot ou deux posés devant deux points, sans verbe (« Les médecins :
+# c'est le sang trop chaud », « Strasbourg, été 1518 : … », « Du coup, demi-tour : musique interdite ») est une étiquette, pas une phrase
+# qu'on dit à quelqu'un. Restent permises les formules qu'on dit vraiment à voix haute (« Moralité : … », « Le pire : … »).
+# un de ces mots dans ce qui précède les deux points : une formule qu'on dit vraiment (« Le détail fou : », « Une piste sérieuse : »,
+# « Le piège : », « Étape deux : »)
+ETIQUETTE_LIBRE = set('moralite resultat verdict bilan bref attention spoiler imagine detail preuve pire mieux fou dingue drole '
+                      'probleme souci truc secret reponse suite raison astuce verite chute question hic pompon piege piste regle '
+                      'hypothese idee etape manche partie niveau un deux trois quatre cinq six sept huit neuf dix'.split())
+VERBE_ETIQUETTE = re.compile(r"(?i)\b(ai|as|avons|avez|est|sont|[ée]tait|[ée]taient|voici|voil[aà]|c[’']est|a|ont|avait|fait|dit|disent|disait|"
+                             r"explique|expliquent|sais|savais|regarde|[ée]coute|retiens|devine|pense|pensent|crois|croient|trouve|"
+                             r"trouvent|annonce|annoncent|r[ée]pond|r[ée]pondent|d[ée]cide|d[ée]cident)\b")
+
+def etiquette(p):
+    """vrai si la phrase commence par un mot ou deux posés devant deux points, sans verbe"""
+    if ':' not in p: return False
+    av = p.split(':', 1)[0].strip()
+    m = [w for w in mots(av)]
+    if not m or len(m) > 4 or VERBE_ETIQUETTE.search(av): return False
+    cle = unicodedata.normalize('NFKD', ' '.join(m).lower().replace('’', ' ').replace("'", ' '))
+    cle = ''.join(c for c in cle if not unicodedata.combining(c))
+    return not (set(cle.split()) & ETIQUETTE_LIBRE or re.search(r'\d', cle) and len(m) <= 2)
+
 HISTOIRE = re.compile(r"(?i)\b(1[0-9]{3}|20[0-9]{2})\b|\bdepuis\b|\bsi[eè]cles?\b|\bhivers\b|\bans\s+d[’']histoire\b|"
                       r"\b(invent[ée]e?s?|cr[ée]{2}e?s?|n[ée]e?s?)\s+(en|par|au|à|il\s+y\s+a)\b|\bil\s+y\s+a\s+\d|\bautrefois\b|\bjadis\b|\bl[ée]gende\b")
 
@@ -217,6 +240,9 @@ def humain(F, style):
         if n >= 3:
             P.append({'gravite': 'a_regarder' if style in JEUX else 'bloquant',
                       'quoi': f'« {p} » revient {n} fois : on dirait un robot. Écris comme on parle, jamais deux fois la même phrase'})
+    if style in RACONTES + ('miniserie',):   # une histoire racontée ou des personnages qui se parlent ; pas une liste ni un jeu
+        E = [p for p in F if etiquette(p)]
+        if E: P.append({'gravite': 'a_corriger', 'quoi': f'« {E[0][:50]} » : un mot posé devant deux points n’est pas une phrase qu’on dit à quelqu’un. Explique-le en entier, comme on parle (« Les médecins : c’est… » → « Les médecins disent que c’est… » ; « Strasbourg, été 1518 : » → « À Strasbourg, en plein été 1518, »)'})
     if style in LISTES:
         L = [p for p in F if LIAISON.search(p)]
         if L: P.append({'gravite': 'a_corriger', 'quoi': f'phrase de liaison « {L[0][:40]} » : dans ce style, on passe à la suite sans l’annoncer (la caméra fait la transition) ; retire-la'})

@@ -42,7 +42,10 @@ où la tienne serait plus lente, plus prévisible ou plus sage. `outils/ecriture
 - **Écrire comme on parle** (règle du propriétaire : « il va vraiment falloir humaniser les textes ») : le texte se dit comme
   on raconterait à un ami, pas comme un discours. **Jamais la même phrase ni la même tournure qui revient** (une formule
   répétée trois fois sonne comme un robot, et `outils/ecriture.py` la refuse), jamais de style télégraphique (« Bâle :
-  1978. »), jamais un chiffre qu'il faut calculer pour le comprendre. Relis le texte à voix haute dans ta tête : une phrase
+  1978. »), et dans une histoire racontée ou une mini-série, **jamais un mot posé devant deux points** (règle du
+  propriétaire : « Les médecins : c'est le sang trop chaud » se dit « Les médecins disent que c'est le sang trop chaud » ;
+  « Strasbourg, été 1518 : » se dit « À Strasbourg, en plein été 1518, » ; les formules qu'on dit vraiment, « Moralité : »,
+  « Le pire : », restent permises ; les listes et les jeux ne sont pas concernés), jamais un chiffre qu'il faut calculer pour le comprendre. Relis le texte à voix haute dans ta tête : une phrase
   que personne ne dirait se réécrit.
 - **Ne saute jamais l'étape que le début promet** (depuis 3.17, leçon du juge à 6 sur 10 : « elle promet le comment et le
   saute ») : si l'accroche promet « comment », la vidéo le montre en une phrase concrète qui fait dire « ah oui, c'est
