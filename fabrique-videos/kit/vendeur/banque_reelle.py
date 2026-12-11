@@ -17,7 +17,20 @@ truc des années 80 »). Pour chaque situation de vendeur/situations-source.py (
         -> écoute et garde les moments dans <travail>/choix/<situation>.json (reprend où il en était)
   python3 vendeur/banque_reelle.py --travail <dossier> --ecrire
         -> remplace la banque (moteur/public/bruitages/) : les fichiers, catalogue.json, situations.json, LICENCES.txt ;
-           seuls restent les sons des jeux que les formats appellent par leur nom (clochette, bulle).
+           seuls restent les sons des jeux que les formats appellent par leur nom (clochette, bulle). Seuls les sons que le
+           propriétaire a gardés à l'écoute (Atelier des sons) entrent dans la banque ; une situation qu'il n'a pas encore
+           écoutée n'a pas de son (--tout : aussi ceux que les modèles ont choisis, pour un essai, jamais pour un client).
+
+L'Atelier des sons (décembre 2026 : « comment on peut installer dans Clap un vrai truc pour que les sons soient de haut
+niveau et surtout bien choisis ») : les deux modèles font le premier tri, l'oreille du propriétaire décide.
+  python3 vendeur/banque_reelle.py --travail <dossier> --atelier <dossier de la page>
+        -> pour chaque situation, un mp3 qui enchaîne ses sons (au même niveau ressenti) et sons.json (où commence chacun,
+           sa forme d'onde, son auteur), lus par la page de l'atelier (vendeur/atelier-sons.html)
+  python3 vendeur/banque_reelle.py --travail <dossier> --avis <avis.json>
+        -> range ses choix ({situation: {garde: [clés], jete: [clés], autres}}) : un son gardé est mis de côté pour de bon
+           (<travail>/gardes/), un enregistrement jeté ne revient jamais pour cette situation (<travail>/rejets.json) ; donne
+           les situations où il veut d'autres sons (à relancer avec --seulement … --refaire : les enregistrements déjà
+           entendus sont écartés)
 """
 import concurrent.futures as CF, json, pathlib, re, shutil, subprocess, sys, time, urllib.parse
 import numpy as np
@@ -170,8 +183,25 @@ class Oreilles:
         p, _ = self.at.inference(y32[None, :]); return p[0]
 
 
+def cle(m):
+    """l'identité d'un son proposé : l'enregistrement et le moment"""
+    return f"{m['son']}@{m['debut']}"
+
+
+def deja_entendus(travail, sid):
+    """les enregistrements que le propriétaire a déjà jugés pour cette situation (gardés ou jetés) : jamais reproposés"""
+    r = json.loads((travail / 'rejets.json').read_text(encoding='utf-8')) if (travail / 'rejets.json').exists() else {}
+    return set(r.get(sid, [])) | {m['son'] for m in gardes(travail, sid)}
+
+
+def gardes(travail, sid):
+    f = travail / 'gardes' / f'{sid}.json'
+    return json.loads(f.read_text(encoding='utf-8')) if f.exists() else []
+
+
 def ecouter_situation(O, j, travail):
     sid, fr, en, typ = S[j]; amb = typ == 'ambiance'
+    entendus = deja_entendus(travail, sid)
     long = LONG_SIT.get(sid, 12.0 if amb else LONG[typ])
     # d'abord les recherches choisies, puis la phrase de la situation, puis des recherches plus courtes (Freesound cherche des
     # mots-clés : « knocking on a wooden door » ne trouve rien, « knocking door » trouve)
@@ -182,7 +212,7 @@ def ecouter_situation(O, j, travail):
         if len(cands) >= 14 or not q: break
         faites.append(q)
         for c in chercher(q, amb):
-            if c['id'] not in vus: vus.add(c['id']); cands.append(c)
+            if c['id'] not in vus and c['id'] not in entendus: vus.add(c['id']); cands.append(c)
         time.sleep(1.0)
     qs = faites
     cands = cands[:18]
@@ -247,6 +277,94 @@ def ecouter(travail, seulement, refaire):
                 if not any(m['fichier'] == str(f) for m in g): f.unlink()
 
 
+def preparer(m, amb):
+    """le son tel qu'il entre dans la banque : coupé, fondu, au plus fort sans saturer"""
+    x = lire(m['fichier']); y = couper(x, int(m['debut'] * SR), m['duree'] + 0.001, True)
+    fo = int((0.3 if amb else 0.06) * SR); fo = min(fo, len(y) // 3)
+    y[-fo:] *= np.linspace(1, 0, fo)
+    if amb: fi = int(0.3 * SR); y[:fi] *= np.linspace(0, 1, fi)
+    return y / (np.abs(y).max() + 1e-9) * 0.89
+
+
+def familles():
+    """la famille de chaque situation (les titres « — la maison, les objets — » de situations-source.py)"""
+    fam, cur = {}, ''
+    for l in (KIT / 'vendeur' / 'situations-source.py').read_text(encoding='utf-8').splitlines():
+        t = re.match(r"\s*#\s*—\s*(.+?)\s*—", l)
+        if t: cur = t.group(1); continue
+        t = re.match(r"\s*\['([a-z0-9-]+)'", l)
+        if t: fam[t.group(1)] = cur
+    return fam
+
+
+def a_ecouter(travail, sid):
+    """les sons d'une situation montrés dans l'atelier : ceux déjà gardés, puis ceux que les modèles proposent (sauf les
+    enregistrements jetés)"""
+    r = json.loads((travail / 'rejets.json').read_text(encoding='utf-8')) if (travail / 'rejets.json').exists() else {}
+    jetes = set(r.get(sid, []))
+    G = gardes(travail, sid); vus = {cle(m) for m in G}
+    fj = travail / 'choix' / f'{sid}.json'
+    P = json.loads(fj.read_text(encoding='utf-8'))['garde'] if fj.exists() else []
+    return G + [m for m in P if cle(m) not in vus and m['son'] not in jetes]
+
+
+def atelier(travail, sortie):
+    """les sons de l'atelier : un mp3 par situation (ses sons à la suite, au même niveau ressenti, 0,6 s de silence entre
+    deux) et sons.json ; une situation déjà faite et inchangée n'est pas refaite"""
+    fam = familles(); (sortie / 'sons').mkdir(parents=True, exist_ok=True)
+    ancien = {x['id']: x for x in json.loads((sortie / 'sons.json').read_text(encoding='utf-8'))} if (sortie / 'sons.json').exists() else {}
+    L = []
+    for sid, fr, en, typ in S:
+        if sid in RETIREES: continue
+        M = a_ecouter(travail, sid)
+        if not M:   # écoutée par les modèles sans rien de sûr : l'atelier la montre vide (il peut demander d'autres sons)
+            if (travail / 'choix' / f'{sid}.json').exists(): L.append({'id': sid, 'fr': fr, 'type': typ, 'famille': fam.get(sid, ''), 'sons': []})
+            continue
+        cles = [cle(m) for m in M]
+        if sid in ancien and [x['cle'] for x in ancien[sid]['sons']] == cles and (sortie / 'sons' / f'{sid}.mp3').exists():
+            L.append(ancien[sid]); continue
+        amb = typ == 'ambiance'; morceaux, sons, t = [], [], 0.0
+        for m in M:
+            y = preparer(m, amb); y = y * niveau(y, amb)   # au niveau où il sonnera dans les vidéos
+            y = np.clip(y, -0.95, 0.95)
+            n = 48; h = max(1, len(y) // n); pics = np.abs(y[:h * n]).reshape(n, h).max(1); pics = pics / (pics.max() + 1e-9)
+            sons.append({'cle': cle(m), 'debut': round(t, 3), 'duree': round(len(y) / SR, 3), 'auteur': m['auteur'], 'url': m['url'],
+                         'forme': [round(float(v), 2) for v in pics]})
+            morceaux += [y, np.zeros(int(0.6 * SR), np.float32)]; t += len(y) / SR + 0.6
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ar', '44100',
+                        '-c:a', 'libmp3lame', '-b:a', '80k', str(sortie / 'sons' / f'{sid}.mp3')],
+                       input=np.concatenate(morceaux).astype(np.float32).tobytes(), check=True)
+        L.append({'id': sid, 'fr': fr, 'type': typ, 'famille': fam.get(sid, ''), 'sons': sons})
+        print(f'{sid:18} {len(sons)} sons', flush=True)
+    (sortie / 'sons.json').write_text(json.dumps(L, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    print(f"{len(L)} situations, {sum(len(x['sons']) for x in L)} sons dans l'atelier")
+
+
+def avis(travail, fichier):
+    """range les choix du propriétaire faits dans l'atelier"""
+    A = json.loads(pathlib.Path(fichier).read_text(encoding='utf-8'))
+    rf = travail / 'rejets.json'
+    R = json.loads(rf.read_text(encoding='utf-8')) if rf.exists() else {}
+    (travail / 'gardes' / 'fichiers').mkdir(parents=True, exist_ok=True)
+    autres = []
+    for sid, a in A.items():
+        M = {cle(m): m for m in a_ecouter(travail, sid)}
+        G = [m for m in gardes(travail, sid) if cle(m) not in set(a.get('jete', []))]
+        for k in a.get('garde', []):
+            if k in M and all(cle(m) != k for m in G):
+                m = dict(M[k]); f = travail / 'gardes' / 'fichiers' / f"{sid}-{m['son']}.mp3"
+                if not f.exists(): shutil.copy(m['fichier'], f)
+                m['fichier'] = str(f); G.append(m)
+        for k in a.get('jete', []):
+            son = int(k.split('@')[0])
+            if son not in R.setdefault(sid, []): R[sid].append(son)
+        (travail / 'gardes' / f'{sid}.json').write_text(json.dumps(G, ensure_ascii=False, indent=1), encoding='utf-8')
+        if a.get('autres'): autres.append(sid)
+    rf.write_text(json.dumps(R, ensure_ascii=False, indent=1), encoding='utf-8')
+    print(f"{sum(len(gardes(travail, s)) for s in A)} sons gardés, {sum(len(v) for v in R.values())} enregistrements jetés")
+    print('d\'autres sons pour : ' + (','.join(autres) or 'aucune'))
+
+
 def ecrire(travail):
     anciens = {x['fichier']: x for x in json.loads((B / 'catalogue.json').read_text(encoding='utf-8'))}
     neuf = B.parent / 'bruitages.neuf'
@@ -259,15 +377,10 @@ def ecrire(travail):
     sortie, licences = [], []
     for sid, fr, en, typ in S:
         if sid in RETIREES: continue
-        fj = travail / 'choix' / f'{sid}.json'
-        g = json.loads(fj.read_text(encoding='utf-8'))['garde'] if fj.exists() else []
+        g = a_ecouter(travail, sid) if '--tout' in sys.argv else gardes(travail, sid)   # seulement ce qu'il a gardé à l'écoute
         amb = typ == 'ambiance'; dossier = 'ambiance' if amb else sid; ids = []
         for k, m in enumerate(g, 1):
-            x = lire(m['fichier']); y = couper(x, int(m['debut'] * SR), m['duree'] + 0.001, True)
-            fo = int((0.3 if amb else 0.06) * SR); fo = min(fo, len(y) // 3)
-            y[-fo:] *= np.linspace(1, 0, fo)
-            if amb: fi = int(0.3 * SR); y[:fi] *= np.linspace(0, 1, fi)
-            y = y / (np.abs(y).max() + 1e-9) * 0.89
+            y = preparer(m, amb)
             nid = f'{sid}-{k}'; rel = f'bruitages/{dossier}/{nid}.mp3'
             (neuf / dossier).mkdir(exist_ok=True)
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ar', '44100',
@@ -298,6 +411,8 @@ def main():
     if '--travail' not in a: print(__doc__); sys.exit(1)
     travail = pathlib.Path(a[a.index('--travail') + 1])
     if '--ecrire' in a: ecrire(travail); return
+    if '--atelier' in a: atelier(travail, pathlib.Path(a[a.index('--atelier') + 1])); return
+    if '--avis' in a: avis(travail, a[a.index('--avis') + 1]); return
     seul = set(a[a.index('--seulement') + 1].split(',')) if '--seulement' in a else None
     ecouter(travail, seul, '--refaire' in a)
 

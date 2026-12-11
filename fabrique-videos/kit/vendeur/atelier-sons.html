@@ -1,0 +1,238 @@
+<title>Atelier des sons</title>
+<meta name="claude:search" content="Atelier d'écoute des bruitages de Clap : pour chaque situation (une porte qui claque, la pluie, une lame qui tranche), on écoute les vrais enregistrements trouvés et on garde ou on jette chaque son d'un clic. Ressemble à une sonothèque de bruiteur, avec la forme d'onde de chaque son. Seuls les sons gardés entrent dans la banque.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday : un outil d'écoute, calme et net
+   IDEA la sonothèque d'un bruiteur : une fiche par situation, chaque prise avec sa forme d'onde
+   PICTURE les formes d'onde elles-mêmes, grandes, qui se remplissent pendant l'écoute
+   COLOUR papier blanc, encre noire, rouge d'enregistrement (lecture), vert (gardé)
+   TYPE Archivo 800 + Archivo
+   LAYOUT titre et compteur en haut, filtres sur une ligne, fiches en grille (1 colonne au téléphone) */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141312);--card:light-dark(#ffffff,#1e1c1a);--ink:light-dark(#151412,#f1eee8);--mute:light-dark(#6d6862,#a39d95);--line:light-dark(#e4e0d9,#34312d);--rec:light-dark(#e0412a,#ff6a52);--ok:light-dark(#0c7f55,#3ccf93);--okbg:light-dark(#e3f4ec,#13362a);--no:light-dark(#9a948c,#6f6a63);--bar:light-dark(#cfc9bf,#4a4640)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end}
+h1{font-weight:800;font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px}
+.intro{margin:0;color:var(--mute);max-width:60ch}
+.compte{text-align:right;white-space:nowrap}
+.compte b{display:block;font-size:clamp(28px,4vw,40px);font-weight:800;line-height:1}
+.compte span{color:var(--mute);font-size:14px}
+.jauge{grid-column:1/-1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.jauge i{display:block;height:100%;background:var(--ok);width:0;transition:width .4s}
+.outils{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:20px}
+.puce{font:600 14px Archivo,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 14px;cursor:pointer;min-height:40px}
+.puce[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select{font:16px Archivo,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 12px;min-height:40px;max-width:100%}
+.note-db{margin-top:12px;font-size:14px;color:var(--rec)}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px}
+.fiche{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;display:flex;flex-direction:column;gap:12px}
+.fiche.faite{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.tete{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.fam{font-size:13px;color:var(--mute)}
+.fam::first-letter,.fiche h2::first-letter{text-transform:uppercase}
+.fiche h2{font-size:21px;font-weight:800;line-height:1.15;letter-spacing:-.01em;margin:2px 0 0}
+.genre{font-size:13px;color:var(--mute);white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:3px 9px}
+.fiche.faite .genre{color:var(--ok);border-color:var(--ok)}
+.son{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center}
+.jouer{width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);cursor:pointer;display:grid;place-items:center}
+.jouer svg{width:16px;height:16px;fill:currentColor}
+.jouer.en-cours{background:var(--rec);color:#fff}
+.onde{position:relative;height:44px;cursor:pointer}
+.onde .b{position:absolute;inset:0;display:flex;align-items:center;gap:2px}
+.onde .b span{flex:1;border-radius:1px;background:var(--bar);min-height:2px}
+.onde .b.rouge{clip-path:inset(0 100% 0 0)}
+.onde .b.rouge span{background:var(--rec)}
+.son.garde .onde .b:not(.rouge) span{background:color-mix(in srgb,var(--ok) 55%,var(--bar))}
+.son.jete .onde{opacity:.35}
+.duree{position:absolute;right:0;bottom:-2px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;background:var(--card);padding-left:4px}
+.choix{display:flex;gap:6px}
+.choix button{font:600 14px Archivo,sans-serif;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:0 10px;height:44px;cursor:pointer}
+.choix .g[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.choix .j[aria-pressed=true]{background:var(--no);border-color:var(--no);color:#fff}
+.vide{color:var(--mute);font-size:15px;margin:0}
+.pied{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px}
+.autres{display:flex;gap:10px;align-items:center;font-size:15px;cursor:pointer}
+.autres input{width:20px;height:20px;accent-color:var(--rec)}
+.pied textarea{font:16px Archivo,sans-serif;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px 10px;resize:vertical;min-height:44px;width:100%}
+.source{font-size:12px;color:var(--mute)}
+.source a{color:inherit}
+.rien{padding:40px 0;color:var(--mute);text-align:center}
+@media(max-width:600px){header{grid-template-columns:minmax(0,1fr)}.compte{text-align:left}}
+@media(prefers-reduced-motion:reduce){.jauge i{transition:none}}
+</style>
+
+<div class="band">
+  <header>
+    <div>
+      <h1>Atelier des sons</h1>
+      <p class="intro">Pour chaque situation, écoute les vrais enregistrements trouvés. Garde ceux qui sonnent juste, jette les autres. Seuls les sons gardés partent dans Clap chez les clients ; un son jeté ne revient jamais.</p>
+    </div>
+    <div class="compte"><b id="nb-faites">0 / 0</b><span id="nb-gardes">situations écoutées</span></div>
+    <div class="jauge"><i id="jauge"></i></div>
+  </header>
+  <div class="outils" role="group" aria-label="Filtrer">
+    <button class="puce" data-f="a" aria-pressed="true">À écouter</button>
+    <button class="puce" data-f="f" aria-pressed="false">Déjà écoutées</button>
+    <button class="puce" data-f="t" aria-pressed="false">Toutes</button>
+    <select id="famille" aria-label="Famille"><option value="">Toutes les familles</option></select>
+  </div>
+  <p class="note-db" id="note-db" hidden></p>
+</div>
+<div class="band" style="padding-top:0">
+  <div class="grille" id="grille"><p class="rien">Chargement des sons…</p></div>
+</div>
+
+<script>
+{
+const GENRE = {action: 'un bruit', discret: 'un petit bruit', fort: 'un gros bruit', ambiance: 'un fond qui dure', jeu: 'un signal de jeu'};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+let S = [], avis = {}, filtre = 'a', famille = '', db = null, col = null;
+const grille = document.getElementById('grille');
+
+const vide = () => ({garde: [], jete: [], autres: false, note: ''});
+const a = id => avis[id] || vide();
+const faite = s => { const v = a(s.id); return v.autres || (s.sons.length > 0 && s.sons.every(x => v.garde.includes(x.cle) || v.jete.includes(x.cle))); };
+
+function compter() {
+  const f = S.filter(faite).length, g = S.reduce((n, s) => n + a(s.id).garde.filter(k => s.sons.some(x => x.cle === k)).length, 0);
+  document.getElementById('nb-faites').textContent = f + ' / ' + S.length;
+  document.getElementById('nb-gardes').textContent = 'situations écoutées · ' + g + (g > 1 ? ' sons gardés' : ' son gardé');
+  document.getElementById('jauge').style.width = (S.length ? 100 * f / S.length : 0) + '%';
+}
+
+function fiche(s) {
+  const v = a(s.id), fait = faite(s);
+  const sons = s.sons.map((x, i) => {
+    const g = v.garde.includes(x.cle), j = v.jete.includes(x.cle);
+    const barres = x.forme.map(h => `<span style="height:${Math.max(4, Math.round(h * 100))}%"></span>`).join('');
+    return `<div class="son${g ? ' garde' : ''}${j ? ' jete' : ''}" data-i="${i}">
+      <button class="jouer" aria-label="Écouter le son ${i + 1}"><svg viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg></button>
+      <div class="onde" title="Écouter"><div class="b">${barres}</div><div class="b rouge">${barres}</div><span class="duree">${x.duree.toFixed(1).replace('.', ',')} s</span></div>
+      <div class="choix"><button class="g" aria-pressed="${g}">Garder</button><button class="j" aria-pressed="${j}">Jeter</button></div>
+    </div>`;
+  }).join('');
+  const auteurs = [...new Set(s.sons.map(x => x.auteur))];
+  return `<article class="fiche${fait ? ' faite' : ''}" data-id="${esc(s.id)}">
+    <div class="tete"><div><div class="fam">${esc(s.famille)}</div><h2>${esc(s.fr)}</h2></div><span class="genre">${fait ? 'écoutée' : esc(GENRE[s.type] || s.type)}</span></div>
+    ${sons || '<p class="vide">Les deux modèles d’écoute n’ont rien trouvé de sûr. Dis-moi ce que tu veux entendre et je cherche d’autres sons.</p>'}
+    <div class="pied">
+      <label class="autres"><input type="checkbox" ${v.autres ? 'checked' : ''}> Je veux d’autres sons</label>
+      <textarea rows="1" placeholder="Ce que tu veux entendre, ce qui ne va pas (facultatif)">${esc(v.note || '')}</textarea>
+      ${auteurs.length ? `<div class="source">Freesound, domaine public · ${auteurs.map(esc).join(', ')}</div>` : ''}
+    </div>
+  </article>`;
+}
+
+function rendre() {
+  const L = S.filter(s => (!famille || s.famille === famille) && (filtre === 't' || (filtre === 'f') === faite(s)));
+  grille.innerHTML = L.length ? L.map(fiche).join('') : `<p class="rien">${filtre === 'a' ? 'Tout est écouté ici. Bravo !' : 'Rien ici pour l’instant.'}</p>`;
+  compter();
+}
+
+function majFiche(id) {
+  const el = grille.querySelector(`.fiche[data-id="${CSS.escape(id)}"]`), s = S.find(x => x.id === id);
+  if (!el || !s) return compter();
+  const t = document.createElement('div'); t.innerHTML = fiche(s);
+  const neuf = t.firstElementChild, ta = el.querySelector('textarea');
+  if (ta && document.activeElement === ta) neuf.querySelector('textarea').replaceWith(ta);
+  el.replaceWith(neuf); compter();
+}
+
+// —— enregistrer : une écriture à la fois par situation
+const files = {};
+function enregistrer(id) {
+  const v = a(id), corps = {garde: v.garde, jete: v.jete, autres: !!v.autres, note: v.note || '', quand: new Date().toISOString()};
+  if (!col) return;
+  files[id] = (files[id] || Promise.resolve()).then(() => col.doc(id).set(corps)).catch(e => {
+    const n = document.getElementById('note-db'); n.hidden = false; n.textContent = 'Ce choix n’a pas pu être enregistré (' + (e && e.code || 'erreur') + '). Réessaie dans un instant.';
+  });
+}
+function changer(id, f) { const v = JSON.parse(JSON.stringify(a(id))); f(v); avis[id] = v; majFiche(id); enregistrer(id); }
+
+// —— écouter
+let ctx = null, joue = null;
+const tampons = {};
+async function tampon(id) {
+  if (!tampons[id]) tampons[id] = fetch('sons/' + encodeURIComponent(id) + '.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b));
+  return tampons[id];
+}
+function arreter() {
+  if (!joue) return;
+  try { joue.src.stop(); } catch (e) {}
+  cancelAnimationFrame(joue.raf);
+  const ligne = trouverLigne(joue.id, joue.i);
+  if (ligne) { ligne.querySelector('.jouer').classList.remove('en-cours'); ligne.querySelector('.b.rouge').style.clipPath = ''; }
+  joue = null;
+}
+const trouverLigne = (id, i) => grille.querySelector(`.fiche[data-id="${CSS.escape(id)}"] .son[data-i="${i}"]`);
+async function jouer(id, i) {
+  const deja = joue && joue.id === id && joue.i === i;
+  arreter(); if (deja) return;
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === 'suspended') await ctx.resume();
+  const s = S.find(x => x.id === id), x = s.sons[i];
+  const ligne = trouverLigne(id, i); if (!ligne) return;
+  ligne.querySelector('.jouer').classList.add('en-cours');
+  let buf; try { buf = await tampon(id); } catch (e) { ligne.querySelector('.jouer').classList.remove('en-cours'); return; }
+  const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+  const t0 = ctx.currentTime; src.start(0, x.debut, x.duree);
+  joue = {id, i, src, raf: 0};
+  const rouge = ligne.querySelector('.b.rouge');
+  const pas = () => {
+    const p = Math.min(1, (ctx.currentTime - t0) / x.duree);
+    rouge.style.clipPath = `inset(0 ${100 - p * 100}% 0 0)`;
+    if (p < 1 && joue && joue.src === src) joue.raf = requestAnimationFrame(pas);
+  };
+  pas();
+  src.onended = () => { if (joue && joue.src === src) arreter(); };
+}
+
+grille.addEventListener('click', e => {
+  const f = e.target.closest('.fiche'); if (!f) return;
+  const id = f.dataset.id, ligne = e.target.closest('.son');
+  if (ligne) {
+    const i = +ligne.dataset.i, k = S.find(x => x.id === id).sons[i].cle;
+    if (e.target.closest('.jouer') || e.target.closest('.onde')) return jouer(id, i);
+    if (e.target.closest('.g')) return changer(id, v => { v.jete = v.jete.filter(x => x !== k); v.garde = v.garde.includes(k) ? v.garde.filter(x => x !== k) : [...v.garde, k]; });
+    if (e.target.closest('.j')) { if (joue && joue.id === id && joue.i === i) arreter(); return changer(id, v => { v.garde = v.garde.filter(x => x !== k); v.jete = v.jete.includes(k) ? v.jete.filter(x => x !== k) : [...v.jete, k]; }); }
+  }
+});
+grille.addEventListener('change', e => {
+  const f = e.target.closest('.fiche'); if (!f) return;
+  if (e.target.type === 'checkbox') changer(f.dataset.id, v => { v.autres = e.target.checked; });
+  else if (e.target.tagName === 'TEXTAREA') { const t = e.target.value.trim(); const id = f.dataset.id; const v = JSON.parse(JSON.stringify(a(id))); v.note = t; avis[id] = v; enregistrer(id); }
+});
+document.querySelectorAll('.puce').forEach(b => b.addEventListener('click', () => {
+  filtre = b.dataset.f; document.querySelectorAll('.puce').forEach(x => x.setAttribute('aria-pressed', x === b)); arreter(); rendre();
+}));
+document.getElementById('famille').addEventListener('change', e => { famille = e.target.value; arreter(); rendre(); });
+
+// —— charger
+fetch('sons.json').then(r => r.json()).then(L => {
+  S = L;
+  const sel = document.getElementById('famille');
+  [...new Set(S.map(s => s.famille).filter(Boolean))].forEach(f => { const o = document.createElement('option'); o.value = f; o.textContent = f.charAt(0).toUpperCase() + f.slice(1); sel.appendChild(o); });
+  rendre();
+}).catch(() => { grille.innerHTML = '<p class="rien">Les sons ne se chargent pas. Recharge la page.</p>'; });
+
+(async () => {
+  const note = document.getElementById('note-db');
+  try { db = await window.claude?.use?.('db'); } catch (e) { db = null; }
+  if (!db) { note.hidden = false; note.textContent = 'Tes choix ne peuvent pas être enregistrés ici : ouvre la page en étant connecté à ton compte.'; return; }
+  col = db.collection('avis');
+  const minuterie = setTimeout(() => { note.hidden = false; note.textContent = 'Je n’arrive pas encore à lire tes choix déjà faits…'; }, 10000);
+  col.onSnapshot(snap => {
+    if (!snap.metadata.fromCache) { clearTimeout(minuterie); note.hidden = true; }
+    snap.docChanges().forEach(c => {
+      if (c.type === 'removed') delete avis[c.doc.id];
+      else { const d = c.doc.data() || {}; avis[c.doc.id] = {garde: d.garde || [], jete: d.jete || [], autres: !!d.autres, note: d.note || ''}; }
+      if (S.length) majFiche(c.doc.id);
+    });
+  }, e => { clearTimeout(minuterie); note.hidden = false; note.textContent = 'Tes choix ne se lisent pas (' + (e && e.code || 'erreur') + ').'; });
+})();
+}
+</script>
