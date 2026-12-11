@@ -36,7 +36,8 @@ S = [
  ['livre-ferme', 'un gros livre qui se ferme', 'a heavy book slamming shut', 'action'],
  ['stylo', 'un stylo qui écrit', 'a pen writing on paper', 'discret'],
  ['ciseaux', 'des ciseaux qui coupent', 'scissors cutting paper', 'discret'],
- ['couteau', 'un couteau qui tranche sur une planche', 'a knife slicing through vegetables on a wooden cutting board', 'action'],
+ ['couteau', 'un couteau qui hache sur une planche', 'a knife chopping vegetables on a wooden cutting board', 'action'],
+ ['lame-tranche', 'une lame qui tranche (pain, viande, fruit)', 'a sharp knife slicing smoothly through soft food', 'action'],
  ['fermeture-eclair', 'une fermeture éclair', 'a zipper being pulled', 'discret'],
  ['pieces', 'des pièces qui tombent', 'coins falling and jingling', 'action'],
  ['piece-roule', 'une pièce qui roule ou tourne sur elle-même', 'a coin rolling and spinning on a table', 'action'],
@@ -222,7 +223,7 @@ S = [
 # n'est relié à une situation que si les DEUX modèles sont d'accord (CLAP le trouve proche de la phrase, PANNs y entend l'une
 # de ces étiquettes). Une situation sans étiquette ici n'a aucun son : mieux vaut aucun bruitage qu'un bruitage faux.
 ATTENDU = {
- 'couteau': ['Chopping (food)', 'Chop'],
+ 'couteau': ['Chopping (food)', 'Chop'], 'lame-tranche': [],
  'porte-claque': ['Slam', 'Door'], 'porte-grince': ['Creak', 'Squeak', 'Door'], 'porte-frappe': ['Knock', 'Tap'], 'sonnette': ['Doorbell', 'Ding-dong'],
  'cle-serrure': ['Keys jangling', 'Mechanisms'], 'tiroir': ['Drawer open or close', 'Cupboard open or close'], 'chaise-grince': ['Creak', 'Squeak'],
  'parquet-grince': ['Creak'], 'interrupteur': ['Clicking'], 'verre-brise': ['Shatter', 'Glass', 'Breaking'], 'vitre-brise': ['Shatter', 'Glass'],
