@@ -185,6 +185,7 @@ def calculer(D, a, noter=True):
     # le couteau : de vrais coups de lame sur une planche (banque de bruitages, Freesound CC0), jamais deux fois de suite le
     # même ; sans banque (installation abîmée), le couteau calculé d'avant, plus doux
     reels = coups_reels(a.get('couteaux') or couteaux_banque()); avant = -1
+    couteau = musique.Piste(duree)   # le couteau reste sec : sans l'écho de la musique (« ça résonne comme dans une bulle »)
     for e in etapes[1:]:
         contact = e['t'] + e['d'] * CONTACT
         pan = (e['cut'] / FIN - 0.5) * 0.5 if e['axe'] == 'x' else 0.0
@@ -194,10 +195,10 @@ def calculer(D, a, noter=True):
             if kc == avant and len(reels) > 1: kc = (kc + 1) % len(reels)
             avant = kc; y = reels[kc]
             if e['d'] < 0.3: y = y[:max(int(0.06 * SR), int(e['d'] * 1.2 * SR))].copy(); f = min(len(y) // 3, int(0.02 * SR)); y[-f:] *= np.linspace(1, 0, f)
-            piste.poser(contact - 0.01, y, gain=gain, pan=pan)   # l'attaque du vrai coup tombe quand la lame touche la planche
+            couteau.poser(contact - 0.01, y, gain=gain, pan=pan)   # l'attaque du vrai coup tombe quand la lame touche la planche
         else:
             # la lame traverse le bloc pendant TRAVERSE de son coup : le son tranche pendant ce temps et finit sur la planche
-            piste.poser(contact - min(0.30, max(0.06, e['d'] * TRAVERSE)), musique.filtre(tranche(rng, e['d'] * TRAVERSE), 60, 6000), gain=gain * 0.7, pan=pan)
+            couteau.poser(contact - min(0.30, max(0.06, e['d'] * TRAVERSE)), musique.filtre(tranche(rng, e['d'] * TRAVERSE), 60, 6000), gain=gain * 0.7, pan=pan)
     h = musique.Harmonie(rng, mode=str(rng.choice(['majeur', 'lydien', 'mixolydien'])))
     h.nappe(piste, 0.0, duree, gain=0.07)
     h.pulsation(piste, DEBUT, revele, bpm=int(rng.integers(100, 118)), gain=0.05, monte=lambda t: 0.5 + 0.5 * min(1.0, t / revele))
@@ -207,6 +208,7 @@ def calculer(D, a, noter=True):
     else:
         for j, r in enumerate((0, 2, 4)): piste.poser(revele + 0.04 * j, musique.cloche(musique.hz(h.degre(r) + 24), 2.6), gain=0.35)
     piste.reverb(1.4, 0.14, 7000)
+    piste.g += couteau.g; piste.d += couteau.d
     lufs = piste.ecrire(D / 'voix_finale.wav', lufs=SONIE, crete_db=-6.0)
     # la couverture : le bloc en 64 carrés, on devine à peine (la plus forte envie de rester), jamais la réponse
     e64 = next(e for e in etapes if e['pixels'] >= 64)
