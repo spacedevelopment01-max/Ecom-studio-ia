@@ -346,7 +346,7 @@ def avis(travail, fichier):
     rf = travail / 'rejets.json'
     R = json.loads(rf.read_text(encoding='utf-8')) if rf.exists() else {}
     (travail / 'gardes' / 'fichiers').mkdir(parents=True, exist_ok=True)
-    autres = []
+    autres, N = [], {}   # ses commentaires (« ce n'est pas une porte qui claque, c'est… ») : lus avant de chercher d'autres sons
     for sid, a in A.items():
         M = {cle(m): m for m in a_ecouter(travail, sid)}
         G = [m for m in gardes(travail, sid) if cle(m) not in set(a.get('jete', []))]
@@ -360,9 +360,13 @@ def avis(travail, fichier):
             if son not in R.setdefault(sid, []): R[sid].append(son)
         (travail / 'gardes' / f'{sid}.json').write_text(json.dumps(G, ensure_ascii=False, indent=1), encoding='utf-8')
         if a.get('autres'): autres.append(sid)
+        if a.get('notes') or a.get('note'): N[sid] = {'situation': a.get('note', ''), 'sons': a.get('notes', {})}
+    (travail / 'commentaires.json').write_text(json.dumps(N, ensure_ascii=False, indent=1), encoding='utf-8')
     rf.write_text(json.dumps(R, ensure_ascii=False, indent=1), encoding='utf-8')
     print(f"{sum(len(gardes(travail, s)) for s in A)} sons gardés, {sum(len(v) for v in R.values())} enregistrements jetés")
     print('d\'autres sons pour : ' + (','.join(autres) or 'aucune'))
+    for sid, n in N.items():
+        print(f"{sid} : {n['situation']}" if n['situation'] else sid, *[f"  {k} : {t}" for k, t in n['sons'].items()], sep='\n')
 
 
 def ecrire(travail):

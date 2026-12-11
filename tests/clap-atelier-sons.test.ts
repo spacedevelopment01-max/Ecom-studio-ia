@@ -24,7 +24,7 @@ for k, son in enumerate((101, 202, 303)):
     f = f'{W}/{son}.wav'; w = wave.open(f, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(48000); w.writeframes(y.tobytes()); w.close()
     M.append({'son': son, 'auteur': f'a{k}', 'url': f'https://freesound.org/s/{son}/', 'fichier': f, 'debut': 0.0, 'duree': 0.8})
 json.dump({'id': 'porte-claque', 'fr': 'une porte qui claque', 'type': 'action', 'garde': M}, open(f'{W}/choix/porte-claque.json', 'w'))
-json.dump({'porte-claque': {'garde': ['101@0.0'], 'jete': ['202@0.0'], 'autres': True, 'note': ''}}, open(f'{W}/avis.json', 'w'))
+json.dump({'porte-claque': {'garde': ['101@0.0'], 'jete': ['202@0.0'], 'autres': True, 'note': '', 'notes': {'303@0.0': 'plutôt une porte qui grince'}}}, open(f'{W}/avis.json', 'w'))
 `;
     expect(spawnSync("python3", ["-c", py, W]).status).toBe(0);
     const avis = spawnSync("python3", ["-W", "ignore", OUTIL, "--travail", W, "--avis", path.join(W, "avis.json")], { encoding: "utf8" });
@@ -34,6 +34,9 @@ json.dump({'porte-claque': {'garde': ['101@0.0'], 'jete': ['202@0.0'], 'autres':
     expect(G.map((m: { son: number }) => m.son)).toEqual([101]);
     expect(fs.existsSync(G[0].fichier)).toBe(true);   // sa copie à lui : un nouveau tri ne l'efface pas
     expect(JSON.parse(fs.readFileSync(path.join(W, "rejets.json"), "utf8"))["porte-claque"]).toEqual([202]);
+    // son commentaire sous un son (« c'est pas forcément ce que tu dis ») est gardé et redit
+    expect(JSON.parse(fs.readFileSync(path.join(W, "commentaires.json"), "utf8"))["porte-claque"].sons["303@0.0"]).toBe("plutôt une porte qui grince");
+    expect(avis.stdout).toContain("303@0.0 : plutôt une porte qui grince");
 
     const A = path.join(T, "atelier");
     const at = spawnSync("python3", ["-W", "ignore", OUTIL, "--travail", W, "--atelier", A], { encoding: "utf8" });
@@ -51,5 +54,6 @@ json.dump({'porte-claque': {'garde': ['101@0.0'], 'jete': ['202@0.0'], 'autres':
     expect(s).toContain("if c['id'] not in vus and c['id'] not in entendus");
     expect(s).toContain("g = a_ecouter(travail, sid) if '--tout' in sys.argv else gardes(travail, sid)");
     expect(fs.readFileSync(path.join(KIT, "vendeur/atelier-sons.html"), "utf8")).toContain("db.collection('avis')");
+    expect(fs.readFileSync(path.join(KIT, "vendeur/atelier-sons.html"), "utf8")).toContain("Ajouter un commentaire");
   });
 });

@@ -57,7 +57,11 @@ select{font:16px Archivo,sans-serif;border:1px solid var(--line);background:var(
 .pied{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px}
 .autres{display:flex;gap:10px;align-items:center;font-size:15px;cursor:pointer}
 .autres input{width:20px;height:20px;accent-color:var(--rec)}
-.pied textarea{font:16px Archivo,sans-serif;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px 10px;resize:vertical;min-height:44px;width:100%}
+.com{grid-column:2/-1;margin-top:-4px}
+.ajout{background:none;border:0;color:var(--mute);font:14px Archivo,sans-serif;padding:0;min-height:32px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.ajout:hover{color:var(--ink)}
+.com textarea{min-height:38px!important;font-size:15px!important;border-color:color-mix(in srgb,var(--rec) 35%,var(--line))!important}
+.fiche textarea{font:16px Archivo,sans-serif;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px 10px;resize:vertical;min-height:44px;width:100%}
 .source{font-size:12px;color:var(--mute)}
 .source a{color:inherit}
 .rien{padding:40px 0;color:var(--mute);text-align:center}
@@ -69,7 +73,7 @@ select{font:16px Archivo,sans-serif;border:1px solid var(--line);background:var(
   <header>
     <div>
       <h1>Atelier des sons</h1>
-      <p class="intro">Pour chaque situation, écoute les vrais enregistrements trouvés. Garde ceux qui sonnent juste, jette les autres. Seuls les sons gardés partent dans Clap chez les clients ; un son jeté ne revient jamais.</p>
+      <p class="intro">Pour chaque situation, écoute les vrais enregistrements trouvés. Garde ceux qui sonnent juste, jette les autres, et dis-moi sous un son ce que tu entends vraiment s'il ne correspond pas. Seuls les sons gardés partent dans Clap chez les clients ; un son jeté ne revient jamais.</p>
     </div>
     <div class="compte"><b id="nb-faites">0 / 0</b><span id="nb-gardes">situations écoutées</span></div>
     <div class="jauge"><i id="jauge"></i></div>
@@ -93,7 +97,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;',
 let S = [], avis = {}, filtre = 'a', famille = '', db = null, col = null;
 const grille = document.getElementById('grille');
 
-const vide = () => ({garde: [], jete: [], autres: false, note: ''});
+const vide = () => ({garde: [], jete: [], autres: false, note: '', notes: {}});
 const a = id => avis[id] || vide();
 const faite = s => { const v = a(s.id); return v.autres || (s.sons.length > 0 && s.sons.every(x => v.garde.includes(x.cle) || v.jete.includes(x.cle))); };
 
@@ -107,12 +111,14 @@ function compter() {
 function fiche(s) {
   const v = a(s.id), fait = faite(s);
   const sons = s.sons.map((x, i) => {
-    const g = v.garde.includes(x.cle), j = v.jete.includes(x.cle);
+    const g = v.garde.includes(x.cle), j = v.jete.includes(x.cle), n = (v.notes || {})[x.cle] || '';
+    const com = n ? `<textarea data-k="${esc(x.cle)}" rows="1" placeholder="Ce que tu entends vraiment">${esc(n)}</textarea>` : '<button class="ajout">Ajouter un commentaire</button>';
     const barres = x.forme.map(h => `<span style="height:${Math.max(4, Math.round(h * 100))}%"></span>`).join('');
     return `<div class="son${g ? ' garde' : ''}${j ? ' jete' : ''}" data-i="${i}">
       <button class="jouer" aria-label="Écouter le son ${i + 1}"><svg viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg></button>
       <div class="onde" title="Écouter"><div class="b">${barres}</div><div class="b rouge">${barres}</div><span class="duree">${x.duree.toFixed(1).replace('.', ',')} s</span></div>
       <div class="choix"><button class="g" aria-pressed="${g}">Garder</button><button class="j" aria-pressed="${j}">Jeter</button></div>
+      <div class="com">${com}</div>
     </div>`;
   }).join('');
   const auteurs = [...new Set(s.sons.map(x => x.auteur))];
@@ -137,15 +143,19 @@ function majFiche(id) {
   const el = grille.querySelector(`.fiche[data-id="${CSS.escape(id)}"]`), s = S.find(x => x.id === id);
   if (!el || !s) return compter();
   const t = document.createElement('div'); t.innerHTML = fiche(s);
-  const neuf = t.firstElementChild, ta = el.querySelector('textarea');
-  if (ta && document.activeElement === ta) neuf.querySelector('textarea').replaceWith(ta);
+  const neuf = t.firstElementChild, ta = document.activeElement;
+  if (ta && ta.tagName === 'TEXTAREA' && el.contains(ta)) {   // garder le champ où il écrit, avec le curseur
+    const k = ta.dataset.k;
+    const cible = k ? neuf.querySelector(`.son[data-i="${ta.closest('.son').dataset.i}"] .com`) : neuf.querySelector('.pied textarea');
+    if (cible) k ? cible.replaceChildren(ta) : cible.replaceWith(ta);
+  }
   el.replaceWith(neuf); compter();
 }
 
 // —— enregistrer : une écriture à la fois par situation
 const files = {};
 function enregistrer(id) {
-  const v = a(id), corps = {garde: v.garde, jete: v.jete, autres: !!v.autres, note: v.note || '', quand: new Date().toISOString()};
+  const v = a(id), corps = {garde: v.garde, jete: v.jete, autres: !!v.autres, note: v.note || '', notes: v.notes || {}, quand: new Date().toISOString()};
   if (!col) return;
   files[id] = (files[id] || Promise.resolve()).then(() => col.doc(id).set(corps)).catch(e => {
     const n = document.getElementById('note-db'); n.hidden = false; n.textContent = 'Ce choix n’a pas pu être enregistré (' + (e && e.code || 'erreur') + '). Réessaie dans un instant.';
@@ -194,6 +204,12 @@ async function jouer(id, i) {
 grille.addEventListener('click', e => {
   const f = e.target.closest('.fiche'); if (!f) return;
   const id = f.dataset.id, ligne = e.target.closest('.son');
+  if (ligne && e.target.closest('.ajout')) {
+    const k = S.find(x => x.id === id).sons[+ligne.dataset.i].cle, t = document.createElement('textarea');
+    t.rows = 1; t.dataset.k = k; t.placeholder = 'Ce que tu entends vraiment';
+    e.target.closest('.com').replaceChildren(t); t.focus(); return;
+  }
+  if (ligne && e.target.closest('.com')) return;
   if (ligne) {
     const i = +ligne.dataset.i, k = S.find(x => x.id === id).sons[i].cle;
     if (e.target.closest('.jouer') || e.target.closest('.onde')) return jouer(id, i);
@@ -204,7 +220,17 @@ grille.addEventListener('click', e => {
 grille.addEventListener('change', e => {
   const f = e.target.closest('.fiche'); if (!f) return;
   if (e.target.type === 'checkbox') changer(f.dataset.id, v => { v.autres = e.target.checked; });
-  else if (e.target.tagName === 'TEXTAREA') { const t = e.target.value.trim(); const id = f.dataset.id; const v = JSON.parse(JSON.stringify(a(id))); v.note = t; avis[id] = v; enregistrer(id); }
+  else if (e.target.tagName === 'TEXTAREA') {
+    const t = e.target.value.trim(), id = f.dataset.id, k = e.target.dataset.k, v = JSON.parse(JSON.stringify(a(id)));
+    if (k) { v.notes = v.notes || {}; if (t) v.notes[k] = t; else delete v.notes[k]; } else v.note = t;
+    avis[id] = v; enregistrer(id);
+  }
+});
+let attente = 0;   // un commentaire s'enregistre aussi pendant qu'il l'écrit (une pause d'une seconde), pas seulement en quittant le champ
+grille.addEventListener('input', e => {
+  if (e.target.tagName !== 'TEXTAREA') return;
+  clearTimeout(attente); const t = e.target;
+  attente = setTimeout(() => t.dispatchEvent(new Event('change', {bubbles: true})), 1200);
 });
 document.querySelectorAll('.puce').forEach(b => b.addEventListener('click', () => {
   filtre = b.dataset.f; document.querySelectorAll('.puce').forEach(x => x.setAttribute('aria-pressed', x === b)); arreter(); rendre();
@@ -229,7 +255,7 @@ fetch('sons.json').then(r => r.json()).then(L => {
     if (!snap.metadata.fromCache) { clearTimeout(minuterie); note.hidden = true; }
     snap.docChanges().forEach(c => {
       if (c.type === 'removed') delete avis[c.doc.id];
-      else { const d = c.doc.data() || {}; avis[c.doc.id] = {garde: d.garde || [], jete: d.jete || [], autres: !!d.autres, note: d.note || ''}; }
+      else { const d = c.doc.data() || {}; avis[c.doc.id] = {garde: d.garde || [], jete: d.jete || [], autres: !!d.autres, note: d.note || '', notes: (d.notes && typeof d.notes === 'object') ? d.notes : {}}; }
       if (S.length) majFiche(c.doc.id);
     });
   }, e => { clearTimeout(minuterie); note.hidden = false; note.textContent = 'Tes choix ne se lisent pas (' + (e && e.code || 'erreur') + ').'; });
