@@ -157,17 +157,14 @@ def niveau(y, ambiance):
     return round(max(0.05, min(4.0, g)), 3)
 
 
-# 3.18 (« ils doivent pas tous être au même niveau de son à l'écoute ») : la force ressentie commune de tous les sons de la banque.
-# Ramené à elle, un son « action » à son volume de 0,35 passe environ 6 dB sous la voix (mesuré sur une vraie vidéo).
-CIBLE = -16.0
+# 3.18 (« ils doivent pas tous être au même niveau de son à l'écoute ») : la même mesure que la pose (outils/bruitages.py,
+# force ressentie à l'oreille) ; « egal » ne sert à la pose que si elle ne peut pas mesurer le fichier elle-même
+sys.path.insert(0, str(KIT / 'outils'))
+import bruitages as BR
 
 def egal(y):
-    """le facteur qui ramène ce son à la force ressentie commune (CIBLE) : outils/bruitages.py le multiplie au volume du type"""
-    h = int(0.05 * SR); m = max(1, len(y) // h)
-    e = np.sqrt((y[:m * h].reshape(m, h) ** 2).mean(1)) + 1e-9 if len(y) >= h else np.array([np.sqrt((y ** 2).mean()) + 1e-9])
-    db = 20 * np.log10(e); actif = db[db > db.max() - 20]
-    moyen = 20 * np.log10(np.sqrt((10 ** (actif / 10)).mean()))
-    return round(float(max(0.25, min(4.0, 10 ** ((CIBLE - moyen) / 20)))), 3)
+    """le facteur qui ramène ce son entier à la force ressentie commune (BR.CIBLE)"""
+    return round(float(max(0.25, min(8.0, 10 ** ((BR.CIBLE - BR.force(y, SR)) / 20)))), 3)
 
 def egaliser():
     """mesure chaque son de la banque déjà écrite et range son facteur « egal » dans catalogue.json"""

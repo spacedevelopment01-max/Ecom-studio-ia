@@ -54,12 +54,37 @@ def catalogue(): return lire(BANQUE / 'catalogue.json', [])
 # 3.18 (« ils doivent pas tous être au même niveau de son à l'écoute ») : les fichiers de la banque n'ont pas la même force
 # ressentie (jusqu'à 30 dB d'écart : un plouf bref presque muet, une corne presque aussi forte que la voix). Chaque son posé est
 # ramené à la même force, mesurée sur LA PARTIE QU'ON ENTEND (il s'arrête avec son image : un avion coupé au bout d'une seconde
-# n'a joué que son approche), avant le réglage de son type. À cette force, un son « action » passe environ 6 dB sous la voix.
-CIBLE = -16.0
+# n'a joué que son approche), avant le réglage de son type. La force se mesure comme l'oreille l'entend (pondération A) ; à cette
+# force, un son « action » passe environ 6 dB sous la voix (voix mesurées de −24 à −27,5 dB de la même façon).
+CIBLE = -20.0
 _FORCE = {}
 
+def oreille(y, sr=22050):
+    """le son tel que l'oreille l'entend (pondération A) : les graves sous 150 Hz, presque inaudibles et absents d'un haut-parleur
+    de téléphone, ne comptent presque plus (sans elle, un choc sourd fait de graves paraissait fort, était baissé, et disparaissait)"""
+    import numpy as np
+    if len(y) < 64: return y
+    f = np.fft.rfftfreq(len(y), 1 / sr); f2 = f ** 2
+    ra = (12194.0 ** 2 * f2 ** 2) / ((f2 + 20.6 ** 2) * np.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194.0 ** 2) + 1e-30)
+    return np.fft.irfft(np.fft.rfft(y) * ra * 10 ** (2.0 / 20), len(y))
+
+def force(y, sr=22050):
+    """la force ressentie (dB) : la moyenne des moments actifs (à moins de 20 dB du plus fort), après la pondération de l'oreille"""
+    import numpy as np
+    y = oreille(y, sr); h = max(1, int(0.05 * sr)); m = max(1, len(y) // h)
+    e = np.sqrt((y[:m * h].reshape(m, h) ** 2).mean(1)) + 1e-9 if len(y) >= h else np.array([np.sqrt((y ** 2).mean()) + 1e-9])
+    db = 20 * np.log10(e); actif = db[db > db.max() - 20]
+    return float(20 * np.log10(np.sqrt((10 ** (actif / 10)).mean())))
+
+_CRETE = {}
+def vol_permis(fichier, du=None):
+    """le volume le plus haut permis pour la partie jouée de ce son : au-delà de 1 pour un fichier enregistré trop bas (le moteur
+    l'accepte), mais jamais au point que sa crête, jouée sous la voix (× 0,75), dépasse 0,7 : un son remonté ne sature jamais"""
+    egal_joue(fichier, du); c = _CRETE.get((fichier, round(float(du), 2) if du else None))
+    return 1.0 if not c else round(max(0.3, min(4.0, 0.7 / (0.75 * c))), 3)
+
 def egal_joue(fichier, du=None):
-    """le facteur (0,25 à 4) qui ramène la partie jouée de ce son (ses `du` premières secondes) à la force commune"""
+    """le facteur (0,25 à 8) qui ramène la partie jouée de ce son (ses `du` premières secondes) à la force commune"""
     cle = (fichier, round(float(du), 2) if du else None)
     if cle in _FORCE: return _FORCE[cle]
     k = None
@@ -71,13 +96,11 @@ def egal_joue(fichier, du=None):
                             '-c:a', 'pcm_s16le', str(tmp)], check=True, capture_output=True)
             with wave.open(str(tmp)) as w: y = np.frombuffer(w.readframes(w.getnframes()), np.int16) / 32768.0
         finally: tmp.unlink(missing_ok=True)
-        h = 1102; m = max(1, len(y) // h)
-        e = np.sqrt((y[:m * h].reshape(m, h) ** 2).mean(1)) + 1e-9 if len(y) >= h else np.array([np.sqrt((y ** 2).mean()) + 1e-9])
-        db = 20 * np.log10(e); actif = db[db > db.max() - 20]
-        k = 10 ** ((CIBLE - 20 * np.log10(np.sqrt((10 ** (actif / 10)).mean()))) / 20)
+        k = 10 ** ((CIBLE - force(y)) / 20)
+        _CRETE[cle] = float(np.abs(y).max()) if len(y) else 0.0
     except Exception:
         k = next((x.get('egal') for x in catalogue() if x.get('fichier') == fichier), None)
-    try: k = max(0.25, min(4.0, float(k or 1)))
+    try: k = max(0.25, min(8.0, float(k or 1)))
     except (TypeError, ValueError): k = 1.0
     _FORCE[cle] = round(k, 3); return _FORCE[cle]
 def situations(): return lire(BANQUE / 'situations.json', [])
@@ -252,7 +275,7 @@ def placer(d, compte=None):
             t0 = round(p['t'] + k * e, 2)
             if p['fin_plan'] is not None and k and t0 > p['fin_plan'] - 0.1: break
             du = p['duree'] if p['duree'] is None or p['fin_plan'] is None else round(min(p['duree'], max(0.3, p['fin_plan'] + 0.3 - t0)), 2)
-            joues.append([t0, p['son'], round(min(1.0, p['vol'] * egal_joue(p['son'], du)), 3)] + ([du] if du is not None or p['nplans'] > 1 else []) + ([p['nplans']] if p['nplans'] > 1 else []))
+            joues.append([t0, p['son'], round(min(vol_permis(p['son'], du), p['vol'] * egal_joue(p['son'], du)), 3)] + ([du] if du is not None or p['nplans'] > 1 else []) + ([p['nplans']] if p['nplans'] > 1 else []))
     cfg['sons'] = sorted(anciens + joues, key=lambda s: float(s[0]))
     (d / 'config.json').write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding='utf-8')
     for p in garde:

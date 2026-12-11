@@ -87,17 +87,27 @@ describe("la banque rangée par situations", () => {
 
 describe("3.18 : tous les sons à la même force ressentie (« ils doivent pas tous être au même niveau de son à l'écoute »)", () => {
   const py = (code: string) => JSON.parse(execFileSync("python3", ["-c", `import sys, json; sys.path.insert(0, 'outils'); import bruitages as B\n${code}`], { cwd: KIT, encoding: "utf8" }).trim().split("\n").pop()!);
-  it("un son faible est remonté, un son fort baissé, mesurés sur la partie qu'on entend", () => {
-    const [plouf, corne, avionCourt, avionLong] = py(`print(json.dumps([B.egal_joue('bruitages/plouf/plouf-1.mp3'), B.egal_joue('bruitages/bateau-corne/bateau-corne-2.mp3'), B.egal_joue('bruitages/avion/avion-1.mp3', 1.2), B.egal_joue('bruitages/avion/avion-1.mp3')]))`);
+  it("un son faible est remonté, un son fort baissé, mesurés à l'oreille sur la partie qu'on entend", () => {
+    const [plouf, corne, avionCourt, avionLong, impact] = py(`print(json.dumps([B.egal_joue('bruitages/plouf/plouf-1.mp3'), B.egal_joue('bruitages/bateau-corne/bateau-corne-4.mp3'), B.egal_joue('bruitages/avion/avion-1.mp3', 1.2), B.egal_joue('bruitages/avion/avion-1.mp3'), B.egal_joue('bruitages/impact-sourd/impact-sourd-2.mp3')]))`);
     expect(plouf).toBeGreaterThan(1.5);
     expect(corne).toBeLessThan(1);
     expect(avionCourt).toBeGreaterThan(avionLong);
-    for (const k of [plouf, corne, avionCourt, avionLong]) { expect(k).toBeGreaterThanOrEqual(0.25); expect(k).toBeLessThanOrEqual(4); }
+    // les oies dans l'avion : un choc sourd, presque tout dans les graves, que l'oreille (et un téléphone) entend à peine ;
+    // mesuré sans pondération, il était jugé fort et baissé jusqu'à disparaître (« les oies n'ont plus le son »)
+    expect(impact).toBeGreaterThan(1.5);
+    for (const k of [plouf, corne, avionCourt, avionLong, impact]) { expect(k).toBeGreaterThanOrEqual(0.25); expect(k).toBeLessThanOrEqual(8); }
+    const s = lire("outils/bruitages.py");
+    expect(s).toMatch(/def oreille\(y, sr=22050\)/);
+    expect(s).toMatch(/k = 10 \*\* \(\(CIBLE - force\(y\)\) \/ 20\)/);
   });
-  it("la pose applique le facteur, jamais au-delà de 1, et le contrôleur juge le réglage du type avant ce facteur", () => {
-    expect(lire("outils/bruitages.py")).toMatch(/round\(min\(1\.0, p\['vol'\] \* egal_joue\(p\['son'\], du\)\), 3\)/);
+  it("un son enregistré trop bas passe au-dessus de 1, sans jamais saturer ; le contrôleur juge le réglage du type avant ce facteur", () => {
+    const [vol, crete] = py(`v = B.vol_permis('bruitages/avion/avion-1.mp3', 1.2); print(json.dumps([v, B._CRETE[('bruitages/avion/avion-1.mp3', 1.2)]]))`);
+    expect(vol).toBeGreaterThan(1.5);
+    expect(vol * 0.75 * crete).toBeLessThanOrEqual(0.7 + 1e-3);
+    expect(lire("outils/bruitages.py")).toMatch(/round\(min\(vol_permis\(p\['son'\], du\), p\['vol'\] \* egal_joue\(p\['son'\], du\)\), 3\)/);
     expect(lire("outils/verifier.py")).toMatch(/v \/ BR\.egal_joue\(n, /);
     expect(lire("vendeur/banque_reelle.py")).toMatch(/'egal': egal\(y\)/);
+    expect(lire("vendeur/banque_reelle.py")).toMatch(/BR\.force\(y, SR\)/);
     expect(C.filter((x: { egal?: number }) => typeof x.egal === "number").length).toBeGreaterThan(500);
   });
   it("l'hélicoptère qu'on voit est un son d'action, pas une ambiance de fond", () => {
