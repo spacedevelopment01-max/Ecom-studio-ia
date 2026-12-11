@@ -1,6 +1,6 @@
 // Le style « Le dossier de ton département » (dossier), depuis 3.08 : un dossier d'enquête posé sur un bureau sombre.
 // La carte des départements (le département de l'histoire en rouge, qui bat doucement), de vraies gravures ou photos
-// anciennes du domaine public passées en sépia et punaisées, des notes tapées à la machine qui s'écrivent lettre à lettre,
+// anciennes du domaine public passées en sépia et punaisées, des notes en machine à écrire (lettre par lettre),
 // des tampons, des flèches rouges, et le titre « DOSSIER <numéro> » toujours en haut.
 // La carte : moteur/public/cartes/departements.geojson (IGN Admin Express, Licence Ouverte), propriétés {code, nom}. Les polices (machine à écrire, titres serrés) sont dans public/polices.
 import React, {useEffect, useState} from 'react';
