@@ -319,7 +319,11 @@ def verifier_bruitages(d, style, P):
     cfg = lire_json(d / 'config.json', {}) or {}
     sons = [s for s in cfg.get('sons') or [] if isinstance(s, list) and len(s) >= 2]
     if not sons: return
-    cat_ok = {x['fichier'] for x in (lire_json(M / 'public' / 'bruitages' / 'catalogue.json', []) or [])}
+    catal = lire_json(M / 'public' / 'bruitages' / 'catalogue.json', []) or []
+    cat_ok = {x['fichier'] for x in catal}
+    # 3.18 : outils/bruitages.py ramène chaque son à la même force ressentie, mesurée sur la partie jouée ; le plafond vaut pour
+    # le réglage de son type, avant ce facteur
+    sys.path.insert(0, str(RACINE / 'outils')); import bruitages as BR
     duree = float(cfg.get('duree') or 30)
     ponctuels = []
     for s in sons:
@@ -327,7 +331,7 @@ def verifier_bruitages(d, style, P):
         if n.startswith('bruitages/'):
             cat = n.split('/')[1]
             if n not in cat_ok: P.append({'gravite': 'bloquant', 'quoi': f'bruitage retiré de la banque (il ne correspondait pas à sa catégorie) : {n} ; choisis-en un autre avec outils/bruitages.py', 'moment': mmss(t)}); continue
-            if v > volume_max(cat) + 1e-6: P.append({'gravite': 'a_corriger', 'quoi': f'bruitage trop fort ({n}, volume {v:g}) : {volume_max(cat):g} au plus pour un son « {cat} », il doit rester sous la voix', 'moment': mmss(t)})
+            if v / BR.egal_joue(n, float(s[3]) if len(s) > 3 and s[3] else None) > volume_max(cat) + 1e-6: P.append({'gravite': 'a_corriger', 'quoi': f'bruitage trop fort ({n}, volume {v:g}) : {volume_max(cat):g} au plus pour un son « {cat} », il doit rester sous la voix', 'moment': mmss(t)})
             if cat in AMBIANCES and len(s) > 3 and s[3] and float(s[3]) > 3: continue
         elif v > 0.45: P.append({'gravite': 'a_corriger', 'quoi': f'bruitage « {n} » trop fort (volume {v:g}, 0,45 au plus)', 'moment': mmss(t)})
         ponctuels.append((t, n))

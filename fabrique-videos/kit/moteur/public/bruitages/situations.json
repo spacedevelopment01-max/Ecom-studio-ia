@@ -2518,9 +2518,8 @@
  {
   "id": "helicoptere-loin",
   "fr": "un hélicoptère au loin",
-  "type": "ambiance",
-  "volume": 0.15,
-  "duree": 12,
+  "type": "action",
+  "volume": 0.35,
   "sons": [
    "helicoptere-loin-1"
   ]

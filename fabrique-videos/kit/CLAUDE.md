@@ -516,7 +516,7 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
      pluie, le vent, la foule comme un choc ou une porte), jamais il ne déborde sur une autre image ; si les plans suivants
      montrent encore la même chose (la pluie continue), ajoute `"plans": <nombre de plans>`), puis
      `python3 outils/bruitages.py --placer <dossier> --compte <compte>` : il choisit le meilleur son (jamais deux fois le même,
-     ceux que la chaîne a le moins entendus d'abord), le cale, règle son volume selon son type (toujours sous la voix), retire
+     ceux que la chaîne a le moins entendus d'abord), le cale, ramène chaque son à la même force ressentie puis règle son volume selon son type (toujours sous la voix), retire
      les sons trop nombreux ou trop rapprochés, écrit `sons` dans `config.json` et dit ce qu'il a refusé. **Une situation sans
      son sûr n'a pas de bruitage** : n'en cherche pas un autre à la place. `tir` : jamais en « tout public » ; les armes
      seulement pour une bataille racontée sans sang ; les sons qui font peur pour les histoires qui font peur.

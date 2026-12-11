@@ -7,7 +7,8 @@
   "duree": 1.45,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.507
+  "gain": 0.507,
+  "egal": 0.808
  },
  {
   "id": "clochette-s15",
@@ -17,7 +18,8 @@
   "duree": 1.46,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.495
+  "gain": 0.495,
+  "egal": 0.783
  },
  {
   "id": "clochette-s11",
@@ -27,7 +29,8 @@
   "duree": 0.98,
   "source": "fabriqué par Clap",
   "entendu": "ding",
-  "gain": 0.501
+  "gain": 0.501,
+  "egal": 0.764
  },
  {
   "id": "bulle-s11",
@@ -37,7 +40,8 @@
   "duree": 0.13,
   "source": "fabriqué par Clap",
   "entendu": "plop",
-  "gain": 0.412
+  "gain": 0.412,
+  "egal": 0.653
  },
  {
   "id": "bulle-s19",
@@ -47,7 +51,8 @@
   "duree": 0.13,
   "source": "fabriqué par Clap",
   "entendu": "plop",
-  "gain": 0.447
+  "gain": 0.447,
+  "egal": 0.706
  },
  {
   "id": "porte-claque-1",
@@ -64,7 +69,8 @@
     "porte-claque",
     0.31
    ]
-  ]
+  ],
+  "egal": 0.864
  },
  {
   "id": "porte-grince-1",
@@ -81,7 +87,8 @@
     "porte-grince",
     0.303
    ]
-  ]
+  ],
+  "egal": 2.773
  },
  {
   "id": "porte-grince-2",
@@ -98,7 +105,8 @@
     "porte-grince",
     0.219
    ]
-  ]
+  ],
+  "egal": 1.285
  },
  {
   "id": "porte-frappe-1",
@@ -115,7 +123,8 @@
     "porte-frappe",
     0.497
    ]
-  ]
+  ],
+  "egal": 1.299
  },
  {
   "id": "porte-frappe-2",
@@ -132,7 +141,8 @@
     "porte-frappe",
     0.591
    ]
-  ]
+  ],
+  "egal": 2.191
  },
  {
   "id": "porte-frappe-3",
@@ -149,7 +159,8 @@
     "porte-frappe",
     0.571
    ]
-  ]
+  ],
+  "egal": 2.767
  },
  {
   "id": "porte-frappe-4",
@@ -166,7 +177,8 @@
     "porte-frappe",
     0.581
    ]
-  ]
+  ],
+  "egal": 3.167
  },
  {
   "id": "porte-frappe-5",
@@ -183,7 +195,8 @@
     "porte-frappe",
     0.525
    ]
-  ]
+  ],
+  "egal": 0.983
  },
  {
   "id": "porte-frappe-6",
@@ -200,7 +213,8 @@
     "porte-frappe",
     0.558
    ]
-  ]
+  ],
+  "egal": 2.971
  },
  {
   "id": "sonnette-1",
@@ -217,7 +231,8 @@
     "sonnette",
     0.533
    ]
-  ]
+  ],
+  "egal": 1.146
  },
  {
   "id": "sonnette-2",
@@ -234,7 +249,8 @@
     "sonnette",
     0.508
    ]
-  ]
+  ],
+  "egal": 1.993
  },
  {
   "id": "sonnette-3",
@@ -251,7 +267,8 @@
     "sonnette",
     0.477
    ]
-  ]
+  ],
+  "egal": 1.222
  },
  {
   "id": "cle-serrure-1",
@@ -268,7 +285,8 @@
     "cle-serrure",
     0.268
    ]
-  ]
+  ],
+  "egal": 3.637
  },
  {
   "id": "cle-serrure-2",
@@ -285,7 +303,8 @@
     "cle-serrure",
     0.273
    ]
-  ]
+  ],
+  "egal": 1.325
  },
  {
   "id": "tiroir-1",
@@ -302,7 +321,8 @@
     "tiroir",
     0.271
    ]
-  ]
+  ],
+  "egal": 1.427
  },
  {
   "id": "parquet-grince-1",
@@ -319,7 +339,8 @@
     "parquet-grince",
     0.277
    ]
-  ]
+  ],
+  "egal": 2.838
  },
  {
   "id": "parquet-grince-2",
@@ -336,7 +357,8 @@
     "parquet-grince",
     0.231
    ]
-  ]
+  ],
+  "egal": 1.252
  },
  {
   "id": "interrupteur-1",
@@ -353,7 +375,8 @@
     "interrupteur",
     0.414
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "interrupteur-2",
@@ -370,7 +393,8 @@
     "interrupteur",
     0.227
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "verre-brise-1",
@@ -387,7 +411,8 @@
     "verre-brise",
     0.615
    ]
-  ]
+  ],
+  "egal": 0.621
  },
  {
   "id": "verre-brise-2",
@@ -404,7 +429,8 @@
     "verre-brise",
     0.559
    ]
-  ]
+  ],
+  "egal": 2.107
  },
  {
   "id": "verre-brise-3",
@@ -421,7 +447,8 @@
     "verre-brise",
     0.532
    ]
-  ]
+  ],
+  "egal": 2.786
  },
  {
   "id": "verre-brise-4",
@@ -438,7 +465,8 @@
     "verre-brise",
     0.477
    ]
-  ]
+  ],
+  "egal": 3.981
  },
  {
   "id": "vitre-brise-1",
@@ -455,7 +483,8 @@
     "vitre-brise",
     0.586
    ]
-  ]
+  ],
+  "egal": 1.325
  },
  {
   "id": "vitre-brise-2",
@@ -472,7 +501,8 @@
     "vitre-brise",
     0.648
    ]
-  ]
+  ],
+  "egal": 0.601
  },
  {
   "id": "vitre-brise-3",
@@ -489,7 +519,8 @@
     "vitre-brise",
     0.638
    ]
-  ]
+  ],
+  "egal": 1.385
  },
  {
   "id": "assiette-casse-1",
@@ -506,7 +537,8 @@
     "assiette-casse",
     0.675
    ]
-  ]
+  ],
+  "egal": 1.353
  },
  {
   "id": "trinquer-1",
@@ -523,7 +555,8 @@
     "trinquer",
     0.524
    ]
-  ]
+  ],
+  "egal": 3.883
  },
  {
   "id": "verser-eau-1",
@@ -540,7 +573,8 @@
     "verser-eau",
     0.565
    ]
-  ]
+  ],
+  "egal": 2.371
  },
  {
   "id": "verser-eau-2",
@@ -557,7 +591,8 @@
     "verser-eau",
     0.592
    ]
-  ]
+  ],
+  "egal": 2.53
  },
  {
   "id": "bouchon-1",
@@ -574,7 +609,8 @@
     "bouchon",
     0.609
    ]
-  ]
+  ],
+  "egal": 1.04
  },
  {
   "id": "bouchon-2",
@@ -591,7 +627,8 @@
     "bouchon",
     0.529
    ]
-  ]
+  ],
+  "egal": 0.834
  },
  {
   "id": "bouilloire-1",
@@ -608,7 +645,8 @@
     "bouilloire",
     0.584
    ]
-  ]
+  ],
+  "egal": 0.713
  },
  {
   "id": "bouilloire-2",
@@ -625,7 +663,8 @@
     "bouilloire",
     0.593
    ]
-  ]
+  ],
+  "egal": 0.696
  },
  {
   "id": "bouilloire-3",
@@ -642,7 +681,8 @@
     "bouilloire",
     0.515
    ]
-  ]
+  ],
+  "egal": 0.871
  },
  {
   "id": "friture-1",
@@ -659,7 +699,8 @@
     "friture",
     0.683
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "friture-2",
@@ -676,7 +717,8 @@
     "friture",
     0.675
    ]
-  ]
+  ],
+  "egal": 1.686
  },
  {
   "id": "couverts-1",
@@ -693,7 +735,8 @@
     "couverts",
     0.483
    ]
-  ]
+  ],
+  "egal": 1.631
  },
  {
   "id": "micro-ondes-1",
@@ -710,7 +753,8 @@
     "micro-ondes",
     0.506
    ]
-  ]
+  ],
+  "egal": 0.301
  },
  {
   "id": "tic-tac-1",
@@ -727,7 +771,8 @@
     "tic-tac",
     0.516
    ]
-  ]
+  ],
+  "egal": 3.529
  },
  {
   "id": "tic-tac-2",
@@ -744,7 +789,8 @@
     "tic-tac",
     0.445
    ]
-  ]
+  ],
+  "egal": 1.609
  },
  {
   "id": "tic-tac-3",
@@ -761,7 +807,8 @@
     "tic-tac",
     0.424
    ]
-  ]
+  ],
+  "egal": 2.348
  },
  {
   "id": "reveil-1",
@@ -778,7 +825,8 @@
     "reveil",
     0.628
    ]
-  ]
+  ],
+  "egal": 1.115
  },
  {
   "id": "reveil-2",
@@ -795,7 +843,8 @@
     "reveil",
     0.602
    ]
-  ]
+  ],
+  "egal": 1.441
  },
  {
   "id": "reveil-3",
@@ -812,7 +861,8 @@
     "reveil",
     0.552
    ]
-  ]
+  ],
+  "egal": 0.949
  },
  {
   "id": "vieux-telephone-1",
@@ -829,7 +879,8 @@
     "vieux-telephone",
     0.611
    ]
-  ]
+  ],
+  "egal": 0.911
  },
  {
   "id": "vieux-telephone-2",
@@ -846,7 +897,8 @@
     "vieux-telephone",
     0.625
    ]
-  ]
+  ],
+  "egal": 0.874
  },
  {
   "id": "vieux-telephone-3",
@@ -863,7 +915,8 @@
     "vieux-telephone",
     0.603
    ]
-  ]
+  ],
+  "egal": 0.908
  },
  {
   "id": "vieux-telephone-4",
@@ -880,7 +933,8 @@
     "vieux-telephone",
     0.556
    ]
-  ]
+  ],
+  "egal": 0.865
  },
  {
   "id": "telephone-vibre-1",
@@ -897,7 +951,8 @@
     "telephone-vibre",
     0.623
    ]
-  ]
+  ],
+  "egal": 0.429
  },
  {
   "id": "telephone-vibre-2",
@@ -914,7 +969,8 @@
     "telephone-vibre",
     0.589
    ]
-  ]
+  ],
+  "egal": 0.544
  },
  {
   "id": "telephone-vibre-3",
@@ -931,7 +987,8 @@
     "telephone-vibre",
     0.55
    ]
-  ]
+  ],
+  "egal": 0.531
  },
  {
   "id": "notification-1",
@@ -948,7 +1005,8 @@
     "notification",
     0.443
    ]
-  ]
+  ],
+  "egal": 0.46
  },
  {
   "id": "photo-1",
@@ -965,7 +1023,8 @@
     "photo",
     0.251
    ]
-  ]
+  ],
+  "egal": 1.932
  },
  {
   "id": "photo-2",
@@ -982,7 +1041,8 @@
     "photo",
     0.21
    ]
-  ]
+  ],
+  "egal": 2.728
  },
  {
   "id": "photo-3",
@@ -999,7 +1059,8 @@
     "photo",
     0.2
    ]
-  ]
+  ],
+  "egal": 1.542
  },
  {
   "id": "clavier-1",
@@ -1016,7 +1077,8 @@
     "clavier",
     0.484
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "clavier-2",
@@ -1033,7 +1095,8 @@
     "clavier",
     0.497
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "clavier-3",
@@ -1050,7 +1113,8 @@
     "clavier",
     0.503
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "clavier-4",
@@ -1067,7 +1131,8 @@
     "clavier",
     0.481
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "clavier-5",
@@ -1084,7 +1149,8 @@
     "clavier",
     0.418
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "machine-ecrire-1",
@@ -1101,7 +1167,8 @@
     "machine-ecrire",
     0.493
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "machine-ecrire-2",
@@ -1118,7 +1185,8 @@
     "machine-ecrire",
     0.463
    ]
-  ]
+  ],
+  "egal": 3.944
  },
  {
   "id": "souris-1",
@@ -1135,7 +1203,8 @@
     "souris",
     0.517
    ]
-  ]
+  ],
+  "egal": 2.839
  },
  {
   "id": "souris-2",
@@ -1152,7 +1221,8 @@
     "souris",
     0.538
    ]
-  ]
+  ],
+  "egal": 3.059
  },
  {
   "id": "souris-3",
@@ -1169,7 +1239,8 @@
     "souris",
     0.454
    ]
-  ]
+  ],
+  "egal": 3.215
  },
  {
   "id": "papier-froisse-1",
@@ -1186,7 +1257,8 @@
     "papier-froisse",
     0.48
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "papier-froisse-2",
@@ -1203,7 +1275,8 @@
     "papier-froisse",
     0.413
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "stylo-1",
@@ -1220,7 +1293,8 @@
     "stylo",
     0.55
    ]
-  ]
+  ],
+  "egal": 1.383
  },
  {
   "id": "stylo-2",
@@ -1237,7 +1311,8 @@
     "stylo",
     0.484
    ]
-  ]
+  ],
+  "egal": 1.013
  },
  {
   "id": "stylo-3",
@@ -1254,7 +1329,8 @@
     "stylo",
     0.501
    ]
-  ]
+  ],
+  "egal": 1.241
  },
  {
   "id": "ciseaux-1",
@@ -1271,7 +1347,8 @@
     "ciseaux",
     0.335
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "ciseaux-2",
@@ -1288,7 +1365,8 @@
     "ciseaux",
     0.234
    ]
-  ]
+  ],
+  "egal": 3.803
  },
  {
   "id": "ciseaux-3",
@@ -1305,7 +1383,8 @@
     "ciseaux",
     0.229
    ]
-  ]
+  ],
+  "egal": 2.762
  },
  {
   "id": "couteau-1",
@@ -1322,7 +1401,8 @@
     "couteau",
     0.308
    ]
-  ]
+  ],
+  "egal": 3.975
  },
  {
   "id": "lame-tranche-1",
@@ -1339,7 +1419,8 @@
     "lame-tranche",
     0.445
    ]
-  ]
+  ],
+  "egal": 1.94
  },
  {
   "id": "lame-tranche-2",
@@ -1356,7 +1437,8 @@
     "lame-tranche",
     0.44
    ]
-  ]
+  ],
+  "egal": 2.382
  },
  {
   "id": "lame-tranche-3",
@@ -1373,7 +1455,8 @@
     "lame-tranche",
     0.515
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "lame-tranche-4",
@@ -1390,7 +1473,8 @@
     "lame-tranche",
     0.479
    ]
-  ]
+  ],
+  "egal": 1.126
  },
  {
   "id": "lame-tranche-5",
@@ -1407,7 +1491,8 @@
     "lame-tranche",
     0.33
    ]
-  ]
+  ],
+  "egal": 2.813
  },
  {
   "id": "lame-tranche-6",
@@ -1424,7 +1509,8 @@
     "lame-tranche",
     0.534
    ]
-  ]
+  ],
+  "egal": 1.156
  },
  {
   "id": "lame-tranche-7",
@@ -1441,7 +1527,8 @@
     "lame-tranche",
     0.496
    ]
-  ]
+  ],
+  "egal": 1.582
  },
  {
   "id": "lame-tranche-8",
@@ -1458,7 +1545,8 @@
     "lame-tranche",
     0.355
    ]
-  ]
+  ],
+  "egal": 0.974
  },
  {
   "id": "fermeture-eclair-1",
@@ -1475,7 +1563,8 @@
     "fermeture-eclair",
     0.419
    ]
-  ]
+  ],
+  "egal": 0.775
  },
  {
   "id": "fermeture-eclair-2",
@@ -1492,7 +1581,8 @@
     "fermeture-eclair",
     0.423
    ]
-  ]
+  ],
+  "egal": 1.561
  },
  {
   "id": "fermeture-eclair-3",
@@ -1509,7 +1599,8 @@
     "fermeture-eclair",
     0.432
    ]
-  ]
+  ],
+  "egal": 2.392
  },
  {
   "id": "pieces-1",
@@ -1526,7 +1617,8 @@
     "pieces",
     0.527
    ]
-  ]
+  ],
+  "egal": 2.17
  },
  {
   "id": "pieces-2",
@@ -1543,7 +1635,8 @@
     "pieces",
     0.532
    ]
-  ]
+  ],
+  "egal": 2.292
  },
  {
   "id": "piece-roule-1",
@@ -1560,7 +1653,8 @@
     "piece-roule",
     0.633
    ]
-  ]
+  ],
+  "egal": 2.472
  },
  {
   "id": "piece-roule-2",
@@ -1577,7 +1671,8 @@
     "piece-roule",
     0.571
    ]
-  ]
+  ],
+  "egal": 2.127
  },
  {
   "id": "piece-roule-3",
@@ -1594,7 +1689,8 @@
     "piece-roule",
     0.6
    ]
-  ]
+  ],
+  "egal": 2.851
  },
  {
   "id": "caisse-1",
@@ -1611,7 +1707,8 @@
     "caisse",
     0.306
    ]
-  ]
+  ],
+  "egal": 1.412
  },
  {
   "id": "billets-1",
@@ -1628,7 +1725,8 @@
     "billets",
     0.226
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "sac-pieces-1",
@@ -1645,7 +1743,8 @@
     "sac-pieces",
     0.408
    ]
-  ]
+  ],
+  "egal": 2.485
  },
  {
   "id": "sac-pieces-2",
@@ -1662,7 +1761,8 @@
     "sac-pieces",
     0.444
    ]
-  ]
+  ],
+  "egal": 1.495
  },
  {
   "id": "sac-pieces-3",
@@ -1679,7 +1779,8 @@
     "sac-pieces",
     0.308
    ]
-  ]
+  ],
+  "egal": 2.894
  },
  {
   "id": "chaine-1",
@@ -1696,7 +1797,8 @@
     "chaine",
     0.558
    ]
-  ]
+  ],
+  "egal": 1.718
  },
  {
   "id": "chaine-2",
@@ -1713,7 +1815,8 @@
     "chaine",
     0.571
    ]
-  ]
+  ],
+  "egal": 1.324
  },
  {
   "id": "chaine-3",
@@ -1730,7 +1833,8 @@
     "chaine",
     0.464
    ]
-  ]
+  ],
+  "egal": 2.713
  },
  {
   "id": "marteau-1",
@@ -1747,7 +1851,8 @@
     "marteau",
     0.41
    ]
-  ]
+  ],
+  "egal": 2.332
  },
  {
   "id": "marteau-2",
@@ -1764,7 +1869,8 @@
     "marteau",
     0.487
    ]
-  ]
+  ],
+  "egal": 2.877
  },
  {
   "id": "marteau-3",
@@ -1781,7 +1887,8 @@
     "marteau",
     0.481
    ]
-  ]
+  ],
+  "egal": 2.843
  },
  {
   "id": "scie-1",
@@ -1798,7 +1905,8 @@
     "scie",
     0.48
    ]
-  ]
+  ],
+  "egal": 1.301
  },
  {
   "id": "scie-2",
@@ -1815,7 +1923,8 @@
     "scie",
     0.462
    ]
-  ]
+  ],
+  "egal": 1.832
  },
  {
   "id": "scie-3",
@@ -1832,7 +1941,8 @@
     "scie",
     0.466
    ]
-  ]
+  ],
+  "egal": 1.734
  },
  {
   "id": "scie-4",
@@ -1849,7 +1959,8 @@
     "scie",
     0.412
    ]
-  ]
+  ],
+  "egal": 1.725
  },
  {
   "id": "perceuse-1",
@@ -1866,7 +1977,8 @@
     "perceuse",
     0.304
    ]
-  ]
+  ],
+  "egal": 1.513
  },
  {
   "id": "perceuse-2",
@@ -1883,7 +1995,8 @@
     "perceuse",
     0.276
    ]
-  ]
+  ],
+  "egal": 3.411
  },
  {
   "id": "perceuse-3",
@@ -1900,7 +2013,8 @@
     "perceuse",
     0.294
    ]
-  ]
+  ],
+  "egal": 2.46
  },
  {
   "id": "bois-choc-1",
@@ -1917,7 +2031,8 @@
     "bois-choc",
     0.449
    ]
-  ]
+  ],
+  "egal": 1.922
  },
  {
   "id": "bois-choc-2",
@@ -1934,7 +2049,8 @@
     "bois-choc",
     0.458
    ]
-  ]
+  ],
+  "egal": 1.313
  },
  {
   "id": "bois-choc-3",
@@ -1951,7 +2067,8 @@
     "bois-choc",
     0.43
    ]
-  ]
+  ],
+  "egal": 1.062
  },
  {
   "id": "bois-casse-1",
@@ -1968,7 +2085,8 @@
     "bois-casse",
     0.492
    ]
-  ]
+  ],
+  "egal": 2.748
  },
  {
   "id": "bois-casse-2",
@@ -1985,7 +2103,8 @@
     "bois-casse",
     0.495
    ]
-  ]
+  ],
+  "egal": 2.084
  },
  {
   "id": "bois-casse-3",
@@ -2002,7 +2121,8 @@
     "bois-casse",
     0.489
    ]
-  ]
+  ],
+  "egal": 2.861
  },
  {
   "id": "robinet-1",
@@ -2019,7 +2139,8 @@
     "robinet",
     0.504
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "robinet-2",
@@ -2036,7 +2157,8 @@
     "robinet",
     0.538
    ]
-  ]
+  ],
+  "egal": 3.657
  },
  {
   "id": "goutte-1",
@@ -2053,7 +2175,8 @@
     "goutte",
     0.527
    ]
-  ]
+  ],
+  "egal": 2.597
  },
  {
   "id": "plouf-1",
@@ -2070,7 +2193,8 @@
     "plouf",
     0.557
    ]
-  ]
+  ],
+  "egal": 3.421
  },
  {
   "id": "plouf-2",
@@ -2087,7 +2211,8 @@
     "plouf",
     0.512
    ]
-  ]
+  ],
+  "egal": 2.407
  },
  {
   "id": "plouf-3",
@@ -2104,7 +2229,8 @@
     "plouf",
     0.514
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "bulles-1",
@@ -2121,7 +2247,8 @@
     "bulles",
     0.566
    ]
-  ]
+  ],
+  "egal": 1.445
  },
  {
   "id": "bulles-2",
@@ -2138,7 +2265,8 @@
     "bulles",
     0.584
    ]
-  ]
+  ],
+  "egal": 1.476
  },
  {
   "id": "bulles-3",
@@ -2155,7 +2283,8 @@
     "bulles",
     0.576
    ]
-  ]
+  ],
+  "egal": 1.207
  },
  {
   "id": "chasse-eau-1",
@@ -2172,7 +2301,8 @@
     "chasse-eau",
     0.517
    ]
-  ]
+  ],
+  "egal": 1.214
  },
  {
   "id": "chasse-eau-2",
@@ -2189,7 +2319,8 @@
     "chasse-eau",
     0.497
    ]
-  ]
+  ],
+  "egal": 1.865
  },
  {
   "id": "chasse-eau-3",
@@ -2206,7 +2337,8 @@
     "chasse-eau",
     0.497
    ]
-  ]
+  ],
+  "egal": 1.653
  },
  {
   "id": "chasse-eau-4",
@@ -2223,7 +2355,8 @@
     "chasse-eau",
     0.465
    ]
-  ]
+  ],
+  "egal": 0.715
  },
  {
   "id": "visqueux-1",
@@ -2240,7 +2373,8 @@
     "visqueux",
     0.722
    ]
-  ]
+  ],
+  "egal": 2.31
  },
  {
   "id": "visqueux-2",
@@ -2257,7 +2391,8 @@
     "visqueux",
     0.698
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "visqueux-3",
@@ -2274,7 +2409,8 @@
     "visqueux",
     0.663
    ]
-  ]
+  ],
+  "egal": 0.993
  },
  {
   "id": "visqueux-4",
@@ -2291,7 +2427,8 @@
     "visqueux",
     0.682
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "sac-plastique-1",
@@ -2308,7 +2445,8 @@
     "sac-plastique",
     0.478
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "sac-plastique-2",
@@ -2325,7 +2463,8 @@
     "sac-plastique",
     0.463
    ]
-  ]
+  ],
+  "egal": 2.14
  },
  {
   "id": "sac-plastique-3",
@@ -2342,7 +2481,8 @@
     "sac-plastique",
     0.422
    ]
-  ]
+  ],
+  "egal": 1.328
  },
  {
   "id": "sac-plastique-4",
@@ -2359,7 +2499,8 @@
     "sac-plastique",
     0.406
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "canette-1",
@@ -2376,7 +2517,8 @@
     "canette",
     0.576
    ]
-  ]
+  ],
+  "egal": 1.574
  },
  {
   "id": "canette-2",
@@ -2393,7 +2535,8 @@
     "canette",
     0.594
    ]
-  ]
+  ],
+  "egal": 1.424
  },
  {
   "id": "canette-3",
@@ -2410,7 +2553,8 @@
     "canette",
     0.55
    ]
-  ]
+  ],
+  "egal": 1.385
  },
  {
   "id": "canette-4",
@@ -2427,7 +2571,8 @@
     "canette",
     0.539
    ]
-  ]
+  ],
+  "egal": 1.176
  },
  {
   "id": "allumette-1",
@@ -2444,7 +2589,8 @@
     "allumette",
     0.466
    ]
-  ]
+  ],
+  "egal": 3.792
  },
  {
   "id": "allumette-2",
@@ -2461,7 +2607,8 @@
     "allumette",
     0.436
    ]
-  ]
+  ],
+  "egal": 1.466
  },
  {
   "id": "briquet-1",
@@ -2478,7 +2625,8 @@
     "briquet",
     0.55
    ]
-  ]
+  ],
+  "egal": 2.9
  },
  {
   "id": "briquet-2",
@@ -2495,7 +2643,8 @@
     "briquet",
     0.529
    ]
-  ]
+  ],
+  "egal": 2.575
  },
  {
   "id": "briquet-3",
@@ -2512,7 +2661,8 @@
     "briquet",
     0.535
    ]
-  ]
+  ],
+  "egal": 1.124
  },
  {
   "id": "briquet-4",
@@ -2529,7 +2679,8 @@
     "briquet",
     0.511
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "pas-bois-1",
@@ -2546,7 +2697,8 @@
     "pas-bois",
     0.415
    ]
-  ]
+  ],
+  "egal": 1.92
  },
  {
   "id": "pas-bois-2",
@@ -2563,7 +2715,8 @@
     "pas-bois",
     0.37
    ]
-  ]
+  ],
+  "egal": 0.987
  },
  {
   "id": "pas-bois-3",
@@ -2580,7 +2733,8 @@
     "pas-bois",
     0.376
    ]
-  ]
+  ],
+  "egal": 3.023
  },
  {
   "id": "pas-bois-4",
@@ -2597,7 +2751,8 @@
     "pas-bois",
     0.315
    ]
-  ]
+  ],
+  "egal": 2.209
  },
  {
   "id": "pas-gravier-1",
@@ -2614,7 +2769,8 @@
     "pas-gravier",
     0.527
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "pas-gravier-2",
@@ -2631,7 +2787,8 @@
     "pas-gravier",
     0.543
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "pas-neige-1",
@@ -2648,7 +2805,8 @@
     "pas-neige",
     0.465
    ]
-  ]
+  ],
+  "egal": 2.375
  },
  {
   "id": "pas-neige-2",
@@ -2665,7 +2823,8 @@
     "pas-neige",
     0.645
    ]
-  ]
+  ],
+  "egal": 3.617
  },
  {
   "id": "pas-neige-3",
@@ -2682,7 +2841,8 @@
     "pas-neige",
     0.557
    ]
-  ]
+  ],
+  "egal": 1.864
  },
  {
   "id": "pas-course-1",
@@ -2699,7 +2859,8 @@
     "pas-course",
     0.37
    ]
-  ]
+  ],
+  "egal": 2.492
  },
  {
   "id": "pas-course-2",
@@ -2716,7 +2877,8 @@
     "pas-course",
     0.489
    ]
-  ]
+  ],
+  "egal": 2.161
  },
  {
   "id": "pas-talons-1",
@@ -2733,7 +2895,8 @@
     "pas-talons",
     0.487
    ]
-  ]
+  ],
+  "egal": 3.813
  },
  {
   "id": "pas-talons-2",
@@ -2750,7 +2913,8 @@
     "pas-talons",
     0.471
    ]
-  ]
+  ],
+  "egal": 1.947
  },
  {
   "id": "chute-sol-1",
@@ -2767,7 +2931,8 @@
     "chute-sol",
     0.555
    ]
-  ]
+  ],
+  "egal": 0.896
  },
  {
   "id": "chute-sol-2",
@@ -2784,7 +2949,8 @@
     "chute-sol",
     0.413
    ]
-  ]
+  ],
+  "egal": 1.455
  },
  {
   "id": "coup-poing-1",
@@ -2801,7 +2967,8 @@
     "coup-poing",
     0.518
    ]
-  ]
+  ],
+  "egal": 0.854
  },
  {
   "id": "coup-poing-2",
@@ -2818,7 +2985,8 @@
     "coup-poing",
     0.626
    ]
-  ]
+  ],
+  "egal": 2.115
  },
  {
   "id": "coup-poing-3",
@@ -2835,7 +3003,8 @@
     "coup-poing",
     0.489
    ]
-  ]
+  ],
+  "egal": 0.653
  },
  {
   "id": "claque-1",
@@ -2852,7 +3021,8 @@
     "claque",
     0.581
    ]
-  ]
+  ],
+  "egal": 1.691
  },
  {
   "id": "claque-2",
@@ -2869,7 +3039,8 @@
     "claque",
     0.549
    ]
-  ]
+  ],
+  "egal": 0.968
  },
  {
   "id": "applaudissements-1",
@@ -2886,7 +3057,8 @@
     "applaudissements",
     0.521
    ]
-  ]
+  ],
+  "egal": 0.786
  },
  {
   "id": "applaudissements-2",
@@ -2903,7 +3075,8 @@
     "applaudissements",
     0.462
    ]
-  ]
+  ],
+  "egal": 3.263
  },
  {
   "id": "applaudissements-3",
@@ -2920,7 +3093,8 @@
     "applaudissements",
     0.205
    ]
-  ]
+  ],
+  "egal": 1.183
  },
  {
   "id": "applaudir-peu-1",
@@ -2937,7 +3111,8 @@
     "applaudir-peu",
     0.336
    ]
-  ]
+  ],
+  "egal": 2.045
  },
  {
   "id": "applaudir-peu-2",
@@ -2954,7 +3129,8 @@
     "applaudir-peu",
     0.217
    ]
-  ]
+  ],
+  "egal": 2.603
  },
  {
   "id": "claquer-doigts-1",
@@ -2971,7 +3147,8 @@
     "claquer-doigts",
     0.646
    ]
-  ]
+  ],
+  "egal": 3.532
  },
  {
   "id": "claquer-doigts-2",
@@ -2988,7 +3165,8 @@
     "claquer-doigts",
     0.621
    ]
-  ]
+  ],
+  "egal": 3.545
  },
  {
   "id": "claquer-doigts-3",
@@ -3005,7 +3183,8 @@
     "claquer-doigts",
     0.657
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "coeur-1",
@@ -3022,7 +3201,8 @@
     "coeur",
     0.567
    ]
-  ]
+  ],
+  "egal": 0.956
  },
  {
   "id": "coeur-2",
@@ -3039,7 +3219,8 @@
     "coeur",
     0.521
    ]
-  ]
+  ],
+  "egal": 0.918
  },
  {
   "id": "coeur-3",
@@ -3056,7 +3237,8 @@
     "coeur",
     0.486
    ]
-  ]
+  ],
+  "egal": 1.016
  },
  {
   "id": "moniteur-coeur-1",
@@ -3073,7 +3255,8 @@
     "moniteur-coeur",
     0.512
    ]
-  ]
+  ],
+  "egal": 0.324
  },
  {
   "id": "moniteur-coeur-2",
@@ -3090,7 +3273,8 @@
     "moniteur-coeur",
     0.528
    ]
-  ]
+  ],
+  "egal": 1.02
  },
  {
   "id": "moniteur-coeur-3",
@@ -3107,7 +3291,8 @@
     "moniteur-coeur",
     0.511
    ]
-  ]
+  ],
+  "egal": 0.436
  },
  {
   "id": "moniteur-coeur-4",
@@ -3124,7 +3309,8 @@
     "moniteur-coeur",
     0.523
    ]
-  ]
+  ],
+  "egal": 0.306
  },
  {
   "id": "impact-sourd-1",
@@ -3141,7 +3327,8 @@
     "impact-sourd",
     0.558
    ]
-  ]
+  ],
+  "egal": 0.598
  },
  {
   "id": "impact-sourd-2",
@@ -3158,7 +3345,8 @@
     "impact-sourd",
     0.51
    ]
-  ]
+  ],
+  "egal": 0.801
  },
  {
   "id": "impact-sourd-3",
@@ -3175,7 +3363,8 @@
     "impact-sourd",
     0.485
    ]
-  ]
+  ],
+  "egal": 1.168
  },
  {
   "id": "impact-fort-1",
@@ -3192,7 +3381,8 @@
     "impact-fort",
     0.601
    ]
-  ]
+  ],
+  "egal": 0.796
  },
  {
   "id": "chute-objet-1",
@@ -3209,7 +3399,8 @@
     "chute-objet",
     0.659
    ]
-  ]
+  ],
+  "egal": 1.536
  },
  {
   "id": "chute-objet-2",
@@ -3226,7 +3417,8 @@
     "chute-objet",
     0.457
    ]
-  ]
+  ],
+  "egal": 1.359
  },
  {
   "id": "pierre-choc-1",
@@ -3243,7 +3435,8 @@
     "pierre-choc",
     0.552
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "pierre-choc-2",
@@ -3260,7 +3453,8 @@
     "pierre-choc",
     0.557
    ]
-  ]
+  ],
+  "egal": 1.599
  },
  {
   "id": "accident-voiture-1",
@@ -3277,7 +3471,8 @@
     "accident-voiture",
     0.408
    ]
-  ]
+  ],
+  "egal": 1.552
  },
  {
   "id": "feu-1",
@@ -3294,7 +3489,8 @@
     "feu",
     0.548
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "feu-2",
@@ -3311,7 +3507,8 @@
     "feu",
     0.559
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "feu-3",
@@ -3328,7 +3525,8 @@
     "feu",
     0.609
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "explosion-loin-1",
@@ -3345,7 +3543,8 @@
     "explosion-loin",
     0.386
    ]
-  ]
+  ],
+  "egal": 1.046
  },
  {
   "id": "feu-artifice-1",
@@ -3362,7 +3561,8 @@
     "feu-artifice",
     0.512
    ]
-  ]
+  ],
+  "egal": 1.692
  },
  {
   "id": "feu-artifice-2",
@@ -3379,7 +3579,8 @@
     "feu-artifice",
     0.502
    ]
-  ]
+  ],
+  "egal": 1.829
  },
  {
   "id": "feu-artifice-3",
@@ -3396,7 +3597,8 @@
     "feu-artifice",
     0.52
    ]
-  ]
+  ],
+  "egal": 0.553
  },
  {
   "id": "petard-1",
@@ -3413,7 +3615,8 @@
     "petard",
     0.67
    ]
-  ]
+  ],
+  "egal": 1.695
  },
  {
   "id": "petard-2",
@@ -3430,7 +3633,8 @@
     "petard",
     0.628
    ]
-  ]
+  ],
+  "egal": 3.467
  },
  {
   "id": "petard-3",
@@ -3447,7 +3651,8 @@
     "petard",
     0.609
    ]
-  ]
+  ],
+  "egal": 0.784
  },
  {
   "id": "canon-1",
@@ -3464,7 +3669,8 @@
     "canon",
     0.626
    ]
-  ]
+  ],
+  "egal": 0.361
  },
  {
   "id": "canon-2",
@@ -3481,7 +3687,8 @@
     "canon",
     0.53
    ]
-  ]
+  ],
+  "egal": 1.263
  },
  {
   "id": "tir-1",
@@ -3498,7 +3705,8 @@
     "tir",
     0.424
    ]
-  ]
+  ],
+  "egal": 0.777
  },
  {
   "id": "epee-1",
@@ -3515,7 +3723,8 @@
     "epee",
     0.387
    ]
-  ]
+  ],
+  "egal": 0.575
  },
  {
   "id": "epee-2",
@@ -3532,7 +3741,8 @@
     "epee",
     0.446
    ]
-  ]
+  ],
+  "egal": 1.03
  },
  {
   "id": "epee-degaine-1",
@@ -3549,7 +3759,8 @@
     "epee-degaine",
     0.488
    ]
-  ]
+  ],
+  "egal": 1.056
  },
  {
   "id": "vent-1",
@@ -3566,7 +3777,8 @@
     "vent",
     0.394
    ]
-  ]
+  ],
+  "egal": 0.745
  },
  {
   "id": "vent-fort-1",
@@ -3583,7 +3795,8 @@
     "vent-fort",
     0.635
    ]
-  ]
+  ],
+  "egal": 1.122
  },
  {
   "id": "vent-fort-2",
@@ -3600,7 +3813,8 @@
     "vent-fort",
     0.65
    ]
-  ]
+  ],
+  "egal": 1.564
  },
  {
   "id": "vent-fort-3",
@@ -3617,7 +3831,8 @@
     "vent-fort",
     0.61
    ]
-  ]
+  ],
+  "egal": 0.953
  },
  {
   "id": "pluie-1",
@@ -3634,7 +3849,8 @@
     "pluie",
     0.54
    ]
-  ]
+  ],
+  "egal": 1.354
  },
  {
   "id": "pluie-2",
@@ -3651,7 +3867,8 @@
     "pluie",
     0.393
    ]
-  ]
+  ],
+  "egal": 2.133
  },
  {
   "id": "pluie-3",
@@ -3668,7 +3885,8 @@
     "pluie",
     0.372
    ]
-  ]
+  ],
+  "egal": 3.939
  },
  {
   "id": "pluie-toit-1",
@@ -3685,7 +3903,8 @@
     "pluie-toit",
     0.416
    ]
-  ]
+  ],
+  "egal": 1.15
  },
  {
   "id": "tonnerre-1",
@@ -3702,7 +3921,8 @@
     "tonnerre",
     0.621
    ]
-  ]
+  ],
+  "egal": 0.999
  },
  {
   "id": "tonnerre-2",
@@ -3719,7 +3939,8 @@
     "tonnerre",
     0.619
    ]
-  ]
+  ],
+  "egal": 2.184
  },
  {
   "id": "tonnerre-3",
@@ -3736,7 +3957,8 @@
     "tonnerre",
     0.624
    ]
-  ]
+  ],
+  "egal": 1.501
  },
  {
   "id": "tonnerre-4",
@@ -3753,7 +3975,8 @@
     "tonnerre",
     0.635
    ]
-  ]
+  ],
+  "egal": 1.67
  },
  {
   "id": "tonnerre-5",
@@ -3770,7 +3993,8 @@
     "tonnerre",
     0.58
    ]
-  ]
+  ],
+  "egal": 0.977
  },
  {
   "id": "tonnerre-loin-1",
@@ -3787,7 +4011,8 @@
     "tonnerre-loin",
     0.559
    ]
-  ]
+  ],
+  "egal": 1.313
  },
  {
   "id": "tonnerre-loin-2",
@@ -3804,7 +4029,8 @@
     "tonnerre-loin",
     0.521
    ]
-  ]
+  ],
+  "egal": 1.309
  },
  {
   "id": "orage-1",
@@ -3821,7 +4047,8 @@
     "orage",
     0.564
    ]
-  ]
+  ],
+  "egal": 2.706
  },
  {
   "id": "orage-2",
@@ -3838,7 +4065,8 @@
     "orage",
     0.538
    ]
-  ]
+  ],
+  "egal": 1.663
  },
  {
   "id": "vagues-1",
@@ -3855,7 +4083,8 @@
     "vagues",
     0.525
    ]
-  ]
+  ],
+  "egal": 1.32
  },
  {
   "id": "vagues-2",
@@ -3872,7 +4101,8 @@
     "vagues",
     0.48
    ]
-  ]
+  ],
+  "egal": 1.349
  },
  {
   "id": "vagues-3",
@@ -3889,7 +4119,8 @@
     "vagues",
     0.528
    ]
-  ]
+  ],
+  "egal": 1.189
  },
  {
   "id": "riviere-1",
@@ -3906,7 +4137,8 @@
     "riviere",
     0.501
    ]
-  ]
+  ],
+  "egal": 1.639
  },
  {
   "id": "riviere-2",
@@ -3923,7 +4155,8 @@
     "riviere",
     0.42
    ]
-  ]
+  ],
+  "egal": 1.51
  },
  {
   "id": "riviere-3",
@@ -3940,7 +4173,8 @@
     "riviere",
     0.402
    ]
-  ]
+  ],
+  "egal": 2.479
  },
  {
   "id": "cascade-1",
@@ -3957,7 +4191,8 @@
     "cascade",
     0.446
    ]
-  ]
+  ],
+  "egal": 1.408
  },
  {
   "id": "cascade-2",
@@ -3974,7 +4209,8 @@
     "cascade",
     0.539
    ]
-  ]
+  ],
+  "egal": 0.919
  },
  {
   "id": "cascade-3",
@@ -3991,7 +4227,8 @@
     "cascade",
     0.496
    ]
-  ]
+  ],
+  "egal": 1.823
  },
  {
   "id": "foret-1",
@@ -4008,7 +4245,8 @@
     "foret",
     0.372
    ]
-  ]
+  ],
+  "egal": 1.249
  },
  {
   "id": "foret-2",
@@ -4025,7 +4263,8 @@
     "foret",
     0.36
    ]
-  ]
+  ],
+  "egal": 2.277
  },
  {
   "id": "foret-3",
@@ -4042,7 +4281,8 @@
     "foret",
     0.362
    ]
-  ]
+  ],
+  "egal": 3.673
  },
  {
   "id": "nuit-1",
@@ -4059,7 +4299,8 @@
     "nuit",
     0.458
    ]
-  ]
+  ],
+  "egal": 1.11
  },
  {
   "id": "nuit-2",
@@ -4076,7 +4317,8 @@
     "nuit",
     0.419
    ]
-  ]
+  ],
+  "egal": 0.968
  },
  {
   "id": "nuit-3",
@@ -4093,7 +4335,8 @@
     "nuit",
     0.318
    ]
-  ]
+  ],
+  "egal": 1.121
  },
  {
   "id": "jungle-1",
@@ -4110,7 +4353,8 @@
     "jungle",
     0.416
    ]
-  ]
+  ],
+  "egal": 1.399
  },
  {
   "id": "jungle-2",
@@ -4127,7 +4371,8 @@
     "jungle",
     0.447
    ]
-  ]
+  ],
+  "egal": 2.074
  },
  {
   "id": "jungle-3",
@@ -4144,7 +4389,8 @@
     "jungle",
     0.446
    ]
-  ]
+  ],
+  "egal": 2.166
  },
  {
   "id": "branche-1",
@@ -4161,7 +4407,8 @@
     "branche",
     0.469
    ]
-  ]
+  ],
+  "egal": 2.084
  },
  {
   "id": "branche-2",
@@ -4178,7 +4425,8 @@
     "branche",
     0.455
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "branche-3",
@@ -4195,7 +4443,8 @@
     "branche",
     0.432
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "branche-4",
@@ -4212,7 +4461,8 @@
     "branche",
     0.379
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "arbre-tombe-1",
@@ -4229,7 +4479,8 @@
     "arbre-tombe",
     0.53
    ]
-  ]
+  ],
+  "egal": 1.407
  },
  {
   "id": "glace-craque-1",
@@ -4246,7 +4497,8 @@
     "glace-craque",
     0.326
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "volcan-1",
@@ -4263,7 +4515,8 @@
     "volcan",
     0.545
    ]
-  ]
+  ],
+  "egal": 1.325
  },
  {
   "id": "volcan-2",
@@ -4280,7 +4533,8 @@
     "volcan",
     0.521
    ]
-  ]
+  ],
+  "egal": 0.833
  },
  {
   "id": "tremblement-1",
@@ -4297,7 +4551,8 @@
     "tremblement",
     0.526
    ]
-  ]
+  ],
+  "egal": 0.492
  },
  {
   "id": "tremblement-2",
@@ -4314,7 +4569,8 @@
     "tremblement",
     0.529
    ]
-  ]
+  ],
+  "egal": 0.318
  },
  {
   "id": "tremblement-3",
@@ -4331,7 +4587,8 @@
     "tremblement",
     0.524
    ]
-  ]
+  ],
+  "egal": 0.699
  },
  {
   "id": "tremblement-4",
@@ -4348,7 +4605,8 @@
     "tremblement",
     0.512
    ]
-  ]
+  ],
+  "egal": 0.944
  },
  {
   "id": "oiseaux-1",
@@ -4365,7 +4623,8 @@
     "oiseaux",
     0.405
    ]
-  ]
+  ],
+  "egal": 1.362
  },
  {
   "id": "oiseaux-2",
@@ -4382,7 +4641,8 @@
     "oiseaux",
     0.32
    ]
-  ]
+  ],
+  "egal": 1.303
  },
  {
   "id": "oiseaux-3",
@@ -4399,7 +4659,8 @@
     "oiseaux",
     0.346
    ]
-  ]
+  ],
+  "egal": 1.407
  },
  {
   "id": "corbeau-1",
@@ -4416,7 +4677,8 @@
     "corbeau",
     0.538
    ]
-  ]
+  ],
+  "egal": 0.651
  },
  {
   "id": "corbeau-2",
@@ -4433,7 +4695,8 @@
     "corbeau",
     0.532
    ]
-  ]
+  ],
+  "egal": 0.872
  },
  {
   "id": "corbeau-3",
@@ -4450,7 +4713,8 @@
     "corbeau",
     0.515
    ]
-  ]
+  ],
+  "egal": 1.105
  },
  {
   "id": "hibou-1",
@@ -4467,7 +4731,8 @@
     "hibou",
     0.551
    ]
-  ]
+  ],
+  "egal": 0.565
  },
  {
   "id": "hibou-2",
@@ -4484,7 +4749,8 @@
     "hibou",
     0.52
    ]
-  ]
+  ],
+  "egal": 0.577
  },
  {
   "id": "hibou-3",
@@ -4501,7 +4767,8 @@
     "hibou",
     0.512
    ]
-  ]
+  ],
+  "egal": 0.602
  },
  {
   "id": "hibou-4",
@@ -4518,7 +4785,8 @@
     "hibou",
     0.484
    ]
-  ]
+  ],
+  "egal": 0.538
  },
  {
   "id": "mouette-1",
@@ -4535,7 +4803,8 @@
     "mouette",
     0.497
    ]
-  ]
+  ],
+  "egal": 0.763
  },
  {
   "id": "mouette-2",
@@ -4552,7 +4821,8 @@
     "mouette",
     0.455
    ]
-  ]
+  ],
+  "egal": 2.959
  },
  {
   "id": "coq-1",
@@ -4569,7 +4839,8 @@
     "coq",
     0.502
    ]
-  ]
+  ],
+  "egal": 0.592
  },
  {
   "id": "coq-2",
@@ -4586,7 +4857,8 @@
     "coq",
     0.486
    ]
-  ]
+  ],
+  "egal": 0.834
  },
  {
   "id": "coq-3",
@@ -4603,7 +4875,8 @@
     "coq",
     0.506
    ]
-  ]
+  ],
+  "egal": 0.982
  },
  {
   "id": "poule-1",
@@ -4620,7 +4893,8 @@
     "poule",
     0.464
    ]
-  ]
+  ],
+  "egal": 1.079
  },
  {
   "id": "poule-2",
@@ -4637,7 +4911,8 @@
     "poule",
     0.432
    ]
-  ]
+  ],
+  "egal": 1.526
  },
  {
   "id": "poule-3",
@@ -4654,7 +4929,8 @@
     "poule",
     0.446
    ]
-  ]
+  ],
+  "egal": 0.887
  },
  {
   "id": "poule-4",
@@ -4671,7 +4947,8 @@
     "poule",
     0.449
    ]
-  ]
+  ],
+  "egal": 0.834
  },
  {
   "id": "chien-1",
@@ -4688,7 +4965,8 @@
     "chien",
     0.491
    ]
-  ]
+  ],
+  "egal": 0.807
  },
  {
   "id": "chien-2",
@@ -4705,7 +4983,8 @@
     "chien",
     0.506
    ]
-  ]
+  ],
+  "egal": 0.711
  },
  {
   "id": "chien-3",
@@ -4722,7 +5001,8 @@
     "chien",
     0.421
    ]
-  ]
+  ],
+  "egal": 1.18
  },
  {
   "id": "chien-4",
@@ -4739,7 +5019,8 @@
     "chien",
     0.394
    ]
-  ]
+  ],
+  "egal": 0.347
  },
  {
   "id": "chien-5",
@@ -4756,7 +5037,8 @@
     "chien",
     0.443
    ]
-  ]
+  ],
+  "egal": 1.05
  },
  {
   "id": "chien-grogne-1",
@@ -4773,7 +5055,8 @@
     "chien-grogne",
     0.517
    ]
-  ]
+  ],
+  "egal": 1.142
  },
  {
   "id": "chien-grogne-2",
@@ -4790,7 +5073,8 @@
     "chien-grogne",
     0.533
    ]
-  ]
+  ],
+  "egal": 0.807
  },
  {
   "id": "chien-grogne-3",
@@ -4807,7 +5091,8 @@
     "chien-grogne",
     0.518
    ]
-  ]
+  ],
+  "egal": 0.743
  },
  {
   "id": "chien-grogne-4",
@@ -4824,7 +5109,8 @@
     "chien-grogne",
     0.557
    ]
-  ]
+  ],
+  "egal": 1.041
  },
  {
   "id": "chien-grogne-5",
@@ -4841,7 +5127,8 @@
     "chien-grogne",
     0.501
    ]
-  ]
+  ],
+  "egal": 1.639
  },
  {
   "id": "chat-1",
@@ -4858,7 +5145,8 @@
     "chat",
     0.488
    ]
-  ]
+  ],
+  "egal": 0.567
  },
  {
   "id": "chat-2",
@@ -4875,7 +5163,8 @@
     "chat",
     0.439
    ]
-  ]
+  ],
+  "egal": 0.85
  },
  {
   "id": "chat-3",
@@ -4892,7 +5181,8 @@
     "chat",
     0.451
    ]
-  ]
+  ],
+  "egal": 0.959
  },
  {
   "id": "chat-4",
@@ -4909,7 +5199,8 @@
     "chat",
     0.429
    ]
-  ]
+  ],
+  "egal": 0.848
  },
  {
   "id": "chat-ronronne-1",
@@ -4926,7 +5217,8 @@
     "chat-ronronne",
     0.617
    ]
-  ]
+  ],
+  "egal": 0.54
  },
  {
   "id": "chat-ronronne-2",
@@ -4943,7 +5235,8 @@
     "chat-ronronne",
     0.603
    ]
-  ]
+  ],
+  "egal": 0.931
  },
  {
   "id": "chat-ronronne-3",
@@ -4960,7 +5253,8 @@
     "chat-ronronne",
     0.557
    ]
-  ]
+  ],
+  "egal": 2.44
  },
  {
   "id": "chat-ronronne-4",
@@ -4977,7 +5271,8 @@
     "chat-ronronne",
     0.585
    ]
-  ]
+  ],
+  "egal": 1.141
  },
  {
   "id": "cheval-1",
@@ -4994,7 +5289,8 @@
     "cheval",
     0.551
    ]
-  ]
+  ],
+  "egal": 0.735
  },
  {
   "id": "cheval-2",
@@ -5011,7 +5307,8 @@
     "cheval",
     0.513
    ]
-  ]
+  ],
+  "egal": 0.871
  },
  {
   "id": "cheval-3",
@@ -5028,7 +5325,8 @@
     "cheval",
     0.492
    ]
-  ]
+  ],
+  "egal": 1.064
  },
  {
   "id": "cheval-4",
@@ -5045,7 +5343,8 @@
     "cheval",
     0.434
    ]
-  ]
+  ],
+  "egal": 1.427
  },
  {
   "id": "cheval-galop-1",
@@ -5062,7 +5361,8 @@
     "cheval-galop",
     0.596
    ]
-  ]
+  ],
+  "egal": 2.49
  },
  {
   "id": "cheval-galop-2",
@@ -5079,7 +5379,8 @@
     "cheval-galop",
     0.517
    ]
-  ]
+  ],
+  "egal": 2.052
  },
  {
   "id": "vache-1",
@@ -5096,7 +5397,8 @@
     "vache",
     0.504
    ]
-  ]
+  ],
+  "egal": 0.761
  },
  {
   "id": "vache-2",
@@ -5113,7 +5415,8 @@
     "vache",
     0.409
    ]
-  ]
+  ],
+  "egal": 0.691
  },
  {
   "id": "vache-3",
@@ -5130,7 +5433,8 @@
     "vache",
     0.448
    ]
-  ]
+  ],
+  "egal": 0.59
  },
  {
   "id": "mouton-1",
@@ -5147,7 +5451,8 @@
     "mouton",
     0.481
    ]
-  ]
+  ],
+  "egal": 1.078
  },
  {
   "id": "mouton-2",
@@ -5164,7 +5469,8 @@
     "mouton",
     0.445
    ]
-  ]
+  ],
+  "egal": 0.973
  },
  {
   "id": "mouton-3",
@@ -5181,7 +5487,8 @@
     "mouton",
     0.385
    ]
-  ]
+  ],
+  "egal": 1.286
  },
  {
   "id": "mouton-4",
@@ -5198,7 +5505,8 @@
     "mouton",
     0.515
    ]
-  ]
+  ],
+  "egal": 1.158
  },
  {
   "id": "cochon-1",
@@ -5215,7 +5523,8 @@
     "cochon",
     0.598
    ]
-  ]
+  ],
+  "egal": 1.237
  },
  {
   "id": "cochon-2",
@@ -5232,7 +5541,8 @@
     "cochon",
     0.524
    ]
-  ]
+  ],
+  "egal": 2.871
  },
  {
   "id": "cochon-3",
@@ -5249,7 +5559,8 @@
     "cochon",
     0.505
    ]
-  ]
+  ],
+  "egal": 1.262
  },
  {
   "id": "cochon-4",
@@ -5266,7 +5577,8 @@
     "cochon",
     0.495
    ]
-  ]
+  ],
+  "egal": 1.894
  },
  {
   "id": "cochon-5",
@@ -5283,7 +5595,8 @@
     "cochon",
     0.502
    ]
-  ]
+  ],
+  "egal": 1.921
  },
  {
   "id": "canard-1",
@@ -5300,7 +5613,8 @@
     "canard",
     0.444
    ]
-  ]
+  ],
+  "egal": 1.285
  },
  {
   "id": "canard-2",
@@ -5317,7 +5631,8 @@
     "canard",
     0.426
    ]
-  ]
+  ],
+  "egal": 2.822
  },
  {
   "id": "canard-3",
@@ -5334,7 +5649,8 @@
     "canard",
     0.463
    ]
-  ]
+  ],
+  "egal": 1.067
  },
  {
   "id": "grenouille-1",
@@ -5351,7 +5667,8 @@
     "grenouille",
     0.531
    ]
-  ]
+  ],
+  "egal": 1.123
  },
  {
   "id": "grenouille-2",
@@ -5368,7 +5685,8 @@
     "grenouille",
     0.463
    ]
-  ]
+  ],
+  "egal": 1.341
  },
  {
   "id": "grenouille-3",
@@ -5385,7 +5703,8 @@
     "grenouille",
     0.463
    ]
-  ]
+  ],
+  "egal": 1.24
  },
  {
   "id": "loup-1",
@@ -5402,7 +5721,8 @@
     "loup",
     0.571
    ]
-  ]
+  ],
+  "egal": 0.644
  },
  {
   "id": "loup-2",
@@ -5419,7 +5739,8 @@
     "loup",
     0.563
    ]
-  ]
+  ],
+  "egal": 1.389
  },
  {
   "id": "loup-3",
@@ -5436,7 +5757,8 @@
     "loup",
     0.556
    ]
-  ]
+  ],
+  "egal": 0.838
  },
  {
   "id": "loup-4",
@@ -5453,7 +5775,8 @@
     "loup",
     0.548
    ]
-  ]
+  ],
+  "egal": 0.601
  },
  {
   "id": "loup-5",
@@ -5470,7 +5793,8 @@
     "loup",
     0.525
    ]
-  ]
+  ],
+  "egal": 0.555
  },
  {
   "id": "lion-1",
@@ -5487,7 +5811,8 @@
     "lion",
     0.47
    ]
-  ]
+  ],
+  "egal": 1.531
  },
  {
   "id": "lion-2",
@@ -5504,7 +5829,8 @@
     "lion",
     0.41
    ]
-  ]
+  ],
+  "egal": 0.942
  },
  {
   "id": "lion-3",
@@ -5521,7 +5847,8 @@
     "lion",
     0.355
    ]
-  ]
+  ],
+  "egal": 1.779
  },
  {
   "id": "lion-4",
@@ -5538,7 +5865,8 @@
     "lion",
     0.464
    ]
-  ]
+  ],
+  "egal": 0.93
  },
  {
   "id": "elephant-1",
@@ -5555,7 +5883,8 @@
     "elephant",
     0.566
    ]
-  ]
+  ],
+  "egal": 0.521
  },
  {
   "id": "elephant-2",
@@ -5572,7 +5901,8 @@
     "elephant",
     0.484
    ]
-  ]
+  ],
+  "egal": 0.68
  },
  {
   "id": "singe-1",
@@ -5589,7 +5919,8 @@
     "singe",
     0.467
    ]
-  ]
+  ],
+  "egal": 0.576
  },
  {
   "id": "singe-2",
@@ -5606,7 +5937,8 @@
     "singe",
     0.387
    ]
-  ]
+  ],
+  "egal": 1.054
  },
  {
   "id": "singe-3",
@@ -5623,7 +5955,8 @@
     "singe",
     0.274
    ]
-  ]
+  ],
+  "egal": 0.505
  },
  {
   "id": "serpent-1",
@@ -5640,7 +5973,8 @@
     "serpent",
     0.459
    ]
-  ]
+  ],
+  "egal": 1.188
  },
  {
   "id": "serpent-2",
@@ -5657,7 +5991,8 @@
     "serpent",
     0.499
    ]
-  ]
+  ],
+  "egal": 1.521
  },
  {
   "id": "abeille-1",
@@ -5674,7 +6009,8 @@
     "abeille",
     0.317
    ]
-  ]
+  ],
+  "egal": 0.633
  },
  {
   "id": "abeille-2",
@@ -5691,7 +6027,8 @@
     "abeille",
     0.343
    ]
-  ]
+  ],
+  "egal": 1.149
  },
  {
   "id": "mouche-1",
@@ -5708,7 +6045,8 @@
     "mouche",
     0.356
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "mouche-2",
@@ -5725,7 +6063,8 @@
     "mouche",
     0.369
    ]
-  ]
+  ],
+  "egal": 1.01
  },
  {
   "id": "moustique-1",
@@ -5742,7 +6081,8 @@
     "moustique",
     0.341
    ]
-  ]
+  ],
+  "egal": 0.824
  },
  {
   "id": "baleine-1",
@@ -5759,7 +6099,8 @@
     "baleine",
     0.564
    ]
-  ]
+  ],
+  "egal": 0.696
  },
  {
   "id": "baleine-2",
@@ -5776,7 +6117,8 @@
     "baleine",
     0.445
    ]
-  ]
+  ],
+  "egal": 1.027
  },
  {
   "id": "dinosaure-1",
@@ -5793,7 +6135,8 @@
     "dinosaure",
     0.432
    ]
-  ]
+  ],
+  "egal": 0.949
  },
  {
   "id": "dinosaure-2",
@@ -5810,7 +6153,8 @@
     "dinosaure",
     0.573
    ]
-  ]
+  ],
+  "egal": 0.617
  },
  {
   "id": "dinosaure-3",
@@ -5827,7 +6171,8 @@
     "dinosaure",
     0.547
    ]
-  ]
+  ],
+  "egal": 1.135
  },
  {
   "id": "dinosaure-4",
@@ -5844,7 +6189,8 @@
     "dinosaure",
     0.538
    ]
-  ]
+  ],
+  "egal": 2.151
  },
  {
   "id": "dinosaure-5",
@@ -5861,7 +6207,8 @@
     "dinosaure",
     0.511
    ]
-  ]
+  ],
+  "egal": 0.508
  },
  {
   "id": "voiture-moteur-1",
@@ -5878,7 +6225,8 @@
     "voiture-moteur",
     0.276
    ]
-  ]
+  ],
+  "egal": 1.294
  },
  {
   "id": "voiture-passe-1",
@@ -5895,7 +6243,8 @@
     "voiture-passe",
     0.354
    ]
-  ]
+  ],
+  "egal": 0.833
  },
  {
   "id": "voiture-passe-2",
@@ -5912,7 +6261,8 @@
     "voiture-passe",
     0.286
    ]
-  ]
+  ],
+  "egal": 1.563
  },
  {
   "id": "klaxon-1",
@@ -5929,7 +6279,8 @@
     "klaxon",
     0.56
    ]
-  ]
+  ],
+  "egal": 0.622
  },
  {
   "id": "klaxon-2",
@@ -5946,7 +6297,8 @@
     "klaxon",
     0.56
    ]
-  ]
+  ],
+  "egal": 0.996
  },
  {
   "id": "klaxon-3",
@@ -5963,7 +6315,8 @@
     "klaxon",
     0.516
    ]
-  ]
+  ],
+  "egal": 0.708
  },
  {
   "id": "klaxon-4",
@@ -5980,7 +6333,8 @@
     "klaxon",
     0.494
    ]
-  ]
+  ],
+  "egal": 0.736
  },
  {
   "id": "klaxon-5",
@@ -5997,7 +6351,8 @@
     "klaxon",
     0.492
    ]
-  ]
+  ],
+  "egal": 0.877
  },
  {
   "id": "freinage-1",
@@ -6014,7 +6369,8 @@
     "freinage",
     0.473
    ]
-  ]
+  ],
+  "egal": 1.156
  },
  {
   "id": "freinage-2",
@@ -6031,7 +6387,8 @@
     "freinage",
     0.399
    ]
-  ]
+  ],
+  "egal": 1.484
  },
  {
   "id": "camion-1",
@@ -6048,7 +6405,8 @@
     "camion",
     0.395
    ]
-  ]
+  ],
+  "egal": 1.497
  },
  {
   "id": "train-passe-1",
@@ -6065,7 +6423,8 @@
     "train-passe",
     0.421
    ]
-  ]
+  ],
+  "egal": 0.847
  },
  {
   "id": "train-passe-2",
@@ -6082,7 +6441,8 @@
     "train-passe",
     0.473
    ]
-  ]
+  ],
+  "egal": 1.518
  },
  {
   "id": "avion-1",
@@ -6099,7 +6459,8 @@
     "avion",
     0.474
    ]
-  ]
+  ],
+  "egal": 0.975
  },
  {
   "id": "decollage-1",
@@ -6116,7 +6477,8 @@
     "decollage",
     0.468
    ]
-  ]
+  ],
+  "egal": 1.194
  },
  {
   "id": "decollage-2",
@@ -6133,7 +6495,8 @@
     "decollage",
     0.574
    ]
-  ]
+  ],
+  "egal": 0.738
  },
  {
   "id": "helicoptere-1",
@@ -6150,7 +6513,8 @@
     "helicoptere",
     0.514
    ]
-  ]
+  ],
+  "egal": 0.709
  },
  {
   "id": "bateau-corne-1",
@@ -6167,7 +6531,8 @@
     "bateau-corne",
     0.419
    ]
-  ]
+  ],
+  "egal": 0.676
  },
  {
   "id": "bateau-corne-2",
@@ -6184,7 +6549,8 @@
     "bateau-corne",
     0.516
    ]
-  ]
+  ],
+  "egal": 0.806
  },
  {
   "id": "bateau-corne-3",
@@ -6201,7 +6567,8 @@
     "bateau-corne",
     0.453
    ]
-  ]
+  ],
+  "egal": 0.636
  },
  {
   "id": "bateau-corne-4",
@@ -6218,7 +6585,8 @@
     "bateau-corne",
     0.509
    ]
-  ]
+  ],
+  "egal": 0.36
  },
  {
   "id": "bateau-corne-5",
@@ -6235,7 +6603,8 @@
     "bateau-corne",
     0.461
    ]
-  ]
+  ],
+  "egal": 1.015
  },
  {
   "id": "velo-1",
@@ -6252,7 +6621,8 @@
     "velo",
     0.585
    ]
-  ]
+  ],
+  "egal": 1.758
  },
  {
   "id": "velo-2",
@@ -6269,7 +6639,8 @@
     "velo",
     0.582
    ]
-  ]
+  ],
+  "egal": 1.29
  },
  {
   "id": "velo-3",
@@ -6286,7 +6657,8 @@
     "velo",
     0.565
    ]
-  ]
+  ],
+  "egal": 1.279
  },
  {
   "id": "velo-4",
@@ -6303,7 +6675,8 @@
     "velo",
     0.581
    ]
-  ]
+  ],
+  "egal": 1.416
  },
  {
   "id": "velo-5",
@@ -6320,7 +6693,8 @@
     "velo",
     0.527
    ]
-  ]
+  ],
+  "egal": 1.69
  },
  {
   "id": "sirene-police-1",
@@ -6337,7 +6711,8 @@
     "sirene-police",
     0.552
    ]
-  ]
+  ],
+  "egal": 0.903
  },
  {
   "id": "sirene-police-2",
@@ -6354,7 +6729,8 @@
     "sirene-police",
     0.43
    ]
-  ]
+  ],
+  "egal": 0.616
  },
  {
   "id": "sirene-police-3",
@@ -6371,7 +6747,8 @@
     "sirene-police",
     0.453
    ]
-  ]
+  ],
+  "egal": 0.3
  },
  {
   "id": "sirene-police-4",
@@ -6388,7 +6765,8 @@
     "sirene-police",
     0.495
    ]
-  ]
+  ],
+  "egal": 0.795
  },
  {
   "id": "sirene-pompiers-1",
@@ -6405,7 +6783,8 @@
     "sirene-pompiers",
     0.574
    ]
-  ]
+  ],
+  "egal": 1.055
  },
  {
   "id": "sirene-pompiers-2",
@@ -6422,7 +6801,8 @@
     "sirene-pompiers",
     0.533
    ]
-  ]
+  ],
+  "egal": 1.263
  },
  {
   "id": "foule-1",
@@ -6439,7 +6819,8 @@
     "foule",
     0.39
    ]
-  ]
+  ],
+  "egal": 1.055
  },
  {
   "id": "foule-2",
@@ -6456,7 +6837,8 @@
     "foule",
     0.45
    ]
-  ]
+  ],
+  "egal": 1.201
  },
  {
   "id": "foule-3",
@@ -6473,7 +6855,8 @@
     "foule",
     0.302
    ]
-  ]
+  ],
+  "egal": 0.969
  },
  {
   "id": "stade-1",
@@ -6490,7 +6873,8 @@
     "stade",
     0.257
    ]
-  ]
+  ],
+  "egal": 1.807
  },
  {
   "id": "cloche-eglise-1",
@@ -6507,7 +6891,8 @@
     "cloche-eglise",
     0.555
    ]
-  ]
+  ],
+  "egal": 1.429
  },
  {
   "id": "cloche-eglise-2",
@@ -6524,7 +6909,8 @@
     "cloche-eglise",
     0.624
    ]
-  ]
+  ],
+  "egal": 1.251
  },
  {
   "id": "cloche-eglise-3",
@@ -6541,7 +6927,8 @@
     "cloche-eglise",
     0.567
    ]
-  ]
+  ],
+  "egal": 0.808
  },
  {
   "id": "cloche-eglise-4",
@@ -6558,7 +6945,8 @@
     "cloche-eglise",
     0.577
    ]
-  ]
+  ],
+  "egal": 1.121
  },
  {
   "id": "cloche-ecole-1",
@@ -6575,7 +6963,8 @@
     "cloche-ecole",
     0.549
    ]
-  ]
+  ],
+  "egal": 1.708
  },
  {
   "id": "cloche-ecole-2",
@@ -6592,7 +6981,8 @@
     "cloche-ecole",
     0.473
    ]
-  ]
+  ],
+  "egal": 0.775
  },
  {
   "id": "cloche-ecole-3",
@@ -6609,7 +6999,8 @@
     "cloche-ecole",
     0.543
    ]
-  ]
+  ],
+  "egal": 0.932
  },
  {
   "id": "cloche-ecole-4",
@@ -6626,7 +7017,8 @@
     "cloche-ecole",
     0.531
    ]
-  ]
+  ],
+  "egal": 0.931
  },
  {
   "id": "clochette-1",
@@ -6643,7 +7035,8 @@
     "clochette",
     0.522
    ]
-  ]
+  ],
+  "egal": 1.808
  },
  {
   "id": "clochette-2",
@@ -6660,7 +7053,8 @@
     "clochette",
     0.474
    ]
-  ]
+  ],
+  "egal": 1.682
  },
  {
   "id": "clochette-3",
@@ -6677,7 +7071,8 @@
     "clochette",
     0.517
    ]
-  ]
+  ],
+  "egal": 1.964
  },
  {
   "id": "clochette-4",
@@ -6694,7 +7089,8 @@
     "clochette",
     0.449
    ]
-  ]
+  ],
+  "egal": 1.025
  },
  {
   "id": "clochette-5",
@@ -6711,7 +7107,8 @@
     "clochette",
     0.468
    ]
-  ]
+  ],
+  "egal": 1.155
  },
  {
   "id": "gong-1",
@@ -6728,7 +7125,8 @@
     "gong",
     0.511
    ]
-  ]
+  ],
+  "egal": 0.811
  },
  {
   "id": "gong-2",
@@ -6745,7 +7143,8 @@
     "gong",
     0.448
    ]
-  ]
+  ],
+  "egal": 0.963
  },
  {
   "id": "gong-3",
@@ -6762,7 +7161,8 @@
     "gong",
     0.497
    ]
-  ]
+  ],
+  "egal": 1.191
  },
  {
   "id": "gong-4",
@@ -6779,7 +7179,8 @@
     "gong",
     0.493
    ]
-  ]
+  ],
+  "egal": 1.744
  },
  {
   "id": "gong-5",
@@ -6796,7 +7197,8 @@
     "gong",
     0.492
    ]
-  ]
+  ],
+  "egal": 1.458
  },
  {
   "id": "roulement-tambour-1",
@@ -6813,7 +7215,8 @@
     "roulement-tambour",
     0.518
    ]
-  ]
+  ],
+  "egal": 1.732
  },
  {
   "id": "roulement-tambour-2",
@@ -6830,7 +7233,8 @@
     "roulement-tambour",
     0.529
    ]
-  ]
+  ],
+  "egal": 1.217
  },
  {
   "id": "roulement-tambour-3",
@@ -6847,7 +7251,8 @@
     "roulement-tambour",
     0.456
    ]
-  ]
+  ],
+  "egal": 1.223
  },
  {
   "id": "roulement-tambour-4",
@@ -6864,7 +7269,8 @@
     "roulement-tambour",
     0.458
    ]
-  ]
+  ],
+  "egal": 0.685
  },
  {
   "id": "roulement-tambour-5",
@@ -6881,7 +7287,8 @@
     "roulement-tambour",
     0.383
    ]
-  ]
+  ],
+  "egal": 1.728
  },
  {
   "id": "cymbale-1",
@@ -6898,7 +7305,8 @@
     "cymbale",
     0.523
    ]
-  ]
+  ],
+  "egal": 1.191
  },
  {
   "id": "cymbale-2",
@@ -6915,7 +7323,8 @@
     "cymbale",
     0.544
    ]
-  ]
+  ],
+  "egal": 1.321
  },
  {
   "id": "cymbale-3",
@@ -6932,7 +7341,8 @@
     "cymbale",
     0.505
    ]
-  ]
+  ],
+  "egal": 1.456
  },
  {
   "id": "cymbale-4",
@@ -6949,7 +7359,8 @@
     "cymbale",
     0.514
    ]
-  ]
+  ],
+  "egal": 1.404
  },
  {
   "id": "cymbale-5",
@@ -6966,7 +7377,8 @@
     "cymbale",
     0.523
    ]
-  ]
+  ],
+  "egal": 1.345
  },
  {
   "id": "harpe-1",
@@ -6983,7 +7395,8 @@
     "harpe",
     0.6
    ]
-  ]
+  ],
+  "egal": 0.811
  },
  {
   "id": "harpe-2",
@@ -7000,7 +7413,8 @@
     "harpe",
     0.616
    ]
-  ]
+  ],
+  "egal": 0.896
  },
  {
   "id": "harpe-3",
@@ -7017,7 +7431,8 @@
     "harpe",
     0.588
    ]
-  ]
+  ],
+  "egal": 1.613
  },
  {
   "id": "harpe-4",
@@ -7034,7 +7449,8 @@
     "harpe",
     0.565
    ]
-  ]
+  ],
+  "egal": 1.155
  },
  {
   "id": "harpe-5",
@@ -7051,7 +7467,8 @@
     "harpe",
     0.604
    ]
-  ]
+  ],
+  "egal": 0.978
  },
  {
   "id": "carillon-1",
@@ -7068,7 +7485,8 @@
     "carillon",
     0.485
    ]
-  ]
+  ],
+  "egal": 0.75
  },
  {
   "id": "carillon-2",
@@ -7085,7 +7503,8 @@
     "carillon",
     0.472
    ]
-  ]
+  ],
+  "egal": 1.421
  },
  {
   "id": "carillon-3",
@@ -7102,7 +7521,8 @@
     "carillon",
     0.4
    ]
-  ]
+  ],
+  "egal": 0.942
  },
  {
   "id": "carillon-4",
@@ -7119,7 +7539,8 @@
     "carillon",
     0.416
    ]
-  ]
+  ],
+  "egal": 0.908
  },
  {
   "id": "carillon-5",
@@ -7136,7 +7557,8 @@
     "carillon",
     0.397
    ]
-  ]
+  ],
+  "egal": 2.133
  },
  {
   "id": "magie-1",
@@ -7153,7 +7575,8 @@
     "magie",
     0.468
    ]
-  ]
+  ],
+  "egal": 1.056
  },
  {
   "id": "teleportation-1",
@@ -7170,7 +7593,8 @@
     "teleportation",
     0.562
    ]
-  ]
+  ],
+  "egal": 1.336
  },
  {
   "id": "teleportation-2",
@@ -7187,7 +7611,8 @@
     "teleportation",
     0.566
    ]
-  ]
+  ],
+  "egal": 0.584
  },
  {
   "id": "teleportation-3",
@@ -7204,7 +7629,8 @@
     "teleportation",
     0.238
    ]
-  ]
+  ],
+  "egal": 1.036
  },
  {
   "id": "ambiance-peur-1",
@@ -7221,7 +7647,8 @@
     "ambiance-peur",
     0.521
    ]
-  ]
+  ],
+  "egal": 1.134
  },
  {
   "id": "ambiance-peur-2",
@@ -7238,7 +7665,8 @@
     "ambiance-peur",
     0.446
    ]
-  ]
+  ],
+  "egal": 0.954
  },
  {
   "id": "ambiance-peur-3",
@@ -7255,7 +7683,8 @@
     "ambiance-peur",
     0.595
    ]
-  ]
+  ],
+  "egal": 1.894
  },
  {
   "id": "tension-1",
@@ -7272,7 +7701,8 @@
     "tension",
     0.516
    ]
-  ]
+  ],
+  "egal": 0.95
  },
  {
   "id": "tension-2",
@@ -7289,7 +7719,8 @@
     "tension",
     0.531
    ]
-  ]
+  ],
+  "egal": 1.104
  },
  {
   "id": "tension-3",
@@ -7306,7 +7737,8 @@
     "tension",
     0.548
    ]
-  ]
+  ],
+  "egal": 1.127
  },
  {
   "id": "choc-peur-1",
@@ -7323,7 +7755,8 @@
     "choc-peur",
     0.46
    ]
-  ]
+  ],
+  "egal": 1.232
  },
  {
   "id": "choc-peur-2",
@@ -7340,7 +7773,8 @@
     "choc-peur",
     0.546
    ]
-  ]
+  ],
+  "egal": 0.641
  },
  {
   "id": "choc-peur-3",
@@ -7357,7 +7791,8 @@
     "choc-peur",
     0.488
    ]
-  ]
+  ],
+  "egal": 1.175
  },
  {
   "id": "choc-peur-4",
@@ -7374,7 +7809,8 @@
     "choc-peur",
     0.434
    ]
-  ]
+  ],
+  "egal": 1.114
  },
  {
   "id": "choc-peur-5",
@@ -7391,7 +7827,8 @@
     "choc-peur",
     0.329
    ]
-  ]
+  ],
+  "egal": 1.032
  },
  {
   "id": "grincement-peur-1",
@@ -7408,7 +7845,8 @@
     "grincement-peur",
     0.366
    ]
-  ]
+  ],
+  "egal": 1.337
  },
  {
   "id": "laser-1",
@@ -7425,7 +7863,8 @@
     "laser",
     0.403
    ]
-  ]
+  ],
+  "egal": 0.533
  },
  {
   "id": "laser-2",
@@ -7442,7 +7881,8 @@
     "laser",
     0.332
    ]
-  ]
+  ],
+  "egal": 0.768
  },
  {
   "id": "robot-1",
@@ -7459,7 +7899,8 @@
     "robot",
     0.543
    ]
-  ]
+  ],
+  "egal": 1.116
  },
  {
   "id": "robot-2",
@@ -7476,7 +7917,8 @@
     "robot",
     0.517
    ]
-  ]
+  ],
+  "egal": 1.032
  },
  {
   "id": "radio-1",
@@ -7493,7 +7935,8 @@
     "radio",
     0.328
    ]
-  ]
+  ],
+  "egal": 2.193
  },
  {
   "id": "radio-2",
@@ -7510,7 +7953,8 @@
     "radio",
     0.285
    ]
-  ]
+  ],
+  "egal": 1.334
  },
  {
   "id": "electricite-1",
@@ -7527,7 +7971,8 @@
     "electricite",
     0.445
    ]
-  ]
+  ],
+  "egal": 2.278
  },
  {
   "id": "machine-1",
@@ -7544,7 +7989,8 @@
     "machine",
     0.51
    ]
-  ]
+  ],
+  "egal": 0.905
  },
  {
   "id": "machine-2",
@@ -7561,7 +8007,8 @@
     "machine",
     0.346
    ]
-  ]
+  ],
+  "egal": 0.965
  },
  {
   "id": "machine-3",
@@ -7578,7 +8025,8 @@
     "machine",
     0.289
    ]
-  ]
+  ],
+  "egal": 0.931
  },
  {
   "id": "laboratoire-1",
@@ -7595,7 +8043,8 @@
     "laboratoire",
     0.581
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "laboratoire-2",
@@ -7612,7 +8061,8 @@
     "laboratoire",
     0.598
    ]
-  ]
+  ],
+  "egal": 3.812
  },
  {
   "id": "laboratoire-3",
@@ -7629,7 +8079,8 @@
     "laboratoire",
     0.639
    ]
-  ]
+  ],
+  "egal": 1.342
  },
  {
   "id": "bonne-reponse-1",
@@ -7646,7 +8097,8 @@
     "bonne-reponse",
     0.644
    ]
-  ]
+  ],
+  "egal": 0.936
  },
  {
   "id": "bonne-reponse-2",
@@ -7663,7 +8115,8 @@
     "bonne-reponse",
     0.645
    ]
-  ]
+  ],
+  "egal": 0.774
  },
  {
   "id": "bonne-reponse-3",
@@ -7680,7 +8133,8 @@
     "bonne-reponse",
     0.606
    ]
-  ]
+  ],
+  "egal": 0.69
  },
  {
   "id": "bonne-reponse-4",
@@ -7697,7 +8151,8 @@
     "bonne-reponse",
     0.596
    ]
-  ]
+  ],
+  "egal": 0.457
  },
  {
   "id": "mauvaise-reponse-1",
@@ -7714,7 +8169,8 @@
     "mauvaise-reponse",
     0.672
    ]
-  ]
+  ],
+  "egal": 0.583
  },
  {
   "id": "mauvaise-reponse-2",
@@ -7731,7 +8187,8 @@
     "mauvaise-reponse",
     0.58
    ]
-  ]
+  ],
+  "egal": 0.684
  },
  {
   "id": "mauvaise-reponse-3",
@@ -7748,7 +8205,8 @@
     "mauvaise-reponse",
     0.524
    ]
-  ]
+  ],
+  "egal": 0.644
  },
  {
   "id": "mauvaise-reponse-4",
@@ -7765,7 +8223,8 @@
     "mauvaise-reponse",
     0.509
    ]
-  ]
+  ],
+  "egal": 0.823
  },
  {
   "id": "mauvaise-reponse-5",
@@ -7782,7 +8241,8 @@
     "mauvaise-reponse",
     0.528
    ]
-  ]
+  ],
+  "egal": 0.886
  },
  {
   "id": "victoire-1",
@@ -7799,7 +8259,8 @@
     "victoire",
     0.554
    ]
-  ]
+  ],
+  "egal": 1.023
  },
  {
   "id": "victoire-2",
@@ -7816,7 +8277,8 @@
     "victoire",
     0.528
    ]
-  ]
+  ],
+  "egal": 0.967
  },
  {
   "id": "victoire-3",
@@ -7833,7 +8295,8 @@
     "victoire",
     0.375
    ]
-  ]
+  ],
+  "egal": 1.134
  },
  {
   "id": "victoire-4",
@@ -7850,7 +8313,8 @@
     "victoire",
     0.294
    ]
-  ]
+  ],
+  "egal": 1.141
  },
  {
   "id": "bip-1",
@@ -7867,7 +8331,8 @@
     "bip",
     0.456
    ]
-  ]
+  ],
+  "egal": 0.5
  },
  {
   "id": "erreur-1",
@@ -7884,7 +8349,8 @@
     "erreur",
     0.252
    ]
-  ]
+  ],
+  "egal": 0.447
  },
  {
   "id": "passage-1",
@@ -7901,7 +8367,8 @@
     "passage",
     0.407
    ]
-  ]
+  ],
+  "egal": 0.878
  },
  {
   "id": "passage-2",
@@ -7918,7 +8385,8 @@
     "passage",
     0.228
    ]
-  ]
+  ],
+  "egal": 0.846
  },
  {
   "id": "passage-lourd-1",
@@ -7935,7 +8403,8 @@
     "passage-lourd",
     0.399
    ]
-  ]
+  ],
+  "egal": 0.724
  },
  {
   "id": "pop-1",
@@ -7952,7 +8421,8 @@
     "pop",
     0.73
    ]
-  ]
+  ],
+  "egal": 1.64
  },
  {
   "id": "pop-2",
@@ -7969,7 +8439,8 @@
     "pop",
     0.613
    ]
-  ]
+  ],
+  "egal": 1.196
  },
  {
   "id": "pop-3",
@@ -7986,7 +8457,8 @@
     "pop",
     0.6
    ]
-  ]
+  ],
+  "egal": 2.054
  },
  {
   "id": "pop-4",
@@ -8003,7 +8475,8 @@
     "pop",
     0.607
    ]
-  ]
+  ],
+  "egal": 0.871
  },
  {
   "id": "pop-5",
@@ -8020,7 +8493,8 @@
     "pop",
     0.502
    ]
-  ]
+  ],
+  "egal": 0.923
  },
  {
   "id": "ressort-1",
@@ -8037,7 +8511,8 @@
     "ressort",
     0.654
    ]
-  ]
+  ],
+  "egal": 1.604
  },
  {
   "id": "ressort-2",
@@ -8054,7 +8529,8 @@
     "ressort",
     0.593
    ]
-  ]
+  ],
+  "egal": 1.287
  },
  {
   "id": "ressort-3",
@@ -8071,7 +8547,8 @@
     "ressort",
     0.629
    ]
-  ]
+  ],
+  "egal": 2.59
  },
  {
   "id": "ressort-4",
@@ -8088,7 +8565,8 @@
     "ressort",
     0.562
    ]
-  ]
+  ],
+  "egal": 1.049
  },
  {
   "id": "ressort-5",
@@ -8105,7 +8583,8 @@
     "ressort",
     0.547
    ]
-  ]
+  ],
+  "egal": 1.523
  },
  {
   "id": "chute-comique-1",
@@ -8122,7 +8601,8 @@
     "chute-comique",
     0.716
    ]
-  ]
+  ],
+  "egal": 0.54
  },
  {
   "id": "chute-comique-2",
@@ -8139,7 +8619,8 @@
     "chute-comique",
     0.593
    ]
-  ]
+  ],
+  "egal": 0.801
  },
  {
   "id": "chute-comique-3",
@@ -8156,7 +8637,8 @@
     "chute-comique",
     0.687
    ]
-  ]
+  ],
+  "egal": 0.507
  },
  {
   "id": "chute-comique-4",
@@ -8173,7 +8655,8 @@
     "chute-comique",
     0.649
    ]
-  ]
+  ],
+  "egal": 0.43
  },
  {
   "id": "chute-comique-5",
@@ -8190,7 +8673,8 @@
     "chute-comique",
     0.588
    ]
-  ]
+  ],
+  "egal": 0.624
  },
  {
   "id": "glissade-1",
@@ -8207,7 +8691,8 @@
     "glissade",
     0.431
    ]
-  ]
+  ],
+  "egal": 1.295
  },
  {
   "id": "glissade-2",
@@ -8224,7 +8709,8 @@
     "glissade",
     0.403
    ]
-  ]
+  ],
+  "egal": 3.069
  },
  {
   "id": "jouet-couine-1",
@@ -8241,7 +8727,8 @@
     "jouet-couine",
     0.682
    ]
-  ]
+  ],
+  "egal": 1.226
  },
  {
   "id": "jouet-couine-2",
@@ -8258,7 +8745,8 @@
     "jouet-couine",
     0.701
    ]
-  ]
+  ],
+  "egal": 1.0
  },
  {
   "id": "jouet-couine-3",
@@ -8275,7 +8763,8 @@
     "jouet-couine",
     0.667
    ]
-  ]
+  ],
+  "egal": 0.855
  },
  {
   "id": "jouet-couine-4",
@@ -8292,7 +8781,8 @@
     "jouet-couine",
     0.568
    ]
-  ]
+  ],
+  "egal": 1.453
  },
  {
   "id": "jouet-couine-5",
@@ -8309,7 +8799,8 @@
     "jouet-couine",
     0.661
    ]
-  ]
+  ],
+  "egal": 0.726
  },
  {
   "id": "bulle-message-1",
@@ -8326,7 +8817,8 @@
     "bulle-message",
     0.546
    ]
-  ]
+  ],
+  "egal": 1.882
  },
  {
   "id": "bulle-message-2",
@@ -8343,7 +8835,8 @@
     "bulle-message",
     0.565
    ]
-  ]
+  ],
+  "egal": 1.22
  },
  {
   "id": "bulle-message-3",
@@ -8360,7 +8853,8 @@
     "bulle-message",
     0.562
    ]
-  ]
+  ],
+  "egal": 2.931
  },
  {
   "id": "bulle-message-4",
@@ -8377,7 +8871,8 @@
     "bulle-message",
     0.462
    ]
-  ]
+  ],
+  "egal": 0.606
  },
  {
   "id": "bulle-message-5",
@@ -8394,7 +8889,8 @@
     "bulle-message",
     0.489
    ]
-  ]
+  ],
+  "egal": 1.058
  },
  {
   "id": "verre-pietine-1",
@@ -8411,7 +8907,8 @@
     "verre-pietine",
     0.572
    ]
-  ]
+  ],
+  "egal": 1.924
  },
  {
   "id": "fauteuil-bascule-1",
@@ -8428,7 +8925,8 @@
     "fauteuil-bascule",
     0.278
    ]
-  ]
+  ],
+  "egal": 1.07
  },
  {
   "id": "salade-coupe-1",
@@ -8445,7 +8943,8 @@
     "salade-coupe",
     0.485
    ]
-  ]
+  ],
+  "egal": 3.372
  },
  {
   "id": "legume-dur-1",
@@ -8462,7 +8961,8 @@
     "legume-dur",
     0.628
    ]
-  ]
+  ],
+  "egal": 2.155
  },
  {
   "id": "couverts-assiette-1",
@@ -8479,7 +8979,8 @@
     "couverts-assiette",
     0.463
    ]
-  ]
+  ],
+  "egal": 1.945
  },
  {
   "id": "couverts-tombent-1",
@@ -8496,7 +8997,8 @@
     "couverts-tombent",
     0.486
    ]
-  ]
+  ],
+  "egal": 1.596
  },
  {
   "id": "assiettes-choc-1",
@@ -8513,7 +9015,8 @@
     "assiettes-choc",
     0.459
    ]
-  ]
+  ],
+  "egal": 2.209
  },
  {
   "id": "cartes-1",
@@ -8530,7 +9033,8 @@
     "cartes",
     0.482
    ]
-  ]
+  ],
+  "egal": 1.472
  },
  {
   "id": "porte-bois-ferme-1",
@@ -8547,7 +9051,8 @@
     "porte-bois-ferme",
     0.47
    ]
-  ]
+  ],
+  "egal": 0.943
  },
  {
   "id": "porte-metal-couloir-1",
@@ -8564,7 +9069,8 @@
     "porte-metal-couloir",
     0.446
    ]
-  ]
+  ],
+  "egal": 2.449
  },
  {
   "id": "porte-casier-1",
@@ -8581,7 +9087,8 @@
     "porte-casier",
     0.301
    ]
-  ]
+  ],
+  "egal": 1.111
  },
  {
   "id": "forge-1",
@@ -8598,7 +9105,8 @@
     "forge",
     0.473
    ]
-  ]
+  ],
+  "egal": 1.585
  },
  {
   "id": "micro-ondes-marche-1",
@@ -8615,7 +9123,8 @@
     "micro-ondes-marche",
     0.432
    ]
-  ]
+  ],
+  "egal": 0.895
  },
  {
   "id": "meuleuse-1",
@@ -8632,7 +9141,8 @@
     "meuleuse",
     0.24
    ]
-  ]
+  ],
+  "egal": 1.061
  },
  {
   "id": "perforateur-1",
@@ -8649,7 +9159,8 @@
     "perforateur",
     0.268
    ]
-  ]
+  ],
+  "egal": 0.834
  },
  {
   "id": "piece-tombe-1",
@@ -8666,7 +9177,8 @@
     "piece-tombe",
     0.527
    ]
-  ]
+  ],
+  "egal": 2.42
  },
  {
   "id": "piece-tombe-2",
@@ -8683,7 +9195,8 @@
     "piece-tombe",
     0.489
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "cloche-gare-1",
@@ -8700,7 +9213,8 @@
     "cloche-gare",
     0.487
    ]
-  ]
+  ],
+  "egal": 0.663
  },
  {
   "id": "rature-1",
@@ -8717,7 +9231,8 @@
     "rature",
     0.544
    ]
-  ]
+  ],
+  "egal": 1.527
  },
  {
   "id": "dessin-1",
@@ -8734,7 +9249,8 @@
     "dessin",
     0.53
    ]
-  ]
+  ],
+  "egal": 2.006
  },
  {
   "id": "tondeuse-cheveux-1",
@@ -8751,7 +9267,8 @@
     "tondeuse-cheveux",
     0.57
    ]
-  ]
+  ],
+  "egal": 0.651
  },
  {
   "id": "verre-tape-1",
@@ -8768,7 +9285,8 @@
     "verre-tape",
     0.547
    ]
-  ]
+  ],
+  "egal": 1.55
  },
  {
   "id": "verre-plastique-1",
@@ -8785,7 +9303,8 @@
     "verre-plastique",
     0.535
    ]
-  ]
+  ],
+  "egal": 3.366
  },
  {
   "id": "vitre-traverse-1",
@@ -8802,7 +9321,8 @@
     "vitre-traverse",
     0.602
    ]
-  ]
+  ],
+  "egal": 1.056
  },
  {
   "id": "verre-colere-1",
@@ -8819,7 +9339,8 @@
     "verre-colere",
     0.556
    ]
-  ]
+  ],
+  "egal": 1.627
  },
  {
   "id": "applaudir-dehors-1",
@@ -8836,7 +9357,8 @@
     "applaudir-dehors",
     0.515
    ]
-  ]
+  ],
+  "egal": 2.969
  },
  {
   "id": "applaudir-seul-1",
@@ -8853,7 +9375,8 @@
     "applaudir-seul",
     0.538
    ]
-  ]
+  ],
+  "egal": 2.689
  },
  {
   "id": "diarrhee-1",
@@ -8870,7 +9393,8 @@
     "diarrhee",
     0.539
    ]
-  ]
+  ],
+  "egal": 1.916
  },
  {
   "id": "diarrhee-2",
@@ -8887,7 +9411,8 @@
     "diarrhee",
     0.559
    ]
-  ]
+  ],
+  "egal": 2.016
  },
  {
   "id": "canette-tombe-1",
@@ -8904,7 +9429,8 @@
     "canette-tombe",
     0.557
    ]
-  ]
+  ],
+  "egal": 2.361
  },
  {
   "id": "crayon-tombe-1",
@@ -8921,7 +9447,8 @@
     "crayon-tombe",
     0.523
    ]
-  ]
+  ],
+  "egal": 2.1
  },
  {
   "id": "coup-lame-1",
@@ -8938,7 +9465,8 @@
     "coup-lame",
     0.29
    ]
-  ]
+  ],
+  "egal": 1.315
  },
  {
   "id": "couteau-degaine-1",
@@ -8955,7 +9483,8 @@
     "couteau-degaine",
     0.551
    ]
-  ]
+  ],
+  "egal": 2.117
  },
  {
   "id": "poisson-eau-1",
@@ -8972,7 +9501,8 @@
     "poisson-eau",
     0.465
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "goutte-verre-1",
@@ -8989,7 +9519,8 @@
     "goutte-verre",
     0.482
    ]
-  ]
+  ],
+  "egal": 1.605
  },
  {
   "id": "pas-feuilles-1",
@@ -9006,7 +9537,8 @@
     "pas-feuilles",
     0.492
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "eau-enfant-1",
@@ -9023,7 +9555,8 @@
     "eau-enfant",
     0.498
    ]
-  ]
+  ],
+  "egal": 2.96
  },
  {
   "id": "baignoire-1",
@@ -9040,7 +9573,8 @@
     "baignoire",
     0.553
    ]
-  ]
+  ],
+  "egal": 4.0
  },
  {
   "id": "tir-sniper-1",
@@ -9057,7 +9591,8 @@
     "tir-sniper",
     0.418
    ]
-  ]
+  ],
+  "egal": 1.7
  },
  {
   "id": "chevaux-galop-1",
@@ -9074,7 +9609,8 @@
     "chevaux-galop",
     0.594
    ]
-  ]
+  ],
+  "egal": 1.245
  },
  {
   "id": "pluie-vitre-1",
@@ -9091,7 +9627,8 @@
     "pluie-vitre",
     0.454
    ]
-  ]
+  ],
+  "egal": 0.773
  },
  {
   "id": "veau-1",
@@ -9108,7 +9645,8 @@
     "veau",
     0.428
    ]
-  ]
+  ],
+  "egal": 1.066
  },
  {
   "id": "avion-chasse-1",
@@ -9125,7 +9663,8 @@
     "avion-chasse",
     0.398
    ]
-  ]
+  ],
+  "egal": 0.8
  },
  {
   "id": "avion-chasse-2",
@@ -9142,7 +9681,8 @@
     "avion-chasse",
     0.399
    ]
-  ]
+  ],
+  "egal": 2.79
  },
  {
   "id": "avion-petit-1",
@@ -9159,7 +9699,8 @@
     "avion-petit",
     0.344
    ]
-  ]
+  ],
+  "egal": 0.696
  },
  {
   "id": "avion-petit-2",
@@ -9176,7 +9717,8 @@
     "avion-petit",
     0.335
    ]
-  ]
+  ],
+  "egal": 1.018
  },
  {
   "id": "camion-ralenti-1",
@@ -9193,7 +9735,8 @@
     "camion-ralenti",
     0.334
    ]
-  ]
+  ],
+  "egal": 1.268
  },
  {
   "id": "camion-manoeuvre-1",
@@ -9210,7 +9753,8 @@
     "camion-manoeuvre",
     0.326
    ]
-  ]
+  ],
+  "egal": 0.778
  },
  {
   "id": "pneus-crissent-1",
@@ -9227,7 +9771,8 @@
     "pneus-crissent",
     0.395
    ]
-  ]
+  ],
+  "egal": 0.907
  },
  {
   "id": "helicoptere-loin-1",
@@ -9244,7 +9789,8 @@
     "helicoptere-loin",
     0.476
    ]
-  ]
+  ],
+  "egal": 1.096
  },
  {
   "id": "helicoptere-decolle-1",
@@ -9261,7 +9807,8 @@
     "helicoptere-decolle",
     0.531
    ]
-  ]
+  ],
+  "egal": 1.786
  },
  {
   "id": "helicoptere-dedans-1",
@@ -9278,7 +9825,8 @@
     "helicoptere-dedans",
     0.523
    ]
-  ]
+  ],
+  "egal": 1.818
  },
  {
   "id": "moto-route-1",
@@ -9295,7 +9843,8 @@
     "moto-route",
     0.418
    ]
-  ]
+  ],
+  "egal": 0.549
  },
  {
   "id": "mobylette-1",
@@ -9312,7 +9861,8 @@
     "mobylette",
     0.306
    ]
-  ]
+  ],
+  "egal": 1.637
  },
  {
   "id": "moto-trial-1",
@@ -9329,7 +9879,8 @@
     "moto-trial",
     0.46
    ]
-  ]
+  ],
+  "egal": 0.796
  },
  {
   "id": "moto-cross-1",
@@ -9346,7 +9897,8 @@
     "moto-cross",
     0.387
    ]
-  ]
+  ],
+  "egal": 1.548
  },
  {
   "id": "sirenes-secours-1",
@@ -9363,7 +9915,8 @@
     "sirenes-secours",
     0.578
    ]
-  ]
+  ],
+  "egal": 0.877
  },
  {
   "id": "klaxons-bouchon-1",
@@ -9380,7 +9933,8 @@
     "klaxons-bouchon",
     0.511
    ]
-  ]
+  ],
+  "egal": 0.622
  },
  {
   "id": "train-roues-1",
@@ -9397,7 +9951,8 @@
     "train-roues",
     0.408
    ]
-  ]
+  ],
+  "egal": 0.83
  },
  {
   "id": "train-vapeur-1",
@@ -9414,7 +9969,8 @@
     "train-vapeur",
     0.617
    ]
-  ]
+  ],
+  "egal": 0.604
  },
  {
   "id": "voiture-dedans-1",
@@ -9431,6 +9987,7 @@
     "voiture-dedans",
     0.267
    ]
-  ]
+  ],
+  "egal": 4.0
  }
 ]

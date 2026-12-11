@@ -50,6 +50,36 @@ def lire(f, defaut):
 
 
 def catalogue(): return lire(BANQUE / 'catalogue.json', [])
+
+# 3.18 (« ils doivent pas tous être au même niveau de son à l'écoute ») : les fichiers de la banque n'ont pas la même force
+# ressentie (jusqu'à 30 dB d'écart : un plouf bref presque muet, une corne presque aussi forte que la voix). Chaque son posé est
+# ramené à la même force, mesurée sur LA PARTIE QU'ON ENTEND (il s'arrête avec son image : un avion coupé au bout d'une seconde
+# n'a joué que son approche), avant le réglage de son type. À cette force, un son « action » passe environ 6 dB sous la voix.
+CIBLE = -16.0
+_FORCE = {}
+
+def egal_joue(fichier, du=None):
+    """le facteur (0,25 à 4) qui ramène la partie jouée de ce son (ses `du` premières secondes) à la force commune"""
+    cle = (fichier, round(float(du), 2) if du else None)
+    if cle in _FORCE: return _FORCE[cle]
+    k = None
+    try:
+        import numpy as np, tempfile, wave
+        f = BANQUE.parent / fichier; tmp = pathlib.Path(tempfile.mkstemp(suffix='.wav')[1])
+        try:
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(f), *(['-t', str(du)] if du else []), '-ac', '1', '-ar', '22050',
+                            '-c:a', 'pcm_s16le', str(tmp)], check=True, capture_output=True)
+            with wave.open(str(tmp)) as w: y = np.frombuffer(w.readframes(w.getnframes()), np.int16) / 32768.0
+        finally: tmp.unlink(missing_ok=True)
+        h = 1102; m = max(1, len(y) // h)
+        e = np.sqrt((y[:m * h].reshape(m, h) ** 2).mean(1)) + 1e-9 if len(y) >= h else np.array([np.sqrt((y ** 2).mean()) + 1e-9])
+        db = 20 * np.log10(e); actif = db[db > db.max() - 20]
+        k = 10 ** ((CIBLE - 20 * np.log10(np.sqrt((10 ** (actif / 10)).mean()))) / 20)
+    except Exception:
+        k = next((x.get('egal') for x in catalogue() if x.get('fichier') == fichier), None)
+    try: k = max(0.25, min(4.0, float(k or 1)))
+    except (TypeError, ValueError): k = 1.0
+    _FORCE[cle] = round(k, 3); return _FORCE[cle]
 def situations(): return lire(BANQUE / 'situations.json', [])
 
 
@@ -222,7 +252,7 @@ def placer(d, compte=None):
             t0 = round(p['t'] + k * e, 2)
             if p['fin_plan'] is not None and k and t0 > p['fin_plan'] - 0.1: break
             du = p['duree'] if p['duree'] is None or p['fin_plan'] is None else round(min(p['duree'], max(0.3, p['fin_plan'] + 0.3 - t0)), 2)
-            joues.append([t0, p['son'], p['vol']] + ([du] if du is not None or p['nplans'] > 1 else []) + ([p['nplans']] if p['nplans'] > 1 else []))
+            joues.append([t0, p['son'], round(min(1.0, p['vol'] * egal_joue(p['son'], du)), 3)] + ([du] if du is not None or p['nplans'] > 1 else []) + ([p['nplans']] if p['nplans'] > 1 else []))
     cfg['sons'] = sorted(anciens + joues, key=lambda s: float(s[0]))
     (d / 'config.json').write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding='utf-8')
     for p in garde:

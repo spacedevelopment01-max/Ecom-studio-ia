@@ -84,3 +84,34 @@ describe("la banque rangée par situations", () => {
     expect(c).not.toContain("--choisir <catégorie>");
   });
 });
+
+describe("3.18 : tous les sons à la même force ressentie (« ils doivent pas tous être au même niveau de son à l'écoute »)", () => {
+  const py = (code: string) => JSON.parse(execFileSync("python3", ["-c", `import sys, json; sys.path.insert(0, 'outils'); import bruitages as B\n${code}`], { cwd: KIT, encoding: "utf8" }).trim().split("\n").pop()!);
+  it("un son faible est remonté, un son fort baissé, mesurés sur la partie qu'on entend", () => {
+    const [plouf, corne, avionCourt, avionLong] = py(`print(json.dumps([B.egal_joue('bruitages/plouf/plouf-1.mp3'), B.egal_joue('bruitages/bateau-corne/bateau-corne-2.mp3'), B.egal_joue('bruitages/avion/avion-1.mp3', 1.2), B.egal_joue('bruitages/avion/avion-1.mp3')]))`);
+    expect(plouf).toBeGreaterThan(1.5);
+    expect(corne).toBeLessThan(1);
+    expect(avionCourt).toBeGreaterThan(avionLong);
+    for (const k of [plouf, corne, avionCourt, avionLong]) { expect(k).toBeGreaterThanOrEqual(0.25); expect(k).toBeLessThanOrEqual(4); }
+  });
+  it("la pose applique le facteur, jamais au-delà de 1, et le contrôleur juge le réglage du type avant ce facteur", () => {
+    expect(lire("outils/bruitages.py")).toMatch(/round\(min\(1\.0, p\['vol'\] \* egal_joue\(p\['son'\], du\)\), 3\)/);
+    expect(lire("outils/verifier.py")).toMatch(/v \/ BR\.egal_joue\(n, /);
+    expect(lire("vendeur/banque_reelle.py")).toMatch(/'egal': egal\(y\)/);
+    expect(C.filter((x: { egal?: number }) => typeof x.egal === "number").length).toBeGreaterThan(500);
+  });
+  it("l'hélicoptère qu'on voit est un son d'action, pas une ambiance de fond", () => {
+    const h = S.find((s: { id: string }) => s.id === "helicoptere-loin");
+    expect(h.type).toBe("action");
+    expect(lire("vendeur/situations-source.py")).toMatch(/\['helicoptere-loin', "un hélicoptère au loin", 'a helicopter in the distance', 'action'\]/);
+  });
+  it("les temps des plans se lisent aussi quand la vidéo utilise les dessins de sa chaîne", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-plans-"));
+    const v = path.join(d, "comptes", "c", "videos", "v"), st = path.join(d, "comptes", "c", "style");
+    fs.mkdirSync(v, { recursive: true }); fs.mkdirSync(st, { recursive: true });
+    fs.writeFileSync(path.join(st, "deco.tsx"), "import React from 'react';\nimport {FONT} from '../../dessins';\nexport const Ciel: React.FC = () => <div style={{fontFamily: String(FONT)}} />;\n");
+    fs.writeFileSync(path.join(v, "plans.tsx"), "import React from 'react';\nimport {Ciel} from './style/deco';\nconst T = [0, 2.5, 6];\nexport const PLANS: [number, number, React.FC][] = [[T[0], T[1], Ciel], [T[1], T[2], Ciel]];\n");
+    const r = execFileSync("node", [path.join(KIT, "outils/plans_temps.mjs"), v], { encoding: "utf8" });
+    expect(JSON.parse(r)).toEqual([[0, 2.5], [2.5, 6]]);
+  });
+});

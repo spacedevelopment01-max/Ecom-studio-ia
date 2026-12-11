@@ -157,6 +157,29 @@ def niveau(y, ambiance):
     return round(max(0.05, min(4.0, g)), 3)
 
 
+# 3.18 (« ils doivent pas tous être au même niveau de son à l'écoute ») : la force ressentie commune de tous les sons de la banque.
+# Ramené à elle, un son « action » à son volume de 0,35 passe environ 6 dB sous la voix (mesuré sur une vraie vidéo).
+CIBLE = -16.0
+
+def egal(y):
+    """le facteur qui ramène ce son à la force ressentie commune (CIBLE) : outils/bruitages.py le multiplie au volume du type"""
+    h = int(0.05 * SR); m = max(1, len(y) // h)
+    e = np.sqrt((y[:m * h].reshape(m, h) ** 2).mean(1)) + 1e-9 if len(y) >= h else np.array([np.sqrt((y ** 2).mean()) + 1e-9])
+    db = 20 * np.log10(e); actif = db[db > db.max() - 20]
+    moyen = 20 * np.log10(np.sqrt((10 ** (actif / 10)).mean()))
+    return round(float(max(0.25, min(4.0, 10 ** ((CIBLE - moyen) / 20)))), 3)
+
+def egaliser():
+    """mesure chaque son de la banque déjà écrite et range son facteur « egal » dans catalogue.json"""
+    C = json.loads((B / 'catalogue.json').read_text(encoding='utf-8'))
+    for x in C:
+        f = B.parent / x['fichier']
+        if f.exists(): x['egal'] = egal(lire(f))
+    (B / 'catalogue.json').write_text(json.dumps(C, ensure_ascii=False, indent=1, default=float), encoding='utf-8')
+    v = sorted(x['egal'] for x in C if 'egal' in x)
+    print(f"{len(v)} sons mesurés ; facteur de {v[0]} à {v[-1]} (médiane {v[len(v) // 2]})")
+
+
 class Oreilles:
     def __init__(self):
         import torch
@@ -405,7 +428,7 @@ def ecrire(travail):
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ar', '44100',
                             '-c:a', 'libmp3lame', '-b:a', '112k', str(neuf / dossier / f'{nid}.mp3')], input=y.astype(np.float32).tobytes(), check=True)
             C.append({'id': nid, 'fichier': rel, 'categorie': dossier, 'description': fr, 'duree': round(len(y) / SR, 2),
-                      'source': f"Freesound {m['son']} ({m['auteur']}, CC0)", 'url': m['url'], 'entendu': en, 'gain': niveau(y, amb),
+                      'source': f"Freesound {m['son']} ({m['auteur']}, CC0)", 'url': m['url'], 'entendu': en, 'gain': niveau(y, amb), 'egal': egal(y),
                       'situations': [[sid, m['clap']]]})
             ids.append(nid); licences.append(f"{rel} : {m['url']} ({m['auteur']})")
         sortie.append({'id': sid, 'fr': fr, 'type': typ, 'volume': VOLUME[typ], **({'duree': 12} if amb else {}), 'sons': ids})
@@ -427,6 +450,7 @@ def ecrire(travail):
 
 def main():
     a = sys.argv[1:]
+    if '--egaliser' in a: egaliser(); return
     if '--travail' not in a: print(__doc__); sys.exit(1)
     travail = pathlib.Path(a[a.index('--travail') + 1])
     if '--ecrire' in a: ecrire(travail); return

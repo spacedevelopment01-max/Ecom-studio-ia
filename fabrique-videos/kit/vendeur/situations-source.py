@@ -266,7 +266,7 @@ S = [
  ['camion-ralenti', "un camion au ralenti, moteur qui tourne", 'a truck engine idling', 'action'],
  ['camion-manoeuvre', "un camion qui manœuvre", 'a truck maneuvering', 'action'],
  ['pneus-crissent', "des pneus qui crissent dans un parking souterrain", 'tires squealing in an underground car park', 'action'],
- ['helicoptere-loin', "un hélicoptère au loin", 'a helicopter in the distance', 'ambiance'],
+ ['helicoptere-loin', "un hélicoptère au loin", 'a helicopter in the distance', 'action'],   # 3.18 : on le voit, on doit l'entendre
  ['helicoptere-decolle', "un hélicoptère qui décolle", 'a helicopter taking off', 'action'],
  ['helicoptere-dedans', "à l'intérieur d'un hélicoptère en vol", 'inside a flying helicopter', 'ambiance'],
  ['moto-route', "une grosse moto sur la route", 'a road motorcycle', 'action'],
