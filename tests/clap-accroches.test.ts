@@ -168,3 +168,11 @@ describe("les vidéos d'aide de chaque écran (3.12)", () => {
     }
   });
 });
+
+describe("3.18 : une accroche part d'une chose que tout le monde connaît (« ça veut rien dire et c'est pas commun »)", () => {
+  it("le juge et la recette mettent 0 en clarté à une question sur un problème que seuls les connaisseurs ont vu", () => {
+    expect(lire("outils/juge_accroches.py")).toMatch(/demande-toi d'abord si la plupart des gens ont déjà vu ou vécu ce dont elle parle/);
+    expect(lire("outils/juge_accroches.py")).toMatch(/seuls les connaisseurs connaissent .* vaut 0/);
+    expect(lire("recettes/accroche.md")).toMatch(/Elle part d'une chose que tout le monde a vue ou vécue, ou d'un fait étonnant dit en clair/);
+  });
+});

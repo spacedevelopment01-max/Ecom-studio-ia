@@ -427,6 +427,10 @@ Le juge lit `accroches.json`, les accroches des autres vidéos de la chaîne, se
 Pour chaque accroche, il donne 0, 0,5 ou 1 à chaque critère :
 1. **Claire** : comprise à la première écoute par un inconnu qui ne connaît ni la chaîne ni le sujet ; aucun mot d'initié,
    aucun « ça » ou « il » sans rien à quoi le rattacher, aucune devinette sur la phrase elle-même.
+   **Elle part d'une chose que tout le monde a vue ou vécue, ou d'un fait étonnant dit en clair** (règle du propriétaire,
+   3.18 : « ça veut rien dire et c'est pas commun, je ne savais même pas que ça se tordait ») : une question sur un problème
+   que seuls les connaisseurs ont déjà vu (« ton X fait Y ? » alors que la plupart des gens n'ont jamais vu X faire Y) vaut 0,
+   même si chaque mot est simple. Dis alors le fait lui-même (« Une tulipe coupée continue de grandir dans ton vase. »).
 2. **Concrète** : un nom, un chiffre, un lieu, un objet ou une action précise ; aucun adjectif à la place d'un fait.
 3. **Le plus fort d'abord** : la pépite est dans la phrase, ou promise sans être dévoilée ; aucune mise en place, aucune
    date ni contexte en premier.
