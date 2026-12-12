@@ -25,6 +25,7 @@ RACINE = systeme.RACINE; M = RACINE / 'moteur'
 DUREES = {'tres_courte': (12, 30), 'courte': (17, 40), 'moyenne': (40, 82), 'longue': (80, 185),
           'min3': (110, 190), 'min4': (170, 250), 'min5': (230, 310)}
 DUREES_AVANT_317 = {'courte': (25, 52)}
+PREMIERE_SOMBRE = ('peur',)   # 3.21 : styles dont la première image peut être sombre (on doit y voir quelque chose)
 LONGUES = ('min4', 'min5')   # plus de 3 minutes, choisies par l'utilisateur : une vidéo normale sur YouTube, pas un Short
 SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe', 'pixels')   # styles toujours sans voix (rien à lire : pas de contrôle de voix ni d'écriture)
 JEUX = ('quiz', 'vraifaux', 'emojis', 'preferes', 'duel', 'intrus')
@@ -209,13 +210,15 @@ def verifier_rythme(V, style, cfg, pauses, P):
     if not trous and moy > 2.5:
         P.append({'gravite': 'a_regarder', 'quoi': f'image peu rythmée : un changement toutes les {mmss(moy)} en moyenne (visé : 1,5 à 2 s)'})
 
-def verifier_image(V, P, sombre=False, figee=FIGEE_MAX, pauses=()):
-    """sombre : un fond noir voulu (style illusion) ; une image n'est alors « vide » que si rien ne s'y voit."""
+def verifier_image(V, P, sombre=False, figee=FIGEE_MAX, pauses=(), premiere_sombre=False):
+    """sombre : un fond noir voulu (style illusion) ; une image n'est alors « vide » que si rien ne s'y voit.
+    premiere_sombre (3.21, audit point 8 : « un premier écran volontairement sombre est examiné selon le format ») : une vidéo
+    qui fait peur peut s'ouvrir dans le noir, pourvu qu'on y voie quelque chose ; une vidéo illisible bloque toujours."""
     W, H, R = 36, 64, 4
     brut = systeme.images_grises(['-i', V], W, H, R)
     F = np.frombuffer(brut, dtype=np.uint8).reshape(-1, H, W).astype(np.float32)
     if not len(F): P.append({'gravite': 'bloquant', 'quoi': 'la vidéo ne contient aucune image lisible'}); return
-    if (F[0].std() < 4 if sombre else F[0].mean() < 12 or F[0].std() < 4): P.append({'gravite': 'bloquant', 'quoi': 'la première image est noire ou vide : il faut accrocher dès la première seconde', 'moment': '0 s'})
+    if (F[0].std() < 4 if (sombre or premiere_sombre) else F[0].mean() < 12 or F[0].std() < 4): P.append({'gravite': 'bloquant', 'quoi': 'la première image est noire ou vide : il faut accrocher dès la première seconde', 'moment': '0 s'})
     noir = F.reshape(len(F), -1).mean(axis=1) < 8
     if sombre: noir &= F.reshape(len(F), -1).std(axis=1) < 4
     i = 0
@@ -368,7 +371,7 @@ def verifier_son(V, pauses, P):
         else: i += 1
     if np.sum(np.abs(x) > 0.995) > 200: P.append({'gravite': 'a_regarder', 'quoi': 'le son sature par moments (trop fort)'})
 
-def verifier_textes(v, P):
+def verifier_textes(v, P, duree_video=None):
     pub = v.get('publication')
     if not pub: return
     tout = ' '.join(str(pub.get(k, '')) for k in ('titre', 'description', 'tiktok', 'commentaire'))
@@ -377,6 +380,12 @@ def verifier_textes(v, P):
     for k in ('tiktok', 'description'):
         if len(re.findall(r'#\w+', str(pub.get(k, '')))) > 5: P.append({'gravite': 'a_corriger', 'quoi': f'plus de 5 hashtags dans « {k} »'})
     if not pub.get('titre'): P.append({'gravite': 'a_corriger', 'quoi': 'pas de titre de publication'})
+    # 3.21 (audit, point 8) : une vidéo de plus de 3 minutes n'est jamais présentée comme un Short ; et aucun texte ne promet
+    # d'être payé par TikTok (le programme de récompenses a d'autres conditions que Clap ne peut pas garantir)
+    if (v.get('duree') in LONGUES or (duree_video or 0) > 180) and re.search(r'(?i)#\s*shorts?\b|\byoutube\s+shorts?\b', tout):
+        P.append({'gravite': 'bloquant', 'quoi': 'la vidéo dure plus de 3 min : ce n’est pas un Short, retire « #shorts » des textes de publication'})
+    if re.search(r'(?i)(programme|fonds)\s+(de\s+)?(récompenses|recompenses|créateurs|createurs)|creator\s+rewards', tout):
+        P.append({'gravite': 'a_corriger', 'quoi': 'un texte de publication parle du programme de récompenses de TikTok : Clap ne promet jamais qu’une vidéo y est admise'})
 
 def planches(V, d, duree):
     C = d / 'controle'
@@ -777,11 +786,11 @@ def main():
     except Exception as x: P.append({'gravite': 'a_regarder', 'quoi': f'écriture : relecture automatique impossible ({x})'})
     pauses = verifier_pauses(d, style, P)
     # une vidéo à lire (SMS) ou calculée garde son temps de lecture : image figée seulement au-delà de 6 s
-    verifier_image(V, P, sombre=(style == 'illusion'), figee=6 if (style in RYTHME_SANS or v.get('sans_voix')) else FIGEE_MAX, pauses=pauses)
+    verifier_image(V, P, sombre=(style == 'illusion'), premiere_sombre=(style in PREMIERE_SOMBRE), figee=6 if (style in RYTHME_SANS or v.get('sans_voix')) else FIGEE_MAX, pauses=pauses)
     if not v.get('sans_voix'): verifier_rythme(V, style, lire_json(d / 'config.json', {}) or {}, pauses, P)
     verifier_debut(V, d, v, style, P)
     verifier_son(V, pauses, P)
-    verifier_textes(v, P)
+    verifier_textes(v, P, duree)
     verifier_serie(v, d, P)
     if style in ('quiz', 'vraifaux') and (d / 'plans.tsx').exists() and 'IntroQuiz' not in comptes.lire_texte(d / 'plans.tsx'):
         P.append({'gravite': 'a_corriger', 'quoi': "pas d'ouverture « Tu fais N/N ? » (IntroQuiz) au début du quiz"})
@@ -797,4 +806,6 @@ def main():
     print(('✅ Aucun problème trouvé' if r['ok'] else '⚠️ Problèmes trouvés') + f' — {mmss(duree)}, {len(pl)} planche(s)')
     for p in P: print(f"  [{p['gravite']}] {p.get('moment', '')} {p['quoi']}")
 
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    import temps   # 3.21 : le temps de cette étape est noté (outils/temps.py)
+    temps.mesurer('controle', main)

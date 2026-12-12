@@ -159,4 +159,6 @@ def main():
         if x['w'][-1] in '.?…:!,»': lignes.append(f"{s:6.2f}-{x['e']:6.2f} {l}"); l, s = '', None
     (d / 'phrases.txt').write_text('\n'.join(lignes), encoding='utf-8'); print('\n'.join(lignes))
 
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    import temps   # 3.21 : le temps de cette étape est noté (outils/temps.py)
+    temps.mesurer('alignement', main)

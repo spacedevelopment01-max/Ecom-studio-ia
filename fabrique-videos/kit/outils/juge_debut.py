@@ -65,11 +65,12 @@ def planche(V, d, temps=TEMPS_ANCIEN, nom='debut.jpg', dossier=None):
     import subprocess
     from PIL import Image, ImageDraw, ImageFont
     C = dossier or (d / 'controle'); C.mkdir(parents=True, exist_ok=True)
-    try: fin = systeme.duree(V)
+    try: fin = systeme.duree(V) or None
     except Exception: fin = None
+    try: fps = systeme.cadence(V)
+    except Exception: fps = None
     I = []
-    for t in temps:
-        if fin is not None and t > fin - 0.02: continue
+    for t in systeme.temps_lisibles(temps, fin, fps):   # 3.21 : jamais au-delà de la dernière image, quelle que soit la cadence
         f = C / f'debut-{int(round(t * 100)):03d}.png'
         subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-ss', f'{t:.2f}', '-i', str(V), '-frames:v', '1', '-vf', 'scale=360:-2', str(f)],
                        capture_output=True)
@@ -186,7 +187,14 @@ Puis arrête-toi."""
 
 # ---------- lancer un juge ----------
 
+def _compter_appel():
+    """3.21 : un appel au modèle de plus (outils/temps.py le note avec le temps de l'étape)"""
+    try:
+        import temps; temps.appel()
+    except Exception: pass
+
 def juger_par_clap(compte, vid, texte, dossier=None):
+    _compter_appel()
     import urllib.error, urllib.request
     jeton, port = os.environ.get('CLAP_JETON', ''), os.environ.get('CLAP_PORT', '4317')
     q = {'compte': compte, 'video': vid, 'consigne': texte}
@@ -204,6 +212,7 @@ def juger_par_clap(compte, vid, texte, dossier=None):
 def juger_a_la_main(texte, dossier=None):
     """Copie personnelle du vendeur, sans serveur : le juge est lancé directement, sans recherche web. Avec dossier : dans ce
     dossier vide, hors de Clap (il ne lit ni les consignes de Clap, ni les fichiers de la vidéo)."""
+    _compter_appel()
     import subprocess
     c = shutil.which('claude') or shutil.which('claude.cmd')
     if not c: return 'Claude introuvable pour juger'
@@ -458,4 +467,6 @@ def main():
         print('   Change une seule chose qui ne coûte rien (l’image 0, le texte à l’écran, le moment où chaque chose arrive), refais le rendu et refais juger.'
               + (f' ({tours} jugements : au prochain, la vidéo continue et la remarque va au contrôleur.)' if tours >= TOURS_MAX - 1 else ''))
 
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    import temps   # 3.21 : le temps de cette étape est noté (outils/temps.py)
+    temps.mesurer('juge:debut', main)

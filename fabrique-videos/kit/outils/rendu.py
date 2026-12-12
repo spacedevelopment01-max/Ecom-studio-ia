@@ -181,8 +181,10 @@ def main():
             print(out)
         shutil.rmtree(paquet, ignore_errors=True); return
     if '--debut' in sys.argv:
-        n = max(1, round(float(sys.argv[sys.argv.index('--debut') + 1]) * 30))
-        n = min(n, max(1, round(float(cfg.get('duree') or n / 30) * 30)))
+        # 3.21 : la fenêtre se calcule comme le demande l'audit (dernière image incluse = ceil(D × 30) − 1, jamais au-delà du film)
+        D_ = float(sys.argv[sys.argv.index('--debut') + 1])
+        derniere = systeme.fenetre_images(D_, 30, max(1, round(float(cfg.get('duree') or D_) * 30)))
+        n = derniere + 1
         out = pathlib.Path(sys.argv[sys.argv.index('--sortie') + 1]).resolve() if '--sortie' in sys.argv else D / 'debut.mp4'
         run(*rem, 'render', 'src/index.ts', 'Video', out, f'--frames=0-{n - 1}', *nav, *rythme, '--scale=0.5', '--log=error', cwd=M)
         print(f'Début : {out} ({n / 30:.1f} s)'); return
@@ -212,4 +214,6 @@ def main():
     except Exception: run(ffmpeg, '-v', 'error', '-y', '-ss', str(tc), '-i', V, '-frames:v', '1', '-q:v', '2', D / 'couverture.jpg')
     print(f'Vidéo : {V} ({d:.1f} s) — planche : {D / "controle.jpg"} — couverture : {D / "couverture.jpg"}')
 
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    import temps   # 3.21 : le temps de cette étape est noté (outils/temps.py)
+    temps.mesurer(lambda a: None if '--images' in a or '--sans-musique' in a else ('ouverture' if '--debut' in a else 'brouillon' if '--brouillon' in a else 'rendu'), main)

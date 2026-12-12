@@ -87,7 +87,14 @@ Les points à retrouver :
 « clair » vaut false seulement si on ne comprend vraiment pas ce point.
 Listes vides s'il n'y a rien. Puis arrête-toi."""
 
+def _compter_appel():
+    """3.21 : un appel au modèle de plus (outils/temps.py le note avec le temps de l'étape)"""
+    try:
+        import temps; temps.appel()
+    except Exception: pass
+
 def juger_par_clap(compte, vid, texte):
+    _compter_appel()
     import urllib.error, urllib.request
     jeton, port = os.environ.get('CLAP_JETON', ''), os.environ.get('CLAP_PORT', '4317')
     corps = json.dumps({'compte': compte, 'video': vid, 'consigne': texte}).encode('utf-8')
@@ -103,6 +110,7 @@ def juger_par_clap(compte, vid, texte):
 
 def juger_a_la_main(texte):
     """Copie personnelle du vendeur, sans serveur : le juge est lancé directement, sans recherche web."""
+    _compter_appel()
     import shutil, subprocess
     from systeme import RACINE
     c = shutil.which('claude') or shutil.which('claude.cmd')
@@ -213,4 +221,6 @@ def main():
     print('✅ Clair : un spectateur qui ne connaît pas l’histoire la comprend du premier coup.')
     for x in sortie['details']: print('  (conseil, sans obligation) ' + x)
 
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    import temps   # 3.21 : le temps de cette étape est noté (outils/temps.py)
+    temps.mesurer('juge:clarte', main)

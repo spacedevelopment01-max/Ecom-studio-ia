@@ -208,7 +208,7 @@ print(J.meilleure_version(d)['n'])`);
     expect(page).toMatch(/data-mode="comparer"/);
     expect(page).toMatch(/data-cle="debuts_compares"/);
     expect(srv).toMatch(/'POST \/api\/restaurer-debut'/);
-    expect(srv).toMatch(/'debuts_compares'\]\.includes\(cle\)/);
+    expect(srv).toMatch(/'debuts_compares'[^\]]*\]\.includes\(cle\)/);
     expect(srv).toMatch(/refaire_debut: MONTAGE/);
     expect(srv).toMatch(/Cette vidéo est déjà partie : son montage ne change plus/);
     expect(regles).toMatch(/\| `refaire_debut` \{video, mode/);

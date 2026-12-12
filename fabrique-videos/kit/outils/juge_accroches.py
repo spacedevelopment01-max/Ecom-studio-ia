@@ -117,8 +117,15 @@ Note chaque accroche, critère par critère (0, 0,5 ou 1), comme un spectateur p
 {{"notes": [{{"n": 0, "ressenti": "ce que j'ai ressenti à la première seconde, en quelques mots", "sentiment": 1, "criteres": [1, 1, 0.5, 1, 1, 1, 1, 1, 0.5, 1], "defaut": "ce qui l'empêche d'avoir 10, en une phrase simple", "mieux": "une piste pour la rendre meilleure (jamais une phrase toute faite)"}}, …une entrée par accroche…], "resume": "une phrase : ce qui manque le plus à cette série d'accroches"}}
 Puis arrête-toi."""
 
+def _compter_appel():
+    """3.21 : un appel au modèle de plus (outils/temps.py le note avec le temps de l'étape)"""
+    try:
+        import temps; temps.appel()
+    except Exception: pass
+
 def juger_par_clap(compte, vid, texte):
     """La consigne part au serveur de Clap, qui lance le juge comme tout autre travail ; rend None si c'est fait, sinon l'erreur."""
+    _compter_appel()
     jeton, port = os.environ.get('CLAP_JETON', ''), os.environ.get('CLAP_PORT', '4317')
     corps = json.dumps({'compte': compte, 'video': vid, 'consigne': texte}).encode('utf-8')
     req = urllib.request.Request(f'http://127.0.0.1:{port}/api/juge-accroches', data=corps, method='POST',
@@ -133,6 +140,7 @@ def juger_par_clap(compte, vid, texte):
 
 def juger_a_la_main(texte):
     """Copie personnelle du vendeur, sans serveur : le juge est lancé directement."""
+    _compter_appel()
     c = shutil.which('claude') or shutil.which('claude.cmd')
     if not c: return 'Claude introuvable pour juger'
     r = subprocess.run([c, '-p', '--permission-mode', 'acceptEdits'], input=texte, text=True, encoding='utf-8',
@@ -208,4 +216,6 @@ def main():
               'Écris-en de nouvelles avec les remarques du juge, ajoute-les à accroches.json et refais juger.')
         if sortie['resume']: print('  Le juge : ' + sortie['resume'])
 
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    import temps   # 3.21 : le temps de cette étape est noté (outils/temps.py)
+    temps.mesurer('juge:accroches', main)

@@ -595,4 +595,6 @@ def main(argv=None):
     for r in refus: print(r + '.')
     return 0
 
-if __name__ == '__main__': sys.exit(main())
+if __name__ == '__main__':
+    import temps   # 3.21 : le temps de cette étape est noté (outils/temps.py)
+    sys.exit(temps.mesurer('recherche:demande', main))

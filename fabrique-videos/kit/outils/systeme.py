@@ -165,6 +165,35 @@ def duree(fichier):
     try: return float(r.stdout.strip())
     except ValueError: return 0.0
 
+def fenetre_images(secondes, fps, images_total=None):
+    """3.21 (audit « 2 secondes », point 6) : le dernier numéro d'image à rendre pour les `secondes` premières secondes, inclus :
+    min(dernière image, ceil(secondes × fps) − 1). À 30 i/s, 2 s = images 0 à 59 (l'image horodatée 2,000 s est exclue), 5 s =
+    0 à 149 ; à 29,97 i/s, 2 s = 0 à 59 ; à 24, 0 à 47. Jamais au-delà de la dernière image d'un film plus court."""
+    import math
+    n = max(0, math.ceil(round(secondes * fps, 6)) - 1)
+    return n if not images_total else min(n, int(images_total) - 1)
+
+
+def cadence(fichier):
+    """le nombre d'images par seconde réel d'un fichier (24, 25, 29,97, 30, 60…) ; None s'il est illisible"""
+    import subprocess
+    r = subprocess.run([ffprobe(), '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=avg_frame_rate,r_frame_rate',
+                        '-of', 'csv=p=0', str(fichier)], capture_output=True, text=True)
+    for x in r.stdout.replace('\n', ',').split(','):
+        try:
+            a, b = (x.strip().split('/') + ['1'])[:2]
+            if float(b) and float(a) / float(b) > 0: return float(a) / float(b)
+        except ValueError: pass
+    return None
+
+
+def temps_lisibles(temps, fin, fps=None):
+    """les temps demandés qui tombent avant la dernière image du fichier (fin = sa durée) : on ne lit jamais au-delà, quelle que
+    soit sa cadence (la dernière image commence une image avant la fin)"""
+    marge = 1.0 / fps if fps else 0.02
+    return [t for t in temps if fin is None or t <= fin - marge + 1e-6]
+
+
 def une_image_par_seconde(video, dossier, largeur):
     """une image à 0 s, 1 s, 2 s… (001.png, 002.png…) : l'image numéro k est vraiment celle de k secondes. Avec « -r 1 », FFmpeg
     doublait la première image et décalait toutes les autres d'environ une seconde."""
@@ -247,6 +276,7 @@ TOURS = {'lourd': ('travail-lourd.verrou', 'lourd-file', 'CLAP_TOUR_LOURD', 'Un 
 
 
 _veille = None
+ATTENTE = 0.0   # 3.21 : secondes passées à attendre un tour dans ce programme (outils/temps.py les retire du temps de l'étape)
 
 
 def veiller_serveur():
@@ -293,7 +323,7 @@ def tour(quoi, qui=''):
         if x.stem.isdigit() and not _vivant(int(x.stem)):
             try: x.unlink()
             except OSError: pass
-    annonce = False; refus = 0; serveur = os.environ.get('CLAP_SERVEUR_PID', '')
+    annonce = False; refus = 0; serveur = os.environ.get('CLAP_SERVEUR_PID', ''); attente_debut = _time.time()
     while True:
         try:
             fd = os.open(str(V), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
@@ -326,6 +356,8 @@ def tour(quoi, qui=''):
             _time.sleep(2)
     try: moi.unlink()
     except OSError: pass
+    global ATTENTE
+    ATTENTE += _time.time() - attente_debut
     os.environ[VAR] = jeton
     if quoi == 'lourd': priorite_basse()
 

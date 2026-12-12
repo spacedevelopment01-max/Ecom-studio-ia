@@ -493,4 +493,6 @@ def main():
     else: print('Maintenant : regarde les images (decortique/…/images/), lis les transcriptions, et remplis pour chaque Short « relances », '
                 '« rebondissement », « fin », « texte_ecran », puis « construction ». Puis --verifier.')
 
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    import temps   # 3.21 : le temps de cette étape est noté (outils/temps.py)
+    temps.mesurer('recherche', main)

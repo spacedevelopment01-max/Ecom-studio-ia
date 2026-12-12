@@ -371,4 +371,6 @@ def main():
     for m in [*morceaux, liste]: m.unlink(missing_ok=True)
     print('Voix enregistrée :', dossier / 'voix.mp3')
 
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    import temps   # 3.21 : le temps de cette étape est noté (outils/temps.py)
+    temps.mesurer(lambda a: 'voix' if len(a) > 1 and not a[1].startswith('-') and '--oui' in a else None, main)

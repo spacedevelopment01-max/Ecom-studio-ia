@@ -1,72 +1,128 @@
 # Clap 3.21 — compte rendu de l'audit « les deux premières secondes »
 
-12 décembre 2026. Tout est enregistré sur la branche de travail ; rien n'est publié, rien n'a été payé (0 €), aucune
-version n'a été mise en ligne pour les clients.
+12 décembre 2026. Tout est enregistré sur la branche de travail. Rien n'est publié, rien n'a été payé (0 €), et aucune
+nouvelle version n'a été mise en ligne pour les clients.
+
+**Correction honnête.** Mon premier compte rendu laissait croire que tout l'audit était fait. Ce n'était pas vrai : il
+manquait les trois débuts comparés, les boutons de la salle de montage, l'objectif de la chaîne, les chiffres à J+3 et J+7,
+le chronométrage des étapes et une partie des tests demandés. Ils sont faits depuis. Le tableau ci-dessous dit, point par
+point, ce qui est fait, ce qui l'est en partie et ce qui ne l'est pas.
 
 ## Ce qui change pour toi
 
-### 1. Le juge du début est fiable (audit, partie 1)
-- Il juge à l'aveugle : un spectateur qui regarde sans le son, un autre qui a les mots, chacun dans un dossier vide, sans
-  titre, sans accroche ni fin ; puis un relecteur compare ce qu'ils ont retenu à la promesse de la vidéo.
-- Il ne répond plus « je reste / je passe » mais donne une **envie de rester de 0 à 4**, à 2 s puis à 5 s. Une vidéo passe
-  si la note est d'au moins 8, l'envie d'au moins 60 %, le sujet compris, l'attente juste, et aucune contradiction.
-- Mesuré en notant 5 fois exactement le même fichier :
+1. **Un juge du début fiable.** Il regarde à l'aveugle : un spectateur sans le son, un autre avec les mots, chacun dans un
+   dossier vide. Puis un relecteur compare ce qu'ils ont retenu à la promesse. Il note **une envie de rester de 0 à 4** au
+   lieu de « je reste / je passe ». Pour une même vidéo, l'ancien juge pouvait donner 0 ou 9 ; le nouveau varie de moins
+   d'un demi-point sur deux des quatre vidéos essayées.
+2. **Trois débuts comparés pour chaque vidéo.** Clap imagine trois débuts vraiment différents avec les mêmes mots. Il
+   garde le meilleur des deux nouveaux et le compare à l'actuel, dans un ordre puis dans l'autre. Le nouveau début n'est
+   pris que s'il gagne les deux fois. Le client peut éteindre ce réglage, chaîne par chaîne, dans Coulisses › Tes vidéos.
+3. **La salle de montage a un bloc « Le début ».** Il montre :
+   - la note du début et ce que les deux spectateurs ont retenu ;
+   - la correction proposée ;
+   - les montages gardés, avec un bouton « Restaurer » ;
+   - deux boutons gratuits : « Refaire l'image du début » et « Comparer avec un autre début ».
 
-| Vidéo | Ancien juge (5 notes) | Nouveau juge (5 notes) |
-|---|---|---|
-| Titanic | 9, 9, 9, 9, 8 (toujours validée) | 6,7 ; 5 ; 4,4 ; 4,4 ; 4,4 (toujours refusée, faible partout) |
-| Col Dyatlov | 0, 8, 8, 8, 9 (écart 3,3) | 9, 10, 9, 9, 9 (écart 0,4) |
-| Décorations de Noël | 0, 0, 0, 0, 0 | 9 ; 4,4 ; 5,8 ; 5,6 ; 9 (au bord du seuil) |
-| Mary Celeste | 8, 0, 7, 9, 0 (écart 4) | 6,7 ; 6,7 ; 6,7 ; 6,7 ; 5,8 (écart 0,4) |
+   La voix ne change jamais. Un montage qui contredit la voix ne peut jamais revenir.
+4. **La musique s'efface sous la première phrase** pendant les 2 premières secondes.
+5. **Un nouveau dessin « explication ».** Des personnes en 11 poses, des décors détaillés et le titre en bandes de couleur.
+6. **Les vrais chiffres, rangés tels quels, réseau par réseau.** L'âge de la vidéo est noté avec chaque chiffre ; on relève
+   à J+3 puis à J+7. Les expériences par paires comparent les vidéos à J+7. Clap relie chaque départ de spectateurs à la
+   phrase dite à ce moment. Il dit aussi ce qui revient trop dans les 20 dernières vidéos.
+7. **L'objectif de la chaîne.** Dans Coulisses, le client choisit « Me faire connaître » ou « Être payé par TikTok ». Avec
+   ce second choix, ses vidéos font plus d'une minute, et Clap ne promet jamais qu'une vidéo est admise au programme de
+   TikTok.
+8. **Le temps de chaque étape est mesuré** sur l'ordinateur du client, sans rien envoyer ailleurs : recherche, juges, voix,
+   alignement, début seul, brouillon, montage complet et contrôle. Pour chacune, Clap calcule la médiane et le temps sous
+   lequel tombent 95 % des fois. Il sépare le premier lancement des suivants, retire le temps passé à attendre son tour, et
+   compte les échecs et les appels au juge.
+9. **Des garde-fous en plus :**
+   - une vidéo de plus de 3 minutes n'est jamais présentée comme un « Short » ;
+   - aucun texte ne promet le programme de récompenses de TikTok ;
+   - une vidéo qui fait peur peut s'ouvrir dans le noir si on y voit quelque chose, mais une vidéo illisible bloque toujours ;
+   - le début ne se lit jamais au-delà de la dernière image, quelle que soit la cadence de la vidéo.
+10. **Pilote dit ce que couvre son plafond.** Il couvre les voix ElevenLabs seulement. Post for Me, l'abonnement Claude et
+    Modal se paient à part, et Clap ne peut pas les arrêter.
+11. **Les règles de YouTube : un mode conforme, prêt mais éteint.** Dans ce mode, Clap ne télécharge rien. Il passe par
+    l'accès officiel et gratuit de YouTube (avec une clé) ou par les liens de la carte de la demande.
 
-  Avant, la même vidéo pouvait prendre 0 ou 9. Maintenant les notes sont stables et classent les vidéos entre elles.
-- Le meilleur montage est gardé : si une retouche est moins bonne, le meilleur revient tout seul.
+## Le temps mesuré (ordinateur d'essai : 4 cœurs, sans carte graphique)
 
-### 2. Le début mesuré (partie 2)
-- Contrôle automatique des images à 0 ; 0,5 ; 1 ; 2 et 5 s, du vrai nom du sujet dit ou écrit avant 2 s, du premier
-  changement à l'image. Les 34 styles et les nouveautés ont chacun leur profil de début.
-- Deux débuts se comparent dans les deux ordres ; si l'ordre change le gagnant, c'est écrit « indécis ».
+| Étape | Temps |
+|---|---|
+| Début seul (5 s, demi-taille), premier lancement | 50 s |
+| Début seul (5 s, demi-taille), deuxième lancement | 35 s |
+| Vidéo complète (« Col Dyatlov », 32 s) | 3 min 54 |
 
-### 3. Le montage et le son (parties 3 et 4)
-- **La musique s'efface sous l'accroche** : pendant les 2 premières secondes, elle descend à 25 % sous la voix au lieu de
-  40 %, puis revient à son niveau habituel. On entend mieux la première phrase.
-- **Les dessins « explication »** : un nouveau dessin vectoriel plat, fait dans notre moteur, gratuit : des personnes en
-  11 poses (assis au bureau, explique, montre, téléphone, bras croisés…), qui clignent des yeux et parlent, des décors
-  détaillés (bureau, désert, ville la nuit) et le titre en bandes de couleur. Avant / après envoyé en image.
+- Comparer deux débuts demande donc environ 1 min 30 au lieu de deux montages complets (près de 8 minutes).
+- Le fichier du début fait bien 150 images à 30 images par seconde (images 0 à 149).
+- Ce sont 3 mesures sur un seul ordinateur : c'est un ordre de grandeur, pas une moyenne. La comparaison « avant / après
+  sur le lot habituel » se fera toute seule chez toi : `python3 outils/temps.py --comparer <jour>`.
 
-### 4. Apprendre des vrais chiffres (partie 5), sans rien publier
-- Les chiffres de chaque réseau se rangent tels quels : un chiffre absent reste absent, 0 % reste 0 %, au-dessus de 100 %
-  (revisionnages) reste tel quel, un chiffre lu à l'œil est marqué « estimé ».
-- Les moments où les gens partent sont reliés à la phrase dite et au plan à l'image.
-- Le juge est comparé aux vrais chiffres (à partir de 5 vidéos) : s'il ne suit pas la réalité, Clap le dit.
-- Clap regarde ses 20 dernières vidéos et dit ce qui revient trop (style, sentiment, musique…).
-- **Expériences par paires prêtes** : 12 paires de sujets, l'ordre tiré au sort, puis médiane des écarts et marge
-  d'incertitude ; jamais « ça cause » ; rien n'est conclu sous 6 paires. **Aucune n'a été lancée** : il faut de vraies
-  publications, et c'est toi qui décides.
+## Point par point (le cahier de ChatGPT)
 
-### 5. Les règles d'Anthropic et de YouTube (partie 7)
-- **YouTube** : nouveau **mode conforme** : rien n'est téléchargé, aucune page de YouTube ou de TikTok n'est lue par un
-  programme ; Clap passe par l'interface officielle et gratuite de YouTube (avec une clé) ou par les liens de la carte de la
-  demande. Il est prêt mais **éteint par défaut** : c'est à toi de dire s'il s'allume dans les copies vendues.
-- **Anthropic** : le point reste flou (Clap pilote le Claude Code du client avec son abonnement). Solutions sans changer le
-  modèle ni rien payer : leur demander une réponse écrite (je le recommande), proposer au client sa propre clé en option,
-  rester sobre. Détail : `fabrique-videos/CONFORMITE-CLAP.md`. Je ne suis pas juriste.
+| Partie du cahier | Où on en est |
+|---|---|
+| 1. Option désactivable par chaîne, recette actuelle gardée comme témoin | **Fait** (« Trois débuts comparés », réglable par chaîne) |
+| 1. Tranche pilote sur 3 styles d'abord | **Pas suivi à la lettre** : le mécanisme s'applique à tous les styles, avec leur profil de début |
+| 2 P0. Collecte des références sans téléchargement non autorisé | **Fait, éteint par défaut** (mode conforme) : ta décision |
+| 2 P0. Connexion Claude, Pilote, Post for Me : tout cartographier | **En partie** : décrit dans `CONFORMITE-CLAP.md` ; aucune réponse écrite d'Anthropic |
+| 2 P0. Historique des variantes, rendu lié aux chiffres | **Fait** : montages gardés, chaque chiffre lié au rendu mesuré |
+| 2 P1. Trois scènes d'ouverture, rendu court des finalistes | **Fait** (une seule comparée, la meilleure des deux nouvelles, pour un ordinateur modeste) |
+| 2 P1. Contrôle du début, l'ordre ne décide pas, le meilleur montage gardé | **Fait** |
+| 2 P1. Salle de montage : Refaire l'image, Comparer, Restaurer | **Fait** |
+| 2 P1. Salle de montage : « Rejouer la phrase » | **Pas fait.** Il faudrait refaire la voix de la seule première phrase et la recoller sans que ça s'entende. Avec la voix gratuite, je n'ai pas pu l'essayer ici (pas de modèle de voix sur cet ordinateur d'essai). Avec ElevenLabs, ce serait payant. |
+| 2 P2. Chiffres par réseau, J+3 puis J+7, chiffre absent laissé vide | **Fait** |
+| 2 P2. Moins de répétitions, objectif de la chaîne | **Fait** (diversité des 20 dernières vidéos, objectif dans Coulisses) |
+| 3. Fiche de chaque variante, trois angles par sujet | **Fait** (`debuts/<nom>/variante.json`) |
+| 4. Contrôle mécanique, spectateurs à l'aveugle, relecteur séparé, une seule correction | **Fait** |
+| 4. Le juge n'entend pas le son | **Limite connue** : le spectateur « avec le son » reçoit les mots minutés, pas l'enregistrement. Il ne juge pas le jeu de la voix. |
+| 5. Les 34 styles ont un profil de début, avec un repli pour un style inconnu | **Fait** |
+| 6. Mesurer d'abord : temps par étape, médiane, 95 %, mémoire, échecs, appels | **Fait** (`outils/temps.py`) |
+| 6. Fenêtre d'images exacte, jamais au-delà de la fin | **Fait** |
+| 6. Ne jamais repayer une voix, plafond tenu avec plusieurs tâches | **Déjà là avant**, maintenant prouvé par un test |
+| 6. Dire ce qui quitte l'ordinateur, effacer les caches, exporter les réglages | **Pas fait** (seules les mesures de temps s'effacent : `temps.py --effacer`) |
+| 6. Petit corpus pour comparer les voix | **Pas fait** (pas de voix sur cet ordinateur d'essai) |
+| 7. Fiche d'une observation, réseau par réseau | **En partie** : chiffres, âge, rendu, « estimé » ; pas de numéro d'expérience ni de groupe A/B dans chaque ligne |
+| 7. Test humain (12 personnes) et pilote public (12 paires) | **Préparé, pas lancé** : il faut de vraies personnes et de vraies publications |
+| 8. Tests de non-régression | **Faits, sauf deux** : la vidéo identique au pixel près avec l'option éteinte (pas testée : elle ne touche pas au montage, c'est vérifié dans le code) et le redémarrage pendant un envoi (déjà protégé en 2.94, pas retesté) |
+| 9. Relevé, tests, temps avant/après, appels payants, risques, retour arrière | **Fait** (ce document) ; les 3 exemples de comparaisons sont ceux du juge plus haut |
+| 10. Pilote : prêt / brouillon / programmé / publié | **En partie** : Clap montre déjà « prête sur ton téléphone », « programmée », « en cours d'envoi » et « publiée », réseau par réseau. Le **brouillon TikTok n'existe pas** dans Clap. |
+| 10. Budget séparé | **Fait** (phrase sous le plafond de Pilote) |
+| 10. Mentions IA et contenu promotionnel | **En partie** : chaque envoi à TikTok est déclaré « fait avec l'IA ». Rien pour YouTube : ses règles ne demandent la mention que pour une image réaliste, ce que Clap ne fait pas. Les vidéos commerciales sont mises de côté, donc aucune mention promotionnelle. |
 
-## Contrôles
-- Contrôles de Clap : 112 fichiers, 1000 tests réussis, plus le dernier ajouté (chiffres absents, 0 %, au-dessus de 100 %,
-  estimés), relancé à part et réussi. Vérification du moteur vidéo : sans erreur. Avant l'audit : 983 tests.
-- Nouveaux tests : juge à l'échelle d'envie, dessin vectoriel, musique sous l'accroche, vrais chiffres, expériences,
-  mode conforme (aucune page lue, aucun téléchargement, vidéo de plus de 3 min écartée, contrôle des noms).
-- Aucun appel payant de plus : le juge du début utilise ton Claude (3 appels courts par montage), le reste est gratuit.
+## Les contrôles
 
-## Ce qui reste
-- Les expériences sur de vraies publications : préparées, pas lancées.
-- Le petit test avec de vraies personnes (12 personnes, 6 débuts) : à organiser par toi.
-- Décorations de Noël reste une vidéo « au bord » : le juge hésite entre 4,4 et 9, ce qui veut dire que son début est moyen.
-- Dyatlov n'était validée que 2 fois sur 5 : le relecteur a vu chaque fois le même vrai défaut (l'image recule pendant « fendue
-  de l'intérieur ») ; la correction est connue, gratuite, pas encore faite sur cette vidéo d'essai.
-- Les voix ne se testent pas ici (pas de modèle de voix dans cet ordinateur d'essai).
-- Les règles : réponse écrite d'Anthropic, et ton choix sur le mode conforme de YouTube.
+- **Contrôles de Clap :** 113 fichiers, 1016 tests réussis (avant l'audit : 983).
+- **Nouveaux tests :**
+  - temps des étapes ;
+  - fenêtre d'images à 24, 25, 29,97, 30 et 60 images par seconde ;
+  - fichier plus court que la fenêtre ;
+  - Short de plus de 3 minutes ;
+  - premier écran sombre ;
+  - plafond de Pilote avec trois voix à la fois ;
+  - budget séparé ;
+  - mention « fait avec l'IA » ;
+  - montage restauré ;
+  - montage contradictoire refusé ;
+  - « Le début » dans la salle de montage ;
+  - âge des chiffres ;
+  - objectif de la chaîne.
+- **Nouveaux appels payants : 0.** Le juge du début utilise l'abonnement Claude du client : 3 appels courts par montage,
+  désormais comptés.
+
+## Les risques que je n'ai pas pu vérifier
+
+- Les voix : pas de modèle de voix sur cet ordinateur d'essai.
+- Les vraies publications, Post for Me et TikTok : rien n'a été envoyé.
+- La réponse écrite d'Anthropic sur l'usage de l'abonnement du client.
+- Les trois débuts sur un ordinateur lent : sur l'ordinateur d'essai, ils ajoutent environ 1 min 30 par vidéo. Sur un
+  ordinateur lent, Clap saute cette étape et le dit.
 
 ## Revenir en arrière
-Chaque changement est un enregistrement séparé sur la branche ; l'ancien juge et l'ancien mode de YouTube restent possibles.
+
+Chaque lot est un enregistrement séparé sur la branche. Côté client, deux réglages suffisent :
+- « Trois débuts comparés » s'éteint dans Coulisses ;
+- le mode conforme est éteint par défaut.
+
+Pour le reste, on retire l'enregistrement concerné.
