@@ -1252,6 +1252,21 @@ const A = {
 		const j = await poster('/api/publier/annuler', {video: b.dataset.id}); if (!j.erreur) dire(j.message); },
 	recontroler: (b) => poster('/api/controle', {video: b.dataset.id, action: 'refaire'}),
 	changerVoix: (b) => changerVoixVideo(b.dataset.id, document.getElementById('nv_' + b.dataset.id)?.value, b.dataset.modal === '1'),
+	// 3.21 : les voix de la bibliothèque publique d'ElevenLabs (écouter est gratuit ; la lecture de la vidéo se paie)
+	ouvrirBiblio: (b) => { G.biblio = G.biblio?.video === b.dataset.id ? null : {video: b.dataset.id, genre: '', usage: '', voix: null}; if (G.biblio) chargerBiblio(); else afficher(true); },
+	filtreBiblio: (champ, valeur) => { if (!G.biblio) return; G.biblio[champ] = valeur; G.biblio.voix = null; chargerBiblio(); },
+	plusBiblio: () => chargerBiblio(true),
+	prendreBiblio: async (b) => {
+		const x = (G.biblio?.voix || []).find((y) => y.id === b.dataset.v); if (!x) return;
+		const montee = b.dataset.apres === '1';
+		const ok = await confirmer({titre: `Prendre ${x.nom} pour cette vidéo ?`, texte: `Je l’ajoute à ta bibliothèque ElevenLabs, sans rien payer. ${montee ? 'L’ancienne voix et l’ancienne vidéo sont gardées de côté, et la vidéo revient à « Je paie la voix », avec le prix de la nouvelle.' : 'Son prix s’affiche ensuite sur « Je paie la voix » : rien n’est payé avant.'}`, oui: 'Oui, sans rien payer'});
+		if (!ok) return;
+		G.biblio.prise = x.id; afficher(true);
+		const r = await poster('/api/voix-elevenlabs/prendre', {video: b.dataset.id, voix: x.id, nom: x.nom});
+		if (G.biblio) { G.biblio.prise = null; G.biblio.pleine = !!r?.pleine; }
+		if (!r?.erreur) { dire(r.message); G.biblio = null; }
+		afficher(true);
+	},
 	prendreVoixVideo: (b) => b.dataset.apres === '1' ? changerVoixVideo(b.dataset.id, b.dataset.v) : A.voixVideo(b.dataset.id, b.dataset.v),
 	voixVideoGratuite: async (b) => { const id = b.dataset.id, t = String(val('vd_' + id, '')).trim();
 		if (t.length < 15) return dire('Décris la voix en une phrase au moins : homme ou femme, son âge, son caractère, sa façon de parler.');
@@ -1261,7 +1276,7 @@ const A = {
 		if (await confirmer({titre: `Payer environ ${euros(prix)} pour 3 voix ElevenLabs ?`, texte: 'Je les crée sur ton compte ElevenLabs d’après ta description, pour cette vidéo. Tu les écoutes, puis tu prends celle qui te plaît. La lecture de la vidéo se paiera ensuite à part, avec son prix sur « Je paie la voix ». Ton « Oui » vaut ton accord.', oui: `Oui, ${euros(prix)}`})) demander('dessiner_voix', {description: t, prix, confirme: true, video: id}); },
 	voirMesVoixEleven: async () => { if (G.mesVoixElevenCharge) return; G.mesVoixElevenCharge = true; afficher(true); const r = await poster('/api/voix-eleven', {}); G.mesVoixElevenCharge = false; if (!r?.erreur) G.mesVoixEleven = r.voix || []; afficher(true); },
 	retirerVoixEleven: async (b) => {
-		if (!confirm(`Je retire « ${b.dataset.nomv} » de ta bibliothèque ElevenLabs (elle disparaît aussi de ton compte ElevenLabs), puis je garde ta nouvelle voix. Gratuit. D’accord ?`)) return;
+		if (!confirm(`Je retire « ${b.dataset.nomv} » de ta bibliothèque ElevenLabs (elle disparaît aussi de ton compte ElevenLabs)${b.dataset.gv ? ', puis je garde ta nouvelle voix' : ''}. Gratuit. D’accord ?`)) return;
 		const r = await poster('/api/voix-eleven/retirer', {voix: b.dataset.id, garder: {voix: b.dataset.gv, nom: b.dataset.gnom, video: b.dataset.gvideo || null}});
 		G.mesVoixEleven = null; if (!r?.erreur) dire(r.message || 'C’est fait.');
 	},
@@ -1624,11 +1639,13 @@ function attente(types, video) {
  *  « Retirer » sur les autres ; après le retrait, Clap garde tout seul la voix sur mesure qu'il voulait (gratuit) */
 function bibliothequePleine(err) {
 	if (err.type !== 'garder_voix' || !/bibliothèque ElevenLabs est pleine/.test(err.reponse || '')) return '';
+	// 3.21 : sans voix sur mesure à garder (une voix de la bibliothèque publique), il retire une voix, puis reprend la sienne
+	const apresRetrait = err.voix ? 'et je garde ta nouvelle voix aussitôt' : 'puis reprends la voix que tu voulais';
 	const g = `data-gv="${h(err.voix || '')}" data-gnom="${h(err.nom || '')}" data-gvideo="${h(err.video || '')}"`;
 	if (!G.mesVoixEleven) return `<button type="button" class="btn btn-craie btn-petit" data-a="voirMesVoixEleven" style="justify-self:start">${G.mesVoixElevenCharge ? 'Je regarde ta bibliothèque…' : 'Voir mes voix ElevenLabs et en retirer une'}</button>`;
 	const L = G.mesVoixEleven;
 	if (!L.length) return '<p class="note">Je ne trouve aucune voix à toi dans ta bibliothèque ElevenLabs : la place est peut-être prise par des voix ajoutées depuis leur bibliothèque partagée. Regarde sur elevenlabs.io (Voices).</p>';
-	return `<div style="display:grid;gap:6px"><p class="note">Tes voix ElevenLabs : retire celle dont tu ne te sers plus, et je garde ta nouvelle voix aussitôt. Celles qui servent à tes chaînes ne se retirent pas ici.</p>${L.map((x) => `<div class="cle"><span style="flex:1;min-width:0"><b>${h(x.nom)}</b>${x.description ? `<br><small class="note">${h(x.description)}</small>` : ''}</span>${x.chaines.length ? `<span class="puce">sert à ${h(x.chaines.join(', '))}</span>` : `<button type="button" class="btn btn-discret btn-petit" data-a="retirerVoixEleven" data-id="${h(x.id)}" data-nomv="${h(x.nom)}" ${g}>La retirer</button>`}</div>`).join('')}</div>`;
+	return `<div style="display:grid;gap:6px"><p class="note">Tes voix ElevenLabs : retire celle dont tu ne te sers plus, ${apresRetrait}. Celles qui servent à tes chaînes ne se retirent pas ici.</p>${L.map((x) => `<div class="cle"><span style="flex:1;min-width:0"><b>${h(x.nom)}</b>${x.description ? `<br><small class="note">${h(x.description)}</small>` : ''}</span>${x.chaines.length ? `<span class="puce">sert à ${h(x.chaines.join(', '))}</span>` : `<button type="button" class="btn btn-discret btn-petit" data-a="retirerVoixEleven" data-id="${h(x.id)}" data-nomv="${h(x.nom)}" ${g}>La retirer</button>`}</div>`).join('')}</div>`;
 }
 function rienNeBouge() {
 	if (E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) return `Ton forfait Claude a atteint sa limite : je reprends tout seul à ${heureReprise()}.`;
@@ -2225,7 +2242,36 @@ function blocVoixVideo(v, apres) {
 		s += `<label class="ch">${apres ? 'Nouvelle voix' : 'Voix'} <select class="champ" id="nv_${h(v.id)}" ${apres ? '' : `onchange="A.voixVideo('${h(v.id)}', this.value)"`}>${!apres && !choix.some((x) => x.id === actuelle) ? `<option value="" selected>${h(nom)}</option>` : ''}${optionsVoix(choix, v, apres ? null : actuelle)}</select></label>${ecouterVoix(choix.filter((x) => !x.clap))}${choix.some((x) => x.clap) ? `<button type="button" class="btn btn-ligne btn-petit" style="margin-top:6px" data-a="ecouterChoisie" data-sel="nv_${h(v.id)}">▶ Écouter la voix choisie</button>` : ''}`;
 		if (apres) s += `<div class="rangee" style="margin-top:8px"><button type="button" class="btn btn-discret btn-petit" data-a="changerVoix" data-id="${h(v.id)}" ${occupe ? 'disabled' : ''}>${modalRelie() ? 'Refaire sur mon ordinateur' : 'Refaire avec cette voix'}</button>${modalRelie() ? `<button type="button" class="btn btn-discret btn-petit" data-a="changerVoix" data-modal="1" data-id="${h(v.id)}" ${occupe ? 'disabled' : ''}>Refaire avec Modal</button>` : ''}${occupe ? '<small class="note">Possible dès que Clap a fini son travail sur cette vidéo.</small>' : ''}</div>`;
 	}
-	return s + (CREER_VOIX ? blocDecrireVoix(v, apres, occupe) : '') + '</div>';
+	return s + blocBiblioEleven(v, apres, occupe) + (CREER_VOIX ? blocDecrireVoix(v, apres, occupe) : '') + '</div>';
+}
+/** 3.21 « je veux les voix elevenlabs à écouter et choisir par le client s'il veut passer par elevenlabs » (12 décembre 2026) :
+ *  les voix de la bibliothèque publique d'ElevenLabs, dans la langue de la chaîne, triées par femmes ou hommes et par usage, avec
+ *  leur extrait gratuit ; celle qu'il prend entre dans sa bibliothèque ElevenLabs (gratuit), puis lit cette vidéo (payant, prix
+ *  sur « Je paie la voix »). Seulement avec sa clé ElevenLabs. */
+const USAGES_BIBLIO = [['', 'Tous les usages'], ['conteur', 'Conteur'], ['discussion', 'Comme une discussion'], ['explication', 'Pour expliquer'], ['reseaux', 'Pour les réseaux'], ['publicite', 'Publicité'], ['animateur', 'Animateur'], ['personnage', 'Personnage']];
+async function chargerBiblio(plus = false) {
+	const B = G.biblio; if (!B) return;
+	B.charge = true; B.erreur = null; afficher(true);
+	const r = await poster('/api/voix-elevenlabs', {genre: B.genre, usage: B.usage, depuis: plus ? (B.voix || []).length : 0});
+	if (G.biblio !== B) return;
+	B.charge = false;
+	if (r?.erreur) B.erreur = r.erreur; else { B.voix = plus ? [...(B.voix || []), ...(r.voix || [])] : (r.voix || []); B.total = r.total || 0; B.gratuit = r.abonnement === 'free'; }
+	afficher(true);
+}
+function blocBiblioEleven(v, apres, occupe) {
+	if (!E.cle?.enregistree) return '';
+	const B = G.biblio?.video === v.id ? G.biblio : null;
+	let s = `<div style="margin-top:10px"><button type="button" class="btn btn-ligne btn-petit" data-a="ouvrirBiblio" data-id="${h(v.id)}">${B ? 'Fermer les voix ElevenLabs' : 'Écouter les voix ElevenLabs et en choisir une'}</button>`;
+	if (!B) return s + '</div>';
+	const sel = (champ, L) => `<select class="champ" onchange="A.filtreBiblio('${champ}', this.value)">${L.map(([k, t]) => `<option value="${h(k)}" ${B[champ] === k ? 'selected' : ''}>${h(t)}</option>`).join('')}</select>`;
+	s += `<div style="display:grid;gap:8px;margin-top:10px"><div class="rangee" style="gap:8px;flex-wrap:wrap">${sel('genre', [['', 'Femmes et hommes'], ['femme', 'Femmes'], ['homme', 'Hommes']])}${sel('usage', USAGES_BIBLIO)}</div>`;
+	s += `<p class="note">Les voix de la bibliothèque d’ElevenLabs, les plus utilisées d’abord. Les écouter est gratuit. Celle que tu prends entre dans ta bibliothèque ElevenLabs sans rien payer ; c’est la lecture de la vidéo qui se paie, avec son prix sur « Je paie la voix ».${B.gratuit ? ' Ton compte ElevenLabs est gratuit : je ne te montre que les voix qu’il peut utiliser.' : ''}</p>`;
+	if (B.erreur) s += `<div class="message err">⚠ ${h(B.erreur)}</div>${B.pleine ? bibliothequePleine({type: 'garder_voix', reponse: B.erreur}) : ''}`;
+	if (B.voix?.length) s += B.voix.map((x) => `<div class="cle"><button type="button" class="lecture petite" data-a="lireExtrait" data-src="${h(x.extrait)}" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button><span style="flex:1;min-width:0"><b>${h(x.nom)}</b> <span class="puce">ElevenLabs · payante</span><br><small class="note">${h(x.description)}</small></span><button type="button" class="btn btn-discret btn-petit" data-a="prendreBiblio" data-id="${h(v.id)}" data-v="${h(x.id)}" data-apres="${apres ? 1 : 0}" ${occupe || B.prise ? 'disabled' : ''}>${B.prise === x.id ? 'Je l’ajoute…' : 'La prendre pour cette vidéo'}</button></div>`).join('');
+	else if (B.voix && !B.charge) s += '<p class="note">Aucune voix ne correspond : choisis un autre usage.</p>';
+	if (B.charge) s += '<div class="attente"><div class="spin"></div><span>Je regarde les voix d’ElevenLabs…</span></div>';
+	else if (B.voix && B.voix.length < (B.total || 0)) s += `<button type="button" class="btn btn-ligne btn-petit" style="justify-self:start" data-a="plusBiblio">Voir d’autres voix (${B.total - B.voix.length} de plus)</button>`;
+	return s + `${occupe ? '<small class="note">Possible dès que Clap a fini son travail sur cette vidéo.</small>' : ''}</div></div>`;
 }
 /** 3.05 : « Ou décris la voix que tu veux » : une voix gratuite créée sur l'ordinateur, ou 3 voix ElevenLabs (payantes, prix sur
  *  le bouton) ; celles créées pour cette vidéo s'écoutent ici, et il prend celle qui lui plaît */

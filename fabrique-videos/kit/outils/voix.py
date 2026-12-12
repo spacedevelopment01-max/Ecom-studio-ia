@@ -21,6 +21,13 @@ en est une (son dossier voix/<id>/voix.json dit « qwen ») : même commande, pr
   python3 outils/voix.py --mes-voix                     -> ses voix personnelles ElevenLabs (celles qui prennent une place)
   python3 outils/voix.py --retirer <id>                 -> retire une voix personnelle de sa bibliothèque (à sa demande)
                                                      -> la voix gardée entre dans sa bibliothèque ElevenLabs (gratuit) ; JSON de sa fiche
+  python3 outils/voix.py --bibliotheque [--langue fr] [--genre femme|homme] [--usage conteur|discussion|…] [--depuis <n>]
+                                                     -> 3.21 : les voix de la bibliothèque publique d'ElevenLabs, dans la langue de la
+                                                        chaîne, en clair et en français, avec leur extrait gratuit (lecture seule,
+                                                        gratuit ; gardées 24 h dans donnees/elevenlabs-bibliotheque.json)
+  python3 outils/voix.py --ajouter-bibliotheque <compte> --voix <id> [--nom "<Nom>"]
+                                                     -> 3.21 : le client a choisi cette voix : elle entre dans sa bibliothèque
+                                                        ElevenLabs (gratuit : c'est la lecture d'une vidéo qui se paie) ; JSON de sa fiche
 
 Narration : le dossier contient texte_joue.txt (texte avec indications de jeu entre crochets).
 Sketch à plusieurs voix : le dossier contient dialogue.json = [{"voix": "<id>", "texte": "[indication] réplique"}, …] ;
@@ -258,6 +265,103 @@ def voix_gratuite(dossier, voix, args):
     garde_fous(dossier)
     voix_libre.fabriquer(dossier, voix)
 
+# ——— 3.21 : les voix de la bibliothèque publique d'ElevenLabs, à écouter et à choisir pour une vidéo (« je veux les voix
+# elevenlabs à écouter et choisir par le client s'il veut passer par elevenlabs », 12 décembre 2026). Lire la liste et écouter
+# les extraits est gratuit ; prendre une voix l'ajoute à sa bibliothèque (gratuit) ; seule la lecture d'une vidéo se paie ———
+BIBLIO = RACINE / 'donnees' / 'elevenlabs-bibliotheque.json'
+BIBLIO_PAGES, BIBLIO_DUREE = 3, 24 * 3600
+USAGES = {'narrative_story': ('conteur', 'Conteur'), 'conversational': ('discussion', 'Comme une discussion'),
+          'informative_educational': ('explication', 'Pour expliquer'), 'social_media': ('reseaux', 'Pour les réseaux'),
+          'advertisement': ('publicite', 'Publicité'), 'entertainment_tv': ('animateur', 'Animateur'),
+          'characters_animation': ('personnage', 'Personnage')}
+TRAITS = {'professional': 'professionnelle', 'calm': 'calme', 'deep': 'grave', 'warm': 'chaleureuse', 'confident': 'assurée',
+          'casual': 'décontractée', 'energetic': 'énergique', 'soft': 'douce', 'pleasant': 'agréable', 'crisp': 'nette',
+          'smooth': 'veloutée', 'mature': 'posée', 'upbeat': 'enjouée', 'serious': 'sérieuse', 'intense': 'intense',
+          'gentle': 'douce', 'excited': 'enthousiaste', 'expressive': 'expressive', 'husky': 'voilée', 'whispery': 'chuchotée',
+          'relaxed': 'détendue', 'modulated': 'bien posée', 'wise': 'sage', 'meditative': 'apaisante', 'chill': 'tranquille', 'formal': 'soignée', 'friendly': 'amicale', 'cheerful': 'joyeuse', 'dramatic': 'dramatique'}
+ACCENTS = {'parisian': 'accent parisien', 'standard': 'accent standard', 'french': 'accent standard', 'quebec': 'accent québécois',
+           'canadian': 'accent québécois', 'belgian': 'accent belge', 'swiss': 'accent suisse', 'african': 'accent africain',
+           'southern': 'accent du Sud', 'marseille': 'accent du Sud'}
+
+def nom_court(n):
+    """« Nicolas - Narrator » -> « Nicolas » : le prénom que la voix porte, sans les mots anglais qui la décrivent"""
+    import re
+    n = re.split(r'\s+[-–—|:]\s+|\s*[(\[]', str(n or '').strip())[0].strip()
+    return (n or 'Voix')[:40]
+
+def fiche_bibliotheque(v):
+    """une voix de la bibliothèque publique, dite en français : genre, âge, usage, traits et accent"""
+    genre = 'femme' if v.get('gender') == 'female' else 'homme'
+    usage = USAGES.get(v.get('use_case') or '', ('autre', ''))
+    mots = [('Femme' if genre == 'femme' else 'Homme') + (' jeune' if v.get('age') == 'young' else '')]
+    if usage[1]: mots.append(usage[1].lower())
+    t = TRAITS.get(str(v.get('descriptive') or '').lower())
+    if t: mots.append('voix ' + t)
+    a = ACCENTS.get(str(v.get('accent') or '').lower())
+    if a: mots.append(a)
+    return {'id': v['voice_id'], 'proprietaire': v.get('public_owner_id') or '', 'nom': nom_court(v.get('name')), 'genre': genre,
+            'usage': usage[0], 'description': ' · '.join(mots), 'extrait': v.get('preview_url') or None,
+            'utilisee': int(v.get('usage_character_count_1y') or 0)}
+
+def tri_bibliotheque(brutes, compte_gratuit=False):
+    """ce que le client peut prendre : pas de voix âgée (règle du propriétaire), pas de voix au prix majoré ni payée à son
+    auteur (le client paierait plus que le prix affiché), avec un extrait ; sur un compte ElevenLabs gratuit, seulement les
+    voix permises aux comptes gratuits ; les plus utilisées d'abord, sans doublon"""
+    L, vu = [], set()
+    for v in brutes:
+        if not v.get('voice_id') or v['voice_id'] in vu or not v.get('preview_url'): continue
+        if v.get('age') not in ('young', 'middle_aged'): continue
+        if v.get('fiat_rate') is not None or float(v.get('rate') or 1) != 1: continue
+        if compte_gratuit and v.get('free_users_allowed') is False: continue
+        vu.add(v['voice_id']); L.append(fiche_bibliotheque(v))
+    return sorted(L, key=lambda x: -x['utilisee'])
+
+def lire_bibliotheque(langue='fr'):
+    """la liste (gardée 24 h) : quelques pages de la bibliothèque publique et le type d'abonnement du client, lus gratuitement"""
+    import re
+    langue = langue if re.fullmatch(r'[a-z]{2}', langue or '') else 'fr'
+    try:
+        c = json.loads(systeme.lire_texte(BIBLIO))
+        if c.get('langue') == langue and time.time() - c.get('date', 0) < BIBLIO_DUREE: return c
+    except Exception: pass
+    brutes = []
+    for page in range(BIBLIO_PAGES):
+        d = json.loads(appel(f'/shared-voices?page_size=100&page={page}&language={langue}&sort=usage_character_count_1y'))
+        brutes += d.get('voices') or []
+        if not d.get('has_more'): break
+    try: niveau = json.loads(appel('/user/subscription')).get('tier') or ''
+    except SystemExit: niveau = ''
+    c = {'date': time.time(), 'langue': langue, 'abonnement': niveau, 'voix': tri_bibliotheque(brutes, niveau == 'free')}
+    BIBLIO.parent.mkdir(parents=True, exist_ok=True); BIBLIO.write_text(json.dumps(c, ensure_ascii=False), encoding='utf-8')
+    return c
+
+def bibliotheque(args):
+    c = lire_bibliotheque(_opt(args, '--langue') or 'fr')
+    g, u = _opt(args, '--genre'), _opt(args, '--usage')
+    L = [x for x in c['voix'] if (g not in ('femme', 'homme') or x['genre'] == g) and (not u or x['usage'] == u)]
+    n = int(_opt(args, '--depuis') or 0)
+    print(json.dumps({'voix': L[n:n + 24], 'total': len(L), 'abonnement': c.get('abonnement') or ''}, ensure_ascii=False))
+
+def ajouter_bibliotheque(args):
+    import re
+    compte = RACINE / 'donnees' / 'comptes' / (args[1] if len(args) > 1 else '')
+    i = _opt(args, '--voix') or ''
+    if len(args) < 2 or not re.fullmatch(r'[a-z0-9_-]{1,80}', args[1]) or not compte.is_dir() or not re.fullmatch(r'[A-Za-z0-9]{8,40}', i):
+        print('Voix inconnue.'); sys.exit(1)
+    try: x = next(y for y in json.loads(systeme.lire_texte(BIBLIO)).get('voix', []) if y['id'] == i)
+    except Exception: print('Cette voix n’est plus dans la liste : rouvre la liste des voix ElevenLabs, puis reprends-la.'); sys.exit(1)
+    nom = (_opt(args, '--nom') or x['nom']).strip()[:60] or x['nom']
+    deja = next((v for v in json.loads(appel('/voices')).get('voices', []) if v.get('voice_id') == i
+                 or (v.get('sharing') or {}).get('original_voice_id') == i), None)
+    vid = deja.get('voice_id') if deja else json.loads(appel(f"/voices/add/{x['proprietaire']}/{i}", {'new_name': nom})).get('voice_id')
+    if not vid: print("ElevenLabs n'a pas ajouté la voix."); sys.exit(3)
+    f, rel = compte / 'voix' / vid / 'extrait.mp3', None
+    try:
+        if x.get('extrait') and (not f.exists() or f.stat().st_size < 1000): telecharger(x['extrait'], f)
+        rel = f.relative_to(compte).as_posix() if f.exists() else None
+    except Exception as e: print('Extrait gratuit introuvable :', e, file=sys.stderr)
+    print(json.dumps({'id': vid, 'nom': nom, 'description': x['description'], 'extrait': rel, 'bibliotheque': True}, ensure_ascii=False))
+
 def main():
     args = sys.argv[1:]
     if not args: print(__doc__); sys.exit(1)
@@ -312,6 +416,10 @@ def main():
         dessiner(args); return
     if args[0] == '--garder':
         garder(args); return
+    if args[0] == '--bibliotheque':
+        bibliotheque(args); return
+    if args[0] == '--ajouter-bibliotheque':
+        ajouter_bibliotheque(args); return
     dossier = pathlib.Path(args[0]); r = reglages(dossier)
     voix = args[args.index('--voix') + 1] if '--voix' in args else r.get('voix', {}).get('id', 'MBIQRZjHPU6xEjGuB3b8')
     modele = args[args.index('--modele') + 1] if '--modele' in args else r.get('voix', {}).get('modele', 'eleven_v4')

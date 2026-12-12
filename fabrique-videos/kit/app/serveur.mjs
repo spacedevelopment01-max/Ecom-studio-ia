@@ -2172,6 +2172,32 @@ routes['POST /api/voix-eleven/retirer'] = async (req, res) => {
 	}
 	envoyer(res, 200, JSON.stringify({ok: true, message: 'Cette voix est retirée de ta bibliothèque ElevenLabs.'}));
 };
+// ——— 3.21 : les voix de la bibliothèque publique d'ElevenLabs, à écouter et à choisir pour une vidéo (« je veux les voix
+// elevenlabs à écouter et choisir par le client s'il veut passer par elevenlabs », 12 décembre 2026). La liste et les extraits
+// sont gratuits ; la voix prise entre dans sa bibliothèque ElevenLabs (gratuit) ; seule la lecture de la vidéo se paie ———
+routes['POST /api/voix-elevenlabs'] = async (req, res) => {
+	const d = await corpsJson(req).catch(() => ({})); const c = compteDe(d.compte);
+	const a = ['--bibliotheque', '--langue', langueDe(c)];
+	if (['femme', 'homme'].includes(d.genre)) a.push('--genre', d.genre);
+	if (/^[a-z]{3,20}$/.test(String(d.usage || ''))) a.push('--usage', String(d.usage));
+	if (Number.isInteger(d.depuis) && d.depuis > 0) a.push('--depuis', String(d.depuis));
+	const r = voixPy(a);
+	if (!r.ok) return envoyer(res, 400, JSON.stringify({erreur: r.erreur}));
+	try { envoyer(res, 200, r.sortie.trim().split('\n').pop()); } catch { envoyer(res, 400, JSON.stringify({erreur: 'ElevenLabs n’a pas donné sa liste. Réessaie dans un moment.'})); }
+};
+routes['POST /api/voix-elevenlabs/prendre'] = async (req, res) => {
+	const d = await corpsJson(req).catch(() => ({})); const c = compteDe(d.compte), id = String(d.voix || ''), video = String(d.video || '');
+	if (!/^[A-Za-z0-9]{8,40}$/.test(id)) return envoyer(res, 400, JSON.stringify({erreur: 'Voix inconnue.'}));
+	const v = lire(c).videos?.[video];
+	if (!v || !idSur(video)) return envoyer(res, 404, JSON.stringify({erreur: 'Vidéo introuvable.'}));
+	const r = voixPy(['--ajouter-bibliotheque', c, '--voix', id, ...(d.nom ? ['--nom', String(d.nom).slice(0, 60)] : [])]);
+	if (!r.ok) return envoyer(res, 400, JSON.stringify({erreur: r.erreur, pleine: /bibliothèque ElevenLabs est pleine/.test(r.erreur)}));
+	let f; try { f = JSON.parse(r.sortie.trim().split('\n').pop()); } catch { return envoyer(res, 400, JSON.stringify({erreur: 'ElevenLabs n’a pas ajouté la voix. Réessaie dans un moment.'})); }
+	// elle rejoint les voix de la chaîne (voix_proposees : la salle de montage la montre ensuite avec les autres), puis cette vidéo
+	modifier(c, (e) => { e.voix_proposees = [{id: f.id, nom: f.nom, description: f.description || '', extrait: f.extrait || null, bibliotheque: true}, ...(e.voix_proposees || []).filter((y) => y.id !== f.id)]; });
+	journal('voix ElevenLabs prise dans la bibliothèque publique', c, video, f.id);
+	envoyer(res, 200, JSON.stringify({ok: true, message: voixGardeePourVideo(c, video, {id: f.id, nom: f.nom})}));
+};
 routes['POST /api/voix-proche'] = async (req, res) => {
 	const d = await corpsJson(req).catch(() => ({})); const c = compteDe(d.compte);
 	const r = await prendreVoixProche(c, String(d.voix || ''), d.hauteur);

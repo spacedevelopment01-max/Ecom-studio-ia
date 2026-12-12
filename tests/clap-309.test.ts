@@ -115,7 +115,7 @@ describe("la fabrication de voix est cachée, « Ta propre voix » reste", () =>
   const H = lire("app/page.html");
   it("l'atelier, « Décris ta voix », « Une nouvelle, créée pour ce rôle » et « Créer une voix en plus » ne s'affichent plus", () => {
     expect(H).toContain("const CREER_VOIX = false;");
-    expect(H).toContain("return s + (CREER_VOIX ? blocDecrireVoix(v, apres, occupe) : '') + '</div>';");
+    expect(H).toContain("return s + blocBiblioEleven(v, apres, occupe) + (CREER_VOIX ? blocDecrireVoix(v, apres, occupe) : '') + '</div>';");
     expect(H).toContain("${CREER_VOIX ? atelierVoix() : ''}");
     expect(H).toContain("${CREER_VOIX ? `<details class=\"texte\"><summary>Ou décris-la avec tes mots</summary>");
     expect(H).toContain("${CREER_VOIX ? `<button type=\"button\" class=\"btn btn-ligne btn-petit\" data-a=\"remplacerVoixTroupe\"");
