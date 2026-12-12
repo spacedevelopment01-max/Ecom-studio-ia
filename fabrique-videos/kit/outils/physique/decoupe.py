@@ -144,7 +144,12 @@ def repartir(suite, total_s):
 from pixels import lire_lame, coup_de_lame  # noqa: E402
 
 KIT = pathlib.Path(__file__).resolve().parents[2]
-LAME, CHOCS = 'lame-tranche-1', ('bois-choc-1', 'bois-choc-2', 'bois-choc-3')
+LAME, CHOCS, DES = 'lame-tranche-1', ('bois-choc-1', 'bois-choc-2', 'bois-choc-3'), 'des-tombent-1'
+
+
+def plus_aigu(x, r):
+    """le même son joué r fois plus vite (r > 1 : plus court et plus clair ; r < 1 : plus long et plus grave)"""
+    return np.interp(np.arange(0, len(x) - 1, r), np.arange(len(x)), x)
 
 
 def son_banque(ident):
@@ -200,6 +205,7 @@ def calculer(D, a, noter=True):
     couteau = musique.Piste(duree)    # le couteau reste sec, comme dans « Devine l'image en pixels »
     lame = son_banque(LAME)
     chocs = [c for c in (son_banque(i) for i in CHOCS) if c is not None]
+    des = son_banque(DES)
     for m in manches:
         t0, n = m['debut'], m['n']
         if t0 > 0 and chocs: piste.poser(t0 + 0.42, raccourci(chocs[int(rng.integers(len(chocs)))], 0.5), gain=0.5)   # à la première manche, l'objet est déjà posé
@@ -211,8 +217,14 @@ def calculer(D, a, noter=True):
             tc = DEBUT_COUPES + m['dc'] * i / total + d * 0.55
             pan = (v / R) * 0.5 if axe == 'x' else 0.0
             if lame is not None: couteau.poser(t0 + max(DEBUT_COUPES + m['dc'] * i / total, tc - 0.07), coup_de_lame(rng, lame, d), gain=gain, pan=pan)
-        # la chute des cubes reste muette (règle du propriétaire, 12 décembre 2026 : « C'est quoi ce son dégueulasse des
-        # cubes qui tombent ») : des centaines de petits chocs font une crépitation, jamais un beau son.
+        # la chute des dés : UN vrai enregistrement de morceaux qui tombent ensemble, posé quand les premiers touchent
+        # la planche (règle du propriétaire, 12 décembre 2026 : « C'est quoi ce son dégueulasse des cubes qui tombent », puis
+        # « trouve un son qui irait bien avec la chute des dés ») ; jamais des centaines de petits chocs empilés (crépitement)
+        if des is not None:
+            c = max(1, m['cubes'])
+            r = 0.9 + 0.25 * min(1.0, np.log10(c) / 4.5)         # peu de gros dés : plus grave ; des milliers de petits : plus clair
+            g = 0.3 + 0.4 * min(1.0, np.log10(c) / 4.5)          # plus il y a de dés, plus la chute est pleine
+            piste.poser(t0 + m['accord'] + 0.08, plus_aigu(des, r), gain=g)   # vu image par image : les dés du bas touchent la planche dès le passage de la vague
     piste.reverb(0.6, 0.06, 7000)
     piste.g += couteau.g; piste.d += couteau.d
     lufs = piste.ecrire(D / 'voix_finale.wav', lufs=SONIE, crete_db=-8.0)   # des coups secs : crêtes tenues basses

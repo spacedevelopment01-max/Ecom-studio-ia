@@ -146,7 +146,7 @@ print(json.dumps([decoupe.PAS_MIN, min(R)]))`);
   });
   it("le son vient de la banque (la lame choisie par le propriétaire), jamais de l'ancien bruit calculé, et les cubes tombent sans bruit", () => {
     const s = lire("outils/physique/decoupe.py");
-    expect(s).toContain("LAME, CHOCS = 'lame-tranche-1'");
+    expect(s).toContain("LAME, CHOCS, DES = 'lame-tranche-1'");
     // la chute des cubes reste muette (« C'est quoi ce son dégueulasse des cubes qui tombent ») : plus aucun petit choc par cube
     for (const cube of ["crayon-tombe", "GRAIN", "grains"]) expect(s, cube).not.toContain(cube);
     expect(s).toContain("from pixels import lire_lame, coup_de_lame");
