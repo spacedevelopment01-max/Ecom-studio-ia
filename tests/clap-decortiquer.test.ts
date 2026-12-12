@@ -322,4 +322,23 @@ describe("La transcription des Shorts téléchargés (3.23)", () => {
     fs.writeFileSync(f, "");
     expect(py(`D._whisper = object()\nprint(json.dumps(D.transcrire(sys.argv[1])))`, f)).toEqual([[], null]);
   });
+  it("une histoire ratée par cette panne se décortique de nouveau ; une histoire réussie, jamais deux fois", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-panne-323-"));
+    const essai = (contenu: object) => {
+      const f = path.join(d, "decortique.json");
+      fs.writeFileSync(f, JSON.stringify(contenu));
+      return py(`import pathlib
+F = pathlib.Path(sys.argv[1])
+D.chemin = lambda c, h: F
+D.tableau = lambda f: ''
+D.comptes.dossier = lambda c: F.parent
+def refait(*a, **k): raise SystemExit('REFAIT')
+D.decortiquer = refait
+sys.argv = ['decortiquer.py', '--compte', 'x', '--histoire', 'y']
+try: D.main(); print(json.dumps('GARDE'))
+except SystemExit as e: print(json.dumps(str(e)))`, f);
+    };
+    expect(essai({ repli: true, raison_repli: "open() got an unexpected keyword argument 'metadata_errors'" })).toBe("REFAIT");
+    expect(essai({ repli: false, raison_repli: null, aucune_video: false })).toBe("GARDE");
+  });
 });

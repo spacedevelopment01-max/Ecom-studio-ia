@@ -478,7 +478,10 @@ def main():
     deja = None
     try: deja = json.loads(lire_texte(f)) if f.exists() else None
     except Exception: pass
-    if f.exists() and '--refaire' not in a and not (deja or {}).get('aucune_video'):   # une histoire restée sans Short se retente
+    # une histoire restée sans Short se retente, et aussi une histoire ratée par la panne de transcription d'avant 3.23
+    # (« metadata_errors » : les Shorts téléchargés ne pouvaient pas être écoutés)
+    panne_323 = 'metadata_errors' in json.dumps(deja or {}, ensure_ascii=False)
+    if f.exists() and '--refaire' not in a and not (deja or {}).get('aucune_video') and not panne_323:
         print(f'Déjà décortiquée (une seule fois par histoire) : {f.relative_to(comptes.dossier(compte))}'); print(tableau(f)); return
     s = decortiquer(compte, histoire, tous('--recherche'), tous('--lien'), sujet=val('--sujet'), exclure=tous('--exclure'),
                     sans_telechargement=True if '--conforme' in a else None)
