@@ -1500,6 +1500,23 @@ function executer(c, d) {
 	return r;
 }
 
+// 3.20 : « Les vidéos que j'ai regardées » (salle de montage) : les Shorts décortiqués avant d'écrire cette vidéo
+// (outils/decortiquer.py), pour que le client voie si Clap a vraiment pu les regarder ou seulement lire leurs titres
+function regardees(c, id, v) {
+	const base = dossier(c);
+	const rel = json(path.join(base, 'videos', id, 'calque.json'), {})?.preuve?.decortique || v.decortique;
+	if (!rel || typeof rel !== 'string') return null;
+	const f = path.resolve(base, rel, path.basename(rel) === 'decortique.json' ? '' : 'decortique.json');
+	if (!f.startsWith(path.resolve(base) + path.sep)) return null;
+	const j = json(f, null);
+	if (!j || typeof j !== 'object') return null;
+	const videos = (Array.isArray(j.videos) ? j.videos : []).slice(0, 5).map((x) => ({
+		titre: String(x?.titre || ''), vues: typeof x?.vues === 'number' ? x.vues : null,
+		url: /^https:\/\//.test(String(x?.url || '')) ? String(x.url) : null, lu: x?.lu === 'video' ? 'video' : 'titre'}));
+	return {date: j.date || null, videos, repli: !!j.repli, raison_repli: j.raison_repli || null,
+		aucune_video: !!j.aucune_video, raison_aucune: j.raison_aucune || null, secours: j.secours || null};
+}
+
 // ——— la page de l'ordinateur ———
 const routes = {
 	async 'GET /api/etat'(req, res, u) {
@@ -1533,6 +1550,7 @@ const routes = {
 		e.chef = {actif: chef.actif, connecte: chef.connecte, pause_jusqua: chef.pauseJusqua || null, postes, postes_max: POSTES_MAX, travail: postes[0]?.travail || null, derniere: postes[0]?.derniere || '', depuis: postes[0]?.depuis || null};
 		// une vidéo validée puis modifiée doit être recontrôlée : la page l'affiche « en attente du contrôle »
 		for (const v of Object.values(e.videos || {})) if (v.controle) v.controle.valide = controleOk(c, v);
+		for (const [id, v] of Object.entries(e.videos || {})) if (v && typeof v === 'object') { try { const r = regardees(c, id, v); if (r) v.regardees = r; } catch { /* rien à montrer */ } }
 		e.depense_mois = P.clapEngage({demandes: []}, e.depenses);
 		e.cle_postforme = {enregistree: !!AUTO?.clePFM()};
 		e.licence = LIC.etat(); e.offre = e.licence.etat === 'ok' ? e.licence.offre : null; e.auto = !!AUTO; e.maj = etatMaj();

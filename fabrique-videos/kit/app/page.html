@@ -546,6 +546,9 @@ button.famille-tete[aria-expanded="true"] .chevron { transform: rotate(225deg) t
 .fait { display: flex; gap: 10px; align-items: start; font-size: 14px; color: var(--doux) }
 .fait i { flex: none; font: 800 11px/1 var(--f-mono); color: var(--vert); border: 1px solid color-mix(in srgb, var(--vert) 50%, transparent); border-radius: 5px; padding: 3px 5px; font-style: normal; margin-top: 1px; white-space: nowrap }
 .fait a { color: var(--doux) }
+ol.regardees { display: grid; gap: 8px; margin: 0; padding-left: 20px; font-size: 14px; color: var(--texte) }
+ol.regardees small { color: var(--doux) }
+ol.regardees a { color: var(--doux) }
 details.texte { background: var(--surface); border: 1px solid var(--trait); border-radius: 12px; padding: 12px 14px }
 details.texte summary { cursor: pointer; font-weight: 600 }
 details.texte p { color: var(--doux); margin-top: 10px; max-width: 72ch; line-height: 1.6; white-space: pre-wrap }
@@ -1991,6 +1994,7 @@ V.montage = (id) => {
 	else if (a === 'revoir') s += salleRevoir(v, titre);
 	else if (c === 5) s += salleDiffusee(v, titre);
 	else s += salleTournage(v, titre);
+	s += regardees(v);
 	if (c < 5 && !['programmee', 'envoyee', 'publiee'].includes(v.publication_auto?.statut)) s += `<p class="supprimer-video"><button type="button" class="btn btn-discret btn-petit" data-a="supprimerVideo" data-id="${h(v.id)}">Supprimer cette vidéo</button></p>`;
 	return s + '</div></div></section>';
 };
@@ -2005,6 +2009,17 @@ function accroches(v, actif) {
 function storyboard(v) {
 	const T = v.texte || []; if (!T.length) return '';
 	return `<div class="bloc"><h2>Le déroulé <small>${T.length} plan${T.length > 1 ? 's' : ''}${v.duree ? ' · ' + h(dureeTxt(v)) : ''}</small></h2><div class="storyboard" tabindex="0" aria-label="Le déroulé : ce qu’on voit, et la phrase dite sous chaque image">${T.map((p, i) => `<figure class="plan"><div class="im">${p.apercu ? `<img src="${fichier(p.apercu)}" alt="" loading="lazy">` : `<span class="plaque">${h(p.image || '')}</span>`}<span class="tc">${String(i + 1).padStart(2, '0')}${p.t !== undefined ? ' · ' + h(p.t) + ' s' : ''}</span></div><figcaption><p>${h(p.phrase)}</p></figcaption></figure>`).join('')}</div></div>`;
+}
+/** 3.20 : les Shorts que Clap a regardés avant d'écrire cette vidéo, et un avertissement clair quand il n'a pu lire que leurs titres */
+const vuesTxt = (n) => typeof n !== 'number' ? 'vues inconnues' : n >= 1e6 ? `${String(Math.round(n / 1e5) / 10).replace('.', ',')} million${n >= 2e6 ? 's' : ''} de vues` : `${n.toLocaleString('fr-FR')} vue${n > 1 ? 's' : ''}`;
+function regardees(v) {
+	const R = v.regardees; if (!R) return '';
+	const L = R.videos || [], vues = L.filter((x) => x.lu === 'video').length;
+	let alerte = '';
+	if (R.aucune_video || !L.length) alerte = `<p class="message err"><b>Je n’ai pu regarder aucune vidéo sur ce sujet.</b> ${h(R.raison_aucune || R.raison_repli || '')} J’ai écrit l’histoire quand même, sans modèle à suivre.</p>`;
+	else if (!vues) alerte = `<p class="message err"><b>Je n’ai pas pu regarder ces vidéos, seulement lire leurs titres et leurs vues.</b> ${h(R.raison_repli || '')}</p>`;
+	else if (vues < L.length) alerte = `<p class="note">J’en ai regardé ${vues} sur ${L.length} ; pour les autres, je n’ai pu lire que le titre.</p>`;
+	return `<div class="bloc"><h2>Les vidéos que j’ai regardées <small>les plus vues sur ce sujet, avant d’écrire la tienne</small></h2>${alerte}${L.length ? `<ol class="regardees">${L.map((x) => `<li><span>${h(x.titre || 'Sans titre')}</span> <small>${h(vuesTxt(x.vues))} · ${x.lu === 'video' ? 'regardée' : 'titre seulement'}${x.url ? ` · <a href="${h(x.url)}" target="_blank" rel="noopener">Voir</a>` : ''}</small></li>`).join('')}</ol>` : ''}</div>`;
 }
 function faits(v) {
 	const F = v.faits; if (!F || (Array.isArray(F) && !F.length)) return '';
