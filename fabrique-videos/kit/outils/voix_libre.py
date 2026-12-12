@@ -545,10 +545,13 @@ class Cosy:
         """l'empreinte de chaque voix [(reference, texte)] : calculée une fois, gardée à côté de sa référence"""
         return self._demander({'preparer': [[str(r), t] for r, t in voix]}).get('prepares', 0)
 
+    graine = None   # 3.21 : une graine de départ (« Rejouer la première phrase ») : chaque morceau lu en prend une autre
+
     def dire(self, texte, reference, texte_reference, ton=None):
         import tempfile
         self.n += 1; f = pathlib.Path(tempfile.gettempdir()) / f'clap-cosy-{os.getpid()}-{self.n}.wav'
-        r = self._demander({'lire': texte, 'reference': str(reference), 'texte_reference': texte_reference, 'sortie': str(f), 'ton': ton})
+        r = self._demander({'lire': texte, 'reference': str(reference), 'texte_reference': texte_reference, 'sortie': str(f), 'ton': ton,
+                            **({'graine': self.graine + self.n} if self.graine is not None else {})})
         self.calcul += r.get('calcul_s') or 0
         w, sr = lire_wav(f)
         try: f.unlink()
@@ -1612,13 +1615,14 @@ def preparer_voix(compte, v, autre=False):
     return False
 
 
-def lire_morceaux(lecteur, lignes, refs, fiches, code, avance=None):
+def lire_morceaux(lecteur, lignes, refs, fiches, code, avance=None, graine=None):
     """lit chaque ligne (voix, texte, pause, ton) avec « cosy » (la voix qui joue le texte), « qwen » ou « secours » ; chaque
     morceau est réécouté et refait s'il manque des mots (avec Cosy, le dernier essai se lit sans ton : la phrase passe avant le
     jeu). Rend (morceaux et pauses, notes, reprises, fréquence, tons joués, temps de calcul)."""
     import numpy as np
     parts, notes, reprises, sr0, tons = [], [], 0, None, 0
     S = Secours() if lecteur == 'secours' else Cosy() if lecteur == 'cosy' else CosyModal() if lecteur == 'modal' else None
+    if graine is not None and lecteur == 'cosy': S.graine = int(graine)
     t0 = time.time()
     # 3.09 : chaque morceau est aussi réécouté pour le genre de sa voix (« la voix de l'homme se transforme en femme en plein milieu
     # et revient à la voix d'homme », première voix lue chez Modal) : un morceau qui sonne de l'autre genre est refait, le dernier

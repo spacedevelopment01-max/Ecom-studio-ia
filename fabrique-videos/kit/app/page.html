@@ -1333,6 +1333,7 @@ const A = {
 		const j = await poster('/api/supprimer-voix', {id}); if (!j.erreur) dire(j.message || 'C’est fait.'); },
 	reglerSon: async (b) => { const id = b.dataset.id, m = v_son(id, 'musique'), br = v_son(id, 'bruitages'), tous = !!val('son_tous_' + id, false);
 		const j = await poster('/api/regler-son', {video: id, musique: m, bruitages: br, tous}); if (!j.erreur) dire(j.message || 'Je remonte la vidéo avec ce son. Gratuit.'); },
+	rejouerPhrase: async (b) => { const r = !!b.dataset.restaurer, j = await poster('/api/rejouer-phrase', {video: b.dataset.id, restaurer: r}); if (!j.erreur) dire(r ? 'Je remets la voix d’avant, puis je remonte la vidéo. Gratuit.' : 'Je relis la première phrase avec la même voix, puis je remonte la vidéo. Gratuit.'); },
 	restaurerDebut: async (b) => { const j = await poster('/api/restaurer-debut', {video: b.dataset.id, n: Number(b.dataset.n)}); if (!j.erreur) dire(j.message || 'Ce montage est revenu.'); },
 	refaireDebut: async (b) => { const j = await demander('refaire_debut', {video: b.dataset.id, mode: b.dataset.mode}); if (j && !j.erreur) dire(b.dataset.mode === 'comparer' ? 'Je fais un autre début et je compare les deux, sans toucher à la voix. Gratuit.' : 'Je refais l’image du début, sans toucher à la voix. Gratuit.'); },
 	autreMusique: async (b) => { const id = b.dataset.id, j = await poster('/api/autre-musique', {video: id, ambiance: val('am_' + id, '') || null}); if (!j.erreur) dire('Je compose une autre musique pour cette vidéo, puis je la remonte. Gratuit.'); },
@@ -2086,7 +2087,7 @@ function sallePublier(v, titre) {
 	if (pastille(v)?.cls === 'pil') s += `<div class="message ok">Pilote est en marche : il va la publier à son créneau.</div>`;
 	const err = derniere(v, 'publier'); if (err?.statut === 'erreur') s += `<div class="message err">⚠ ${h(err.reponse)}</div>`;
 	s += blocControle(v);
-	s += blocDebut(v) + blocMusique(v) + blocChangerVoix(v);
+	s += blocDebut(v) + blocPhrase(v) + blocMusique(v) + blocChangerVoix(v);
 	if (v.style === 'sms' && v.sans_voix && !surTel()) s += `<div class="bloc"><h2>À lire, ou lue à deux voix ?</h2><p class="note">Cette conversation est à lire, sans voix. Je peux aussi la faire lire comme un petit sketch : une voix pour chaque personnage, choisie pour lui.${E.voix_gratuite ? ' Avec tes voix gratuites, rien à payer.' : ' La voix ElevenLabs se paie : je te donne le prix avant.'}</p><button type="button" class="btn btn-ligne btn-petit" data-a="plutotLue" data-id="${h(v.id)}" ${enCours().some((d) => d.type === 'message' && d.video === v.id) ? 'disabled' : ''}>Plutôt lue à deux voix</button></div>`;
 	s += `<div class="bloc"><h2>Les textes de publication <small>tu peux les retoucher ici${v.controle?.statut === 'ok' ? ' (le contrôleur les relira)' : ''}</small></h2>${textesPub(v, true)}${sonTiktok(v)}</div>`;
 	s += `<div class="bloc"><h2>Où publier</h2><div class="reseaux" id="reseaux_${h(v.id)}">${R.L.map((r) => `<label><input type="checkbox" value="${r}" ${r === 'facebook' && !R.auto ? '' : 'checked'}>${h(nomReseau(r))}</label>`).join('')}</div>
@@ -2126,6 +2127,19 @@ function blocDebut(v) {
 		<p class="note">La voix ne change jamais. Le meilleur montage reste gardé ; le contrôleur relit celui qui part.</p>`;
 	return s + '</div>';
 }
+/** 3.21 « La première phrase » : avec une voix gratuite, la relire seule (une autre prise, recollée sans que ça s'entende et sans
+ *  rien décaler), ou remettre la voix d'avant ; gratuit, la vidéo est remontée */
+function blocPhrase(v) {
+	const p = v.phrase_lecture; if (!p || p.partie) return '';
+	let s = `<div class="bloc"><h2>La première phrase</h2><p class="note">Elle ne sonne pas comme tu veux ? Je la fais relire par la même voix, seule, et je la recolle à sa place : la suite ne bouge pas. Gratuit.</p>`;
+	if (p.travail) s += `<div class="attente"><div class="spin"></div><span>Je relis la première phrase, puis je remonte la vidéo…</span>${barreAv(p.travail)}</div>`;
+	else {
+		if (p.erreur) s += `<div class="message craie">${h(p.erreur)}</div>`;
+		s += `<div class="rangee" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn btn-discret btn-petit" data-a="rejouerPhrase" data-id="${h(v.id)}" ${p.occupee ? 'disabled' : ''}>Rejouer la première phrase · gratuit</button>`
+			+ (p.avant ? `<button type="button" class="btn btn-ligne btn-petit" data-a="rejouerPhrase" data-restaurer="1" data-id="${h(v.id)}" ${p.occupee ? 'disabled' : ''}>Remettre la voix d’avant</button>` : '') + '</div>';
+	}
+	return s + '</div>';
+}
 /** la musique de la vidéo : l'écouter, et en demander une autre (composée tout de suite, gratuite, la vidéo est remontée) */
 function blocMusique(v) {
 	const m = v.musique_lecture; if (!m) return '';
@@ -2159,7 +2173,7 @@ function salleRevoir(v, titre) {
 	return `<div class="decision-tete"><span class="sur">À revoir</span>${titre}<p>${k.statut === 'erreur' ? 'Le contrôle n’a pas pu se faire.' : !graves.length ? 'Je n’ai pas pu finir son contrôle.' : `Le contrôleur a trouvé ${graves.length} problème${graves.length > 1 ? 's' : ''} que je n’ai pas su corriger seul.`} Elle ne partira pas toute seule tant que ce n’est pas réglé.</p></div>
 		<div class="controle rouge"><span class="tampon2">À REVOIR</span><ul>${k.resume ? `<li class="pb">${h(k.resume)}</li>` : ''}${graves.map((p) => `<li class="pb">${p.moment ? h(p.moment) + ' · ' : ''}${h(p.quoi)}</li>`).join('')}</ul></div>
 		<div class="rangee"><button type="button" class="btn btn-discret" data-a="recontroler" data-id="${h(v.id)}">Recontrôler</button><button type="button" class="btn btn-ligne" data-a="accepter" data-id="${h(v.id)}">Elle me va comme ça</button></div>
-		${blocDebut(v)}${blocMusique(v)}${blocChangerVoix(v)}${changement(v, 'Dis-moi ce que tu veux changer : je corrige, puis le contrôleur relit. Une nouvelle voix se paie toujours après ton accord.')}${storyboard(v)}`;
+		${blocDebut(v)}${blocPhrase(v)}${blocMusique(v)}${blocChangerVoix(v)}${changement(v, 'Dis-moi ce que tu veux changer : je corrige, puis le contrôleur relit. Une nouvelle voix se paie toujours après ton accord.')}${storyboard(v)}`;
 }
 /** 2.93 : une vidéo montée, pas encore partie, peut prendre une autre voix (3.05 : toutes les voix de la chaîne, ou une voix
  *  décrite pour elle ; une voix gratuite part aussitôt, une voix ElevenLabs attend « Je paie la voix » avec son prix) */
@@ -2250,7 +2264,7 @@ function salleTournage(v, titre) {
 	else if (!t && !attendMoteur && !arr && c >= 1 && c <= 2 && clapSansVoix(v)) s += `<div class="rangee"><button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Monter la vidéo maintenant (gratuit)</button></div>`;
 	else if (!t && !attendMoteur && !arr && c === 2) s += `<div class="rangee"><button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Reprendre le montage</button></div>`;
 	if (v.voix?.fichier || v.voix_disque) s += `<div class="bloc"><h2>La voix</h2>${v.voix_lecture ? `<audio controls preload="metadata" src="${fichier(v.voix_lecture.fichier)}?v=${h(v.voix_lecture.v)}"></audio>` : '<p class="note">Le fichier de la voix est en cours de préparation.</p>'}${v.voix?.controle ? `<p class="note">${h(v.voix.controle)}</p>` : ''}</div>`;
-	if (clapMontee(v)) s += blocDebut(v) + blocMusique(v) + blocChangerVoix(v);
+	if (clapMontee(v)) s += blocDebut(v) + blocPhrase(v) + blocMusique(v) + blocChangerVoix(v);
 	if (enControle(v)) s += `<div class="rangee"><button type="button" class="btn btn-ligne" data-a="arreterControle" data-id="${h(v.id)}">Arrêter le contrôle : elle me va comme ça</button></div>`;
 	if (clapMontee(v) && v.controle?.statut === 'correction') s += `<div class="controle attend"><span class="tampon2">EN COURS</span><ul>${(v.controle.problemes || []).filter((p) => p.gravite !== 'a_regarder').map((p) => `<li class="pb">${p.moment ? h(p.moment) + ' · ' : ''}${h(p.quoi)}</li>`).join('')}</ul></div>`;
 	return s + accroches(v, false) + storyboard(v) + faits(v) + changement(v, 'Je l’applique à cette vidéo, et je le retiens pour les suivantes si tu coches la case.');

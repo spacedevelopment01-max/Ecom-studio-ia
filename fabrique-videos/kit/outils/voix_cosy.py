@@ -161,8 +161,11 @@ class Lecteur:
             transformers.Qwen2ForCausalLM.from_pretrained = _fp
         self.sr = self.m.sample_rate; self.voix = {}
 
-    def lire(self, texte, reference, texte_reference, sortie, ton=None):
+    def lire(self, texte, reference, texte_reference, sortie, ton=None, graine=None):
         import torch, soundfile
+        # 3.21 (« Rejouer la première phrase ») : le modèle tire toujours la même suite au hasard depuis son chargement (graine 0) ;
+        # une graine donnée fait une autre prise de la même phrase
+        if graine is not None: torch.manual_seed(int(graine))
         cle = (reference, texte_reference)
         if cle not in self.voix:
             x = empreinte_valide(reference, texte_reference)
@@ -192,7 +195,7 @@ def serveur(dossier):
             d = json.loads(l)
             if 'preparer' in d: repondre({'ok': True, 'prepares': preparer(dossier, d['preparer'])}); continue
             if L is None: L = Lecteur(dossier)
-            t = time.time(); duree = L.lire(d['lire'], d['reference'], d['texte_reference'], d['sortie'], d.get('ton'))
+            t = time.time(); duree = L.lire(d['lire'], d['reference'], d['texte_reference'], d['sortie'], d.get('ton'), d.get('graine'))
             repondre({'ok': True, 'duree': duree, 'calcul_s': round(time.time() - t, 2)})
         except MemoryError:
             repondre({'ok': False, 'memoire': True, 'erreur': 'mémoire insuffisante'})

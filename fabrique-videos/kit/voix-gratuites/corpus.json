@@ -1,0 +1,16 @@
+{
+ "but": "Le petit corpus pour comparer les voix (3.21, audit de ChatGPT, partie 6) : les mêmes phrases lues par chaque voix ou chaque lecteur, mesurées de la même façon (outils/corpus_voix.py). Chaque phrase met à l'épreuve une difficulté qui revient dans les vidéos. Ne change jamais une phrase : les mesures d'avant ne se compareraient plus ; ajoute-en plutôt une nouvelle à la fin.",
+ "langue": "fr",
+ "phrases": [
+  {"id": "accroche", "epreuve": "une première phrase qui doit partir tout de suite, sans traîner", "texte": "Tu ne regarderas plus jamais ton réveil de la même façon."},
+  {"id": "question", "epreuve": "la voix qui monte sur une vraie question", "texte": "Et si je te disais que personne ne sait vraiment pourquoi ?"},
+  {"id": "nombres", "epreuve": "une date et des nombres écrits en lettres", "texte": "En mille neuf cent soixante-neuf, plus de six cents millions de personnes regardaient la même image."},
+  {"id": "noms", "epreuve": "des noms propres étrangers", "texte": "À Reykjavik, Gudrun et Sigurdur attendaient le bateau de Glasgow."},
+  {"id": "longue", "epreuve": "une longue phrase avec des virgules, qui garde son souffle", "texte": "Il a marché toute la nuit, sans lampe, sans carte, en suivant seulement le bruit de la rivière, jusqu'au petit matin."},
+  {"id": "suspense", "epreuve": "un silence écrit avec des points de suspension", "texte": "Il ouvre la porte… et là, plus rien."},
+  {"id": "exclamation", "epreuve": "l'élan d'une exclamation, sans crier", "texte": "Trois secondes plus tard, tout le stade était debout !"},
+  {"id": "liaisons", "epreuve": "des liaisons et des mots qui se ressemblent", "texte": "Les deux amis avaient un an d'écart, mais les mêmes idées en tête."},
+  {"id": "courte", "epreuve": "une phrase très courte qui claque", "texte": "Raté."},
+  {"id": "chuchote", "epreuve": "un ton demandé entre crochets (seule la voix qui joue le texte le suit)", "texte": "[whispers] Ne le répète à personne, mais la clé était sous le pot de fleurs."}
+ ]
+}

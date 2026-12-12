@@ -679,7 +679,7 @@ const FICHIER_DUREES = path.join(D, 'durees.json');
 const DUREES_DEFAUT = {nouvelle_video: 480, payer_voix: 660, 'payer_voix:gratuite': 900, monter: 540, corriger: 480, refaire_debut: 600, controle: 300, bande_annonce: 540,
 	images_reseaux: 480, creer_style: 420, creer_personnage: 150, voix_gratuites: 480, autres_idees: 200, tendances: 300, prolonger_programme: 300, refaire_programme: 1200, message: 120,
 	choisir_accroche: 180, compilation: 360, traduire: 720, verifier_kit: 240, extrait_voix: 60, dessiner_voix: 120, autres_voix: 90, lire_resultats: 120,
-	ajuster_horaires: 150, bilan_stats: 240, resultats: 90, autre_musique: 240,
+	ajuster_horaires: 150, bilan_stats: 240, resultats: 90, autre_musique: 240, rejouer_phrase: 420,
 	// 2.99 : la troupe en voix prêtes (Claude choisit 4 voix et les range), les voix prêtes demandées, la réparation du moteur
 	troupe_voix: 240, 'voix_gratuites:pretes': 150, reparation: 300, 'reparation:essai': 360};
 // les étapes reconnues, et le pourcentage déjà atteint quand elles commencent
@@ -714,7 +714,7 @@ const cleDuree = (t) => t.type === 'payer_voix' && voixGratuite(t.compte) ? (t.m
 const SECONDES_PALIER = {tres_courte: 20, courte: 28, moyenne: 60, longue: 105, min3: 150, min4: 210, min5: 270};
 const PART_VARIABLE = {nouvelle_video: 0.4, choisir_accroche: 0.4, payer_voix: 0.75, 'payer_voix:gratuite': 0.85, monter: 0.6, corriger: 0.5, controle: 0.5, traduire: 0.6};
 // les travaux faits surtout par l'ordinateur (voix, montage) : leur rythme n'est pas celui de l'écriture
-const RYTHME_CALCUL = new Set(['payer_voix', 'payer_voix:gratuite', 'monter', 'refaire_debut', 'corriger', 'controle', 'compilation', 'autre_musique', 'reparation', 'reparation:essai', 'verifier_kit']);
+const RYTHME_CALCUL = new Set(['payer_voix', 'payer_voix:gratuite', 'monter', 'refaire_debut', 'corriger', 'controle', 'compilation', 'autre_musique', 'rejouer_phrase', 'reparation', 'reparation:essai', 'verifier_kit']);
 const familleDuree = (cle) => RYTHME_CALCUL.has(cle) ? 'calcul' : 'ecriture';
 /** la durée (secondes) de la vidéo d'un travail : le palier demandé, sinon celui de la vidéo, sinon celui de la chaîne */
 function secondesVideo(t) {
@@ -1577,7 +1577,7 @@ const routes = {
 		for (const v of Object.values(e.videos || {})) {
 			if (!v.voix?.fichier) { const vd = voixSurDisque(c, v.id); if (vd) v.voix_disque = vd; }
 			if (v.voix?.fichier || v.voix_disque) v.voix_lecture = lectureVoix(c, v);
-			if (v.video?.fichier) { const m = musiqueDe(c, v); if (m) v.musique_lecture = m; const db = debutDe(c, v); if (db) v.debut_lecture = db; }
+			if (v.video?.fichier) { const m = musiqueDe(c, v); if (m) v.musique_lecture = m; const db = debutDe(c, v); if (db) v.debut_lecture = db; const ph = phraseDe(c, v); if (ph) v.phrase_lecture = ph; }
 		}
 		e.ambiances = ambiances();
 		e.personnage = json(path.join(dossier(c), 'personnage.json'), null);
@@ -1857,6 +1857,12 @@ const routes = {
 	async 'POST /api/autre-musique'(req, res) {
 		const {compte, video, ambiance} = await corpsJson(req).catch(() => ({}));
 		const c = compteDe(compte), x = autreMusique(c, video, ambiance);
+		envoyer(res, x.erreur ? 400 : 200, JSON.stringify(x));
+	},
+	// 3.21 « Rejouer la première phrase » / « Remettre la voix d'avant » (salle de montage) : voix gratuite seulement, sans Claude
+	async 'POST /api/rejouer-phrase'(req, res) {
+		const {compte, video, restaurer} = await corpsJson(req).catch(() => ({}));
+		const x = rejouerPhrase(compteDe(compte), String(video || ''), !!restaurer);
 		envoyer(res, x.erreur ? 400 : 200, JSON.stringify(x));
 	},
 	// 3.21 « Restaurer » (salle de montage, Le début) : remet un montage gardé, sans Claude, gratuit ; le contrôleur le relit
@@ -2364,6 +2370,52 @@ function reglerSon(c, id, musique, bruitages, tous) {
 	r.stdout.on('data', (x) => s2.push(x)); r.stderr.on('data', (x) => s2.push(x));
 	r.on('error', () => fini('python introuvable'));
 	r.on('close', (k) => fini(k ? Buffer.concat(s2).toString('utf8').slice(-400) : null));
+	return {ok: true};
+}
+/** 3.21 « Rejouer la première phrase » (audit, salle de montage) : la voix gratuite relit seulement la première phrase et la
+ *  recolle dans le silence qui la suit, à la même force et à la même durée (outils/rejouer_phrase.py) ; la vidéo est remontée,
+ *  sans Claude, gratuit. Jamais avec une voix ElevenLabs (ce serait payant). « Remettre la voix d'avant » la fait revenir. */
+function phraseDe(c, v) {
+	if (!idSur(v.id) || !v.video?.fichier) return null;
+	const dv = path.join(dossier(c), 'videos', v.id), info = json(path.join(dv, 'voix_libre.json'), null);
+	if (!info || info.moteur !== 'qwen' || info.lecteur === 'secours' || fs.existsSync(path.join(dv, 'dialogue.json'))
+		|| !fs.existsSync(path.join(dv, 'voix.mp3')) || !fs.existsSync(path.join(dv, 'texte_joue.txt'))) return null;
+	const x = {partie: !!(v.publiee || v.diffusion), occupee: videoOccupee(c, v.id), avant: fs.existsSync(path.join(dv, 'voix-avant-rejeu.mp3'))};
+	const r = json(path.join(dv, 'rejeu.json'), null); if (r && !r.restauree) x.dernier = {date: r.date, refusee: r.refusee || null};
+	const t = musiquesEnCours.get(`${c}/${v.id}`); if (t?.quoi === 'phrase') x.travail = avancementTemps(t.depuis, dureePrevue('rejouer_phrase'));
+	if (v.phrase_erreur) x.erreur = v.phrase_erreur;
+	return x;
+}
+function rejouerPhrase(c, id, restaurer) {
+	const v = lire(c).videos?.[id];
+	if (!v || !idSur(id)) return {erreur: 'Vidéo introuvable.'};
+	const ph = phraseDe(c, v);
+	if (!ph) return {erreur: 'Seule une voix gratuite se rejoue (avec une voix ElevenLabs, ce serait payant).'};
+	if (ph.partie) return {erreur: 'Cette vidéo est déjà partie : sa voix ne change plus.'};
+	if (restaurer && !ph.avant) return {erreur: 'Il n’y a pas de voix d’avant à remettre.'};
+	const cle = `${c}/${id}`; if (musiquesEnCours.has(cle)) return {erreur: 'Je remonte déjà cette vidéo.'};
+	if (majEnCours()) return {erreur: MAJ_OCCUPE};
+	if (videoOccupee(c, id)) return {erreur: 'Clap travaille sur cette vidéo en ce moment : attends qu’il ait fini.'};
+	const dv = path.join(dossier(c), 'videos', id), debut = Date.now();
+	musiquesEnCours.set(cle, {depuis: new Date().toISOString(), quoi: 'phrase'});
+	modifier(c, (e) => { if (e.videos?.[id]) delete e.videos[id].phrase_erreur; });
+	const fini = (erreur) => {
+		musiquesEnCours.delete(cle);
+		if (erreur) { journal('phrase rejouée : refus', c, id, erreur); modifier(c, (e) => { if (e.videos?.[id]) e.videos[id].phrase_erreur = erreur; }); }
+		else { if (!restaurer) noterDuree('rejouer_phrase', (Date.now() - debut) / 1000); journal(restaurer ? 'voix d’avant remise' : 'phrase rejouée', c, id); }
+	};
+	const s1 = []; const p = spawn(PY, [path.join(RACINE, 'outils', 'rejouer_phrase.py'), dv, ...(restaurer ? ['--restaurer'] : [])], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
+	p.stdout.on('data', (b) => s1.push(b)); p.stderr.on('data', (b) => s1.push(b));
+	p.on('error', () => fini('Je n’ai pas pu rejouer la phrase. Ta vidéo est restée comme avant.'));
+	p.on('close', (code) => {
+		// 2 à 6 : l'outil a refusé sans rien changer (ou a remis la voix d'avant) ; sa dernière ligne le dit simplement
+		const dit = Buffer.concat(s1).toString('utf8').trim().split('\n').pop() || '';
+		if (code) return fini(code >= 2 && code <= 6 && dit ? dit : 'Je n’ai pas pu rejouer la phrase. Ta vidéo est restée comme avant.');
+		const r = spawn(PY, [path.join(RACINE, 'outils', 'rendu.py'), dv], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE}); const s2 = [];
+		r.stdout.on('data', (b) => s2.push(b)); r.stderr.on('data', (b) => s2.push(b));
+		r.on('error', () => fini('Je n’ai pas pu remonter la vidéo.'));
+		r.on('close', (k) => fini(k ? 'La voix est prête, mais je n’ai pas pu remonter la vidéo : « Vérifier et réparer le moteur vidéo » (Coulisses › Aide), puis réessaie.' : null));
+	});
 	return {ok: true};
 }
 // ——— la voix gratuite (Qwen3-TTS, licence Apache 2.0 ; VoxCPM2 de 2.81 à 2.89, trop lent sur les ordinateurs sans grosse

@@ -71,7 +71,7 @@ point, ce qui est fait, ce qui l'est en partie et ce qui ne l'est pas.
 | 2 P1. Trois scènes d'ouverture, rendu court des finalistes | **Fait** (une seule comparée, la meilleure des deux nouvelles, pour un ordinateur modeste) |
 | 2 P1. Contrôle du début, l'ordre ne décide pas, le meilleur montage gardé | **Fait** |
 | 2 P1. Salle de montage : Refaire l'image, Comparer, Restaurer | **Fait** |
-| 2 P1. Salle de montage : « Rejouer la phrase » | **Pas fait.** Il faudrait refaire la voix de la seule première phrase et la recoller sans que ça s'entende. Avec la voix gratuite, je n'ai pas pu l'essayer ici (pas de modèle de voix sur cet ordinateur d'essai). Avec ElevenLabs, ce serait payant. |
+| 2 P1. Salle de montage : « Rejouer la phrase » | **Fait (12 décembre 2026), voix gratuite seulement.** Bloc « La première phrase » : « Rejouer la première phrase · gratuit » refait cette seule phrase avec le même lecteur que toute la voix et une graine neuve (sans elle, CosyVoice refaisait exactement la même prise), la ramène à sa durée (8 % au plus), à la même force, et la recolle dans le silence qui la suit ; la vidéo se remonte seule. Si la suite bouge de plus de 0,1 s à l'image, la voix d'avant revient d'elle-même. « Remettre la voix d’avant » annule. Essai réel : prise vraiment différente, suite décalée de 0,04 s. ElevenLabs n'est pas concerné (payant). |
 | 2 P2. Chiffres par réseau, J+3 puis J+7, chiffre absent laissé vide | **Fait** |
 | 2 P2. Moins de répétitions, objectif de la chaîne | **Fait** (diversité des 20 dernières vidéos, objectif dans Coulisses) |
 | 3. Fiche de chaque variante, trois angles par sujet | **Fait** (`debuts/<nom>/variante.json`) |
@@ -82,7 +82,7 @@ point, ce qui est fait, ce qui l'est en partie et ce qui ne l'est pas.
 | 6. Fenêtre d'images exacte, jamais au-delà de la fin | **Fait** |
 | 6. Ne jamais repayer une voix, plafond tenu avec plusieurs tâches | **Déjà là avant**, maintenant prouvé par un test |
 | 6. Dire ce qui quitte l'ordinateur, effacer les caches, exporter les réglages | **Pas fait** (seules les mesures de temps s'effacent : `temps.py --effacer`) |
-| 6. Petit corpus pour comparer les voix | **Pas fait** (pas de voix sur cet ordinateur d'essai) |
+| 6. Petit corpus pour comparer les voix | **Outil fait** (`outils/corpus_voix.py`, 10 phrases fixes dans `voix-gratuites/corpus.json`, chacune avec son épreuve : nombres, noms, liaisons, chuchoté…) : chaque voix les lit une fois, mesurée (mots bien dits, vitesse, genre, blanc du début, temps de calcul), et `--comparer` range les voix côte à côte avec leurs sons. [À compléter : premier passage sur quelques voix] |
 | 7. Fiche d'une observation, réseau par réseau | **Fait** : chiffres, âge, rendu, « estimé », et depuis le 12 décembre le numéro d'expérience, la paire et le groupe A/B dans chaque ligne (une vidéo ne compte que dans une seule paire) |
 | 7. Test humain (12 personnes) et pilote public (12 paires) | **Préparé, pas lancé** : il faut de vraies personnes et de vraies publications |
 | 8. Tests de non-régression | **Faits, sauf deux** : la vidéo identique au pixel près avec l'option éteinte (pas testée : elle ne touche pas au montage, c'est vérifié dans le code) et le redémarrage pendant un envoi (déjà protégé en 2.94, pas retesté) |

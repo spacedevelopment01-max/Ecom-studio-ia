@@ -554,6 +554,16 @@ bien tournée (`outils/juge_accroches.py` recalcule la note).
 Puis, pour chaque accroche, il donne 0, 0,5 ou 1 à chaque critère :
 1. **Claire** : comprise à la première écoute par un inconnu qui ne connaît ni la chaîne ni le sujet ; aucun mot d'initié,
    aucun « ça » ou « il » sans rien à quoi le rattacher, aucune devinette sur la phrase elle-même.
+   **Jamais une phrase qui semble fausse ou absurde à qui ne connaît pas la suite** (règle du propriétaire, 3.21 : « le
+   texte ne veut rien dire ») : une comparaison ou une affirmation qui contredit ce que tout le monde croit savoir, et dont
+   le sens ne vient qu'avec l'explication (une chose ancienne dite « plus jeune » qu'une autre, parce qu'on pense en secret à
+   une seule de ses versions), n'est pas un renversement, c'est une énigme : le spectateur entend une absurdité et passe. Le
+   renversement se dit en clair, avec ce qui le rend vrai dans la phrase même (quoi a changé, et quand). Le verrou ne la
+   contredit pas non plus (« Pourtant, … » qui semble dire l'inverse de la première phrase) : il ajoute une raison de rester.
+   **Écrite pour le spectateur le plus distrait** (règle du propriétaire, 3.21 : « adapte le texte à ceux qui ne
+   réfléchissent pas ») : quelqu'un de fatigué, qui fait défiler sans faire le moindre effort. Une seule idée, au premier
+   degré, avec les mots de tous les jours ; aucune tournure à décoder, aucun jeu entre deux sens, aucune chose sous-entendue.
+   S'il faut réfléchir une seule seconde pour comprendre la phrase, elle est ratée, même si elle est juste et bien trouvée.
    **Elle part d'une chose que tout le monde a vue ou vécue, ou d'un fait étonnant dit en clair** (règle du propriétaire,
    3.18 : « ça veut rien dire et c'est pas commun, je ne savais même pas que ça se tordait ») : une question sur un problème
    que seuls les connaisseurs ont déjà vu (« ton X fait Y ? » alors que la plupart des gens n'ont jamais vu X faire Y) vaut 0,
