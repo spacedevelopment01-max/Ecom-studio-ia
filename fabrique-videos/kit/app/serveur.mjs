@@ -1337,6 +1337,10 @@ function departAuHasard(e, v, t, hasard = Math.random) {
 	return new Date(L[Math.min(L.length - 1, Math.floor(hasard() * L.length))]);
 }
 const quandTxt = (d) => d.toLocaleString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'});
+// « les vidéos restent aux horaires, mais elles partent sur une plage horaire, sinon les clients ne vont pas comprendre » : le
+// client lit toujours l'heure de son programme, avec la plage où la vidéo part
+const hmTxt = (d) => `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
+const plageTxt = (k) => `${quandTxt(k)} (elle part entre ${hmTxt(new Date(k.getTime() - PLAGE_MN * 60000))} et ${hmTxt(new Date(k.getTime() + PLAGE_MN * 60000))})`;
 const NOM_RESEAU_ = {tiktok: 'TikTok', youtube: 'YouTube', instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads', x: 'X', bluesky: 'Bluesky', linkedin: 'LinkedIn'};
 const EXECUTEES = {
 	/** 3.16 : « Tout effacer et recommencer » : la réserve d'idées se vide (sauf celles déjà tournées ou en train de l'être) ;
@@ -1363,14 +1367,14 @@ const EXECUTEES = {
 			const dispo = auto ? [...new Set(pa.comptes.map((a) => (a.platform === 'tiktok_business' ? 'tiktok' : a.platform)))] : ['tiktok', 'youtube', 'instagram', 'facebook'];
 			const reseaux = (Array.isArray(d.reseaux) && d.reseaux.length ? d.reseaux.map(String) : dispo.filter((r) => auto || r !== 'facebook')).filter((r) => dispo.includes(r)).slice(0, 10);
 			if (!reseaux.length) throw new Error('Coche au moins un réseau.');
-			let t;
+			let t, k0;
 			if (d.moment === 'maintenant') t = new Date();
-			else { const k = creneauDe(e, v); v.publier = {jour: k.jour, heure: k.heure}; t = departAuHasard(e, v, k.t); }
+			else { const k = creneauDe(e, v); v.publier = {jour: k.jour, heure: k.heure}; k0 = k.t; t = departAuHasard(e, v, k.t); }
 			if (d.source !== 'pilote') delete v.pas_par_pilote;
-			v.diffusion = {quand: d.moment === 'maintenant' ? 'maintenant' : 'creneau', prevue: localIso(t), reseaux, mode: auto ? 'auto' : 'telephone', par: d.source === 'pilote' ? 'pilote' : 'toi', decide: new Date().toISOString()};
+			v.diffusion = {quand: d.moment === 'maintenant' ? 'maintenant' : 'creneau', prevue: localIso(t), ...(d.moment === 'maintenant' ? {} : {creneau: localIso(k0)}), reseaux, mode: auto ? 'auto' : 'telephone', par: d.source === 'pilote' ? 'pilote' : 'toi', decide: new Date().toISOString()};
 			const ou = reseaux.map((r) => NOM_RESEAU_[r] || r).join(', ');
-			if (auto) return d.moment === 'maintenant' ? `C’est parti : je l’envoie maintenant sur ${ou}.` : `Elle partira toute seule ${quandTxt(t)}, sur ${ou}.`;
-			return d.moment === 'maintenant' ? `Elle est prête sur ton téléphone : publie-la maintenant sur ${ou}.` : `Elle t’attend sur ton téléphone pour ${quandTxt(t)}, sur ${ou}. Je te préviens à l’heure.`;
+			if (auto) return d.moment === 'maintenant' ? `C’est parti : je l’envoie maintenant sur ${ou}.` : `Elle partira toute seule ${plageTxt(k0)}, sur ${ou}.`;
+			return d.moment === 'maintenant' ? `Elle est prête sur ton téléphone : publie-la maintenant sur ${ou}.` : `Elle t’attend sur ton téléphone pour ${plageTxt(k0)}, sur ${ou}. Je te préviens au moment où elle part.`;
 		});
 	},
 	/** glisser une vidéo du programme vers un autre créneau (échange avec ce qui s'y trouve) */
@@ -1389,7 +1393,7 @@ const EXECUTEES = {
 			if ([...a.videos, ...b.videos].some(parti)) throw new Error('Cette vidéo est déjà confiée au service de publication : elle ne bouge plus.');
 			if ((b.plan.length || b.videos.length) && moment(e, A.jour, A.heure).getTime() < Date.now()) throw new Error('L’autre vidéo ne peut pas prendre un créneau déjà passé.');
 			const poser = (it, s) => { it.plan.forEach((x) => { x.jour = s.jour; x.heure = s.heure; });
-				it.videos.forEach((v) => { v.publier = {jour: s.jour, heure: s.heure}; if (v.diffusion) v.diffusion.prevue = localIso(departAuHasard(e, v, moment(e, s.jour, s.heure))); }); };
+				it.videos.forEach((v) => { v.publier = {jour: s.jour, heure: s.heure}; if (v.diffusion) { const k = moment(e, s.jour, s.heure); v.diffusion.prevue = localIso(departAuHasard(e, v, k)); v.diffusion.creneau = localIso(k); } }); };
 			poser(a, B); poser(b, A);
 			const titre = a.videos[0]?.titre || a.plan[0]?.titre || 'La vidéo';
 			// 3.13 : c'est son choix, mais il le sait (rien n'est bloqué)

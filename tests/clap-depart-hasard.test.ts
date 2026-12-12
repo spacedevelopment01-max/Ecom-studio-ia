@@ -45,8 +45,29 @@ describe("le départ tiré au hasard autour de l'heure de la chaîne", () => {
   });
 
   it("« Je publie » et le déplacement dans la grille s'en servent, le programme garde l'heure, la page le dit", () => {
-    expect(S).toContain("v.publier = {jour: k.jour, heure: k.heure}; t = departAuHasard(e, v, k.t);");
-    expect(S).toContain("v.diffusion.prevue = localIso(departAuHasard(e, v, moment(e, s.jour, s.heure)))");
-    expect(P).toContain("Elle part à une minute tirée au hasard, jusqu’à 20 minutes avant ou après : jamais pile à la même heure chaque jour.");
+    expect(S).toContain("v.publier = {jour: k.jour, heure: k.heure}; k0 = k.t; t = departAuHasard(e, v, k.t);");
+    expect(S).toContain("...(d.moment === 'maintenant' ? {} : {creneau: localIso(k0)})");
+    expect(S).toContain("v.diffusion.prevue = localIso(departAuHasard(e, v, k)); v.diffusion.creneau = localIso(k);");
+    expect(S).toContain("`Elle partira toute seule ${plageTxt(k0)}, sur ${ou}.`");
+    expect(P).toContain("Son heure dans ton programme ne change pas. Elle part dans les 20 minutes autour, à une minute tirée au hasard (pour 18 h : entre 17 h 40 et 18 h 20)");
+    expect(P).toContain("Tes vidéos gardent ces heures. Chacune part dans les 20 minutes autour");
+  });
+
+  // « tu dois mettre que les vidéos restent aux horaires mais qu'elles partent sur une plage horaire, sinon les clients ne vont
+  // pas comprendre » : le client lit l'heure de son programme et la plage, jamais la minute tirée au hasard
+  it("la page montre l'heure du programme avec la plage de départ", () => {
+    const code = P.slice(P.indexOf("const quand = (iso) =>"), P.indexOf("const dateCourte"))
+      + P.slice(P.indexOf("function dateDuJour(jour)"), P.indexOf("const hmJoli"))
+      + P.slice(P.indexOf("const hmJoli"), P.indexOf("function quandDepart(v)"))
+      + P.slice(P.indexOf("function quandDepart(v)"), P.indexOf("\n}\n", P.indexOf("function quandDepart(v)")) + 3);
+    const demain = new Date(); demain.setDate(demain.getDate() + 1); const j = demain.toISOString().slice(0, 10);
+    const E = {plan_debut: j};
+    const qd = new Function("E", code + "return quandDepart;")(E);
+    const v = {publier: {jour: 1, heure: "18h00"}, diffusion: {quand: "creneau", prevue: `${j}T18:13:00`, creneau: `${j}T18:00:00`}};
+    expect(qd(v)).toBe("demain, 18 h 00 (elle part entre 17 h 40 et 18 h 20)");
+    const ancien = {publier: {jour: 1, heure: "18h00"}, diffusion: {quand: "creneau", prevue: `${j}T17:52:00`}};
+    expect(qd(ancien)).toBe("demain, 18 h 00 (elle part entre 17 h 40 et 18 h 20)");   // décidée avant, sans creneau : retrouvé
+    const maintenant = {diffusion: {quand: "maintenant", prevue: `${j}T09:07:00`}};
+    expect(qd(maintenant)).toBe("demain, 9 h 07");
   });
 });

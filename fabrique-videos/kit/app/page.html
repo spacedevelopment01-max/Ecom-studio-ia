@@ -1062,6 +1062,19 @@ const quand = (iso) => { const d = new Date(iso); if (isNaN(d)) return ''; const
 const dateCourte = (iso) => new Date(iso).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'});
 function dateDuJour(jour) { const d = new Date((E.plan_debut || new Date().toISOString().slice(0, 10)) + 'T12:00:00'); d.setDate(d.getDate() + Number(jour) - 1); return d; }
 function momentCreneau(jour, heure) { const d = dateDuJour(jour); const m = String(heure || '').match(/(\d{1,2})\D*(\d{0,2})/); if (m) d.setHours(Number(m[1]), Number(m[2] || 0), 0, 0); return d; }
+// 3.21 : la vidéo garde l'heure du programme, mais part à une minute tirée au hasard dans les 20 minutes autour (le serveur
+// pose diffusion.creneau) : le client lit toujours son heure, avec la plage de départ, jamais une minute qu'il ne reconnaît pas
+const PLAGE_DEPART = 20;
+function creneauDiffusion(v) {
+	const d = v?.diffusion; if (!d || d.quand === 'maintenant') return null;
+	const c = d.creneau ? new Date(d.creneau) : v.publier ? momentCreneau(v.publier.jour, v.publier.heure) : null;
+	return c && !isNaN(c) && Math.abs(new Date(d.prevue) - c) <= (PLAGE_DEPART + 1) * 60000 ? c : null;
+}
+const hmJoli = (d) => `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
+function quandDepart(v) {
+	const c = creneauDiffusion(v); if (!c) return quand(v?.diffusion?.prevue);
+	return `${quand(c.toISOString())} (elle part entre ${hmJoli(new Date(c - PLAGE_DEPART * 60000))} et ${hmJoli(new Date(+c + PLAGE_DEPART * 60000))})`;
+}
 const heureJolie = (x) => { const m = String(x || '').match(/(\d{1,2})\D*(\d{0,2})/); return m ? `${Number(m[1])} h ${String(m[2] || '0').padStart(2, '0')}` : String(x || ''); };
 /** l'état d'une carte, en une phrase */
 function etatTexte(v) {
@@ -1077,8 +1090,8 @@ function etatTexte(v) {
 		if (v.publiee) return {txt: 'Publiée ' + (quand(v.publiee).split(',')[0] || ''), cls: 'ok'};
 		const pa = v.publication_auto;
 		if (pa?.statut === 'erreur') return {txt: '⚠ ' + (pa.message || 'La publication a échoué'), cls: 'err'};
-		if (v.diffusion?.mode === 'auto') return {txt: 'Part toute seule ' + quand(v.diffusion.prevue), cls: 'ok'};
-		return {txt: 'À publier ' + quand(v.diffusion?.prevue) + ', sur ton téléphone', cls: 'ok'};
+		if (v.diffusion?.mode === 'auto') return {txt: 'Part toute seule ' + quandDepart(v), cls: 'ok'};
+		return {txt: 'À publier ' + quandDepart(v) + ', sur ton téléphone', cls: 'ok'};
 	}
 	if (c === 4) return {txt: 'Textes de publication à venir'};
 	if (c === 2) return {txt: 'Voix enregistrée'};
@@ -1793,7 +1806,7 @@ function semaine(L) {
 	const cr = E.credits, reste = cr?.limite ? Math.max(0, cr.limite - cr.utilises) : null;
 	const o = E.objectif, meilleur = o ? Math.max(0, ...Object.values(o.abonnes || {}).map(Number)) : 0;
 	return `<div class="panneau"><h2>Cette semaine</h2><div class="lignes">
-		<div class="ligne-k"><span>Prochaine diffusion</span><b>${venir ? `${h(quand(venir.diffusion.prevue))}<small>${h(venir.titre)}</small>` : prochainPlan ? `${h(quand(momentCreneau(prochainPlan.jour, prochainPlan.heure)))}<small>${h(prochainPlan.titre)} (prévue)</small>` : 'rien de prévu'}</b></div>
+		<div class="ligne-k"><span>Prochaine diffusion</span><b>${venir ? `${h(quandDepart(venir))}<small>${h(venir.titre)}</small>` : prochainPlan ? `${h(quand(momentCreneau(prochainPlan.jour, prochainPlan.heure)))}<small>${h(prochainPlan.titre)} (prévue)</small>` : 'rien de prévu'}</b></div>
 		<div class="ligne-k"><span>Publiées cette semaine</span><b>${publiees} vidéo${publiees > 1 ? 's' : ''}</b></div>
 		<div class="ligne-k"><span>Pilote</span><b>${E.offre !== 'pilote' ? 'dans Clap Pilote' : p.actif ? '<span style="color:var(--vert)">en marche</span>' : 'arrêté, tu décides'}</b></div>
 		${reste !== null ? `<div class="ligne-k"><span>Crédits de voix ElevenLabs</span><b>${fr(reste)} caractères<small>environ ${Math.floor(reste / 500)} vidéos courtes</small></b></div>` : ''}
@@ -2113,7 +2126,7 @@ function sallePublier(v, titre) {
 	const avant = memeStyleAvant(v);
 	s += `<p class="note">${ALTERNER} Tu restes libre de ton choix.</p>`;
 	if (avant) s += `<div class="message craie">Ta dernière vidéo, « ${h(avant.titre || avant.id)} », est du même style${nomStyle(v.style) ? ` (« ${h(nomStyle(v.style))} »)` : ''}. TikTok risque de montrer moins celle-ci : mieux vaut publier une vidéo d’un autre style entre les deux. C’est toi qui choisis.</div>`;
-	s += `<div class="decision"><div><div class="prix moyen">${h(cr ? quand(cr) : 'au prochain créneau libre')}</div><p class="det">Son créneau dans le programme. Elle part à une minute tirée au hasard, jusqu’à 20 minutes avant ou après : jamais pile à la même heure chaque jour. Publier ne coûte rien.</p></div>
+	s += `<div class="decision"><div><div class="prix moyen">${h(cr ? quand(cr) : 'au prochain créneau libre')}</div><p class="det">Son heure dans ton programme ne change pas. Elle part dans les 20 minutes autour, à une minute tirée au hasard (pour 18 h : entre 17 h 40 et 18 h 20) : jamais pile à la même heure chaque jour. Publier ne coûte rien.</p></div>
 		<div class="boutons"><button type="button" class="btn btn-craie" data-a="publier" data-quand="creneau" data-id="${h(v.id)}">Je publie à son créneau</button><button type="button" class="btn btn-ligne" data-a="publier" data-quand="maintenant" data-id="${h(v.id)}">Je publie maintenant</button></div></div>`;
 	s += `<div class="rangee"><a class="btn btn-ligne btn-petit" download href="${fichier(v.video.fichier)}">Télécharger la vidéo</a>${v.video.couverture ? `<a class="btn btn-ligne btn-petit" download href="${fichier(v.video.couverture)}">Télécharger la couverture</a>` : ''}</div>`;
 	return s + storyboard(v) + changement(v, 'Si une nouvelle voix est nécessaire, je te donne son prix avant.');
@@ -2321,10 +2334,10 @@ function salleDiffusee(v, titre) {
 	let etat;
 	if (v.publiee) etat = `Publiée le ${dateCourte(v.publiee)}.`;
 	else if (pa?.statut === 'erreur') etat = `L’envoi a échoué : ${h(pa.message || '')}`;
-	else if (pa?.statut === 'programmee') etat = `Programmée ${h(quand(pa.prevue))} sur ${h((pa.reseaux || []).map(nomReseau).join(', '))}.`;
+	else if (pa?.statut === 'programmee') etat = `Programmée ${h(creneauDiffusion(v) ? quandDepart(v) : quand(pa.prevue))} sur ${h((pa.reseaux || []).map(nomReseau).join(', '))}.`;
 	else if (pa?.statut === 'envoyee') etat = 'En cours d’envoi sur tes réseaux…';
-	else if (d?.mode === 'auto') etat = `Elle partira toute seule ${h(quand(d.prevue))}, sur ${h((d.reseaux || []).map(nomReseau).join(', '))}.`;
-	else if (d) etat = `Elle t’attend sur ton téléphone pour ${h(quand(d.prevue))}, sur ${h((d.reseaux || []).map(nomReseau).join(', '))}.`;
+	else if (d?.mode === 'auto') etat = `Elle partira toute seule ${h(quandDepart(v))}, sur ${h((d.reseaux || []).map(nomReseau).join(', '))}.`;
+	else if (d) etat = `Elle t’attend sur ton téléphone pour ${h(quandDepart(v))}, sur ${h((d.reseaux || []).map(nomReseau).join(', '))}.`;
 	let s = `<div class="decision-tete"><span class="sur">${v.publiee ? 'Diffusée' : 'Programmée'}</span>${titre}<p>${etat}${d?.par === 'pilote' ? ' Décidé par Pilote.' : ''}</p></div>`;
 	// ce qui la retient, et un créneau raté qui a été remplacé : jamais en silence
 	if (!v.publiee && !pa && v.attente_envoi) s += `<div class="message err"><b>Elle ne peut pas partir pour l’instant.</b> ${h(v.attente_envoi)}</div>`;
@@ -2423,7 +2436,7 @@ V.programme = () => {
 	if (G.caseVide) s += panneauCaseVide();
 	s += `<div class="coulisses"><div class="panneau"><h2>Pourquoi ces heures</h2>
 		${(H.heures || []).length ? `<div class="heures">${H.heures.map((x) => `<span>${h(heureJolie(x))}</span>`).join('')}${H.source ? `<span class="puce">${h(H.source)}</span>` : ''}</div>` : ''}
-		<p class="sous">${h(H.pourquoi || 'Je te donne tes heures en même temps que ton programme : des points de départ, à remplacer par les heures où tes abonnés sont là.')}</p>${carteHeuresAuto()}</div>
+		<p class="sous">${h(H.pourquoi || 'Je te donne tes heures en même temps que ton programme : des points de départ, à remplacer par les heures où tes abonnés sont là.')}</p><p class="note">Tes vidéos gardent ces heures. Chacune part dans les 20 minutes autour, à une minute tirée au hasard (pour 18 h : entre 17 h 40 et 18 h 20), pour ne jamais partir pile à la même heure chaque jour.</p>${carteHeuresAuto()}</div>
 		<div class="panneau"><h2>Tes heures à toi</h2><label class="ch">Choisis-les toi-même<input class="champ" data-g="mesheures" value="${h(val('mesheures', ''))}" placeholder="Par exemple : 7h30, 12h30, 19h"></label><button type="button" class="btn btn-discret btn-petit" data-a="mesHeures" style="justify-self:start">Garder mes heures</button>
 		<label class="ch">Ou dis-moi ce que disent tes statistiques<input class="champ" data-g="stats_txt" value="${h(val('stats_txt', ''))}" placeholder="Par exemple : mes spectateurs sont surtout là entre 19 h et 22 h"></label><div class="rangee"><button type="button" class="btn btn-discret btn-petit" data-a="ajusterHeures">Ajuste mes heures</button>${champCapture('', 'Envoyer une capture')}</div>${attente(['horaires', 'ajuster_horaires'])}</div>
 		<div class="panneau"><h2>Les rappels dans ton agenda</h2><p class="sous">Un rappel à l’heure de chaque vidéo du programme, même quand l’ordinateur est éteint.</p><a class="btn btn-ligne btn-petit" style="justify-self:start" href="/api/agenda.ics?compte=${encodeURIComponent(E.compte)}" download>Télécharger les rappels</a>
