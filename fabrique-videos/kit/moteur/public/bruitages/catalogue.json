@@ -9989,5 +9989,18 @@
    ]
   ],
   "egal": 3.587
+ },
+ {
+  "id": "des-tombent-1",
+  "fichier": "bruitages/des-tombent/des-tombent-1.mp3",
+  "categorie": "des-tombent",
+  "description": "des dés de fruit qui tombent ensemble sur la planche (la découpe satisfaisante)",
+  "duree": 1.67,
+  "source": "Freesound 656727 (dhallcomposer, CC0)",
+  "url": "https://freesound.org/people/dhallcomposer/sounds/656727/",
+  "entendu": "potatoes poured onto a table",
+  "choisi": "par le propriétaire à l'écoute, 12 décembre 2026 (« a »)",
+  "gain": 1.0230000019073486,
+  "egal": 3.469
  }
 ]

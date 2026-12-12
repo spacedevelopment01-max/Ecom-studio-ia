@@ -558,3 +558,4 @@ bruitages/ambiance/klaxons-bouchon-1.mp3 : https://freesound.org/people/itineran
 bruitages/train-roues/train-roues-1.mp3 : https://freesound.org/people/kyles/sounds/455775/ (kyles)
 bruitages/train-vapeur/train-vapeur-1.mp3 : https://freesound.org/people/relwin/sounds/686065/ (relwin)
 bruitages/ambiance/voiture-dedans-1.mp3 : https://freesound.org/people/ellanjellan/sounds/524829/ (ellanjellan)
+bruitages/des-tombent/des-tombent-1.mp3 : https://freesound.org/people/dhallcomposer/sounds/656727/ (dhallcomposer)

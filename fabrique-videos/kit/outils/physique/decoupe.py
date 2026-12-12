@@ -139,7 +139,8 @@ def repartir(suite, total_s):
 # ---------------- le son : de vrais enregistrements, jamais un bruit calculé ----------------
 # règle du propriétaire (12 décembre 2026 : « J'avais dit plus d'ancien bruitage d'avant, c'est vraiment pas beau niveau
 # oreille ») : le couteau est la vraie lame qu'il a choisie à l'écoute pour « Devine l'image en pixels » (« lame-tranche-1 »),
-# l'objet qui tombe sur la planche vient de la banque de bruitages (Freesound CC0) ; la chute des cubes est muette. Un son absent
+# l'objet qui tombe sur la planche et la chute des dés (« des-tombent-1 », des pommes de terre versées, choisi à l'écoute :
+# « a ») viennent de la banque de bruitages (Freesound CC0). Un son absent
 # de la banque (installation abîmée) reste muet : jamais l'ancien bruit calculé à sa place.
 from pixels import lire_lame, coup_de_lame  # noqa: E402
 

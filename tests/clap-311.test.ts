@@ -144,15 +144,16 @@ print(json.dumps([decoupe.PAS_MIN, min(R)]))`);
     expect(pas).toBeGreaterThanOrEqual(0.08);
     expect(mini).toBeGreaterThanOrEqual(pas - 1e-6);
   });
-  it("le son vient de la banque (la lame choisie par le propriétaire), jamais de l'ancien bruit calculé, et les cubes tombent sans bruit", () => {
+  it("le son vient de la banque (la lame choisie par le propriétaire), jamais de l'ancien bruit calculé, et la chute des dés est le vrai son choisi par le propriétaire (« a » : des pommes de terre versées)", () => {
     const s = lire("outils/physique/decoupe.py");
-    expect(s).toContain("LAME, CHOCS, DES = 'lame-tranche-1'");
-    // la chute des cubes reste muette (« C'est quoi ce son dégueulasse des cubes qui tombent ») : plus aucun petit choc par cube
+    expect(s).toContain("LAME, CHOCS, DES = 'lame-tranche-1', ('bois-choc-1', 'bois-choc-2', 'bois-choc-3'), 'des-tombent-1'");
+    expect(lire("moteur/public/bruitages/LICENCES.txt")).toContain("des-tombent-1.mp3 : https://freesound.org/people/dhallcomposer/sounds/656727/");
+    // jamais plus des centaines de petits chocs par cube (« C'est quoi ce son dégueulasse des cubes qui tombent ») : un seul enregistrement par chute
     for (const cube of ["crayon-tombe", "GRAIN", "grains"]) expect(s, cube).not.toContain(cube);
     expect(s).toContain("from pixels import lire_lame, coup_de_lame");
     for (const ancien of ["def coup(", "def bois(", "def choc(", "def grain(", "rng.standard_normal"]) expect(s, ancien).not.toContain(ancien);
     const C = JSON.parse(lire("moteur/public/bruitages/catalogue.json")) as { id: string; fichier: string }[];
-    for (const id of ["lame-tranche-1", "bois-choc-1", "bois-choc-2", "bois-choc-3"]) {
+    for (const id of ["lame-tranche-1", "bois-choc-1", "bois-choc-2", "bois-choc-3", "des-tombent-1"]) {
       const e = C.find((x) => x.id === id);
       expect(e, id).toBeTruthy();
       expect(fs.existsSync(path.join(KIT, "moteur/public", e!.fichier)), id).toBe(true);
