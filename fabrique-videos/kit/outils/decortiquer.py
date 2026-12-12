@@ -227,7 +227,12 @@ def transcrire(f):
         from faster_whisper import WhisperModel
         try: _whisper = WhisperModel('small', device='cpu', compute_type='int8', local_files_only=True)
         except Exception: _whisper = WhisperModel('small', device='cpu', compute_type='int8')
-    S, info = _whisper.transcribe(str(f), vad_filter=False)
+    # le son est lu par le FFmpeg de Clap, jamais par la transcription elle-même : avec le module de lecture récent (PyAV 15
+    # et plus), faster-whisper ne sait plus ouvrir un fichier (« unexpected keyword argument 'metadata_errors' »)
+    import numpy as np
+    brut = systeme.pcm16(['-i', str(f)], 16000)
+    if not brut: return [], None   # pas de piste son
+    S, info = _whisper.transcribe(np.frombuffer(brut, dtype=np.int16).astype(np.float32) / 32768, vad_filter=False)
     return [{'t': round(s.start, 1), 'fin': round(s.end, 1), 'texte': s.text.strip()} for s in S if s.text.strip()], getattr(info, 'language', None)
 
 LARGEUR, HAUTEUR, PAR_S = 36, 64, 8

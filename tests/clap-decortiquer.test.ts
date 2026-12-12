@@ -306,3 +306,20 @@ print(json.dumps([N.youtube('prise'), N.youtube('libreici'), N.tiktok('x')]))`],
     expect(r).toEqual(["pris", "libre", "inconnu"]);
   });
 });
+
+describe("La transcription des Shorts téléchargés (3.23)", () => {
+  // panne vue chez un client : « open() got an unexpected keyword argument 'metadata_errors' » (faster-whisper ne sait plus
+  // ouvrir un fichier avec le module de lecture récent) ; Clap lit lui-même le son et ne lui passe jamais un chemin
+  it("le son est lu par le FFmpeg de Clap, jamais un chemin de fichier donné à la transcription", () => {
+    const src = lire("outils/decortiquer.py");
+    const corps = src.slice(src.indexOf("def transcrire"), src.indexOf("LARGEUR, HAUTEUR"));
+    expect(corps).toMatch(/systeme\.pcm16\(\['-i', str\(f\)\], 16000\)/);
+    expect(corps).not.toMatch(/transcribe\(str\(f\)/);
+  });
+  it("une vidéo sans son ne fait pas tomber le décorticage", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-sans-son-"));
+    const f = path.join(d, "muet.mp4");
+    fs.writeFileSync(f, "");
+    expect(py(`D._whisper = object()\nprint(json.dumps(D.transcrire(sys.argv[1])))`, f)).toEqual([[], null]);
+  });
+});
