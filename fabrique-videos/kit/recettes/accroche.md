@@ -558,6 +558,9 @@ Puis, pour chaque accroche, il donne 0, 0,5 ou 1 à chaque critère :
    3.18 : « ça veut rien dire et c'est pas commun, je ne savais même pas que ça se tordait ») : une question sur un problème
    que seuls les connaisseurs ont déjà vu (« ton X fait Y ? » alors que la plupart des gens n'ont jamais vu X faire Y) vaut 0,
    même si chaque mot est simple. Dis alors le fait lui-même (« Une tulipe coupée continue de grandir dans ton vase. »).
+   **Un chiffre ou une durée dit à quoi il se rapporte, dans la phrase elle-même** (règle du propriétaire, 3.21 :
+   « c'est incompréhensible, 10 minutes de quoi ?? ») : « tu as dix minutes » sans dire pour quoi vaut 0, même si le verrou
+   le dit ensuite. Un juge qui écrit qu'il « faudra vite préciser » un mot de la phrase lui met 0 en clarté.
 2. **Concrète** : un nom, un chiffre, un lieu, un objet ou une action précise ; aucun adjectif à la place d'un fait.
 3. **Le plus fort d'abord** : la pépite est dans la phrase, ou promise sans être dévoilée ; aucune mise en place, aucune
    date ni contexte en premier.

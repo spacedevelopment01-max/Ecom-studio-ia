@@ -128,3 +128,32 @@ print(json.dumps([P, Q], ensure_ascii=False))`);
     } finally { fs.rmSync(D, { recursive: true, force: true }); }
   });
 });
+
+describe("12 décembre 2026 : le couteau fait vraiment chaque coupe comptée, avec de vrais sons", () => {
+  it("chaque coupe dure au moins 0,08 s (deux à trois images) à toutes les durées et pour tous les objets", () => {
+    const sortie = PY(`import sys, json, numpy as np; sys.path.insert(0, 'outils/physique'); import decoupe
+R = []
+for o in decoupe.OBJETS:
+  for p, (t, k) in decoupe.PALIERS.items():
+    for g in range(3):
+      S = decoupe.suite_manches(decoupe.OBJETS[o], k, np.random.default_rng(g), t)
+      dc = decoupe.repartir(S, t)
+      R.append(min(d / (3 * n) for d, n in zip(dc, S)))
+print(json.dumps([decoupe.PAS_MIN, min(R)]))`);
+    const [pas, mini] = JSON.parse(sortie.trim()) as number[];
+    expect(pas).toBeGreaterThanOrEqual(0.08);
+    expect(mini).toBeGreaterThanOrEqual(pas - 1e-6);
+  });
+  it("le son vient de la banque (la lame choisie par le propriétaire), jamais de l'ancien bruit calculé", () => {
+    const s = lire("outils/physique/decoupe.py");
+    expect(s).toContain("LAME, CHOCS, GRAIN = 'lame-tranche-1'");
+    expect(s).toContain("from pixels import lire_lame, coup_de_lame");
+    for (const ancien of ["def coup(", "def bois(", "def choc(", "def grain(", "rng.standard_normal"]) expect(s, ancien).not.toContain(ancien);
+    const C = JSON.parse(lire("moteur/public/bruitages/catalogue.json")) as { id: string; fichier: string }[];
+    for (const id of ["lame-tranche-1", "bois-choc-1", "bois-choc-2", "bois-choc-3", "crayon-tombe-1"]) {
+      const e = C.find((x) => x.id === id);
+      expect(e, id).toBeTruthy();
+      expect(fs.existsSync(path.join(KIT, "moteur/public", e!.fichier)), id).toBe(true);
+    }
+  });
+});

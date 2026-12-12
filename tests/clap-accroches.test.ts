@@ -200,6 +200,13 @@ describe("3.18 : une accroche part d'une chose que tout le monde connaît (« ç
     expect(lire("outils/juge_accroches.py")).toMatch(/seuls les connaisseurs connaissent .* vaut 0/);
     expect(lire("recettes/accroche.md")).toMatch(/Elle part d'une chose que tout le monde a vue ou vécue, ou d'un fait étonnant dit en clair/);
   });
+
+  it("3.21 : un chiffre ou une durée sans dire à quoi il se rapporte (« dix minutes de quoi ? ») vaut 0 en clarté", () => {
+    const j = lire("outils/juge_accroches.py");
+    expect(j).toMatch(/dont on ne sait pas, à la première écoute, à quoi il se rapporte vaut aussi 0 en clarté/);
+    expect(j).toMatch(/c'est qu'elle n'est pas claire : critère 1 = 0/);
+    expect(lire("recettes/accroche.md")).toMatch(/Un chiffre ou une durée dit à quoi il se rapporte, dans la phrase elle-même/);
+  });
 });
 
 describe("3.18 : l'image d'une accroche ne bloque plus quand l'atelier garde la vidéo d'une autre chaîne", () => {

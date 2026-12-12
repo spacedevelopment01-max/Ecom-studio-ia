@@ -11,7 +11,8 @@ s'effondre en petits cubes. Sans voix, gratuit, calculé sur l'ordinateur (numpy
            3 accroches de nouvelle_video. Le calcul se fait dans un sous-dossier jetable.
 
 Il écrit tout : medias/decoupe.json (l'objet, l'ambiance, les manches et leurs temps, l'accroche), voix_finale.wav (tout
-le son : le choc de l'objet sur la planche, chaque coup de couteau, la pluie des cubes, posés à l'échantillon près),
+le son : le choc de l'objet sur la planche, chaque coup de couteau, la pluie des cubes, posés à l'échantillon près, tous
+de vrais enregistrements de la banque de bruitages),
 plans.tsx (rien à écrire à la main), config.json (« sousTitres »: « aucun », « musique »: null), minutage.json sans mots,
 phrases.txt, physique.json, et note la graine dans le registre du compte (physique-faites.json).
 Les compteurs sont justes : le nombre de coupes et de cubes vient de la même grille que la 3D
@@ -43,6 +44,10 @@ DEBUT_COUPES, CHUTE, TENUE_FIN = 0.75, 0.55, 1.5
 # le tas reste ce temps-là à l'écran, puis l'objet suivant tombe : jamais d'attente (« le temps entre les découpes quand les
 # dés tombent, c'est beaucoup trop ») ; tout le reste du temps va aux coupes
 APRES = 0.4
+# 12 décembre 2026 (« le couteau ne va pas assez vite pour le nombre de coupes qu'il fait ») : chaque coupe comptée se voit,
+# au moins 0,08 s chacune (deux à trois images à 30 images par seconde, le rythme d'un chef qui coupe très vite) ; avant, la
+# dernière manche en faisait une toutes les 1,2 image, et le compteur allait plus vite que le couteau
+PAS_MIN = 0.08
 SONIE = -22.0   # la vidéo finie : bien plus bas que les vidéos parlées (-14), un bruit de couteau fort agresse l'oreille
 
 ACCROCHES = [
@@ -77,17 +82,29 @@ def nombre_cubes(obj, n):
     return int(len(grille(obj, n)))
 
 
-def suite_manches(obj, manches, rng):
-    """le nombre de coupes par axe à chaque manche : de 1 ou 2 jusqu'au plus grand qui reste sous CUBES_MAX, en croissant"""
+def suite_manches(obj, manches, rng, total_s=None):
+    """le nombre de coupes par axe à chaque manche : de 1 ou 2 jusqu'au plus grand qui reste sous CUBES_MAX, en croissant,
+    et jamais plus de coupes que le couteau n'a le temps d'en faire à l'image (PAS_MIN par coupe, sur la durée de la vidéo)"""
     plafond = 1
     while nombre_cubes(obj, plafond + 1) <= CUBES_MAX and plafond < N_MAX: plafond += 1
     haut = int(round(plafond * rng.uniform(0.82, 1.0)))
     bas = int(rng.choice([1, 2]))
-    S = []
-    for i in range(manches):
-        v = int(round(bas * (haut / bas) ** (i / max(1, manches - 1))))
-        S.append(max(v, S[-1] + 1) if S else v)
+
+    def suite(h):
+        S = []
+        for i in range(manches):
+            v = int(round(bas * (h / bas) ** (i / max(1, manches - 1))))
+            S.append(max(v, S[-1] + 1) if S else v)
+        return S
+    S = suite(haut)
+    while total_s is not None and haut > bas + manches and PAS_MIN * 3 * sum(S) > temps_des_coupes(S, total_s):
+        haut -= 1; S = suite(haut)
     return S
+
+
+def temps_des_coupes(suite, total_s):
+    """le temps qui reste aux coupes, une fois ôtés ce qui ne dépend pas d'elles et la fin"""
+    return total_s - TENUE_FIN - sum(fixe(n) for n in suite)
 
 
 def vague_de(n):
@@ -101,65 +118,54 @@ def fixe(n):
 
 
 def repartir(suite, total_s):
-    """le temps des coupes de chaque manche : tout le temps qui reste, plus pour les manches qui ont plus de coupes, mais
-    jamais plus lent que 0,4 s par coupe (les premières manches ne traînent pas)"""
-    reste = total_s - TENUE_FIN - sum(fixe(n) for n in suite)
-    poids = [(3 * n) ** 0.55 for n in suite]; lent = [0.4 * 3 * n for n in suite]
-    dc = [0.0] * len(suite); libres = list(range(len(suite)))
+    """le temps des coupes de chaque manche : au moins PAS_MIN par coupe (le couteau fait vraiment chaque coupe à l'image),
+    puis le temps qui reste, plus pour les manches qui ont plus de coupes, mais jamais plus lent que 0,4 s par coupe (les
+    premières manches ne traînent pas)"""
+    reste = temps_des_coupes(suite, total_s)
+    mins = [PAS_MIN * 3 * n for n in suite]
+    poids = [(3 * n) ** 0.55 for n in suite]; lent = [max(m, 0.4 * 3 * n) for m, n in zip(mins, suite)]
+    dc = list(mins); libres = list(range(len(suite)))
     while libres:
-        P = sum(poids[i] for i in libres); R = reste - sum(dc[i] for i in range(len(suite)) if i not in libres)
-        trop = [i for i in libres if R * poids[i] / P > lent[i]]
+        P = sum(poids[i] for i in libres); R = reste - sum(dc[i] for i in range(len(suite)) if i not in libres) - sum(mins[i] for i in libres)
+        R = max(0.0, R)
+        trop = [i for i in libres if mins[i] + R * poids[i] / P > lent[i]]
         if not trop:
-            for i in libres: dc[i] = R * poids[i] / P
+            for i in libres: dc[i] = mins[i] + R * poids[i] / P
             break
         for i in trop: dc[i] = lent[i]; libres.remove(i)
     return [round(max(0.25, d), 4) for d in dc]
 
 
-# ---------------- le son (bruit filtré, numpy seul) ----------------
-def bande(x, f1, f2):
-    return musique.filtre(x, f1, f2)
+# ---------------- le son : de vrais enregistrements, jamais un bruit calculé ----------------
+# règle du propriétaire (12 décembre 2026 : « J'avais dit plus d'ancien bruitage d'avant, c'est vraiment pas beau niveau
+# oreille ») : le couteau est la vraie lame qu'il a choisie à l'écoute pour « Devine l'image en pixels » (« lame-tranche-1 »),
+# l'objet qui tombe sur la planche et la pluie des cubes viennent de la banque de bruitages (Freesound CC0). Un son absent
+# de la banque (installation abîmée) reste muet : jamais l'ancien bruit calculé à sa place.
+from pixels import lire_lame, coup_de_lame  # noqa: E402
+
+KIT = pathlib.Path(__file__).resolve().parents[2]
+LAME, CHOCS, GRAIN = 'lame-tranche-1', ('bois-choc-1', 'bois-choc-2', 'bois-choc-3'), 'crayon-tombe-1'
 
 
-def env(n, tau):
-    return np.exp(-np.arange(n) / (tau * SR))
+def son_banque(ident):
+    """le vrai enregistrement « ident » de la banque de bruitages, lu de son attaque à sa fin (ou None s'il manque)"""
+    B = KIT / 'moteur' / 'public'
+    try: C = commun.json.loads((B / 'bruitages' / 'catalogue.json').read_text(encoding='utf-8'))
+    except Exception: return None
+    f = next((B / x['fichier'] for x in C if x.get('id') == ident), None)
+    return lire_lame(f) if f and f.exists() else None
 
 
-def coup(profil, rng):
-    """un coup de couteau : le craquement de la matière (couches qui cèdent), puis le bois de la planche"""
-    n = int(0.11 * SR)
-    if profil == 'craie':   # le savon : un grattement sec, fait de mille petits éclats
-        x = np.zeros(n)
-        for _ in range(60):
-            k = int(rng.uniform(0, 0.085) * SR); m = int(0.002 * SR)
-            x[k:k + m] += rng.standard_normal(m) * env(m, 0.0006) * rng.uniform(0.3, 1)
-        return bande(x, 2200, 8000) * 1.2
-    haut, bas = (1300, 5500) if profil == 'croquant' else (700, 4200)
-    x = bande(rng.standard_normal(n), haut, bas) * env(n, 0.014)
-    for _ in range(5 if profil == 'croquant' else 3):   # les couches qui cèdent
-        k = int(rng.uniform(0.002, 0.04) * SR); m = int(0.006 * SR)
-        x[k:k + m] += bande(rng.standard_normal(m), haut + 600, bas + 1500)[:m] * env(m, 0.0015) * 0.8
-    if profil == 'juteux':   # le jus : un petit bruit mouillé, plus grave
-        m = int(0.08 * SR); w = bande(rng.standard_normal(m), 300, 2200) * env(m, 0.02)
-        w *= 0.6 + 0.4 * np.sin(np.arange(m) / SR * 2 * math.pi * rng.uniform(35, 60))
-        x[:m] += w * 0.7
-    return x
+def raccourci(x, d):
+    """les d premières secondes d'un son, avec une fin douce (jamais un clic)"""
+    y = x[:max(1, int(d * SR))].copy(); f = min(len(y) // 3, int(0.02 * SR))
+    if f: y[-f:] *= np.linspace(1, 0, f)
+    return y
 
 
-def bois(rng):
-    n = int(0.06 * SR); t = np.arange(n) / SR
-    return np.sin(2 * math.pi * rng.uniform(190, 230) * t) * np.exp(-t / 0.018) * 0.55 + bande(rng.standard_normal(n), 400, 3000) * env(n, 0.004) * 0.3
-
-
-def choc(rng):
-    n = int(0.25 * SR); t = np.arange(n) / SR
-    return np.sin(2 * math.pi * 95 * t) * np.exp(-t / 0.05) + bande(rng.standard_normal(n), 200, 1500) * np.exp(-t / 0.02) * 0.4
-
-
-def grain(profil, rng):
-    n = int(0.014 * SR)
-    f1, f2 = {'croquant': (1600, 6500), 'juteux': (1000, 4800), 'craie': (2400, 8000)}[profil]
-    return bande(rng.standard_normal(n), f1, f2) * env(n, 0.0022)
+def plus_aigu(x, r):
+    """le même son joué r fois plus vite : plus court et plus aigu (un petit cube sonne plus haut qu'un gros)"""
+    return np.interp(np.arange(0, len(x) - 1, r), np.arange(len(x)), x)
 
 
 # ---------------- le calcul ----------------
@@ -176,7 +182,7 @@ def calculer(D, a, noter=True):
     obj = OBJETS[objet]
     palier = a.get('duree') if a.get('duree') in PALIERS else ('courte' if not a.get('duree') else 'moyenne')
     total_s, k = PALIERS[palier]
-    suite = suite_manches(obj, k, rng)
+    suite = suite_manches(obj, k, rng, total_s)
     manches, debut = [], 0.0
     for i, (n, dc) in enumerate(zip(suite, repartir(suite, total_s))):
         vague = vague_de(n); accord = round(DEBUT_COUPES + dc + 0.3, 4)
@@ -195,28 +201,35 @@ def calculer(D, a, noter=True):
     commun.ecrire_json(D / 'medias' / 'decoupe.json', scene, joli=True)
 
     # ---------- le son ----------
-    piste = musique.Piste(duree)
-    profil = obj['son']; A = obj['R'][0]
-    banque = {'coup': [coup(profil, rng) for _ in range(16)], 'bois': [bois(rng) for _ in range(8)], 'grain': [grain(profil, rng) for _ in range(32)]}
+    piste = musique.Piste(duree)      # l'objet qui tombe et la pluie des cubes, dans une pièce
+    couteau = musique.Piste(duree)    # le couteau reste sec, comme dans « Devine l'image en pixels »
+    lame = son_banque(LAME)
+    chocs = [c for c in (son_banque(i) for i in CHOCS) if c is not None]
+    grain0 = son_banque(GRAIN)
+    grains = [raccourci(plus_aigu(grain0, float(rng.uniform(1.3, 2.0))), 0.12) for _ in range(12)] if grain0 is not None else []
+    A = obj['R'][0]
     for m in manches:
         t0, n = m['debut'], m['n']
-        if t0 > 0: piste.poser(t0 + 0.42, choc(rng), gain=0.9)   # à la première manche, l'objet est déjà posé
-        total = 3 * n; force = 1.0 if total < 20 else 0.75 if total < 50 else 0.55
+        if t0 > 0 and chocs: piste.poser(t0 + 0.42, raccourci(chocs[int(rng.integers(len(chocs)))], 0.5), gain=0.5)   # à la première manche, l'objet est déjà posé
+        total = 3 * n; d = m['dc'] / total
+        gain = 0.4 if d > 0.25 else (0.25 if d > 0.1 else 0.15)   # jamais trop fort ; quand les coups se serrent, chacun plus doux
         for i in range(total):
             axe = 'x' if i < n else 'z' if i < 2 * n else 'y'
             R = obj['R'][{'x': 0, 'z': 2, 'y': 1}[axe]]; v = -R + 2 * R * (i % n + 1) / (n + 1)
-            d = m['dc'] / total; tc = DEBUT_COUPES + m['dc'] * i / total + d * 0.55
+            tc = DEBUT_COUPES + m['dc'] * i / total + d * 0.55
             pan = (v / R) * 0.5 if axe == 'x' else 0.0
-            piste.poser(t0 + max(DEBUT_COUPES + m['dc'] * i / total, tc - 0.07), banque['coup'][int(rng.integers(16))], gain=force * 0.8, pan=pan)
-            if axe != 'y': piste.poser(t0 + tc, banque['bois'][int(rng.integers(8))], gain=force * 0.7, pan=pan)
-        # la pluie des cubes : un grain par cube qui touche la planche (au plus 2 500 : au-delà, l'oreille n'entend qu'une averse)
-        xs = grille(obj, n)
-        garde = xs if len(xs) <= 2500 else rng.choice(xs, 2500, replace=False)
-        g = 0.9 if len(xs) < 40 else 0.5 if len(xs) < 400 else 0.22
-        for x in garde:
-            t = t0 + m['accord'] + m['vague'] * (x + A) / (2 * A) + rng.uniform(0, 0.08) + CHUTE * rng.uniform(0.85, 1.0)
-            piste.poser(t, banque['grain'][int(rng.integers(32))], gain=g * rng.uniform(0.5, 1.0), pan=float(x / A) * 0.6)
-    piste.reverb(1.2, 0.12, 7000)
+            if lame is not None: couteau.poser(t0 + max(DEBUT_COUPES + m['dc'] * i / total, tc - 0.07), coup_de_lame(rng, lame, d), gain=gain, pan=pan)
+        # la pluie des cubes : un vrai petit objet qui tombe, joué plus aigu, par cube qui touche la planche (au plus 400 :
+        # au-delà, l'oreille n'entend qu'une averse)
+        if grains:
+            xs = grille(obj, n)
+            garde = xs if len(xs) <= 400 else rng.choice(xs, 400, replace=False)
+            g = 0.35 if len(xs) < 40 else 0.2 if len(xs) < 400 else 0.1
+            for x in garde:
+                t = t0 + m['accord'] + m['vague'] * (x + A) / (2 * A) + rng.uniform(0, 0.08) + CHUTE * rng.uniform(0.85, 1.0)
+                piste.poser(t, grains[int(rng.integers(len(grains)))], gain=g * rng.uniform(0.5, 1.0), pan=float(x / A) * 0.6)
+    piste.reverb(0.6, 0.06, 7000)
+    piste.g += couteau.g; piste.d += couteau.d
     lufs = piste.ecrire(D / 'voix_finale.wav', lufs=SONIE, crete_db=-8.0)   # des coups secs : crêtes tenues basses
     couverture = der['debut'] + der['accord'] + der['vague'] * 0.45
     commun.preparer_sans_voix(D, duree, couverture=couverture, phrases=f'0.0\t{accroche}\n{duree - 2.2:.1f}\t{fin}\n')
