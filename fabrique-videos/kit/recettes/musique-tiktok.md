@@ -44,3 +44,6 @@ un son, et prépare une version de la vidéo **sans sa musique** sur laquelle on
   musique pour TikTok (la version avec musique reste pour YouTube et Instagram).
 - Avec la publication automatique (Clap Pilote), la vidéo part toute seule partout **sauf sur TikTok** ; à l'heure prévue,
   une alerte sur le téléphone (si les alertes sont activées) dit le son à ajouter et joint la vidéo.
+- Depuis 3.21, le client peut choisir, dans Coulisses › Diffusion, que TikTok la reçoive **en brouillon** : elle part alors
+  aussi sur TikTok, dans sa version sans musique, et attend dans son application qu'il ajoute le son et la publie lui-même.
+  Ce choix est le sien (`publication_auto.tiktok_brouillon`) : n'y touche jamais.

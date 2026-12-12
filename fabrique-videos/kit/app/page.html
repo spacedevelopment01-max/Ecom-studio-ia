@@ -1396,6 +1396,7 @@ const A = {
 		if (!(await confirmer({titre: 'Prendre ce compte pour cette chaîne ?', texte: `Il a été relié depuis « ${b.dataset.nom} ». Il publiera pour cette chaîne-ci, plus pour l’autre.`, oui: 'Oui, je le prends', non: 'Non'}))) return;
 		const j = await poster('/api/postforme/prendre', {id: b.dataset.id}); if (!j.erreur) { await chargerComptesF(); } },
 	cocherCompteF: (b) => { const s = G.choixF || new Set(); s.has(b.dataset.id) ? s.delete(b.dataset.id) : s.add(b.dataset.id); G.choixF = s; afficher(true); },
+	tiktokBrouillon: (b) => poster('/api/publication-auto/tiktok', {brouillon: b.dataset.v === 'oui'}),
 	publicationAuto: (b) => { const on = b.dataset.v === 'oui'; if (on && !val('pfm_accord', E.publication_auto?.actif)) return dire('Coche la case pour donner ton accord.', true); const L = comptesChoisis(); if (on && !L.length) return dire('Coche au moins un compte.', true); poster('/api/publication-auto', {actif: on, comptes: L}); },
 	pilotePlafond: async () => { const p = E.pilote || {}, plafond = val('pl_plafond', p.plafond_mois);
 		if (surTel() && !(await confirmer({titre: `Garder un plafond de ${euros(String(plafond).replace(',', '.'))} par mois ?`, texte: 'Pilote paiera les voix et publiera à ta place, jusqu’à ce plafond.', oui: 'Oui'}))) return;
@@ -2108,11 +2109,11 @@ function sallePublier(v, titre) {
 	if (v.style === 'sms' && v.sans_voix && !surTel()) s += `<div class="bloc"><h2>À lire, ou lue à deux voix ?</h2><p class="note">Cette conversation est à lire, sans voix. Je peux aussi la faire lire comme un petit sketch : une voix pour chaque personnage, choisie pour lui.${E.voix_gratuite ? ' Avec tes voix gratuites, rien à payer.' : ' La voix ElevenLabs se paie : je te donne le prix avant.'}</p><button type="button" class="btn btn-ligne btn-petit" data-a="plutotLue" data-id="${h(v.id)}" ${enCours().some((d) => d.type === 'message' && d.video === v.id) ? 'disabled' : ''}>Plutôt lue à deux voix</button></div>`;
 	s += `<div class="bloc"><h2>Les textes de publication <small>tu peux les retoucher ici${v.controle?.statut === 'ok' ? ' (le contrôleur les relira)' : ''}</small></h2>${textesPub(v, true)}${sonTiktok(v)}</div>`;
 	s += `<div class="bloc"><h2>Où publier</h2><div class="reseaux" id="reseaux_${h(v.id)}">${R.L.map((r) => `<label><input type="checkbox" value="${r}" ${r === 'facebook' && !R.auto ? '' : 'checked'}>${h(nomReseau(r))}</label>`).join('')}</div>
-		<p class="note">${R.auto ? 'Elle part toute seule sur ces réseaux, par ton service de publication.' : 'Elle t’attendra sur ton téléphone, avec ses textes à copier, et je te préviens à l’heure.'}${R.auto && v.son_tiktok ? ' Sur TikTok, je te laisse la publier toi-même avec le son conseillé si tu ne coches pas TikTok.' : ''}</p></div>`;
+		<p class="note">${R.auto ? 'Elle part toute seule sur ces réseaux, par ton service de publication.' : 'Elle t’attendra sur ton téléphone, avec ses textes à copier, et je te préviens à l’heure.'}${R.auto && R.L.includes('tiktok') && E.publication_auto?.tiktok_brouillon ? ` Sur TikTok, elle arrive en brouillon dans ton application : tu la publies d’un geste${v.son_tiktok ? ', après avoir ajouté le son conseillé' : ''}.` : R.auto && v.son_tiktok ? ' Sur TikTok, je te laisse la publier toi-même avec le son conseillé si tu ne coches pas TikTok.' : ''}</p></div>`;
 	const avant = memeStyleAvant(v);
 	s += `<p class="note">${ALTERNER} Tu restes libre de ton choix.</p>`;
 	if (avant) s += `<div class="message craie">Ta dernière vidéo, « ${h(avant.titre || avant.id)} », est du même style${nomStyle(v.style) ? ` (« ${h(nomStyle(v.style))} »)` : ''}. TikTok risque de montrer moins celle-ci : mieux vaut publier une vidéo d’un autre style entre les deux. C’est toi qui choisis.</div>`;
-	s += `<div class="decision"><div><div class="prix moyen">${h(cr ? quand(cr) : 'au prochain créneau libre')}</div><p class="det">Son créneau dans le programme. Publier ne coûte rien.</p></div>
+	s += `<div class="decision"><div><div class="prix moyen">${h(cr ? quand(cr) : 'au prochain créneau libre')}</div><p class="det">Son créneau dans le programme. Elle part à une minute tirée au hasard, jusqu’à 20 minutes avant ou après : jamais pile à la même heure chaque jour. Publier ne coûte rien.</p></div>
 		<div class="boutons"><button type="button" class="btn btn-craie" data-a="publier" data-quand="creneau" data-id="${h(v.id)}">Je publie à son créneau</button><button type="button" class="btn btn-ligne" data-a="publier" data-quand="maintenant" data-id="${h(v.id)}">Je publie maintenant</button></div></div>`;
 	s += `<div class="rangee"><a class="btn btn-ligne btn-petit" download href="${fichier(v.video.fichier)}">Télécharger la vidéo</a>${v.video.couverture ? `<a class="btn btn-ligne btn-petit" download href="${fichier(v.video.couverture)}">Télécharger la couverture</a>` : ''}</div>`;
 	return s + storyboard(v) + changement(v, 'Si une nouvelle voix est nécessaire, je te donne son prix avant.');
@@ -2332,7 +2333,9 @@ function salleDiffusee(v, titre) {
 	if (pa?.statut === 'publiee') {
 		// un réseau qui l'a refusée ne se cache plus dans la ligne verte : il est dit en rouge, avec le bouton pour la lui renvoyer
 		const R = pa.resultats || [], ok = R.filter((x) => x.ok), ko = R.filter((x) => !x.ok), noms = [...new Set(ko.map((x) => nomReseau(x.reseau)))].join(' et ');
-		if (ok.length) s += `<div class="message ok">Publiée par Clap : ${ok.map((x) => (x.lien ? `<a href="${h(x.lien)}" target="_blank" rel="noopener">${h(nomReseau(x.reseau))}</a>` : h(nomReseau(x.reseau))) + ' ✓').join(' · ')}</div>`;
+		const brouillon = (x) => pa.brouillon_tiktok && /^tiktok/.test(x.reseau);
+		if (ok.length) s += `<div class="message ok">Publiée par Clap : ${ok.map((x) => (x.lien && !brouillon(x) ? `<a href="${h(x.lien)}" target="_blank" rel="noopener">${h(nomReseau(x.reseau))}</a>` : h(nomReseau(x.reseau))) + (brouillon(x) ? ' en brouillon' : '') + ' ✓').join(' · ')}</div>`;
+		if (ok.some(brouillon)) s += `<div class="message craie"><b>Sur TikTok, elle t’attend en brouillon dans l’application.</b> Ouvre la notification de TikTok, ${v.son_tiktok ? 'ajoute le son conseillé, ' : ''}vérifie le texte et publie-la : elle n’est en ligne qu’après ton geste.</div>${v.son_tiktok ? sonTiktok(v) : ''}`;
 		if (ko.length) s += `<div class="message err"><b>${h(noms)} ne l’a pas reçue.</b> ${ko.filter((x) => x.message).map((x) => `${h(nomReseau(x.reseau))} a répondu (en anglais) : « ${h(x.message)} ».`).join(' ')}${pa.renvoi_erreur ? ` Le dernier renvoi a échoué : ${h(pa.renvoi_erreur)}` : ''}
 			<div class="rangee"><button type="button" class="btn btn-craie btn-petit" data-a="renvoyerEnvoi" data-id="${h(v.id)}">La renvoyer sur ${h(noms)}</button></div></div>`;
 	}
@@ -2560,16 +2563,16 @@ function etatCompil(c) {
 // ce que faisait l'ancienne page téléphone : les vidéos validées, à enregistrer, leurs textes à copier, « Je l'ai publiée »
 const pretesAPublier = () => videos().filter((v) => clapMontee(v) && v.publication && (valide(v) || v.publiee));
 // une vidéo que la publication automatique envoie toute seule : rien à faire pour lui (sauf un envoi raté, ou TikTok avec le son conseillé)
-const partSeule = (v) => !v.publiee && (v.diffusion?.mode === 'auto' || !!v.publication_auto) && v.publication_auto?.statut !== 'erreur' && !v.son_tiktok;
+const partSeule = (v) => !v.publiee && (v.diffusion?.mode === 'auto' || !!v.publication_auto) && v.publication_auto?.statut !== 'erreur' && !v.son_tiktok && !v.publication_auto?.brouillon_tiktok;
 const prevueTel = (v) => v.diffusion?.prevue || (creneauPrevu(v) ? creneauPrevu(v).toISOString() : null);
 const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const NOMS_TEXTES = [['titre', 'Titre (YouTube, TikTok)'], ['description', 'Description (YouTube)'], ['tiktok', 'Texte TikTok, Instagram et Facebook'], ['commentaire', 'Commentaire à épingler']];
 function carteAPublier(v) {
 	const p = v.publication || {}, q = prevueTel(v), auto = v.diffusion?.mode === 'auto', pa = v.publication_auto, rs = (v.diffusion?.reseaux || []).map(nomReseau).join(', ');
 	let etat;
-	if (v.publiee) etat = `<p class="quand-tel ok">Publiée le ${h(dateCourte(v.publiee))}</p>`;
+	if (v.publiee) etat = `<p class="quand-tel ok">Publiée le ${h(dateCourte(v.publiee))}${pa?.brouillon_tiktok ? '. Sur TikTok, elle t’attend en brouillon dans l’application : publie-la d’un geste' : ''}</p>`;
 	else if (pa?.statut === 'erreur') etat = '<p class="quand-tel rose">L’envoi automatique a échoué : publie-la à la main, ou réessaie depuis la salle de montage.</p>';
-	else if (auto) etat = `<p class="quand-tel ok">Part toute seule ${h(quand(q))} sur ${h(rs)}${v.son_tiktok ? '. Sur TikTok, publie-la toi-même avec le son conseillé' : ''}</p>`;
+	else if (auto) etat = `<p class="quand-tel ok">Part toute seule ${h(quand(q))} sur ${h(rs)}${pa?.brouillon_tiktok || (!pa && E.publication_auto?.tiktok_brouillon && (v.diffusion?.reseaux || []).includes('tiktok')) ? `. Sur TikTok, elle arrive en brouillon dans l’application : publie-la d’un geste${v.son_tiktok ? ', avec le son conseillé' : ''}` : v.son_tiktok ? '. Sur TikTok, publie-la toi-même avec le son conseillé' : ''}</p>`;
 	else if (v.diffusion) etat = `<p class="quand-tel">À publier ${h(quand(q))}, sur ${h(rs)}</p>`;
 	else etat = `<p class="quand-tel">Prête : publie-la quand tu veux${q ? ' (son créneau : ' + h(quand(q)) + ')' : ''}</p>`;
 	const textes = NOMS_TEXTES.filter(([k]) => p[k]).map(([k, n]) => `<div class="texte-tel"><div class="h"><span>${n}</span><button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="tp_${h(v.id)}_${k}">Copier</button></div><span id="tp_${h(v.id)}_${k}">${h(p[k])}</span></div>`).join('');
@@ -2584,7 +2587,7 @@ function carteAPublier(v) {
 		${textes || '<p class="note">Les textes de publication ne sont pas encore prêts.</p>'}
 		${v.publiee ? `${champCapture(v.id, 'Envoyer une capture de mes statistiques').replace('btn-petit', '')}<p class="note">Une capture des statistiques de la vidéo (vues, part regardée) : je lis les chiffres pour toi.</p>${attente(['lire_resultats'], v.id)}
 			${pa ? '' : `<button type="button" class="btn btn-ligne" data-a="publiee" data-v="non" data-id="${h(v.id)}">Je ne l’ai pas encore publiée</button>`}`
-			: auto && !v.son_tiktok && pa?.statut !== 'erreur' ? '' : `<button type="button" class="btn btn-craie" style="background:var(--vert);color:#06210f" data-a="publiee" data-id="${h(v.id)}">Je l’ai publiée</button>`}
+			: auto && !v.son_tiktok && !pa?.brouillon_tiktok && pa?.statut !== 'erreur' ? '' : `<button type="button" class="btn btn-craie" style="background:var(--vert);color:#06210f" data-a="publiee" data-id="${h(v.id)}">Je l’ai publiée</button>`}
 		<a class="btn btn-ligne" href="#montage/${encodeURIComponent(v.id)}">Ouvrir en salle de montage</a></div>`;
 }
 /** « Mets Clap sur ton écran d'accueil » : la marche à suivre pour iPhone et pour Android, masquée une fois installée */
@@ -3114,6 +3117,16 @@ function messageVues(Z) {
 	if (enAttente.length) return `<p class="message err">Ton compte ${h(enAttente.map(nomReseau).join(', '))} relié n’est pas encore pris par cette chaîne : clique « Enregistrer les changements », en bas.</p>`;
 	return `<p class="message err">Je n’arrive pas à lire les vues de ${h(M.map(nomReseau).join(', '))} : relie ce réseau de nouveau, puis clique « Enregistrer les changements ».</p>`;
 }
+/** 3.21 : sur TikTok, la vidéo part « publiée directement » ou « en brouillon dans ton TikTok » : le client choisit, avec l'explication */
+function choixTiktok(Z) {
+	const tt = (a) => /^tiktok/.test(a.platform);
+	if (!(Z.comptes || []).some(tt) && !(E.publication_auto?.comptes || []).some(tt)) return '';
+	const b = !!E.publication_auto?.tiktok_brouillon;
+	return `<div class="bloc"><h2>Sur TikTok, ta vidéo arrive…</h2><div class="sujets">
+		<button type="button" class="sujet" data-a="tiktokBrouillon" data-v="non" aria-pressed="${!b}"><span class="ic">🚀</span><span><b>Publiée directement</b><small>Elle part toute seule à son heure, comme sur tes autres réseaux. Quand je te conseille un son TikTok, je te la laisse publier toi-même : ce son ne s’ajoute que dans l’application.</small></span></button>
+		<button type="button" class="sujet" data-a="tiktokBrouillon" data-v="oui" aria-pressed="${b}"><span class="ic">📥</span><span><b>En brouillon dans ton TikTok</b><small>À son heure, elle arrive dans ton application TikTok, qui te prévient. Tu l’ouvres, tu ajoutes le son conseillé si tu veux, et tu la publies. Elle n’est en ligne qu’après ton geste.</small></span></button></div>
+		<p class="note">Seul TikTok sait garder une vidéo en brouillon : YouTube et Instagram la publient toujours directement. Si TikTok ne reprend pas le texte, il t’attend dans « À publier », prêt à copier.</p></div>`;
+}
 function publicationAuto() {
 	const pa = E.publication_auto || {}, ok = E.cle_postforme?.enregistree, Z = comptesF;
 	let s = `<div class="panneau"><h2>La publication automatique</h2><p class="sous">Tes vidéos décidées partent toutes seules sur tes réseaux, par Post for Me (un service qui ne fait que publier et qui a déjà l’accord des réseaux). Environ 10 $ par mois chez eux (leur site, novembre 2026), tous tes réseaux et toutes tes chaînes compris.</p>
@@ -3130,7 +3143,8 @@ function publicationAuto() {
 				${recapChaines(Z)}
 				<label class="cases"><label><input type="checkbox" data-g="pfm_accord" ${val('pfm_accord', !!pa.actif) ? 'checked' : ''}>J’autorise Clap à publier seul, en mon nom, mes vidéos validées par le contrôleur sur ces comptes, quand je dis « Je publie » (ou Pilote pour moi), avec leurs textes.</label></label>
 				<div class="rangee"><button type="button" class="btn btn-discret btn-petit" data-a="publicationAuto" data-v="oui">${pa.actif ? 'Enregistrer les changements' : 'Activer la publication automatique'}</button>${pa.actif ? '<button type="button" class="btn btn-ligne btn-petit" data-a="publicationAuto" data-v="non">L’arrêter</button>' : ''}</div>
-				${pa.actif ? `<p class="message ok">Activée sur ${h((pa.comptes || []).map((a) => nomReseau(a.platform)).join(', '))}.</p>` : ''}`;
+				${pa.actif ? `<p class="message ok">Activée sur ${h((pa.comptes || []).map((a) => nomReseau(a.platform)).join(', '))}.</p>` : ''}
+				${choixTiktok(Z)}`;
 		}
 	}
 	return s + '<p class="note">Sur TikTok, les vidéos portent la mention « contenu créé par IA ». Le commentaire épinglé se met à la main.</p></div>';

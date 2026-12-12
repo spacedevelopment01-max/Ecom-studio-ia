@@ -99,11 +99,14 @@ export function installer(ctx) {
 		const cle = clePFM(); if (!cle) throw new Error('Colle d’abord ta clé Post for Me (page « Publication auto »).');
 		const e = lire(c), v = e.videos?.[id], pa = e.publication_auto || {};
 		if (!v) throw new Error('Vidéo introuvable.');
-		// un son TikTok conseillé : il ne s'ajoute que dans l'appli TikTok, donc TikTok attend l'utilisateur (une alerte le prévient)
+		// un son TikTok conseillé : il ne s'ajoute que dans l'appli TikTok, donc TikTok attend l'utilisateur (une alerte le prévient).
+		// 3.21 : le client choisit, pour TikTok, « publiée directement » ou « en brouillon dans ton TikTok » (`tiktok_brouillon`) : en
+		// brouillon, elle part aussi chez TikTok, qui la garde dans l'application jusqu'à ce qu'il ajoute le son et la publie lui-même
+		const brouillonTT = !!pa.tiktok_brouillon;
 		const voulus = v.diffusion?.reseaux;   // les réseaux cochés au moment de « Je publie »
-		const comptesP = pa.service === 'postforme' ? sansDoublon(pa.comptes).filter((a) => RESEAUX_OK.has(a.platform) && !(v.son_tiktok && !manuel && /^tiktok/.test(a.platform))
+		const comptesP = pa.service === 'postforme' ? sansDoublon(pa.comptes).filter((a) => RESEAUX_OK.has(a.platform) && !(v.son_tiktok && !manuel && !brouillonTT && /^tiktok/.test(a.platform))
 			&& (seulement ? seulement.includes(norme(a.platform)) : (!Array.isArray(voulus) || voulus.includes(norme(a.platform))))) : [];
-		if (!comptesP.length && v.son_tiktok && !manuel) return {attente: 'tiktok'};   // seulement TikTok relié : l'utilisateur publie lui-même avec le son
+		if (!comptesP.length && v.son_tiktok && !manuel && !brouillonTT) return {attente: 'tiktok'};   // seulement TikTok relié : l'utilisateur publie lui-même avec le son
 		if (!comptesP.length) throw new Error('Choisis d’abord tes réseaux (page « Publication auto »).');
 		if (!v.video?.fichier || /brouillon/.test(v.video.fichier)) throw new Error('La vidéo n’est pas encore finie.');
 		if (!v.publication) throw new Error('Les textes de publication ne sont pas encore prêts.');
@@ -129,7 +132,7 @@ export function installer(ctx) {
 				const legende = String(P.tiktok || P.description || P.titre || v.titre || '');
 				const titre = String(P.titre || v.titre || '').slice(0, 100);
 				const duree = Number(json(path.join(dossier(c), 'videos', id, 'verification.json'), {}).duree) || 0;
-				const tiktok = {caption: legende.slice(0, 2200), title: titre, privacy_status: 'public', allow_comment: true, allow_duet: true, allow_stitch: true, is_ai_generated: true};
+				const tiktok = {caption: legende.slice(0, 2200), title: titre, privacy_status: 'public', allow_comment: true, allow_duet: true, allow_stitch: true, is_ai_generated: true, is_draft: brouillonTT};
 				// la couverture choisie par Clap (l'image la plus forte, `couverture` de config.json, celle de couverture.jpg) : sans
 				// elle, chaque réseau prenait la première image venue (vu le 3 décembre 2026)
 				const couv = couvertureMs(path.join(path.dirname(f), 'config.json'), duree);
@@ -137,6 +140,16 @@ export function installer(ctx) {
 				// programmée est partie sur YouTube et Instagram mais pas sur TikTok (3 décembre 2026). Champ `media` de la
 				// configuration TikTok de Post for Me (il remplace celui de la publication, pour TikTok seulement).
 				tiktok.media = [{url: j.media_url}];
+				// en brouillon, avec un son TikTok conseillé : TikTok reçoit la version sans musique, pour que le son s'ajoute dans
+				// l'application sans se mêler à la musique de Clap
+				const fTT = v.video.tiktok ? path.join(dossier(c), v.video.tiktok) : null;
+				if (brouillonTT && v.son_tiktok && fTT && fs.existsSync(fTT) && comptesP.some((a) => /^tiktok/.test(a.platform))) {
+					const u = await pfm('/v1/media/create-upload-url', {method: 'POST'});
+					if (!u.r.ok || !u.j.upload_url || !u.j.media_url) throw new Error(messagePFM(u.r, u.j));
+					const put2 = await fetch(u.j.upload_url, {method: 'PUT', headers: {'Content-Type': 'video/mp4'}, body: fs.readFileSync(fTT), signal: AbortSignal.timeout(20 * 60000)});
+					if (!put2.ok) throw new Error('L’envoi de la vidéo vers Post for Me a échoué : vérifie ta connexion à Internet, puis réessaie.');
+					tiktok.media = [{url: u.j.media_url}];
+				}
 				// l'envoi du fichier peut durer : si l'heure prévue est passée entre-temps, elle part tout de suite (Post for Me refuse une
 				// heure passée)
 				futur = !!(prevue && new Date(prevue).getTime() > Date.now() + 60000);
@@ -156,7 +169,8 @@ export function installer(ctx) {
 			etat = {statut: futur ? 'programmee' : 'envoyee', post_id: post.id || null, prevue: futur ? prevue : null, ref,
 				reseaux: [...new Set([...garde.map((x) => x.reseau), ...comptesP.map((a) => a.platform)])],
 				comptes: [...(avant?.comptes || []).filter((a) => !seulement.includes(norme(a.platform))), ...comptesP],
-				resultats: [], ...(avant ? {precedents: garde} : {}), quand, essais: essai, manuel, message: ''};
+				resultats: [], ...(avant ? {precedents: garde} : {}), quand, essais: essai, manuel, message: '',
+				...(brouillonTT && comptesP.some((a) => /^tiktok/.test(a.platform)) ? {brouillon_tiktok: true} : {})};
 		} catch (err) {
 			const message = String(err.name === 'TimeoutError' ? 'Post for Me met trop longtemps à répondre : réessaie dans un moment.' : err.message || err);
 			// un renvoi raté ne fait pas oublier les réseaux où elle est déjà publiée
@@ -310,6 +324,8 @@ export function installer(ctx) {
 				const par = {}, erreurs = {};
 				for (const a0 of p.comptes) {
 					const fait = (p.resultats || []).find((x) => x.ok && x.reseau === a0.platform); if (!fait) continue;
+					// un brouillon TikTok : c'est le client qui la publie, et le flux du compte rendrait les chiffres d'une autre vidéo
+					if (p.brouillon_tiktok && /^tiktok/.test(a0.platform)) continue;
 					const pid = fait.post_id || p.post_id;   // après un renvoi, chaque réseau a sa propre publication chez Post for Me
 					const courant = actuels.some((x) => String(x.id) === String(a0.id));
 					const essais = courant ? [a0] : [a0, ...actuels.filter((x) => norme(x.platform) === norme(a0.platform))];
@@ -497,6 +513,13 @@ export function installer(ctx) {
 		// l'étiquette de la chaîne sur chaque compte coché (pour qu'il se range tout seul ici, même après une reconnexion)
 		for (const a of r.comptes || []) pfm(`/v1/social-accounts/${encodeURIComponent(a.id)}`, {method: 'PATCH', corps: {external_id: ETIQUETTE(c)}, delai: 15000}).catch(() => {});
 		envoyer(res, 200, JSON.stringify(r));
+	},
+	// 3.21 : TikTok « publiée directement » ou « en brouillon dans ton TikTok » : le choix du client, pour cette chaîne
+	async 'POST /api/publication-auto/tiktok'(req, res) {
+		const {compte, brouillon} = await corpsJson(req); const c = compteDe(compte);
+		const r = modifier(c, (e) => { e.publication_auto = {...(e.publication_auto || {}), tiktok_brouillon: brouillon === true}; return e.publication_auto; });
+		journal('tiktok_brouillon', c, '', r.tiktok_brouillon ? 'brouillon' : 'publiee', '');
+		envoyer(res, 200, JSON.stringify({ok: true, tiktok_brouillon: r.tiktok_brouillon}));
 	},
 	// « Ne plus la publier » : une vidéo programmée revient « À publier ». Programmée chez Post for Me, elle y est supprimée
 	// d'abord (jamais deux minutes avant son départ, ni une fois partie) ; Pilote ne la reprogramme plus tout seul.

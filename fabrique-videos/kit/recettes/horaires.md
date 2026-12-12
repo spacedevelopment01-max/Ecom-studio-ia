@@ -5,6 +5,9 @@
   regardent jusqu'au bout : **la vidéo compte plus que l'heure**. L'heure aide surtout au démarrage.
 - Les premières heures sont des **points de départ**. Les vraies bonnes heures sont celles de *ses* abonnés : on les
   remplace dès qu'il a ses statistiques (au bout d'environ 2 semaines ou 10 vidéos).
+- Depuis 3.21, une vidéo ne part jamais pile à l'heure de la chaîne : Clap tire son départ au hasard jusqu'à 20 minutes
+  avant ou après (jamais à la même minute qu'une vidéo voisine). Écris toujours les heures de la chaîne telles quelles
+  (« 18h30 ») : c'est le serveur qui fait la plage.
 
 ## Points de départ (France et pays francophones d'Europe ; adapter au fuseau de son public)
 Les moments où les gens ont leur téléphone en main et du temps libre :

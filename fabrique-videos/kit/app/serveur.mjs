@@ -1321,6 +1321,21 @@ function creneauDe(e, v) {
 	}
 	const t = new Date(Date.now() + 3600e3); return {jour: j0, heure: heureTxt(t.getHours() * 60 + t.getMinutes()), t};
 }
+/** 3.21 (demande du propriétaire, 12 décembre 2026 : « garder une plage horaire sur l'horaire de base et publier aléatoirement
+ *  dans cette plage ») : une vidéo ne part jamais pile à l'heure de la chaîne. Son départ est tiré au hasard jusqu'à PLAGE_MN
+ *  minutes avant ou après, jamais à la même minute qu'un autre départ de la veille, du jour ou du lendemain, jamais dans moins
+ *  de 5 minutes. `publier.heure` garde l'heure de la chaîne (le programme) ; seul le départ (`diffusion.prevue`) bouge. */
+const PLAGE_MN = 20;
+function departAuHasard(e, v, t, hasard = Math.random) {
+	const base = new Date(t); base.setSeconds(0, 0);
+	const tot = Date.now() + 5 * 60000, minute = (x) => { const d = new Date(x); return d.getHours() * 60 + d.getMinutes(); };
+	const pris = new Set(Object.values(e.videos || {}).filter((w) => w.id !== v.id && (w.diffusion?.prevue || w.publiee))
+		.map((w) => new Date(w.diffusion?.prevue || w.publiee).getTime()).filter((x) => Math.abs(x - base.getTime()) < 36 * 3600e3).map(minute));
+	const L = [];
+	for (let k = -PLAGE_MN; k <= PLAGE_MN; k++) { const x = base.getTime() + k * 60000; if (x >= tot && !pris.has(minute(x))) L.push(x); }
+	if (!L.length) return base.getTime() >= tot ? base : new Date(Math.ceil(tot / 60000) * 60000);
+	return new Date(L[Math.min(L.length - 1, Math.floor(hasard() * L.length))]);
+}
 const quandTxt = (d) => d.toLocaleString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'});
 const NOM_RESEAU_ = {tiktok: 'TikTok', youtube: 'YouTube', instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads', x: 'X', bluesky: 'Bluesky', linkedin: 'LinkedIn'};
 const EXECUTEES = {
@@ -1350,7 +1365,7 @@ const EXECUTEES = {
 			if (!reseaux.length) throw new Error('Coche au moins un réseau.');
 			let t;
 			if (d.moment === 'maintenant') t = new Date();
-			else { const k = creneauDe(e, v); v.publier = {jour: k.jour, heure: k.heure}; t = k.t; }
+			else { const k = creneauDe(e, v); v.publier = {jour: k.jour, heure: k.heure}; t = departAuHasard(e, v, k.t); }
 			if (d.source !== 'pilote') delete v.pas_par_pilote;
 			v.diffusion = {quand: d.moment === 'maintenant' ? 'maintenant' : 'creneau', prevue: localIso(t), reseaux, mode: auto ? 'auto' : 'telephone', par: d.source === 'pilote' ? 'pilote' : 'toi', decide: new Date().toISOString()};
 			const ou = reseaux.map((r) => NOM_RESEAU_[r] || r).join(', ');
@@ -1374,7 +1389,7 @@ const EXECUTEES = {
 			if ([...a.videos, ...b.videos].some(parti)) throw new Error('Cette vidéo est déjà confiée au service de publication : elle ne bouge plus.');
 			if ((b.plan.length || b.videos.length) && moment(e, A.jour, A.heure).getTime() < Date.now()) throw new Error('L’autre vidéo ne peut pas prendre un créneau déjà passé.');
 			const poser = (it, s) => { it.plan.forEach((x) => { x.jour = s.jour; x.heure = s.heure; });
-				it.videos.forEach((v) => { v.publier = {jour: s.jour, heure: s.heure}; if (v.diffusion) v.diffusion.prevue = localIso(moment(e, s.jour, s.heure)); }); };
+				it.videos.forEach((v) => { v.publier = {jour: s.jour, heure: s.heure}; if (v.diffusion) v.diffusion.prevue = localIso(departAuHasard(e, v, moment(e, s.jour, s.heure))); }); };
 			poser(a, B); poser(b, A);
 			const titre = a.videos[0]?.titre || a.plan[0]?.titre || 'La vidéo';
 			// 3.13 : c'est son choix, mais il le sait (rien n'est bloqué)
