@@ -250,3 +250,59 @@ describe("Le contrôle : décortiqué en entier, sinon refusé", () => {
     expect(lire("CLAUDE.md")).toMatch(/décortique les 5 Shorts les plus vus sur cette histoire/);
   });
 });
+
+describe("Le mode conforme aux conditions de YouTube (3.21) : rien n'est téléchargé ni lu sur ses pages", () => {
+  const interdit = `D.chercher = lambda q: (_ for _ in ()).throw(AssertionError('page de YouTube lue'))
+D.telecharger = lambda url, w: (_ for _ in ()).throw(AssertionError('vidéo téléchargée'))
+`;
+  it("lit la durée de l'interface officielle (« PT1M5S »)", () => {
+    expect(py(`print(json.dumps([D.duree_iso(x) for x in ['PT1M5S', 'PT45S', 'PT2H', 'P1DT1S', 'rien', None]]))`)).toEqual([65, 45, 7200, 1, null, null]);
+  });
+  it("avec une clé : l'interface officielle donne les Shorts, leurs vues et leur durée ; rien n'est téléchargé", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-conforme-"));
+    const code = `import pathlib
+base = pathlib.Path(sys.argv[1]); D.comptes.dossier = lambda c=None: base
+${interdit}D.DM.cle_youtube = lambda: 'cle-factice'
+appels = []
+def appeler(url, cle):
+    appels.append(url); assert 'cle-factice' not in url
+    if '/search?' in url: return {'items': [{'id': {'videoId': 'AAAAAAAAAAA'}}, {'id': {'videoId': 'BBBBBBBBBBB'}}, {'id': {'kind': 'chaine'}}]}
+    return {'items': [{'id': 'AAAAAAAAAAA', 'snippet': {'title': 'Le Golden State Killer arrêté'}, 'statistics': {'viewCount': '1200000'}, 'contentDetails': {'duration': 'PT58S'}},
+                      {'id': 'BBBBBBBBBBB', 'snippet': {'title': 'Golden State Killer : la longue'}, 'statistics': {'viewCount': '9000000'}, 'contentDetails': {'duration': 'PT12M'}}]}
+D.DM.appeler = appeler
+s = D.decortiquer('essai', 'Golden State Killer', dire=lambda *a: None, sans_telechargement=True)
+print(json.dumps({'conforme': s['conforme'], 'repli': s['repli'], 'raison': s['raison_repli'], 'aucune': s['aucune_video'],
+  'videos': [[v['url'], v['vues'], v['duree'], v['lu']] for v in s['videos']], 'short': 'videoDuration=short' in appels[0]}))`;
+    const r = py(code, d);
+    expect(r.conforme).toBe(true);
+    expect(r.short).toBe(true);
+    expect(r.videos).toEqual([["https://www.youtube.com/shorts/AAAAAAAAAAA", 1200000, 58, "titre"]]);   // la vidéo de 12 min est écartée
+    expect(r.repli).toBe(true);
+    expect(r.raison).toMatch(/mode conforme aux conditions de YouTube/);
+    expect(r.aucune).toBe(false);
+  });
+  it("sans clé : seulement les liens de la carte de la demande, jamais la page de YouTube", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-conforme-"));
+    fs.writeFileSync(path.join(d, "demande.json"), JSON.stringify({ sujets: [{ sujet: "Golden State Killer", liens: [{ url: "https://www.youtube.com/shorts/CD_2ECusdRc", vues: 289000 }] }] }));
+    const code = `import pathlib
+base = pathlib.Path(sys.argv[1]); D.comptes.dossier = lambda c=None: base
+${interdit}D.DM.cle_youtube = lambda: None
+s = D.decortiquer('essai', 'Golden State Killer', dire=lambda *a: None, sans_telechargement=True)
+print(json.dumps([s['secours'], s['aucune_video'], [v['vues'] for v in s['videos']], s['conforme']]))`;
+    expect(py(code, d)).toEqual(["carte", false, [289000], true]);
+  });
+  it("s'allume par la variable, par donnees/conformite.json ou par --conforme ; éteint, rien ne change", () => {
+    expect(py(`import os; os.environ['CLAP_YOUTUBE_CONFORME'] = '1'; print(json.dumps(D.conforme()))`)).toBe(true);
+    expect(py(`import os; os.environ.pop('CLAP_YOUTUBE_CONFORME', None); D.lire_texte = lambda p: '{"youtube_sans_telechargement": true}'; print(json.dumps(D.conforme()))`)).toBe(true);
+    const s = lire("outils/decortiquer.py");
+    expect(s).toMatch(/sans_telechargement=True if '--conforme' in a else None/);
+    expect(lire("recettes/calque.md")).toMatch(/Le mode conforme/);
+  });
+  it("le contrôle des noms de chaîne suit le même interrupteur : l'interface officielle de YouTube, aucune page ouverte", () => {
+    const r = JSON.parse(execFileSync("python3", ["-c", `import sys, json; sys.path.insert(0, 'outils'); import noms as N, demande as DM
+DM.cle_youtube = lambda: 'k'; DM.appeler = lambda u, c: {'items': [1]} if 'prise' in u else {}
+N.page = lambda u: (_ for _ in ()).throw(AssertionError(u))
+print(json.dumps([N.youtube('prise'), N.youtube('libreici'), N.tiktok('x')]))`], { cwd: KIT, encoding: "utf8", env: { ...process.env, CLAP_YOUTUBE_CONFORME: "1" } }).trim());
+    expect(r).toEqual(["pris", "libre", "inconnu"]);
+  });
+});

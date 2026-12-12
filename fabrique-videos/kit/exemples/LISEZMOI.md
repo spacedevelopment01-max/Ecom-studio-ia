@@ -11,6 +11,7 @@ Chaque fichier est le `plans.tsx` d'une vraie vidéo publiée. Claude s'en sert 
 | `gravite.tsx` | « Et si… » seconde par seconde | rue, voiture, chien, vache qui flottent, Terre qui tourne |
 | `matin.tsx` | « Pourquoi… » gênant | chambre, couverture, cerveau avec vigile, timbres, médaille |
 | `couilles.tsx` | « Pourquoi… » gênant | corps-maison, deux petites boules à visage, thermostat, éléphant |
+| `vectoriel.tsx` | dessin vectoriel « explication » (3.21) | bureau, désert, ville la nuit, personnes en poses, titre en bandes |
 | `yoga.tsx` | « Pourquoi… », ton commentateur sportif | salle de yoga, posture, bulle « PRRRT », tableau des scores |
 
 Les imports de ces fichiers pointent vers `../scene`, `../dessins`, `../commun` : copie le fichier dans le dossier de

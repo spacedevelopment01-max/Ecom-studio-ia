@@ -6,7 +6,7 @@
   le logo dans la zone visible partout, 1546 × 423 au centre). Sans --format : 1080 × 1920.
 
 Le fichier exporte  export const APERCU: React.FC = () => …  (une scène fixe, comme un plan à l'image 0).
-Il peut importer '../dessins', '../commun', '../scene', et './style/…' ou './style/propositions/…' (les dessins du compte,
+Il peut importer '../dessins', '../commun', '../scene', '../vectoriel', et './style/…' ou './style/propositions/…' (les dessins du compte,
 copiés avec --compte). Une mascotte est un fichier autonome : elle n'importe que 'react' (ainsi elle marche partout).
 Les vraies images (3.17) : si le dossier du fichier .tsx a un dossier medias/ (ou avec --medias <dossier>), il est donné au
 moteur comme pour un rendu : media('medias/…') de '../formats/base' y trouve les photos, la carte vue du ciel, les autocollants.

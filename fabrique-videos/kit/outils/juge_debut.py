@@ -145,16 +145,16 @@ def consigne_spectateur(image, sortie, mots=None, sans_voix=False):
     return f"""Tu es une personne qui fait défiler des vidéos courtes sur son téléphone. Tu ne sais rien de cette vidéo : ni son titre, ni son sujet, ni sa suite, ni qui l'a faite. Tu ne cherches rien, tu ne lis aucun autre fichier que l'image citée ici, et tu n'écris rien d'autre que ton rapport.
 Regarde l'image {image} : ce sont les vraies images du début de la vidéo, dans l'ordre, à 0 ; 0,5 ; 1 ; 1,5 ; 1,97 ; 3 ; 4 et 5 secondes (le temps est écrit en jaune au-dessus de chacune ; s'il en manque, la vidéo est plus courte).
 {voix}
-Regarde ce seul extrait une fois, comme sur ton téléphone. Réponds en phrases courtes, sans rien ajouter que l'extrait ne permet pas de savoir ; si une réponse t'échappe, écris « inconnu ». Ne donne ni score de viralité ni prévision de vues.
+Cette vidéo passe au milieu de cent autres dans ton fil : la plupart, tu les passes en moins de deux secondes, dès que rien ne t'étonne, que tu ne vois pas ce qui va se passer ou que ça ressemble à un cours. Si deux images qui se suivent sont presque pareilles, c'est que rien n'a bougé à l'écran entre elles. Regarde ce seul extrait une fois. Réponds en phrases courtes, sans rien ajouter que l'extrait ne permet pas de savoir ; si une réponse t'échappe, écris « inconnu ». Ne donne ni score de viralité ni prévision de vues.
 - « vu » : ce que tu as vu (et entendu, si tu as les mots), en une phrase ;
 - « compris_a » : à quelle image (son temps en secondes, un nombre) tu as compris de quoi ça parle ; null si tu n'as pas compris ;
 - « attente » : l'action, la question ou le résultat que tu attends juste après ;
 - « detail » : le détail visible (ou le mot) qui t'a guidé ;
 - « gene » : ce qui te gêne (rien, je ne comprends pas le sujet, je ne vois pas l'intérêt de continuer, l'image est trop chargée, je n'ai pas eu le temps de lire, la voix ou le texte me gêne, je connais déjà la réponse, ou autre chose en quelques mots) ;
-- « reste » : 1 si tu aurais continué à regarder, 0 si tu aurais passé ;
+- « envie_2s » : ton envie de rester, à l'image de 1,97 s, de 0 à 4 : 0 = j'ai déjà passé, 1 = je passe sans doute, 2 = j'hésite, 3 = je reste sans doute, 4 = je reste sûrement ; « envie_5s » : la même chose à 5 s (honnêtement : la plupart des vidéos de ton fil n'ont pas plus de 1) ;
 - « ressenti » : ce que tu as ressenti à la première seconde, en quelques mots.
 Écris ton rapport, et seulement lui, dans {sortie} :
-{{"vu": "…", "compris_a": 0.5, "attente": "…", "detail": "…", "gene": "…", "reste": 1, "ressenti": "…"}}
+{{"vu": "…", "compris_a": 0.5, "attente": "…", "detail": "…", "gene": "…", "envie_2s": 2, "envie_5s": 1, "ressenti": "…"}}
 Puis arrête-toi."""
 
 def consigne_relecteur(image, sortie, promesse, muet, son, mots, mesures, sans_voix=False):
@@ -226,15 +226,29 @@ def dossier_aveugle():
 
 # ---------- la note et la décision ----------
 
+ENVIE_MIN = 0.6          # 3.21 : l'envie de rester (0 à 1) à partir de laquelle le spectateur s'est vraiment arrêté
+
+def envie(rep):
+    """l'envie de rester d'un spectateur, de 0 à 1 : la moyenne de 2 s et de 5 s (échelle de 0 à 4) ; une réponse d'avant
+    (reste_2s / reste à 0 ou 1) compte comme 0 ou 4"""
+    if not isinstance(rep, dict): return 0.0
+    if rep.get('envie_2s') is not None or rep.get('envie_5s') is not None:
+        a, b = nombre(rep.get('envie_2s'), nombre(rep.get('envie_5s'))), nombre(rep.get('envie_5s'), nombre(rep.get('envie_2s')))
+        # partir avant 2 s, c'est partir : la suite ne compte plus
+        if a <= 0: b = 0
+        return round(max(0.0, min(4.0, (a + b) / 2)) / 4, 3)
+    return 1.0 if nombre(rep.get('reste')) >= 1 and nombre(rep.get('reste_2s'), 1) >= 1 else 0.0
+
 def compter(criteres, arret):
-    """la note sur 10, recalculée ici : 2 points par critère ; 0 si le spectateur ne se serait pas arrêté"""
+    """la note sur 10, recalculée ici : 2 points par critère ; depuis 3.21, l'envie de rester (0 à 1) la retient en dessous
+    de ENVIE_MIN (une note qui monte et descend avec l'envie, au lieu de tomber à 0 sur un seul « je passe »)"""
     try: c = [min(1.0, max(0.0, float(x))) for x in criteres][:5]
     except Exception: return 0.0
     if len(c) < 5: return 0.0
-    try:
-        if float(arret) < 1: return 0.0
+    try: a = max(0.0, min(1.0, float(arret)))
     except Exception: return 0.0
-    return round(2 * sum(c), 1)
+    k = 1.0 if a >= ENVIE_MIN else a / ENVIE_MIN
+    return round(2 * sum(c) * k, 1)
 
 def nombre(x, defaut=0.0):
     try: return float(x)
@@ -245,7 +259,7 @@ def valide(j):
     que la note atteint 8 ; une contradiction vérifiable le refuse toujours. Un jugement d'avant 3.21 : sa note seule."""
     if not isinstance(j, dict): return False
     if 'compris' not in j: return nombre(j.get('note')) >= NOTE_MIN
-    return (nombre(j.get('note')) >= NOTE_MIN and nombre(j.get('arret')) >= 1 and nombre(j.get('compris')) >= 0.5
+    return (nombre(j.get('note')) >= NOTE_MIN and nombre(j.get('arret')) >= ENVIE_MIN and nombre(j.get('compris')) >= 0.5
             and nombre(j.get('attente_coherente')) >= 0.5 and not str(j.get('contradiction') or '').strip())
 
 def rang(j):
@@ -331,7 +345,7 @@ def juger_aveugle(compte, vid, d, v, V, dire=print):
             err = appeler(compte, vid, consigne_spectateur(str(img), str(sortie), M, sans_voix), T)
             j = lire_rapport(sortie, debut)
             if not j: return None, err or f'le spectateur {passage} n’a pas rendu son rapport'
-            reponses[passage] = {k: j.get(k) for k in ('vu', 'compris_a', 'attente', 'detail', 'gene', 'reste', 'ressenti')}
+            reponses[passage] = {k: j.get(k) for k in ('vu', 'compris_a', 'attente', 'detail', 'gene', 'envie_2s', 'envie_5s', 'ressenti')}
         finally: shutil.rmtree(T, ignore_errors=True)
     T = dossier_aveugle()
     try:
@@ -342,7 +356,8 @@ def juger_aveugle(compte, vid, d, v, V, dire=print):
         r = lire_rapport(sortie, debut)
         if not r or not isinstance(r.get('criteres'), list): return None, err or 'le relecteur n’a pas rendu son rapport'
     finally: shutil.rmtree(T, ignore_errors=True)
-    arret = 1 if nombre(reponses['son'].get('reste')) >= 1 else 0
+    # l'envie de rester à 2 s et à 5 s (un spectateur qui part à 3 s ne s'est pas vraiment arrêté), de 0 à 1
+    arret = envie(reponses['son'])
     crit = r.get('criteres') or []
     a_changer = str(r.get('a_changer') or 'rien')
     sortie = {'version': 2, 'note': compter(crit, arret), 'arret': arret, 'ressenti': str(reponses['son'].get('ressenti') or ''),

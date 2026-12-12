@@ -7,8 +7,10 @@ nom d'une chaîne de cet ordinateur ?
 Affiche un JSON : {"pseudos": {pseudo: {"youtube": "libre"|"pris"|"inconnu", "tiktok": …, "clap": "libre"|"pris"}},
 "noms": {nom: "libre"|"pris"}, "libres": [pseudos libres partout où la réponse est sûre]}.
 « inconnu » : la plateforme n'a pas répondu clairement (pas d'internet, page changée) ; vérifie alors par une recherche.
+Mode conforme (3.21, le même interrupteur que outils/decortiquer.py) : aucune page de YouTube ni de TikTok n'est ouverte par le
+programme ; YouTube répond par son interface officielle si une clé existe (channels, forHandle), TikTok reste « inconnu ».
 """
-import json, re, sys, pathlib, unicodedata, urllib.request, urllib.error
+import json, re, sys, pathlib, unicodedata, urllib.parse, urllib.request, urllib.error
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 D = RACINE / 'donnees'
@@ -28,12 +30,32 @@ def page(url):
     except Exception: return None, ''
 
 
+def conforme():
+    import os
+    if os.environ.get('CLAP_YOUTUBE_CONFORME') == '1': return True
+    try: return bool(json.loads((D / 'conformite.json').read_text(encoding='utf-8')).get('youtube_sans_telechargement'))
+    except Exception: return False
+
+
+def youtube_api(p):
+    """par l'interface officielle (1 unité du quota gratuit) ; sans clé : « inconnu »"""
+    try:
+        sys.path.insert(0, str(RACINE / 'outils')); import demande as DM
+        cle = DM.cle_youtube()
+        if not cle: return 'inconnu'
+        r = DM.appeler('https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=' + urllib.parse.quote('@' + p), cle)
+        return 'pris' if r.get('items') else 'libre'
+    except (Exception, SystemExit): return 'inconnu'
+
+
 def youtube(p):
+    if conforme(): return youtube_api(p)
     code, _ = page(f'https://www.youtube.com/@{p}')
     return 'pris' if code == 200 else 'libre' if code == 404 else 'inconnu'
 
 
 def tiktok(p):
+    if conforme(): return 'inconnu'   # vérifie par une recherche sur le web
     code, b = page(f'https://www.tiktok.com/@{p}')
     if code != 200 or not b: return 'inconnu'
     if re.search(r'"uniqueId":"%s"' % re.escape(p), b, re.I): return 'pris'

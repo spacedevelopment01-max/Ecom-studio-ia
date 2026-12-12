@@ -34,6 +34,19 @@ print(J.valide(base), J.valide({**base, 'compris': 0}), J.valide({**base, 'atten
     // un jugement d'avant 3.21 (sans « compris ») garde sa règle : la note
     expect(out).toBe("True False False False False True False");
   });
+  it("l'envie de rester se dit de 0 à 4, et la note suit l'envie au lieu de tomber à 0 sur un seul « je passe »", () => {
+    const out = PY(`import juge_debut as J
+print(J.envie({'envie_2s': 4, 'envie_5s': 4}), J.envie({'envie_2s': 2, 'envie_5s': 1}), J.envie({'envie_2s': 0, 'envie_5s': 4}),
+      J.envie({'reste_2s': 1, 'reste': 1}), J.envie({'reste_2s': 1, 'reste': 0}))
+c = [1, 1, 1, 1, 0.5]
+print(J.compter(c, 1), J.compter(c, 0.75), J.compter(c, 0.375), J.compter(c, 0))
+base = {'note': 9, 'compris': 1, 'attente_coherente': 1, 'contradiction': ''}
+print(J.valide({**base, 'arret': 0.625}), J.valide({**base, 'arret': 0.5}))
+t = J.consigne_spectateur('/tmp/x/debut.jpg', '/tmp/x/r.json')
+print('envie_2s' in t, 'envie_5s' in t, "j'hésite" in t)`);
+    // partir avant 2 s, c'est partir : la suite ne compte plus ; un ancien « reste » à 0 ou 1 compte comme 0 ou 4
+    expect(out.split("\n")).toEqual(["1.0 0.375 0.0 1.0 0.0", "9.0 9.0 5.6 0.0", "True False", "True True True"]);
+  });
   it("le juge est lancé dans un dossier vide hors de Clap, sans recherche ni commandes", () => {
     const j = lire("outils/juge_debut.py");
     expect(j).toContain("tempfile.mkdtemp(prefix='clap-aveugle-')");
@@ -143,5 +156,29 @@ describe("Clap 3.21 : comparer des débuts sans refaire la vidéo", () => {
 t = D.consigne_comparer('a.jpg', 'b.jpg', 'r.json', [])
 print('indecis' in t, 'viralité' in t, 'titre' not in t.split('Deux débuts')[0])`);
     expect(out).toBe("True True True");
+  });
+});
+
+describe("Clap 3.21 : le dessin vectoriel « explication »", () => {
+  const v = lire("moteur/src/vectoriel.tsx");
+  it("le moteur a les personnes en poses, les décors complets et le titre en bandes", () => {
+    for (const x of ["export const Personne", "export const PersonneAllongee", "export const Bureau", "export const DecorBureau", "export const DecorDesert",
+      "export const DecorVille", "export const TitreBandes", "export const TitreBandesPlan", "export const gensAuHasard"]) expect(v).toContain(x);
+    // jamais de contour noir sur les personnes : des aplats et leur ombre
+    expect(v).not.toMatch(/<Personne[^>]*stroke=/);
+  });
+  it("chaque pose du moteur est décrite dans la recette du dessin, et l'exemple s'en sert", () => {
+    const poses = (v.match(/export type Pose = ([^;]+);/) as RegExpMatchArray)[1].match(/'([a-z_]+)'/g)!.map((p) => p.slice(1, -1));
+    expect(poses.length).toBeGreaterThanOrEqual(10);
+    const recette = lire("recettes/dessin.md");
+    for (const p of poses) expect(recette).toContain("`" + p + "`");
+    const ex = lire("exemples/vectoriel.tsx");
+    expect(ex).toContain("from '../vectoriel'");
+    expect(ex).toContain("sansEntree");
+    expect(lire("exemples/LISEZMOI.md")).toContain("vectoriel.tsx");
+  });
+  it("une personne tirée d'une graine est toujours la même", () => {
+    expect(v).toContain("export const hasard = (g: number) =>");
+    expect(v).toMatch(/gensAuHasard = \(g: number\): Gens =>/);
   });
 });

@@ -32,6 +32,9 @@ MOTS0.forEach((m) => {
 const PAROLE: [number, number][] = [];
 MOTS0.forEach((m) => { const p = PAROLE[PAROLE.length - 1]; if (p && m.s - p[1] < 0.35) p[1] = Math.max(p[1], m.e); else PAROLE.push([m.s, m.e]); });
 const SOUS_VOIX = 0.4, PENTE = 0.25;   // la musique à 40 % de son volume sous la voix (-8 dB), en 0,25 s
+// 3.21 (audit des deux premières secondes) : sous les mots de l'accroche (une parole qui commence avant 2 s), la musique
+// descend à 25 % (-12 dB) : le premier mot doit s'entendre d'un coup, même sur un téléphone au son bas
+const SOUS_VOIX_DEBUT = 0.25, DEBUT_ACCROCHE = 2;
 /** le facteur de la musique à l'instant t (secondes) : 1 dans les blancs, SOUS_VOIX pendant la parole, avec des pentes douces */
 export const baisseMusique = (t: number) => {
 	let k = 1;
@@ -39,7 +42,8 @@ export const baisseMusique = (t: number) => {
 		const deb = a - 0.1, fin = b + 0.15;
 		if (t >= deb - PENTE && t <= fin + PENTE) {
 			const x = t < deb ? (deb - t) / PENTE : t > fin ? (t - fin) / PENTE : 0;
-			k = Math.min(k, SOUS_VOIX + (1 - SOUS_VOIX) * Math.min(1, x));
+			const sv = a < DEBUT_ACCROCHE ? SOUS_VOIX_DEBUT : SOUS_VOIX;
+			k = Math.min(k, sv + (1 - sv) * Math.min(1, x));
 		}
 	}
 	return k;

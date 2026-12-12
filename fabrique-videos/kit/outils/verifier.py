@@ -319,7 +319,7 @@ def verifier_debut(V, d, v, style, P):
         elif not JD.valide(jd):
             # 3.21 : la note seule ne décide plus (elle varie d'un passage à l'autre) : il faut que le spectateur reste, comprenne
             # le sujet et attende ce que la vidéo va donner, sans contradiction
-            pourquoi = (f"un spectateur neuf ne s'arrêterait pas ({jd.get('note')}/10, « {str(jd.get('ressenti', ''))[:80]} »)" if JD.nombre(jd.get('arret')) < 1 or 'compris' not in jd
+            pourquoi = (f"un spectateur neuf ne s'arrêterait pas ({jd.get('note')}/10, « {str(jd.get('ressenti', ''))[:80]} »)" if JD.nombre(jd.get('arret')) < JD.ENVIE_MIN or 'compris' not in jd
                         else f"{jd.get('note')}/10, sujet compris {jd.get('compris')}, attente {jd.get('attente_coherente')}"
                              + (f", contradiction : {jd['contradiction']}" if jd.get('contradiction') else '')
                              + (f", flou à 2 s : {jd['flou_2s']}" if jd.get('flou_2s') else ''))

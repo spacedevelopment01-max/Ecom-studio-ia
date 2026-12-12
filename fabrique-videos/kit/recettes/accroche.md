@@ -583,3 +583,13 @@ bout » et de la seconde où ils partent), Clap les range avec le levier de l'ac
 fait le bilan pour la chaîne : par levier, et depuis 3.17 par sujet, angle, durée et style ; avec `--ecrire`, il range ses
 règles dans `apprentissage.json` (seulement à partir de 3 vidéos notées et d'un écart net), lu avant chaque proposition. Une seconde de départ dans les 5 premières secondes veut dire : le crochet ou le
 verrou n'a pas tenu ; écris-le dans l'`analyse` de la vidéo et change de forme à la vidéo suivante.
+
+
+**Les vrais chiffres et les expériences** (depuis 3.21) : `outils/mesures.py` range les chiffres de chaque réseau tels
+quels (un chiffre absent n'est jamais deviné), avec l'empreinte du montage publié ; `--causes` relie les plus fortes chutes
+de la courbe à la phrase dite et au plan à l'image (des pistes, jamais des certitudes) ; `--juge` dit, à partir de 5 vidéos,
+si le juge du début suit les vrais chiffres ; `--diversite` dit ce qui revient trop dans les 20 dernières vidéos (au-delà
+de 40 %, varie-le). Pour trancher une vraie question (« les accroches en scène gardent-elles plus que les questions ? »),
+`outils/experience.py --preparer` prépare 12 paires de vidéos qui ne diffèrent que par une chose, l'ordre de chaque paire
+tiré au sort ; c'est toujours le client qui publie, et `--bilan` ne conclut qu'à partir de 6 paires complètes, avec la
+médiane des écarts et son intervalle, en disant « associé à », jamais « grâce à ».

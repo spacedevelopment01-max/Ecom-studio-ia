@@ -49,6 +49,13 @@ Avant d'écrire une histoire, Clap trouve **les 5 Shorts les plus vus sur cette 
    client dans le mot de fin** en une phrase simple (« YouTube ne répondait pas : je n'ai pas pu regarder les vidéos qui
    ont marché sur cette histoire, je l'ai écrite d'après ses sources »). `outils/ecriture.py` ne bloque pas ce texte ; à
    la vidéo suivante sur cette histoire, l'outil retente tout seul.
+6. **Le mode conforme aux conditions de YouTube** (depuis 3.21, allumé par le vendeur : `--conforme`,
+   `CLAP_YOUTUBE_CONFORME=1` ou `donnees/conformite.json` = `{"youtube_sans_telechargement": true}`) : rien n'est
+   téléchargé ni lu sur les pages de YouTube. Avec une clé YouTube (l'interface officielle, gratuite), l'outil donne les
+   Shorts les plus vus avec leur titre, leurs vues et leur durée ; sans clé, les liens de la carte de la demande. Le
+   décortiqué porte alors `conforme` = true et `repli` = true : remplis `construction` d'après les titres, les durées, ce
+   que disent les sources de l'histoire et la preuve de la carte, et calque la construction connue des Shorts qui
+   marchent (ce fichier, point 2). Rien à dire au client : ce n'est pas une panne.
 
 Puis le calque ci-dessous : la vidéo décortiquée en détail (`preuve`) est **la plus vue des 5**, et
 `preuve.decortique` = `decortique/<histoire>/decortique.json`. On écrit et on monte **notre** version avec leur

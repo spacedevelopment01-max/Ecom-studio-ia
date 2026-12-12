@@ -16,6 +16,13 @@ vus sur cette même histoire, les regarde vraiment, et note comment ils sont con
   python3 outils/decortiquer.py --compte <compte> --histoire "<histoire>" --verifier     -> le contrôle (complet ou non)
   python3 outils/decortiquer.py --compte <compte> --histoire "<histoire>" --tableau      -> les 5 côte à côte
 
+Le mode conforme (3.21, audit : les conditions de YouTube interdisent de télécharger ses vidéos et de lire ses pages par un
+programme) : avec --conforme, CLAP_YOUTUBE_CONFORME=1, ou donnees/conformite.json = {"youtube_sans_telechargement": true},
+rien n'est téléchargé ni lu sur les pages de YouTube : avec une clé YouTube (YOUTUBE_API_KEY ou donnees/cle-youtube.txt,
+l'interface officielle et gratuite), la recherche donne les Shorts les plus vus avec leur titre, leurs vues et leur durée ;
+sans clé, Clap prend les liens de preuve de la carte de la demande (trouvés par une recherche sur le web). Clap remplit
+ensuite « construction » à partir des titres, des durées et de ce qu'il sait de l'histoire (« conforme » = true, « repli »).
+
 TikTok : Clap cherche sur le web « <histoire> tiktok », puis la même vidéo en Short sur YouTube, et la passe avec --lien.
 Jamais Instagram ni Facebook (ils exigent une connexion). Jamais avec le compte du client : aucun cookie, aucune connexion,
 aucun navigateur (un compte qui télécharge risque d'être bloqué).
@@ -55,6 +62,38 @@ TYPES = ('question', 'sauf_que', 'chiffre', 'promesse_fin', 'retournement', 'rev
 INDICE = re.compile(r"(?i)\?|\b(mais|sauf que|pourtant|et là|et la|attends?|le dernier|la dernière|le pire|le plus|numéro|n°|"
                     r"but|wait|the last|number one|until|then)\b|\d")
 
+
+# ——— le mode conforme (3.21) ———
+def conforme():
+    if os.environ.get('CLAP_YOUTUBE_CONFORME') == '1': return True
+    try: return bool(json.loads(lire_texte(RACINE / 'donnees' / 'conformite.json')).get('youtube_sans_telechargement'))
+    except Exception: return False
+
+def duree_iso(t):
+    """« PT1M5S » → 65"""
+    m = re.fullmatch(r'P(?:\d+D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?', str(t or ''))
+    return (int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60 + int(m.group(3) or 0)) if m else None
+
+def chercher_api(q, cle):
+    """([{id, url, titre, vues, duree}], raison ou None) : l'interface officielle de YouTube (recherche + statistiques), sans
+    rien télécharger ; les adresses gardées dans le cache de la carte ne contiennent jamais la clé"""
+    try:
+        r = DM.appeler('https://www.googleapis.com/youtube/v3/search?' + urllib.parse.urlencode(
+            {'part': 'snippet', 'type': 'video', 'videoDuration': 'short', 'q': q, 'maxResults': 25, 'order': 'viewCount'}), cle)
+        ids = [i['id']['videoId'] for i in r.get('items') or [] if (i.get('id') or {}).get('videoId')]
+        if not ids: return [], 'aucun Short donné par l’interface de YouTube'
+        s = DM.appeler('https://www.googleapis.com/youtube/v3/videos?' + urllib.parse.urlencode(
+            {'part': 'snippet,statistics,contentDetails', 'id': ','.join(ids)}), cle)
+        R = []
+        for i in s.get('items') or []:
+            d = duree_iso((i.get('contentDetails') or {}).get('duration'))
+            if d is not None and d > DUREE_MAX: continue
+            v = (i.get('statistics') or {}).get('viewCount')
+            R.append({'id': i['id'], 'url': f"https://www.youtube.com/shorts/{i['id']}", 'titre': (i.get('snippet') or {}).get('title'),
+                      'vues': int(v) if v is not None else None, 'duree': d})
+        return R, (None if R else 'aucun Short donné par l’interface de YouTube')
+    except Exception as x:
+        return [], f'l’interface de YouTube ne répond pas ({type(x).__name__})'
 
 # ——— chercher ———
 def vues_texte(t):
@@ -274,16 +313,19 @@ def liens_de_la_carte(compte, histoire, sujet=None):
             m = ID_YT.search(str((l or {}).get('url') or '')) if isinstance(l, dict) else None
             if not m or m.group(1) in vus: continue
             vus.add(m.group(1))
-            R.append({'id': m.group(1), 'url': f'https://www.youtube.com/shorts/{m.group(1)}', 'titre': None, 'vues': _vues(l.get('vues')),
+            R.append({'id': m.group(1), 'url': f'https://www.youtube.com/shorts/{m.group(1)}', 'titre': l.get('titre') or None, 'vues': _vues(l.get('vues')),
                       'duree': None, 'carte': e.get('sujet')})
         if R: break
     return R
 
-def decortiquer(compte, histoire, recherches=(), liens=(), dire=print, sujet=None, exclure=()):
+def decortiquer(compte, histoire, recherches=(), liens=(), dire=print, sujet=None, exclure=(), sans_telechargement=None):
     d = dossier_histoire(compte, histoire); d.mkdir(parents=True, exist_ok=True)
+    conf = conforme() if sans_telechargement is None else sans_telechargement
+    cle_yt = DM.cle_youtube() if conf else None
     L, refus = [], []
     for q in [histoire, *recherches]:
-        R, r = chercher(q)
+        if conf and not cle_yt: break   # mode conforme sans clé : jamais la page de YouTube, seulement la carte (ci-dessous)
+        R, r = chercher_api(q, cle_yt) if conf else chercher(q)
         L.append(R)
         if r: refus.append(f'« {q} » : {r}')
     secours = None
@@ -299,7 +341,7 @@ def decortiquer(compte, histoire, recherches=(), liens=(), dire=print, sujet=Non
     choisis = meilleurs(L, recherches=[histoire, *recherches], exclure=exclure)
     sortie = {'histoire': histoire, 'date': time.strftime('%Y-%m-%d %H:%M'), 'recherches': [histoire, *recherches], 'liens_tiktok': list(liens), 'exclure': list(exclure),
               'refus': refus, 'secours': secours, 'repli': False, 'raison_repli': None, 'aucune_video': False, 'raison_aucune': None,
-              'videos': [], 'construction': None, 'remarque': None}
+              'videos': [], 'construction': None, 'remarque': None, 'conforme': bool(conf)}
     tmp = pathlib.Path(tempfile.mkdtemp(prefix='clap-decortique-', dir=str(RACINE / 'donnees')))
     try:
         for i, x in enumerate(choisis, 1):
@@ -308,6 +350,8 @@ def decortiquer(compte, histoire, recherches=(), liens=(), dire=print, sujet=Non
                  'refus': None, 'langue': None, 'premiere_seconde': '', 'transcription': [], 'coupes': [], 'plan_moyen': None, 'images': [],
                  'indices_relances': [], 'relances': [], 'rebondissement': None, 'fin': '', 'texte_ecran': None}
             dire(f'[{i}/{len(choisis)}] {x["titre"] or x["url"]} ({x["vues"] if x["vues"] is not None else "?"} vues)…')
+            if conf:   # mode conforme : le titre, les vues et la durée, rien de téléchargé
+                sortie['videos'].append(v); continue
             w = tmp / f'v{i}'; w.mkdir()
             try:
                 info, f = telecharger(x['url'], w)
@@ -329,8 +373,9 @@ def decortiquer(compte, histoire, recherches=(), liens=(), dire=print, sujet=Non
         shutil.rmtree(tmp, ignore_errors=True)
     if not any(v['lu'] == 'video' for v in sortie['videos']):
         sortie['repli'] = True
-        sortie['raison_repli'] = next((v['refus'] for v in sortie['videos'] if v['refus']), None) or (refus[0] if refus else 'aucun Short trouvé')
-        if not any(v['titre'] for v in sortie['videos']):   # rien de regardé, pas même un titre : il n'y a vraiment rien
+        sortie['raison_repli'] = ('mode conforme aux conditions de YouTube : seuls les titres, les vues et les durées sont lus, rien n’est téléchargé'
+                                  if conf and sortie['videos'] else None) or next((v['refus'] for v in sortie['videos'] if v['refus']), None) or (refus[0] if refus else 'aucun Short trouvé')
+        if not any(v['titre'] or (conf and v['vues'] is not None) for v in sortie['videos']):   # rien de regardé, pas même un titre : il n'y a vraiment rien
             sortie['aucune_video'] = True
             sortie['raison_aucune'] = ('aucun Short trouvé sur YouTube, ni dans la carte de la demande' if not sortie['videos']
                                        else 'les Shorts de la carte de la demande n’ont pas pu être regardés') + (f' ({sortie["raison_repli"]})' if sortie['raison_repli'] else '')
@@ -430,7 +475,8 @@ def main():
     except Exception: pass
     if f.exists() and '--refaire' not in a and not (deja or {}).get('aucune_video'):   # une histoire restée sans Short se retente
         print(f'Déjà décortiquée (une seule fois par histoire) : {f.relative_to(comptes.dossier(compte))}'); print(tableau(f)); return
-    s = decortiquer(compte, histoire, tous('--recherche'), tous('--lien'), sujet=val('--sujet'), exclure=tous('--exclure'))
+    s = decortiquer(compte, histoire, tous('--recherche'), tous('--lien'), sujet=val('--sujet'), exclure=tous('--exclure'),
+                    sans_telechargement=True if '--conforme' in a else None)
     rel = f'decortique/{cle(histoire)}/decortique.json'
     print(f"\n✅ Écrit : {rel} (rangé dans la carte de la demande)")
     if s['aucune_video']:

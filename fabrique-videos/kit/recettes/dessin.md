@@ -47,6 +47,25 @@
   qui se remplit. **L'épreuve du pouce, sur la planche** : pour chaque seconde de `controle/planche-*.jpg`, demande-toi
   « est-ce que je ferais défiler ici ? » ; une seconde où la réponse est oui se refait avant de montrer la vidéo.
 - Personnages : `Humain` (poses, humeurs, chapeaux dans `dessins.tsx`) ; animaux et objets dans `exemples/`.
+- **Le dessin vectoriel « explication »** (depuis 3.21, `moteur/src/vectoriel.tsx`, import `'../vectoriel'` ; exemple complet :
+  `exemples/vectoriel.tsx`) : le niveau des grandes chaînes d'explication en dessin plat, **à prendre pour toute histoire
+  vraie, affaire, explication ou « et si » racontée avec des gens** (le style `dessin`, `miniserie` pour ses figurants, les
+  plans de personnes du `lepourquoi`) ; les bonshommes `Humain` restent pour l'humour très simple. Des personnes aux vraies
+  proportions, sans contour noir, en aplats à deux tons (la lumière vient d'en haut à gauche) :
+  `<Personne x y h pose humeur parle t gens assis flip />` ; `pose` = `debout`, `montre` (le doigt tendu), `explique` (la main
+  ouverte qui bouge), `bras_croises`, `telephone`, `mains_en_l_air`, `poings_hanches`, `salue`, `pense`, `marche`, `assis_bureau`
+  (les poings sur le plateau) ; `assis` = n'importe quel geste derrière un bureau (`(x, y)` est alors le bord avant du plateau,
+  et `<Bureau x y l t />` se pose juste après, devant elle) ; `humeur` = `neutre`, `sourire`, `inquiet`, `choc`, `fache` ;
+  `parle` fait bouger la bouche (seulement pendant que la voix parle de ce personnage) ; `gens` = {peau, cheveux, coiffure,
+  haut (`costume`, `chemise`, `tshirt`, `pull`, `uniforme`, `blouse`, `robe`, `veste_sport`), couleur, bas, cravate, barbe,
+  lunettes, chapeau, femme}. `gensAuHasard(graine)` donne une personne inventée toujours la même (figurants, foules) ;
+  `<PersonneAllongee />`, une personne couchée qui guette aux jumelles. Décors complets : `<DecorBureau t mur nuit />`,
+  `<DecorDesert t soir />`, `<DecorVille t sol />` ; un décor qui manque se dessine dans le même esprit (aplats, un côté à
+  l'ombre, une lumière qui tombe, des détails : livres, horloge, plante), jamais un fond vide. **Le titre en bandes empilées** :
+  `<Ecran><TitreBandesPlan lignes={['Il a tout perdu', 'en une nuit']} /></Ecran>` (aux couleurs de la chaîne, penché, visible
+  dès l'image 0 ; sa taille se réduit toute seule pour tenir dans l'écran) : il remplace `T(…)` dans ces vidéos. Les mêmes
+  règles que partout : personnages au-dessus des sous-titres, jamais une personne réelle ni connue (ni son visage, ni sa
+  tenue, ni son décor reconnaissable), et pour une arme, seulement une bataille racontée sans sang.
 - Sujets gênants : on suggère (une couverture en tente, deux petites boules rigolotes, une onomatopée), on ne montre jamais.
 - Ton sobre pour les drames : pas de violence montrée (un gibet vide plutôt qu'une pendaison).
 - Vérifier sur `controle.jpg` avant de rendre en grand, et corriger tout ce qui est caché, coupé ou vide.
