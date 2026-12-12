@@ -186,7 +186,34 @@ function nez(c, T) {
 	return `<path d="M ${pt(cx - 4, cy + 4)} Q ${pt(cx - 10, cy + 26)} ${pt(cx - 12, cy + 34)}" fill="none" stroke="${nuance(p, -0.2)}" stroke-width="4" stroke-linecap="round"/><path d="M ${pt(cx - 14, cy + 40)} Q ${pt(cx, cy + 54)} ${pt(cx + 14, cy + 40)}" fill="none" ${o}/>${narines}`;
 }
 
+// les formes de bouche du dessin animé (les 9 lettres de Rhubarb Lip Sync, calculées sur la voix) : A fermée (m, b, p),
+// B dents serrées (s, t, k, i), C ouverte (è), D grande ouverte (a), E arrondie (o), F en cul-de-poule (ou, w),
+// G dents sur la lèvre (f, v), H langue levée (l), X au repos
+function boucheForme(c, T, et, base, f) {
+	const cx = T.cx, y = base, ex = et.expression;
+	const large = ex === 'sourire' || ex === 'content' ? 44 : 38;
+	if (f === 'X' || f === 'A') {
+		const courbe = f === 'A' ? 0 : ex === 'sourire' || ex === 'content' || ex === 'malicieux' ? 14 : ex === 'serieux' || ex === 'inquiet' ? -5 : 5;
+		const w = f === 'A' ? large * 0.8 : large;
+		return `<path d="M ${pt(cx - w, y)} Q ${pt(cx, y + courbe)} ${pt(cx + w, y - 3)}" fill="none" stroke="${TRAIT}" stroke-width="${f === 'A' ? E + 2 : E}" stroke-linecap="round"/>` +
+			(f === 'A' ? `<path d="M ${pt(cx - w * 0.5, y + 12)} Q ${pt(cx, y + 18)} ${pt(cx + w * 0.5, y + 12)}" fill="none" stroke="${TRAIT}" stroke-width="3" stroke-linecap="round" opacity=".45"/>` : '');
+	}
+	// [demi-largeur, hauteur, ronde, part des dents en haut, dents en bas, langue levée]
+	const F = {B: [large - 2, 16, 0, 0.55, 0.45, 0], C: [large - 4, 34, 0, 0.22, 0, 0], D: [large + 2, 58, 0, 0.16, 0, 0], E: [large * 0.66, 38, 1, 0.12, 0, 0],
+		F: [large * 0.44, 30, 1, 0, 0, 0], G: [large - 8, 14, 0, 0.7, 0, 0], H: [large - 6, 32, 0, 0.18, 0, 1]}[f] || [large - 4, 30, 0, 0.2, 0, 0];
+	const [w, h, rond, dh, db, lev] = F;
+	const d = rond ? `M ${pt(cx - w, y + h / 2)} A ${r1(w)} ${r1(h / 2)} 0 1 0 ${pt(cx + w, y + h / 2)} A ${r1(w)} ${r1(h / 2)} 0 1 0 ${pt(cx - w, y + h / 2)} Z`
+		: `M ${pt(cx - w, y)} Q ${pt(cx, y - 3)} ${pt(cx + w, y)} Q ${pt(cx + w * 0.94, y + h)} ${pt(cx, y + h + 2)} Q ${pt(cx - w * 0.94, y + h)} ${pt(cx - w, y)} Z`;
+	const id = 'bf' + (et.id || '');
+	return `<clipPath id="${id}"><path d="${d}"/></clipPath><path d="${d}" fill="#5a1f2b"/><g clip-path="url(#${id})">` +
+		(lev ? `<ellipse cx="${cx}" cy="${r1(y + h * 0.42)}" rx="${r1(w * 0.55)}" ry="${r1(h * 0.32)}" fill="#e0687a"/>` : `<ellipse cx="${cx + 4}" cy="${r1(y + h + 2)}" rx="${r1(w * 0.62)}" ry="${r1(6 + h * 0.3)}" fill="#e0687a"/>`) +
+		(dh ? `<rect x="${r1(cx - w)}" y="${r1(y - 4)}" width="${r1(w * 2)}" height="${r1(4 + h * dh)}" fill="#fff"/>` : '') +
+		(db ? `<rect x="${r1(cx - w)}" y="${r1(y + h * (1 - db))}" width="${r1(w * 2)}" height="${r1(h * db + 4)}" fill="#fff"/>` : '') +
+		`</g><path d="${d}" fill="none" stroke="${TRAIT}" stroke-width="${E}" stroke-linejoin="round"/>`;
+}
+
 function bouche(c, T, et, base) {
+	if (et.forme) return boucheForme(c, T, et, base, et.forme);
 	const cx = T.cx, y = base, o = Math.max(0, Math.min(1, et.bouche)), ex = et.expression;
 	const large = ex === 'rire' ? 54 : ex === 'sourire' || ex === 'content' ? 46 : 38;
 	if (o < 0.07 && ex !== 'rire' && ex !== 'etonne') {

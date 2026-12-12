@@ -30,6 +30,19 @@ describe("le personnage-présentateur", () => {
       for (const ex of ["neutre", "sourire", "content", "etonne", "rire", "serieux", "malicieux", "inquiet"])
         expect(D.dessinerPersonnage({espece: "renard", tenue: "robe"}, {pose, expression: ex, yeux: 0.1, bouche: 0.9, t: 3})).not.toMatch(/NaN|undefined/);
   });
+  it("les formes de bouche (A à H, X) : chacune se dessine, différente des autres, et sans forme rien ne change", () => {
+    const D = dessin();
+    const vus = new Set<string>();
+    for (const forme of ["A", "B", "C", "D", "E", "F", "G", "H", "X"]) {
+      const svg = D.dessinerPersonnage({barbe: "moustache"}, {forme, bouche: 0.5, t: 1, id: "t"});
+      expect(svg).not.toMatch(/NaN|undefined/);
+      vus.add(svg);
+    }
+    expect(vus.size).toBe(9);
+    const sans = D.dessinerPersonnage({}, {bouche: 0.6, t: 1});
+    expect(sans).toBe(D.dessinerPersonnage({}, {bouche: 0.6, t: 1, forme: undefined}));
+    expect(sans).not.toMatch(/clipPath id="bf/);
+  });
   it("une config inconnue est ramenée aux valeurs permises", () => {
     const D = dessin();
     expect(D.completer({coiffure: "iroquoise", tenue: "blouse"})).toMatchObject({coiffure: D.PAR_DEFAUT.coiffure, tenue: "blouse"});
