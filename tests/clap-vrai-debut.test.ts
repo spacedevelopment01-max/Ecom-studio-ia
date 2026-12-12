@@ -85,4 +85,14 @@ describe("Clap 3.20 : la recette dit vrai", () => {
     expect(r).toContain("outils/juge_debut.py");
     expect(lire("CLAUDE.md")).toContain("outils/juge_debut.py");
   });
+  it("mesuré sur les Shorts qui cartonnent : deux ouvertures, et la boucle n'est plus obligatoire", () => {
+    expect(r).toContain("Deux ouvertures, selon ce que raconte la vidéo");
+    expect(r).toContain("commence en pleine action");
+    expect(r).toContain("avec son vrai nom");
+    expect(r).toContain("jamais une obligation");
+    expect(r).not.toContain("la vidéo boucle, et les plateformes comptent les revisionnages");
+    expect(lire("recettes/ecriture.md")).not.toContain("une phrase qui boucle sur le début");
+    expect(lire("CLAUDE.md")).toContain("**Deux ouvertures**");
+    expect(lire("CLAUDE.md")).not.toContain("une chute qui boucle sur\n  le début");
+  });
 });

@@ -394,6 +394,9 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
   12 mots) porte la pépite de la vidéo ; le verrou (2 à 5 s) donne une deuxième raison de rester ; la fin tient la promesse.
   **La fin s'écrit avant l'accroche** (depuis 3.20, `fin` dans `accroches.json`) : chaque accroche la laisse deviner sans la
   dire, et la vidéo s'arrête 1,5 à 2,5 s après le dernier mot, jamais plus.
+  **Deux ouvertures** (depuis 3.20, mesuré sur les Shorts sans visage les plus vus) : une histoire commence en pleine
+  action, sans redire le titre et presque jamais avec « tu » ; une explication dit son sujet avec son vrai nom dès la
+  première phrase, en parlant au spectateur.
   10 accroches de 5 leviers au moins dans `<dossier>/accroches.json`, jugées par un autre Claude
   (`outils/juge_accroches.py`) : seules celles notées 8 ou plus sont montrées, et `outils/ecriture.py` refuse un texte qui ne
   commence pas par l'une d'elles. **Jamais un chiffre, un pourcentage ou un « presque personne » inventé sur les gens** (seule
@@ -401,8 +404,8 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
 - **Les relances sont obligatoires et contrôlées** (depuis 3.17, tous les styles avec voix ; `recettes/ecriture.md`, « Les
   relances ») : jamais plus de 12 s sans relance (15 s au-delà de 90 s, avec un gros rebondissement chaque minute), une
   vraie relance au milieu au-delà de 30 s, chacune notée dans le story-board (`texte[i].relance` = {type, neuf}) et
-  apportant du neuf ; `outils/verifier.py` bloque la vidéo sinon. Le plus gros rebondissement aux deux tiers, jamais de fin annoncée, une chute qui boucle sur
-  le début. Dans les styles en liste (De chaque pays, top, chiffres, Et si c'était chez toi), la relance, c'est l'élément
+  apportant du neuf ; `outils/verifier.py` bloque la vidéo sinon. Le plus gros rebondissement aux deux tiers, jamais de fin annoncée, une chute qui
+  répond à la question du début (une vraie boucle sur les premiers mots est un bonus, jamais une obligation). Dans les styles en liste (De chaque pays, top, chiffres, Et si c'était chez toi), la relance, c'est l'élément
   suivant : **jamais de phrase de liaison** (« On change de pays », « Direction… »). **De chaque pays : on cite ce qu'il y a
   dans chaque pays, on ne raconte pas** (ni date, ni « depuis… », ni origine, ni anecdote), 2, 3 choses ou plus par pays, et le
   titre d'une idée est toujours au pluriel (« Les desserts de Noël de chaque pays » ; `outils/etat.py` refuse le singulier).

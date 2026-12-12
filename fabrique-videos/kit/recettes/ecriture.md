@@ -100,8 +100,8 @@ où la tienne serait plus lente, plus prévisible ou plus sage. `outils/ecriture
 - **Le plus gros rebondissement aux deux tiers**, là où l'attention baisse le plus.
 - **Ne jamais annoncer la fin** (« pour finir », « en conclusion », « voilà », « bref » en ouverture de la dernière phrase) :
   le spectateur part dès qu'il la sent.
-- **La fin** : la réponse promise, une chute courte, puis on coupe. **La vidéo s'arrête dès que la promesse est tenue** (depuis 3.17) : aucune phrase d'explication ni de morale après la réponse ; c'est le modèle des vidéos courtes sans visage les plus vues (la question à 0 s, la réponse, la fin). La dernière phrase renvoie à la première pour que la vidéo
-  boucle (les plateformes comptent les revisionnages). Pas de « abonne-toi », pas de « like » (seule exception : la fin d'une partie de série, `recettes/series.md`). Une question qui fait commenter
+- **La fin** : la réponse promise, une chute courte, puis on coupe. **La vidéo s'arrête dès que la promesse est tenue** (depuis 3.17) : aucune phrase d'explication ni de morale après la réponse ; c'est le modèle des vidéos courtes sans visage les plus vues (la question à 0 s, la réponse, la fin). La dernière phrase répond à la question du début et y renvoie (« c'est pour ça que… ») ;
+  une vraie boucle sur les premiers mots est un bonus, jamais une obligation (`recettes/accroche.md`, « La dette »). Pas de « abonne-toi », pas de « like » (seule exception : la fin d'une partie de série, `recettes/series.md`). Une question qui fait commenter
   est permise si elle est naturelle (« Tu l'aurais su, toi ? »).
 - **L'image suit** : quelque chose de nouveau toutes les 1,5 à 2 s (`recettes/dessin.md`) ; le mot fort de chaque phrase se voit à l'écran au moment où
   il est dit.
@@ -110,7 +110,7 @@ où la tienne serait plus lente, plus prévisible ou plus sage. `outils/ecriture
 
 **🎨 Dessin animé (`dessin`)** — une histoire racontée par un conteur.
 Accroche : la scène la plus folle de l'histoire, dessinée dès l'image 0. Déroulé : le personnage, son but, l'obstacle qui
-grossit, deux ou trois relances, le rebondissement aux deux tiers. Fin : la chute vraie et une phrase qui boucle sur le début.
+grossit, deux ou trois relances, le rebondissement aux deux tiers. Fin : la chute vraie, qui répond à la question du début.
 Piège : raconter dans l'ordre chronologique depuis le début (c'est un cours, on part).
 
 **🎞 Images réelles (`reel`)** — un documentaire très rapide.

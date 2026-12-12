@@ -67,6 +67,17 @@ La première phrase dite : **6 à 12 mots**, dite d'un seul souffle, comprise à
 connaît ni la chaîne ni le sujet. Elle porte **la pépite** de la vidéo (point 3) et **un élément concret** (un nom, un
 chiffre, un lieu, un objet, une action précise). Elle ouvre une question que seule la fin ferme.
 
+**Deux ouvertures, selon ce que raconte la vidéo** (depuis 3.20, mesuré seconde par seconde sur 34 Shorts sans visage parmi
+les plus vus : la voix part en moyenne à 0,1 s, 9 à 11 mots dans les 3 premières secondes, une première phrase de 8 à 12 mots) :
+- **Une histoire** (un fait vrai, un mystère, une affaire, une mini-série) **commence en pleine action** : une scène déjà en
+  train d'arriver (« Un homme roule seul dans le désert quand sa voiture s'arrête net »), jamais le titre redit, et presque
+  jamais « tu » dans la première phrase (1 histoire sur 15) : le spectateur est jeté dans la scène, la question est portée par
+  l'image et le texte à l'écran. Le « tu » et les questions au spectateur viennent ensuite, dans le récit.
+- **Une explication** (le pourquoi, la science, le corps, un « et si », une astuce) **dit son sujet dès la première phrase,
+  avec son vrai nom**, celui qu'on taperait dans la recherche (la paupière qui saute, le trou noir, la Tour Eiffel), le plus
+  souvent en parlant au spectateur (7 explications sur 10) : une question, ou « tu » mis dans la situation (« Tu avales un ver
+  sans le savoir. Et maintenant ? »). Les plateformes et la recherche comprennent ainsi tout de suite de quoi parle la vidéo.
+
 **Le verrou (2 à 5 s).** C'est là que la plupart des gens repartent. La deuxième phrase donne **une deuxième raison de
 rester**, sans répondre à la première. **Le verrou promet, il ne raconte pas** (depuis 3.17, leçon du juge à 5 sur 10 :
 « à 3 s, je sais déjà tout ») : jamais la réponse, la méthode ni la pièce décisive dans les 5 premières secondes ; chaque
@@ -87,7 +98,9 @@ Jamais une phrase de transition, jamais un contexte (date, lieu, biographie) à 
 chaque manche). **La fin s'écrit en premier** (depuis 3.20, la méthode de Jenny Hoyos, la créatrice de vidéos courtes la plus
 étudiée : « je connais toujours la dernière phrase avant de tourner ») : on sait d'abord ce que le spectateur aura à la fin,
 puis on écrit l'accroche qui la **laisse deviner sans la dire** ; une accroche qui promet autre chose que la fin est fausse.
-La dernière phrase renvoie à la première (la vidéo boucle, et les plateformes comptent les revisionnages). **La fin est
+**La dernière phrase répond à la question ouverte au début** et y renvoie (« c'est pour ça que… », la réponse, la chute) :
+c'est la fin de 29 des 33 Shorts mesurés. Une vraie boucle, où la dernière phrase se termine sur les premiers mots de la
+vidéo, n'en concerne que 2 sur 33 : c'est un bonus quand elle vient naturellement, jamais une obligation. **La fin est
 sèche** : jamais annoncée (« pour finir… »), et la vidéo s'arrête 1,5 à 2,5 s après le dernier mot, le temps que la chute
 fasse son effet, jamais plus (Hoyos a fait passer une vidéo de 83 % à 88 % de gens restés en coupant sa dernière seconde ;
 `outils/verifier.py` refuse une fin qui traîne).
