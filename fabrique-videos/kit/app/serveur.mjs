@@ -423,7 +423,7 @@ const tuer = (p) => { try {
 	let L = []; if (p?.pid) try { L = descendants(p.pid, execFileSync('ps', ['-A', '-o', 'pid=,ppid='], {encoding: 'utf8', timeout: 5000})); } catch {}
 	p?.kill(); for (const x of L) try { process.kill(x, 'SIGTERM'); } catch {}
 } catch {} };
-const lancer = (cmd, args, env = ENV_CLAUDE) => spawn(cmd, args, {cwd: RACINE, shell: WIN, windowsHide: true, env});
+const lancer = (cmd, args, env = ENV_CLAUDE, cwd = RACINE) => spawn(cmd, args, {cwd, shell: WIN, windowsHide: true, env});
 /** Le dossier de Clap déclaré « de confiance » pour Claude (ce que Claude Code fait accepter une fois, à la main, dans une fenêtre) :
  *  sans cela, Claude en coulisses ignore les autorisations de Clap (.claude/settings.json) et refuse ses outils un par un (journal
  *  du propriétaire, 3 décembre 2026 : « Ignoring 79 permissions.allow entries… this workspace has not been trusted »). L'option
@@ -548,7 +548,14 @@ function nettoyerTours() {
 /** 3.04 : ce travail attend son tour (une voix ou un montage passe avant) : ce temps-là ne compte pas dans sa limite de 4 h */
 const attendSonTour = (x) => ['lourd-file', 'moteur-file', 'voix-file'].some((n) => attendDans(enFile(n), x));
 // Lance Claude en coulisses avec une consigne ; rend {resultat, erreur, deconnecte} quand il a fini.
-function claudeTache(consigne, id, poste = null, type = null) {
+/** 3.21 : un dossier vide du dossier temporaire de l'ordinateur, créé par outils/juge_debut.py (« clap-aveugle-… ») : le juge
+ *  aveugle y est lancé, loin de Clap (ni CLAUDE.md, ni fichiers de la vidéo). Rend son chemin, ou null s'il n'est pas sûr. */
+function dossierAveugle(x) {
+	if (!x) return null;
+	try { const r = fs.realpathSync(String(x)), t = fs.realpathSync(os.tmpdir());
+		return path.dirname(r) === t && path.basename(r).startsWith('clap-aveugle-') && fs.statSync(r).isDirectory() ? r : null; } catch { return null; }
+}
+function claudeTache(consigne, id, poste = null, type = null, cwd = null) {
 	return new Promise((ok) => {
 		const ctx = {id, poste};
 		// les autorisations de Clap (ses outils, la recherche web) ne s'appliquent que dans un dossier « de confiance » : faireConfiance()
@@ -558,7 +565,10 @@ function claudeTache(consigne, id, poste = null, type = null) {
 		// 3.17 : le spectateur neuf de l'épreuve de clarté ne cherche rien sur le web (il doit tout trouver dans le texte)
 		// 3.20 : le spectateur du vrai début (outils/juge_debut.py) non plus : il regarde, il ne sait rien de Clap ni de l'histoire
 		const neuf = type === 'clarte' || type === 'debut';
-		const p = lancer('claude', ['-p', '--settings', '.claude/settings.json', '--permission-mode', 'acceptEdits', '--mcp-config', 'app/mcp.json', '--strict-mcp-config', '--output-format', 'stream-json', '--verbose', ...(neuf ? ['--disallowedTools', 'WebSearch,WebFetch'] : [])],{...ENV_CLAUDE, CLAP_DEMANDE: String(id), ...(poste?.avVoix ? {CLAP_AVANCEMENT_VOIX: poste.avVoix} : {})});
+		// 3.21 : le juge aveugle (cwd = un dossier vide hors de Clap) n'a ni l'outil des recettes ni d'autre outil que lire son image et écrire son rapport
+		const p = cwd
+			? lancer('claude', ['-p', '--permission-mode', 'acceptEdits', '--strict-mcp-config', '--output-format', 'stream-json', '--verbose', '--disallowedTools', 'WebSearch,WebFetch,Bash'], {...ENV_CLAUDE, CLAP_DEMANDE: String(id)}, cwd)
+			: lancer('claude', ['-p', '--settings', '.claude/settings.json', '--permission-mode', 'acceptEdits', '--mcp-config', 'app/mcp.json', '--strict-mcp-config', '--output-format', 'stream-json', '--verbose', ...(neuf ? ['--disallowedTools', 'WebSearch,WebFetch'] : [])],{...ENV_CLAUDE, CLAP_DEMANDE: String(id), ...(poste?.avVoix ? {CLAP_AVANCEMENT_VOIX: poste.avVoix} : {})});
 		if (poste) poste.processus = p;
 		// 4 h de travail : une voix gratuite sur le processeur peut prendre plus d'une heure. 3.04 : le temps passé à attendre son tour
 		// (un seul gros travail à la fois) ne compte pas ; une vraie limite reste (24 h en tout), pour ne jamais tourner sans fin
@@ -2879,9 +2889,12 @@ Object.assign(routes, {
 		if (!jetonOk(req)) return envoyer(res, 403, JSON.stringify({erreur: 'Réservé à Clap.'}));
 		let q; try { q = JSON.parse(String(await corps(req, 2e5)) || '{}'); } catch { return envoyer(res, 400, JSON.stringify({erreur: 'Demande illisible.'})); }
 		const c = String(q.compte || ''), v = String(q.video || ''), consigne = String(q.consigne || '');
-		if (!/^[\w-]+$/.test(c) || !/^[\w-]+$/.test(v) || !consigne || !fs.existsSync(path.join(dossier(c), 'videos', v, 'controle', 'debut.jpg'))) return envoyer(res, 404, JSON.stringify({erreur: 'Vidéo ou images du début introuvables.'}));
+		// 3.21 : le spectateur aveugle et le relecteur travaillent dans un dossier vide hors de Clap (q.dossier, vérifié), où sont leurs images
+		const ici = q.dossier ? dossierAveugle(q.dossier) : null;
+		if (q.dossier && !ici) return envoyer(res, 400, JSON.stringify({erreur: 'Dossier du juge refusé.'}));
+		if (!/^[\w-]+$/.test(c) || !/^[\w-]+$/.test(v) || !consigne || !(ici || fs.existsSync(path.join(dossier(c), 'videos', v, 'controle', 'debut.jpg')))) return envoyer(res, 404, JSON.stringify({erreur: 'Vidéo ou images du début introuvables.'}));
 		const debut = Date.now();
-		const ctx = await claudeTache(consigne, 'debut-' + v, null, 'debut');
+		const ctx = await claudeTache(consigne, 'debut-' + v, null, 'debut', ici);
 		noterConso('juge', ctx, debut);
 		if (ctx.limite) chef.pauseJusqua = ctx.limite.toISOString();
 		envoyer(res, 200, JSON.stringify({fini: true, erreur: ctx.introuvable ? 'Claude introuvable' : ctx.deconnecte ? 'Claude n’est plus connecté' : ctx.limite ? 'limite du forfait Claude atteinte' : undefined}));

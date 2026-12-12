@@ -5,6 +5,9 @@
   gardés), pour y ajouter dans TikTok le son conseillé. Rapide : seul le son est refait, l'image est reprise de video.mp4.
   python3 outils/rendu.py <dossier> --images 3,12.5,20   -> seulement ces images (en secondes), dans <dossier>/images/ :
   le plus rapide pour vérifier une vidéo en 3D, dont le brouillon coûte autant que le rendu final.
+  python3 outils/rendu.py <dossier> --debut 5 [--plans <dossier>/debuts/<nom>/plans.tsx] [--sortie <fichier.mp4>]
+  -> seulement les 5 premières secondes (images 0 à 149), en demi-taille, avec le son : de quoi juger et comparer des
+  débuts (outils/debuts.py) sans refaire toute la vidéo. --plans prend une autre version des plans (un autre début).
 Le dossier contient plans.tsx, config.json, minutage.json, voix_finale.wav.
 Résultat : video.mp4 (son à -14 LUFS), controle.jpg (planche pour vérifier) et couverture.jpg (image de couverture,
 prise au temps "couverture" de config.json, 1 s par défaut).
@@ -142,6 +145,10 @@ def main():
             run(sys.executable, RACINE / 'outils' / 'illusions' / 'sans_musique.py', D); return
     cfg = preparer_moteur(D)
     rem = systeme.remotion(); ffmpeg = systeme.ffmpeg()
+    if '--plans' in sys.argv:   # 3.21 : un autre début à essayer (outils/debuts.py), rangé dans le dossier de la vidéo
+        autre = pathlib.Path(sys.argv[sys.argv.index('--plans') + 1]).resolve()
+        if D not in autre.parents or autre.suffix != '.tsx' or not autre.exists(): sys.exit(f'Plans refusés : {autre} (ils doivent être dans le dossier de la vidéo).')
+        shutil.copy(autre, M / 'src' / 'courante' / 'plans.tsx')
     tsc = systeme.tsc()
     if tsc: run(*tsc, '--noEmit', '-p', '.', cwd=M)
     else: print('⚠️ TypeScript absent du moteur : dessins non vérifiés avant le rendu (python3 outils/moteur.py --reparer l’installe).')
@@ -173,6 +180,12 @@ def main():
             run(*rem, 'still', paquet, 'Video', out, f'--frame={round(t * 30)}', *nav, *rythme[1:], '--image-format=jpeg', '--scale=0.5', '--log=error', cwd=M)
             print(out)
         shutil.rmtree(paquet, ignore_errors=True); return
+    if '--debut' in sys.argv:
+        n = max(1, round(float(sys.argv[sys.argv.index('--debut') + 1]) * 30))
+        n = min(n, max(1, round(float(cfg.get('duree') or n / 30) * 30)))
+        out = pathlib.Path(sys.argv[sys.argv.index('--sortie') + 1]).resolve() if '--sortie' in sys.argv else D / 'debut.mp4'
+        run(*rem, 'render', 'src/index.ts', 'Video', out, f'--frames=0-{n - 1}', *nav, *rythme, '--scale=0.5', '--log=error', cwd=M)
+        print(f'Début : {out} ({n / 30:.1f} s)'); return
     if brouillon:
         V = D / 'brouillon.mp4'
         run(*rem, 'render', 'src/index.ts', 'Video', V, *nav, *rythme, '--scale=0.5', '--log=error', cwd=M)

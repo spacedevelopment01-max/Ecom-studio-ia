@@ -215,6 +215,48 @@ dire « non ?! » à quelqu'un qui n'y connaît rien. Écris-la en une phrase da
    sont les mots qui ne vont pas : avec une voix gratuite, réécris l'accroche et refais la voix (gratuit) ; avec une voix
    ElevenLabs, ne repaie rien et dis-le dans le mot de fin. Au bout de 3 jugements, la vidéo continue et la remarque va au
    contrôleur. `outils/verifier.py` refuse une vidéo dont le vrai début n'a pas été jugé.
+   **Depuis 3.21, le juge est aveugle** (audit des deux premières secondes) : un premier spectateur regarde les images de 0 ;
+   0,5 ; 1 ; 1,5 ; 1,97 ; 3 ; 4 et 5 s **sans le son**, un second (qui n'a pas lu le premier) avec les mots de la voix, tous
+   deux dans un dossier vide, sans le titre, l'accroche, le texte voulu ni la fin ; un relecteur compare ensuite leurs
+   réponses à la promesse et aux mesures (`outils/debut_mesures.py` : le vrai nom du sujet, dit ou écrit, et les changements à
+   l'image). **Le début est validé quand le spectateur avec les mots reste, comprend le sujet, attend ce que la vidéo va
+   donner, sans contradiction, et que la note atteint 8** : la note seule ne décide plus (elle varie d'un passage à l'autre ;
+   `outils/juge_stabilite.py` la mesure). Le relecteur donne **une seule correction prioritaire** : fais celle-là, rien d'autre,
+   puis refais le rendu et refais juger. **Le meilleur montage est gardé** : chaque montage jugé est rangé dans
+   `<dossier>/versions/`, et un montage jugé moins bon que le meilleur gardé fait revenir le meilleur tout seul (vidéo, plans,
+   réglages). Si ton nouveau montage corrige une vraie faute (un fait faux, un texte coupé), fais-le juger avec
+   `--garder-celle-ci`. **Une explication dit ou écrit le vrai nom de son sujet avant 2 s** (`outils/verifier.py` le demande ;
+   si le sujet a un autre nom que celui du titre, écris-le dans `mot_cle` de la vidéo).
+9. **Les autres débuts, comparés sans refaire la vidéo** (depuis 3.21). Le début concret de chaque style est dans son profil
+   (`python3 outils/profils_debut.py --style <style>` : ce que montre la première image, ce qui doit suivre avant 5 s, le travail
+   du spectateur ; un style sans profil reçoit celui de son travail : voir, comprendre, suivre, résoudre ou choisir). Écris
+   d'abord **ce qu'on verra pour tenir la promesse**, puis cherche **trois façons différentes de la faire attendre** : change
+   l'action, l'indice ou la tâche du spectateur (une simple reformulation ne compte pas). Pars des 10 accroches déjà écrites
+   (dédoublonne par mécanisme et par première image) : n'en écris pas dix de plus. Pour chacune : l'image au premier instant,
+   ce qui change avant 2 s, les mots vraiment entendus, le texte nécessaire (aucun si l'image suffit), le son utile, ce qui
+   arrive avant 5 s, le premier élément concret de réponse et le moment de la réponse. N'invente jamais une preuve, un
+   témoignage, un chiffre, un danger ni une scène d'archive : si l'image manque, une comparaison vérifiable ou un dessin
+   explicatif. Ne fais jamais parler la voix plus vite pour que la phrase tienne en 2 s : mets le mot essentiel plus tôt,
+   rends ce dont il parle visible, ou raccourcis la phrase.
+   Quand la vidéo est montée et que deux débuts restent crédibles **avec les mêmes mots** (l'image 0, le texte à l'écran, le
+   moment où chaque chose arrive) : écris chaque autre début dans `<dossier>/debuts/<nom>/plans.tsx` avec son
+   `variante.json` (le format est en tête de `outils/debuts.py`), puis `python3 outils/debuts.py --compte <compte> --video <id>
+   --comparer <nom>` : seules les 5 premières secondes sont rendues (une demi-minute), et un spectateur qui ne sait rien compare
+   chaque début au début actuel, deux fois, dans les deux ordres. **Un début ne gagne que s'il est préféré les deux fois** ;
+   sinon (« indécis »), le début actuel reste. Le gagnant se met en place avec `--appliquer <nom>` (l'ancien est gardé), puis
+   rendu final, juge du début et contrôle. Un début qui demande d'autres mots demanderait une nouvelle voix : il ne se compare
+   pas ainsi.
+   **Ce que tu fais selon ce que disent les juges** (une seule correction à la fois) :
+   | ce qu'ils disent | ce que tu changes | ce que tu gardes |
+   |---|---|---|
+   | l'image du début est banale | commence sur le détail que le plan suivant explique | la voix, l'ambiance, la fin |
+   | compris seulement avec le son | ajoute un repère visuel ou un texte court | la voix |
+   | trop à lire | fusionne le titre et les sous-titres, ou coupe par groupes de sens | les mots et leurs temps |
+   | sujet compris, mais rien n'est attendu | une comparaison vraie, une action pas finie ou un choix | les sources et le vrai résultat |
+   | début clair, suite vide | avance le premier indice, retire la seconde introduction | les deux premières secondes |
+   | la voix tombe à plat | l'accent sur le mot fort, l'intention, la pause de la première phrase (voix gratuite seulement) | le reste du montage |
+   | images d'un autre événement | une carte ou un dessin présentés comme tels | les faits sourcés |
+   | deux débuts aussi bons | garde le début actuel | rien ne se paie |
 
 Pour une vidéo sans voix (`echappe`, `course`, `illusion`, `decoupe`, `pixels`) : même méthode, mais l'accroche est seulement écrite à
 l'écran (`texte` = la phrase écrite, `verrou` = ce que montre l'écran de 2 à 5 s : la règle, le compteur, le premier

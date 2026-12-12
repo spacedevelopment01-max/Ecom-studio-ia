@@ -551,9 +551,11 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
    `python3 outils/moteur.py --reparer`, puis recommence ; voir « Le moteur vidéo »), puis **regarde `controle.jpg`** : personnages au-dessus des
    sous-titres, titres non coupés, rien de vide, première image forte. Corrige, puis `python3 outils/rendu.py <dossier>`.
 5. Ne montre jamais une vidéo que tu n'as pas vérifiée image par image sur la planche.
-6. **Le vrai début** (depuis 3.20) : `python3 outils/juge_debut.py --compte <compte> --video <id>` montre les vraies images
-   de 0 à 3 s et les mots de la voix à un spectateur neuf (un autre Claude) ; moins de 8 sur 10, change ce qui ne coûte rien
-   (image 0, texte à l'écran, moment) et refais le rendu (`recettes/accroche.md`, point 4, étape 8).
+6. **Le vrai début** (depuis 3.20 ; aveugle depuis 3.21) : `python3 outils/juge_debut.py --compte <compte> --video <id>` montre
+   les vraies images de 0 à 5 s à deux spectateurs neufs (un sans le son, un avec les mots), puis un relecteur compare leurs
+   réponses à la promesse ; s'il n'est pas validé, fais **la** correction qu'il donne, gratuite (image 0, texte à l'écran,
+   moment), et refais le rendu. Un montage moins bon que le meilleur gardé fait revenir le meilleur tout seul ; un montage qui
+   corrige une vraie faute se juge avec `--garder-celle-ci` (`recettes/accroche.md`, point 4, étape 8).
 7. Lance `python3 outils/verifier.py --compte <compte> --video <id>` et corrige tout ce qu'il signale de « bloquant » ou
    « a_corriger » avant d'écrire `video` dans l'état.
 

@@ -16,6 +16,8 @@ import systeme, comptes, ecriture, relances
 import juge_accroches as JA
 import juge_debut as JD
 import mots_dits as MD
+import debut_mesures as DM
+import profils_debut as PD
 RACINE = systeme.RACINE; M = RACINE / 'moteur'
 # 2.97 : jusqu'à 5 minutes. « longue » est passée à 1 min 30 à 2 min, mais une vidéo écrite avant (jusqu'à 3 min) passe encore :
 # la longueur d'un nouveau texte est tenue avant la voix par ecriture.py
@@ -26,6 +28,8 @@ DUREES_AVANT_317 = {'courte': (25, 52)}
 LONGUES = ('min4', 'min5')   # plus de 3 minutes, choisies par l'utilisateur : une vidéo normale sur YouTube, pas un Short
 SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe', 'pixels')   # styles toujours sans voix (rien à lire : pas de contrôle de voix ni d'écriture)
 JEUX = ('quiz', 'vraifaux', 'emojis', 'preferes', 'duel', 'intrus')
+# les styles qui expliquent (recettes/accroche.md, « Deux ouvertures ») : ils disent leur sujet avec son vrai nom dès la première phrase
+EXPLICATIONS = PD.styles_ouverture('explication')
 NOM_DUREE = {'tres_courte': '15 à 25 s', 'courte': '20 à 35 s', 'moyenne': '45 à 75 s', 'longue': '1 min 30 à 2 min',
              'min3': '2 à 3 min', 'min4': '3 à 4 min', 'min5': '4 à 5 min'}
 
@@ -312,10 +316,36 @@ def verifier_debut(V, d, v, style, P):
     if str(v.get('cree') or '') >= DATE_320:
         jd, err = JD.jugement(d, V)
         if err: P.append({'gravite': 'a_corriger', 'quoi': 'début : ' + err, 'moment': '0 s'})
-        elif jd.get('note', 0) < JD.NOTE_MIN:
+        elif not JD.valide(jd):
+            # 3.21 : la note seule ne décide plus (elle varie d'un passage à l'autre) : il faut que le spectateur reste, comprenne
+            # le sujet et attende ce que la vidéo va donner, sans contradiction
+            pourquoi = (f"un spectateur neuf ne s'arrêterait pas ({jd.get('note')}/10, « {str(jd.get('ressenti', ''))[:80]} »)" if JD.nombre(jd.get('arret')) < 1 or 'compris' not in jd
+                        else f"{jd.get('note')}/10, sujet compris {jd.get('compris')}, attente {jd.get('attente_coherente')}"
+                             + (f", contradiction : {jd['contradiction']}" if jd.get('contradiction') else '')
+                             + (f", flou à 2 s : {jd['flou_2s']}" if jd.get('flou_2s') else ''))
             P.append({'gravite': 'a_regarder' if int(jd.get('tours') or 0) >= JD.TOURS_MAX else 'a_corriger', 'moment': '0 s',
-                      'quoi': f"début : un spectateur neuf ne s'arrêterait pas ({jd.get('note')}/10, « {jd.get('ressenti', '')[:80]} ») : {jd.get('defaut', '')} "
+                      'quoi': f"début : {pourquoi} : {jd.get('defaut', '')} "
                               f"À changer : {jd.get('a_changer', '')}. {jd.get('mieux', '')} Change ce qui ne coûte rien (image 0, texte à l'écran, moment), refais le rendu, puis outils/juge_debut.py"})
+    # 3.21 : une explication dit (ou écrit) son sujet avec son vrai nom avant 2 s (recettes/accroche.md, « Deux ouvertures »)
+    if str(v.get('cree') or '') >= DATE_321 and style in EXPLICATIONS and not v.get('sans_voix'):
+        try: mp = DM.mot_porteur(d, v, DM.accroche_ecran(v))
+        except Exception: mp = None
+        if mp and (mp['compris_a'] is None or mp['compris_a'] > 2.0):
+            P.append({'gravite': 'a_corriger', 'moment': '0 s', 'quoi': f"début : le vrai nom du sujet (« {mp['mot']} ») "
+                      + (f"n'arrive qu'à {mmss(mp['compris_a'])}" if mp['compris_a'] is not None else "n'est ni dit ni écrit")
+                      + " : une explication le dit ou l'écrit avant 2 s (dans la première phrase, ou dans le texte à l'écran) ; "
+                        "si le sujet a un autre nom, écris-le dans « mot_cle » de la vidéo"})
+    # 3.21 : le premier changement à l'image pendant l'accroche (profil du style). Un conseil seulement : seules des mesures
+    # sur de vraies publications justifient d'en faire une règle (outils/experience.py)
+    pr = PD.profil(style)
+    if str(v.get('cree') or '') >= DATE_321 and pr.get('premier_changement') and not pr.get('immobile') and style not in RYTHME_SANS:
+        try:
+            cfg = lire_json(d / 'config.json', {}) or {}
+            ch = DM.changements_debut(V, 'petit' if cfg.get('sousTitresTaille') == 'petit' else cfg.get('sousTitres', 'bas'), 3.0)
+        except Exception: ch = None
+        if ch and (ch['premier'] is None or ch['premier'] > pr['premier_changement']):
+            P.append({'gravite': 'a_regarder', 'moment': '0 s', 'quoi': 'début : ' + (f"rien ne change à l'image avant {mmss(ch['premier'])}" if ch['premier'] is not None else "rien ne change à l'image pendant les 3 premières secondes")
+                      + f" (pour ce style, un premier changement avant {mmss(pr['premier_changement'])} : {pr['debut'].lower()})"})
     j, err = JA.jugement_valable(d)
     if err:
         # après la voix, l'accroche ne se change plus sans payer : un simple conseil ; sans voix, elle se refait gratuitement
@@ -505,6 +535,7 @@ def premiere_question(plans):
 # grille de différences peut aller jusqu'à 10 s). Les vidéos faites avant 3.17 gardent leur rythme (refaire coûterait une voix).
 DATE_317 = '2026-12-10'
 DATE_320 = '2026-12-12'   # 3.20 : le vrai début jugé sur la vidéo montée, la fin sèche
+DATE_321 = '2026-12-12'   # 3.21 : le juge aveugle, le vrai nom du sujet avant 2 s dans une explication
 QUESTION_VISEE = (6, 8)
 PLAN_TUPLE = re.compile(r'\[\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*\(\)\s*=>')
 
