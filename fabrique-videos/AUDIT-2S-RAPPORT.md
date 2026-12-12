@@ -65,7 +65,7 @@ point, ce qui est fait, ce qui l'est en partie et ce qui ne l'est pas.
 |---|---|
 | 1. Option désactivable par chaîne, recette actuelle gardée comme témoin | **Fait** (« Trois débuts comparés », réglable par chaîne) |
 | 1. Tranche pilote sur 3 styles d'abord | **Pas suivi à la lettre** : le mécanisme s'applique à tous les styles, avec leur profil de début |
-| 2 P0. Collecte des références sans téléchargement non autorisé | **Fait, éteint par défaut** (mode conforme) : ta décision |
+| 2 P0. Collecte des références sans téléchargement non autorisé | **Prêt, éteint** : tu as décidé le 12 décembre de ne pas l'allumer |
 | 2 P0. Connexion Claude, Pilote, Post for Me : tout cartographier | **En partie** : décrit dans `CONFORMITE-CLAP.md` ; aucune réponse écrite d'Anthropic |
 | 2 P0. Historique des variantes, rendu lié aux chiffres | **Fait** : montages gardés, chaque chiffre lié au rendu mesuré |
 | 2 P1. Trois scènes d'ouverture, rendu court des finalistes | **Fait** (une seule comparée, la meilleure des deux nouvelles, pour un ordinateur modeste) |
@@ -123,6 +123,6 @@ point, ce qui est fait, ce qui l'est en partie et ce qui ne l'est pas.
 
 Chaque lot est un enregistrement séparé sur la branche. Côté client, deux réglages suffisent :
 - « Trois débuts comparés » s'éteint dans Coulisses ;
-- le mode conforme est éteint par défaut.
+- le mode conforme reste éteint (ta décision du 12 décembre).
 
 Pour le reste, on retire l'enregistrement concerné.

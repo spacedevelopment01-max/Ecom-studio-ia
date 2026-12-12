@@ -66,6 +66,9 @@ jour et par client, largement assez. À faire confirmer sur la console Google du
 changement visible (calque un peu moins précis) et une question de responsabilité, qui est la tienne. L'ancien mode reste
 possible pour ta copie personnelle.
 
+**Décision du propriétaire (12 décembre 2026) : « Non on allume pas ça ».** Le mode conforme reste éteint dans toutes les
+copies ; Clap continue de télécharger les 5 Shorts les plus vus comme avant. La question ne se repose pas.
+
 ## 3. Ce qui reste ouvert
 
 - Réponse écrite d'Anthropic sur l'usage de l'abonnement par Clap (point 1.1).
