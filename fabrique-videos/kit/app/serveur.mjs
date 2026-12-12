@@ -556,7 +556,8 @@ function claudeTache(consigne, id, poste = null, type = null) {
 		// --mcp-config : l'outil « recette » (app/recettes-mcp.mjs) qui donne les recettes de Clap, ouvertes en mémoire par ce serveur ;
 		// --strict-mcp-config : seulement lui (les autres outils de l'ordinateur ne s'en mêlent pas)
 		// 3.17 : le spectateur neuf de l'épreuve de clarté ne cherche rien sur le web (il doit tout trouver dans le texte)
-		const neuf = type === 'clarte';
+		// 3.20 : le spectateur du vrai début (outils/juge_debut.py) non plus : il regarde, il ne sait rien de Clap ni de l'histoire
+		const neuf = type === 'clarte' || type === 'debut';
 		const p = lancer('claude', ['-p', '--settings', '.claude/settings.json', '--permission-mode', 'acceptEdits', '--mcp-config', 'app/mcp.json', '--strict-mcp-config', '--output-format', 'stream-json', '--verbose', ...(neuf ? ['--disallowedTools', 'WebSearch,WebFetch'] : [])],{...ENV_CLAUDE, CLAP_DEMANDE: String(id), ...(poste?.avVoix ? {CLAP_AVANCEMENT_VOIX: poste.avVoix} : {})});
 		if (poste) poste.processus = p;
 		// 4 h de travail : une voix gratuite sur le processeur peut prendre plus d'une heure. 3.04 : le temps passé à attendre son tour
@@ -2850,6 +2851,19 @@ Object.assign(routes, {
 		if (!/^[\w-]+$/.test(c) || !/^[\w-]+$/.test(v) || !consigne || !fs.existsSync(path.join(dossier(c), 'videos', v))) return envoyer(res, 404, JSON.stringify({erreur: 'Vidéo introuvable.'}));
 		const debut = Date.now();
 		const ctx = await claudeTache(consigne, 'clarte-' + v, null, 'clarte');
+		noterConso('juge', ctx, debut);
+		if (ctx.limite) chef.pauseJusqua = ctx.limite.toISOString();
+		envoyer(res, 200, JSON.stringify({fini: true, erreur: ctx.introuvable ? 'Claude introuvable' : ctx.deconnecte ? 'Claude n’est plus connecté' : ctx.limite ? 'limite du forfait Claude atteinte' : undefined}));
+	},
+	/** 3.20 « Le vrai début » (outils/juge_debut.py) : un autre Claude, spectateur pressé qui ne sait rien de la vidéo, regarde les
+	 *  vraies images des 3 premières secondes et lit les mots de la voix avec leurs temps ; il dit s'il se serait arrêté. */
+	async 'POST /api/juge-debut'(req, res) {
+		if (!jetonOk(req)) return envoyer(res, 403, JSON.stringify({erreur: 'Réservé à Clap.'}));
+		let q; try { q = JSON.parse(String(await corps(req, 2e5)) || '{}'); } catch { return envoyer(res, 400, JSON.stringify({erreur: 'Demande illisible.'})); }
+		const c = String(q.compte || ''), v = String(q.video || ''), consigne = String(q.consigne || '');
+		if (!/^[\w-]+$/.test(c) || !/^[\w-]+$/.test(v) || !consigne || !fs.existsSync(path.join(dossier(c), 'videos', v, 'controle', 'debut.jpg'))) return envoyer(res, 404, JSON.stringify({erreur: 'Vidéo ou images du début introuvables.'}));
+		const debut = Date.now();
+		const ctx = await claudeTache(consigne, 'debut-' + v, null, 'debut');
 		noterConso('juge', ctx, debut);
 		if (ctx.limite) chef.pauseJusqua = ctx.limite.toISOString();
 		envoyer(res, 200, JSON.stringify({fini: true, erreur: ctx.introuvable ? 'Claude introuvable' : ctx.deconnecte ? 'Claude n’est plus connecté' : ctx.limite ? 'limite du forfait Claude atteinte' : undefined}));

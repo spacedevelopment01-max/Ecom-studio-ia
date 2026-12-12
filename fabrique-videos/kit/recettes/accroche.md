@@ -2,8 +2,11 @@
 
 C'est la partie la plus importante de toute vidéo de Clap. Un spectateur fait défiler son fil : il décide en moins de
 2 secondes s'il reste, puis il repart vers la 4e ou la 5e seconde si rien ne le retient. YouTube compte, pour chaque Short,
-la part des gens qui l'ont regardé au lieu de le faire défiler : autour de 70 %, c'est correct ; au-delà de 80 %, la
-plateforme montre la vidéo à beaucoup plus de monde. **Le but de cette recette : que chaque vidéo de Clap passe 80 %.**
+la part des gens qui l'ont regardé au lieu de le faire défiler (« regardée ou balayée ») ; Instagram, la part de ceux qui
+partent avant 3 secondes, et son classement prévoit justement qui va partir avant 3 secondes. Aucune plateforme ne publie
+de seuil : le seul repère sérieux est l'étude de Paddy Galloway sur 3,3 milliards de vues de Shorts (sous 60 % de gens
+restés, une vidéo marche rarement ; les meilleures sont entre 70 et 90 %). **Le but de cette recette : que chaque vidéo
+de Clap soit dans ces meilleures.**
 Une vidéo parfaite après la 5e seconde ne sert à rien si personne n'y arrive.
 
 **Ne recopie jamais une phrase d'exemple de ce fichier** : tous les clients de Clap lisent les mêmes recettes, et des vidéos
@@ -81,7 +84,13 @@ on parle ; seule la réponse attend. Ses formes :
 Jamais une phrase de transition, jamais un contexte (date, lieu, biographie) à cet endroit.
 
 **La dette (la fin).** L'accroche est une promesse : la vidéo la tient, **pas avant la fin** (ou, pour un jeu, à la fin de
-chaque manche). La dernière phrase renvoie à la première (la vidéo boucle, et les plateformes comptent les revisionnages).
+chaque manche). **La fin s'écrit en premier** (depuis 3.20, la méthode de Jenny Hoyos, la créatrice de vidéos courtes la plus
+étudiée : « je connais toujours la dernière phrase avant de tourner ») : on sait d'abord ce que le spectateur aura à la fin,
+puis on écrit l'accroche qui la **laisse deviner sans la dire** ; une accroche qui promet autre chose que la fin est fausse.
+La dernière phrase renvoie à la première (la vidéo boucle, et les plateformes comptent les revisionnages). **La fin est
+sèche** : jamais annoncée (« pour finir… »), et la vidéo s'arrête 1,5 à 2,5 s après le dernier mot, le temps que la chute
+fasse son effet, jamais plus (Hoyos a fait passer une vidéo de 83 % à 88 % de gens restés en coupant sa dernière seconde ;
+`outils/verifier.py` refuse une fin qui traîne).
 Une accroche que la vidéo ne tient pas fait partir les gens fâchés, et la plateforme le voit : **c'est interdit**.
 
 ## 2. Les leviers : pourquoi un humain reste
@@ -154,8 +163,11 @@ dire « non ?! » à quelqu'un qui n'y connaît rien. Écris-la en une phrase da
    deux vidéos de suite avec le même levier.
 2. **Écris 10 accroches** dans `<dossier>/accroches.json`, **au moins 5 leviers différents** (3 pour un jeu : quiz, vrai ou
    faux, émojis, intrus, dont la forme est imposée ; jamais un levier qui dévoile une réponse) :
+   **Avant les accroches, écris la fin** (`fin` : la dernière phrase de la vidéo, ou la révélation qu'elle apporte ; pour un
+   jeu, la dernière question et son piège ; depuis 3.20, le juge refuse une liste sans elle) : chaque accroche la laisse
+   deviner sans la dire.
    ```
-   {"pepite": "…", "accroches": [{"texte": "la première phrase dite (6 à 12 mots)",
+   {"pepite": "…", "fin": "la dernière phrase de la vidéo", "accroches": [{"texte": "la première phrase dite (6 à 12 mots)",
      "ecran": "le texte à l'écran, 3 à 7 mots", "image": "ce qu'on voit à l'image 0, précisément",
      "verrou": "la phrase dite de 2 à 5 s", "levier": "curiosite", "sentiment": "menti", "mecanisme": "2 à 4 mots",
      "ton": "comment la voix dit les premiers mots"}, …]}
@@ -179,6 +191,17 @@ dire « non ?! » à quelqu'un qui n'y connaît rien. Écris-la en une phrase da
 6. **Le texte de la vidéo** commence par la phrase de l'accroche choisie, mot pour mot, puis son verrou ; le story-board
    (`texte[0]`) met à l'image 0 ce que dit `image`, et le montage écrit `ecran` à l'écran dès l'image 0.
 7. `python3 outils/ecriture.py --compte <compte> --video <id>` refuse un texte dont l'accroche n'a pas été jugée 8 ou plus.
+8. **Le vrai début, une fois la vidéo montée** (depuis 3.20) : le juge des accroches ne lit qu'une description ; il a mis
+   9,5 à une accroche que le propriétaire a trouvée nulle. Ce qui compte, c'est ce que le spectateur voit et entend
+   vraiment : les créateurs qui font des milliards de vues (Kallaway) répètent qu'une vidéo passe de 500 à 500 000 vues
+   quand l'image, la voix, le texte à l'écran et le son disent exactement la même chose au même moment. Après le rendu
+   final, `python3 outils/juge_debut.py --compte <compte> --video <id>` montre les vraies images de 0 à 3 s et les mots de la
+   voix avec leurs temps à un autre Claude, spectateur pressé qui ne sait rien de la vidéo ; il dit s'il se serait arrêté et
+   note 5 points (image 0, ensemble, vite, verrou, lisible). **Moins de 8 : change ce qui ne coûte rien** (l'image 0, le texte
+   à l'écran, le moment où chaque chose arrive, un son qui va avec ce qu'on voit), refais le rendu et refais-le juger. Si ce
+   sont les mots qui ne vont pas : avec une voix gratuite, réécris l'accroche et refais la voix (gratuit) ; avec une voix
+   ElevenLabs, ne repaie rien et dis-le dans le mot de fin. Au bout de 3 jugements, la vidéo continue et la remarque va au
+   contrôleur. `outils/verifier.py` refuse une vidéo dont le vrai début n'a pas été jugé.
 
 Pour une vidéo sans voix (`echappe`, `course`, `illusion`, `decoupe`, `pixels`) : même méthode, mais l'accroche est seulement écrite à
 l'écran (`texte` = la phrase écrite, `verrou` = ce que montre l'écran de 2 à 5 s : la règle, le compteur, le premier

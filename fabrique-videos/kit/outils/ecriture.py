@@ -178,7 +178,7 @@ def accroche(compte, v, d, F, style, apres_voix):
     if apres_voix: return P
     pep, A, err = JA.lire_accroches(d)
     if err: return P + [{'gravite': 'bloquant', 'quoi': err}]
-    P += [{'gravite': 'a_corriger', 'quoi': 'accroches : ' + q} for q in JA.problemes_liste(pep, A, style)]
+    P += [{'gravite': 'a_corriger', 'quoi': 'accroches : ' + q} for q in JA.problemes_liste(pep, A, style, JA.lire_fin(d) if str(v.get('cree') or '') >= '2026-12-12' else None)]   # 3.20 : la fin s'écrit avant l'accroche
     j, err = JA.jugement_valable(d)
     if err: return P + [{'gravite': 'bloquant', 'quoi': err}]
     notes = {x.get('n'): x for x in j.get('notes') or []}

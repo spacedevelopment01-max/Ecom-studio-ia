@@ -392,6 +392,8 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
   Le juge met 0 à une accroche qui ne lui a rien fait ressentir, même bien tournée. Le crochet (0 à 2 s) : la voix part tout de suite, l'image 0 est déjà le sujet à son moment le plus fort (jamais
   un fondu ni un élément qui apparaît depuis rien), un texte à l'écran de 3 à 7 mots dit l'enjeu, et la première phrase (6 à
   12 mots) porte la pépite de la vidéo ; le verrou (2 à 5 s) donne une deuxième raison de rester ; la fin tient la promesse.
+  **La fin s'écrit avant l'accroche** (depuis 3.20, `fin` dans `accroches.json`) : chaque accroche la laisse deviner sans la
+  dire, et la vidéo s'arrête 1,5 à 2,5 s après le dernier mot, jamais plus.
   10 accroches de 5 leviers au moins dans `<dossier>/accroches.json`, jugées par un autre Claude
   (`outils/juge_accroches.py`) : seules celles notées 8 ou plus sont montrées, et `outils/ecriture.py` refuse un texte qui ne
   commence pas par l'une d'elles. **Jamais un chiffre, un pourcentage ou un « presque personne » inventé sur les gens** (seule
@@ -546,7 +548,10 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
    `python3 outils/moteur.py --reparer`, puis recommence ; voir « Le moteur vidéo »), puis **regarde `controle.jpg`** : personnages au-dessus des
    sous-titres, titres non coupés, rien de vide, première image forte. Corrige, puis `python3 outils/rendu.py <dossier>`.
 5. Ne montre jamais une vidéo que tu n'as pas vérifiée image par image sur la planche.
-6. Lance `python3 outils/verifier.py --compte <compte> --video <id>` et corrige tout ce qu'il signale de « bloquant » ou
+6. **Le vrai début** (depuis 3.20) : `python3 outils/juge_debut.py --compte <compte> --video <id>` montre les vraies images
+   de 0 à 3 s et les mots de la voix à un spectateur neuf (un autre Claude) ; moins de 8 sur 10, change ce qui ne coûte rien
+   (image 0, texte à l'écran, moment) et refais le rendu (`recettes/accroche.md`, point 4, étape 8).
+7. Lance `python3 outils/verifier.py --compte <compte> --video <id>` et corrige tout ce qu'il signale de « bloquant » ou
    « a_corriger » avant d'écrire `video` dans l'état.
 
 ## Les conversations SMS : à lire ou lues

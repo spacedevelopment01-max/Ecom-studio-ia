@@ -44,11 +44,20 @@ def lire_accroches(d):
     if not isinstance(A, list) or not A: return None, None, 'accroches.json doit être {"pepite": …, "accroches": [ … ]}'
     return (j.get('pepite') or ''), A, None
 
-def problemes_liste(pepite, A, style):
+def lire_fin(d):
+    """3.20 (Jenny Hoyos : « je connais toujours la dernière phrase avant de tourner ») : la fin de la vidéo, écrite AVANT les
+    accroches (« fin » de accroches.json) ; chaque accroche la laisse deviner sans la dire"""
+    try: j = json.loads(lire_texte(d / 'accroches.json'))
+    except Exception: return ''
+    return str((j or {}).get('fin') or '').strip() if isinstance(j, dict) else ''
+
+def problemes_liste(pepite, A, style, fin=None):
     """Ce qui manque à la liste avant même de la juger."""
     P = []
     n, nl = minimum(style)
     if not str(pepite).strip(): P.append('la pépite manque (« pepite » : la chose vraie et précise qui fait dire « non ?! »)')
+    if fin is not None and style not in SANS_VOIX and not str(fin).strip():
+        P.append('la fin manque (« fin » : la dernière phrase de la vidéo, écrite AVANT les accroches, recettes/accroche.md point 4 ; chaque accroche la laisse deviner sans la dire)')
     if len(A) < n: P.append(f'{len(A)} accroches : il en faut {n} au moins')
     for i, x in enumerate(A):
         manque = [k for k in CHAMPS if not str((x or {}).get(k) or '').strip()]
@@ -62,10 +71,10 @@ def problemes_liste(pepite, A, style):
     if st and len(st) < minimum_sentiments(style): P.append(f'{len(st)} sentiments différents : il en faut {minimum_sentiments(style)} au moins (recettes/accroche.md, point 0)')
     return P
 
-def signature(pepite, A):
-    """L'empreinte de la liste jugée : la moindre retouche d'une accroche demande un nouveau jugement."""
-    # le sentiment n'entre dans l'empreinte que s'il est écrit : les jugements d'avant 3.18 restent valables
-    s = json.dumps({'p': pepite, 'a': [{k: (x or {}).get(k) for k in CHAMPS + (('sentiment',) if (x or {}).get('sentiment') else ())} for x in A]},
+def signature(pepite, A, fin=''):
+    """L'empreinte de la liste jugée : la moindre retouche d'une accroche (ou de la fin) demande un nouveau jugement."""
+    # le sentiment et la fin n'entrent dans l'empreinte que s'ils sont écrits : les jugements d'avant 3.18 et 3.20 restent valables
+    s = json.dumps({'p': pepite, **({'f': fin} if fin else {}), 'a': [{k: (x or {}).get(k) for k in CHAMPS + (('sentiment',) if (x or {}).get('sentiment') else ())} for x in A]},
                    ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(s.encode('utf-8')).hexdigest()[:24]
 
@@ -92,7 +101,7 @@ def consigne(compte, vid, v, e, d):
 À lire :
 - la recette « recettes/accroche.md » (outil « recette ») : les points 0 (le sentiment), 1, 2, 5, la fiche du style « {v.get('style') or 'dessin'} » (point 7), le sujet « {v.get('categorie') or 'aucun'} » (point 8) et surtout tes 10 critères (point 9) ;
 - la recette du style, « recettes/styles/{v.get('style') or 'dessin'}.md » (outil « recette », si elle existe) : ce qu'elle interdit (à l'image comme dans les mots) l'est aussi pour toi ; jamais un défaut reproché ni une piste « mieux » qui demande ce que cette recette interdit ;
-- {dv}/accroches.json : la pépite et les accroches à noter (la première a le numéro 0) ;
+- {dv}/accroches.json : la pépite, la fin de la vidéo (« fin », écrite avant les accroches) et les accroches à noter (la première a le numéro 0) ;
 - donnees/gouts.md et donnees/comptes/{compte}/gouts.md s'ils existent : les goûts de l'utilisateur sont des règles ;
 - la fiche de la vidéo : {json.dumps(fiche, ensure_ascii=False)} ; le ton de la chaîne : {e.get('ton_chaine') or 'tout_public'} ; ses sujets : {json.dumps(e.get('categories') or [], ensure_ascii=False)}.
 Les premières phrases déjà utilisées sur cet ordinateur (critère 8 : une accroche qui ressemble à l'une d'elles par ses mots ou par sa forme n'est pas neuve) :
@@ -101,6 +110,7 @@ Si l'outil « recette » ne répond pas ou t'est refusé : `python3 outils/recet
 Dans un jeu (quiz, vrai ou faux, émojis, intrus), l'ouverture « Tu fais N sur N » est imposée par la recette du style : elle ne compte jamais contre la nouveauté (critère 8) ; juge ce qui la suit et ce qui l'entoure.
 Critère 7 (vraie) : un anachronisme (un pays, un nom, un mot ou un objet qui n'existait pas encore à l'époque racontée) est une erreur de fait. Chaque chiffre, nom ou fait de l'accroche, de son texte à l'écran et de son verrou doit être dans « faits » ; s'il n'y est pas, cherche-le sur le web (deux sources sérieuses) ; introuvable ou douteux = 0. Un pourcentage, un « presque personne » ou un « la plupart des gens » sur les spectateurs sans vraie enquête publiée = 0.
 LE SENTIMENT D'ABORD (point 0, règle du propriétaire) : avant les critères, mets-toi à la place d'un spectateur pressé qui fait défiler, vois l'image 0, lis le texte à l'écran, entends la phrase, et écris en quelques mots ce que tu as RESSENTI à la première seconde (« ressenti »). Puis « sentiment » = 1 seulement si tu as vraiment ressenti le sentiment annoncé (« sentiment » de l'accroche : menti = on m'a menti, moi = ça me touche moi, la_fin = il faut que je sache la fin, envie = j'en ai envie, boulette = je ne veux pas me tromper ou avoir l'air bête, sourire = ça me fait sourire, defi = je vais y arriver, camp = je dois choisir, frisson = quelque chose ne va pas, fascination = mes yeux veulent la suite) et assez fort pour arrêter ton pouce ; 0 si tu as seulement compris une information (« ah bon »), si c'est une astuce bien tournée qui ne fait rien ressentir, ou si le sentiment vient d'un autre sujet que celui de la vidéo. Une accroche à 0 en sentiment a 0, même bien tournée.
+Critère 4 (une question ouverte) : la question ouverte est celle que la fin (« fin ») ferme ; une accroche qui laisse deviner cette fin sans la dire vaut 1, une accroche qui promet autre chose que ce que la fin donne vaut 0 (le spectateur se sentirait trompé).
 Critère 10 (à voix haute) : elle se dit comme un pote qui raconte à un ami un truc qu'il vient d'apprendre (mots de tous les jours, « ton … de tous les matins », un petit silence avant le mot fort), jamais comme un documentaire ou un texte écrit ; une phrase de documentaire vaut au plus 0,5.
 Note chaque accroche, critère par critère (0, 0,5 ou 1), comme un spectateur pressé qui ne connaît ni la chaîne ni le sujet. Critère 1 (claire) : demande-toi d'abord si la plupart des gens ont déjà vu ou vécu ce dont elle parle ; une question sur un problème que seuls les connaisseurs connaissent (« ton X fait Y ? » alors que presque personne n'a vu X faire Y) vaut 0, même si chaque mot est simple : seul le fait dit en clair passe. Sois exigeant : 8, c'est une accroche qui t'arrêterait toi-même de faire défiler.
 Écris ton rapport, et seulement lui, dans {dv}/accroches-jugement.json :
@@ -149,7 +159,7 @@ def jugement_valable(d):
     if not f.exists(): return None, 'les accroches n’ont pas été jugées : lance outils/juge_accroches.py'
     try: j = json.loads(lire_texte(f))
     except Exception: return None, 'accroches-jugement.json illisible : refais juger les accroches'
-    if j.get('signature') != signature(pepite, A): return None, 'les accroches ont changé depuis leur jugement : refais-les juger (outils/juge_accroches.py)'
+    if j.get('signature') != signature(pepite, A, lire_fin(d)): return None, 'les accroches ont changé depuis leur jugement : refais-les juger (outils/juge_accroches.py)'
     return j, None
 
 def main():
@@ -162,7 +172,8 @@ def main():
     d = base / 'videos' / vid
     pepite, A, err = lire_accroches(d)
     if err: sys.exit('⚠️ ' + err)
-    P = problemes_liste(pepite, A, v.get('style'))
+    fin = lire_fin(d)
+    P = problemes_liste(pepite, A, v.get('style'), fin)
     if P: sys.exit('⚠️ Avant de juger :\n' + '\n'.join('  - ' + p for p in P))
     f = d / 'accroches-jugement.json'
     try: f.unlink()
@@ -182,7 +193,7 @@ def main():
                       'note': compter(r.get('criteres') or [], r.get('sentiment', 0)), 'ressenti': str(r.get('ressenti') or ''),
                       'criteres': r.get('criteres') or [], 'defaut': str(r.get('defaut') or ''), 'mieux': str(r.get('mieux') or '')})
     meilleures = [x['n'] for x in sorted(notes, key=lambda x: -x['note']) if x['note'] >= NOTE_MIN]
-    sortie = {'signature': signature(pepite, A), 'date': time.strftime('%Y-%m-%d %H:%M'), 'notes': notes, 'meilleures': meilleures,
+    sortie = {'signature': signature(pepite, A, fin), 'date': time.strftime('%Y-%m-%d %H:%M'), 'notes': notes, 'meilleures': meilleures,
               'resume': str(j.get('resume') or '')}
     ecrire_json(f, sortie, ensure_ascii=False, indent=1)
     for x in sorted(notes, key=lambda x: -x['note']):

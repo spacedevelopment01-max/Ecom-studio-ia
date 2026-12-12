@@ -14,6 +14,7 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import systeme, comptes, ecriture, relances
 import juge_accroches as JA
+import juge_debut as JD
 import mots_dits as MD
 RACINE = systeme.RACINE; M = RACINE / 'moteur'
 # 2.97 : jusqu'à 5 minutes. « longue » est passée à 1 min 30 à 2 min, mais une vidéo écrite avant (jusqu'à 3 min) passe encore :
@@ -307,6 +308,14 @@ def verifier_debut(V, d, v, style, P):
                 P.append({'gravite': 'a_corriger', 'quoi': 'l’image 0 apparaît en fondu ou presque vide : à la première image, le sujet doit déjà être là (aucune entrée depuis le noir ou depuis rien)', 'moment': '0 s'})
     except Exception: pass
     if not (d / 'accroches.json').exists(): return   # une vidéo écrite avant 3.12 : rien à juger
+    # 3.20 : le vrai début, vu par un spectateur neuf (outils/juge_debut.py), pour les vidéos créées depuis 3.20
+    if str(v.get('cree') or '') >= DATE_320:
+        jd, err = JD.jugement(d, V)
+        if err: P.append({'gravite': 'a_corriger', 'quoi': 'début : ' + err, 'moment': '0 s'})
+        elif jd.get('note', 0) < JD.NOTE_MIN:
+            P.append({'gravite': 'a_regarder' if int(jd.get('tours') or 0) >= JD.TOURS_MAX else 'a_corriger', 'moment': '0 s',
+                      'quoi': f"début : un spectateur neuf ne s'arrêterait pas ({jd.get('note')}/10, « {jd.get('ressenti', '')[:80]} ») : {jd.get('defaut', '')} "
+                              f"À changer : {jd.get('a_changer', '')}. {jd.get('mieux', '')} Change ce qui ne coûte rien (image 0, texte à l'écran, moment), refais le rendu, puis outils/juge_debut.py"})
     j, err = JA.jugement_valable(d)
     if err:
         # après la voix, l'accroche ne se change plus sans payer : un simple conseil ; sans voix, elle se refait gratuitement
@@ -495,6 +504,7 @@ def premiere_question(plans):
 # 3.17 (règle du propriétaire) : 6 à 8 s par question dans un jeu, de la question posée à la réponse donnée (la recherche d'une
 # grille de différences peut aller jusqu'à 10 s). Les vidéos faites avant 3.17 gardent leur rythme (refaire coûterait une voix).
 DATE_317 = '2026-12-10'
+DATE_320 = '2026-12-12'   # 3.20 : le vrai début jugé sur la vidéo montée, la fin sèche
 QUESTION_VISEE = (6, 8)
 PLAN_TUPLE = re.compile(r'\[\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*\(\)\s*=>')
 
@@ -690,6 +700,10 @@ def verifier_fin(v, d, style, duree, P):
     mots = [m for m in mi.get('mots') or [] if isinstance(m, dict) and str(m.get('w', '')).strip()]
     if not mots: return
     reste = duree - float(mots[-1].get('e') or 0)
+    # 3.20 (Jenny Hoyos, MrBeast : jamais une seconde morte à la fin ; couper une dernière seconde a fait passer une vidéo de
+    # 83 % à 88 % de gens restés) : après le dernier mot, 1,5 s pour que la chute fasse son effet, et pas plus de 2,5 s
+    if reste > 2.55 and str(v.get('cree') or '') >= DATE_320:
+        P.append({'gravite': 'a_corriger', 'quoi': f'la vidéo continue {reste:.1f} s après le dernier mot : coupe-la entre 1,5 et 2,5 s après lui (« duree » de config.json et le dernier plan) ; une fin qui traîne fait partir les gens avant la fin, et la plateforme le compte', 'moment': mmss(duree)})
     if reste < 1.45:
         P.append({'gravite': 'a_corriger', 'quoi': f'la dernière phrase finit {reste:.1f} s avant la fin : laisse la dernière image au moins 1,5 s après le dernier mot (« duree » de config.json et le dernier plan), le temps que la chute fasse son effet', 'moment': mmss(duree)})
 
