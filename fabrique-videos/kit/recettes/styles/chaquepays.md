@@ -8,6 +8,9 @@ attendre le sien. Composants : `moteur/src/formats/satellite.tsx`. Exemple compl
 
 ## Écrire
 
+- **Pas de Shorts à décortiquer ni de calque** (depuis 3.24, règle du propriétaire) : la construction de ce style est celle
+  de cette recette. Le sujet, lui, vient de la carte de la demande avec sa preuve, comme partout.
+
 - **Aucune présentation (règle du propriétaire)** : la vidéo commence **directement** par le premier pays (« En France,
   c'est le Carambar et le Malabar. »). Jamais de titre lu, jamais « Aujourd'hui on va voir… », jamais « Voici… ». Le sujet
   est dit par **le titre permanent en haut de l'écran** (voir « Monter »), pas par la voix.

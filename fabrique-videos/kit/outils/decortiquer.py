@@ -52,6 +52,10 @@ for f in (sys.stdout, sys.stderr):
     except Exception: pass
 
 N = 5
+# 3.24 (règle du propriétaire : « c'est ce truc à 1777 vues ? ») : un Short peu vu ne prouve rien, il n'est jamais étudié ;
+# s'il en reste moins de 5 au-dessus, Clap en étudie moins plutôt que de compléter avec des Shorts faibles. Une vue inconnue
+# (un lien donné à la main) reste possible.
+VUES_MIN = 50000
 DUREE_MAX = 180                 # un Short : 3 minutes au plus
 FILTRE_SHORTS = 'EgIQCQ%3D%3D'  # le filtre « Shorts » de la page de résultats YouTube
 ENTETES = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
@@ -173,7 +177,7 @@ def sur_le_sujet(titre, recherches):
     t = set(re.findall(r"[a-z0-9]+", _plat(titre)))
     return any(m and all(any(x.startswith(w[:max(4, len(w) - 2)]) for x in t) for w in m) for m in map(mots_cles, recherches))
 
-def meilleurs(listes, n=N, recherches=(), exclure=()):
+def meilleurs(listes, n=N, recherches=(), exclure=(), vues_min=VUES_MIN):
     """les n plus vus, sans doublon (une vue inconnue passe après les vues connues). Avec « recherches » : ceux qui sont sur le
     sujet passent d'abord (les plus vus d'entre eux), les autres seulement s'il en manque ; « exclure » retire les titres
     qui ont l'un de ces mots (« recette », « tuto »…)."""
@@ -182,6 +186,7 @@ def meilleurs(listes, n=N, recherches=(), exclure=()):
     for L in listes:
         for x in L:
             if x['id'] in vus or any(e in _plat(x.get('titre')) for e in ex): continue
+            if x.get('vues') is not None and x['vues'] < vues_min: continue   # trop peu vu pour prouver quoi que ce soit
             vus.add(x['id']); tout.append(x)
     cle_tri = lambda x: (0 if not recherches or sur_le_sujet(x.get('titre'), recherches) else 1, -(x['vues'] if x['vues'] is not None else -1))
     return sorted(tout, key=cle_tri)[:n]
@@ -344,6 +349,12 @@ def decortiquer(compte, histoire, recherches=(), liens=(), dire=print, sujet=Non
         if m: L.append([{'id': m.group(1), 'url': f'https://www.youtube.com/shorts/{m.group(1)}', 'titre': None, 'vues': None, 'duree': None, 'tiktok': True}])
         else: refus.append(f'lien ignoré (seulement YouTube : la même vidéo que sur TikTok, en Short) : {l}')
     choisis = meilleurs(L, recherches=[histoire, *recherches], exclure=exclure)
+    if not choisis and secours is None:   # tout ce que la recherche donne est trop peu vu : les preuves de la carte, à la place
+        C = liens_de_la_carte(compte, histoire, sujet)
+        if C:
+            L.append(C); secours = 'carte'; choisis = meilleurs(L, recherches=[histoire, *recherches], exclure=exclure)
+            dire(f'Aucun Short trouvé à plus de {VUES_MIN} vues : je prends les {len(C)} liens de preuve de la carte de la demande.')
+    faibles = len({x['id'] for R in L for x in R if x.get('vues') is not None and x['vues'] < VUES_MIN} - {x['id'] for x in choisis})
     sortie = {'histoire': histoire, 'date': time.strftime('%Y-%m-%d %H:%M'), 'recherches': [histoire, *recherches], 'liens_tiktok': list(liens), 'exclure': list(exclure),
               'refus': refus, 'secours': secours, 'repli': False, 'raison_repli': None, 'aucune_video': False, 'raison_aucune': None,
               'videos': [], 'construction': None, 'remarque': None, 'conforme': bool(conf)}
@@ -384,6 +395,9 @@ def decortiquer(compte, histoire, recherches=(), liens=(), dire=print, sujet=Non
             sortie['aucune_video'] = True
             sortie['raison_aucune'] = ('aucun Short trouvé sur YouTube, ni dans la carte de la demande' if not sortie['videos']
                                        else 'les Shorts de la carte de la demande n’ont pas pu être regardés') + (f' ({sortie["raison_repli"]})' if sortie['raison_repli'] else '')
+    if len(sortie['videos']) < N and faibles:
+        sortie['remarque'] = f"{len(sortie['videos'])} Short(s) seulement à plus de {VUES_MIN:,} vues sur cette histoire ; les {faibles} autres trouvés étaient trop peu vus pour prouver quoi que ce soit".replace(',', ' ')
+        if not sortie['videos']: sortie['raison_aucune'] = f'aucun Short à plus de {VUES_MIN:,} vues sur cette histoire'.replace(',', ' ')
     ecrire_json(d / 'decortique.json', sortie, ensure_ascii=False, indent=1)
     ranger_dans_la_carte(compte, histoire)
     return sortie
@@ -462,7 +476,7 @@ def main():
         R, r = chercher(val('--chercher'))
         if r: print('⚠️ ' + r)
         q = val('--chercher')
-        for x in meilleurs([R], 15, recherches=[q], exclure=tous('--exclure')):
+        for x in meilleurs([R], 15, recherches=[q], exclure=tous('--exclure'), vues_min=0):
             print(f"{'  ' if sur_le_sujet(x['titre'], [q]) else '✗ '}{x['vues'] if x['vues'] is not None else '?':>10} vues  {x['url']}  {x['titre']}")
         print('(✗ = le titre ne parle pas de tout ce que tu cherches : sans doute hors sujet)')
         return

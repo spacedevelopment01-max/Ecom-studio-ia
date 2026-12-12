@@ -203,6 +203,9 @@ def accroche(compte, v, d, F, style, apres_voix):
 
 # 3.15 : un texte écrit comme on parle (« On change de pays. On change de pays. On change de pays. » : on dirait un robot).
 JEUX = ('quiz', 'vraifaux', 'emojis', 'intrus', 'preferes')   # un jeu peut avoir un refrain voulu (« Vrai ou faux ? »)
+# 3.24 (règle du propriétaire) : « De chaque pays » a sa construction fixée par sa recette (un pays après l'autre, ce qu'on y
+# trouve, aucun récit) : ni Shorts décortiqués, ni calque ; le sujet garde sa preuve dans la carte de la demande
+SANS_CALQUE = ('chaquepays',)
 LISTES = ('chaquepays', 'top', 'chiffres', 'cheztoi')         # dans une liste, l'élément suivant est la relance : la caméra fait la transition
 LIAISON = re.compile(r"(?i)^\W*(et\s+)?(on\s+change\s+de\s+pays|on\s+(file|part|s[’']envole|passe|continue|traverse|repart|met\s+le\s+cap)\b|"
                      r"direction\b|cap\s+sur\b|passons\b|place\s+[àa]\b|au\s+tour\s+de\b|et\s+maintenant\b|maintenant,?\s+direction\b|"
@@ -295,7 +298,7 @@ def controler(compte, vid, P=None, apres_voix=False):
     # partout où la nôtre serait plus lente, plus prévisible ou plus sage. Exigé pour un sujet choisi par Clap (avec sa
     # preuve) ; conseillé pour un sujet imposé ; une partie de série après la première reprend le calque de la première.
     se0 = v.get('serie') or {}
-    if not apres_voix and not (isinstance(se0.get('partie'), int) and se0['partie'] > 1):
+    if not apres_voix and style not in SANS_CALQUE and not (isinstance(se0.get('partie'), int) and se0['partie'] > 1):
         C = CQ.verifier(d)
         # 3.17 « Décortiquer les 5 meilleures » (règle du propriétaire) : les 5 Shorts les plus vus de l'histoire, regardés et notés
         decortique = str(v.get('cree') or '') >= DATE_DECORTIQUE and v.get('style') not in SANS_VOIX

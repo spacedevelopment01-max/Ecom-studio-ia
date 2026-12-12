@@ -26,7 +26,7 @@ describe("La recherche YouTube (filtre Shorts), sans compte", () => {
   });
   it("garde les 5 plus vus, sans doublon ; une vue inconnue passe après", () => {
     const L = [[{ id: "a", vues: 10 }, { id: "b", vues: 500 }, { id: "c", vues: null }], [{ id: "b", vues: 500 }, { id: "d", vues: 90 }, { id: "e", vues: 7 }, { id: "f", vues: 3 }]];
-    expect(py(`print(json.dumps([x['id'] for x in D.meilleurs(json.loads(sys.argv[1]))]))`, JSON.stringify(L))).toEqual(["b", "d", "a", "e", "f"]);
+    expect(py(`print(json.dumps([x['id'] for x in D.meilleurs(json.loads(sys.argv[1]), vues_min=0)]))`, JSON.stringify(L))).toEqual(["b", "d", "a", "e", "f"]);
   });
   it("cherche avec le filtre Shorts, et ne télécharge jamais avec un compte (ni cookie, ni navigateur)", () => {
     const s = lire("outils/decortiquer.py");
@@ -92,7 +92,7 @@ print(json.dumps({'lu': v['lu'], 'coupes': v['coupes'], 'plan': v['plan_moyen'],
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-decort-"));
     const code = `import pathlib
 base = pathlib.Path(sys.argv[1]); D.comptes.dossier = lambda c=None: base
-D.chercher = lambda q: ([{'id': 'CD_2ECusdRc', 'url': 'u', 'titre': 'Essai', 'vues': 5, 'duree': None}], None)
+D.chercher = lambda q: ([{'id': 'CD_2ECusdRc', 'url': 'u', 'titre': 'Essai', 'vues': 500000, 'duree': None}], None)
 def refus(url, w): raise RuntimeError(D.raison_refus('Sign in to confirm you’re not a bot'))
 D.telecharger = refus
 s = D.decortiquer('essai', 'Une histoire', dire=lambda *a: None)
@@ -340,5 +340,48 @@ except SystemExit as e: print(json.dumps(str(e)))`, f);
     };
     expect(essai({ repli: true, raison_repli: "open() got an unexpected keyword argument 'metadata_errors'" })).toBe("REFAIT");
     expect(essai({ repli: false, raison_repli: null, aucune_video: false })).toBe("GARDE");
+  });
+});
+
+describe("3.24 : jamais un Short peu vu ; « De chaque pays » sans Shorts décortiqués", () => {
+  it("un Short sous 50 000 vues n'est jamais pris, même si son titre colle à la recherche ; une vue inconnue reste possible", () => {
+    const L = [[{ id: "a", vues: 9300000, titre: "Squid game red light green light in different languages" },
+      { id: "b", vues: 1777, titre: "Childhood's Games from different countries part 1" },
+      { id: "c", vues: 18900000, titre: "Red light Green light 123!!!" }, { id: "d", vues: null, titre: null }]];
+    expect(py(`print(json.dumps([x['id'] for x in D.meilleurs(json.loads(sys.argv[1]), recherches=['games from different countries'])]))`, JSON.stringify(L)))
+      .toEqual(["d", "c", "a"]);
+  });
+  it("tout ce que la recherche donne est trop peu vu : les preuves de la carte à la place, et la raison est dite", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-peu-vu-"));
+    const r = py(`import pathlib
+base = pathlib.Path(sys.argv[1]); D.comptes.dossier = lambda c=None: base
+D.chercher = lambda q: ([{'id': 'AAAAAAAAAAA', 'url': 'https://www.youtube.com/shorts/AAAAAAAAAAA', 'titre': 'Histoire X', 'vues': 1777, 'duree': 30}], None)
+D.liens_de_la_carte = lambda *a: []
+s = D.decortiquer('essai', 'Histoire X', dire=lambda *a: None)
+print(json.dumps([len(s['videos']), s['aucune_video'], s['raison_aucune'], s['remarque']]))`, d);
+    expect(r[0]).toBe(0);
+    expect(r[1]).toBe(true);
+    expect(r[2]).toMatch(/aucun Short à plus de 50 000 vues/);
+    expect(r[3]).toMatch(/trop peu vus/);
+  });
+  const controle = (style: string) => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-chaquepays-"));
+    const vid = path.join(d, "videos", "v1"); fs.mkdirSync(vid, { recursive: true });
+    fs.writeFileSync(path.join(vid, "texte.txt"), "En France, c'est la bûche. En Italie, le panettone et le pandoro.");
+    fs.writeFileSync(path.join(d, "etat.json"), JSON.stringify({ videos: { v1: { titre: "Les desserts de Noël de chaque pays", style, duree: "courte", cree: "2026-12-12",
+      preuve: { sujet: "desserts de Noël", liens: [], pourquoi: "p", angle: "a" } } } }));
+    return py(`import pathlib; sys.path.insert(0, 'outils'); import ecriture as E
+base = pathlib.Path(sys.argv[1]); E.comptes.dossier = lambda c=None: base
+print(json.dumps([p for p in E.controler('essai', 'v1') if 'calque' in p['quoi'] or 'Short' in p['quoi'] or 'décortiqu' in p['quoi']]))`, d);
+  };
+  it("« De chaque pays » : ecriture.py ne demande ni calque ni Shorts décortiqués ; une histoire, si", () => {
+    expect(controle("chaquepays")).toEqual([]);
+    expect(controle("histoire").length).toBeGreaterThan(0);
+  });
+  it("les consignes le disent", () => {
+    expect(lire("recettes/calque.md")).toMatch(/Sauf « De chaque pays »/);
+    expect(lire("recettes/calque.md")).toMatch(/jamais un Short sous 50 000 vues/);
+    expect(lire("recettes/styles/chaquepays.md")).toMatch(/Pas de Shorts à décortiquer ni de calque/);
+    expect(lire("CLAUDE.md")).toMatch(/sauf « De chaque pays », depuis 3\.24/);
   });
 });

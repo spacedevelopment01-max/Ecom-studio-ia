@@ -1,4 +1,8 @@
-# Calquer la vidéo qui a déjà marché (depuis 3.17 : toutes les vidéos, tous les styles)
+# Calquer la vidéo qui a déjà marché (depuis 3.17 : toutes les vidéos, tous les styles sauf « De chaque pays »)
+
+**Sauf « De chaque pays »** (`chaquepays`, depuis 3.24, règle du propriétaire) : sa construction est fixée par sa recette (un
+pays après l'autre, ce qu'on y trouve, aucun récit), donc ni Shorts décortiqués, ni calque ; son sujet garde sa preuve dans
+la carte de la demande. `outils/ecriture.py` ne les demande pas pour ce style.
 
 Le sujet a fait ses preuves (`recettes/demande.md`) ; **sa forme aussi**. Avant d'écrire les accroches et le texte, Clap
 décortique la vidéo à succès de ce sujet, seconde par seconde, et **reprend sa construction** partout où la sienne serait
@@ -16,7 +20,8 @@ Avant d'écrire une histoire, Clap trouve **les 5 Shorts les plus vus sur cette 
 
 1. `python3 outils/decortiquer.py --histoire "<histoire>" --compte <compte> [--recherche "<autres mots>"]… [--lien <Short>]…`
    (gratuit). Il cherche sur YouTube avec le filtre « Shorts » (la page de résultats, 2 à 4 recherches : l'histoire en
-   français, son nom anglais, le moment raconté), garde les 5 plus vus, les **télécharge un par un, les transcrit avec la
+   français, son nom anglais, le moment raconté), garde les 5 plus vus (**jamais un Short sous 50 000 vues**, depuis 3.24 : trop peu vu, il ne prouve rien ; s'il en reste moins
+   de 5 au-dessus, l'outil en étudie moins et l'écrit dans « remarque »), les **télécharge un par un, les transcrit avec la
    transcription de Clap, et les efface aussitôt**. Pour chacun, il écrit la transcription minutée, la phrase de la
    première seconde, chaque changement d'image (et le temps moyen d'un plan), une dizaine d'images clés et des indices de
    relances. **TikTok** : cherche sur le web « <histoire> tiktok » (2 recherches au plus), puis la même vidéo en Short
