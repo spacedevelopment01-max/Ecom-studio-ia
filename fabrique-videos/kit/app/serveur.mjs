@@ -1768,7 +1768,7 @@ const routes = {
 		envoyer(res, 200, JSON.stringify({ok: true}));
 	},
 	async 'POST /api/preference'(req, res) {
-		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee', 'compilations_auto', 'sms_voix', 'tiktok_pro', 'debuts_compares'].includes(cle)) return envoyer(res, 400, '{}');
+		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee', 'compilations_auto', 'sms_voix', 'tiktok_pro', 'debuts_compares', 'objectif_chaine'].includes(cle)) return envoyer(res, 400, '{}');
 		modifier(compteDe(compte), (e) => { if (valeur === null || valeur === undefined) delete e[cle]; else e[cle] = typeof valeur === 'boolean' ? valeur : String(valeur).slice(0, 200); }); envoyer(res, 200, '{}');
 	},
 	// « Créer mes réseaux » : le client coche chaque réseau créé (YouTube, TikTok, Instagram)

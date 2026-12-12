@@ -74,9 +74,15 @@ def associer(compte, eid, n, a, b):
     return p
 
 
-def chiffre(compte, vid, mesure):
+AGE = 7   # les deux vidéos d'une paire se comparent au même âge : J+7 (audit : relevé à J+3, consolidé à J+7)
+
+def chiffre(compte, vid, mesure, age=AGE):
     d = comptes.dossier(compte)
-    _, mes = M.derniere(M.lire(d / 'videos' / vid))
+    m = M.lire(d / 'videos' / vid)
+    if any(isinstance(l.get('age_jours'), int) for L in (m.get('reseaux') or {}).values() for l in L):
+        _, mes = M.a_age(m, age)   # une vidéo mesurée à un autre âge seulement : la paire reste incomplète
+        return M.nombre((mes or {}).get(mesure))
+    _, mes = M.derniere(m)
     x = M.nombre((mes or {}).get(mesure))
     if x is None:
         try: x = M.nombre(((json.loads(lire_texte(d / 'etat.json')).get('videos') or {}).get(vid, {}).get('resultats') or {}).get(mesure))

@@ -49,6 +49,24 @@ print(M.MIN_JUGE, M.spearman([1, 2, 3, 4, 5], [10, 20, 30, 40, 50]), M.spearman(
   });
 });
 
+describe("Clap 3.21 : les chiffres au même âge (J+3, J+7) et l'objectif de la chaîne", () => {
+  it("l'âge de la vidéo est noté ; le bilan d'une paire ne compare que des vidéos mesurées à J+7", () => {
+    const out = PY(`import mesures as M
+d = pathlib.Path(tempfile.mkdtemp())
+for dt, v in [('2026-12-04', 50), ('2026-12-08', 62), ('2026-12-15', 70)]: M.ranger(d, 'youtube', {'reste': v}, date=dt, publiee='2026-12-01')
+m = M.lire(d); print(json.dumps([[l['age_jours'] for l in m['reseaux']['youtube']], M.a_age(m, 3)[1]['reste'], M.a_age(m, 7)[1]['reste'], M.a_age(m, 30)[1]]))`);
+    expect(JSON.parse(out)).toEqual([[3, 7, 14], 50, 62, null]);
+    expect(lire("outils/experience.py")).toMatch(/AGE = 7/);
+  });
+  it("le client choisit « Me faire connaître » ou « Être payé par TikTok » ; la durée suit, sans rien promettre", () => {
+    const page = lire("app/page.html"), regles = lire("CLAUDE.md");
+    expect(page).toMatch(/data-cle="objectif_chaine" data-v="remuneration"/);
+    expect(lire("app/serveur.mjs")).toMatch(/'objectif_chaine'\]\.includes\(cle\)/);
+    expect(regles).toMatch(/jamais moins de 61 secondes/);
+    expect(regles).toMatch(/ne promets jamais au client qu'une vidéo y est admise/);
+  });
+});
+
 describe("Clap 3.21 : les expériences par paires", () => {
   it("l'ordre de chaque paire est tiré au sort avec une graine écrite (refaisable)", () => {
     const e = lire("outils/experience.py");

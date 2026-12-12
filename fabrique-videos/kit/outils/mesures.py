@@ -2,7 +2,8 @@
 """Les vrais chiffres des réseaux, et ce qu'ils apprennent à Clap (3.21, audit des deux premières secondes). Gratuit, sans IA.
 
   python3 outils/mesures.py --ranger --compte <c> --video <id> --reseau youtube|tiktok|instagram [--vues N] [--reste %]
-          [--fin %] [--duree-moyenne s] [--depart s] [--courbe "0:100,1:82,2:74,…"] [--date AAAA-MM-JJ] [--estime]
+          [--fin %] [--duree-moyenne s] [--depart s] [--courbe "0:100,1:82,2:74,…"] [--date AAAA-MM-JJ] [--estime] [--publiee AAAA-MM-JJ]
+  (l'âge de la vidéo est noté : relève ses chiffres à J+3, puis à J+7 ; les bilans comparent des vidéos au même âge)
   python3 outils/mesures.py --causes --compte <c> --video <id> [--reseau …]
   python3 outils/mesures.py --juge --compte <c>
   python3 outils/mesures.py --diversite --compte <c> [--json]
@@ -71,13 +72,30 @@ def lire(d):
     return m
 
 
-def ranger(d, reseau, valeurs, date=None, estime=False):
+def age_jours(publiee, date):
+    """l'âge de la vidéo le jour de la mesure, en jours (None si la date de publication est inconnue)"""
+    import datetime
+    try: return (datetime.date.fromisoformat(str(date)[:10]) - datetime.date.fromisoformat(str(publiee)[:10])).days
+    except Exception: return None
+
+
+def a_age(m, jours, reseau=None, marge=1):
+    """la mesure prise à J+jours (à un jour près ; la plus proche), d'un réseau, sinon YouTube d'abord : un bilan compare des
+    vidéos au même âge (audit : relevé à J+3, consolidé à J+7)"""
+    for r in ([reseau] if reseau else RESEAUX):
+        L = [l for l in (m.get('reseaux') or {}).get(r) or [] if isinstance(l.get('age_jours'), int) and abs(l['age_jours'] - jours) <= marge]
+        if L: return r, min(L, key=lambda l: abs(l['age_jours'] - jours))
+    return None, None
+
+
+def ranger(d, reseau, valeurs, date=None, estime=False, publiee=None):
     """un chiffre absent reste null, 0 reste 0, au-dessus de 100 reste tel quel (relectures), et un chiffre lu à l'œil sur une
     courbe est marqué « estime » : quatre situations distinctes (audit, point 8)"""
     if reseau not in RESEAUX: raise ValueError(f'réseau inconnu : {reseau} (youtube, tiktok ou instagram)')
     m = lire(d)
     ligne = {'date': date or time.strftime('%Y-%m-%d'), **{k: valeurs.get(k) for k in CHAMPS}, 'rendu': empreinte(pathlib.Path(d) / 'video.mp4')}
     if estime: ligne['estime'] = True
+    ligne['age_jours'] = age_jours(publiee, ligne['date'])
     m['reseaux'].setdefault(reseau, []).append(ligne)
     ecrire_json(pathlib.Path(d) / 'mesures.json', m)
     return ligne
@@ -221,7 +239,9 @@ def main():
     if '--ranger' in a:
         valeurs = {'vues': nombre(opt('--vues')), 'reste': nombre(opt('--reste')), 'fin': nombre(opt('--fin')),
                    'duree_moyenne': nombre(opt('--duree-moyenne')), 'depart': nombre(opt('--depart')), 'courbe': lire_courbe(opt('--courbe'))}
-        try: l = ranger(D, opt('--reseau', ''), valeurs, opt('--date'), estime='--estime' in a)
+        try: pub = ((json.loads(lire_texte(d / 'etat.json')).get('videos') or {}).get(vid) or {}).get('publiee')
+        except Exception: pub = None
+        try: l = ranger(D, opt('--reseau', ''), valeurs, opt('--date'), estime='--estime' in a, publiee=opt('--publiee') or pub)
         except ValueError as x: print(x); sys.exit(2)
         print(json.dumps(l, ensure_ascii=False))
         return
