@@ -14,7 +14,7 @@ sujet n'est pas plus vraie : elle est mieux construite.
 
 Avant d'écrire une histoire, Clap trouve **les 5 Shorts les plus vus sur cette même histoire** et les regarde vraiment :
 
-1. `python3 outils/decortiquer.py --compte <compte> --histoire "<histoire>" [--recherche "<autres mots>"]… [--lien <Short>]…`
+1. `python3 outils/decortiquer.py --histoire "<histoire>" --compte <compte> [--recherche "<autres mots>"]… [--lien <Short>]…`
    (gratuit). Il cherche sur YouTube avec le filtre « Shorts » (la page de résultats, 2 à 4 recherches : l'histoire en
    français, son nom anglais, le moment raconté), garde les 5 plus vus, les **télécharge un par un, les transcrit avec la
    transcription de Clap, et les efface aussitôt**. Pour chacun, il écrit la transcription minutée, la phrase de la
@@ -36,7 +36,7 @@ Avant d'écrire une histoire, Clap trouve **les 5 Shorts les plus vus sur cette 
    danger, toi, element), `rebondissement` = {t, quoi}, `fin` (la dernière phrase et ce qu'elle laisse), `texte_ecran`
    (ce qui est écrit à l'écran, les zooms, le moment fort montré) ; puis, pour les 5 ensemble, `construction` =
    {accroche, relances, rebondissement, fin, rythme} : **la construction commune** que notre vidéo reprend.
-3. `python3 outils/decortiquer.py --compte <compte> --histoire "<histoire>" --verifier` jusqu'à ✅, et `--tableau` pour
+3. `python3 outils/decortiquer.py --histoire "<histoire>" --compte <compte> --verifier` jusqu'à ✅, et `--tableau` pour
    les voir côte à côte.
 4. **Si YouTube refuse le téléchargement** (l'outil le dit) : repli sur les titres et les vues, la construction se tire
    de ce qu'ils promettent ; **dis-le au client dans le mot de fin**.
