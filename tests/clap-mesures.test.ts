@@ -61,7 +61,7 @@ m = M.lire(d); print(json.dumps([[l['age_jours'] for l in m['reseaux']['youtube'
   it("le client choisit « Me faire connaître » ou « Être payé par TikTok » ; la durée suit, sans rien promettre", () => {
     const page = lire("app/page.html"), regles = lire("CLAUDE.md");
     expect(page).toMatch(/data-cle="objectif_chaine" data-v="remuneration"/);
-    expect(lire("app/serveur.mjs")).toMatch(/'objectif_chaine'\]\.includes\(cle\)/);
+    expect(lire("app/serveur.mjs")).toMatch(/'objectif_chaine', 'rythme_voix'\]\.includes\(cle\)/);
     expect(regles).toMatch(/jamais moins de 61 secondes/);
     expect(regles).toMatch(/ne promets jamais au client qu'une vidéo y est admise/);
   });

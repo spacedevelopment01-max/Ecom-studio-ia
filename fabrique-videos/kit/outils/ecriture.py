@@ -18,6 +18,7 @@ import juge_accroches as JA
 import calque as CQ
 import relances as RL
 import juge_clarte as JC
+import rythme as RY
 import decortiquer as DC
 DATE_DECORTIQUE = '2026-12-10'   # les vidéos écrites depuis la règle « Décortiquer les 5 meilleures »
 from systeme import lire_texte
@@ -320,7 +321,10 @@ def controler(compte, vid, P=None, apres_voix=False):
         nc = len(re.sub(r'\s+', ' ', re.sub(r'\[[^\]]*\]', '', lire_texte(j))).strip()); a, b = LONGUEUR[duree]
         try: silence = sum(float(p.get('duree', 0)) for p in json.loads(lire_texte(d / 'pauses.json'))) if (d / 'pauses.json').exists() else 0
         except Exception: silence = 0
-        a, b = max(100, int(a - PAR_SECONDE * silence)), max(200, int(b - PAR_SECONDE * silence))   # les pauses comptent dans la durée
+        # 3.21 : le rythme de la voix choisi pour la chaîne (outils/rythme.py) : une voix plus posée lit moins de caractères
+        # par seconde, le texte est donc plus court pour la même durée
+        par_s = RY.ecrit(RY.de_video(d)); a, b = int(a * par_s / PAR_SECONDE), int(b * par_s / PAR_SECONDE)
+        a, b = max(100, int(a - par_s * silence)), max(200, int(b - par_s * silence))   # les pauses comptent dans la durée
         if nc < a * 0.85 or nc > b * 1.15:
             P.append({'gravite': 'a_corriger', 'quoi': f'{nc} caractères à lire : pour {NOM_DUREE[duree]}, vise {a} à {b}'})
     # 3. l'ouverture des quiz (et des devinettes en émojis)

@@ -446,9 +446,11 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
   par TikTok »** (`objectif_chaine` = "remuneration", depuis 3.21, choisi par le client dans Coulisses) : sans durée donnée,
   « moyenne », et jamais moins de 61 secondes (le programme de récompenses de TikTok ne compte que les vidéos de plus d'une
   minute) ; ne promets jamais au client qu'une vidéo y est admise (il a d'autres conditions). Environ 18 caractères de texte
-  lu par seconde (mesuré sur de vraies voix après `prepare.py`, sans les pauses ajoutées ; 15 à 21 selon le style) : vise ce
-  nombre de caractères dans `texte_joue.txt` (sans les crochets ; chaque seconde de `pauses.json` en retire 18), et vérifie
-  la durée réelle après `prepare.py` (`minutage.json`).
+  lu par seconde : depuis 3.21, `prepare.py` mesure chaque voix et la règle sur ce débit (`outils/rythme.py` : blancs entre
+  les phrases resserrés, voix accélérée au plus de 1,3 fois, jamais ralentie si elle est déjà vive), et sur 16 ou 14,5 si le
+  client a choisi une voix plus posée (`rythme_voix` = "pose" ou "lent", Coulisses ; il lui appartient, n'y touche jamais) :
+  vise ce nombre de caractères dans `texte_joue.txt` (sans les crochets ; chaque seconde de `pauses.json` en retire autant ;
+  `outils/ecriture.py` donne la bonne fourchette), et vérifie la durée réelle après `prepare.py` (`minutage.json`).
   - `tres_courte` : 15 à 25 s (270 à 450 caractères). Une seule info, l'accroche et la chute, aucune relance.
   - `courte` : 20 à 35 s (360 à 630 caractères). Le format par défaut (depuis 3.17 ; avant, 30 à 45 s : les vidéos qui
     cartonnent sont courtes, et une vidéo courte se regarde plus souvent jusqu'au bout). Un jeu : 6 à 8 s par question.

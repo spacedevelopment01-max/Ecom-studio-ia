@@ -10,7 +10,9 @@ Les sous-titres montrent les mots exacts de texte.txt (orthographe, ponctuation)
 (elle écrit parfois « remettre » pour « remèdes », « ick » pour « hic »).
 remplacements.json (facultatif) : [[["trois","degrés"],["3","degrés"]], ...] pour écrire les nombres en chiffres dans les
 sous-titres (les mots de gauche sont ceux de texte.txt, ponctuation comprise).
-Règle : on ne coupe QUE dans les vrais silences (jamais d'après la transcription), et on accélère au plus de 1,12.
+Règle : on ne coupe QUE dans les vrais silences (jamais d'après la transcription). Depuis 3.21, la vitesse n'est plus fixe :
+chaque voix est mesurée et réglée sur le rythme choisi pour la chaîne (outils/rythme.py ; de base, environ 18 caractères par
+seconde, jamais plus de 1,3 fois plus vite, et une voix déjà vive n'est jamais ralentie). --vitesse force la vitesse.
 """
 import json, sys, subprocess, pathlib, shutil
 OUT = pathlib.Path(__file__).resolve().parent
@@ -123,18 +125,53 @@ def pauses(d, m):
     for t, du, _ in sorted(ins): finales.append({'t': round(t + dec, 3), 'duree': du}); dec += du
     (d / 'pauses_inserees.json').write_text(json.dumps(finales), encoding='utf-8')
 
+def duree_wav(f):
+    try:
+        import wave
+        with wave.open(str(f)) as w: return w.getnframes() / w.getframerate()
+    except Exception: return None
+
+def vitesse(d, args):
+    """3.21 : le rythme de la voix (outils/rythme.py). Les blancs entre les phrases sont ramenés à ceux du rythme choisi, la
+    voix est mesurée (caractères par seconde de parole), puis accélérée ou ralentie juste ce qu'il faut pour atteindre le débit
+    visé. La vitesse trouvée est gardée dans vitesse_voix.json : une voix retouchée sans changer de longueur (« Rejouer la
+    phrase ») repasse à la même vitesse, pour que la suite reste calée à l'image. Écrit voix_court.wav et minutage.json."""
+    import rythme
+    nom = rythme.de_video(d); P = rythme.RYTHMES[nom]
+    sil = lambda k: run('python3', str(OUT / 'silences.py'), str(d / 'texte.txt'), str(d / 'mots.json'), str(d / 'voix.wav'), str(d),
+                        str(k), str(P['smin']), str(P['garde']))
+    sil(1.0)
+    m = json.loads((d / 'minutage.json').read_text(encoding='utf-8')); W = [x for x in m.get('mots', []) if x['e'] > x['s']]
+    parole = (W[-1]['e'] - W[0]['s']) if W else 0
+    nc = rythme.caracteres((d / 'texte.txt').read_text(encoding='utf-8')) if (d / 'texte.txt').exists() else 0
+    brut = round(nc / parole, 2) if parole > 1 else None
+    long_voix = duree_wav(d / 'voix.wav'); vf = d / 'vitesse_voix.json'
+    try: avant = json.loads(vf.read_text(encoding='utf-8')) if vf.exists() else None
+    except Exception: avant = None
+    if '--vitesse' in args:
+        K, source = round(min(rythme.KMAX, max(0.85, float(args[args.index('--vitesse') + 1]))), 3), 'demandee'
+    elif avant and avant.get('rythme') == nom and long_voix and abs((avant.get('longueur_voix') or 0) - long_voix) < 0.3:
+        K, source = float(avant['K']), 'gardee'
+    else:
+        K, source = rythme.facteur(brut, nom), 'mesuree'
+    if abs(K - 1) > 0.001: sil(K)
+    R = {'rythme': nom, 'K': K, 'source': source, 'debit_brut': brut, 'debit_final': round(brut * K, 2) if brut else None,
+         'garde': P['garde'], 'longueur_voix': round(long_voix, 3) if long_voix else None}
+    vf.write_text(json.dumps(R, ensure_ascii=False), encoding='utf-8')
+    print(f"Rythme « {P['nom']} » : la voix parlait à {brut} caractères par seconde, vitesse {K} ({source}), débit final {R['debit_final']}")
+    return K, R
+
 def main():
     d = pathlib.Path(sys.argv[1]); args = sys.argv[2:]
-    K = float(args[args.index('--vitesse') + 1]) if '--vitesse' in args else 1.1
-    K = min(K, 1.12)
     run('ffmpeg', '-v', 'error', '-y', '-i', str(d / 'voix.mp3'), '-ar', '44100', '-ac', '1', str(d / 'voix.wav'))
     run('ffmpeg', '-v', 'error', '-y', '-i', str(d / 'voix.mp3'), '-ar', '16000', '-ac', '1', str(d / 'v16.wav'))
     run('python3', str(OUT / 'mots.py'), str(d / 'v16.wav'), str(d / 'mots.json'), langue(d))
     rapport = subprocess.run([PY, str(OUT / 'controle.py'), str(d / 'texte.txt'), str(d / 'mots.json')], capture_output=True, text=True).stdout
     (d / 'controle.txt').write_text(rapport, encoding='utf-8'); print(rapport)
-    run('python3', str(OUT / 'silences.py'), str(d / 'texte.txt'), str(d / 'mots.json'), str(d / 'voix.wav'), str(d), str(K), '0.5', '0.36')
+    K, R = vitesse(d, args)
     run('ffmpeg', '-v', 'error', '-y', '-i', str(d / 'voix_court.wav'), '-af', f'atempo={K}', str(d / 'voix_finale.wav'))
     m = json.loads((d / 'minutage.json').read_text(encoding='utf-8'))
+    m['vitesse'] = R
     caler_mots(d, m)
     rp = d / 'remplacements.json'
     if rp.exists():
