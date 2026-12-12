@@ -139,12 +139,12 @@ def repartir(suite, total_s):
 # ---------------- le son : de vrais enregistrements, jamais un bruit calculé ----------------
 # règle du propriétaire (12 décembre 2026 : « J'avais dit plus d'ancien bruitage d'avant, c'est vraiment pas beau niveau
 # oreille ») : le couteau est la vraie lame qu'il a choisie à l'écoute pour « Devine l'image en pixels » (« lame-tranche-1 »),
-# l'objet qui tombe sur la planche et la pluie des cubes viennent de la banque de bruitages (Freesound CC0). Un son absent
+# l'objet qui tombe sur la planche vient de la banque de bruitages (Freesound CC0) ; la chute des cubes est muette. Un son absent
 # de la banque (installation abîmée) reste muet : jamais l'ancien bruit calculé à sa place.
 from pixels import lire_lame, coup_de_lame  # noqa: E402
 
 KIT = pathlib.Path(__file__).resolve().parents[2]
-LAME, CHOCS, GRAIN = 'lame-tranche-1', ('bois-choc-1', 'bois-choc-2', 'bois-choc-3'), 'crayon-tombe-1'
+LAME, CHOCS = 'lame-tranche-1', ('bois-choc-1', 'bois-choc-2', 'bois-choc-3')
 
 
 def son_banque(ident):
@@ -161,11 +161,6 @@ def raccourci(x, d):
     y = x[:max(1, int(d * SR))].copy(); f = min(len(y) // 3, int(0.02 * SR))
     if f: y[-f:] *= np.linspace(1, 0, f)
     return y
-
-
-def plus_aigu(x, r):
-    """le même son joué r fois plus vite : plus court et plus aigu (un petit cube sonne plus haut qu'un gros)"""
-    return np.interp(np.arange(0, len(x) - 1, r), np.arange(len(x)), x)
 
 
 # ---------------- le calcul ----------------
@@ -201,13 +196,10 @@ def calculer(D, a, noter=True):
     commun.ecrire_json(D / 'medias' / 'decoupe.json', scene, joli=True)
 
     # ---------- le son ----------
-    piste = musique.Piste(duree)      # l'objet qui tombe et la pluie des cubes, dans une pièce
+    piste = musique.Piste(duree)      # l'objet qui tombe sur la planche, dans une pièce
     couteau = musique.Piste(duree)    # le couteau reste sec, comme dans « Devine l'image en pixels »
     lame = son_banque(LAME)
     chocs = [c for c in (son_banque(i) for i in CHOCS) if c is not None]
-    grain0 = son_banque(GRAIN)
-    grains = [raccourci(plus_aigu(grain0, float(rng.uniform(1.3, 2.0))), 0.12) for _ in range(12)] if grain0 is not None else []
-    A = obj['R'][0]
     for m in manches:
         t0, n = m['debut'], m['n']
         if t0 > 0 and chocs: piste.poser(t0 + 0.42, raccourci(chocs[int(rng.integers(len(chocs)))], 0.5), gain=0.5)   # à la première manche, l'objet est déjà posé
@@ -219,15 +211,8 @@ def calculer(D, a, noter=True):
             tc = DEBUT_COUPES + m['dc'] * i / total + d * 0.55
             pan = (v / R) * 0.5 if axe == 'x' else 0.0
             if lame is not None: couteau.poser(t0 + max(DEBUT_COUPES + m['dc'] * i / total, tc - 0.07), coup_de_lame(rng, lame, d), gain=gain, pan=pan)
-        # la pluie des cubes : un vrai petit objet qui tombe, joué plus aigu, par cube qui touche la planche (au plus 400 :
-        # au-delà, l'oreille n'entend qu'une averse)
-        if grains:
-            xs = grille(obj, n)
-            garde = xs if len(xs) <= 400 else rng.choice(xs, 400, replace=False)
-            g = 0.35 if len(xs) < 40 else 0.2 if len(xs) < 400 else 0.1
-            for x in garde:
-                t = t0 + m['accord'] + m['vague'] * (x + A) / (2 * A) + rng.uniform(0, 0.08) + CHUTE * rng.uniform(0.85, 1.0)
-                piste.poser(t, grains[int(rng.integers(len(grains)))], gain=g * rng.uniform(0.5, 1.0), pan=float(x / A) * 0.6)
+        # la chute des cubes reste muette (règle du propriétaire, 12 décembre 2026 : « C'est quoi ce son dégueulasse des
+        # cubes qui tombent ») : des centaines de petits chocs font une crépitation, jamais un beau son.
     piste.reverb(0.6, 0.06, 7000)
     piste.g += couteau.g; piste.d += couteau.d
     lufs = piste.ecrire(D / 'voix_finale.wav', lufs=SONIE, crete_db=-8.0)   # des coups secs : crêtes tenues basses

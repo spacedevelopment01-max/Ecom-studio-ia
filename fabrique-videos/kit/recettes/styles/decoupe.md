@@ -6,7 +6,8 @@ Manche après manche, il y a de plus en plus de coupes, donc de plus en plus de 
 jusqu'à près de 120 000 à la fin. Aucune attente : le tas reste moins d'une demi-seconde, puis l'objet suivant
 tombe ; tout le reste du temps va aux coupes (de plus en plus rapides). Deux compteurs, en haut et en bas, comptent les coupes et les cubes ; ils sont justes,
 car ils viennent de la même grille que l'image. **Sans voix, rien à payer** : l'ordinateur calcule tout, l'image et le son
-(chaque coup de couteau, le bois de la planche, la pluie des cubes).
+(chaque coup de couteau et le bois de la planche, de vrais enregistrements ; la chute des cubes est muette, car des
+centaines de petits chocs ne font qu'une crépitation désagréable).
 
 ## Quand l'utiliser
 - Pour une chaîne « satisfaisante » (des vidéos qu'on regarde jusqu'au bout et qu'on revoit en boucle), ou pour faire
