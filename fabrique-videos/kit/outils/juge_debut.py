@@ -6,6 +6,7 @@ début. Gratuit (l'abonnement Claude de l'utilisateur), deux à quatre minutes.
   python3 outils/juge_debut.py --compte <compte> --video <id> --garder-celle-ci
         jugement d'une version qui corrige une vraie faute (un fait faux, un texte coupé) : elle reste même si sa note baisse
   python3 outils/juge_debut.py --compte <compte> --video <id> --restaurer  remet le meilleur montage gardé
+  python3 outils/juge_debut.py --compte <compte> --video <id> --restaurer --n <n>  remet le montage n (salle de montage, « Restaurer »)
   python3 outils/juge_debut.py --compte <compte> --video <id> --versions   la liste des montages gardés et leurs notes
 
 3.21 (audit des deux premières secondes, 12 décembre 2026) : le juge est vraiment aveugle, en trois temps séparés.
@@ -397,7 +398,8 @@ def ranger_version(d, V, j):
     return n
 
 def meilleure_version(d, sauf=None):
-    H = [h for h in historique(d) if h.get('n') != sauf and h.get('range', True) is not False and (d / 'versions' / str(h['n']) / 'video.mp4').exists()]
+    H = [h for h in historique(d) if h.get('n') != sauf and h.get('range', True) is not False and (d / 'versions' / str(h['n']) / 'video.mp4').exists()
+         and not (h.get('jugement') or {}).get('contradiction')]   # une contradiction avec la voix ne revient jamais
     return max(H, key=lambda h: rang({**(h.get('jugement') or {}), 'note': h.get('note')})) if H else None
 
 def restaurer(d, V, h):
@@ -420,8 +422,11 @@ def main():
         for h in historique(d): print(f"  version {h['n']} ({h.get('date')}) : {h.get('note')}/10{' validée' if h.get('valide') else ''}{'' if h.get('range', True) else ' (effacée)'}")
         return
     if '--restaurer' in a:
-        h = meilleure_version(d)
-        if not h: sys.exit('Aucun montage gardé pour cette vidéo.')
+        n = a[a.index('--n') + 1] if '--n' in a and a.index('--n') + 1 < len(a) else None
+        h = (next((x for x in historique(d) if str(x.get('n')) == str(n) and x.get('range', True) is not False
+                   and (d / 'versions' / str(x['n']) / 'video.mp4').exists()), None) if n else meilleure_version(d))
+        if not h: sys.exit('Aucun montage gardé pour cette vidéo.' if not n else f'Le montage {n} n’est plus gardé.')
+        if (h.get('jugement') or {}).get('contradiction'): sys.exit('Ce montage contredit la voix : il ne peut pas revenir.')
         restaurer(d, V, h); print(f"✅ Le montage {h['n']} est revenu ({h.get('note')}/10)."); return
     if not planche(V, d, TEMPS): sys.exit('⚠️ Je n’ai pas pu prendre les images du début (outils/moteur.py --reparer, puis recommence).')
     ancien = {}

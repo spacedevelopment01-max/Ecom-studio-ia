@@ -509,7 +509,7 @@ const VOIX = ['gratuite', 'voixchaine', 'sketchs'];
 const IDEES = ['categories', 'themes', 'styles', 'ecrire', 'nouveautes'];
 const A_LA_CARTE = {
 	nouvelle_video: [...IDEES, ...MONTAGE, ...VOIX, 'auto'], choisir_accroche: ['ecrire', 'styles', 'categories', 'themes', ...VOIX],
-	payer_voix: [...MONTAGE, ...VOIX], monter: [...MONTAGE, 'gratuite'],
+	payer_voix: [...MONTAGE, ...VOIX], monter: [...MONTAGE, 'gratuite'], refaire_debut: MONTAGE,
 	bande_annonce: [...IDEES, 'moteur', 'proposer', ...VOIX], autres_idees: IDEES, tendances: IDEES, prolonger_programme: [...IDEES, 'auto'], refaire_programme: [...IDEES, 'auto'],
 	autres_voix: ['proposer', ...VOIX], voix_gratuites: ['proposer', ...VOIX], troupe_voix: ['proposer', ...VOIX, 'categories', 'themes', 'styles'], extrait_voix: ['proposer', ...VOIX], dessiner_voix: ['proposer', ...VOIX],
 	images_reseaux: ['moteur', 'styles'], creer_style: ['moteur', 'styles'], creer_personnage: ['styles'], garder_style: ['styles'], compilation: ['moteur', 'fabriquer'],
@@ -519,7 +519,7 @@ const A_LA_CARTE = {
 	controle: ['controleur', 'ecrire', 'styles', 'categories', 'themes', 'fabriquer', 'sms', 'sketchs', 'nouveautes'],
 };
 // les lignes du tableau des demandes dont une demande a aussi besoin (payer_voix enchaîne le travail de monter…)
-const LIGNES_EN_PLUS = {payer_voix: ['monter'], nouvelle_video: ['monter'], corriger: ['monter'], choisir_accroche: ['nouvelle_video'], traduire: ['nouvelle_video', 'payer_voix', 'monter'], bande_annonce: ['voix_gratuites'], refaire_programme: ['prolonger_programme']};
+const LIGNES_EN_PLUS = {refaire_debut: ['monter'], payer_voix: ['monter'], nouvelle_video: ['monter'], corriger: ['monter'], choisir_accroche: ['nouvelle_video'], traduire: ['nouvelle_video', 'payer_voix', 'monter'], bande_annonce: ['voix_gratuites'], refaire_programme: ['prolonger_programme']};
 function consignesPour(C, type) {
 	const garder = A_LA_CARTE[type]; if (!C || !garder) return C;   // message, corriger, demande inconnue : tout
 	const blocs = C.split(/\n(?=## )/), titre = (b) => b.split('\n')[0];
@@ -676,7 +676,7 @@ La demande : ${JSON.stringify(d)}`;
 // - plus jamais figée : au-delà du temps prévu, la barre continue de monter (90 à 97 %) et le temps restant est recalculé (au
 //   rythme des étapes déjà faites, sinon par paliers), avec « plus long que prévu ». ———
 const FICHIER_DUREES = path.join(D, 'durees.json');
-const DUREES_DEFAUT = {nouvelle_video: 480, payer_voix: 660, 'payer_voix:gratuite': 900, monter: 540, corriger: 480, controle: 300, bande_annonce: 540,
+const DUREES_DEFAUT = {nouvelle_video: 480, payer_voix: 660, 'payer_voix:gratuite': 900, monter: 540, corriger: 480, refaire_debut: 600, controle: 300, bande_annonce: 540,
 	images_reseaux: 480, creer_style: 420, creer_personnage: 150, voix_gratuites: 480, autres_idees: 200, tendances: 300, prolonger_programme: 300, refaire_programme: 1200, message: 120,
 	choisir_accroche: 180, compilation: 360, traduire: 720, verifier_kit: 240, extrait_voix: 60, dessiner_voix: 120, autres_voix: 90, lire_resultats: 120,
 	ajuster_horaires: 150, bilan_stats: 240, resultats: 90, autre_musique: 240,
@@ -714,7 +714,7 @@ const cleDuree = (t) => t.type === 'payer_voix' && voixGratuite(t.compte) ? (t.m
 const SECONDES_PALIER = {tres_courte: 20, courte: 28, moyenne: 60, longue: 105, min3: 150, min4: 210, min5: 270};
 const PART_VARIABLE = {nouvelle_video: 0.4, choisir_accroche: 0.4, payer_voix: 0.75, 'payer_voix:gratuite': 0.85, monter: 0.6, corriger: 0.5, controle: 0.5, traduire: 0.6};
 // les travaux faits surtout par l'ordinateur (voix, montage) : leur rythme n'est pas celui de l'écriture
-const RYTHME_CALCUL = new Set(['payer_voix', 'payer_voix:gratuite', 'monter', 'corriger', 'controle', 'compilation', 'autre_musique', 'reparation', 'reparation:essai', 'verifier_kit']);
+const RYTHME_CALCUL = new Set(['payer_voix', 'payer_voix:gratuite', 'monter', 'refaire_debut', 'corriger', 'controle', 'compilation', 'autre_musique', 'reparation', 'reparation:essai', 'verifier_kit']);
 const familleDuree = (cle) => RYTHME_CALCUL.has(cle) ? 'calcul' : 'ecriture';
 /** la durée (secondes) de la vidéo d'un travail : le palier demandé, sinon celui de la vidéo, sinon celui de la chaîne */
 function secondesVideo(t) {
@@ -1577,7 +1577,7 @@ const routes = {
 		for (const v of Object.values(e.videos || {})) {
 			if (!v.voix?.fichier) { const vd = voixSurDisque(c, v.id); if (vd) v.voix_disque = vd; }
 			if (v.voix?.fichier || v.voix_disque) v.voix_lecture = lectureVoix(c, v);
-			if (v.video?.fichier) { const m = musiqueDe(c, v); if (m) v.musique_lecture = m; }
+			if (v.video?.fichier) { const m = musiqueDe(c, v); if (m) v.musique_lecture = m; const db = debutDe(c, v); if (db) v.debut_lecture = db; }
 		}
 		e.ambiances = ambiances();
 		e.personnage = json(path.join(dossier(c), 'personnage.json'), null);
@@ -1768,7 +1768,7 @@ const routes = {
 		envoyer(res, 200, JSON.stringify({ok: true}));
 	},
 	async 'POST /api/preference'(req, res) {
-		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee', 'compilations_auto', 'sms_voix', 'tiktok_pro'].includes(cle)) return envoyer(res, 400, '{}');
+		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee', 'compilations_auto', 'sms_voix', 'tiktok_pro', 'debuts_compares'].includes(cle)) return envoyer(res, 400, '{}');
 		modifier(compteDe(compte), (e) => { if (valeur === null || valeur === undefined) delete e[cle]; else e[cle] = typeof valeur === 'boolean' ? valeur : String(valeur).slice(0, 200); }); envoyer(res, 200, '{}');
 	},
 	// « Créer mes réseaux » : le client coche chaque réseau créé (YouTube, TikTok, Instagram)
@@ -1857,6 +1857,12 @@ const routes = {
 	async 'POST /api/autre-musique'(req, res) {
 		const {compte, video, ambiance} = await corpsJson(req).catch(() => ({}));
 		const c = compteDe(compte), x = autreMusique(c, video, ambiance);
+		envoyer(res, x.erreur ? 400 : 200, JSON.stringify(x));
+	},
+	// 3.21 « Restaurer » (salle de montage, Le début) : remet un montage gardé, sans Claude, gratuit ; le contrôleur le relit
+	async 'POST /api/restaurer-debut'(req, res) {
+		const {compte, video, n} = await corpsJson(req).catch(() => ({}));
+		const x = restaurerDebut(compteDe(compte), String(video || ''), n);
 		envoyer(res, x.erreur ? 400 : 200, JSON.stringify(x));
 	},
 	async 'POST /api/regler-son'(req, res) {
@@ -2273,6 +2279,31 @@ function musiqueDe(c, v) {
 	if (v.musique_erreur) x.erreur = v.musique_erreur;
 	return x.possible || x.fichier || x.son_possible ? x : null;
 }
+/** 3.21 (audit, salle de montage) : « Le début » : ce que le juge aveugle a retenu du vrai début, la correction qu'il donne,
+ *  et les montages gardés (outils/juge_debut.py, versions/), chacun restaurable. Lecture seule, sans Claude. */
+function debutDe(c, v) {
+	const dv = path.join(dossier(c), 'videos', v.id), j = json(path.join(dv, 'debut-jugement.json'), null);
+	if (!j || typeof j !== 'object') return null;
+	let ancien = false; try { ancien = fs.statSync(path.join(dv, 'video.mp4')).mtimeMs > fs.statSync(path.join(dv, 'debut-jugement.json')).mtimeMs + 5000; } catch {}
+	const H = json(path.join(dv, 'versions', 'historique.json'), []);
+	const versions = (Array.isArray(H) ? H : []).filter((h) => h && h.range !== false && fs.existsSync(path.join(dv, 'versions', String(h.n), 'video.mp4')))
+		.map((h) => ({n: h.n, note: h.note, valide: !!h.valide, date: h.date, contradiction: !!h.jugement?.contradiction, actuelle: false, emp: h.empreinte}));
+	// le montage à l'écran : celui qui vient d'être restauré, sinon le dernier rangé avec la même vidéo
+	const ici = ancien ? null : j.restaure ? versions.find((x) => x.n === j.restaure) : [...versions].reverse().find((x) => x.emp && x.emp === j.empreinte);
+	if (ici) ici.actuelle = true; for (const x of versions) delete x.emp;
+	const sp = j.spectateurs || {};
+	return {note: j.note ?? null, valide: !!j.valide, ancien, vu_muet: sp.muet?.vu || null, vu_son: sp.son?.vu || null, correction: j.mieux || j.defaut || null, versions, partie: !!(v.publiee || v.diffusion), occupee: videoOccupee(c, v.id)};
+}
+function restaurerDebut(c, id, n) {
+	const v = lire(c).videos?.[id];
+	if (!v || !idSur(id) || !/^\d{1,4}$/.test(String(n))) return {erreur: 'Montage introuvable.'};
+	if (v.publiee || v.diffusion) return {erreur: 'Cette vidéo est déjà partie : son montage ne change plus.'};
+	if (videoOccupee(c, id)) return {erreur: 'Clap travaille sur cette vidéo en ce moment : attends qu’il ait fini.'};
+	try { execFileSync(PY, [path.join(RACINE, 'outils', 'juge_debut.py'), '--compte', c, '--video', id, '--restaurer', '--n', String(n)], {cwd: RACINE, encoding: 'utf8', timeout: 60000, windowsHide: true}); }
+	catch (x) { return {erreur: String(x.stderr || x.stdout || '').trim().split('\n').pop() || 'Je n’ai pas pu remettre ce montage.'}; }
+	journal('début restauré', c, id, n);
+	return {ok: true, message: `Le montage ${n} est revenu. Le contrôleur va le relire avant qu’il parte.`};
+}
 function autreMusique(c, id, ambiance) {
 	const v = lire(c).videos?.[id];
 	if (!v || !idSur(id)) return {erreur: 'Vidéo introuvable.'};
@@ -2671,7 +2702,7 @@ function fabriquerMaVoix(c, id, nom, f) {
 // La règle : aucune voix ne se paie (ni à la main, ni avec Pilote) tant que le moteur ne sait pas rendre une vidéo sur cet
 // ordinateur. Une demande qui en a besoin attend (« attente_moteur » : rien n'est lancé ni payé) et repart seule quand il est prêt. ———
 const FICHIER_MOTEUR = path.join(D, 'moteur.json');
-const BESOIN_MOTEUR = new Set(['payer_voix', 'monter', 'corriger', 'compilation', 'traduire', 'creer_style', 'images_reseaux']);
+const BESOIN_MOTEUR = new Set(['payer_voix', 'monter', 'corriger', 'refaire_debut', 'compilation', 'traduire', 'creer_style', 'images_reseaux']);
 const ATTENTE_MOTEUR = 'Je prépare d’abord le moteur vidéo, rien n’est payé ; je reprends dès qu’il est prêt.';
 const VOIX_DEJA_PAYEE = 'Cette voix est déjà payée : je monte la vidéo avec elle, sans rien repayer.';
 const VOIX_DEJA_FAITE = 'La voix est faite : je monte la vidéo avec elle, sans rien repayer.';

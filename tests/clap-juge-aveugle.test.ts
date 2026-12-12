@@ -182,3 +182,37 @@ describe("Clap 3.21 : le dessin vectoriel « explication »", () => {
     expect(v).toMatch(/gensAuHasard = \(g: number\): Gens =>/);
   });
 });
+
+describe("Clap 3.21 : « Le début » dans la salle de montage", () => {
+  it("un montage choisi revient (--n) ; un montage qui contredit la voix ne revient jamais, ni à la main ni tout seul", () => {
+    const d = mkdtempSync(join(tmpdir(), "clap-restaurer-"));
+    const out = PY(`import juge_debut as J, pathlib
+d = pathlib.Path(${JSON.stringify(d)}); V = d / 'video.mp4'
+def monter(contenu, note, contradiction=''):
+    V.write_bytes(contenu)
+    j = {'empreinte': J.empreinte(V), 'note': note, 'arret': 1, 'compris': 1, 'attente_coherente': 1, 'contradiction': contradiction}
+    return J.ranger_version(d, V, j)
+monter(b'faux-mais-beau', 10, 'image qui contredit la voix'); monter(b'bon', 8); monter(b'dernier', 5)
+print(J.meilleure_version(d)['n'])`);
+    expect(out).toBe("2");   // le montage 1, mieux noté mais contradictoire, n'est jamais choisi
+    const s = lire("outils/juge_debut.py");
+    expect(s).toMatch(/--restaurer --n <n>/);
+    expect(s).toMatch(/Ce montage contredit la voix : il ne peut pas revenir/);
+  });
+  it("la page montre le bloc « Le début », ses montages gardés et deux boutons gratuits qui ne touchent jamais à la voix", () => {
+    const page = lire("app/page.html"), srv = lire("app/serveur.mjs"), regles = lire("CLAUDE.md");
+    expect(page).toMatch(/function blocDebut\(v\)/);
+    expect((page.match(/blocDebut\(v\)/g) || []).length).toBeGreaterThanOrEqual(4);
+    expect(page).toMatch(/data-a="restaurerDebut"/);
+    expect(page).toMatch(/data-mode="image"/);
+    expect(page).toMatch(/data-mode="comparer"/);
+    expect(page).toMatch(/data-cle="debuts_compares"/);
+    expect(srv).toMatch(/'POST \/api\/restaurer-debut'/);
+    expect(srv).toMatch(/'debuts_compares'\]\.includes\(cle\)/);
+    expect(srv).toMatch(/refaire_debut: MONTAGE/);
+    expect(srv).toMatch(/Cette vidéo est déjà partie : son montage ne change plus/);
+    expect(regles).toMatch(/\| `refaire_debut` \{video, mode/);
+    expect(regles).toMatch(/\*\*jamais une nouvelle voix\*\*/);
+    expect(regles).toMatch(/\*\*Trois débuts comparés\*\*/);
+  });
+});
