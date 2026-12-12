@@ -83,7 +83,7 @@ point, ce qui est fait, ce qui l'est en partie et ce qui ne l'est pas.
 | 6. Ne jamais repayer une voix, plafond tenu avec plusieurs tâches | **Déjà là avant**, maintenant prouvé par un test |
 | 6. Dire ce qui quitte l'ordinateur, effacer les caches, exporter les réglages | **Pas fait** (seules les mesures de temps s'effacent : `temps.py --effacer`) |
 | 6. Petit corpus pour comparer les voix | **Pas fait** (pas de voix sur cet ordinateur d'essai) |
-| 7. Fiche d'une observation, réseau par réseau | **En partie** : chiffres, âge, rendu, « estimé » ; pas de numéro d'expérience ni de groupe A/B dans chaque ligne |
+| 7. Fiche d'une observation, réseau par réseau | **Fait** : chiffres, âge, rendu, « estimé », et depuis le 12 décembre le numéro d'expérience, la paire et le groupe A/B dans chaque ligne (une vidéo ne compte que dans une seule paire) |
 | 7. Test humain (12 personnes) et pilote public (12 paires) | **Préparé, pas lancé** : il faut de vraies personnes et de vraies publications |
 | 8. Tests de non-régression | **Faits, sauf deux** : la vidéo identique au pixel près avec l'option éteinte (pas testée : elle ne touche pas au montage, c'est vérifié dans le code) et le redémarrage pendant un envoi (déjà protégé en 2.94, pas retesté) |
 | 9. Relevé, tests, temps avant/après, appels payants, risques, retour arrière | **Fait** (ce document) ; les 3 exemples de comparaisons sont ceux du juge plus haut |

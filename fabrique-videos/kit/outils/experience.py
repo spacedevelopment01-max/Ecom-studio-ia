@@ -65,12 +65,22 @@ def lire_exp(compte, eid):
 def associer(compte, eid, n, a, b):
     exp = lire_exp(compte, eid)
     d = comptes.dossier(compte)
+    if a == b: raise ValueError('une paire, ce sont deux vidéos différentes')
     for vid in (a, b):
         if not (d / 'videos' / vid).is_dir(): raise ValueError(f'vidéo introuvable : {vid}')
+        deja = M.etiquette(d / 'videos' / vid)
+        if deja and (deja.get('experience'), deja.get('paire')) != (eid, int(n)):
+            raise ValueError(f"la vidéo {vid} est déjà dans l'expérience {deja.get('experience')} (paire {deja.get('paire')}) : une vidéo ne compte que dans une seule paire")
     p = next((x for x in exp['paires'] if x['n'] == int(n)), None)
     if not p: raise ValueError('paire introuvable')
+    for ancienne in (p.get('a'), p.get('b')):   # une paire refaite : l'ancienne vidéo n'en fait plus partie
+        if ancienne and ancienne not in (a, b): M.etiqueter(d / 'videos' / ancienne, None)
     p['a'], p['b'] = a, b
     ecrire_json(dossier_exp(compte) / f'{eid}.json', exp)
+    # chaque vidéo porte son étiquette (expérience, paire, groupe A ou B) : chaque ligne de ses chiffres la reprend,
+    # celles déjà rangées comprises (audit, point 7 : « numéro d'expérience et groupe dans chaque ligne »)
+    for vid, groupe in ((a, 'A'), (b, 'B')):
+        M.etiqueter(d / 'videos' / vid, {'experience': eid, 'paire': int(n), 'groupe': groupe, 'variable': exp['variable']})
     return p
 
 

@@ -9,7 +9,7 @@
   python3 outils/mesures.py --diversite --compte <c> [--json]
 
 --ranger : range les chiffres d'un réseau dans <dossier>/mesures.json = {reseaux: {youtube: [{date, vues, reste, fin,
-  duree_moyenne, depart, courbe, rendu}, …]}}. Un chiffre absent reste null (jamais deviné ni mis à 0) ; « rendu » est
+  duree_moyenne, depart, courbe, rendu, experience?, paire?, groupe?}, …]}}. Un chiffre absent reste null (jamais deviné ni mis à 0) ; « rendu » est
   l'empreinte de la vidéo publiée (video.mp4) : des chiffres pris sur un autre montage ne se mélangent pas.
   Les noms suivent les réseaux : « reste » = % des gens restés au lieu de faire défiler (YouTube : « ont continué à
   regarder », TikTok : 100 − « ont fait défiler » quand il est donné), « fin » = % jusqu'au bout, « courbe » = la courbe de
@@ -96,9 +96,34 @@ def ranger(d, reseau, valeurs, date=None, estime=False, publiee=None):
     ligne = {'date': date or time.strftime('%Y-%m-%d'), **{k: valeurs.get(k) for k in CHAMPS}, 'rendu': empreinte(pathlib.Path(d) / 'video.mp4')}
     if estime: ligne['estime'] = True
     ligne['age_jours'] = age_jours(publiee, ligne['date'])
+    ligne.update(etiquette(d) or {})
     m['reseaux'].setdefault(reseau, []).append(ligne)
     ecrire_json(pathlib.Path(d) / 'mesures.json', m)
     return ligne
+
+
+ETIQUETTE = ('experience', 'paire', 'groupe', 'variable')
+
+def etiquette(d):
+    """l'expérience par paires dont la vidéo fait partie ({experience, paire, groupe A|B, variable}), ou None"""
+    try: e = json.loads(lire_texte(pathlib.Path(d) / 'experience.json'))
+    except Exception: return None
+    return {k: e.get(k) for k in ETIQUETTE} if e.get('experience') else None
+
+
+def etiqueter(d, e):
+    """pose (ou retire, e = None) l'étiquette d'expérience de la vidéo, et la recopie dans chaque ligne de ses chiffres
+    déjà rangée : on sait toujours de quelle expérience et de quel groupe vient un chiffre"""
+    d = pathlib.Path(d); f = d / 'experience.json'
+    if e: ecrire_json(f, {k: e.get(k) for k in ETIQUETTE})
+    elif f.exists(): f.unlink()
+    if not (d / 'mesures.json').exists(): return
+    m = lire(d)
+    for L in m['reseaux'].values():
+        for l in L:
+            for k in ETIQUETTE: l.pop(k, None)
+            if e: l.update({k: e.get(k) for k in ETIQUETTE})
+    ecrire_json(d / 'mesures.json', m)
 
 
 def derniere(m, reseau=None):

@@ -87,6 +87,23 @@ print(X.intervalle([5, 6, 7, 8, 6, 7, 5, 9], 1), X.intervalle([-3, 2, -1, 4, 0, 
     expect(e).toContain("est associée à");
     expect(e.replace(/ne disent jamais\s+qu'un choix « cause »/, "")).not.toMatch(/caus/);
   });
+  it("chaque ligne de chiffres dit de quelle expérience, de quelle paire et de quel groupe (A ou B) elle vient", () => {
+    const out = PY(`import experience as X, mesures as M
+d = pathlib.Path(tempfile.mkdtemp())
+for v in ('va', 'vb', 'vc'): (d / 'videos' / v).mkdir(parents=True)
+X.comptes.dossier = lambda c=None: d
+M.ranger(d / 'videos' / 'va', 'youtube', {'reste': 70.0})          # rangée AVANT d'entrer dans la paire
+e = X.preparer('c', 'accroche', 'question ?', 12, 7)
+X.associer('c', e['id'], 1, 'va', 'vb')
+lb = M.ranger(d / 'videos' / 'vb', 'tiktok', {'reste': 75.0})        # rangée APRÈS
+la = M.lire(d / 'videos' / 'va')['reseaux']['youtube'][0]
+print(la['experience'] == e['id'], la['paire'], la['groupe'], lb['groupe'], lb['variable'])
+try: X.associer('c', e['id'], 2, 'va', 'vc')
+except ValueError: print('refus : une seule paire')
+X.associer('c', e['id'], 1, 'vc', 'vb')                               # la paire refaite : va n'en fait plus partie
+print(M.etiquette(d / 'videos' / 'va'), 'experience' in M.lire(d / 'videos' / 'va')['reseaux']['youtube'][0], M.etiquette(d / 'videos' / 'vc')['groupe'])`);
+    expect(out.split("\n")).toEqual(["True 1 A B accroche", "refus : une seule paire", "None False A"]);
+  });
   it("aucun de ces outils ne publie ni n'appelle un service payant", () => {
     for (const f of ["outils/mesures.py", "outils/experience.py"]) {
       const t = lire(f);
