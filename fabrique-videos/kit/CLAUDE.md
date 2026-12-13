@@ -280,7 +280,9 @@ publiée** (la case « Contrôlée » du plateau). Tu n'as rien à lancer : le c
    demande, réécris les mots, range l'ancienne voix dans `ancien-<date>/` et refais-la (depuis 3.25). Un problème qui demande
    une nouvelle voix **payante** n'arrive plus jusqu'à toi : la carte attend directement l'utilisateur. Après 2 tours sans
    succès, la carte attend l'utilisateur (« À revoir »). La fin de la vidéo (1,5 à 2,5 s après le dernier mot) est réglée par
-   `outils/rendu.py` lui-même (3.25) : n'y touche pas à la main.
+   `outils/rendu.py` lui-même (3.25) : n'y touche pas à la main. Au rendu aussi, depuis 3.25, un bruitage retiré de la
+   banque est remplacé par un son gardé de la même chose, et une vidéo calculée (`echappe`, `course`, `decoupe`, `pixels`)
+   reprend la durée de son calcul ; `outils/prepare.py` coupe le silence avant le premier mot (la voix part dès la première image).
 - **Avant de finir toute vidéo** (à la main comme avec le pilote), lance toi-même `outils/verifier.py` et corrige ce qu'il trouve,
   puis regarde toi-même les planches `controle/planche-*.jpg` et vérifie ce que le contrôleur bloque : aucun fait faux ou douteux
   présenté comme certain ; aucun texte coupé, qui sort de l'écran ou en cache un autre ; aucune faute dans un texte affiché ; aucun
@@ -421,8 +423,11 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
   fin ; sinon, un angle plus simple ou une durée plus longue. Avant la voix, **l'épreuve de clarté**
   (`outils/juge_clarte.py --compte <compte> --video <id>`, gratuit : un autre Claude qui ne connaît pas l'histoire et ne
   cherche rien doit la retrouver dans le texte seul ; il ne bloque que ce qui empêche vraiment de comprendre, une vidéo
-  qui explique est jugée sur sa question, sa réponse et ses étapes, et **au bout de 3 épreuves la vidéo continue**, le reste
-  étant noté pour le contrôleur) ; `outils/ecriture.py` refuse un récit qui ne l'a pas passée.
+  qui explique est jugée sur sa question, sa réponse et ses étapes ; **depuis 3.25, seul un texte compris part à la voix** :
+  à la 3e épreuve ratée, ne réécris plus « en mieux », simplifie (retire le passage non compris ou dis-le en une phrase courte
+  et concrète, sinon un angle plus simple ou une durée plus longue) ; à la 5e, la vidéo s'arrête avant la voix,
+  `outils/etat.py erreur` avec la phrase que l'outil donne, rien n'est payé) ; `outils/ecriture.py` refuse un récit qui ne
+  l'a pas passée.
 - **Raconter comme une vraie personne, jamais une dictée** (règle du propriétaire, depuis 3.17 ; `recettes/ecriture.md`) :
   une histoire se raconte comme à un ami, avec un langage familier (le spectateur tutoyé et questionné, des réactions,
   « et là », « sauf que », « on », des phrases courtes qui claquent) ; `outils/ecriture.py` refuse un récit qui sonne comme

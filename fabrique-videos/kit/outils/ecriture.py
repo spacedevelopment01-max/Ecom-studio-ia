@@ -27,6 +27,13 @@ from systeme import lire_texte
 PAR_SECONDE = 18
 LONGUEUR = {'tres_courte': (270, 450), 'courte': (360, 630), 'moyenne': (810, 1350), 'longue': (1620, 2160),
             'min3': (2160, 3240), 'min4': (3240, 4320), 'min5': (4320, 5400)}   # 2.97 : jusqu'à 5 minutes
+# 3.25 : les durées que le contrôle de la vidéo montée accepte (outils/verifier.py, DUREES, la même table). Avant, un texte
+# accepté ici (jusqu'à 15 % de plus que la longueur visée) pouvait donner, une fois lu et avec sa fin de 1,5 à 2,5 s, une
+# vidéo trop longue pour le contrôle, qui ne se corrigeait plus qu'avec une nouvelle voix. Le texte doit maintenant tenir
+# dans ces bornes, fin comprise, avec une seconde de marge.
+DUREES_CONTROLE = {'tres_courte': (12, 30), 'courte': (17, 40), 'moyenne': (40, 82), 'longue': (80, 185),
+                   'min3': (110, 190), 'min4': (170, 250), 'min5': (230, 310)}
+FIN_ET_MARGE = (1.5, 2.5 + 1.0)   # la fin après le dernier mot (outils/rendu.py), plus une seconde de marge en haut
 SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe', 'pixels')   # rien à lire : pas de relecture avant la voix
 DANGER = re.compile(r"(?i)\b(eau de javel|javel|ammoniaque|chlore|soude caustique|prise [ée]lectrique|fuite de gaz|bouteille de gaz|"
                     r"vinaigre et (du )?bicarbonate dans une bouteille ferm[ée]e|m[ée]langer? (des|deux) produits)\b")
@@ -321,7 +328,8 @@ def controler(compte, vid, P=None, apres_voix=False):
         elif decortique:
             ok, err = DC.valable(compte, dc)
             if not ok: P.append({'gravite': 'a_corriger', 'quoi': err})
-    # 1 ter. 3.17 : les relances notées dans le story-board (outils/relances.py), estimées à 18 caractères par seconde
+    # 1 ter. 3.17 : les relances notées dans le story-board (outils/relances.py), estimées au débit de la voix de la vidéo
+    # (3.25 : son rythme et ses pauses, avec une seconde de marge)
     if not apres_voix: P.extend(RL.controler(v, d, None, apres=False))
     # 2. la longueur pour la durée choisie (texte_joue.txt sans les indications de jeu)
     j = d / 'texte_joue.txt'
@@ -333,8 +341,12 @@ def controler(compte, vid, P=None, apres_voix=False):
         # par seconde, le texte est donc plus court pour la même durée
         par_s = RY.ecrit(RY.de_video(d)); a, b = int(a * par_s / PAR_SECONDE), int(b * par_s / PAR_SECONDE)
         a, b = max(100, int(a - par_s * silence)), max(200, int(b - par_s * silence))   # les pauses comptent dans la durée
-        if nc < a * 0.85 or nc > b * 1.15:
-            P.append({'gravite': 'a_corriger', 'quoi': f'{nc} caractères à lire : pour {NOM_DUREE[duree]}, vise {a} à {b}'})
+        lo, hi = DUREES_CONTROLE[duree]
+        mini = max(a * 0.85, (lo - FIN_ET_MARGE[0]) * par_s - par_s * silence)
+        maxi = min(b * 1.15, (hi - FIN_ET_MARGE[1]) * par_s - par_s * silence)
+        if nc < mini or nc > maxi:
+            P.append({'gravite': 'a_corriger', 'quoi': f'{nc} caractères à lire : pour {NOM_DUREE[duree]}, vise {a} à {b}'
+                      + (f' (au plus {int(maxi)}, sinon la vidéo montée dépasserait {hi} s)' if nc > maxi else '')})
     # 3. l'ouverture des quiz (et des devinettes en émojis)
     if style in ('quiz', 'vraifaux', 'emojis') and not DEFI.search(' '.join(F[:2])):
         P.append({'gravite': 'a_corriger', 'quoi': 'le quiz ne s’ouvre pas sur le défi « Tu fais N sur N ? » dans la première phrase'})
@@ -365,8 +377,10 @@ def controler(compte, vid, P=None, apres_voix=False):
         if err: P.append({'gravite': 'a_corriger', 'quoi': err})
         else:
             P.extend({'gravite': 'a_corriger', 'quoi': 'clarté : ' + q} for q in (jc.get('problemes') or [])[:8])
-            # 3.18 : au bout de 3 épreuves, ce qui reste ne bloque plus (« un Clap qui met 8 ans à faire une vidéo ») ; les détails non plus
-            P.extend({'gravite': 'a_regarder', 'quoi': 'clarté (après 3 épreuves) : ' + q} for q in (jc.get('reste') or [])[:4])
+            # 3.25 : plus de « la vidéo continue au bout de 3 épreuves » (le contrôleur retrouvait ensuite le même passage, qui
+            # ne se corrige qu'avec une nouvelle voix) ; une épreuve acceptée ainsi par une version d'avant se refait
+            if jc.get('reste'): P.append({'gravite': 'a_corriger', 'quoi': 'clarté : ' + '; '.join(jc['reste'][:4]) + ' → ' + JC.SIMPLIFIER})
+            if jc.get('arret'): P.append({'gravite': 'bloquant', 'quoi': f'clarté : {JC.ARRET} épreuves sans que l’histoire soit comprise : la vidéo s’arrête avant la voix (outils/etat.py erreur, rien n’est payé)'})
     if style == 'etsi' and not re.search(r'(?i)^\W*et si\b', p1):
         P.append({'gravite': 'a_regarder', 'quoi': 'Et si… : la première phrase pose la question (« Et si… ? »)'})
     # 4. la fin (une partie de série qui n'est pas la dernière : suspense, puis « Abonne-toi pour voir la partie N »)

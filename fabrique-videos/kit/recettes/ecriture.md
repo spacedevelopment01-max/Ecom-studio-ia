@@ -76,8 +76,11 @@ où la tienne serait plus lente, plus prévisible ou plus sage. `outils/ecriture
   qui met 8 ans à faire une vidéo parce que ça ne passe pas les juges »). Le juge ne bloque que ce qui empêche vraiment de
   comprendre (une étape sautée sans laquelle on décroche, un « il » dont on ne sait pas qui c'est) ; les détails qu'il
   signale sont des conseils. Une vidéo qui explique (`lepourquoi`, `objets`) est jugée sur le sujet, la question, la
-  réponse, ses étapes et la conclusion, pas sur « où et quand ». **Au bout de 3 épreuves, la vidéo continue** : ce qui
-  reste est noté pour le contrôleur ; ne cherche pas à repasser l'épreuve une quatrième fois.
+  réponse, ses étapes et la conclusion, pas sur « où et quand ». **Seul un texte compris part à la voix** (3.25 : une
+  vidéo qui partait quand même au bout de 3 épreuves était ensuite bloquée au contrôle, et ne se corrigeait plus qu'avec une
+  nouvelle voix). À la 3e épreuve ratée, ne réécris plus « en mieux » : **simplifie** (retire le passage non compris, ou
+  dis-le en une phrase courte et concrète ; sinon, un angle plus simple ou une durée plus longue). À la 5e, la vidéo s'arrête
+  avant la voix : `outils/etat.py erreur` avec la phrase que l'outil donne ; rien n'est payé.
 - **Raconter comme une vraie personne** (règle du propriétaire, depuis 3.17 : « c'est une vraie dictée, donc c'est plat ;
   on veut que ce soit une vraie personne qui la raconte ») : une histoire (dessin, histoire à l'écran, peur, dossier
   d'enquête, affaire criminelle, présentateur…) se raconte comme à un ami, avec **un langage familier**, jamais comme une

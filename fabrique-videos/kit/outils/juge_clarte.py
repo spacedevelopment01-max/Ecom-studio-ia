@@ -40,7 +40,17 @@ POINTS_EXPLIQUE = (('sujet', 'de quoi (ou de qui) parle la vidéo'),
                    ('reponse', 'la réponse'),
                    ('etapes', 'comment ça marche ou pourquoi, étape par étape'),
                    ('fin', 'la conclusion'))
-LIMITE = 3   # au bout de 3 épreuves sur une vidéo, ce qui reste ne la bloque plus : il est noté pour le contrôleur
+LIMITE = 3   # au bout de 3 épreuves sur une vidéo, on ne réécrit plus « mieux » : on retire ou on simplifie ce qui n'est pas compris
+ARRET = 5    # 3.25 : au bout de 5, la vidéo s'arrête avant la voix (rien n'est payé), jamais une voix sur un texte qu'on ne comprend pas
+# 3.25 (« Toutes les vidéos ne passent plus » ; « corriger ne veut pas dire contourner le problème ») : avant, au bout de 3
+# épreuves la vidéo continuait quand même vers la voix ; le contrôleur trouvait ensuite le même passage incompris, qui ne se
+# corrige qu'avec d'autres mots, donc une nouvelle voix : la vidéo finissait sur « À revoir ». Maintenant, à la 3e épreuve
+# ratée, Clap retire ou simplifie ce qui n'est pas compris (une étape dite en une phrase simple, un détail en moins, le nom au
+# lieu du « il »), ce qui passe presque toujours ; une vidéo qui ne passe toujours pas à la 5e s'arrête avant la voix.
+SIMPLIFIER = ('Ne réécris plus ces passages « en mieux » : SIMPLIFIE. Pour chacun, soit tu le retires (un détail, une étape '
+              'qui n’est pas indispensable), soit tu le dis en une phrase courte et concrète (le nom plutôt que « il », '
+              'le mot de tous les jours plutôt que le mot savant, une seule idée par phrase). Si l’histoire ne tient pas '
+              'clairement dans la durée, prends un angle plus simple ou une durée plus longue. Puis refais l’épreuve.')
 def points_du(style): return POINTS_EXPLIQUE if style in EXPLIQUES else POINTS
 SANS_OBJET = {'ou_quand'}   # une histoire « Et si… » ou un objet qui parle n'a pas toujours de lieu ni de date
 
@@ -173,12 +183,11 @@ def jugement_valable(d, texte):
     return j, None
 
 def bilan(j, texte, style, essais):
-    """Ce que clarte.json garde de cette épreuve. Au bout de LIMITE épreuves, la vidéo continue : jamais un Clap qui tourne
-    en rond devant son juge ; ce qui reste passe dans « reste » (à regarder par le contrôleur), plus dans « problemes »."""
+    """Ce que clarte.json garde de cette épreuve. Seul un texte compris passe (3.25 : plus de « la vidéo continue au bout de 3
+    épreuves ») ; « arret » = la 5e épreuve ratée : la vidéo s'arrête avant la voix."""
     pts, P = evaluer(j, texte, style)
-    accepte = bool(P) and essais >= LIMITE
-    return {'signature': signature(texte), 'date': time.strftime('%Y-%m-%d %H:%M'), 'ok': not P or accepte, 'recit': str(j.get('recit') or ''),
-            'points': pts, 'problemes': [] if accepte else P, 'reste': P if accepte else [], 'details': details(j), 'essais': essais}
+    return {'signature': signature(texte), 'date': time.strftime('%Y-%m-%d %H:%M'), 'ok': not P, 'recit': str(j.get('recit') or ''),
+            'points': pts, 'problemes': P, 'reste': [], 'details': details(j), 'essais': essais, **({'arret': True} if P and essais >= ARRET else {})}
 
 def main():
     a = sys.argv[1:]
@@ -205,17 +214,23 @@ def main():
     if not isinstance(j, dict) or not isinstance(j.get('points'), dict):
         sys.exit(f'⚠️ Le juge n’a pas rendu son rapport{" (" + err + ")" if err else ""}. Relance-le une fois ; s’il échoue encore, dis-le dans le mot de fin.')
     sortie = bilan(j, texte, v.get('style') or 'dessin', essais)
-    P, accepte = sortie['problemes'] or sortie['reste'], bool(sortie['reste'])
+    P = sortie['problemes']
     ecrire_json(d / 'clarte.json', sortie, ensure_ascii=False, indent=1)
     try: f.unlink()
     except OSError: pass
     print('Ce qu’il a compris : ' + sortie['recit'])
-    if accepte:
-        print(f'✅ {essais} épreuves faites : la vidéo continue. Ce qui reste est noté pour le contrôleur (ne refais plus l’épreuve) :')
+    if P and sortie.get('arret'):
+        print(f'⛔ {essais} épreuves sans que l’histoire soit comprise : la vidéo ne part pas à la voix. Arrête-toi ici, rien n’est payé : '
+              f'outils/etat.py erreur <id de la demande> "Je n’arrive pas à rendre cette histoire assez claire pour quelqu’un qui ne la connaît pas, '
+              f'dans cette durée. Rien n’est payé. Choisis une durée plus longue ou une autre idée." --compte {compte}. Ce qui n’est pas compris :')
         for p in P: print('  - ' + p)
-        return
+        sys.exit(3)
+    if P and essais >= LIMITE:
+        print(f'⚠️ Pas assez clair (épreuve {essais}, la vidéo s’arrête avant la voix à la {ARRET}e). ' + SIMPLIFIER)
+        for p in P: print('  - ' + p)
+        sys.exit(2)
     if P:
-        print(f'⚠️ Pas assez clair (épreuve {essais} sur {LIMITE} au plus). Réécris ces passages (une phrase simple pour chaque étape), puis refais l’épreuve :')
+        print(f'⚠️ Pas assez clair (épreuve {essais}). Réécris ces passages (une phrase simple pour chaque étape), puis refais l’épreuve :')
         for p in P: print('  - ' + p)
         sys.exit(2)
     print('✅ Clair : un spectateur qui ne connaît pas l’histoire la comprend du premier coup.')

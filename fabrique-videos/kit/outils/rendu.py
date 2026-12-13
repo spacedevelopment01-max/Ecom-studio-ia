@@ -57,6 +57,80 @@ def fin_juste(D, cfg):
     except Exception as x: print(f'⚠️ config.json non mis à jour ({x}) : le rendu prend quand même la bonne durée.')
     return cfg
 
+def bruitages_justes(D, cfg):
+    """3.25 : un bruitage retiré de la banque (il ne correspondait pas à ce qu'on entend) bloquait la vidéo au contrôle
+    (outils/verifier.py) : la banque est revue d'une version à l'autre, et une vidéo écrite avant gardait l'ancien son.
+    Clap le remplace maintenant lui-même avant le rendu, par un vrai son de la même chose : avec bruitages.json, toute la pose
+    est refaite (outils/bruitages.py --placer, mêmes moments) ; sans lui (son posé à la main), par un son gardé de la même
+    catégorie que la vidéo n'a pas encore. Une catégorie qui n'a plus aucun son sûr perd ce bruitage (pas de son faux)."""
+    sons = [x for x in cfg.get('sons') or [] if isinstance(x, list) and len(x) >= 2]
+    try:
+        import bruitages
+        C = bruitages.catalogue()
+    except Exception: return cfg
+    ok = {x['fichier'] for x in C}
+    retires = [x for x in sons if str(x[1]).startswith('bruitages/') and str(x[1]) not in ok]
+    if not retires: return cfg
+    if (D / 'bruitages.json').exists():
+        try:
+            bruitages.placer(D, D.parent.parent.name)
+            neuf = json.loads((D / 'config.json').read_text(encoding='utf-8'))
+            print(f'Bruitages reposés : {len(retires)} son(s) retiré(s) de la banque remplacé(s) par des sons gardés.')
+            return {**cfg, 'sons': neuf.get('sons') or []}
+        except SystemExit: pass
+        except Exception as x: print(f'⚠️ pose des bruitages impossible ({x}) : remplacement son par son.')
+    pris = {str(x[1]) for x in sons}
+    nouveaux, vers = [], {}   # un même son retiré, posé plusieurs fois (trois coups à la porte), garde un même remplaçant
+    for x in sons:
+        n = str(x[1])
+        if x not in retires: nouveaux.append(x); continue
+        cat = n.split('/')[1] if n.count('/') >= 2 else ''
+        if n not in vers:
+            L = [c for c in C if c.get('categorie') == cat and c['fichier'] not in pris]
+            vers[n] = L[0] if L else None
+            if L: pris.add(L[0]['fichier'])
+        c = vers[n]
+        if not c: print(f'Bruitage retiré de la banque et sans remplaçant sûr ({n}) : enlevé.'); continue
+        y = list(x); y[1] = c['fichier']
+        # même force ressentie que l'ancien son (le volume écrit est « réglage × égalisation du fichier »)
+        du = float(y[3]) if len(y) > 3 and y[3] else None
+        try: base = float(x[2]) / bruitages.egal_joue(n, du) if len(x) > 2 and x[2] is not None else 0.3
+        except Exception: base = 0.3
+        try: y[2] = round(min(bruitages.vol_permis(c['fichier'], du), base * bruitages.egal_joue(c['fichier'], du)), 3)
+        except Exception: pass
+        while len(y) < 3: y.append(None)
+        print(f'Bruitage remplacé : {n} → {c["fichier"]}')
+        nouveaux.append(y)
+    cfg = {**cfg, 'sons': nouveaux}
+    try:
+        brut = json.loads((D / 'config.json').read_text(encoding='utf-8')); brut['sons'] = nouveaux
+        (D / 'config.json').write_text(json.dumps(brut, ensure_ascii=False, indent=1), encoding='utf-8')
+    except Exception as x: print(f'⚠️ config.json non mis à jour ({x}) : le rendu prend quand même les bons sons.')
+    return cfg
+
+CALCULES = ('echappe', 'course', 'decoupe', 'pixels')
+
+def calcul_juste(D, cfg):
+    """3.25 : une vidéo calculée (outils/physique/) dure exactement ce que dure son calcul (physique.json) ; une durée écrite à
+    la main qui s'en écarte coupait l'issue ou laissait un vide, et bloquait la vidéo au contrôle (outils/verifier.py). Clap
+    reprend maintenant la durée du calcul lui-même avant le rendu."""
+    try:
+        e = json.loads((D.parent.parent / 'etat.json').read_text(encoding='utf-8'))
+        style = ((e.get('videos') or {}).get(D.name) or {}).get('style')
+        ph = json.loads((D / 'physique.json').read_text(encoding='utf-8'))
+        voulu = round(float(ph['duree']), 2)
+    except Exception: return cfg
+    if style not in CALCULES or abs(voulu - float(cfg.get('duree') or 0)) <= 0.2: return cfg
+    print(f'Durée reprise du calcul : {cfg.get("duree")} s → {voulu:g} s.')
+    cfg = {**cfg, 'duree': voulu}
+    if isinstance(cfg.get('couverture'), (int, float)) and cfg['couverture'] > voulu - 0.2: cfg['couverture'] = max(0.0, round(voulu - 0.5, 2))
+    try:
+        brut = json.loads((D / 'config.json').read_text(encoding='utf-8')); brut['duree'] = voulu
+        if 'couverture' in cfg: brut['couverture'] = cfg['couverture']
+        (D / 'config.json').write_text(json.dumps(brut, ensure_ascii=False, indent=1), encoding='utf-8')
+    except Exception as x: print(f'⚠️ config.json non mis à jour ({x}) : le rendu prend quand même la bonne durée.')
+    return cfg
+
 def run(*a, **k): subprocess.run([str(x) for x in a], check=True, **k)
 duree = systeme.duree
 
@@ -110,6 +184,8 @@ def preparer_moteur(D):
     # 3.17 : l'identité visuelle de la chaîne (couleurs, police des titres, étiquettes, sous-titres), tirée si elle manque
     import identite; identite.vers_moteur(D.parent.parent, M / 'src')
     cfg = json.loads((D / 'config.json').read_text(encoding='utf-8'))
+    cfg = bruitages_justes(D, cfg)
+    cfg = calcul_juste(D, cfg)
     cfg = fin_juste(D, cfg)
     mus = cfg.get('musique')
     if mus and mus.get('fichier') == 'composee':

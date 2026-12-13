@@ -3,6 +3,7 @@
 import json,re,difflib,wave,sys,numpy as np
 S=open(sys.argv[1], encoding='utf-8').read().split(); W=json.load(open(sys.argv[2], encoding='utf-8')); out=sys.argv[4]; K=float(sys.argv[5])
 SMIN=float(sys.argv[6]) if len(sys.argv)>6 else 0.6; GARDE=float(sys.argv[7]) if len(sys.argv)>7 else 0.45
+TETE=0.06   # le silence gardé avant le premier mot (mesuré sur les voix de Clap qui partent bien : 0,04 à 0,06 s)
 w=wave.open(sys.argv[3]);sr=w.getframerate();x=np.frombuffer(w.readframes(w.getnframes()),dtype=np.int16).astype(np.float32)
 h=int(0.02*sr); n=len(x)//h
 rms=np.array([np.sqrt(np.mean(x[i*h:(i+1)*h]**2)) for i in range(n)])
@@ -14,13 +15,17 @@ while i<n:
         j=i
         while j<n and calme[j]: j+=1
         d=(j-i)*0.02
-        if d>SMIN and i>0 and j<n:
+        # 3.25 : le silence avant le premier mot n'était jamais coupé ; une voix qui partait à 0,4 s ou plus bloquait la vidéo
+        # au contrôle (outils/verifier.py, la voix part dès la première image). Il est ramené à TETE.
+        if i==0 and d>TETE+0.04 and j<n: cuts.append((0,d-TETE))
+        elif d>SMIN and i>0 and j<n:
             m=(i+j)/2*0.02; r=(d-GARDE)/2; cuts.append((m-r,m+r))
         i=j
     else: i+=1
 def nt(t): return t-sum(min(max(t-a,0),b-a) for a,b in cuts)
 parts=[];pos=0;f=int(0.01*sr)
 for c0,c1 in cuts:
+    if int(c0*sr)<=int(pos*sr): pos=c1; continue   # la coupe du silence de tête commence à 0 : rien avant elle
     seg=x[int(pos*sr):int(c0*sr)].copy();seg[-f:]*=np.linspace(1,0,f)
     if pos>0: seg[:f]*=np.linspace(0,1,f)
     parts.append(seg);pos=c1

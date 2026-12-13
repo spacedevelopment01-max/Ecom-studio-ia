@@ -52,9 +52,29 @@ def lire_phrases(d):
 
 def norm(t): return ' '.join(re.findall(r"[a-zà-ÿœ0-9]+", t.lower().replace('’', "'")))
 
+MARGE = 1.0   # 3.25 : avant la voix, une seconde de marge sur le plus long passage sans relance (la vraie voix varie un peu)
+
+def debit_avant(d):
+    """3.25 : les caractères lus par seconde de la voix de cette vidéo (outils/rythme.py : 18 en « Rythmée », 16 en « Un peu
+    plus posée », 14 en « Posée »). Avant, toujours 18 : avec une voix posée, un trou de 11 s estimé en faisait 14 une fois la
+    voix faite, et la vidéo était bloquée au contrôle sans pouvoir être corrigée sans nouvelle voix."""
+    try:
+        import rythme
+        return float(rythme.ecrit(rythme.de_video(d)))
+    except Exception: return float(PAR_SECONDE)
+
+def pauses_avant(d):
+    """[(mots de la fin de la question, durée)] de pauses.json : ces silences s'ajoutent à la voix (outils/prepare.py)"""
+    try: L = json.loads(lire_texte(pathlib.Path(d) / 'pauses.json'))
+    except Exception: return []
+    return [(norm(str(p.get('apres') or '')), float(p.get('duree') or 0)) for p in L if isinstance(p, dict) and p.get('apres')]
+
 def instants(texte, d, apres):
-    """l'instant de début de chaque phrase du story-board : texte[i].t, sinon phrases.txt, sinon l'estimation"""
+    """l'instant de début de chaque phrase du story-board : texte[i].t, sinon phrases.txt, sinon l'estimation (au débit de la
+    voix de la vidéo, avec les pauses de pauses.json)"""
     P = lire_phrases(d) if apres else []
+    par_s = PAR_SECONDE if apres or d is None else debit_avant(d)
+    silences = [] if apres or d is None else pauses_avant(d)
     cumul, out, j = 0.0, [], 0
     for x in texte:
         ph = str(x.get('phrase') or '')
@@ -66,19 +86,20 @@ def instants(texte, d, apres):
                 suite = ' '.join(norm(P[m][1]) for m in range(k, min(k + 3, len(P)))).split()
                 if debut and suite[:len(debut)] == debut: t, j = P[k][0], k + 1; break
         out.append(t if t is not None else cumul)
-        cumul += len(ph) / PAR_SECONDE
+        cumul += len(ph) / par_s
+        n = norm(ph)
+        for k, (q, du) in enumerate(silences):
+            if q and q in n: cumul += du; silences[k] = ('', 0)
     return out, cumul
 
 def controler(v, d, duree=None, apres=False):
-    """[{gravite, quoi, moment?}] ; avant la voix : à corriger ; après le montage : un conseil (3.25 : les changer demande
-    d'autres mots, donc une nouvelle voix ; en « bloquant », la vidéo finissait sur « À revoir » sans que Clap puisse rien y
-    faire, « toutes les vidéos ne passent plus, on doit tout le temps les refaire »)"""
+    """[{gravite, quoi, moment?}] ; apres = après le montage (bloquant), sinon avant la voix (à corriger)"""
     style = v.get('style') or 'dessin'
     if style in SANS or v.get('sans_voix'): return []
     texte = [x for x in v.get('texte') or [] if isinstance(x, dict)]
     if not texte: return []
     neuve = str(v.get('cree') or '') >= DATE or any('relance' in x for x in texte)
-    g = 'a_corriger' if neuve and not apres else 'a_regarder'
+    g = ('bloquant' if apres else 'a_corriger') if neuve else 'a_regarder'
     P = []
     def faute(q, moment=None):
         p = {'gravite': g, 'quoi': 'relances : ' + q}
@@ -108,10 +129,10 @@ def controler(v, d, duree=None, apres=False):
         n = {racine(w) for w in mots_pleins(str(r.get('neuf') or ''))}
         if n and any(len(n & m) / len(n | m) >= 0.75 for m in vus): faute('deux relances disent le même « neuf » : la seconde n’apporte rien', t)
         if n: vus.append(n)
-    M = maximum(duree)
+    M = maximum(duree) - (0 if apres else MARGE)
     points = [0.0] + sorted(t for t, _, _ in R) + [duree]
     for a, b in zip(points, points[1:]):
-        if b - a > M + 0.25: faute(f'{b - a:.0f} s sans relance, de {a:.0f} à {b:.0f} s (au plus {M:.0f} s) : une nouvelle question, un « sauf que… », un chiffre choc', a)
+        if b - a > M + 0.25: faute(f'{b - a:.0f} s sans relance, de {a:.0f} à {b:.0f} s (au plus {M:.0f} s{"" if apres else " avant la voix, pour qu’elle en ait au plus " + format(maximum(duree), ".0f") + " une fois lue"}) : une nouvelle question, un « sauf que… », un chiffre choc', a)
     if duree > 30 and not any(0.3 * duree <= t <= 0.7 * duree for t, _, _ in R):
         faute(f'au-delà de 30 s, il faut une vraie relance au milieu (entre {0.3 * duree:.0f} et {0.7 * duree:.0f} s)')
     if duree > 90:

@@ -165,14 +165,20 @@ print(json.dumps(r))`;
     expect(r[2]).toEqual(["qui", "quoi", "ou_quand", "probleme", "comment", "fin"]);
     expect(py(`print(json.dumps('« reponse »' in J.consigne('a. b.', 'lepourquoi', 'x') and '« ou_quand »' not in J.consigne('a. b.', 'lepourquoi', 'x')))`)).toBe(true);
   });
-  it("3.18 : au bout de 3 épreuves, la vidéo continue et ce qui reste est à regarder (jamais un Clap qui tourne en rond)", () => {
+  it("3.25 : seul un texte compris part à la voix ; à la 3e épreuve on simplifie, à la 5e la vidéo s'arrête avant la voix", () => {
     const MAUVAIS = JSON.stringify({ ...BON, sauts: ["on passe des cousins à l'arrestation"] });
-    const r = py(`j = json.loads(sys.argv[1]); print(json.dumps([J.bilan(j, sys.argv[2], 'dessin', n) for n in (1, 2, 3, 4)], ensure_ascii=False))`, MAUVAIS, TEXTE);
-    expect(r.map((b: { ok: boolean }) => b.ok)).toEqual([false, false, true, true]);
-    expect(r[2].problemes).toEqual([]);
-    expect(r[2].reste[0]).toMatch(/étape sautée/);
-    expect(lire("outils/ecriture.py")).toMatch(/'a_regarder', 'quoi': 'clarté \(après 3 épreuves\) : ' \+ q\} for q in \(jc\.get\('reste'\)/);
-    expect(lire("recettes/ecriture.md")).toMatch(/Au bout de 3 épreuves, la vidéo continue/);
+    const r = py(`j = json.loads(sys.argv[1]); print(json.dumps([J.bilan(j, sys.argv[2], 'dessin', n) for n in (1, 3, 4, 5, 6)], ensure_ascii=False))`, MAUVAIS, TEXTE);
+    expect(r.map((b: { ok: boolean }) => b.ok)).toEqual([false, false, false, false, false]);
+    expect(r.map((b: { arret?: boolean }) => !!b.arret)).toEqual([false, false, false, true, true]);
+    expect(r[2].problemes[0]).toMatch(/étape sautée/);
+    expect(r[2].reste).toEqual([]);
+    expect(py(`print(json.dumps([J.LIMITE, J.ARRET, 'SIMPLIFIE' in J.SIMPLIFIER]))`)).toEqual([3, 5, true]);
+    const bon = py(`j = json.loads(sys.argv[1]); b = J.bilan(j, sys.argv[2], 'dessin', 5); print(json.dumps([b['ok'], 'arret' in b]))`, JSON.stringify(BON), TEXTE);
+    expect(bon).toEqual([true, false]);
+    expect(lire("outils/ecriture.py")).toMatch(/if jc\.get\('arret'\): P\.append\(\{'gravite': 'bloquant'/);
+    expect(lire("outils/ecriture.py")).not.toMatch(/clarté \(après 3 épreuves\)/);
+    expect(lire("recettes/ecriture.md")).toMatch(/À la 3e épreuve ratée, ne réécris plus « en mieux » : \*\*simplifie\*\*/);
+    expect(lire("recettes/ecriture.md")).not.toMatch(/Au bout de 3 épreuves, la vidéo continue/);
   });
   it("le juge ne cherche rien sur le web et ne reçoit pas les consignes de Clap", () => {
     const s = lire("app/serveur.mjs");

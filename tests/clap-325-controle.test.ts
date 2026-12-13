@@ -1,6 +1,6 @@
 // Clap 3.25 (« toutes les vidéos ne passent plus, on doit tout le temps les refaire ») : le contrôleur n'envoie plus en
-// correction ce qui demande une nouvelle voix payante, la clarté et les relances deviennent des conseils une fois la voix
-// faite, et la fin de la vidéo (1,5 à 2,5 s après le dernier mot) est réglée par le rendu lui-même.
+// correction ce qui demande une nouvelle voix payante (la carte attend le client), la clarté et les relances restent bloquantes
+// (on corrige la cause, on ne contourne pas), et la fin de la vidéo (1,5 à 2,5 s après le dernier mot) est réglée par le rendu.
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
@@ -66,9 +66,10 @@ describe("Clap 3.25 : le contrôleur ne demande plus une correction impossible",
     expect(S).toMatch(/La voix de cette vidéo est gratuite : pour un problème qui demande d'autres mots/);
     expect(S).toMatch(/Ne touche pas aux mots dits : \$\{aVoix\.length\} autre\(s\) problème\(s\) demandent une nouvelle voix payante/);
   });
-  it("le relecteur : clarté et relances deviennent des conseils une fois la voix faite ; il dit ce qui demande une nouvelle voix", () => {
-    expect(S).toMatch(/un mot qu'un inconnu ne comprend pas : « a_regarder » \(3\.25/);
-    expect(S).toMatch(/ou une relance qui redit ce qu'on savait déjà = « a_regarder » \(3\.25/);
+  it("le relecteur : clarté et relances restent bloquantes (on corrige, on ne contourne pas) ; il dit ce qui demande une nouvelle voix", () => {
+    expect(S).toMatch(/un mot qu'un inconnu ne comprend pas : bloquant/);
+    expect(S).toMatch(/ou une relance qui redit ce qu'on savait déjà = bloquant/);
+    expect(S).not.toMatch(/« a_regarder » \(3\.25/);
     expect(S).toMatch(/"nouvelle_voix": true seulement si le corriger oblige à changer les mots dits/);
     expect(S).toMatch(/\.\.\.\(p\.nouvelle_voix === true \? \{nouvelle_voix: true\} : \{\}\)/);
   });
