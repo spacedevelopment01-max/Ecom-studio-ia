@@ -1,4 +1,8 @@
 /** Registre commun : chaque module expose ses outils ; aucun aiguillage par formulation. */
+import { editImage } from "./retouche";
+import { impactTools } from "../impact";
+import { revisionTools } from "../revisions";
+import { searchTool } from "../recall";
 import { rouvrirTool } from "../verrous";
 import { preuvePrixTool } from "../prix-anterieur";
 import type { AgentTool } from "../types";
@@ -28,4 +32,4 @@ import { suiviTools } from "./suivi";
 import { atelierTools } from "./atelier";
 import { logoTools, nomTool } from "./logo";
 
-export const TOOL_LIST: AgentTool[] = [...startTools, ...identityTools, nomTool, ...logoTools, ...brandKitTools, ...angleTools, ...activityTools, ...themeTools, ...projectTools, ...siteTools, ...catalogueTools, ...commerceTools, ...mediaTools, ...calendarTools, ...mockupCodeTools, ...offersTools, ...familyTools, ...customThemeTools, siteCreateTool, ...galleryTools, ...openTools, ...postsTools, ...lateStepTools, ...dessinTools, ...suiviTools, ...atelierTools, rouvrirTool, preuvePrixTool];
+export const TOOL_LIST: AgentTool[] = [searchTool, editImage, ...impactTools, ...revisionTools, ...startTools, ...identityTools, nomTool, ...logoTools, ...brandKitTools, ...angleTools, ...activityTools, ...themeTools, ...projectTools, ...siteTools, ...catalogueTools, ...commerceTools, ...mediaTools, ...calendarTools, ...mockupCodeTools, ...offersTools, ...familyTools, ...customThemeTools, siteCreateTool, ...galleryTools, ...openTools, ...postsTools, ...lateStepTools, ...dessinTools, ...suiviTools, ...atelierTools, rouvrirTool, preuvePrixTool];

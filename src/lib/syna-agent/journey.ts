@@ -183,6 +183,8 @@ export type Journey = {
    * client (2, 3 ou 4 selon son forfait) et les logos finis (`logo-graphistes.ts`). Les anciens projets n'en ont pas.
    */
   graphistes?: import("./logo-graphistes").EtatGraphistes;
+  /** Descriptions des pistes déjà examinées, y compris les refus et les recherches pour d'autres noms. */
+  pistesExaminees?: string[];
   /** Les noms vérifiés montrés au client, quand la chaîne s'arrête après eux (point 0, préparé ; posé par la chaîne). */
   nomsVerifies?: string[];
   /**
@@ -278,7 +280,9 @@ export function updateJourney(cid: string, change: (j: Journey) => void): Journe
     const st = json<any>(row.state_json ?? "{}", {});
     const j = journeyOf(cid);
     if (j.outside) return j; // projet existant : aucun parcours à écrire
+    const avant = j.graphistes;
     change(j);
+    if (avant && !j.graphistes) j.pistesExaminees = [...new Set([...(j.pistesExaminees ?? []), ...avant.esquisses.map((e) => e.piste).filter(Boolean)])];
     run("UPDATE agent_conversations SET state_json=?, updated_at=? WHERE id=?", JSON.stringify({ ...st, parcours: j }), now(), cid);
     return j;
   });
@@ -400,14 +404,15 @@ export function journeyContext(j: Journey, o: { identityCount?: number; /** Les 
 function lignesDuParcours(j: Journey, o: { identityCount?: number; /** Les notes de sa fiche. */ notes?: { sujet: string; value: string; genre?: string; portee?: string }[]; /** Sa fiche entière (`fiche.ts`), relue à chaque pas après les questions de départ. */ fiche?: string; /** La consigne détaillée de l'étape est donnée à part (`guideDeLEtape`), dans la partie gardée en mémoire. */ guideAPart?: boolean; /** Les faits à montrer : déjà demandés, et ceux qui restent (`faits-a-montrer.ts`, `lignesDesFaits`). */ faits?: { connus: string; restent: import("./faits-a-montrer").FaitAAborder[] } } = {}): string[] {
   const cur = currentStep(j);
   const steps = JOURNEY_STEPS.map((s) => `${s.n}. ${s.fr} = ${j.steps[s.n]?.status ?? "todo"}`).join(" ; ");
-  if (j.outside) return ["Projet existant (créé avant ce fil) : il n'y a PAS de parcours de création. Ne pose pas les questions de départ et ne lance aucune étape du parcours : aide le client sur ce qu'il demande, avec les outils du catalogue."];
+  if (j.outside) return ["Projet existant (créé avant ce fil) : il n'y a PAS de parcours de création. Ne pose pas les questions de départ et ne lance aucune étape du parcours : aide le client sur ce qu'il demande, avec les outils du catalogue.", ...(o.fiche ? [o.fiche] : [])];
   const phase = phaseOf(cur);
   const lines = [
-    `Parcours du client, en 9 étapes : ${PHASES.map((p) => `${p.n}. ${p.fr} = ${phaseStatus(j, p)}`).join(" ; ")}. Il en est à l'étape ${phase.n} (« ${phase.fr} »). Avec lui, tu ne parles que de ces neuf étapes, par leur nom.`,
+    `Parcours du client, en 9 étapes : ${PHASES.map((p) => `${p.n}. ${p.fr} = ${phaseStatus(j, p)}`).join(" ; ")}. Il en est à l'étape ${phase.n} (« ${phase.fr} »). Si tu lui parles du parcours, utilise ces neuf noms. Il peut aussi discuter librement et revenir à son travail quand il veut.`,
     `Repères internes du Studio (jamais dits au client ; les consignes ci-dessous les appellent « étape 0 » à « étape 13 ») : ${steps}. Repère en cours : ${cur}.`,
   ];
   if (cur === 7 && j.customChosenAt) {
     lines.push(fixe("Étape 7 (mise en boutique du thème sur mesure) : son thème est choisi et en place dans l'onglet Boutique. Quand il veut l'installer dans sa boutique Shopify, appelle custom.install (gratuit) : le Studio en fait un vrai thème Shopify (ajout au panier, panier, contact, recherche, une fiche par produit) et te rend soit le lien à télécharger, soit la liste de ce qui reste à régler (informations « À compléter », photos d'exemple) : donne-la-lui simplement et aide-le à compléter (custom.edit) ; s'il préfère retirer ce qu'il ne peut pas donner, relance avec sansLesManques:true, avec son accord écrit. Ne dis jamais que sa boutique est en ligne : c'est lui qui importe le thème dans Shopify. Continue de faire les changements qu'il demande sur son thème (consigne de l'étape 6) ; après un changement, la mise en boutique se refait (custom.install). N'utilise AUCUN outil des anciennes maquettes (mockup.*, site.code_from_mockup, site.images)."));
+    if (o.fiche) lines.push(o.fiche);
     if (STEP_GUIDES[6] && !o.guideAPart) lines.push(STEP_GUIDES[6]);
     return lines;
   }

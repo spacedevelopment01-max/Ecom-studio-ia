@@ -344,6 +344,7 @@ export type RechercheDeps = {
   estPlafond?: (e: unknown) => boolean;
 };
 export type ResultatDeRecherche = {
+  pistesLues?: string[];
   esquisses: EsquisseGardee[]; refusees: EsquisseRefusee[]; planches: PlancheRecue[]; manquees: PlancheManquee[];
   planchesRefusees: { modele: string; raison: string; tour: number }[];
   /** Vrai dès qu'il a fallu remplacer au moins une esquisse. */
@@ -366,6 +367,7 @@ export type ResultatDeRecherche = {
  * présentées au client. Les gardées sont numérotées modèle par modèle (les 6 du premier, puis les 6 du second).
  */
 export async function rechercheDesEsquisses(deps: RechercheDeps, o: { nom: string; metier: Pick<Metier, "metier" | "court" | "piste">; depart?: number; eviter?: readonly string[]; remplacementsMax?: number }): Promise<ResultatDeRecherche> {
+  const pistesLues = new Set<string>();
   const notes: string[] = [], planches: PlancheRecue[] = [], manquees: PlancheManquee[] = [], refusees: EsquisseRefusee[] = [], planchesRefusees: ResultatDeRecherche["planchesRefusees"] = [];
   const modeles: string[] = [...MODELES_DE_RECHERCHE];
   const parModele = new Map<string, Omit<EsquisseGardee, "numero">[]>(modeles.map((m) => [m, []]));
@@ -388,6 +390,7 @@ export async function rechercheDesEsquisses(deps: RechercheDeps, o: { nom: strin
     try { lu = await deps.relire(candidates.map((c) => c.png), o.nom, tour); }
     catch (e) { notes.push(`relecture des esquisses impossible : ${String((e as Error)?.message ?? e).slice(0, 200)} ; aucune esquisse non relue n'est montrée`); if (deps.estPlafond?.(e)) manquees.push({ modele: "relecture", raison: "plafond", plafond: true }); else manquees.push({ modele: "relecture", raison: String((e as Error)?.message ?? e).slice(0, 200) }); }
     if (!lu) { for (const c of candidates) refusees.push({ modele: c.modele, index: c.index, raison: "non relue", tour }); return; }
+    for (const e of lu.esquisses) if (e.piste?.trim() && e.numero >= 1 && e.numero <= candidates.length) pistesLues.add(e.piste.trim());
     const a = appliquerLaRelecture(o.nom, candidates, lu, tour);
     refusees.push(...a.refusees);
     // Dans l'ordre des cases : on prend ce qui manque à ce modèle ; une esquisse correcte en plus n'est pas montrée.
@@ -421,5 +424,5 @@ export async function rechercheDesEsquisses(deps: RechercheDeps, o: { nom: strin
   const ordre = modeles.flatMap((m) => parModele.get(m)!);
   const esquisses = complete ? ordre.map((g, i) => ({ ...g, numero: depart + i })) : [];
   const contact = complete ? await plancheContact(esquisses) : null;
-  return { esquisses, refusees, planches, manquees, planchesRefusees, reprise: tours > 0, complete, correctesDesLesPlanches, remplacees, tours, notes, contact };
+  return { pistesLues: [...pistesLues], esquisses, refusees, planches, manquees, planchesRefusees, reprise: tours > 0, complete, correctesDesLesPlanches, remplacees, tours, notes, contact };
 }

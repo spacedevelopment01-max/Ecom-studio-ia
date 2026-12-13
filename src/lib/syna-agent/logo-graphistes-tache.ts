@@ -83,7 +83,8 @@ async function tacheDuLogo(ctx: JobContext, a: PayloadGraphistes) {
   }
   const recherche = (avant?.recherches ?? 0) + 1;
   const depart = (avant?.esquisses.at(-1)?.numero ?? 0) + 1;
-  const r = await uneRecherche(ai, { nom, metier, depart, eviter: (avant?.esquisses ?? []).map((e) => e.piste).filter(Boolean), recherche });
+  const eviter = [...new Set([...(j.pistesExaminees ?? []), ...(avant?.esquisses ?? []).map((e) => e.piste).filter(Boolean)])];
+  const r = await uneRecherche(ai, { nom, metier, depart, eviter, recherche });
   // Jamais moins de 12 esquisses correctes montrées (25 novembre 2026, « jamais au grand jamais on propose une planche de
   // logo sans les 12 logos fait correctement ») : une recherche incomplète (borne des remplacements atteinte, panne,
   // plafond) s'arrête en erreur visible au Studio ; rien n'est enregistré ni montré au client.
@@ -111,7 +112,10 @@ async function tacheDuLogo(ctx: JobContext, a: PayloadGraphistes) {
     ...((avant?.finalisationsAccordees ?? a.finalisationsAccordees) != null ? { finalisationsAccordees: avant?.finalisationsAccordees ?? a.finalisationsAccordees } : {}),
     notes: [...(avant?.notes ?? []), ...r.notes].slice(-40), at: Date.now(),
   };
-  updateJourney(a.conversationId, (x) => { x.graphistes = etat; });
+  updateJourney(a.conversationId, (x) => {
+    x.graphistes = etat;
+    x.pistesExaminees = [...new Set([...eviter, ...(r.pistesLues ?? []), ...esquisses.map((e) => e.piste).filter(Boolean)])];
+  });
   const nouvelles = esquisses.length;
   return {
     esquisses: nouvelles, total: toutes.length, refusees: r.refusees.length, reprise: r.reprise, manquees: r.manquees.map((m) => m.modele),

@@ -1,4 +1,5 @@
 /** Catalogue : mêmes fonctions que l'onglet Catalogue (fiches, variantes, prix en centimes, stock, versions). */
+import { saveProductPoint } from "../revisions";
 import { prixBarresSansPreuve, QUESTION_30_JOURS } from "../prix-anterieur";
 import { z } from "zod";
 import { createProduct, getProduct, listProducts, setVariantStock, updateProduct, archiveProduct, type StudioProduct } from "../../products/catalog";
@@ -18,7 +19,7 @@ const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 
 const listTool: AgentTool<{ query?: string; includeArchived?: boolean }> = {
   name: "catalogue.list", module: "catalogue", kind: "read", needsProject: true,
-  description: "Liste les produits (id, version, titre, prix en euros, options, variantes avec id/prix/stock). `query` filtre par mots du titre, d'une option ou d'une variante (« noir », « version noire »).",
+  description: "Produits et variantes, ids, versions, prix en euros et stocks. query filtre titres et options.",
   args: z.object({ query: z.string().max(120).optional(), includeArchived: z.boolean().optional() }).strict(),
   run: (ctx, a) => {
     const p = project(ctx);
@@ -54,7 +55,7 @@ function toInput(f: z.infer<typeof ProductFields>) {
 
 const createTool: AgentTool<z.infer<typeof ProductFields>> = {
   name: "catalogue.create", module: "catalogue", kind: "write", needsProject: true,
-  description: "Crée une fiche produit (titre obligatoire ; prix en euros seulement si le client l'a donné ; photos = assetId de la bibliothèque ou d'une pièce jointe). Les variantes naissent des options.",
+  description: "Produit et variantes selon options. Prix en euros donné par le client, photos de ses fichiers ou pièces jointes.",
   args: ProductFields.extend({ title: z.string().min(1).max(160) }),
   run: (ctx, a) => {
     const p = project(ctx);
@@ -66,7 +67,7 @@ const createTool: AgentTool<z.infer<typeof ProductFields>> = {
 
 const updateTool: AgentTool<{ productId: string; expectedVersion?: number; fields?: z.infer<typeof ProductFields>; variants?: { options: string[]; price?: number | null; compareAt?: number | null; sku?: string; stock?: number | null }[] }> = {
   name: "catalogue.update", module: "catalogue", kind: "write", needsProject: true,
-  description: "Modifie une fiche existante : champs (titre, description, prix du produit en euros, options, photos, SEO, statut) et/ou des variantes précises désignées par leurs options exactes (prix en euros, stock, SKU). Les autres variantes ne changent pas. Utilisez catalogue.list pour l'id, la version et les options exactes.",
+  description: "Retouche ciblée en euros. Reprends id, version et options des variantes exactes de catalogue.list. Les autres variantes restent intactes.",
   args: z.object({
     productId: z.string().max(40), expectedVersion: z.number().int().optional(), fields: ProductFields.optional(),
     variants: z.array(z.object({ options: z.array(z.string().max(60)).max(3), price: z.number().min(0).max(1_000_000).nullable().optional(), compareAt: z.number().min(0).max(1_000_000).nullable().optional(), sku: z.string().max(64).optional(), stock: z.number().int().nullable().optional() }).strict()).max(100).optional(),
@@ -77,6 +78,7 @@ const updateTool: AgentTool<{ productId: string; expectedVersion?: number; field
     for (const v of variants) if (!before.variants.some((x) => same(x.options, v.options))) return { ok: false, summary: L(`Variante introuvable : ${v.options.join(" / ")}. Options existantes : ${before.variants.map((x) => x.options.join(" / ")).join(" ; ")}`, "Variant not found.") };
     const after = updateProduct(p.id, a.productId, { ...(a.fields ? toInput(a.fields) : {}), ...(variants.length ? { variants } : {}), version: a.expectedVersion ?? before.version } as any);
     const read = getProduct(p.id, a.productId), changes: Change[] = [];
+    saveProductPoint(ctx, "catalogue.update", before, read);
     const vb = view(before), va = view(read);
     for (const k of ["title", "price", "compareAt", "status", "description"] as const) if (!same(vb[k], va[k])) changes.push({ module: "catalogue", object: `${va.title} › ${k}`, summary: `${vb[k]} → ${va[k]}`, before: vb[k], after: va[k], verified: true });
     for (const v of va.variants) { const o = vb.variants.find((x) => same(x.options, v.options)); if (o && !same(o, v)) changes.push({ module: "catalogue", object: `${va.title} › ${v.options.join(" / ") || "variante"}`, summary: `prix ${o.price} → ${v.price} ; stock ${o.stock} → ${v.stock}`, before: o, after: v, verified: true }); }
@@ -95,16 +97,18 @@ const stockTool: AgentTool<{ variantId: string; stock: number | null }> = {
     if (!prod) return { ok: false, summary: L("Variante introuvable.", "Variant not found.") };
     const before = prod.variants.find((v) => v.id === a.variantId)!.stock;
     setVariantStock(p.id, a.variantId, a.stock);
-    const after = getProduct(p.id, prod.id).variants.find((v) => v.id === a.variantId)!.stock;
+    const read = getProduct(p.id, prod.id);
+    saveProductPoint(ctx, "catalogue.stock", prod, read);
+    const after = read.variants.find((v) => v.id === a.variantId)!.stock;
     return { ok: after === a.stock, summary: L(`Stock : ${before} → ${after}.`, `Stock: ${before} → ${after}.`), changes: [{ module: "catalogue", object: `${prod.data.title} › stock`, summary: `${before} → ${after}`, before, after, verified: after === a.stock }] };
   },
 };
 
 const archiveTool: AgentTool<{ productId: string }> = {
   name: "catalogue.archive", module: "catalogue", kind: "write", needsProject: true, sensitive: true,
-  description: "Archive un produit (il disparaît de la boutique ; restaurable). Accord du client requis.",
+  description: "Masque le produit de la boutique. Réversible après accord.",
   args: z.object({ productId: z.string().max(40) }).strict(),
-  run: (ctx, a) => { const p = project(ctx), r = archiveProduct(p.id, a.productId); return { ok: r.status === "archived", summary: L(`« ${r.data.title} » archivé.`, `"${r.data.title}" archived.`), changes: [{ module: "catalogue", object: r.data.title, summary: "archivé", verified: r.status === "archived" }] }; },
+  run: (ctx, a) => { const p = project(ctx), before = getProduct(p.id, a.productId), r = archiveProduct(p.id, a.productId); saveProductPoint(ctx, "catalogue.archive", before, r); return { ok: r.status === "archived", summary: L(`« ${r.data.title} » archivé.`, `"${r.data.title}" archived.`), changes: [{ module: "catalogue", object: r.data.title, summary: "archivé", verified: r.status === "archived" }] }; },
 };
 
 /**

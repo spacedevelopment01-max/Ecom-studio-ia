@@ -34,7 +34,7 @@ export function isSensitive(t: AgentTool, args: unknown, ctx: ToolContext): bool
  * choisi à la place du client, angle choisi hors parcours, préparation du Pilote, projet créé à la main) ne sont ni
  * proposés ni exécutés ; les outils des ANCIENNES maquettes ne servent qu'aux projets déjà commencés avec elles.
  */
-export type ToolScope = { inJourney: boolean; legacyMockups: boolean; /** Conversation aiguillée (voir conversation.ts) : la notice d'un autre outil se demande avec tools.open. */ routed?: boolean };
+export type ToolScope = { discussion?: boolean; inJourney: boolean; legacyMockups: boolean; /** Conversation aiguillée (voir conversation.ts) : la notice d'un autre outil se demande avec tools.open. */ routed?: boolean };
 const STEP9_TOOLS = new Set(["posts.plan", "posts.create", "posts.validate"]);
 /** Outils des étapes 10 à 13 (tools/steps-late.ts) et l'étape qui les ouvre. */
 const LATE_STEP_TOOLS: Record<string, number> = { "ads.create": 10, "ads.validate": 10, "calendar.validate": 11, "blog.topics": 12, "blog.write": 12, "blog.validate": 12, "files.tidy": 13, "files.validate": 13 };
@@ -48,7 +48,14 @@ const OLD_SITE_WAYS = ["site.mode", "theme.propose", "theme.choose", "theme.imag
   "custom.concepts", "custom.concept", "custom.design", "custom.compose", "site.outline", "site.edit", "site.versions", "site.use_version", "site.pages"];
 const JOURNEY_HIDDEN = new Set(["site.mockups", "site.mockup_images", "site.build", "project.create", ...OLD_SITE_WAYS]);
 const LEGACY_MOCKUP = /^(mockup\.|site\.code_from_mockup$|site\.images$|site\.photo_reject$)/;
+// Une nouvelle capacité n'entre jamais implicitement dans une discussion, même marquée « read ».
+const DISCUSSION = new Set([
+  "attachment.read", "start.state", "brand.read", "files.folders", "files.list", "catalogue.list", "posts.list", "ads.list", "videos.list",
+  "calendar.read", "site.outline", "site.versions", "custom.section", "custom.sections",
+  "project.impact", "project.history", "memory.search",
+]);
 export function toolVisible(name: string, scope?: ToolScope): boolean {
+  if (scope?.discussion && !DISCUSSION.has(name)) return false;
   // tools.open n'existe que pour une conversation aiguillée : ailleurs, SINA a déjà toutes les notices.
   if (name === "tools.open") return !!scope?.routed;
   // Outils d'une étape construite mais pas encore ouverte par le propriétaire : ni proposés ni exécutés.

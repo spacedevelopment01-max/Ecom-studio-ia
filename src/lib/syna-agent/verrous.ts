@@ -48,7 +48,7 @@ const CONFIRME: Record<Partie, (j: Journey) => boolean> = {
  */
 export const REFONT: Record<string, Partie[]> = {
   "identity.propose": ["identite", "marque"], "identity.choose": ["identite", "marque"], "identity.images": ["identite", "marque"],
-  "brand.finish": ["marque"],
+  "brand.finish": ["marque"], "brand.save": ["marque"], "posts.edit": ["publications"],
   "angles.propose": ["angle"], "angles.choose": ["angle"],
   "site.create": ["site"], "site.mode": ["site"], "custom.compose": ["site"], "custom.design": ["site"], "custom.concepts": ["site"], "custom.concept": ["site"], "custom.build": ["site"],
   "theme.choose": ["site"], "theme.brand": ["site"],
@@ -117,7 +117,7 @@ export function refusVerrou(cid: string, tool: string): ToolResult | null {
 function dernierMessage(cid: string): string {
   const lastAssistant = one<{ seq: number }>("SELECT seq FROM syna_messages WHERE conversation_id=? AND role='assistant' AND seq < (SELECT MAX(seq) FROM syna_messages WHERE conversation_id=? AND role='user') ORDER BY seq DESC LIMIT 1", cid, cid);
   const rows = one<{ t: string | null }>("SELECT group_concat(content_json, char(10)) t FROM syna_messages WHERE conversation_id=? AND role='user' AND seq > ?", cid, lastAssistant?.seq ?? -1);
-  return (rows?.t ?? "").split("\n").map((j) => { try { return String(JSON.parse(j)?.text ?? ""); } catch { return ""; } }).join("\n");
+  return (rows?.t ?? "").split("\n").map((j) => { try { const m = JSON.parse(j); return m?.discussion ? "" : String(m?.text ?? ""); } catch { return ""; } }).join("\n");
 }
 const lettres = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[«»"“”'’]/g, " ").replace(/\s+/g, " ").trim();
 /** Ces mots sont-ils, tels quels, dans ce que le client vient d'écrire ? (son accord écrit, jamais la parole de SINA) */

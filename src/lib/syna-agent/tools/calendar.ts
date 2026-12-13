@@ -62,7 +62,7 @@ const planTool: AgentTool<CalendarRequest> = {
 
 const readTool: AgentTool<{ from?: string; to?: string; today?: boolean }> = {
   name: "calendar.read", module: "calendrier", kind: "read", needsProject: true,
-  description: "Lit le calendrier de publication jour par jour : pour chaque case, son identifiant (entryId), l'heure, le réseau, l'action (publier ou lancer une publicité), le fichier à envoyer (nommé par date et réseau), le texte à copier, les hashtags et l'état (à publier, en retard, publié). today = seulement aujourd'hui ; from / to = période (AAAA-MM-JJ). Donne aussi le lien du fichier d'agenda (.ics) et de la liste imprimable.",
+  description: "Calendrier manuel du jour (today) ou période AAAA-MM-JJ. Cases avec entryId, horaire, réseau, action, fichier, textes, statut. Agenda .ics et liste imprimable.",
   args: z.object({ from: YMD.optional(), to: YMD.optional(), today: z.boolean().optional() }).strict(),
   run: (ctx, a) => {
     const p = project(ctx), cal = readCalendar(p.id);
@@ -80,7 +80,7 @@ const readTool: AgentTool<{ from?: string; to?: string; today?: boolean }> = {
 
 const doneTool: AgentTool<{ entryIds: string[]; done: boolean }> = {
   name: "calendar.mark_done", module: "calendrier", kind: "write", needsProject: true,
-  description: "Le client dit qu'il a publié (done true) ou pas encore (done false) : coche ou décoche les cases (entryId lus avec calendar.read). Une publication cochée passe « publiée » dans l'onglet Publications et ne sera jamais renvoyée par le Studio. Le client peut aussi cocher lui-même dans la carte du calendrier, sans passer par toi.",
+  description: "Coche (done) ou décoche les cases de calendar.read sur déclaration du client. Une publication cochée passe publiée et ne sera jamais renvoyée. Il peut aussi cocher sur la carte.",
   args: z.object({ entryIds: z.array(z.string().min(1).max(120)).min(1).max(50), done: z.boolean().default(true) }).strict(),
   run: (ctx, a) => {
     const p = project(ctx), r = markDone(p, a.entryIds, a.done), read = readCalendar(p.id);
@@ -92,7 +92,7 @@ const doneTool: AgentTool<{ entryIds: string[]; done: boolean }> = {
 
 const moveTool: AgentTool<{ entryId: string; date: string; time?: string; wholeGroup: boolean; allowSameDay: boolean }> = {
   name: "calendar.move", module: "calendrier", kind: "write", needsProject: true,
-  description: "Change la date (AAAA-MM-JJ) et, si besoin, l'heure (HH:MM) d'une case du calendrier. wholeGroup (vrai par défaut) déplace aussi la même publication sur ses autres réseaux. Refusé si la case est déjà publiée, si la date est passée ou hors du forfait, ou s'il y a déjà une publication sur le même réseau ce jour-là (allowSameDay true seulement si le client le veut vraiment).",
+  description: "Déplace une case non publiée (AAAA-MM-JJ, HH:MM). wholeGroup inclut les autres réseaux. Date future dans le forfait, allowSameDay seulement sur demande expresse.",
   args: z.object({ entryId: z.string().min(1).max(120), date: YMD, time: HHMM.optional(), wholeGroup: z.boolean().default(true), allowSameDay: z.boolean().default(false) }).strict(),
   run: (ctx, a) => {
     const p = project(ctx), before = readCalendar(p.id)?.entries.find((e) => e.id === a.entryId);

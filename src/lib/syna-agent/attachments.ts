@@ -37,7 +37,7 @@ function kindOf(mime: string, name: string): AttachmentKind {
   throw new HttpError(415, L("Type de fichier non pris en charge : photo, vidéo (MP4, MOV, WebM), PDF, Word (.docx) ou texte.", "Unsupported file type: photo, video (MP4, MOV, WebM), PDF, Word (.docx) or text."));
 }
 
-export async function saveAttachment(user: User, cid: string, file: { name: string; type: string; data: Buffer }): Promise<Attachment> {
+export async function saveAttachment(user: User, cid: string, file: { name: string; type: string; data: Buffer }, discussion = false): Promise<Attachment> {
   const c = one<{ user_id: string; project_id: string | null }>("SELECT user_id,project_id FROM agent_conversations WHERE id=?", cid);
   if (!c || c.user_id !== user.id) throw new HttpError(404, L("Conversation introuvable.", "Conversation not found."));
   if (c.project_id) requirePlan(user, c.project_id);
@@ -51,13 +51,14 @@ export async function saveAttachment(user: User, cid: string, file: { name: stri
   const p = path.join(dir, `${aid}${ext}`);
   fs.writeFileSync(p, file.data);
   let assetId: string | null = null, verification: Verification | null = null;
-  if (c.project_id && (kind === "image" || kind === "video")) {
+  // En discussion, la pièce reste dans le fil. Aucune entrée dans la bibliothèque du projet.
+  if (!discussion && c.project_id && (kind === "image" || kind === "video")) {
     const asset = await saveAsset({ projectId: c.project_id, userId: user.id, name: file.name, mime, data: file.data, role: "original", origin: "upload", meta: { uploadedAt: now(), synaAttachment: { conversationId: cid, attachmentId: aid } } });
     assetId = asset.id;
     verification = verificationDe(json(asset.meta, {}));
   } else if (kind === "image") verification = await verifierImage(file.data);
   // Toute photo jointe est vérifiée (gratuit) ; pas vérifiée ou refusée : gardée, mais SINA ne la lit pas (appel payant).
-  const analysis = { ...(await analyzeLocally(kind, p, aid, dir)), ...(verification ? { verification } : {}) };
+  const analysis = { ...(await analyzeLocally(kind, p, aid, dir)), ...(discussion ? { discussion: true } : {}), ...(verification ? { verification } : {}) };
   run("INSERT INTO syna_attachments(id,conversation_id,user_id,kind,name,mime,path,asset_id,analysis_json,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)", aid, cid, user.id, kind, file.name, mime, p, assetId, JSON.stringify(analysis), now());
   return attachmentsOf(cid).find((a) => a.id === aid)!;
 }

@@ -5,6 +5,7 @@
  * son angle. Rien n'est inventé : une étape sans résultat n'affiche que ce qu'elle apportera. Tout est lu, rien n'est
  * écrit ; la page se relit seule après chaque réponse de SINA.
  */
+import { checks, inventory } from "./impact";
 import { ficheVue, journeyDuProjet, notesDuProjet, type FicheVue } from "./fiche";
 import { json, one } from "../db";
 import { FIELD_LABEL, PHASES, START_FIELDS, currentStep, emptyJourney, phaseOf, phaseStatus, stepReady, type Journey, type StepStatus } from "./journey";
@@ -37,6 +38,7 @@ export type DashboardData = {
   mode: "creation" | "refonte";
   keep: string[];
   steps: DashboardStep[];
+  network?: { counts: ReturnType<typeof inventory>; reviews: ReturnType<typeof checks> };
   fiche: { fr: string; en: string; value: string; later: boolean }[];
   notes: { sujet: string; value: string }[];
   /** « Ce que SINA sait de toi » : sa fiche entière (faits, goûts, refus avec leur portée, choix, mots), qu'il corrige. */
@@ -80,7 +82,9 @@ export function dashboardOf(projectId: string): DashboardData | null {
   const found = journeyOfProject(projectId);
   const j = found ?? emptyJourney();
   const brand = brandOf(projectId, p.brand_json);
+  const counts = inventory(projectId);
   return {
+    network: { counts, reviews: checks(projectId, counts) },
     name: brand?.name ?? j.keptValues?.name ?? p.name,
     building: underConstruction(projectId),
     started: !!found,
@@ -91,7 +95,7 @@ export function dashboardOf(projectId: string): DashboardData | null {
     steps: PHASES.map((ph) => ({ n: ph.n, fr: ph.fr, en: ph.en, status: found ? phaseStatus(j, ph) : "todo", ready: (ph.steps as readonly number[]).some((n) => stepReady(n)), promise: PHASE_PROMISE[ph.n] })),
     fiche: ficheOf(j),
     notes: notesDuProjet(projectId).map((n) => ({ sujet: n.sujet, value: n.value })),
-    savoir: ((cid) => { try { return cid ? ficheVue(cid, projectId) : null; } catch { return null; } })(journeyDuProjet(projectId)?.cid),
+    savoir: ((cid) => { try { return cid ? ficheVue(cid, projectId) : null; } catch { return null; } })(journeyDuProjet(projectId)?.cid ?? one<{ id: string }>("SELECT id FROM agent_conversations WHERE project_id=? ORDER BY updated_at DESC LIMIT 1", projectId)?.id),
     projectId,
     brand,
     angle: angleOf(j),

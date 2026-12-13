@@ -255,6 +255,9 @@ CREATE TABLE IF NOT EXISTS syna_messages (
   created_at INTEGER NOT NULL,
   UNIQUE(conversation_id, seq)
 );
+CREATE TABLE IF NOT EXISTS syna_omitted_messages (
+  message_id TEXT PRIMARY KEY REFERENCES syna_messages(id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS syna_runs (
   id TEXT PRIMARY KEY,
   conversation_id TEXT NOT NULL REFERENCES agent_conversations(id) ON DELETE CASCADE,
@@ -298,6 +301,28 @@ CREATE TABLE IF NOT EXISTS syna_changes (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS syna_changes_conversation ON syna_changes(conversation_id, created_at);
+-- Copies de travail privées pour l'annulation. Les anciennes valeurs ne repartent pas dans la conversation.
+CREATE TABLE IF NOT EXISTS syna_image_quotes (
+  run_id TEXT PRIMARY KEY REFERENCES syna_runs(id) ON DELETE CASCADE,
+  operation_id TEXT NOT NULL,
+  request_hash TEXT NOT NULL,
+  token TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS syna_revisions (
+  id TEXT PRIMARY KEY,
+  conversation_id TEXT NOT NULL REFERENCES agent_conversations(id) ON DELETE CASCADE,
+  run_id TEXT NOT NULL,
+  tool TEXT NOT NULL,
+  target TEXT NOT NULL,
+  label TEXT NOT NULL,
+  before_json TEXT NOT NULL,
+  after_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  restored_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS syna_revisions_conversation ON syna_revisions(conversation_id, created_at);
+CREATE INDEX IF NOT EXISTS syna_messages_run ON syna_messages(conversation_id, run_id, role);
 CREATE TABLE IF NOT EXISTS syna_jobs (
   conversation_id TEXT NOT NULL REFERENCES agent_conversations(id) ON DELETE CASCADE,
   job_id TEXT NOT NULL,

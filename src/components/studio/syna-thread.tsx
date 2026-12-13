@@ -596,6 +596,7 @@ const ACCEPT = "image/*,video/mp4,video/quicktime,video/webm,application/pdf,.do
 export function SynaThread({ projectId, compact = false, subscriptionKey }: { projectId: string | null; compact?: boolean; subscriptionKey?: string }) {
   const t = useT(), router = useRouter(), project = useOptionalProject();
   const [v, setV] = useState<View | null>(null);
+  const [discussion, setDiscussion] = useState(false);
   const [text, setText] = useState(""), [files, setFiles] = useState<{ id: string; name: string; kind: string }[]>([]);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [budgetEdit, setBudgetEdit] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null), fileInput = useRef<HTMLInputElement>(null), lastRun = useRef<string>("");
@@ -634,7 +635,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
     if (!v || !body || busy) return;
     setBusy(true); setError("");
     try {
-      const next = await api<View>(`/api/syna/${v.conversationId}`, { body: { requestId: crypto.randomUUID(), text: body, attachmentIds: message ? [] : files.map((f) => f.id) } });
+      const next = await api<View>(`/api/syna/${v.conversationId}`, { body: { requestId: crypto.randomUUID(), text: body, discussion, attachmentIds: message ? [] : files.map((f) => f.id) } });
       setV(next); if (!message) { setText(""); setFiles([]); }
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   }
@@ -644,6 +645,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
     try {
       for (const f of Array.from(list)) {
         const form = new FormData(); form.append("file", f);
+        if (discussion) form.append("discussion", "1");
         const a = await api<{ id: string; kind: string; name: string }>(`/api/syna/${v.conversationId}/attachments`, { form });
         setFiles((x) => [...x, a]);
       }
@@ -702,6 +704,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
         {!items.length && <p className="text-muted">{t("Décris ton objectif, joins une photo, une vidéo ou un document : SINA choisit les outils du Studio, les enchaîne et te montre ce qui a changé.", "Describe your goal or attach a photo, video or document.")}</p>}
         {items.map((it) => it.kind === "user"
           ? <div key={it.m.id} className={cx("w-fit max-w-[85%] rounded-2xl bg-ink text-paper", compact ? "ml-auto px-3 py-2" : "ml-auto px-4 py-2.5")} data-syna-user>
+              {it.m.content.discussion && <span className="block text-xs font-medium opacity-80">{t("Discussion seule", "Discussion only")}</span>}
               <p className="whitespace-pre-wrap">{it.m.content.text}</p>
               {!!it.m.content.attachments?.length && <p className="mt-1 text-xs opacity-80">📎 {it.m.content.attachments.map((aid: string) => v.attachments.find((a) => a.id === aid)?.name ?? aid).join(", ")}</p>}
             </div>
@@ -754,6 +757,13 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
 
       <div className={cx("border-t border-line", compact ? "p-3" : "px-5 py-4 sm:px-7")}><div className={cx(!compact && "mx-auto max-w-3xl")}>
         {!!files.length && <div className="mb-2 flex flex-wrap gap-1">{files.map((f) => <span key={f.id} className="rounded-full border border-line px-2 py-0.5 text-xs">{f.kind === "video" ? "🎬" : f.kind === "image" ? "🖼" : "📄"} {f.name} <button type="button" aria-label={t("Retirer", "Remove")} onClick={() => setFiles((x) => x.filter((y) => y.id !== f.id))}>×</button></span>)}</div>}
+        <label className="mb-2 flex cursor-pointer items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1 accent-blue-600" checked={discussion} disabled={busy || !!files.length} onChange={(e) => setDiscussion(e.target.checked)} />
+          <span>{t("En discuter seulement", "Discuss only")}
+            {discussion && <span className="block text-xs opacity-80">{t("SINA ne modifie rien pour cette demande. Les réponses utilisent ton budget IA.", "SINA makes no changes for this request. Replies use your AI budget.")}</span>}
+          </span>
+        </label>
+        {!!files.length && <span className="mb-1 block text-xs text-muted">{t("Envoie ou retire tes pièces jointes pour changer de mode.", "Send or remove attachments to switch modes.")}</span>}
         <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={compact ? 3 : 4} maxLength={8000} placeholder={t("Écris à SINA…", "Write to SINA…")} aria-label={t("Message à SINA", "Message to SINA")}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } }} />
         <div className="mt-2 flex items-center justify-between gap-2">

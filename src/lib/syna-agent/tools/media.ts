@@ -1,6 +1,7 @@
 /** Fichiers, images (bibliothèque et génération native devisée), vidéos (montage local au rythme voulu, rendu). */
 import { z } from "zod";
 import { all, id as newId, json } from "../../db";
+import { fileMetadataFingerprint } from "../../library-local-change";
 import { createFolder, listFolders } from "../../library";
 import { enqueue } from "../../jobs";
 import { NativeImageRequestSchema, quoteNativeImageGeneration, checkedNativeImageApproval, nativeImageJobKey } from "../../image-v2/native-approval";
@@ -12,14 +13,14 @@ import { L } from "../../i18n-server";
 import type { AgentTool } from "../types";
 import { project, short } from "./common";
 
-const filesTool: AgentTool<{ kind?: "image" | "video" | "archive" | "document"; limit?: number }> = {
+const filesTool: AgentTool<{ assetId?: string; kind?: "image" | "video" | "archive" | "document"; limit?: number }> = {
   name: "files.list", module: "fichiers", kind: "read", needsProject: true,
-  description: "Liste les médias du projet (photos, vidéos, exports) avec assetId, nom, rôle, origine (upload, generated, export), dimensions et dossier.",
-  args: z.object({ kind: z.enum(["image", "video", "archive", "document"]).optional(), limit: z.number().int().min(1).max(200).default(60) }).strict(),
+  description: "Médias avec assetId, version, origine, rôle, dimensions et dossier.",
+  args: z.object({ assetId: z.string().min(1).max(40).optional(), kind: z.enum(["image", "video", "archive", "document"]).optional(), limit: z.number().int().min(1).max(200).default(60) }).strict(),
   run: (ctx, a) => {
     const p = project(ctx);
-    const rows = all<any>(`SELECT id,name,kind,role,origin,folder_id,meta,created_at FROM assets WHERE project_id=? AND deleted_at IS NULL ${a.kind ? "AND kind=?" : ""} ORDER BY created_at DESC LIMIT ?`, p.id, ...(a.kind ? [a.kind] : []), a.limit);
-    return { ok: true, summary: L(`${rows.length} média(s).`, `${rows.length} media.`), data: rows.map((r) => { const m = json<any>(r.meta, {}); return { assetId: r.id, name: r.name, kind: r.kind, role: r.role, origin: r.origin, folderId: r.folder_id, width: m.width, height: m.height, duration: m.duration, at: r.created_at }; }) };
+    const rows = all<any>(`SELECT * FROM assets WHERE project_id=? AND deleted_at IS NULL ${a.assetId ? "AND id=?" : ""} ${a.kind ? "AND kind=?" : ""} ORDER BY created_at DESC LIMIT ?`, p.id, ...(a.assetId ? [a.assetId] : []), ...(a.kind ? [a.kind] : []), a.limit);
+    return { ok: true, summary: L(`${rows.length} média(s).`, `${rows.length} media.`), data: rows.map((r) => { const m = json<any>(r.meta, {}); return { assetId: r.id, version: fileMetadataFingerprint(r), name: r.name, kind: r.kind, role: r.role, origin: r.origin, folderId: r.folder_id, width: m.width, height: m.height, duration: m.duration, at: r.created_at }; }) };
   },
 };
 
@@ -38,7 +39,7 @@ const imageQuotes = new Map<string, { operationId: string; token: string; maximu
 
 const imagesTool: AgentTool<z.infer<typeof NativeImageRequestSchema>> = {
   name: "images.generate", module: "images", kind: "generate", needsProject: true,
-  description: "Crée 1 à 4 images avec le moteur d'images natif (photos libres de droits d'abord, sinon génération IA contrôlée), débitées sur le budget autorisé : kind (type de visuel), support (site, product_page, ad, social…), aspect, count, topic, text. Le résultat arrive dans Images / Fichiers ; SINA reprend quand c'est prêt.",
+  description: "1 à 4 images dans Fichiers, libres de droits en priorité, sinon génération contrôlée après accord. Reprise automatique.",
   args: NativeImageRequestSchema,
   estimate: async (ctx, a) => { const p = project(ctx), operationId = `syna-${newId()}`, q = await quoteNativeImageGeneration(ctx.user, p.id, operationId, a); imageQuotes.set(`${ctx.runId}:${imageBindingHash(a)}`, { operationId, token: q.approvalToken, maximumMicro: q.maximumMicro }); return { maxMicro: q.maximumMicro, label: "images" }; },
   run: async (ctx, a) => {
@@ -56,7 +57,7 @@ const Scene = z.object({ assetId: z.string().max(40), durationS: z.number().min(
 
 const montageTool: AgentTool<{ purpose: "ad" | "organic"; aspect: "9:16" | "16:9" | "1:1" | "4:5"; scenes: z.infer<typeof Scene>[]; line: string; cta: string; music: "none" | "calm" | "warm" | "pulse"; rhythmFromAttachmentId?: string }> = {
   name: "video.montage", module: "vidéos", kind: "write", needsProject: true,
-  description: "Crée une vidéo (publicité ou publication) par montage LOCAL des images du projet (gratuit) : 1 à 6 scènes {assetId, durationS, camera, title, titleColor, place}, phrase et appel à l'action, musique synthétique. Pour reprendre le RYTHME d'une vidéo de référence jointe, passez rhythmFromAttachmentId : les durées des plans de la référence sont appliquées aux scènes (dans l'ordre, bornées 0,8–60 s). Rendu MP4 en tâche de fond, visible dans Vidéos. Aucun plan filmé n'est généré par cet outil.",
+  description: "Montage LOCAL gratuit des images du projet, 1 à 6 scènes et musique synthétique. rhythmFromAttachmentId reprend les durées des plans dans l’ordre (0,8–60 s). MP4 en arrière-plan dans Vidéos, aucune prise filmée générée.",
   args: z.object({ purpose: z.enum(["ad", "organic"]), aspect: z.enum(["9:16", "16:9", "1:1", "4:5"]), scenes: z.array(Scene).min(1).max(6), line: z.string().max(70).default(""), cta: z.string().max(80).default(""), music: z.enum(["none", "calm", "warm", "pulse"]).default("pulse"), rhythmFromAttachmentId: z.string().max(40).optional() }).strict(),
   run: (ctx, a) => {
     const p = project(ctx);
@@ -85,7 +86,7 @@ const montageTool: AgentTool<{ purpose: "ad" | "organic"; aspect: "9:16" | "16:9
 
 const videosTool: AgentTool<{ docKey?: string }> = {
   name: "videos.list", module: "vidéos", kind: "read", needsProject: true,
-  description: "Liste les vidéos du projet (docKey, versions, durée des plans, fichier MP4 rendu) ou le détail d'une vidéo.",
+  description: "Vidéos, versions, durées et MP4 par docKey.",
   args: z.object({ docKey: z.string().max(80).optional() }).strict(),
   run: (ctx, a) => {
     const p = project(ctx);

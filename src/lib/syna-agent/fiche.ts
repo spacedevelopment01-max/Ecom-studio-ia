@@ -18,6 +18,7 @@ import { HttpError } from "../auth";
 import { L } from "../i18n-server";
 import { loadWordingRules } from "../client-wording";
 import { memory } from "../projects";
+import { excludePrevious } from "./recalled-messages";
 import { FIELD_LABEL, START_FIELDS, journeyOf, updateJourney, type Journey } from "./journey";
 import { ETAT_LABEL, faitsDeLaFiche, faitsDuProjet, enregistrerLesFaits, libelleDuSujet, nomsDonnes, type EtatDuFait, type FaitAMontrer } from "./faits-a-montrer";
 
@@ -54,6 +55,7 @@ export type FicheNote = {
 };
 /** `faits` : les faits à montrer (27 novembre 2026, `faits-a-montrer.ts`) ; un ancien fil n'en a pas. */
 export type Fiche = { version: 1; notes: FicheNote[]; faits?: FaitAMontrer[] };
+// Limite de lecture dans une réponse. La fiche modifiable conserve chaque sujet.
 export const NOTES_MAX = 80;
 
 const stateOf = (cid: string) => one<{ state_json: string | null }>("SELECT state_json FROM agent_conversations WHERE id=?", cid);
@@ -76,7 +78,6 @@ export function updateFiche(cid: string, change: (f: Fiche) => void): Fiche {
     const st = json<any>(row.state_json ?? "{}", {});
     const f = ficheOf(cid);
     change(f);
-    f.notes = f.notes.slice(-NOTES_MAX);
     run("UPDATE agent_conversations SET state_json=?, updated_at=? WHERE id=?", JSON.stringify({ ...st, fiche: f }), now(), cid);
     return f;
   });
@@ -96,11 +97,12 @@ const threadsOf = (projectId: string) => all<{ id: string }>("SELECT id FROM age
 
 /** Toutes les notes d'un projet (tous ses fils), sans doublon de sujet : la plus récente compte. */
 export function notesDuProjet(projectId: string): FicheNote[] {
-  const out: FicheNote[] = [];
+  const subjects = new Map<string, FicheNote>();
   for (const cid of threadsOf(projectId)) for (const n of ficheOf(cid).notes) {
-    const i = out.findIndex((x) => sameSubject(x.sujet, n.sujet));
-    if (i < 0) out.push(n); else if (n.at > out[i].at) out[i] = n;
+    const k = n.sujet.trim().toLowerCase(), old = subjects.get(k);
+    if (!old || (n.corrigeLe ?? n.at) > (old.corrigeLe ?? old.at)) subjects.set(k, n);
   }
+  const out = [...subjects.values()];
   // Notes d'avant la fiche, écrites dans la mémoire du projet (clés « syna.* » de source client) : lues, jamais réécrites.
   try {
     for (const m of memory(projectId)) {
@@ -174,8 +176,19 @@ export function choixDuClient(j: Journey): string[] {
  * reformulé : ses mots sont entre guillemets.
  */
 export function ficheTexte(o: { j: Journey; notes: FicheNote[]; projectId?: string | null; /** Ses faits à montrer (`faits-a-montrer.ts`). */ faits?: readonly FaitAMontrer[] }): string {
-  const { j, notes } = o;
-  const lines: string[] = ["# La fiche du client (tout ce qu'il a dit, avec ses mots ; relue en entier)"];
+  const { j } = o;
+  const priority = (n: FicheNote) => n.genre === "refuse" ? 2 : n.corrigeLe ? 1 : 0;
+  let left = 16000;
+  const kept = new Set<FicheNote>();
+  for (const n of [...o.notes].reverse().sort((a, b) => priority(b) - priority(a) || (b.corrigeLe ?? b.at) - (a.corrigeLe ?? a.at))) {
+    const cost = n.sujet.length + n.value.length + 80;
+    if (kept.size >= NOTES_MAX || left < cost) continue;
+    kept.add(n);
+    left -= cost;
+  }
+  const notes = o.notes.filter((n) => kept.has(n));
+  const lines: string[] = ["# La fiche du client (avec ses mots)"];
+  if (notes.length < o.notes.length) lines.push(`Encore ${o.notes.length - notes.length} notes dans sa fiche. Recherche les sujets utiles avec memory.search avant de lui poser une question ou de créer.`);
   const start = START_FIELDS.filter((f) => j.start[f]).map((f) => {
     const a = j.start[f]!;
     const v = a.status === "answered" ? (f === "business" ? (a.value === "services" ? "des services" : "des produits") : `« ${a.value} »`) : a.status === "later" ? "il répondra plus tard" : "rien à dire";
@@ -237,7 +250,7 @@ export function ficheVue(cid: string, projectId: string | null, lang: "fr" | "en
     garde: j.keep,
     faits: (projectId ? faitsDuProjet(projectId) : faitsDeLaFiche(ficheOf(cid))).map((x) => ({
       sujet: x.sujet, label: libelleDuSujet(x.sujet, lang), ...(x.produit ? { produit: x.produit } : {}),
-      value: x.sujet === "noms" ? (x.noms ?? []).join(" ; ") : x.etat === "donne" ? x.valeur ?? "" : "", etat: x.etat, etatLabel: ETAT_LABEL[x.etat][lang], at: x.at, ...(x.corrigeLe ? { corrigeLe: x.corrigeLe } : {}),
+      value: x.etat !== "donne" ? "" : x.sujet === "noms" ? (x.noms ?? []).join(" ; ") : x.valeur ?? "", etat: x.etat, etatLabel: ETAT_LABEL[x.etat][lang], at: x.at, ...(x.corrigeLe ? { corrigeLe: x.corrigeLe } : {}),
     })),
   };
 }
@@ -254,23 +267,34 @@ export type Correction =
  * « corrigé par lui » ; une note effacée ne revient pas (une ancienne note de la mémoire du projet est écartée aussi).
  */
 export function corrigerFiche(projectId: string, c: Correction): void {
+  tx(() => correct(projectId, c));
+}
+function correct(projectId: string, c: Correction): void {
   const jp = journeyDuProjet(projectId), cids = threadsOf(projectId), home = jp?.cid ?? cids[0];
   if (!home) throw new HttpError(404, L("Aucune conversation avec SINA pour ce projet.", "No conversation with SINA for this project."));
+  const remove = (old: (string | undefined)[]) => {
+    const values = old.filter((x): x is string => !!x && x.trim() !== c.value?.trim());
+    if (values.length) for (const cid of cids) excludePrevious(cid, values);
+  };
   if (c.type === "fait") {
     const etat: EtatDuFait = c.value == null ? "ne_montre_pas" : "donne";
     if (etat === "donne" && !c.value!.trim()) throw new HttpError(400, L("Réponse vide.", "Empty answer."));
     const avant = faitsDuProjet(projectId).find((x) => x.sujet === c.sujet && (x.produit ?? "") === (c.produit ?? ""));
+    remove([avant?.valeur, ...(avant?.noms ?? [])]);
     const noms = c.sujet === "noms" && etat === "donne" ? c.value!.split(/\s*[;\n]\s*/u).map((x) => x.trim()).filter(Boolean) : undefined;
-    enregistrerLesFaits(home, [{ sujet: c.sujet, ...(c.produit ? { produit: c.produit } : {}), etat, ...(noms ? { noms } : {}), ...(etat === "donne" && !noms ? { valeur: c.value!.trim() } : avant?.valeur ? { valeur: avant.valeur } : {}), corrigeLe: Date.now() }]);
+    enregistrerLesFaits(home, [{ sujet: c.sujet, ...(c.produit ? { produit: c.produit } : {}), etat, ...(noms ? { noms } : etat === "ne_montre_pas" && avant?.noms ? { noms: avant.noms } : {}), ...(etat === "donne" && !noms ? { valeur: c.value!.trim() } : avant?.valeur ? { valeur: avant.valeur } : {}), corrigeLe: Date.now() }]);
     return;
   }
   if (c.type === "reponse") {
     if (c.champ === "business" || c.champ === "keep") throw new HttpError(400, L("Cette réponse ne se corrige pas ici : demande-le à SINA.", "Ask SINA to change this."));
     if (!c.value.trim()) throw new HttpError(400, L("Réponse vide.", "Empty answer."));
+    remove([journeyOf(home).start[c.champ]?.value]);
     updateJourney(home, (j) => { j.start[c.champ] = { value: c.value.trim(), status: "answered", source: "client", at: Date.now() }; });
     return;
   }
   const sujet = c.sujet.trim();
+  remove([...cids.flatMap((cid) => ficheOf(cid).notes.filter((n) => sameSubject(n.sujet, sujet)).map((n) => n.value)),
+    ...memory(projectId).filter((m) => sameSubject(m.key, `syna.${sujet}`)).map((m) => m.value)]);
   tx(() => {
     // Le sujet est effacé de tous les fils du projet ; la correction s'écrit dans le fil du parcours.
     for (const cid of cids) {
@@ -282,6 +306,8 @@ export function corrigerFiche(projectId: string, c: Correction): void {
         if (cid === home && c.value != null && c.value.trim()) x.notes.push({ sujet, value: c.value.trim(), at: old?.at ?? Date.now(), corrigeLe: Date.now(), genre: c.genre ?? old?.genre ?? "fait", portee: c.portee ?? old?.portee ?? "tout" });
       });
     }
-    run("UPDATE memory SET status='rejected', updated_at=? WHERE project_id=? AND key=? AND kind IN ('fact','decision')", now(), projectId, `syna.${sujet}`);
+    for (const m of memory(projectId)) if (sameSubject(m.key, `syna.${sujet}`)) {
+      run("UPDATE memory SET status='rejected', updated_at=? WHERE project_id=? AND key=? AND kind IN ('fact','decision')", now(), projectId, m.key);
+    }
   });
 }

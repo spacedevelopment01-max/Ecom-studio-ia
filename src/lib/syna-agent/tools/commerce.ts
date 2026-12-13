@@ -1,6 +1,7 @@
 /** Marque, publicités, publications, export, prestations et rendez-vous : fonctions natives des onglets correspondants. */
 import { z } from "zod";
 import { all, one } from "../../db";
+import { postVersion, saveProfilePoint } from "../revisions";
 import { currentTheme, loadProject, saveBrand } from "../../projects";
 import { localBrand } from "../../engine/local";
 import { applyPaletteToSite } from "../../workflow/propagation";
@@ -18,13 +19,26 @@ import { project, same, short } from "./common";
 /* ---------- Marque ---------- */
 const brandRead: AgentTool<{}> = {
   name: "brand.read", module: "marque", kind: "read", needsProject: true,
-  description: "Lit l'identité du projet : nom, signature, palette, polices, logo (assetId, statut), ton, éléments validés (verrouillés).",
+  description: "Identité, logo, ton, éléments validés et verrouillés.",
   args: z.object({}).strict(),
   run: (ctx) => { const b = project(ctx).brand; return { ok: true, summary: b ? `${b.name}` : L("Aucune marque.", "No brand."), data: b ? { name: b.name, nameStatus: b.nameStatus, tagline: b.tagline, palette: b.palette, fonts: b.fonts, logo: b.logo, direction: b.direction, validated: b.validated, tone: b.tone?.voice } : null }; },
 };
 
 const brandSave: AgentTool<{ name?: string; tagline?: string; palette?: Record<string, string>; fonts?: { heading: string; body: string }; validate?: string[]; applyToSite?: boolean }> = {
   name: "brand.save", module: "marque", kind: "write", needsProject: true,
+  sensitive: (a) => !!a.validate?.length || !!a.applyToSite,
+  preview: (_ctx, a) => {
+    const labels: Record<string, string> = { name: L("nom","name"), tagline: L("signature","tagline"), palette: L("couleurs","colours"), fonts: L("polices","fonts"), logo: "logo" };
+    return [
+      L("Confirmer ces choix de marque ?", "Confirm these brand choices?"),
+      a.name && `${labels.name} — ${a.name}`,
+      a.tagline !== undefined && `${labels.tagline} — ${a.tagline || L("effacer", "clear")}`,
+      a.palette && `${labels.palette} — ${Object.entries(a.palette).map(([k, v]) => k + " " + v).join(", ")}`,
+      a.fonts && `${labels.fonts} — ${a.fonts.heading} / ${a.fonts.body}`,
+      a.validate?.length && L("Verrouiller ", "Lock ") + a.validate.map((k) => labels[k]).join(", "),
+      a.applyToSite && a.palette && L("Appliquer aussi ces couleurs au site.", "Also apply these colours to the site."),
+    ].filter(Boolean).join("\n");
+  },
   description: "Enregistre l'identité (gratuit) : nom, signature, couleurs de palette (#RRGGBB par rôle existant), polices, éléments à verrouiller (validate : name, tagline, palette, fonts, logo). Sans marque, une base est faite d'après la fiche de l'offre, puis ces valeurs s'appliquent. Le logo existant est conservé. applyToSite propage la palette au site.",
   args: z.object({ name: z.string().min(1).max(80).optional(), tagline: z.string().max(160).optional(), palette: z.record(z.string().max(30), z.string().regex(/^#[0-9a-fA-F]{6}$/)).optional(), fonts: z.object({ heading: z.string().max(60), body: z.string().max(60) }).optional(), validate: z.array(z.enum(["name", "tagline", "palette", "fonts", "logo"])).optional(), applyToSite: z.boolean().optional() }).strict(),
   run: async (ctx, a) => {
@@ -41,7 +55,8 @@ const brandSave: AgentTool<{ name?: string; tagline?: string; palette?: Record<s
     saveBrand(p.id, base);
     let propagated = false;
     if (a.applyToSite && a.palette && currentTheme(p.id)) propagated = await applyPaletteToSite(p.id);
-    const read = loadProject(p.id).brand!;
+    const after = loadProject(p.id), read = after.brand!;
+    if (!a.applyToSite && !a.validate?.length) saveProfilePoint(ctx, p, after, "brand");
     const changes: Change[] = (["name", "tagline", "palette", "fonts", "validated"] as const).filter((k) => !same((before as any)?.[k], (read as any)[k])).map((k) => ({ module: "marque", object: k, summary: `${short((before as any)?.[k] ?? "—", 80)} → ${short((read as any)[k], 80)}`, before: (before as any)?.[k] ?? null, after: (read as any)[k], verified: true }));
     if (propagated) changes.push({ module: "site", object: "palette du site", summary: L("palette appliquée au site (nouvelle version)", "palette applied to site"), verified: true });
     return { ok: true, summary: L(`Marque « ${read.name} » enregistrée et relue.`, `Brand "${read.name}" saved.`), data: { name: read.name, logo: read.logo.assetId ?? null }, changes };
@@ -51,7 +66,7 @@ const brandSave: AgentTool<{ name?: string; tagline?: string; palette?: Record<s
 /* ---------- Publicités (documents à calques) ---------- */
 const adsList: AgentTool<{}> = {
   name: "ads.list", module: "publicités", kind: "read", needsProject: true,
-  description: "Liste les publicités du projet : documents à calques (docKey, version, calques avec id, rôle et texte) et campagnes (nom, objectif, statut).",
+  description: "Visuels par calque (docKey, version, id, textes) et campagnes.",
   args: z.object({}).strict(),
   run: (ctx) => {
     const p = project(ctx);
@@ -71,13 +86,13 @@ const DocOpSchema = z.discriminatedUnion("op", [
 ]);
 const adsEdit: AgentTool<{ docKey: string; ops: z.infer<typeof DocOpSchema>[]; note?: string }> = {
   name: "ads.edit", module: "publicités", kind: "write", needsProject: true,
-  description: "Retouche un visuel publicitaire existant par calques (texte, couleur, image, visibilité, position) puis le re-rend (nouvelle version, l'ancienne reste restaurable). Les calques verrouillés sont refusés. Identifiants via ads.list.",
+  description: "Modifie des calques non verrouillés (ids dans ads.list), puis crée un nouveau rendu. Versions conservées.",
   args: z.object({ docKey: z.string().max(80), ops: z.array(DocOpSchema).min(1).max(20), note: z.string().max(200).optional() }).strict(),
   run: async (ctx, a) => {
     const p = project(ctx), cur = latestDoc(p.id, a.docKey);
     if (!cur) return { ok: false, summary: L("Visuel introuvable.", "Ad not found.") };
     const next = applyDocOps(cur.doc, a.ops as DocOp[]);
-    const v = await saveAndRender(p.id, ctx.user.id, a.docKey, { ...next, meta: { ...next.meta, source: "user" } } as any, a.note ?? "retouche SINA");
+    const v = await saveAndRender(p.id, ctx.user.id, a.docKey, { ...next, meta: { ...next.meta, source: "user" } } as any, a.note ?? "retouche SINA", { expectedVersion: cur.version.version });
     const read = latestDoc(p.id, a.docKey)!;
     const layer = (doc: any, lid: string) => doc.layers.find((x: any) => x.id === lid);
     const changes: Change[] = a.ops.map((o) => ({ module: "publicités", object: `${a.docKey} › ${o.id}`, summary: `${short(layer(cur.doc, o.id)?.text ?? layer(cur.doc, o.id)?.color ?? o.op, 60)} → ${short(layer(read.doc, o.id)?.text ?? layer(read.doc, o.id)?.color ?? o.op, 60)}`, before: layer(cur.doc, o.id), after: layer(read.doc, o.id), verified: read.version.version === v.version }));
@@ -86,16 +101,16 @@ const adsEdit: AgentTool<{ docKey: string; ops: z.infer<typeof DocOpSchema>[]; n
 };
 
 /* ---------- Publications ---------- */
-const postsList: AgentTool<{ status?: string }> = {
+const postsList: AgentTool<{ status?: string; postId?: string }> = {
   name: "posts.list", module: "publications", kind: "read", needsProject: true,
-  description: "Liste les publications (réseau, format, statut, date prévue, titre, légende, médias).",
-  args: z.object({ status: z.string().max(20).optional() }).strict(),
-  run: (ctx, a) => { const p = project(ctx); const rows = all<any>(`SELECT id,network,format,status,scheduled_at,title,caption,media FROM posts WHERE project_id=? ${a.status ? "AND status=?" : ""} ORDER BY COALESCE(scheduled_at,created_at) DESC LIMIT 40`, p.id, ...(a.status ? [a.status] : [])); return { ok: true, summary: L(`${rows.length} publication(s).`, `${rows.length} post(s).`), data: rows.map((r) => ({ ...r, caption: short(r.caption, 300) })) }; },
+  description: "Publications avec id et version, filtre par postId.",
+  args: z.object({ status: z.string().max(20).optional(), postId: z.string().min(1).max(40).optional() }).strict(),
+  run: (ctx, a) => { const p = project(ctx); const rows = all<any>(`SELECT * FROM posts WHERE project_id=? ${a.postId ? "AND id=?" : ""} ${a.status ? "AND status=?" : ""} ORDER BY COALESCE(scheduled_at,created_at) DESC LIMIT 40`, p.id, ...(a.postId ? [a.postId] : []), ...(a.status ? [a.status] : [])); return { ok: true, summary: L(`${rows.length} publication(s).`, `${rows.length} post(s).`), data: rows.map((r) => ({ id: r.id, network: r.network, format: r.format, status: r.status, scheduled_at: r.scheduled_at, title: r.title, caption: short(r.caption, a.postId ? 4000 : 300), hashtags: r.hashtags, media: r.media, version: postVersion(r) })) }; },
 };
 
 const postCreate: AgentTool<z.infer<typeof ManualPostInputSchema>> = {
   name: "posts.draft", module: "publications", kind: "write", needsProject: true,
-  description: "Crée une publication en BROUILLON (réseau, format, titre, légende, hashtags, médias assetId, date prévue facultative en ms). Aucune publication réelle : la programmation ou la publication restent des actes à accord séparé.",
+  description: "Brouillon uniquement. Programmation et publication exigent un accord séparé.",
   args: ManualPostInputSchema,
   run: (ctx, a) => {
     const p = project(ctx), r: any = createManualPost(p, ctx.user.id, { ...a, scheduledAt: null } as any);
@@ -107,7 +122,7 @@ const postCreate: AgentTool<z.infer<typeof ManualPostInputSchema>> = {
 /* ---------- Export ---------- */
 const exportTool: AgentTool<{ platform: "shopify" | "woocommerce" | "prestashop" | "wix" | "squarespace" }> = {
   name: "export.site", module: "exports", kind: "write", needsProject: true,
-  description: "Exporte le site courant pour une plateforme (Shopify, WooCommerce, PrestaShop, Wix, Squarespace) avec le contrôle natif : archive ZIP rangée dans Fichiers › Exports. Gratuit, n'envoie rien vers une boutique en ligne.",
+  description: "Export ZIP contrôlé vers Fichiers › Exports. Gratuit, sans mise en ligne.",
   args: z.object({ platform: z.enum(["shopify", "woocommerce", "prestashop", "wix", "squarespace"]) }).strict(),
   run: async (ctx, a) => {
     const p = project(ctx), cur = currentTheme(p.id);
@@ -122,14 +137,14 @@ const exportTool: AgentTool<{ platform: "shopify" | "woocommerce" | "prestashop"
 /* ---------- Prestations et rendez-vous ---------- */
 const prestRead: AgentTool<{}> = {
   name: "bookings.services", module: "rendez-vous", kind: "read", needsProject: true,
-  description: "Lit les prestations réservables (id, nom, durée, prix), les intervenants, les horaires par jour, l'adresse et les fermetures du module de rendez-vous.",
+  description: "Prestations réservables, intervenants, horaires, adresse et fermetures.",
   args: z.object({}).strict(),
   run: (ctx) => { const p = project(ctx); try { return { ok: true, summary: L("Prestations réservables.", "Bookable services."), data: readPrestations(p.id) }; } catch (e: any) { return { ok: false, summary: short(e?.message, 300) }; } },
 };
 
 const prestSave: AgentTool<any> = {
   name: "bookings.configure", module: "rendez-vous", kind: "write", needsProject: true,
-  description: "Configure le module de rendez-vous natif : prestations (liste complète) ou servicePatch (retouche ciblée), intervenants, horaires par jour (mon…sun), adresse, fermetures. Mêmes règles que l'onglet Rendez-vous (les rendez-vous déjà pris sont protégés).",
+  description: "Rendez-vous. Prestations complètes ou servicePatch ciblé. Réservations existantes protégées.",
   args: prestationsInput,
   run: (ctx, a) => {
     const p = project(ctx), before = (() => { try { return readPrestations(p.id); } catch { return null; } })();
@@ -141,14 +156,14 @@ const prestSave: AgentTool<any> = {
 
 const rdvList: AgentTool<{ from: string; to: string }> = {
   name: "bookings.list", module: "rendez-vous", kind: "read", needsProject: true,
-  description: "Liste les rendez-vous/réservations entre deux dates (AAAA-MM-JJ) et l'état du module (en ligne ou non).",
+  description: "Rendez-vous sur la période (AAAA-MM-JJ) et ouverture.",
   args: z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).strict(),
   run: (ctx, a) => { const p = project(ctx); return { ok: true, summary: L("Planning.", "Schedule."), data: rdvOverview(p.id, a.from, a.to) }; },
 };
 
 const rdvLive: AgentTool<{ live: boolean }> = {
   name: "bookings.online", module: "rendez-vous", kind: "write", needsProject: true,
-  description: "Active ou désactive la prise de rendez-vous en ligne sur le site (nouvelle version du site).",
+  description: "Réservation en ligne activée ou désactivée sur une nouvelle version du site.",
   args: z.object({ live: z.boolean() }).strict(),
   run: (ctx, a) => { const p = project(ctx), r = setRdvLive(p.id, a.live), ok = currentTheme(p.id)?.version.id === r.versionId; return { ok, summary: a.live ? L("Rendez-vous en ligne activés sur le site.", "Online booking enabled.") : L("Rendez-vous en ligne désactivés.", "Online booking disabled."), changes: [{ module: "rendez-vous", object: L("prise de rendez-vous en ligne", "online booking"), summary: a.live ? "activée" : "désactivée", after: a.live, verified: ok }] }; },
 };
@@ -156,7 +171,7 @@ const rdvLive: AgentTool<{ live: boolean }> = {
 const KIND = z.enum(["salon", "cabinet", "restaurant"]);
 const rdvAct: AgentTool<any> = {
   name: "bookings.manage", module: "rendez-vous", kind: "write", needsProject: true, sensitive: true,
-  description: "Crée, déplace ou annule un rendez-vous d'un client final (accord explicite requis : le client final est prévenu).",
+  description: "Crée, déplace ou annule un rendez-vous. Accord requis, client final prévenu.",
   args: z.discriminatedUnion("action", [
     z.object({ action: z.literal("create"), kind: KIND, booking: z.object({ service: z.string().max(80).optional(), staff: z.string().max(80).optional(), date: z.string(), time: z.string(), party: z.number().int().optional(), firstName: z.string().max(80), lastName: z.string().max(80), email: z.string().max(200), phone: z.string().max(40).optional(), note: z.string().max(500).optional() }).strict() }).strict(),
     z.object({ action: z.literal("move"), kind: KIND, number: z.string().max(40), date: z.string(), time: z.string(), staff: z.string().max(80).optional() }).strict(),

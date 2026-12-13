@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { cx } from "../ui";
 import { useT } from "../i18n";
+import { ProjectConstellation } from "./project-constellation";
 import { stepLabel } from "./journey-labels";
 import type { DashboardData, DashboardStep } from "@/lib/syna-agent/dashboard";
 import type { SuiviVue } from "@/lib/syna-agent/rendez-vous";
@@ -42,6 +43,7 @@ export function ProjectDashboard({ data, suivi = null }: { data: DashboardData; 
         </div>
       </header>
 
+      <ProjectConstellation data={data} />
       {suivi && <Suivi suivi={suivi} />}
 
       <ol className="mt-7" aria-label={t("Les étapes de ton projet", "Your project steps")}>
@@ -57,7 +59,7 @@ function Step({ s, data, last }: { s: DashboardStep; data: DashboardData; last: 
   const here = data.started && s.n === data.current;
   const isDone = s.status === "done";
   return (
-    <li className="relative flex gap-3.5 pb-5" data-step={s.n} data-status={s.status} aria-current={here ? "step" : undefined}>
+    <li id={"sina-phase-"+s.n} className="relative flex scroll-mt-20 gap-3.5 pb-5" data-step={s.n} data-status={s.status} aria-current={here ? "step" : undefined}>
       {!last && <span className={cx("absolute left-[13px] top-7 bottom-0 w-px", isDone ? "bg-ink" : "bg-line")} aria-hidden />}
       <span className={cx("relative z-[1] flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold", isDone ? "bg-ink text-paper" : here ? "bg-signal text-signal-ink ring-4 ring-signal-soft" : "border border-line bg-card text-muted")}>
         {isDone ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : s.n}

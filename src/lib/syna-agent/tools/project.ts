@@ -3,6 +3,7 @@ import { z } from "zod";
 import fs from "node:fs";
 import { HttpError } from "../../auth";
 import { id, now, one, run } from "../../db";
+import { saveProfilePoint } from "../revisions";
 import { DEFAULT_SETTINGS, loadProject, remember, saveProduct, saveServices } from "../../projects";
 import { createProjectWithSubscription, NoFreeSubscription, pendingSubscriptions } from "../../project-billing";
 import { ensureFolders, saveAsset } from "../../library";
@@ -19,7 +20,7 @@ import { cents, project, short } from "./common";
 
 const createTool: AgentTool<{ name: string; business: "products" | "services"; storeType?: "mono" | "multi" | "niche"; description: string }> = {
   name: "project.create", module: "projet", kind: "write",
-  description: "Crée le projet du client à partir de ce fil (brouillon sans projet) : nom provisoire, activité « products » (boutique) ou « services », description exacte du client. Rattache le fil et range les photos/vidéos jointes dans la bibliothèque. Utilise un abonnement libre du compte (un abonnement = un projet).",
+  description: "Rattache le fil et ses médias à un nouveau projet. Nom provisoire, description exacte, abonnement libre requis.",
   args: z.object({ name: z.string().min(1).max(120), business: z.enum(["products", "services"]), storeType: z.enum(["mono", "multi", "niche"]).optional(), description: z.string().min(1).max(8000) }).strict(),
   run: async (ctx, a) => {
     if (ctx.projectId) return { ok: false, summary: L("Ce fil a déjà son projet.", "This thread already has a project.") };
@@ -41,7 +42,7 @@ const createTool: AgentTool<{ name: string; business: "products" | "services"; s
     run("UPDATE agent_conversations SET project_id=?, updated_at=? WHERE id=? AND project_id IS NULL", pid, now(), ctx.conversationId);
     ctx.projectId = pid;
     // Pièces jointes déjà reçues : rangées dans la bibliothèque du nouveau projet.
-    for (const at of attachmentsOf(ctx.conversationId).filter((x) => !x.assetId && (x.kind === "image" || x.kind === "video"))) {
+    for (const at of attachmentsOf(ctx.conversationId).filter((x) => !x.assetId && !x.analysis?.discussion && (x.kind === "image" || x.kind === "video"))) {
       const asset = await saveAsset({ projectId: pid, userId: ctx.user.id, name: at.name, mime: at.mime, data: fs.readFileSync(at.path), role: "original", origin: "upload", meta: { synaAttachment: { conversationId: ctx.conversationId, attachmentId: at.id } } });
       run("UPDATE syna_attachments SET asset_id=? WHERE id=?", asset.id, at.id);
     }
@@ -52,7 +53,7 @@ const createTool: AgentTool<{ name: string; business: "products" | "services"; s
 
 const profileTool: AgentTool<any> = {
   name: "project.profile", module: "projet", kind: "write", needsProject: true,
-  description: "Enregistre la fiche de l'offre utilisée par tous les moteurs (marque, site, contenus) ; les FAITS (prix, matières, présentation, couleurs, variantes) n'ont besoin d'aucune analyse et gardent l'angle choisi ; nom, catégorie, secteur, résumé, couleurs vues sur les photos, matières, prix confirmé par le client, variantes. Les champs absents restent inchangés. Ce qui vient d'une photo reste « proposé », jamais un fait confirmé.",
+  description: "Offre commune à la marque, au site et aux contenus. Garde l’angle choisi et les champs omis. Les faits seuls ne nécessitent aucune analyse. Prix confirmé par le client. D’après photo, seulement une proposition.",
   args: z.object({
     name: z.string().max(160).optional(), nameStatus: z.enum(["provided", "proposed"]).optional(), category: z.string().max(120).optional(), sector: z.enum(SECTOR_IDS).optional(),
     summary: z.string().max(4000).optional(), colors: z.array(z.object({ hex: z.string().regex(/^#[0-9a-fA-F]{6}$/), name: z.string().max(40), share: z.number().min(0).max(1) })).max(8).optional(),
@@ -104,7 +105,7 @@ const profileTool: AgentTool<any> = {
 
 const servicesTool: AgentTool<any> = {
   name: "services.profile", module: "services", kind: "write", needsProject: true,
-  description: "Enregistre le profil d'une activité de services : prestations (nom, description, prix et durée seulement si le client les donne), zone, adresse, téléphone, e-mail, horaires, lien de réservation externe, façons d'être contacté (booking = rendez-vous en ligne, quote = demande de devis, call, form) — la première est le bouton principal du site.",
+  description: "Prestations, zone et coordonnées. Prix et durées donnés par le client uniquement. Premier contactMode pour le bouton du site. quote = devis, booking = rendez-vous.",
   args: z.object({
     services: z.array(z.object({ name: z.string().min(1).max(120), description: z.string().max(1000).default(""), price: z.string().max(60).optional(), duration: z.string().max(60).optional() })).max(30).optional(),
     area: z.string().max(200).optional(), address: z.string().max(300).optional(), phone: z.string().max(40).optional(), email: z.string().max(200).optional(), hours: z.string().max(300).optional(), bookingUrl: z.string().max(400).optional(),
@@ -118,7 +119,8 @@ const servicesTool: AgentTool<any> = {
     if (a.services) next.services = a.services.map((s: any) => ({ ...s, source: "client" }));
     if (a.contactModes) { next.contactMode = a.contactModes[0]; next.contactModes = a.contactModes; }
     saveServices(p.id, next, p.servicesVersion);
-    const read = loadProject(p.id).services;
+    const after = loadProject(p.id), read = after.services;
+    saveProfilePoint(ctx, p, after, "services");
     return { ok: true, summary: L("Profil de services enregistré et relu.", "Services profile saved."), data: read, changes: [{ module: "services", object: "profil de l'activité", summary: Object.keys(a).join(", "), before, after: read, verified: true }] };
   },
 };
@@ -127,7 +129,7 @@ const servicesTool: AgentTool<any> = {
 
 const attachmentReadTool: AgentTool<{ attachmentId: string; from?: number; length?: number }> = {
   name: "attachment.read", module: "fichiers", kind: "read",
-  description: "Lit le texte intégral d'un document joint (PDF, Word, texte) par tranches, ou l'analyse complète d'une vidéo jointe (plans, durées, rythme).",
+  description: "Lis une tranche du document ou l’analyse vidéo jointe (plans, durées, rythme).",
   args: z.object({ attachmentId: z.string().max(40), from: z.number().int().min(0).default(0), length: z.number().int().min(100).max(30000).default(12000) }).strict(),
   run: (ctx, a) => {
     const at = ctx.attachment(a.attachmentId) as any;

@@ -34,7 +34,7 @@ function lastSaid(conversationId: string): { said: string; askField?: string } |
   const lastAssistant = one<{ seq: number; content_json: string }>("SELECT seq, content_json FROM syna_messages WHERE conversation_id=? AND role='assistant' AND seq < (SELECT MAX(seq) FROM syna_messages WHERE conversation_id=? AND role='user') ORDER BY seq DESC LIMIT 1", conversationId, conversationId);
   const mine = all<{ content_json: string }>("SELECT content_json FROM syna_messages WHERE conversation_id=? AND role='user' AND seq > ? ORDER BY seq", conversationId, lastAssistant?.seq ?? -1);
   if (!mine.length) return null;
-  const text = (j: string) => { try { return String(JSON.parse(j)?.text ?? ""); } catch { return ""; } };
+  const text = (j: string) => { try { const m = JSON.parse(j); return m?.discussion ? "" : String(m?.text ?? ""); } catch { return ""; } };
   let askField: string | undefined;
   try { askField = lastAssistant ? JSON.parse(lastAssistant.content_json)?.askField : undefined; } catch { /* message illisible */ }
   return { said: mine.map((m) => text(m.content_json)).join("\n"), askField };
@@ -56,13 +56,17 @@ export function unsaid<T extends { value: string }>(conversationId: string, item
 /** Lecteur de site remplaçable par les tests (aucun réseau). */
 export const startDeps: { fetchImpl?: SiteFetcher } = {};
 
+function publicFact(x: Pick<FaitAMontrer, "sujet" | "produit" | "etat" | "valeur" | "noms">) {
+  return x.etat === "donne" ? x : { sujet: x.sujet, produit: x.produit, etat: x.etat };
+}
+
 const view = (j: Journey, cid: string) => ({
   etapeEnCours: currentStep(j),
   etapes: JOURNEY_STEPS.map((s) => ({ n: s.n, nom: s.fr, statut: j.steps[s.n]?.status ?? "todo" })),
   fiche: Object.fromEntries(START_FIELDS.filter((f) => j.start[f]).map((f) => [f, j.start[f]])),
   sujetsPasEncoreAbordes: missingFields(j).map((f) => ({ champ: f, aApprendre: TOPICS[f](j).fr })),
   notes: ficheOf(cid).notes,
-  faitsAMontrer: faitsDuFil(cid),
+  faitsAMontrer: faitsDuFil(cid).map(publicFact),
   faitsPasEncoreDemandes: faitsAAborder(j, faitsDuFil(cid)).map((x) => ({ sujet: x.sujet, aDemander: x.question, ...(x.produits ? { pour: x.produits } : {}) })),
   mode: j.mode, aGarder: j.keep,
   existantLu: j.imported,
@@ -158,7 +162,13 @@ const noteTool: AgentTool<any> = {
   description: "Note dans la fiche, à toute étape, ce que le client vient de dire hors des sujets de départ : un fait (histoire, concurrents, réseaux, fabrication, déroulé d'une prestation, diplômes ou garanties, horaires, preuves, attentes des prochains mois…), ce qu'il aime ou ce qu'il refuse. sujet : quelques mots (le même sujet remplace la note précédente : il a changé d'avis) ; value : ses mots exacts, rien d'ajouté ni reformulé ; genre : « fait », « aime » ou « refuse » ; portee : « tout », « marque », « logo », « images », « site », « publications » ou « publicites » (en cas de doute : « tout »). Refusé s'il ne l'a pas dit dans son dernier message. Sa fiche est relue en entier avant chaque création. Gratuit, utilisable avant la création du projet.",
   args: z.object({ notes: z.array(z.object({ sujet: z.string().min(2).max(80), value: z.string().min(2).max(2000), genre: z.enum(GENRES).default("fait"), portee: z.enum(PORTEES).default("tout") })).min(1).max(8) }).strict(),
   run: (ctx, a: { notes: { sujet: string; value: string; genre: Genre; portee: Portee }[] }) => {
+    const heard = lastSaidText(ctx.conversationId);
+    const numbers = (s: string) => s.match(/\d+(?:[.,]\d+)?/g)?.map((x) => x.replace(",", ".")) ?? [];
+    const given = new Set(numbers(heard ?? ""));
     const refused = unsaid(ctx.conversationId, a.notes);
+    if (heard !== null) for (const n of a.notes) {
+      if (!refused.includes(n) && numbers(n.value).some((x) => !given.has(x))) refused.push(n);
+    }
     if (refused.length) return { ok: false, internal: true, summary: L(`${refused.map((x) => `« ${x.sujet} »`).join(", ")} : le client ne l'a pas dit dans son dernier message. Note seulement ce qu'il a dit, avec ses mots.`, "The client did not say this.") };
     const f = addNotes(ctx.conversationId, a.notes.map((n) => ({ ...n, value: withoutIds(n.value) })));
     return { ok: true, summary: L(`Noté dans sa fiche : ${a.notes.map((n) => n.sujet).join(", ")}.`, "Noted."), data: { notes: f.notes.length }, changes: a.notes.map((n) => ({ module: "parcours", object: `fiche · ${n.sujet}`, summary: short(n.value, 160), after: { value: n.value, genre: n.genre, portee: n.portee }, verified: true })) };
@@ -211,7 +221,7 @@ const faitTool: AgentTool<any> = {
       ok: true,
       summary: L(`Noté dans sa fiche : ${a.faits.map((x) => `${libelleDuSujet(x.sujet)}${x.produit ? ` de « ${x.produit} »` : ""}`).join(", ")}.${reste.length ? "" : " Tous les faits à montrer sont demandés."}`, "Noted."),
       data: { faitsPasEncoreDemandes: reste.map((x) => ({ sujet: x.sujet, ...(x.produits ? { pour: x.produits } : {}) })) },
-      changes: a.faits.map((x) => ({ module: "parcours", object: `fiche · fait à montrer · ${libelleDuSujet(x.sujet)}${x.produit ? ` · ${x.produit}` : ""}`, summary: x.etat === "donne" ? short(x.sujet === "noms" ? (x.noms ?? []).join(" ; ") : x.valeur ?? "", 160) : x.etat === "ne_sait_pas" ? "il ne sait pas" : "à ne pas montrer", after: x, verified: true })),
+      changes: a.faits.map((x) => ({ module: "parcours", object: `fiche · fait à montrer · ${libelleDuSujet(x.sujet)}${x.produit ? ` · ${x.produit}` : ""}`, summary: x.etat === "donne" ? short(x.sujet === "noms" ? (x.noms ?? []).join(" ; ") : x.valeur ?? "", 160) : x.etat === "ne_sait_pas" ? "il ne sait pas" : "à ne pas montrer", after: publicFact(x), verified: true })),
     };
   },
 };
