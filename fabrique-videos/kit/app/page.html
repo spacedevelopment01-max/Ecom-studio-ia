@@ -1029,7 +1029,7 @@ function avTemps(depuis, prevue) {
 }
 const TOURS_CONTROLE = 2;   // comme TOURS_MAX du serveur : après 2 corrections, la carte attend le client (« À revoir »)
 const elision = (p) => (/^[aeiouyéèêàâîôûh]/i.test(p) ? 'J’' : 'Je ') + p;
-const LIBELLES = {dessiner_voix: 'Je crée 3 voix sur mesure', garder_voix: 'Je garde cette voix', troupe_voix: 'Je crée ta troupe de voix', creer_personnage: 'Je compose 3 présentateurs pour toi', voix_gratuites: 'Je crée tes voix gratuites', images_reseaux: 'Je dessine ta photo de profil et ta bannière', nouvelle_video: 'J’écris et je vérifie les faits', choisir_accroche: 'Je réécris le texte pour cette accroche', payer_voix: 'J’enregistre la voix, puis je monte', monter: 'Je monte la vidéo',
+const LIBELLES = {dessiner_voix: 'Je crée 3 voix sur mesure', garder_voix: 'Je garde cette voix', troupe_voix: 'Je crée ta troupe de voix', creer_personnage: 'Je compose 3 présentateurs pour toi', voix_gratuites: 'Je crée tes voix gratuites', images_reseaux: 'Je dessine ta photo de profil et ta bannière', nouvelle_video: 'J’écris et je vérifie les faits', choisir_accroche: 'Je réécris le texte pour cette accroche', polir_accroche: 'Je retravaille ton idée d’accroche', payer_voix: 'J’enregistre la voix, puis je monte', monter: 'Je monte la vidéo',
 	message: 'Je lis ton message', corriger: 'Je corrige ce que le contrôleur a trouvé', traduire: 'Je traduis la vidéo', resultats: 'J’analyse tes résultats', lire_resultats: 'Je lis tes statistiques', refaire_programme: 'Je cherche ce qui cartonne déjà sur tes sujets'};
 /** ce que Clap fait en ce moment sur cette vidéo, ou null */
 /** 3.06 : ce qui passe avant (« en attente, je travaille sur une autre vidéo, alors qu'il ne fait rien ») : son nom, pour que le
@@ -1232,6 +1232,10 @@ const A = {
 		const v = E.videos?.[b.dataset.id], i = Number(b.dataset.i); if (!v || i === choixAccroche(v)) return;
 		const j = await demander('choisir_accroche', {video: v.id, index: i}); if (!j.erreur) dire('Je réécris le texte et le déroulé pour cette accroche. C’est gratuit.');
 	},
+	// 3.25 : le client écrit sa propre idée d'accroche ; Clap la polit en 5 versions jugées et prend la meilleure (gratuit)
+	polirAccroche: async (b) => { const id = b.dataset.id, t = String(val('ia_' + id, '')).replace(/\s+/g, ' ').trim();
+		if (t.length < 8) return dire('Écris ton idée en une phrase : ce que la vidéo doit dire, ou faire ressentir, dès la première seconde.');
+		const j = await demander('polir_accroche', {video: id, idee: t}); if (j && !j.erreur) { G['ia_' + id] = ''; dire('Je retravaille ton idée en 5 versions, je les fais juger, puis je réécris le texte avec la meilleure. C’est gratuit.'); } },
 	payer: (b) => { G.confirme_payer = b.dataset.id; G.confirme_modal = b.dataset.modal === '1'; afficher(true); setTimeout(() => $('#payer_oui')?.focus(), 30); },
 	payerNon: () => { G.confirme_payer = null; afficher(true); },
 	payerOui: async (b) => {
@@ -2035,10 +2039,14 @@ V.montage = (id) => {
 const dureeTxt = (v) => (DUREES.find((d) => d[0] === v.duree)?.[2]) || String(v.duree || '');
 function accroches(v, actif) {
 	const L = v.accroches || []; if (!L.length) return '';
-	const pris = choixAccroche(v), enRe = enCours().find((d) => d.type === 'choisir_accroche' && d.video === v.id);
-	return `<div class="bloc"><h2>${L.length > 1 ? 'Trois accroches' : 'L’accroche'} <small>la première image et la première phrase, telles qu’on les verra${actif && L.length > 1 ? ' · en choisir une autre réécrit le texte, gratuitement' : ''}</small></h2>${v.apercu_impossible && !v.video ? `<p class="message err">⚠ Je n’ai pas pu dessiner les premières images : ${h(v.apercu_impossible)}</p>` : ''}
+	const pris = choixAccroche(v), enRe = enCours().find((d) => ['choisir_accroche', 'polir_accroche'].includes(d.type) && d.video === v.id);
+	const ki = 'ia_' + v.id, idee = actif && !v.sans_voix ? `<details class="texte idee-accroche" style="margin-top:10px"${val(ki, '') ? ' open' : ''}><summary>Ou écris ton idée d’accroche</summary><div style="display:grid;gap:8px;margin-top:10px">
+		<label class="ch">Ta première phrase, avec tes mots<textarea class="champ" rows="2" maxlength="240" data-g="${h(ki)}" placeholder="Comme elle te vient : je garde ton idée et ton ton, et je la rends plus claire">${h(val(ki, ''))}</textarea></label>
+		<div class="rangee" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-ligne btn-petit" data-a="polirAccroche" data-id="${h(v.id)}" ${enRe ? 'disabled' : ''}>Retravailler mon idée · gratuit</button></div>
+		<p class="note">J’en fais 5 versions plus claires et plus directes, avec ton idée et ton ton ; un juge les note, et je réécris le texte avec la meilleure. Si elle reste sous 8 sur 10, je te dis pourquoi : c’est toi qui décides.</p></div></details>` : '';
+	return `<div class="bloc"><h2>${L.length > 1 ? (['', '', 'Deux', 'Trois', 'Quatre', 'Cinq'][L.length] || L.length) + ' accroches' : 'L’accroche'} <small>la première image et la première phrase, telles qu’on les verra${actif && L.length > 1 ? ' · en choisir une autre réécrit le texte, gratuitement' : ''}</small></h2>${v.apercu_impossible && !v.video ? `<p class="message err">⚠ Je n’ai pas pu dessiner les premières images : ${h(v.apercu_impossible)}</p>` : ''}
 		<div class="versions" role="radiogroup" aria-label="Choisir l’accroche">${L.map((x, i) => { const on = i === pris;
-			return `<button type="button" class="version" role="radio" aria-checked="${on}" ${actif && !enRe ? `data-a="choisirAccroche" data-id="${h(v.id)}" data-i="${i}"` : 'disabled'}>${x.conseille ? '<span class="conseil">Je la conseille</span>' : ''}<span class="im">${x.apercu ? `<img src="${fichier(x.apercu)}" alt="">` : `<span class="plaque grande">${h(x.image || 'Première image')}</span>`}</span><span class="txt"><span class="meca">${h(x.mecanisme || x.ton || '')}${typeof x.note === 'number' ? ` · notée ${String(x.note).replace('.', ',')}/10` : ''}</span><p>« ${h(x.texte)} »</p><span class="choisi">${on ? (enRe ? 'Je réécris le texte…' : 'Celle-ci ouvre la vidéo') : actif ? 'Prendre celle-ci' : ''}</span></span></button>`; }).join('')}</div></div>`;
+			return `<button type="button" class="version" role="radio" aria-checked="${on}" ${actif && !enRe ? `data-a="choisirAccroche" data-id="${h(v.id)}" data-i="${i}"` : 'disabled'}>${x.client ? '<span class="conseil">Ton idée</span>' : x.conseille ? '<span class="conseil">Je la conseille</span>' : ''}<span class="im">${x.apercu ? `<img src="${fichier(x.apercu)}" alt="">` : `<span class="plaque grande">${h(x.image || 'Première image')}</span>`}</span><span class="txt"><span class="meca">${h(x.mecanisme || x.ton || '')}${typeof x.note === 'number' ? ` · notée ${String(x.note).replace('.', ',')}/10` : ''}</span><p>« ${h(x.texte)} »</p><span class="choisi">${on ? (enRe ? 'Je réécris le texte…' : 'Celle-ci ouvre la vidéo') : actif ? 'Prendre celle-ci' : ''}</span></span></button>`; }).join('')}</div>${idee}</div>`;
 }
 function storyboard(v) {
 	const T = v.texte || []; if (!T.length) return '';

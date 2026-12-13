@@ -157,6 +157,11 @@ def juge_haut(v):
         return float(A[int(v.get('accroche_choisie') or 0)].get('note') or 0) >= 9
     except Exception: return False
 
+def idee_du_client(v, A, i, note):
+    """3.25 : l'accroche vient d'une idée écrite par le client (« Ton idée d'accroche », demande polir_accroche) : c'est son choix,
+    elle peut ouvrir la vidéo sous 8, mais jamais à 0 (pas claire, pas vraie, ou rien ressenti : recettes/accroche.md, point 11)"""
+    return bool(v.get('idee_accroche')) and 0 <= i < len(A) and isinstance(A[i], dict) and A[i].get('client') is True and note > 0
+
 def accroche(compte, v, d, F, style, apres_voix):
     """3.12 : l'accroche des 3 premières secondes (recettes/accroche.md). Avant la voix, le texte doit commencer par une accroche
     jugée 8 ou plus par le juge (outils/juge_accroches.py) ; après, ce ne sont plus que des remarques."""
@@ -188,7 +193,7 @@ def accroche(compte, v, d, F, style, apres_voix):
     r, i = max((max(ressemble(' '.join(F[:n]), x.get('texte', '')) for n in (1, 2, 3)), k) for k, x in enumerate(A))
     note = (notes.get(i) or {}).get('note', 0)
     if r < 0.85: P.append({'gravite': 'bloquant', 'quoi': f'la première phrase du texte (« {p1[:60]} ») n’est aucune des accroches jugées : elle doit reprendre mot pour mot une accroche notée {JA.NOTE_MIN} ou plus'})
-    elif note < JA.NOTE_MIN: P.append({'gravite': 'bloquant', 'quoi': f'l’accroche du texte est notée {note}/10 par le juge : seules celles notées {JA.NOTE_MIN} ou plus peuvent servir ({(notes.get(i) or {}).get("defaut", "")})'})
+    elif note < JA.NOTE_MIN and not idee_du_client(v, A, i, note): P.append({'gravite': 'bloquant', 'quoi': f'l’accroche du texte est notée {note}/10 par le juge : seules celles notées {JA.NOTE_MIN} ou plus peuvent servir ({(notes.get(i) or {}).get("defaut", "")})'})
     # 3.17 (essai « napoleon-assiette ») : un verrou peut tenir en deux phrases (« Une usine de quoi ? C'est le numéro un… »)
     elif len(F) > 1 and A[i].get('verrou') and max(ressemble(F[1], A[i]['verrou']), ressemble(' '.join(F[1:3]), A[i]['verrou'])) < 0.6:
         P.append({'gravite': 'a_regarder', 'quoi': 'la deuxième phrase n’est pas le verrou de l’accroche choisie : vérifie qu’elle donne une deuxième raison de rester'})
@@ -197,7 +202,7 @@ def accroche(compte, v, d, F, style, apres_voix):
         if not t: continue
         r2, i2 = max((ressemble(t, y.get('texte', '')), n) for n, y in enumerate(A))
         n2 = (notes.get(i2) or {}).get('note', 0)
-        if r2 < 0.85 or n2 < JA.NOTE_MIN:
+        if r2 < 0.85 or (n2 < JA.NOTE_MIN and not idee_du_client(v, A, i2, n2)):
             P.append({'gravite': 'a_corriger', 'quoi': f'l’accroche montrée n° {k + 1} (« {t[:50]} ») n’est pas une accroche notée {JA.NOTE_MIN} ou plus par le juge'})
     return P
 

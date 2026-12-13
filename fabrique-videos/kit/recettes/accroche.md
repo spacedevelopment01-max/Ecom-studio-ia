@@ -196,9 +196,16 @@ dire « non ?! » à quelqu'un qui n'y connaît rien. Écris-la en une phrase da
    (c'est ce qui faisait passer une même accroche de 0 à 9 d'un jugement à l'autre). Puis
    `python3 outils/juge_accroches.py --compte <compte> --video <id>`. Un autre Claude, qui ne les a pas
    écrites, les note sur 10 (point 9) et dit ce qui cloche. **Seules les accroches notées 8 ou plus peuvent être montrées.**
-   S'il y en a moins de 3 à 8 ou plus (de leviers différents), écris-en de nouvelles en tenant compte de ses remarques,
-   ajoute-les à `accroches.json` et refais-les juger. Le jugement ne vaut que pour la liste jugée : changer une accroche
-   demande un nouveau jugement.
+   S'il y en a moins de 3 à 8 ou plus (de leviers différents), **polis d'abord, n'écris du neuf qu'ensuite** (3.25 : une
+   bonne idée mal tournée ne se jette pas) : le juge donne `a_polir`, les 3 accroches les mieux notées sous 8 (5 au moins :
+   claires, vraies et ressenties), de leviers différents. Réécris **chacune en 5 versions plus claires et plus directes**,
+   avec **la même idée, le même levier, le même sentiment et le même ton**, en suivant sa remarque (`defaut`, `mieux`) :
+   un mot de tous les jours à la place d'un mot savant, le mot fort déplacé en tête ou en fin, une mise en place coupée, un
+   « ça » remplacé par la chose, un texte à l'écran qui complète au lieu de répéter. Jamais une autre idée sous le même
+   numéro. Chaque version porte `polie_de` = le numéro de l'accroche d'origine (on ne polit pas plus de deux fois de suite
+   la même idée : l'outil ne la propose plus). Ajoute-les à `accroches.json` et refais juger. Écris des accroches neuves,
+   avec ses remarques, seulement pour les leviers ou les sentiments qui manquent encore, ou si aucune ne s'approche de 8.
+   Le jugement ne vaut que pour la liste jugée : changer une accroche demande un nouveau jugement.
 5. **Montre les 3 meilleures** (`accroches` dans la vidéo, avec leur image `apercu`), de 3 leviers et de 3 sentiments différents, la mieux notée
    conseillée. Chacune garde `texte`, `image`, `mecanisme`, et ajoute `ecran`, `levier` et `note` (la note du juge).
 6. **Le texte de la vidéo** commence par la phrase de l'accroche choisie, mot pour mot, puis son verrou ; le story-board
@@ -577,7 +584,13 @@ Puis, pour chaque accroche, il donne 0, 0,5 ou 1 à chaque critère :
 4. **Une question ouverte** : il veut savoir quelque chose que seule la suite lui donnera ; la réponse n'y est pas.
 5. **Le bon levier** : il va avec le style, le sujet, le ton de la chaîne et la fiche du style.
 6. **Les trois ensemble** : l'image 0, le texte à l'écran et la phrase portent la même promesse ; l'image montre le sujet ;
-   le texte à l'écran se comprend sans le son.
+   le texte à l'écran se comprend sans le son. **Le texte à l'écran et la phrase se complètent** (3.25) : l'écran ajoute ce
+   que la voix ne dit pas (l'enjeu, le chiffre, le lieu, le « et alors ? »), la voix raconte ce que l'écran ne peut pas
+   dire ; celui qui regarde sans le son comprend l'enjeu, celui qui écoute sans regarder comprend la phrase, et celui qui a
+   les deux en a plus. Un écran qui ne fait que reprendre des mots de la phrase dite (« Le pont construit à l'envers » sous
+   « Ce pont a été construit à l'envers ») ne sert à rien : `outils/juge_accroches.py` le refuse avant de juger (sauf le
+   défi imposé d'un jeu, et les vidéos sans voix) ; un écran qui redit la phrase avec d'autres mots vaut au plus 0,5, un
+   écran qui part sur une autre idée vaut 0.
 7. **Vraie** : chaque mot est vrai et appuyé par `faits` ; aucun chiffre, pourcentage, « presque personne » ou « la plupart
    des gens » inventé ; la vidéo tient la promesse.
 8. **Neuve** : elle ne ressemble à aucune accroche de la chaîne ni des autres chaînes de l'ordinateur, à aucune formule usée
@@ -606,3 +619,25 @@ de 40 %, varie-le). Pour trancher une vraie question (« les accroches en scène
 `outils/experience.py --preparer` prépare 12 paires de vidéos qui ne diffèrent que par une chose, l'ordre de chaque paire
 tiré au sort ; c'est toujours le client qui publie, et `--bilan` ne conclut qu'à partir de 6 paires complètes, avec la
 médiane des écarts et son intervalle, en disant « associé à », jamais « grâce à ».
+
+## 11. L'idée d'accroche du client (« Ton idée d'accroche », 3.25)
+
+Avant la voix, dans la salle de montage, le client peut écrire sa propre idée d'accroche, comme elle lui vient (demande
+`polir_accroche` {video, idee}). C'est son début : Clap le rend meilleur, il ne le remplace pas.
+1. **Comprends son idée** : ce qu'il veut faire ressentir, le fait qu'il met en avant, ses mots. Si elle repose sur un fait
+   faux ou douteux, ne l'écris pas : dis-le-lui gentiment dans le mot de fin, avec la version vraie la plus proche (la vérité
+   passe avant tout). Si elle sort du sujet de la vidéo, dis-le aussi.
+2. **Écris 5 versions** dans `accroches.json`, chacune complète comme les autres (texte, écran, image, verrou, levier,
+   sentiment, mécanisme, ton) et marquée `"client": true` : la première garde **sa phrase telle qu'il l'a écrite** (seules
+   les fautes d'orthographe corrigées), les 4 autres plus claires et plus directes, avec **son idée et son ton** (son
+   tutoiement, son humour, ses mots forts) ; jamais une autre idée. Range dans `faits` ce que ces versions affirment, puis
+   fais-les juger avec les autres (`outils/juge_accroches.py`, même exigence).
+3. **Montre la meilleure des 5** dans `accroches` de la vidéo, en plus des 3 de Clap (une seule idée du client à la fois :
+   une nouvelle idée remplace la précédente), avec `client` = true, sa note et sa première image (`apercu`, faite avec
+   `outils/apercu.py`), et prends-la (`accroche_choisie` = son numéro) : il l'a demandée. Puis fais le travail de
+   `choisir_accroche` (texte, story-board, `texte.txt`, `texte_joue.txt`, `outils/ecriture.py`, prix de la voix).
+4. **Sous 8** : c'est son choix, elle peut ouvrir la vidéo (`outils/ecriture.py` l'accepte), mais dis-lui honnêtement sa
+   note et ce que le juge lui reproche, en une phrase, dans le mot de fin. **À 0** (pas claire, pas vraie, ou rien
+   ressenti) : elle n'ouvre pas la vidéo ; garde l'accroche choisie avant, et dis-lui pourquoi et comment la reprendre.
+5. Retiens ce qu'elle dit de ses goûts seulement s'il le dit (« j'aime les débuts qui piquent ») : une idée d'accroche n'est
+   pas une règle.

@@ -51,6 +51,19 @@ def lire_fin(d):
     except Exception: return ''
     return str((j or {}).get('fin') or '').strip() if isinstance(j, dict) else ''
 
+# 3.25 (fiche « Hooks qui captent », conseil 19 : « hook parlé et texte à l'écran qui se complètent ») : le texte à l'écran
+# ajoute ce que la voix ne dit pas (l'enjeu, le chiffre, le lieu), compris sans le son ; une simple copie de la phrase dite
+# ne sert à rien. Un jeu garde son défi imposé ; une vidéo sans voix n'a rien à compléter.
+PETITS = set("le la les l un une des de du d et ou a à au aux en dans sur pour par avec sans ce cet cette ces se sa son ses ta ton tes ma mon mes "
+             "il elle ils elles on tu te t je j me m nous vous qui que qu quoi est c ça ne n pas plus y lui leur leurs".split())
+def mots_pleins(t):
+    t = re.sub(r"\[[^\]]*\]", " ", str(t or "")).lower().replace("’", "'")
+    return [w for w in re.findall(r"[a-zàâäçéèêëîïôöùûüœ0-9]+", t) if w not in PETITS]
+def recopie(texte, ecran):
+    """vrai quand le texte à l'écran ne fait que reprendre des mots de la phrase dite (au moins 2 mots pleins, tous dans la phrase)"""
+    E, T = mots_pleins(ecran), set(mots_pleins(texte))
+    return len(E) >= 2 and all(w in T for w in E)
+
 def problemes_liste(pepite, A, style, fin=None):
     """Ce qui manque à la liste avant même de la juger."""
     P = []
@@ -63,6 +76,8 @@ def problemes_liste(pepite, A, style, fin=None):
         manque = [k for k in CHAMPS if not str((x or {}).get(k) or '').strip()]
         if manque: P.append(f'accroche {i + 1} : il manque {", ".join(manque)}')
         elif x['levier'] not in LEVIERS: P.append(f'accroche {i + 1} : levier « {x["levier"]} » inconnu ({", ".join(LEVIERS)})')
+        if not manque and style not in JEUX and style not in SANS_VOIX and recopie(x['texte'], x['ecran']):
+            P.append(f'accroche {i + 1} : le texte à l’écran (« {x["ecran"]} ») recopie la phrase dite : il doit la compléter (l’enjeu, le chiffre, le lieu que la voix ne dit pas), compris sans le son (recettes/accroche.md, critère 6)')
         if not manque and (x or {}).get('sentiment') not in SENTIMENTS:
             P.append(f'accroche {i + 1} : « sentiment » manque ou est inconnu ({", ".join(SENTIMENTS)}) : ce que le spectateur ressent à la première seconde (recettes/accroche.md, point 0)')
     lv = {str((x or {}).get('levier')) for x in A if (x or {}).get('levier') in LEVIERS}
@@ -74,7 +89,8 @@ def problemes_liste(pepite, A, style, fin=None):
 def signature(pepite, A, fin=''):
     """L'empreinte de la liste jugée : la moindre retouche d'une accroche (ou de la fin) demande un nouveau jugement."""
     # le sentiment et la fin n'entrent dans l'empreinte que s'ils sont écrits : les jugements d'avant 3.18 et 3.20 restent valables
-    s = json.dumps({'p': pepite, **({'f': fin} if fin else {}), 'a': [{k: (x or {}).get(k) for k in CHAMPS + (('sentiment',) if (x or {}).get('sentiment') else ())} for x in A]},
+    # 3.25 : la marque « client » (l'idée d'accroche apportée par le client) aussi, quand elle est écrite
+    s = json.dumps({'p': pepite, **({'f': fin} if fin else {}), 'a': [{k: (x or {}).get(k) for k in CHAMPS + tuple(c for c in ('sentiment', 'client') if (x or {}).get(c))} for x in A]},
                    ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(s.encode('utf-8')).hexdigest()[:24]
 
@@ -110,6 +126,8 @@ Si l'outil « recette » ne répond pas ou t'est refusé : `python3 outils/recet
 Dans un jeu (quiz, vrai ou faux, émojis, intrus), l'ouverture « Tu fais N sur N » est imposée par la recette du style : elle ne compte jamais contre la nouveauté (critère 8) ; juge ce qui la suit et ce qui l'entoure.
 Critère 7 (vraie) : un anachronisme (un pays, un nom, un mot ou un objet qui n'existait pas encore à l'époque racontée) est une erreur de fait. Chaque chiffre, nom ou fait de l'accroche, de son texte à l'écran et de son verrou doit être dans « faits » ; s'il n'y est pas, cherche-le sur le web (deux sources sérieuses) ; introuvable ou douteux = 0. Un pourcentage, un « presque personne » ou un « la plupart des gens » sur les spectateurs sans vraie enquête publiée = 0.
 LE SENTIMENT D'ABORD (point 0, règle du propriétaire) : avant les critères, mets-toi à la place d'un spectateur pressé qui fait défiler, vois l'image 0, lis le texte à l'écran, entends la phrase, et écris en quelques mots ce que tu as RESSENTI à la première seconde (« ressenti »). Puis « sentiment » = 1 seulement si tu as vraiment ressenti le sentiment annoncé (« sentiment » de l'accroche : menti = on m'a menti, moi = ça me touche moi, la_fin = il faut que je sache la fin, envie = j'en ai envie, boulette = je ne veux pas me tromper ou avoir l'air bête, sourire = ça me fait sourire, defi = je vais y arriver, camp = je dois choisir, frisson = quelque chose ne va pas, fascination = mes yeux veulent la suite) et assez fort pour arrêter ton pouce ; 0 si tu as seulement compris une information (« ah bon »), si c'est une astuce bien tournée qui ne fait rien ressentir, ou si le sentiment vient d'un autre sujet que celui de la vidéo. Une accroche à 0 en sentiment a 0, même bien tournée.
+Critère 6 (les trois ensemble) : le texte à l'écran et la phrase dite portent la même promesse et se complètent : le texte à l'écran ajoute ce que la voix ne dit pas (l'enjeu, le chiffre, le lieu, le « et alors ? ») et se comprend seul, sans le son ; un texte à l'écran qui redit la phrase avec d'autres mots vaut au plus 0,5, un texte à l'écran qui part sur une autre idée vaut 0.
+Une accroche marquée « client » vient d'une idée écrite par le client lui-même : juge-la avec la même exigence (ta note ne change pas parce que c'est son idée), et dis dans « mieux » comment la rendre plus claire et plus directe en gardant son idée et ses mots.
 Critère 4 (une question ouverte) : la question ouverte est celle que la fin (« fin ») ferme ; une accroche qui laisse deviner cette fin sans la dire vaut 1, une accroche qui promet autre chose que ce que la fin donne vaut 0 (le spectateur se sentirait trompé).
 Critère 10 (à voix haute) : elle se dit comme un pote qui raconte à un ami un truc qu'il vient d'apprendre (mots de tous les jours, « ton … de tous les matins », un petit silence avant le mot fort), jamais comme un documentaire ou un texte écrit ; une phrase de documentaire vaut au plus 0,5. Une histoire qui s'ouvre en pleine action, sans « tu » (« Un homme roule seul dans le désert quand sa voiture s'arrête net »), est un pote qui raconte une scène : elle a tous ses points ; une explication dit son sujet avec son vrai nom.
 Note chaque accroche, critère par critère (0, 0,5 ou 1), comme un spectateur pressé qui ne connaît ni la chaîne ni le sujet. Critère 1 (claire) : demande-toi d'abord si la plupart des gens ont déjà vu ou vécu ce dont elle parle ; une question sur un problème que seuls les connaisseurs connaissent (« ton X fait Y ? » alors que presque personne n'a vu X faire Y) vaut 0, même si chaque mot est simple : seul le fait dit en clair passe. Un chiffre, une durée, un « ça » ou un « il » dont on ne sait pas, à la première écoute, à quoi il se rapporte vaut aussi 0 en clarté (« t'as environ dix minutes » : dix minutes de quoi ? ; règle du propriétaire, 3.21 : « c'est incompréhensible, 10 minutes de quoi ?? ») : la phrase seule doit le dire, jamais le verrou ni la suite. Une phrase qui semble fausse, absurde ou contradictoire à qui ne connaît pas la suite (une comparaison qui contredit ce que tout le monde croit savoir et ne devient vraie qu'avec l'explication, une chose ancienne dite « plus jeune » qu'une autre parce qu'on ne parle en secret que d'une de ses versions), ou un verrou qui paraît dire l'inverse de la première phrase (« Pourtant, … »), vaut 0 en clarté : ce n'est pas un renversement, c'est une énigme (règle du propriétaire, 3.21 : « le texte ne veut rien dire ») ; le renversement clair dit dans la phrase même ce qui le rend vrai. Juge-la pour le spectateur le plus distrait (règle du propriétaire, 3.21 : « adapte le texte à ceux qui ne réfléchissent pas ») : fatigué, il fait défiler sans le moindre effort ; une seule idée au premier degré, des mots de tous les jours, rien à décoder ni de sous-entendu ; s'il lui faut réfléchir une seule seconde pour comprendre la phrase, critère 1 = 0, même si elle est juste et bien trouvée. Si tu écris dans « defaut » qu'il faudra préciser ou dire vite ce que veut dire un mot de la phrase, c'est qu'elle n'est pas claire : critère 1 = 0. Sois exigeant : 8, c'est une accroche qui t'arrêterait toi-même de faire défiler.
@@ -159,6 +177,30 @@ def compter(criteres, sentiment=None):
         except Exception: return 0.0
     return 0.0 if c[0] < 1 or c[6] < 1 else round(sum(c), 1)
 
+# 3.25 (fiche « Hooks qui captent », conseils 13 et 20 : « réécris en 5 versions plus claires et plus directes, garde l'idée et
+# mon ton », « améliore les 3 meilleurs ») : une bonne idée mal tournée ne se jette pas. Quand il manque des accroches à 8, les
+# 3 mieux notées sous 8 (claires, vraies et ressenties : au moins 5) sont polies avant d'en écrire de neuves ; jamais une
+# accroche déjà polie deux fois (on ne s'acharne pas), jamais deux du même levier.
+NOTE_POLIR = 5
+def a_polir(notes, meilleures, A=None):
+    """les numéros des accroches à polir (3 au plus), les mieux notées d'abord ; aucune si 3 accroches de leviers et de
+    sentiments différents sont déjà à 8 ou plus"""
+    if len(meilleures) >= 3 and len({notes[i]['levier'] for i in meilleures}) >= 3 and len({notes[i]['sentiment'] for i in meilleures}) >= 3: return []
+    pris, out = {notes[i]['levier'] for i in meilleures}, []
+    for x in sorted(notes, key=lambda x: -x['note']):
+        if not (NOTE_POLIR <= x['note'] < NOTE_MIN) or x['levier'] in pris: continue
+        if A is not None and generations(A, x['n']) >= 2: continue
+        pris.add(x['levier']); out.append(x['n'])
+        if len(out) == 3: break
+    return out
+
+def generations(A, n):
+    """combien de fois l'accroche n est déjà le fruit d'un polissage (« polie_de » remonté de parent en parent)"""
+    k, vus = 0, set()
+    while isinstance(A[n], dict) and isinstance(A[n].get('polie_de'), int) and 0 <= A[n]['polie_de'] < len(A) and n not in vus:
+        vus.add(n); n = A[n]['polie_de']; k += 1
+    return k
+
 def jugement_valable(d):
     """Le jugement de accroches.json tel qu'il est aujourd'hui : (jugement, None) ou (None, la raison)."""
     pepite, A, err = lire_accroches(d)
@@ -202,7 +244,7 @@ def main():
                       'criteres': r.get('criteres') or [], 'defaut': str(r.get('defaut') or ''), 'mieux': str(r.get('mieux') or '')})
     meilleures = [x['n'] for x in sorted(notes, key=lambda x: -x['note']) if x['note'] >= NOTE_MIN]
     sortie = {'signature': signature(pepite, A, fin), 'date': time.strftime('%Y-%m-%d %H:%M'), 'notes': notes, 'meilleures': meilleures,
-              'resume': str(j.get('resume') or '')}
+              'a_polir': a_polir(notes, meilleures, A), 'resume': str(j.get('resume') or '')}
     ecrire_json(f, sortie, ensure_ascii=False, indent=1)
     for x in sorted(notes, key=lambda x: -x['note']):
         print(f"  {x['note']:>4}/10  [{x['n']}] ({x['levier']}, {x['sentiment']}) {x['texte'][:80]}" + (f"\n           ressenti : {x['ressenti']}" if x['ressenti'] else '')
@@ -212,8 +254,14 @@ def main():
     if len(meilleures) >= 3 and len(leviers) >= 3 and len(senti) >= 3:
         print(f'✅ {len(meilleures)} accroches notées {NOTE_MIN} ou plus, de {len(leviers)} leviers et {len(senti)} sentiments : montre les 3 meilleures, de sentiments différents.')
     else:
-        print(f'⚠️ {len(meilleures)} accroche(s) notée(s) {NOTE_MIN} ou plus ({len(leviers)} levier(s), {len(senti)} sentiment(s)) : il en faut 3 de leviers et de sentiments différents. '
-              'Écris-en de nouvelles avec les remarques du juge, ajoute-les à accroches.json et refais juger.')
+        print(f'⚠️ {len(meilleures)} accroche(s) notée(s) {NOTE_MIN} ou plus ({len(leviers)} levier(s), {len(senti)} sentiment(s)) : il en faut 3 de leviers et de sentiments différents.')
+        if sortie['a_polir']:
+            print('  Polis d’abord (recettes/accroche.md, point 4) : réécris chacune de ces accroches en 5 versions plus claires et plus directes, '
+                  'avec la même idée, le même levier, le même sentiment et le même ton, d’après la remarque du juge '
+                  '(« polie_de » = son numéro), ajoute-les à accroches.json et refais juger :')
+            for n in sortie['a_polir']: print(f"    [{n}] {notes[n]['note']}/10 « {notes[n]['texte'][:80]} » → {notes[n]['defaut']} {notes[n]['mieux']}")
+            print('  Écris des accroches neuves seulement pour les leviers ou les sentiments qui manquent encore.')
+        else: print('  Aucune ne s’en approche : écris-en de nouvelles avec les remarques du juge, ajoute-les à accroches.json et refais juger.')
         if sortie['resume']: print('  Le juge : ' + sortie['resume'])
 
 if __name__ == '__main__':

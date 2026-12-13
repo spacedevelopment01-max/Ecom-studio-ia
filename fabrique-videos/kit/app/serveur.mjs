@@ -455,7 +455,7 @@ function enAttente() {
 	for (const c of liste().comptes) for (const d of lire(c.id).demandes || []) if (d.statut === 'en_attente') L.push({...d, compte: d.compte || c.id});
 	return L.sort((a, b) => String(a.quand).localeCompare(String(b.quand)));
 }
-const ACTIONS = [[/noms\.py/, 'vérifie les noms'], [/voix_libre\.py.*--creer/, 'crée une voix'], [/voix_libre\.py/, 'choisit des voix'], [/voix\.py.*--extraits/, 'écoute les voix de ta bibliothèque'], [/voix\.py.*--voix-du-compte/, 'regarde les voix de ta bibliothèque'], [/voix\.py.*--oui/, 'enregistre la voix'], [/voix\.py/, 'calcule le prix de la voix'], [/ecriture\.py/, 'relit le texte'], [/medias\.py/, 'cherche des images'], [/verifier\.py/, 'vérifie la vidéo'], [/prepare\.py/, 'prépare la voix'], [/rendu\.py.*--brouillon/, 'fait un brouillon de la vidéo'],
+const ACTIONS = [[/juge_accroches\.py/, 'fait juger les accroches'], [/noms\.py/, 'vérifie les noms'], [/voix_libre\.py.*--creer/, 'crée une voix'], [/voix_libre\.py/, 'choisit des voix'], [/voix\.py.*--extraits/, 'écoute les voix de ta bibliothèque'], [/voix\.py.*--voix-du-compte/, 'regarde les voix de ta bibliothèque'], [/voix\.py.*--oui/, 'enregistre la voix'], [/voix\.py/, 'calcule le prix de la voix'], [/ecriture\.py/, 'relit le texte'], [/medias\.py/, 'cherche des images'], [/verifier\.py/, 'vérifie la vidéo'], [/prepare\.py/, 'prépare la voix'], [/rendu\.py.*--brouillon/, 'fait un brouillon de la vidéo'],
 	[/rendu\.py/, 'monte la vidéo'], [/compilation\.py/, 'assemble la vidéo longue'], [/apercu\.py/, 'dessine'], [/etat\.py/, 'met la page à jour']];
 /** la limite du forfait Claude est atteinte : l'heure où il repart (lue dans le message de Claude, sinon dans une heure) */
 function repriseLimite(t) {
@@ -487,6 +487,24 @@ function suivre(m, ctx) {
 	}
 }
 const PYN = WIN ? 'python' : 'python3';
+// 3.25 (fiche « Hooks qui captent », conseil 13 : « réécris mon hook, garde l'idée et mon ton ») : le client écrit sa propre
+// idée d'accroche dans la salle de montage, avant la voix ; Clap la polit en 5 versions jugées (recettes/accroche.md, point 11)
+const REECRITURES = ['choisir_accroche', 'polir_accroche'];
+/** le début de cette vidéo est en train d'être réécrit (autre accroche choisie, ou idée du client) */
+export function reecritureEnCours(e, video) {
+	return (e?.demandes || []).find((x) => REECRITURES.includes(x.type) && x.video === video && ['en_attente', 'en_cours', 'attente_moteur'].includes(x.statut)) || null;
+}
+/** l'idée d'accroche du client, nettoyée, ou la raison simple pour laquelle elle ne peut pas partir */
+export function ideeAccroche(e, d, voixFaite) {
+	const v = e?.videos?.[d.video]; if (!v) return {erreur: 'Cette vidéo n’existe plus.'};
+	const idee = String(d.idee || '').replace(/\s+/g, ' ').trim();
+	if (idee.length < 8) return {erreur: 'Écris ton idée en une phrase : ce que la vidéo doit dire, ou faire ressentir, dès la première seconde.'};
+	if (idee.length > 240) return {erreur: 'Une accroche tient en une phrase : 240 caractères au plus.'};
+	if (voixFaite || v.voix || v.video) return {erreur: 'La voix de cette vidéo est déjà faite : changer son début demanderait une nouvelle voix. Dis-le-moi plutôt avec « Dire quelque chose à Clap ».'};
+	if (v.sans_voix) return {erreur: 'Cette vidéo n’a pas de voix : son début, c’est sa première image. Dis-moi ce que tu veux avec « Dire quelque chose à Clap ».'};
+	if (reecritureEnCours(e, d.video)) return {erreur: 'Je réécris déjà le début de cette vidéo : attends la fin, puis envoie ton idée.'};
+	return {idee};
+}
 /** la même demande déjà envoyée il y a moins de 20 s et pas encore finie (un double clic, deux onglets) */
 export function doublon(e, d, maintenant = Date.now()) {
 	const cle = (x) => JSON.stringify(Object.keys(x).filter((k) => !['id', 'statut', 'quand', 'reponse', 'compte', 'avancement'].includes(k)).sort().map((k) => [k, x[k]]));
@@ -509,6 +527,7 @@ const VOIX = ['gratuite', 'voixchaine', 'sketchs'];
 const IDEES = ['categories', 'themes', 'styles', 'ecrire', 'nouveautes'];
 const A_LA_CARTE = {
 	nouvelle_video: [...IDEES, ...MONTAGE, ...VOIX, 'auto'], choisir_accroche: ['ecrire', 'styles', 'categories', 'themes', ...VOIX],
+	polir_accroche: ['ecrire', 'styles', 'categories', 'themes', ...VOIX],
 	payer_voix: [...MONTAGE, ...VOIX], monter: [...MONTAGE, 'gratuite'], refaire_debut: MONTAGE,
 	bande_annonce: [...IDEES, 'moteur', 'proposer', ...VOIX], autres_idees: IDEES, tendances: IDEES, prolonger_programme: [...IDEES, 'auto'], refaire_programme: [...IDEES, 'auto'],
 	autres_voix: ['proposer', ...VOIX], voix_gratuites: ['proposer', ...VOIX], troupe_voix: ['proposer', ...VOIX, 'categories', 'themes', 'styles'], extrait_voix: ['proposer', ...VOIX], dessiner_voix: ['proposer', ...VOIX],
@@ -519,7 +538,7 @@ const A_LA_CARTE = {
 	controle: ['controleur', 'ecrire', 'styles', 'categories', 'themes', 'fabriquer', 'sms', 'sketchs', 'nouveautes'],
 };
 // les lignes du tableau des demandes dont une demande a aussi besoin (payer_voix enchaîne le travail de monter…)
-const LIGNES_EN_PLUS = {refaire_debut: ['monter'], payer_voix: ['monter'], nouvelle_video: ['monter'], corriger: ['monter'], choisir_accroche: ['nouvelle_video'], traduire: ['nouvelle_video', 'payer_voix', 'monter'], bande_annonce: ['voix_gratuites'], refaire_programme: ['prolonger_programme']};
+const LIGNES_EN_PLUS = {refaire_debut: ['monter'], payer_voix: ['monter'], nouvelle_video: ['monter'], corriger: ['monter'], choisir_accroche: ['nouvelle_video'], polir_accroche: ['nouvelle_video', 'choisir_accroche'], traduire: ['nouvelle_video', 'payer_voix', 'monter'], bande_annonce: ['voix_gratuites'], refaire_programme: ['prolonger_programme']};
 function consignesPour(C, type) {
 	const garder = A_LA_CARTE[type]; if (!C || !garder) return C;   // message, corriger, demande inconnue : tout
 	const blocs = C.split(/\n(?=## )/), titre = (b) => b.split('\n')[0];
@@ -678,7 +697,7 @@ La demande : ${JSON.stringify(d)}`;
 const FICHIER_DUREES = path.join(D, 'durees.json');
 const DUREES_DEFAUT = {nouvelle_video: 480, payer_voix: 660, 'payer_voix:gratuite': 900, monter: 540, corriger: 480, refaire_debut: 600, controle: 300, bande_annonce: 540,
 	images_reseaux: 480, creer_style: 420, creer_personnage: 150, voix_gratuites: 480, autres_idees: 200, tendances: 300, prolonger_programme: 300, refaire_programme: 1200, message: 120,
-	choisir_accroche: 180, compilation: 360, traduire: 720, verifier_kit: 240, extrait_voix: 60, dessiner_voix: 120, autres_voix: 90, lire_resultats: 120,
+	choisir_accroche: 180, polir_accroche: 420, compilation: 360, traduire: 720, verifier_kit: 240, extrait_voix: 60, dessiner_voix: 120, autres_voix: 90, lire_resultats: 120,
 	ajuster_horaires: 150, bilan_stats: 240, resultats: 90, autre_musique: 240, rejouer_phrase: 420,
 	// 2.99 : la troupe en voix prêtes (Claude choisit 4 voix et les range), les voix prêtes demandées, la réparation du moteur
 	troupe_voix: 240, 'voix_gratuites:pretes': 150, reparation: 300, 'reparation:essai': 360};
@@ -690,6 +709,7 @@ const ETAPES = {
 	corriger: [[/écrit/, 15], [/brouillon/, 40], [/monte la vidéo/, 58], [/vérifie la vidéo/, 85]],
 	controle: [[/relit la vidéo/, 30]],
 	choisir_accroche: [[/relit le texte/, 60], [/calcule le prix/, 88]],
+	polir_accroche: [[/^écrit$/, 10], [/fait juger les accroches/, 30], [/dessine/, 55], [/relit le texte/, 72], [/calcule le prix/, 90]],
 	// 2.99 : la bande-annonce (les noms vérifiés, les voix, puis les couvertures des 3 idées, comptées une à une plus bas)
 	bande_annonce: [[/cherche sur Internet|lit une page web/, 5], [/vérifie les noms/, 20], [/choisit des voix|écoute les voix|regarde les voix|crée une voix/, 40], [/dessine/, 60]],
 	images_reseaux: [[/dessine/, 10]],
@@ -1616,6 +1636,9 @@ const routes = {
 		if (d.source === 'pilote' || d.source === 'controleur') delete d.source;   // seuls Pilote et le contrôleur, côté serveur, signent ainsi
 		for (const k of ['id', 'statut', 'quand', 'reponse']) delete d[k];   // réservés à la demande elle-même
 		if (d.type === 'voix_gratuites') d.nombre = nombreVoix(d);
+		if (d.type === 'polir_accroche') { const e0 = lire(c), x = ideeAccroche(e0, d, voixPayee(c, e0.videos?.[d.video])); if (x.erreur) return envoyer(res, 400, JSON.stringify(x)); d.idee = x.idee; }
+		// 3.25 : pas de voix pendant que le début de la vidéo se réécrit (elle lirait l'ancien texte)
+		if (d.type === 'payer_voix' && reecritureEnCours(lire(c), d.video)) return envoyer(res, 409, JSON.stringify({erreur: 'Je réécris encore le début de cette vidéo : lance la voix dès que c’est fini.'}));
 		// 3.01 : créer 3 voix d'après sa description se paie : seulement avec son « Oui » au prix affiché, et sa clé ElevenLabs
 		if (d.type === 'dessiner_voix') {
 			d.description = String(d.description || '').replace(/\s+/g, ' ').trim().slice(0, 600);
@@ -1639,6 +1662,7 @@ const routes = {
 		if (d.type === 'payer_voix') d.modal = d.modal === true && Number(d.prix) === 0 && modalRelie();
 		const dem = modifier(c, (e) => { const x = {...d, id: nouvelId(), statut: attendre ? 'attente_moteur' : 'en_attente', quand: new Date().toISOString(), compte: c, ...(attendre ? {reponse: ATTENTE_MOTEUR} : {})}; e.demandes.push(x);
 			if (d.type === 'payer_voix' && e.videos?.[d.video]) e.videos[d.video].voix_modal = d.modal;
+			if (d.type === 'polir_accroche' && e.videos?.[d.video]) e.videos[d.video].idee_accroche = d.idee;
 			if (d.video && e.videos?.[d.video]) delete e.videos[d.video].arretee;   // 3.03 : il relance lui-même un travail sur cette vidéo
 			return x; });
 		if (attendre) { journal('moteur pas prêt : la demande attend', c, dem.id, dem.type); lancerReparation(); }
