@@ -11,7 +11,8 @@
  * s'essaie en réel et se valide avant la suivante (parcours du propriétaire).
  */
 import { z } from "zod";
-import { one } from "../../db";
+import { calendarReady } from "../parcours-medias";
+import { checkedAds, checkedArticles, looseFiles } from "../parcours-preuves";
 import { L } from "../../i18n-server";
 import { enqueue, pendingJob } from "../../jobs";
 import { aiActiveFor } from "../../ai/access";
@@ -30,13 +31,10 @@ import { clientTypesOf } from "../angles";
 import { project } from "./common";
 
 const closed = (what: string) => ({ ok: false as const, summary: L(`L'étape ${what} n'est pas encore ouverte dans le parcours.`, "This step is not open yet.") });
-const count = (sql: string, ...args: unknown[]) => one<{ n: number }>(sql, ...args)?.n ?? 0;
 
 // ------------------------------------------------------------------------------------------------ étape 10 : publicités
 
 type AdsArgs = { platforms: (typeof AD_PLATFORMS)[number][]; count?: number };
-/** Publicités créées depuis le lancement de l'étape (images qui ont passé le contrôle, non refusées par le client). */
-export const adsMade = (projectId: string, since: number) => count("SELECT COUNT(*) n FROM assets WHERE project_id=? AND role='ad' AND deleted_at IS NULL AND status!='rejected' AND created_at>=?", projectId, since);
 
 /** Autant de publicités que demandé (3 par défaut), mais jamais plus que de types de clients connus dans ses angles. */
 export const adsCount = (asked: number | undefined, clientTypes: number) => (clientTypes ? Math.min(asked ?? 3, clientTypes) : asked ?? 3);
@@ -62,20 +60,21 @@ const adsCreateTool: AgentTool<AdsArgs> = {
     const clientTypes = clientTypesOf(j);
     const platforms = [...new Set(a.platforms)], e = campaignEstimate(p, { count: adsCount(a.count, clientTypes.length), platforms });
     const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: "ads.v2", label: L("Publicités : idées, textes et créations (SINA)", "Ads: ideas, copy and creatives (SINA)"), payload: { projectId: p.id, costCapMicro: e.capMicro, request: { count: e.concepts, platforms, ...(clientTypes.length ? { clientTypes } : {}) } }, idempotencyKey: `syna:${ctx.runId}:ads:${e.concepts}:${platforms.join(",")}` });
-    updateJourney(ctx.conversationId, (x) => { x.ads = { jobId: job.id, platforms, count: e.concepts, at: Date.now() }; setStep(x, 10, "doing"); });
+    updateJourney(ctx.conversationId, (x) => { x.ads = { jobId: job.id, platforms, count: e.concepts, images: e.images, at: Date.now() }; setStep(x, 10, "doing"); });
     return { ok: true, jobs: [job.id], summary: L(`Création de ${e.concepts} publicité${e.concepts > 1 ? "s" : ""} lancée (${e.images} visuels, plusieurs minutes).`, "Creating the ads."), hint: "À la fin de la tâche : dis honnêtement combien de publicités ont passé le contrôle et lesquelles ont été refusées (avec la raison donnée) ; elles sont dans l'onglet Publicités. Puis le client valide (ads.validate)." };
   },
 };
 
 const adsValidateTool: AgentTool<{ skip?: boolean }> = {
   name: "ads.validate", module: "publicités", kind: "write", needsProject: true,
-  description: "Étape 10 : enregistre la VALIDATION DU CLIENT de ses publicités (jamais à sa place), quand au moins une publicité a passé le contrôle. skip: true = le client ne veut pas de publicités maintenant, ou son forfait ne les comprend pas : l'étape est passée, sans rien créer. Gratuit.",
+  description: "Étape 10 : enregistre la VALIDATION DU CLIENT de ses publicités (jamais à sa place), quand tous les visuels de sa campagne ont passé le contrôle. skip: true = le client ne veut pas de publicités maintenant, ou son forfait ne les comprend pas : l'étape est passée, sans rien créer. Gratuit.",
   args: z.object({ skip: z.boolean().optional() }).strict(),
   run: (ctx, a) => {
     const p = project(ctx), j = journeyOf(ctx.conversationId);
     if (!stepAvailable(j, 10)) return closed("des publicités");
-    if (a.skip) { updateJourney(ctx.conversationId, (x) => { setStep(x, 10, "skipped", L("sans publicités pour l'instant", "no ads for now")); }); return { ok: true, summary: L("Étape des publicités passée : rien n'a été créé. Prochaine étape : le calendrier de publication.", "Ads step skipped.") }; }
-    const made = j.ads ? adsMade(p.id, j.ads.at) : 0;
+    if (a.skip) { updateJourney(ctx.conversationId, (x) => { setStep(x, 10, "skipped", L("sans publicités pour l'instant", "no ads for now")); }); return { ok: true, summary: j.ads || j.films?.ad?.length ? L("Tu continues sans publicité. Les créations restent privées.", "Proceeding without ads. Your work stays private.") : L("Étape des publicités passée : rien n'a été créé. Prochaine étape : le calendrier de publication.", "Ads step skipped.") }; }
+    const made = checkedAds(p,ctx.conversationId,j).length;
+    if (!made && (j.ads || j.films?.ad?.length)) return { ok: false, summary: L("La campagne n’est pas encore complète. Vérifie les visuels de cette demande avant de valider.", "This campaign is incomplete. Check the requested visuals first.") };
     if (!made) return { ok: false, summary: L("Aucune publicité n'a encore passé le contrôle : rien à valider.", "No ad has passed the check yet.") };
     updateJourney(ctx.conversationId, (x) => setStep(x, 10, "done"));
     return { ok: true, summary: L(`Publicités validées (${made}). Prochaine étape : le calendrier de publication.`, "Ads validated."), changes: [{ module: "publicités", object: L("publicités de l'étape", "step ads"), summary: L(`${made} publicité(s) validée(s)`, `${made} ad(s) validated`), verified: true }] };
@@ -86,21 +85,27 @@ const adsValidateTool: AgentTool<{ skip?: boolean }> = {
 
 const calendarValidateTool: AgentTool<Record<string, never>> = {
   name: "calendar.validate", module: "calendrier", kind: "write", needsProject: true,
-  description: "Étape 11 : enregistre la VALIDATION DU CLIENT de son calendrier de publication (jamais à sa place), quand le calendrier existe (calendar.plan). Gratuit.",
+  description: "Étape 11 : enregistre la VALIDATION DU CLIENT de son calendrier de publication (jamais à sa place), quand le calendrier est rempli et ses médias disponibles (calendar.plan). Gratuit.",
   args: z.object({}).strict(),
   run: (ctx) => {
     const p = project(ctx), j = journeyOf(ctx.conversationId);
     if (!stepAvailable(j, 11)) return closed("du calendrier");
-    if (!readCalendar(p.id)) return { ok: false, summary: L("Aucun calendrier encore : il se prépare d'abord avec le client (calendar.plan).", "No calendar yet.") };
+    const cal = readCalendar(p.id);
+    if (!cal) return { ok: false, summary: L("Aucun calendrier encore : il se prépare d'abord avec le client (calendar.plan).", "No calendar yet.") };
+    if (cal.settings.includeAds && !j.outside && (j.ads || j.films?.ad?.length)) {
+      const expected = checkedAds(p, ctx.conversationId, j);
+      const placed = new Set(cal.entries.filter(e => e.kind === "publicite").flatMap(e => e.assetIds ?? []));
+      if (j.steps[10]?.status !== "done" || !expected.length || expected.some(id => !placed.has(id)))
+        return {ok:false, summary:L("Il manque des publicités validées de cette campagne dans le calendrier.", "Approved campaign ads are missing from the calendar.")};
+    }
+    if (!calendarReady(p,cal)) return {ok:false,summary:cal.missing ? L(`Il manque encore ${cal.missing} publication(s) dans le calendrier.`, `${cal.missing} posts are still missing.`) : L("Vérifie les dates, les publications et leurs médias avant de valider le calendrier.", "Check the dates, posts and media before approving the calendar.")};
     updateJourney(ctx.conversationId, (x) => setStep(x, 11, "done"));
-    return { ok: true, summary: L("Calendrier validé. Prochaine étape : deux articles de blog.", "Calendar validated."), changes: [{ module: "calendrier", object: L("calendrier de publication", "publishing calendar"), summary: L("validé par le client", "validated by the client"), verified: true }] };
+    return { ok: true, summary: L("Calendrier validé. Tu peux préparer des articles ou passer au rangement.", "Calendar approved. You can prepare articles or move on to organizing files."), changes: [{ module: "calendrier", object: L("calendrier de publication", "publishing calendar"), summary: L("validé par le client", "validated by the client"), verified: true }] };
   },
 };
 
 // ------------------------------------------------------------------------------------------- étape 12 : articles de blog
 
-/** Articles écrits depuis le début de l'étape (brouillons ou prêts). */
-export const articlesMade = (projectId: string, since: number) => count("SELECT COUNT(*) n FROM blog_articles WHERE project_id=? AND created_at>=?", projectId, since);
 const BLOG_ARTICLES = 2;
 
 /** Matière des sujets, sans IA : les sujets tirés des faits du projet, les angles choisis, et ce que disent les clients. */
@@ -148,12 +153,13 @@ const blogWriteTool: AgentTool<BlogArgs> = {
 
 const blogValidateTool: AgentTool<Record<string, never>> = {
   name: "blog.validate", module: "blog", kind: "write", needsProject: true,
-  description: "Étape 12 : enregistre la VALIDATION DU CLIENT de ses articles (jamais à sa place), quand au moins un article est écrit. Les articles restent en brouillon tant qu'il ne les publie pas lui-même. Gratuit.",
+  description: "Étape 12 : enregistre la VALIDATION DU CLIENT de ses articles (jamais à sa place), quand tous les articles demandés existent en brouillon ou sont prêts. Les articles restent en brouillon tant qu'il ne les publie pas lui-même. Gratuit.",
   args: z.object({}).strict(),
   run: (ctx) => {
     const p = project(ctx), j = journeyOf(ctx.conversationId);
     if (!stepAvailable(j, 12)) return closed("des articles");
-    const made = j.blog ? articlesMade(p.id, j.blog.at) : 0;
+    const made = checkedArticles(p,ctx.conversationId,j);
+    if (!made && j.blog?.jobs.length) return {ok:false,summary:L("Certains articles demandés manquent ou sont encore en cours.", "Some requested articles are still missing or in progress.")};
     if (!made) return { ok: false, summary: L("Aucun article n'est encore écrit : rien à valider.", "No article written yet.") };
     updateJourney(ctx.conversationId, (x) => setStep(x, 12, "done"));
     return { ok: true, summary: L(`Articles validés (${made}). Dernière étape : le rangement de tes fichiers.`, "Articles validated."), changes: [{ module: "blog", object: L("articles de l'étape", "step articles"), summary: L(`${made} article(s) validé(s)`, `${made} article(s) validated`), verified: true }] };
@@ -170,7 +176,7 @@ const filesTidyTool: AgentTool<Record<string, never>> = {
     const p = project(ctx), j = journeyOf(ctx.conversationId);
     if (!stepAvailable(j, 13)) return closed("du rangement");
     if (pendingJob(p.id, "files.classify")) return { ok: true, summary: L("Le rangement est déjà en cours.", "Sorting is already running.") };
-    const loose = count("SELECT COUNT(*) n FROM assets WHERE project_id=? AND deleted_at IS NULL AND folder_id IS NULL", p.id);
+    const loose = looseFiles(p.id);
     if (!loose) { updateJourney(ctx.conversationId, (x) => setStep(x, 13, "review")); return { ok: true, summary: L("Tous tes fichiers sont déjà rangés dans leurs dossiers.", "All your files are already sorted.") }; }
     const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: "files.classify", label: L("Rangement des fichiers (SINA)", "File sorting (SINA)"), payload: { projectId: p.id, localOnly: true, aiOff: true, costCapMicro: 0 } });
     updateJourney(ctx.conversationId, (x) => setStep(x, 13, "doing"));
@@ -185,8 +191,13 @@ const filesValidateTool: AgentTool<Record<string, never>> = {
   run: (ctx) => {
     const j = journeyOf(ctx.conversationId);
     if (!stepAvailable(j, 13)) return closed("du rangement");
+    const p = project(ctx);
+    if (pendingJob(p.id, "files.classify")) return {ok:false,summary:L("Le rangement est encore en cours.","File sorting is still running.")};
+    const loose = looseFiles(p.id);
+    if (loose) return {ok:false,summary:L(`Il reste ${loose} fichier(s) à ranger.`, `${loose} files still need sorting.`), hint:"Reprends le rangement avec files.tidy, sans frais."};
     updateJourney(ctx.conversationId, (x) => setStep(x, 13, "done"));
-    return { ok: true, summary: L("Rangement validé : le parcours de création est terminé.", "Sorting validated: the creation journey is complete."), changes: [{ module: "fichiers", object: L("rangement des fichiers", "file sorting"), summary: L("validé par le client", "validated by the client"), verified: true }] };
+    const complete=Object.values(journeyOf(ctx.conversationId).steps).every(s=>s.status==="done"||s.status==="skipped");
+    return { ok: true, summary: complete ? L("Rangement validé : le parcours de création est terminé.", "Sorting validated: the creation journey is complete.") : L("Fichiers rangés. D’autres étapes restent à valider.", "Files sorted. Other steps remain."), changes: [{ module: "fichiers", object: L("rangement des fichiers", "file sorting"), summary: L("validé par le client", "validated by the client"), verified: true }] };
   },
 };
 

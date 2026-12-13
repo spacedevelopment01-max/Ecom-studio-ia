@@ -261,6 +261,21 @@ describe("le plan des publications de Havane : relu avant d'être montré, sans 
     expect(sujet?.reference).toBe(a.id);
     expect(sujet?.subject).toMatchObject({ kind: "product", referenceAssetId: a.id });
     if (lu) expect(cleDePartage(productionPost(t.pid, duCabas[1].id))).toBe(cleDePartage(lu));
+    // La photo arrive après la première commande. Seul le portefeuille est chiffré et lancé.
+    expect(J.journeyOf(t.cid).posts!.created!.waitingGroups).toEqual([2]);
+    expect(await fr(() => getTool("posts.validate")!.run(ctx, {}))).toMatchObject({ ok: false, summary: expect.stringMatching(/photos des groupes 2/) });
+    const b = await saveAsset({ projectId: t.pid, userId: t.user.id, data: photo, name: "portefeuille.jpg", mime: "image/jpeg", role: "original", origin: "upload" });
+    createProduct(t.pid, { title: "Portefeuille", images: [{ assetId: b.id }] } as any);
+    expect(await fr(() => create.run(ctx, create.args.parse({ networks: ["tiktok"] })))).toMatchObject({ ok: false });
+    expect(await fr(() => create.estimate!(ctx, args))).toMatchObject({ label: expect.stringMatching(/^1 publication créée pour instagram, facebook \(1 image/) });
+    const reprise: any = await fr(() => create.run(ctx, args));
+    expect(reprise.ok, reprise.summary).toBe(true);
+    const fin = J.journeyOf(t.cid).posts!.created!;
+    expect(fin.waitingGroups).toBeUndefined();
+    expect(fin.previousJobs).toEqual(fait.jobs);
+    expect(new Set(fin.postIds).size).toBe(6);
+    expect(fin.postIds.slice(-2)).toEqual(json<any>(one<any>("SELECT payload FROM jobs WHERE id=?", fin.jobId).payload, {}).ids);
+    expect((await fr(() => create.run(ctx, args))).ok).toBe(false);
     setJsonSetting("sina.etapes_ouvertes", null);
   });
 

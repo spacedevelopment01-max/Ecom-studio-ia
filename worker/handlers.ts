@@ -508,7 +508,8 @@ export const handlers: Record<string, Handler> = {
     // Rangement gratuit, par règles locales : les noms sont conservés et aucun appel à l'IA n'est possible ici.
     return withAiDisabled("classement natif gratuit par règles locales, noms conservés", async () => {
     const folders = listFolders(projectId).filter((f) => f.system_key);
-    const loose = all<Asset>("SELECT * FROM assets WHERE project_id = ? AND user_id=? AND folder_id IS NULL AND deleted_at IS NULL LIMIT 60", projectId,p.userId);
+    // Le client peut avoir plusieurs centaines de déclinaisons. Ne pas s’arrêter à la 60e.
+    const loose = all<Pick<Asset,"id"|"name"|"kind"|"role">>("SELECT id,name,kind,role FROM assets WHERE project_id = ? AND user_id=? AND folder_id IS NULL AND deleted_at IS NULL", projectId,p.userId);
     if (!loose.length) return { moved: 0, mode: "local_rules" as const };
     const rules: [RegExp, string][] = [
       [/logo/, "brand.logos"],
@@ -529,11 +530,9 @@ export const handlers: Record<string, Handler> = {
     let moved = 0;
     for (const it of items) {
       const f = folders.find((x) => x.system_key === it.folder);
-      const a = loose.find((x) => x.id === it.id);
-      if (!f || !a) continue;
+      if (!f) continue;
       // Le classement déplace ; il ne renomme ni ne supprime jamais.
-      run("UPDATE assets SET folder_id = ? WHERE id = ?", f.id, a.id);
-      moved++;
+      moved += run("UPDATE assets SET folder_id = ? WHERE id = ? AND project_id=? AND user_id=? AND folder_id IS NULL AND deleted_at IS NULL", f.id, it.id, projectId, p.userId).changes;
     }
     return { moved, mode: "local_rules" as const };
     });

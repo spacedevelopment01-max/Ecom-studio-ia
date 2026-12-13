@@ -13,6 +13,7 @@ import { assertAdvertising } from "../../job-entitlements";
 import { L } from "../../i18n-server";
 import type { AgentTool } from "../types";
 import { project, short } from "./common";
+import { currentStep, journeyOf, setStep, stepReady, updateJourney } from "../journey";
 
 const filesTool: AgentTool<{ assetId?: string; kind?: "image" | "video" | "archive" | "document"; limit?: number }> = {
   name: "files.list", module: "fichiers", kind: "read", needsProject: true,
@@ -90,6 +91,15 @@ const montageTool: AgentTool<{ purpose: "ad" | "organic"; aspect: "9:16" | "16:9
     const v = saveVideoVersion(p.id, docKey, doc, { note: rhythm ? `montage SINA au rythme de la vidéo de référence (${rhythm.join(" / ")} s)` : "montage SINA" } as any);
     const read = latestVideo(p.id, docKey);
     const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: "video.v2.render", label: L("Vidéo : montage SINA", "Video: SINA edit"), payload: { projectId: p.id, docKey, expectedVersionId:v.id, request: { as: a.purpose === "ad" ? "ad" : "post" }, costCapMicro: 0 }, maxAttempts: 1 });
+    const step = a.purpose === "ad" ? 10 : 9;
+    if (read && stepReady(step) && currentStep(journeyOf(ctx.conversationId)) === step) {
+      updateJourney(ctx.conversationId, (j) => {
+        if (j.outside || currentStep(j) !== step) return;
+        const films = j.films ??= {};
+        films[a.purpose] = [...(films[a.purpose] ?? []), job.id];
+        setStep(j, step, "doing");
+      });
+    }
     const total = scenes.reduce((n, s) => n + s.durationS, 0);
     return { ok: !!read, summary: L(`Vidéo ${a.purpose === "ad" ? "publicitaire" : ""} enregistrée (${scenes.length} plans, ${total.toFixed(1)} s${rhythm ? ", rythme de la référence" : ""}) ; rendu MP4 lancé.`, `Video saved; render started.`), jobs: [job.id], data: { docKey, version: (v as any).version ?? (v as any).number, durations: scenes.map((s) => s.durationS) },
       changes: [{ module: "vidéos", object: docKey, summary: `${scenes.length} plans : ${scenes.map((s) => s.durationS).join(" / ")} s`, after: { docKey, durations: scenes.map((s) => s.durationS) }, verified: !!read }] };

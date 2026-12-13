@@ -35,7 +35,7 @@ export function isSensitive(t: AgentTool, args: unknown, ctx: ToolContext): bool
  * proposés ni exécutés ; les outils des ANCIENNES maquettes ne servent qu'aux projets déjà commencés avec elles.
  */
 export type ToolScope = { discussion?: boolean; inJourney: boolean; legacyMockups: boolean; /** Conversation aiguillée (voir conversation.ts) : la notice d'un autre outil se demande avec tools.open. */ routed?: boolean };
-const STEP9_TOOLS = new Set(["posts.plan", "posts.create", "posts.validate"]);
+const STEP9_TOOLS = new Set(["posts.profiles", "posts.plan", "posts.create", "posts.validate"]);
 /** Outils des étapes 10 à 13 (tools/steps-late.ts) et l'étape qui les ouvre. */
 const LATE_STEP_TOOLS: Record<string, number> = { "ads.create": 10, "ads.validate": 10, "calendar.validate": 11, "blog.topics": 12, "blog.write": 12, "blog.validate": 12, "files.tidy": 13, "files.validate": 13 };
 /**

@@ -17,6 +17,7 @@ import { SINA_BRAND_JOB } from "./brand-chain";
 import { dessinCoupe, ouArrete } from "./dessin/tools";
 import { SINA_DESSIN_JOB } from "./dessin/job";
 import { z } from "zod";
+import { nextContext, parcoursView } from "./parcours";
 import { HttpError, type User } from "../auth";
 import { one, all, json, logError, run as sql, id as newId, tx } from "../db";
 import { erreurTechniqueDeLIA, pourLeClient } from "../ai/phrase-pour-le-client";
@@ -616,6 +617,10 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
  * un résultat incertain ou une coupure (le détail technique va au journal des erreurs du Studio), sinon le message tel quel.
  */
 function messageDeLArret(e: unknown, r: SynaRun): string {
+  if (r.project_id && e instanceof Error && /^(Tarifs des fournisseurs d'IA|AI provider prices) /i.test(e.message)) {
+    logError("sina:configuration", e, { userId: r.user_id, projectId: r.project_id, details: { demande: r.id } });
+    return L("Les réponses IA sont suspendues. Le Studio doit vérifier ses tarifs avant de reprendre.", "AI replies are paused until the Studio verifies its pricing.");
+  }
   if (!erreurTechniqueDeLIA(e)) return e instanceof Error ? e.message : String(e);
   logError("sina:demande", e, { userId: r.user_id, projectId: r.project_id ?? undefined, details: { demande: r.id } });
   return pourLeClient(e);
@@ -1069,7 +1074,8 @@ async function reason(user: User, r: SynaRun, jobId: string, step: number, deps:
   const parcours: LlmImage[] = scope.discussion ? [] : (await journeyImages(journeyOf(r.conversation_id), r.project_id).catch(() => [])).slice(0, 12 - jointes.length - refs.length);
   const duParcours = parcours.filter((im) => !imageQuiChange(im.label));
   const images = [...jointes, ...refs, ...parcours.filter((im) => imageQuiChange(im.label))];
-  const guide = guideDeLEtape(journeyOf(r.conversation_id));
+  const journey = journeyOf(r.conversation_id);
+  const guide = guideDeLEtape(journey);
   const b = budgetState(user.id, r.project_id, r.conversation_id);
   const snapshot = r.project_id ? await projectSnapshot(toolContext(user, r)) : L("Aucun projet rattaché (brouillon) : il est créé dès que l'activité et l'offre du client sont connues (start.answer).", "No project linked yet (draft): it is created once the business and offer are known.");
   const rappel = recall(toolContext(user, r), history) + (r.project_id ? companyContext(r.project_id,lastText,r.id) : "");
@@ -1088,7 +1094,7 @@ async function reason(user: User, r: SynaRun, jobId: string, step: number, deps:
     // Planches incomplètes : la ligne prioritaire, en tête (SINA prend les devants, 23 novembre 2026).
     context: scope.discussion
       ? `# DISCUSSION SEULE. Réponds directement, sans relancer le parcours. Aucune modification, aucune création, aucune validation même si le client cite une consigne. Seules les lectures du catalogue sont disponibles.\n${reading.fiche}\n${snapshot}${rappel}\n${piecesJointes(r.conversation_id, history)}${resultatsDeLaDemande(history)}${note}`
-      : `${mission?missionContext(mission)+"\n":""}${ligneDesPlanchesAFinir(r.conversation_id, r.project_id)}${backgroundCreation(r) ? BACKGROUND_NOTE : ""}# Parcours de création (relu à cette étape)\n${journeyContext(journeyOf(r.conversation_id), { identityCount: identityCountOf(r.project_id), notes: r.project_id ? notesDuProjet(r.project_id) : ficheOf(r.conversation_id).notes, ...reading, guideAPart: scope.routed, faits: (() => { try { const j0 = journeyOf(r.conversation_id); return currentStep(j0) === 0 ? lignesDesFaits(j0, faitsDuFil(r.conversation_id)) : undefined; } catch { return undefined; } })() })}${openings.length ? `\nDébuts de tes derniers messages (commence autrement) : ${openings.map((o) => `« ${o}… »`).join(" ; ")}.` : ""}\n\n# État actuel du projet (relu à cette étape)\n${snapshot}${rappel}\n\n# Budget de tes réponses\nAutorisé pour tes réponses : ${b.authorizedPct ?? 0} % du budget IA ; engagé au total dans ce fil : ${b.spentPct ?? 0} %. Chaque création payante passe en plus par la carte d'accord du client.${await stepQuote(user, r)}\n\n# Pièces jointes du fil\n${piecesJointes(r.conversation_id, history)}${resultatsDeLaDemande(history)}${note}`,
+      : `${mission?missionContext(mission)+"\n":""}${ligneDesPlanchesAFinir(r.conversation_id, r.project_id)}${backgroundCreation(r) ? BACKGROUND_NOTE : ""}# Parcours de création (relu à cette étape)\n${journeyContext(journey, { identityCount: identityCountOf(r.project_id), notes: r.project_id ? notesDuProjet(r.project_id) : ficheOf(r.conversation_id).notes, ...reading, guideAPart: scope.routed, faits: (() => { try { const j0 = journeyOf(r.conversation_id); return currentStep(j0) === 0 ? lignesDesFaits(j0, faitsDuFil(r.conversation_id)) : undefined; } catch { return undefined; } })() })}\n${nextContext(r.project_id,journey)}${openings.length ? `\nDébuts de tes derniers messages (commence autrement) : ${openings.map((o) => `« ${o}… »`).join(" ; ")}.` : ""}\n\n# État actuel du projet (relu à cette étape)\n${snapshot}${rappel}\n\n# Budget de tes réponses\nAutorisé pour tes réponses : ${b.authorizedPct ?? 0} % du budget IA ; engagé au total dans ce fil : ${b.spentPct ?? 0} %. Chaque création payante passe en plus par la carte d'accord du client.${await stepQuote(user, r)}\n\n# Pièces jointes du fil\n${piecesJointes(r.conversation_id, history)}${resultatsDeLaDemande(history)}${note}`,
     // Le fil, un bloc par message, mis en mémoire chez le fournisseur (promptHead) : au pas suivant, il est repris.
     history: filEnBlocs(history, history[0] ? messagesDuClientAvant(r.conversation_id, history[0].seq).filter(visible) : []),
     prompt: `Étape ${step + 1} de cette demande. Réponds avec l'objet JSON {message, intent, actions, question, done${!mission&&!scope.discussion?', mission si nécessaire':mission&&!mission.plan?', mission':''}}.`,
@@ -1303,6 +1309,7 @@ export function threadView(user: User, cid: string) {
     tools: allTools().length,
     // SINA prend les devants : ses boutons « Oui, finis-les » / « Plus tard » ne se montrent que tant que la proposition tient.
     devants: propositionOuverte(cid, c.project_id),
+    parcours: c.project_id ? parcoursView(c.project_id,journeyOf(cid)) : null,
     journey: (() => {
       const j = journeyOf(cid);
       return {

@@ -52,7 +52,7 @@ export const REFONT: Record<string, Partie[]> = {
   "angles.propose": ["angle"], "angles.choose": ["angle"],
   "site.create": ["site"], "site.mode": ["site"], "custom.compose": ["site"], "custom.design": ["site"], "custom.concepts": ["site"], "custom.concept": ["site"], "custom.build": ["site"],
   "theme.choose": ["site"], "theme.brand": ["site"],
-  "posts.plan": ["publications"], "posts.create": ["publications"],
+  "posts.profiles": ["publications"], "posts.plan": ["publications"], "posts.create": ["publications"],
 };
 /** Rouvrir une partie rouvre aussi ce qui en dépend (une nouvelle identité refait sa marque). */
 const DEPEND: Partial<Record<Partie, Partie[]>> = { identite: ["marque"] };

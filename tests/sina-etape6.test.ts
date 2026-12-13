@@ -45,9 +45,9 @@ describe("SINA — étape 6 : un de nos thèmes", async () => {
     expect(J.currentStep(J.journeyOf(cid))).toBe(6);
     expect(modelFor(6)?.model).toBe(DEFAULT_MODELS.strong.model);
     // Lot 4 (16 novembre 2026) : une seule façon de faire le site. SINA le crée elle-même, en une fois (site.create) ;
-    // le client ne choisit ni thème, ni famille, ni concept, et ne lit jamais « maquette » ni « thème sur mesure ».
+    // le client compare les mises en page une fois le site créé, sans catalogue ni second achat.
     const ctx0 = J.journeyContext(J.journeyOf(cid));
-    expect(ctx0).toMatch(/Étape 6, LE SITE[^]*bon du premier coup[^]*ne choisit ni thème, ni famille, ni modèle, ni concept[^]*UNE carte d'accord[^]*site\.create[^]*HONNÊTEMENT[^]*EN CLIQUANT[^]*\[Élément désigné[^]*custom\.section[^]*custom\.edit[^]*custom\.choose/);
+    expect(ctx0).toMatch(/Étape 6, LE SITE[^]*bon du premier coup[^]*trois versions[^]*choisir lui-même A, B ou C[^]*brouillon modifiable, sans publication[^]*UNE carte d'accord[^]*site\.create[^]*HONNÊTEMENT[^]*EN CLIQUANT[^]*\[Élément désigné[^]*custom\.section[^]*custom\.edit[^]*custom\.choose/);
     expect(ctx0).not.toMatch(/theme\.propose|theme\.family|custom\.concepts|site\.mode|Un thème du Studio/);
     // Aucun exemple tiré d'un projet d'essai dans la consigne.
     expect(J.STEP_GUIDES[6]).not.toMatch(/\bthés?\b|infusion|toilett|\bsac\b|bougie|yoga/i);

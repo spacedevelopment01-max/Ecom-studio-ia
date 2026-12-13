@@ -10,6 +10,7 @@ import type { AgentTool, Change } from "../types";
 import { project, short } from "./common";
 import { all } from "../../db";
 import { journeyOf } from "../journey";
+import { checkedAds } from "../parcours-preuves";
 import { offrirLesPublicationsDeLaMarque } from "../publications-de-la-marque";
 import { CALENDAR_DAYS, calendarView, markDone, moveEntry, planCalendar, readCalendar, type Calendar, type CalendarRequest } from "../calendar";
 
@@ -40,9 +41,15 @@ const planTool: AgentTool<CalendarRequest> = {
     const p = project(ctx), before = readCalendar(p.id);
     // Les trois publications de sa marque finie ouvrent le calendrier, offertes (aucun appel payant) : sur ses réseaux.
     const j = (() => { try { return journeyOf(ctx.conversationId); } catch { return null; } })();
+    // Une reprise du planning n'ajoute pas les créations d'une campagne antérieure par accident.
+    const scoped = j && !j.outside && (j.ads || j.films?.ad?.length);
+    const includeAds = j && !j.outside && j.steps[10]?.status === "skipped" ? false : a.includeAds;
+    const campaign = scoped && includeAds ? new Set(checkedAds(p, ctx.conversationId, j)) : undefined;
+    if (campaign && (!campaign.size || j?.steps[10]?.status !== "done"))
+      return { ok: false, summary: L("Valide d’abord les publicités de cette campagne.", "Approve this campaign first.") };
     const known = all<{ network: string }>("SELECT DISTINCT network FROM posts WHERE project_id=? AND engine='v2'", p.id).map((r) => r.network);
     const marque = j ? offrirLesPublicationsDeLaMarque(p, ctx.user.id, j, a.networks?.length ? a.networks : [...new Set([...(j.posts?.created?.networks ?? []), ...known])]) : { added: [], kept: [], notes: [] as string[] };
-    const saved = planCalendar(p, a);
+    const saved = planCalendar(p, { ...a, includeAds }, undefined, campaign);
     const read = readCalendar(p.id);
     const ok = !!read && read.updatedAt === saved.updatedAt;
     const open = read?.entries.filter((e) => e.kind === "publication" && e.status === "a_publier") ?? [];

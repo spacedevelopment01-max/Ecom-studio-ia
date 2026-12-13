@@ -131,6 +131,7 @@ describe("SINA — étape 9 : le plan des publications, jugé avant toute image"
 
   it("plan gardé : le juge lit les trois groupes en entier, le plan arrive dans le parcours, l'étape passe « à valider »", async () => {
     const { cid, job } = await ready();
+    J.updateJourney(cid,x=>{x.profiles={revision:1,list:[{network:"instagram",audience:"Parents actifs",bio:"Soin du visage",formats:["image","reel"],topics:["Le geste du matin","Dans les coulisses de la marque"],perWeek:2}]};});
     const seen: Record<string, string[]> = { plan: [], judge: [] };
     let fixes = 0;
     P.postsPlanDeps.plan = async (prompt) => { seen.plan.push(prompt); return { groups: three() }; };
@@ -139,6 +140,8 @@ describe("SINA — étape 9 : le plan des publications, jugé avant toute image"
     const out: any = await fr(() => P.runPostsPlanJob(job()));
     expect(fixes).toBe(0);
     expect(seen.judge).toHaveLength(1);
+    expect(seen.plan[0]).toContain("Le geste du matin");
+    expect(seen.judge[0]).toContain("Dans les coulisses de la marque");
     expect(seen.plan[0]).toMatch(/ANGLES CHOISIS PAR LE CLIENT \(angleId exact\) :\n- generalist \(angle principal\) · « La pause qui t'appartient » · émotion : sérénité/);
     expect(seen.plan[0]).toMatch(/PERSONNES : aucune dans les photos/);
     // La stratège reçoit les modèles de publication du secteur du client (un sérum : soin de la peau), le juge ce qui
@@ -234,6 +237,7 @@ describe("SINA — étape 9 : le plan des publications, jugé avant toute image"
     expect(est.probableMicro).toBeGreaterThan(0);
     // Une image par format, pas par réseau (22 novembre 2026) : Instagram et Facebook, en 4:5, partagent la leur.
     expect(est.label).toMatch(/3 publications créées pour instagram, facebook \(3 images, la même pour les réseaux au même format\)/);
+    expect(await fr(() => create.estimate!(ctx, create.args.parse({ networks: ["instagram", "facebook", "linkedin"] })))).toMatchObject({ label: expect.stringMatching(/\(6 images, la même pour les réseaux au même format\)/) });
     const made: any = await fr(() => create.run(ctx, args));
     expect(made.ok, made.summary).toBe(true);
     const created = J.journeyOf(cid).posts!.created!;
@@ -254,7 +258,8 @@ describe("SINA — étape 9 : le plan des publications, jugé avant toute image"
     const { loadProject } = await import("@/lib/projects");
     const devis = estimateProduction(loadProject(p.id), created.postIds, { estimate: () => 100, probable: () => 60, aiActive: true }, { allowPaid: true, aiImages: 60 });
     expect([devis.paid, devis.free, devis.estimateMicro]).toEqual([3, 3, 180]);
-    expect(await fr(() => create.estimate!(ctx, create.args.parse({ networks: ["instagram", "facebook", "linkedin"] })))).toMatchObject({ label: expect.stringMatching(/\(6 images, la même pour les réseaux au même format\)/) });
+    // Après la création, aucun des groupes ne peut être facturé une nouvelle fois.
+    expect(await fr(() => create.estimate!(ctx, args))).toMatchObject({ maxMicro: 0, probableMicro: 0 });
     const autre = { id: "x", network: "instagram", format: "image", title: "t", caption: "c", pillar: null, objective: null, headline: "Titre", scheduled_at: null, group_id: "g" } as any;
     expect(cleDePartage(autre)).toBe(cleDePartage({ ...autre, network: "facebook", caption: "autre texte" }));
     expect(cleDePartage({ ...autre, headline: "Autre titre" })).not.toBe(cleDePartage(autre));

@@ -33,7 +33,8 @@ import type { AgentTool, CostEstimate, ToolContext } from "../types";
 import { project } from "../tools/common";
 import { clientImages, photothequeDe, photothequeDeLaPlanche, sectionSkeleton, type PhotoReprise, productSlotSection, COPY_REVIEW_CAP_MICRO, MAX_COPY_FIXES, MAX_PHOTO_FIXES, PHOTO_REVIEW_CAP_MICRO, runCustomBrandJob, SECTION_TEXT_CAP_MICRO, SITE_PLAN_CAP_MICRO, type CustomBrandPayload } from "./brand";
 import { galleryCheckMaxMicro } from "./gallery";
-import { installCustomTheme } from "./install";
+import { customThemeExport } from "./install";
+import { compatible } from "./pistes";
 import { LOOK_CAP_MICRO, LOOK_PAGES_MAX, LOOK_TYPICAL_MICRO } from "./looks";
 import { proposeMenu, validMenu } from "./menu";
 import { menuProducts } from "./render";
@@ -252,7 +253,7 @@ export class RefusInterne extends Error { readonly internal = true; }
 type CreateArgs = { consigne?: string; refaire?: boolean; relancer?: boolean };
 export const siteCreateTool: AgentTool<CreateArgs> = {
   name: "site.create", module: "site", kind: "generate", needsProject: true,
-  description: "Étape du site (PAYANT : un seul prix annoncé, un seul accord écrit du client) : tu CRÉES TOUT SON SITE en une fois, pour sa marque. Tu le conçois (le parcours du visiteur sur chaque page, les pièces qui conviennent à son métier, l'allure tirée de sa planche de marque : titres, boutons, cadres des photos, un signe pris sur son produit ou son métier), tu donnes sa fiche à chaque produit, tu calcules le menu, tu écris tous les textes dans l'angle qu'il a choisi, tu les relis, tu poses ses photos là où elles vont et tu crées celles qui manquent, puis tu regardes le résultat en image sur téléphone. Tâche de fond de 20 à 40 minutes : tu restes disponible pendant ce temps. À lancer quand la marque, l'angle et l'activité (produits ou prestations, coordonnées) sont validés. consigne : ce que le client a dit vouloir pour son site, avec ses mots. refaire:true seulement s'il demande de refaire tout le site (payant, même prix) : avant, demande-lui ce qui ne lui plaît pas dans son site actuel et note sa réponse (« ce qui ne plaisait pas dans le site ») ; le nouveau site s'écartera de l'actuel. Il ne choisit ni thème, ni famille, ni concept : tu ne lui montres jamais de modèle. relancer:true quand la création de son site s'est arrêtée en route (coupure, appel interrompu) et qu'il veut la relancer : elle reprend là où elle s'était arrêtée, avec sa consigne d'alors, et ce qui était fait n'est pas repayé (la carte affiche le prix de ce qui reste). Si ses envies ont changé depuis, lance plutôt une nouvelle création.",
+  description: "Étape du site (PAYANT : un seul prix annoncé, un seul accord écrit du client) : tu CRÉES TOUT SON SITE en une fois, pour sa marque. Tu le conçois (le parcours du visiteur sur chaque page, les pièces qui conviennent à son métier, l'allure tirée de sa planche de marque : titres, boutons, cadres des photos, un signe pris sur son produit ou son métier), tu donnes sa fiche à chaque produit, tu calcules le menu, tu écris tous les textes dans l'angle qu'il a choisi, tu les relis, tu poses ses photos là où elles vont et tu crées celles qui manquent, puis tu regardes le résultat en image sur téléphone. Tâche de fond de 20 à 40 minutes : tu restes disponible pendant ce temps. À lancer quand la marque, l'angle et l'activité (produits ou prestations, coordonnées) sont validés. consigne : ce que le client a dit vouloir pour son site, avec ses mots. refaire:true seulement s'il demande de refaire tout le site (payant, même prix) : avant, demande-lui ce qui ne lui plaît pas dans son site actuel et note sa réponse (« ce qui ne plaisait pas dans le site ») ; le nouveau site s'écartera de l'actuel. Pas de catalogue. Si les trois versions s’affichent, le client en garde une dans son projet avant de la valider. relancer:true quand la création de son site s'est arrêtée en route (coupure, appel interrompu) et qu'il veut la relancer : elle reprend là où elle s'était arrêtée, avec sa consigne d'alors, et ce qui était fait n'est pas repayé (la carte affiche le prix de ce qui reste). Si ses envies ont changé depuis, lance plutôt une nouvelle création.",
   args: z.object({ consigne: z.string().max(1500).optional(), refaire: z.boolean().optional(), relancer: z.boolean().optional() }).strict(),
   estimate: (ctx, a) => {
     if (a?.relancer) {
@@ -365,6 +366,9 @@ export async function runSinaSiteJob(ctx: JobContext) {
   const user = one<User>("SELECT * FROM users WHERE id=?", a.userId);
   if (!user) throw new UserFacingError(L("Compte introuvable.", "Account not found."));
   const tc: ToolContext = { user, projectId: p.id, conversationId: a.conversationId, runId: a.runId, attachment: () => null };
+  // Une reprise technique après l’écriture finale ne doit pas écraser le choix déjà fait.
+  const prior = journeyOf(a.conversationId).site;
+  if (prior?.jobId === ctx.job.id) return { pages: prior.report.pages, pret: prior.report.pret, aCompleter: prior.report.aCompleter.length, compteRendu: "dans le parcours (étape du site)" };
   const left = () => Math.max(0, a.capMicro - jobSpentMicro(ctx.job.id));
   const fail = (why: string): never => {
     try { updateJourney(a.conversationId, (x) => setStep(x, 6, "todo", why.slice(0, 200))); } catch { /* fil supprimé */ }
@@ -463,13 +467,15 @@ export async function runSinaSiteJob(ctx: JobContext) {
   });
   const tropProche = image.statut === "trop-proche";
 
-  // 5) Le site devient la version active du moteur des thèmes, si rien d'inventé ni d'exemple n'y reste, et s'il ne
-  //    ressemble pas trop à un autre site du Studio (sinon il n'est pas présenté comme fini).
+  // 5) Contrôler sans activer de version ni changer les fiches du catalogue avant le choix.
   ctx.progress(0.97, L("Dernières vérifications", "Final checks"));
   const install = tropProche
     ? { ok: false as const, blocking: [L("ton site ressemble encore trop à un site déjà fait par le Studio pour une autre marque : il n'est pas encore fini", "your site still looks too much like another Studio site: not finished yet")] }
-    : await ctx.step("site:install", async () => {
-      try { const r = installCustomTheme(p.id, { activate: true }); return r.ok ? { ok: true as const, notes: r.notes } : { ok: false as const, blocking: r.blocking }; }
+    : await ctx.step("site:preflight", async () => {
+      try {
+        const blocking = customThemeExport(p.id).problems.filter(x=>x.level==="bloquant").map(x=>x.text);
+        return blocking.length ? {ok:false as const, blocking} : {ok:true as const};
+      }
       catch (e) { return { ok: false as const, blocking: [(e as Error).message.slice(0, 200)] }; }
     });
   const t = loadCustomTheme(p.id)!;
@@ -494,7 +500,7 @@ export async function runSinaSiteJob(ctx: JobContext) {
     ...(sansPhoto.length ? { photosProduitsAImporter: lignePhotosAImporter(sansPhoto) } : {}),
     ...((): { photoDuClientADemander?: string } => { try { const l = lignephotoDuClient({ imagesDuClient: clientImages(p.id).length, posees: allSections(t).map((x) => x.s.id) }); return l ? { photoDuClientADemander: l } : {}; } catch { return {}; } })(),
   };
-  try { updateJourney(a.conversationId, (x) => { x.site = { report, at: Date.now() }; setStep(x, 6, "review", tropProche ? L("site monté, trop proche d'un autre site du Studio : pas encore fini", "site built, too close to another site") : L("site créé, à regarder avec le client", "site created")); }); } catch { /* fil supprimé */ }
+  try { updateJourney(a.conversationId, (x) => { x.site = { report, at: Date.now(), comparaison: !x.outside && compatible(t), jobId:ctx.job.id }; setStep(x, 6, "review", tropProche ? L("site monté, trop proche d'un autre site du Studio : pas encore fini", "site built, too close to another site") : L("site créé, à regarder avec le client", "site created")); }); } catch { /* fil supprimé */ }
   if (tropProche) notify(p.userId, p.id, L("Ton site est monté, pas encore fini", "Your site is built, not finished yet"), L("Il ressemble encore trop à un autre site du Studio : SINA t'explique dans la conversation.", "It still looks too much like another Studio site: SINA explains."), "warning");
   else notify(p.userId, p.id, L("Ton site est créé", "Your site is created"), L("SINA te le montre dans la conversation.", "SINA shows it in the conversation."), "success");
   // La tâche rend l'essentiel (son résultat est coupé dans le fil) ; le compte rendu entier est dans le parcours.

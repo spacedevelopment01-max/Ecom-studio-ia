@@ -1,14 +1,15 @@
 /**
  * SINA — étapes 10 à 13 (carte des spécialistes, lots 6 et 7) : publicités, calendrier, articles de blog, rangement.
  * Chaque étape est branchée sur le moteur du Studio qui existe déjà (ses spécialistes y sont) et reste FERMÉE tant que
- * le propriétaire ne l'a pas ouverte (réglage « sina.etapes_ouvertes »). Aucun appel d'IA : seules les tâches sont
- * mises en file, jamais exécutées.
+ * le propriétaire ne l'a pas ouverte (réglage « sina.etapes_ouvertes »). Aucun appel d’IA. Seule la tâche locale de rangement est exécutée.
  */
 import { afterEach, describe, expect, it } from "vitest";
 
 process.env.STUDIO_SYNA_AGENT = "1";
 
 describe("SINA — étapes 10 à 13 : publicités, calendrier, articles, rangement", async () => {
+  const { trackJob } = await import("@/lib/syna-agent/budget");
+  const { enqueue, getJob, JobContext, completeJob } = await import("@/lib/jobs");
   const { json, one, run } = await import("@/lib/db");
   const { runWithLang } = await import("@/lib/i18n-server");
   const { setJsonSetting, setSetting } = await import("@/lib/settings");
@@ -105,9 +106,17 @@ describe("SINA — étapes 10 à 13 : publicités, calendrier, articles, rangeme
       expect(J.journeyOf(cid).ads).toBeUndefined();
       J.updateJourney(cid, (x) => { x.ads = { jobId: "aucune", platforms: ["meta_feed"], count: 3, at: Date.now() - 1000 }; });
     }
-    // Une publicité qui a passé le contrôle (image rangée par le moteur) : le client peut valider.
+    // Une image du même projet et de la bonne date ne prouve pas la livraison de cette campagne.
     const png = await (await import("sharp")).default({ create: { width: 40, height: 50, channels: 3, background: "#888" } }).png().toBuffer();
-    await saveAsset({ projectId: p.id, userId: p.userId, data: png, name: "pub.png", mime: "image/png", role: "ad", origin: "generated" });
+    const ad = await saveAsset({ projectId: p.id, userId: p.userId, data: png, name: "pub.png", mime: "image/png", role: "ad", origin: "generated" });
+    expect(await call("ads.validate")).toMatchObject({ok:false});
+    const job=enqueue({userId:p.userId,projectId:p.id,type:"ads.v2",payload:{projectId:p.id}});
+    trackJob(cid,ctx.runId,job.id,"native");
+    J.updateJourney(cid,x=>{ x.ads={jobId:job.id,platforms:["meta_feed"],count:1,images:1,at:Date.now()};});
+    const delivery={state:"delivered",expected:1,delivered:1,assetIds:[ad.id]};
+    run("UPDATE jobs SET status='done',result=? WHERE id=?",JSON.stringify({partial:true,delivery}),job.id);
+    expect(await call("ads.validate")).toMatchObject({ok:false});
+    run("UPDATE jobs SET result=? WHERE id=?",JSON.stringify({delivery}),job.id);
     expect(await call("ads.validate")).toMatchObject({ ok: true, summary: expect.stringMatching(/Publicités validées \(1\)/) });
     expect(J.journeyOf(cid).steps[10]?.status).toBe("done");
   });
@@ -145,7 +154,16 @@ describe("SINA — étapes 10 à 13 : publicités, calendrier, articles, rangeme
     expect(second.ok, second.summary).toBe(true);
     run("UPDATE jobs SET status='done' WHERE id=?", second.jobs[0]);
     expect(await call("blog.write", { topic: "Un troisième sujet en trop" })).toMatchObject({ ok: false, summary: expect.stringMatching(/Les 2 articles de cette étape ont déjà été demandés/) });
+    expect((await call("blog.validate")).ok).toBe(false);
+    for(const job of [first.jobs[0],second.jobs[0]]){
+      const id="article-"+job;
+      trackJob(cid,ctx.runId,job,"native");
+      run("INSERT INTO blog_articles(id,project_id,user_id,body_html,created_at,updated_at) VALUES(?,?,?,'<p>Contenu de test</p>',?,?)",id,p.id,p.userId,Date.now(),Date.now());
+      run("UPDATE jobs SET result=? WHERE id=?",JSON.stringify({articleId:id}),job);
+      if(job===first.jobs[0])expect((await call("blog.validate")).ok).toBe(false);
+    }
     expect(J.journeyContext(J.journeyOf(cid))).toMatch(/Articles demandés \(2 sur 2\) : « Comment choisir son sérum » ; « Les erreurs à éviter avec un sérum »/);
+    expect((await call("blog.validate")).ok).toBe(true);
   });
 
   it("étape 13 : rangement gratuit et sans IA par la tâche du Studio, puis fin du parcours", async () => {
@@ -154,11 +172,23 @@ describe("SINA — étapes 10 à 13 : publicités, calendrier, articles, rangeme
     const png = await (await import("sharp")).default({ create: { width: 40, height: 40, channels: 3, background: "#777" } }).png().toBuffer();
     const loose = await saveAsset({ projectId: p.id, userId: p.userId, data: png, name: "sans-dossier.png", mime: "image/png", role: "social", origin: "generated" });
     run("UPDATE assets SET folder_id=NULL WHERE id=?", loose.id);
+    for (let i=0;i<62;i++) {
+      const file=await saveAsset({projectId:p.id,userId:p.userId,data:Buffer.from("Document "+i),mime:"text/plain",name:"fiche-"+i+".txt",origin:"generated"});
+      run("UPDATE assets SET folder_id=NULL WHERE id=?",file.id);
+    }
+    expect((await call("files.validate")).ok).toBe(false);
     const tidy = await call("files.tidy");
     expect(tidy.ok, tidy.summary).toBe(true);
     const job = one<any>("SELECT type,payload FROM jobs WHERE id=?", tidy.jobs[0]);
     expect(job.type).toBe("files.classify");
     expect(json<any>(job.payload, {})).toMatchObject({ projectId: p.id, localOnly: true, aiOff: true, costCapMicro: 0 });
+    const {handlers}=await import("../worker/handlers");
+    expect((await call("files.validate")).ok).toBe(false);
+    const result=await handlers["files.classify"](new JobContext(getJob(tidy.jobs[0])!));
+    expect(result).toMatchObject({mode:"local_rules",moved:63});
+    expect((await call("files.validate")).ok).toBe(false);
+    run("UPDATE jobs SET status='running' WHERE id=?",tidy.jobs[0]);
+    completeJob(tidy.jobs[0],result);
     expect(await call("files.validate")).toMatchObject({ ok: true, summary: expect.stringMatching(/le parcours de création est terminé/) });
     expect(J.journeyOf(cid).steps[13]?.status).toBe("done");
   });

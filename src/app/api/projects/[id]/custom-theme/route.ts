@@ -3,6 +3,8 @@
  * ?studio=1 ajoute la désignation d'un élément (le client pointe ce qu'il veut changer, SINA le reçoit).
  * Lecture seule : permise aussi pendant la construction avec SINA (mode chantier).
  */
+import { readPiste } from "@/lib/syna-agent/custom-theme/pistes";
+import { journeyOfProject } from "@/lib/syna-agent/construction";
 import crypto from "node:crypto";
 import { HttpError, ownedProject, requireUser } from "@/lib/auth";
 import { handle } from "@/lib/http";
@@ -24,8 +26,15 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
   const q = new URL(req.url).searchParams;
   // Concept proposé (A ou B) : l'accueil et la page qui vend, avant le choix du client (lecture seule).
   const concept = q.get("concept");
-  const t = concept === "A" || concept === "B" ? loadConcepts(id)?.[concept]?.theme ?? null : loadCustomTheme(id);
+  const piste = q.get("piste");
+  let t = concept === "A" || concept === "B" ? loadConcepts(id)?.[concept]?.theme ?? null : loadCustomTheme(id);
   if (!t) throw new HttpError(404, L("Aucun thème sur mesure pour ce projet.", "No custom theme for this project."));
+  if (piste !== null) {
+    const j = journeyOfProject(id);
+    if (!j || concept || q.has("builder") || q.has("catalog") || q.has("studio"))
+      throw new HttpError(400, L("Aperçu indisponible.", "Preview unavailable."));
+    t = readPiste(id, j, q.get("ticket"), piste);
+  }
   const nonce = crypto.randomBytes(12).toString("base64");
   // ?builder=1 : atelier du thème, le client monte lui-même toutes ses pages avec toutes les sections (gratuit, rien d'enregistré).
   const builder = q.get("builder") === "1" && !concept ? builderTheme(t, { fashion: /mode|v[êe]tement|chaussure|bijou/i.test(`${p.product?.category ?? ""} ${p.product?.name ?? ""}`), productPhotos: listProducts(id).flatMap((pr) => (pr.data.images ?? []).slice(0, 1).map((im) => `/api/files/${im.assetId}`)) }) : null;

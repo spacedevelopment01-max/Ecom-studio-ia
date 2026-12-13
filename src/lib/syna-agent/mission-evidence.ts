@@ -1,11 +1,12 @@
 /** Les preuves viennent des écritures relues et des livraisons du worker. Un lancement et un résultat partiel ne suffisent jamais. */
-import fs from "node:fs";
+import { asset, calendarReady } from "./parcours-medias";
+import { loadProject } from "../projects";
 import { one, json } from "../db";
 import { loadGalleries } from "../products/gallery-store";
 import { isAutoUsable } from "../quality/usable";
 import { strategyContentVisible } from "../marketing-strategy/visibility";
 import { getAsset } from "../library";
-import { storagePath } from "../storage";
+
 import { L } from "../i18n-server";
 import { getJob } from "../jobs";
 import { journeyOf, planchesMontrees } from "./journey";
@@ -20,41 +21,36 @@ const incomplete = (): Proof => ({
 });
 const missing = (): Proof => ({
   ok: false,
-  note: L("Je ne retrouve pas le résultat attendu dans ce projet.", "I cannot find the expected result in this project."),
+  note: L(
+    "Je ne retrouve pas le résultat attendu dans ce projet.",
+    "I cannot find the expected result in this project.",
+  ),
 });
-function asset(r: SynaRun, id: unknown, kind?: string) {
-  if (typeof id !== "string") return false;
-  const a = getAsset(id);
-  if (
-    !a ||
-    !strategyContentVisible(r.project_id!, "asset", id) ||
-    a.deleted_at != null ||
-    a.project_id !== r.project_id ||
-    a.user_id !== r.user_id ||
-    a.status === "rejected" ||
-    (kind && a.kind !== kind)
-  )
-    return false;
-  try {
-    const file = fs.statSync(storagePath(a.storage_key));
-    return file.isFile() && file.size > 0 && file.size === a.size;
-  } catch {
-    return false;
-  }
-}
-function projectProof(r: SynaRun, tool: string): Proof {
+type RunRef = Pick<SynaRun, "project_id" | "user_id" | "id" | "conversation_id">;
+function projectProof(r: RunRef, tool: string): Proof {
   const j = journeyOf(r.conversation_id);
   switch (tool) {
     case "files.tidy":
-      return { ok: !one("SELECT 1 FROM assets WHERE project_id=? AND deleted_at IS NULL AND folder_id IS NULL", r.project_id) };
+      return {
+        ok: !one("SELECT 1 FROM assets WHERE project_id=? AND deleted_at IS NULL AND folder_id IS NULL", r.project_id),
+      };
     case "identity.propose":
-      return { ok: !!j.identities && j.identities.list.length > 0 && planchesMontrees(j).length === j.identities.list.length };
+      return {
+        ok: !!j.identities && j.identities.list.length > 0 && planchesMontrees(j).length === j.identities.list.length,
+      };
     case "angles.propose":
       return { ok: !!j.angles?.list.length };
     case "posts.plan":
       return { ok: !!j.posts?.groups.length && !j.posts.nonRelu?.length };
     case "site.create":
-      return { ok: !!j.site?.report.pages.length && !!loadCustomTheme(r.project_id!)?.pages.length };
+      return {
+        ok: !!j.site?.report.pages.length && !!loadCustomTheme(r.project_id!)?.pages.length,
+        review: true,
+        note: L(
+          "Site à relire avec le client. Aucune mise en ligne.",
+          "Website awaiting client review. Nothing published.",
+        ),
+      };
     default:
       return missing();
   }
@@ -68,6 +64,12 @@ export function localResult(
   if (!v.changes?.length || !v.changes.every((c) => c.verified === true)) return projectProof(r, v.tool);
   const d = v.data as any;
   switch (v.tool) {
+    case "posts.profiles": {
+      const current = journeyOf(r.conversation_id).profiles;
+      return {
+        ok: !!current && current.revision === d?.revision && JSON.stringify(current.list) === JSON.stringify(d.list),
+      };
+    }
     case "posts.draft": {
       const row = one<{ caption: string; title: string; media: string }>(
         "SELECT title,caption,media FROM posts WHERE project_id=? AND id=? AND status!='cancelled'",
@@ -95,7 +97,7 @@ export function localResult(
             `${cal.missing} posts are still missing from the calendar.`,
           ),
         };
-      return { ok: cal.entries.length > 0 };
+      return calendarReady(loadProject(r.project_id!), cal) ? { ok: true } : incomplete();
     }
     case "studio.render":
     case "export.site":
@@ -152,7 +154,7 @@ const jobs: Record<string, string[]> = {
   "site.dessiner": ["syna.dessin"],
   "gallery.create": ["syna.product.gallery"],
 };
-export function delivered(r: SynaRun, tool: string, ids: string[]): Proof {
+export function delivered(r: RunRef, tool: string, ids: string[]): Proof {
   const assets: string[] = [];
   if (!ids.length) return missing();
   for (const id of ids) {
@@ -173,7 +175,10 @@ export function delivered(r: SynaRun, tool: string, ids: string[]): Proof {
     if (j.status !== "done")
       return {
         ok: false,
-        note: L("La tâche s’est arrêtée. Aucune relance payante automatique.", "Task stopped. No automatic paid retry."),
+        note: L(
+          "La tâche s’est arrêtée. Aucune relance payante automatique.",
+          "Task stopped. No automatic paid retry.",
+        ),
       };
     const result = json<any>(j.result, null),
       payload = json<any>(j.payload, {});
@@ -228,18 +233,27 @@ export function delivered(r: SynaRun, tool: string, ids: string[]): Proof {
             "File available. Approve it in the library before reuse.",
           ),
         };
+    } else if (j.type === "syna.site") {
+      const site = journeyOf(r.conversation_id).site;
+      if (site?.jobId !== id) return missing();
+      return projectProof(r, tool);
     } else if (j.type === "social.v2.produce") {
       const plan = journeyOf(r.conversation_id).posts;
       if (
         !plan?.created ||
-        plan.created.jobId !== id ||
+        (plan.created.jobId !== id && !plan.created.previousJobs?.includes(id)) ||
         !payload.ids?.length ||
         !payload.ids.every((pid: string) => {
           if (!strategyContentVisible(r.project_id!, "post", pid)) return false;
-          const post = one("SELECT media FROM posts WHERE project_id=? AND id=? AND status!='cancelled'", r.project_id, pid);
+          const post = one(
+            "SELECT media FROM posts WHERE project_id=? AND id=? AND status!='cancelled'",
+            r.project_id,
+            pid,
+          );
           const media = json<string[]>(post?.media, []);
           return (
-            media.length && media.every((x) => asset(r, x) && isAutoUsable(getAsset(x)!) && getAsset(x)?.status !== "review")
+            media.length &&
+            media.every((x) => asset(r, x) && isAutoUsable(getAsset(x)!) && getAsset(x)?.status !== "review")
           );
         })
       )
@@ -264,7 +278,11 @@ export function delivered(r: SynaRun, tool: string, ids: string[]): Proof {
       )
         return missing();
     } else if (j.type === "syna.dessin") {
-      if (result.etape !== "dessins" || !result.dessins?.length || !result.dessins.every((id: string) => asset(r, id, "image")))
+      if (
+        result.etape !== "dessins" ||
+        !result.dessins?.length ||
+        !result.dessins.every((id: string) => asset(r, id, "image"))
+      )
         return incomplete();
       return {
         ok: true,
@@ -276,9 +294,14 @@ export function delivered(r: SynaRun, tool: string, ids: string[]): Proof {
       const count = payload.images?.length;
       if (!count || result.posees !== count || result.aRevoir?.length) return incomplete();
       const recent = loadGalleries(r.project_id!)[payload.productId]?.images.slice(-count);
-      if (!recent || recent.length !== count || !recent.every((x) => x.ok && asset(r, x.assetId, "image"))) return incomplete();
+      if (!recent || recent.length !== count || !recent.every((x) => x.ok && asset(r, x.assetId, "image")))
+        return incomplete();
       assets.push(...recent.map((x) => x.assetId));
-    } else if (!projectProof(r, tool).ok) return missing();
+    } else {
+      const result = projectProof(r, tool);
+      if (!result.ok) return missing();
+      if (result.review) return result;
+    }
   }
   return { ok: true, assets };
 }

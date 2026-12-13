@@ -29,6 +29,8 @@ import { assetUrl, getAsset } from "../library";
 import { planOfProject } from "../plan-gates";
 import { PLANS } from "../plans";
 import { strategyVisibilitySql } from "../marketing-strategy/visibility";
+import { latestVideo } from "../video-v2/store";
+import { isAutoUsable } from "../quality/usable";
 import { latestDoc } from "../ad-doc/store";
 import { atZoned, DEFAULT_SLOTS, publishingDates } from "../social-v2/planner";
 import { frequencyWarnings, PLATFORM_SPECS, PLATFORMS, platformSpec, type Platform } from "../social-v2/platforms";
@@ -68,6 +70,10 @@ export type CalendarEntry = {
   mode: EntryMode;
   /** Publicité : documents (un par format). */
   docs?: string[];
+  /** Fichiers au moment du placement. Les anciens calendriers ne portaient pas ces références. */
+  assetIds?: string[];
+  /** Fichier publicitaire approuvé au moment du choix, jamais un substitut plus récent. */
+  videoId?: string;
   /** Publication : état d'origine de la ligne `posts`, rendu si le client décoche ou si la case disparaît. */
   prev?: { status: string; scheduledAt: number | null };
   movedByClient?: boolean;
@@ -99,7 +105,7 @@ const validYmd = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T
 
 type PostRow = { id: string; network: string; format: string; status: string; scheduled_at: number | null; media: string; brief: string; pillar: string | null; group_id: string | null; created_at: number };
 export type SourceUnit = { unit: string; topic: string | null; posts: PostRow[]; assets: string[] };
-export type AdUnit = { unit: string; docs: string[]; network: string; formats: string[]; assets: string[] };
+export type AdUnit = { unit: string; videoId?:string; docs: string[]; network: string; formats: string[]; assets: string[] };
 
 /**
  * Publications prêtes (médias présents, moteur V2, visibles pour l'angle choisi, jamais programmées pour un envoi
@@ -149,6 +155,16 @@ export function adSources(p: Project): AdUnit[] {
     u.assets.push(a.id);
     units.set(key, u);
   }
+  // Seul le dernier montage explicitement publicitaire, rendu et approuvé, peut entrer au calendrier.
+  const films=all<{doc_key:string}>(`SELECT doc_key FROM video_documents WHERE project_id=? AND rendered_asset_id IS NOT NULL AND ${strategyVisibilitySql(p.id,"video","video_documents.id")} GROUP BY doc_key ORDER BY MAX(created_at) DESC`,p.id);
+  for (const {doc_key} of films){
+    const v=latestVideo(p.id,doc_key);
+    if(v?.doc?.meta?.intent!=="video_ad" || !v.version.renderedAssetId)continue;
+    const a=getAsset(v.version.renderedAssetId);
+    if(!a||a.user_id!==p.userId||a.project_id!==p.id||a.kind!=="video"||a.mime!=="video/mp4"||a.status!=="approved"||!isAutoUsable(a))continue;
+    const key="film:"+doc_key;
+    units.set(key,{unit:key,videoId:a.id,docs:[],network:v.doc.platform,formats:[v.doc.aspect],assets:[a.id]});
+  }
   return [...units.values()];
 }
 
@@ -185,7 +201,7 @@ export function slotTimes(perDay: number, wanted?: string[]): string[] {
  * par réseau au plus la limite connue de la plateforme. Les publicités sont réparties sur la période, une par jour au
  * plus, à la première heure du jour.
  */
-export function buildCalendar(p: Project, req: CalendarRequest, previous: Calendar | null = readCalendar(p.id), at = now()): Calendar {
+export function buildCalendar(p: Project, req: CalendarRequest, previous: Calendar | null = readCalendar(p.id), at = now(), campaign?: ReadonlySet<string>): Calendar {
   const plan = planOfProject(p.id);
   if (!plan) throw new HttpError(402, L("Ce projet n'a pas de forfait actif.", "This project has no active plan."), "plan_required");
   const rights = PLANS[plan];
@@ -248,24 +264,26 @@ export function buildCalendar(p: Project, req: CalendarRequest, previous: Calend
     const u = units[k];
     if (!u) { missing++; continue; }
     k++;
+    const beforeSlot = entries.length;
     for (const post of u.posts) {
       const key = `${s.ymd}|${post.network}`;
       const set = onDay.get(key) ?? new Set<string>();
       if (!set.has(u.unit) && set.size >= cap(post.network)) { capped.add(platformSpec(post.network).label); continue; }
       onDay.set(key, set.add(u.unit));
       const id = `pub:${post.id}`;
-      entries.push({ id, kind: "publication", ref: post.id, unit: u.unit, ymd: s.ymd, time: s.time, at: s.at, network: post.network, format: post.format, status: "a_publier", doneAt: null, mode: "manuel", prev: prevOf.get(id) ?? { status: post.status, scheduledAt: post.scheduled_at } });
+      entries.push({ id, kind: "publication", ref: post.id, unit: u.unit, ymd: s.ymd, time: s.time, at: s.at, network: post.network, format: post.format, assetIds: json<string[]>(post.media, []), status: "a_publier", doneAt: null, mode: "manuel", prev: prevOf.get(id) ?? { status: post.status, scheduledAt: post.scheduled_at } });
     }
+    if (beforeSlot === entries.length) missing++;
   }
   const leftover = Math.max(0, units.length - k);
 
   if (settings.includeAds) {
-    const ads = adSources(p).filter((a) => !keptRefs.has(a.unit));
+    const ads = adSources(p).filter((a) => !keptRefs.has(a.unit) && (!campaign || a.assets.every(id => campaign.has(id))));
     const days = [...new Set(slots.map((s) => s.ymd))];
     ads.slice(0, days.length).forEach((a, i) => {
       const ymd = days[Math.floor((i * days.length) / Math.max(1, Math.min(ads.length, days.length)))];
       const t = times.find((x) => atZoned(ymd, x, tz) > at) ?? times[0];
-      entries.push({ id: `ad:${a.unit}`, kind: "publicite", ref: a.unit, unit: `ad:${a.unit}`, ymd, time: t, at: atZoned(ymd, t, tz), network: a.network, format: a.formats.join(" · "), status: "a_publier", doneAt: null, mode: "manuel", docs: a.docs });
+      entries.push({ id: `ad:${a.unit}`, kind: "publicite", ref: a.unit, unit: `ad:${a.unit}`, ymd, time: t, at: atZoned(ymd, t, tz), network: a.network, format: a.formats.join(" · "), status: "a_publier", doneAt: null, mode: "manuel", docs: a.docs, assetIds: a.assets, ...(a.videoId?{videoId:a.videoId}:{}) });
     });
     if (ads.length > days.length) warnings.push(L(`${ads.length - days.length} publicité(s) ne tiennent pas dans ce calendrier (une par jour au plus).`, `${ads.length - days.length} ad(s) do not fit in this calendar (one per day at most).`));
   }
@@ -304,9 +322,9 @@ export function saveCalendar(p: Project, cal: Calendar, previous: Calendar | nul
   });
 }
 
-export function planCalendar(p: Project, req: CalendarRequest, at = now()): Calendar {
+export function planCalendar(p: Project, req: CalendarRequest, at = now(), campaign?: ReadonlySet<string>): Calendar {
   const previous = readCalendar(p.id);
-  return saveCalendar(p, buildCalendar(p, req, previous, at), previous);
+  return saveCalendar(p, buildCalendar(p, req, previous, at, campaign), previous);
 }
 
 /* ---------- Actions du client ---------- */
@@ -438,23 +456,37 @@ function filesOf(e: CalendarEntry, assetIds: string[], projectId: string): ItemF
   return list.map((a, i) => ({ assetId: a.id, fileName: fileNameFor(e, a, i, list.length), kind: a.kind, href: assetUrl(a, { download: true }), thumb: assetUrl(a, { thumb: true }) }));
 }
 
+export function sameMedia(e: CalendarEntry, ids: string[]) {
+  return !e.assetIds || (e.assetIds.length === ids.length && e.assetIds.every((id, i) => ids[i] === id));
+}
+
 function itemOf(p: Project, cal: Calendar, e: CalendarEntry, at: number): ItemView {
   const base = { entryId: e.id, kind: e.kind, ymd: e.ymd, time: e.time, network: e.network, networkLabel: networkLabel(e.network), format: e.format, mode: e.mode };
   const status = (found: boolean) => (!found ? "introuvable" : e.status === "publie" ? "publie" : e.at < at ? "en_retard" : "a_publier") as ItemView["status"];
   const text = (s: string) => (cal.settings.emojis ? s.trim() : stripEmojis(s));
   if (e.kind === "publication") {
     const r = one<{ title: string; caption: string; hashtags: string; media: string; format: string }>("SELECT title, caption, hashtags, media, format FROM posts WHERE id=? AND project_id=?", e.ref, p.id);
-    const st = status(!!r);
+    const media = json<string[]>(r?.media, []);
+    const files = r && sameMedia(e, media) ? filesOf(e, media, p.id) : [];
+    const st = status(!!r && !!media.length && files.length === media.length);
     const caption = text(r?.caption ?? "");
     const tags = hashtagList(r?.hashtags ?? "");
     const missingTags = tags.filter((t) => !caption.toLowerCase().includes(t.toLowerCase()));
-    return { ...base, format: r?.format ?? e.format, action: L(`Publier sur ${base.networkLabel}`, `Post on ${base.networkLabel}`), title: text(r?.title ?? ""), copyText: missingTags.length ? `${caption}\n\n${missingTags.join(" ")}` : caption, hashtags: tags, files: r ? filesOf(e, json<string[]>(r.media, []), p.id) : [], status: st, statusLabel: STATUS_LABEL()[st] };
+    return { ...base, format: r?.format ?? e.format, action: L(`Publier sur ${base.networkLabel}`, `Post on ${base.networkLabel}`), title: text(r?.title ?? ""), copyText: missingTags.length ? `${caption}\n\n${missingTags.join(" ")}` : caption, hashtags: tags, files: st === "introuvable" ? [] : files, status: st, statusLabel: STATUS_LABEL()[st] };
+  }
+  if(e.videoId){
+    const a=getAsset(e.videoId);
+    const files=a&&a.user_id===p.userId&&a.project_id===p.id&&a.kind==="video"&&a.status==="approved"&&isAutoUsable(a)?filesOf(e,[a.id],p.id):[];
+    const st=status(files.length>0);
+    return {...base,action:L("Lancer la vidéo dans ton gestionnaire de publicités","Launch the video in your ads manager"),title:L("Publicité vidéo","Video ad"),copyText:"",hashtags:[],files,status:st,statusLabel:STATUS_LABEL()[st]};
   }
   const docs = (e.docs ?? []).map((k) => latestDoc(p.id, k)).filter((d): d is NonNullable<typeof d> => !!d);
-  const st = status(docs.length > 0);
+  const assets = docs.map(d => d.version.renderedAssetId!).filter(Boolean);
+  const files = sameMedia(e, assets) ? filesOf(e, assets, p.id) : [];
+  const st = status(files.length > 0 && files.length === e.docs?.length);
   const layers = docs[0]?.doc.layers.filter((x: any) => x.kind === "text" && x.visible !== false && ["title", "subtitle", "body", "cta"].includes(x.role)) ?? [];
   const title = String((layers.find((x: any) => x.role === "title") as any)?.text ?? "");
-  return { ...base, action: L("Lancer la publicité dans ton gestionnaire de publicités", "Launch the ad in your ads manager"), title: text(title), copyText: text(layers.map((x: any) => String(x.text ?? "")).filter(Boolean).join("\n")), hashtags: [], files: filesOf(e, docs.map((d) => d.version.renderedAssetId!).filter(Boolean), p.id), status: st, statusLabel: STATUS_LABEL()[st] };
+  return { ...base, action: L("Lancer la publicité dans ton gestionnaire de publicités", "Launch the ad in your ads manager"), title: text(title), copyText: text(layers.map((x: any) => String(x.text ?? "")).filter(Boolean).join("\n")), hashtags: [], files: st === "introuvable" ? [] : files, status: st, statusLabel: STATUS_LABEL()[st] };
 }
 
 const dayLabel = (ymd: string) => {

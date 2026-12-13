@@ -11,6 +11,9 @@ import { BrandBoards, type BoardSet } from "./brand-boards";
 import type { ThemeDemoStatus } from "@/lib/theme/theme-demos";
 import type { DirectionCard } from "@/lib/theme/directions";
 import { useT } from "../i18n";
+import { SinaParcours } from "./sina-parcours";
+import type { ParcoursView } from "@/lib/syna-agent/parcours";
+import type { ParcoursDecision } from "@/lib/syna-agent/parcours-actions";
 import type { MissionView } from "@/lib/syna-agent/mission";
 import type { Initiative } from "@/lib/syna-agent/initiatives";
 import { MissionCard, InitiativeCard } from "./sina-mission";
@@ -25,6 +28,7 @@ import { basculer, messageDuChoix, messageDuChoixAvecPhrases, type PhraseSurLaCa
 type Msg = { id: string; seq: number; role: "user" | "assistant" | "tool" | "event"; runId: string | null; content: any; createdAt: number };
 type View = {
   mission?: MissionView | null;
+  parcours?: ParcoursView | null;
   initiative?: Initiative;
   conversationId: string; projectId: string | null; messages: Msg[];
   run: { id: string; status: string; step: number; pending: any; error: string | null } | null;
@@ -650,6 +654,17 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
   }, [v, working, background, project, router, projectId]);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [v?.messages.length]);
 
+  async function parcoursAction(body: ParcoursDecision) {
+    if (!v || !projectId || projectId!==v.projectId || discussion || busy || working || background || v.run?.pending) return;
+    setBusy(true); setError("");
+    try {
+      setV(await api<View>(`/api/syna/${v.conversationId}/parcours`, {body}));
+      router.refresh();
+    } catch (e: any) {
+      setError(e.message);
+      await load().catch(()=>undefined);
+    } finally {setBusy(false);}
+  }
   async function missionAction(action:"resume"|"preview"|"hide",answer?:string) {
     if(!v||busy||action==="resume"&&discussion)return;
     const body=action==="resume"
@@ -762,8 +777,8 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
                 {tm.id === lastPosts && v.journey?.posts && <PostsPlanCard plan={v.journey.posts} />}
                 {tm.id === lastAngles && v.journey?.angles && <AngleCards angles={v.journey.angles} busy={busy || working} onChoose={(title) => send(t(`Je choisis l'angle « ${title} ».`, `I choose the angle "${title}".`))} />}
                 {tm.id === lastCopy && v.journey?.siteCopy && <CopyCard pages={v.journey.siteCopy.pages} />}
-                {tm.id === lastCustom && v.projectId && <CustomThemeCard card={tm.content.data.customTheme} busy={busy || working} onSend={(text) => send(text)} />}
-                {tm.id === lastSite && !lastCustomAfter(v.messages, lastSite, lastCustom) && v.projectId && <SiteCard projectId={v.projectId} busy={busy || working} onSend={(text) => send(text)} />}
+                {tm.id === lastCustom && v.projectId && !(projectId && v.parcours?.comparison) && <CustomThemeCard card={tm.content.data.customTheme} busy={busy || working} onSend={(text) => send(text)} />}
+                {tm.id === lastSite && !lastCustomAfter(v.messages, lastSite, lastCustom) && v.projectId && !(projectId && v.parcours?.comparison) && <SiteCard projectId={v.projectId} busy={busy || working} onSend={(text) => send(text)} />}
                 {tm.id === lastConcepts && v.projectId && <ConceptCards concepts={tm.content.data.concepts} busy={busy || working} onChoose={(k) => send(t(`Je choisis le concept ${k}.`, `I choose concept ${k}.`))} />}
                 {tm.id === lastFamilies && v.journey?.families && v.projectId && <FamilyCards families={v.journey.families} busy={busy || working} onChoose={(title) => send(t(`Je préfère la famille ${title}.`, `I prefer the ${title} family.`))} />}
                 {tm.id === lastEsquisses && v.journey?.esquisses && <EsquissesCards esquisses={v.journey.esquisses} busy={busy || working} onChoose={(text) => send(text)} />}
@@ -778,7 +793,8 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
               </div>)}
             </div>
           : <EventLine key={it.m.id} m={it.m} />)}
-        {v.mission && <MissionCard mission={v.mission} />}
+        {projectId && projectId===v.projectId && v.parcours && !discussion && !pending && <SinaParcours projectId={projectId} view={v.parcours} disabled={busy||working||background} onDecision={parcoursAction} />}
+        {v.mission && !(projectId && v.run?.status==="failed" && !v.mission.steps.length) && <MissionCard mission={v.mission} />}
         {v.initiative && !pending && !discussion && <InitiativeCard card={v.initiative} busy={busy||working} onDecide={missionAction} onPrompt={(prompt)=>{
           if(text.length + prompt.length + 2>8000){setError(t("Ton message est trop long pour y ajouter la suggestion.","Your message is too long to add the suggestion."));return;}
           if(!text.includes(prompt))setText([text,prompt].filter(Boolean).join("\n\n"));
@@ -794,7 +810,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
         </div>}
         {background && <p className="text-xs text-muted" data-syna-background>{v.mission?t("SINA reprendra après la création. Une nouvelle demande interrompra la suite du plan.","SINA will resume after creation. A new request will pause the remaining work."):t("Ta création avance en arrière-plan. Tu peux continuer à me parler : je te montre le résultat dès qu'il est prêt.", "Your creation is running in the background. You can keep talking to me: I will show you the result as soon as it is ready.")}</p>}
         {working && <p className="text-xs text-muted" data-syna-working>{v.run?.status === "waiting_jobs" ? t("SINA attend la fin d'une création (images, vidéo ou site) puis reprend seule…", "SINA is waiting for a creation to finish…") : t("SINA travaille…", "SINA is working…")}</p>}
-        {v.run?.status === "failed" && <p className="text-xs text-red-600">{t("Je n'ai pas pu aller au bout : ", "I couldn't finish: ")}{v.run.error}</p>}
+        {v.run?.status === "failed" && !(projectId && v.messages.some(m=>m.role==="event" && m.content?.kind==="error" && m.runId===v.run?.id)) && <p className="text-xs text-red-600">{t("Je n'ai pas pu aller au bout : ", "I couldn't finish: ")}{v.run.error}</p>}
         <div ref={end} />
       </div></div>
 

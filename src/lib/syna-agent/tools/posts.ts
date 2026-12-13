@@ -4,8 +4,10 @@
  * en image), puis la validation du client (posts.validate). Voir ../posts-plan.ts.
  * Ces outils n'existent pour SINA que si l'étape 9 est ouverte (réglage « sina.etapes_ouvertes »).
  */
+import { checkedOrganic, checkedPosts } from "../parcours-preuves";
+import { profilesTool } from "../profiles";
 import { z } from "zod";
-import { all, json, run } from "../../db";
+import { all, json, run, tx } from "../../db";
 import { L } from "../../i18n-server";
 import { enqueue, pendingJob } from "../../jobs";
 import { aiActiveFor } from "../../ai/access";
@@ -60,7 +62,11 @@ const planTool: AgentTool<{ redo?: string }> = {
 const aRelire = (j: ReturnType<typeof journeyOf>, a: { redo?: string }) => !a.redo && !!j.posts?.nonRelu?.length && !j.posts.created;
 
 type CreateArgs = { networks: Platform[]; groups?: number[] };
-const groupsOf = (j: ReturnType<typeof journeyOf>, a: CreateArgs) => (j.posts?.groups ?? []).map((g, i) => ({ g, i })).filter((x) => !a.groups?.length || a.groups.includes(x.i + 1));
+function groupsOf(j: ReturnType<typeof journeyOf>, a: CreateArgs) {
+  const prior = j.posts?.created;
+  return (j.posts?.groups ?? []).map((g, i) => ({ g, i })).filter(({ i }) =>
+    (!prior || prior.waitingGroups?.includes(i + 1)) && (!a.groups?.length || a.groups.includes(i + 1)));
+}
 /**
  * Le nombre d'images à créer pour un groupe : une par format, pas par réseau (22 novembre 2026). Instagram et Facebook,
  * tous deux en 4:5, reçoivent la même image, chacun avec son texte.
@@ -103,19 +109,23 @@ function createQuote(ctx: Parameters<NonNullable<AgentTool["estimate"]>>[0], a: 
 
 const createTool: AgentTool<CreateArgs> = {
   name: "posts.create", module: "publications", kind: "generate", needsProject: true,
-  description: "Étape 9 (PAYANT : le Studio montre le devis sur la carte d'accord), seulement quand le plan convient au client : crée les publications du plan, chacune dans le format de chacun de SES réseaux (networks = les réseaux qu'il t'a donnés, jamais devinés). Chaque image est créée puis contrôlée par le Studio avant d'être montrée. groups = les numéros des groupes à créer (1 à 3) s'il n'en veut qu'une partie.",
+  description: "Étape 9 (PAYANT : le Studio montre le devis sur la carte d'accord), seulement quand le plan convient au client : crée les publications du plan, chacune dans le format de chacun de SES réseaux (networks = les réseaux qu'il t'a donnés, jamais devinés). Chaque image est créée puis contrôlée par le Studio avant d'être montrée. groups = les numéros des groupes à créer (1 à 3) s'il n'en veut qu'une partie. Si des groupes attendent des photos, une nouvelle demande sur les mêmes réseaux crée seulement ceux qui manquent, après accord sur leur coût.",
   args: z.object({ networks: z.array(z.enum(PLATFORMS)).min(1).max(6), groups: z.array(z.number().int().min(1).max(3)).min(1).max(3).optional() }).strict(),
   estimate: (ctx, a) => { const q = createQuote(ctx, a); return { maxMicro: q.cap, probableMicro: q.probable, label: L(`${q.n} publication${q.n > 1 ? "s" : ""} créée${q.n > 1 ? "s" : ""} pour ${q.networks.join(", ")} (${q.images} image${q.images > 1 ? "s" : ""}${q.images < q.n * q.networks.length ? ", la même pour les réseaux au même format" : ""}), chacune contrôlée avant de t'être montrée`, "posts created for your networks") }; },
-  run: (ctx, a) => {
+  run: (ctx, a) => tx(() => {
     const q = createQuote(ctx, a), { p, j } = q;
     if (!stepAvailable(j, 9)) return closed();
     if (!j.posts) return { ok: false, summary: L("Aucun plan de publications encore : il se fait d'abord (posts.plan).", "No posts plan yet.") };
     if (j.posts.nonRelu?.length) return { ok: false, summary: L("Le plan n'a pas encore été relu en entier : il se relit d'abord (posts.plan) ; rien ne se crée d'un plan non relu.", "The plan has not been fully reviewed yet.") };
-    if (j.posts.created) return { ok: false, summary: L("Les publications de ce plan ont déjà été créées : regarde le rapport de la tâche, ou demande un autre plan.", "Posts already created for this plan.") };
+    const prior = j.posts.created;
+    if (prior?.waitingGroups?.length && (prior.networks.length !== q.networks.length || q.networks.some((net) => !prior.networks.includes(net))))
+      return { ok: false, summary: L("Reprends les mêmes réseaux pour compléter le plan.", "Use the same networks to complete the plan.") };
+    if (prior && !prior.waitingGroups?.length) return { ok: false, summary: L("Les publications de ce plan ont déjà été créées : regarde le rapport de la tâche, ou demande un autre plan.", "Posts already created for this plan.") };
     if (!aiActiveFor(p.userId, p.id)) return { ok: false, summary: L("L'IA n'est pas active pour ce projet (budget IA épuisé ou fournisseur désactivé) : aucune image ne peut être créée.", "AI is not active for this project.") };
     try { assertPerDayRequest(p.id, 1); } catch (e) { return { ok: false, summary: (e as Error).message }; }
     const lang = p.settings.language === "en" ? "en" as const : "fr" as const, timezone = p.settings.timezone || "Europe/Paris";
     const ids: string[] = [];
+    if (prior && !q.n && !q.enAttente.length) return { ok: false, summary: L("Ces groupes ne sont pas en attente.", "These groups are not pending.") };
     if (!q.aCreer.length) return { ok: false, summary: L(`Aucune publication à créer pour l'instant : ${q.enAttente.map((x) => `groupe ${x.i + 1}, ${x.attente}`).join(" ; ")}.`, "Nothing to create yet: the products are waiting for their photos.") };
     for (const { g, i, binding } of q.aCreer) {
       // Une date par groupe (le calendrier de l'étape 11 les replacera) : jamais deux publications le même jour.
@@ -143,10 +153,23 @@ const createTool: AgentTool<CreateArgs> = {
     if (!ids.length) return { ok: false, summary: L("Aucune publication à créer.", "Nothing to create.") };
     const params = produceParams("image", "ai_post");
     const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: "social.v2.produce", label: L("Publications du plan (SINA)", "Plan posts (SINA)"), payload: { projectId: p.id, ids, expectedInputs: productionInputVersions(p.id, ids), allowPaid: true, maxCostEur: q.cap / 1e6, approvedEstimateMicro: q.probable, aiImages: params.aiImages ?? null, aiBackground: !!params.aiBackground } });
-    updateJourney(ctx.conversationId, (x) => { if (x.posts) x.posts.created = { postIds: ids, jobId: job.id, networks: q.networks, at: Date.now() }; setStep(x, 9, "doing"); });
+    const waitingGroups = prior
+      ? prior.waitingGroups!.filter((n) => !q.aCreer.some(({ i }) => i + 1 === n))
+      : q.enAttente.map(({ i }) => i + 1);
+    updateJourney(ctx.conversationId, (x) => {
+      if (x.posts) x.posts.created = {
+        postIds: [...(prior?.postIds ?? []), ...ids],
+        jobId: job.id,
+        networks: q.networks,
+        at: Date.now(),
+        ...(waitingGroups.length ? { waitingGroups } : {}),
+        ...(prior ? { previousJobs: [...(prior.previousJobs ?? []), prior.jobId] } : {}),
+      };
+      setStep(x, 9, "doing");
+    });
     const attente = q.enAttente.length ? L(` En attente de sa photo, rien de créé : ${q.enAttente.map((x) => `groupe ${x.i + 1} (${x.attente})`).join(" ; ")}.`, " Waiting for photos.") : "";
-    return { ok: true, jobs: [job.id], ...(q.enAttente.length ? {data:{missing:q.enAttente.length}} : {}), summary: L(`Création de ${q.n} publication${q.n > 1 ? "s" : ""} pour ${q.networks.join(", ")} lancée (${q.images} image${q.images > 1 ? "s" : ""}, quelques minutes).${attente}`, "Creating the posts."), hint: "À la fin de la tâche : dis honnêtement combien d'images sont prêtes et lesquelles ont échoué (posts.list les montre) ; une image ratée n'est jamais présentée comme bonne. Puis le client valide (posts.validate)." };
-  },
+    return { ok: true, jobs: [job.id], ...(waitingGroups.length ? { data: { missing: waitingGroups.length } } : {}), summary: L(`Création de ${q.n} publication${q.n > 1 ? "s" : ""} pour ${q.networks.join(", ")} lancée (${q.images} image${q.images > 1 ? "s" : ""}, quelques minutes).${attente}`, "Creating the posts."), hint: waitingGroups.length ? "Le plan est incomplet. Demande les photos des groupes " + waitingGroups.join(", ") + ". Pas de validation ni de nouvelle dépense sans accord." : "À la fin de la tâche : dis honnêtement combien d'images sont prêtes et lesquelles ont échoué (posts.list les montre) ; une image ratée n'est jamais présentée comme bonne. Puis le client valide (posts.validate)." };
+  }),
 };
 
 /** Concept de l'image tiré du plan (titre, appel, scène et concept), ou null pour un plan d'avant (sans concept). */
@@ -165,16 +188,22 @@ export function createdPosts(projectId: string, postIds: string[]): { id: string
 
 const validateTool: AgentTool<Record<string, never>> = {
   name: "posts.validate", module: "publications", kind: "write", needsProject: true,
-  description: "Étape 9 : enregistre la VALIDATION DU CLIENT de ses publications (jamais à sa place), quand au moins une publication a son image. L'étape suivante s'ouvre. Gratuit.",
+  description: "Étape 9 : enregistre la VALIDATION DU CLIENT de ses publications (jamais à sa place), quand toutes les publications demandées ont leurs médias vérifiés. L'étape suivante s'ouvre. Gratuit.",
   args: z.object({}).strict(),
   run: (ctx) => {
     const p = project(ctx), j = journeyOf(ctx.conversationId);
     if (!stepAvailable(j, 9)) return closed();
+    const waiting = j.posts?.created?.waitingGroups;
+    if (waiting?.length) return { ok: false, summary: L(`Il manque encore les photos des groupes ${waiting.join(", ")}. Les autres publications sont conservées.`, "Some product photos are still missing. Existing posts are saved.") };
     const ready = createdPosts(p.id, j.posts?.created?.postIds ?? []).filter((x) => x.media.length);
-    if (!ready.length) return { ok: false, summary: L("Aucune publication n'a encore son image : rien à valider.", "No post has its image yet.") };
-    updateJourney(ctx.conversationId, (x) => { setStep(x, 9, "done"); setStep(x, 10, "todo"); });
-    return { ok: true, summary: L(`Publications validées (${ready.length} avec leur image). Prochaine étape : les publicités.`, "Posts validated."), changes: [{ module: "publications", object: L("publications du plan", "plan posts"), summary: L(`${ready.length} publication(s) validée(s)`, `${ready.length} post(s) validated`), verified: true }] };
+    const videos = checkedOrganic(p, ctx.conversationId, j);
+    if (j.films?.organic?.length && !videos) return { ok:false, summary: L("Vérifie chaque vidéo demandée et joins-la à son brouillon avant de valider.", "Check every requested video and attach it to its draft before approving.") };
+    if (!ready.length && !videos) return { ok: false, summary: L("Aucune publication n'a encore son image : rien à valider.", "No post has its image yet.") };
+    if (j.posts && !checkedPosts(p,ctx.conversationId,j)) return {ok:false,summary:L("Il manque au moins un média validé dans les publications demandées.","At least one requested post is missing verified media.")};
+    updateJourney(ctx.conversationId, (x) => { setStep(x, 9, "done"); });
+    const summary = L(`Publications validées · ${ready.length} avec image, ${videos} vidéo(s). Tu peux continuer avec ou sans publicité.`, `Approved · ${ready.length} image posts, ${videos} video(s). Ads are optional.`);
+    return { ok: true, summary, changes: [{ module: "publications", object: L("publications du plan", "plan posts"), summary, verified: true }] };
   },
 };
 
-export const postsTools: AgentTool[] = [planTool, createTool, validateTool];
+export const postsTools: AgentTool[] = [profilesTool, planTool, createTool, validateTool];

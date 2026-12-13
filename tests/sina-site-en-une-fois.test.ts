@@ -1,8 +1,7 @@
 /**
  * Lot 4 (16 novembre 2026) : le site du client, créé par SINA EN UNE FOIS. Un outil (site.create), une carte d'accord,
  * une tâche de fond reprenable qui conçoit le site, donne sa fiche à chaque produit, calcule le menu, le monte à la
- * marque, puis en fait la version du moteur des thèmes quand rien d'exemple n'y reste. Le client ne choisit ni thème, ni
- * famille, ni concept. IA simulée, aucun appel réel.
+ * marque, puis vérifie l’export avant le choix de mise en page. IA simulée, aucun appel réel.
  */
 import { describe, expect, it } from "vitest";
 import type { Design } from "@/lib/syna-agent/custom-theme/design";
@@ -164,9 +163,46 @@ describe("SINA — le site créé en une fois (lot 4)", async () => {
       expect(J.journeyContext(j)).toMatch(/CE QUI RESTE À RÉGLER : [^]*aCompleter/);
       expect(J.journeyContext(j)).not.toMatch(/"concept"/);
       // Reprise après une coupure : la conception payée n'est pas refaite.
+      const {comparison,readPiste,PISTES}=await import("@/lib/syna-agent/custom-theme/pistes");
+      const {decideParcours}=await import("@/lib/syna-agent/parcours-actions");
+      const {renderCustomTheme}=await import("@/lib/syna-agent/custom-theme/render");
+      const {loadProject}=await import("@/lib/projects");
+      const {threadView}=await import("@/lib/syna-agent/loop");
+      const {createRun,updateRun}=await import("@/lib/syna-agent/store");
+      const {ticket,pages}=comparison(pid,j)!;
+      expect(pages).toHaveLength(F.SITE.length);
+      expect(threadView(user,cid).parcours?.comparison?.ticket).toBe(ticket);
+      expect((await call("custom.choose",ctx,{})).summary).toMatch(/trois versions/);
+      const v=PISTES.map(k=>readPiste(pid,j,ticket,k));
+      const first=v.map(x=>x.pages[0].sections[0].construction);
+      expect(new Set(first).size).toBe(3);
+      for(const x of v){
+        expect(x.pages.map(pg=>pg.sections.map(s=>[s.uid,s.id,s.html]))).toEqual(t.pages.map(pg=>pg.sections.map(s=>[s.uid,s.id,s.html])));
+        const html=renderCustomTheme(loadProject(pid),x,{nonce:"controle"});
+        for(const pg of pages)expect(html).toContain(`data-pg="${pg.key}"`);
+      }
+      const decision={action:"pick",ticket,piste:"B"} as const;
+      const other=await account();
+      expect(()=>decideParcours(other,cid,decision)).toThrow();
+      const run=createRun({userId:user.id,conversationId:cid,requestId:"waiting",projectId:pid});
+      expect(()=>decideParcours(user,cid,decision)).toThrow();
+      updateRun(run.id,{status:"cancelled"});
+      expect(S.loadCustomTheme(pid)!.rev).toBe(t.rev);
+      saveBrand(pid,{...F.FAUTEUIL_BRAND,name:"Alcôve 2"} as any);
+      expect(()=>decideParcours(user,cid,decision)).toThrow();
       const before = designs;
       await fr(() => X.runSinaSiteJob(jobCtx("job-site-1", payload, cp)));
       expect(designs).toBe(before);
+      const fresh=comparison(pid,J.journeyOf(cid))!;
+      const chosen=readPiste(pid,J.journeyOf(cid),fresh.ticket,"B");
+      decideParcours(user,cid,{...decision,ticket:fresh.ticket});
+      expect(S.loadCustomTheme(pid)?.pages).toEqual(chosen.pages);
+      expect(J.journeyOf(cid).site?.choix).toBe("B");
+      expect(J.currentStep(J.journeyOf(cid))).toBe(6);
+      expect(S.loadCustomTheme(pid)?.chosen).toBeFalsy();
+      expect(threadView(user,cid).parcours?.comparison).toBeNull();
+      expect(()=>decideParcours(user,cid,{...decision,ticket:fresh.ticket})).toThrow();
+      expect(one<any>("SELECT current_theme_version_id v FROM projects WHERE id=?",pid).v).toBeNull();
     } finally { delete T.customDesignDeps.call; delete X.siteJobDeps.estimate; delete X.siteJobDeps.build; delete X.siteJobDeps.image; }
   });
 

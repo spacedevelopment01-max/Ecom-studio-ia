@@ -1,12 +1,13 @@
 /** Brouillon manuel natif : même table, empreinte et bibliothèque que Publications, aucun fournisseur. */
 import {z}from 'zod';
+import { PLATFORMS } from './platforms';
 import {HttpError}from '../auth';
 import {id,now,run,tx,one}from '../db';
 import {getAsset,addUsage}from '../library';
 import {contentHash}from './approval';
 import type {Project}from '../projects';
 import {L}from '../i18n-server';
-export const ManualPostInputSchema=z.object({network:z.enum(['instagram','facebook','tiktok','youtube','pinterest']),format:z.enum(['image','carousel','video','reel','story','short','pin','text']),title:z.string().max(200).default(''),caption:z.string().max(12000).default(''),hashtags:z.string().max(500).default(''),media:z.array(z.string().min(1).max(100)).max(10).default([]),scheduledAt:z.number().finite().nullable().optional(),connectionId:z.string().max(100).nullable().optional(),link:z.string().max(500).optional(),campaignId:z.string().max(100).optional()}).strict();
+export const ManualPostInputSchema=z.object({network:z.enum(PLATFORMS),format:z.enum(['image','carousel','video','reel','story','short','pin','text']),title:z.string().max(200).default(''),caption:z.string().max(12000).default(''),hashtags:z.string().max(500).default(''),media:z.array(z.string().min(1).max(100)).max(10).default([]),scheduledAt:z.number().finite().nullable().optional(),connectionId:z.string().max(100).nullable().optional(),link:z.string().max(500).optional(),campaignId:z.string().max(100).optional()}).strict();
 export type ManualPostInput=z.infer<typeof ManualPostInputSchema>;
 export function createManualPost(p:Project,actorUserId:string,input:ManualPostInput,o:{postId?:string;brief?:Record<string,unknown>}={}){return tx(()=>{
  const b=ManualPostInputSchema.parse(input);

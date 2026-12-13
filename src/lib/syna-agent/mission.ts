@@ -80,6 +80,7 @@ const safeWrites = new Set([
   "images.generate",
   "images.edit",
   "ads.create",
+  "posts.profiles",
   "posts.plan",
   "posts.create",
   "blog.write",

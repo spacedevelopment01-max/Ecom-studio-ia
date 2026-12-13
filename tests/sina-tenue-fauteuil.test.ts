@@ -234,6 +234,39 @@ describe("thème sur mesure à tenue : le fauteuil et le sac, montés par les ou
     await shots(pid, "sina-b", ["home"]);
   }, 300_000);
 
+  it("la version B choisie donne un thème Shopify privé qui conserve son ouverture et ses pages", async () => {
+    const { user, pid, ctx } = await mount(FAUTEUIL);
+    const { grantProjectPlan } = await import("./communication-choice-fixture");
+    const { updateJourney, setStep, journeyOf } = await import("@/lib/syna-agent/journey");
+    const { comparison } = await import("@/lib/syna-agent/custom-theme/pistes");
+    const { decideParcours } = await import("@/lib/syna-agent/parcours-actions");
+    const { themeVersion } = await import("@/lib/projects");
+    const { installCustomTheme } = await import("@/lib/syna-agent/custom-theme/install");
+    grantProjectPlan(pid, "dominer");
+    const cid = ctx.conversationId;
+    updateJourney(cid, (j) => {
+      for (let i = 0; i < 6; ++i) setStep(j, i, "done");
+      setStep(j, 6, "review");
+      j.site = { at: Date.now(), comparaison: true, report: {
+        pages: FAUTEUIL.site.map(p => p.label), concept: null, signe: null, aRevoir: [], montage: null,
+        pret: false, aCompleter: [], photosPagesLimitees: null,
+      } };
+    });
+    const c = comparison(pid, journeyOf(cid))!;
+    expect((await call("custom.choose", ctx, {})).ok).toBe(false);
+    decideParcours(user, cid, { action: "pick", piste: "B", ticket: c.ticket });
+    expect(S.loadCustomTheme(pid)!.chosen).toBeFalsy();
+    const chosen = await call("custom.choose", ctx, {});
+    expect(chosen.ok, chosen.summary).toBe(true);
+    const ready = installCustomTheme(pid, { dropMissing: true });
+    expect(ready.ok, JSON.stringify(ready).slice(0, 340)).toBe(true);
+    if (!ready.ok) return;
+    const spec = themeVersion(pid, ready.versionId)!.spec;
+    const home = spec.templates.index;
+    expect(spec.customSections[home.sections[home.order[0]].type].liquid).toContain('data-tn-c="titre-centre"');
+    expect(Object.keys(spec.templates)).toEqual(expect.arrayContaining(["index", "product", "cart", "404", "page.contact", "page.a-propos", "page.aide", "page.informations-legales"]));
+  });
+
   it("mise en boutique : le thème sur mesure devient un thème Shopify, rien d'inventé ni d'exemple ne part", async () => {
     const { pid, ctx } = await mount(FAUTEUIL);
     const I = await import("@/lib/syna-agent/custom-theme/install");

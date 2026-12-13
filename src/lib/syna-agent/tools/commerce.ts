@@ -11,7 +11,8 @@ import { createManualPost, ManualPostInputSchema } from "../../social-v2/manual"
 import { exportAndRecord } from "../../cms-v2/record";
 import { readPrestations, savePrestations, prestationsInput } from "../../contenus/prestations";
 import { rdvOverview, setRdvLive, proMove, proCancel, proCreate, type RdvKind } from "../../rendez-vous";
-import { assetUrl } from "../../library";
+import { assetUrl, getAsset } from "../../library";
+import { platformSpec } from "../../social-v2/platforms";
 import { L } from "../../i18n-server";
 import type { AgentTool, Change } from "../types";
 import { project, same, short } from "./common";
@@ -113,6 +114,10 @@ const postCreate: AgentTool<z.infer<typeof ManualPostInputSchema>> = {
   description: "Brouillon uniquement. Programmation et publication exigent un accord séparé.",
   args: ManualPostInputSchema,
   run: (ctx, a) => {
+    if (!platformSpec(a.network).formats.includes(a.format)) return {ok:false,summary:L("Ce format ne convient pas à ce réseau.","This format isn't supported on this network."),data:{formats:platformSpec(a.network).formats}};
+    const video = ["video","reel","short"].includes(a.format);
+    if (a.media.length && ((video && (a.media.length!==1 || getAsset(a.media[0])?.kind!=="video")) || (["image","pin"].includes(a.format) && a.media.some(id=>getAsset(id)?.kind!=="image"))))
+      return {ok:false,summary:L("Le type de fichier ne correspond pas au format demandé.","Media does not match the requested format.")};
     const p = project(ctx), r: any = createManualPost(p, ctx.user.id, { ...a, scheduledAt: null } as any);
     const pid = r?.id ?? r?.postId ?? r?.post?.id, row = pid ? one<any>("SELECT id,status,title FROM posts WHERE id=? AND project_id=?", pid, p.id) : null;
     return { ok: !!row, summary: L("Publication enregistrée en brouillon.", "Post saved as draft."), data: row, changes: [{ module: "publications", object: row?.title || a.network, summary: L("brouillon créé", "draft created"), after: row, verified: !!row }] };
