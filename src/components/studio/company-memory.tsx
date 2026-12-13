@@ -54,7 +54,7 @@ const terms: Record<string, [string, string]> = {
   images: ["images", "images"],
   user: ["toi", "you"],
 };
-function translated(value: string, t: ReturnType<typeof useT>) {
+export function translated(value: string, t: ReturnType<typeof useT>) {
   return terms[value] ? t(...terms[value]) : value;
 }
 
@@ -240,72 +240,5 @@ export function CompanyPanel({ data, phase }: { data: DashboardData; phase: numb
         </a>
       </div>
     </details>
-  );
-}
-
-export function evidenceAt(m: Company | undefined, n: number) {
-  const alerts =
-    m?.alerts.filter((a) => n === 4 || { site: 5, blog: 7, publications: 7, videos: 7, publicites: 8, fichiers: 9 }[a.area] === n) ??
-    [];
-  const opportunity = n === 7 || n === 9 ? m?.opportunity : null;
-  return { alerts, opportunity };
-}
-export function Evidence({ memory, phase, pid, building }: { memory?: Company; phase: number; pid: string; building: boolean }) {
-  const t = useT(),
-    { alerts, opportunity } = evidenceAt(memory, phase);
-  const price = (c: number, unit: string) => (c / 100).toLocaleString(t("fr-FR", "en-GB"), { style: "currency", currency: unit });
-  return (
-    <>
-      {alerts.length > 0 && (
-        <div className="mt-2 rounded-xl bg-white/[0.07] p-3 text-xs leading-5">
-          <p className="font-semibold">
-            {t("Anciens montants à vérifier", "Previous prices to check")} · {alerts.length}
-          </p>
-          <ul className="max-h-48 divide-y divide-white/15 overflow-auto">
-            {alerts.map((a, i) => (
-              <li key={a.id + i} className="py-1 [overflow-wrap:anywhere]">
-                <span className={a.linked ? "text-[#ffb5b5]" : "text-[#ffdb9d]"}>
-                  {building ? (
-                    a.label
-                  ) : (
-                    <a
-                      className="underline underline-offset-2"
-                      href={"/studio/" + pid + "/" + (a.area === "site" ? "boutique" : a.area)}
-                    >
-                      {a.label}
-                    </a>
-                  )}{" "}
-                  · {price(a.previous, a.currency)}
-                </span>
-                <span className="block">
-                  {a.linked ? a.title : t("Lien à confirmer avec ", "Possible match for ") + a.title} ·{" "}
-                  {t("tarif actuel", "current price")} {price(a.current, a.currency)}
-                  {a.date && " · " + a.date}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-1 text-[#d3ddf2]">{t("Vérifie aussi les images et le son.", "Also check imagery and audio.")}</p>
-        </div>
-      )}
-      {opportunity && (
-        <div className="mt-2 rounded-xl bg-white/[0.07] p-3 text-xs leading-5">
-          <p className="font-semibold text-[#dfc3ff]">
-            {t("Piste à tester", "Idea to test")} · {opportunity.top.network}
-          </p>
-          {[opportunity.top, opportunity.other].map((m) => (
-            <p key={m.id} className="[overflow-wrap:anywhere]">
-              {m.title || m.format} · {m.value} {translated(m.metric, t)}
-            </p>
-          ))}
-          <p className="mt-1 text-[#d3ddf2]">
-            {t(
-              "Compare ces deux publications sur une même durée avant de reprendre l’idée.",
-              "Compare equal time periods before reusing the idea.",
-            )}
-          </p>
-        </div>
-      )}
-    </>
   );
 }

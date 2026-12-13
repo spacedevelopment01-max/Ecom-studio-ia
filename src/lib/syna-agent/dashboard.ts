@@ -5,6 +5,7 @@
  * son angle. Rien n'est inventé : une étape sans résultat n'affiche que ce qu'elle apportera. Tout est lu, rien n'est
  * écrit ; la page se relit seule après chaque réponse de SINA.
  */
+import { listProducts } from "../products/catalog";
 import { companyMemory } from "./company-memory";
 import { checks, inventory } from "./impact";
 import { ficheVue, journeyDuProjet, notesDuProjet, type FicheVue } from "./fiche";
@@ -40,6 +41,8 @@ export type DashboardData = {
   keep: string[];
   steps: DashboardStep[];
   company?: ReturnType<typeof companyMemory>;
+  /** Seules les photos du produit concerné, déjà accessibles dans les visuels de ce projet. */
+  alertPhotos?: Record<string, string>;
   network?: { counts: ReturnType<typeof inventory>; reviews: ReturnType<typeof checks> };
   fiche: { fr: string; en: string; value: string; later: boolean }[];
   notes: { sujet: string; value: string }[];
@@ -85,8 +88,19 @@ export function dashboardOf(projectId: string): DashboardData | null {
   const j = found ?? emptyJourney();
   const brand = brandOf(projectId, p.brand_json);
   const counts = inventory(projectId);
+  const company = companyMemory(projectId, counts);
+  const alertPhotos: Record<string, string> = {};
+  if (company.alerts.some((a) => a.linked)) {
+    const eligible = new Set(company.visuals.filter((v) => v.choice === "reference" || v.choice === "available").map((v) => v.id));
+    const affected = new Set(company.alerts.filter((a) => a.linked).map((a) => a.productId));
+    for (const p of listProducts(projectId)) {
+      if (!affected.has(p.id)) continue;
+      const photo = p.data.images.find((i) => eligible.has(i.assetId));
+      if (photo) alertPhotos[p.id] = photo.assetId;
+    }
+  }
   return {
-    company: companyMemory(projectId, counts),
+    company, alertPhotos,
     network: { counts, reviews: checks(projectId, counts) },
     name: brand?.name ?? j.keptValues?.name ?? p.name,
     building: underConstruction(projectId),

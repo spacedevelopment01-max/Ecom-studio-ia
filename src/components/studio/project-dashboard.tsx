@@ -27,7 +27,9 @@ export function ProjectDashboard({ data, suivi = null }: { data: DashboardData; 
   const cur = data.steps.find((s) => s.n === data.current);
   const done = data.steps.filter((s) => s.status === "done").length;
   return (
-    <div className="mx-auto w-full max-w-2xl" data-dashboard data-building={data.building ? "1" : "0"}>
+    <div className="mx-auto w-full max-w-[1440px]" data-dashboard data-building={data.building ? "1" : "0"}>
+      <ProjectConstellation key={data.projectId} data={data} />
+      <div className="mx-auto mt-6 w-full max-w-3xl">
       <header>
         <p className="flex items-center gap-2 text-sm text-muted">
           {data.building && <span className="relative flex size-2" aria-hidden><span className="absolute inline-flex size-full animate-ping rounded-full bg-signal opacity-60 motion-reduce:hidden" /><span className="relative inline-flex size-2 rounded-full bg-signal" /></span>}
@@ -44,13 +46,13 @@ export function ProjectDashboard({ data, suivi = null }: { data: DashboardData; 
         </div>
       </header>
 
-      <ProjectConstellation data={data} />
       {suivi && <Suivi suivi={suivi} />}
 
       <ol className="mt-7" aria-label={t("Les étapes de ton projet", "Your project steps")}>
         {data.steps.map((s, i) => <Step key={s.n} s={s} data={data} last={i === data.steps.length - 1} />)}
       </ol>
       {data.building && <p className="mt-2 text-xs text-muted">{t("Pour changer quelque chose, demande-le à SINA dans la conversation.", "To change something, ask SINA in the conversation.")}</p>}
+      </div>
     </div>
   );
 }
@@ -60,7 +62,7 @@ function Step({ s, data, last }: { s: DashboardStep; data: DashboardData; last: 
   const here = data.started && s.n === data.current;
   const isDone = s.status === "done";
   return (
-    <li id={"sina-phase-"+s.n} className="relative flex scroll-mt-20 gap-3.5 pb-5" data-step={s.n} data-status={s.status} aria-current={here ? "step" : undefined}>
+    <li id={"sina-phase-"+s.n} className="relative flex scroll-mt-36 gap-3.5 pb-5" data-step={s.n} data-status={s.status} aria-current={here ? "step" : undefined}>
       {!last && <span className={cx("absolute left-[13px] top-7 bottom-0 w-px", isDone ? "bg-ink" : "bg-line")} aria-hidden />}
       <span className={cx("relative z-[1] flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold", isDone ? "bg-ink text-paper" : here ? "bg-signal text-signal-ink ring-4 ring-signal-soft" : "border border-line bg-card text-muted")}>
         {isDone ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : s.n}

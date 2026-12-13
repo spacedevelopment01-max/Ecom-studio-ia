@@ -17,6 +17,7 @@ type Location = {
 };
 export type PriceHit = Omit<Location, "text" | "product"> & {
   linked: boolean;
+  productId: string;
   previous: number;
   current: number;
   currency: string;
@@ -137,7 +138,7 @@ function hits(rows: Location[], product: StudioProduct, previous: number, curren
   return rows.flatMap(({ text, product: target, ...location }) => {
     if ((target && target !== product.handle) || !pattern.test(text)) return [];
     const linked = target === product.handle || (title.trim().length >= 3 && titlePattern.test(text));
-    return [{ ...location, linked, previous, current, currency, title }];
+    return [{ ...location, linked, productId: product.id, previous, current, currency, title }];
   });
 }
 

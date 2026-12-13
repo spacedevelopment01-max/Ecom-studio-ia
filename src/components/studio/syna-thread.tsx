@@ -13,6 +13,7 @@ import type { DirectionCard } from "@/lib/theme/directions";
 import { useT } from "../i18n";
 import { AngleCards, type Angles } from "./angle-cards";
 import { useOptionalProject } from "./project-context";
+import { useAgentPanel } from "./agent-ui-context";
 import { stepLabel } from "./journey-labels";
 import { PHRASE_PLANCHE_INCOMPLETE, plancheDuBouton } from "@/lib/syna-agent/choix-planche";
 import { basculer, messageDuChoix, messageDuChoixAvecPhrases, type PhraseSurLaCarte } from "@/lib/syna-agent/choix-esquisses";
@@ -601,6 +602,18 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [budgetEdit, setBudgetEdit] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null), fileInput = useRef<HTMLInputElement>(null), lastRun = useRef<string>("");
 
+  const { open, suggestion, offer } = useAgentPanel();
+  const proposed = open && suggestion?.projectId === projectId ? suggestion : null;
+  const composer = useRef<HTMLDivElement>(null);
+  const ready = !!v;
+  useEffect(() => {
+    if (!proposed || !ready || text.trim() || files.length || busy) return;
+    setText(proposed.text);
+    offer(null);
+    const field = composer.current?.querySelector("textarea");
+    if (field) field.focus();
+  }, [proposed, ready, text, files.length, busy, offer]);
+
   const load = useCallback(async () => {
     const view = await api<View>("/api/syna/open", { body: { projectId, ...(projectId ? {} : subscriptionKey ? { subscriptionKey } : {}) } });
     setV(view);
@@ -636,7 +649,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
     setBusy(true); setError("");
     try {
       const next = await api<View>(`/api/syna/${v.conversationId}`, { body: { requestId: crypto.randomUUID(), text: body, discussion, attachmentIds: message ? [] : files.map((f) => f.id) } });
-      setV(next); if (!message) { setText(""); setFiles([]); }
+      setV(next); if (!message) { setText(""); setFiles([]); if (proposed) offer(null); }
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   }
   async function attach(list: FileList | null) {
@@ -755,7 +768,17 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
         <div ref={end} />
       </div></div>
 
-      <div className={cx("border-t border-line", compact ? "p-3" : "px-5 py-4 sm:px-7")}><div className={cx(!compact && "mx-auto max-w-3xl")}>
+      <div ref={composer} className={cx("border-t border-line", compact ? "p-3" : "px-5 py-4 sm:px-7")}><div className={cx(!compact && "mx-auto max-w-3xl")}>
+        {proposed && (text.trim() || files.length > 0) && <div className="mb-2 rounded-xl border border-line p-2 text-xs" data-sina-suggestion>
+          <p className="line-clamp-2 [overflow-wrap:anywhere]">{proposed.text}</p>
+          <div className="mt-1 flex flex-wrap gap-3">
+            <button type="button" className="underline" disabled={busy || text.length + proposed.text.length + 2 > 8000}
+              onClick={() => { setText((v) => [v,proposed.text].filter(Boolean).join("\n\n")); offer(null); composer.current?.querySelector("textarea")?.focus(); }}>
+              {t("Ajouter au brouillon","Add to draft")}
+            </button>
+            <button type="button" className="underline" onClick={() => offer(null)}>{t("Ignorer","Dismiss")}</button>
+          </div>
+        </div>}
         {!!files.length && <div className="mb-2 flex flex-wrap gap-1">{files.map((f) => <span key={f.id} className="rounded-full border border-line px-2 py-0.5 text-xs">{f.kind === "video" ? "🎬" : f.kind === "image" ? "🖼" : "📄"} {f.name} <button type="button" aria-label={t("Retirer", "Remove")} onClick={() => setFiles((x) => x.filter((y) => y.id !== f.id))}>×</button></span>)}</div>}
         <label className="mb-2 flex cursor-pointer items-start gap-2 text-sm">
           <input type="checkbox" className="mt-1 accent-blue-600" checked={discussion} disabled={busy || !!files.length} onChange={(e) => setDiscussion(e.target.checked)} />
