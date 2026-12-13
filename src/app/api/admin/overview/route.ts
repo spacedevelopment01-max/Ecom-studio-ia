@@ -14,6 +14,7 @@ import { textRoutingOverview } from "@/lib/ai/text-routing-admin";
 import { alibabaReadiness, mediaRoutingOverview, mediaUsageOverview } from "@/lib/ai/media-routing-admin";
 import { coutParEtape, memoireReprise } from "@/lib/ai/memoire";
 import { deferredOn } from "@/lib/syna-agent/brand-chain";
+import { performanceByService } from "@/lib/syna-agent/performance";
 import { coutParTravail } from "@/lib/syna-agent/travaux";
 import { sinaConversationStatus } from "@/lib/syna-agent/diagnostic";
 
@@ -54,6 +55,7 @@ export const GET = handle(async () => {
     usage,
     memoire: { ...memoireReprise(since), differe: deferredOn(), etapes: coutParEtape(since), effortParMessage: etatEffortParMessage() },
     travaux: coutParTravail(since),
+    services: performanceByService(since),
     revenue,
     errors: all("SELECT id, scope, message, user_id, project_id, created_at FROM error_log ORDER BY created_at DESC LIMIT 60"),
     failedJobs: all("SELECT id, type, error, attempts, user_id, project_id, updated_at FROM jobs WHERE status = 'failed' ORDER BY updated_at DESC LIMIT 30"),

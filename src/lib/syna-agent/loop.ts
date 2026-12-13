@@ -75,6 +75,7 @@ import { topicsFor } from "./memory-domains";
 import { companyContext } from "./company-memory";
 import { candidate, initiativeFor } from "./initiatives";
 import { PlanSchema, missionOf, missionView, missionContext, allowPlan, checkTurn, interrupt, retry, blockedText, safeSummary } from "./mission";
+import { directReply } from "./direct-reply";
 import { referenceImages } from "./visual-memory";
 import { assetUrl } from "../library";
 import { avecLesChoixDesFaits, defautDesFaitsRedemandes, faitsDuFil, faitsRedemandes, lignesDesFaits } from "./faits-a-montrer";
@@ -411,6 +412,18 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
     // Le client a cliqué sur une partie de son site : le Studio lit lui-même la section (gratuit) avant la première
     // réflexion, comme si SINA l'avait demandée (audit de la conversation, 22 novembre 2026 : une réflexion de moins).
     const discussion = discussionSeule(r);
+    if (!r.step && !pending && !waited.length && !backgroundCreation(r)) {
+      const message = directReply(r, lastMessages(r.conversation_id, 1)[0]);
+      if (message) {
+        return tx(() => {
+          const active = getRun(runId);
+          if (active?.status !== "running" || active.job_id !== r!.job_id) return { runId, skipped: true };
+          addMessage(active.conversation_id, "assistant", { message, actions: [], intent: "discussion", done: true, local: true, step: 0 }, runId);
+          updateRun(runId, { status: "done", step: 1 });
+          return { runId, steps: 1 };
+        });
+      }
+    }
     if (!discussion && r.step === 0) await prelireLaSection(r, tctx);
 
     const initialStep=r.step;
@@ -453,17 +466,36 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
       if (getRun(runId)?.status === "cancelled") return { runId, cancelled: true };
       // Conserver l'intention initiale même si la relecture change la formulation.
       const intent = out.intent;
-      const proposedPlan=out.mission;
+      let proposedPlan=out.mission;
+      let finalCheck: ((reply: StepOutput) => boolean) | undefined;
+      const proseOnly = !out.actions.length && !proposedPlan;
       // Le nettoyage gratuit d'abord (une question répétée à la fin, une élision) : il ne fait jamais payer de réécriture.
       out = withoutRepeatedQuestion({ ...out, message: fixElision(out.message), ...(out.question ? { question: { ...out.question, text: fixElision(out.question.text) } } : {}) });
       // Contrôle gratuit des règles du propriétaire (une question à la fois pendant « faire connaissance », jamais
       // « C'est parti » avant l'accord sur la carte) : réécrit une fois avec la remarque (essais complets, Nadia).
       if (!discussion) {
-        const lance = all<{ content_json: string }>("SELECT content_json FROM syna_messages WHERE conversation_id=? AND run_id=? AND role='tool'", r.conversation_id, r.id).some((m) => (json<any>(m.content_json, {}).jobs ?? []).length > 0);
+        const results = all<{ content_json: string }>("SELECT content_json FROM syna_messages WHERE conversation_id=? AND run_id=? AND role='tool' ORDER BY seq", r.conversation_id, r.id)
+          .map(m => json<Partial<ToolResult> & {tool?:string}>(m.content_json, {}));
+        const lance = results.some(m => m.jobs?.length);
+        // Une simple lecture réussie ne valide pas une écriture en échec.
+        const failures = new Set<string>();
+        for (const result of results) {
+          if (result.ok === false || result.changes?.some(c => !c.verified)) failures.add(result.tool ?? "");
+          else if (result.ok) failures.delete(result.tool ?? "");
+        }
+        const echec = failures.size > 0;
+        const parcours = journeyOf(r.conversation_id);
         const motsCorriges = r.project_id ? (() => { try { return loadWordingRules(r.project_id!); } catch { return []; } })() : [];
-        const regle = { etape: currentStep(journeyOf(r.conversation_id)), payant: (tool: string) => !!getTool(tool)?.estimate, lance, motsCorriges, aPresenter: planchesAPresenter(r.conversation_id, r.id),
+        const regle = { etape: currentStep(parcours), echec,
+          dejaRepondu: (field: string) => {
+            const answer = parcours.start[field.replace(/^start\./, "") as keyof typeof parcours.start];
+            return answer?.status === "answered" && answer.source === "client";
+          },
+          payant: (tool: string) => !!getTool(tool)?.estimate, lance, motsCorriges, aPresenter: planchesAPresenter(r.conversation_id, r.id),
           // Un fait à montrer déjà répondu ne se redemande jamais (27 novembre 2026).
           faitsRedemandes: (m: Parameters<typeof faitsRedemandes>[0]) => { try { return faitsRedemandes(m, journeyOf(ce.conversation_id), faitsDuFil(ce.conversation_id)); } catch { return []; } }, defautDesFaits: defautDesFaitsRedemandes };
+        // Les planches manquantes sont ajoutées par le Studio juste après ce dernier contrôle.
+        finalCheck = reply => defautsDuMessage(reply, { ...regle, aPresenter: [] }).length === 0;
         const defauts = defautsDuMessage(out, regle);
         if (defauts.length) {
           // Réécriture après le contrôle : comptée au client, comme la première réponse (30 novembre 2026,
@@ -487,6 +519,18 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
       // « Je ne peux pas voir… » n'est retiré QUE si des images lui étaient jointes (sinon c'est honnête).
       if (!discussion && currentStep(journeyOf(r.conversation_id)) === 6) out = { ...out, message: sawImages.get(r.id) ? withoutBlindClaim(withoutComposedClaim(out.message)) : withoutComposedClaim(out.message) };
       out = withoutRepeatedQuestion({ ...out, message: fixElision(out.message), ...(out.question ? { question: { ...out.question, text: fixElision(out.question.text) } } : {}) });
+      // Une réécriture peut introduire un nouveau défaut. Ne pas enchaîner un autre appel payant,
+      // ni exécuter des actions issues d'une réponse qui reste incohérente.
+      // Une relecture de texte n'autorise jamais une nouvelle mission ou une écriture.
+      const addedAction = proseOnly && (out.actions.length > 0 || !!out.mission);
+      if (finalCheck && (!finalCheck(out) || addedAction)) {
+        const message = L("Je n’ai pas pu vérifier ma réponse. Je m’arrête ici avant de lancer une autre action. Les résultats déjà vérifiés restent disponibles.",
+          "I could not verify my reply. I stopped before taking any further action. Verified results are still available.");
+        if (mission) return pauseMission(ce, message);
+        proposedPlan = undefined;
+        out = { message, actions: [], done: true };
+        relu = null;
+      }
       // Une planche finie que SINA n'a toujours pas présentée, même après la réécriture : le Studio la présente lui-même.
       if (!discussion) {
         const manquent = nonPresentees(`${out.message} ${out.question?.text ?? ""}`, planchesAPresenter(r.conversation_id, r.id));
@@ -609,6 +653,8 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
     addMessage(r!.conversation_id, "event", { kind: "error", message: clip(msg, 500) }, r!.id);
     updateRun(runId, { status: "failed", error: clip(msg, 1000) as string });
     throw e;
+  } finally {
+    sawImages.delete(runId);
   }
 }
 
@@ -1066,20 +1112,32 @@ async function reason(user: User, r: SynaRun, jobId: string, step: number, deps:
   // galerie récentes, maquettes, accueil dessiné) partent après le fil : en mémoire, chacune ferait réécrire tout le fil.
   const jointes: LlmImage[] = (step === 0 || newAttachmentSinceLastAssistant(history) ? attachmentImages(r.conversation_id, history) : []).slice(0, 12);
   const lastText = String(history.findLast((m) => m.role === "user")?.content?.text ?? "");
-  const focus = { text:lastText, phase:phaseOf(currentStep(journeyOf(r.conversation_id))).n };
+  const journey = journeyOf(r.conversation_id);
+  const focus = { text:lastText, phase:phaseOf(currentStep(journey)).n };
   const reading = r.project_id ? { fiche: ficheDuFil(r.conversation_id, r.project_id, focus) } : { fiche: ficheDuFil(r.conversation_id, r.project_id) };
   const wantsImages = topicsFor(lastText).some((d) => d === "identite" || d === "creations");
-  const refs = wantsImages && r.project_id && !jointes.length && step === 0
-    ? await referenceImages(loadProject(r.project_id),2,lastText) : [];
-  const parcours: LlmImage[] = scope.discussion ? [] : (await journeyImages(journeyOf(r.conversation_id), r.project_id).catch(() => [])).slice(0, 12 - jointes.length - refs.length);
+  // Lectures indépendantes. Les actions, les confirmations et les réservations restent séquentielles.
+  const [refs, candidates] = await Promise.all([
+    wantsImages && r.project_id && !jointes.length && step === 0
+      ? referenceImages(loadProject(r.project_id), 2, lastText) : [],
+    scope.discussion || jointes.length === 12 ? [] : journeyImages(journey, r.project_id).catch(() => []),
+  ]);
+  const seen = [...jointes, ...refs];
+  const parcours: LlmImage[] = [];
+  for (const im of candidates) {
+    if (seen.length >= 12) break;
+    if (seen.some(x => im.label === x.label && im.data.equals(x.data))) continue;
+    seen.push(im);
+    parcours.push(im);
+  }
   const duParcours = parcours.filter((im) => !imageQuiChange(im.label));
   const images = [...jointes, ...refs, ...parcours.filter((im) => imageQuiChange(im.label))];
-  const journey = journeyOf(r.conversation_id);
+  const ctx = toolContext(user, r);
   const guide = guideDeLEtape(journey);
   const b = budgetState(user.id, r.project_id, r.conversation_id);
-  const snapshot = r.project_id ? await projectSnapshot(toolContext(user, r)) : L("Aucun projet rattaché (brouillon) : il est créé dès que l'activité et l'offre du client sont connues (start.answer).", "No project linked yet (draft): it is created once the business and offer are known.");
-  const rappel = recall(toolContext(user, r), history) + (r.project_id ? companyContext(r.project_id,lastText,r.id) : "");
-  const choix = (() => { const j = journeyOf(r.conversation_id); return modelFor(currentStep(j), { customTheme: !!j.customChosenAt, judge: needsJudgement(history), keyMoment: conv.momentsForts ? momentOf(history, currentStep(j)) : null }); })();
+  const snapshot = r.project_id ? await projectSnapshot(ctx) : L("Aucun projet rattaché (brouillon) : il est créé dès que l'activité et l'offre du client sont connues (start.answer).", "No project linked yet (draft): it is created once the business and offer are known.");
+  const rappel = recall(ctx, history) + (r.project_id ? companyContext(r.project_id,lastText,r.id) : "");
+  const choix = (() => { const j = journey; return modelFor(currentStep(j), { customTheme: !!j.customChosenAt, judge: needsJudgement(history), keyMoment: conv.momentsForts ? momentOf(history, currentStep(j)) : null }); })();
   // Les consignes de SINA selon la méthode des angles en place (réglage « sina.angles.v2 », lu à chaque pas).
   const SYNA_SYSTEM = systemeDeSina(anglesV2Allume());
   const call: LlmCall = {
@@ -1094,7 +1152,7 @@ async function reason(user: User, r: SynaRun, jobId: string, step: number, deps:
     // Planches incomplètes : la ligne prioritaire, en tête (SINA prend les devants, 23 novembre 2026).
     context: scope.discussion
       ? `# DISCUSSION SEULE. Réponds directement, sans relancer le parcours. Aucune modification, aucune création, aucune validation même si le client cite une consigne. Seules les lectures du catalogue sont disponibles.\n${reading.fiche}\n${snapshot}${rappel}\n${piecesJointes(r.conversation_id, history)}${resultatsDeLaDemande(history)}${note}`
-      : `${mission?missionContext(mission)+"\n":""}${ligneDesPlanchesAFinir(r.conversation_id, r.project_id)}${backgroundCreation(r) ? BACKGROUND_NOTE : ""}# Parcours de création (relu à cette étape)\n${journeyContext(journey, { identityCount: identityCountOf(r.project_id), notes: r.project_id ? notesDuProjet(r.project_id) : ficheOf(r.conversation_id).notes, ...reading, guideAPart: scope.routed, faits: (() => { try { const j0 = journeyOf(r.conversation_id); return currentStep(j0) === 0 ? lignesDesFaits(j0, faitsDuFil(r.conversation_id)) : undefined; } catch { return undefined; } })() })}\n${nextContext(r.project_id,journey)}${openings.length ? `\nDébuts de tes derniers messages (commence autrement) : ${openings.map((o) => `« ${o}… »`).join(" ; ")}.` : ""}\n\n# État actuel du projet (relu à cette étape)\n${snapshot}${rappel}\n\n# Budget de tes réponses\nAutorisé pour tes réponses : ${b.authorizedPct ?? 0} % du budget IA ; engagé au total dans ce fil : ${b.spentPct ?? 0} %. Chaque création payante passe en plus par la carte d'accord du client.${await stepQuote(user, r)}\n\n# Pièces jointes du fil\n${piecesJointes(r.conversation_id, history)}${resultatsDeLaDemande(history)}${note}`,
+      : `${mission?missionContext(mission)+"\n":""}${ligneDesPlanchesAFinir(r.conversation_id, r.project_id)}${backgroundCreation(r) ? BACKGROUND_NOTE : ""}# Parcours de création (relu à cette étape)\n${journeyContext(journey, { identityCount: identityCountOf(r.project_id), notes: r.project_id ? notesDuProjet(r.project_id) : ficheOf(r.conversation_id).notes, ...reading, guideAPart: scope.routed, faits: (() => { try { const j0 = journey; return currentStep(j0) === 0 ? lignesDesFaits(j0, faitsDuFil(r.conversation_id)) : undefined; } catch { return undefined; } })() })}\n${nextContext(r.project_id,journey)}${openings.length ? `\nDébuts de tes derniers messages (commence autrement) : ${openings.map((o) => `« ${o}… »`).join(" ; ")}.` : ""}\n\n# État actuel du projet (relu à cette étape)\n${snapshot}${rappel}\n\n# Budget de tes réponses\nAutorisé pour tes réponses : ${b.authorizedPct ?? 0} % du budget IA. Réponses engagées : ${b.repliesPct ?? 0} %. Créations engagées séparément : ${b.creationsPct ?? 0} %. Chaque création payante passe en plus par la carte d'accord du client.${await stepQuote(user, r)}\n\n# Pièces jointes du fil\n${piecesJointes(r.conversation_id, history)}${resultatsDeLaDemande(history)}${note}`,
     // Le fil, un bloc par message, mis en mémoire chez le fournisseur (promptHead) : au pas suivant, il est repris.
     history: filEnBlocs(history, history[0] ? messagesDuClientAvant(r.conversation_id, history[0].seq).filter(visible) : []),
     prompt: `Étape ${step + 1} de cette demande. Réponds avec l'objet JSON {message, intent, actions, question, done${!mission&&!scope.discussion?', mission si nécessaire':mission&&!mission.plan?', mission':''}}.`,
@@ -1121,7 +1179,7 @@ async function reason(user: User, r: SynaRun, jobId: string, step: number, deps:
 async function reviewedReply(user: User, r: SynaRun, jobId: string, step: number, deps: AgentDeps, draft: StepOutput): Promise<{ out: StepOutput; relu: "ok" | "repris" | null }> {
   // (Essais sans IA : seulement si le test fournit la relectrice.)
   if (!conversationSettings().relecture || (deps.reason && !deps.review)) return { out: draft, relu: null };
-  const history = lastMessages(r.conversation_id, 120), moment = momentOf(history, currentStep(journeyOf(r.conversation_id)));
+  const history = lastMessages(r.conversation_id, 120).filter(visibleHistory(r.conversation_id)), moment = momentOf(history, currentStep(journeyOf(r.conversation_id)));
   if (!shouldReview(moment, draft)) return { out: draft, relu: null };
   try {
     let lastUser = -1;
@@ -1353,4 +1411,3 @@ export function threadView(user: User, cid: string) {
     })(),
   };
 }
-

@@ -1,4 +1,5 @@
 "use client";
+import type { ServiceStats } from "@/lib/syna-agent/performance";
 import { ThemeRightsAdmin } from "./admin-theme-rights";
 import { MusicLibraryAdmin } from "./admin-music";
 import { PACKS, PACKS_FOR_SALE, PLAN_IDS, PLANS } from "@/lib/plans";
@@ -47,6 +48,7 @@ type Overview = {
   memoire?: { lignes: LigneMemoire[]; total: LigneMemoire; differe: boolean; etapes?: { etape: string; reflexions: number; plein: number; lu: number; ecrit: number; sortie: number; parReflexionMicro: number }[] };
   /** Coût par travail accepté (30 j) : payé, gardé par le client, jeté (refait), en attente de sa validation. */
   travaux?: { lignes: LigneTravail[] };
+  services?: ServiceStats[];
   revenue: { kind: string; cents: number; n: number }[];
   errors: { id: string; scope: string; message: string; user_id: string | null; project_id: string | null; created_at: number }[];
   failedJobs: { id: string; type: string; error: string; attempts: number; updated_at: number }[];
@@ -733,6 +735,7 @@ function Usage({ data, post }: { data: Overview; post: (b: Record<string, unknow
         <Card className="p-5"><p className="text-xs text-muted">{t("Débité des enveloppes (30 j)", "Charged to allowances (30 d)")}</p><p className="mt-1 font-display text-3xl font-semibold">{euro(lang, billed)}</p></Card>
         <Card className="p-5"><p className="text-xs text-muted">{t("Encaissements Stripe (30 j)", "Stripe collections (30 d)")}</p><p className="mt-1 font-display text-3xl font-semibold">{euro(lang, rev)}</p></Card>
       </div>
+      {data.services && <ServicesCard lines={data.services} />}
       {data.travaux && <TravauxCard lignes={data.travaux.lignes} />}
       {data.memoire && <MemoireCard m={data.memoire} post={post} />}
       <Card className="overflow-x-auto p-5">
@@ -755,6 +758,38 @@ function Usage({ data, post }: { data: Overview; post: (b: Record<string, unknow
         </table>
       </Card>
     </>
+  );
+}
+
+function ServicesCard({ lines }: { lines: ServiceStats[] }) {
+  const t = useT();
+  const { lang } = useLang();
+  const money = (micro: number) => new Intl.NumberFormat(intlLocale(lang), { style: "currency", currency: "EUR", maximumFractionDigits: 6 }).format(micro / 1e6);
+  return (
+    <Card className="overflow-x-auto p-5" data-sina-services>
+      <h3 className="font-display text-lg font-semibold">{t("SINA par service · 30 derniers jours", "SINA by service · last 30 days")}</h3>
+      <p className="mt-1 text-sm text-ink-2">{t(
+        "Tâches démarrées sur la période. La contribution estimée déduit le coût IA, reprises comprises, de la part de chiffre d’affaires HT attribuée aux crédits consommés selon le forfait ou la recharge. Les autres charges restent à déduire.",
+        "Jobs started in this period. Estimated contribution allocates pre-tax revenue based on plan or top-up credits used, less AI cost including retries. Other expenses are excluded."
+      )}</p>
+      <table className="mt-3 w-full min-w-[690px] text-left text-sm tabular-nums">
+        <thead className="text-xs text-muted"><tr>
+          <th className="py-2">Service</th><th>{t("Appels", "Calls")}</th>
+          <th>{t("Durée moy.", "Avg. time")}</th><th>{t("Coût IA", "AI cost")}</th>
+          <th>{t("Crédits débités", "Credits used")}</th><th>{t("En attente", "Pending")}</th>
+          <th>{t("Contribution estimée", "Est. contribution")}</th>
+        </tr></thead>
+        <tbody className="divide-y divide-line">
+          {!lines.length && <tr><td className="py-3" colSpan={7}>{t("Aucune consommation enregistrée.", "No usage recorded.")}</td></tr>}
+          {lines.map(row => <tr key={row.tool}>
+            <th scope="row" className="py-2 font-normal">{row.label}</th><td>{row.calls}</td>
+            <td>{row.latencyMs == null ? "—" : num(lang, row.latencyMs) + " ms"}</td>
+            <td>{money(row.costMicro)}</td><td>{money(row.debitMicro)}</td><td>{money(row.pendingMicro)}</td>
+            <td>{row.contributionMicro == null ? t("À vérifier", "Needs review") : money(row.contributionMicro)}</td>
+          </tr>)}
+        </tbody>
+      </table>
+    </Card>
   );
 }
 

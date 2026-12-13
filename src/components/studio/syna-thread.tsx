@@ -10,7 +10,8 @@ import { ThemeDemoViewer } from "./theme-demo-viewer";
 import { BrandBoards, type BoardSet } from "./brand-boards";
 import type { ThemeDemoStatus } from "@/lib/theme/theme-demos";
 import type { DirectionCard } from "@/lib/theme/directions";
-import { useT } from "../i18n";
+import { useT, useLang } from "../i18n";
+import { formatPct } from "@/lib/budget-pct";
 import { SinaParcours } from "./sina-parcours";
 import type { ParcoursView } from "@/lib/syna-agent/parcours";
 import type { ParcoursDecision } from "@/lib/syna-agent/parcours-actions";
@@ -34,7 +35,7 @@ type View = {
   run: { id: string; status: string; step: number; pending: any; error: string | null } | null;
   /** Une création tourne en arrière-plan : le fil se relit, mais le client peut continuer à écrire. */
   background?: boolean;
-  budget: { authorizedPct: number | null; spentPct: number | null };
+  budget: { authorizedPct: number | null; spentPct: number | null; repliesPct: number | null; creationsPct: number | null; remainingPct: number | null };
   attachments: { id: string; kind: string; name: string; analysis: any }[];
   /** SINA prend les devants (planches incomplètes) : ses boutons ne se montrent que tant que la proposition tient. */
   devants?: { empreinte: string; ouverte: boolean } | null;
@@ -607,6 +608,8 @@ const ACCEPT = "image/*,video/mp4,video/quicktime,video/webm,application/pdf,.do
 
 export function SynaThread({ projectId, compact = false, subscriptionKey }: { projectId: string | null; compact?: boolean; subscriptionKey?: string }) {
   const t = useT(), router = useRouter(), project = useOptionalProject();
+  const { lang } = useLang();
+  const fmt = (n: number | null | undefined) => n == null ? "—" : formatPct(n, lang);
   const [v, setV] = useState<View | null>(null);
   const [delegate, setDelegate] = useState(false);
   const [discussion, setDiscussion] = useState(false);
@@ -744,8 +747,9 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
     <div className={cx("flex h-full min-h-0 flex-col", compact ? "text-sm" : "")} data-syna-thread data-syna-size={compact ? "compact" : "large"}>
       <div className={cx("flex items-center justify-between gap-2 border-b border-line py-2 text-xs text-muted", compact ? "px-3" : "px-5 sm:px-7")}>
         {budgetEdit == null
-          ? <button type="button" className="underline-offset-2 hover:underline" onClick={() => setBudgetEdit(String(v.budget.authorizedPct ?? 10))} data-syna-budget>
-              {t("Budget autorisé", "Authorised budget")} : {fmt(v.budget.authorizedPct)} % · {t("engagé", "used")} {fmt(v.budget.spentPct)} %
+          ? <button type="button" aria-label={t("Modifier le budget des réponses", "Edit reply budget") + " · " + fmt(v.budget.authorizedPct)} className="underline-offset-2 hover:underline" onClick={() => setBudgetEdit(String(v.budget.authorizedPct ?? 10))} data-syna-budget>
+              <span className="block text-left">{t("Réponses", "Replies")} · {fmt(v.budget.repliesPct)} / {fmt(v.budget.authorizedPct)} {t("autorisés", "authorised")}</span>
+              <span className="block text-left">{t("Créations", "Creations")} · {fmt(v.budget.creationsPct)} · {t("Total du fil", "Thread total")} {fmt(v.budget.spentPct)}</span>
             </button>
           : <span className="flex items-center gap-1">{t("Budget autorisé (%)", "Authorised budget (%)")}<input className="w-14 rounded border border-line bg-card px-1" value={budgetEdit} onChange={(e) => setBudgetEdit(e.target.value)} inputMode="decimal" aria-label={t("Budget autorisé en pourcentage", "Authorised budget in percent")} /><Button size="sm" variant="secondary" onClick={saveBudget}>OK</Button></span>}
         {(working || background) && <Button size="sm" variant="ghost" onClick={stop}>{t("Arrêter", "Stop")}</Button>}
@@ -878,7 +882,7 @@ export function ChoixDeLaQuestion({ choices, incompletes, disabled, onSend }: { 
 /** Jamais un bouton coupé : le texte d'un bouton de réponse revient à la ligne et le bouton grandit, sur téléphone comme sur ordinateur. */
 const CHOIX_ENTIER = "!h-auto min-h-8 max-w-full !whitespace-normal py-1.5 text-left";
 
-const fmt = (n: number | null | undefined) => (n == null ? "—" : n < 1 ? n.toFixed(2).replace(".", ",") : String(Math.round(n * 10) / 10).replace(".", ","));
+
 
 type Item = { kind: "user" | "event"; m: Msg } | { kind: "assistant"; m: Msg; tools: Msg[] };
 function groupThread(ms: Msg[]): Item[] {

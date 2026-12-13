@@ -4,9 +4,9 @@
  * n'entame pas ce budget, sinon SINA ne pourrait plus répondre après une création approuvée.
  */
 import { all, now, run } from "../db";
-import { depensesDeLaTache } from "../ai/trace";
-import { budgetPctOf, pctBaseFor } from "../ai/budget-pct";
-import { pctToMicro } from "../budget-pct";
+import { depensesDeLaTache, montantsTacheSql } from "../ai/trace";
+import { pctBaseFor } from "../ai/budget-pct";
+import { pctOfBudget, pctToMicro } from "../budget-pct";
 import { authorizedBudget, setAuthorizedBudget } from "./store";
 
 /**
@@ -22,8 +22,25 @@ export function trackJob(conversationId: string, runId: string, jobId: string, k
   run("INSERT OR IGNORE INTO syna_jobs(conversation_id,job_id,run_id,kind,created_at) VALUES(?,?,?,?,?)", conversationId, jobId, runId, kind, now());
 }
 
+/** Un seul relevé par décision. Ne jamais le conserver entre deux appels facturables. */
+function expenses(conversationId: string, runId?: string) {
+  type Row = { run_id: string; kind: "agent" | "native"; total: number; studio: number };
+  const rows = all<Row>(
+    `SELECT j.run_id, j.kind, ${montantsTacheSql("job_id=j.job_id")}
+     FROM syna_jobs j WHERE j.conversation_id=?`, conversationId,
+  );
+  const totals = { agent: 0, native: 0, currentAgent: 0, currentNative: 0 };
+  for (const row of rows) {
+    const client = row.total - Math.min(row.total, row.studio);
+    totals[row.kind] += client;
+    if (row.run_id === runId) totals[row.kind === "agent" ? "currentAgent" : "currentNative"] += client;
+  }
+  return totals;
+}
+
 export function conversationSpentMicro(conversationId: string, kind?: "agent" | "native"): number {
-  return all<{ job_id: string }>(`SELECT job_id FROM syna_jobs WHERE conversation_id=?${kind ? " AND kind=?" : ""}`, ...(kind ? [conversationId, kind] : [conversationId])).reduce((s, j) => s + jobSpentMicro(j.job_id), 0);
+  const spent = expenses(conversationId);
+  return kind ? spent[kind] : spent.agent + spent.native;
 }
 
 /**
@@ -33,22 +50,31 @@ export function conversationSpentMicro(conversationId: string, kind?: "agent" | 
  * rendre compte, dans la même demande, et rien d'autre. Création + compte rendu ne dépassent donc jamais le plafond
  * accepté ; aucune dépense non accordée n'est permise (sans carte acceptée dans la demande, le reste est nul).
  */
-export function approvedRemainderMicro(conversationId: string, runId: string): number {
+function remainder(conversationId: string, runId: string, spent: ReturnType<typeof expenses>, authorized: number): number {
   const events = all<{ content_json: string }>("SELECT content_json FROM syna_messages WHERE conversation_id=? AND run_id=? AND role='event'", conversationId, runId)
     .map((m) => { try { return JSON.parse(m.content_json) as { kind?: string; pendingId?: string; pending?: { id?: string; reason?: string; costMaxMicro?: number } }; } catch { return {}; } });
   const approved = new Set(events.filter((e) => e.kind === "approved" && e.pendingId).map((e) => e.pendingId!));
-  const ceiling = events.filter((e) => e.kind === "confirmation" && e.pending?.reason === "cost" && e.pending.id && approved.has(e.pending.id)).reduce((s, e) => s + Math.max(0, Number(e.pending!.costMaxMicro) || 0), 0);
-  if (!ceiling) return 0;
-  const spentOf = (kind: "agent" | "native") => all<{ job_id: string }>("SELECT job_id FROM syna_jobs WHERE conversation_id=? AND run_id=? AND kind=?", conversationId, runId, kind).reduce((s, j) => s + jobSpentMicro(j.job_id), 0);
-  // Ce que les réponses ont déjà pris au-delà du budget des réponses (donc sur ce reste), compté une seule fois.
-  const authorized = authorizedBudget(conversationId) ?? 0;
-  const beyond = Math.min(spentOf("agent"), Math.max(0, conversationSpentMicro(conversationId, "agent") - authorized));
-  return Math.max(0, ceiling - spentOf("native") - beyond);
+  // Une carte peut être réaffichée après une reprise. Un même identifiant ne confère qu'un seul accord.
+  const cards = new Map<string, number>();
+  for (const { kind, pending: p } of events) {
+    if (kind !== "confirmation" || p?.reason !== "cost" || !p.id || !approved.has(p.id)) continue;
+    const value = Number(p.costMaxMicro);
+    cards.set(p.id, Math.min(cards.get(p.id) ?? Infinity, Number.isSafeInteger(value) && value > 0 ? value : 0));
+  }
+  const ceiling = [...cards.values()].reduce((sum, value) => sum + value, 0);
+  const beyond = Math.min(spent.currentAgent, Math.max(0, spent.agent - authorized));
+  return Math.max(0, ceiling - spent.currentNative - beyond);
+}
+
+export function approvedRemainderMicro(conversationId: string, runId: string): number {
+  return remainder(conversationId, runId, expenses(conversationId, runId), authorizedBudget(conversationId) ?? 0);
 }
 
 /** Ce que SINA peut encore dépenser pour répondre dans cette demande : le budget des réponses, plus le reste d'un accord. */
-export function replyAllowanceMicro(userId: string, projectId: string | null, conversationId: string, runId: string): number {
-  return budgetState(userId, projectId, conversationId).remainingMicro + approvedRemainderMicro(conversationId, runId);
+export function replyAllowanceMicro(_userId: string, _projectId: string | null, conversationId: string, runId: string): number {
+  const spent = expenses(conversationId, runId);
+  const authorized = authorizedBudget(conversationId) ?? 0;
+  return Math.max(0, authorized - spent.agent) + remainder(conversationId, runId, spent, authorized);
 }
 
 /** Budget par défaut des réponses de SINA : 10 % du budget IA du forfait, modifiable par le client dans le fil. */
@@ -56,10 +82,15 @@ export const DEFAULT_BUDGET_PCT = 10;
 
 export function budgetState(userId: string, projectId: string | null, conversationId: string) {
   const authorized = authorizedBudget(conversationId);
-  const spent = conversationSpentMicro(conversationId);
-  const replies = conversationSpentMicro(conversationId, "agent");
-  const pct = (m: number | null) => (m == null ? null : budgetPctOf(userId, m, projectId));
-  return { authorizedMicro: authorized, spentMicro: spent, remainingMicro: authorized == null ? 0 : Math.max(0, authorized - replies), authorizedPct: pct(authorized), spentPct: pct(spent) };
+  const { agent, native } = expenses(conversationId);
+  const remainingMicro = Math.max(0, (authorized ?? 0) - agent);
+  const base = pctBaseFor(userId, projectId);
+  const pct = (m: number | null) => m == null ? null : pctOfBudget(m, base);
+  return {
+    authorizedMicro: authorized, spentMicro: agent + native, remainingMicro,
+    authorizedPct: pct(authorized), spentPct: pct(agent + native),
+    repliesPct: pct(agent), creationsPct: pct(native), remainingPct: pct(remainingMicro),
+  };
 }
 
 /** Le client fixe son budget en % du budget IA de son forfait (conversion par le barème natif). */

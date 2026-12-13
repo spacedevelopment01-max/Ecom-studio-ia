@@ -77,7 +77,7 @@ const TRAVAIL: Record<string, { fr: string; en: string }> = {
   "posts.plan": { fr: "Le plan des publications", en: "Posts plan" },
   "posts.create": { fr: "Les publications", en: "Posts" },
 };
-const nomDu = (tool: string) => { const t = TRAVAIL[tool]; return t ? L(t.fr, t.en) : tool; };
+export const nomDu = (tool: string) => { const t = TRAVAIL[tool]; return t ? L(t.fr, t.en) : tool; };
 
 /**
  * Le coût par travail accepté, depuis `since`. Pour chaque travail fini : payé (reçus) ; gardé si c'est le dernier de

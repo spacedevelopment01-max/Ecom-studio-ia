@@ -621,6 +621,7 @@ CREATE TABLE IF NOT EXISTS usage_events (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS usage_user ON usage_events(user_id, created_at);
+CREATE INDEX IF NOT EXISTS usage_job ON usage_events(job_id);
 
 -- Réalité physique des appels aux fournisseurs (une ligne par appel réellement envoyé, reprises comprises).
 -- usage_events reste la facturation (dédoublonnée) ; cette table sert à l'observabilité. Jamais de prompt, d'image

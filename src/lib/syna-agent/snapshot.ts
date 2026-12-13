@@ -1,4 +1,5 @@
 /** État du projet relu à chaque étape de SINA : bref, à jour, avec les identifiants utiles. */
+import { notesDuProjet } from "./fiche";
 import { pendingHint } from "./impact";
 import { all, json, one } from "../db";
 import { currentTheme, loadProject } from "../projects";
@@ -14,8 +15,13 @@ export async function projectSnapshot(ctx: ToolContext): Promise<string> {
   const products = listProducts(p.id).slice(0, 12).map((x) => `${x.data.title} [${x.id}] ${x.data.price == null ? "prix non fixé" : `${(x.data.price / 100).toFixed(2)} ${x.data.currency}`}${x.variants.length > 1 ? `, variantes : ${x.variants.map((v) => v.options.join("/") + (v.price != null ? ` ${(v.price / 100).toFixed(2)}` : "")).join(" ; ")}` : ""}`);
   // Maquettes et textes du site : résumés en une ligne, jamais recopiés (essai réel du 8 novembre : 224 000 caractères
   // relus à chaque pas, demande refusée au-delà de 100 000 jetons).
+  // La fiche peut corriger une ancienne décision syna.*. Ne jamais présenter les deux versions ensemble.
+  const current = new Map(notesDuProjet(p.id).map(n => [n.sujet.trim().toLowerCase(), n.value]));
   const decisions = all<{ key: string; value: string }>("SELECT key,value FROM memory WHERE project_id=? AND status='confirmed' AND state='active' AND key LIKE 'syna.%' AND key NOT LIKE 'syna.mockups.%' AND key NOT IN ('syna.mockup_set','syna.mockup_copy') ORDER BY created_at DESC LIMIT 40", p.id)
-    .filter((d) => !/^\s*[[{]/.test(d.value)).slice(0, 15);
+    .filter((d) => {
+      const value = current.get(d.key.slice(5).trim().toLowerCase());
+      return !/^\s*[[{]/.test(d.value) && (value == null || value === d.value);
+    }).slice(0, 15);
   const set = loadMockupSet(p.id), copy = loadSiteCopy(p.id);
   const mockups = one<{ value: string }>("SELECT value FROM memory WHERE project_id=? AND key LIKE 'syna.mockups.%' ORDER BY created_at DESC LIMIT 1", p.id);
   const pending = all<{ id: string; type: string; status: string }>("SELECT id,type,status FROM jobs WHERE project_id=? AND status IN ('queued','running','blocked') ORDER BY created_at DESC LIMIT 8", p.id);

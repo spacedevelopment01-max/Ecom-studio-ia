@@ -184,19 +184,22 @@ export function assertSousLeDoubleDeLAnnonce(dejaClientMicro: number, estimateMi
 /**
  * La somme engagée, en une seule façon de compter (réservations encore tenues à leur maximum, réglées à leur coût réel,
  * facturations, traces sans facture) : pour une tâche (`job_id=?`) ou pour tout ce qui part depuis un instant
- * (`created_at>=?`, le garde-fou des essais réels, `plafond-essai.ts`). `filtre` porte un seul « ? ».
+ * (`created_at>=?`, le garde-fou des essais réels, `plafond-essai.ts`). Le fil peut aussi corréler chaque somme à la ligne courante de syna_jobs.
  */
-export const sommeEngageeSql = (filtre: "job_id=?" | "created_at>=?") => `
+export const sommeEngageeSql = (filtre: "job_id=?" | "created_at>=?" | "job_id=j.job_id") => `
     COALESCE((SELECT SUM(CASE WHEN status='held' THEN amount ELSE COALESCE(actual,amount) END)
       FROM ai_reservations WHERE ${filtre} AND status IN ('held','settled','uncertain','reconciled') AND usage_event_id IS NULL),0)
     + COALESCE((SELECT SUM(billed) FROM usage_events WHERE ${filtre}),0)
     + COALESCE((SELECT SUM(cost) FROM ai_calls WHERE ${filtre} AND usage_event_id IS NULL AND billing_dedup=0 AND status='ok'),0)`;
 
-export function depensesDeLaTache(jobId: string): { total: number; studio: number; client: number } {
-  const r = one<{ total: number; studio: number }>(`SELECT ${sommeEngageeSql("job_id=?")} AS total,
+/** Le fil et le plafond d'une tâche utilisent les mêmes règles, y compris pour les reprises du Studio. */
+export const montantsTacheSql = (filtre: "job_id=?" | "job_id=j.job_id") => `${sommeEngageeSql(filtre)} AS total,
     COALESCE((SELECT SUM(CASE WHEN status='held' THEN amount ELSE COALESCE(actual,amount) END)
-      FROM ai_reservations WHERE job_id=? AND studio=1 AND status IN ('held','settled','uncertain','reconciled') AND usage_event_id IS NULL),0)
-    + COALESCE((SELECT SUM(billed) FROM usage_events WHERE job_id=? AND id IN (SELECT usage_event_id FROM ai_reservations WHERE job_id=? AND studio=1 AND usage_event_id IS NOT NULL)),0) AS studio`,
+      FROM ai_reservations WHERE ${filtre} AND studio=1 AND status IN ('held','settled','uncertain','reconciled') AND usage_event_id IS NULL),0)
+    + COALESCE((SELECT SUM(billed) FROM usage_events WHERE ${filtre} AND id IN (SELECT usage_event_id FROM ai_reservations WHERE ${filtre} AND studio=1 AND usage_event_id IS NOT NULL)),0) AS studio`;
+
+export function depensesDeLaTache(jobId: string): { total: number; studio: number; client: number } {
+  const r = one<{ total: number; studio: number }>(`SELECT ${montantsTacheSql("job_id=?")}`,
     jobId, jobId, jobId, jobId, jobId, jobId);
   const total = r?.total ?? 0, studio = Math.min(total, r?.studio ?? 0);
   return { total, studio, client: total - studio };

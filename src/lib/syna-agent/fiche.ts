@@ -63,11 +63,15 @@ export const NOTES_MAX = 80;
 
 const stateOf = (cid: string) => one<{ state_json: string | null }>("SELECT state_json FROM agent_conversations WHERE id=?", cid);
 
-/** La fiche d'un fil (ses anciennes notes, gardées dans le parcours avant le 21 novembre 2026, y sont reprises). */
+/** La fiche d'un fil, y compris les anciennes notes du parcours. */
 export function ficheOf(cid: string): Fiche {
   const row = stateOf(cid);
   if (!row) throw new HttpError(404, L("Conversation introuvable.", "Conversation not found."));
-  const st = json<any>(row.state_json ?? "{}", {});
+  return readFiche(row.state_json);
+}
+
+function readFiche(state: string | null): Fiche {
+  const st = json<any>(state ?? "{}", {});
   const notes = Array.isArray(st.fiche?.notes) ? st.fiche.notes : Array.isArray(st.parcours?.notes) ? st.parcours.notes : [];
   const faits = Array.isArray(st.fiche?.faits) ? st.fiche.faits : undefined;
   return { version: 1, notes: notes.filter((n: any) => n && typeof n.sujet === "string" && typeof n.value === "string"), ...(faits ? { faits } : {}) };
@@ -79,7 +83,7 @@ export function updateFiche(cid: string, change: (f: Fiche) => void): Fiche {
     const row = stateOf(cid);
     if (!row) throw new HttpError(404, L("Conversation introuvable.", "Conversation not found."));
     const st = json<any>(row.state_json ?? "{}", {});
-    const f = ficheOf(cid);
+    const f = readFiche(row.state_json);
     change(f);
     run("UPDATE agent_conversations SET state_json=?, updated_at=? WHERE id=?", JSON.stringify({ ...st, fiche: f }), now(), cid);
     return f;
@@ -102,9 +106,14 @@ export function addNotes(cid: string, notes: NoteInput[]): Fiche {
     for (const n of notes) {
       const previous = previousNotes.find((x) => sameSubject(x.sujet, n.sujet));
       const domaine = n.domaine ?? previous?.domaine;
+      // Répéter une information ne vaut ni révocation d'un refus ni changement de portée.
+      const same = previous?.value === n.value.trim() ? previous : undefined;
+      const genre = same && (!n.genre || n.genre === "fait") ? same.genre : n.genre;
+      const portee = same && (!n.portee || n.portee === "tout") ? same.portee : n.portee;
       f.notes = [...f.notes.filter((x) => !sameSubject(x.sujet, n.sujet)), {
-        sujet: n.sujet.trim(), value: n.value.trim(), at, genre: n.genre ?? "fait", portee: n.portee ?? "tout",
-        ...(domaine && { domaine }), ...(n.decision && { decision: true }),
+        sujet: n.sujet.trim(), value: n.value.trim(), at, genre: genre ?? "fait", portee: portee ?? "tout",
+        ...(domaine && { domaine }), ...((n.decision || same?.decision) && { decision: true }),
+        ...(same?.corrigeLe && { corrigeLe: same.corrigeLe }),
       }];
     }
   });
@@ -116,7 +125,10 @@ const threadsOf = (projectId: string) => all<{ id: string }>("SELECT id FROM age
 /** Toutes les notes d'un projet (tous ses fils), sans doublon de sujet : la plus récente compte. */
 export function notesDuProjet(projectId: string): FicheNote[] {
   const subjects = new Map<string, FicheNote>();
-  for (const cid of threadsOf(projectId)) for (const n of ficheOf(cid).notes) {
+  const rows = all<{state_json: string | null}>(
+    "SELECT state_json FROM agent_conversations WHERE project_id=? ORDER BY updated_at DESC", projectId,
+  );
+  for (const row of rows) for (const n of readFiche(row.state_json).notes) {
     const k = n.sujet.trim().toLowerCase(), old = subjects.get(k);
     if (!old || (n.corrigeLe ?? n.at) > (old.corrigeLe ?? old.at)) subjects.set(k, n);
   }
