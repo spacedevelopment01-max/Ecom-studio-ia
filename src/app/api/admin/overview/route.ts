@@ -15,6 +15,7 @@ import { alibabaReadiness, mediaRoutingOverview, mediaUsageOverview } from "@/li
 import { coutParEtape, memoireReprise } from "@/lib/ai/memoire";
 import { deferredOn } from "@/lib/syna-agent/brand-chain";
 import { coutParTravail } from "@/lib/syna-agent/travaux";
+import { sinaConversationStatus } from "@/lib/syna-agent/diagnostic";
 
 export const GET = handle(async () => {
   await requireAdmin();
@@ -29,6 +30,7 @@ export const GET = handle(async () => {
   const hb = one<{ beat_at: number; info: string }>("SELECT beat_at, info FROM worker_heartbeat ORDER BY beat_at DESC LIMIT 1");
   return ok({
     appUrl: appUrl(),
+    sinaConversation: sinaConversationStatus(),
     providers: (Object.keys(PROVIDERS) as ProviderId[]).map((p) => ({ id: p, ...PROVIDERS[p], keyMasked: isGatewayKey(providerKey(p)) ? L("fournie par l'hébergement", "provided by the hosting") : mask(providerKey(p)), configured: !!providerKey(p), disabled: getSetting(`provider.${p}.disabled`) === "1" })),
     tasks: (Object.keys(TASKS) as TaskId[]).map((t) => ({ id: t, ...TASKS[t], route: routeFor(t), defaultRoute: DEFAULT_ROUTES[t], price: priceFor(routeFor(t).provider, routeFor(t).model) })),
     prices: { ...DEFAULT_PRICES, ...getJsonSetting<Record<string, unknown>>("ai.prices", {}) },

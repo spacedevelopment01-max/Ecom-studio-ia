@@ -5,7 +5,7 @@ import { storagePath } from "../storage";
 import type { Project } from "../projects";
 import { strategyContentVisible } from "../marketing-strategy/visibility";
 import { isAutoUsable } from "../quality/usable";
-import { adSources, publicationSources, sameMedia, type Calendar } from "./calendar";
+import { adSources, calendarCoverage, publicationSources, sameMedia, type Calendar } from "./calendar";
 
 export function asset(r: { project_id: string | null; user_id: string }, id: unknown, kind?: string) {
   if (typeof id !== "string") return false;
@@ -29,11 +29,11 @@ export function asset(r: { project_id: string | null; user_id: string }, id: unk
 }
 /** Les cases déjà pointées sont historiques. Vérifier les dates et médias encore à remettre au client. */
 export function calendarReady(p: Project, cal: Calendar) {
-  if (cal.missing > 0 || !cal.entries.some((e) => e.kind === "publication")) return false;
+  if (!cal.settings.networks.length || calendarCoverage(cal).missing || !cal.entries.some((e) => e.kind === "publication")) return false;
   const todo = cal.entries.filter((e) => e.status === "a_publier");
   if (!todo.length) return false;
   if (cal.settings.includeAds && !cal.entries.some((e) => e.kind === "publicite")) return false;
-  const posts = new Map(publicationSources(p).units.flatMap((u) => u.posts.map((r) => [r.id, r] as const)));
+  const posts = new Map(publicationSources(p).units.flatMap((u) => u.posts.map((r) => [r.id, { ...r, unit: u.unit }] as const)));
   const ads = todo.some((e) => e.kind === "publicite") ? adSources(p) : [];
   const valid = (id: string) =>
     asset({ project_id: p.id, user_id: p.userId }, id) &&
@@ -45,7 +45,7 @@ export function calendarReady(p: Project, cal: Calendar) {
     seen.add(e.id);
     if (e.kind === "publication") {
       const row = posts.get(e.ref);
-      if (!row || row.network !== e.network || row.format !== e.format || row.scheduled_at !== e.at) return false;
+      if (!row || row.unit !== e.unit || row.network !== e.network || row.format !== e.format || row.scheduled_at !== e.at) return false;
       const media = json<string[]>(row.media, []);
       if (!media.length || !sameMedia(e, media) || !media.every(valid)) return false;
     } else {

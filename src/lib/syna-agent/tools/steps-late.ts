@@ -24,7 +24,7 @@ import { publicationReadiness } from "../../social-v2/ai-post";
 import { INTENTS, assertBlogWrite, localTopics } from "../../engine/blog";
 import { stateOf } from "../../preparation/store";
 import type { AgentTool } from "../types";
-import { readCalendar } from "../calendar";
+import { calendarGapMessage, readCalendar } from "../calendar";
 import { journeyOf, setStep, stepAvailable, updateJourney, type Journey } from "../journey";
 import { chosenAngles } from "../posts-plan";
 import { clientTypesOf } from "../angles";
@@ -98,7 +98,10 @@ const calendarValidateTool: AgentTool<Record<string, never>> = {
       if (j.steps[10]?.status !== "done" || !expected.length || expected.some(id => !placed.has(id)))
         return {ok:false, summary:L("Il manque des publicités validées de cette campagne dans le calendrier.", "Approved campaign ads are missing from the calendar.")};
     }
-    if (!calendarReady(p,cal)) return {ok:false,summary:cal.missing ? L(`Il manque encore ${cal.missing} publication(s) dans le calendrier.`, `${cal.missing} posts are still missing.`) : L("Vérifie les dates, les publications et leurs médias avant de valider le calendrier.", "Check the dates, posts and media before approving the calendar.")};
+    if (!calendarReady(p, cal)) return {
+      ok: false,
+      summary: calendarGapMessage(cal) || L("Vérifie les dates, les publications et leurs médias avant de valider le calendrier.", "Check the dates, posts and media before approving the calendar."),
+    };
     updateJourney(ctx.conversationId, (x) => setStep(x, 11, "done"));
     return { ok: true, summary: L("Calendrier validé. Tu peux préparer des articles ou passer au rangement.", "Calendar approved. You can prepare articles or move on to organizing files."), changes: [{ module: "calendrier", object: L("calendrier de publication", "publishing calendar"), summary: L("validé par le client", "validated by the client"), verified: true }] };
   },

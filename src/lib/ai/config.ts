@@ -250,13 +250,18 @@ export function pricesCheckedAt(): number | null {
   return Number.isFinite(v) && v > 0 ? v : null;
 }
 
+/** Une seule échéance pour le contrôle avant dépense et pour l'administration. */
+export function pricesFresh(at: number | null): boolean {
+  return !!at && Date.now() - at <= PRICE_REVIEW_DAYS * 86400_000;
+}
+
 /**
  * Tarif obligatoire avant toute génération payante : un modèle sans tarif connu serait compté 0 €
  * et contournerait l'enveloppe IA des clients. La génération est donc refusée.
  */
 export function requirePrice(provider: string, model: string): Price {
   const p = priceFor(provider, model);
-  if (!p || !priceValid(p)) throw new UserFacingError(L(`Tarif inconnu pour ${provider}:${model} : renseignez-le dans l'administration (Modèles et tarifs) avant d'utiliser ce modèle.`, `Unknown price for ${provider}:${model}. Enter it in the admin settings (Models and pricing) before using this model.`));
+  if (!p || !priceValid(p)) throw new UserFacingError(L(`Tarif inconnu pour ${provider}:${model} : renseignez-le dans l'administration (Modèles et tarifs) avant d'utiliser ce modèle.`, `Unknown price for ${provider}:${model}. Enter it in the admin settings (Models and pricing) before using this model.`), "AI_PRICE_MISSING");
   assertPricesFresh();
   return p;
 }
@@ -268,11 +273,12 @@ export function requirePrice(provider: string, model: string): Price {
  */
 export function assertPricesFresh() {
   const at = pricesCheckedAt();
-  if (at && Date.now() - at <= PRICE_REVIEW_DAYS * 86400_000) return;
+  if (pricesFresh(at)) return;
   throw new UserFacingError(
     at
       ? L(`Tarifs des fournisseurs d'IA vérifiés il y a plus de ${PRICE_REVIEW_DAYS} jours : générations payantes suspendues jusqu'à leur vérification dans l'administration.`, `AI provider prices were checked more than ${PRICE_REVIEW_DAYS} days ago: paid generations are paused until they're checked in the admin settings.`)
       : L("Tarifs des fournisseurs d'IA jamais confirmés : générations payantes suspendues jusqu'à leur vérification dans l'administration.", "AI provider prices have never been confirmed: paid generations are paused until they're checked in the admin settings."),
+    "AI_PRICE_UNVERIFIED",
   );
 }
 

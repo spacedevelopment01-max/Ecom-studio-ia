@@ -1,6 +1,6 @@
 /** Marque, publicités, publications, export, prestations et rendez-vous : fonctions natives des onglets correspondants. */
 import { z } from "zod";
-import { all, one } from "../../db";
+import { all, json, one, tx } from "../../db";
 import { postVersion, saveProfilePoint } from "../revisions";
 import { currentTheme, loadProject, saveBrand } from "../../projects";
 import { localBrand } from "../../engine/local";
@@ -13,6 +13,9 @@ import { readPrestations, savePrestations, prestationsInput } from "../../conten
 import { rdvOverview, setRdvLive, proMove, proCancel, proCreate, type RdvKind } from "../../rendez-vous";
 import { assetUrl, getAsset } from "../../library";
 import { platformSpec } from "../../social-v2/platforms";
+import { isAutoUsable } from "../../quality/usable";
+import { strategyContentVisible } from "../../marketing-strategy/visibility";
+import { calendarCoverage, readCalendar } from "../calendar";
 import { L } from "../../i18n-server";
 import type { AgentTool, Change } from "../types";
 import { project, same, short } from "./common";
@@ -109,19 +112,44 @@ const postsList: AgentTool<{ status?: string; postId?: string }> = {
   run: (ctx, a) => { const p = project(ctx); const rows = all<any>(`SELECT * FROM posts WHERE project_id=? ${a.postId ? "AND id=?" : ""} ${a.status ? "AND status=?" : ""} ORDER BY COALESCE(scheduled_at,created_at) DESC LIMIT 40`, p.id, ...(a.postId ? [a.postId] : []), ...(a.status ? [a.status] : [])); return { ok: true, summary: L(`${rows.length} publication(s).`, `${rows.length} post(s).`), data: rows.map((r) => ({ id: r.id, network: r.network, format: r.format, status: r.status, scheduled_at: r.scheduled_at, title: r.title, caption: short(r.caption, a.postId ? 4000 : 300), hashtags: r.hashtags, media: r.media, version: postVersion(r) })) }; },
 };
 
-const postCreate: AgentTool<z.infer<typeof ManualPostInputSchema>> = {
+const draftArgs = ManualPostInputSchema.extend({ sourcePostId: z.string().min(1).max(120).optional() });
+const postCreate: AgentTool<z.infer<typeof draftArgs>> = {
   name: "posts.draft", module: "publications", kind: "write", needsProject: true,
-  description: "Brouillon uniquement. Programmation et publication exigent un accord séparé.",
-  args: ManualPostInputSchema,
-  run: (ctx, a) => {
+  description: "Brouillon uniquement. Pour une déclinaison manquante, reprends sourcePostId de calendar.read (gaps), adapte texte et média au réseau. Recalcule le calendrier après accord. Programmation et publication exigent un accord séparé.",
+  args: draftArgs,
+  run: (ctx, { sourcePostId, ...a }) => tx(() => {
+    const p = project(ctx);
     if (!platformSpec(a.network).formats.includes(a.format)) return {ok:false,summary:L("Ce format ne convient pas à ce réseau.","This format isn't supported on this network."),data:{formats:platformSpec(a.network).formats}};
     const video = ["video","reel","short"].includes(a.format);
     if (a.media.length && ((video && (a.media.length!==1 || getAsset(a.media[0])?.kind!=="video")) || (["image","pin"].includes(a.format) && a.media.some(id=>getAsset(id)?.kind!=="image"))))
       return {ok:false,summary:L("Le type de fichier ne correspond pas au format demandé.","Media does not match the requested format.")};
-    const p = project(ctx), r: any = createManualPost(p, ctx.user.id, { ...a, scheduledAt: null } as any);
-    const pid = r?.id ?? r?.postId ?? r?.post?.id, row = pid ? one<any>("SELECT id,status,title FROM posts WHERE id=? AND project_id=?", pid, p.id) : null;
+    let brief: Record<string, unknown> | undefined;
+    if (sourcePostId) {
+      // Seul le serveur choisit le groupe. Une autre demande ou un autre projet ne peut pas le désigner librement.
+      const cal = readCalendar(p.id);
+      const gap = cal && calendarCoverage(cal).gaps.find((x) => x.sourcePostId === sourcePostId && x.networks.includes(a.network));
+      const source = gap && one<{ group_id: string | null; brief: string; network: string }>(
+        "SELECT group_id, brief, network FROM posts WHERE id=? AND project_id=? AND engine='v2' AND status IN ('draft','planned','review','approved','published')",
+        sourcePostId, p.id,
+      );
+      const anchor = cal?.entries.find((e) => e.kind === "publication" && e.ref === sourcePostId);
+      const unit = source && (source.group_id || json<{ unit?: string }>(source.brief, {}).unit || sourcePostId);
+      if (!source || !anchor || unit !== anchor.unit || source.network !== anchor.network || !strategyContentVisible(p.id, "post", sourcePostId))
+        return { ok: false, summary: L("Relis le calendrier pour retrouver la déclinaison à préparer.", "Check the calendar for the missing version.") };
+      const existing = one(`SELECT 1 FROM posts WHERE project_id=? AND engine='v2' AND network=? AND status!='cancelled'
+        AND COALESCE(NULLIF(group_id,''), CASE WHEN json_valid(brief) THEN json_extract(brief,'$.unit') END, id)=?`,
+        p.id, a.network, unit);
+      if (existing) return { ok: false, summary: L("Cette déclinaison existe déjà. Vérifie le brouillon avant de refaire le calendrier.", "This version already exists. Review the draft before replanning.") };
+      if (!a.media.length || a.media.some((id) => {
+        const file = getAsset(id);
+        return !file || file.project_id !== p.id || file.user_id !== ctx.user.id || file.status === "review" || !isAutoUsable(file);
+      })) return { ok: false, summary: L("Choisis un média vérifié de ce projet.", "Choose verified media from this project.") };
+      brief = { unit };
+    }
+    const { id } = createManualPost(p, ctx.user.id, { ...a, scheduledAt: null }, { brief });
+    const row = one<{ id: string; status: string; title: string }>("SELECT id,status,title FROM posts WHERE id=? AND project_id=?", id, p.id);
     return { ok: !!row, summary: L("Publication enregistrée en brouillon.", "Post saved as draft."), data: row, changes: [{ module: "publications", object: row?.title || a.network, summary: L("brouillon créé", "draft created"), after: row, verified: !!row }] };
-  },
+  }),
 };
 
 /* ---------- Export ---------- */

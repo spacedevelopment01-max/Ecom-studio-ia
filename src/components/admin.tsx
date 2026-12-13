@@ -26,6 +26,7 @@ const MediaUsagesPanel = dynamic(() => import("./admin-media-usages").then((m) =
 type LigneMemoire = { travail: string; appels: number; entree: number; reprise: number; ecrite: number; partReprise: number | null; partEcrite: number | null; gagneMicro: number; differes: number; differesRates?: number; strictes?: number; reprisesForme?: number };
 type LigneTravail = { tool: string; travail: string; travaux: number; payeMicro: number; gardeMicro: number; jeteMicro: number; attenteMicro: number; capMicro: number; studioMicro?: number; borneStudioMicro?: number; alerte?: boolean };
 type Overview = {
+  sinaConversation: ReturnType<typeof import("@/lib/syna-agent/diagnostic").sinaConversationStatus>;
   appUrl: string;
   providers: { id: string; name: string; role: string; keyHelp: string; docs: string; keyMasked: string; configured: boolean; disabled: boolean }[];
   tasks: { id: string; label: string; kind: string; route: { provider: string; model: string; effort?: string }; defaultRoute: { provider: string; model: string }; price: unknown }[];
@@ -134,6 +135,9 @@ export function AdminConsole() {
         </nav>
         {!data ? <div className="skeleton h-72 rounded-3xl" /> : (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+            {(tab === "bord" || tab === "ia") && data.sinaConversation && (
+              <SinaDiagnostic data={data} dashboard={tab === "bord"} onProviders={() => setTab("ia")} onPrices={openPrices} />
+            )}
             <PricingAlert data={data} post={post} onOpen={openPrices} />
             {tab === "ia" && <AiProviders data={data} set={set} refreshOverview={reload} />}
             {tab === "routes" && <Routes data={data} post={post} />}
@@ -174,6 +178,34 @@ function SecretRow({ label, masked, onSave, placeholder, type = "password" }: { 
         <Button type="submit" variant="secondary" disabled={!v.trim()}>{t("Enregistrer", "Save")}</Button>
       </div>
     </form>
+  );
+}
+
+function SinaDiagnostic({ data, dashboard, onProviders, onPrices }: {
+  data: Overview; dashboard: boolean; onProviders: () => void; onPrices: () => void;
+}) {
+  const t = useT();
+  const s = data.sinaConversation;
+  const issues: string[] = [];
+  if (!s.enabled) issues.push(t("SINA est désactivée sur cette instance.", "SINA is disabled on this instance."));
+  if (s.access === "missing") issues.push(t("L’accès à Anthropic est à configurer.", "Anthropic access has not been configured."));
+  if (s.access === "disabled") issues.push(t("Anthropic est désactivé.", "Anthropic is disabled."));
+  if (s.access === "unsupported" || !s.knownLimits) issues.push(t("Le modèle de conversation choisi n’est pas pris en charge.", "The selected conversation model is unsupported."));
+  if (!s.validPrice) issues.push(t("Le tarif par jeton de ce modèle manque ou est invalide.", "This model’s token price is missing or invalid."));
+  if (!s.pricesFresh) issues.push(t("Les tarifs doivent être vérifiés.", "Pricing must be verified."));
+  if (!data.worker?.alive) issues.push(t("Aucun signe d’activité du service de traitement depuis une minute.", "No worker heartbeat in the last minute."));
+  if (dashboard && !issues.length) return null;
+  return (
+    <section data-sina-diagnostic className="min-w-0 rounded-2xl border border-line bg-paper p-4 text-sm">
+      <h2 className="font-semibold">{t("Conversation SINA", "SINA conversation")} · <span className="break-all font-mono text-xs">{s.provider} / {s.model}</span></h2>
+      {issues.length ? <ul className="mt-2 list-disc pl-5 text-warn">{issues.map(issue => <li key={issue}>{issue}</li>)}</ul>
+        : <p className="mt-2">{t("Les réglages locaux sont en place.", "Local settings are in place.")}</p>}
+      <p className="mt-2 text-xs text-ink-2">{t("Ce contrôle gratuit vérifie les réglages. Seul un essai réel confirme que SINA répond.", "This free check covers settings. A live test is still needed to confirm that SINA replies.")}</p>
+      <div className="flex flex-wrap gap-2">
+        {dashboard && (s.access === "missing" || s.access === "disabled") && <Button size="sm" variant="secondary" className="mt-3" onClick={onProviders}>{t("Fournisseurs IA", "AI providers")}</Button>}
+        {(!s.validPrice || !s.pricesFresh) && <Button size="sm" variant="secondary" className="mt-3" onClick={onPrices}>{t("Modèles et tarifs", "Models and pricing")}</Button>}
+      </div>
+    </section>
   );
 }
 
@@ -246,7 +278,7 @@ function PricingAlert({ data, post, onOpen }: { data: Overview; post: (b: Record
   const t = useT();
   const { checkedAt, reviewDays, missing } = data.pricing;
   const age = checkedAt ? Math.floor((Date.now() - checkedAt) / 86400_000) : null;
-  const stale = age === null || age > reviewDays;
+  const stale = data.sinaConversation ? !data.sinaConversation.pricesFresh : !checkedAt || Date.now() - checkedAt > reviewDays * 86400_000;
   if (!missing.length && !stale) return null;
   return (
     <div className="grid gap-3">

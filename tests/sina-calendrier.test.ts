@@ -156,6 +156,44 @@ describe("SINA — étape 11 : calendrier de publication manuel", async () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("ne décale pas Facebook au lendemain quand Instagram est déjà coché", async () => {
+    const s = await setup(7);
+    const request = { days: 7, perDay: 1, networks: ["instagram", "facebook"] };
+    await call("calendar.plan", s.ctx, request);
+    const initial = C.readCalendar(s.pid)!;
+    const ig = initial.entries.find((e) => e.network === "instagram")!;
+    await call("calendar.mark_done", s.ctx, { entryIds: [ig.id] });
+    await call("calendar.plan", s.ctx, request);
+    const cal = C.readCalendar(s.pid)!;
+    expect(cal.missing).toBe(0);
+    expect(cal.entries).toHaveLength(14);
+    expect(cal.entries.find((e) => e.id === ig.id)).toMatchObject({ status: "publie", at: ig.at });
+    expect(cal.entries.find((e) => e.unit === ig.unit && e.network === "facebook")).toMatchObject({ status: "a_publier", at: ig.at });
+    const { calendarReady } = await import("@/lib/syna-agent/parcours-medias");
+    expect(calendarReady(s.p(), cal)).toBe(true);
+    const without = { ...cal, entries: cal.entries.filter((e) => e.unit !== ig.unit) };
+    expect(calendarReady(s.p(), without)).toBe(false);
+    expect(C.calendarCoverage(without).byNetwork).toEqual({ instagram: 1, facebook: 1 });
+    await call("calendar.plan", s.ctx, { ...request, networks: ["facebook"] });
+    const fb = C.readCalendar(s.pid)!;
+    expect(fb.entries.filter((e) => e.network === "facebook")).toHaveLength(7);
+    expect(fb.entries.filter((e) => e.network === "instagram").map((e) => e.id)).toEqual([ig.id]);
+    expect(fb.missing).toBe(0);
+  });
+
+  it("préfère une idée prête sur les deux réseaux et ne confond pas annonce et déclinaison", async () => {
+    const s = await setup(0);
+    await publication(s.u.id, s.pid, 1, 1, { networks: ["facebook"] });
+    for (let i=0; i<7; i++) await publication(s.u.id, s.pid, i+2, i);
+    const cal = C.planCalendar(s.p(), { days: 7, perDay: 1, networks: ["facebook", "instagram"] });
+    expect(cal.missing).toBe(0);
+    expect(cal.leftover).toBe(1);
+    expect(cal.entries).toHaveLength(14);
+    const first = cal.entries.find((e) => e.network === "instagram")!;
+    first.kind = "publicite";
+    expect(C.calendarCoverage(cal)).toMatchObject({ missing: 1, byNetwork: { instagram: 1 } });
+  });
+
   it("déplacer une date : toute la publication bouge ; même réseau le même jour refusé sauf accord", async () => {
     const s = await setup(3);
     await call("calendar.plan", s.ctx, { days: 7, perDay: 1 });

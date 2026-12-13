@@ -7,7 +7,9 @@ import { loadProject } from "@/lib/projects";
 import { setSetting, setJsonSetting } from "@/lib/settings";
 import { runWithLang } from "@/lib/i18n-server";
 import { createManualPost } from "@/lib/social-v2/manual";
-import { planCalendar, readCalendar } from "@/lib/syna-agent/calendar";
+import { calendarText, calendarView, planCalendar, readCalendar } from "@/lib/syna-agent/calendar";
+import { localResult } from "@/lib/syna-agent/mission-evidence";
+import type { SynaRun } from "@/lib/syna-agent/store";
 import { currentStep, updateJourney, journeyOf, setStep } from "@/lib/syna-agent/journey";
 import { threadFor } from "@/lib/syna-agent/thread";
 import { getTool, toolVisible } from "@/lib/syna-agent/registry";
@@ -91,6 +93,71 @@ describe("SINA, parcours de création privé", () => {
     expect(emptySpend()).toEqual(before);
     expect(one("SELECT 1 FROM connections WHERE user_id=?", user.id)).toBeUndefined();
   });
+
+  it.each([[7, 0], [7, 6], [15, 14], [30, 29]])(
+    "vérifie chaque déclinaison sur %i jours avec %i publications Facebook, y compris les anciens calendriers",
+    async (days, facebook) => {
+      setJsonSetting("sina.etapes_ouvertes", [9, 10, 11, 12, 13]);
+      const { user, pid, cid, call } = await fixture(11, "products");
+      const p = loadProject(pid), before = emptySpend();
+      const add = async (i: number, network: "instagram" | "facebook") => {
+        const color = (network === "instagram" ? 0x251000 : 0x147100) + 32 * i;
+        const media = [await seedCutout(user.id, pid, "#" + color.toString(16))];
+        const post = createManualPost(p, user.id, { network, format: "image", title: "Recette " + i, caption: "Conseil " + i, hashtags: "", media });
+        run("UPDATE posts SET group_id=? WHERE id=?", "jour-" + i, post.id);
+      };
+      for (let i = 0; i < days; i++) {
+        await add(i, "instagram");
+        if (i < facebook) await add(i, "facebook");
+      }
+      const request = { days, networks: ["instagram", "facebook"] };
+      const plan = await call("calendar.plan", request);
+      expect(plan.ok).toBe(true); // le brouillon reste disponible
+      expect(plan.summary).toContain("Facebook");
+      const cal = readCalendar(pid)!;
+      expect(cal.missing).toBe(days - facebook);
+      expect(cal.entries).toHaveLength(days + facebook);
+      expect(cal.warnings.join(" ")).toContain("Facebook");
+      expect(calendarText(p, calendarView(p, cal))).toContain("Facebook");
+      expect(localResult({ project_id: pid } as SynaRun, { ...plan, tool: "calendar.plan" }, true))
+        .toMatchObject({ ok: false, note: expect.stringContaining("Facebook") });
+      const legacy = { ...cal, missing: 0, warnings: [] };
+      delete legacy.expectedSlots;
+      run("UPDATE syna_calendars SET plan_json=? WHERE project_id=?", JSON.stringify(legacy), pid);
+      expect(calendarReady(p, legacy)).toBe(false);
+      expect(readCalendar(pid)!.missing).toBe(days - facebook);
+      expect(await call("calendar.validate")).toMatchObject({ ok: false, summary: expect.stringContaining("Facebook") });
+      expect(nextContext(pid, journeyOf(cid))).toContain("Facebook");
+      expect(currentStep(journeyOf(cid))).toBe(11);
+      const read = await call("calendar.read");
+      expect(read.summary).toContain("Facebook");
+      expect(readCalendar(pid)!.warnings.filter(w => w.includes("Facebook"))).toHaveLength(1);
+      const { gaps } = read.data as { gaps: { sourcePostId: string; networks: string[] }[] };
+      expect(gaps).toHaveLength(days - facebook);
+      for (const gap of gaps) {
+        expect(gap.networks).toEqual(["facebook"]);
+        const source = cal.entries.find((e) => e.ref === gap.sourcePostId)!;
+        const data = { sourcePostId: source.ref, network: "facebook", format: "image", media: source.assetIds, caption: "Une recette à partager" };
+        expect((await call("posts.draft", { ...data, network: "instagram" })).ok).toBe(false);
+        expect((await call("posts.draft", { ...data, sourcePostId: "autre-projet" })).ok).toBe(false);
+        expect((await call("posts.draft", { ...data, media: [] })).ok).toBe(false);
+        const draft = await call("posts.draft", data);
+        expect(draft.ok, draft.summary).toBe(true);
+        expect((await call("posts.draft", data)).ok).toBe(false);
+      }
+      expect((await call("calendar.validate")).ok).toBe(false);
+      await call("calendar.plan", { days }); // reprendre les réseaux déjà choisis
+      const fixed = readCalendar(pid)!;
+      expect(fixed.entries).toHaveLength(days * 2);
+      expect(fixed.entries.every((e) => e.mode === "manuel" && e.status === "a_publier")).toBe(true);
+      expect(fixed.entries.filter((e) => e.network === "instagram").map((e) => e.id).sort())
+        .toEqual(cal.entries.filter((e) => e.network === "instagram").map((e) => e.id).sort());
+      expect(fixed.missing).toBe(0);
+      expect((await call("calendar.validate")).ok).toBe(true);
+      expect(currentStep(journeyOf(cid))).toBe(12);
+      expect(emptySpend()).toEqual(before);
+    },
+  );
 
   it("contrôle les médias du lot, toutes les dates et les fichiers encore disponibles dans le calendrier", async () => {
     const { ctx, user, pid, cid, call } = await fixture(9, "products");

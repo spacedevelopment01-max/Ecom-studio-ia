@@ -79,18 +79,22 @@ export type CalendarEntry = {
   movedByClient?: boolean;
 };
 export type CalendarSettings = { startDate: string; days: number; perDay: number; times: string[]; networks: Platform[]; emojis: boolean; includeAds: boolean; timezone: string };
-export type Calendar = { version: 1; settings: CalendarSettings; entries: CalendarEntry[]; warnings: string[]; missing: number; leftover: number; reminded: string[]; createdAt: number; updatedAt: number };
+export type Calendar = { version: 1; settings: CalendarSettings; entries: CalendarEntry[]; warnings: string[]; expectedSlots?: number; missing: number; leftover: number; reminded: string[]; createdAt: number; updatedAt: number };
 export type CalendarRequest = { startDate?: string; days: number; perDay: number; times?: string[]; networks?: Platform[]; emojis?: boolean; includeAds?: boolean };
 
 /* ---------- Lecture et écriture ---------- */
 
 export function readCalendar(projectId: string): Calendar | null {
   const r = one<{ plan_json: string }>("SELECT plan_json FROM syna_calendars WHERE project_id=?", projectId);
-  return r ? json<Calendar | null>(r.plan_json, null) : null;
+  const cal = r ? json<Calendar | null>(r.plan_json, null) : null;
+  return cal ? checkCoverage(cal) : null;
 }
 
 function writeCalendar(projectId: string, cal: Calendar) {
-  run("INSERT INTO syna_calendars(project_id,plan_json,created_at,updated_at) VALUES(?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET plan_json=excluded.plan_json,updated_at=excluded.updated_at", projectId, JSON.stringify(cal), cal.createdAt, cal.updatedAt);
+  // L'alerte de couverture est calculée à la lecture, dans la langue du fil.
+  const warning = calendarGapMessage(cal);
+  const stored = warning ? { ...cal, warnings: cal.warnings.filter(w => w !== warning) } : cal;
+  run("INSERT INTO syna_calendars(project_id,plan_json,created_at,updated_at) VALUES(?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET plan_json=excluded.plan_json,updated_at=excluded.updated_at", projectId, JSON.stringify(stored), cal.createdAt, cal.updatedAt);
 }
 
 const tzOf = (p: Project) => p.settings.timezone || "Europe/Paris";
@@ -100,6 +104,68 @@ const ymdPlus = (ymd: string, n: number) => {
 };
 const todayOf = (tz: string, at = now()) => formatInTimeZone(at, tz, "yyyy-MM-dd");
 const validYmd = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
+
+/** Un créneau correspond à une idée, même si le client déplace une seule de ses déclinaisons.
+ * Les archives d'une autre période et les annonces payantes ne remplissent aucun créneau. */
+export function calendarCoverage(cal: Calendar) {
+  const { startDate, days, perDay, networks } = cal.settings;
+  const end = ymdPlus(startDate, days);
+  const groups = new Map<string, { anchor: CalendarEntry; seen: Set<string> }>();
+  for (const e of cal.entries) {
+    if (e.kind !== "publication" || !networks.includes(e.network as Platform)) continue;
+    if ((e.ymd < startDate || e.ymd >= end) && (!e.movedByClient || e.status === "publie")) continue;
+    const group = groups.get(e.unit) ?? { anchor: e, seen: new Set<string>() };
+    if (e.status === "a_publier") group.anchor = e;
+    group.seen.add(e.network);
+    groups.set(e.unit, group);
+  }
+  // Les anciens calendriers ne comptaient que les créneaux entièrement vides.
+  const expected = cal.expectedSlots ?? days * perDay;
+  const empty = Math.max(0, expected - groups.size);
+  const byNetwork: Partial<Record<Platform, number>> = {};
+  const gaps: { sourcePostId: string; ymd: string; time: string; networks: Platform[] }[] = [];
+  for (const { anchor, seen } of groups.values()) {
+    const absent = networks.filter((n) => !seen.has(n));
+    if (absent.length) gaps.push({ sourcePostId: anchor.ref, ymd: anchor.ymd, time: anchor.time, networks: absent });
+    for (const n of absent) byNetwork[n] = (byNetwork[n] ?? 0) + 1;
+  }
+  for (const n of networks) if (empty) byNetwork[n] = (byNetwork[n] ?? 0) + empty;
+  return { missing: empty + gaps.length, empty, gaps, byNetwork };
+}
+
+export function calendarGapMessage(cal: Calendar, coverage = calendarCoverage(cal)) {
+  const { missing, gaps, byNetwork } = coverage;
+  if (!missing) return "";
+  if (!gaps.length) return L(
+    `Il manque ${missing} publication(s) pour remplir le calendrier.`,
+    `${missing} post(s) missing from the calendar.`,
+  );
+  const networks = Object.entries(byNetwork);
+  if (networks.length === 1) {
+    const [n, count] = networks[0];
+    return L(
+      `Il manque ${count === 1 ? "une publication" : count + " publications"} sur ${networkLabel(n)}.`,
+      `${networkLabel(n)} still needs ${count} ${count === 1 ? "post" : "posts"}.`,
+    );
+  }
+  const detail = networks.map(([n, count]) => `${networkLabel(n)} (${count})`).join(", ");
+  return L(
+    `Calendrier incomplet. Publications à compléter sur ${detail}.`,
+    `Incomplete calendar. Posts still needed on ${detail}.`,
+  );
+}
+
+/** Recalcul également à la lecture des calendriers enregistrés avant le contrôle par réseau. */
+function checkCoverage(cal: Calendar): Calendar {
+  const coverage = calendarCoverage(cal);
+  const warning = calendarGapMessage(cal, coverage);
+  // Anciens plans v1 qui comptaient seulement les créneaux entièrement vides.
+  if (cal.expectedSlots == null) cal.warnings = cal.warnings.filter(w =>
+    !w.includes("pour remplir le calendrier : ces créneaux restent vides") && !w.includes("missing to fill the calendar: those slots stay empty"));
+  if (warning && !cal.warnings.includes(warning)) cal.warnings.push(warning);
+  cal.missing = coverage.missing;
+  return cal;
+}
 
 /* ---------- Ce qui peut entrer au calendrier ---------- */
 
@@ -222,7 +288,8 @@ export function buildCalendar(p: Project, req: CalendarRequest, previous: Calend
   const times = slotTimes(perDay, req.times);
   const sources = publicationSources(p);
   const known = [...new Set(sources.units.flatMap((u) => u.posts.map((x) => x.network as Platform)))];
-  const networks = (req.networks?.length ? PLATFORMS.filter((n) => req.networks!.includes(n)) : PLATFORMS.filter((n) => known.includes(n))) as Platform[];
+  const selected = req.networks?.length ? req.networks : previous?.settings.networks.length ? previous.settings.networks : known;
+  const networks = PLATFORMS.filter((n) => selected.includes(n));
   const settings: CalendarSettings = { startDate, days: req.days, perDay, times, networks, emojis: req.emojis ?? true, includeAds: req.includeAds ?? false, timezone: tz };
 
   // Cases déjà publiées par le client : gardées telles quelles, elles occupent leur créneau.
@@ -230,7 +297,10 @@ export function buildCalendar(p: Project, req: CalendarRequest, previous: Calend
   const keptRefs = new Set(kept.map((e) => e.ref));
   const keptUnitsOn = new Map<string, Set<string>>();
   const keptTimesOn = new Map<string, Set<string>>();
-  for (const e of kept.filter((x) => x.kind === "publication")) {
+  const end = ymdPlus(startDate, req.days);
+  const anchors = kept.filter((e) => e.kind === "publication" && e.ymd >= startDate && e.ymd < end && networks.includes(e.network as Platform));
+  const anchoredUnits = new Map(anchors.map((e) => [e.unit, e]));
+  for (const e of anchors) {
     keptUnitsOn.set(e.ymd, (keptUnitsOn.get(e.ymd) ?? new Set()).add(e.unit));
     keptTimesOn.set(e.ymd, (keptTimesOn.get(e.ymd) ?? new Set()).add(e.time));
   }
@@ -242,7 +312,14 @@ export function buildCalendar(p: Project, req: CalendarRequest, previous: Calend
   // Les publications de la marque finie ouvrent le calendrier, dans l'ordre de la planche (référence du propriétaire,
   // partie 13 ; `publications-de-la-marque.ts`) ; les autres suivent, dans un ordre varié.
   const marque = (u: SourceUnit) => { const b = json<Record<string, unknown>>(u.posts[0]?.brief ?? "{}", {}); return b.marque === true ? Number(b.ordre ?? 0) : null; };
-  const units = [...ready.filter((u) => marque(u) != null).sort((a, b) => marque(a)! - marque(b)!), ...varietyOrder(ready.filter((u) => marque(u) == null))];
+  const freeUnits = ready.filter((u) => !anchoredUnits.has(u.unit));
+  const complete = (u: SourceUnit) => networks.every((n) => u.posts.some((x) => x.network === n));
+  const regular = freeUnits.filter((u) => marque(u) == null);
+  const units = [
+    ...freeUnits.filter((u) => marque(u) != null).sort((a, b) => marque(a)! - marque(b)!),
+    ...varietyOrder(regular.filter(complete)),
+    ...varietyOrder(regular.filter((u) => !complete(u))),
+  ];
 
   const dates = publishingDates({ startDate, days: req.days });
   const slots: { ymd: string; time: string; at: number }[] = [];
@@ -258,24 +335,28 @@ export function buildCalendar(p: Project, req: CalendarRequest, previous: Calend
   const onDay = new Map<string, Set<string>>();
   const entries: CalendarEntry[] = [...kept];
   const capped = new Set<string>();
-  let k = 0;
-  let missing = 0;
-  for (const s of slots) {
-    const u = units[k];
-    if (!u) { missing++; continue; }
-    k++;
-    const beforeSlot = entries.length;
+  for (const e of anchors) {
+    const key = `${e.ymd}|${e.network}`;
+    onDay.set(key, (onDay.get(key) ?? new Set()).add(e.unit));
+  }
+  const place = (u: SourceUnit, s: { ymd: string; time: string; at: number }) => {
     for (const post of u.posts) {
       const key = `${s.ymd}|${post.network}`;
       const set = onDay.get(key) ?? new Set<string>();
-      if (!set.has(u.unit) && set.size >= cap(post.network)) { capped.add(platformSpec(post.network).label); continue; }
+      if (set.has(u.unit)) continue;
+      if (set.size >= cap(post.network)) { capped.add(platformSpec(post.network).label); continue; }
       onDay.set(key, set.add(u.unit));
       const id = `pub:${post.id}`;
       entries.push({ id, kind: "publication", ref: post.id, unit: u.unit, ymd: s.ymd, time: s.time, at: s.at, network: post.network, format: post.format, assetIds: json<string[]>(post.media, []), status: "a_publier", doneAt: null, mode: "manuel", prev: prevOf.get(id) ?? { status: post.status, scheduledAt: post.scheduled_at } });
     }
-    if (beforeSlot === entries.length) missing++;
+  };
+  // Si Instagram est déjà coché, conserver sa date pour Facebook au lieu de consommer le créneau suivant.
+  for (const u of ready) {
+    const anchor = anchoredUnits.get(u.unit);
+    if (anchor && anchor.at > at) place(u, anchor);
   }
-  const leftover = Math.max(0, units.length - k);
+  for (const [i, s] of slots.entries()) if (units[i]) place(units[i], s);
+  const leftover = Math.max(0, units.length - slots.length);
 
   if (settings.includeAds) {
     const ads = adSources(p).filter((a) => !keptRefs.has(a.unit) && (!campaign || a.assets.every(id => campaign.has(id))));
@@ -295,11 +376,10 @@ export function buildCalendar(p: Project, req: CalendarRequest, previous: Calend
   const why = [...new Set(sources.skipped)];
   if (why.length) warnings.push(L(`Publications écartées : ${why.join(", ")}.`, `Posts left out: ${why.join(", ")}.`));
   if (!networks.length) warnings.push(L("Aucun réseau choisi ni aucune publication prête : rien à placer.", "No network chosen and no ready post: nothing to place."));
-  if (missing) warnings.push(L(`Il manque ${missing} publication(s) pour remplir le calendrier : ces créneaux restent vides (rien n'est inventé).`, `${missing} post(s) missing to fill the calendar: those slots stay empty (nothing is invented).`));
   if (leftover) warnings.push(L(`${leftover} publication(s) prête(s) ne tiennent pas dans ce calendrier : elles sont gardées pour la suite.`, `${leftover} ready post(s) do not fit in this calendar: kept for later.`));
   entries.sort((a, b) => a.at - b.at || a.network.localeCompare(b.network));
   const t = now();
-  return { version: 1, settings, entries, warnings, missing, leftover, reminded: previous?.reminded ?? [], createdAt: previous?.createdAt ?? t, updatedAt: t };
+  return checkCoverage({ version: 1, settings, entries, warnings, expectedSlots: slots.length + anchoredUnits.size, missing: 0, leftover, reminded: previous?.reminded ?? [], createdAt: previous?.createdAt ?? t, updatedAt: t });
 }
 
 /**
@@ -433,7 +513,7 @@ export type ItemView = {
   action: string; title: string; copyText: string; hashtags: string[]; files: ItemFile[];
   status: "a_publier" | "publie" | "en_retard" | "introuvable"; statusLabel: string; mode: EntryMode;
 };
-export type DayView = { ymd: string; label: string; today: boolean; items: ItemView[] };
+export type DayView = { ymd: string; label: string; today: boolean; items: ItemView[]; gaps: string[] };
 export type CalendarView = {
   settings: CalendarSettings; days: DayView[]; warnings: string[]; missing: number; leftover: number;
   totals: { items: number; done: number; late: number; todo: number }; autoPublish: boolean; icsHref: string; printHref: string;
@@ -500,7 +580,15 @@ export function calendarView(p: Project, cal: Calendar, o: { from?: string; to?:
   const range = publishingDates({ startDate: cal.settings.startDate, days: cal.settings.days });
   const ymds = [...new Set([...range, ...cal.entries.map((e) => e.ymd)])].sort().filter((y) => (!o.from || y >= o.from) && (!o.to || y <= o.to));
   const items = cal.entries.map((e) => itemOf(p, cal, e, at));
-  const days = ymds.map((ymd) => ({ ymd, label: dayLabel(ymd), today: ymd === today, items: items.filter((i) => i.ymd === ymd).sort((a, b) => a.time.localeCompare(b.time) || a.network.localeCompare(b.network)) }));
+  const { gaps } = calendarCoverage(cal);
+  const days = ymds.map((ymd) => ({
+    ymd, label: dayLabel(ymd), today: ymd === today,
+    items: items.filter((i) => i.ymd === ymd).sort((a, b) => a.time.localeCompare(b.time) || a.network.localeCompare(b.network)),
+    gaps: gaps.filter((g) => g.ymd === ymd).map((g) => {
+      const names = g.networks.map(networkLabel).join(", ");
+      return L(`${g.time} · À préparer pour ${names}`, `${g.time} · Still needed for ${names}`);
+    }),
+  }));
   return {
     settings: cal.settings, days, warnings: cal.warnings, missing: cal.missing, leftover: cal.leftover,
     totals: { items: items.length, done: items.filter((i) => i.status === "publie").length, late: items.filter((i) => i.status === "en_retard").length, todo: items.filter((i) => i.status === "a_publier").length },
@@ -554,8 +642,10 @@ export function calendarIcs(p: Project, view: CalendarView, at = now()): string 
 /** Liste imprimable (texte simple) : jour, heure, réseau, fichier, texte à copier, case à cocher. */
 export function calendarText(p: Project, view: CalendarView): string {
   const out = [L(`Calendrier de publication — ${p.name}`, `Posting calendar — ${p.name}`), L(`${view.settings.days} jours à partir du ${view.settings.startDate}. Tu publies toi-même ; coche chaque case une fois publiée.`, `${view.settings.days} days from ${view.settings.startDate}. You post yourself; tick each box once posted.`), ""];
+  if (view.warnings.length) out.push(...view.warnings, "");
   for (const d of view.days) {
     out.push(`== ${d.label} (${d.ymd}) ==`);
+    out.push(...d.gaps);
     if (!d.items.length) out.push(L("  Rien à publier.", "  Nothing to post."));
     for (const i of d.items) {
       out.push(`  [${i.status === "publie" ? "x" : " "}] ${i.time} · ${i.action}${i.title ? ` — ${i.title}` : ""}`);

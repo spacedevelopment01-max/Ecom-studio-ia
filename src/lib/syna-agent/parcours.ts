@@ -1,7 +1,7 @@
 /** Lecture commune à la conversation et au panneau du projet. Les compteurs ne valent jamais accord. */
 import { L } from "../i18n-server";
 import { one } from "../db";
-import { readCalendar } from "./calendar";
+import { calendarGapMessage, readCalendar } from "./calendar";
 import { measurements } from "./company-memory";
 import { comparison } from "./custom-theme/pistes";
 import { checks, inventory } from "./impact";
@@ -115,7 +115,7 @@ export function nextContext(pid: string | null, j: Journey) {
       );
     if (n === 11)
       notes.push(
-        `Calendrier manuel. ${cal ? cal.entries.length + " cases dont " + cal.missing + " créneaux à compléter en plus" : "Pas encore créé."} Pour les manques, propose des publications différentes avec des médias vérifiés, puis recalcule après accord. Aucun envoi automatique.`,
+        `Calendrier manuel. ${cal ? cal.entries.length + " cases. " + calendarGapMessage(cal) : "Pas encore créé."} Complète les déclinaisons manquantes sur les réseaux choisis, propose des contenus différents pour les créneaux vides. Médias vérifiés, nouveau calcul après accord. Aucun envoi automatique.`,
       );
     if (j.steps[10].status === "skipped")
       notes.push("Aucune publicité dans le calendrier, le client n’en souhaite pas.");

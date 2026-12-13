@@ -156,7 +156,7 @@ export const studioBrandDeps2: { images?: (p: ReturnType<typeof project>, n: num
 type BrandArgs = { images: ImagesMode; copy?: boolean };
 const studioBrandTool: AgentTool<BrandArgs> = {
   name: "theme.brand", module: "site", kind: "generate", needsProject: true,
-  description: "Étape 8, THÈME DU STUDIO (PAYANT : le Studio montre le devis au client sur la carte d'accord), après theme.choose et sa réponse sur les images (theme.images) : monte son site dans le thème choisi À SA MARQUE : TOUS les textes réécrits par le rédacteur du Studio dans l'angle marketing choisi et son émotion (copywriting, relecture du directeur de création, rien d'inventé), ses images posées dans les emplacements, et les emplacements vides remplis par des images créées (moteur d'images du Studio, chaque image contrôlée). images : « client » (ses images seulement), « mix » (ses images d'abord, tu crées les autres) ou « sina » (tu crées toutes les images vides). copy:false = images seulement. Tâche de fond ; le site est ensuite EN PLACE dans l'onglet Boutique.",
+  description: "Étape 8 PAYANTE après theme.choose et theme.images. Carte de devis et accord. Réécrit et contrôle les textes dans l’angle choisi, faits réels seuls. images client utilise les siennes, mix complète les manques, sina crée les images vides, toutes contrôlées. copy:false pour images seules. Montage en arrière-plan dans Boutique.",
   args: z.object({ images: z.enum(["sina", "client", "mix"]), copy: z.boolean().optional() }).strict(),
   estimate: (ctx, a) => {
     const p = project(ctx);

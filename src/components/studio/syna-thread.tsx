@@ -107,7 +107,7 @@ function IdentityCards({ ids, busy, onChoose }: { ids: Identities; busy: boolean
   );
 }
 type CalItem = { entryId: string; kind: "publication" | "publicite"; ymd: string; time: string; networkLabel: string; action: string; title: string; copyText: string; files: { assetId: string; fileName: string; kind: string; href: string; thumb: string }[]; status: "a_publier" | "publie" | "en_retard" | "introuvable"; statusLabel: string };
-type CalView = { days: { ymd: string; label: string; today: boolean; items: CalItem[] }[]; warnings: string[]; totals: { items: number; done: number; late: number; todo: number }; icsHref: string; printHref: string };
+type CalView = { days: { ymd: string; label: string; today: boolean; items: CalItem[]; gaps?: string[] }[]; warnings: string[]; totals: { items: number; done: number; late: number; todo: number }; icsHref: string; printHref: string };
 
 /**
  * Étape 11 : le calendrier de publication MANUEL dans le fil. Jour par jour : fichier à envoyer, texte à copier, case
@@ -131,10 +131,12 @@ function CalendarCard({ projectId, refreshKey }: { projectId: string; refreshKey
         <span>{t(`${v.totals.done} publiée(s) · ${v.totals.todo} à publier${v.totals.late ? ` · ${v.totals.late} en retard` : ""}`, `${v.totals.done} posted · ${v.totals.todo} to post${v.totals.late ? ` · ${v.totals.late} late` : ""}`)}</span>
         <span className="flex gap-3"><a className="underline" href={v.icsHref}>{t("Ajouter à mon agenda", "Add to my calendar")}</a><a className="underline" href={v.printHref}>{t("Liste à imprimer", "Printable list")}</a></span>
       </div>
+      {!!v.warnings.length && <p className="mt-2 rounded-lg bg-warn-soft px-2 py-1.5 text-xs text-warn" role="status">{v.warnings.join(" ")}</p>}
       <ol className="mt-2 space-y-3">
         {shown.map((d) => (
           <li key={d.ymd} data-calendar-day={d.ymd}>
             <p className={cx("text-xs font-semibold first-letter:uppercase", d.today && "text-signal")}>{d.label}{d.today ? ` · ${t("aujourd'hui", "today")}` : ""}</p>
+            {d.gaps?.map((gap, i) => <p key={i} className="mt-1 text-xs font-medium text-warn">{gap}</p>)}
             <ul className="mt-1 space-y-2">
               {d.items.map((i) => (
                 <li key={i.entryId} className={cx("rounded-lg border px-2 py-2", i.status === "publie" ? "border-line opacity-70" : i.status === "en_retard" ? "border-amber-400" : "border-line")} data-calendar-entry={i.entryId} data-status={i.status}>
@@ -158,7 +160,6 @@ function CalendarCard({ projectId, refreshKey }: { projectId: string; refreshKey
       </ol>
       {days.length > 7 && <button type="button" className="mt-2 text-xs underline" onClick={() => setAll((x) => !x)}>{all ? t("Voir moins", "Show less") : t(`Voir les ${days.length} jours`, `Show all ${days.length} days`)}</button>}
       {!days.length && <p className="text-xs text-muted">{t("Rien à publier pour l'instant.", "Nothing to post yet.")}</p>}
-      {!!v.warnings.length && <p className="mt-2 text-xs text-muted">{v.warnings.join(" ")}</p>}
     </div>
   );
 }

@@ -26,7 +26,7 @@ import { balance } from "../billing";
 import { activityGaps, COMPANY_FIELDS } from "./activity";
 import { loadSiteCopy } from "./mockup-code/copy";
 import { loadMockupSet } from "./mockup-code/mockup-set";
-import { attenteDAccordDe, avecLaDepenseAnnoncee, cancelJob, enqueue, getJob, leverLAttenteDAccord, resumeJob, type JobContext } from "../jobs";
+import { attenteDAccordDe, avecLaDepenseAnnoncee, cancelJob, enqueue, getJob, leverLAttenteDAccord, resumeJob, UserFacingError, type JobContext } from "../jobs";
 import { annonceLue, phraseDuDepassement, TRAVAIL_CONTINUER, previewDeLaSuite } from "./depense-annoncee";
 import { llmJson, type LlmCall, type LlmImage } from "../ai/llm";
 import { withTrace, CostCapReached, SEUIL_DE_L_ANNONCE } from "../ai/trace";
@@ -617,9 +617,9 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
  * un résultat incertain ou une coupure (le détail technique va au journal des erreurs du Studio), sinon le message tel quel.
  */
 function messageDeLArret(e: unknown, r: SynaRun): string {
-  if (r.project_id && e instanceof Error && /^(Tarifs des fournisseurs d'IA|AI provider prices) /i.test(e.message)) {
-    logError("sina:configuration", e, { userId: r.user_id, projectId: r.project_id, details: { demande: r.id } });
-    return L("Les réponses IA sont suspendues. Le Studio doit vérifier ses tarifs avant de reprendre.", "AI replies are paused until the Studio verifies its pricing.");
+  if (e instanceof UserFacingError && ["AI_PRICE_MISSING", "AI_PRICE_UNVERIFIED", "AI_ACCESS_MISSING"].includes(e.code ?? "")) {
+    logError("sina:configuration", e, { userId: r.user_id, projectId: r.project_id ?? undefined, details: { demande: r.id, code: e.code } });
+    return L("Ton message est enregistré. SINA est temporairement indisponible. Réessaie dans cette conversation un peu plus tard.", "Your message has been saved. SINA is temporarily unavailable. Please try again in this conversation later.");
   }
   if (!erreurTechniqueDeLIA(e)) return e instanceof Error ? e.message : String(e);
   logError("sina:demande", e, { userId: r.user_id, projectId: r.project_id ?? undefined, details: { demande: r.id } });

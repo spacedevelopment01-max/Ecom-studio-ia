@@ -12,7 +12,7 @@ import { all } from "../../db";
 import { journeyOf } from "../journey";
 import { checkedAds } from "../parcours-preuves";
 import { offrirLesPublicationsDeLaMarque } from "../publications-de-la-marque";
-import { CALENDAR_DAYS, calendarView, markDone, moveEntry, planCalendar, readCalendar, type Calendar, type CalendarRequest } from "../calendar";
+import { calendarCoverage, calendarGapMessage, calendarView, markDone, moveEntry, planCalendar, readCalendar, type Calendar, type CalendarRequest } from "../calendar";
 
 const YMD = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const HHMM = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
@@ -33,7 +33,7 @@ const doneEntries = (c: Calendar | null) => (c?.entries ?? []).filter((e) => e.s
 
 const planTool: AgentTool<CalendarRequest> = {
   name: "calendar.plan", module: "calendrier", kind: "write", needsProject: true,
-  description: `Prépare (ou refait) gratuitement le calendrier de publication MANUEL avec les publications et publicités déjà créées : le client publie lui-même, jour par jour. Les 3 publications de sa marque finie l'ouvrent, offertes (Instagram et Facebook). days (${CALENDAR_DAYS.join(", ")} ; 7 par défaut), perDay (1 par défaut), startDate (AAAA-MM-JJ, demain par défaut), times (heures HH:MM vues avec le client, sinon heures conseillées du Studio), networks (ses réseaux), emojis (false = textes sans emojis), includeAds (publicités à lancer ; non par défaut : décision du propriétaire du 7 novembre, seulement si le client le demande). Les cases déjà cochées « publié » sont gardées. Rien n'est inventé : s'il manque des publications, le nombre manquant est annoncé. Aucune publication automatique.`,
+  description: "Calendrier MANUEL gratuit des créations existantes, le client publie lui-même. D’abord les 3 publications de marque offertes (Instagram et Facebook). Dès demain sauf startDate, times HH:MM du client ou conseillées. emojis:false retire les émojis. includeAds seulement si le client le demande. Les cases déjà cochées « publié » sont gardées. Rien n'est inventé. Signale les créneaux vides et les adaptations manquantes par réseau. Aucune publication automatique.",
   args: PlanArgs,
   sensitive: (_a, ctx) => !!ctx.projectId && openEntries(readCalendar(ctx.projectId)) > 0,
   preview: (ctx) => { const c = ctx.projectId ? readCalendar(ctx.projectId) : null; return L(`Refaire le calendrier : ${openEntries(c)} case(s) non publiée(s) seront replacées ; ${doneEntries(c)} case(s) déjà publiée(s) restent telles quelles.`, `Rebuild the calendar: ${openEntries(c)} unposted entr(ies) will be re-placed; ${doneEntries(c)} posted entr(ies) stay as they are.`); },
@@ -47,9 +47,13 @@ const planTool: AgentTool<CalendarRequest> = {
     const campaign = scoped && includeAds ? new Set(checkedAds(p, ctx.conversationId, j)) : undefined;
     if (campaign && (!campaign.size || j?.steps[10]?.status !== "done"))
       return { ok: false, summary: L("Valide d’abord les publicités de cette campagne.", "Approve this campaign first.") };
-    const known = all<{ network: string }>("SELECT DISTINCT network FROM posts WHERE project_id=? AND engine='v2'", p.id).map((r) => r.network);
-    const marque = j ? offrirLesPublicationsDeLaMarque(p, ctx.user.id, j, a.networks?.length ? a.networks : [...new Set([...(j.posts?.created?.networks ?? []), ...known])]) : { added: [], kept: [], notes: [] as string[] };
-    const saved = planCalendar(p, { ...a, includeAds }, undefined, campaign);
+    // Les réseaux du brief ne disparaissent pas si une déclinaison manque dans les brouillons.
+    const preferred = [a.networks, before?.settings.networks, j?.posts?.created?.networks, j?.profiles?.list.map((x) => x.network)]
+      .find((list) => list?.length);
+    const networks = preferred && PLATFORMS.filter((n) => preferred.includes(n));
+    const known = networks ?? all<{ network: string }>("SELECT DISTINCT network FROM posts WHERE project_id=? AND engine='v2'", p.id).map((r) => r.network);
+    const marque = j ? offrirLesPublicationsDeLaMarque(p, ctx.user.id, j, known) : { added: [], kept: [], notes: [] as string[] };
+    const saved = planCalendar(p, { ...a, networks, includeAds }, undefined, campaign);
     const read = readCalendar(p.id);
     const ok = !!read && read.updatedAt === saved.updatedAt;
     const open = read?.entries.filter((e) => e.kind === "publication" && e.status === "a_publier") ?? [];
@@ -58,12 +62,15 @@ const planTool: AgentTool<CalendarRequest> = {
     const v = read ? calendarView(p, read) : null;
     const offertes = read?.entries.filter((e) => e.kind === "publication" && e.unit.startsWith("marque:")).map((e) => e.unit) ?? [];
     const nMarque = new Set(offertes).size;
+    const coverage = calendarCoverage(saved);
+    const issue = calendarGapMessage(saved, coverage);
+    const networkCount = new Set(open.map((e) => e.network)).size;
     const summary = (nMarque ? L(`Les ${nMarque} publication${nMarque > 1 ? "s" : ""} de ta marque ouvre${nMarque > 1 ? "nt" : ""} le calendrier, offerte${nMarque > 1 ? "s" : ""}. `, `Your brand's ${nMarque} post(s) open the calendar, free. `) : "") + (marque.notes.length ? L(`(${marque.notes.join(" ; ")}) `, "") : "") + L(
-      `Calendrier de ${saved.settings.days} jours à partir du ${saved.settings.startDate} : ${pubs} publication(s) à faire${sends !== pubs ? `, soit ${sends} envois sur ${saved.settings.networks.length} réseau(x)` : ""}${ads ? `, ${ads} publicité(s) à lancer` : ""}${saved.missing ? ` ; il manque ${saved.missing} publication(s) pour remplir tous les créneaux` : ""}. Tu publies toi-même (pas de publication automatique pour l'instant).`,
-      `${saved.settings.days}-day calendar from ${saved.settings.startDate}: ${pubs} post(s) to do${sends !== pubs ? `, i.e. ${sends} sends on ${saved.settings.networks.length} network(s)` : ""}${ads ? `, ${ads} ad(s) to launch` : ""}${saved.missing ? `; ${saved.missing} post(s) missing to fill every slot` : ""}. You post yourself (no automatic posting for now).`,
-    );
+      `Calendrier de ${saved.settings.days} jours à partir du ${saved.settings.startDate} : ${pubs} publication(s) à faire${sends !== pubs ? `, soit ${sends} envois sur ${networkCount} réseau(x)` : ""}${ads ? `, ${ads} publicité(s) à lancer` : ""}. Tu publies toi-même (pas de publication automatique pour l'instant).`,
+      `${saved.settings.days}-day calendar from ${saved.settings.startDate}: ${pubs} post(s) to do${sends !== pubs ? `, i.e. ${sends} sends on ${networkCount} network(s)` : ""}${ads ? `, ${ads} ad(s) to launch` : ""}. You post yourself (no automatic posting for now).`,
+    ) + (issue ? " " + issue : "");
     const changes: Change[] = [{ module: "calendrier", object: L("calendrier de publication", "posting calendar"), summary: before ? L("calendrier refait", "calendar rebuilt") : L("calendrier créé", "calendar created"), before: before ? { entries: before.entries.length, settings: before.settings } : null, after: read ? { entries: read.entries.length, settings: read.settings } : null, verified: ok }];
-    return { ok, summary, data: { settings: saved.settings, warnings: saved.warnings, missing: saved.missing, leftover: saved.leftover, totals: v?.totals, icsHref: v?.icsHref, printHref: v?.printHref }, changes };
+    return { ok, summary, data: { settings: saved.settings, warnings: saved.warnings, missing: saved.missing, missingByNetwork: coverage.byNetwork, gaps: coverage.gaps, leftover: saved.leftover, totals: v?.totals, icsHref: v?.icsHref, printHref: v?.printHref }, changes };
   },
 };
 
@@ -77,10 +84,12 @@ const readTool: AgentTool<{ from?: string; to?: string; today?: boolean }> = {
     let v = calendarView(p, cal, { from: a.from, to: a.to });
     if (a.today) v = { ...v, days: v.days.filter((d) => d.today) };
     const todo = v.days.flatMap((d) => d.items).filter((i) => i.status === "a_publier" || i.status === "en_retard").length;
+    const coverage = calendarCoverage(cal);
+    const issue = !a.today && !a.from && !a.to ? calendarGapMessage(cal, coverage) : "";
     return {
       ok: true,
-      summary: a.today ? L(`Aujourd'hui : ${todo} chose(s) à publier.`, `Today: ${todo} thing(s) to post.`) : L(`${v.totals.done} publiée(s), ${v.totals.todo} à publier, ${v.totals.late} en retard.`, `${v.totals.done} posted, ${v.totals.todo} to post, ${v.totals.late} late.`),
-      data: { ...v, days: v.days.map((d) => ({ ...d, items: d.items.map((i) => ({ ...i, copyText: short(i.copyText, 600) })) })) },
+      summary: a.today ? L(`Aujourd'hui : ${todo} chose(s) à publier.`, `Today: ${todo} thing(s) to post.`) : L(`${v.totals.done} publiée(s), ${v.totals.todo} à publier, ${v.totals.late} en retard.`, `${v.totals.done} posted, ${v.totals.todo} to post, ${v.totals.late} late.`) + (issue ? " " + issue : ""),
+      data: { ...v, gaps: coverage.gaps.filter((g) => v.days.some((d) => d.ymd === g.ymd)), days: v.days.map((d) => ({ ...d, items: d.items.map((i) => ({ ...i, copyText: short(i.copyText, 600) })) })) },
     };
   },
 };

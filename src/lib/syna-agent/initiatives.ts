@@ -5,7 +5,7 @@ import { priceAlerts, pricePattern, type PriceHit } from "./price-impact";
 import { loadProject } from "../projects";
 import { listProducts } from "../products/catalog";
 import { hiddenValues, measurements } from "./company-memory";
-import { readCalendar } from "./calendar";
+import { calendarGapMessage, readCalendar } from "./calendar";
 import { checks } from "./impact";
 import { hash } from "./studio/core";
 import { draft, postVersion } from "./revisions";
@@ -136,18 +136,15 @@ function pick(pid: string, cid: string): Suggestion | undefined {
                 `${due.length} créneau(x) passé(s) sans confirmation de publication. Vérifie les envois avant de les déplacer.`,
                 `${due.length} past slots without publication confirmation. Check them before rescheduling.`,
               )
-            : L(
-                `Il manque ${cal.missing} publication(s) pour remplir le calendrier.`,
-                `${cal.missing} posts are missing from your schedule.`,
-              ),
+            : calendarGapMessage(cal),
           prompt: due.length
             ? L(
                 "Relis mon calendrier et propose de nouvelles dates pour les créneaux passés. Attends ma confirmation.",
                 "Review overdue items and suggest new dates. Wait for confirmation.",
               )
             : L(
-                "Regarde les places libres dans mon calendrier et propose des sujets adaptés à ma marque, sans publier.",
-                "Review the open calendar slots and suggest topics for my brand. Do not publish.",
+                "Repère les réseaux et créneaux à compléter. Propose les adaptations manquantes et des idées pour les créneaux vides, sans publier.",
+                "Check for missing networks and empty slots. Suggest adaptations and topics without publishing.",
               ),
         },
       };

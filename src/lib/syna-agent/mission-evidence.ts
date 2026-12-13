@@ -11,7 +11,7 @@ import { L } from "../i18n-server";
 import { getJob } from "../jobs";
 import { journeyOf, planchesMontrees } from "./journey";
 import { loadCustomTheme } from "./custom-theme/theme";
-import { readCalendar } from "./calendar";
+import { calendarGapMessage, readCalendar } from "./calendar";
 import type { SynaRun } from "./store";
 import type { ToolResult } from "./types";
 type Proof = { ok: boolean; note?: string; review?: boolean; assets?: string[] };
@@ -89,14 +89,7 @@ export function localResult(
     case "calendar.plan": {
       const cal = readCalendar(r.project_id!);
       if (!cal) return missing();
-      if (cal.missing > 0)
-        return {
-          ok: false,
-          note: L(
-            `Il manque ${cal.missing} publication(s) pour compléter le calendrier.`,
-            `${cal.missing} posts are still missing from the calendar.`,
-          ),
-        };
+      if (cal.missing) return { ok: false, note: calendarGapMessage(cal) };
       return calendarReady(loadProject(r.project_id!), cal) ? { ok: true } : incomplete();
     }
     case "studio.render":
