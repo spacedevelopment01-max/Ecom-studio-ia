@@ -127,12 +127,7 @@ type Props = {
 };
 
 function Star() {
-  return (
-    <span aria-hidden className="cs-spark">
-      <span />
-      <i />
-    </span>
-  );
+  return <span aria-hidden className="cs-spark" />;
 }
 
 export function ConstellationSky({ nodes, selected, working, data, select, reset, description }: Props) {

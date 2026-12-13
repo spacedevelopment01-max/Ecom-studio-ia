@@ -42,8 +42,9 @@
   position:absolute;
   inset:0;
   z-index:-1;
+  filter:brightness(1.12);
   background:
-    linear-gradient(180deg,#040f2580,transparent 25%,#01091605 64%,#03133313 78%,#020b20bb 100%),
+    linear-gradient(180deg,#040f2544,transparent 26%,#01091603 64%,#03133310 78%,#020b20b0 100%),
     url("/syna/constellation.webp") 37% bottom / 100% 100% no-repeat;
 }
 .cs-title,.cs-bottom,.cs-masthead,.cs-tools,.cs-tools button,.cs-caption,.cs-actions-row,.cs-primary,.cs-open,.cs-more,.cs-close,.cs-state,.cs-mark {
@@ -118,17 +119,18 @@
 .cs-bottom .cs-job {color:#81efff;max-width:60%;text-wrap:balance;}
 .cs-field {position:absolute;inset:7% 3% 15%}
 .cs-field > svg {position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.cs-field path {vector-effect:non-scaling-stroke;stroke-width:.9px;stroke-linecap:round;}
+.cs-field path {vector-effect:non-scaling-stroke;stroke-width:.79px;stroke-linecap:round;}
 .cs-field .cs-ray {
-  stroke:color-mix(in srgb,var(--beam),#e0e9ff 48%);
-  opacity:.64;
+  stroke:color-mix(in srgb,var(--beam) 27%,#e0e9ff);
+  opacity:.58;
 }
-.cs-field [data-tone="later"] .cs-ray { opacity:.4; }
-.cs-field .cs-bridge { stroke:#86ddff;opacity:.34;stroke-width:.7px }
-.cs-field .cs-twig {stroke:var(--beam);opacity:.69;stroke-width:.84px}
-.cs-field .cs-trace {stroke:var(--beam);opacity:0;stroke-width:1.55px;stroke-dasharray:100;}
-.cs-field [data-lit] .cs-trace {opacity:1;filter:drop-shadow(0 0 3px var(--beam))}
-.cs-field [data-lit] .cs-ray {opacity:1;stroke:#e5f8ff;stroke-width:1.9px}
+.cs-field [data-tone="later"] .cs-ray { opacity:.24; }
+.cs-field [data-tone="done"]:not([data-lit]) .cs-ray { opacity:.36; }
+.cs-field .cs-bridge { stroke:#86ddff;opacity:.57;stroke-width:.7px }
+.cs-field .cs-twig {stroke:color-mix(in srgb,var(--beam) 54%,white);opacity:.74;stroke-width:.84px}
+.cs-field .cs-trace {stroke:color-mix(in srgb,var(--beam) 28%,white);opacity:0;stroke-width:.92px;stroke-dasharray:100;}
+.cs-field [data-lit] .cs-trace {opacity:.88;filter:drop-shadow(0 0 3px var(--beam))}
+.cs-field [data-lit] .cs-ray {opacity:.6;stroke:var(--beam);stroke-width:1px}
 .cs-comet {
   position:absolute;
   left:48%;
@@ -137,16 +139,6 @@
   height:100%;
   pointer-events:none;
   opacity:0;
-}
-.cs-comet::before {
-  content:"";
-  position:absolute;
-  width:5px;
-  height:5px;
-  margin:-2.5px;
-  border-radius:50%;
-  background:white;
-  box-shadow:0 0 6px 2px #d4f7ff,0 0 14px 5px var(--beam),0 0 28px 8px var(--beam);
 }
 .cs-star,.cs-heart {
   position:absolute;
@@ -165,41 +157,82 @@
 .cs-star[aria-pressed=true]{--diameter:45px!important}
 .cs-star[data-running] {--beam:#3df3ff;--diameter:46px!important}
 .cs-heart {
-  --beam:color-mix(in srgb,var(--brand) 83%,#fff);
-  --diameter:clamp(60px,10.3cqi,110px);
+  --beam:color-mix(in srgb,var(--brand) 84%,#fff);
+  --diameter:clamp(48px,8.9cqi,92px);
+}
+
+/* Un même masque pour tous les foyers. Le cœur blanc se superpose au halo teinté. */
+.cs-field {--cs-optics:url("/syna/halo.webp")}
+.cs-star::before,.cs-heart::before {
+  content:"";
+  pointer-events:none;
+  position:absolute;
+  width:calc(var(--diameter) * 4.75);
+  aspect-ratio:1;
+  background:radial-gradient(closest-side,
+    var(--beam) 0%,
+    color-mix(in srgb,var(--beam) 42%,transparent) 14%,
+    color-mix(in srgb,var(--beam) 16%,transparent) 27%,
+    color-mix(in srgb,var(--beam) 4%,transparent) 59%,
+    transparent 99%);
+  opacity:.52;
+  z-index:-1;
 }
 .cs-spark {
   pointer-events:none;
   position:absolute;
   width:var(--diameter);
   aspect-ratio:1;
-  border-radius:50%;
-  background:radial-gradient(closest-side,white 6%,#ffffffdc 10%,var(--beam) 17%,transparent 86%);
+  transition:transform .28s ease-out;
+  transform:rotate(var(--tilt,0deg));
+  --spread:3.53;
+  --light:color-mix(in srgb,var(--beam) 82%,white);
+  background:
+    radial-gradient(closest-side,white 0% 10%,#fffffffa 13%,#ffffffdd 15%,#ffffff67 22%,#ffffff21 28%,transparent 48%);
 }
-.cs-spark::before,.cs-spark::after,.cs-spark i,.cs-spark span {
-  content:""; position:absolute; inset:0;
-  background:radial-gradient(closest-side,#fff 0%,#fff 23%,color-mix(in srgb,white,var(--beam)) 36%,var(--beam) 55%,transparent);
+.cs-spark::before,.cs-spark::after {
+  content:"";
+  position:absolute;
+  inset:calc(50% - var(--spread) * 50%);
+  -webkit-mask:var(--cs-optics) center / contain no-repeat;
+  mask:var(--cs-optics) center / contain no-repeat;
 }
-.cs-spark::before { inset:-56%;background:radial-gradient(closest-side,var(--beam),transparent 90%);opacity:.56;border-radius:50%;filter:blur(3px) }
-.cs-spark::after,.cs-spark i {
-  clip-path:polygon(0 50%,35% 47%,44% 44%,47% 35%,50% 0,53% 35%,56% 44%,65% 47%,100% 50%,65% 53%,56% 56%,53% 65%,50% 100%,47% 65%,44% 56%,35% 53%);
+.cs-spark::before {
+  z-index:-1;
+  background:var(--beam);
 }
-.cs-spark i {transform:rotate(45deg) scale(.74);opacity:.87}
-.cs-spark span {
-  inset:42%;
-  border-radius:50%;
-  background:#fff;
-  box-shadow:0 0 6px 1px #fff,0 0 10px 5px var(--beam),0 0 23px 10px color-mix(in srgb,var(--beam) 50%,transparent);
+.cs-spark::after {
+  --spread:1.68;
+  background:radial-gradient(closest-side,white 0% 10%,var(--light) 47%,var(--beam));
+  mix-blend-mode:screen;
 }
-.cs-heart .cs-spark span {box-shadow:0 0 10px 4px white,0 0 30px 12px var(--beam),0 0 54px 24px color-mix(in srgb,var(--beam) 48%,transparent)}
-.cs-heart .cs-spark i {transform:rotate(45deg) scale(1.05)}
-.cs-star .cs-spark,.cs-heart .cs-spark {transition:transform .28s ease-out}
-.cs-star:is(:focus-visible,:hover) .cs-spark,.cs-heart:hover .cs-spark {transform:scale(1.2)}
-.cs-star[aria-pressed=true] .cs-spark span {inset:40%;box-shadow:0 0 7px 2px #fff,0 0 18px 9px var(--beam),0 0 34px 15px color-mix(in srgb,var(--beam) 43%,transparent)}
-.cs-branch[data-tone=later] .cs-star:not([aria-pressed=true]):not([data-running]) .cs-spark {opacity:.85}
-.cs-branch[data-tone=later] .cs-star:not([aria-pressed=true]):not([data-running]) .cs-spark span{box-shadow:0 0 5px white,0 0 9px 3px #739bff}
-.cs-small-star {position:absolute; width:4px;height:4px; background:white; transform:translate(-50%,-50%) rotate(45deg); box-shadow:0 0 3px #fff,0 0 9px 2px var(--beam);pointer-events:none}
-.cs-small-star:nth-of-type(even) {width:2.5px;height:2.5px}
+.cs-heart::before {opacity:.68}
+.cs-star[data-node="1"] {--tilt:1deg}
+.cs-star[data-node="3"] {--tilt:5deg}
+.cs-star[data-node="4"] {--tilt:-5deg}
+.cs-star[data-node="8"] {--tilt:-4deg}
+.cs-star[data-node="9"] {--tilt:3deg}
+.cs-heart .cs-spark { --spread:4.08 }
+.cs-heart .cs-spark::after { --spread:1.88; }
+.cs-star:is(:focus-visible,:hover) .cs-spark,.cs-heart:hover .cs-spark {transform:rotate(var(--tilt,0deg)) scale(1.13)}
+.cs-branch[data-tone=later] .cs-star:not([aria-pressed=true]):not([data-running]) .cs-spark {opacity:.78}
+.cs-small-star,.cs-comet::before {
+  position:absolute;
+  width:26px;
+  height:26px;
+  pointer-events:none;
+  transform:translate(-50%,-50%);
+  background:radial-gradient(closest-side,white 0 11%,color-mix(in srgb,var(--beam) 47%,white) 19%,var(--beam) 50%);
+  -webkit-mask:var(--cs-optics) center / contain no-repeat;
+  mask:var(--cs-optics) center / contain no-repeat;
+}
+@supports not ((mask-image:linear-gradient(white,transparent)) or (-webkit-mask-image:linear-gradient(white,transparent))) {
+  .cs-spark::before,.cs-spark::after {display:none}
+  .cs-small-star,.cs-comet::before {background:radial-gradient(closest-side,white 9%,transparent 55%)}
+}
+.cs-small-star:nth-of-type(even) {width:20px;height:20px}
+.cs-small-star:nth-of-type(3n) {width:31px;height:31px}
+.cs-comet::before {content:"";width:54px;height:54px;}
 .cs-name,.cs-project {
   position:absolute;
   display:flex;
@@ -241,11 +274,13 @@
 .cs-short {display:none;}
 @keyframes cs-launch {0%{opacity:0;transform:translate(0,0)}9%{opacity:1}78%{opacity:1}96%,100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
 @keyframes cs-trail {from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
-@keyframes cs-pulse {0%,100%{opacity:.52}52%{opacity:1}}
+@keyframes cs-pulse {0%,100%{opacity:.56}52%{opacity:1}}
+@keyframes cs-shimmer {0%,100%{opacity:.92}23%{opacity:1}46%{opacity:.94}68%{opacity:.99}85%{opacity:.88}}
 @media (prefers-reduced-motion:no-preference) {
   .cs-map .cs-stage:not([data-paused]) .cs-comet {animation:cs-launch 1.15s ease-out 1}
   .cs-map .cs-stage:not([data-paused]) .cs-comet[data-running] {animation:cs-launch 2.45s ease-in-out infinite}
   .cs-map .cs-stage:not([data-paused]) .cs-small-star {animation:cs-pulse 4.5s ease-in-out infinite}
+  .cs-map .cs-stage:not([data-paused]) .cs-heart .cs-spark::before {animation:cs-shimmer 7.3s ease-in-out infinite}
   .cs-map .cs-stage:not([data-paused]) .cs-star[data-running] .cs-spark::before {animation:cs-pulse 1.6s ease-in-out infinite}
   .cs-map .cs-stage:not([data-paused]) [data-lit] .cs-trace {animation:cs-trail .9s ease-out both}
 }
@@ -433,8 +468,11 @@
   .cs-star[data-node="7"] .cs-name {right:-5cqi}
   .cs-star[data-node="1"] .cs-name {right:0}
   .cs-star[data-node="8"] .cs-name {left:calc(50% - 10px)}
-  .cs-star[aria-pressed=true],.cs-star[data-running] {--diameter:37px!important}
-  .cs-star:not([aria-pressed=true]):not([data-running]) .cs-spark {transform:scale(.8)}
+  .cs-star[aria-pressed=true],.cs-star[data-running] {--diameter:35px!important}
+  .cs-spark {--spread:3.1}
+  .cs-heart .cs-spark {--spread:3.9}
+  .cs-star:not([aria-pressed=true]):not([data-running]) .cs-spark {transform:rotate(var(--tilt,0deg)) scale(.79)}
+  .cs-small-star {transform:translate(-50%,-50%) scale(.82)}
   .cs-live {display:none}
   .cs-bottom .cs-job {font-size:11px}
   .cs-key {font-size:12px;padding:14px;}
