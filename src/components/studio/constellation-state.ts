@@ -24,6 +24,9 @@ export function evidenceAt(m: Memory, n: number) {
 // Les tâches de fond du Studio continuent après la livraison. Une étape choisie à l'écran
 // ou une demande en attente d'accord ne constitue jamais une preuve d'exécution.
 const jobs: [RegExp, number, string, string][] = [
+  [/^project\.prepare$/, 1, "Je prépare ton projet.", "I’m preparing your project."],
+  [/^syna\.posts\.plan$/, 7, "Je prépare ton calendrier éditorial.", "I’m planning your posts."],
+  [/^syna\.product\.gallery$/, 5, "Je prépare les images de ta fiche produit.", "I’m preparing your product gallery."],
   [/^(syna\.brand|brand\.|logo\.)/, 2, "Je travaille sur ton identité de marque.", "I’m working on your brand identity."],
   [/^(syna\.angles|strategy\.)/, 3, "Je prépare tes angles marketing.", "I’m preparing your marketing angles."],
   [/^(catalogue|product)\./, 4, "Je travaille sur ton catalogue.", "I’m working on your catalogue."],
@@ -39,13 +42,41 @@ const jobs: [RegExp, number, string, string][] = [
   [/^files\.classify$/, 9, "Je classe tes fichiers.", "I’m organising your files."],
 ];
 
-export function liveBranch(active: Pick<JobView, "type" | "status" | "alive">[]) {
-  for (const job of active) {
-    if (job.status !== "running" || !job.alive) continue;
-    const match = jobs.find(([pattern]) => pattern.test(job.type));
-    if (match) return { phase: match[1], fr: match[2], en: match[3] };
+type Activity = Pick<JobView, "type" | "status" | "alive" | "mediaTarget"> &
+  Partial<Pick<JobView, "id" | "createdAt" | "startedAt" | "progress">>;
+export type Work = { phase: number; fr: string; en: string; progress?: number };
+
+function activity(job: Activity): Work | null {
+  if (job.status !== "running" || !job.alive) return null;
+  if (job.type.startsWith("image.") && job.mediaTarget) {
+    return {
+      phase: { brand: 2, site: 5, post: 7, ad: 8, files: 9 }[job.mediaTarget],
+      fr: "Je travaille sur ton visuel.",
+      en: "I’m working on your image.",
+    };
   }
-  return null;
+  if (job.type.startsWith("video.") && job.mediaTarget === "ad")
+    return { phase: 8, fr: "Je prépare ta vidéo publicitaire.", en: "I’m working on your video ad." };
+  const match = jobs.find(([pattern]) => pattern.test(job.type));
+  return match ? { phase: match[1], fr: match[2], en: match[3] } : null;
+}
+
+// L’API renvoie les tâches récentes en premier. Garder la plus ancienne en tête
+// jusqu’à son arrêt, sans déplacer SINA à chaque arrivée d’une tâche parallèle.
+export function liveBranches(active: readonly Activity[]) {
+  const started = (job: Activity) => job.startedAt ?? job.createdAt ?? 0;
+  const byPhase = new Map<number, Work>();
+  for (const job of [...active].sort((a, b) => started(a) - started(b) || (a.id ?? "").localeCompare(b.id ?? ""))) {
+    const work = activity(job);
+    if (!work || byPhase.has(work.phase)) continue;
+    if (job.progress && job.progress > 0 && job.progress < 1) work.progress = job.progress;
+    byPhase.set(work.phase, work);
+  }
+  return [...byPhase.values()];
+}
+
+export function liveBranch(active: readonly Activity[]) {
+  return liveBranches(active)[0] ?? null;
 }
 
 export function branches(data: DashboardData) {

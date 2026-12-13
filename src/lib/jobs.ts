@@ -512,12 +512,33 @@ export class ErreurAuDetailDuStudio extends UserFacingError {
   constructor(detail: string, public readonly auClient: string, code: string) { super(detail, code); }
 }
 
+// Une vidéo ou une image peut être destinée à plusieurs espaces. Ne transmettre au
+// navigateur que sa destination, jamais la consigne ni les références du client.
+export type MediaTarget = "ad" | "post" | "site" | "brand" | "files";
+function mediaTarget(j: Job): MediaTarget | undefined {
+  if (!["image.v2", "image.edit", "image.ai_post", "video.v2", "video.v2.render"].includes(j.type)) return;
+  const request = json<{ request?: Record<string, unknown> } | null>(j.payload, null)?.request;
+  if (request?.as === "ad" || request?.purpose === "ad") return "ad";
+  if (request?.as === "post" || request?.purpose === "organic") return "post";
+  if (j.type.startsWith("video.")) return;
+  if (request?.themePlacement) return "site";
+  switch (request?.support) {
+    case "ad": return "ad";
+    case "brand": return "brand";
+    case "site": case "gallery": case "service_page": case "product_page": return "site";
+    case "social": case "video": case "blog": return "post";
+    default: return "files";
+  }
+}
+
 export function publicJob(j: Job) {
+  const target = mediaTarget(j);
   const failure=j.status==="failed"?json<Record<string,any>>(j.checkpoint,{}):null;
   const failureCode=failure?.failureCode??failure?.["ai-post"]?.code;
   return {
     id: j.id,
     type: j.type,
+    ...(target ? { mediaTarget: target } : {}),
     label: j.label,
     status: j.status,
     progress: j.progress,

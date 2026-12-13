@@ -32,6 +32,7 @@
   position:relative;
   min-width:0;
   overflow:hidden;
+  overflow:clip;
   isolation:isolate;
   background:#030c21;
   height:clamp(470px,94cqi,650px);
@@ -115,8 +116,18 @@
   color:#e3edff;
   text-shadow:0 1px 5px #010817;
 }
-.cs-bottom > :last-child {text-align:right;color:var(--cs-muted)}
-.cs-bottom .cs-job {color:#81efff;max-width:60%;text-wrap:balance;}
+.cs-bottom .cs-hint {text-align:right;color:var(--cs-muted);max-width:55%;text-wrap:balance}
+.cs-bottom .cs-job,.cs-back,.cs-jump {display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:520;}
+.cs-bottom .cs-job {color:#a7f6ff;min-width:0;}
+.cs-job svg,.cs-jump svg {flex:none}
+.cs-job span {font-variant-numeric:tabular-nums;}
+.cs-back,.cs-jump {display:none;color:#b9daff;}
+.cs-job:hover,.cs-back:hover,.cs-jump:hover {color:white;text-decoration:underline;text-underline-offset:4px;}
+.cs-progress {display:flex;align-items:center;gap:14px;color:#a7f6ff;font-size:.95em;font-variant-numeric:tabular-nums;}
+.cs-progress progress {appearance:none;height:4px;flex:1;min-width:0;background:#183359;border-radius:4px;overflow:hidden;}
+.cs-progress progress::-webkit-progress-bar {background:#183359}
+.cs-progress progress::-webkit-progress-value {background:linear-gradient(90deg,#478aff,#83f7ff)}
+.cs-progress progress::-moz-progress-bar {background:linear-gradient(90deg,#478aff,#83f7ff)}
 .cs-field {position:absolute;inset:7% 3% 15%}
 .cs-field > svg {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .cs-field path {vector-effect:non-scaling-stroke;stroke-width:.9px;stroke-linecap:round;stroke-linejoin:round;}
@@ -124,11 +135,11 @@
 .cs-field .cs-ray {opacity:.94;stroke-width:1px}
 .cs-field [data-tone="later"] .cs-ray { opacity:.65; }
 .cs-field .cs-twig {stroke:color-mix(in srgb,var(--beam) 50%,white);opacity:.69;stroke-width:.8px}
-.cs-route[data-running] {--beam:#3df3ff}
-.cs-field .cs-trace {stroke:color-mix(in srgb,var(--beam) 32%,white);stroke-width:1.12px;stroke-dasharray:100;filter:drop-shadow(0 0 3px var(--beam))}
+.cs-field .cs-trace {stroke:color-mix(in srgb,var(--beam) 42%,white);stroke-width:1.12px;filter:drop-shadow(0 0 3px var(--beam))}
 .cs-comet {opacity:0}
-.cs-comet path {stroke-dasharray:.15 100;stroke:white;stroke-width:4px;}
-.cs-comet .cs-glow {stroke:var(--beam);stroke-width:9px;filter:blur(4px);}
+.cs-comet path {stroke-dasharray:.12 101;stroke:white;stroke-width:3.5px;}
+.cs-comet .cs-wake {stroke-dasharray:6 101;stroke:#9aeaff;stroke-width:2px;opacity:.56;}
+.cs-comet .cs-glow {stroke:#56eaff;stroke-width:12px;filter:blur(4px);}
 .cs-comet .cs-glint {filter:drop-shadow(0 0 4px white)}
 .cs-haze,.cs-foreground {position:absolute;inset:-8% -7% 6%;pointer-events:none;mix-blend-mode:screen}
 .cs-haze {
@@ -230,7 +241,8 @@
   position:absolute;
   width:26px;
   height:26px;
-  pointer-events:none;
+  cursor:pointer;
+  touch-action:manipulation;
   transform:translate(-50%,-50%);
   background:radial-gradient(closest-side,white 0 11%,color-mix(in srgb,var(--beam) 47%,white) 19%,var(--beam) 50%);
   -webkit-mask:var(--cs-optics) center / contain no-repeat;
@@ -243,6 +255,10 @@
 .cs-small-star:nth-of-type(even) {width:20px;height:20px}
 .cs-small-star:nth-of-type(3n) {width:31px;height:31px}
 .cs-joint {width:32px;height:32px;}
+@media (hover:hover) {
+  .cs-branch:has(> i:hover) .cs-spark {transform:rotate(var(--tilt,0deg)) scale(1.13)}
+  .cs-branch > i:hover {filter:brightness(1.5);}
+}
 .cs-name,.cs-project {
   position:absolute;
   display:flex;
@@ -283,23 +299,29 @@
   overflow:hidden;
 }
 .cs-short {display:none;}
-@keyframes cs-launch {0%{opacity:0;stroke-dashoffset:0}8%,86%{opacity:1}100%{opacity:0;stroke-dashoffset:-99.8}}
-@keyframes cs-trail {from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes cs-launch {0%{opacity:0}9%,86%{opacity:1}100%{opacity:0}}
+@keyframes cs-flight {from{stroke-dashoffset:0}to{stroke-dashoffset:-99.88}}
+@keyframes cs-trail {from{opacity:.08}to{opacity:1}}
 @keyframes cs-pulse {0%,100%{opacity:.56}52%{opacity:1}}
 @keyframes cs-shimmer {0%,100%{opacity:.92}23%{opacity:1}46%{opacity:.94}68%{opacity:.99}85%{opacity:.88}}
 @media (prefers-reduced-motion:no-preference) {
-  .cs-map .cs-stage:not([data-paused]) .cs-comet {animation:cs-launch 1.15s ease-out 1}
-  .cs-map .cs-stage:not([data-paused]) .cs-comet[data-running] {animation:cs-launch 2.45s ease-in-out infinite}
-  .cs-map .cs-stage:not([data-paused]) .cs-small-star {animation:cs-pulse 4.5s ease-in-out infinite}
-  .cs-map .cs-stage:not([data-paused]) .cs-heart .cs-spark::before {animation:cs-shimmer 7.3s ease-in-out infinite}
-  .cs-map .cs-stage:not([data-paused]) .cs-star[data-running] .cs-spark::before {animation:cs-pulse 1.6s ease-in-out infinite}
-  .cs-map .cs-stage:not([data-paused]) .cs-trace {animation:cs-trail 1.15s ease-out both}
+  .cs-comet {animation:cs-launch var(--flight) linear both}
+  .cs-comet path {animation:cs-flight var(--flight) cubic-bezier(.36,.1,.24,1) both}
+  .cs-comet .cs-wake {animation-delay:calc(var(--flight) * .045)}
+  .cs-small-star {animation:cs-pulse 4.5s ease-in-out infinite}
+  .cs-heart .cs-spark::before {animation:cs-shimmer 7.3s ease-in-out infinite}
+  .cs-star[data-running] .cs-spark::before {animation:cs-pulse 1.8s ease-in-out infinite}
+  .cs-star[data-running]::before {animation:cs-pulse 2.8s ease-in-out infinite}
+  .cs-trace {animation:cs-trail .38s ease-out both}
+  .cs-map :is([data-paused],[data-offscreen]) :is(.cs-comet,.cs-comet path,.cs-trace,.cs-small-star),
+  .cs-map :is([data-paused],[data-offscreen]) :is(.cs-spark,.cs-star)::before {animation-play-state:paused}
 }
 @media (prefers-reduced-motion:reduce) {
   .cs-map .cs-motion { display:none; }
   .cs-map .cs-spark {transition:none}
 }
 .cs-detail {
+  scroll-margin-top:84px;
   --cs-pad:clamp(18px,3.8cqi,38px);
   display:flex;
   flex-direction:column;
@@ -317,6 +339,7 @@
 .cs-mark {font-size:clamp(16px,5.25cqi,24px);font-weight:620;letter-spacing:.23em;line-height:1;}
 .cs-mark i {width:11px;height:11px;--beam:#1969ff;}
 .cs-state {font-size:clamp(12px,3.8cqi,14px);color:color-mix(in srgb,var(--beam) 42%,white)}
+.cs-state[data-running] {--beam:#3df3ff}
 .cs-topic {color:#b4c9f3;font-size:clamp(13px,4cqi,16px);font-weight:480;margin-bottom:6px}
 .cs-detail h3 {
   font:460 clamp(22px,7.65cqi,38px)/1.12 var(--cs-font);
@@ -353,6 +376,8 @@
 .cs-metrics b {display:block;margin-top:7px;background:#1f3154;border-radius:8px;overflow:hidden}
 .cs-metrics b i {display:block;height:5px;border-radius:8px;background:linear-gradient(90deg,#4183ff,#b89aff)}
 .cs-actions {display:grid;gap:13px;margin-top:auto}
+.cs-question {border-top:1px solid var(--cs-border);padding:16px 0 3px;color:#eff5ff;text-wrap:pretty}
+.cs-question .cs-topic {font-size:.84em;}
 .cs-primary {
   gap:10px;justify-content:flex-start;min-height:50px;
   border-radius:12px;
@@ -445,6 +470,14 @@
   .cs-theatre .cs-primary {min-height:42px;padding:10px 13px}
   .cs-theatre .cs-chat {min-height:35px;padding:6px 12px}
 }
+@container cosmos (max-width:879px) {
+  .cs-panorama .cs-bottom {bottom:8px;}
+  .cs-bottom .cs-hint {display:none;}
+  .cs-back,.cs-jump {display:inline-flex;}
+  .cs-jump {color:#e2eeff;gap:4px;}
+  .cs-open,.cs-more {min-height:44px}
+  .cs-actions-row {row-gap:0;}
+}
 @container cosmos (min-width:580px) and (max-width:879px){
   .cs-detail {gap:14px}
   .cs-detail h3 {font-size:26px}
@@ -481,7 +514,8 @@
   .cs-heart .cs-spark {--spread:3.9}
   .cs-star:not([aria-pressed=true]):not([data-running]) .cs-spark {transform:rotate(var(--tilt,0deg)) scale(.79)}
   .cs-small-star {transform:translate(-50%,-50%) scale(.82)}
-  .cs-bottom .cs-job {font-size:11px}
+  .cs-bottom .cs-job {font-size:11px;gap:4px}
+  .cs-jump {font-size:12px}
   .cs-key {font-size:12px;padding:14px;}
 }
 @container sky (max-width:340px) {

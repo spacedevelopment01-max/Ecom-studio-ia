@@ -38,6 +38,7 @@ import { TutorialButton, TutorialsMenuLink } from "./tutorial";
 import { AiUsageBar, PlanLink, QuotaBanner, useBilling } from "../billing-client";
 import { SynaThread } from "./syna-thread";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
+import { returnToSky } from "./constellation-navigation";
 import { ActiveJobs, MobileLangToggle, MobileMenu, Notifications, ProjectSwitcher, QuickSearch, SpaceGuide, STATUS, TABS, navCtx, spaceBadge, tabIcon, tabLabel, tabsOf, type TabId } from "./shell";
 import { advancedOpen, navSpace, space, spacePurpose, SPACE_GROUPS } from "@/lib/studio-nav";
 import { SynaProgress, SynaScope, SynaTrigger } from "@/components/syna";
@@ -508,7 +509,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
                 ref={panel}
                 id="syna-panel"
                 hidden={!open}
-                className={cx("ss-panel", docked ? "is-docked" : "is-overlay")}
+                className={cx("ss-panel", docked ? "is-docked" : "is-overlay", tab === "pilote" && "has-sky")}
                 role={docked ? "complementary" : "dialog"}
                 aria-modal={docked ? undefined : true}
                 aria-label={t("SINA — conversation du projet", "SINA — project conversation")}
@@ -519,6 +520,16 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
                 )}
                 <div className="ss-panel-h">
                   <span className="ss-panel-mark"><span className="sy-wordmark">Sina</span><span className="sy-small">{focus ? t("on construit ton projet ensemble", "we build your project together") : t("une mémoire pour tout le Studio", "one memory across the Studio")}</span></span>
+                  {tab === "pilote" && (
+                    <button type="button" className="ss-sky-return" aria-label={t("Retour à la constellation", "Back to constellation")}
+                      onClick={() => {
+                        close();
+                        requestAnimationFrame(() => returnToSky(document.querySelector("section[data-constellation]")));
+                      }}>
+                      <PanelLeftOpen size={16} aria-hidden />
+                      Constellation
+                    </button>
+                  )}
                   {!focusWide && <button type="button" className="ss-icon-btn" onClick={close} aria-label={t("Replier SINA", "Collapse SINA")} title={t("Replier (Échap)", "Collapse (Esc)")}><X className="size-4" /></button>}
                 </div>
                 <div className="ss-panel-cmd" hidden={plein || focus}>

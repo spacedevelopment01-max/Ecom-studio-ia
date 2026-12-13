@@ -101,6 +101,13 @@
 .syna-ui .ss-panel-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 14px 12px 20px; border-bottom: 1px solid var(--sy-rule); }
 .syna-ui .ss-panel-mark { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .syna-ui .ss-panel-mark .sy-small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.syna-ui .ss-panel.has-sky { grid-template-columns:minmax(0,1fr); }
+.syna-ui .ss-panel.has-sky .ss-panel-h { container: sky-header / inline-size; }
+@container sky-header (max-width:430px) {
+  .syna-ui .ss-panel-mark .sy-small { display:none; }
+}
+.syna-ui .ss-sky-return { display:inline-flex; align-items:center; gap:6px; flex:none; margin-left:auto; min-height:40px; font-size:13px; font-weight:550; color:var(--sy-accent); cursor:pointer; }
+.syna-ui .ss-sky-return:hover { text-decoration:underline; text-underline-offset:4px; }
 .syna-ui .ss-panel-b { min-height: 0; overflow-y: auto; overscroll-behavior: contain; font: 400 14px/1.5 var(--sy-f-ui); }
 .syna-ui .ss-scrim { position: fixed; inset: 0; z-index: 85; border: 0; padding: 0; background: rgb(10 16 36 / .32); cursor: default; animation: ss-fade var(--sy-dur) var(--sy-ease); }
 @keyframes ss-fade { from { opacity: 0; } }

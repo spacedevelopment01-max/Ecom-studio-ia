@@ -126,3 +126,22 @@ export function routeTo(n: number): Point[] {
   const arm = arms[n];
   return arm ? [...routeTo(arm.from), ...(arm.via ?? []), arm.at] : [core];
 }
+
+// On traverse leur dernier point commun une seule fois, même si les deux
+// étapes sont sur une même branche. Le zéro représente le cœur du projet.
+export function routeBetween(from: number, to: number): Point[] {
+  const start = routeTo(from),
+    end = routeTo(to);
+  let split = 0;
+  while (split < start.length && start[split] === end[split]) split++;
+  return [...start.slice(split).reverse(), ...end.slice(split - 1)];
+}
+
+// Une durée proportionnelle à la distance parcourue, bornée pour les trajets extrêmes.
+export function travelTime(path: readonly Point[]) {
+  let length = 0;
+  for (let i = 1; i < path.length; i++) {
+    length += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+  }
+  return Math.round(Math.max(750, Math.min(2100, length * 1.65)));
+}

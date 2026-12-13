@@ -2,8 +2,20 @@
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { branches, liveBranch, defaultBranch } from "@/components/studio/constellation-state";
-import { arms, core, pathThrough, projectPoint, routeTo, still } from "@/components/studio/constellation-geometry";
+import { branches, liveBranch, liveBranches, defaultBranch, sectionFor } from "@/components/studio/constellation-state";
+import {
+  arms,
+  core,
+  pathThrough,
+  projectPoint,
+  routeTo,
+  routeBetween,
+  travelTime,
+  still,
+} from "@/components/studio/constellation-geometry";
+import { questions, ConstellationDetail } from "@/components/studio/constellation-detail";
+import { ConstellationSky } from "@/components/studio/constellation-sky";
+import { enqueue, publicJob } from "@/lib/jobs";
 import { ProjectConstellation } from "@/components/studio/project-constellation";
 import { AgentUiProvider } from "@/components/studio/agent-ui-context";
 import { dashboardOf } from "@/lib/syna-agent/dashboard";
@@ -28,6 +40,23 @@ describe("Géométrie de la constellation", () => {
       return points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - points[i][0], p[1] - points[i][1]), 0);
     });
     expect(Math.max(...lengths)).toBeGreaterThan(3 * Math.min(...lengths));
+  });
+
+  it("relie chaque paire d’étapes sans détour ni saut à travers le ciel", () => {
+    expect(routeBetween(5, 6)).toEqual([arms[5].at, arms[6].at]);
+    expect(routeBetween(3, 1)).toEqual([arms[3].at, arms[2].at, ...arms[1].via!, arms[1].at]);
+    expect(routeBetween(3, 8)).toContain(core);
+    const points = [core, ...Object.values(arms).map((a) => a.at)];
+    for (const [from, start] of points.entries())
+      for (const [to, end] of points.entries()) {
+        const path = routeBetween(from, to);
+        expect(path[0]).toBe(start);
+        expect(path.at(-1)).toBe(end);
+        expect(new Set(path).size).toBe(path.length);
+        expect(routeBetween(to, from)).toEqual([...path].reverse());
+        expect(travelTime(path)).toBeGreaterThanOrEqual(750);
+        expect(travelTime(path)).toBeLessThanOrEqual(2100);
+      }
   });
 
   it("ancre le projet et sépare les plans en gardant les traits attachés aux cibles", () => {
@@ -80,9 +109,9 @@ describe("Constellation de SINA", () => {
     expect(html).not.toContain('class="cs-small-star"');
     expect(one("SELECT COUNT(*) n FROM ai_calls")).toEqual(before);
     expect(branches(data).every((b) => b.state === "later")).toBe(true);
-    expect(renderToStaticMarkup(h(AgentUiProvider, { enabled: true, children: h(ProjectConstellation, { data }) }))).toContain(
-      'aria-controls="syna-panel"',
-    );
+    expect(
+      renderToStaticMarkup(h(AgentUiProvider, { enabled: true, children: h(ProjectConstellation, { data }) })),
+    ).toContain('aria-controls="syna-panel"');
   });
   it("montre le mouvement uniquement pour une tâche identifiée avec bail actif, même après la livraison", () => {
     const job = { type: "social.v2.produce", status: "running", alive: true };
@@ -104,6 +133,92 @@ describe("Constellation de SINA", () => {
       ]),
     ).toBeNull();
   });
+  it("suit la tâche la plus ancienne et garde les autres branches en activité", async () => {
+    const running = { status: "running", alive: true };
+    const plan = { ...running, type: "syna.posts.plan", id: "a", startedAt: 9, progress: 0.43 };
+    const site = { ...running, type: "syna.product.gallery", id: "b", startedAt: 12 };
+    const tasks = [
+      site,
+      { ...plan, type: "social.v2.produce", startedAt: 14 },
+      plan,
+      { ...site, alive: false, type: "ads.v2" },
+    ];
+    const work = liveBranches(tasks);
+    expect(work.map((w) => w.phase)).toEqual([7, 5]);
+    expect(work).toEqual(liveBranches([...tasks].reverse()));
+    expect(work[0].progress).toBe(0.43);
+    expect(work[1].progress).toBeUndefined();
+    const data = dashboardOf(project(await account()))!;
+    const sky = (selection: number) =>
+      renderToStaticMarkup(
+        h(ConstellationSky, {
+          nodes: branches(data),
+          selected: selection,
+          data,
+          work,
+          select: vi.fn(),
+          reset: vi.fn(),
+          description: "info",
+        }),
+      );
+    for (const n of [2, 5, 7]) {
+      const html = sky(n);
+      expect(html.match(/SINA y travaille<\/span>/g)).toHaveLength(2);
+      expect(html).toContain('data-destination="7"');
+      expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
+    }
+  });
+
+  it("utilise la destination du visuel ou du montage sans exposer la demande privée", async () => {
+    const user = await account();
+    const job = enqueue({ userId: user.id, projectId: project(user), type: "social.v2.produce" });
+    for (const [type, request, phase] of [
+      ["video.v2.render", { as: "ad" }, 8],
+      ["video.v2.render", { as: "post" }, 7],
+      ["image.ai_post", { as: "ad" }, 8],
+      ["image.v2", { support: "brand" }, 2],
+      ["image.v2", { support: "product_page" }, 5],
+      ["image.v2", { support: "social" }, 7],
+      ["image.v2", { support: "inconnu" }, 9],
+    ] as const) {
+      const payload = JSON.stringify({ request: { ...request, text: "PRIVÉ" } });
+      const view = publicJob({ ...job, type, status: "running", locked_until: now() + 10000, payload });
+      expect(liveBranch([view])?.phase).toBe(phase);
+      expect(JSON.stringify(view)).not.toContain("PRIVÉ");
+      expect(liveBranch([{ ...view, alive: false }])).toBeNull();
+    }
+    expect(publicJob(job)).not.toHaveProperty("mediaTarget");
+  });
+
+  it("propose neuf demandes distinctes et ne donne aucun accès aux espaces verrouillés", async () => {
+    const data = dashboardOf(project(await account()))!;
+    const nodes = branches(data);
+    expect(new Set(questions.map((q) => q[0])).size).toBe(nodes.length);
+    expect(sectionFor(nodes[3].step, true)).toBe("produit");
+    expect(sectionFor(nodes[3].step, false)).toBe("catalogue");
+    for (const node of nodes) {
+      const render = (building: boolean) =>
+        renderToStaticMarkup(
+          h(AgentUiProvider, {
+            enabled: true,
+            children: h(ConstellationDetail, {
+              data: { ...data, building },
+              node,
+              describe: "info",
+              close: vi.fn(),
+              discuss: vi.fn(),
+            }),
+          }),
+        );
+      const locked = render(true);
+      expect(locked).not.toContain('href="/studio/');
+      expect(locked).toContain('href="#sina-phase-' + node.step.n + '"');
+      expect(locked).toContain("Préparer cette question");
+      expect(locked).toContain(questions[node.step.n - 1][0]);
+      if (node.step.n === 7) expect(render(false)).toContain('/calendrier"');
+    }
+  });
+
   it("éclaire le bon support et sa photo, retire la photo écartée, et éteint l'alerte après correction", async () => {
     const user = await account(),
       pid = project(user);
@@ -115,7 +230,9 @@ describe("Constellation de SINA", () => {
         projectId: pid,
         userId: user.id,
         mime: "image/png",
-        data: await sharp({ create: { width: 72, height: 72, channels: 3, background: name.startsWith("A") ? "red" : "blue" } })
+        data: await sharp({
+          create: { width: 72, height: 72, channels: 3, background: name.startsWith("A") ? "red" : "blue" },
+        })
           .png()
           .toBuffer(),
       });

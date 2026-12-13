@@ -1,22 +1,52 @@
 "use client";
-import { ArrowDown, ArrowRight, ArrowUpRight, MessageCircle, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { returnToSky } from "./constellation-navigation";
+import { ArrowUp, ArrowDown, ArrowRight, ArrowUpRight, MessageCircle, Sparkles } from "lucide-react";
 import { useT } from "../i18n";
 import type { DashboardData } from "@/lib/syna-agent/dashboard";
 import { translated } from "./company-memory";
-import { branchLabel, sectionFor, type Branch, type liveBranch } from "./constellation-state";
+import { branchLabel, sectionFor, type Branch, type Work } from "./constellation-state";
 import { useAgentUi } from "./agent-ui-context";
 import { useOptionalProject } from "./project-context";
 
 type Props = {
   node: Branch;
   data: DashboardData;
-  working: ReturnType<typeof liveBranch>;
+  working?: Work;
   describe: string;
   close: () => void;
   discuss: (draft: string) => void;
 };
 
 type T = ReturnType<typeof useT>;
+// Le bouton prépare une question dans le même fil. Il ne valide aucune étape.
+export const questions: readonly [string, string][] = [
+  [
+    "Qu’as-tu retenu de mon projet et que te manque-t-il pour commencer ?",
+    "What do you know about my project and what do you still need?",
+  ],
+  [
+    "Quels choix restent à faire pour donner une identité à ma marque ?",
+    "Which branding decisions do I still need to make?",
+  ],
+  ["Quel angle parlerait le plus à mes clients, et pourquoi ?", "Which angle would appeal most to my customers, and why?"],
+  [
+    "Quelles informations manquent pour présenter clairement mon offre ?",
+    "What details are missing to explain my offer clearly?",
+  ],
+  [
+    "Quel point de mon site améliorerais-tu en premier, et pourquoi ?",
+    "What would you improve on my website first, and why?",
+  ],
+  ["Que reste-t-il à vérifier avant la mise en ligne de mon site ?", "What should I check before my website goes live?"],
+  ["Quelle serait la prochaine publication utile pour mon audience ?", "What should I post next for my audience?"],
+  ["Quelle accroche publicitaire testerais-tu en premier, et pourquoi ?", "Which ad hook would you test first, and why?"],
+  [
+    "Au vu des résultats disponibles, que me conseilles-tu de suivre ?",
+    "Based on the available results, what should I track next?",
+  ],
+];
+
 function summary(node: Branch, data: DashboardData, t: T) {
   const { step, alerts, opportunity, checks } = node;
   const first = alerts[0];
@@ -47,7 +77,8 @@ function summary(node: Branch, data: DashboardData, t: T) {
       opportunity.top.network.slice(1) +
       "."
     );
-  if (step.n === 1 && !data.started && !node.size) return t("Qu’est-ce que tu veux créer ?", "What would you like to create?");
+  if (step.n === 1 && !data.started && !node.size)
+    return t("Qu’est-ce que tu veux créer ?", "What would you like to create?");
   if (step.n === 2 && data.brand?.slogan) return "« " + data.brand.slogan + " »";
   if (step.n === 3 && data.angle) return data.angle.title;
   if (step.n === 4 && count.offre) return t("Ton offre en un coup d’œil.", "Your offering at a glance.");
@@ -96,6 +127,7 @@ export function ConstellationDetail({ node, data, working, describe, close, disc
     project = useOptionalProject();
   const { step, alerts, opportunity, checks, state } = node;
   const current = working?.phase === step.n;
+  const percent = working?.progress ? Math.max(1, Math.min(99, Math.round(working.progress * 100))) : null;
   const first = alerts[0];
   const photo = first?.linked ? data.alertPhotos?.[first.productId] : undefined;
   const text = summary(node, data, t);
@@ -119,20 +151,31 @@ export function ConstellationDetail({ node, data, working, describe, close, disc
             " ». Que pourrait-on tester ?",
           "Compare “" + opportunity.top.title + "” and “" + opportunity.other.title + "”. What could we test?",
         )
-      : "";
+      : t(...questions[step.n - 1]);
   return (
-    <section className="cs-detail" data-tone={state} aria-label={title}>
+    <section className="cs-detail" id={describe + "-detail"} tabIndex={-1} data-tone={state} aria-label={title}>
       <div className="cs-caption">
         <span className="cs-mark">
           <i />
           SINA
         </span>
-        <span className="cs-state">{current ? t("En cours", "In progress") : branchLabel(node, t)}</span>
+        <span className="cs-state" data-running={current || undefined}>
+          {current ? t("En cours", "In progress") : branchLabel(node, t)}
+        </span>
       </div>
       <div className="cs-copy" aria-live="polite">
         <p className="cs-topic">{title}</p>
         <h3 id={describe}>{current ? t(working.fr, working.en) : text}</h3>
       </div>
+      {current && percent && (
+        <div className="cs-progress">
+          <progress value={working.progress} max={1} aria-label={title} />
+          <span>
+            {percent}
+            {t(" %", "%")}
+          </span>
+        </div>
+      )}
       {photo && <img className="cs-preview" key={photo} src={"/api/files/" + encodeURIComponent(photo)} alt={first.title} />}
       {!first && step.n === 2 && data.brand && (
         <div className="cs-identity">
@@ -161,10 +204,10 @@ export function ConstellationDetail({ node, data, working, describe, close, disc
               {data.building ? (
                 <span>{a.label}</span>
               ) : (
-                <a href={dest + (a.area === "site" ? "boutique" : a.area)} className="cs-open">
+                <Link prefetch={false} href={dest + (a.area === "site" ? "boutique" : a.area)} className="cs-open">
                   <span>{a.label}</span>
                   <ArrowUpRight size={16} aria-hidden />
-                </a>
+                </Link>
               )}
               {a.date && <p>{a.date}</p>}
             </div>
@@ -232,8 +275,20 @@ export function ConstellationDetail({ node, data, working, describe, close, disc
         <p className="cs-notice">{data.company.resume.question}</p>
       )}
       <div className="cs-actions">
+        {agent && !first && !opportunity && (
+          <div className="cs-question" id={describe + "-question"}>
+            <p className="cs-topic">{t("Question suggérée", "Suggested question")}</p>
+            <p>{message}</p>
+          </div>
+        )}
         {agent && (
-          <button type="button" className="cs-primary" aria-controls="syna-panel" onClick={() => discuss(message)}>
+          <button
+            type="button"
+            className="cs-primary"
+            aria-controls="syna-panel"
+            aria-describedby={!first && !opportunity ? describe + "-question" : undefined}
+            onClick={() => discuss(message)}
+          >
             {first || opportunity ? <Sparkles size={17} aria-hidden /> : <MessageCircle size={17} aria-hidden />}
             <span>
               {first
@@ -242,12 +297,12 @@ export function ConstellationDetail({ node, data, working, describe, close, disc
                   : t("Vérifier avec SINA", "Check with SINA")
                 : opportunity
                   ? t("Comparer avec SINA", "Compare with SINA")
-                  : t("Écrire à SINA", "Talk to SINA")}
+                  : t("Préparer cette question", "Draft this question")}
             </span>
             <ArrowRight size={19} aria-hidden />
           </button>
         )}
-        {agent && message && (
+        {agent && (
           <button type="button" className="cs-chat" aria-controls="syna-panel" onClick={() => discuss("")}>
             <MessageCircle size={18} aria-hidden />
             <span>{t("Écrire à SINA", "Talk to SINA")}</span>
@@ -256,15 +311,33 @@ export function ConstellationDetail({ node, data, working, describe, close, disc
         )}
         <div className="cs-actions-row">
           {href && !data.building && (
-            <a className="cs-open" href={dest + href}>
-              {t("Ouvrir l’espace", "Open workspace")}
+            <Link prefetch={false} className="cs-open" href={dest + href}>
+              {step.n === 7 ? t("Publications", "Posts") : t("Ouvrir l’espace", "Open workspace")}
               <ArrowUpRight size={15} aria-hidden />
-            </a>
+            </Link>
+          )}
+          {step.n === 7 && !data.building && (
+            <>
+              <Link prefetch={false} className="cs-open" href={dest + "calendrier"}>
+                {t("Calendrier", "Calendar")}
+                <ArrowUpRight size={15} aria-hidden />
+              </Link>
+              {!!data.network?.counts.videos && (
+                <Link prefetch={false} className="cs-open" href={dest + "videos"}>
+                  {t("Vidéos", "Videos")}
+                  <ArrowUpRight size={15} aria-hidden />
+                </Link>
+              )}
+            </>
           )}
           <a className="cs-more" href={"#sina-phase-" + step.n} onClick={close}>
             {t("Voir l’étape", "View step")}
             <ArrowDown size={14} aria-hidden />
           </a>
+          <button type="button" className="cs-back" onClick={(e) => returnToSky(e.currentTarget.closest(".cs-map"))}>
+            <ArrowUp size={15} aria-hidden />
+            {t("Retour aux étoiles", "Back to stars")}
+          </button>
         </div>
       </div>
     </section>
