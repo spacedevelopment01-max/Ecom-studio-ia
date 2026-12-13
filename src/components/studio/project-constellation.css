@@ -128,12 +128,12 @@
 .cs-progress progress::-webkit-progress-bar {background:#183359}
 .cs-progress progress::-webkit-progress-value {background:linear-gradient(90deg,#478aff,#83f7ff)}
 .cs-progress progress::-moz-progress-bar {background:linear-gradient(90deg,#478aff,#83f7ff)}
-.cs-field {position:absolute;inset:7% 3% 15%}
+.cs-field {position:absolute;inset:7% 3% 18%}
 .cs-field > svg {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .cs-field path {vector-effect:non-scaling-stroke;stroke-width:.9px;stroke-linecap:round;stroke-linejoin:round;}
 .cs-field stop {stop-color:color-mix(in srgb,var(--beam) 31%,#f0f3ff)}
 .cs-field .cs-ray {opacity:.94;stroke-width:1px}
-.cs-field [data-tone="later"] .cs-ray { opacity:.65; }
+.cs-field [data-tone="later"] .cs-ray { opacity:.85; }
 .cs-field .cs-twig {stroke:color-mix(in srgb,var(--beam) 50%,white);opacity:.69;stroke-width:.8px}
 .cs-field .cs-trace {stroke:color-mix(in srgb,var(--beam) 42%,white);stroke-width:1.12px;filter:drop-shadow(0 0 3px var(--beam))}
 .cs-comet {opacity:0}
@@ -237,7 +237,7 @@
 .cs-heart .cs-spark::after { --spread:1.88; }
 .cs-star:is(:focus-visible,:hover) .cs-spark,.cs-heart:hover .cs-spark {transform:rotate(var(--tilt,0deg)) scale(1.13)}
 .cs-branch[data-tone=later] .cs-star:not([aria-pressed=true]):not([data-running]) .cs-spark {opacity:.78}
-.cs-small-star,.cs-joint {
+.cs-small-star {
   position:absolute;
   width:26px;
   height:26px;
@@ -250,11 +250,10 @@
 }
 @supports not ((mask-image:linear-gradient(white,transparent)) or (-webkit-mask-image:linear-gradient(white,transparent))) {
   .cs-spark::before,.cs-spark::after {display:none}
-  .cs-small-star,.cs-joint {background:radial-gradient(closest-side,white 9%,transparent 55%)}
+  .cs-small-star {background:radial-gradient(closest-side,white 9%,transparent 55%)}
 }
 .cs-small-star:nth-of-type(even) {width:20px;height:20px}
 .cs-small-star:nth-of-type(3n) {width:31px;height:31px}
-.cs-joint {width:32px;height:32px;}
 @media (hover:hover) {
   .cs-branch:has(> i:hover) .cs-spark {transform:rotate(var(--tilt,0deg)) scale(1.13)}
   .cs-branch > i:hover {filter:brightness(1.5);}
@@ -280,13 +279,13 @@
 .cs-star[data-node="3"] .cs-name {left:calc(50% - 7cqi);bottom:calc(50% + 37px)}
 .cs-star[data-node="4"] .cs-name {left:calc(50% + 16px);top:calc(50% + 4px)}
 .cs-star[data-node="5"] .cs-name {right:calc(50% + 15px);bottom:calc(50% + 5px)}
-.cs-star[data-node="6"] .cs-name {right:calc(50% - 3cqi);top:calc(50% + 19px)}
-.cs-star[data-node="7"] .cs-name {left:calc(50% + 10px);bottom:calc(50% + 27px)}
-.cs-star[data-node="8"] .cs-name {right:calc(50% - 5cqi);top:calc(50% + 20px)}
+.cs-star[data-node="6"] .cs-name {right:calc(50% - 5cqi);bottom:calc(50% + 15px)}
+.cs-star[data-node="7"] .cs-name {right:calc(50% + 17px);top:calc(50% + 9px)}
+.cs-star[data-node="8"] .cs-name {right:calc(50% - 3cqi);top:calc(50% + 20px)}
 .cs-star[data-node="9"] .cs-name {left:calc(50% + 20px);top:calc(50% + 4px)}
 .cs-star[aria-pressed=true] .cs-name,.cs-star[data-running] .cs-name {font-weight:620;color:white}
 .cs-live {position:absolute;top:calc(100% + 5px);color:#85f5ff;font-size:.72em;letter-spacing:0;text-shadow:0 1px 5px #01081b}
-.cs-star:is([data-node="1"],[data-node="2"],[data-node="3"],[data-node="5"],[data-node="7"]) .cs-live {top:auto;bottom:calc(100% + 5px);}
+.cs-star:is([data-node="1"],[data-node="2"],[data-node="3"],[data-node="5"],[data-node="6"]) .cs-live {top:auto;bottom:calc(100% + 5px);}
 .cs-star:is([data-node="6"],[data-node="8"]) .cs-live {right:0;}
 .cs-project {
   top:calc(50% + clamp(21px,3.7cqi,38px));display:block;
@@ -492,8 +491,8 @@
   .cs-star[data-node="2"] .cs-name {left:calc(50% + 12px);bottom:calc(50% + 10px)}
   .cs-star[data-node="3"] .cs-name {bottom:calc(50% + 23px)}
   .cs-star[data-node="4"] .cs-name {top:calc(50% + 3px);left:calc(50% + 14px)}
-  .cs-star[data-node="6"] .cs-name {top:calc(50% + 14px)}
-  .cs-star[data-node="7"] .cs-name {left:auto;right:calc(50% - 22cqi);bottom:calc(50% + 21px)}
+  .cs-star[data-node="6"] .cs-name {right:calc(50% - 4cqi);bottom:calc(50% + 12px)}
+  .cs-star[data-node="7"] .cs-name {right:calc(50% + 14px);top:calc(50% + 12px)}
   .cs-star[data-node="8"] .cs-name {right:calc(50% - 5cqi);top:calc(50% + 14px)}
   .cs-star[data-node="9"] .cs-name {left:calc(50% + 13px);top:calc(50% + 9px)}
   .cs-project {max-width:29cqi}
@@ -508,7 +507,6 @@
   .cs-tools {gap:0}
   .cs-field {inset:12% 2.5% 16%}
   .cs-name{gap:2px}
-  .cs-star[data-node="7"] .cs-name {right:calc(50% - 24cqi);bottom:calc(50% + 27px)}
   .cs-star[aria-pressed=true],.cs-star[data-running] {--diameter:37px!important}
   .cs-spark {--spread:3.1}
   .cs-heart .cs-spark {--spread:3.9}
@@ -526,6 +524,7 @@
   .cs-name svg {width:10px;}
   .cs-project {font-size:15px;max-width:26cqi}
   .cs-star[data-node="7"] .cs-name {font-size:11.5px;}
+  .cs-star[data-node="8"] .cs-name {right:calc(50% - 6cqi);top:calc(50% + 13px)}
 }
 @container notes (max-width:288px) {
   .cs-primary {padding:11px;gap:7px;font-size:14px}

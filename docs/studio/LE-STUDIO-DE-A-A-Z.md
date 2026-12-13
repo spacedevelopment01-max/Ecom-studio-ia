@@ -539,9 +539,10 @@ chiffres du site et de sa boutique. Les branchements reviendront quand il les au
   preuves en images) ; ce n'est pas un site à copier.
 - **Le visage de SINA : la constellation du projet** (idée du propriétaire, notée à sa demande le 15 novembre 2026 :
   « J'aime bien la constellation car chaque branche peux représenter une étape du projet avec le projet au milieu »,
-  puis « Oui note la »). Direction retenue pour le design, rien n'est construit :
-  - le projet au milieu, une branche par étape du parcours (les 9) ; SINA est la lumière qui part du centre vers
-    l'étape où elle travaille ; une étape finie reste allumée et se relie à la suivante ;
+  puis « Oui note la »). Le tableau de bord du projet affiche cette constellation.
+  - Les neuf étapes du parcours sont reliées directement au projet central dès la création du projet.
+    Une étape validée reste allumée. Quand SINA change d’étape, sa lumière repasse par le centre.
+    Seules les petites étoiles issues du travail sur une étape se ramifient à partir de celle-ci.
   - **jamais symétrique** (« ça doit avoir plusieurs taille les branches autour ») : branches de longueurs et de
     directions différentes, étoiles de tailles différentes, petites étoiles autour des grandes étapes (le nom, le logo
     et les couleurs autour de la marque) ;

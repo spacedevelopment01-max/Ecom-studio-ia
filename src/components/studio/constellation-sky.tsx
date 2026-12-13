@@ -4,7 +4,7 @@ import { Check, Lightbulb, TriangleAlert } from "lucide-react";
 import { useT } from "../i18n";
 import type { DashboardData } from "@/lib/syna-agent/dashboard";
 import { branchLabel, type Branch, type Work } from "./constellation-state";
-import { arms, core, pathThrough, routeBetween, routeTo, still, travelTime } from "./constellation-geometry";
+import { arms, core, pathThrough, routeBetween, routeTo, satellitePaths, still, travelTime } from "./constellation-geometry";
 import { position, useSkyView } from "./use-sky-view";
 
 export const short: readonly (readonly [string, string])[] = [
@@ -108,6 +108,7 @@ export function ConstellationSky({ nodes, selected, work, paused = false, data, 
   const id = useId();
   const lead = work[0]?.phase ?? 0;
   const route = routeTo(selected);
+  const stars = nodes.map((node) => ({ ...node, twigs: satellitePaths(node.step.n, node.size) }));
   const lit = nodes.find((b) => b.step.n === selected)?.state ?? "active";
   return (
     <div
@@ -120,33 +121,33 @@ export function ConstellationSky({ nodes, selected, work, paused = false, data, 
       <div className="cs-haze" aria-hidden />
       <div className="cs-foreground" aria-hidden />
       <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" fill="none" aria-hidden>
-        {nodes.map(({ step, state, size }) => {
-          const arm = arms[step.n],
-            origin = arms[arm.from]?.at ?? core;
-          const path = [origin, ...(arm.via ?? []), arm.at];
-          const sub = [arm.at, ...arm.satellites.slice(0, size)];
+        {stars.map(({ step, state, twigs }) => {
+          const path = routeTo(step.n);
+          const [origin, at] = path;
           const gradient = id + "-" + step.n;
           return (
             <g key={step.n} data-tone={state}>
               <linearGradient
                 id={gradient}
-                x1={origin[0] < arm.at[0] ? 0 : 1}
-                x2={origin[0] < arm.at[0] ? 1 : 0}
-                y1={origin[1] < arm.at[1] ? 0 : 1}
-                y2={origin[1] < arm.at[1] ? 1 : 0}
+                x1={origin[0] < at[0] ? 0 : 1}
+                x2={origin[0] < at[0] ? 1 : 0}
+                y1={origin[1] < at[1] ? 0 : 1}
+                y2={origin[1] < at[1] ? 1 : 0}
               >
                 <stop stopOpacity={0.67 + origin[2] * 0.8} />
-                <stop offset={1} stopOpacity={0.67 + arm.at[2] * 0.8} />
+                <stop offset={1} stopOpacity={0.67 + at[2] * 0.8} />
               </linearGradient>
               <path
                 stroke={"url(#" + gradient + ")"}
                 ref={line(path)}
                 d={pathThrough(path, still)}
                 className="cs-ray"
-                data-from={arm.from}
+                data-from={0}
                 data-to={step.n}
               />
-              {sub.length > 1 && <path ref={line(sub)} d={pathThrough(sub, still)} className="cs-twig" />}
+              {twigs.map((sub, i) => (
+                <path key={i} ref={line(sub)} d={pathThrough(sub, still)} className="cs-twig" data-branch={step.n} />
+              ))}
             </g>
           );
         })}
@@ -155,29 +156,28 @@ export function ConstellationSky({ nodes, selected, work, paused = false, data, 
         </g>
         <Flight phase={lead} line={line} />
       </svg>
-      {nodes.map((node) => {
+      {stars.map((node) => {
         const { step: s, state, size } = node,
           active = s.n === selected,
           live = work.some((w) => w.phase === s.n);
-        const { at, via, satellites } = arms[s.n];
+        const { at } = arms[s.n];
         const full = t(s.fr, s.en);
         const status = branchLabel(node, t);
         const distance = 1 / (1 - at[2]);
         const diameter = (state === "later" ? 20 : 28 + Math.min(4, size) * 1.8) * distance;
         return (
           <div className="cs-branch" data-tone={state} key={s.n}>
-            {via?.map((p, k) => (
-              <i onClick={() => select(s.n)} className="cs-joint" key={"v" + k} aria-hidden style={position(p)} />
-            ))}
-            {satellites.slice(0, size).map((p, k) => (
-              <i
-                onClick={() => select(s.n)}
-                className="cs-small-star"
-                key={k}
-                aria-hidden
-                style={{ ...position(p), animationDelay: -(s.n + k) * 0.47 + "s" }}
-              />
-            ))}
+            {node.twigs
+              .flatMap((path) => path.slice(1))
+              .map((p, k) => (
+                <i
+                  onClick={() => select(s.n)}
+                  className="cs-small-star"
+                  key={k}
+                  aria-hidden
+                  style={{ ...position(p), animationDelay: -(s.n + k) * 0.47 + "s" }}
+                />
+              ))}
             <button
               type="button"
               className="cs-star"

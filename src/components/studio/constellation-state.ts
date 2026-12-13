@@ -92,7 +92,7 @@ export function branches(data: DashboardData) {
     Math.max(c.angles, Number(!!data.angle)),
     c.offre,
     c.site,
-    0,
+    Number(data.steps.some((step) => step.n === 6 && step.status === "done")),
     c.publications + c.videos + c.calendrier,
     c.publicites,
     c.fichiers,

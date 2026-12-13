@@ -1,102 +1,112 @@
 // x et y dans la vue au repos (0 à 1000). z est une fraction de la distance focale (z < 1).
 // Plus z est élevé, plus l'étoile paraît proche, lumineuse et sensible aux mouvements de caméra.
-// 0 représente le projet. Un embranchement peut passer par une étoile non interactive.
+// Le projet est le seul centre. Les étapes peuvent se ramifier vers leurs propres créations.
 export type Point = readonly [x: number, y: number, z: number];
 type Arm = {
-  from: number;
   at: Point;
-  via?: readonly Point[];
-  // Les petites étoiles n'existent que lorsque le projet possède les éléments correspondants.
-  satellites: readonly Point[];
+  satellites: readonly (readonly Point[])[];
 };
 
-export const core: Point = [386, 497, 0.06];
+export const core: Point = [500, 500, 0.06];
 export const arms: Record<number, Arm> = {
   1: {
-    from: 2,
-    at: [117, 151, -0.43],
-    via: [[97, 229, -0.28]],
+    at: [113, 207, -0.35],
     satellites: [
-      [67, 125, -0.31],
-      [48, 85, -0.58],
-      [153, 65, -0.16],
+      [
+        [61, 129, -0.33],
+        [100, 91, -0.44],
+      ],
+      [[57, 266, -0.31]],
     ],
   },
   2: {
-    from: 0,
-    at: [267, 327, 0.31],
+    at: [401, 322, 0.2],
     satellites: [
-      [307, 207, 0.12],
-      [404, 216, -0.17],
-      [445, 112, -0.41],
-      [516, 144, -0.52],
+      [
+        [413, 201, 0.09],
+        [382, 115, -0.06],
+        [410, 62, -0.09],
+      ],
+      [[286, 272, 0.1]],
     ],
   },
   3: {
-    from: 2,
-    at: [107, 525, -0.14],
+    at: [151, 451, -0.14],
     satellites: [
-      [45, 549, -0.33],
-      [79, 609, -0.21],
-      [152, 584, 0.04],
+      [
+        [74, 526, -0.2],
+        [116, 596, -0.09],
+        [189, 561, 0.04],
+      ],
     ],
   },
   4: {
-    from: 0,
-    at: [619, 349, -0.25],
+    at: [672, 456, -0.09],
     satellites: [
-      [663, 277, -0.14],
-      [622, 207, -0.39],
-      [704, 202, -0.21],
-      [738, 230, -0.28],
+      [
+        [756, 414, -0.13],
+        [827, 429, -0.19],
+      ],
+      [[839, 457, -0.12]],
     ],
   },
   5: {
-    from: 4,
-    at: [658, 127, 0.19],
-    via: [[495, 243, 0.02]],
+    at: [639, 108, 0.14],
     satellites: [
-      [759, 131, -0.12],
-      [844, 53, -0.42],
-      [881, 121, -0.21],
-      [907, 60, 0.12],
+      [
+        [704, 71, 0.09],
+        [772, 112, -0.23],
+      ],
+      [[778, 157, 0.03]],
     ],
   },
-  6: { from: 5, at: [887, 201, -0.46], satellites: [] },
+  6: { at: [889, 249, -0.39], satellites: [[[950, 345, -0.34]]] },
   7: {
-    from: 0,
-    at: [682, 682, 0.38],
-    via: [[552, 521, 0.24]],
+    at: [690, 754, 0.38],
     satellites: [
-      [722, 767, 0.06],
-      [707, 834, -0.21],
-      [814, 864, -0.26],
-      [895, 821, 0.11],
+      [
+        [784, 789, 0.22],
+        [864, 862, -0.06],
+        [939, 800, -0.04],
+      ],
+      [[704, 889, 0.19]],
     ],
   },
   8: {
-    from: 7,
-    at: [894, 737, -0.2],
+    at: [923, 581, -0.14],
     satellites: [
-      [952, 547, -0.32],
-      [833, 475, -0.17],
-      [865, 364, 0.1],
+      [
+        [876, 496, -0.18],
+        [938, 468, -0.27],
+      ],
+      [[954, 651, -0.28]],
     ],
   },
   9: {
-    from: 7,
-    at: [135, 738, 0.24],
-    via: [
-      [561, 831, -0.08],
-      [239, 681, -0.38],
-    ],
+    at: [78, 846, 0.24],
     satellites: [
-      [69, 655, 0.03],
-      [38, 690, -0.26],
-      [77, 784, 0.07],
+      [
+        [159, 670, 0.05],
+        [52, 602, -0.23],
+      ],
+      [[290, 830, 0.19]],
     ],
   },
 };
+
+// Une création fait apparaître une étoile. Chaque ramification part de son
+// étape et conserve ses positions quand le projet grandit.
+export function satellitePaths(n: number, size: number) {
+  const { at, satellites } = arms[n];
+  const paths: Point[][] = [];
+  for (const group of satellites) {
+    if (size <= 0) break;
+    const visible = group.slice(0, size);
+    paths.push([at, ...visible]);
+    size -= visible.length;
+  }
+  return paths;
+}
 
 export type Camera = { x: number; y: number };
 export const still: Camera = { x: 0, y: 0 };
@@ -123,18 +133,16 @@ export function pathThrough(points: readonly Point[], view: Camera) {
 }
 
 export function routeTo(n: number): Point[] {
-  const arm = arms[n];
-  return arm ? [...routeTo(arm.from), ...(arm.via ?? []), arm.at] : [core];
+  return arms[n] ? [core, arms[n].at] : [core];
 }
 
-// On traverse leur dernier point commun une seule fois, même si les deux
-// étapes sont sur une même branche. Le zéro représente le cœur du projet.
+// SINA revient par le centre pour changer d’étape, sans visiter une autre étoile.
 export function routeBetween(from: number, to: number): Point[] {
-  const start = routeTo(from),
-    end = routeTo(to);
-  let split = 0;
-  while (split < start.length && start[split] === end[split]) split++;
-  return [...start.slice(split).reverse(), ...end.slice(split - 1)];
+  const start = arms[from]?.at ?? core,
+    end = arms[to]?.at ?? core;
+  if (start === end) return [start];
+  if (start === core || end === core) return [start, end];
+  return [start, core, end];
 }
 
 // Une durée proportionnelle à la distance parcourue, bornée pour les trajets extrêmes.

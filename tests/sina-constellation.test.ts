@@ -9,6 +9,7 @@ import {
   pathThrough,
   projectPoint,
   routeTo,
+  satellitePaths,
   routeBetween,
   travelTime,
   still,
@@ -30,26 +31,48 @@ import sharp from "sharp";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 describe("Géométrie de la constellation", () => {
-  it("dessine des ramifications dès le démarrage et éclaire chaque détour jusqu’à la bonne étape", () => {
+  it("relie les neuf étapes au centre par des rayons directs, de longueurs et d’angles variés", () => {
     expect(Object.keys(arms)).toHaveLength(9);
-    expect(Object.values(arms).filter((arm) => arm.from === 0)).toHaveLength(3);
-    expect(routeTo(6)).toEqual([core, arms[4].at, ...arms[5].via!, arms[5].at, arms[6].at]);
-    expect(routeTo(8)).toEqual([...routeTo(7), arms[8].at]);
-    const lengths = Object.values(arms).map(({ from, at, via = [] }) => {
-      const points = [arms[from]?.at ?? core, ...via, at];
-      return points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - points[i][0], p[1] - points[i][1]), 0);
-    });
+    const lengths: number[] = [],
+      angles: number[] = [];
+    for (const [key, { at }] of Object.entries(arms)) {
+      expect(routeTo(Number(key))).toEqual([core, at]);
+      const dx = at[0] - core[0],
+        dy = at[1] - core[1];
+      lengths.push(Math.hypot(dx, dy));
+      angles.push(Math.atan2(dy, dx));
+    }
+    expect(new Set(lengths.map((v) => Math.round(v))).size).toBe(9);
     expect(Math.max(...lengths)).toBeGreaterThan(3 * Math.min(...lengths));
+    angles.sort((a, b) => a - b);
+    const gaps = angles.map((angle, i) => (angles[i + 1] ?? angles[0] + 2 * Math.PI) - angle);
+    expect(Math.min(...gaps)).toBeGreaterThan(Math.PI / 12);
+    expect(Math.max(...gaps)).toBeGreaterThan(2 * Math.min(...gaps));
   });
 
-  it("relie chaque paire d’étapes sans détour ni saut à travers le ciel", () => {
-    expect(routeBetween(5, 6)).toEqual([arms[5].at, arms[6].at]);
-    expect(routeBetween(3, 1)).toEqual([arms[3].at, arms[2].at, ...arms[1].via!, arms[1].at]);
-    expect(routeBetween(3, 8)).toContain(core);
+  it("fait pousser les petites étoiles depuis leur étape en gardant les créations précédentes en place", () => {
+    for (const [key, { at, satellites }] of Object.entries(arms)) {
+      const n = Number(key);
+      const points = satellites.flat();
+      expect(points.length).toBeGreaterThan(0);
+      expect(satellitePaths(n, 0)).toEqual([]);
+      for (let count = 1; count <= points.length + 1; count++) {
+        const paths = satellitePaths(n, count);
+        for (const branch of paths) {
+          expect(branch[0]).toBe(at);
+          expect(branch).not.toContain(core);
+        }
+        expect(paths.flatMap((path) => path.slice(1))).toEqual(points.slice(0, count));
+      }
+    }
+  });
+
+  it("fait passer SINA par le centre entre deux étapes distinctes", () => {
     const points = [core, ...Object.values(arms).map((a) => a.at)];
     for (const [from, start] of points.entries())
       for (const [to, end] of points.entries()) {
         const path = routeBetween(from, to);
+        if (from && to && from !== to) expect(path).toEqual([start, core, end]);
         expect(path[0]).toBe(start);
         expect(path.at(-1)).toBe(end);
         expect(new Set(path).size).toBe(path.length);
@@ -74,7 +97,7 @@ describe("Géométrie de la constellation", () => {
   });
 
   it("garde les étoiles visibles et les cibles distinctes aux limites du déplacement", () => {
-    const stars = Object.values(arms).flatMap(({ at, via = [], satellites }) => [at, ...via, ...satellites]);
+    const stars = Object.values(arms).flatMap(({ at, satellites }) => [at, ...satellites.flat()]);
     for (const x of [-1, 0, 1])
       for (const y of [-1, 0, 1]) {
         const view = { x, y };
@@ -101,7 +124,8 @@ describe("Constellation de SINA", () => {
     const before = one("SELECT COUNT(*) n FROM ai_calls");
     const html = renderToStaticMarkup(h(ProjectConstellation, { data }));
     expect(html.match(/data-node=/g)).toHaveLength(9);
-    expect(html.match(/data-from="0"/g)).toHaveLength(3);
+    expect(html.match(/data-from="0"/g)).toHaveLength(9);
+    for (const s of data.steps) expect(html).toContain('data-from="0" data-to="' + s.n + '"');
     expect(html).toContain('class="cs-project">' + data.name);
     for (const s of data.steps) expect(html.replaceAll("&#x27;", "'")).toContain(s.fr);
     expect(html).not.toContain("SINA y travaille");
