@@ -129,6 +129,7 @@ export function ProjectConstellation({ data }: Props) {
           )}
           <ConstellationSky
             data={data}
+            paused={paused || (!big && expanded)}
             nodes={nodes}
             selected={selected.step.n}
             working={working?.phase}

@@ -3,6 +3,7 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { branches, liveBranch, defaultBranch } from "@/components/studio/constellation-state";
+import { arms, core, pathThrough, projectPoint, routeTo, still } from "@/components/studio/constellation-geometry";
 import { ProjectConstellation } from "@/components/studio/project-constellation";
 import { AgentUiProvider } from "@/components/studio/agent-ui-context";
 import { dashboardOf } from "@/lib/syna-agent/dashboard";
@@ -16,6 +17,54 @@ import sharp from "sharp";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
+describe("Géométrie de la constellation", () => {
+  it("dessine des ramifications dès le démarrage et éclaire chaque détour jusqu’à la bonne étape", () => {
+    expect(Object.keys(arms)).toHaveLength(9);
+    expect(Object.values(arms).filter((arm) => arm.from === 0)).toHaveLength(3);
+    expect(routeTo(6)).toEqual([core, arms[4].at, ...arms[5].via!, arms[5].at, arms[6].at]);
+    expect(routeTo(8)).toEqual([...routeTo(7), arms[8].at]);
+    const lengths = Object.values(arms).map(({ from, at, via = [] }) => {
+      const points = [arms[from]?.at ?? core, ...via, at];
+      return points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - points[i][0], p[1] - points[i][1]), 0);
+    });
+    expect(Math.max(...lengths)).toBeGreaterThan(3 * Math.min(...lengths));
+  });
+
+  it("ancre le projet et sépare les plans en gardant les traits attachés aux cibles", () => {
+    const view = { x: 1, y: -1 };
+    const drift = (n: number) => projectPoint(arms[n].at, view)[0] - arms[n].at[0];
+    expect(projectPoint(core, view)).toEqual(projectPoint(core, still));
+    expect(drift(7)).toBeGreaterThan(Math.abs(drift(4)));
+    expect(drift(4)).toBeLessThan(0);
+    for (const [key, { at }] of Object.entries(arms)) {
+      const route = routeTo(Number(key));
+      const [x, y] = projectPoint(at, view);
+      expect(pathThrough(route, view).startsWith(pathThrough([core], view) + " L")).toBe(true);
+      expect(pathThrough(route, view).endsWith(" L" + Number(x.toFixed(2)) + " " + Number(y.toFixed(2)))).toBe(true);
+    }
+  });
+
+  it("garde les étoiles visibles et les cibles distinctes aux limites du déplacement", () => {
+    const stars = Object.values(arms).flatMap(({ at, via = [], satellites }) => [at, ...via, ...satellites]);
+    for (const x of [-1, 0, 1])
+      for (const y of [-1, 0, 1]) {
+        const view = { x, y };
+        for (const p of stars) {
+          const [u, v] = projectPoint(p, view);
+          expect(u > 0 && u < 1000 && v > 0 && v < 1000).toBe(true);
+        }
+        const buttons = [core, ...Object.values(arms).map((arm) => arm.at)].map((p) => projectPoint(p, view));
+        for (const [i, [u, v]] of buttons.entries())
+          for (const [a, b] of buttons.slice(i + 1)) {
+            // Les zones de sélection de 44 pixels doivent rester distinctes sur un téléphone.
+            expect(
+              Math.max((Math.abs(a - u) * 320 * 0.95) / 1000, (Math.abs(b - v) * 470 * 0.72) / 1000),
+            ).toBeGreaterThanOrEqual(44);
+          }
+      }
+  });
+});
+
 describe("Constellation de SINA", () => {
   it("affiche les neuf étapes nommées et le projet au centre, sans progression ou dépense fictive", async () => {
     const pid = project(await account());
@@ -23,6 +72,7 @@ describe("Constellation de SINA", () => {
     const before = one("SELECT COUNT(*) n FROM ai_calls");
     const html = renderToStaticMarkup(h(ProjectConstellation, { data }));
     expect(html.match(/data-node=/g)).toHaveLength(9);
+    expect(html.match(/data-from="0"/g)).toHaveLength(3);
     expect(html).toContain('class="cs-project">' + data.name);
     for (const s of data.steps) expect(html.replaceAll("&#x27;", "'")).toContain(s.fr);
     expect(html).not.toContain("SINA y travaille");

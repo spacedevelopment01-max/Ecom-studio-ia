@@ -118,28 +118,38 @@
 .cs-bottom > :last-child {text-align:right;color:var(--cs-muted)}
 .cs-bottom .cs-job {color:#81efff;max-width:60%;text-wrap:balance;}
 .cs-field {position:absolute;inset:7% 3% 15%}
-.cs-field > svg {position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.cs-field path {vector-effect:non-scaling-stroke;stroke-width:.79px;stroke-linecap:round;}
-.cs-field .cs-ray {
-  stroke:color-mix(in srgb,var(--beam) 27%,#e0e9ff);
-  opacity:.58;
+.cs-field > svg {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.cs-field path {vector-effect:non-scaling-stroke;stroke-width:.9px;stroke-linecap:round;stroke-linejoin:round;}
+.cs-field stop {stop-color:color-mix(in srgb,var(--beam) 31%,#f0f3ff)}
+.cs-field .cs-ray {opacity:.94;stroke-width:1px}
+.cs-field [data-tone="later"] .cs-ray { opacity:.65; }
+.cs-field .cs-twig {stroke:color-mix(in srgb,var(--beam) 50%,white);opacity:.69;stroke-width:.8px}
+.cs-route[data-running] {--beam:#3df3ff}
+.cs-field .cs-trace {stroke:color-mix(in srgb,var(--beam) 32%,white);stroke-width:1.12px;stroke-dasharray:100;filter:drop-shadow(0 0 3px var(--beam))}
+.cs-comet {opacity:0}
+.cs-comet path {stroke-dasharray:.15 100;stroke:white;stroke-width:4px;}
+.cs-comet .cs-glow {stroke:var(--beam);stroke-width:9px;filter:blur(4px);}
+.cs-comet .cs-glint {filter:drop-shadow(0 0 4px white)}
+.cs-haze,.cs-foreground {position:absolute;inset:-8% -7% 6%;pointer-events:none;mix-blend-mode:screen}
+.cs-haze {
+  background:
+    radial-gradient(ellipse 32% 21% at 33% 44%,#2458ab59,transparent),
+    radial-gradient(ellipse 25% 19% at 73% 64%,#40498955,transparent),
+    radial-gradient(ellipse 20% 27% at 65% 24%,#2c53ac3d,transparent);
+  transform:translate(calc(var(--pan-x,0) * -1.5%),calc(var(--pan-y,0) * -.9%));
 }
-.cs-field [data-tone="later"] .cs-ray { opacity:.24; }
-.cs-field [data-tone="done"]:not([data-lit]) .cs-ray { opacity:.36; }
-.cs-field .cs-bridge { stroke:#86ddff;opacity:.57;stroke-width:.7px }
-.cs-field .cs-twig {stroke:color-mix(in srgb,var(--beam) 54%,white);opacity:.74;stroke-width:.84px}
-.cs-field .cs-trace {stroke:color-mix(in srgb,var(--beam) 28%,white);opacity:0;stroke-width:.92px;stroke-dasharray:100;}
-.cs-field [data-lit] .cs-trace {opacity:.88;filter:drop-shadow(0 0 3px var(--beam))}
-.cs-field [data-lit] .cs-ray {opacity:.6;stroke:var(--beam);stroke-width:1px}
-.cs-comet {
-  position:absolute;
-  left:48%;
-  top:46.6%;
-  width:100%;
-  height:100%;
-  pointer-events:none;
-  opacity:0;
+.cs-foreground {
+  background:
+    radial-gradient(3px at 85% 13%,#9fb5ff8c,transparent),
+    radial-gradient(5px at 5% 55%,#7da5f777,transparent),
+    radial-gradient(3px at 40% 81%,#9dc5ff7c,transparent),
+    radial-gradient(4px at 83% 86%,#a7c0ff55,transparent),
+    radial-gradient(6px at 93% 43%,#8fb8ff3d,transparent);
+  transform:translate(calc(var(--pan-x,0) * 6%),calc(var(--pan-y,0) * 4%));
 }
+.cs-star {--diameter:var(--size)}
+.cs-star:not([aria-pressed=true]):not([data-running])::before {opacity:calc(.12 + .35 * var(--depth))}
+.cs-star:not([aria-pressed=true]):not([data-running]) .cs-spark::before {opacity:min(1, var(--depth))}
 .cs-star,.cs-heart {
   position:absolute;
   display:grid;
@@ -154,8 +164,8 @@
   touch-action:manipulation;
 }
 .cs-star[aria-pressed=true],.cs-star:focus-visible,.cs-star:hover{z-index:2;}
-.cs-star[aria-pressed=true]{--diameter:45px!important}
-.cs-star[data-running] {--beam:#3df3ff;--diameter:46px!important}
+.cs-star[aria-pressed=true]{--diameter:max(var(--size), 48px)}
+.cs-star[data-running] {--beam:#3df3ff;--diameter:max(var(--size), 50px)}
 .cs-heart {
   --beam:color-mix(in srgb,var(--brand) 84%,#fff);
   --diameter:clamp(48px,8.9cqi,92px);
@@ -216,7 +226,7 @@
 .cs-heart .cs-spark::after { --spread:1.88; }
 .cs-star:is(:focus-visible,:hover) .cs-spark,.cs-heart:hover .cs-spark {transform:rotate(var(--tilt,0deg)) scale(1.13)}
 .cs-branch[data-tone=later] .cs-star:not([aria-pressed=true]):not([data-running]) .cs-spark {opacity:.78}
-.cs-small-star,.cs-comet::before {
+.cs-small-star,.cs-joint {
   position:absolute;
   width:26px;
   height:26px;
@@ -228,18 +238,18 @@
 }
 @supports not ((mask-image:linear-gradient(white,transparent)) or (-webkit-mask-image:linear-gradient(white,transparent))) {
   .cs-spark::before,.cs-spark::after {display:none}
-  .cs-small-star,.cs-comet::before {background:radial-gradient(closest-side,white 9%,transparent 55%)}
+  .cs-small-star,.cs-joint {background:radial-gradient(closest-side,white 9%,transparent 55%)}
 }
 .cs-small-star:nth-of-type(even) {width:20px;height:20px}
 .cs-small-star:nth-of-type(3n) {width:31px;height:31px}
-.cs-comet::before {content:"";width:54px;height:54px;}
+.cs-joint {width:32px;height:32px;}
 .cs-name,.cs-project {
   position:absolute;
   display:flex;
   align-items:center;
   gap:.32em;
   font-weight:480;
-  font-size:clamp(14px,2.38cqi,23px);
+  font-size:clamp(14px,2.21cqi,22px);
   line-height:1.12;
   letter-spacing:-.024em;
   text-shadow:0 1px 3px #000719,0 0 7px #020b1a,0 0 15px #020b1a,0 0 21px #020b1a;
@@ -249,30 +259,31 @@
 }
 .cs-name svg {color:color-mix(in srgb,var(--beam) 68%,white); flex:none}
 .cs-branch[data-tone=later] .cs-star:not([aria-pressed=true]) .cs-name { color:#b7c8e5; }
-.cs-star[data-position=over] .cs-name {bottom:calc(50% + 17px)}
-.cs-star[data-position=right] .cs-name {left:calc(50% + 18px)}
-.cs-star[data-position=under] .cs-name {top:calc(50% + 17px)}
-.cs-star[data-node="6"] .cs-name {right:-1cqi;}
-.cs-star[data-node="1"] .cs-name {top:calc(50% + 19px);bottom:auto;left:calc(50% + 5px)}
-.cs-star[data-node="4"] .cs-name {top:calc(50% + 7px)}
-.cs-star[data-node="5"] .cs-name {top:calc(50% + 7px)}
-.cs-star[data-node="7"] .cs-name {left:calc(50% - 5.5cqi);bottom:calc(50% + 24px)}
-.cs-star[data-node="8"] .cs-name {top:calc(50% - 24px)}
+.cs-star[data-node="1"] .cs-name {left:calc(50% + 15px);bottom:calc(50% + 4px)}
+.cs-star[data-node="2"] .cs-name {left:calc(50% + 19px);bottom:calc(50% + 8px)}
+.cs-star[data-node="3"] .cs-name {left:calc(50% - 7cqi);bottom:calc(50% + 37px)}
+.cs-star[data-node="4"] .cs-name {left:calc(50% + 16px);top:calc(50% + 4px)}
+.cs-star[data-node="5"] .cs-name {right:calc(50% + 15px);bottom:calc(50% + 5px)}
+.cs-star[data-node="6"] .cs-name {right:calc(50% - 3cqi);top:calc(50% + 19px)}
+.cs-star[data-node="7"] .cs-name {left:calc(50% + 10px);bottom:calc(50% + 27px)}
+.cs-star[data-node="8"] .cs-name {right:calc(50% - 5cqi);top:calc(50% + 20px)}
+.cs-star[data-node="9"] .cs-name {left:calc(50% + 20px);top:calc(50% + 4px)}
 .cs-star[aria-pressed=true] .cs-name,.cs-star[data-running] .cs-name {font-weight:620;color:white}
 .cs-live {position:absolute;top:calc(100% + 5px);color:#85f5ff;font-size:.72em;letter-spacing:0;text-shadow:0 1px 5px #01081b}
-.cs-star[data-position=over]:not([data-node="1"]) .cs-live {top:auto;bottom:calc(100% + 5px);}
+.cs-star:is([data-node="1"],[data-node="2"],[data-node="3"],[data-node="5"],[data-node="7"]) .cs-live {top:auto;bottom:calc(100% + 5px);}
+.cs-star:is([data-node="6"],[data-node="8"]) .cs-live {right:0;}
 .cs-project {
   top:calc(50% + clamp(21px,3.7cqi,38px));display:block;
   font-weight:620;letter-spacing:-.025em;font-size:clamp(17px,3.16cqi,32px);
   text-align:center;
-  max-width:32cqi;
+  max-width:30cqi;
   text-shadow:none;
   filter:drop-shadow(0 1px 5px #010817) drop-shadow(0 1px 4px #010817);
   text-overflow:ellipsis;
   overflow:hidden;
 }
 .cs-short {display:none;}
-@keyframes cs-launch {0%{opacity:0;transform:translate(0,0)}9%{opacity:1}78%{opacity:1}96%,100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+@keyframes cs-launch {0%{opacity:0;stroke-dashoffset:0}8%,86%{opacity:1}100%{opacity:0;stroke-dashoffset:-99.8}}
 @keyframes cs-trail {from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
 @keyframes cs-pulse {0%,100%{opacity:.56}52%{opacity:1}}
 @keyframes cs-shimmer {0%,100%{opacity:.92}23%{opacity:1}46%{opacity:.94}68%{opacity:.99}85%{opacity:.88}}
@@ -282,7 +293,7 @@
   .cs-map .cs-stage:not([data-paused]) .cs-small-star {animation:cs-pulse 4.5s ease-in-out infinite}
   .cs-map .cs-stage:not([data-paused]) .cs-heart .cs-spark::before {animation:cs-shimmer 7.3s ease-in-out infinite}
   .cs-map .cs-stage:not([data-paused]) .cs-star[data-running] .cs-spark::before {animation:cs-pulse 1.6s ease-in-out infinite}
-  .cs-map .cs-stage:not([data-paused]) [data-lit] .cs-trace {animation:cs-trail .9s ease-out both}
+  .cs-map .cs-stage:not([data-paused]) .cs-trace {animation:cs-trail 1.15s ease-out both}
 }
 @media (prefers-reduced-motion:reduce) {
   .cs-map .cs-motion { display:none; }
@@ -442,16 +453,17 @@
   .cs-actions-row {gap:18px;}
 }
 @container sky (max-width:640px) {
-  .cs-long {display:none}
+  .cs-long,.cs-live {display:none}
   .cs-short {display:inline}
-  .cs-star[data-node="7"] .cs-name {left:auto;right:-6cqi;bottom:calc(50% + 13px)}
-  .cs-name {font-size:clamp(13px,3.6cqi,18px)}
-  .cs-star[data-node="1"] .cs-name {top:auto;bottom:calc(50% + 15px);left:auto}
-  .cs-star[data-node="3"] .cs-name {left:4px}
-  .cs-star[data-node="5"] .cs-name {top:auto;left:auto;right:calc(50% + 13px);bottom:calc(50% + 6px)}
-  .cs-star[data-node="4"] .cs-name {top:calc(50% + 14px);left:calc(50% + 10px)}
-  .cs-star[data-node="8"] .cs-name {top:calc(50% - 29px);left:50%}
-  .cs-project {max-width:42cqi}
+  .cs-name {font-size:clamp(13px,3.55cqi,18px)}
+  .cs-star[data-node="2"] .cs-name {left:calc(50% + 12px);bottom:calc(50% + 10px)}
+  .cs-star[data-node="3"] .cs-name {bottom:calc(50% + 23px)}
+  .cs-star[data-node="4"] .cs-name {top:calc(50% + 3px);left:calc(50% + 14px)}
+  .cs-star[data-node="6"] .cs-name {top:calc(50% + 14px)}
+  .cs-star[data-node="7"] .cs-name {left:auto;right:calc(50% - 22cqi);bottom:calc(50% + 21px)}
+  .cs-star[data-node="8"] .cs-name {right:calc(50% - 5cqi);top:calc(50% + 14px)}
+  .cs-star[data-node="9"] .cs-name {left:calc(50% + 13px);top:calc(50% + 9px)}
+  .cs-project {max-width:29cqi}
   .cs-field {inset:10% 3% 16%}
   .cs-title h2 {font-size:clamp(21px,6.5cqi,30px)}
   .cs-panorama::before {background-size:cover,auto 100%;background-position:center,40% bottom;}
@@ -463,17 +475,12 @@
   .cs-tools {gap:0}
   .cs-field {inset:12% 2.5% 16%}
   .cs-name{gap:2px}
-  .cs-star[data-node="2"] .cs-name {left:calc(50% + 11px);top:calc(50% + 11px)}
-  .cs-star[data-node="6"] .cs-name {right:10px}
-  .cs-star[data-node="7"] .cs-name {right:-5cqi}
-  .cs-star[data-node="1"] .cs-name {right:0}
-  .cs-star[data-node="8"] .cs-name {left:calc(50% - 10px)}
-  .cs-star[aria-pressed=true],.cs-star[data-running] {--diameter:35px!important}
+  .cs-star[data-node="7"] .cs-name {right:calc(50% - 24cqi);bottom:calc(50% + 27px)}
+  .cs-star[aria-pressed=true],.cs-star[data-running] {--diameter:37px!important}
   .cs-spark {--spread:3.1}
   .cs-heart .cs-spark {--spread:3.9}
   .cs-star:not([aria-pressed=true]):not([data-running]) .cs-spark {transform:rotate(var(--tilt,0deg)) scale(.79)}
   .cs-small-star {transform:translate(-50%,-50%) scale(.82)}
-  .cs-live {display:none}
   .cs-bottom .cs-job {font-size:11px}
   .cs-key {font-size:12px;padding:14px;}
 }
@@ -481,10 +488,10 @@
   .cs-title h2 {font-size:20px}
   .cs-title {gap:2px;}
   .cs-bottom > span:last-child{display:none}
-  .cs-star[data-node="8"] .cs-name{left:calc(50% - 20px)}
   .cs-name {font-size:12px;}
   .cs-name svg {width:10px;}
-  .cs-project {font-size:15px;}
+  .cs-project {font-size:15px;max-width:26cqi}
+  .cs-star[data-node="7"] .cs-name {font-size:11.5px;}
 }
 @container notes (max-width:288px) {
   .cs-primary {padding:11px;gap:7px;font-size:14px}
