@@ -11,6 +11,7 @@ import { useAgentPanel } from "./agent-ui-context";
 import { branches, liveBranches, defaultBranch, signals } from "./constellation-state";
 import { ConstellationDetail } from "./constellation-detail";
 import { ConstellationSky, short } from "./constellation-sky";
+import { home } from "./sky-camera";
 import "./project-constellation.css";
 
 type Props = { data: DashboardData };
@@ -25,6 +26,7 @@ export function ProjectConstellation({ data }: Props) {
   const [expanded, expand] = useState(false);
   const [paused, pause] = useState(false);
   const [legend, toggle] = useState(false);
+  const camera = useRef(home);
   const dialog = useRef<HTMLDialogElement>(null);
   const tasks = project?.id === data.projectId && !project.error ? (project.data?.active ?? []) : [];
   const work = liveBranches(tasks);
@@ -160,12 +162,26 @@ export function ProjectConstellation({ data }: Props) {
                   {t(signals[k][0], signals[k][1])}
                 </span>
               ))}
+              <p>
+                {t(
+                  "Glisse pour tourner. Pince ou utilise la molette pour zoomer, puis glisse pour déplacer la vue. Deux appuis sur une étoile la rapprochent.",
+                  "Drag to rotate. Pinch or scroll to zoom, then drag to pan. Double-tap a star to focus.",
+                )}
+              </p>
+              <p>
+                {t(
+                  "Au clavier, utilise + et − pour zoomer, Maj et les flèches pour tourner, et 0 pour recentrer.",
+                  "Use + and − to zoom, Shift and the arrow keys to rotate, and 0 to reset.",
+                )}
+              </p>
             </div>
           )}
           <ConstellationSky
             data={data}
-            paused={paused || (!big && expanded)}
+            paused={paused}
+            covered={!big && expanded}
             nodes={nodes}
+            camera={camera}
             selected={selected.step.n}
             work={work}
             description={id + suffix}

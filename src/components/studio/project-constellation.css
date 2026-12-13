@@ -99,6 +99,7 @@
   background:#07132af5;
   box-shadow:0 10px 24px #0007207a;
 }
+.cs-key {max-height:calc(100% - 100px);overflow-y:auto;overscroll-behavior:contain}
 .cs-key span,.cs-state,.cs-mark {display:inline-flex;gap:8px;align-items:center;}
 .cs-key i,.cs-state::before,.cs-mark i {
   content:"";
@@ -128,19 +129,79 @@
 .cs-progress progress::-webkit-progress-bar {background:#183359}
 .cs-progress progress::-webkit-progress-value {background:linear-gradient(90deg,#478aff,#83f7ff)}
 .cs-progress progress::-moz-progress-bar {background:linear-gradient(90deg,#478aff,#83f7ff)}
-.cs-field {position:absolute;inset:7% 3% 18%}
-.cs-field > svg {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.cs-field {position:absolute;inset:max(7%,clamp(56px,9cqi,90px)) 3% max(18%,clamp(108px,7cqi + 53px,140px));touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.cs-theatre .cs-field,.cs-field[data-zoomed] {touch-action:none}
+.cs-field[data-camera] {
+  clip-path:inset(-14px -64px);
+}
+.cs-field[data-drag],.cs-field[data-drag] * {cursor:grabbing!important}
+.cs-viewport {position:absolute;inset:-15px -64px;pointer-events:none}
+.cs-field[data-camera] .cs-viewport {mask-image:linear-gradient(transparent,#000 23px,#000 calc(100% - 23px),transparent)}
+.cs-world {position:absolute;inset:15px 64px;pointer-events:none;transform-origin:50% 50%;}
+.cs-field[data-camera] .cs-world {
+  transform:translate(var(--sky-x),var(--sky-y)) rotate(var(--turn)) scale(var(--sky-scale));
+}
+.cs-world :is(.cs-star,.cs-heart,.cs-small-star) {pointer-events:auto}
+.cs-field[data-camera] .cs-world :is(.cs-star,.cs-heart,.cs-small-star) {
+  transform:translate(-50%,-50%) rotate(calc(-1 * var(--turn))) scale(var(--undo-scale));
+}
+.cs-field[data-camera] .cs-spark {width:calc(var(--diameter) * var(--light-size))}
+.cs-field[data-camera] .cs-world :is(.cs-name,.cs-project) {
+  inset:auto;
+  left:calc(50% + var(--label-x,18px));
+  top:calc(50% + var(--label-y,0px));
+  width:max-content;
+}
+.cs-field[data-camera] :is([data-crowded],.cs-live) {visibility:hidden;}
+.cs-key p {grid-column:1 / -1;color:#c1d5f6;line-height:1.45}
+.cs-key p:first-of-type {border-top:1px solid var(--cs-border);padding-top:12px}
+.cs-controls {
+  position:absolute;z-index:4;bottom:clamp(54px,7cqi,86px);left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:2px;max-width:97%;
+  border-radius:26px;border:1px solid #aacaff52;padding:3px;
+  background:linear-gradient(120deg,#0d2347e6,#051128e6);box-shadow:0 6px 24px #01081759;
+  backdrop-filter:blur(14px);color:#eaf3ff;
+}
+.cs-controls button {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;
+  width:44px;height:40px;border-radius:22px;touch-action:manipulation;flex:0 1 auto;
+}
+.cs-controls button svg {flex:none}
+.cs-controls button:disabled {opacity:.4;cursor:default}
+.cs-controls button:enabled:hover {color:white;background:#7cb2ff30}
+.cs-controls button[aria-pressed=true] {color:#b0faff;background:#197ccc70}
+.cs-controls button[data-control=reset] {min-width:76px;font-weight:530;font-size:13px;font-variant-numeric:tabular-nums;}
+.cs-controls output {white-space:nowrap;pointer-events:none}
+.cs-controls [data-control=orbit] {margin-right:7px;position:relative}
+.cs-controls [data-control=orbit]::after {content:"";position:absolute;right:-5px;height:18px;border-right:1px solid #aeceff52;}
+.cs-stage[data-paused] [data-control=orbit] {display:none;}
+@container sky (max-width:470px){
+ .cs-controls {padding:2px;bottom:52px;gap:0}
+ .cs-controls button {height:38px;width:40px}
+ .cs-controls button[data-control=reset] {min-width:66px;font-size:12px;gap:4px;}
+ .cs-controls button svg {width:16px}
+}
+@container sky (max-width:302px){
+ .cs-controls button {width:36px}
+ .cs-controls button[data-control=reset] {min-width:58px;}
+ .cs-controls [data-control=orbit] {margin-right:4px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .cs-controls [data-control=orbit] {display:none;}
+}
+.cs-world > svg {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .cs-field path {vector-effect:non-scaling-stroke;stroke-width:.9px;stroke-linecap:round;stroke-linejoin:round;}
 .cs-field stop {stop-color:color-mix(in srgb,var(--beam) 31%,#f0f3ff)}
 .cs-field .cs-ray {opacity:.94;stroke-width:1px}
 .cs-field [data-tone="later"] .cs-ray { opacity:.85; }
 .cs-field .cs-twig {stroke:color-mix(in srgb,var(--beam) 50%,white);opacity:.69;stroke-width:.8px}
 .cs-field .cs-trace {stroke:color-mix(in srgb,var(--beam) 42%,white);stroke-width:1.12px;filter:drop-shadow(0 0 3px var(--beam))}
-.cs-comet {opacity:0}
-.cs-comet path {stroke-dasharray:.12 101;stroke:white;stroke-width:3.5px;}
-.cs-comet .cs-wake {stroke-dasharray:6 101;stroke:#9aeaff;stroke-width:2px;opacity:.56;}
-.cs-comet .cs-glow {stroke:#56eaff;stroke-width:12px;filter:blur(4px);}
-.cs-comet .cs-glint {filter:drop-shadow(0 0 4px white)}
+/* Conserver les tirets dans le repère du tracé pour atteindre l’étoile à tout niveau de zoom. */
+:is(.cs-comet,.cs-stream) {opacity:0;--px:var(--beam-unit,1px)}
+:is(.cs-comet,.cs-stream) path {vector-effect:none;stroke-dasharray:.12 101;stroke:white;stroke-width:calc(3.75 * var(--px))}
+:is(.cs-comet,.cs-stream) .cs-wake {stroke-dasharray:6 101;stroke:#9aeaff;stroke-width:calc(2 * var(--px));opacity:.62}
+:is(.cs-comet,.cs-stream) .cs-glow {stroke:#56eaff;stroke-width:calc(12 * var(--px));filter:blur(calc(4 * var(--px)))}
+:is(.cs-comet,.cs-stream) .cs-glint {filter:drop-shadow(0 0 calc(4 * var(--px)) white)}
 .cs-haze,.cs-foreground {position:absolute;inset:-8% -7% 6%;pointer-events:none;mix-blend-mode:screen}
 .cs-haze {
   background:
@@ -285,7 +346,7 @@
 .cs-star[data-node="9"] .cs-name {left:calc(50% + 20px);top:calc(50% + 4px)}
 .cs-star[aria-pressed=true] .cs-name,.cs-star[data-running] .cs-name {font-weight:620;color:white}
 .cs-live {position:absolute;top:calc(100% + 5px);color:#85f5ff;font-size:.72em;letter-spacing:0;text-shadow:0 1px 5px #01081b}
-.cs-star:is([data-node="1"],[data-node="2"],[data-node="3"],[data-node="5"],[data-node="6"]) .cs-live {top:auto;bottom:calc(100% + 5px);}
+.cs-star:is([data-node="1"],[data-node="2"],[data-node="5"],[data-node="6"]) .cs-live {top:auto;bottom:calc(100% + 5px);}
 .cs-star:is([data-node="6"],[data-node="8"]) .cs-live {right:0;}
 .cs-project {
   top:calc(50% + clamp(21px,3.7cqi,38px));display:block;
@@ -298,12 +359,18 @@
   overflow:hidden;
 }
 .cs-short {display:none;}
+@keyframes cs-signal {0%,77%,100%{opacity:0}10%,57%{opacity:.94}}
+@keyframes cs-transit {0%{stroke-dashoffset:0}75%,100%{stroke-dashoffset:-99.86}}
 @keyframes cs-launch {0%{opacity:0}9%,86%{opacity:1}100%{opacity:0}}
 @keyframes cs-flight {from{stroke-dashoffset:0}to{stroke-dashoffset:-99.88}}
 @keyframes cs-trail {from{opacity:.08}to{opacity:1}}
 @keyframes cs-pulse {0%,100%{opacity:.56}52%{opacity:1}}
 @keyframes cs-shimmer {0%,100%{opacity:.92}23%{opacity:1}46%{opacity:.94}68%{opacity:.99}85%{opacity:.88}}
 @media (prefers-reduced-motion:no-preference) {
+  .cs-stream {animation:cs-signal var(--period) ease-in-out 1.65s both infinite}
+  .cs-stream path {animation:cs-transit var(--period) cubic-bezier(.32,.23,.55,.88) 1.65s both infinite}
+  .cs-stream .cs-wake {animation-delay:calc(1.65s + var(--period) * .028);stroke-dasharray:4 101;opacity:.65}
+  .cs-stream .cs-glint {stroke-width:calc(3.3 * var(--px))}
   .cs-comet {animation:cs-launch var(--flight) linear both}
   .cs-comet path {animation:cs-flight var(--flight) cubic-bezier(.36,.1,.24,1) both}
   .cs-comet .cs-wake {animation-delay:calc(var(--flight) * .045)}
@@ -312,7 +379,7 @@
   .cs-star[data-running] .cs-spark::before {animation:cs-pulse 1.8s ease-in-out infinite}
   .cs-star[data-running]::before {animation:cs-pulse 2.8s ease-in-out infinite}
   .cs-trace {animation:cs-trail .38s ease-out both}
-  .cs-map :is([data-paused],[data-offscreen]) :is(.cs-comet,.cs-comet path,.cs-trace,.cs-small-star),
+  .cs-map :is([data-paused],[data-offscreen]) :is(.cs-comet,.cs-comet path,.cs-stream,.cs-stream path,.cs-trace,.cs-small-star),
   .cs-map :is([data-paused],[data-offscreen]) :is(.cs-spark,.cs-star)::before {animation-play-state:paused}
 }
 @media (prefers-reduced-motion:reduce) {
@@ -496,7 +563,7 @@
   .cs-star[data-node="8"] .cs-name {right:calc(50% - 5cqi);top:calc(50% + 14px)}
   .cs-star[data-node="9"] .cs-name {left:calc(50% + 13px);top:calc(50% + 9px)}
   .cs-project {max-width:29cqi}
-  .cs-field {inset:10% 3% 16%}
+  .cs-field {inset:max(10%,59px) 3% max(16%,108px)}
   .cs-title h2 {font-size:clamp(21px,6.5cqi,30px)}
   .cs-panorama::before {background-size:cover,auto 100%;background-position:center,40% bottom;}
   .cs-bottom {font-size:clamp(11px,3.2cqi,14px)}
@@ -505,7 +572,7 @@
   .cs-tools .cs-grow {padding:0;}
   .cs-tools .cs-grow span {display:none}
   .cs-tools {gap:0}
-  .cs-field {inset:12% 2.5% 16%}
+  .cs-field {inset:12% 2.5% max(16%,100px)}
   .cs-name{gap:2px}
   .cs-star[aria-pressed=true],.cs-star[data-running] {--diameter:37px!important}
   .cs-spark {--spread:3.1}

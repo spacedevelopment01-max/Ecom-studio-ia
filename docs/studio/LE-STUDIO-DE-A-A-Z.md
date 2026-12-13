@@ -543,6 +543,12 @@ chiffres du site et de sa boutique. Les branchements reviendront quand il les au
   - Les neuf étapes du parcours sont reliées directement au projet central dès la création du projet.
     Une étape validée reste allumée. Quand SINA change d’étape, sa lumière repasse par le centre.
     Seules les petites étoiles issues du travail sur une étape se ramifient à partir de celle-ci.
+  - Un signal lumineux parcourt chaque branche en travail, même quand plusieurs tâches avancent en parallèle.
+    Le signal s’arrête dès que le Studio reçoit la fin, la pause ou l’expiration de la tâche.
+  - Un glissement fait tourner la carte. À deux doigts, on peut la faire pivoter et zoomer en même temps.
+    La molette et les commandes de la carte permettent aussi de zoomer de 65 % à 350 %.
+    Un double appui rapproche une étoile. Au-delà de 100 %, on peut déplacer la carte.
+    Le bouton indiquant le pourcentage rétablit la vue initiale. La rotation automatique est facultative.
   - **jamais symétrique** (« ça doit avoir plusieurs taille les branches autour ») : branches de longueurs et de
     directions différentes, étoiles de tailles différentes, petites étoiles autour des grandes étapes (le nom, le logo
     et les couleurs autour de la marque) ;

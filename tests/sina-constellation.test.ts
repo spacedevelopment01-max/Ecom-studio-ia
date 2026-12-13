@@ -14,6 +14,16 @@ import {
   travelTime,
   still,
 } from "@/components/studio/constellation-geometry";
+import {
+  changeView,
+  fit,
+  home,
+  maxZoom,
+  minZoom,
+  pairGesture,
+  projectSky,
+  shortAngle,
+} from "@/components/studio/sky-camera";
 import { questions, ConstellationDetail } from "@/components/studio/constellation-detail";
 import { ConstellationSky } from "@/components/studio/constellation-sky";
 import { enqueue, publicJob } from "@/lib/jobs";
@@ -117,6 +127,56 @@ describe("Géométrie de la constellation", () => {
   });
 });
 
+describe("Navigation dans le ciel", () => {
+  it("conserve le centre et les neuf étoiles principales pendant un tour à 100 %", () => {
+    for (const [width, height] of [
+      [266, 314],
+      [650, 400],
+      [1380, 330],
+      [710, 1050],
+    ]) {
+      const frame = { width, height };
+      for (let i = 0; i <= 72; i++) {
+        const angle = (i * Math.PI) / 36,
+          pose = changeView(home, frame, 1, angle),
+          scale = fit(angle, frame);
+        expect(projectSky(still, pose, scale)).toEqual(still);
+        for (const {
+          at: [x, y],
+        } of Object.values(arms)) {
+          const p = projectSky({ x: (x / 1000 - 0.5) * width, y: (y / 1000 - 0.5) * height }, pose, scale);
+          expect(Math.abs(p.x)).toBeLessThan(width / 2);
+          expect(Math.abs(p.y)).toBeLessThan(height / 2);
+        }
+      }
+    }
+  });
+
+  it("garde le même point sous deux doigts qui tournent, s’écartent et se déplacent", () => {
+    const frame = { width: 360, height: 525 };
+    const a = pairGesture({ x: -40, y: -4 }, { x: 80, y: -4 });
+    const b = pairGesture({ x: -12, y: -90 }, { x: -12, y: 126 });
+    const pose = changeView(home, frame, b.distance / a.distance, b.angle - a.angle, a.center, b.center);
+    expect(pose.angle).toBeCloseTo(Math.PI / 2);
+    expect(pose.zoom).toBeCloseTo(1.8);
+    const p = projectSky(a.center, pose, pose.zoom * fit(pose.angle, frame));
+    expect(p.x).toBeCloseTo(b.center.x);
+    expect(p.y).toBeCloseTo(b.center.y);
+    expect(pairGesture(a.center, a.center).distance).toBeGreaterThan(0);
+  });
+
+  it("borne le déplacement, recentre au dézoom et ne rembobine pas les tours précédents", () => {
+    const frame = { width: 640, height: 400 };
+    const far = { x: 1e5, y: -1e5 };
+    const zoom = changeView(home, frame, 10, 0, home, far);
+    expect(zoom.zoom).toBe(maxZoom);
+    expect(zoom.x).toBeLessThanOrEqual((frame.width * zoom.zoom) / 2);
+    expect(zoom.y).toBeGreaterThanOrEqual((-frame.height * zoom.zoom) / 2);
+    expect(changeView(zoom, frame, 0.001, 0)).toEqual({ ...home, zoom: minZoom });
+    expect(shortAngle(20 * Math.PI - 0.03)).toBeCloseTo(-0.03);
+  });
+});
+
 describe("Constellation de SINA", () => {
   it("affiche les neuf étapes nommées et le projet au centre, sans progression ou dépense fictive", async () => {
     const pid = project(await account());
@@ -129,6 +189,9 @@ describe("Constellation de SINA", () => {
     expect(html).toContain('class="cs-project">' + data.name);
     for (const s of data.steps) expect(html.replaceAll("&#x27;", "'")).toContain(s.fr);
     expect(html).not.toContain("SINA y travaille");
+    expect(html).not.toContain('class="cs-stream"');
+    expect(html).not.toContain('class="cs-comet"');
+    for (const key of ["left", "right", "orbit", "in", "out", "reset"]) expect(html).toContain('data-control="' + key + '"');
     expect(html).not.toContain('class="cs-primary"');
     expect(html).not.toContain('class="cs-small-star"');
     expect(one("SELECT COUNT(*) n FROM ai_calls")).toEqual(before);
@@ -189,6 +252,10 @@ describe("Constellation de SINA", () => {
       const html = sky(n);
       expect(html.match(/SINA y travaille<\/span>/g)).toHaveLength(2);
       expect(html).toContain('data-destination="7"');
+      expect(html.match(/class="cs-stream"/g)).toHaveLength(2);
+      expect(html).toContain('data-phase="7"');
+      expect(html).toContain('data-phase="5"');
+      expect(html).not.toContain('data-phase="8"');
       expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
     }
   });
