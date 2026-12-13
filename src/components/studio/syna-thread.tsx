@@ -11,6 +11,9 @@ import { BrandBoards, type BoardSet } from "./brand-boards";
 import type { ThemeDemoStatus } from "@/lib/theme/theme-demos";
 import type { DirectionCard } from "@/lib/theme/directions";
 import { useT } from "../i18n";
+import type { MissionView } from "@/lib/syna-agent/mission";
+import type { Initiative } from "@/lib/syna-agent/initiatives";
+import { MissionCard, InitiativeCard } from "./sina-mission";
 import { StudioReview } from "./sina-review";
 import { AngleCards, type Angles } from "./angle-cards";
 import { useOptionalProject } from "./project-context";
@@ -21,6 +24,8 @@ import { basculer, messageDuChoix, messageDuChoixAvecPhrases, type PhraseSurLaCa
 
 type Msg = { id: string; seq: number; role: "user" | "assistant" | "tool" | "event"; runId: string | null; content: any; createdAt: number };
 type View = {
+  mission?: MissionView | null;
+  initiative?: Initiative;
   conversationId: string; projectId: string | null; messages: Msg[];
   run: { id: string; status: string; step: number; pending: any; error: string | null } | null;
   /** Une création tourne en arrière-plan : le fil se relit, mais le client peut continuer à écrire. */
@@ -598,6 +603,7 @@ const ACCEPT = "image/*,video/mp4,video/quicktime,video/webm,application/pdf,.do
 export function SynaThread({ projectId, compact = false, subscriptionKey }: { projectId: string | null; compact?: boolean; subscriptionKey?: string }) {
   const t = useT(), router = useRouter(), project = useOptionalProject();
   const [v, setV] = useState<View | null>(null);
+  const [delegate, setDelegate] = useState(false);
   const [discussion, setDiscussion] = useState(false);
   const [text, setText] = useState(""), [files, setFiles] = useState<{ id: string; name: string; kind: string }[]>([]);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [budgetEdit, setBudgetEdit] = useState<string | null>(null);
@@ -644,13 +650,28 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
   }, [v, working, background, project, router, projectId]);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [v?.messages.length]);
 
+  async function missionAction(action:"resume"|"preview"|"hide",answer?:string) {
+    if(!v||busy||action==="resume"&&discussion)return;
+    const body=action==="resume"
+      ? {action,runId:v.mission?.id,step:v.run?.step,answer:answer??(text.trim()||undefined),attachmentIds:answer?[]:files.map(f=>f.id)}
+      : {action,key:v.initiative?.key};
+    setBusy(true);setError("");
+    try {
+      setV(await api<View>(`/api/syna/${v.conversationId}/mission`,{body}));
+      if(action==="resume"&&!answer){setText("");setFiles([]);if(proposed)offer(null);}
+      setDelegate(false);
+    } catch(e:any){setError(e.message);} finally { setBusy(false); }
+  }
   async function send(message?: string) {
     const body = (message ?? text).trim();
     if (!v || !body || busy) return;
     setBusy(true); setError("");
     try {
-      const next = await api<View>(`/api/syna/${v.conversationId}`, { body: { requestId: crypto.randomUUID(), text: body, discussion, attachmentIds: message ? [] : files.map((f) => f.id) } });
-      setV(next); if (!message) { setText(""); setFiles([]); if (proposed) offer(null); }
+      const startMission = !message && delegate && !discussion && !background && !v.run?.pending && !v.mission?.resumable;
+      const next = await api<View>(`/api/syna/${v.conversationId}`, {
+        body: { requestId: crypto.randomUUID(), text: body, discussion, ...(startMission ? {mission:true} : {}), attachmentIds: message ? [] : files.map((f) => f.id) }
+      });
+      setV(next); setDelegate(false); if (!message) { setText(""); setFiles([]); if (proposed) offer(null); }
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   }
   async function attach(list: FileList | null) {
@@ -701,6 +722,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
   const lastIdentity = useMemo(() => [...(v?.messages ?? [])].reverse().find((m) => m.role === "tool" && m.content?.ok && ((m.content?.tool === "identity.propose" && !m.content?.jobs?.length) || (m.content?.tool === "jobs.wait" && JSON.stringify(m.content?.data ?? "").includes("syna.brand"))))?.id, [v?.messages]);
   if (!v) return <div className="p-4 text-sm text-muted">{error || t("Ouverture du fil SINA…", "Opening SINA thread…")}</div>;
   const pending = v.run?.status === "waiting_confirmation" ? v.run.pending : null;
+  const resumeOn = !discussion && v.mission?.resumable ? v.messages.findLast(m => m.role==="assistant" && m.runId===v.mission?.id)?.id : null;
 
   return (
     <div className={cx("flex h-full min-h-0 flex-col", compact ? "text-sm" : "")} data-syna-thread data-syna-size={compact ? "compact" : "large"}>
@@ -727,7 +749,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
               {!!it.m.content.message && <div className={cx("rounded-2xl border border-line bg-card", compact ? "px-3 py-2" : "px-4 py-3")}><RichText text={it.m.content.message} /></div>}
               {it.m.content.question && <div className={cx("rounded-2xl border border-signal/40 bg-signal-soft", compact ? "px-3 py-2" : "px-4 py-3")} data-syna-question>
                 <p className={cx("font-medium", !compact && "text-[1.05em]")}>{it.m.content.question.text}</p>
-                {!!it.m.content.question.choices?.length && <ChoixDeLaQuestion choices={it.m.content.question.choices} incompletes={v.journey?.identities?.incompletes ?? []} disabled={busy || working} onSend={(c) => send(c)} />}
+                {!!it.m.content.question.choices?.length && <ChoixDeLaQuestion choices={it.m.content.question.choices} incompletes={v.journey?.identities?.incompletes ?? []} disabled={busy || working} onSend={(c) => it.m.id===resumeOn ? missionAction("resume",c) : send(c)} />}
               </div>}
               {/* SINA prend les devants : le message posé par le Studio quand des planches sont incomplètes. */}
               {it.m.content.devants?.kind === "planches" && v.devants?.ouverte && v.devants.empreinte === it.m.content.devants.empreinte && <div className="flex flex-wrap items-start gap-2" data-syna-devants>
@@ -756,15 +778,21 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
               </div>)}
             </div>
           : <EventLine key={it.m.id} m={it.m} />)}
+        {v.mission && <MissionCard mission={v.mission} />}
+        {v.initiative && !pending && !discussion && <InitiativeCard card={v.initiative} busy={busy||working} onDecide={missionAction} onPrompt={(prompt)=>{
+          if(text.length + prompt.length + 2>8000){setError(t("Ton message est trop long pour y ajouter la suggestion.","Your message is too long to add the suggestion."));return;}
+          if(!text.includes(prompt))setText([text,prompt].filter(Boolean).join("\n\n"));
+          composer.current?.querySelector("textarea")?.focus();
+        }} />}
         {pending && <div className="rounded-xl border border-amber-400 bg-amber-50 px-3 py-2 text-ink dark:bg-amber-950/30" data-syna-confirmation>
           <p className="font-medium">{pending.reason === "cost" ? t("Dépense à confirmer", "Spending to confirm") : pending.reason === "budget" ? t("Budget des réponses de SINA atteint", "SINA's reply budget is used up") : t("Action à confirmer", "Action to confirm")}</p>
           {pending.items?.length ? <StudioReview items={pending.items} undo={pending.tool === "studio.undo"} /> :
             <p className="mt-1 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{pending.preview}</p>}
           {pending.tool === "budget.raise"
             ? <p className="mt-2 text-xs">{t("Augmente le budget autorisé ci-dessus, puis demande à SINA de continuer.", "Raise the budget above, then ask SINA to continue.")}</p>
-            : <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" onClick={() => decide(pending.id, true)} disabled={busy}>{pending.tool === "studio.apply" ? t("Appliquer ensemble", "Apply together") : pending.tool === "studio.undo" ? t("Restaurer la sélection", "Restore selection") : t("Confirmer", "Confirm")}</Button><Button size="sm" variant="secondary" onClick={() => decide(pending.id, false)} disabled={busy}>{t("Refuser", "Decline")}</Button></div>}
+            : <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" onClick={() => decide(pending.id, true)} disabled={busy}>{pending.tool === "studio.apply" ? (pending.items?.length===1?t("Appliquer", "Apply"):t("Appliquer ensemble", "Apply together")) : pending.tool === "studio.undo" ? t("Restaurer la sélection", "Restore selection") : t("Confirmer", "Confirm")}</Button><Button size="sm" variant="secondary" onClick={() => decide(pending.id, false)} disabled={busy}>{t("Refuser", "Decline")}</Button></div>}
         </div>}
-        {background && <p className="text-xs text-muted" data-syna-background>{t("Ta création avance en arrière-plan. Tu peux continuer à me parler : je te montre le résultat dès qu'il est prêt.", "Your creation is running in the background. You can keep talking to me: I will show you the result as soon as it is ready.")}</p>}
+        {background && <p className="text-xs text-muted" data-syna-background>{v.mission?t("SINA reprendra après la création. Une nouvelle demande interrompra la suite du plan.","SINA will resume after creation. A new request will pause the remaining work."):t("Ta création avance en arrière-plan. Tu peux continuer à me parler : je te montre le résultat dès qu'il est prêt.", "Your creation is running in the background. You can keep talking to me: I will show you the result as soon as it is ready.")}</p>}
         {working && <p className="text-xs text-muted" data-syna-working>{v.run?.status === "waiting_jobs" ? t("SINA attend la fin d'une création (images, vidéo ou site) puis reprend seule…", "SINA is waiting for a creation to finish…") : t("SINA travaille…", "SINA is working…")}</p>}
         {v.run?.status === "failed" && <p className="text-xs text-red-600">{t("Je n'ai pas pu aller au bout : ", "I couldn't finish: ")}{v.run.error}</p>}
         <div ref={end} />
@@ -783,18 +811,29 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
         </div>}
         {!!files.length && <div className="mb-2 flex flex-wrap gap-1">{files.map((f) => <span key={f.id} className="rounded-full border border-line px-2 py-0.5 text-xs">{f.kind === "video" ? "🎬" : f.kind === "image" ? "🖼" : "📄"} {f.name} <button type="button" aria-label={t("Retirer", "Remove")} onClick={() => setFiles((x) => x.filter((y) => y.id !== f.id))}>×</button></span>)}</div>}
         <label className="mb-2 flex cursor-pointer items-start gap-2 text-sm">
-          <input type="checkbox" className="mt-1 accent-blue-600" checked={discussion} disabled={busy || !!files.length} onChange={(e) => setDiscussion(e.target.checked)} />
+          <input type="checkbox" className="mt-1 accent-blue-600" checked={discussion} disabled={busy || !!files.length} onChange={(e) => {setDiscussion(e.target.checked);setDelegate(false);}} />
           <span>{t("En discuter seulement", "Discuss only")}
             {discussion && <span className="block text-xs opacity-80">{t("SINA ne modifie rien pour cette demande. Les réponses utilisent ton budget IA.", "SINA makes no changes for this request. Replies use your AI budget.")}</span>}
           </span>
         </label>
+        {v.projectId && !discussion && !pending && !working && !background && !v.mission?.resumable &&
+          <label className="mb-2 flex cursor-pointer items-start gap-2 text-sm" data-sina-delegate>
+            <input type="checkbox" className="mt-1 accent-blue-600" checked={delegate} disabled={busy} onChange={(e)=>setDelegate(e.target.checked)} />
+            <span>{t("Confier une mission","Delegate a task")}
+            {delegate && <span className="block text-xs text-muted">{t("SINA suit un plan et s’arrête si elle a besoin de toi. Ses réponses utilisent ton budget IA.","SINA follows a plan and pauses when she needs you. Replies use your AI budget.")}</span>}</span>
+          </label>}
         {!!files.length && <span className="mb-1 block text-xs text-muted">{t("Envoie ou retire tes pièces jointes pour changer de mode.", "Send or remove attachments to switch modes.")}</span>}
         <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={compact ? 3 : 4} maxLength={8000} placeholder={t("Écris à SINA…", "Write to SINA…")} aria-label={t("Message à SINA", "Message to SINA")}
-          onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } }} />
-        <div className="mt-2 flex items-center justify-between gap-2">
+          onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if(v.mission?.resumable&&!discussion&&text.trim())missionAction("resume");else send(); } }} />
+        {v.mission?.resumable && !discussion && <div className="mt-2 flex flex-wrap items-center gap-2" data-sina-resume>
+          <Button size="sm" onClick={()=>missionAction("resume")} disabled={busy||working}>
+            {text.trim()||files.length?t("Répondre et reprendre","Reply and resume"):t("Reprendre la mission","Resume task")}
+          </Button>
+        </div>}
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           <input ref={fileInput} type="file" accept={ACCEPT} multiple className="sr-only" aria-label={t("Joindre des fichiers", "Attach files")} onChange={(e) => attach(e.target.files)} />
           <Button size="sm" variant="ghost" onClick={() => fileInput.current?.click()} disabled={busy}>📎 {t("Photo, vidéo, document", "Photo, video, document")}</Button>
-          <Button size="sm" onClick={() => send()} disabled={busy || working || !text.trim()}>{t("Envoyer", "Send")}</Button>
+          <Button size="sm" onClick={() => send()} disabled={busy || working || !text.trim()}>{v.mission?.resumable&&!discussion?t("Nouvelle demande","New request"):t("Envoyer", "Send")}</Button>
         </div>
         {error && <p className="mt-2 text-xs text-red-600" role="alert">{error}</p>}
       </div></div>

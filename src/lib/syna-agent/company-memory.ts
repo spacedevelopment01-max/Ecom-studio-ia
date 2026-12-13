@@ -53,7 +53,7 @@ type Metric = {
 const money = (c: number, currency: string) => (c / 100).toFixed(2).replace(".", ",") + " " + currency;
 const compact = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 350);
 
-function measurements(pid: string) {
+export function measurements(pid: string) {
   // Une ligne par publication et indicateur. Ne pas additionner des mesures de nature différente.
   const metrics = all<Metric>(
     "SELECT p.id,p.network,p.format,p.title,p.angle,m.metric,m.value,m.source,m.fetched_at AS at " +
@@ -99,7 +99,7 @@ function progress(pid: string) {
     previous?.text && last?.status === "waiting_user" && !hiddenValues(pid)(previous.text) ? compact(previous.text) : null;
   return { change, last, question };
 }
-function hiddenValues(pid: string) {
+export function hiddenValues(pid: string) {
   return mentionsOneOf(
     faitsDuProjet(pid)
       .filter((f) => f.etat === "ne_montre_pas")

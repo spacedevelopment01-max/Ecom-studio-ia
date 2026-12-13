@@ -40,7 +40,7 @@ function words(value: unknown, depth = 0): string {
     .join("\n");
 }
 /** Les centimes, la devise et les bornes du montant comptent. 149 € ne doit pas trouver 1149 €, 1 149 € ou 149,90 €. */
-function pricePattern(cents: number, currency: string) {
+export function pricePattern(cents: number, currency: string) {
   const part = cents % 100;
   const integer = String(Math.floor(cents / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, "[ \\u00a0\\u202f]?");
   const amount = integer + (part ? "[.,]" + String(part).padStart(2, "0") + (part % 10 ? "" : "?") : "(?:[.,]00?)?");

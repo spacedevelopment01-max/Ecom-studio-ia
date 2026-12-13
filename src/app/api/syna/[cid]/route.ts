@@ -9,7 +9,7 @@ export const GET = handle(async (_req: Request, ctx: Ctx<{ cid: string }>) => {
   assertSynaAgent(); const user = await requireUser(), { cid } = await ctx.params;
   return ok(threadView(user, cid));
 });
-const Message = z.object({ requestId: z.string().min(1).max(120), text: z.string().trim().min(1).max(8000), discussion: z.boolean().optional(), attachmentIds: z.array(z.string().max(40)).max(12).optional() }).strict();
+const Message = z.object({ requestId: z.string().min(1).max(120), text: z.string().trim().min(1).max(8000), discussion: z.boolean().optional(), mission: z.boolean().optional(), attachmentIds: z.array(z.string().max(40)).max(12).optional() }).strict();
 export const POST = handle(async (req: Request, ctx: Ctx<{ cid: string }>) => {
   assertSynaAgent(); const user = await requireUser(), { cid } = await ctx.params;
   submitMessage(user, cid, await body(req, Message));

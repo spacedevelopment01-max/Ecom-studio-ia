@@ -72,6 +72,8 @@ import { createdPosts } from "./tools/posts";
 import { loadProject } from "../projects";
 import { topicsFor } from "./memory-domains";
 import { companyContext } from "./company-memory";
+import { candidate, initiativeFor } from "./initiatives";
+import { PlanSchema, missionOf, missionView, missionContext, allowPlan, checkTurn, interrupt, retry, blockedText, safeSummary } from "./mission";
 import { referenceImages } from "./visual-memory";
 import { assetUrl } from "../library";
 import { avecLesChoixDesFaits, defautDesFaitsRedemandes, faitsDuFil, faitsRedemandes, lignesDesFaits } from "./faits-a-montrer";
@@ -85,6 +87,7 @@ export const StepSchema = z.object({
   question: z.object({ text: z.string().min(1).max(4000), choices: z.array(z.string().max(200)).max(8).optional() }).nullable().optional(),
   done: z.boolean().default(false),
   inventoryOnly: z.boolean().optional(),
+  mission: PlanSchema.optional(),
   intent: z.enum(["discussion", "exploration", "preference", "refus", "decision", "correction", "restauration", "action"]).optional(),
   /** Champ de la fiche de départ demandé par la question (étape 0), ou « confirm » pour le résumé. */
   askField: z.string().max(20).optional(),
@@ -124,7 +127,7 @@ export function toolContext(user: User, r: SynaRun): ToolContext {
 }
 
 /** Message du client : enregistré dans le fil, puis une exécution reprenable est mise en file. */
-export function submitMessage(user: User, cid: string, input: { requestId: string; text: string; discussion?: boolean; attachmentIds?: string[] }) {
+export function submitMessage(user: User, cid: string, input: { requestId: string; text: string; discussion?: boolean; mission?:boolean; attachmentIds?: string[] }) {
   const c = conversationOf(cid);
   if (!c || c.user_id !== user.id) throw new HttpError(404, L("Conversation introuvable.", "Conversation not found."));
   if (c.project_id) requirePlan(user, c.project_id);
@@ -133,6 +136,8 @@ export function submitMessage(user: User, cid: string, input: { requestId: strin
     const prior = runByRequest(cid, input.requestId);
     if (prior) return { run: prior, fresh: false };
     const current = activeRun(cid);
+    if (input.mission && (!c.project_id || input.discussion || current))
+      throw new HttpError(409, L("Confie-moi une mission dans un projet disponible, hors discussion seule.", "Start a mission in an idle project with discussion mode off."));
     // Une création tourne en arrière-plan (ses identités, sa marque…) : le client peut continuer à parler à SINA, qui
     // en profite pour avancer sur la suite ; le résultat de la création arrivera dans le fil dès qu'il sera prêt.
     const background = current?.status === "waiting_jobs";
@@ -141,13 +146,71 @@ export function submitMessage(user: User, cid: string, input: { requestId: strin
     if (current && !background) { updateRun(current.id, { status: "cancelled", pending_json: null }); addMessage(cid, "event", { kind: "pending_dropped", runId: current.id }, current.id); }
     const attachments = (input.attachmentIds ?? []).filter((aid) => attachmentsOf(cid).some((a) => a.id === aid));
     const run = createRun({ conversationId: cid, userId: user.id, projectId: c.project_id, requestId: input.requestId });
-    addMessage(cid, "user", { text: input.text, attachments, ...(input.discussion ? { discussion: true } : {}) }, run.id);
+    addMessage(cid, "user", { text: input.text, attachments, ...(input.discussion ? { discussion: true } : {}), ...(input.mission?{mission:true}:{}) }, run.id);
     return { run, fresh: true };
   });
   if (!created.fresh) return created.run;
   if (authorizedBudget(cid) == null) { try { authorizeBudgetPct(user.id, c.project_id, cid, DEFAULT_BUDGET_PCT); } catch { /* budget non mesurable : accord demandé */ } }
   schedule(created.run);
   return getRun(created.run.id)!;
+}
+
+function initiativeKey(r:SynaRun){
+  return one<{signature:string}>("SELECT json_extract(content_json,'$.key') signature FROM syna_messages WHERE run_id=? AND conversation_id=? AND role='event' AND json_extract(content_json,'$.kind')='initiative_price' LIMIT 1",r.id,r.conversation_id)?.signature;
+}
+/** L’aperçu et le refus sont gratuits. La modification passe par la même carte que toutes les corrections du Studio. */
+export function respondInitiative(user:User,cid:string,key:string,preview:boolean){
+  return tx(()=>{
+    const c=conversationOf(cid);
+    if(!c?.project_id||c.user_id!==user.id)throw new HttpError(404,L("Conversation introuvable.","Conversation not found."));
+    requirePlan(user,c.project_id);
+    const latest=one<SynaRun>("SELECT * FROM syna_runs WHERE conversation_id=? ORDER BY created_at DESC,rowid DESC LIMIT 1",cid);
+    const selected=initiativeFor(cid,c.project_id,latest??null);
+    if(!selected||selected.card.key!==key||(preview&&!selected.edits))throw new HttpError(409,L("Cette suggestion a changé. Relis le fil.","Suggestion changed. Check the conversation."));
+    addMessage(cid,"event",{kind:"initiative_hidden",key});
+    if(!preview)return;
+    const r=createRun({conversationId:cid,projectId:c.project_id,userId:user.id,requestId:"suggestion:"+newId()});
+    const t=getTool("studio.apply")!;
+    const args=t.args.parse({edits:selected.edits});
+    const review=t.review!(toolContext(user,r),args);
+    addMessage(cid,"user",{text:L("Montre-moi la correction de prix proposée.","Show the suggested price correction."),attachments:[]},r.id);
+    addMessage(cid,"event",{kind:"initiative_price",key},r.id);
+    addMessage(cid,"assistant",{message:L("Vérifie le prix et le texte du brouillon avant de confirmer.","Review the draft and price before confirming."),actions:[],done:false},r.id);
+    storeConfirmation(r,{id:newId(),tool:t.name,args,stateHash:review.stateHash,items:review.items,reason:"sensitive",preview:review.preview,createdAt:Date.now()});
+  });
+}
+
+/** Réponse liée explicitement au même objectif. Aucune reprise en envoyant une simple discussion. */
+export function resumeMission(user:User,cid:string,input:{runId:string;answer?:string;attachmentIds?:string[];step:number}) {
+  return tx(()=>{
+    const r=getRun(input.runId);
+    const owner=conversationOf(cid);
+    if(!r||r.user_id!==user.id||r.conversation_id!==cid||!r.project_id||owner?.user_id!==user.id||owner.project_id!==r.project_id)throw new HttpError(404,L("Mission introuvable.","Mission not found."));
+    requirePlan(user,r.project_id);
+    const latest=one("SELECT id FROM syna_runs WHERE conversation_id=? ORDER BY created_at DESC,rowid DESC LIMIT 1",cid);
+    const current=activeRun(cid);
+    if(latest?.id!==r.id||r.step!==input.step||(current&&current.id!==r.id)||!missionView(r)?.resumable)
+      throw new HttpError(409,L("Cette mission a changé. Relis le fil.","This mission changed. Check the conversation."));
+    if(r.status==="waiting_confirmation"){
+      if(pendingOf(r)?.tool!=="budget.raise"||budgetState(user.id,r.project_id,cid).remainingMicro<=0)
+        throw new HttpError(409,L("Relève d’abord le budget des réponses.","Raise your reply budget first."));
+      updateRun(r.id,{pending_json:null});
+    }
+    const attachments=(input.attachmentIds??[]).filter(a=>attachmentsOf(cid).some(f=>f.id===a));
+    const text=input.answer?.trim()||L("Reprends la mission là où tu t’es arrêtée.","Resume this mission from the last checkpoint.");
+    addMessage(cid,"user",{text,attachments,resume:true,atStep:r.step},r.id);
+    schedule(r);
+    return getRun(r.id)!;
+  });
+}
+function pauseMission(r:SynaRun,note:string,question?:StepOutput["question"]){
+ return tx(()=>{
+   if(getRun(r.id)?.status==="cancelled")return {runId:r.id,cancelled:true};
+   interrupt(r,note);
+   addMessage(r.conversation_id,"assistant",{message:note,question,actions:[],done:false},r.id);
+   updateRun(r.id,{status:"waiting_user",pending_json:null});
+   return {runId:r.id,waiting:"user"};
+ });
 }
 
 /**
@@ -163,7 +226,7 @@ function schedule(r: SynaRun, waitFor: string[] = [], delayMs = 0) {
 
 const ACTIVE_JOB = ["queued", "running", "paused"];
 /** Une AUTRE demande du même fil est-elle en train de s'exécuter (réponse de SINA à un message envoyé pendant une création) ? */
-const otherRunBusy = (r: SynaRun) => !!one("SELECT 1 FROM syna_runs WHERE conversation_id=? AND id<>? AND status IN ('queued','running')", r.conversation_id, r.id);
+const otherRunBusy = (r: SynaRun) => !!one("SELECT 1 FROM syna_runs WHERE conversation_id=? AND id<>? AND status IN ('queued','running','waiting_confirmation')", r.conversation_id, r.id);
 /** Une création lancée par une autre demande du fil tourne-t-elle encore en arrière-plan ? */
 const backgroundCreation = (r: SynaRun) => !!one("SELECT 1 FROM syna_runs WHERE conversation_id=? AND id<>? AND status='waiting_jobs'", r.conversation_id, r.id);
 /**
@@ -236,7 +299,7 @@ export async function runAgentJob(ctx: JobContext, deps: AgentDeps = {}) {
 
 export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {}) {
   let r = getRun(runId);
-  if (!r || ["done", "failed", "cancelled", "waiting_confirmation"].includes(r.status)) return { runId, skipped: true };
+  if (!r || ["done", "failed", "cancelled", "waiting_confirmation", "waiting_user"].includes(r.status) || (r.job_id && r.job_id !== jobId)) return { runId, skipped: true };
   // Toute erreur, même avant la première étape (droits, forfait), clôt la demande et s'affiche dans le fil :
   // jamais une demande « en attente » pour toujours.
   let user: User, tctx: ReturnType<typeof toolContext>;
@@ -274,6 +337,7 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
     // 1. Résultats des créations natives attendues (images, vidéos, thème…).
     const waited = json<string[]>(r.waiting_jobs, []);
     if (waited.length && !(await waitForJobs(waited))) { schedule(r, waited, 10_000); return { runId, waiting: waited }; }
+    if (waited.length && getRun(r.id)?.status==="cancelled")return {runId,cancelled:true};
     // La création est finie, mais SINA répond en ce moment à un message du client : elle présente le résultat juste après.
     if (waited.length && otherRunBusy(r)) { schedule(r, waited, 4000); return { runId, waiting: waited }; }
     // Une tâche s'est arrêtée avant de dépasser le double de ce qui avait été annoncé : SINA ne dépasse jamais en silence.
@@ -327,22 +391,49 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
         try { current = pending.stateHash === t.confirmationState(tctx,pending.args); }
         catch { current = false; } // Cible supprimée, verrouillée ou sortie du périmètre depuis la carte.
       }
+      const approvedMission=missionOf(r);
+      if(approvedMission&&(approvedMission.invalid||approvedMission.stale||!approvedMission.steps.some(s=>s.tool===pending.tool&&s.status==="ready")||!toolVisible(pending.tool,toolScope(r))))current=false;
       if (!current) addMessage(r.conversation_id,"tool",{key:"pending:"+pending.id,tool:pending.tool,ok:false,summary:L("Cette information a changé depuis ta demande. Relis la fiche avant de confirmer à nouveau.", "The record changed. Review it before confirming again.")},r.id);
       const out = !current ? null : await avecLaDepenseAnnoncee(pending.reason === "cost" ? pending.costProbableMicro : null, () => execute(t, pending.args, { ...tctx, approvedState: pending.stateHash }, `pending:${pending.id}`, rApprouve));
       if (getRun(r.id)?.status === "cancelled") return {runId,cancelled:true};
       if (!t.review || !out?.ok) updateRun(r.id, { pending_json: null });
       if (out?.jobs?.length) return suspend(r, out.jobs);
     } else if (pending?.declined) updateRun(r.id, { pending_json: null });
+    if(initiativeKey(r)){
+      const changed=one("SELECT 1 FROM syna_changes WHERE run_id=? AND conversation_id=? AND tool='studio.apply' AND verified=1",r.id,r.conversation_id);
+      const message=changed?L("Le tarif a été corrigé et vérifié dans le brouillon. Rien n’a été publié.","The draft price was corrected and verified. Nothing was published."):
+        pending?.declined?L("J’ai laissé le brouillon tel quel.","I left the draft unchanged."):L("Je n’ai rien modifié. Vérifie le tarif actuel et le brouillon avant de réessayer.","Nothing changed. Check the current price and draft before retrying.");
+      addMessage(r.conversation_id,"assistant",{message,actions:[],done:true},r.id);
+      updateRun(r.id,{status:"done",pending_json:null});
+      return {runId,steps:r.step};
+    }
     // Le client a cliqué sur une partie de son site : le Studio lit lui-même la section (gratuit) avant la première
     // réflexion, comme si SINA l'avait demandée (audit de la conversation, 22 novembre 2026 : une réflexion de moins).
     const discussion = discussionSeule(r);
     if (!discussion && r.step === 0) await prelireLaSection(r, tctx);
 
+    const initialStep=r.step;
     // 3. Étapes du modèle.
     for (;;) {
       r = getRun(runId)!;
       if (r.status === "cancelled") return { runId, cancelled: true };
-      if (r.step >= MAX_STEPS) {
+      let mission=missionOf(r);
+      if(mission){
+        if(mission.invalid||mission.stale)return pauseMission(r,mission.invalid?mission.pause!:L("Un nouveau message est arrivé pendant la création. J’ai interrompu la suite pour tenir compte de tes nouvelles consignes.","A newer message arrived during creation. I paused the remaining work."));
+        if(mission.pendingJobs.length)return suspend(r,mission.pendingJobs);
+        if(mission.plan&&!mission.finished&&!mission.steps.some(s=>s.status==="ready"))return pauseMission(r,blockedText(mission));
+        if(mission.attempts>=2||r.step-mission.lastProgress>=6||r.step-mission.started>=72){
+          if(mission.finished){
+            addMessage(r.conversation_id,"assistant",{message:safeSummary(mission),actions:[],done:true},r.id);
+            updateRun(r.id,{status:"done"});return {runId,steps:r.step};
+          }
+          return pauseMission(r,L("Je mets la mission en pause pour éviter de dépenser ton budget sans avancer. Les résultats vérifiés restent disponibles.","I paused to protect your budget. Verified work is kept."));
+        }
+        // Un nouveau worker reprend une longue demande, avec le même journal et les mêmes budgets.
+        if(r.step>0 && r.step%MAX_STEPS===0 && r.step!==initialStep){
+          schedule(r);return {runId,continued:true};
+        }
+      }else if (r.step >= MAX_STEPS) {
         addMessage(r.conversation_id, "assistant", { message: L(`J'ai enchaîné ${MAX_STEPS} étapes pour cette demande. Dis-moi si je continue.`, `I chained ${MAX_STEPS} steps for this request. Tell me if I should continue.`), actions: [], done: true }, r.id);
         updateRun(r.id, { status: "done" });
         return { runId, steps: r.step };
@@ -361,6 +452,7 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
       if (getRun(runId)?.status === "cancelled") return { runId, cancelled: true };
       // Conserver l'intention initiale même si la relecture change la formulation.
       const intent = out.intent;
+      const proposedPlan=out.mission;
       // Le nettoyage gratuit d'abord (une question répétée à la fin, une élision) : il ne fait jamais payer de réécriture.
       out = withoutRepeatedQuestion({ ...out, message: fixElision(out.message), ...(out.question ? { question: { ...out.question, text: fixElision(out.question.text) } } : {}) });
       // Contrôle gratuit des règles du propriétaire (une question à la fois pendant « faire connaissance », jamais
@@ -403,10 +495,37 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
       if (getRun(runId)?.status === "cancelled") return { runId, cancelled: true };
       if (intent) out = { ...out, intent };
       if (!discussion && !permittedByIntent(ce, out)) {
+        if(mission)return pauseMission(ce,L("Je suspends la mission. Précise ce que tu souhaites appliquer.","I paused the mission. Tell me what you would like to apply."));
         out = { intent: out.intent, message: L("Je me limite à ta demande. Précise ce que tu souhaites appliquer si tu veux modifier le projet.", "I’ll stick to your request. Tell me what you want to apply to change the project."), actions: [], done: true };
       }
       if (discussion && out.actions.some((a) => !toolVisible(a.tool, toolScope(ce)))) {
         out = { message: L("Je n’ai rien modifié. On peut en discuter ici. Pour appliquer un changement, décoche « En discuter seulement » et précise ce que tu veux modifier.", "I changed nothing. To apply a change, turn off Discuss only and tell me what to edit."), actions: [], done: true };
+      }
+      if(discussion)delete out.mission;
+      else if(proposedPlan&&!out.mission)out.mission=proposedPlan;
+      if(!discussion&&(mission||out.mission)){
+        if(mission&&!mission.finished&&out.intent&&["discussion","exploration","preference","refus"].includes(out.intent)&&!out.question)
+          return pauseMission(r,out.message.trim()||L("J’ai mis la mission en pause.","I paused this mission."));
+        if(!mission?.plan&&out.mission){
+          const accepted=allowPlan(r,out,toolScope(r),backgroundCreation(r));
+          if(!accepted){
+            if(!mission)return pauseMission(r,L("Je ne peux pas exécuter ce plan avec les droits et les étapes disponibles. Précise ce que tu souhaites préparer.","I cannot run this plan with the available actions. Clarify what to prepare."));
+            retry(r,L("Ce plan ne respecte pas les outils ou les dépendances disponibles. Corrige-le.","Correct the tools and dependencies in this plan."));continue;
+          }
+          mission=missionOf(r);
+          if(mission?.plan&&!out.actions.length&&!out.question)continue;
+        }
+        if(mission){
+          if(mission.stale||mission.invalid)return pauseMission(r,L("Le contexte de la mission a changé.","The mission context has changed."));
+          if(mission.finished){out={message:out.actions.length||!out.message.trim()||out.question?safeSummary(mission):out.message,actions:[],done:true};}
+          else if(mission.plan||!out.question||out.actions.length){
+            const issue=checkTurn(mission,out,toolScope(r));
+            if(issue){retry(r,issue);continue;}
+            if(out.actions.length)out={...out,message:"",done:false};
+          }
+          if(!out.actions.length&&out.question&&!mission.finished)interrupt(r,out.question.text);
+        }
+        delete out.mission;
       }
       addMessage(r.conversation_id, "assistant", { ...out, step, ...(relu ? { relu } : {}) }, r.id);
       pasDuStudio = false;
@@ -477,7 +596,7 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
           updateRun(r.id, { status: "waiting_user" });
           return { runId, waiting: "user" };
         }
-        if (res.jobs?.length) launched.push(...res.jobs);
+        if (res.jobs?.length) {launched.push(...res.jobs);if(mission)break;}
       }
       if (launched.length) return suspend(getRun(runId)!, launched);
       // Une question est déjà posée et ses actions ont réussi : SINA attend la réponse du client, au lieu de repartir
@@ -572,6 +691,9 @@ async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key: strin
           key !== "pending:" + card.id || !ctx.approvedState || ctx.approvedState !== card.stateHash ||
           current.project_id !== ctx.projectId || current.user_id !== ctx.user.id || current.conversation_id !== ctx.conversationId)
         throw new HttpError(409,L("Cette confirmation n’est plus valide.", "Approval no longer valid."));
+      const keyAtPreview=initiativeKey(current);
+      if(keyAtPreview&&candidate(current.project_id!,current.conversation_id)?.card.key!==keyAtPreview)
+        throw new HttpError(409,L("Le produit ou le tarif a changé. Relis le brouillon.","Product or price has changed. Check the draft."));
       const result = t.run(ctx,args);
       if (result instanceof Promise || !result.ok || !result.changes?.length || result.changes.some(c=>!c.verified))
         throw new HttpError(409,L("Impossible de vérifier l’ensemble. Tout est annulé.", "Could not verify the whole set. Changes rolled back."));
@@ -582,6 +704,21 @@ async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key: strin
       updateRun(r.id,{pending_json:null});
       return saved;
     });
+    // Pour ces écritures SQLite locales, un arrêt du worker ne doit jamais séparer l'effet de sa preuve.
+    if(["posts.draft","files.folder","video.montage","calendar.plan"].includes(t.name)&&missionOf(r))return tx(()=>{
+      const latest=getRun(r.id);
+      if(!latest||latest.status!=="running"||latest.job_id!==r.job_id)
+        throw new HttpError(409,L("Cette exécution s’est arrêtée.","Execution stopped."));
+      const previous=one<{content_json:string}>("SELECT content_json FROM syna_messages WHERE run_id=? AND role='tool' AND json_extract(content_json,'$.key')=? LIMIT 1",r.id,key);
+      if(previous)return json<ToolResult>(previous.content_json,{ok:false,summary:""});
+      const result=t.run(ctx,args);
+      if(result instanceof Promise)throw new Error("Async tool in a local transaction");
+      if(!result.ok||result.changes?.some(c=>!c.verified))
+        throw new HttpError(409,result.summary||L("Résultat non vérifié.","Unverified result."));
+      const saved=recordResult(t,args,key,r,result,false);
+      if(key.startsWith("pending:"))updateRun(r.id,{pending_json:null});
+      return saved;
+    });
     res = await t.run(ctx, args);
   } catch (e) {
     const msg = e instanceof HttpError || e instanceof Error ? e.message : String(e);
@@ -589,6 +726,9 @@ async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key: strin
     if (erreurTechniqueDeLIA(e)) { logError(`sina:outil:${t.name}`, e, { userId: r.user_id, projectId: r.project_id ?? undefined }); res = { ok: false, summary: pourLeClient(e) }; }
     else res = { ok: false, summary: L(PREFIXE_ECHEC_FR, PREFIXE_ECHEC_EN) + clip(msg, 600) };
   }
+  return recordResult(t,args,key,r,res,!!locked);
+}
+function recordResult(t:AgentTool,args:unknown,key:string,r:SynaRun,res:ToolResult,locked:boolean) {
   // Après une validation réussie et confirmée par le parcours relu, le Studio pose le verrou lui-même.
   if (!locked) { try { apresValidation(r.conversation_id, t.name, res); } catch { /* registre illisible : rien n'est verrouillé */ } }
   if (res.changes?.length) recordChanges(r.conversation_id, r.id, t.name, res.changes);
@@ -652,6 +792,9 @@ export async function askConfirmation(r: SynaRun, t: AgentTool, args: unknown, c
   const stateHash = review?.stateHash ?? t.confirmationState?.(ctx,args);
   const preview = review?.preview ?? await confirmationText(t, args, ctx, r.user_id, r.project_id, est);
   const p: PendingAction = { id: newId(), tool: t.name, args, ...(stateHash && {stateHash}), ...(review && {items:review.items}), reason, preview, costMaxMicro, ...(reason === "cost" && est && !est.studio ? { costProbableMicro: annonceDuDevis(est) } : {}), createdAt: Date.now() };
+  return storeConfirmation(r,p);
+}
+function storeConfirmation(r:SynaRun,p:PendingAction){
   return tx(() => {
     if (getRun(r.id)?.status === "cancelled") return {runId:r.id,cancelled:true};
     updateRun(r.id, { status: "waiting_confirmation", pending_json: JSON.stringify(p) });
@@ -708,9 +851,9 @@ function stopEssai(r: SynaRun) {
 }
 
 function askBudget(r: SynaRun) {
-  try { reportWithoutAi(r); } catch { /* le compte rendu sans IA ne bloque jamais la carte du budget */ }
+  try { if(!missionOf(r))reportWithoutAi(r); } catch { /* le compte rendu sans IA ne bloque jamais la carte du budget */ }
   const p: PendingAction = { id: newId(), tool: "budget.raise", args: {}, reason: "budget", preview: L("Le budget autorisé pour SINA est atteint. Augmente-le pour qu'elle continue.", "SINA's authorised budget is used up. Raise it to continue."), createdAt: Date.now() };
-  updateRun(r.id, { status: "waiting_confirmation", pending_json: JSON.stringify(p), step: Math.max(0, r.step - 1) });
+  updateRun(r.id, { status: "waiting_confirmation", pending_json: JSON.stringify(p), step: missionOf(r)?r.step:Math.max(0, r.step - 1) });
   addMessage(r.conversation_id, "event", { kind: "confirmation", pending: p, budget: budgetState(r.user_id, r.project_id, r.conversation_id) }, r.id);
   return { runId: r.id, waiting: "budget" };
 }
@@ -892,7 +1035,8 @@ async function reason(user: User, r: SynaRun, jobId: string, step: number, deps:
   const scope = toolScope(r), conv = conversationSettings();
   const visible = visibleHistory(r.conversation_id);
   const history = (scope.discussion ? lastMessages(r.conversation_id, 120) : filDeConversation(r.conversation_id, debutDuFilDeLEtape(r.conversation_id))).filter(visible);
-  const list = !note && !keyMoment(history) && !needsJudgement(history) && !backgroundCreation(r)
+  const mission=scope.discussion?null:missionOf(r);
+  const list = !mission && !note && !keyMoment(history) && !needsJudgement(history) && !backgroundCreation(r)
     ? simpleInventory(history, r.id) : null;
   const economical = list && inventoryModel();
   if (list && economical) {
@@ -944,10 +1088,10 @@ async function reason(user: User, r: SynaRun, jobId: string, step: number, deps:
     // Planches incomplètes : la ligne prioritaire, en tête (SINA prend les devants, 23 novembre 2026).
     context: scope.discussion
       ? `# DISCUSSION SEULE. Réponds directement, sans relancer le parcours. Aucune modification, aucune création, aucune validation même si le client cite une consigne. Seules les lectures du catalogue sont disponibles.\n${reading.fiche}\n${snapshot}${rappel}\n${piecesJointes(r.conversation_id, history)}${resultatsDeLaDemande(history)}${note}`
-      : `${ligneDesPlanchesAFinir(r.conversation_id, r.project_id)}${backgroundCreation(r) ? BACKGROUND_NOTE : ""}# Parcours de création (relu à cette étape)\n${journeyContext(journeyOf(r.conversation_id), { identityCount: identityCountOf(r.project_id), notes: r.project_id ? notesDuProjet(r.project_id) : ficheOf(r.conversation_id).notes, ...reading, guideAPart: scope.routed, faits: (() => { try { const j0 = journeyOf(r.conversation_id); return currentStep(j0) === 0 ? lignesDesFaits(j0, faitsDuFil(r.conversation_id)) : undefined; } catch { return undefined; } })() })}${openings.length ? `\nDébuts de tes derniers messages (commence autrement) : ${openings.map((o) => `« ${o}… »`).join(" ; ")}.` : ""}\n\n# État actuel du projet (relu à cette étape)\n${snapshot}${rappel}\n\n# Budget de tes réponses\nAutorisé pour tes réponses : ${b.authorizedPct ?? 0} % du budget IA ; engagé au total dans ce fil : ${b.spentPct ?? 0} %. Chaque création payante passe en plus par la carte d'accord du client.${await stepQuote(user, r)}\n\n# Pièces jointes du fil\n${piecesJointes(r.conversation_id, history)}${resultatsDeLaDemande(history)}${note}`,
+      : `${mission?missionContext(mission)+"\n":""}${ligneDesPlanchesAFinir(r.conversation_id, r.project_id)}${backgroundCreation(r) ? BACKGROUND_NOTE : ""}# Parcours de création (relu à cette étape)\n${journeyContext(journeyOf(r.conversation_id), { identityCount: identityCountOf(r.project_id), notes: r.project_id ? notesDuProjet(r.project_id) : ficheOf(r.conversation_id).notes, ...reading, guideAPart: scope.routed, faits: (() => { try { const j0 = journeyOf(r.conversation_id); return currentStep(j0) === 0 ? lignesDesFaits(j0, faitsDuFil(r.conversation_id)) : undefined; } catch { return undefined; } })() })}${openings.length ? `\nDébuts de tes derniers messages (commence autrement) : ${openings.map((o) => `« ${o}… »`).join(" ; ")}.` : ""}\n\n# État actuel du projet (relu à cette étape)\n${snapshot}${rappel}\n\n# Budget de tes réponses\nAutorisé pour tes réponses : ${b.authorizedPct ?? 0} % du budget IA ; engagé au total dans ce fil : ${b.spentPct ?? 0} %. Chaque création payante passe en plus par la carte d'accord du client.${await stepQuote(user, r)}\n\n# Pièces jointes du fil\n${piecesJointes(r.conversation_id, history)}${resultatsDeLaDemande(history)}${note}`,
     // Le fil, un bloc par message, mis en mémoire chez le fournisseur (promptHead) : au pas suivant, il est repris.
     history: filEnBlocs(history, history[0] ? messagesDuClientAvant(r.conversation_id, history[0].seq).filter(visible) : []),
-    prompt: `Étape ${step + 1} de cette demande. Réponds avec l'objet JSON {message, intent, actions, question, done}.`,
+    prompt: `Étape ${step + 1} de cette demande. Réponds avec l'objet JSON {message, intent, actions, question, done${!mission&&!scope.discussion?', mission si nécessaire':mission&&!mission.plan?', mission':''}}.`,
     images: images.length ? images : undefined,
     imagesEnMemoire: duParcours.length ? duParcours : undefined,
     maxTokens: 12000, maxOutputTokens: 16000, usageKey: `syna:${r.id}:${step}${cle}`, routing: { difficulty: "complex", prefer: { ...choix, effort: sinaModels().strong.effort } },
@@ -1140,15 +1284,20 @@ export function threadView(user: User, cid: string) {
   if (!c || c.user_id !== user.id) throw new HttpError(404, L("Conversation introuvable.", "Conversation not found."));
   // La demande montrée : celle que SINA exécute en ce moment ; sinon celle qui attend une création en arrière-plan ;
   // sinon la dernière. « background » : une création tourne, et le client peut quand même écrire.
-  const latest = one<SynaRun>("SELECT * FROM syna_runs WHERE conversation_id=? ORDER BY created_at DESC LIMIT 1", cid) ?? null;
+  const latest = one<SynaRun>("SELECT * FROM syna_runs WHERE conversation_id=? ORDER BY created_at DESC,rowid DESC LIMIT 1", cid) ?? null;
   const live = one<SynaRun>("SELECT * FROM syna_runs WHERE conversation_id=? AND status IN ('queued','running','waiting_confirmation') ORDER BY created_at DESC LIMIT 1", cid) ?? null;
   const waiting = one<SynaRun>("SELECT * FROM syna_runs WHERE conversation_id=? AND status='waiting_jobs' ORDER BY created_at DESC LIMIT 1", cid) ?? null;
   const r = live ?? waiting ?? latest;
+  let initiative;
+  if(!live&&!waiting)try{initiative=initiativeFor(cid,c.project_id,latest)?.card;}
+  catch(e){logError("sina:suggestion",e,{userId:user.id,projectId:c.project_id??undefined});}
   return {
+    initiative,
     conversationId: cid, projectId: c.project_id,
     messages: lastMessages(cid, 400),
     run: r ? { id: r.id, status: r.status, step: r.step, pending: pendingOf(r), error: r.error } : null,
     background: !!waiting && !live,
+    mission: r ? missionView(r) : null,
     budget: budgetState(user.id, c.project_id, cid),
     attachments: attachmentsOf(cid).map((a) => ({ id: a.id, kind: a.kind, name: a.name, analysis: a.analysis })),
     tools: allTools().length,
