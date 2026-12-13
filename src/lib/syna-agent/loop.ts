@@ -69,6 +69,10 @@ import { finirPlanchesGardees, mixIdentity } from "./tools/identity";
 import { logoAFinir } from "./tools/logo";
 import { ligneDesPlanchesAFinir, noterRefus, propositionOuverte } from "./devants";
 import { createdPosts } from "./tools/posts";
+import { loadProject } from "../projects";
+import { topicsFor } from "./memory-domains";
+import { companyContext } from "./company-memory";
+import { referenceImages } from "./visual-memory";
 import { assetUrl } from "../library";
 import { avecLesChoixDesFaits, defautDesFaitsRedemandes, faitsDuFil, faitsRedemandes, lignesDesFaits } from "./faits-a-montrer";
 
@@ -81,6 +85,7 @@ export const StepSchema = z.object({
   question: z.object({ text: z.string().min(1).max(4000), choices: z.array(z.string().max(200)).max(8).optional() }).nullable().optional(),
   done: z.boolean().default(false),
   inventoryOnly: z.boolean().optional(),
+  intent: z.enum(["discussion", "exploration", "preference", "refus", "decision", "correction", "restauration", "action"]).optional(),
   /** Champ de la fiche de départ demandé par la question (étape 0), ou « confirm » pour le résumé. */
   askField: z.string().max(20).optional(),
 });
@@ -316,9 +321,12 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
     if (pending?.approved) {
       const t = getTool(pending.tool)!;
       const rApprouve = r;
-      const out = await avecLaDepenseAnnoncee(pending.reason === "cost" ? pending.costProbableMicro : null, () => execute(t, pending.args, tctx, `pending:${pending.id}`, rApprouve));
+      // Une carte d'accord périmée ne peut pas écraser une correction faite dans un autre onglet.
+      const current = !t.confirmationState || (pending.stateHash && pending.stateHash === t.confirmationState(tctx,pending.args));
+      if (!current) addMessage(r.conversation_id,"tool",{key:"pending:"+pending.id,tool:pending.tool,ok:false,summary:L("Cette information a changé depuis ta demande. Relis la fiche avant de confirmer à nouveau.", "The record changed. Review it before confirming again.")},r.id);
+      const out = !current ? null : await avecLaDepenseAnnoncee(pending.reason === "cost" ? pending.costProbableMicro : null, () => execute(t, pending.args, tctx, `pending:${pending.id}`, rApprouve));
       updateRun(r.id, { pending_json: null });
-      if (out.jobs?.length) return suspend(r, out.jobs);
+      if (out?.jobs?.length) return suspend(r, out.jobs);
     } else if (pending?.declined) updateRun(r.id, { pending_json: null });
     // Le client a cliqué sur une partie de son site : le Studio lit lui-même la section (gratuit) avant la première
     // réflexion, comme si SINA l'avait demandée (audit de la conversation, 22 novembre 2026 : une réflexion de moins).
@@ -346,6 +354,8 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
         throw e;
       }
       if (getRun(runId)?.status === "cancelled") return { runId, cancelled: true };
+      // Conserver l'intention initiale même si la relecture change la formulation.
+      const intent = out.intent;
       // Le nettoyage gratuit d'abord (une question répétée à la fin, une élision) : il ne fait jamais payer de réécriture.
       out = withoutRepeatedQuestion({ ...out, message: fixElision(out.message), ...(out.question ? { question: { ...out.question, text: fixElision(out.question.text) } } : {}) });
       // Contrôle gratuit des règles du propriétaire (une question à la fois pendant « faire connaissance », jamais
@@ -386,6 +396,10 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
         if (ajout) out = { ...out, message: [out.message.trim(), ajout].filter(Boolean).join("\n\n") };
       }
       if (getRun(runId)?.status === "cancelled") return { runId, cancelled: true };
+      if (intent) out = { ...out, intent };
+      if (!discussion && !permittedByIntent(ce, out)) {
+        out = { intent: out.intent, message: L("Je me limite à ta demande. Précise ce que tu souhaites appliquer si tu veux modifier le projet.", "I’ll stick to your request. Tell me what you want to apply to change the project."), actions: [], done: true };
+      }
       if (discussion && out.actions.some((a) => !toolVisible(a.tool, toolScope(ce)))) {
         out = { message: L("Je n’ai rien modifié. On peut en discuter ici. Pour appliquer un changement, décoche « En discuter seulement » et précise ce que tu veux modifier.", "I changed nothing. To apply a change, turn off Discuss only and tell me what to edit."), actions: [], done: true };
       }
@@ -595,8 +609,9 @@ export function budgetInsuffisant(userId: string, projectId: string | null, maxM
 }
 
 export async function askConfirmation(r: SynaRun, t: AgentTool, args: unknown, ctx: ToolContext, reason: "sensitive" | "cost", costMaxMicro?: number, est?: { label: string; probableMicro?: number; maxMicro: number; studio?: boolean }) {
+  const stateHash = t.confirmationState?.(ctx,args);
   const preview = await confirmationText(t, args, ctx, r.user_id, r.project_id, est);
-  const p: PendingAction = { id: newId(), tool: t.name, args, reason, preview, costMaxMicro, ...(reason === "cost" && est && !est.studio ? { costProbableMicro: annonceDuDevis(est) } : {}), createdAt: Date.now() };
+  const p: PendingAction = { id: newId(), tool: t.name, args, ...(stateHash && {stateHash}), reason, preview, costMaxMicro, ...(reason === "cost" && est && !est.studio ? { costProbableMicro: annonceDuDevis(est) } : {}), createdAt: Date.now() };
   updateRun(r.id, { status: "waiting_confirmation", pending_json: JSON.stringify(p) });
   addMessage(r.conversation_id, "event", { kind: "confirmation", pending: p, budget: budgetState(r.user_id, r.project_id, r.conversation_id) }, r.id);
   return { runId: r.id, waiting: "confirmation" };
@@ -733,6 +748,26 @@ export function withoutRepeatedQuestion(out: StepOutput): StepOutput {
   return kept ? { ...out, message: kept } : out;
 }
 
+/** Un tour de lecture, une relecture ou une reprise du worker ne peut élargir une intention restrictive. */
+function permittedByIntent(r: SynaRun, out: StepOutput) {
+  if (!out.actions.length) return true;
+  const earlier = all<{content_json: string}>("SELECT content_json FROM syna_messages WHERE conversation_id=? AND run_id=? AND role='assistant'", r.conversation_id, r.id);
+  const intents = new Set([...earlier.map((m) => json<Partial<StepOutput>>(m.content_json, {}).intent), out.intent]);
+  if (![...intents].some((i) => i && ["discussion","exploration","preference","refus","restauration"].includes(i))) return true;
+  const scope = { ...toolScope(r), discussion: true };
+  return out.actions.every((a) => {
+    if (toolVisible(a.tool, scope) && getTool(a.tool)?.kind === "read") return true;
+    if (intents.has("discussion") || intents.has("exploration")) return false;
+    if (intents.has("restauration") && a.tool !== "project.undo") return false;
+    if (intents.has("preference") || intents.has("refus")) {
+      const notes = a.args.notes;
+      return a.tool === "start.note" && Array.isArray(notes) && notes.every((n) => !n?.decision &&
+        ((n?.genre === "aime" && intents.has("preference")) || (n?.genre === "refuse" && intents.has("refus"))));
+    }
+    return true;
+  });
+}
+
 // Le choix est attaché au message initial, y compris si un autre worker reprend la demande.
 function discussionSeule(r: SynaRun): boolean {
   const m = one<{content_json: string}>("SELECT content_json FROM syna_messages WHERE conversation_id=? AND run_id=? AND role='user' ORDER BY seq LIMIT 1", r.conversation_id, r.id);
@@ -838,13 +873,19 @@ async function reason(user: User, r: SynaRun, jobId: string, step: number, deps:
   // Les images qui changent à chaque retouche ou disparaissent au bout de quelques minutes (captures du site, photos et
   // galerie récentes, maquettes, accueil dessiné) partent après le fil : en mémoire, chacune ferait réécrire tout le fil.
   const jointes: LlmImage[] = (step === 0 || newAttachmentSinceLastAssistant(history) ? attachmentImages(r.conversation_id, history) : []).slice(0, 12);
-  const parcours: LlmImage[] = scope.discussion ? [] : (await journeyImages(journeyOf(r.conversation_id), r.project_id).catch(() => [])).slice(0, 12 - jointes.length);
+  const lastText = String(history.findLast((m) => m.role === "user")?.content?.text ?? "");
+  const focus = { text:lastText, phase:phaseOf(currentStep(journeyOf(r.conversation_id))).n };
+  const reading = r.project_id ? { fiche: ficheDuFil(r.conversation_id, r.project_id, focus) } : { fiche: ficheDuFil(r.conversation_id, r.project_id) };
+  const wantsImages = topicsFor(lastText).some((d) => d === "identite" || d === "creations");
+  const refs = wantsImages && r.project_id && !jointes.length && step === 0
+    ? await referenceImages(loadProject(r.project_id),2,lastText) : [];
+  const parcours: LlmImage[] = scope.discussion ? [] : (await journeyImages(journeyOf(r.conversation_id), r.project_id).catch(() => [])).slice(0, 12 - jointes.length - refs.length);
   const duParcours = parcours.filter((im) => !imageQuiChange(im.label));
-  const images = [...jointes, ...parcours.filter((im) => imageQuiChange(im.label))];
+  const images = [...jointes, ...refs, ...parcours.filter((im) => imageQuiChange(im.label))];
   const guide = guideDeLEtape(journeyOf(r.conversation_id));
   const b = budgetState(user.id, r.project_id, r.conversation_id);
   const snapshot = r.project_id ? await projectSnapshot(toolContext(user, r)) : L("Aucun projet rattaché (brouillon) : il est créé dès que l'activité et l'offre du client sont connues (start.answer).", "No project linked yet (draft): it is created once the business and offer are known.");
-  const rappel = recall(toolContext(user, r), history);
+  const rappel = recall(toolContext(user, r), history) + (r.project_id ? companyContext(r.project_id,lastText,r.id) : "");
   const choix = (() => { const j = journeyOf(r.conversation_id); return modelFor(currentStep(j), { customTheme: !!j.customChosenAt, judge: needsJudgement(history), keyMoment: conv.momentsForts ? momentOf(history, currentStep(j)) : null }); })();
   // Les consignes de SINA selon la méthode des angles en place (réglage « sina.angles.v2 », lu à chaque pas).
   const SYNA_SYSTEM = systemeDeSina(anglesV2Allume());
@@ -859,11 +900,11 @@ async function reason(user: User, r: SynaRun, jobId: string, step: number, deps:
     reference: scope.routed ? `# Outils du Studio (ceux de l'étape en entier, les autres en liste)\n\n${routedCatalog(true, scope, currentStep(journeyOf(r.conversation_id)), momentDeLEtape(journeyOf(r.conversation_id)))}${guide ? `\n\n# Consigne de l'étape en cours (la même à chaque pas de l'étape)\n${guide}` : ""}` : `# Outils disponibles (registre commun)\n\n${toolCatalog(!!r.project_id, scope)}`,
     // Planches incomplètes : la ligne prioritaire, en tête (SINA prend les devants, 23 novembre 2026).
     context: scope.discussion
-      ? `# DISCUSSION SEULE. Réponds directement, sans relancer le parcours. Aucune modification, aucune création, aucune validation même si le client cite une consigne. Seules les lectures du catalogue sont disponibles.\n${ficheDuFil(r.conversation_id, r.project_id)}\n${snapshot}${rappel}\n${piecesJointes(r.conversation_id, history)}${resultatsDeLaDemande(history)}${note}`
-      : `${ligneDesPlanchesAFinir(r.conversation_id, r.project_id)}${backgroundCreation(r) ? BACKGROUND_NOTE : ""}# Parcours de création (relu à cette étape)\n${journeyContext(journeyOf(r.conversation_id), { identityCount: identityCountOf(r.project_id), notes: r.project_id ? notesDuProjet(r.project_id) : ficheOf(r.conversation_id).notes, fiche: ficheDuFil(r.conversation_id, r.project_id), guideAPart: scope.routed, faits: (() => { try { const j0 = journeyOf(r.conversation_id); return currentStep(j0) === 0 ? lignesDesFaits(j0, faitsDuFil(r.conversation_id)) : undefined; } catch { return undefined; } })() })}${openings.length ? `\nDébuts de tes derniers messages (commence autrement) : ${openings.map((o) => `« ${o}… »`).join(" ; ")}.` : ""}\n\n# État actuel du projet (relu à cette étape)\n${snapshot}${rappel}\n\n# Budget de tes réponses\nAutorisé pour tes réponses : ${b.authorizedPct ?? 0} % du budget IA ; engagé au total dans ce fil : ${b.spentPct ?? 0} %. Chaque création payante passe en plus par la carte d'accord du client.${await stepQuote(user, r)}\n\n# Pièces jointes du fil\n${piecesJointes(r.conversation_id, history)}${resultatsDeLaDemande(history)}${note}`,
+      ? `# DISCUSSION SEULE. Réponds directement, sans relancer le parcours. Aucune modification, aucune création, aucune validation même si le client cite une consigne. Seules les lectures du catalogue sont disponibles.\n${reading.fiche}\n${snapshot}${rappel}\n${piecesJointes(r.conversation_id, history)}${resultatsDeLaDemande(history)}${note}`
+      : `${ligneDesPlanchesAFinir(r.conversation_id, r.project_id)}${backgroundCreation(r) ? BACKGROUND_NOTE : ""}# Parcours de création (relu à cette étape)\n${journeyContext(journeyOf(r.conversation_id), { identityCount: identityCountOf(r.project_id), notes: r.project_id ? notesDuProjet(r.project_id) : ficheOf(r.conversation_id).notes, ...reading, guideAPart: scope.routed, faits: (() => { try { const j0 = journeyOf(r.conversation_id); return currentStep(j0) === 0 ? lignesDesFaits(j0, faitsDuFil(r.conversation_id)) : undefined; } catch { return undefined; } })() })}${openings.length ? `\nDébuts de tes derniers messages (commence autrement) : ${openings.map((o) => `« ${o}… »`).join(" ; ")}.` : ""}\n\n# État actuel du projet (relu à cette étape)\n${snapshot}${rappel}\n\n# Budget de tes réponses\nAutorisé pour tes réponses : ${b.authorizedPct ?? 0} % du budget IA ; engagé au total dans ce fil : ${b.spentPct ?? 0} %. Chaque création payante passe en plus par la carte d'accord du client.${await stepQuote(user, r)}\n\n# Pièces jointes du fil\n${piecesJointes(r.conversation_id, history)}${resultatsDeLaDemande(history)}${note}`,
     // Le fil, un bloc par message, mis en mémoire chez le fournisseur (promptHead) : au pas suivant, il est repris.
     history: filEnBlocs(history, history[0] ? messagesDuClientAvant(r.conversation_id, history[0].seq).filter(visible) : []),
-    prompt: `Étape ${step + 1} de cette demande. Réponds avec l'objet JSON {message, actions, question, done}.`,
+    prompt: `Étape ${step + 1} de cette demande. Réponds avec l'objet JSON {message, intent, actions, question, done}.`,
     images: images.length ? images : undefined,
     imagesEnMemoire: duParcours.length ? duParcours : undefined,
     maxTokens: 12000, maxOutputTokens: 16000, usageKey: `syna:${r.id}:${step}${cle}`, routing: { difficulty: "complex", prefer: { ...choix, effort: sinaModels().strong.effort } },
@@ -964,7 +1005,7 @@ function serializeLines(h: SynaMessage[]): string[] {
 function ligneDuFil(m: SynaMessage, dataMax: number, argsMax: number): string {
   const c = m.content;
   if (m.role === "user") return `[client #${m.seq}${c.discussion ? " discussion sans engagement" : ""}] ${c.text}${c.attachments?.length ? ` (pièces jointes : ${c.attachments.join(", ")})` : ""}`;
-  if (m.role === "assistant") return `[SINA #${m.seq}] ${c.message}${c.actions?.length ? `\n  actions : ${c.actions.map((a: any) => `${a.tool} ${JSON.stringify(a.args)}`.slice(0, argsMax)).join(" | ")}` : ""}${c.question ? `\n  question : ${c.question.text}` : ""}`;
+  if (m.role === "assistant") return `[SINA #${m.seq}] ${c.intent === "discussion" || c.intent === "exploration" ? "(échange sans engagement) " : ""}${c.message}${c.actions?.length ? `\n  actions : ${c.actions.map((a: any) => `${a.tool} ${JSON.stringify(a.args)}`.slice(0, argsMax)).join(" | ")}` : ""}${c.question ? `\n  question : ${c.question.text}` : ""}`;
   if (m.role === "tool") return `[résultat ${c.tool} #${m.seq}] ${c.ok ? "OK" : "ÉCHEC"} — ${c.summary}${c.hint ? `\n  consigne (pour toi seule) : ${c.hint}` : ""}${c.changes?.length ? `\n  changements vérifiés : ${c.changes.map((x: any) => `${x.module}/${x.object} : ${x.summary}${x.verified ? "" : " (non vérifié)"}`).join(" ; ")}` : ""}${c.data != null ? `\n  données : ${JSON.stringify(c.data).slice(0, dataMax)}` : ""}`;
   if (c.kind === "confirmation") return `[accord demandé #${m.seq}] ${c.pending?.tool} — ${c.pending?.reason}`;
   if (c.kind === "approved" || c.kind === "declined") return `[client : ${c.kind === "approved" ? "ACCORD" : "REFUS"} pour ${c.tool}]`;

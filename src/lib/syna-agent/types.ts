@@ -62,6 +62,8 @@ export type AgentTool<A = any> = {
   needsProject?: boolean;
   /** Coût maximal d'un outil payant, AVANT exécution (devis natif). */
   estimate?: (ctx: ToolContext, args: A) => Promise<CostEstimate> | CostEstimate;
+  /** Empreinte de la cible à la présentation d'une carte. Comparée avant de la valider. */
+  confirmationState?: (ctx: ToolContext, args: A) => string;
   /** Aperçu lisible d'une action à confirmer (ce qui va changer). */
   preview?: (ctx: ToolContext, args: A) => Promise<string> | string;
   run: (ctx: ToolContext, args: A) => Promise<ToolResult> | ToolResult;

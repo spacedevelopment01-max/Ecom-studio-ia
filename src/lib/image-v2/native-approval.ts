@@ -47,7 +47,7 @@ async function inputFor(userId:string,pid:string,request:NativeImageRequest){
  if(placement&&placement.request.kind!=='image')throw new HttpError(400,'Utilisez le parcours vidéo pour cet emplacement.');
  const intent=request.kind?{kind:request.kind,support:request.support}:visualIntent(request.text??'',p.business);
  const kind=placement?(placement.request.role==='packshot'?'packshot':placement.request.role==='detail'?'product_image':p.business==='services'?'trade_photo':'usage_scene'):intent.kind;
- const support=request.support??intent.support??'site',refs=placement?placement.request.referenceAssetIds:PRODUCT_KINDS.includes(kind)&&p.business==='products'?productReferences(pid):[];
+ const support=request.support??intent.support??'site',refs=placement?placement.request.referenceAssetIds:PRODUCT_KINDS.includes(kind)&&p.business==='products'?productReferences(pid,request.topic??request.text??""):[];
  const pins=refs.map(aid=>{const a=getAsset(aid);if(!a)throw new HttpError(409,'La référence manque.');return pinImageAsset(userId,pid,aid,a.version);}),count=request.count??1;
  const requests:ImageRequestV2[]=Array.from({length:count},(_,index)=>({kind,support,aspect:request.aspect??defaultAspect(support,kind),topic:request.topic??(request.kind?null:request.text??null),count:1,variant:count>1?index:null,references:refs,noStock:true,allowGenerate:true,attemptLimit:1,allowDirectionChange:false,singleReviewCall:true,...(placement?{instructions:placement.request.request,peopleAllowed:false,slot:`theme:${placement.request.role}:${placement.plan.contextHash}:${placement.request.key}`,themePlacement:request.themePlacement}:{})}));
  assertJobEntitlements('image.v2',pid,{request:requests[0]});

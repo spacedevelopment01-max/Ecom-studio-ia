@@ -5,6 +5,7 @@
  * Elle garde : marque et logo autorisés, références produit et reconstructions, palette et typographies, préférences
  * (style, animation), médias utilisés et leur provenance, choix validés, corrections demandées, concepts déjà faits.
  */
+import { orderReferences } from "../syna-agent/visual-memory";
 import { all, id, now, run } from "../db";
 import type { Project } from "../projects";
 import type { PaletteFamily } from "./creative-guide";
@@ -67,7 +68,8 @@ export function productReferences(projectId: string): { assetId: string; reconst
   const rebuilt = rows.filter((r) => r.role === "original" && meta(r.meta).reconstructed && r.status === "ready").map((r) => ({ assetId: r.id, reconstructed: true }));
   const cut = rows.filter((r) => r.role === "cutout" && r.status !== "review").map((r) => ({ assetId: r.id, reconstructed: !!meta(r.meta).fromReconstruction }));
   const own = rows.filter((r) => r.role === "original" && r.origin === "upload").map((r) => ({ assetId: r.id, reconstructed: false }));
-  return [...rebuilt, ...cut, ...own];
+  const eligible = [...rebuilt, ...cut, ...own];
+  return orderReferences(projectId, eligible.map((a) => a.assetId), "").map((id) => eligible.find((a) => a.assetId === id)!);
 }
 
 function put(projectId: string, key: string, value: string, source: "user" | "engine", replace: boolean) {

@@ -347,7 +347,8 @@ describe("SINA agent — un fil, des outils natifs, des changements vérifiés",
     decidePending(s.user, s.cid, { pendingId: JSON.parse(asked.pending_json!).id, approve: true });
     await fr(() => runAgent(asked.id, getRun(asked.id)!.job_id!, { reason: async () => ({ message: "Voici les deux maquettes.", actions: [], done: true }) }));
     const done = getRun(asked.id)!;
-    const toolMsgs = all<any>("SELECT content_json FROM syna_messages WHERE conversation_id=? AND role='tool'", s.cid).map((r) => JSON.parse(r.content_json)).filter((c) => c.tool === "site.mockup_images");
+    // Le premier refus et la génération validée ont des identifiants aléatoires. Lire la réponse du tour approuvé.
+    const toolMsgs = all<any>("SELECT content_json FROM syna_messages WHERE conversation_id=? AND run_id=? AND role='tool' ORDER BY seq", s.cid, asked.id).map((r) => JSON.parse(r.content_json)).filter((c) => c.tool === "site.mockup_images");
     expect(toolMsgs.at(-1).ok).toBe(true);
     expect(done.status).toBe("done");
     expect(mockupCalls.n).toBe(2);

@@ -22,7 +22,10 @@ import {
 import { short } from "./common";
 import { companyFromText, saveCompany } from "../activity";
 import { addWordingRule, loadWordingRules } from "../../client-wording";
-import { GENRES, PORTEES, addNotes, ficheOf, type Genre, type Portee } from "../fiche";
+import { stableHash } from "../../brain/hash";
+import { DOMAINS } from "../memory-domains";
+import { getRun, pendingOf } from "../store";
+import { GENRES, PORTEES, addNotes, ficheOf, notesDuProjet, type NoteInput } from "../fiche";
 import {
   CHOIX_DES_FAITS, DIT_NE_MONTRE_PAS, DIT_NE_SAIT_PAS, ETATS_DU_FAIT, SUJET_MAX, enregistrerLesFaits, faitsAAborder, faitsDuFil, libelleDuSujet, lignesDesFaits,
   nomsDonnes, plat, sujetsDuParcours, type EtatDuFait, type FaitAMontrer,
@@ -157,12 +160,37 @@ const answerTool: AgentTool<any> = {
   },
 };
 
-const noteTool: AgentTool<any> = {
+const noteArgs = z.object({ notes: z.array(z.object({
+  sujet: z.string().trim().min(2).max(80), value: z.string().trim().min(2).max(2000),
+  genre: z.enum(GENRES).default("fait"), portee: z.enum(PORTEES).default("tout"),
+  domaine: z.enum(DOMAINS).optional(), decision: z.boolean().optional(),
+}).strict().refine((n) => !n.decision || n.genre === "fait")).min(1).max(8) }).strict();
+function confirmNote(a: { notes: NoteInput[] }, ctx: ToolContext) {
+  if (a.notes.some((n) => n.decision)) return true;
+  const previous = ctx.projectId ? notesDuProjet(ctx.projectId) : ficheOf(ctx.conversationId).notes;
+  return previous.some((old) => old.decision && a.notes.some((n) => n.sujet.trim().toLowerCase() === old.sujet.toLowerCase()));
+}
+const noteTool: AgentTool<z.infer<typeof noteArgs>> = {
   name: "start.note", module: "parcours", kind: "write",
-  description: "Note dans la fiche, à toute étape, ce que le client vient de dire hors des sujets de départ : un fait (histoire, concurrents, réseaux, fabrication, déroulé d'une prestation, diplômes ou garanties, horaires, preuves, attentes des prochains mois…), ce qu'il aime ou ce qu'il refuse. sujet : quelques mots (le même sujet remplace la note précédente : il a changé d'avis) ; value : ses mots exacts, rien d'ajouté ni reformulé ; genre : « fait », « aime » ou « refuse » ; portee : « tout », « marque », « logo », « images », « site », « publications » ou « publicites » (en cas de doute : « tout »). Refusé s'il ne l'a pas dit dans son dernier message. Sa fiche est relue en entier avant chaque création. Gratuit, utilisable avant la création du projet.",
-  args: z.object({ notes: z.array(z.object({ sujet: z.string().min(2).max(80), value: z.string().min(2).max(2000), genre: z.enum(GENRES).default("fait"), portee: z.enum(PORTEES).default("tout") })).min(1).max(8) }).strict(),
-  run: (ctx, a: { notes: { sujet: string; value: string; genre: Genre; portee: Portee }[] }) => {
+  description: "Fiche du client. Décision explicite hors des choix natifs : decision=true avec accord. Sujet court (le même sujet remplace la note précédente) ; value : ses mots exacts, rien d'ajouté ni reformulé ; genre : « fait », « aime » ou « refuse » ; portee : « tout », « marque », « logo », « images », « site », « publications » ou « publicites » (en cas de doute : « tout »). Refusé s'il ne l'a pas dit dans son dernier message. Sa fiche est relue en entier avant chaque création. Gratuit, utilisable avant la création du projet.",
+  args: noteArgs, sensitive: confirmNote,
+  confirmationState(ctx,a) {
+    const notes = ctx.projectId ? notesDuProjet(ctx.projectId) : ficheOf(ctx.conversationId).notes;
+    const subjects = new Set(a.notes.map((n) => n.sujet.toLowerCase()));
+    return stableHash("sina-notes",notes.filter((n) => subjects.has(n.sujet.toLowerCase())));
+  },
+  preview: (_ctx, a) => L("Confirmer dans ta fiche uniquement ? ", "Confirm these notes only? ") + a.notes.map((n) => n.sujet + " — " + n.value).join("\n"),
+  run: (ctx, a) => {
     const heard = lastSaidText(ctx.conversationId);
+    if (confirmNote(a, ctx)) {
+      const r = getRun(ctx.runId);
+      const pending = r && pendingOf(r);
+      if (!r || r.user_id !== ctx.user.id || r.conversation_id !== ctx.conversationId || !pending || pending.tool !== "start.note"
+          || !("approved" in pending && pending.approved) || JSON.stringify(pending.args) !== JSON.stringify(a)
+          || a.notes.some((n) => n.decision && !heard?.includes(n.value))) {
+        return { ok: false, internal: true, summary: L("Il faut les mots exacts et l’accord du client.", "Exact words and approval required.") };
+      }
+    }
     const numbers = (s: string) => s.match(/\d+(?:[.,]\d+)?/g)?.map((x) => x.replace(",", ".")) ?? [];
     const given = new Set(numbers(heard ?? ""));
     const refused = unsaid(ctx.conversationId, a.notes);

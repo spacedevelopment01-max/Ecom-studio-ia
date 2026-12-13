@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { cx } from "../ui";
 import { useT } from "../i18n";
+import { DOMAINS, DOMAIN_LABELS, domainOf, type Domain } from "@/lib/syna-agent/memory-domains";
 import { ProjectConstellation } from "./project-constellation";
 import { stepLabel } from "./journey-labels";
 import type { DashboardData, DashboardStep } from "@/lib/syna-agent/dashboard";
@@ -118,7 +119,7 @@ function Fiche({ data, open }: { data: DashboardData; open: boolean }) {
             <p className="text-xs font-medium text-ink-2">{g.title}</p>
             <dl className="mt-1 divide-y divide-line">
               {notes.filter((x) => x.genre === g.genre).map((x) => (
-                <Line key={x.sujet} projectId={data.projectId} label={x.sujet} tag={x.porteeLabel} value={x.value} corrected={!!x.corrigeLe} edit={{ type: "note", sujet: x.sujet, value: x.value }} note />
+                <Line key={x.sujet} projectId={data.projectId} label={x.sujet} tag={[x.porteeLabel,t(...DOMAIN_LABELS[domainOf(x)]),x.decision && t("Décision confirmée","Confirmed decision")].filter(Boolean).join(" · ")} value={x.value} corrected={!!x.corrigeLe} edit={{ type: "note", sujet: x.sujet, value: x.value, domaine:domainOf(x) }} note />
               ))}
             </dl>
           </div>
@@ -157,10 +158,11 @@ function Fiche({ data, open }: { data: DashboardData; open: boolean }) {
   );
 }
 
-type Edit = { type: "reponse"; champ: string; value: string } | { type: "note"; sujet: string; value: string } | { type: "fait"; sujet: string; produit?: string; value: string };
+type Edit = { type: "reponse"; champ: string; value: string } | { type: "note"; sujet: string; value: string; domaine:Domain } | { type: "fait"; sujet: string; produit?: string; value: string };
 /** Une ligne de la fiche : le client la corrige (ou l'efface, pour une note) ; la page se relit ensuite. */
 function Line({ projectId, label, value, tag, muted, corrected, edit, note }: { projectId: string; label: string; value: string; tag?: string; muted?: boolean; corrected?: boolean; edit: Edit | null; note?: boolean }) {
   const t = useT(), router = useRouter();
+  const [domain,setDomain] = useState<Domain>(edit?.type === "note" ? edit.domaine : "entreprise");
   const [editing, setEditing] = useState(false), [text, setText] = useState(edit?.value ?? ""), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const send = async (payload: Record<string, unknown>) => {
     setBusy(true); setErr("");
@@ -170,16 +172,21 @@ function Line({ projectId, label, value, tag, muted, corrected, edit, note }: { 
       setEditing(false); router.refresh();
     } catch (e) { setErr((e as Error).message || t("La correction n'a pas pu être enregistrée.", "The correction could not be saved.")); } finally { setBusy(false); }
   };
-  const save = () => edit && text.trim() && send(edit.type === "note" ? { type: "note", sujet: edit.sujet, value: text.trim() } : edit.type === "fait" ? { type: "fait", sujet: edit.sujet, ...(edit.produit ? { produit: edit.produit } : {}), value: text.trim() } : { type: "reponse", champ: edit.champ, value: text.trim() });
+  const save = () => edit && text.trim() && send(edit.type === "note" ? { type: "note", sujet: edit.sujet, value: text.trim(), domaine:domain } : edit.type === "fait" ? { type: "fait", sujet: edit.sujet, ...(edit.produit ? { produit: edit.produit } : {}), value: text.trim() } : { type: "reponse", champ: edit.champ, value: text.trim() });
   return (
     <div className="py-2.5" data-dashboard-note={note ? "" : undefined}>
       <dt className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted"><span className="first-letter:uppercase">{label}</span>{tag && <span className="rounded-full bg-paper px-2 py-px text-[11px]">{tag}</span>}{corrected && <span className="text-[11px]">{t("corrigé par toi", "corrected by you")}</span>}</dt>
       {editing ? (
         <dd className="mt-1">
+          {edit?.type === "note" && <label className="mb-2 block text-xs">{t("Rubrique","Category")}
+            <select className="mt-1 block w-full rounded-lg border border-line bg-paper p-2 text-sm" value={domain} onChange={(e) => setDomain(e.target.value as Domain)}>
+              {DOMAINS.map((d) => <option key={d} value={d}>{t(...DOMAIN_LABELS[d])}</option>)}
+            </select>
+          </label>}
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm" aria-label={t(`Corriger : ${label}`, `Fix: ${label}`)} />
           <div className="mt-1.5 flex flex-wrap gap-2">
             <button type="button" disabled={busy || !text.trim()} onClick={save} className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-paper disabled:opacity-50">{t("Enregistrer", "Save")}</button>
-            <button type="button" disabled={busy} onClick={() => { setEditing(false); setText(edit?.value ?? ""); }} className="rounded-full border border-line px-3.5 py-1.5 text-xs">{t("Annuler", "Cancel")}</button>
+            <button type="button" disabled={busy} onClick={() => { setEditing(false); setText(edit?.value ?? ""); if (edit?.type === "note") setDomain(edit.domaine); }} className="rounded-full border border-line px-3.5 py-1.5 text-xs">{t("Annuler", "Cancel")}</button>
           </div>
           {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
         </dd>

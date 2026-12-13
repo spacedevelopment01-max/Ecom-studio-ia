@@ -30,6 +30,7 @@ import { gateSave, saveCheck } from "../quality/store";
 import type { GateDecision } from "../quality/gate";
 import { POLICIES } from "../quality/policies";
 import { loadProject, type Project } from "../projects";
+import { orderReferences } from "../syna-agent/visual-memory";
 import { validCutouts } from "../engine/cutouts";
 import { EUR } from "../billing";
 import { buildBrief, briefHash, generationRequestPrompt, type BriefRequest } from "./brief";
@@ -158,7 +159,7 @@ async function engine(ctx: JobContext | null, p: Project, req: ImageRequestV2, d
   const count = Math.max(1, Math.min(8, req.count ?? 1));
   const seriesHashes: string[] = [];
   // Détourage valide du produit (référence obligatoire pour toute image du produit).
-  const refs = req.references ?? (PRODUCT_KINDS.includes(req.kind) && p.business === "products" ? productReferences(p.id) : []);
+  const refs = req.references ?? (PRODUCT_KINDS.includes(req.kind) && p.business === "products" ? productReferences(p.id,req.topic ?? "") : []);
   const refsUsed = refs.length ? refs : undefined;
 
   try {
@@ -411,16 +412,15 @@ async function one(ctx: JobContext | null, p: Project, req: ImageRequestV2, deps
  * d'origine du client si c'est un packshot propre (produit seul sur fond uni : rien d'autre à reproduire). Une photo
  * où le produit est porté ou mis en scène n'est jamais une référence (une personne ou un décor seraient recopiés).
  */
-export function productReferences(projectId: string): string[] {
-  const cut = validCutouts(projectId)[0];
-  if (cut) return [cut.id];
+export function productReferences(projectId: string, subject = ""): string[] {
+  const cut = validCutouts(projectId).map((a) => a.id);
   const plain = all<{ id: string }>(
     `SELECT id FROM assets WHERE project_id = ? AND kind = 'image' AND deleted_at IS NULL AND status != 'rejected' AND origin = 'upload' AND role = 'original'
-        AND (COALESCE(json_extract(meta, '$.triage.plain'), 0) = 1 OR json_extract(meta, '$.triage.kind') = 'packshot') ORDER BY created_at LIMIT 1`,
+        AND (COALESCE(json_extract(meta, '$.triage.plain'), 0) = 1 OR json_extract(meta, '$.triage.kind') = 'packshot') ORDER BY created_at`,
     projectId,
   );
-  if (plain.length) return plain.map((a) => a.id);
   // Produit recadré dans la photo du client par le module publicités (photo où le produit est porté) : le produit
   // seul, sans la personne, sert de référence.
-  return all<{ id: string }>("SELECT id FROM assets WHERE project_id = ? AND role = 'product-ref' AND deleted_at IS NULL AND status != 'rejected' ORDER BY created_at DESC LIMIT 1", projectId).map((a) => a.id);
+  const cropped = all<{ id: string }>("SELECT id FROM assets WHERE project_id = ? AND role = 'product-ref' AND deleted_at IS NULL AND status != 'rejected' ORDER BY created_at DESC", projectId);
+  return orderReferences(projectId, [...cut, ...plain.map((a) => a.id), ...cropped.map((a) => a.id)],subject).slice(0,1);
 }

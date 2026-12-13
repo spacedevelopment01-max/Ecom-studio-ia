@@ -164,7 +164,15 @@ export async function journeyImages(j: { keep?: readonly string[]; steps: Record
   identities?: { list: { key: string; name: string; board?: { images?: BoardShots; planche?: { image?: { id: string } } } }[]; incompletes?: { key: string }[] }; identityChoice?: unknown; brandFinish?: { at?: number; images?: BoardShots; manque?: string[] } }, projectId?: string | null): Promise<LlmImage[]> {
   const { getAsset, assetData } = await import("../library");
   const sharp = (await import("sharp")).default;
-  const small = async (id: string, size: number) => { const a = getAsset(id); return a && !a.deleted_at ? sharp(assetData(a)).resize(size, size, { fit: "inside", withoutEnlargement: true }).png().toBuffer() : null; };
+  const excluded = new Set(projectId ? all<{asset_id:string}>("SELECT asset_id FROM syna_visual_choices WHERE project_id=? AND choice='exclude'",projectId).map((r) => r.asset_id) : []);
+  const small = async (id: string, size: number) => {
+    const a = getAsset(id);
+    if (!a || a.deleted_at || a.status === "rejected" || (projectId && a.project_id !== projectId) ||
+        excluded.has(id) || (a.source_asset_id && excluded.has(a.source_asset_id))) return null;
+    const v = verificationDe(json(a.meta,{}));
+    if (v && v.etat !== "verifiee") return null;
+    return sharp(assetData(a)).resize(size, size, { fit: "inside", withoutEnlargement: true }).png().toBuffer();
+  };
   const out: LlmImage[] = [];
   // Étape « La marque » : les planches proposées (le logo et la grande scène de chacune) tant que le client n'a pas
   // choisi ; puis sa marque finie (logo, scène, objet, signes, publications) tant qu'il ne l'a pas validée.

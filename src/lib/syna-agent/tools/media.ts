@@ -1,6 +1,7 @@
 /** Fichiers, images (bibliothèque et génération native devisée), vidéos (montage local au rythme voulu, rendu). */
 import { z } from "zod";
-import { all, id as newId, json } from "../../db";
+import { HttpError } from "../../auth";
+import { all, id as newId, json, now, one, run, tx } from "../../db";
 import { fileMetadataFingerprint } from "../../library-local-change";
 import { createFolder, listFolders } from "../../library";
 import { enqueue } from "../../jobs";
@@ -34,21 +35,32 @@ const folderTool: AgentTool<{ name: string; parentId?: string | null }> = {
   },
 };
 
-/** Devis natif conservé entre l'estimation et l'exécution d'une même action. */
-const imageQuotes = new Map<string, { operationId: string; token: string; maximumMicro: number }>();
-
+/** Une reprise du worker doit conserver les mêmes références et le même devis signé. */
 const imagesTool: AgentTool<z.infer<typeof NativeImageRequestSchema>> = {
   name: "images.generate", module: "images", kind: "generate", needsProject: true,
   description: "1 à 4 images dans Fichiers, libres de droits en priorité, sinon génération contrôlée après accord. Reprise automatique.",
   args: NativeImageRequestSchema,
-  estimate: async (ctx, a) => { const p = project(ctx), operationId = `syna-${newId()}`, q = await quoteNativeImageGeneration(ctx.user, p.id, operationId, a); imageQuotes.set(`${ctx.runId}:${imageBindingHash(a)}`, { operationId, token: q.approvalToken, maximumMicro: q.maximumMicro }); return { maxMicro: q.maximumMicro, label: "images" }; },
+  estimate: async (ctx, a) => {
+    const p = project(ctx), operationId = "syna-" + newId();
+    const q = await quoteNativeImageGeneration(ctx.user,p.id,operationId,a);
+    tx(() => {
+      run("DELETE FROM syna_image_quotes WHERE expires_at < ?",now());
+      run("INSERT OR REPLACE INTO syna_image_quotes(run_id,operation_id,request_hash,token,expires_at) VALUES(?,?,?,?,?)",
+        ctx.runId,operationId,imageBindingHash({tool:"images.generate",args:a}),q.approvalToken,q.expiresAt);
+    });
+    return {maxMicro:q.maximumMicro,probableMicro:q.estimateMicro,label:"images"};
+  },
   run: async (ctx, a) => {
-    const p = project(ctx), key = `${ctx.runId}:${imageBindingHash(a)}`;
-    let q = imageQuotes.get(key);
-    if (!q) { const operationId = `syna-${newId()}`, r = await quoteNativeImageGeneration(ctx.user, p.id, operationId, a); q = { operationId, token: r.approvalToken, maximumMicro: r.maximumMicro }; }
+    const p = project(ctx);
+    const q = one<{operationId:string;token:string;approved:number}>(
+      "SELECT q.operation_id operationId,q.token,(json_extract(r.pending_json,'$.tool')='images.generate' AND json_extract(r.pending_json,'$.approved')=1) approved " +
+      "FROM syna_image_quotes q JOIN syna_runs r ON r.id=q.run_id WHERE q.run_id=? AND r.conversation_id=? AND r.project_id=? AND r.user_id=? AND q.request_hash=? AND q.expires_at>=?",
+      ctx.runId,ctx.conversationId,p.id,ctx.user.id,imageBindingHash({tool:"images.generate",args:a}),now());
+    if (!q) throw new HttpError(409,L("Le devis des images a changé ou expiré. Demande une nouvelle proposition.", "Request a fresh image quote."));
     const approval = await checkedNativeImageApproval(ctx.user, p.id, q.operationId, a, q.token, true);
+    if (approval.cost.capMicro > 0 && !q.approved) throw new HttpError(409,L("Ton accord est nécessaire.", "Your approval is required."));
     const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: "image.v2", idempotencyKey: nativeImageJobKey(ctx.user.id, p.id, q.operationId, a), maxAttempts: 1, label: L("Images : création demandée à SINA", "Images: created with SINA"), payload: { projectId: p.id, request: a, costCapMicro: approval.cost.capMicro, nativeImageQuote: { operationId: q.operationId, requestHash: imageBindingHash(a), token: q.token } } });
-    imageQuotes.delete(key);
+    run("DELETE FROM syna_image_quotes WHERE run_id=? AND operation_id=?",ctx.runId,q.operationId);
     return { ok: true, summary: L("Création d'images lancée ; SINA relira les images obtenues.", "Image creation started."), jobs: [job.id] };
   },
 };

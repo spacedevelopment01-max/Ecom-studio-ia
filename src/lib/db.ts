@@ -255,6 +255,24 @@ CREATE TABLE IF NOT EXISTS syna_messages (
   created_at INTEGER NOT NULL,
   UNIQUE(conversation_id, seq)
 );
+CREATE TABLE IF NOT EXISTS syna_visual_choices (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  asset_id TEXT NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+  version INTEGER NOT NULL,
+  digest TEXT NOT NULL,
+  choice TEXT NOT NULL CHECK(choice IN ('reference', 'inspiration', 'exclude')),
+  reason TEXT NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY(project_id, asset_id)
+);
+CREATE TABLE IF NOT EXISTS syna_price_changes (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  product_id TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  previous INTEGER NOT NULL, price INTEGER NOT NULL,
+  currency TEXT NOT NULL, changed_at INTEGER NOT NULL,
+  PRIMARY KEY(project_id, product_id, version)
+);
 CREATE TABLE IF NOT EXISTS syna_omitted_messages (
   message_id TEXT PRIMARY KEY REFERENCES syna_messages(id) ON DELETE CASCADE
 );

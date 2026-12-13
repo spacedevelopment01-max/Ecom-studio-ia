@@ -52,7 +52,7 @@ const LEGACY_MOCKUP = /^(mockup\.|site\.code_from_mockup$|site\.images$|site\.ph
 const DISCUSSION = new Set([
   "attachment.read", "start.state", "brand.read", "files.folders", "files.list", "catalogue.list", "posts.list", "ads.list", "videos.list",
   "calendar.read", "site.outline", "site.versions", "custom.section", "custom.sections",
-  "project.impact", "project.history", "memory.search",
+  "project.impact", "project.history", "memory.search", "memory.brief",
 ]);
 export function toolVisible(name: string, scope?: ToolScope): boolean {
   if (scope?.discussion && !DISCUSSION.has(name)) return false;

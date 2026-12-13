@@ -14,12 +14,12 @@ export function mentionsOneOf(values: string[]) {
 /** Ne pas réintroduire une ancienne valeur via un extrait, une réponse ou un résultat d'outil.
  * L'original reste lisible par le client. On conserve seulement les identifiants à omettre,
  * jamais une autre copie du texte retiré. Les nouveaux messages ne sont pas concernés. */
-export function excludePrevious(cid: string, values: string[]) {
+export function excludePrevious(cid: string, values: string[], beforeSeq = Number.MAX_SAFE_INTEGER) {
   if (!values.length) return;
   const matches = mentionsOneOf(values);
   const omit: string[] = [];
-  const query = db().prepare("SELECT id,content_json FROM syna_messages WHERE conversation_id=?");
-  for (const row of query.iterate(cid) as Iterable<{ id: string; content_json: string }>) {
+  const query = db().prepare("SELECT id,content_json FROM syna_messages WHERE conversation_id=? AND seq<?");
+  for (const row of query.iterate(cid, beforeSeq) as Iterable<{ id: string; content_json: string }>) {
     if (matches(row.content_json)) omit.push(row.id);
   }
   for (const id of omit) run("INSERT OR IGNORE INTO syna_omitted_messages(message_id) VALUES(?)", id);

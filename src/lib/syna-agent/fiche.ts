@@ -18,6 +18,7 @@ import { HttpError } from "../auth";
 import { L } from "../i18n-server";
 import { loadWordingRules } from "../client-wording";
 import { memory } from "../projects";
+import { relevantNotes, type Domain } from "./memory-domains";
 import { excludePrevious } from "./recalled-messages";
 import { FIELD_LABEL, START_FIELDS, journeyOf, updateJourney, type Journey } from "./journey";
 import { ETAT_LABEL, faitsDeLaFiche, faitsDuProjet, enregistrerLesFaits, libelleDuSujet, nomsDonnes, type EtatDuFait, type FaitAMontrer } from "./faits-a-montrer";
@@ -52,6 +53,8 @@ export type FicheNote = {
   portee?: Portee;
   /** Corrigée par le client lui-même, sur sa fiche. */
   corrigeLe?: number;
+  domaine?: Domain;
+  decision?: boolean;
 };
 /** `faits` : les faits à montrer (27 novembre 2026, `faits-a-montrer.ts`) ; un ancien fil n'en a pas. */
 export type Fiche = { version: 1; notes: FicheNote[]; faits?: FaitAMontrer[] };
@@ -85,10 +88,25 @@ export function updateFiche(cid: string, change: (f: Fiche) => void): Fiche {
 
 const sameSubject = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 /** Une note ajoutée remplace celle du même sujet (le client a changé d'avis : la plus récente compte). */
-export function addNotes(cid: string, notes: { sujet: string; value: string; genre?: Genre; portee?: Portee }[]): Fiche {
+export type NoteInput = Omit<FicheNote, "at" | "corrigeLe">;
+export function addNotes(cid: string, notes: NoteInput[]): Fiche {
   return updateFiche(cid, (f) => {
     const at = Date.now();
-    for (const n of notes) f.notes = [...f.notes.filter((x) => !sameSubject(x.sujet, n.sujet)), { sujet: n.sujet.trim(), value: n.value.trim(), at, genre: n.genre ?? "fait", portee: n.portee ?? "tout" }];
+    const pid = one<{project_id:string|null}>("SELECT project_id FROM agent_conversations WHERE id=?",cid)?.project_id;
+    const previousNotes = pid ? notesDuProjet(pid) : f.notes;
+    const old = previousNotes.filter((x) => notes.some((n) => sameSubject(x.sujet, n.sujet) && x.value !== n.value.trim()));
+    if (old.length) {
+      const current = one<{seq: number}>("SELECT max(seq) seq FROM syna_messages WHERE conversation_id=? AND role='user'", cid);
+      for (const other of pid ? threadsOf(pid) : [cid]) excludePrevious(other, old.map((x) => x.value), other === cid ? current?.seq ?? undefined : undefined);
+    }
+    for (const n of notes) {
+      const previous = previousNotes.find((x) => sameSubject(x.sujet, n.sujet));
+      const domaine = n.domaine ?? previous?.domaine;
+      f.notes = [...f.notes.filter((x) => !sameSubject(x.sujet, n.sujet)), {
+        sujet: n.sujet.trim(), value: n.value.trim(), at, genre: n.genre ?? "fait", portee: n.portee ?? "tout",
+        ...(domaine && { domaine }), ...(n.decision && { decision: true }),
+      }];
+    }
   });
 }
 
@@ -109,7 +127,7 @@ export function notesDuProjet(projectId: string): FicheNote[] {
       if (!m.key.startsWith("syna.") || !["fact", "decision"].includes(m.kind) || m.source !== "user" || m.status !== "confirmed") continue;
       const sujet = m.key.slice(5).trim(), value = m.value.replace(/\s+/g, " ").trim();
       if (!sujet || !value || /^[[{]/.test(value) || ANCIENNES_CLES_DU_STUDIO.test(sujet) || out.some((x) => sameSubject(x.sujet, sujet))) continue;
-      out.push({ sujet, value, at: m.updated_at, genre: "fait", portee: "tout" });
+      out.push({ sujet, value, at: m.updated_at, genre: "fait", portee: "tout", ...(m.kind === "decision" && { decision: true }) });
     }
   } catch { /* mémoire absente */ }
   return out.sort((a, b) => a.at - b.at);
@@ -177,7 +195,7 @@ export function choixDuClient(j: Journey): string[] {
  */
 export function ficheTexte(o: { j: Journey; notes: FicheNote[]; projectId?: string | null; /** Ses faits à montrer (`faits-a-montrer.ts`). */ faits?: readonly FaitAMontrer[] }): string {
   const { j } = o;
-  const priority = (n: FicheNote) => n.genre === "refuse" ? 2 : n.corrigeLe ? 1 : 0;
+  const priority = (n: FicheNote) => n.genre === "refuse" ? 2 : n.corrigeLe || n.decision ? 1 : 0;
   let left = 16000;
   const kept = new Set<FicheNote>();
   for (const n of [...o.notes].reverse().sort((a, b) => priority(b) - priority(a) || (b.corrigeLe ?? b.at) - (a.corrigeLe ?? a.at))) {
@@ -207,7 +225,7 @@ export function ficheTexte(o: { j: Journey; notes: FicheNote[]; projectId?: stri
   }
   for (const g of GENRES) {
     const list = notes.filter((n) => genreOf(n) === g);
-    if (list.length) lines.push(`## ${GENRE_LABEL[g].fr}`, ...list.map((n) => `- ${n.sujet} : « ${n.value} » (${PORTEE_LABEL[porteeOf(n)].fr}, ${dateFr(n.corrigeLe ?? n.at)}${n.corrigeLe ? ", corrigé par lui" : ""})`));
+    if (list.length) lines.push(`## ${GENRE_LABEL[g].fr}`, ...list.map((n) => `- ${n.sujet} : « ${n.value} » (${PORTEE_LABEL[porteeOf(n)].fr}, ${dateFr(n.corrigeLe ?? n.at)}${n.corrigeLe ? ", corrigé par lui" : ""}${n.decision ? ", décision confirmée" : ""})`));
   }
   const choix = choixDuClient(j);
   if (choix.length) lines.push("## Ses choix (validés par lui : on n'y touche que s'il le demande)", ...choix.map((c) => `- ${c}`));
@@ -221,9 +239,12 @@ export function ficheTexte(o: { j: Journey; notes: FicheNote[]; projectId?: stri
 }
 
 /** La fiche entière d'un fil. */
-export function ficheDuFil(cid: string, projectId?: string | null): string {
+export function ficheDuFil(cid: string, projectId?: string | null, focus?: { text: string; phase: number }): string {
   const j = journeyOf(cid);
-  return ficheTexte({ j, notes: projectId ? notesDuProjet(projectId) : ficheOf(cid).notes, projectId, faits: projectId ? faitsDuProjet(projectId) : faitsDeLaFiche(ficheOf(cid)) });
+  const allNotes = projectId ? notesDuProjet(projectId) : ficheOf(cid).notes;
+  const notes = focus ? relevantNotes(allNotes, focus.text, focus.phase) : allNotes;
+  const page = ficheTexte({ j, notes, projectId, faits: projectId ? faitsDuProjet(projectId) : faitsDeLaFiche(ficheOf(cid)) });
+  return page + (notes.length < allNotes.length ? "\nSélection de la fiche. Pour les autres notes et refus, utilise memory.search avant de créer ou de redemander." : "");
 }
 /** La fiche entière d'un projet (fil du parcours, notes de tous ses fils). */
 export function ficheDuProjet(projectId: string): string {
@@ -257,7 +278,7 @@ export function ficheVue(cid: string, projectId: string | null, lang: "fr" | "en
 
 /** Ce que le client corrige lui-même sur sa fiche : une note (changée ou effacée) ou une de ses réponses de départ. */
 export type Correction =
-  | { type: "note"; sujet: string; value: string | null; genre?: Genre; portee?: Portee }
+  | { type: "note"; sujet: string; value: string | null; genre?: Genre; portee?: Portee; domaine?: Domain }
   | { type: "reponse"; champ: (typeof START_FIELDS)[number]; value: string }
   /** Un fait à montrer : sa valeur corrigée (donné), ou « à ne pas montrer » (value null). */
   | { type: "fait"; sujet: string; produit?: string; value: string | null };
@@ -296,14 +317,14 @@ function correct(projectId: string, c: Correction): void {
   remove([...cids.flatMap((cid) => ficheOf(cid).notes.filter((n) => sameSubject(n.sujet, sujet)).map((n) => n.value)),
     ...memory(projectId).filter((m) => sameSubject(m.key, `syna.${sujet}`)).map((m) => m.value)]);
   tx(() => {
+    const old = notesDuProjet(projectId).find((n) => sameSubject(n.sujet, sujet));
     // Le sujet est effacé de tous les fils du projet ; la correction s'écrit dans le fil du parcours.
     for (const cid of cids) {
       const f = ficheOf(cid), before = f.notes.find((n) => sameSubject(n.sujet, sujet));
       if (!before && cid !== home) continue;
       updateFiche(cid, (x) => {
-        const old = x.notes.find((n) => sameSubject(n.sujet, sujet));
         x.notes = x.notes.filter((n) => !sameSubject(n.sujet, sujet));
-        if (cid === home && c.value != null && c.value.trim()) x.notes.push({ sujet, value: c.value.trim(), at: old?.at ?? Date.now(), corrigeLe: Date.now(), genre: c.genre ?? old?.genre ?? "fait", portee: c.portee ?? old?.portee ?? "tout" });
+        if (cid === home && c.value != null && c.value.trim()) x.notes.push({ ...((c.domaine ?? old?.domaine) && { domaine: c.domaine ?? old?.domaine }), ...(old?.decision && (c.genre ?? old.genre) === "fait" && { decision: true }), sujet, value: c.value.trim(), at: old?.at ?? Date.now(), corrigeLe: Date.now(), genre: c.genre ?? old?.genre ?? "fait", portee: c.portee ?? old?.portee ?? "tout" });
       });
     }
     for (const m of memory(projectId)) if (sameSubject(m.key, `syna.${sujet}`)) {

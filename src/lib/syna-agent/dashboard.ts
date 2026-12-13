@@ -5,6 +5,7 @@
  * son angle. Rien n'est inventé : une étape sans résultat n'affiche que ce qu'elle apportera. Tout est lu, rien n'est
  * écrit ; la page se relit seule après chaque réponse de SINA.
  */
+import { companyMemory } from "./company-memory";
 import { checks, inventory } from "./impact";
 import { ficheVue, journeyDuProjet, notesDuProjet, type FicheVue } from "./fiche";
 import { json, one } from "../db";
@@ -38,6 +39,7 @@ export type DashboardData = {
   mode: "creation" | "refonte";
   keep: string[];
   steps: DashboardStep[];
+  company?: ReturnType<typeof companyMemory>;
   network?: { counts: ReturnType<typeof inventory>; reviews: ReturnType<typeof checks> };
   fiche: { fr: string; en: string; value: string; later: boolean }[];
   notes: { sujet: string; value: string }[];
@@ -84,6 +86,7 @@ export function dashboardOf(projectId: string): DashboardData | null {
   const brand = brandOf(projectId, p.brand_json);
   const counts = inventory(projectId);
   return {
+    company: companyMemory(projectId, counts),
     network: { counts, reviews: checks(projectId, counts) },
     name: brand?.name ?? j.keptValues?.name ?? p.name,
     building: underConstruction(projectId),

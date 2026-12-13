@@ -206,6 +206,10 @@ export function updateProduct(projectId: string, productId: string, input: Produ
     assertAssets(projectId, data.images.map((i) => i.assetId), new Set(cur.data.images.map((i) => i.assetId)));
     run("UPDATE studio_products SET handle = ?, status = ?, data_json = ?, version = version + 1, updated_at = ? WHERE id = ?", handle ? uniqueHandle(projectId, handle, productId) : cur.handle, status ?? cur.status, JSON.stringify(data), now(), productId);
     syncVariantRows(projectId, productId, data, variants);
+    if (cur.data.price !== data.price && cur.data.price != null && data.price != null && cur.data.currency === data.currency) {
+      run("INSERT INTO syna_price_changes(project_id, product_id, version, previous, price, currency, changed_at) VALUES(?,?,?,?,?,?,?)",
+        projectId, productId, cur.version + 1, cur.data.price, data.price, data.currency, now());
+    }
     return getProduct(projectId, productId);
   });
 }

@@ -4,6 +4,7 @@ import { L } from "../i18n-server";
 import { brandImpact } from "../workflow/propagation";
 import { loadProject } from "../projects";
 import { listProducts } from "../products/catalog";
+import { priceAlerts, simulatePrice } from "./price-impact";
 import { readCalendar } from "./calendar";
 import { loadCustomTheme } from "./custom-theme/theme";
 import { project } from "./tools/common";
@@ -94,20 +95,24 @@ export function noteImpact(pid: string, cid: string, tool: string, result: ToolR
     return "À contrôler si pertinent, sans les modifier ni déclarer d’erreur : " + todo.map((z) => labels[z][0]).join(", ") + ".";
   });
 }
-const impactArgs = z.object({ change: z.enum(zones).optional() }).strict();
+const impactArgs = z.object({ change: z.enum(zones).optional(), productId: z.string().min(1).max(80).optional(),
+  price: z.number().min(0).max(1e8).multipleOf(0.01).optional() }).strict().refine((a) => a.price === undefined || !!a.productId);
 const impact: AgentTool<z.infer<typeof impactArgs>> = {
   name: "project.impact", module: "projet", kind: "read", needsProject: true,
-  description: "Supports concernés si une partie change, envois prévus et rappels à vérifier. Aucune propagation.",
+  description: "Supports concernés si une partie change, envois prévus et rappels à vérifier. Simulation tarifaire sans écriture avec productId et price en unités monétaires.",
   args: impactArgs,
-  run(ctx, { change }) {
+  run(ctx, { change, productId, price }) {
     const p = project(ctx), counts = inventory(p.id);
+    const item = productId && listProducts(p.id).find((x) => x.id === productId);
+    const simulation = item && price != null ? simulatePrice(p.id, item, Math.round(price*100)) : null;
+    if (price != null && !simulation) return { ok:false, summary:L("Vérifie le produit et son prix de départ.", "Check the product and its base price.") };
     const candidates = (change ? links[change] : [...zones]).filter((z) => counts[z] > 0);
     const previousIdentity = !change || change === "marque" ? brandImpact(p).items.slice(0, 10).map(({ key, label, changes, userEdited, reapproval }) =>
       ({ key, label, changes, userEdited, reapproval })) : [];
     const dates = (readCalendar(p.id)?.entries ?? []).filter((e) => e.status === "a_publier").slice(0, 6)
       .map(({ ref, kind, ymd, network }) => ({ ref, kind, ymd, network }));
     return { ok: true, summary: L("Supports existants relus. Les liens restent à vérifier.", "Existing work checked. Possible dependencies need review."),
-      data: { counts, candidates, dates, reviews: checks(p.id, counts), previousIdentity } };
+      data: { counts, candidates, dates, reviews: checks(p.id, counts), previousIdentity, ...(simulation ? { simulation } : { priceAlerts: priceAlerts(p.id) }) } };
   },
 };
 const checked: AgentTool<{ reviewId: string }> = {
