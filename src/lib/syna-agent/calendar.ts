@@ -575,11 +575,12 @@ const dayLabel = (ymd: string) => {
 };
 
 /** Vue jour par jour : chaque jour de la période (même vide), et ce qu'il y a à faire. */
-export function calendarView(p: Project, cal: Calendar, o: { from?: string; to?: string } = {}, at = now()): CalendarView {
+export function calendarView(p: Project, cal: Calendar, o: { from?: string; to?: string; today?: boolean } = {}, at = now()): CalendarView {
   const today = todayOf(cal.settings.timezone, at);
   const range = publishingDates({ startDate: cal.settings.startDate, days: cal.settings.days });
-  const ymds = [...new Set([...range, ...cal.entries.map((e) => e.ymd)])].sort().filter((y) => (!o.from || y >= o.from) && (!o.to || y <= o.to));
-  const items = cal.entries.map((e) => itemOf(p, cal, e, at));
+  const inRange = (y: string) => (!o.today || y === today) && (!o.from || y >= o.from) && (!o.to || y <= o.to);
+  const ymds = [...new Set([...range, ...cal.entries.map((e) => e.ymd)])].sort().filter(inRange);
+  const items = cal.entries.filter((e) => inRange(e.ymd)).map((e) => itemOf(p, cal, e, at));
   const { gaps } = calendarCoverage(cal);
   const days = ymds.map((ymd) => ({
     ymd, label: dayLabel(ymd), today: ymd === today,

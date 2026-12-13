@@ -31,6 +31,14 @@ const PlanArgs = z.object({
 const openEntries = (c: Calendar | null) => (c?.entries ?? []).filter((e) => e.status === "a_publier").length;
 const doneEntries = (c: Calendar | null) => (c?.entries ?? []).filter((e) => e.status === "publie").length;
 
+// Le fil ne garde que les 6 000 premiers caractères d'un résultat. Placer les références
+// avant les légendes et les fichiers. Même avec cinq réseaux absents, 30 lignes tiennent.
+function gapPage(gaps: ReturnType<typeof calendarCoverage>["gaps"], offset = 0) {
+  const page = gaps.slice(offset, offset + 30);
+  const next = offset + page.length;
+  return { ...(next < gaps.length ? { nextGapOffset: next } : {}), gaps: page };
+}
+
 const planTool: AgentTool<CalendarRequest> = {
   name: "calendar.plan", module: "calendrier", kind: "write", needsProject: true,
   description: "Calendrier MANUEL gratuit des créations existantes, le client publie lui-même. D’abord les 3 publications de marque offertes (Instagram et Facebook). Dès demain sauf startDate, times HH:MM du client ou conseillées. emojis:false retire les émojis. includeAds seulement si le client le demande. Les cases déjà cochées « publié » sont gardées. Rien n'est inventé. Signale les créneaux vides et les adaptations manquantes par réseau. Aucune publication automatique.",
@@ -70,26 +78,31 @@ const planTool: AgentTool<CalendarRequest> = {
       `${saved.settings.days}-day calendar from ${saved.settings.startDate}: ${pubs} post(s) to do${sends !== pubs ? `, i.e. ${sends} sends on ${networkCount} network(s)` : ""}${ads ? `, ${ads} ad(s) to launch` : ""}. You post yourself (no automatic posting for now).`,
     ) + (issue ? " " + issue : "");
     const changes: Change[] = [{ module: "calendrier", object: L("calendrier de publication", "posting calendar"), summary: before ? L("calendrier refait", "calendar rebuilt") : L("calendrier créé", "calendar created"), before: before ? { entries: before.entries.length, settings: before.settings } : null, after: read ? { entries: read.entries.length, settings: read.settings } : null, verified: ok }];
-    return { ok, summary, data: { settings: saved.settings, warnings: saved.warnings, missing: saved.missing, missingByNetwork: coverage.byNetwork, gaps: coverage.gaps, leftover: saved.leftover, totals: v?.totals, icsHref: v?.icsHref, printHref: v?.printHref }, changes };
+    return { ok, summary, data: { ...gapPage(coverage.gaps), settings: saved.settings, warnings: saved.warnings, missing: saved.missing, missingByNetwork: coverage.byNetwork, leftover: saved.leftover, totals: v?.totals, icsHref: v?.icsHref, printHref: v?.printHref }, changes };
   },
 };
 
-const readTool: AgentTool<{ from?: string; to?: string; today?: boolean }> = {
+const readTool: AgentTool<{ from?: string; to?: string; today?: boolean; gapOffset?: number }> = {
   name: "calendar.read", module: "calendrier", kind: "read", needsProject: true,
-  description: "Calendrier manuel du jour (today) ou période AAAA-MM-JJ. Cases avec entryId, horaire, réseau, action, fichier, textes, statut. Agenda .ics et liste imprimable.",
-  args: z.object({ from: YMD.optional(), to: YMD.optional(), today: z.boolean().optional() }).strict(),
+  description: "Calendrier manuel du jour (today) ou période AAAA-MM-JJ. Cases avec entryId, horaire, réseau, action, fichier, textes, statut. Agenda .ics et liste imprimable. Déclinaisons manquantes dans gaps. Pour la suite, reprends nextGapOffset dans gapOffset avec les mêmes dates. Lis la source avec posts.list(postId=sourcePostId).",
+  args: z.object({ from: YMD.optional(), to: YMD.optional(), today: z.boolean().optional(), gapOffset: z.number().int().nonnegative().optional() }).strict(),
   run: (ctx, a) => {
     const p = project(ctx), cal = readCalendar(p.id);
     if (!cal) return { ok: true, summary: L("Aucun calendrier pour l'instant.", "No calendar yet."), data: null };
-    let v = calendarView(p, cal, { from: a.from, to: a.to });
-    if (a.today) v = { ...v, days: v.days.filter((d) => d.today) };
-    const todo = v.days.flatMap((d) => d.items).filter((i) => i.status === "a_publier" || i.status === "en_retard").length;
+    const { days, ...overview } = calendarView(p, cal, a);
+    const { totals, settings, autoPublish, icsHref, printHref } = overview;
+    const filtered = a.today || a.from || a.to;
+    // Les avertissements et les créneaux entièrement vides concernent le mois entier.
+    const info = filtered ? { totals, settings, autoPublish, icsHref, printHref } : overview;
+    const dates = new Set(days.map((d) => d.ymd));
+    const todo = totals.todo + totals.late;
     const coverage = calendarCoverage(cal);
-    const issue = !a.today && !a.from && !a.to ? calendarGapMessage(cal, coverage) : "";
+    const page = gapPage(coverage.gaps.filter((g) => dates.has(g.ymd)), a.gapOffset);
+    const issue = filtered ? "" : calendarGapMessage(cal, coverage);
     return {
       ok: true,
-      summary: a.today ? L(`Aujourd'hui : ${todo} chose(s) à publier.`, `Today: ${todo} thing(s) to post.`) : L(`${v.totals.done} publiée(s), ${v.totals.todo} à publier, ${v.totals.late} en retard.`, `${v.totals.done} posted, ${v.totals.todo} to post, ${v.totals.late} late.`) + (issue ? " " + issue : ""),
-      data: { ...v, gaps: coverage.gaps.filter((g) => v.days.some((d) => d.ymd === g.ymd)), days: v.days.map((d) => ({ ...d, items: d.items.map((i) => ({ ...i, copyText: short(i.copyText, 600) })) })) },
+      summary: a.today ? L(`Aujourd'hui : ${todo} chose(s) à publier.`, `Today: ${todo} thing(s) to post.`) : L(`${totals.done} publiée(s), ${totals.todo} à publier, ${totals.late} en retard.`, `${totals.done} posted, ${totals.todo} to post, ${totals.late} late.`) + (issue ? " " + issue : ""),
+      data: { ...page, ...info, days: days.map((d) => ({ ...d, items: d.items.map((i) => ({ ...i, copyText: short(i.copyText, 600) })) })) },
     };
   },
 };

@@ -100,6 +100,47 @@ describe("SINA, missions vérifiées et initiatives", async () => {
     expect(posts(s)).toHaveLength(2);
     expect(posts(s).every((p) => p.status !== "published")).toBe(true);
   });
+  it("transmet le prix relu pour deux brouillons privés, sans le transmettre au prestataire", async () => {
+    const shop = await setup(), service = await setup("services");
+    const item = createProduct(shop.pid, { title: "Coffret du verger", price: 2900 });
+    updateProduct(shop.pid, item.id, { price: 2850 });
+    // Raisonnement simulé. Le tarif doit provenir du résultat transmis dans le fil.
+    const r = await shop.send("Relis mon catalogue et prépare une recette et un conseil pour Instagram.", false, (n, call) => {
+      if (!n) return {
+        ...action("catalogue.list"),
+        mission: { goal: "Préparer deux brouillons", steps: [
+          { title: "Relire les prix", tool: "catalogue.list" },
+          { title: "Rédiger", tool: "posts.draft", count: 2 },
+        ] },
+      };
+      if (n !== 1) return done;
+      const read = call.history?.find((line) => line.includes("[résultat catalogue.list"));
+      const price = read?.match(/"price":([0-9.]+)/)?.[1];
+      if (!price) return done;
+      const euros = Number(price).toFixed(2).replace(".", ",") + " €";
+      return { message: "", done: false, actions: [
+        ...draft(1, "Recette de tarte aux abricots. Coffret du verger à " + euros).actions,
+        ...draft(2, "Conseil de conservation du Coffret du verger à " + euros).actions,
+      ] };
+    }, true);
+    expect(r.status).toBe("done");
+    const reopened = threadView(shop.user, threadFor(shop.user, shop.pid));
+    expect(reopened.mission?.complete).toBe(true);
+    const saved = posts(shop);
+    expect(saved.map((p) => p.caption)).toEqual([expect.stringMatching(/^Recette.*28,50 €/), expect.stringMatching(/^Conseil.*28,50 €/)]);
+    expect(saved.every((p) => p.status === "review")).toBe(true);
+    expect(one("SELECT 1 FROM posts WHERE project_id=? AND (scheduled_at IS NOT NULL OR remote_id IS NOT NULL)", shop.pid)).toBeUndefined();
+    const discussion: string[] = [];
+    await service.send("Tarif horaire ou forfait pour mes prestations ?", true, (n, call) => {
+      discussion.push(JSON.stringify(call));
+      return n ? done : action("catalogue.list");
+    });
+    expect(discussion.length).toBeGreaterThan(1);
+    expect(discussion.some((input) => input.includes(item.id) || input.includes("Coffret du verger"))).toBe(false);
+    expect(one("SELECT 1 FROM syna_changes WHERE conversation_id=?", service.cid)).toBeUndefined();
+    expect(posts(service)).toHaveLength(0);
+    expect(posts(shop)).toEqual(saved);
+  });
   it("n'accepte aucune écriture hors plan, dépendance inversée ou après réussite", async () => {
     const s = await setup();
     const r = await s.send(
@@ -520,6 +561,36 @@ describe("SINA, missions vérifiées et initiatives", async () => {
     expect(posts(s).every((x) => x.status !== "published")).toBe(true);
     respondInitiative(s.user, s.cid, card!.key, false);
     expect(view(s).initiative).toBeUndefined();
+  });
+  it("retrouve dans le fil la seule déclinaison manquante du dernier jour, même avec 59 textes longs", async () => {
+    const s = await setup();
+    const { readCalendar } = await import("@/lib/syna-agent/calendar");
+    const { seedCutout } = await import("./image-v2-fixtures");
+    for (let day = 1; day <= 30; day++) {
+      const media = [await seedCutout(s.user.id, s.pid, "#" + (0x246000 + day * 90).toString(16))];
+      for (const network of day === 30 ? ["instagram"] : ["instagram", "facebook"]) {
+        const post = await s.tool("posts.draft", {
+          ...draft(day, "La recette du jour ".repeat(30)).actions[0].args, network, media,
+        });
+        expect(post.ok, post.summary).toBe(true);
+        run("UPDATE posts SET group_id=? WHERE id=?", "recette-" + day, (post.data as { id: string }).id);
+      }
+    }
+    await s.tool("calendar.plan", { days: 30, networks: ["instagram", "facebook"] });
+    const initial = readCalendar(s.pid)!;
+    expect(initial.entries).toHaveLength(59);
+    const source = initial.entries.at(-1)!;
+    let received = "";
+    const answer = await s.send("Retrouve la publication qui manque sur Facebook.", true, (n, call) => {
+      if (!n) return action("calendar.read");
+      received = [call.context, ...(call.history ?? [])].join("\n");
+      return done;
+    });
+    expect(answer.status).toBe("done");
+    expect(received.includes(source.ref)).toBe(true);
+    expect(received.includes(source.ymd)).toBe(true);
+    expect(received).toContain("sourcePostId");
+    expect(readCalendar(s.pid)).toEqual(initial);
   });
   it("met en évidence les résultats comparables et écarte les sources incompatibles", async () => {
     const s = await setup();

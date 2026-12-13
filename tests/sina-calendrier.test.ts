@@ -262,6 +262,33 @@ describe("SINA — étape 11 : calendrier de publication manuel", async () => {
     expect(txt).toContain(`[ ] 11:30 · Publier sur ${cal.entries[0].network === "facebook" ? "Instagram" : "Facebook"}`);
   });
 
+  it("retrouve toutes les déclinaisons par lots et limite les compteurs aux jours demandés", async () => {
+    const s = await setup(0);
+    for (let n = 1; n <= 32; n++) {
+      const media = await seedCutout(s.u.id, s.pid, "#" + (0x246000 + n * 90).toString(16));
+      await publication(s.u.id, s.pid, n, 1, { networks: ["instagram"], media });
+    }
+    const plan = await call("calendar.plan", s.ctx, { days: 30, perDay: 2, networks: ["instagram", "facebook"] });
+    const cal = C.readCalendar(s.pid)!;
+    const expected = C.calendarCoverage(cal).gaps;
+    expect(expected).toHaveLength(32);
+    type Page = { nextGapOffset?: number; gaps: typeof expected };
+    const first = (await call("calendar.read", s.ctx, {})).data as Page;
+    expect(first.nextGapOffset).toBe(30);
+    expect(plan.data).toMatchObject({ nextGapOffset: first.nextGapOffset, gaps: first.gaps });
+    const rest = (await call("calendar.read", s.ctx, { gapOffset: first.nextGapOffset })).data as Page;
+    expect(rest.nextGapOffset).toBeUndefined();
+    expect([...first.gaps, ...rest.gaps]).toEqual(expected);
+    const lastDay = expected.at(-1)!.ymd;
+    const day = await call("calendar.read", s.ctx, { from: lastDay, to: lastDay });
+    expect(day.data).toMatchObject({ gaps: rest.gaps, totals: { items: 2, todo: 2 } });
+    expect(day.summary).toContain("2 à publier");
+    const today = await call("calendar.read", s.ctx, { today: true });
+    expect(today.data).toMatchObject({ gaps: [], totals: { items: 0, todo: 0 } });
+    expect(C.readCalendar(s.pid)).toEqual(cal);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("lecture par SINA et rappel du jour dans le Studio et par e-mail (une seule fois par jour)", async () => {
     // Indépendant de l'heure (24 novembre 2026) : lancée vers minuit à Paris, la suite voyait « aujourd'hui » changer
     // entre la préparation et la lecture. L'horloge est posée à midi, heure de Paris, le jour même ; rien d'autre ne change.

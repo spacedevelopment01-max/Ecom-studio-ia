@@ -36,6 +36,10 @@ Préparer sept publications Instagram et six versions Facebook pour les mêmes s
 
 Pour compléter une idée existante, lire `calendar.read` puis transmettre le `sourcePostId` indiqué dans `gaps` à `posts.draft` avec le réseau manquant, un texte adapté et un média vérifié. La seconde tentative pour la même déclinaison doit être refusée. Après accord, recalculer le calendrier avec les mêmes paramètres et vérifier les quatorze entrées. Le brouillon seul ne valide pas le calendrier.
 
+Sur un mois de 30 jours, vérifier que le fil reçoit encore la date et la référence de la dernière publication lorsque les 59 autres textes occupent plusieurs pages. Les références manquantes précèdent le détail des jours. Si `nextGapOffset` est présent, relire `calendar.read` avec cette valeur dans `gapOffset` et les mêmes dates. La recherche par date et la lecture du jour comptent seulement les publications de la période demandée.
+
+Le test de conversation dans `tests/sina-autonomie.test.ts` simule les décisions du modèle. Il relit le tarif passé de 29 € à 28,50 €, vérifie les deux brouillons après réouverture et contrôle que le prestataire ne reçoit aucune donnée de cette boutique. La qualité des réponses du modèle reste à tester séparément.
+
 ## Essai conversationnel restant
 
 Dans l’administration, ouvrir « Fournisseurs IA » et vérifier la rubrique « Conversation SINA ». Elle indique les réglages manquants et l’activité du service de traitement sans contacter le fournisseur. Confirmer les tarifs uniquement après les avoir vérifiés. Un accès configuré peut encore être refusé par le fournisseur lors du premier appel.
