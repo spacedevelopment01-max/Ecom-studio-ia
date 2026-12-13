@@ -40,7 +40,7 @@ TRANCHES = [(0, 20, 'moins_20', 'de moins de 20 s'), (20, 35, '20_35', 'de 20 à
             (60, 120, '1_2min', 'de 1 à 2 min'), (120, 180, '2_3min', 'de 2 à 3 min'), (180, 10 ** 9, 'plus_3min', 'de plus de 3 min')]
 NOM_LEVIER = {'curiosite': 'curiosité', 'orgueil': 'orgueil', 'toi': 'toi', 'renversement': 'renversement',
               'impossible': 'impossible', 'enjeu': 'enjeu', 'fin_dabord': 'la fin d’abord', 'frisson': 'frisson', 'rire': 'rire',
-              'camp': 'choisir son camp', 'vertige': 'vertige', 'satisfaction': 'satisfaction'}
+              'camp': 'choisir son camp', 'vertige': 'vertige', 'satisfaction': 'satisfaction', 'alerte': 'la mise en garde'}
 
 def nombre(x):
     m = re.search(r'\d+(?:[.,]\d+)?', str(x if x is not None else ''))

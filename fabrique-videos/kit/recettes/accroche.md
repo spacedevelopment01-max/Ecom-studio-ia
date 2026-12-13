@@ -125,6 +125,23 @@ points 7 et 8), et change de levier d'une vidéo à l'autre.
 | **Le camp** | il doit choisir, tout de suite, et il veut savoir s'il a raison | duel, tu préfères, course | deux choix dont l'un est évident |
 | **Le vertige** | un nombre devient physique, il le sent | chiffres, espace, océans, records | un chiffre sans rien de connu à côté pour le sentir |
 | **La satisfaction** | les yeux veulent voir la suite du mouvement | découpe, balle, fond hypnotique, illusion | un mouvement qui démarre lentement ou après une seconde |
+| **La mise en garde** | « je le fais peut-être, moi » : il reste pour savoir s'il fait une bêtise | astuces, pourquoi, maison, cuisine, objets | un risque grossi ou inventé ; un conseil de santé |
+
+**La mise en garde** (levier `alerte`, 3.25, d'après une vidéo vue des millions de fois par le propriétaire) : « ne fais
+jamais [un geste de tous les jours] pendant que [un autre] ». Deux choses banales, que le spectateur fait chez lui, posées
+côte à côte sans le lien entre elles : il se demande s'il fait la bêtise, et pourquoi c'en serait une. Sentiment `boulette`
+ou `moi`. Elle se dit comme un pote qui te prévient (« ne prends jamais ton… pendant que ton… »), jamais comme une notice.
+- **Le risque est vrai, et de la taille dite** : deux sources sérieuses dans `faits` (pour l'électricité, le gaz ou le feu,
+  une source officielle : fabricant, pompiers, organisme public). Une facture qui grimpe ne devient jamais un danger ; un
+  désagrément ne devient jamais un accident. Le « jamais » se mérite : si c'est « mieux vaut éviter », la vidéo le dit.
+- **Jamais sur la santé ni le corps** (ce qu'il mange, boit, avale, ses médicaments, ses gestes de soin) : ce serait un
+  conseil de santé. La maison, les objets, l'argent du quotidien, la cuisine (sans danger pour la santé), la voiture, le
+  linge, les animaux sans soin vétérinaire.
+- **C'est le seul ordre permis au spectateur**, parce qu'il est dans son intérêt. Jamais un ordre pour la chaîne (abonne-toi,
+  commente, like).
+- **Le verrou** : la première chose concrète qui se passe chez lui à ce moment-là, sans encore le pourquoi. **La fin** : le
+  pourquoi, simplement, et ce qu'il peut faire à la place.
+- **Jamais la phrase de cette vidéo-là** : la forme seulement, avec les deux gestes de **ce** sujet.
 
 **L'orgueil, et la vérité.** « Seulement 2 % des gens trouvent tout » fait rester, mais c'est un chiffre que personne n'a
 mesuré : **jamais un pourcentage, un « presque personne » ou un « la plupart des gens » sur les spectateurs, sauf s'il vient
@@ -186,7 +203,7 @@ dire « non ?! » à quelqu'un qui n'y connaît rien. Écris-la en une phrase da
      "ton": "comment la voix dit les premiers mots"}, …]}
    ```
    Les leviers s'écrivent : `curiosite`, `orgueil`, `toi`, `renversement`, `impossible`, `enjeu`, `fin_dabord`,
-   `frisson`, `rire`, `camp`, `vertige`, `satisfaction` ; les sentiments (point 0) : `menti`, `moi`, `la_fin`, `envie`,
+   `frisson`, `rire`, `camp`, `vertige`, `satisfaction`, `alerte` (la mise en garde) ; les sentiments (point 0) : `menti`, `moi`, `la_fin`, `envie`,
    `boulette`, `sourire`, `defi`, `camp`, `frisson`, `fascination`. Chaque accroche part de son sentiment : choisis-le
    d'abord, puis trouve l'image 0, le texte à l'écran et la phrase qui le font ressentir.
 3. **L'épreuve du pouce** : relis chacune comme trois inconnus qui font défiler : celui qui ne connaît rien au sujet, celui
@@ -363,7 +380,7 @@ toi, renversement, rire. Piège : une liste de faits sans mécanisme.
 
 **💡 L'astuce du quotidien (`astuce`).** Image 0 : le problème que tout le monde connaît, déjà à l'écran (l'objet abîmé, le
 nœud, la tache). Écran : le résultat promis, chiffré et vrai (le temps, le prix). Phrase : le problème + la promesse vraie.
-Verrou : la première étape commence. Leviers : toi, satisfaction. Piège : une promesse exagérée.
+Verrou : la première étape commence. Leviers : toi, satisfaction, mise en garde (le geste qu'il fait de travers). Piège : une promesse exagérée.
 
 **🌍 Et si… ? (`etsi`).** Image 0 : l'impossible déjà en train d'arriver à l'écran. Écran : la question. Phrase : « Et si
 … ? » avec une conséquence concrète tout de suite. Verrou : la première conséquence, vérifiée, déjà grave. Leviers :
@@ -443,7 +460,7 @@ satisfaction, camp. Piège : un objet qui tourne longtemps avant la première co
 **🧐 Le pourquoi du quotidien (`lepourquoi`).** Image 0 : le visage **vit déjà la chose** (l'œil qui saute, la main fripée), avec
 l'objet ou la scène à côté. Écran : le titre fixe, la question en 4 à 9 mots. Phrase : la question au spectateur, tutoyé, sur
 ce qu'il a vécu (« Pourquoi ta paupière se met à trembler toute seule ? »). Verrou : ce que tout le monde croit, barré, ou
-« ça a un nom ». Leviers : toi, curiosité, idée reçue. Piège : ouvrir sur une définition savante, ou sur une réponse évidente.
+« ça a un nom ». Leviers : toi, curiosité, idée reçue, mise en garde (jamais sur le corps : seulement les objets et la maison). Piège : ouvrir sur une définition savante, ou sur une réponse évidente.
 
 **🧩 Devine l'image en pixels (`pixels`).** Image 0 : le bloc d'une seule couleur, la lame déjà au-dessus. Écran : le défi
 (« Devine l'animal »), jamais la réponse. Verrou : les premiers carrés qui montrent deux couleurs, et le compteur de pixels
@@ -512,8 +529,8 @@ la voix le dit.
 - `metiers` : le métier qu'on ne croirait pas réel, ou son salaire, ou sa galère. Rire, toi.
 
 **🏠 Vie quotidienne**
-- `pourquoi` : la question qu'on n'ose pas poser, dite crûment (sans vulgarité gratuite). Toi, curiosité.
-- `astuces` : le problème connu de tous, et le résultat vrai, chiffré. Toi, satisfaction.
+- `pourquoi` : la question qu'on n'ose pas poser, dite crûment (sans vulgarité gratuite). Toi, curiosité, mise en garde.
+- `astuces` : le problème connu de tous, et le résultat vrai, chiffré ; ou le geste de tous les jours qu'il ne faut jamais faire en même temps qu'un autre. Toi, satisfaction, mise en garde.
 - `cuisine` : l'aliment de tous les jours et son secret ou son origine. Toi, renversement.
 - `argent` : l'histoire vraie d'une fortune ou d'une ruine absurde, jamais un conseil. Enjeu, fin d'abord.
 - `psycho` : le réflexe du cerveau qu'il peut tester sur lui tout de suite, sans aucun diagnostic. Toi, orgueil.

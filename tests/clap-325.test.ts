@@ -103,6 +103,30 @@ print(J.signature('p', [a]) == J.signature('p', [dict(a)]), J.signature('p', [a]
   });
 });
 
+describe("Clap 3.25 : la mise en garde (« ne fais jamais ceci pendant que cela »)", () => {
+  it("un levier reconnu par le juge et nommé dans le bilan", () => {
+    const out = PY(`import juge_accroches as J, bilan_accroches as B
+print('alerte' in J.LEVIERS, B.NOM_LEVIER.get('alerte'))`);
+    expect(out).toBe("True la mise en garde");
+  });
+  it("le juge : risque vrai et de la taille dite, jamais sur la santé, seul ordre permis", () => {
+    const J = lire("outils/juge_accroches.py");
+    expect(J).toMatch(/LA MISE EN GARDE \(levier « alerte »/);
+    expect(J).toMatch(/un risque grossi, deviné ou inventé = 0/);
+    expect(J).toMatch(/conseil de santé interdit = 0/);
+    expect(J).toMatch(/un ordre pour la chaîne \(abonne-toi, commente, like\) = 0/);
+  });
+  it("la recette : le levier, ses règles, et les fiches du quotidien", () => {
+    const R = lire("recettes/accroche.md");
+    expect(R).toMatch(/\| \*\*La mise en garde\*\* \|/);
+    expect(R).toMatch(/`satisfaction`, `alerte` \(la mise en garde\)/);
+    expect(R).toMatch(/\*\*Jamais sur la santé ni le corps\*\*/);
+    expect(R).toMatch(/\*\*C'est le seul ordre permis au spectateur\*\*/);
+    expect(R).toMatch(/- `astuces` : .*mise en garde\./);
+    expect(lire("vendeur/notes.txt")).toMatch(/la mise en garde/);
+  });
+});
+
 describe("Clap 3.25 : la version", () => {
   it("VERSION et la note pour le client", () => {
     expect(lire("VERSION").trim()).toBe("3.25");
