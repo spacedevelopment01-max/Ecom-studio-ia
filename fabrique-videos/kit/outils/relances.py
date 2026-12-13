@@ -70,13 +70,15 @@ def instants(texte, d, apres):
     return out, cumul
 
 def controler(v, d, duree=None, apres=False):
-    """[{gravite, quoi, moment?}] ; apres = après le montage (bloquant), sinon avant la voix (à corriger)"""
+    """[{gravite, quoi, moment?}] ; avant la voix : à corriger ; après le montage : un conseil (3.25 : les changer demande
+    d'autres mots, donc une nouvelle voix ; en « bloquant », la vidéo finissait sur « À revoir » sans que Clap puisse rien y
+    faire, « toutes les vidéos ne passent plus, on doit tout le temps les refaire »)"""
     style = v.get('style') or 'dessin'
     if style in SANS or v.get('sans_voix'): return []
     texte = [x for x in v.get('texte') or [] if isinstance(x, dict)]
     if not texte: return []
     neuve = str(v.get('cree') or '') >= DATE or any('relance' in x for x in texte)
-    g = ('bloquant' if apres else 'a_corriger') if neuve else 'a_regarder'
+    g = 'a_corriger' if neuve and not apres else 'a_regarder'
     P = []
     def faute(q, moment=None):
         p = {'gravite': g, 'quoi': 'relances : ' + q}

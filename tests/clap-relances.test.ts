@@ -34,9 +34,10 @@ describe("Les relances obligatoires", () => {
   it("une vidéo de 33 s avec une relance toutes les 8 à 11 s, dont une au milieu, passe", () => {
     expect(PY(DEBUT + `print(json.dumps(quoi(video([0, 4, 8, 12, 16, 20, 24, 28], [2, 4, 6], 33), 33)))`)).toEqual([]);
   });
-  it("plus de 12 s sans relance (le trou vers 25 s) bloque la vidéo montée, et est à corriger avant la voix", () => {
+  it("plus de 12 s sans relance (le trou vers 25 s) est à corriger avant la voix ; après la voix, un conseil (3.25 : la changer demande d'autres mots)", () => {
     const apres = PY(DEBUT + `print(json.dumps(quoi(video([0, 4, 8, 12, 16, 20, 24, 28], [2, 3], 33), 33)))`);
-    expect(apres.some(([g, q]: [string, string]) => g === "bloquant" && /sans relance, de 12 à 33 s/.test(q))).toBe(true);
+    expect(apres.some(([g, q]: [string, string]) => g === "a_regarder" && /sans relance, de 12 à 33 s/.test(q))).toBe(true);
+    expect(apres.some(([g]: [string]) => g === "bloquant" || g === "a_corriger")).toBe(false);
     const avant = PY(DEBUT + `print(json.dumps(quoi(video([0, 4, 8, 12, 16, 20, 24, 28], [2, 3], 33), 33, apres=False)))`);
     expect(avant.length).toBeGreaterThan(0);
     expect(avant.every(([g]: [string]) => g === "a_corriger")).toBe(true);

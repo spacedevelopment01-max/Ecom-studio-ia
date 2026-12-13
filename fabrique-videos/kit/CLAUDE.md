@@ -276,7 +276,11 @@ publiée** (la case « Contrôlée » du plateau). Tu n'as rien à lancer : le c
 3. S'il trouve un problème grave, Clap crée tout seul une demande `corriger` avec `"source": "controleur"` et la liste des problèmes.
    **Corrige-les tous**, refais le rendu final, relance `outils/verifier.py` jusqu'à ce qu'il ne trouve plus rien de grave,
    sans toucher à `diffusion` ni à `publier`. Ne paie pas de nouvelle voix pour une correction : si c'est le seul moyen, explique-le dans
-   le mot de fin. Après 2 tours sans succès, la carte attend l'utilisateur (« À revoir »).
+   le mot de fin. **Une voix gratuite** (la vidéo a son `voix_libre.json`) ne coûte rien : quand le message de correction le
+   demande, réécris les mots, range l'ancienne voix dans `ancien-<date>/` et refais-la (depuis 3.25). Un problème qui demande
+   une nouvelle voix **payante** n'arrive plus jusqu'à toi : la carte attend directement l'utilisateur. Après 2 tours sans
+   succès, la carte attend l'utilisateur (« À revoir »). La fin de la vidéo (1,5 à 2,5 s après le dernier mot) est réglée par
+   `outils/rendu.py` lui-même (3.25) : n'y touche pas à la main.
 - **Avant de finir toute vidéo** (à la main comme avec le pilote), lance toi-même `outils/verifier.py` et corrige ce qu'il trouve,
   puis regarde toi-même les planches `controle/planche-*.jpg` et vérifie ce que le contrôleur bloque : aucun fait faux ou douteux
   présenté comme certain ; aucun texte coupé, qui sort de l'écran ou en cache un autre ; aucune faute dans un texte affiché ; aucun

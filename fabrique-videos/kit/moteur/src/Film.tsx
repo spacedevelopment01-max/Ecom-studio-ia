@@ -17,6 +17,9 @@ type Config = {duree: number; musique?: {fichier: string; volume: number} | null
 const C = config as unknown as Config;
 export const DUREE = Math.round(C.duree * FPS);
 const fr = (s: number) => Math.round(s * FPS);
+// 3.25 : le dernier plan tient jusqu'à la fin de la vidéo (outils/rendu.py règle la durée 1,5 à 2,5 s après le dernier mot) :
+// jamais d'écran vide entre la fin du dernier plan et la fin de la vidéo
+const FIN_PLANS = Math.max(0, ...(PLANS as [number, number, unknown][]).map((p) => p[1]));
 
 import {grouperMots, type Mot} from './groupes';
 const MOTS0 = (minutage as {mots: Mot[]}).mots.map((m) => ({...m, w: m.w.replace(/[«»]/g, '')})).filter((m) => m.w.trim());
@@ -164,7 +167,7 @@ export const Film: React.FC = () => {
 	return (
 		<AbsoluteFill style={{background: '#000'}}>
 			{PLANS.map(([a, b, P], i) => (
-				<Sequence key={i} from={fr(a)} durationInFrames={Math.max(1, fr(b) - fr(a))}>
+				<Sequence key={i} from={fr(a)} durationInFrames={Math.max(1, (b >= FIN_PLANS - 0.05 ? Math.max(fr(b), DUREE) : fr(b)) - fr(a))}>
 					<P />
 				</Sequence>
 			))}

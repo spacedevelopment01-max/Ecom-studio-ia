@@ -732,6 +732,17 @@ def verifier_style(c, v, d, style, P):
         except Exception as x:
             P.append({'gravite': 'bloquant', 'quoi': f"illusion : contrôle impossible ({x}) ; lance outils/illusions/controle_illusion.py"})
 
+def fin_tenue(v, d, style, duree):
+    """3.25 (« toutes les vidéos ne passent plus ») : après le dernier mot, la dernière image reste voulue 1,5 à 2,5 s, le temps
+    que la chute fasse son effet (verifier_fin le demande) : ce temps ne compte ni comme une image figée ni comme un trou de
+    rythme, comme le temps de réponse d'un jeu. Sans lui, la fin réglée par rendu.py faisait « rien de nouveau pendant 4 s »."""
+    if style in SANS_VOIX or v.get('sans_voix'): return []
+    mi = lire_json(d / 'minutage.json', {}) or {}
+    mots = [m for m in mi.get('mots') or [] if isinstance(m, dict) and str(m.get('w', '')).strip()]
+    if not mots: return []
+    fin = float(mots[-1].get('e') or 0)
+    return [{'t': fin, 'duree': max(0.0, min(2.6, duree - fin))}] if 0 < fin < duree else []
+
 def verifier_fin(v, d, style, duree, P):
     """3.17 (essai « poignee-portiere », le juge : « la question finale n'a aucun temps pour faire son effet ») : la dernière
     phrase dite reste à l'image au moins 1,5 s avant la fin, le temps qu'elle fasse son effet"""
@@ -785,9 +796,10 @@ def main():
     except SystemExit: pass
     except Exception as x: P.append({'gravite': 'a_regarder', 'quoi': f'écriture : relecture automatique impossible ({x})'})
     pauses = verifier_pauses(d, style, P)
+    calmes = pauses + fin_tenue(v, d, style, duree)
     # une vidéo à lire (SMS) ou calculée garde son temps de lecture : image figée seulement au-delà de 6 s
-    verifier_image(V, P, sombre=(style == 'illusion'), premiere_sombre=(style in PREMIERE_SOMBRE), figee=6 if (style in RYTHME_SANS or v.get('sans_voix')) else FIGEE_MAX, pauses=pauses)
-    if not v.get('sans_voix'): verifier_rythme(V, style, lire_json(d / 'config.json', {}) or {}, pauses, P)
+    verifier_image(V, P, sombre=(style == 'illusion'), premiere_sombre=(style in PREMIERE_SOMBRE), figee=6 if (style in RYTHME_SANS or v.get('sans_voix')) else FIGEE_MAX, pauses=calmes)
+    if not v.get('sans_voix'): verifier_rythme(V, style, lire_json(d / 'config.json', {}) or {}, calmes, P)
     verifier_debut(V, d, v, style, P)
     verifier_son(V, pauses, P)
     verifier_textes(v, P, duree)

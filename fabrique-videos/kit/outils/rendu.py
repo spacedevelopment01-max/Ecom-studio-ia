@@ -21,6 +21,42 @@ RACINE = pathlib.Path(__file__).resolve().parent.parent
 M = RACINE / 'moteur'
 sys.path.insert(0, str(RACINE / 'outils'))
 import systeme
+FIN_MIN, FIN_VISEE, FIN_MAX = 1.5, 1.8, 2.5
+
+def fin_juste(D, cfg):
+    """3.25 (« toutes les vidéos ne passent plus ») : la dernière image reste 1,5 à 2,5 s après le dernier mot dit
+    (outils/verifier.py, verifier_fin). La durée était écrite à la main et ratait souvent de quelques dixièmes : chaque fois,
+    un tour de correction. Clap la règle maintenant lui-même avant le rendu (et la garde dans config.json) ; le dernier plan
+    tient jusqu'à la fin (moteur/src/Film.tsx). Une fin plus longue n'est raccourcie que si aucun plan ne commence après la
+    voix (un carton de fin à lire reste)."""
+    try:
+        mi = json.loads((D / 'minutage.json').read_text(encoding='utf-8'))
+        mots = [m for m in mi.get('mots') or [] if isinstance(m, dict) and str(m.get('w', '')).strip()]
+        duree = float(cfg.get('duree') or 0)
+    except Exception: return cfg
+    if not mots or not duree or not (D / 'voix_finale.wav').exists(): return cfg
+    dernier = float(mots[-1].get('e') or 0)
+    reste, nouvelle = duree - dernier, None
+    if reste < FIN_MIN - 0.04: nouvelle = dernier + FIN_VISEE
+    elif reste > FIN_MAX + 0.04:
+        try:
+            import bruitages
+            debuts = [a for a, _ in bruitages.bornes_plans(D)]
+        except Exception: debuts = None
+        if debuts is not None and not any(a > dernier + 0.5 for a in debuts): nouvelle = dernier + FIN_VISEE + 0.2
+    if nouvelle is None: return cfg
+    nouvelle = round(nouvelle, 2)
+    print(f'Fin réglée : la dernière image reste {nouvelle - dernier:.1f} s après le dernier mot (durée {duree:g} s → {nouvelle:g} s).')
+    cfg = {**cfg, 'duree': nouvelle}
+    if isinstance(cfg.get('couverture'), (int, float)) and cfg['couverture'] > nouvelle - 0.2: cfg['couverture'] = max(0.0, round(nouvelle - 0.5, 2))
+    try:
+        brut = json.loads((D / 'config.json').read_text(encoding='utf-8'))
+        brut['duree'] = cfg['duree']
+        if 'couverture' in cfg: brut['couverture'] = cfg['couverture']
+        (D / 'config.json').write_text(json.dumps(brut, ensure_ascii=False, indent=1), encoding='utf-8')
+    except Exception as x: print(f'⚠️ config.json non mis à jour ({x}) : le rendu prend quand même la bonne durée.')
+    return cfg
+
 def run(*a, **k): subprocess.run([str(x) for x in a], check=True, **k)
 duree = systeme.duree
 
@@ -74,6 +110,7 @@ def preparer_moteur(D):
     # 3.17 : l'identité visuelle de la chaîne (couleurs, police des titres, étiquettes, sous-titres), tirée si elle manque
     import identite; identite.vers_moteur(D.parent.parent, M / 'src')
     cfg = json.loads((D / 'config.json').read_text(encoding='utf-8'))
+    cfg = fin_juste(D, cfg)
     mus = cfg.get('musique')
     if mus and mus.get('fichier') == 'composee':
         # la musique composée pour cette vidéo (outils/musique.py) : refaite seulement si la durée, l'ambiance ou les silences

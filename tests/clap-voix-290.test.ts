@@ -310,14 +310,14 @@ describe("la carte dit le vrai travail pendant les corrections du contrôleur (2
 describe("le contrôle d'une vidéo a un plafond qui ne saute jamais (2.92)", () => {
   const S5 = lire("app/serveur.mjs");
   const i = S5.indexOf("async function controler(");
-  const code = S5.slice(i, S5.indexOf("\n}\n", i) + 3);
+  const code = S5.slice(S5.indexOf("/** 3.25 : la voix de la vidéo a été fabriquée"), i).replace(/export /g, "") + S5.slice(i, S5.indexOf("\n}\n", i) + 3);   // 3.25 : avec ses aides (voix gratuite ou non)
   const lancer = async (relecture: any, ctx: any, tours = 6, controle: any = undefined) => {
     const etat: any = { videos: { v1: { id: "v1", controle } }, demandes: [] }, journaux: string[] = [], consignes: any[] = [];
     const f = new Function("modifier", "journal", "outil", "json", "path", "fs", "RACINE", "claudeTache", "consigneRelecture", "noterConso", "chef", "noterDuree", "PYN", "nouvelId", "dossier", "TOURS_MAX", "PASSAGES_MAX",
       code + "; return controler;")(
       (_c: string, fn: any) => fn(etat), (...a: any[]) => journaux.push(a.join(" ")), async () => ({ code: 0, err: "" }),
       (f: string) => (f.endsWith("verification.json") ? { problemes: [], planches: [] } : relecture),
-      { join: (...a: string[]) => a.join("/") }, { unlinkSync: () => {} }, "/r", async () => ctx, (...x: any[]) => { consignes.push(x); return ""; }, () => {}, { postes: new Map() }, () => {}, "python", () => "id", () => "/d", 2, 5);
+      { join: (...a: string[]) => a.join("/") }, { unlinkSync: () => {}, existsSync: () => false }, "/r", async () => ctx, (...x: any[]) => { consignes.push(x); return ""; }, () => {}, { postes: new Map() }, () => {}, "python", () => "id", () => "/d", 2, 5);
     const statuts: string[] = [];
     for (let n = 0; n < tours; n++) {
       await f({ c: "c", v: { ...etat.videos.v1 }, s: { video: "1", textes: "t" }, partiel: false }, {});
@@ -346,14 +346,14 @@ describe("le contrôle d'une vidéo a un plafond qui ne saute jamais (2.92)", ()
 describe("le contrôleur est indulgent et le fabricant vérifie avant (2.92)", () => {
   const S6 = lire("app/serveur.mjs"), K = lire("CLAUDE.md");
   const i = S6.indexOf("async function controler(");
-  const code = S6.slice(i, S6.indexOf("\n}\n", i) + 3);
+  const code = S6.slice(S6.indexOf("/** 3.25 : la voix de la vidéo a été fabriquée"), i).replace(/export /g, "") + S6.slice(i, S6.indexOf("\n}\n", i) + 3);   // 3.25 : avec ses aides (voix gratuite ou non)
   const lancer = async (relecture: any, controle: any = undefined) => {
     const etat: any = { videos: { v1: { id: "v1", controle } }, demandes: [] }, consignes: any[] = [];
     const f = new Function("modifier", "journal", "outil", "json", "path", "fs", "RACINE", "claudeTache", "consigneRelecture", "noterConso", "chef", "noterDuree", "PYN", "nouvelId", "dossier", "TOURS_MAX", "PASSAGES_MAX",
       code + "; return controler;")(
       (_c: string, fn: any) => fn(etat), () => {}, async () => ({ code: 0, err: "" }),
       (f: string) => (f.endsWith("verification.json") ? { problemes: [], planches: [] } : relecture),
-      { join: (...a: string[]) => a.join("/") }, { unlinkSync: () => {} }, "/r", async () => ({}), (...x: any[]) => { consignes.push(x); return ""; }, () => {}, { postes: new Map() }, () => {}, "python", () => "id", () => "/d", 2, 5);
+      { join: (...a: string[]) => a.join("/") }, { unlinkSync: () => {}, existsSync: () => false }, "/r", async () => ({}), (...x: any[]) => { consignes.push(x); return ""; }, () => {}, { postes: new Map() }, () => {}, "python", () => "id", () => "/d", 2, 5);
     await f({ c: "c", v: { ...etat.videos.v1 }, s: { video: "1", textes: "t" }, partiel: false }, {});
     return { k: etat.videos.v1.controle, demandes: etat.demandes, consignes };
   };
@@ -400,7 +400,7 @@ describe("« Arrêter le contrôle : elle me va comme ça » (2.92)", () => {
       code + "; return controler;")(
       (_c: string, fn: any) => fn(etat), () => {}, async () => ({ code: 0, err: "" }),
       (f: string) => (f.endsWith("verification.json") ? { problemes: [], planches: [] } : { ok: false, resume: "r", problemes: [{ gravite: "bloquant", quoi: "x" }] }),
-      { join: (...a: string[]) => a.join("/") }, { unlinkSync: () => {} }, "/r", async () => { etat.videos.v1.controle = { statut: "acceptee" }; poste.arrete = true; return {}; }, () => "", () => {}, { postes: new Map() }, () => {}, "python", () => "id", () => "/d", 2, 5);
+      { join: (...a: string[]) => a.join("/") }, { unlinkSync: () => {}, existsSync: () => false }, "/r", async () => { etat.videos.v1.controle = { statut: "acceptee" }; poste.arrete = true; return {}; }, () => "", () => {}, { postes: new Map() }, () => {}, "python", () => "id", () => "/d", 2, 5);
     await f({ c: "c", v: { id: "v1" }, s: { video: "1", textes: "t" }, partiel: false }, poste);
     expect(etat.videos.v1.controle.statut).toBe("acceptee");
     expect(etat.demandes.length).toBe(0);
