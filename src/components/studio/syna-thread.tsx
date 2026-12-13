@@ -11,6 +11,7 @@ import { BrandBoards, type BoardSet } from "./brand-boards";
 import type { ThemeDemoStatus } from "@/lib/theme/theme-demos";
 import type { DirectionCard } from "@/lib/theme/directions";
 import { useT } from "../i18n";
+import { StudioReview } from "./sina-review";
 import { AngleCards, type Angles } from "./angle-cards";
 import { useOptionalProject } from "./project-context";
 import { useAgentPanel } from "./agent-ui-context";
@@ -757,10 +758,11 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
           : <EventLine key={it.m.id} m={it.m} />)}
         {pending && <div className="rounded-xl border border-amber-400 bg-amber-50 px-3 py-2 text-ink dark:bg-amber-950/30" data-syna-confirmation>
           <p className="font-medium">{pending.reason === "cost" ? t("Dépense à confirmer", "Spending to confirm") : pending.reason === "budget" ? t("Budget des réponses de SINA atteint", "SINA's reply budget is used up") : t("Action à confirmer", "Action to confirm")}</p>
-          <p className="mt-1 whitespace-pre-wrap text-sm">{pending.preview}</p>
+          {pending.items?.length ? <StudioReview items={pending.items} undo={pending.tool === "studio.undo"} /> :
+            <p className="mt-1 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{pending.preview}</p>}
           {pending.tool === "budget.raise"
             ? <p className="mt-2 text-xs">{t("Augmente le budget autorisé ci-dessus, puis demande à SINA de continuer.", "Raise the budget above, then ask SINA to continue.")}</p>
-            : <div className="mt-2 flex gap-2"><Button size="sm" onClick={() => decide(pending.id, true)} disabled={busy}>{t("Confirmer", "Confirm")}</Button><Button size="sm" variant="secondary" onClick={() => decide(pending.id, false)} disabled={busy}>{t("Refuser", "Decline")}</Button></div>}
+            : <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" onClick={() => decide(pending.id, true)} disabled={busy}>{pending.tool === "studio.apply" ? t("Appliquer ensemble", "Apply together") : pending.tool === "studio.undo" ? t("Restaurer la sélection", "Restore selection") : t("Confirmer", "Confirm")}</Button><Button size="sm" variant="secondary" onClick={() => decide(pending.id, false)} disabled={busy}>{t("Refuser", "Decline")}</Button></div>}
         </div>}
         {background && <p className="text-xs text-muted" data-syna-background>{t("Ta création avance en arrière-plan. Tu peux continuer à me parler : je te montre le résultat dès qu'il est prêt.", "Your creation is running in the background. You can keep talking to me: I will show you the result as soon as it is ready.")}</p>}
         {working && <p className="text-xs text-muted" data-syna-working>{v.run?.status === "waiting_jobs" ? t("SINA attend la fin d'une création (images, vidéo ou site) puis reprend seule…", "SINA is waiting for a creation to finish…") : t("SINA travaille…", "SINA is working…")}</p>}

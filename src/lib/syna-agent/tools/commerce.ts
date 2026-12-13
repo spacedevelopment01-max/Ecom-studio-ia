@@ -77,7 +77,7 @@ const adsList: AgentTool<{}> = {
   },
 };
 
-const DocOpSchema = z.discriminatedUnion("op", [
+export const DocOpSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("text"), id: z.string().max(80), text: z.string().max(2000) }).strict(),
   z.object({ op: z.literal("color"), id: z.string().max(80), color: z.string().regex(/^#[0-9a-fA-F]{6}$/) }).strict(),
   z.object({ op: z.literal("image"), id: z.string().max(80), assetId: z.string().max(40) }).strict(),

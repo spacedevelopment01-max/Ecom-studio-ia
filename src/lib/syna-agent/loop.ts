@@ -236,7 +236,7 @@ export async function runAgentJob(ctx: JobContext, deps: AgentDeps = {}) {
 
 export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {}) {
   let r = getRun(runId);
-  if (!r || ["done", "failed", "cancelled"].includes(r.status)) return { runId, skipped: true };
+  if (!r || ["done", "failed", "cancelled", "waiting_confirmation"].includes(r.status)) return { runId, skipped: true };
   // Toute erreur, même avant la première étape (droits, forfait), clôt la demande et s'affiche dans le fil :
   // jamais une demande « en attente » pour toujours.
   let user: User, tctx: ReturnType<typeof toolContext>;
@@ -322,10 +322,15 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
       const t = getTool(pending.tool)!;
       const rApprouve = r;
       // Une carte d'accord périmée ne peut pas écraser une correction faite dans un autre onglet.
-      const current = !t.confirmationState || (pending.stateHash && pending.stateHash === t.confirmationState(tctx,pending.args));
+      let current = !t.confirmationState;
+      if (t.confirmationState && pending.stateHash) {
+        try { current = pending.stateHash === t.confirmationState(tctx,pending.args); }
+        catch { current = false; } // Cible supprimée, verrouillée ou sortie du périmètre depuis la carte.
+      }
       if (!current) addMessage(r.conversation_id,"tool",{key:"pending:"+pending.id,tool:pending.tool,ok:false,summary:L("Cette information a changé depuis ta demande. Relis la fiche avant de confirmer à nouveau.", "The record changed. Review it before confirming again.")},r.id);
-      const out = !current ? null : await avecLaDepenseAnnoncee(pending.reason === "cost" ? pending.costProbableMicro : null, () => execute(t, pending.args, tctx, `pending:${pending.id}`, rApprouve));
-      updateRun(r.id, { pending_json: null });
+      const out = !current ? null : await avecLaDepenseAnnoncee(pending.reason === "cost" ? pending.costProbableMicro : null, () => execute(t, pending.args, { ...tctx, approvedState: pending.stateHash }, `pending:${pending.id}`, rApprouve));
+      if (getRun(r.id)?.status === "cancelled") return {runId,cancelled:true};
+      if (!t.review || !out?.ok) updateRun(r.id, { pending_json: null });
       if (out?.jobs?.length) return suspend(r, out.jobs);
     } else if (pending?.declined) updateRun(r.id, { pending_json: null });
     // Le client a cliqué sur une partie de son site : le Studio lit lui-même la section (gratuit) avant la première
@@ -409,6 +414,12 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
         updateRun(r.id, { status: out.question ? "waiting_user" : "done" });
         return { runId, steps: step + 1 };
       }
+      // Aucun changement isolé avant une proposition groupée ni après une carte qui suspend ce tour.
+      if (out.actions.length > 1 && out.actions.some(a => a.tool === "studio.apply" || a.tool === "studio.undo")) {
+        addMessage(r.conversation_id, "tool", { key: step + ":0", tool:out.actions.find(a=>a.tool==="studio.apply"||a.tool==="studio.undo")!.tool, ok:false, internal:true,
+          summary:L("Rien n’a été exécuté. Lis d’abord les éléments puis demande une seule opération groupée par tour.", "No action taken. Read the targets first, then request one batch per turn.") }, r.id);
+        continue;
+      }
       const launched: string[] = [];
       let stepFailed = false;
       for (const [i, a] of out.actions.entries()) {
@@ -426,7 +437,16 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
         const lock = refusVerrou(r.conversation_id, t.name);
         if (lock) { addMessage(r.conversation_id, "tool", { key, tool: a.tool, args: parsed.data, ...lock }, r.id); stepFailed = true; continue; }
         // Accord explicite : actions sensibles, et dépenses au-delà du budget autorisé.
-        if (isSensitive(t, parsed.data, tctx)) return askConfirmation(r, t, parsed.data, tctx, "sensitive");
+        if (isSensitive(t, parsed.data, tctx)) {
+          try { return await askConfirmation(r, t, parsed.data, tctx, "sensitive"); }
+          catch (e) {
+            if (!(e instanceof HttpError) && !t.name.startsWith("studio.")) throw e;
+            stepFailed = true;
+            const reason = e instanceof HttpError ? " " + String(clip(e.message, 480)) : "";
+            addMessage(r.conversation_id, "tool", { key, tool:a.tool, ok:false, summary:L("Proposition indisponible. Relis les éléments avant de continuer.", "Cannot prepare this proposal. Review the items first.") + reason }, r.id);
+            continue;
+          }
+        }
         if (t.estimate) {
           // Un refus du moteur natif pendant le devis (étape préalable, droits, tarif) est un résultat d'outil : SINA
           // le lit et s'adapte (question au client, autre outil), l'exécution ne s'arrête pas.
@@ -543,6 +563,25 @@ async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key: strin
     : refusVerrou(r.conversation_id, t.name);
   if (locked) res = locked;
   else try {
+    // La carte, les données, le journal et les rappels de la constellation forment un même engagement.
+    // Les outils de cette carte sont locaux et synchrones. Aucun rendu ni appel réseau dans la transaction.
+    if (t.review) return tx(() => {
+      const current = getRun(r.id);
+      const card = current && pendingOf(current) as (PendingAction & {approved?:boolean}) | null;
+      if (!current || current.status !== "running" || !card?.approved || card.tool !== t.name ||
+          key !== "pending:" + card.id || !ctx.approvedState || ctx.approvedState !== card.stateHash ||
+          current.project_id !== ctx.projectId || current.user_id !== ctx.user.id || current.conversation_id !== ctx.conversationId)
+        throw new HttpError(409,L("Cette confirmation n’est plus valide.", "Approval no longer valid."));
+      const result = t.run(ctx,args);
+      if (result instanceof Promise || !result.ok || !result.changes?.length || result.changes.some(c=>!c.verified))
+        throw new HttpError(409,L("Impossible de vérifier l’ensemble. Tout est annulé.", "Could not verify the whole set. Changes rolled back."));
+      recordChanges(r.conversation_id, r.id, t.name, result.changes);
+      const hint = noteImpact(current.project_id!, r.conversation_id, t.name, result);
+      const saved = hint ? {...result, hint} : result;
+      addMessage(r.conversation_id, "tool", {key,tool:t.name,args,...saved},r.id);
+      updateRun(r.id,{pending_json:null});
+      return saved;
+    });
     res = await t.run(ctx, args);
   } catch (e) {
     const msg = e instanceof HttpError || e instanceof Error ? e.message : String(e);
@@ -563,7 +602,7 @@ async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key: strin
   if (res.ok && r.project_id && ECRITURES_DE_L_ACTIVITE.has(t.name)) { try { const carte = carteActiviteAJour(r.project_id, r.conversation_id); if (carte) res = { ...res, hint: [res.hint, carte].filter(Boolean).join(" ") }; } catch { /* la carte se refait avec activity.plan */ } }
   // Un travail payant lancé : noté avec son plafond (prix probable mesuré, coût par travail accepté).
   if (t.estimate && res.ok && res.jobs?.length) { try { noterTravail(t.name, res.jobs, { userId: r.user_id, projectId: r.project_id, conversationId: r.conversation_id }); } catch { /* le carnet ne bloque jamais un travail */ } }
-  addMessage(r.conversation_id, "tool", { key, tool: t.name, args, ok: res.ok, summary: res.summary, ...(res.hint ? { hint: res.hint } : {}), ...(res.internal ? { internal: true } : {}), data: clip(res.data, t.name === "custom.section" ? 32000 : 6000), changes: res.changes, jobs: res.jobs, ambiguous: res.ambiguous }, r.id);
+  addMessage(r.conversation_id, "tool", { key, tool: t.name, args, ok: res.ok, summary: res.summary, ...(res.hint ? { hint: res.hint } : {}), ...(res.internal ? { internal: true } : {}), data: clip(res.data, t.name === "custom.section" || t.name === "tools.open" ? 32000 : 6000), changes: res.changes, jobs: res.jobs, ambiguous: res.ambiguous }, r.id);
   return res;
 }
 
@@ -609,12 +648,16 @@ export function budgetInsuffisant(userId: string, projectId: string | null, maxM
 }
 
 export async function askConfirmation(r: SynaRun, t: AgentTool, args: unknown, ctx: ToolContext, reason: "sensitive" | "cost", costMaxMicro?: number, est?: { label: string; probableMicro?: number; maxMicro: number; studio?: boolean }) {
-  const stateHash = t.confirmationState?.(ctx,args);
-  const preview = await confirmationText(t, args, ctx, r.user_id, r.project_id, est);
-  const p: PendingAction = { id: newId(), tool: t.name, args, ...(stateHash && {stateHash}), reason, preview, costMaxMicro, ...(reason === "cost" && est && !est.studio ? { costProbableMicro: annonceDuDevis(est) } : {}), createdAt: Date.now() };
-  updateRun(r.id, { status: "waiting_confirmation", pending_json: JSON.stringify(p) });
-  addMessage(r.conversation_id, "event", { kind: "confirmation", pending: p, budget: budgetState(r.user_id, r.project_id, r.conversation_id) }, r.id);
-  return { runId: r.id, waiting: "confirmation" };
+  const review = reason === "sensitive" ? t.review?.(ctx,args) : undefined;
+  const stateHash = review?.stateHash ?? t.confirmationState?.(ctx,args);
+  const preview = review?.preview ?? await confirmationText(t, args, ctx, r.user_id, r.project_id, est);
+  const p: PendingAction = { id: newId(), tool: t.name, args, ...(stateHash && {stateHash}), ...(review && {items:review.items}), reason, preview, costMaxMicro, ...(reason === "cost" && est && !est.studio ? { costProbableMicro: annonceDuDevis(est) } : {}), createdAt: Date.now() };
+  return tx(() => {
+    if (getRun(r.id)?.status === "cancelled") return {runId:r.id,cancelled:true};
+    updateRun(r.id, { status: "waiting_confirmation", pending_json: JSON.stringify(p) });
+    addMessage(r.conversation_id, "event", { kind: "confirmation", pending: p, budget: budgetState(r.user_id, r.project_id, r.conversation_id) }, r.id);
+    return { runId: r.id, waiting: "confirmation" };
+  });
 }
 
 /**
@@ -758,7 +801,7 @@ function permittedByIntent(r: SynaRun, out: StepOutput) {
   return out.actions.every((a) => {
     if (toolVisible(a.tool, scope) && getTool(a.tool)?.kind === "read") return true;
     if (intents.has("discussion") || intents.has("exploration")) return false;
-    if (intents.has("restauration") && a.tool !== "project.undo") return false;
+    if (intents.has("restauration") && a.tool !== "project.undo" && a.tool !== "studio.undo") return false;
     if (intents.has("preference") || intents.has("refus")) {
       const notes = a.args.notes;
       return a.tool === "start.note" && Array.isArray(notes) && notes.every((n) => !n?.decision &&
@@ -1021,7 +1064,7 @@ export function resultatsDeLaDemande(h: SynaMessage[]): string {
   while (i >= 0 && h[i].role !== "user") i--;
   const lignes = h.slice(i + 1).filter((m) => (m.role === "tool" && m.content?.data != null && JSON.stringify(m.content.data).length > FIL_DONNEES_MAX) || (m.role === "assistant" && m.content?.actions?.some((a: any) => `${a.tool} ${JSON.stringify(a.args)}`.length > FIL_ACTIONS_MAX)));
   // La section lue pour une retouche, en entier : SINA y recopie les passages exacts à changer.
-  return lignes.length ? `\n\n# Résultats complets de cette demande (raccourcis dans le fil)\n${lignes.map((m) => ligneDuFil(m, m.content?.tool === "custom.section" ? 32000 : DEMANDE_DONNEES_MAX, 400)).join("\n")}` : "";
+  return lignes.length ? `\n\n# Résultats complets de cette demande (raccourcis dans le fil)\n${lignes.map((m) => ligneDuFil(m, m.content?.tool === "custom.section" || m.content?.tool === "tools.open" ? 32000 : DEMANDE_DONNEES_MAX, 400)).join("\n")}` : "";
 }
 
 function clip(v: unknown, max: number): unknown {

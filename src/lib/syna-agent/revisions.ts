@@ -25,14 +25,14 @@ function asset(p: Project, target: string) {
   if (!x || x.project_id !== p.id || x.user_id !== p.userId || x.deleted_at != null) throw unavailable();
   return x;
 }
-function draft(p: Project, target: string) {
+export function draft(p: Project, target: string) {
   const r = one<Post>("SELECT * FROM posts WHERE project_id=? AND id=?", p.id, target);
   if (!r) throw unavailable();
   if (r.engine !== "v2" || !["draft", "review"].includes(r.status) || r.scheduled_at != null || r.approved_hash || r.approved_at ||
       r.remote_id || r.publish_job_id || r.lock_token || readCalendar(p.id)?.entries.some((e) => e.kind === "publication" && e.ref === r.id)) throw stale();
   return r;
 }
-const postFields = (r: Post) => ({ title: r.title, caption: r.caption, hashtags: r.hashtags, media: json<string[]>(r.media, []) });
+export const postFields = (r: Post) => ({ title: r.title, caption: r.caption, hashtags: r.hashtags, media: json<string[]>(r.media, []) });
 const productFields = (p: StudioProduct) => ({ ...p.data, status: p.status, variants: p.variants.map((v) => variantSchema.parse(v)) });
 const serviceFields = (s: Project["services"]) => ({
   ...s, services: s.services.map(({ key, contentAliases, ...fields }) => fields),
@@ -97,7 +97,7 @@ const folders: AgentTool = {
 const postArgs = z.object({ postId: key, version: z.string().min(1).max(100), title: z.string().max(200).optional(), caption: z.string().max(12000).optional(),
   hashtags: z.string().max(500).optional(), media: z.array(key).max(10).optional(),
 }).strict().refine((a) => [a.title, a.caption, a.hashtags, a.media].some((x) => x !== undefined));
-function applyPost(p: Project, r: Post, fields: Partial<ReturnType<typeof postFields>>) {
+export function applyPost(p: Project, r: Post, fields: Partial<ReturnType<typeof postFields>>) {
   for (const aid of fields.media ?? []) asset(p, aid);
   editPostV2(p, r.id, fields);
   const read = draft(p, r.id);
@@ -120,29 +120,30 @@ const postTool: AgentTool<z.infer<typeof postArgs>> = {
   }),
 };
 
-function revision(ctx: ToolContext, revisionId: string) {
+export function revision(ctx: ToolContext, revisionId: string) {
   return one<Revision>(`SELECT r.* FROM syna_revisions r JOIN agent_conversations c ON c.id=r.conversation_id
     WHERE r.conversation_id=? AND r.id=? AND c.user_id=? AND c.project_id=? AND r.restored_at IS NULL`,
     ctx.conversationId, revisionId, ctx.user.id, ctx.projectId);
 }
 const history: AgentTool = {
   name: "project.history", module: "projet", kind: "read", needsProject: true,
-  description: "Modifications vérifiées et points de retour. Historique du site à part.",
-  args: z.object({}).strict(),
-  run(ctx) {
+  description: "Points de retour par élément et runId, 10 par page. studio.apply se restaure avec studio.undo, les autres avec project.undo.",
+  args: z.object({ offset:z.number().int().min(0).max(1000000).optional() }).strict(),
+  run(ctx, {offset=0}) {
     const p = project(ctx);
     if (!one("SELECT 1 FROM agent_conversations WHERE id=? AND user_id=? AND project_id=?", ctx.conversationId, ctx.user.id, p.id)) throw unavailable();
-    const revisions = all("SELECT id AS revisionId,tool,label,target,created_at AS date FROM syna_revisions WHERE conversation_id=? AND restored_at IS NULL ORDER BY created_at DESC,rowid DESC LIMIT 10", ctx.conversationId);
-    const changes = all("SELECT tool,module,substr(object,1,100) AS object,substr(summary,1,160) AS summary,created_at AS date FROM syna_changes WHERE conversation_id=? AND verified=1 ORDER BY created_at DESC,rowid DESC LIMIT 10", ctx.conversationId);
+    const revisions = all("SELECT id AS revisionId,run_id AS runId,tool,label,target,created_at AS date FROM syna_revisions WHERE conversation_id=? AND restored_at IS NULL ORDER BY created_at DESC,rowid DESC LIMIT 10 OFFSET ?", ctx.conversationId, offset);
+    const changes = all("SELECT run_id AS runId,tool,module,substr(object,1,100) AS object,substr(summary,1,160) AS summary,created_at AS date FROM syna_changes WHERE conversation_id=? AND verified=1 ORDER BY created_at DESC,rowid DESC LIMIT 10 OFFSET ?", ctx.conversationId, offset);
     return { ok: true, summary: L("Historique relu.", "History checked."), data: { revisions, changes } };
   },
 };
 const undo: AgentTool<{ revisionId: string }> = {
   name: "project.undo", module: "projet", kind: "write", needsProject: true, sensitive: true,
-  description: "Annule une modification de project.history si la cible est inchangée.",
+  description: "Annule une modification de project.history sauf studio.apply (utiliser studio.undo).",
   args: z.object({ revisionId: key }).strict(),
   preview(ctx, { revisionId }) {
     const r = revision(ctx, revisionId);
+    if (r?.tool === "studio.apply") throw new HttpError(409, L("Utilise studio.undo pour cette sélection.", "Use studio.undo for this selection."));
     return r ? L(`Revenir à la version précédente de « ${r.label} » ? Modification du ${new Date(r.created_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}.`, `Restore the version of “${r.label}” before the change at ${new Date(r.created_at).toISOString()}?`) : L("Version indisponible.", "Version unavailable.");
   },
   run: (ctx, { revisionId }) => tx(() => {

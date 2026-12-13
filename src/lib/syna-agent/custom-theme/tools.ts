@@ -140,7 +140,7 @@ const familyOrError = (projectId: string) => loadFamilyChoice(projectId) ?? save
  * modification, même celle qui le corrigeait). Les points bloquants restants sont dits, et le devis reste refusé
  * tant qu'il en reste (buildPlan).
  */
-function saved(ctx: ToolContext, t: CustomTheme, what: string, o: { strict?: boolean; /** Une retouche : seulement ce qui a changé dans le fil. */ retouche?: boolean } = {}) {
+export function saved(ctx: ToolContext, t: CustomTheme, what: string, o: { strict?: boolean; /** Une retouche : seulement ce qui a changé dans le fil. */ retouche?: boolean } = {}) {
   const p = project(ctx);
   const site = siteKind(ctx);
   const problems = checkCustomTheme(t, site);

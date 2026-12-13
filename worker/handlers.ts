@@ -226,7 +226,7 @@ export const handlers: Record<string, Handler> = {
   /** Vidéo V2 : nouveau rendu du document enregistré (local, gratuit), rangé dans la bibliothèque. */
   "video.v2.render": async (ctx) => {
     const { renderLatest } = await import("../src/lib/video-v2/engine");
-    const r=await renderLatest(ctx, ctx.payload.projectId, ctx.payload.docKey);
+    const r=await renderLatest(ctx, ctx.payload.projectId, ctx.payload.docKey, { expectedVersionId: ctx.payload.expectedVersionId });
     return {...r,delivery:await videoDelivery(ctx.payload.projectId,r.videoAssetId)};
   },
   /** Vidéo V2 : un seul plan remplacé (génération acceptée par le client), les autres plans intacts. */

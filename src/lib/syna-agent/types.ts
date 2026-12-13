@@ -36,7 +36,16 @@ export type ToolResult = {
   ambiguous?: { question: string; choices: string[] };
 };
 
+export type StudioReviewItem = {
+  module: string;
+  label: string;
+  detail: string;
+  swatches?: [string[], string[]];
+  logos?: [(string | null), (string | null)];
+};
 export type ToolContext = {
+  /** Empreinte de la carte acceptée, transmise par la boucle seule. */
+  approvedState?: string;
   user: User;
   projectId: string | null;
   conversationId: string;
@@ -62,6 +71,8 @@ export type AgentTool<A = any> = {
   needsProject?: boolean;
   /** Coût maximal d'un outil payant, AVANT exécution (devis natif). */
   estimate?: (ctx: ToolContext, args: A) => Promise<CostEstimate> | CostEstimate;
+  /** Carte composée et signée sur la même lecture cohérente du projet. */
+  review?: (ctx: ToolContext, args: A) => {stateHash: string; preview: string; items: StudioReviewItem[]};
   /** Empreinte de la cible à la présentation d'une carte. Comparée avant de la valider. */
   confirmationState?: (ctx: ToolContext, args: A) => string;
   /** Aperçu lisible d'une action à confirmer (ce qui va changer). */

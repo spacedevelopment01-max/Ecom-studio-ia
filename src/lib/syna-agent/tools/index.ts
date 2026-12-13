@@ -1,5 +1,8 @@
 /** Registre commun : chaque module expose ses outils ; aucun aiguillage par formulation. */
 import { editImage } from "./retouche";
+import { studioActions } from "../studio/actions";
+import { studioReads } from "../studio/inspect";
+import { renderTool } from "../studio/creative";
 import { impactTools } from "../impact";
 import { revisionTools } from "../revisions";
 import { briefTool, visualTool } from "../company-memory";
@@ -33,4 +36,4 @@ import { suiviTools } from "./suivi";
 import { atelierTools } from "./atelier";
 import { logoTools, nomTool } from "./logo";
 
-export const TOOL_LIST: AgentTool[] = [searchTool, briefTool, visualTool, editImage, ...impactTools, ...revisionTools, ...startTools, ...identityTools, nomTool, ...logoTools, ...brandKitTools, ...angleTools, ...activityTools, ...themeTools, ...projectTools, ...siteTools, ...catalogueTools, ...commerceTools, ...mediaTools, ...calendarTools, ...mockupCodeTools, ...offersTools, ...familyTools, ...customThemeTools, siteCreateTool, ...galleryTools, ...openTools, ...postsTools, ...lateStepTools, ...dessinTools, ...suiviTools, ...atelierTools, rouvrirTool, preuvePrixTool];
+export const TOOL_LIST: AgentTool[] = [searchTool, briefTool, visualTool, editImage, ...impactTools, ...revisionTools, ...studioReads, ...studioActions, renderTool, ...startTools, ...identityTools, nomTool, ...logoTools, ...brandKitTools, ...angleTools, ...activityTools, ...themeTools, ...projectTools, ...siteTools, ...catalogueTools, ...commerceTools, ...mediaTools, ...calendarTools, ...mockupCodeTools, ...offersTools, ...familyTools, ...customThemeTools, siteCreateTool, ...galleryTools, ...openTools, ...postsTools, ...lateStepTools, ...dessinTools, ...suiviTools, ...atelierTools, rouvrirTool, preuvePrixTool];

@@ -71,7 +71,7 @@ function affected(tool: string): Zone | undefined {
     case "brand": case "identity": case "logo": return "marque";
     case "angles": return "angles";
     case "catalogue": case "services": case "activity": case "product": return "offre";
-    case "custom": case "site": return "site";
+    case "blog": case "custom": case "site": return "site";
     case "posts": return "publications";
     case "ads": return "publicites";
     case "videos": return "videos";
@@ -82,17 +82,19 @@ function affected(tool: string): Zone | undefined {
 export function noteImpact(pid: string, cid: string, tool: string, result: ToolResult) {
   if (!result.ok || !result.changes?.some((x) => x.verified)) return "";
   if (tool === "project.undo") tool = (result.data as { restoredTool: string }).restoredTool;
-  const from = affected(tool);
-  if (!from) return "";
-  const counts = inventory(pid), todo = links[from].filter((z) => counts[z] > 0);
-  if (!todo.length) return "";
+  const sources = tool === "studio.apply" || tool === "studio.undo" ? (result.data as {sources:string[]}).sources : [tool];
+  const origins = new Set(sources.map(affected).filter((z): z is Zone => !!z));
+  if (!origins.size) return "";
+  const counts = inventory(pid), todo = new Map<Zone, Zone>();
+  for (const from of origins) for (const z of links[from]) if (counts[z] > 0 && !todo.has(z)) todo.set(z,from);
+  if (!todo.size) return "";
   return tx(() => {
     const s = state(pid);
     if (s.cid !== cid) return "";
     const impact = s.st.impact ??= {};
-    for (const zone of todo) impact[zone] = { id: id(), from, at: now() };
+    for (const [zone,from] of todo) impact[zone] = { id: id(), from, at: now() };
     save(cid, s.st);
-    return "À contrôler si pertinent, sans les modifier ni déclarer d’erreur : " + todo.map((z) => labels[z][0]).join(", ") + ".";
+    return "À contrôler si pertinent, sans les modifier ni déclarer d’erreur : " + [...todo.keys()].map((z) => labels[z][0]).join(", ") + ".";
   });
 }
 const impactArgs = z.object({ change: z.enum(zones).optional(), productId: z.string().min(1).max(80).optional(),
