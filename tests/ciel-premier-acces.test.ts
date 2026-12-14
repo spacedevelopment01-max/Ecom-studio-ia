@@ -1,7 +1,7 @@
 import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { all, DATA_DIR, one, run } from "@/lib/db";
-import { approveBrowser, browserApproved, localStudioDatabase, validSetupPasswords } from "@/lib/codespace-access";
+import { approveBrowser, browserApproved, localStudioDatabase, setupFormProof, validSetupPasswords } from "@/lib/codespace-access";
 import { SESSION_COOKIE, userFromToken, verifyLogin } from "@/lib/auth";
 import { readIdea } from "@/lib/syna-agent/idee";
 import { POST } from "@/app/api/auth/premier-acces/route";
@@ -14,7 +14,7 @@ vi.mock("next/headers", () => ({
 
 const origin = "https://atelier-prive-3000.app.github.dev";
 const send = (payload: object, from = origin, host = "http://localhost:3000") => POST(new Request(host + "/api/auth/premier-acces", {
-  method: "POST", headers: { origin: from, "Content-Type": "application/json" }, body: JSON.stringify(payload),
+  method: "POST", headers: { origin: from, "Content-Type": "application/json" }, body: JSON.stringify({ proof: setupFormProof(origin), ...payload }),
 }));
 const create = { action: "create", clientPassword: "fictif-client-uniquement", adminPassword: "fictif-admin-uniquement" };
 const prepare = () => send({ action: "prepare" }).then(r => r.json());
@@ -30,10 +30,12 @@ beforeEach(() => {
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 
-it("refuse les autres installations, la base externe, le SMTP et une origine absente ou étrangère", async () => {
+it("refuse les autres installations, la base externe, le SMTP et les formulaires non signés ou étrangers", async () => {
   expect(localStudioDatabase()).toBe(true);
-  for (const from of ["", "https://autre-3000.app.github.dev", "http://localhost:3000"]) {
-    expect((await send({ action: "prepare" }, from)).status).toBe(403);
+  expect((await send({ action: "prepare" }, "https://autre-3000.app.github.dev")).status).toBe(403);
+  for (const from of ["", origin, "http://localhost:3000"]) {
+    expect((await send({ action: "prepare", proof: undefined }, from)).status).toBe(403);
+    expect((await send({ action: "prepare", proof: setupFormProof("https://autre-3000.app.github.dev") }, from)).status).toBe(403);
   }
   for (const [k,v] of [["CODESPACES","false"], ["STUDIO_CIEL_CODESPACE",""], ["DATABASE_FILE","ailleurs.db"], ["ADMIN_EMAIL","admin@example.test"]]) {
     const saved = process.env[k];
@@ -46,6 +48,21 @@ it("refuse les autres installations, la base externe, le SMTP et une origine abs
   expect(put).not.toHaveBeenCalled();
   vi.restoreAllMocks();
   expect(localStudioDatabase()).toBe(false);
+});
+
+it("accepte le formulaire signé via le relais et refuse un formulaire périmé ou une requête intersites", async () => {
+  const proof = setupFormProof(origin);
+  expect((await send({ action: "prepare", proof }, "http://localhost:3000")).status).toBe(200);
+  const proxied = (site: string) => POST(new Request("http://localhost:3000/api/auth/premier-acces", {
+    method: "POST", headers: { "Content-Type": "application/json", "Sec-Fetch-Site": site },
+    body: JSON.stringify({ action: "prepare", proof }),
+  }));
+  expect((await proxied("same-origin")).status).toBe(200);
+  expect((await proxied("same-site")).status).toBe(403);
+  expect((await proxied("cross-site")).status).toBe(403);
+  expect((await send(create, "http://localhost:3000")).status).toBe(403);
+  vi.spyOn(Date, "now").mockReturnValue(Date.now() + 7200_001);
+  expect((await proxied("same-origin")).status).toBe(403);
 });
 
 it("refuse la création sans autorisation et ne renvoie que l'empreinte publique", async () => {

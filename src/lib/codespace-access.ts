@@ -1,10 +1,11 @@
 /** Premier accès à une copie d'essai vide. Aucun droit n'est accordé par la simple visite du site. */
+import { timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import bcrypt from "bcryptjs";
 import { DATA_DIR, db, id, now, one, run, tx } from "./db";
 import { createSubscription } from "./project-subscriptions";
-import { sha256 } from "./secrets";
+import { hmac, randomToken, sha256 } from "./secrets";
 
 export const privateClient = "client@studio.test";
 export const privateAdmin = "admin@studio.test";
@@ -22,6 +23,21 @@ export function emptyStudio() {
 
 export function validSetupPasswords(client: string, admin: string) {
   return client !== admin && [client, admin].every(p => p.trim().length >= 12 && Buffer.byteLength(p) <= 72);
+}
+
+// Le relais du Codespace peut réécrire ou omettre Origin. Vérifier en plus que le formulaire
+// a été servi par cette installation. Cette signature ne remplace jamais l’accord du terminal.
+export function setupFormProof(origin: string) {
+  const challenge = String(now()) + "." + randomToken(16);
+  return challenge + "." + hmac("studio-setup-form:" + origin + ":" + challenge);
+}
+
+export function validSetupForm(origin: string, proof: string) {
+  if (!/^\d{13}\.[a-zA-Z0-9_-]{22}\.[a-f0-9]{64}$/.test(proof)) return false;
+  const [stamp, nonce, signature] = proof.split(".");
+  const age = now() - Number(stamp);
+  const expected = hmac("studio-setup-form:" + origin + ":" + stamp + "." + nonce);
+  return age >= 0 && age < 7200_000 && timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
 }
 
 // Seule l'empreinte publique est affichée. La valeur aléatoire du cookie reste dans le navigateur.

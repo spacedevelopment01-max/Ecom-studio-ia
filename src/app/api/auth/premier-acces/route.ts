@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { startSession } from "@/lib/auth";
 import { studioCodespaceUrl } from "@/lib/codespace";
-import { browserApproved, browserFingerprint, emptyStudio, initializeStudio, localStudioDatabase, validSetupPasswords } from "@/lib/codespace-access";
+import { browserApproved, browserFingerprint, emptyStudio, initializeStudio, localStudioDatabase, validSetupForm, validSetupPasswords } from "@/lib/codespace-access";
 import { body, fail, handle, ok } from "@/lib/http";
 import { L, setUserLang, uiLang } from "@/lib/i18n-server";
 import { mailConfigured } from "@/lib/mail";
@@ -10,9 +10,10 @@ import { randomToken } from "@/lib/secrets";
 import { ideaCookie, projectIdea, saveIdea } from "@/lib/syna-agent/idee";
 
 const cookieName = "__Host-ecs-first-access";
+const formProof = z.string().max(110).optional();
 const request = z.discriminatedUnion("action", [
-  z.strictObject({ action: z.literal("prepare") }),
-  z.strictObject({ action: z.literal("create"), clientPassword: z.string().max(72), adminPassword: z.string().max(72), projectIdea: projectIdea.optional() }),
+  z.strictObject({ action: z.literal("prepare"), proof: formProof }),
+  z.strictObject({ action: z.literal("create"), proof: formProof, clientPassword: z.string().max(72), adminPassword: z.string().max(72), projectIdea: projectIdea.optional() }),
 ]);
 
 export const POST = handle(async (req: Request) => {
@@ -20,11 +21,16 @@ export const POST = handle(async (req: Request) => {
   if (!origin || process.env.ADMIN_EMAIL?.trim() || !localStudioDatabase() || mailConfigured()) {
     return fail(404, L("Première connexion indisponible.", "First sign-in unavailable."));
   }
-  if (req.headers.get("origin") !== origin || !/^application\/json(?:;|$)/i.test(req.headers.get("content-type") ?? "")) {
-    return fail(403, L("Ouvre la page du Studio privé.", "Open the private Studio page."));
+  // handle() vérifie déjà Origin. Un relais peut transmettre l’origine interne au lieu du HTTPS public.
+  const site = req.headers.get("sec-fetch-site");
+  if ((site && site !== "same-origin") || !/^application\/json(?:;|$)/i.test(req.headers.get("content-type") ?? "")) {
+    return fail(403, L("Ouvre le formulaire directement dans ton Studio privé.", "Open the form directly in your private Studio."));
   }
   if (!emptyStudio()) return fail(409, L("Accès déjà configurés. Recharge la page pour te connecter.", "Already set up. Reload to sign in."));
   const input = await body(req, request);
+  if (!validSetupForm(origin, input.proof ?? "")) {
+    return fail(403, L("Formulaire invalide ou expiré. Recharge la page.", "Form invalid or expired. Reload the page."));
+  }
   const jar = await cookies();
   const existing = jar.get(cookieName)?.value;
   const token = existing && /^[A-Za-z0-9_-]{43}$/.test(existing) ? existing : null;

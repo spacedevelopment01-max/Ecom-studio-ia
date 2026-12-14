@@ -1,5 +1,5 @@
 import { studioCodespaceUrl } from "@/lib/codespace";
-import { emptyStudio, localStudioDatabase } from "@/lib/codespace-access";
+import { emptyStudio, localStudioDatabase, setupFormProof } from "@/lib/codespace-access";
 import { mailConfigured } from "@/lib/mail";
 import { cookies } from "next/headers";
 import { ideaCookie, newProjectPath, visitorIdea } from "@/lib/syna-agent/idee";
@@ -24,8 +24,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const idea = q.idee ? visitorIdea(q.idee, (await cookies()).get(ideaCookie)?.value) : undefined;
   const next = safeNextPath(typeof q.suite === "string" ? q.suite : null, idea ? newProjectPath : "/studio");
   if (await currentUser()) redirect(next);
-  const privateLogin = studioCodespaceUrl() && !mailConfigured()
+  const origin = studioCodespaceUrl();
+  const privateLogin = origin && !mailConfigured()
     ? (!process.env.ADMIN_EMAIL?.trim() && localStudioDatabase() && emptyStudio() ? "new" : "existing")
     : undefined;
-  return <AuthForm privateLogin={privateLogin} idea={idea} background={authBackground()} mode="login" next={next} />;
+  const privateProof = privateLogin === "new" && origin ? setupFormProof(origin) : undefined;
+  return <AuthForm privateLogin={privateLogin} privateProof={privateProof} idea={idea} background={authBackground()} mode="login" next={next} />;
 }

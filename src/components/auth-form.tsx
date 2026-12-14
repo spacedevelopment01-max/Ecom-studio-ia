@@ -12,7 +12,7 @@ import { CielFond } from "./studio/ciel/ciel-fond";
 /** `plan` : forfait choisi sur la page d'accueil (inscription) ; après l'inscription, direction Mon compte pour le paiement. */
 /** `next` : page demandée avant la connexion (chemin interne vérifié), où l'on revient ensuite. */
 /** `background` : n'est plus montrée ; à côté du formulaire, c'est le ciel du Studio (on entre dans la voie lactée). */
-export function AuthForm({ mode, plan, next: nextPath, idea, privateLogin }: { privateLogin?: "new" | "existing"; idea?: { id: string; text: string }; mode: "login" | "register"; plan?: { id: PlanId; billing: Billing } | null; next?: string | null; background?: string | null }) {
+export function AuthForm({ mode, plan, next: nextPath, idea, privateLogin, privateProof }: { privateProof?: string; privateLogin?: "new" | "existing"; idea?: { id: string; text: string }; mode: "login" | "register"; plan?: { id: PlanId; billing: Billing } | null; next?: string | null; background?: string | null }) {
   const t = useT();
   const { lang } = useLang();
   const afterPlan = plan ? `/studio/compte?plan=${plan.id}&billing=${plan.billing}` : null;
@@ -51,7 +51,7 @@ export function AuthForm({ mode, plan, next: nextPath, idea, privateLogin }: { p
           </div>
         </div>
         <div className="mx-auto my-auto w-full max-w-sm py-12">
-          {privateLogin === "new" ? <PrivateAccess idea={idea?.text} next={nextPath} /> : <>
+          {privateLogin === "new" && privateProof ? <PrivateAccess proof={privateProof} idea={idea?.text} next={nextPath} /> : <>
           <h1 className="font-display text-4xl font-semibold">{mode === "login" ? t("Bon retour.", "Welcome back.") : t("Créer votre studio.", "Create your studio.")}</h1>
           <p className="mt-2 text-muted">{mode === "login" ? t("Retrouvez vos boutiques, créations et calendriers.", "Get back to your stores, creations and calendars.") : t("Une photo suffira ensuite pour démarrer votre premier projet.", "Then a single photo is all it takes to start your first project.")}</p>
           {plan && (

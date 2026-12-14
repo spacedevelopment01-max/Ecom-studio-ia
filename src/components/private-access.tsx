@@ -7,7 +7,7 @@ import { api, Button, Field, Input } from "./ui";
 type Access = { fingerprint: string; approved: boolean };
 const route = "/api/auth/premier-acces";
 
-export function PrivateAccess({ idea, next }: { idea?: string; next?: string | null }) {
+export function PrivateAccess({ idea, next, proof }: { proof: string; idea?: string; next?: string | null }) {
   const t = useT();
   const [access, setAccess] = useState<Access>();
   const [error, setError] = useState("");
@@ -16,13 +16,13 @@ export function PrivateAccess({ idea, next }: { idea?: string; next?: string | n
     setBusy(true);
     setError("");
     try {
-      setAccess(await api<Access>(route, { body: { action: "prepare" } }));
+      setAccess(await api<Access>(route, { body: { action: "prepare", proof } }));
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [proof]);
   useEffect(() => { void check(); }, [check]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -42,7 +42,7 @@ export function PrivateAccess({ idea, next }: { idea?: string; next?: string | n
     setBusy(true);
     setError("");
     try {
-      await api(route, { body: { action: "create", clientPassword, adminPassword, projectIdea: idea } });
+      await api(route, { body: { action: "create", proof, clientPassword, adminPassword, projectIdea: idea } });
       // Session client uniquement, même si le premier lien ouvert était /admin.
       window.location.replace(next && /^\/studio(?:[/?#]|$)/.test(next) ? next : "/studio");
     } catch (e) {
