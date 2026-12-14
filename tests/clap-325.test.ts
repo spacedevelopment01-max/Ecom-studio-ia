@@ -128,8 +128,7 @@ print('alerte' in J.LEVIERS, B.NOM_LEVIER.get('alerte'))`);
 });
 
 describe("Clap 3.25 : la version", () => {
-  it("VERSION et la note pour le client", () => {
-    expect(lire("VERSION").trim()).toBe("3.25");
+  it("la note pour le client (la version elle-même est contrôlée par le test de la 3.26)", () => {
     expect(lire("vendeur/notes.txt")).toMatch(/^3\.25 — /m);
   });
 });
