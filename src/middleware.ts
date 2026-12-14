@@ -20,11 +20,14 @@ export function middleware(req: NextRequest) {
     url.pathname = `/api/site-host${req.nextUrl.pathname}`;
     return NextResponse.rewrite(url, { request: { headers } });
   }
-  if (req.nextUrl.pathname === "/" && studioCodespaceUrl()) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/accueil-ciel";
+  const privateOrigin = req.nextUrl.pathname === "/" ? studioCodespaceUrl() : null;
+  if (privateOrigin && (req.method === "GET" || req.method === "HEAD")) {
+    // GitHub termine le HTTPS avant le serveur HTTP local. Une réécriture de
+    // nextUrl ferait parfois appeler https://localhost:3000 par Next lui-même.
+    const url = new URL("/accueil-ciel", privateOrigin);
+    url.search = req.nextUrl.search;
     url.searchParams.set("essai", "1");
-    return NextResponse.rewrite(url, { request: { headers } });
+    return NextResponse.redirect(url, 307);
   }
   if (/^\/(studio|admin)(\/|$)/.test(req.nextUrl.pathname)) headers.set("x-ecs-path", req.nextUrl.pathname + req.nextUrl.search);
   return NextResponse.next({ request: { headers } });
