@@ -307,14 +307,14 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     const bas = racine.dataset.accueil === "nouveau" ? (etroit ? 110 : 150) : 0;
     if (m) {
       // Dans le tableau de bord, le titre et la barre du bas prennent moins de place que sur l'accueil.
-      const projet = racine.dataset.mise === "projet";
-      const e = etendue(m.forme), haut = H - bas - (projet ? (etroit ? 250 : 190) : etroit ? 300 : 192);
+      const projet = racine.dataset.mise === "projet", ouv = racine.dataset.mise === "ouverture";
+      const e = etendue(m.forme), haut = H - bas - (ouv ? (etroit ? 420 : 380) : projet ? (etroit ? 250 : 190) : etroit ? 300 : 192);
       R = borne(Math.min((W - (etroit ? (projet ? 150 : 104) : projet ? 300 : 380)) / (e.l * rx), haut / (e.h * ry)), projet ? 60 : 80, 320);
       // Très peu de hauteur : la constellation garde sa taille minimale et s'aplatit pour tenir entre le titre et le bas.
       if (R * e.h * ry > haut) ry = Math.max(0.72, haut / (R * e.h));
     }
     else R = borne(Math.min(W, H) * 0.26, 110, 200);
-    S0 = { x: W / 2, y: (racine.dataset.mise === "projet" ? (etroit ? 92 + (H - 200) / 2 : 80 + (H - 170) / 2) : etroit ? 118 + (H - 258) / 2 : H * 0.48) - bas / 2 };
+    S0 = { x: W / 2, y: (racine.dataset.mise === "ouverture" ? (etroit ? 250 : 270) + (H - (etroit ? 420 : 380)) / 2 : racine.dataset.mise === "projet" ? (etroit ? 92 + (H - 200) / 2 : 80 + (H - 170) / 2) : etroit ? 118 + (H - 258) / 2 : H * 0.48) - bas / 2 };
     // « Mon projet » centre la constellation entière (elle n'est jamais symétrique : son milieu n'est pas son cœur).
     if (m) { const g = geo(m, 0), xs = [g.cx, ...g.pts.map((p) => p.x)], ys = [g.cy, ...g.pts.map((p) => p.y)]; maison = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 }; }
     else maison = { x: 0, y: 0 };

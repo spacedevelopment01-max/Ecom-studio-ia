@@ -66,7 +66,7 @@ function Scene({ forme, couleurs, duree, t, noms, nom }: { forme: Forme; couleur
   useEffect(() => { moteur.current?.maj(donnees); if (allumees > vus.current && allumees > 0) moteur.current?.eclat("ouverture"); vus.current = allumees; }, [donnees, allumees]);
   useEffect(() => { moteur.current?.ambiance(ambiance); }, [ambiance]);
   return (
-    <div ref={racine} className="ciel ciel-fond ciel-ouverture-scene" data-ciel data-vu="" data-accueil="ouverture">
+    <div ref={racine} className="ciel ciel-fond ciel-ouverture-scene" data-mise="ouverture" data-ciel data-vu="" data-accueil="ouverture">
       <canvas aria-hidden="true" />
       <ol className="ciel-etoiles" aria-label={t("Les neuf étoiles d'un projet", "The nine stars of a project")}>
         {ETAPES.map((e, i) => (
