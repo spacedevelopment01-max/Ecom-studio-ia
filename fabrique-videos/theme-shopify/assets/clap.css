@@ -118,7 +118,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 	.mur { --tuile: 34vw; --ecart: 10px }
 	.mur-col:nth-child(n + 6) { display: none }
 	.mur-scene { transform: translateX(-50%) rotate(-9deg) }
-	.mur::after { background: linear-gradient(180deg, color-mix(in srgb, var(--nuit) 84%, transparent) 0%, color-mix(in srgb, var(--nuit) 76%, transparent) 62%, color-mix(in srgb, var(--nuit) 22%, transparent) 80%, color-mix(in srgb, var(--nuit) 30%, transparent) 92%, var(--nuit) 100%) }
+	.mur::after { background: linear-gradient(180deg, color-mix(in srgb, var(--nuit) 68%, transparent) 0%, color-mix(in srgb, var(--nuit) 60%, transparent) 62%, color-mix(in srgb, var(--nuit) 12%, transparent) 80%, color-mix(in srgb, var(--nuit) 20%, transparent) 92%, var(--nuit) 100%) }
 	.ouverture-mur { align-items: start }
 	.ouverture-mur .ouverture { padding-block: 56px 300px }
 }
