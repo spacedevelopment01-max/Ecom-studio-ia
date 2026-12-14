@@ -214,10 +214,15 @@
 	// l'ouverture : le mur de vidéos. Une vidéo ne se charge et ne joue que quand elle est à l'écran (les autres restent en pause) ;
 	// pour qui refuse les animations, les affiches seules, immobiles
 	const mur = (r) => {
-		const vids = [...r.querySelectorAll('.mur video[data-src]')]; if (!vids.length || calme || !('IntersectionObserver' in window)) return;
+		const m = r.querySelector('.mur'), vids = m ? [...m.querySelectorAll('video[data-src]')] : []; if (!vids.length || calme || !('IntersectionObserver' in window)) return;
+		// seules les vidéos de la partie claire du mur jouent (à droite sur un ordinateur, en bas sur un téléphone) : sous le voile,
+		// l'image fixe suffit. Une vingtaine de vidéos lues à la fois faisaient ramer la page.
+		const zone = matchMedia('(max-width: 880px)').matches ? '-55% 0px 0px 0px' : '0px 0px 0px -50%';
 		const obs = new IntersectionObserver((L) => L.forEach((e) => { const v = e.target;
-			if (e.isIntersecting) { if (!v.getAttribute('src')) v.src = v.dataset.src; v.play().catch(() => {}); } else if (!v.paused) v.pause(); }), {rootMargin: '160px'});
+			if (e.isIntersecting) { if (!v.getAttribute('src')) v.src = v.dataset.src; v.play().catch(() => {}); } else if (!v.paused) v.pause(); }), {rootMargin: zone, threshold: .5});
 		vids.forEach((v) => obs.observe(v));
+		// plus rien ne bouge quand l'ouverture n'est plus à l'écran
+		new IntersectionObserver(([e]) => m.classList.toggle('arret', !e.isIntersecting)).observe(m);
 	};
 
 	const PARTIES = [mur, simulateur, apparitions, boucle, galerie, langues, machine, demo, voix, produit];

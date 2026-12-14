@@ -97,10 +97,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .mur-scene { position: absolute; left: 50%; top: -30%; display: flex; gap: var(--ecart); transform: translateX(-46%) rotate(-9deg); transform-origin: 50% 0 }
 .mur-col { display: flex; flex-direction: column; gap: var(--ecart); animation: mur-monte var(--duree, 70s) linear infinite; will-change: transform }
 .mur-col.descend { animation-name: mur-descend }
+.mur.arret .mur-col { animation-play-state: paused }
 @keyframes mur-monte { from { transform: translateY(0) } to { transform: translateY(calc(-100% / 3 - var(--ecart) / 3)) } }
 @keyframes mur-descend { from { transform: translateY(calc(-100% / 3 - var(--ecart) / 3)) } to { transform: translateY(0) } }
 .tuile { width: var(--tuile); aspect-ratio: 9 / 16; border-radius: calc(var(--tuile) * .07); overflow: hidden; background: var(--nuit-2);
-	box-shadow: 0 24px 60px -18px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .1) }
+	outline: 1px solid rgba(255, 255, 255, .1); outline-offset: -1px }
 .tuile video { width: 100%; height: 100%; object-fit: cover; display: block }
 /* le voile : sombre derrière les textes, plus léger à droite où l'on voit les vidéos */
 .mur::after { content: ""; position: absolute; inset: 0;

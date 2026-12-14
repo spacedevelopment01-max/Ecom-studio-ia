@@ -156,6 +156,16 @@ describe("l'ouverture : le mur de vidéos de Clap qui défilent derrière les te
     expect(css).toMatch(/\.ouverture-mur \.texte::before \{/);
     for (const t of ["Ta chaîne publie.", "Voir les offres", "Voir la démo"]) expect(lire("templates/index.json")).toContain(t);
   });
+  it("la page ne rame pas : seules les vidéos de la partie claire jouent, pas d'ombre floue sur les écrans, tout s'arrête hors de l'écran", () => {
+    // le propriétaire, 14 décembre 2026 : « le hero du theme rame beaucoup » (une vingtaine de vidéos lues à la fois)
+    const js = lire("assets/clap.js"), css = lire("assets/clap.css");
+    expect(js).toContain("'-55% 0px 0px 0px' : '0px 0px 0px -50%'");
+    expect(js).toContain("threshold: .5");
+    expect(js).toContain("m.classList.toggle('arret', !e.isIntersecting)");
+    expect(css).toContain(".mur.arret .mur-col { animation-play-state: paused }");
+    const tuile = css.slice(css.indexOf(".tuile {"), css.indexOf("}", css.indexOf(".tuile {")));
+    expect(tuile).not.toContain("box-shadow");
+  });
 });
 
 describe("les prix du site, toujours écrits à la française", () => {
