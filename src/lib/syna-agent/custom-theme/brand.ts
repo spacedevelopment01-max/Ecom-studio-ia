@@ -312,7 +312,7 @@ ${COPY_CRAFT}
 Réponse : uniquement le JSON demandé.`;
 
 /** Faits de la marque donnés à chaque écriture (les mêmes pour toutes les sections). */
-export function brandBrief(p: Project, j: Journey | null): string {
+export function brandBrief(p: Project, j: Journey | null, usage: "site" | "publications" = "site"): string {
   const plan = j ? activityPlan(p.id, j) : null;
   const d = j ? angleDetails(j, plan?.company) : {};
   // La stratégie choisie dans la méthode retenue (28 novembre 2026) : toute la communication se construit autour d'elle,
@@ -356,7 +356,7 @@ export function brandBrief(p: Project, j: Journey | null): string {
       sv?.phone?.trim() && sv.phone.trim() !== plan?.company.phone ? `Téléphone : ${sv.phone.trim()}.` : "",
     ])(p.services) : []),
     wording,
-    clientNotesBrief(p.id),
+    clientNotesBrief(p.id, usage),
   ].filter(Boolean).join("\n");
 }
 

@@ -5,6 +5,7 @@ import { body, handle, ok } from "@/lib/http";
 import { HttpError, requireAdmin } from "@/lib/auth";
 import { setSetting, setJsonSetting, getJsonSetting } from "@/lib/settings";
 import { DEFAULT_ROUTES, TASKS, priceFor, priceValid, type TaskId } from "@/lib/ai/config";
+import { SINA_AGENT_SETTING } from "@/lib/syna-agent/models";
 import { effortValues, modelStatus, textModel } from "@/lib/ai/text-models";
 import { mediaModel } from "@/lib/ai/media-models";
 import { incompatibility, MEDIA_USAGES, mediaPrimary, mediaStatus, priceUnitFits, USAGE_INFO, usageNeed, usagePrimary, usageSettings, type UsageSetting } from "@/lib/ai/media-routing";
@@ -36,6 +37,7 @@ export const POST = handle(async (req: Request) => {
       routingMode: z.enum(["manual", "auto"]).optional(),
       // Effort des moments forts de SINA par un message dans la conversation (fonction en essai d'Anthropic) : s'éteint ici.
       effortParMessage: z.boolean().optional(),
+      sinaOpenAIAgents: z.boolean().optional(),
       pinTask: z.object({ task: z.string(), pinned: z.boolean() }).optional(),
       // Routage multimédia (images, vidéos) : mode, principal, secours, confirmation et activation des modèles.
       mediaMode: z.object({ kind: z.enum(["image", "video"]), mode: z.enum(["manual", "auto"]) }).optional(),
@@ -115,6 +117,7 @@ export const POST = handle(async (req: Request) => {
     setJsonSetting("ai.prices", prices);
   }
   if (b.routingMode) setSetting("ai.routing.mode", b.routingMode);
+  if (b.sinaOpenAIAgents !== undefined) setJsonSetting(SINA_AGENT_SETTING, b.sinaOpenAIAgents);
   if (b.effortParMessage !== undefined) setJsonSetting("sina.effortParMessage", b.effortParMessage);
   if (b.pinTask) {
     if (!(b.pinTask.task in DEFAULT_ROUTES)) throw new HttpError(400, L("Tâche inconnue.", "Unknown task."));

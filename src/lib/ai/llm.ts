@@ -1,4 +1,5 @@
-import { currentAstraRoute } from "./astra";
+import { ASTRA_MODEL, currentAstraRoute } from "./astra";
+import { openaiAgentSend } from "./openai-agents";
 import { assertStrategyInputsCurrent, selectedStrategyContext } from "../strategy-consumption";
 /**
  * Appels Claude (Anthropic SDK) avec :
@@ -44,6 +45,8 @@ const reasoningOnly = (call: { task: string }) => call.task === "agent_conversat
 export type LlmImage = { data: Buffer; label?: string };
 
 export type LlmCall = {
+  /** Réservé au pas de décision de SINA. Aucun repli vers une autre API. */
+  sinaAgent?: boolean;
   /**
    * Une réponse coupée faute de place n'est jamais redemandée (ni avec plus de place, ni en réparation) : l'étape
    * s'arrête et le dit. Pour les longues réponses déjà dimensionnées (le code d'une page : essai réel du 19 novembre
@@ -154,8 +157,15 @@ export type LlmCall = {
  */
 const avecImages = (call: Pick<LlmCall, "images" | "imagesFixes" | "imagesEnMemoire">) => !!(call.images?.length || call.imagesFixes?.length || call.imagesEnMemoire?.length);
 
-export function routeLlm(call: Pick<LlmCall, "task" | "images" | "imagesFixes" | "imagesEnMemoire" | "routing"> & { userId?: string }): RouteDecision {
+export function routeLlm(call: Pick<LlmCall, "task" | "images" | "imagesFixes" | "imagesEnMemoire" | "routing" | "sinaAgent"> & { userId?: string }): RouteDecision {
   const pref = call.routing?.prefer && currentAstraRoute(call.routing.prefer);
+  if (call.sinaAgent) {
+    const m = textModel("openai", ASTRA_MODEL);
+    if (!m || call.task !== "agent_conversation" || pref?.provider !== "openai" || pref.model !== ASTRA_MODEL || !modelStatus(m).autoEligible) {
+      throw new UserFacingError(L("Vérifiez l’accès à OpenAI Agents et le modèle Astra dans les réglages de SINA.", "Check OpenAI Agents access and Astra in SINA settings."), "AI_ACCESS_MISSING");
+    }
+    return { mode: "llm", provider: "openai", model: m.model, effort: (pref.effort ?? "medium") as RouteDecision["effort"], tier: m.tier, reason: "SINA · OpenAI Agents", fallback: false, escalation: false, qualityTarget: null };
+  }
   if (pref && pref.provider === "anthropic") {
     const info = modelInfo(pref.provider, pref.model);
     if (info && (!avecImages(call) || info.capabilities.includes("vision"))) {
@@ -261,13 +271,16 @@ export function textProviderReady(): boolean {
   return TEXT_MODELS.some((m) => m.provider !== "anthropic" && modelStatus(m).autoEligible);
 }
 
-async function imageBlock(img: LlmImage): Promise<Anthropic.ImageBlockParam> {
-  const jpeg = await sharp(img.data, { failOn: "none" })
+async function imageBlock(img: LlmImage, agent = false): Promise<Anthropic.ImageBlockParam> {
+  let jpeg = await sharp(img.data, { failOn: "none" })
     .rotate()
     .flatten({ background: "#ffffff" })
     .resize(1568, 1568, { fit: "inside", withoutEnlargement: true })
     .jpeg({ quality: 88 })
     .toBuffer();
+  // Agents limite l'URL de données à 1 Mio, préfixe et base64 inclus.
+  if (agent && jpeg.length > 786_400)
+    jpeg = await sharp(jpeg).resize(960, 960, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 72 }).toBuffer();
   return { type: "image", source: { type: "base64", media_type: "image/jpeg", data: jpeg.toString("base64") } };
 }
 
@@ -337,7 +350,7 @@ export async function buildContent(call: LlmCall): Promise<Anthropic.ContentBloc
   const fixes = call.imagesFixes ?? [];
   for (const [i, img] of fixes.entries()) {
     content.push({ type: "text", text: `Image jointe à part${img.label ? ` — ${img.label}` : ""} (hors numérotation) :` });
-    content.push(i === fixes.length - 1 ? { ...(await imageBlock(img)), cache_control: pointDeMemoire(call) } : await imageBlock(img));
+    content.push(i === fixes.length - 1 ? { ...(await imageBlock(img, call.sinaAgent)), cache_control: pointDeMemoire(call) } : await imageBlock(img, call.sinaAgent));
   }
   const tete = headBlocks(call), nCaches = promptHead(call).cached.length;
   content.push(...tete.slice(0, nCaches));
@@ -345,7 +358,7 @@ export async function buildContent(call: LlmCall): Promise<Anthropic.ContentBloc
   const enMemoire = call.imagesEnMemoire ?? [];
   for (const [i, img] of enMemoire.entries()) {
     content.push({ type: "text", text: `Image du parcours ${i + 1}${img.label ? ` — ${img.label}` : ""} :` });
-    content.push(i === enMemoire.length - 1 ? { ...(await imageBlock(img)), cache_control: pointDeMemoire(call) } : await imageBlock(img));
+    content.push(i === enMemoire.length - 1 ? { ...(await imageBlock(img, call.sinaAgent)), cache_control: pointDeMemoire(call) } : await imageBlock(img, call.sinaAgent));
   }
   content.push(...tete.slice(nCaches));
   // Après le point de cache : le contexte volatil (créations récentes) peut changer sans invalider le préfixe.
@@ -353,7 +366,7 @@ export async function buildContent(call: LlmCall): Promise<Anthropic.ContentBloc
   if (volatile) content.push({ type: "text", text: volatile });
   for (const [i, img] of (call.images ?? []).entries()) {
     content.push({ type: "text", text: `Image ${i + 1}${img.label ? ` — ${img.label}` : ""} :` });
-    content.push(await imageBlock(img));
+    content.push(await imageBlock(img, call.sinaAgent));
   }
   content.push({ type: "text", text: call.prompt });
   return content;
@@ -1029,7 +1042,15 @@ async function otherCall(call: LlmCall, decision: RouteDecision, messages: Anthr
   const schema = format && typeof format === "object" && (format as any).schema ? ((format as any).schema as Record<string, unknown>) : null;
   const req: TextRequest = requeteAutre(call, provider, m, effort, messages, schema);
   const { brain } = brainOf(call);
-  const detail = await otherMaxCostDetail(provider, req, mesureDesAppels.compter ? async (r) => mesureDesAppels.compter!(r) : (r) => adapter.count(r, key));
+  // Le service Agents ajoute des instructions internes dont la taille varie. Une marge
+  // complète le comptage. Le débit client reste limité à la réservation, même en cas de dépassement.
+  const detail = await otherMaxCostDetail(provider, req, async r => {
+    const count = mesureDesAppels.compter ? mesureDesAppels.compter(r) : await adapter.count(r, key);
+    return call.sinaAgent && count > 0 ? count + 4096 : count;
+  });
+  const cents = Math.floor((detail.jetonsDEntree * detail.prixEntreeParMillion + detail.jetonsDeSortie * detail.prixSortieParMillion) / 10_000);
+  if (call.sinaAgent && (!Number.isSafeInteger(cents) || cents < 1 || !req.jsonSchema || !operation.usageKey))
+    throw new PermanentError(L("Session SINA sans budget ou format valide.", "Missing budget or invalid SINA session format."));
   const maxMicro = detail.totalMicro;
   sousLePlafond(call, detail, reprisDuStudio);
   if (mesureDesAppels.repondre) return reponseDeMesure(call, detail, model);
@@ -1064,7 +1085,10 @@ async function otherCall(call: LlmCall, decision: RouteDecision, messages: Anthr
       attempts++;
       try {
         beforeAgentTextAttempt(call.userId,call.jobId,attempt);
-        res = await adapter.send(req, key);
+        res = call.sinaAgent ? await openaiAgentSend(req, key, {
+          limitCents: cents,
+          receipt: (session, deleted) => saveProviderReceipt(reservation, { agentSession: session, deleted }),
+        }) : await adapter.send(req, key);
         break;
       } catch (e) {
         // Seule une saturation (429, rien de produit) est relancée. Un 5xx (souvent un relais réseau : « upstream
@@ -1080,6 +1104,8 @@ async function otherCall(call: LlmCall, decision: RouteDecision, messages: Anthr
     if (!uncertain) release(reservation, `refus du fournisseur (${(e as ProviderHttpError).status})`);
     else settleUncertain(reservation, redact(`${e instanceof ProviderHttpError ? `HTTP ${e.status} — ` : ""}${String((e as Error)?.message ?? e)}`).slice(0, 160));
     recordCall({ ...trace, ...(sortie ? { details: sortie } : {}), latencyMs: Date.now() - started, httpAttempts: attempts, status: /timeout|timed out|abort/i.test(String((e as Error)?.message)) ? "timeout" : "error", errorKind: `${(e as Error)?.name ?? "Error"}: ${redact(String((e as Error)?.message ?? e)).slice(0, 200)}` });
+    if (call.sinaAgent && e instanceof ProviderHttpError && [401, 403, 404].includes(e.status))
+      throw new UserFacingError(L("Accès à OpenAI Agents ou à Astra refusé. Vérifiez les droits de la clé.", "Check key permissions for OpenAI Agents and Astra."), "AI_ACCESS_MISSING");
     if (e instanceof ProviderHttpError && (e.status === 401 || e.status === 403)) throw new PermanentError(L(`La clé ${provider} configurée est refusée. Vérifiez-la dans l'administration.`, `The configured ${provider} key was rejected. Check it in the admin settings.`));
     if (e instanceof ProviderHttpError && e.status === 404) throw new PermanentError(L(`Modèle introuvable (${model}). Corrigez le routage dans l'administration.`, `Model not found (${model}). Fix the routing in the admin settings.`));
     if (e instanceof ProviderHttpError && e.status >= 400 && e.status < 500 && e.status !== 429 && e.status !== 408) throw new (req.jsonSchema && e.status === 400 && REFUS_DE_SCHEMA.test(e.message) ? SchemaRefuse : PermanentError)(L(`Requête refusée par le fournisseur : ${e.message}`, `Request rejected by the provider: ${e.message}`));
@@ -1099,7 +1125,7 @@ async function otherCall(call: LlmCall, decision: RouteDecision, messages: Anthr
     const lu = Math.min(res!.usage.cachedInput, res!.usage.input), tarifLu = requested.cachedInputPerM != null && served.cachedInputPerM != null ? Math.max(requested.cachedInputPerM, served.cachedInputPerM) : p.inputPerM;
     const usd = p && p.unit === "tokens" ? ((res!.usage.input - lu) * p.inputPerM + lu * tarifLu + res!.usage.output * p.outputPerM) / 1e6 : 0;
     const costMicro = Math.round(usd * usdToEur() * EUR);
-    const b = recordUsage({ userId: call.userId, projectId: call.projectId, jobId: call.jobId, task: call.task, provider, model, unit: "tokens", inputUnits: res!.usage.input, outputUnits: res!.usage.output, costMicro, estimated: !p, idempotencyKey: call.usageKey ? `${call.usageKey}${suffix}` : undefined }, { reservationId: reservation });
+    const b = recordUsage({ userId: call.userId, projectId: call.projectId, jobId: call.jobId, task: call.task, provider, model, unit: "tokens", inputUnits: res!.usage.input, outputUnits: res!.usage.output, costMicro, estimated: !p, idempotencyKey: call.usageKey ? `${call.usageKey}${suffix}` : undefined }, { reservationId: reservation, capAtReservation: call.sinaAgent });
     billed = { costMicro, estimated: !p, ...b };
   } catch (e) {
     settleUncertain(reservation, `comptabilisation impossible : ${String((e as Error)?.message ?? e).slice(0, 120)}`);
@@ -1120,8 +1146,9 @@ async function otherCall(call: LlmCall, decision: RouteDecision, messages: Anthr
     usageEventId: billed.eventId,
     billingDedup: billed.dedup,
     ...(sortie ? { details: sortie } : {}),
-    status: res!.stop === "refusal" ? "refused" : "ok",
+    status: res!.stop === "refusal" ? "refused" : call.sinaAgent && res!.stop !== "end_turn" ? "error" : "ok",
   });
+  if (call.sinaAgent && res!.stop !== "end_turn") throw new UserFacingError(L("La réponse de SINA est incomplète. Aucune action de cette étape n’a été exécutée.", "SINA's reply is incomplete. No actions from this step ran."));
   if (res!.stop === "refusal") throw new UserFacingError(L("Le modèle a décliné cette demande. Reformulez-la ou retirez l'élément en cause.", "The model declined this request. Rephrase it or remove the element at issue."));
   const result = { text: res!.text, stop: res!.stop, model: res!.model };
   saveOperationResult(reservation, result);
@@ -1355,6 +1382,7 @@ async function jsonStrict<S extends z.ZodType>(call: LlmCall, content: Anthropic
     // 400 signes avait fait sauter toute une relecture). Un écart de fond lève toujours l'erreur du schéma.
     const data = sansNullsFacultatifs(lu.v, format.schema as Record<string, unknown>), direct = schema.safeParse(data);
     if (direct.success) return direct.data;
+    if (call.sinaAgent) throw new ReponseInexploitable(REPONSE_ILLISIBLE(), false);
     const repaired = salvage(schema as z.ZodType<unknown>, data);
     if (repaired.ok) return repaired.data as z.infer<S>;
     // Ce que le fournisseur ne garantit pas (longueur minimale, règle écrite en code) : UNE réparation, comme en libre.

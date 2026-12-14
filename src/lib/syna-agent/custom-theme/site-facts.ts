@@ -20,7 +20,7 @@
  *    jamais rapproché d'un fait du client → `gapFact`, `TIERS`, `AUTRE_IDENTIFIANT`.
  */
 import type { Project } from "../../projects";
-import { notesDuProjet, type FicheNote } from "../fiche";
+import { notesPourCreation, type FicheNote } from "../fiche";
 import { listProducts } from "../../products/catalog";
 import { companyOf } from "../activity";
 import { tenuePrestations, tenueProducts, tenueSite } from "./render";
@@ -36,14 +36,14 @@ export type ClientNote = { title: string; value: string };
 
 /**
  * Ce que le client a dit, lu dans sa fiche (`fiche.ts` : notes de tous les fils du projet, et les anciennes notes de la
- * mémoire du projet), les plus récentes d'abord, dans une taille raisonnable.
+ * mémoire du projet), les refus et les choix validés du support en premier.
  */
-export function clientNotes(projectId: string): ClientNote[] {
+export function clientNotes(projectId: string, usage: "site" | "publications" = "site"): ClientNote[] {
   let rows: FicheNote[] = [];
-  try { rows = notesDuProjet(projectId); } catch { return []; }
+  try { rows = notesPourCreation(projectId, usage); } catch { return []; }
   const out: ClientNote[] = [];
   let size = 0;
-  for (const m of [...rows].sort((a, b) => b.at - a.at)) {
+  for (const m of rows) {
     const title = m.genre === "refuse" ? `${m.sujet} (il refuse${m.portee && m.portee !== "tout" ? `, pour ${m.portee}` : ""})` : m.genre === "aime" ? `${m.sujet} (il aime${m.portee && m.portee !== "tout" ? `, pour ${m.portee}` : ""})` : m.sujet;
     const value = m.value.replace(/\s+/g, " ").trim();
     if (!value) continue;
@@ -55,8 +55,8 @@ export function clientNotes(projectId: string): ClientNote[] {
 }
 
 /** La partie du dossier qui porte ces notes (vide s'il n'y en a pas). */
-export function clientNotesBrief(projectId: string): string {
-  const notes = clientNotes(projectId);
+export function clientNotesBrief(projectId: string, usage: "site" | "publications" = "site"): string {
+  const notes = clientNotes(projectId, usage);
   if (!notes.length) return "";
   return ["CE QUE LE CLIENT A DIT (ses mots, à reprendre tels quels, jamais à redemander ; un fait qui figure ici ne s'écrit JAMAIS « [À compléter : …] ») :", ...notes.map((n) => `- ${n.title} : ${n.value}`)].join("\n");
 }

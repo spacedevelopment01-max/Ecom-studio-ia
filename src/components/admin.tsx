@@ -138,7 +138,7 @@ export function AdminConsole() {
         {!data ? <div className="skeleton h-72 rounded-3xl" /> : (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
             {(tab === "bord" || tab === "ia") && data.sinaConversation && (
-              <SinaDiagnostic data={data} dashboard={tab === "bord"} onProviders={() => setTab("ia")} onPrices={openPrices} />
+              <SinaDiagnostic data={data} onSwitch={sinaOpenAIAgents => post({ sinaOpenAIAgents })} dashboard={tab === "bord"} onProviders={() => setTab("ia")} onPrices={openPrices} />
             )}
             <PricingAlert data={data} post={post} onOpen={openPrices} />
             {tab === "ia" && <AiProviders data={data} set={set} refreshOverview={reload} />}
@@ -183,16 +183,19 @@ function SecretRow({ label, masked, onSave, placeholder, type = "password" }: { 
   );
 }
 
-function SinaDiagnostic({ data, dashboard, onProviders, onPrices }: {
+function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch }: {
+  onSwitch: (agents: boolean) => Promise<void>;
   data: Overview; dashboard: boolean; onProviders: () => void; onPrices: () => void;
 }) {
   const t = useT();
   const s = data.sinaConversation;
+  const [changing, setChanging] = useState(false);
+  const providerName = s.agents ? "OpenAI" : "Anthropic";
   const issues: string[] = [];
   if (!s.enabled) issues.push(t("SINA est désactivée sur cette instance.", "SINA is disabled on this instance."));
-  if (s.access === "missing") issues.push(t("L’accès à Anthropic est à configurer.", "Anthropic access has not been configured."));
-  if (s.access === "disabled") issues.push(t("Anthropic est désactivé.", "Anthropic is disabled."));
-  if (s.access === "unsupported" || !s.knownLimits) issues.push(t("Le modèle de conversation choisi n’est pas pris en charge.", "The selected conversation model is unsupported."));
+  if (s.access === "missing") issues.push(t(`Configure l’accès à ${providerName}.`, `${providerName} access has not been configured.`));
+  if (s.access === "disabled") issues.push(t(`${providerName} est désactivé.`, `${providerName} is disabled.`));
+  if (s.access === "unsupported" || !s.knownLimits) issues.push(t("Vérifie que le modèle de conversation est pris en charge et activé.", "Check whether the conversation model is supported and enabled."));
   if (!s.validPrice) issues.push(t("Le tarif par jeton de ce modèle manque ou est invalide.", "This model’s token price is missing or invalid."));
   if (!s.pricesFresh) issues.push(t("Les tarifs doivent être vérifiés.", "Pricing must be verified."));
   if (!data.worker?.alive) issues.push(t("Aucun signe d’activité du service de traitement depuis une minute.", "No worker heartbeat in the last minute."));
@@ -200,6 +203,14 @@ function SinaDiagnostic({ data, dashboard, onProviders, onPrices }: {
   return (
     <section data-sina-diagnostic className="min-w-0 rounded-2xl border border-line bg-paper p-4 text-sm">
       <h2 className="font-semibold">{t("Conversation SINA", "SINA conversation")} · <span className="break-all font-mono text-xs">{s.provider} / {s.model}</span></h2>
+      {!dashboard && <div className="my-3 space-y-2">
+        <p>{s.agents ? t("OpenAI Agents pilote la conversation. Le Studio vérifie et exécute les actions.", "OpenAI Agents manages the conversation. The Studio verifies and runs actions.") : t("Le Studio pilote la conversation avec Claude.", "The Studio manages the conversation with Claude.")}</p>
+        <p className="text-xs text-ink-2">{t("OpenAI Agents traite le contexte et les images aux États-Unis. Après chaque décision, le Studio demande la suppression de la session et conserve la mémoire du projet. Les appels sont facturés selon l’utilisation. Droits requis pour la clé OpenAI", "OpenAI Agents processes context and images in the US. After each decision, the Studio requests session deletion and keeps project memory. Calls are billed by usage. Required OpenAI key permissions")} · api.agents.read, api.agents.write, api.responses.write.</p>
+        <Button size="sm" variant="secondary" disabled={changing} onClick={async () => {
+          setChanging(true);
+          try { await onSwitch(!s.agents); } finally { setChanging(false); }
+        }}>{s.agents ? t("Utiliser Claude", "Use Claude") : t("Utiliser OpenAI Agents avec Astra 6.3", "Use OpenAI Agents with Astra 6.3")}</Button>
+      </div>}
       {issues.length ? <ul className="mt-2 list-disc pl-5 text-warn">{issues.map(issue => <li key={issue}>{issue}</li>)}</ul>
         : <p className="mt-2">{t("Les réglages locaux sont en place.", "Local settings are in place.")}</p>}
       <p className="mt-2 text-xs text-ink-2">{t("Ce contrôle gratuit vérifie les réglages. Seul un essai réel confirme que SINA répond.", "This free check covers settings. A live test is still needed to confirm that SINA replies.")}</p>
@@ -241,7 +252,7 @@ function AiProviders({ data, set, refreshOverview }: { data: Overview; set: SetF
             </div>
             <SecretRow label={p.keyHelp} masked={p.keyMasked} onSave={(v) => set([{ key: `provider.${p.id}.apiKey`, value: v }], t("Clé enregistrée (chiffrée).", "Key saved (encrypted)."))} />
             <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" icon={<Activity className="size-4" />} disabled={!p.configured} loading={testing === p.id} onClick={() => test(p.id)}>{t("Tester réellement", "Run a live test")}</Button>
+              <Button size="sm" icon={<Activity className="size-4" />} disabled={!p.configured} loading={testing === p.id} onClick={() => test(p.id)}>{p.id === "openai" && data.sinaConversation?.agents ? t("Vérifier Astra et Agents", "Check Astra and Agents") : t("Tester réellement", "Run a live test")}</Button>
               {p.configured && <Button size="sm" variant="ghost" onClick={() => set([{ key: `provider.${p.id}.disabled`, value: p.disabled ? null : "1" }])}>{p.disabled ? t("Réactiver", "Re-enable") : t("Désactiver", "Disable")}</Button>}
               {p.configured && <Button size="sm" variant="ghost" onClick={() => confirm(t("Supprimer cette clé ?", "Delete this key?")) && set([{ key: `provider.${p.id}.apiKey`, value: null }], t("Clé supprimée.", "Key deleted."))}>{t("Supprimer", "Delete")}</Button>}
               <a href={p.docs} target="_blank" rel="noreferrer" className="text-xs underline">{t("Documentation", "Documentation")}</a>
