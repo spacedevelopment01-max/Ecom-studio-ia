@@ -93,7 +93,7 @@ describe("Constellation de SINA", () => {
       const html = sky(n);
       // SINA va sur l'étoile de la tâche la plus ancienne ; les deux étapes en travail le disent.
       expect(html.match(/SINA y travaille<\/small>/g)).toHaveLength(2);
-      expect(html).toContain('data-etoile="7" data-node="7" data-etat="avenir" data-ici=""');
+      expect(html).toContain('data-etoile="7" data-node="7" data-etat="avenir" data-memory-state="later" data-ici=""');
       expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
       expect(html).toContain(`data-etoile="${n}"`);
     }

@@ -94,7 +94,7 @@ export function CielDuProjet(p: Props) {
           const e = etats[i], live = p.work.some((w) => w.phase === b.step.n), ici = sina === i;
           return (
             <li key={b.step.n}>
-              <button type="button" className="ciel-etoile" data-etoile={b.step.n} data-node={b.step.n} data-etat={e} data-ici={ici ? "" : undefined} aria-pressed={b.step.n === p.selected}
+              <button type="button" className="ciel-etoile" data-etoile={b.step.n} data-node={b.step.n} data-etat={e} data-memory-state={b.state} data-ici={ici ? "" : undefined} aria-pressed={b.step.n === p.selected}
                 aria-label={`${t(b.step.fr, b.step.en)} · ${branchLabel(b, t)}${live ? t(" · SINA y travaille", " · SINA is working here") : ""}`}
                 onClick={() => p.select(b.step.n)}
                 onDoubleClick={() => moteur.current?.rapprocher(i)}>
