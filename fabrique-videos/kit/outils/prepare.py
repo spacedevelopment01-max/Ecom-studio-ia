@@ -29,6 +29,59 @@ def langue(d):
             if l: return l
     return 'fr'
 
+def temps_des_mots(A, B, Bn):
+    """le temps de chaque mot du texte (A, déjà simplifiés) d'après les mots entendus (B, avec leurs temps ; Bn simplifiés).
+    3.29 : rapprochés lettre par lettre, et non plus mot par mot. Essai du 49.3 : la transcription coupait « 49.3 » en « 49 » et
+    « 3 », « l'article » en « l » et « article », « alinéa » en « aliné » et « à » ; mot par mot, « 49.3 » et « l'article » ne
+    trouvaient rien en face et se serraient en 5 centièmes de seconde, et « alinéa » prenait 2 secondes. Lettre par lettre,
+    chaque mot du texte prend le temps des mots entendus qui portent ses lettres. Un mot jamais entendu reçoit un temps très
+    court à sa place ; plusieurs mots du texte entendus en un seul se partagent son temps selon leur longueur."""
+    import difflib
+    SA, SB, ia, ib = '', '', [], []
+    for k, w in enumerate(A): SA += w; ia += [k] * len(w)
+    for k, w in enumerate(Bn): SB += w; ib += [k] * len(w)
+    from collections import Counter
+    lien = [Counter() for _ in Bn]   # pour chaque mot entendu : combien de ses lettres tombent dans chaque mot du texte
+    for a, b, n in difflib.SequenceMatcher(None, SA, SB, autojunk=False).get_matching_blocks():
+        for j in range(n): lien[ib[b + j]][ia[a + j]] += 1
+    # chaque mot entendu appartient au mot du texte qui a le plus de ses lettres (un « e » d'« Élisabeth » ne tire pas
+    # « Borne » vers lui)
+    a_lui = [[] for _ in A]; touche = [set() for _ in A]
+    for j, c in enumerate(lien):
+        if c: a_lui[c.most_common(1)[0][0]].append(j)
+        for k in c: touche[k].add(j)
+    proprio = {j: k for k in range(len(A)) for j in a_lui[k]}
+    # un mot du texte sans mot entendu à lui, mais dont les lettres sont dans celui d'un voisin (« 49.3 » entendu « 493 »
+    # avec « l'article » collé) se partage le temps de ce voisin ; sinon il reçoit un temps très court à sa place
+    ancre = [k if a_lui[k] else proprio.get(min(touche[k])) if touche[k] else None for k in range(len(A))]
+    tps, k = {}, 0
+    while k < len(A):
+        if ancre[k] is None:
+            # aucune lettre en commun (« trois » entendu « 3 », « mille » entendu « 000 ») : les mots entendus sans lettre
+            # à personne, entre le mot d'avant et celui d'après, sont à ce passage du texte
+            g = [k]
+            while g[-1] + 1 < len(A) and ancre[g[-1] + 1] is None: g.append(g[-1] + 1)
+            p = max((j for i in range(k) if ancre[i] is not None for j in a_lui[ancre[i]]), default=-1)
+            q = min((j for i in range(g[-1] + 1, len(A)) if ancre[i] is not None for j in a_lui[ancre[i]]), default=len(Bn))
+            J = [j for j in range(p + 1, q) if not lien[j]]
+            if not J:
+                for i in g:
+                    t0 = tps[i - 1][1] if i else (B[0]['s'] if B else 0)
+                    tps[i] = (t0, round(t0 + 0.05, 3))
+                k = g[-1] + 1; continue
+        else:
+            g = [k]
+            while g[-1] + 1 < len(A) and ancre[g[-1] + 1] == ancre[k]: g.append(g[-1] + 1)
+            J = a_lui[ancre[k]]
+        s, e = B[min(J)]['s'], B[max(J)]['e']
+        if k and s < tps[k - 1][1]: s = min(tps[k - 1][1], e)
+        L = sum(len(A[i]) for i in g) or 1; c = s
+        for i in g:
+            du = (e - s) * len(A[i]) / L; tps[i] = (round(c, 3), round(c + du, 3)); c += du
+        k = g[-1] + 1
+    return tps
+
+
 def caler_mots(d, m):
     """Les sous-titres : les mots exacts de texte.txt, chacun au temps où la voix le dit (minutage_transcrit.json, écrit par
     silences.py). Un mot que la transcription a mal écrit (« Ick » pour « hic ») prend le temps du passage entendu, partagé
@@ -46,17 +99,8 @@ def caler_mots(d, m):
     sm = difflib.SequenceMatcher(None, A, Bn, autojunk=False)
     if not A or not B or sm.ratio() < 0.6:
         print('⚠️ Sous-titres : le texte ressemble trop peu à la voix, temps des mots laissés tels quels'); return
-    tps = {}
-    for op, a1, a2, b1, b2 in sm.get_opcodes():
-        if op == 'equal':
-            for k in range(a2 - a1): tps[Ti[a1 + k]] = (B[b1 + k]['s'], B[b1 + k]['e'])
-        elif op == 'replace':   # même passage écrit autrement : le temps du passage partagé selon la longueur des mots
-            s, e = B[b1]['s'], B[b2 - 1]['e']; L = sum(len(A[k]) for k in range(a1, a2)) or 1; c = s
-            for k in range(a1, a2):
-                du = (e - s) * len(A[k]) / L; tps[Ti[k]] = (round(c, 3), round(c + du, 3)); c += du
-        elif op == 'delete':
-            t0 = B[b1 - 1]['e'] if b1 > 0 else (B[0]['s'] if B else 0)
-            for k in range(a1, a2): tps[Ti[k]] = (t0, round(t0 + 0.05, 3))
+    tps = temps_des_mots(A, B, Bn)
+    tps = {Ti[k]: v for k, v in tps.items()}
     mots, avant, ecarts = [], '', sum(1 for op in sm.get_opcodes() if op[0] != 'equal')
     for i, w in enumerate(T):
         if i in tps: mots.append({'w': avant + w, 's': tps[i][0], 'e': tps[i][1]}); avant = ''

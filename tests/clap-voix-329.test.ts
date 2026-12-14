@@ -81,3 +81,26 @@ print(json.dumps(V.debit_reference('voix-gratuites/q-enqueteur/reference.flac', 
     expect(R).toContain("vitesses=info.get('vitesses') if lecteur == 'cosy' else None)");
   });
 });
+
+describe("les sous-titres sont calés lettre par lettre sur ce que la voix dit", () => {
+  const P = lire("outils/prepare.py");
+  const temps = (A: string[], B: [string, number, number][]) => json(py(`import re
+src = open('outils/prepare.py', encoding='utf-8').read(); ns = {}
+exec('def temps_des_mots' + src.split('def temps_des_mots')[1].split('def caler_mots')[0], ns)
+B = [{'w': w, 's': s, 'e': e} for w, s, e in ${JSON.stringify(B)}]
+r = ns['temps_des_mots'](${JSON.stringify(A)}, B, [re.sub(r'[\\W_]', '', x['w'].lower()) for x in B])
+print(json.dumps([r[k] for k in range(len(r))]))`));
+  it("« 49.3 », « l'article » et « alinéa » coupés en morceaux par la transcription prennent le temps où ils sont dits", () => {
+    expect(P).toContain("tps = temps_des_mots(A, B, Bn)");
+    const r = temps(["le", "493", "larticle", "49", "alinéa", "3", "le"],
+      [["le", 5.9, 6.07], ["49", 6.07, 6.4], ["3", 6.4, 6.69], ["l", 7.0, 7.05], ["article", 7.05, 7.29], ["49", 7.29, 7.74],
+       ["aliné", 7.99, 8.2], ["à", 8.2, 8.3], ["3", 8.4, 8.57], ["le", 8.86, 8.94]]);
+    expect(r.map((x: number[]) => x[0])).toEqual([5.9, 6.07, 7.0, 7.29, 7.99, 8.4, 8.86]);
+    expect(r[4][1]).toBeLessThan(8.4);   // « alinéa » ne déborde plus sur deux secondes
+  });
+  it("un mot entendu avec une lettre d'un autre ne lui est pas donné ; un nombre écrit en chiffres prend sa place", () => {
+    const r = temps(["élisabeth", "borne", "trois", "différences"],
+      [["Elizabeth", 20.8, 21.0], ["Bourne", 21.0, 21.49], ["3", 21.6, 21.8], ["différences", 21.8, 22.2]]);
+    expect(r.map((x: number[]) => x[0])).toEqual([20.8, 21.0, 21.6, 21.8]);
+  });
+});
