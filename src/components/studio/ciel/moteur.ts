@@ -30,7 +30,26 @@ export type Astre = {
   /** En grand, au centre, avec le nom de ses neuf étoiles (l'accueil du nouveau client : « Nouveau projet » seule). */
   grand?: boolean;
 };
-export type DonneesCiel = { astres: Astre[]; /** L'étoile où SINA travaille (0 à 8), ou null : elle est au cœur. */ sina: number | null };
+export type DonneesCiel = {
+  astres: Astre[];
+  /** L'étoile où SINA travaille (0 à 8), ou null : elle est au cœur. */
+  sina: number | null;
+  /** Ce qui vit autour de la constellation principale (le projet ouvert), tiré de vraies données seulement. */
+  vie?: VieDuCiel;
+};
+export type VieDuCiel = {
+  /** L'étoile choisie (0 à 8) : elle brille plus, et de près on entre dedans (élément [data-interieur]). */
+  choisie?: number | null;
+  /** De petites étoiles autour d'une étape : les produits autour de « L'activité », « Les demandes »… Chacune a son élément [data-satellite]. */
+  satellites?: { id: string; etoile: number; teinte: "produit" | "demandes" }[];
+  /** Les petites étoiles du vrai travail des mois passés. */
+  croissance?: number;
+  /** Un anneau de lumière par année pleine ; vif la semaine de l'anniversaire. */
+  anneaux?: number;
+  anneauVif?: boolean;
+  /** L'éclat du site (1 : normal ; plus : plus visité que d'habitude). */
+  eclat?: number;
+};
 export type OptionsCiel = {
   leger?: boolean | "auto"; calme?: boolean; surLeger?: (leger: boolean) => void; /** On arrive de loin : le ciel s'approche tout seul. */ arrivee?: boolean;
   /** Le ciel seul, en décor (derrière la constellation du projet, sur les pages d'entrée) : aucun geste, il dérive doucement. */
@@ -44,6 +63,8 @@ export type Ciel = {
   /** Ouvre une étoile (0 à 8) : le ciel s'en approche et lui laisse la place du volet ; null : retour au ciel. */
   ouvrir(etoile: number | null): void;
   zoom(facteur: number): void;
+  /** Vole tout près d'une étoile (0 à 8) : de près, on entre dedans. */
+  rapprocher(etoile: number, k?: number): void;
   tourner(radians: number): void;
   /** Revient sur le projet ouvert, ou montre tous les projets du compte. */
   cadrer(quoi: "moi" | "tout"): void;
@@ -285,13 +306,15 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     // L'accueil du nouveau client garde la place de la visite guidée, en bas.
     const bas = racine.dataset.accueil === "nouveau" ? (etroit ? 110 : 150) : 0;
     if (m) {
-      const e = etendue(m.forme), haut = H - bas - (etroit ? 300 : 192);
-      R = borne(Math.min((W - (etroit ? 104 : 380)) / (e.l * rx), haut / (e.h * ry)), 80, 320);
+      // Dans le tableau de bord, le titre et la barre du bas prennent moins de place que sur l'accueil.
+      const projet = racine.dataset.mise === "projet";
+      const e = etendue(m.forme), haut = H - bas - (projet ? (etroit ? 250 : 190) : etroit ? 300 : 192);
+      R = borne(Math.min((W - (etroit ? (projet ? 150 : 104) : projet ? 300 : 380)) / (e.l * rx), haut / (e.h * ry)), projet ? 60 : 80, 320);
       // Très peu de hauteur : la constellation garde sa taille minimale et s'aplatit pour tenir entre le titre et le bas.
       if (R * e.h * ry > haut) ry = Math.max(0.72, haut / (R * e.h));
     }
     else R = borne(Math.min(W, H) * 0.26, 110, 200);
-    S0 = { x: W / 2, y: (etroit ? 118 + (H - 258) / 2 : H * 0.48) - bas / 2 };
+    S0 = { x: W / 2, y: (racine.dataset.mise === "projet" ? (etroit ? 92 + (H - 200) / 2 : 80 + (H - 170) / 2) : etroit ? 118 + (H - 258) / 2 : H * 0.48) - bas / 2 };
     // « Mon projet » centre la constellation entière (elle n'est jamais symétrique : son milieu n'est pas son cœur).
     if (m) { const g = geo(m, 0), xs = [g.cx, ...g.pts.map((p) => p.x)], ys = [g.cy, ...g.pts.map((p) => p.y)]; maison = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 }; }
     else maison = { x: 0, y: 0 };
@@ -381,6 +404,42 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
   }
   function viser(i: number) { const m = moi(); if (!m) return; const P = geo(m, temps).pts[i]; cible = camPour(P.x, P.y, etroit ? 1.25 : 1.4, cam.r, ancre()); }
 
+  /** Les places des petites étoiles autour d'une étape : toujours les mêmes pour un même élément, vers l'extérieur. */
+  const satPos = new Map<string, P2>();
+  function vieAutour(a: Astre, g: { cx: number; cy: number; R: number }, C: P2, P: P2[], rc: number, t: number) {
+    const v = D.vie!;
+    x.save(); x.globalCompositeOperation = "lighter";
+    // L'anneau d'anniversaire : un anneau de lumière par année pleine.
+    for (let i = 0; i < (v.anneaux ?? 0); i++) {
+      const r = rc * (2.6 + i * 0.9);
+      x.strokeStyle = v.anneauVif ? `rgba(255,228,190,${0.42 - i * 0.06})` : `rgba(255,236,210,${0.22 - i * 0.03})`;
+      x.lineWidth = v.anneauVif ? 1.2 : 1; x.setLineDash(v.anneauVif ? [] : [2, 5]);
+      x.beginPath(); x.ellipse(C.x, C.y, r * 1.15, r * 0.92, 0.2, 0, 7); x.stroke(); x.setLineDash([]);
+    }
+    // La croissance : une couronne de petites étoiles, une par moment de vrai travail.
+    const n = Math.min(80, v.croissance ?? 0);
+    for (let i = 0; i < n; i++) {
+      const ang = fr(i * 7.3 + 1) * Math.PI * 2, d = g.R * (1.45 + fr(i * 3.1 + 2) * 0.55) * cam.k, s2 = (6 + fr(i + 9) * 8) * Math.max(0.5, Math.sqrt(cam.k));
+      x.globalAlpha = 0.45 + 0.35 * (calme ? 1 : Math.sin(t * 0.9 + i));
+      x.drawImage(U.SP["202,215,255doux"], C.x + Math.cos(ang) * d * rx - s2 / 2, C.y + Math.sin(ang) * d * ry - s2 / 2, s2, s2);
+    }
+    x.globalAlpha = 1;
+    // Les produits et les demandes : de petites étoiles autour de leur étape, reliées à elle.
+    satPos.clear();
+    const parEtoile = new Map<number, number>();
+    for (const sat of v.satellites ?? []) {
+      const p = P[sat.etoile]; if (!p) continue;
+      const k = parEtoile.get(sat.etoile) ?? 0; parEtoile.set(sat.etoile, k + 1);
+      const dehors = Math.atan2(p.y - C.y, p.x - C.x), ang = dehors + (sat.teinte === "demandes" ? 0.9 : -1.1 + k * 0.62), L = (sat.teinte === "demandes" ? 46 : 34 + (k % 2) * 14) * Math.max(0.6, Math.min(1.4, Math.sqrt(cam.k)));
+      const q = { x: p.x + Math.cos(ang) * L, y: p.y + Math.sin(ang) * L };
+      satPos.set(sat.id, q);
+      x.strokeStyle = sat.teinte === "demandes" ? "rgba(185,240,207,.35)" : "rgba(255,226,184,.3)"; x.lineWidth = 1; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(q.x, q.y); x.stroke();
+      const s3 = (sat.teinte === "demandes" ? 26 : 20) * Math.max(0.6, Math.sqrt(cam.k)) * (calme ? 1 : 0.9 + 0.1 * Math.sin(t * 1.7 + k));
+      x.drawImage(U.SP[sat.teinte === "demandes" ? "236,240,255" : "255,214,170"], q.x - s3 / 2, q.y - s3 / 2, s3, s3);
+    }
+    x.restore();
+  }
+
   function dessinerAstre(a: Astre, t: number, voyage: number): Vue | null {
     const g = geo(a, t), C = ecran(g.cx, g.cy), Rk = g.R * cam.k, marge = Rk * 2 + 80;
     if (C.x < -marge || C.x > W + marge || C.y < -marge || C.y > H + marge) return null;
@@ -410,7 +469,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     const tzK = borne(Math.sqrt(cam.k), 0.35, 1.25);
     P.forEach((p, i) => {
       const f = a.forme[i], e = etat(i), fait = e === "fait", cours = vif(i), pa = pere(i), Dp = pa < 0 ? C : P[pa], ang = Math.atan2(p.y - Dp.y, p.x - Dp.x), sx = pa < 0 ? C.x + Math.cos(ang) * rc * 1.1 : Dp.x, sy = pa < 0 ? C.y + Math.sin(ang) * rc * 1.1 : Dp.y;
-      const ici = princ && sina.vers === i && voyage >= 1, surE = princ && (ouvert === i || boutons[i]?.matches(":hover, :focus-visible"));
+      const ici = princ && sina.vers === i && voyage >= 1, surE = princ && (ouvert === i || D.vie?.choisie === i || boutons[i]?.matches(":hover, :focus-visible"));
       x.setLineDash(fait || cours ? [] : [3, 5]);
       x.strokeStyle = surE ? "rgba(220,230,255,.9)" : fait ? "rgba(190,205,255,.5)" : cours ? "rgba(124,156,255,.9)" : e === "sans" ? "rgba(157,180,255,.08)" : "rgba(157,180,255,.16)";
       x.lineWidth = surE ? 1.6 : fait ? 0.9 : 0.8; x.beginPath(); x.moveTo(sx, sy); x.lineTo(p.x, p.y); x.stroke(); x.setLineDash([]);
@@ -440,13 +499,15 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     // Le soleil du projet : il rayonne, deux ondes lentes s'en éloignent.
     for (let r = 0; r < 2; r++) { const kk = (t * 0.33 + r * 0.5 + a.x * 0.0003) % 1; x.strokeStyle = `rgba(220,225,240,${0.24 * (1 - kk)})`; x.lineWidth = 1; x.beginPath(); x.arc(C.x, C.y, rc * (1.15 + kk * 1.6), 0, 7); x.stroke(); }
     x.save(); x.globalCompositeOperation = "lighter";
-    const sz = rc * (sur ? 6.4 : 5.6) * (1 + 0.04 * Math.sin(t * 1.4 + a.y)), sr2 = rc * 8;
+    const eclatS = princ ? Math.max(0.85, Math.min(1.45, D.vie?.eclat ?? 1)) : 1;
+    const sz = rc * (sur ? 6.4 : 5.6) * eclatS * (1 + 0.04 * Math.sin(t * 1.4 + a.y)), sr2 = rc * 8 * eclatS;
     x.translate(C.x, C.y); x.save(); x.rotate(t * 0.05 + a.x); x.globalAlpha = 0.5; x.drawImage(U.rayons, -sr2 / 2, -sr2 / 2, sr2, sr2); x.restore();
     const eteinte = a.type === "nouveau" && !a.etats.some((e) => e !== "avenir");
     if (eteinte) x.globalAlpha = (sur ? 0.6 : 0.34) * (0.8 + 0.2 * Math.sin(t * 1.2));
     x.drawImage(U.soleil(verrou ? GRIS : a.couleurs ?? BLEU), -sz / 2, -sz / 2, sz, sz);
     x.restore();
     x.restore(); x.globalAlpha = 1;
+    if (princ && D.vie) vieAutour(a, g, C, P, rc, t);
     // Une étape vient d'être finie ici : une étoile s'allume, puis l'onde s'efface.
     { const e0 = eclats.get(a.id); if (e0 !== undefined) { const k = (t - e0) / 3.2; if (k > 1) eclats.delete(a.id); else { const p = P[Math.abs(Math.round(a.x * 7 + e0 * 13)) % P.length], sz = (70 * (1 - k) + 20) * Math.max(0.5, Math.sqrt(cam.k)); x.save(); x.globalCompositeOperation = "lighter"; x.globalAlpha = 1 - k; x.drawImage(U.SP["255,248,240"], p.x - sz / 2, p.y - sz / 2, sz, sz); x.restore(); x.strokeStyle = `rgba(255,240,220,${0.6 * (1 - k)})`; x.lineWidth = 1.2; x.beginPath(); x.arc(p.x, p.y, 6 + k * 46, 0, 7); x.stroke(); } } }
     // Quelqu'un regarde ce projet : une comète le frôle.
@@ -572,6 +633,11 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     for (const el of racine.querySelectorAll<HTMLElement>("[data-monde]")) { const p = ecran(Number(el.dataset.x), Number(el.dataset.y)); pose(el, p, p.x < -200 || p.x > W + 200 || p.y < -80 || p.y > H + 80); }
     // Un bouton invisible sur le cœur de chaque constellation qui en demande un : on clique sur le soleil lui-même.
     for (const el of racine.querySelectorAll<HTMLElement>("[data-coeur]")) { const V = vues[el.dataset.coeur!]; pose(el, V ? V.C : { x: 0, y: 0 }, !V); }
+    // Les petites étoiles cliquables (produits, demandes), et l'intérieur de l'étoile choisie, vu de près.
+    for (const el of racine.querySelectorAll<HTMLElement>("[data-satellite]")) { const q = satPos.get(el.dataset.satellite!); pose(el, q ?? { x: 0, y: 0 }, !q || !etapes); }
+    const pres = !!Vm && cam.k >= 1.9 && D.vie?.choisie != null;
+    racine.toggleAttribute("data-pres", pres);
+    for (const el of racine.querySelectorAll<HTMLElement>("[data-interieur]")) { const i = D.vie?.choisie; pose(el, Vm && i != null ? Vm.P[i] : { x: 0, y: 0 }, !pres); }
     for (const el of noms()) {
       const V = vues[el.dataset.astre!], estMoi = el.dataset.astre === moi()?.id;
       pose(el, V ? { x: V.C.x, y: V.C.y + V.rc + 12 } : { x: 0, y: 0 }, !V || (estMoi && etapes && el.dataset.type === "moi"));
@@ -622,6 +688,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
       else cible = moi() ? { x: maison.x, y: maison.y, k: 1, r: cam.r } : { ...depart(), r: cam.r };
     },
     zoom(f) { const base = cible ?? cam; cible = { ...base, k: borne(base.k * f, K_MIN, K_MAX) }; touche(); },
+    rapprocher(i, k = 2.2) { const m = moi(); if (!m) return; const P = geo(m, temps).pts[i]; if (!P) return; touche(); cible = camPour(P.x, P.y, k, cam.r, S0); },
     tourner(a) { const base = cible ?? cam; cible = { ...base, r: base.r + a }; touche(); },
     cadrer(quoi) {
       touche();

@@ -74,7 +74,7 @@ for (const [w, h] of LARGEURS) {
   if (veut("outils")) await capture("constellation-livree-outils", `/studio/${c.ondee}/pilote`, { w, h, attente: 6000, avant: async (p) => { await p.locator("[data-ciel-outils]").scrollIntoViewIfNeeded(); await p.waitForTimeout(800); } });
   if (veut("etoile")) await capture("entrer-dans-une-etoile", `/studio/${c.ondee}/pilote`, { w, h, attente: 5000, avant: async (p) => {
     // Un double appui rapproche l'étoile : de près, sa partie du projet apparaît dedans.
-    const etoile = p.locator(`.cs-map:not([data-constellation=full]) .cs-star[data-node="2"]`).first();
+    const etoile = p.locator(`.cs-map:not([data-constellation=full]) .ciel-etoile[data-etoile="2"]`).first();
     await etoile.click(); await p.waitForTimeout(400); await etoile.dblclick();
     await p.waitForTimeout(1800);
   } });

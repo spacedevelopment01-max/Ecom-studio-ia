@@ -3,29 +3,9 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { branches, liveBranch, liveBranches, defaultBranch, sectionFor } from "@/components/studio/constellation-state";
-import {
-  arms,
-  core,
-  pathThrough,
-  projectPoint,
-  routeTo,
-  satellitePaths,
-  routeBetween,
-  travelTime,
-  still,
-} from "@/components/studio/constellation-geometry";
-import {
-  changeView,
-  fit,
-  home,
-  maxZoom,
-  minZoom,
-  pairGesture,
-  projectSky,
-  shortAngle,
-} from "@/components/studio/sky-camera";
 import { questions, ConstellationDetail } from "@/components/studio/constellation-detail";
-import { ConstellationSky } from "@/components/studio/constellation-sky";
+import { CielDuProjet } from "@/components/studio/ciel/ciel-du-projet";
+import { formeDe } from "@/lib/ciel/forme";
 import { enqueue, publicJob } from "@/lib/jobs";
 import { ProjectConstellation } from "@/components/studio/project-constellation";
 import { AgentUiProvider } from "@/components/studio/agent-ui-context";
@@ -40,143 +20,6 @@ import sharp from "sharp";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
-describe("Géométrie de la constellation", () => {
-  it("relie les neuf étapes au centre par des rayons directs, de longueurs et d’angles variés", () => {
-    expect(Object.keys(arms)).toHaveLength(9);
-    const lengths: number[] = [],
-      angles: number[] = [];
-    for (const [key, { at }] of Object.entries(arms)) {
-      expect(routeTo(Number(key))).toEqual([core, at]);
-      const dx = at[0] - core[0],
-        dy = at[1] - core[1];
-      lengths.push(Math.hypot(dx, dy));
-      angles.push(Math.atan2(dy, dx));
-    }
-    expect(new Set(lengths.map((v) => Math.round(v))).size).toBe(9);
-    expect(Math.max(...lengths)).toBeGreaterThan(3 * Math.min(...lengths));
-    angles.sort((a, b) => a - b);
-    const gaps = angles.map((angle, i) => (angles[i + 1] ?? angles[0] + 2 * Math.PI) - angle);
-    expect(Math.min(...gaps)).toBeGreaterThan(Math.PI / 12);
-    expect(Math.max(...gaps)).toBeGreaterThan(2 * Math.min(...gaps));
-  });
-
-  it("fait pousser les petites étoiles depuis leur étape en gardant les créations précédentes en place", () => {
-    for (const [key, { at, satellites }] of Object.entries(arms)) {
-      const n = Number(key);
-      const points = satellites.flat();
-      expect(points.length).toBeGreaterThan(0);
-      expect(satellitePaths(n, 0)).toEqual([]);
-      for (let count = 1; count <= points.length + 1; count++) {
-        const paths = satellitePaths(n, count);
-        for (const branch of paths) {
-          expect(branch[0]).toBe(at);
-          expect(branch).not.toContain(core);
-        }
-        expect(paths.flatMap((path) => path.slice(1))).toEqual(points.slice(0, count));
-      }
-    }
-  });
-
-  it("fait passer SINA par le centre entre deux étapes distinctes", () => {
-    const points = [core, ...Object.values(arms).map((a) => a.at)];
-    for (const [from, start] of points.entries())
-      for (const [to, end] of points.entries()) {
-        const path = routeBetween(from, to);
-        if (from && to && from !== to) expect(path).toEqual([start, core, end]);
-        expect(path[0]).toBe(start);
-        expect(path.at(-1)).toBe(end);
-        expect(new Set(path).size).toBe(path.length);
-        expect(routeBetween(to, from)).toEqual([...path].reverse());
-        expect(travelTime(path)).toBeGreaterThanOrEqual(750);
-        expect(travelTime(path)).toBeLessThanOrEqual(2100);
-      }
-  });
-
-  it("ancre le projet et sépare les plans en gardant les traits attachés aux cibles", () => {
-    const view = { x: 1, y: -1 };
-    const drift = (n: number) => projectPoint(arms[n].at, view)[0] - arms[n].at[0];
-    expect(projectPoint(core, view)).toEqual(projectPoint(core, still));
-    expect(drift(7)).toBeGreaterThan(Math.abs(drift(4)));
-    expect(drift(4)).toBeLessThan(0);
-    for (const [key, { at }] of Object.entries(arms)) {
-      const route = routeTo(Number(key));
-      const [x, y] = projectPoint(at, view);
-      expect(pathThrough(route, view).startsWith(pathThrough([core], view) + " L")).toBe(true);
-      expect(pathThrough(route, view).endsWith(" L" + Number(x.toFixed(2)) + " " + Number(y.toFixed(2)))).toBe(true);
-    }
-  });
-
-  it("garde les étoiles visibles et les cibles distinctes aux limites du déplacement", () => {
-    const stars = Object.values(arms).flatMap(({ at, satellites }) => [at, ...satellites.flat()]);
-    for (const x of [-1, 0, 1])
-      for (const y of [-1, 0, 1]) {
-        const view = { x, y };
-        for (const p of stars) {
-          const [u, v] = projectPoint(p, view);
-          expect(u > 0 && u < 1000 && v > 0 && v < 1000).toBe(true);
-        }
-        const buttons = [core, ...Object.values(arms).map((arm) => arm.at)].map((p) => projectPoint(p, view));
-        for (const [i, [u, v]] of buttons.entries())
-          for (const [a, b] of buttons.slice(i + 1)) {
-            // Les zones de sélection de 44 pixels doivent rester distinctes sur un téléphone.
-            expect(
-              Math.max((Math.abs(a - u) * 320 * 0.95) / 1000, (Math.abs(b - v) * 470 * 0.72) / 1000),
-            ).toBeGreaterThanOrEqual(44);
-          }
-      }
-  });
-});
-
-describe("Navigation dans le ciel", () => {
-  it("conserve le centre et les neuf étoiles principales pendant un tour à 100 %", () => {
-    for (const [width, height] of [
-      [266, 314],
-      [650, 400],
-      [1380, 330],
-      [710, 1050],
-    ]) {
-      const frame = { width, height };
-      for (let i = 0; i <= 72; i++) {
-        const angle = (i * Math.PI) / 36,
-          pose = changeView(home, frame, 1, angle),
-          scale = fit(angle, frame);
-        expect(projectSky(still, pose, scale)).toEqual(still);
-        for (const {
-          at: [x, y],
-        } of Object.values(arms)) {
-          const p = projectSky({ x: (x / 1000 - 0.5) * width, y: (y / 1000 - 0.5) * height }, pose, scale);
-          expect(Math.abs(p.x)).toBeLessThan(width / 2);
-          expect(Math.abs(p.y)).toBeLessThan(height / 2);
-        }
-      }
-    }
-  });
-
-  it("garde le même point sous deux doigts qui tournent, s’écartent et se déplacent", () => {
-    const frame = { width: 360, height: 525 };
-    const a = pairGesture({ x: -40, y: -4 }, { x: 80, y: -4 });
-    const b = pairGesture({ x: -12, y: -90 }, { x: -12, y: 126 });
-    const pose = changeView(home, frame, b.distance / a.distance, b.angle - a.angle, a.center, b.center);
-    expect(pose.angle).toBeCloseTo(Math.PI / 2);
-    expect(pose.zoom).toBeCloseTo(1.8);
-    const p = projectSky(a.center, pose, pose.zoom * fit(pose.angle, frame));
-    expect(p.x).toBeCloseTo(b.center.x);
-    expect(p.y).toBeCloseTo(b.center.y);
-    expect(pairGesture(a.center, a.center).distance).toBeGreaterThan(0);
-  });
-
-  it("borne le déplacement, recentre au dézoom et ne rembobine pas les tours précédents", () => {
-    const frame = { width: 640, height: 400 };
-    const far = { x: 1e5, y: -1e5 };
-    const zoom = changeView(home, frame, 10, 0, home, far);
-    expect(zoom.zoom).toBe(maxZoom);
-    expect(zoom.x).toBeLessThanOrEqual((frame.width * zoom.zoom) / 2);
-    expect(zoom.y).toBeGreaterThanOrEqual((-frame.height * zoom.zoom) / 2);
-    expect(changeView(zoom, frame, 0.001, 0)).toEqual({ ...home, zoom: minZoom });
-    expect(shortAngle(20 * Math.PI - 0.03)).toBeCloseTo(-0.03);
-  });
-});
-
 describe("Constellation de SINA", () => {
   it("affiche les neuf étapes nommées et le projet au centre, sans progression ou dépense fictive", async () => {
     const pid = project(await account());
@@ -184,16 +27,17 @@ describe("Constellation de SINA", () => {
     const before = one("SELECT COUNT(*) n FROM ai_calls");
     const html = renderToStaticMarkup(h(ProjectConstellation, { data }));
     expect(html.match(/data-node=/g)).toHaveLength(9);
-    expect(html.match(/data-from="0"/g)).toHaveLength(9);
-    for (const s of data.steps) expect(html).toContain('data-from="0" data-to="' + s.n + '"');
-    expect(html).toContain('class="cs-project">' + data.name);
+    // Le moteur du ciel de l'accueil dessine la constellation : une toile, neuf étoiles-boutons, le nom au cœur.
+    expect(html).toContain('class="ciel ciel-projet"');
+    expect(html).toContain("<canvas");
+    expect(html).toContain(data.name.replaceAll("'", "&#x27;"));
     for (const s of data.steps) expect(html.replaceAll("&#x27;", "'")).toContain(s.fr);
     expect(html).not.toContain("SINA y travaille");
     expect(html).not.toContain('class="cs-stream"');
     expect(html).not.toContain('class="cs-comet"');
-    for (const key of ["left", "right", "orbit", "in", "out", "reset"]) expect(html).toContain('data-control="' + key + '"');
+    for (const label of ["Zoomer", "Dézoomer", "Recentrer la vue", "Tourner à gauche", "Tourner à droite"]) expect(html).toContain('aria-label="' + label + '"');
     expect(html).not.toContain('class="cs-primary"');
-    expect(html).not.toContain('class="cs-small-star"');
+    expect(html).not.toContain("data-satellite");
     expect(one("SELECT COUNT(*) n FROM ai_calls")).toEqual(before);
     expect(branches(data).every((b) => b.state === "later")).toBe(true);
     expect(
@@ -238,25 +82,20 @@ describe("Constellation de SINA", () => {
     const data = dashboardOf(project(await account()))!;
     const sky = (selection: number) =>
       renderToStaticMarkup(
-        h(ConstellationSky, {
-          nodes: branches(data),
-          selected: selection,
-          data,
-          work,
-          select: vi.fn(),
-          reset: vi.fn(),
-          description: "info",
+        h(CielDuProjet, {
+          id: data.projectId, nom: data.name, forme: formeDe(data.projectId), couleurs: null,
+          nodes: branches(data), selected: selection, work, avecLeClient: null,
+          select: vi.fn(), reset: vi.fn(),
+          ambiance: { heure: "nuit", moments: [], aurore: false }, satellites: [], vie: {}, allumees: null, interieur: {},
         }),
       );
     for (const n of [2, 5, 7]) {
       const html = sky(n);
-      expect(html.match(/SINA y travaille<\/span>/g)).toHaveLength(2);
-      expect(html).toContain('data-destination="7"');
-      expect(html.match(/class="cs-stream"/g)).toHaveLength(2);
-      expect(html).toContain('data-phase="7"');
-      expect(html).toContain('data-phase="5"');
-      expect(html).not.toContain('data-phase="8"');
+      // SINA va sur l'étoile de la tâche la plus ancienne ; les deux étapes en travail le disent.
+      expect(html.match(/SINA y travaille<\/small>/g)).toHaveLength(2);
+      expect(html).toContain('data-etoile="7" data-node="7" data-etat="avenir" data-ici=""');
       expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
+      expect(html).toContain(`data-etoile="${n}"`);
     }
   });
 

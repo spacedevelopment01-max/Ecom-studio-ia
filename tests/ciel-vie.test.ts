@@ -7,12 +7,8 @@
 import { describe, expect, it } from "vitest";
 import { aParis, feteDesMeres, feteDesPeres, heureDuCiel, momentsDuJour, paques } from "@/lib/ciel/moments";
 import { filmDeLaNaissance } from "@/lib/ciel/naissance";
-import { ECART_ETOILES, geometrieDe, MARGE, placesAutour, placesDeCroissance } from "@/lib/ciel/geometrie";
-import { formeDe, formeUnique, type Forme } from "@/lib/ciel/forme";
 import { anniversaire, eclatDuSite, etoilesDuMois } from "@/lib/ciel/vie";
 import { NOUVEAUTES, nouveauteAMontrer } from "@/lib/ciel/nouveautes";
-import { defaultGeometry } from "@/components/studio/constellation-geometry";
-import { fit } from "@/components/studio/sky-camera";
 
 /** Une heure de Paris (hiver : UTC+1, été : UTC+2), pour écrire les dates des épreuves sans se tromper. */
 const paris = (iso: string) => {
@@ -90,75 +86,6 @@ describe("Ciel — rejouer la naissance", () => {
   });
 });
 
-describe("Ciel — la carte de chaque projet", () => {
-  const etoiles = (g: ReturnType<typeof geometrieDe>) => [g.core, ...Object.values(g.arms).flatMap((b) => [b.at, ...b.satellites.flat()])];
-  it("neuf étoiles, toutes dans le cadre et jamais collées, petites étoiles comprises", () => {
-    for (let k = 0; k < 60; k++) {
-      const g = geometrieDe(formeDe(`p${k}`), `p${k}`);
-      expect(Object.keys(g.arms)).toHaveLength(9);
-      const pts = etoiles(g);
-      for (let i = 0; i < pts.length; i++) {
-        expect(pts[i][0]).toBeGreaterThan(MARGE / 2);
-        expect(pts[i][0]).toBeLessThan(1000 - MARGE / 2);
-        expect(pts[i][1]).toBeGreaterThan(MARGE / 2);
-        expect(pts[i][1]).toBeLessThan(1000 - MARGE / 2);
-        expect(pts[i][2]).toBeLessThan(1);
-        for (let j = 0; j < i; j++) expect(Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1])).toBeGreaterThanOrEqual(ECART_ETOILES - 0.5);
-      }
-    }
-  });
-  it("aucune carte ne ressemble à une autre : deux projets n'ont jamais leurs étoiles aux mêmes places, et la carte de départ n'est plus celle de tout le monde", () => {
-    const faites: Forme[] = [];
-    const cartes = Array.from({ length: 20 }, (_, k) => { const { forme } = formeUnique(`c${k}`, faites); faites.push(forme); return geometrieDe(forme, `c${k}`); });
-    for (let i = 0; i < cartes.length; i++) for (let j = 0; j < i; j++) {
-      const ecart = Object.keys(cartes[i].arms).reduce((s, n) => s + Math.hypot(cartes[i].arms[+n].at[0] - cartes[j].arms[+n].at[0], cartes[i].arms[+n].at[1] - cartes[j].arms[+n].at[1]), 0) / 9;
-      expect(ecart).toBeGreaterThan(40);
-    }
-    expect(JSON.stringify(cartes[0].arms)).not.toEqual(JSON.stringify(defaultGeometry.arms));
-  });
-  it("la même forme donne toujours la même carte (elle ne bouge pas d'une visite à l'autre)", () => {
-    const f = formeDe("stable");
-    expect(geometrieDe(f, "x")).toEqual(geometrieDe(f, "x"));
-  });
-  it("le cadrage tient compte de la carte du projet : ses neuf étoiles restent dans le cadre pendant un tour", () => {
-    const g = geometrieDe(formeDe("cadre"), "cadre"), frame = { width: 600, height: 420, geometry: g };
-    for (let a = 0; a < Math.PI * 2; a += 0.4) {
-      const k = fit(a, frame);
-      for (const { at } of Object.values(g.arms)) {
-        const x = (at[0] / 1000 - 0.5) * frame.width, y = (at[1] / 1000 - 0.5) * frame.height;
-        const rx = (x * Math.cos(a) - y * Math.sin(a)) * k, ry = (x * Math.sin(a) + y * Math.cos(a)) * k;
-        expect(Math.abs(rx)).toBeLessThanOrEqual(0.456 * frame.width + 0.01);
-        expect(Math.abs(ry)).toBeLessThanOrEqual(0.456 * frame.height + 0.01);
-      }
-    }
-  });
-  it("les produits en étoiles autour de « L'activité », et « Les demandes » près de « Dans la durée » : au plus huit, toujours à la même place, jamais sur une autre étoile", () => {
-    const g = geometrieDe(formeDe("boutique"), "boutique");
-    const ids = Array.from({ length: 12 }, (_, i) => `prod${i}`);
-    const prods = placesAutour(g, 4, ids);
-    expect(prods.length).toBeLessThanOrEqual(8);
-    expect(prods.length).toBeGreaterThan(3);
-    expect(placesAutour(g, 4, ids)).toEqual(prods);
-    const occupe = etoiles(g);
-    for (const p of prods) for (const o of occupe) expect(Math.hypot(p.at[0] - o[0], p.at[1] - o[1])).toBeGreaterThanOrEqual(25.9);
-    const dem = placesAutour(g, 9, ["demandes"], 1, prods.map((p) => p.at));
-    expect(dem).toHaveLength(1);
-    for (const p of prods) expect(Math.hypot(p.at[0] - dem[0].at[0], p.at[1] - dem[0].at[1])).toBeGreaterThanOrEqual(25.9);
-    expect(placesAutour(g, 4, [])).toEqual([]);
-  });
-  it("la croissance : de petites étoiles par mois de vrai travail, toujours aux mêmes places ; sans travail, aucune", () => {
-    expect(etoilesDuMois(0)).toBe(0);
-    expect(etoilesDuMois(1)).toBe(1);
-    expect(etoilesDuMois(9)).toBe(2);
-    expect(etoilesDuMois(500)).toBe(6);
-    expect(placesDeCroissance("p", [])).toEqual([]);
-    const a = placesDeCroissance("p", [{ mois: "2026-11", etoiles: 3 }, { mois: "2026-12", etoiles: 2 }]);
-    expect(a.length).toBeLessThanOrEqual(5);
-    expect(a.length).toBeGreaterThan(2);
-    expect(placesDeCroissance("p", [{ mois: "2026-11", etoiles: 3 }, { mois: "2026-12", etoiles: 2 }])).toEqual(a);
-  });
-});
-
 describe("Ciel — l'éclat, l'anniversaire, la comète des nouveautés", () => {
   it("l'éclat suit les vraies visites de la semaine, comparées à l'habitude du site ; sans chiffre, lumière normale", () => {
     expect(eclatDuSite(null)).toBe(1);
@@ -176,9 +103,10 @@ describe("Ciel — l'éclat, l'anniversaire, la comète des nouveautés", () => 
     expect(anniversaire(cree, Date.UTC(2026, 11, 10) + 8 * jour).cetteSemaine).toBe(false);
     expect(anniversaire(cree, Date.UTC(2026, 0, 1)).prochain).toBe(Date.UTC(2026, 11, 10));
   });
-  it("la comète des nouveautés : rien ne passe tant que le propriétaire n'a pas donné le texte ; une comète vue ne revient pas", () => {
-    expect(NOUVEAUTES).toEqual([]);
-    expect(nouveauteAMontrer([])).toBeNull();
+  it("la comète des nouveautés : la première nouveauté, mot pour mot, passe une fois ; une comète vue ne revient pas", () => {
+    expect(NOUVEAUTES[0].fr).toBe("Nouveau dans ton Studio : ton ciel. Chaque étape de ton projet devient une étoile, et tu vois SINA aller là où elle travaille pour toi.");
+    expect(nouveauteAMontrer([])?.id).toBe("2026-12-le-ciel");
+    expect(nouveauteAMontrer(["2026-12-le-ciel"])).toBeNull();
     const liste = [{ id: "a", fr: "A", en: "A" }, { id: "b", fr: "B", en: "B" }];
     expect(nouveauteAMontrer([], liste)?.id).toBe("a");
     expect(nouveauteAMontrer(["a"], liste)?.id).toBe("b");
@@ -243,5 +171,28 @@ describe("Ciel — les angles passés et le son", async () => {
       expect(src).not.toMatch(/useEffect\(\(\) => \{[^}]*musique\(true\)/);
       expect(src).not.toMatch(/autoplay/i);
     }
+  });
+});
+
+describe("Ciel — la constellation du projet dessinée par le moteur de l'accueil", async () => {
+  const { etatDeBranche } = await import("@/components/studio/ciel/ciel-du-projet");
+  const b = (status: string, state: string) => ({ step: { n: 3, fr: "", en: "", status, ready: true, promise: { fr: "", en: "" } }, size: 0, state, checks: [], alerts: [], opportunity: null }) as never;
+  it("l'état de chaque étoile suit l'état de l'étape : faite, en cours, attend le client (phare), à venir, sans objet", () => {
+    expect(etatDeBranche(b("done", "done"))).toBe("fait");
+    expect(etatDeBranche(b("doing", "active"))).toBe("cours");
+    expect(etatDeBranche(b("review", "review"))).toBe("avis");
+    expect(etatDeBranche(b("done", "conflict"))).toBe("avis");
+    expect(etatDeBranche(b("todo", "later"))).toBe("avenir");
+    expect(etatDeBranche(b("skipped", "later"))).toBe("sans");
+  });
+  it("la croissance : de petites étoiles par mois de vrai travail ; sans travail, aucune", () => {
+    expect(etoilesDuMois(0)).toBe(0);
+    expect(etoilesDuMois(1)).toBe(1);
+    expect(etoilesDuMois(9)).toBe(2);
+    expect(etoilesDuMois(500)).toBe(6);
+  });
+  it("le dessin du ciel n'a plus qu'une seule façon : l'ancien dessin de la constellation est retiré", async () => {
+    const fs = await import("node:fs");
+    for (const f of ["constellation-sky.tsx", "constellation-geometry.ts", "sky-camera.ts", "sky-interaction.ts", "sky-labels.ts", "use-sky-view.ts"]) expect(fs.existsSync(`src/components/studio/${f}`)).toBe(false);
   });
 });

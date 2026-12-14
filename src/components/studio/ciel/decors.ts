@@ -38,9 +38,10 @@ function trait(x: X, pts: [number, number][], couleur: string, alpha: number, l 
 function heure(x: X, W: number, H: number, h: Heure) {
   if (h === "nuit") return;
   const g = x.createLinearGradient(0, H, 0, 0);
-  if (h === "aube") { g.addColorStop(0, "rgba(255,150,120,.30)"); g.addColorStop(0.35, "rgba(255,190,160,.12)"); g.addColorStop(1, "rgba(120,140,255,0)"); }
-  else if (h === "jour") { g.addColorStop(0, "rgba(90,150,255,.22)"); g.addColorStop(1, "rgba(60,110,220,.10)"); }
-  else { g.addColorStop(0, "rgba(255,120,90,.24)"); g.addColorStop(0.4, "rgba(170,90,200,.12)"); g.addColorStop(1, "rgba(60,40,120,0)"); }
+  // Toujours discret : le ciel reste une nuit étoilée, l'heure n'en change que la lueur à l'horizon.
+  if (h === "aube") { g.addColorStop(0, "rgba(255,150,120,.22)"); g.addColorStop(0.3, "rgba(255,190,160,.07)"); g.addColorStop(0.6, "rgba(120,140,255,0)"); }
+  else if (h === "jour") { g.addColorStop(0, "rgba(90,150,255,.10)"); g.addColorStop(0.5, "rgba(60,110,220,.03)"); g.addColorStop(1, "rgba(60,110,220,0)"); }
+  else { g.addColorStop(0, "rgba(255,120,90,.18)"); g.addColorStop(0.35, "rgba(170,90,200,.07)"); g.addColorStop(0.7, "rgba(60,40,120,0)"); }
   x.globalCompositeOperation = "screen"; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalCompositeOperation = "source-over";
 }
 

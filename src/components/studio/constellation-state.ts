@@ -160,3 +160,16 @@ export function sectionFor(step: DashboardStep, services: boolean) {
     "fichiers",
   ][step.n];
 }
+
+/** Le nom court de chaque étape, pour les petits écrans et la barre du bas. */
+export const short: readonly (readonly [string, string])[] = [
+  ["Rencontre", "Intro"],
+  ["Marque", "Brand"],
+  ["Angles", "Angles"],
+  ["Activité", "Business"],
+  ["Site", "Website"],
+  ["Mise en ligne", "Go live"],
+  ["Publications", "Posts"],
+  ["Publicité", "Ads"],
+  ["Suivi", "Insights"],
+] as const;

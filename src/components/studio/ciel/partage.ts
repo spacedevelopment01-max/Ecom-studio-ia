@@ -3,13 +3,12 @@
  * de téléphone, et l'affiche du premier anniversaire à imprimer soi-même. Tout est dessiné par le navigateur, sur une
  * toile : aucun appel à l'IA, aucun envoi, rien ne part du Studio. Le fichier est simplement donné au client.
  */
-import { graine } from "@/lib/ciel/forme";
-import type { Geometrie } from "@/lib/ciel/geometrie";
+import { graine, silhouette, type Forme } from "@/lib/ciel/forme";
 import type { Couleurs } from "@/lib/ciel/vue";
 
 export type Dessin = {
   nom: string;
-  geometrie: Geometrie;
+  forme: Forme;
   couleurs: Couleurs | null;
   /** Les étapes finies (1 à 9) : leurs étoiles brillent, les autres restent discrètes. */
   faites: number[];
@@ -41,26 +40,31 @@ function lueur(x: CanvasRenderingContext2D, px: number, py: number, r: number, c
 }
 const rvba = (hex: string, a: number) => { const h = hex.length === 4 ? [...hex.slice(1)].map((c) => c + c).join("") : hex.slice(1); return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a})`; };
 
+const BRIN: Record<number, number[]> = { 1: [50], 2: [-50, 48], 3: [-62, 40, 100] };
+
 /** La constellation dans un cadre (cx, cy, taille) ; `k` de 0 à 1 la fait naître branche par branche. */
 export function dessinerConstellation(x: CanvasRenderingContext2D, d: Dessin, cx: number, cy: number, taille: number, k = 1) {
-  const c = d.couleurs ?? BLEU, P = (p: readonly [number, number, number]) => ({ x: cx + ((p[0] - 500) / 1000) * taille, y: cy + ((p[1] - 500) / 1000) * taille });
-  const coeur = P(d.geometrie.core), unite = taille / 1000;
-  const bras = Object.entries(d.geometrie.arms).map(([n, b]) => ({ n: Number(n), b }));
-  bras.forEach(({ n, b }, i) => {
-    const part = Math.max(0, Math.min(1, k * bras.length - i));
+  const c = d.couleurs ?? BLEU, pts = silhouette(d.forme);
+  const ext = Math.max(0.5, ...pts.map((p) => Math.max(Math.abs(p.x), Math.abs(p.y))));
+  const e = (taille * 0.42) / ext, unite = taille / 1000;
+  const P = pts.map((p) => ({ x: cx + p.x * e, y: cy + p.y * e })), coeur = { x: cx, y: cy };
+  d.forme.forEach((b, i) => {
+    const part = Math.max(0, Math.min(1, k * d.forme.length - i));
     if (part <= 0) return;
-    const fait = d.faites.includes(n), at = P(b.at), bout = { x: coeur.x + (at.x - coeur.x) * part, y: coeur.y + (at.y - coeur.y) * part };
-    x.strokeStyle = fait ? "rgba(200,214,255,.6)" : "rgba(157,180,255,.22)"; x.lineWidth = Math.max(1, 1.6 * unite * 1.4);
-    x.setLineDash(fait ? [] : [4 * unite * 3, 6 * unite * 3]); x.beginPath(); x.moveTo(coeur.x, coeur.y); x.lineTo(bout.x, bout.y); x.stroke(); x.setLineDash([]);
+    const fait = d.faites.includes(i + 1), de = b.parent < 0 ? coeur : P[b.parent], at = P[i], bout = { x: de.x + (at.x - de.x) * part, y: de.y + (at.y - de.y) * part };
+    x.strokeStyle = fait ? "rgba(200,214,255,.6)" : "rgba(157,180,255,.22)"; x.lineWidth = Math.max(1, 2.2 * unite);
+    x.setLineDash(fait ? [] : [12 * unite, 18 * unite]); x.beginPath(); x.moveTo(de.x, de.y); x.lineTo(bout.x, bout.y); x.stroke(); x.setLineDash([]);
     if (part < 1) return;
-    if (fait) for (const brin of b.satellites) {
-      let de = at;
-      for (const s of brin) { const q = P(s); x.strokeStyle = "rgba(200,214,255,.35)"; x.lineWidth = Math.max(1, unite * 1.6); x.beginPath(); x.moveTo(de.x, de.y); x.lineTo(q.x, q.y); x.stroke(); lueur(x, q.x, q.y, 9 * unite * 2.2, "rgba(202,215,255,.5)", 0.8); de = q; }
+    // Les petites étoiles autour des grandes étapes.
+    if (fait) for (const [j, da] of (BRIN[b.tw] ?? []).entries()) {
+      const ang = Math.atan2(at.y - de.y, at.x - de.x) + (da * Math.PI) / 180, L = taille * (0.035 + 0.015 * ((i + j) % 3)), q = { x: at.x + Math.cos(ang) * L, y: at.y + Math.sin(ang) * L };
+      x.strokeStyle = "rgba(200,214,255,.35)"; x.lineWidth = Math.max(1, unite * 1.6); x.beginPath(); x.moveTo(at.x, at.y); x.lineTo(q.x, q.y); x.stroke();
+      lueur(x, q.x, q.y, 20 * unite, "rgba(202,215,255,.5)", 0.8);
     }
-    lueur(x, at.x, at.y, (fait ? 26 : 12) * unite * 2.2, fait ? "rgba(236,240,255,.55)" : "rgba(157,180,255,.3)", fait ? 1 : 0.5);
+    lueur(x, at.x, at.y, (fait ? 58 : 26) * unite * b.s, fait ? "rgba(236,240,255,.55)" : "rgba(157,180,255,.3)", fait ? 1 : 0.5);
   });
-  lueur(x, coeur.x, coeur.y, 70 * unite * 2, rvba(c[1], 0.7));
-  lueur(x, coeur.x, coeur.y, 30 * unite * 2, rvba(c[0], 0.9));
+  lueur(x, coeur.x, coeur.y, 140 * unite, rvba(c[1], 0.7));
+  lueur(x, coeur.x, coeur.y, 60 * unite, rvba(c[0], 0.9));
 }
 
 function texte(x: CanvasRenderingContext2D, t: string, px: number, py: number, taille: number, poids = 400, couleur = "#E9EDFF", police = "Georgia, serif", italique = true) {

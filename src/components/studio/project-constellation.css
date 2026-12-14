@@ -663,8 +663,8 @@
 @media (prefers-reduced-motion:reduce) {.cs-field[data-rejoue] .cs-branch {animation-duration:.01s}}
 
 /* La comète des nouveautés, montrée une fois. */
-.cs-nouveaute {position:absolute;z-index:6;left:50%;top:clamp(64px,12cqi,110px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:min(520px,calc(100% - 32px));
-  padding:9px 16px;border-radius:999px;border:1px solid #ffe2b866;background:#0b1636e6;color:#fff4e2;font-size:14px;text-align:left}
+.cs-nouveaute {display:flex;align-items:center;gap:10px;width:100%;
+  padding:10px 16px;border-radius:16px;border:1px solid #ffe2b866;background:#0b1636;color:#fff4e2;font-size:14px;text-align:left}
 .cs-nouveaute i {flex:none;width:28px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#ffe2b8)}
 
 /* La rangée d'outils sous la carte. */
