@@ -12,6 +12,7 @@
  * marqués `verified: false` et restent inutilisables tant que l'administration ne les a pas confirmés.
  */
 import type { Tier } from "../orchestrator/capabilities";
+import { ASTRA_MODEL, currentAstraSettings } from "./astra";
 import { getJsonSetting } from "../settings";
 import { L } from "../i18n-server";
 import { activeProviderKey, priceFor, priceValid } from "./config";
@@ -153,12 +154,9 @@ export const TEXT_MODELS: TextModel[] = [
   },
   {
     provider: "openai",
-    // Méthode des graphistes (24 novembre 2026) : il regarde l'esquisse choisie et écrit le texte de finalisation du logo
-    // (preuve : docs/studio/essais-logos-api/methode-graphiste-reflet/finalisation-sans-proprietaire, deux textes justes).
-    // Tarif : page officielle d'OpenAI lue le 22 novembre 2026 (docs/studio/couts/02-couts-des-modeles-de-texte.md,
-    // branche du chef d'orchestre) : 8 $ en entrée, 40 $ en sortie par million de jetons, demandes de moins de 272 000 jetons.
-    model: "gpt-6.2-astra",
-    label: "GPT-6.2 Astra",
+    // Logo et routage texte. Plafond du Studio maintenu sous le seuil de tarification des entrées longues.
+    model: ASTRA_MODEL,
+    label: "GPT-6.3 Astra",
     tier: "strong",
     vision: true,
     structured: true,
@@ -166,11 +164,10 @@ export const TEXT_MODELS: TextModel[] = [
     limits: { context: 272_000, maxOutput: 32_000, flatPriceUpTo: 272_000 },
     latency: 2,
     exactCount: true,
-    // Confirmé (identifiant et tarif) sur la page officielle des prix, lue le 22 novembre 2026, et allumé par défaut : la
-    // méthode des graphistes en a besoin. Un choix fait à la main dans l'administration n'est jamais écrasé.
+    // Identifiant et prix vérifiés le 14 décembre 2026. Un réglage manuel reste prioritaire.
     verified: true,
     enabledByDefault: true,
-    source: "https://developers.openai.com/api/docs/pricing",
+    source: "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
     use: { fr: "Écrit le texte de finalisation d'un logo à partir de l'esquisse choisie (méthode des graphistes).", en: "Writes the logo finishing text from the chosen sketch (designers' method)." },
   },
   {
@@ -248,7 +245,7 @@ export const textModel = (provider: string, model: string): TextModel | null => 
 
 /** Réglages de l'administration par modèle (« ai.textModels ») : activation pour le routage automatique, confirmation. */
 export type ModelAdmin = { enabled?: boolean; confirmedAt?: number };
-export const modelAdmin = (): Record<string, ModelAdmin> => getJsonSetting<Record<string, ModelAdmin>>("ai.textModels", {});
+export const modelAdmin = (): Record<string, ModelAdmin> => currentAstraSettings(getJsonSetting<Record<string, ModelAdmin>>("ai.textModels", {}));
 
 export type ModelStatus = { key: string; usable: boolean; autoEligible: boolean; confirmed: boolean; enabled: boolean; reasons: string[] };
 

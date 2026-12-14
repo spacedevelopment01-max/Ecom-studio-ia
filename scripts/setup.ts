@@ -12,7 +12,7 @@ if (!fs.existsSync(envFile)) {
     `APP_SECRET=${crypto.randomBytes(32).toString("base64url")}`,
     "# Adresse publique du studio (HTTPS en production ; modifiable aussi dans l'administration).",
     "APP_URL=http://localhost:3000",
-    "# Le premier compte créé devient administrateur ; vous pouvez aussi fixer l'adresse :",
+    "# En production, la confirmation du propriétaire passe par e-mail.",
     "# ADMIN_EMAIL=vous@exemple.fr",
     "# DATA_DIR=./data",
   ];
@@ -24,4 +24,6 @@ process.loadEnvFile(envFile);
 const { db, DATA_DIR } = await import("../src/lib/db");
 db();
 console.log(`✓ Base de données prête dans ${DATA_DIR}`);
-console.log("\nÉtape suivante : npm run dev  →  http://localhost:3000 (créez votre compte : le premier devient administrateur).");
+console.log(process.env.CODESPACES === "true"
+  ? "Le Studio démarrera à l’ouverture du Codespace. Sur une installation vide de la branche d’essai, lancez npm run acces dans le terminal privé."
+  : "Étape suivante — npm run dev  →  http://localhost:3000");

@@ -148,7 +148,7 @@ describe("le devis et les deux plafonds", async () => {
 describe("celui qui écrit n'est jamais celui qui relit", async () => {
   const { account, project } = await import("./conversation209-fixtures");
   const G = await import("@/lib/syna-agent/logo-graphistes");
-  it("sans GPT-6.2 Astra utilisable, le texte de finalisation n'est jamais écrit par un autre modèle : refusé avant tout envoi", async () => {
+  it("sans GPT-6.3 Astra utilisable, le texte de finalisation n'est jamais écrit par un autre modèle : refusé avant tout envoi", async () => {
     keys = { anthropic: "sk-ant-test-1234567890abcdef" };
     const u = await account(), pid = project(u) as string;
     const ai = G.vraisAppels({ userId: u.id, projectId: pid, jobId: `job-${Date.now()}`, capMicro: 1_000_000, studioCapMicro: 1_000_000 });

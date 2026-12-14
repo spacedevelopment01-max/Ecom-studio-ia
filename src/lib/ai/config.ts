@@ -3,6 +3,7 @@
  * Tout est modifiable dans l'administration ; ces valeurs sont des points de
  * départ. Les clients n'ont jamais besoin de clé : E-COM STUDIO IA fournit l'IA.
  */
+import { ASTRA_KEY, currentAstraRoute, currentAstraSettings } from "./astra";
 import { getJsonSetting, getSetting } from "../settings";
 import { UserFacingError } from "../jobs";
 import { L } from "../i18n-server";
@@ -43,9 +44,9 @@ export const PROVIDERS: Record<ProviderId, { readonly name: string; readonly rol
     "https://platform.claude.com/",
   ),
   openai: provider(
-    { fr: "OpenAI (images)", en: "OpenAI (images)" },
-    { fr: "Génération et retouche d'images par masque (décors autour du produit réel)", en: "Mask-based image generation and editing (backgrounds around the real product)" },
-    { fr: "Clé API OpenAI (sk-…) avec accès aux modèles d'image", en: "OpenAI API key (sk-…) with access to image models" },
+    { fr: "OpenAI (texte et images)", en: "OpenAI (text and images)" },
+    { fr: "Texte avec GPT-6.3 Astra et Sol, génération et retouche d’images", en: "Text with GPT-6.3 Astra and Sol, image generation and editing" },
+    { fr: "Clé API OpenAI (sk-…) pour les modèles de texte et d’image", en: "OpenAI API key (sk-…) for text and image models" },
     "https://platform.openai.com/docs/guides/image-generation",
   ),
   google: provider(
@@ -171,9 +172,9 @@ export const DEFAULT_PRICES: Record<string, Price> = {
   "anthropic:claude-haiku-5-5": { unit: "tokens", inputPerM: 0.1, outputPerM: 0.5 },
   "anthropic:claude-haiku-4-5": { unit: "tokens", inputPerM: 1, outputPerM: 5 },
   // Méthode des graphistes : le rédacteur du texte de finalisation du logo. Page officielle d'OpenAI
-  // (https://developers.openai.com/api/docs/pricing), lue le 22 novembre 2026 (docs/studio/couts/02-couts-des-modeles-de-texte.md) :
+  // https://developers.openai.com/api/docs/models/gpt-6.3-astra, 14 décembre 2026, jusqu’à 272 000 jetons en entrée.
   // 8 $ en entrée, 0,40 $ en entrée déjà lue (cache), 40 $ en sortie, par million de jetons.
-  "openai:gpt-6.2-astra": { unit: "tokens", inputPerM: 8, cachedInputPerM: 0.4, outputPerM: 40 },
+  [ASTRA_KEY]: { unit: "tokens", inputPerM: 8, cachedInputPerM: 0.4, outputPerM: 40 },
   "openai:gpt-image-2.5-sunburst": { unit: "tokens", inputPerM: 5, outputPerM: 30, imageInputPerM: 8, imageOutputPerM: 30 },
   // GPT Image 2.6 (docs/studio/couts/03-couts-des-images.md, page officielle des prix lue le 22 novembre 2026) : 30 $ le
   // million en sortie image, 8 $ en entrée image, 5 $ en entrée texte, comptés aux jetons réels avec la formule officielle
@@ -233,11 +234,11 @@ export const FOURNISSEURS_QUITTES: ReadonlySet<string> = new Set(["higgsfield"])
 export function routeFor(task: TaskId): Route {
   const custom = getJsonSetting<Partial<Record<TaskId, Route>>>("ai.routes", {});
   const own = custom[task];
-  return { ...DEFAULT_ROUTES[task], ...(own && !FOURNISSEURS_QUITTES.has(String(own.provider ?? "")) ? own : {}) };
+  return currentAstraRoute({ ...DEFAULT_ROUTES[task], ...(own && !FOURNISSEURS_QUITTES.has(String(own.provider ?? "")) ? own : {}) });
 }
 
 export function priceFor(provider: string, model: string): Price | null {
-  const custom = getJsonSetting<Record<string, Price>>("ai.prices", {});
+  const custom = currentAstraSettings(getJsonSetting<Record<string, Price>>("ai.prices", {}));
   return custom[`${provider}:${model}`] ?? DEFAULT_PRICES[`${provider}:${model}`] ?? null;
 }
 

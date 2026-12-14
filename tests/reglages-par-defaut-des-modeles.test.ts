@@ -1,5 +1,5 @@
 /**
- * Les réglages par défaut d'Administration pour la méthode des graphistes (24 novembre 2026), dans le code : GPT-6.2 Astra
+ * Les réglages par défaut d'Administration pour la méthode des graphistes (14 décembre 2026), dans le code : GPT-6.3 Astra
  * confirmé et allumé à son tarif officiel (8 $, 0,40 $ en cache, 40 $ le million), les trois modèles d'images à leur tarif
  * officiel avec la formule officielle des jetons, tous allumés ; un choix fait à la main dans l'administration n'est
  * jamais écrasé. Aucun appel.
@@ -17,18 +17,18 @@ const IMAGES = ["gpt-image-2.5-sunburst", "gpt-image-2.6-sunburst", "gpt-image-2
 const avant = { prices: getJsonSetting("ai.prices", {}), text: getJsonSetting("ai.textModels", {}), media: getJsonSetting("ai.media.models", {}) };
 afterEach(() => { setJsonSetting("ai.prices", avant.prices); setJsonSetting("ai.textModels", avant.text); setJsonSetting("ai.media.models", avant.media); });
 
-describe("GPT-6.2 Astra : confirmé, allumé, à son tarif officiel", () => {
+describe("GPT-6.3 Astra : confirmé, allumé, à son tarif officiel", () => {
   it("identifiant et tarif confirmés sur la page officielle d'OpenAI ; 8 $ en entrée, 0,40 $ en cache, 40 $ en sortie", () => {
-    const m = textModel("openai", "gpt-6.2-astra")!;
-    expect(m).toMatchObject({ label: "GPT-6.2 Astra", tier: "strong", verified: true, enabledByDefault: true, source: "https://developers.openai.com/api/docs/pricing" });
-    expect(DEFAULT_PRICES["openai:gpt-6.2-astra"]).toEqual({ unit: "tokens", inputPerM: 8, cachedInputPerM: 0.4, outputPerM: 40 });
+    const m = textModel("openai", "gpt-6.3-astra")!;
+    expect(m).toMatchObject({ label: "GPT-6.3 Astra", tier: "strong", verified: true, enabledByDefault: true, source: "https://developers.openai.com/api/docs/models/gpt-6.3-astra" });
+    expect(DEFAULT_PRICES["openai:gpt-6.3-astra"]).toEqual({ unit: "tokens", inputPerM: 8, cachedInputPerM: 0.4, outputPerM: 40 });
     // L'entrée lue en cache est comptée à son tarif officiel (jamais au-dessous du coût réel quand il est inconnu).
     expect(fs.readFileSync("src/lib/ai/llm.ts", "utf8")).toContain("requested.cachedInputPerM != null && served.cachedInputPerM != null ? Math.max(requested.cachedInputPerM, served.cachedInputPerM) : p.inputPerM");
   });
   it("allumé par défaut, confirmé sans geste de l'administration ; un choix fait à la main n'est jamais écrasé", () => {
-    const m = textModel("openai", "gpt-6.2-astra")!;
+    const m = textModel("openai", "gpt-6.3-astra")!;
     expect(modelStatus(m, {})).toMatchObject({ enabled: true, confirmed: true });
-    expect(modelStatus(m, { "openai:gpt-6.2-astra": { enabled: false } }).enabled).toBe(false);
+    expect(modelStatus(m, { "openai:gpt-6.3-astra": { enabled: false } }).enabled).toBe(false);
     // Les autres modèles d'OpenAI restent éteints par défaut.
     expect(modelStatus(textModel("openai", "gpt-5.6-terra")!, {}).enabled).toBe(false);
   });
@@ -65,8 +65,8 @@ describe("les trois modèles d'images de la méthode : tarif officiel, formule o
     }
   });
   it("un tarif saisi à la main dans l'administration prime sur le défaut", () => {
-    setJsonSetting("ai.prices", { "openai:gpt-6.2-astra": { unit: "tokens", inputPerM: 9, outputPerM: 45 }, "openai:gpt-image-2.6-flare": { unit: "image", perImage: 0.2 } });
-    expect(priceFor("openai", "gpt-6.2-astra")).toEqual({ unit: "tokens", inputPerM: 9, outputPerM: 45 });
+    setJsonSetting("ai.prices", { "openai:gpt-6.3-astra": { unit: "tokens", inputPerM: 9, outputPerM: 45 }, "openai:gpt-image-2.6-flare": { unit: "image", perImage: 0.2 } });
+    expect(priceFor("openai", "gpt-6.3-astra")).toEqual({ unit: "tokens", inputPerM: 9, outputPerM: 45 });
     expect(priceFor("openai", "gpt-image-2.6-flare")).toEqual({ unit: "image", perImage: 0.2 });
     expect(priceFor("openai", "gpt-image-2.6-sunburst")).toEqual(DEFAULT_PRICES["openai:gpt-image-2.6-sunburst"]);
   });

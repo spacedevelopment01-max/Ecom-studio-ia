@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { studioCodespaceUrl } from "@/lib/codespace";
 import { siteHostOf } from "@/lib/sites/host-match";
 
 /** En-tête interne : nom d'hôte du site publié visé, posé ici seulement (jamais repris d'une requête entrante). */
@@ -17,6 +18,12 @@ export function middleware(req: NextRequest) {
     headers.set(SITE_HOST, site);
     const url = req.nextUrl.clone();
     url.pathname = `/api/site-host${req.nextUrl.pathname}`;
+    return NextResponse.rewrite(url, { request: { headers } });
+  }
+  if (req.nextUrl.pathname === "/" && studioCodespaceUrl()) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/accueil-ciel";
+    url.searchParams.set("essai", "1");
     return NextResponse.rewrite(url, { request: { headers } });
   }
   if (/^\/(studio|admin)(\/|$)/.test(req.nextUrl.pathname)) headers.set("x-ecs-path", req.nextUrl.pathname + req.nextUrl.search);

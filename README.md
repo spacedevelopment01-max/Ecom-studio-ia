@@ -22,13 +22,20 @@ sont pas touchées.
 
 Production : `npm run build` puis `npm start` (lance le site **et** le worker). Le worker doit tourner en continu : c'est lui qui exécute les créations longues et les publications programmées, navigateur fermé.
 
-L'administration (`/admin`) est réservée au propriétaire : définissez `ADMIN_EMAIL` avec votre adresse, seul ce compte sera administrateur. Sans `ADMIN_EMAIL`, seul le tout premier compte créé l'est. Le rôle ne peut pas être transmis depuis le studio.
+L’administration (`/admin`) est réservée au propriétaire. En production, la création d’un compte ne donne aucun droit d’administration. La procédure par e-mail nécessite `ADMIN_EMAIL` et un envoi SMTP configuré. Le premier compte ne devient automatiquement administrateur qu’en développement sans `ADMIN_EMAIL`.
 
 Autres commandes : `npm test` (tests vitest), `npm run typecheck`, `npx tsx scripts/theme-check.ts` (Shopify Theme Check sur une direction ; boucle sur les 11 en CI), `npx tsx scripts/build-demos.ts` (régénère les démonstrations de la page d'accueil), `npx tsx scripts/build-explainers.ts` (régénère les cinq vidéos explicatives de l'accueil à partir des démonstrations).
 
-### Essayer sans rien installer (GitHub Codespaces, gratuit)
+### Essayer le Studio avec le nouvel accueil
 
-Sur la page du dépôt : **Code › Codespaces › Create codespace on main**. L'installation se fait seule (5 minutes environ la première fois), puis le studio s'ouvre dans un onglet. Le quota gratuit de GitHub couvre environ 60 heures par mois ; arrêtez le codespace quand vous avez fini.
+[Ouvrir la branche du Studio dans GitHub Codespaces](https://codespaces.new/spacedevelopment01-max/Ecom-studio-ia/tree/codex/sina-ciel-parcours?quickstart=1). Vérifie que la branche sélectionnée est `codex/sina-ciel-parcours`. Laisse le port 3000 privé. Le site et le traitement des créations démarrent ensemble. Si l’onglet ne s’ouvre pas, ouvre **Ports → Studio (3000)**, puis **Ouvrir le Studio**.
+
+- **Installation existante** — utilise tes accès habituels. Les clés chiffrées et les projets restent dans la base de cette installation. Un nouveau Codespace ne les récupère pas depuis Git.
+- **Codespace neuf sans e-mail configuré** — dans le terminal privé, exécute une fois `npm run acces`. Choisis deux mots de passe distincts. La commande fonctionne seulement sur une base locale vide. Elle crée deux comptes et un forfait Dominer manuel pour un seul projet, sans paiement Stripe.
+- **Administration** — connecte-toi avec `admin@studio.test` sur `/admin`. Vérifie **Fournisseurs IA** (Anthropic pour la conversation de SINA, OpenAI pour Astra et les images), puis **Modèles et tarifs**. Les générations restent suspendues si les tarifs n’ont pas été confirmés.
+- **Essai client** — déconnecte-toi puis utilise `client@studio.test`. Saisis ton idée sur l’accueil. Relis-la dans le fil de SINA avant de l’envoyer. Aucun projet ou message n’est prérempli par la commande.
+
+Les appels réels peuvent être facturés par les fournisseurs. Vérifie ton quota GitHub et arrête le Codespace après usage.
 
 ## Ce qui fonctionne sans aucune clé externe
 

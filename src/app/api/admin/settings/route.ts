@@ -1,3 +1,4 @@
+import { currentAstraSettings } from "@/lib/ai/astra";
 import { REQUIRED_LOGO_MODEL, REQUIRED_LOGO_PROVIDER } from "@/lib/ai/logo-policy";
 import { z } from "zod";
 import { body, handle, ok } from "@/lib/http";
@@ -108,7 +109,7 @@ export const POST = handle(async (req: Request) => {
       if (b.price.value.unit === "call" && !["openai:web_search", "anthropic:web_search"].includes(b.price.key)) throw new HttpError(400, L("Le tarif à l'appel est réservé à la recherche web (openai:web_search, anthropic:web_search).", "Per-call pricing is reserved for web search (openai:web_search, anthropic:web_search)."));
       if (!mm && textModel(prov, rest.join(":")) && b.price.value.unit !== "tokens") throw new HttpError(400, L("Un modèle de texte se paie aux jetons.", "A text model is priced per token."));
     }
-    const prices = getJsonSetting<Record<string, unknown>>("ai.prices", {});
+    const prices = currentAstraSettings(getJsonSetting<Record<string, unknown>>("ai.prices", {}));
     if (b.price.value === null) delete prices[b.price.key];
     else prices[b.price.key] = b.price.value;
     setJsonSetting("ai.prices", prices);
@@ -126,7 +127,7 @@ export const POST = handle(async (req: Request) => {
     const [provider, ...rest] = b.textModel.key.split(":");
     const m = textModel(provider, rest.join(":"));
     if (!m) throw new HttpError(400, L("Modèle inconnu du catalogue.", "Model not in the catalog."));
-    const all = getJsonSetting<Record<string, { enabled?: boolean; confirmedAt?: number }>>("ai.textModels", {});
+    const all = currentAstraSettings(getJsonSetting<Record<string, { enabled?: boolean; confirmedAt?: number }>>("ai.textModels", {}));
     const cur = { ...(all[b.textModel.key] ?? {}) };
     if (b.textModel.enabled !== undefined) cur.enabled = b.textModel.enabled;
     if (b.textModel.confirm === true) {

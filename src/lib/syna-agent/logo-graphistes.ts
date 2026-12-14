@@ -19,6 +19,7 @@
  * puis logo.autre pour cette planche (son nom), sur son budget, avec une carte (30 novembre 2026 : plus rien n'est à la
  * charge du Studio quand le logo manque).
  */
+import { ASTRA_MODEL } from "../ai/astra";
 import { z } from "zod";
 import { L } from "../i18n-server";
 import { callCostBoundMicro, estimateCallMicro, llmJson } from "../ai/llm";
@@ -150,13 +151,13 @@ const APPELS = {
   metier: { input: 1_500, output: 1_200, max: 6_000, modele: "strong" as const, effort: "low" },
   // Le relecteur des esquisses : jusqu'à 12 esquisses de 512 px (environ 350 jetons chacune), un avis court par esquisse.
   esquisses: { input: 6_000, output: 3_500, max: 12_000, modele: "strong" as const, effort: "medium" },
-  // Le rédacteur du texte de finalisation (GPT-6.2 Astra) : mesuré 638 jetons en entrée, 298 en sortie (Reflet).
+  // Repère historique du rédacteur du texte de finalisation sur Reflet, avant le passage à 6.3 : 638 jetons en entrée, 298 en sortie.
   redaction: { input: 1_200, output: 600, max: 6_000, modele: "astra" as const, effort: "medium" },
   // Le relecteur du logo fini : deux images, le texte envoyé.
   logo: { input: 3_500, output: 1_500, max: 10_000, modele: "strong" as const, effort: "high" },
 };
 type Modele = { provider: "anthropic" | "openai"; model: string; effort: string };
-const ASTRA: Modele = { provider: "openai", model: "gpt-6.2-astra", effort: "medium" };
+const ASTRA: Modele = { provider: "openai", model: ASTRA_MODEL, effort: "medium" };
 const modeleDe = (a: keyof typeof APPELS): Modele => APPELS[a].modele === "astra" ? ASTRA : { ...DEFAULT_MODELS.strong, effort: APPELS[a].effort ?? DEFAULT_MODELS.strong.effort };
 function appel(a: keyof typeof APPELS): { max: number; probable: number } {
   const c = APPELS[a], m = modeleDe(a);
@@ -210,7 +211,7 @@ export function devisDeLaRecherche(o: { metier?: boolean } = {}): DevisDuLogo {
   return { ...q, premierProbableMicro: premier.probableMicro, repriseMicro, repriseProbableMicro, studioMaxMicro: Math.ceil(borneDuStudio(premier.maxMicro, false, repriseMicro, REMPLACEMENTS_MAX) + m.max) };
 }
 /**
- * N finalisations : le texte (GPT-6.2 Astra), le logo fini (2.6 Sunburst), sa relecture, et la reprise de chaque logo
+ * N finalisations : le texte (GPT-6.3 Astra), le logo fini (2.6 Sunburst), sa relecture, et la reprise de chaque logo
  * refusé (le logo refait et relu ; le texte réécrit quand son contrôle le refuse), COMPTÉE AU CLIENT (30 novembre 2026) :
  * au probable à sa part (`TAUX_DES_REPRISES.logoFini`, `texteDuLogo`), au plafond une reprise entière par logo.
  */
@@ -253,7 +254,7 @@ export type GraphistesAi = {
 export const graphistesDeps: { ai?: (cle: string) => GraphistesAi } = {};
 
 /**
- * Les vrais appels. Le relecteur est le modèle le plus fort (Opus 5.5), un autre modèle que le rédacteur (GPT-6.2 Astra) ;
+ * Les vrais appels. Le relecteur est le modèle le plus fort (Opus 5.5), un autre modèle que le rédacteur (GPT-6.3 Astra) ;
  * les images partent par logo-policy.ts (aucun secours). `capMicro` : le plafond du client ; `studioCapMicro` : la borne
  * des reprises du Studio.
  */
@@ -266,7 +267,7 @@ export function vraisAppels(o: { userId: string; projectId: string; jobId: strin
       task: a === "metier" ? "strategy" : "quality_control", userId: o.userId, projectId: o.projectId, jobId: o.jobId, system, prompt, ...(images?.length ? { images } : {}),
       promptKey: `syna-logo-${a}-1`, maxTokens: APPELS[a].max, maxOutputTokens: APPELS[a].max, usageKey: `${o.jobId}:logo:${cle}`, nouvelleSiChangee: true,
       routing: { difficulty: "complex", prefer: { provider: m.provider as "anthropic" | "openai", model: m.model, ...(m.effort ? { effort: m.effort } : {}) } },
-      // Le rédacteur est GPT-6.2 Astra, jamais un autre : sans lui (clé, tarif), l'appel est refusé avant tout envoi, pour
+      // Le rédacteur est GPT-6.3 Astra, jamais un autre : sans lui (clé, tarif), l'appel est refusé avant tout envoi, pour
       // que celui qui écrit ne soit jamais celui qui relit.
       ...(a === "redaction" ? { expectedRoute: { provider: m.provider, model: m.model, effort: m.effort } } : {}),
     }, schema)) as Promise<z.infer<S>>;

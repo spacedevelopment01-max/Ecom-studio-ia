@@ -8,6 +8,7 @@
  *     d'images des sites, dans la direction artistique de la famille choisie (personnes seulement si autorisées).
  * Le thème est ensuite en place dans l'onglet Boutique, où le client demande ses changements.
  */
+import { currentAstraRoute } from "../../ai/astra";
 import { famillePhotoLine } from "./familles";
 import { z } from "zod";
 import { L } from "../../i18n-server";
@@ -70,7 +71,7 @@ export const SECTION_TEXT_CAP_MICRO = 200_000; // mesuré jusqu'à 0,14 € (17 
 export function siteCopyModel(): { provider: "anthropic" | "openai" | "google"; model: string; effort?: string } {
   const v = (getSetting("site.copy_model") ?? "").trim();
   const m = /^(anthropic|openai|google):([\w.-]+)$/.exec(v);
-  return m ? { provider: m[1] as "anthropic" | "openai" | "google", model: m[2] } : COPY_MODEL;
+  return m ? currentAstraRoute({ provider: m[1] as "anthropic" | "openai" | "google", model: m[2] }) : COPY_MODEL;
 }
 
 /**

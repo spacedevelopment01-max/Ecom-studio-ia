@@ -1073,7 +1073,7 @@ describe("les épreuves de la méthode des graphistes (24 novembre 2026)", async
     expect(T.PROPOSITION_DES_PHRASES()).not.toContain("?");
     // 3. La finalisation : sans choix, la consigne d'avant ; avec son choix, une seule ligne de plus ; contrôle mot pour mot.
     const t = await import("@/lib/ai/text-models");
-    expect(t.textModel("openai", "gpt-6.2-astra")).toMatchObject({ tier: "strong", vision: true, verified: true });
+    expect(t.textModel("openai", "gpt-6.3-astra")).toMatchObject({ tier: "strong", vision: true, verified: true });
     const sans = consigneDeFinalisation(NOM, METIER);
     expect(sans).toContain(LIGNE_D_EVOLUTION);
     expect(sans).toContain("- garde une ligne descriptive discrète seulement si elle dit exactement le métier du client ; toute autre phrase est retirée.\nN'ajoute aucune idée");
@@ -1087,7 +1087,7 @@ describe("les épreuves de la méthode des graphistes (24 novembre 2026)", async
     expect(controleDuTexte(TEXTE, NOM, METIER)).toEqual([]);
     expect(champsDeFinalisation(AVEC)).toMatchObject({ model: "gpt-image-2.6-sunburst", prompt: AVEC });
     const src = fs.readFileSync("src/lib/syna-agent/logo-graphistes.ts", "utf8");
-    expect(src).toContain('const ASTRA: Modele = { provider: "openai", model: "gpt-6.2-astra", effort: "medium" };');
+    expect(src).toContain('const ASTRA: Modele = { provider: "openai", model: ASTRA_MODEL, effort: "medium" };');
     expect(src).toContain('...(a === "redaction" ? { expectedRoute: { provider: m.provider, model: m.model, effort: m.effort } } : {}),');
     // 4. La relecture : jamais « inventée » ; lettre pour lettre, comparée par le code ; mal écrite, le logo est refusé.
     const bien = { nomLu: NOM, ideeConservee: true, arche: false, phrase: SLOGAN, phraseDitLeMetier: false, note: 9, pourquoi: "" };

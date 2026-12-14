@@ -1,3 +1,4 @@
+import { ASTRA_MODEL } from "./astra";
 import { publicDownload } from "../public-download";
 import { assertStrategyInputsCurrent } from "../strategy-consumption";
 import { falVideoRequest } from "./fal-video-request";
@@ -1928,7 +1929,13 @@ export async function pingProvider(p: "openai" | "google" | "fal" | "alibaba"): 
   if (p === "openai") {
     const r = await fetch("https://api.openai.com/v1/models", { headers: bearer(key) });
     if (!r.ok) throw new Error(`OpenAI ${r.status}`);
-    return L("Clé OpenAI valide.", "OpenAI key is valid.");
+    // Une clé valide peut n'avoir accès qu'à certains modèles. Aucun appel de génération pour le vérifier.
+    const catalogue = await r.json().catch(() => null);
+    if (!Array.isArray(catalogue?.data)) throw new Error(L("Liste des modèles OpenAI illisible.", "Unable to read the OpenAI model list."));
+    if (!catalogue.data.some((m: { id?: string } | null) => m?.id === ASTRA_MODEL)) {
+      throw new Error(L(`Clé OpenAI acceptée. Le modèle ${ASTRA_MODEL} ne figure pas dans la liste de ce projet. Vérifie ses accès dans OpenAI.`, `OpenAI accepted the key. This project does not list ${ASTRA_MODEL}. Check model access in OpenAI.`));
+    }
+    return L(`Clé OpenAI acceptée. Le modèle ${ASTRA_MODEL} figure dans la liste de ce projet. Aucune génération lancée.`, `OpenAI accepted the key. This project lists ${ASTRA_MODEL}. No generation was started.`);
   }
   if (p === "google") {
     const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models", { headers: { "x-goog-api-key": key } });

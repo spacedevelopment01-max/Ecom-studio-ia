@@ -1,3 +1,4 @@
+import { currentAstraSettings } from "@/lib/ai/astra";
 import { etatEffortParMessage } from "@/lib/ai/llm";
 import { all, one } from "@/lib/db";
 import { handle, ok } from "@/lib/http";
@@ -34,7 +35,7 @@ export const GET = handle(async () => {
     sinaConversation: sinaConversationStatus(),
     providers: (Object.keys(PROVIDERS) as ProviderId[]).map((p) => ({ id: p, ...PROVIDERS[p], keyMasked: isGatewayKey(providerKey(p)) ? L("fournie par l'hébergement", "provided by the hosting") : mask(providerKey(p)), configured: !!providerKey(p), disabled: getSetting(`provider.${p}.disabled`) === "1" })),
     tasks: (Object.keys(TASKS) as TaskId[]).map((t) => ({ id: t, ...TASKS[t], route: routeFor(t), defaultRoute: DEFAULT_ROUTES[t], price: priceFor(routeFor(t).provider, routeFor(t).model) })),
-    prices: { ...DEFAULT_PRICES, ...getJsonSetting<Record<string, unknown>>("ai.prices", {}) },
+    prices: { ...DEFAULT_PRICES, ...currentAstraSettings(getJsonSetting<Record<string, unknown>>("ai.prices", {})) },
     usdToEur: usdToEur(),
     pricing: {
       checkedAt: pricesCheckedAt(),

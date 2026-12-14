@@ -217,7 +217,7 @@ export function AccueilCiel({ lang, essai = false }: { lang: Lang; essai?: boole
       <header className="entete">
         <a className="logo" href="#haut"><i>E</i>E-COM STUDIO IA</a>
         <nav><a href="#voyage">{t("Comment ça marche", "How it works")}</a><a href="#forfaits">{t("Forfaits", "Plans")}</a><a href="#questions">{t("Questions", "Questions")}</a></nav>
-        <div className="actions"><a className="b-clair cache-tel" href={essai ? "/connexion" : "#forfaits"}>{t("Se connecter", "Log in")}</a><a className="b-plein" href="#forfaits">{t("Commencer", "Get started")}</a></div>
+        <div className="actions"><a className="b-clair cache-tel" href={essai ? "/connexion" : "#forfaits"}>{t("Se connecter", "Log in")}</a><a className="b-plein" href={essai ? "/studio" : "#forfaits"}>{essai ? t("Ouvrir le Studio", "Open Studio") : t("Commencer", "Get started")}</a></div>
       </header>
 
       <section className="voyage" id="voyage" ref={voyage} hidden={fixe} style={{ ["--chap" as string]: NB }}>
@@ -325,8 +325,8 @@ export function AccueilCiel({ lang, essai = false }: { lang: Lang; essai?: boole
           <div><a className="logo" href="#haut" style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 700, color: "var(--texte)", textDecoration: "none" }}><i style={{ width: 26, height: 26, borderRadius: 7, background: "#fff", color: "#04060F", display: "grid", placeItems: "center", fontStyle: "normal", fontWeight: 800 }}>E</i>E-COM STUDIO IA</a><p>{t("Ta marque, ton site et tes publications, avec SINA.", "Your brand, your site and your posts, with SINA.")}</p></div>
           <div><h4>{t("Le Studio", "The Studio")}</h4><a href="#voyage">{t("Comment ça marche", "How it works")}</a><a href="#forfaits">{t("Forfaits", "Plans")}</a><a href="#questions">{t("Questions", "Questions")}</a></div>
           <div><h4>{t("Compte", "Account")}</h4><a href={essai ? "/connexion" : "#forfaits"}>{t("Se connecter", "Log in")}</a><a href="#forfaits">{t("Commencer", "Get started")}</a></div>
-          <div><h4>{t("Informations", "Information")}</h4><a href="#">{t("Mentions légales", "Legal notice")}</a><a href="#">{t("Conditions générales", "Terms and conditions")}</a><a href="#">{t("Confidentialité", "Privacy")}</a><a href="#">{t("Contact", "Contact")}</a></div>
-          <div className="bas">{t("Ébauche : rien n'est en ligne. La fleuriste et les constellations d'exemple sont inventées pour la démonstration.", "Draft: nothing is online. The florist and the example constellations are invented for the demonstration.")}</div>
+          <div><h4>{t("Informations", "Information")}</h4><a href={essai ? "/mentions-legales" : "#"}>{t("Mentions légales", "Legal notice")}</a><a href={essai ? "/conditions" : "#"}>{t("Conditions générales", "Terms and conditions")}</a><a href={essai ? "/confidentialite" : "#"}>{t("Confidentialité", "Privacy")}</a><a href={essai ? "/contact" : "#"}>{t("Contact", "Contact")}</a></div>
+          <div className="bas">{essai ? t("La fleuriste et les constellations de la visite sont des exemples. Tes projets restent privés dans ton Studio.", "The florist and the constellations in this tour are examples. Your projects stay private in your Studio.") : t("Ébauche : rien n'est en ligne. La fleuriste et les constellations d'exemple sont inventées pour la démonstration.", "Draft: nothing is online. The florist and the example constellations are invented for the demonstration.")}</div>
         </div></footer>
       </div>
     </div>

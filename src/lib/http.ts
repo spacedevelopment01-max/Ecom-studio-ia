@@ -7,6 +7,7 @@ import { logError } from "./db";
 import { redact } from "./redact";
 import { L, langFromRequest, runWithLang } from "./i18n-server";
 import { withAccessScope } from "./access-scope";
+import { studioCodespaceUrl } from "./codespace";
 import { getSetting } from "./settings";
 
 export function ok(data: unknown = { ok: true }, init?: ResponseInit) {
@@ -56,7 +57,7 @@ export function assertMutationOrigin(req: Request) {
   const allowed = new Set([new URL(req.url).origin]);
   // Même source de vérité que les liens du studio, y compris derrière un proxy privé.
   // Ne jamais déduire une origine autorisée d'un en-tête Forwarded fourni par l'appelant.
-  const configuredUrl = getSetting("app.url") || process.env.APP_URL;
+  const configuredUrl = studioCodespaceUrl() || getSetting("app.url") || process.env.APP_URL;
   if (configuredUrl) {
     try { allowed.add(new URL(configuredUrl).origin); } catch { /* configuration invalide : aucun droit ajouté */ }
   }

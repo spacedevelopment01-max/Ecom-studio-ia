@@ -1,3 +1,4 @@
+import { currentAstraRoute } from "./astra";
 import { assertStrategyInputsCurrent, selectedStrategyContext } from "../strategy-consumption";
 /**
  * Appels Claude (Anthropic SDK) avec :
@@ -154,7 +155,7 @@ export type LlmCall = {
 const avecImages = (call: Pick<LlmCall, "images" | "imagesFixes" | "imagesEnMemoire">) => !!(call.images?.length || call.imagesFixes?.length || call.imagesEnMemoire?.length);
 
 export function routeLlm(call: Pick<LlmCall, "task" | "images" | "imagesFixes" | "imagesEnMemoire" | "routing"> & { userId?: string }): RouteDecision {
-  const pref = call.routing?.prefer;
+  const pref = call.routing?.prefer && currentAstraRoute(call.routing.prefer);
   if (pref && pref.provider === "anthropic") {
     const info = modelInfo(pref.provider, pref.model);
     if (info && (!avecImages(call) || info.capabilities.includes("vision"))) {
