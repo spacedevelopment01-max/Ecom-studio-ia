@@ -321,6 +321,26 @@ describe("SINA, décisions, contrôles et crédits", async () => {
     expect(companyContext(pid, "Je voudrais un nouveau slogan", id())).not.toContain("Hausse de dépenses");
     expect(conversationSpentMicro(cid)).toBe(0);
   });
+  it("corriger une question sur un logo ne permet pas de lancer une écriture ni de grouper des actions", async () => {
+    const { start, cid, last } = await setup();
+    updateJourney(cid, (j) => {
+      j.steps[0] = { status: "done" };
+    });
+    for (const actions of [
+      [{ tool: "files.folder", args: { name: "Dossier non demandé" } }],
+      [{ tool: "logo.pistes", args: { planche: "B" } }, { tool: "files.folder", args: { name: "Ajout" } }],
+    ]) {
+      const r = start("Je veux un autre logo.");
+      const reason = vi.fn(async () => done("Tu préfères quelle couleur pour le logo ?"))
+        .mockResolvedValueOnce(done("Tu préfères quelle couleur pour le logo ?"))
+        .mockResolvedValueOnce({ message: "", actions, done: false });
+      await fr(() => runAgent(r.id, r.job_id!, { reason }));
+      expect(reason).toHaveBeenCalledTimes(2);
+      expect(last()).toMatchObject({ actions: [], done: true });
+      expect(getRun(r.id)?.pending_json).toBeNull();
+      expect(lastMessages(cid, 30).some((m) => m.role === "tool" && m.runId === r.id)).toBe(false);
+    }
+  });
   it("une réécriture après relecture ne peut pas inventer une action", async () => {
     const { start, cid, last, pid } = await setup();
     updateJourney(cid, (j) => {

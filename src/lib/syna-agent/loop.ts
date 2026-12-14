@@ -36,7 +36,7 @@ import { L } from "../i18n-server";
 import { getJsonSetting } from "../settings";
 import { allTools, getTool, isSensitive, toolCatalog, toolEntry, toolVisible, type ToolScope } from "./registry";
 import { noterTravail, prixJuste } from "./travaux";
-import { defautsDuMessage, noteDeControle } from "./controle-message";
+import { defautsDuMessage, noteDeControle, questionSurLeLogo } from "./controle-message";
 import { conversationSettings, keyMoment, PREFIXE_ECHEC_EN, PREFIXE_ECHEC_FR, momentDeLEtape, REPLY_REVIEW_SYSTEM, ReplyReviewSchema, replyReviewPrompt, reviewNote, routedCatalog, routedStep, shouldReview, type KeyMoment } from "./conversation";
 import { loadWordingRules, wordingPromptLine } from "../client-wording";
 import type { AgentTool, ToolContext, ToolResult } from "./types";
@@ -469,6 +469,7 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
       let proposedPlan=out.mission;
       let finalCheck: ((reply: StepOutput) => boolean) | undefined;
       const proseOnly = !out.actions.length && !proposedPlan;
+      const questionLogo = proseOnly && questionSurLeLogo(out);
       // Le nettoyage gratuit d'abord (une question répétée à la fin, une élision) : il ne fait jamais payer de réécriture.
       out = withoutRepeatedQuestion({ ...out, message: fixElision(out.message), ...(out.question ? { question: { ...out.question, text: fixElision(out.question.text) } } : {}) });
       // Contrôle gratuit des règles du propriétaire (une question à la fois pendant « faire connaissance », jamais
@@ -522,7 +523,12 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
       // Une réécriture peut introduire un nouveau défaut. Ne pas enchaîner un autre appel payant,
       // ni exécuter des actions issues d'une réponse qui reste incohérente.
       // Une relecture de texte n'autorise jamais une nouvelle mission ou une écriture.
-      const addedAction = proseOnly && (out.actions.length > 0 || !!out.mission);
+      // Le contrôle métier peut remplacer une question sur le dessin par une seule
+      // proposition tarifée. La relectrice ne peut ni l’ajouter ni en changer la cible.
+      const carteLogoSeule = questionLogo && relu !== "repris" && !out.mission &&
+        out.actions.length === 1 && out.actions[0] === brouillon.actions[0] &&
+        out.actions[0].tool === "logo.pistes" && !!out.actions[0].args?.planche;
+      const addedAction = proseOnly && !carteLogoSeule && (out.actions.length > 0 || !!out.mission);
       if (finalCheck && (!finalCheck(out) || addedAction)) {
         const message = L("Je n’ai pas pu vérifier ma réponse. Je m’arrête ici avant de lancer une autre action. Les résultats déjà vérifiés restent disponibles.",
           "I could not verify my reply. I stopped before taking any further action. Verified results are still available.");
@@ -630,6 +636,14 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
             if (manque) { addMessage(r.conversation_id, "tool", { key, tool: a.tool, args: parsed.data, ok: false, summary: manque }, r.id); stepFailed = true; continue; }
             return askConfirmation(r, t, parsed.data, tctx, "cost", est.maxMicro, est);
           }
+        }
+        // Sans devis payant, la proposition ajoutée par le contrôle ne doit jamais
+        // atteindre l’exécution, même si le tarif ou l’outil change.
+        if (carteLogoSeule) {
+          addMessage(r.conversation_id, "tool", { key, tool: t.name, ok: false, internal: true,
+            summary: L("Proposition sans tarif vérifié. Rien n’a été lancé.", "No verified quote. Nothing was started.") }, r.id);
+          stepFailed = true;
+          continue;
         }
         const res = await execute(t, parsed.data, tctx, key, r);
         if (!res.ok || res.changes?.some((x) => !x.verified)) stepFailed = true;
