@@ -62,7 +62,7 @@ function Step({ s, data, last }: { s: DashboardStep; data: DashboardData; last: 
   const here = data.started && s.n === data.current;
   const isDone = s.status === "done";
   return (
-    <li id={"sina-phase-"+s.n} className="relative flex scroll-mt-36 gap-3.5 pb-5" data-step={s.n} data-status={s.status} aria-current={here ? "step" : undefined}>
+    <li id={"sina-phase-"+s.n} tabIndex={-1} className="relative flex scroll-mt-36 gap-3.5 pb-5" data-step={s.n} data-status={s.status} aria-current={here ? "step" : undefined}>
       {!last && <span className={cx("absolute left-[13px] top-7 bottom-0 w-px", isDone ? "bg-ink" : "bg-line")} aria-hidden />}
       <span className={cx("relative z-[1] flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold", isDone ? "bg-ink text-paper" : here ? "bg-signal text-signal-ink ring-4 ring-signal-soft" : "border border-line bg-card text-muted")}>
         {isDone ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : s.n}

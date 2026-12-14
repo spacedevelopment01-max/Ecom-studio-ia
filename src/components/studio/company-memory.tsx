@@ -1,4 +1,5 @@
 "use client";
+import { voirEtape } from "./constellation-navigation";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDownRight, ChevronDown, ImageIcon } from "lucide-react";
@@ -235,7 +236,7 @@ export function CompanyPanel({ data, phase }: { data: DashboardData; phase: numb
             ))}
           </div>
         )}
-        <a className="mt-3 inline-block text-xs underline underline-offset-2" href="#sina-phase-1">
+        <a className="mt-3 inline-block text-xs underline underline-offset-2" href="#sina-phase-1" onClick={(event) => voirEtape(event)}>
           {t("Relire et corriger ma fiche", "Review and edit my record")}
         </a>
       </div>

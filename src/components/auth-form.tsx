@@ -11,10 +11,17 @@ import { CielFond } from "./studio/ciel/ciel-fond";
 /** `plan` : forfait choisi sur la page d'accueil (inscription) ; après l'inscription, direction Mon compte pour le paiement. */
 /** `next` : page demandée avant la connexion (chemin interne vérifié), où l'on revient ensuite. */
 /** `background` : n'est plus montrée ; à côté du formulaire, c'est le ciel du Studio (on entre dans la voie lactée). */
-export function AuthForm({ mode, plan, next: nextPath }: { mode: "login" | "register"; plan?: { id: PlanId; billing: Billing } | null; next?: string | null; background?: string | null }) {
+export function AuthForm({ mode, plan, next: nextPath, idea }: { idea?: { id: string; text: string }; mode: "login" | "register"; plan?: { id: PlanId; billing: Billing } | null; next?: string | null; background?: string | null }) {
   const t = useT();
   const { lang } = useLang();
   const afterPlan = plan ? `/studio/compte?plan=${plan.id}&billing=${plan.billing}` : null;
+  function switchAccount(path: string) {
+    const params = new URLSearchParams();
+    const next = afterPlan ?? nextPath;
+    if (next && next !== "/studio") params.set("suite", next);
+    if (idea) params.set("idee", idea.id);
+    return params.size ? path + "?" + params : path;
+  }
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [confirmation, setConfirmation] = useState(false);
@@ -63,6 +70,12 @@ export function AuthForm({ mode, plan, next: nextPath }: { mode: "login" | "regi
                 <Input id="name" name="name" autoComplete="name" />
               </Field>
             )}
+            {idea && (
+              <Field htmlFor="projectIdea" label={t("Ton idée pour SINA", "Your idea for SINA")}
+                hint={t("Tu pourras la modifier avant de l’envoyer à SINA.", "You can edit it before sending it to SINA.")}>
+                <Input name="projectIdea" id="projectIdea" defaultValue={idea.text} maxLength={80} />
+              </Field>
+            )}
             <Field label={t("Adresse e-mail", "Email address")} htmlFor="email">
               <Input id="email" name="email" type="email" required autoComplete="email" />
             </Field>
@@ -82,9 +95,9 @@ export function AuthForm({ mode, plan, next: nextPath }: { mode: "login" | "regi
           </form>
           <p className="mt-6 text-sm text-muted">
             {mode === "login" ? (
-              <>{t("Pas encore de compte ?", "No account yet?")} <Link href={nextPath && nextPath !== "/studio" ? `/inscription?suite=${encodeURIComponent(nextPath)}` : "/inscription"} className="font-medium text-ink underline underline-offset-4">{t("Créer un compte", "Create an account")}</Link></>
+              <>{t("Pas encore de compte ?", "No account yet?")} <Link href={switchAccount("/inscription")} className="font-medium text-ink underline underline-offset-4">{t("Créer un compte", "Create an account")}</Link></>
             ) : (
-              <>{t("Déjà inscrit ?", "Already have an account?")} <Link href={afterPlan ? `/connexion?suite=${encodeURIComponent(afterPlan)}` : nextPath && nextPath !== "/studio" ? `/connexion?suite=${encodeURIComponent(nextPath)}` : "/connexion"} className="font-medium text-ink underline underline-offset-4">{t("Se connecter", "Sign in")}</Link></>
+              <>{t("Déjà inscrit ?", "Already have an account?")} <Link href={switchAccount("/connexion")} className="font-medium text-ink underline underline-offset-4">{t("Se connecter", "Sign in")}</Link></>
             )}
           </p>
         </div>

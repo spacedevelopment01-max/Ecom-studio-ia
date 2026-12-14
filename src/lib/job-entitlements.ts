@@ -6,7 +6,7 @@ import { PLANS } from './plans';
 import { L } from './i18n-server';
 import { planAllowsAds } from './plan-entitlements';
 export function assertAdvertising(projectId:string) {
-  if(!planAllowsAds(projectPlan(projectId)))throw new HttpError(402,L('La publicité et l’aide aux campagnes sont disponibles avec le forfait Dominer (129 € par mois). Vos créations existantes restent conservées.','Advertising and campaign assistance are available with the Dominate plan (€129 per month). Your existing creations are kept.'),'plan_upgrade');
+  if(!planAllowsAds(projectPlan(projectId)))throw new HttpError(402,L(`La publicité et l’aide aux campagnes sont disponibles avec le forfait Dominer (${PLANS.dominer.price.month} € par mois). Vos créations existantes restent conservées.`,`Advertising and campaign assistance are available with the Dominate plan (€${PLANS.dominer.price.month} per month). Your existing creations are kept.`),'plan_upgrade');
 }
 export function assertJobEntitlements(type:string,projectId:string|null|undefined,payload:any={}) {
   if(type==='video.bank.stock'&&(!projectId||!projectPlan(projectId)))throw new HttpError(402,L('Un forfait actif est nécessaire pour compléter cette banque.','An active plan is required to add to this bank.'),'plan_required');

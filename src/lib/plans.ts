@@ -70,6 +70,10 @@ export type Plan = {
   packDiscount: number;
 };
 
+// Le tarif annuel conserve les deux mois offerts. L’accueil, le choix du forfait
+// et la préparation du paiement lisent tous cette même grille.
+const tarif = (month: number): Plan["price"] => ({ month, year: month * 10 });
+
 export const PLANS: Record<PlanId, Plan> = {
   creer: {
     id: "creer",
@@ -77,7 +81,7 @@ export const PLANS: Record<PlanId, Plan> = {
     tagline: { fr: "Lancer son e-commerce", en: "Launch your e-commerce" },
     pitch: { fr: "Lancez votre e-commerce avec l'intelligence artificielle.", en: "Launch your e-commerce with artificial intelligence." },
     cta: { fr: "Créer mon e-commerce", en: "Build my e-commerce" },
-    price: { month: 49, year: 490 },
+    price: tarif(69),
     quotas: { visuals: 0, aiVideos: 0, ugc: 0, blog: 0 },
     librarySections: 8,
     themeEditing: "basic",
@@ -110,7 +114,7 @@ export const PLANS: Record<PlanId, Plan> = {
     tagline: { fr: "Développer ses ventes", en: "Grow your sales" },
     pitch: { fr: "Créez vos vidéos et contenus pour développer vos ventes.", en: "Create your videos and content to grow your sales." },
     cta: { fr: "Développer mon activité", en: "Grow my business" },
-    price: { month: 89, year: 890 },
+    price: tarif(99),
     featured: true,
     quotas: { visuals: 0, aiVideos: 0, ugc: 0, blog: 5 },
     librarySections: 12,
@@ -144,7 +148,7 @@ export const PLANS: Record<PlanId, Plan> = {
     tagline: { fr: "Le studio complet", en: "The complete studio" },
     pitch: { fr: "Automatisez votre marketing et exploitez toute la puissance du studio IA.", en: "Automate your marketing and use the full power of the AI studio." },
     cta: { fr: "Accéder au studio complet", en: "Get the complete studio" },
-    price: { month: 129, year: 1290 },
+    price: tarif(169),
     quotas: { visuals: 0, aiVideos: 0, ugc: 0, blog: 10 },
     librarySections: 20,
     themeEditing: "custom",

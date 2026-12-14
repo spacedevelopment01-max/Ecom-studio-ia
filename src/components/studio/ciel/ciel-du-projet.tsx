@@ -9,7 +9,7 @@
  * SINA (où elle travaille), l'étape choisie qui ouvre son détail en dessous. Rien n'est inventé.
  */
 import "./ciel.css";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { LocateFixed, Minus, Plus, RotateCcw, RotateCw } from "lucide-react";
 import { useT } from "../../i18n";
 import type { Forme } from "@/lib/ciel/forme";
@@ -39,8 +39,6 @@ type Props = {
   nodes: Branch[];
   selected: number;
   work: Work[];
-  /** SINA travaille avec le client sur cette étape (construction), sans tâche de fond. */
-  avecLeClient: number | null;
   select: (phase: number) => void;
   reset: () => void;
   ambiance: Ambiance;
@@ -56,12 +54,12 @@ export function CielDuProjet(p: Props) {
   const t = useT();
   const racine = useRef<HTMLDivElement>(null), moteur = useRef<Ciel | null>(null);
   const [leger, setLeger] = useState(false);
-  const sina = p.work[0] ? p.work[0].phase - 1 : p.avecLeClient !== null ? p.avecLeClient - 1 : null;
+  const sina = p.work[0] && !p.allumees ? p.work[0].phase - 1 : null;
   const etats = useMemo(() => p.nodes.map((b, i) => (p.allumees ? (p.allumees[i] ? "fait" : "avenir") : etatDeBranche(b))), [p.nodes, p.allumees]);
   const donnees: DonneesCiel = useMemo(
     () => ({
       astres: [{ id: p.id, type: "moi", x: 0, y: 0, couleurs: p.couleurs, forme: p.forme, etats }],
-      sina: p.allumees ? null : sina,
+      sina,
       vie: { ...p.vie, choisie: p.selected - 1, satellites: p.allumees ? [] : p.satellites.map((s) => ({ id: s.id, etoile: s.etoile, teinte: s.teinte })) },
     }),
     [p.id, p.couleurs, p.forme, etats, sina, p.vie, p.selected, p.satellites, p.allumees],
@@ -86,19 +84,39 @@ export function CielDuProjet(p: Props) {
     avant.current = a;
   }, [p.allumees, p.id]);
 
+  // Sur téléphone deux zones tactiles peuvent se recouvrir. Un appui sur le point lumineux
+  // revient à l’étoile la plus proche, même si le navigateur a ciblé le bord d’un autre bouton.
+  function viserEtoile(e: MouseEvent<HTMLDivElement>) {
+    if (!e.detail || e.button !== 0 || !(e.target instanceof Element) ||
+        e.target.closest(".ciel-vue, [data-interieur]")) return;
+    let choix: HTMLElement | null = null;
+    let distance = 12;
+    for (const el of e.currentTarget.querySelectorAll<HTMLElement>("[data-node]:not([hidden])")) {
+      const r = el.getBoundingClientRect();
+      const d = Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2);
+      if (d < distance) { choix = el; distance = d; }
+    }
+    if (!choix || choix.contains(e.target)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const n = Number(choix.dataset.node);
+    if (e.type === "dblclick") moteur.current?.rapprocher(n - 1);
+    else p.select(n);
+  }
+
   return (
-    <div ref={racine} className="ciel ciel-projet" data-mise="projet" data-ciel data-leger={leger ? "" : undefined} role="group" aria-label={t("Les neuf étapes de ton projet", "Your nine project steps")} tabIndex={0}>
+    <div ref={racine} className="ciel ciel-projet" onClickCapture={viserEtoile} onDoubleClickCapture={viserEtoile} data-mise="projet" data-ciel data-leger={leger ? "" : undefined} role="group" aria-label={t("Les neuf étapes de ton projet", "Your nine project steps")} tabIndex={0}>
       <canvas aria-hidden="true" />
       <ol className="ciel-etoiles">
         {p.nodes.map((b, i) => {
-          const e = etats[i], live = p.work.some((w) => w.phase === b.step.n), ici = sina === i;
+          const e = etats[i], live = !p.allumees && p.work.some((w) => w.phase === b.step.n), ici = sina === i;
           return (
             <li key={b.step.n}>
               <button type="button" className="ciel-etoile" data-etoile={b.step.n} data-node={b.step.n} data-etat={e} data-memory-state={b.state} data-ici={ici ? "" : undefined} aria-pressed={b.step.n === p.selected}
                 aria-label={`${t(b.step.fr, b.step.en)} · ${branchLabel(b, t)}${live ? t(" · SINA y travaille", " · SINA is working here") : ""}`}
                 onClick={() => p.select(b.step.n)}
                 onDoubleClick={() => moteur.current?.rapprocher(i)}>
-                <span><b>{t(b.step.fr, b.step.en)}</b><small>{live || ici ? t("SINA y travaille", "SINA is working here") : branchLabel(b, t)}</small></span>
+                <span><b>{t(b.step.fr, b.step.en)}</b><small>{live ? t("SINA y travaille", "SINA is working here") : branchLabel(b, t)}</small></span>
               </button>
             </li>
           );

@@ -273,7 +273,10 @@ async function applySubscriptionSession(userId: string, projectId: string | null
   if (remote && ENDED.has(remote.status)) return;
   if(!['active','trialing'].includes(remote.status))throw new Error('Stripe subscription not active; no access granted');
   const period = periodOf(remote);
-  const priceCents = Math.round(PLANS[plan].price[billing] * 100);
+  // Une session ouverte avant un changement de grille peut être confirmée ensuite.
+  // Le montant récurrent du contrat prime sur le tarif proposé aujourd’hui.
+  const unit = Number(remote.items?.data?.[0]?.price?.unit_amount);
+  const priceCents = Number.isSafeInteger(unit) && unit > 0 ? unit : Math.round(PLANS[plan].price[billing] * 100);
   if (projectId) {
     // Réactivation : le MÊME projet reprend ses droits (son abonnement, résilié, est réutilisé ; jamais un autre projet).
     const sub = subscriptionOfProject(projectId);

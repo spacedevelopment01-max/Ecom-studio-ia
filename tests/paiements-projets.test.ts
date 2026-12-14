@@ -132,6 +132,23 @@ describe("paiements Stripe des forfaits V2 (Stripe simulé)", () => {
     expect(() => newProject(u.id)).toThrow();
   });
 
+  it("un paiement déjà signé conserve son ancien montant, même après le changement de grille", async () => {
+    const u = await newUser(), sub = stripeSub("creer");
+    await handleStripeEvent(sessionEvent(u.id, { sub, amount: 4900 }));
+    expect(one<{ price_cents: number }>("SELECT price_cents FROM subscriptions WHERE stripe_subscription_id=?", sub)?.price_cents).toBe(4900);
+  });
+
+  it("une ancienne session ouverte ne provoque ni redirection vers le mauvais prix ni double achat", async () => {
+    const u = await newUser();
+    await subscriptionCheckout(u, "creer", "month");
+    const previous = one<{id: string;params_json: string}>("SELECT id,params_json FROM checkout_intents WHERE user_id=?", u.id)!;
+    const saved = JSON.parse(previous.params_json);
+    saved["line_items[0][price_data][unit_amount]"] = "4900";
+    run("UPDATE checkout_intents SET params_json=? WHERE id=?", JSON.stringify(saved), previous.id);
+    await expect(subscriptionCheckout(u, "creer", "month")).rejects.toMatchObject({ status: 409 });
+    expect(posts.filter((p) => p.path === "checkout/sessions")).toHaveLength(1);
+  });
+
   it("une session ouverte est réutilisée (double clic, actualisation) : jamais deux paiements pour une même demande", async () => {
     const u = await newUser();
     const a = await subscriptionCheckout(u, "vendre", "year");
@@ -140,7 +157,7 @@ describe("paiements Stripe des forfaits V2 (Stripe simulé)", () => {
     expect(posts.filter((p) => p.path === "checkout/sessions")).toHaveLength(1);
     const sent = posts[0].params;
     expect(sent.get("mode")).toBe("subscription");
-    expect(sent.get("line_items[0][price_data][unit_amount]")).toBe("89000");
+    expect(sent.get("line_items[0][price_data][unit_amount]")).toBe("99000");
     expect(sent.get("line_items[0][price_data][recurring][interval]")).toBe("year");
     expect(sent.get("subscription_data[metadata][kind]")).toBe("subscription_v2");
     // Session expirée : la suivante en ouvre une nouvelle.
@@ -201,7 +218,7 @@ describe("paiements Stripe des forfaits V2 (Stripe simulé)", () => {
     await changeProjectPlan(a, "dominer", "month");
     const up = posts.find((p) => p.path === `subscriptions/${s1}`)!.params;
     expect(up.get("proration_behavior")).toBe("always_invoice");
-    expect(up.get("items[0][price_data][unit_amount]")).toBe("12900");
+    expect(up.get("items[0][price_data][unit_amount]")).toBe("16900");
     expect(subscriptionOfProject(a)?.plan).toBe("dominer");
     expect(subscriptionOfProject(b)?.plan).toBe("creer");
     expect(balance(u.id, a).capacity).toBeGreaterThan(budgetA);
@@ -250,18 +267,18 @@ describe("paiements Stripe des forfaits V2 (Stripe simulé)", () => {
     const start = now() - 10 * 86400_000;
     run("UPDATE subscriptions SET status = 'active', plan = 'creer', billing = 'month', stripe_subscription_id = ?, price_cents = 4990, source = 'legacy', current_period_start = ? WHERE user_id = ?", s, start, u.id);
     const preview = (await repriceLegacySubscriptions(true)).find((r) => r.key === u.id)!;
-    expect(preview).toMatchObject({ from: 4990, to: 4900 });
+    expect(preview).toMatchObject({ from: 4990, to: 6900 });
     expect(posts.filter((p) => p.path === `subscriptions/${s}`)).toHaveLength(0); // aperçu : rien n'est changé
     await repriceLegacySubscriptions(false);
     const sent = posts.find((p) => p.path === `subscriptions/${s}`)!.params;
     expect(sent.get("proration_behavior")).toBe("none");
-    expect(sent.get("items[0][price_data][unit_amount]")).toBe("4900");
+    expect(sent.get("items[0][price_data][unit_amount]")).toBe("6900");
     // Période en cours : toujours l'ancien prix (et son budget IA).
     expect(one<{ price_cents: number }>("SELECT price_cents FROM subscriptions WHERE user_id = ?", u.id)!.price_cents).toBe(4990);
     expect(one("SELECT 1 FROM notifications WHERE user_id = ? AND title LIKE 'Nouveau tarif%'", u.id)).toBeTruthy();
     // Renouvellement : le nouveau prix s'applique.
     const next = Math.floor((start + 31 * 86400_000) / 1000);
-    await handleStripeEvent({ id: `evt_${uniq()}`, type: "customer.subscription.updated", created: next, data: { object: { id: s, status: "active", current_period_start: next, current_period_end: next + 30 * 86400, metadata: { kind: "subscription_v2", plan: "creer", billing: "month" }, items: { data: [{ price: { unit_amount: 4900 } }] } } } });
-    expect(one<{ price_cents: number }>("SELECT price_cents FROM subscriptions WHERE user_id = ?", u.id)!.price_cents).toBe(4900);
+    await handleStripeEvent({ id: `evt_${uniq()}`, type: "customer.subscription.updated", created: next, data: { object: { id: s, status: "active", current_period_start: next, current_period_end: next + 30 * 86400, metadata: { kind: "subscription_v2", plan: "creer", billing: "month" }, items: { data: [{ price: { unit_amount: 6900 } }] } } } });
+    expect(one<{ price_cents: number }>("SELECT price_cents FROM subscriptions WHERE user_id = ?", u.id)!.price_cents).toBe(6900);
   });
 });

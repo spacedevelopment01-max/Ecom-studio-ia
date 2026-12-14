@@ -211,13 +211,17 @@
 /* ——— La constellation du projet, dans le tableau de bord ——— */
 .ciel.ciel-projet { position: absolute; inset: 0; height: auto; min-height: 0; z-index: 0; }
 .cs-panorama:has(> .ciel-projet)::before { display: none; }
+/* Le moteur place les libellés depuis le centre exact du bouton de 48 px, quelle que soit sa direction. */
+.ciel.ciel-projet .ciel-etoile[data-cote] > span {
+  inset: 50% auto auto 50%; width: max-content; transform: translate(var(--dx), var(--dy));
+}
 .ciel-projet .ciel-etoile[aria-pressed="true"] b { color: #fff; }
 .ciel-projet .ciel-etoile[aria-pressed="true"] small { outline: 1px solid rgba(169, 192, 255, .55); }
 .ciel-vue.ciel-vue-projet { left: 50%; right: auto; transform: translateX(-50%); bottom: clamp(58px, 9cqi, 84px); display: flex; gap: 6px; }
 .ciel[data-etroit] .ciel-vue.ciel-vue-projet { left: auto; right: 10px; transform: none; bottom: 52px; flex-wrap: nowrap; gap: 4px; }
 .ciel[data-etroit] .ciel-vue.ciel-vue-projet button { min-width: 36px; height: 36px; }
-/* Sur un petit écran, on tourne à deux doigts : les boutons de rotation laissent la place aux étoiles. */
-.ciel[data-etroit] .ciel-vue.ciel-vue-projet [data-pivot] { display: none; }
+/* La carte est parfois étroite même à la souris. Les cinq commandes tiennent aussi sur mobile. */
+.ciel[data-etroit] .ciel-vue.ciel-vue-projet [data-pivot] { display: inline-flex; }
 .ciel-astre[data-type="nom"] { pointer-events: none; }
 .ciel-astre[data-type="nom"] > span { font: italic 400 21px/1.1 var(--font-serif); color: #fff; }
 /* Les produits et les demandes : de petites étoiles qu'on ouvre d'un clic ; le nom apparaît au survol. */

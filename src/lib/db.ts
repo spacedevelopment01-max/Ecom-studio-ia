@@ -43,6 +43,13 @@ CREATE TABLE IF NOT EXISTS pending_registrations (
   next_path TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
+-- Une seule proposition privée par compte, en attente du premier message d'un nouveau projet.
+CREATE TABLE IF NOT EXISTS sina_project_ideas (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  id TEXT NOT NULL UNIQUE,
+  text TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS projects (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -1335,6 +1342,7 @@ CREATE TABLE IF NOT EXISTS atelier_conditions (
 
 /** Colonnes ajoutées après la première version (ajout seulement, jamais de suppression). */
 const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
+  ["pending_registrations", "project_idea", "TEXT"],
   // Project Brain (phase 2.1) : portée, empreinte du contexte stable et version du Brain de chaque appel d'IA.
   ["ai_calls", "brain_scope", "TEXT"],
   ["ai_calls", "brain_hash", "TEXT"],

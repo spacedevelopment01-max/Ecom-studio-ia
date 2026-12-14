@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { returnToSky } from "./constellation-navigation";
+import { returnToSky, voirEtape } from "./constellation-navigation";
 import { ArrowUp, ArrowDown, ArrowRight, ArrowUpRight, MessageCircle, Sparkles } from "lucide-react";
 import { useT } from "../i18n";
 import type { DashboardData } from "@/lib/syna-agent/dashboard";
@@ -330,7 +330,7 @@ export function ConstellationDetail({ node, data, working, describe, close, disc
               )}
             </>
           )}
-          <a className="cs-more" href={"#sina-phase-" + step.n} onClick={close}>
+          <a className="cs-more" href={"#sina-phase-" + step.n} onClick={(event) => voirEtape(event, close)}>
             {t("Voir l’étape", "View step")}
             <ArrowDown size={14} aria-hidden />
           </a>

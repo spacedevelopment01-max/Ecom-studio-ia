@@ -13,6 +13,8 @@
 import "../studio/ciel/ciel.css";
 import "./accueil-ciel.css";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { api } from "../ui";
+import { PLANS } from "@/lib/plans";
 import { formeDe, graine, type Forme } from "@/lib/ciel/forme";
 import type { Couleurs, EtatEtoile } from "@/lib/ciel/vue";
 import { monterCiel, type Astre, type Camera, type Ciel, type DonneesCiel } from "../studio/ciel/moteur";
@@ -45,9 +47,9 @@ const REPERES: [string, string][] = [["L'ouverture", "The opening"], ["Faire con
 
 /** Les forfaits de l'ébauche (69, 99 et 169 € par mois), mot pour mot. */
 export const FORFAITS_DE_L_ACCUEIL = [
-  { prix: 69, plan: "creer", lignes: [["2 identités", "2 identities", " de marque proposées", " proposed for your brand"], ["1 publication", "1 post", " en image par jour", " with an image per day"], ["Ton site sur mesure, et SINA chaque jour", "Your made-to-measure site, and SINA every day", "", ""]] },
-  { prix: 99, plan: "vendre", lignes: [["3 identités", "3 identities", " de marque proposées", " proposed for your brand"], ["2 publications", "2 posts", " en image par jour", " with an image per day"], ["3 vidéos", "3 videos", " par mois", " per month"], ["1 campagne", "1 campaign", " de publicité préparée", " prepared for ads"]] },
-  { prix: 169, plan: "dominer", lignes: [["4 identités", "4 identities", " de marque proposées", " proposed for your brand"], ["3 publications", "3 posts", " en image par jour", " with an image per day"], ["6 vidéos", "6 videos", " par mois", " per month"], ["2 campagnes", "2 campaigns", " de publicité préparées", " prepared for ads"]] },
+  { prix: PLANS.creer.price.month, plan: "creer", lignes: [["2 identités", "2 identities", " de marque proposées", " proposed for your brand"], ["1 publication", "1 post", " en image par jour", " with an image per day"], ["Ton site sur mesure, et SINA chaque jour", "Your made-to-measure site, and SINA every day", "", ""]] },
+  { prix: PLANS.vendre.price.month, plan: "vendre", lignes: [["3 identités", "3 identities", " de marque proposées", " proposed for your brand"], ["2 publications", "2 posts", " en image par jour", " with an image per day"], ["3 vidéos", "3 videos", " par mois", " per month"], ["1 campagne", "1 campaign", " de publicité préparée", " prepared for ads"]] },
+  { prix: PLANS.dominer.price.month, plan: "dominer", lignes: [["4 identités", "4 identities", " de marque proposées", " proposed for your brand"], ["3 publications", "3 posts", " en image par jour", " with an image per day"], ["6 vidéos", "6 videos", " par mois", " per month"], ["2 campagnes", "2 campaigns", " de publicité préparées", " prepared for ads"]] },
 ] as const;
 
 /** Les constellations d'exemple autour (inventées pour la démonstration, et dit sur la page). Coordonnées de l'ébauche. */
@@ -73,7 +75,7 @@ export function allumeesA(chapF: number): number {
   return ALLUME[Math.min(NB, c)] + (c < NB && ALLUME[c + 1] > ALLUME[c] && f > 0.55 ? ALLUME[c + 1] - ALLUME[c] : 0);
 }
 
-export function AccueilCiel({ lang }: { lang: Lang }) {
+export function AccueilCiel({ lang, essai = false }: { lang: Lang; essai?: boolean }) {
   const t: T = (fr, en) => (lang === "en" ? en : fr);
   const racine = useRef<HTMLDivElement>(null), voyage = useRef<HTMLElement>(null), moteur = useRef<Ciel | null>(null);
   const chapitres = useRef<(HTMLDivElement | null)[]>([]), video = useRef<HTMLDivElement>(null), fil = useRef<SVGLineElement>(null), points = useRef<(HTMLButtonElement | null)[]>([]);
@@ -173,11 +175,38 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
 
   const aller = (i: number) => { const v = voyage.current; if (!v) return; const haut = v.offsetHeight - innerHeight; scrollTo({ top: v.offsetTop + (haut * i) / NB, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   const basculer = () => { setFixe((f) => !f); scrollTo(0, 0); };
+  const [transfert, setTransfert] = useState(false);
+  const [erreurIdee, setErreurIdee] = useState("");
+  async function commencer(plan?: string) {
+    if (transfert) return;
+    setTransfert(true);
+    setErreurIdee("");
+    try {
+      const phrase = idee.trim();
+      const next = phrase
+        ? (await api<{ next: string }>("/api/syna/idee", { body: { text: phrase } })).next
+        : "/inscription";
+      const url = new URL(next, window.location.origin);
+      if (plan) {
+        if (url.pathname === "/studio") {
+          url.pathname = "/studio/compte";
+          url.search = "";
+        }
+        url.searchParams.set("plan", plan);
+        url.searchParams.set("billing", "month");
+      }
+      window.location.assign(url.pathname + url.search);
+    } catch (e) {
+      setErreurIdee((e as Error).message);
+      setTransfert(false);
+    }
+  }
   const champ = (id: string, exemple: boolean) => (
-    <form onSubmit={(e) => { e.preventDefault(); }}>
+    <form onSubmit={(e) => { e.preventDefault(); void commencer(); }}>
       <label className="sr" htmlFor={id}>{t("Ton idée en une phrase", "Your idea in one sentence")}</label>
-      <input id={id} value={idee} onChange={(e) => setIdee(e.target.value)} placeholder={exemple ? t("Ton idée en une phrase, par exemple : je fais des bougies", "Your idea in one sentence, for example: I make candles") : t("Ton idée en une phrase", "Your idea in one sentence")} autoComplete="off" />
-      <button className="b-plein b-bleu" type="submit">{t("Allumer mon projet", "Light up my project")}</button>
+      <input id={id} maxLength={80} value={idee} onChange={(e) => setIdee(e.target.value)} placeholder={exemple ? t("Ton idée en une phrase, par exemple : je fais des bougies", "Your idea in one sentence, for example: I make candles") : t("Ton idée en une phrase", "Your idea in one sentence")} autoComplete="off" />
+      <button className="b-plein b-bleu" type="submit" disabled={transfert}>{t("Allumer mon projet", "Light up my project")}</button>
+      {erreurIdee && <p role="alert">{erreurIdee}</p>}
     </form>
   );
   const titreOuv = <>{t("Raconte ton projet. ", "Tell your project. ")}<i>Sina</i>{t(" l'allume.", " lights it up.")}</>;
@@ -188,7 +217,7 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
       <header className="entete">
         <a className="logo" href="#haut"><i>E</i>E-COM STUDIO IA</a>
         <nav><a href="#voyage">{t("Comment ça marche", "How it works")}</a><a href="#forfaits">{t("Forfaits", "Plans")}</a><a href="#questions">{t("Questions", "Questions")}</a></nav>
-        <div className="actions"><a className="b-clair cache-tel" href="#forfaits">{t("Se connecter", "Log in")}</a><a className="b-plein" href="#forfaits">{t("Commencer", "Get started")}</a></div>
+        <div className="actions"><a className="b-clair cache-tel" href={essai ? "/connexion" : "#forfaits"}>{t("Se connecter", "Log in")}</a><a className="b-plein" href="#forfaits">{t("Commencer", "Get started")}</a></div>
       </header>
 
       <section className="voyage" id="voyage" ref={voyage} hidden={fixe} style={{ ["--chap" as string]: NB }}>
@@ -246,6 +275,7 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
 
       <div className="page">
         <section className="bloc" id="forfaits">
+          {erreurIdee && <p role="alert">{erreurIdee}</p>}
           <h2>{t("Trois forfaits, sans engagement", "Three plans, no commitment")}</h2>
           <p className="chapeau">{t("Aucun prix de création : ta marque, ton site et SINA sont compris dès le premier mois. Tu arrêtes quand tu veux.", "No set-up fee: your brand, your site and SINA are included from the first month. Stop whenever you like.")}</p>
           <div className="forfaits">
@@ -256,7 +286,12 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
                   {n === 1 && <span className="tag">{t("Le plus choisi", "Most chosen")}</span>}
                   <div className="prix">{f.prix} € <small>{t("par mois", "per month")}</small></div>
                   <ul>{f.lignes.map((l) => <li key={l[0]}>{l[2] ? <><b>{t(l[0], l[1])}</b>{t(l[2], l[3])}</> : t(l[0], l[1])}</li>)}</ul>
-                  <a className={n === 1 ? "b-plein" : "b-clair"} href="#haut">{t("Allumer mon projet", "Light up my project")}</a>
+                  <a className={n === 1 ? "b-plein" : "b-clair"} href={essai ? `/inscription?plan=${f.plan}&billing=month` : "#haut"}
+                    onClick={(event) => {
+                      if (!essai || !idee.trim() || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
+                      void commencer(f.plan);
+                    }}>{t("Allumer mon projet", "Light up my project")}</a>
                 </div>
               </article>
             ))}
@@ -289,7 +324,7 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
         <footer className="pied"><div className="bloc">
           <div><a className="logo" href="#haut" style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 700, color: "var(--texte)", textDecoration: "none" }}><i style={{ width: 26, height: 26, borderRadius: 7, background: "#fff", color: "#04060F", display: "grid", placeItems: "center", fontStyle: "normal", fontWeight: 800 }}>E</i>E-COM STUDIO IA</a><p>{t("Ta marque, ton site et tes publications, avec SINA.", "Your brand, your site and your posts, with SINA.")}</p></div>
           <div><h4>{t("Le Studio", "The Studio")}</h4><a href="#voyage">{t("Comment ça marche", "How it works")}</a><a href="#forfaits">{t("Forfaits", "Plans")}</a><a href="#questions">{t("Questions", "Questions")}</a></div>
-          <div><h4>{t("Compte", "Account")}</h4><a href="#forfaits">{t("Se connecter", "Log in")}</a><a href="#forfaits">{t("Commencer", "Get started")}</a></div>
+          <div><h4>{t("Compte", "Account")}</h4><a href={essai ? "/connexion" : "#forfaits"}>{t("Se connecter", "Log in")}</a><a href="#forfaits">{t("Commencer", "Get started")}</a></div>
           <div><h4>{t("Informations", "Information")}</h4><a href="#">{t("Mentions légales", "Legal notice")}</a><a href="#">{t("Conditions générales", "Terms and conditions")}</a><a href="#">{t("Confidentialité", "Privacy")}</a><a href="#">{t("Contact", "Contact")}</a></div>
           <div className="bas">{t("Ébauche : rien n'est en ligne. La fleuriste et les constellations d'exemple sont inventées pour la démonstration.", "Draft: nothing is online. The florist and the example constellations are invented for the demonstration.")}</div>
         </div></footer>

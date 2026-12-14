@@ -51,7 +51,7 @@ export function dessinerConstellation(x: CanvasRenderingContext2D, d: Dessin, cx
   d.forme.forEach((b, i) => {
     const part = Math.max(0, Math.min(1, k * d.forme.length - i));
     if (part <= 0) return;
-    const fait = d.faites.includes(i + 1), de = b.parent < 0 ? coeur : P[b.parent], at = P[i], bout = { x: de.x + (at.x - de.x) * part, y: de.y + (at.y - de.y) * part };
+    const fait = d.faites.includes(i + 1), de = coeur, at = P[i], bout = { x: de.x + (at.x - de.x) * part, y: de.y + (at.y - de.y) * part };
     x.strokeStyle = fait ? "rgba(200,214,255,.6)" : "rgba(157,180,255,.22)"; x.lineWidth = Math.max(1, 2.2 * unite);
     x.setLineDash(fait ? [] : [12 * unite, 18 * unite]); x.beginPath(); x.moveTo(de.x, de.y); x.lineTo(bout.x, bout.y); x.stroke(); x.setLineDash([]);
     if (part < 1) return;

@@ -14,9 +14,9 @@ import { DEFAULT_THEME_RIGHTS, undecidedPlans } from "../src/lib/theme/theme-rig
 import { EUR, PACK_AI_SHARE, SALES_VAT_RATE, SUBSCRIPTION_AI_SHARE, htEur, monthlyAllowanceMicro } from "../src/lib/billing";
 
 const GRID: Record<PlanId, { month: number; sections: number; angles: number; posts: number; horizon: number; blog: number; videos: boolean; ads: boolean; aiSections: boolean; pages: boolean; call: number | "inclus" }> = {
-  creer: { month: 49, sections: 8, angles: 1, posts: 1, horizon: 7, blog: 0, videos: false, ads: false, aiSections: false, pages: false, call: 60 },
-  vendre: { month: 89, sections: 12, angles: 2, posts: 3, horizon: 30, blog: 5, videos: true, ads: false, aiSections: false, pages: true, call: 30 },
-  dominer: { month: 129, sections: 20, angles: 5, posts: 5, horizon: 90, blog: 10, videos: true, ads: true, aiSections: true, pages: true, call: "inclus" },
+  creer: { month: 69, sections: 8, angles: 1, posts: 1, horizon: 7, blog: 0, videos: false, ads: false, aiSections: false, pages: false, call: 60 },
+  vendre: { month: 99, sections: 12, angles: 2, posts: 3, horizon: 30, blog: 5, videos: true, ads: false, aiSections: false, pages: true, call: 30 },
+  dominer: { month: 169, sections: 20, angles: 5, posts: 5, horizon: 90, blog: 10, videos: true, ads: true, aiSections: true, pages: true, call: "inclus" },
 };
 
 describe("Lot 1 — grille commerciale appliquée par le code", () => {
@@ -95,7 +95,7 @@ describe("Lot 1 — grille commerciale appliquée par le code", () => {
       expect(micro / EUR).toBeLessThanOrEqual(0.4 * htEur(GRID[id].month));
     }
     // Annuel : équivalent mensuel arrondi au centime inférieur, jamais au-dessus de 40 % du HT payé.
-    expect(monthlyAllowanceMicro({ status: "active", plan: "creer", billing: "year" }) / EUR).toBeLessThanOrEqual(0.4 * htEur(490 / 12));
+    expect(monthlyAllowanceMicro({ status: "active", plan: "creer", billing: "year" }) / EUR).toBeLessThanOrEqual(0.4 * htEur(690 / 12));
     expect(monthlyAllowanceMicro({ status: "none", plan: "dominer", billing: "month" })).toBe(0);
   });
 });

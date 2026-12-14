@@ -4,6 +4,7 @@ import { id, now, one, run, tx } from "../db";
 import { requirePlan } from "../plan-gates";
 import { pendingSubscriptions } from "../project-billing";
 import { L } from "../i18n-server";
+import { readIdea } from "./idee";
 import { threadView } from "./loop";
 import { authorizedBudget } from "./store";
 import { authorizeBudgetPct, DEFAULT_BUDGET_PCT } from "./budget";
@@ -40,5 +41,9 @@ export function openThread(user: User, projectId: string | null, subscriptionKey
   // l'IA ; posé une fois pour un même état des planches, jamais pendant une reprise). Une panne ici n'empêche jamais
   // d'ouvrir le fil.
   if (projectId) { try { poserLaProposition(cid, projectId); } catch { /* le fil s'ouvre quand même */ } }
-  return threadView(user, cid);
+  const view = threadView(user, cid);
+  // On ne propose jamais une phrase de l’accueil dans un projet existant.
+  const idea = !projectId && !view.projectId && !view.run && !view.messages.some((m) => m.role === "user")
+    ? readIdea(user.id) : undefined;
+  return idea ? { ...view, projectIdea: idea } : view;
 }

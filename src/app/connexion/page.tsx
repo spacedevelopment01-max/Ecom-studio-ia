@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { ideaCookie, newProjectPath, visitorIdea } from "@/lib/syna-agent/idee";
 import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/auth-form";
 import { safeNextPath } from "@/lib/safe-path";
@@ -16,7 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const q = await searchParams;
-  const next = safeNextPath(typeof q.suite === "string" ? q.suite : null);
+  const idea = q.idee ? visitorIdea(q.idee, (await cookies()).get(ideaCookie)?.value) : undefined;
+  const next = safeNextPath(typeof q.suite === "string" ? q.suite : null, idea ? newProjectPath : "/studio");
   if (await currentUser()) redirect(next);
-  return <AuthForm background={authBackground()} mode="login" next={next} />;
+  return <AuthForm idea={idea} background={authBackground()} mode="login" next={next} />;
 }

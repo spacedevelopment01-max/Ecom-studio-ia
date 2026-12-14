@@ -12,7 +12,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: pick(lang, "Raconte ton projet. SINA l'allume. · E-COM STUDIO IA", "Tell your project. SINA lights it up. · E-COM STUDIO IA") };
 }
 
-export default async function Page() {
+// Les liens de l’ébauche restent en place. ?essai=1 permet de tester la connexion et les trois choix de forfait.
+export default async function Page({ searchParams }: { searchParams: Promise<{ essai?: string }> }) {
   const lang = await serverLang();
-  return <AccueilCiel lang={lang} />;
+  return <AccueilCiel lang={lang} essai={(await searchParams).essai === "1"} />;
 }

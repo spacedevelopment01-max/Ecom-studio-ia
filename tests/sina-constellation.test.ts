@@ -44,6 +44,16 @@ describe("Constellation de SINA", () => {
       renderToStaticMarkup(h(AgentUiProvider, { enabled: true, children: h(ProjectConstellation, { data }) })),
     ).toContain('aria-controls="syna-panel"');
   });
+  it("ne simule aucune tâche quand la marque est à valider ou que le client est en train de répondre", async () => {
+    const data = dashboardOf(project(await account()))!;
+    for (const status of ["review", "doing"] as const) {
+      const steps = data.steps.map((s) => s.n === 2 ? { ...s, status } : s);
+      const html = renderToStaticMarkup(h(ProjectConstellation, { data: { ...data, current: 2, building: true, started: true, steps } }));
+      expect(html).not.toContain("SINA y travaille");
+      expect(html).not.toContain("data-ici=");
+      if (status === "review") expect(html).toContain("À valider</small>");
+    }
+  });
   it("montre le mouvement uniquement pour une tâche identifiée avec bail actif, même après la livraison", () => {
     const job = { type: "social.v2.produce", status: "running", alive: true };
     expect(liveBranch([job])?.phase).toBe(7);
@@ -84,7 +94,7 @@ describe("Constellation de SINA", () => {
       renderToStaticMarkup(
         h(CielDuProjet, {
           id: data.projectId, nom: data.name, forme: formeDe(data.projectId), couleurs: null,
-          nodes: branches(data), selected: selection, work, avecLeClient: null,
+          nodes: branches(data), selected: selection, work,
           select: vi.fn(), reset: vi.fn(),
           ambiance: { heure: "nuit", moments: [], aurore: false }, satellites: [], vie: {}, allumees: null, interieur: {},
         }),

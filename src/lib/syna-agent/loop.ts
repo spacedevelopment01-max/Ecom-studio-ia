@@ -8,6 +8,7 @@
  * Les créations natives longues (images, vidéos, thème…) suspendent l'exécution ; une tâche de reprise dépendante
  * repart quand elles sont terminées. Aucune règle par formulation : le choix appartient au modèle.
  */
+import { clearIdea } from "./idee";
 import { sansIdentifiantsDeCase } from "./planche-en-vrai-libelles";
 import { vueDesEsquisses } from "./logo-graphistes";
 import { ficheDuFil, ficheOf, notesDuProjet } from "./fiche";
@@ -129,7 +130,7 @@ export function toolContext(user: User, r: SynaRun): ToolContext {
 }
 
 /** Message du client : enregistré dans le fil, puis une exécution reprenable est mise en file. */
-export function submitMessage(user: User, cid: string, input: { requestId: string; text: string; discussion?: boolean; mission?:boolean; attachmentIds?: string[] }) {
+export function submitMessage(user: User, cid: string, input: { requestId: string; text: string; ideaId?: string; discussion?: boolean; mission?:boolean; attachmentIds?: string[] }) {
   const c = conversationOf(cid);
   if (!c || c.user_id !== user.id) throw new HttpError(404, L("Conversation introuvable.", "Conversation not found."));
   if (c.project_id) requirePlan(user, c.project_id);
@@ -149,6 +150,7 @@ export function submitMessage(user: User, cid: string, input: { requestId: strin
     const attachments = (input.attachmentIds ?? []).filter((aid) => attachmentsOf(cid).some((a) => a.id === aid));
     const run = createRun({ conversationId: cid, userId: user.id, projectId: c.project_id, requestId: input.requestId });
     addMessage(cid, "user", { text: input.text, attachments, ...(input.discussion ? { discussion: true } : {}), ...(input.mission?{mission:true}:{}) }, run.id);
+    if (!c.project_id && input.ideaId) clearIdea(user.id, input.ideaId);
     return { run, fresh: true };
   });
   if (!created.fresh) return created.run;

@@ -1,4 +1,5 @@
 "use client";
+import { useRouter, useSearchParams } from "next/navigation";
 import { TimeInfo } from "../wait-time";
 import type { ThemeRecommendationContract } from "@/lib/theme/theme-recommendation";
 import type { StoreKindVerdict } from "@/lib/theme/store-kind";
@@ -128,7 +129,32 @@ const SUGGESTIONS_SERVICES: [string, string][] = [
   ["Reviens à la version précédente.", "Go back to the previous version."],
 ];
 
+// Le courrier appartient au projet. Il doit rester accessible aussi pendant la création
+// du thème, pour les sites sur mesure et pour les sites que le client a conservés.
 export default function TabBoutique() {
+  const { id } = useProject();
+  const router = useRouter();
+  const query = useSearchParams();
+  const demande = query.get("demande");
+  const focus = demande && /^[\w-]{1,40}$/.test(demande) ? demande : null;
+  const fermer = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("demande");
+    url.searchParams.delete("demandes");
+    router.replace(url.pathname + url.search + url.hash, { scroll: false });
+    router.refresh();
+  };
+  return (
+    <>
+      <Boutique />
+      {(focus || query.has("demandes")) && (
+        <SitePublication key={id + ":" + (focus ?? "")} open requestsOnly projectId={id} onClose={fermer} focusRequest={focus} />
+      )}
+    </>
+  );
+}
+
+function Boutique() {
   const { id, data, reload: reloadProject } = useProject();
   const isServices = data?.business === "services";
   const toast = useToast();
@@ -183,7 +209,6 @@ export default function TabBoutique() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
-  const [focusRequest, setFocusRequest] = useState<string | null>(null);
   const [galleryOpen, setGalleryOpen] = useState(false);
   // Thème choisi dans la galerie (après la démo) : une fois appliqué, on guide le client vers ce qui manque à SON projet.
   const [chosenTheme, setChosenTheme] = useState<string | null>(null);
@@ -194,11 +219,6 @@ export default function TabBoutique() {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     if (q.has("themes")) setGalleryOpen(true);
-    // Lien « Retrouver cette demande dans le studio » des e-mails de demande (#232) : ouvre la demande.
-    const demande = q.get("demande");
-    if (demande && /^[\w-]{1,40}$/.test(demande)) { setFocusRequest(demande); setPublishOpen(true); }
-    // L'étoile « Les demandes » du ciel : ouvre les demandes reçues.
-    else if (q.has("demandes")) setPublishOpen(true);
   }, []);
   const [viewVersion, setViewVersion] = useState<string | null>(null);
   const iframe = useRef<HTMLIFrameElement>(null);
@@ -789,7 +809,7 @@ export default function TabBoutique() {
       <SectionLibrary open={!!libTarget} onClose={() => setLibTarget(null)} items={theme.library} onPick={addSection} where={libTarget?.label ?? ""} busy={adding} projectId={id} versionId={theme.current.versionId} template={libTarget?.template} aiAvailable={!!data?.ai.llm} onGenerate={generateSection} generateLocked={!!custom.data && !custom.data.sectionsAllowed} sameOrigin={!!theme.sandbox?.includes("allow-same-origin")} onOpenExisting={(type) => { const hit = cur.structure.flatMap((tp) => tp.sections.map((x) => ({ template: tp.template, section: x }))).find((x) => x.section.type === type); setLibTarget(null); if (!hit) return toast("info", t("Ce composant n'est pas présent dans ce thème.", "This component is not present in this theme.")); const target = pages.find((pg) => pageTemplate(pg.path, theme) === hit.template); if (target && !hit.template.startsWith("group:")) setPage(target.path); setLayoutOpen(false); setSettingsFor({ template: hit.template, section: hit.section.id }); setView("structure"); }} />
       <ThemeGallery recommendation={theme.recommendation} onKindChanged={() => reload()} services={isServices} sandbox={theme.sandbox} open={galleryOpen} onClose={() => setGalleryOpen(false)} projectId={id} directions={theme.directions} current={cur.direction} canApply onApplied={(direction) => { setChosenTheme(direction); setView("structure"); reload(); reloadProject(); }} />
       {pagesOpen && <PagesManager open onClose={() => setPagesOpen(false)} projectId={id} sandbox={theme.sandbox} onOpenPage={(path) => (setPage(path), setView("preview"))} onChanged={() => reload()} />}
-      {publishOpen && <SitePublication open onClose={() => setPublishOpen(false)} projectId={id} focusRequest={focusRequest} />}
+      {publishOpen && <SitePublication open onClose={() => setPublishOpen(false)} projectId={id} />}
       <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} projectId={id} versionId={versionId} fingerprint={cur.fingerprint} platform={data && isPlatform(data.project.platform) ? data.project.platform : "shopify"} business={data?.business ?? "products"} hasProductTemplates={!!cur.products?.some((p) => p.template_suffix)} />
     </div>
   );

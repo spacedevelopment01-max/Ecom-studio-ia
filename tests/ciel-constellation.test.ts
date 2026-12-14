@@ -7,6 +7,17 @@ import { describe, expect, it } from "vitest";
 import { asymetrique, ecart, ECART_MIN, estForme, formeDe, formeUnique, NB_ETOILES, PORTEE, silhouette, type Forme } from "@/lib/ciel/forme";
 import { soleilDe } from "@/lib/ciel/vue";
 
+it("les ondes gardent un rayon positif sur la gauche du ciel, même à l’arrêt", async () => {
+  const { phaseLumineuse } = await import("@/components/studio/ciel/moteur");
+  for (const x of [-12500, -2916, -2500, -1700, 0, 2000]) {
+    const k = phaseLumineuse(x * 0.0003);
+    expect(k).toBeGreaterThanOrEqual(0);
+    expect(k).toBeLessThan(1);
+    expect(1.15 + k * 1.6).toBeGreaterThan(0);
+  }
+  expect(phaseLumineuse(-0.2)).toBeCloseTo(0.8);
+});
+
 const DEG = Math.PI / 180;
 const tourne = (p: { x: number; y: number }, a: number) => ({ x: p.x * Math.cos(a) - p.y * Math.sin(a), y: p.x * Math.sin(a) + p.y * Math.cos(a) });
 /** La même forme, tournée autour du cœur. */
@@ -17,7 +28,6 @@ const rayons = (angles: number[], l: (i: number) => number): Forme => angles.map
 
 describe("Ciel — la forme d'une constellation", () => {
   it("neuf branches, une par étape ; les étoiles ne sont jamais collées et tiennent dans le cadre", () => {
-    let chaines = 0;
     for (let k = 0; k < 80; k++) {
       const f = formeDe(`projet-${k}`);
       expect(estForme(f)).toBe(true);
@@ -31,11 +41,10 @@ describe("Ciel — la forme d'une constellation", () => {
       }
       // Les branches n'ont jamais toutes la même longueur.
       expect(new Set(f.map((b) => Math.hypot(b.dx, b.dy).toFixed(2))).size).toBeGreaterThan(4);
-      if (f.some((b) => b.parent >= 0)) chaines++;
+      expect(f.every((b) => b.parent === -1)).toBe(true);
+      const angles = pts.map((p) => Math.atan2(p.y, p.x)).sort((a, b) => a - b);
+      expect(new Set(angles.slice(1).map((a, i) => (a - angles[i]).toFixed(2))).size).toBeGreaterThan(2);
     }
-    // De la variété : des éclats (tout part du cœur) et des chaînes (une branche repart d'une étoile).
-    expect(chaines).toBeGreaterThan(15);
-    expect(chaines).toBeLessThan(75);
   });
 
   it("la même graine donne toujours la même forme", () => {
@@ -64,6 +73,7 @@ describe("Ciel — la forme d'une constellation", () => {
       const { forme } = formeUnique(`p${k}`, faites);
       for (const o of faites) expect(ecart(forme, o)).toBeGreaterThanOrEqual(ECART_MIN);
       expect(asymetrique(forme)).toBe(true);
+      expect(forme.filter((b) => b.parent === -1)).toHaveLength(9);
       faites.push(forme);
     }
   }, 120_000);
@@ -79,6 +89,21 @@ describe("Ciel — la forme d'une constellation", () => {
 describe("Ciel — la forme est gardée pour toujours", async () => {
   const { run, one } = await import("@/lib/db");
   const { formeDuProjet } = await import("@/lib/ciel/constellations");
+  it("relie aussi les anciens projets au cœur sans déplacer leurs étoiles ni effacer leurs ramifications", () => {
+    const avant = formeDe("ancienne-forme");
+    avant[1].parent = 0;
+    avant[2].parent = 1;
+    avant[7].parent = 2;
+    const ancien = JSON.stringify(avant);
+    run("INSERT INTO constellations(project_id, essai, forme_json, created_at) VALUES(?,?,?,?)", "ciel-avant", 2, ancien, 1);
+    const apres = formeDuProjet("ciel-avant");
+    expect(apres.every((b) => b.parent === -1)).toBe(true);
+    expect(silhouette(apres)).toEqual(silhouette(avant));
+    expect(apres.map((b) => [b.s, b.tw])).toEqual(avant.map((b) => [b.s, b.tw]));
+    expect(one<{ forme_json: string }>("SELECT forme_json FROM constellations WHERE project_id=?", "ciel-avant")!.forme_json).toBe(ancien);
+    expect(formeDuProjet("ciel-avant")).toEqual(apres);
+  });
+
   it("enregistrée à la première demande, relue ensuite, différente des autres, et inchangée quand un autre projet disparaît", () => {
     const a = formeDuProjet("ciel-test-a"), b = formeDuProjet("ciel-test-b");
     expect(ecart(a, b)).toBeGreaterThanOrEqual(ECART_MIN);

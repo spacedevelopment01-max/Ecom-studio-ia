@@ -71,11 +71,13 @@ function DemandeTriee({ r, envoiGeste }: { r: Overview["requests"][number]; envo
   );
 }
 
-export function SitePublication({ open, onClose, projectId, focusRequest }: { open: boolean; onClose: () => void; projectId: string; focusRequest?: string | null }) {
+export function SitePublication({ open, onClose, projectId, focusRequest, requestsOnly = false }: {
+  open: boolean; onClose: () => void; projectId: string; focusRequest?: string | null; requestsOnly?: boolean;
+}) {
   const t = useT();
   const toast = useToast();
   const url = `/api/projects/${projectId}/site-publication`;
-  const { data, reload } = useApi<Overview>(open ? url : null);
+  const { data, reload, error } = useApi<Overview>(open ? url : null);
   const [busy, setBusy] = useState<string | null>(null);
   const [reasons, setReasons] = useState<string[] | null>(null);
   const [slug, setSlug] = useState("");
@@ -83,7 +85,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest }: { op
   const [policy, setPolicy] = useState<{ handle: string; title: string; text: string } | null>(null);
   const [recipient, setRecipient] = useState("");
   const [diag, setDiag] = useState<Overview["diagnostics"] | null>(null);
-  const [showHandled, setShowHandled] = useState(false);
+  const [showHandled, setShowHandled] = useState(!!focusRequest);
   const [openRequest, setOpenRequest] = useState<string | null>(focusRequest ?? null);
 
   async function act(action: string, extra: Record<string, unknown> = {}, done?: string) {
@@ -107,7 +109,10 @@ export function SitePublication({ open, onClose, projectId, focusRequest }: { op
 
   const studio = data?.addresses.find((a) => a.kind === "studio");
   const fresh = data?.requests.filter((r) => !r.handled_at) ?? [];
-  const shown = (showHandled ? data?.requests : fresh) ?? [];
+  const visible = (showHandled ? data?.requests : fresh) ?? [];
+  const shown = focusRequest
+    ? [...visible.filter((r) => r.id === focusRequest), ...visible.filter((r) => r.id !== focusRequest)]
+    : visible;
   const notifLabel = (n: NotificationState) => ({
     sent: t("E-mail envoyé", "Email sent"),
     pending: t("E-mail en cours d'envoi", "Email being sent"),
@@ -119,9 +124,56 @@ export function SitePublication({ open, onClose, projectId, focusRequest }: { op
     no_recipient: t("Aucune adresse pour l'e-mail", "No address for the email"),
   })[n];
   const notifTone = (n: NotificationState) => (n === "sent" ? "ok" : n === "before_email" ? "neutral" : n === "failed" || n === "partial" || n === "no_recipient" ? "bad" : "warn") as "ok" | "bad" | "warn" | "neutral";
+  const inbox = data && (
+    <section className="grid gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">{t("Demandes reçues", "Requests received")} {fresh.length > 0 && <Badge tone="info">{fresh.length} {t("nouvelle(s)", "new")}</Badge>}</h3>
+        {data.requests.length > fresh.length && <Button size="sm" variant="ghost" onClick={() => setShowHandled(!showHandled)}>{showHandled ? t("Masquer les traitées", "Hide handled") : t("Afficher aussi les traitées", "Show handled too")}</Button>}
+      </div>
+      {!shown.length ? <p className="text-sm text-muted">{data.requests.length ? t("Aucune nouvelle demande.", "No new request.") : t("Aucune demande reçue pour l'instant.", "No requests received yet.")}</p> : (
+        <ul className="grid gap-2" data-site-requests>
+          {shown.map((r) => (
+            <li key={r.id} className={`rounded-xl border p-3 text-sm ${r.id === focusRequest ? "border-signal" : "border-line"}`} data-site-request={r.id} data-request-kind={r.kind} data-notification={r.notification}>
+              <button type="button" className="flex w-full flex-wrap items-center justify-between gap-2 text-left" onClick={() => { setOpenRequest(openRequest === r.id ? null : r.id); if (!r.read_at) act("request-read", { id: r.id }); }} aria-expanded={openRequest === r.id}>
+                <span className="min-w-0"><span className="font-medium">{requestName(r.fields) || t("Visiteur", "Visitor")}</span> <span className="text-muted">· {r.kind === "devis" ? t("Devis", "Quote") : t("Contact", "Contact")} · {formatDate(r.created_at)}</span>{!r.read_at && <Badge tone="info" className="ml-2">{t("Non lue", "Unread")}</Badge>}{r.handled_at && <Badge className="ml-2">{t("Traitée", "Handled")}</Badge>}</span>
+                <Badge tone={notifTone(r.notification)}>{notifLabel(r.notification)}</Badge>
+              </button>
+              {openRequest === r.id && (
+                <div className="mt-2 grid gap-2" data-request-detail>
+                  <p className="text-xs text-muted">{r.hostname}{r.page}{r.notification_error && <> · {t("motif", "reason")} : <code>{r.notification_error}</code></>}</p>
+                  <DemandeTriee r={r} envoiGeste={!!data.envoiGeste} />
+                  <dl className="grid gap-0.5">{Object.entries(r.fields).map(([k, v]) => <div key={k} className="flex gap-2"><dt className="shrink-0 text-muted">{fieldLabel(k)}</dt><dd className="min-w-0 whitespace-pre-wrap break-words">{v}</dd></div>)}</dl>
+                  <div className="flex flex-wrap gap-2">
+                    {r.email && !r.tri && <a className="inline-flex h-8 items-center rounded-full border border-line px-3 text-[13px]" href={`mailto:${encodeURIComponent(r.email)}`}>{t("Répondre par e-mail", "Reply by email")}</a>}
+                    <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => act("request-handled", { id: r.id, handled: !r.handled_at })}>{r.handled_at ? t("Remettre en nouvelle", "Mark as new") : t("Marquer comme traitée", "Mark as handled")}</Button>
+                    {(r.notification === "failed" || r.notification === "partial") && <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => act("request-retry", { id: r.id }, t("Nouvel envoi lancé.", "New sending started."))}>{t("Renvoyer l'e-mail", "Send the email again")}</Button>}
+                    <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => act("request-delete", { id: r.id }, t("Demande effacée.", "Request deleted."))}>{t("Effacer", "Delete")}</Button>
+                  </div>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs text-muted">{t("Les demandes sont conservées 12 mois, puis effacées automatiquement. « Effacer » les supprime tout de suite (droit à l'effacement du visiteur).", "Requests are kept 12 months, then deleted automatically. “Delete” removes them right away (the visitor's right to erasure).")}</p>
+    </section>
+  );
+  const loading = error ? (
+    <div role="alert" className="grid gap-2">
+      <p>{error}</p>
+      <Button onClick={() => reload()}>{t("Réessayer", "Retry")}</Button>
+    </div>
+  ) : <p className="text-sm text-muted">{t("Chargement…", "Loading…")}</p>;
+  if (requestsOnly) return (
+    <Modal open={open} onClose={onClose} title={t("Les demandes", "Requests")} wide>
+      <div className="max-h-[72dvh] overflow-y-auto pr-1" data-request-inbox>
+        {inbox ?? loading}
+      </div>
+    </Modal>
+  );
   return (
     <Modal open={open} onClose={onClose} title={t("Publier votre site", "Publish your site")} wide>
-      {!data ? <p className="text-sm text-muted">{t("Chargement…", "Loading…")}</p> : (
+      {!data ? loading : (
         <div className="grid max-h-[72dvh] gap-6 overflow-y-auto pr-1" data-site-publication>
           <p className="rounded-xl bg-warn-soft p-3 text-xs text-warn" data-prototype-notice>
             {t("Prototype : publication sur une adresse de test. L'hébergement public (domaine du studio, HTTPS) n'est pas encore activé.", "Prototype: publishing to a test address. Public hosting (studio domain, HTTPS) isn't enabled yet.")}
@@ -242,38 +294,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest }: { op
             <p className="text-xs text-muted">{t("3 adresses au plus. Une nouvelle adresse ne reçoit rien avant d'avoir confirmé le lien qui lui est envoyé.", "3 addresses at most. A new address receives nothing until it confirms the link sent to it.")}</p>
           </section>
 
-          <section className="grid gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-semibold">{t("Demandes reçues", "Requests received")} {fresh.length > 0 && <Badge tone="info">{fresh.length} {t("nouvelle(s)", "new")}</Badge>}</h3>
-              {data.requests.length > fresh.length && <Button size="sm" variant="ghost" onClick={() => setShowHandled(!showHandled)}>{showHandled ? t("Masquer les traitées", "Hide handled") : t("Afficher aussi les traitées", "Show handled too")}</Button>}
-            </div>
-            {!shown.length ? <p className="text-sm text-muted">{data.requests.length ? t("Aucune nouvelle demande.", "No new request.") : t("Aucune demande reçue pour l'instant.", "No requests received yet.")}</p> : (
-              <ul className="grid gap-2" data-site-requests>
-                {shown.map((r) => (
-                  <li key={r.id} className={`rounded-xl border p-3 text-sm ${r.id === focusRequest ? "border-signal" : "border-line"}`} data-site-request={r.id} data-request-kind={r.kind} data-notification={r.notification}>
-                    <button type="button" className="flex w-full flex-wrap items-center justify-between gap-2 text-left" onClick={() => { setOpenRequest(openRequest === r.id ? null : r.id); if (!r.read_at) act("request-read", { id: r.id }); }} aria-expanded={openRequest === r.id}>
-                      <span className="min-w-0"><span className="font-medium">{requestName(r.fields) || t("Visiteur", "Visitor")}</span> <span className="text-muted">· {r.kind === "devis" ? t("Devis", "Quote") : t("Contact", "Contact")} · {formatDate(r.created_at)}</span>{!r.read_at && <Badge tone="info" className="ml-2">{t("Non lue", "Unread")}</Badge>}{r.handled_at && <Badge className="ml-2">{t("Traitée", "Handled")}</Badge>}</span>
-                      <Badge tone={notifTone(r.notification)}>{notifLabel(r.notification)}</Badge>
-                    </button>
-                    {openRequest === r.id && (
-                      <div className="mt-2 grid gap-2" data-request-detail>
-                        <p className="text-xs text-muted">{r.hostname}{r.page}{r.notification_error && <> · {t("motif", "reason")} : <code>{r.notification_error}</code></>}</p>
-                        <DemandeTriee r={r} envoiGeste={!!data.envoiGeste} />
-                        <dl className="grid gap-0.5">{Object.entries(r.fields).map(([k, v]) => <div key={k} className="flex gap-2"><dt className="shrink-0 text-muted">{fieldLabel(k)}</dt><dd className="min-w-0 whitespace-pre-wrap break-words">{v}</dd></div>)}</dl>
-                        <div className="flex flex-wrap gap-2">
-                          {r.email && !r.tri && <a className="inline-flex h-8 items-center rounded-full border border-line px-3 text-[13px]" href={`mailto:${encodeURIComponent(r.email)}`}>{t("Répondre par e-mail", "Reply by email")}</a>}
-                          <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => act("request-handled", { id: r.id, handled: !r.handled_at })}>{r.handled_at ? t("Remettre en nouvelle", "Mark as new") : t("Marquer comme traitée", "Mark as handled")}</Button>
-                          {(r.notification === "failed" || r.notification === "partial") && <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => act("request-retry", { id: r.id }, t("Nouvel envoi lancé.", "New sending started."))}>{t("Renvoyer l'e-mail", "Send the email again")}</Button>}
-                          <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => act("request-delete", { id: r.id }, t("Demande effacée.", "Request deleted."))}>{t("Effacer", "Delete")}</Button>
-                        </div>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="text-xs text-muted">{t("Les demandes sont conservées 12 mois, puis effacées automatiquement. « Effacer » les supprime tout de suite (droit à l'effacement du visiteur).", "Requests are kept 12 months, then deleted automatically. “Delete” removes them right away (the visitor's right to erasure).")}</p>
-          </section>
+          {inbox}
 
           {data.assistante && (
             <section className="grid gap-2" data-assistante-studio>

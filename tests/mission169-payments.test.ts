@@ -22,6 +22,19 @@ const event=(o:any,eventId=`evt_${id()}`,type='checkout.session.completed',creat
 const topup=(f:Awaited<ReturnType<typeof fixture>>,amount=1000)=>({id:`cs_${id()}`,payment_status:'paid',amount_total:amount,currency:'eur',payment_intent:`pi_${id()}`,client_reference_id:f.user.id,metadata:{kind:'topup_v2',user_id:f.user.id,project_id:f.pid}});
 async function paidProject(){const f=await fixture();const sid=bank.subscription('creer',f.user.id);run("UPDATE subscriptions SET status='active',source='stripe',stripe_subscription_id=?,stripe_customer_id=? WHERE user_id=?",sid,`cus_${f.user.id}`,f.key);return {...f,sid};}
 
+it('les trois tarifs affichés correspondent à la demande de paiement, au mois comme à l’année',async()=>{
+ const {user}=await fixture();
+ for(const [plan, euros] of [['creer',69],['vendre',99],['dominer',169]] as const) {
+  for(const period of ['month','year'] as const) {
+   const {url}=await subscriptionCheckout(user,plan,period);
+   const session=bank.state.sessions[url.split('/').pop()!];
+   expect(session.amount_total).toBe(euros * (period==='year'?1000:100));
+   expect(session.metadata.billing).toBe(period);
+   expect(session.metadata.plan).toBe(plan);
+  }
+ }
+});
+
 it('anciens packs : achat direct fermé, aucun appel fournisseur ni effacement des acquis',async()=>{const f=await fixture();const before=JSON.stringify(balance(f.user.id,f.pid));await expect(packCheckout(f.user,'visuals')).rejects.toMatchObject({status:410,code:'pack_retired'});expect(bank.state.requests).toHaveLength(0);expect(JSON.stringify(balance(f.user.id,f.pid))).toBe(before);});
 it('ancien reçu V2 sans crédit : reprise du paiement existant une seule fois, aucun nouvel achat',async()=>{const f=await fixture(),o=topup(f);run("INSERT INTO payments(id,user_id,kind,amount_cents,status,stripe_id,project_id,account_key,created_at) VALUES(?,?,'topup',1000,'paid',?,?,?,?)",id(),f.user.id,o.id,f.pid,f.key,now());await handleStripeEvent(event(o));expect(balance(f.user.id,f.pid).topupBalance).toBe(4166666);await handleStripeEvent(event(o));expect(balance(f.user.id,f.pid).topupBalance).toBe(4166666);expect(bank.state.requests).toHaveLength(0);});
 it('ancien reçu déjà remboursé sans crédit : rapprochement requis, aucun recrédit inventé',async()=>{const f=await fixture(),o=topup(f);run("INSERT INTO payments(id,user_id,kind,amount_cents,status,stripe_id,project_id,account_key,refunded_cents,created_at) VALUES(?,?,'topup',1000,'paid',?,?,?,1000,?)",id(),f.user.id,o.id,f.pid,f.key,now());await expect(handleStripeEvent(event(o))).rejects.toThrow(/reconciliation/);expect(balance(f.user.id,f.pid).topupBalance).toBe(0);});

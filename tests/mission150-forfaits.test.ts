@@ -15,8 +15,8 @@ import { createProjectWithSubscription } from '@/lib/project-billing';
 const fixture=async(plan:PlanId)=>{const user=await createUser(`droits150-${id()}@example.test`,'test-password-150','Test forfait');const pid=id();run('INSERT INTO projects(id,user_id,name,created_at,updated_at) VALUES(?,?,?,?,?)',pid,user.id,'Projet de test isolé',now(),now());const sub=grantProjectPlan(pid,plan);return{user,pid,sub};};
 let slotSeq=0;
 const slot=()=>{const sid=id(),at=now()+4*86400000+(++slotSeq)*60000;run('INSERT INTO call_slots(id,starts_at,ends_at,status,created_at) VALUES(?,?,?,?,?)',sid,at,at+3600000,'open',now());return sid;};
-it('grille unique TTC, droits et quotas 49/89/129 sans quotas vidéo inventés',()=>{
- expect(Object.values(PLANS).map(p=>[p.price.month,p.librarySections,p.quotas.blog,p.postsPerDay,p.calendarDays])).toEqual([[49,8,0,1,7],[89,12,5,3,30],[129,20,10,5,90]]);
+it('grille unique TTC, droits et quotas 69/99/169 sans quotas vidéo inventés',()=>{
+ expect(Object.values(PLANS).map(p=>[p.price.month,p.librarySections,p.quotas.blog,p.postsPerDay,p.calendarDays])).toEqual([[69,8,0,1,7],[99,12,5,3,30],[169,20,10,5,90]]);
  // Mission #190 : plus de quota « N thèmes par famille » ; les thèmes sont ouverts par thème et par forfait (theme-rights.ts).
  expect(Object.values(PLANS).some(p=>'themes' in p)).toBe(false);
  expect(Object.values(PLANS).map(p=>p.quotas.aiVideos)).toEqual([0,0,0]);
@@ -46,15 +46,15 @@ it('insertion directe de fonction verrouillée refusée, fonction permise accept
  expect(()=>assertLibrarySelection(f.pid,'fam:services.faq')).not.toThrow();
 });
 it.each(['creer','vendre'] as const)('%s : devis, tâche directe et worker publicitaire refusés avant toute dépense',async plan=>{
- const f=await fixture(plan);expect(()=>assertAdvertising(f.pid)).toThrow(/129/);expect(()=>enqueue({userId:f.user.id,projectId:f.pid,type:'image.ai_post',payload:{request:{as:'ad'}}})).toThrow(/129/);
+ const f=await fixture(plan);expect(()=>assertAdvertising(f.pid)).toThrow(/169/);expect(()=>enqueue({userId:f.user.id,projectId:f.pid,type:'image.ai_post',payload:{request:{as:'ad'}}})).toThrow(/169/);
  expect(one<{n:number}>('SELECT COUNT(*) n FROM jobs WHERE project_id=?',f.pid)?.n).toBe(0);
- const {handlers}=await import('../worker/handlers');await expect(handlers['ads.v2']({job:{user_id:f.user.id,project_id:f.pid,depends_on:'[]'},payload:{}} as any)).rejects.toThrow(/129/);
+ const {handlers}=await import('../worker/handlers');await expect(handlers['ads.v2']({job:{user_id:f.user.id,project_id:f.pid,depends_on:'[]'},payload:{}} as any)).rejects.toThrow(/169/);
  expect(one<{n:number}>('SELECT COUNT(*) n FROM usage_events WHERE project_id=?',f.pid)?.n).toBe(0);
 });
 it('Dominer : publicités permises ; tâche déjà en file revérifiée après baisse de forfait',async()=>{
- const f=await fixture('dominer');const j=enqueue({userId:f.user.id,projectId:f.pid,type:'ads.v2',payload:{projectId:f.pid}});grantProjectPlan(f.pid,'vendre');const {handlers}=await import('../worker/handlers');await expect(handlers[j.type](new JobContext(j))).rejects.toThrow(/129/);
+ const f=await fixture('dominer');const j=enqueue({userId:f.user.id,projectId:f.pid,type:'ads.v2',payload:{projectId:f.pid}});grantProjectPlan(f.pid,'vendre');const {handlers}=await import('../worker/handlers');await expect(handlers[j.type](new JobContext(j))).rejects.toThrow(/169/);
 });
-it('vidéos IA refusées à 49, ouvertes à 89 ; blog absent à49',async()=>{
+it('vidéos IA refusées à 69, ouvertes à 99 ; blog absent à 69',async()=>{
  const f=await fixture('creer');expect(()=>assertJobEntitlements('video.v2',f.pid,{request:{approveGeneration:true}})).toThrow();expect(()=>assertJobEntitlements('content.v2',f.pid,{request:{type:'blog_article'}})).toThrow();grantProjectPlan(f.pid,'vendre');expect(()=>assertJobEntitlements('video.v2',f.pid,{request:{approveGeneration:true}})).not.toThrow();
 });
 it('blog : réservation atomique du dernier article, reprise sans double compte et restitution du seul compte après échec sans brouillon',async()=>{
@@ -112,5 +112,5 @@ it('idempotence isolée : une clé ne révèle ni ne réutilise une tâche d’u
 });
 it.each(['creer','vendre'] as const)('%s : scénario publicitaire refusé avant la rédaction, sans masquer les résultats acquis',async plan=>{
  const f=await fixture(plan);const {runSceneScenario}=await import('@/lib/video-v2/three-scenes');let writes=0;
- await expect(runSceneScenario(null,f.pid,{as:'ad'},async()=>{writes++;throw Error('must not write');})).rejects.toThrow(/129/);expect(writes).toBe(0);
+ await expect(runSceneScenario(null,f.pid,{as:'ad'},async()=>{writes++;throw Error('must not write');})).rejects.toThrow(/169/);expect(writes).toBe(0);
 });
