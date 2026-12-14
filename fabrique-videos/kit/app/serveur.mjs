@@ -1141,6 +1141,8 @@ export function resumeNouvelleVoix(aVoix) {
 		+ aVoix.map((p) => p.quoi).join(' ; ').slice(0, 400)
 		+ `. Si la vidéo te va quand même, clique « Elle me va comme ça » ; sinon, « Refaire avec une nouvelle voix » dans sa salle de montage.`;
 }
+/** 3.27 : le problème « le début n'a pas été (re)jugé » de outils/verifier.py : le contrôleur fait lui-même juger le début */
+export const sansJugementDebut = (p) => /^début : (le vrai début n’a pas été jugé|la vidéo a été refaite depuis le jugement du début|debut-jugement\.json illisible)/.test(String(p?.quoi || ''));
 async function controler({c, v, s, partiel}, poste) {
 	const dv = path.join(dossier(c), 'videos', v.id), tours = v.controle?.tours || 0, echecs = v.controle?.echecs || 0;
 	// « Arrêter le contrôle » (poste.arrete) : plus rien n'est écrit, la décision du client reste
@@ -1155,10 +1157,29 @@ async function controler({c, v, s, partiel}, poste) {
 	maj({statut: 'en_cours', depuis: new Date().toISOString(), sig_video: s.video, sig_textes: s.textes, tours, passages, problemes: [], resume: ''});
 	const debut = Date.now();
 	try {
+		// 3.27 (« ça continue de beuguer, il ne doit plus jamais arriver ») : une vidéo s'arrêtait sur « À revoir » avec « le vrai
+		// début n'a pas été jugé » : le contrôle exige un jugement du début de CETTE vidéo-là, mais personne ne le refaisait quand la
+		// vidéo était remontée (une correction, une autre musique, un début refait). Le contrôleur le fait maintenant lui-même avant
+		// chaque contrôle, quand il manque (gratuit : l'abonnement Claude, deux à quatre minutes). Le juge peut remettre un meilleur
+		// montage gardé : la vidéo contrôlée est alors celle-là.
+		poste.derniere = 'fait juger le vrai début de la vidéo';
+		const jd = await outil([path.join(RACINE, 'outils', 'juge_debut.py'), '--compte', c, '--video', v.id, '--si-besoin'], 30, poste);
+		if (poste.arrete) return;
+		if (chef.arret || chef.coupe) return maj({statut: 'a_refaire', passages: passages - 1});
+		if (jd.code !== 0) journal('contrôle : juge du début', c, v.id, String(jd.err || '').trim().split('\n').pop()?.slice(0, 300) || 'sans message');
+		try { const s2 = signature(c, lire(c).videos?.[v.id] || v); if (s2 && (s2.video !== s.video || s2.textes !== s.textes)) { s = s2; maj({sig_video: s.video, sig_textes: s.textes}); } }
+		catch (e) { journal('contrôle : signature après le juge du début', c, v.id, String(e).slice(0, 200)); }
+		poste.derniere = 'contrôle la vidéo';
 		const r = await outil([path.join(RACINE, 'outils', 'verifier.py'), '--compte', c, '--video', v.id], 75, poste);   // il attend son tour dans l'atelier du moteur (un montage peut passer avant)
 		if (poste.arrete) return;   // arrêté par le client pendant le contrôle automatique : pas de relecture (elle coûte le forfait)
 		if (chef.arret || chef.coupe) return maj({statut: 'a_refaire', passages: passages - 1});   // Clap quitté : ce n'est pas un échec
 		const ver = r.code === 0 ? json(path.join(dv, 'verification.json'), null) : null;
+		// 3.27 : si le juge du début n'a pas pu passer (limite du forfait Claude, Claude déconnecté), ce n'est pas une faute de la
+		// vidéo : on réessaie plus tard, comme une panne du contrôle, au lieu d'envoyer la vidéo en correction pour rien
+		if (ver && jd.code !== 0 && (ver.problemes || []).some(sansJugementDebut)) {
+			journal('contrôle : début pas jugé, contrôle à refaire', c, v.id);
+			return maj(echecs + 1 >= 2 ? {statut: 'erreur', echecs: echecs + 1, resume: 'Je n’ai pas pu faire juger le début de la vidéo (Claude n’a pas répondu). Clique « Recontrôler » ; si ça recommence, relance Clap.'} : {statut: 'a_refaire', echecs: echecs + 1, passages: passages - 1});
+		}
 		if (!ver) {
 			// la dernière ligne d'une erreur Python dit ce qui s'est passé : elle passe en premier (le rapport d'aide coupe à 160 signes)
 			const der = String(r.err || '').trim().split('\n').map((l) => l.trim()).filter(Boolean).pop() || 'sans message';
@@ -1197,7 +1218,7 @@ async function controler({c, v, s, partiel}, poste) {
 		const message = `Le contrôleur a trouvé ${aCorriger.length} problème(s) dans cette vidéo. Corrige-les tous :\n` + aCorriger.map((p, i) => `${i + 1}. ${p.moment ? '[' + p.moment + '] ' : ''}${p.quoi}${p.correction ? ' → ' + p.correction : ''}`).join('\n')
 			+ (gratuite && aVoix.length ? `\nLa voix de cette vidéo est gratuite : pour un problème qui demande d'autres mots, réécris texte.txt et texte_joue.txt (même accroche, mêmes règles d'écriture, outils/ecriture.py), range voix.mp3, voix_finale.wav et minutage.json dans ancien-<date>/, refais la voix gratuite (« ${PYN} outils/voix.py <dossier> --oui »), puis outils/prepare.py et le rendu.` : '')
 			+ (!gratuite && aVoix.length ? `\nNe touche pas aux mots dits : ${aVoix.length} autre(s) problème(s) demandent une nouvelle voix payante, le client décidera.` : '')
-			+ `\nPuis refais le rendu final, relance « ${PYN} outils/verifier.py --compte ${c} --video ${v.id} » jusqu'à ce qu'il ne trouve plus rien de grave. Ne touche ni à « diffusion » ni à « publier ». Ne paie jamais une nouvelle voix : si c'est le seul moyen, explique pourquoi dans le mot de fin.`;
+			+ `\nPuis refais le rendu final, fais juger le vrai début (« ${PYN} outils/juge_debut.py --compte ${c} --video ${v.id} ») et relance « ${PYN} outils/verifier.py --compte ${c} --video ${v.id} » jusqu'à ce qu'il ne trouve plus rien de grave. Ne touche ni à « diffusion » ni à « publier ». Ne paie jamais une nouvelle voix : si c'est le seul moyen, explique pourquoi dans le mot de fin.`;
 		if (poste.arrete) return;
 		modifier(c, (x) => { x.demandes.push({type: 'corriger', video: v.id, message, source: 'controleur', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c});
 			const vv = x.videos?.[v.id]; if (vv) vv.controle = {...(vv.controle || {}), ...base, statut: 'correction', tours: tours + 1}; });

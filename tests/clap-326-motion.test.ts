@@ -74,8 +74,7 @@ describe("le style « Le graphique animé »", () => {
     expect(c).toMatch(/decoupe, lepourquoi, pixels, motion\)/);
     expect(c).toContain("**Le graphique animé** (`motion`, depuis 3.26)");
   });
-  it("VERSION et la note pour le client", () => {
-    expect(lire("VERSION").trim()).toBe("3.26");
+  it("la note pour le client (la version elle-même est contrôlée par le test de la 3.27)", () => {
     const n = lire("vendeur/notes.txt");
     expect(n).toMatch(/^3\.26 — Un nouveau style : « Le graphique animé »/m);
     expect(n).toMatch(/^3\.26 — .*Si tu étais avant la 3\.25 : /m);

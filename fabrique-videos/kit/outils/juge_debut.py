@@ -8,6 +8,10 @@ début. Gratuit (l'abonnement Claude de l'utilisateur), deux à quatre minutes.
   python3 outils/juge_debut.py --compte <compte> --video <id> --restaurer  remet le meilleur montage gardé
   python3 outils/juge_debut.py --compte <compte> --video <id> --restaurer --n <n>  remet le montage n (salle de montage, « Restaurer »)
   python3 outils/juge_debut.py --compte <compte> --video <id> --versions   la liste des montages gardés et leurs notes
+  python3 outils/juge_debut.py --compte <compte> --video <id> --si-besoin  juge seulement si le contrôleur en a besoin (aucun
+        jugement de CETTE vidéo-là) ; sinon ne fait rien, en une seconde. 3.27 : le contrôleur de Clap le lance lui-même avant
+        chaque contrôle, pour qu'une vidéo ne soit plus jamais arrêtée parce que son début n'a pas été (re)jugé. Il ne remet
+        jamais un ancien montage (la vidéo a pu être remontée à la demande du client).
 
 3.21 (audit des deux premières secondes, 12 décembre 2026) : le juge est vraiment aveugle, en trois temps séparés.
   1. Un spectateur regarde les images SANS LE SON (0 ; 0,5 ; 1 ; 1,5 ; 1,97 ; 3 ; 4 et 5 s). Il ne connaît ni le titre, ni le
@@ -276,6 +280,14 @@ def rang(j):
     """pour comparer deux montages : validé d'abord, puis la note, puis la compréhension"""
     return (1 if valide(j) else 0, nombre(j.get('note')), nombre(j.get('compris')), nombre(j.get('attente_coherente')))
 
+DATE_320 = '2026-12-12'   # comme outils/verifier.py : le vrai début se juge pour les vidéos créées depuis 3.20
+
+def a_juger(v, d, V):
+    """3.27 : le contrôleur (outils/verifier.py) demande un jugement de cette vidéo-là : vrai pour une vidéo créée depuis 3.20,
+    écrite avec ses accroches, rendue, et dont le début n'a pas été jugé, ou a été jugé sur un montage d'avant"""
+    if str(v.get('cree') or '') < DATE_320 or not (d / 'accroches.json').exists() or not V.exists(): return False
+    return jugement(d, V)[1] is not None
+
 def jugement(d, V):
     """(jugement, None) si le début de cette vidéo-là a été jugé, sinon (None, la raison)"""
     f = d / 'debut-jugement.json'
@@ -430,6 +442,8 @@ def main():
     if '--versions' in a:
         for h in historique(d): print(f"  version {h['n']} ({h.get('date')}) : {h.get('note')}/10{' validée' if h.get('valide') else ''}{'' if h.get('range', True) else ' (effacée)'}")
         return
+    if '--si-besoin' in a and not a_juger(v, d, V):
+        print('Le début de cette vidéo est déjà jugé (ou n’a pas à l’être).'); return
     if '--restaurer' in a:
         n = a[a.index('--n') + 1] if '--n' in a and a.index('--n') + 1 < len(a) else None
         h = (next((x for x in historique(d) if str(x.get('n')) == str(n) and x.get('range', True) is not False
@@ -455,7 +469,9 @@ def main():
     m = sortie.get('mesures') or {}
     if m.get('mot_porteur'): print(f"  le mot qui donne le sens : « {m['mot_porteur']['mot']} » à {m['mot_porteur']['t']:.2f} s".replace('.', ','))
     meilleur = meilleure_version(d, sauf=n)
-    if meilleur and not sortie.get('force') and rang({**(meilleur.get('jugement') or {}), 'note': meilleur.get('note')}) > rang(sortie):
+    # 3.27 : lancé par le contrôleur (--si-besoin), il juge sans jamais remettre un ancien montage : la vidéo a pu être remontée
+    # à la demande du client (une autre musique, une voix choisie), et ce choix-là ne se défait pas dans son dos
+    if meilleur and not sortie.get('force') and '--si-besoin' not in a and rang({**(meilleur.get('jugement') or {}), 'note': meilleur.get('note')}) > rang(sortie):
         restaurer(d, V, meilleur)
         print(f"↩️  Ce montage est moins bon que le montage {meilleur['n']} ({meilleur.get('note')}/10{', validé' if meilleur.get('valide') else ''}) : "
               f"je remets le meilleur (vidéo, plans et réglages). S’il corrigeait une vraie faute, refais juger avec --garder-celle-ci.")
