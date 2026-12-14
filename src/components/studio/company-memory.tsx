@@ -1,4 +1,5 @@
 "use client";
+import { studioFetch } from "@/lib/studio-fetch";
 import { voirEtape } from "./constellation-navigation";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -69,7 +70,7 @@ function VisualChoice({ v, pid, building }: { v: Visual; pid: string; building: 
     setBusy(true);
     setError("");
     try {
-      const r = await fetch("/api/projects/" + pid + "/company-memory", {
+      const r = await studioFetch("/api/projects/" + pid + "/company-memory", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ assetId: v.id, version: v.version, choice, reason }),

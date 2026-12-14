@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, Button, Field, Input, Logo, ThemeToggle } from "./ui";
 import { LangSwitch, useLang, useT } from "./i18n";
 import { formatEur } from "./billing-client";
@@ -26,6 +26,16 @@ export function AuthForm({ mode, plan, next: nextPath, idea, privateLogin, priva
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [confirmation, setConfirmation] = useState(false);
+  const [linkReady, setLinkReady] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (privateLogin !== "existing") return;
+    let active = true;
+    api("/api/auth/liaison", { body: {} }).then(
+      () => { if (active) setLinkReady(true); },
+      () => { if (active) setLinkReady(false); },
+    );
+    return () => { active = false; };
+  }, [privateLogin]);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -54,6 +64,14 @@ export function AuthForm({ mode, plan, next: nextPath, idea, privateLogin, priva
           {privateLogin === "new" && privateProof ? <PrivateAccess proof={privateProof} idea={idea?.text} next={nextPath} /> : <>
           <h1 className="font-display text-4xl font-semibold">{mode === "login" ? t("Bon retour.", "Welcome back.") : t("Créer votre studio.", "Create your studio.")}</h1>
           <p className="mt-2 text-muted">{mode === "login" ? t("Retrouvez vos boutiques, créations et calendriers.", "Get back to your stores, creations and calendars.") : t("Une photo suffira ensuite pour démarrer votre premier projet.", "Then a single photo is all it takes to start your first project.")}</p>
+          {privateLogin === "existing" && (
+            <p role="status" className="mt-4 text-sm text-muted">
+              {linkReady === null ? t("Vérification du lien…", "Checking the link…")
+                : !linkReady ? t("Impossible de vérifier le lien privé. Recharge la page.", "Unable to check the private link. Reload the page.")
+                : nextPath === "/admin" ? t("Lien privé vérifié · Administration", "Private link verified · Admin")
+                : t("Lien privé vérifié · Studio", "Private link verified · Studio")}
+            </p>
+          )}
           {plan && (
             <p className="mt-6 rounded-2xl border border-signal/30 bg-signal-soft px-4 py-3 text-sm text-ink">
               {t("Forfait choisi : ", "Chosen plan: ")}

@@ -1,4 +1,5 @@
 "use client";
+import { studioFetch } from "@/lib/studio-fetch";
 /**
  * Tableau de bord du projet : la page d'accueil d'un projet. Pendant que le client parle à SINA, elle s'affiche à côté
  * de la conversation et se remplit en direct (ses neuf étapes, et sous chacune ce qui existe vraiment : sa fiche, sa
@@ -169,7 +170,7 @@ function Line({ projectId, label, value, tag, muted, corrected, edit, note }: { 
   const send = async (payload: Record<string, unknown>) => {
     setBusy(true); setErr("");
     try {
-      const r = await fetch(`/api/projects/${projectId}/fiche`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const r = await studioFetch(`/api/projects/${projectId}/fiche`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? "");
       setEditing(false); router.refresh();
     } catch (e) { setErr((e as Error).message || t("La correction n'a pas pu être enregistrée.", "The correction could not be saved.")); } finally { setBusy(false); }

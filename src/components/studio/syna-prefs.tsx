@@ -1,4 +1,5 @@
 "use client";
+import { studioFetch } from "@/lib/studio-fetch";
 /**
  * Réglages d'affichage de la coquille SINA (mission #282, lot 1 bis) : une seule source pour les deux modes.
  *
@@ -83,7 +84,7 @@ export function SynaPrefsProvider({ projectId, initial, children }: { projectId:
     setStatus("saving");
     return queue.current.run(async (isLatest) => {
       try {
-        const r = await fetch("/api/studio/ui-prefs", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scope: p.scope, projectId: p.projectId, prefs: p.prefs }) });
+        const r = await studioFetch("/api/studio/ui-prefs", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scope: p.scope, projectId: p.projectId, prefs: p.prefs }) });
         if (!r.ok) throw new Error(String(r.status));
         const v = (await r.json()) as StoredSynaPrefs;
         if (!isLatest()) return;

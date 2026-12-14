@@ -1,4 +1,5 @@
 "use client";
+import { studioFetch } from "@/lib/studio-fetch";
 /** Composants d'interface du studio (accessibles, clair/sombre). */
 import { startPolling } from "@/lib/poll";
 import Link from "next/link";
@@ -18,7 +19,7 @@ export async function api<T = any>(url: string, opts: { method?: string; body?: 
   const headers: Record<string, string> = {};
   if (!opts.form && opts.body !== undefined) headers["Content-Type"] = "application/json";
   if (opts.lang) headers[CONTENT_LANG_HEADER] = opts.lang;
-  const r = await fetch(url, {
+  const r = await studioFetch(url, {
     method: opts.method ?? (opts.body || opts.form ? "POST" : "GET"),
     headers,
     body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),

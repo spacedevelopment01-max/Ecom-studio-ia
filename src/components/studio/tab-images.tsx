@@ -1,4 +1,5 @@
 "use client";
+import { studioFetch } from "@/lib/studio-fetch";
 /**
  * Onglet Images : la BANQUE D'IMAGES du projet. Seulement des images neutres, sans texte (vos photos, détourages,
  * photos libres de droits choisies par le client, images créées par l'IA), réutilisées partout : site,
@@ -253,7 +254,7 @@ export default function TabImages() {
       const fd = new FormData();
       for (const f of Array.from(files).slice(0, 30)) fd.append("files", f);
       fd.append("role", services ? "lifestyle" : "original");
-      const r = await fetch(`/api/projects/${id}/files`, { method: "POST", body: fd });
+      const r = await studioFetch(`/api/projects/${id}/files`, { method: "POST", body: fd });
       if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error ?? t("Import impossible.", "Upload failed."));
       toast("ok", t("Photos ajoutées à ta banque.", "Photos added to your bank."));
       await reload();

@@ -1,4 +1,5 @@
 "use client";
+import { studioFetch } from "@/lib/studio-fetch";
 /**
  * « Publier votre site » (#232, prototype) : adresse du site, vérification et publication de la version actuelle,
  * pages légales, historique et restauration, demandes reçues, domaine personnalisé. Les refus du serveur sont montrés
@@ -91,7 +92,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
   async function act(action: string, extra: Record<string, unknown> = {}, done?: string) {
     setBusy(action);
     try {
-      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...extra }) });
+      const r = await studioFetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...extra }) });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) {
         if (body.reasons) setReasons(body.reasons);

@@ -23,8 +23,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const q = await searchParams;
   const idea = q.idee ? visitorIdea(q.idee, (await cookies()).get(ideaCookie)?.value) : undefined;
   const next = safeNextPath(typeof q.suite === "string" ? q.suite : null, idea ? newProjectPath : "/studio");
-  if (await currentUser()) redirect(next);
   const origin = studioCodespaceUrl();
+  const user = await currentUser();
+  // Un lien explicite vers l'autre espace permet de changer de compte dans le même navigateur.
+  // Seule une nouvelle connexion réussie remplacera la session actuelle.
+  const changeAccount = origin && user && ((q.suite === "/admin" && user.role !== "admin") ||
+    (q.suite === "/studio" && user.role === "admin"));
+  if (user && !changeAccount) redirect(next);
   const privateLogin = origin && !mailConfigured()
     ? (!process.env.ADMIN_EMAIL?.trim() && localStudioDatabase() && emptyStudio() ? "new" : "existing")
     : undefined;

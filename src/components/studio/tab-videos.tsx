@@ -1,4 +1,5 @@
 "use client";
+import { studioFetch } from "@/lib/studio-fetch";
 /**
  * Onglet Vidéos : la BANQUE DE VIDÉOS du projet. Seulement des plans neutres, sans texte (vos vidéos importées, plans
  * libres de droits, plans filmés par l'IA), utilisés ensuite dans les publications vidéo et les publicités. Les vidéos
@@ -52,7 +53,7 @@ export default function TabVideos() {
       const fd = new FormData();
       for (const f of Array.from(files).slice(0, 10)) fd.append("files", f);
       fd.append("role", "original");
-      const r = await fetch(`/api/projects/${id}/files`, { method: "POST", body: fd });
+      const r = await studioFetch(`/api/projects/${id}/files`, { method: "POST", body: fd });
       if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error ?? t("Import impossible.", "Upload failed."));
       toast("ok", t("Vidéos ajoutées à votre banque.", "Videos added to your bank."));
       await reload();

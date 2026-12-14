@@ -8,6 +8,7 @@ import { redact } from "./redact";
 import { L, langFromRequest, runWithLang } from "./i18n-server";
 import { withAccessScope } from "./access-scope";
 import { studioCodespaceUrl } from "./codespace";
+import { validCodespaceRequest } from "./codespace-request";
 import { getSetting } from "./settings";
 
 export function ok(data: unknown = { ok: true }, init?: ResponseInit) {
@@ -57,11 +58,15 @@ export function assertMutationOrigin(req: Request) {
   const allowed = new Set([new URL(req.url).origin]);
   // Même source de vérité que les liens du studio, y compris derrière un proxy privé.
   // Ne jamais déduire une origine autorisée d'un en-tête Forwarded fourni par l'appelant.
-  const configuredUrl = studioCodespaceUrl() || getSetting("app.url") || process.env.APP_URL;
+  const privateUrl = studioCodespaceUrl();
+  const configuredUrl = privateUrl || getSetting("app.url") || process.env.APP_URL;
   if (configuredUrl) {
     try { allowed.add(new URL(configuredUrl).origin); } catch { /* configuration invalide : aucun droit ajouté */ }
   }
-  if ((origin && !allowed.has(origin)) || (!origin && req.headers.get("sec-fetch-site") === "cross-site")) {
+  const site = req.headers.get("sec-fetch-site");
+  const intersite = site === "cross-site" || site === "same-site";
+  if ((privateUrl && intersite) || (!origin && site === "cross-site") ||
+      (origin && !allowed.has(origin) && !(privateUrl && validCodespaceRequest(req, privateUrl)))) {
     throw new HttpError(403, L("Origine de la requête refusée.", "Request origin refused."), "request_origin");
   }
 }

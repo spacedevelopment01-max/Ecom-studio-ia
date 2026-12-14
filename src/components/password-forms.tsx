@@ -1,4 +1,5 @@
 "use client";
+import { studioFetch } from "@/lib/studio-fetch";
 /**
  * Mot de passe oublié (demande d'un lien par e-mail, ou renvoi vers le support si l'envoi d'e-mails n'est pas réglé),
  * nouveau mot de passe à partir d'un lien, et changement depuis Mon compte.
@@ -195,7 +196,7 @@ export function LogoutButton({ className, iconOnly }: { className?: string; icon
       disabled={busy}
       onClick={async () => {
         setBusy(true);
-        await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+        await studioFetch("/api/auth/logout", { method: "POST" }).catch(() => {});
         window.location.href = "/";
       }}
       title={iconOnly ? t("Se déconnecter", "Sign out") : undefined}
