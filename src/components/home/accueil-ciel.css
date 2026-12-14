@@ -1,8 +1,9 @@
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap");
 /* L'accueil avec le ciel (ébauche validée par le propriétaire, 14 décembre 2026) : le défilement guide la caméra du ciel du Studio. Styles repris de l'ébauche, limités à .ac. */
 .ac {
   --nuit: #04060F; --nuit2: #0B1230; --verre: rgba(14,22,54,.62); --trait: rgba(157,180,255,.22);
   --texte: #EEF1FF; --doux: #A3ADD6; --pale: #6F7AA6; --bleu: #7C9CFF; --bleu2: #2F5BEA; --or: #F2D3A0;
-  --serif: "Instrument", Georgia, serif; --sans: "Inter", system-ui, sans-serif;
+  --serif: "Instrument Serif", Georgia, serif; --sans: "Inter", system-ui, sans-serif;
   color-scheme: dark;
 }
 .ac * { box-sizing: border-box; }
@@ -153,13 +154,4 @@
 .ac .ciel.ac-ciel .ciel-etoile, .ac .ciel.ac-ciel .ciel-astre { pointer-events: none; cursor: default; }
 .ac .fil { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
 .ac .sr { position: absolute; left: -9999px; }
-.ac .lettre .reponse { grid-column: 1 / -1; margin: 0; color: var(--doux); font-size: 14px; }
-.ac .final .act { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
-/* Sur téléphone, « Voir sans animation » et « Passer la visite » se partagent le bas de l'écran : aucun texte dessous. */
-@media (max-width: 860px) {
-  .ac .bascule { bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
-  .ac .passer { right: max(16px, env(safe-area-inset-right, 0px)); transform: none; bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
-  .ac .etape, .ac .final { bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + 58px); }
-}
 .ac [hidden] { display: none !important; }
-.ac .fx.ouv { position: relative; }

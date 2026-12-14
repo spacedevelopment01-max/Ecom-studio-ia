@@ -104,11 +104,13 @@ avant était très bien avec les animations au Scroll ???????? »)
   bouton « Voir sans animation » (images fixes du même ciel, automatique si l'appareil demande moins d'animation), les
   forfaits, les avis (aucun inventé), les questions, la lettre et le pied de page. Le moteur a reçu un mode « piloté »
   (la caméra est posée par le défilement ; aucun geste, aucune rotation), rien n'a été retiré.
-- Corrections de l'ébauche : l'étape des angles dit « trois clientèles différentes pour la même marque, ou aucune » (sans
-  recommandation imposée) ; les forfaits sont ceux validés (69, 99 et 169 € et leur contenu) ; pas d'étiquette « Le plus
-  choisi » sans vrais chiffres ; les vidéos gardent leur emplacement ; la lettre dit qu'elle n'est pas encore ouverte et
-  n'enregistre rien. Les boutons des forfaits mènent à l'inscription du forfait correspondant (le code garde encore 49,
-  89 et 129 € jusqu'au lot des forfaits).
+- Identique à l'ébauche, sans aucune correction (ses mots : « Je veux le même accueil que tu l'as fait envoyer à codex,
+  plus jamais tu prend se genre de décision sans mon accord ») : mêmes textes (dont l'étape des angles telle qu'elle
+  était), mêmes liens, mêmes forfaits avec « Le plus choisi » et sa mention, même place des avis, même pied de page, même
+  police des titres. Seul le dessin du ciel est celui du moteur du Studio, avec le même comportement : le projet qu'on voit
+  naître garde les neuf branches de l'ébauche, les exemples sont pâles pendant le voyage puis s'allument à la fin (le
+  moteur sait maintenant montrer une constellation à demi visible), la constellation du visiteur n'apparaît qu'à la fin.
+  Comparé écran par écran avec l'ébauche, à 1 440 px et sur téléphone.
 - L'accueil actuel n'est pas remplacé : le choix revient au propriétaire après l'essai.
 
 ## Ce qui attend une fonction (place prête, éteinte)

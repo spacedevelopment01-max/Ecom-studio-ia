@@ -13,14 +13,15 @@ describe("l'accueil avec le ciel", () => {
     expect(fs.readFileSync("src/app/accueil-ciel/page.tsx", "utf8")).toMatch(/<AccueilCiel lang=\{lang\} \/>/);
   });
 
-  it("le voyage : sept étapes, l'étape des angles dit trois clientèles ou aucune, sans recommandation imposée", async () => {
+  it("identique à l'ébauche : les sept étapes mot pour mot, dont celle des angles telle qu'elle était", async () => {
     const A = await import("@/components/home/accueil-ciel");
     expect(A.ETAPES_DU_VOYAGE).toHaveLength(7);
-    const angles = A.ETAPES_DU_VOYAGE[2];
-    expect(angles.texte[0]).toMatch(/Trois clientèles différentes/);
-    expect(angles.texte[0]).toMatch(/Ou aucune/);
-    expect(angles.texte[0]).not.toMatch(/recommande/);
+    expect(A.ETAPES_DU_VOYAGE.map((e) => e.titre[0])).toEqual(["Elle fait connaissance", "Elle crée ta marque", "Elle trouve tes trois angles", "Elle monte ton site", "Elle prépare tes publications", "Elle prépare tes publicités", "Et elle continue"]);
+    expect(A.ETAPES_DU_VOYAGE[2].texte[0]).toBe("Trois types de clients à séduire, trois façons de leur parler. Elle te dit lequel elle recommande, et pourquoi.");
     expect(A.VISITE).toEqual([null, 0, 1, 2, 4, 6, 7, 8, null]);
+    // Le projet qu'on voit naître garde les neuf branches de l'ébauche.
+    expect(A.FORME_DE_L_EBAUCHE).toHaveLength(9);
+    expect(A.FORME_DE_L_EBAUCHE.every((b) => b.parent === -1)).toBe(true);
   });
 
   it("les étoiles s'allument au fil du défilement, jamais en arrière", async () => {
@@ -34,18 +35,22 @@ describe("l'accueil avec le ciel", () => {
     for (let c = 0; c <= 8; c += 0.05) { const n = allumeesA(c); expect(n).toBeGreaterThanOrEqual(avant); avant = n; }
   });
 
-  it("les forfaits validés (69, 99, 169 €, leur contenu) ; aucune étiquette « Le plus choisi » ni faux avis", async () => {
+  it("identique à l'ébauche : les forfaits, l'étiquette et sa mention, les avis, les liens et le pied de page", async () => {
     const { FORFAITS_DE_L_ACCUEIL } = await import("@/components/home/accueil-ciel");
     expect(FORFAITS_DE_L_ACCUEIL.map((f) => f.prix)).toEqual([69, 99, 169]);
     const texte = (i: number) => FORFAITS_DE_L_ACCUEIL[i].lignes.map((l) => l[0] + l[2]).join(" | ");
-    expect(texte(0)).toMatch(/2 identités.*1 publication en image par jour/);
-    expect(texte(1)).toMatch(/3 identités.*2 publications.*3 vidéos par mois.*1 campagne/);
-    expect(texte(2)).toMatch(/4 identités.*3 publications.*6 vidéos par mois.*2 campagnes/);
+    expect(texte(0)).toBe("2 identités de marque proposées | 1 publication en image par jour | Ton site sur mesure, et SINA chaque jour");
+    expect(texte(1)).toBe("3 identités de marque proposées | 2 publications en image par jour | 3 vidéos par mois | 1 campagne de publicité préparée");
+    expect(texte(2)).toBe("4 identités de marque proposées | 3 publications en image par jour | 6 vidéos par mois | 2 campagnes de publicité préparées");
     const src = fs.readFileSync("src/components/home/accueil-ciel.tsx", "utf8");
-    expect(src).not.toMatch(/Le plus choisi/);
-    expect(src).toMatch(/Nous n'en inventerons jamais/);
-    // La lettre n'enregistre rien : elle le dit, sans faire croire à une inscription.
-    expect(src).toMatch(/ton adresse n'a pas été enregistrée/);
+    expect(src).toContain('t("Le plus choisi", "Most chosen")');
+    expect(src).toContain("L'étiquette « Le plus choisi » est un exemple : elle ne s'affichera qu'avec de vrais chiffres.");
+    expect(src).toContain("Nous n'en inventerons jamais : cette partie attend les vrais.");
+    expect(src).toContain("Ébauche : rien n'est en ligne. La fleuriste et les constellations d'exemple sont inventées pour la démonstration.");
+    expect(src).toContain("Emplacement de ta vidéo n° ${videoN} (15 à 30 secondes)");
+    // Aucune décision visible ajoutée : ni lien vers d'autres pages, ni message inventé.
+    expect(src).not.toMatch(/href="\/|href=\{`\//);
+    expect(src).not.toMatch(/n'a pas été enregistrée/);
   });
 
   it("le moteur du ciel du Studio est piloté par le défilement : aucun geste, aucune rotation, caméra posée de l'extérieur", () => {

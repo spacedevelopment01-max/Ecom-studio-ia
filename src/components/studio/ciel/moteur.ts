@@ -29,6 +29,8 @@ export type Astre = {
   etats: EtatEtoile[];
   /** En grand, au centre, avec le nom de ses neuf étoiles (l'accueil du nouveau client : « Nouveau projet » seule). */
   grand?: boolean;
+  /** Plus ou moins visible (0 à 1) : une constellation lointaine qui apparaît peu à peu (le voyage de l'accueil). */
+  opacite?: number;
 };
 export type DonneesCiel = {
   astres: Astre[];
@@ -275,7 +277,9 @@ type P2 = { x: number; y: number };
 type Vue = { C: P2; P: P2[]; rc: number };
 
 export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: OptionsCiel = {}): Ciel {
-  const cv = racine.querySelector("canvas") as HTMLCanvasElement, x = cv.getContext("2d")!;
+  const cv = racine.querySelector("canvas") as HTMLCanvasElement, xPrincipal = cv.getContext("2d")!;
+  /** Le pinceau : la toile, ou un calque le temps de dessiner une constellation à demi visible. */
+  let x = xPrincipal, calque: HTMLCanvasElement | null = null;
   const calme = options.calme ?? (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   let leger = options.leger === true || (options.leger !== false && appareilModeste());
   let U = creerUnivers(leger);
@@ -591,7 +595,17 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     dessinerAmbiance(x, W, H, t, amb, { calme, leger });
     x.setTransform(d, 0, 0, d, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
     const vues: Record<string, Vue | null> = {};
-    for (const a of D.astres) vues[a.id] = dessinerAstre(a, t, voyage);
+    for (const a of D.astres) {
+      const op = a.opacite ?? 1;
+      if (op >= 0.999) { vues[a.id] = dessinerAstre(a, t, voyage); continue; }
+      if (op <= 0.01) { vues[a.id] = null; continue; }
+      // À demi visible : dessinée sur un calque, puis posée sur la toile avec sa transparence.
+      if (!calque) calque = document.createElement("canvas");
+      if (calque.width !== cv.width || calque.height !== cv.height) { calque.width = cv.width; calque.height = cv.height; }
+      const cx = calque.getContext("2d")!; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, calque.width, calque.height); cx.setTransform(d, 0, 0, d, 0, 0);
+      x = cx; try { vues[a.id] = dessinerAstre(a, t, voyage); } finally { x = xPrincipal; }
+      x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = op; x.drawImage(calque, 0, 0); x.restore();
+    }
     // La lumière de SINA voyage : de l'étoile qu'elle quitte au cœur, puis du cœur à celle où elle va travailler.
     const m = moi(), Vm = m ? vues[m.id] ?? null : null;
     if (Vm && voyage < 1) {
@@ -660,7 +674,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     for (const el of noms()) {
       const V = vues[el.dataset.astre!], estMoi = el.dataset.astre === moi()?.id;
       pose(el, V ? { x: V.C.x, y: V.C.y + V.rc + 12 } : { x: 0, y: 0 }, !V || (estMoi && etapes && el.dataset.type === "moi"));
-      const op = ouvert !== null ? "0.15" : "1";
+      const a0 = D.astres.find((z) => z.id === el.dataset.astre), op = ouvert !== null ? "0.15" : String(a0?.opacite ?? 1);
       if (el.style.opacity !== op) el.style.opacity = op;
     }
   }

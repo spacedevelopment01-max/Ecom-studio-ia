@@ -6,9 +6,9 @@
  * tienne aussi. », où la constellation du visiteur naît de son idée ; « Voir sans animation » ; puis les forfaits, les avis
  * (jamais inventés), les questions, la lettre et le pied de page.
  *
- * Corrections permises par le chef d'orchestre : l'étape des angles dit « trois clientèles différentes pour la même marque,
- * ou aucune » ; les forfaits sont ceux validés (69, 99 et 169 €) ; aucune étiquette de forfait préféré sans vrais chiffres ;
- * les vidéos gardent leur emplacement tant qu'elles n'existent pas.
+ * IDENTIQUE à l'ébauche (demande du propriétaire, 14 décembre 2026 : « Je veux le même accueil que tu l'as fait envoyer à
+ * codex, plus jamais tu prend se genre de décision sans mon accord ») : mêmes textes, mêmes liens, même mise en page, mêmes
+ * animations. Seul le dessin du ciel est celui du moteur du Studio, avec le même comportement. Rien ne change sans son accord.
  */
 import "../studio/ciel/ciel.css";
 import "./accueil-ciel.css";
@@ -31,11 +31,11 @@ const NB = 8;
 export const VISITE: (number | null)[] = [null, 0, 1, 2, 4, 6, 7, 8, null];
 export const ALLUME = [0, 1, 2, 3, 6, 7, 8, 9, 9];
 
-/** Les sept étapes du voyage (textes de l'ébauche ; l'étape des angles corrigée). */
+/** Les sept étapes du voyage (textes de l'ébauche, mot pour mot). */
 export const ETAPES_DU_VOYAGE: { titre: [string, string]; texte: [string, string]; video: [string, string] }[] = [
   { titre: ["Elle fait connaissance", "She gets to know you"], texte: ["Tu lui racontes ton métier avec tes mots. Elle pose toutes les questions utiles, une à la fois, et retient tout.", "You tell her about your trade in your own words. She asks every useful question, one at a time, and remembers everything."], video: ["SINA fait connaissance", "SINA gets to know you"] },
   { titre: ["Elle crée ta marque", "She creates your brand"], texte: ["Ton nom, ton logo, tes couleurs, sur une planche de marque complète. Tu choisis parmi plusieurs propositions.", "Your name, your logo, your colours, on a complete brand board. You choose among several proposals."], video: ["SINA crée une marque", "SINA creates a brand"] },
-  { titre: ["Elle trouve tes angles", "She finds your angles"], texte: ["Trois clientèles différentes à séduire avec ta même marque, chacune avec sa façon de lui parler. Ou aucune, si tu le préfères : c'est toi qui choisis.", "Three different groups of customers to win over with the same brand, each spoken to in its own way. Or none, if you prefer: you choose."], video: ["SINA trouve trois clientèles", "SINA finds three customer groups"] },
+  { titre: ["Elle trouve tes trois angles", "She finds your three angles"], texte: ["Trois types de clients à séduire, trois façons de leur parler. Elle te dit lequel elle recommande, et pourquoi.", "Three types of customers to win over, three ways to speak to them. She tells you which one she recommends, and why."], video: ["SINA trouve trois angles", "SINA finds three angles"] },
   { titre: ["Elle monte ton site", "She builds your site"], texte: ["Un site conçu pour ta marque, jamais un modèle : tu cliques sur n'importe quel détail pour le faire changer. Tu vends des produits ? Il part sur Shopify, WooCommerce ou PrestaShop. Tu proposes un service ? Ton site reste ici, à ton propre nom de domaine, avec tes rendez-vous et tes devis : tout est déjà relié dans les étoiles.", "A site designed for your brand, never a template: click any detail to have it changed. Selling products? It goes to Shopify, WooCommerce or PrestaShop. Offering a service? Your site stays here, on your own domain name, with your appointments and your quotes: everything is already linked in the stars."], video: ["SINA monte un site", "SINA builds a site"] },
   { titre: ["Elle prépare tes publications", "She prepares your posts"], texte: ["Chaque jour, des publications prêtes, avec de vraies images et ton logo. Tu les publies d'un geste.", "Every day, posts ready to go, with real images and your logo. You publish them in one tap."], video: ["SINA prépare des publications", "SINA prepares posts"] },
   { titre: ["Elle prépare tes publicités", "She prepares your ads"], texte: ["Des campagnes prêtes à lancer, avec un guide pas à pas. Tu gardes la main sur ton budget.", "Campaigns ready to launch, with a step-by-step guide. You stay in control of your budget."], video: ["SINA prépare une campagne", "SINA prepares a campaign"] },
@@ -43,7 +43,7 @@ export const ETAPES_DU_VOYAGE: { titre: [string, string]; texte: [string, string
 ];
 const REPERES: [string, string][] = [["L'ouverture", "The opening"], ["Faire connaissance", "Getting to know you"], ["La marque", "The brand"], ["Les angles", "The angles"], ["Le site", "The site"], ["Les publications", "Posts"], ["Les publicités", "Ads"], ["Et après", "What comes next"], ["La tienne", "Yours"]];
 
-/** Les forfaits validés par le propriétaire (69, 99 et 169 € par mois). Aucune étiquette de forfait préféré sans vrais chiffres. */
+/** Les forfaits de l'ébauche (69, 99 et 169 € par mois), mot pour mot. */
 export const FORFAITS_DE_L_ACCUEIL = [
   { prix: 69, plan: "creer", lignes: [["2 identités", "2 identities", " de marque proposées", " proposed for your brand"], ["1 publication", "1 post", " en image par jour", " with an image per day"], ["Ton site sur mesure, et SINA chaque jour", "Your made-to-measure site, and SINA every day", "", ""]] },
   { prix: 99, plan: "vendre", lignes: [["3 identités", "3 identities", " de marque proposées", " proposed for your brand"], ["2 publications", "2 posts", " en image par jour", " with an image per day"], ["3 vidéos", "3 videos", " par mois", " per month"], ["1 campagne", "1 campaign", " de publicité préparée", " prepared for ads"]] },
@@ -60,6 +60,9 @@ const EXEMPLES: { nom: [string, string]; x: number; y: number; c: Couleurs }[] =
 const MOI_COULEURS: Couleurs = ["#E8EFD9", "#9DB08A", "#4E5B3C"], BLEU: Couleurs = ["#FFFFFF", "#7C9CFF", "#2F5BEA"], TOI_COULEURS: Couleurs = ["#FFFFFF", "#9DB4FF", "#2F5BEA"];
 const TOI = { x: 640, y: -520 };
 const NOM_DEMO = "Les Séchées de Margaux";
+/** Le projet qu'on voit naître : les neuf branches de l'ébauche (angle en degrés, longueur, taille, petites étoiles). */
+const BRANCHES_DE_L_EBAUCHE: [number, number, number, number][] = [[-100, 0.7, 1, 0], [-50, 1, 1.4, 3], [-10, 0.56, 0.9, 1], [26, 0.86, 1, 1], [72, 1.08, 1.5, 2], [114, 0.6, 0.85, 0], [150, 0.95, 1.2, 3], [196, 0.68, 1, 1], [240, 1, 1.25, 2]];
+export const FORME_DE_L_EBAUCHE: Forme = BRANCHES_DE_L_EBAUCHE.map(([a, l, s, tw]) => ({ parent: -1, dx: Math.cos((a * Math.PI) / 180) * l, dy: Math.sin((a * Math.PI) / 180) * l, s, tw }));
 
 const lisse = (k: number) => k * k * (3 - 2 * k);
 const borne = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -78,35 +81,34 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
   const [idee, setIdee] = useState("");
   const [fixe, setFixe] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
-  const [lettre, setLettre] = useState(false);
-  const forme = useMemo(() => formeDe(NOM_DEMO.toLowerCase()), []);
+  const forme = FORME_DE_L_EBAUCHE, nomMoi = useRef<HTMLSpanElement>(null);
   const exemples = useMemo(() => {
     // Chaque exemple a sa forme à lui, jamais trop proche d'une autre.
     return EXEMPLES.map((e) => ({ ...e, forme: formeDe(e.nom[0].toLowerCase()) as Forme }));
   }, []);
-  const toi = useMemo(() => { const v = idee.trim(); return v.length > 2 ? { texte: v, forme: formeDe(v.toLowerCase()) } : null; }, [idee]);
-  const etat = useRef({ chapF: 0, allumees: -1, vise: -1, s: 1, toi: null as typeof toi });
+  const toi = useMemo(() => { const v = idee.trim(); return v.length > 2 ? { texte: v, forme: formeDe(v.toLowerCase()), t0: performance.now() / 1000 } : null; }, [idee]);
+  const etat = useRef({ chapF: 0, allumees: -1, vise: -1, loin: -1, s: 1, toi: null as typeof toi });
   etat.current.toi = toi;
 
   /** Ce que le ciel montre quand n étoiles sont allumées. */
   const donnees = (n: number, s: number, v: typeof toi): DonneesCiel => {
-    // L'étoile du chapitre est celle où SINA travaille : elle brille plus que les autres.
-    const vise = VISITE[Math.round(etat.current.chapF)] ?? -1;
+    // Comme dans l'ébauche : les exemples sont pâles pendant le voyage, puis s'allument à la fin ; la constellation du
+    // visiteur n'apparaît qu'à la fin, et naît en 1,6 seconde.
+    const chapF = etat.current.chapF, loin = borne((chapF - 7.2) / 0.8, 0, 1), age = v ? borne((performance.now() / 1000 - v.t0) / 1.6, 0, 1) : 1, al = loin > 0.5 ? (loin - 0.5) * 2 : 0;
     const astres: Astre[] = [
-      { id: "voyage", type: "moi", x: 0, y: 0, couleurs: n >= 2 ? MOI_COULEURS : BLEU, forme, etats: ETOILES.map((_, i) => (i === vise ? "cours" : i < n ? "fait" : "avenir")) as EtatEtoile[] },
-      ...exemples.map((e, i): Astre => ({ id: `ex${i}`, type: "ouvert", x: e.x * s, y: e.y * s, couleurs: e.c, forme: e.forme, etats: ETOILES.map(() => "fait") as EtatEtoile[] })),
-      v ? { id: "toi", type: "ouvert", x: TOI.x * s, y: TOI.y * s, couleurs: TOI_COULEURS, forme: v.forme, etats: ETOILES.map(() => "fait") as EtatEtoile[] }
-        : { id: "toi", type: "nouveau", x: TOI.x * s, y: TOI.y * s, couleurs: null, forme: formeDe("ta constellation"), etats: ETOILES.map(() => "avenir") as EtatEtoile[] },
+      ...exemples.map((e, i): Astre => ({ id: `ex${i}`, type: "ouvert", x: e.x * s, y: e.y * s, couleurs: e.c, forme: e.forme, etats: ETOILES.map(() => "fait") as EtatEtoile[], opacite: 0.25 + 0.75 * loin })),
+      v ? { id: "toi", type: "ouvert", x: TOI.x * s, y: TOI.y * s, couleurs: TOI_COULEURS, forme: v.forme, etats: ETOILES.map(() => "fait") as EtatEtoile[], opacite: al * age }
+        : { id: "toi", type: "nouveau", x: TOI.x * s, y: TOI.y * s, couleurs: null, forme: formeDe("ta constellation"), etats: ETOILES.map(() => "avenir") as EtatEtoile[], opacite: al },
+      { id: "voyage", type: "moi", x: 0, y: 0, couleurs: n >= 2 ? MOI_COULEURS : BLEU, forme, etats: ETOILES.map((_, i) => (i < n ? "fait" : "avenir")) as EtatEtoile[] },
     ];
-    const c = Math.round(etat.current.chapF);
-    return { astres, sina: n > 0 && n < 9 ? VISITE[c] ?? null : null };
+    return { astres, sina: VISITE[Math.min(NB, Math.round(chapF))] ?? null };
   };
 
   /** La caméra de chaque chapitre (proportions de l'ébauche, mises à l'échelle de la constellation du moteur). */
   const camChap = (c: number): Camera | null => {
     const m = moteur.current; if (!m) return null;
-    const { W, H, etroit } = m.mesures(), s = etat.current.s;
-    if (c <= 0) return m.viser(0, 0, 0.5 / s, W / 2, H * (etroit ? 0.74 : 0.84));
+    const { W, H } = m.mesures(), s = etat.current.s, etroit = W < 860;
+    if (c <= 0) return m.viser(0, 0, 0.5 / s, W / 2, H * (etroit ? 0.8 : 0.84));
     if (c >= NB) { const k = (etroit ? 0.075 : 0.13) / s; return m.viser(0, 0, k, W / 2 - 150 * k * s, H * (etroit ? 0.3 : 0.33)); }
     const P = m.point("voyage", VISITE[c]); if (!P) return null;
     return m.viser(P.x, P.y, (etroit ? 1.35 : 1.55) / s, W / 2, H * (etroit ? 0.52 : 0.5));
@@ -131,9 +133,12 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
       e.chapF += (cibleC - e.chapF) * (calme ? 1 : 1 - Math.exp(-dt * 6));
       const chapF = e.chapF, c0 = Math.floor(chapF), f0 = chapF - c0, k = lisse(borne((f0 - 0.1) / 0.8, 0, 1));
       const A = camChap(c0), B = camChap(Math.min(NB, c0 + 1));
-      if (A && B) m.poser({ x: A.x + (B.x - A.x) * k, y: A.y + (B.y - A.y) * k, k: Math.exp(Math.log(A.k) + (Math.log(B.k) - Math.log(A.k)) * k), r: 0 });
-      const n = allumeesA(chapF), vise = VISITE[Math.round(chapF)] ?? -1;
-      if (n !== e.allumees || vise !== e.vise) { e.vise = vise; const plus = n > e.allumees && e.allumees >= 0; e.allumees = n; m.maj(donnees(n, e.s, e.toi)); if (plus) m.eclat("voyage"); }
+      const cam = A && B ? { x: A.x + (B.x - A.x) * k, y: A.y + (B.y - A.y) * k, k: Math.exp(Math.log(A.k) + (Math.log(B.k) - Math.log(A.k)) * k), r: 0 } : null;
+      if (cam) m.poser(cam);
+      const n = allumeesA(chapF), vise = VISITE[Math.round(chapF)] ?? -1, loin = Math.round(borne((chapF - 7.2) / 0.8, 0, 1) * 50), nait = !!e.toi && performance.now() / 1000 - e.toi.t0 < 1.7;
+      if (n !== e.allumees || vise !== e.vise || loin !== e.loin || nait) { e.vise = vise; e.loin = loin; const plus = n > e.allumees && e.allumees >= 0; e.allumees = n; m.maj(donnees(n, e.s, e.toi)); if (plus) m.eclat("voyage"); }
+      // Le nom du projet, seulement vu de loin (comme dans l'ébauche).
+      if (nomMoi.current && cam) { const kE = cam.k * e.s; nomMoi.current.style.opacity = kE < 0.7 && kE > 0.14 && chapF > 0.6 ? "1" : "0"; }
       // Les textes de chaque chapitre, la vidéo, le fil de lumière de l'étoile à la vidéo, les repères.
       chapitres.current.forEach((ch, c) => { if (!ch) return; const op = Math.max(0, 1 - Math.abs(chapF - c) * 2.4); ch.style.opacity = String(op); ch.classList.toggle("vis", op > 0.5); ch.style.translate = `0 ${(chapF - c) * -40}px`; });
       const cc = Math.round(chapF), ov = cc >= 1 && cc <= 7 ? Math.max(0, 1 - Math.abs(chapF - cc) * 2.6) : 0;
@@ -142,7 +147,7 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
       const ligne = fil.current, vis = VISITE[cc];
       if (ligne) {
         const S = vis != null && ov > 0.05 ? m.ecran(m.point("voyage", vis)) : null, r = video.current?.getBoundingClientRect(), cr = el.getBoundingClientRect();
-        if (S && r) { const { etroit } = m.mesures(); ligne.setAttribute("x1", String(S.x)); ligne.setAttribute("y1", String(S.y)); ligne.setAttribute("x2", String((etroit ? r.left + r.width / 2 : r.left) - cr.left)); ligne.setAttribute("y2", String((etroit ? r.bottom : r.top + r.height / 2) - cr.top)); ligne.style.opacity = String(ov); }
+        if (S && r) { const etroit = m.mesures().W < 860; ligne.setAttribute("x1", String(S.x)); ligne.setAttribute("y1", String(S.y)); ligne.setAttribute("x2", String((etroit ? r.left + r.width / 2 : r.left) - cr.left)); ligne.setAttribute("y2", String((etroit ? r.bottom : r.top + r.height / 2) - cr.top)); ligne.style.opacity = String(ov); }
         else ligne.style.opacity = "0";
       }
       points.current.forEach((b, i) => { if (!b) return; b.classList.toggle("ici", cc === i); b.classList.toggle("fait", i < cc); });
@@ -168,10 +173,10 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
 
   const aller = (i: number) => { const v = voyage.current; if (!v) return; const haut = v.offsetHeight - innerHeight; scrollTo({ top: v.offsetTop + (haut * i) / NB, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   const basculer = () => { setFixe((f) => !f); scrollTo(0, 0); };
-  const champ = (id: string) => (
-    <form onSubmit={(e) => { e.preventDefault(); window.location.href = "/inscription"; }}>
+  const champ = (id: string, exemple: boolean) => (
+    <form onSubmit={(e) => { e.preventDefault(); }}>
       <label className="sr" htmlFor={id}>{t("Ton idée en une phrase", "Your idea in one sentence")}</label>
-      <input id={id} value={idee} onChange={(e) => setIdee(e.target.value.slice(0, 80))} maxLength={80} placeholder={t("Ton idée en une phrase, par exemple : je fais des bougies", "Your idea in one sentence, for example: I make candles")} autoComplete="off" />
+      <input id={id} value={idee} onChange={(e) => setIdee(e.target.value)} placeholder={exemple ? t("Ton idée en une phrase, par exemple : je fais des bougies", "Your idea in one sentence, for example: I make candles") : t("Ton idée en une phrase", "Your idea in one sentence")} autoComplete="off" />
       <button className="b-plein b-bleu" type="submit">{t("Allumer mon projet", "Light up my project")}</button>
     </form>
   );
@@ -183,7 +188,7 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
       <header className="entete">
         <a className="logo" href="#haut"><i>E</i>E-COM STUDIO IA</a>
         <nav><a href="#voyage">{t("Comment ça marche", "How it works")}</a><a href="#forfaits">{t("Forfaits", "Plans")}</a><a href="#questions">{t("Questions", "Questions")}</a></nav>
-        <div className="actions"><a className="b-clair cache-tel" href="/connexion">{t("Se connecter", "Log in")}</a><a className="b-plein" href="/inscription">{t("Commencer", "Get started")}</a></div>
+        <div className="actions"><a className="b-clair cache-tel" href="#forfaits">{t("Se connecter", "Log in")}</a><a className="b-plein" href="#forfaits">{t("Commencer", "Get started")}</a></div>
       </header>
 
       <section className="voyage" id="voyage" ref={voyage} hidden={fixe} style={{ ["--chap" as string]: NB }}>
@@ -194,7 +199,7 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
               {ETOILES.map((e, i) => <li key={e[0]}><span className="ciel-etoile" data-etoile={i + 1}><span><b>{t(e[0], e[1])}</b></span></span></li>)}
             </ol>
             <div className="ciel-astres" aria-hidden="true">
-              <span className="ciel-astre" data-astre="voyage" data-type="moi"><span>{NOM_DEMO}</span></span>
+              <span className="ciel-astre" data-astre="voyage" data-type="moi"><span ref={nomMoi} style={{ opacity: 0 }}>{NOM_DEMO}</span></span>
               {EXEMPLES.map((e, i) => <span key={i} className="ciel-astre" data-astre={`ex${i}`} data-type="ouvert"><span>{t(e.nom[0], e.nom[1])}</span></span>)}
               <span className="ciel-astre" data-astre="toi" data-type="nouveau"><span>{t("Ta constellation", "Your constellation")}</span></span>
             </div>
@@ -214,12 +219,12 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
             </div>
           ))}
 
-          <div className="video" ref={video}><div><span className="jouer" /><b>{t(ETAPES_DU_VOYAGE[videoN - 1].video[0], ETAPES_DU_VOYAGE[videoN - 1].video[1])}</b><small>{t(`Emplacement de la vidéo n° ${videoN} (15 à 30 secondes)`, `Place for video no. ${videoN} (15 to 30 seconds)`)}</small></div></div>
+          <div className="video" ref={video}><div><span className="jouer" /><b>{t(ETAPES_DU_VOYAGE[videoN - 1].video[0], ETAPES_DU_VOYAGE[videoN - 1].video[1])}</b><small>{t(`Emplacement de ta vidéo n° ${videoN} (15 à 30 secondes)`, `Place for your video no. ${videoN} (15 to 30 seconds)`)}</small></div></div>
 
           <div className="chapitre final" ref={(r) => { chapitres.current[NB] = r; }}>
             <h2>{t("Chacune est unique. La tienne aussi.", "Each one is unique. Yours too.")}</h2>
             <p style={{ margin: "0 auto", maxWidth: "44ch" }}>{t("Chaque projet devient une constellation qui n'appartient qu'à lui. Écris ton idée : la tienne naît sous tes yeux.", "Every project becomes a constellation of its own. Write your idea: yours is born before your eyes.")}</p>
-            {champ("champ")}
+            {champ("champ", true)}
             <small>{t("Les constellations autour sont des exemples du Studio, inventés pour la démonstration.", "The constellations around are Studio examples, invented for the demonstration.")}</small>
           </div>
 
@@ -233,9 +238,9 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
       <section className="fixe" hidden={!fixe} aria-label={t("Comment ça marche, sans animation", "How it works, without animation")}>
         <article className="fx ouv"><div className="fx-img">{photos[0] && <img alt="" src={photos[0]} />}</div><div className="fx-txt"><h1>{titreOuv}</h1><p>{texteOuv}</p><div className="act" style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}><a className="b-plein" href="#forfaits">{t("Allumer mon projet", "Light up my project")}</a><a className="b-clair" href="#forfaits">{t("Voir les forfaits", "See the plans")}</a></div></div></article>
         {ETAPES_DU_VOYAGE.map((e, i) => (
-          <article key={i} className="fx"><div className="fx-img">{photos[i + 1] && <img alt="" src={photos[i + 1]} />}</div><div className="fx-txt"><span className="num">{t(`Étape ${i + 1} sur 7`, `Step ${i + 1} of 7`)}</span><h2>{t(e.titre[0], e.titre[1])}</h2><p>{t(e.texte[0], e.texte[1])}</p><div className="fx-video"><i /><span><b>{t(e.video[0], e.video[1])}</b>{t(`Emplacement de la vidéo n° ${i + 1}, qui ne se lance qu'au clic`, `Place for video no. ${i + 1}, which only plays on click`)}</span></div></div></article>
+          <article key={i} className="fx"><div className="fx-img">{photos[i + 1] && <img alt="" src={photos[i + 1]} />}</div><div className="fx-txt"><span className="num">{t(`Étape ${i + 1} sur 7`, `Step ${i + 1} of 7`)}</span><h2>{t(e.titre[0], e.titre[1])}</h2><p>{t(e.texte[0], e.texte[1])}</p><div className="fx-video"><i /><span><b>{t(e.video[0], e.video[1])}</b>{t(`Emplacement de ta vidéo n° ${i + 1}, qui ne se lance qu'au clic`, `Place for your video no. ${i + 1}, which only plays on click`)}</span></div></div></article>
         ))}
-        <article className="fx"><div className="fx-img">{photos[NB] && <img alt="" src={photos[NB]} />}</div><div className="fx-txt"><h2>{t("Chacune est unique. La tienne aussi.", "Each one is unique. Yours too.")}</h2><p>{t("Chaque projet devient une constellation qui n'appartient qu'à lui. Écris ton idée pour allumer la tienne.", "Every project becomes a constellation of its own. Write your idea to light up yours.")}</p>{champ("champ2")}</div></article>
+        <article className="fx"><div className="fx-img">{photos[NB] && <img alt="" src={photos[NB]} />}</div><div className="fx-txt"><h2>{t("Chacune est unique. La tienne aussi.", "Each one is unique. Yours too.")}</h2><p>{t("Chaque projet devient une constellation qui n'appartient qu'à lui. Écris ton idée pour allumer la tienne.", "Every project becomes a constellation of its own. Write your idea to light up yours.")}</p>{champ("champ2", false)}</div></article>
       </section>
       <button type="button" className="bascule" onClick={basculer}>{fixe ? t("Voir avec animation", "See with animation") : t("Voir sans animation", "See without animation")}</button>
 
@@ -248,13 +253,15 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
               <article key={f.prix} className={`forfait${n === 1 ? " conseil" : ""}`}>
                 <CielDuForfait taille={n + 1} />
                 <div className="corps">
+                  {n === 1 && <span className="tag">{t("Le plus choisi", "Most chosen")}</span>}
                   <div className="prix">{f.prix} € <small>{t("par mois", "per month")}</small></div>
-                  <ul>{f.lignes.map((l) => <li key={l[0]}><b>{t(l[0], l[1])}</b>{t(l[2], l[3])}</li>)}</ul>
-                  <a className={n === 1 ? "b-plein" : "b-clair"} href={`/inscription?plan=${f.plan}&billing=month`}>{t("Allumer mon projet", "Light up my project")}</a>
+                  <ul>{f.lignes.map((l) => <li key={l[0]}>{l[2] ? <><b>{t(l[0], l[1])}</b>{t(l[2], l[3])}</> : t(l[0], l[1])}</li>)}</ul>
+                  <a className={n === 1 ? "b-plein" : "b-clair"} href="#haut">{t("Allumer mon projet", "Light up my project")}</a>
                 </div>
               </article>
             ))}
           </div>
+          <p className="mention">{t("L'étiquette « Le plus choisi » est un exemple : elle ne s'affichera qu'avec de vrais chiffres.", "The “Most chosen” label is an example: it will only be shown with real figures.")}</p>
         </section>
 
         <section className="bloc" id="avis">
@@ -275,44 +282,75 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
         <section className="bloc">
           <div className="lettre">
             <div><h3>{t("Les nouveautés de SINA", "What's new with SINA")}</h3><p>{t("Une lettre par mois : ce qu'elle a appris à faire, et des idées pour ton commerce.", "One letter a month: what she has learned to do, and ideas for your business.")}</p></div>
-            <form onSubmit={(e) => { e.preventDefault(); setLettre(true); }}><label className="sr" htmlFor="mail">{t("Ton adresse e-mail", "Your e-mail address")}</label><input id="mail" type="email" placeholder={t("Ton adresse e-mail", "Your e-mail address")} /><button className="b-plein" type="submit">{t("Je m'inscris", "Sign me up")}</button></form>
-            {lettre && <p className="reponse" role="status">{t("La lettre n'est pas encore ouverte : ton adresse n'a pas été enregistrée.", "The newsletter is not open yet: your address has not been saved.")}</p>}
+            <form onSubmit={(e) => { e.preventDefault(); }}><label className="sr" htmlFor="mail">{t("Ton adresse e-mail", "Your e-mail address")}</label><input id="mail" type="email" placeholder={t("Ton adresse e-mail", "Your e-mail address")} /><button className="b-plein" type="submit">{t("Je m'inscris", "Sign me up")}</button></form>
           </div>
         </section>
 
         <footer className="pied"><div className="bloc">
           <div><a className="logo" href="#haut" style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 700, color: "var(--texte)", textDecoration: "none" }}><i style={{ width: 26, height: 26, borderRadius: 7, background: "#fff", color: "#04060F", display: "grid", placeItems: "center", fontStyle: "normal", fontWeight: 800 }}>E</i>E-COM STUDIO IA</a><p>{t("Ta marque, ton site et tes publications, avec SINA.", "Your brand, your site and your posts, with SINA.")}</p></div>
           <div><h4>{t("Le Studio", "The Studio")}</h4><a href="#voyage">{t("Comment ça marche", "How it works")}</a><a href="#forfaits">{t("Forfaits", "Plans")}</a><a href="#questions">{t("Questions", "Questions")}</a></div>
-          <div><h4>{t("Compte", "Account")}</h4><a href="/connexion">{t("Se connecter", "Log in")}</a><a href="/inscription">{t("Commencer", "Get started")}</a></div>
-          <div><h4>{t("Informations", "Information")}</h4><a href="/mentions-legales">{t("Mentions légales", "Legal notice")}</a><a href="/conditions">{t("Conditions générales", "Terms and conditions")}</a><a href="/confidentialite">{t("Confidentialité", "Privacy")}</a><a href="/contact">{t("Contact", "Contact")}</a></div>
-          <div className="bas">{t(`« ${NOM_DEMO} » et les constellations d'exemple sont inventées pour la démonstration.`, `"${NOM_DEMO}" and the example constellations are invented for the demonstration.`)}</div>
+          <div><h4>{t("Compte", "Account")}</h4><a href="#forfaits">{t("Se connecter", "Log in")}</a><a href="#forfaits">{t("Commencer", "Get started")}</a></div>
+          <div><h4>{t("Informations", "Information")}</h4><a href="#">{t("Mentions légales", "Legal notice")}</a><a href="#">{t("Conditions générales", "Terms and conditions")}</a><a href="#">{t("Confidentialité", "Privacy")}</a><a href="#">{t("Contact", "Contact")}</a></div>
+          <div className="bas">{t("Ébauche : rien n'est en ligne. La fleuriste et les constellations d'exemple sont inventées pour la démonstration.", "Draft: nothing is online. The florist and the example constellations are invented for the demonstration.")}</div>
         </div></footer>
       </div>
     </div>
   );
 }
 
-/** Le ciel d'un forfait : une constellation qui grandit avec lui (4, 6 puis 9 étoiles), dessinée une fois. */
+/** Les étoiles et le soleil des petits ciels des forfaits, repris tels quels de l'ébauche. */
+const toile = (w: number, h: number) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+function sprite(col: string, n = 64, pointes = 1) {
+  const c = toile(n, n), x = c.getContext("2d")!, m = n / 2;
+  const g = x.createRadialGradient(m, m, 0, m, m, m); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.05, `rgba(${col},1)`); g.addColorStop(0.14, `rgba(${col},.42)`); g.addColorStop(0.35, `rgba(${col},.1)`); g.addColorStop(1, `rgba(${col},0)`);
+  x.fillStyle = g; x.fillRect(0, 0, n, n);
+  if (pointes) { x.globalCompositeOperation = "lighter"; [[1, 0], [0, 1]].forEach(([dx, dy]) => { const lg = x.createLinearGradient(m - dx * m, m - dy * m, m + dx * m, m + dy * m); lg.addColorStop(0, `rgba(${col},0)`); lg.addColorStop(0.5, `rgba(255,255,255,${0.85 * pointes})`); lg.addColorStop(1, `rgba(${col},0)`); x.strokeStyle = lg; x.lineWidth = Math.max(1, n / 70); x.beginPath(); x.moveTo(m - dx * m, m - dy * m); x.lineTo(m + dx * m, m + dy * m); x.stroke(); }); }
+  return c;
+}
+function soleilDuForfait(c: [string, string, string]) {
+  const n = 160, cv = toile(n, n), x = cv.getContext("2d")!, m = n / 2, hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(",");
+  const g = x.createRadialGradient(m, m, 0, m, m, m); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.05, "rgba(255,255,255,1)"); g.addColorStop(0.1, `rgba(${hex(c[0])},1)`); g.addColorStop(0.2, `rgba(${hex(c[1])},.75)`); g.addColorStop(0.42, `rgba(${hex(c[1])},.22)`); g.addColorStop(1, `rgba(${hex(c[2])},0)`);
+  x.fillStyle = g; x.fillRect(0, 0, n, n); x.globalCompositeOperation = "lighter";
+  [[1, 0, 1], [0, 1, 1], [0.707, 0.707, 0.4], [0.707, -0.707, 0.4]].forEach(([dx, dy, f]) => { const lg = x.createLinearGradient(m - dx * m, m - dy * m, m + dx * m, m + dy * m); lg.addColorStop(0, "rgba(255,255,255,0)"); lg.addColorStop(0.5, `rgba(255,255,255,${0.5 * f})`); lg.addColorStop(1, "rgba(255,255,255,0)"); x.strokeStyle = lg; x.lineWidth = 1.6; x.beginPath(); x.moveTo(m - dx * m, m - dy * m); x.lineTo(m + dx * m, m + dy * m); x.stroke(); });
+  return cv;
+}
+const frE = (k: number) => { const v = Math.sin(k * 12.9898) * 43758.5453; return v - Math.floor(v); };
+/** La forme de l'ébauche pour un nom (son propre tirage : les petits ciels des forfaits restent ceux de l'ébauche). */
+function formeEbauche(nom: string) {
+  let h = 2166136261 >>> 0; for (const c of nom) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const r = () => { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const pi = Math.PI, ouverture = ((150 + r() * 210) * pi) / 180, depart = r() * 2 * pi, chaine = [0, 0.25, 0.45, 0.7][Math.floor(r() * 4)], torsion = (r() - 0.5) * 0.5, allonge = 0.65 + r() * 0.7, grappes = r() < 0.3;
+  const out: { parent: number; dir: number; dx: number; dy: number; s: number }[] = [];
+  for (let i = 0; i < 9; i++) {
+    let parent = -1, a: number, l: number;
+    if (i > 0 && r() < chaine) { parent = r() < 0.7 ? i - 1 : Math.floor(r() * i); a = out[parent].dir + (r() - 0.5) * 2.4; l = 0.26 + r() * 0.36; }
+    else { const u = grappes ? (i < 5 ? (i / 4) * 0.35 : 0.65 + ((i - 5) / 3) * 0.35) : i / 8; a = depart + ouverture * u + torsion * i + (r() - 0.5) * 0.35; l = 0.42 + r() * 0.7; }
+    out.push({ parent, dir: a, dx: Math.cos(a) * l * allonge, dy: (Math.sin(a) * l) / allonge, s: 0.65 + r() * 0.95 }); void r();
+  }
+  return out;
+}
+
+/** Le ciel d'un forfait : une constellation qui grandit avec lui (4, 6 puis 9 étoiles), dessinée une fois, comme dans l'ébauche. */
 function CielDuForfait({ taille }: { taille: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current; if (!c) return;
-    const r = c.getBoundingClientRect(), dd = Math.min(2, devicePixelRatio || 1); c.width = r.width * dd; c.height = r.height * dd;
+    const n = taille, r = c.getBoundingClientRect(), dd = Math.min(2, devicePixelRatio || 1); c.width = r.width * dd; c.height = r.height * dd;
     const g = c.getContext("2d")!; g.scale(dd, dd);
     const w = r.width, h = r.height, bg = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.7); bg.addColorStop(0, "#111a44"); bg.addColorStop(1, "#05081a"); g.fillStyle = bg; g.fillRect(0, 0, w, h);
-    const rnd = graine(`forfait-ciel-${taille}`);
-    g.globalCompositeOperation = "lighter"; for (let k = 0; k < 80; k++) { g.globalAlpha = 0.2 + rnd() * 0.5; g.fillStyle = "#C9D6FF"; g.fillRect(rnd() * w, rnd() * h, 1, 1); }
-    const f = formeDe(`forfait${taille}`), nb = [0, 4, 6, 9][taille], remplit = [0, 0.38, 0.58, 0.86][taille], soleil = [0, 46, 66, 118][taille];
-    const brut: { x: number; y: number }[] = []; f.slice(0, nb).forEach((e, i) => { const b = e.parent < 0 || e.parent >= nb ? { x: 0, y: 0 } : brut[e.parent]; brut.push({ x: b.x + e.dx, y: b.y + e.dy }); void i; });
+    g.globalCompositeOperation = "lighter"; for (let k = 0; k < 80; k++) { g.globalAlpha = 0.2 + frE(k + n * 50) * 0.5; g.fillStyle = "#C9D6FF"; g.fillRect(frE(k + n) * w, frE(k + n + 300) * h, 1, 1); }
+    const f = formeEbauche(`forfait${n}#0`), nb = [0, 4, 6, 9][n], remplit = [0, 0.38, 0.58, 0.86][n], soleil = [0, 46, 66, 118][n];
+    const brut: { x: number; y: number }[] = []; f.slice(0, nb).forEach((e) => { const b = e.parent < 0 || e.parent >= nb ? { x: 0, y: 0 } : brut[e.parent]; brut.push({ x: b.x + e.dx, y: b.y + e.dy }); });
     const xs = brut.map((q) => q.x).concat(0), ys = brut.map((q) => q.y).concat(0), bw = Math.max(...xs) - Math.min(...xs) || 1, bh = Math.max(...ys) - Math.min(...ys) || 1;
     const ech = Math.min((w * remplit) / bw, (h * remplit) / bh), cx0 = w / 2 - ((Math.max(...xs) + Math.min(...xs)) / 2) * ech, cy0 = h / 2 - ((Math.max(...ys) + Math.min(...ys)) / 2) * ech;
     const p = brut.map((q) => ({ x: cx0 + q.x * ech, y: cy0 + q.y * ech })), C = { x: cx0, y: cy0 };
     g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.strokeStyle = "rgba(190,205,255,.5)"; g.lineWidth = 1;
     p.forEach((q, i) => { const e = f[i], b = e.parent < 0 || e.parent >= nb ? C : p[e.parent]; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(q.x, q.y); g.stroke(); });
-    const etoile = (px: number, py: number, s: number, coeur: string, halo: string) => { const rg = g.createRadialGradient(px, py, 0, px, py, s / 2); rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(0.1, coeur); rg.addColorStop(0.35, halo); rg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = rg; g.fillRect(px - s / 2, py - s / 2, s, s); };
     g.globalCompositeOperation = "lighter";
-    p.forEach((q, i) => etoile(q.x, q.y, (taille === 3 ? 30 : 22) * f[i].s, "rgba(236,240,255,1)", "rgba(236,240,255,.12)"));
-    etoile(C.x, C.y, soleil, "rgba(157,180,255,1)", "rgba(47,91,234,.25)");
+    const doux = sprite("202,215,255", 32, 0), vive = sprite("236,240,255", 64, 1);
+    if (n === 3) p.forEach((q, i) => { [0, 1].forEach((j) => { const a = i * 1.7 + j * 2.4, L = 16 + frE(i + j * 9) * 18, tx = q.x + Math.cos(a) * L, ty = q.y + Math.sin(a) * L; g.globalCompositeOperation = "source-over"; g.strokeStyle = "rgba(190,205,255,.3)"; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(tx, ty); g.stroke(); g.globalCompositeOperation = "lighter"; g.drawImage(doux, tx - 7, ty - 7, 14, 14); }); });
+    p.forEach((q, i) => { const s2 = (n === 3 ? 30 : 22) * f[i].s; g.drawImage(vive, q.x - s2 / 2, q.y - s2 / 2, s2, s2); });
+    g.drawImage(soleilDuForfait(["#FFFFFF", "#9DB4FF", "#2F5BEA"]), C.x - soleil / 2, C.y - soleil / 2, soleil, soleil);
   }, [taille]);
   return <canvas ref={ref} aria-hidden="true" />;
 }
