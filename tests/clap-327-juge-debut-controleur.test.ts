@@ -73,8 +73,7 @@ print(json.dumps(m, ensure_ascii=False))`));
     expect(rate.k.statut).toBe("a_refaire");          // réessayé plus tard, comme une panne : pas une faute de la vidéo
     expect(rate.demandes).toHaveLength(0);           // aucune correction demandée pour rien
   });
-  it("VERSION et la note pour le client", () => {
-    expect(lire("VERSION").trim()).toBe("3.27");
+  it("la note pour le client (la version elle-même est contrôlée par le test de la 3.28)", () => {
     expect(lire("vendeur/notes.txt")).toMatch(/^3\.27 — Une vidéo ne s’arrête plus sur « À revoir » parce que son début n’a pas été jugé.*Si tu étais avant la 3\.26 : Un nouveau style/m);
   });
 });

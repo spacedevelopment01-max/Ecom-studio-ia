@@ -282,7 +282,9 @@ publiée** (la case « Contrôlée » du plateau). Tu n'as rien à lancer : le c
    Il prépare aussi `controle/planche-<n>.jpg` : une image par seconde, avec le temps écrit dessus.
    Avant lui, depuis 3.27, le contrôleur fait juger le vrai début (`outils/juge_debut.py --si-besoin`) quand la vidéo montée
    n'a pas encore son jugement (après une correction, une autre musique, un début refait) : une vidéo ne s'arrête plus
-   parce que son début n'a pas été rejugé, et ce juge-là ne remet jamais un ancien montage.
+   parce que son début n'a pas été rejugé, et ce juge-là ne remet jamais un ancien montage. Depuis 3.28, si ce juge ne répond
+   pas (limite du forfait, Claude déconnecté), le contrôleur réessaie tout seul, de plus en plus espacé (une heure au plus),
+   sans jamais faire attendre le client ; une vidéo arrêtée pour cette seule raison repart toute seule.
 2. Un second Claude, qui n'a pas fabriqué la vidéo, la relit (faits revérifiés sur le web, planches image par image, quiz,
    fautes, goûts, règle propre au sujet de la vidéo) et écrit `relecture.json`. Il est indulgent : seules les vraies fautes bloquent ; après une correction, il vérifie seulement
    que les problèmes signalés ont disparu.

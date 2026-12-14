@@ -1063,6 +1063,15 @@ function aControler() {
 			// 2.94 : un contrôle « en cours » sans personne au travail (Clap fermé ou planté pendant la relecture) se refait ; avant, la
 			// carte restait « En attente du contrôleur » pour toujours, sans publication possible
 			const orphelin = k?.statut === 'en_cours' && !chef.postes.has(`${cpt.id}/video/${v.id}`);
+			// 3.28 : une vidéo restée sur « À revoir » (ou « Clique Recontrôler ») seulement parce que son début n'avait pas été jugé
+			// repart toute seule : le contrôleur fait maintenant juger le début lui-même (le client n'a rien à cliquer)
+			if (bloqueeSurDebut(k)) {
+				modifier(cpt.id, (x) => { const vv = x.videos?.[v.id]; if (vv?.controle && bloqueeSurDebut(vv.controle)) vv.controle = {statut: 'a_refaire', tours: 0, echecs: 0, passages: 0}; });
+				journal('contrôle : vidéo bloquée sur « début pas jugé », elle repart toute seule', cpt.id, v.id);
+				return {c: cpt.id, v: lire(cpt.id).videos?.[v.id] || v, s, partiel: false};
+			}
+			// 3.28 : le juge du début n'a pas répondu : on réessaie à l'heure dite (sauf si la vidéo a changé depuis)
+			if (k?.statut === 'a_refaire' && k.reessai && Date.parse(k.reessai) > Date.now() && k.sig_video === s.video && k.sig_textes === s.textes) continue;
 			if (k && !orphelin && k.statut !== 'a_refaire' && k.sig_video === s.video && k.sig_textes === s.textes) {
 				// le fabricant n'a rien changé après la demande de correction (il a échoué ou posé une question)
 				if (k.statut === 'correction') modifier(cpt.id, (x) => { const vv = x.videos?.[v.id]; if (vv?.controle?.statut === 'correction') vv.controle.statut = 'bloquee'; });
@@ -1143,6 +1152,13 @@ export function resumeNouvelleVoix(aVoix) {
 }
 /** 3.27 : le problème « le début n'a pas été (re)jugé » de outils/verifier.py : le contrôleur fait lui-même juger le début */
 export const sansJugementDebut = (p) => /^début : (le vrai début n’a pas été jugé|la vidéo a été refaite depuis le jugement du début|debut-jugement\.json illisible)/.test(String(p?.quoi || ''));
+/** 3.28 : la carte attend le client (« À revoir », « Clique Recontrôler ») pour cette seule raison : le début n'avait pas été jugé */
+export const bloqueeSurDebut = (k) => {
+	if (!k || (k.statut !== 'bloquee' && k.statut !== 'erreur')) return false;
+	const graves = (k.problemes || []).filter((p) => p.gravite === 'bloquant' || p.gravite === 'a_corriger');
+	if (graves.length) return graves.every(sansJugementDebut);
+	return k.statut === 'erreur' && /faire juger le début/.test(String(k.resume || ''));   // l'arrêt de la 3.27 quand le juge ne répondait pas
+};
 async function controler({c, v, s, partiel}, poste) {
 	const dv = path.join(dossier(c), 'videos', v.id), tours = v.controle?.tours || 0, echecs = v.controle?.echecs || 0;
 	// « Arrêter le contrôle » (poste.arrete) : plus rien n'est écrit, la décision du client reste
@@ -1175,10 +1191,15 @@ async function controler({c, v, s, partiel}, poste) {
 		if (chef.arret || chef.coupe) return maj({statut: 'a_refaire', passages: passages - 1});   // Clap quitté : ce n'est pas un échec
 		const ver = r.code === 0 ? json(path.join(dv, 'verification.json'), null) : null;
 		// 3.27 : si le juge du début n'a pas pu passer (limite du forfait Claude, Claude déconnecté), ce n'est pas une faute de la
-		// vidéo : on réessaie plus tard, comme une panne du contrôle, au lieu d'envoyer la vidéo en correction pour rien
+		// vidéo : on réessaie plus tard, au lieu d'envoyer la vidéo en correction pour rien.
+		// 3.28 (« ça doit tout le temps passer, un client ne doit jamais attendre sa vidéo ») : plus jamais « Clique Recontrôler »
+		// pour ça. Clap réessaie tout seul, de plus en plus espacé (5, 10, 20, 40 puis 60 minutes au plus), sans compter d'échec
+		// ni de passage, jusqu'à ce que le juge réponde ; les autres vidéos se contrôlent pendant ce temps.
 		if (ver && jd.code !== 0 && (ver.problemes || []).some(sansJugementDebut)) {
-			journal('contrôle : début pas jugé, contrôle à refaire', c, v.id);
-			return maj(echecs + 1 >= 2 ? {statut: 'erreur', echecs: echecs + 1, resume: 'Je n’ai pas pu faire juger le début de la vidéo (Claude n’a pas répondu). Clique « Recontrôler » ; si ça recommence, relance Clap.'} : {statut: 'a_refaire', echecs: echecs + 1, passages: passages - 1});
+			const essais = (v.controle?.essais_debut || 0) + 1, minutes = Math.min(60, 5 * 2 ** (essais - 1));
+			journal('contrôle : début pas jugé, contrôle à refaire', c, v.id, `essai ${essais}, dans ${minutes} min`);
+			return maj({statut: 'a_refaire', passages: passages - 1, essais_debut: essais, reessai: new Date(Date.now() + minutes * 60e3).toISOString(),
+				resume: 'Je fais juger le début de la vidéo : Claude n’a pas répondu, je réessaie tout seul dans quelques minutes.'});
 		}
 		if (!ver) {
 			// la dernière ligne d'une erreur Python dit ce qui s'est passé : elle passe en premier (le rapport d'aide coupe à 160 signes)
@@ -1209,7 +1230,7 @@ async function controler({c, v, s, partiel}, poste) {
 		const gratuite = voixGratuiteFaite(dv);
 		const aVoix = graves.filter(demandeVoix), sansVoix = graves.filter((p) => !demandeVoix(p));
 		const aCorriger = gratuite ? graves : sansVoix;
-		const base = {problemes: P, resume: String(rel.resume || ''), planches: ver.planches || [], date: new Date().toISOString(), echecs: 0,
+		const base = {problemes: P, resume: String(rel.resume || ''), planches: ver.planches || [], date: new Date().toISOString(), echecs: 0, essais_debut: 0, reessai: null,
 			...(rel.decroche && typeof rel.decroche === 'object' ? {decroche: {seconde: Number.isFinite(+rel.decroche.seconde) && rel.decroche.seconde !== null ? +rel.decroche.seconde : null, pourquoi: String(rel.decroche.pourquoi || ''), ce_qui_retiendrait: String(rel.decroche.ce_qui_retiendrait || '')}} : {})};
 		journal('contrôle', c, v.id, graves.length ? graves.length + ' problème(s)' : 'ok'); noterDuree('controle', (Date.now() - debut) / 1000);
 		if (!graves.length) return maj({...base, statut: 'ok', passages: 0});
