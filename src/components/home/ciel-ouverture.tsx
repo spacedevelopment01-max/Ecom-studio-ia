@@ -56,19 +56,36 @@ function Toile({ geometrie, couleurs, nom, duree, t, etiquettes }: { geometrie: 
       const taille = Math.min(b.width * 0.92, b.height * 0.86);
       dessinerConstellation(x, { nom, geometrie, couleurs, faites: Array.from({ length: Math.floor(k * 9 + 0.001) }, (_, i) => i + 1), signature: "" }, b.width / 2, b.height / 2, taille, k);
       if (etiquettes) {
-        // Le nom de chaque étoile, écrit à côté d'elle dès qu'elle s'allume.
-        x.font = `500 ${b.width < 520 ? 11 : 13}px system-ui, sans-serif`; x.textBaseline = "middle";
-        Object.entries(geometrie.arms).forEach(([n, a]) => {
-          const i = Number(n) - 1;
-          if (k * 9 < i + 1) return;
-          const px = b.width / 2 + ((a.at[0] - 500) / 1000) * taille, py = b.height / 2 + ((a.at[1] - 500) / 1000) * taille, droite = px < b.width / 2;
-          x.textAlign = droite ? "left" : "right";
-          x.fillStyle = "rgba(233,237,255,.95)"; x.shadowColor = "rgba(5,8,24,.95)"; x.shadowBlur = 8;
-          x.fillText(t(ETAPES[i][0], ETAPES[i][1]), px + (droite ? 16 : -16), py - 7);
-          x.fillStyle = "rgba(169,192,255,.95)"; x.font = `400 ${b.width < 520 ? 10 : 11.5}px system-ui, sans-serif`;
-          if (b.width >= 520) x.fillText(t(ETAPES[i][2], ETAPES[i][3]), px + (droite ? 16 : -16), py + 9);
-          x.font = `500 ${b.width < 520 ? 11 : 13}px system-ui, sans-serif`; x.shadowBlur = 0;
-        });
+        const etroit = b.width < 560, lit = Math.floor(k * 9 + 0.001);
+        x.textBaseline = "middle"; x.shadowColor = "rgba(5,8,24,.95)"; x.shadowBlur = 8;
+        if (etroit) {
+          // Sur un petit écran, une seule ligne : l'étoile qui vient de s'allumer, et ce que SINA y fait.
+          const i = Math.max(0, lit - 1);
+          if (lit > 0) {
+            x.textAlign = "center";
+            x.font = "600 14px system-ui, sans-serif"; x.fillStyle = "rgba(233,237,255,.98)"; x.fillText(t(ETAPES[i][0], ETAPES[i][1]), b.width / 2, b.height - 26);
+            x.font = "400 12.5px system-ui, sans-serif"; x.fillStyle = "rgba(169,192,255,.98)"; x.fillText(t(ETAPES[i][2], ETAPES[i][3]), b.width / 2, b.height - 8);
+          }
+        } else {
+          // Le nom de chaque étoile à côté d'elle ; deux noms ne se recouvrent jamais (le second descend).
+          const boites: { x0: number; x1: number; y0: number; y1: number }[] = [];
+          Object.entries(geometrie.arms).forEach(([n, a]) => {
+            const i = Number(n) - 1;
+            if (lit < i + 1) return;
+            const px = b.width / 2 + ((a.at[0] - 500) / 1000) * taille, py = b.height / 2 + ((a.at[1] - 500) / 1000) * taille, droite = px < b.width / 2;
+            x.font = "500 13px system-ui, sans-serif";
+            const l1 = t(ETAPES[i][0], ETAPES[i][1]), l2 = t(ETAPES[i][2], ETAPES[i][3]);
+            const largeur = Math.max(x.measureText(l1).width, (x.font = "400 11.5px system-ui, sans-serif", x.measureText(l2).width));
+            const x0 = droite ? px + 16 : px - 16 - largeur;
+            let y = py;
+            for (let essai = 0; essai < 12 && boites.some((o) => x0 < o.x1 + 6 && x0 + largeur > o.x0 - 6 && y - 14 < o.y1 && y + 16 > o.y0); essai++) y += 14;
+            boites.push({ x0, x1: x0 + largeur, y0: y - 14, y1: y + 16 });
+            x.textAlign = droite ? "left" : "right";
+            x.font = "500 13px system-ui, sans-serif"; x.fillStyle = "rgba(233,237,255,.95)"; x.fillText(l1, px + (droite ? 16 : -16), y - 7);
+            x.font = "400 11.5px system-ui, sans-serif"; x.fillStyle = "rgba(169,192,255,.95)"; x.fillText(l2, px + (droite ? 16 : -16), y + 9);
+          });
+        }
+        x.shadowBlur = 0;
       }
       if (k < 1) raf = requestAnimationFrame(dessiner);
       else if (!fini) { fini = true; }
@@ -95,9 +112,9 @@ export function CielOuverture({ lang, cta, connecte }: { lang: "fr" | "en"; cta:
   const demo = useMemo(() => geometrieDe(formeDe("un projet naît dans le ciel du Studio"), "ouverture"), []);
   const sienne = useMemo(() => (future ? { g: geometrieDe(formeDe(future.toLowerCase()), future), c: couleursDe(future) } : null), [future]);
   return (
-    <section className="relative isolate -mt-16 sm:-mt-[72px]" aria-label={t("Le ciel du Studio", "The Studio's sky")} data-ciel-ouverture>
+    <section className="relative isolate" aria-label={t("Le ciel du Studio", "The Studio's sky")} data-ciel-ouverture>
       <CielFond className="ciel-ouverture">
-        <div className="absolute inset-0 grid grid-rows-[auto_minmax(0,1fr)_auto] px-4 pb-8 pt-24 sm:px-8 sm:pt-28">
+        <div className="absolute inset-0 grid grid-rows-[auto_minmax(0,1fr)_auto] px-4 pb-8 pt-10 sm:px-8 sm:pt-14">
           <div className="mx-auto w-full max-w-3xl text-center text-[#E9EDFF]">
             <p className="inline-flex items-center gap-2 rounded-full border border-[#9db4ff44] bg-[#0b1636aa] px-3 py-1 text-xs font-semibold tracking-[.14em] text-[#C9D3FF]"><Sparkles className="size-3.5" aria-hidden /> E-COM STUDIO IA</p>
             <h2 className="mt-4 font-display text-[clamp(2rem,5vw,3.6rem)] leading-[1.02]">{future ? t("Votre future constellation.", "Your future constellation.") : t("Chaque projet devient une constellation.", "Every project becomes a constellation.")}</h2>
