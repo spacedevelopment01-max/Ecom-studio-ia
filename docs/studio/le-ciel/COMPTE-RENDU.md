@@ -24,6 +24,11 @@ facture […] je veux la même finition de constellation de l'accueil ».
   l'entreprise.
 - La comparaison côte à côte, à la même taille : `captures/comparaison-accueil-et-studio-1440.png` et `-390.png`.
 
+## La validation du propriétaire
+
+Le 14 décembre 2026, après les captures corrigées, à la question « la finition est-elle maintenant au niveau de
+l'accueil ? », sa réponse : « Yes ».
+
 ## Ce qui est fait
 
 **La constellation du projet** (tableau de bord)
