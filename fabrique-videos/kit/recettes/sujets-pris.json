@@ -560,6 +560,28 @@
    "styles": [
     "dossier"
    ]
+  },
+  {
+   "sujet": "La lumière du Soleil met huit minutes à arriver",
+   "ou": "exemple de Clap",
+   "mots": [
+    [
+     "lumiere",
+     "soleil",
+     "minutes"
+    ],
+    [
+     "soleil",
+     "s eteignait"
+    ],
+    [
+     "lumiere",
+     "huit minutes"
+    ]
+   ],
+   "styles": [
+    "motion"
+   ]
   }
  ]
 }

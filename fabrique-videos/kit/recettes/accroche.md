@@ -462,6 +462,13 @@ l'objet ou la scène à côté. Écran : le titre fixe, la question en 4 à 9 mo
 ce qu'il a vécu (« Pourquoi ta paupière se met à trembler toute seule ? »). Verrou : ce que tout le monde croit, barré, ou
 « ça a un nom ». Leviers : toi, curiosité, idée reçue, mise en garde (jamais sur le corps : seulement les objets et la maison). Piège : ouvrir sur une définition savante, ou sur une réponse évidente.
 
+**📐 Le graphique animé (`motion`).** Image 0 : les mots-clés de la première phrase **déjà en grand** et la forme du sujet
+(une planète, une icône, une barre) déjà posée et en mouvement, jamais un écran vide qui se remplit. Écran : 3 à 7 mots, le
+mot qui pique en couleur. Phrase : le fait qui fait ressentir quelque chose, dit comme un pote (« La lumière qui touche ta
+peau, là, elle est partie il y a huit minutes »). Verrou : le chiffre qui défile ou la comparaison qui donne le vertige.
+Leviers : vertige, curiosité, idée reçue, toi. Piège : un titre de cours (« La vitesse de la lumière ») ou une animation qui
+s'installe avant de dire quelque chose.
+
 **🧩 Devine l'image en pixels (`pixels`).** Image 0 : le bloc d'une seule couleur, la lame déjà au-dessus. Écran : le défi
 (« Devine l'animal »), jamais la réponse. Verrou : les premiers carrés qui montrent deux couleurs, et le compteur de pixels
 qui monte. Leviers : défi, camp, satisfaction. Piège : une photo qui se reconnaît dès les premiers carrés. Version décalée

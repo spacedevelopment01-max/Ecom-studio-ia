@@ -151,7 +151,7 @@ function clapNettoyerLibre(texte) {
 	if (t.length > CLAP_LIBRE_LONGUEUR) { t = t.slice(0, CLAP_LIBRE_LONGUEUR); var k = t.lastIndexOf(' '); if (k > 20) t = t.slice(0, k); t = t.replace(/[\s,;:.\-–]+$/, ''); }
 	return (t.match(/[A-Za-zÀ-ÿœŒæÆ0-9]/g) || []).length >= 2 ? t : '';
 }
-// les 34 styles (une nouveauté achetée peut en ajouter un : modules/<id>/page.js complète la liste de la page)
+// les 35 styles (une nouveauté achetée peut en ajouter un : modules/<id>/page.js complète la liste de la page)
 var CLAP_STYLES = [
 	['dessin', '🎨', 'Dessin animé', 'Des personnages dessinés qui jouent l’histoire'],
 	['reel', '🎞', 'Images réelles', 'La voix sur de vraies photos et vidéos'],
@@ -186,7 +186,8 @@ var CLAP_STYLES = [
 	['dossier', '🗂', 'Le dossier d’enquête', 'Une affaire vraie : carte, archives, notes à la machine, tampons'],
 	['decoupe', '🔪', 'La découpe satisfaisante', 'Un fruit ou un savon coupé de plus en plus fin, en milliers de cubes, sans voix'],
 	['lepourquoi', '🧐', 'Le pourquoi du quotidien', 'Ce que tout le monde vit sans savoir pourquoi, expliqué en icônes'],
-	['pixels', '🧩', 'Devine l’image en pixels', 'Une vraie photo découpée en carrés de plus en plus fins : trouve avant la fin, sans voix']];
+	['pixels', '🧩', 'Devine l’image en pixels', 'Une vraie photo découpée en carrés de plus en plus fins : trouve avant la fin, sans voix'],
+	['motion', '📐', 'Le graphique animé', 'Des formes, des mots et des chiffres qui bougent au rythme de la voix']];
 // les styles qui n'ont PAS DE SUJET : de l'animation pure (une chaîne peut n'avoir que ceux-là, sans aucune thématique)
 var CLAP_SANS_SUJET = ['illusion', 'echappe', 'course', 'decoupe'];
 // pour chaque style, les sujets qui vont avec lui (les autres ne se marient jamais avec lui)
@@ -224,7 +225,8 @@ var CLAP_COMPAT = {
 	cheztoi: ['etsi', 'villes', 'lieux', 'pays', 'science', 'volcans', 'oceans', 'espace', 'histoire', 'batailles', 'aviation', 'records', 'savais'],
 	dossier: ['mysteres', 'crimes', 'histoire', 'peur', 'mythes', 'contes', 'lieux', 'moyenage', 'batailles', 'vies', 'savais'],
 	lepourquoi: ['pourquoi', 'corps', 'savais', 'science', 'animaux', 'compagnie', 'plantes', 'cuisine', 'fabrique', 'techno', 'mode', 'voitures', 'aviation', 'psycho', 'internet', 'sport', 'explique', 'langues', 'nostalgie'],
-	pixels: ['animaux', 'compagnie', 'oceans', 'plantes', 'cuisine', 'lieux', 'villes', 'pays', 'voitures', 'aviation', 'espace', 'art', 'nostalgie', 'savais', 'humour']
+	pixels: ['animaux', 'compagnie', 'oceans', 'plantes', 'cuisine', 'lieux', 'villes', 'pays', 'voitures', 'aviation', 'espace', 'art', 'nostalgie', 'savais', 'humour'],
+	motion: ['science', 'espace', 'animaux', 'corps', 'volcans', 'oceans', 'dinos', 'plantes', 'pays', 'langues', 'villes', 'histoire', 'lois', 'metiers', 'pourquoi', 'cuisine', 'argent', 'psycho', 'fabrique', 'compagnie', 'sport', 'techno', 'internet', 'voitures', 'aviation', 'savais', 'records', 'etsi', 'explique']
 };
 // les quatre anciennes thématiques (avant 2.34) étaient des formes : elles deviennent des styles préférés
 var CLAP_ANCIENNES = {hypnotique: ['illusion', 'echappe'], jeux: ['emojis', 'preferes', 'quiz', 'vraifaux'], duels: ['duel', 'avantapres', 'chiffres'], competitions: ['course']};

@@ -50,11 +50,11 @@ describe("le style « Le pourquoi du quotidien »", () => {
   });
   it("le contrôleur, le relecteur, l'épreuve de clarté et les consignes le connaissent", () => {
     expect(lire("outils/verifier.py")).toContain("'lepourquoi': 'PlanQuotidien'");
-    expect(lire("outils/ecriture.py")).toMatch(/RACONTES = \(.*'lepourquoi'\)/);
-    expect(lire("outils/juge_clarte.py")).toMatch(/RACONTES = \(.*'lepourquoi'\)/);
+    expect(lire("outils/ecriture.py")).toMatch(/RACONTES = \(.*'lepourquoi'/);
+    expect(lire("outils/juge_clarte.py")).toMatch(/RACONTES = \(.*'lepourquoi'/);
     expect(lire("app/serveur.mjs")).toContain("if (style === 'lepourquoi') return `Pour ");
     const c = lire("CLAUDE.md");
-    expect(c).toMatch(/chaquepays, cheztoi, dossier, decoupe, lepourquoi(, pixels)?\)/);
+    expect(c).toMatch(/chaquepays, cheztoi, dossier, decoupe, lepourquoi(, pixels)?(, motion)?\)/);
     expect(c).toContain("**Le pourquoi du quotidien** (`lepourquoi`, depuis 3.18)");
     expect(c).toContain("**jamais un conseil de santé ni un remède**");
   });

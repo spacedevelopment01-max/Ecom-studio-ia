@@ -41,6 +41,7 @@ surtout ceux-là, en les alternant. Les formats sont des composants prêts à re
 | `decoupe` | 🔪 La découpe satisfaisante | un fruit, un légume ou un savon en 3D coupé de plus en plus fin, manche après manche, qui s'effondre en milliers de cubes comptés ; **sans voix**, calculé par l'ordinateur, image et son (`styles/decoupe.md`) | `aucun` |
 | `lepourquoi` | 🧐 Le pourquoi du quotidien | une chose que tout le monde vit sans savoir pourquoi (la paupière qui saute, les doigts fripés), expliquée étape par étape : un visage rond qui la vit, un titre fixe en haut avec sa barre, des étiquettes de partie, des tuiles d'icônes, une chaîne de causes, une loupe (`styles/lepourquoi.md`) | `bas` |
 | `pixels` | 🧩 Devine l'image en pixels | une vraie photo sur un bloc en 3D, coupé bande par bande en carrés de plus en plus fins (1, 2, 4… jusqu'à 16 384 pixels comptés) : on devine de plus en plus, la réponse s'écrit à la fin ; **sans voix**, calculé par l'ordinateur, image et son (`styles/pixels.md`) | `aucun` |
+| `motion` | 📐 Le graphique animé | le motion design : des mots qui arrivent au rythme de la voix, des formes plates qui se transforment, des tracés et des icônes qui se dessinent, des nombres qui défilent, des graphiques qui se construisent, une caméra qui voyage, de la 3D et des particules, tout dessiné aux couleurs de la chaîne (`styles/motion.md`) | `bas` |
 
 ## Quels sujets pour quel style (la thématique, c'est le sujet ; le style, c'est la forme)
 
@@ -90,6 +91,7 @@ des dessins, jamais une image tirée de l'œuvre).
 | `cheztoi` | `etsi`, `villes`, `lieux`, `pays`, `science`, `volcans`, `oceans`, `espace`, `histoire`, `batailles`, `aviation`, `records`, `savais` |
 | `dossier` | `mysteres`, `crimes`, `histoire`, `peur`, `mythes`, `contes`, `lieux`, `moyenage`, `batailles`, `vies`, `savais` |
 | `lepourquoi` | `pourquoi`, `corps` (jamais un conseil de santé), `savais`, `science`, `animaux`, `compagnie`, `plantes`, `cuisine`, `fabrique`, `techno`, `mode`, `voitures`, `aviation`, `psycho` (jamais un conseil psychologique), `internet`, `sport`, `explique`, `langues`, `nostalgie` |
+| `motion` | `science`, `espace`, `animaux`, `corps` (jamais un conseil de santé), `volcans`, `oceans`, `dinos`, `plantes`, `pays`, `langues`, `villes`, `histoire`, `lois`, `metiers`, `pourquoi`, `cuisine`, `argent` (jamais un conseil pour investir), `psycho` (jamais un conseil psychologique), `fabrique`, `compagnie`, `sport`, `techno`, `internet`, `voitures`, `aviation`, `savais`, `records`, `etsi`, `explique` |
 | `pixels` | `animaux`, `compagnie`, `oceans`, `plantes`, `cuisine`, `lieux`, `villes`, `pays`, `voitures`, `aviation`, `espace`, `art` (seulement un tableau ancien du domaine public), `nostalgie`, `savais`, `humour` (la version décalée : une photo drôle et une chute) (toujours une vraie photo libre, jamais une personne, une marque ni un logo) |
 
 - **Les styles sans sujet** (`illusion`, `echappe`, `course`, `decoupe`) : de l'animation pure. Ne cherche **jamais** de thématique pour

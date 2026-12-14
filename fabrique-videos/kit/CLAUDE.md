@@ -186,7 +186,7 @@ une chaîne de cuisine), mets-le dans `categorie` et dis-le en une phrase dans l
 
 Une vidéo n'est pas forcément un dessin animé : chaque vidéo a un `style` (dessin, reel, quiz, histoire_ecran, sms, vraifaux,
 top, chiffres, carte, avantapres, expression, pov, bonhommes, astuce, etsi, peur, emojis, preferes, duel, echappe, course,
-fondhypnotique, illusion, presentateur, intrus, objets, dessinvie, miniserie, chaquepays, cheztoi, dossier, decoupe, lepourquoi, pixels). Le compte peut préférer certains styles (`styles` dans son état) :
+fondhypnotique, illusion, presentateur, intrus, objets, dessinvie, miniserie, chaquepays, cheztoi, dossier, decoupe, lepourquoi, pixels, motion). Le compte peut préférer certains styles (`styles` dans son état) :
 propose surtout ceux-là. Chaque idée et chaque entrée du plan porte son `style`. Les formats sont prêts dans
 `moteur/src/formats/` (exemple complet : `exemples/styles/vitrine.tsx`) ; les vraies images viennent de `outils/medias.py`
 (Pixabay, gratuit, clé rangée par la page dans `donnees/cle-pixabay.txt` ; et, pour une histoire vraie, les images
@@ -256,6 +256,16 @@ sujet `humour`) : un mème que tout le monde connaît (`outils/memes.py`, jamais
 seulement en « très décalé ») ou, en « tout public », une vraie photo libre et drôle ; une chute écrite à la fin ; jamais une
 personne réelle, un personnage de dessin animé ni une image fabriquée.
 Lis `recettes/styles/pixels.md` avant d'en faire une.
+
+**Le graphique animé** (`motion`, depuis 3.26), inclus dans Créateur et Pilote : le motion design. Une explication montrée
+par des formes plates qui bougent : des mots qui arrivent au rythme de la voix, des formes qui se transforment l'une en
+l'autre, des tracés, des flèches et des icônes qui se dessinent, des nombres qui défilent, des graphiques qui se construisent
+(barres, courbe, camembert, jauge, pictogrammes, échelle, frise), une caméra qui voyage dans une grande scène avec de la
+profondeur, des passages d'une scène à l'autre, des cartes et des cubes en 3D, un téléphone, des particules ; tout dessiné
+par Clap aux couleurs de la chaîne, aucune clé Pixabay ; `"sousTitres": "bas"`. Pour un sujet qui se montre mieux qu'il ne
+se raconte (une échelle, une comparaison, une proportion, un mécanisme en étapes). Chaque chiffre affiché vient des
+`faits`, vérifié dans deux sources. Lis `recettes/styles/motion.md` avant d'en faire une ; briques :
+`moteur/src/formats/motion.tsx` ; exemple : `exemples/styles/motion.tsx`.
 
 **Les styles sans voix** (`echappe`, `course`, `illusion`, `decoupe`, `pixels`) suivent le parcours du SMS « à lire » : aucune voix, rien à payer,
 montage direct. À `nouvelle_video`, les 3 accroches sont 3 propositions (règle, équipes ou défi), sans fait à vérifier, choisies parmi 6 accroches écrites à l'écran et jugées comme les autres (`recettes/accroche.md`, point 4) ;

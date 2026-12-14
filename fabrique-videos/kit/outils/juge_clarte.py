@@ -23,7 +23,7 @@ for f in (sys.stdout, sys.stderr):
     except Exception: pass
 
 # les styles qui racontent une histoire (les mêmes que la règle « vraie personne » d'outils/ecriture.py)
-RACONTES = ('dessin', 'histoire_ecran', 'reel', 'peur', 'dossier', 'bonhommes', 'dessinvie', 'presentateur', 'pov', 'etsi', 'objets', 'lepourquoi')
+RACONTES = ('dessin', 'histoire_ecran', 'reel', 'peur', 'dossier', 'bonhommes', 'dessinvie', 'presentateur', 'pov', 'etsi', 'objets', 'lepourquoi', 'motion')
 DATE = '2026-12-10'
 POINTS = (('qui', 'de qui (ou de quoi) parle l’histoire'),
           ('quoi', 'ce qui s’est passé : ce que cette personne a fait, ou ce qui lui est arrivé'),
@@ -34,7 +34,7 @@ POINTS = (('qui', 'de qui (ou de quoi) parle l’histoire'),
 # 3.18 (essais de la fleuriste, 11 décembre 2026 : « on peut pas donner au client un Clap qui met 8 ans à faire une vidéo ») :
 # une vidéo qui explique (le pourquoi, un objet qui parle de lui) n'est pas une histoire : le juge y cherche la question, la
 # réponse et ses étapes, pas « où et quand »
-EXPLIQUES = ('lepourquoi', 'objets')
+EXPLIQUES = ('lepourquoi', 'objets', 'motion')
 POINTS_EXPLIQUE = (('sujet', 'de quoi (ou de qui) parle la vidéo'),
                    ('question', 'la question, le mystère ou l’étonnement posé au début'),
                    ('reponse', 'la réponse'),
