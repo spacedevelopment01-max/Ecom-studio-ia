@@ -5,7 +5,7 @@
  * les boutiques connectées (Shopify, WooCommerce, PrestaShop) : envoi, mise à jour sans doublon, import des produits
  * existants. Règles et contrôles côté serveur (src/lib/products/).
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Archive, Boxes, Eye, ImagePlus, Plug, Plus, RefreshCw, Download, Trash2, Unplug } from "lucide-react";
 import { api, Badge, Button, Card, Empty, Field, Input, Modal, Select, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
@@ -35,6 +35,15 @@ export default function TabCatalogue() {
   const [connecting, setConnecting] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [report, setReport] = useState<Report | null>(null);
+  // Une étoile-produit du ciel (« …/catalogue?produit=… ») ouvre directement sa fiche, une seule fois.
+  const ouverte = useRef(false);
+  useEffect(() => {
+    if (!data || ouverte.current) return;
+    ouverte.current = true;
+    const voulu = new URLSearchParams(window.location.search).get("produit");
+    const p = voulu ? data.products.find((x) => x.id === voulu) : null;
+    if (p) setEditing(p);
+  }, [data]);
   if (!data) return null;
   if (data.services) return <Card className="p-6"><Empty icon={<Boxes className="size-6" />} title={t("Ce site présente des prestations", "This website presents services")}>{t("Un site de services ne vend pas de produits : les prestations se règlent dans « Activité » et « Rendez-vous ».", "A services website doesn't sell products: services are set in “Business” and “Bookings”.")}</Empty></Card>;
   const patch = async (b: Record<string, unknown>) => { try { await api(`/api/projects/${id}/products`, { method: "PATCH", body: b }); reload(); } catch (e) { toast("bad", (e as Error).message); } };

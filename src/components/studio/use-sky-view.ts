@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
-import { pathThrough, projectPoint, still, type Camera, type Point } from "./constellation-geometry";
+import { pathThrough, projectPoint, still, type Camera, type Geometry, type Point } from "./constellation-geometry";
 import { bindSky } from "./sky-interaction";
 import { home, type Pose } from "./sky-camera";
 
@@ -18,7 +18,7 @@ export function position(at: Point) {
 
 // La projection déplace ensemble les boutons, leurs libellés, les segments et la lumière de SINA.
 // Aucune mise à jour de la conversation ou de l'état React pendant le déplacement de la caméra.
-export function useSkyView(paused: boolean, memory?: RefObject<Pose>, covered = false) {
+export function useSkyView(paused: boolean, memory?: RefObject<Pose>, covered = false, geometry?: Geometry) {
   const local = useRef(home);
   const field = useRef<HTMLDivElement>(null);
   const features = useRef(new Set<Feature>());
@@ -45,7 +45,7 @@ export function useSkyView(paused: boolean, memory?: RefObject<Pose>, covered = 
       controls.refresh();
     }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const controls = bindSky(root, eye, memory ?? local, paused, reduce);
+    const controls = bindSky(root, eye, memory ?? local, paused, reduce, geometry);
     let inView = false,
       hovering = false,
       pointer: Camera | null = null,
@@ -120,7 +120,7 @@ export function useSkyView(paused: boolean, memory?: RefObject<Pose>, covered = 
       document.removeEventListener("visibilitychange", sync);
       reduce.removeEventListener("change", sync);
     };
-  }, [paused, memory, covered]);
+  }, [paused, memory, covered, geometry]);
 
   return {
     field,

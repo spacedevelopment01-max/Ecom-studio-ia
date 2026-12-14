@@ -4,6 +4,12 @@ import { all } from "@/lib/db";
 import { handle, ok } from "@/lib/http";
 import { aiUsage } from "@/lib/ai/access";
 import { pendingSubscriptions, subscriptionOfProject, subscriptionsOf } from "@/lib/project-billing";
+import { formeDuProjet } from "@/lib/ciel/constellations";
+import { derniereEtape } from "@/lib/ciel/ciel-commun";
+import { familleDe } from "@/lib/ciel/familles";
+import { journeyOfProject } from "@/lib/syna-agent/construction";
+import { PHASES, phaseStatus } from "@/lib/syna-agent/journey";
+import { etatDe } from "@/lib/ciel/vue";
 
 export const runtime = "nodejs";
 
@@ -14,7 +20,7 @@ export const runtime = "nodejs";
 export const GET = handle(async () => {
   const user = await requireUser();
   const rows = all<any>(
-    `SELECT p.id, p.name, p.status, p.platform, p.sector, p.brand_json, p.business_type, p.hidden, p.updated_at, p.created_at,
+    `SELECT p.id, p.name, p.status, p.platform, p.sector, p.brand_json, p.business_type, p.hidden, p.ciel_ouvert, p.updated_at, p.created_at,
        (SELECT id FROM assets a WHERE a.project_id = p.id AND a.role IN ('scene','packshot','lifestyle','banner','cutout','original') AND a.deleted_at IS NULL AND a.status != 'rejected' ORDER BY CASE a.role WHEN 'scene' THEN 0 WHEN 'packshot' THEN 1 WHEN 'lifestyle' THEN 2 WHEN 'banner' THEN 3 WHEN 'cutout' THEN 4 ELSE 5 END, a.created_at DESC LIMIT 1) AS cover
      FROM projects p WHERE p.user_id = ? AND p.archived = 0 ORDER BY p.updated_at DESC`,
     user.id,
@@ -37,6 +43,8 @@ export const GET = handle(async () => {
       logo: b.logo?.chosen ? `/api/projects/${r.id}/brand/logo` : null,
       subscription: sub ? { id: sub.user_id, plan: sub.plan ?? "creer", status: sub.status, billing: sub.billing, priceCents: sub.price_cents, periodEnd: sub.current_period_end, cancelAtPeriodEnd: !!sub.cancel_at_period_end } : null,
       ai: sub ? aiUsage(user.id, r.id) : null,
+      // Sa constellation dans le ciel de l'accueil : sa forme, l'état de ses neuf étoiles, s'il est ouvert ou endormi.
+      ciel: ((j) => ({ forme: formeDuProjet(r.id), etats: PHASES.map((ph) => (j ? etatDe(phaseStatus(j, ph)) : "avenir")), famille: familleDe(r.sector), ouvert: !!r.ciel_ouvert, endormi: r.status === "paused", dernier: derniereEtape(r.id) }))(journeyOfProject(r.id)),
     };
   };
   return ok({

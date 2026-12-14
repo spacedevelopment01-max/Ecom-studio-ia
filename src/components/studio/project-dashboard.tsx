@@ -11,12 +11,12 @@ import { Check } from "lucide-react";
 import { cx } from "../ui";
 import { useT } from "../i18n";
 import { DOMAINS, DOMAIN_LABELS, domainOf, type Domain } from "@/lib/syna-agent/memory-domains";
-import { ProjectConstellation } from "./project-constellation";
+import { ProjectConstellation, type VieVue } from "./project-constellation";
 import { stepLabel } from "./journey-labels";
 import type { DashboardData, DashboardStep } from "@/lib/syna-agent/dashboard";
 import type { SuiviVue } from "@/lib/syna-agent/rendez-vous";
 
-export function ProjectDashboard({ data, suivi = null }: { data: DashboardData; suivi?: SuiviVue | null }) {
+export function ProjectDashboard({ data, suivi = null, vie = null }: { data: DashboardData; suivi?: SuiviVue | null; vie?: VieVue | null }) {
   const t = useT(), router = useRouter();
   // En direct : la page se relit seule pendant la construction (et à la fin de chaque réponse de SINA, par le fil).
   useEffect(() => {
@@ -28,7 +28,7 @@ export function ProjectDashboard({ data, suivi = null }: { data: DashboardData; 
   const done = data.steps.filter((s) => s.status === "done").length;
   return (
     <div className="mx-auto w-full max-w-[1440px]" data-dashboard data-building={data.building ? "1" : "0"}>
-      <ProjectConstellation key={data.projectId} data={data} />
+      <ProjectConstellation key={data.projectId} data={data} vie={vie} journeePrete={!!suivi && !suivi.journee.vide} />
       <div className="mx-auto mt-6 w-full max-w-3xl">
       <header>
         <p className="flex items-center gap-2 text-sm text-muted">

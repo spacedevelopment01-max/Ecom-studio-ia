@@ -24,6 +24,7 @@ import { loadThemeRights } from "@/lib/theme/theme-rights-store";
 import { paymentsLive } from "@/lib/payments";
 import { currentUser } from "@/lib/auth";
 import { SECTORS } from "@/lib/project-types";
+import { CielOuverture } from "@/components/home/ciel-ouverture";
 
 export const dynamic = "force-dynamic";
 
@@ -307,8 +308,10 @@ export default async function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(lang, faq) }} />
 
       <main id="contenu">
+        {/* ───────────── Le ciel en ouverture : un projet naît, puis « votre future constellation » née d'une phrase ───────────── */}
+        <CielOuverture lang={lang} cta={cta} connecte={!!user} />
         {/* ───────────── Hero : la vidéo d'entrée (fichier d'origine) dans la fenêtre du studio ───────────── */}
-        <section className="relative isolate -mt-16 pt-16 sm:-mt-[72px] sm:pt-[72px]">
+        <section className="relative isolate">
           <div className="hp-aura absolute inset-0 -z-10" aria-hidden />
           <div className="hp-grid absolute inset-0 -z-10" aria-hidden />
           <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-6 sm:gap-12 sm:px-6 sm:pb-24 sm:pt-16 lg:grid-cols-12 lg:gap-10 lg:pt-20">

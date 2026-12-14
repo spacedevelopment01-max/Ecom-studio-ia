@@ -1,7 +1,8 @@
-import { arms } from "./constellation-geometry";
+import { defaultGeometry, type Geometry } from "./constellation-geometry";
 
 export type XY = { x: number; y: number };
-export type Frame = { width: number; height: number };
+/** Le cadre de la carte, et la carte de la constellation qu'il montre. */
+export type Frame = { width: number; height: number; geometry?: Geometry };
 export type Pose = XY & { zoom: number; angle: number };
 export const home: Pose = { x: 0, y: 0, zoom: 1, angle: 0 };
 export const minZoom = 0.65,
@@ -17,11 +18,11 @@ export function rotate(p: XY, angle: number, k = 1): XY {
 
 // Garder les neuf étoiles principales dans le cadre pendant un tour à 100 %.
 // Les calculs se font en pixels pour éviter de déformer le ciel sur les écrans étroits.
-export function fit(angle: number, { width, height }: Frame) {
+export function fit(angle: number, { width, height, geometry = defaultGeometry }: Frame) {
   let factor = 1;
   for (const {
     at: [x, y],
-  } of Object.values(arms)) {
+  } of Object.values(geometry.arms)) {
     const p = rotate({ x: (x / 1000 - 0.5) * width, y: (y / 1000 - 0.5) * height }, angle);
     factor = Math.min(factor, (0.456 * width) / Math.max(1, Math.abs(p.x)), (0.456 * height) / Math.max(1, Math.abs(p.y)));
   }

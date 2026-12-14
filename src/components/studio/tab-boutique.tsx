@@ -197,6 +197,8 @@ export default function TabBoutique() {
     // Lien « Retrouver cette demande dans le studio » des e-mails de demande (#232) : ouvre la demande.
     const demande = q.get("demande");
     if (demande && /^[\w-]{1,40}$/.test(demande)) { setFocusRequest(demande); setPublishOpen(true); }
+    // L'étoile « Les demandes » du ciel : ouvre les demandes reçues.
+    else if (q.has("demandes")) setPublishOpen(true);
   }, []);
   const [viewVersion, setViewVersion] = useState<string | null>(null);
   const iframe = useRef<HTMLIFrameElement>(null);

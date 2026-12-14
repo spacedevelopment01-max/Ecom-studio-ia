@@ -137,7 +137,8 @@ export function defaultBranch(list: Branch[], data: DashboardData) {
 export function branchLabel(branch: Branch, t: (fr: string, en: string) => string) {
   const { step, state } = branch;
   if (state === "later") {
-    if (step.status === "skipped") return t("Passé", "Skipped");
+    // Une étape que le client a choisi de passer (les angles, par exemple) est sans objet, jamais « en retard ».
+    if (step.status === "skipped") return t("Sans objet", "Not needed");
     if (!step.ready) return t("Indisponible", "Unavailable");
   }
   if (state === "active" && step.status !== "doing") return t("Contenu présent", "Content available");

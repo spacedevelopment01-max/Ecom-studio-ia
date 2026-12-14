@@ -6,6 +6,8 @@ type Arm = {
   at: Point;
   satellites: readonly (readonly Point[])[];
 };
+/** La carte d'une constellation : son cœur et ses neuf bras. Chaque projet a la sienne (src/lib/ciel/geometrie.ts). */
+export type Geometry = { core: Point; arms: Record<number, Arm> };
 
 export const core: Point = [500, 500, 0.06];
 export const arms: Record<number, Arm> = {
@@ -94,10 +96,13 @@ export const arms: Record<number, Arm> = {
   },
 };
 
+/** La carte de départ, quand un projet n'a pas encore la sienne. */
+export const defaultGeometry: Geometry = { core, arms };
+
 // Une création fait apparaître une étoile. Chaque ramification part de son
 // étape et conserve ses positions quand le projet grandit.
-export function satellitePaths(n: number, size: number) {
-  const { at, satellites } = arms[n];
+export function satellitePaths(n: number, size: number, g: Geometry = defaultGeometry) {
+  const { at, satellites } = g.arms[n];
   const paths: Point[][] = [];
   for (const group of satellites) {
     if (size <= 0) break;
@@ -132,17 +137,17 @@ export function pathThrough(points: readonly Point[], view: Camera) {
   );
 }
 
-export function routeTo(n: number): Point[] {
-  return arms[n] ? [core, arms[n].at] : [core];
+export function routeTo(n: number, g: Geometry = defaultGeometry): Point[] {
+  return g.arms[n] ? [g.core, g.arms[n].at] : [g.core];
 }
 
 // SINA revient par le centre pour changer d’étape, sans visiter une autre étoile.
-export function routeBetween(from: number, to: number): Point[] {
-  const start = arms[from]?.at ?? core,
-    end = arms[to]?.at ?? core;
+export function routeBetween(from: number, to: number, g: Geometry = defaultGeometry): Point[] {
+  const start = g.arms[from]?.at ?? g.core,
+    end = g.arms[to]?.at ?? g.core;
   if (start === end) return [start];
-  if (start === core || end === core) return [start, end];
-  return [start, core, end];
+  if (start === g.core || end === g.core) return [start, end];
+  return [start, g.core, end];
 }
 
 // Une durée proportionnelle à la distance parcourue, bornée pour les trajets extrêmes.

@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import type { Camera } from "./constellation-geometry";
+import type { Camera, Geometry } from "./constellation-geometry";
 import {
   changeView,
   clamp,
@@ -26,6 +26,7 @@ export function bindSky(
   memory: RefObject<Pose>,
   paused: boolean,
   reduced: MediaQueryList,
+  geometry?: Geometry,
 ) {
   const toolbar = field.parentElement!.querySelector<HTMLElement>(".cs-controls")!;
   const readout = toolbar.querySelector("output")!;
@@ -33,7 +34,7 @@ export function bindSky(
   const auto = action("orbit"),
     plus = action("in"),
     minus = action("out");
-  const frame = { width: field.clientWidth, height: field.clientHeight };
+  const frame = { width: field.clientWidth, height: field.clientHeight, geometry };
   const restore = () => ({ ...memory.current, x: memory.current.x * frame.width, y: memory.current.y * frame.height });
   let pose = restore(),
     visible = false,
@@ -46,13 +47,15 @@ export function bindSky(
     moved = false,
     pan = false,
     lastTap: { at: number; position: XY } | null = null;
-  const labels = skyLabels(field, () => paint(false));
+  const labels = skyLabels(field, () => paint(false), geometry);
   function paint(save = true) {
     if (!frame.width || !frame.height) return;
     const { zoom, angle, x, y } = pose;
     const changed = zoom !== 1 || angle !== 0 || x !== 0 || y !== 0;
     field.toggleAttribute("data-camera", changed);
     field.toggleAttribute("data-zoomed", zoom > 1);
+    // De très près, on entre dans l'étoile : sa partie du projet apparaît dedans.
+    field.toggleAttribute("data-deep", zoom >= 1.9);
     const scale = zoom * fit(angle, frame);
     if (save) memory.current = { ...pose, x: x / frame.width, y: y / frame.height };
     field.style.setProperty("--sky-x", x + "px");
@@ -63,14 +66,16 @@ export function bindSky(
     field.style.setProperty("--light-size", String(Math.pow(zoom, 0.32)));
     // Les impulsions suivent la longueur SVG. Seule leur épaisseur est compensée en pixels d’écran.
     field.style.setProperty("--beam-unit", 1000 / (Math.sqrt(frame.width * frame.height) * scale) + "px");
-    if (changed) labels.place(pose, scale, frame, eye.current);
+    // Les noms sont placés par le calcul même au repos : chaque constellation a sa forme, ils ne se recouvrent pas.
+    labels.place(pose, scale, frame, eye.current);
+    field.setAttribute("data-placed", "");
     const value = Math.round(zoom * 100) + " %";
     if (readout.textContent !== value) readout.textContent = value;
     plus.disabled = zoom >= maxZoom;
     minus.disabled = zoom <= minZoom;
   }
   function refresh() {
-    if (field.hasAttribute("data-camera")) labels.place(pose, pose.zoom * fit(pose.angle, frame), frame, eye.current);
+    labels.place(pose, pose.zoom * fit(pose.angle, frame), frame, eye.current);
   }
   function tick(now: number) {
     raf = 0;

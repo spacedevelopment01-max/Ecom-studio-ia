@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Maximize2, X, Pause, Play, Info, ChevronDown, Radio } from "lucide-react";
 import type { DashboardData } from "@/lib/syna-agent/dashboard";
@@ -10,13 +10,27 @@ import { useOptionalProject } from "./project-context";
 import { useAgentPanel } from "./agent-ui-context";
 import { branches, liveBranches, defaultBranch, signals } from "./constellation-state";
 import { ConstellationDetail } from "./constellation-detail";
-import { ConstellationSky, short } from "./constellation-sky";
+import { ConstellationSky, short, type SkyLife } from "./constellation-sky";
 import { home } from "./sky-camera";
+import { defaultGeometry } from "./constellation-geometry";
+import { CielFond } from "./ciel/ciel-fond";
+import { CielOutils, CLE_VENTE } from "./ciel/ciel-outils";
+import { useAmbiance } from "./ciel/ambiance";
+import { chanter, sonActif } from "./ciel/son";
+import { geometrieDe, placesAutour, placesDeCroissance } from "@/lib/ciel/geometrie";
+import { filmDeLaNaissance, DUREE_NAISSANCE } from "@/lib/ciel/naissance";
+import { nouveauteAMontrer } from "@/lib/ciel/nouveautes";
+import { soleilDe } from "@/lib/ciel/vue";
+import type { VieDuProjet } from "@/lib/ciel/vie";
 import "./project-constellation.css";
 
-type Props = { data: DashboardData };
+/** La vie du projet telle que la page la passe : lue sur le serveur, plus l'éclat et l'anniversaire calculés. */
+export type VieVue = VieDuProjet & { eclat: number; annees: number; anniversaireCetteSemaine: boolean; prochainAnniversaire: number };
+type Props = { data: DashboardData; vie?: VieVue | null; journeePrete?: boolean };
 
-export function ProjectConstellation({ data }: Props) {
+const SEPT_JOURS = 7 * 86_400_000;
+
+export function ProjectConstellation({ data, vie = null, journeePrete = false }: Props) {
   const router = useRouter(),
     t = useT(),
     id = useId();
@@ -61,6 +75,78 @@ export function ProjectConstellation({ data }: Props) {
       document.body.style.overflow = before;
     };
   }, [expanded]);
+  // ——— Le ciel du projet : sa forme à lui, ses produits, sa croissance, ses demandes, son éclat, sa naissance ———
+  const geometry = useMemo(() => (vie ? geometrieDe(vie.forme, data.projectId) : defaultGeometry), [vie, data.projectId]);
+  const [rejoue, setRejoue] = useState<number | null>(null);
+  const [feteVente, setFeteVente] = useState(false);
+  const [son, setSon] = useState(false);
+  const [nouveaute, setNouveaute] = useState<{ fr: string; en: string } | null>(null);
+  const [vusDemandes, setVusDemandes] = useState<number | null>(null);
+  useEffect(() => {
+    try { setVusDemandes(Number(localStorage.getItem("ecs-ciel-demandes:" + data.projectId)) || 0); } catch { setVusDemandes(0); }
+    try { setFeteVente(localStorage.getItem(CLE_VENTE + ":" + data.projectId) === "1"); } catch {}
+    try {
+      const vues = JSON.parse(localStorage.getItem("ecs-ciel-nouveautes") ?? "[]") as string[];
+      const n = nouveauteAMontrer(Array.isArray(vues) ? vues : []);
+      if (n) { setNouveaute(n); localStorage.setItem("ecs-ciel-nouveautes", JSON.stringify([...vues, n.id])); }
+    } catch {}
+  }, [data.projectId]);
+  const film = useMemo(() => (vie ? filmDeLaNaissance(vie.naissance, vie.creeLe) : null), [vie]);
+  // Le film dure une trentaine de secondes, puis le ciel revient comme il était.
+  useEffect(() => {
+    if (rejoue === null) return;
+    const h = setTimeout(() => setRejoue(null), DUREE_NAISSANCE * 1000);
+    return () => clearTimeout(h);
+  }, [rejoue]);
+  const [maintenant, setMaintenant] = useState<number | null>(null);
+  useEffect(() => setMaintenant(Date.now()), []);
+  // L'aurore : la semaine de la mise en ligne, la semaine de la première vente (si le client veut la fêter), et pendant
+  // le film, au moment où le site a été mis en ligne.
+  const [auroreFilm, setAuroreFilm] = useState(false);
+  useEffect(() => {
+    setAuroreFilm(false);
+    const at = film?.[5];
+    if (rejoue === null || at == null) return;
+    const h1 = setTimeout(() => setAuroreFilm(true), at * 1000), h2 = setTimeout(() => setAuroreFilm(false), (at + 7) * 1000);
+    return () => { clearTimeout(h1); clearTimeout(h2); };
+  }, [rejoue, film]);
+  const recent = (d: number | null | undefined) => !!d && maintenant !== null && maintenant - d >= 0 && maintenant - d < SEPT_JOURS;
+  const venteRecente = !!vie?.premiereVente && maintenant !== null && recent(Date.parse(vie.premiereVente + "T12:00:00Z"));
+  const ambiance = useAmbiance({ journeePrete, aurore: auroreFilm || (rejoue === null && (recent(vie?.enLigneLe) || (feteVente && venteRecente))) });
+  const life: SkyLife | undefined = useMemo(() => {
+    if (!vie) return undefined;
+    const prods = placesAutour(geometry, 4, vie.produits.map((x) => x.id));
+    const demandes = vie.demandes ? placesAutour(geometry, 9, ["demandes"], 1, prods.map((x) => x.at))[0] : undefined;
+    // Les demandes arrivées depuis la dernière visite (lu après l'affichage : le serveur ne connaît pas cette mémoire).
+    const fresh = vusDemandes === null || !vie.demandes ? 0 : vie.demandes.recentes.filter((d) => d > vusDemandes).length;
+    const nom = (id: string) => vie.produits.find((x) => x.id === id)?.nom ?? "";
+    const inside: Record<number, ReactNode> = {};
+    data.steps.forEach((st) => {
+      const label = t(st.fr, st.en);
+      let corps: ReactNode = <small>{st.status === "skipped" ? t("Sans objet : tu as choisi de t'en passer.", "Not needed: you chose to skip it.") : t(st.promise.fr, st.promise.en)}</small>;
+      if (st.n === 1 && data.fiche.length) corps = <small>{t(`${data.fiche.length} réponses dans ta fiche`, `${data.fiche.length} answers in your file`)}</small>;
+      if (st.n === 2 && data.brand) corps = <>{data.brand.logo && <img src={data.brand.logo} alt="" />}<small>{data.brand.name}</small><span className="cs-inside-couleurs">{data.brand.colors.slice(0, 5).map((c, i) => <i key={i} style={{ background: c }} />)}</span></>;
+      if (st.n === 3 && data.angle) corps = <small>{data.angle.title}</small>;
+      if (st.n === 4 && vie.produits.length) corps = <small>{vie.produits.slice(0, 3).map((x) => x.nom).join(" · ")}{vie.produitsTotal > 3 ? " …" : ""}</small>;
+      inside[st.n] = <><b>{label}</b>{corps}</>;
+    });
+    return {
+      products: prods.map((x) => ({ id: x.id, name: nom(x.id), at: x.at, href: `/studio/${data.projectId}/catalogue?produit=${encodeURIComponent(x.id)}` })),
+      growth: placesDeCroissance(data.projectId, vie.croissance).map((g) => ({ month: g.mois, x: g.x, y: g.y, s: g.s })),
+      rings: vie.annees,
+      ringGlow: vie.anniversaireCetteSemaine,
+      glow: vie.eclat,
+      requests: vie.demandes && demandes ? { at: demandes.at, unread: vie.demandes.nonLues, fresh, href: `/studio/${data.projectId}/boutique?demandes` } : null,
+      replay: rejoue !== null && film ? film : null,
+      inside,
+    };
+  }, [vie, geometry, data, rejoue, film, t, vusDemandes]);
+  // Les demandes vues : les étoiles filantes ne repassent pas à la prochaine visite.
+  useEffect(() => {
+    if (!vie?.demandes?.recentes.length) return;
+    const h = setTimeout(() => { try { localStorage.setItem("ecs-ciel-demandes:" + data.projectId, String(Math.max(...vie.demandes!.recentes))); } catch {} }, 6000);
+    return () => clearTimeout(h);
+  }, [vie, data.projectId]);
   const nodes = branches(data);
   if (!nodes.length) return null;
   const priority = defaultBranch(nodes, data);
@@ -68,6 +154,8 @@ export function ProjectConstellation({ data }: Props) {
   function select(phase: number | null) {
     toggle(false);
     pick(phase);
+    // Le ciel qui chante : une note douce pour chaque étoile, si le client a allumé le son.
+    if (phase && sonActif()) chanter(data.projectId, phase);
   }
   const close = () => {
     dialog.current?.close();
@@ -131,7 +219,8 @@ export function ProjectConstellation({ data }: Props) {
           }
         }}
       >
-        <div className="cs-panorama">
+        <div className="cs-panorama" data-heure={ambiance.heure}>
+          <CielFond className="cs-ciel" ambiance={ambiance} />
           <div className="cs-title">
             <h2>{t("Ton projet", "Your project")}</h2>
             <div className="cs-tools">
@@ -187,7 +276,14 @@ export function ProjectConstellation({ data }: Props) {
             description={id + suffix}
             select={select}
             reset={() => select(null)}
+            geometry={geometry}
+            vie={life}
           />
+          {nouveaute && !big && (
+            <button type="button" className="cs-nouveaute" onClick={() => setNouveaute(null)} aria-label={t("Nouveauté du Studio : ", "New in the Studio: ") + t(nouveaute.fr, nouveaute.en)}>
+              <i aria-hidden />{t(nouveaute.fr, nouveaute.en)}
+            </button>
+          )}
           <div className="cs-bottom">
             {working ? (
               <button
@@ -278,6 +374,25 @@ export function ProjectConstellation({ data }: Props) {
           </>
         )}
       </dialog>
+      {vie && (
+        <CielOutils
+          projectId={data.projectId}
+          dessin={{ nom: data.name, geometrie: geometry, couleurs: soleilDe(data.brand?.colors), faites: data.steps.filter((x) => x.status === "done").map((x) => x.n), signature: "E-COM STUDIO IA" }}
+          moments={ambiance.moments}
+          peutRejouer={!!film?.some((x) => x !== null)}
+          rejoue={rejoue !== null}
+          onRejouer={() => setRejoue(rejoue === null ? Date.now() : null)}
+          ouvert={vie.ouvert}
+          annees={vie.annees}
+          prochain={vie.prochainAnniversaire}
+          creeLe={vie.creeLe}
+          premiereVente={vie.premiereVente}
+          feteVente={feteVente}
+          onFeteVente={(oui) => { setFeteVente(oui); try { localStorage.setItem(CLE_VENTE + ":" + data.projectId, oui ? "1" : "0"); } catch {} }}
+          son={son}
+          onSon={setSon}
+        />
+      )}
       <div className="mx-auto w-full max-w-3xl">
         <CompanyPanel key={selected.step.n} phase={selected.step.n} data={data} />
       </div>

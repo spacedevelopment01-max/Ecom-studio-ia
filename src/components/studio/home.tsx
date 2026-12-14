@@ -13,8 +13,12 @@ import { ProjectSubscriptionDialog, SUB_STATUS } from "./project-subscription";
 import { isPlatform, platformInfo } from "./platform-picker";
 import { DeleteProjectButton } from "./delete-project";
 import { SynaThread } from "./syna-thread";
+import { CielAccueil, type ProjetDuCiel } from "./ciel/ciel-accueil";
+import type { Forme } from "@/lib/ciel/forme";
+import type { EtatEtoile } from "@/lib/ciel/vue";
+import type { Famille } from "@/lib/ciel/familles";
 
-type ProjectCard = { id: string; name: string; status: string; sector: string | null; platform: string; business: BusinessType; updatedAt: number; cover: string | null; palette: Record<string, string> | null; brand: string | null; logo: string | null; subscription: { id: string; plan: PlanId; status: string; billing: Billing | null; periodEnd: number | null; cancelAtPeriodEnd: boolean } | null; ai: { plan: { used: number }; credits: { used: number } | null; paused: boolean } | null };
+type ProjectCard = { id: string; name: string; status: string; sector: string | null; platform: string; business: BusinessType; updatedAt: number; cover: string | null; palette: Record<string, string> | null; brand: string | null; logo: string | null; subscription: { id: string; plan: PlanId; status: string; billing: Billing | null; periodEnd: number | null; cancelAtPeriodEnd: boolean } | null; ai: { plan: { used: number }; credits: { used: number } | null; paused: boolean } | null; ciel?: { forme: Forme; etats: EtatEtoile[]; famille: Famille; ouvert?: boolean; endormi?: boolean; dernier?: number } };
 
 const STATUS: Record<string, { label: string; labelEn: string; tone: any }> = {
   queued: { label: "En file", labelEn: "Queued", tone: "neutral" },
@@ -69,6 +73,8 @@ export function StudioHome({agentEnabled=false}:{agentEnabled?:boolean}) {
   const firstLoad = !data && !error;
   const freeSub = pending.find((s) => s.id === useSub) ?? pending[0] ?? null;
   const discovery = !!data && data.subscriptions === 0 && projects.length === 0;
+  // Le ciel de l'accueil : mes constellations autour de « Nouveau projet », et toute la voie lactée.
+  const constellations: ProjetDuCiel[] = projects.filter((p) => p.ciel).map((p) => ({ id: p.id, nom: p.brand ?? p.name, palette: Object.values(p.palette ?? {}).filter((c): c is string => typeof c === "string"), forme: p.ciel!.forme, etats: p.ciel!.etats, famille: p.ciel!.famille, ouvert: p.ciel!.ouvert, endormi: p.ciel!.endormi, dernier: p.ciel!.dernier }));
   const showNew = creating || (!!data && projects.length === 0 && pending.length > 0);
   const startNew = () => {
     setCreating(true);
@@ -100,7 +106,16 @@ export function StudioHome({agentEnabled=false}:{agentEnabled?:boolean}) {
         </div>
       </header>
       <QuotaBanner billing={billing} />
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      {/* L'accueil s'ouvre sur le ciel ; la page classique (mes projets, abonnements) reste juste en dessous. */}
+      {!!data && !creating && (
+        <div className="relative" data-accueil-ciel>
+          <CielAccueil projets={constellations} onNouveau={startNew} />
+          {projects.length + hidden.length > 0 && (
+            <a href="#mes-projets" className="absolute right-4 top-4 z-[5] inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-[#10183a]/80 px-4 text-sm font-medium text-white backdrop-blur hover:border-white/50">{t("Liste de mes projets", "List of my projects")}</a>
+          )}
+        </div>
+      )}
+      <main id="mes-projets" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-10 sm:px-6">
         {firstLoad && !creating ? (
           <div aria-busy="true" aria-label={t("Chargement de vos projets", "Loading your projects")}>
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">

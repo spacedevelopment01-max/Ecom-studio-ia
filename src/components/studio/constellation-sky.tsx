@@ -1,10 +1,10 @@
 "use client";
-import { useId, useState, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
+import { useId, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Check, Lightbulb, TriangleAlert, Plus, Minus, RotateCcw, RotateCw, LocateFixed, Orbit } from "lucide-react";
 import { useT } from "../i18n";
 import type { DashboardData } from "@/lib/syna-agent/dashboard";
 import { branchLabel, type Branch, type Work } from "./constellation-state";
-import { arms, core, pathThrough, routeBetween, routeTo, satellitePaths, still, travelTime } from "./constellation-geometry";
+import { defaultGeometry, pathThrough, routeBetween, routeTo, satellitePaths, still, travelTime, type Geometry, type Point } from "./constellation-geometry";
 import type { Pose } from "./sky-camera";
 import { position, useSkyView } from "./use-sky-view";
 
@@ -30,6 +30,24 @@ type Props = {
   select: (phase: number) => void;
   reset: () => void;
   description: string;
+  /** La carte de ce projet (sa forme à lui). */
+  geometry?: Geometry;
+  /** Ce qui vit autour de la constellation : produits, croissance, anneaux, demandes, éclat, naissance rejouée. */
+  vie?: SkyLife;
+};
+
+/** Les éléments vivants posés sur la carte, tous tirés de vraies données (src/lib/ciel/vie.ts). */
+export type SkyLife = {
+  products: { id: string; name: string; at: Point; href: string }[];
+  growth: { month: string; x: number; y: number; s: number }[];
+  rings: number;
+  ringGlow: boolean;
+  glow: number;
+  requests: { at: Point; unread: number; fresh: number; href: string } | null;
+  /** Naissance rejouée : le délai d'apparition de chaque étape (en secondes), null si elle n'est pas encore finie. */
+  replay: (number | null)[] | null;
+  /** L'intérieur de l'étoile choisie, vu de près. */
+  inside: Record<number, ReactNode>;
 };
 
 function Star() {
@@ -38,14 +56,14 @@ function Star() {
 
 // La lumière se déplace quand le travail change d’étape. Une sélection, une
 // nouvelle progression ou un rafraîchissement du projet ne rejouent pas le trajet.
-function Flight({ phase, line }: { phase: number; line: ReturnType<typeof useSkyView>["line"] }) {
+function Flight({ phase, line, geometry }: { phase: number; line: ReturnType<typeof useSkyView>["line"]; geometry: Geometry }) {
   const [trip, setTrip] = useState({ from: 0, to: phase });
   if (phase !== trip.to) {
     setTrip({ from: trip.to, to: phase });
     return null;
   }
   if (!phase) return null;
-  const path = routeBetween(trip.from, phase);
+  const path = routeBetween(trip.from, phase, geometry);
   return (
     <g
       key={phase}
@@ -105,7 +123,10 @@ export function ConstellationSky({
   select,
   reset,
   description,
+  geometry = defaultGeometry,
+  vie,
 }: Props) {
+  const { arms, core } = geometry;
   const t = useT();
   const palette = data.brand?.colors.filter((c) => /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(c));
   const color =
@@ -118,11 +139,11 @@ export function ConstellationSky({
     }) ??
     palette?.[0] ??
     "#3899ff";
-  const { field, line } = useSkyView(paused, camera, covered);
+  const { field, line } = useSkyView(paused, camera, covered, geometry);
   const id = useId();
   const lead = work[0]?.phase ?? 0;
-  const route = routeTo(selected);
-  const stars = nodes.map((node) => ({ ...node, twigs: satellitePaths(node.step.n, node.size) }));
+  const route = routeTo(selected, geometry);
+  const stars = nodes.map((node) => ({ ...node, twigs: satellitePaths(node.step.n, node.size, geometry) }));
   const lit = nodes.find((b) => b.step.n === selected)?.state ?? "active";
   const resetTitle = t("Recentrer la vue à 100 %", "Reset view to 100%");
   const actions = [
@@ -140,6 +161,7 @@ export function ConstellationSky({
         tabIndex={0}
         aria-keyshortcuts="+ - 0 Shift+ArrowLeft Shift+ArrowRight"
         className="cs-field"
+        data-rejoue={vie?.replay ? "" : undefined}
         role="group"
         onKeyDown={navigate}
         aria-label={t("Les neuf étapes de ton projet", "Your nine project steps")}
@@ -150,7 +172,7 @@ export function ConstellationSky({
           <div className="cs-world">
             <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" fill="none" aria-hidden>
               {stars.map(({ step, state, twigs }) => {
-                const path = routeTo(step.n);
+                const path = routeTo(step.n, geometry);
                 const [origin, at] = path;
                 const gradient = id + "-" + step.n;
                 return (
@@ -183,7 +205,7 @@ export function ConstellationSky({
                 <path ref={line(route)} d={pathThrough(route, still)} className="cs-trace" pathLength={100} />
               </g>
               {work.map(({ phase }) => {
-                const path = routeTo(phase);
+                const path = routeTo(phase, geometry);
                 return (
                   <g
                     key={"live-" + phase}
@@ -203,8 +225,38 @@ export function ConstellationSky({
                   </g>
                 );
               })}
-              <Flight phase={lead} line={line} />
+              <Flight phase={lead} line={line} geometry={geometry} />
+              {/* L'anneau d'anniversaire : un anneau de lumière par année pleine du projet. */}
+              {Array.from({ length: vie?.rings ?? 0 }, (_, i) => (
+                <ellipse key={"ring" + i} className="cs-ring" data-glow={vie?.ringGlow || undefined} cx={core[0]} cy={core[1]} rx={78 + i * 26} ry={70 + i * 24} />
+              ))}
             </svg>
+            {/* La croissance : chaque mois de vrai travail a ajouté ses petites étoiles. */}
+            {vie?.growth.map((g, i) => (
+              <i key={"g" + i} aria-hidden className="cs-growth" title={g.month} style={{ ...position([g.x, g.y, -0.3]), "--g": g.s } as CSSProperties} />
+            ))}
+            {/* Les produits, en étoiles autour de « L'activité » : un clic ouvre la fiche. */}
+            {vie?.products.map((p) => (
+              <a key={p.id} className="cs-product" href={p.href} style={position(p.at)} aria-label={t("Ouvrir la fiche : ", "Open the product: ") + p.name}>
+                <i aria-hidden />
+                <span className="cs-product-name">{p.name}</span>
+              </a>
+            ))}
+            {/* La boîte des demandes : une étoile à part ; les nouvelles arrivent en étoiles filantes. */}
+            {vie?.requests && (
+              <a className="cs-requests" href={vie.requests.href} style={position(vie.requests.at)} data-unread={vie.requests.unread || undefined} aria-label={t(`Les demandes : ${vie.requests.unread} à lire`, `Requests: ${vie.requests.unread} to read`)}>
+                <i aria-hidden />
+                {vie.requests.unread > 0 && <span className="cs-badge" aria-hidden>{vie.requests.unread}</span>}
+                <span className="cs-product-name">{t("Les demandes", "Requests")}{vie.requests.unread ? ` · ${vie.requests.unread}` : ""}</span>
+                {Array.from({ length: Math.min(3, vie.requests.fresh) }, (_, k) => <b key={k} aria-hidden className="cs-shooting" style={{ animationDelay: k * 0.9 + "s" } as CSSProperties} />)}
+              </a>
+            )}
+            {/* De près, on entre dans l'étoile choisie : sa partie du projet apparaît dedans. */}
+            {vie?.inside[selected] && (
+              <button type="button" className="cs-inside" style={position(arms[selected].at)} onClick={() => select(selected)} aria-label={t("Voir le détail", "See the details")}>
+                <span>{vie.inside[selected]}</span>
+              </button>
+            )}
             {stars.map((node) => {
               const { step: s, state, size } = node,
                 active = s.n === selected,
@@ -215,7 +267,7 @@ export function ConstellationSky({
               const distance = 1 / (1 - at[2]);
               const diameter = (state === "later" ? 20 : 28 + Math.min(4, size) * 1.8) * distance;
               return (
-                <div className="cs-branch" data-tone={state} key={s.n}>
+                <div className="cs-branch" data-tone={state} key={s.n} style={vie?.replay ? ({ "--naitre": (vie.replay[s.n - 1] ?? 30) + "s" } as CSSProperties) : undefined} data-unborn={vie?.replay && vie.replay[s.n - 1] === null ? "" : undefined}>
                   {node.twigs
                     .flatMap((path) => path.slice(1))
                     .map((p, k) => (
@@ -273,7 +325,7 @@ export function ConstellationSky({
                   ? t("Suivre SINA", "Follow SINA")
                   : t("Recentrer sur la priorité de ", "Return to the priority for ") + data.name
               }
-              style={{ ...position(core), "--brand": color } as CSSProperties}
+              style={{ ...position(core), "--brand": color, "--glow": vie?.glow ?? 1 } as CSSProperties}
               onClick={reset}
             >
               <Star />

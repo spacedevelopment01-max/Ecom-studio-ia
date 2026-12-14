@@ -1,4 +1,4 @@
-import { arms, core, projectPoint, type Camera } from "./constellation-geometry";
+import { defaultGeometry, projectPoint, type Camera, type Geometry } from "./constellation-geometry";
 import { clamp, projectSky, type Frame, type Pose } from "./sky-camera";
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -7,7 +7,7 @@ const overlaps = (a: Box, b: Box) =>
 
 // En vue libre, placer les noms en coordonnées écran. On conserve une position
 // tant qu’elle reste libre, puis on essaie les autres côtés de l’étoile.
-export function skyLabels(field: HTMLElement, refresh: () => void) {
+export function skyLabels(field: HTMLElement, refresh: () => void, { arms, core }: Geometry = defaultGeometry) {
   const labels = Array.from(field.querySelectorAll<HTMLButtonElement>(".cs-star,.cs-heart"), (button) => ({
     button,
     name: button.querySelector<HTMLElement>(".cs-name,.cs-project")!,
@@ -77,6 +77,15 @@ export function skyLabels(field: HTMLElement, refresh: () => void) {
         }
         if (!chosen && priority)
           chosen = { x: clamp(x - w / 2, 2, width - w - 2), y: y + d + h < height ? y + d : y - d - h, w, h };
+        // Le nom et l'état d'une étoile restent toujours écrits : sans place libre, la place qui recouvre le moins.
+        if (!chosen) {
+          let best = Infinity;
+          for (const [i, [dx, dy]] of candidates.entries()) {
+            const option = { x: clamp(x + dx, 2, width - w - 2), y: clamp(y + dy, 1, height - h - 1), w, h };
+            const gene = blocks.reduce((s, b) => s + Math.max(0, Math.min(b.x + b.w, option.x + w) - Math.max(b.x, option.x)) * Math.max(0, Math.min(b.y + b.h, option.y + h) - Math.max(b.y, option.y)), 0);
+            if (gene < best) { best = gene; chosen = option; l.side = i; }
+          }
+        }
       }
       l.name.toggleAttribute("data-crowded", !chosen);
       if (chosen) {

@@ -5,6 +5,7 @@ import { one } from "@/lib/db";
 import { dashboardOf } from "@/lib/syna-agent/dashboard";
 import { ProjectDashboard } from "@/components/studio/project-dashboard";
 import { suiviDuProjet } from "@/lib/syna-agent/rendez-vous";
+import { anniversaire, eclatDuSite, vieDuProjet } from "@/lib/ciel/vie";
 
 const VALID = ["pilote", "gestion", "produit", "marque", "strategie", "boutique", "catalogue", "biens", "carte", "realisations", "rendez-vous", "atelier", "images", "videos", "prompts", "publications", "blog", "calendrier", "publicites", "fichiers", "connexions"];
 
@@ -18,7 +19,11 @@ export default async function Page({ params }: { params: Promise<{ tab: string; 
     if (!data) notFound();
     // « Ta journée est prête » et « le point du mois » (engagements 6 et 1), allumés : lus par le code, sans IA.
     const suivi = data.building ? null : await suiviDuProjet(projectId);
-    return <ProjectDashboard data={data} suivi={suivi} />;
+    // Le ciel du projet : sa forme, sa naissance, ses produits, ses demandes, son activité, lus dans ce qui existe vraiment.
+    const v = vieDuProjet(projectId);
+    const a = v ? anniversaire(v.creeLe) : null;
+    const vie = v && a ? { ...v, eclat: eclatDuSite(v.activite), annees: a.annees, anniversaireCetteSemaine: a.cetteSemaine, prochainAnniversaire: a.prochain } : null;
+    return <ProjectDashboard data={data} suivi={suivi} vie={vie} />;
   }
   return <TabView tab={tab} />;
 }

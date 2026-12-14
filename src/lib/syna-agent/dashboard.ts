@@ -19,7 +19,7 @@ type T2 = { fr: string; en: string };
 export const PHASE_PROMISE: Record<number, T2> = {
   1: { fr: "SINA apprend à connaître ton projet, avec tes mots.", en: "SINA gets to know your project, in your words." },
   2: { fr: "Ton nom, ton logo, tes couleurs : ton image de marque complète.", en: "Your name, logo and colours: your full brand." },
-  3: { fr: "Trois façons de donner envie à tes clients. Tu choisis.", en: "Three ways to make your customers want it. You choose." },
+  3: { fr: "Trois clientèles différentes pour ta même marque, ou aucune : tu choisis.", en: "Three different customer groups for the same brand, or none: you choose." },
   4: { fr: "Tes produits ou tes prestations, tes prix, tes coordonnées.", en: "Your products or services, prices and contact details." },
   5: { fr: "Ton site, conçu pour ta marque.", en: "Your website, designed for your brand." },
   6: { fr: "Ton site publié, à ton adresse.", en: "Your website published, at your address." },

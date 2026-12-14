@@ -67,6 +67,22 @@ CREATE TABLE IF NOT EXISTS project_link_versions (
   project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
   version INTEGER NOT NULL DEFAULT 0
 );
+-- La constellation de chaque projet : sa forme, tirée une fois du projet et comparée à toutes les autres, puis gardée
+-- pour toujours (elle ne change pas quand un autre projet disparaît).
+CREATE TABLE IF NOT EXISTS constellations (
+  project_id TEXT PRIMARY KEY,
+  essai INTEGER NOT NULL DEFAULT 0,
+  forme_json TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+-- Le ciel partagé : chaque visite d'un projet ouvert aux visites (son propriétaire voit passer une comète).
+CREATE TABLE IF NOT EXISTS ciel_regards (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ciel_regards_projet ON ciel_regards(project_id, at);
 CREATE TABLE IF NOT EXISTS privacy_requests (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -1405,6 +1421,8 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
   ["subscriptions", "price_cents", "INTEGER"],
   ["subscriptions", "cancel_at_period_end", "INTEGER NOT NULL DEFAULT 0"],
   ["projects", "hidden", "INTEGER NOT NULL DEFAULT 0"],
+  // Le ciel partagé : le client a choisi d'ouvrir son projet aux visites (éteint par défaut).
+  ["projects", "ciel_ouvert", "INTEGER NOT NULL DEFAULT 0"],
   // Paiements V2 : projet et abonnement (compte de facturation) concernés, paiement Stripe, remboursement.
   ["payments", "project_id", "TEXT"],
   ["payments", "account_key", "TEXT"],
