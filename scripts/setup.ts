@@ -25,5 +25,5 @@ const { db, DATA_DIR } = await import("../src/lib/db");
 db();
 console.log(`✓ Base de données prête dans ${DATA_DIR}`);
 console.log(process.env.CODESPACES === "true"
-  ? "Le Studio démarrera à l’ouverture du Codespace. Sur une installation vide de la branche d’essai, lancez npm run acces dans le terminal privé."
+  ? "Le Studio démarrera à l’ouverture du Codespace. Sur une installation vide de la branche d’essai, ouvrez le Studio et suivez le parcours de premier accès."
   : "Étape suivante — npm run dev  →  http://localhost:3000");

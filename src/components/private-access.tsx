@@ -1,0 +1,105 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useT } from "./i18n";
+import { api, Button, Field, Input } from "./ui";
+
+type Access = { fingerprint: string; approved: boolean };
+const route = "/api/auth/premier-acces";
+
+export function PrivateAccess({ idea, next }: { idea?: string; next?: string | null }) {
+  const t = useT();
+  const [access, setAccess] = useState<Access>();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(true);
+  const check = useCallback(async () => {
+    setBusy(true);
+    setError("");
+    try {
+      setAccess(await api<Access>(route, { body: { action: "prepare" } }));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+  useEffect(() => { void check(); }, [check]);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const data = new FormData(event.currentTarget);
+    const clientPassword = String(data.get("clientPassword"));
+    const adminPassword = String(data.get("adminPassword"));
+    if (clientPassword !== data.get("clientConfirm") || adminPassword !== data.get("adminConfirm")) {
+      setError(t("Vérifie les deux confirmations de mot de passe.", "Check both password confirmations."));
+      return;
+    }
+    if (clientPassword === adminPassword) {
+      setError(t("Choisis un mot de passe différent pour chaque compte.", "Choose a different password for each account."));
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await api(route, { body: { action: "create", clientPassword, adminPassword, projectIdea: idea } });
+      // Session client uniquement, même si le premier lien ouvert était /admin.
+      window.location.replace(next && /^\/studio(?:[/?#]|$)/.test(next) ? next : "/studio");
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+
+  const alert = error && <p role="alert" className="rounded-2xl bg-bad-soft px-4 py-3 text-sm text-bad">{error}</p>;
+  if (!access?.approved) return (
+    <div className="grid gap-5">
+      <h1 className="font-display text-4xl font-semibold">{t("Premier accès privé", "First private sign-in")}</h1>
+      {access && <>
+        <p className="text-sm text-ink-2">{t("La création des comptes est réservée au propriétaire. Si un autre navigateur est déjà autorisé, termine la création dans celui-ci.", "Only the owner can set up accounts. If another browser is already approved, finish setup there.")}</p>
+        <details className="min-w-0 rounded-2xl border border-line p-4 text-sm">
+          <summary className="cursor-pointer font-medium">{t("Autoriser ce navigateur", "Authorize this browser")}</summary>
+          <p className="mt-3">{t("Dans le terminal de ton Codespace privé, exécute la commande ci-dessous pour ce navigateur uniquement. Vérifie que le port 3000 est privé.", "Run the command below in your private Codespace terminal for this browser only. Check that port 3000 is private.")}</p>
+          <code className="mt-3 block select-all break-all rounded-lg bg-paper-2 p-3 text-xs">npm run acces -- navigateur {access.fingerprint}</code>
+          <p className="mt-3">{t("L’autorisation remplace la précédente et dure une heure.", "Approval replaces the previous one and lasts an hour.")}</p>
+        </details>
+      </>}
+      {alert}
+      <Button type="button" size="lg" loading={busy} disabled={busy} onClick={check}>
+        {busy ? t("Vérification en cours", "Checking access") : t("Vérifier l’autorisation", "Check approval")}
+      </Button>
+      <button type="button" className="text-sm underline underline-offset-4" onClick={() => window.location.reload()}>
+        {t("J’ai déjà créé mes accès", "I already created my accounts")}
+      </button>
+    </div>
+  );
+
+  return (
+    <form method="post" onSubmit={submit} className="grid gap-5">
+      <div>
+        <h1 className="font-display text-4xl font-semibold">{t("Crée tes accès", "Set up your accounts")}</h1>
+        <p className="mt-2 text-sm text-ink-2">{t("Choisis deux mots de passe différents, de 12 caractères minimum chacun. Tu entreras directement dans ton espace client.", "Choose two different passwords, at least 12 characters each. You’ll go straight to your client area.")}</p>
+      </div>
+      {(["client", "admin"] as const).map(role => {
+        const client = role === "client";
+        return (
+          <fieldset key={role} className="grid min-w-0 gap-3">
+            <legend className="mb-2 w-full border-b border-line pb-2 text-sm font-semibold">
+              {client ? t("Client", "Client") : t("Administration", "Admin")}
+              <span className="ml-2 font-normal text-muted">{role}@studio.test</span>
+            </legend>
+            <Field label={client ? t("Mot de passe client", "Client password") : t("Mot de passe administrateur", "Admin password")} htmlFor={role + "Password"}>
+              <Input type="password" id={role + "Password"} name={role + "Password"} autoComplete={`section-${role} new-password`} required minLength={12} maxLength={72} />
+            </Field>
+            <Field label={client ? t("Confirme le mot de passe client", "Confirm client password") : t("Confirme le mot de passe administrateur", "Confirm admin password")} htmlFor={role + "Confirm"}>
+              <Input type="password" id={role + "Confirm"} name={role + "Confirm"} autoComplete={`section-${role} new-password`} required minLength={12} maxLength={72} />
+            </Field>
+          </fieldset>
+        );
+      })}
+      <p className="text-xs text-muted">{t("Un projet Dominer est inclus pour cet essai, sans paiement. Les appels aux API peuvent être facturés séparément.", "One Dominer project is included in this trial without payment. API calls may be billed separately.")}</p>
+      {alert}
+      <Button type="submit" size="lg" loading={busy} disabled={busy}>{t("Créer mes accès et entrer", "Create accounts and enter")}</Button>
+    </form>
+  );
+}

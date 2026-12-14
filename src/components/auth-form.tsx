@@ -6,6 +6,7 @@ import { LangSwitch, useLang, useT } from "./i18n";
 import { formatEur } from "./billing-client";
 import { monthlyEquivalent, PLANS, type Billing, type PlanId } from "@/lib/plans";
 import { safeNextPath } from "@/lib/safe-path";
+import { PrivateAccess } from "./private-access";
 import { CielFond } from "./studio/ciel/ciel-fond";
 
 /** `plan` : forfait choisi sur la page d'accueil (inscription) ; après l'inscription, direction Mon compte pour le paiement. */
@@ -50,15 +51,9 @@ export function AuthForm({ mode, plan, next: nextPath, idea, privateLogin }: { p
           </div>
         </div>
         <div className="mx-auto my-auto w-full max-w-sm py-12">
+          {privateLogin === "new" ? <PrivateAccess idea={idea?.text} next={nextPath} /> : <>
           <h1 className="font-display text-4xl font-semibold">{mode === "login" ? t("Bon retour.", "Welcome back.") : t("Créer votre studio.", "Create your studio.")}</h1>
           <p className="mt-2 text-muted">{mode === "login" ? t("Retrouvez vos boutiques, créations et calendriers.", "Get back to your stores, creations and calendars.") : t("Une photo suffira ensuite pour démarrer votre premier projet.", "Then a single photo is all it takes to start your first project.")}</p>
-          {privateLogin === "new" && (
-            <p className="mt-4 rounded-2xl border border-line p-4 text-sm">
-              {t("Premier accès privé. Dans le terminal de ton Codespace, tape ", "First private sign-in. In your Codespace terminal, run ")}
-              <code>npm run acces</code>
-              {t(" pour créer tes accès client et administration. Puis connecte-toi ici.", " to create your client and admin logins. Then sign in here.")}
-            </p>
-          )}
           {plan && (
             <p className="mt-6 rounded-2xl border border-signal/30 bg-signal-soft px-4 py-3 text-sm text-ink">
               {t("Forfait choisi : ", "Chosen plan: ")}
@@ -107,6 +102,7 @@ export function AuthForm({ mode, plan, next: nextPath, idea, privateLogin }: { p
               <>{t("Déjà inscrit ?", "Already have an account?")} <Link href={switchAccount("/connexion")} className="font-medium text-ink underline underline-offset-4">{t("Se connecter", "Sign in")}</Link></>
             )}
           </p>}
+          </>}
         </div>
       </div>
       {/* On se connecte pour entrer dans la voie lactée : le ciel du Studio, vivant, à côté du formulaire. */}
