@@ -118,6 +118,10 @@ inventés (`scripts/ciel/studio-du-ciel.mts`, sans aucune clé ni appel à l'IA,
 
 [À compléter : résultat de la suite complète]
 
+Remarqué hors du ciel, sans y toucher (ce n'est pas cette partie) : l'en-tête du tableau de bord affiche encore
+« Dominer », un ancien nom de forfait, alors que les forfaits validés sont à 69, 99 et 169 € (le code a encore 49, 89 et
+129 € jusqu'au lot des forfaits).
+
 Pas vérifié :
 - sur de vrais téléphones modestes (la version allégée est choisie par le navigateur ; essayée seulement en image) ;
 - le son (fabriqué par le navigateur ; aucune machine ici pour l'écouter) ;

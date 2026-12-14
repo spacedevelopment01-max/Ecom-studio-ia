@@ -81,37 +81,42 @@ function neige(x: X, W: number, H: number, t: number, o: O) {
   x.restore();
 }
 
-/** Le traîneau du Père Noël : quatre rennes d'étoiles, les rênes, le traîneau, et une traînée de poussière d'étoiles. */
+/** Le traîneau du Père Noël, dessiné en lumière : rennes et traîneau en petites étoiles reliées, une traînée de
+ * poussière d'étoiles derrière. Il traverse tout le ciel, d'un bord à l'autre, puis revient. */
 function traineau(x: X, W: number, H: number, t: number, o: O) {
-  // Il traverse en dix-huit secondes, se repose quatre secondes, et revient ; avec « moins d'animations », il reste au
-  // milieu, immobile. Il part dès l'arrivée : on le voit tout de suite.
-  const q = o.calme ? 0.45 : ((t + 2) % 22) / 18;
+  // Dix-huit secondes pour traverser, quatre de repos ; avec « moins d'animations », il reste au milieu, immobile.
+  const q = o.calme ? 0.5 : ((t - 1 + 22) % 22) / 18;
   if (q > 1) return;
-  const echelle = Math.max(0.95, Math.min(1.6, W / 760)), sx = W + 40 * echelle - q * (W + 260 * echelle), sy = H * 0.24 + Math.sin(q * Math.PI) * -H * 0.07;
+  const s = Math.max(0.9, Math.min(1.5, W / 800)), largeur = 230 * s;
+  const sx = W + largeur * 0.25 - q * (W + largeur * 1.5), sy = H * 0.24 - Math.sin(q * Math.PI) * H * 0.07;
+  const pt = (dx: number, dy: number): [number, number] => [sx + dx * s, sy + dy * s];
   x.save(); x.globalCompositeOperation = "lighter";
-  // La traînée : des étincelles qui s'éteignent derrière le traîneau.
-  const nb = o.leger ? 18 : 40;
+  // La traînée : de la poussière d'étoiles qui s'éteint derrière le traîneau.
+  const nb = o.leger ? 26 : 60;
   for (let i = 0; i < nb; i++) {
-    const d = i / nb, px = sx + d * 220 * echelle + fr(i) * 10, py = sy + 8 * echelle + Math.sin(d * 6 + i) * 6 - d * 30 * echelle;
-    x.fillStyle = `rgba(255,236,200,${(1 - d) * 0.6})`; x.beginPath(); x.arc(px, py, (1 - d) * 1.8 + 0.4, 0, 7); x.fill();
+    const d = i / nb, px = sx + (50 + d * 240) * s + (fr(i) - 0.5) * 10 * s, py = sy + (6 - d * 34 + Math.sin(d * 9 + (o.calme ? 0 : t * 2)) * 5) * s;
+    x.globalAlpha = (1 - d) * (0.35 + 0.4 * fr(i + 7)); x.fillStyle = "rgb(255,236,200)";
+    x.beginPath(); x.arc(px, py, (1 - d) * 1.4 + 0.3, 0, 7); x.fill();
   }
-  const s = echelle;
-  // Le traîneau : un patin recourbé et le dossier, en traits de lumière, le Père Noël en étoile chaude.
-  trait(x, [[sx - 4 * s, sy + 12 * s], [sx + 40 * s, sy + 12 * s], [sx + 48 * s, sy + 6 * s]], "255,230,190", 0.8, 1.4);
-  trait(x, [[sx + 2 * s, sy + 12 * s], [sx + 4 * s, sy], [sx + 34 * s, sy], [sx + 40 * s, sy - 10 * s]], "255,220,180", 0.7, 1.2);
-  etoile(x, sx + 22 * s, sy - 6 * s, 2.6 * s, "255,170,150");
-  etoile(x, sx + 22 * s, sy - 14 * s, 1.6 * s, "255,245,235", 0.9);
-  // Les rennes, devant, en file : un corps, une tête, des bois, des pattes qui galopent.
+  x.globalAlpha = 1;
+  const relie = (pts: [number, number][], a = 0.28) => { x.strokeStyle = `rgba(220,230,255,${a})`; x.lineWidth = 0.7; x.beginPath(); pts.forEach(([u, v], i) => (i ? x.lineTo(u, v) : x.moveTo(u, v))); x.stroke(); };
+  const astre = (p: [number, number], r: number, col: string, a = 1) => etoile(x, p[0], p[1], r * s, col, a);
+  // Le traîneau : un patin recourbé et un dossier, en étoiles reliées ; le Père Noël, une étoile chaude.
+  const patin: [number, number][] = [pt(0, 12), pt(14, 13), pt(28, 13), pt(40, 12), pt(48, 5)];
+  const caisse: [number, number][] = [pt(4, 10), pt(6, 0), pt(30, 0), pt(38, -10)];
+  relie(patin, 0.4); relie(caisse, 0.4);
+  [...patin, ...caisse].forEach((p, i) => astre(p, 0.9, i % 3 ? "220,230,255" : "255,236,214", 0.8));
+  astre(pt(20, -6), 2.4, "255,150,140"); astre(pt(20, -13), 1.5, "255,245,235", 0.9);
+  // Les quatre rennes, devant, en file : chacun une petite constellation (corps, cou, tête, bois, pattes qui galopent).
   for (let r = 0; r < 4; r++) {
-    const rx = sx - (30 + r * 34) * s, ry = sy - (6 + r * 4) * s + Math.sin((o.calme ? r : t * 6 + r) * 1.3) * 2 * s, pa = Math.sin(o.calme ? r : t * 9 + r) * 4 * s;
-    trait(x, [[sx + 2 * s, sy + 2 * s], [rx + 10 * s, ry + 2 * s]], "220,230,255", 0.35, 0.8);
-    trait(x, [[rx, ry], [rx + 14 * s, ry]], "230,236,255", 0.85, 1.4);
-    trait(x, [[rx, ry], [rx - 5 * s, ry - 6 * s]], "230,236,255", 0.85, 1.2);
-    trait(x, [[rx - 5 * s, ry - 6 * s], [rx - 8 * s, ry - 12 * s], [rx - 11 * s, ry - 13 * s]], "230,236,255", 0.6, 0.9);
-    trait(x, [[rx - 6 * s, ry - 10 * s], [rx - 3 * s, ry - 14 * s]], "230,236,255", 0.6, 0.9);
-    trait(x, [[rx + 2 * s, ry], [rx + 2 * s - pa, ry + 8 * s]], "230,236,255", 0.6, 0.9);
-    trait(x, [[rx + 12 * s, ry], [rx + 12 * s + pa, ry + 8 * s]], "230,236,255", 0.6, 0.9);
-    etoile(x, rx - 5 * s, ry - 6 * s, 1.4 * s, r === 3 ? "255,120,110" : "220,230,255", r === 3 ? 1 : 0.7);
+    const ox = -(34 + r * 32), oy = -(6 + r * 4) + Math.sin((o.calme ? r : t * 6 + r) * 1.3) * 2, pa = Math.sin(o.calme ? r : t * 9 + r) * 4;
+    const R = (dx: number, dy: number) => pt(ox + dx, oy + dy);
+    const corps = [R(12, 0), R(0, 0)], tete = [R(0, 0), R(-5, -6), R(-8, -11)], bois1 = [R(-6, -9), R(-4, -14)], bois2 = [R(-8, -11), R(-12, -14)];
+    const pattes = [[R(2, 0), R(2 - pa, 8)], [R(11, 0), R(11 + pa, 8)]];
+    relie([pt(6, 2), R(10, 2)], 0.16);
+    for (const l of [corps, tete, bois1, bois2, ...pattes]) relie(l as [number, number][], 0.34);
+    for (const p of [...corps, ...tete, bois1[1], bois2[1], pattes[0][1], pattes[1][1]]) astre(p as [number, number], 0.8, "220,230,255", 0.75);
+    if (r === 3) astre(R(-5, -6), 1.6, "255,120,110");
   }
   x.restore();
 }

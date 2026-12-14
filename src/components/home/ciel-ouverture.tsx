@@ -77,7 +77,6 @@ function Scene({ forme, couleurs, duree, t, noms, nom }: { forme: Forme; couleur
           </li>
         ))}
       </ol>
-      {nom && <div className="ciel-astres"><span className="ciel-astre" data-astre="ouverture" data-type="nom"><span>{nom}</span></span></div>}
     </div>
   );
 }
@@ -101,6 +100,7 @@ export function CielOuverture({ lang, cta, connecte }: { lang: "fr" | "en"; cta:
             <p className="mx-auto mt-3 max-w-xl text-[15px] text-[#AEB8E0]">{future
               ? t("Sa forme est née de vos mots : aucune autre ne lui ressemble. Avec SINA, chaque étoile s'allume pour de vrai.", "Its shape was born from your words: no other looks like it. With SINA, each star lights up for real.")
               : t("Neuf étoiles, une par étape : SINA les allume une à une avec vous, puis reste à vos côtés.", "Nine stars, one per step: SINA lights them up one by one with you, then stays by your side.")}</p>
+            {future && <p className="mx-auto mt-3 font-display text-2xl italic text-white [overflow-wrap:anywhere]">« {future} »</p>}
           </div>
           <div className="min-h-[300px]" aria-hidden />
           <form className="mx-auto flex w-full max-w-xl flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); const p = phrase.trim().slice(0, 80); if (p) setFuture(p); }}>

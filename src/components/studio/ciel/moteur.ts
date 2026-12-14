@@ -309,7 +309,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
       // Dans le tableau de bord, le titre et la barre du bas prennent moins de place que sur l'accueil.
       const projet = racine.dataset.mise === "projet", ouv = racine.dataset.mise === "ouverture";
       const e = etendue(m.forme), haut = H - bas - (ouv ? (etroit ? 440 : 470) : projet ? (etroit ? 250 : 190) : etroit ? 300 : 192);
-      R = borne(Math.min((W - (etroit ? (projet ? 150 : 104) : projet ? 300 : 380)) / (e.l * rx), haut / (e.h * ry)), projet ? 60 : 80, 320);
+      R = borne(Math.min((W - (etroit ? (projet ? 150 : 104) : projet ? 300 : ouv ? 760 : 380)) / (e.l * rx), haut / (e.h * ry)), projet || ouv ? 60 : 80, ouv ? 170 : 320);
       // Très peu de hauteur : la constellation garde sa taille minimale et s'aplatit pour tenir entre le titre et le bas.
       if (R * e.h * ry > haut) ry = Math.max(0.72, haut / (R * e.h));
     }
@@ -409,13 +409,17 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
   function vieAutour(a: Astre, g: { cx: number; cy: number; R: number }, C: P2, P: P2[], rc: number, t: number) {
     const v = D.vie!;
     x.save(); x.globalCompositeOperation = "lighter";
-    // L'anneau d'anniversaire : un anneau de lumière par année pleine.
+    // L'anneau d'anniversaire (une vraie année pleine seulement) : un fin collier de poussière d'étoiles, en lumière.
     for (let i = 0; i < (v.anneaux ?? 0); i++) {
-      const r = rc * (2.6 + i * 0.9);
-      x.strokeStyle = v.anneauVif ? `rgba(255,228,190,${0.42 - i * 0.06})` : `rgba(255,236,210,${0.22 - i * 0.03})`;
-      x.lineWidth = v.anneauVif ? 1.2 : 1; x.setLineDash(v.anneauVif ? [] : [2, 5]);
-      x.beginPath(); x.ellipse(C.x, C.y, r * 1.15, r * 0.92, 0.2, 0, 7); x.stroke(); x.setLineDash([]);
+      const r = g.R * (1.25 + i * 0.22) * cam.k, nb = 120, vifA = v.anneauVif ? 1 : 0.6;
+      for (let k = 0; k < nb; k++) {
+        const ang = (k / nb) * Math.PI * 2 + i * 0.3 + (calme ? 0 : t * 0.01), sc = 0.6 + 0.4 * Math.sin(k * 2.7 + i);
+        x.globalAlpha = (0.18 + 0.32 * fr(k * 3.3 + i)) * vifA * (calme ? 1 : 0.75 + 0.25 * Math.sin(t * 1.3 + k));
+        x.fillStyle = "rgb(255,236,214)";
+        x.beginPath(); x.arc(C.x + Math.cos(ang) * r * rx, C.y + Math.sin(ang) * r * ry, 0.7 * sc + 0.2, 0, 7); x.fill();
+      }
     }
+    x.globalAlpha = 1;
     // La croissance : une couronne de petites étoiles, une par moment de vrai travail.
     const n = Math.min(80, v.croissance ?? 0);
     for (let i = 0; i < n; i++) {
