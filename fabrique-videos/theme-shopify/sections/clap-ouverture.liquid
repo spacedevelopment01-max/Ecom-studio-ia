@@ -1,26 +1,36 @@
-{%- comment -%} L'ouverture : la salle de cinéma, le grand titre et le téléphone qui joue une vidéo. {%- endcomment -%}
+{%- comment -%} L'ouverture : le grand titre, posé sur un mur de vraies vidéos montées par Clap qui défilent. {%- endcomment -%}
 {%- liquid
   assign mots_1 = section.settings.titre_1 | strip | split: ' '
   assign mots_2 = section.settings.titre_2 | strip | split: ' '
   assign decalage = mots_1.size
-  assign affiche = section.settings.apercu | strip | append: '.jpg'
-  assign apercu = section.settings.apercu | strip | append: '-apercu.mp4'
 -%}
-{%- capture complete -%}{%- render 'clap-video-src', video: section.settings.video, nom: section.settings.apercu -%}{%- endcapture -%}
 {%- liquid
-  if section.settings.apercu != blank
-    assign src_poster = affiche | asset_url
-    assign src_video = apercu | asset_url
-  elsif section.settings.video != blank
-    assign src_poster = section.settings.video.preview_image | image_url: width: 720
-  endif
-  if complete != blank
-    assign src_video = complete
-  endif
+  assign noms = section.settings.videos | split: ','
+  assign total = noms.size
 -%}
-<div class="salle bande">
+<div class="salle bande ouverture-mur">
+	{%- comment -%} Le mur : de vraies vidéos montées par Clap, en colonnes inclinées qui défilent en sens contraire. Chaque
+	vidéo ne se charge et ne joue que quand elle est à l'écran ; sans animation (réglage du visiteur), les affiches restent. {%- endcomment -%}
+	{%- if total > 0 -%}
+	<div class="mur" aria-hidden="true">
+		<div class="mur-scene">
+			{%- for colonne in (0..7) -%}
+				{%- assign premier = colonne | times: 5 -%}
+				<div class="mur-col{% cycle '', ' descend' %}" style="--duree: {% cycle '64s', '78s', '70s', '84s', '60s', '74s', '68s', '80s' %}">
+					{%- for tour in (1..3) -%}
+						{%- for k in (0..4) -%}
+							{%- assign i = premier | plus: k | modulo: total -%}
+							{%- assign nom = noms[i] | strip -%}
+							<div class="tuile"><video muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" poster="{{ 'm-' | append: nom | append: '.jpg' | asset_url }}" data-src="{{ 'm-' | append: nom | append: '.mp4' | asset_url }}"></video></div>
+						{%- endfor -%}
+					{%- endfor -%}
+				</div>
+			{%- endfor -%}
+		</div>
+	</div>
+	{%- endif -%}
 	<div class="large ouverture">
-		<div>
+		<div class="texte">
 			<p class="etiquette">{{ section.settings.etiquette | escape }}</p>
 			<h1 style="margin-top:16px">{% for mot in mots_1 %}<span class="mot" style="--i:{{ forloop.index0 }}">{{ mot }}</span>{% unless forloop.last %}&#32;{% endunless %}{% endfor %}{% if mots_2.size > 0 %}<br><mark>{% for mot in mots_2 %}<span class="mot" style="--i:{{ forloop.index0 | plus: decalage }}">{{ mot }}</span>{% unless forloop.last %}&#32;{% endunless %}{% endfor %}</mark>{% endif %}</h1>
 			<p class="sous">{{ section.settings.texte | escape }}</p>
@@ -29,21 +39,6 @@
 				<button type="button" class="btn creux" data-demo>{{ section.settings.bouton_2 | escape }}</button>
 			</div>
 			<div class="preuves">{% for block in section.blocks %}<span {{ block.shopify_attributes }}>{{ block.settings.texte | escape }}</span>{% endfor %}</div>
-		</div>
-		<div class="plateau" id="plateau">
-			<div class="clap" aria-hidden="true">
-				<div class="barre"></div>
-				<dl>
-					<div><dt>{{ section.settings.clap_1 | escape }}</dt><dd>{{ section.settings.clap_1_valeur | escape }}</dd></div>
-					<div><dt>{{ section.settings.clap_2 | escape }}</dt><dd>{{ section.settings.clap_2_valeur | escape }}</dd></div>
-					<div><dt>{{ section.settings.clap_3 | escape }}</dt><dd>{{ section.settings.clap_3_valeur | escape }}</dd></div>
-					<div><dt>{{ section.settings.clap_4 | escape }}</dt><dd>{{ section.settings.clap_4_valeur | escape }}</dd></div>
-				</dl>
-			</div>
-			<div class="telephone">
-				<video id="video" src="{{ src_video }}" poster="{{ src_poster }}" autoplay muted loop playsinline aria-label="{{ section.settings.video_description | escape }}"></video>
-				<span class="enregistre">{{ section.settings.pastille | escape }}</span>
-			</div>
 		</div>
 	</div>
 </div>
@@ -59,20 +54,8 @@
 		{ "type": "text", "id": "bouton_1", "label": "Bouton jaune", "default": "Voir les offres" },
 		{ "type": "text", "id": "bouton_1_lien", "label": "Lien du bouton jaune", "default": "#offres" },
 		{ "type": "text", "id": "bouton_2", "label": "Bouton de la démo", "default": "▶ Voir la démo (2 min)", "info": "Ouvre la démo de la section « La démo »." },
-		{ "type": "header", "content": "Le téléphone" },
-		{ "type": "video", "id": "video", "label": "Vidéo complète, avec le son", "info": "Rien à choisir : sans vidéo choisie ici, le thème prend tout seul la vidéo complète rangée en ligne. Choisis une vidéo seulement pour en mettre une autre." },
-		{ "type": "text", "id": "apercu", "label": "Nom de l'aperçu et de l'affiche dans le thème", "default": "v-dessin", "info": "Sans changement, laisse v-dessin." },
-		{ "type": "text", "id": "video_description", "label": "Description de la vidéo (lue par les lecteurs d'écran)", "default": "Extrait d'une vidéo fabriquée par Clap" },
-		{ "type": "text", "id": "pastille", "label": "Pastille rouge sur la vidéo", "default": "FAIT PAR CLAP" },
-		{ "type": "header", "content": "Le clap au-dessus du téléphone" },
-		{ "type": "text", "id": "clap_1", "label": "Case 1", "default": "SCÈNE" },
-		{ "type": "text", "id": "clap_1_valeur", "label": "Case 1, valeur", "default": "12" },
-		{ "type": "text", "id": "clap_2", "label": "Case 2", "default": "PRISE" },
-		{ "type": "text", "id": "clap_2_valeur", "label": "Case 2, valeur", "default": "1" },
-		{ "type": "text", "id": "clap_3", "label": "Case 3", "default": "FORMAT" },
-		{ "type": "text", "id": "clap_3_valeur", "label": "Case 3, valeur", "default": "9:16" },
-		{ "type": "text", "id": "clap_4", "label": "Case 4", "default": "DURÉE" },
-		{ "type": "text", "id": "clap_4_valeur", "label": "Case 4, valeur", "default": "30 s" }
+		{ "type": "header", "content": "Le mur de vidéos" },
+		{ "type": "textarea", "id": "videos", "label": "Les vidéos du mur, dans l'ordre", "default": "chaquepays, emojis, peur, astuce, dossier, quiz, objets, carte, duel, chiffres, preferes, corps3d, dessinvie, motion, avantapres, course, intrus, 3d, cheztoi, presentateur, dessin, etsi, pov, miniserie, top, vraifaux, bonhommes, reel, echappe, expression, histoire-ecran, sms, fondhypnotique", "info": "Les noms des vidéos livrées avec le thème, séparés par des virgules : 5 par colonne, de haut en bas. Sans changement, laisse cette liste." }
 	],
 	"blocks": [
 		{

@@ -10,17 +10,7 @@
 				"bouton_1": "Voir les offres",
 				"bouton_1_lien": "#offres",
 				"bouton_2": "▶ Voir la démo (2 min)",
-				"apercu": "v-dessin",
-				"video_description": "Extrait d'une vidéo fabriquée par Clap",
-				"pastille": "FAIT PAR CLAP",
-				"clap_1": "SCÈNE",
-				"clap_1_valeur": "12",
-				"clap_2": "PRISE",
-				"clap_2_valeur": "1",
-				"clap_3": "FORMAT",
-				"clap_3_valeur": "9:16",
-				"clap_4": "DURÉE",
-				"clap_4_valeur": "30 s"
+				"videos": "chaquepays, emojis, peur, astuce, dossier, quiz, objets, carte, duel, chiffres, preferes, corps3d, dessinvie, motion, avantapres, course, intrus, 3d, cheztoi, presentateur, dessin, etsi, pov, miniserie, top, vraifaux, bonhommes, reel, echappe, expression, histoire-ecran, sms, fondhypnotique"
 			},
 			"blocks": {
 				"preuve-1": {

@@ -211,19 +211,27 @@
 			if (prix && o) prix.firstChild.textContent = o.dataset.prix; });
 	};
 
-	const PARTIES = [simulateur, apparitions, boucle, galerie, langues, machine, demo, voix, produit];
+	// l'ouverture : le mur de vidéos. Une vidéo ne se charge et ne joue que quand elle est à l'écran (les autres restent en pause) ;
+	// pour qui refuse les animations, les affiches seules, immobiles
+	const mur = (r) => {
+		const vids = [...r.querySelectorAll('.mur video[data-src]')]; if (!vids.length || calme || !('IntersectionObserver' in window)) return;
+		const obs = new IntersectionObserver((L) => L.forEach((e) => { const v = e.target;
+			if (e.isIntersecting) { if (!v.getAttribute('src')) v.src = v.dataset.src; v.play().catch(() => {}); } else if (!v.paused) v.pause(); }), {rootMargin: '160px'});
+		vids.forEach((v) => obs.observe(v));
+	};
+
+	const PARTIES = [mur, simulateur, apparitions, boucle, galerie, langues, machine, demo, voix, produit];
 	const lancer = (r) => PARTIES.forEach((f) => { try { f(r); } catch (e) { console.error(e); } });
 	const demarrer = () => lancer(document);
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer); else demarrer();
 
-	// au défilement : barre de lecture, en-tête, ligne des étapes, léger décalage du téléphone
+	// au défilement : barre de lecture, en-tête, ligne des étapes
 	let attente = false;
 	const maj = () => { attente = false;
-		const barre = document.getElementById('progression'), haut = document.querySelector('.haut'), etapes = document.getElementById('etapes'), plateau = document.getElementById('plateau');
+		const barre = document.getElementById('progression'), haut = document.querySelector('.haut'), etapes = document.getElementById('etapes');
 		const max = doc.scrollHeight - innerHeight; if (barre) barre.style.setProperty('--p', max > 0 ? (scrollY / max).toFixed(4) : 0);
 		if (haut) haut.classList.toggle('defile', scrollY > 10);
 		if (etapes) { const r = etapes.getBoundingClientRect(); etapes.style.setProperty('--remplir', Math.max(0, Math.min(1, (innerHeight * 0.85 - r.top) / (r.height + innerHeight * 0.3))).toFixed(3)); }
-		if (plateau) plateau.style.setProperty('--px', Math.min(60, scrollY * 0.12).toFixed(1));
 	};
 	if (!calme) { addEventListener('scroll', () => { if (!attente) { attente = true; requestAnimationFrame(maj); } }, {passive: true}); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', maj); else maj(); }
 

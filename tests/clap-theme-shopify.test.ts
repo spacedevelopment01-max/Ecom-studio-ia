@@ -86,7 +86,6 @@ describe("le thème Shopify de Clap", () => {
     expect(lire("sections/clap-styles.liquid").match(/render 'clap-video-src', video: b\.video, nom: b\.fichier/g)?.length).toBe(2);
     expect(lire("sections/clap-demo.liquid")).toContain("nom: 'demo5-clap'");
     expect(lire("sections/clap-installer.liquid")).toContain("nom: 'installer-clap'");
-    expect(lire("sections/clap-ouverture.liquid")).toContain("nom: section.settings.apercu");
     expect(lire("LISEZMOI.md")).toContain("le thème les trouve tout seul");
     expect(lire("LISEZMOI.md")).not.toContain("choisis `v-dessin.mp4`");
   });
@@ -121,15 +120,41 @@ describe("la livraison dite sous les offres", () => {
   });
 });
 
-describe("la vidéo de l'ouverture, toujours sans son", () => {
-  // le propriétaire, 5 décembre 2026 : « enlève le mettre le son, coupe le son »
-  it("n'a plus de bouton « Mettre le son », et reste muette", () => {
-    const fs = require("node:fs"), path = require("node:path");
-    const T = path.join(__dirname, "../fabrique-videos/theme-shopify");
-    const o = fs.readFileSync(path.join(T, "sections/clap-ouverture.liquid"), "utf8");
+describe("l'ouverture : le mur de vidéos de Clap qui défilent derrière les textes", () => {
+  // le propriétaire, 14 décembre 2026 : « c'est comme ça que je veux l'accueil, en meilleure qualité encore avec les écrans
+  // qui défile et bien sûr on garde les textes du hero, on doit juste bien les voir »
+  const fs = require("node:fs"), path = require("node:path");
+  const T = path.join(__dirname, "../fabrique-videos/theme-shopify");
+  const lire = (f: string) => fs.readFileSync(path.join(T, f), "utf8");
+  it("chaque vidéo du mur a son petit fichier et son image, dans le thème", () => {
+    const noms = JSON.parse(lire("templates/index.json")).sections.ouverture.settings.videos.split(",").map((n: string) => n.trim());
+    expect(noms.length).toBeGreaterThanOrEqual(30);
+    expect(new Set(noms).size).toBe(noms.length);
+    for (const n of noms) {
+      const v = path.join(T, "assets", `m-${n}.mp4`);
+      expect(fs.existsSync(v), n).toBe(true);
+      expect(fs.statSync(v).size, n).toBeLessThan(800_000);
+      expect(fs.existsSync(path.join(T, "assets", `m-${n}.jpg`)), n).toBe(true);
+    }
+  });
+  it("les colonnes inclinées montent et descendent sans fin, trois suites par colonne : l'écran reste toujours plein", () => {
+    const o = lire("sections/clap-ouverture.liquid"), css = lire("assets/clap.css");
+    expect(o).toContain("for colonne in (0..7)");
+    expect(o).toContain("for tour in (1..3)");
+    expect(css).toMatch(/@keyframes mur-monte \{ from \{ transform: translateY\(0\) \} to \{ transform: translateY\(calc\(-100% \/ 3 - var\(--ecart\) \/ 3\)\) \} \}/);
+    expect(css).toMatch(/\.mur-col\.descend \{ animation-name: mur-descend \}/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.mur-col \{ animation: none \} \}/);
+  });
+  it("les vidéos du mur restent muettes, ne se chargent qu'une fois à l'écran, et les textes du haut gardent leur voile", () => {
+    const o = lire("sections/clap-ouverture.liquid"), js = lire("assets/clap.js"), css = lire("assets/clap.css");
     expect(o).not.toContain('id="son"');
-    expect(o).toMatch(/<video id="video"[^>]* muted /);
-    expect(fs.readFileSync(path.join(T, "assets/clap.js"), "utf8")).not.toMatch(/querySelector\('#son'\)/);
+    expect(o).toMatch(/<video muted loop playsinline preload="none"/);
+    expect(o).toContain('aria-hidden="true"');
+    expect(js).toContain("new IntersectionObserver");
+    expect(js).not.toMatch(/querySelector\('#son'\)/);
+    expect(css).toMatch(/\.mur::after \{/);
+    expect(css).toMatch(/\.ouverture-mur \.texte::before \{/);
+    for (const t of ["Ta chaîne publie.", "Voir les offres", "Voir la démo"]) expect(lire("templates/index.json")).toContain(t);
   });
 });
 
