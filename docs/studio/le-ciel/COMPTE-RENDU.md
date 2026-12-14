@@ -93,13 +93,23 @@ l'accueil ? », sa réponse : « Yes ».
 - Le mode planétarium : plein écran et visite en boucle des constellations (pour un salon ou une vitrine).
 - La connexion et l'inscription ont le ciel à côté du formulaire (à la place de la photo de démonstration).
 
-**L'accueil public**
-- Le ciel en ouverture, au-dessus de l'ouverture actuelle (gardée) : un projet naît en vingt secondes, ses neuf étoiles
-  s'allument avec ce que SINA y fait (sans nom de marque : ce n'est pas un faux projet).
-- « Votre future constellation » : le visiteur écrit son idée en une phrase et sa constellation naît, forme et couleurs
-  tirées de ses mots, par le navigateur (rien n'est envoyé).
-- Les textes des angles : « trois clientèles pour la même marque, ou aucune ». L'accueil public n'avait pas d'autre
-  texte sur les angles à corriger.
+**L'accueil public** (refait le 14 décembre 2026, après ses mots : « Pk tu as fait cette accueil alors que celui juste
+avant était très bien avec les animations au Scroll ???????? »)
+- L'ouverture « Votre future constellation » est retirée de l'accueil actuel : « / » est revenu tel qu'il était avant le
+  ciel.
+- L'accueil de l'ébauche qu'il aime (« Accueil E-COM STUDIO IA ») est construit sur une page à part, `/accueil-ciel`, avec
+  le moteur du ciel du Studio : « Raconte ton projet. Sina l'allume. », puis le voyage au défilement (la scène reste fixe,
+  le défilement guide la caméra d'étoile en étoile en sept étapes, l'emplacement d'une vidéo par étape, les repères sur le
+  côté, « Passer la visite »), puis « Chacune est unique. La tienne aussi. », où sa constellation naît de son idée, le
+  bouton « Voir sans animation » (images fixes du même ciel, automatique si l'appareil demande moins d'animation), les
+  forfaits, les avis (aucun inventé), les questions, la lettre et le pied de page. Le moteur a reçu un mode « piloté »
+  (la caméra est posée par le défilement ; aucun geste, aucune rotation), rien n'a été retiré.
+- Corrections de l'ébauche : l'étape des angles dit « trois clientèles différentes pour la même marque, ou aucune » (sans
+  recommandation imposée) ; les forfaits sont ceux validés (69, 99 et 169 € et leur contenu) ; pas d'étiquette « Le plus
+  choisi » sans vrais chiffres ; les vidéos gardent leur emplacement ; la lettre dit qu'elle n'est pas encore ouverte et
+  n'enregistre rien. Les boutons des forfaits mènent à l'inscription du forfait correspondant (le code garde encore 49,
+  89 et 129 € jusqu'au lot des forfaits).
+- L'accueil actuel n'est pas remplacé : le choix revient au propriétaire après l'essai.
 
 ## Ce qui attend une fonction (place prête, éteinte)
 
@@ -183,7 +193,7 @@ prises dans le Studio construit, avec des clients inventés :
 - `ciel-partage-*` : l'accueil du Studio, mes constellations et « Nouveau projet » ;
 - `projet-verrouille-*` : le projet d'un autre client, sans nom, sans couleurs, sans avancement ;
 - `projet-ouvert-en-visite-*` : un projet ouvert aux visites (Copeau), sa marque et son site ;
-- `accueil-public-naissance-*` et `accueil-public-future-constellation-*` : l'ouverture de la page publique.
+- `accueil-public-naissance-*` et `accueil-public-future-constellation-*` : l'ancienne ouverture de la page publique, retirée depuis.
 
 `rapport.json` relève, pour chaque capture, les erreurs de script et les boutons qui dépasseraient de l'écran.
 

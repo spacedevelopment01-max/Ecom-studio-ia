@@ -57,7 +57,10 @@ export type OptionsCiel = {
   ambiance?: Ambiance;
   /** Appelé à chaque image avec ce que le ciel voit (pour le son : la note d'une constellation qui s'allume). */
   surEclat?: (id: string) => void;
+  /** La caméra est posée de l'extérieur à chaque image (le voyage au défilement de l'accueil) : aucun geste, aucune rotation. */
+  pilote?: boolean;
 };
+export type Camera = { x: number; y: number; k: number; r: number };
 export type Ciel = {
   maj(d: DonneesCiel): void;
   /** Ouvre une étoile (0 à 8) : le ciel s'en approche et lui laisse la place du volet ; null : retour au ciel. */
@@ -78,6 +81,18 @@ export type Ciel = {
   ambiance(a: Ambiance): void;
   /** La toile du ciel, pour en faire une image à partager. */
   readonly toile: HTMLCanvasElement;
+  /** Mode piloté : pose la caméra telle quelle. */
+  poser(c: Camera): void;
+  /** Où est, dans le ciel, une étoile (0 à 8) d'une constellation, ou son cœur (null). */
+  point(id: string, etoile: number | null): { x: number; y: number } | null;
+  /** Où est, à l'écran, un point du ciel (hors de l'écran si null). */
+  ecran(p: { x: number; y: number } | null): { x: number; y: number };
+  /** La caméra qui met ce point du ciel à cet endroit de l'écran, à ce zoom. */
+  viser(wx: number, wy: number, k: number, ax: number, ay: number): Camera;
+  /** La taille du ciel à l'écran et le rayon de la constellation principale. */
+  mesures(): { W: number; H: number; etroit: boolean; R: number };
+  /** Une image fixe du ciel vu par cette caméra (la version sans animation). */
+  photo(c: Camera): string;
   detruire(): void;
   readonly leger: boolean;
 };
@@ -383,7 +398,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     if (!suite) return;
     ev.preventDefault(); cible = suite; touche();
   };
-  if (!options.fond) {
+  if (!options.fond && !options.pilote) {
     window.addEventListener("keydown", surMaj); window.addEventListener("keyup", surMaj);
     cv.addEventListener("pointerdown", surPose); cv.addEventListener("pointermove", surGlisse); cv.addEventListener("pointerup", surLache); cv.addEventListener("pointercancel", surLache);
     cv.addEventListener("wheel", surMolette, { passive: false });
@@ -549,7 +564,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
       if (Math.abs(cible.x - cam.x) < 0.5 && Math.abs(cible.y - cam.y) < 0.5 && Math.abs(cible.k - cam.k) < 0.001 && Math.abs(cible.r - cam.r) < 0.001) { cam = { ...cible }; if (ouvert === null) cible = null; }
     } else if (!doigts.size && (v.x || v.y || v.r)) { cam.x += v.x; cam.y += v.y; cam.r += v.r; v.x *= 0.93; v.y *= 0.93; v.r *= 0.93; if (Math.abs(v.x) + Math.abs(v.y) < 0.02 / cam.k && Math.abs(v.r) < 0.0002) v = { x: 0, y: 0, r: 0 }; }
     // Laissé tranquille, le ciel tourne très lentement.
-    if (!cible && !doigts.size && !calme && !leger && t - dernierGeste > 6 && ouvert === null) cam.r += 0.00025 * (dt / 0.016);
+    if (!options.pilote && !cible && !doigts.size && !calme && !leger && t - dernierGeste > 6 && ouvert === null) cam.r += 0.00025 * (dt / 0.016);
     const voyage = calme ? 1 : Math.min(1, (t - sina.t0) / 1.5);
 
     // Version allégée : le fond n'est redessiné que lorsqu'on se déplace ; au repos, il est recopié d'un seul geste.
@@ -706,6 +721,12 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     ambiance(a) { amb = a; if (!boucle) dessiner(temps); },
     get toile() { return cv; },
     comete(id) { cometes.set(id, temps); },
+    poser(c) { cam = { ...c }; cible = null; v = { x: 0, y: 0, r: 0 }; },
+    point(id, i) { const a = D.astres.find((z) => z.id === id); if (!a) return null; const g = geo(a, temps); return i === null ? { x: g.cx, y: g.cy } : g.pts[i] ?? null; },
+    ecran(p) { return p ? ecran(p.x, p.y) : { x: -9999, y: -9999 }; },
+    viser(wx, wy, k, ax, ay) { return camPour(wx, wy, k, 0, { x: ax, y: ay }); },
+    mesures() { return { W, H, etroit, R }; },
+    photo(c) { const avant = { ...cam }; cam = { ...c }; dessiner(temps); const url = cv.toDataURL("image/jpeg", 0.86); cam = avant; return url; },
     detruire() {
       cancelAnimationFrame(boucle); boucle = 0; window.clearTimeout(aideVue);
       window.removeEventListener("keydown", surMaj); window.removeEventListener("keyup", surMaj);
