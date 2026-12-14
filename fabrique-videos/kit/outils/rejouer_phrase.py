@@ -152,7 +152,9 @@ def rejouer(d):
     def une_prise():   # jamais l'autre lecteur en secours : la couture s'entendrait
         # une graine neuve : sans elle, la voix qui joue le texte refait exactement la même prise (essai du 12 décembre 2026)
         import random
-        parts, notes, _, sr, _, _ = V.lire_morceaux(lecteur, [premiere], refs, {vid: fch}, code, graine=random.randrange(1, 2**30))
+        # 3.29 : à la même vitesse que le reste de la voix (voix_libre.json), sinon la première phrase traînerait
+        parts, notes, _, sr, _, _ = V.lire_morceaux(lecteur, [premiere], refs, {vid: fch}, code, graine=random.randrange(1, 2**30),
+                                                    vitesses=info.get('vitesses') if lecteur == 'cosy' else None)
         return parts[0], sr, notes[0], lecteur
     prises = [une_prise()]
     sr = prises[0][1]

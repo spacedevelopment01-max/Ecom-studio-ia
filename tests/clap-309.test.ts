@@ -333,9 +333,9 @@ print(json.dumps(V.credit_modal()))`));
 describe("une voix qui change de genre en plein milieu", () => {
   it("chaque morceau d'une vidéo est réécouté pour le genre de sa voix, et refait (jusqu'à 5 fois, sans ton à la fin)", () => {
     expect(V).toContain("genres = {v: genre_de_voix(fiches.get(v), refs[v][0]) for v in refs}");
-    expect(V).toContain("w, sr, note, n = bon_morceau(un, t, code, genre=genres.get(v))");
+    expect(V).toContain("w, sr, note, n = bon_morceau(un, t, code, genre=genres.get(v), profil=profils.get(v))");
     expect(V).toContain("if genre and d >= 1.5 and not bon_genre(genre, w, sr): note = min(note, 0.3)");
-    expect(V).toContain("if k == essais - 1 and genre and meilleur[2] <= 0.3 and essais < 5: essais = 5");
+    expect(V).toContain("if k == essais - 1 and (genre or profil) and meilleur[2] <= 0.3 and essais < 5: essais = 5");
     const r = json(py(`import voix_libre as V, numpy as np
 V.entendu = lambda w, sr, code: 'x'; V.note_morceau = lambda *a: 1.0; V.rogner = lambda w, sr: w; V.nettoyer = lambda t: 'a' * 30
 F, H = np.zeros(32000, 'float32') + 0.1, np.zeros(32000, 'float32') - 0.1

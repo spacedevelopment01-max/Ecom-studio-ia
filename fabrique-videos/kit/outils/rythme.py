@@ -9,7 +9,8 @@ c'est le rythme de base. Le client peut choisir plus posé (Coulisses › Mes vi
 - Le blanc entre deux phrases est ramené à `garde` (seulement dans les vrais silences plus longs que `smin`).
 - La voix est accélérée ou ralentie (FFmpeg atempo, la hauteur ne change pas) pour atteindre le débit visé, sans jamais
   dépasser KMAX, et sans jamais descendre sous `kmin` : une voix très vive n'est ralentie que de 7 % au plus au rythme de
-  base (la pétillante validée l'était).
+  base (la pétillante validée l'était). Depuis 3.29, CosyVoice sur l'ordinateur lit déjà au débit visé (voix_libre.py,
+  vitesse_de_lecture) : il ne reste ici qu'un petit écart à corriger, et la voix ne sonne plus « comme à la radio ».
 - Les pauses des jeux (pauses.json) s'ajoutent après : le rythme n'y touche pas.
 
   python3 outils/rythme.py --liste    -> les rythmes en JSON

@@ -546,12 +546,14 @@ class Cosy:
         return self._demander({'preparer': [[str(r), t] for r, t in voix]}).get('prepares', 0)
 
     graine = None   # 3.21 : une graine de départ (« Rejouer la première phrase ») : chaque morceau lu en prend une autre
+    vitesse = None   # 3.29 : la voix lue directement au débit visé (vitesse_de_lecture), sans accélération après coup
 
     def dire(self, texte, reference, texte_reference, ton=None):
         import tempfile
         self.n += 1; f = pathlib.Path(tempfile.gettempdir()) / f'clap-cosy-{os.getpid()}-{self.n}.wav'
         r = self._demander({'lire': texte, 'reference': str(reference), 'texte_reference': texte_reference, 'sortie': str(f), 'ton': ton,
-                            **({'graine': self.graine + self.n} if self.graine is not None else {})})
+                            **({'graine': self.graine + self.n} if self.graine is not None else {}),
+                            **({'vitesse': self.vitesse} if self.vitesse and abs(self.vitesse - 1) > 0.01 else {})})
         self.calcul += r.get('calcul_s') or 0
         w, sr = lire_wav(f)
         try: f.unlink()
@@ -1038,9 +1040,9 @@ def _fbank(y):
     return (e - e.mean(axis=0)).astype('float32')
 
 
-def ecart_genre(w, sr):
-    """> 0 : la voix sonne comme une femme, < 0 : comme un homme (écart d'empreinte avec les voix connues de Clap) ; None si
-    l'outil manque. Sur les 50 voix du catalogue de 3.09 : 50 bonnes réponses, écart d'au moins 0,34 (essai du 9 décembre 2026)."""
+def empreinte(w, sr):
+    """l'empreinte de la voix entendue (un vecteur de longueur 1 : deux passages de la même voix ont un produit proche de 1),
+    ou None si l'outil manque ou si le passage est trop court"""
     global _empreinte
     try:
         import numpy as np, onnxruntime as ort
@@ -1051,11 +1053,96 @@ def ecart_genre(w, sr):
             import librosa; y = librosa.resample(y, orig_sr=sr, target_sr=16000)
         f = _fbank(y)
         if f is None: return None
-        e = _empreinte.run(None, {_empreinte.get_inputs()[0].name: f[None]})[0][0]; e = e / np.linalg.norm(e)
+        e = _empreinte.run(None, {_empreinte.get_inputs()[0].name: f[None]})[0][0]
+        return e / np.linalg.norm(e)
+    except Exception:
+        return None
+
+
+def ecart_genre(w, sr):
+    """> 0 : la voix sonne comme une femme, < 0 : comme un homme (écart d'empreinte avec les voix connues de Clap) ; None si
+    l'outil manque. Sur les 50 voix du catalogue de 3.09 : 50 bonnes réponses, écart d'au moins 0,34 (essai du 9 décembre 2026)."""
+    e = empreinte(w, sr)
+    if e is None: return None
+    try:
+        import numpy as np
         C = json.loads((GENRE / 'centres.json').read_text(encoding='utf-8'))
         return float(e @ np.array(C['femme']) - e @ np.array(C['homme']))
     except Exception:
         return None
+
+
+# ——— 3.29 : chaque morceau comparé à SA voix, pas seulement à « un homme » ou « une femme » ———
+# Essai du 49.3 (14 décembre 2026, « la voix passe d'homme à femme, et on l'entend comme à travers une radio ») : deux morceaux
+# lus par l'enquêteur étaient montés à 1,9 et 2 fois sa hauteur, avec une voix plus fine ; le contrôle du genre les laissait
+# passer (encore du côté « homme », de peu). Comparés à la référence de la voix elle-même, ils sautent aux yeux : ressemblance
+# 0,36 et 0,50, contre 0,62 à 0,87 pour ses autres phrases. Mesuré sur 251 phrases de 28 vidéos : les phrases justes lues par
+# CosyVoice ressemblent à leur référence à 0,65 ou plus, et ne s'écartent jamais de plus de 1,4 fois de sa hauteur.
+MEME_VOIX_MINI = 0.55     # en dessous, sur tout le morceau : ce n'est plus la même voix, il est refait
+MEME_VOIX_PASSAGE = 0.40  # en dessous, sur un passage de 2,5 s : la voix a changé en route
+MEME_VOIX_DOUTE = 0.68    # en dessous : une autre prise est faite, et la plus ressemblante est gardée
+HAUTEUR_MAXI, HAUTEUR_MINI = 1.6, 0.65   # la hauteur d'un passage de 2,5 s par rapport à celle de la référence
+
+
+def hauteurs(w, sr):
+    """la hauteur de chaque instant (hertz, nan quand la voix ne chante pas), avec la durée d'un pas, ou (None, None)"""
+    try:
+        import librosa, numpy as np
+        y = np.asarray(w, dtype='float32') if sr == 16000 else librosa.resample(np.asarray(w, dtype='float32'), orig_sr=sr, target_sr=16000)
+        f0, _, _ = librosa.pyin(y, fmin=60, fmax=400, sr=16000, frame_length=1024, hop_length=256)
+        return f0, 256 / 16000
+    except Exception:
+        return None, None
+
+
+def profil_voix(reference):
+    """ce qui reconnaît une voix : l'empreinte et la hauteur médiane de sa référence (une fois par voix et par vidéo) ; None si
+    on ne peut pas la lire"""
+    try:
+        import numpy as np, soundfile
+        w, sr = soundfile.read(str(reference), dtype='float32')
+        if getattr(w, 'ndim', 1) > 1: w = w.mean(axis=1)
+        e = empreinte(w, sr)
+        f0, _ = hauteurs(w, sr); h = float(np.nanmedian(f0)) if f0 is not None and np.any(f0 == f0) else None
+        return {'empreinte': e, 'hauteur': h} if e is not None or h else None
+    except Exception:
+        return None
+
+
+def ecart_voix(profil, w, sr):
+    """à quel point un morceau est encore la voix de `profil` : (ressemblance sur tout le morceau, plus faible ressemblance d'un
+    passage de 2,5 s, hauteur du passage le plus éloigné rapportée à celle de la référence). Une mesure impossible vaut None."""
+    import numpy as np
+    w = np.asarray(w, dtype='float32'); n = len(w); fen, pas = int(2.5 * sr), int(1.25 * sr)
+    tout = passage = rapport = None
+    e = (profil or {}).get('empreinte')
+    if e is not None:
+        x = empreinte(w, sr); tout = float(x @ e) if x is not None else None
+        if n >= 2 * fen:
+            S = [empreinte(w[i:i + fen], sr) for i in range(0, n - fen + 1, pas)]
+            S = [float(s @ e) for s in S if s is not None]
+            passage = min(S) if S else None
+    h = (profil or {}).get('hauteur')
+    if h:
+        f0, dt = hauteurs(w, sr)
+        if f0 is not None:
+            k, p = max(1, int(2.5 / dt)), max(1, int(1.25 / dt)); R = []
+            for i in range(0, max(1, len(f0) - k + 1), p):
+                z = f0[i:i + k]; z = z[z == z]
+                if len(z) >= 0.25 * k: R.append(float(np.median(z)) / h)
+            if R: rapport = max(R, key=lambda r: max(r, 1 / r))
+    return tout, passage, rapport
+
+
+def note_voix(profil, w, sr):
+    """le plafond de la note d'un morceau selon sa voix : 0,3 quand ce n'est plus la même voix (ressemblance, ou une hauteur
+    qui a sauté en route), 0,8 quand elle en doute (une autre prise est faite), 1 sinon. Rend (plafond, ressemblance)."""
+    tout, passage, rapport = ecart_voix(profil, w, sr)
+    if (tout is not None and tout < MEME_VOIX_MINI) or (passage is not None and passage < MEME_VOIX_PASSAGE) \
+            or (rapport is not None and not HAUTEUR_MINI <= rapport <= HAUTEUR_MAXI):
+        return 0.3, tout
+    if tout is not None and tout < MEME_VOIX_DOUTE: return 0.8, tout
+    return 1.0, tout
 
 
 def bon_genre(genre, w, sr):
@@ -1128,9 +1215,10 @@ def genre_de_voix(fiche, reference=None):
         return None
 
 
-def bon_morceau(fabriquer, texte, code_langue, essais=3, seuil=0.88, genre=None):
-    """fabrique un morceau, le réécoute, le refait (jusqu'à 3 fois en tout) s'il manque des mots, s'il bégaie, si l'accent glisse
-    ou si sa durée est anormale ; garde le meilleur. Rend (audio, frequence, note sur 1, numéro de l'essai gardé)."""
+def bon_morceau(fabriquer, texte, code_langue, essais=3, seuil=0.88, genre=None, profil=None):
+    """fabrique un morceau, le réécoute, le refait (jusqu'à 3 fois en tout) s'il manque des mots, s'il bégaie, si l'accent glisse,
+    si sa durée est anormale ou (3.29, avec `profil`) s'il ne sonne plus comme la voix elle-même ; garde le meilleur (à note
+    égale, le plus ressemblant). Rend (audio, frequence, note sur 1, numéro de l'essai gardé)."""
     meilleur, k = None, -1
     while k + 1 < essais:
         k += 1
@@ -1142,11 +1230,14 @@ def bon_morceau(fabriquer, texte, code_langue, essais=3, seuil=0.88, genre=None)
         if not 6 <= vitesse <= 32: note = min(note, 0.5)   # trop lent (blancs, bégaiements) ou trop rapide (mots avalés)
         # une voix d'homme qui sonne comme une femme, ou l'inverse (pas sur un morceau trop court pour en juger)
         if genre and d >= 1.5 and not bon_genre(genre, w, sr): note = min(note, 0.3)
-        if meilleur is None or note > meilleur[2]: meilleur = (w, sr, note, k + 1)
+        proche = None
+        if profil and d >= 1.5:
+            plafond, proche = note_voix(profil, w, sr); note = min(note, plafond)
+        if meilleur is None or (note, proche or 0) > (meilleur[2], meilleur[4] or 0): meilleur = (w, sr, note, k + 1, proche)
         if note >= seuil: break
-        # encore de l'autre genre après les essais prévus : deux essais de plus (sans ton), plutôt qu'une voix qui change en route
-        if k == essais - 1 and genre and meilleur[2] <= 0.3 and essais < 5: essais = 5
-    return meilleur
+        # encore une autre voix après les essais prévus : deux essais de plus (sans ton), plutôt qu'une voix qui change en route
+        if k == essais - 1 and (genre or profil) and meilleur[2] <= 0.3 and essais < 5: essais = 5
+    return meilleur[:4]
 
 
 # ——— les textes ———
@@ -1615,7 +1706,7 @@ def preparer_voix(compte, v, autre=False):
     return False
 
 
-def lire_morceaux(lecteur, lignes, refs, fiches, code, avance=None, graine=None):
+def lire_morceaux(lecteur, lignes, refs, fiches, code, avance=None, graine=None, vitesses=None):
     """lit chaque ligne (voix, texte, pause, ton) avec « cosy » (la voix qui joue le texte), « qwen » ou « secours » ; chaque
     morceau est réécouté et refait s'il manque des mots (avec Cosy, le dernier essai se lit sans ton : la phrase passe avant le
     jeu). Rend (morceaux et pauses, notes, reprises, fréquence, tons joués, temps de calcul)."""
@@ -1628,6 +1719,9 @@ def lire_morceaux(lecteur, lignes, refs, fiches, code, avance=None, graine=None)
     # et revient à la voix d'homme », première voix lue chez Modal) : un morceau qui sonne de l'autre genre est refait, le dernier
     # essai sans ton (le ton joué est ce qui fait le plus glisser la voix)
     genres = {v: genre_de_voix(fiches.get(v), refs[v][0]) for v in refs}
+    # 3.29 : et à sa voix elle-même (empreinte et hauteur de sa référence) : une voix d'homme qui monte et s'amincit en route
+    # restait « un homme » pour le contrôle du genre
+    profils = {v: profil_voix(refs[v][0]) if refs[v][0] else None for v in refs}
     try:
         if lecteur in ('cosy', 'modal'): S.preparer(sorted({refs[v] for v in refs if refs[v][0]}))
         t0 = time.time()
@@ -1642,7 +1736,8 @@ def lire_morceaux(lecteur, lignes, refs, fiches, code, avance=None, graine=None)
                     k[0] += 1; return S.dire(t, r, rt, ton if k[0] < 3 else None)
             else:
                 def un(t=t, r=r, rt=rt): return generer_copie([t], r, rt, code)[0]
-            w, sr, note, n = bon_morceau(un, t, code, genre=genres.get(v))
+            if vitesses and hasattr(S, 'vitesse'): S.vitesse = vitesses.get(v)
+            w, sr, note, n = bon_morceau(un, t, code, genre=genres.get(v), profil=profils.get(v))
             if reglages_de(fiches.get(v))['souffle']: w = baisser_souffles(w, sr, code)
             sr0 = sr0 or sr; reprises += n - 1; notes.append(round(note, 2))
             if lecteur in ('cosy', 'modal') and ton and n < 3: tons += 1
@@ -1658,6 +1753,36 @@ def lire_morceaux(lecteur, lignes, refs, fiches, code, avance=None, graine=None)
 # une vidéo qui fait peur se lit plus doucement, un jeu ou une vidéo drôle plus joyeusement ; les autres gardent la manière de
 # leur voix (sa référence a déjà son caractère). Clap peut le fixer lui-même pour une vidéo : `ton_voix` (un ton de TONS, ou
 # "aucun"). Un passage dont l'accent glisse avec ce ton est relu sans lui (bon_morceau : la dernière prise est sans ton).
+def debit_reference(reference, texte):
+    """le débit de la référence d'une voix, en caractères par seconde de parole (du premier au dernier son), ou None : CosyVoice
+    lit les vidéos à peu près au débit de sa référence (l'enquêteur : 14,2 dans sa référence, 14,8 dans le 49.3)"""
+    try:
+        import numpy as np, soundfile
+        w, sr = soundfile.read(str(reference), dtype='float32')
+        if getattr(w, 'ndim', 1) > 1: w = w.mean(axis=1)
+        i = np.flatnonzero(np.abs(w) > 0.01 * float(np.max(np.abs(w))))
+        d = (i[-1] - i[0]) / sr if len(i) else 0
+        n = len(' '.join(str(texte or '').split()))
+        return n / d if d > 1 and n >= 20 else None
+    except Exception:
+        return None
+
+
+VITESSE_LECTURE_MAXI = 1.25   # au-delà, les mots se serrent trop : prepare.py fait le reste (jusqu'à rythme.KMAX en tout)
+
+
+def vitesse_de_lecture(dossier, ref):
+    """3.29 (« la voix passe à travers une radio », essai du 49.3) : la voix est lue directement au débit visé par la vidéo, par
+    CosyVoice lui-même (ses trames resserrées avant d'être changées en son : ni la hauteur ni le timbre ne bougent), au lieu
+    d'être accélérée de 28 % après coup par prepare.py. prepare.py mesure toujours la voix lue et ne corrige plus que l'écart
+    restant. Jamais plus lente que la référence (une voix vive reste vive) ; 1 quand on ne sait pas."""
+    import rythme
+    r, t = ref if isinstance(ref, tuple) else (ref, '')
+    brut = debit_reference(r, t) if r else None
+    if not brut: return 1.0
+    return round(min(VITESSE_LECTURE_MAXI, max(1.0, rythme.debit(rythme.de_video(dossier)) / brut)), 3)
+
+
 TON_DU_STYLE = {'peur': 'doux', 'fondhypnotique': 'doux', 'quiz': 'joyeux', 'vraifaux': 'joyeux', 'emojis': 'joyeux',
                 'intrus': 'joyeux', 'preferes': 'joyeux', 'duel': 'joyeux'}
 TON_DU_SUJET = {'peur': 'doux', 'humour': 'joyeux', 'sport': 'joyeux'}
@@ -1716,6 +1841,9 @@ def fabriquer(dossier, voix_id):
         V = dossier_voix(compte, v); fiches[v] = fiche(compte, v) or {}; r = reference_reglee(V, fiches[v])
         refs[v] = (r, systeme.lire_texte(V / 'reference.txt').strip() if r and (V / 'reference.txt').exists() else '')
     avance(0)
+    # 3.29 : CosyVoice sur l'ordinateur lit directement au débit visé (voir vitesse_de_lecture) ; Modal et Qwen lisent à leur
+    # débit, et prepare.py accélère après coup comme avant
+    vitesses = {v: vitesse_de_lecture(dossier, refs[v]) for v in refs} if lecteur in ('cosy', 'modal') else {}
     # 3.09 : Modal d'abord s'il est relié ; s'il ne répond pas (crédit épuisé, connexion), CosyVoice relit tout sur l'ordinateur ;
     # si la voix qui joue le texte s'arrête (mémoire, installation abîmée), Qwen relit tout, sans les tons : la vidéo ne reste
     # jamais bloquée
@@ -1724,7 +1852,8 @@ def fabriquer(dossier, voix_id):
         courant[0] = lec
         if k: avance(0)
         try:
-            parts, notes, reprises, sr0, tons, calcul = lire_morceaux(lec, lignes, refs, fiches, code, avance); lecteur = lec; break
+            parts, notes, reprises, sr0, tons, calcul = lire_morceaux(lec, lignes, refs, fiches, code, avance,
+                                                                     vitesses=vitesses if lec == 'cosy' else None); lecteur = lec; break
         except CosyErreur as e:
             if k == len(ordre) - 1: raise
             suivant = ordre[k + 1]
@@ -1744,7 +1873,8 @@ def fabriquer(dossier, voix_id):
             'appareil': E.get('appareil'), 'version': None if lecteur != 'qwen' else E.get('version'),
             'duree': round(len(tout) / sr0, 1), 'calcul_s': round(time.time() - debut), 'morceaux': len(notes), 'reprises': reprises,
             'tons_joues': tons, 'ton_video': ton_video, 'reglages': {v: reglages_de(f) for v, f in fiches.items() if (f or {}).get('reglages')} or None,
-            'notes': notes, 'faible': [i + 1 for i, x in enumerate(notes) if x < 0.88]}
+            'notes': notes, 'faible': [i + 1 for i, x in enumerate(notes) if x < 0.88],
+            'vitesses': {v: x for v, x in vitesses.items() if x and abs(x - 1) > 0.01} if lecteur == 'cosy' else None}
     (dossier / 'voix_libre.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf-8')
     # la vitesse réelle de lecture sur cet ordinateur (2.89) : le temps prévu des prochaines voix la suit (le serveur) ; celle de
     # la voix qui joue le texte à part (2.95)

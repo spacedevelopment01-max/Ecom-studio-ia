@@ -161,7 +161,10 @@ class Lecteur:
             transformers.Qwen2ForCausalLM.from_pretrained = _fp
         self.sr = self.m.sample_rate; self.voix = {}
 
-    def lire(self, texte, reference, texte_reference, sortie, ton=None, graine=None):
+    def lire(self, texte, reference, texte_reference, sortie, ton=None, graine=None, vitesse=None):
+        """vitesse (3.29) : la voix lue plus vite par le modèle lui-même (ses trames resserrées avant d'être changées en son :
+        la hauteur et le timbre ne bougent pas), au lieu d'être accélérée après coup, ce qui la faisait sonner « comme à la
+        radio » (essai du 49.3, 14 décembre 2026)"""
         import torch, soundfile
         # 3.21 (« Rejouer la première phrase ») : le modèle tire toujours la même suite au hasard depuis son chargement (graine 0) ;
         # une graine donnée fait une autre prise de la même phrase
@@ -180,7 +183,8 @@ class Lecteur:
             # l'accent, « un accent belge » à l'écoute)
             mi['prompt_text'], mi['prompt_text_len'] = f._extract_text_token('You are a helpful assistant. ' + TONS[ton] + '<|endofprompt|>' + texte_reference)
         with torch.no_grad():
-            w = torch.cat([o['tts_speech'] for o in self.m.model.tts(**mi, stream=False)], 1).numpy()[0]
+            v = min(1.4, max(0.8, float(vitesse))) if vitesse else 1.0
+            w = torch.cat([o['tts_speech'] for o in self.m.model.tts(**mi, stream=False, speed=v)], 1).numpy()[0]
         soundfile.write(str(sortie), w, self.sr)
         return round(len(w) / self.sr, 2)
 
@@ -195,7 +199,7 @@ def serveur(dossier):
             d = json.loads(l)
             if 'preparer' in d: repondre({'ok': True, 'prepares': preparer(dossier, d['preparer'])}); continue
             if L is None: L = Lecteur(dossier)
-            t = time.time(); duree = L.lire(d['lire'], d['reference'], d['texte_reference'], d['sortie'], d.get('ton'), d.get('graine'))
+            t = time.time(); duree = L.lire(d['lire'], d['reference'], d['texte_reference'], d['sortie'], d.get('ton'), d.get('graine'), d.get('vitesse'))
             repondre({'ok': True, 'duree': duree, 'calcul_s': round(time.time() - t, 2)})
         except MemoryError:
             repondre({'ok': False, 'memoire': True, 'erreur': 'mémoire insuffisante'})

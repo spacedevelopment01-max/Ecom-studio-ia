@@ -755,7 +755,11 @@ comme avant : rien n'attend après lui. Les 50 voix prêtes de Clap ont été ch
   « mon petit »), des apartés, des questions au spectateur, des onomatopées (« hop ! ») ; une phrase plate se lit à plat. La règle de prononciation (`recettes/prononciation.md`) vaut aussi pour elle.
 - **Les sketchs** avec une voix gratuite : crée une voix gratuite par personnage (`--creer`, ids `q-<video>-<personnage>`),
   et n'utilise que des voix gratuites dans `dialogue.json` (jamais un mélange avec des voix ElevenLabs).
-- **Contrôle** : chaque morceau est réécouté par la transcription et refait tout seul s'il manque des mots ; le détail est dans
+- **Contrôle** : chaque morceau est réécouté par la transcription et refait tout seul s'il manque des mots, et (depuis 3.29)
+  comparé à sa voix elle-même (l'empreinte et la hauteur de sa référence) : un morceau dont la voix change en route (un homme
+  qui monte vers une voix de femme, plus fine, « comme à la radio ») est refait jusqu'à 5 fois. Depuis 3.29 aussi, CosyVoice
+  sur l'ordinateur lit directement au débit visé (`vitesses` dans `voix_libre.json`) : `prepare.py` n'accélère plus que
+  l'écart restant. Le détail est dans
   `voix_libre.json` (dossier de la vidéo ; `faible` = morceaux à surveiller). Après `prepare.py`, si `controle.txt` montre un
   mot manquant ou répété, tu peux refaire la voix gratuite une fois (range l'ancienne dans `ancien-<date>/`, puis
   `voix.py <dossier> --oui`) : elle ne coûte rien.
