@@ -46,7 +46,11 @@ async function boutonsCoupes(page) {
   });
 }
 
-async function capture(nom, url, { w, h, connecte = true, attente = 2500, avant, pleine = false } = {}) {
+async function capture(nom, url, o = {}) {
+  try { await capture1(nom, url, o); }
+  catch (e) { console.log(nom, o.w, "ÉCHEC :", String(e.message).split("\n")[0]); rapport.push({ nom, largeur: o.w, echec: String(e.message).split("\n")[0] }); }
+}
+async function capture1(nom, url, { w, h, connecte = true, attente = 2500, avant, pleine = false } = {}) {
   const ctx = await contexte(w, h, connecte), page = await ctx.newPage(), erreurs = [];
   page.on("pageerror", (e) => erreurs.push(String(e.message).slice(0, 200)));
   page.on("console", (m) => { if (m.type() === "error") erreurs.push(m.text().slice(0, 200)); });
@@ -77,7 +81,8 @@ for (const [w, h] of LARGEURS) {
   if (veut("etoile")) await capture("entrer-dans-une-etoile", `/studio/${c.ondee}/pilote`, { w, h, attente: 5000, avant: async (p) => {
     // Un double appui rapproche l'étoile : de près, sa partie du projet apparaît dedans.
     const etoile = p.locator(`.cs-map:not([data-constellation=full]) .ciel-etoile[data-etoile="2"]`).first();
-    await etoile.click(); await p.waitForTimeout(400); await etoile.dblclick();
+    // Les étoiles respirent : on les vise par leur bouton plutôt qu'au pixel près.
+    await etoile.dispatchEvent("click"); await p.waitForTimeout(400); await etoile.dispatchEvent("dblclick");
     await p.waitForTimeout(1800);
   } });
   if (veut("decembre")) await capture("decor-de-decembre", `/studio/${c.ondee}/pilote?ciel-date=2026-12-14T21:30:00`, { w, h, attente: 9000 });
