@@ -11,10 +11,10 @@
  *    honnête, la raison et le plan, le travail seulement après. UN seul appel au modèle le plus fort, en différé (moitié
  *    prix), écrit le bilan et trois actions ; aucun appel quand rien n'a changé depuis le dernier point (même empreinte).
  *    Un chiffre écrit par l'IA qui n'est pas dans les chiffres comptés fait refuser le bilan : rien d'inventé.
- * ALLUMÉS (décision relayée par le chef d'orchestre, 22 novembre 2026 : engagements acceptés le 15 novembre) : la journée
- * et le dernier point s'affichent sur le tableau de bord ; la journée est rappelée chaque matin (calendar.remindDue) ; le
- * point du mois part chaque début de mois par une tâche de fond (`planifierPointsDuMois`, environ 5 centimes par mois et
- * par client).
+ * ÉTEINTS PAR DÉFAUT EN ATTENDANT L'ESSAI RÉEL (14 décembre 2026) : la journée s'affiche sur le tableau de bord seulement
+ * avec `suivi.journee` à « 1 » ; le point du mois ne part chaque début de mois (`planifierPointsDuMois`, environ 5 centimes
+ * par mois et par client) qu'avec `suivi.pointDuMois` à « 1 », et une tâche déjà en file n'appelle rien s'il est éteint.
+ * Le rappel du calendrier (calendar.remindDue) reste le rappel des publications, sans IA.
  */
 import { formatInTimeZone } from "date-fns-tz";
 import { z } from "zod";
@@ -28,6 +28,7 @@ import { calendarView, readCalendar, type ItemView } from "./calendar";
 import { mesuresDuProjet, type Mesure } from "../suivi/mesures";
 import { projectPlan } from "../project-billing";
 import { enqueue } from "../jobs";
+import { suiviAllume } from "../suivi/reglages";
 
 /* ---------- Ta journée est prête (sans IA) ---------- */
 
@@ -234,6 +235,8 @@ export async function pointDuMois(p: Project, month: string, o: { jobId?: string
  * projet sans forfait n'en reçoit aucune (aucun appel à l'IA sans abonnement).
  */
 export function planifierPointsDuMois(at = now(), deps: { enqueue?: (i: { userId: string; projectId: string; type: string; label: string; payload: unknown; idempotencyKey: string }) => unknown; plan?: (projectId: string) => unknown } = {}): number {
+  // Éteint par défaut (14 décembre 2026) : aucune tâche, donc aucun appel, sans « 1 » dans `suivi.pointDuMois`.
+  if (!suiviAllume("pointDuMois")) return 0;
   let n = 0;
   const rows = all<{ id: string; user_id: string; settings_json: string }>("SELECT p.id, p.user_id, p.settings_json FROM projects p WHERE EXISTS (SELECT 1 FROM syna_calendars c WHERE c.project_id=p.id) OR EXISTS (SELECT 1 FROM sqlite_master WHERE name='site_publications') AND EXISTS (SELECT 1 FROM site_publications s WHERE s.project_id=p.id)");
   for (const r of rows) {
@@ -256,6 +259,8 @@ export async function runPointDuMoisJob(ctx: { job: { id: string; project_id: st
   const { loadProject, notify } = await import("../projects");
   const month = String(ctx.payload.month ?? "");
   if (!ctx.job.project_id || !/^\d{4}-\d{2}$/.test(month)) throw new Error("point du mois : projet ou mois manquant");
+  // Une tâche mise en file avant l'extinction n'appelle rien.
+  if (!suiviAllume("pointDuMois")) return { month, appel: false };
   const p = loadProject(ctx.job.project_id);
   const point = await pointDuMois(p, month, { jobId: ctx.job.id });
   if (point.appel) notify(p.userId, p.id, L(`Ton point du mois est prêt (${point.month})`, `Your monthly report is ready (${point.month})`), (point.lignes ?? []).join("\n"), "info");
@@ -266,11 +271,12 @@ export async function runPointDuMoisJob(ctx: { job: { id: string; project_id: st
 export const pointsDuMois = (projectId: string) => all<{ point_json: string }>("SELECT point_json FROM syna_points_du_mois WHERE project_id=? ORDER BY month DESC", projectId).map((r) => json<PointDuMois | null>(r.point_json, null)).filter((x): x is PointDuMois => !!x);
 
 /** Ce que le tableau de bord montre après la construction : la journée, et le dernier point du mois s'il existe. */
-export type SuiviVue = { journee: JourneePrete; point: PointDuMois | null };
+export type SuiviVue = { journee: JourneePrete | null; point: PointDuMois | null };
 export async function suiviDuProjet(projectId: string, at = now()): Promise<SuiviVue | null> {
   try {
     const { loadProject } = await import("../projects");
     const p = loadProject(projectId);
-    return { journee: await journeePrete(p, at), point: pointsDuMois(projectId)[0] ?? null };
+    const journee = suiviAllume("journee") ? await journeePrete(p, at) : null, point = pointsDuMois(projectId)[0] ?? null;
+    return journee || point ? { journee, point } : null;
   } catch { return null; }
 }

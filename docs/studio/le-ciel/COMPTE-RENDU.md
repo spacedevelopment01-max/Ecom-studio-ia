@@ -114,6 +114,31 @@ l'accueil ? », sa réponse : « Yes ».
 - **Les ponts de lumière entre partenaires** : rien dans le Studio ne permet à deux clients de déclarer qu'ils
   travaillent ensemble ; rien n'est construit.
 
+## Éteint en attendant l'essai réel
+
+Le 14 décembre 2026, sur la règle du propriétaire (aucun appel payant sans essai ni accord), tout ce qui pouvait appeler
+l'IA de soi-même, sans un geste du client sur une carte de prix, est éteint par défaut. Rien n'est supprimé : chaque
+fonction se rallume dans Administration par son réglage, en y écrivant « 1 » (ou « true »).
+
+| Fonction | Ce qui se passe éteinte | Réglage qui la rallume |
+| --- | --- | --- |
+| Le point du mois (un appel payant le 1er de chaque mois par projet abonné ; le prochain serait parti le 1er janvier) | aucune tâche n'est mise en file ; une tâche déjà en file n'appelle rien ; un point déjà écrit reste lisible | `suivi.pointDuMois` |
+| L'assistante IA sur les sites des clients | aucune bulle sur le site, aucune réponse (adresse fermée) | `suivi.assistante` |
+| « Ta journée est prête » | la carte de la journée n'est plus sur le tableau de bord (elle n'appelait pas l'IA : elle est éteinte comme demandé) | `suivi.journee` |
+| La fiche Google (le guide, gratuit, et la réponse aux avis, payante) | SINA dit que la fonction est éteinte | `suivi.ficheGoogle` |
+| Le bras droit (gratuit : il ouvre des pages officielles) | SINA dit que la fonction est éteinte | `suivi.brasDroit` |
+| L'effort par message (fonction encore en essai chez Anthropic) | retour à la façon d'avant : l'effort passe dans la demande | `sina.effortParMessage` (« true ») |
+
+Restent allumés, parce qu'ils n'ont aucune part payante (vérifié dans le code, un test le garantit) : la boîte des
+demandes (tri, résumé, e-mail et « copier », faits par le code) et le contrôle des photos (taille, lumière, netteté et
+fidélité au produit, faits par le code sur la machine ; une image jugée infidèle n'est jamais refaite toute seule). Les
+éteindre ôterait un contrôle gratuit à l'Atelier sans rien économiser. Restent aussi allumés : l'Atelier et la Gestion
+(le client les lance lui-même avec une carte de prix) et le ciel (validé par le propriétaire). Le rappel du calendrier
+du matin reste : c'est le rappel des publications, sans IA.
+
+Tests : `tests/suivi-assistante-et-demandes.test.ts`, `tests/suivi-outils-de-sina.test.ts`,
+`tests/suivi-chiffres-et-point.test.ts`, `tests/sina-effort-par-message.test.ts`.
+
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
 Vérifié : `npx tsc --noEmit` sans erreur ; les tests du ciel (`tests/ciel-constellation.test.ts`,

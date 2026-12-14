@@ -12,20 +12,25 @@ describe("suivi : l'assistante du site et la boîte des demandes", async () => {
   const { setSetting } = await import("@/lib/settings");
   const A = await import("@/lib/suivi/assistante");
   const D = await import("@/lib/suivi/demandes");
+  const R = await import("@/lib/suivi/reglages");
   const fr = <T,>(fn: () => Promise<T> | T) => runWithLang({ ui: "fr", content: "fr" }, async () => fn());
   afterEach(() => { setSetting("suivi.assistante", null); setSetting("suivi.envoiGeste", null); setSetting("suivi.demandes", null); delete A.assistanteDeps.ecrire; delete A.assistanteDeps.fiche; });
 
-  // Décision du 22 novembre 2026 : l'assistante est ALLUMÉE par défaut (ce test vérifiait « éteinte par défaut ») ;
-  // « 0 » dans le réglage l'éteint : aucune bulle, aucune réponse.
-  it("allumée par défaut : la bulle est posée ; « 0 » dans le réglage l'éteint", async () => {
+  // 22 novembre 2026 : allumée par défaut ; 14 décembre 2026 : ÉTEINTE par défaut en attendant l'essai réel (aucun appel
+  // payant sans essai ni accord) ; « 1 » dans `suivi.assistante` la rallume, « 0 » l'éteint : aucune bulle, aucune réponse.
+  it("éteinte par défaut en attendant l'essai réel (14 décembre 2026) ; « 1 » la rallume et pose la bulle ; « 0 » l'éteint", async () => {
     const { avecAssistante } = await import("@/lib/sites/serve");
     const page = "<html><body><p>x</p></body></html>";
+    setSetting("suivi.assistante", null);
+    expect(R.suiviAllume("assistante")).toBe(false);
+    expect(avecAssistante(page, "p")).toBe(page);
+    await expect(fr(() => A.repondreVisiteur({ id: "p", userId: "u", name: "N" }, "Bonjour"))).rejects.toThrow(/éteinte/);
     setSetting("suivi.assistante", "0");
     expect(avecAssistante(page, "p")).toBe(page);
     await expect(fr(() => A.repondreVisiteur({ id: "p", userId: "u", name: "N" }, "Bonjour"))).rejects.toThrow(/éteinte/);
     setSetting("suivi.assistante", "false");
     expect(avecAssistante(page, "p")).toBe(page);
-    setSetting("suivi.assistante", null);
+    setSetting("suivi.assistante", "1");
     const avec = await fr(() => avecAssistante(page, "p"));
     expect(avec).toMatch(/data-assistante-ia/);
     expect(avec).toMatch(/Assistante IA/);
@@ -48,6 +53,7 @@ describe("suivi : l'assistante du site et la boîte des demandes", async () => {
   });
 
   it("une réponse hors fiche est remplacée par la transmission et le formulaire ; une réponse juste passe ; sans fiche, aucun appel ; le plafond transmet", async () => {
+    setSetting("suivi.assistante", "1");
     const p = { id: `assist-${Math.random()}`, userId: "u", name: "Atelier" };
     let calls = 0, reponse = "Oui, comptez 12 € et c'est livré demain.";
     A.assistanteDeps.fiche = () => [{ sujet: "Table en chêne", texte: "prix : 890,00 €" }];
@@ -102,10 +108,10 @@ describe("suivi : l'assistante du site et la boîte des demandes", async () => {
   });
   // Décision du 22 novembre 2026 (ce test vérifiait « tout éteint par défaut ») : cinq fonctions allumées par défaut,
   // trois éteintes (liens SMS et WhatsApp, devis, carnet) ; chacune garde son réglage, que seule l'administration écrit.
-  it("chaque fonction du suivi a son réglage ; cinq allumées par défaut, SMS/WhatsApp, devis et carnet éteints", async () => {
-    const R = await import("@/lib/suivi/reglages");
+  it("chaque fonction du suivi a son réglage ; seules les demandes et le contrôle des photos (sans IA) allumés par défaut, tout le reste éteint en attendant l'essai réel", async () => {
     const src = (await import("node:fs")).readFileSync("src/app/api/admin/settings/route.ts", "utf8");
-    const allumees = ["assistante", "demandes", "studioPhoto", "ficheGoogle", "brasDroit"];
+    const allumees = ["demandes", "studioPhoto"];
+    for (const k of ["assistante", "journee", "pointDuMois", "ficheGoogle", "brasDroit"] as const) expect(R.suiviAllume(k), k).toBe(false);
     for (const k of Object.keys(R.FONCTIONS_DU_SUIVI) as (keyof typeof R.FONCTIONS_DU_SUIVI)[]) {
       expect(R.suiviAllume(k)).toBe(allumees.includes(k));
       expect(src).toContain(k);
@@ -118,6 +124,15 @@ describe("suivi : l'assistante du site et la boîte des demandes", async () => {
     expect(R.suiviAllume("envoiGeste")).toBe(false);
     expect(R.suiviAllume("devis")).toBe(false);
     expect(R.suiviAllume("carnet")).toBe(false);
+  });
+
+  it("la boîte des demandes et le contrôle des photos, restés allumés, n'appellent jamais l'IA (aucune part payante)", async () => {
+    const fs = await import("node:fs");
+    for (const f of ["src/lib/suivi/demandes.ts", "src/lib/suivi/studio-photo.ts"]) {
+      const imports = fs.readFileSync(f, "utf8").split("\n").filter((l) => /\bimport\b|require\(/.test(l) && !/^\s*\*/.test(l)).join("\n");
+      expect(imports, f).not.toMatch(/ai\/|llm|openai|anthropic|image-v2|fal|media\/generate/i);
+      expect(fs.readFileSync(f, "utf8"), f).not.toMatch(/llmJson|llmText|generateImage\(/);
+    }
   });
 
   it("aucun réglage du suivi n'est écrit par le code (seule l'administration les écrit)", async () => {

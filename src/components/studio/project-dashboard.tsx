@@ -28,7 +28,7 @@ export function ProjectDashboard({ data, suivi = null, vie = null }: { data: Das
   const done = data.steps.filter((s) => s.status === "done").length;
   return (
     <div className="mx-auto w-full max-w-[1440px]" data-dashboard data-building={data.building ? "1" : "0"}>
-      <ProjectConstellation key={data.projectId} data={data} vie={vie} journeePrete={!!suivi && !suivi.journee.vide} />
+      <ProjectConstellation key={data.projectId} data={data} vie={vie} journeePrete={!!suivi?.journee && !suivi.journee.vide} />
       <div className="mx-auto mt-6 w-full max-w-3xl">
       <header>
         <p className="flex items-center gap-2 text-sm text-muted">
@@ -240,12 +240,12 @@ function Suivi({ suivi }: { suivi: SuiviVue }) {
   } : {};
   return (
     <section className="mt-6 space-y-3" data-dashboard-suivi>
-      <div className="rounded-2xl border border-line bg-card px-4 py-3" data-journee>
+      {j && <div className="rounded-2xl border border-line bg-card px-4 py-3" data-journee>
         <p className="text-xs font-medium text-muted">{t("Ta journée", "Your day")} · {j.ymd}</p>
         <p className="mt-1 text-sm">{j.message}</p>
         {j.aPublier.length > 0 && <ul className="mt-2 space-y-1 text-sm">{j.aPublier.map((x) => <li key={x.entryId}><span className="font-medium">{x.time}</span> · {x.networkLabel}{x.title ? ` · ${x.title}` : ""}</li>)}</ul>}
         {j.chiffres.filter((c) => c.valeur == null).map((c) => <p key={c.cle} className="mt-1 text-xs text-muted">{c.libelle} : {c.raison}</p>)}
-      </div>
+      </div>}
       {p && (
         <div className="rounded-2xl border border-line bg-card px-4 py-3" data-point-du-mois data-etat={p.etat?.etat ?? ""}>
           <p className="text-xs font-medium text-muted">{t("Le point du mois", "Monthly report")} · {p.month}</p>

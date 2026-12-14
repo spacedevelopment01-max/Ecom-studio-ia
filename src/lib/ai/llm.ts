@@ -296,9 +296,9 @@ const EFFORT_PAR_MESSAGE_MODELES = /^claude-(opus-5-5|opus-5|sonnet-5-5|haiku-5-
 const effortPannes = new Map<string, { at: number; why: string }>();
 export const EFFORT_PANNE_MS = 60 * 60_000;
 export function effortParMessageEnPanne(model: string, why: string, at = Date.now()) { effortPannes.set(model, { at, why }); }
-/** Réglage « sina.effortParMessage » (allumé par défaut, s'éteint d'un geste dans l'administration). */
+/** Réglage « sina.effortParMessage » : éteint par défaut depuis le 14 décembre 2026 (fonction encore en essai chez Anthropic, jamais essayée en vrai) ; l'effort passe dans la demande, comme avant ; « true » le rallume. */
 export function effortParMessageActif(model: string, now = Date.now()): boolean {
-  if (getJsonSetting<boolean>("sina.effortParMessage", true) === false) return false;
+  if (getJsonSetting<boolean>("sina.effortParMessage", false) !== true) return false;
   if (!EFFORT_PAR_MESSAGE_MODELES.test(model)) return false;
   const p = effortPannes.get(model);
   return !p || now - p.at > EFFORT_PANNE_MS;
@@ -306,7 +306,7 @@ export function effortParMessageActif(model: string, now = Date.now()): boolean 
 /** Ce que l'administration montre : allumé ou non, et la dernière panne de la fonction. */
 export function etatEffortParMessage(): { allume: boolean; panne: { model: string; at: number; why: string } | null } {
   const last = [...effortPannes.entries()].sort((a, b) => b[1].at - a[1].at)[0];
-  return { allume: getJsonSetting<boolean>("sina.effortParMessage", true) !== false, panne: last ? { model: last[0], ...last[1] } : null };
+  return { allume: getJsonSetting<boolean>("sina.effortParMessage", false) === true, panne: last ? { model: last[0], ...last[1] } : null };
 }
 
 /** Le point de mémoire d'un appel : 5 minutes, ou une heure (`memoireLongue`). */

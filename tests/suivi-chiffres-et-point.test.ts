@@ -7,7 +7,7 @@
  *    s'ouvre jamais sur le travail fait ; un nombre absent des chiffres comptés fait refuser le bilan ;
  *  - l'horaire : une tâche par projet abonné au début du mois, une seule, aucune sans forfait.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 describe("suivi : les vrais chiffres et le point du mois honnête", async () => {
   const { createUser } = await import("@/lib/auth");
@@ -19,7 +19,10 @@ describe("suivi : les vrais chiffres et le point du mois honnête", async () => 
   const M = await import("@/lib/suivi/mesures");
   const R = await import("@/lib/syna-agent/rendez-vous");
   const fr = <T,>(fn: () => Promise<T> | T) => runWithLang({ ui: "fr", content: "fr" }, async () => fn());
-  afterEach(() => { delete M.mesuresDeps.shopify; delete M.mesuresDeps.woo; delete M.mesuresDeps.fetch; delete R.pointDuMoisDeps.ecrire; });
+  const { setSetting } = await import("@/lib/settings");
+  // Éteints par défaut depuis le 14 décembre 2026 (en attendant l'essai réel) : ces essais les rallument par leur réglage.
+  beforeEach(() => { setSetting("suivi.pointDuMois", "1"); setSetting("suivi.journee", "1"); });
+  afterEach(() => { setSetting("suivi.pointDuMois", null); setSetting("suivi.journee", null); delete M.mesuresDeps.shopify; delete M.mesuresDeps.woo; delete M.mesuresDeps.fetch; delete R.pointDuMoisDeps.ecrire; });
 
   async function projet() {
     const u = await createUser(`suivi-${Date.now()}-${Math.random()}@test.fr`, "motdepasse-test", "P");
@@ -123,5 +126,21 @@ describe("suivi : les vrais chiffres et le point du mois honnête", async () => 
     expect(sans).toHaveLength(0);
     const { HANDLER_TYPES } = await import("../worker/handlers");
     expect(HANDLER_TYPES).toContain("syna.point-du-mois");
+  });
+
+  it("éteint par défaut en attendant l'essai réel : sans « 1 » dans suivi.pointDuMois, aucune tâche et une tâche déjà en file n'appelle rien ; sans suivi.journee, pas de journée", async () => {
+    setSetting("suivi.pointDuMois", null); setSetting("suivi.journee", null);
+    const p = await projet();
+    publier(p.id, p.userId, Date.UTC(2026, 9, 1));
+    const queued: any[] = [];
+    expect(R.planifierPointsDuMois(Date.UTC(2027, 0, 1, 9), { enqueue: (i: any) => queued.push(i), plan: () => "essentiel" })).toBe(0);
+    expect(queued).toHaveLength(0);
+    let appels = 0;
+    R.pointDuMoisDeps.ecrire = async () => { appels++; return { bilan: "b", mieux: "", actions: ["a", "b", "c"] }; };
+    expect(await fr(() => R.runPointDuMoisJob({ job: { id: "j", project_id: p.id }, payload: { month: "2026-12" } }))).toEqual({ month: "2026-12", appel: false });
+    expect(appels).toBe(0);
+    expect(await fr(() => R.suiviDuProjet(p.id))).toBeNull();
+    setSetting("suivi.journee", "1");
+    expect((await fr(() => R.suiviDuProjet(p.id)))?.journee).toBeTruthy();
   });
 });

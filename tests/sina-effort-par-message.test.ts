@@ -118,4 +118,19 @@ describe("effort par message dans la conversation de SINA", async () => {
     expect(L.effortParMessageActif("claude-sonnet-4-6")).toBe(false);
     expect(L.effortParMessageActif("claude-sonnet-5-5")).toBe(true);
   });
+
+  it("éteinte par défaut en attendant l'essai réel (14 décembre 2026) : sans réglage, la façon d'avant ; « true » dans sina.effortParMessage la rallume", async () => {
+    const { setSetting } = await import("@/lib/settings");
+    setSetting("sina.effortParMessage", null);
+    expect(L.effortParMessageActif("claude-opus-5-5", Date.now() + L.EFFORT_PANNE_MS + 1000)).toBe(false);
+    expect(L.etatEffortParMessage().allume).toBe(false);
+    const u = await client();
+    await appel(u.id, "high");
+    expect(sys(llm.sent[0])).toHaveLength(0);
+    expect(llm.sent[0].betas).toBeUndefined();
+    expect(llm.sent[0].output_config.effort).toBe("high");
+    setJsonSetting("sina.effortParMessage", true as any);
+    expect(L.etatEffortParMessage().allume).toBe(true);
+    setSetting("sina.effortParMessage", null);
+  });
 });

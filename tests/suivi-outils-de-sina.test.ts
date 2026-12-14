@@ -29,6 +29,8 @@ describe("suivi : les outils de SINA (fiche Google, bras droit)", async () => {
   const fr = <T,>(fn: () => Promise<T> | T) => runWithLang({ ui: "fr", content: "fr" }, async () => fn());
 
   beforeEach(() => vi.stubGlobal("fetch", vi.fn(() => { throw new Error("Aucun appel réseau permis"); })));
+  // Éteints par défaut depuis le 14 décembre 2026 (en attendant l'essai réel) : chaque essai les rallume par leur réglage.
+  beforeEach(() => { setSetting("suivi.ficheGoogle", "1"); setSetting("suivi.brasDroit", "1"); });
   afterEach(() => { vi.unstubAllGlobals(); setSetting("suivi.ficheGoogle", null); setSetting("suivi.brasDroit", null); delete G.ficheGoogleDeps.ecrire; delete B.brasDroitDeps.fetch; });
 
   async function setup() {
@@ -40,6 +42,13 @@ describe("suivi : les outils de SINA (fiche Google, bras droit)", async () => {
     return { u, pid, ctx: { user: u, projectId: pid, conversationId: cid, runId: "test", attachment: () => null } as any };
   }
   const call = (name: string, ctx: any, a: unknown) => fr(async () => { const t = getTool(name)!; return (await t.run(ctx, t.args.parse(a))) as any; });
+
+  it("éteints par défaut en attendant l'essai réel : sans réglage, la fiche Google, la réponse aux avis et le bras droit ne font rien", async () => {
+    setSetting("suivi.ficheGoogle", null); setSetting("suivi.brasDroit", null);
+    const { suiviAllume } = await import("@/lib/suivi/reglages");
+    expect(suiviAllume("ficheGoogle")).toBe(false);
+    expect(suiviAllume("brasDroit")).toBe(false);
+  });
 
   it("les trois outils sont déclarés, avec une notice courte ; la réponse à un avis est payante (carte d'accord), le reste gratuit", () => {
     for (const n of ["google.fiche", "google.avis", "droit.informer"]) {
