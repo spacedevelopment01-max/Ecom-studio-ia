@@ -127,6 +127,26 @@ Pas vérifié :
 
 ## Captures
 
-Dans `docs/studio/le-ciel/captures/`, à 390, 820 et 1 440 px de large :
+Dans `docs/studio/le-ciel/captures/`, chacune à 390, 820 et 1 440 px de large (suffixe `-390`, `-820`, `-1440`),
+prises dans le Studio construit, avec des clients inventés :
 
-[À compléter : liste]
+- `comparaison-accueil-et-studio-1440.png` et `-390.png` : l'accueil de référence et la constellation du Studio, côte à
+  côte, à la même taille ;
+- `constellation-en-construction-*` : un projet en création (Brume) : la marque attend le client (phare), SINA y
+  travaille avec lui ;
+- `constellation-livree-*` : un projet livré (Ondée) : traîneau de décembre, aurore de la mise en ligne, anneau du premier
+  anniversaire, produits autour de « L'activité », étoile « Les demandes » avec ses 2 demandes, « Les angles » sans objet ;
+- `constellation-livree-outils-*` : sous la carte, le moment de l'année, rejouer la naissance, partager, fond d'écran,
+  affiche d'anniversaire, musique du ciel, ouvrir aux visites ;
+- `entrer-dans-une-etoile-*` : de près, l'intérieur de « La marque » ;
+- `decor-de-decembre-*` (traîneau et neige) et `feu-d-artifice-du-31-*` (date d'essai donnée par l'adresse) ;
+- `ciel-partage-*` : l'accueil du Studio, mes constellations et « Nouveau projet » ;
+- `projet-verrouille-*` : le projet d'un autre client, sans nom, sans couleurs, sans avancement ;
+- `projet-ouvert-en-visite-*` : un projet ouvert aux visites (Copeau), sa marque et son site ;
+- `accueil-public-naissance-*` et `accueil-public-future-constellation-*` : l'ouverture de la page publique.
+
+`rapport.json` relève, pour chaque capture, les erreurs de script et les boutons qui dépasseraient de l'écran.
+
+Pour les refaire : `CIEL_NEXT=start CIEL_DIR=<dossier> npx tsx --tsconfig tsconfig.json scripts/ciel/studio-du-ciel.mts`
+(après `npx next build`), puis `node scripts/ciel/captures.mjs <dossier> docs/studio/le-ciel/captures` et
+`node scripts/ciel/comparaison.mjs <page de l'accueil de référence> <dossier> docs/studio/le-ciel/captures`.
