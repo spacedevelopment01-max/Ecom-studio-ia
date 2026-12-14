@@ -50,7 +50,7 @@ print(json.dumps(v.materiel()))`));
     const s = lire("outils/voix_libre.py");
     expect(s).toMatch(/CARTE_MIN_GO = 6/);
     expect(s).toMatch(/'cu126' if M\['appareil'\] == 'carte' else 'cpu'/);
-    expect(s).toMatch(/def bon_morceau\(fabriquer, texte, code_langue, essais=3, seuil=0\.88, genre=None\)/);
+    expect(s).toMatch(/def bon_morceau\(fabriquer, texte, code_langue, essais=3, seuil=0\.88, genre=None, profil=None\)/);
     expect(s).toMatch(/systeme\.tour\('voix'/);
   });
   it("un seul tour à la fois : le même verrou que le montage, sous un autre nom", () => {

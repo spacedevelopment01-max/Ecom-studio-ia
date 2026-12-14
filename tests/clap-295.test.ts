@@ -84,6 +84,7 @@ class Faux:
 Faux.dernier = ''
 V.Cosy = Faux
 V.entendu = lambda w, sr, c: Faux.dernier
+V.note_voix = lambda p, w, sr: (1.0, 1.0)   # 3.29 : le faux lecteur rend du bruit, jamais la voix de la référence
 V.baisser_souffles = lambda w, sr, c: (APPELS.append(('souffle',)), w)[1]
 def copie(textes, r, rt, c):
     Faux.dernier = textes[0]
