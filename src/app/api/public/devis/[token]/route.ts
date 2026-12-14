@@ -13,12 +13,15 @@ export const runtime = "nodejs";
 
 const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const euros = (c: number) => `${(c / 100).toFixed(2).replace(".", ",")} €`;
-const page = (body: string, status = 200) => new Response(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Devis</title><body style="font-family:system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem;line-height:1.5">${body}</body></html>`, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+const page = (body: string, status = 200) => new Response(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Devis</title><body style="font-family:system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem;line-height:1.5">${body}</body></html>`, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" } });
 
 function lire(token: string): { d: Devis; signe: boolean } | null {
   try {
     const r = one<{ document: string; signe_at: number | null }>("SELECT document, signe_at FROM devis_signatures WHERE token=?", token);
-    return r ? { d: JSON.parse(r.document) as Devis, signe: !!r.signe_at } : null;
+    if (!r) return null;
+    const d = JSON.parse(r.document) as Devis;
+    if (d.expiration && !one("SELECT 1 FROM projects p JOIN devis_signatures s ON s.project_id=p.id WHERE s.token=? AND p.archived=0 AND p.hidden=0", token)) return null;
+    return { d, signe: !!r.signe_at };
   } catch { return null; }
 }
 
@@ -27,10 +30,12 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
   if (!suiviAllume("devis")) return page("<h1>Page introuvable.</h1>", 404);
   const x = lire(token);
   if (!x) return page("<h1>Page introuvable.</h1>", 404);
+  if (!x.signe && x.d.expiration && x.d.expiration < new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format())
+    return page("<h1>Ce devis a expiré.</h1>", 410);
   const t = totaux(x.d.lignes);
   const lignes = x.d.lignes.map((l) => `<tr><td>${esc(l.libelle)}</td><td>${esc(l.quantite)} ${esc(l.unite)}</td><td>${euros(l.prixHT)}</td><td>${euros(l.totalHT)}</td></tr>`).join("");
   const form = x.signe ? "<p><b>Ce devis est signé.</b></p>" : `<form method="post"><input type="hidden" name="empreinte" value="${empreinteDevis(x.d)}"><p><label>Recopiez « ${MENTION_ACCORD} »<br><input name="mention" required style="width:100%;padding:.6rem"></label></p><p><label>Votre nom et prénom<br><input name="nom" required autocomplete="name" style="width:100%;padding:.6rem"></label></p><p><button type="submit" style="padding:.8rem 1.2rem">Je signe le devis</button></p><p style="font-size:.85em">Signature électronique simple : la date, l'heure et l'empreinte du devis signé sont gardées comme preuve.</p></form>`;
-  return page(`<h1>Devis de ${esc(x.d.entreprise.nom)}</h1><p>${esc(x.d.date)} · ${esc(x.d.client.nom)} · ${esc(x.d.lieu)}</p><p>${esc(x.d.nature)}</p><table style="width:100%;border-collapse:collapse"><tr><th align="left">Prestation</th><th align="left">Quantité</th><th align="left">Prix HT</th><th align="left">Total HT</th></tr>${lignes}</table><p>Total HT : ${euros(t.ht)}${t.tva.map((v) => ` · TVA ${v.taux} % : ${euros(v.montant)}`).join("")} · <b>Total TTC : ${euros(t.ttc)}</b></p><p>Devis valable ${esc(x.d.validiteJours)} jours.</p>${form}`);
+  return page(`<h1>Devis de ${esc(x.d.entreprise.nom)}</h1><p>${esc(x.d.date)} · ${esc(x.d.client.nom)} · ${esc(x.d.lieu)}</p><p>${esc(x.d.nature)}</p><table style="width:100%;border-collapse:collapse"><tr><th align="left">Prestation</th><th align="left">Quantité</th><th align="left">Prix HT</th><th align="left">Total HT</th></tr>${lignes}</table><p>Total HT : ${euros(t.ht)}${t.tva.map((v) => ` · TVA ${v.taux} % : ${euros(v.montant)}`).join("")} · <b>Total TTC : ${euros(t.ttc)}</b></p><p>Devis valable ${esc(x.d.validiteJours)} jours.</p>${x.d.annexe ? `<p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.d.annexe)}</p>` : ""}${form}`);
 }
 
 export async function POST(req: Request, ctx: { params: Promise<{ token: string }> }) {

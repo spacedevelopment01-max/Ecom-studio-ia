@@ -3,7 +3,7 @@
  * chacun avec UNE phrase qui dit à quoi il sert, et les outils avancés (prompts, fichiers, connexions) rangés à part,
  * repliés tant qu'on ne s'en sert pas. Toutes les fonctions restent accessibles : rien n'est supprimé, seulement rangé.
  */
-export type SpaceId = "pilote" | "produit" | "marque" | "strategie" | "boutique" | "catalogue" | "biens" | "carte" | "realisations" | "rendez-vous" | "atelier" | "images" | "videos" | "publications" | "calendrier" | "publicites" | "blog" | "prompts" | "fichiers" | "connexions";
+export type SpaceId = "pilote" | "gestion" | "produit" | "marque" | "strategie" | "boutique" | "catalogue" | "biens" | "carte" | "realisations" | "rendez-vous" | "atelier" | "images" | "videos" | "publications" | "calendrier" | "publicites" | "blog" | "prompts" | "fichiers" | "connexions";
 export type SpaceGroup = "projet" | "creer" | "diffuser" | "avance";
 type Business = "products" | "services" | undefined;
 type T2 = [fr: string, en: string];
@@ -17,6 +17,7 @@ export const SPACE_GROUPS: { id: SpaceGroup; label: T2; /** Groupe replié par d
 
 export const SPACES: { id: SpaceId; group: SpaceGroup; purpose: T2; purposeServices?: T2; /** Espace regroupé dans un autre (sous-menu de celui-ci) : pas d'entrée propre dans le menu. */ within?: SpaceId }[] = [
   { id: "pilote", group: "projet", purpose: ["Où en est votre projet avec SINA, étape par étape.", "Where your project stands with SINA, step by step."] },
+  { id: "gestion", group: "projet", purpose: ["Simule tes marges et suis tes clients, devis, factures et règlements.", "Simulate margins and track customers, quotes, invoices and payments."] },
   { id: "produit", group: "creer", purpose: ["Les informations de votre produit : tout le reste s'en sert.", "Your product details: everything else builds on them."], purposeServices: ["Vos prestations, votre zone, vos horaires et vos coordonnées.", "Your services, area, hours and contact details."] },
   { id: "strategie", group: "creer", purpose: ["Les angles de votre marque : à qui vous parlez, avec quelle émotion et quelle promesse.", "Your brand angles: who you speak to, with which emotion and which promise."] },
   { id: "marque", group: "creer", purpose: ["Nom, logo, couleurs et polices : l'identité de toute la marque.", "Name, logo, colours and fonts: the identity of the whole brand."] },

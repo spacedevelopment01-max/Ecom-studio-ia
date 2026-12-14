@@ -10,8 +10,7 @@
  *    document signé, date et heure, canal par lequel le lien est arrivé). Ce n'est PAS une signature « qualifiée » : pour
  *    un gros chantier, SINA conseille la signature à la main ou un service qualifié ;
  *  - la relance au bon moment : une seule, sept jours après l'envoi d'un devis resté sans signature.
- * Pas de facture : renvoi vers le logiciel du client (facture électronique obligatoire à émettre dès le 1er septembre 2027
- * pour les petites entreprises).
+ * La facturation privée et le suivi des règlements sont dans gestion/.
  * ÉTEINT tant que le propriétaire n'a pas dit oui (réglage `suivi.devis`) : ce sont des mentions légales qui engagent sa
  * responsabilité, à relire par lui (et le formulaire de rétractation d'un devis signé chez le client reste à vérifier).
  */
@@ -36,16 +35,10 @@ export function chiffrer(demande: LigneDemandee[], tarifs: Tarif[]): { lignes: L
   return { lignes, questions };
 }
 
-/** Les totaux, en centimes : hors taxes, TVA par taux, toutes taxes comprises. */
-export function totaux(lignes: LigneChiffree[]): { ht: number; tva: { taux: number; montant: number }[]; ttc: number } {
-  const ht = lignes.reduce((s, l) => s + l.totalHT, 0);
-  const parTaux = new Map<number, number>();
-  for (const l of lignes) parTaux.set(l.tva, (parTaux.get(l.tva) ?? 0) + l.totalHT);
-  const tva = [...parTaux].sort((a, b) => a[0] - b[0]).map(([taux, base]) => ({ taux, montant: Math.round((base * taux) / 100) }));
-  return { ht, tva, ttc: ht + tva.reduce((s, x) => s + x.montant, 0) };
-}
+export { totaux } from "./totaux";
 
 export type Devis = {
+  expiration?: string; annexe?: string;
   date: string; entreprise: { nom: string; adresse: string; siret?: string }; client: { nom: string; adresse?: string };
   lieu: string; nature: string; lignes: LigneChiffree[]; tauxHoraireTTC?: number | null; decompteTemps?: string;
   deplacement?: number | null; validiteJours: number; gratuit: boolean; prixDuDevis?: number | null;
@@ -118,13 +111,19 @@ export const MENTION_ACCORD = "bon pour accord";
 /** La signature : nom tapé, « bon pour accord » recopié, document inchangé. La preuve est gardée. */
 export function signer(token: string, a: { nom: string; mention: string; empreinteVue: string }, at = now()): { ok: true; signeAt: number } {
   ensure();
-  const r = one<{ empreinte: string; signe_at: number | null }>("SELECT empreinte, signe_at FROM devis_signatures WHERE token=?", token);
+  const r = one<{ empreinte: string; signe_at: number | null; document: string }>("SELECT empreinte, signe_at, document FROM devis_signatures WHERE token=?", token);
   if (!r) throw new Error(L("Ce lien de devis n'existe pas.", "This quote link doesn't exist."));
   if (r.signe_at) throw new Error(L("Ce devis est déjà signé.", "This quote is already signed."));
+  const expiration = (JSON.parse(r.document) as Devis).expiration;
+  if (expiration && !one("SELECT 1 FROM projects p JOIN devis_signatures s ON s.project_id=p.id WHERE s.token=? AND p.archived=0 AND p.hidden=0", token))
+    throw new Error(L("Ce lien ne peut plus être utilisé.", "This link can no longer be used."));
+  if (expiration && expiration < new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(at))
+    throw new Error(L("Ce devis a expiré.", "This quote has expired."));
   if (a.empreinteVue !== r.empreinte) throw new Error(L("Le devis a changé depuis son envoi : demande le nouveau lien.", "The quote changed since it was sent."));
   if (a.nom.trim().length < 2) throw new Error(L("Écris ton nom et ton prénom.", "Type your full name."));
   if (a.mention.trim().toLowerCase().replace(/\s+/g, " ") !== MENTION_ACCORD) throw new Error(L(`Recopie « ${MENTION_ACCORD} ».`, `Type "${MENTION_ACCORD}".`));
-  run("UPDATE devis_signatures SET signe_at=?, signe_nom=?, signe_mention=? WHERE token=?", at, a.nom.trim().slice(0, 120), MENTION_ACCORD, token);
+  const saved = run("UPDATE devis_signatures SET signe_at=?, signe_nom=?, signe_mention=? WHERE token=? AND signe_at IS NULL", at, a.nom.trim().slice(0, 120), MENTION_ACCORD, token);
+  if (!saved.changes) throw new Error(L("Ce lien ne peut plus être utilisé.", "This link can no longer be used."));
   return { ok: true, signeAt: at };
 }
 
@@ -138,6 +137,7 @@ export const RELANCE_APRES_JOURS = 7;
 /** Les devis à relancer : envoyés depuis 7 jours, sans signature, jamais relancés. Une seule relance. */
 export function devisARelancer(projectId: string, at = now()): string[] {
   ensure();
-  return all<{ token: string }>("SELECT token FROM devis_signatures WHERE project_id=? AND signe_at IS NULL AND relance_at IS NULL AND envoye_at <= ?", projectId, at - RELANCE_APRES_JOURS * 86_400_000).map((r) => r.token);
+  const jour = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(at);
+  return all<{ token: string }>("SELECT token FROM devis_signatures WHERE project_id=? AND signe_at IS NULL AND relance_at IS NULL AND envoye_at <= ? AND COALESCE(json_extract(document,'$.expiration'),'9999-12-31') >= ?", projectId, at - RELANCE_APRES_JOURS * 86_400_000, jour).map((r) => r.token);
 }
 export function marquerRelance(token: string, at = now()) { ensure(); run("UPDATE devis_signatures SET relance_at=? WHERE token=? AND relance_at IS NULL", at, token); }

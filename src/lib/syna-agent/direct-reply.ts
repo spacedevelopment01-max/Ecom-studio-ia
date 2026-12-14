@@ -1,3 +1,4 @@
+import { reponseGestion } from "../gestion/reponse";
 import { formatPct } from "../budget-pct";
 import { loadProject } from "../projects";
 import { budgetState } from "./budget";
@@ -24,6 +25,8 @@ export function directReply(r: SynaRun, last?: SynaMessage): string | null {
     .trim()
     .replace(/[?.!]$/, "")
     .trim();
+  const gestion = reponseGestion(r.project_id, text);
+  if (gestion) return gestion;
   if (/^(quel est le nom de ma marque|comment s'appelle ma marque|what('s| is) my brand name)$/.test(text)) {
     const name = loadProject(r.project_id).brand?.name?.trim();
     if (!name) return null;
