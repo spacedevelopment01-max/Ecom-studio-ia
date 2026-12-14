@@ -121,12 +121,13 @@ Vérifié : `npx tsc --noEmit` sans erreur ; les tests du ciel (`tests/ciel-cons
 (`tests/sina-constellation.test.ts`) passent ; les captures ci-dessous, prises dans un Studio local rempli de clients
 inventés (`scripts/ciel/studio-du-ciel.mts`, sans aucune clé ni appel à l'IA, puis `scripts/ciel/captures.mjs`).
 
-Suite complète (`npx vitest run`, 14 décembre 2026) : quatre fichiers en échec au premier passage. Deux venaient du
-ciel (`tests/sina-memoire-entreprise.test.ts` : les étoiles ne portaient plus l'état de la mémoire de l'entreprise) et
-sont corrigés. `tests/epreuves.test.ts` a dépassé son temps pendant que le Studio d'essai tournait sur la même machine ;
-relancé seul, il passe. `tests/planche-en-vrai-logos-hd-et-palette.test.ts` (« le réassemblage d'Écume avec
-LOGO_HD ») dépasse son temps de 60 s, et échoue de la même façon sur la branche de départ
-`codex/sina-marges-gestion-commerciale` : il n'est pas lié au ciel et n'a pas été touché.
+Suite complète (`npx vitest run`, 14 décembre 2026, dernier passage) : 748 fichiers, 6 950 tests réussis, 5 en échec.
+Trois venaient du ciel : des tests qui lisent le code de pages changées (la connexion montre maintenant le ciel au lieu
+de la photo de démonstration ; le tableau de bord reçoit la vie du projet). Ils sont mis à jour et passent. Les deux
+autres ne sont pas liés au ciel et échouent aussi sur la branche de départ `codex/sina-marges-gestion-commerciale` :
+`tests/sina-ecran-marque.test.ts` (« l'encadré des angles n'est pas affiché au-dessus de la marque »), et
+`tests/planche-en-vrai-logos-hd-et-palette.test.ts` (« le réassemblage d'Écume avec LOGO_HD », 60 s dépassées).
+`tests/epreuves.test.ts` dépasse parfois son temps quand la machine est chargée ; relancé seul, il passe.
 
 Remarqué hors du ciel, sans y toucher (ce n'est pas cette partie) : l'en-tête du tableau de bord affiche encore
 « Dominer », un ancien nom de forfait, alors que les forfaits validés sont à 69, 99 et 169 € (le code a encore 49, 89 et
