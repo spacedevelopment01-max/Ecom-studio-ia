@@ -68,7 +68,9 @@ for (const [w, h] of LARGEURS) {
   // Pendant la création, SINA est en grand sur téléphone : on ouvre la constellation par son bouton, comme le client.
   if (veut("construction")) await capture("constellation-en-construction", `/studio/${c.brume}/pilote`, { w, h, attente: 6000, avant: async (p) => {
     const b = p.locator(".ss-sky-return");
-    if (await b.count() && await b.first().isVisible()) { await b.first().click(); await p.waitForTimeout(2500); }
+    if (await b.count() && await b.first().isVisible()) { await b.first().click(); await p.waitForTimeout(1500); }
+    await p.evaluate(() => { const c = document.querySelector(".cs-map .cs-panorama"); if (c) scrollTo(0, c.getBoundingClientRect().top + scrollY - 70); });
+    await p.waitForTimeout(1500);
   } });
   if (veut("livree")) await capture("constellation-livree", `/studio/${c.ondee}/pilote`, { w, h, attente: 6000 });
   if (veut("outils")) await capture("constellation-livree-outils", `/studio/${c.ondee}/pilote`, { w, h, attente: 6000, avant: async (p) => { await p.locator("[data-ciel-outils]").scrollIntoViewIfNeeded(); await p.waitForTimeout(800); } });

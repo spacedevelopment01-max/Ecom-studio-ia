@@ -1,0 +1,132 @@
+# Le ciel de SINA — compte rendu (14 décembre 2026)
+
+Demande du propriétaire, mot pour mot : « Construi moi toute la partie constellation relier à toutes les étapes du
+studio et à sina, construi aussi l'espace avec toutes les constellations de tout le monde, tout ce qu'on c'était dit et
+une fois que c'est fait tu me montre ».
+
+Branche `claude/le-ciel`, partie de `codex/sina-marges-gestion-commerciale`. Rien n'est fusionné, rien n'est déployé,
+aucun réglage du Studio en ligne n'est changé. **Aucun appel à l'IA** : tout est calculé par le Studio ou dessiné par
+le navigateur. Prix : 0 €.
+
+## Une seule constellation du projet
+
+Il y en avait deux : celle de Codex (dans le tableau de bord) et la mienne du 16 novembre (branche
+`ccr-a9409499-af5vb4`, jamais fusionnée). Précision du propriétaire, le 14 décembre : « Tu doit retravailler la
+constellation pour qu'elle soit aussi jolie que sur l'accueil, la constellation que codex à fait est pas de bonne
+facture […] je veux la même finition de constellation de l'accueil ».
+
+- **Le dessin** est maintenant celui du ciel de l'accueil, partout : un seul moteur (`src/components/studio/ciel/moteur.ts`)
+  dessine la constellation du projet, le ciel partagé, la visite d'un projet ouvert, la connexion et l'ouverture de
+  l'accueil public. Le dessin de Codex est retiré (`constellation-sky.tsx`, `constellation-geometry.ts`, `sky-camera.ts`,
+  `sky-interaction.ts`, `sky-labels.ts`, `use-sky-view.ts`), ainsi que ma vue de projet du 16 novembre.
+- **Les branchements de Codex sont gardés** : l'état de chaque étape (`constellation-state.ts`), les vraies tâches de
+  SINA (où elle travaille), le détail de l'étape choisie et la conversation (`constellation-detail.tsx`), la mémoire de
+  l'entreprise.
+- La comparaison côte à côte, à la même taille : `captures/comparaison-accueil-et-studio-1440.png` et `-390.png`.
+
+## Ce qui est fait
+
+**La constellation du projet** (tableau de bord)
+- La finition du ciel de l'accueil : de vraies étoiles (cœur blanc, halo de leur couleur, reflets en croix, du bleu à
+  l'orangé), trois couches d'étoiles en profondeur, la voie lactée et ses bandes de poussière, des nébuleuses, des
+  galaxies lointaines, des étoiles filantes et qui scintillent, le soleil aux couleurs de la marque avec ses rayons, de
+  petites étoiles autour des grandes étapes, des lumières qui courent le long des branches, la lumière de SINA qui file
+  vers l'étoile du travail, les noms posés proprement (jamais l'un sur l'autre).
+- Chaque projet a sa forme, jamais symétrique, aucune ne ressemble à une autre (300 projets vérifiés par un test).
+- Chaque étoile ouvre sa partie (le détail de Codex, puis l'espace du Studio) ; SINA va sur l'étoile où elle travaille
+  vraiment, même après la livraison, avec sa phrase (tâches réelles seulement) ; une étoile qui attend le client
+  clignote comme un phare ; le cœur prend les couleurs de la marque (bleu tant qu'il n'y en a pas).
+- Les angles passés par le client : l'étoile dit « Sans objet », jamais « en retard ». La promesse de l'étape dit
+  maintenant « Trois clientèles différentes pour ta même marque, ou aucune : tu choisis. »
+- Le vrai ciel vivant derrière (voie lactée, nébuleuses, galaxies, étoiles filantes), version allégée seule sur les
+  téléphones modestes ou si le dessin est lent, et « moins d'animations » respecté (les décors restent, immobiles).
+- Entrer dans une étoile en zoomant : de très près (ou d'un double appui sur l'étoile), sa partie apparaît dedans (marque : logo, nom,
+  couleurs ; angle choisi ; produits ; nombre de réponses de la fiche ; sinon ce que l'étape apporte).
+- Les produits en étoiles autour de « L'activité » (huit au plus) : un clic ouvre la fiche du produit dans le catalogue.
+- Rejouer la naissance : chaque étape finie s'allume dans l'ordre où elle a vraiment été finie, en une trentaine de
+  secondes ; l'aurore passe au moment de la mise en ligne.
+- La constellation qui grandit : de petites étoiles par mois de vrai travail (tâches finies, la conversation n'en est
+  pas une).
+- L'aurore boréale : la semaine de la mise en ligne, et la semaine de la première vente réglée si le client le veut
+  (bouton « Fêter ma première vente », éteint par défaut).
+- L'anneau d'anniversaire : un anneau par année pleine, qui brille la semaine de l'anniversaire.
+- Le ciel suit l'heure (aube, jour, crépuscule, nuit), et l'aube dure la matinée quand « ta journée est prête ».
+  « Ta journée est prête » reste à sa place, sous la constellation, à un clic.
+- La comète des nouveautés, montrée une fois au-dessus de la constellation : « Nouveau dans ton Studio : ton ciel.
+  Chaque étape de ton projet devient une étoile, et tu vois SINA aller là où elle travaille pour toi. » (texte tranché
+  par le chef d'orchestre ; le propriétaire peut le changer).
+- Les décors de l'année, dessinés en lumière : **le traîneau du Père Noël et la neige d'étoiles, visibles maintenant
+  (du 1er au 26 décembre)**, le feu d'artifice le 31 décembre au soir et la nuit du Nouvel An, le cœur de la
+  Saint-Valentin, les fleurs du printemps, le bouquet de la fête des mères (Pentecôte comprise) et la cravate de la fête
+  des pères, la pluie d'étoiles du 12 août, la lune orange d'Halloween, la comète des soldes et du Black Friday. Le
+  moment en cours est écrit en clair sous la constellation.
+- La musique d'espace douce et le ciel qui chante (une note par étoile, par constellation), fabriqués par le navigateur,
+  jamais au démarrage : seulement quand le client appuie sur « Musique du ciel ».
+- Partager sa constellation en image (1080 × 1350) ou en courte vidéo de six secondes faite par le navigateur, le fond
+  d'écran de téléphone (1170 × 2532), l'affiche de l'anniversaire à imprimer soi-même (A3), proposée à partir du premier
+  anniversaire (avant, la date est écrite). Rien n'est envoyé : le fichier arrive dans les téléchargements.
+- Elle brille avec l'activité : le cœur brille plus quand le site est plus visité que d'habitude (vraies visites).
+- La boîte des demandes : une étoile « Les demandes » avec le nombre à lire ; les nouvelles arrivent en étoiles
+  filantes ; un clic ouvre les demandes reçues.
+
+**Le ciel partagé**
+- L'accueil du Studio s'ouvre sur la voie lactée : « Nouveau projet » au milieu, mes constellations autour, les projets
+  des autres rangés en amas par grande famille de métiers (« L'amas des artisans »…), une recherche des amas et des
+  projets proches du mien. La page classique (mes projets, abonnements, Découverte) reste juste en dessous, le menu
+  classique reste.
+- La visite guidée du nouveau client (cinq phrases écrites une fois pour toutes) et « Nouveau projet » qui lance le
+  projet par le chemin habituel.
+- **La confidentialité est décidée par le serveur et vérifiée par des tests** : un projet verrouillé ne laisse sortir
+  que sa forme, sa grande famille et s'il dort ; jamais son nom, ses couleurs, son avancement, son métier précis, son
+  adresse ni son vrai numéro. **Ouvrir aux visites est éteint par défaut** ; seul le propriétaire l'allume ou l'éteint
+  (bouton sous sa constellation, avec ce que cela montre écrit en clair). Un projet ouvert montre son nom, ses couleurs,
+  ses étoiles, sa marque et l'adresse de son site ; ce que le client a dit à SINA, ses chiffres et ses fichiers ne
+  sortent jamais.
+- La phrase à l'inscription prévient que le projet aura sa constellation dans le ciel commun.
+- Le ciel s'allume en direct (une étape finie quelque part : un éclat, sans nom, sans date, sans étape) ; un projet en
+  pause dort en nébuleuse ; une comète passe sur mon projet ouvert quand quelqu'un le regarde.
+- Le mode planétarium : plein écran et visite en boucle des constellations (pour un salon ou une vitrine).
+- La connexion et l'inscription ont le ciel à côté du formulaire (à la place de la photo de démonstration).
+
+**L'accueil public**
+- Le ciel en ouverture, au-dessus de l'ouverture actuelle (gardée) : un projet naît en vingt secondes, ses neuf étoiles
+  s'allument avec ce que SINA y fait (sans nom de marque : ce n'est pas un faux projet).
+- « Votre future constellation » : le visiteur écrit son idée en une phrase et sa constellation naît, forme et couleurs
+  tirées de ses mots, par le navigateur (rien n'est envoyé).
+- Les textes des angles : « trois clientèles pour la même marque, ou aucune ». L'accueil public n'avait pas d'autre
+  texte sur les angles à corriger.
+
+## Ce qui attend une fonction (place prête, éteinte)
+
+- **Les exemples du Studio dans le ciel**, la visite guidée d'un exemple à l'autre, la promenade parmi les exemples sur
+  l'accueil public : les douze démonstrations du lot 4 n'existent pas encore ; aucun exemple n'est inventé.
+- **La constellation à la une** chaque semaine : il faut des projets ouverts aux visites.
+- **La lune de l'objectif du mois** et **la grande constellation du mois** : l'objectif du mois n'existe pas encore.
+- **La campagne de saison déjà prête par SINA** avec les décors : le décor est là, la campagne préparée d'avance n'existe
+  pas encore.
+- **Le badge « Fait avec E-COM STUDIO IA »** sur le site du client : il touche au moteur des sites, pas fait.
+- **Le bilan de l'année** avec l'anneau : l'anneau est là, le bilan a besoin des points du mois d'une année entière.
+- **Les ponts de lumière entre partenaires** : rien dans le Studio ne permet à deux clients de déclarer qu'ils
+  travaillent ensemble ; rien n'est construit.
+
+## Ce qui a été vérifié, et ce qui ne l'a pas été
+
+Vérifié : `npx tsc --noEmit` sans erreur ; les tests du ciel (`tests/ciel-constellation.test.ts`,
+`tests/ciel-partage.test.ts`, `tests/ciel-vie.test.ts`) et ceux de la constellation de Codex
+(`tests/sina-constellation.test.ts`) passent ; les captures ci-dessous, prises dans un Studio local rempli de clients
+inventés (`scripts/ciel/studio-du-ciel.mts`, sans aucune clé ni appel à l'IA, puis `scripts/ciel/captures.mjs`).
+
+[À compléter : résultat de la suite complète]
+
+Pas vérifié :
+- sur de vrais téléphones modestes (la version allégée est choisie par le navigateur ; essayée seulement en image) ;
+- le son (fabriqué par le navigateur ; aucune machine ici pour l'écouter) ;
+- la vidéo à partager (elle dépend du navigateur ; essayée seulement par le code) ;
+- l'impression de l'affiche ;
+- le ciel avec des centaines de clients réels (le serveur n'envoie que les 200 projets les plus récents).
+
+## Captures
+
+Dans `docs/studio/le-ciel/captures/`, à 390, 820 et 1 440 px de large :
+
+[À compléter : liste]
