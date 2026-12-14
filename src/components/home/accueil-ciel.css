@@ -161,3 +161,5 @@
   .ac .passer { right: max(16px, env(safe-area-inset-right, 0px)); transform: none; bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
   .ac .etape, .ac .final { bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + 58px); }
 }
+.ac [hidden] { display: none !important; }
+.ac .fx.ouv { position: relative; }
