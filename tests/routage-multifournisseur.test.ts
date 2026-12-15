@@ -328,7 +328,8 @@ describe("Router V2 : manuel inchangé, automatique multifournisseur", async () 
     for (const t of ["strategy", "theme_design", "logo_symbol"] as const) {
       const d = route({ task: t, ...env, auto: { pick: (i) => pickTextModel({ ...i, status: all, stats: {} }) } });
       expect(d.tier).toBe("strong");
-      expect(d.model).toBe("claude-opus-5-5");
+      expect(d.model).toBe("gpt-6.2-sol"); // tous les modèles sont autorisés dans cette simulation
+      expect(TEXT_MODELS.find(m => m.model === d.model)?.tier).toBe("strong");
     }
   });
 

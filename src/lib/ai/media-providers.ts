@@ -36,7 +36,7 @@ import { getJsonSetting, getSetting, setSetting } from "../settings";
 import { fileExists, putFile, readFile } from "../storage";
 import { route, type InputType, type RouteDecision } from "../orchestrator/router";
 import { balance } from "../billing";
-import { incompatibility, mediaBackup, mediaStatus, modelForProvider, routeDesImagesDeSina, selectMedia, USAGE_INFO, usageBackup, usageExplicit, usageOff, type MediaChoice, type MediaNeed, type MediaUsage } from "./media-routing";
+import { incompatibility, mediaBackup, mediaStatus, shutDown, modelForProvider, routeDesImagesDeSina, selectMedia, USAGE_INFO, usageBackup, usageExplicit, usageOff, type MediaChoice, type MediaNeed, type MediaUsage } from "./media-routing";
 import { outilChoisiParLeClient, REQUIRED_SOCIAL_IMAGE_PROVIDER } from "./social-image-policy";
 import { mediaModel, type MediaKind } from "./media-models";
 import { alibabaBase, alibabaError, alibabaHeaders, qwenImageBody, qwenSize, qwenImageUrl, wanTask, wanVideoBody } from "./alibaba";
@@ -266,6 +266,11 @@ function gate(ctx: Ctx, micro: number, media: "image" | "video", provider: strin
     Object.assign(t, { reservation: t.previous.id, provider, model, unit: media === "video" ? "video_second" : "image", started: Date.now(), sent: true });
     return;
   }
+  // Une ancienne tâche déjà facturée reste récupérable. Une nouvelle réservation doit utiliser un modèle en service.
+  const mm = mediaModel(provider, model);
+  if (mm && shutDown(mm)) throw new PermanentError(L(`Modèle arrêté par le fournisseur : ${model}.`, `Model retired by the provider: ${model}.`));
+  if (mm?.adapter === "direct_video" && mm.adminConfirm && !mediaStatus(mm).confirmed)
+    throw new PermanentError(L(`Modèle vidéo à confirmer dans l’administration : ${model}.`, `Confirm the video model in administration: ${model}.`));
   assertStrategyInputsCurrent(ctx.projectId);
   // Droits du compte vérifiés à chaque génération (forfait, budget), dans une tâche de fond ou non.
   assertAiAllowed(ctx.userId, ctx.projectId);

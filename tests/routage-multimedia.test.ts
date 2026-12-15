@@ -54,6 +54,7 @@ async function fakeFetch(url: string, init?: RequestInit): Promise<Response> {
   if (url.includes("multimodal-generation/generation")) return json({output:{choices:[{message:{content:[{image:"https://img.test/alibaba.png"}]}}]}});
   if (url.includes(":generateContent")) return json({ modelVersion:"reported-version-simulation",candidates: [{ content: { parts: [{ inlineData: { data: PNG } }] } }] });
   if (url.includes(":predictLongRunning")) return net.veoRefused ? json({ error: { message: "request rejected" } }, 400) : net.veo503 ? json({ error: { message: "indisponible" } }, 503) : json({ name: "operations/op1" });
+  if (url.includes(":fetchPredictOperation")) return json({ done: true, response: { videos: [{ bytesBase64Encoded: mp4.toString("base64") }] } });
   if (url.includes("/operations/op1")) return json({ done: true, response: { generateVideoResponse: { generatedSamples: [{ video: { uri: "https://generativelanguage.googleapis.com/v1beta/files/fixture-video:download" } }] } } });
   if (url.startsWith("https://queue.fal.run/") && init?.method === "POST") return json({ status_url: "https://queue.fal.run/x/requests/1/status", response_url: "https://queue.fal.run/x/requests/1" });
   if (url.endsWith("/status")) return json({ status: "COMPLETED" });
@@ -79,6 +80,7 @@ describe("routage multimédia V2", async () => {
   const fr = <T,>(fn: () => T) => runWithLang({ ui: "fr", content: "fr" }, () => avecLOutilDuClient(fn));
   const png = Buffer.from(PNG, "base64");
   mp.mediaPoll.veoMs = 1;
+  mp.mediaPoll.directMs = 1;
   mp.mediaPoll.falVideoMs = 1;
   mp.mediaPoll.falImageMs = 1;
 
@@ -116,6 +118,13 @@ describe("routage multimédia V2", async () => {
   const confirmModel = (key: string, price: unknown) => {
     setJsonSetting("ai.prices", { ...getJsonSetting<Record<string, unknown>>("ai.prices", {}), [key]: price });
     setJsonSetting("ai.media.models", { ...getJsonSetting<Record<string, unknown>>("ai.media.models", {}), [key]: { confirmedAt: Date.now(), enabled: true } });
+  };
+
+  const vertex = "veo-3.1-lite-generate-001";
+  const setVertex = () => {
+    keys.vertex = "vertex-test";
+    confirmModel("vertex:" + vertex, { unit: "video_second", perSecond: 0.03 });
+    setJsonSetting("ai.routes", { video_generation: { provider: "vertex", model: vertex } });
   };
 
   it("catalogue : adaptateurs réels, durées et statut ; les modèles non vérifiés sont verrouillés par défaut", () => {
@@ -184,15 +193,22 @@ describe("routage multimédia V2", async () => {
     const c = await client();
     expect(mp.veoBilledSeconds(5, "veo-3.1-generate-preview")).toBe(6);
     expect(mp.veoBilledSeconds(5, "veo-3.0-generate-001")).toBe(8);
-    confirmModel("google:veo-3.1-generate-preview", { unit: "video_second", perSecond: 0.4 });
-    // 23 novembre 2026 : les vidéos de l'API Gemini ne sont plus accordées ; un réglage qui les choisit est ignoré. Seul
-    // l'adaptateur est vérifié ici, avec le modèle donné explicitement.
-    setJsonSetting("ai.routes", { video_generation: { provider: "google", model: "veo-3.1-generate-preview" } });
-    await fr(() => mp.aiClip("google", ctx(c), { image: png, prompt: "lent travelling", aspect: "9:16", seconds: 5, model: "veo-3.1-generate-preview" }));
+    setVertex();
+    await fr(() => mp.aiClip("vertex", ctx(c), { image: png, prompt: "lent travelling", aspect: "9:16", seconds: 5, model: vertex }));
     const start = net.calls.find((x) => x.url.includes(":predictLongRunning"))!;
-    expect(start.url).toContain("veo-3.1-generate-preview");
+    expect(start.url).toContain(vertex);
     expect(start.body.parameters.durationSeconds).toBe(6);
     expect(all<{ quantity: number }>("SELECT quantity FROM ai_calls WHERE user_id = ? AND task = 'video_generation'", c.userId)[0].quantity).toBe(6);
+  });
+
+  it("refuse avant envoi un ancien Veo explicite et un nouveau modèle sans confirmation", async () => {
+    const c = await client();
+    keys.vertex = "vertex-test";
+    const params = { image: png, prompt: "plan", aspect: "9:16" as const };
+    await expect(fr(() => mp.aiClip("google", ctx(c), { ...params, model: "veo-3.0-generate-001" }))).rejects.toThrow(/arrêté/);
+    await expect(fr(() => mp.aiClip("vertex", ctx(c), { ...params, model: vertex }))).rejects.toThrow(/confirmer/);
+    expect(net.calls).toHaveLength(0);
+    expect(reservations(c.userId)).toHaveLength(0);
   });
 
   it("changement de fournisseur vidéo : Kling 3 (fal) principal → durée en texte, 3 à 15 s", async () => {
@@ -225,30 +241,34 @@ describe("routage multimédia V2", async () => {
 
   it("refus explicite du principal sans coût → secours compatible avec SA propre réservation (vidéo produit)", async () => {
     const c = await client();
+    setVertex();
     setJsonSetting("ai.media.backup", { video: "fal:fal-ai/kling-video/v2.1/pro/image-to-video" });
     net.veoRefused = true;
-    await fr(() => mp.aiClip("google", ctx(c), { image: png, prompt: "plan produit", aspect: "16:9" }));
+    await fr(() => mp.aiClip("vertex", ctx(c), { image: png, prompt: "plan produit", aspect: "16:9" }));
     expect(reservations(c.userId)).toEqual([
-      { status: "released", provider: "google", model: "veo-3.0-generate-001" },
+      { status: "released", provider: "vertex", model: vertex },
       { status: "settled", provider: "fal", model: "fal-ai/kling-video/v2.1/pro/image-to-video" },
     ]);
   });
 
   it("dépôt vidéo en erreur 5xx : résultat incertain conservé et aucun second fournisseur", async () => {
     const c = await client();
+    setVertex();
     setJsonSetting("ai.media.backup", { video: "fal:fal-ai/kling-video/v2.1/pro/image-to-video" });
     net.veo503 = true;
-    await expect(fr(() => mp.aiClip("google", ctx(c), { image: png, prompt: "plan", aspect: "16:9" }))).rejects.toThrow();
-    expect(reservations(c.userId)).toEqual([{ status: "uncertain", provider: "google", model: "veo-3.0-generate-001" }]);
+    await expect(fr(() => mp.aiClip("vertex", ctx(c), { image: png, prompt: "plan", aspect: "16:9" }))).rejects.toThrow();
+    expect(reservations(c.userId)).toEqual([{ status: "uncertain", provider: "vertex", model: vertex }]);
     expect(net.calls.some(x => x.url.includes("queue.fal.run"))).toBe(false);
   });
 
-  it("UGC : pas de relais vers un modèle sans son quand Veo (voix) tombe", async () => {
+  it("UGC : aucune réservation et aucun relais sans son pour un témoignage incompatible avec Vertex", async () => {
     const c = await client();
+    setVertex();
     setJsonSetting("ai.media.backup", { video: "fal:fal-ai/kling-video/v2.1/pro/image-to-video" });
     net.veo503 = true;
-    await expect(fr(() => mp.aiClip("google", ctx(c), { image: png, prompt: "témoignage", aspect: "9:16", people: true }))).rejects.toThrow();
-    expect(reservations(c.userId).map((r) => r.provider)).toEqual(["google"]);
+    await expect(fr(() => mp.aiClip("vertex", ctx(c), { image: png, prompt: "témoignage", aspect: "9:16", people: true }))).rejects.toThrow();
+    expect(reservations(c.userId)).toHaveLength(0);
+    expect(net.calls).toHaveLength(0);
   });
 
   it("image : OpenAI refuse (429, rien facturé) → secours Gemini ; 503 (peut-être facturé) → aucun secours ; fournisseur sans clé → secours directement", async () => {
@@ -318,7 +338,7 @@ describe("routage multimédia V2", async () => {
   it("publication : OpenAI reçoit le logo AVEC et SANS photo — transport simulé réellement inspecté",async () => {
     const provider="openai";
     keys[provider]="cle-synthetique-pour-test";
-    const model=MEDIA_MODELS.find(m=>m.provider===provider && m.kind==="image" && !!m.caps.textInImage && (m.caps.references??0)>=2)!;
+    const model=MEDIA_MODELS.find(m=>!routing.shutDown(m) && m.provider===provider && m.kind==="image" && !!m.caps.textInImage && (m.caps.references??0)>=2)!;
     expect(model).toBeTruthy();
     confirmModel(`${provider}:${model.model}`,{unit:"image",perImage:.08});
     setJsonSetting("ai.media.usage",{social_image:{primary:`${provider}:${model.model}`}});
@@ -370,7 +390,7 @@ describe("routage multimédia V2", async () => {
   });
 
   it("brief de publication complet au-delà de la limite logo ; limite dédiée explicite, jamais tronquée",async()=>{
-    const m=MEDIA_MODELS.find(m=>m.provider==="openai"&&m.kind==="image"&&m.caps.textInImage)!;
+    const m=MEDIA_MODELS.find(m=>!routing.shutDown(m)&&m.provider==="openai"&&m.kind==="image"&&m.caps.textInImage)!;
     confirmModel(`openai:${m.model}`,{unit:"image",perImage:.08});
     setJsonSetting("ai.media.usage",{social_image:{primary:`openai:${m.model}`}});
     const c=await client();

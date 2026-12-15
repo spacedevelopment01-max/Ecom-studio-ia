@@ -28,7 +28,8 @@ function refusal(id: ProviderId, status: number, code: unknown): Result {
     return fail("Vérifie le solde et la facturation du compte fournisseur.", "Check the provider account balance and billing.");
   }
   if (status === 401 || code === "invalidApiKey" || code === "API_KEY_INVALID") {
-    return fail("Authentification refusée. Vérifie la clé et sa date de validité.", "Authentication rejected. Check the key and its expiration date.");
+    const suffix = status === 401 ? " (401)" : "";
+    return fail(`Authentification refusée${suffix}. Vérifie la clé et sa date de validité.`, `Authentication rejected${suffix}. Check the key and its expiration date.`);
   }
   if (status === 403) return fail("Accès refusé (403). Vérifie les droits de la clé et du projet.", "Access denied (403). Check key and project permissions.");
   if (status === 429) return fail("Limite de requêtes ou de quota atteinte (429). Réessaie plus tard.", "Request or quota limit reached (429). Try again later.");
@@ -118,7 +119,7 @@ const checks = {
       return fail(`Clé OpenAI acceptée. Le modèle ${ASTRA_MODEL} ne figure pas dans le catalogue du projet.`,
         `OpenAI accepted the key. The project does not list ${ASTRA_MODEL}.`);
     }
-    if (!usesOpenAIAgents()) return pass("Clé OpenAI acceptée. Astra figure dans le catalogue.", "OpenAI accepted the key. Astra is listed.");
+    if (!usesOpenAIAgents()) return pass(`Clé OpenAI acceptée. ${ASTRA_MODEL} figure dans le catalogue.`, `OpenAI accepted the key. ${ASTRA_MODEL} is listed.`);
     if (!await agentsReadable(key)) {
       return fail("Astra est disponible. La lecture des agents a échoué. Vérifie le droit api.agents.read.",
         "Astra is listed. Agent lookup failed. Check api.agents.read permission.");
