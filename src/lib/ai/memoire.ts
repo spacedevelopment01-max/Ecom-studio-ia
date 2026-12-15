@@ -40,6 +40,12 @@ type Row = { task: string; prompt_key: string | null; provider: string; requeste
 
 /** Ce que la mémoire a fait gagner sur un appel Anthropic (micro-euros ; 0 pour un autre fournisseur). */
 export function gagneSurAppel(r: Row): number {
+  return Math.round(gainAvantArrondi(r));
+}
+
+// Un appel isolé et un relevé de plusieurs appels se lisent en micro-euros entiers.
+// Garder les fractions avant de sommer évite de cumuler les arrondis par écriture et lecture.
+function gainAvantArrondi(r: Row): number {
   if (r.provider !== "anthropic") return 0;
   const model = r.served_model || r.requested_model, p = priceFor("anthropic", model);
   if (!p || p.unit !== "tokens") return 0;
@@ -47,7 +53,7 @@ export function gagneSurAppel(r: Row): number {
   // L'écriture d'une heure coûte 2 fois l'entrée, celle de 5 minutes 1,25 (la part d'une heure est dans les détails).
   const h1 = Math.min(r.cache_write_tokens, Number((() => { try { return JSON.parse(r.details ?? "{}").ecrit1h ?? 0; } catch { return 0; } })()) || 0);
   const tokens = r.cache_read_tokens * (1 - cacheReadRatio(model, r.requested_model)) - (r.cache_write_tokens - h1) * (CACHE_WRITE_RATIO - 1) - h1 * (CACHE_WRITE_1H_RATIO - 1);
-  return Math.round((tokens * p.inputPerM / 1e6) * discount * usdToEur() * EUR);
+  return (tokens * p.inputPerM / 1e6) * discount * usdToEur() * EUR;
 }
 
 /** Part reprise de mémoire, par travail, depuis `since` (appels réussis, en jetons). */
@@ -59,7 +65,7 @@ export function memoireReprise(since: number): { lignes: LigneMemoire[]; total: 
   const vide = (travail: string): LigneMemoire => ({ travail, appels: 0, entree: 0, reprise: 0, ecrite: 0, partReprise: null, partEcrite: null, gagneMicro: 0, differes: 0 });
   const by = new Map<string, LigneMemoire>(), total = vide(L("Tout le Studio", "Whole Studio"));
   for (const r of rows) {
-    const w = travailDe(r.task, r.prompt_key), l = by.get(w) ?? vide(w), g = gagneSurAppel(r);
+    const w = travailDe(r.task, r.prompt_key), l = by.get(w) ?? vide(w), g = gainAvantArrondi(r);
     for (const x of [l, total]) {
       x.appels++; x.entree += r.input_tokens + r.cache_read_tokens + r.cache_write_tokens;
       x.reprise += r.cache_read_tokens; x.ecrite += r.cache_write_tokens; x.gagneMicro += g;
@@ -70,7 +76,7 @@ export function memoireReprise(since: number): { lignes: LigneMemoire[]; total: 
     }
     by.set(w, l);
   }
-  const fin = (x: LigneMemoire) => ({ ...x, partReprise: x.entree ? Math.round((x.reprise / x.entree) * 1000) / 1000 : null, partEcrite: x.entree ? Math.round((x.ecrite / x.entree) * 1000) / 1000 : null });
+  const fin = (x: LigneMemoire) => ({ ...x, gagneMicro: Math.round(x.gagneMicro), partReprise: x.entree ? Math.round((x.reprise / x.entree) * 1000) / 1000 : null, partEcrite: x.entree ? Math.round((x.ecrite / x.entree) * 1000) / 1000 : null });
   return { lignes: [...by.values()].map(fin).sort((a, b) => b.entree - a.entree), total: fin(total) };
 }
 
