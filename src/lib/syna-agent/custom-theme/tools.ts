@@ -17,7 +17,9 @@
 import { z } from "zod";
 import { riskCount } from "./risk";
 import { L } from "../../i18n-server";
-import { all, one } from "../../db";
+import { all, one, tx } from "../../db";
+import { deliveryBlocker } from "../site-checks";
+import { recordDelivery } from "../site-delivery";
 import { assetUrl, getAsset, saveAsset } from "../../library";
 import { aiSiteImageHd, photoRequestMaxMicro, PUBLICATION_PROMPT_MAX_BYTES, withQuotedImageRoute } from "../../ai/media-providers";
 import { budgetPctTu } from "../../ai/budget-pct";
@@ -1224,11 +1226,43 @@ const chooseTool: AgentTool<Record<string, never>> = {
     const p = project(ctx), t = loadCustomTheme(p.id);
     if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le créer (site.create).", "No custom theme yet.") };
     const journey = journeyOf(ctx.conversationId);
+    if (journey.delivery && t.chosen) {
+      const d = journey.delivery;
+      return { ok: true, summary: L("Ton thème est déjà prêt à télécharger.", "Your theme is already available."),
+        data: { pret: true, versionId: d.versionId, sorted: d.sorted,
+          export: `/api/projects/${p.id}/theme/export?version=${d.versionId}&platform=shopify` } };
+    }
     if (!journey.outside && journey.steps[6]?.status==="review" && journey.site?.comparaison && !journey.site.choix)
       return {ok:false, summary:L("Choisis d’abord une des trois versions dans la conversation du projet.", "First pick one of the three versions in the project conversation."), hint:"Le choix appartient au client. Ne valide rien à sa place."};
     // Décision du propriétaire du 10 novembre 2026 : aucune image ne reste vide ni avec la photo de démonstration.
     const left = photoSlots(t, photoSite(ctx)).filter((x) => x.kind !== "produit");
     if (left.length) return { ok: false, summary: L(`Thème pas encore prêt à être choisi : ${left.length} photo(s) d'exemple restent (${[...new Set(left.map((x) => x.place))].join(", ")}).`, "Sample photos remain."), hint: "Dis-le au client simplement et propose de les créer (custom.build, devis d'abord) ou de mettre ses images ; rien n'est validé tant qu'une photo d'exemple reste." };
+    if (journey.siteFirst && !journey.delivery) {
+      if (journey.siteReviewPending || !journey.site || journey.steps[6]?.status !== "review") {
+        return { ok: false, summary: journey.siteReviewPending || L("La vérification du site doit être terminée avant le choix.", "Finish reviewing this site before approval.") };
+      }
+      const blocked = deliveryBlocker(journey.site.report);
+      if (blocked) return { ok: false, summary: blocked };
+      // Le thème validé, le classement et la fin du parcours forment un seul engagement local.
+      // Aucun envoi vers une boutique, aucune génération, aucun passage en ligne.
+      try {
+        return tx(() => {
+          if (loadCustomTheme(p.id)?.rev !== t.rev) throw new Error(L("Cette version a changé. Relis le site.", "This version has changed. Review the site."));
+          const selected = saved(ctx, { ...t, chosen: true }, "choisi par le client", { strict: true });
+          if (!selected.ok) throw new Error(selected.summary);
+          const ins = installCustomTheme(p.id, { activate: true });
+          if (!ins.ok) throw new Error(ins.blocking.slice(0, 4).join(" · "));
+          const d = recordDelivery(ctx.conversationId, p.id, ctx.user.id, ins.versionId, ctx.runId);
+          return { ...selected,
+            summary: L("Ton thème est prêt à télécharger. Tes fichiers sont rangés. Le site reste privé.", "Your theme is ready to download. Files sorted. The site remains private."),
+            data: { ...selected.data, pret: true, versionId: d.versionId, sorted: d.sorted, aSavoir: ins.notes,
+              export: `/api/projects/${p.id}/theme/export?version=${d.versionId}&platform=shopify` },
+            hint: "La création initiale est finie. Donne le lien du thème et les notes utiles. Aucun lancement automatique. Pour la suite propose simplement l’Atelier ou le blog." };
+        });
+      } catch (e) {
+        return { ok: false, summary: L("Le site reste en brouillon. ", "Site kept as draft. ") + (e as Error).message.slice(0, 420) };
+      }
+    }
     const r = saved(ctx, { ...t, chosen: true }, "choisi par le client", { strict: true });
     // Essai réel du 9 novembre : le choix ne fermait pas l'étape 6 dans le parcours.
     // Audit du 10 novembre : l'étape 7 renvoyait ensuite vers les anciennes maquettes. Elle devient la mise en boutique du
@@ -1251,6 +1285,8 @@ const installTool: AgentTool<{ sansLesManques?: boolean }> = {
   run: (ctx, a) => {
     const p = project(ctx), t = loadCustomTheme(p.id);
     if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le créer (site.create).", "No custom theme yet.") };
+    const guided = journeyOf(ctx.conversationId);
+    if (guided.siteFirst && !guided.delivery) return { ok: false, summary: L("Valide le site vérifié avant de préparer le thème.", "Approve the reviewed website first.") };
     if (!t.chosen) return { ok: false, summary: L("Le client n'a pas encore choisi son thème : la mise en boutique vient après son choix (custom.choose, quand il dit que le thème lui plaît).", "Theme not chosen yet."), hint: "Ne choisis jamais à sa place." };
     let r: ReturnType<typeof installCustomTheme>;
     try { r = installCustomTheme(p.id, { dropMissing: a.sansLesManques }); } catch (e) { return { ok: false, summary: (e as Error).message, internal: true }; }

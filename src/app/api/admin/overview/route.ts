@@ -1,3 +1,4 @@
+import { committedSiteMicro, SITE_CAP_MICRO, SITE_TARGET_MICRO } from "@/lib/ai/site-cap";
 import { MEDIA_MODELS } from "@/lib/ai/media-models";
 import { shutDown } from "@/lib/ai/media-routing";
 import { currentAstraSettings } from "@/lib/ai/astra";
@@ -42,6 +43,16 @@ export const GET = handle(async () => {
   return ok({
     appUrl: appUrl(),
     sinaConversation: sinaConversationStatus(),
+    siteBudget: {
+      cap: SITE_CAP_MICRO, target: SITE_TARGET_MICRO,
+      projects: all<{ cid: string; pid: string | null; name: string | null }>(`SELECT c.id cid, c.project_id pid, p.name
+        FROM agent_conversations c LEFT JOIN projects p ON p.id=c.project_id
+        WHERE json_extract(c.state_json,'$.parcours.siteFirst')=1
+          AND json_extract(c.state_json,'$.parcours.delivery') IS NULL
+        ORDER BY c.updated_at DESC LIMIT 10`).map((scope) => ({
+          id: scope.cid, name: scope.name, spent: committedSiteMicro(scope),
+        })),
+    },
     providers: (Object.keys(PROVIDERS) as ProviderId[]).map((p) => ({ id: p, ...PROVIDERS[p], keyMasked: isGatewayKey(providerKey(p)) ? L("fournie par l'hébergement", "provided by the hosting") : mask(providerKey(p)), configured: !!providerKey(p), disabled: getSetting(`provider.${p}.disabled`) === "1" })),
     tasks: (Object.keys(TASKS) as TaskId[]).map((t) => ({ id: t, ...TASKS[t], route: routeFor(t), defaultRoute: DEFAULT_ROUTES[t], price: priceFor(routeFor(t).provider, routeFor(t).model) })),
     prices,

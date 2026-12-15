@@ -26,6 +26,8 @@ import { L } from "../../i18n-server";
 import { CODES_DE_COUPURE, enqueue, pendingJob, retryJob, UserFacingError, type JobContext } from "../../jobs";
 import { listProducts } from "../../products/catalog";
 import { loadProject, notify } from "../../projects";
+import { deliveryBlocker } from "../site-checks";
+import { SiteCapReached } from "../../ai/site-cap";
 import { CostCapReached } from "../../ai/trace";
 import { jobSpentMicro } from "../budget";
 import { etapeDesAnglesPassee, journeyOf, setStep, updateJourney } from "../journey";
@@ -355,7 +357,7 @@ const short = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) 
 function montageSummary(m: unknown): Record<string, unknown> | null {
   if (!m || typeof m !== "object") return null;
   const r = m as Record<string, unknown>, out: Record<string, unknown> = {};
-  for (const k of ["sections", "failedEdits", "photosMade", "photosReal", "photosClient", "photosToProvide", "photosLeft", "photosFailed", "photosReprises", "photosReutilisees", "photosProduitsAttendues", "photosSansProduit", "faitsPoses", "repetitions", "relecture", "relecturePhotos", "regards", "regardNonFait"]) if (r[k] != null) out[k] = r[k];
+  for (const k of ["sections", "reviewIncomplete", "failedEdits", "photosMade", "photosReal", "photosClient", "photosToProvide", "photosLeft", "photosFailed", "photosReprises", "photosReutilisees", "photosProduitsAttendues", "photosSansProduit", "faitsPoses", "repetitions", "relecture", "relecturePhotos", "regards", "regardNonFait"]) if (r[k] != null) out[k] = r[k];
   if (Array.isArray(r.problems) && r.problems.length) out.problems = r.problems.slice(0, 12).map((x) => short(x, 220));
   return out;
 }
@@ -367,8 +369,13 @@ export async function runSinaSiteJob(ctx: JobContext) {
   if (!user) throw new UserFacingError(L("Compte introuvable.", "Account not found."));
   const tc: ToolContext = { user, projectId: p.id, conversationId: a.conversationId, runId: a.runId, attachment: () => null };
   // Une reprise technique après l’écriture finale ne doit pas écraser le choix déjà fait.
-  const prior = journeyOf(a.conversationId).site;
+  const journey = journeyOf(a.conversationId);
+  const strict = !!journey.siteFirst && !journey.delivery;
+  const prior = journey.site;
   if (prior?.jobId === ctx.job.id) return { pages: prior.report.pages, pret: prior.report.pret, aCompleter: prior.report.aCompleter.length, compteRendu: "dans le parcours (étape du site)" };
+  if (strict) updateJourney(a.conversationId, (j) => {
+    j.siteReviewPending = L("Création en cours. Les contrôles du site doivent être terminés avant la livraison.", "Website checks are still pending.");
+  });
   const left = () => Math.max(0, a.capMicro - jobSpentMicro(ctx.job.id));
   const fail = (why: string): never => {
     try { updateJourney(a.conversationId, (x) => setStep(x, 6, "todo", why.slice(0, 200))); } catch { /* fil supprimé */ }
@@ -448,13 +455,21 @@ export async function runSinaSiteJob(ctx: JobContext) {
   // son prix probable n'y tient pas (son pire cas dépasse presque toujours le plafond resserré du 18 novembre 2026 ; à
   // l'intérieur, les photos passent avant les relectures).
   const real = await ctx.step("site:quote", async () => { const est = await (siteJobDeps.estimate ?? buildTool.estimate!)(tc, args); return est.probableMicro ?? est.maxMicro; });
-  const tight = real > left();
+  // Le nouveau parcours ne dégrade jamais une commande complète en deux pages.
+  // Les réservations contrôlent chaque véritable appel, sans confondre devis et dépense.
+  const tight = !strict && real > left();
   const sub: CustomBrandPayload = { projectId: p.id, capMicro: jobSpentMicro(ctx.job.id) + left(), conversationId: a.conversationId, photos: true, newPhotos: true,
     pages: tight ? ["home", selling] : null, images: args.images, clientAssets: own, rewrite: false, consigne: a.consigne ?? null, phototheque: reprise.phototheque, matiere: reprise.matiere };
   const child = Object.create(ctx, { payload: { get: () => sub } }) as JobContext;
   let montage: unknown = null;
   try { montage = await (siteJobDeps.build ?? runCustomBrandJob)(child); }
-  catch (e) { if (e instanceof CostCapReached) montage = { problems: [L("plafond annoncé atteint : le montage s'est arrêté là", "announced cap reached")] }; else throw e; }
+  catch (e) {
+    if (strict && e instanceof CostCapReached) {
+      const why = e instanceof SiteCapReached ? e.message : L("La création s’est arrêtée avant la fin des contrôles. Les éléments existants sont conservés.", "Creation paused before checks finished. Existing work was saved.");
+      updateJourney(a.conversationId, (j) => { j.siteReviewPending = why; });
+      return fail(why);
+    }
+    if (e instanceof CostCapReached) montage = { problems: [L("plafond annoncé atteint : le montage s'est arrêté là", "announced cap reached")] }; else throw e; }
 
   // 4) Le contrôle par l'image (règle du propriétaire : jamais deux sites qui se ressemblent à l'œil) : l'accueil est
   //    comparé aux derniers sites du Studio, corrigé sans IA s'il est trop proche. Jamais en silence : sans navigateur, ou
@@ -500,8 +515,14 @@ export async function runSinaSiteJob(ctx: JobContext) {
     ...(sansPhoto.length ? { photosProduitsAImporter: lignePhotosAImporter(sansPhoto) } : {}),
     ...((): { photoDuClientADemander?: string } => { try { const l = lignephotoDuClient({ imagesDuClient: clientImages(p.id).length, posees: allSections(t).map((x) => x.s.id) }); return l ? { photoDuClientADemander: l } : {}; } catch { return {}; } })(),
   };
-  try { updateJourney(a.conversationId, (x) => { x.site = { report, at: Date.now(), comparaison: !x.outside && compatible(t), jobId:ctx.job.id }; setStep(x, 6, "review", tropProche ? L("site monté, trop proche d'un autre site du Studio : pas encore fini", "site built, too close to another site") : L("site créé, à regarder avec le client", "site created")); }); } catch { /* fil supprimé */ }
-  if (tropProche) notify(p.userId, p.id, L("Ton site est monté, pas encore fini", "Your site is built, not finished yet"), L("Il ressemble encore trop à un autre site du Studio : SINA t'explique dans la conversation.", "It still looks too much like another Studio site: SINA explains."), "warning");
+  const blocker = strict ? deliveryBlocker(report) : null;
+  if (blocker) {
+    report.pret = false;
+    report.aCompleter.unshift(blocker);
+  }
+  try { updateJourney(a.conversationId, (x) => { if (strict) x.siteReviewPending = blocker ?? undefined; x.site = { report, at: Date.now(), comparaison: !x.outside && compatible(t), jobId:ctx.job.id }; setStep(x, 6, "review", tropProche ? L("site monté, trop proche d'un autre site du Studio : pas encore fini", "site built, too close to another site") : L("site créé, à regarder avec le client", "site created")); }); } catch { /* fil supprimé */ }
+  if (blocker) notify(p.userId, p.id, L("Site en brouillon", "Website draft"), blocker, "warning");
+  else if (tropProche) notify(p.userId, p.id, L("Ton site est monté, pas encore fini", "Your site is built, not finished yet"), L("Il ressemble encore trop à un autre site du Studio : SINA t'explique dans la conversation.", "It still looks too much like another Studio site: SINA explains."), "warning");
   else notify(p.userId, p.id, L("Ton site est créé", "Your site is created"), L("SINA te le montre dans la conversation.", "SINA shows it in the conversation."), "success");
   // La tâche rend l'essentiel (son résultat est coupé dans le fil) ; le compte rendu entier est dans le parcours.
   return { pages: report.pages, pret: report.pret, aCompleter: report.aCompleter.length, controleImage: image.statut, compteRendu: "dans le parcours (étape du site)" };

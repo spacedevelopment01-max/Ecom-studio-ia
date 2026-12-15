@@ -29,6 +29,7 @@ const MediaUsagesPanel = dynamic(() => import("./admin-media-usages").then((m) =
 type LigneMemoire = { travail: string; appels: number; entree: number; reprise: number; ecrite: number; partReprise: number | null; partEcrite: number | null; gagneMicro: number; differes: number; differesRates?: number; strictes?: number; reprisesForme?: number };
 type LigneTravail = { tool: string; travail: string; travaux: number; payeMicro: number; gardeMicro: number; jeteMicro: number; attenteMicro: number; capMicro: number; studioMicro?: number; borneStudioMicro?: number; alerte?: boolean };
 type Overview = {
+  siteBudget?: { cap: number; target: number; projects: { id: string; name: string | null; spent: number }[] };
   sinaConversation: ReturnType<typeof import("@/lib/syna-agent/diagnostic").sinaConversationStatus>;
   appUrl: string;
   providers: { id: string; name: string; role: string; keyHelp: string; docs: string; keyMasked: string; configured: boolean; disabled: boolean }[];
@@ -224,6 +225,9 @@ function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch }: {
 }) {
   const t = useT();
   const s = data.sinaConversation;
+  const budget = data.siteBudget;
+  const { lang } = useLang();
+  const money = (micro: number) => new Intl.NumberFormat(intlLocale(lang), { style: "currency", currency: "EUR" }).format(micro / 1e6);
   const [changing, setChanging] = useState(false);
   const providerName = s.agents ? "OpenAI" : "Anthropic";
   const issues: string[] = [];
@@ -238,6 +242,23 @@ function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch }: {
   return (
     <section data-sina-diagnostic className="min-w-0 rounded-2xl border border-line bg-paper p-4 text-sm">
       <h2 className="font-semibold">{t("Conversation SINA", "SINA conversation")} · <span className="break-all font-mono text-xs">{s.provider} / {s.model}</span></h2>
+      {!dashboard && budget && <div className="my-3 space-y-2 rounded-xl border border-line p-3" data-site-budget>
+        <h3 className="font-medium">{t("Essais du brief au thème privé", "Tests from brief to private theme")}</h3>
+        <p>{t(`Plafond fournisseur par projet de ${money(budget.cap)}, réservations comprises. Alerte dès ${money(budget.target)}.`,
+          `Provider cap per project of ${money(budget.cap)}, including reservations. Warning at ${money(budget.target)}.`)}</p>
+        <p className="text-xs text-ink-2">{t("Les dix dernières créations en cours. Les publications, les vidéos et le blog se demandent séparément.", "Ten most recent works in progress. Posts, videos and blog articles are separate requests.")}</p>
+        {budget.projects.map((p) => <div key={p.id} className="flex flex-wrap justify-between gap-2">
+          <span className="break-all">{p.name || t("Brief en cours", "Initial brief")}</span>
+          <strong className={p.spent >= budget.target ? "text-warn" : ""}>{money(p.spent)} / {money(budget.cap)}
+            {p.spent >= budget.target && t(" · Vérifier avant une reprise", " · Check before retrying")}</strong>
+        </div>)}
+        {["openai","anthropic","kling","byteplus"].map((id) => {
+          const provider = data.providers.find((p) => p.id === id);
+          if (!provider) return null;
+          return <div key={id} className="flex flex-wrap justify-between gap-2 text-xs"><span>{provider.name}</span>
+            <span>{provider.disabled ? t("Désactivé", "Disabled") : provider.configured ? t("Accès renseigné", "Access configured") : t("Accès manquant", "Missing access")}</span></div>;
+        })}
+      </div>}
       {!dashboard && <div className="my-3 space-y-2">
         <p>{s.agents ? t("OpenAI Agents pilote la conversation. Le Studio vérifie et exécute les actions.", "OpenAI Agents manages the conversation. The Studio verifies and runs actions.") : t("Le Studio pilote la conversation avec Claude.", "The Studio manages the conversation with Claude.")}</p>
         <p className="text-xs text-ink-2">{t("OpenAI Agents traite le contexte et les images aux États-Unis. Après chaque décision, le Studio demande la suppression de la session et conserve la mémoire du projet. Les appels sont facturés selon l’utilisation. Droits requis pour la clé OpenAI", "OpenAI Agents processes context and images in the US. After each decision, the Studio requests session deletion and keeps project memory. Calls are billed by usage. Required OpenAI key permissions")} · api.agents.read, api.agents.write, api.responses.write.</p>

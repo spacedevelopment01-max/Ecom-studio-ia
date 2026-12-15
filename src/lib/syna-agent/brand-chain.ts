@@ -1040,6 +1040,7 @@ const Payload = z.object({
   slots: z.array(z.enum([...CREATED_SLOTS, "planche"] as const)).min(1).optional(),
   /** La marque finie de l'identité CHOISIE : logo adopté, images manquantes (ou `slots` à refaire), charte. */
   finish: z.boolean().optional(),
+  siteFirst: z.boolean().optional(),
   /** Avec `imagesOnly` : finir une planche gardée de côté (une image y manque), à la charge du Studio. */
   studio: z.boolean().optional(),
   /** La borne des reprises à la charge du Studio, écrite par le devis (deux plafonds) ; lue par le moteur commun. */

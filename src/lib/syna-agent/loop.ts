@@ -1051,7 +1051,7 @@ function toolScope(r: SynaRun): ToolScope {
   const legacy = r.project_id ? (() => { try { return !!loadMockupSet(r.project_id!); } catch { return false; } })() : false;
   // Conversation aiguillée : seulement pendant le parcours, à une étape qui a sa liste d'outils (voir conversation.ts).
   const discussion = discussionSeule(r);
-  return { discussion, inJourney: !j.outside, legacyMockups: legacy, routed: !discussion && !j.outside && conversationSettings().aiguillage && routedStep(currentStep(j)) };
+  return { discussion, inJourney: !j.outside && !j.delivery, legacyMockups: legacy, routed: !discussion && !j.outside && !j.delivery && conversationSettings().aiguillage && routedStep(currentStep(j)) };
 }
 
 /**
@@ -1414,7 +1414,7 @@ export function threadView(user: User, cid: string) {
       return {
         // Le client voit neuf étapes ; « internal » garde le repère interne (0 à 13) pour le Studio.
         current: phaseOf(currentStep(j)).n, internal: currentStep(j), mode: j.mode, keep: j.keep,
-        steps: PHASES.map((p) => ({ n: p.n, fr: p.fr, en: p.en, status: phaseStatus(j, p), ready: (p.steps as readonly number[]).some((n) => stepReady(n)) })),
+        steps: PHASES.map((p) => ({ n: p.n, fr: p.fr, en: p.en, status: phaseStatus(j, p), ready: !!j.delivery || (p.steps as readonly number[]).some((n) => stepReady(n)) })),
         // Étape 1 : la dernière proposition d'identités (cartes du fil), avec les fichiers de leurs vraies polices.
         identities: j.identities ? {
           round: j.identities.round, issues: j.identities.issues, chosen: j.identityChoice ?? null,

@@ -55,9 +55,11 @@ export function parcoursView(pid: string, j: Journey) {
   return {
     phase: L(phase.fr, phase.en),
     step: n,
-    open: stepReady(n),
+    open: !!j.delivery || stepReady(n),
+    delivery: j.delivery ? { versionId: j.delivery.versionId, sorted: j.delivery.sorted } : null,
+    reviewPending: j.siteReviewPending ?? null,
     complete,
-    title: complete ? (loose ? stepTitles[13] : L("Suivre les résultats", "Monitor results")) : stepTitles[n],
+    title: j.delivery ? L("Site privé validé", "Private site approved") : complete ? (loose ? stepTitles[13] : L("Suivre les résultats", "Monitor results")) : stepTitles[n],
     review,
     defer: canDefer(j) as ReturnType<typeof canDefer>,
     profiles: j.profiles?.list ?? [],
@@ -89,7 +91,7 @@ export function parcoursView(pid: string, j: Journey) {
 export type ParcoursView = NonNullable<ReturnType<typeof parcoursView>>;
 
 export function nextContext(pid: string | null, j: Journey) {
-  if (!pid || j.outside) return "";
+  if (!pid || j.outside || j.delivery) return "";
   const n = currentStep(j);
   if (!stepReady(n)) return "";
   if (n === 6 && j.site?.comparaison)

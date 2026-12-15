@@ -5,6 +5,7 @@ import { requirePlan } from "../plan-gates";
 import { pendingSubscriptions } from "../project-billing";
 import { L } from "../i18n-server";
 import { readIdea } from "./idee";
+import { emptyJourney } from "./journey";
 import { threadView } from "./loop";
 import { authorizedBudget } from "./store";
 import { authorizeBudgetPct, DEFAULT_BUDGET_PCT } from "./budget";
@@ -22,7 +23,7 @@ export function threadFor(user: User, projectId: string | null): string {
       : one<{ id: string }>("SELECT id FROM agent_conversations WHERE user_id=? AND project_id IS NULL", user.id);
     if (existing) return existing.id;
     const cid = id(), t = now();
-    run("INSERT INTO agent_conversations (id,user_id,project_id,state_json,created_at,updated_at) VALUES (?,?,?,?,?,?)", cid, user.id, projectId, JSON.stringify({ synaAgent: 1 }), t, t);
+    run("INSERT INTO agent_conversations (id,user_id,project_id,state_json,created_at,updated_at) VALUES (?,?,?,?,?,?)", cid, user.id, projectId, JSON.stringify({ synaAgent: 1, ...(!projectId ? { parcours: { ...emptyJourney(), siteFirst: true } } : {}) }), t, t);
     return cid;
   });
   // Budget autorisé par défaut (modifiable dans le fil) : SINA travaille sans devis à chaque message.
@@ -32,6 +33,14 @@ export function threadFor(user: User, projectId: string | null): string {
 
 export function openThread(user: User, projectId: string | null, subscriptionKey?: string) {
   const cid = threadFor(user, projectId);
+  // Reprendre un ancien brouillon ou une création encore en cours, sans rouvrir un site livré.
+  run(`UPDATE agent_conversations SET state_json=json_set(state_json, '$.parcours', json_set(COALESCE(json_extract(state_json,'$.parcours'), ?), '$.siteFirst', json('true')))
+    WHERE id=? AND user_id=? AND json_extract(state_json,'$.parcours.siteFirst') IS NULL
+    AND COALESCE(json_extract(state_json,'$.horsParcours'),0)=0
+    AND COALESCE(json_extract(state_json,'$.parcours.outside'),0)=0
+    AND (project_id IS NULL OR (json_extract(state_json,'$.parcours.version')=1
+      AND json_extract(state_json,'$.parcours.customChosenAt') IS NULL
+      AND COALESCE(json_extract(state_json,'$.parcours.steps."6".status'),'todo') IN ('todo','doing','review')))`, JSON.stringify(emptyJourney()), cid, user.id);
   // Brouillon : l'abonnement choisi par le client sur l'accueil sera celui du projet créé par SINA.
   if (!projectId && subscriptionKey && pendingSubscriptions(user.id).some((s) => s.user_id === subscriptionKey)) {
     const st = JSON.parse(one<{ state_json: string | null }>("SELECT state_json FROM agent_conversations WHERE id=?", cid)?.state_json ?? "{}");

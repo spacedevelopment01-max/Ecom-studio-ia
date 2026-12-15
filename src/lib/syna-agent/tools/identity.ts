@@ -25,7 +25,7 @@ import { photosDuProduitIds } from "../brand-images";
 import { phraseDuMelangeRefuse, plancheEnVraiActive } from "../planche-en-vrai";
 import { SINA_BRAND_JOB, boardImagesQuote, chainQuote, devisDesNomsVerifies, finishQuote, namesPreviewQuote, routeCountOfProject, type ChainQuote } from "../brand-chain";
 import { borneDuStudio, probableDuStudio } from "../../ai/borne-du-studio";
-import { CREATED_SLOTS, FINISH_SLOTS, PROPOSAL_SLOTS, type ImageSlot } from "../brand-images";
+import { CREATED_SLOTS, FINISH_SLOTS, finishSlotsForSite, PROPOSAL_SLOTS, type ImageSlot } from "../brand-images";
 import { finishSlots } from "../brand-finish";
 import { chosenRoute } from "../logos";
 import { ROUTE_KEYS, routeKeys } from "../brand-routes";
@@ -94,8 +94,8 @@ export function relanceMarqueQuote(c: { id: string; payload: Record<string, any>
   // Au plus : le plafond de la tâche, moins ce qui est payé et repris (jamais moins d'un cinquième) ; probable : son
   // devis habituel, moins ce qui est payé, jamais au-dessus.
   // La planche en vrai (25 novembre 2026) : seulement ce qui reste, ses points de reprise déjà payés ne sont pas recomptés.
-  if (p.finish && p.enVrai) { const d = devisDeLaPlancheEnVrai(done); return { probableMicro: Math.min(d.maxMicro, d.probableMicro), maxMicro: Math.max(1, d.maxMicro), label }; }
-  const full = p.finish ? finishQuote(slots ?? FINISH_SLOTS) : namesPreviewQuote(), acquis = acquisMicro(c.id), cap = Number(p.capMicro) || full.maxMicro;
+  if (p.finish && p.enVrai) { const d = devisDeLaPlancheEnVrai(done, !!p.siteFirst); return { probableMicro: Math.min(d.maxMicro, d.probableMicro), maxMicro: Math.max(1, d.maxMicro), label }; }
+  const full = p.finish ? finishQuote(slots ?? finishSlotsForSite(!!p.siteFirst)) : namesPreviewQuote(), acquis = acquisMicro(c.id), cap = Number(p.capMicro) || full.maxMicro;
   const maxMicro = Math.max(Math.round(cap * 0.2), cap - acquis), probable0 = full.probableMicro ?? full.maxMicro;
   return { probableMicro: Math.min(maxMicro, Math.max(Math.round(probable0 * 0.2), probable0 - acquis)), maxMicro, label };
 }
@@ -138,7 +138,7 @@ function chainWork(ctx: ToolContext, a: ProposeArgs | undefined) {
  * recherche du logo, les N logos finis, puis les planches (avec leurs logos) ; la fin de la marque à part, comme avant.
  * La somme des morceaux ne dépasse jamais le « au plus » montré.
  */
-export function accordGraphistes(count: number, fresh = true) {
+export function accordGraphistes(count: number, fresh = true, siteFirst = false) {
   // Les textes de la chaîne seulement : les images des planches proposées sont remplacées par la planche de marque.
   const entier = chainQuote({ routes: count, fresh, images: false });
   // Les planches, une fois le nom choisi : l'étude et les idées sont reprises de la tâche des noms, jamais repayées.
@@ -156,8 +156,8 @@ export function accordGraphistes(count: number, fresh = true) {
   return { count, nomsMicro: noms.maxMicro, rechercheMicro: recherche.maxMicro, finalisationsMicro: finalisations.maxMicro, planchesMicro: textes.maxMicro + planches.maxMicro,
     // La borne du Studio des planches : une reprise par planche et une réécriture des valeurs du métier.
     planchesStudioMicro: planches.studioMaxMicro,
-    maxMicro: noms.maxMicro + textes.maxMicro + planches.maxMicro + recherche.maxMicro + finalisations.maxMicro + laFin().maxMicro,
-    probableMicro: Math.ceil((entier.probableMicro ?? entier.maxMicro) + verification) + planches.probableMicro + recherche.probableMicro + finalisations.probableMicro + laFin().probableMicro };
+    maxMicro: noms.maxMicro + textes.maxMicro + planches.maxMicro + recherche.maxMicro + finalisations.maxMicro + laFin(siteFirst).maxMicro,
+    probableMicro: Math.ceil((entier.probableMicro ?? entier.maxMicro) + verification) + planches.probableMicro + recherche.probableMicro + finalisations.probableMicro + laFin(siteFirst).probableMicro };
 }
 /**
  * La marque finie d'un nouveau projet (planche de marque) : sa grande scène n'existe pas encore (la planche de marque a
@@ -169,9 +169,10 @@ export const FINISH_SLOTS_PLANCHE: ImageSlot[] = ["hero", ...FINISH_SLOTS];
  * La marque finie dans l'accord unique : la grande scène de la fin (« sceneDeLaFin ») ; réglage de la planche en vrai allumé
  * (25 novembre 2026), la planche en vrai la remplace (« devisDeLaPlancheEnVrai »), avec la marque finie de `proposalQuote`.
  */
-const laFin = (): { maxMicro: number; probableMicro: number } => (plancheEnVraiActive() ? devisDeLaPlancheEnVrai() : sceneDeLaFin());
-export function sceneDeLaFin(): { maxMicro: number; probableMicro: number } {
-  const avec = finishQuote(FINISH_SLOTS_PLANCHE), sans = finishQuote(FINISH_SLOTS);
+const laFin = (siteFirst = false): { maxMicro: number; probableMicro: number } => (plancheEnVraiActive() ? devisDeLaPlancheEnVrai([], siteFirst) : sceneDeLaFin(siteFirst));
+export function sceneDeLaFin(siteFirst = false): { maxMicro: number; probableMicro: number } {
+  const slots = finishSlotsForSite(siteFirst);
+  const avec = finishQuote(["hero", ...slots]), sans = finishQuote(slots);
   return { maxMicro: Math.max(0, avec.maxMicro - sans.maxMicro), probableMicro: Math.max(0, (avec.probableMicro ?? 0) - (sans.probableMicro ?? 0)) };
 }
 /**
@@ -190,12 +191,12 @@ const parLesGraphistes = (w: ReturnType<typeof chainWork>) => !logoGardeParLeCli
 function proposalQuote(w: ReturnType<typeof chainWork>) {
   if (parLesGraphistes(w)) {
     // Planche en vrai : elle est déjà dans l'accord (`laFin`) et remplace la marque finie.
-    const g = accordGraphistes(w.count, w.fresh), f = plancheEnVraiActive() ? { maxMicro: 0, probableMicro: 0 } : finishQuote(FINISH_SLOTS);
+    const g = accordGraphistes(w.count, w.fresh, !!w.j.siteFirst), f = plancheEnVraiActive() ? { maxMicro: 0, probableMicro: 0 } : finishQuote(finishSlotsForSite(w.j.siteFirst));
     return { maxMicro: g.maxMicro + f.maxMicro, ...(f.probableMicro || plancheEnVraiActive() ? { probableMicro: g.probableMicro + (f.probableMicro ?? 0) } : {}) };
   }
   const q = chainQuote({ routes: w.routes, fresh: w.fresh });
   if (w.j.identityChoice) return q;
-  const f = finishQuote(FINISH_SLOTS);
+  const f = finishQuote(finishSlotsForSite(w.j.siteFirst));
   return { maxMicro: q.maxMicro + f.maxMicro, ...(q.probableMicro && f.probableMicro ? { probableMicro: q.probableMicro + f.probableMicro } : {}) };
 }
 
@@ -210,7 +211,7 @@ function proposeByChain(ctx: ToolContext, a: ProposeArgs) {
   const quote = chainQuote({ routes: w.routes, fresh: w.fresh });
   const round = (w.j.identities?.round ?? 0) + 1;
   // L'accord du client couvre aussi la fin de sa marque (devis affiché : `estimate`) : elle partira dès son choix.
-  if (!w.j.identityChoice) updateJourney(ctx.conversationId, (x) => { x.brandFinish = { prepaidMicro: finishQuote().maxMicro }; });
+  if (!w.j.identityChoice) updateJourney(ctx.conversationId, (x) => { x.brandFinish = { prepaidMicro: finishQuote(finishSlotsForSite(w.j.siteFirst)).maxMicro }; });
   const job = enqueue({
     userId: ctx.user.id, projectId: p.id, type: SINA_BRAND_JOB, label: L(`${w.count} identités de marque (SINA)`, `${w.count} brand identities (SINA)`),
     payload: { projectId: p.id, conversationId: ctx.conversationId, capMicro: quote.maxMicro, count: w.count, ...(a.guidance ? { guidance: a.guidance } : {}), ...(w.redo.length ? { redo: w.redo } : {}), ...(a.only === "noms" ? { namesOnly: true } : {}) },
@@ -229,8 +230,8 @@ function proposeByChain(ctx: ToolContext, a: ProposeArgs) {
  * montré sur la carte (devis : `accordGraphistes`).
  */
 function proposeParLesGraphistes(ctx: ToolContext, w: ReturnType<typeof chainWork>, a: ProposeArgs) {
-  const p = project(ctx), g = accordGraphistes(w.count, w.fresh);
-  updateJourney(ctx.conversationId, (x) => { x.accordGraphistes = { count: g.count, nomsMicro: g.nomsMicro, rechercheMicro: g.rechercheMicro, finalisationsMicro: g.finalisationsMicro, planchesMicro: g.planchesMicro, planchesStudioMicro: g.planchesStudioMicro, at: Date.now() }; x.brandFinish = { prepaidMicro: plancheEnVraiActive() ? devisDeLaPlancheEnVrai().maxMicro : finishQuote().maxMicro }; x.graphistes = undefined; x.nomsVerifies = undefined; x.nomsDeLaMarque = undefined; setStep(x, 1, "doing"); });
+  const p = project(ctx), g = accordGraphistes(w.count, w.fresh, !!w.j.siteFirst);
+  updateJourney(ctx.conversationId, (x) => { x.accordGraphistes = { count: g.count, nomsMicro: g.nomsMicro, rechercheMicro: g.rechercheMicro, finalisationsMicro: g.finalisationsMicro, planchesMicro: g.planchesMicro, planchesStudioMicro: g.planchesStudioMicro, at: Date.now() }; x.brandFinish = { prepaidMicro: plancheEnVraiActive() ? devisDeLaPlancheEnVrai([], !!w.j.siteFirst).maxMicro : finishQuote(finishSlotsForSite(w.j.siteFirst)).maxMicro }; x.graphistes = undefined; x.nomsVerifies = undefined; x.nomsDeLaMarque = undefined; setStep(x, 1, "doing"); });
   const garde = w.j.keep.includes("nom") ? (w.j.keptValues?.name || w.j.imported[0]?.name || p.brand?.name || "").trim() : "";
   if (garde) {
     const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: LOGO_GRAPHISTES_JOB, label: L("Recherche de ton logo (SINA)", "Your logo research (SINA)"), payload: { projectId: p.id, conversationId: ctx.conversationId, phase: "recherche", nom: garde, capMicro: g.rechercheMicro, studioCapMicro: g.rechercheMicro, finalisationsAccordees: g.finalisationsMicro }, maxAttempts: 1, idempotencyKey: `syna:${ctx.runId}:logo:recherche:garde` });
@@ -546,13 +547,13 @@ type FinishArgs = { relancer?: boolean; redo?: string[]; guidance?: string };
 export function finishEstimate(j: Journey, a: FinishArgs = {}): { maxMicro: number; probableMicro?: number; slots: ImageSlot[] } {
   // La planche en vrai : son devis, moins ce que l'accord de l'étape couvre déjà.
   if (enVraiPour(j) && !a.redo?.length) {
-    const d = devisDeLaPlancheEnVrai(), prepaid = j.brandFinish?.prepaidMicro ?? 0;
+    const d = devisDeLaPlancheEnVrai([], !!j.siteFirst), prepaid = j.brandFinish?.prepaidMicro ?? 0;
     return prepaid >= d.maxMicro ? { maxMicro: 0, slots: [] } : { maxMicro: d.maxMicro - prepaid, probableMicro: Math.max(1, d.probableMicro - prepaid), slots: [] };
   }
   const slots = finishSlots(j, a.redo as ImageSlot[] | undefined);
   if (!slots.length) return { maxMicro: 0, slots };
   // Planche de marque : la grande scène de la fin est déjà comptée dans l'accord de l'étape (`sceneDeLaFin`).
-  const scene = !a.redo?.length && slots.includes("hero") && !!chosenRoute(j)?.board.planche ? sceneDeLaFin().maxMicro : 0;
+  const scene = !a.redo?.length && slots.includes("hero") && !!chosenRoute(j)?.board.planche ? sceneDeLaFin(!!j.siteFirst).maxMicro : 0;
   const q = finishQuote(slots, undefined), prepaid = a.redo?.length ? 0 : (j.brandFinish?.prepaidMicro ?? 0) + scene;
   if (prepaid >= q.maxMicro) return { maxMicro: 0, slots };
   return { maxMicro: q.maxMicro - prepaid, ...(q.probableMicro ? { probableMicro: Math.max(1, q.probableMicro - prepaid) } : {}), slots };
@@ -566,6 +567,7 @@ export const produitsEnVraiARefaire = (j: Journey, projectId: string): number =>
 function startFinish(ctx: ToolContext, a: FinishArgs): { jobs?: string[]; refused?: string } {
   const p = project(ctx), j = journeyOf(ctx.conversationId);
   if (pendingJob(p.id, SINA_BRAND_JOB)) return { refused: L("Ta marque est déjà en cours de création : attends-la.", "Your brand is already being created.") };
+  if (j.siteFirst && a.redo?.some((s) => s.startsWith("post"))) return { refused: L("Les publications se créent dans l’Atelier, à ta demande.", "Create social posts in the Atelier on request.") };
   // Les produits de la planche en vrai refaits avec ses photos : leur propre carte, sur son budget.
   if (a.redo?.includes("produits")) {
     const n = produitsEnVraiARefaire(j, p.id);
@@ -580,12 +582,12 @@ function startFinish(ctx: ToolContext, a: FinishArgs): { jobs?: string[]; refuse
   // sa carte depuis le 30 novembre 2026 (seules les images qui portent le logo sont refaites).
   const logoPose = !!j.brandFinish?.studio && !a.redo?.length && !a.relancer;
   const slots = finishSlots(j, a.redo as ImageSlot[] | undefined);
-  const enVrai = enVraiPour(j) && !a.redo?.length, dv = enVrai ? devisDeLaPlancheEnVrai() : null;
+  const enVrai = enVraiPour(j) && !a.redo?.length, dv = enVrai ? devisDeLaPlancheEnVrai([], !!j.siteFirst) : null;
   const fq = dv ? { maxMicro: dv.maxMicro, probableMicro: dv.probableMicro, repriseMicro: dv.repriseMicro, repriseProbableMicro: dv.repriseProbableMicro } : slots.length ? finishQuote(slots, undefined) : null;
   const cap = Math.max(1, fq ? fq.maxMicro : 1);
   const job = enqueue({
     userId: ctx.user.id, projectId: p.id, type: SINA_BRAND_JOB, label: L("Ta marque complète (SINA)", "Your complete brand (SINA)"),
-    payload: { projectId: p.id, conversationId: ctx.conversationId, capMicro: cap, studioCapMicro: dv ? dv.studioMaxMicro : deuxPlafonds(fq ?? { maxMicro: cap }, false).studioMaxMicro, count: routeCountOfProject(p.id), finish: true, ...(enVrai ? { enVrai: true } : {}), ...(a.redo?.length || logoPose ? { slots } : {}), ...(a.guidance ? { guidance: a.guidance } : {}) },
+    payload: { projectId: p.id, conversationId: ctx.conversationId, capMicro: cap, studioCapMicro: dv ? dv.studioMaxMicro : deuxPlafonds(fq ?? { maxMicro: cap }, false).studioMaxMicro, count: routeCountOfProject(p.id), finish: true, siteFirst: !!j.siteFirst, ...(enVrai ? { enVrai: true } : {}), ...(a.redo?.length || logoPose ? { slots } : {}), ...(a.guidance ? { guidance: a.guidance } : {}) },
     maxAttempts: 1, idempotencyKey: `syna:${ctx.runId}:brand-finish:${(a.redo ?? []).join("+")}:${j.identityChoice?.at ?? 0}${logoPose ? `:logo:${j.brandFinish?.images?.logo?.id ?? ""}` : ""}`,
   });
   updateJourney(ctx.conversationId, (x) => { if (x.brandFinish) x.brandFinish.prepaidMicro = 0; if (x.steps[2]?.status !== "skipped") setStep(x, 2, "doing"); });
@@ -594,7 +596,7 @@ function startFinish(ctx: ToolContext, a: FinishArgs): { jobs?: string[]; refuse
 
 const finishTool: AgentTool<FinishArgs> = {
   name: "brand.finish", module: "marque", kind: "generate", needsProject: true,
-  description: "Étape « La marque », après le choix de l'identité : finit la marque du client, ou en refait une partie. Sans argument : crée ce qui manque (l'objet qui porte le logo, les signes, trois publications ; ce qui porte un logo changé), adopte son logo (fond retiré, déclinaisons), prépare sa charte ; compris dans son accord s'il a pris une identité telle quelle. Un autre logo : logo.autre ou logo.pistes, jamais ici. redo = images à refaire : « hero », « object », « signs », « site », « post0 », « post1 », « post2 » ; guidance = ce qu'il veut de différent, avec ses mots. Payant quand ce n'est pas déjà couvert : le Studio montre le prix avant. La marque complète s'affiche dans le fil." + RELANCER_LIGNE,
+  description: "Étape « La marque », après le choix de l'identité : finit la marque du client, ou en refait une partie. Sans argument : crée ce qui manque (l'objet qui porte le logo, les signes et ce qui porte un logo changé), adopte son logo (fond retiré, déclinaisons), prépare sa charte ; compris dans son accord s'il a pris une identité telle quelle. Un autre logo : logo.autre ou logo.pistes, jamais ici. redo = images à refaire : « hero », « object », « signs », « site ». Pour un projet site en priorité, les publications se font séparément dans l’Atelier. guidance = ce qu'il veut de différent, avec ses mots. Payant quand ce n'est pas déjà couvert : le Studio montre le prix avant. La marque complète s'affiche dans le fil." + RELANCER_LIGNE,
   args: z.object({ redo: z.array(z.enum(FINISH_REDO)).min(1).max(7).optional(), guidance: z.string().max(1500).optional(), relancer: z.boolean().optional() }).strict(),
   estimate: (ctx, a) => {
     if (a?.relancer) { const c = marqueCoupee(project(ctx).id); if (!c) throw new RefusInterne("Aucune création de marque arrêtée en route à relancer : lance-la sans relancer."); return relanceMarqueQuote(c); }

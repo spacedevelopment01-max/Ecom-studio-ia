@@ -1025,7 +1025,7 @@ export async function runCustomBrandJob(ctx: JobContext) {
   // rewrite : le client n'aime pas les textes, tout le site est réécrit (sinon seules les sections encore d'exemple).
   const sections = allSections(t).filter((x) => a.rewrite || !x.s.clientTexts);
   const writer = siteCopyModel();
-  const report = { sections: 0, failedEdits: 0, photosMade: 0, photosReal: 0, photosClient: 0, photosToProvide: 0, photosLeft: 0, photosFailed: 0, photosReprises: 0, /** Photos du site d'avant reprises telles quelles (refaire le site) : rien de créé ni payé. */ photosReutilisees: 0, /** Emplacements de produit laissés à la photo du client (« Ta photo ici ») : rien n'y est créé. */ photosProduitsAttendues: 0, /** Photos non créées parce que leur description montrait un produit sans photo du client. */ photosSansProduit: 0, /** Faits connus posés à la place d'un « À compléter » (sans IA). */ faitsPoses: 0, /** Suites de mots encore répétées dans plus de trois sections après les reprises. */ repetitions: [] as string[], regardNonFait: null as null | string, redacteur: `${writer.provider}:${writer.model}`, relecture: null as null | { reprises: number; refusees: number; avis: string }, relecturePhotos: null as null | { reprises: number; refusees: number; avis: string }, regards: null as null | LooksReport, problems: [] as string[] };
+  const report = { reviewIncomplete: false, sections: 0, failedEdits: 0, photosMade: 0, photosReal: 0, photosClient: 0, photosToProvide: 0, photosLeft: 0, photosFailed: 0, photosReprises: 0, /** Photos du site d'avant reprises telles quelles (refaire le site) : rien de créé ni payé. */ photosReutilisees: 0, /** Emplacements de produit laissés à la photo du client (« Ta photo ici ») : rien n'y est créé. */ photosProduitsAttendues: 0, /** Photos non créées parce que leur description montrait un produit sans photo du client. */ photosSansProduit: 0, /** Faits connus posés à la place d'un « À compléter » (sans IA). */ faitsPoses: 0, /** Suites de mots encore répétées dans plus de trois sections après les reprises. */ repetitions: [] as string[], regardNonFait: null as null | string, redacteur: `${writer.provider}:${writer.model}`, relecture: null as null | { reprises: number; refusees: number; avis: string }, relecturePhotos: null as null | { reprises: number; refusees: number; avis: string }, regards: null as null | LooksReport, problems: [] as string[] };
   const briefs: Record<string, SectionWrite["photos"]> = {};
   /**
    * Les faits que le Studio connaît (téléphone, e-mail, horaires, zone, adresse, prestations) restés « [À compléter] »
@@ -1203,7 +1203,9 @@ export async function runCustomBrandJob(ctx: JobContext) {
   // 1 bis) Relecture de TOUS les textes par un directeur de création, puis une reprise des sections refusées.
   // (Essais sans IA : seulement si le test fournit la relecture, comme pour le référencement.) Les photos passent avant :
   // une relecture ou une reprise ne se lance que s'il reste ensuite de quoi créer toutes les photos encore à faire.
-  const resteAvantPhotos = (etape: number) => relectureTient({ reste: a.capMicro - jobSpentMicro(ctx.job.id), etape, photoMax: a.newPhotos === false ? 0 : retryCost(),
+  // Dans la création guidée, chaque relecture reste obligatoire. La réservation réelle
+  // fait foi avant envoi. Un contrôle incomplet empêche la livraison du site.
+  const resteAvantPhotos = (etape: number) => (!!j?.siteFirst && !j.delivery) || relectureTient({ reste: a.capMicro - jobSpentMicro(ctx.job.id), etape, photoMax: a.newPhotos === false ? 0 : retryCost(),
     photos: a.newPhotos === false ? 0 : photosACreer(allSections(loadCustomTheme(p.id)!).map((y) => ({ id: y.s.id, html: sectionHtml(y.s), pageKey: y.page?.key ?? null })), p.business === "services" ? "services" : "products", a.pages) });
   let relectureAbregee = false;
   if (report.sections && (!customBrandDeps.write || customBrandDeps.review) && !resteAvantPhotos(COPY_REVIEW_CAP_MICRO)) {
@@ -1267,6 +1269,7 @@ export async function runCustomBrandJob(ctx: JobContext) {
           else report.problems.push(`${label} : ma relecture demandait une reprise (${f.fixes[0].slice(0, 140)}), elle n'a pas pu être posée : à relire`);
         } catch (e) { report.problems.push(`${label} : reprise demandée par ma relecture non faite (${(e as Error).message.slice(0, 100)})`); }
       });
+      if (arret >= 0) report.reviewIncomplete = true;
       if (arret >= 0) report.problems.push(L(`${todo.length - arret} reprise(s) de texte laissée(s) de côté pour tenir le prix annoncé : les photos passent avant`, "copy fixes skipped to stay within the announced price"));
       for (const f of refused.filter((r) => !todo.some((d) => d.uid === r.uid))) report.problems.push(`${libSection(known.get(f.uid)!.s.id)?.title ?? f.uid} : à relire (${f.fixes[0].slice(0, 140)})`);
       report.relecture = { reprises: fixed, refusees: refused.length, avis: review.site };
@@ -1449,7 +1452,7 @@ export async function runCustomBrandJob(ctx: JobContext) {
           }
           for (const uid of uids.slice(MAX_PHOTO_FIXES)) { const rest = refused.filter((f) => f.uid === uid && !sansPersonne.has(`${f.uid}|${f.find}`)); if (rest.length) report.problems.push(`${seen.find((z) => z.y.s.uid === uid)!.ly.title} : photo à revoir (${rest[0].fixes[0].slice(0, 140)})`); }
           report.relecturePhotos = { reprises: redone, refusees: refused.length, avis: review.site };
-        } catch (e) { report.problems.push(`relecture des photos non faite (${causePourLeClient(e).slice(0, 120)}) : les descriptions n'ont pas été relues`); }
+        } catch (e) { report.reviewIncomplete = true; report.problems.push(`relecture des photos non faite (${causePourLeClient(e).slice(0, 120)}) : les descriptions n'ont pas été relues`); }
       }
     }
     const pageOfUid = new Map(allSections(loadCustomTheme(p.id)!).map((y) => [y.s.uid, y] as const));
@@ -1593,7 +1596,10 @@ export async function runCustomBrandJob(ctx: JobContext) {
     try {
       const now = loadCustomTheme(p.id)!;
       const sell = now.pages.find((x) => /^product/.test(x.key))?.key ?? now.pages.find((x) => x.key === "prestations")?.key;
-      const shots = await customThemePageShots(p.id, ["home", ...(sell ? [sell] : [])].slice(0, LOOK_PAGES_MAX));
+      const expectedShots = ["home", ...(sell ? [sell] : [])].slice(0, LOOK_PAGES_MAX);
+      const shots = await customThemePageShots(p.id, expectedShots);
+      if (j?.siteFirst && !j.delivery && shots.length && expectedShots.some((key) => !shots.some((s) => s.key === key)))
+        missed.push("une capture demandée manque");
       if (!shots.length) { missed.push("aucun navigateur pour capturer les pages"); report.problems.push("pages non regardées en image (aucun navigateur pour les capturer) : regarde-les sur ton téléphone"); }
       const seen: LooksReport = { pages: [], problemes: 0 }, failed: { page: string; why: string }[] = [];
       const sells = products.length ? products.slice(0, 6).map((x) => x.data.title).join(", ") : (p.product?.name ?? p.product?.category ?? "");

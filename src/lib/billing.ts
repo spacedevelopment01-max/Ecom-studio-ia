@@ -32,6 +32,7 @@ import { PLANS, type Billing, type PlanId } from "./plans";
 import { accountKeyFor, isNoPlanKey } from "./project-billing";
 import { aLaChargeDuStudio, arreterFauteDeBudget, assertUnderCostCap, chargeDuStudio, currentTrace } from "./ai/trace";
 import { assertAgentReservation } from "./ai/request-bounds";
+import { assertSiteCap } from "./ai/site-cap";
 import { assertSousLePlafondDeLEssai } from "./ai/plafond-essai";
 import { currentRunScope } from "./billing-scope";
 import { createHash } from "node:crypto";
@@ -492,6 +493,7 @@ export function reserve(user: string, maxMicro: number, meta: ReservationMeta): 
     assertUnderCostCap(amount, studio);
     // Garde-fou des essais réels (inactif sans son réglage) : une seule somme pour tout l'essai, client et Studio.
     assertSousLePlafondDeLEssai(amount, meta.jobId);
+    assertSiteCap(amount, meta.projectId, meta.jobId);
     assertAgentReservation(user,amount,meta.jobId);
     const w = one<Wallet>("SELECT * FROM wallets WHERE user_id = ?", userId)!;
     const fm = freeMonthly(w);

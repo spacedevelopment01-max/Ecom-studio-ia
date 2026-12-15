@@ -121,6 +121,42 @@ export function folderByKey(projectId: string, key: string): string | null {
   return one<{ id: string }>("SELECT id FROM folders WHERE project_id = ? AND system_key = ?", projectId, key)?.id ?? null;
 }
 
+/** Le rangement à la livraison et la commande Fichiers utilisent les mêmes dossiers. */
+export function folderForAsset(a: Pick<Asset, "kind" | "role" | "name">) {
+  const k = ((a.role ?? "") + " " + a.name).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const ad = /(?:^|[^a-z])(?:ads?|pub|publicite|campaign)(?:[^a-z]|$)/.test(k);
+  if (a.kind === "video") return ad ? "videos.ads" : /site|boutique|shop|hero/.test(k) ? "videos.shop" : "videos.social";
+  if (/theme[-_ ]?export|export[-_ ]?theme|shopify.*zip|\.zip$/.test(k) && /theme|export|shopify/.test(k)) return "shop.exports";
+  if (/logo|favicon|symbole/.test(k)) return "brand.logos";
+  if (/charte|planche|palette|brand[-_ ]?(kit|board|guide)/.test(k)) return "brand.guide";
+  if (/calendrier|calendar/.test(k)) return "content.calendar";
+  if (/blog|article|copywriting/.test(k)) return "content.texts";
+  if (ad) return "images.ads";
+  if (/social|post/.test(k)) return "images.social";
+  if (/cutout|detour/.test(k)) return "product.cutouts";
+  if (/packshot/.test(k)) return "images.packshots";
+  if (/detail/.test(k)) return "images.details";
+  if (/scene/.test(k)) return "images.scenes";
+  if (/banner|banniere|hero/.test(k)) return "images.banners";
+  return a.kind === "image" ? "product.originals" : "docs";
+}
+
+export function sortProjectFiles(projectId: string, userId: string) {
+  return tx(() => {
+    const folders = new Map(listFolders(projectId).map((f) => [f.system_key, f.id]));
+    const loose = all<Pick<Asset, "id" | "name" | "kind" | "role">>(
+      "SELECT id,name,kind,role FROM assets WHERE project_id=? AND user_id=? AND folder_id IS NULL AND deleted_at IS NULL",
+      projectId, userId);
+    let moved = 0;
+    for (const asset of loose) {
+      const folder = folders.get(folderForAsset(asset));
+      if (folder) moved += run("UPDATE assets SET folder_id=? WHERE id=? AND project_id=? AND user_id=? AND folder_id IS NULL AND deleted_at IS NULL",
+        folder, asset.id, projectId, userId).changes;
+    }
+    return { moved, mode: "local_rules" as const };
+  });
+}
+
 export function listFolders(projectId: string): Folder[] {
   ensureFolders(projectId);
   return all<Folder>("SELECT * FROM folders WHERE project_id = ?", projectId)

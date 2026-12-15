@@ -126,6 +126,10 @@ export type ImportedSite = {
   business?: "products" | "services"; products?: number; pages?: number; contact?: Record<string, string>; socials?: Record<string, string>; warnings?: string[];
 };
 export type Journey = {
+  /** Création guidée du brief au site privé. Les étapes de communication restent facultatives. */
+  siteFirst?: boolean;
+  delivery?: { versionId: string; runId: string; at: number; sorted: number };
+  siteReviewPending?: string;
   version: 1;
   /** Le début du fil relu par SINA, et l'étape où il a été fixé (il ne bouge qu'au changement d'étape). */
   fil?: { depuis: number; etape: number };
@@ -407,12 +411,19 @@ export function journeyContext(j: Journey, o: { identityCount?: number; /** Les 
 function lignesDuParcours(j: Journey, o: { identityCount?: number; /** Les notes de sa fiche. */ notes?: { sujet: string; value: string; genre?: string; portee?: string }[]; /** Sa fiche entière (`fiche.ts`), relue à chaque pas après les questions de départ. */ fiche?: string; /** La consigne détaillée de l'étape est donnée à part (`guideDeLEtape`), dans la partie gardée en mémoire. */ guideAPart?: boolean; /** Les faits à montrer : déjà demandés, et ceux qui restent (`faits-a-montrer.ts`, `lignesDesFaits`). */ faits?: { connus: string; restent: import("./faits-a-montrer").FaitAAborder[] } } = {}): string[] {
   const cur = currentStep(j);
   const steps = JOURNEY_STEPS.map((s) => `${s.n}. ${s.fr} = ${j.steps[s.n]?.status ?? "todo"}`).join(" ; ");
+  if (j.delivery) return [
+    "Le client a validé son site privé, le thème est disponible et le classement initial est terminé. Aucune mise en ligne automatique.",
+    "Réponds à sa demande. Pour créer des publications ou des publicités, propose l’Atelier. Pour les articles, propose l’onglet Blog. Ne lance aucune création sans sa demande et son accord.",
+    ...(o.fiche ? [o.fiche] : []),
+  ];
   if (j.outside) return ["Projet existant (créé avant ce fil) : il n'y a PAS de parcours de création. Ne pose pas les questions de départ et ne lance aucune étape du parcours : aide le client sur ce qu'il demande, avec les outils du catalogue.", ...(o.fiche ? [o.fiche] : [])];
   const phase = phaseOf(cur);
   const lines = [
     `Parcours du client, en 9 étapes : ${PHASES.map((p) => `${p.n}. ${p.fr} = ${phaseStatus(j, p)}`).join(" ; ")}. Il en est à l'étape ${phase.n} (« ${phase.fr} »). Si tu lui parles du parcours, utilise ces neuf noms. Il peut aussi discuter librement et revenir à son travail quand il veut.`,
     `Repères internes du Studio (jamais dits au client ; les consignes ci-dessous les appellent « étape 0 » à « étape 13 ») : ${steps}. Repère en cours : ${cur}.`,
   ];
+  if (j.siteFirst) lines.push("La création initiale s’arrête au site privé validé et au rangement. Les visuels sociaux, vidéos, publicités et articles sont facultatifs, à la demande après livraison. Aucune publication ne fait partie de la marque livrée.");
+  if (j.siteReviewPending) lines.push(j.siteReviewPending);
   if (cur === 7 && j.customChosenAt) {
     lines.push(fixe("Étape 7 (mise en boutique du thème sur mesure) : son thème est choisi et en place dans l'onglet Boutique. Quand il veut l'installer dans sa boutique Shopify, appelle custom.install (gratuit) : le Studio en fait un vrai thème Shopify (ajout au panier, panier, contact, recherche, une fiche par produit) et te rend soit le lien à télécharger, soit la liste de ce qui reste à régler (informations « À compléter », photos d'exemple) : donne-la-lui simplement et aide-le à compléter (custom.edit) ; s'il préfère retirer ce qu'il ne peut pas donner, relance avec sansLesManques:true, avec son accord écrit. Ne dis jamais que sa boutique est en ligne : c'est lui qui importe le thème dans Shopify. Continue de faire les changements qu'il demande sur son thème (consigne de l'étape 6) ; après un changement, la mise en boutique se refait (custom.install). N'utilise AUCUN outil des anciennes maquettes (mockup.*, site.code_from_mockup, site.images)."));
     if (o.fiche) lines.push(o.fiche);
@@ -475,7 +486,7 @@ function lignesDuParcours(j: Journey, o: { identityCount?: number; /** Les notes
  * relue au plein prix à chaque pas. Vide hors parcours ou pour une étape sans consigne.
  */
 export function guideDeLEtape(j: Journey): string {
-  if (j.outside) return "";
+  if (j.outside || j.delivery) return "";
   const cur = currentStep(j);
   // Les consignes fixes de l'étape et de son état (étapes 0 à 5 comprises, 22 novembre 2026), puis la consigne détaillée.
   const fixes = lignesDuParcours(j, {}).filter((l) => l.startsWith(FIXE)).map((l) => l.slice(FIXE.length));
@@ -501,7 +512,7 @@ export const STEP_GUIDES: Partial<Record<number, string>> = {
  */
 export function brandFinishContext(j: Journey): string[] {
   const f = j.brandFinish, k = j.brandKit;
-  if (!f?.at) return [fixe("La marque — l'identité est choisie, il reste à la finir : appelle brand.finish (sans argument). Le Studio crée ce qui manque (l'objet qui porte le logo, les signes, trois publications), adopte son logo et prépare sa charte. Quand c'est déjà compris dans l'accord donné pour ses identités, ça part sans carte ; sinon le Studio montre le prix avant. Quelques minutes, en arrière-plan.")];
+  if (!f?.at) return [fixe("La marque — l'identité est choisie, il reste à la finir : appelle brand.finish (sans argument). Le Studio crée ce qui manque (l'objet qui porte le logo, les signes), adopte son logo et prépare sa charte. Quand c'est déjà compris dans l'accord donné pour ses identités, ça part sans carte ; sinon le Studio montre le prix avant. Quelques minutes, en arrière-plan.")];
   // Le logo manque après les reprises : la marque n'est pas finie, rien n'en est présenté (jamais une planche incomplète).
   if (f.manque?.includes("logo")) return [
     "La marque — elle N'EST PAS finie : il lui manque son logo. Jamais une planche incomplète : tu ne présentes pas sa marque, tu ne la fais pas valider et tu ne parles d'aucun nom dessiné à la place.",

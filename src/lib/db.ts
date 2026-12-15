@@ -372,6 +372,7 @@ CREATE TABLE IF NOT EXISTS syna_jobs (
   created_at INTEGER NOT NULL,
   PRIMARY KEY(conversation_id, job_id)
 );
+CREATE INDEX IF NOT EXISTS syna_jobs_by_job ON syna_jobs(job_id,conversation_id);
 CREATE TABLE IF NOT EXISTS syna_budgets (
   conversation_id TEXT PRIMARY KEY REFERENCES agent_conversations(id) ON DELETE CASCADE,
   authorized_micro INTEGER NOT NULL,
@@ -1466,6 +1467,8 @@ function migrate(db: Database.Database) {
   db.exec(`CREATE INDEX IF NOT EXISTS notifications_user ON notifications(user_id, created_at);
     CREATE INDEX IF NOT EXISTS assets_project_role ON assets(project_id, role, created_at);
     CREATE INDEX IF NOT EXISTS assets_source ON assets(source_asset_id);
+    CREATE INDEX IF NOT EXISTS usage_by_project ON usage_events(project_id);
+    CREATE INDEX IF NOT EXISTS reservations_by_project ON ai_reservations(project_id, status);
     CREATE INDEX IF NOT EXISTS ai_reservations_job ON ai_reservations(job_id, status);
     CREATE UNIQUE INDEX IF NOT EXISTS ai_reservations_operation ON ai_reservations(operation_key) WHERE operation_key IS NOT NULL AND status != 'released';`);
   migrateBillingV2(db);
