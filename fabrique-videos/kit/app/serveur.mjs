@@ -669,7 +669,7 @@ const MODELE_FORFAIT = 'opus';
 /** Internet répond-il ? (un simple branchement vers Claude, 8 secondes au plus ; rien n'est envoyé) */
 const internetLa = () => new Promise((ok) => { let fait = false, s = null; const fin = (v) => { if (fait) return; fait = true; try { s?.destroy(); } catch {} ok(v); };
 	try { s = net.connect({host: 'api.anthropic.com', port: 443}); s.setTimeout(8000, () => fin(false)); s.on('connect', () => fin(true)); s.on('error', () => fin(false)); } catch { fin(false); } });
-const PANNE_LONGUE = 'Claude ne répond plus depuis plus de 2 heures (une panne chez lui). Ta demande n’est pas perdue : relance-la plus tard.';
+const PANNE_LONGUE = 'Ton compte Claude ne répond plus depuis plus de 2 heures. Ta demande n’est pas perdue : relance-la plus tard.';
 function mettreEnPause(ctx) {
 	// jamais une heure déjà passée (« resets 3:45pm » lu à 15 h 45) : Clap repartirait aussitôt, pour retomber sur la même limite
 	chef.pauseJusqua = new Date(Math.max(ctx.limite.getTime(), Date.now() + 2 * 60000)).toISOString(); chef.pauseCredits = !!ctx.credits; chef.pausePanne = !!ctx.panne;
@@ -1273,6 +1273,7 @@ function controleOk(c, v) {
 	const k = v.controle, s = signature(c, v);
 	return !!(k && s && (k.statut === 'ok' || k.statut === 'acceptee') && k.sig_video === s.video && k.sig_textes === s.textes);
 }
+const TEXTES_MANQUANTS = 'Cette vidéo est montée et validée, mais ses textes de publication manquent : elle ne peut pas être publiée. Écris-les maintenant dans `publication` (le titre, la description, le texte TikTok, le commentaire épinglé : comme à la fin d’un montage), avec outils/etat.py. Ne touche pas à la vidéo : pas de nouveau rendu, pas de nouvelle voix, rien à payer.';
 function aControler() {
 	for (const cpt of liste().comptes) {
 		const e = lire(cpt.id);
@@ -1299,6 +1300,16 @@ function aControler() {
 			}
 			// 3.28 : le juge du début n'a pas répondu : on réessaie à l'heure dite (sauf si la vidéo a changé depuis)
 			if (k?.statut === 'a_refaire' && k.reessai && Date.parse(k.reessai) > Date.now() && k.sig_video === s.video && k.sig_textes === s.textes) continue;
+			// 3.29 : une vidéo validée (ou acceptée par le client) sans textes de publication n'avait aucun bouton : « Tu n'as rien à
+			// faire » pour toujours. Clap fait écrire les textes, une fois par montage ; s'ils ne viennent pas, la salle offre « Écrire
+			// les textes ». Les textes écrits, la signature change : le contrôle repart tout seul, sur les textes seulement.
+			if (k && (k.statut === 'ok' || k.statut === 'acceptee') && !v.publication && k.sig_video === s.video && k.textes_demandes !== s.video) {
+				modifier(cpt.id, (x) => { const vv = x.videos?.[v.id]; if (!vv?.controle || vv.publication || x.demandes.some((d) => d.video === v.id && P.clapPendante(d))) return;
+					vv.controle.textes_demandes = s.video;
+					x.demandes.push({type: 'corriger', video: v.id, message: TEXTES_MANQUANTS, source: 'controleur', textes: true, id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: cpt.id}); });
+				journal('contrôle : vidéo validée sans textes de publication, je les fais écrire', cpt.id, v.id);
+				continue;
+			}
 			if (k && !orphelin && k.statut !== 'a_refaire' && k.sig_video === s.video && k.sig_textes === s.textes) {
 				// le fabricant n'a rien changé après la demande de correction (il a échoué ou posé une question)
 				if (k.statut === 'correction') modifier(cpt.id, (x) => { const vv = x.videos?.[v.id]; if (vv?.controle?.statut === 'correction') vv.controle.statut = 'bloquee'; });
@@ -1400,6 +1411,7 @@ export const bloqueeSurDebut = (k) => {
 };
 async function controler({c, v, s, partiel}, poste) {
 	const ESSAIS_DEBUT_MAX = 3;
+	const panneControle = (p) => /^(planches : les images de contrôle n’ont pas pu|contrôle impossible \(la durée de la vidéo\))/.test(String(p?.quoi || ''));
 	// Claude ne peut pas travailler maintenant : limite du forfait (ou plus de crédit) jusqu'à une heure dite, ou compte déconnecté
 	const claudeIndisponible = () => chef.connecte === false || !!(chef.pauseJusqua && new Date(chef.pauseJusqua).getTime() > Date.now());
 	const dv = path.join(dossier(c), 'videos', v.id), tours = v.controle?.tours || 0, echecs = v.controle?.echecs || 0;
@@ -1481,6 +1493,19 @@ async function controler({c, v, s, partiel}, poste) {
 			// une panne technique se réessaie une fois toute seule (avant : la vidéo n'était plus jamais contrôlée ni publiée)
 			return maj(echecs + 1 >= 2 ? {statut: 'erreur', echecs: echecs + 1, resume: 'Le contrôle automatique n’a pas pu se faire. Clique « Recontrôler » ; si ça recommence, relance Clap.'} : {statut: 'a_refaire', echecs: echecs + 1});
 		}
+		// 3.29 : le contrôle n'a pas pu lire la vidéo ou préparer ses images : c'est un outil de Clap qui est en panne, pas la vidéo
+		// (outils/verifier.py l'écrit en problème pour ne rien perdre de ce qu'il a trouvé). Pas de relecteur (il relirait sans les
+		// images), pas de correction (le fabricant referait un rendu pour rien) : Clap réessaie, répare ses outils au deuxième
+		// échec, et au troisième dit au client ce qui se passe, sans compter de passage.
+		const panne = (ver.problemes || []).find(panneControle);
+		if (panne) {
+			const n = (v.controle?.pannes || 0) + 1;
+			journal('contrôle : un outil de Clap est en panne, pas la vidéo', c, v.id, `essai ${n} sur 3`, String(panne.quoi).slice(0, 240));
+			if (n >= 3) return maj({statut: 'erreur', pannes: 0, problemes: [], resume: 'Je n’ai pas pu contrôler cette vidéo : un de mes outils ne marche pas sur cet ordinateur, la vidéo elle-même n’est pas en cause. Clique « Vérifier et réparer le moteur vidéo » dans Coulisses › Aide, puis « Recontrôler » ici. Si la vidéo te va, clique « Elle me va comme ça ».'});
+			if (n === 2) chef.reparerMoteur = true;   // le chef d'orchestre lance la réparation (elle n'est pas appelable d'ici)
+			return maj({statut: 'a_refaire', passages: passages - 1, pannes: n, reessai: new Date(Date.now() + (n === 1 ? 2 : 10) * 60e3).toISOString(),
+				resume: 'Je n’ai pas pu lire cette vidéo pour la contrôler : je vérifie mes outils et je réessaie tout seul dans quelques minutes.'});
+		}
 		try { fs.unlinkSync(path.join(dv, 'relecture.json')); } catch {}
 		poste.derniere = 'relit la vidéo (faits, images, textes)';
 		const ctx = await claudeTache(consigneRelecture(c, v, partiel, avant), 'controle-' + v.id, poste, 'controle');
@@ -1516,7 +1541,7 @@ async function controler({c, v, s, partiel}, poste) {
 		const gratuite = voixGratuiteFaite(dv);
 		const aVoix = graves.filter(demandeVoix), sansVoix = graves.filter((p) => !demandeVoix(p));
 		const aCorriger = gratuite ? graves : sansVoix;
-		const base = {problemes: P, resume: String(rel.resume || ''), planches: ver.planches || [], date: new Date().toISOString(), echecs: 0, essais_debut: 0, deconnexions: 0, reessai: null, debut_non_juge: debutNonJuge,
+		const base = {problemes: P, resume: String(rel.resume || ''), planches: ver.planches || [], date: new Date().toISOString(), echecs: 0, essais_debut: 0, deconnexions: 0, reessai: null, pannes: 0, debut_non_juge: debutNonJuge,
 			...(rel.decroche && typeof rel.decroche === 'object' ? {decroche: {seconde: Number.isFinite(+rel.decroche.seconde) && rel.decroche.seconde !== null ? +rel.decroche.seconde : null, pourquoi: String(rel.decroche.pourquoi || ''), ce_qui_retiendrait: String(rel.decroche.ce_qui_retiendrait || '')}} : {})};
 		journal('contrôle', c, v.id, graves.length ? graves.length + ' problème(s)' : 'ok'); noterDuree('controle', (Date.now() - debut) / 1000);
 		if (!graves.length) return maj({...base, statut: 'ok', passages: 0});
@@ -1525,7 +1550,9 @@ async function controler({c, v, s, partiel}, poste) {
 		const message = `Le contrôleur a trouvé ${aCorriger.length} problème(s) dans cette vidéo. Corrige-les tous :\n` + aCorriger.map((p, i) => `${i + 1}. ${p.moment ? '[' + p.moment + '] ' : ''}${p.quoi}${p.correction ? ' → ' + p.correction : ''}`).join('\n')
 			+ (gratuite && aVoix.length ? `\nLa voix de cette vidéo est gratuite : pour un problème qui demande d'autres mots, réécris texte.txt et texte_joue.txt (même accroche, mêmes règles d'écriture, outils/ecriture.py), range voix.mp3, voix_finale.wav et minutage.json dans ancien-<date>/, refais la voix gratuite (« ${PYN} outils/voix.py <dossier> --oui »), puis outils/prepare.py et le rendu.` : '')
 			+ (!gratuite && aVoix.length ? `\nNe touche pas aux mots dits : ${aVoix.length} autre(s) problème(s) demandent une nouvelle voix payante, le client décidera.` : '')
-			+ `\nPuis refais le rendu final, fais juger le vrai début (« ${PYN} outils/juge_debut.py --compte ${c} --video ${v.id} ») et relance « ${PYN} outils/verifier.py --compte ${c} --video ${v.id} » jusqu'à ce qu'il ne trouve plus rien de grave. Ne touche ni à « diffusion » ni à « publier ». Ne paie jamais une nouvelle voix : si c'est le seul moyen, explique pourquoi dans le mot de fin.`;
+			+ (aCorriger.every((p) => p.source === 'auto' && p.textes === true)
+				? `\nCes problèmes ne touchent que les textes de publication : corrige-les dans « publication » (outils/etat.py), sans refaire le rendu ni la voix, puis relance « ${PYN} outils/verifier.py --compte ${c} --video ${v.id} ». Ne touche ni à « diffusion » ni à « publier ».`
+				: `\nPuis refais le rendu final, fais juger le vrai début (« ${PYN} outils/juge_debut.py --compte ${c} --video ${v.id} ») et relance « ${PYN} outils/verifier.py --compte ${c} --video ${v.id} » jusqu'à ce qu'il ne trouve plus rien de grave. Ne touche ni à « diffusion » ni à « publier ». Ne paie jamais une nouvelle voix : si c'est le seul moyen, explique pourquoi dans le mot de fin.`);
 		if (poste.arrete) return;
 		modifier(c, (x) => { x.demandes.push({type: 'corriger', video: v.id, message, source: 'controleur', id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c});
 			const vv = x.videos?.[v.id]; if (vv) vv.controle = {...(vv.controle || {}), ...base, statut: 'correction', tours: tours + 1}; });
@@ -1650,6 +1677,8 @@ async function boucleChef() {
 			// 3.29 : si le moteur n'est pas prêt et que personne ne le prépare (un contrôle raté au démarrage, par exemple), des vidéos
 			// montées attendaient le contrôleur pour toujours : il le fait repartir lui-même (au plus toutes les 30 minutes après un échec)
 			// (et les demandes qui attendent le moteur, « attente_moteur » : elles ne repartaient que s'il y avait une vidéo à contrôler)
+			// 3.29 : le contrôleur a buté deux fois sur un de ses outils (lecture de la vidéo, images de contrôle) : le moteur se vérifie
+			if (chef.reparerMoteur && !moteur.travail) { chef.reparerMoteur = false; try { lancerReparation({force: true}); } catch (e) { journal('contrôle, moteur :', String(e).slice(0, 200)); } }
 			if (!moteurPret() && !moteur.travail && Date.now() - (chef.moteurVu || 0) > 60000) { chef.moteurVu = Date.now(); try { if (aControler() || attendentLeMoteur()) lancerReparation(); } catch (e) { journal('contrôle, moteur :', String(e).slice(0, 200)); } }
 			// 3.29 : le moteur est prêt, mais des demandes l'attendent encore (une réparation coupée sans résultat ne les faisait jamais
 			// repartir : la carte disait « Réparer le moteur » alors que rien n'était cassé) : elles repartent
@@ -1840,8 +1869,8 @@ const EXECUTEES = {
 			const ba = e.bande_annonce; if (!ba) throw new Error('La bande-annonce n’est pas encore prête.');
 			const ch = e.chaine = e.chaine || {};
 			const i = Number.isInteger(d.nom_choisi) && ba.noms?.[d.nom_choisi] ? d.nom_choisi : 0, n = ba.noms?.[i];
-			const existant = String(d.nom_existant || '').trim().slice(0, 80);
-			if (!existant && !n) throw new Error('Choisis d’abord un nom.');
+			const existant = String(d.nom_existant || (!ba.noms?.length ? e.nom_existant : '') || '').trim().slice(0, 80);   // 3.29 : le nom gardé à la demande
+			if (!existant && !n) throw new Error('Il me manque le nom de ta chaîne : écris-le dans tes choix, juste au-dessus.');
 			nom = existant || n.nom;
 			Object.assign(ch, {nom, pseudo: existant ? '' : n.pseudo || '', noms: ba.noms || [], nom_choisi: existant ? null : i, existe: !!existant});
 			const bios = {...(ba.bios || {})}; for (const k of ['youtube', 'tiktok', 'instagram']) if (typeof d.bios?.[k] === 'string') bios[k] = d.bios[k].slice(0, {youtube: 1000, tiktok: 80, instagram: 150}[k]);
@@ -2026,6 +2055,7 @@ const routes = {
 		e.recettes = RECETTES.etat(); e.connexion = etatConnexion(); e.demarrage = etatDemarrage(); e.pilote_pret = pilotePret(c, e); e.adresse = ADRESSE; e.systeme = WIN ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
 		for (const v of Object.values(e.videos || {})) {
 			if (!v.voix?.fichier) { const vd = voixSurDisque(c, v.id); if (vd) v.voix_disque = vd; }
+			if (prixEnCours.has(`${c}/${v.id}`)) v.prix_calcul = true;   // 3.29 : « Je calcule son prix… » n'est écrit que pendant un vrai calcul
 			if (v.voix?.fichier || v.voix_disque) v.voix_lecture = lectureVoix(c, v);
 			if (v.video?.fichier) { const m = musiqueDe(c, v); if (m) v.musique_lecture = m; const db = debutDe(c, v); if (db) v.debut_lecture = db; const ph = phraseDe(c, v); if (ph) v.phrase_lecture = ph; }
 		}
@@ -2050,6 +2080,15 @@ const routes = {
 		if (d.type === 'polir_accroche') { const e0 = lire(c), x = ideeAccroche(e0, d, voixPayee(c, e0.videos?.[d.video])); if (x.erreur) return envoyer(res, 400, JSON.stringify(x)); d.idee = x.idee; }
 		// 3.25 : pas de voix pendant que le début de la vidéo se réécrit (elle lirait l'ancien texte)
 		if (d.type === 'payer_voix' && reecritureEnCours(lire(c), d.video)) return envoyer(res, 409, JSON.stringify({erreur: 'Je réécris encore le début de cette vidéo : lance la voix dès que c’est fini.'}));
+		// 3.29 : un style en 3D sur un ordinateur où le moteur n'arrive pas à le monter : refusé avant d'écrire ou de payer
+		if (d.type === 'nouvelle_video' && d.style && style3dImpossible(d.style)) return envoyer(res, 400, JSON.stringify({erreur: STYLE_3D_NEUF}));
+		if ((d.type === 'payer_voix' || d.type === 'monter') && style3dImpossible(lire(c).videos?.[d.video]?.style)) return envoyer(res, 400, JSON.stringify({erreur: STYLE_3D_VIDEO}));
+		// 3.29 : une voix payante sans clé ElevenLabs : refusée tout de suite, avec ce qu'il faut faire. Avant, la demande partait et
+		// l'échec n'arrivait qu'après (le prix qui compte est celui de la vidéo, pas celui que la page envoie)
+		if (d.type === 'payer_voix' && !fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) && !process.env.ELEVENLABS_API_KEY) {
+			const v0 = lire(c).videos?.[d.video];
+			if (v0 && P.clapPrix(v0) > 0 && !voixSurDisque(c, d.video)) return envoyer(res, 400, JSON.stringify({erreur: 'Colle d’abord ta clé ElevenLabs : Coulisses › Argent et clés.'}));
+		}
 		// 3.01 : créer 3 voix d'après sa description se paie : seulement avec son « Oui » au prix affiché, et sa clé ElevenLabs
 		if (d.type === 'dessiner_voix') {
 			d.description = String(d.description || '').replace(/\s+/g, ' ').trim().slice(0, 600);
@@ -2078,6 +2117,9 @@ const routes = {
 		if (d.type === 'payer_voix') d.modal = d.modal === true && Number(d.prix) === 0 && modalRelie();
 		const dem = modifier(c, (e) => { const x = {...d, id: nouvelId(), statut: attendre ? 'attente_moteur' : 'en_attente', quand: new Date().toISOString(), compte: c, ...(attendre ? {reponse: ATTENTE_MOTEUR} : {})}; e.demandes.push(x);
 			if (d.type === 'payer_voix' && e.videos?.[d.video]) e.videos[d.video].voix_modal = d.modal;
+			// 3.29 : le nom d'une chaîne qui existe déjà est gardé dans l'état. Avant, il ne vivait que dans la page : rechargée (ou ouverte sur
+			// le téléphone) pendant la bande-annonce, elle l'oubliait, et « Tourner ma chaîne » restait grisé sans un mot
+			if (d.type === 'bande_annonce' && !d.partie) e.nom_existant = String(d.nom_existant || '').trim().slice(0, 80) || null;
 			if (d.type === 'polir_accroche' && e.videos?.[d.video]) e.videos[d.video].idee_accroche = d.idee;
 			if (d.video && e.videos?.[d.video]) delete e.videos[d.video].arretee;   // 3.03 : il relance lui-même un travail sur cette vidéo
 			return x; });
@@ -2186,6 +2228,9 @@ const routes = {
 	async 'POST /api/controle'(req, res) {
 		const {compte, video, action} = await corpsJson(req); const c = compteDe(compte);
 		if (action === 'arreter') return envoyer(res, arreterControle(c, video) ? 200 : 400, '{}');
+		// 3.29 « Écrire les textes » : une vidéo validée dont les textes de publication manquent encore (le contrôleur les redemande)
+		if (action === 'textes') { const r = modifier(c, (e) => { const v = e.videos?.[video]; if (!v?.controle || v.publication) return false; delete v.controle.textes_demandes; return true; });
+			return envoyer(res, r ? 200 : 400, r ? '{}' : JSON.stringify({erreur: 'Cette vidéo a déjà ses textes de publication.'})); }
 		const r = modifier(c, (e) => { const v = e.videos?.[video]; if (!v) return false;
 			if (action === 'accepter') { const s = signature(c, v); if (!s) return false; v.controle = {...(v.controle || {}), statut: 'acceptee', sig_video: s.video, sig_textes: s.textes, acceptee: new Date().toISOString()}; }
 			else v.controle = {statut: 'a_refaire', tours: 0, echecs: 0};
@@ -2431,7 +2476,7 @@ function supprimerVoix(c, id) {
 	const e0 = lire(c), rg = reglagesDe(c);
 	if (e0.voix_chaine?.id === id || rg.voix?.id === id || (!e0.lancee && e0.bande_annonce?.voix_choisie === id))
 		return {erreur: 'C’est la voix de ta chaîne : choisis-en d’abord une autre, puis tu pourras supprimer celle-ci.'};
-	if ((e0.troupe || []).some((x) => x.id === id)) return {erreur: 'Cette voix fait partie de ta troupe : clique « Une autre » sur elle pour la remplacer.'};
+	if ((e0.troupe || []).some((x) => x.id === id)) return {erreur: 'Cette voix fait partie de ta troupe : clique « Une voix de Clap » sur elle pour la remplacer.'};
 	const fiche = [...(e0.voix_proposees || []), ...(e0.bande_annonce?.voix || [])].find((x) => x.id === id);
 	const dv = path.join(dossier(c), 'voix', id), gratuite = /^[qs]-[a-z0-9-]{2,80}$/.test(id);
 	if (!fiche && !(gratuite && fs.existsSync(dv))) return {erreur: 'Cette voix n’est pas dans tes propositions.'};
@@ -2478,13 +2523,25 @@ function poserVoixVideo(c, video, vx) {
 	const rg = json(fr, {}); rg.voix = vx.gratuite ? {id: vx.id, nom: vx.nom, moteur: 'qwen'} : {id: vx.id, nom: vx.nom};
 	try { fs.mkdirSync(dv, {recursive: true}); ecrireJson(fr, rg); } catch {}
 	modifier(c, (x) => { const v = x.videos?.[video]; if (!v) return; v.voix_video = vx.id; v.voix_a_la_main = vx.id;   // 3.04 : son choix reste
+		delete v.prix_voix_erreur;
 		if (vx.gratuite) { if (v.prix_voix != null || v.texte) v.prix_voix = 0; } else delete v.prix_voix; });
 	if (!vx.gratuite) prixVoixVideo(c, video);
 }
+// 3.29 « Recalculer le prix » : le prix d'une voix qui n'a pas pu se calculer, redemandé par le client (rien n'est payé)
+routes['POST /api/prix-voix'] = async (req, res) => {
+	const {compte, video} = await corpsJson(req).catch(() => ({})); const c = compteDe(compte), v = idSur(video) ? lire(c).videos?.[video] : null;
+	if (!v) return envoyer(res, 404, JSON.stringify({erreur: 'Vidéo introuvable.'}));
+	if (v.voix || P.clapSansVoix(v) || !(v.texte || []).length) return envoyer(res, 400, JSON.stringify({erreur: 'Cette vidéo n’attend pas de prix.'}));
+	modifier(c, (e) => { const x = e.videos?.[video]; if (x) delete x.prix_voix_erreur; });
+	const ok = await prixVoixVideo(c, video);
+	envoyer(res, ok === false ? 400 : 200, JSON.stringify(ok === false ? {erreur: PRIX_PAS_CALCULE} : {ok: true}));
+};
+setTimeout(() => { try { prixManquants(); } catch (e) { journal('prix manquants :', String(e)); } }, 45e3);
+setInterval(() => { try { prixManquants(); } catch (e) { journal('prix manquants :', String(e)); } }, 2 * 60e3);
 routes['POST /api/voix-video'] = async (req, res) => {
 	const {compte, video, voix} = await corpsJson(req); const c = compteDe(compte), e = lire(c), v = e.videos?.[video];
 	if (!v) return envoyer(res, 404, JSON.stringify({erreur: 'Vidéo introuvable.'}));
-	if (v.voix || voixSurDisque(c, String(video))) return envoyer(res, 400, JSON.stringify({erreur: 'La voix de cette vidéo est déjà faite : pour en changer, utilise « Une autre voix » dans sa salle de montage.'}));
+	if (v.voix || voixSurDisque(c, String(video))) return envoyer(res, 400, JSON.stringify({erreur: 'La voix de cette vidéo est déjà faite : pour en changer, utilise « Refaire avec une nouvelle voix » dans sa salle de montage.'}));
 	const vx = voixPossibles(c, e).find((x) => x.id === voix);
 	if (!vx) return envoyer(res, 400, JSON.stringify({erreur: 'Cette voix n’est pas dans les voix de ta chaîne.'}));
 	poserVoixVideo(c, video, vx);
@@ -2736,20 +2793,41 @@ function realignerVoix(c) {
 	}
 	modifier(c, (e2) => { for (const x of changer) { const v = e2.videos?.[x.id]; if (!v || v.voix) continue;
 		if (x.voix) v.voix_video = x.voix.id; else delete v.voix_video;
-		delete v.voix_a_la_main;
+		delete v.voix_a_la_main; delete v.prix_voix_erreur;
 		if (gratuite) { if (v.prix_voix != null) v.prix_voix = 0; } else delete v.prix_voix; } });   // payante : le prix se recalcule juste après
 	journal('vidéos passées à la voix d’aujourd’hui', c, changer.map((x) => `${x.id} → ${x.voix?.id || voixChaine || 'voix de la chaîne'}`).join(', '));
 	if (!gratuite) for (const x of changer) prixVoixVideo(c, x.id);
 	return changer.map((x) => x.id);
 }
 /** le prix de la voix d'une vidéo, recalculé sans rien payer (outils/voix.py sans --oui) */
+const prixEnCours = new Map();   // `${compte}/${video}` -> {encore} : un seul calcul à la fois par vidéo (encore : la voix a changé pendant le calcul)
+const PRIX_PAS_CALCULE = 'Je n’ai pas réussi à calculer le prix de cette voix.';
+/** 3.29 : le calcul qui échoue s'écrit dans la vidéo (prix_voix_erreur) : sa salle le dit et offre « Recalculer le prix ». Avant,
+ *  l'échec n'allait que dans le journal, et la salle disait « Tu n'as rien à faire » pour toujours. Rend vrai si le prix est là. */
 function prixVoixVideo(c, id) {
-	const dv = path.join(dossier(c), 'videos', id);
-	lancerVoix([dv], null).then((r) => {
+	const k = `${c}/${id}`, deja = prixEnCours.get(k); if (deja) { deja.encore = true; return Promise.resolve(null); }
+	const dv = path.join(dossier(c), 'videos', id), moi = {encore: false}; prixEnCours.set(k, moi);
+	return Promise.resolve().then(() => lancerVoix([dv], null, 2 * 60000)).then((r) => {
 		const p = String(r.out).match(/Prix(?: estimé)?\s*:\s*(?:environ\s*)?(\d+(?:[.,]\d+)?)\s*€/), n = String(r.out).match(/(\d+) caractères/);
-		if (!p) return journal('prix de la voix pas recalculé', c, id, String(r.out).slice(-200));
-		modifier(c, (e) => { const v = e.videos?.[id]; if (!v || v.voix) return; v.prix_voix = Number(p[1].replace(',', '.')); if (n) v.caracteres = Number(n[1]); });
-	});
+		if (!p) journal('prix de la voix pas recalculé', c, id, String(r.out).slice(-200));
+		modifier(c, (e) => { const v = e.videos?.[id]; if (!v || v.voix) return;
+			if (!p) { v.prix_voix_erreur = PRIX_PAS_CALCULE; return; }
+			v.prix_voix = Number(p[1].replace(',', '.')); if (n) v.caracteres = Number(n[1]); delete v.prix_voix_erreur; });
+		return !!p;
+	}).catch((e) => { journal('prix de la voix pas recalculé', c, id, String(e).slice(0, 200));
+		try { modifier(c, (x) => { const v = x.videos?.[id]; if (v && !v.voix) v.prix_voix_erreur = PRIX_PAS_CALCULE; }); } catch {}
+		return false; }).then((ok) => { prixEnCours.delete(k); return moi.encore ? prixVoixVideo(c, id) : ok; });
+}
+/** 3.29 : une vidéo écrite, à voix, sans prix, sans erreur notée et sans travail en route : Clap calcule son prix tout seul (une
+ *  fois : un échec s'écrit dans la vidéo, et c'est alors son bouton « Recalculer le prix » qui relance) */
+function prixManquants() {
+	for (const cpt of liste().comptes) { const e = lire(cpt.id);
+		for (const v of Object.values(e.videos || {})) {
+			if (!v || !idSur(v.id) || !(v.texte || []).length || v.voix || v.video || v.publiee || v.arretee || P.clapSansVoix(v) || v.prix_voix != null || v.prix_voix_erreur) continue;
+			if (P.clapDemandesVideo(e, v.id).length || voixSurDisque(cpt.id, v.id)) continue;
+			prixVoixVideo(cpt.id, v.id);
+		}
+	}
 }
 // ——— la musique composée : outils/musique.py écrit une musique neuve pour chaque vidéo (rendu.py la compose tout seul quand
 // config.json dit "fichier": "composee") ; « Une autre musique » en compose une autre et remonte la vidéo, sans Claude ———
@@ -3315,6 +3393,13 @@ const VERSION_LANCEE = versionClap();
 const resultatMoteur = () => json(FICHIER_MOTEUR, null);
 /** le dernier contrôle complet dit « prêt », pour cette version de Clap, et aucun contrôle ni réparation n'est en cours */
 function moteurPret() { const m = resultatMoteur(); return !!(m && m.ok === true && m.version === versionClap() && !moteur.travail); }
+/** 3.29 : le moteur a essayé un rendu en 3D sur cet ordinateur et n'y arrive pas (moteur.json : styles_3d à false). Ces styles ne
+ *  sont alors ni écrits ni payés ici : avant, la voix d'un décryptage pouvait se payer pour une vidéo impossible à monter.
+ *  Pas encore essayé (null), ou réussi : rien n'est refusé. */
+const STYLES_3D = new Set(['decoupe', 'pixels', 'decryptage']);
+const STYLE_3D_NEUF = 'Ce style se monte en 3D, et le moteur vidéo n’y arrive pas sur cet ordinateur. Choisis un autre style pour cette vidéo ; ou clique « Vérifier et réparer le moteur vidéo » dans Coulisses › Aide, puis réessaie.';
+const STYLE_3D_VIDEO = 'Cette vidéo se monte en 3D, et le moteur vidéo n’y arrive pas sur cet ordinateur. Rien n’est payé. Clique « Vérifier et réparer le moteur vidéo » dans Coulisses › Aide, puis reviens ici.';
+function style3dImpossible(style) { const m = resultatMoteur(); return !!(m && m.version === versionClap() && m.styles_3d === false && STYLES_3D.has(String(style || ''))); }
 function etatMoteur() {
 	const m = resultatMoteur() || {}, aJour = m.version === versionClap();
 	return {ok: !!(m.ok && aJour && !moteur.travail), travail: moteur.travail, depuis: moteur.depuis, date: m.date || null,
@@ -3323,7 +3408,8 @@ function etatMoteur() {
 		// comme un échec : avant, les demandes attendaient « Je prépare d'abord le moteur vidéo » sans fin et sans bouton
 		echec: !moteur.travail && (!!moteur.echecA || (aJour && m.ok === false && m.reparation?.ok === false && m.reparation.date === m.date)),
 		manque: m.manque || [], messages: m.messages || [], details: m.details || [], erreur: m.erreur || '', reparation: m.reparation || null,
-		essai: m.essai?.date ? {ok: !!m.essai.ok, date: m.essai.date, duree_s: m.essai.duree_s || null} : null};
+		essai: m.essai?.date ? {ok: !!m.essai.ok, date: m.essai.date, duree_s: m.essai.duree_s || null} : null,
+		styles_3d: aJour && typeof m.styles_3d === 'boolean' ? m.styles_3d : null};   // 3.29 : false = les styles en 3D ne se montent pas ici
 }
 function lancerMoteur(args, minutes) {
 	return new Promise((ok) => { let out = '', err = '';
@@ -3540,7 +3626,8 @@ Object.assign(routes, {
 		const ctx = await claudeTache(consigne, 'debut-' + v, null, 'debut', ici);
 		noterConso('juge', ctx, debut);
 		if (ctx.limite) mettreEnPause(ctx);
-		envoyer(res, 200, JSON.stringify({fini: true, erreur: erreurJuge(ctx)}));
+		// 3.29 : le mot de fin du juge part avec la réponse : outils/juge_debut.py y retrouve son rapport quand le fichier n'a pas pu s'écrire
+		envoyer(res, 200, JSON.stringify({fini: true, erreur: erreurJuge(ctx), texte: String(ctx.resultat || '').slice(0, 4000)}));
 	},
 });
 /** 3.29 : la raison pour laquelle un juge n'a pas répondu, dite telle qu'elle est (avant, une panne chez Claude était annoncée
@@ -3560,7 +3647,7 @@ async function chargerAuto() {
 	const l = LIC.etat();
 	if (AUTO && !(l.etat === 'ok' && l.offre === 'pilote')) { AUTO.arreter(); AUTO = null; return; }
 	if (AUTO || l.etat !== 'ok' || l.offre !== 'pilote' || !fs.existsSync(path.join(ICI, 'auto.mjs'))) return;
-	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer, moteurPret, lancerReparation, voixPayee, pilotePret, voixGratuite, erreurClaire, modalRelie});
+	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer, moteurPret, lancerReparation, voixPayee, pilotePret, voixGratuite, erreurClaire, modalRelie, style3dImpossible});
 }
 // les alertes sur le téléphone (ntfy), pour les deux offres
 const ALERTES = installerAlertes({fs, path, D, RACINE, PY, json, lire, liste, dossier, journal, corpsJson, envoyer, controleOk, routes, spawn, crypto, ecrireJson, P, lienTel});
@@ -3974,7 +4061,7 @@ function pilotePret(c, e = lire(c)) {
 	const dem = etatDemarrage(), al = (() => { try { return ALERTES.etat() || {}; } catch { return {}; } })();
 	const L = [
 		{id: 'chaine', obligatoire: true, ok: !!e.lancee, titre: 'Ta chaîne est lancée', detail: 'Termine la mise en route (« Tourner ma chaîne »).', aller: 'plateau'},
-		{id: 'ia', obligatoire: true, ok: !!chef.actif && chef.connecte === true, titre: 'Ton abonnement d’IA est relié', detail: chef.actif ? 'Relie-le dans Coulisses › Aide.' : 'Ouvre Clap avec son icône : Pilote ne travaille que dans ce cas.', aller: 'coulisses/aide'},
+		{id: 'ia', obligatoire: true, ok: !!chef.actif && chef.connecte === true, titre: 'Ton abonnement d’IA est relié', detail: chef.actif ? 'Clique « Relier mon compte Claude », en haut de la page.' : 'Ouvre Clap avec son icône : Pilote ne travaille que dans ce cas.', aller: 'plateau'},
 		voixGratuite(c) ? {id: 'voix', obligatoire: true, ok: voixDeLaChainePrete(c), titre: 'Ta voix gratuite est installée', detail: 'Coulisses › Tes vidéos › La voix › « Installer la voix gratuite ».', aller: 'coulisses/videos'}
 			: {id: 'voix', obligatoire: true, ok: cleEL, titre: 'Ta clé ElevenLabs est enregistrée', detail: 'Colle-la dans Coulisses › Argent et clés : c’est elle qui paie les voix. Ou prends une voix gratuite : Coulisses › Tes vidéos › La voix.', aller: 'coulisses/argent'},
 		{id: 'moteur', obligatoire: true, ok: moteurPret(), titre: 'Le moteur vidéo est prêt', detail: 'Coulisses › Aide › « Vérifier et réparer le moteur vidéo ».', aller: 'coulisses/aide'},

@@ -383,6 +383,7 @@ export function installer(ctx) {
 					// jamais deux fois la même voix, et jamais une voix tant que le moteur vidéo ne sait pas rendre la vidéo :
 					// Pilote attend que le moteur soit réparé (il se répare tout seul), sans rien payer
 					if (voixPayee(cpt.id, v)) continue;
+					if (ctx.style3dImpossible?.(v.style)) continue;   // 3.29 : un style en 3D que cet ordinateur ne sait pas monter : aucune voix
 					if (!moteurPret()) { lancerReparation(); continue; }
 					const dep = json(path.join(dossier(cpt.id), 'depenses.json'), []);
 					if (!P.clapDansPlafond(lire(cpt.id), v, dep)) continue;

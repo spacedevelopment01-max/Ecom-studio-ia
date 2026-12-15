@@ -61,7 +61,7 @@ def cle():
     if not c:
         f = RACINE / 'donnees' / 'cle-elevenlabs.txt'
         c = f.read_text(encoding='utf-8').strip() if f.exists() else ''
-    if not c: print("Clé ElevenLabs absente : l'utilisateur la colle dans la page (Mise en route, ou Aide › Ma clé ElevenLabs)."); sys.exit(2)
+    if not c: print("Clé ElevenLabs absente : l'utilisateur la colle dans la page (Coulisses › Argent et clés)."); sys.exit(2)
     return c
 # 3.03 : « Arrêter » ne coupe jamais une voix payée en route. Pendant chaque appel payant (et l'écriture de ce qu'il rend),
 # donnees/paiements/<pid>.json dit au serveur quelle demande paie : il attend la fin avant d'arrêter le travail.
@@ -100,7 +100,7 @@ def appel(chemin, corps=None):
         if e.code == 404 or 'voice_not_found' in msg:
             print("Cette voix n'est pas sur le compte de l'utilisateur. Liste ses voix : python3 outils/voix.py --voix-du-compte, "
                   "ou ajoute-la depuis la bibliothèque d'ElevenLabs (site ElevenLabs › Voices › Library).")
-        elif e.code == 401: print("Clé ElevenLabs refusée : vérifier ELEVENLABS_API_KEY.")
+        elif e.code == 401: print("La clé ElevenLabs est refusée : l'utilisateur la recolle dans Coulisses › Argent et clés.")
         elif e.code == 402 or 'quota' in msg: print("Crédits ElevenLabs épuisés : l'utilisateur doit recharger son compte.")
         elif 'voice_limit' in msg or 'custom voices' in msg: print("Ta bibliothèque ElevenLabs est pleine : retire une voix que tu n'utilises plus sur elevenlabs.io (Voices), puis garde celle-ci.")
         else: print('ElevenLabs a refusé :', e.code, msg)

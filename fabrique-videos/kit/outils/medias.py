@@ -35,7 +35,7 @@ def cle():
     c = os.environ.get('PIXABAY_API_KEY')
     f = RACINE / 'donnees' / 'cle-pixabay.txt'
     if not c and f.exists(): c = f.read_text(encoding='utf-8').strip()
-    if not c: print("Clé Pixabay absente : l'utilisateur la colle dans la page (Aide › Ma clé Pixabay, gratuite)."); sys.exit(2)
+    if not c: print("Clé Pixabay absente : l'utilisateur la colle dans la page (Coulisses › Argent et clés ; elle est gratuite)."); sys.exit(2)
     return c
 
 def demander(base, p):

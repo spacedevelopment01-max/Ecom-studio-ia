@@ -33,6 +33,9 @@ POLICES = ['Lilita.woff2'] + [f'polices/{n}' for n in (
     'Baloo2-800.ttf', 'Bricolage-600.ttf', 'Bricolage-800.ttf', 'Caladea-700-italique.ttf', 'Caladea-700.ttf', 'Instrument-400.ttf',
     'Instrument-700.ttf', 'Inter-400.woff2', 'Inter-600.woff2', 'Inter-800.woff2', 'Inter-900.woff2', 'Inter-ext-400.woff2',
     'Inter-ext-600.woff2', 'Inter-ext-800.woff2', 'Inter-ext-900.woff2', 'NotoColorEmoji.ttf')]
+PROCESSEUR_ANCIEN = ("Le processeur de cet ordinateur semble trop ancien pour les outils de Clap : je ne peux pas y monter de vidéo "
+                     "pour l’instant. Clique « Vérifier et réparer le moteur vidéo » ; si ce message reste, ce n’est pas une panne "
+                     "de ton côté : écris-nous à shortsclap@gmail.com, on regarde ça avec toi.")
 MESSAGES = {
     'node': "Node (le moteur de la page et des vidéos) ne répond pas sur cet ordinateur.",
     'npx': "L’outil qui lance le moteur vidéo (npx) est introuvable.",
@@ -525,6 +528,12 @@ def verifier(rapide=False, forcer_essai=False):
         if ok: r['ok'] = True
         else: r['manque'] = ['essai']; r['erreur'] = err
     r['messages'] = [MESSAGES.get(x, x) for x in r['manque']]
+    # 3.29 : un processeur trop ancien se dit tel quel (avant, la page disait « la transcription n'est pas installée »). La
+    # réparation est quand même tentée : elle installe un numpy qui marche sur les anciens processeurs ; si le message reste
+    # après elle, c'est la transcription elle-même qui ne peut pas tourner sur cet ordinateur.
+    if any('trop ancien' in str(x) for x in r.get('details') or []):
+        r['processeur_ancien'] = True
+        r['messages'] = [PROCESSEUR_ANCIEN] + [m for m, x in zip(r['messages'], r['manque']) if x not in ('transcription', 'calcul')]
     # 3.29 : les styles en 3D livrés à tous se montent-ils ici ? true, false, ou null tant que l'image d'essai en 3D n'est pas
     # faite avec cette installation. Ne change jamais « ok » : le reste de Clap marche sans eux
     e3 = (r['essai'] or {}).get('trois_d') if (r['essai'] or {}).get('signature') == r['signature'] else None
@@ -581,11 +590,12 @@ def reparer_ffmpeg(faites):
     for n in ('ffmpeg', 'ffprobe'):
         if WIN:
             ancien = b / f'{n}.cmd'
-            if ancien.exists() or not shutil.which(n):
-                ancien.write_text(f'@"%~dp0..\\..\\moteur\\node_modules\\@remotion\\{comp}\\{n}.exe" %*\r\n', encoding='ascii')
-                # 2.94 : le même raccourci pour le terminal de Claude (Git Bash), qui ne lance pas un .cmd tapé sans son extension
-                # (« ffmpeg: command not found », puis des commandes improvisées refusées chez un client)
-                (b / n).write_bytes(('#!/bin/sh\nD="$(cd "$(dirname "$0")/../.." && pwd)"\nexec "$D/moteur/node_modules/@remotion/%s/%s.exe" "$@"\n' % (comp, n)).encode('utf-8'))
+            # 3.29 : toujours, comme sur Mac. Avant, un « ffmpeg » déjà présent sur l'ordinateur (ancien, 32 bits, cassé, posé par un
+            # autre logiciel) était pris de confiance, et la réparation ne le remplaçait jamais : les montages échouaient sans fin.
+            ancien.write_text(f'@"%~dp0..\\..\\moteur\\node_modules\\@remotion\\{comp}\\{n}.exe" %*\r\n', encoding='ascii')
+            # 2.94 : le même raccourci pour le terminal de Claude (Git Bash), qui ne lance pas un .cmd tapé sans son extension
+            # (« ffmpeg: command not found », puis des commandes improvisées refusées chez un client)
+            (b / n).write_bytes(('#!/bin/sh\nD="$(cd "$(dirname "$0")/../.." && pwd)"\nexec "$D/moteur/node_modules/@remotion/%s/%s.exe" "$@"\n' % (comp, n)).encode('utf-8'))
         else:
             f = b / n
             # 3.29 : sur Mac, toujours (le FFmpeg de l'ordinateur n'est pas vu par l'icône de Clap ni par le démarrage avec
@@ -598,7 +608,9 @@ def reparer_ffmpeg(faites):
 
 def reparer_transcription(faites):
     uv = SYS / 'uv' / ('uv.exe' if WIN else 'uv')
-    paquets = ['faster-whisper', 'numpy', 'pillow', 'truststore']
+    # 3.29 : numpy avant 2.4. À partir de 2.4, numpy tout fait ne démarre plus sur un processeur ancien (« Illegal instruction »
+    # sur un Core 2 ou un Athlon II, mesuré) : plus aucun outil de Clap ne marchait sur ces ordinateurs. Clap n'a besoin de rien de 2.4.
+    paquets = ['faster-whisper', 'numpy<2.4', 'pillow', 'truststore']
     # 3.29 : seulement des paquets tout faits (« --only-binary ») : sur un Mac Apple Silicon sous macOS 11 à 13, le paquet « av »
     # le plus récent n'existe tout fait que pour macOS 14 ; sans cette option, l'installation essayait de le compiler (il faut
     # des outils de développeur) et échouait à chaque fois. Vérifié sans effet sur les autres ordinateurs (Mac Intel, Windows, Linux).

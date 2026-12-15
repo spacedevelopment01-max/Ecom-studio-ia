@@ -303,15 +303,16 @@ catal = verifier.lire_json(verifier.M / 'public' / 'bruitages' / 'catalogue.json
 x = catal[0]; n = x['fichier']; cat = n.split('/')[1]; cata = max(0.25, min(8.0, float(x.get('egal') or 1))); plafond = verifier.volume_max(cat)
 bruitages.egal_joue = lambda fichier, du=None: cata * 0.5   # la vraie mesure : ce son est deux fois plus fort que ne le dit le catalogue
 d = pathlib.Path(tempfile.mkdtemp())
-def cas(win, v):
-    (d / 'config.json').write_text(json.dumps({'duree': 30, 'sons': [[3, n, round(v, 3)]]}), encoding='utf-8')
+def cas(win, v, mesure=None):
+    (d / 'config.json').write_text(json.dumps({'duree': 30, 'sons': [[3, n, round(v, 3)]], **({'sons_mesure': mesure} if mesure else {})}), encoding='utf-8')
     verifier.systeme.WIN = win; P = []; verifier.verifier_bruitages(d, 'dessin', P); verifier.systeme.WIN = False
     return [[p['gravite'], p['quoi'][:18]] for p in P]
-print(json.dumps([cas(False, plafond * cata * 0.9), cas(True, plafond * cata * 0.9), cas(True, plafond * cata * 1.5), cas(False, plafond * cata * 0.45), cas(True, plafond * cata * 0.45)]))`));
+print(json.dumps([cas(False, plafond * cata * 0.9), cas(True, plafond * cata * 0.9), cas(True, plafond * cata * 1.5), cas(False, plafond * cata * 0.45), cas(True, plafond * cata * 0.45), cas(True, plafond * cata * 0.9, 'reelle')]))`));
     expect(r[0]).toEqual([["a_corriger", "bruitage trop fort"]]);   // Mac, Linux : rien ne change
     expect(r[1]).toEqual([["a_regarder", "bruitage peut-être"]]);   // Windows, réglé d'après le catalogue comme avant 3.29
     expect(r[2]).toEqual([["a_corriger", "bruitage trop fort"]]);   // Windows, trop fort même d'après le catalogue
     expect(r[3]).toEqual([]); expect(r[4]).toEqual([]);
+    expect(r[5]).toEqual([["a_corriger", "bruitage trop fort"]]);   // Windows, posé depuis la 3.29 avec de vraies mesures : aucune tolérance
   });
 });
 

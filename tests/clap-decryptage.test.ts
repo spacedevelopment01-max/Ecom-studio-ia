@@ -32,7 +32,7 @@ describe("le style « Le décryptage »", () => {
     expect(lire("moteur/src/formats/index.ts")).not.toContain("decryptage");
     // 3.29 : la même règle, écrite pour les guillemets simples comme doubles
     expect(lire("outils/rendu.py")).toMatch(/trois_d = bool\(re\.search\(r"""\(modules\/3d\|formats\/\((?:\w+\|)*decryptage(?:\|\w+)*\)\)\['"\]""", pt\)\)/);
-    expect(lire("outils/apercu.py")).toContain(`"formats/decryptage'"`);
+    expect(lire("outils/apercu.py")).toContain(`re.search(r"""(modules/3d|formats/(decoupe|pixels|decryptage))['"]""", src.read_text(encoding='utf-8'))`);
     const ex = lire("exemples/styles/decryptage.tsx");
     expect(ex).toContain("from '../formats/decryptage'");
     expect(ex).toContain("export const PLANS");

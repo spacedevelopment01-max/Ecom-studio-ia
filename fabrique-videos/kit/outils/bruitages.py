@@ -311,6 +311,10 @@ def placer(d, compte=None):
                 if av >= 0.03: t0 = round(t0 - av, 2); du = round(du + av, 2) if du is not None else None
             joues.append([t0, p['son'], round(min(vol_permis(p['son'], du), p['vol'] * egal_joue(p['son'], du)), 3)] + ([du] if du is not None or p['nplans'] > 1 else []) + ([p['nplans']] if p['nplans'] > 1 else []))
     cfg['sons'] = sorted(anciens + joues, key=lambda s: float(s[0]))
+    # 3.29 : la pose dit si chaque son a vraiment été mesuré (et pas réglé d'après le catalogue, faute de mesure). Le contrôle
+    # (outils/verifier.py) ne passe alors rien : la tolérance « posé avant 3.29 sous Windows » ne vaut que pour les anciennes poses
+    if all((s[1], round(float(s[3]), 2) if len(s) > 3 and s[3] else None) in _CRETE for s in joues): cfg['sons_mesure'] = 'reelle'
+    else: cfg.pop('sons_mesure', None)
     (d / 'config.json').write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding='utf-8')
     for p in garde:
         i = next((x['id'] for x in C.values() if x['fichier'] == p['son']), None)

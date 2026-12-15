@@ -381,8 +381,16 @@ def verifier_son(V, pauses, P):
     if np.sum(np.abs(x) > 0.995) > 200: P.append({'gravite': 'a_regarder', 'quoi': 'le son sature par moments (trop fort)'})
 
 def verifier_textes(v, P, duree_video=None):
+    # 3.29 : chaque problème relevé ici porte « textes » : le serveur sait alors qu'il se corrige sans refaire le rendu
+    n = len(P)
+    try: _verifier_textes(v, P, duree_video)
+    finally:
+        for p in P[n:]: p['textes'] = True
+
+def _verifier_textes(v, P, duree_video=None):
     pub = v.get('publication')
-    if not pub: return
+    # 3.29 : une vidéo sans textes de publication passait le contrôle, puis restait « validée » sans aucun bouton pour la publier
+    if not pub: P.append({'gravite': 'a_corriger', 'quoi': 'les textes de publication manquent (le titre, la description, le texte TikTok, le commentaire épinglé) : écris-les dans « publication », sans toucher à la vidéo'}); return
     tout = ' '.join(str(pub.get(k, '')) for k in ('titre', 'description', 'tiktok', 'commentaire'))
     if re.search(r'(?i)\b(todo|lorem|à compléter|a completer|xxx)\b|\[\s*à', tout): P.append({'gravite': 'bloquant', 'quoi': 'un texte de publication contient un passage à compléter'})
     if len(str(pub.get('titre', ''))) > 100: P.append({'gravite': 'a_corriger', 'quoi': f"le titre fait {len(pub['titre'])} caractères (100 au plus sur YouTube)"})
@@ -619,10 +627,11 @@ def verifier_bruitages(d, style, P):
             if v / BR.egal_joue(n, float(s[3]) if len(s) > 3 and s[3] else None) > volume_max(cat) * 1.01:
                 # 3.29 : sous Windows, avant 3.29, la mesure d'un son échouait sans rien dire (outils/bruitages.py, lire_mono) : la pose
                 # et ce contrôle prenaient tous deux le réglage du catalogue. Un son posé ainsi, qui passait le contrôle, n'est pas
-                # renvoyé au montage par la mesure réparée : il est signalé au relecteur. Partout ailleurs, rien ne change
+                # renvoyé au montage par la mesure réparée : il est signalé au relecteur. Partout ailleurs, rien ne change ; et une
+                # pose faite depuis la 3.29 avec de vraies mesures (config.json : « sons_mesure ») n'a aucune tolérance, même sous Windows
                 try: cata = max(0.25, min(8.0, float(next((x.get('egal') for x in catal if x.get('fichier') == n), None) or 1)))
                 except (TypeError, ValueError): cata = 1.0
-                if systeme.WIN and v / cata <= volume_max(cat) * 1.01:
+                if systeme.WIN and cfg.get('sons_mesure') != 'reelle' and v / cata <= volume_max(cat) * 1.01:
                     P.append({'gravite': 'a_regarder', 'quoi': f'bruitage peut-être un peu fort ({n}, volume {v:g}) : il a été posé avant la version 3.29 de Clap, qui mesurait mal sa force sous Windows ; écoute ce moment, et repose les bruitages (outils/bruitages.py --placer) seulement s’il couvre la voix', 'moment': mmss(t)})
                 else: P.append({'gravite': 'a_corriger', 'quoi': f'bruitage trop fort ({n}, volume {v:g}) : {volume_max(cat):g} au plus pour un son « {cat} », il doit rester sous la voix', 'moment': mmss(t)})
             if cat in AMBIANCES and len(s) > 3 and s[3] and float(s[3]) > 3: continue

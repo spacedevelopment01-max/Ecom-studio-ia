@@ -13,7 +13,7 @@ moteur comme pour un rendu : media('medias/…') de '../formats/base' y trouve l
 Une couverture d'idée se fait donc dans idees/<id>/ avec ses images dans idees/<id>/medias/.
 Gratuit : rien n'est envoyé à aucun service.
 """
-import shutil, subprocess, sys, os, pathlib
+import shutil, subprocess, sys, os, pathlib, re
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / 'outils'))
 import systeme
@@ -51,7 +51,8 @@ try:
     fmt = sys.argv[sys.argv.index('--format') + 1] if '--format' in sys.argv else ''
     comp = {'profil': 'Profil', 'banniere': 'Banniere'}.get(fmt, 'Apercu')
     # 3.29 : une image en 3D (le style « Le décryptage » a des décors en 3D) : rendu logiciel, comme au montage
-    gl = ['--gl=swangle'] if any(x in src.read_text(encoding='utf-8') for x in ("formats/decryptage'", "modules/3d'")) else []
+    # (les deux sortes de guillemets, comme outils/rendu.py : écrit avec des guillemets doubles, l'aperçu en 3D sortait vide)
+    gl = ['--gl=swangle'] if re.search(r"""(modules/3d|formats/(decoupe|pixels|decryptage))['"]""", src.read_text(encoding='utf-8')) else []
     subprocess.run([*systeme.remotion(), 'still', 'src/index.ts', comp, str(out), *nav, *gl, '--log=error'], cwd=M, check=True)
     print('Aperçu :', out)
 finally:

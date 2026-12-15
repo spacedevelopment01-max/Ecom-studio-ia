@@ -60,7 +60,7 @@ export function installer(ctx) {
 			const pub = e.publication_auto || {}, auto = pub.actif && pub.service === 'postforme';
 			const dep = json(path.join(dossier(cpt.id), 'depenses.json'), []), pilote = !!e.pilote?.actif;
 			// 1. les cartes « À toi » du plateau (sauf celles que Pilote va décider lui-même)
-			const QUOI_ = {payer: 'la voix à payer', publier: 'prête à publier', revoir: 'à revoir'};
+			const QUOI_ = {payer: 'la voix à payer', publier: 'prête à publier', revoir: 'à revoir', moteur: 'le moteur vidéo à réparer', prix: 'le prix de la voix à recalculer'};
 			const attend = V.map((v) => ({v, a: P.clapAToi(e, v, controleOk(cpt.id, v))})).filter(({v, a}) => a && !(pilote && (a === 'publier' || (a === 'payer' && P.clapDansPlafond(e, v, dep)))));
 			// une seule alerte pour tout ce qui attend, envoyée seulement quand quelque chose de nouveau s'y ajoute
 			if (attend.length) L.push({cle: `atoi:${cpt.id}`, cles: attend.map(({v, a}) => `atoi:${cpt.id}:${v.id}@${a}`), quoi: 'valider', tags: ['point_right'], lien: lienTel(cpt.id, attend.length === 1 ? attend[0].v.id : null),

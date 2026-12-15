@@ -2283,7 +2283,7 @@ def fabriquer(dossier, voix_id):
     dossier = pathlib.Path(dossier).resolve(); compte = dossier.parent.parent.name
     code = langue_de(dossier); langue_qwen(code); autre = code in SECOURS
     if autre and not secours_prete():
-        print(f'La voix gratuite en {SECOURS[code]} n’est pas installée : Coulisses › Tes vidéos › La voix › « Installer la voix des autres langues ».'); sys.exit(7)
+        print(f'La voix gratuite en {SECOURS[code]} n’est pas installée : Coulisses › Tes vidéos › La voix › « Installer la voix en {SECOURS[code]} · gratuit ».'); sys.exit(7)
     lecteur = 'secours' if autre else lecteur_pour(code, modal_choisi(dossier))
     if lecteur == 'qwen': verifier_pret()
     dia = dossier / 'dialogue.json'

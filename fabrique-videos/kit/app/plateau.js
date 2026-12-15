@@ -29,12 +29,14 @@ function clapDemandesVideo(e, id) {
 	return (e.demandes || []).filter(function (d) { return d.video === id && clapPendante(d); });
 }
 /** ce que la vidéo attend de l'utilisateur : 'payer' (Je paie la voix), 'publier' (Je publie), 'revoir' (le contrôleur bloque),
- *  'moteur' (la réparation du moteur vidéo a échoué : « Réparer le moteur »), ou null */
+ *  'moteur' (la réparation du moteur vidéo a échoué : « Réparer le moteur »), 'prix' (3.29 : le prix de la voix n'a pas pu se
+ *  calculer : « Recalculer le prix » ; jamais 'payer' sans prix, Pilote paierait une voix au prix inconnu), ou null */
 function clapAToi(e, v, valide) {
 	var D = clapDemandesVideo(e, v.id);
 	if (D.length) return D.every(function (d) { return d.statut === 'attente_moteur'; }) && e.moteur && e.moteur.echec ? 'moteur' : null;
 	var c = clapCase(v, valide);
 	if (c === 1 && !clapSansVoix(v) && clapPrix(v) != null) return 'payer';
+	if (c === 1 && !clapSansVoix(v) && v.prix_voix_erreur) return 'prix';
 	if (c === 3 && v.controle && (v.controle.statut === 'bloquee' || v.controle.statut === 'erreur')) return 'revoir';
 	if (c === 4 && v.publication) return 'publier';
 	return null;
