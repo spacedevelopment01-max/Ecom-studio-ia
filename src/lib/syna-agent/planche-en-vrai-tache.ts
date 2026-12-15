@@ -78,7 +78,8 @@ export type DevisDeLaPlancheEnVrai = { maxMicro: number; probableMicro: number; 
  * sa part mesurée (`TAUX_DES_REPRISES.enVrai`), au plafond une reprise de toutes. La borne du Studio, inchangée, ne sert
  * plus qu'aux pannes techniques. `faits` : les points de reprise déjà payés (une relance ne les repaie pas).
  */
-export function devisDeLaPlancheEnVrai(faits: readonly string[] = []): DevisDeLaPlancheEnVrai {
+const elementsDeLaMarque = (siteFirst = false) => NOMS_DES_ELEMENTS.filter((n) => !siteFirst || ELEMENTS[n].groupe !== "publications");
+export function devisDeLaPlancheEnVrai(faits: readonly string[] = [], siteFirst = false): DevisDeLaPlancheEnVrai {
   const inv = appel("inventaire"), rel = appel("relecture"), fait = new Set(faits);
   let max = 0, probable = 0, reprise = 0, repriseProbable = 0, images = 0;
   // Les reprises qui restent possibles (30 novembre 2026, comptées au client) : celles des groupes pas encore relus ; une
@@ -86,13 +87,14 @@ export function devisDeLaPlancheEnVrai(faits: readonly string[] = []): DevisDeLa
   let reste = 0, resteProbable = 0;
   const relu = (g: Groupe) => fait.has(`brand:envrai:relecture:${g}`);
   if (!fait.has("brand:envrai:inventaire")) { max += inv.max; probable += inv.probable; }
-  for (const n of NOMS_DES_ELEMENTS) {
+  for (const n of elementsDeLaMarque(siteFirst)) {
     const m = elementDeLaPlancheMaxMicro(ELEMENTS[n].taille, 3), p = Math.round(PRIX_MESURES[n] * EUR);
     reprise += m; repriseProbable += p;
     if (!relu(ELEMENTS[n].groupe)) { reste += m; resteProbable += p; }
     if (!fait.has(`brand:envrai:${n}`)) { max += m; probable += p; images++; }
   }
   for (const g of GROUPES) {
+    if (siteFirst && g === "publications") continue;
     reprise += rel.max; repriseProbable += rel.probable;
     if (!relu(g)) { reste += rel.max; resteProbable += rel.probable; max += rel.max; probable += rel.probable; }
   }
@@ -251,6 +253,7 @@ export const phraseDuLogoChange = () => L(
  * (jamais relancée toute seule) ; ce qui est payé est gardé par les points de reprise.
  */
 export async function plancheEnVrai(o: {
+  siteFirst?: boolean;
   ctx: Etape; ai: PlancheEnVraiAi; who: { userId: string; projectId: string }; route: Route; logoAssetId: string; personnes: boolean;
   /** La signature de la marque (dernier recours du texte du bas du badge). */
   phrase: string;
@@ -291,9 +294,10 @@ export async function plancheEnVrai(o: {
 
   // 2. L'inventaire : un seul appel, avant toute retouche.
   ctx.progress?.(0.18, L("Je fais l'inventaire de ta planche", "Taking stock of your board"));
-  const vues = [...NOMS_DES_ELEMENTS, ...CASES_DU_CODE, ...TUILES_DU_LOGO.filter((t) => t === "logo-5" || t === "logo-6"), ...TITRES].filter((n) => decoupe.apercus.has(n));
+  const aCreer = elementsDeLaMarque(o.siteFirst);
+  const vues = [...aCreer, ...CASES_DU_CODE, ...TUILES_DU_LOGO.filter((t) => t === "logo-5" || t === "logo-6"), ...TITRES].filter((n) => decoupe.apercus.has(n));
   const inventaire = await ctx.step("brand:envrai:inventaire", () => ai.inventaire([...vues.map((n) => ({ data: decoupe.apercus.get(n)!, label: n === "logo-5" ? "logos : icône seule" : n === "logo-6" ? "logos : favicon" : n })), { data: logoSurBlanc, label: "logo" }], demandeDeLInventaire(nom, catalogueDesPolicesParGenre())));
-  const manquent = inventaireIncomplet(inventaire, NOMS_DES_ELEMENTS.filter((n) => decoupe.apercus.has(n)));
+  const manquent = inventaireIncomplet(inventaire, aCreer.filter((n) => decoupe.apercus.has(n)));
   if (manquent.length) notes.push(`inventaire sans ${manquent.join(", ")} : ces cases sont relues sans texte ni logo attendu`);
 
   // 3. Les 17 images : refaites, relues par groupe, une reprise au plus comptée au client.
@@ -311,15 +315,15 @@ export async function plancheEnVrai(o: {
     relire: (groupe: Groupe, items, demande, tour) => ctx.step(`brand:envrai:relecture:${groupe}${tour > 1 ? ":r1" : ""}`, () => ai.relire(
       items.flatMap((it) => [{ data: it.apercu, label: `${it.element} aperçu` }, { data: it.image, label: `${it.element} refaite` }, ...(it.photo ? [{ data: it.photo, label: `${it.element} produit` }] : [])]),
       demande, `relecture-${groupe}${tour > 1 ? "-r1" : ""}`)),
-  }, { nom, personnes: o.personnes, logo: logoSurBlanc, symbole: symboleSurBlanc, photo, apercus: decoupe.apercus, inventaire, debordes: decoupe.debordes,
+  }, { nom, personnes: o.personnes, logo: logoSurBlanc, symbole: symboleSurBlanc, photo, apercus: decoupe.apercus, inventaire, debordes: decoupe.debordes, elements: aCreer,
     produits: o.produits?.length ? o.produits : produitsDeLaPlanche(pl.image.id), phrase: lignesDeLaPhrase(o.ligneDuLogo), ...(aDesFaits(faits) ? { faits } : {}) });
 
   // Les images gardées, rangées en haute définition ; les produits sans photo du client sont marqués « image d'ambiance ».
   for (const n of NOMS_DES_ELEMENTS) for (const e of res.get(n)?.essais ?? []) if (e.raisons.length) notes.push(`${n}, essai ${e.tour} refusé : ${e.raisons.join(" ; ")}`);
-  const rangees = await rangerLesImages(o.who, inventaire, new Map(NOMS_DES_ELEMENTS.flatMap((n) => {
+  const rangees = await rangerLesImages(o.who, inventaire, new Map(aCreer.flatMap((n) => {
     const r = res.get(n);
     return r ? [[n, { png: r.ok ? r.png ?? null : null, essais: r.essais.length, texte: r.essais.at(-1)?.texte, verdict: r.essais.at(-1)?.verdict ?? null, photo: !!r.photo, raison: r.raison }] as const] : [];
-  })));
+  })), o.siteFirst);
   const { elements, images } = rangees;
   issues.push(...rangees.issues);
 
@@ -539,9 +543,9 @@ export type ImageARanger = { png: Buffer | null; essais: number; texte?: string;
  * pas été découpée ; une case sans image garde l'aperçu agrandi. Rend les cases de l'état, les images posées sur la planche
  * et ce que SINA dit (les cases gardées en aperçu, les produits imaginés).
  */
-export async function rangerLesImages(who: { userId: string; projectId: string }, inventaire: Inventaire, a: ReadonlyMap<NomElement, ImageARanger>): Promise<{ elements: EtatPlancheEnVrai["elements"]; images: Map<NomElement, Buffer>; issues: string[] }> {
+export async function rangerLesImages(who: { userId: string; projectId: string }, inventaire: Inventaire, a: ReadonlyMap<NomElement, ImageARanger>, siteFirst = false): Promise<{ elements: EtatPlancheEnVrai["elements"]; images: Map<NomElement, Buffer>; issues: string[] }> {
   const elements: EtatPlancheEnVrai["elements"] = [], images = new Map<NomElement, Buffer>(), refusees: string[] = [], issues: string[] = [];
-  for (const n of NOMS_DES_ELEMENTS) {
+  for (const n of elementsDeLaMarque(siteFirst)) {
     const r = a.get(n);
     const ambiance = n.startsWith("produit-") && !r?.photo;
     if (!r) { elements.push({ element: n, id: null, essais: 0, raison: "case non découpée" }); continue; }

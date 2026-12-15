@@ -48,7 +48,7 @@ for (const f of [".env.local", ".env"]) if (fs.existsSync(f)) process.loadEnvFil
 // Le port privé de cette branche d'essai doit accepter les formulaires et les cookies sécurisés.
 // L'URL est déduite du Codespace local. Aucun changement de .env.local ni des réglages de la base.
 if (process.env.CODESPACES === "true" && PORT === 3000 && /^[a-z0-9-]+$/.test(process.env.CODESPACE_NAME || "") &&
-    spawnSync("git", ["branch", "--show-current"], { encoding: "utf8" }).stdout?.trim() === "codex/sina-ciel-parcours") {
+    ["codex/sina-ciel-parcours", "codex/sina-essais-site-15"].includes(spawnSync("git", ["branch", "--show-current"], { encoding: "utf8" }).stdout?.trim() ?? "")) {
   process.env.APP_URL = process.env.STUDIO_CIEL_CODESPACE = `https://${process.env.CODESPACE_NAME}-3000.app.github.dev`;
   console.log(`▶ Accueil et Studio privés — ${process.env.APP_URL}/accueil-ciel?essai=1`);
 }

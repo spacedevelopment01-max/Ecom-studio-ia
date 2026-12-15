@@ -17,7 +17,9 @@
 import { z } from "zod";
 import { riskCount } from "./risk";
 import { L } from "../../i18n-server";
-import { all, one } from "../../db";
+import { all, one, tx } from "../../db";
+import { deliveryBlocker } from "../site-checks";
+import { recordDelivery } from "../site-delivery";
 import { assetUrl, getAsset, saveAsset } from "../../library";
 import { aiSiteImageHd, photoRequestMaxMicro, PUBLICATION_PROMPT_MAX_BYTES, withQuotedImageRoute } from "../../ai/media-providers";
 import { budgetPctTu } from "../../ai/budget-pct";
@@ -864,7 +866,7 @@ export const COPY_FIXES_TYPICAL = 2;
 /** Relecture de toutes les photos prévues par la directrice artistique : son coût habituel, et une section revue en moyenne. */
 export const PHOTO_REVIEW_TYPICAL_MICRO = 180_000; // mesuré : 0,18 € en moyenne
 export const PHOTO_FIX_TYPICAL_MICRO = 30_000;
-export type BuildArgs = { photos?: boolean; newPhotos?: boolean; images?: ImagesMode; clientAssets?: string[]; rewrite?: boolean; consigne?: string; pages?: string[] };
+export type BuildArgs = { resumeReview?: boolean; photos?: boolean; newPhotos?: boolean; images?: ImagesMode; clientAssets?: string[]; rewrite?: boolean; consigne?: string; pages?: string[] };
 /** Thème à monter à la marque : celui que le Studio a conçu de A à Z (custom.design), toutes ses pages comprises. */
 function buildPlan(ctx: ToolContext): CustomTheme {
   const p = project(ctx);
@@ -920,7 +922,8 @@ export const buildTool: AgentTool<BuildArgs> = {
     // + le contrôle de chaque photo créée (décision du 10 novembre 2026).
     const check = galleryCheckMaxMicro();
     // + la relecture de tous les textes et la reprise des sections refusées (13 novembre 2026), dès qu'un texte est écrit.
-    const reviewMax = sections ? COPY_REVIEW_CAP_MICRO + Math.min(MAX_COPY_FIXES, sections) * SECTION_TEXT_CAP_MICRO : 0, reviewUsual = sections ? COPY_REVIEW_TYPICAL_MICRO + Math.min(COPY_FIXES_TYPICAL, sections) * SECTION_TEXT_TYPICAL_MICRO : 0;
+    const reviewed = a.resumeReview ? allSectionsCount(t) : sections;
+    const reviewMax = reviewed ? COPY_REVIEW_CAP_MICRO + Math.min(MAX_COPY_FIXES, reviewed) * SECTION_TEXT_CAP_MICRO : 0, reviewUsual = reviewed ? COPY_REVIEW_TYPICAL_MICRO + Math.min(COPY_FIXES_TYPICAL, reviewed) * SECTION_TEXT_TYPICAL_MICRO : 0;
     // + la relecture de toutes les photos prévues, avant leur création, et la reprise des descriptions refusées
     //   (13 novembre 2026) : seulement quand SINA crée au moins deux photos.
     const artReview = photosMax >= MIN_PHOTOS_TO_REVIEW && (a.images ?? "sina") !== "client";
@@ -930,7 +933,7 @@ export const buildTool: AgentTool<BuildArgs> = {
     const looksOn = a.photos !== false && a.newPhotos !== false;
     const looksMax = looksOn ? LOOK_CAP_MICRO * LOOK_PAGES_MAX : 0, looksUsual = looksOn ? LOOK_TYPICAL_MICRO * LOOK_PAGES_MAX : 0;
     // + la lecture de leurs cahiers de métier par le rédacteur, le relecteur et la directrice artistique (13 novembre 2026).
-    const books = buildKnowledge({ sections, fixes: sections ? Math.min(MAX_COPY_FIXES, sections) : 0, fixesUsual: sections ? Math.min(COPY_FIXES_TYPICAL, sections) : 0, review: sections > 0, briefCalls, artReview, artFixes: Math.min(MAX_PHOTO_FIXES, photosMax) });
+    const books = buildKnowledge({ sections, fixes: reviewed ? Math.min(MAX_COPY_FIXES, reviewed) : 0, fixesUsual: reviewed ? Math.min(COPY_FIXES_TYPICAL, reviewed) : 0, review: reviewed > 0, briefCalls, artReview, artFixes: Math.min(MAX_PHOTO_FIXES, photosMax) });
     return { maxMicro: SITE_PLAN_CAP_MICRO + sections * SECTION_TEXT_CAP_MICRO + reviewMax + briefCalls * SECTION_TEXT_CAP_MICRO + artMax + looksMax + books.max + photosMax * ((unit ?? 0) + check), probableMicro: SITE_PLAN_TYPICAL_MICRO + sections * SECTION_TEXT_TYPICAL_MICRO + reviewUsual + artUsual + looksUsual + books.usual + Math.round(Math.min(shown, photosMax) * ((unit ?? 0) * 0.8 + check * 0.5)), label: a.newPhotos === false && a.photos !== false ? L(`ton site monté à ta marque en deux fois : ${sections} sections écrites et les vraies photos de tes produits posées, aucune photo créée pour l'instant`, "custom theme built, no new photos yet") : a.rewrite && !shown ? L(`textes de tout ton site réécrits : plan des textes puis ${sections} sections`, "all site copy rewritten") : L(`ton site monté à ta marque : ${sections} sections écrites${shown ? `, ${shown} photos créées` : ""}${a.clientAssets?.length ? `, ${a.clientAssets.length} de tes images posées` : ""}`, "custom theme built for the brand") };
   },
   run: async (ctx, a) => {
@@ -1224,11 +1227,43 @@ const chooseTool: AgentTool<Record<string, never>> = {
     const p = project(ctx), t = loadCustomTheme(p.id);
     if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le créer (site.create).", "No custom theme yet.") };
     const journey = journeyOf(ctx.conversationId);
+    if (journey.delivery && t.chosen) {
+      const d = journey.delivery;
+      return { ok: true, summary: L("Ton thème est déjà prêt à télécharger.", "Your theme is already available."),
+        data: { pret: true, versionId: d.versionId, sorted: d.sorted,
+          export: `/api/projects/${p.id}/theme/export?version=${d.versionId}&platform=shopify` } };
+    }
     if (!journey.outside && journey.steps[6]?.status==="review" && journey.site?.comparaison && !journey.site.choix)
       return {ok:false, summary:L("Choisis d’abord une des trois versions dans la conversation du projet.", "First pick one of the three versions in the project conversation."), hint:"Le choix appartient au client. Ne valide rien à sa place."};
     // Décision du propriétaire du 10 novembre 2026 : aucune image ne reste vide ni avec la photo de démonstration.
     const left = photoSlots(t, photoSite(ctx)).filter((x) => x.kind !== "produit");
     if (left.length) return { ok: false, summary: L(`Thème pas encore prêt à être choisi : ${left.length} photo(s) d'exemple restent (${[...new Set(left.map((x) => x.place))].join(", ")}).`, "Sample photos remain."), hint: "Dis-le au client simplement et propose de les créer (custom.build, devis d'abord) ou de mettre ses images ; rien n'est validé tant qu'une photo d'exemple reste." };
+    if (journey.siteFirst && !journey.delivery) {
+      if (journey.siteReviewPending || !journey.site || journey.steps[6]?.status !== "review") {
+        return { ok: false, summary: journey.siteReviewPending || L("La vérification du site doit être terminée avant le choix.", "Finish reviewing this site before approval.") };
+      }
+      const blocked = deliveryBlocker(journey.site.report);
+      if (blocked) return { ok: false, summary: blocked };
+      // Le thème validé, le classement et la fin du parcours forment un seul engagement local.
+      // Aucun envoi vers une boutique, aucune génération, aucun passage en ligne.
+      try {
+        return tx(() => {
+          if (loadCustomTheme(p.id)?.rev !== t.rev) throw new Error(L("Cette version a changé. Relis le site.", "This version has changed. Review the site."));
+          const selected = saved(ctx, { ...t, chosen: true }, "choisi par le client", { strict: true });
+          if (!selected.ok) throw new Error(selected.summary);
+          const ins = installCustomTheme(p.id, { activate: true });
+          if (!ins.ok) throw new Error(ins.blocking.slice(0, 4).join(" · "));
+          const d = recordDelivery(ctx.conversationId, p.id, ctx.user.id, ins.versionId, ctx.runId);
+          return { ...selected,
+            summary: L("Ton thème est prêt à télécharger. Tes fichiers sont rangés. Le site reste privé.", "Your theme is ready to download. Files sorted. The site remains private."),
+            data: { ...selected.data, pret: true, versionId: d.versionId, sorted: d.sorted, aSavoir: ins.notes,
+              export: `/api/projects/${p.id}/theme/export?version=${d.versionId}&platform=shopify` },
+            hint: "La création initiale est finie. Donne le lien du thème et les notes utiles. Aucun lancement automatique. Pour la suite propose simplement l’Atelier ou le blog." };
+        });
+      } catch (e) {
+        return { ok: false, summary: L("Le site reste en brouillon. ", "Site kept as draft. ") + (e as Error).message.slice(0, 420) };
+      }
+    }
     const r = saved(ctx, { ...t, chosen: true }, "choisi par le client", { strict: true });
     // Essai réel du 9 novembre : le choix ne fermait pas l'étape 6 dans le parcours.
     // Audit du 10 novembre : l'étape 7 renvoyait ensuite vers les anciennes maquettes. Elle devient la mise en boutique du
@@ -1251,6 +1286,8 @@ const installTool: AgentTool<{ sansLesManques?: boolean }> = {
   run: (ctx, a) => {
     const p = project(ctx), t = loadCustomTheme(p.id);
     if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le créer (site.create).", "No custom theme yet.") };
+    const guided = journeyOf(ctx.conversationId);
+    if (guided.siteFirst && !guided.delivery) return { ok: false, summary: L("Valide le site vérifié avant de préparer le thème.", "Approve the reviewed website first.") };
     if (!t.chosen) return { ok: false, summary: L("Le client n'a pas encore choisi son thème : la mise en boutique vient après son choix (custom.choose, quand il dit que le thème lui plaît).", "Theme not chosen yet."), hint: "Ne choisis jamais à sa place." };
     let r: ReturnType<typeof installCustomTheme>;
     try { r = installCustomTheme(p.id, { dropMissing: a.sansLesManques }); } catch (e) { return { ok: false, summary: (e as Error).message, internal: true }; }

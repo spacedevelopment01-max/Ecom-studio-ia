@@ -69,6 +69,17 @@ describe("SINA — tableau de bord du projet", async () => {
     expect(html).toMatch(/Étape 1 sur 9/);
   });
 
+  it("garde les neuf destinations de la constellation et limite la progression guidée au site", async () => {
+    const { user, projectId } = await setup();
+    const cid = threadFor(user, projectId);
+    J.updateJourney(cid, (j) => { j.siteFirst = true; });
+    const data = dashboardOf(projectId)!;
+    expect(data.steps.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    const html = renderToStaticMarkup(h(ProjectDashboard, { data }));
+    expect(html).toContain("Étape 1 sur 5");
+    expect(html).not.toContain("Étape 1 sur 9");
+  });
+
   it("fiche validée : l'étape 1 est cochée, la fiche se replie, la marque devient l'étape en cours ; la marque et l'angle n'apparaissent que s'ils existent", async () => {
     const { user, projectId } = await setup();
     const cid = threadFor(user, projectId);

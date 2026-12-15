@@ -126,6 +126,10 @@ export type ImportedSite = {
   business?: "products" | "services"; products?: number; pages?: number; contact?: Record<string, string>; socials?: Record<string, string>; warnings?: string[];
 };
 export type Journey = {
+  /** Création guidée du brief au site privé. Les étapes de communication restent facultatives. */
+  siteFirst?: boolean;
+  delivery?: { versionId: string; runId: string; at: number; sorted: number };
+  siteReviewPending?: string;
   version: 1;
   /** Le début du fil relu par SINA, et l'étape où il a été fixé (il ne bouge qu'au changement d'étape). */
   fil?: { depuis: number; etape: number };
@@ -271,7 +275,8 @@ export function journeyOf(cid: string): Journey {
     return { ...j, outside: true };
   }
   const j = st.parcours as Journey | undefined;
-  if (!j || j.version !== 1) return emptyJourney();
+  if (!j || j.version !== 1) return st.siteFirstDraft && row.project_created == null
+    ? { ...emptyJourney(), siteFirst: true } : emptyJourney();
   return { ...emptyJourney(), ...j, steps: { ...emptyJourney().steps, ...j.steps } };
 }
 
@@ -309,7 +314,12 @@ export function currentStep(j: Journey): number {
   return JOURNEY_STEPS.find((s) => !["done", "skipped"].includes(j.steps[s.n]?.status ?? "todo"))?.n ?? 13;
 }
 
-/** Statut d'une des neuf étapes du client, d'après ses repères internes. */
+/** La création guidée s'arrête au site. Les anciens parcours gardent leurs propres étapes. */
+export function visiblePhases(j: Journey): readonly Phase[] {
+  return j.siteFirst && !j.outside && (j.delivery || currentStep(j) <= 6) ? PHASES.slice(0, 5) : PHASES;
+}
+
+/** Statut d'une étape du client, d'après ses repères internes. */
 export function phaseStatus(j: Journey, p: Phase): StepStatus {
   const st = (p.steps as readonly number[]).map((n) => j.steps[n]?.status ?? "todo");
   if (st.every((x) => x === "skipped")) return "skipped";
@@ -407,12 +417,22 @@ export function journeyContext(j: Journey, o: { identityCount?: number; /** Les 
 function lignesDuParcours(j: Journey, o: { identityCount?: number; /** Les notes de sa fiche. */ notes?: { sujet: string; value: string; genre?: string; portee?: string }[]; /** Sa fiche entière (`fiche.ts`), relue à chaque pas après les questions de départ. */ fiche?: string; /** La consigne détaillée de l'étape est donnée à part (`guideDeLEtape`), dans la partie gardée en mémoire. */ guideAPart?: boolean; /** Les faits à montrer : déjà demandés, et ceux qui restent (`faits-a-montrer.ts`, `lignesDesFaits`). */ faits?: { connus: string; restent: import("./faits-a-montrer").FaitAAborder[] } } = {}): string[] {
   const cur = currentStep(j);
   const steps = JOURNEY_STEPS.map((s) => `${s.n}. ${s.fr} = ${j.steps[s.n]?.status ?? "todo"}`).join(" ; ");
+  if (j.delivery) return [
+    "Le client a validé son site privé, le thème est disponible et le classement initial est terminé. Aucune mise en ligne automatique.",
+    "Réponds à sa demande. Pour créer des publications ou des publicités, propose l’Atelier. Pour les articles, propose l’onglet Blog. Ne lance aucune création sans sa demande et son accord.",
+    ...(o.fiche ? [o.fiche] : []),
+  ];
   if (j.outside) return ["Projet existant (créé avant ce fil) : il n'y a PAS de parcours de création. Ne pose pas les questions de départ et ne lance aucune étape du parcours : aide le client sur ce qu'il demande, avec les outils du catalogue.", ...(o.fiche ? [o.fiche] : [])];
-  const phase = phaseOf(cur);
+  const phase = phaseOf(cur), phases = visiblePhases(j);
   const lines = [
-    `Parcours du client, en 9 étapes : ${PHASES.map((p) => `${p.n}. ${p.fr} = ${phaseStatus(j, p)}`).join(" ; ")}. Il en est à l'étape ${phase.n} (« ${phase.fr} »). Si tu lui parles du parcours, utilise ces neuf noms. Il peut aussi discuter librement et revenir à son travail quand il veut.`,
+    `Parcours du client, en ${phases.length} étapes : ${phases.map((p) => `${p.n}. ${p.fr} = ${phaseStatus(j, p)}`).join(" ; ")}. Il en est à l'étape ${phase.n} (« ${phase.fr} »). Si tu lui parles du parcours, utilise ${phases.length === 5 ? "ces cinq" : "ces neuf"} noms. Il peut aussi discuter librement et revenir à son travail quand il veut.`,
     `Repères internes du Studio (jamais dits au client ; les consignes ci-dessous les appellent « étape 0 » à « étape 13 ») : ${steps}. Repère en cours : ${cur}.`,
   ];
+  if (j.siteFirst) lines.push("La création initiale s’arrête au site privé validé et au rangement. Les visuels sociaux, vidéos, publicités et articles sont facultatifs, à la demande après livraison. Aucune publication ne fait partie de la marque livrée.");
+  if (j.siteReviewPending) {
+    lines.push(j.siteReviewPending);
+    if (j.steps[6]?.status === "review") lines.push("Ce site reste un brouillon. Propose de vérifier la version existante avec site.create, relancer:true. Il faut un nouveau devis et son accord. Ne le recrée pas. Si le plafond du projet est atteint, ne relance rien.");
+  }
   if (cur === 7 && j.customChosenAt) {
     lines.push(fixe("Étape 7 (mise en boutique du thème sur mesure) : son thème est choisi et en place dans l'onglet Boutique. Quand il veut l'installer dans sa boutique Shopify, appelle custom.install (gratuit) : le Studio en fait un vrai thème Shopify (ajout au panier, panier, contact, recherche, une fiche par produit) et te rend soit le lien à télécharger, soit la liste de ce qui reste à régler (informations « À compléter », photos d'exemple) : donne-la-lui simplement et aide-le à compléter (custom.edit) ; s'il préfère retirer ce qu'il ne peut pas donner, relance avec sansLesManques:true, avec son accord écrit. Ne dis jamais que sa boutique est en ligne : c'est lui qui importe le thème dans Shopify. Continue de faire les changements qu'il demande sur son thème (consigne de l'étape 6) ; après un changement, la mise en boutique se refait (custom.install). N'utilise AUCUN outil des anciennes maquettes (mockup.*, site.code_from_mockup, site.images)."));
     if (o.fiche) lines.push(o.fiche);
@@ -475,7 +495,7 @@ function lignesDuParcours(j: Journey, o: { identityCount?: number; /** Les notes
  * relue au plein prix à chaque pas. Vide hors parcours ou pour une étape sans consigne.
  */
 export function guideDeLEtape(j: Journey): string {
-  if (j.outside) return "";
+  if (j.outside || j.delivery) return "";
   const cur = currentStep(j);
   // Les consignes fixes de l'étape et de son état (étapes 0 à 5 comprises, 22 novembre 2026), puis la consigne détaillée.
   const fixes = lignesDuParcours(j, {}).filter((l) => l.startsWith(FIXE)).map((l) => l.slice(FIXE.length));
@@ -501,7 +521,7 @@ export const STEP_GUIDES: Partial<Record<number, string>> = {
  */
 export function brandFinishContext(j: Journey): string[] {
   const f = j.brandFinish, k = j.brandKit;
-  if (!f?.at) return [fixe("La marque — l'identité est choisie, il reste à la finir : appelle brand.finish (sans argument). Le Studio crée ce qui manque (l'objet qui porte le logo, les signes, trois publications), adopte son logo et prépare sa charte. Quand c'est déjà compris dans l'accord donné pour ses identités, ça part sans carte ; sinon le Studio montre le prix avant. Quelques minutes, en arrière-plan.")];
+  if (!f?.at) return [fixe("La marque — l'identité est choisie, il reste à la finir : appelle brand.finish (sans argument). Le Studio crée ce qui manque (l'objet qui porte le logo, les signes), adopte son logo et prépare sa charte. Quand c'est déjà compris dans l'accord donné pour ses identités, ça part sans carte ; sinon le Studio montre le prix avant. Quelques minutes, en arrière-plan.")];
   // Le logo manque après les reprises : la marque n'est pas finie, rien n'en est présenté (jamais une planche incomplète).
   if (f.manque?.includes("logo")) return [
     "La marque — elle N'EST PAS finie : il lui manque son logo. Jamais une planche incomplète : tu ne présentes pas sa marque, tu ne la fais pas valider et tu ne parles d'aucun nom dessiné à la place.",
@@ -701,7 +721,7 @@ function identityStepContext(j: Journey, count?: number): string[] {
     // Ce que SINA dit des images vient du relecteur, jamais d'elle (essai réel de Nadia : « les hauts de site des trois
     // sont soignés », alors que l'un était noté 5 sur 10).
     ...(montrees.some((x) => x.board?.images) ? [`Relecture des images, à reprendre telle quelle quand tu en parles (la note et les mots du relecteur ; jamais un éloge qu'il n'a pas dit, jamais « soigné », « magnifique » ni « réussi » sans ses mots) : ${montrees.filter((x) => x.board?.images).map((x) => `${x.key} « ${x.name} » — ${(["logo", "hero", "site"] as const).filter((k) => x.board!.images![k]).map((k) => `${MANQUE[k]} : ${phraseDuVerdict(verdictDuRelecteur(x.board!.images![k]!.id))}`).join(" ; ")}`).join(" | ")}.`] : []),
-    fixe(`Tu VOIS le logo, la grande scène et la maquette du haut du site de chaque planche montrée (images jointes à ta réponse) : regarde-les avant d'en parler. Ce que tu en dis vient de la relecture ci-dessus : sa note et ses mots, rien de plus ; ce qui est raté se dit raté. Chaque planche montre l'idée, le nom, le logo, la grande scène, la maquette du haut de son site sur téléphone, les couleurs, les polices et la voix ; l'objet qui porte le logo, les signes en photo et trois publications sont créés pour l'identité qu'il choisit, dès son choix (déjà compris dans son accord) : dis-le en une phrase. Présente-les en une ligne courte chacune (l'idée de chacune et ce qui la distingue), sans recopier les planches, dis laquelle tu recommandes et pourquoi en une phrase, puis demande laquelle il préfère. Chaque planche dit « ce qui reste à prouver » : ne présente jamais ces points comme acquis. Il peut : en choisir une ; ${sansMelange ? "" : "MÉLANGER (ex. le nom de A avec les couleurs de C → identity.choose key « A », mix {palette: « C »}) ; "}retoucher le nom ou le slogan avec ses mots (identity.choose name / slogan) ; ou demander une nouvelle proposition (identity.propose avec guidance = ses mots, et redo = les identités à refaire s'il en garde certaines). Ne choisis jamais à sa place ; en cas de doute sur son choix, pose UNE question.${sansMelange ? ` ${PHRASE_SANS_MELANGE}` : ""}`),
+    fixe(`Tu VOIS le logo, la grande scène et la maquette du haut du site de chaque planche montrée (images jointes à ta réponse) : regarde-les avant d'en parler. Ce que tu en dis vient de la relecture ci-dessus : sa note et ses mots, rien de plus ; ce qui est raté se dit raté. Chaque planche montre l'idée, le nom, le logo, la grande scène, la maquette du haut de son site sur téléphone, les couleurs, les polices et la voix ; l'objet qui porte le logo${j.siteFirst ? " et les signes en photo" : ", les signes en photo et trois publications"} sont créés pour l'identité qu'il choisit, dès son choix (déjà compris dans son accord) : dis-le en une phrase. Présente-les en une ligne courte chacune (l'idée de chacune et ce qui la distingue), sans recopier les planches, dis laquelle tu recommandes et pourquoi en une phrase, puis demande laquelle il préfère. Chaque planche dit « ce qui reste à prouver » : ne présente jamais ces points comme acquis. Il peut : en choisir une ; ${sansMelange ? "" : "MÉLANGER (ex. le nom de A avec les couleurs de C → identity.choose key « A », mix {palette: « C »}) ; "}retoucher le nom ou le slogan avec ses mots (identity.choose name / slogan) ; ou demander une nouvelle proposition (identity.propose avec guidance = ses mots, et redo = les identités à refaire s'il en garde certaines). Ne choisis jamais à sa place ; en cas de doute sur son choix, pose UNE question.${sansMelange ? ` ${PHRASE_SANS_MELANGE}` : ""}`),
   ];
   if (id.issues.length) out.push(`Points que le contrôle du Studio n'a pas pu valider (dis-les honnêtement au client, en mots simples) : ${id.issues.join(" ; ")}.`);
   // La planche de marque par OpenAI (nouveaux projets) : une présentation ; la marque finie et le site gardent les vraies

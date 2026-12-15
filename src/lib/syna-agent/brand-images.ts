@@ -84,6 +84,7 @@ export const SLOT_REFERENCES: Record<ImageSlot, number> = { logo: 0, hero: 1, ob
 export const MAX_IMAGE_RETRIES = REPRISES_MAX;
 export const PROPOSAL_SLOTS = ["hero", "site"] as const satisfies readonly ImageSlot[];
 export const FINISH_SLOTS: ImageSlot[] = ["object", "signs", "post0", "post1", "post2"];
+export const finishSlotsForSite = (siteFirst = false) => siteFirst ? FINISH_SLOTS.filter((s) => !s.startsWith("post")) : FINISH_SLOTS;
 /** Les images de planche sont toujours créées par OpenAI (plus aucun dessin en code à leur place). */
 export const brandImagesOn = (): boolean => true;
 /** Route des images de SINA (la même que les photos du thème sur mesure : réglage `syna.mockup.image_route`). */

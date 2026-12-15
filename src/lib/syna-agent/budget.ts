@@ -3,9 +3,10 @@
  * logos, angles, thème, photos…) passe en plus par la carte d'accord du client (prix d'abord, accord écrit) : son coût
  * n'entame pas ce budget, sinon SINA ne pourrait plus répondre après une création approuvée.
  */
-import { all, now, run } from "../db";
+import { all, now, one, run } from "../db";
 import { depensesDeLaTache, montantsTacheSql } from "../ai/trace";
 import { pctBaseFor } from "../ai/budget-pct";
+import { pendingSubscriptions } from "../project-billing";
 import { pctOfBudget, pctToMicro } from "../budget-pct";
 import { authorizedBudget, setAuthorizedBudget } from "./store";
 
@@ -80,12 +81,38 @@ export function replyAllowanceMicro(_userId: string, _projectId: string | null, 
 /** Budget par défaut des réponses de SINA : 10 % du budget IA du forfait, modifiable par le client dans le fil. */
 export const DEFAULT_BUDGET_PCT = 10;
 
+/** Le brouillon a son propre abonnement, souvent distinct de l'identifiant du compte.
+ * On relit le propriétaire et la disponibilité avant chaque exécution, y compris après un redémarrage.
+ * Si un choix enregistré disparaît, on ne bascule jamais sur le budget d'un autre projet. */
+export function draftSubscriptionKey(userId: string, conversationId: string): string | null {
+  const draft = one<{ selected: string | null }>(
+    "SELECT json_extract(state_json,'$.subscriptionKey') selected FROM agent_conversations WHERE id=? AND user_id=? AND project_id IS NULL",
+    conversationId, userId);
+  if (!draft) return null;
+  const free = pendingSubscriptions(userId);
+  return (draft.selected ? free.find((s) => s.user_id === draft.selected) : free[0])?.user_id ?? null;
+}
+
+function threadBase(userId: string, projectId: string | null, conversationId: string): number {
+  if (projectId) return pctBaseFor(userId, projectId);
+  const key = draftSubscriptionKey(userId, conversationId);
+  return key ? pctBaseFor(key) : 0;
+}
+
 export function budgetState(userId: string, projectId: string | null, conversationId: string) {
   const authorized = authorizedBudget(conversationId);
   const { agent, native } = expenses(conversationId);
   const remainingMicro = Math.max(0, (authorized ?? 0) - agent);
-  const base = pctBaseFor(userId, projectId);
-  const pct = (m: number | null) => m == null ? null : pctOfBudget(m, base);
+  const base = threadBase(userId, projectId, conversationId);
+  const pct = (m: number | null) => {
+    if (m == null) return null;
+    const value = pctOfBudget(m, base);
+    if (value == null) return null;
+    // Rendre le pourcentage saisi (10 au lieu de 9,9999994) uniquement si sa conversion
+    // redonne exactement le même montant, au micro-euro près.
+    const short = Math.round(value * 100) / 100;
+    return pctToMicro(short, base) === m ? short : value;
+  };
   return {
     authorizedMicro: authorized, spentMicro: agent + native, remainingMicro,
     authorizedPct: pct(authorized), spentPct: pct(agent + native),
@@ -96,7 +123,9 @@ export function budgetState(userId: string, projectId: string | null, conversati
 /** Le client fixe son budget en % du budget IA de son forfait (conversion par le barème natif). */
 export function authorizeBudgetPct(userId: string, projectId: string | null, conversationId: string, pct: number) {
   if (!Number.isFinite(pct) || pct < 0 || pct > 100) throw new Error("budget_pct_invalid");
-  const micro = pctToMicro(pct, pctBaseFor(userId, projectId));
+  const base = threadBase(userId, projectId, conversationId);
+  if (!projectId && !base) throw new Error("budget_unavailable");
+  const micro = pctToMicro(pct, base);
   if (micro == null || !Number.isFinite(micro)) throw new Error("budget_unavailable");
   setAuthorizedBudget(conversationId, micro);
   return budgetState(userId, projectId, conversationId);

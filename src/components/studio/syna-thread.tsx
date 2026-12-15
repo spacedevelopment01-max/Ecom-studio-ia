@@ -557,7 +557,7 @@ function contrastText(bg: string, dark: string, light: string) {
 }
 const WORKING = ["queued", "running", "waiting_jobs"];
 
-/** Frise du chantier : les neuf étapes du parcours de création, leur état, l'étape en cours. */
+/** Frise du parcours actuel. Les services facultatifs restent accessibles après validation du site. */
 function JourneyBar({ journey, compact }: { journey: NonNullable<View["journey"]>; compact: boolean }) {
   const t = useT();
   const cur = journey.steps.find((s) => s.n === journey.current);

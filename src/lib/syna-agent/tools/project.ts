@@ -28,7 +28,8 @@ const createTool: AgentTool<{ name: string; business: "products" | "services"; s
     const pid = id();
     try {
       const chosen = (JSON.parse(one<{ state_json: string | null }>("SELECT state_json FROM agent_conversations WHERE id=?", ctx.conversationId)?.state_json ?? "{}") as { subscriptionKey?: string }).subscriptionKey;
-      const key = chosen && pendingSubscriptions(ctx.user.id).some((s) => s.user_id === chosen) ? chosen : null;
+      // La transaction vérifie à nouveau que l’abonnement du brief appartient au client et reste libre.
+      const key = chosen ?? null;
       createProjectWithSubscription(ctx.user.id, key, () => {
         run("INSERT INTO projects (id, user_id, name, status, platform, store_type, business_type, business_json, settings_json, sources_json, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
           pid, ctx.user.id, a.name, "draft", "shopify", a.storeType ?? "mono", a.business, a.business === "services" ? JSON.stringify(emptyServiceProfile()) : "{}",

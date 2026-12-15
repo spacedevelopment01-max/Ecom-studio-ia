@@ -29,7 +29,7 @@ import { llmConfigured } from "../src/lib/ai/llm";
 import { applyOps, validateSpec, type ThemeOp } from "../src/lib/theme/ops";
 import { localThemeCommand } from "../src/lib/engine/local";
 import { localCopy } from "../src/lib/engine/local-copy";
-import { assetData, getAsset, saveAsset, listFolders, addUsage, type Asset } from "../src/lib/library";
+import { assetData, getAsset, saveAsset, sortProjectFiles, addUsage, type Asset } from "../src/lib/library";
 import { publishPost, alreadyPublished, connectionFor, markConnection, type PostRow } from "../src/lib/social/publish";
 import { sendToCanva, importFromCanva } from "../src/lib/integrations/canva";
 import { lireForfait, publierSurLaBoutique, pushCatalog, pushMenus, pushPages, pushPolicies, pushTheme, seoSummary, shopifyConnection, type SeoPushResult } from "../src/lib/integrations/shopify";
@@ -507,34 +507,7 @@ export const handlers: Record<string, Handler> = {
     if(!job||job.type!=='files.classify'||job.user_id!==p.userId||job.project_id!==projectId||ctx.job.user_id!==job.user_id||ctx.job.project_id!==job.project_id)throw new HttpError(404,"Projet introuvable.");
     // Rangement gratuit, par règles locales : les noms sont conservés et aucun appel à l'IA n'est possible ici.
     return withAiDisabled("classement natif gratuit par règles locales, noms conservés", async () => {
-    const folders = listFolders(projectId).filter((f) => f.system_key);
-    // Le client peut avoir plusieurs centaines de déclinaisons. Ne pas s’arrêter à la 60e.
-    const loose = all<Pick<Asset,"id"|"name"|"kind"|"role">>("SELECT id,name,kind,role FROM assets WHERE project_id = ? AND user_id=? AND folder_id IS NULL AND deleted_at IS NULL", projectId,p.userId);
-    if (!loose.length) return { moved: 0, mode: "local_rules" as const };
-    const rules: [RegExp, string][] = [
-      [/logo/, "brand.logos"],
-      [/cutout|detour/, "product.cutouts"],
-      [/packshot/, "images.packshots"],
-      [/detail/, "images.details"],
-      [/scene/, "images.scenes"],
-      [/banner|banniere/, "images.banners"],
-      [/ad|publicite/, "images.ads"],
-      [/social|post/, "images.social"],
-      [/video/, "videos.social"],
-    ];
-    const items = loose.map((a) => {
-      const k = `${a.role ?? ""} ${a.name}`.toLowerCase();
-      const hit = rules.find(([re]) => re.test(k));
-      return { id: a.id, folder: hit?.[1] ?? (a.kind === "video" ? "videos.social" : a.kind === "image" ? "product.originals" : "docs") };
-    });
-    let moved = 0;
-    for (const it of items) {
-      const f = folders.find((x) => x.system_key === it.folder);
-      if (!f) continue;
-      // Le classement déplace ; il ne renomme ni ne supprime jamais.
-      moved += run("UPDATE assets SET folder_id = ? WHERE id = ? AND project_id=? AND user_id=? AND folder_id IS NULL AND deleted_at IS NULL", f.id, it.id, projectId, p.userId).changes;
-    }
-    return { moved, mode: "local_rules" as const };
+      return sortProjectFiles(projectId, p.userId);
     });
   },
 

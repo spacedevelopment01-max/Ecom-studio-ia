@@ -182,6 +182,19 @@ export function SinaParcours(props: Props) {
           </p>
         )}
       </details>
+      {v.reviewPending && <p role="status" className="rounded-xl border border-line p-3">{v.reviewPending}</p>}
+      {v.delivery && (
+        <section className="space-y-2 rounded-xl border border-line bg-card p-3" data-sina-delivery>
+          <h3 className="font-semibold">{t("Ton thème est prêt", "Your theme is ready")}</h3>
+          <p>{t("Les fichiers de création sont rangés. Ton site reste privé. Tu choisis la suite.", "Your creation files are sorted. Your site is private. Choose what to do next.")}</p>
+          <div className="flex flex-wrap gap-3 font-medium underline">
+            <a href={`/api/projects/${projectId}/theme/export?version=${encodeURIComponent(v.delivery.versionId)}&platform=shopify`}>{t("Télécharger le thème Shopify", "Download Shopify theme")}</a>
+            <a href={`/studio/${projectId}/fichiers`}>{t("Fichiers", "Files")}</a>
+            <a href={`/studio/${projectId}/atelier`}>{t("Atelier", "Workshop")}</a>
+            <a href={`/studio/${projectId}/blog`}>{t("Blog", "Blog")}</a>
+          </div>
+        </section>
+      )}
       {v.comparison && <Compare {...props} key={v.comparison.ticket} />}
       {v.choice && v.step === 6 && (
         <a
