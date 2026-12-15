@@ -508,11 +508,13 @@ function routeMediaChoisi(task: "image_generation" | "video_generation", inputTy
     if (t) { t.choice = { provider: m.provider, model: m.model, role: "primary", reason }; t.routing = { reason, fallback: false, escalation: false }; }
     return { mode: kind, provider: m.provider, model: m.model, tier: "strong", reason, fallback: false, escalation: false, qualityTarget: null };
   }
+  // Le devis, le choix automatique et le secours doivent vérifier le même besoin.
+  // L'usage text_video fixe imageToVideo à false même sans autre paramètre.
+  const n: MediaNeed = { ...(usage ? USAGE_INFO[usage].need : {}), kind, mask: inputType === "mask", ...need };
   // Relais de qualité (logos) : le modèle désigné, s'il est utilisable (clé, tarif) et capable — sinon rien.
   if (relay?.force||relay?.quoted) {
     const [fp, ...fm] = relay.only.split(":");
     const m = mediaModel(fp, fm.join(":"));
-    const n = { ...(usage ? USAGE_INFO[usage].need : {}), kind, mask: inputType === "mask", ...need } as MediaNeed;
     if (!m || !m.adapter || !mediaStatus(m).usable || relay.quoted&&!mediaStatus(m).enabled || incompatibility(m, n)) return null;
     const choice: MediaChoice = { provider: m.provider, model: m.model, role:relay.quoted?'primary':"backup", reason: `${relay.quoted?'route confirmée par devis':'relais de qualité'}${usage ? ` [${usage}]` : ""}` };
     if (t) {
@@ -522,7 +524,7 @@ function routeMediaChoisi(task: "image_generation" | "video_generation", inputTy
     return { mode: kind, provider: m.provider, model: m.model, tier: "strong", reason: choice.reason, fallback: !relay.quoted, escalation: false, qualityTarget: null };
   }
   // Routage multimédia : principal de l'administration, secours compatible et couvert, ou mode automatique.
-  const choice = selectMedia({ ...(usage ? USAGE_INFO[usage].need : {}), kind, mask: inputType === "mask", ...(kind === "video" ? { imageToVideo: true } : {}), ...need }, { exclude, budgetLeftMicro: budgetLeft(t?.ctx?.userId ?? currentAiUser() ?? undefined), mode: relay ? "manual" : undefined });
+  const choice = selectMedia(n, { exclude, budgetLeftMicro: budgetLeft(t?.ctx?.userId ?? currentAiUser() ?? undefined), mode: relay ? "manual" : undefined });
   // Relais : uniquement le secours désigné (jamais un autre modèle de repli, dont le coût n'aurait pas été validé).
   if (relay && (!choice || `${choice.provider}:${choice.model}` !== relay.only)) return null;
   if (choice) {
@@ -1854,11 +1856,16 @@ async function directClipImpl(ctx: Ctx, input: { provider: DirectVideoProvider; 
   const mm = mediaModel(provider, input.model);
   if (!mm || mm.adapter !== "direct_video") throw new PermanentError(L(`Modèle vidéo inconnu : ${provider}:${input.model}.`, `Unknown video model: ${provider}:${input.model}.`));
   // Aucun de ces modèles n'est proposé pour une personne (règle du propriétaire : jamais sans photo ou accord écrit).
-  if (input.people) throw new PermanentError(L(`${mm.label} ne sert qu'aux plans sans personne.`, `${mm.label} is only used for shots without people.`));
+  const trace = mediaTrace.getStore()!;
+  if (input.people || (!trace.previous && input.usage === "ugc_video")) throw new PermanentError(L(`${mm.label} ne sert qu'aux plans sans personne.`, `${mm.label} is only used for shots without people.`));
+  // Une tâche déjà lancée reste récupérable. Une finale Seedance peut repartir du brouillon.
+  const fromDraft = provider === "byteplus" && mm.draft && input.fromDraftTaskId?.trim();
+  if (!trace.previous && (input.usage === "text_video" || (!input.image?.length && !fromDraft))) {
+    throw new PermanentError(L(`${mm.label} demande une photo de départ dans le Studio.`, `${mm.label} requires a starting image in the Studio.`));
+  }
   routeMedia("video_generation", undefined, { usage: input.usage ?? "product_video" });
   const seconds = directBilledSeconds(provider, input.model, input.seconds);
   const project = provider === "vertex" ? getSetting("provider.vertex.project")?.trim() || null : null;
-  const trace = mediaTrace.getStore()!;
   type Saved = { taskId: string; model: string; seconds: number; at: number; videoUrl?: string; costUsd?: number | null };
   const prev: Saved | null = trace.previous?.provider_receipt ? JSON.parse(trace.previous.provider_receipt) : null;
   const draft = !!input.draft && !!mm.draft && !input.fromDraftTaskId;

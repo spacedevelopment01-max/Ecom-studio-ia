@@ -257,6 +257,32 @@ describe("routage multimédia par usage", async () => {
     expect(net.calls[0].url).toBe("https://queue.fal.run/fal-ai/kling-video/v2.1/pro/image-to-video");
   });
 
+  it.each(["auto", "manual"] as const)("texte seul en mode %s, sans confusion avec une photo ou un secours vidéo", (mode) => {
+    keys = { byteplus: "fixture-byteplus", kling: "fixture-kling" };
+    const seedance = { provider: "byteplus", model: "dreamina-seedance-2-0-260128" };
+    const primary = "byteplus:" + seedance.model, backup = "kling:kling-4.0";
+    confirmModel(primary, { unit: "video_second", perSecond: 0.1 });
+    confirmModel(backup, { unit: "video_second", perSecond: 0.2 });
+    setJsonSetting("ai.routes", { video_generation: seedance });
+    setJsonSetting("ai.media.mode", { video: mode });
+    setJsonSetting("ai.media.backup", { video: backup });
+    const text = () => mp.mediaRouteFor("text_video");
+    expect(fr(() => mp.videoProviderAvailable("product_video"))).toBe("byteplus");
+    expect(fr(() => mp.videoProviderAvailable("ugc_video"))).toBeNull();
+    expect(fr(() => mediaUsageOverview().find(u => u.usage === "text_video")?.current)).toBeNull();
+    expect(fr(text)).toBeNull();
+    expect(fr(() => mp.videoProviderAvailable("text_video"))).toBeNull();
+    expect(fr(() => mp.mediaRouteFor("text_video", { imageToVideo: true }))).toBeNull();
+    expect(fr(() => mp.withQuotedVideoRoute(seedance, text))).toBeNull();
+    keys.alibaba = "fixture-wan";
+    confirmModel("alibaba:wan2.6-t2v", { unit: "video_second", perSecond: 0.1 });
+    setUsage("text_video", { mode, primary, backup: "alibaba:wan2.6-t2v" });
+    expect(fr(text)).toMatchObject({ provider: "alibaba", model: "wan2.6-t2v" });
+    expect(fr(() => mp.videoProviderAvailable("text_video"))).toBe("alibaba");
+    expect(fr(() => mp.mediaRouteFor("product_video"))).toMatchObject(seedance);
+    expect(net.calls).toHaveLength(0);
+  });
+
   it("logo sans secours même après refus net ; décors sans secours respectés", async () => {
     const c = await client(); setUsage("logo", { backup: "google:gemini-2.5-flash-image" }); setUsage("scene", { backup: null });
     oa.mode = "429";
