@@ -161,6 +161,13 @@ describe("Clap 3.29 (3e relecture de la page) : la carte ne dit plus « Pilote �
       expect(bouton(h, "payer")).not.toBe("");
     }
   });
+  it("(4e relecture) deux demandes de Pilote finies sans voix en 6 heures : Pilote s'arrête, la carte dit « À toi »", async () => {
+    const D = [{ type: "payer_voix", video: "v", statut: "faite", source: "pilote" }, { type: "payer_voix", video: "v", statut: "faite", source: "pilote" }];
+    const o = await ouvrir(avec([ecrite("v", { prix_voix: 0.3 })], D, pilote));
+    expect(o.lire("pastille(E.videos.v)")).toEqual({ txt: "À toi", cls: "" });
+    const une = await ouvrir(avec([ecrite("v", { prix_voix: 0.3 })], D.slice(0, 1), pilote));
+    expect(une.lire("pastille(E.videos.v)")).toEqual({ txt: "Pilote", cls: "pil" });
+  });
   it("une voix que Pilote paiera vraiment garde « Pilote »", async () => {
     const o = await ouvrir(avec([ecrite("v", { prix_voix: 0.3 })], [{ type: "payer_voix", video: "v", statut: "faite" }], pilote));
     expect(o.lire("pastille(E.videos.v)")).toEqual({ txt: "Pilote", cls: "pil" });
@@ -201,6 +208,19 @@ describe("Clap 3.29 (3e relecture de la page) : une vidéo en 3D déjà écrite,
     // sur un ordinateur qui monte la 3D, les deux boutons sont là
     expect(bouton(salle(await ouvrir(avec([ecrite("v", { style: "pixels" })])), "v"), "reprendre")).not.toBe("");
     expect(bouton(salle(await ouvrir(avec([ecrite("v", { style: "decryptage", prix_voix: 0.3, voix: { fichier: "videos/v/voix.mp3" } })])), "v"), "reprendre")).not.toBe("");
+  });
+  it("(4e relecture) après un échec, ou un fichier perdu : pas de « Reprendre » que Clap refuse, la raison à la place", async () => {
+    const enErreur = await ouvrir(avec([ecrite("v", { style: "decryptage", prix_voix: 0.3, voix: { fichier: "videos/v/voix.mp3" } })], [{ type: "monter", video: "v", statut: "erreur", reponse: "Raté." }], sans3d));
+    const h = salle(enErreur, "v");
+    expect(bouton(h, "reprendre")).toBe("");
+    expect(propre(h)).toContain("Cette vidéo se monte en 3D, et le moteur vidéo n’y arrive pas sur cet ordinateur. Sa voix est gardée : rien ne sera repayé.");
+    const perdue = await ouvrir(avec([montee("v", { style: "decryptage", controle: { statut: "erreur", fichier_absent: true, resume: "Fichier perdu." } })], [], sans3d));
+    const g = perdue.html("montage/v");
+    expect(bouton(g, "reprendre")).toBe("");
+    expect(propre(g)).toContain("Cette vidéo se monte en 3D, et le moteur vidéo n’y arrive pas sur cet ordinateur.");
+    // sur un ordinateur qui monte la 3D, « Reprendre » reste
+    expect(bouton(salle(await ouvrir(avec([ecrite("v", { style: "decryptage", prix_voix: 0.3, voix: { fichier: "videos/v/voix.mp3" } })], [{ type: "monter", video: "v", statut: "erreur", reponse: "Raté." }])), "v"), "reprendre")).not.toBe("");
+    expect(bouton((await ouvrir(avec([montee("v", { style: "decryptage", controle: { statut: "erreur", fichier_absent: true } })]))).html("montage/v"), "reprendre")).not.toBe("");
   });
   it("sur un ordinateur qui monte la 3D, rien ne change", async () => {
     const style = "decryptage"; expect((await ouvrir(base())).lire("STYLES_3D.includes('decryptage') && !clapSansVoix({style: 'decryptage'})")).toBe(true);

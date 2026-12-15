@@ -1027,7 +1027,8 @@ const piloteActif = () => !!(E.pilote?.actif && E.offre === 'pilote');
  *  ordinateur ne monte pas. Avant, la carte disait « Pilote » et la salle « il va payer cette voix à ta place » : le client
  *  attendait pour rien. */
 const piloteNePaiePas = (v) => !!v.prix_secours || style3dImpossible(v.style)
-	|| ['erreur', 'annulee', 'arretee'].includes((E.demandes || []).filter((d) => d.type === 'payer_voix' && d.video === v.id).pop()?.statut);
+	|| ['erreur', 'annulee', 'arretee'].includes((E.demandes || []).filter((d) => d.type === 'payer_voix' && d.video === v.id).pop()?.statut)
+	|| (E.demandes || []).filter((d) => d.type === 'payer_voix' && d.video === v.id && d.source === 'pilote' && d.statut === 'faite' && Date.now() - new Date(d.quand).getTime() < 6 * 3600e3).length >= 2;
 /** (troisième relecture) « rien n'est payé » était faux pour une vidéo dont la voix payante est déjà faite */
 const voixDejaPayee = (v) => !!v && !!(v.voix?.fichier || v.voix_disque) && clapPrix(v) !== 0;
 const rienPaye = (v) => voixDejaPayee(v) ? 'rien de plus n’est payé' : 'rien n’est payé';
@@ -1911,6 +1912,8 @@ function bandeaux() {
 const STYLES_3D = ['decoupe', 'pixels', 'decryptage'];
 const style3dImpossible = (id) => E.moteur?.styles_3d === false && STYLES_3D.includes(id);
 const PAS_3D = 'ne se monte pas sur cet ordinateur';
+/** (quatrième relecture) la même phrase partout où Clap refuse de monter une vidéo en 3D sur cet ordinateur */
+const mot3dVideo = (v) => `<div class="message err"><b>Cette vidéo se monte en 3D, et le moteur vidéo n’y arrive pas sur cet ordinateur.</b> ${v.voix?.fichier || v.voix_disque ? 'Sa voix est gardée : rien ne sera repayé.' : 'Rien n’est payé.'} Clique « Vérifier et réparer le moteur vidéo » dans <a href="#coulisses/aide">Coulisses › Aide</a>, puis reviens ici.</div>`;
 function prise() {
 	const ps = val('prise_style', ''), pc = val('prise_cat', '');
 	const opt = ([id, , n]) => `<option value="${id}" ${ps === id ? 'selected' : ''}${style3dImpossible(id) ? ' disabled' : ''}>${h(n)}${style3dImpossible(id) ? ` (${PAS_3D})` : pc && !clapSansSujet(id) && !clapVaAvec(id, pc) ? ' (ne va pas avec cette thématique)' : ''}</option>`;
@@ -2480,7 +2483,7 @@ function salleRevoir(v, titre) {
 	return `<div class="decision-tete"><span class="sur">À revoir</span>${titre}<p>${k.fichier_absent ? 'Je ne retrouve plus son fichier.' : k.statut === 'erreur' ? 'Le contrôle n’a pas pu se faire.' : !graves.length ? 'Je n’ai pas pu finir son contrôle.' : `Le contrôleur a trouvé ${graves.length} problème${graves.length > 1 ? 's' : ''} que je n’ai pas su corriger seul.`} Elle ne partira pas toute seule tant que ce n’est pas réglé.</p></div>
 		${erreurSalle(v)}
 		<div class="controle rouge"><span class="tampon2">À REVOIR</span><ul>${k.resume ? `<li class="pb">${h(k.resume)}</li>` : ''}${graves.map((p) => `<li class="pb">${p.moment ? h(p.moment) + ' · ' : ''}${h(p.quoi)}</li>`).join('')}</ul></div>
-		<div class="rangee">${k.fichier_absent ? `<button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Reprendre le montage (gratuit)</button>` : `<button type="button" class="btn btn-discret" data-a="recontroler" data-id="${h(v.id)}">Recontrôler</button><button type="button" class="btn btn-ligne" data-a="accepter" data-id="${h(v.id)}">Elle me va comme ça</button>`}</div>
+		<div class="rangee">${k.fichier_absent && style3dImpossible(v.style) ? mot3dVideo(v) : k.fichier_absent ? `<button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Reprendre le montage (gratuit)</button>` : `<button type="button" class="btn btn-discret" data-a="recontroler" data-id="${h(v.id)}">Recontrôler</button><button type="button" class="btn btn-ligne" data-a="accepter" data-id="${h(v.id)}">Elle me va comme ça</button>`}</div>
 		${blocDebut(v)}${blocPhrase(v)}${blocMusique(v)}${blocChangerVoix(v)}${changement(v, 'Dis-moi ce que tu veux changer : je corrige, puis le contrôleur relit. Une nouvelle voix se paie toujours après ton accord.')}${storyboard(v)}`;
 }
 /** 2.93 : une vidéo montée, pas encore partie, peut prendre une autre voix (3.05 : toutes les voix de la chaîne, ou une voix
@@ -2637,11 +2640,13 @@ function salleTournage(v, titre) {
 			// on calcule le prix de sa voix
 			: v.ecriture_a_finir ? `<button type="button" class="btn btn-discret" data-a="finirEcriture" data-id="${h(v.id)}">Finir l’écriture · gratuit</button>`
 			: prixAttendu(v) && !v.voix && !v.voix_disque ? `<button type="button" class="btn btn-discret" data-a="recalculerPrix" data-id="${h(v.id)}">Calculer le prix de la voix</button>`
+			// (quatrième relecture) une vidéo en 3D que cet ordinateur ne monte pas : pas de montage que Clap refuse, la raison à la place
+			: ((v.texte || []).length || v.voix) && style3dImpossible(v.style) ? ''
 			: (v.texte || []).length || v.voix ? `<button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Reprendre le tournage</button>`
 			: p1 ? `<button type="button" class="btn btn-discret" data-a="ouvrir" data-id="${h(p1.id)}">Ouvrir la partie 1</button>`
 			: `<button type="button" class="btn btn-discret" data-a="reessayerEcriture" data-id="${h(v.id)}">Réessayer l’écriture</button>`;
 		aFaire = sansTextes(v) ? 'Il manque les textes de publication.' : 'Cette vidéo s’est arrêtée en route.';
-		corps += `<div class="message err"><b>Ça n’a pas marché.</b> ${h(messageCarte(err.reponse))}</div><div class="rangee">${bouton}</div>`;
+		corps += `<div class="message err"><b>Ça n’a pas marché.</b> ${h(messageCarte(err.reponse))}</div>` + (bouton ? `<div class="rangee">${bouton}</div>` : mot3dVideo(v));
 	}
 	else if (libre && c === 0 && p1) {
 		// une partie de série s'écrit avec la partie 1 : pendant qu'elle s'écrit, rien à faire ; sinon, c'est elle qu'il faut relancer

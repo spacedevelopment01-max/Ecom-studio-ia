@@ -458,12 +458,12 @@ describe("Clap 3.29 (3e relecture de la page) : ce que le serveur répond aux bo
   /** la vraie route « POST /api/controle », avec un état fabriqué */
   function route(etat: any, signature: (c: string, v: any) => any = () => ({ video: 1765000000000, textes: "t" })) {
     const corps = entre(S, "async 'POST /api/controle'(req, res) {", "\t// ——— le programme à la main");
-    const f = new Function("corpsJson", "compteDe", "envoyer", "arreterControle", "modifier", "P", "signature", "TEXTES_MANQUANTS", "nouvelId", "journal", "FICHIER_VIDEO_PERDU",
+    const f = new Function("corpsJson", "compteDe", "envoyer", "arreterControle", "modifier", "P", "signature", "TEXTES_MANQUANTS", "nouvelId", "journal", "FICHIER_VIDEO_PERDU", "FICHIER_ABSENT",
       `return ({ ${corps} });`);
     const rep: { code: number; corps: any }[] = [], lignes: string[] = []; let n = 0;
     const o = f(async (r: any) => r, (c: string) => c || "c", (_res: any, code: number, t: string) => { rep.push({ code, corps: JSON.parse(t) }); }, () => false,
       (_c: string, g: any) => g(etat), P, signature, "TEXTES", () => "n" + (++n), (...a: any[]) => { lignes.push(a.join(" ")); },
-      S.match(/const FICHIER_VIDEO_PERDU = '([^']+)';/)![1]);
+      S.match(/const FICHIER_VIDEO_PERDU = '([^']+)';/)![1], S.match(/const FICHIER_ABSENT = '([^']+)';/)![1]);
     return { appeler: async (d: any) => { await o["POST /api/controle"]({ compte: "c", ...d }, {}); return rep.at(-1)!; }, lignes };
   }
   const validee = (plus: any = {}) => ({ id: "v", video: { fichier: "videos/v/video.mp4" }, controle: { statut: "ok", valide: true, sig_video: 1765000000000, textes_demandes: 1765000000000 }, ...plus });
@@ -498,12 +498,17 @@ describe("Clap 3.29 (3e relecture de la page) : ce que le serveur répond aux bo
     expect((await route(etat).appeler({ video: "v", action: "textes" })).corps).toEqual({ ok: true, deja: false });
     expect(etat.demandes).toHaveLength(2);
   });
-  it("« Elle me va comme ça » sur une vidéo dont le fichier manque : le refus dit pourquoi et ce que Clap fait (avant : « Ça n'a pas marché. »)", async () => {
-    const etat: any = { videos: { v: validee({ controle: undefined }) }, demandes: [] };
+  it("« Elle me va comme ça » sur une vidéo dont le fichier manque : le refus dit pourquoi, et la carte offre tout de suite « Reprendre le montage » (avant : « Ça n'a pas marché. »)", async () => {
+    const etat: any = { videos: { v: validee({ controle: undefined, texte: [1], voix: { fichier: "videos/v/voix.mp3" } }) }, demandes: [] };
     const r = await route(etat, () => null).appeler({ video: "v", action: "accepter" });
     expect(r.code).toBe(400);
-    expect(r.corps.erreur).toBe("Je ne retrouve plus le fichier de cette vidéo : je ne peux pas la valider telle quelle. Je la remonte tout seul dans quelques minutes, sans rien repayer ; si elle ne revient pas, sa carte proposera « Reprendre le montage ».");
-    expect(etat.videos.v.controle).toBeUndefined();
+    expect(r.corps.erreur).toBe("Je ne retrouve plus le fichier de cette vidéo : je ne peux pas la valider telle quelle. Clique « Reprendre le montage » : je la remonte, sans rien repayer.");
+    expect(etat.videos.v.controle).toMatchObject({ statut: "erreur", fichier_absent: true });
+    // un travail déjà en route sur la vidéo : on ne la marque pas
+    const occupee: any = { videos: { v: validee({ controle: undefined, texte: [1], voix: { fichier: "videos/v/voix.mp3" } }) }, demandes: [{ id: "d", type: "monter", video: "v", statut: "en_cours" }] };
+    await route(occupee, () => null).appeler({ video: "v", action: "accepter" });
+    expect(occupee.videos.v.controle).toBeUndefined();
+    delete etat.videos.v.controle;
     expect((await route(etat).appeler({ video: "absente", action: "accepter" })).corps.erreur).toBe("Je ne retrouve pas cette vidéo. Recharge la page.");
     // et quand le fichier est là, l'acceptation passe comme avant
     expect(await route(etat).appeler({ video: "v", action: "accepter" })).toEqual({ code: 200, corps: {} });
@@ -537,6 +542,8 @@ describe("Clap 3.29 (retour du correcteur des outils) : « Le son » dit quand l
     const rendu = lire("outils/rendu.py");
     expect(rendu).toContain("Effet sur la voix impossible");
     expect(S).toContain("if (!k && s.includes('Effet sur la voix impossible')) { journal('son réglé : effet sur la voix impossible', c, id); modifier(c, (e) => { if (e.videos?.[id]) e.videos[id].musique_erreur = EFFET_VOIX_IMPOSSIBLE; }); }");
+    // (quatrième relecture) « Une autre musique » remonte aussi la vidéo : même signal, même phrase
+    expect(S).toContain("if (!k && s.includes('Effet sur la voix impossible')) { journal('autre musique : effet sur la voix impossible', c, id); modifier(c, (e) => { if (e.videos?.[id]) e.videos[id].musique_erreur = EFFET_VOIX_IMPOSSIBLE; }); }");
     const phrase = S.match(/const EFFET_VOIX_IMPOSSIBLE = '([^']+)';/)![1];
     expect(phrase).toBe("La vidéo est remontée, mais l’effet sur la voix n’a pas pu être posé : la mémoire de ton ordinateur manque sans doute. Ferme les autres programmes, puis règle le son de nouveau.");
     // ce champ est celui que « Le son » montre déjà au client (comme pour un remontage raté)

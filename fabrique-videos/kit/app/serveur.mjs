@@ -2333,7 +2333,9 @@ const routes = {
 		// (troisième relecture) un refus dit pourquoi (avant : « Ça n'a pas marché. », sans rien d'autre)
 		let erreur = 'Je ne retrouve pas cette vidéo. Recharge la page.';
 		const r = modifier(c, (e) => { const v = e.videos?.[video]; if (!v) return false;
-			if (action === 'accepter') { const s = signature(c, v); if (!s) { erreur = FICHIER_VIDEO_PERDU; return false; } v.controle = {...(v.controle || {}), statut: 'acceptee', sig_video: s.video, sig_textes: s.textes, acceptee: new Date().toISOString()}; }
+			// (quatrième relecture) sans fichier : la carte passe tout de suite à « À revoir », avec « Reprendre le montage » (avant, la
+			// phrase promettait un remontage tout seul, qui ne vient pas quand le contrôleur ne travaille pas : pause, compte à relier)
+			if (action === 'accepter') { const s = signature(c, v); if (!s) { erreur = FICHIER_VIDEO_PERDU; if (P.clapMontee(v) && !P.clapDemandesVideo(e, video).length) v.controle = {statut: 'erreur', fichier_absent: true, resume: FICHIER_ABSENT, date: new Date().toISOString()}; return false; } v.controle = {...(v.controle || {}), statut: 'acceptee', sig_video: s.video, sig_textes: s.textes, acceptee: new Date().toISOString()}; }
 			else v.controle = {statut: 'a_refaire', tours: 0, echecs: 0};
 			return true; });
 		envoyer(res, r ? 200 : 400, r ? '{}' : JSON.stringify({erreur}));
@@ -3040,7 +3042,11 @@ function autreMusique(c, id, ambiance) {
 		const r = gardeLong(spawn(PY, [path.join(RACINE, 'outils', 'rendu.py'), dv], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE}), 'montage relancé par Clap'); const s2 = [];
 		r.stdout.on('data', (b) => s2.push(b)); r.stderr.on('data', (b) => s2.push(b));
 		r.on('error', () => fini('python introuvable'));
-		r.on('close', (k) => fini(k ? Buffer.concat(s2).toString('utf8').slice(-400) : null));
+		r.on('close', (k) => {
+			const s = Buffer.concat(s2).toString('utf8'); fini(k ? s.slice(-400) : null);
+			// (quatrième relecture) comme pour « Le son » : la vidéo est remontée, mais sans l'effet sur la voix
+			if (!k && s.includes('Effet sur la voix impossible')) { journal('autre musique : effet sur la voix impossible', c, id); modifier(c, (e) => { if (e.videos?.[id]) e.videos[id].musique_erreur = EFFET_VOIX_IMPOSSIBLE; }); }
+		});
 	});
 	return {ok: true};
 }
@@ -3081,7 +3087,7 @@ function reglerSon(c, id, musique, bruitages, tous, effet) {
 	});
 	return {ok: true};
 }
-const FICHIER_VIDEO_PERDU = 'Je ne retrouve plus le fichier de cette vidéo : je ne peux pas la valider telle quelle. Je la remonte tout seul dans quelques minutes, sans rien repayer ; si elle ne revient pas, sa carte proposera « Reprendre le montage ».';
+const FICHIER_VIDEO_PERDU = 'Je ne retrouve plus le fichier de cette vidéo : je ne peux pas la valider telle quelle. Clique « Reprendre le montage » : je la remonte, sans rien repayer.';
 const PAS_ENCORE_DE_VOIX = 'Cette vidéo n’a pas encore sa voix : le montage se lance tout seul dès qu’elle est faite.';
 const EFFET_VOIX_IMPOSSIBLE = 'La vidéo est remontée, mais l’effet sur la voix n’a pas pu être posé : la mémoire de ton ordinateur manque sans doute. Ferme les autres programmes, puis règle le son de nouveau.';
 /** 3.21 « Rejouer la première phrase » (audit, salle de montage) : la voix gratuite relit seulement la première phrase et la
