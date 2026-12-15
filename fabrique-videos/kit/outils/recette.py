@@ -15,7 +15,8 @@ if not jeton: sys.exit('Cet outil ne marche que quand Clap fait travailler Claud
 nom = sys.argv[1] if len(sys.argv) > 1 else ''
 url = f'http://127.0.0.1:{port}/api/recette' + ('?nom=' + urllib.parse.quote(nom) if nom else '')
 try:
-    with urllib.request.urlopen(urllib.request.Request(url, headers={'x-clap-jeton': jeton}), timeout=20) as r: corps, type_ = r.read().decode('utf-8'), r.headers.get('content-type', '')
+    # 3.29 : jamais par le proxy de l'ordinateur (réseau d'entreprise) : Clap est sur cet ordinateur, le proxy ne le voit pas
+    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(url, headers={'x-clap-jeton': jeton}), timeout=20) as r: corps, type_ = r.read().decode('utf-8'), r.headers.get('content-type', '')
 except urllib.error.HTTPError as e: corps, type_ = e.read().decode('utf-8'), e.headers.get('content-type', '')
 except Exception as e: sys.exit(f'Le serveur de Clap ne répond pas : {e}')
 if type_.startswith('application/json'):

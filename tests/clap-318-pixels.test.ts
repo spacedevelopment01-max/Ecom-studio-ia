@@ -21,7 +21,8 @@ describe("le style « Devine l'image en pixels »", () => {
     expect(img).toBeLessThan(32000);
     expect(lire("exemples/styles/pixels.tsx")).toContain("from '../formats/pixels'");
     expect(lire("moteur/src/formats/pixels.tsx")).toContain("export const Pixels");
-    expect(lire("outils/rendu.py")).toContain("\"formats/pixels'\" in pt");   // rendu 3D
+    // rendu 3D (3.29 : la même règle, écrite pour les guillemets simples comme doubles)
+    expect(lire("outils/rendu.py")).toMatch(/trois_d = bool\(re\.search\(r"""\(modules\/3d\|formats\/\((?:\w+\|)*pixels(?:\|\w+)*\)\)\['"\]""", pt\)\)/);
     expect(fs.existsSync(path.join(KIT, "outils/physique/pixels.py"))).toBe(true);
   });
   it("va avec des sujets qu'une photo montre, jamais avec une affaire ou une histoire racontée", () => {

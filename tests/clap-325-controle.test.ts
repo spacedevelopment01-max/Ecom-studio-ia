@@ -115,8 +115,10 @@ z = verifier.fin_tenue({}, d, 'dessin', 28.9)
 print(json.dumps([[round(p['t'], 2), round(p['duree'], 2)] for p in z]), verifier.fin_tenue({'sans_voix': True}, d, 'dessin', 28.9), verifier.trous_rythme([2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24.9], 28.9, z), verifier.trous_rythme([2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24.9], 28.9))`).split("\n").pop();
     expect(r).toBe("[[27.04, 1.86]] [] [] [(24.9, 4.0)]");
     const V = lire("outils/verifier.py");
-    expect(V).toMatch(/calmes = pauses \+ fin_tenue\(v, d, style, duree\)/);
-    expect(V).toMatch(/verifier_rythme\(V, style, lire_json\(d \/ 'config\.json', \{\}\) or \{\}, calmes, P\)/);
+    // 3.29 : chaque contrôle passe par essayer() (un contrôle qui plante ne fait plus perdre les autres) : mêmes appels, mêmes valeurs
+    expect(V).toMatch(/calmes = pauses \+ \(essayer\(P, 'la fin', fin_tenue, v, d, style, duree, defaut=\[\]\) or \[\]\)/);
+    expect(V).toMatch(/essayer\(P, 'le rythme de l’image', verifier_rythme, V, style, lire_json\(d \/ 'config\.json', \{\}\) or \{\}, calmes, P\)/);
+    expect(V).toMatch(/essayer\(P, 'l’image', verifier_image, V, P, [^\n]*pauses=calmes\)/);
   });
   it("le film : le dernier plan tient jusqu'à la fin, jamais d'écran vide au bout", () => {
     const F = lire("moteur/src/Film.tsx");

@@ -8,13 +8,19 @@ puis le rangement du service des licences chez Cloudflare (clé « secret_maitre
 (vendeur/vente.json : cloudflare_compte, kv_licences ; la clé d'API est ajoutée par la connexion, jamais écrite ici).
 
   python3 vendeur/secret.py --creer     -> le crée s'il n'existe nulle part, et le range chez Cloudflare (sans l'afficher)
-  python3 vendeur/secret.py --verifier  -> dit s'il est trouvé, et où (sans l'afficher)
+  python3 vendeur/secret.py --verifier  -> dit s'il est trouvé, où, et si c'est bien celui du service en ligne (sans l'afficher)
 """
 import hashlib, hmac, json, os, pathlib, secrets, sys, urllib.request
 
 ICI = pathlib.Path(__file__).resolve().parent
 FICHIER = ICI / 'licences' / 'secret-maitre.txt'
 VENTE = ICI / 'vente.json'
+# 3.29 : l'empreinte du secret de chaque offre que le service des licences en ligne donne aux clients (ce ne sont PAS des
+# secrets : elles sont dans app/licence-config.json de chaque paquet vendu ; relevées dans les paquets 3.28 publiés). Un paquet
+# scellé avec un autre secret ne s'ouvrirait chez aucun client : emballer.sh s'arrête avant de le fabriquer (controler_offres).
+# À changer seulement si le secret maître du service est changé exprès (tous les clients devront alors revérifier leur licence).
+OFFRES_EN_LIGNE = {'createur': 'fa6c610096fc0c4b70764b5b0686ceeb5697c1e92c9c401f7faaf2856313df1e',
+                   'pilote': '9010ee4b5d54e68227c3ef2e8b0b362cc3f960ac2512d4375f8601ef40d5bc20'}
 
 
 def _cloudflare(methode='GET', corps=None):
@@ -47,8 +53,35 @@ def secret(nom, m=None):
     return hmac.new(m.encode(), ('clap|' + nom).encode(), hashlib.sha256).hexdigest()
 
 
+def empreinte_offre(s):
+    """l'empreinte du secret d'une offre, comme app/coffre.mjs (empreinteOffre) : c'est elle qui part dans licence-config.json"""
+    return hashlib.sha256(('clap-offre|' + s).encode()).hexdigest()
+
+
+def offres_du_secret(m=None):
+    """les empreintes des deux offres tirées du secret maître trouvé sur cet ordinateur"""
+    return {o: empreinte_offre(secret('offre:' + o, m)) for o in OFFRES_EN_LIGNE}
+
+
+def controler_offres(offres, ou=None):
+    """arrête tout si les empreintes des offres (celles qui partiraient dans les paquets) ne sont pas celles du service en
+    ligne. N'affiche jamais un secret ni une empreinte calculée."""
+    if dict(offres) == OFFRES_EN_LIGNE: return True
+    d = {'variable': 'la variable CLAP_SECRET_MAITRE', 'fichier': 'le fichier vendeur/licences/secret-maitre.txt', 'cloudflare': 'le rangement Cloudflare'}.get(ou, 'cet ordinateur')
+    raise SystemExit('ARRÊT : le secret maître trouvé ici (' + d + ') n’est pas celui que le service des licences en ligne donne aux clients : '
+                     'les recettes de ces paquets ne s’ouvriraient chez aucun client après la mise à jour. Aucun paquet n’a été fait. '
+                     'Si la variable CLAP_SECRET_MAITRE ou le fichier vendeur/licences/secret-maitre.txt sont anciens, retire-les puis relance '
+                     '(le secret est alors relu chez Cloudflare). Si le secret du service a été changé exprès, mets à jour OFFRES_EN_LIGNE dans vendeur/secret.py.')
+
+
 if __name__ == '__main__':
     a = sys.argv[1:]
     if '--creer' in a: m, ou = maitre(creer=True); print('Secret maître prêt (rangé :', ou + ').')
-    elif '--verifier' in a: m, ou = maitre(); print('Secret maître trouvé (' + ou + ').' if m else 'Secret maître introuvable.'); sys.exit(0 if m else 1)
+    elif '--verifier' in a:
+        m, ou = maitre(); print('Secret maître trouvé (' + ou + ').' if m else 'Secret maître introuvable.')
+        if m:
+            bon = offres_du_secret(m) == OFFRES_EN_LIGNE
+            print('C’est bien celui du service en ligne.' if bon else 'ATTENTION : ce n’est PAS celui du service en ligne (les paquets ne s’ouvriraient chez aucun client).')
+            sys.exit(0 if bon else 2)
+        sys.exit(1)
     else: print(__doc__)

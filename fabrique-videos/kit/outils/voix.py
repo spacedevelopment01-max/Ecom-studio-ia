@@ -112,6 +112,41 @@ def appel(chemin, corps=None):
               + (" : la voix a peut-être déjà été comptée sur ton compte ElevenLabs." if corps is not None else '.'), str(e)[:200])
         print("Ne pas relancer tout seul : demander à l'utilisateur."); sys.exit(3)
 
+# 3.29 : un appel payant coupé en route (ordinateur éteint, disque plein, ElevenLabs qui ne répond pas à temps) ne laissait aucune
+# trace : la même demande, reprise toute seule, pouvait payer la voix une deuxième fois. Avant chaque appel payant d'une voix,
+# une marque est écrite dans le dossier ; elle n'est retirée qu'une fois le son enregistré, ou quand ElevenLabs a refusé net
+# (rien de compté). Tant qu'elle est là, ni cet outil ni Clap ne paient de nouveau : seul un nouveau « Je paie la voix » du client
+# (son accord écrit, donné en sachant qu'un premier appel a pu être compté) la retire.
+MARQUE_PAIEMENT = 'paiement_en_route.json'
+def appel_paye(dossier, chemin, corps, f):
+    """l'appel payant d'une voix : rien n'est appelé si la marque ne peut pas s'écrire (disque plein, dossier protégé)"""
+    global REFUS_NET
+    m = pathlib.Path(dossier) / MARQUE_PAIEMENT
+    try: m.write_text(json.dumps({'demande': os.environ.get('CLAP_DEMANDE', ''), 'le': time.strftime('%Y-%m-%dT%H:%M:%S'), 'fichier': pathlib.Path(f).name}), encoding='utf-8')
+    except OSError as x:
+        print("Je ne peux rien écrire dans le dossier de cette voix (" + str(x)[:160] + ") : je n'appelle pas ElevenLabs. Rien n'a été dépensé. "
+              "Ne pas relancer tout seul : demander à l'utilisateur.")
+        sys.exit(3)
+    try: return appel(chemin, corps)
+    except SystemExit:
+        if REFUS_NET: fin_paiement(dossier)   # refusé par ElevenLabs lui-même : rien n'a été compté
+        raise
+def fin_paiement(dossier):
+    try: (pathlib.Path(dossier) / MARQUE_PAIEMENT).unlink(missing_ok=True)
+    except OSError: pass
+def paiement_sans_reponse(dossier):
+    """vrai si un appel payant de ce dossier est resté sans suite (son son n'est pas arrivé sur le disque)"""
+    m = pathlib.Path(dossier) / MARQUE_PAIEMENT
+    if not m.exists(): return False
+    try:
+        nom = json.loads(m.read_text(encoding='utf-8')).get('fichier') or ''
+        g = pathlib.Path(dossier) / pathlib.Path(nom).name
+        if nom and g.is_file() and g.stat().st_size > 1000: fin_paiement(dossier); return False   # le son est bien arrivé : la marque est restée par accident
+    except (OSError, ValueError, AttributeError): pass
+    return True
+APPEL_SANS_REPONSE = ("Un premier appel à ElevenLabs pour cette voix est resté sans réponse : ElevenLabs l'a peut-être déjà compté. "
+                      "Je ne paie pas une deuxième fois. Rien de plus n'a été dépensé. Ne pas relancer tout seul : demander à l'utilisateur.")
+
 def fiche(v):
     """Une voix de la bibliothèque, en clair : identifiant, nom, langue, description et adresse de l'extrait gratuit."""
     lab = v.get('labels') or {}
@@ -149,6 +184,9 @@ def plafond(dossier, prix):
 def garde_fous(dossier, gratuite=False):
     """Avant de payer : rien n'est appelé si la vidéo ne pourra pas être montée, ou si sa voix est déjà payée."""
     dossier = pathlib.Path(dossier).resolve()
+    # 3.29 : un appel payant resté sans réponse ne se refait jamais tout seul (voir appel_paye) ; une voix déjà arrivée passe avant
+    sans_reponse = not gratuite and not ((dossier / 'voix.mp3').exists() and (dossier / 'voix.mp3').stat().st_size > 1000) and paiement_sans_reponse(dossier)
+    if sans_reponse: print(APPEL_SANS_REPONSE); sys.exit(3)
     if dossier.parent.name == 'voix':   # un extrait de voix de la mise en route : pas de montage derrière
         # 3.29 : un extrait payant déjà reçu ne se repaie pas (la même demande relancée après une coupure le payait deux fois)
         if not gratuite and (dossier / 'voix.mp3').exists() and (dossier / 'voix.mp3').stat().st_size > 1000:
@@ -542,9 +580,10 @@ def main():
             if f.exists() and f.stat().st_size > 1000: print('Morceau', k // 7, 'déjà reçu'); continue
             nk = sum(len(x['texte']) for x in L[k:k + 7])
             with paiement(compte_de(dossier)):
-                audio = appel('/text-to-dialogue', corps)
+                audio = appel_paye(dossier, '/text-to-dialogue', corps, f)
                 try: enregistrer(f, audio)
                 finally: noter(dossier, nk, nk / 1000 * tarif, 'dialogue')   # 3.29 : payé, donc noté, même si l'écriture échoue
+                fin_paiement(dossier)
             print('Morceau', k // 7, 'reçu')
         liste = dossier / 'morceaux.txt'; liste.write_text(''.join(f"file '{m.name}'\n" for m in morceaux), encoding='utf-8')
         assembler(dossier, liste)
@@ -558,10 +597,11 @@ def main():
     M = decouper(texte)
     if len(M) == 1:
         with paiement(compte_de(dossier)):
-            audio = appel(f'/text-to-speech/{voix}', {'text': texte, 'model_id': modele, 'language_code': r.get('langue', 'fr'),
-                                                        'voice_settings': {'stability': 0.0, 'similarity_boost': 0.8}})
+            audio = appel_paye(dossier, f'/text-to-speech/{voix}', {'text': texte, 'model_id': modele, 'language_code': r.get('langue', 'fr'),
+                                                        'voice_settings': {'stability': 0.0, 'similarity_boost': 0.8}}, dossier / 'voix.mp3')
             try: enregistrer(dossier / 'voix.mp3', audio)
             finally: noter(dossier, n, prix)   # 3.29 : payé, donc noté, même si l'écriture échoue
+            fin_paiement(dossier)
         print('Voix enregistrée :', dossier / 'voix.mp3'); return
     # 2.97 : un long texte (4 ou 5 minutes) part en morceaux ; comme pour les dialogues, un morceau déjà reçu (et payé) n'est jamais
     # repayé, et son nom porte l'empreinte de ce qui est demandé
@@ -574,9 +614,10 @@ def main():
         f = dossier / f'morceau_{k}_{h}.mp3'; morceaux.append(f)
         if f.exists() and f.stat().st_size > 1000: print('Morceau', k + 1, 'sur', len(M), 'déjà reçu'); continue
         with paiement(compte_de(dossier)):
-            audio = appel(f'/text-to-speech/{voix}', corps)
+            audio = appel_paye(dossier, f'/text-to-speech/{voix}', corps, f)
             try: enregistrer(f, audio)
             finally: noter(dossier, len(m), len(m) / 1000 * tarif)
+            fin_paiement(dossier)
         print('Morceau', k + 1, 'sur', len(M), 'reçu')
     liste = dossier / 'morceaux.txt'; liste.write_text(''.join(f"file '{m.name}'\n" for m in morceaux), encoding='utf-8')
     assembler(dossier, liste)

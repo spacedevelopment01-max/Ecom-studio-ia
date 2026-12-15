@@ -7,7 +7,8 @@
 //
 // Ce que le service sait faire (POST, JSON) :
 //   /activer   {email, commande, ordinateur, nom_ordinateur}  -> la licence (2 ordinateurs ; une place inutilisée depuis
-//              30 jours est reprise toute seule)
+//              30 jours est reprise toute seule). Une commande que la boutique ne montre plus (plus de 60 jours) mais déjà
+//              activée une fois est reconnue par sa licence rangée, avec la même adresse e-mail exigée (3.29).
 //   /verifier  {licence, ordinateur}                          -> la licence à jour (passage à Pilote, nouveautés, remboursement)
 //   /liberer   {licence, ordinateur}                          -> l'ordinateur rend sa place
 //   /ajouter   {licence, ordinateur, commande, email}         -> une commande faite avec une autre adresse e-mail
@@ -109,12 +110,50 @@ async function reponse(env, L, ordinateur) {
 const lireL = (env, base) => env.LICENCES.get('lic:' + base, 'json');
 const garderL = (env, L) => env.LICENCES.put('lic:' + L.base, JSON.stringify(L));
 
+const INTROUVABLE = 'Je ne trouve pas cette commande avec cette adresse e-mail. Vérifie le numéro (ex. #1001) et l’adresse utilisée pour l’achat.';
+const NON_PAYEE = 'Cette commande n’est pas payée, ou elle a été remboursée.';
+/** 3.29 : la licence déjà rangée pour cette commande, quand la boutique ne la montre plus (Shopify ne montre que les 60 derniers
+ *  jours sans autorisation spéciale) ou ne répond pas. Aussi stricte que la boutique : le numéro doit être celui de la commande
+ *  de Clap, et l'adresse e-mail celle de cette commande. Une commande jamais activée n'a pas de licence rangée : rien ne change
+ *  pour elle. */
+async function licenceConnue(env, c, email) {
+	const n = numero(c); if (!n) return null;
+	const L = await lireL(env, '#' + n);
+	return L && numero(L.base) === n && memeEmail(L.email, email) ? L : null;
+}
+/** donne à cet ordinateur une place sur la licence (2 ordinateurs ; une place inutilisée depuis 30 jours est reprise) ; rend
+ *  une réponse d'erreur si toutes les places sont prises, sinon null */
+function placer(L, ordinateur, nom_ordinateur) {
+	const maintenant = Date.now(), deja = L.ordinateurs.find((x) => x.id === ordinateur);
+	if (deja) { deja.vu = maintenant; return null; }
+	if (L.ordinateurs.length >= PLACES) {
+		const vieux = L.ordinateurs.filter((x) => maintenant - x.vu > ABSENT).sort((a, b) => a.vu - b.vu)[0];
+		if (!vieux) return [403, {erreur: `Clap est déjà activé sur ${PLACES} ordinateurs avec cette commande. Retire-le d’abord de l’un d’eux (Coulisses › Aide › « Retirer Clap de cet ordinateur ») ; un ordinateur qui n’a pas ouvert Clap depuis 30 jours libère sa place tout seul.`, ordinateurs: L.ordinateurs.map((x) => x.nom)}];
+		L.ordinateurs = L.ordinateurs.filter((x) => x !== vieux);
+	}
+	L.ordinateurs.push({id: ordinateur, nom: String(nom_ordinateur || 'Ordinateur').slice(0, 60), le: maintenant, vu: maintenant});
+	return null;
+}
 async function activer(env, {email, commande: c, ordinateur, nom_ordinateur}) {
 	if (!/^[a-f0-9]{16,64}$/.test(String(ordinateur || ''))) return [400, {erreur: 'Demande incomplète.'}];
-	const o = await commande(env, c);
+	let o = null, panne = null;
+	try { o = await commande(env, c); } catch (e) { panne = e; }
+	if (!o) {
+		// 3.29 : la boutique ne montre plus cette commande (plus de 60 jours) ou ne répond pas : un client déjà activé une fois
+		// (nouvel ordinateur, Windows réinstallé) passait pour un inconnu. Sa licence rangée répond, avec son dernier état connu.
+		const L = await licenceConnue(env, c, email);
+		if (!L) { if (panne) throw panne; return [404, {erreur: INTROUVABLE}]; }
+		if (!panne) { try { await rafraichir(env, L); } catch {} }   // ses commandes récentes (passage à Pilote, nouveautés) sont relues
+		const base = L.connues?.[L.base];
+		if (!base || !payee(base)) return [403, {erreur: NON_PAYEE}];
+		if (!droits(liste(L)).offre) return [403, {erreur: NON_PAYEE}];
+		const plein = placer(L, ordinateur, nom_ordinateur); if (plein) return plein;
+		await garderL(env, L);
+		return [200, await reponse(env, L, ordinateur)];
+	}
 	// le numéro seul ne suffit pas (ils se suivent) : il faut aussi l'adresse e-mail de la commande
-	if (!o || !memeEmail(o.email, email)) return [404, {erreur: 'Je ne trouve pas cette commande avec cette adresse e-mail. Vérifie le numéro (ex. #1001) et l’adresse utilisée pour l’achat.'}];
-	if (!payee(o)) return [403, {erreur: 'Cette commande n’est pas payée, ou elle a été remboursée.'}];
+	if (!memeEmail(o.email, email)) return [404, {erreur: INTROUVABLE}];
+	if (!payee(o)) return [403, {erreur: NON_PAYEE}];
 	const toutes = await commandes(env, `email:"${String(o.email).replace(/"/g, '')}"`);
 	if (!toutes.some((x) => x.nom === o.nom)) toutes.push(o);
 	const d = droits(toutes);
@@ -122,16 +161,7 @@ async function activer(env, {email, commande: c, ordinateur, nom_ordinateur}) {
 	const L = (await lireL(env, d.base)) || {base: d.base, email: o.email, nom: null, ordinateurs: [], liees: [], connues: {}, creee_le: new Date().toISOString()};
 	for (const x of toutes) L.connues[x.nom] = {statut: x.statut, annulee: x.annulee, lignes: x.lignes};
 	L.nom = toutes.find((x) => x.client)?.client || L.nom;
-	const maintenant = Date.now(), deja = L.ordinateurs.find((x) => x.id === ordinateur);
-	if (deja) deja.vu = maintenant;
-	else {
-		if (L.ordinateurs.length >= PLACES) {
-			const vieux = L.ordinateurs.filter((x) => maintenant - x.vu > ABSENT).sort((a, b) => a.vu - b.vu)[0];
-			if (!vieux) return [403, {erreur: `Clap est déjà activé sur ${PLACES} ordinateurs avec cette commande. Retire-le d’abord de l’un d’eux (Coulisses › Aide › « Retirer Clap de cet ordinateur ») ; un ordinateur qui n’a pas ouvert Clap depuis 30 jours libère sa place tout seul.`, ordinateurs: L.ordinateurs.map((x) => x.nom)}];
-			L.ordinateurs = L.ordinateurs.filter((x) => x !== vieux);
-		}
-		L.ordinateurs.push({id: ordinateur, nom: String(nom_ordinateur || 'Ordinateur').slice(0, 60), le: maintenant, vu: maintenant});
-	}
+	const plein = placer(L, ordinateur, nom_ordinateur); if (plein) return plein;
 	await garderL(env, L);
 	return [200, await reponse(env, L, ordinateur)];
 }
@@ -140,7 +170,9 @@ async function verifier(env, {licence, ordinateur}) {
 	if (!L) return [404, {retiree: true, message: 'Licence inconnue : active de nouveau Clap avec ton adresse e-mail et ton numéro de commande.'}];
 	const moi = L.ordinateurs.find((x) => x.id === ordinateur);
 	if (!moi) return [404, {retiree: true, message: 'Clap a été retiré de cet ordinateur : active-le de nouveau avec ton adresse e-mail et ton numéro de commande.'}];
-	await rafraichir(env, L);
+	// 3.29 : la boutique ne répond pas (accès retiré, panne) : la licence garde son dernier état connu, comme pour une commande
+	// qu'on ne voit plus. Avant, le service répondait 503, et au bout de 21 jours tous les Clap se bloquaient d'un coup.
+	try { await rafraichir(env, L); } catch (e) { console.log('boutique injoignable, dernier état connu :', String(e?.message || e).slice(0, 60)); }
 	moi.vu = Date.now();
 	await garderL(env, L);
 	return [200, await reponse(env, L, ordinateur)];
@@ -162,10 +194,20 @@ async function ajouter(env, {licence, ordinateur, commande: c, email}) {
 async function telecharger(env, u) {
 	const page = (texte, code = 404) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Clap</title><body style="font:17px/1.5 system-ui;max-width:560px;margin:60px auto;padding:0 16px"><h1>Clap</h1><p>${texte}</p></body>`, {status: code, headers: {'Content-Type': 'text/html; charset=utf-8'}});
 	const systeme = u.searchParams.get('systeme') === 'mac' ? 'mac' : 'windows';
-	const o = await commande(env, u.searchParams.get('commande'));
-	if (!o || !memeEmail(o.email, u.searchParams.get('email'))) return page('Je ne trouve pas cette commande. Utilise le lien de ton e-mail de commande, ou écris-nous.');
-	const toutes = await commandes(env, `email:"${String(o.email).replace(/"/g, '')}"`);
-	const d = droits(toutes.some((x) => x.nom === o.nom) ? toutes : [...toutes, o]);
+	const inconnue = 'Je ne trouve pas cette commande. Utilise le lien de ton e-mail de commande, ou écris-nous.';
+	let o = null, panne = null, d;
+	try { o = await commande(env, u.searchParams.get('commande')); } catch (e) { panne = e; }
+	if (!o) {
+		// 3.29 : le lien de l'e-mail de commande ne marchait plus après 60 jours (la boutique ne montre plus la commande) : la
+		// licence rangée à la première activation répond, avec la même adresse e-mail exigée
+		const L = await licenceConnue(env, u.searchParams.get('commande'), u.searchParams.get('email'));
+		if (!L) { if (panne) throw panne; return page(inconnue); }
+		d = droits(liste(L));
+	} else {
+		if (!memeEmail(o.email, u.searchParams.get('email'))) return page(inconnue);
+		const toutes = await commandes(env, `email:"${String(o.email).replace(/"/g, '')}"`);
+		d = droits(toutes.some((x) => x.nom === o.nom) ? toutes : [...toutes, o]);
+	}
 	if (!d.offre) return page('Cette commande ne contient pas Clap, ou elle a été remboursée.', 403);
 	const M = await (await fetch(env.MAJ_URL, {headers: {'Cache-Control': 'no-cache'}})).json().catch(() => null);
 	const f = M?.telechargements?.[d.offre]?.[systeme]?.url;
@@ -174,13 +216,24 @@ async function telecharger(env, u) {
 
 const NOM_PAQUET = /^(clap-(createur|pilote)-\d+(\.\d+)*-maj|nouveaute-[a-z0-9-]{1,40}-\d+(\.\d+)*)\.zip$/;
 export const nomPaquetOk = (n) => NOM_PAQUET.test(String(n || ''));
-async function paquet(env, nom) {
+async function paquet(env, nom, req) {
 	if (!nomPaquetOk(nom)) return new Response('Paquet inconnu.', {status: 404});
 	const base = String(env.MAJ_URL || '').replace(/[^/]+$/, '');
-	const r = await fetch(base + nom);
+	// 3.29 : la suite d'un téléchargement coupé (en-tête Range, une seule plage « bytes=N- ») est demandée telle quelle au
+	// rangement, pour que Clap ne reprenne pas 190 Mo de zéro. Sans cet en-tête, rien ne change.
+	const plage = String(req?.headers?.get('Range') || ''), suite = /^bytes=\d+-\d*$/.test(plage);
+	const r = suite ? await fetch(base + nom, {headers: {Range: plage}}) : await fetch(base + nom);
+	if (suite && r.status === 416) return new Response('Plage refusée.', {status: 416, headers: {'Content-Range': r.headers.get('Content-Range') || 'bytes */*', 'Accept-Ranges': 'bytes'}});
 	if (!r.ok) return new Response('Paquet introuvable.', {status: r.status === 404 ? 404 : 502});
-	const h = new Headers({'Content-Type': 'application/zip', 'Cache-Control': 'public, max-age=86400'});
+	const h = new Headers({'Content-Type': 'application/zip', 'Cache-Control': 'public, max-age=86400', 'Accept-Ranges': 'bytes'});
 	const l = r.headers.get('Content-Length'); if (l) h.set('Content-Length', l);
+	if (r.status === 206) {
+		// une suite sans son étendue serait prise pour le paquet entier : refusée (Clap reprend alors du début)
+		const etendue = suite ? r.headers.get('Content-Range') : null;
+		if (!etendue) return new Response('Paquet introuvable.', {status: 502});
+		h.set('Content-Range', etendue);
+		return new Response(r.body, {status: 206, headers: h});
+	}
 	return new Response(r.body, {status: 200, headers: h});
 }
 
@@ -243,7 +296,7 @@ export default {
 		try {
 			if (req.method === 'GET' && u.pathname === '/telecharger') return await telecharger(env, u);
 			if (req.method === 'GET' && u.pathname === '/') return ok(200, {service: 'licences Clap'});
-			const pq = u.pathname.match(/^\/paquet\/([^/]+)$/); if (req.method === 'GET' && pq) return await paquet(env, pq[1]);
+			const pq = u.pathname.match(/^\/paquet\/([^/]+)$/); if (req.method === 'GET' && pq) return await paquet(env, pq[1], req);
 			const t = u.pathname.match(/^\/tel\/([^/]+)\/?$/); if (req.method === 'GET' && t) return await ouvrirTel(env, u, t[1]);
 			if (req.method !== 'POST') return ok(405, {erreur: 'Méthode refusée.'});
 			const corps = await req.json().catch(() => ({}));

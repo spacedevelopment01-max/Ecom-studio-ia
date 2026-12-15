@@ -41,17 +41,22 @@ print(len(appels), pathlib.Path(sys.argv[2]).read_bytes().decode())
     expect(sortie).toBe("2 paquet");
   });
 
-  it("ne cache pas l'erreur d'une adresse sans chiffrement (aucun autre chemin à essayer)", () => {
+  // 3.29 : une adresse sans chiffrement est réessayée comme les autres (4 essais, puis curl) ; avant, un seul essai
+  it("ne cache pas l'erreur d'une adresse sans chiffrement, une fois ses essais épuisés", () => {
     const d = neuf();
     const script = `
 import sys, urllib.request, urllib.error, importlib.util, pathlib
 spec = importlib.util.spec_from_file_location('maj', sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-def faux(req, timeout=None, context=None): raise urllib.error.URLError('hors ligne')
+appels = []
+def faux(req, timeout=None, context=None): appels.append(1); raise urllib.error.URLError('hors ligne')
 urllib.request.urlopen = faux
+m.ATTENTES = (0, 0, 0); m.shutil.which = lambda *a, **k: None   # ni attente ni vrai curl dans ce contrôle
 try: m.telecharger('http://exemple.invalid/clap.zip', pathlib.Path(sys.argv[2])); print('passe')
-except Exception as e: print('erreur', e)
+except Exception as e: print('erreur', e, 'essais', len(appels))
 `;
-    expect(execFileSync("python3", ["-c", script, PY_MAJ, path.join(d, "z.zip")], { encoding: "utf8" })).toContain("hors ligne");
+    const sortie = execFileSync("python3", ["-c", script, PY_MAJ, path.join(d, "z.zip")], { encoding: "utf8" });
+    expect(sortie).toContain("hors ligne");
+    expect(sortie).toContain("essais 4");
   });
 
   it("n'installe jamais un paquet sans contrôler son empreinte", () => {

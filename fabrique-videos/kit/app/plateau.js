@@ -6,7 +6,7 @@ var CLAP_STYLES_SANS_VOIX = ['echappe', 'course', 'illusion', 'decoupe', 'pixels
 /** une vidéo sans voix (rien à payer) : SMS à lire, balle, course, illusion */
 function clapSansVoix(v) { return !!v && (v.sans_voix === true || CLAP_STYLES_SANS_VOIX.indexOf(v.style) >= 0); }
 /** la vidéo finale existe (pas un brouillon) */
-function clapMontee(v) { return !!(v && v.video && v.video.fichier && !/brouillon/.test(v.video.fichier)); }
+function clapMontee(v) { return !!(v && v.video && v.video.fichier && !/brouillon/.test(String(v.video.fichier).split(/[\\/]/).pop())); }
 /** le prix de la voix affiché, en euros (nombre), ou null */
 function clapPrix(v) {
 	if (!v || v.prix_voix == null) return null;

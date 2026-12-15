@@ -144,10 +144,17 @@ if [ "$MAC" = 1 ]; then EMPL="$HOME/Library/Application Support/Clap"; else EMPL
 if [ "$(cat "$EMPL/emplacement.txt" 2>/dev/null)" != "$CLIENT" ]; then { mkdir -p "$EMPL" && printf '%s' "$CLIENT" > "$EMPL/emplacement.txt"; } 2>/dev/null; fi
 ARGS=(app/serveur.mjs --chef); [ "$FOND" = 1 ] && ARGS+=(--sans-fenetre)
 mkdir -p donnees
-# dans une session à lui (setsid) : rien ne l'arrête quand Clap.app, le Terminal ou le démarrage de la session se referment
-nohup python3 -c 'import os, sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])' node "${ARGS[@]}" >> donnees/serveur.log 2>&1 < /dev/null &
-SERVEUR=$!   # (nohup, puis Python, puis Node : le même programme, donc le même numéro)
-disown 2>/dev/null || true
+# 3.29 : une mise à jour coupée en route (ordinateur éteint pendant la copie), ou dont la nouvelle version ne démarre pas, ne
+# laisse plus Clap fermé pour toujours : avant de démarrer, la version d'avant est remise si besoin (gratuit, quelques secondes ;
+# rien à faire quand aucune mise à jour n'est en suspens). Quoi qu'il réponde, Clap démarre ensuite.
+if [ -f donnees/maj-secours/journal.json ]; then python3 outils/mise_a_jour.py --secours >> donnees/serveur.log 2>&1 || true; fi
+demarrer_serveur() {
+  # dans une session à lui (setsid) : rien ne l'arrête quand Clap.app, le Terminal ou le démarrage de la session se referment
+  nohup python3 -c 'import os, sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])' node "${ARGS[@]}" >> donnees/serveur.log 2>&1 < /dev/null &
+  SERVEUR=$!   # (nohup, puis Python, puis Node : le même programme, donc le même numéro)
+  disown 2>/dev/null || true
+}
+demarrer_serveur
 if [ "$COMPLETER" = 1 ]; then
   nohup bash "$CLAP/installer.sh" --outils >/dev/null 2>&1 < /dev/null &
   disown 2>/dev/null || true
@@ -160,7 +167,16 @@ fi
 demarre=0
 for i in $(seq 1 90); do
   if clap_repond; then demarre=1; break; fi
-  if ! kill -0 "$SERVEUR" 2>/dev/null; then clap_repond && demarre=1; break; fi
+  if ! kill -0 "$SERVEUR" 2>/dev/null; then
+    clap_repond && { demarre=1; break; }
+    # 3.29 : la nouvelle version s'est arrêtée dès son premier démarrage après une mise à jour : la version d'avant est
+    # remise tout de suite (code 10) et Clap redémarre, une seule fois
+    if [ -z "${REVENU:-}" ] && [ -f donnees/maj-secours/fini ]; then
+      REVENU=1; code=0; python3 outils/mise_a_jour.py --revenir >> donnees/serveur.log 2>&1 || code=$?
+      if [ "$code" = 10 ]; then demarrer_serveur; continue; fi
+    fi
+    break
+  fi
   sleep 1
 done
 if [ "$demarre" = 0 ]; then

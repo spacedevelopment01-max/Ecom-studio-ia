@@ -58,7 +58,12 @@ export function creerRecettes({RACINE, cle, modules, cleModule}) {
 	const F = path.join(RACINE, 'recettes.clap');
 	let cache = {cle: null, mtime: 0, textes: null};
 	// en clair : CLAUDE.md ou au moins une recette .md sur le disque (un dossier recettes/ vidé par une mise à jour ne compte pas)
-	const enClair = () => fs.existsSync(path.join(RACINE, 'CLAUDE.md')) || (() => { try { return fs.readdirSync(path.join(RACINE, 'recettes')).some((f) => f.endsWith('.md')); } catch { return false; } })();
+	// 3.29 : jamais dans une copie vendue (celle qui a app/licence-config.json), et un CLAUDE.md seul ne compte plus quand les
+	// recettes chiffrées sont là : un CLAUDE.md apparu dans le dossier (écrit par Claude, ou copié par le client) faisait lire
+	// les recettes sur le disque, où il n'y en a aucune, et tout le travail s'arrêtait sans un mot.
+	const vendu = (() => { try { return JSON.parse(fs.readFileSync(path.join(RACINE, 'app', 'licence-config.json'), 'utf8')) !== null; } catch { return false; } })();
+	const recettesSurDisque = () => { try { return fs.readdirSync(path.join(RACINE, 'recettes')).some((f) => f.endsWith('.md')); } catch { return false; } };
+	const enClair = () => !vendu && (recettesSurDisque() || (fs.existsSync(path.join(RACINE, 'CLAUDE.md')) && !fs.existsSync(F)));
 	function chiffrees() {
 		let st; try { st = fs.statSync(F); } catch { return null; }
 		const k = cle(); if (!k) return null;
@@ -103,7 +108,8 @@ export function creerRecettes({RACINE, cle, modules, cleModule}) {
 	/** 'clair' (copie du vendeur), 'ok' (ouvertes avec la licence), 'fermees' (pas de licence active, ou licence à revérifier) ou 'absentes' */
 	function etat() { if (enClair()) return 'clair'; if (!fs.existsSync(F)) return 'absentes'; return chiffrees() ? 'ok' : 'fermees'; }
 	/** CLAUDE.md, à passer à Claude avec chaque consigne quand il n'est pas sur le disque (sinon Claude le lit tout seul) */
-	const consignesClaude = () => (fs.existsSync(path.join(RACINE, 'CLAUDE.md')) ? null : texte('CLAUDE.md'));
+	// 3.29 : hors de la copie du vendeur, les vraies consignes sont toujours passées, même si un CLAUDE.md traîne sur le disque
+	const consignesClaude = () => (enClair() && fs.existsSync(path.join(RACINE, 'CLAUDE.md')) ? null : texte('CLAUDE.md'));
 	return {texte, noms, etat, consignesClaude};
 }
 

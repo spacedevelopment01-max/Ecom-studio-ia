@@ -93,7 +93,7 @@ def planche(V, d, temps=TEMPS_ANCIEN, nom='debut.jpg', dossier=None):
     out = C / nom; P.save(out, quality=88)
     for t in temps:
         try: (C / f'debut-{int(round(t * 100)):03d}.png').unlink()
-        except FileNotFoundError: pass
+        except OSError: pass   # 3.29 : absente, ou tenue un instant par un antivirus : la planche est faite, on continue
     return out
 
 def mots_du_debut(d, jusqua=5.0):
@@ -206,11 +206,13 @@ def juger_par_clap(compte, vid, texte, dossier=None):
     req = urllib.request.Request(f'http://127.0.0.1:{port}/api/juge-debut', data=json.dumps(q).encode('utf-8'), method='POST',
                                  headers={'x-clap-jeton': jeton, 'content-type': 'application/json'})
     try:
-        with urllib.request.urlopen(req, timeout=3600) as r: j = json.loads(r.read().decode('utf-8') or '{}')
+        # 3.29 : jamais par le proxy de l'ordinateur (réseau d'entreprise) : Clap est sur cet ordinateur, le proxy ne le voit pas
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=3600) as r: j = json.loads(r.read().decode('utf-8') or '{}')
     except urllib.error.HTTPError as e:
         try: j = json.loads(e.read().decode('utf-8'))
         except Exception: j = {'erreur': f'erreur {e.code}'}
     except Exception as e: return f'le serveur de Clap ne répond pas ({e})'
+    DERNIER['texte'] = str(j.get('texte') or '')   # 3.29 : le mot de fin du juge, quand le serveur le donne (voir lire_rapport)
     return j.get('erreur')
 
 def juger_a_la_main(texte, dossier=None):
@@ -224,15 +226,65 @@ def juger_a_la_main(texte, dossier=None):
     args = ['--strict-mcp-config', '--disallowedTools', 'WebSearch,WebFetch,Bash'] if dossier else ['--disallowedTools', 'WebSearch,WebFetch']
     r = subprocess.run([c, '-p', '--permission-mode', 'acceptEdits', *args], input=texte, text=True,
                        encoding='utf-8', cwd=str(dossier or RACINE), capture_output=True, timeout=3600, env=env)
+    DERNIER['texte'] = r.stdout or ''
     return None if r.returncode == 0 else (r.stderr or r.stdout or 'le juge s’est arrêté')[-300:]
 
+DERNIER = {'texte': ''}   # 3.29 : le mot de fin du dernier juge appelé (son rapport s'y trouve quand il n'a pas pu écrire son fichier)
+
 def appeler(compte, vid, texte, dossier=None):
+    DERNIER['texte'] = ''
     return juger_par_clap(compte, vid, texte, dossier) if os.environ.get('CLAP_JETON') else juger_a_la_main(texte, dossier)
 
-def lire_rapport(f, debut):
-    try: j = json.loads(lire_texte(f)) if f.exists() and f.stat().st_mtime >= debut - 1 else None
-    except Exception: j = None
-    return j if isinstance(j, dict) else None
+def json_dans(texte, cles=()):
+    """3.29 : le premier objet JSON d'un texte (avec « cles » : le premier qui a l'une de ces clés). Un juge entoure parfois son
+    rapport de ``` ou d'une phrase : avant, ce rapport-là était perdu et tout le jugement (jusqu'à trois appels) avec lui.
+    None s'il n'y en a pas."""
+    texte = str(texte or ''); lecteur = json.JSONDecoder(); i = texte.find('{')
+    while i >= 0:
+        try:
+            j, _ = lecteur.raw_decode(texte[i:])
+            if isinstance(j, dict) and (not cles or any(k in j for k in cles)): return j
+        except ValueError: pass
+        i = texte.find('{', i + 1)
+    return None
+
+def lire_rapport(f, debut, cles=()):
+    """le rapport du juge : le fichier demandé ; sinon (3.29) un autre fichier qu'il a écrit dans son dossier vide (un autre nom
+    que celui demandé), sinon son mot de fin. Jamais un fichier d'avant cet appel ; avec « cles », jamais un objet qui n'a
+    aucune des clés du rapport attendu."""
+    f = pathlib.Path(f); L = [f]
+    if f.parent.name.startswith('clap-aveugle-'):   # ce dossier ne contient que ses images et son rapport
+        try: L += sorted((x for x in f.parent.iterdir() if x != f and x.is_file() and x.suffix.lower() in ('.json', '.txt', '.md', '')),
+                         key=lambda x: -x.stat().st_mtime)
+        except OSError: pass
+    for x in L:
+        try:
+            if not x.exists() or x.stat().st_mtime < debut - 1: continue
+            j = json_dans(lire_texte(x), cles)
+            if j is not None: return j
+        except Exception: pass
+    return json_dans(DERNIER.get('texte'), cles)
+
+REDIS = ('\n\nTon rapport précédent n’a pas pu être lu. Écris seulement l’objet JSON demandé, sans rien avant ni après (ni phrase, ni ```), '
+         'dans le fichier demandé.')
+
+def demander(compte, vid, texte, dossier, sortie, cles=(), dire=print):
+    """3.29 : appelle un juge et lit son rapport. S'il a répondu sans rapport lisible, on le lui redemande une fois, pas plus
+    (avant, un seul rapport mal écrit faisait perdre tout le jugement : jusqu'à trois appels). Un juge qui n'a pas pu
+    répondre (erreur) n'est pas rappelé ici : c'est Clap qui décide quand réessayer. Rend (rapport ou None, erreur ou None)."""
+    err = None
+    for essai in range(2):
+        debut = time.time()
+        err = appeler(compte, vid, texte + (REDIS if essai else ''), dossier)
+        j = lire_rapport(sortie, debut, cles)
+        if j or err: return j, err
+        if not essai: dire('  son rapport ne se lit pas : je le lui redemande une fois…')
+    return None, err
+
+def ici(f):
+    """3.29 : un fichier du dossier vide du juge se donne par son nom seul. Le juge travaille dans ce dossier ; son chemin
+    complet, écrit autrement par Windows (nom court « JEANPI~1 ») ou par le Mac (/var et /private/var), lui était refusé."""
+    return f'« {pathlib.Path(f).name} », dans ton dossier de travail'
 
 def dossier_aveugle():
     """un dossier vide, hors de Clap (le dossier temporaire de l'ordinateur), pour un juge qui ne doit rien savoir"""
@@ -338,7 +390,7 @@ def juger_ancien(compte, vid, d, v, V):
         dv = f'donnees/comptes/{compte}/videos/{vid}'; debut = time.time()
         err = appeler(compte, vid, consigne_ancienne(compte, vid, d, mots_du_debut(d), str(accroche_choisie(v).get('ecran') or ''), est_sans_voix(v),
                                                       image=f'{dv}/controle/{img.name}', sortie=f'{dv}/controle/{sortie.name}'))
-        j = lire_rapport(sortie, debut)
+        j = lire_rapport(sortie, debut, ('criteres',))
         if not j or not isinstance(j.get('criteres'), list): return None, err or 'pas de rapport'
         return {'note': compter(j.get('criteres') or [], j.get('arret', 0)), 'arret': j.get('arret', 0), 'ressenti': str(j.get('ressenti') or ''),
                 'criteres': dict(zip(CRITERES, j.get('criteres') or [])), 'defaut': str(j.get('defaut') or ''),
@@ -346,7 +398,9 @@ def juger_ancien(compte, vid, d, v, V):
     finally:
         for f in (img, sortie):
             try: f.unlink()
-            except FileNotFoundError: pass
+            except OSError: pass
+
+CLES_SPECTATEUR = ('vu', 'compris_a', 'attente', 'detail', 'gene', 'envie_2s', 'envie_5s', 'ressenti')
 
 def juger_aveugle(compte, vid, d, v, V, dire=print):
     """3.21 : spectateur muet, spectateur avec les mots (séparés, dans des dossiers vides hors de Clap), puis relecteur"""
@@ -362,20 +416,19 @@ def juger_aveugle(compte, vid, d, v, V, dire=print):
         try:
             img = planche(V, d, TEMPS, dossier=T)
             if not img: return None, 'images du début introuvables'
-            sortie = T / 'rapport.json'; debut = time.time()
+            sortie = T / 'rapport.json'
             dire('  spectateur ' + ('sans le son' if passage == 'muet' else 'avec les mots') + '…')
-            err = appeler(compte, vid, consigne_spectateur(str(img), str(sortie), M, sans_voix), T)
-            j = lire_rapport(sortie, debut)
+            j, err = demander(compte, vid, consigne_spectateur(ici(img), ici(sortie), M, sans_voix), T, sortie, CLES_SPECTATEUR, dire)
             if not j: return None, err or f'le spectateur {passage} n’a pas rendu son rapport'
-            reponses[passage] = {k: j.get(k) for k in ('vu', 'compris_a', 'attente', 'detail', 'gene', 'envie_2s', 'envie_5s', 'ressenti')}
+            reponses[passage] = {k: j.get(k) for k in CLES_SPECTATEUR}
         finally: shutil.rmtree(T, ignore_errors=True)
     T = dossier_aveugle()
     try:
         img = planche(V, d, TEMPS, dossier=T)
-        sortie = T / 'rapport.json'; debut = time.time()
+        if not img: return None, 'images du début introuvables'
+        sortie = T / 'rapport.json'
         dire('  relecteur…')
-        err = appeler(compte, vid, consigne_relecteur(str(img), str(sortie), promesse(v, d), reponses['muet'], reponses['son'], mots, mesures, sans_voix), T)
-        r = lire_rapport(sortie, debut)
+        r, err = demander(compte, vid, consigne_relecteur(ici(img), ici(sortie), promesse(v, d), reponses['muet'], reponses['son'], mots, mesures, sans_voix), T, sortie, ('criteres',), dire)
         if not r or not isinstance(r.get('criteres'), list): return None, err or 'le relecteur n’a pas rendu son rapport'
     finally: shutil.rmtree(T, ignore_errors=True)
     # l'envie de rester à 2 s et à 5 s (un spectateur qui part à 3 s ne s'est pas vraiment arrêté), de 0 à 1
@@ -406,9 +459,13 @@ def ranger_version(d, V, j):
     H = historique(d)
     n = max([int(h.get('n') or 0) for h in H] + [0]) + 1
     X = R / str(n); X.mkdir(exist_ok=True)
-    for f in FICHIERS_VERSION:
-        src = V if f == 'video.mp4' else d / f
-        if src.exists(): shutil.copy2(src, X / f)
+    try:
+        for f in FICHIERS_VERSION:
+            src = V if f == 'video.mp4' else d / f
+            if src.exists(): shutil.copy2(src, X / f)
+    except OSError:
+        # 3.29 : disque plein, fichier tenu par un autre programme : jamais une version à moitié rangée (elle pourrait revenir)
+        shutil.rmtree(X, ignore_errors=True); raise
     H.append({'n': n, 'empreinte': j.get('empreinte'), 'note': j.get('note'), 'valide': valide(j), 'date': j.get('date'), 'force': bool(j.get('force')),
               'jugement': {k: j.get(k) for k in ('note', 'arret', 'compris', 'attente_coherente', 'contradiction', 'criteres', 'ressenti', 'defaut', 'a_changer', 'version') if k in j}})
     meilleur = max(H, key=lambda h: rang({**(h.get('jugement') or {}), 'note': h.get('note')}))
@@ -462,13 +519,22 @@ def main():
     sortie = {'empreinte': empreinte(V), 'date': time.strftime('%Y-%m-%d %H:%M'), 'tours': tours, **j}
     if '--garder-celle-ci' in a: sortie['force'] = True
     ecrire_json(d / 'debut-jugement.json', sortie, ensure_ascii=False, indent=1)
-    n = ranger_version(d, V, sortie)
+    try: n = ranger_version(d, V, sortie)
+    except OSError as x:
+        # 3.29 : le jugement est écrit et il compte ; seul ce montage n'a pas pu être mis de côté. L'outil ne s'arrête plus en
+        # erreur pour ça (la vidéo attendait alors un jugement qu'elle avait déjà), et aucun ancien montage n'est remis
+        n = None
+        print(f'  (ce montage n’a pas pu être mis de côté : {type(x).__name__}, le disque est peut-être plein ; le jugement, lui, est bien noté)')
     s = sortie['spectateurs']
     print(f"  {sortie['note']}/10 — compris {sortie['compris']} (sans le son : {sortie['compris_muet']}), attente {sortie['attente_coherente']}")
     print(f"  sans le son : « {s.get('muet', {}).get('vu', '')} » — avec les mots : « {s.get('son', {}).get('vu', '')} »")
     m = sortie.get('mesures') or {}
-    if m.get('mot_porteur'): print(f"  le mot qui donne le sens : « {m['mot_porteur']['mot']} » à {m['mot_porteur']['t']:.2f} s".replace('.', ','))
-    meilleur = meilleure_version(d, sauf=n)
+    mp = m.get('mot_porteur') if isinstance(m.get('mot_porteur'), dict) else None
+    if mp:
+        # 3.29 : un mot ni dit ni écrit n'a pas de temps (t = None) ; l'afficher arrêtait l'outil en erreur après un jugement réussi
+        quand = f"à {mp['t']:.2f} s".replace('.', ',') if isinstance(mp.get('t'), (int, float)) else 'ni dit, ni écrit avant 5 s'
+        print(f"  le mot qui donne le sens : « {mp.get('mot', '')} » {quand}")
+    meilleur = meilleure_version(d, sauf=n) if n is not None else None
     # 3.27 : lancé par le contrôleur (--si-besoin), il juge sans jamais remettre un ancien montage : la vidéo a pu être remontée
     # à la demande du client (une autre musique, une voix choisie), et ce choix-là ne se défait pas dans son dos
     if meilleur and not sortie.get('force') and '--si-besoin' not in a and rang({**(meilleur.get('jugement') or {}), 'note': meilleur.get('note')}) > rang(sortie):

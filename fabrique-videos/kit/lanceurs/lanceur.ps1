@@ -163,6 +163,31 @@ $node = Join-Path $S "node\node.exe"
 if (-not (Test-Path $node)) { $node = (Get-Command node -ErrorAction SilentlyContinue).Source }
 if (-not $node) { if ($Cache) { Visible @() }; & (Join-Path $CLAP "installer.ps1"); exit $LASTEXITCODE }
 $a = @("app\serveur.mjs", "--chef"); if ($Fond -or $SansFenetre) { $a += "--sans-fenetre" }
-Start-Process -FilePath $node -ArgumentList $a -WorkingDirectory $CLAP -WindowStyle Hidden | Out-Null
+# 3.29 : une mise à jour coupée en route (ordinateur éteint pendant la copie), ou dont la nouvelle version ne démarre pas, ne
+# laisse plus Clap fermé pour toujours : avant de démarrer, la version d'avant est remise si besoin (quelques secondes ; rien
+# à faire quand aucune mise à jour n'est en suspens). Quoi qu'il réponde, Clap démarre ensuite.
+function SecoursMaj([string]$mode) {
+  try {
+    $pySecours = Join-Path $S "python\Scripts\python.exe"
+    if (-not (Test-Path -LiteralPath $pySecours)) { return 0 }
+    $p = Start-Process -FilePath $pySecours -ArgumentList @("outils\mise_a_jour.py", $mode) -WorkingDirectory $CLAP -WindowStyle Hidden -PassThru -Wait
+    return [int]$p.ExitCode
+  } catch { return 0 }
+}
+$secoursMaj = Join-Path $CLAP "donnees\maj-secours"
+if (Test-Path -LiteralPath (Join-Path $secoursMaj "journal.json")) { [void](SecoursMaj "--secours") }
+$serveur = Start-Process -FilePath $node -ArgumentList $a -WorkingDirectory $CLAP -WindowStyle Hidden -PassThru
+# le premier démarrage après une mise à jour : si la nouvelle version s'arrête aussitôt sans avoir répondu, la version d'avant
+# est remise tout de suite (code 10) et Clap redémarre, une seule fois. Jamais sur une simple lenteur : seulement si elle s'est arrêtée.
+if ($serveur -and (Test-Path -LiteralPath (Join-Path $secoursMaj "fini"))) {
+  for ($i = 0; $i -lt 45; $i++) {
+    if (ClapRepond) { break }
+    if ($serveur.HasExited) {
+      if (-not (ClapRepond) -and (SecoursMaj "--revenir") -eq 10) { Start-Process -FilePath $node -ArgumentList $a -WorkingDirectory $CLAP -WindowStyle Hidden | Out-Null }
+      break
+    }
+    Start-Sleep -Seconds 1
+  }
+}
 if (-not $Cache -and -not $Fond) { Write-Host "Clap s'ouvre dans sa fenêtre. Tu peux fermer celle-ci."; Start-Sleep -Seconds 3 }
 exit 0

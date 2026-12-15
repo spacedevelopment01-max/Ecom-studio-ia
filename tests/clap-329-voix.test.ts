@@ -681,7 +681,9 @@ voix.systeme.remplacer = refuse` : ""}
 code, sortie = lancer(['voix.py', ${JSON.stringify(v)}, '--oui', '--voix', 'abc123'])
 print(json.dumps({'code': code, 'sortie': sortie, 'appels': appels, 'notes': notes, 'fichiers': sorted(os.listdir(${JSON.stringify(v)}))}))`;
     const rate = payer(d, corps(true));
-    expect(rate).toMatchObject({ code: 3, appels: ["/text-to-speech/abc123"], notes: [["v1", "voix"]], fichiers: ["texte_joue.txt"] });
+    // la marque « paiement en route » reste : cette voix est payée et n'est pas dans le dossier, rien ne la repaie tout seul
+    // (deuxième relecture du chef, 15 décembre 2026) ; seul un nouveau clic du client l'enlève
+    expect(rate).toMatchObject({ code: 3, appels: ["/text-to-speech/abc123"], notes: [["v1", "voix"]], fichiers: ["paiement_en_route.json", "texte_joue.txt"] });
     expect(rate.sortie).toContain("La voix est payée, mais je n'ai pas pu l'enregistrer");
     const garde = rate.sortie.match(/Je l'ai gardée ici : (\S+\.mp3)\./);
     expect(garde).not.toBeNull();

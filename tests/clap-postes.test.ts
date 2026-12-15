@@ -30,8 +30,12 @@ describe("le chef d'orchestre a 3 postes", () => {
     expect(lire("outils/attendre.py")).toMatch(/with verrou\(f\):/);
   });
   it("chaque outil de montage attend son tour", () => {
-    for (const f of ["outils/rendu.py", "outils/apercu.py", "outils/verifier.py", "outils/compilation.py", "outils/illusions/images.py"])
+    for (const f of ["outils/rendu.py", "outils/apercu.py", "outils/compilation.py", "outils/illusions/images.py"])
       expect(lire(f), f).toMatch(/systeme\.tour_moteur\(/);
+    // 3.29 : le contrôle ne se sert plus du moteur vidéo (ses planches sont faites avec FFmpeg et Pillow) : il n'a plus de tour
+    // à attendre. La preuve qu'il ne lance plus le moteur est dans clap-329-montage-controle.test.ts
+    const V = lire("outils/verifier.py");
+    expect(V).not.toMatch(/systeme\.(remotion|npx|npm)\(|courante|import rendu|rendu\.py'/);
   });
 });
 

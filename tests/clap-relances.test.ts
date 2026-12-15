@@ -92,7 +92,8 @@ print(json.dumps(relances.instants(T, D, False)))`);
   });
   it("le contrôle est branché avant la voix, après le montage, et dans la relecture du juge", () => {
     expect(lire("outils/ecriture.py")).toMatch(/RL\.controler\(v, d, None, apres=False\)/);
-    expect(lire("outils/verifier.py")).toMatch(/relances\.controler\(v, d, duree, apres=True\)/);
+    // 3.29 : par essayer() (un contrôle qui plante ne fait plus perdre les autres) : le même appel, et ses problèmes ajoutés aux autres
+    expect(lire("outils/verifier.py")).toMatch(/P\.extend\(essayer\(P, 'les relances', relances\.controler, v, d, duree, apres=True, defaut=\[\]\) or \[\]\)/);
     const s = lire("app/serveur.mjs");
     expect(s).toMatch(/À quel moment aurais-tu décroché, et qu'est-ce qui t'aurait retenu \?/);
     expect(s).toMatch(/"decroche": \{"seconde"/);

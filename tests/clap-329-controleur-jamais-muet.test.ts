@@ -163,6 +163,26 @@ describe("Clap 3.29 : le contrôleur n'attend jamais sans fin, et jamais sans ra
     expect(etat.videos.v1.controle.reessai).toBeNull();
     expect(lances).toEqual(["juge_debut.py"]);
   });
+  it("le juge refusé « compte déconnecté » alors que Clap voyait le compte relié : trois fois, puis Clap attend qu'il soit relié (avant : sans fin)", async () => {
+    const chef: any = { postes: new Map(), connecte: false };
+    const { etat, passer, relues } = monter({ chef });
+    await passer(); expect(etat.videos.v1.controle.deconnexions).toBe(1); expect(chef.relier).toBeUndefined();
+    await passer(); expect(etat.videos.v1.controle.deconnexions).toBe(2); expect(chef.relier).toBeUndefined();
+    await passer();
+    expect(chef.relier).toBe(true);                         // l'écran « Relie ton compte » reste affiché, plus rien ne tourne en rond
+    expect(etat.videos.v1.controle.deconnexions).toBe(0);
+    expect(etat.videos.v1.controle.statut).toBe("a_refaire");
+    expect(etat.videos.v1.controle.passages).toBe(0);       // jamais compté comme un contrôle raté
+    expect(relues()).toBe(0);
+  });
+  it("une pause du forfait ou un programme absent ne comptent pas comme un refus du compte", async () => {
+    for (const chef of [{ postes: new Map(), connecte: false, pauseJusqua: new Date(Date.now() + 3600e3).toISOString() }, { postes: new Map(), connecte: false, claudeAbsent: true }] as any[]) {
+      const { etat, passer } = monter({ chef });
+      await passer(); await passer(); await passer(); await passer();
+      expect(chef.relier).toBeUndefined();
+      expect(etat.videos.v1.controle.deconnexions || 0).toBe(0);
+    }
+  });
   it("le juge du début est en panne sur cet ordinateur : deux nouveaux essais (5 puis 10 minutes), puis la vidéo est contrôlée quand même", async () => {
     const { etat, passer, relues } = monter({ chef: { postes: new Map(), connecte: true } });
     const attentes: number[] = [];

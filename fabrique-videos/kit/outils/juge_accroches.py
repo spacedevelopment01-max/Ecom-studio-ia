@@ -150,7 +150,8 @@ def juger_par_clap(compte, vid, texte):
     req = urllib.request.Request(f'http://127.0.0.1:{port}/api/juge-accroches', data=corps, method='POST',
                                  headers={'x-clap-jeton': jeton, 'content-type': 'application/json'})
     try:
-        with urllib.request.urlopen(req, timeout=3600) as r: j = json.loads(r.read().decode('utf-8') or '{}')
+        # 3.29 : jamais par le proxy de l'ordinateur (réseau d'entreprise) : Clap est sur cet ordinateur, le proxy ne le voit pas
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=3600) as r: j = json.loads(r.read().decode('utf-8') or '{}')
     except urllib.error.HTTPError as e:
         try: j = json.loads(e.read().decode('utf-8'))
         except Exception: j = {'erreur': f'erreur {e.code}'}

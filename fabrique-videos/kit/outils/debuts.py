@@ -60,9 +60,9 @@ def comparer_une(compte, vid, d, temoin, autre, nom):
             for k, qui in enumerate(ordre, 1):
                 imgs.append(JD.planche(temoin if qui == 'temoin' else autre, d, JD.TEMPS, nom=f'debut-{k}.jpg', dossier=T))
             if not all(imgs): raise RuntimeError('images du début introuvables')
-            sortie = T / 'rapport.json'; t0 = time.time()
-            err = JD.appeler(compte, vid, consigne_comparer(str(imgs[0]), str(imgs[1]), str(sortie), mots), T)
-            j = JD.lire_rapport(sortie, t0)
+            sortie = T / 'rapport.json'
+            # 3.29 : les fichiers par leur nom seul (le juge travaille dans ce dossier), et un rapport illisible redemandé une fois
+            j, err = JD.demander(compte, vid, consigne_comparer(JD.ici(imgs[0]), JD.ici(imgs[1]), JD.ici(sortie), mots), T, sortie, ('choix',))
             if not j: raise RuntimeError(err or 'pas de rapport')
             c = str(j.get('choix') or 'indecis')
             votes.append({'ordre': list(ordre), 'choix': ordre[int(c) - 1] if c in ('1', '2') else 'indecis', 'pourquoi': str(j.get('pourquoi') or ''),

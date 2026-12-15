@@ -42,7 +42,8 @@ describe("1. le style est partout où vont les styles sans voix", () => {
     expect(Number(lire("VERSION").trim())).toBeGreaterThanOrEqual(3.11);
   });
   it("le rendu passe en 3D logicielle pour ce style", () => {
-    expect(lire("outils/rendu.py")).toContain(`trois_d = "modules/3d'" in pt or "formats/decoupe'" in pt`);
+    // 3.29 : la même règle, écrite pour les guillemets simples comme doubles (clap-329-montage-controle.test.ts l'essaie pour de vrai)
+    expect(lire("outils/rendu.py")).toMatch(/trois_d = bool\(re\.search\(r"""\(modules\/3d\|formats\/\((?:\w+\|)*decoupe(?:\|\w+)*\)\)\['"\]""", pt\)\)/);
   });
 });
 

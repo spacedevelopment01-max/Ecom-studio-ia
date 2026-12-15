@@ -8,9 +8,15 @@ l'image (début vide, écran noir, image figée), le son (long silence imprévu,
 Écrit <dossier>/verification.json = {date, fichier_mtime, ok, problemes: [{gravite, quoi, moment?}]} et prépare pour le
 relecteur des planches d'une image par seconde, avec le temps écrit : <dossier>/controle/planche-<n>.jpg.
 gravite : « bloquant » (la vidéo ne doit pas partir), « a_corriger », « a_regarder » (peut-être voulu).
+3.29 : les planches sont faites ici même à partir de video.mp4 (FFmpeg et Pillow), sans le moteur vidéo : ce contrôle n'attend
+plus son tour dans l'atelier du moteur, et ce qu'il a trouvé est toujours écrit, même si une planche ou un contrôle échoue.
 """
 import json, os, re, shutil, subprocess, sys, time, difflib, pathlib
-import numpy as np
+try: import numpy as np
+except Exception as _x:
+    # 3.29 : sur un vieux processeur, numpy peut refuser de se charger ; on le dit en clair (le journal garde la dernière ligne)
+    sys.exit(f'Le contrôle ne peut pas démarrer : numpy (les calculs de Clap) ne se charge pas sur cet ordinateur ({type(_x).__name__} : '
+             f'{str(_x).strip().splitlines()[0][:200] if str(_x).strip() else "sans message"}). Lance outils/moteur.py --reparer.')
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import systeme, comptes, ecriture, relances
 import juge_accroches as JA
@@ -390,21 +396,155 @@ def verifier_textes(v, P, duree_video=None):
     if re.search(r'(?i)(programme|fonds)\s+(de\s+)?(récompenses|recompenses|créateurs|createurs)|creator\s+rewards', tout):
         P.append({'gravite': 'a_corriger', 'quoi': 'un texte de publication parle du programme de récompenses de TikTok : Clap ne promet jamais qu’une vidéo y est admise'})
 
-def planches(V, d, duree):
-    C = d / 'controle'
-    if C.exists(): shutil.rmtree(C)
-    C.mkdir()
-    images = systeme.une_image_par_seconde(V, C, 240); P = M / 'public' / 'courante' / 'planche'; sorties = []
-    nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
-    for k in range(0, len(images), 12):
-        if P.exists(): shutil.rmtree(P)
-        P.mkdir(parents=True)
-        lot = images[k:k + 12]
-        for i, f in enumerate(lot): shutil.copy(f, P / f'{i:02d}.png')
-        out = C / f'planche-{k // 12 + 1}.jpg'
-        subprocess.run([*systeme.remotion(), 'still', 'src/index.ts', 'Planche', str(out), f'--props={json.dumps({"debut": k, "nombre": len(lot)})}', *nav, '--image-format=jpeg', '--log=error'], cwd=M, check=True)
-        sorties.append(str(out.relative_to(d.parent.parent)).replace('\\', '/'))
-    for f in images: f.unlink()
+# 3.29 : les planches du relecteur sont assemblées ici même, comme juge_debut.planche() : FFmpeg prend chaque image dans la
+# vidéo finie, Pillow les range et écrit le temps. Avant, chaque planche lançait le moteur vidéo (son paquet refait toutes les
+# 12 s de vidéo, après avoir attendu son tour dans l'atelier) : sur un ordinateur lent, le contrôle dépassait sa limite, et la
+# moindre panne du moteur faisait perdre tout ce qu'il avait trouvé. Même planche que moteur/src/Planche.tsx : 1440 × 854,
+# 12 images de 240 × 427 (6 × 2), le temps en jaune sur fond noir en haut à gauche de chaque image.
+PLANCHE_COLONNES, PLANCHE_LIGNES, CASE_L, CASE_H = 6, 2, 240, 427
+PAR_PLANCHE = PLANCHE_COLONNES * PLANCHE_LIGNES
+POLICES_PLANCHE = ('Bricolage-800.ttf', 'Instrument-700.ttf', 'Baloo2-800.ttf')   # fournies avec Clap (moteur/public/polices)
+IMAGE_MAX_S = 180   # une image qui ne vient pas en 3 minutes ne viendra pas : on passe à la suivante
+LOT_MAX_S = 900     # les 12 images d'une planche en un seul lancement : 15 minutes au plus, puis image par image
+
+def police_planche(taille=22):
+    """la police du temps écrit sur les planches : une police de Clap, jamais une police de l'ordinateur ; None s'il n'y en a
+    aucune (le temps est alors écrit avec la petite police de Pillow, agrandie)"""
+    from PIL import ImageFont
+    for n in POLICES_PLANCHE:
+        try: return ImageFont.truetype(str(M / 'public' / 'polices' / n), taille)
+        except Exception: pass
+    try: return ImageFont.load_default(taille)   # Pillow 10.1 et plus : sa propre police, à la bonne taille
+    except Exception: return None
+
+def etiquette(P, x, y, texte, police, couleur=(255, 210, 63)):
+    """le texte en jaune sur un fond noir arrondi, posé en (x, y) sur l'image P ; rend sa largeur"""
+    from PIL import Image, ImageDraw
+    D = ImageDraw.Draw(P, 'RGBA')
+    if police is not None:
+        a, b, c, e = D.textbbox((0, 0), texte, font=police)
+        l, h = c + 16, 30
+        try: D.rounded_rectangle([x, y, x + l, y + h], radius=8, fill=(0, 0, 0, 191))
+        except AttributeError: D.rectangle([x, y, x + l, y + h], fill=(0, 0, 0, 191))
+        D.text((x + 8, y + h // 2), texte, fill=couleur, font=police, anchor='lm')
+        return l
+    # aucune police à la bonne taille : la petite police de Pillow, agrandie deux fois (elle reste lisible)
+    from PIL import ImageFont
+    f = ImageFont.load_default()
+    m = Image.new('L', (8 * len(texte) + 8, 16), 0); ImageDraw.Draw(m).text((2, 2), texte, fill=255, font=f)
+    m = m.crop(m.getbbox() or (0, 0, 1, 1)); m = m.resize((m.width * 2, m.height * 2), Image.NEAREST)
+    l, h = m.width + 16, 30
+    D.rectangle([x, y, x + l, y + h], fill=(0, 0, 0, 191))
+    P.paste(couleur, (x + 8, y + (h - m.height) // 2), m)
+    return l
+
+def image_a(V, t, sortie):
+    """l'image de la vidéo à t secondes, réduite à la largeur d'une case, écrite dans « sortie ». Rend '' si elle y est, sinon
+    la raison (la dernière ligne de FFmpeg)."""
+    try: sortie.unlink()
+    except OSError: pass
+    try:
+        r = subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-ss', f'{t:.2f}', '-i', str(V), '-frames:v', '1', '-vf', f'scale={CASE_L}:-2', str(sortie)],
+                           capture_output=True, timeout=IMAGE_MAX_S)
+        err = (r.stderr or b'').decode('utf-8', errors='replace').strip().splitlines()
+    except subprocess.TimeoutExpired: return f'FFmpeg n’a pas répondu en {IMAGE_MAX_S // 60} minutes'
+    except OSError as x: return f'FFmpeg ne se lance pas ({raison(x)})'
+    try:
+        if sortie.stat().st_size > 0: return ''
+    except OSError: pass
+    return (err[-1][:200] if err else 'FFmpeg n’a rendu aucune image')
+
+def images_du_lot(V, temps, fichiers):
+    """Les images d'une planche en un seul lancement de FFmpeg : la vidéo n'est décodée qu'une fois pour les 12 (mesuré : trois
+    fois plus vite qu'un lancement par image, et les mêmes images au point près). « trim » prend la première image à partir de
+    chaque temps, comme « -ss ». Ce qui manque ensuite est repris image par image (image_a) : rien ne dépend de ce lancement."""
+    args = []
+    for t, f in zip(temps, fichiers):
+        try: f.unlink()
+        except OSError: pass
+        depuis = max(0.0, t - temps[0])   # compté depuis la première image du lot (« -ss » remet le temps à zéro)
+        args += ['-map', '0:v:0', '-vf', f'trim=start={depuis:.2f},scale={CASE_L}:-2', '-frames:v', '1', str(f)]
+    try: subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-ss', f'{temps[0]:.2f}', '-i', str(V), *args], capture_output=True, timeout=LOT_MAX_S)
+    except (subprocess.TimeoutExpired, OSError): pass
+
+def planche_de(cases, police):
+    """une planche : les images de « cases » ([(seconde, image ou None)], 12 au plus) rangées en 6 × 2, chacune avec son temps"""
+    from PIL import Image, ImageOps
+    P = Image.new('RGB', (PLANCHE_COLONNES * CASE_L, PLANCHE_LIGNES * CASE_H), (0, 0, 0))
+    for i, (k, im) in enumerate(cases):
+        x, y = (i % PLANCHE_COLONNES) * CASE_L, (i // PLANCHE_COLONNES) * CASE_H
+        if im is not None: P.paste(ImageOps.fit(im, (CASE_L, CASE_H)), (x, y))
+        else:   # une image que FFmpeg n'a pas donnée : sa case reste, avec son temps, pour que les suivantes gardent le leur
+            P.paste((40, 40, 40), (x, y, x + CASE_L, y + CASE_H))
+            etiquette(P, x + 6, y + CASE_H // 2 - 15, 'image non lue', police, couleur=(255, 255, 255))
+        etiquette(P, x + 6, y + 6, f'{k} s', police)
+    return P
+
+def planches(V, d, duree, P=None):
+    """controle/planche-<n>.jpg : une image par seconde (celle de 0 s, 1 s, 2 s…), 12 par planche, le temps écrit sur chacune.
+    Rend leurs chemins (depuis le dossier du compte). Sans le moteur vidéo. Une image que FFmpeg ne donne pas garde sa case (les
+    autres gardent leur temps) et est signalée dans P ; si la première image ne vient pas, ou si une planche ne s'écrit pas :
+    une erreur, que main() signale sans rien perdre du reste."""
+    import math
+    from PIL import Image
+    C = d / 'controle'; C.mkdir(parents=True, exist_ok=True)
+    n = max(1, math.ceil(duree - 0.05))
+    police = police_planche()
+    tmp = [C / f'image-{os.getpid()}-{i:02d}.png' for i in range(PAR_PLANCHE)]
+    sorties, manquent = [], []
+
+    def ouvrir(f):
+        try:
+            if f.stat().st_size > 0:
+                with Image.open(f) as x: return x.convert('RGB')
+        except Exception: pass
+        return None
+    try:
+        for k0 in range(0, n, PAR_PLANCHE):
+            secondes = list(range(k0, min(n, k0 + PAR_PLANCHE)))
+            # l'image numéro k est vraiment celle de k secondes (jamais au-delà de la dernière image de la vidéo)
+            temps = [min(k, max(0.0, duree - 0.1)) for k in secondes]
+            images_du_lot(V, temps, tmp)
+            cases = []
+            for i, k in enumerate(secondes):
+                im = ouvrir(tmp[i]); err = ''
+                for essai in range(0 if im is not None else 2):   # image par image ; un antivirus qui tient le fichier un instant : un second essai
+                    err = image_a(V, temps[i], tmp[i])
+                    if not err:
+                        im = ouvrir(tmp[i])
+                        if im is not None: break
+                        err = 'image illisible'
+                    if 'n’a pas répondu' in err or 'ne se lance pas' in err: break   # inutile d'insister
+                # sans la première image, FFmpeg ou la vidéo sont en cause : on s'arrête tout de suite, avec la raison
+                if im is None and k == 0: raise RuntimeError(err or 'aucune image lisible dans la vidéo')
+                cases.append((k, im))
+            if k0 + PAR_PLANCHE >= n:   # la dernière planche : rien après la dernière image que la vidéo donne
+                while cases and cases[-1][1] is None: cases.pop()
+            manquent += [k for k, im in cases if im is None]
+            if not cases: continue
+            nom = f'planche-{k0 // PAR_PLANCHE + 1}'
+            out, brouillon = C / f'{nom}.jpg', C / f'{nom}.{os.getpid()}.tmp'
+            planche_de(cases, police).save(brouillon, format='JPEG', quality=88)
+            systeme.remplacer(brouillon, out)
+            sorties.append(str(out.relative_to(d.parent.parent)).replace('\\', '/'))
+    finally:
+        for f in tmp + list(C.glob('planche-*.tmp')):
+            try: f.unlink()
+            except OSError: pass
+    # les planches d'un montage d'avant, plus long (le relecteur regarde toutes les planche-*.jpg), et les images laissées par
+    # un contrôle arrêté en route
+    gardees = {pathlib.PurePosixPath(x).name for x in sorties}
+    for f in list(C.glob('planche-*.jpg')) + list(C.glob('[0-9][0-9][0-9].png')) + list(C.glob('image-*.png')):
+        if f.name in gardees: continue
+        for essai in range(10):
+            try: f.unlink(); break
+            except FileNotFoundError: break
+            except OSError:
+                if essai == 9: raise RuntimeError(f'une ancienne planche ne s’efface pas ({f.name}) : elle est sans doute ouverte dans un autre programme')
+                time.sleep(0.3)
+    if manquent and P is not None:
+        P.append({'gravite': 'a_regarder', 'moment': mmss(manquent[0]), 'quoi': f"planches : {len(manquent)} image(s) de la vidéo n’ont pas pu être lues (à "
+                  + ', '.join(f'{k} s' for k in manquent[:6]) + (' …' if len(manquent) > 6 else '') + ') : leur case est grise sur les planches, regarde ces moments dans la vidéo elle-même'})
     return sorties
 
 def verifier_serie(v, d, P):
@@ -476,7 +616,15 @@ def verifier_bruitages(d, style, P):
             cat = n.split('/')[1]
             if n not in cat_ok: P.append({'gravite': 'bloquant', 'quoi': f'bruitage retiré de la banque (il ne correspondait pas à sa catégorie) : {n} ; choisis-en un autre avec outils/bruitages.py', 'moment': mmss(t)}); continue
             # (1 % de marge : le volume est écrit arrondi à 3 chiffres)
-            if v / BR.egal_joue(n, float(s[3]) if len(s) > 3 and s[3] else None) > volume_max(cat) * 1.01: P.append({'gravite': 'a_corriger', 'quoi': f'bruitage trop fort ({n}, volume {v:g}) : {volume_max(cat):g} au plus pour un son « {cat} », il doit rester sous la voix', 'moment': mmss(t)})
+            if v / BR.egal_joue(n, float(s[3]) if len(s) > 3 and s[3] else None) > volume_max(cat) * 1.01:
+                # 3.29 : sous Windows, avant 3.29, la mesure d'un son échouait sans rien dire (outils/bruitages.py, lire_mono) : la pose
+                # et ce contrôle prenaient tous deux le réglage du catalogue. Un son posé ainsi, qui passait le contrôle, n'est pas
+                # renvoyé au montage par la mesure réparée : il est signalé au relecteur. Partout ailleurs, rien ne change
+                try: cata = max(0.25, min(8.0, float(next((x.get('egal') for x in catal if x.get('fichier') == n), None) or 1)))
+                except (TypeError, ValueError): cata = 1.0
+                if systeme.WIN and v / cata <= volume_max(cat) * 1.01:
+                    P.append({'gravite': 'a_regarder', 'quoi': f'bruitage peut-être un peu fort ({n}, volume {v:g}) : il a été posé avant la version 3.29 de Clap, qui mesurait mal sa force sous Windows ; écoute ce moment, et repose les bruitages (outils/bruitages.py --placer) seulement s’il couvre la voix', 'moment': mmss(t)})
+                else: P.append({'gravite': 'a_corriger', 'quoi': f'bruitage trop fort ({n}, volume {v:g}) : {volume_max(cat):g} au plus pour un son « {cat} », il doit rester sous la voix', 'moment': mmss(t)})
             if cat in AMBIANCES and len(s) > 3 and s[3] and float(s[3]) > 3: continue
         elif v > 0.45: P.append({'gravite': 'a_corriger', 'quoi': f'bruitage « {n} » trop fort (volume {v:g}, 0,45 au plus)', 'moment': mmss(t)})
         ponctuels.append((t, n))
@@ -786,6 +934,36 @@ def verifier_fin(v, d, style, duree, P):
     if reste < 1.45:
         P.append({'gravite': 'a_corriger', 'quoi': f'la dernière phrase finit {reste:.1f} s avant la fin : laisse la dernière image au moins 1,5 s après le dernier mot (« duree » de config.json et le dernier plan), le temps que la chute fasse son effet', 'moment': mmss(duree)})
 
+def raison(x):
+    """la raison d'une erreur, en français simple (elle est lue par celui qui corrige la vidéo, parfois par le client)"""
+    nom = lambda: pathlib.PurePath(str(getattr(x, 'filename', '') or '')).name or 'sans nom'
+    if isinstance(x, FileNotFoundError): return f'fichier ou programme introuvable : {nom()}'
+    if isinstance(x, PermissionError): return f'accès refusé au fichier {nom()} (il est peut-être ouvert dans un autre programme)'
+    if isinstance(x, json.JSONDecodeError): return f'un fichier JSON est mal écrit (ligne {x.lineno})'
+    if isinstance(x, subprocess.TimeoutExpired): return 'un outil n’a pas répondu à temps'
+    if isinstance(x, KeyError): return f'il manque la valeur « {x.args[0] if x.args else "?"} »'
+    if isinstance(x, (TypeError, ValueError, IndexError, AttributeError)): return f'une valeur n’a pas la forme attendue ({str(x).strip()[:160] or type(x).__name__})'
+    if isinstance(x, MemoryError): return 'l’ordinateur n’a plus assez de mémoire'
+    return str(x).strip()[:200] or type(x).__name__
+
+def essayer(P, quoi, f, *a, defaut=None, **k):
+    """3.29 : lance un contrôle sans jamais perdre les autres. Un fichier mal écrit (une durée vide dans physique.json, un son
+    sans temps dans config.json) arrêtait tout le contrôle, et la vidéo attendait sans dire pourquoi. Le contrôle qui n'a pas
+    pu se faire est maintenant un problème « à corriger », avec sa raison : la vidéo ne passe jamais sans lui."""
+    try: return f(*a, **k)
+    except Exception as x:
+        P.append({'gravite': 'a_corriger', 'quoi': f"contrôle impossible ({quoi}) : {raison(x)}. Si un fichier de la vidéo est cité, corrige-le ; "
+                  "si c’est un outil de Clap qui manque, lance outils/moteur.py --reparer ; puis relance outils/verifier.py"})
+        return defaut
+
+def ecrire_resultat(d, V, duree, P, pl):
+    """verification.json, écrit d'un seul geste (le serveur le lit au même moment), et le résumé à l'écran"""
+    r = {'date': time.strftime('%Y-%m-%d %H:%M'), 'fichier_mtime': os.stat(V).st_mtime, 'duree': round(duree, 1),
+         'ok': not any(p['gravite'] in ('bloquant', 'a_corriger') for p in P), 'problemes': P, 'planches': pl}
+    systeme.ecrire_json(d / 'verification.json', r, indent=1)
+    print(('✅ Aucun problème trouvé' if r['ok'] else '⚠️ Problèmes trouvés') + f' — {mmss(duree)}, {len(pl)} planche(s)')
+    for p in P: print(f"  [{p['gravite']}] {p.get('moment', '')} {p['quoi']}")
+
 def main():
     a = sys.argv[1:]
     c, vid = a[a.index('--compte') + 1], a[a.index('--video') + 1]
@@ -796,9 +974,16 @@ def main():
     # (avant, une KeyError faisait improviser Claude à chaque montage)
     V = base / v['video']['fichier'] if (v.get('video') or {}).get('fichier') else d / 'video.mp4'
     if not V.exists(): sys.exit(f'La vidéo n’est pas encore rendue ({V.name} introuvable) : fais d’abord le rendu final.')
-    systeme.tour_moteur(d)   # ses planches passent par l'atelier du moteur : un travail à la fois
+    # 3.29 : plus de tour à attendre dans l'atelier du moteur : les planches ne passent plus par lui (voir planches). Le contrôle
+    # peut donc tourner pendant un montage : en priorité basse, pour ne ralentir ni lui, ni la page
+    systeme.priorite_basse()
     P = []; style = v.get('style') or 'dessin'
-    duree = systeme.duree(V)
+    try: duree = systeme.duree(V)
+    except Exception as x:
+        # 3.29 : sans l'outil qui lit la vidéo, rien ne se contrôle : le résultat est écrit quand même, avec la raison
+        P.append({'gravite': 'a_corriger', 'quoi': f"contrôle impossible (la durée de la vidéo) : {raison(x)}. La vidéo elle-même n’est pas en cause, "
+                  "ne refais pas le rendu pour ça : lance outils/moteur.py --reparer, puis relance outils/verifier.py"})
+        return ecrire_resultat(d, V, 0.0, P, [])
     voulu = 'courte' if style == 'illusion' else (v.get('duree') or e.get('duree_videos'))   # une illusion fait toujours 35 à 50 s
     if style in ('decoupe', 'pixels'): voulu = (lire_json(d / 'physique.json', {}) or {}).get('palier') or voulu   # la découpe : le palier du calcul (au plus « moyenne »)
     bornes = DUREES_AVANT_317.get(voulu) if str(v.get('cree') or '') < DATE_317 and voulu in DUREES_AVANT_317 else DUREES.get(voulu)
@@ -812,7 +997,7 @@ def main():
     elif v.get('sans_voix') and style == 'sms': P.append({'gravite': 'a_regarder', 'quoi': 'vidéo à lire, sans voix : voix non contrôlée (normal) ; vérifie sur les planches que chaque bulle reste assez longtemps pour être lue'})
     elif v.get('sans_voix'): P.append({'gravite': 'a_regarder', 'quoi': 'vidéo sans voix : voix non contrôlée ; vérifie sur les planches que chaque texte reste assez longtemps pour être lu'})
     elif not (d / 'mots.json').exists(): P.append({'gravite': 'a_corriger', 'quoi': 'la voix n’a pas été préparée (mots.json manquant) : lance outils/prepare.py'})
-    else: verifier_voix(d, P)
+    else: essayer(P, 'la voix', verifier_voix, d, P)
     try:
         mj = json.loads(comptes.lire_texte(d / 'mots.json')) if (d / 'mots.json').exists() else []
         if mj and mj[0]['s'] > 0.5: P.append({'gravite': 'a_corriger', 'quoi': f"la voix commence à {mmss(mj[0]['s'])} : elle doit partir dès la première image", 'moment': '0 s'})
@@ -823,28 +1008,33 @@ def main():
             P.append({'gravite': 'a_regarder', 'quoi': 'écriture : ' + p['quoi']})
     except SystemExit: pass
     except Exception as x: P.append({'gravite': 'a_regarder', 'quoi': f'écriture : relecture automatique impossible ({x})'})
-    pauses = verifier_pauses(d, style, P)
-    calmes = pauses + fin_tenue(v, d, style, duree)
+    pauses = essayer(P, 'les pauses', verifier_pauses, d, style, P, defaut=[]) or []
+    calmes = pauses + (essayer(P, 'la fin', fin_tenue, v, d, style, duree, defaut=[]) or [])
     # une vidéo à lire (SMS) ou calculée garde son temps de lecture : image figée seulement au-delà de 6 s
-    verifier_image(V, P, sombre=(style == 'illusion'), premiere_sombre=(style in PREMIERE_SOMBRE), figee=6 if (style in RYTHME_SANS or v.get('sans_voix')) else FIGEE_MAX, pauses=calmes)
-    if not v.get('sans_voix'): verifier_rythme(V, style, lire_json(d / 'config.json', {}) or {}, calmes, P)
-    verifier_debut(V, d, v, style, P)
-    verifier_son(V, pauses, P)
-    verifier_textes(v, P, duree)
-    verifier_serie(v, d, P)
+    essayer(P, 'l’image', verifier_image, V, P, sombre=(style == 'illusion'), premiere_sombre=(style in PREMIERE_SOMBRE), figee=6 if (style in RYTHME_SANS or v.get('sans_voix')) else FIGEE_MAX, pauses=calmes)
+    if not v.get('sans_voix'): essayer(P, 'le rythme de l’image', verifier_rythme, V, style, lire_json(d / 'config.json', {}) or {}, calmes, P)
+    essayer(P, 'le début', verifier_debut, V, d, v, style, P)
+    essayer(P, 'le son', verifier_son, V, pauses, P)
+    essayer(P, 'les textes de publication', verifier_textes, v, P, duree)
+    essayer(P, 'la série', verifier_serie, v, d, P)
     if style in ('quiz', 'vraifaux') and (d / 'plans.tsx').exists() and 'IntroQuiz' not in comptes.lire_texte(d / 'plans.tsx'):
         P.append({'gravite': 'a_corriger', 'quoi': "pas d'ouverture « Tu fais N/N ? » (IntroQuiz) au début du quiz"})
-    verifier_style(c, v, d, style, P)
-    verifier_bruitages(d, style, P)
-    verifier_sujet(v, d, P)
-    P.extend(relances.controler(v, d, duree, apres=True))   # 3.17 : jamais plus de 12 s sans relance (outils/relances.py)
-    verifier_fin(v, d, style, duree, P)
-    pl = planches(V, d, duree)
-    r = {'date': time.strftime('%Y-%m-%d %H:%M'), 'fichier_mtime': os.stat(V).st_mtime, 'duree': round(duree, 1),
-         'ok': not any(p['gravite'] in ('bloquant', 'a_corriger') for p in P), 'problemes': P, 'planches': pl}
-    (d / 'verification.json').write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding='utf-8')
-    print(('✅ Aucun problème trouvé' if r['ok'] else '⚠️ Problèmes trouvés') + f' — {mmss(duree)}, {len(pl)} planche(s)')
-    for p in P: print(f"  [{p['gravite']}] {p.get('moment', '')} {p['quoi']}")
+    essayer(P, 'le style', verifier_style, c, v, d, style, P)
+    essayer(P, 'les bruitages', verifier_bruitages, d, style, P)
+    essayer(P, 'le sujet', verifier_sujet, v, d, P)
+    P.extend(essayer(P, 'les relances', relances.controler, v, d, duree, apres=True, defaut=[]) or [])   # 3.17 : jamais plus de 12 s sans relance (outils/relances.py)
+    essayer(P, 'la fin', verifier_fin, v, d, style, duree, P)
+    # 3.29 : les planches viennent en dernier et ne font plus rien perdre : si elles échouent, tout ce qui précède est écrit
+    # quand même, avec ce problème en plus (le relecteur ne valide jamais une vidéo qu'il n'a pas pu regarder)
+    try: pl = planches(V, d, duree, P)
+    except Exception as x:
+        pl = []
+        for f in (d / 'controle').glob('planche-*.jpg'):   # jamais les planches d'un ancien montage à la place de celles-ci
+            try: f.unlink()
+            except OSError: pass
+        P.append({'gravite': 'a_corriger', 'quoi': f"planches : les images de contrôle n’ont pas pu être préparées ({raison(x) if not isinstance(x, RuntimeError) else str(x).strip()[:200]}) : "
+                  "la vidéo elle-même n’est pas en cause, ne refais pas le rendu pour ça ; relance outils/verifier.py, et si ça recommence, outils/moteur.py --reparer"})
+    ecrire_resultat(d, V, duree, P, pl)
 
 if __name__ == '__main__':
     import temps   # 3.21 : le temps de cette étape est noté (outils/temps.py)

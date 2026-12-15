@@ -21,6 +21,16 @@ const JOUR = 864e5;
 export const CONDITIONS = '2026-12-01', CONDITIONS_PREMIERE = '2026-12-01';
 const conditionsAcceptees = (L) => (L?.conditions?.version || (L?.licence ? CONDITIONS_PREMIERE : null));
 const HORS_LIGNE = 'Clap n’arrive pas à joindre le service de licence : vérifie ta connexion à Internet.';
+// 3.29 : un ordinateur qui refuse le certificat du service (antivirus ou réseau d'entreprise qui inspecte les connexions, date de
+// l'ordinateur fausse) lisait « vérifie ta connexion à Internet » alors qu'Internet marchait : la raison est dite, et notée au journal
+const CERTIFICAT = 'Cet ordinateur refuse la connexion sécurisée vers le service de licence de Clap (certificat refusé) : ce n’est pas ta connexion à Internet. Vérifie que la date et l’heure de l’ordinateur sont justes, puis réessaie ; si un antivirus ou le réseau de ton travail surveille les connexions, écris-nous à shortsclap@gmail.com.';
+const CODES_CERTIFICAT = /CERT|SELF_SIGNED|UNABLE_TO_VERIFY|UNABLE_TO_GET_(ISSUER|CRL)|ERR_TLS|ERR_SSL/;
+/** pourquoi un appel n'a pas abouti : {genre: 'certificat' | 'reseau', code} ; le code (ENOTFOUND, CERT_HAS_EXPIRED,
+ *  TimeoutError…) va au journal du support, jamais au client */
+export function raisonEchec(e) {
+	const c = e?.cause, code = String(c?.code || c?.errors?.[0]?.code || c?.cause?.code || e?.code || c?.name || e?.name || 'inconnue').replace(/[^\w.-]/g, '').slice(0, 60);
+	return {genre: CODES_CERTIFICAT.test(code) ? 'certificat' : 'reseau', code};
+}
 const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || '').trim());
 const numero = (c) => { const m = String(c || '').match(/\d{3,12}/); return m ? m[0] : null; };
 
@@ -48,14 +58,18 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 		} catch {}
 		return idMachine;
 	};
-	const empreinte = () => { const m = machine(); return m ? crypto.createHash('sha256').update(['clap-2', os.platform(), utilisateur(), m.toLowerCase()].join('|')).digest('hex').slice(0, 24) : ancienne(); };
+	const empreinteDe = (m) => (m ? crypto.createHash('sha256').update(['clap-2', os.platform(), utilisateur(), m.toLowerCase()].join('|')).digest('hex').slice(0, 24) : ancienne());
+	const empreinte = () => empreinteDe(machine());
 	// l'identifiant de cet ordinateur auprès du service des licences : celui envoyé à l'activation (une ancienne activation garde
 	// son ancienne empreinte, pour ne pas prendre une seconde place)
 	const idService = (L) => L?.ordinateur || L?.empreinte;
 	/** une activation d'avant 2.94 passe à l'empreinte fixe : sans Internet si l'ancienne empreinte est encore la même (on rouvre
 	 * ses secrets et on les rescelle), sinon à la vérification suivante avec Internet (le service les redonne) */
 	function migrer(L) {
-		if (!L?.licence || L.v2 || L.empreinte === empreinte()) return L;
+		// 3.29 : une activation faite (avant 3.29) pendant que l'identifiant fixe ne se lisait pas porte « v2 » avec l'ancienne
+		// empreinte : elle restait « copié depuis un autre ordinateur » pour toujours. Elle passe ici aussi : une vraie empreinte
+		// fixe n'est jamais égale à l'ancienne empreinte de cet ordinateur, donc rien d'autre ne change.
+		if (!L?.licence || L.empreinte === empreinte()) return L;
 		if (L.empreinte !== ancienne()) return L;
 		const s = L.sceau ? desceller1(L.sceau, L.empreinte) : null; if (L.sceau && !s) return L;
 		const M = {};
@@ -66,20 +80,31 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 	}
 	// l'offre d'un secret reçu du service : par son empreinte, rangée dans licence-config.json
 	const offreDe = (s) => { if (!s) return null; const e = empreinteOffre(s), O = CONFIG?.offres || {}; return O.pilote === e ? 'pilote' : O.createur === e ? 'createur' : null; };
-	const sceau = (s) => sceller1(s, empreinte());
 	async function service(action, corps) {
 		const r = await fetch(`${API}/${action}`, {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'}, body: JSON.stringify(corps), signal: AbortSignal.timeout(20000)});
 		return {r, j: await r.json().catch(() => ({}))};
 	}
+	// la dernière vérification qui n'a pas abouti, gardée en mémoire : {genre: 'certificat' | 'reseau' | 'service', code}
+	let dernierEchec = null;
+	/** note au journal pourquoi le service n'a pas répondu (l'action et le code seulement : jamais l'adresse e-mail, la commande
+	 *  ni la licence) et rend la phrase pour le client */
+	let dernierJournal = {cle: '', t: 0};
+	function echecAppel(action, e) {
+		const x = raisonEchec(e), cle = `${action} ${x.genre} ${x.code}`;
+		// une ligne par raison et par heure : sans Internet, la vérification revient souvent (toutes les 20 s après un achat)
+		if (cle !== dernierJournal.cle || Date.now() - dernierJournal.t > 3600e3) { dernierJournal = {cle, t: Date.now()}; try { journal('licence : service injoignable', action, x.genre, x.code); } catch {} }
+		return {...x, erreur: x.genre === 'certificat' ? CERTIFICAT : HORS_LIGNE};
+	}
 	const lireL = () => migrer(json(F, null));
 	const nomOrdi = () => `${os.hostname()} (${os.platform() === 'win32' ? 'Windows' : os.platform() === 'darwin' ? 'Mac' : 'Linux'})`.slice(0, 60);
 	/** range la réponse du service : l'offre, son secret scellé, les nouveautés achetées (chacune avec son secret scellé) */
-	function ranger(L, j) {
+	function ranger(L, j, ici = empreinte()) {
 		const offre = offreDe(j.secret);
 		if (!offre) return false;
-		L.offre = offre; L.sceau = sceau(j.secret); L.email = j.email || L.email; L.nom = j.nom || L.nom || null;
+		// « ici » : l'empreinte lue une seule fois par celui qui appelle (les secrets sont scellés à celle qui est rangée)
+		L.offre = offre; L.sceau = sceller1(j.secret, ici); L.email = j.email || L.email; L.nom = j.nom || L.nom || null;
 		const M = {};
-		for (const [id, s] of Object.entries(j.nouveautes || {})) if (/^[a-z0-9-]{2,40}$/.test(id) && s) M[id] = {sceau: sceau(s)};
+		for (const [id, s] of Object.entries(j.nouveautes || {})) if (/^[a-z0-9-]{2,40}$/.test(id) && s) M[id] = {sceau: sceller1(s, ici)};
 		L.modules = M; L.verifiee_le = new Date().toISOString(); L.revoquee = false; delete L.message;
 		return true;
 	}
@@ -101,7 +126,14 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 		const qui = {email: L.email || null, nom: L.nom || null, offre: L.offre, paquet, commande: L.licence, conditions_version: CONDITIONS, conditions_le: L.conditions?.date || null, ...achat};
 		if (L.empreinte !== empreinte()) return {requise: true, etat: 'autre_ordinateur', ...qui, message: 'Ce Clap a été copié depuis un autre ordinateur : active-le ici avec ton adresse e-mail et ton numéro de commande.'};
 		if (L.revoquee) return {requise: true, etat: 'refusee', ...qui, message: L.message || 'Cette licence n’est plus valable.'};
-		if (Date.now() - new Date(L.verifiee_le).getTime() > 21 * JOUR) return {requise: true, etat: 'a_verifier', ...qui, message: 'Clap n’a pas pu vérifier ta licence depuis 3 semaines : connecte l’ordinateur à Internet, puis clique « Vérifier ».'};
+		if (Date.now() - new Date(L.verifiee_le).getTime() > 21 * JOUR) {
+			// 3.29 : la phrase dit la vraie raison quand ce n'est pas Internet (avant : toujours « connecte l'ordinateur à Internet »)
+			const g = dernierEchec?.genre;
+			const message = g === 'service' ? 'Clap n’a pas pu vérifier ta licence depuis 3 semaines : le service de licence de Clap ne répond pas comme il faut (ce n’est pas ta connexion à Internet). Clique « Vérifier maintenant » dans un moment ; si ça continue, écris-nous à shortsclap@gmail.com.'
+				: g === 'certificat' ? 'Clap n’a pas pu vérifier ta licence depuis 3 semaines : cet ordinateur refuse la connexion sécurisée vers le service de licence (certificat refusé). Vérifie que la date et l’heure de l’ordinateur sont justes, puis clique « Vérifier maintenant » ; si ça continue, écris-nous à shortsclap@gmail.com.'
+				: 'Clap n’a pas pu vérifier ta licence depuis 3 semaines : connecte l’ordinateur à Internet, puis clique « Vérifier maintenant ».';
+			return {requise: true, etat: 'a_verifier', ...qui, message, raison: g || 'reseau'};
+		}
 		if (conditionsAcceptees(L) !== CONDITIONS) return {requise: true, etat: 'conditions', ...qui, message: 'Les conditions de vente et d’utilisation de Clap ont changé : lis-les, puis accepte-les pour continuer.'};
 		return {requise: true, etat: 'ok', ...qui};
 	}
@@ -119,12 +151,18 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 		if (accord !== CONDITIONS) return {erreur: 'Coche la case pour accepter les conditions de vente et d’utilisation.'};
 		if (!emailOk(email)) return {erreur: 'Écris l’adresse e-mail utilisée pour l’achat.'};
 		if (!numero(commande)) return {erreur: 'Écris ton numéro de commande : il est dans l’e-mail de commande (par exemple #1001).'};
+		// 3.29 : l'empreinte est lue une seule fois (avant, trois fois : si l'identifiant fixe de l'ordinateur se lisait entre deux,
+		// celle rangée n'était plus celle envoyée au service). Et l'activation relit tout de suite un identifiant qui n'avait pas pu
+		// se lire. S'il ne se lit toujours pas, l'activation n'est pas marquée « v2 » : elle passera à l'empreinte fixe dès qu'elle
+		// se lira (migrer), au lieu de rester « copié depuis un autre ordinateur » et de coûter une deuxième place.
+		if (!idMachine) essaiMachine = 0;
+		const m = machine(), ici = empreinteDe(m);
 		let r, j;
-		try { ({r, j} = await service('activer', {email: String(email).trim(), commande: '#' + numero(commande), ordinateur: empreinte(), nom_ordinateur: nomOrdi()})); }
-		catch { return {erreur: HORS_LIGNE}; }
+		try { ({r, j} = await service('activer', {email: String(email).trim(), commande: '#' + numero(commande), ordinateur: ici, nom_ordinateur: nomOrdi()})); }
+		catch (e) { return {erreur: echecAppel('activer', e).erreur}; }
 		if (!r.ok || !j.ok) return {erreur: j.erreur || `Le service de licence a répondu ${r.status} : réessaie dans un moment.`};
-		const L = {licence: j.licence, empreinte: empreinte(), ordinateur: empreinte(), v2: true, activee_le: new Date().toISOString(), conditions: {version: CONDITIONS, date: new Date().toISOString()}};
-		if (!ranger(L, j)) return {erreur: 'Cette commande n’est pas une commande Clap.'};
+		const L = {licence: j.licence, empreinte: ici, ordinateur: ici, v2: !!m, activee_le: new Date().toISOString(), conditions: {version: CONDITIONS, date: new Date().toISOString()}};
+		if (!ranger(L, j, ici)) return {erreur: 'Cette commande n’est pas une commande Clap.'};
 		ecrireJson(F, L); journal('licence activée', L.offre, L.email || '');
 		return {ok: true, offre: L.offre};
 	}
@@ -134,22 +172,30 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 		if (!CONFIG) return;
 		// une activation d'avant 2.94 dont l'ancienne empreinte a changé (réseau, Wi-Fi coupé) : le service la reconnaît encore par
 		// son identifiant, et redonne ses secrets, rescellés à l'empreinte fixe
-		const L = lireL(); if (!L?.licence || (L.empreinte !== empreinte() && L.v2)) return;
-		const rattrapage = L.empreinte !== empreinte();
+		const L = lireL(), m = machine(), ici = empreinteDe(m);   // 3.29 : l'empreinte lue une seule fois (voir activer)
+		if (!L?.licence || (L.empreinte !== ici && L.v2)) return;
+		const rattrapage = L.empreinte !== ici;
 		if (!force && !rattrapage && !L.revoquee && L.sceau && Date.now() - new Date(L.verifiee_le).getTime() < JOUR) return;
 		const avant = {offre: L.offre, modules: Object.keys(L.modules || {}).sort().join(',')};
+		let r, j;
+		try { ({r, j} = await service('verifier', {licence: L.licence, ordinateur: idService(L)})); }
+		catch (e) { const x = echecAppel('verifier', e); dernierEchec = {genre: x.genre, code: x.code}; return; }   // pas d'Internet : on réessaiera, Clap continue 21 jours
 		try {
-			const {r, j} = await service('verifier', {licence: L.licence, ordinateur: idService(L)});
 			if (j?.retiree) { L.revoquee = true; L.message = j.message || 'Cette licence n’est plus valable.'; }
 			else if (r.ok && j.ok) {
-				if (!ranger(L, j)) return;
-				if (rattrapage) { L.ordinateur = idService(L); L.empreinte = empreinte(); L.v2 = true; journal('licence : empreinte fixe de l’ordinateur (par le service)'); }
+				if (!ranger(L, j, ici)) return;
+				if (rattrapage) { L.ordinateur = idService(L); L.empreinte = ici; L.v2 = !!m; journal('licence : empreinte fixe de l’ordinateur (par le service)'); }
 			}
-			else return;   // le service ne répond pas comme il faut : on réessaiera plus tard
+			else {   // le service ne répond pas comme il faut : on réessaiera plus tard
+				// 3.29 : noté (une fois par code), et retenu pour dire au bout de 3 semaines que ce n'est pas la connexion du client
+				if (dernierEchec?.genre !== 'service' || dernierEchec.code !== String(r.status)) { try { journal('licence : le service a répondu', r.status); } catch {} }
+				dernierEchec = {genre: 'service', code: String(r.status)}; return;
+			}
+			dernierEchec = null;
 			ecrireJson(F, L);
 			const apres = {offre: L.offre, modules: Object.keys(L.modules || {}).sort().join(',')};
 			return {change: avant.offre !== apres.offre || avant.modules !== apres.modules, offre_avant: avant.offre, offre: apres.offre};
-		} catch {}   // pas d'Internet : on réessaiera, Clap continue 21 jours
+		} catch {}
 	}
 	/** une commande passée avec une autre adresse e-mail (une nouveauté, le passage à Pilote) : elle rejoint cette licence */
 	async function ajouterCommande(commande, email) {
@@ -157,7 +203,7 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 		if (!emailOk(email) || !numero(commande)) return {erreur: 'Écris le numéro de cette commande et l’adresse e-mail utilisée pour elle.'};
 		let r, j;
 		try { ({r, j} = await service('ajouter', {licence: L.licence, ordinateur: idService(L), commande: '#' + numero(commande), email: String(email).trim()})); }
-		catch { return {erreur: HORS_LIGNE}; }
+		catch (e) { return {erreur: echecAppel('ajouter', e).erreur}; }
 		if (!r.ok || !j.ok || !ranger(L, j)) return {erreur: j.erreur || 'Ça n’a pas marché : réessaie dans un moment.'};
 		ecrireJson(F, L); journal('commande ajoutée', numero(commande)); return {ok: true};
 	}
@@ -165,7 +211,7 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 	async function liberer() {
 		const L = lireL(); if (!CONFIG || !L?.licence) return {ok: true};
 		try { const {r} = await service('liberer', {licence: L.licence, ordinateur: idService(L)}); if (!r.ok) return {erreur: `Le service de licence a répondu ${r.status} : réessaie dans un moment.`}; }
-		catch { return {erreur: HORS_LIGNE}; }
+		catch (e) { return {erreur: echecAppel('liberer', e).erreur}; }
 		fs.rmSync(F, {force: true}); journal('licence libérée'); return {ok: true};
 	}
 
@@ -195,7 +241,8 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 		const s = desceller1(lireL()?.modules?.[id]?.sceau, empreinte()); return s ? cleOffre(s) : null;
 	}
 	/** la licence est bonne mais son secret ne s'ouvre pas sur cet ordinateur : il faut revérifier avec Internet */
-	const sceauManquant = () => !!(CONFIG && etat().etat === 'ok' && !desceller1(lireL()?.sceau, empreinte()));
+	// 3.29 : aussi quand le secret s'ouvre mais n'est pas celui d'une offre de ce paquet (les recettes restent fermées pareil)
+	const sceauManquant = () => { if (!CONFIG || etat().etat !== 'ok') return false; const s = desceller1(lireL()?.sceau, empreinte()); return !(s && offreDe(s)); };
 
 	/** pour le lien fixe du téléphone (app/partout.mjs) : l'adresse du service, la licence et cet ordinateur ; null sans licence */
 	const identite = () => { const L = lireL(); return CONFIG && API && L?.licence && L.empreinte === empreinte() ? {api: API, licence: L.licence, ordinateur: idService(L)} : null; };

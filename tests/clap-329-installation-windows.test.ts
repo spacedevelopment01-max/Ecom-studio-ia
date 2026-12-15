@@ -483,3 +483,20 @@ exit $rates`;
     expect(r.code).toBe(0);
   });
 });
+
+describe("lanceur.ps1 : une mise à jour coupée ou qui ne démarre pas ne laisse plus Clap fermé", () => {
+  const L = fs.readFileSync(path.join(__dirname, "..", "fabrique-videos", "kit", "lanceurs", "lanceur.ps1"), "utf8");
+  it("la version d'avant est remise avant de démarrer Clap, seulement quand une mise à jour est en suspens", () => {
+    const secours = L.indexOf('if (Test-Path -LiteralPath (Join-Path $secoursMaj "journal.json")) { [void](SecoursMaj "--secours") }');
+    const depart = L.indexOf("$serveur = Start-Process -FilePath $node -ArgumentList $a -WorkingDirectory $CLAP -WindowStyle Hidden -PassThru");
+    expect(secours).toBeGreaterThan(0);
+    expect(depart).toBeGreaterThan(secours);
+    expect(L).toMatch(/function SecoursMaj\(\[string\]\$mode\) \{[\s\S]{0,400}python\\Scripts\\python\.exe[\s\S]{0,300}-PassThru -Wait[\s\S]{0,120}catch \{ return 0 \}/);
+  });
+  it("le retour immédiat ne se fait que si la nouvelle version s'est arrêtée sans répondre, une seule fois, jamais sur une lenteur", () => {
+    const bloc = L.slice(L.indexOf('if ($serveur -and (Test-Path -LiteralPath (Join-Path $secoursMaj "fini")))'), L.lastIndexOf("exit 0"));
+    expect(bloc).toMatch(/if \(ClapRepond\) \{ break \}\s+if \(\$serveur\.HasExited\) \{\s+if \(-not \(ClapRepond\) -and \(SecoursMaj "--revenir"\) -eq 10\) \{ Start-Process[^\n]+\}\s+break/);
+    expect(bloc.split("--revenir").length).toBe(2);
+    expect(bloc).not.toMatch(/Stop-Process|taskkill/);
+  });
+});

@@ -7,6 +7,9 @@
 #                                (si vendeur/vente.json n'est pas rempli : paquets SANS licence, à ne pas vendre)
 #   bash emballer.sh --perso  -> dist/clap-<version>-windows.zip et dist/clap-<version>-mac.zip : complets, sans licence,
 #                                recettes EN CLAIR (pour ton propre ordinateur, jamais à vendre)
+#   bash emballer.sh --controler -> seulement les contrôles d'avant paquet (3.29 : VERSION, la note de version, les fichiers
+#                                Windows, le secret des recettes), en quelques secondes ; aucun paquet n'est fait
+# Ces contrôles passent aussi avant chaque fabrication : un paquet qui casserait chez les clients n'est jamais fabriqué.
 # Le paquet décompressé ne montre que « Installer Clap », « Lancer Clap » et « Lis-moi.txt » (ceux du système choisi), et rien
 # d'autre (vérifié ici) : tout Clap est ENFERMÉ dans « Installer Clap », un installeur autonome. Windows : « Installer Clap.bat »
 # = quelques lignes de commande (lanceurs/autonome/, fins de ligne CRLF, qui finissent par exit /b), le repère
@@ -20,7 +23,8 @@
 set -e
 cd "$(dirname "$0")"
 PERSO=0; [ "$1" = "--perso" ] && PERSO=1
-PERSO=$PERSO python3 - <<'PY'
+CONTROLE=0; for a in "$@"; do [ "$a" = "--controler" ] && CONTROLE=1; done
+PERSO=$PERSO CONTROLE=$CONTROLE python3 - <<'PY'
 import sys, zipfile, tarfile, io, pathlib, fnmatch, json, hashlib, os, subprocess, re, random, tempfile
 v = pathlib.Path('VERSION').read_text().strip()
 # de donnees/, seuls ces fichiers partent dans un paquet (tout le reste est à l'ordinateur où il a été fait)
@@ -60,14 +64,42 @@ def compresser_js(code, nom):
     if r.returncode != 0: raise SystemExit(f'Compression impossible de {nom} : {r.stderr.decode()[:300]}')
     return r.stdout.decode()
 
+def lire(p):
+    """un fichier du kit tel qu'il part dans un paquet. 3.29 : un .bat a toujours des fins de ligne CRLF, quel que soit le
+    réglage de git sur l'ordinateur qui fait les paquets (en LF, cmd.exe lit les lignes de travers : « goto » ne trouve plus
+    ses étiquettes, et « Lancer Clap » ne lance rien). Avant, seul « Installer Clap.bat » était remis en CRLF."""
+    b = pathlib.Path(p).read_bytes()
+    return b.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n') if str(p).lower().endswith(('.bat', '.cmd')) else b
+
+def controler_avant(perso):
+    """3.29 : ce qui ferait un paquet inutilisable chez les clients arrête tout AVANT le premier paquet, avec la raison"""
+    if not re.fullmatch(r'\d+(\.\d+)+', v):
+        raise SystemExit(f'ARRÊT : le fichier VERSION contient « {v[:40]} », qui n’est pas un numéro de version (ex. 3.29). Aucun paquet n’a été fait.')
+    # Windows PowerShell 5.1 lit un .ps1 sans marque d'encodage (BOM) dans l'encodage de l'ordinateur : les accents et les
+    # apostrophes typographiques cassent le script (« Installer Clap » et « Lancer Clap » ne marchent plus)
+    for p in sorted(pathlib.Path('.').rglob('*.ps1')):
+        r = p.as_posix()
+        if r.startswith(('dist/', 'systeme/', 'donnees/', 'vendeur/', 'moteur/node_modules')): continue
+        b = p.read_bytes()
+        if any(x > 127 for x in b) and not b.startswith(b'\xef\xbb\xbf'):
+            raise SystemExit(f'ARRÊT : {r} contient des accents mais n’a plus sa marque d’encodage (BOM UTF-8) : Windows le lirait de travers. Enregistre-le en « UTF-8 avec BOM », puis relance. Aucun paquet n’a été fait.')
+    if perso: return
+    # la note de version que les clients lisent sous « Mettre à jour » : la dernière de vendeur/notes.txt, qui doit être celle
+    # de CETTE version (sinon ils liraient la note d'une autre version, ou une version publiée sans sa note)
+    N = pathlib.Path('vendeur/notes.txt')
+    if N.exists():
+        derniere = N.read_text(encoding='utf-8').strip().split('\n\n')[-1]
+        if not re.match(re.escape(v) + r' [—–-] \S', derniere):
+            raise SystemExit(f'ARRÊT : la dernière note de vendeur/notes.txt commence par « {derniere[:24]} » : elle doit commencer par « {v} — » (la version du fichier VERSION). Ajoute la note de la {v} à la fin de vendeur/notes.txt, ou corrige VERSION. Aucun paquet n’a été fait.')
+
 def contenu(p, compresser):
     r = p.as_posix()
-    if not compresser: return p.read_bytes()
+    if not compresser: return lire(p)
     if (r.startswith('app/') and r.endswith('.mjs')) or (r.startswith('modules/') and r.endswith(('.mjs', '.js'))): return compresser_js(p.read_text(encoding='utf-8'), r).encode()
     if r == 'app/page.html':
         t = p.read_text(encoding='utf-8')
         return re.sub(r'<script>([\s\S]*?)</script>', lambda m: '<script>' + compresser_js(m.group(1), r) + '</script>', t).encode()
-    return p.read_bytes()
+    return lire(p)
 
 def ecrire(f, nom, donnees, executable=False, cache=False):
     """une entrée du zip, avec ses droits (les .command et .sh doivent rester exécutables sur Mac)"""
@@ -175,7 +207,7 @@ def paquet_os(nom_zip, systeme, fichiers, compresser, extras):
     if sortir_archive(INSTALLEUR[systeme], inst) != archive: raise SystemExit(f'ARRÊT : l’archive sortie de « {INSTALLEUR[systeme]} » n’est pas l’originale.')
     with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as f:
         for n in OS_FICHIERS[systeme]:
-            b = inst if n == INSTALLEUR[systeme] else (pathlib.Path('lanceurs') / systeme / n).read_bytes()
+            b = inst if n == INSTALLEUR[systeme] else lire(pathlib.Path('lanceurs') / systeme / n)
             ecrire(f, f'Clap/{n}', b, executable=n.endswith('.command'))
     # le contrôle : le zip décompressé (vraiment) montre exactement ces 3 éléments, et l'installeur rend l'archive d'origine
     with tempfile.TemporaryDirectory() as d:
@@ -198,7 +230,7 @@ def paquet_maj(nom_zip, fichiers, extras):
     z = pathlib.Path('dist') / nom_zip; liste = []
     with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as f:
         for s, ext in (('windows', 'bat'), ('mac', 'command')):
-            lancer = (pathlib.Path('lanceurs') / s / f'Lancer Clap.{ext}').read_bytes()
+            lancer = lire(pathlib.Path('lanceurs') / s / f'Lancer Clap.{ext}')
             for n in (f'Lancer Clap.{ext}', f'Installer Clap.{ext}'): ecrire(f, f'clap/{n}', lancer, executable=ext == 'command')
         for p in fichiers:
             r = p.as_posix(); ecrire(f, f'clap/{r}', contenu(p, True), executable=r.endswith(('.sh', '.command'))); liste.append(r)
@@ -207,6 +239,9 @@ def paquet_maj(nom_zip, fichiers, extras):
     print(f'Mise à jour prête : {z} ({z.stat().st_size // 1024} Ko)')
     return z
 
+perso, controle = os.environ.get('PERSO', '') == '1', os.environ.get('CONTROLE', '') == '1'
+controler_avant(perso)
+if controle and perso: print(f'Contrôles passés pour la copie personnelle {v} : aucun paquet n’a été fait (--controler).'); raise SystemExit
 pathlib.Path('dist').mkdir(exist_ok=True)
 if os.environ.get('PERSO') == '1':
     # le lien fixe du téléphone pour la copie du vendeur : sa clé de propriétaire (app/proprio.json, seulement ici)
@@ -236,11 +271,17 @@ if vente:
     # le secret de chaque offre (vendeur/secret.py) chiffre ses recettes ; licence-config.json n'en garde que l'EMPREINTE :
     # le service des licences ne donne le secret qu'à une licence active
     sys.path.insert(0, 'vendeur'); import secret as S
-    M = S.maitre()[0]
+    M, ou_secret = S.maitre()
     if not M: raise SystemExit('Secret maître introuvable : python3 vendeur/secret.py --creer (voir vendeur/LISEZMOI.md).')
     SECRET = {o: S.secret('offre:' + o, M) for o in ('createur', 'pilote')}
     base = {k: vente[k] for k in ('service', 'boutique', 'url_achat', 'variantes', 'maj') if vente.get(k)}
     base['offres'] = {o: empreinte(s) for o, s in SECRET.items()}
+    # 3.29 : un secret maître ancien sur cet ordinateur (variable ou fichier oubliés) donnait des paquets parfaits en apparence,
+    # dont les recettes ne s'ouvraient chez AUCUN client après la mise à jour : comparé ici aux offres du service en ligne
+    S.controler_offres(base['offres'], ou_secret)
+if controle:
+    print(f'Contrôles passés pour la {v}' + (' (secret des recettes : celui du service en ligne)' if vente else ' (sans vente.json rempli : paquets SANS licence)') + ' : aucun paquet n’a été fait (--controler).')
+    raise SystemExit
 adresse = lambda nom: (vente.get('adresse_fichiers', '').rstrip('/') + '/' + nom) if vente else nom
 # les paquets de mise à jour et de nouveauté passent par le service (/paquet/<nom>), joignable sans chiffrement : certains
 # ordinateurs refusent le certificat du rangement public (Python de Clap avant 2.86) ; l'empreinte (sha256) de maj.json, lue par

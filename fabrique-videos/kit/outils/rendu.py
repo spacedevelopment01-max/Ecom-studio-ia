@@ -16,7 +16,7 @@ moteur/src/courante/style/ : plans.tsx les importe avec  import {Mascotte} from 
 Musique : config.json "musique": {"fichier": "musiques/mystere.wav"} (musiques du kit, moteur/public/musiques/)
 ou {"fichier": "perso/<nom>"} (musiques déposées par l'utilisateur dans donnees/musiques/).
 """
-import json, os, shutil, subprocess, sys, pathlib, tempfile
+import json, os, re, shutil, subprocess, sys, pathlib, tempfile
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 M = RACINE / 'moteur'
 sys.path.insert(0, str(RACINE / 'outils'))
@@ -277,7 +277,9 @@ def main():
     # une vidéo en 3D (nouveauté « 3d », ou les styles « La découpe satisfaisante », « Devine l'image en pixels » et
     # « Le décryptage ») : rendu logiciel, qui marche sur tous les ordinateurs, même sans carte graphique
     pt = (D / 'plans.tsx').read_text(encoding='utf-8')
-    trois_d = "modules/3d'" in pt or "formats/decoupe'" in pt or "formats/pixels'" in pt or "formats/decryptage'" in pt
+    # 3.29 : entre guillemets simples ou doubles (avant, seuls les simples comptaient : un import écrit avec des doubles était
+    # rendu sans le rendu logiciel, et la 3D sortait noire ou plantait sur un ordinateur sans carte graphique)
+    trois_d = bool(re.search(r"""(modules/3d|formats/(decoupe|pixels|decryptage))['"]""", pt))
     rythme = [f'--concurrency={systeme.concurrence(3)}', '--gl=swangle'] if trois_d else [f'--concurrency={systeme.concurrence(4)}']
     if '--sans-musique' in sys.argv:
         V = D / 'video.mp4'
@@ -331,7 +333,7 @@ def main():
     # 3.17 (essai « mary-celeste ») : la couverture est l'image de la vidéo SANS les sous-titres (un bout de phrase collé
     # dessus ne donne pas envie de cliquer) ; si ce rendu échoue, on garde l'image prise dans la vidéo
     tc = float(cfg.get('couverture', 1.0))
-    try: run(*rem, 'still', 'src/index.ts', 'Video', D / 'couverture.jpg', f'--frame={min(round(tc * 30), max(0, round(d * 30) - 1))}', '--props={"couverture":true}', *nav, '--image-format=jpeg', '--jpeg-quality=92', '--log=error', cwd=M)
+    try: run(*rem, 'still', 'src/index.ts', 'Video', D / 'couverture.jpg', f'--frame={min(round(tc * 30), max(0, round(d * 30) - 1))}', '--props={"couverture":true}', *nav, *rythme[1:], '--image-format=jpeg', '--jpeg-quality=92', '--log=error', cwd=M)   # 3.29 : *rythme[1:] = le rendu logiciel d'une vidéo en 3D, pour la couverture aussi
     except Exception: run(ffmpeg, '-v', 'error', '-y', '-ss', str(tc), '-i', V, '-frames:v', '1', '-q:v', '2', D / 'couverture.jpg')
     print(f'Vidéo : {V} ({d:.1f} s) — planche : {D / "controle.jpg"} — couverture : {D / "couverture.jpg"}')
 

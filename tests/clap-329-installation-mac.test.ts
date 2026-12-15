@@ -773,3 +773,58 @@ print(json.dumps(r))
     expect(lire("outils/moteur.py")).toContain("'--only-binary', ':all:'");
   });
 });
+
+describe("ouvrir Clap (lanceur.sh) après une mise à jour coupée ou qui ne démarre pas", () => {
+  /** un faux outils/mise_a_jour.py : note ce qu'on lui demande, répond le code voulu, et peut « remettre » un Clap qui démarre */
+  const fauxMaj = (m: Monde, codes: Record<string, number>, remet = false) => ecrire(path.join(m.clap, "outils", "mise_a_jour.py"), `import os, sys
+monde = os.environ['MONDE']
+open(os.path.join(monde, 'ordre.log'), 'a').write('maj ' + ' '.join(sys.argv[1:]) + '\\n')
+if '--revenir' in sys.argv and ${remet ? "True" : "False"}: open(os.path.join(monde, 'serveur-demarre'), 'w').close()
+sys.exit(${JSON.stringify(codes)}.get(sys.argv[1], 0))
+`);
+  it("sans mise à jour en suspens, rien n'est lancé avant Clap", async () => {
+    const m = monde();
+    dejaInstalle(m, { port: await portLibre(), outils: true });
+    fauxMaj(m, {});
+    ecrire(path.join(m.d, "serveur-demarre"), "");
+    expect(lancer(m, ["--cache"]).code).toBe(0);
+    expect(lu(path.join(m.d, "ordre.log"))).toBe("serveur\n");
+  }, DUREE);
+  it("une copie coupée en route : la version d'avant est remise AVANT de démarrer, et Clap démarre quoi qu'il réponde", async () => {
+    for (const code of [10, 0, 1]) {
+      const m = monde();
+      dejaInstalle(m, { port: await portLibre(), outils: true });
+      fauxMaj(m, { "--secours": code });
+      ecrire(path.join(m.clap, "donnees", "maj-secours", "journal.json"), "{}");
+      ecrire(path.join(m.d, "serveur-demarre"), "");
+      expect(lancer(m, ["--cache"]).code, String(code)).toBe(0);
+      expect(lu(path.join(m.d, "ordre.log")), String(code)).toBe("maj --secours\nserveur\n");
+      expect(lu(path.join(m.clap, "donnees", "comptes", "ma-chaine", "etat.json"))).toBe('{"a": "moi"}\n');
+    }
+  }, DUREE);
+  it("la nouvelle version s'arrête dès son premier démarrage : retour immédiat à la version d'avant, et Clap redémarre une seule fois", async () => {
+    const m = monde();
+    dejaInstalle(m, { port: await portLibre(), outils: true });
+    fauxMaj(m, { "--revenir": 10 }, true);
+    for (const f of ["journal.json", "fini"]) ecrire(path.join(m.clap, "donnees", "maj-secours", f), "{}");
+    const r = lancer(m, ["--cache"]);
+    expect(r.code).toBe(0);
+    expect(lu(path.join(m.d, "ordre.log"))).toBe("maj --secours\nserveur\nmaj --revenir\nserveur\n");
+    expect(lu(path.join(m.d, "osascript.log"))).not.toContain("n'a pas réussi à démarrer");
+  }, DUREE);
+  it("si le retour n'a rien remis (ou sans mise à jour finie), Clap ne redémarre pas en boucle : l'échec est dit, une fois", async () => {
+    const m = monde();
+    dejaInstalle(m, { port: await portLibre(), outils: true });
+    fauxMaj(m, { "--revenir": 0 });
+    for (const f of ["journal.json", "fini"]) ecrire(path.join(m.clap, "donnees", "maj-secours", f), "{}");
+    expect(lancer(m, ["--cache"]).code).toBe(1);
+    expect(lu(path.join(m.d, "ordre.log"))).toBe("maj --secours\nserveur\nmaj --revenir\nquestion\n");   // « question » = la petite fenêtre qui le dit
+    expect(lu(path.join(m.d, "osascript.log"))).toContain("Clap n'a pas réussi à démarrer.");
+    // une panne sans mise à jour en suspens ne touche à rien
+    const n = monde();
+    dejaInstalle(n, { port: await portLibre(), outils: true });
+    fauxMaj(n, { "--revenir": 10 }, true);
+    expect(lancer(n, ["--cache"]).code).toBe(1);
+    expect(lu(path.join(n.d, "ordre.log"))).toBe("serveur\nquestion\n");
+  }, DUREE);
+});

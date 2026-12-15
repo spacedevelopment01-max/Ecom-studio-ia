@@ -423,9 +423,13 @@ def _suivre_place(go, de, a):
     échouer l'installation. Rend la fonction qui l'arrête (et attend qu'il ait fini d'écrire)."""
     import threading
     fini = threading.Event()
+    # la place de départ se mesure ici, avant de lancer le fil : mesurée dans le fil, elle pouvait l'être après les premiers
+    # mégaoctets arrivés (l'avancement partait alors en retard)
+    try: d = _dossier_existant(_cache_uv()); libre0 = shutil.disk_usage(str(d)).free
+    except Exception: return lambda: None
     def suivre():
         try:
-            d = _dossier_existant(_cache_uv()); libre0 = shutil.disk_usage(str(d)).free; dernier = de
+            dernier = de
             while not fini.wait(PAS_SUIVI):
                 x = (libre0 - shutil.disk_usage(str(d)).free) / (go * 2**30)
                 p = int(de + (a - de) * max(0.0, min(0.99, x)))

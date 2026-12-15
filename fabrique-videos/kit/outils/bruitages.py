@@ -76,6 +76,23 @@ def force(y, sr=22050):
     db = 20 * np.log10(e); actif = db[db > db.max() - 20]
     return float(20 * np.log10(np.sqrt((10 ** (actif / 10)).mean())))
 
+def lire_mono(f, secondes=None):
+    """le son (ses « secondes » premières secondes) en mono à 22 050 Hz, pour le mesurer. 3.29 : par le FFmpeg de Clap, et dans
+    un fichier temporaire refermé avant de s'en servir : sous Windows, resté ouvert, il ne pouvait pas être effacé, la mesure
+    échouait sans rien dire (chaque son gardait le réglage du catalogue, son attaque valait 0) et le fichier restait sur le disque."""
+    import numpy as np, os, tempfile, wave
+    try:
+        import systeme; ff = systeme.ffmpeg()
+    except Exception: ff = 'ffmpeg'
+    fd, nom = tempfile.mkstemp(suffix='.wav'); os.close(fd); tmp = pathlib.Path(nom)
+    try:
+        subprocess.run([ff, '-v', 'error', '-y', '-i', str(f), *(['-t', str(secondes)] if secondes else []), '-ac', '1', '-ar', '22050',
+                        '-c:a', 'pcm_s16le', str(tmp)], check=True, capture_output=True)
+        with wave.open(str(tmp)) as w: return np.frombuffer(w.readframes(w.getnframes()), np.int16) / 32768.0
+    finally:
+        try: tmp.unlink()
+        except OSError: pass   # tenu un instant par un antivirus : la mesure, elle, est faite
+
 _ATTAQUE = {}
 def attaque(fichier):
     """le temps (secondes, 0,3 au plus) entre le début du fichier et le moment où son bruit arrive vraiment (le premier
@@ -84,13 +101,8 @@ def attaque(fichier):
     if fichier in _ATTAQUE: return _ATTAQUE[fichier]
     a = 0.0
     try:
-        import numpy as np, tempfile, wave
-        tmp = pathlib.Path(tempfile.mkstemp(suffix='.wav')[1])
-        try:
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(BANQUE.parent / fichier), '-t', '3', '-ac', '1', '-ar', '22050',
-                            '-c:a', 'pcm_s16le', str(tmp)], check=True, capture_output=True)
-            with wave.open(str(tmp)) as w: y = np.frombuffer(w.readframes(w.getnframes()), np.int16) / 32768.0
-        finally: tmp.unlink(missing_ok=True)
+        import numpy as np
+        y = lire_mono(BANQUE.parent / fichier, 3)
         h = 220
         e = np.sqrt((y[:len(y) // h * h].reshape(-1, h) ** 2).mean(1)) if len(y) >= h else np.array([0.0])
         if e.max() > 0: a = min(0.3, float(np.argmax(e >= 0.3 * e.max())) * h / 22050)
@@ -110,13 +122,8 @@ def egal_joue(fichier, du=None):
     if cle in _FORCE: return _FORCE[cle]
     k = None
     try:
-        import numpy as np, tempfile, wave
-        f = BANQUE.parent / fichier; tmp = pathlib.Path(tempfile.mkstemp(suffix='.wav')[1])
-        try:
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(f), *(['-t', str(du)] if du else []), '-ac', '1', '-ar', '22050',
-                            '-c:a', 'pcm_s16le', str(tmp)], check=True, capture_output=True)
-            with wave.open(str(tmp)) as w: y = np.frombuffer(w.readframes(w.getnframes()), np.int16) / 32768.0
-        finally: tmp.unlink(missing_ok=True)
+        import numpy as np
+        y = lire_mono(BANQUE.parent / fichier, du)
         k = 10 ** ((CIBLE - force(y)) / 20)
         _CRETE[cle] = float(np.abs(y).max()) if len(y) else 0.0
     except Exception:

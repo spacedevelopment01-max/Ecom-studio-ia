@@ -30,7 +30,8 @@ describe("le style « Le décryptage »", () => {
     expect(f).not.toContain("modules/3d");
     // il a de la 3D : il ne passe pas par '../formats' (index), et le montage comme l'aperçu passent en rendu logiciel
     expect(lire("moteur/src/formats/index.ts")).not.toContain("decryptage");
-    expect(lire("outils/rendu.py")).toContain(`"formats/decryptage'" in pt`);
+    // 3.29 : la même règle, écrite pour les guillemets simples comme doubles
+    expect(lire("outils/rendu.py")).toMatch(/trois_d = bool\(re\.search\(r"""\(modules\/3d\|formats\/\((?:\w+\|)*decryptage(?:\|\w+)*\)\)\['"\]""", pt\)\)/);
     expect(lire("outils/apercu.py")).toContain(`"formats/decryptage'"`);
     const ex = lire("exemples/styles/decryptage.tsx");
     expect(ex).toContain("from '../formats/decryptage'");

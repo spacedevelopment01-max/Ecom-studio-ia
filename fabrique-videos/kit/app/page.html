@@ -1080,7 +1080,8 @@ function enAttenteDe() {
 function raisonAttente() {
 	const ch = E.chef || {};
 	if (ch.actif === false) return null;
-	if (E.maj?.travail?.statut === 'en_cours') return 'En attente : Clap se met à jour, je m’y mets juste après';
+	if (E.maj?.travail?.statut === 'en_cours' || ch.coupe) return 'En attente : Clap se met à jour, je m’y mets juste après';
+	if (ch.blocage) return ch.blocage === 'disque' ? 'En attente : le disque de ton ordinateur est plein, je reprends dès qu’il y a de la place' : 'En attente : un autre programme tient un fichier de Clap, je réessaie tout seul';
 	if (E.recettes === 'fermees') return 'En attente : je dois vérifier ta licence une fois avec Internet, puis je m’y mets';
 	if (E.recettes === 'absentes') return 'En attente : il me manque un fichier de Clap (regarde le message en haut de la page)';
 	if (ch.connecte === false) return ch.claude_absent ? 'En attente : il me manque un programme, je le remets tout seul, puis je m’y mets' : 'En attente : Clap n’est plus relié à ton compte Claude, je m’y mets dès qu’il l’est';
@@ -1113,7 +1114,8 @@ function attenteControle(k) {
 	const ch = E.chef || {}, m = E.moteur || {};
 	if (ch.actif === false) return 'En attente du contrôleur : il passe quand Clap est ouvert avec son icône';
 	// les mêmes portes que le chef d'orchestre, dans le même ordre : la mise à jour, la licence, les recettes
-	if (E.maj?.travail?.statut === 'en_cours') return 'En attente : Clap se met à jour, le contrôleur passe juste après';
+	if (E.maj?.travail?.statut === 'en_cours' || ch.coupe) return 'En attente : Clap se met à jour, le contrôleur passe juste après';
+	if (ch.blocage) return ch.blocage === 'disque' ? 'En attente : le disque de ton ordinateur est plein, le contrôleur reprend dès qu’il y a de la place' : 'En attente : un autre programme tient un fichier de Clap, le contrôleur réessaie tout seul';
 	if (E.recettes === 'fermees') return 'En attente : je dois vérifier ta licence une fois avec Internet, le contrôleur passe juste après';
 	if (E.recettes === 'absentes') return 'En attente : il me manque un fichier de Clap (regarde le message en haut de la page)';
 	if (ch.pause_jusqua && new Date(ch.pause_jusqua).getTime() > Date.now()) return ch.panne
@@ -1412,6 +1414,7 @@ const A = {
 	installerVoixLibre: async () => { const V = E.voix_libre || {};
 		if (!(await confirmer({titre: 'Installer la voix gratuite ?', texte: `Je télécharge environ ${String(V.taille_go || 3.2).replace('.', ',')} Go, une seule fois, puis je fais un essai. Gratuit. Tu peux continuer à utiliser Clap pendant ce temps.`, oui: 'Oui, installe-la'}))) return;
 		const j = await poster('/api/voix-libre/installer', {}); if (!j.erreur) dire('C’est parti : j’installe la voix gratuite.'); },
+	reessayerClaude: async () => { const j = await poster('/api/chef/reessayer', {}); if (!j.erreur) dire('Je réessaie tout de suite.'); },
 	// 3.29 : la carte graphique refusée à l'installation, à réessayer quand son pilote a changé (à la demande du client seulement)
 	reessayerCarte: async () => { const V = E.voix_libre || {};
 		if (!(await confirmer({titre: 'Réessayer avec ta carte graphique ?', texte: `Je télécharge environ ${String(V.taille_go || 5).replace('.', ',')} Go et je refais un essai. Pendant ce temps, la voix gratuite n’est pas disponible : tes vidéos attendent, puis repartent toutes seules. Si ta carte ne passe toujours pas, je reviens tout seul au processeur, comme maintenant. Garde ta connexion à Internet pendant ce temps. Gratuit.`, oui: 'Oui, réessaie'}))) return;
@@ -1521,7 +1524,9 @@ const A = {
 	// 3.29 : « Vérifier maintenant » dit ce qu'il fait et ce qu'il a trouvé (avant : aucun retour, on ne savait pas s'il avait cliqué)
 	licenceVerifier: async () => { messageLicence = ATTENTE_LICENCE; afficher(true);
 		let j = {}; try { const r = await fetch('/api/licence/verifier', {method: 'POST'}); j = await r.json().catch(() => ({})); } catch { j = {coupe: true}; }
-		messageLicence = j.etat === 'ok' ? '' : j.coupe ? 'Clap n’a pas répondu : réessaie dans un instant.' : j.etat === 'a_verifier' ? 'Je n’ai pas pu joindre le service des licences. Vérifie ta connexion à Internet, puis clique de nouveau.' : (j.message || '');
+		messageLicence = j.etat === 'ok' ? '' : j.coupe ? 'Clap n’a pas répondu : réessaie dans un instant.' : j.etat === 'a_verifier' ? (j.raison === 'service' ? 'Le service de licence de Clap ne répond pas comme il faut pour l’instant (ce n’est pas ta connexion à Internet). Réessaie dans un moment.'
+			: j.raison === 'certificat' ? 'Cet ordinateur refuse la connexion sécurisée vers le service de licence. Vérifie que sa date et son heure sont justes, puis clique de nouveau.'
+			: 'Je n’ai pas pu joindre le service des licences. Vérifie ta connexion à Internet, puis clique de nouveau.') : (j.message || '');
 		if (j.etat === 'ok') dire('Ta licence est vérifiée.'); await charger(); afficher(true); },
 	supprimerVideo: async (b) => { const v = E.videos?.[b.dataset.id]; if (!v) return;
 		const occupee = clapDemandesVideo(E, v.id).some((d) => d.statut === 'en_cours');   // 3.04 : le travail en cours s'arrête d'abord
@@ -1805,11 +1810,22 @@ const heureReprise = (avecA = false) => { const d = new Date(E.chef?.pause_jusqu
 	return k <= 0 ? (avecA ? 'à ' : '') + h : (k === 1 ? 'demain' : d.toLocaleDateString('fr-FR', {weekday: 'long'})) + ' à ' + h; };
 function bandeaux() {
 	let s = '';
+	// 3.29 : « Réessayer maintenant » (le client a rechargé son compte ou changé de forfait : il n'attend plus l'heure lue)
+	const reessayer = ' <button type="button" class="btn btn-ligne btn-petit" data-a="reessayerClaude">Réessayer maintenant</button>';
 	if (E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) s += E.chef.panne
-		? `<div class="message craie"><b>Claude ne répond pas pour l’instant.</b> C’est une panne passagère chez lui, ou ta connexion à Internet : tes demandes attendent, rien n’est perdu ni payé en plus, et je réessaie tout seul ${heureReprise(true)}.</div>`
+		? `<div class="message craie"><b>Claude ne répond pas pour l’instant.</b> C’est une panne passagère chez lui, ou ta connexion à Internet : tes demandes attendent, rien n’est perdu ni payé en plus, et je réessaie tout seul ${heureReprise(true)}.${reessayer}</div>`
 		: E.chef.credits_epuises
-		? `<div class="message craie"><b>Ton compte Claude n’a plus de crédit d’utilisation pour l’instant.</b> Tes demandes attendent, rien n’est perdu ni payé en plus : je réessaie tout seul ${heureReprise(true)}. Pour reprendre plus tôt, regarde ton forfait sur claude.ai (sa limite se renouvelle d’elle-même). La vérification de ton installation et l’installation de la voix gratuite, elles, marchent sans lui.</div>`
-		: `<div class="message craie"><b>Ton forfait Claude a atteint sa limite pour l’instant.</b> Je reprends tout seul ${heureReprise(true)} : tes demandes attendent, rien n’est perdu ni payé en plus.</div>`;
+		? `<div class="message craie"><b>Ton compte Claude n’a plus de crédit d’utilisation pour l’instant.</b> Tes demandes attendent, rien n’est perdu ni payé en plus : je réessaie tout seul ${heureReprise(true)}. Pour reprendre plus tôt, regarde ton forfait sur claude.ai (sa limite se renouvelle d’elle-même), puis clique « Réessayer maintenant ». La vérification de ton installation et la voix gratuite, elles, marchent sans lui.${reessayer}</div>`
+		: `<div class="message craie"><b>Ton forfait Claude a atteint sa limite pour l’instant.</b> Je reprends tout seul ${heureReprise(true)} : tes demandes attendent, rien n’est perdu ni payé en plus.${reessayer}</div>`;
+	// 3.29 : ce qui empêche Clap d'écrire sur l'ordinateur se dit (avant : la carte restait sur « Je m'y mets… », sans raison)
+	if (E.chef?.blocage) s += E.chef.blocage === 'disque'
+		? '<div class="message craie"><b>Le disque de ton ordinateur est plein.</b> Libère de la place (quelques gigaoctets) : je reprends tout seul dès que c’est fait, rien n’est perdu.</div>'
+		: '<div class="message craie"><b>Un autre programme tient un fichier de Clap.</b> C’est souvent un antivirus ou une sauvegarde qui passe : je réessaie tout seul. Si ça dure plus de quelques minutes, quitte Clap (Coulisses › Aide), puis rouvre-le.</div>';
+	// 3.29 : une mise à jour qui ne donne plus signe de vie depuis une heure : la page le dit et donne la sortie (avant, tout restait
+	// en pause derrière « Clap se met à jour », sans fin)
+	if (E.maj?.travail?.statut === 'en_cours' && E.maj.travail.figee) s += '<div class="message craie"><b>La mise à jour ne répond plus.</b> Quitte Clap, puis rouvre-le avec son icône : il se remet d’aplomb tout seul, et tes vidéos ne risquent rien. <button type="button" class="btn btn-ligne btn-petit" data-a="quitter">Quitter Clap</button></div>';
+	// 3.29 : une mise à jour qui n'a pas pu s'installer : Clap est revenu tout seul à la version d'avant, et le dit
+	if (E.maj?.retour) s += `<div class="message craie"><b>La dernière mise à jour n’a pas pu s’installer.</b> Je suis revenu tout seul à la version d’avant (${h(E.maj.retour.version || E.maj.actuelle || '')}) : rien n’est perdu, tes vidéos et tes réglages sont là. Tu peux la relancer dans <a href="#coulisses/aide">Coulisses › Aide</a>.</div>`;
 	if (E.lancee && !E.chaine?.existe && !Object.values(E.reseaux_crees || {}).some(Boolean)) s += `<div class="message">Ta chaîne n’existe pas encore sur les réseaux ? Je t’ai tout préparé : le nom, le pseudo, la présentation, et je dessine ta photo de profil et ta bannière. <a href="#coulisses/diffusion">Créer mes réseaux</a>.</div>`;
 	if (!E.cle?.enregistree && !E.voix_libre?.prete && !E.voix_gratuite) s += `<div class="message craie"><b>Il manque une voix à ta chaîne.</b> Installe la voix gratuite (un clic, rien à payer) dans <a href="#coulisses/videos">Coulisses › Tes vidéos › La voix</a>, ou colle ta clé ElevenLabs dans <a href="#coulisses/argent">Coulisses › Argent et clés</a>.</div>`;
 	if (E.maj?.disponible && !E.maj.travail) s += `<div class="message craie"><b>${E.maj.passage_pilote ? 'Clap Pilote est prêt à être installé.' : 'Une nouvelle version de Clap est prête (' + h(E.maj.derniere) + ').'}</b> <a href="#coulisses/aide">La voir</a></div>`;
