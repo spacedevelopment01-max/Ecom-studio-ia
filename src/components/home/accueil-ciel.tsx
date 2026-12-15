@@ -3,12 +3,14 @@
  * L'ACCUEIL AVEC LE CIEL (14 décembre 2026). L'ébauche que le propriétaire a aimée (« Accueil E-COM STUDIO IA »), avec le
  * moteur du ciel du Studio : la scène reste fixe, et le défilement guide la caméra d'étoile en étoile, en sept étapes, avec
  * l'emplacement d'une vidéo par étape, les repères sur le côté et « Passer la visite » ; puis « Chacune est unique. La
- * tienne aussi. », où la constellation du visiteur naît de son idée ; « Voir sans animation » ; puis les forfaits, les avis
+ * vôtre aussi. », où la constellation du visiteur naît de son idée ; « Voir sans animation » ; puis les forfaits, les avis
  * (jamais inventés), les questions, la lettre et le pied de page.
  *
  * IDENTIQUE à l'ébauche (demande du propriétaire, 14 décembre 2026 : « Je veux le même accueil que tu l'as fait envoyer à
  * codex, plus jamais tu prend se genre de décision sans mon accord ») : mêmes textes, mêmes liens, même mise en page, mêmes
  * animations. Seul le dessin du ciel est celui du moteur du Studio, avec le même comportement. Rien ne change sans son accord.
+ * Vouvoiement partout (15 décembre 2026, « oui vouvoiement partout ») : seul le tutoiement de l'ébauche est passé au vous,
+ * sans changer le sens.
  */
 import "../studio/ciel/ciel.css";
 import "./accueil-ciel.css";
@@ -34,19 +36,19 @@ export const ALLUME = [0, 1, 2, 3, 6, 7, 8, 9, 9];
 
 /** Les sept étapes du voyage (textes de l'ébauche, mot pour mot). */
 export const ETAPES_DU_VOYAGE: { titre: [string, string]; texte: [string, string]; video: [string, string] }[] = [
-  { titre: ["Elle fait connaissance", "She gets to know you"], texte: ["Tu lui racontes ton métier avec tes mots. Elle pose toutes les questions utiles, une à la fois, et retient tout.", "You tell her about your trade in your own words. She asks every useful question, one at a time, and remembers everything."], video: ["SINA fait connaissance", "SINA gets to know you"] },
-  { titre: ["Elle crée ta marque", "She creates your brand"], texte: ["Ton nom, ton logo, tes couleurs, sur une planche de marque complète. Tu choisis parmi plusieurs propositions.", "Your name, your logo, your colours, on a complete brand board. You choose among several proposals."], video: ["SINA crée une marque", "SINA creates a brand"] },
-  { titre: ["Elle trouve tes trois angles", "She finds your three angles"], texte: ["Trois types de clients à séduire, trois façons de leur parler. Elle te dit lequel elle recommande, et pourquoi.", "Three types of customers to win over, three ways to speak to them. She tells you which one she recommends, and why."], video: ["SINA trouve trois angles", "SINA finds three angles"] },
-  { titre: ["Elle monte ton site", "She builds your site"], texte: ["Un site conçu pour ta marque, jamais un modèle : tu cliques sur n'importe quel détail pour le faire changer. Tu vends des produits ? Il part sur Shopify, WooCommerce ou PrestaShop. Tu proposes un service ? Ton site reste ici, à ton propre nom de domaine, avec tes rendez-vous et tes devis : tout est déjà relié dans les étoiles.", "A site designed for your brand, never a template: click any detail to have it changed. Selling products? It goes to Shopify, WooCommerce or PrestaShop. Offering a service? Your site stays here, on your own domain name, with your appointments and your quotes: everything is already linked in the stars."], video: ["SINA monte un site", "SINA builds a site"] },
-  { titre: ["Elle prépare tes publications", "She prepares your posts"], texte: ["Chaque jour, des publications prêtes, avec de vraies images et ton logo. Tu les publies d'un geste.", "Every day, posts ready to go, with real images and your logo. You publish them in one tap."], video: ["SINA prépare des publications", "SINA prepares posts"] },
-  { titre: ["Elle prépare tes publicités", "She prepares your ads"], texte: ["Des campagnes prêtes à lancer, avec un guide pas à pas. Tu gardes la main sur ton budget.", "Campaigns ready to launch, with a step-by-step guide. You stay in control of your budget."], video: ["SINA prépare une campagne", "SINA prepares a campaign"] },
-  { titre: ["Et elle continue", "And she keeps going"], texte: ["Chaque matin, ta journée est prête : les demandes de tes clients, ta publication, ton objectif du mois. SINA reste avec toi.", "Every morning, your day is ready: your customers' requests, your post, your goal for the month. SINA stays with you."], video: ["La journée prête, chaque matin", "Your day, ready every morning"] },
+  { titre: ["Elle fait connaissance", "She gets to know you"], texte: ["Vous lui racontez votre métier avec vos mots. Elle pose toutes les questions utiles, une à la fois, et retient tout.", "You tell her about your trade in your own words. She asks every useful question, one at a time, and remembers everything."], video: ["SINA fait connaissance", "SINA gets to know you"] },
+  { titre: ["Elle crée votre marque", "She creates your brand"], texte: ["Votre nom, votre logo, vos couleurs, sur une planche de marque complète. Vous choisissez parmi plusieurs propositions.", "Your name, your logo, your colours, on a complete brand board. You choose among several proposals."], video: ["SINA crée une marque", "SINA creates a brand"] },
+  { titre: ["Elle trouve vos trois angles", "She finds your three angles"], texte: ["Trois types de clients à séduire, trois façons de leur parler. Elle vous dit lequel elle recommande, et pourquoi.", "Three types of customers to win over, three ways to speak to them. She tells you which one she recommends, and why."], video: ["SINA trouve trois angles", "SINA finds three angles"] },
+  { titre: ["Elle monte votre site", "She builds your site"], texte: ["Un site conçu pour votre marque, jamais un modèle : vous cliquez sur n'importe quel détail pour le faire changer. Vous vendez des produits ? Il part sur Shopify, WooCommerce ou PrestaShop. Vous proposez un service ? Votre site reste ici, à votre propre nom de domaine, avec vos rendez-vous et vos devis : tout est déjà relié dans les étoiles.", "A site designed for your brand, never a template: click any detail to have it changed. Selling products? It goes to Shopify, WooCommerce or PrestaShop. Offering a service? Your site stays here, on your own domain name, with your appointments and your quotes: everything is already linked in the stars."], video: ["SINA monte un site", "SINA builds a site"] },
+  { titre: ["Elle prépare vos publications", "She prepares your posts"], texte: ["Chaque jour, des publications prêtes, avec de vraies images et votre logo. Vous les publiez d'un geste.", "Every day, posts ready to go, with real images and your logo. You publish them in one tap."], video: ["SINA prépare des publications", "SINA prepares posts"] },
+  { titre: ["Elle prépare vos publicités", "She prepares your ads"], texte: ["Des campagnes prêtes à lancer, avec un guide pas à pas. Vous gardez la main sur votre budget.", "Campaigns ready to launch, with a step-by-step guide. You stay in control of your budget."], video: ["SINA prépare une campagne", "SINA prepares a campaign"] },
+  { titre: ["Et elle continue", "And she keeps going"], texte: ["Chaque matin, votre journée est prête : les demandes de vos clients, votre publication, votre objectif du mois. SINA reste avec vous.", "Every morning, your day is ready: your customers' requests, your post, your goal for the month. SINA stays with you."], video: ["La journée prête, chaque matin", "Your day, ready every morning"] },
 ];
-const REPERES: [string, string][] = [["L'ouverture", "The opening"], ["Faire connaissance", "Getting to know you"], ["La marque", "The brand"], ["Les angles", "The angles"], ["Le site", "The site"], ["Les publications", "Posts"], ["Les publicités", "Ads"], ["Et après", "What comes next"], ["La tienne", "Yours"]];
+const REPERES: [string, string][] = [["L'ouverture", "The opening"], ["Faire connaissance", "Getting to know you"], ["La marque", "The brand"], ["Les angles", "The angles"], ["Le site", "The site"], ["Les publications", "Posts"], ["Les publicités", "Ads"], ["Et après", "What comes next"], ["La vôtre", "Yours"]];
 
 /** Les forfaits de l'ébauche, mot pour mot ; les prix viennent de plans.ts, la seule source des prix. */
 export const FORFAITS_DE_L_ACCUEIL = [
-  { prix: PLANS.creer.price.month, plan: "creer", lignes: [["2 identités", "2 identities", " de marque proposées", " proposed for your brand"], ["1 publication", "1 post", " en image par jour", " with an image per day"], ["Ton site sur mesure, et SINA chaque jour", "Your made-to-measure site, and SINA every day", "", ""]] },
+  { prix: PLANS.creer.price.month, plan: "creer", lignes: [["2 identités", "2 identities", " de marque proposées", " proposed for your brand"], ["1 publication", "1 post", " en image par jour", " with an image per day"], ["Votre site sur mesure, et SINA chaque jour", "Your made-to-measure site, and SINA every day", "", ""]] },
   { prix: PLANS.vendre.price.month, plan: "vendre", lignes: [["3 identités", "3 identities", " de marque proposées", " proposed for your brand"], ["2 publications", "2 posts", " en image par jour", " with an image per day"], ["3 vidéos", "3 videos", " par mois", " per month"], ["1 campagne", "1 campaign", " de publicité préparée", " prepared for ads"]] },
   { prix: PLANS.dominer.price.month, plan: "dominer", lignes: [["4 identités", "4 identities", " de marque proposées", " proposed for your brand"], ["3 publications", "3 posts", " en image par jour", " with an image per day"], ["6 vidéos", "6 videos", " par mois", " per month"], ["2 campagnes", "2 campaigns", " de publicité préparées", " prepared for ads"]] },
 ] as const;
@@ -176,13 +178,13 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
   const basculer = () => { setFixe((f) => !f); scrollTo(0, 0); };
   const champ = (id: string, exemple: boolean) => (
     <form onSubmit={(e) => { e.preventDefault(); }}>
-      <label className="sr" htmlFor={id}>{t("Ton idée en une phrase", "Your idea in one sentence")}</label>
-      <input id={id} value={idee} onChange={(e) => setIdee(e.target.value)} placeholder={exemple ? t("Ton idée en une phrase, par exemple : je fais des bougies", "Your idea in one sentence, for example: I make candles") : t("Ton idée en une phrase", "Your idea in one sentence")} autoComplete="off" />
+      <label className="sr" htmlFor={id}>{t("Votre idée en une phrase", "Your idea in one sentence")}</label>
+      <input id={id} value={idee} onChange={(e) => setIdee(e.target.value)} placeholder={exemple ? t("Votre idée en une phrase, par exemple : je fais des bougies", "Your idea in one sentence, for example: I make candles") : t("Votre idée en une phrase", "Your idea in one sentence")} autoComplete="off" />
       <button className="b-plein b-bleu" type="submit">{t("Allumer mon projet", "Light up my project")}</button>
     </form>
   );
-  const titreOuv = <>{t("Raconte ton projet. ", "Tell your project. ")}<i>Sina</i>{t(" l'allume.", " lights it up.")}</>;
-  const texteOuv = t("Ta marque, ton site, tes publications et tes publicités, créés pour toi, puis suivis chaque jour avec toi.", "Your brand, your site, your posts and your ads, created for you, then looked after with you every day.");
+  const titreOuv = <>{t("Racontez votre projet. ", "Tell your project. ")}<i>Sina</i>{t(" l'allume.", " lights it up.")}</>;
+  const texteOuv = t("Votre marque, votre site, vos publications et vos publicités, créés pour vous, puis suivis chaque jour avec vous.", "Your brand, your site, your posts and your ads, created for you, then looked after with you every day.");
 
   return (
     <div className="ac" lang={lang}>
@@ -202,7 +204,7 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
             <div className="ciel-astres" aria-hidden="true">
               <span className="ciel-astre" data-astre="voyage" data-type="moi"><span ref={nomMoi} style={{ opacity: 0 }}>{NOM_DEMO}</span></span>
               {EXEMPLES.map((e, i) => <span key={i} className="ciel-astre" data-astre={`ex${i}`} data-type="ouvert"><span>{t(e.nom[0], e.nom[1])}</span></span>)}
-              <span className="ciel-astre" data-astre="toi" data-type="nouveau"><span>{t("Ta constellation", "Your constellation")}</span></span>
+              <span className="ciel-astre" data-astre="toi" data-type="nouveau"><span>{t("Votre constellation", "Your constellation")}</span></span>
             </div>
           </div>
           <svg className="fil" aria-hidden="true"><defs><linearGradient id="ac-fil" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="rgb(200,215,255)" stopOpacity=".75" /><stop offset="1" stopColor="rgb(124,156,255)" stopOpacity=".2" /></linearGradient></defs><line ref={fil} stroke="url(#ac-fil)" strokeWidth="1.2" style={{ opacity: 0 }} /></svg>
@@ -211,7 +213,7 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
             <h1>{titreOuv}</h1>
             <p>{texteOuv}</p>
             <div className="act"><a className="b-plein" href="#forfaits">{t("Allumer mon projet", "Light up my project")}</a><a className="b-clair" href="#etape-1" onClick={(e) => { e.preventDefault(); aller(1); }}>{t("Regarder SINA travailler", "Watch SINA at work")}</a></div>
-            <div className="defile"><b />{t("Fais défiler pour voir naître un projet", "Scroll to watch a project being born")}</div>
+            <div className="defile"><b />{t("Faites défiler pour voir naître un projet", "Scroll to watch a project being born")}</div>
           </div>
 
           {ETAPES_DU_VOYAGE.map((e, i) => (
@@ -220,11 +222,11 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
             </div>
           ))}
 
-          <div className="video" ref={video}><div><span className="jouer" /><b>{t(ETAPES_DU_VOYAGE[videoN - 1].video[0], ETAPES_DU_VOYAGE[videoN - 1].video[1])}</b><small>{t(`Emplacement de ta vidéo n° ${videoN} (15 à 30 secondes)`, `Place for your video no. ${videoN} (15 to 30 seconds)`)}</small></div></div>
+          <div className="video" ref={video}><div><span className="jouer" /><b>{t(ETAPES_DU_VOYAGE[videoN - 1].video[0], ETAPES_DU_VOYAGE[videoN - 1].video[1])}</b><small>{t(`Emplacement de votre vidéo n° ${videoN} (15 à 30 secondes)`, `Place for your video no. ${videoN} (15 to 30 seconds)`)}</small></div></div>
 
           <div className="chapitre final" ref={(r) => { chapitres.current[NB] = r; }}>
-            <h2>{t("Chacune est unique. La tienne aussi.", "Each one is unique. Yours too.")}</h2>
-            <p style={{ margin: "0 auto", maxWidth: "44ch" }}>{t("Chaque projet devient une constellation qui n'appartient qu'à lui. Écris ton idée : la tienne naît sous tes yeux.", "Every project becomes a constellation of its own. Write your idea: yours is born before your eyes.")}</p>
+            <h2>{t("Chacune est unique. La vôtre aussi.", "Each one is unique. Yours too.")}</h2>
+            <p style={{ margin: "0 auto", maxWidth: "44ch" }}>{t("Chaque projet devient une constellation qui n'appartient qu'à lui. Écrivez votre idée : la vôtre naît sous vos yeux.", "Every project becomes a constellation of its own. Write your idea: yours is born before your eyes.")}</p>
             {champ("champ", true)}
             <small>{t("Les constellations autour sont des exemples du Studio, inventés pour la démonstration.", "The constellations around are Studio examples, invented for the demonstration.")}</small>
           </div>
@@ -239,16 +241,16 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
       <section className="fixe" hidden={!fixe} aria-label={t("Comment ça marche, sans animation", "How it works, without animation")}>
         <article className="fx ouv"><div className="fx-img">{photos[0] && <img alt="" src={photos[0]} />}</div><div className="fx-txt"><h1>{titreOuv}</h1><p>{texteOuv}</p><div className="act" style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}><a className="b-plein" href="#forfaits">{t("Allumer mon projet", "Light up my project")}</a><a className="b-clair" href="#forfaits">{t("Voir les forfaits", "See the plans")}</a></div></div></article>
         {ETAPES_DU_VOYAGE.map((e, i) => (
-          <article key={i} className="fx"><div className="fx-img">{photos[i + 1] && <img alt="" src={photos[i + 1]} />}</div><div className="fx-txt"><span className="num">{t(`Étape ${i + 1} sur 7`, `Step ${i + 1} of 7`)}</span><h2>{t(e.titre[0], e.titre[1])}</h2><p>{t(e.texte[0], e.texte[1])}</p><div className="fx-video"><i /><span><b>{t(e.video[0], e.video[1])}</b>{t(`Emplacement de ta vidéo n° ${i + 1}, qui ne se lance qu'au clic`, `Place for your video no. ${i + 1}, which only plays on click`)}</span></div></div></article>
+          <article key={i} className="fx"><div className="fx-img">{photos[i + 1] && <img alt="" src={photos[i + 1]} />}</div><div className="fx-txt"><span className="num">{t(`Étape ${i + 1} sur 7`, `Step ${i + 1} of 7`)}</span><h2>{t(e.titre[0], e.titre[1])}</h2><p>{t(e.texte[0], e.texte[1])}</p><div className="fx-video"><i /><span><b>{t(e.video[0], e.video[1])}</b>{t(`Emplacement de votre vidéo n° ${i + 1}, qui ne se lance qu'au clic`, `Place for your video no. ${i + 1}, which only plays on click`)}</span></div></div></article>
         ))}
-        <article className="fx"><div className="fx-img">{photos[NB] && <img alt="" src={photos[NB]} />}</div><div className="fx-txt"><h2>{t("Chacune est unique. La tienne aussi.", "Each one is unique. Yours too.")}</h2><p>{t("Chaque projet devient une constellation qui n'appartient qu'à lui. Écris ton idée pour allumer la tienne.", "Every project becomes a constellation of its own. Write your idea to light up yours.")}</p>{champ("champ2", false)}</div></article>
+        <article className="fx"><div className="fx-img">{photos[NB] && <img alt="" src={photos[NB]} />}</div><div className="fx-txt"><h2>{t("Chacune est unique. La vôtre aussi.", "Each one is unique. Yours too.")}</h2><p>{t("Chaque projet devient une constellation qui n'appartient qu'à lui. Écrivez votre idée pour allumer la vôtre.", "Every project becomes a constellation of its own. Write your idea to light up yours.")}</p>{champ("champ2", false)}</div></article>
       </section>
       <button type="button" className="bascule" onClick={basculer}>{fixe ? t("Voir avec animation", "See with animation") : t("Voir sans animation", "See without animation")}</button>
 
       <div className="page">
         <section className="bloc" id="forfaits">
           <h2>{t("Trois forfaits, sans engagement", "Three plans, no commitment")}</h2>
-          <p className="chapeau">{t("Aucun prix de création : ta marque, ton site et SINA sont compris dès le premier mois. Tu arrêtes quand tu veux.", "No set-up fee: your brand, your site and SINA are included from the first month. Stop whenever you like.")}</p>
+          <p className="chapeau">{t("Aucun prix de création : votre marque, votre site et SINA sont compris dès le premier mois. Vous arrêtez quand vous voulez.", "No set-up fee: your brand, your site and SINA are included from the first month. Stop whenever you like.")}</p>
           <div className="forfaits">
             {FORFAITS_DE_L_ACCUEIL.map((f, n) => (
               <article key={f.prix} className={`forfait${n === 1 ? " conseil" : ""}`}>
@@ -271,24 +273,24 @@ export function AccueilCiel({ lang }: { lang: Lang }) {
         </section>
 
         <section className="bloc" id="questions">
-          <h2>{t("Tes questions", "Your questions")}</h2>
+          <h2>{t("Vos questions", "Your questions")}</h2>
           <div className="questions">
-            <details><summary>{t("Je ne sais pas faire de site : est-ce pour moi ?", "I can't build a website: is this for me?")}</summary><p>{t("Oui. Tu racontes ton projet à SINA, elle fait tout, et tu changes ce que tu veux en cliquant sur ton site.", "Yes. You tell SINA about your project, she does everything, and you change whatever you like by clicking on your site.")}</p></details>
+            <details><summary>{t("Je ne sais pas faire de site : est-ce pour moi ?", "I can't build a website: is this for me?")}</summary><p>{t("Oui. Vous racontez votre projet à SINA, elle fait tout, et vous changez ce que vous voulez en cliquant sur votre site.", "Yes. You tell SINA about your project, she does everything, and you change whatever you like by clicking on your site.")}</p></details>
             <details><summary>{t("Est-ce que je peux arrêter quand je veux ?", "Can I stop whenever I want?")}</summary><p>{t("Oui. Les forfaits sont sans engagement et sans prix de création.", "Yes. The plans have no commitment and no set-up fee.")}</p></details>
             <details><summary>{t("Sur quelles plateformes part mon site ?", "Which platforms does my site go to?")}</summary><p>{t("Shopify, WooCommerce ou PrestaShop.", "Shopify, WooCommerce or PrestaShop.")}</p></details>
-            <details><summary>{t("Les images sont-elles vraiment faites pour moi ?", "Are the images really made for me?")}</summary><p>{t("Oui : elles sont créées pour ta marque, avec ton vrai produit, et chacune est vérifiée avant de t'être montrée.", "Yes: they are created for your brand, with your real product, and each one is checked before it is shown to you.")}</p></details>
+            <details><summary>{t("Les images sont-elles vraiment faites pour moi ?", "Are the images really made for me?")}</summary><p>{t("Oui : elles sont créées pour votre marque, avec votre vrai produit, et chacune est vérifiée avant de vous être montrée.", "Yes: they are created for your brand, with your real product, and each one is checked before it is shown to you.")}</p></details>
           </div>
         </section>
 
         <section className="bloc">
           <div className="lettre">
-            <div><h3>{t("Les nouveautés de SINA", "What's new with SINA")}</h3><p>{t("Une lettre par mois : ce qu'elle a appris à faire, et des idées pour ton commerce.", "One letter a month: what she has learned to do, and ideas for your business.")}</p></div>
-            <form onSubmit={(e) => { e.preventDefault(); }}><label className="sr" htmlFor="mail">{t("Ton adresse e-mail", "Your e-mail address")}</label><input id="mail" type="email" placeholder={t("Ton adresse e-mail", "Your e-mail address")} /><button className="b-plein" type="submit">{t("Je m'inscris", "Sign me up")}</button></form>
+            <div><h3>{t("Les nouveautés de SINA", "What's new with SINA")}</h3><p>{t("Une lettre par mois : ce qu'elle a appris à faire, et des idées pour votre commerce.", "One letter a month: what she has learned to do, and ideas for your business.")}</p></div>
+            <form onSubmit={(e) => { e.preventDefault(); }}><label className="sr" htmlFor="mail">{t("Votre adresse e-mail", "Your e-mail address")}</label><input id="mail" type="email" placeholder={t("Votre adresse e-mail", "Your e-mail address")} /><button className="b-plein" type="submit">{t("Je m'inscris", "Sign me up")}</button></form>
           </div>
         </section>
 
         <footer className="pied"><div className="bloc">
-          <div><a className="logo" href="#haut" style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 700, color: "var(--texte)", textDecoration: "none" }}><i style={{ width: 26, height: 26, borderRadius: 7, background: "#fff", color: "#04060F", display: "grid", placeItems: "center", fontStyle: "normal", fontWeight: 800 }}>E</i>E-COM STUDIO IA</a><p>{t("Ta marque, ton site et tes publications, avec SINA.", "Your brand, your site and your posts, with SINA.")}</p></div>
+          <div><a className="logo" href="#haut" style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 700, color: "var(--texte)", textDecoration: "none" }}><i style={{ width: 26, height: 26, borderRadius: 7, background: "#fff", color: "#04060F", display: "grid", placeItems: "center", fontStyle: "normal", fontWeight: 800 }}>E</i>E-COM STUDIO IA</a><p>{t("Votre marque, votre site et vos publications, avec SINA.", "Your brand, your site and your posts, with SINA.")}</p></div>
           <div><h4>{t("Le Studio", "The Studio")}</h4><a href="#voyage">{t("Comment ça marche", "How it works")}</a><a href="#forfaits">{t("Forfaits", "Plans")}</a><a href="#questions">{t("Questions", "Questions")}</a></div>
           <div><h4>{t("Compte", "Account")}</h4><a href="#forfaits">{t("Se connecter", "Log in")}</a><a href="#forfaits">{t("Commencer", "Get started")}</a></div>
           <div><h4>{t("Informations", "Information")}</h4><a href="#">{t("Mentions légales", "Legal notice")}</a><a href="#">{t("Conditions générales", "Terms and conditions")}</a><a href="#">{t("Confidentialité", "Privacy")}</a><a href="#">{t("Contact", "Contact")}</a></div>
