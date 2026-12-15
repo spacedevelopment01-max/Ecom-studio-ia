@@ -93,7 +93,11 @@ d'eux ne doit se retrouver dans une consigne envoyée à l'IA ni peser sur une d
 
 ## Ce que SINA doit être
 
-- Le client n'entend qu'elle ; ses spécialistes restent en coulisses. Elle le tutoie.
+- Le client n'entend qu'elle ; ses spécialistes restent en coulisses. Elle le tutoie, et l'appelle par son prénom de temps
+  en temps (15 décembre 2026 : « non, SINA garde le tutoiement et donne le prénom aussi de temps en temps ») : seulement un
+  prénom sûr (celui qu'il lui a dit, sinon celui de son compte en deux mots au moins), jamais deviné, jamais le nom de
+  l'entreprise, jamais deux réponses de suite ; sans prénom, elle n'en donne aucun et ne le demande pas pour ça
+  (`prenom-du-client.ts`).
 - Son visage (pour le design, à faire plus tard) : la constellation du projet, jamais symétrique ; après la livraison,
   SINA va sur l'étoile de ce qu'elle fait ; détail dans la référence, partie 15. Son nom reste SINA pour l'instant.
 - Ses mots : « une superintelligence qui prend son rôle à cœur » ; elle pose toutes les questions dont elle a besoin,
@@ -118,6 +122,8 @@ d'eux ne doit se retrouver dans une consigne envoyée à l'IA ni peser sur une d
 
 ## Ses goûts, en règles générales
 
+- **Les pages publiques et les forfaits vouvoient** (15 décembre 2026 : « oui vouvoiement partout ») : l'accueil, l'accueil
+  avec le ciel, la connexion, l'inscription et les cartes des forfaits disent « vous » ; SINA, dans le Studio, tutoie.
 - **Clair d'abord, beau ensuite.** Un texte est compris à la première lecture par quelqu'un qui ne connaît ni la
   marque ni le métier : aucun mot d'initié, aucune phrase à double sens, aucune devinette. L'émotion ne passe jamais
   avant le sens.
