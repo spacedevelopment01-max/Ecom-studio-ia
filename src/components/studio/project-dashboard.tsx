@@ -25,8 +25,9 @@ export function ProjectDashboard({ data, suivi = null, vie = null }: { data: Das
     const h = setInterval(() => router.refresh(), 8000);
     return () => clearInterval(h);
   }, [router, data.building]);
-  const cur = data.steps.find((s) => s.n === data.current);
-  const done = data.steps.filter((s) => s.status === "done").length;
+  const steps = data.steps.slice(0, data.guidedStepCount ?? data.steps.length);
+  const cur = steps.find((s) => s.n === data.current);
+  const done = steps.filter((s) => s.status === "done").length;
   return (
     <div className="mx-auto w-full max-w-[1440px]" data-dashboard data-building={data.building ? "1" : "0"}>
       <ProjectConstellation key={data.projectId} data={data} vie={vie} journeePrete={!!suivi?.journee && !suivi.journee.vide} />
@@ -39,18 +40,18 @@ export function ProjectDashboard({ data, suivi = null, vie = null }: { data: Das
         <h1 className="font-display mt-1 text-3xl font-semibold leading-tight [overflow-wrap:anywhere]">{data.name}</h1>
         <p className="mt-2 text-sm text-ink-2">
           {data.started && cur
-            ? <>{t("Étape", "Step")} {data.current} {t("sur", "of")} {data.steps.length} <span className="text-muted">·</span> {t(cur.fr, cur.en)}</>
+            ? <>{t("Étape", "Step")} {data.current} {t("sur", "of")} {steps.length} <span className="text-muted">·</span> {t(cur.fr, cur.en)}</>
             : t("Parle à SINA pour commencer : ton projet se remplit ici au fur et à mesure.", "Talk to SINA to get started: your project fills in here as you go.")}
         </p>
-        <div className="mt-3 flex gap-1" role="img" aria-label={t(`${done} étape${done > 1 ? "s" : ""} validée${done > 1 ? "s" : ""} sur ${data.steps.length}`, `${done} of ${data.steps.length} steps approved`)}>
-          {data.steps.map((s) => <span key={s.n} className={cx("h-1.5 flex-1 rounded-full", s.status === "done" ? "bg-ink" : s.n === data.current && data.started ? "bg-signal" : "bg-line")} />)}
+        <div className="mt-3 flex gap-1" role="img" aria-label={t(`${done} étape${done > 1 ? "s" : ""} validée${done > 1 ? "s" : ""} sur ${steps.length}`, `${done} of ${steps.length} steps approved`)}>
+          {steps.map((s) => <span key={s.n} className={cx("h-1.5 flex-1 rounded-full", s.status === "done" ? "bg-ink" : s.n === data.current && data.started ? "bg-signal" : "bg-line")} />)}
         </div>
       </header>
 
       {suivi && <Suivi suivi={suivi} />}
 
       <ol className="mt-7" aria-label={t("Les étapes de ton projet", "Your project steps")}>
-        {data.steps.map((s, i) => <Step key={s.n} s={s} data={data} last={i === data.steps.length - 1} />)}
+        {steps.map((s, i) => <Step key={s.n} s={s} data={data} last={i === steps.length - 1} />)}
       </ol>
       {data.building && <p className="mt-2 text-xs text-muted">{t("Pour changer quelque chose, demande-le à SINA dans la conversation.", "To change something, ask SINA in the conversation.")}</p>}
       </div>

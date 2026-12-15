@@ -18,7 +18,7 @@ describe("SINA — étape 0 : questions de départ, existant, refonte", async ()
   const { fixtureFetcher } = await import("./site-fixtures");
   const { threadFor, openThread } = await import("@/lib/syna-agent/thread");
   const { getTool } = await import("@/lib/syna-agent/registry");
-  const { submitMessage, runAgent } = await import("@/lib/syna-agent/loop");
+  const { submitMessage, runAgent, threadView } = await import("@/lib/syna-agent/loop");
   const { getRun } = await import("@/lib/syna-agent/store");
   const { startDeps } = await import("@/lib/syna-agent/tools/start");
   const J = await import("@/lib/syna-agent/journey");
@@ -295,9 +295,9 @@ describe("SINA — étape 0 : questions de départ, existant, refonte", async ()
     expect(underConstruction(project(user))).toBe(false);
   });
 
-  it("SINA relit le parcours à chaque pas et la frise est servie à l'interface", async () => {
+  it.each([false, true])("SINA et la frise suivent les mêmes étapes, site privé %s", async (guided) => {
     const user = await account();
-    const cid = threadFor(user, null);
+    const cid = guided ? openThread(user, null).conversationId : threadFor(user, null);
     const seen: string[] = [];
     const r = submitMessage(user, cid, { requestId: `req-${Math.random()}`, text: "Bonjour, je veux créer ma boutique." });
     await fr(() => runAgent(r.id, r.job_id!, { reason: async (c) => {
@@ -305,19 +305,20 @@ describe("SINA — étape 0 : questions de départ, existant, refonte", async ()
       return { message: "Vous vendez des produits, ou vous proposez des services ?", actions: [], question: { text: "Produits ou services ?", choices: ["Produits", "Services"] }, done: false };
     } }));
     expect(getRun(r.id)!.status).not.toBe("failed");
-    expect(seen[0]).toMatch(/Parcours du client, en 9 étapes : 1\. Faire connaissance = doing ; 2\. La marque = todo/);
+    expect(seen[0]).toMatch(guided ? /Parcours du client, en 5 étapes : 1\. Faire connaissance = doing ; 2\. La marque = todo/ : /Parcours du client, en 9 étapes : 1\. Faire connaissance = doing ; 2\. La marque = todo/);
     expect(seen[0]).toMatch(/Il en est à l'étape 1 \(« Faire connaissance »\)/);
     // Plus de question imposée : les sujets à aborder, dans l'ordre qu'elle choisit.
     expect(seen[0]).not.toMatch(/Prochaine question à poser/);
     expect(seen[0]).toMatch(/Sujets de la fiche pas encore abordés .*business — s'il vend des produits ou propose des services/);
     expect(seen[0]).toMatch(/Autres sujets utiles pour ce métier/);
-    const view = openThread(user, null) as any;
-    // À l'écran : les neuf étapes du client ; le repère interne reste disponible pour le Studio.
+    const view = guided ? openThread(user, null) : threadView(user, cid);
+    // Le repère interne reste disponible pour le Studio dans les deux parcours.
     expect(view.journey.current).toBe(1);
     expect(view.journey.internal).toBe(0);
-    expect(view.journey.steps).toHaveLength(9);
+    expect(view.journey.steps).toHaveLength(guided ? 5 : 9);
     expect(view.journey.steps[0]).toMatchObject({ n: 1, fr: "Faire connaissance", status: "doing", ready: true });
-    expect(view.journey.steps[6]).toMatchObject({ n: 7, fr: "La communication", status: "todo", ready: false });
+    if (guided) expect(view.journey.steps[4]).toMatchObject({ n: 5, fr: "Le site", status: "todo" });
+    else expect(view.journey.steps[6]).toMatchObject({ n: 7, fr: "La communication", status: "todo", ready: false });
     run("SELECT 1");
   });
   it("essai réel du 14 novembre 2026, SINA seule : une question posée attend sa réponse, nom provisoire neutre, pas de nom d'entreprise demandé, nombre exact d'identités", async () => {

@@ -433,7 +433,7 @@ const chooseTool: AgentTool<{ key: Key; mix?: Partial<Record<Part, Key>>; name?:
     return {
       ok: verified,
       summary: verified
-        ? L(`Identité ${a.key}${mixed.length ? ` (avec ${mixed.join(", ")})` : ""} enregistrée comme marque du projet : « ${chosen.name} » — « ${chosen.slogan} ». ${finish?.jobs ? (enVraiPour(journeyOf(ctx.conversationId)) ? "Je refais maintenant ta planche en vrai, à l'identique : ses images en haute définition, tes logos, tes couleurs et tes polices, puis ta charte ; quelques minutes, déjà compris dans ton accord." : "Je finis maintenant ta marque (ton logo, l'objet qui le porte, les signes, trois publications, ta charte) : quelques minutes, déjà compris dans ton accord.") : "Reste à finir ta marque : appelle brand.finish."}${revu ? ` ${revu}` : ""}`, "Identity saved.")
+        ? L(`Identité ${a.key}${mixed.length ? ` (avec ${mixed.join(", ")})` : ""} enregistrée comme marque du projet : « ${chosen.name} » — « ${chosen.slogan} ». ${finish?.jobs ? (enVraiPour(journeyOf(ctx.conversationId)) ? "Je refais maintenant ta planche en vrai, à l'identique : ses images en haute définition, tes logos, tes couleurs et tes polices, puis ta charte ; quelques minutes, déjà compris dans ton accord." : j.siteFirst ? "Je termine ta marque et sa charte. C’est déjà compris dans ton accord." : "Je finis maintenant ta marque (ton logo, l'objet qui le porte, les signes, trois publications, ta charte) : quelques minutes, déjà compris dans ton accord.") : "Reste à finir ta marque : appelle brand.finish."}${revu ? ` ${revu}` : ""}`, "Identity saved.")
         : L("La marque n'a pas pu être relue après l'enregistrement.", "Brand could not be verified."),
       ...(finish?.jobs ? { jobs: finish.jobs } : verified ? { hint: "Appelle maintenant brand.finish (sans argument) : le Studio montre son prix au client s'il n'est pas déjà couvert par son accord." } : {}),
       data: { identite: identityView(chosen), etapeSuivante: logoKept ? 3 : 2 },
@@ -616,7 +616,7 @@ const finishTool: AgentTool<FinishArgs> = {
     if (j.steps[3]?.status === "done" && !a.redo?.length) return { ok: false, summary: L("La marque est déjà validée.", "The brand is already validated.") };
     const r = startFinish(ctx, a);
     if (!r.jobs) return { ok: false, summary: r.refused! };
-    return { ok: true, jobs: r.jobs, summary: a.redo?.length ? L("Je refais ce que tu m'as demandé (quelques minutes) ; le reste de ta marque ne bouge pas.", "Redoing what you asked.") : L("Je finis ta marque (quelques minutes) : ton logo, l'objet qui le porte, les signes, trois publications et ta charte.", "Finishing your brand.") };
+    return { ok: true, jobs: r.jobs, summary: a.redo?.length ? L("Je refais ce que tu m'as demandé (quelques minutes) ; le reste de ta marque ne bouge pas.", "Redoing what you asked.") : L(j.siteFirst ? "Je termine ton logo, ses déclinaisons et ta charte. Cela prend quelques minutes." : "Je finis ta marque (quelques minutes) : ton logo, l'objet qui le porte, les signes, trois publications et ta charte.", "Finishing your brand.") };
   },
 };
 

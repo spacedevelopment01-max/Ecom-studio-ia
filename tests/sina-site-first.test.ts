@@ -39,6 +39,18 @@ async function setup(draft = false) {
 }
 
 describe("Création privée du brief au thème", () => {
+  it("n'annonce ni une mise en ligne ni des publications incluses dans le brief guidé", async () => {
+    const { systemeDeSina } = await import("@/lib/syna-agent/prompt");
+    for (const v2 of [false, true]) {
+      const guided = systemeDeSina(v2, true);
+      expect(guided).toContain("avance en cinq étapes");
+      expect(guided).not.toContain("avance en neuf étapes");
+      expect(guided).not.toContain("trois publications");
+      expect(guided).toContain("Aucune mise en ligne automatique");
+      expect(systemeDeSina(v2)).toContain("avance en neuf étapes");
+    }
+  });
+
   it("inscrit le fil du Studio dans le plafond avant la première réponse et le retrouve après réouverture", async () => {
     const user = await account();
     openThread(user, null);
