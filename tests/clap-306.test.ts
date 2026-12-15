@@ -61,7 +61,7 @@ describe("3.06 : « en attente » dit ce qui passe avant", () => {
     expect(f(E, () => [{ travail: { video: "v1", compte: "a" } }])()).toContain("« Le pont »");
     expect(f(E, () => [{ travail: { video: "x", compte: "b" } }])()).toBe("En attente : je finis d’abord un autre travail");
     expect(f(E, () => [{ travail: { compte: "b" } }, { travail: { compte: "c" } }])()).toContain("2 autres travaux");
-    expect(H).toContain("postesPleins() ? enAttenteDe() :");
+    expect(H).toContain("if (postesPleins()) return enAttenteDe();");   // 3.29 : dans raisonAttente(), avec les autres raisons d'attendre
   });
 });
 

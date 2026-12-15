@@ -123,7 +123,7 @@ describe("un forfait Claude épuisé n'est plus une erreur muette", () => {
     expect(regle("LIMITE_CLAUDE").test("Error: tool failed")).toBe(false);
   });
   it("la demande attend (elle n'est pas mise en erreur) et la page dit pourquoi", () => {
-    expect(S).toContain("if (m.is_error && LIMITE_CLAUDE.test(ctx.resultat)) { ctx.limite = repriseLimite(ctx.resultat); if (CREDITS_EPUISES.test(ctx.resultat)) ctx.credits = true; }");
+    expect(S).toContain("if (m.is_error && LIMITE_CLAUDE.test(ctx.resultat)) { ctx.limite = repriseLimite(ctx.resultat); if (CREDITS_EPUISES.test(ctx.resultat)) ctx.credits = true; if (LIMITE_MODELE.test(ctx.resultat)) ctx.modeleLimite = true; }");
     expect(S).toContain("if (ctx.deconnecte || chef.arret || chef.coupe || ctx.limite) y.statut = 'en_attente';");
     expect(S).toContain("credits_epuises: !!(chef.pauseJusqua && chef.pauseCredits)");
     expect(P).toContain("<b>Ton compte Claude n’a plus de crédit d’utilisation pour l’instant.</b>");

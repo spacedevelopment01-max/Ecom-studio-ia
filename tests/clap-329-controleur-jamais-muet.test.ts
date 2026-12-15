@@ -198,7 +198,7 @@ describe("Clap 3.29 : le contrôleur n'attend jamais sans fin, et jamais sans ra
   });
   it("le moteur vidéo pas prêt et personne ne le prépare : le contrôleur le fait repartir quand des vidéos l'attendent", () => {
     const b = S.slice(S.indexOf("async function boucleChef()"), S.indexOf("// ——— les demandes que le serveur fait lui-même"));
-    expect(b).toMatch(/if \(!moteurPret\(\) && !moteur\.travail && Date\.now\(\) - \(chef\.moteurVu \|\| 0\) > 60000\) \{ chef\.moteurVu = Date\.now\(\); try \{ if \(aControler\(\)\) lancerReparation\(\); \}/);
+    expect(b).toMatch(/if \(!moteurPret\(\) && !moteur\.travail && Date\.now\(\) - \(chef\.moteurVu \|\| 0\) > 60000\) \{ chef\.moteurVu = Date\.now\(\); try \{ if \(aControler\(\) \|\| attendentLeMoteur\(\)\) lancerReparation\(\); \}/);   // et quand des demandes attendent le moteur
     expect(b.indexOf("lancerReparation()")).toBeLessThan(b.indexOf("const k = moteurPret() ? aControler() : null;"));
   });
 });

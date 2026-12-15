@@ -48,7 +48,7 @@ describe("Clap 3.28 : le début pas jugé ne fait jamais attendre le client", ()
   it("le contrôleur attend l'heure du nouvel essai, mais repart tout de suite si la vidéo a changé", () => {
     const a = S.slice(S.indexOf("function aControler()"), S.indexOf("function outil("));
     expect(a).toMatch(/k\?\.statut === 'a_refaire' && k\.reessai && Date\.parse\(k\.reessai\) > Date\.now\(\) && k\.sig_video === s\.video && k\.sig_textes === s\.textes\) continue/);
-    expect(S).toContain("echecs: 0, essais_debut: 0, reessai: null,");   // un contrôle qui aboutit remet les compteurs à zéro
+    expect(S).toContain("echecs: 0, essais_debut: 0, deconnexions: 0, reessai: null,");   // un contrôle qui aboutit remet les compteurs à zéro
   });
   it("une vidéo arrêtée seulement parce que son début n'était pas jugé repart toute seule ; les autres attendent toujours le client", () => {
     expect(bloqueeSurDebut({ statut: "bloquee", problemes: [{ gravite: "a_corriger", quoi: PAS_JUGE }, { gravite: "a_regarder", quoi: "rythme lent" }] })).toBe(true);

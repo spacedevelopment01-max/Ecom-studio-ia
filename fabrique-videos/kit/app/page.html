@@ -199,6 +199,7 @@ svg.ic { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: ro
 /* éléments communs */
 main { padding-bottom: 72px; overflow-x: clip; min-height: 70vh }
 .vue { padding-block: 28px 8px; display: grid; gap: 28px }
+.vue > * { min-width: 0 }   /* 3.29 : sur un téléphone étroit, une rangée d'onglets ne pousse plus la page hors de l'écran */
 .sur { font: 700 11px/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--pale) }
 .sur b { color: var(--craie) }
 .tete-vue { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px }
@@ -923,7 +924,38 @@ let erreurAffichage = '', versionVue = '';
 // récente) arrivait après lui et remettait l'ancienne chaîne (« quand je clique sur une chaîne ça saute entre les autres »).
 // Une réponse s'affiche seulement si elle est pour la chaîne encore choisie et plus récente que celle déjà affichée (jamais
 // « seulement la dernière » : sur un ordinateur lent, chaque réponse arrive après le départ de la suivante).
-let tourCharge = 0, tourAffiche = 0;
+let tourCharge = 0, tourAffiche = 0, echecsCharge = 0;
+/** 3.29 : Clap ne répond plus (fermé, planté, ordinateur en veille, Wi-Fi coupé) : avant, la page restait figée sur son dernier
+ *  état, sans un mot, et chaque clic semblait ne rien faire. Un bandeau le dit après deux essais ratés, et s'en va tout seul. */
+function horsLigne(oui) {
+	let b = document.getElementById('hors_ligne');
+	if (!oui) { if (b) b.remove(); return; }
+	if (b) return;
+	b = document.createElement('div'); b.id = 'hors_ligne'; b.setAttribute('role', 'alert');
+	b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:9999;padding:10px 16px;background:#b3261e;color:#fff;font:600 14px/1.4 system-ui,sans-serif;text-align:center';
+	b.textContent = E?.ici === 'telephone' ? 'Clap ne répond plus : vérifie que l’ordinateur est allumé, que Clap y est ouvert, et que ton téléphone est sur le même Wi-Fi. Cette page reprend toute seule.'
+		: 'Clap ne répond plus : rouvre-le avec son icône (Bureau, menu Démarrer ou Applications). Tes demandes ne sont pas perdues, et cette page reprend toute seule.';
+	document.body.appendChild(b);
+}
+/** 3.29 : un champ rangé au mauvais format (un texte à la place d'une liste) faisait tomber toute la page sur « Clap n'arrive pas à
+ *  afficher cette page ». Il est remis en forme ici, une fois, pour toutes les vues. */
+function normaliser(e) {
+	if (!e || typeof e !== 'object') return e;
+	for (const k of ['demandes', 'ordre_videos', 'plan', 'idees', 'comptes', 'categories', 'styles', 'troupe', 'voix_proposees', 'compilations', 'sujets_libres']) if (e[k] != null && !Array.isArray(e[k])) e[k] = [];
+	if (e.videos != null && (typeof e.videos !== 'object' || Array.isArray(e.videos))) e.videos = {};
+	for (const [id, v] of Object.entries(e.videos || {})) {
+		if (!v || typeof v !== 'object') { delete e.videos[id]; continue; }
+		if (typeof v.texte === 'string') v.texte = v.texte.trim() ? [{phrase: v.texte, image: ''}] : [];
+		for (const k of ['texte', 'faits', 'accroches']) if (v[k] != null) v[k] = Array.isArray(v[k]) ? v[k].map((x) => typeof x === 'string' ? (k === 'faits' ? {fait: x} : k === 'texte' ? {phrase: x, image: ''} : {texte: x}) : x).filter((x) => x && typeof x === 'object') : [];
+		for (const f of v.faits || []) if (f.sources != null) f.sources = Array.isArray(f.sources) ? f.sources.map((x) => typeof x === 'string' ? {nom: x} : x).filter((x) => x && typeof x === 'object') : [];
+		if (v.controle != null && typeof v.controle !== 'object') delete v.controle;
+		if (v.controle && v.controle.problemes != null) v.controle.problemes = Array.isArray(v.controle.problemes) ? v.controle.problemes.map((x) => typeof x === 'string' ? {quoi: x} : x).filter((x) => x && typeof x === 'object') : [];
+	}
+	// l'objectif sans nombre affichait « 300 / NaN abonnés » : 1000 par défaut, comme partout ailleurs dans la page
+	if (e.objectif != null && typeof e.objectif !== 'object') delete e.objectif;
+	if (e.objectif) { e.objectif.cible = Number(e.objectif.cible) > 0 ? Number(e.objectif.cible) : 1000; if (!e.objectif.abonnes || typeof e.objectif.abonnes !== 'object') e.objectif.abonnes = {}; }
+	return e;
+}
 async function charger() {
 	if (quitte) { $('#contenu').innerHTML = '<div class="env vue"><div class="panneau" style="max-width:560px"><h2>Clap est fermé</h2><p class="sous">Tu peux fermer cette fenêtre. Pour le rouvrir : l’icône Clap (Bureau, menu Démarrer ou Applications).</p></div></div>'; return; }
 	try {
@@ -931,9 +963,12 @@ async function charger() {
 		const r = await fetch('/api/etat' + (compteChoisi ? '?compte=' + encodeURIComponent(compteChoisi) : ''), {signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined});
 		if (tour < tourAffiche || demande !== compteChoisi) return;
 		if (r.status === 403) { $('#contenu').innerHTML = `<div class="env vue"><div class="message err">${h((await r.json().catch(() => ({}))).erreur || 'Accès refusé.')}</div></div>`; return; }
-		const lu = await r.json();
+		// 3.29 : une réponse en erreur (Clap redémarre, état illisible un instant) n'est pas l'état : avant, elle effaçait l'écran et
+		// montrait la mise en route d'une chaîne vide
+		if (!r.ok) throw new Error('état ' + r.status);
+		const lu = normaliser(await r.json());
 		if (tour < tourAffiche || demande !== compteChoisi) return;
-		tourAffiche = tour; E = lu; compteChoisi = E.compte;
+		tourAffiche = tour; E = lu; compteChoisi = E.compte; echecsCharge = 0; horsLigne(false);
 		// Clap vient d'être mis à jour (une autre version répond) : la page se recharge pour prendre la nouvelle
 		if (E.version && versionVue && E.version !== versionVue) { location.reload(); return; } if (E.version) versionVue = E.version;
 		proposerMaj();
@@ -943,7 +978,7 @@ async function charger() {
 			if (detail !== erreurAffichage) { erreurAffichage = detail; fetch('/api/journal-page', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({erreur: detail, page: location.hash})}).catch(() => {}); }
 			$('#contenu').innerHTML = `<div class="env vue"><div class="panneau" style="max-width:640px;display:grid;gap:10px"><h2>Clap n’arrive pas à afficher cette page</h2><p class="sous">Tes chaînes et tes vidéos ne sont pas touchées. Envoie une photo de ce cadre à <a href=\"mailto:shortsclap@gmail.com\">shortsclap@gmail.com</a> : l’erreur ci-dessous dit exactement ce qui bloque.</p><pre style="white-space:pre-wrap;font-size:12px;max-height:280px;overflow:auto">${h(detail)}</pre><button type="button" class="btn btn-craie" style="justify-self:start" onclick="location.hash='#plateau';location.reload()">Réessayer</button></div></div>`;
 		}
-	} catch { const s = $('#chat_etat'); if (s) s.textContent = 'page déconnectée'; if (!E || quitte) $('#contenu').innerHTML = quitte ? '<div class="env vue"><div class="panneau" style="max-width:560px"><h2>Clap est fermé</h2><p class="sous">Tu peux fermer cette fenêtre. Pour le rouvrir : l’icône Clap (Bureau, menu Démarrer ou Applications).</p></div></div>' : (location.port === '4317' || /localhost$/.test(location.hostname) ? '<div class="env vue"><div class="message err">Clap ne répond pas. Rouvre-le avec son icône (Bureau, menu Démarrer ou Applications) : il se répare tout seul s’il le faut.</div></div>' : '<div class="env vue"><div class="message err">Clap ne répond pas. Vérifie que l’ordinateur est allumé, que Clap y est ouvert, et que ton téléphone est sur le même Wi-Fi.</div></div>'); }
+	} catch { const s = $('#chat_etat'); if (s) s.textContent = 'page déconnectée'; if (E && !quitte && ++echecsCharge >= 2) horsLigne(true); if (!E || quitte) $('#contenu').innerHTML = quitte ? '<div class="env vue"><div class="panneau" style="max-width:560px"><h2>Clap est fermé</h2><p class="sous">Tu peux fermer cette fenêtre. Pour le rouvrir : l’icône Clap (Bureau, menu Démarrer ou Applications).</p></div></div>' : (location.port === '4317' || /localhost$/.test(location.hostname) ? '<div class="env vue"><div class="message err">Clap ne répond pas. Rouvre-le avec son icône (Bureau, menu Démarrer ou Applications) : il se répare tout seul s’il le faut.</div></div>' : '<div class="env vue"><div class="message err">Clap ne répond pas. Vérifie que l’ordinateur est allumé, que Clap y est ouvert, et que ton téléphone est sur le même Wi-Fi.</div></div>'); }
 }
 /** envoie une demande à Clap ; renvoie la demande rangée dans l'état (ou {erreur}) */
 const enVol = new Map();
@@ -1039,11 +1074,26 @@ function enAttenteDe() {
 	if (noms.length) return `En attente : je finis d’abord « ${noms.join(' », « ')} ». Tu peux l’arrêter dans sa salle de montage`;
 	return T.length === 1 ? 'En attente : je finis d’abord un autre travail' : `En attente : je finis d’abord ${T.length} autres travaux`;
 }
+/** 3.29 : pourquoi une demande qui attend ne démarre pas (les mêmes portes que le chef d'orchestre, dans le même ordre) ; null
+ *  quand rien ne la retient. Avant, la carte disait « Je m'y mets… » pendant une pause du forfait, un compte déconnecté ou une
+ *  mise à jour : le client attendait sans savoir quoi. */
+function raisonAttente() {
+	const ch = E.chef || {};
+	if (ch.actif === false) return null;
+	if (E.maj?.travail?.statut === 'en_cours') return 'En attente : Clap se met à jour, je m’y mets juste après';
+	if (E.recettes === 'fermees') return 'En attente : je dois vérifier ta licence une fois avec Internet, puis je m’y mets';
+	if (E.recettes === 'absentes') return 'En attente : il me manque un fichier de Clap (regarde le message en haut de la page)';
+	if (ch.connecte === false) return ch.claude_absent ? 'En attente : il me manque un programme, je le remets tout seul, puis je m’y mets' : 'En attente : Clap n’est plus relié à ton compte Claude, je m’y mets dès qu’il l’est';
+	if (ch.pause_jusqua && new Date(ch.pause_jusqua).getTime() > Date.now()) return ch.panne ? `En attente : Claude ne répond pas pour l’instant, je réessaie tout seul ${heureReprise(true)}`
+		: ch.credits_epuises ? `En attente : ton compte Claude n’a plus de crédit d’utilisation, je réessaie tout seul ${heureReprise(true)}` : `En attente : ton forfait Claude a atteint sa limite, je m’y mets ${heureReprise(true)}`;
+	if (postesPleins()) return enAttenteDe();
+	return null;
+}
 function travail(v) {
 	const d = clapDemandesVideo(E, v.id)[0];
 	if (d && d.statut === 'attente_moteur') return E.moteur?.echec ? null : 'Je prépare d’abord le moteur vidéo, rien n’est payé ; je reprends dès qu’il est prêt';
 	if (d) {
-		if (d.statut === 'en_attente') return postesPleins() ? enAttenteDe() : 'Je m’y mets…';
+		if (d.statut === 'en_attente') return raisonAttente() || 'Je m’y mets…';
 		const po = posteDe(d.id);
 		if (po && po.derniere && !/lit ta demande|met la page/.test(po.derniere)) return elision(po.derniere) + '…';
 		return (LIBELLES[d.type] || 'Je travaille') + '…';
@@ -1062,10 +1112,16 @@ function travail(v) {
 function attenteControle(k) {
 	const ch = E.chef || {}, m = E.moteur || {};
 	if (ch.actif === false) return 'En attente du contrôleur : il passe quand Clap est ouvert avec son icône';
-	if (ch.pause_jusqua && new Date(ch.pause_jusqua).getTime() > Date.now()) return ch.credits_epuises
+	// les mêmes portes que le chef d'orchestre, dans le même ordre : la mise à jour, la licence, les recettes
+	if (E.maj?.travail?.statut === 'en_cours') return 'En attente : Clap se met à jour, le contrôleur passe juste après';
+	if (E.recettes === 'fermees') return 'En attente : je dois vérifier ta licence une fois avec Internet, le contrôleur passe juste après';
+	if (E.recettes === 'absentes') return 'En attente : il me manque un fichier de Clap (regarde le message en haut de la page)';
+	if (ch.pause_jusqua && new Date(ch.pause_jusqua).getTime() > Date.now()) return ch.panne
+		? `En attente : Claude ne répond pas pour l’instant (une panne chez lui, ou ta connexion à Internet), le contrôleur réessaie tout seul ${heureReprise(true)}`
+		: ch.credits_epuises
 		? `En attente : ton compte Claude n’a plus de crédit d’utilisation, le contrôleur réessaie tout seul ${heureReprise(true)}`
 		: `En attente : ton forfait Claude a atteint sa limite, le contrôleur reprend tout seul ${heureReprise(true)}`;
-	if (ch.connecte === false) return 'En attente : Clap n’est plus relié à ton compte Claude, le contrôleur reprend dès qu’il l’est';
+	if (ch.connecte === false) return ch.claude_absent ? 'En attente : il me manque un programme, je le remets tout seul ; le contrôleur passe juste après' : 'En attente : Clap n’est plus relié à ton compte Claude, le contrôleur reprend dès qu’il l’est';
 	if (m.travail) return 'En attente : je prépare le moteur vidéo, le contrôleur passe juste après';
 	if (m.ok === false) return m.echec ? 'En attente : le moteur vidéo n’est pas prêt (Coulisses › Aide › « Vérifier et réparer le moteur vidéo »)' : 'En attente : je vérifie le moteur vidéo, le contrôleur passe juste après';
 	if (k?.statut === 'a_refaire' && k.reessai && new Date(k.reessai).getTime() > Date.now()) { const d = new Date(k.reessai);
@@ -1458,7 +1514,11 @@ const A = {
 		try { await fetch('/api/quitter', {method: 'POST'}); } catch {}
 		quitte = true; $('#contenu').innerHTML = ''; charger(); setTimeout(() => { try { window.close(); } catch {} }, 1200);
 	},
-	licenceVerifier: async () => { await fetch('/api/licence/verifier', {method: 'POST'}); charger(); },
+	// 3.29 : « Vérifier maintenant » dit ce qu'il fait et ce qu'il a trouvé (avant : aucun retour, on ne savait pas s'il avait cliqué)
+	licenceVerifier: async () => { messageLicence = ATTENTE_LICENCE; afficher(true);
+		let j = {}; try { const r = await fetch('/api/licence/verifier', {method: 'POST'}); j = await r.json().catch(() => ({})); } catch { j = {coupe: true}; }
+		messageLicence = j.etat === 'ok' ? '' : j.coupe ? 'Clap n’a pas répondu : réessaie dans un instant.' : j.etat === 'a_verifier' ? 'Je n’ai pas pu joindre le service des licences. Vérifie ta connexion à Internet, puis clique de nouveau.' : (j.message || '');
+		if (j.etat === 'ok') dire('Ta licence est vérifiée.'); await charger(); afficher(true); },
 	supprimerVideo: async (b) => { const v = E.videos?.[b.dataset.id]; if (!v) return;
 		const occupee = clapDemandesVideo(E, v.id).some((d) => d.statut === 'en_cours');   // 3.04 : le travail en cours s'arrête d'abord
 		if (!(await confirmer({titre: `Supprimer « ${v.titre || 'cette vidéo'} » ?`, texte: (occupee ? 'Je m’arrête d’abord de travailler dessus. ' : '') + 'Elle est effacée de Clap et de ton ordinateur, et je ne la referai pas. Ce qui a déjà été payé pour elle ne revient pas.', oui: 'Oui, supprime-la', non: 'Non, je la garde'}))) return;
@@ -1539,10 +1599,18 @@ const A = {
 };
 document.addEventListener('click', (ev) => {
 	const b = ev.target.closest('[data-a]'), dansChaine = !!ev.target.closest('.chaine');
-	if (b && A[b.dataset.a] && !(b.tagName === 'INPUT' && b.type === 'checkbox')) { if (b.tagName === 'A' && b.getAttribute('href') === '#') ev.preventDefault(); A[b.dataset.a](b, ev); }
+	if (b && A[b.dataset.a] && !(b.tagName === 'INPUT' && b.type === 'checkbox')) { if (b.tagName === 'A' && b.getAttribute('href') === '#') ev.preventDefault(); lancerAction(b, ev); }
 	if (menuChaines && !dansChaine) { menuChaines = false; dessinerSelecteur(); }
 });
-document.addEventListener('change', (ev) => { const b = ev.target; if (b.dataset?.a && b.type === 'checkbox' && A[b.dataset.a]) A[b.dataset.a](b, ev); });
+document.addEventListener('change', (ev) => { const b = ev.target; if (b.dataset?.a && b.type === 'checkbox' && A[b.dataset.a]) lancerAction(b, ev); });
+/** 3.29 : un bouton dont l'appel à Clap échoue (Clap fermé, redémarrage, coupure) le dit toujours. Avant, une quinzaine de boutons
+ *  (vérifier la licence, enregistrer une clé, acheter, relier un réseau…) ne répondaient rien du tout dans ce cas. */
+function lancerAction(b, ev) {
+	const rate = (e) => { try { console.error(e); } catch {} dire('Clap n’a pas répondu : réessaie dans un instant.', true); };
+	try { const r = A[b.dataset.a](b, ev); if (r && typeof r.then === 'function') r.catch(rate); } catch (e) { rate(e); }
+}
+let dernierGeste = 0;
+for (const t of ['input', 'change', 'keydown', 'pointerdown', 'pointermove']) document.addEventListener(t, (ev) => { if (t !== 'pointermove' || ev.buttons) dernierGeste = Date.now(); }, true);
 // ce qui s'écrit dans un champ marqué data-g="clé" est gardé dans G[clé], même quand la page se redessine
 document.addEventListener('input', (ev) => { const k = ev.target.dataset?.g; if (k) G[k] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value; if (ev.target.matches('textarea.champ')) grandir(ev.target); if (ev.target.id === 'phrase') majEnvoi(); if (ev.target.dataset?.sujets) majSujets(ev.target.dataset.sujets); });
 document.addEventListener('change', (ev) => { const k = ev.target.dataset?.g; if (k) { G[k] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value; if (ev.target.dataset.redessine !== undefined) afficher(true); } });
@@ -1659,7 +1727,7 @@ const champCapture = (video, texte) => `<label class="btn btn-ligne btn-petit" s
 // ——— 3.03 : « Arrêter » sur tout travail en cours (« Annuler » tant qu'il attend), « Reprendre » une fois arrêté ———
 const boutonArret = (d) => d.statut === 'en_attente' || d.statut === 'attente_moteur' ? `<button type="button" class="btn btn-ligne btn-petit" data-a="annuler" data-id="${h(d.id)}">Annuler</button>`
 	: d.statut === 'en_cours' ? `<button type="button" class="btn btn-ligne btn-petit" data-a="arreter" data-id="${h(d.id)}">Arrêter</button>` : '';
-const arretee = (d) => d.reprise ? '' : `<div class="message">Arrêté par toi. Ce qui était fait est gardé. <button type="button" class="btn btn-ligne btn-petit" data-a="reprendreTravail" data-id="${h(d.id)}">Reprendre</button></div>`;
+const arretee = (d) => typeof d.reprise === 'string' ? '' : `<div class="message">Arrêté par toi. Ce qui était fait est gardé. <button type="button" class="btn btn-ligne btn-petit" data-a="reprendreTravail" data-id="${h(d.id)}">Reprendre</button></div>`;
 // ——— une demande en cours, son erreur ———
 function attente(types, video) {
 	const ok = (d) => (!types || [].concat(types).includes(d.type)) && (!video || d.video === video);
@@ -1667,7 +1735,7 @@ function attente(types, video) {
 	if (!d && err?.statut === 'arretee') return arretee(err);
 	if (!d) return err?.statut === 'erreur' ? `<div class="message err">⚠ ${h(err.reponse || 'Ça n’a pas marché.')}</div>${bibliothequePleine(err)}` : err?.statut === 'faite' && err.reponse && Date.now() - new Date(err.quand).getTime() < 15 * 60000 ? `<div class="message ok">${h(err.reponse)}</div>` : '';
 	const ici = posteDe(d.id), vieux = d.statut === 'en_attente' && Date.now() - new Date(d.quand).getTime() > 90000;
-	return `<div class="attente"><div class="spin"></div><span>${d.statut === 'en_cours' ? (ici?.derniere ? elision(ici.derniere) : (LIBELLES[d.type] || 'Je m’en occupe')) + '…' : E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now() ? `Limite du forfait Claude atteinte : je m’y mets ${heureReprise(true)}.` : postesPleins() ? 'Je finis d’autres demandes, la tienne suit.' : 'C’est noté, je m’y mets.'}</span>${d.statut === 'en_cours' ? barreAv(ici?.avancement) : ''}${boutonArret(d)}</div>${vieux ? `<p class="note">${rienNeBouge()}</p>` : ''}`;
+	return `<div class="attente"><div class="spin"></div><span>${d.statut === 'en_cours' ? (ici?.derniere ? elision(ici.derniere) : (LIBELLES[d.type] || 'Je m’en occupe')) + '…' : postesPleins() && !(E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) && E.chef?.connecte !== false ? 'Je finis d’autres demandes, la tienne suit.' : raisonAttente() ? raisonAttente().replace(/^En attente : (.)/, (m, c) => c.toUpperCase()) + '.' : 'C’est noté, je m’y mets.'}</span>${d.statut === 'en_cours' ? barreAv(ici?.avancement) : ''}${boutonArret(d)}</div>${vieux ? `<p class="note">${rienNeBouge()}</p>` : ''}`;
 }
 /** 3.06 « Ta bibliothèque ElevenLabs est pleine » : ses voix ElevenLabs à elle, celles qui servent à ses chaînes, et un bouton
  *  « Retirer » sur les autres ; après le retrait, Clap garde tout seul la voix sur mesure qu'il voulait (gratuit) */
@@ -1682,10 +1750,13 @@ function bibliothequePleine(err) {
 	return `<div style="display:grid;gap:6px"><p class="note">Tes voix ElevenLabs : retire celle dont tu ne te sers plus, ${apresRetrait}. Celles qui servent à tes chaînes ne se retirent pas ici.</p>${L.map((x) => `<div class="cle"><span style="flex:1;min-width:0"><b>${h(x.nom)}</b>${x.description ? `<br><small class="note">${h(x.description)}</small>` : ''}</span>${x.chaines.length ? `<span class="puce">sert à ${h(x.chaines.join(', '))}</span>` : `<button type="button" class="btn btn-discret btn-petit" data-a="retirerVoixEleven" data-id="${h(x.id)}" data-nomv="${h(x.nom)}" ${g}>La retirer</button>`}</div>`).join('')}</div>`;
 }
 function rienNeBouge() {
-	if (E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) return E.chef.credits_epuises ? `Ton compte Claude n’a plus de crédit d’utilisation : je réessaie tout seul ${heureReprise(true)}.` : `Ton forfait Claude a atteint sa limite : je reprends tout seul ${heureReprise(true)}.`;
+	if (E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) return E.chef.panne ? `Claude ne répond pas pour l’instant : je réessaie tout seul ${heureReprise(true)}.` : E.chef.credits_epuises ? `Ton compte Claude n’a plus de crédit d’utilisation : je réessaie tout seul ${heureReprise(true)}.` : `Ton forfait Claude a atteint sa limite : je reprends tout seul ${heureReprise(true)}.`;
 	if (!E.chef?.actif) return 'Rien ne bouge ? Dans le terminal, écris /suite.';
 	if (postesPleins()) return 'Je finis d’abord d’autres demandes : la tienne suit.';
-	return 'Rien ne bouge ? « Quitter Clap » (Coulisses › Aide), puis rouvre-le avec son icône : ta demande n’est pas perdue.';
+	{ const r = raisonAttente(); if (r) return r.replace(/^En attente : (.)/, (m, c) => c.toUpperCase()) + '.'; }
+	// sur le téléphone, le bouton « Quitter Clap » n'existe pas : il est dans Clap sur l'ordinateur
+	return surTel() ? 'Rien ne bouge ? Sur l’ordinateur : « Quitter Clap » (Coulisses › Aide), puis rouvre Clap avec son icône. Ta demande n’est pas perdue.'
+		: 'Rien ne bouge ? « Quitter Clap » (Coulisses › Aide), puis rouvre-le avec son icône : ta demande n’est pas perdue.';
 }
 
 // ——— les vues ———
@@ -1730,7 +1801,9 @@ const heureReprise = (avecA = false) => { const d = new Date(E.chef?.pause_jusqu
 	return k <= 0 ? (avecA ? 'à ' : '') + h : (k === 1 ? 'demain' : d.toLocaleDateString('fr-FR', {weekday: 'long'})) + ' à ' + h; };
 function bandeaux() {
 	let s = '';
-	if (E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) s += E.chef.credits_epuises
+	if (E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) s += E.chef.panne
+		? `<div class="message craie"><b>Claude ne répond pas pour l’instant.</b> C’est une panne passagère chez lui, ou ta connexion à Internet : tes demandes attendent, rien n’est perdu ni payé en plus, et je réessaie tout seul ${heureReprise(true)}.</div>`
+		: E.chef.credits_epuises
 		? `<div class="message craie"><b>Ton compte Claude n’a plus de crédit d’utilisation pour l’instant.</b> Tes demandes attendent, rien n’est perdu ni payé en plus : je réessaie tout seul ${heureReprise(true)}. Pour reprendre plus tôt, regarde ton forfait sur claude.ai (sa limite se renouvelle d’elle-même). La vérification de ton installation et l’installation de la voix gratuite, elles, marchent sans lui.</div>`
 		: `<div class="message craie"><b>Ton forfait Claude a atteint sa limite pour l’instant.</b> Je reprends tout seul ${heureReprise(true)} : tes demandes attendent, rien n’est perdu ni payé en plus.</div>`;
 	if (E.lancee && !E.chaine?.existe && !Object.values(E.reseaux_crees || {}).some(Boolean)) s += `<div class="message">Ta chaîne n’existe pas encore sur les réseaux ? Je t’ai tout préparé : le nom, le pseudo, la présentation, et je dessine ta photo de profil et ta bannière. <a href="#coulisses/diffusion">Créer mes réseaux</a>.</div>`;
@@ -1783,7 +1856,7 @@ function caseHtml(nom, i, L) {
 		extra = enCours().filter((d) => d.type === 'nouvelle_video' && !d.video).map((d) => { const t = d.sujet || ID[d.idee]?.titre || 'Nouvelle vidéo', st = d.style || ID[d.idee]?.style;
 			return `<article class="carte travail"><button type="button" ${d.statut === 'en_attente' || d.statut === 'attente_moteur' ? `data-a="annuler" data-id="${h(d.id)}" aria-label="Annuler « ${h(t)} »"` : `data-a="arreter" data-id="${h(d.id)}" aria-label="Arrêter « ${h(t)} »"`}><span class="vign"><span class="plaque emoji">${h(sty(st)?.[1] || '🎬')}</span></span><span style="min-width:0"><b class="t">${h(t)}</b><span class="st">${h(nomStyle(st) || 'style au choix de Clap')}</span><span class="et">${d.statut === 'en_cours' ? (posteDe(d.id)?.derniere && !/lit ta demande|met la page/.test(posteDe(d.id).derniere) ? elision(posteDe(d.id).derniere) : 'J’écris et je vérifie les faits') + '… · toucher pour arrêter' : postesPleins() ? 'En file d’attente · toucher pour annuler' : 'J’arrive · toucher pour annuler'}</span>${d.statut === 'en_cours' ? barreAv(avDemande(d.id), true) || '<span class="barre"><i></i></span>' : ''}</span></button></article>`; }).join('');
 		// 3.03 : une vidéo arrêtée avant d'avoir été créée : « Reprendre » ou « Retirer »
-		extra += (E.demandes || []).filter((d) => d.type === 'nouvelle_video' && !d.video && d.statut === 'arretee' && !d.reprise).map((d) => { const t = d.sujet || ID[d.idee]?.titre || 'Nouvelle vidéo', st = d.style || ID[d.idee]?.style;
+		extra += (E.demandes || []).filter((d) => d.type === 'nouvelle_video' && !d.video && d.statut === 'arretee' && typeof d.reprise !== 'string').map((d) => { const t = d.sujet || ID[d.idee]?.titre || 'Nouvelle vidéo', st = d.style || ID[d.idee]?.style;
 			return `<article class="carte travail"><div class="arretee-carte"><span class="vign"><span class="plaque emoji">${h(sty(st)?.[1] || '🎬')}</span></span><span style="min-width:0"><b class="t">${h(t)}</b><span class="et">Arrêtée par toi</span><span class="rangee"><button type="button" class="btn btn-craie btn-petit" data-a="reprendreTravail" data-id="${h(d.id)}">Reprendre</button><button type="button" class="btn btn-ligne btn-petit" data-a="retirerArretee" data-id="${h(d.id)}">Retirer</button></span></span></div></article>`; }).join('');
 		extra += prevues.map(([x, k]) => `<article class="carte prevue"><button type="button" data-a="allerVue" data-vue="programme" aria-label="« ${h(x.titre)} », prévue au programme"><span class="vign"><span class="plaque">${h(nomStyle(x.style) || 'prévue')}</span></span><span style="min-width:0"><b class="t">${h(x.titre)}</b><span class="st">${h(nomStyle(x.style))}</span><span class="et">Prévue ${h(quand(momentCreneau(x.jour, x.heure)))}${piloteActif() ? (() => { const d = dateDuJour(Number(x.jour) - 1); return d.toISOString().slice(0, 10) < new Date().toISOString().slice(0, 10) ? ' · Pilote s’en occupe' : ` · Pilote la prépare la veille, ${d.toLocaleDateString('fr-FR', {weekday: 'long'})} dès ${h(heureJolie(E.pilote?.heure || '7h00'))}`; })() : ''}</span></span></button></article>`).join('');
 	}
@@ -2234,9 +2307,9 @@ function creneauPrevu(v) {
 }
 function salleRevoir(v, titre) {
 	const k = v.controle || {}, graves = (k.problemes || []).filter((p) => p.gravite !== 'a_regarder');
-	return `<div class="decision-tete"><span class="sur">À revoir</span>${titre}<p>${k.statut === 'erreur' ? 'Le contrôle n’a pas pu se faire.' : !graves.length ? 'Je n’ai pas pu finir son contrôle.' : `Le contrôleur a trouvé ${graves.length} problème${graves.length > 1 ? 's' : ''} que je n’ai pas su corriger seul.`} Elle ne partira pas toute seule tant que ce n’est pas réglé.</p></div>
+	return `<div class="decision-tete"><span class="sur">À revoir</span>${titre}<p>${k.fichier_absent ? 'Je ne retrouve plus son fichier.' : k.statut === 'erreur' ? 'Le contrôle n’a pas pu se faire.' : !graves.length ? 'Je n’ai pas pu finir son contrôle.' : `Le contrôleur a trouvé ${graves.length} problème${graves.length > 1 ? 's' : ''} que je n’ai pas su corriger seul.`} Elle ne partira pas toute seule tant que ce n’est pas réglé.</p></div>
 		<div class="controle rouge"><span class="tampon2">À REVOIR</span><ul>${k.resume ? `<li class="pb">${h(k.resume)}</li>` : ''}${graves.map((p) => `<li class="pb">${p.moment ? h(p.moment) + ' · ' : ''}${h(p.quoi)}</li>`).join('')}</ul></div>
-		<div class="rangee"><button type="button" class="btn btn-discret" data-a="recontroler" data-id="${h(v.id)}">Recontrôler</button><button type="button" class="btn btn-ligne" data-a="accepter" data-id="${h(v.id)}">Elle me va comme ça</button></div>
+		<div class="rangee">${k.fichier_absent ? `<button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Reprendre le montage (gratuit)</button>` : `<button type="button" class="btn btn-discret" data-a="recontroler" data-id="${h(v.id)}">Recontrôler</button><button type="button" class="btn btn-ligne" data-a="accepter" data-id="${h(v.id)}">Elle me va comme ça</button>`}</div>
 		${blocDebut(v)}${blocPhrase(v)}${blocMusique(v)}${blocChangerVoix(v)}${changement(v, 'Dis-moi ce que tu veux changer : je corrige, puis le contrôleur relit. Une nouvelle voix se paie toujours après ton accord.')}${storyboard(v)}`;
 }
 /** 2.93 : une vidéo montée, pas encore partie, peut prendre une autre voix (3.05 : toutes les voix de la chaîne, ou une voix
@@ -2334,7 +2407,7 @@ function blocDecrireVoix(v, apres, occupe) {
 	s += `<label class="ch">Ta voix, avec tes mots<textarea class="champ" rows="2" data-g="${h(k)}" placeholder="Par exemple : une grand-mère malicieuse qui chuchote ses secrets et rit doucement">${h(val(k, ''))}</textarea></label><div class="rangee" style="gap:8px;flex-wrap:wrap">`;
 	s += gratuitePossible ? `<button type="button" class="btn btn-ligne btn-petit" data-a="voixVideoGratuite" data-id="${h(v.id)}" ${occupe ? 'disabled' : ''}>Créer une voix gratuite · gratuit</button>` : '';
 	s += eleven ? `<button type="button" class="btn btn-ligne btn-petit" data-a="voixVideoEleven" data-id="${h(v.id)}" ${occupe ? 'disabled' : ''}>Créer 3 voix ElevenLabs · environ ${euros(prixVoixSurMesure())}</button>` : '';
-	s += `</div><p class="note">${gratuitePossible ? 'La voix gratuite se crée sur ton ordinateur : jusqu’à 25 minutes. ' : 'Pour créer une voix gratuite, installe d’abord la voix gratuite (Coulisses › La voix). '}${eleven ? 'Les 3 voix ElevenLabs arrivent en une minute environ ; leur prix est sur le bouton.' : 'Avec ta clé ElevenLabs (Coulisses › Argent et clés), je peux aussi en créer chez ElevenLabs.'} Tu les écoutes avant de choisir ; elles restent ensuite dans les voix de ta chaîne.</p>`;
+	s += `</div><p class="note">${gratuitePossible ? 'La voix gratuite se crée sur ton ordinateur : jusqu’à 25 minutes. ' : 'Pour créer une voix gratuite, installe d’abord la voix gratuite (Coulisses › Tes vidéos › La voix). '}${eleven ? 'Les 3 voix ElevenLabs arrivent en une minute environ ; leur prix est sur le bouton.' : 'Avec ta clé ElevenLabs (Coulisses › Argent et clés), je peux aussi en créer chez ElevenLabs.'} Tu les écoutes avant de choisir ; elles restent ensuite dans les voix de ta chaîne.</p>`;
 	return s + attente(['voix_gratuites', 'dessiner_voix', 'garder_voix'], v.id) + '</div></details>';
 }
 /** 2.92 : le contrôleur relit la vidéo, ou une correction qu'il a demandée est en route : le client peut tout arrêter */
@@ -3243,7 +3316,7 @@ function coulAide() {
 		<details><summary class="note">Une nouveauté ou le passage à Pilote acheté avec une autre adresse e-mail ?</summary><div class="rangee" style="margin-top:8px"><input class="champ" id="aj_commande" data-g="aj_commande" value="${h(G.aj_commande || '')}" autocomplete="off" placeholder="Numéro de commande (ex. #1002)" style="flex:1;min-width:160px"><input class="champ" id="aj_email" data-g="aj_email" value="${h(G.aj_email || '')}" type="email" autocomplete="email" placeholder="L’adresse e-mail de cette commande" style="flex:2;min-width:200px"><button type="button" class="btn btn-discret btn-petit" data-a="ajouterCommande">Ajouter</button></div></details>
 		${messageLicence ? `<p class="message ${messageLicence === ATTENTE_LICENCE ? '' : 'err'}">${h(messageLicence)}</p>` : ''}<p class="note">Clap marche sur 2 ordinateurs. Pour changer d’ordinateur, retire-le d’abord de l’ancien ; un ordinateur qui n’a pas ouvert Clap depuis 30 jours libère sa place tout seul.</p></div>`;
 	s += `<div class="panneau"><h2>Comment ça marche</h2><p class="sous">Cette page est ton plateau. Je fais le travail en coulisses : chaque vidéo avance toute seule, case après case, et ne s’arrête que deux fois pour toi : « Je paie la voix » (avec son prix), puis « Je publie ». Avec Pilote allumé, je prends ces deux décisions à ta place, dans ton plafond.</p>
-		<p class="sous">Si rien ne bouge longtemps : « Quitter Clap » ci-dessous, puis rouvre-moi avec mon icône ; tes demandes ne sont pas perdues.</p>
+		<p class="sous">Si rien ne bouge longtemps : ${surTel() ? 'sur l’ordinateur, « Quitter Clap » (Coulisses › Aide)' : '« Quitter Clap » ci-dessous'}, puis rouvre-moi avec mon icône ; tes demandes ne sont pas perdues.</p>
 		<p class="sous">Plusieurs chaînes ? Clique sur le nom en haut pour passer de l’une à l’autre ou en ajouter une. Chacune a ses vidéos, son programme, sa voix et ses goûts.</p></div>
 	${panneauApparence()}
 	${E.chef?.actif && !surTel() ? panneauOrdinateur() : ''}
@@ -3274,6 +3347,11 @@ function panneauSupport() {
 function panneauConnexion() {
 	const c = E.connexion || {};
 	if (surTel()) return `<div class="env" style="padding-top:18px"><div class="panneau" style="max-width:720px;display:grid;gap:10px"><h2>Clap n’est plus relié à ton compte Claude</h2><p class="sous">Tes demandes attendent : rien n’est perdu.</p>${surOrdi('Ouvre Clap sur l’ordinateur et clique « Relier mon compte Claude ».')}</div></div>`;
+	// 3.29 : ce n'est pas le compte qui est déconnecté, c'est le programme qui le relie à Clap qui manque : Clap le remet seul
+	if (E.chef?.claude_absent) return `<div class="env" style="padding-top:18px"><div class="panneau" style="max-width:720px;display:grid;gap:10px"><h2>Il me manque un programme</h2>
+		${E.chef.claude_reparation === 'echec' ? '<p class="message err">Je n’ai pas réussi à remettre le programme qui me relie à ton compte Claude. Vérifie ta connexion à Internet : je réessaie tout seul dans 30 minutes. Si ça dure, écris-nous (Coulisses › Aide › Écrire au support).</p>'
+			: '<div class="attente"><div class="spin"></div>Le programme qui me relie à ton compte Claude manque sur cet ordinateur : je le remets tout seul (2 à 5 minutes, avec Internet).</div>'}
+		<p class="sous">Tes demandes attendent : rien n’est perdu, et tu n’as rien à réinstaller.</p></div></div>`;
 	const etapes = `<ol class="sous" style="margin:6px 0 0;padding-left:20px;display:grid;gap:6px"><li>Clique sur « Relier mon compte Claude » : la page de Claude s’ouvre dans ton navigateur.</li><li>Connecte-toi (avec ton abonnement Claude Pro ou Max), puis clique sur « Autoriser ».</li><li>C’est tout. Si la page de Claude t’affiche un code, copie-le et colle-le ici.</li></ol>`;
 	const enCours = c.en_cours ? `<div class="attente"><div class="spin"></div>J’attends que tu cliques « Autoriser » sur la page de Claude…</div>
 		${c.url ? `<p class="note">La page ne s’est pas ouverte ? <a href="${h(c.url)}" target="_blank" rel="noopener">Ouvre-la ici</a>.</p>` : ''}
@@ -3309,6 +3387,13 @@ function panneauMoteur() {
 	return `<div class="panneau"><h2>Le moteur vidéo</h2><p class="sous">C’est lui qui monte tes vidéos sur ton ordinateur. Je le vérifie à chaque ouverture avec une vraie vidéo d’essai d’une seconde, et je le répare tout seul : aucune voix n’est payée s’il ne marche pas.</p>${etat}${rep}${det}
 		<button type="button" class="btn btn-discret btn-petit" data-a="reparerMoteur" style="justify-self:start" ${m.travail ? 'disabled' : ''}>Vérifier et réparer le moteur vidéo</button></div>`;
 }
+/** 3.29 : sur l'écran de la licence, une nouvelle version prête peut quand même s'installer (c'est par elle qu'arrive une correction) */
+function majLicence() {
+	const M = E.maj, t = M?.travail; if (!M?.possible || !['a_verifier', 'conditions', 'autre_ordinateur'].includes(E.licence?.etat)) return '';
+	if (t?.statut === 'en_cours') return `<div class="attente"><div class="spin"></div>${h(t.message)}${barreAv(avTemps(t.depuis, 120))}</div>`;
+	if (t?.statut === 'faite') return `<p class="message ok">${h(t.message)}</p>`;
+	return `${t?.statut === 'erreur' ? `<p class="message err">⚠ ${h(t.message)}</p>` : ''}${M.disponible ? `<p class="sous">Une nouvelle version de Clap est prête (${h(M.derniere || '')}).</p><button type="button" class="btn btn-ligne btn-petit" data-a="majLancer" style="justify-self:start">Mettre à jour maintenant</button>` : ''}`;
+}
 V.licence = () => {
 	const L = E.licence || {}, titre = {absente: 'Active ton Clap', autre_ordinateur: 'Active Clap sur cet ordinateur', refusee: 'Ta licence n’est plus valable', a_verifier: 'Clap doit vérifier ta licence', conditions: 'Les conditions ont changé'}[L.etat] || 'Ta licence';
 	if (surTel()) return `<section class="env vue"><div class="tete-vue"><div><div class="sur">Licence</div><h1>${titre}</h1></div></div><div class="panneau" style="max-width:640px;display:grid;gap:12px">${surOrdi('Ta licence s’active dans Clap sur l’ordinateur.')}</div></section>`;
@@ -3318,6 +3403,7 @@ V.licence = () => {
 			: L.etat === 'conditions' ? `${caseConditions()}<button type="button" class="btn btn-craie" data-a="accepterConditions" style="justify-self:start">J’accepte et je continue</button>`
 			: `<div class="rangee"><input class="champ" id="lic_email" data-g="lic_email" type="email" value="${h(val('lic_email', L.email || ''))}" autocomplete="email" placeholder="Ton adresse e-mail" style="flex:2;min-width:220px"><input class="champ" id="lic_commande" data-g="lic_commande" value="${h(val('lic_commande', ''))}" autocomplete="off" placeholder="N° de commande" style="flex:1;min-width:160px"><button type="button" class="btn btn-craie" data-a="licenceActiver">Activer</button></div>${caseConditions()}`}
 		${messageLicence ? `<p class="message ${messageLicence === ATTENTE_LICENCE ? '' : 'err'}">${h(messageLicence)}</p>` : ''}
+		${majLicence()}
 		<p class="note">Ton numéro de commande est dans l’e-mail reçu après ton achat.${L.url_achat ? ` Pas encore Clap ? <a href="${h(L.url_achat)}" target="_blank" rel="noopener">Acheter Clap</a>.` : ''}</p></div></section>`;
 };
 
@@ -3598,11 +3684,20 @@ function afficher(force) {
 	dessinerSelecteur(); majChat(); surveiller(); rappels(); majFenetrePilote(); if (!bloque) inviterPilote();
 	if (!force && ([...document.querySelectorAll('#contenu video, #contenu audio')].some((m) => !m.paused) || Date.now() - pauseFichier < 60000)) return;
 	// il écrit dans un champ de la page : rien n'est redessiné sous ses doigts (le reste, discussion comprise, suit)
-	if (!force && document.activeElement?.closest?.('#contenu') && /^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement.tagName)) return;
+	// 3.29 : seulement tant qu'il s'en sert. Avant, une liste déroulante ou un champ resté sélectionné après un clic figeait la
+	// page pour de bon (plus d'avancement, plus de carte « À toi »). Un champ de texte : 2 minutes après la dernière frappe, et
+	// jamais s'il contient un texte qui ne serait pas gardé ; une liste, une case ou un curseur : 10 secondes après le dernier geste.
+	{ const a = document.activeElement;
+		if (!force && a?.closest?.('#contenu') && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)) {
+			const texte = a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(checkbox|radio|range|button|submit|file|color)$/.test(a.type));
+			const repos = Date.now() - dernierGeste;
+			if (texte ? (repos < 120000 || (a.value && !a.dataset.g)) : repos < 10000) return;
+		} }
 	const actif = document.activeElement, garde = actif && (actif.tagName === 'TEXTAREA' || actif.tagName === 'INPUT') && actif.id && actif.closest('#contenu') ? {id: actif.id, s: actif.selectionStart, e: actif.selectionEnd} : null;
 	const gardeBouton = actif && actif.tagName === 'BUTTON' && actif.dataset.a && actif.dataset.v !== undefined && actif.closest('#contenu') ? {a: actif.dataset.a, v: actif.dataset.v} : null;
 	let html = '';
 	if (!bloque && E.recettes === 'fermees') html += `<div class="env" style="padding-top:18px"><div class="message err"><b>Je dois vérifier ta licence une fois avec Internet</b> avant de me remettre au travail. Connecte l’ordinateur à Internet : je reprends tout seul dans quelques minutes, tes demandes attendent.</div></div>`;
+	if (!bloque && E.recettes === 'absentes') html += `<div class="env" style="padding-top:18px"><div class="message err"><b>Il manque un fichier de Clap</b> (ses recettes) : je ne peux pas travailler sans lui. Tes chaînes et tes vidéos ne risquent rien. Écris-nous (Coulisses › Aide › Écrire au support) : on te le remet.</div></div>`;
 	if (!bloque && E.chef?.actif && E.chef.connecte === false) html += panneauConnexion();
 	html += bloque ? V.licence() : r.vue === 'plateau' ? V.plateau() : r.vue === 'montage' ? V.montage(r.arg) : V[r.vue](r.arg);
 	if (html !== dernierHtml) {

@@ -239,8 +239,8 @@ export function installer(ctx) {
 	}
 	/** ce qui empêche une vidéo décidée de partir chez Post for Me, en mots simples ; null si rien */
 	function raisonAttente(c, e, v, pa) {
-		if (!(pa.actif && pa.service === 'postforme' && (pa.comptes || []).length)) return 'La publication automatique est arrêtée (Coulisses › Publication auto) : elle ne partira pas tant qu’elle est arrêtée.';
-		if (!clePFM()) return 'Ta clé Post for Me manque (Coulisses › Publication auto).';
+		if (!(pa.actif && pa.service === 'postforme' && (pa.comptes || []).length)) return 'La publication automatique est arrêtée (Coulisses › Diffusion) : elle ne partira pas tant qu’elle est arrêtée.';
+		if (!clePFM()) return 'Ta clé Post for Me manque (Coulisses › Diffusion).';
 		if (!v.publication) return 'Ses textes de publication ne sont pas encore prêts.';
 		if (!controleOk(c, v)) return 'Elle a changé depuis son contrôle : le contrôleur doit la revalider avant qu’elle parte (il le fait tout seul, Clap ouvert).';
 		if (!partiePrecedenteOk(e, v)) return 'Elle attend que la partie précédente de la série soit partie.';
@@ -545,7 +545,7 @@ export function installer(ctx) {
 	async 'POST /api/publier/auto'(req, res) {
 		const {compte, video} = await corpsJson(req); const c = compteDe(compte), e = lire(c), v = e.videos?.[video], pa = e.publication_auto || {};
 		if (!v?.diffusion || v.publiee || v.publication_auto) return envoyer(res, 400, JSON.stringify({erreur: 'Rien à changer pour cette vidéo.'}));
-		if (!(pa.actif && pa.service === 'postforme' && (pa.comptes || []).length)) return envoyer(res, 400, JSON.stringify({erreur: 'Active d’abord la publication automatique (Coulisses › Publication auto).'}));
+		if (!(pa.actif && pa.service === 'postforme' && (pa.comptes || []).length)) return envoyer(res, 400, JSON.stringify({erreur: 'Active d’abord la publication automatique (Coulisses › Diffusion).'}));
 		modifier(c, (x) => { const y = x.videos?.[video]; if (y?.diffusion) y.diffusion.mode = 'auto'; });
 		envoyer(res, 200, JSON.stringify({ok: true, message: 'Elle partira toute seule, par Post for Me.'}));
 	},

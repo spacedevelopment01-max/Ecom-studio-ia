@@ -317,24 +317,35 @@ describe("le contrôle d'une vidéo a un plafond qui ne saute jamais (2.92)", ()
     const f = new Function("modifier", "journal", "outil", "json", "path", "fs", "RACINE", "claudeTache", "consigneRelecture", "noterConso", "chef", "noterDuree", "PYN", "nouvelId", "dossier", "TOURS_MAX", "PASSAGES_MAX",
       code + "; return controler;")(
       (_c: string, fn: any) => fn(etat), (...a: any[]) => journaux.push(a.join(" ")), async () => ({ code: 0, err: "" }),
+    const chef: any = { postes: new Map(), connecte: true };
       (f: string) => (f.endsWith("verification.json") ? { problemes: [], planches: [] } : relecture),
-      { join: (...a: string[]) => a.join("/") }, { unlinkSync: () => {}, existsSync: () => false }, "/r", async () => ctx, (...x: any[]) => { consignes.push(x); return ""; }, () => {}, { postes: new Map() }, () => {}, "python", () => "id", () => "/d", 2, 5);
+      { join: (...a: string[]) => a.join("/") }, { unlinkSync: () => {}, existsSync: () => false }, "/r", async () => ctx, (...x: any[]) => { consignes.push(x); return ""; }, () => {}, chef, () => {}, "python", () => "id", () => "/d", 2, 5);
     const statuts: string[] = [];
     for (let n = 0; n < tours; n++) {
       await f({ c: "c", v: { ...etat.videos.v1 }, s: { video: "1", textes: "t" }, partiel: false }, {});
       statuts.push(etat.videos.v1.controle.statut);
     }
-    return { statuts, k: etat.videos.v1.controle, journaux, demandes: etat.demandes || [], consignes };
+    return { statuts, k: etat.videos.v1.controle, journaux, demandes: etat.demandes || [], consignes, chef };
   };
-  it("un relecteur qui ne finit jamais (déconnecté) : 5 passages, puis « À revoir » avec une phrase claire, et plus rien", async () => {
-    const { statuts, k, journaux } = await lancer(null, { deconnecte: true }, 7);
-    expect(statuts).toEqual(["a_refaire", "a_refaire", "a_refaire", "a_refaire", "a_refaire", "bloquee", "bloquee"]);
+  it("un relecteur qui ne finit jamais : 5 passages, puis « À revoir » avec une phrase claire, et plus rien", async () => {
+    const { statuts, k, journaux } = await lancer(null, {}, 7);
+    expect(statuts).toEqual(["a_refaire", "erreur", "erreur", "erreur", "erreur", "bloquee", "bloquee"]);
     expect(k.resume).toContain("J’ai contrôlé cette vidéo 5 fois sans arriver au bout");
     expect(journaux.filter((j) => j.includes("plafond atteint")).length).toBe(2);
   });
   it("un contrôle réussi remet le compte à zéro", async () => {
     const { statuts, k } = await lancer({ problemes: [], resume: "ok", ok: true }, {}, 3);
     expect(statuts).toEqual(["ok", "ok", "ok"]);
+  it("3.29 : un compte Claude déconnecté n'est pas un contrôle raté ; au troisième refus Clap attend qu'il soit relié, et reprend tout seul", async () => {
+    const { statuts, k, journaux, chef } = await lancer(null, { deconnecte: true }, 7);
+    expect(statuts).toEqual(Array(7).fill("a_refaire"));   // jamais « À revoir », jamais « Clique Recontrôler »
+    expect(k.passages).toBe(0);
+    expect(k.resume).toBe("");
+    expect(journaux.filter((j) => j.includes("plafond atteint")).length).toBe(0);
+    expect(chef.connecte).toBe(false);   // le chef d'orchestre s'arrête là et la page montre comment relier le compte
+    expect(chef.relier).toBe(true);
+    expect(journaux.filter((j) => j.includes("j’attends qu’il soit relié")).length).toBe(2);
+  });
     expect(k.passages).toBe(0);
   });
   it("« Recontrôler » repart de zéro (le compte disparaît)", () => {

@@ -196,7 +196,9 @@ describe("la page reste vivante et garde ce qu'il a ouvert ou tapé (2.94)", () 
   it("l'état se recharge même quand il écrit (la réponse de Clap arrive), jamais quand la page est cachée", () => {
     expect(P).toContain("setInterval(() => { if (!document.hidden) charger(); }, 2500);");
     expect(P).toContain("addEventListener('visibilitychange'");
-    expect(P).toContain("if (!force && document.activeElement?.closest?.('#contenu') && /^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement.tagName)) return;");
+    // 3.29 : seulement tant qu'il s'en sert (avant, une liste restée sélectionnée après un clic figeait la page pour de bon)
+    expect(P).toContain("if (!force && a?.closest?.('#contenu') && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)) {");
+    expect(P).toContain("if (texte ? (repos < 120000 || (a.value && !a.dataset.g)) : repos < 10000) return;");
   });
   it("un bloc ouvert reste ouvert ; les champs de la licence gardent ce qu'il a tapé", () => {
     expect(P).toContain("const ouverts = new Map([...document.querySelectorAll('#contenu details')]");
@@ -398,7 +400,7 @@ for p in pathlib.Path(${JSON.stringify(path.join(KIT, "outils"))}).rglob('*.py')
     expect(T).not.toMatch(/\(code \$\{code\}\)|e\.message \|\| e\) \+/);
   });
   it("pendant une mise à jour rien ne démarre ; ses messages sont toujours en français", () => {
-    expect(S).toContain("if (majEnCours()) { await pause(2000); continue; }");
+    expect(S).toContain("if (majEnCours() || chef.coupe) { await pause(2000); continue; }");   // 3.29 : ni pendant que Clap se ferme
     const motMaj = new Function(fonction(S, "export function motMaj", "listeMaj().catch").replace("export ", "") + "; return motMaj;")();
     expect(motMaj("Téléchargement…\nurllib.error.URLError: <urlopen error timed out>")).toBe("La mise à jour n’a pas marché.");
     expect(motMaj("Téléchargement…\nTon disque est plein : fais de la place.")).toBe("Ton disque est plein : fais de la place.");

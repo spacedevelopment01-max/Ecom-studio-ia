@@ -16,7 +16,12 @@ describe("les demandes abandonnées reprennent", () => {
     const f = new Function("chef", "liste", "lire", "modifier", "journal", bloc + "\nreturn reprendreAbandonnees;")(chef, () => ({comptes: [{id: "c1"}]}), () => etat, (_c: string, m: any) => m(etat), () => {});
     f();
     expect(etat.demandes.map((d: any) => d.statut)).toEqual(["en_attente", "en_cours", "erreur", "faite"]);
-    expect(etat.demandes[0].reprise).toBe(1);
+    // 3.29 : le compteur s'appelle « reprises_auto » (« reprise » est le lien d'un travail arrêté vers la demande qui le reprend) ;
+    // les anciens compteurs sont rangés sous le nouveau nom
+    expect(etat.demandes[0].reprises_auto).toBe(1);
+    expect(etat.demandes[0].reprise).toBeUndefined();
+    expect(etat.demandes[2].reprises_auto).toBe(4);
+    expect(etat.demandes[2].reprise).toBeUndefined();
     expect(etat.demandes[2].reponse).toContain("s’est arrêtée plusieurs fois");
   });
   it("le chef d'orchestre les reprend chaque minute", () => {

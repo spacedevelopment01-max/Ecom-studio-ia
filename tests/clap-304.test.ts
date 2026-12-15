@@ -15,7 +15,7 @@ function page(compteDepart: string) {
   const affiches: string[] = [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const fabrique: any = new Function(
-    "fetch", "afficher", "$", "location", "setTimeout", "AbortSignal",
+    "fetch", "afficher", "$", "location", "setTimeout", "AbortSignal", "document",
     `let E = null, compteChoisi = ${JSON.stringify(compteDepart)}, quitte = false, erreurAffichage = '', versionVue = '';
      const proposerMaj = () => {}, proposerGuide = () => {}, h = (x) => x;
      ${code}
@@ -24,13 +24,14 @@ function page(compteDepart: string) {
   const p = fabrique(
     (url: string) => new Promise((fin) => {
       const compte = new URL(url, "http://x").searchParams.get("compte") || "";
-      attentes.push({ compte, fin: () => fin({ status: 200, json: async () => ({ compte, comptes: [] }) }) });
+      attentes.push({ compte, fin: () => fin({ status: 200, ok: true, json: async () => ({ compte, comptes: [] }) }) });
     }),
     () => affiches.push(p.etat().E.compte),
     () => ({ innerHTML: "", textContent: "" }),
     { reload: () => {}, port: "4317", hostname: "localhost", hash: "" },
     () => 0,
     {},
+    { getElementById: () => null },
   );
   return { p, attentes, affiches };
 }
