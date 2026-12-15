@@ -1550,12 +1550,13 @@ const A = {
 	arreterVoix: () => { const e = enregistrement; enregistrement = null; if (e && e.rec.state !== 'inactive') e.rec.stop(); afficher(true); },
 	choisirVoix: (b) => demander('choisir_voix', {voix: b.dataset.id}),
 	imagesReseaux: () => demander('images_reseaux', {}),
-	ecrireSupport: () => {
-		const m = String(val('sup_msg', $('#sup_msg')?.value || '')).trim(), avec = val('sup_rapport', true);
-		const sujet = `Clap ${E.version || ''} : ${m ? m.slice(0, 60) : 'une question'}`;
-		const corps = (m || '(Écris ici ton message.)') + (avec && rapportSupport ? `\n\n— Rapport de Clap —\n${rapportSupport}` : '');
-		location.href = `mailto:${SUPPORT}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
-	},
+	// 3.30 (un client, 15 décembre 2026 : « Rien ne s'ouvre pour envoyer un mail ») : sur un ordinateur sans logiciel d'e-mail,
+	// le lien « mailto » ouvrait seulement la boîte de réception de Gmail, et le message préparé par Clap était perdu. Gmail et
+	// Outlook s'ouvrent maintenant directement sur un nouveau message déjà rempli ; « Copier le message » marche partout.
+	ecrireSupport: () => { const {sujet, corps} = messageSupport(); location.href = `mailto:${SUPPORT}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`; },
+	supportGmail: () => { const {sujet, corps} = messageSupport(); ouvrirDehors(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(SUPPORT)}&su=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`); },
+	supportOutlook: () => { const {sujet, corps} = messageSupport(); ouvrirDehors(`https://outlook.live.com/mail/0/deeplink/compose?to=${encodeURIComponent(SUPPORT)}&subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`); },
+	supportCopier: (b) => { const {sujet, corps} = messageSupport(); const z = document.getElementById('sup_texte'); if (z) z.textContent = `À : ${SUPPORT}\nObjet : ${sujet}\n\n${corps}`; copier('sup_texte', b); },
 	creerStyle: () => demander('creer_style', {idee: String(val('style_idee', '')).trim()}),
 	garderStyle: (b) => demander('garder_style', {index: Number(b.dataset.i)}),
 	objectif: () => poster('/api/objectif', {cible: val('ob_cible', E.objectif?.cible || 1000), abonnes: {youtube: val('ob_youtube', ''), tiktok: val('ob_tiktok', ''), instagram: val('ob_instagram', '')}}),
@@ -3644,6 +3645,11 @@ function coulAide() {
  *  rapport sans rien de personnel (il le voit avant). Ouvre son logiciel d'e-mail, avec tout déjà écrit. */
 const SUPPORT = 'shortsclap@gmail.com';
 let rapportSupport = null, rapportLu = 0;
+/** le message au support, tel qu'il part (son texte, et le rapport s'il le joint) */
+function messageSupport() {
+	const m = String(val('sup_msg', $('#sup_msg')?.value || '')).trim(), avec = val('sup_rapport', true);
+	return {sujet: `Clap ${E.version || ''} : ${m ? m.slice(0, 60) : 'une question'}`, corps: (m || '(Écris ici ton message.)') + (avec && rapportSupport ? `\n\n— Rapport de Clap —\n${rapportSupport}` : '')};
+}
 async function chargerRapport() { rapportLu = Date.now(); try { const r = await fetch('/api/rapport'); rapportSupport = (await r.json()).rapport || ''; } catch { rapportSupport = ''; } afficher(true); }
 function panneauSupport() {
 	// le rapport d'aujourd'hui, jamais celui de l'ouverture de la page (la page reste ouverte des jours) : refait toutes les 30 s
@@ -3652,8 +3658,10 @@ function panneauSupport() {
 		<label class="ch" for="sup_msg">Ton message<textarea class="champ" id="sup_msg" data-g="sup_msg" rows="4" placeholder="Dis-nous ce qui se passe, ou ce que tu voudrais faire.">${h(val('sup_msg', ''))}</textarea></label>
 		<label class="bascule" style="margin:0">Joindre le rapport de Clap (conseillé)<input type="checkbox" id="sup_rapport" ${val('sup_rapport', true) ? 'checked' : ''} onchange="G.sup_rapport=this.checked"></label>
 		<details><summary class="note" style="cursor:pointer">Voir ce que contient le rapport</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:220px;overflow:auto;margin:8px 0 0">${h(rapportSupport || 'Je le prépare…')}</pre><p class="note">La version de Clap, l’ordinateur, l’état du moteur vidéo et les dernières erreurs. Jamais tes clés, ton e-mail ni le nom de ton ordinateur.</p></details>
-		<div class="rangee"><button type="button" class="btn btn-craie" data-a="ecrireSupport">Écrire au support</button><button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="sup_adresse">Copier l’adresse</button><span id="sup_adresse" hidden>${SUPPORT}</span></div>
-		<p class="note">Ton logiciel d’e-mail s’ouvre avec tout déjà écrit : il ne reste qu’à envoyer. S’il ne s’ouvre pas, copie l’adresse et écris-nous depuis ta messagerie.</p></div>`;
+		<p class="note" style="margin-bottom:0">Envoie-le avec ta messagerie : un nouveau message s’ouvre, déjà rempli. Il ne reste qu’à cliquer « Envoyer ».</p>
+		<div class="rangee"><button type="button" class="btn btn-craie" data-a="supportGmail">Avec Gmail</button><button type="button" class="btn btn-craie" data-a="supportOutlook">Avec Outlook ou Hotmail</button><button type="button" class="btn btn-ligne btn-petit" data-a="ecrireSupport">Avec mon logiciel d’e-mail</button></div>
+		<div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="supportCopier">Copier le message</button><button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="sup_adresse">Copier l’adresse</button><span id="sup_adresse" hidden>${SUPPORT}</span><span id="sup_texte" hidden></span></div>
+		<p class="note">Une autre messagerie (Yahoo, Orange, iCloud…) : « Copier le message », puis colle-le dans un nouveau message à ${SUPPORT}.</p></div>`;
 }
 function panneauConnexion() {
 	const c = E.connexion || {};

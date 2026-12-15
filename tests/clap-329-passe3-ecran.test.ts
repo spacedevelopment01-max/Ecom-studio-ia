@@ -347,3 +347,38 @@ describe("Clap 3.29 (3e relecture de la page) : petites phrases fausses", () => 
     expect(SCRIPT).toContain("G.extrait_refus?.[vx.id] ? `<div class=\"message err\"");
   });
 });
+
+describe("Clap 3.30 : « Écrire au support » marche sans logiciel d'e-mail (un client, 15 décembre 2026 : « Rien ne s'ouvre pour envoyer un mail »)", () => {
+  async function support() {
+    const o = await ouvrir(base(), { reponses: {} });
+    o.lire("rapportSupport = 'Clap 3.30 · Windows · Moteur vidéo : prêt'; rapportLu = Date.now();");
+    o.lire("window.open = (u) => { window.__ouvert = u; }");
+    o.G.sup_msg = "Mes vidéos attendent le contrôleur";
+    return o;
+  }
+  it("la page propose Gmail, Outlook, son logiciel d'e-mail et « Copier le message »", async () => {
+    const o = await support();
+    const h = o.html("coulisses/aide");
+    for (const a of ["supportGmail", "supportOutlook", "ecrireSupport", "supportCopier"]) expect(bouton(h, a), a).not.toBe("");
+    expect(propre(h)).toContain("un nouveau message s’ouvre, déjà rempli");
+  });
+  it("Gmail s'ouvre sur un nouveau message déjà rempli (destinataire, objet, message et rapport), pas sur la boîte de réception", async () => {
+    const o = await support();
+    o.A.supportGmail();
+    const u = new URL(o.lire("window.__ouvert"));
+    expect(u.origin + u.pathname).toBe("https://mail.google.com/mail/");
+    expect(u.searchParams.get("view")).toBe("cm");
+    expect(u.searchParams.get("to")).toBe("shortsclap@gmail.com");
+    expect(u.searchParams.get("su")).toContain("Mes vidéos attendent le contrôleur");
+    expect(u.searchParams.get("body")).toBe("Mes vidéos attendent le contrôleur\n\n— Rapport de Clap —\nClap 3.30 · Windows · Moteur vidéo : prêt");
+  });
+  it("Outlook aussi ; sans le rapport, seulement le message", async () => {
+    const o = await support();
+    o.G.sup_rapport = false;
+    o.A.supportOutlook();
+    const u = new URL(o.lire("window.__ouvert"));
+    expect(u.origin + u.pathname).toBe("https://outlook.live.com/mail/0/deeplink/compose");
+    expect(u.searchParams.get("to")).toBe("shortsclap@gmail.com");
+    expect(u.searchParams.get("body")).toBe("Mes vidéos attendent le contrôleur");
+  });
+});
