@@ -423,7 +423,10 @@ function lignesDuParcours(j: Journey, o: { identityCount?: number; /** Les notes
     `Repères internes du Studio (jamais dits au client ; les consignes ci-dessous les appellent « étape 0 » à « étape 13 ») : ${steps}. Repère en cours : ${cur}.`,
   ];
   if (j.siteFirst) lines.push("La création initiale s’arrête au site privé validé et au rangement. Les visuels sociaux, vidéos, publicités et articles sont facultatifs, à la demande après livraison. Aucune publication ne fait partie de la marque livrée.");
-  if (j.siteReviewPending) lines.push(j.siteReviewPending);
+  if (j.siteReviewPending) {
+    lines.push(j.siteReviewPending);
+    if (j.steps[6]?.status === "review") lines.push("Ce site reste un brouillon. Propose de vérifier la version existante avec site.create, relancer:true. Il faut un nouveau devis et son accord. Ne le recrée pas. Si le plafond du projet est atteint, ne relance rien.");
+  }
   if (cur === 7 && j.customChosenAt) {
     lines.push(fixe("Étape 7 (mise en boutique du thème sur mesure) : son thème est choisi et en place dans l'onglet Boutique. Quand il veut l'installer dans sa boutique Shopify, appelle custom.install (gratuit) : le Studio en fait un vrai thème Shopify (ajout au panier, panier, contact, recherche, une fiche par produit) et te rend soit le lien à télécharger, soit la liste de ce qui reste à régler (informations « À compléter », photos d'exemple) : donne-la-lui simplement et aide-le à compléter (custom.edit) ; s'il préfère retirer ce qu'il ne peut pas donner, relance avec sansLesManques:true, avec son accord écrit. Ne dis jamais que sa boutique est en ligne : c'est lui qui importe le thème dans Shopify. Continue de faire les changements qu'il demande sur son thème (consigne de l'étape 6) ; après un changement, la mise en boutique se refait (custom.install). N'utilise AUCUN outil des anciennes maquettes (mockup.*, site.code_from_mockup, site.images)."));
     if (o.fiche) lines.push(o.fiche);

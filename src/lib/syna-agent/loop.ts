@@ -31,6 +31,7 @@ import { attenteDAccordDe, avecLaDepenseAnnoncee, cancelJob, enqueue, getJob, le
 import { annonceLue, phraseDuDepassement, TRAVAIL_CONTINUER, previewDeLaSuite } from "./depense-annoncee";
 import { llmJson, type LlmCall, type LlmImage } from "../ai/llm";
 import { withTrace, CostCapReached, SEUIL_DE_L_ANNONCE } from "../ai/trace";
+import { SiteCapReached } from "../ai/site-cap";
 import { PlafondDeLEssaiAtteint } from "../ai/plafond-essai";
 import { requirePlan } from "../plan-gates";
 import { L } from "../i18n-server";
@@ -480,6 +481,7 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
         out = await selonLePas(() => reason(user, ce, jobId, step, deps));
       } catch (e) {
         if (e instanceof PlafondDeLEssaiAtteint) return stopEssai(r);
+        if (e instanceof SiteCapReached) throw e;
         if (e instanceof CostCapReached) return askBudget(r);
         throw e;
       }
@@ -522,7 +524,12 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
           // Réécriture après le contrôle : comptée au client, comme la première réponse (30 novembre 2026,
           // `reprises-comptees.ts`) ; dans le budget de ses réponses. Seule une ancienne tâche « À ma charge : 0 % » la garde au Studio (`selonLePas`).
           const run0 = r;
-          try { out = await selonLePas(() => reason(user, run0, jobId, step, deps, noteDeControle(defauts), ":controle")); } catch (e) { if (e instanceof PlafondDeLEssaiAtteint) return stopEssai(r); if (e instanceof CostCapReached) return askBudget(r); throw e; }
+          try { out = await selonLePas(() => reason(user, run0, jobId, step, deps, noteDeControle(defauts), ":controle")); } catch (e) {
+            if (e instanceof PlafondDeLEssaiAtteint) return stopEssai(r);
+            if (e instanceof SiteCapReached) throw e;
+            if (e instanceof CostCapReached) return askBudget(r);
+            throw e;
+          }
         }
       }
       // Moment qui compte (résultat à présenter, échec, client mécontent) : la réponse est relue avant de partir, après le
@@ -683,6 +690,16 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
       if (out.question && !stepFailed) { updateRun(r.id, { status: "waiting_user" }); return { runId, steps: step + 1 }; }
     }
   } catch (e) {
+    if (e instanceof SiteCapReached) {
+      // Un accord de dépense supplémentaire ne peut pas lever le plafond du projet.
+      const delivered = journeyOf(r!.conversation_id).delivery;
+      const message = delivered
+        ? L("Ton thème est prêt. Tu peux le télécharger dans le panneau du projet.", "Your theme is ready in the project panel.")
+        : e.message;
+      addMessage(r!.conversation_id, "assistant", { message, actions: [], done: true }, r!.id);
+      updateRun(runId, { status: "done" });
+      return { runId, stopped: "plafond_site" as const };
+    }
     const msg = messageDeLArret(e, r!);
     addMessage(r!.conversation_id, "event", { kind: "error", message: clip(msg, 500) }, r!.id);
     updateRun(runId, { status: "failed", error: clip(msg, 1000) as string });

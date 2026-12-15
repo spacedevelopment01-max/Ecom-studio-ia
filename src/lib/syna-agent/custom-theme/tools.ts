@@ -866,7 +866,7 @@ export const COPY_FIXES_TYPICAL = 2;
 /** Relecture de toutes les photos prévues par la directrice artistique : son coût habituel, et une section revue en moyenne. */
 export const PHOTO_REVIEW_TYPICAL_MICRO = 180_000; // mesuré : 0,18 € en moyenne
 export const PHOTO_FIX_TYPICAL_MICRO = 30_000;
-export type BuildArgs = { photos?: boolean; newPhotos?: boolean; images?: ImagesMode; clientAssets?: string[]; rewrite?: boolean; consigne?: string; pages?: string[] };
+export type BuildArgs = { resumeReview?: boolean; photos?: boolean; newPhotos?: boolean; images?: ImagesMode; clientAssets?: string[]; rewrite?: boolean; consigne?: string; pages?: string[] };
 /** Thème à monter à la marque : celui que le Studio a conçu de A à Z (custom.design), toutes ses pages comprises. */
 function buildPlan(ctx: ToolContext): CustomTheme {
   const p = project(ctx);
@@ -922,7 +922,8 @@ export const buildTool: AgentTool<BuildArgs> = {
     // + le contrôle de chaque photo créée (décision du 10 novembre 2026).
     const check = galleryCheckMaxMicro();
     // + la relecture de tous les textes et la reprise des sections refusées (13 novembre 2026), dès qu'un texte est écrit.
-    const reviewMax = sections ? COPY_REVIEW_CAP_MICRO + Math.min(MAX_COPY_FIXES, sections) * SECTION_TEXT_CAP_MICRO : 0, reviewUsual = sections ? COPY_REVIEW_TYPICAL_MICRO + Math.min(COPY_FIXES_TYPICAL, sections) * SECTION_TEXT_TYPICAL_MICRO : 0;
+    const reviewed = a.resumeReview ? allSectionsCount(t) : sections;
+    const reviewMax = reviewed ? COPY_REVIEW_CAP_MICRO + Math.min(MAX_COPY_FIXES, reviewed) * SECTION_TEXT_CAP_MICRO : 0, reviewUsual = reviewed ? COPY_REVIEW_TYPICAL_MICRO + Math.min(COPY_FIXES_TYPICAL, reviewed) * SECTION_TEXT_TYPICAL_MICRO : 0;
     // + la relecture de toutes les photos prévues, avant leur création, et la reprise des descriptions refusées
     //   (13 novembre 2026) : seulement quand SINA crée au moins deux photos.
     const artReview = photosMax >= MIN_PHOTOS_TO_REVIEW && (a.images ?? "sina") !== "client";
@@ -932,7 +933,7 @@ export const buildTool: AgentTool<BuildArgs> = {
     const looksOn = a.photos !== false && a.newPhotos !== false;
     const looksMax = looksOn ? LOOK_CAP_MICRO * LOOK_PAGES_MAX : 0, looksUsual = looksOn ? LOOK_TYPICAL_MICRO * LOOK_PAGES_MAX : 0;
     // + la lecture de leurs cahiers de métier par le rédacteur, le relecteur et la directrice artistique (13 novembre 2026).
-    const books = buildKnowledge({ sections, fixes: sections ? Math.min(MAX_COPY_FIXES, sections) : 0, fixesUsual: sections ? Math.min(COPY_FIXES_TYPICAL, sections) : 0, review: sections > 0, briefCalls, artReview, artFixes: Math.min(MAX_PHOTO_FIXES, photosMax) });
+    const books = buildKnowledge({ sections, fixes: reviewed ? Math.min(MAX_COPY_FIXES, reviewed) : 0, fixesUsual: reviewed ? Math.min(COPY_FIXES_TYPICAL, reviewed) : 0, review: reviewed > 0, briefCalls, artReview, artFixes: Math.min(MAX_PHOTO_FIXES, photosMax) });
     return { maxMicro: SITE_PLAN_CAP_MICRO + sections * SECTION_TEXT_CAP_MICRO + reviewMax + briefCalls * SECTION_TEXT_CAP_MICRO + artMax + looksMax + books.max + photosMax * ((unit ?? 0) + check), probableMicro: SITE_PLAN_TYPICAL_MICRO + sections * SECTION_TEXT_TYPICAL_MICRO + reviewUsual + artUsual + looksUsual + books.usual + Math.round(Math.min(shown, photosMax) * ((unit ?? 0) * 0.8 + check * 0.5)), label: a.newPhotos === false && a.photos !== false ? L(`ton site monté à ta marque en deux fois : ${sections} sections écrites et les vraies photos de tes produits posées, aucune photo créée pour l'instant`, "custom theme built, no new photos yet") : a.rewrite && !shown ? L(`textes de tout ton site réécrits : plan des textes puis ${sections} sections`, "all site copy rewritten") : L(`ton site monté à ta marque : ${sections} sections écrites${shown ? `, ${shown} photos créées` : ""}${a.clientAssets?.length ? `, ${a.clientAssets.length} de tes images posées` : ""}`, "custom theme built for the brand") };
   },
   run: async (ctx, a) => {

@@ -23,7 +23,7 @@ export function threadFor(user: User, projectId: string | null): string {
       : one<{ id: string }>("SELECT id FROM agent_conversations WHERE user_id=? AND project_id IS NULL", user.id);
     if (existing) return existing.id;
     const cid = id(), t = now();
-    run("INSERT INTO agent_conversations (id,user_id,project_id,state_json,created_at,updated_at) VALUES (?,?,?,?,?,?)", cid, user.id, projectId, JSON.stringify({ synaAgent: 1, ...(!projectId ? { parcours: { ...emptyJourney(), siteFirst: true } } : {}) }), t, t);
+    run("INSERT INTO agent_conversations (id,user_id,project_id,state_json,created_at,updated_at) VALUES (?,?,?,?,?,?)", cid, user.id, projectId, JSON.stringify({ synaAgent: 1 }), t, t);
     return cid;
   });
   // Budget autorisé par défaut (modifiable dans le fil) : SINA travaille sans devis à chaque message.
@@ -33,6 +33,8 @@ export function threadFor(user: User, projectId: string | null): string {
 
 export function openThread(user: User, projectId: string | null, subscriptionKey?: string) {
   const cid = threadFor(user, projectId);
+  // Seule l'ouverture dans le Studio inscrit le fil dans ce parcours. Les usages internes de
+  // threadFor (relecture de l'historique, migrations) conservent les conditions de leur devis.
   // Reprendre un ancien brouillon ou une création encore en cours, sans rouvrir un site livré.
   run(`UPDATE agent_conversations SET state_json=json_set(state_json, '$.parcours', json_set(COALESCE(json_extract(state_json,'$.parcours'), ?), '$.siteFirst', json('true')))
     WHERE id=? AND user_id=? AND json_extract(state_json,'$.parcours.siteFirst') IS NULL

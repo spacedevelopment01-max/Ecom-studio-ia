@@ -26,6 +26,19 @@ L’administration (`/admin`) est réservée au propriétaire. En production, la
 
 Autres commandes : `npm test` (tests vitest), `npm run typecheck`, `npx tsx scripts/theme-check.ts` (Shopify Theme Check sur une direction ; boucle sur les 11 en CI), `npx tsx scripts/build-demos.ts` (régénère les démonstrations de la page d'accueil), `npx tsx scripts/build-explainers.ts` (régénère les cinq vidéos explicatives de l'accueil à partir des démonstrations).
 
+### Essais privés du brief au site
+
+Pour conserver les clés et les projets locaux, utilise le Codespace existant. Si tu as des modifications en cours, sauvegarde-les avant de changer de branche. Une fois les tâches de création terminées, exécute dans le terminal du dépôt
+
+```bash
+git fetch origin codex/sina-essais-site-15
+git switch codex/sina-essais-site-15 && npm run maj
+```
+
+Vérifie que le port 3000 est privé. Dans **Administration → IA**, contrôle le service de traitement, les accès et les tarifs. La limite de 15 € s’applique aux coûts fournisseur engagés du brief à la validation du site, avec un avertissement à 12 € dans l’administration. Le budget de l’abonnement et les autres limites restent actifs. Un projet peut rester en brouillon si son prochain appel dépasse la limite.
+
+Pour vérifier les vidéos sans générer de contenu, ouvre **Atelier → Des vidéos pour vendre → Démo 3D**. Les sept exemples utilisent une marque fictive. L’avant/après reste réservé aux deux photos du client.
+
 ### Essayer le Studio avec le nouvel accueil
 
 [Ouvrir la branche du Studio dans GitHub Codespaces](https://codespaces.new/spacedevelopment01-max/Ecom-studio-ia/tree/codex/sina-ciel-parcours?quickstart=1). Vérifie que la branche sélectionnée est `codex/sina-ciel-parcours`. Laisse le port 3000 privé. Le site et le traitement des créations démarrent ensemble. Si l’onglet ne s’ouvre pas, ouvre **Ports → Studio (3000)**, puis **Ouvrir le Studio**.

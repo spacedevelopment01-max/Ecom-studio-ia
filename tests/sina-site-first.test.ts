@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { openThread } from "@/lib/syna-agent/thread";
 import { id, now, one, run } from "@/lib/db";
 import { activeSiteScope, assertSiteCap, committedSiteMicro, SITE_CAP_MICRO, SiteCapReached } from "@/lib/ai/site-cap";
 import { reserve, release } from "@/lib/billing";
@@ -38,6 +39,19 @@ async function setup(draft = false) {
 }
 
 describe("Création privée du brief au thème", () => {
+  it("inscrit le fil du Studio dans le plafond avant la première réponse et le retrouve après réouverture", async () => {
+    const user = await account();
+    openThread(user, null);
+    const cid = one<{ id: string }>("SELECT id FROM agent_conversations WHERE user_id=? AND project_id IS NULL", user.id)!.id;
+    const job = id();
+    run("INSERT INTO syna_jobs(conversation_id,job_id,run_id,kind,created_at) VALUES(?,?,?,'agent',?)", cid, job, id(), now());
+    expect(activeSiteScope(null, job)).toEqual({ cid, pid: null });
+    updateJourney(cid, (j) => { j.keep = ["logo"]; });
+    openThread(user, null);
+    expect(journeyOf(cid).keep).toEqual(["logo"]);
+    expect(journeyOf(cid).siteFirst).toBe(true);
+  });
+
   it("compte le brief, le coût des reprises, les engagements et un reçu une seule fois", async () => {
     const { uid, pid, cid, job, receipt } = await setup(true);
     receipt(1_000_000, 1_500_000, null, job);

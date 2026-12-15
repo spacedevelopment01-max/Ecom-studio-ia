@@ -59,7 +59,7 @@ export const CUSTOM_BRAND_JOB = "syna.custom.brand";
  * autres. Les vraies photos de ses produits servent toujours aux photos de ses produits.
  */
 export type ImagesMode = "sina" | "client" | "mix";
-export type CustomBrandPayload = { projectId: string; capMicro: number; conversationId?: string | null; photos?: boolean; newPhotos?: boolean; /** Pages dont les photos sont créées maintenant (null : toutes). */ pages?: string[] | null; images?: ImagesMode; clientAssets?: string[]; rewrite?: boolean; consigne?: string | null; /** Refaire le site : les photos créées du site d'avant, réutilisables (18 novembre 2026). */ phototheque?: PhotoReprise[]; /** Refaire le site : les textes du site d'avant, matière donnée au plan des textes. */ matiere?: string | null };
+export type CustomBrandPayload = { resumeReview?: boolean; projectId: string; capMicro: number; conversationId?: string | null; photos?: boolean; newPhotos?: boolean; /** Pages dont les photos sont créées maintenant (null : toutes). */ pages?: string[] | null; images?: ImagesMode; clientAssets?: string[]; rewrite?: boolean; consigne?: string | null; /** Refaire le site : les photos créées du site d'avant, réutilisables (18 novembre 2026). */ phototheque?: PhotoReprise[]; /** Refaire le site : les textes du site d'avant, matière donnée au plan des textes. */ matiere?: string | null };
 
 /** Plafond d'un appel d'écriture d'une section (même modèle que les textes du site). */
 export const SECTION_TEXT_CAP_MICRO = 200_000; // mesuré jusqu'à 0,14 € (17 et 18 novembre 2026) : marge rendue
@@ -1198,6 +1198,10 @@ export async function runCustomBrandJob(ctx: JobContext) {
     } catch (e) { report.problems.push(`${l?.title ?? x.s.id} : textes non écrits (${(e as Error).message.slice(0, 120)})`); }
   }
 
+  // Un contrôle repris sur un thème déjà rédigé ne réécrit pas les sections acquises.
+  if (a.resumeReview && j?.siteFirst && !j.delivery) {
+    report.sections = allSections(loadCustomTheme(p.id)!).filter((x) => x.s.clientTexts).length;
+  }
   if (report.sections) poseFaits();
 
   // 1 bis) Relecture de TOUS les textes par un directeur de création, puis une reprise des sections refusées.
@@ -1269,7 +1273,7 @@ export async function runCustomBrandJob(ctx: JobContext) {
           else report.problems.push(`${label} : ma relecture demandait une reprise (${f.fixes[0].slice(0, 140)}), elle n'a pas pu être posée : à relire`);
         } catch (e) { report.problems.push(`${label} : reprise demandée par ma relecture non faite (${(e as Error).message.slice(0, 100)})`); }
       });
-      if (arret >= 0) report.reviewIncomplete = true;
+      if (arret >= 0 || fixed < todo.length) report.reviewIncomplete = true;
       if (arret >= 0) report.problems.push(L(`${todo.length - arret} reprise(s) de texte laissée(s) de côté pour tenir le prix annoncé : les photos passent avant`, "copy fixes skipped to stay within the announced price"));
       for (const f of refused.filter((r) => !todo.some((d) => d.uid === r.uid))) report.problems.push(`${libSection(known.get(f.uid)!.s.id)?.title ?? f.uid} : à relire (${f.fixes[0].slice(0, 140)})`);
       report.relecture = { reprises: fixed, refusees: refused.length, avis: review.site };
@@ -1584,6 +1588,7 @@ export async function runCustomBrandJob(ctx: JobContext) {
   // Aucune photo d'exemple ne reste en silence (décision du 10 novembre 2026).
   if (a.photos !== false && a.newPhotos !== false) {
     const stay = photoSlots(loadCustomTheme(p.id)!, { business: p.business === "services" ? "services" : "products", productPhotos: true }).filter((x) => x.kind !== "produit").length;
+    if (stay && j?.siteFirst && !j.delivery) report.reviewIncomplete = true;
     if (stay) report.problems.push(`${stay} photo(s) d'exemple encore en place : à créer (custom.build) ou à remplacer par tes images`);
   }
   if (report.photosLeft) report.problems.push(`${report.photosLeft} photo(s) d'exemple encore à remplacer : aucune photo créée à ta demande, elles le seront au second montage`);

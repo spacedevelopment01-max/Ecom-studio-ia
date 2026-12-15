@@ -206,6 +206,36 @@ describe("SINA — le site créé en une fois (lot 4)", async () => {
     } finally { delete T.customDesignDeps.call; delete X.siteJobDeps.estimate; delete X.siteJobDeps.build; delete X.siteJobDeps.image; }
   });
 
+  it("parcours du Studio, la reprise des contrôles conserve la conception et toutes les pages", async () => {
+    const { ctx, cid, pid, user } = await client();
+    J.updateJourney(cid, (x) => { x.siteFirst = true; J.setStep(x, 5, "done"); });
+    let designs = 0;
+    const builds: any[] = [];
+    T.customDesignDeps.call = async () => { designs++; return DESIGN; };
+    X.siteJobDeps.estimate = () => ({ maxMicro: 50_000_000, label: "montage" });
+    X.siteJobDeps.build = async (c: any) => {
+      builds.push(c.payload);
+      return c.payload.resumeReview
+        ? { sections: 9, relecture: { reprises: 0 }, regards: { pages: [{ page: "Accueil" }] } }
+        : { sections: 9, reviewIncomplete: true };
+    };
+    X.siteJobDeps.image = async () => ({ statut: "passe", avant: null, note: null, seuil: 48, compares: 0, nonCompares: 0, changements: [] });
+    try {
+      const payload = { projectId: pid, userId: user.id, conversationId: cid, runId: ctx.runId, capMicro: 3_000_000 };
+      await fr(() => X.runSinaSiteJob(jobCtx("site-guided-1", payload)));
+      const before = designs, draft = S.loadCustomTheme(pid)!;
+      expect(J.journeyOf(cid).siteReviewPending).toBeTruthy();
+      expect(builds[0].pages).toBeNull();
+      await fr(() => X.runSinaSiteJob(jobCtx("site-guided-2", { ...payload, reviewRev: draft.rev })));
+      expect(S.loadCustomTheme(pid)!.rev).toEqual(draft.rev);
+      expect(designs).toBe(before);
+      expect(builds[1]).toMatchObject({ rewrite: false, resumeReview: true, pages: null });
+      expect(J.journeyOf(cid).siteReviewPending).toBeUndefined();
+      expect(J.journeyOf(cid).steps[6].status).toBe("review");
+      expect(J.journeyOf(cid).delivery).toBeUndefined();
+    } finally { delete T.customDesignDeps.call; delete X.siteJobDeps.estimate; delete X.siteJobDeps.build; delete X.siteJobDeps.image; }
+  });
+
   it("plafond serré : les photos sont créées d'abord pour l'accueil et la page qui vend, et le compte rendu le dit", async () => {
     const { ctx, cid, pid, user } = await client();
     J.updateJourney(cid, (x) => J.setStep(x, 5, "done"));
