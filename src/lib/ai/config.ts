@@ -32,7 +32,7 @@ export const PROVIDERS: Record<ProviderId, { readonly name: string; readonly rol
   // tant que leur clé n'est pas saisie ici ; chaque modèle attend aussi la confirmation de l'administration.
   vertex: provider({ fr: "Google Vertex AI (vidéo Veo 3.1)", en: "Google Vertex AI (Veo 3.1 video)" }, { fr: "Plans vidéo Veo 3.1 Fast et Lite, image de départ et de fin, personnes interdites sans accord (calcul aux États-Unis)", en: "Veo 3.1 Fast and Lite video shots, start and end frame, people disallowed without consent (computed in the United States)" }, { fr: "Clé d'API Google Cloud (mode express) ; ou jeton d'accès avec l'identifiant du projet ci-dessous", en: "Google Cloud API key (express mode); or access token with the project ID below" }, "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/veo/3-1-generate"),
   kling: provider({ fr: "Kling en direct (vidéo)", en: "Kling direct (video)" }, { fr: "Plans vidéo Kling 4.0, durée toujours envoyée, fichiers copiés tout de suite (gardés 30 jours chez Kling)", en: "Kling 4.0 video shots, duration always sent, files copied right away (kept 30 days at Kling)" }, { fr: "Clé d'API de la console Kling", en: "API key from the Kling console" }, "https://kling.ai/document-api/llms.txt"),
-  byteplus: provider({ fr: "BytePlus ModelArk (vidéo Seedance)", en: "BytePlus ModelArk (Seedance video)" }, { fr: "Plans vidéo Seedance, identifiant haché du client envoyé à chaque appel, brouillon avant la version finale", en: "Seedance video shots, hashed customer ID sent with each call, draft before the final version" }, { fr: "Clé d'API ModelArk (région Asie du Sud-Est)", en: "ModelArk API key (Southeast Asia region)" }, "https://docs.byteplus.com/en/docs/modelark/model-list"),
+  byteplus: provider({ fr: "BytePlus ModelArk (vidéo Seedance)", en: "BytePlus ModelArk (Seedance video)" }, { fr: "Plans vidéo Seedance, identifiant haché du client envoyé à chaque appel, brouillon avant la version finale", en: "Seedance video shots, hashed customer ID sent with each call, draft before the final version" }, { fr: "Clé API de la console BytePlus ModelArk (Asie du Sud-Est)", en: "API key from the BytePlus ModelArk console (Southeast Asia)" }, "https://docs.byteplus.com/en/docs/modelark/base-url-and-authentication"),
   // Black Forest Labs (Flux), accordé le 18 novembre 2026 (contrat européen) : seulement au choix du client dans
   // l'atelier (retouche guidée, agrandir le cadre, scène avec référence). Inactif tant que sa clé n'est pas saisie ici.
   bfl: provider({ fr: "Black Forest Labs (images Flux)", en: "Black Forest Labs (Flux images)" }, { fr: "Atelier : retouche guidée (Kontext), version story ou carrée (agrandir le cadre), scène avec la photo du produit (FLUX.2) ; point d'accès européen", en: "Workshop: guided edits (Kontext), story or square version (expand the frame), scene from the product photo (FLUX.2); European endpoint" }, { fr: "Clé d'API de Black Forest Labs (en-tête x-key)", en: "Black Forest Labs API key (x-key header)" }, "https://docs.bfl.ai"),
@@ -321,7 +321,10 @@ export const providerEnvKey = (p: ProviderId): string | null => ENV_KEYS[p].map(
 
 export function providerKey(p: ProviderId): string | null {
   // Espaces ou retour à la ligne copiés avec la clé : retirés (sinon le fournisseur la refuse).
-  return getSetting(`provider.${p}.apiKey`)?.trim() || providerEnvKey(p) || (gatewayProviders().includes(p) ? GATEWAY_KEY : null);
+  const key = getSetting(`provider.${p}.apiKey`)?.trim() || providerEnvKey(p) || (gatewayProviders().includes(p) ? GATEWAY_KEY : null);
+  // Même valeur pour le test et la génération si la ligne Authorization a été copiée avec la clé.
+  if (p === "byteplus" && key) return key.replace(/^(?:Authorization:[ \t]*)?Bearer[ \t]+/i, "");
+  return key;
 }
 
 export function providerEnabled(p: ProviderId): boolean {

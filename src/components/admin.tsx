@@ -100,7 +100,7 @@ export function AdminConsole() {
     try {
       await api("/api/admin/settings", { body: { set: pairs } });
       toast("ok", msg);
-      reload();
+      await reload();
     } catch (e) {
       toast("bad", (e as Error).message);
     }
@@ -201,16 +201,16 @@ export function AdminConsole() {
 
 type SetFn = (pairs: { key: string; value: string | null }[], msg?: string) => Promise<void>;
 
-function SecretRow({ label, masked, onSave, placeholder, type = "password" }: { label: string; masked: string; onSave: (v: string) => void; placeholder?: string; type?: "password" | "text" }) {
+function SecretRow({ label, masked, onSave, placeholder, type = "password", disabled }: { disabled?: boolean; label: string; masked: string; onSave: (v: string) => void; placeholder?: string; type?: "password" | "text" }) {
   const t = useT();
   const [v, setV] = useState("");
   const fid = useId();
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (v.trim()) { onSave(v.trim()); setV(""); } }} className="grid min-w-0 gap-1.5">
+    <form onSubmit={(e) => { e.preventDefault(); if (!disabled && v.trim()) { onSave(v.trim()); setV(""); } }} className="grid min-w-0 gap-1.5">
       <label htmlFor={fid} className="break-words text-xs font-medium text-ink-2">{label} {masked && <span className="font-mono text-muted">{t("· actuelle : ", "· current: ")}{masked}</span>}</label>
       <div className="flex gap-2">
-        <Input id={fid} type={type} autoComplete="off" value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder ?? (masked ? t("Remplacer…", "Replace…") : t("Coller la valeur", "Paste the value"))} />
-        <Button type="submit" variant="secondary" disabled={!v.trim()}>{t("Enregistrer", "Save")}</Button>
+        <Input id={fid} disabled={disabled} type={type} autoComplete="off" value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder ?? (masked ? t("Remplacer…", "Replace…") : t("Coller la valeur", "Paste the value"))} />
+        <Button type="submit" variant="secondary" disabled={disabled || !v.trim()}>{t("Enregistrer", "Save")}</Button>
       </div>
     </form>
   );
@@ -258,46 +258,66 @@ function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch }: {
 function AiProviders({ data, set, refreshOverview }: { data: Overview; set: SetFn; refreshOverview:()=>void }) {
   const t = useT();
   const toast = useToast();
-  const [testing, setTesting] = useState<string | null>(null);
-  const [result, setResult] = useState<Record<string, { ok: boolean; message: string }>>({});
+  const [pending, setPending] = useState<Record<string, "save" | "test" | undefined>>({});
+  const [result, setResult] = useState<Record<string, { ok: boolean; message: string } | undefined>>({});
+  // Un verdict ne vaut que pour la clé testée. Sérialiser les actions sur une même carte.
+  const save = async (id: string, field: "apiKey" | "disabled", value: string | null, msg?: string) => {
+    setPending(x => ({ ...x, [id]: "save" }));
+    setResult(x => ({ ...x, [id]: undefined }));
+    try {
+      await set([{ key: `provider.${id}.${field}`, value }], msg);
+    } finally {
+      setPending(x => ({ ...x, [id]: undefined }));
+    }
+  };
   const test = async (p: string) => {
-    setTesting(p);
+    setPending(x => ({ ...x, [p]: "test" }));
+    setResult(x => ({ ...x, [p]: undefined }));
     try {
       const r = await api<{ ok: boolean; message: string }>("/api/admin/test", { body: { provider: p } });
       setResult((x) => ({ ...x, [p]: r }));
     } catch (e) {
       toast("bad", (e as Error).message);
+    } finally {
+      setPending(x => ({ ...x, [p]: undefined }));
     }
-    setTesting(null);
   };
   return (
     <>
       <Card className="p-5 text-sm text-ink-2">{t("Les clés sont chiffrées en base (AES-256-GCM avec APP_SECRET) et ne sont jamais renvoyées au navigateur. Les clients n'ont jamais de clé à fournir. Sans clé, le studio fonctionne avec son moteur intégré (sans IA externe) et l'indique clairement aux clients.", "Keys are encrypted in the database (AES-256-GCM with APP_SECRET) and are never sent back to the browser. Customers never have to provide a key. Without a key, the studio runs on its built-in engine (no external AI) and tells customers so clearly.")}</Card>
       <div className="grid gap-4 md:grid-cols-2">
-        {data.providers.map((p) => (
-          <Card key={p.id} className="grid content-start gap-3 p-5">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="font-display text-lg font-semibold">{p.name}</p>
-                <p className="text-xs text-muted">{p.role}</p>
+        {data.providers.map((p) => {
+          const verdict = result[p.id];
+          return (
+            <Card key={p.id} className="grid content-start gap-3 p-5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-display text-lg font-semibold">{p.name}</p>
+                  <p className="text-xs text-muted">{p.role}</p>
+                </div>
+                {p.configured ? (p.disabled ? <Badge tone="warn" className="shrink-0 whitespace-nowrap">{t("Désactivé", "Disabled")}</Badge> : <Badge tone="ok" dot className="shrink-0 whitespace-nowrap">{t("Clé enregistrée", "Key saved")}</Badge>) : <Badge className="shrink-0 whitespace-nowrap">{t("Aucune clé", "No key")}</Badge>}
               </div>
-              {p.configured ? (p.disabled ? <Badge tone="warn" className="shrink-0 whitespace-nowrap">{t("Désactivé", "Disabled")}</Badge> : <Badge tone="ok" dot className="shrink-0 whitespace-nowrap">{t("Clé enregistrée", "Key saved")}</Badge>) : <Badge className="shrink-0 whitespace-nowrap">{t("Aucune clé", "No key")}</Badge>}
-            </div>
-            <SecretRow label={p.keyHelp} masked={p.keyMasked} onSave={(v) => set([{ key: `provider.${p.id}.apiKey`, value: v }], t("Clé enregistrée (chiffrée).", "Key saved (encrypted)."))} />
-            <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" icon={<Activity className="size-4" />} disabled={!p.configured} loading={testing === p.id} onClick={() => test(p.id)}>{p.id === "openai" && data.sinaConversation?.agents ? t("Vérifier Astra et Agents", "Check Astra and Agents") : t("Tester réellement", "Run a live test")}</Button>
-              {p.configured && <Button size="sm" variant="ghost" onClick={() => set([{ key: `provider.${p.id}.disabled`, value: p.disabled ? null : "1" }])}>{p.disabled ? t("Réactiver", "Re-enable") : t("Désactiver", "Disable")}</Button>}
-              {p.configured && <Button size="sm" variant="ghost" onClick={() => confirm(t("Supprimer cette clé ?", "Delete this key?")) && set([{ key: `provider.${p.id}.apiKey`, value: null }], t("Clé supprimée.", "Key deleted."))}>{t("Supprimer", "Delete")}</Button>}
-              <a href={p.docs} target="_blank" rel="noreferrer" className="text-xs underline">{t("Documentation", "Documentation")}</a>
-            </div>
-            {p.id === "alibaba" && data.alibaba && <AlibabaSettings data={data.alibaba} set={set} />}
-            {result[p.id] && (
-              <p className={cx("flex gap-2 rounded-xl p-2.5 text-xs", result[p.id].ok ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad")}>
-                {result[p.id].ok ? <CheckCircle2 className="size-4 shrink-0" /> : <XCircle className="size-4 shrink-0" />} {result[p.id].message}
-              </p>
-            )}
-          </Card>
-        ))}
+              <SecretRow label={p.keyHelp} masked={p.keyMasked} disabled={!!pending[p.id]} onSave={(v) => save(p.id, "apiKey", v, t("Clé enregistrée (chiffrée).", "Key saved (encrypted)."))} />
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" icon={<Activity className="size-4" />} disabled={!p.configured || p.disabled || !!pending[p.id]} loading={pending[p.id] === "test"} onClick={() => test(p.id)}>
+                  {p.id === "byteplus" ? t("Vérifier l’accès Seedance", "Check Seedance access")
+                    : p.id === "openai" && data.sinaConversation?.agents ? t("Vérifier Astra et Agents", "Check Astra and Agents")
+                    : t("Tester réellement", "Run a live test")}
+                </Button>
+                {p.configured && <Button size="sm" variant="ghost" disabled={!!pending[p.id]} onClick={() => save(p.id, "disabled", p.disabled ? null : "1")}>{p.disabled ? t("Réactiver", "Re-enable") : t("Désactiver", "Disable")}</Button>}
+                {p.configured && <Button size="sm" variant="ghost" disabled={!!pending[p.id]} onClick={() => confirm(t("Supprimer cette clé ?", "Delete this key?")) && save(p.id, "apiKey", null, t("Clé supprimée.", "Key deleted."))}>{t("Supprimer", "Delete")}</Button>}
+                <a href={p.docs} target="_blank" rel="noreferrer" className="text-xs underline">{t("Documentation", "Documentation")}</a>
+              </div>
+              {p.id === "alibaba" && data.alibaba && <AlibabaSettings data={data.alibaba} set={set} />}
+              {p.id === "byteplus" && !verdict && <p className="text-xs text-muted">{t("Enregistre la clé, puis vérifie la connexion. Le test ne crée aucune vidéo.", "Save the key, then check access. The test does not create a video.")}</p>}
+              {p.configured && !p.disabled && verdict && (
+                <p role="status" className={cx("flex gap-2 rounded-xl p-2.5 text-xs", verdict.ok ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad")}>
+                  {verdict.ok ? <CheckCircle2 className="size-4 shrink-0" /> : <XCircle className="size-4 shrink-0" />} {verdict.message}
+                </p>
+              )}
+            </Card>
+          );
+        })}
       </div>
       <Card className="grid gap-3 p-5">
         <p className="font-display text-lg font-semibold">{t("Adresse publique du studio", "Studio public URL")}</p>
