@@ -358,3 +358,77 @@ describe("Clap 3.29 : la page ne reste plus muette", () => {
     }
   });
 });
+
+describe("Clap 3.29 : la voix gratuite sur une carte graphique récente (un client, arrêtée à 92 %)", () => {
+  /** les trois fonctions d'installation, avec de faux programmes : rend ce qui a été lancé */
+  function monter(etat: any, materiel: any, o: { occupe?: string; maj?: boolean; dejaRepris?: boolean; cosy?: boolean } = {}) {
+    const dir = tmp("voix"), lances: string[] = [], notes: string[] = [];
+    const fv = path.join(dir, "voix-libre.json"), fr = path.join(dir, "voix-reprise-carte.json");
+    fs.writeFileSync(fv, JSON.stringify(etat));
+    if (o.dejaRepris) fs.writeFileSync(fr, "{}");
+    const json = (f: string, d: any) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
+    const spawn = (_p: string, a: string[]) => { lances.push(a[1]); const p: any = new EventEmitter(); return p; };
+    const corps = entre(S, "const FICHIER_REPRISE_CARTE", "/** les voix gratuites prêtes de Clap");
+    const f = new Function("path", "fs", "D", "json", "ecrireJson", "versionClap", "journal", "spawn", "PY", "VOIX_LIBRE", "RACINE", "ENV_CLAUDE", "majEnCours", "MAJ_OCCUPE",
+      "voixLibrePrete", "voixLibreAncienne", "occupation", "lireMaterielVoix", "installerCosy", "FICHIER_VOIX_LIBRE", "materielVoix", "installCosy", "installSecours",
+      `let installVoix = null;\n${corps}\nreturn {reprendreVoixCarte, installerVoixLibre, reessayerCarte, enCours: () => !!installVoix};`)(
+      path, fs, dir, json, (x: string, v: any) => fs.writeFileSync(x, JSON.stringify(v)), () => "3.29", (...a: any[]) => notes.push(a.join(" ")), spawn, "python", "voix_libre.py", dir, {},
+      () => !!o.maj, "Clap se met à jour", () => etat.etat === "prete" && etat.moteur === "qwen3", () => false, () => o.occupe || "", () => Promise.resolve(materiel), () => {},
+      fv, materiel, o.cosy ? {} : null, null);
+    return { f, lances, notes, repris: () => fs.existsSync(fr) };
+  }
+  const bloquee = { etat: "erreur", moteur: "qwen3", detail: "RuntimeError: CUDA error: no kernel image is available for execution on the device" };
+
+  it("après la mise à jour, l'installation arrêtée par la carte repart toute seule, une seule fois", () => {
+    const a = monter(bloquee, { appareil: "carte" });
+    expect(a.f.reprendreVoixCarte()).toBe(true);
+    expect(a.lances).toEqual(["--installer"]);
+    expect(a.repris()).toBe(true);
+    const b = monter(bloquee, { appareil: "carte" }, { dejaRepris: true });
+    expect(b.f.reprendreVoixCarte()).toBe(false);
+    expect(b.lances).toEqual([]);
+  });
+  it("toute autre erreur attend le clic du client : réseau, essai trop lent, ordinateur où la voix ne peut pas s'installer", () => {
+    for (const [e, m] of [[{ etat: "erreur", moteur: "qwen3", detail: "ReadTimeoutError: HTTPSConnectionPool" }, {}],
+      [{ ...bloquee, trop_lente: true }, {}], [bloquee, { impossible: "Pas sur ce Mac." }], [{ etat: "prete", moteur: "qwen3" }, {}], [{}, {}]] as any[]) {
+      const a = monter(e, m);
+      expect(a.f.reprendreVoixCarte(), JSON.stringify(e)).toBe(false);
+      expect(a.lances).toEqual([]);
+    }
+    expect(S).toMatch(/installerVoixLibre\(\); else if \(reprendreVoixCarte\(\)\) return; else installerCosy\(\); \}\), 4000\);/);
+  });
+  it("« Réessayer avec ma carte graphique » : seulement à la demande, sur une voix prête, et jamais pendant un travail", () => {
+    const prete = { etat: "prete", moteur: "qwen3", appareil: "processeur" };
+    const ok = monter(prete, { carte_a_reessayer: true });
+    expect(ok.f.reessayerCarte()).toBe("");
+    expect(ok.lances).toEqual(["--installer"]);
+    expect(ok.notes.join()).toContain("nouvel essai de la carte graphique");
+    expect(ok.f.reessayerCarte()).toMatch(/déjà en cours/);   // jamais deux à la fois
+    expect(monter(prete, { carte_a_reessayer: false }).f.reessayerCarte()).toMatch(/rien à réessayer/);
+    expect(monter({ etat: "erreur" }, { carte_a_reessayer: true }).f.reessayerCarte()).toMatch(/rien à réessayer/);
+    expect(monter(prete, { carte_a_reessayer: true }, { occupe: "travaille sur tes vidéos" }).f.reessayerCarte()).toBe("Clap travaille sur tes vidéos : réessaie ta carte graphique quand il aura fini.");
+    expect(monter(prete, { carte_a_reessayer: true }, { maj: true }).f.reessayerCarte()).toBe("Clap se met à jour");
+    expect(monter(prete, { carte_a_reessayer: true }, { cosy: true }).f.reessayerCarte()).toMatch(/déjà en cours/);
+    for (const a of [monter(prete, { carte_a_reessayer: false }), monter(prete, { carte_a_reessayer: true }, { occupe: "crée une voix" })]) { a.f.reessayerCarte(); expect(a.lances).toEqual([]); }
+    // une installation normale ne touche jamais une voix prête
+    const n = monter(prete, { carte_a_reessayer: true }); n.f.installerVoixLibre(); expect(n.lances).toEqual([]);
+  });
+  it("le serveur garde ce que l'outil de la voix dit de l'ordinateur, et la page le montre", () => {
+    const m = entre(S, "function lireMaterielVoix()", "const vivant = ");
+    for (const k of ["raison_impossible: r.raison_impossible || null", "avertissement: r.avertissement || null", "carte_a_reessayer: !!r.carte_a_reessayer"]) expect(m).toContain(k);
+    const e = entre(S, "function etatVoixLibre()", "const voixLibrePrete = ");
+    expect(e).toContain("trop_lente: f.etat === 'erreur' && !!f.trop_lente");
+    expect(e).toContain("carte_a_reessayer: !!materielVoix?.carte_a_reessayer && f.etat === 'prete' && !ancienne && !installVoix");
+    expect(e).toMatch(/if \(arretVoixVu !== f\.pid\) \{ arretVoixVu = f\.pid; lireMaterielVoix\(\); \}/);   // l'arrêt est compté par l'outil, une fois
+    expect(S).toMatch(/if \(carte\) \{ await lireMaterielVoix\(\); const non = reessayerCarte\(\); return envoyer\(res, non \? 409 : 200/);
+    expect(PAGE).toMatch(/data-a="reessayerCarte"/);
+    expect(PAGE).toMatch(/reessayerCarte: async \(\) => \{[\s\S]{0,700}je reviens tout seul au processeur[\s\S]{0,200}poster\('\/api\/voix-libre\/installer', \{carte: true\}\)/);
+    expect(PAGE).toMatch(/\$\{V\.avertissement \? `<p class="note">\$\{h\(V\.avertissement\)\}<\/p>` : ''\}/);
+  });
+  it("le rapport au support dit pourquoi la voix ne s'installe pas, avec la fin de son essai", () => {
+    const r = entre(S, "function rapportSupport()", "function etatDemarrage()");
+    expect(r).toContain("', impossible : ' + v.raison_impossible");
+    expect(r).toContain("', essai trop lent'");
+    expect(r).toMatch(/etat === 'erreur' \? [\s\S]{0,120}'Essai de la voix :'[\s\S]{0,80}voix-libre-essai\.log/);
+  });
+});

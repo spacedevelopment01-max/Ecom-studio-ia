@@ -2146,9 +2146,11 @@ const routes = {
 	},
 	// la voix gratuite : l'installer (gratuit, une seule fois)
 	async 'POST /api/voix-libre/installer'(req, res) {
-		const {secours, cosy} = await corpsJson(req).catch(() => ({}));
+		const {secours, cosy, carte} = await corpsJson(req).catch(() => ({}));
 		if (secours) { installerSecours(); return envoyer(res, 200, JSON.stringify({ok: true})); }
 		if (cosy) { installerCosy(true); return envoyer(res, 200, JSON.stringify({ok: true})); }
+		// 3.29 : « Réessayer avec ma carte graphique » (la voix est prête, sur le processeur)
+		if (carte) { await lireMaterielVoix(); const non = reessayerCarte(); return envoyer(res, non ? 409 : 200, JSON.stringify(non ? {erreur: non} : {ok: true})); }
 		if (voixLibrePrete()) return envoyer(res, 200, JSON.stringify({ok: true}));
 		if (majEnCours()) return envoyer(res, 409, JSON.stringify({erreur: MAJ_OCCUPE}));
 		if (!materielVoix) await lireMaterielVoix();
@@ -2829,7 +2831,7 @@ function rejouerPhrase(c, id, restaurer) {
 const FICHIER_VOIX_LIBRE = path.join(D, 'voix-libre.json');
 const VOIX_LIBRE = path.join(RACINE, 'outils', 'voix_libre.py');
 const MOTEUR_VOIX_LIBRE = 'qwen3';   // une installation VoxCPM2 (2.81 à 2.89) se refait toute seule en Qwen au démarrage
-let materielVoix = null, installVoix = null, installSecours = null, installCosy = null, relierModal = null;
+let materielVoix = null, installVoix = null, installSecours = null, installCosy = null, relierModal = null, arretVoixVu = null;
 /** les langues que Qwen ne parle pas : la voix gratuite de secours (Chatterbox, outils/voix_secours.py) */
 const LANGUES_SECOURS = ['ar', 'da', 'el', 'fi', 'he', 'hi', 'ms', 'nl', 'no', 'pl', 'sv', 'sw', 'tr'];
 function installerSecours() {
@@ -2887,7 +2889,10 @@ function lireMaterielVoix() {
 	return new Promise((ok) => { let out = '';
 		const p = spawn(PY, [VOIX_LIBRE, '--etat'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
 		p.stdout.on('data', (b) => (out += b)); p.on('error', () => ok(null));
-		p.on('close', () => { try { const r = JSON.parse(out); materielVoix = {appareil: r.appareil, carte: r.carte, ram_go: r.ram_go, taille_go: r.taille_go, estimation: r.estimation, impossible: r.impossible, cosy_possible: !!r.cosy_possible}; } catch {} ok(materielVoix); }); });
+		p.on('close', () => { try { const r = JSON.parse(out); materielVoix = {appareil: r.appareil, carte: r.carte, ram_go: r.ram_go, taille_go: r.taille_go, estimation: r.estimation, impossible: r.impossible, cosy_possible: !!r.cosy_possible,
+			// 3.29 : pourquoi la voix ne peut pas s'installer (un code, pour le rapport), le conseil d'un ordinateur juste en mémoire, et
+			// la carte graphique refusée à l'installation qui mérite un nouvel essai (pilote mis à jour)
+			raison_impossible: r.raison_impossible || null, avertissement: r.avertissement || null, carte_a_reessayer: !!r.carte_a_reessayer}; } catch {} ok(materielVoix); }); });
 }
 const vivant = (pid) => { try { process.kill(Number(pid), 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 /** 2.90 : pendant que la voix gratuite change de version (installation lancée au démarrage), une voix gratuite à fabriquer
@@ -2921,11 +2926,18 @@ function restantInstallation(x, appareil) {
 const essaiDepuis = (x, enCours) => enCours && x?.essai_debut ? Math.max(0, Math.round(Date.now() / 1000 - x.essai_debut)) : null;
 function etatVoixLibre() {
 	const f = json(FICHIER_VOIX_LIBRE, {});
-	if ((f.etat === 'installation' || f.etat === 'essai') && !installVoix && f.pid && !vivant(f.pid)) { f.etat = 'erreur'; f.erreur = 'L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.'; }
+	if ((f.etat === 'installation' || f.etat === 'essai') && !installVoix && f.pid && !vivant(f.pid)) { f.etat = 'erreur'; f.erreur = 'L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.';
+		// 3.29 : l'outil de la voix compte les arrêts de suite et écrit lui-même l'état (au deuxième, un autre conseil) : il est relu
+		// une fois, au lieu de redire sans fin la même phrase depuis ici
+		if (arretVoixVu !== f.pid) { arretVoixVu = f.pid; lireMaterielVoix(); } }
 	const ancienne = voixLibreAncienne(f);
 	return {...(materielVoix || {}), etat: ancienne ? 'absente' : f.etat || 'absente', etape: f.etape || null, pourcent: f.pourcent || 0, erreur: f.erreur || null,
 		vitesse: vitesseActuelle(f) || null, appareil: f.appareil || materielVoix?.appareil || null,
 		prete: f.etat === 'prete' && !ancienne, en_cours: f.etat === 'installation' || f.etat === 'essai', ancienne,
+		// 3.29 : l'essai de la fin a dépassé sa limite sur cet ordinateur : jamais relancée toute seule, le bouton reste
+		trop_lente: f.etat === 'erreur' && !!f.trop_lente,
+		// la carte à réessayer ne se propose que sur une voix prête, et jamais pendant une installation
+		carte_a_reessayer: !!materielVoix?.carte_a_reessayer && f.etat === 'prete' && !ancienne && !installVoix,
 		// le logiciel qui lit les voix, dit une seule fois au client, dans Coulisses › Aide (2.90)
 		modele: f.etat === 'prete' && !ancienne ? f.modeles?.copie || null : null,
 		// remplace : la voix d'avant (VoxCPM2) est en train de passer à Qwen (la page le dit)
@@ -2981,9 +2993,36 @@ function reprendreInstallations() {
 	if (R.voix && !voixLibrePrete()) installerVoixLibre(); else installerCosy();
 	return true;
 }
+/** 3.29 (un client, carte graphique très récente : la voix gratuite s'arrêtait à 92 % sur « CUDA error: no kernel image ») : une
+ *  installation restée en erreur pour cette raison-là, que cette version corrige, repart toute seule une seule fois après la mise
+ *  à jour (le client l'avait demandée ; ce qui est déjà téléchargé reste). Toute autre erreur attend son clic, comme avant. */
+const FICHIER_REPRISE_CARTE = path.join(D, 'voix-reprise-carte.json');
+function reprendreVoixCarte() {
+	const f = json(FICHIER_VOIX_LIBRE, {});
+	if (f.etat !== 'erreur' || f.trop_lente || materielVoix?.impossible || fs.existsSync(FICHIER_REPRISE_CARTE)) return false;
+	if (!/no kernel image|not compatible with the current PyTorch|CUDA error/i.test(String(f.detail || ''))) return false;
+	try { ecrireJson(FICHIER_REPRISE_CARTE, {le: new Date().toISOString(), version: versionClap()}); } catch { return false; }
+	installerVoixLibre();
+	return !!installVoix;
+}
 function installerVoixLibre() {
 	if (majEnCours() || installVoix || voixLibrePrete()) return;
-	journal('voix gratuite : installation' + (voixLibreAncienne() ? ' (remplace VoxCPM2)' : ''));
+	lancerInstallVoix('voix gratuite : installation' + (voixLibreAncienne() ? ' (remplace VoxCPM2)' : ''));
+}
+/** 3.29 (une carte graphique récente refusée à l'installation, chez un client) : quand ce refus ne tient plus (pilote mis à jour),
+ *  le client peut faire réessayer sa carte. Seulement à sa demande, jamais pendant un travail (le moteur de calcul est remplacé :
+ *  une voix en cours de fabrication casserait) ; si la carte ne passe toujours pas, l'outil revient tout seul au processeur.
+ *  Rend '' si c'est parti, sinon la phrase qui dit pourquoi pas. */
+function reessayerCarte() {
+	if (majEnCours()) return MAJ_OCCUPE;
+	if (installVoix || installCosy || installSecours) return 'Une installation de voix est déjà en cours : réessaie quand elle sera finie.';
+	if (!voixLibrePrete() || !materielVoix?.carte_a_reessayer) return 'Il n’y a rien à réessayer sur cet ordinateur.';
+	const occ = occupation(); if (occ) return `Clap ${occ} : réessaie ta carte graphique quand il aura fini.`;
+	lancerInstallVoix('voix gratuite : nouvel essai de la carte graphique');
+	return '';
+}
+function lancerInstallVoix(note) {
+	journal(note);
 	installVoix = spawn(PY, [VOIX_LIBRE, '--installer'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore'});
 	installVoix.on('error', (e) => { journal('voix gratuite :', String(e)); installVoix = null; });
 	installVoix.on('close', (code) => { journal('voix gratuite : installation finie', code); installVoix = null; lireMaterielVoix().then(() => installerCosy()); });
@@ -3728,7 +3767,7 @@ const serveur = http.createServer(async (req, res) => {
 	moteur.travail = 'reparation'; moteur.depuis = new Date().toISOString();
 	// une voix gratuite VoxCPM2 (2.81 à 2.89) : Qwen s'installe tout seul, gratuitement, à la place (2.90). Les voix déjà faites
 	// restent telles quelles : Qwen les imite. VoxCPM2 est retiré du disque une fois la première phrase de Qwen réussie.
-	setTimeout(() => lireMaterielVoix().then(() => { if (reprendreInstallations()) return; if (voixLibreAncienne() && !materielVoix?.impossible) installerVoixLibre(); else installerCosy(); }), 4000);
+	setTimeout(() => lireMaterielVoix().then(() => { if (reprendreInstallations()) return; if (voixLibreAncienne() && !materielVoix?.impossible) installerVoixLibre(); else if (reprendreVoixCarte()) return; else installerCosy(); }), 4000);
 	let demarre = false; const moteurDemarrage = () => { if (demarre) return; demarre = true; moteur.travail = null; lancerReparation({force: true}); };
 	// 3.29 : 30 minutes au plus pour finir une mise à jour au démarrage (avant, un outil figé laissait « Je prépare le moteur
 	// vidéo » pour toujours : aucune voix, aucun montage, aucun contrôle)
@@ -3851,9 +3890,11 @@ function rapportSupport() {
 	const lignes = [
 		`Clap ${versionClap()} (${L.etat === 'ok' ? 'Clap ' + (L.offre === 'pilote' ? 'Pilote' : 'Créateur') : 'licence : ' + (L.etat || 'aucune')}) · ${WIN ? 'Windows' : process.platform === 'darwin' ? 'Mac' : 'Linux'} ${os.release()} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
 		`Moteur vidéo : ${m.ok ? 'prêt' : 'pas prêt' + (m.manque?.length ? ' (' + m.manque.join(', ') + ')' : '')} · Abonnement d'IA relié : ${chef.connecte === true ? 'oui' : chef.actif ? 'non' : 'Clap ouvert sans son icône'}`,
-		`Clé ElevenLabs : ${process.env.ELEVENLABS_API_KEY || fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) ? 'oui' : 'non'} · Voix gratuite : ${(() => { const v = etatVoixLibre(); const det = json(FICHIER_VOIX_LIBRE, {}).detail; return v.etat + (v.modele ? ', ' + String(v.modele).split('/').pop() : '') + (v.appareil ? ', ' + v.appareil : '') + (v.carte?.nom ? ', ' + v.carte.nom + (v.carte.calcul ? ' (génération ' + v.carte.calcul + ')' : '') : '') + (v.ram_go ? ', ' + v.ram_go + ' Go de mémoire' : '') + (v.vitesse ? ', ' + v.vitesse + ' s/s' : '') + (v.modal?.reliee ? ', Modal relié' : v.modal?.etat === 'erreur' ? ', Modal en erreur' : '') + (v.etat === 'erreur' && det ? ' (' + anonyme(det).slice(-300) + ')' : ''); })()} · Chaînes : ${l.comptes.length}${pp ? ' · Pilote prêt : ' + (pp.pret ? 'oui' : 'non (' + pp.manque.join(' ; ') + ')') : ''}`,
+		`Clé ElevenLabs : ${process.env.ELEVENLABS_API_KEY || fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) ? 'oui' : 'non'} · Voix gratuite : ${(() => { const v = etatVoixLibre(); const det = json(FICHIER_VOIX_LIBRE, {}).detail; return v.etat + (v.modele ? ', ' + String(v.modele).split('/').pop() : '') + (v.appareil ? ', ' + v.appareil : '') + (v.carte?.nom ? ', ' + v.carte.nom + (v.carte.calcul ? ' (génération ' + v.carte.calcul + ')' : '') : '') + (v.ram_go ? ', ' + v.ram_go + ' Go de mémoire' : '') + (v.vitesse ? ', ' + v.vitesse + ' s/s' : '') + (v.raison_impossible ? ', impossible : ' + v.raison_impossible : '') + (v.trop_lente ? ', essai trop lent' : '') + (v.carte_a_reessayer ? ', carte à réessayer' : '') + (v.modal?.reliee ? ', Modal relié' : v.modal?.etat === 'erreur' ? ', Modal en erreur' : '') + (v.etat === 'erreur' && det ? ' (' + anonyme(det).slice(-300) + ')' : ''); })()} · Chaînes : ${l.comptes.length}${pp ? ' · Pilote prêt : ' + (pp.pret ? 'oui' : 'non (' + pp.manque.join(' ; ') + ')') : ''}`,
 		erreurs.length ? 'Dernières erreurs :' : 'Aucune erreur récente.',
 		...erreurs.slice(0, 4).map((d) => `- ${String(d.quand || '').slice(0, 16).replace('T', ' ')} ${d.type} : ${String(d.reponse || '').slice(0, 220)}`),
+		// 3.29 : quand la voix gratuite ne s'installe pas, la fin de son essai (ce que l'ordinateur a répondu) part avec le rapport
+		...(json(FICHIER_VOIX_LIBRE, {}).etat === 'erreur' ? ((q) => q.length ? ['Essai de la voix :', ...q] : [])(queue(path.join(D, 'voix-libre-essai.log'), 2)) : []),
 		'Journal (dernières lignes) :', ...queue(JOURNAL, 10), ...queue(path.join(D, 'fenetre.log'), 3),
 	];
 	return anonyme(lignes.join('\n')).slice(0, 1700);
