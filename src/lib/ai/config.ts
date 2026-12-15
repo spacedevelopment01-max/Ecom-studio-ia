@@ -11,7 +11,8 @@ import { POLICY_ROUTES } from "../orchestrator/policy";
 import { GATEWAY_KEY, gatewayProviders } from "./gateway";
 export { bearer, falAuth, GATEWAY_KEY, gatewayProviders, isGatewayKey } from "./gateway";
 
-export type ProviderId = "anthropic" | "openai" | "google" | "fal" | "alibaba" | "pexels" | "pixabay" | "vertex" | "kling" | "byteplus" | "runware" | "bfl";
+export const PROVIDER_IDS = ["anthropic", "openai", "google", "fal", "alibaba", "pexels", "pixabay", "vertex", "kling", "byteplus", "runware", "bfl"] as const;
+export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 // Libellés affichés dans l'administration : accesseurs évalués à la lecture, dans la langue de l'interface.
 const provider = (name: { fr: string; en: string }, role: { fr: string; en: string }, keyHelp: { fr: string; en: string }, docs: string) => ({
@@ -31,7 +32,7 @@ export const PROVIDERS: Record<ProviderId, { readonly name: string; readonly rol
   // Fabricants vidéo accordés par le propriétaire (référence, partie 16 : 18 novembre 2026 ; Seedance le 21). Inactifs
   // tant que leur clé n'est pas saisie ici ; chaque modèle attend aussi la confirmation de l'administration.
   vertex: provider({ fr: "Google Vertex AI (vidéo Veo 3.1)", en: "Google Vertex AI (Veo 3.1 video)" }, { fr: "Plans vidéo Veo 3.1 Fast et Lite, image de départ et de fin, personnes interdites sans accord (calcul aux États-Unis)", en: "Veo 3.1 Fast and Lite video shots, start and end frame, people disallowed without consent (computed in the United States)" }, { fr: "Clé d'API Google Cloud (mode express) ; ou jeton d'accès avec l'identifiant du projet ci-dessous", en: "Google Cloud API key (express mode); or access token with the project ID below" }, "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/veo/3-1-generate"),
-  kling: provider({ fr: "Kling en direct (vidéo)", en: "Kling direct (video)" }, { fr: "Plans vidéo Kling 4.0, durée toujours envoyée, fichiers copiés tout de suite (gardés 30 jours chez Kling)", en: "Kling 4.0 video shots, duration always sent, files copied right away (kept 30 days at Kling)" }, { fr: "Clé d'API de la console Kling", en: "API key from the Kling console" }, "https://kling.ai/document-api/llms.txt"),
+  kling: provider({ fr: "Kling en direct (vidéo)", en: "Kling direct (video)" }, { fr: "Plans vidéo Kling 4.0, durée toujours envoyée, fichiers copiés tout de suite (gardés 30 jours chez Kling)", en: "Kling 4.0 video shots, duration always sent, files copied right away (kept 30 days at Kling)" }, { fr: "Clé API de la console Kling pour les modèles 4.0", en: "API key from the Kling console for 4.0 models" }, "https://kling.ai/document-api/apiReference/commonInfo"),
   byteplus: provider({ fr: "BytePlus ModelArk (vidéo Seedance)", en: "BytePlus ModelArk (Seedance video)" }, { fr: "Plans vidéo Seedance, identifiant haché du client envoyé à chaque appel, brouillon avant la version finale", en: "Seedance video shots, hashed customer ID sent with each call, draft before the final version" }, { fr: "Clé API de la console BytePlus ModelArk (Asie du Sud-Est)", en: "API key from the BytePlus ModelArk console (Southeast Asia)" }, "https://docs.byteplus.com/en/docs/modelark/base-url-and-authentication"),
   // Black Forest Labs (Flux), accordé le 18 novembre 2026 (contrat européen) : seulement au choix du client dans
   // l'atelier (retouche guidée, agrandir le cadre, scène avec référence). Inactif tant que sa clé n'est pas saisie ici.
@@ -322,9 +323,19 @@ export const providerEnvKey = (p: ProviderId): string | null => ENV_KEYS[p].map(
 export function providerKey(p: ProviderId): string | null {
   // Espaces ou retour à la ligne copiés avec la clé : retirés (sinon le fournisseur la refuse).
   const key = getSetting(`provider.${p}.apiKey`)?.trim() || providerEnvKey(p) || (gatewayProviders().includes(p) ? GATEWAY_KEY : null);
-  // Même valeur pour le test et la génération si la ligne Authorization a été copiée avec la clé.
-  if (p === "byteplus" && key) return key.replace(/^(?:Authorization:[ \t]*)?Bearer[ \t]+/i, "");
-  return key;
+  // Accepter aussi l'en-tête copié depuis la documentation. Le test et le moteur lisent la même clé.
+  if (!key) return null;
+  switch (p) {
+    case "kling": case "byteplus": case "runware": case "openai": case "alibaba":
+      return key.replace(/^(?:Authorization:[ \t]*)?Bearer[ \t]+/i, "");
+    case "vertex": return key.replace(/^(?:(?:Authorization:[ \t]*)?Bearer[ \t]+|x-goog-api-key:[ \t]*)/i, "");
+    case "google": return key.replace(/^x-goog-api-key:[ \t]*/i, "");
+    case "bfl": return key.replace(/^x-key:[ \t]*/i, "");
+    case "fal": return key.replace(/^(?:Authorization:[ \t]*)?Key[ \t]+/i, "");
+    case "anthropic": return key.replace(/^x-api-key:[ \t]*/i, "");
+    case "pexels": return key.replace(/^Authorization:[ \t]*/i, "");
+    default: return key;
+  }
 }
 
 export function providerEnabled(p: ProviderId): boolean {

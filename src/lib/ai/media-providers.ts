@@ -1,4 +1,3 @@
-import { ASTRA_MODEL } from "./astra";
 import { publicDownload } from "../public-download";
 import { assertStrategyInputsCurrent } from "../strategy-consumption";
 import { falVideoRequest } from "./fal-video-request";
@@ -28,7 +27,7 @@ import { all, logError } from "../db";
 import { PLANS } from "../plans";
 import { PermanentError, UserFacingError } from "../jobs";
 import { noteImageModel } from "./media-alerts";
-import { activeProviderKey, bearer, falAuth, FX_SAFETY, isGatewayKey, requirePrice, routeFor, usdToEur } from "./config";
+import { activeProviderKey, bearer, falAuth, FX_SAFETY, requirePrice, routeFor, usdToEur } from "./config";
 import { assertUnderCostCap, chargeDuStudio, recordCall, redact } from "./trace";
 import { L } from "../i18n-server";
 import { getJsonSetting, getSetting, setSetting } from "../settings";
@@ -1923,56 +1922,10 @@ export async function aiClip(provider: string, ctx: Ctx, input: { image: Buffer;
 
 /** Vérification de clé depuis l'administration (appel léger, sans génération). */
 export async function pingProvider(p: "openai" | "google" | "fal" | "alibaba"): Promise<string> {
-  const key = activeProviderKey(p);
-  if (!key) throw new Error(L("Aucune clé enregistrée.", "No key saved."));
-  if (p === "alibaba") return pingAlibaba(key);
-  if (p === "openai") {
-    const r = await fetch("https://api.openai.com/v1/models", { headers: bearer(key) });
-    if (!r.ok) throw new Error(`OpenAI ${r.status}`);
-    // Une clé valide peut n'avoir accès qu'à certains modèles. Aucun appel de génération pour le vérifier.
-    const catalogue = await r.json().catch(() => null);
-    if (!Array.isArray(catalogue?.data)) throw new Error(L("Liste des modèles OpenAI illisible.", "Unable to read the OpenAI model list."));
-    if (!catalogue.data.some((m: { id?: string } | null) => m?.id === ASTRA_MODEL)) {
-      throw new Error(L(`Clé OpenAI acceptée. Le modèle ${ASTRA_MODEL} ne figure pas dans la liste de ce projet. Vérifie ses accès dans OpenAI.`, `OpenAI accepted the key. This project does not list ${ASTRA_MODEL}. Check model access in OpenAI.`));
-    }
-    return L(`Clé OpenAI acceptée. Le modèle ${ASTRA_MODEL} figure dans la liste de ce projet. Aucune génération lancée.`, `OpenAI accepted the key. This project lists ${ASTRA_MODEL}. No generation was started.`);
-  }
-  if (p === "google") {
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models", { headers: { "x-goog-api-key": key } });
-    if (!r.ok) throw new Error(`Google ${r.status}`);
-    return L("Clé Gemini valide.", "Gemini key is valid.");
-  }
-  const shape = isGatewayKey(key) ? null : falKeyShapeProblem(key);
-  if (shape) throw new Error(shape);
-  const r = await fetch("https://queue.fal.run/fal-ai/fast-sdxl/requests/00000000-0000-0000-0000-000000000000/status", { headers: falAuth(key) });
-  if (r.status === 401 || r.status === 403) throw new Error(falRefusal(r.status, await r.text().catch(() => "")));
-  return L("Clé fal.ai acceptée.", "fal.ai key accepted.");
-}
-
-/**
- * Test de la clé Alibaba Cloud SANS génération : liste des modèles (GET /models, appel du SDK officiel, gratuit).
- * Le résultat est gardé pour l'état « connexion testée » de l'administration.
- */
-async function pingAlibaba(key: string): Promise<string> {
-  const { base, problem } = alibabaBase();
-  if (problem) throw new Error(problem);
-  const save = (ok: boolean, message: string) => setSetting("provider.alibaba.lastTest", JSON.stringify({ ok, at: Date.now(), message }));
-  let r: Response;
-  try {
-    r = await fetch(`${base}/models?page_no=1&page_size=1`, { headers: alibabaHeaders(key) });
-  } catch (e) {
-    const m = L(`Adresse d'API injoignable (${new URL(base).host}) : ${redact(String((e as Error).message)).slice(0, 120)}`, `API address unreachable (${new URL(base).host}): ${redact(String((e as Error).message)).slice(0, 120)}`);
-    save(false, m);
-    throw new Error(m);
-  }
-  if (!r.ok) {
-    const m = alibabaError(r.status, await r.text().catch(() => "")).message;
-    save(false, m);
-    throw new Error(m);
-  }
-  const m = L(`Clé Alibaba Cloud acceptée (${new URL(base).host}, aucune génération facturée).`, `Alibaba Cloud key accepted (${new URL(base).host}, no billed generation).`);
-  save(true, m);
-  return m;
+  const { checkProviderAccess } = await import("./provider-access");
+  const result = await checkProviderAccess(p);
+  if (!result.ok) throw new Error(result.message);
+  return result.message;
 }
 
 /** Une clé fal.ai a la forme « identifiant:secret » : sans les deux-points, elle a été copiée en partie. */

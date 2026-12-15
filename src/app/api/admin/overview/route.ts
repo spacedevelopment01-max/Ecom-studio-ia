@@ -47,6 +47,7 @@ export const GET = handle(async () => {
     textRouting: textRoutingOverview(),
     mediaRouting: mediaRoutingOverview(),
     mediaUsages: mediaUsageOverview(),
+    vertexProject: getSetting("provider.vertex.project")?.trim() || "",
     alibaba: alibabaReadiness(),
     oauth: (Object.keys(PROVIDER_INFO) as ProviderKey[]).map((k) => ({ key: k, label: PROVIDER_INFO[k].label, configured: providerConfig(k).configured, clientIdMasked: mask(providerConfig(k).clientId), redirectUri: redirectUri(k), needs: PROVIDER_INFO[k].needs, docs: PROVIDER_INFO[k].docs })),
     stripe: { secretMasked: mask(stripeKeys().secret), webhookConfigured: !!stripeKeys().webhookSecret, verifiedAt: getSetting("stripe.verifiedAt"), live: paymentsLive(), webhookUrl: `${appUrl()}/api/stripe/webhook` },

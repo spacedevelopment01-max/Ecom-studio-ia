@@ -40,6 +40,7 @@ type Overview = {
   mediaRouting: MediaRoutingData;
   mediaUsages: MediaUsageData;
   alibaba: AlibabaData;
+  vertexProject?: string;
   oauth: { key: string; label: string; configured: boolean; clientIdMasked: string; redirectUri: string; needs: string; docs: string }[];
   stripe: { secretMasked: string; webhookConfigured: boolean; verifiedAt: string | null; live: boolean; webhookUrl: string };
   smtp: { configured: boolean; hostMasked: string; port: string; userMasked: string; passwordConfigured: boolean; fromMasked: string };
@@ -201,15 +202,15 @@ export function AdminConsole() {
 
 type SetFn = (pairs: { key: string; value: string | null }[], msg?: string) => Promise<void>;
 
-function SecretRow({ label, masked, onSave, placeholder, type = "password", disabled }: { disabled?: boolean; label: string; masked: string; onSave: (v: string) => void; placeholder?: string; type?: "password" | "text" }) {
+function SecretRow({ label, masked, onSave, placeholder, type = "password", disabled, onEditing }: { onEditing?: (dirty: boolean) => void; disabled?: boolean; label: string; masked: string; onSave: (v: string) => void; placeholder?: string; type?: "password" | "text" }) {
   const t = useT();
   const [v, setV] = useState("");
   const fid = useId();
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (!disabled && v.trim()) { onSave(v.trim()); setV(""); } }} className="grid min-w-0 gap-1.5">
+    <form onSubmit={(e) => { e.preventDefault(); if (!disabled && v.trim()) { onSave(v.trim()); setV(""); onEditing?.(false); } }} className="grid min-w-0 gap-1.5">
       <label htmlFor={fid} className="break-words text-xs font-medium text-ink-2">{label} {masked && <span className="font-mono text-muted">{t("· actuelle : ", "· current: ")}{masked}</span>}</label>
       <div className="flex gap-2">
-        <Input id={fid} disabled={disabled} type={type} autoComplete="off" value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder ?? (masked ? t("Remplacer…", "Replace…") : t("Coller la valeur", "Paste the value"))} />
+        <Input id={fid} disabled={disabled} type={type} autoComplete="off" value={v} onChange={(e) => { setV(e.target.value); onEditing?.(!!e.target.value.trim()); }} placeholder={placeholder ?? (masked ? t("Remplacer…", "Replace…") : t("Coller la valeur", "Paste the value"))} />
         <Button type="submit" variant="secondary" disabled={disabled || !v.trim()}>{t("Enregistrer", "Save")}</Button>
       </div>
     </form>
@@ -255,60 +256,111 @@ function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch }: {
   );
 }
 
-function AiProviders({ data, set, refreshOverview }: { data: Overview; set: SetFn; refreshOverview:()=>void }) {
+function AiProviders({ data, set, refreshOverview }: { data: Overview; set: SetFn; refreshOverview: () => void }) {
   const t = useT();
-  const toast = useToast();
   const [pending, setPending] = useState<Record<string, "save" | "test" | undefined>>({});
   const [result, setResult] = useState<Record<string, { ok: boolean; message: string } | undefined>>({});
+  const [batch, setBatch] = useState(false);
+  const [editing, setEditing] = useState<Record<string, boolean>>({});
+  const active = data.providers.filter(p => p.configured && !p.disabled);
+  const checked = active.filter(p => result[p.id]);
+  const accepted = checked.filter(p => result[p.id]?.ok).length;
+  const unsaved = Object.values(editing).some(Boolean);
+  const clear = (id: string) => setResult(x => ({ ...x, [id]: undefined }));
   // Un verdict ne vaut que pour la clé testée. Sérialiser les actions sur une même carte.
-  const save = async (id: string, field: "apiKey" | "disabled", value: string | null, msg?: string) => {
+  const saveSettings = async (id: string, ...args: Parameters<SetFn>) => {
     setPending(x => ({ ...x, [id]: "save" }));
-    setResult(x => ({ ...x, [id]: undefined }));
+    clear(id);
     try {
-      await set([{ key: `provider.${id}.${field}`, value }], msg);
+      await set(...args);
     } finally {
       setPending(x => ({ ...x, [id]: undefined }));
     }
   };
+  const save = (id: string, field: "apiKey" | "disabled", value: string | null, msg?: string) =>
+    saveSettings(id, [{ key: `provider.${id}.${field}`, value }], msg);
   const test = async (p: string) => {
     setPending(x => ({ ...x, [p]: "test" }));
-    setResult(x => ({ ...x, [p]: undefined }));
+    clear(p);
     try {
       const r = await api<{ ok: boolean; message: string }>("/api/admin/test", { body: { provider: p } });
       setResult((x) => ({ ...x, [p]: r }));
-    } catch (e) {
-      toast("bad", (e as Error).message);
+      if (p === "alibaba") refreshOverview();
+    } catch {
+      const message = t("Le Studio n’a pas pu terminer le test. Vérifie ta connexion et ta session.", "The check could not finish. Check your connection and session.");
+      setResult(x => ({ ...x, [p]: { ok: false, message } }));
     } finally {
       setPending(x => ({ ...x, [p]: undefined }));
     }
   };
+  const testAll = async () => {
+    setBatch(true);
+    setResult({});
+    try {
+      for (const p of active) await test(p.id);
+    } finally {
+      setBatch(false);
+    }
+  };
   return (
     <>
-      <Card className="p-5 text-sm text-ink-2">{t("Les clés sont chiffrées en base (AES-256-GCM avec APP_SECRET) et ne sont jamais renvoyées au navigateur. Les clients n'ont jamais de clé à fournir. Sans clé, le studio fonctionne avec son moteur intégré (sans IA externe) et l'indique clairement aux clients.", "Keys are encrypted in the database (AES-256-GCM with APP_SECRET) and are never sent back to the browser. Customers never have to provide a key. Without a key, the studio runs on its built-in engine (no external AI) and tells customers so clearly.")}</Card>
+      <Card className="grid gap-3 p-5 text-sm">
+        <p className="text-ink-2">{t("Les clés sont chiffrées sur le serveur. Seules les clés enregistrées et actives sont testées. Aucune image, vidéo ou réponse IA n’est générée.", "Keys are encrypted on the server. Only saved, enabled keys are checked. No images, videos or AI replies are generated.")}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button size="sm" icon={<Activity className="size-4" />} loading={batch} disabled={batch || !active.length || unsaved || Object.values(pending).some(Boolean)} onClick={testAll}>
+            {batch ? t("Vérification en cours", "Checking keys") : t("Vérifier toutes les clés", "Check all keys")}
+          </Button>
+          <span aria-live="polite" className="text-xs text-ink-2">{unsaved
+            ? t("Enregistre ou efface la saisie en cours avant de tester.", "Save or clear unsaved input before testing.")
+            : t(`Clés actives · ${active.length} sur ${data.providers.length} fournisseurs`, `${active.length} active keys across ${data.providers.length} providers`)}
+            {checked.length > 0 && t(` · Accès confirmés · ${accepted} · À vérifier · ${checked.length - accepted}`, ` · ${accepted} confirmed · ${checked.length - accepted} to review`)}
+          </span>
+        </div>
+      </Card>
       <div className="grid gap-4 md:grid-cols-2">
         {data.providers.map((p) => {
           const verdict = result[p.id];
+          const busy = batch || !!pending[p.id];
           return (
-            <Card key={p.id} className="grid content-start gap-3 p-5">
-              <div className="flex items-start justify-between gap-2">
-                <div>
+            <Card key={p.id} className="grid min-w-0 content-start gap-3 p-5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1 basis-44">
                   <p className="font-display text-lg font-semibold">{p.name}</p>
                   <p className="text-xs text-muted">{p.role}</p>
                 </div>
                 {p.configured ? (p.disabled ? <Badge tone="warn" className="shrink-0 whitespace-nowrap">{t("Désactivé", "Disabled")}</Badge> : <Badge tone="ok" dot className="shrink-0 whitespace-nowrap">{t("Clé enregistrée", "Key saved")}</Badge>) : <Badge className="shrink-0 whitespace-nowrap">{t("Aucune clé", "No key")}</Badge>}
               </div>
-              <SecretRow label={p.keyHelp} masked={p.keyMasked} disabled={!!pending[p.id]} onSave={(v) => save(p.id, "apiKey", v, t("Clé enregistrée (chiffrée).", "Key saved (encrypted)."))} />
+              <SecretRow label={p.keyHelp} masked={p.keyMasked} disabled={busy} onEditing={dirty => {
+                setEditing(x => ({ ...x, [p.id]: dirty }));
+                if (dirty) clear(p.id);
+              }} onSave={(v) => save(p.id, "apiKey", v, t("Clé enregistrée (chiffrée).", "Key saved (encrypted)."))} />
               <div className="flex flex-wrap items-center gap-2">
-                <Button size="sm" icon={<Activity className="size-4" />} disabled={!p.configured || p.disabled || !!pending[p.id]} loading={pending[p.id] === "test"} onClick={() => test(p.id)}>
+                <Button size="sm" icon={<Activity className="size-4" />} disabled={!p.configured || p.disabled || busy || editing[p.id] || (p.id === "vertex" && editing.project)} loading={pending[p.id] === "test"} onClick={() => test(p.id)}>
                   {p.id === "byteplus" ? t("Vérifier l’accès Seedance", "Check Seedance access")
                     : p.id === "openai" && data.sinaConversation?.agents ? t("Vérifier Astra et Agents", "Check Astra and Agents")
+                    : p.id === "kling" ? t("Vérifier l’accès Kling", "Check Kling access")
                     : t("Tester réellement", "Run a live test")}
                 </Button>
-                {p.configured && <Button size="sm" variant="ghost" disabled={!!pending[p.id]} onClick={() => save(p.id, "disabled", p.disabled ? null : "1")}>{p.disabled ? t("Réactiver", "Re-enable") : t("Désactiver", "Disable")}</Button>}
-                {p.configured && <Button size="sm" variant="ghost" disabled={!!pending[p.id]} onClick={() => confirm(t("Supprimer cette clé ?", "Delete this key?")) && save(p.id, "apiKey", null, t("Clé supprimée.", "Key deleted."))}>{t("Supprimer", "Delete")}</Button>}
+                {p.configured && <Button size="sm" variant="ghost" disabled={busy} onClick={() => save(p.id, "disabled", p.disabled ? null : "1")}>{p.disabled ? t("Réactiver", "Re-enable") : t("Désactiver", "Disable")}</Button>}
+                {p.configured && <Button size="sm" variant="ghost" disabled={busy} onClick={() => confirm(t("Supprimer cette clé ?", "Delete this key?")) && save(p.id, "apiKey", null, t("Clé supprimée.", "Key deleted."))}>{t("Supprimer", "Delete")}</Button>}
                 <a href={p.docs} target="_blank" rel="noreferrer" className="text-xs underline">{t("Documentation", "Documentation")}</a>
               </div>
-              {p.id === "alibaba" && data.alibaba && <AlibabaSettings data={data.alibaba} set={set} />}
+              {p.id === "alibaba" && data.alibaba && (
+                <fieldset disabled={busy} className="min-w-0">
+                  <AlibabaSettings data={data.alibaba} set={(...args) => saveSettings(p.id, ...args)} />
+                </fieldset>
+              )}
+              {p.id === "vertex" && (
+                <>
+                  <SecretRow label={t("Projet Google Cloud pour un jeton d’accès", "Google Cloud project for access tokens")}
+                    type="text" disabled={busy} masked={data.vertexProject || ""}
+                    placeholder={t("Vide en mode Express", "Leave blank in Express mode")}
+                    onEditing={dirty => { setEditing(x => ({ ...x, project: dirty })); if (dirty) clear(p.id); }}
+                    onSave={value => saveSettings(p.id, [{ key: "provider.vertex.project", value }])} />
+                  {data.vertexProject && <Button size="sm" variant="ghost" disabled={busy} onClick={() => saveSettings(p.id, [{ key: "provider.vertex.project", value: null }])}>{t("Revenir au mode Express", "Switch to Express mode")}</Button>}
+                </>
+              )}
+              {p.id === "kling" && !verdict && <p className="text-xs text-muted">{t("Utilise une clé API Kling 4.0. Le test consulte le compte sans créer de vidéo.", "Use a Kling 4.0 API key. The check reads account access without creating a video.")}</p>}
               {p.id === "byteplus" && !verdict && <p className="text-xs text-muted">{t("Enregistre la clé, puis vérifie la connexion. Le test ne crée aucune vidéo.", "Save the key, then check access. The test does not create a video.")}</p>}
               {p.configured && !p.disabled && verdict && (
                 <p role="status" className={cx("flex gap-2 rounded-xl p-2.5 text-xs", verdict.ok ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad")}>

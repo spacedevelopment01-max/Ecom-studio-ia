@@ -16,8 +16,12 @@ export async function agentsReadable(key: string) {
     method: "GET", headers: { ...bearer(key), "OpenAI-Beta": "agents=v1" },
     redirect: "error", cache: "no-store", signal: AbortSignal.timeout(12_000),
   });
-  await res.body?.cancel();
-  return res.ok;
+  if (!res.ok) {
+    await res.body?.cancel().catch(() => undefined);
+    return false;
+  }
+  const list = await res.json().catch(() => null);
+  return !list?.error && Array.isArray(list?.data);
 }
 
 const identifier = z.string().regex(/^[A-Za-z0-9_-]{1,256}$/);
