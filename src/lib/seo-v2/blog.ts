@@ -74,7 +74,5 @@ export function saveBlogDraftV2(p: Project, docKey: string, doc: ContentDoc, o: 
   );
   run("UPDATE blog_articles SET v2_hash = ? WHERE id = ?", articleHash(title, body), articleId);
   strategyContent(p.id,"blog",articleId);
-  // Un article écrit par l'IA = 1 article du forfait, décompté une seule fois par rédaction.
-  if (o.ai&&!o.quotaReserved) consumeQuota(p.userId, "blog", 1, `blog-draft:${p.id}:${articleId}`, p.id);
   return articleId;
 }

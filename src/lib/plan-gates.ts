@@ -9,8 +9,9 @@
 import { assertAdvertising } from "./job-entitlements";
 import { HttpError, type User } from "./auth";
 import { one } from "./db";
-import { PLANS, type Plan, type PlanId } from "./plans";
+import { CALENDRIER_JOURS, PLANS, type Plan, type PlanId } from "./plans";
 import { projectPlan } from "./project-billing";
+import { debutDuMoisDuForfait } from "./mois-du-forfait";
 import { themeAllowed, plansForTheme, themeRank, themeStatus } from "./theme/theme-access";
 import { loadThemeRights } from "./theme/theme-rights-store";
 import { retiredThemeReason } from "./theme/theme-fit";
@@ -94,11 +95,10 @@ export function assertThemeAllowed(projectId: string, directionId: string, curre
   }
 }
 
-/** Jours de calendrier de publications (7, 30 ou 90 selon le forfait). */
+/** Jours de calendrier de publications : jusqu'à 90 jours, le même pour tous les forfaits (15 décembre 2026). */
 export function assertCalendarDays(_user: User | null, projectId: string, days: number) {
-  const plan = requirePlan(null, projectId);
-  const max = PLANS[plan].calendarDays;
-  if (days > max) throw new HttpError(402, L(`Votre forfait ${name(plan)} programme jusqu'à ${max} jours de publications. ${needPlan(firstWith((p) => p.calendarDays >= days))}`, `Your ${name(plan)} plan schedules up to ${max} days of posts. ${needPlan(firstWith((p) => p.calendarDays >= days))}`));
+  requirePlan(null, projectId);
+  if (days > CALENDRIER_JOURS) throw new HttpError(400, L(`Le calendrier programme jusqu'à ${CALENDRIER_JOURS} jours de publications.`, `The calendar schedules up to ${CALENDRIER_JOURS} days of posts.`));
 }
 
 /** Publication automatique à l'heure prévue. */
@@ -107,13 +107,14 @@ export function assertAutopublish(_user: User | null, projectId: string) {
   if (!PLANS[plan].autopublish) throw new HttpError(402, L("La publication automatique n'est pas incluse dans ce forfait.", "Automatic publishing isn't included in this plan."));
 }
 
-/** Campagnes publicitaires actives (brouillons et prêtes, hors archives). */
+/** Campagnes préparées dans le mois du forfait : 0, 1 et 2 (forfaits validés du 15 décembre 2026). Une campagne archivée puis
+ * reprise n'est pas recomptée : seule la création compte. */
 export function assertCampaignSlot(_user: User | null, projectId: string) {
   const plan = requirePlan(null, projectId);
   assertAdvertising(projectId);
   const max = PLANS[plan].campaigns;
-  const n = one<{ n: number }>("SELECT COUNT(*) n FROM campaigns WHERE project_id = ? AND status != 'archived'", projectId)!.n;
-  if (n >= max) throw new HttpError(402, L(`Votre forfait ${name(plan)} comprend ${max} campagne(s) active(s). Archivez-en une, ou passez au forfait supérieur.`, `Your ${name(plan)} plan includes ${max} active campaign(s). Archive one, or move up a plan.`));
+  const n = one<{ n: number }>("SELECT COUNT(*) n FROM campaigns WHERE project_id = ? AND created_at >= ?", projectId, debutDuMoisDuForfait(projectId))!.n;
+  if (n >= max) throw new HttpError(402, L(`Ton forfait ${name(plan)} comprend ${max} campagne${max > 1 ? "s" : ""} préparée${max > 1 ? "s" : ""} par mois : elles reviennent au début du mois prochain du forfait.`, `Your ${name(plan)} plan includes ${max} campaign${max > 1 ? "s" : ""} prepared per month: they come back at the start of the plan's next month.`), "plan_campaigns");
 }
 
 /**
@@ -168,11 +169,11 @@ export function planOfUserId(_userId: string, projectId?: string | null): PlanId
   return projectId ? projectPlan(projectId) : null;
 }
 
-/** Date de programmation : dans le futur et dans la fenêtre de calendrier du forfait (7, 30 ou 90 jours). */
-export function assertScheduleWindow(plan: PlanId, at: number) {
-  const max = PLANS[plan].calendarDays;
+/** Date de programmation : dans le futur et dans les 90 jours du calendrier (le même pour tous les forfaits). */
+export function assertScheduleWindow(_plan: PlanId, at: number) {
+  const max = CALENDRIER_JOURS;
   if (at < Date.now() - 60_000) throw new HttpError(400, L("Cette date est passée : choisissez une date à venir.", "This date is in the past: pick an upcoming date."));
-  if (at > Date.now() + max * 86_400_000 + 3_600_000) throw new HttpError(402, L(`Votre forfait ${name(plan)} programme jusqu'à ${max} jours à l'avance. ${needPlan(firstWith((p) => p.calendarDays > max))}`, `Your ${name(plan)} plan schedules up to ${max} days ahead. ${needPlan(firstWith((p) => p.calendarDays > max))}`));
+  if (at > Date.now() + max * 86_400_000 + 3_600_000) throw new HttpError(400, L(`Le calendrier programme jusqu'à ${max} jours à l'avance.`, `The calendar schedules up to ${max} days ahead.`));
 }
 
 /** Nombre de publications par jour demandé (génération d'un calendrier) : au plus celui du forfait. */

@@ -42,7 +42,6 @@ export const QUOTA_LABEL: Record<QuotaKey, { fr: [string, string]; en: [string, 
   visuals: { fr: ["visuel", "visuels"], en: ["visual", "visuals"] },
   aiVideos: { fr: ["vidéo IA", "vidéos IA"], en: ["AI video", "AI videos"] },
   ugc: { fr: ["vidéo UGC", "vidéos UGC"], en: ["UGC video", "UGC videos"] },
-  blog: { fr: ["article de blog", "articles de blog"], en: ["blog post", "blog posts"] },
 };
 export const quotaWord = (k: QuotaKey, n: number, lang: Lang) => QUOTA_LABEL[k][lang][n === 1 || (lang === "fr" && n === 0) ? 0 : 1];
 

@@ -62,7 +62,7 @@ Tout se règle dans `/admin` ; les secrets sont chiffrés (AES-256-GCM, clé `AP
 | TikTok, YouTube, Pinterest | Applications développeur respectives + adresse publique | Idem (limites d'API affichées dans le studio) |
 | Canva | Intégration Canva Connect | Idem |
 | Installation Shopify (thème non publié, produit, pages) | Application Shopify + adresse publique | Idem ; sinon import manuel du ZIP |
-| Paiements (forfaits Créer 49 €, Développer 89 €, Dominer 129 € TTC par mois — un projet par abonnement ; recharge IA de 10 € par projet ; appel de départ unique 60 € / 30 € / inclus) | Clés Stripe + secret webhook | Code complet, testé en simulation seulement ; annoncé « actif » seulement après réception d'un événement signé. En attendant, l'administration active les abonnements manuellement. |
+| Paiements (forfaits Créer 69 €, Développer 99 €, Dominer 169 € TTC par mois, ou 690 €, 990 € et 1 690 € à l'année — un projet par abonnement ; recharge IA de 10 € par projet) | Clés Stripe + secret webhook | Code complet, testé en simulation seulement ; annoncé « actif » seulement après réception d'un événement signé. En attendant, l'administration active les abonnements manuellement. |
 
 Instagram, TikTok, Pinterest et Shopify récupèrent les médias par URL : la publication automatique exige que le studio soit déployé sur une **adresse publique HTTPS** (réglage « Adresse publique » dans l'administration).
 
@@ -72,18 +72,18 @@ La grille vient d'un seul fichier, `src/lib/plans.ts` (prix TTC ; le budget IA i
 
 | | Créer | Développer | Dominer |
 |---|---|---|---|
-| Prix TTC par mois (à l'année : 10 mois) | 49 € | 89 € | 129 € |
+| Prix TTC par mois | 69 € | 99 € | 169 € |
+| À l'année (10 mois payés, « 2 mois offerts ») | 690 € | 990 € | 1 690 € |
 | Projets par abonnement | 1 | 1 | 1 |
-| Thèmes par famille | 1 | 3 | tous |
-| Sections de la bibliothèque de la famille (pas une limite de blocs par page) | 8 | 12 | 20 |
-| Angles marketing (sur la durée du projet) | 1 | 2 | 5 |
-| Publications automatiques par jour, au plus | 1 | 3 | 5 |
-| Programmation | 7 jours | 30 jours | 90 jours |
-| Articles de blog par mois | 0 | 5 | 10 |
-| Vidéos IA | non | oui | oui |
-| Pages supplémentaires, duplication, modèles de pages | non | oui | oui |
-| Publicité, aide aux campagnes, sections entièrement créées par l'IA | non | non | oui |
-| Appel de départ d'une heure (une seule fois, jamais mensuel) | 60 € | 30 € | inclus |
+| Identités de marque proposées | 2 | 3 | 4 |
+| Publications en images par jour | 1 | 2 | 3 |
+| Vidéos par mois (Atelier et SINA, un seul compteur) | 0 | 3 | 6 |
+| Campagnes de publicité préparées par mois | 0 | 1 | 2 |
+| Budget d'IA | 50 % du prix HT le premier mois, puis 40 % | idem | idem |
+
+Sans prix de création ni engagement. Retirés le 15 décembre 2026 : les articles de blog comptés par mois (le blog reste
+compris avec Développer et Dominer, le budget d'IA décide), le calendrier de 7, 30 ou 90 jours selon le forfait (90 jours
+pour tous), l'appel de départ.
 
 Découverte n'est pas un forfait : un compte gratuit visite le studio de démonstration sans rien créer. Un accès à une
 fonction ne promet jamais de générations illimitées : chaque création reste soumise au budget IA du projet.

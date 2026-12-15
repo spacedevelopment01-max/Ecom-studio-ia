@@ -3,9 +3,8 @@ import { createUser } from "@/lib/auth";
 import { id, now, one, run } from "@/lib/db";
 import { getSubscription, syncAllowance } from "@/lib/billing";
 import { enqueue, JobContext } from "@/lib/jobs";
-import { quotaView } from "@/lib/quotas";
 import { runWithLang } from "@/lib/i18n-server";
-import { QUOTA_ERROR } from "@/lib/plans";
+import { PLANS as PLANS_ } from "@/lib/plans";
 import { product } from "./fixtures";
 
 // IA simulée : rédaction, contrôle qualité et sujets renvoient des réponses fixes (aucun appel réseau).
@@ -94,10 +93,9 @@ describe("articles de blog écrits par l'IA", () => {
     expect(a.qc_notes).toMatch(/Non validé par le contrôle de qualité/);
   });
 
-  it("écrit un article valide, contrôlé, enregistré, et décompte 1 article une seule fois", async () => {
+  it("écrit un article valide, contrôlé, enregistré ; plus aucun compte d'articles par mois (15 décembre 2026)", async () => {
     const { writeBlogArticle, getArticle, countWords } = await import("@/lib/engine/blog");
     const { userId, projectId } = await account("vendre");
-    expect(quotaView(userId, "blog").left).toBe(5);
     const job = enqueue({ userId, projectId, type: "blog.write", payload: { topic: "Appliquer le sérum" } });
     const ctx = new JobContext(job);
     const r = await fr(() => writeBlogArticle(ctx, projectId, { topic: "Appliquer le sérum" }));
@@ -116,12 +114,10 @@ describe("articles de blog écrits par l'IA", () => {
     expect(a.body_html).not.toContain("Titre en double");
     expect(a.body_html.startsWith("<p>")).toBe(true);
     expect(a.body_html).toContain("Découvrez le produit et ailleurs.");
-    expect(quotaView(userId, "blog").left).toBe(4);
     // Reprise de la même tâche : rien n'est refait ni décompté deux fois.
     const again = await fr(() => writeBlogArticle(new JobContext(one<any>("SELECT * FROM jobs WHERE id = ?", job.id)), projectId, { topic: "Appliquer le sérum" }));
     expect(again).toMatchObject({ articleId: (r as any).articleId, resumed: true });
     expect(calls).toHaveLength(2);
-    expect(quotaView(userId, "blog").left).toBe(4);
   });
 
   it("corrige un article trop court ou qui invente des avis (contrôle automatique, nouvelle passe)", async () => {
@@ -132,22 +128,21 @@ describe("articles de blog écrits par l'IA", () => {
     const fake = fr(() => articleIssues({ ...validArticle(), bodyHtml: `${para(2)}<h2>Avis</h2><p>Nos clients satisfaits lui donnent 5 étoiles.</p>` }, p));
     expect(fake.join(" ")).toMatch(/trop court/);
     expect(fake.join(" ")).toMatch(/avis ou notes/);
-    // Première réponse trop courte, puis une réponse correcte : deux rédactions, un seul décompte.
+    // Première réponse trop courte, puis une réponse correcte : deux rédactions.
     const short = { ...validArticle(), bodyHtml: para(3) };
     let n = 0;
     Object.defineProperty(ai, "article", { configurable: true, get: () => (n++ === 0 ? short : validArticle()), set: () => {} });
     const job = enqueue({ userId, projectId, type: "blog.write", payload: {} });
     await fr(() => writeBlogArticle(new JobContext(job), projectId, {}));
     expect(calls.filter((c) => c === "blog_writing")).toHaveLength(2);
-    expect(quotaView(userId, "blog").left).toBe(9);
     Object.defineProperty(ai, "article", { configurable: true, writable: true, value: validArticle() });
   });
 
-  it("refuse sans forfait et avec Créer (inclus dans Vendre et Dominer) ; l'administrateur suit son forfait ; quota épuisé", async () => {
+  it("refuse sans forfait et avec Créer (inclus dans Développer et Dominer) ; l'administrateur suit son forfait ; aucun compte par mois", async () => {
     const { assertBlogWrite, blogAccess, BlogAccessError } = await import("@/lib/engine/blog");
     const free = await account(null);
     const creer = await account("creer");
-    expect(() => fr(() => assertBlogWrite(free.userId))).toThrow(/forfaits Développer \(5 par mois\) et Dominer \(10 par mois\)/);
+    expect(() => fr(() => assertBlogWrite(free.userId))).toThrow(/forfaits Développer et Dominer/);
     expect(() => fr(() => assertBlogWrite(creer.userId))).toThrow(/forfait Créer n'inclut pas/);
     expect(blogAccess(creer.userId).allowed).toBe(false);
     const admin = await account(null, "admin");
@@ -158,17 +153,10 @@ describe("articles de blog écrits par l'IA", () => {
     const { writeBlogArticle } = await import("@/lib/engine/blog");
     expect(() => enqueue({ userId: free.userId, projectId: free.projectId, type: "blog.write" })).toThrow(/forfait/);
     expect(calls).toHaveLength(0);
-    // Développer : 5 articles par mois, puis message clair avec le code « quota épuisé ».
+    // Développer : plus de compte d'articles par mois (15 décembre 2026) ; le budget d'IA du projet décide.
     const v = await account("vendre");
-    const { consumeQuota } = await import("@/lib/quotas");
-    consumeQuota(v.userId, "blog", 5, "test:2");
-    try {
-      fr(() => assertBlogWrite(v.userId));
-      expect.unreachable();
-    } catch (e: any) {
-      expect(e.code).toBe(QUOTA_ERROR);
-      expect(e.message).toMatch(/articles de blog/);
-    }
+    expect(() => fr(() => assertBlogWrite(v.userId))).not.toThrow();
+    expect(PLANS_.vendre).not.toHaveProperty("quotas.blog");
   });
 
   it("exports : WXR WordPress et HTML bien formés", async () => {

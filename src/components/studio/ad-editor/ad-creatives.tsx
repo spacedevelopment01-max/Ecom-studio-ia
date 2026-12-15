@@ -6,6 +6,8 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Download, PenLine, Sparkles } from "lucide-react";
+import { planAllowsAds } from "@/lib/plan-entitlements";
+import type { PlanId } from "@/lib/plans";
 import {
   api,
   Badge,
@@ -303,7 +305,7 @@ export function AdCreatives() {
           <Button
             variant="signal"
             icon={<Sparkles className="size-4" />}
-            disabled={running || !data?.brand || data.plan!=="dominer"}
+            disabled={running || !data?.brand || !planAllowsAds((data.plan ?? null) as PlanId | null)}
             onClick={() =>
               setForm({
                 count: 2,

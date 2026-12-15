@@ -23,7 +23,7 @@ export function saveManualCampaign(p:Project,u:User,input:ManualCampaignInput,o:
  if(b.status!=='archived')assertAdvertising(p.id);
  if(b.id){
   const old=one<{status:string}>('SELECT status FROM campaigns WHERE id=? AND project_id=?',b.id,p.id);if(!old)throw new HttpError(404,'Campagne introuvable.');
-  if(old.status==='archived'&&b.status!=='archived')assertCampaignSlot(u,p.id);
+  // Reprendre une campagne archivée ne la recompte pas : seule la création compte dans le mois (15 décembre 2026).
   run('UPDATE campaigns SET name=?,objective=?,networks=?,brief=?,plan=?,status=?,updated_at=? WHERE id=? AND project_id=?',values.name,values.objective,values.networks,values.brief,values.plan,values.status,now(),b.id,p.id);
   strategyContent(p.id,'campaign',b.id,{protected:true});return{id:b.id,reused:false};
  }

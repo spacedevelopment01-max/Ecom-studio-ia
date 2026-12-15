@@ -20,7 +20,7 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
     articles: listArticles(p.id).map(articleView),
     trash: trash ? listArticles(p.id, true).map(articleView) : undefined,
     trashCount: countTrashed(p.id),
-    access: { allowed: a.allowed, admin: a.admin, plan: a.plan, left: a.left, included: a.included, reason: blogPlanReason(user.id, p.id) },
+    access: { allowed: a.allowed, admin: a.admin, plan: a.plan, reason: blogPlanReason(user.id, p.id) },
     shopify: !!shopifyConnection(user.id, p.id),
     ai: aiReady().llm,
     links: storeLinks(p.id),

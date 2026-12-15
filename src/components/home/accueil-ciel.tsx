@@ -15,6 +15,7 @@ import "./accueil-ciel.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formeDe, graine, type Forme } from "@/lib/ciel/forme";
 import type { Couleurs, EtatEtoile } from "@/lib/ciel/vue";
+import { PLANS } from "@/lib/plans";
 import { monterCiel, type Astre, type Camera, type Ciel, type DonneesCiel } from "../studio/ciel/moteur";
 
 type Lang = "fr" | "en";
@@ -43,11 +44,11 @@ export const ETAPES_DU_VOYAGE: { titre: [string, string]; texte: [string, string
 ];
 const REPERES: [string, string][] = [["L'ouverture", "The opening"], ["Faire connaissance", "Getting to know you"], ["La marque", "The brand"], ["Les angles", "The angles"], ["Le site", "The site"], ["Les publications", "Posts"], ["Les publicités", "Ads"], ["Et après", "What comes next"], ["La tienne", "Yours"]];
 
-/** Les forfaits de l'ébauche (69, 99 et 169 € par mois), mot pour mot. */
+/** Les forfaits de l'ébauche, mot pour mot ; les prix viennent de plans.ts, la seule source des prix. */
 export const FORFAITS_DE_L_ACCUEIL = [
-  { prix: 69, plan: "creer", lignes: [["2 identités", "2 identities", " de marque proposées", " proposed for your brand"], ["1 publication", "1 post", " en image par jour", " with an image per day"], ["Ton site sur mesure, et SINA chaque jour", "Your made-to-measure site, and SINA every day", "", ""]] },
-  { prix: 99, plan: "vendre", lignes: [["3 identités", "3 identities", " de marque proposées", " proposed for your brand"], ["2 publications", "2 posts", " en image par jour", " with an image per day"], ["3 vidéos", "3 videos", " par mois", " per month"], ["1 campagne", "1 campaign", " de publicité préparée", " prepared for ads"]] },
-  { prix: 169, plan: "dominer", lignes: [["4 identités", "4 identities", " de marque proposées", " proposed for your brand"], ["3 publications", "3 posts", " en image par jour", " with an image per day"], ["6 vidéos", "6 videos", " par mois", " per month"], ["2 campagnes", "2 campaigns", " de publicité préparées", " prepared for ads"]] },
+  { prix: PLANS.creer.price.month, plan: "creer", lignes: [["2 identités", "2 identities", " de marque proposées", " proposed for your brand"], ["1 publication", "1 post", " en image par jour", " with an image per day"], ["Ton site sur mesure, et SINA chaque jour", "Your made-to-measure site, and SINA every day", "", ""]] },
+  { prix: PLANS.vendre.price.month, plan: "vendre", lignes: [["3 identités", "3 identities", " de marque proposées", " proposed for your brand"], ["2 publications", "2 posts", " en image par jour", " with an image per day"], ["3 vidéos", "3 videos", " par mois", " per month"], ["1 campagne", "1 campaign", " de publicité préparée", " prepared for ads"]] },
+  { prix: PLANS.dominer.price.month, plan: "dominer", lignes: [["4 identités", "4 identities", " de marque proposées", " proposed for your brand"], ["3 publications", "3 posts", " en image par jour", " with an image per day"], ["6 vidéos", "6 videos", " par mois", " per month"], ["2 campagnes", "2 campaigns", " de publicité préparées", " prepared for ads"]] },
 ] as const;
 
 /** Les constellations d'exemple autour (inventées pour la démonstration, et dit sur la page). Coordonnées de l'ébauche. */

@@ -12,6 +12,8 @@ import { NETWORKS } from "./post-editor";
 import { useT } from "../i18n";
 import { ContentLangPicker } from "./content-lang";
 import { pick, type Lang } from "@/lib/i18n";
+import { planAllowsAds } from "@/lib/plan-entitlements";
+import { PLANS, type PlanId } from "@/lib/plans";
 
 type Ad = { angle: string; primary: string; headline: string; cta: string; hook?: string; description?: string; visual?: string; lever?: string; media: AssetView[] };
 /** Plan de test proposé avec les annonces (src/lib/engine/ads.ts) : rédigé pour le marchand, aucun résultat promis. */
@@ -89,7 +91,7 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
   const [drafting, setDrafting] = useState(false);
   // « Nouvelle campagne » demandée depuis une autre rubrique : l'éditeur s'ouvre directement.
   useEffect(() => {
-    if (autoNew && data?.plan==='dominer') setEdit((e) => e ?? blank());
+    if (autoNew && planAllowsAds((data?.plan??null) as PlanId|null)) setEdit((e) => e ?? blank());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoNew, data?.plan]);
   const langOf = (c: Campaign): Lang => c.brief.language ?? projectLang;
@@ -148,7 +150,7 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
   const ctaOptions = (cur: string) => (ctaList[editLang].includes(cur) || !cur ? ctaList[editLang] : [cur, ...ctaList[editLang]]);
   return (
     <div className="grid min-w-0 gap-5" data-ad-campaigns>
-      {data?.plan!=="dominer"&&<Card className="p-4" data-ad-plan-lock>{t("La publicité et l’aide aux campagnes nécessitent Dominer (129 € par mois). Vos campagnes existantes restent conservées.","Advertising and campaign assistance require Dominate (€129 per month). Existing campaigns are kept.")}</Card>}
+      {!planAllowsAds((data?.plan??null) as PlanId|null)&&<Card className="p-4" data-ad-plan-lock>{t(`La publicité et l’aide aux campagnes nécessitent ${PLANS.vendre.name.fr} (${PLANS.vendre.price.month} € par mois) ou ${PLANS.dominer.name.fr} (${PLANS.dominer.price.month} € par mois). Vos campagnes existantes restent conservées.`,`Advertising and campaign assistance require ${PLANS.vendre.name.en} (€${PLANS.vendre.price.month} per month) or ${PLANS.dominer.name.en} (€${PLANS.dominer.price.month} per month). Existing campaigns are kept.`)}</Card>}
       <div className="rounded-2xl border border-line bg-card p-4 text-sm text-ink-2">
         {t("Le studio prépare vos campagnes : angles, audiences, textes et créations aux bons formats.", "The studio prepares your campaigns: angles, audiences, copy and creatives in the right formats.")} <strong className="text-ink">{t("Aucune dépense publicitaire n'est engagée depuis le studio", "No ad spend is committed from the studio")}</strong>{t(" : le budget et le lancement se règlent dans le gestionnaire de publicités de chaque réseau, avec l'export ci-dessous.", ": budget and launch are set in each network's ads manager, using the export below.")}
       </div>
@@ -157,7 +159,7 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
           <h3 className="font-display text-xl font-semibold">{t("Campagnes", "Campaigns")}</h3>
           <p className="text-sm text-muted">{t("Annonces, audiences et plan de test, avec les créations publicitaires choisies.", "Ads, audiences and test plan, with the chosen ad creatives.")}</p>
         </div>
-        <Button variant="signal" icon={<Plus className="size-4" />} disabled={data?.plan!=="dominer"} onClick={() => setEdit(blank())} data-new-campaign>{t("Nouvelle campagne", "New campaign")}</Button>
+        <Button variant="signal" icon={<Plus className="size-4" />} disabled={!planAllowsAds((data?.plan??null) as PlanId|null)} onClick={() => setEdit(blank())} data-new-campaign>{t("Nouvelle campagne", "New campaign")}</Button>
       </div>
       {(list?.campaigns ?? []).length === 0 ? (
         <Empty title={t("Aucune campagne", "No campaigns")} icon={<Megaphone className="size-5" />}>{t("Créez une campagne : les angles de votre stratégie de marque sont proposés comme point de départ.", "Create a campaign: the angles from your brand strategy are suggested as a starting point.")}</Empty>
@@ -204,7 +206,7 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
             </div>
             <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-paper-2 p-3">
               <ContentLangPicker lang={editLang} setLang={(l) => setLanguage(edit, l)} projectLang={projectLang} />
-              <Button size="sm" variant="secondary" icon={<Wand2 className="size-3.5" />} disabled={data?.plan!=='dominer'} loading={drafting} onClick={() => draft(edit)}>{t("Proposer les annonces dans cette langue", "Draft ads in this language")}</Button>
+              <Button size="sm" variant="secondary" icon={<Wand2 className="size-3.5" />} disabled={!planAllowsAds((data?.plan??null) as PlanId|null)} loading={drafting} onClick={() => draft(edit)}>{t("Proposer les annonces dans cette langue", "Draft ads in this language")}</Button>
               <AiWait busy={drafting} label={t("Rédaction des annonces…", "Writing the ads…")} waitKey="ads-draft" expectedMs={30000} className="w-full" />
               <p className="w-full text-[11px] text-muted">{t("Annonces, boutons, export et publications de cette campagne sont dans cette langue, même si le reste du projet est dans une autre.", "This campaign's ads, buttons, export and posts use this language, even if the rest of the project uses another.")}</p>
             </div>

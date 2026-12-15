@@ -33,7 +33,7 @@ export default async function Page() {
           <ul>
             {PLAN_IDS.map((id) => (
               <li key={id}>
-                {PLANS[id].name.en} plan: {eur(PLANS[id].price.month)} incl. VAT per month, or {eur(PLANS[id].price.year)} incl. VAT per year (2 months free). Each month it includes {PLANS[id].quotas.visuals} AI visuals and {PLANS[id].quotas.aiVideos} AI videos{PLANS[id].quotas.ugc ? `, ${PLANS[id].quotas.ugc} UGC video(s)` : ""}{PLANS[id].quotas.blog ? `, ${PLANS[id].quotas.blog} blog posts` : ""}.
+                {PLANS[id].name.en} plan: {eur(PLANS[id].price.month)} incl. VAT per month, or {eur(PLANS[id].price.year)} incl. VAT per year (2 months free). Each month it includes {PLANS[id].quotas.visuals} AI visuals and {PLANS[id].quotas.aiVideos} AI videos{PLANS[id].quotas.ugc ? `, ${PLANS[id].quotas.ugc} UGC video(s)` : ""}.
               </li>
             ))}
           </ul>
@@ -97,7 +97,7 @@ export default async function Page() {
         <ul>
           {PLAN_IDS.map((id) => (
             <li key={id}>
-              Forfait {PLANS[id].name.fr} : {eur(PLANS[id].price.month)} TTC par mois, ou {eur(PLANS[id].price.year)} TTC par an (2 mois offerts). Il comprend chaque mois {PLANS[id].quotas.visuals} visuels IA et {PLANS[id].quotas.aiVideos} vidéos IA{PLANS[id].quotas.ugc ? `, ${PLANS[id].quotas.ugc} vidéo(s) UGC` : ""}{PLANS[id].quotas.blog ? `, ${PLANS[id].quotas.blog} articles de blog` : ""}.
+              Forfait {PLANS[id].name.fr} : {eur(PLANS[id].price.month)} TTC par mois, ou {eur(PLANS[id].price.year)} TTC par an (2 mois offerts). Il comprend chaque mois {PLANS[id].quotas.visuals} visuels IA et {PLANS[id].quotas.aiVideos} vidéos IA{PLANS[id].quotas.ugc ? `, ${PLANS[id].quotas.ugc} vidéo(s) UGC` : ""}.
             </li>
           ))}
         </ul>

@@ -26,7 +26,8 @@ import { accordValide, CONDITIONS, CONDITIONS_VERSION, controlePersonnes, modere
 import { MODES, conseilOutil } from "./conseil";
 import { modelesPour } from "./modeles-images";
 import { GESTES_CAMERA, MODELES_VIDEOS, reglagesDuModele, type ModeleVideo } from "./modeles-videos";
-import { mesCreations, nonServies, phraseNonServies, videosDuMois } from "./journal";
+import { mesCreations, nonServies, phraseNonServies } from "./journal";
+import { videosFaitesDuMois } from "../videos-du-mois";
 import { vraisPixelsActifs } from "./scene";
 import { getSetting } from "../settings";
 import { ELEVENLABS_BRANCHE, ELEVENLABS_RAISON, musiqueAtelier, nomMusique } from "./musique";
@@ -90,7 +91,8 @@ export function plafondDuProjet(userId: string, projectId: string): PlafondVideo
   const plan = userPlan(userId, projectId);
   let depuis = 0;
   try { depuis = currentPeriod(accountKeyFor(userId, projectId)).start; } catch { depuis = now() - 31 * 86400_000; }
-  return plafondVideos(plan, videosDuMois(projectId, depuis));
+  // Un seul compteur par mois : les vidéos de l'Atelier et celles de SINA (15 décembre 2026).
+  return plafondVideos(plan, videosFaitesDuMois(projectId, depuis));
 }
 
 /** Refuse une vidéo de l'atelier au-delà du plafond du forfait (rien n'est lancé, rien n'est compté). */

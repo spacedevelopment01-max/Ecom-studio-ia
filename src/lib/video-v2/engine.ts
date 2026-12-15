@@ -1,3 +1,8 @@
+import { HttpError } from "../auth";
+import { projectPlan } from "../project-billing";
+import { debutDuMoisDuForfait } from "../mois-du-forfait";
+import { noterVideoDeSina, videosFaitesDuMois, videosRestantes } from "../videos-du-mois";
+import { plafondTexte, plafondVideos } from "../atelier/prix";
 import { siteVideoRequest, withSiteStrategy, withCommunicationStrategy, withStrategyScope, strategyReuseKey } from "../strategy-consumption";
 import { assertJobEntitlements } from "../job-entitlements";
 /**
@@ -134,6 +139,12 @@ async function engine(ctx: JobContext | null, p: Project, req: VideoRequestV2, d
   const rights = projectRights(p.id);
   const intent = rights?.videos === "short" && intent0.durationS > SHORT_VIDEO_MAX_S ? { ...intent0, durationS: SHORT_VIDEO_MAX_S, reasons: [...intent0.reasons, `durée ramenée à ${SHORT_VIDEO_MAX_S} s (vidéos courtes du forfait ${rights.name.fr})`] } : intent0;
   if (rights?.videos === "none" && req.approveGeneration) req = { ...req, approveGeneration: false };
+  // Les vidéos du mois (0, 3 et 6), un seul compteur avec l'Atelier (15 décembre 2026) : au-delà, aucun plan n'est filmé
+  // par l'IA, rien n'est lancé ni compté.
+  if (req.approveGeneration && !req.planOnly) {
+    const plan = projectPlan(p.id), faites = videosFaitesDuMois(p.id, debutDuMoisDuForfait(p.id));
+    if (videosRestantes(plan, faites) <= 0) throw new HttpError(402, plafondTexte(plafondVideos(plan, faites), lang === "en" ? "en" : "fr") ?? "Plus de vidéo ce mois-ci.", "atelier_video_cap");
+  }
   // Rapport 09, point 11 : aucune photo animée sans « j'ai les droits sur cette photo » (essais simulés : outils injectés).
   if (req.approveGeneration && !deps.rightsChecked && !photoRightsAt(p.id)) {
     if (intent0.generation) throw new Error("Cochez « j'ai les droits sur cette photo » avant d'animer : aucun clip lancé.");
@@ -208,6 +219,8 @@ async function engine(ctx: JobContext | null, p: Project, req: VideoRequestV2, d
       if (out.replaced) shots = shots.map((x) => (x.id === s.id ? asSafe(x, out.replaced!, inv) : x));
     }
     result.shots = shots;
+    // Au moins un plan filmé par l'IA : cette vidéo compte dans les vidéos du mois (une fois, comme celles de l'Atelier).
+    if (stats.generated > 0) noterVideoDeSina(p.id, runId);
 
     // 7. Document vidéo (timeline éditable), habillé façon publicité quand des plans réels existent.
     const thumbs = intent.kind === "ugc" ? [] : await promoThumbs(p, media, inv);

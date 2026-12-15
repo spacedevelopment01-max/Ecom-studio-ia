@@ -4,14 +4,22 @@
  * UN ABONNEMENT = UN PROJET UNIQUE. Un compte peut avoir plusieurs projets, chacun avec son propre abonnement
  * (et son propre budget IA, ses recharges, ses droits) — voir project-billing.ts.
  * Découverte gratuite : aucun projet réel, démonstration seulement (aucun appel d'IA payant).
- * Le budget IA interne (caché, affiché en %) découle des prix : 40 % du HT du forfait, 50 % du HT des recharges.
- * Seuls achats complémentaires : la recharge IA à 10 € (par projet) et le rendez-vous téléphonique de 60 minutes.
+ * Le budget IA interne (caché, affiché en %) découle des prix : 50 % du HT du forfait le premier mois, puis 40 % ; à
+ * l'année, chaque mois le même budget que la formule au mois du même forfait ; 50 % du HT des recharges.
+ * Seul achat complémentaire : la recharge IA à 10 € (par projet).
+ *
+ * FORFAITS VALIDÉS PAR LE PROPRIÉTAIRE (« Oui je valide comme ça », puis le 15 décembre 2026 « oui » au lot des forfaits et
+ * « la formule à l'année je veux ») : 69 €, 99 € et 169 € TTC par mois, ou 690 €, 990 € et 1 690 € à l'année (2 mois
+ * offerts), sans prix de création ni engagement ; 2, 3 et 4 identités proposées ; 1, 2 et 3 publications en images par
+ * jour ; 0, 3 et 6 vidéos par mois (un seul compteur, Atelier et SINA) ; 0, 1 et 2 campagnes préparées par mois.
+ * Retirés le 15 décembre 2026 : les articles de blog comptés par mois, le calendrier de 7, 30 ou 90 jours selon le
+ * forfait, l'appel de départ (60 €, 30 € ou offert), les directions artistiques (1, 3, 5).
  */
 
 export type PlanId = "creer" | "vendre" | "dominer";
 export type Billing = "month" | "year";
-/** Ce qui se compte chaque mois. Depuis les forfaits V2 seul le blog IA a une limite en nombre (le reste : budget IA). */
-export type QuotaKey = "visuals" | "aiVideos" | "ugc" | "blog";
+/** Anciens quotas en nombre (packs déjà achetés, encore honorés). Depuis les forfaits V2, le budget IA du projet décide. */
+export type QuotaKey = "visuals" | "aiVideos" | "ugc";
 
 export type Plan = {
   id: PlanId;
@@ -25,13 +33,17 @@ export type Plan = {
   price: { month: number; year: number };
   /** Mis en avant sur la page des tarifs (« Notre recommandation »). */
   featured?: boolean;
-  /** Limites en nombre par mois (seul le blog compte encore ; images et vidéos : budget IA du projet). */
+  /** Anciennes limites en nombre (toutes à 0 : images et vidéos suivent le budget IA du projet). */
   quotas: Record<QuotaKey, number>;
+  /** Identités de marque proposées (le client choisit autant d'esquisses de logo). */
+  identites: number;
+  /** Vidéos par mois, un seul compteur pour l'Atelier et pour SINA. */
+  videosParMois: number;
+  /** Le blog écrit par l'IA (sans compte d'articles par mois depuis le 15 décembre 2026 : le budget IA décide). */
+  blog: boolean;
   /** Niveau de la bibliothèque de sections (8 essentielles, 12 avec les avancées, 20 = toutes), en plus des sections du thème. */
   librarySections: number;
   themeEditing: "basic" | "advanced" | "custom";
-  /** Propositions initiales de direction artistique (sous réserve du budget IA). */
-  artDirections: number;
   /** Identités d’angles activables sur la durée du projet, jamais un quota mensuel. */
   marketingAngles: number;
   /** Vidéos IA : aucune, courtes, avancées. */
@@ -47,23 +59,17 @@ export type Plan = {
   /** Publicités : essentielles, avancées (variantes), complètes (multivariantes). */
   ads: "none" | "essential" | "advanced" | "full";
   seo: "essential" | "advanced" | "full";
-  /** Jours de calendrier de publications. */
-  calendarDays: number;
-  /** Publications programmées par jour (au plus). */
+  /** Publications en images programmées par jour (au plus). */
   postsPerDay: number;
   autopublish: boolean;
   /** Automatisations marketing : essentielles, intermédiaires, avancées. */
   automation: "essential" | "intermediate" | "advanced";
-  /** Campagnes publicitaires actives (Infinity = illimitées). */
+  /** Campagnes publicitaires préparées par mois. */
   campaigns: number;
   adVariants: boolean;
   languages: number;
   theme: "composed" | "custom-sections" | "fully-custom";
   support: "email" | "priority" | "priority-call";
-  /** Rendez-vous téléphonique de 60 minutes, prix TTC en euros (null : réglé par l'administration). */
-  callPrice: number | null;
-  /** Première heure d'accompagnement offerte (une seule fois par compte client). */
-  freeFirstCall: boolean;
   /** Quotas non utilisés reportés (anciens forfaits ; plus utilisé). */
   rollover: boolean;
   /** Remise sur les anciens packs (plus vendus). */
@@ -77,11 +83,13 @@ export const PLANS: Record<PlanId, Plan> = {
     tagline: { fr: "Lancer son e-commerce", en: "Launch your e-commerce" },
     pitch: { fr: "Lancez votre e-commerce avec l'intelligence artificielle.", en: "Launch your e-commerce with artificial intelligence." },
     cta: { fr: "Créer mon e-commerce", en: "Build my e-commerce" },
-    price: { month: 49, year: 490 },
-    quotas: { visuals: 0, aiVideos: 0, ugc: 0, blog: 0 },
+    price: { month: 69, year: 690 },
+    quotas: { visuals: 0, aiVideos: 0, ugc: 0 },
+    identites: 2,
+    videosParMois: 0,
+    blog: false,
     librarySections: 8,
     themeEditing: "basic",
-    artDirections: 1,
     marketingAngles: 1,
     videos: "none",
     videoQuality: "fast",
@@ -90,7 +98,6 @@ export const PLANS: Record<PlanId, Plan> = {
     pageModels: false,
     ads: "none",
     seo: "essential",
-    calendarDays: 7,
     postsPerDay: 1,
     autopublish: true,
     automation: "essential",
@@ -99,8 +106,6 @@ export const PLANS: Record<PlanId, Plan> = {
     languages: 1,
     theme: "composed",
     support: "email",
-    callPrice: 60,
-    freeFirstCall: false,
     rollover: false,
     packDiscount: 0,
   },
@@ -110,31 +115,30 @@ export const PLANS: Record<PlanId, Plan> = {
     tagline: { fr: "Développer ses ventes", en: "Grow your sales" },
     pitch: { fr: "Créez vos vidéos et contenus pour développer vos ventes.", en: "Create your videos and content to grow your sales." },
     cta: { fr: "Développer mon activité", en: "Grow my business" },
-    price: { month: 89, year: 890 },
+    price: { month: 99, year: 990 },
     featured: true,
-    quotas: { visuals: 0, aiVideos: 0, ugc: 0, blog: 5 },
+    quotas: { visuals: 0, aiVideos: 0, ugc: 0 },
+    identites: 3,
+    videosParMois: 3,
+    blog: true,
     librarySections: 12,
     themeEditing: "advanced",
-    artDirections: 3,
     marketingAngles: 2,
     videos: "short",
     videoQuality: "fast",
     ugc: false,
     aiSections: false,
     pageModels: true,
-    ads: "none",
+    ads: "essential",
     seo: "advanced",
-    calendarDays: 30,
-    postsPerDay: 3,
+    postsPerDay: 2,
     autopublish: true,
     automation: "intermediate",
-    campaigns: 0,
+    campaigns: 1,
     adVariants: false,
     languages: 2,
     theme: "custom-sections",
     support: "priority",
-    callPrice: 30,
-    freeFirstCall: false,
     rollover: false,
     packDiscount: 0,
   },
@@ -144,11 +148,13 @@ export const PLANS: Record<PlanId, Plan> = {
     tagline: { fr: "Le studio complet", en: "The complete studio" },
     pitch: { fr: "Automatisez votre marketing et exploitez toute la puissance du studio IA.", en: "Automate your marketing and use the full power of the AI studio." },
     cta: { fr: "Accéder au studio complet", en: "Get the complete studio" },
-    price: { month: 129, year: 1290 },
-    quotas: { visuals: 0, aiVideos: 0, ugc: 0, blog: 10 },
+    price: { month: 169, year: 1690 },
+    quotas: { visuals: 0, aiVideos: 0, ugc: 0 },
+    identites: 4,
+    videosParMois: 6,
+    blog: true,
     librarySections: 20,
     themeEditing: "custom",
-    artDirections: 5,
     marketingAngles: 5,
     videos: "advanced",
     videoQuality: "max",
@@ -157,17 +163,14 @@ export const PLANS: Record<PlanId, Plan> = {
     pageModels: true,
     ads: "full",
     seo: "full",
-    calendarDays: 90,
-    postsPerDay: 5,
+    postsPerDay: 3,
     autopublish: true,
     automation: "advanced",
-    campaigns: Infinity,
+    campaigns: 2,
     adVariants: true,
     languages: 5,
     theme: "fully-custom",
     support: "priority-call",
-    callPrice: null,
-    freeFirstCall: true,
     rollover: false,
     packDiscount: 0,
   },
@@ -177,6 +180,10 @@ export const TOPUP_PRICE_EUR = 10;
 /** Un projet par abonnement, identique aux trois niveaux. Les anciens projets ne sont jamais supprimés. */
 export const PROJECTS_PER_SUBSCRIPTION = 1;
 export const PLAN_IDS = Object.keys(PLANS) as PlanId[];
+
+/** Le calendrier des publications va jusqu'à 90 jours à l'avance, quel que soit le forfait (plus de calendrier de 7, 30
+ * ou 90 jours selon le forfait depuis le 15 décembre 2026). */
+export const CALENDRIER_JOURS = 90;
 
 /** Thèmes entièrement sur mesure par compte et par mois, forfait Dominer (garde-fou : chaque thème mobilise beaucoup d'IA). */
 export const CUSTOM_THEMES_PER_MONTH = 2;

@@ -14,7 +14,7 @@
  * Module pur : le coût typique d'un outil et la base du budget sont passés par l'appelant.
  */
 import { formatPct, pctOfBudget } from "../budget-pct";
-import type { PlanId } from "../plans";
+import { PLANS, type PlanId } from "../plans";
 
 /** Relecture d'une image par le juge (mesure du Studio du 21 novembre 2026 : environ 0,03 €). */
 export const RELECTURE_IMAGE_MICRO = 30_000;
@@ -70,8 +70,8 @@ export const SOUS_LE_PRIX: readonly [string, string] = [
   "Creation, review and a likely retry included. A try the tool gets wrong is never charged to you.",
 ];
 
-/** Vidéos de l'atelier par mois et par forfait (forfaits validés par le propriétaire : 0, 3 et 6). */
-export const VIDEOS_ATELIER_PAR_MOIS: Record<PlanId, number> = { creer: 0, vendre: 3, dominer: 6 };
+/** Vidéos par mois et par forfait (0, 3 et 6), lues dans plans.ts, la seule source ; un seul compteur avec SINA. */
+export const VIDEOS_ATELIER_PAR_MOIS: Record<PlanId, number> = { creer: PLANS.creer.videosParMois, vendre: PLANS.vendre.videosParMois, dominer: PLANS.dominer.videosParMois };
 
 export type PlafondVideos = { inclus: number; faites: number; restantes: number };
 

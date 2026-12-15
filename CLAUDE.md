@@ -79,8 +79,12 @@ d'eux ne doit se retrouver dans une consigne envoyée à l'IA ni peser sur une d
   et dit ce qui est fait, ce qu'il faudrait pour finir et comment reprendre (`plafond-des-essais.ts`).
 - **Forfaits validés** (« Oui je valide comme ça ») : 69 €, 99 € et 169 € par mois, sans prix de création ni
   engagement ; budget d'IA à 50 % du prix hors taxes le premier mois, puis 40 % ; par forfait : 2, 3 et 4 identités
-  proposées, 1, 2 et 3 publications en images par jour, 0, 3 et 6 vidéos par mois, 0, 1 et 2 campagnes préparées. Le
-  code a encore 49, 89 et 129 € jusqu'au lot des forfaits.
+  proposées, 1, 2 et 3 publications en images par jour, 0, 3 et 6 vidéos par mois, 0, 1 et 2 campagnes préparées. **La formule à l'année**
+  (15 décembre 2026 : « la formule à l'année je veux ») : 690 €, 990 € et 1 690 €, deux mois offerts ; chaque mois, le même
+  budget d'IA que la formule au mois du même forfait. Le lot des forfaits est fait le 15 décembre 2026 sur la branche
+  `claude/le-ciel` : le code applique ces prix et ces droits, depuis une seule source (`src/lib/plans.ts`), avec un seul
+  compteur de vidéos par mois pour l'Atelier et SINA ; retirés : les articles de blog comptés par mois, le calendrier de
+  7, 30 ou 90 jours (90 jours pour tous), l'appel de départ.
 
 ## Ce que SINA doit être
 

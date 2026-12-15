@@ -191,8 +191,8 @@ Page en ligne du document : https://claude.ai/artifact/76xobBZYJxCMt6oxuSeNLn
 169 € par mois**, sans prix de création ni engagement ; le budget d'IA du client vaut **50 % du prix hors taxes le
 premier mois**, puis **40 %** les mois suivants. Détail à la fin de cette partie (« La grille retenue »). Les
 réflexions ci-dessous sont gardées comme chemin : quand elles parlent de 49 €, 89 €, 129 €, d'un prix de création de
-69 € ou d'un engagement de trois mois, c'est remplacé. Rien n'est changé dans le Studio tant que le lot des forfaits
-n'est pas validé : le site affiche encore 49 €, 89 € et 129 €.
+69 € ou d'un engagement de trois mois, c'est remplacé. Le lot des forfaits est fait le 15 décembre 2026 (« oui », et « la
+formule à l'année je veux » : 690 €, 990 € et 1 690 €, deux mois offerts), sur la branche `claude/le-ciel`.
 
 Question du propriétaire : « si je veux que le studio fonctionne comme je le pense il faut des ia à niveau haut et fort
 de réflexion et ça coûte cher […] dit moi à combien de devrais mettre les forfaits pour que les clients est asser de

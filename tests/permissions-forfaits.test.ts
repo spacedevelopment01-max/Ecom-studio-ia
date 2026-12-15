@@ -76,11 +76,12 @@ describe("droits des forfaits, vérifiés côté serveur", async () => {
     expect(gates.assertAiSections(dominer.pid)).toBe("dominer");
   });
 
-  it("calendrier 7 / 30 / 90 jours et 1 / 3 / 5 publications programmées par jour", async () => {
-    expect([PLANS.creer.calendarDays, PLANS.vendre.calendarDays, PLANS.dominer.calendarDays]).toEqual([7, 30, 90]);
-    expect([PLANS.creer.postsPerDay, PLANS.vendre.postsPerDay, PLANS.dominer.postsPerDay]).toEqual([1, 3, 5]);
+  it("calendrier de 90 jours pour tous (15 décembre 2026) et 1 / 2 / 3 publications programmées par jour", async () => {
+    expect(PLANS.creer).not.toHaveProperty("calendarDays");
+    expect([PLANS.creer.postsPerDay, PLANS.vendre.postsPerDay, PLANS.dominer.postsPerDay]).toEqual([1, 2, 3]);
     const creer = await projectWith("creer");
-    expect(() => gates.assertCalendarDays(null, creer.pid, 8)).toThrow(/7 jours/);
+    expect(() => gates.assertCalendarDays(null, creer.pid, 90)).not.toThrow();
+    expect(() => gates.assertCalendarDays(null, creer.pid, 91)).toThrow(/90 jours/);
     const dominer = await projectWith("dominer");
     expect(() => gates.assertCalendarDays(null, dominer.pid, 90)).not.toThrow();
     const day = Date.UTC(2031, 0, 15, 10);
@@ -92,10 +93,10 @@ describe("droits des forfaits, vérifiés côté serveur", async () => {
     post(creer.pid, day);
     expect(() => gates.assertPostsPerDay(creer.pid, day + 3_600_000)).toThrow(/1 publication/);
     expect(() => gates.assertPostsPerDay(creer.pid, day + 86_400_000)).not.toThrow();
-    for (let i = 0; i < 4; i++) post(dominer.pid, day + i * 60_000);
+    for (let i = 0; i < 2; i++) post(dominer.pid, day + i * 60_000);
     expect(() => gates.assertPostsPerDay(dominer.pid, day)).not.toThrow();
     post(dominer.pid, day + 5 * 60_000);
-    expect(() => gates.assertPostsPerDay(dominer.pid, day)).toThrow(/5 publication/);
+    expect(() => gates.assertPostsPerDay(dominer.pid, day)).toThrow(/3 publication/);
     // Les autres projets du même compte ne sont pas comptés.
     expect(one<{ n: number }>("SELECT COUNT(*) n FROM posts WHERE project_id = ?", creer.pid)!.n).toBe(1);
   });

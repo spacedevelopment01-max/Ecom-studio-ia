@@ -101,7 +101,7 @@ export function CallsPage() {
       <main className="mx-auto grid max-w-5xl gap-8 px-4 py-10 sm:px-6">
         <div>
           <h1 className="font-display text-4xl font-semibold">{t("Accompagnement téléphonique", "Phone coaching")}</h1>
-          <p className="mt-2 max-w-2xl text-ink-2">{t(`Une heure avec l'équipe pour avancer sur votre projet. ${PLANS.creer.name.fr} : ${PLANS.creer.callPrice} € · ${PLANS.vendre.name.fr} : ${PLANS.vendre.callPrice} € · ${PLANS.dominer.name.fr} : un appel de départ inclus. Un seul appel d’une heure par compte, à réserver quand vous le souhaitez ; il ne revient pas chaque mois.`, `One hour with the team to move your project forward. ${PLANS.creer.name.en}: €${PLANS.creer.callPrice} · ${PLANS.vendre.name.en}: €${PLANS.vendre.callPrice} · ${PLANS.dominer.name.en}: one introductory call included. One one-hour call per account, whenever you wish; it does not renew monthly.`)}</p>
+          <p className="mt-2 max-w-2xl text-ink-2">{t("L'appel de départ n'est plus proposé avec les forfaits. Vos rendez-vous déjà réservés restent ici.", "The introductory call is no longer offered with the plans. Appointments you already booked remain here.")}</p>
         </div>
         {!data ? (
           <div className="skeleton h-64 rounded-3xl" />

@@ -676,16 +676,11 @@ export default async function Home() {
             <CompareTable className="reveal mt-8" themeRights={themeRights} />
             {!live && <p className="mt-4 text-center text-xs text-muted">{T("Le paiement en ligne ouvre bientôt : vous pouvez déjà créer votre compte et ouvrir le studio de démonstration.", "Online payment opens soon: you can already create your account and open the demo studio.")}</p>}
 
-            <div id="packs" className="reveal mt-16 grid scroll-mt-24 gap-4 sm:grid-cols-2">
+            <div id="packs" className="reveal mt-16 grid scroll-mt-24 gap-4">
               <div className="rounded-[1.75rem] border border-line bg-card p-6 sm:p-8">
                 <p className="hp-eyebrow">{T("Recharge IA", "AI top-up")}</p>
                 <p className="mt-3 font-display text-3xl font-semibold">{T(`${TOPUP_PRICE_EUR} € TTC`, `€${TOPUP_PRICE_EUR} incl. VAT`)}</p>
                 <p className="mt-2 text-[15px] text-ink-2">{T("S'ajoute au budget IA d'un projet précis, quand le forfait du mois ne suffit plus. N'expire pas.", "Added to one specific project's AI budget when the month's plan isn't enough. Never expires.")}</p>
-              </div>
-              <div className="rounded-[1.75rem] border border-line bg-card p-6 sm:p-8">
-                <p className="hp-eyebrow">{T("Accompagnement téléphonique", "Phone coaching")}</p>
-                <p className="mt-3 font-display text-3xl font-semibold">{T("1 heure", "1 hour")}</p>
-                <p className="mt-2 text-[15px] text-ink-2">{T(`${PLANS.creer.name.fr} : ${PLANS.creer.callPrice} € · ${PLANS.vendre.name.fr} : ${PLANS.vendre.callPrice} € · ${PLANS.dominer.name.fr} : la première heure est offerte, une seule fois.`, `${PLANS.creer.name.en}: €${PLANS.creer.callPrice} · ${PLANS.vendre.name.en}: €${PLANS.vendre.callPrice} · ${PLANS.dominer.name.en}: the first hour is free, once.`)}</p>
               </div>
             </div>
           </div>

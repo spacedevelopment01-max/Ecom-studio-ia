@@ -28,18 +28,6 @@ const LEVEL = {
 } as const;
 
 
-/** Thèmes ouverts au forfait (droits par thème et par forfait, mission #190) : jamais de famille ni de quota inventé. */
-function themesLine(plan: PlanId, t: TFn, rights: ThemeRights | null): string {
-  if (!rights) return t("Thèmes du catalogue selon votre forfait", "Catalogue themes according to your plan");
-  const count = themesOpenTo(plan, rights).length;
-  return undecidedPlans(rights).includes(plan) ? t(`Tous les thèmes du catalogue (${count})`, `All catalogue themes (${count})`) : t(`${count} thème${count > 1 ? "s" : ""} du catalogue`, `${count} catalogue theme${count > 1 ? "s" : ""}`);
-}
-
-/** Sections : celles du thème choisi, plus les fonctions de la bibliothèque selon le forfait (sans famille). */
-function sectionsLine(p: Plan, t: TFn): string {
-  return p.librarySections >= 20 ? t("Les sections de votre thème et toute la bibliothèque de sections", "Your theme's sections and the whole section library") : p.librarySections >= 12 ? t("Les sections de votre thème, les fonctions essentielles et avancées de la bibliothèque", "Your theme's sections, plus the library's essential and advanced functions") : t("Les sections de votre thème et les fonctions essentielles de la bibliothèque", "Your theme's sections and the library's essential functions");
-}
-
 /** Droits par thème publiés par le serveur (lecture seule, sans donnée privée). */
 function useThemeRights(initial?: ThemeRights | null): ThemeRights | null {
   const [rights, setRights] = useState<ThemeRights | null>(initial ?? null);
@@ -52,21 +40,20 @@ function useThemeRights(initial?: ThemeRights | null): ThemeRights | null {
   return rights;
 }
 
-/** Les avantages affichés sur la carte d'un forfait (le détail est dans le tableau). Uniquement ce qui est configuré. */
-function planLines(p: Plan, t: TFn, rights: ThemeRights | null): Line[] {
+/**
+ * Les lignes d'une carte : le contenu validé par le propriétaire, et rien d'autre (15 décembre 2026). Tout vient de
+ * plans.ts, la seule source, que le Studio applique : identités, publications par jour, vidéos et campagnes par mois.
+ * Comme sur l'ébauche validée, une ligne à zéro (vidéos, campagnes de Créer) n'est pas écrite.
+ */
+export function planLines(p: Plan, t: TFn, _rights?: ThemeRights | null): Line[] {
   const lines: Line[] = [
-    { text: themesLine(p.id, t, rights) },
-    { text: sectionsLine(p, t) },
-    { text: p.themeEditing === "basic" ? t("Personnalisation IA basique : textes, images, couleurs", "Basic AI editing: text, images, colours") : p.themeEditing === "advanced" ? t("Personnalisation IA avancée", "Advanced AI editing") : t("Personnalisation sur mesure", "Custom personalisation") },
-    { text: t("Boutique, logo et images créés par l'IA", "Store, logo and images created by AI") },
-    { text: p.ads === "none" ? t("Publicité et aide aux campagnes non incluses", "Advertising and campaign assistance not included") : t("Publicité et aide aux campagnes incluses", "Advertising and campaign assistance included") },
+    { text: t("Sans prix de création", "No set-up fee") },
+    { text: t("Ton site sur mesure, et SINA chaque jour", "Your made-to-measure site, and SINA every day") },
+    { text: <><b className="font-semibold">{t(n(p.identites, "identité", "identités"), n(p.identites, "identity", "identities"))}</b>{t(" de marque proposées", " proposed for your brand")}</> },
+    { text: <><b className="font-semibold">{t(n(p.postsPerDay, "publication", "publications"), n(p.postsPerDay, "post", "posts"))}</b>{t(" en image par jour", " with an image per day")}</> },
   ];
-  if (p.videos !== "none") lines.push({ text: p.videos === "short" ? t("Vidéos IA courtes", "Short AI videos") : t("Vidéos IA avancées et vidéos UGC", "Advanced AI videos and UGC videos") });
-  if (p.aiSections) lines.push({ text: t("Sections de boutique créées par l'IA", "Store sections created by AI") });
-  if (p.pageModels) lines.push({ text: t("Modèles de pages et mise en page par produit ou prestation", "Page templates and a layout per product or service") });
-  if (p.quotas.blog) lines.push({ text: t(`${p.quotas.blog} articles de blog IA par mois`, `${p.quotas.blog} AI blog posts per month`) });
-  lines.push({ text: t(`Calendrier ${p.calendarDays} jours · ${n(p.postsPerDay, "publication", "publications")} par jour`, `${p.calendarDays}-day calendar · ${n(p.postsPerDay, "post", "posts")} per day`) });
-  lines.push({ text: p.freeFirstCall ? t("1 heure d'accompagnement offerte (une seule fois)", "1 hour of coaching included (once)") : t(`Un appel de départ de 1 h : ${p.callPrice} €`, `One introductory 1-hour call: €${p.callPrice}`) });
+  if (p.videosParMois > 0) lines.push({ text: <><b className="font-semibold">{t(n(p.videosParMois, "vidéo", "vidéos"), n(p.videosParMois, "video", "videos"))}</b>{t(" par mois", " per month")}</> });
+  if (p.campaigns > 0) lines.push({ text: <><b className="font-semibold">{t(n(p.campaigns, "campagne", "campagnes"), n(p.campaigns, "campaign", "campaigns"))}</b>{t(p.campaigns > 1 ? " de publicité préparées par mois" : " de publicité préparée par mois", " of ads prepared per month")}</> });
   return lines;
 }
 
@@ -198,7 +185,6 @@ export function PricingCards({ loggedIn, current: currentIn, initialBilling, sel
                   {mine && <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ok">{t("Votre forfait", "Your plan")}</span>}
                 </div>
                 <p className="text-[15px] leading-snug text-[#A3ADD6]">« {p.pitch[lang]} »</p>
-                <p className="inline-flex w-fit rounded-full border border-[rgba(157,180,255,.3)] px-3 py-1 text-xs font-semibold text-[#C9D3FF]">{t("1 projet inclus par abonnement", "1 project included per subscription")}</p>
                 <PriceTag plan={p} billing={billing} dark serif />
                 <ul className="grid gap-2 text-[15px] leading-snug text-[#A3ADD6]">
                   {planLines(p, t, rights).map((l, i) => (
@@ -217,7 +203,6 @@ export function PricingCards({ loggedIn, current: currentIn, initialBilling, sel
                 {mine && <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ok">{t("Votre forfait", "Your plan")}</span>}
               </div>
               <p className="mt-2 text-[15px] leading-snug text-ink-2">« {p.pitch[lang]} »</p>
-              <p className="mt-3 inline-flex w-fit rounded-full bg-signal-soft px-3 py-1 text-xs font-semibold text-signal">{t("1 projet inclus par abonnement", "1 project included per subscription")}</p>
               <div className="mt-5">
                 <PriceTag plan={p} billing={billing} />
               </div>
@@ -261,13 +246,10 @@ export function CompareTable({ className, themeRights }: { className?: string; t
     [t("Vidéos IA", "AI videos"), no, (p) => (p.videos === "none" ? no : p.videos === "short" ? t("Courtes", "Short") : t("Avancées + UGC", "Advanced + UGC"))],
     [t("Création de sections IA", "AI section creation"), no, (p) => (p.aiSections ? yes : no)],
     [t("Modèles de pages, ajout de pages, mise en page par produit", "Page templates, adding pages, layout per product"), t("Démo", "Demo"), (p) => (p.pageModels ? yes : no)],
-    [t("Blog IA", "AI blog"), no, (p) => (p.quotas.blog ? t(`${p.quotas.blog}/mois`, `${p.quotas.blog}/month`) : no)],
     ["SEO", t("Démo", "Demo"), (p) => (p.seo === "essential" ? t("Essentiel", "Essential") : p.seo === "advanced" ? t("Avancé", "Advanced") : t("Complet", "Complete"))],
-    [t("Calendrier", "Calendar"), t("Démo", "Demo"), (p) => t(`${p.calendarDays} jours`, `${p.calendarDays} days`)],
     [t("Publications par jour", "Posts per day"), t("Aucune réelle", "None real"), (p) => p.postsPerDay],
     [t("Connexions sociales", "Social connections"), no, () => yes],
     [t("Recharges IA (10 €)", "AI top-ups (€10)"), no, () => yes],
-    [t("Un appel de départ (1 h, une seule fois)", "One introductory call (1 h, once)"), no, (p) => (p.freeFirstCall ? t("1re heure offerte", "1st hour free") : `${p.callPrice} €`)],
   ];
   return (
     <details className={cx("group rounded-[1.75rem] border border-line bg-card", className)}>

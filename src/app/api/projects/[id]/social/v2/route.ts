@@ -9,7 +9,7 @@ import { enqueue } from "@/lib/jobs";
 import { L } from "@/lib/i18n-server";
 import { aiActiveFor } from "@/lib/ai/access";
 import { assertCalendarDays, assertPerDayRequest, planOfUserId, requirePlan } from "@/lib/plan-gates";
-import { PLANS } from "@/lib/plans";
+import { PLANS, CALENDRIER_JOURS } from "@/lib/plans";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { createPlanV2, publishingDates } from "@/lib/social-v2/planner";
 import { applySocialEdit, approve, planFromAsk, projectAccounts } from "@/lib/social-v2/engine";
@@ -62,7 +62,7 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
     canPublish: !!planOfUserId(user.id, p.id),
     limits: (() => {
       const pl = planOfUserId(user.id, p.id);
-      return pl ? { perDay: PLANS[pl].postsPerDay, calendarDays: PLANS[pl].calendarDays } : null;
+      return pl ? { perDay: PLANS[pl].postsPerDay, calendarDays: CALENDRIER_JOURS } : null;
     })(),
     timezone: p.settings.timezone,
   });
@@ -159,7 +159,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     case "ask": {
       // Demande écrite : mêmes limites que le formulaire (jours de calendrier et publications par jour du forfait).
       const plan = requirePlan(user, p.id);
-      const r = planFromAsk(p, b.text, { lang: p.settings.language === "en" ? "en" : "fr", maxDays: PLANS[plan].calendarDays, maxPerDay: PLANS[plan].postsPerDay });
+      const r = planFromAsk(p, b.text, { lang: p.settings.language === "en" ? "en" : "fr", maxDays: CALENDRIER_JOURS, maxPerDay: PLANS[plan].postsPerDay });
       return ok(r);
     }
     case "estimate": {

@@ -16,7 +16,7 @@ import { currentPeriod, getSubscription, planOf } from "./billing";
 import { PACKS, PLANS, type PackId, type QuotaKey, type QuotaView } from "./plans";
 import { accountKeyFor, isNoPlanKey } from "./project-billing";
 
-export const QUOTA_KEYS: QuotaKey[] = ["visuals", "aiVideos", "ugc", "blog"];
+export const QUOTA_KEYS: QuotaKey[] = ["visuals", "aiVideos", "ugc"];
 
 /** Forfait qui s'applique (projet de l'appel ou de la tâche en cours ; voir accountKeyFor). */
 export const userPlan = (userId: string, projectId?: string | null) => planOf(getSubscription(accountKeyFor(userId, projectId)));
@@ -74,7 +74,6 @@ const NAMES: Record<QuotaKey, [fr: string, en: string, pack: PackId | null]> = {
   visuals: ["visuels", "visuals", "visuals"],
   aiVideos: ["vidéos IA", "AI videos", "videos"],
   ugc: ["vidéos UGC", "UGC videos", "ugc"],
-  blog: ["articles de blog", "blog posts", null],
 };
 
 /** Message clair quand un quota est épuisé : ce qui manque et comment continuer. */
@@ -157,20 +156,12 @@ export const autopublishAllowed = (userId: string) => {
   return !!plan && PLANS[plan].autopublish;
 };
 
-/** Reserve one new blog draft before generation, atomically against this subscription's monthly cycle.
- * Existing drafts/retries do not count again. Failed work without a saved article returns only the count,
- * never the provider money. A pending claim remains counted across a worker crash. */
-export function reserveBlogDraft(userId:string,projectId:string,articleId:string): string|null {
-  return tx(()=>{
-    const plan=userPlan(userId,projectId);
-    if(!plan||!PLANS[plan].quotas.blog)throw new UserFacingError(L('Les articles de blog nécessitent Développer ou Dominer.','Blog posts require Grow or Dominate.'));
-    if(one('SELECT 1 FROM blog_articles WHERE id=? AND project_id=?',articleId,projectId))return null;
-    const ref=`blog-draft:${accountKeyFor(userId,projectId)}:${articleId}`;
-    if(one('SELECT 1 FROM quota_events WHERE ref=? AND user_id=?',ref,accountKeyFor(userId,projectId)))return ref;
-    assertQuota(userId,'blog',1,projectId);
-    consumeQuota(userId,'blog',1,ref,projectId);
-    return ref;
-  });
+/** Before a new blog draft: the plan must include the blog. Since 15 December 2026 no article count per month
+ * (the AI budget decides): nothing is reserved, so nothing is returned. Old counted drafts keep their records. */
+export function reserveBlogDraft(userId:string,projectId:string,_articleId:string): string|null {
+  const plan=userPlan(userId,projectId);
+  if(!plan||!PLANS[plan].blog)throw new UserFacingError(L('Les articles de blog nécessitent Développer ou Dominer.','Blog posts require Grow or Dominate.'));
+  return null;
 }
 export function releaseUnsavedBlogDraft(userId:string,projectId:string,ref:string|null,articleIds:string[]) {
   if(ref&&!articleIds.some(articleId=>one('SELECT 1 FROM blog_articles WHERE id=? AND project_id=?',articleId,projectId)))refundQuota(accountKeyFor(userId,projectId),ref);

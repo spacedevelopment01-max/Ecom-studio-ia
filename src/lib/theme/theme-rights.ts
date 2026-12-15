@@ -2,9 +2,9 @@
  * Droits d'accès aux thèmes, par thème et par forfait (mission #190) — remplacent les quotas « 1, 3 ou 5 thèmes par
  * famille » et le classement des thèmes en familles pour le choix et l'accès.
  *
- * Thomas choisira plus tard les thèmes ouverts aux forfaits à 49 € (Créer) et 89 € (Développer) : tant qu'un forfait
+ * Thomas choisira plus tard les thèmes ouverts aux forfaits Créer et Développer : tant qu'un forfait
  * n'a pas reçu sa liste (`plans[plan]` absent ou null), AUCUNE répartition n'est inventée — tous les thèmes proposés lui
- * restent ouverts, et l'administration le signale (« Répartition à choisir »). Le forfait Dominer (129 €) ouvre tous les
+ * restent ouverts, et l'administration le signale (« Répartition à choisir »). Le forfait Dominer ouvre tous les
  * thèmes proposés tant qu'aucune liste ne lui est donnée.
  *
  * Module pur (aucun accès à la base) : il est aussi lu par l'interface. La lecture et l'enregistrement du réglage sont

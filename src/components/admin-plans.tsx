@@ -163,7 +163,7 @@ export function CallsAdmin() {
       </Card>
       <Card className="grid gap-3 p-5">
         <h2 className="font-display text-xl font-semibold">{t("Ancien tarif DOMINER conservé (non proposé)", "Legacy DOMINATE price kept (not offered)")}</h2>
-        <p className="text-sm text-muted">{t("La grille actuelle prévoit un seul appel de départ par compte. Ce réglage historique ne crée aucun droit supplémentaire.","The current grid includes one introductory call per account. This legacy setting creates no additional entitlement.")}</p>
+        <p className="text-sm text-muted">{t("L'appel de départ n'est plus proposé avec les forfaits (15 décembre 2026) : ce réglage historique ne crée aucun droit et ne sert plus. Les rendez-vous déjà réservés restent.","The introductory call is no longer offered with the plans (15 December 2026): this legacy setting creates no entitlement and is no longer used. Appointments already booked remain.")}</p>
         <p className="text-sm text-muted">{t(`Actuel : ${data.dominerPriceEur != null ? formatEur(data.dominerPriceEur, lang) : "non fixé (réservation payante DOMINER impossible)"} · heures offertes utilisées : ${data.freeHoursUsed}`, `Current: ${data.dominerPriceEur != null ? formatEur(data.dominerPriceEur, lang) : "not set (paid DOMINATE booking unavailable)"} · free hours used: ${data.freeHoursUsed}`)}</p>
         <div className="flex flex-wrap gap-2">
           <div className="w-40"><Input aria-label={t("Prix TTC en euros", "Price incl. VAT in euros")} type="number" min={0} step={1} value={price} onChange={(e) => setPrice(e.target.value)} /></div>

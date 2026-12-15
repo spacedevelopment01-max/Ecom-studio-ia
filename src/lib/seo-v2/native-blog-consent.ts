@@ -1,4 +1,4 @@
-/** Blog-only authorization of the existing included/quota engine; no new billing or writing engine. */
+/** Blog-only authorization of the existing engine (no article count per month since 15 December 2026); no new billing or writing engine. */
 import crypto from 'node:crypto';
 import {HttpError,type User} from '../auth';
 import {now,one,tx} from '../db';
@@ -25,7 +25,7 @@ export function quoteNativeBlog(user:User,pid:string,operationId:string,request:
  const a:Approval={schema:1,userId:user.id,projectId:pid,operationId,requestHash:nativeBlogRequestHash(request),scope:scope(pid,articleId),articleId,capMicro,expiresAt:now()+15*60000};
  const payload=Buffer.from(JSON.stringify(a)).toString('base64url'),pct=budgetPctOf(user.id,capMicro,pid);
  if(pct==null)fail('Budget de ce projet indisponible.');
- return{approvalToken:payload+'.'+sign(payload),estimatePct:pct,maximumPct:pct,maximumMicro:capMicro,expiresAt:a.expiresAt,confirmationRequired:true,includedArticle:!articleId,articleQuotaMaximum:1,retriesIncluded:true};
+ return{approvalToken:payload+'.'+sign(payload),estimatePct:pct,maximumPct:pct,maximumMicro:capMicro,expiresAt:a.expiresAt,confirmationRequired:true,retriesIncluded:true};
 }
 export function signedNativeBlog(userId:string,pid:string,operationId:string,request:ContentRequestV2,token:string|undefined):Approval{
  try{const[payload,sig,...extra]=token?.split('.')??[];if(!payload||!sig||extra.length)throw Error();const expected=Buffer.from(sign(payload)),given=Buffer.from(sig);if(expected.length!==given.length||!crypto.timingSafeEqual(expected,given))throw Error();const a=JSON.parse(Buffer.from(payload,'base64url').toString())as Approval;if(a.schema!==1||a.userId!==userId||a.projectId!==pid||a.operationId!==operationId||a.requestHash!==nativeBlogRequestHash(request)||!Number.isSafeInteger(a.capMicro)||a.capMicro<0||a.capMicro>Math.round(DEFAULT_SEO_CAP_EUR*1e6))throw Error();return a;}catch{fail();}

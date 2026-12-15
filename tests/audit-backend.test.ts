@@ -212,23 +212,22 @@ describe("I3 : période des quotas alignée sur la facturation", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(T0);
     const u = await newUser("i3");
-    quotaView(u.id, "blog"); // période née à l'inscription : 5/10 → 5/11
+    quotaView(u.id, "visuals"); // période née à l'inscription : 5/10 → 5/11 (le blog n'est plus compté depuis le 15 décembre 2026)
     // Abonnement Vendre payé le 3/11 (Stripe : période 3/11 → 3/12).
     const paidAt = T0 + 29 * DAY;
     vi.setSystemTime(paidAt);
     remote.set("sub_i3", { status: "active", start: paidAt, end: paidAt + 30 * DAY });
     await handleStripeEvent(checkout(u.id, { session: "cs_i3", sub: "sub_i3", plan: "vendre", created: Math.floor(paidAt / 1000) - 60 }));
-    expect(quotaView(u.id, "blog")).toMatchObject({ included: 5, rollover: 0, left: 5 });
+    expect(quotaView(u.id, "visuals")).toMatchObject({ included: 0, rollover: 0 });
     // 5/11 : l'ancienne période (inscription) aurait renouvelé les quotas avec un report de 80 (160 visuels).
     vi.setSystemTime(T0 + 31 * DAY);
-    expect(quotaView(u.id, "blog")).toMatchObject({ included: 5, rollover: 0, left: 5 });
+    expect(quotaView(u.id, "visuals")).toMatchObject({ included: 0, rollover: 0 });
     const p = currentPeriod(u.id);
     expect(p.start).toBe(Math.floor(paidAt / 1000) * 1000);
     expect(p.end).toBe(Math.floor((paidAt + 30 * DAY) / 1000) * 1000);
     // La date du message de quota est celle de la période (la même que « Mon compte »).
-    consumeQuota(u.id, "blog", 5, "i3-all");
     const date = new Date(p.end).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
-    expect(quotaMessage(u.id, "blog")).toContain(date);
+    expect(quotaMessage(u.id, "visuals")).toContain(date);
   });
 
   it("le report ne vient que de la période immédiatement précédente", async () => {

@@ -102,27 +102,25 @@ export type ArticleView = ReturnType<typeof articleView>;
 export function blogAccess(userId: string, projectId?: string | null) {
   // L'administrateur suit son forfait comme un client (il teste le studio en gratuit comme en payant).
   const admin = false;
-  // Forfait et compteur d'articles du PROJET (4 par mois avec Développer, 12 avec Dominer).
+  // Forfait du PROJET : le blog est compris avec Développer et Dominer, sans compte d'articles par mois (15 décembre
+  // 2026 : le budget IA du projet décide, comme pour les images).
   const plan: PlanId | null = userPlan(userId, projectId);
-  const q = quotaView(userId, "blog", projectId);
-  const included = !!plan && PLANS[plan].quotas.blog > 0;
-  return { admin, plan, allowed: admin || included, left: q.left, included: q.included + q.rollover, used: q.used };
+  const included = !!plan && PLANS[plan].blog;
+  return { admin, plan, allowed: admin || included };
 }
 
 /** Raison du refus (forfait), ou null si le blog est ouvert. */
 export function blogPlanReason(userId: string, projectId?: string | null): string | null {
   const a = blogAccess(userId, projectId);
   if (a.allowed) return null;
-  const v = PLANS.vendre.quotas.blog;
-  const d = PLANS.dominer.quotas.blog;
   return a.plan
     ? L(
-        `Votre forfait ${PLANS[a.plan].name.fr} n'inclut pas les articles de blog. Ils sont inclus dans les forfaits Développer (${v} par mois) et Dominer (${d} par mois) : changez de forfait dans « Mon compte ».`,
-        `Your ${PLANS[a.plan].name.en} plan doesn't include blog posts. They come with the Grow (${v} a month) and Dominate (${d} a month) plans: change plan in "My account".`,
+        `Votre forfait ${PLANS[a.plan].name.fr} n'inclut pas les articles de blog. Ils sont inclus dans les forfaits Développer et Dominer : changez de forfait dans « Mon compte ».`,
+        `Your ${PLANS[a.plan].name.en} plan doesn't include blog posts. They come with the Grow and Dominate plans: change plan in "My account".`,
       )
     : L(
-        `Les articles de blog écrits par l'IA sont inclus dans les forfaits Développer (${v} par mois) et Dominer (${d} par mois). Choisissez un forfait dans « Mon compte ».`,
-        `AI-written blog posts come with the Grow (${v} a month) and Dominate (${d} a month) plans. Choose a plan in "My account".`,
+        `Les articles de blog écrits par l'IA sont inclus dans les forfaits Développer et Dominer. Choisissez un forfait dans « Mon compte ».`,
+        `AI-written blog posts come with the Grow and Dominate plans. Choose a plan in "My account".`,
       );
 }
 
@@ -133,15 +131,10 @@ export class BlogAccessError extends UserFacingError {
   }
 }
 
-/** Avant d'écrire (ou de réécrire avec l'IA) un article : forfait puis quota. */
+/** Avant d'écrire (ou de réécrire avec l'IA) un article : le forfait (plus aucun compte d'articles par mois). */
 export function assertBlogWrite(userId: string, projectId?: string | null) {
   const reason = blogPlanReason(userId, projectId);
   if (reason) throw new BlogAccessError(reason);
-  try {
-    assertQuota(userId, "blog", 1, projectId);
-  } catch {
-    throw new BlogAccessError(quotaMessage(accountKeyFor(userId, projectId), "blog"), QUOTA_ERROR);
-  }
 }
 
 // Outils texte purs (partagés avec l'écran) : voir ../blog-html.ts.

@@ -44,8 +44,10 @@ export const toEur = (micro: number) => micro / EUR;
 
 /** TVA française des prix affichés (TTC) des forfaits et des packs (même hypothèse que la comptabilité). */
 export const SALES_VAT_RATE = 0.2;
-/** Part maximale du prix mensuel HT d'un abonnement dépensée chez les fournisseurs d'IA. */
+/** Part du prix mensuel HT d'un abonnement dépensée chez les fournisseurs d'IA, à partir du deuxième mois. */
 export const SUBSCRIPTION_AI_SHARE = 0.4;
+/** Le premier mois de l'abonnement : 50 % du prix mensuel HT (forfaits validés, 15 décembre 2026). */
+export const SUBSCRIPTION_AI_SHARE_PREMIER_MOIS = 0.5;
 /** Part maximale du prix HT d'une recharge ou d'un pack dépensée chez les fournisseurs d'IA. */
 export const PACK_AI_SHARE = 0.5;
 /** Prix HT d'un prix TTC. */
@@ -76,6 +78,8 @@ export type Subscription = {
    * renouvellement, et son budget IA reste calculé sur ce qu'il paie (règle des 40 %).
    */
   price_cents?: number | null;
+  /** Création de l'abonnement (ms) : son premier mois a le budget du premier mois. */
+  created_at?: number | null;
 };
 
 export type Wallet = {
@@ -118,19 +122,31 @@ export function planOf(sub: Subscription): PlanId | null {
   return sub.plan && sub.plan in PLANS ? sub.plan : "creer";
 }
 
-/** Prix mensuel (TTC) d'un abonnement payant : prix du forfait, ou équivalent mensuel en annuel. */
+/**
+ * Prix mensuel (TTC) qui sert au budget IA : le prix au mois du forfait. À l'année (10 mois payés, « 2 mois offerts »),
+ * chaque mois a le même budget que la formule au mois du même forfait (15 décembre 2026) : le prix payé à l'année divisé
+ * par 10. Un ancien abonné garde le prix qu'il paie (price_cents) jusqu'à son renouvellement.
+ */
 export function monthlyPriceEur(sub: Pick<Subscription, "plan" | "billing"> & { price_cents?: number | null }) {
-  // Arrondi conservateur : l'équivalent mensuel d'un prix annuel est arrondi au centime INFÉRIEUR (le budget IA qui
-  // en découle ne dépasse jamais 40 % du prix réellement payé).
-  if (sub.price_cents && sub.price_cents > 0) return (sub.billing === "year" ? Math.floor(sub.price_cents / 12) : sub.price_cents) / 100;
+  if (sub.price_cents && sub.price_cents > 0) return (sub.billing === "year" ? Math.floor(sub.price_cents / 10) : sub.price_cents) / 100;
   const plan: PlanId = sub.plan && sub.plan in PLANS ? sub.plan : "creer";
-  return sub.billing === "year" ? Math.floor((PLANS[plan].price.year * 100) / 12) / 100 : PLANS[plan].price.month;
+  return PLANS[plan].price.month;
 }
 
-/** Budget IA mensuel caché d'un abonnement : 40 % du prix mensuel HT applicable (arrondi à l'inférieur). */
-export function monthlyAllowanceMicro(sub: Pick<Subscription, "status" | "plan" | "billing"> & { price_cents?: number | null }) {
+/** Le premier mois de l'abonnement ? (la période qui commence moins d'un mois après sa création). */
+export function premierMoisDeLAbonnement(sub: { created_at?: number | null }, debutDePeriode: number): boolean {
+  const cree = sub.created_at && sub.created_at > 0 ? (sub.created_at < 1e12 ? sub.created_at * 1000 : sub.created_at) : null;
+  return cree != null && debutDePeriode < addMonths(cree, 1).getTime() - 86_400_000;
+}
+
+/**
+ * Budget IA mensuel caché d'un abonnement (arrondi à l'inférieur) : 50 % du prix mensuel HT le premier mois de
+ * l'abonnement, puis 40 % (forfaits validés, 15 décembre 2026). Sans date de période : la règle des mois suivants.
+ */
+export function monthlyAllowanceMicro(sub: Pick<Subscription, "status" | "plan" | "billing"> & { price_cents?: number | null; created_at?: number | null }, debutDePeriode?: number) {
   const plan = planOf(sub as Subscription);
-  return plan ? Math.floor(SUBSCRIPTION_AI_SHARE * htEur(monthlyPriceEur(sub)) * EUR) : 0;
+  const part = debutDePeriode != null && premierMoisDeLAbonnement(sub, debutDePeriode) ? SUBSCRIPTION_AI_SHARE_PREMIER_MOIS : SUBSCRIPTION_AI_SHARE;
+  return plan ? Math.floor(part * htEur(monthlyPriceEur(sub)) * EUR) : 0;
 }
 
 /** Portefeuille vide d'un projet sans abonnement (jamais enregistré : aucun budget). */
@@ -142,7 +158,7 @@ function ensureWallet(userId: string): Wallet {
   if (!w) {
     const sub = getSubscription(userId);
     const start = now();
-    const allowance = monthlyAllowanceMicro(sub);
+    const allowance = monthlyAllowanceMicro(sub, start);
     // Web et worker peuvent créer le portefeuille en même temps : le second ne fait rien.
     const created = run(
       "INSERT OR IGNORE INTO wallets (user_id, period_start, period_end, monthly_allowance, monthly_used, topup_balance, rule_version, updated_at) VALUES (?,?,?,?,0,0,?,?)",
@@ -178,7 +194,7 @@ function conformWallet(w: Wallet): Wallet {
   tx(() => {
     const cur = one<Wallet>("SELECT * FROM wallets WHERE user_id = ?", w.user_id)!;
     if (cur.rule_version >= BUDGET_RULE_VERSION) return;
-    const allowance = Math.min(cur.monthly_allowance, monthlyAllowanceMicro(getSubscription(w.user_id)));
+    const allowance = Math.min(cur.monthly_allowance, monthlyAllowanceMicro(getSubscription(w.user_id), cur.period_start));
     const topup = Math.max(0, Math.min(cur.topup_balance, packEntitlementMicro(w.user_id)));
     run("UPDATE wallets SET monthly_allowance = ?, topup_balance = ?, rule_version = ?, updated_at = ? WHERE user_id = ?", allowance, topup, BUDGET_RULE_VERSION, now(), w.user_id);
     if (allowance !== cur.monthly_allowance) run("INSERT INTO ledger (id, user_id, type, bucket, amount, note, created_at) VALUES (?,?,?,?,?,?,?)", id(), w.user_id, "adjustment", "monthly", allowance - cur.monthly_allowance, "Mise en conformité : budget IA ≤ 40 % du prix HT du forfait", now());
@@ -209,7 +225,7 @@ export function renewIfDue(w: Wallet): Wallet {
     start = end;
     end = addMonths(end, 1).getTime();
   }
-  const allowance = monthlyAllowanceMicro(sub);
+  const allowance = monthlyAllowanceMicro(sub, start);
   tx(() => {
     // Les engagements de l'ancien mois sont retenus AVANT sa clôture. Un résultat tardif
     // les rapproche ensuite sans prélever ni recréditer le nouveau mois.
@@ -246,7 +262,7 @@ export function alignPeriod(userId: string, startMs?: number | null, endMs?: num
     end = addMonths(start, 1).getTime();
   }
   if (w.period_start === start && w.period_end === end) return;
-  const allowance = monthlyAllowanceMicro(getSubscription(userId));
+  const allowance = monthlyAllowanceMicro(getSubscription(userId), start);
   tx(() => {
     closePeriodReservations(userId);
     run(
@@ -268,7 +284,7 @@ export function alignPeriod(userId: string, startMs?: number | null, endMs?: num
  */
 export function syncAllowance(userId: string) {
   const w = ensureWallet(userId);
-  const target = monthlyAllowanceMicro(getSubscription(userId));
+  const target = monthlyAllowanceMicro(getSubscription(userId), w.period_start);
   if (target === w.monthly_allowance) return;
   const span = Math.max(1, w.period_end - w.period_start);
   const left = Math.min(1, Math.max(0, (w.period_end - now()) / span));

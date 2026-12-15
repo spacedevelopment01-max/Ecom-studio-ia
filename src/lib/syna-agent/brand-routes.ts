@@ -11,7 +11,7 @@
  * noms trop pareils dans une même série, nom recopié d'un exemple).
  */
 import { z } from "zod";
-import type { PlanId } from "../plans";
+import { PLANS, type PlanId } from "../plans";
 import { FONT_HANDLES } from "../theme/render";
 import { BoardSchema, SERVICE_OBJECTS, type Board, type Wordmark } from "./brand-board";
 import { NAME_EXAMPLES } from "./brand-references";
@@ -25,8 +25,8 @@ export const ROUTE_KEYS = ["A", "B", "C", "D"] as const;
 export const dansLOrdre = <T extends string>(keys: readonly T[]): T[] => { const r = (k: string) => { const i = (ROUTE_KEYS as readonly string[]).indexOf(k); return i < 0 ? ROUTE_KEYS.length : i; }; return [...new Set(keys)].sort((a, b) => r(a) - r(b)); };
 export type RouteKey = (typeof ROUTE_KEYS)[number];
 
-/** Nombre d'identités proposées selon le forfait (décision du propriétaire du 12 novembre 2026). */
-export const ROUTES_BY_PLAN: Record<PlanId, number> = { creer: 2, vendre: 3, dominer: 4 };
+/** Nombre d'identités proposées selon le forfait (2, 3 et 4), lu dans plans.ts, la seule source des forfaits. */
+export const ROUTES_BY_PLAN: Record<PlanId, number> = { creer: PLANS.creer.identites, vendre: PLANS.vendre.identites, dominer: PLANS.dominer.identites };
 /** Sans forfait connu : le plus petit nombre (aucune création n'est de toute façon possible sans abonnement). */
 export const routeCountFor = (plan: PlanId | null | undefined): number => (plan ? ROUTES_BY_PLAN[plan] : ROUTES_BY_PLAN.creer);
 export const routeKeys = (count: number): RouteKey[] => ROUTE_KEYS.slice(0, Math.min(4, Math.max(2, Math.round(count))));

@@ -48,7 +48,7 @@ type BlogData = {
   articles: Article[];
   trash?: Article[];
   trashCount: number;
-  access: { allowed: boolean; admin: boolean; plan: PlanId | null; left: number; included: number; reason: string | null };
+  access: { allowed: boolean; admin: boolean; plan: PlanId | null; reason: string | null };
   shopify: boolean;
   ai: boolean;
   links: { title: string; url: string; kind: string }[];
@@ -134,13 +134,11 @@ export default function TabBlog() {
   const { access } = data;
   if (!access.allowed) return <BlogPresentation reason={access.reason} />;
 
-  const left = access.left;
-  const canWrite = data.ai && (access.admin || left > 0) && !busy;
+  // Plus aucun compte d'articles par mois (15 décembre 2026) : le budget IA du projet décide, avec la carte de prix.
+  const canWrite = data.ai && !busy;
   const why = !data.ai
     ? t("L'IA n'est pas encore connectée sur cette installation : l'écriture d'articles sera disponible dès qu'elle le sera.", "AI isn't connected on this installation yet: writing posts will be available as soon as it is.")
-    : !access.admin && left < 1
-      ? t("Vous avez utilisé tous vos articles de ce mois-ci : ils reviennent au renouvellement de votre forfait. Vous pouvez toujours modifier, publier et exporter vos articles.", "You've used all your posts this month: they come back when your plan renews. You can still edit, publish and export your posts.")
-      : busy
+    : busy
         ? t("Un article est en cours d'écriture.", "A post is being written.")
         : null;
   const list = showTrash ? data.trash ?? [] : data.articles;
@@ -154,9 +152,7 @@ export default function TabBlog() {
           <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-signal-soft text-signal"><Newspaper className="size-5" aria-hidden /></span>
           <div className="min-w-0">
             <p className="font-display text-xl font-semibold" data-blog-counter>
-              {access.admin
-                ? t("Administrateur : articles sans limite", "Administrator: unlimited posts")
-                : t(`Il vous reste ${left} ${left > 1 ? "articles" : "article"} ce mois-ci`, `You have ${left} ${left === 1 ? "post" : "posts"} left this month`)}
+              {t("Vos articles de blog", "Your blog posts")}
             </p>
             <p className="mt-0.5 text-sm text-muted">{t("L'IA écrit des articles utiles pour vendre, à partir des faits de votre projet. Elle n'invente rien : ce qui manque est marqué « [À compléter] ».", "AI writes useful posts that help you sell, based on your project's facts. It invents nothing: anything missing is marked \"[To complete]\".")}</p>
           </div>
@@ -209,7 +205,7 @@ export default function TabBlog() {
         </div>
       )}
 
-      <WriteDialog open={writeOpen} onClose={() => setWriteOpen(false)} left={left} admin={access.admin} confirm={cost.confirm} onStarted={(j) => { setWriteOpen(false); startJob(j); }} />
+      <WriteDialog open={writeOpen} onClose={() => setWriteOpen(false)} admin={access.admin} confirm={cost.confirm} onStarted={(j) => { setWriteOpen(false); startJob(j); }} />
       {current && <ArticleEditor key={current.id} article={current} data={data} busy={busy} confirm={cost.confirm} onClose={() => setOpenId(null)} onChanged={reload} onStarted={(j) => { setOpenId(null); startJob(j); }} />}
       <ContentPanel types={["blog_article"]} title={t("Blog V2 : stratégie, sujets et brouillons éditables", "Blog V2: strategy, topics and editable drafts")} />
       {cost.dialog}
@@ -243,10 +239,6 @@ function BlogPresentation({ reason }: { reason: string | null }) {
               <li key={i} className="flex gap-3"><Icon className="mt-0.5 size-4 shrink-0 text-signal" aria-hidden /> <span>{text}</span></li>
             ))}
           </ul>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-line p-4"><p className="font-semibold">{v.name[lang]}</p><p className="text-sm text-muted">{t(`${v.quotas.blog} articles par mois`, `${v.quotas.blog} posts a month`)}</p></div>
-            <div className="rounded-2xl border border-line p-4"><p className="font-semibold">{d.name[lang]}</p><p className="text-sm text-muted">{t(`${d.quotas.blog} articles par mois`, `${d.quotas.blog} posts a month`)}</p></div>
-          </div>
           {reason && <p className="rounded-2xl border border-info/30 bg-info-soft p-3 text-sm text-info">{reason}</p>}
           <div className="flex flex-wrap items-center gap-3">
             <LinkButton href="/studio/compte#forfaits" variant="signal">{t("Voir les forfaits", "See the plans")}</LinkButton>
@@ -262,7 +254,7 @@ function BlogPresentation({ reason }: { reason: string | null }) {
 type Confirm = ReturnType<typeof useCostConfirm>["confirm"];
 
 /** Choix du sujet : proposé par l'IA (gratuit) ou libre, puis lancement (1 article). */
-function WriteDialog({ open, onClose, onStarted, confirm }: { open: boolean; onClose: () => void; onStarted: (jobId: string) => void; left: number; admin: boolean; confirm: Confirm }) {
+function WriteDialog({ open, onClose, onStarted, confirm }: { open: boolean; onClose: () => void; onStarted: (jobId: string) => void; admin: boolean; confirm: Confirm }) {
   const { id } = useProject();
   const t = useT();
   const toast = useToast();
@@ -623,7 +615,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
           <div className="grid gap-2 rounded-2xl border border-line p-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("Réécrire avec l'IA", "Rewrite with AI")}</p>
             <Input value={instruction} onChange={(e) => setInstruction(e.target.value)} maxLength={1000} placeholder={t("Ex. : plus court, ton plus chaleureux", "E.g. shorter, warmer tone")} aria-label={t("Consigne de réécriture", "Rewrite instruction")} />
-            <Button variant="secondary" size="sm" icon={<Wand2 className="size-3.5" />} disabled={busy || !data.ai || (!data.access.admin && data.access.left < 1)} onClick={rewrite} title={!data.access.admin && data.access.left < 1 ? t("Plus d'article disponible ce mois-ci.", "No posts left this month.") : undefined}>{t("Réécrire (1 article)", "Rewrite (1 post)")}</Button>
+            <Button variant="secondary" size="sm" icon={<Wand2 className="size-3.5" />} disabled={busy || !data.ai} onClick={rewrite}>{t("Réécrire", "Rewrite")}</Button>
             <p className="text-[11px] text-muted">{t("Vos modifications à la main ne consomment rien.", "Your own edits don't use anything.")}</p>
           </div>
 
