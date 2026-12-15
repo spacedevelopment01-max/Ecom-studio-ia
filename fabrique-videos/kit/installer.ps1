@@ -201,15 +201,33 @@ Ok "Python"
 # ——— 3/6 La transcription de la voix ———
 Etape 3 "La transcription de la voix" "2 à 5 minutes, environ 500 Mo la première fois"
 $script:conseil = "internet"
-& "$SYS\uv\uv.exe" pip install --quiet --python $py faster-whisper numpy pillow; if ($LASTEXITCODE) { throw "les modules Python ne s'installent pas" }
-# déjà téléchargé : rien n'est redemandé à Internet ; et jamais les avertissements en anglais de la bibliothèque à l'écran
-$env:HF_HUB_DISABLE_SYMLINKS_WARNING = "1"; $env:HF_HUB_DISABLE_TELEMETRY = "1"; $env:HF_HUB_VERBOSITY = "error"
-Set-Content -Encoding UTF8 -LiteralPath "$SYS\modele.py" -Value @"
-import warnings; warnings.filterwarnings('ignore'); from huggingface_hub.utils import logging as l; l.set_verbosity_error(); from faster_whisper import WhisperModel
-try: WhisperModel('small', device='cpu', compute_type='int8', local_files_only=True)
-except Exception: WhisperModel('small', device='cpu', compute_type='int8')
-"@
-& $py -W ignore "$SYS\modele.py"; if ($LASTEXITCODE) { throw "le modèle de transcription ne se télécharge pas" }
+& "$SYS\uv\uv.exe" pip install --quiet --python $py faster-whisper numpy pillow truststore; if ($LASTEXITCODE) { throw "les modules Python ne s'installent pas" }
+# 3.29 (chez un client : « le modèle de transcription ne se télécharge pas », sans autre détail) : outils\transcription.py
+# essaie Hugging Face, puis la copie de secours de Clap, et dit en clair ce qui bloque ; en dernier recours, le
+# téléchargement de Windows lui-même (ses certificats et ses réglages), puis un nouvel essai
+$TR = Join-Path $CLAP "outils\transcription.py"
+$env:PYTHONIOENCODING = "utf-8"   # les accents de ses messages arrivent tels quels dans cette fenêtre
+function Transcription { $script:sortieTr = @(& $py -W ignore $TR --preparer | ForEach-Object { if ($_ -and $_ -notmatch '^(PRET|ERREUR)') { Info $_ }; $_ }); return $LASTEXITCODE }
+$codeTr = Transcription
+if ($codeTr -eq 2) {
+  Info "J'essaie avec le téléchargement de Windows…"
+  try {
+    $dos = "$(@(& $py -W ignore $TR --dossier) | Select-Object -Last 1)".Trim()
+    New-Item -ItemType Directory -Force -Path $dos | Out-Null
+    $mir = "https://pub-066b1bdc0c904999acde699755f654ab.r2.dev/modeles/faster-whisper-small/536b0662742c02347bc0e980a01041f333bce120/"
+    foreach ($f in @("config.json", "tokenizer.json", "vocabulary.txt")) { Telecharger ($mir + $f) (Join-Path $dos $f) }
+    $sortie = [IO.File]::Create((Join-Path $dos "model.bin.partiel"))
+    try { foreach ($i in 1..4) { $m = Join-Path $dos "model.bin.$i"; Telecharger ($mir + "model.bin.$i") $m; $e = [IO.File]::OpenRead($m); try { $e.CopyTo($sortie) } finally { $e.Close() }; Remove-Item -LiteralPath $m -Force } } finally { $sortie.Close() }
+    Move-Item -Force -LiteralPath (Join-Path $dos "model.bin.partiel") -Destination (Join-Path $dos "model.bin")
+  } catch { Info "Le téléchargement de Windows n'a pas abouti non plus." }
+  $codeTr = Transcription
+}
+if ($codeTr) {
+  $err = "$($script:sortieTr | Where-Object { $_ -match '^ERREUR' } | Select-Object -Last 1)" -replace '^ERREUR : ', ''
+  if (-not $err) { $err = "le modèle de transcription ne démarre pas (code $codeTr)" }
+  if ($codeTr -eq 2 -and $err -notmatch 'space|espace') { $script:conseil = "internet" } elseif ($err -match 'space|espace') { $script:conseil = "disque" } else { $script:conseil = "" }
+  throw $err
+}
 $script:conseil = ""
 Ok "Transcription"
 

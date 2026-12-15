@@ -48,7 +48,8 @@ def reecoute(d, nombre, contexte, debut, fin):
         if not src.exists() or fin <= debut: return False
         brut = systeme.pcm16(['-ss', f'{max(0, debut - 1.5):.2f}', '-t', f'{fin - debut + 3:.2f}', '-i', src], 16000)
         a = np.frombuffer(brut, dtype=np.int16).astype(np.float32) / 32768
-        m = WhisperModel('small', device='cpu', compute_type='int8')
+        try: m = WhisperModel('small', device='cpu', compute_type='int8', local_files_only=True)
+        except Exception: m = WhisperModel('small', device='cpu', compute_type='int8')
         t = ' '.join(x.text for x in m.transcribe(a, language='fr', initial_prompt=' '.join(contexte))[0])
         return nombre in re.sub(r'[  .]', '', t)
     except Exception: return False
@@ -100,7 +101,9 @@ def reecoute_mots(d, debut, fin, modele=[]):
         if not src.exists(): return None
         brut = systeme.pcm16(['-ss', f'{max(0, debut - 1.2):.2f}', '-t', f'{max(0.5, fin - debut) + 2.4:.2f}', '-i', src], 16000)
         a = np.frombuffer(brut, dtype=np.int16).astype(np.float32) / 32768
-        if not modele: modele.append(WhisperModel('small', device='cpu', compute_type='int8'))
+        if not modele:
+            try: modele.append(WhisperModel('small', device='cpu', compute_type='int8', local_files_only=True))
+            except Exception: modele.append(WhisperModel('small', device='cpu', compute_type='int8'))
         n = lambda w: re.sub(r"[^a-zàâçéèêëîïôûùüÿœ0-9]", '', w.lower())
         return [n(w) for x in modele[0].transcribe(a, language='fr', condition_on_previous_text=False)[0] for w in x.text.replace("'", ' ').split() if n(w)]
     except Exception: return None

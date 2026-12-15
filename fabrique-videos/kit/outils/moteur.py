@@ -229,6 +229,12 @@ def controles():
         try: trouve = importlib.util.find_spec(mod) is not None
         except Exception: trouve = False
         if not trouve: manque.append('transcription'); details.append(f'module Python absent : {mod}')
+    # 3.29 : le modèle lui-même (485 Mo), pas seulement le module : sans lui, la première voix le téléchargerait en plein travail
+    if 'transcription' not in manque:
+        try:
+            sys.path.insert(0, str(RACINE / 'outils')); import transcription as _tr
+            if not _tr.complet(): manque.append('transcription'); details.append('modèle de transcription absent ou incomplet')
+        except Exception: pass
     sons = M / 'public' / 'sons'
     absents = [n for n in SONS if not ((sons / f'{n}.wav').exists() and (sons / f'{n}.wav').stat().st_size > 1000)]
     if absents: manque.append('sons'); details.append('bruitages absents : ' + ', '.join(absents))
@@ -423,10 +429,12 @@ def reparer_ffmpeg(faites):
 
 def reparer_transcription(faites):
     uv = SYS / 'uv' / ('uv.exe' if WIN else 'uv')
-    if uv.exists(): code, _ = executer([uv, 'pip', 'install', '--quiet', '--python', sys.executable, 'faster-whisper', 'numpy', 'pillow'], minutes=20, quoi='transcription')
-    else: code, _ = executer([sys.executable, '-m', 'pip', 'install', '--quiet', 'faster-whisper', 'numpy', 'pillow'], minutes=20, quoi='transcription')
-    faites.append('transcription' + ('' if code == 0 else ' : échec'))
+    if uv.exists(): code, _ = executer([uv, 'pip', 'install', '--quiet', '--python', sys.executable, 'faster-whisper', 'numpy', 'pillow', 'truststore'], minutes=20, quoi='transcription')
+    else: code, _ = executer([sys.executable, '-m', 'pip', 'install', '--quiet', 'faster-whisper', 'numpy', 'pillow', 'truststore'], minutes=20, quoi='transcription')
     importlib.invalidate_caches()
+    if code == 0:   # 3.29 : puis le modèle (Hugging Face, sinon la copie de secours de Clap)
+        code, _ = executer([sys.executable, '-W', 'ignore', str(RACINE / 'outils' / 'transcription.py'), '--preparer'], minutes=30, quoi='transcription')
+    faites.append('transcription' + ('' if code == 0 else ' : échec'))
 
 def reparer_sons(faites):
     sons = M / 'public' / 'sons'; O = RACINE / 'outils'

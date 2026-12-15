@@ -105,11 +105,14 @@ ok "Python"
 
 # ——— 3/6 La transcription de la voix ———
 E 3 "La transcription de la voix" "2 à 5 minutes, environ 500 Mo la première fois"
-if [ -x "$SYS/uv/uv" ]; then "$SYS/uv/uv" pip install --quiet --python "$SYS/python/bin/python3" faster-whisper numpy pillow
-else "$SYS/python/bin/python3" -m pip install --quiet faster-whisper numpy pillow; fi
-HF_HUB_DISABLE_SYMLINKS_WARNING=1 HF_HUB_DISABLE_TELEMETRY=1 HF_HUB_VERBOSITY=error python3 -W ignore -c "import warnings; warnings.filterwarnings('ignore'); from huggingface_hub.utils import logging as l; l.set_verbosity_error(); from faster_whisper import WhisperModel
-try: WhisperModel('small', device='cpu', compute_type='int8', local_files_only=True)
-except Exception: WhisperModel('small', device='cpu', compute_type='int8')" 2>/dev/null
+if [ -x "$SYS/uv/uv" ]; then "$SYS/uv/uv" pip install --quiet --python "$SYS/python/bin/python3" faster-whisper numpy pillow truststore
+else "$SYS/python/bin/python3" -m pip install --quiet faster-whisper numpy pillow truststore; fi
+# 3.29 : Hugging Face, puis la copie de secours de Clap ; l'outil dit en clair ce qui bloque
+conseil="internet"
+if ! python3 -W ignore outils/transcription.py --preparer; then
+  conseil="internet"; false
+fi
+conseil=""
 ok "Transcription"
 
 # ——— 4/6 Le moteur vidéo ———
