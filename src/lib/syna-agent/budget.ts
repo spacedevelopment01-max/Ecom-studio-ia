@@ -104,7 +104,15 @@ export function budgetState(userId: string, projectId: string | null, conversati
   const { agent, native } = expenses(conversationId);
   const remainingMicro = Math.max(0, (authorized ?? 0) - agent);
   const base = threadBase(userId, projectId, conversationId);
-  const pct = (m: number | null) => m == null ? null : pctOfBudget(m, base);
+  const pct = (m: number | null) => {
+    if (m == null) return null;
+    const value = pctOfBudget(m, base);
+    if (value == null) return null;
+    // Rendre le pourcentage saisi (10 au lieu de 9,9999994) uniquement si sa conversion
+    // redonne exactement le même montant, au micro-euro près.
+    const short = Math.round(value * 100) / 100;
+    return pctToMicro(short, base) === m ? short : value;
+  };
   return {
     authorizedMicro: authorized, spentMicro: agent + native, remainingMicro,
     authorizedPct: pct(authorized), spentPct: pct(agent + native),
