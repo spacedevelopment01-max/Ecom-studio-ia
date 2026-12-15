@@ -83,7 +83,7 @@ La grille vient d'un seul fichier, `src/lib/plans.ts` (prix TTC ; le budget IA i
 
 Sans prix de création ni engagement. Retirés le 15 décembre 2026 : les articles de blog comptés par mois (le blog reste
 compris avec Développer et Dominer, le budget d'IA décide), le calendrier de 7, 30 ou 90 jours selon le forfait (90 jours
-pour tous), l'appel de départ.
+pour tous). L'appel de départ reste : 1 h à 60 € (Créer), 30 € (Développer), offert (Dominer), une seule fois par compte.
 
 Découverte n'est pas un forfait : un compte gratuit visite le studio de démonstration sans rien créer. Un accès à une
 fonction ne promet jamais de générations illimitées : chaque création reste soumise au budget IA du projet.

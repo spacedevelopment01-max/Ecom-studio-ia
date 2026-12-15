@@ -85,8 +85,12 @@ describe("Lot 1 — grille commerciale appliquée par le code", () => {
     expect(planAllowsAds(null)).toBe(false);
   });
 
-  it("l'appel de départ est retiré des forfaits (15 décembre 2026)", () => {
-    for (const id of PLAN_IDS) { expect(PLANS[id]).not.toHaveProperty("callPrice"); expect(PLANS[id]).not.toHaveProperty("freeFirstCall"); expect(PLANS[id]).not.toHaveProperty("artDirections"); }
+  it("appel initial unique : 60 € / 30 € / inclus (gardé le 15 décembre 2026)", () => {
+    expect(PLANS.creer.callPrice).toBe(60);
+    expect(PLANS.vendre.callPrice).toBe(30);
+    expect(PLANS.dominer.freeFirstCall).toBe(true);
+    expect(PLANS.creer.freeFirstCall || PLANS.vendre.freeFirstCall).toBe(false);
+    for (const id of PLAN_IDS) expect(PLANS[id]).not.toHaveProperty("artDirections");
   });
 
   it("budget interne caché : 50 % du HT le premier mois, puis 40 % ; à l'année, le même budget par mois qu'au mois ; 50 % du HT d'une recharge (TVA 20 %)", () => {

@@ -2,8 +2,7 @@
  * Rendez-vous téléphoniques d'accompagnement (60 minutes), seul achat complémentaire avec la recharge IA.
  *
  *  - L'équipe ouvre de vrais créneaux (administration) ; le client choisit un créneau libre, pour UN de ses projets.
- *  - RETIRÉ le 15 décembre 2026 avec les forfaits validés : l'appel de départ n'est plus proposé (aucune nouvelle
- *    réservation) ; les rendez-vous déjà réservés ou faits restent. Avant : CRÉER 60 €, DÉVELOPPER 30 €, DOMINER : première heure offerte une seule
+ *  - Prix selon le forfait actif de ce projet : CRÉER 60 €, DÉVELOPPER 30 €, DOMINER : première heure offerte une seule
  *    fois par compte client (jamais renouvelée, même avec un second abonnement DOMINER), puis prix réglé par
  *    l'administration (« calls.dominerPriceCents » ; tant qu'il n'est pas fixé, pas de réservation payante DOMINER).
  *  - Un créneau = un rendez-vous (index unique) : deux réservations simultanées ne peuvent pas prendre le même.
@@ -77,10 +76,10 @@ export function quoteCall(userId: string, projectId: string): CallQuote {
   const p = PLANS[plan];
   const prior = one<CallBooking>("SELECT * FROM call_bookings WHERE user_id=? AND status!='canceled' ORDER BY CASE WHEN status='done' THEN 0 ELSE 1 END, created_at LIMIT 1",userId);
   if(prior)return {plan,free:false,priceCents:null,state:prior.status==='done'?'used':'reserved',reason:prior.status==='done'?L("Votre appel de départ a déjà été utilisé. Il ne se renouvelle pas avec l’abonnement.","Your introductory call has already been used. It does not renew with the subscription."):L("Votre appel de départ est déjà réservé. Retrouvez-le ci-dessous pour suivre sa confirmation ou le reporter.","Your introductory call is already booked. Find it below to follow confirmation or reschedule it.")};
-  // L'appel de départ (60 €, 30 € ou offert selon le forfait) est retiré le 15 décembre 2026 avec les forfaits validés :
-  // plus aucune nouvelle réservation. Les rendez-vous déjà réservés ou faits restent (ci-dessus), avec leur paiement.
-  void p;
-  return { plan, free: false, priceCents: null, state:"used", reason: L("L'appel de départ n'est plus proposé avec les forfaits. Vos rendez-vous déjà réservés restent.", "The introductory call is no longer offered with the plans. Appointments you already booked remain.") };
+  if (p.freeFirstCall && !freeCallUsed(userId)) return { plan, free: true, priceCents: 0, state:"available" };
+  const price = p.callPrice != null ? Math.round(p.callPrice * 100) : dominerCallPriceCents();
+  if (price == null) return { plan, free: false, priceCents: null, state:"used", reason: L("Votre heure offerte a été utilisée. Le tarif des rendez-vous suivants n'est pas encore fixé : contactez l'équipe.", "Your free hour has been used. The price of further appointments isn't set yet: contact the team.") };
+  return { plan, free: false, priceCents: price, state:"available" };
 }
 
 /** Créneaux libres à venir (réservables). */

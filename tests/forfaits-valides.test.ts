@@ -2,8 +2,10 @@
  * Le lot des forfaits (15 décembre 2026, accord écrit du propriétaire : « oui », puis « la formule à l'année je veux ») :
  * un test par point. Prix 69 / 99 / 169 € (690 / 990 / 1 690 € à l'année) depuis une seule source ; 1 / 2 / 3
  * publications par jour ; 0 / 1 / 2 campagnes préparées par mois ; budget d'IA 50 % puis 40 % ; 0 / 3 / 6 vidéos par mois,
- * un seul compteur pour l'Atelier et SINA ; 2 / 3 / 4 identités ; blog compté, calendrier par forfait et appel de départ
- * retirés ; cartes au contenu validé seulement.
+ * un seul compteur pour l'Atelier et SINA ; 2 / 3 / 4 identités ; blog compté et calendrier par forfait retirés ;
+ * cartes au contenu validé seulement. L'appel de départ est gardé, tel qu'avant le lot (« L'appel de départ est retiré
+ * ca je veux le garder ») ; le blog reste compris avec Développer et Dominer, sans nombre fixe (« on grade les blog »),
+ * avec sa ligne sur leurs cartes (« oui »).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -100,16 +102,27 @@ describe("le lot des forfaits validés", () => {
     for (const p of PLAN_IDS) expect(PLANS[p]).not.toHaveProperty("artDirections");
   });
 
-  it("7. retirés : les articles de blog comptés, le calendrier par forfait (90 jours pour tous), l'appel de départ", async () => {
+  it("7. retirés : les articles de blog comptés et le calendrier par forfait (90 jours pour tous)", async () => {
     expect(CALENDRIER_JOURS).toBe(90);
-    for (const p of PLAN_IDS) { expect(PLANS[p]).not.toHaveProperty("calendarDays"); expect(PLANS[p]).not.toHaveProperty("callPrice"); expect(PLANS[p]).not.toHaveProperty("freeFirstCall"); expect(PLANS[p].quotas).not.toHaveProperty("blog"); }
-    const { quoteCall } = await import("@/lib/appointments");
-    const d = await fixture("dominer");
-    expect(quoteCall(d.user.id, d.pid)).toMatchObject({ state: "used", priceCents: null, free: false });
+    for (const p of PLAN_IDS) { expect(PLANS[p]).not.toHaveProperty("calendarDays"); expect(PLANS[p].quotas).not.toHaveProperty("blog"); }
     const page = fs.readFileSync("src/app/page.tsx", "utf8"), pricing = fs.readFileSync("src/components/pricing.tsx", "utf8"), blog = fs.readFileSync("src/components/studio/tab-blog.tsx", "utf8");
-    for (const s of [page, pricing]) { expect(s).not.toMatch(/callPrice|freeFirstCall|calendarDays|quotas\.blog/); }
+    for (const s of [page, pricing]) { expect(s).not.toMatch(/calendarDays|quotas\.blog/); }
     expect(blog).not.toMatch(/t\(`?\$?\{?[^)]*articles par mois|Il vous reste \$\{left\}/);
     expect(blog).not.toContain("access.left");
+  });
+
+  it("7 bis. l'appel de départ est gardé comme avant le lot : 1 h à 60 € (Créer), 30 € (Développer), offert pour Dominer", async () => {
+    expect([PLANS.creer.callPrice, PLANS.vendre.callPrice, PLANS.dominer.callPrice]).toEqual([60, 30, null]);
+    expect([PLANS.creer.freeFirstCall, PLANS.vendre.freeFirstCall, PLANS.dominer.freeFirstCall]).toEqual([false, false, true]);
+    const { quoteCall } = await import("@/lib/appointments");
+    const c = await fixture("creer"), v = await fixture("vendre"), d = await fixture("dominer");
+    expect(quoteCall(c.user.id, c.pid)).toMatchObject({ state: "available", priceCents: 6000, free: false });
+    expect(quoteCall(v.user.id, v.pid)).toMatchObject({ state: "available", priceCents: 3000, free: false });
+    expect(quoteCall(d.user.id, d.pid)).toMatchObject({ state: "available", priceCents: 0, free: true });
+    // Le même texte qu'avant, sur l'accueil et l'écran des rendez-vous.
+    const page = fs.readFileSync("src/app/page.tsx", "utf8"), calls = fs.readFileSync("src/components/studio/calls.tsx", "utf8");
+    expect(page).toContain("la première heure est offerte, une seule fois.");
+    expect(calls).toContain("Un seul appel d’une heure par compte, à réserver quand vous le souhaitez ; il ne revient pas chaque mois.");
   });
 
   it("8. les cartes : le contenu validé, et rien d'autre", async () => {
@@ -117,10 +130,10 @@ describe("le lot des forfaits validés", () => {
     const { renderToStaticMarkup } = await import("react-dom/server");
     const React = await import("react");
     const t = <T,>(fr: T) => fr;
-    const texte = (p: (typeof PLAN_IDS)[number]) => planLines(PLANS[p], t).map((l) => renderToStaticMarkup(React.createElement(React.Fragment, null, l.text)).replace(/<[^>]+>/g, ""));
-    expect(texte("creer")).toEqual(["Sans prix de création", "Ton site sur mesure, et SINA chaque jour", "2 identités de marque proposées", "1 publication en image par jour"]);
-    expect(texte("vendre")).toEqual(["Sans prix de création", "Ton site sur mesure, et SINA chaque jour", "3 identités de marque proposées", "2 publications en image par jour", "3 vidéos par mois", "1 campagne de publicité préparée par mois"]);
-    expect(texte("dominer")).toEqual(["Sans prix de création", "Ton site sur mesure, et SINA chaque jour", "4 identités de marque proposées", "3 publications en image par jour", "6 vidéos par mois", "2 campagnes de publicité préparées par mois"]);
+    const texte = (p: (typeof PLAN_IDS)[number]) => planLines(PLANS[p], t).map((l) => renderToStaticMarkup(React.createElement(React.Fragment, null, l.text)).replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'"));
+    expect(texte("creer")).toEqual(["Sans prix de création", "Ton site sur mesure, et SINA chaque jour", "2 identités de marque proposées", "1 publication en image par jour", "Un appel de départ de 1 h : 60 €"]);
+    expect(texte("vendre")).toEqual(["Sans prix de création", "Ton site sur mesure, et SINA chaque jour", "3 identités de marque proposées", "2 publications en image par jour", "3 vidéos par mois", "1 campagne de publicité préparée par mois", "Articles de blog écrits par SINA", "Un appel de départ de 1 h : 30 €"]);
+    expect(texte("dominer")).toEqual(["Sans prix de création", "Ton site sur mesure, et SINA chaque jour", "4 identités de marque proposées", "3 publications en image par jour", "6 vidéos par mois", "2 campagnes de publicité préparées par mois", "Articles de blog écrits par SINA", "1 heure d'accompagnement offerte (une seule fois)"]);
     const src = fs.readFileSync("src/components/pricing.tsx", "utf8");
     // L'interrupteur « Annuel, 2 mois offerts », « Sans engagement », les noms, les accroches et « Notre recommandation » restent.
     for (const garde of ['t("2 mois offerts", "2 months free")', 't("Sans engagement", "No commitment")', "{p.name[lang]}", "{p.pitch[lang]}", 't("Notre recommandation", "Our recommendation")']) expect(src).toContain(garde);

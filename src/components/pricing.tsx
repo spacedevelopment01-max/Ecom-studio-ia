@@ -54,6 +54,10 @@ export function planLines(p: Plan, t: TFn, _rights?: ThemeRights | null): Line[]
   ];
   if (p.videosParMois > 0) lines.push({ text: <><b className="font-semibold">{t(n(p.videosParMois, "vidéo", "vidéos"), n(p.videosParMois, "video", "videos"))}</b>{t(" par mois", " per month")}</> });
   if (p.campaigns > 0) lines.push({ text: <><b className="font-semibold">{t(n(p.campaigns, "campagne", "campagnes"), n(p.campaigns, "campaign", "campaigns"))}</b>{t(p.campaigns > 1 ? " de publicité préparées par mois" : " de publicité préparée par mois", " of ads prepared per month")}</> });
+  // Blog : compris avec Développer et Dominer, sans nombre fixe d'articles (accord du propriétaire du 15 décembre 2026).
+  if (p.blog) lines.push({ text: t("Articles de blog écrits par SINA", "Blog articles written by SINA") });
+  // L'appel de départ, gardé par le propriétaire le 15 décembre 2026 (« ca je veux le garder »), avec son texte d'avant.
+  lines.push({ text: p.freeFirstCall ? t("1 heure d'accompagnement offerte (une seule fois)", "1 hour of coaching included (once)") : t(`Un appel de départ de 1 h : ${p.callPrice} €`, `One introductory 1-hour call: €${p.callPrice}`) });
   return lines;
 }
 
@@ -250,6 +254,7 @@ export function CompareTable({ className, themeRights }: { className?: string; t
     [t("Publications par jour", "Posts per day"), t("Aucune réelle", "None real"), (p) => p.postsPerDay],
     [t("Connexions sociales", "Social connections"), no, () => yes],
     [t("Recharges IA (10 €)", "AI top-ups (€10)"), no, () => yes],
+    [t("Un appel de départ (1 h, une seule fois)", "One introductory call (1 h, once)"), no, (p) => (p.freeFirstCall ? t("1re heure offerte", "1st hour free") : `${p.callPrice} €`)],
   ];
   return (
     <details className={cx("group rounded-[1.75rem] border border-line bg-card", className)}>

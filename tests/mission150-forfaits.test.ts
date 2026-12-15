@@ -17,7 +17,7 @@ let slotSeq=0;
 const slot=()=>{const sid=id(),at=now()+4*86400000+(++slotSeq)*60000;run('INSERT INTO call_slots(id,starts_at,ends_at,status,created_at) VALUES(?,?,?,?,?)',sid,at,at+3600000,'open',now());return sid;};
 it('grille unique TTC validée : 69/99/169, publications 1/2/3, sans calendrier ni blog comptés par forfait',()=>{
  expect(Object.values(PLANS).map(p=>[p.price.month,p.price.year,p.librarySections,p.postsPerDay,p.identites,p.videosParMois,p.campaigns])).toEqual([[69,690,8,1,2,0,0],[99,990,12,2,3,3,1],[169,1690,20,3,4,6,2]]);
- expect(Object.values(PLANS).some(p=>'calendarDays' in p||'callPrice' in p||'blog' in p.quotas)).toBe(false);
+ expect(Object.values(PLANS).some(p=>'calendarDays' in p||'blog' in p.quotas)).toBe(false);
  // Mission #190 : plus de quota « N thèmes par famille » ; les thèmes sont ouverts par thème et par forfait (theme-rights.ts).
  expect(Object.values(PLANS).some(p=>'themes' in p)).toBe(false);
  expect(Object.values(PLANS).map(p=>p.quotas.aiVideos)).toEqual([0,0,0]);
@@ -62,13 +62,11 @@ it('blog : plus de compte d\'articles par mois (15 décembre 2026) ; Créer refu
  const f=await fixture('vendre');for(let i=0;i<7;i++)expect(reserveBlogDraft(f.user.id,f.pid,id())).toBeNull();releaseUnsavedBlogDraft(f.user.id,f.pid,null,[]);
  const c=await fixture('creer');expect(()=>reserveBlogDraft(c.user.id,c.pid,id())).toThrow(/Développer ou Dominer/);
 });
-it.each(['creer','vendre','dominer'] as const)('%s : l\'appel de départ est retiré, aucune nouvelle réservation',async plan=>{
- const f=await fixture(plan),q=calls.quoteCall(f.user.id,f.pid);expect(q).toMatchObject({state:'used',priceCents:null,free:false});expect(q.reason).toMatch(/n'est plus proposé/);expect(()=>calls.bookSlot(f.user.id,f.pid,slot())).toThrow(/n'est plus proposé/);
+it.each(['creer','vendre','dominer'] as const)('%s : un seul appel de départ, préservé après renouvellement et changement de forfait',async plan=>{
+ const f=await fixture(plan),q=calls.quoteCall(f.user.id,f.pid);expect(q).toMatchObject({state:'available',priceCents:plan==='creer'?6000:plan==='vendre'?3000:0});const b=calls.bookSlot(f.user.id,f.pid,slot());if(!b.free)calls.confirmPaidCall(b.id,'payment-test');calls.markDone(b.id);run('UPDATE subscriptions SET current_period_start=?,current_period_end=? WHERE user_id=?',now()+86400000,now()+32*86400000,f.sub);grantProjectPlan(f.pid,'dominer');expect(calls.quoteCall(f.user.id,f.pid)).toMatchObject({state:'used',priceCents:null});expect(()=>calls.bookSlot(f.user.id,f.pid,slot())).toThrow(/déjà/);
 });
-it('RDV : isolation ; un rendez-vous déjà réservé reste visible et n\'en crée aucun autre',async()=>{
- const f=await fixture('vendre'),other=await fixture('dominer');expect(()=>calls.quoteCall(other.user.id,f.pid)).toThrow();
- const sid=slot();run("INSERT INTO call_bookings(id,slot_id,user_id,project_id,plan,price_cents,free,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)",id(),sid,f.user.id,f.pid,'vendre',3000,0,'confirmed',now(),now());
- expect(calls.quoteCall(f.user.id,f.pid).state).toBe('reserved');expect(()=>calls.bookSlot(f.user.id,f.pid,slot())).toThrow();
+it('RDV : isolation, annulation/report existants et paiement tardif ne créent aucun deuxième droit',async()=>{
+ const f=await fixture('vendre'),other=await fixture('dominer');expect(()=>calls.quoteCall(other.user.id,f.pid)).toThrow();const b=calls.bookSlot(f.user.id,f.pid,slot());run('UPDATE call_bookings SET status=? WHERE id=?','canceled',b.id);const next=calls.bookSlot(f.user.id,f.pid,slot());expect(calls.confirmPaidCall(b.id,'late-test-payment')).toBe('lost');expect(calls.quoteCall(f.user.id,f.pid).state).toBe('reserved');expect(next.id).not.toBe(b.id);
 });
 it('un abonnement finance un seul projet ; les projets historiques restent intacts',async()=>{
  const f=await fixture('creer');const pending=createSubscription(f.user.id,{plan:'vendre',source:'admin',status:'manual'});const make=()=>{const pid=id();run('INSERT INTO projects(id,user_id,name,created_at,updated_at) VALUES(?,?,?,?,?)',pid,f.user.id,'Second abonnement distinct',now(),now());return{projectId:pid,result:pid};};createProjectWithSubscription(f.user.id,pending,make);expect(()=>createProjectWithSubscription(f.user.id,pending,make)).toThrow();expect(one<{n:number}>('SELECT COUNT(*) n FROM projects WHERE user_id=?',f.user.id)?.n).toBe(2);

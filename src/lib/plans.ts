@@ -70,6 +70,10 @@ export type Plan = {
   languages: number;
   theme: "composed" | "custom-sections" | "fully-custom";
   support: "email" | "priority" | "priority-call";
+  /** Rendez-vous téléphonique de 60 minutes, prix TTC en euros (null : réglé par l'administration). */
+  callPrice: number | null;
+  /** Première heure d'accompagnement offerte (une seule fois par compte client). */
+  freeFirstCall: boolean;
   /** Quotas non utilisés reportés (anciens forfaits ; plus utilisé). */
   rollover: boolean;
   /** Remise sur les anciens packs (plus vendus). */
@@ -106,6 +110,8 @@ export const PLANS: Record<PlanId, Plan> = {
     languages: 1,
     theme: "composed",
     support: "email",
+    callPrice: 60,
+    freeFirstCall: false,
     rollover: false,
     packDiscount: 0,
   },
@@ -139,6 +145,8 @@ export const PLANS: Record<PlanId, Plan> = {
     languages: 2,
     theme: "custom-sections",
     support: "priority",
+    callPrice: 30,
+    freeFirstCall: false,
     rollover: false,
     packDiscount: 0,
   },
@@ -171,6 +179,8 @@ export const PLANS: Record<PlanId, Plan> = {
     languages: 5,
     theme: "fully-custom",
     support: "priority-call",
+    callPrice: null,
+    freeFirstCall: true,
     rollover: false,
     packDiscount: 0,
   },
