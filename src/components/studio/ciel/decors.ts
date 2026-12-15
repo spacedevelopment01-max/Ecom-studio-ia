@@ -1,6 +1,6 @@
 /**
  * Les décors du ciel, dessinés en lumière dans le style du ciel : l'heure (aube, jour, crépuscule, nuit), l'aurore des
- * grands moments, et les grands moments de l'année (le traîneau du Père Noël et la neige d'étoiles en décembre, le feu
+ * grands moments, et les grands moments de l'année (le traîneau du Père Noël en décembre, sans neige depuis le 15 décembre 2026 à la demande du propriétaire, le feu
  * d'artifice du 31, le cœur de la Saint-Valentin, les fleurs du printemps, le bouquet et la cravate des fêtes des mères
  * et des pères, la pluie d'étoiles du 12 août, la lune orange d'Halloween, la comète des soldes).
  *
@@ -61,22 +61,6 @@ function aurore(x: X, W: number, H: number, t: number, o: O) {
     const g = x.createLinearGradient(0, base - 150, 0, base + 40);
     g.addColorStop(0, `rgba(${teinte},0)`); g.addColorStop(0.65, `rgba(${teinte},.13)`); g.addColorStop(1, `rgba(${teinte},.03)`);
     x.fillStyle = g; x.fill();
-  }
-  x.restore();
-}
-
-/** La neige d'étoiles : des flocons de lumière en croix qui tombent en se balançant. */
-function neige(x: X, W: number, H: number, t: number, o: O) {
-  const n = Math.round((o.leger ? 50 : 110) * Math.min(1.4, Math.max(0.6, W / 900)));
-  x.save(); x.globalCompositeOperation = "lighter";
-  for (let i = 0; i < n; i++) {
-    const v = 16 + fr(i + 3) * 28, y = ((fr(i) * H + (o.calme ? 0 : t * v)) % (H + 20)) - 10, xx = fr(i + 7) * W + Math.sin((o.calme ? 0 : t * 0.6) + i) * 16, r = 0.9 + fr(i + 11) * 1.9, a = 0.5 + fr(i + 5) * 0.45;
-    x.fillStyle = `rgba(240,246,255,${a})`; x.beginPath(); x.arc(xx, y, r, 0, 7); x.fill();
-    if (r > 1.5) {
-      x.strokeStyle = `rgba(240,246,255,${a * 0.7})`; x.lineWidth = 0.8; x.beginPath();
-      for (let k = 0; k < 3; k++) { const ang = (k * Math.PI) / 3 + i; x.moveTo(xx - Math.cos(ang) * r * 2.6, y - Math.sin(ang) * r * 2.6); x.lineTo(xx + Math.cos(ang) * r * 2.6, y + Math.sin(ang) * r * 2.6); }
-      x.stroke();
-    }
   }
   x.restore();
 }
@@ -240,7 +224,7 @@ export function dessinerAmbiance(x: X, W: number, H: number, t: number, a: Ambia
   heure(x, W, H, a.heure);
   if (a.aurore) aurore(x, W, H, t, o);
   for (const m of a.moments) {
-    if (m === "noel") { neige(x, W, H, t, o); traineau(x, W, H, t, o); }
+    if (m === "noel") traineau(x, W, H, t, o);
     else if (m === "nouvelAn") artifice(x, W, H, t, o);
     else if (m === "saintValentin") coeur(x, W, H, t, o);
     else if (m === "printemps") fleurs(x, W, H, t, o);

@@ -2,7 +2,8 @@
  * Les grands moments de l'année dans le ciel, et l'heure du ciel. Tout est tiré de la date, par le Studio : aucun appel
  * à l'IA, aucun évènement inventé. Les dates sont celles de la France (heure de Paris).
  *
- * - décembre : le traîneau du Père Noël traverse la voie lactée, avec une neige d'étoiles (du 1er au 26) ;
+ * - décembre : le traîneau du Père Noël traverse la voie lactée (du 1er au 26), sans neige (retirée le 15 décembre 2026 à la
+ *   demande du propriétaire) ;
  * - le 31 décembre au soir et la nuit du Nouvel An : le feu d'artifice d'étoiles ;
  * - la Saint-Valentin : deux étoiles dessinent un cœur ;
  * - le printemps : des fleurs de lumière ;

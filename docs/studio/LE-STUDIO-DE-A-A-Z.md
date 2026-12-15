@@ -605,7 +605,8 @@ chiffres du site et de sa boutique. Les branchements reviendront quand il les au
     - *sa constellation en fond d'écran* de téléphone ;
     - *le mode planétarium* : ciel en plein écran et visite guidée en boucle, pour un salon ou une vitrine.
     - *les grands moments de l'année* (« Sinon je prend encore toutes les idees ») : en décembre, le traîneau du Père
-      Noël traverse la voie lactée en étoiles avec une neige d'étoiles (ébauche faite) ; feu d'artifice d'étoiles à
+      Noël traverse la voie lactée en étoiles (ébauche faite ; la neige d'étoiles est retirée le 15 décembre 2026, à sa
+      demande) ; feu d'artifice d'étoiles à
       minuit le 31 décembre ; deux étoiles qui dessinent un cœur à la Saint-Valentin ; fleurs de lumière au
       printemps ; une constellation en bouquet ou en cravate pour la fête des mères et des pères ; la pluie
       d'étoiles filantes le 12 août ; une lune orange et des chauves-souris de poussière d'étoiles à Halloween ; une

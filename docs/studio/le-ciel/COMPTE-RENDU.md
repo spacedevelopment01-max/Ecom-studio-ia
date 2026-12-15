@@ -60,8 +60,8 @@ l'accueil ? », sa réponse : « Yes ».
 - La comète des nouveautés, montrée une fois au-dessus de la constellation : « Nouveau dans ton Studio : ton ciel.
   Chaque étape de ton projet devient une étoile, et tu vois SINA aller là où elle travaille pour toi. » (texte tranché
   par le chef d'orchestre ; le propriétaire peut le changer).
-- Les décors de l'année, dessinés en lumière : **le traîneau du Père Noël et la neige d'étoiles, visibles maintenant
-  (du 1er au 26 décembre)**, le feu d'artifice le 31 décembre au soir et la nuit du Nouvel An, le cœur de la
+- Les décors de l'année, dessinés en lumière : **le traîneau du Père Noël, visible maintenant (du 1er au 26 décembre) ;
+  la neige d'étoiles est retirée partout le 15 décembre 2026, à la demande du propriétaire**, le feu d'artifice le 31 décembre au soir et la nuit du Nouvel An, le cœur de la
   Saint-Valentin, les fleurs du printemps, le bouquet de la fête des mères (Pentecôte comprise) et la cravate de la fête
   des pères, la pluie d'étoiles du 12 août, la lune orange d'Halloween, la comète des soldes et du Black Friday. Le
   moment en cours est écrit en clair sous la constellation.
@@ -191,7 +191,7 @@ prises dans le Studio construit, avec des clients inventés :
 - `constellation-livree-outils-*` : sous la carte, le moment de l'année, rejouer la naissance, partager, fond d'écran,
   affiche d'anniversaire, musique du ciel, ouvrir aux visites ;
 - `entrer-dans-une-etoile-*` : de près, l'intérieur de « La marque » ;
-- `decor-de-decembre-*` (traîneau et neige) et `feu-d-artifice-du-31-*` (date d'essai donnée par l'adresse) ;
+- `decor-de-decembre-*` (traîneau, et la neige retirée depuis) et `feu-d-artifice-du-31-*` (date d'essai donnée par l'adresse) ;
 - `ciel-partage-*` : l'accueil du Studio, mes constellations et « Nouveau projet » ;
 - `projet-verrouille-*` : le projet d'un autre client, sans nom, sans couleurs, sans avancement ;
 - `projet-ouvert-en-visite-*` : un projet ouvert aux visites (Copeau), sa marque et son site ;

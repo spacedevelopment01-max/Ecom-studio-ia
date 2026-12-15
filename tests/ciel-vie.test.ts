@@ -18,7 +18,7 @@ const paris = (iso: string) => {
 };
 
 describe("Ciel — les grands moments de l'année", () => {
-  it("en décembre (nous y sommes) : le traîneau du Père Noël et la neige d'étoiles", () => {
+  it("en décembre (nous y sommes) : le traîneau du Père Noël", () => {
     expect(momentsDuJour(paris("2026-12-14T11:00:00"))).toEqual(["noel"]);
     expect(momentsDuJour(paris("2026-12-01T00:30:00"))).toContain("noel");
     expect(momentsDuJour(paris("2026-12-26T20:00:00"))).toContain("noel");
@@ -194,5 +194,24 @@ describe("Ciel — la constellation du projet dessinée par le moteur de l'accue
   it("le dessin du ciel n'a plus qu'une seule façon : l'ancien dessin de la constellation est retiré", async () => {
     const fs = await import("node:fs");
     for (const f of ["constellation-sky.tsx", "constellation-geometry.ts", "sky-camera.ts", "sky-interaction.ts", "sky-labels.ts", "use-sky-view.ts"]) expect(fs.existsSync(`src/components/studio/${f}`)).toBe(false);
+  });
+});
+
+describe("la neige retirée (15 décembre 2026, demande du propriétaire)", () => {
+  it("décembre ne fait plus tomber de neige, nulle part ; le traîneau reste ; les autres décors ne changent pas", async () => {
+    const fs = await import("node:fs");
+    const d = fs.readFileSync("src/components/studio/ciel/decors.ts", "utf8");
+    expect(d).not.toMatch(/function neige\b|neige\(x/);
+    expect(d).toContain('if (m === "noel") traineau(x, W, H, t, o);');
+    for (const f of ["artifice", "coeur", "fleurs", "pluie", "halloween", "soldes"]) expect(d).toMatch(new RegExp(`function ${f}\\b`));
+    // Dessiné pour de vrai : en décembre, aucun flocon (la couleur des flocons, rgba(240,246,255,…)) n'est peint sur la toile.
+    const { dessinerAmbiance } = await import("@/components/studio/ciel/decors");
+    let flocons = 0, couleur = "";
+    const ctx = new Proxy({}, {
+      get: (_t, k) => (k === "fill" ? () => { if (couleur.startsWith("rgba(240,246,255")) flocons++; } : k === "createLinearGradient" || k === "createRadialGradient" ? () => ({ addColorStop() {} }) : () => {}),
+      set: (_t, k, v) => { if (k === "fillStyle") couleur = String(v); return true; },
+    }) as unknown as CanvasRenderingContext2D;
+    dessinerAmbiance(ctx, 1440, 900, 3, { heure: "nuit", moments: ["noel"], aurore: false, motSoldes: "" } as never, { calme: false, leger: false });
+    expect(flocons).toBe(0);
   });
 });
