@@ -89,8 +89,11 @@ describe("le passage de VoxCPM2 à Qwen, tout seul, à la mise à jour", () => {
   it("quand la mémoire manque, la phrase est claire", () => {
     const re = /not enough memory|DefaultCPUAllocator|out of memory|MemoryError|Unable to allocate|bad_alloc/i;
     expect(V).toContain("MANQUE_MEMOIRE = re.compile(r'" + re.source + "', re.I)");
-    // 3.29 : sauf pendant l'installation sur une carte graphique (sa mémoire pleine fait passer la voix sur le processeur)
-    expect(V).toContain("if MANQUE_MEMOIRE.search(f'{type(e).__name__} {e}') and not (_INSTALLATION and dm != 'cpu'): print(MSG_MEMOIRE, flush=True); sys.exit(11)");
+    // 3.29 : hors installation, la phrase claire puis l'arrêt. Pendant l'installation (carte ou processeur), l'erreur revient à
+    // installer() : la mémoire de la carte pleine fait passer la voix sur le processeur, celle de l'ordinateur est dite au client
+    // (l'arrêt ici laissait l'installation « en essai » pour toujours, sans la phrase : tests/clap-329-voix.test.ts le joue)
+    expect(V).toContain("if MANQUE_MEMOIRE.search(f'{type(e).__name__} {e}') and not _INSTALLATION: print(MSG_MEMOIRE, flush=True); sys.exit(11)");
+    expect(V).toContain("if MANQUE_MEMOIRE.search(d) or isinstance(x, MemoryError): return MSG_MEMOIRE");
     expect(V).toMatch(/msg = \(MSG_MEMOIRE if MANQUE_MEMOIRE\.search\(d\)/);
     expect(S).toContain("(v.ram_go ? ', ' + v.ram_go + ' Go de mémoire' : '')");
   });
@@ -314,10 +317,10 @@ describe("le contrôle d'une vidéo a un plafond qui ne saute jamais (2.92)", ()
   const code = S5.slice(S5.indexOf("/** 3.25 : la voix de la vidéo a été fabriquée"), i).replace(/export /g, "") + S5.slice(i, S5.indexOf("\n}\n", i) + 3);   // 3.25 : avec ses aides (voix gratuite ou non)
   const lancer = async (relecture: any, ctx: any, tours = 6, controle: any = undefined) => {
     const etat: any = { videos: { v1: { id: "v1", controle } }, demandes: [] }, journaux: string[] = [], consignes: any[] = [];
+    const chef: any = { postes: new Map(), connecte: true };
     const f = new Function("modifier", "journal", "outil", "json", "path", "fs", "RACINE", "claudeTache", "consigneRelecture", "noterConso", "chef", "noterDuree", "PYN", "nouvelId", "dossier", "TOURS_MAX", "PASSAGES_MAX",
       code + "; return controler;")(
       (_c: string, fn: any) => fn(etat), (...a: any[]) => journaux.push(a.join(" ")), async () => ({ code: 0, err: "" }),
-    const chef: any = { postes: new Map(), connecte: true };
       (f: string) => (f.endsWith("verification.json") ? { problemes: [], planches: [] } : relecture),
       { join: (...a: string[]) => a.join("/") }, { unlinkSync: () => {}, existsSync: () => false }, "/r", async () => ctx, (...x: any[]) => { consignes.push(x); return ""; }, () => {}, chef, () => {}, "python", () => "id", () => "/d", 2, 5);
     const statuts: string[] = [];
@@ -333,9 +336,6 @@ describe("le contrôle d'une vidéo a un plafond qui ne saute jamais (2.92)", ()
     expect(k.resume).toContain("J’ai contrôlé cette vidéo 5 fois sans arriver au bout");
     expect(journaux.filter((j) => j.includes("plafond atteint")).length).toBe(2);
   });
-  it("un contrôle réussi remet le compte à zéro", async () => {
-    const { statuts, k } = await lancer({ problemes: [], resume: "ok", ok: true }, {}, 3);
-    expect(statuts).toEqual(["ok", "ok", "ok"]);
   it("3.29 : un compte Claude déconnecté n'est pas un contrôle raté ; au troisième refus Clap attend qu'il soit relié, et reprend tout seul", async () => {
     const { statuts, k, journaux, chef } = await lancer(null, { deconnecte: true }, 7);
     expect(statuts).toEqual(Array(7).fill("a_refaire"));   // jamais « À revoir », jamais « Clique Recontrôler »
@@ -346,6 +346,9 @@ describe("le contrôle d'une vidéo a un plafond qui ne saute jamais (2.92)", ()
     expect(chef.relier).toBe(true);
     expect(journaux.filter((j) => j.includes("j’attends qu’il soit relié")).length).toBe(2);
   });
+  it("un contrôle réussi remet le compte à zéro", async () => {
+    const { statuts, k } = await lancer({ problemes: [], resume: "ok", ok: true }, {}, 3);
+    expect(statuts).toEqual(["ok", "ok", "ok"]);
     expect(k.passages).toBe(0);
   });
   it("« Recontrôler » repart de zéro (le compte disparaît)", () => {

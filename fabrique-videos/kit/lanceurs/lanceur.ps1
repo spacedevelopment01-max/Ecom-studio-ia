@@ -6,7 +6,8 @@
 # Une autre version de Clap tourne encore (installée par-dessus, ou mise à jour) : elle est arrêtée, puis la bonne démarre.
 # Clap tourne déjà : sa fenêtre se rouvre seulement (jamais un deuxième serveur). Une installation d'avant 2.32 (tout à la
 # racine du dossier) est d'abord rangée dans le dossier caché « .clap » (lanceurs\migrer.ps1), sans rien perdre.
-param([switch]$Cache, [switch]$Fond, [switch]$SansFenetre)
+#   -PortPris : (3.29) relancé en fenêtre visible par lui-même, pour dire que Clap est ouvert mais ne répond pas.
+param([switch]$Cache, [switch]$Fond, [switch]$SansFenetre, [switch]$PortPris)
 if ($SansFenetre) { $Cache = $true }
 $ErrorActionPreference = "Stop"
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
@@ -68,6 +69,14 @@ if (Test-Path (Join-Path $CLIENT "app\serveur.mjs")) {
 #    installation ou une mise à jour : elle servirait la nouvelle page avec son ancien code, et la page resterait bloquée),
 #    on l'arrête, et la bonne démarre ci-dessous.
 $lancee = VersionLancee
+# 3.29 : le port est pris mais Clap n'a pas répondu en 3 secondes : il est peut-être seulement occupé (un montage, une voix).
+# On lui laisse 40 secondes avant de conclure. Avant, l'icône ne faisait alors rien du tout, sans un mot, ou « Lancer Clap »
+# annonçait « un autre programme utilise le port » alors que c'était Clap lui-même.
+if ($lancee -eq $null -and -not $PortPris -and (PortOccupe)) {
+  if (-not $Cache -and -not $Fond) { Write-Host "Clap met un peu de temps à répondre…" }
+  $limite = (Get-Date).AddSeconds(40)
+  while ($lancee -eq $null -and (Get-Date) -lt $limite -and (PortOccupe)) { Start-Sleep -Seconds 2; $lancee = VersionLancee }
+}
 if ($lancee -ne $null) {
   $attendue = ""; try { $attendue = (Get-Content -LiteralPath (Join-Path $CLAP "VERSION") -Raw).Trim() } catch {}
   if ($attendue -eq "" -or $lancee -eq $attendue) {
@@ -89,9 +98,23 @@ if (-not $pret) {
   exit $LASTEXITCODE
 }
 if (PortOccupe) {
-  if ($Cache -or $Fond) { exit 0 }
-  Write-Host "Un autre programme utilise déjà le port $PORT : Clap ne peut pas démarrer. Redémarre l'ordinateur, puis rouvre Clap." -ForegroundColor Red
-  Fin 1
+  # au démarrage de l'ordinateur, on ne demande jamais rien ; la fenêtre de Clap (Clap.exe) affiche elle-même son message
+  if ($Fond -or $SansFenetre) { exit 0 }
+  # 3.29 : lancé sans fenêtre (une icône) : une fenêtre visible prend le relais pour le dire (avant : rien, sans un mot)
+  if ($Cache) { Visible @("-PortPris") }
+  $clapLa = $false
+  try { $clapLa = [bool](Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -like "*serveur.mjs*--chef*" } | Select-Object -First 1) } catch {}
+  if ($clapLa) {
+    # c'est Clap lui-même qui tient le port : on le dit, et c'est l'utilisateur qui décide de le fermer ou de le laisser finir
+    Write-Host "Clap est déjà ouvert, mais il ne répond pas : il est peut-être en plein travail (un montage, une voix)." -ForegroundColor Yellow
+    $r = Read-Host "Pour le laisser finir, appuie sur Entrée. Pour le fermer et le rouvrir (son travail en cours reprendra), tape O puis Entrée"
+    if ($r -notmatch '^\s*(o|oui)\s*$') { exit 0 }
+    ArreterClap
+    if (PortOccupe) { Write-Host "Je n'ai pas pu fermer Clap. Redémarre l'ordinateur, puis rouvre Clap." -ForegroundColor Red; Fin 1 }
+  } else {
+    Write-Host "Un autre programme utilise déjà le port $PORT : Clap ne peut pas démarrer. Redémarre l'ordinateur, puis rouvre Clap." -ForegroundColor Red
+    Fin 1
+  }
 }
 
 # 5. démarrer Clap en arrière-plan, sans fenêtre noire ; il ouvre lui-même sa fenêtre d'application
@@ -100,6 +123,42 @@ $env:HF_HOME = "$S\modeles"; $env:HF_HUB_DISABLE_SYMLINKS_WARNING = "1"; $env:HF
 if (Test-Path "$S\git\bin\bash.exe") { $env:CLAUDE_CODE_GIT_BASH_PATH = "$S\git\bin\bash.exe" }
 # Claude travaille avec le forfait Claude de l'utilisateur, jamais avec une clé d'API facturée à l'usage
 foreach ($v in "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX") { Remove-Item "Env:$v" -ErrorAction SilentlyContinue }
+# 3.29 : un antivirus qui inspecte les connexions (Avast, AVG, Kaspersky, ESET, Bitdefender…) ou le réseau d'une entreprise
+# signe les sites avec son propre certificat, que seul Windows connaît : Node (la licence, les mises à jour, l'outil qui relie
+# Clap à ton compte Claude) a sa liste à lui et refusait alors toute connexion. À chaque démarrage de Clap, les certificats de
+# confiance de Windows sont recopiés dans un fichier que Node lit EN PLUS de sa liste (NODE_EXTRA_CA_CERTS, connu de toutes les
+# versions de Node) : rien n'est retiré. Si la copie échoue, le fichier d'avant sert ; sans fichier, tout marche comme avant.
+# Un réglage NODE_EXTRA_CA_CERTS déjà fait sur l'ordinateur (par une entreprise) est respecté. (La même fonction est dans installer.ps1.)
+function ExporterRacines([string]$dest) {
+  $vus = @{}; $sb = New-Object System.Text.StringBuilder; $n = 0; $maintenant = Get-Date
+  foreach ($magasin in "Cert:\LocalMachine\Root", "Cert:\CurrentUser\Root") {
+    foreach ($c in @(Get-ChildItem -Path $magasin -ErrorAction SilentlyContinue)) {
+      try {
+        if (-not $c.RawData -or $vus.ContainsKey($c.Thumbprint) -or $c.NotAfter -lt $maintenant -or $c.NotBefore -gt $maintenant) { continue }
+        $vus[$c.Thumbprint] = $true
+        $b64 = ([Convert]::ToBase64String($c.RawData) -replace '(.{64})', "`$1`n").TrimEnd()
+        [void]$sb.Append("-----BEGIN CERTIFICATE-----`n").Append($b64).Append("`n-----END CERTIFICATE-----`n"); $n++
+      } catch {}
+    }
+  }
+  if ($n -lt 1) { return $false }
+  [IO.File]::WriteAllText("$dest.tmp", $sb.ToString(), (New-Object System.Text.ASCIIEncoding))
+  Move-Item -Force -LiteralPath "$dest.tmp" -Destination $dest
+  return $true
+}
+try { [void](ExporterRacines "$S\racines.pem") } catch {}
+try {
+  $dejaRegle = ($env:NODE_EXTRA_CA_CERTS -and (Test-Path -LiteralPath $env:NODE_EXTRA_CA_CERTS))
+  if (-not $dejaRegle -and (Test-Path -LiteralPath "$S\racines.pem") -and (Get-Item -LiteralPath "$S\racines.pem").Length -gt 0) { $env:NODE_EXTRA_CA_CERTS = "$S\racines.pem" }
+} catch {}
+# uv (qui installe la voix gratuite et répare Python) : avec les certificats de Windows seulement là où l'installation a vu
+# qu'il en avait besoin (elle l'a noté dans certificats-windows.txt) ; et 2 minutes de patience au lieu de 30 secondes pour
+# un téléchargement qui ne reçoit plus rien (connexions lentes)
+if (Test-Path -LiteralPath "$S\certificats-windows.txt") { $env:UV_SYSTEM_CERTS = "1" }
+if (-not $env:UV_HTTP_TIMEOUT) { $env:UV_HTTP_TIMEOUT = "120" }
+# 3.29 : le Node de Clap. Celui de l'ordinateur ne sert qu'en secours, comme avant : un Clap installé avant 3.29 sur un
+# ordinateur qui avait déjà Node n'a pas le sien, et doit continuer de s'ouvrir après une mise à jour (« Installer Clap »
+# lui donne désormais le sien).
 $node = Join-Path $S "node\node.exe"
 if (-not (Test-Path $node)) { $node = (Get-Command node -ErrorAction SilentlyContinue).Source }
 if (-not $node) { if ($Cache) { Visible @() }; & (Join-Path $CLAP "installer.ps1"); exit $LASTEXITCODE }

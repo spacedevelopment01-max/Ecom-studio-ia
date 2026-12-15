@@ -1,6 +1,8 @@
 CLAP · l'atelier de vidéos animées
 ==================================
 
+Il te faut un Mac sous macOS 13 (Ventura) ou plus récent.
+
 Installer (une seule fois, 5 à 15 minutes)
   1. Double-clique sur « Installer Clap ».
   2. C'est tout : Clap installe ce qu'il lui faut, se range dans ton dossier personnel (Clap), crée l'application Clap

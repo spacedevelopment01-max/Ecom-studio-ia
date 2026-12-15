@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { EventEmitter } from "node:events";
+import { execFileSync } from "node:child_process";
 
 const KIT = path.join(__dirname, "..", "fabrique-videos", "kit");
 const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
@@ -430,5 +431,65 @@ describe("Clap 3.29 : la voix gratuite sur une carte graphique récente (un clie
     expect(r).toContain("', impossible : ' + v.raison_impossible");
     expect(r).toContain("', essai trop lent'");
     expect(r).toMatch(/etat === 'erreur' \? [\s\S]{0,120}'Essai de la voix :'[\s\S]{0,80}voix-libre-essai\.log/);
+  });
+});
+
+describe("Clap 3.29 : le modèle de transcription pris sur la copie de secours ne repart plus de zéro", () => {
+  const py = (code: string) => JSON.parse(execFileSync("python3", ["-c", code], { cwd: path.join(KIT, "outils"), encoding: "utf8", env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } }).trim().split("\n").pop()!);
+  const base = (dir: string) => `
+import json, pathlib, transcription as t
+d = pathlib.Path(${JSON.stringify(dir)})
+t.dossier = lambda: d
+t.FICHIERS = {'config.json': 3, 'model.bin': 12}
+t.MORCEAUX = {'model.bin': 4}
+t.MIROIR = 'http://exemple.invalid/'
+t.ranger_reference = lambda: None
+t.complet = lambda: all((d / f).is_file() and (d / f).stat().st_size == n for f, n in t.FICHIERS.items())
+t.time.sleep = lambda s: None
+pris = []
+`;
+  it("une connexion coupée au 3e morceau : les deux premiers ne sont pas retéléchargés", () => {
+    const r = py(base(tmp("modele")) + `
+def faux(url, dest):
+    nom = url.rsplit('/', 1)[1]; pris.append(nom)
+    if nom == 'model.bin.3' and pris.count(nom) == 1: open(dest, 'wb').write(b'a'); raise OSError('coupure')
+    open(dest, 'wb').write(b'abc')
+t.telecharger = faux
+err = t.depuis_miroir()
+print(json.dumps({'err': err, 'pris': pris, 'taille': (d / 'model.bin').stat().st_size, 'restes': sorted(p.name for p in d.iterdir())}))`);
+    expect(r.err).toBe("");
+    expect(r.pris).toEqual(["config.json", "model.bin.1", "model.bin.2", "model.bin.3", "model.bin.3", "model.bin.4"]);
+    expect(r.taille).toBe(12);
+    expect(r.restes).toEqual(["config.json", "model.bin"]);   // ni morceau ni fichier en cours ne traîne
+  });
+  it("un morceau gardé qui n'était pas le bon : tous repartent, et le fichier n'est jamais accepté à la mauvaise taille", () => {
+    const r = py(base(tmp("modele")) + `
+(d).mkdir(parents=True, exist_ok=True); (d / 'model.bin.2').write_bytes(b'x')
+def faux(url, dest):
+    pris.append(url.rsplit('/', 1)[1]); open(dest, 'wb').write(b'abc')
+t.telecharger = faux
+err = t.depuis_miroir()
+print(json.dumps({'err': err, 'pris': pris, 'taille': (d / 'model.bin').stat().st_size}))`);
+    expect(r.err).toBe("");
+    expect(r.pris.filter((x: string) => x === "model.bin.2").length).toBe(1);   // repris au deuxième essai seulement
+    expect(r.pris.filter((x: string) => x === "model.bin.1").length).toBe(2);
+    expect(r.taille).toBe(12);
+  });
+  it("un fichier reçu plus court qu'annoncé par le serveur est refusé", () => {
+    const r = py(`
+import json, io, os, tempfile, transcription as t
+class R(io.BytesIO):
+    headers = {'Content-Length': '10'}
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+t.urllib.request.urlopen = lambda req, timeout=0: R(b'abc')
+f = os.path.join(tempfile.mkdtemp(), 'x')
+try: t.telecharger('http://exemple.invalid/x', f); mot = 'passe'
+except OSError as e: mot = str(e)
+R.headers = {'Content-Length': '3'}
+t.telecharger('http://exemple.invalid/x', f)
+print(json.dumps([mot, os.path.getsize(f)]))`);
+    expect(r[0]).toMatch(/3 octets reçus sur 10/);
+    expect(r[1]).toBe(3);
   });
 });

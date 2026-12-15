@@ -88,7 +88,10 @@ def paiement(compte=None):
         print("Travail arrêté par l'utilisateur : rien n'est payé."); sys.exit(5)
     try: yield
     finally: f.unlink(missing_ok=True)
+REFUS_NET = False   # 3.29 : vrai quand le dernier appel raté a été refusé par ElevenLabs lui-même (rien n'a été compté)
 def appel(chemin, corps=None):
+    global REFUS_NET
+    REFUS_NET = False
     req = urllib.request.Request(API + chemin, data=json.dumps(corps).encode() if corps is not None else None,
                                  method='POST' if corps is not None else 'GET', headers={'xi-api-key': cle(), 'Content-Type': 'application/json'})
     try: return urllib.request.urlopen(req, timeout=300).read()
@@ -101,6 +104,7 @@ def appel(chemin, corps=None):
         elif e.code == 402 or 'quota' in msg: print("Crédits ElevenLabs épuisés : l'utilisateur doit recharger son compte.")
         elif 'voice_limit' in msg or 'custom voices' in msg: print("Ta bibliothèque ElevenLabs est pleine : retire une voix que tu n'utilises plus sur elevenlabs.io (Voices), puis garde celle-ci.")
         else: print('ElevenLabs a refusé :', e.code, msg)
+        REFUS_NET = 400 <= e.code < 500
         print("Ne pas relancer tout seul : demander à l'utilisateur."); sys.exit(3)
     except (urllib.error.URLError, OSError) as e:
         # 2.94 : connexion coupée ou réponse trop lente. Pour un appel payant, ElevenLabs a peut-être déjà compté la voix
@@ -142,10 +146,15 @@ def plafond(dossier, prix):
               "Rien n'a été dépensé : demander à l'utilisateur."); sys.exit(4)
     print(f"Dans le plafond du pilote : {deja:.2f} € + {prix:.2f} € sur {float(p.get('plafond_mois', 0)):.2f} € ce mois-ci.")
 
-def garde_fous(dossier):
+def garde_fous(dossier, gratuite=False):
     """Avant de payer : rien n'est appelé si la vidéo ne pourra pas être montée, ou si sa voix est déjà payée."""
     dossier = pathlib.Path(dossier).resolve()
-    if dossier.parent.name == 'voix': return   # un extrait de voix de la mise en route : pas de montage derrière
+    if dossier.parent.name == 'voix':   # un extrait de voix de la mise en route : pas de montage derrière
+        # 3.29 : un extrait payant déjà reçu ne se repaie pas (la même demande relancée après une coupure le payait deux fois)
+        if not gratuite and (dossier / 'voix.mp3').exists() and (dossier / 'voix.mp3').stat().st_size > 1000:
+            print("Cet extrait est déjà payé (voix.mp3) : je ne le repaie pas. Rien n'a été dépensé. Sers-toi de cet extrait.")
+            sys.exit(6)
+        return
     if (dossier / 'voix.mp3').exists() and (dossier / 'voix.mp3').stat().st_size > 1000:
         print("Cette vidéo a déjà sa voix payée (voix.mp3) : je ne la repaie pas. Rien n'a été dépensé. Monte-la avec cette voix "
               "(outils/prepare.py puis outils/rendu.py). Pour une nouvelle voix accordée, range d'abord l'ancienne dans ancien-<date>/.")
@@ -161,6 +170,38 @@ def garde_fous(dossier):
               "puis recommence.")
         if r.get('erreur'): print('Détail :', str(r['erreur'])[-600:])
         sys.exit(5)
+
+def enregistrer(f, audio):
+    """3.29 : le son payé s'écrit à côté puis prend sa place d'un seul geste : un fichier à moitié écrit (disque plein, antivirus)
+    n'est jamais pris pour une voix déjà payée. S'il ne peut pas s'écrire dans le dossier, il est gardé ailleurs et dit."""
+    f = pathlib.Path(f); tmp = f.with_name(f.stem + '.partiel' + f.suffix)
+    try:
+        tmp.write_bytes(audio); systeme.remplacer(tmp, f)
+    except OSError as x:
+        try: tmp.unlink(missing_ok=True)
+        except OSError: pass
+        garde = None
+        try:
+            import tempfile
+            g = pathlib.Path(tempfile.gettempdir()) / f'clap-voix-payee-{f.parent.name}-{int(time.time())}{f.suffix}'
+            g.write_bytes(audio); garde = g
+        except OSError: pass
+        print("La voix est payée, mais je n'ai pas pu l'enregistrer dans son dossier (" + str(x)[:160] + ")."
+              + (f" Je l'ai gardée ici : {garde}. Elle se copie dans le dossier sous le nom {f.name}, au lieu de la repayer." if garde else '')
+              + " Ne pas relancer tout seul : demander à l'utilisateur.")
+        sys.exit(3)
+
+def assembler(dossier, liste):
+    """3.29 : les morceaux recollés à côté, puis mis en place d'un seul geste (un collage raté ne laisse jamais un voix.mp3
+    incomplet, qui passait pour une voix déjà payée) ; les morceaux restent tant que la voix n'est pas en place"""
+    tmp = dossier / 'voix.partiel.mp3'
+    try:
+        subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(liste), '-c', 'copy', str(tmp)], check=True)
+        systeme.remplacer(tmp, dossier / 'voix.mp3')
+    except BaseException:
+        try: tmp.unlink(missing_ok=True)
+        except OSError: pass
+        raise
 
 def noter(dossier, n, prix, quoi='voix'):
     """une dépense : d'un seul geste et sous verrou (trois voix en même temps ne s'effacent jamais l'une l'autre)"""
@@ -178,6 +219,41 @@ def noter(dossier, n, prix, quoi='voix'):
 DESSIN_MODELE = 'eleven_ttv_v3'  # le plus récent pour créer une voix (il n'existe pas de v4 pour la création)
 def _opt(args, nom, defaut=None):
     return args[args.index(nom) + 1] if nom in args and args.index(nom) + 1 < len(args) else defaut
+def demandes_liees(compte, demande):
+    """la demande en cours et celles qu'elle reprend (« Reprendre » envoie la même demande avec `reprise_de`)"""
+    if not demande: return []
+    try: D = {x.get('id'): x for x in json.loads(systeme.lire_texte(pathlib.Path(compte) / 'etat.json')).get('demandes') or []}
+    except Exception: D = {}
+    L = [demande]
+    while (D.get(L[-1]) or {}).get('reprise_de') and D[L[-1]]['reprise_de'] not in L and len(L) < 20: L.append(D[L[-1]]['reprise_de'])
+    return L
+def journal_dessins(compte, demande=None, valeur=None):
+    """ce que chaque demande de voix sur mesure a déjà fait (voix-sur-mesure.json du compte) : `appel` (ElevenLabs appelé, réponse
+    pas encore rangée) puis `faite` (avec son lot). Sans demande : le lit. Avec : écrit sa ligne (None la retire)."""
+    f = pathlib.Path(compte) / 'voix-sur-mesure.json'
+    with systeme.verrou(f):
+        try: j = json.loads(systeme.lire_texte(f)) if f.exists() else {}
+        except Exception: j = {}
+        if not isinstance(j, dict): j = {}
+        if demande:
+            if valeur is None: j.pop(demande, None)
+            else: j[demande] = valeur
+            systeme.ecrire_json(f, j, indent=1)
+    return j
+def lot_deja_paye(compte, demandes):
+    """les voix sur mesure déjà payées pour l'une de ces demandes : leur liste (comme dessiner la rend), ou None"""
+    if not demandes: return None
+    compte = pathlib.Path(compte); L = []
+    for d in sorted((compte / 'voix').glob('d-*-*')):
+        try: x = json.loads(systeme.lire_texte(d / 'dessin.json'))
+        except Exception: continue
+        if x.get('demande') in demandes and (d / 'extrait.mp3').exists():
+            L.append({'id': d.name, 'nom': x.get('nom') or f"Voix sur mesure {d.name.rsplit('-', 1)[-1]}", 'description': str(x.get('description') or '')[:200],
+                      'extrait': (d / 'extrait.mp3').relative_to(compte).as_posix()})
+    if L: return L
+    # payées, puis rangées ailleurs depuis (le client en a gardé une : les trois dossiers sont partis) : toujours pas repayées
+    j = journal_dessins(compte)
+    return [] if any((j.get(x) or {}).get('etat') == 'faite' for x in demandes) else None
 def dessiner(args):
     import base64
     compte = RACINE / 'donnees' / 'comptes' / (args[1] if len(args) > 1 else '')
@@ -191,15 +267,36 @@ def dessiner(args):
     if '--oui' not in args: print("Rien n'a été dépensé. Relancer avec --oui après l'accord écrit de l'utilisateur.", file=sys.stderr); return
     if accorde is not None and prix > float(accorde) + 0.01:
         print(f"Le prix ({prix:.2f} €) dépasse celui accordé ({float(accorde):.2f} €) : rien n'est dépensé. Raccourcis la phrase d'essai.", file=sys.stderr); sys.exit(4)
+    # 3.29 : la même demande relancée (travail repris après une coupure, une limite, une mise à jour) retrouve les voix déjà
+    # payées et les rend sans rien appeler ; et si un premier appel est resté sans réponse, elle ne paie pas une deuxième fois
+    demande = os.environ.get('CLAP_DEMANDE', ''); demandes = demandes_liees(compte, demande)
+    deja = lot_deja_paye(compte, demandes)
+    if deja == []:
+        print("Les voix sur mesure de cette demande ont déjà été créées et payées, puis rangées (le client en a gardé une) : rien à refaire. Rien n'a été dépensé.")
+        sys.exit(6)
+    if deja is not None:
+        print("Ces voix sur mesure sont déjà créées et payées pour cette demande : je ne les repaie pas. Rien n'a été dépensé.", file=sys.stderr)
+        print(json.dumps(deja, ensure_ascii=False, indent=1)); return
     with paiement(compte):
-        rep = json.loads(appel('/text-to-voice/design', {'voice_description': desc, 'text': texte, 'model_id': DESSIN_MODELE}))
+        j = journal_dessins(compte)
+        if any((j.get(x) or {}).get('etat') == 'appel' for x in demandes):
+            print("Un premier essai de création de ces voix est resté sans réponse : ElevenLabs l'a peut-être déjà compté. Je ne paie pas "
+                  "une deuxième fois. Rien de plus n'a été dépensé : demander à l'utilisateur (le bouton « Créer 3 voix sur mesure » vaut un nouvel accord).")
+            sys.exit(3)
+        if demande: journal_dessins(compte, demande, {'etat': 'appel', 'le': time.strftime('%Y-%m-%dT%H:%M:%S')})
+        try: rep = json.loads(appel('/text-to-voice/design', {'voice_description': desc, 'text': texte, 'model_id': DESSIN_MODELE}))
+        except SystemExit:
+            if REFUS_NET and demande: journal_dessins(compte, demande, None)   # refusé par ElevenLabs : rien n'a été compté
+            raise
         noter(compte / 'voix' / 'sur-mesure', len(texte), prix, 'voix sur mesure')
         lot = time.strftime('%Y%m%d%H%M%S'); L = []
         for i, p in enumerate(rep.get('previews') or [], 1):
             d = compte / 'voix' / f'd-{lot}-{i}'; d.mkdir(parents=True, exist_ok=True)
             (d / 'extrait.mp3').write_bytes(base64.b64decode(p['audio_base_64']))
-            systeme.ecrire_json(d / 'dessin.json', {'generated_voice_id': p['generated_voice_id'], 'description': desc, 'texte': texte, 'lot': lot})
+            systeme.ecrire_json(d / 'dessin.json', {'generated_voice_id': p['generated_voice_id'], 'description': desc, 'texte': texte, 'lot': lot,
+                                                    'demande': demande, 'nom': f'Voix sur mesure {i}'})
             L.append({'id': d.name, 'nom': f'Voix sur mesure {i}', 'description': desc[:200], 'extrait': (d / 'extrait.mp3').relative_to(compte).as_posix()})
+        if demande: journal_dessins(compte, demande, {'etat': 'faite', 'lot': lot, 'voix': L, 'le': time.strftime('%Y-%m-%dT%H:%M:%S')})
     print(json.dumps(L, ensure_ascii=False, indent=1))
 def garder(args):
     compte = RACINE / 'donnees' / 'comptes' / (args[1] if len(args) > 1 else '')
@@ -260,9 +357,9 @@ def voix_gratuite(dossier, voix, args):
     if '--oui' not in args: print("Rien à payer. Relancer avec --oui pour la fabriquer."); return
     if voix_libre.langue_de(dossier) in voix_libre.SECOURS: pass   # la voix de secours : voix_libre.fabriquer vérifie qu'elle est installée
     elif not voix_libre.prete():
-        print("La voix gratuite n'est pas installée sur cet ordinateur : Coulisses › La voix › « Installer la voix gratuite ». "
+        print("La voix gratuite n'est pas installée sur cet ordinateur : Coulisses › Tes vidéos › La voix › « Installer la voix gratuite ». "
               "Rien n'a été fabriqué."); sys.exit(7)
-    garde_fous(dossier)
+    garde_fous(dossier, gratuite=True)
     voix_libre.fabriquer(dossier, voix)
 
 # ——— 3.21 : les voix de la bibliothèque publique d'ElevenLabs, à écouter et à choisir pour une vidéo (« je veux les voix
@@ -444,10 +541,13 @@ def main():
             f = dossier / f'morceau_{k // 7}_{h}.mp3'; morceaux.append(f)
             if f.exists() and f.stat().st_size > 1000: print('Morceau', k // 7, 'déjà reçu'); continue
             nk = sum(len(x['texte']) for x in L[k:k + 7])
-            with paiement(compte_de(dossier)): f.write_bytes(appel('/text-to-dialogue', corps)); noter(dossier, nk, nk / 1000 * tarif, 'dialogue')
+            with paiement(compte_de(dossier)):
+                audio = appel('/text-to-dialogue', corps)
+                try: enregistrer(f, audio)
+                finally: noter(dossier, nk, nk / 1000 * tarif, 'dialogue')   # 3.29 : payé, donc noté, même si l'écriture échoue
             print('Morceau', k // 7, 'reçu')
         liste = dossier / 'morceaux.txt'; liste.write_text(''.join(f"file '{m.name}'\n" for m in morceaux), encoding='utf-8')
-        subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(liste), '-c', 'copy', str(dossier / 'voix.mp3')], check=True)
+        assembler(dossier, liste)
         for m in [*morceaux, liste]: m.unlink(missing_ok=True)   # la voix est assemblée : les morceaux ne servent plus
         print('Voix enregistrée :', dossier / 'voix.mp3'); return
     texte = (dossier / 'texte_joue.txt').read_text(encoding='utf-8'); n = len(texte); prix = n / 1000 * tarif
@@ -460,7 +560,8 @@ def main():
         with paiement(compte_de(dossier)):
             audio = appel(f'/text-to-speech/{voix}', {'text': texte, 'model_id': modele, 'language_code': r.get('langue', 'fr'),
                                                         'voice_settings': {'stability': 0.0, 'similarity_boost': 0.8}})
-            (dossier / 'voix.mp3').write_bytes(audio); noter(dossier, n, prix)
+            try: enregistrer(dossier / 'voix.mp3', audio)
+            finally: noter(dossier, n, prix)   # 3.29 : payé, donc noté, même si l'écriture échoue
         print('Voix enregistrée :', dossier / 'voix.mp3'); return
     # 2.97 : un long texte (4 ou 5 minutes) part en morceaux ; comme pour les dialogues, un morceau déjà reçu (et payé) n'est jamais
     # repayé, et son nom porte l'empreinte de ce qui est demandé
@@ -472,10 +573,13 @@ def main():
         h = hashlib.sha256(json.dumps([voix, corps], sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()[:10]
         f = dossier / f'morceau_{k}_{h}.mp3'; morceaux.append(f)
         if f.exists() and f.stat().st_size > 1000: print('Morceau', k + 1, 'sur', len(M), 'déjà reçu'); continue
-        with paiement(compte_de(dossier)): f.write_bytes(appel(f'/text-to-speech/{voix}', corps)); noter(dossier, len(m), len(m) / 1000 * tarif)
+        with paiement(compte_de(dossier)):
+            audio = appel(f'/text-to-speech/{voix}', corps)
+            try: enregistrer(f, audio)
+            finally: noter(dossier, len(m), len(m) / 1000 * tarif)
         print('Morceau', k + 1, 'sur', len(M), 'reçu')
     liste = dossier / 'morceaux.txt'; liste.write_text(''.join(f"file '{m.name}'\n" for m in morceaux), encoding='utf-8')
-    subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(liste), '-c', 'copy', str(dossier / 'voix.mp3')], check=True)
+    assembler(dossier, liste)
     for m in [*morceaux, liste]: m.unlink(missing_ok=True)
     print('Voix enregistrée :', dossier / 'voix.mp3')
 

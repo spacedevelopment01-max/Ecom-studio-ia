@@ -16,10 +16,10 @@ const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
 const V = lire("outils/voix_libre.py"), S = lire("app/serveur.mjs"), P = lire("app/page.html"), C = lire("CLAUDE.md");
 
 /** un faux nvidia-smi qui répond comme le pilote d'une carte donnée (ou refuse « compute_cap », comme un ancien pilote) */
-function fauxPilote(ligne: string, ancien = false) {
+function fauxPilote(ligne: string, ancien = false, pilote = "") {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-carte-"));
   fs.writeFileSync(path.join(d, "nvidia-smi"), `#!/bin/sh
-case "$1" in *compute_cap*) ${ancien ? 'echo \'Field "compute_cap" is not a valid field to query.\'; exit 2' : `echo "${ligne}"`};; *) echo "${ligne.split(",").slice(0, 2).join(",")}";; esac
+case "$1" in *compute_cap*) ${ancien ? 'echo \'Field "compute_cap" is not a valid field to query.\'; exit 2' : `echo "${ligne}"`};;${pilote ? ` *driver_version*) echo "${pilote}";;` : ""} *) echo "${ligne.split(",").slice(0, 2).join(",")}";; esac
 `, { mode: 0o755 });
   return d;
 }
@@ -51,25 +51,39 @@ describe("la voix gratuite sur une carte graphique récente", () => {
     expect(m.appareil).toBe("carte");
     expect(m.index).toBe("cu126");
   });
-  it("une carte essayée qui ne calcule pas passe sur le processeur, pour toujours (la même carte seulement)", () => {
-    const bin = fauxPilote("NVIDIA GeForce RTX 5080, 16303, 12.0");
-    const m = materiel(bin, { carte_refusee: { nom: "NVIDIA GeForce RTX 5080", raison: "no kernel image" } });
+  it("une carte essayée qui ne calcule pas passe sur le processeur, pour toujours (la même carte, le même pilote)", () => {
+    const bin = fauxPilote("NVIDIA GeForce RTX 5080, 16303, 12.0", false, "572.16");
+    const refus = { nom: "NVIDIA GeForce RTX 5080", raison: "no kernel image", pilote: "572.16", regle: 2 };
+    const m = materiel(bin, { carte_refusee: refus });
     expect(m.appareil).toBe("processeur");
     expect(m.version).toBe("petite");
     expect(m.estimation).toContain("ta carte graphique ne sait pas calculer la voix");
+    // un pilote qui ne dit pas sa version (ou un refus noté sans pilote) : la carte reste refusée
+    expect(materiel(fauxPilote("NVIDIA GeForce RTX 5080, 16303, 12.0"), { carte_refusee: refus }).appareil).toBe("processeur");
+    expect(materiel(bin, { carte_refusee: { ...refus, pilote: null } }).appareil).toBe("processeur");
     // une autre carte (changée depuis) est de nouveau essayée
-    expect(materiel(bin, { carte_refusee: { nom: "NVIDIA GeForce RTX 3060" } }).appareil).toBe("carte");
+    expect(materiel(bin, { carte_refusee: { ...refus, nom: "NVIDIA GeForce RTX 3060" } }).appareil).toBe("carte");
+    // 3.29, suite : le pilote NVIDIA a été mis à jour depuis le refus : la carte est de nouveau essayée
+    expect(materiel(bin, { carte_refusee: { ...refus, pilote: "566.03" } }).appareil).toBe("carte");
+    // et un refus noté par la première correction (sans la marque `regle`) est oublié : il venait du moteur de calcul mal installé
+    // (torchaudio resté sur l'autre CUDA), pas de la carte ; le garder laissait la RTX 50 du client sur le processeur pour toujours
+    expect(materiel(bin, { carte_refusee: { nom: "NVIDIA GeForce RTX 5080", raison: "Detected that PyTorch and TorchAudio were compiled with different CUDA versions" } }).appareil).toBe("carte");
   });
   it("l'installation fait un vrai calcul sur la carte AVANT de télécharger la voix, essaie CUDA 12.8, puis passe au processeur", () => {
     const inst = V.slice(V.indexOf("def installer():"), V.indexOf("def installer_secours():"));
     const i = (t: string) => { const k = inst.indexOf(t); expect(k, t).toBeGreaterThan(-1); return k; };
     expect(i("ix = index_carte(M['carte'])")).toBeLessThan(i("err = tester_carte()"));
-    expect(i("err = tester_carte()")).toBeLessThan(i("_pip(TORCH_CU128 + ['--index-url', PYTORCH_WHL + 'cu128']"));
+    // (3.29, suite : l'autre moteur seulement si la carte est trop récente pour le premier, et toujours la paire exacte)
+    expect(i("err = tester_carte()")).toBeLessThan(i("_moteur('cu128', 'J’installe le moteur de calcul de ta carte graphique', 6, 9)"));
+    expect(V).toContain("_pip(TORCH[branche] + ['--index-url', PYTORCH_WHL + branche]");
     expect(i("if err: M = passer_au_processeur(err)")).toBeLessThan(i("_telecharger(M['modeles']['copie'], 20, 90)"));
     // une carte qui passe le petit calcul mais pas la voix (mémoire de la carte pleine) : le processeur, avec sa voix à lui
     expect(inst).toMatch(/except Exception as x:\n\s+# une carte qui passe le petit calcul[\s\S]*?M = passer_au_processeur[\s\S]*?_telecharger\(M\['modeles'\]\['copie'\], 20, 90\)[\s\S]*?v = essai\(\)/);
-    // CUDA 12.8 est épinglé : sinon le moteur déjà installé (CUDA 12.6, plus récent) « suffirait » et ne serait pas remplacé
-    expect(V).toContain("TORCH_CU128 = ['torch==2.11.0', 'torchaudio==2.11.0']");
+    // CUDA 12.8 est épinglé : sinon le moteur déjà installé (CUDA 12.6, plus récent) « suffirait » et ne serait pas remplacé ; 3.29,
+    // suite : épinglé avec sa fabrication (« +cu128 »), sinon l'outil du son déjà installé en CUDA 12.6 « suffisait » lui aussi
+    expect(V).toContain("'cu128': ['torch==2.11.0+cu128', 'torchaudio==2.11.0+cu128']");
+    expect(V).toContain("TORCH_CU128 = TORCH['cu128']");
+    expect(V).toMatch(/def tester_carte\(\):[\s\S]*?import torchaudio, torchaudio\.compliance\.kaldi[\s\S]*?CARTE OK/);
     expect(V).toMatch(/def tester_carte\(\):[\s\S]*?device="cuda"[\s\S]*?x @ x/);
     // la voix des autres langues (CUDA 12.4) ne prend jamais la carte de dernière génération
     expect(V).toContain("('cu124' if M['appareil'] == 'carte' and index_carte(M['carte']) == 'cu126' else 'cpu')");

@@ -9,5 +9,7 @@ for f in "$HOME/Library/Application Support/Clap/emplacement.txt" "${XDG_CONFIG_
 done
 [ -f "$HOME/Clap/.clap/lanceurs/lanceur.sh" ] && exec bash "$HOME/Clap/.clap/lanceurs/lanceur.sh"
 [ -f "$ICI/Installer Clap.command" ] && exec bash "$ICI/Installer Clap.command"
-echo "Clap n'est pas encore installé : double-clique d'abord sur « Installer Clap »."
+# 3.29 : ce message ne s'affiche que si « Installer Clap » n'est plus à côté : il ne demande donc plus de double-cliquer dessus.
+echo "Je ne trouve pas Clap sur cet ordinateur."
+echo "Si tu as encore le fichier « Installer Clap », double-clique dessus ; sinon, télécharge Clap de nouveau."
 read -r -p "Appuie sur Entrée pour fermer. " _

@@ -46,6 +46,9 @@ RACINE = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / 'outils'))
 import systeme
 
+# 3.29 : les téléchargements de la voix ont les mêmes réglages que celui de la transcription (pas de « xet », délais longs)
+for _k, _v in systeme.ENV_RESEAU.items(): os.environ.setdefault(_k, _v)
+
 D = RACINE / 'donnees'
 FICHIER = D / 'voix-libre.json'
 WIN = sys.platform.startswith('win')
@@ -165,12 +168,28 @@ def memoire_vive_go():
     return None
 
 
-def carte_nvidia():
-    """la carte NVIDIA la plus forte : {nom, memoire_go, calcul (sa génération : 8.6, 12.0…, ou None)}, ou None"""
+def _nvidia_smi():
     exe = shutil.which('nvidia-smi')
     if not exe and WIN:
         for p in (r'C:\Windows\System32\nvidia-smi.exe', r'C:\Program Files\NVIDIA Corporation\NVSMI\nvidia-smi.exe'):
             if os.path.exists(p): exe = p; break
+    return exe
+
+
+def pilote_nvidia():
+    """la version du pilote NVIDIA (« 572.16 »), ou None"""
+    exe = _nvidia_smi()
+    if not exe: return None
+    try:
+        o = subprocess.run([exe, '--query-gpu=driver_version', '--format=csv,noheader'], capture_output=True, text=True, timeout=15).stdout
+        v = (o.strip().splitlines() or [''])[0].strip()
+        return v if re.fullmatch(r'[\d.]{3,20}', v) else None
+    except Exception: return None
+
+
+def carte_nvidia():
+    """la carte NVIDIA la plus forte : {nom, memoire_go, calcul (sa génération : 8.6, 12.0…, ou None)}, ou None"""
+    exe = _nvidia_smi()
     if not exe: return None
     # 3.29 : la génération de la carte (« compute_cap ») choisit le moteur de calcul qui la connaît ; un ancien pilote ne sait pas
     # la donner : on redemande sans elle
@@ -193,9 +212,23 @@ def carte_nvidia():
 # available for execution on the device ») : le moteur de calcul pour carte graphique (CUDA 12.6) ne connaît pas les cartes
 # de dernière génération (RTX 50, génération 12) ; il leur faut celui fait avec CUDA 12.8. Et une carte que même celui-là ne sait
 # pas faire calculer (trop ancienne, pilote trop vieux) ne bloque plus rien : la voix passe sur le processeur.
-TORCH_CU128 = ['torch==2.11.0', 'torchaudio==2.11.0']   # la dernière version faite avec CUDA 12.8 (pilote NVIDIA 570 ou plus récent)
+# 3.29, suite (la première correction ne suffisait pas : « torch==2.11.0 » laissait en place un torchaudio fait avec l'autre CUDA,
+# qui refuse de démarrer, « PyTorch and TorchAudio were compiled with different CUDA versions », et plus aucune commande ne le
+# changeait) : torch et torchaudio s'installent toujours ensemble, dans la fabrication exacte (« +cu128 », « +cu126 », « +cpu ») :
+# une installation mélangée se répare donc toute seule au prochain essai. Paires vérifiées le 15 décembre 2026 sur les dépôts de
+# PyTorch (Windows et Linux, Python 3.12) : 2.11.0 est la dernière version faite avec CUDA 12.8 (pilote NVIDIA 570 ou plus récent),
+# et son torchaudio 2.11.0 existe aussi en CUDA 12.6 ; torchaudio 2.11.1 (processeur) déclare « torch>=2.11 ».
+TORCH = {'cu128': ['torch==2.11.0+cu128', 'torchaudio==2.11.0+cu128'],
+         'cu126': ['torch==2.11.0+cu126', 'torchaudio==2.11.0+cu126'],
+         'cpu': ['torch==2.15.0+cpu', 'torchaudio==2.11.1+cpu']}
+TORCH_CU128 = TORCH['cu128']
+# ce que le moteur de calcul occupe une fois installé, en Go (lu dans les fichiers de PyTorch), et ce qu'il faut télécharger
+TORCH_GO = {'cu128': (4.1, 2.8), 'cu126': (3.9, 2.6), 'cpu': (0.5, 0.2)}
 PYTORCH_WHL = 'https://download.pytorch.org/whl/'
 ERREUR_CARTE = re.compile(r'CUDA|cuDNN|CUBLAS|no kernel image|NVIDIA|nvrtc|device-side|out of memory', re.I)
+# la carte est plus récente que le moteur de calcul essayé : seul cas où l'autre moteur (CUDA 12.8) peut la faire calculer
+CARTE_TROP_RECENTE = re.compile(r'no kernel image|not compatible with the current PyTorch|sm_\d\d', re.I)
+REGLE_CARTE = 2   # la marque d'un refus noté depuis cette correction (voir carte_refusee)
 
 
 def index_carte(c):
@@ -203,32 +236,68 @@ def index_carte(c):
     return 'cu128' if c and (c.get('calcul') or 0) >= 10 else 'cu126'
 
 
+def autre_moteur_utile(c, err):
+    """après un essai raté avec CUDA 12.6 : l'autre moteur (2,8 Go de plus à télécharger) ne vaut le coup que si la carte est trop
+    récente pour le premier, ou si sa génération est inconnue ; jamais quand le pilote ne répond pas du tout (« CUDA indisponible » :
+    l'autre moteur demande un pilote encore plus récent)"""
+    err = str(err or '')
+    if CARTE_TROP_RECENTE.search(err): return True
+    return (c or {}).get('calcul') is None and 'CUDA indisponible' not in err
+
+
+def _python_neuf(code, limite=600):
+    """lance un petit programme dans un Python neuf (ce qui vient d'être installé ne se voit que là) : (code de sortie, sortie,
+    erreur) ; le code de sortie est None si le programme n'a pas répondu à temps"""
+    try: r = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=limite)
+    except subprocess.TimeoutExpired: return None, '', 'pas de réponse à temps'
+    except Exception as x: return -1, '', str(x)
+    return r.returncode, r.stdout or '', r.stderr or ''
+
+
 def tester_carte():
     """un vrai calcul sur la carte graphique, dans un Python neuf (le moteur de calcul vient d'être installé), dans la précision
-    que la voix y prendra : None si elle marche, sinon l'erreur"""
+    que la voix y prendra : None si elle marche, sinon l'erreur. 3.29, suite : l'outil du son (torchaudio) doit démarrer lui
+    aussi, c'est lui que la voix charge en premier."""
     code = ('import torch\n'
             'assert torch.cuda.is_available(), "CUDA indisponible"\n'
             't = torch.bfloat16 if torch.cuda.get_device_capability(0)[0] >= 8 else torch.float16\n'
             'x = torch.ones(64, 64, device="cuda", dtype=t)\n'
             'assert float((x @ x).float().sum().item()) == 64.0 ** 3\n'
+            'import torchaudio, torchaudio.compliance.kaldi\n'
             'print("CARTE OK", torch.version.cuda)')
-    try: r = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=600)
-    except Exception as x: return f'la carte graphique ne répond pas ({x})'
-    if r.returncode == 0 and 'CARTE OK' in r.stdout: return None
-    return ((r.stderr or r.stdout or '').strip().splitlines() or ['la carte graphique ne répond pas'])[-1][-400:]
+    k, sortie, erreur = _python_neuf(code)
+    if k == 0 and 'CARTE OK' in sortie: return None
+    if k is None or k == -1: return f'la carte graphique ne répond pas ({erreur})'
+    return ((erreur or sortie).strip().splitlines() or ['la carte graphique ne répond pas'])[-1][-400:]
+
+
+def tester_moteur():
+    """le moteur de calcul du processeur démarre-t-il, avec l'outil du son ? None si oui (ou si l'ordinateur est trop lent pour
+    répondre : l'essai de la fin le dira), sinon l'erreur"""
+    k, sortie, erreur = _python_neuf('import torch, torchaudio, torchaudio.compliance.kaldi\nprint("MOTEUR OK", torch.__version__, torchaudio.__version__)')
+    if k is None or (k == 0 and 'MOTEUR OK' in sortie): return None
+    return ' | '.join((erreur or sortie).strip().splitlines()[-3:])[-500:] or f'arrêt (code {k})'
 
 
 def carte_refusee(c=None):
-    """la carte de cet ordinateur a été essayée et ne calcule pas la voix : elle ne sera plus proposée (même carte seulement)"""
+    """la carte de cet ordinateur a été essayée et ne calcule pas la voix : elle n'est plus proposée (même carte, même pilote).
+    3.29, suite : un refus noté par la première correction (sans la marque `regle`) est oublié, il venait d'un moteur de calcul
+    mal installé et pas de la carte ; et un refus tombe quand le pilote NVIDIA a changé depuis (le client l'a mis à jour) : la
+    prochaine installation réessaie la carte."""
     r = lire_etat().get('carte_refusee')
     c = c if c is not None else carte_nvidia()
-    return bool(r and c and r.get('nom') == c.get('nom'))
+    if not (r and c and r.get('nom') == c.get('nom')) or r.get('regle') != REGLE_CARTE: return False
+    if not r.get('pilote'): return True
+    p = pilote_nvidia()
+    return not (p and p != r['pilote'])
 
 
 def passer_au_processeur(raison):
-    """la carte graphique ne calcule pas : noté pour toujours, et la voix gratuite se fait sur le processeur (petite version)"""
+    """la carte graphique ne calcule pas : noté (avec le pilote du moment), et la voix gratuite se fait sur le processeur
+    (petite version)"""
     c = carte_nvidia()
-    ecrire_etat(carte_refusee={'nom': (c or {}).get('nom'), 'calcul': (c or {}).get('calcul'), 'raison': str(raison)[-400:], 'le': time.strftime('%Y-%m-%dT%H:%M:%S')})
+    ecrire_etat(carte_refusee={'nom': (c or {}).get('nom'), 'calcul': (c or {}).get('calcul'), 'raison': str(raison)[-400:], 'pilote': pilote_nvidia(),
+                               'regle': REGLE_CARTE, 'le': time.strftime('%Y-%m-%dT%H:%M:%S')})
     _charges.clear()
     M = materiel()
     ecrire_etat(**{k: M[k] for k in ('appareil', 'carte', 'modeles', 'version', 'modele', 'taille_go', 'estimation')})
@@ -242,6 +311,55 @@ def mac_recent():
     import platform
     try: return platform.machine() == 'arm64' and int((platform.mac_ver()[0] or '0').split('.')[0]) >= 14
     except ValueError: return False
+
+
+# 3.29 : les outils de la voix dans les versions essayées (résolues ensemble le 15 décembre 2026 pour Windows, Linux et les Mac à
+# puce Apple, Python 3.12) : sans version, un outil publié le matin pouvait casser toutes les installations du jour. Ceux dont la
+# bonne version dépend de l'ordinateur (onnxruntime et sox : macOS 12 et 13 en prennent de plus anciennes) restent libres.
+OUTILS_VOIX = ['transformers==4.57.3', 'accelerate==1.12.0', 'librosa==1.0.1', 'soundfile==0.14.0', 'sox', 'onnxruntime', 'einops==0.8.2',
+               'huggingface_hub==0.36.2']
+
+
+# 3.29 : les ordinateurs où la voix gratuite ne peut pas marcher l'apprennent avant d'essayer (ils l'apprenaient en échouant, avec
+# « L'installation n'a pas abouti. Relance-la », sans fin) : son moteur de calcul n'existe plus pour les Mac à processeur Intel
+# (dernière version en 2024, incompatible avec le reste), n'existe pas pour Windows sur processeur ARM, et ses outils demandent
+# macOS 12 sur les Mac à puce Apple (vérifié le 15 décembre 2026 sur les dépôts : aucune installation possible sans compiler).
+AUTRE_VOIX = 'Prends une voix ElevenLabs à la place : ta clé se colle dans Coulisses › Argent et clés.'
+EN_ATTENDANT = 'tu peux prendre une voix ElevenLabs (ta clé se colle dans Coulisses › Argent et clés).'
+RAM_JUSTE = 7.5   # en dessous (un ordinateur de 6 Go), la voix a besoin de presque toute la mémoire : 6,6 Go au plus fort
+
+
+def architecture():
+    """(système, processeur de ce Python, version de macOS ou None, Python Intel traduit sur une puce Apple ?)"""
+    import platform, sysconfig
+    if MAC:
+        traduit = False
+        try: traduit = platform.machine() != 'arm64' and subprocess.run(['sysctl', '-n', 'sysctl.proc_translated'], capture_output=True, text=True, timeout=10).stdout.strip() == '1'
+        except Exception: pass
+        return 'mac', platform.machine(), platform.mac_ver()[0] or None, traduit
+    if WIN: return 'windows', ('arm64' if sysconfig.get_platform() == 'win-arm64' else 'x64'), None, False
+    return 'linux', platform.machine(), None, False
+
+
+def empechement(ram, archi=None):
+    """pourquoi la voix gratuite ne peut pas s'installer sur cet ordinateur : (code, phrase pour le client), ou (None, None)"""
+    systeme_, processeur, macos, traduit = archi or architecture()
+    if systeme_ == 'mac' and processeur != 'arm64':
+        if traduit:
+            return 'mac_traduit', ('La voix gratuite ne peut pas s’installer : sur ce Mac, Clap tourne en mode Intel alors que le Mac a une puce Apple. '
+                                   'Envoie le rapport au support (Coulisses › Aide) : on te dira comment le remettre d’aplomb. En attendant, ' + EN_ATTENDANT)
+        return 'mac_intel', 'La voix gratuite ne marche pas sur les Mac à processeur Intel : il lui faut un Mac à puce Apple (M1 ou plus récent). ' + AUTRE_VOIX
+    if systeme_ == 'mac':
+        try: v = [int(x) for x in (macos or '').split('.')[:2]]
+        except ValueError: v = []
+        if v and v[0] == 11:   # « 10.16 » veut dire « 11 ou plus récent, on ne sait pas » : on laisse essayer
+            return 'macos_ancien', ('La voix gratuite demande macOS 12 ou plus récent, et ce Mac est en macOS 11. Mets ton Mac à jour (Réglages Système › Général › '
+                                    'Mise à jour de logiciels), puis reviens l’installer. En attendant, ' + EN_ATTENDANT)
+    if systeme_ == 'windows' and processeur == 'arm64':
+        return 'windows_arm', 'La voix gratuite ne marche pas encore sur les ordinateurs Windows à processeur ARM (Snapdragon). ' + AUTRE_VOIX
+    if ram is not None and ram < 5.5:
+        return 'memoire', f'Cet ordinateur a {ram:g} Go de mémoire vive : il en faut au moins 6 pour la voix gratuite. ' + AUTRE_VOIX
+    return None, None
 
 
 def materiel():
@@ -258,31 +376,141 @@ def materiel():
         estimation = ('Sur le processeur (ta carte graphique ne sait pas calculer la voix) : ' if refusee else
                       'Sur le processeur (ta carte graphique est trop petite pour aller plus vite) : ' if c else 'Sur le processeur : ') + \
                      'quelques minutes pour une vidéo de 40 secondes, selon l’ordinateur. Je le mesure à la fin de l’installation.'
-    pb = None
-    if ram is not None and ram < 5.5:
-        pb = f'Cet ordinateur a {ram:g} Go de mémoire vive : il en faut au moins 6 pour la voix gratuite.'
-    return {'appareil': 'carte' if sur_carte else 'processeur', 'carte': c, 'ram_go': ram, 'coeurs': coeurs,
+    code, pb = empechement(ram)
+    # un ordinateur de 6 Go passe encore, mais tout juste : il est prévenu avant (la page montre `estimation`), et l'essai de la fin
+    # a une limite de temps
+    juste = None
+    if not pb and not sur_carte and ram is not None and ram < RAM_JUSTE:
+        juste = f'Avec {ram:g} Go de mémoire vive, c’est juste : ferme les autres programmes pendant l’installation et pendant chaque voix.'
+        estimation += ' ' + juste
+    return {'appareil': 'carte' if sur_carte else 'processeur', 'carte': c, 'ram_go': ram, 'coeurs': coeurs, 'raison_impossible': code, 'avertissement': juste,
             'cosy_possible': bool(ram and ram >= COSY_RAM_MIN and mac_recent()),
             'modeles': {'design': MODELES['design'], 'copie': MODELES[copie]}, 'version': 'grande' if grand else 'petite',
             'modele': MODELES[copie], 'taille_go': taille, 'estimation': estimation, 'impossible': pb}
 
 
 # ——— l'installation (gratuite, une seule fois) ———
-def _pip(args, etape, pourcent):
+ERREUR_CERTIFICAT = re.compile(r'certificate|UnknownIssuer|CERTIFICATE_VERIFY_FAILED|self.signed|SSLError|SSLCertVerification', re.I)
+
+
+def _env_uv(certificats_ordinateur=False):
+    """3.29 : uv attend plus longtemps une connexion lente (30 s par défaut) ; et, après un refus de certificat (un antivirus ou
+    un réseau d'entreprise qui inspecte les connexions), il prend les certificats de l'ordinateur au lieu des siens"""
+    e = dict(os.environ)
+    if not e.get('UV_HTTP_TIMEOUT'): e['UV_HTTP_TIMEOUT'] = '120'   # absent ou vide : notre délai
+    if certificats_ordinateur: e['UV_SYSTEM_CERTS'] = '1'; e['UV_NATIVE_TLS'] = '1'   # le nouveau nom et l'ancien, selon la version d'uv
+    return e
+
+
+def _dossier_existant(p):
+    p = pathlib.Path(p)
+    while not p.exists() and p.parent != p: p = p.parent
+    return p
+
+
+def _cache_uv():
+    if os.environ.get('UV_CACHE_DIR'): return pathlib.Path(os.environ['UV_CACHE_DIR'])
+    if WIN and os.environ.get('LOCALAPPDATA'): return pathlib.Path(os.environ['LOCALAPPDATA']) / 'uv' / 'cache'
+    return pathlib.Path(os.environ.get('XDG_CACHE_HOME') or pathlib.Path.home() / '.cache') / 'uv'
+
+
+PAS_SUIVI = 5   # secondes entre deux mesures de l'avancement
+
+
+def _suivre_place(go, de, a):
+    """3.29 : pendant un gros téléchargement fait par uv (le moteur de calcul d'une carte graphique : 2,8 Go, l'avancement restait
+    figé à 3 %), l'avancement suit la place que prend ce qui arrive sur le disque, de « de » à « a » pour cent. Ne fait jamais
+    échouer l'installation. Rend la fonction qui l'arrête (et attend qu'il ait fini d'écrire)."""
+    import threading
+    fini = threading.Event()
+    def suivre():
+        try:
+            d = _dossier_existant(_cache_uv()); libre0 = shutil.disk_usage(str(d)).free; dernier = de
+            while not fini.wait(PAS_SUIVI):
+                x = (libre0 - shutil.disk_usage(str(d)).free) / (go * 2**30)
+                p = int(de + (a - de) * max(0.0, min(0.99, x)))
+                if p > dernier: dernier = p; ecrire_etat(pourcent=p)
+        except Exception: pass
+    t = threading.Thread(target=suivre, daemon=True); t.start()
+    def arreter():
+        fini.set(); t.join(timeout=20)
+    return arreter
+
+
+def _pip(args, etape, pourcent, go=None, jusqua=None):
     ecrire_etat(etat='installation', etape=etape, pourcent=pourcent)
     uv = RACINE / 'systeme' / 'uv' / ('uv.exe' if WIN else 'uv')
     base = [str(uv), 'pip', 'install', '--quiet', '--python', sys.executable] if uv.exists() else [sys.executable, '-m', 'pip', 'install', '--quiet']
-    r = subprocess.run(base + args, capture_output=True, text=True)
+    arreter = _suivre_place(go, pourcent, jusqua) if go and jusqua else None
+    try:
+        r = subprocess.run(base + args, capture_output=True, text=True, env=_env_uv())
+        if r.returncode and uv.exists() and ERREUR_CERTIFICAT.search((r.stderr or '') + (r.stdout or '')):
+            r = subprocess.run(base + args, capture_output=True, text=True, env=_env_uv(True))
+    finally:
+        if arreter: arreter()
     if r.returncode: raise RuntimeError('installation des outils de la voix impossible : ' + (r.stderr or r.stdout)[-600:])
 
 
+def _moteur(branche, etape, pourcent, jusqua=None):
+    """3.29, suite : le moteur de calcul et l'outil du son, toujours la paire exacte de cette fabrication (TORCH)"""
+    place, telechargement = TORCH_GO[branche]
+    if telechargement >= 1: etape += f' ({telechargement:.1f} Go à télécharger)'.replace('.', ',')
+    _pip(TORCH[branche] + ['--index-url', PYTORCH_WHL + branche], etape, pourcent, go=place, jusqua=jusqua or pourcent + 8)
+
+
+def _moteur_processeur(pourcent):
+    """le moteur de calcul du processeur, puis la preuve qu'il démarre avec l'outil du son (dans un Python neuf). S'il ne démarre
+    pas (un fichier abîmé, retenu par un antivirus), il est réinstallé une fois en entier."""
+    _moteur('cpu', 'J’installe le moteur de calcul', pourcent, pourcent + 2)
+    err = tester_moteur()
+    if err:
+        avec_uv = (RACINE / 'systeme' / 'uv' / ('uv.exe' if WIN else 'uv')).exists()
+        _pip(TORCH['cpu'] + ['--index-url', PYTORCH_WHL + 'cpu'] + (['--reinstall-package', 'torch', '--reinstall-package', 'torchaudio'] if avec_uv else ['--force-reinstall', '--no-deps']),
+             'Je réinstalle le moteur de calcul', pourcent)
+        err = tester_moteur()
+    if err: raise RuntimeError('le moteur de calcul ne démarre pas : ' + err)
+
+
 def _taille_dossier(p):
+    """3.29 : un lien n'est pas compté (sur Mac, chaque fichier d'un modèle est rangé une fois et montré par un lien : compté deux
+    fois, le téléchargement semblait fini à la moitié)"""
     t = 0
     for racine, _, fichiers in os.walk(p):
         for f in fichiers:
-            try: t += os.path.getsize(os.path.join(racine, f))
+            try:
+                c = os.path.join(racine, f)
+                if not os.path.islink(c): t += os.path.getsize(c)
             except OSError: pass
     return t
+
+
+class ManquePlace(RuntimeError):
+    pass
+
+
+def verifier_place(M):
+    """3.29 : assez de place sur le disque avant de commencer (la voix qui joue le texte le vérifiait, pas la voix elle-même, qui
+    demande 3 à 9 Go). Le compte est fait au plus juste, pour ne jamais refuser une installation qui serait passée ; et une
+    mesure impossible ne bloque rien."""
+    try:
+        import importlib.metadata as im
+        branche = None if MAC else (index_carte(M['carte']) if M['appareil'] == 'carte' else 'cpu')
+        try: deja = bool(branche) and im.version('torch') == TORCH[branche][0].split('==')[1]
+        except Exception: deja = False
+        moteur = 0 if deja else (TORCH_GO[branche][0] if branche else 0.4)
+        nom = M['modeles']['copie']
+        modele = next((TAILLES_GO[k] for k, v in MODELES.items() if v == nom), 2.4)
+        reste = 0.9 * max(0.0, modele - _taille_dossier(_cache_hf() / ('models--' + nom.replace('/', '--'))) / 2**30)
+        besoins = {}
+        for chemin, go in ((_cache_hf(), reste), (RACINE, moteur)):
+            d = _dossier_existant(chemin)
+            try: cle = os.stat(d).st_dev
+            except OSError: cle = str(d.anchor)
+            b = besoins.setdefault(cle, [d, 0.0]); b[1] += go
+        manque = [(shutil.disk_usage(str(d)).free / 2**30, go + 0.5) for d, go in besoins.values() if go > 0]
+    except Exception: return
+    for libre, besoin in manque:
+        if libre < besoin: raise ManquePlace(f'No space : {libre:.1f} Go libres, il en faut {besoin:.1f}')
 
 
 def _dossier_modele(nom):
@@ -293,6 +521,7 @@ def _dossier_modele(nom):
 def _telecharger(nom, de, a, noter=None, taille_go=None):
     """télécharge un modèle (reprend où il s'était arrêté) en montrant l'avancement, de « de » à « a » pour cent"""
     import threading
+    systeme.reseau()
     from huggingface_hub import snapshot_download
     attendu = (taille_go or next((TAILLES_GO[k] for k, v in MODELES.items() if v == nom), 3)) * 2**30
     dossier = _dossier_modele(nom)
@@ -304,14 +533,16 @@ def _telecharger(nom, de, a, noter=None, taille_go=None):
         while not fini.wait(3):
             x = min(0.99, _taille_dossier(dossier) / attendu)
             (noter or (lambda p: ecrire_etat(pourcent=p)))(int(de + (a - de) * x))
-    threading.Thread(target=suivre, daemon=True).start()
+    fil = threading.Thread(target=suivre, daemon=True); fil.start()
     try:
         for essai in range(3):
             try: return snapshot_download(nom)
             except Exception:
                 if essai == 2: raise
                 time.sleep(5)
-    finally: fini.set()
+    finally:
+        # 3.29 : on attend que le fil ait fini d'écrire l'avancement : il pouvait effacer ce que l'installation écrit juste après
+        fini.set(); fil.join(timeout=20)
 
 
 def retirer_anciens():
@@ -325,56 +556,96 @@ def retirer_anciens():
     return round(rendu / 2**30, 1)
 
 
+MSG_INSTALLATION = 'L’installation n’a pas abouti. Relance-la (elle reprend où elle en était) ; si ça recommence, envoie le rapport au support (Coulisses › Aide).'
+MANQUE_PLACE = re.compile(r'No space|not enough space|disk (?:is )?full|os error (?:28|112)\b|Errno 28\b|WinError 112\b|espace insuffisant', re.I)
+FICHIER_BLOQUE = re.compile(r'Access is denied|Accès refusé|Permission denied|PermissionError|os error (?:5|32)\b|WinError (?:5|32)\b|used by another process', re.I)
+SANS_SOLUTION = re.compile(r'No solution found|no matching distribution|No matching distribution|has no (?:usable )?wheels', re.I)
+# une adresse (« https:// ») dans le détail ne veut pas dire que la connexion est en cause : seulement les vrais signes d'une coupure
+COUPURE_RESEAU = re.compile(r'connect|timed? ?out|dns error|failed to lookup|getaddrinfo|name resolution|Temporary failure|network|error sending request|'
+                            r'Failed to (?:fetch|download)|HTTP status|\b(?:429|50[0234])\b|ReadTimeout|IncompleteRead|ProtocolError|interrompu|LocalEntryNotFound|'
+                            r'ConnectionReset|reset by peer', re.I)
+
+
+def message_installation(d, x=None, suite=''):
+    """3.29 : la phrase montrée au client quand une installation échoue, d'après le détail technique. Dans cet ordre : la
+    mémoire, la place sur le disque (avant la connexion : le détail d'uv contient toujours une adresse Internet), un fichier
+    retenu par un autre programme, les certificats, un outil qui n'existe pas pour cet ordinateur, la connexion."""
+    d = str(d or '')
+    if MANQUE_MEMOIRE.search(d) or isinstance(x, MemoryError): return MSG_MEMOIRE
+    if MANQUE_PLACE.search(d) or isinstance(x, ManquePlace):
+        m = re.search(r'No space : ([\d.]+) Go libres, il en faut ([\d.]+)', d)
+        if m: return (f'Il n’y a pas assez de place sur le disque : il reste {float(m.group(1)):.1f} Go libres et il en faut environ {float(m.group(2)):.1f}. '.replace('.', ',', 2)
+                      + 'Libère de la place, puis relance l’installation.' + suite)
+        return 'Il n’y a plus assez de place sur le disque : libère quelques gigaoctets, puis relance l’installation.' + suite
+    if FICHIER_BLOQUE.search(d):
+        return ('Un fichier de Clap est retenu par un autre programme (le plus souvent l’antivirus). Attends une minute, puis relance l’installation ; '
+                'si ça recommence, envoie le rapport au support (Coulisses › Aide).' + suite)
+    if ERREUR_CERTIFICAT.search(d):
+        return ('La connexion sécurisée est refusée sur ce réseau : un antivirus ou le réseau d’une entreprise inspecte les connexions. Essaie sur un autre '
+                'réseau (le partage de connexion de ton téléphone, par exemple), puis relance l’installation (elle reprend où elle en était).' + suite)
+    if SANS_SOLUTION.search(d):
+        return 'Un outil de la voix n’existe pas pour cet ordinateur. Envoie le rapport au support (Coulisses › Aide).' + suite
+    if COUPURE_RESEAU.search(d):
+        return 'Le téléchargement s’est interrompu : vérifie ta connexion à Internet, puis relance l’installation (elle reprend où elle en était).' + suite
+    return MSG_INSTALLATION + suite
+
+
 def installer():
     M = materiel()
     if M['impossible']:
-        ecrire_etat(etat='impossible', erreur=M['impossible'], **{k: M[k] for k in ('appareil', 'carte', 'ram_go', 'taille_go', 'estimation')})
+        ecrire_etat(etat='impossible', erreur=M['impossible'], pid=None, **{k: M[k] for k in ('appareil', 'carte', 'ram_go', 'taille_go', 'estimation', 'raison_impossible')})
         print(M['impossible']); sys.exit(2)
     # la vitesse et les modèles d'une installation d'avant sont oubliés : ils ne valent pas pour Qwen
-    ecrire_etat(etat='installation', moteur=MOTEUR, pid=os.getpid(), erreur=None, etape='Je prépare', pourcent=1, debut=time.strftime('%Y-%m-%dT%H:%M:%S'),
+    ecrire_etat(etat='installation', moteur=MOTEUR, pid=os.getpid(), erreur=None, detail=None, trop_lente=None, etape='Je prépare', pourcent=1, debut=time.strftime('%Y-%m-%dT%H:%M:%S'),
                 remplace=bool(ancienne()), vitesse=None, vitesse_lecture=None, vitesses_lecture=None, rendu_go=None, telechargement=None, essai_debut=None,
-                **{k: M[k] for k in ('appareil', 'carte', 'ram_go', 'coeurs', 'modeles', 'version', 'modele', 'taille_go', 'estimation')})
+                **{k: M[k] for k in ('appareil', 'carte', 'ram_go', 'coeurs', 'modeles', 'version', 'modele', 'taille_go', 'estimation', 'avertissement')})
     global _INSTALLATION
     _INSTALLATION = True
     try:
+        verifier_place(M)
         if MAC: _pip(['torch', 'torchaudio'], 'J’installe le moteur de calcul', 3)
-        elif M['appareil'] != 'carte': _pip(['torch', 'torchaudio', '--index-url', PYTORCH_WHL + 'cpu'], 'J’installe le moteur de calcul', 3)
-        else:
+        elif M['appareil'] == 'carte':
             # 3.29 : le moteur de calcul qui connaît cette carte, puis un vrai calcul sur elle AVANT de télécharger la voix ; si elle
-            # ne calcule pas, l'autre moteur pour carte ; sinon le processeur (rien ne bloque plus à 92 %)
+            # ne calcule pas parce qu'elle est trop récente pour lui, l'autre moteur pour carte ; sinon le processeur (rien ne
+            # bloque plus à 92 %)
             ix = index_carte(M['carte'])
-            _pip((TORCH_CU128 if ix == 'cu128' else ['torch', 'torchaudio']) + ['--index-url', PYTORCH_WHL + ix], 'J’installe le moteur de calcul', 3)
+            _moteur(ix, 'J’installe le moteur de calcul de ta carte graphique', 3, 9)
             err = tester_carte()
-            if err and ix != 'cu128':
-                _pip(TORCH_CU128 + ['--index-url', PYTORCH_WHL + 'cu128'], 'J’installe le moteur de calcul de ta carte graphique', 6)
+            if err and ix != 'cu128' and autre_moteur_utile(M['carte'], err):
+                _moteur('cu128', 'J’installe le moteur de calcul de ta carte graphique', 6, 9)
                 err = tester_carte()
             if err: M = passer_au_processeur(err)
-        _pip(['transformers==4.57.3', 'accelerate==1.12.0', 'librosa', 'soundfile', 'sox', 'onnxruntime', 'einops', 'huggingface_hub'],
-             'J’installe les outils de la voix', 12)
+        # sur le processeur (dès le départ, ou parce que la carte ne calcule pas) : son moteur à lui, jamais un reste de celui d'une carte
+        if not MAC and M['appareil'] != 'carte': _moteur_processeur(9)
+        _pip(OUTILS_VOIX, 'J’installe les outils de la voix', 12)
         _pip(['--no-deps', 'qwen-tts==0.1.1'], 'J’installe la voix', 18)
         ecrire_etat(etape='Je télécharge la voix')
         _telecharger(M['modeles']['copie'], 20, 90)
         ecrire_etat(etape='Je fais un essai et je mesure la vitesse', pourcent=92, etat='essai', essai_debut=time.time())
         try: v = essai()
         except Exception as x:
-            # une carte qui passe le petit calcul mais pas la voix (mémoire de la carte pleine, calcul refusé) : le processeur
-            if M['appareil'] != 'carte' or not ERREUR_CARTE.search(f'{type(x).__name__} {x}'): raise
+            # une carte qui passe le petit calcul mais pas la voix (mémoire de la carte pleine, calcul refusé, essai sans fin ou
+            # arrêté d'un coup) : le processeur
+            if M['appareil'] != 'carte' or not (isinstance(x, (EssaiTropLent, EssaiArrete)) or ERREUR_CARTE.search(f'{type(x).__name__} {x}')): raise
             M = passer_au_processeur(f'{type(x).__name__}: {x}')
+            verifier_place(M)
+            ecrire_etat(etat='installation', essai_debut=None)
+            if not MAC: _moteur_processeur(9)
             ecrire_etat(etat='installation', etape='Je télécharge la voix pour le processeur', essai_debut=None)
             _telecharger(M['modeles']['copie'], 20, 90)
             ecrire_etat(etape='Je fais un essai et je mesure la vitesse', pourcent=92, etat='essai', essai_debut=time.time())
             v = essai()
         go = retirer_anciens()   # seulement après un essai réussi : la voix d'avant reste tant que Qwen n'a pas parlé
-        ecrire_etat(etat='prete', etape='Prête', pourcent=100, vitesse=v, pid=None, rendu_go=go, fin=time.strftime('%Y-%m-%dT%H:%M:%S'))
+        ecrire_etat(etat='prete', etape='Prête', pourcent=100, vitesse=v, pid=None, rendu_go=go, arrets=0, essai_debut=None, fin=time.strftime('%Y-%m-%dT%H:%M:%S'))
         print(f'Voix gratuite installée. Vitesse mesurée : {v} secondes de calcul par seconde de voix.' + (f' Ancienne voix retirée : {go} Go rendus.' if go else ''))
+    except EssaiTropLent as x:   # 3.29 : jamais relancée toute seule (`trop_lente`) ; le bouton reste
+        msg = msg_essai_lent(M.get('ram_go'))
+        ecrire_etat(etat='erreur', erreur=msg, detail=str(x)[-800:], trop_lente=True, pid=None, arrets=0, essai_debut=None)
+        print(msg); sys.exit(3)
     except Exception as x:
         d = str(x)[-800:]
-        msg = (MSG_MEMOIRE if MANQUE_MEMOIRE.search(d) or isinstance(x, MemoryError) else
-               'Le téléchargement s’est interrompu : vérifie ta connexion à Internet, puis relance l’installation (elle reprend où elle en était).'
-               if re.search(r'connect|timed? ?out|resolve|network|SSL|HTTP', d, re.I) else
-               'Il n’y a plus assez de place sur le disque : libère quelques gigaoctets, puis relance l’installation.' if re.search(r'No space|espace|disk', d, re.I) else
-               'L’installation n’a pas abouti. Relance-la (elle reprend où elle en était) ; si ça recommence, envoie le rapport au support (Coulisses › Aide).')
-        ecrire_etat(etat='erreur', erreur=msg, detail=d, pid=None)
+        msg = MSG_ESSAI_ARRETE if isinstance(x, EssaiArrete) else message_installation(d, x)
+        ecrire_etat(etat='erreur', erreur=msg, detail=d, pid=None, arrets=0, essai_debut=None)
         print('La voix gratuite ne s’installe pas :', d); sys.exit(3)
 
 
@@ -391,16 +662,23 @@ def installer_secours():
         base = [str(uv), 'pip', 'install', '--quiet', '--python', str(PY_SECOURS)] if uv.exists() else [str(PY_SECOURS), '-m', 'pip', 'install', '--quiet']
         def pip(args, etape, pc):
             ecrire_secours(etape=etape, pourcent=pc)
-            r = subprocess.run(base + args, capture_output=True, text=True)
+            r = subprocess.run(base + args, capture_output=True, text=True, env=_env_uv())
+            if r.returncode and uv.exists() and ERREUR_CERTIFICAT.search((r.stderr or '') + (r.stdout or '')):
+                r = subprocess.run(base + args, capture_output=True, text=True, env=_env_uv(True))
             if r.returncode: raise RuntimeError('installation impossible : ' + (r.stderr or r.stdout)[-600:])
         # 3.29 : ce moteur de calcul (CUDA 12.4) ne connaît pas les cartes de dernière génération : elles calculent sur le processeur
         index = [] if MAC else ['--index-url', PYTORCH_WHL + ('cu124' if M['appareil'] == 'carte' and index_carte(M['carte']) == 'cu126' else 'cpu')]
-        pip(['torch==2.6.0', 'torchaudio==2.6.0'] + index, 'J’installe le moteur de calcul', 5)
+        # 3.29, suite : la fabrication exacte, comme pour la voix gratuite (sans elle, un moteur pour carte déjà installé « suffisait »
+        # et restait en place quand la carte ne devait plus servir)
+        import platform
+        fab = '+' + index[1].rsplit('/', 1)[1] if index and (WIN or platform.machine() in ('x86_64', 'AMD64')) else ''
+        pip(['torch==2.6.0' + fab, 'torchaudio==2.6.0' + fab] + index, 'J’installe le moteur de calcul', 5)
         pip(['numpy<2', 'librosa==0.11.0', 's3tokenizer', 'transformers==5.2.0', 'diffusers==0.29.0', 'resemble-perth', 'conformer==0.3.2',
-             'safetensors==0.5.3', 'pyloudnorm', 'omegaconf', 'huggingface_hub', 'soundfile'], 'J’installe les outils de la voix', 20)
+             'safetensors==0.5.3', 'pyloudnorm', 'omegaconf', 'huggingface_hub', 'soundfile', 'truststore'], 'J’installe les outils de la voix', 20)
         pip(['--no-deps', 'chatterbox-tts==0.1.7'], 'J’installe la voix', 28)
         ecrire_secours(etape='Je télécharge la voix des autres langues', pourcent=30)
-        code = ('from huggingface_hub import snapshot_download as s; s("ResembleAI/chatterbox", allow_patterns=%r)' % FICHIERS_SECOURS)
+        # 3.29 : les certificats de l'ordinateur et les réglages de téléchargement, comme pour la transcription
+        code = systeme.CERTIFICATS_CODE + ('from huggingface_hub import snapshot_download as s; s("ResembleAI/chatterbox", allow_patterns=%r)' % FICHIERS_SECOURS)
         import threading
         dossier = _dossier_modele('ResembleAI/chatterbox'); fini = threading.Event()
         ecrire_secours(telechargement={'debut': time.time(), 'pc0': int(30 + 60 * min(0.99, _taille_dossier(dossier) / (3.2 * 2**30))), 'a': 90})
@@ -409,7 +687,7 @@ def installer_secours():
         threading.Thread(target=suivre, daemon=True).start()
         try:
             for k in range(3):
-                r = subprocess.run([str(PY_SECOURS), '-c', code], capture_output=True, text=True)
+                r = subprocess.run([str(PY_SECOURS), '-c', code], capture_output=True, text=True, env=systeme.env_reseau())
                 if not r.returncode: break
                 if k == 2: raise RuntimeError('téléchargement interrompu : ' + (r.stderr or '')[-400:])
                 time.sleep(5)
@@ -423,8 +701,7 @@ def installer_secours():
         print(f'Voix gratuite des autres langues installée. Vitesse mesurée : {v} secondes de calcul par seconde de voix.')
     except Exception as x:
         d = str(x)[-800:]
-        ecrire_secours(etat='erreur', erreur='L’installation n’a pas abouti. Relance-la (elle reprend où elle en était) ; si ça recommence, envoie le rapport au support (Coulisses › Aide).',
-                       detail=d, pid=None)
+        ecrire_secours(etat='erreur', erreur=message_installation(d, x), detail=d, pid=None)
         print('La voix des autres langues ne s’installe pas :', d); sys.exit(3)
 
 
@@ -493,13 +770,19 @@ def installer_cosy():
         base = [str(uv), 'pip', 'install', '--quiet', '--python', str(PY_COSY)] if uv.exists() else [str(PY_COSY), '-m', 'pip', 'install', '--quiet']
         def pip(args, etape, pc):
             ecrire_cosy(etape=etape, pourcent=pc)
-            r = subprocess.run(base + args, capture_output=True, text=True)
+            r = subprocess.run(base + args, capture_output=True, text=True, env=_env_uv())
+            if r.returncode and uv.exists() and ERREUR_CERTIFICAT.search((r.stderr or '') + (r.stdout or '')):
+                r = subprocess.run(base + args, capture_output=True, text=True, env=_env_uv(True))
             if r.returncode: raise RuntimeError('installation impossible : ' + (r.stderr or r.stdout)[-600:])
         # toujours la version pour le processeur, celle qui a été essayée : celle pour carte graphique de ces versions demande un
         # pilote NVIDIA très récent (CUDA 13.2)
         index = [] if MAC else ['--index-url', 'https://download.pytorch.org/whl/cpu']
         pip(COSY_TORCH + index, 'J’installe le moteur de calcul', 5)
         pip(COSY_OUTILS, 'J’installe les outils de la voix', 20)
+        # 3.29 : les certificats de l'ordinateur pour le téléchargement qui suit (à part : COSY_OUTILS est la liste essayée, la même
+        # que chez Modal) ; sans lui, le téléchargement se fait comme avant
+        try: pip(['truststore'], 'J’installe les outils de la voix', 26)
+        except Exception: pass
         ecrire_cosy(etape='Je télécharge la voix qui joue le texte', pourcent=28)
         import threading
         fini = threading.Event(); attendu = COSY_TAILLE_GO * 2**30
@@ -528,10 +811,11 @@ def installer_cosy():
 
 
 def _telecharger_cosy():
-    code = ('import sys; from huggingface_hub import snapshot_download as s; '
+    # 3.29 : les certificats de l'ordinateur et les réglages de téléchargement, comme pour la transcription
+    code = systeme.CERTIFICATS_CODE + ('import sys; from huggingface_hub import snapshot_download as s; '
             'sys.stdout.write("CHEMIN=" + s(%r, revision=%r, allow_patterns=%r))' % (COSY_MODELE, COSY_REVISION, COSY_FICHIERS))
     for k in range(3):
-        r = subprocess.run([str(PY_COSY), '-c', code], capture_output=True, text=True, env={**os.environ, 'HF_HUB_DISABLE_TELEMETRY': '1'})
+        r = subprocess.run([str(PY_COSY), '-c', code], capture_output=True, text=True, env=systeme.env_reseau(HF_HUB_DISABLE_TELEMETRY='1'))
         m = re.search(r'CHEMIN=(.+)$', r.stdout or '')
         if not r.returncode and m: return m.group(1).strip()
         if k == 2: raise RuntimeError('téléchargement interrompu : ' + (r.stderr or '')[-400:])
@@ -849,7 +1133,7 @@ def modal_choisi(dossier):
 # n'est pas compté), CosyVoice ne pourrait de toute façon pas lire une vidéo, et Qwen continue de lire comme avant.
 ESSAI_COSY_MAX = 20 * 60
 MSG_COSY_LENTE = ('La voix qui joue le texte est trop lente sur cet ordinateur : son essai a dépassé 20 minutes pour une seule phrase. '
-                  'Ta voix gratuite continue comme avant, sans les tons. En reliant Modal (Coulisses › La voix), tes voix peuvent jouer le ton.')
+                  'Ta voix gratuite continue comme avant, sans les tons. En reliant Modal (Coulisses › Tes vidéos › La voix), tes voix peuvent jouer le ton.')
 
 
 def essai_cosy(chemin):
@@ -868,7 +1152,68 @@ def essai_cosy(chemin):
     return round(S.calcul / max(0.5, len(w) / sr), 1)
 
 
+# 3.29 « ça bloque à 92 % » : l'essai de la fin de l'installation n'avait ni limite de temps ni filet. Sur un ordinateur qui
+# manque de mémoire, il tournait sans fin (92 % pour toujours) ; et un arrêt brutal laissait l'installation « en essai » avec un
+# programme mort. Il se fait donc dans un Python à part, 30 minutes au plus (chargement compris ; un ordinateur lent met 1 à
+# 8 minutes), et tout ce qui lui arrive revient à installer(), qui l'explique au client.
+ESSAI_MAX = 30 * 60
+MSG_ESSAI_ARRETE = ('L’essai de la voix gratuite s’est arrêté d’un coup sur cet ordinateur. Le plus souvent, c’est la mémoire qui manque : ferme les autres '
+                    'programmes ouverts (navigateur, jeux, montage…), puis relance l’installation. Si ça recommence, envoie le rapport au support (Coulisses › Aide).')
+
+
+class EssaiTropLent(RuntimeError):
+    """l'essai de l'installation a dépassé sa limite de temps"""
+
+
+class EssaiArrete(RuntimeError):
+    """l'essai de l'installation s'est arrêté sans rien dire (mémoire épuisée, processeur trop ancien, programme tué)"""
+
+
+def msg_essai_lent(ram=None):
+    return ('L’essai de la voix gratuite a dépassé 30 minutes pour une seule phrase : '
+            + (f'avec {ram:g} Go de mémoire vive, cet ordinateur est trop juste pour elle. ' if ram and ram < RAM_JUSTE else
+               'cet ordinateur est trop juste pour elle (le plus souvent, il manque de mémoire vive libre). ')
+            + 'Ferme les autres programmes ouverts, puis relance l’installation. Si ça recommence, prends une voix ElevenLabs à la place '
+              '(ta clé se colle dans Coulisses › Argent et clés).')
+
+
+def _couper(p):
+    """arrête un programme lancé ici et ceux qu'il a lancés (sous Windows, le python d'un environnement en lance un second)"""
+    try:
+        if WIN: subprocess.run(['taskkill', '/pid', str(p.pid), '/T', '/F'], capture_output=True, timeout=60)
+        else: os.killpg(p.pid, 9)
+    except Exception: pass
+    try: p.kill()
+    except Exception: pass
+    try: p.wait(timeout=30)
+    except Exception: pass
+
+
 def essai():
+    """l'essai de la fin de l'installation : lit une phrase et rend le temps de calcul par seconde de voix. Dans un Python à part
+    (`--essai`), avec une limite de temps ; lève EssaiTropLent, EssaiArrete, ou l'erreur que l'essai a rencontrée. Jamais en même
+    temps qu'un montage ou qu'une autre voix (la mémoire ne suffirait pas) : il attend son tour, comme l'essai de CosyVoice."""
+    systeme.tour('voix', 'essai de la voix gratuite')
+    ecrire_etat(essai_debut=time.time())
+    D.mkdir(exist_ok=True); j = D / 'voix-libre-essai.log'
+    with open(j, 'w', encoding='utf-8', errors='replace') as journal:
+        p = subprocess.Popen([sys.executable, str(pathlib.Path(__file__).resolve()), '--essai'], stdin=subprocess.DEVNULL, stdout=journal, stderr=journal,
+                             env={**os.environ, 'PYTHONIOENCODING': 'utf-8', 'CLAP_ESSAI_PARENT': str(os.getpid())}, start_new_session=not WIN)
+        try: code = p.wait(timeout=ESSAI_MAX)
+        except subprocess.TimeoutExpired:
+            _couper(p); raise EssaiTropLent(f'l’essai de la voix a dépassé {ESSAI_MAX // 60} minutes')
+        except BaseException:
+            _couper(p); raise
+    try: sortie = j.read_text(encoding='utf-8', errors='replace')[-6000:]
+    except OSError: sortie = ''
+    m = re.findall(r'^ESSAI OK (\d+(?:\.\d+)?)\s*$', sortie, re.M)
+    if code == 0 and m: return float(m[-1])
+    e = re.findall(r'^ESSAI ERREUR (.+)$', sortie, re.M)
+    if e: raise RuntimeError('essai de la voix : ' + e[-1][-700:])
+    raise EssaiArrete(f'l’essai de la voix s’est arrêté d’un coup (code {code}) : ' + ' | '.join(sortie.strip().splitlines()[-4:])[-500:])
+
+
+def essai_direct():
     """lit une phrase avec une voix prête de Clap et mesure le temps de calcul par seconde de voix (une seule voix à calculer :
     depuis 2.88, l'installation ne crée plus de voix d'essai d'abord, elle semblait bloquée sur un ordinateur lent)"""
     E = D / 'voix-libre-essai'; E.mkdir(parents=True, exist_ok=True)
@@ -880,6 +1225,26 @@ def essai():
     return round((time.time() - t) / max(0.5, len(w2) / sr2), 1)
 
 
+def essai_a_part():
+    """`--essai` (lancé par essai(), jamais à la main) : écrit « ESSAI OK <vitesse> » ou « ESSAI ERREUR <l'erreur> » ; s'arrête
+    si l'installation qui l'a lancé n'est plus là"""
+    global _INSTALLATION
+    _INSTALLATION = True   # une mémoire qui manque est une erreur rendue à installer(), pas un arrêt
+    parent = os.environ.get('CLAP_ESSAI_PARENT', '')
+    if parent.isdigit():
+        import threading
+        def veiller():
+            while True:
+                time.sleep(10)
+                if not systeme._vivant(int(parent)): os._exit(3)
+        threading.Thread(target=veiller, daemon=True).start()
+    try: v = essai_direct()
+    except BaseException as x:
+        if isinstance(x, KeyboardInterrupt): raise
+        print('ESSAI ERREUR ' + f'{type(x).__name__}: {x}'.replace('\n', ' ')[-700:], flush=True); sys.exit(4)
+    print(f'ESSAI OK {v}', flush=True)
+
+
 # ——— les modèles ———
 _charges = {}
 _INSTALLATION = False   # 3.29 : vrai pendant installer() (une erreur de la carte y fait passer au processeur)
@@ -888,13 +1253,20 @@ MSG_MEMOIRE = ('Ton ordinateur n’a plus assez de mémoire libre pour la voix g
                '(navigateur, jeux, montage…), puis réessaie.')
 
 
-def _chemin(nom):
+def _chemin(nom, en_ligne=False):
+    """le dossier du modèle : celui du disque s'il y est (`_chemin.local` le dit), sinon téléchargé"""
     from huggingface_hub import snapshot_download
-    try: return snapshot_download(nom, local_files_only=True)
-    except Exception: pass
-    if nom == MODELES['design']:
-        print('Je télécharge le créateur de voix (une seule fois, environ 4,3 Go, gratuit)…', flush=True); avancer('telechargement')
+    _chemin.local = False
+    if not en_ligne:
+        try: c = snapshot_download(nom, local_files_only=True); _chemin.local = True; return c
+        except Exception: pass
+        if nom == MODELES['design']:
+            print('Je télécharge le créateur de voix (une seule fois, environ 4,3 Go, gratuit)…', flush=True); avancer('telechargement')
+    systeme.certificats()
     return snapshot_download(nom)
+
+
+_chemin.local = False
 
 
 def modele_de(quoi):
@@ -931,9 +1303,18 @@ def charger(quoi):
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             m = Qwen3TTSModel.from_pretrained(chemin, device_map=dm, dtype=dt)
     except Exception as e:
-        # pendant l'installation, la mémoire de la carte graphique pleine fait passer la voix sur le processeur (installer())
-        if MANQUE_MEMOIRE.search(f'{type(e).__name__} {e}') and not (_INSTALLATION and dm != 'cpu'): print(MSG_MEMOIRE, flush=True); sys.exit(11)
-        raise
+        # pendant l'installation, l'erreur revient à installer() : la mémoire de la carte graphique pleine fait passer la voix sur le
+        # processeur, et celle de l'ordinateur est dite au client (3.29 : l'arrêt ici laissait l'installation « en essai » pour
+        # toujours, sans le conseil)
+        if MANQUE_MEMOIRE.search(f'{type(e).__name__} {e}') and not _INSTALLATION: print(MSG_MEMOIRE, flush=True); sys.exit(11)
+        # 3.29 : un modèle pris sur le disque qui ne se charge pas (téléchargement coupé au mauvais moment) est redemandé une fois à
+        # Internet, qui complète ce qui manque, puis rechargé
+        if _INSTALLATION or MANQUE_MEMOIRE.search(f'{type(e).__name__} {e}') or ERREUR_CARTE.search(f'{type(e).__name__} {e}') or not _chemin.local: raise
+        try:
+            chemin = _chemin(nom, en_ligne=True)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                m = Qwen3TTSModel.from_pretrained(chemin, device_map=dm, dtype=dt)
+        except Exception: raise e
     _charges[quoi] = m
     return m
 
@@ -1038,19 +1419,26 @@ def mots(t):
     return re.findall(r'[a-z0-9]+', t)
 
 
+_reecoutes_ratees = 0; _reecoutes_ratees_de_suite = 0   # 3.29 : les réécoutes qui ont échoué pendant cette voix
 _langue_entendue = None   # 3.09 : la probabilité que la dernière voix réécoutée parle bien sa langue (l'accent), ou None
 
 
 def entendu(w, sr, code_langue):
-    global _whisper, _langue_entendue
+    global _whisper, _langue_entendue, _reecoutes_ratees, _reecoutes_ratees_de_suite
     import numpy as np
     _langue_entendue = None
     if _whisper is False: return None
-    try:
-        if _whisper is None:
+    # 3.29 : seule une transcription qui ne se charge pas coupe la réécoute. Une réécoute ratée sur un morceau (une erreur de
+    # passage) ne la coupait pas que pour lui : tous les morceaux suivants de la voix partaient sans contrôle, sans que rien le dise.
+    # Elle est comptée (voix_libre.json : `reecoutes_ratees`) ; à la troisième de suite, la réécoute s'arrête pour cette voix.
+    if _whisper is None:
+        try:
             from faster_whisper import WhisperModel
             try: _whisper = WhisperModel('small', device='cpu', compute_type='int8', local_files_only=True)
             except Exception: _whisper = WhisperModel('small', device='cpu', compute_type='int8')
+        except Exception:
+            _whisper = False; return None
+    try:
         x = w if sr == 16000 else __import__('librosa').resample(np.asarray(w, dtype='float32'), orig_sr=sr, target_sr=16000)
         s, _ = _whisper.transcribe(np.asarray(x, dtype='float32'), language=code_langue, beam_size=1)
         texte = ' '.join(y.text for y in s)
@@ -1058,9 +1446,12 @@ def entendu(w, sr, code_langue):
             p = dict(_whisper.detect_language(np.asarray(x, dtype='float32'))[-1])
             _langue_entendue = float(p[code_langue]) if code_langue in p else None
         except Exception: pass
+        _reecoutes_ratees_de_suite = 0
         return texte
     except Exception:
-        _whisper = False; return None
+        _reecoutes_ratees += 1; _reecoutes_ratees_de_suite += 1
+        if _reecoutes_ratees_de_suite >= 3: _whisper = False
+        return None
 
 
 # les nombres : la transcription écrit « 300 » quand le texte dit « trois cents » (et l'inverse) ; on ne les compare pas
@@ -1571,10 +1962,10 @@ def langue_de(dossier=None, compte=None):
 
 def verifier_pret():
     if not prete():
-        print("La voix gratuite n'est pas installée sur cet ordinateur : Coulisses › La voix › « Installer la voix gratuite » "
+        print("La voix gratuite n'est pas installée sur cet ordinateur : Coulisses › Tes vidéos › La voix › « Installer la voix gratuite » "
               "(gratuit, une seule fois)." if not ancienne() else
               "La voix gratuite passe en version rapide pour ton ordinateur (gratuit, une seule fois) : elle sera prête dans "
-              "quelques minutes (Coulisses › La voix)."); sys.exit(7)
+              "quelques minutes (Coulisses › Tes vidéos › La voix)."); sys.exit(7)
 
 
 def langue_qwen(code):
@@ -1955,6 +2346,8 @@ def fabriquer(dossier, voix_id):
             'duree': round(len(tout) / sr0, 1), 'calcul_s': round(time.time() - debut), 'morceaux': len(notes), 'reprises': reprises,
             'tons_joues': tons, 'ton_video': ton_video, 'reglages': {v: reglages_de(f) for v, f in fiches.items() if (f or {}).get('reglages')} or None,
             'notes': notes, 'faible': [i + 1 for i, x in enumerate(notes) if x < 0.88],
+            # 3.29 : les morceaux partis sans réécoute (elle a échoué sur eux, ou la transcription ne se charge pas)
+            **({'reecoutes_ratees': _reecoutes_ratees} if _reecoutes_ratees else {}), **({'sans_reecoute': True} if _whisper is False else {}),
             'vitesses': {v: x for v, x in vitesses.items() if x and abs(x - 1) > 0.01} if lecteur == 'cosy' else None}
     (dossier / 'voix_libre.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf-8')
     # la vitesse réelle de lecture sur cet ordinateur (2.89) : le temps prévu des prochaines voix la suit (le serveur) ; celle de
@@ -1979,6 +2372,12 @@ def fabriquer(dossier, voix_id):
     return info
 
 
+MSG_ARRETEE = 'L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.'
+MSG_ARRETEE_ENCORE = ('L’installation s’est encore arrêtée avant la fin. Si Clap a été fermé ou l’ordinateur mis en veille pendant qu’elle tournait, relance-la '
+                      'en laissant Clap ouvert. Sinon, ferme les autres programmes (la mémoire manque peut-être), relance-la, et si ça recommence envoie le '
+                      'rapport au support (Coulisses › Aide).')
+
+
 def arg(a, nom, defaut=None):
     return a[a.index(nom) + 1] if nom in a and a.index(nom) + 1 < len(a) else defaut
 
@@ -1987,10 +2386,13 @@ def main():
     a = sys.argv[1:]
     if not a: print(__doc__); sys.exit(1)
     if a[0] != '--etat': systeme.veiller_serveur()   # s'arrête si Clap se ferme (2.89)
+    if a[0] == '--essai': essai_a_part(); return   # 3.29 : lancé par essai(), pendant l'installation
     if a[0] == '--etat':
         e = lire_etat(); M = materiel()
         if e.get('etat') in ('installation', 'essai') and e.get('pid') and not systeme._vivant(e['pid']):
-            e = ecrire_etat(etat='erreur', erreur='L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.', pid=None)
+            # 3.29 : les arrêts de suite sont comptés ; au deuxième, le même conseil ne revient plus en boucle
+            n = int(e.get('arrets') or 0) + 1
+            e = ecrire_etat(etat='erreur', erreur=MSG_ARRETEE if n < 2 else MSG_ARRETEE_ENCORE, pid=None, arrets=n, essai_debut=None)
         s = e.get('secours') or {}
         if s.get('etat') == 'installation' and s.get('pid') and not systeme._vivant(s['pid']):
             e = ecrire_secours(etat='erreur', erreur='L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.', pid=None)
@@ -2001,7 +2403,12 @@ def main():
         x['lecteur'] = lecteur_pour('fr')   # qui lit les vidéos en français (et dans les langues de COSY_LANGUES)
         # la taille à télécharger et le temps annoncé se mesurent toujours sur cet ordinateur, pour cette version : une installation
         # d'avant (VoxCPM2, arrêtée en route ou finie) avait noté les siens (5,7 Go, « 3 à 8 minutes ») et ne doit pas les imposer (2.91)
-        x.update({k: M[k] for k in ('taille_go', 'estimation', 'impossible')})
+        x.update({k: M[k] for k in ('taille_go', 'estimation', 'impossible', 'raison_impossible', 'avertissement')})
+        # 3.29 : une voix installée sur le processeur parce que la carte avait été refusée, alors que ce refus ne tient plus (pilote
+        # mis à jour, ou refus noté par la première correction) : réinstaller la voix réessaiera la carte. En attendant, elle lit
+        # toujours sur le processeur : le temps annoncé reste le sien.
+        if e.get('etat') == 'prete' and e.get('moteur') == MOTEUR and e.get('appareil') == 'processeur' and M['appareil'] == 'carte' and e.get('carte_refusee'):
+            x['carte_a_reessayer'] = True; x['estimation'] = e.get('estimation') or x['estimation']
         if e.get('etat') == 'prete' and e.get('moteur') != MOTEUR: x['etat'] = 'ancienne'   # VoxCPM2 ou l'ancien Qwen : à refaire (gratuit)
         print(json.dumps(x, ensure_ascii=False, indent=1)); return
     if a[0] == '--installer': installer(); return

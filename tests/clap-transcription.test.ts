@@ -21,7 +21,8 @@ describe("le modèle de transcription", () => {
 
   it("reconnaît un modèle complet, range sa référence, et dit qu'un modèle présent qui ne démarre pas ne démarre pas", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-tr-"));
-    const env = { ...process.env, HF_HOME: d, HF_ENDPOINT: "http://127.0.0.1:9" };
+    // 3.29 : un modèle qui ne démarre pas est retéléchargé une fois ; ici ni Hugging Face ni la copie de Clap ne répondent
+    const env = { ...process.env, HF_HOME: d, HF_ENDPOINT: "http://127.0.0.1:9", CLAP_ESSAI_MIROIR: "http://127.0.0.1:9/" };
     const py = (code: string) => execFileSync("python3", ["-c", `import sys; sys.path.insert(0, sys.argv[1]); import transcription as t\n${code}`, path.join(KIT, "outils")], { encoding: "utf8", env }).trim();
     expect(py("print(t.complet())")).toBe("False");
     const snap = py("print(t.dossier())");
@@ -32,6 +33,10 @@ describe("le modèle de transcription", () => {
     const r = spawnSync("python3", ["-W", "ignore", path.join(KIT, "outils", "transcription.py"), "--preparer"], { encoding: "utf8", env, timeout: 120000 });
     expect(r.status).toBe(3);
     expect(r.stdout).toContain("ERREUR : le modèle de transcription est téléchargé mais ne démarre pas");
+    // 3.29 : il a essayé de le retélécharger, et, faute d'y arriver, a remis en place celui qu'il avait
+    expect(r.stdout).toContain("Le modèle ne démarre pas : je le télécharge une deuxième fois");
+    expect(r.stdout.trim().split("\n").pop()).toMatch(/^ERREUR : .* téléchargé une deuxième fois sans succès \(Hugging Face : .* ; copie de Clap : /);
+    expect(py("print(t.complet())")).toBe("True");
     expect(fs.readFileSync(path.join(path.dirname(path.dirname(snap)), "refs", "main"), "utf8")).toBe(py("print(t.VERSION)"));
     fs.rmSync(d, { recursive: true, force: true });
   });

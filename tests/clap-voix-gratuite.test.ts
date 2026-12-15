@@ -50,7 +50,11 @@ print(json.dumps(v.materiel()))`));
     const s = lire("outils/voix_libre.py");
     expect(s).toMatch(/CARTE_MIN_GO = 6/);
     // 3.29 : le moteur de calcul qui connaît la carte (CUDA 12.8 pour la dernière génération, 12.6 sinon), le processeur sans carte
-    expect(s).toContain("_pip(['torch', 'torchaudio', '--index-url', PYTORCH_WHL + 'cpu']");
+    // 3.29, suite : toujours depuis le dépôt du processeur, mais dans sa fabrication exacte (« +cpu ») : un moteur pour carte déjà
+    // installé ne « suffit » plus ; puis la preuve qu'il démarre
+    expect(s).toContain("'cpu': ['torch==2.15.0+cpu', 'torchaudio==2.11.1+cpu']");
+    expect(s).toContain("_pip(TORCH[branche] + ['--index-url', PYTORCH_WHL + branche]");
+    expect(s).toContain("if not MAC and M['appareil'] != 'carte': _moteur_processeur(9)");
     expect(s).toContain("return 'cu128' if c and (c.get('calcul') or 0) >= 10 else 'cu126'");
     expect(s).toMatch(/def bon_morceau\(fabriquer, texte, code_langue, essais=3, seuil=0\.88, genre=None, profil=None\)/);
     expect(s).toMatch(/systeme\.tour\('voix'/);

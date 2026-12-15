@@ -6,6 +6,7 @@ Installer (une seule fois, 5 à 15 minutes)
   2. C'est tout : Clap installe ce qu'il lui faut, met son icône sur le Bureau et dans le menu Démarrer, puis s'ouvre.
 
 Si Windows affiche « Windows a protégé votre ordinateur » : clique « Informations complémentaires », puis « Exécuter quand même ».
+Si Windows refuse sans proposer « Exécuter quand même » : clic droit sur le fichier .zip › Propriétés › coche « Débloquer » › OK, puis décompresse-le de nouveau et recommence.
 Si rien ne se passe : le fichier .zip n'est pas décompressé. Clic droit dessus › « Extraire tout… », puis recommence.
 
 Ensuite

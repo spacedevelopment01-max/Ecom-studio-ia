@@ -238,8 +238,51 @@ def verrou(fichier, attente=10.0):
             except OSError: pass
 
 
-def _vivant(pid):
-    """ce programme tourne-t-il encore ? (sous Windows, jamais os.kill : il arrêterait le programme)"""
+def _naissance(pid):
+    """3.29 : le moment où ce programme a démarré, en texte (il ne sert qu'à être comparé à lui-même), ou None si on ne peut pas
+    le savoir. Un numéro de programme est redonné par l'ordinateur à un autre logiciel ; son moment de démarrage, jamais :
+    les deux ensemble disent si c'est bien LE programme qui a pris un tour, et pas un autre qui a hérité de son numéro."""
+    try:
+        pid = int(pid)
+        if pid <= 0: return None
+        if WIN:
+            import ctypes
+            k = ctypes.WinDLL('kernel32'); k.OpenProcess.restype = ctypes.c_void_p
+            h = k.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+            if not h: return None
+            t = [ctypes.c_ulonglong() for _ in range(4)]   # création, fin, noyau, utilisateur (des FILETIME : 8 octets chacun)
+            try: ok = k.GetProcessTimes(ctypes.c_void_p(h), *[ctypes.byref(x) for x in t])
+            finally: k.CloseHandle(ctypes.c_void_p(h))
+            return f'w{t[0].value}' if ok and t[0].value else None
+        stat = pathlib.Path(f'/proc/{pid}/stat')
+        if stat.exists():   # Linux : le champ 22, compté après le nom du programme (qui peut contenir des espaces et des parenthèses)
+            return 'l' + stat.read_text(encoding='utf-8', errors='replace').rsplit(')', 1)[1].split()[19]
+        return _naissance_ps(pid)
+    except Exception: return None
+
+def _naissance_ps(pid):
+    """Mac (pas de /proc) : la date de démarrage donnée par « ps », toujours en heure universelle et en anglais, pour qu'un
+    changement d'heure ou de langue pendant un montage ne la fasse pas changer"""
+    import subprocess
+    try:
+        r = subprocess.run(['ps', '-o', 'lstart=', '-p', str(int(pid))], capture_output=True, text=True, timeout=15, stdin=subprocess.DEVNULL,
+                           env={**os.environ, 'LC_ALL': 'C', 'LANG': 'C', 'TZ': 'UTC'})
+        t = ' '.join(r.stdout.split())
+        return 'p' + t if r.returncode == 0 and t else None
+    except Exception: return None
+
+def _vivant(pid, ne=None):
+    """ce programme tourne-t-il encore ? Avec « ne » (3.29, son moment de démarrage noté quand il a pris un tour) : est-ce bien
+    lui, et pas un autre logiciel à qui l'ordinateur a redonné son numéro ? Si le moment de démarrage ne peut pas se lire, on
+    s'en tient au numéro, comme avant."""
+    if not _tourne(pid): return False
+    if ne:
+        n = _naissance(pid)
+        if n is not None and n != str(ne): return False
+    return True
+
+def _tourne(pid):
+    """un programme porte-t-il ce numéro en ce moment ? (sous Windows, jamais os.kill : il arrêterait le programme)"""
     try: pid = int(pid)
     except (TypeError, ValueError): return False
     if pid <= 0: return False
@@ -327,7 +370,8 @@ def tour(quoi, qui=''):
     while True:
         try:
             fd = os.open(str(V), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.write(fd, _json.dumps({'pid': os.getpid(), 'jeton': jeton, 'qui': str(qui), 'quoi': quoi, 'depuis': _time.time(), 'serveur': serveur}).encode('utf-8')); os.close(fd)
+            os.write(fd, _json.dumps({'pid': os.getpid(), 'jeton': jeton, 'qui': str(qui), 'quoi': quoi, 'depuis': _time.time(), 'serveur': serveur,
+                                      'ne': _naissance(os.getpid())}).encode('utf-8')); os.close(fd)
             break
         except (FileExistsError, PermissionError) as x:   # Windows : un verrou en train d'être effacé refuse aussi (PermissionError)
             if isinstance(x, PermissionError) and not V.exists():
@@ -339,7 +383,14 @@ def tour(quoi, qui=''):
                 # un tour n'est pris de force que si celui qui l'a s'est arrêté : une voix gratuite peut durer plus de 90 minutes sur un
                 # ordinateur lent, et deux voix en même temps se ralentissaient au point de sembler bloquées (2.88) ; au-delà de 5 h,
                 # le tour est perdu quoi qu'il arrive (Clap n'attend jamais une demande plus de 4 h)
-                perime = not _vivant(h.get('pid')) or _time.time() - float(h.get('depuis', 0)) > (5 * 3600 if quoi in ('voix', 'lourd') else 90 * 60)
+                # 3.29 : le tour note le moment où son programme a démarré (« ne »). Un tour dont le programme s'est arrêté est repris
+                # même si l'ordinateur a redonné son numéro à un autre logiciel (avant : jusqu'à 90 minutes ou 5 heures d'attente pour
+                # rien). Et tant que c'est bien LE programme qui a pris le tour qui tourne, il le garde, quelle que soit la durée : un
+                # montage de plus de 90 minutes sur un ordinateur lent se le faisait prendre en route par un autre montage (image de
+                # couverture vide). La limite d'âge ne reste que pour un tour sans « ne » (pris par un Clap d'avant, ou illisible).
+                vivant = _vivant(h.get('pid'), h.get('ne'))
+                lui_meme = vivant and bool(h.get('ne')) and _naissance(h.get('pid')) == str(h.get('ne'))
+                perime = not vivant or (not lui_meme and _time.time() - float(h.get('depuis', 0)) > (5 * 3600 if quoi in ('voix', 'lourd') else 90 * 60))
                 # 3.06 : un tour pris sous un autre Clap (fermé, réinstallé) est abandonné, même si Windows a redonné son numéro
                 # de programme à un autre logiciel
                 perime = perime or bool(serveur and h.get('serveur') and str(h.get('serveur')) != serveur)
@@ -368,3 +419,34 @@ def tour(quoi, qui=''):
     _atexit.register(rendre)
 
 
+# ——— 3.29 : les téléchargements de la voix gratuite ont les mêmes protections que celui de la transcription
+# (outils/transcription.py, qui garde les siennes : il tourne dès l'installation) : pas de téléchargement « xet » (il échoue sur
+# certains ordinateurs Windows), des délais longs, et les certificats de l'ordinateur (un antivirus qui inspecte les connexions
+# fait refuser celles de Python). ———
+ENV_RESEAU = {'HF_HUB_DISABLE_SYMLINKS_WARNING': '1', 'HF_HUB_DISABLE_TELEMETRY': '1', 'HF_HUB_DISABLE_XET': '1',
+              'HF_HUB_DOWNLOAD_TIMEOUT': '60', 'HF_HUB_ETAG_TIMEOUT': '30'}
+# à mettre en tête d'un petit programme lancé dans un autre Python de Clap (python-cosy, python-secours) : sans effet si
+# l'outil n'y est pas
+CERTIFICATS_CODE = 'try:\n import truststore; truststore.inject_into_ssl()\nexcept Exception: pass\n'
+
+
+def certificats():
+    """les certificats de l'ordinateur pour les connexions de ce Python ; sans effet si l'outil manque"""
+    try:
+        import truststore; truststore.inject_into_ssl()
+    except Exception:
+        pass
+
+
+def reseau():
+    """à appeler avant un téléchargement fait par ce programme (et avant d'en lancer un dans un autre Python : il hérite des réglages)"""
+    for k, v in ENV_RESEAU.items(): os.environ.setdefault(k, v)
+    certificats()
+
+
+def env_reseau(**plus):
+    """l'environnement d'un programme lancé pour télécharger : celui d'ici, avec les protections ci-dessus"""
+    e = dict(os.environ)
+    for k, v in ENV_RESEAU.items(): e.setdefault(k, v)
+    e.update(plus)
+    return e
